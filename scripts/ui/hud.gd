@@ -14,7 +14,7 @@ func _ready() -> void:
 	_log = _label(Vector2(16, 560), 18)
 	_center = _label(Vector2(560, 380), 40)
 	var help := _label(Vector2(1160, 12), 16)
-	help.text = "WASD move · J/Space/Click attack\nQ/E rotate camera · R restart"
+	help.text = "WASD move · J/Space/Click attack (hold to charge)\nK cast · U swap spell · Tab weapon · G relic\nQ/E rotate camera · R restart"
 
 
 func _label(pos: Vector2, size: int) -> Label:
@@ -52,9 +52,14 @@ func _process(delta: float) -> void:
 		if t.get_tech(wt) < Tuning.GRADE_TECH_REQ[g]:
 			next_grade = "   next: %s at %d" % [Enums.GRADE_NAMES[g], Tuning.GRADE_TECH_REQ[g]]
 			break
-	_stats.text = "%s  Lv %d   XP %d / %d\nHP %d / %d\nWeapon: %s  (needs %s tech %d)%s\nTech  Slash %d · Blunt %d · Shot %d\nShards %d   Gold %d" % [
+	var relic := "none"
+	if player.relic:
+		relic = player.relic.display_name + ("" if player.relic.active_for(player.weapon) else " (inactive)")
+	var spell := player.caster.active()
+	_stats.text = "%s  Lv %d   XP %d / %d\nHP %d / %d   MP %d / %d\nWeapon: %s  (needs %s %d)%s\nRelic: %s\nSpell: %s (%d MP)\nTech  Slash %d · Blunt %d · Shot %d · Cast %d\nShards %d   Gold %d" % [
 		player.form.display_name, p.level, p.xp, Leveling.xp_to_next(p.level),
-		player.hp, player.max_hp,
+		player.hp, player.max_hp, player.caster.mp, player.caster.max_mp,
 		player.weapon.display_name(), Enums.WEAPON_TYPE_NAMES[wt], player.weapon.tech_required(), next_grade,
+		relic, spell.display_name if spell else "-", spell.mp_cost if spell else 0,
 		t.display(Enums.WeaponType.SLASH), t.display(Enums.WeaponType.BLUNT), t.display(Enums.WeaponType.SHOT),
-		p.shards_carried, p.gold]
+		t.display(Enums.WeaponType.CAST), p.shards_carried, p.gold]

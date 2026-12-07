@@ -6,6 +6,7 @@ signal died(who: Combatant)
 signal damaged(who: Combatant, result: Dictionary)
 
 var stats: StatBlock = StatBlock.new()
+var statuses := StatusEffects.new()
 var level: int = 1
 var hp: float = 1.0
 var max_hp: float = 1.0
@@ -33,13 +34,15 @@ func receive(result: Dictionary, _from: Node = null) -> void:
 	hp = maxf(hp - result.damage, 0.0)
 	var txt := str(result.damage)
 	var col := Color(1, 1, 1)
-	if result.get("blocked", false):
+	if result.get("dot", false):
+		col = Color(1.0, 0.55, 0.2)
+	elif result.get("blocked", false):
 		txt = "Block " + txt
 		col = Color(0.6, 0.8, 1.0)
 	elif result.get("crit", false):
 		txt += "!"
 		col = Color(1.0, 0.85, 0.2)
-	if team == 0:
+	if team == 0 and not result.get("heal", false):
 		col = Color(1.0, 0.4, 0.4)
 	popup_text(txt, col)
 	_flash_timer = 0.08
@@ -49,11 +52,22 @@ func receive(result: Dictionary, _from: Node = null) -> void:
 		_on_died()
 
 
+func heal(amount: float) -> void:
+	if is_dead():
+		return
+	var before := hp
+	hp = minf(hp + amount, max_hp)
+	popup_text("+%d" % roundi(hp - before), Color(0.4, 1.0, 0.5))
+
+
 func _on_died() -> void:
 	queue_free()
 
 
 func _process(delta: float) -> void:
+	var dot := statuses.tick(delta)
+	if dot > 0.0 and not is_dead():
+		receive({"damage": maxi(1, roundi(dot)), "crit": false, "blocked": false, "dot": true})
 	if body_mesh and _flash_timer > 0.0:
 		_flash_timer -= delta
 		var mat := body_mesh.material_override as StandardMaterial3D
@@ -66,16 +80,18 @@ func popup_text(text: String, color: Color) -> void:
 	l.text = text
 	l.modulate = color
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	l.no_depth_test = true
+	l.no_depth_test = false
 	l.font_size = 56
 	l.outline_size = 12
 	l.pixel_size = 0.01
+	# Opaque (alpha-cut) text renders reliably on every renderer; it shrinks away instead of fading.
+	l.alpha_cut = Label3D.ALPHA_CUT_DISCARD
 	get_parent().add_child(l)
-	l.global_position = global_position + Vector3(randf_range(-0.3, 0.3), 2.2, 0)
+	l.global_position = global_position + Vector3(randf_range(-0.7, 0.7), randf_range(2.0, 2.6), randf_range(-0.3, 0.3))
 	var tw := l.create_tween()
 	tw.set_parallel(true)
 	tw.tween_property(l, "global_position:y", l.global_position.y + 1.2, 0.7)
-	tw.tween_property(l, "modulate:a", 0.0, 0.7).set_delay(0.3)
+	tw.tween_property(l, "scale", Vector3.ONE * 0.05, 0.3).set_delay(0.45)
 	tw.chain().tween_callback(l.queue_free)
 
 

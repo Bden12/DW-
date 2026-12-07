@@ -53,6 +53,9 @@ static func weapon(family: String, grade: Enums.Grade = Enums.Grade.ALPHA) -> We
 			w.type = Enums.WeaponType.BLUNT
 			w.mythic_name = "Bloodmoon Edge"
 			w.atk_mod = 1.2
+			w.crit_bonus = 0.10
+			w.status = Enums.Status.BLEED
+			w.status_chance = 0.25
 			w.combo = [1.0, 1.1, 1.6]
 			w.swing_time = 0.42
 			w.hitstop = 0.07
@@ -64,14 +67,110 @@ static func weapon(family: String, grade: Enums.Grade = Enums.Grade.ALPHA) -> We
 			w.combo = [1.0, 1.0, 1.0, 1.4]
 			w.swing_time = 0.34
 			w.hitstop = 0.05
-		"Handcannon", "Rifle", "Scattergun":
+		"Handcannon":
 			w.type = Enums.WeaponType.SHOT
-			w.mythic_name = {"Handcannon": "Thunderfist", "Rifle": "Farsight", "Scattergun": "Hailstorm"}[family]
-			w.reach = 12.0
-			w.arc_degrees = 20.0
+			w.mythic_name = "Thunderfist"
+			w.ranged = true
+			w.atk_mod = 0.9
+			w.reach = 14.0
 			w.combo = [1.0]
 			w.swing_time = 0.35
+			w.projectile_speed = 32.0
+			w.hitstop = 0.02
+			w.color = Color(1.0, 0.85, 0.4)
+		"Rifle":
+			w.type = Enums.WeaponType.SHOT
+			w.mythic_name = "Farsight"
+			w.ranged = true
+			w.atk_mod = 1.7
+			w.reach = 22.0
+			w.combo = [1.0]
+			w.swing_time = 0.75
+			w.projectile_speed = 55.0
+			w.pierce = true
+			w.hitstop = 0.03
+			w.color = Color(0.6, 1.0, 0.9)
+		"Scattergun":
+			w.type = Enums.WeaponType.SHOT
+			w.mythic_name = "Hailstorm"
+			w.ranged = true
+			w.atk_mod = 0.45
+			w.reach = 7.0
+			w.combo = [1.0]
+			w.swing_time = 0.6
+			w.projectile_speed = 26.0
+			w.pellets = 5
+			w.spread_degrees = 40.0
+			w.hitstop = 0.03
+			w.color = Color(1.0, 0.6, 0.3)
 	return w
+
+
+const FAMILIES := ["Longblade", "Twinblades", "Greatblade", "Double-Head Axe", "Honed Axe",
+	"Thin Axe", "Handcannon", "Rifle", "Scattergun"]
+
+
+static func relics() -> Array[RelicDef]:
+	var out: Array[RelicDef] = []
+	out.append(_relic(&"echo_edge", "Echo Edge", Enums.WeaponType.SLASH, RelicDef.Effect.ECHO_FINISHER,
+		"Combo finishers repeat once at 50% damage", 0.5))
+	out.append(_relic(&"wind_seam", "Wind Seam", Enums.WeaponType.SLASH, RelicDef.Effect.WIND_WAVE,
+		"Charge attack sends a slash wave forward", 0.6, 9.0))
+	out.append(_relic(&"quake_brand", "Quake Brand", Enums.WeaponType.BLUNT, RelicDef.Effect.QUAKE_RING,
+		"Charge attack releases a shockwave ring", 0.7, 4.5))
+	out.append(_relic(&"split_chamber", "Split Chamber", Enums.WeaponType.SHOT, RelicDef.Effect.SPLIT_SHOT,
+		"Every 3rd shot splits into 3", 1.0))
+	return out
+
+
+static func _relic(id: StringName, n: String, t: Enums.WeaponType, e: RelicDef.Effect, desc: String,
+		power: float, radius: float = 4.0) -> RelicDef:
+	var r := RelicDef.new()
+	r.id = id
+	r.display_name = n
+	r.weapon_type = t
+	r.effect = e
+	r.description = desc
+	r.power = power
+	r.radius = radius
+	return r
+
+
+static func spell(id: StringName) -> SpellDef:
+	var s := SpellDef.new()
+	s.id = id
+	match id:
+		&"ember_bolt":
+			s.display_name = "Ember Bolt"
+			s.element = Enums.Element.FIRE
+			s.power = 40.0
+			s.mp_cost = 12.0
+			s.cast_time = 0.4
+			s.status = Enums.Status.BURN
+			s.status_chance = 0.2
+			s.color = Color(1.0, 0.45, 0.15)
+		&"flare_burst":
+			s.display_name = "Flare Burst"
+			s.element = Enums.Element.FIRE
+			s.shape = SpellDef.Shape.BURST
+			s.power = 70.0
+			s.mp_cost = 22.0
+			s.cast_time = 0.5
+			s.cooldown = 1.2
+			s.radius = 3.5
+			s.range = 10.0
+			s.status = Enums.Status.BURN
+			s.status_chance = 0.3
+			s.color = Color(1.0, 0.6, 0.1)
+		&"minor_mend":
+			s.display_name = "Minor Mend"
+			s.shape = SpellDef.Shape.HEAL
+			s.power = 40.0
+			s.mp_cost = 25.0
+			s.cast_time = 0.5
+			s.cooldown = 2.0
+			s.color = Color(0.4, 1.0, 0.5)
+	return s
 
 
 const ENEMIES := {

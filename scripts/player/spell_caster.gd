@@ -1,0 +1,54 @@
+class_name SpellCaster
+extends RefCounted
+## MP, two spell slots and cooldowns for one player (GDD 05).
+
+var mp: float = 0.0
+var max_mp: float = 0.0
+var slots: Array[SpellDef] = []
+var active_slot: int = 0
+var since_hit: float = 999.0
+var _cooldowns: Dictionary = {}   # spell id -> seconds left
+
+
+func set_max_mp(value: float, refill: bool) -> void:
+	max_mp = value
+	mp = value if refill else minf(mp, value)
+
+
+func active() -> SpellDef:
+	return slots[active_slot] if not slots.is_empty() else null
+
+
+func swap() -> void:
+	if slots.size() > 1:
+		active_slot = (active_slot + 1) % slots.size()
+
+
+func can_cast(s: SpellDef) -> bool:
+	return s != null and mp >= s.mp_cost and _cooldowns.get(s.id, 0.0) <= 0.0
+
+
+## Spends MP and starts the cooldown. Returns false if the spell can't be cast.
+func begin_cast(s: SpellDef) -> bool:
+	if not can_cast(s):
+		return false
+	mp -= s.mp_cost
+	_cooldowns[s.id] = s.cooldown
+	return true
+
+
+func on_damaged() -> void:
+	since_hit = 0.0
+
+
+func tick(delta: float) -> void:
+	since_hit += delta
+	for k in _cooldowns:
+		_cooldowns[k] = maxf(_cooldowns[k] - delta, 0.0)
+	if since_hit >= Tuning.MP_REGEN_DELAY:
+		mp = minf(mp + max_mp * Tuning.MP_REGEN_PER_SEC * delta, max_mp)
+
+
+## Heal amount for HEAL spells: power + WIS × 1.2, scaled by cast tech.
+static func heal_amount(s: SpellDef, wisdom: float, cast_tech: float) -> float:
+	return (s.power + wisdom * 1.2) * DamageCalc.tech_mult(cast_tech)

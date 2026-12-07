@@ -24,6 +24,15 @@ func _ready() -> void:
 	progress.form_id = &"cindrel"
 	player = PlayerController.new()
 	player.setup(progress, SliceContent.cindrel(), SliceContent.weapon("Longblade"))
+	# Test loadout: every slice family at Alpha, plus higher Longblade grades to show tech gating.
+	player.weapons.clear()
+	for fam in SliceContent.FAMILIES:
+		player.weapons.append(SliceContent.weapon(fam))
+	player.weapons.insert(1, SliceContent.weapon("Longblade", Enums.Grade.BETA))
+	player.weapons.insert(2, SliceContent.weapon("Longblade", Enums.Grade.GAMMA))
+	player.weapon = player.weapons[0]
+	player.relics = SliceContent.relics()
+	player.relic = player.relics[0]
 	add_child(player)
 	player.global_position = Vector3(0, 0.1, 4)
 	player.weapon_hit.connect(_on_weapon_hit)
@@ -36,7 +45,9 @@ func _ready() -> void:
 	hud = Hud.new()
 	hud.player = player
 	add_child(hud)
+	player.notify.connect(func(t): hud.message(t, 5.0))
 	hud.message("The gates seal. Survive the waves!")
+	hud.message("Tab: next weapon · G: next relic · K: cast · U: swap spell · hold attack to charge", 12.0)
 
 
 func _process(delta: float) -> void:
@@ -97,8 +108,7 @@ func _on_enemy_died(who: Combatant) -> void:
 		progress.add_kill(&"elite" if e.variant == Enums.Variant.ELITE else &"super_elite")
 	var source := VariantRoller.drop_key(e.variant)
 	for d in loot.roll_drops(rng, source, e.level, mode):
-		var fam: String = ["Longblade", "Twinblades", "Greatblade", "Double-Head Axe", "Honed Axe",
-			"Thin Axe", "Handcannon", "Rifle", "Scattergun"][rng.randi() % 9]
+		var fam: String = SliceContent.FAMILIES[rng.randi() % SliceContent.FAMILIES.size()]
 		var w := SliceContent.weapon(fam, d.grade)
 		var prime := "Prime " if d.prime else ""
 		hud.message("Drop: %s %s%s  [%d chip slots]" % [Enums.RARITY_NAMES[d.rarity], prime,
@@ -106,6 +116,7 @@ func _on_enemy_died(who: Combatant) -> void:
 
 
 func _on_player_died(_who: Combatant) -> void:
+	player.statuses.active.clear()
 	var lost := Shardkeeper.ko_loss(progress.shards_carried)
 	progress.shards_carried -= lost
 	hud.banner("Knocked out!  Lost %d shards.\nPress R to restart." % lost)
@@ -140,10 +151,10 @@ func _build_environment() -> void:
 		b.size = Vector3(0.15, 0.02, rng.randf_range(4, 9))
 		vein.mesh = b
 		var m := StandardMaterial3D.new()
-		m.albedo_color = Color(0.3, 0.9, 1.0)
+		m.albedo_color = Color(0.1, 0.5, 0.6)
 		m.emission_enabled = true
-		m.emission = Color(0.3, 0.9, 1.0)
-		m.emission_energy_multiplier = 1.5
+		m.emission = Color(0.2, 0.8, 0.95)
+		m.emission_energy_multiplier = 0.6
 		vein.material_override = m
 		add_child(vein)
 		vein.position = Vector3(rng.randf_range(-12, 12), 0.01, rng.randf_range(-12, 12))

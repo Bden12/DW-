@@ -46,3 +46,15 @@ Enemies roll the same formula against your hits, so very slow builds see more of
 - **Hit-stop** on hits (40–80 ms by weapon weight), knockback on heavy hits, and enemy stagger thresholds.
 - **Telegraphs:** enemy and boss special attacks show a ground decal (circle, cone, line, ring) before they land. Telegraphed attacks **cannot be auto-blocked**. You have to move.
 - **Status effects:** Burn (DoT), Chill (−30% speed), Shock (brief stun on 3 stacks), Blind (−50% accuracy), Poison (DoT, stacks), Bind (rooted).
+
+## Charge attacks
+Hold attack for **0.6 s** and release to charge-attack: ×2.2 damage. Melee charge attacks get extra reach and a wider arc; with a gun, the charged shot pierces. You move at 60% speed while charging. Some relics trigger on charge attacks (Wind Seam, Quake Brand).
+
+## Damage over time
+| Status | Damage per second | Duration | Sources (slice) |
+|---|---|---|---|
+| Burn | 25% of the hit that applied it | 3 s | Ember Bolt (20%), Flare Burst (30%) |
+| Bleed | 15% of the hit | 4 s | Honed Axe (25%) |
+| Poison | 10% of the hit | 6 s | (later) |
+
+Re-applying a status refreshes its duration and keeps the stronger damage. DoT ticks once per second.

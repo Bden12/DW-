@@ -19,6 +19,18 @@ extends Resource
 ## Hit-stop seconds on hit (heavier = longer).
 @export var hitstop: float = 0.05
 @export var color: Color = Color(0.85, 0.9, 1.0)
+## Extra crit chance on top of the 5% base (e.g. Honed Axe).
+@export var crit_bonus: float = 0.0
+## Status applied on hit, and its chance.
+@export var status: Enums.Status = Enums.Status.NONE
+@export var status_chance: float = 0.0
+
+@export_group("Ranged")
+@export var ranged: bool = false
+@export var projectile_speed: float = 32.0
+@export var pellets: int = 1
+@export var spread_degrees: float = 0.0
+@export var pierce: bool = false
 
 
 func atk() -> float:

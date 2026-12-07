@@ -20,8 +20,8 @@ static func circle(parent: Node, center: Vector3, p_radius: float, p_duration: f
 
 
 func _ready() -> void:
-	add_child(_disc(radius, Color(1, 0.15, 0.1, 0.25), 0.0))
-	_fill = _disc(radius, Color(1, 0.25, 0.1, 0.55), 0.01)
+	add_child(_disc(radius, Color(1, 0.08, 0.05, 0.38), 0.0))
+	_fill = _disc(radius, Color(1, 0.2, 0.05, 0.75), 0.01)
 	_fill.scale = Vector3(0.01, 1, 0.01)
 	add_child(_fill)
 

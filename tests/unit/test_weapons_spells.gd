@@ -1,0 +1,98 @@
+extends TestCase
+
+
+func test_all_slice_families_build_with_right_types() -> void:
+	var types := {}
+	for fam in SliceContent.FAMILIES:
+		var w := SliceContent.weapon(fam)
+		check(w.family == fam, "family name")
+		check(w.atk() > 0.0, "%s has attack" % fam)
+		check(w.combo.size() > 0, "%s has a combo" % fam)
+		check(w.mythic_name != "", "%s has a mythic name" % fam)
+		types[w.type] = types.get(w.type, 0) + 1
+	eq(types.get(Enums.WeaponType.SLASH, 0), 3)
+	eq(types.get(Enums.WeaponType.BLUNT, 0), 3)
+	eq(types.get(Enums.WeaponType.SHOT, 0), 3)
+
+
+func test_grades_scale_attack_and_requirements() -> void:
+	var a := SliceContent.weapon("Honed Axe", Enums.Grade.ALPHA)
+	var g := SliceContent.weapon("Honed Axe", Enums.Grade.GAMMA)
+	near(a.atk(), 20 * 1.2)
+	near(g.atk(), 85 * 1.2)
+	eq(g.tech_required(), 400)
+	eq(g.display_name(), "Honed Axe Gamma")
+
+
+func test_family_traits() -> void:
+	check(SliceContent.weapon("Honed Axe").crit_bonus > 0.0, "honed axe crits more")
+	eq(SliceContent.weapon("Honed Axe").status, Enums.Status.BLEED)
+	near(SliceContent.weapon("Double-Head Axe").arc_degrees, 360.0, 0.0, "hits front and back")
+	check(SliceContent.weapon("Rifle").pierce, "rifle pierces")
+	eq(SliceContent.weapon("Scattergun").pellets, 5)
+	check(SliceContent.weapon("Handcannon").ranged, "guns are ranged")
+	check(not SliceContent.weapon("Longblade").ranged, "blades aren't")
+
+
+func test_relics_only_work_with_their_type() -> void:
+	var relics := SliceContent.relics()
+	eq(relics.size(), 4)
+	var quake: RelicDef = relics.filter(func(r): return r.id == &"quake_brand")[0]
+	check(quake.active_for(SliceContent.weapon("Thin Axe")), "quake brand works with axes")
+	check(not quake.active_for(SliceContent.weapon("Longblade")), "not with blades")
+	check(not quake.active_for(null), "not with nothing")
+
+
+func test_status_dot_ticks_and_expires() -> void:
+	var st := StatusEffects.new()
+	st.apply_from_hit(Enums.Status.BURN, 100.0)    # 25/s for 3 s
+	near(st.tick(0.5), 0.0, 0.0, "no damage before a full second")
+	near(st.tick(0.5), 25.0)
+	near(st.tick(1.0), 25.0)
+	near(st.tick(1.0), 25.0)
+	check(not st.has(Enums.Status.BURN), "burn expired after 3 ticks")
+	near(st.tick(1.0), 0.0)
+
+
+func test_status_refresh_keeps_stronger() -> void:
+	var st := StatusEffects.new()
+	st.apply_from_hit(Enums.Status.BLEED, 200.0)   # 30/s
+	st.apply_from_hit(Enums.Status.BLEED, 100.0)   # weaker: keep 30/s, refresh duration
+	near(st.tick(1.0), 30.0)
+	st.apply_from_hit(Enums.Status.NONE, 999.0)
+	check(not st.has(Enums.Status.NONE), "NONE is ignored")
+
+
+func test_spell_caster_mp_and_cooldown() -> void:
+	var c := SpellCaster.new()
+	c.set_max_mp(30, true)
+	var bolt := SliceContent.spell(&"ember_bolt")
+	c.slots = [bolt, SliceContent.spell(&"minor_mend")]
+	c.on_damaged()   # in combat: no MP regen during this test
+	check(c.begin_cast(bolt), "first cast")
+	near(c.mp, 18.0)
+	check(not c.begin_cast(bolt), "on cooldown")
+	c.tick(1.0)
+	check(c.begin_cast(bolt), "cooldown over")
+	near(c.mp, 6.0)
+	c.tick(1.0)
+	check(not c.can_cast(bolt), "not enough MP")
+	c.swap()
+	eq(c.active().id, &"minor_mend")
+
+
+func test_mp_regen_waits_after_damage() -> void:
+	var c := SpellCaster.new()
+	c.set_max_mp(100, true)
+	c.mp = 0.0
+	c.on_damaged()
+	c.tick(3.0)
+	near(c.mp, 0.0, 0.0, "no regen within 4 s of a hit")
+	c.tick(2.0)
+	check(c.mp > 0.0 and c.mp <= 4.0, "regen at 2%%/s afterwards, got %f" % c.mp)
+
+
+func test_heal_amount() -> void:
+	var mend := SliceContent.spell(&"minor_mend")
+	near(SpellCaster.heal_amount(mend, 50, 0), 40 + 60)
+	near(SpellCaster.heal_amount(mend, 50, 2000), (40 + 60) * 2.0)

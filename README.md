@@ -12,7 +12,17 @@ All names, creatures, places and assets in this project are original.
 2. Open Godot → **Import** → choose this folder's `project.godot` → **Import & Edit**.
 3. Press **F5** (Run Project). The current build opens a gray-box test arena.
 
-**Controls:** WASD / left stick to move · J, Space, left click or X/□ to attack · Q/E or shoulder buttons to rotate the camera · R to restart.
+**Controls**
+| Action | Keyboard / mouse | Gamepad |
+|---|---|---|
+| Move | WASD / arrows | Left stick |
+| Attack (hold 0.6 s, release = charge attack) | J, Space, left click | X / □ |
+| Cast spell | K | Y / △ |
+| Swap spell | U | D-pad right |
+| Next weapon (skips ones your tech can't use) | Tab | Back / Select |
+| Next relic | G | D-pad up |
+| Rotate camera 45° | Q / E | LB / RB |
+| Restart arena | R | n/a |
 
 ## Tests
 ```bash

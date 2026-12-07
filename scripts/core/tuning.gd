@@ -15,6 +15,19 @@ const BLOCK_MIN := 0.05
 const BLOCK_MAX := 0.50
 const BLOCKED_DAMAGE_MULT := 0.2
 
+## Charge attack: hold attack this long, then release.
+const CHARGE_TIME := 0.6
+const CHARGE_MULT := 2.2
+## Damage-over-time statuses: share of the triggering hit dealt per second, and duration.
+const STATUS_DOT := {
+	Enums.Status.BURN: {"share": 0.25, "duration": 3.0},
+	Enums.Status.BLEED: {"share": 0.15, "duration": 4.0},
+	Enums.Status.POISON: {"share": 0.10, "duration": 6.0},
+}
+## MP regen: % of max MP per second once you haven't been hit for this long.
+const MP_REGEN_PER_SEC := 0.02
+const MP_REGEN_DELAY := 4.0
+
 # --- Levels (GDD 02) -----------------------------------------------------------
 const LEVEL_CAP := 99
 const XP_BASE := 50.0
