@@ -1,0 +1,54 @@
+class_name Hud
+extends CanvasLayer
+## Gray-box HUD: vitals, level/XP, tech, shards, and a message log for drops and events.
+
+var player: PlayerController
+var _stats: Label
+var _log: Label
+var _center: Label
+var _messages: Array = []   # [text, time_left]
+
+
+func _ready() -> void:
+	_stats = _label(Vector2(16, 12), 20)
+	_log = _label(Vector2(16, 560), 18)
+	_center = _label(Vector2(560, 380), 40)
+	var help := _label(Vector2(1160, 12), 16)
+	help.text = "WASD move · J/Space/Click attack\nQ/E rotate camera · R restart"
+
+
+func _label(pos: Vector2, size: int) -> Label:
+	var l := Label.new()
+	l.position = pos
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_outline_color", Color.BLACK)
+	l.add_theme_constant_override("outline_size", 6)
+	add_child(l)
+	return l
+
+
+func message(text: String, seconds: float = 5.0) -> void:
+	_messages.append([text, seconds])
+	if _messages.size() > 10:
+		_messages.pop_front()
+
+
+func banner(text: String) -> void:
+	_center.text = text
+
+
+func _process(delta: float) -> void:
+	for m in _messages:
+		m[1] -= delta
+	_messages = _messages.filter(func(m): return m[1] > 0.0)
+	_log.text = "\n".join(_messages.map(func(m): return m[0]))
+	if not is_instance_valid(player):
+		return
+	var p := player.progress
+	var t := p.tech
+	_stats.text = "%s  Lv %d   XP %d / %d\nHP %d / %d\nWeapon: %s  (needs %s tech %d)\nTech  Slash %d · Blunt %d · Shot %d\nShards %d   Gold %d" % [
+		player.form.display_name, p.level, p.xp, Leveling.xp_to_next(p.level),
+		player.hp, player.max_hp,
+		player.weapon.display_name(), Enums.WEAPON_TYPE_NAMES[player.weapon.type], player.weapon.tech_required(),
+		t.display(Enums.WeaponType.SLASH), t.display(Enums.WeaponType.BLUNT), t.display(Enums.WeaponType.SHOT),
+		p.shards_carried, p.gold]
