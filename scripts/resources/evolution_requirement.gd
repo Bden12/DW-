@@ -1,0 +1,41 @@
+class_name EvolutionRequirement
+extends Resource
+## One condition on an evolution (GDD 02). Checked against a PlayerProgress context.
+
+enum Kind { LEVEL, TECH, TECH_DOMINANT, STAT, QUEST, DUNGEON_TIME, DUNGEON_MODE, KILLS, ITEM }
+
+@export var kind: Kind = Kind.LEVEL
+## LEVEL / TECH / STAT / KILLS: minimum value. DUNGEON_TIME: max seconds.
+@export var amount: float = 0.0
+## TECH / TECH_DOMINANT: Enums.WeaponType.
+@export var weapon_type: Enums.WeaponType = Enums.WeaponType.SLASH
+## STAT: Enums.Stat.
+@export var stat: Enums.Stat = Enums.Stat.STR
+## DUNGEON_MODE: minimum Enums.Mode cleared.
+@export var mode: Enums.Mode = Enums.Mode.NORMAL
+## QUEST id, DUNGEON_* dungeon id, KILLS counter id, ITEM item id.
+@export var id: StringName = &""
+## Hidden until revealed at the Shardkeeper (shown as ???).
+@export var hidden: bool = false
+
+
+static func make(p_kind: Kind, p_amount: float = 0.0, p_id: StringName = &"") -> EvolutionRequirement:
+	var r := EvolutionRequirement.new()
+	r.kind = p_kind
+	r.amount = p_amount
+	r.id = p_id
+	return r
+
+
+func describe() -> String:
+	match kind:
+		Kind.LEVEL: return "Level %d" % amount
+		Kind.TECH: return "%s tech %d" % [Enums.WEAPON_TYPE_NAMES[weapon_type], amount]
+		Kind.TECH_DOMINANT: return "%s is your highest tech" % Enums.WEAPON_TYPE_NAMES[weapon_type]
+		Kind.STAT: return "%s %d" % [Enums.Stat.keys()[stat], amount]
+		Kind.QUEST: return "Complete quest: %s" % id
+		Kind.DUNGEON_TIME: return "Clear %s under %d:%02d" % [id, int(amount) / 60, int(amount) % 60]
+		Kind.DUNGEON_MODE: return "Clear %s on %s" % [id, Enums.MODE_NAMES[mode]]
+		Kind.KILLS: return "Defeat %d (%s)" % [amount, id]
+		Kind.ITEM: return "Hold: %s" % id
+	return "?"

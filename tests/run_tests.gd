@@ -1,0 +1,32 @@
+extends SceneTree
+## Headless test runner:
+##   godot --headless --path . --script res://tests/run_tests.gd
+## Runs every test_* method in tests/unit/*.gd and exits 1 on any failure.
+
+
+func _init() -> void:
+	var dir := DirAccess.open("res://tests/unit")
+	var files: Array = []
+	for f in dir.get_files():
+		if f.ends_with(".gd"):
+			files.append(f)
+	files.sort()
+	var total := 0
+	var failed: Array[String] = []
+	for f in files:
+		var script: GDScript = load("res://tests/unit/" + f)
+		var inst = script.new()
+		for m in inst.get_method_list():
+			var name: String = m.name
+			if not name.begins_with("test_"):
+				continue
+			total += 1
+			inst.current = "%s::%s" % [f.get_basename(), name]
+			var before: int = inst.failures.size()
+			inst.call(name)
+			if inst.failures.size() > before:
+				failed.append_array(inst.failures.slice(before))
+	for msg in failed:
+		printerr("FAIL ", msg)
+	print("%d tests, %d failures" % [total, failed.size()])
+	quit(1 if failed.size() > 0 else 0)

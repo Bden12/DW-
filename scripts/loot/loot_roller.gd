@@ -1,0 +1,84 @@
+class_name LootRoller
+extends RefCounted
+## Item drops for one player (GDD 07). Holds that player's bad-luck protection.
+
+var pity_bonus: float = 0.0   # added to the Legendary weight; reset on Legendary+
+
+
+## Rarity weights after mode, Overload, rank multipliers, floor and pity.
+func rarity_weights(mode: Enums.Mode, overload: int, floor_rarity: int, mults: Dictionary) -> Array:
+	var w: Array = Tuning.RARITY_WEIGHTS.duplicate()
+	w[Enums.Rarity.LEGENDARY] += pity_bonus
+	if mode == Enums.Mode.NORMAL:
+		w[Enums.Rarity.MYTHIC] = 0.0
+	var top := Difficulty.overload_top_rarity_mult(overload)
+	w[Enums.Rarity.LEGENDARY] *= top
+	w[Enums.Rarity.MYTHIC] *= top
+	for r in mults:
+		w[r] *= mults[r]
+	for r in floor_rarity:
+		w[r] = 0.0
+	return w
+
+
+func roll_rarity(rng: RandomNumberGenerator, mode: Enums.Mode, overload: int = 0,
+		floor_rarity: int = 0, mults: Dictionary = {}) -> Enums.Rarity:
+	var w := rarity_weights(mode, overload, floor_rarity, mults)
+	var total := 0.0
+	for x in w:
+		total += x
+	var r := rng.randf() * total
+	var picked := Enums.Rarity.COMMON
+	for i in w.size():
+		if w[i] <= 0.0:
+			continue
+		picked = i
+		if r < w[i]:
+			break
+		r -= w[i]
+	if picked >= Enums.Rarity.LEGENDARY:
+		pity_bonus = 0.0
+	else:
+		pity_bonus += Tuning.PITY_PER_MISS
+	return picked
+
+
+static func grade_for(rng: RandomNumberGenerator, enemy_level: int, mode: Enums.Mode, overload: int = 0) -> Enums.Grade:
+	var bonus: int = Tuning.GRADE_MODE_BONUS[mode]
+	if overload > 0:
+		bonus = maxi(bonus, Tuning.GRADE_OVERLOAD_BONUS)
+	var g := clampi(floori(enemy_level / float(Tuning.GRADE_LEVEL_STEP)) + bonus, 0, Enums.Grade.OMEGA)
+	if g > 0 and rng.randf() < Tuning.GRADE_DOWNSHIFT_CHANCE:
+		g -= 1
+	return g
+
+
+static func chip_slots(rng: RandomNumberGenerator, rarity: Enums.Rarity) -> int:
+	var r: Array = Tuning.CHIP_SLOTS[rarity]
+	return rng.randi_range(r[0], r[1])
+
+
+static func stat_roll(rng: RandomNumberGenerator, rarity: Enums.Rarity) -> float:
+	var r: Array = Tuning.STAT_ROLL[rarity]
+	return rng.randf_range(r[0], r[1])
+
+
+## Rolls an enemy's item drops. `source` is a Tuning.DROP_TABLE key.
+## Returns an Array of {rarity, grade, prime, chip_slots, stat_roll, affixes}.
+func roll_drops(rng: RandomNumberGenerator, source: String, enemy_level: int,
+		mode: Enums.Mode, overload: int = 0) -> Array:
+	var entry: Dictionary = Tuning.DROP_TABLE[source]
+	var out: Array = []
+	if rng.randf() >= entry.chance:
+		return out
+	for i in entry.rolls:
+		var rarity := roll_rarity(rng, mode, overload, entry.floor, entry.mults)
+		out.append({
+			"rarity": rarity,
+			"grade": grade_for(rng, enemy_level, mode, overload),
+			"prime": rng.randf() < Tuning.PRIME_CHANCE[mode],
+			"chip_slots": chip_slots(rng, rarity),
+			"stat_roll": stat_roll(rng, rarity),
+			"affixes": Tuning.AFFIX_COUNT[rarity],
+		})
+	return out
