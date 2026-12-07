@@ -1,0 +1,31 @@
+# Game Design Document
+
+Working title: **TBD** (options in [01-vision.md](01-vision.md)).
+
+This is an original action RPG that pays homage to the loop and feel of a mid-2000s creature action RPG. You play as a creature, level weapon techs by using them, evolve permanently, gear up with chips, disks and armor, and push through ambush-filled dungeons from a high camera. Every name, creature, place and asset here is original. Only general mechanics are carried over.
+
+All numbers in this doc are **starting values for tuning**. They live in data files (`data/*.tres`), not in code.
+
+| # | Section |
+|---|---------|
+| 01 | [Vision & pillars](01-vision.md) |
+| 02 | [Creatures & evolution](02-creatures-evolution.md) |
+| 03 | [Stats, resistances & combat](03-stats-combat.md) |
+| 04 | [Weapons & tech levels](04-weapons-tech.md) |
+| 05 | [MP spells](05-spells.md) |
+| 06 | [Equipment & items](06-equipment-items.md) |
+| 07 | [Loot](07-loot.md) |
+| 08 | [Enemies & variants](08-enemies-variants.md) |
+| 09 | [World, dungeons & camera](09-world-dungeons.md) |
+| 10 | [Difficulty](10-difficulty.md) |
+| 11 | [Endgame systems](11-endgame.md) |
+| 12 | [Co-op notes](12-coop.md) |
+| 13 | [Vertical slice content & backlog](13-slice-backlog.md) |
+
+## Glossary
+- **Tech**: a per-weapon-type mastery number from 0 to about 3000. Using a weapon type raises its tech.
+- **Grade**: a weapon's tier within its family: Alpha, Beta, Gamma, Delta, Epsilon, Zeta, Omega.
+- **Rarity**: the loot quality of a drop: Common, Rare, Epic, Legendary, Mythic.
+- **Variant**: an enemy spawn rank: Normal, Rare, Elite, Super Elite.
+- **Data**: currency dropped as orbs and spent at the Archivist (the keeper NPC).
+- **Mode**: a story difficulty: Normal, Hard or Very Hard. **Overload N** is the endless endgame ladder.

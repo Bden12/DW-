@@ -1,0 +1,59 @@
+# 02 · Creatures & evolution
+
+You **are** the creature. There is no trainer and no partner. The creature you pick is the character you play.
+
+## Starters (placeholder names and concepts, all original)
+Any creature can use any weapon. The **specialty** type gains tech at 2× speed.
+
+| Starter | Concept | Element | Specialty | Starting spell | Stat lean |
+|---|---|---|---|---|---|
+| **Cindrel** | A small salamander whose back is plates of cooling magma | Fire | Slash | Ember Bolt | STR / SPD |
+| **Voltail** | A lanky ferret with a copper-coil tail that crackles | Thunder | Shot | Spark Lance | SPD / WIS |
+| **Brinehorn** | A squat, shell-backed crab-tortoise that sweats frost | Water | Blunt | Frost Shard | DEF / HP |
+| **Duskmote** | A moth-winged shadow pup with a glowing mote for an eye | Dark | Pierce | Shade Needle | WIS / SPI |
+
+Starting stats (level 1), before equipment:
+
+| | HP | MP | STR | DEF | SPI | WIS | SPD |
+|---|---|---|---|---|---|---|---|
+| Cindrel | 150 | 60 | 70 | 95 | 55 | 55 | 75 |
+| Voltail | 135 | 80 | 60 | 85 | 60 | 70 | 85 |
+| Brinehorn | 180 | 55 | 65 | 120 | 65 | 50 | 50 |
+| Duskmote | 140 | 85 | 55 | 85 | 80 | 80 | 60 |
+
+Each form has a **growth row** (stat gained per level). Example for Cindrel's base form: HP +14, MP +4, STR +3, DEF +3, SPI +2, WIS +2, SPD +2.
+
+## Evolution: permanent and branching
+- You start in your **base form**. Each evolution is a **one-time, permanent** change. That form is you from then on.
+- Stages: **Base → Advanced → Apex → Mythic** (the Mythic stage is endgame).
+- **On evolving:** your model, base stats, growth row, specialty, spell line and resistance profile change. **Your level, tech levels, gear and data all carry over.** Stats are recalculated as the new form's base plus growth × level, so the evolution is felt immediately.
+- At the **Evolution Shrine** in town (or at a shrine checkpoint in a dungeon), you see every form your creature could become, each requirement with a check or a cross, and a progress bar. Some requirements are hidden until you discover them (shown as `???`).
+
+### Requirement types
+| Type | Example |
+|---|---|
+| Level | Level ≥ 18 |
+| Tech | Slash tech ≥ 300 |
+| Tech dominance | Blunt is your highest tech |
+| Stat | STR ≥ 140 |
+| Casting tech | Cast tech ≥ 200 |
+| Quest | Finished "The Lost Ferry" |
+| Dungeon feat (time) | Cleared Sunken Relay in under 12:00 |
+| Dungeon feat (mode) | Cleared Sunken Relay on Hard |
+| Kill feat | Defeated 3 Super Elites |
+| Item | Holding an "Ember Core" (boss material) |
+
+A form unlocks when **all** of its requirements are met. If several branches are unlocked, you choose one. The others stay closed for this creature from then on, so the choice is part of your build.
+
+### Example tree: Cindrel
+```
+Cindrel (Base)
+├── Pyrefang (Advanced) ─ Lv 15, Slash tech ≥ 300, clear Sunken Relay (any mode)
+│   ├── Infernal Duelist (Apex) ─ Lv 35, Slash ≥ 1100, SPD ≥ 180, clear Ashen Spire < 15:00
+│   └── Cinder Warden (Apex) ─ Lv 35, Slash ≥ 900, Cast ≥ 600, quest "Keeper of Embers"
+└── Magmaul (Advanced) ─ Lv 15, Blunt tech ≥ 300, STR ≥ 120, clear Sunken Relay < 12:00
+    └── Caldera Titan (Apex) ─ Lv 35, Blunt ≥ 1100, DEF ≥ 220, clear Ashen Spire on Hard
+```
+Taking an off-specialty branch (Magmaul) changes your specialty to Blunt. This is how a player "pivots".
+
+Each starter has about 2 Advanced, 4 Apex and 2–3 Mythic forms in the full game, around 36 forms in total.

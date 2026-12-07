@@ -1,0 +1,44 @@
+# 07 · Loot
+
+## What drops
+- **Data orbs** always drop.
+- **Gold** from most enemies.
+- **Items** (a chance per enemy): weapons, armor cores, boards, chips, disks, relics (rare), boss materials (bosses and Elite+ only).
+
+## Item rarity
+Rarity sits **on top of** grade. A Beta Longblade can be Common or Legendary. Rarity controls chip slots, bonus affixes and stat rolls.
+
+| Rarity | Color | Base weight | Chip slots | Bonus affixes | Stat roll |
+|---|---|---|---|---|---|
+| Common | White | 70 | 0–1 | 0 | 90–100% |
+| Rare | Blue | 22 | 1–2 | 1 | 95–105% |
+| Epic | Purple | 6.5 | 2–3 | 2 | 100–110% |
+| Legendary | Orange | 1.4 | 3–4 | 3 | 105–115% |
+| Mythic | Red | 0.1 | 4–5 | 3 + 1 unique | 110–120% |
+
+- **Mythic does not drop on Normal.** It is enabled from Hard upward.
+- **Affix pool** (examples): +STR / DEF / SPI / WIS / SPD, +element resistance, +crit, +tech gain %, +data pickup %, +damage vs. variants.
+
+## Grade of a drop
+A drop's grade comes from the enemy level and the mode:
+```
+grade_index = clamp( floor(enemy_level / 12) + mode_bonus, 0, 6 )   # 0 = Alpha … 6 = Omega
+mode_bonus  = Normal 0, Hard +1, Very Hard +2, Overload +2
+```
+With a 15% chance, the grade is one step lower (so gear you can already use still drops).
+
+## Drop chances (per enemy kill, Normal mode)
+| Enemy rank | Item chance | Item rolls | Rarity bump |
+|---|---|---|---|
+| Normal | 12% | 1 | none |
+| Rare | 60% | 1 | +1 tier floor (min Rare) |
+| Elite | 100% | 2 | min Rare, Epic weight ×3 |
+| Super Elite | 100% | 3 | min Epic, Legendary weight ×4 |
+| Mini-boss | 100% | 2 + material | min Rare |
+| Boss | 100% | 3 + material | min Rare, first clear guaranteed Epic |
+
+## Bad-luck protection
+Each item roll that comes out **below Legendary** adds +0.007 to a hidden Legendary weight bonus (per player). It resets when a Legendary or Mythic drops. After about 200 misses, the Legendary weight has roughly doubled (1.4 → 2.8).
+
+## Boss materials
+Each boss drops its own material (e.g. "Relay Core" from the Sunken Relay boss), used for Prime upgrades and some evolution requirements. Hard and Very Hard drop a refined version ("Relay Core+").

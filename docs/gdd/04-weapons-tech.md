@@ -1,0 +1,69 @@
+# 04 · Weapons & tech levels
+
+## Structure: Type → Family → Grade
+- **Weapon type** decides which **tech** a weapon trains and requires.
+- **Family** is a distinct weapon within the type, with its own moveset, speed, reach and stat lean.
+- **Grade** is the tier within a family. Higher grades need more tech and hit much harder.
+
+### Weapon types (full game)
+| Type | Tech | Feel |
+|---|---|---|
+| **Slash** | Slash | Fast arcs, medium reach |
+| **Pierce** | Pierce | Long thrusts, line reach |
+| **Blunt** | Blunt | Axes. Heavy swings that stagger |
+| **Crush** | Crush | Hammers and maces. Slow, area impact |
+| **Shot** | Shot | Firearms. Ranged, steady |
+| **Blast** | Blast | Launchers. Ranged area |
+| **Force** | Force | Gauntlets and fists. Close combos |
+| *(Cast)* | Cast | Not a weapon. Trains with spells ([05](05-spells.md)) |
+
+The **slice** has **Slash, Blunt and Shot**.
+
+### Families (slice)
+| Type | Family | Moveset notes |
+|---|---|---|
+| Slash | **Longblade** | Balanced 4-hit combo |
+| Slash | **Twinblades** | Very fast 6-hit combo, short reach, low per-hit damage |
+| Slash | **Greatblade** | Slow 3-hit combo, wide arc |
+| Blunt | **Double-Head Axe** | Two-sided swings that hit front and back |
+| Blunt | **Honed Axe** | Higher crit chance, bleeds |
+| Blunt | **Thin Axe** | Fast for an axe, longer reach, less stagger |
+| Shot | **Handcannon** | Medium fire rate, small knockback |
+| Shot | **Rifle** | Slow, piercing shots, long range |
+| Shot | **Scattergun** | Short-range cone |
+
+### Grades and tech requirements
+| Grade | Tech req. | Base atk (×family modifier) | Typical source |
+|---|---|---|---|
+| Alpha | 0 | 20 | Starting gear, shops |
+| Beta | 150 | 45 | Shops, Normal drops |
+| Gamma | 400 | 85 | Normal late, Hard |
+| Delta | 800 | 140 | Hard |
+| Epsilon | 1300 | 210 | Hard late, Very Hard |
+| Zeta | 1900 | 300 | Very Hard |
+| Omega | 2600 | 420 | Very Hard bosses, Overload |
+
+The requirement is a **hard gate**. A weapon is greyed out until your tech in its type is high enough.
+
+## Gaining tech
+```
+tech_gain_per_hit = 3 × specialty_mult × level_factor × enemy_level_factor
+specialty_mult    = 2.0 if the weapon type is your form's specialty, else 1.0
+level_factor      = 1.0 (Lv 1–20), 0.66 (Lv 21–40), 0.40 (Lv 41–60), 0.25 (Lv 61+)
+enemy_level_factor= clamp(1 + (enemy_lv − your_lv) × 0.05, 0.25, 1.5)
+```
+- Tech is capped at **3000** per type.
+- Hits on blocked attacks give half tech. Hits on dummies and training objects give none.
+- Because tech grows faster early on, **early use defines your build**, which feeds into evolution requirements ([02](02-creatures-evolution.md)).
+
+## Super-rare variants ("Prime" weapons)
+- Any weapon drop has a **0.5%** chance to be a **Prime** version (1.5% on Hard, 3% on Very Hard). It has a unique look, +15% base atk and **upgrade levels +0 to +10**.
+- **Upgrading** at the Forge in town:
+  - **Fodder:** sacrifice other weapons. Fodder value = grade value × rarity value. Each upgrade level needs `100 × (next_level)^1.6` fodder points.
+  - **Boss materials** (e.g. "Relay Core"): needed for +3, +6, +8 and +10.
+  - **Each level:** +6% weapon atk.
+  - **+3, +6, +10:** unlock a fixed **Prime effect** for that family, e.g. Longblade +3 "every 4th hit releases a slash wave", +6 "+20% crit damage", +10 "the slash wave splits in three".
+- Upgrades never fail and never destroy the weapon. The gamble lives in corruption ([11](11-endgame.md)), not here.
+
+## Relics (attack modifiers)
+See [06 · Equipment & items](06-equipment-items.md#relics). There are a few relics per weapon type.

@@ -1,0 +1,29 @@
+# 13 · Vertical slice content & backlog
+
+## Slice: what's in
+| Area | Content |
+|---|---|
+| World | Hub town, one overworld region (level band 1–15), the **Sunken Relay** dungeon |
+| Camera | High three-quarter follow camera, occlusion fade, snap rotation, minimap |
+| Creature | **Cindrel** (base) → **Pyrefang** or **Magmaul** (Advanced) |
+| Spells | Ember Bolt, Flare Burst (Pyrefang/Magmaul), Minor Mend |
+| Weapons | Slash, Blunt, Shot × 3 families each × grades Alpha–Gamma = 27 weapons, plus one Prime Longblade |
+| Relics | Echo Edge, Quake Brand, Split Chamber |
+| Gear | 3 armor cores, 3 boards, Alpha chips (Power, Ward, Focus, Haste, Fire Resist, Keen), HP, MP and Gate disks (Alpha) |
+| Economy | Data orbs, the Archivist (stat buys), gold, Disk Shop, Armory, Chip Shop, Arms Dealer, Forge (Prime upgrade only) |
+| Enemies | Gristlehop, Mirebulb, Rustcarapace, Glitchwing, Hexlantern, each with Rare, Elite and Super Elite variants; Sluiceguard (mini-boss); Relay Leviathan (boss) |
+| Modes | Normal and Hard (Hard unlocks after the slice boss so it can be tested) |
+| Systems | Tech gain and gating, auto-block, resistances, status effects (Burn, Chill, Shock), loot rarity and affixes, bad-luck protection, dungeon records, save/load |
+| Art | Gray-box (primitives) plus free CC0 assets only |
+
+## Slice: what's out (on paper only)
+Very Hard, Overload, corruption, the other three starters, Apex forms, ROMs, Beta and Gamma chips, co-op, story cutscenes, audio beyond placeholders.
+
+## Backlog (after the slice)
+1. Other three starters and their Advanced forms
+2. Remaining weapon types (Pierce, Crush, Blast, Force) and grades up to Omega
+3. Dungeon 2 and the second overworld region
+4. Very Hard mode, Beta/Gamma chips, ROMs
+5. Local co-op
+6. Overload, corruption, second relic slot
+7. Art direction pass, audio, story

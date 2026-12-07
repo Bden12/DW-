@@ -1,0 +1,35 @@
+# 05 · MP spells
+
+Every form has a short spell list. You equip **2 spell slots** and swap between them with a button.
+
+## Spell lines
+Each starter has an **elemental attack line** that grows with evolution, plus **utility spells** that come from its form or from items.
+
+| Line | Base form | Advanced | Apex | Mythic |
+|---|---|---|---|---|
+| Fire (Cindrel) | Ember Bolt | Flare Burst | Inferno Pillar | Sunfall |
+| Thunder (Voltail) | Spark Lance | Arc Chain | Storm Rail | Skybreaker |
+| Water (Brinehorn) | Frost Shard | Tide Spike | Glacier Lance | Abyssal Surge |
+| Dark (Duskmote) | Shade Needle | Hollow Orb | Night Bloom | Eclipse |
+
+Each step up hits harder, costs more MP and changes shape (single target → area → line → screen-wide).
+
+### Utility spells (examples)
+| Spell | Effect | MP |
+|---|---|---|
+| Minor Mend | Heal (40 + WIS × 1.2) | 25 |
+| Guard Up | +25% DEF for 20 s | 30 |
+| Quickstep | +20% SPD for 20 s | 30 |
+| Root Snare | Bind enemies in a small area for 2 s | 35 |
+| Purge | Remove negative statuses | 20 |
+
+## Numbers (base form attack spells)
+| Spell | Power | MP | Shape | Cast time |
+|---|---|---|---|---|
+| Ember Bolt | 40 | 12 | Projectile, burn chance 20% | 0.4 s |
+| Spark Lance | 34 | 10 | Fast projectile, shock stack | 0.3 s |
+| Frost Shard | 38 | 12 | 3-shard spread, chill chance 25% | 0.5 s |
+| Shade Needle | 36 | 11 | Homing projectile, blind chance 15% | 0.4 s |
+
+## Cast tech
+Casting any spell trains **Cast tech**, using the same formula as weapon tech ([04](04-weapons-tech.md)) with 2× gain if the spell's element matches your form's element. Cast tech multiplies spell power (see [03](03-stats-combat.md)) and is used in evolution requirements.
