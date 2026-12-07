@@ -32,6 +32,10 @@ const TECH_LEVEL_BANDS := [[20, 1.0], [40, 0.66], [60, 0.40], [999, 0.25]]
 const TECH_ENEMY_LV_STEP := 0.05
 const TECH_ENEMY_LV_MIN := 0.25
 const TECH_ENEMY_LV_MAX := 1.5
+## Tech curve: the higher a weapon type's tech, the less each hit adds.
+## curve_factor = (1 + tech / TECH_CURVE_K) ^ -TECH_CURVE_EXP
+const TECH_CURVE_K := 400.0
+const TECH_CURVE_EXP := 1.2
 
 # --- Prime weapons (GDD 04) -------------------------------------------------------
 const PRIME_CHANCE := [0.005, 0.015, 0.03]          # by Mode

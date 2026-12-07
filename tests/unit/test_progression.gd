@@ -40,15 +40,30 @@ func test_tech_cap_and_gating() -> void:
 	var t := TechProgress.new()
 	check(t.can_equip(Enums.WeaponType.SLASH, Enums.Grade.ALPHA), "Alpha is always usable")
 	check(not t.can_equip(Enums.WeaponType.SLASH, Enums.Grade.BETA), "Beta needs 150")
-	for i in 25:
+	var hits := 0
+	while t.get_tech(Enums.WeaponType.SLASH) < 150.0:
 		t.add_hit(Enums.WeaponType.SLASH, true, 1, 1)
-	near(t.get_tech(Enums.WeaponType.SLASH), 150.0)
+		hits += 1
+	eq(hits, TechProgress.hits_between(0, 150, 6.0), "add_hit follows the curve")
 	check(t.can_equip(Enums.WeaponType.SLASH, Enums.Grade.BETA), "150 unlocks Beta")
 	check(not t.can_equip(Enums.WeaponType.BLUNT, Enums.Grade.BETA), "tech is per type")
-	for i in 2000:
+	for i in 10000:
 		t.add_hit(Enums.WeaponType.SLASH, true, 1, 50)
 	near(t.get_tech(Enums.WeaponType.SLASH), Tuning.TECH_CAP)
 	eq(t.dominant_type(), Enums.WeaponType.SLASH)
+
+
+func test_tech_curve_slows_as_tech_rises() -> void:
+	near(TechProgress.curve_factor(0), 1.0)
+	near(TechProgress.curve_factor(400), pow(2.0, -1.2), 0.0001)
+	check(TechProgress.curve_factor(2600) < 0.1, "late tech gains under 10% per hit")
+	near(TechProgress.gain_per_hit(true, 1, 1, false, 400), 6.0 * pow(2.0, -1.2), 0.0001)
+	# Each grade takes longer to reach than the one before, counting from the previous grade.
+	var prev_span := 0
+	for g in range(1, Tuning.GRADE_TECH_REQ.size()):
+		var span := TechProgress.hits_between(Tuning.GRADE_TECH_REQ[g - 1], Tuning.GRADE_TECH_REQ[g], 6.0)
+		check(span > prev_span, "grade %d span %d should exceed %d" % [g, span, prev_span])
+		prev_span = span
 
 
 func test_tech_roundtrip() -> void:

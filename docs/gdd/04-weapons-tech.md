@@ -47,11 +47,27 @@ The requirement is a **hard gate**. A weapon is greyed out until your tech in it
 
 ## Gaining tech
 ```
-tech_gain_per_hit = 3 × specialty_mult × level_factor × enemy_level_factor
+tech_gain_per_hit = 3 × curve_factor × specialty_mult × level_factor × enemy_level_factor
+curve_factor      = (1 + current_tech / 400) ^ −1.2     # the higher your tech, the smaller each gain
 specialty_mult    = 2.0 if the weapon type is your form's specialty, else 1.0
 level_factor      = 1.0 (Lv 1–20), 0.66 (Lv 21–40), 0.40 (Lv 41–60), 0.25 (Lv 61+)
 enemy_level_factor= clamp(1 + (enemy_lv − your_lv) × 0.05, 0.25, 1.5)
 ```
+### The tech curve
+Each weapon type's tech gets **progressively harder to raise as it climbs**, like an XP curve. Hits needed per grade for a specialty weapon at low level against even-level enemies (6 tech per hit before the curve):
+
+| Grade step | Tech range | Gain per hit at the start | Hits for this step | Total hits |
+|---|---|---|---|---|
+| Alpha → Beta | 0 → 150 | 6.0 | 31 | 31 |
+| Beta → Gamma | 150 → 400 | 4.1 | 78 | 109 |
+| Gamma → Delta | 400 → 800 | 2.6 | 201 | 310 |
+| Delta → Epsilon | 800 → 1300 | 1.6 | 392 | 702 |
+| Epsilon → Zeta | 1300 → 1900 | 1.1 | 691 | 1393 |
+| Zeta → Omega | 1900 → 2600 | 0.74 | 1129 | 2522 |
+| Omega → cap | 2600 → 3000 | 0.53 | 809 | 3331 |
+
+Non-specialty weapons take twice as many hits. The player-level factor also slows gains as you level, while fighting stronger enemies speeds them up (up to ×1.5). The curve is tuned by `TECH_CURVE_K` and `TECH_CURVE_EXP` in `scripts/core/tuning.gd`.
+
 - Tech is capped at **3000** per type.
 - Hits on blocked attacks give half tech. Hits on dummies and training objects give none.
 - Because tech grows faster early on, **early use defines your build**, which feeds into evolution requirements ([02](02-creatures-evolution.md)).

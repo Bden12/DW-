@@ -46,9 +46,15 @@ func _process(delta: float) -> void:
 		return
 	var p := player.progress
 	var t := p.tech
-	_stats.text = "%s  Lv %d   XP %d / %d\nHP %d / %d\nWeapon: %s  (needs %s tech %d)\nTech  Slash %d · Blunt %d · Shot %d\nShards %d   Gold %d" % [
+	var wt := player.weapon.type
+	var next_grade := ""
+	for g in Tuning.GRADE_TECH_REQ.size():
+		if t.get_tech(wt) < Tuning.GRADE_TECH_REQ[g]:
+			next_grade = "   next: %s at %d" % [Enums.GRADE_NAMES[g], Tuning.GRADE_TECH_REQ[g]]
+			break
+	_stats.text = "%s  Lv %d   XP %d / %d\nHP %d / %d\nWeapon: %s  (needs %s tech %d)%s\nTech  Slash %d · Blunt %d · Shot %d\nShards %d   Gold %d" % [
 		player.form.display_name, p.level, p.xp, Leveling.xp_to_next(p.level),
 		player.hp, player.max_hp,
-		player.weapon.display_name(), Enums.WEAPON_TYPE_NAMES[player.weapon.type], player.weapon.tech_required(),
+		player.weapon.display_name(), Enums.WEAPON_TYPE_NAMES[wt], player.weapon.tech_required(), next_grade,
 		t.display(Enums.WeaponType.SLASH), t.display(Enums.WeaponType.BLUNT), t.display(Enums.WeaponType.SHOT),
 		p.shards_carried, p.gold]

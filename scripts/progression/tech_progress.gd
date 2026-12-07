@@ -30,8 +30,14 @@ static func enemy_level_factor(player_level: int, enemy_level: int) -> float:
 		Tuning.TECH_ENEMY_LV_MIN, Tuning.TECH_ENEMY_LV_MAX)
 
 
-static func gain_per_hit(is_specialty: bool, player_level: int, enemy_level: int, blocked: bool) -> float:
-	var g := Tuning.TECH_PER_HIT
+## Slows tech gain as tech rises: 1.0 at 0 tech, ~0.44 at 400, ~0.18 at 1300, ~0.09 at 2600.
+static func curve_factor(current_tech: float) -> float:
+	return pow(1.0 + maxf(current_tech, 0.0) / Tuning.TECH_CURVE_K, -Tuning.TECH_CURVE_EXP)
+
+
+static func gain_per_hit(is_specialty: bool, player_level: int, enemy_level: int, blocked: bool,
+		current_tech: float = 0.0) -> float:
+	var g := Tuning.TECH_PER_HIT * curve_factor(current_tech)
 	g *= Tuning.SPECIALTY_MULT if is_specialty else 1.0
 	g *= level_factor(player_level)
 	g *= enemy_level_factor(player_level, enemy_level)
@@ -43,8 +49,19 @@ static func gain_per_hit(is_specialty: bool, player_level: int, enemy_level: int
 ## Registers one hit with a weapon type. Returns the tech gained.
 func add_hit(type: Enums.WeaponType, is_specialty: bool, player_level: int, enemy_level: int, blocked: bool = false) -> float:
 	var before: float = values[type]
-	values[type] = minf(before + gain_per_hit(is_specialty, player_level, enemy_level, blocked), Tuning.TECH_CAP)
+	values[type] = minf(before + gain_per_hit(is_specialty, player_level, enemy_level, blocked, before), Tuning.TECH_CAP)
 	return values[type] - before
+
+
+## Hits needed to go from `from_tech` to `to_tech` at a fixed per-hit base gain
+## (before the curve). Used by the HUD and for balance checks.
+static func hits_between(from_tech: float, to_tech: float, base_gain: float) -> int:
+	var t := from_tech
+	var hits := 0
+	while t < to_tech and hits < 1000000:
+		t += base_gain * curve_factor(t)
+		hits += 1
+	return hits
 
 
 func can_equip(type: Enums.WeaponType, grade: Enums.Grade) -> bool:
