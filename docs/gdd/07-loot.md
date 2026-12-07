@@ -1,7 +1,7 @@
 # 07 · Loot
 
 ## What drops
-- **Data orbs** always drop.
+- **Aether shards** always drop.
 - **Gold** from most enemies.
 - **Items** (a chance per enemy): weapons, armor cores, boards, chips, disks, relics (rare), boss materials (bosses and Elite+ only).
 
@@ -17,7 +17,7 @@ Rarity sits **on top of** grade. A Beta Longblade can be Common or Legendary. Ra
 | Mythic | Red | 0.1 | 4–5 | 3 + 1 unique | 110–120% |
 
 - **Mythic does not drop on Normal.** It is enabled from Hard upward.
-- **Affix pool** (examples): +STR / DEF / SPI / WIS / SPD, +element resistance, +crit, +tech gain %, +data pickup %, +damage vs. variants.
+- **Affix pool** (examples): +STR / DEF / SPI / WIS / SPD, +element resistance, +crit, +tech gain %, +shard pickup %, +damage vs. variants.
 
 ## Grade of a drop
 A drop's grade comes from the enemy level and the mode:
@@ -41,4 +41,4 @@ With a 15% chance, the grade is one step lower (so gear you can already use stil
 Each item roll that comes out **below Legendary** adds +0.007 to a hidden Legendary weight bonus (per player). It resets when a Legendary or Mythic drops. After about 200 misses, the Legendary weight has roughly doubled (1.4 → 2.8).
 
 ## Boss materials
-Each boss drops its own material (e.g. "Relay Core" from the Sunken Relay boss), used for Prime upgrades and some evolution requirements. Hard and Very Hard drop a refined version ("Relay Core+").
+Each boss drops its own material (e.g. "Spire Core" from the Drowned Spire boss), used for Prime upgrades and some evolution requirements. Hard and Very Hard drop a refined version ("Spire Core+").

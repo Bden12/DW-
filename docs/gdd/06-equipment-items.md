@@ -11,7 +11,7 @@
 
 ## Chips
 - Socket into **weapon** or **armor core** chip slots (and boards).
-- Grades: **Alpha → Beta → Gamma** (later: Delta). Alpha is sold in town. Beta and Gamma drop on Hard and Very Hard or come from upgrading at the Archivist.
+- Grades: **Alpha → Beta → Gamma** (later: Delta). Alpha is sold in town. Beta and Gamma drop on Hard and Very Hard or come from upgrading at the Shardkeeper.
 - Chip slots by rarity: Common 0–1, Rare 1–2, Epic 2–3, Legendary 3–4, Mythic 4–5.
 - Chips can be removed for free and reused.
 
@@ -26,7 +26,7 @@
 | Keen | +3% crit | +6% | +10% |
 | Leech | 1% of damage healed | 2% | 4% |
 
-**ROMs** (boards only) are rarer and carry bigger effects, e.g. "+15% XP", "+25% data pickup", "Auto-use HP Disk at 25% HP".
+**ROMs** (boards only) are rarer and carry bigger effects, e.g. "+15% XP", "+25% shard pickup", "Auto-use HP Disk at 25% HP".
 
 ## Relics
 Relics change **how an attack behaves**. Each one belongs to a weapon type and only works while you wield that type. There are a few per type.
@@ -51,13 +51,13 @@ The full game has 3–4 relics per weapon type and relic rarity tiers that scale
 | Cure Disk | Remove statuses | n/a | n/a |
 | **Gate Disk** | Return to town from anywhere outside a boss fight | n/a | n/a |
 
-## Data and the Archivist
-- Every enemy drops **data orbs** (more for variants). Orbs are vacuumed up within a short radius.
-- At the **Archivist** in town you spend data to:
+## Shards and the Shardkeeper
+- Every enemy drops **aether shards** (more for variants). Shards are vacuumed up within a short radius.
+- At the **Shardkeeper** in town you spend shards to:
   - **Raise base stats** by +1. Cost = `20 × (n + 1)^1.5`, where `n` is how many times you've bought that stat. Each stat is tracked separately.
-  - **Upgrade chips** Alpha → Beta (500 data + 3 duplicate Alpha chips), Beta → Gamma (3000 data + 3 Beta).
+  - **Upgrade chips** Alpha → Beta (500 shards + 3 duplicate Alpha chips), Beta → Gamma (3000 shards + 3 Beta).
   - **Identify** hidden evolution requirements (costs scale with stage).
-- You lose 10% of carried (unbanked) data if knocked out. Data spent or **banked** at the Archivist is safe.
+- You lose 10% of carried (unbanked) shards if knocked out. Shards spent or **banked** at the Shardkeeper are safe.
 
 ## Shops (hub town)
 - **Disk Shop**: HP, MP and Gate disks (Alpha, plus Beta once Hard is unlocked).

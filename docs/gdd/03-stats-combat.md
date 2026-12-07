@@ -3,7 +3,7 @@
 ## Stats
 | Stat | Effect |
 |---|---|
-| **HP** | Health. You're knocked out at 0, revive in town, and lose 10% of carried data. |
+| **HP** | Health. You're knocked out at 0, revive in town, and lose 10% of carried shards. |
 | **MP** | Spends on spells. Slowly regenerates out of combat (2%/s after 4 s without taking damage). |
 | **STR** | Weapon damage. |
 | **DEF** | Reduces physical damage taken. |

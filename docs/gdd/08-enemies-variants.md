@@ -17,7 +17,7 @@ Any enemy type can spawn as a stronger rank. The roll happens per spawn.
 
 Overload adds +0.1% to Elite and +0.02% to Super Elite odds per level, capped at Elite 6% and Super Elite 1.5%.
 
-| Rank | HP | Damage | DEF/SPI | XP | Data | Gold | Extra |
+| Rank | HP | Damage | DEF/SPI | XP | Shards | Gold | Extra |
 |---|---|---|---|---|---|---|---|
 | Normal | ×1 | ×1 | ×1 | ×1 | ×1 | ×1 | n/a |
 | Rare | ×2.5 | ×1.3 | ×1.2 | ×3 | ×3 | ×3 | +1 status on hit |
@@ -32,7 +32,7 @@ Overload adds +0.1% to Elite and +0.02% to Super Elite odds per level, capped at
 | **Gristlehop** | Skirmisher | Neutral | Leaping slam (small circle) |
 | **Mirebulb** | Caster | Water | Plants 3 burst bulbs (circles) |
 | **Rustcarapace** | Brute | Ground | Rolling charge (line) |
-| **Glitchwing** | Ranged flyer | Thunder | Strafing bolt run (line) |
+| **Stormwing** | Ranged flyer | Thunder | Strafing bolt run (line) |
 | **Hexlantern** | Support | Dark | Shields nearby allies (ring) |
 
-**Mini-boss:** *Sluiceguard*, an armored gate-keeper. **Boss:** *The Relay Leviathan* (see [09](09-world-dungeons.md)).
+**Mini-boss:** *Sluiceguard*, an armored gate-keeper. **Boss:** *The Spire Leviathan* (see [09](09-world-dungeons.md)).

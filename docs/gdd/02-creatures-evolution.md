@@ -26,7 +26,7 @@ Each form has a **growth row** (stat gained per level). Example for Cindrel's ba
 ## Evolution: permanent and branching
 - You start in your **base form**. Each evolution is a **one-time, permanent** change. That form is you from then on.
 - Stages: **Base → Advanced → Apex → Mythic** (the Mythic stage is endgame).
-- **On evolving:** your model, base stats, growth row, specialty, spell line and resistance profile change. **Your level, tech levels, gear and data all carry over.** Stats are recalculated as the new form's base plus growth × level, so the evolution is felt immediately.
+- **On evolving:** your model, base stats, growth row, specialty, spell line and resistance profile change. **Your level, tech levels, gear and shards all carry over.** Stats are recalculated as the new form's base plus growth × level, so the evolution is felt immediately.
 - At the **Evolution Shrine** in town (or at a shrine checkpoint in a dungeon), you see every form your creature could become, each requirement with a check or a cross, and a progress bar. Some requirements are hidden until you discover them (shown as `???`).
 
 ### Requirement types
@@ -38,8 +38,8 @@ Each form has a **growth row** (stat gained per level). Example for Cindrel's ba
 | Stat | STR ≥ 140 |
 | Casting tech | Cast tech ≥ 200 |
 | Quest | Finished "The Lost Ferry" |
-| Dungeon feat (time) | Cleared Sunken Relay in under 12:00 |
-| Dungeon feat (mode) | Cleared Sunken Relay on Hard |
+| Dungeon feat (time) | Cleared Drowned Spire in under 12:00 |
+| Dungeon feat (mode) | Cleared Drowned Spire on Hard |
 | Kill feat | Defeated 3 Super Elites |
 | Item | Holding an "Ember Core" (boss material) |
 
@@ -48,10 +48,10 @@ A form unlocks when **all** of its requirements are met. If several branches are
 ### Example tree: Cindrel
 ```
 Cindrel (Base)
-├── Pyrefang (Advanced) ─ Lv 15, Slash tech ≥ 300, clear Sunken Relay (any mode)
+├── Pyrefang (Advanced) ─ Lv 15, Slash tech ≥ 300, clear Drowned Spire (any mode)
 │   ├── Infernal Duelist (Apex) ─ Lv 35, Slash ≥ 1100, SPD ≥ 180, clear Ashen Spire < 15:00
 │   └── Cinder Warden (Apex) ─ Lv 35, Slash ≥ 900, Cast ≥ 600, quest "Keeper of Embers"
-└── Magmaul (Advanced) ─ Lv 15, Blunt tech ≥ 300, STR ≥ 120, clear Sunken Relay < 12:00
+└── Magmaul (Advanced) ─ Lv 15, Blunt tech ≥ 300, STR ≥ 120, clear Drowned Spire < 12:00
     └── Caldera Titan (Apex) ─ Lv 35, Blunt ≥ 1100, DEF ≥ 220, clear Ashen Spire on Hard
 ```
 Taking an off-specialty branch (Magmaul) changes your specialty to Blunt. This is how a player "pivots".

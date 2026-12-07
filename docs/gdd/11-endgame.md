@@ -19,4 +19,4 @@ At the Forge, a **Corruption Seed** (rare drop on Very Hard and Overload) can be
 - **Super Elite hunting**: a bestiary tracks Super Elite kills, with rewards per enemy type.
 - **Rare evolutions**: Mythic-stage forms need Overload clears, corrupted relics or Super Elite feats.
 - **Second relic slot**: unlocked by an endgame quest chain.
-- **Delta-grade chips**: from the Archivist with Very Hard materials.
+- **Delta-grade chips**: from the Shardkeeper with Very Hard materials.

@@ -6,9 +6,9 @@ Hub Town (safe) ── Overworld region ── Dungeon entrances
      │                  │                  ├─ Dungeon 1 (open from the start)
      │                  │                  ├─ Dungeon 2 (unlocked by clearing Dungeon 1)
      │                  │                  └─ Hidden dungeon (unlocked on Hard via key item)
-     └─ Shops, Archivist, Forge, Evolution Shrine, Quest Board
+     └─ Shops, Shardkeeper, Forge, Evolution Shrine, Quest Board
 ```
-- **Hub town**: shops, the Archivist, the Forge, the Evolution Shrine, quest givers, mode select (once unlocked) and a training yard (no tech gain).
+- **Hub town**: shops, the Shardkeeper, the Forge, the Evolution Shrine, quest givers, mode select (once unlocked) and a training yard (no tech gain).
 - **Overworld**: open regions with light enemy patrols, gathering spots, side-quest NPCs and dungeon entrances. Each region has a level band.
 - **Dungeons** are where the game lives (below).
 - **Unlocks**: dungeons open through story clears, keys from bosses, side quests and mode progression. New regions open when a region's last dungeon is cleared.
@@ -27,18 +27,18 @@ A dungeon is a **chain of paths and rooms**:
 ### Records
 Each dungeon stores the **best clear time** and the **highest mode cleared** for each creature. These feed evolution feats ("clear under 12:00", "clear on Hard"). The run timer starts at the entrance and pauses in menus.
 
-### Slice dungeon: Sunken Relay (target ~15 min on a first run)
+### Slice dungeon: Drowned Spire (target ~15 min on a first run)
 ```
 [Entrance]─path(patrol)─[Ambush A: 2 waves]─fork─┬─side path→[chest room]
                                                  └─path─[Ambush B: 2 waves]─[Shrine]
 ─[Mini-boss: Sluiceguard → drops Key]─[Key door]─long path (2 ambush triggers)
-─[Ambush C: 3 waves]─[Boss: Relay Leviathan]
+─[Ambush C: 3 waves]─[Boss: Spire Leviathan]
 Hard: breakable wall in the chest room → [Hidden Elite room]
 ```
-**Boss, the Relay Leviathan** (Water/Thunder serpent coiled around a pylon), with 3 phases:
+**Boss, the Spire Leviathan** (Water/Thunder serpent coiled around an aether obelisk), with 3 phases:
 - **P1:** tail sweep (cone), water jet (line), surfacing slam (circles that follow you).
 - **P2 (60%):** the pylon charges and makes **safe zones**: rings of lightning leave only marked tiles safe.
-- **P3 (25%):** adds Glitchwings, and the jets fire in alternating lanes.
+- **P3 (25%):** adds Stormwings, and the jets fire in alternating lanes.
 
 ## Camera
 - **High three-quarter view**: a pitch of about 55° down, a distance of about 14 m, following the player with slight lag. This matches the original's high, overhead feel.

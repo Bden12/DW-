@@ -60,7 +60,7 @@ enemy_level_factor= clamp(1 + (enemy_lv − your_lv) × 0.05, 0.25, 1.5)
 - Any weapon drop has a **0.5%** chance to be a **Prime** version (1.5% on Hard, 3% on Very Hard). It has a unique look, +15% base atk and **upgrade levels +0 to +10**.
 - **Upgrading** at the Forge in town:
   - **Fodder:** sacrifice other weapons. Fodder value = grade value × rarity value. Each upgrade level needs `100 × (next_level)^1.6` fodder points.
-  - **Boss materials** (e.g. "Relay Core"): needed for +3, +6, +8 and +10.
+  - **Boss materials** (e.g. "Spire Core"): needed for +3, +6, +8 and +10.
   - **Each level:** +6% weapon atk.
   - **+3, +6, +10:** unlock a fixed **Prime effect** for that family, e.g. Longblade +3 "every 4th hit releases a slash wave", +6 "+20% crit damage", +10 "the slash wave splits in three".
 - Upgrades never fail and never destroy the weapon. The gamble lives in corruption ([11](11-endgame.md)), not here.

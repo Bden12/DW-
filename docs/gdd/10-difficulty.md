@@ -19,7 +19,7 @@ Unlocked by clearing Very Hard. You choose **Overload N** (1, 2, 3 … no cap) w
 | Enemy HP | × 1.18^N |
 | Enemy damage | × 1.10^N |
 | XP | × (1 + 0.12·N) |
-| Data / gold | × (1 + 0.15·N) |
+| Shards / gold | × (1 + 0.15·N) |
 | Item level (affix rolls) | + N |
 | Legendary / Mythic weight | × (1 + 0.04·N) |
 | Elite / Super Elite odds | +0.1% / +0.02% per N (cap 6% / 1.5%) |
@@ -27,4 +27,4 @@ Unlocked by clearing Very Hard. You choose **Overload N** (1, 2, 3 … no cap) w
 - Best Overload clears are recorded per dungeon, and some Mythic-stage evolutions and corruption recipes need them.
 - At Overload 25 / 50 / 100, cosmetic and title rewards plus a guaranteed Mythic cache on the first clear.
 
-Example: Overload 10 → enemy HP ×5.2, damage ×2.6, XP ×2.2, data ×2.5.
+Example: Overload 10 → enemy HP ×5.2, damage ×2.6, XP ×2.2, shards ×2.5.
