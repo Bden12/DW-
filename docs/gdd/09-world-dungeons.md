@@ -37,7 +37,7 @@ Hard: breakable wall in the chest room → [Hidden Elite room]
 ```
 **Boss, the Spire Leviathan** (Water/Thunder serpent coiled around an aether obelisk), with 3 phases:
 - **P1:** tail sweep (cone), water jet (line), surfacing slam (circles that follow you).
-- **P2 (60%):** the pylon charges and makes **safe zones**: rings of lightning leave only marked tiles safe.
+- **P2 (60%):** the obelisk charges and makes **safe zones**: rings of lightning leave only marked tiles safe.
 - **P3 (25%):** adds Stormwings, and the jets fire in alternating lanes.
 
 ## Camera
