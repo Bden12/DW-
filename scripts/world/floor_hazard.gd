@@ -8,12 +8,17 @@ extends Node3D
 ##            clear of it. Step aside or wait it out.
 ##   MIRE   - sludge. Harmless, but you wade through it at about half speed - which matters when
 ##            an ambush drops in while you're standing in it.
+##   POISON - a spore trap (Dark; for swamp / toxic dungeons, GDD 14). A cracked plate: step on it
+##            and it hisses (a green circle) then bursts into a cloud. Anyone in the cloud is
+##            Poisoned - damage over time that keeps ticking after you leave. Then it re-arms.
+## New dungeons pick their hazards from the themed catalogue in GDD 14.
 ## Hazards hit players only; damage is a share of max HP, cut by the matching elemental resistance
 ## (Spirit and Defense don't help - you can't out-tank the floor, only out-step it).
 
 signal hurt(player: PlayerController, amount: float)
 
-enum Kind { SHOCK, GEYSER, MIRE }
+enum Kind { SHOCK, GEYSER, MIRE, POISON }
+enum Trap { ARMED, HISSING, CLOUD, SPENT }
 enum Phase { OFF, WARN, LIVE }
 
 const SHOCK_OFF := 2.0
@@ -28,6 +33,12 @@ const GEYSER_RADIUS := 1.8
 const GEYSER_DAMAGE := 0.10
 const GEYSER_THROW := 10.0
 const MIRE_SLOW := 0.5
+const POISON_HISS := 0.6
+const POISON_CLOUD := 3.0
+const POISON_REARM := 4.0
+const POISON_RADIUS := 2.5
+## Poison DoT per second while it lasts, as a share of max HP (StatusEffects POISON: 6 s).
+const POISON_DPS := 0.025
 
 var kind: Kind = Kind.SHOCK
 ## Footprint (x, z) in metres; a geyser uses GEYSER_RADIUS instead.
@@ -42,6 +53,9 @@ var _mat: StandardMaterial3D
 var _warned: bool = false
 var _who = null
 var _arcs: Node3D
+var trap: Trap = Trap.ARMED
+var _trap_t: float = 0.0
+var _cloud: MeshInstance3D
 
 
 static func make(p_kind: Kind, at: Vector3, p_size: Vector2 = Vector2(5, 5), offset: float = 0.0) -> FloorHazard:
@@ -78,6 +92,8 @@ func advance(delta: float, players = null) -> void:
 		Kind.MIRE:
 			for p in _players_on():
 				p.apply_terrain(MIRE_SLOW)
+		Kind.POISON:
+			_update_poison(delta)
 
 
 ## Where the hazard is in its cycle (seconds).
@@ -106,6 +122,8 @@ func covers(p: Vector3) -> bool:
 	var local := Vector2(p.x - me.x, p.z - me.z)
 	if kind == Kind.GEYSER:
 		return local.length() <= GEYSER_RADIUS
+	if kind == Kind.POISON and trap == Trap.CLOUD:
+		return local.length() <= POISON_RADIUS   # the cloud, not just the plate
 	return absf(local.x) <= size.x * 0.5 and absf(local.y) <= size.y * 0.5
 
 
@@ -217,6 +235,54 @@ func _spout() -> void:
 	tw.tween_callback(m.queue_free)
 
 
+# --- Poison (spore trap) -------------------------------------------------------------------
+
+func _update_poison(delta: float) -> void:
+	_trap_t += delta
+	match trap:
+		Trap.ARMED:
+			if not _players_on().is_empty():
+				_set_trap(Trap.HISSING)
+				if is_inside_tree():
+					AttackTelegraph.circle(get_parent(), global_position, POISON_RADIUS, POISON_HISS)
+		Trap.HISSING:
+			if _trap_t >= POISON_HISS:
+				_set_trap(Trap.CLOUD)
+		Trap.CLOUD:
+			for p in _players_on():
+				poison(p)
+			if _trap_t >= POISON_CLOUD:
+				_set_trap(Trap.SPENT)
+		Trap.SPENT:
+			if _trap_t >= POISON_REARM:
+				_set_trap(Trap.ARMED)
+
+
+## Poisons `p` (or refreshes it): POISON_DPS of max HP a second for the status's duration, cut by
+## Dark resistance. Counts as a hit once per cloud.
+func poison(p: PlayerController) -> void:
+	var dps := FloorHazard.damage_for(p, POISON_DPS, Enums.Element.DARK)
+	var share: float = Tuning.STATUS_DOT[Enums.Status.POISON].share
+	var fresh := not p.statuses.has(Enums.Status.POISON)
+	p.statuses.apply_from_hit(Enums.Status.POISON, dps / share)
+	var id := p.get_instance_id()
+	if not _hit_cd.has(id) or _hit_cd[id] <= 0.0:
+		_hit_cd[id] = POISON_CLOUD
+		hits += 1
+		hurt.emit(p, dps)
+		if fresh and p.is_inside_tree():
+			p.popup_text("Poisoned", Color(0.55, 1.0, 0.3))
+
+
+func _set_trap(t: Trap) -> void:
+	trap = t
+	_trap_t = 0.0
+	if _cloud:
+		_cloud.visible = t == Trap.CLOUD
+	if _mat:
+		_mat.emission_energy_multiplier = 0.8 if t == Trap.HISSING else (0.05 if t == Trap.SPENT else 0.3)
+
+
 # --- Visuals ---------------------------------------------------------------------------------
 
 func _build_visual() -> void:
@@ -271,6 +337,32 @@ func _build_visual() -> void:
 				bub.material_override = _mat
 				bub.position = Vector3(randf_range(-0.4, 0.4) * size.x, 0.05, randf_range(-0.4, 0.4) * size.y)
 				add_child(bub)
+		Kind.POISON:
+			# A cracked plate with a sickly glow, and the cloud (hidden until it bursts).
+			_panel = _slab(Vector3(size.x - 0.4, 0.08, size.y - 0.4), Color(0.25, 0.28, 0.2), 0.04)
+			_mat = _panel.material_override
+			_mat.emission_enabled = true
+			_mat.emission = Color(0.4, 0.9, 0.15)
+			# The cloud: a cluster of violet puffs (violet reads against the green floors).
+			_cloud = MeshInstance3D.new()
+			add_child(_cloud)
+			var cm := StandardMaterial3D.new()
+			cm.albedo_color = Color(0.62, 0.3, 0.85, 0.5)
+			cm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			cm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			for i in 7:
+				var puff := MeshInstance3D.new()
+				var sph := SphereMesh.new()
+				var r := POISON_RADIUS * (0.55 if i == 0 else 0.4)
+				sph.radius = r
+				sph.height = r * 1.4
+				puff.mesh = sph
+				puff.material_override = cm
+				var ang := TAU * i / 6.0
+				puff.position = Vector3.ZERO if i == 0 else Vector3(cos(ang), 0, sin(ang)) * POISON_RADIUS * 0.55
+				puff.position.y = 0.7 + 0.2 * (i % 2)
+				_cloud.add_child(puff)
+			_set_trap(Trap.ARMED)
 
 
 func _slab(dims: Vector3, color: Color, y: float, off: Vector3 = Vector3.ZERO) -> MeshInstance3D:
@@ -288,4 +380,4 @@ func _slab(dims: Vector3, color: Color, y: float, off: Vector3 = Vector3.ZERO) -
 
 ## Minimap shape kind for this hazard.
 func map_kind() -> String:
-	return ["shock", "vent", "mire"][kind]
+	return ["shock", "vent", "mire", "poison"][kind]

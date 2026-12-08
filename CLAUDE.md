@@ -1,0 +1,17 @@
+# ShardFall – notes for working on this repo
+
+An original Godot 4.3 (GDScript) action RPG that pays homage to the loop of a mid-2000s creature
+action RPG without using its IP. The design doc is `docs/gdd/` (start at `docs/gdd/README.md`).
+
+## Standing design decisions
+- **Every dungeon has floor hazards that fit its theme.** Pick a set from
+  `docs/gdd/14-hazards.md` (shock panels, geysers and mire are in the Drowned Spire; the poison
+  spore trap is built and waiting for a swamp dungeon; volcanic, frozen, crypt, ruins and sky sets
+  are planned), follow its rules (warn before hurting, share of max HP cut by the matching
+  resistance, players only, teach then combine) and its new-dungeon checklist.
+- Dungeons are text maps built by `TileLayout` (see `scripts/world/drowned_spire.gd`).
+- Colours: red means danger, blue means safe/friendly (`docs/art/README.md`).
+
+## Checks
+- Unit tests: `godot --headless --path . --script res://tests/run_tests.gd`
+- Full bot run: `godot --headless --path . --script res://tests/smoke_arena.gd` (a few minutes)

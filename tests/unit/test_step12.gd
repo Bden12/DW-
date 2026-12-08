@@ -115,3 +115,42 @@ func test_spire_hazards() -> void:
 	eq(a.phase_offset, b.phase_offset, "a pair of panels shares a phase")
 	check(shocks.any(func(h): return h.phase_offset != a.phase_offset), "other runs are staggered")
 	d.free()
+
+
+func test_poison_trap() -> void:
+	var h := FloorHazard.make(FloorHazard.Kind.POISON, Vector3.ZERO)
+	var pc := _player()
+	pc.position = Vector3(6, 0, 0)
+	h.advance(5.0, [pc])
+	eq(h.trap, FloorHazard.Trap.ARMED, "waits until someone steps on it")
+	pc.position = Vector3.ZERO
+	h.advance(0.016, [pc])
+	eq(h.trap, FloorHazard.Trap.HISSING, "stepping on it starts the hiss")
+	check(not pc.statuses.has(Enums.Status.POISON), "the hiss itself is harmless: time to step off")
+	# Off the plate but still inside the cloud's reach when it bursts.
+	pc.position = Vector3(2.0, 0, 0)
+	h.advance(FloorHazard.POISON_HISS, [pc])
+	eq(h.trap, FloorHazard.Trap.CLOUD)
+	h.advance(0.016, [pc])
+	check(pc.statuses.has(Enums.Status.POISON), "the cloud poisons you")
+	eq(h.hits, 1)
+	# Damage over time: it keeps ticking after you've left the cloud.
+	pc.position = Vector3(8, 0, 0)
+	var dot := 0.0
+	for i in 3:
+		dot += pc.statuses.tick(1.0)
+	near(dot, 3.0 * FloorHazard.damage_for(pc, FloorHazard.POISON_DPS, Enums.Element.DARK), 0.01,
+		"%.1f%% of max HP a second" % (FloorHazard.POISON_DPS * 100))
+	# It runs out, then re-arms.
+	h.advance(FloorHazard.POISON_CLOUD, [pc])
+	eq(h.trap, FloorHazard.Trap.SPENT)
+	h.advance(FloorHazard.POISON_REARM + 0.01, [pc])
+	eq(h.trap, FloorHazard.Trap.ARMED, "re-arms")
+	var resistant := _player()
+	resistant.stats.resistances[Enums.Element.DARK] = 60.0
+	check(FloorHazard.damage_for(resistant, FloorHazard.POISON_DPS, Enums.Element.DARK)
+		< FloorHazard.damage_for(pc, FloorHazard.POISON_DPS, Enums.Element.DARK), "Dark resistance helps")
+	eq(h.map_kind(), "poison")
+	pc.free()
+	resistant.free()
+	h.free()

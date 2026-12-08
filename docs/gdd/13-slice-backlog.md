@@ -22,7 +22,7 @@ Very Hard, Overload, corruption, the other three starters, Apex forms, ROMs, Bet
 ## Backlog (after the slice)
 1. Other three starters and their Advanced forms
 2. Remaining weapon types (Pierce, Crush, Blast, Force) and grades up to Omega
-3. Dungeon 2 (a new text map; the TileLayout builder and bot pathfinding carry over) and the second overworld region
+3. Dungeon 2 (a new text map; the TileLayout builder and bot pathfinding carry over; its floor hazards come from a themed set in [14](14-hazards.md), e.g. a swamp with the spore trap, which is already built) and the second overworld region
 4. Very Hard mode, Beta/Gamma chips, ROMs
 5. Local co-op
 6. Overload, corruption, second relic slot

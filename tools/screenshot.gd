@@ -6,10 +6,11 @@ extends SceneTree
 ## Elite room behind it.
 ## "map" opens the full map with the whole Spire revealed; "maze" stands at a corridor bend
 ## by the first floodgate lever (mire on the way to Ambush B); "shock" stands on the corridor
-## north of the hub and waits for a panel to go live.
-##   xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/screenshot.gd -- out.png [ambush|sluice|boss|wall|hidden|map|maze|shock]
+## north of the hub and waits for a panel to go live; "poison" drops a spore trap (not in the
+## Spire: it's for swamp dungeons, GDD 14) on the entrance path and steps on it.
+##   xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/screenshot.gd -- out.png [ambush|sluice|boss|wall|hidden|map|maze|shock|poison]
 
-const ROOM_INDEX := {"ambush": 1, "sluice": 2, "boss": 4, "wall": 0, "hidden": 6, "map": 0, "maze": 0, "shock": 0}
+const ROOM_INDEX := {"ambush": 1, "sluice": 2, "boss": 4, "wall": 0, "hidden": 6, "map": 0, "maze": 0, "shock": 0, "poison": 0}
 
 var arena: Node
 var frames := 0
@@ -41,6 +42,22 @@ func _process(delta: float) -> bool:
 		arena.progress.record_clear(DrownedSpire.ID, 700.0, Enums.Mode.NORMAL)
 		arena.set_mode(Enums.Mode.HARD)
 	room = arena.dungeon.rooms[ROOM_INDEX[shot]]
+	if shot == "poison":
+		var d: DrownedSpire = arena.dungeon
+		var at := d.layout.center_v(Vector2i(14, 33))
+		if frames == 3:
+			var trap := FloorHazard.make(FloorHazard.Kind.POISON, at)
+			trap.name = "SporeTrap"
+			d.add_child(trap)
+			player.global_position = at + Vector3(0, 0.1, 0)
+		var t: FloorHazard = d.get_node_or_null("SporeTrap")
+		if t and t.trap == FloorHazard.Trap.HISSING:
+			player.global_position = at + Vector3(1.6, 0.1, 1.2)   # stepping off as it hisses
+		if t and t.trap == FloorHazard.Trap.CLOUD and t._trap_t > 0.8:
+			root.get_viewport().get_texture().get_image().save_png(out_path)
+			print("saved ", out_path, " poisoned=", player.statuses.has(Enums.Status.POISON))
+			return true
+		return time > 20.0
 	if shot == "shock":
 		var d: DrownedSpire = arena.dungeon
 		if frames == 3:

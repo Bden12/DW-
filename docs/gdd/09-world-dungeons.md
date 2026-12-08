@@ -53,6 +53,8 @@ How it plays like the homage's dungeons:
 ![The full map (here fully revealed; hazards are the outlined tiles)](../screenshots/s12-map.png)
 
 ### Floor hazards (step 12)
+The shared rules, the full list and the themed sets planned for future dungeons are in [14 · Floor hazards & dungeon themes](14-hazards.md).
+
 In the homage's dungeons the floor itself fights you: electric tiles and the like make a corridor something to time, not just walk. The Spire has three kinds (`FloorHazard`), marked on `MAP` as `x`, `v` and `m`, plus a few placed inside rooms. They hurt players only, and they show on the map as outlined tiles.
 
 | Hazard | Where | What it does | How to beat it |

@@ -11,8 +11,9 @@ const PX_PER_M := 2.6
 const REVEAL_MARGIN := 7.0
 const KIND_COLORS := {"camp": Color(0.45, 0.55, 0.4), "path": Color(0.42, 0.44, 0.5),
 	"room": Color(0.5, 0.52, 0.6), "boss": Color(0.6, 0.38, 0.42), "hidden": Color(0.55, 0.45, 0.25),
-	"shock": Color(0.95, 0.8, 0.2), "vent": Color(0.35, 0.65, 0.95), "mire": Color(0.55, 0.65, 0.2)}
-const HAZARD_KINDS := ["shock", "vent", "mire"]
+	"shock": Color(0.95, 0.8, 0.2), "vent": Color(0.35, 0.65, 0.95), "mire": Color(0.55, 0.65, 0.2),
+	"poison": Color(0.6, 0.3, 0.85)}
+const HAZARD_KINDS := ["shock", "vent", "mire", "poison"]
 const ICON_COLORS := {"chest": Color(1.0, 0.8, 0.3), "shrine": Color(0.4, 1.0, 1.0),
 	"door": Color(0.6, 0.65, 1.0), "shop": Color(0.6, 0.9, 0.5), "portal": Color(0.5, 1.0, 0.9),
 	"lever": Color(1.0, 0.55, 0.2)}
