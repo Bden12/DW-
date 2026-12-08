@@ -16,6 +16,8 @@ var rarity: Enums.Rarity = Enums.Rarity.COMMON
 var stat_roll: float = 1.0
 var prime: bool = false
 var prime_level: int = 0
+## Forge points past the last level up (fodder overflow carries over).
+var prime_points: float = 0.0
 var chip_slots: int = 0
 ## Socketed chips; null = empty slot. Always chip_slots long.
 var chips: Array = []
@@ -191,6 +193,11 @@ func describe() -> String:
 		parts.append("+%d%% crit" % roundi(cb * 100))
 	if not parts.is_empty():
 		lines.append(", ".join(parts))
+	if prime and is_weapon():
+		var texts := PrimeUpgrade.effect_texts(weapon.type)
+		for i in texts.size():
+			var at: int = Tuning.PRIME_EFFECT_LEVELS[i]
+			lines.append("%s +%d: %s" % ["Prime" if prime_level >= at else "(locked)", at, texts[i]])
 	var sockets: Array[String] = []
 	for c in chips:
 		sockets.append("[%s]" % (c.display_name() if c else "empty"))

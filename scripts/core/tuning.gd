@@ -59,6 +59,12 @@ const PRIME_FODDER_BASE := 100.0
 const PRIME_FODDER_EXP := 1.6
 const PRIME_MATERIAL_LEVELS := [3, 6, 8, 10]
 const PRIME_EFFECT_LEVELS := [3, 6, 10]
+const PRIME_MATERIAL := &"spire_core"         # the slice's only boss material
+const PRIME_EVERY_N := 4                      # +3 / +10 effects fire on every 4th attack
+const PRIME_WAVE_POWER := 0.8                 # Slash wave, × the hit's multiplier
+const PRIME_QUAKE_POWER := [0.6, 1.0]         # Blunt shockwave at +3 / +10
+const PRIME_QUAKE_RADIUS := [3.5, 5.0]
+const PRIME_CRIT_DMG := 0.2                   # +6: +20% crit damage
 const FODDER_GRADE_VALUE := [10, 20, 40, 80, 160, 320, 640]
 const FODDER_RARITY_VALUE := [1.0, 2.0, 4.0, 8.0, 16.0]
 

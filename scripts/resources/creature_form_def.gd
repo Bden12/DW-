@@ -12,6 +12,11 @@ extends Resource
 @export var spells: Array[StringName] = []
 @export var model_scene: PackedScene
 @export var color: Color = Color.WHITE
+## Gray-box body: capsule radius and height in metres.
+@export var body_radius: float = 0.5
+@export var body_height: float = 1.6
+## One line for the evolution screen.
+@export var blurb: String = ""
 
 
 func stats_at(level: int) -> StatBlock:

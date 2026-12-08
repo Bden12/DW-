@@ -4,6 +4,9 @@ extends SceneTree
 ##   menu — the Chip socketing page of the bag menu
 ##   shop — the Armory buy list
 ##   loot — rarity-colored item drops, shards and gold on the camp floor
+##   evolve — the Evolution Shrine page (step 8)
+##   forge  — the Forge upgrade page for the Prime Longblade (step 8)
+##   forms  — Cindrel, Pyrefang and Magmaul side by side in camp (step 8)
 ##   xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/screenshot_camp.gd -- <view> out.png
 
 var arena: Node
@@ -65,6 +68,46 @@ func _process(_delta: float) -> bool:
 					var item := LootFactory._gear(r, GearItem.of_weapon(SliceContent.weapon(SliceContent.FAMILIES[i * 2])), d)
 					arena.drop_item(spots[i], item)
 				arena._drop_currency(Vector3(5, 0, 24), 40, 30)
+			"evolve":
+				p.level = 15
+				p.tech.values[Enums.WeaponType.SLASH] = 312.0
+				p.tech.values[Enums.WeaponType.BLUNT] = 140.0
+				p.record_clear(DrownedSpire.ID, 803.0, Enums.Mode.NORMAL)
+				player.recompute_stats(true)
+				var m: MenuScreen = arena.menu
+				GameMenus.open_evolution(m, player, arena.evolutions)
+			"forge":
+				var inv := p.inventory
+				var prime := SliceContent.prime_longblade()
+				prime.prime_level = 2
+				prime.prime_points = 35.0
+				inv.add_gear(prime)
+				inv.add_material(Tuning.PRIME_MATERIAL)
+				for fam in ["Greatblade", "Honed Axe", "Rifle", "Twinblades"]:
+					inv.add_gear(GearItem.of_weapon(SliceContent.weapon(fam, Enums.Grade.BETA), Enums.Rarity.EPIC))
+				var m: MenuScreen = arena.menu
+				GameMenus.open_forge(m, player)
+				var picked: Array = PrimeUpgrade.auto_pick(prime, p)
+				m.push("Upgrade %s" % prime.display_name(), func(): return GameMenus._forge_item(m, player, prime, picked))
+			"forms":
+				player.global_position = Vector3(0.0, 0.1, 21.0)
+				player.rotation.y = 0.0
+				var i := 1
+				for fid in [&"pyrefang", &"magmaul"]:
+					var pp := PlayerProgress.new()
+					pp.player_id = i
+					pp.form_id = fid
+					SliceContent.starter_kit(pp)
+					var other := PlayerController.new()
+					other.setup(pp, SliceContent.form(fid))
+					arena.add_child(other)
+					other.remove_from_group("players")
+					other.set_physics_process(false)
+					other.set_process(false)
+					other.global_position = Vector3(-3.2 if i == 1 else 3.2, 0.1, 21.0)
+					Interactable.label(other, SliceContent.form(fid).display_name, Color(1, 0.9, 0.6), 2.6)
+					i += 1
+				Interactable.label(player, "Cindrel", Color(1, 0.9, 0.6), 2.3)
 	if frames == 60:
 		var img := root.get_viewport().get_texture().get_image()
 		img.save_png(out_path)

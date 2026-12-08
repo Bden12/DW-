@@ -9,6 +9,8 @@ signal notify(text: String)
 signal menu_requested(player: PlayerController)
 signal interact_requested(player: PlayerController)
 signal gate_requested(player: PlayerController)
+## Fired after a permanent evolution (GDD 02).
+signal evolved(player: PlayerController, from_form: CreatureFormDef, to_form: CreatureFormDef)
 
 const BASE_MOVE_SPEED := 6.0
 const GRAVITY := 20.0
@@ -31,6 +33,10 @@ var _combo_idle: float = 0.0
 var _hold: float = 0.0
 var _holding: bool = false
 var _shots_fired: int = 0
+## Attacks made with a Prime weapon, for its every-4th-attack effect.
+var _prime_count: int = 0
+## How many Prime effects have fired (for tests and feedback).
+var prime_procs: int = 0
 var _cast_lock: float = 0.0
 var _charge_ring: MeshInstance3D
 var _disk_cd: float = 0.0
@@ -45,7 +51,7 @@ func setup(p: PlayerProgress, f: CreatureFormDef) -> void:
 	team = 0
 	PlayerInput.ensure(player_id)
 	add_to_group("players")
-	build_body(f.color, 0.5, 1.6)
+	build_body(f.color, f.body_radius, f.body_height)
 	if p.equipment.weapon == null:
 		var w := GearItem.of_weapon(SliceContent.weapon("Longblade"))
 		p.inventory.add_gear(w)
@@ -53,10 +59,45 @@ func setup(p: PlayerProgress, f: CreatureFormDef) -> void:
 	weapon_item = p.equipment.weapon
 	weapon = weapon_item.weapon
 	relic = p.equipment.relic
-	for id in f.spells:
-		caster.slots.append(SliceContent.spell(id))
+	_load_spells(f)
 	recompute_stats(true)
 	damaged.connect(func(_w, r): if not r.get("heal", false): caster.on_damaged())
+
+
+func _load_spells(f: CreatureFormDef) -> void:
+	caster.slots.clear()
+	caster.active_slot = 0
+	for id in f.spells:
+		caster.slots.append(SliceContent.spell(id))
+
+
+## Permanent evolution (GDD 02): checks and records it on PlayerProgress, then becomes the
+## new form. Level, tech, gear and shards carry over; stats are rebuilt and refilled.
+func evolve(evo: EvolutionDef, all: Array) -> bool:
+	if not EvolutionService.evolve(evo, all, progress, stats):
+		return false
+	var old := form
+	become(SliceContent.form(evo.to_form))
+	evolved.emit(self, old, form)
+	return true
+
+
+## Switches the body, specialty, spells and stats to a form (no requirement checks).
+func become(f: CreatureFormDef) -> void:
+	form = f
+	progress.form_id = f.id
+	build_body(f.color, f.body_radius, f.body_height)
+	_load_spells(f)
+	recompute_stats(true)
+	statuses.active.clear()
+	if not is_inside_tree():
+		return
+	popup_text(f.display_name.to_upper(), Color(1.0, 0.85, 0.4))
+	_show_ring(3.0, Color(1.0, 0.8, 0.3))
+	if body_mesh:
+		body_mesh.scale = Vector3.ONE * 0.4
+		body_mesh.create_tween().tween_property(body_mesh, "scale", Vector3.ONE, 0.6) \
+			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 ## Form + level + Shardkeeper purchases + equipped gear and chips.
@@ -82,6 +123,7 @@ func equip_weapon(g: GearItem) -> bool:
 	weapon = g.weapon
 	_combo_index = 0
 	_shots_fired = 0
+	_prime_count = 0
 	recompute_stats()
 	var r := " · relic %s active" % relic.display_name if relic and relic.active_for(weapon) else ""
 	notify.emit("Equipped %s%s" % [g.display_name(), r])
@@ -249,6 +291,7 @@ func swing() -> void:
 	_combo_idle = 0.0
 	_show_arc(weapon.reach, weapon.color, 0.55 if finisher else 0.35)
 	var any_hit := _melee_hits(mult, weapon.reach, weapon.arc_degrees)
+	_prime_melee(mult)
 	if finisher and _relic_is(RelicDef.Effect.ECHO_FINISHER):
 		_echo(mult * relic.power)
 	if any_hit:
@@ -263,6 +306,45 @@ func _melee_hits(mult: float, reach: float, arc: float, can_block: bool = true) 
 			weapon_strike(enemy, mult, can_block)
 			any = true
 	return any
+
+
+# --- Prime effects (GDD 04) -------------------------------------------------------------
+
+## Counts a Prime attack. Returns the effect tier that fires on this attack: 0 = none,
+## 1 = the +3 effect, 3 = the +10 version of it.
+func _prime_tick() -> int:
+	if weapon_item == null or not weapon_item.prime:
+		return 0
+	var unlocked := PrimeUpgrade.effects_unlocked(weapon_item.prime_level)
+	if unlocked < 1:
+		return 0
+	_prime_count += 1
+	if _prime_count % Tuning.PRIME_EVERY_N != 0:
+		return 0
+	return 3 if unlocked >= 3 else 1
+
+
+func _prime_melee(mult: float) -> void:
+	var tier := _prime_tick()
+	if tier == 0:
+		return
+	prime_procs += 1
+	var big := 1 if tier >= 3 else 0
+	match weapon.type:
+		Enums.WeaponType.SLASH:
+			var angles := [0.0] if tier < 3 else [-20.0, 0.0, 20.0]
+			for a in angles:
+				var dir := forward().rotated(Vector3.UP, deg_to_rad(a))
+				Projectile.fire(get_parent(), global_position + Vector3(0, 0.9, 0) + dir * 0.6, dir, 20.0, 9.0,
+					func(t: Combatant): weapon_strike(t, mult * Tuning.PRIME_WAVE_POWER),
+					Color(1.0, 0.85, 0.5), true, 0.45)
+		Enums.WeaponType.BLUNT:
+			var r: float = Tuning.PRIME_QUAKE_RADIUS[big]
+			_show_ring(r, Color(1.0, 0.75, 0.3))
+			for e in get_tree().get_nodes_in_group("enemies"):
+				var enemy := e as Combatant
+				if enemy and not enemy.is_dead() and _in_arc(enemy, r, 360.0):
+					weapon_strike(enemy, mult * Tuning.PRIME_QUAKE_POWER[big], false)
 
 
 func _echo(mult: float) -> void:
@@ -280,7 +362,8 @@ func weapon_strike(enemy: Combatant, mult: float, can_block: bool = true) -> Dic
 		progress.tech.get_tech(weapon.type), mult * (1.0 + elem[1]), enemy.stats.defense,
 		enemy.stats.get_res(elem[0]))
 	var result := DamageCalc.roll(rng, expected, can_block, enemy.stats.speed, stats.speed,
-		Tuning.CRIT_CHANCE_BASE + progress.equipment.crit_bonus())
+		Tuning.CRIT_CHANCE_BASE + progress.equipment.crit_bonus(),
+		Tuning.CRIT_MULT_BASE + PrimeUpgrade.crit_dmg_bonus(weapon_item))
 	var gained := progress.tech.add_hit(weapon.type, weapon.type == form.specialty,
 		progress.level, enemy.level, result.blocked)
 	if weapon.status != Enums.Status.NONE and not result.blocked and rng.randf() < weapon.status_chance:
@@ -314,6 +397,13 @@ func shoot(mult: float = 1.0, force_pierce: bool = false) -> void:
 	if _relic_is(RelicDef.Effect.SPLIT_SHOT) and _shots_fired % relic.every_n == 0:
 		pellets = maxi(pellets, 1) * 3
 		spread = maxf(spread, 20.0)
+	var tier := _prime_tick()
+	if tier >= 1:
+		force_pierce = true
+		prime_procs += 1
+	if tier >= 3:
+		pellets = maxi(pellets, 1) * 3
+		spread = maxf(spread, 15.0)
 	var aim := _aim_direction()
 	var from := global_position + Vector3(0, 0.9, 0) + aim * 0.6
 	for i in pellets:

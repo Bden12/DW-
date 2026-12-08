@@ -4,6 +4,8 @@ extends Node3D
 ## return portal ends the run, records the time and rebuilds the dungeon for the next run.
 ## A knock-out costs 10% of carried shards and sends you to the last shrine you touched
 ## (or back to camp, which ends the run).
+## Step 8 adds the Forge (Prime upgrades) and the Evolution Shrine to camp; the dungeon shrine
+## can evolve you too once you've rested at it.
 ##   I / Start: bag · F / A: talk / open / use · Dev keys F1–F4: spawn a Normal / Rare /
 ##   Elite / Super Elite of a random kind next to you · R: restart everything
 
@@ -29,6 +31,10 @@ var kinds_seen: Dictionary = {}
 var runs_finished: int = 0
 var last_result: Dictionary = {}
 var _respawning := false
+var evolutions: Array = SliceContent.evolutions()
+## Forms we've already told the player they can evolve into.
+var _evo_hinted: Dictionary = {}
+var _evo_check := 0.0
 
 
 func _ready() -> void:
@@ -47,6 +53,7 @@ func _ready() -> void:
 	player.menu_requested.connect(_on_menu_requested)
 	player.interact_requested.connect(_on_interact)
 	player.gate_requested.connect(_on_gate_requested)
+	player.evolved.connect(_on_evolved)
 	rig = CameraRig.new()
 	rig.target = player
 	add_child(rig)
@@ -66,9 +73,34 @@ func _ready() -> void:
 	hud.message("Frontier Camp. Gear up at the stalls (F), check your bag (I), then head north into the Drowned Spire.", 10.0)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if Input.is_physical_key_pressed(KEY_R):
 		get_tree().reload_current_scene()
+	_evo_check += delta
+	if _evo_check >= 1.0:
+		_evo_check = 0.0
+		_hint_evolution()
+
+
+## Tells the player once per form when an evolution becomes available.
+func _hint_evolution() -> void:
+	if not is_instance_valid(player):
+		return
+	for evo in EvolutionService.options(evolutions, progress):
+		if not _evo_hinted.has(evo.to_form) and EvolutionService.can_evolve(evo, progress, player.stats):
+			_evo_hinted[evo.to_form] = true
+			hud.message("%s can evolve into %s! Visit the Evolution Shrine in camp (or a dungeon shrine)." % [
+				player.form.display_name, SliceContent.form(evo.to_form).display_name], 8.0)
+			player.popup_text("EVOLUTION READY", Color(1.0, 0.85, 0.4))
+
+
+func _on_evolved(p: PlayerController, from_form: CreatureFormDef, to_form: CreatureFormDef) -> void:
+	hud.banner("%s evolved into %s!" % [from_form.display_name, to_form.display_name])
+	hud.message("You are %s now. Specialty: %s. Spells: %s." % [to_form.display_name,
+		Enums.WEAPON_TYPE_NAMES[to_form.specialty],
+		", ".join(to_form.spells.map(func(id): return SliceContent.spell(id).display_name))], 8.0)
+	get_tree().create_timer(4.0, false).timeout.connect(func(): hud.banner(""))
+	p.hp = p.max_hp
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -98,6 +130,8 @@ func _build_camp() -> void:
 		&"armory": Shop.armory(), &"arms_dealer": Shop.arms_dealer()}
 	var stalls := [
 		[&"shardkeeper", "Shardkeeper", Color(0.3, 0.8, 0.9), Vector3(0, 0, 25.5), 0.0],
+		[&"forge", "Forge", Color(0.9, 0.55, 0.25), Vector3(-4.5, 0, 25.5), 0.0],
+		[&"evolution", "Evolution Shrine", Color(0.95, 0.8, 0.4), Vector3(4.5, 0, 25.5), 0.0],
 		[&"disk_shop", "Disk Shop", Color(0.4, 0.8, 0.4), Vector3(-8.5, 0, 24), PI / 2],
 		[&"chip_shop", "Chip Shop", Color(0.4, 0.9, 0.8), Vector3(-8.5, 0, 18.5), PI / 2],
 		[&"armory", "Armory", Color(0.75, 0.6, 0.4), Vector3(8.5, 0, 24), -PI / 2],
@@ -148,6 +182,10 @@ func _on_interact(p: PlayerController) -> void:
 	if i is Vendor:
 		if i.vendor_id == &"shardkeeper":
 			GameMenus.open_shardkeeper(menu, p)
+		elif i.vendor_id == &"forge":
+			GameMenus.open_forge(menu, p)
+		elif i.vendor_id == &"evolution":
+			GameMenus.open_evolution(menu, p, evolutions)
 		else:
 			GameMenus.open_shop(menu, p, shops[i.vendor_id])
 	else:
@@ -189,6 +227,7 @@ func build_dungeon() -> void:
 	dungeon.room_cleared.connect(_on_room_cleared)
 	dungeon.enemy_spawned.connect(_track_enemy)
 	dungeon.chest_opened.connect(_on_chest_opened)
+	dungeon.evolve_requested.connect(func(p): if not menu.is_open(): GameMenus.open_evolution(menu, p, evolutions))
 	dungeon.shrine_used.connect(func(_p): hud.message("The shrine restores you. You'll return here if you fall.", 5.0))
 	dungeon.door_opened.connect(func(): hud.message("The Spire Key turns. The way north is open.", 4.0))
 	dungeon.run_started.connect(func(): hud.message("You enter the %s. The clock is running." % DrownedSpire.NAME, 4.0))
@@ -301,9 +340,13 @@ func _on_enemy_died(who: Combatant) -> void:
 			hud.message("The Sluiceguard falls. Something glints where it stood.", 5.0)
 		"Spire Leviathan":
 			progress.add_kill(&"spire_leviathan")
-			# The first clear always gives an Epic or better.
-			if DungeonRun.is_first_clear(progress, DrownedSpire.ID) and not drops.is_empty():
-				drops[0] = LootRoller.bump(rng, drops[0], Enums.Rarity.EPIC)
+			# The first clear always gives an Epic or better, plus the slice's Prime Longblade.
+			if DungeonRun.is_first_clear(progress, DrownedSpire.ID):
+				if not drops.is_empty():
+					drops[0] = LootRoller.bump(rng, drops[0], Enums.Rarity.EPIC)
+				var pl := SliceContent.prime_longblade()
+				drop_item(e.global_position, {"type": "gear", "item": pl, "name": pl.full_name(),
+					"color": Color(1.0, 0.85, 0.3)})
 			drop_item(e.global_position, {"type": "material", "item": &"spire_core", "name": "Spire Core",
 				"color": Color(0.4, 0.9, 1.0)})
 			dungeon.open_portal()

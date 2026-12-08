@@ -11,6 +11,7 @@ signal room_cleared(room: AmbushRoom)
 signal enemy_spawned(enemy: Enemy)
 signal chest_opened(chest: Chest, player: PlayerController)
 signal shrine_used(player: PlayerController)
+signal evolve_requested(player: PlayerController)
 signal door_opened
 signal run_started
 signal portal_used(player: PlayerController)
@@ -96,6 +97,7 @@ func _build() -> void:
 	shrine = Shrine.new()
 	shrine.position = shrine_room + Vector3(3.2, 0, 0)
 	add_child(shrine)
+	shrine.evolve_requested.connect(func(p): evolve_requested.emit(p))
 	shrine.used.connect(func(p):
 		run.set_checkpoint(&"shrine")
 		shrine_used.emit(p))

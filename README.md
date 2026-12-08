@@ -10,7 +10,7 @@ All names, creatures, places and assets in this project are original.
 ## Running it
 1. Install **Godot 4.3** (standard build, not .NET): https://godotengine.org/download/archive/4.3-stable/
 2. Open Godot → **Import** → choose this folder's `project.godot` → **Import & Edit**.
-3. Press **F5** (Run Project). You start in the **Frontier Camp** (Disk Shop, Chip Shop, Armory, Arms Dealer and the Shardkeeper). Head north into the **Drowned Spire**:
+3. Press **F5** (Run Project). You start in the **Frontier Camp** (Disk Shop, Chip Shop, Armory, Arms Dealer, the Shardkeeper, the **Forge** and the **Evolution Shrine**). Head north into the **Drowned Spire**:
    - a path with two patrols, then **Ambush A**, a side room with two chests, **Ambush B** and a **shrine** (heals you and becomes your checkpoint);
    - the **Sluiceguard** mini-boss, which drops the key for the **key door**;
    - a long path with two ambush triggers, **Ambush C** (3 waves, one forced Elite), then the **Spire Leviathan**.
@@ -20,6 +20,12 @@ All names, creatures, places and assets in this project are original.
    **If you go down** you lose part of your carried shards, then wake 2.5 s later at the shrine if you've used it (unfinished rooms reset), or back at camp (the dungeon resets). A Gate Disk also takes you to camp and ends the run, but not while a room is sealed.
 
 ![Spire Leviathan, phase 1, lightning tiles](docs/screenshots/s7-leviathan.png)
+
+**Evolution.** Cindrel evolves permanently into **Pyrefang** (Lv 15, Slash tech 300, clear the Spire) or **Magmaul** (Lv 15, Blunt tech 300, STR 120, clear the Spire in under 12:00; its specialty becomes Blunt). Choosing one closes the other for good. Level, tech, gear and shards carry over. Evolve at the Evolution Shrine in camp, or at the dungeon shrine once you've rested there.
+
+**Prime weapons and the Forge.** Prime weapons are rare drops (0.5%). Your first Leviathan clear always gives a Prime Longblade. At the Forge, feed it spare weapons to raise it +1 to +10 (+6% ATK a level; a Spire Core at +3, +6, +8, +10). At +3, +6 and +10 it unlocks effects, e.g. every 4th swing of a Prime Longblade releases a slash wave.
+
+![The Evolution Shrine page](docs/screenshots/s8-evolve.png)
 
 **Enemies in the slice**
 | Enemy | Role | Special (telegraphed, unblockable) |
@@ -54,9 +60,9 @@ Elites roll 1 trait and Super Elites roll 2: Shielded, Volatile, Hasted, Vampiri
 ```bash
 GODOT=/path/to/godot tools/run_tests.sh       # unit tests for every formula and system
 GODOT=/path/to/godot tools/simulate.sh        # spawn/drop distributions per mode
-godot --headless --path . --script res://tests/smoke_arena.gd   # bot clears the whole dungeon, then checks disks, lightning, KO and traits
+godot --headless --path . --script res://tests/smoke_arena.gd   # bot clears the whole dungeon, then checks disks, lightning, KO, traits, the Forge and evolution
 xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/screenshot.gd -- out.png ambush|sluice|boss
-xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/screenshot_camp.gd -- camp|menu|shop|loot out.png
+xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/screenshot_camp.gd -- camp|menu|shop|loot|evolve|forge|forms out.png
 ```
 
 ## Layout

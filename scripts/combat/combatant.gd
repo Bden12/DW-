@@ -18,6 +18,8 @@ var body_mesh: MeshInstance3D
 var hit_size: float = 0.0
 var _flash_timer: float = 0.0
 var _base_color: Color = Color.WHITE
+## Nodes made by build_body (freed if the body is rebuilt, e.g. on evolution).
+var _body_parts: Array[Node] = []
 
 
 func set_stats(s: StatBlock, refill: bool = true) -> void:
@@ -138,6 +140,11 @@ func popup_text(text: String, color: Color) -> void:
 
 ## Gray-box body: a capsule with a "nose" so facing is readable.
 func build_body(color: Color, radius: float, height: float) -> void:
+	for n in _body_parts:
+		if is_instance_valid(n):
+			remove_child(n)
+			n.free()
+	_body_parts.clear()
 	_base_color = color
 	var cap := CapsuleMesh.new()
 	cap.radius = radius
@@ -165,6 +172,7 @@ func build_body(color: Color, radius: float, height: float) -> void:
 	shape.shape = cs
 	shape.position.y = height * 0.5
 	add_child(shape)
+	_body_parts.assign([body_mesh, nose, shape])
 
 
 ## -Z is forward for every combatant.

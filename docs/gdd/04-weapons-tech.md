@@ -81,5 +81,18 @@ Non-specialty weapons take twice as many hits. The player-level factor also slow
   - **+3, +6, +10:** unlock a fixed **Prime effect** for that family, e.g. Longblade +3 "every 4th hit releases a slash wave", +6 "+20% crit damage", +10 "the slash wave splits in three".
 - Upgrades never fail and never destroy the weapon. The gamble lives in corruption ([11](11-endgame.md)), not here.
 
+### Slice Forge (as built)
+- **Fodder** is any weapon in the bag that isn't equipped and isn't Prime. Grade values are Alpha 10, Beta 20, Gamma 40 (doubling up to Omega 640); rarity multiplies by ×1 Common, ×2 Rare, ×4 Epic, ×8 Legendary, ×16 Mythic.
+- **Points needed:** +1 100, +2 303, +3 580, +4 919, +5 1313 … +10 3981. Points left over from a level carry over to the next, so feeding a big item is never wasted.
+- **Auto-select** picks the cheapest spare weapons first until the next level is covered; you can also tick items by hand.
+- **The guaranteed Prime:** the Spire Leviathan's first clear drops a Rare Prime Longblade, so every player gets to try the Forge. Each boss kill drops one Spire Core.
+- **Slice Prime effects**, by weapon type (each fires on every 4th attack with that weapon):
+
+| Type | +3 | +6 | +10 |
+|---|---|---|---|
+| Slash | a slash wave flies forward (80% of the swing, pierces) | +20% crit damage | the wave splits in three |
+| Blunt | a shockwave around you (3.5 m, 60%, can't be blocked) | +20% crit damage | 5 m, 100% |
+| Shot | the shot pierces | +20% crit damage | the piercing shot fires three rounds |
+
 ## Relics (attack modifiers)
 See [06 · Equipment & items](06-equipment-items.md#relics). There are a few relics per weapon type.

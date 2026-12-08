@@ -15,7 +15,99 @@ static func cindrel() -> CreatureFormDef:
 	f.growth = StatBlock.make(14, 4, 3, 3, 2, 2, 2)
 	f.spells = [&"ember_bolt", &"minor_mend"]
 	f.color = Color(0.95, 0.45, 0.2)
+	f.blurb = "A small salamander whose back is plates of cooling magma."
 	return f
+
+
+## Advanced, Slash line: quick and sharp. Keeps Slash as its specialty.
+static func pyrefang() -> CreatureFormDef:
+	var f := CreatureFormDef.new()
+	f.id = &"pyrefang"
+	f.display_name = "Pyrefang"
+	f.stage = Enums.Stage.ADVANCED
+	f.element = Enums.Element.FIRE
+	f.specialty = Enums.WeaponType.SLASH
+	f.base_stats = StatBlock.make(200, 80, 95, 105, 65, 70, 105)
+	f.base_stats.resistances = [0.0, 200.0, -50.0, 0.0, 0.0, 50.0]
+	f.growth = StatBlock.make(17, 5, 4, 3, 2, 3, 3)
+	f.spells = [&"ember_bolt", &"flare_burst"]
+	f.color = Color(1.0, 0.3, 0.15)
+	f.body_radius = 0.5
+	f.body_height = 1.9
+	f.blurb = "A lean fire-wolf with blades of flame along its jaw. Fast and sharp: Slash stays its specialty."
+	return f
+
+
+## Advanced, Blunt line: slow and heavy. Its specialty changes to Blunt (the pivot).
+static func magmaul() -> CreatureFormDef:
+	var f := CreatureFormDef.new()
+	f.id = &"magmaul"
+	f.display_name = "Magmaul"
+	f.stage = Enums.Stage.ADVANCED
+	f.element = Enums.Element.FIRE
+	f.specialty = Enums.WeaponType.BLUNT
+	f.base_stats = StatBlock.make(250, 65, 110, 135, 70, 50, 60)
+	f.base_stats.resistances = [0.0, 150.0, -25.0, 0.0, 0.0, 100.0]
+	f.growth = StatBlock.make(21, 4, 4, 4, 3, 2, 1)
+	f.spells = [&"flare_burst", &"minor_mend"]
+	f.color = Color(0.75, 0.25, 0.1)
+	f.body_radius = 0.75
+	f.body_height = 2.2
+	f.blurb = "A hulking magma brute with fists like cooling rock. Slow and tough: its specialty becomes Blunt."
+	return f
+
+
+const FORM_IDS := [&"cindrel", &"pyrefang", &"magmaul"]
+
+
+static func form(id: StringName) -> CreatureFormDef:
+	match id:
+		&"pyrefang": return pyrefang()
+		&"magmaul": return magmaul()
+	return cindrel()
+
+
+## The slice's evolution tree (GDD 02): Cindrel → Pyrefang or Magmaul.
+static func evolutions() -> Array:
+	var py := EvolutionDef.new()
+	py.from_form = &"cindrel"
+	py.to_form = &"pyrefang"
+	py.requirements = [
+		EvolutionRequirement.make(EvolutionRequirement.Kind.LEVEL, 15),
+		_tech_req(Enums.WeaponType.SLASH, 300),
+		_mode_req(&"drowned_spire", Enums.Mode.NORMAL),
+	]
+	var mm := EvolutionDef.new()
+	mm.from_form = &"cindrel"
+	mm.to_form = &"magmaul"
+	var str_req := EvolutionRequirement.make(EvolutionRequirement.Kind.STAT, 120)
+	str_req.stat = Enums.Stat.STR
+	mm.requirements = [
+		EvolutionRequirement.make(EvolutionRequirement.Kind.LEVEL, 15),
+		_tech_req(Enums.WeaponType.BLUNT, 300),
+		str_req,
+		EvolutionRequirement.make(EvolutionRequirement.Kind.DUNGEON_TIME, 720, &"drowned_spire"),
+	]
+	return [py, mm]
+
+
+static func _tech_req(t: Enums.WeaponType, amount: float) -> EvolutionRequirement:
+	var r := EvolutionRequirement.make(EvolutionRequirement.Kind.TECH, amount)
+	r.weapon_type = t
+	return r
+
+
+static func _mode_req(dungeon: StringName, m: Enums.Mode) -> EvolutionRequirement:
+	var r := EvolutionRequirement.make(EvolutionRequirement.Kind.DUNGEON_MODE, 0, dungeon)
+	r.mode = m
+	return r
+
+
+## The guaranteed Prime of the slice (GDD 13): the Leviathan gives it on the first clear.
+static func prime_longblade() -> GearItem:
+	var g := GearItem.of_weapon(weapon("Longblade"), Enums.Rarity.RARE, 1)
+	g.prime = true
+	return g
 
 
 ## The 9 slice families. Grade is set per item.

@@ -6,6 +6,8 @@ extends SceneTree
 ##   disks    — HP Disk, Gate Disk, a Shardkeeper stat
 ##   then deterministic checks: Leviathan lightning (danger vs. safe tile), knock-out respawn at
 ##   the shrine, Hexlantern ward, Super Elite summons, Volatile.
+##   forge    — the first clear's Prime Longblade is fed to +3 at the Forge; its slash wave fires
+##   evolve   — the hint, the dungeon shrine's evolution page, and Cindrel → Pyrefang
 ## The bot is immortal during the dungeon (it walks through telegraphs).
 ##   godot --headless --path . --script res://tests/smoke_arena.gd
 
@@ -73,6 +75,22 @@ var _summon_count_before := 0
 var _hits_mark := 0
 var _lightning_step := 0
 
+# Step 8: Forge and evolution
+var prime_dropped := false
+var prime_to_3 := false
+var core_spent := false
+var prime_effect_fired := false
+var forge_menu_ok := false
+var evo_hinted := false
+var shrine_evo_page := false
+var evolved_ok := false
+var sibling_closed := false
+var evo_stats_ok := false
+var _prime: GearItem
+var _dummy: Enemy
+var _dummy_hp := 0.0
+var _evo_hp_before := 0.0
+
 
 func _initialize() -> void:
 	arena = load("res://scenes/test_arena.tscn").instantiate()
@@ -102,6 +120,8 @@ func _process(delta: float) -> bool:
 		"ward": _ward_phase(player)
 		"summon": _summon_phase(player)
 		"volatile": _volatile_phase(player)
+		"forge": _forge_phase(player)
+		"evolve": _evolve_phase(player)
 		"done":
 			_report()
 			return true
@@ -452,6 +472,95 @@ func _volatile_phase(player: PlayerController) -> void:
 		volatile_hits = 0
 		_volatile.receive({"damage": int(_volatile.max_hp * 2), "crit": false, "blocked": false})
 	if phase_frame > 5 and phase_time > 2.5:
+		next_phase("forge")
+
+
+# --- Forge: feed the Prime Longblade to +3 and see its slash wave --------------------------------
+
+func _forge_phase(player: PlayerController) -> void:
+	var p := player.progress
+	var inv := p.inventory
+	var c := Vector3(90, 0, 70)
+	if phase_frame == 1:
+		_clear_enemies()
+		for g in inv.weapons():
+			if g.prime:
+				_prime = g
+		prime_dropped = _prime != null and _prime.weapon.family == "Longblade"
+		if _prime == null:   # SMOKE_START skipped the dungeon
+			_prime = SliceContent.prime_longblade()
+			inv.add_gear(_prime)
+			inv.add_material(Tuning.PRIME_MATERIAL)
+		# Real drops won't cover +3 in one run, so top up the fodder.
+		for i in 4:
+			inv.add_gear(GearItem.of_weapon(SliceContent.weapon("Greatblade", Enums.Grade.GAMMA), Enums.Rarity.LEGENDARY))
+		GameMenus.open_forge(arena.menu, player)
+		var root_page: Array = GameMenus._forge_root(arena.menu, player)
+		var picked: Array = PrimeUpgrade.auto_pick(_prime, p)
+		var item_page: Array = GameMenus._forge_item(arena.menu, player, _prime, picked)
+		forge_menu_ok = arena.menu.is_open() and root_page.size() >= 2 and item_page.size() >= 3
+		arena.menu.close()
+		var cores_before: int = inv.materials.get(Tuning.PRIME_MATERIAL, 0)
+		for i in 3:
+			PrimeUpgrade.upgrade(_prime, PrimeUpgrade.auto_pick(_prime, p), p)
+		prime_to_3 = _prime.prime_level == 3
+		core_spent = inv.materials.get(Tuning.PRIME_MATERIAL, 0) == cores_before - 1
+		LevelGeometry.floor_rect(arena, c, Vector2(20, 20))
+		player.global_position = c + Vector3(0, 0.1, 0)
+		player.rotation.y = 0.0
+		player.equip_weapon(_prime)
+		_dummy = arena.spawn_test_enemy("Rustcarapace", Enums.Variant.NORMAL)
+		_dummy.set_physics_process(false)
+		_dummy.max_hp = 1.0e7
+		_dummy.hp = 1.0e7
+		_dummy.global_position = c + Vector3(0, 0, -6.0)   # out of sword reach, in the wave's path
+		_dummy_hp = _dummy.hp
+	if phase_frame > 2 and phase_frame % 6 == 0 and player.prime_procs < 2:
+		player.rotation.y = 0.0
+		player._swing_cd = 0.0
+		player.attack_once()
+	if player.prime_procs >= 2 and phase_time > 1.5:
+		prime_effect_fired = is_instance_valid(_dummy) and _dummy.hp < _dummy_hp
+		_clear_enemies()
+		next_phase("evolve")
+	elif phase_time > 8.0:
+		next_phase("evolve")
+
+
+# --- Evolution: hint, shrine page, then Cindrel → Pyrefang ----------------------------------------
+
+func _evolve_phase(player: PlayerController) -> void:
+	var p := player.progress
+	if phase_frame == 1:
+		p.level = maxi(p.level, 15)
+		p.tech.values[Enums.WeaponType.SLASH] = maxf(p.tech.values[Enums.WeaponType.SLASH], 300.0)
+		if not p.dungeon_records.has(DrownedSpire.ID):
+			p.record_clear(DrownedSpire.ID, 900.0, Enums.Mode.NORMAL)
+		player.recompute_stats(true)
+		_evo_hp_before = player.max_hp
+		arena._hint_evolution()
+		evo_hinted = arena._evo_hinted.has(&"pyrefang")
+		# The dungeon shrine: the first use rests, the second also opens the evolution page.
+		var shrine: Shrine = arena.dungeon.shrine
+		shrine.interact(player)
+		var after_rest: bool = arena.menu.is_open()
+		shrine.interact(player)
+		shrine_evo_page = not after_rest and arena.menu.is_open() and arena.menu._title.text == "Evolution Shrine"
+		arena.menu.close()
+	if phase_frame == 3:
+		var evo: EvolutionDef = arena.evolutions[0]
+		GameMenus.open_evolution(arena.menu, player, arena.evolutions)
+		var confirm: Array = GameMenus._evolve_confirm(arena.menu, player, arena.evolutions, evo, SliceContent.pyrefang())
+		confirm[1].action.call()
+		var shapes := 0
+		for ch in player.get_children():
+			if ch is CollisionShape3D:
+				shapes += 1
+		evolved_ok = player.form.id == &"pyrefang" and p.form_id == &"pyrefang" and not arena.menu.is_open() and shapes == 1
+		sibling_closed = p.locked_forms.has(&"magmaul")
+		evo_stats_ok = player.max_hp > _evo_hp_before and player.caster.slots[1].id == &"flare_burst" \
+			and player.form.specialty == Enums.WeaponType.SLASH
+	if phase_frame > 3 and phase_time > 1.0:
 		next_phase("done")
 
 
@@ -501,6 +610,16 @@ func _report() -> void:
 		"hexlantern ward gave a barrier": ward_applied,
 		"super elite summoned 3 adds": summons == EliteTraits.SUPER_SUMMON_COUNT,
 		"volatile blast hit the player": volatile_hits > 0,
+		"first clear dropped the Prime Longblade": prime_dropped,
+		"forge menus built": forge_menu_ok,
+		"forge took the Prime to +3": prime_to_3,
+		"+3 used a Spire Core": core_spent,
+		"prime slash wave hit at range": prime_effect_fired,
+		"evolution-ready hint shown": evo_hinted,
+		"dungeon shrine opens the evolution page": shrine_evo_page,
+		"evolved into Pyrefang": evolved_ok,
+		"Magmaul closed for good": sibling_closed,
+		"new form's stats and spells applied": evo_stats_ok,
 	}
 	for k in checks:
 		print(("PASS " if checks[k] else "FAIL ") + k)

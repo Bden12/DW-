@@ -38,3 +38,90 @@ static func can_upgrade(current_level: int, fodder: Array, has_material: bool) -
 	for f in fodder:
 		total += fodder_value(f.grade, f.rarity)
 	return total >= fodder_needed(next)
+
+
+static func item_value(g: GearItem) -> float:
+	return fodder_value(g.weapon.grade, g.rarity)
+
+
+## Bag weapons that can be fed to `target`: not equipped, not Prime, not the target itself.
+static func fodder_candidates(target: GearItem, p: PlayerProgress) -> Array[GearItem]:
+	var out: Array[GearItem] = []
+	for g in p.inventory.weapons():
+		if g != target and not g.prime and not p.equipment.is_equipped(g):
+			out.append(g)
+	out.sort_custom(func(a, b): return item_value(a) < item_value(b))
+	return out
+
+
+## Points still missing for the next level, after the carried-over points.
+static func points_missing(target: GearItem) -> float:
+	return maxf(fodder_needed(target.prime_level + 1) - target.prime_points, 0.0)
+
+
+## Cheapest-first pick that covers the next level.
+static func auto_pick(target: GearItem, p: PlayerProgress) -> Array[GearItem]:
+	var need := points_missing(target)
+	var picked: Array[GearItem] = []
+	var total := 0.0
+	for g in fodder_candidates(target, p):
+		if total >= need:
+			break
+		picked.append(g)
+		total += item_value(g)
+	return picked
+
+
+static func has_material(p: PlayerProgress) -> bool:
+	return p.inventory.materials.get(Tuning.PRIME_MATERIAL, 0) > 0
+
+
+## Why the next upgrade can't happen yet ("" if it can).
+static func blocker(target: GearItem, fodder: Array, p: PlayerProgress) -> String:
+	if not target.prime:
+		return "not a Prime weapon"
+	var next := target.prime_level + 1
+	if next > Tuning.PRIME_MAX_LEVEL:
+		return "already +%d" % Tuning.PRIME_MAX_LEVEL
+	if needs_material(next) and not has_material(p):
+		return "needs a Spire Core"
+	var total := target.prime_points
+	for g in fodder:
+		total += item_value(g)
+	if total < fodder_needed(next):
+		return "needs %d more fodder points" % ceili(fodder_needed(next) - total)
+	return ""
+
+
+## Feeds `fodder` to `target` and raises it one level. Overflow points carry over.
+## Returns false (and changes nothing) if blocker() isn't empty.
+static func upgrade(target: GearItem, fodder: Array, p: PlayerProgress) -> bool:
+	if blocker(target, fodder, p) != "":
+		return false
+	var next := target.prime_level + 1
+	var total := target.prime_points
+	for g in fodder:
+		total += item_value(g)
+		p.inventory.remove_gear(g)
+	if needs_material(next):
+		p.inventory.materials[Tuning.PRIME_MATERIAL] -= 1
+	target.prime_level = next
+	target.prime_points = total - fodder_needed(next)
+	return true
+
+
+## The fixed Prime effects for each slice weapon type (GDD 04), by unlock order (+3, +6, +10).
+static func effect_texts(t: Enums.WeaponType) -> Array:
+	var crit := "+%d%% crit damage" % roundi(Tuning.PRIME_CRIT_DMG * 100)
+	match t:
+		Enums.WeaponType.SLASH:
+			return ["Every %dth swing releases a slash wave" % Tuning.PRIME_EVERY_N, crit, "The slash wave splits in three"]
+		Enums.WeaponType.BLUNT:
+			return ["Every %dth swing sends out a shockwave" % Tuning.PRIME_EVERY_N, crit, "The shockwave grows and hits harder"]
+		Enums.WeaponType.SHOT:
+			return ["Every %dth shot pierces" % Tuning.PRIME_EVERY_N, crit, "The piercing shot fires three rounds"]
+	return ["", crit, ""]
+
+
+static func crit_dmg_bonus(g: GearItem) -> float:
+	return Tuning.PRIME_CRIT_DMG if g and g.prime and effects_unlocked(g.prime_level) >= 2 else 0.0

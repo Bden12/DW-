@@ -294,3 +294,154 @@ static func _chip_upgrade_page(menu: MenuScreen, player: PlayerController) -> Ar
 	if out.is_empty():
 		out.append({"text": "(no chips in the bag)", "desc": ""})
 	return out
+
+
+# --- Evolution Shrine (GDD 02) ------------------------------------------------------------
+
+static func open_evolution(menu: MenuScreen, player: PlayerController, all: Array) -> void:
+	menu.footer = footer_for(player)
+	menu.open("Evolution Shrine", func(): return _evolution_page(menu, player, all),
+		"You are %s (%s). Evolution is permanent." % [player.form.display_name, Enums.Stage.keys()[player.form.stage].capitalize()])
+
+
+static func _evolution_page(menu: MenuScreen, player: PlayerController, all: Array) -> Array:
+	var p := player.progress
+	var out: Array = []
+	var opts := EvolutionService.options(all, p)
+	for evo in opts:
+		var f := SliceContent.form(evo.to_form)
+		var locked: bool = p.locked_forms.has(evo.to_form)
+		var pr := EvolutionService.progress(evo, p, player.stats)
+		var ready := EvolutionService.can_evolve(evo, p, player.stats)
+		var tag := "closed for good" if locked else ("READY" if ready else "%d / %d" % [pr[0], pr[1]])
+		out.append({"text": "%s  ·  %s" % [f.display_name, tag],
+			"desc": _evolution_desc(player, evo, f, locked),
+			"disabled": not ready,
+			"action": func():
+				if not ready:
+					menu.flash("Not every requirement is met yet.")
+					return
+				menu.push("Become %s?" % f.display_name, func(): return _evolve_confirm(menu, player, all, evo, f),
+					"This can't be undone.")})
+	if opts.is_empty():
+		out.append({"text": "No further evolutions in the slice",
+			"desc": "%s's Apex forms come after the slice (GDD 02)." % player.form.display_name, "disabled": true})
+	out.append({"text": "Leave", "desc": "", "action": func(): menu.close()})
+	return out
+
+
+static func _evolution_desc(player: PlayerController, evo: EvolutionDef, f: CreatureFormDef, locked: bool) -> String:
+	var p := player.progress
+	var lines: Array[String] = [f.blurb, ""]
+	if locked:
+		lines.append("You chose another path. This form is closed for this creature.")
+		lines.append("")
+	for r in evo.requirements:
+		lines.append("%s  %s" % ["[x]" if EvolutionService.is_met(r, p, player.stats) else "[  ]",
+			"???" if r.hidden else r.describe()])
+	lines.append("")
+	lines.append("Specialty: %s  ·  Spells: %s" % [Enums.WEAPON_TYPE_NAMES[f.specialty],
+		", ".join(f.spells.map(func(id): return SliceContent.spell(id).display_name))])
+	var now := player.form.stats_at(p.level)
+	var then := f.stats_at(p.level)
+	var parts: Array[String] = []
+	for st in Enums.Stat.values():
+		parts.append("%s %d→%d" % [GearItem.STAT_SHORT[st], roundi(now.get_stat(st)), roundi(then.get_stat(st))])
+	lines.append("Base stats at Lv %d: %s" % [p.level, ", ".join(parts)])
+	return "\n".join(lines)
+
+
+static func _evolve_confirm(menu: MenuScreen, player: PlayerController, all: Array, evo: EvolutionDef,
+		f: CreatureFormDef) -> Array:
+	var others: Array = []
+	for e in EvolutionService.options(all, player.progress):
+		if e.to_form != evo.to_form:
+			others.append(SliceContent.form(e.to_form).display_name)
+	var warn := "" if others.is_empty() else " %s will be closed for good." % " and ".join(others)
+	return [
+		{"text": "Not yet", "desc": "Go back.", "action": func(): menu.back()},
+		{"text": "Evolve into %s" % f.display_name,
+			"desc": "Your level, tech, gear and shards carry over.%s" % warn,
+			"action": func():
+				if player.evolve(evo, all):
+					menu.close()
+				else:
+					menu.flash("The shrine stays quiet. Something is missing.")},
+	]
+
+
+# --- Forge: Prime upgrades (GDD 04) -------------------------------------------------------
+
+static func open_forge(menu: MenuScreen, player: PlayerController) -> void:
+	menu.footer = func():
+		return "Spire Cores %d   ·   Bag %d / %d" % [player.progress.inventory.materials.get(Tuning.PRIME_MATERIAL, 0),
+			player.progress.inventory.gear.size(), Tuning.BAG_SIZE]
+	menu.open("Forge", func(): return _forge_root(menu, player),
+		"\"Feed it steel and it remembers every edge.\"  Upgrades never fail.")
+
+
+static func _forge_root(menu: MenuScreen, player: PlayerController) -> Array:
+	var out: Array = []
+	for g in player.progress.inventory.weapons():
+		if not g.prime:
+			continue
+		out.append({"text": "%s  ·  %d / %d pts" % [g.full_name(), roundi(g.prime_points),
+				PrimeUpgrade.fodder_needed(g.prime_level + 1)] if g.prime_level < Tuning.PRIME_MAX_LEVEL else g.full_name() + "  ·  max",
+			"desc": g.describe(),
+			"action": func():
+				var picked: Array = PrimeUpgrade.auto_pick(g, player.progress)
+				menu.push("Upgrade %s" % g.display_name(), func(): return _forge_item(menu, player, g, picked))})
+	if out.is_empty():
+		out.append({"text": "(no Prime weapons in the bag)",
+			"desc": "Prime weapons are rare drops (0.5% of weapons on Normal). The Spire Leviathan gives a Prime Longblade on your first clear.",
+			"disabled": true})
+	out.append({"text": "Leave", "desc": "", "action": func(): menu.close()})
+	return out
+
+
+## `picked` is shared by the page's actions, so toggles persist while the page is open.
+static func _forge_item(menu: MenuScreen, player: PlayerController, g: GearItem, picked: Array) -> Array:
+	var p := player.progress
+	var out: Array = []
+	var next := g.prime_level + 1
+	var total := g.prime_points
+	for f in picked:
+		total += PrimeUpgrade.item_value(f)
+	var why := PrimeUpgrade.blocker(g, picked, p)
+	var head := "Upgrade to +%d" % next
+	var info: Array[String] = []
+	if next <= Tuning.PRIME_MAX_LEVEL:
+		info.append("Fodder %d / %d points (%d carried over, %d selected)." % [roundi(total),
+			PrimeUpgrade.fodder_needed(next), roundi(g.prime_points), picked.size()])
+		info.append("ATK %d → %d." % [roundi(g.atk()), roundi(g.atk() * PrimeUpgrade.atk_mult(next) / PrimeUpgrade.atk_mult(g.prime_level))])
+		if PrimeUpgrade.needs_material(next):
+			info.append("Needs 1 Spire Core (you have %d)." % p.inventory.materials.get(Tuning.PRIME_MATERIAL, 0))
+		var idx: int = Tuning.PRIME_EFFECT_LEVELS.find(next)
+		if idx >= 0:
+			info.append("Unlocks: %s." % PrimeUpgrade.effect_texts(g.weapon.type)[idx])
+		info.append("Extra points carry over to the next level.")
+	out.append({"text": head + ("" if why == "" else "  (%s)" % why), "desc": "\n".join(info),
+		"disabled": why != "",
+		"action": func():
+			if PrimeUpgrade.upgrade(g, picked, p):
+				picked.clear()
+				picked.append_array(PrimeUpgrade.auto_pick(g, p))
+				player.recompute_stats()
+				menu.flash("%s is now +%d!" % [g.display_name().split(" +")[0], g.prime_level])
+			else:
+				menu.flash("Not yet: %s." % why)})
+	out.append({"text": "Auto-select fodder (cheapest first)", "desc": "Picks your least valuable spare weapons until the next level is covered.",
+		"action": func():
+			picked.clear()
+			picked.append_array(PrimeUpgrade.auto_pick(g, p))})
+	out.append({"text": "Clear selection", "desc": "", "action": func(): picked.clear()})
+	for f in PrimeUpgrade.fodder_candidates(g, p):
+		var on := picked.has(f)
+		out.append({"text": "%s %s  ·  %d pts" % ["[x]" if on else "[  ]", f.full_name(), roundi(PrimeUpgrade.item_value(f))],
+			"desc": "Fodder is destroyed.\n" + f.describe(),
+			"action": func():
+				if picked.has(f):
+					picked.erase(f)
+				else:
+					picked.append(f)})
+	return out

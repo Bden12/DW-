@@ -56,4 +56,16 @@ Cindrel (Base)
 ```
 Taking an off-specialty branch (Magmaul) changes your specialty to Blunt. This is how a player "pivots".
 
+### Slice forms (as built)
+| Form | Stage | Specialty | Spells | Base HP / MP / STR / DEF / SPI / WIS / SPD | Growth per level | Feel |
+|---|---|---|---|---|---|---|
+| Cindrel | Base | Slash | Ember Bolt, Minor Mend | 150 / 60 / 70 / 95 / 55 / 55 / 75 | 14 / 4 / 3 / 3 / 2 / 2 / 2 | small all-rounder |
+| Pyrefang | Advanced | Slash | Ember Bolt, Flare Burst | 200 / 80 / 95 / 105 / 65 / 70 / 105 | 17 / 5 / 4 / 3 / 2 / 3 / 3 | fast, sharp; +200 Fire res |
+| Magmaul | Advanced | **Blunt** | Flare Burst, Minor Mend | 250 / 65 / 110 / 135 / 70 / 50 / 60 | 21 / 4 / 4 / 4 / 3 / 2 / 1 | big, slow, tough; +100 Ground res |
+
+- **Where:** the **Evolution Shrine** in camp, or a dungeon shrine once you've rested at it (use it a second time).
+- **The page** lists both branches with a check box per requirement, the new specialty and spells, and your base stats now vs. after. Evolving asks once more and names the branch that will close.
+- **When a branch opens** a message says so (once per form). On evolving the body, spells and stats change on the spot and HP/MP refill. Level, tech, gear, shards and records stay.
+- **Pacing in the slice:** one full run takes a Slash player to about Lv 9 and Slash tech 300+, so Pyrefang usually opens on the second run. Magmaul asks you to have trained Blunt (off-specialty, so twice the hits), to reach STR 120 (gear, chips or the Shardkeeper) and to have cleared the Spire in under 12 minutes.
+
 Each starter has about 2 Advanced, 4 Apex and 2–3 Mythic forms in the full game, around 36 forms in total.

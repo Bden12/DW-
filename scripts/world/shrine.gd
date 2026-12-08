@@ -1,7 +1,12 @@
 class_name Shrine
 extends Interactable
 ## A checkpoint shrine (GDD 09): restores HP and MP, cures statuses, and becomes where a
-## knock-out sends you for the rest of the run. (Saving and evolving here come later.)
+## knock-out sends you for the rest of the run. Once you've rested, using it again also opens
+## the evolution page (the scene listens for `evolve_requested`). Saving here comes later.
+
+signal evolve_requested(player: PlayerController)
+
+var rested := false
 
 
 func _ready() -> void:
@@ -29,7 +34,7 @@ func _ready() -> void:
 
 
 func prompt() -> String:
-	return "rest at the shrine"
+	return "rest / evolve at the shrine" if rested else "rest at the shrine"
 
 
 func interact(p: PlayerController) -> void:
@@ -37,6 +42,9 @@ func interact(p: PlayerController) -> void:
 	p.caster.mp = p.caster.max_mp
 	p.statuses.active.clear()
 	p.popup_text("Restored", Color(0.5, 1.0, 0.9))
+	if rested:
+		evolve_requested.emit(p)
+	rested = true
 	used.emit(p)
 
 
