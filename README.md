@@ -10,7 +10,18 @@ All names, creatures, places and assets in this project are original.
 ## Running it
 1. Install **Godot 4.3** (standard build, not .NET): https://godotengine.org/download/archive/4.3-stable/
 2. Open Godot → **Import** → choose this folder's `project.godot` → **Import & Edit**.
-3. Press **F5** (Run Project). The current build opens a gray-box test arena.
+3. Press **F5** (Run Project). The current build opens a gray-box ambush map: a start hall, then Room A (2 waves), then Room B (3 waves and a guaranteed Elite). Step into a room and the gates seal until every wave is down.
+
+**Enemies in the slice**
+| Enemy | Role | Special (telegraphed, unblockable) |
+|---|---|---|
+| Gristlehop | melee rusher | ground slam (red circle) |
+| Rustcarapace | melee tank | ground slam (red circle) |
+| Mirebulb | caster, water bolts | three bursting bulbs (red circles at your feet) |
+| Stormwing | ranged flyer, thunder bolts | dash strike (red line) |
+| Hexlantern | support, shade bolts | ward (blue ring): gives nearby enemies a barrier |
+
+Elites roll 1 trait and Super Elites roll 2: Shielded, Volatile, Hasted, Vampiric, Frenzied, Warded. Super Elites also call in adds at half HP.
 
 **Controls**
 | Action | Keyboard / mouse | Gamepad |
@@ -23,12 +34,14 @@ All names, creatures, places and assets in this project are original.
 | Next relic | G | D-pad up |
 | Rotate camera 45° | Q / E | LB / RB |
 | Restart arena | R | n/a |
+| Dev: spawn a random enemy as Normal / Rare / Elite / Super Elite | 1 / 2 / 3 / 4 | n/a |
 
 ## Tests
 ```bash
 GODOT=/path/to/godot tools/run_tests.sh       # unit tests for every formula and system
 GODOT=/path/to/godot tools/simulate.sh        # spawn/drop distributions per mode
-godot --headless --path . --script res://tests/smoke_arena.gd   # bot plays the arena
+godot --headless --path . --script res://tests/smoke_arena.gd   # bot fights through both rooms
+xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/screenshot.gd -- out.png
 ```
 
 ## Layout

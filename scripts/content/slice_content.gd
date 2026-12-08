@@ -173,9 +173,21 @@ static func spell(id: StringName) -> SpellDef:
 	return s
 
 
+## Enemy roster (GDD 08). role: melee / caster / ranged / support.
 const ENEMIES := {
-	"Gristlehop":   {"stats": [60, 0, 22, 40, 30, 10, 60], "growth": [9, 0, 2.2, 2.0, 1.5, 0.5, 1.0],
-		"color": Color(0.55, 0.7, 0.35), "speed": 4.2, "radius": 0.45, "special": "slam"},
-	"Rustcarapace": {"stats": [120, 0, 28, 70, 35, 10, 30], "growth": [16, 0, 2.6, 3.2, 1.8, 0.5, 0.6],
-		"color": Color(0.6, 0.4, 0.25), "speed": 2.6, "radius": 0.7, "special": "slam"},
+	"Gristlehop":   {"role": "melee", "element": Enums.Element.NEUTRAL,
+		"stats": [60, 0, 22, 40, 30, 10, 60], "growth": [9, 0, 2.2, 2.0, 1.5, 0.5, 1.0],
+		"color": Color(0.55, 0.7, 0.35), "speed": 4.2, "radius": 0.45},
+	"Rustcarapace": {"role": "melee", "element": Enums.Element.GROUND,
+		"stats": [120, 0, 28, 70, 35, 10, 30], "growth": [16, 0, 2.6, 3.2, 1.8, 0.5, 0.6],
+		"color": Color(0.6, 0.4, 0.25), "speed": 2.6, "radius": 0.7},
+	"Mirebulb":     {"role": "caster", "element": Enums.Element.WATER,
+		"stats": [70, 40, 18, 35, 50, 30, 45], "growth": [10, 3, 1.8, 1.8, 2.2, 2.0, 0.8],
+		"color": Color(0.2, 0.6, 0.55), "speed": 2.4, "radius": 0.5},
+	"Stormwing":    {"role": "ranged", "element": Enums.Element.THUNDER,
+		"stats": [55, 0, 24, 30, 30, 10, 80], "growth": [8, 0, 2.2, 1.5, 1.5, 0.5, 1.4],
+		"color": Color(0.85, 0.85, 0.75), "speed": 4.6, "radius": 0.4},
+	"Hexlantern":   {"role": "support", "element": Enums.Element.DARK,
+		"stats": [65, 60, 14, 35, 55, 35, 50], "growth": [9, 4, 1.4, 1.8, 2.4, 2.2, 0.9],
+		"color": Color(0.4, 0.25, 0.5), "speed": 3.0, "radius": 0.45},
 }

@@ -11,6 +11,8 @@ var level: int = 1
 var hp: float = 1.0
 var max_hp: float = 1.0
 var team: int = 0
+## Temporary damage absorption (e.g. a Hexlantern ward). Absorbs before HP.
+var barrier: float = 0.0
 var body_mesh: MeshInstance3D
 var _flash_timer: float = 0.0
 var _base_color: Color = Color.WHITE
@@ -27,12 +29,39 @@ func is_dead() -> bool:
 	return hp <= 0.0
 
 
+## Returns [damage that gets through, barrier left].
+static func absorb(damage: float, p_barrier: float) -> Array:
+	if p_barrier <= 0.0:
+		return [damage, 0.0]
+	if damage <= p_barrier:
+		return [0.0, p_barrier - damage]
+	return [damage - p_barrier, 0.0]
+
+
+## Hook for subclasses to change incoming damage (e.g. Shielded elites).
+func modify_incoming(damage: float, _result: Dictionary) -> float:
+	return damage
+
+
 ## result is a DamageCalc.roll() dictionary.
 func receive(result: Dictionary, _from: Node = null) -> void:
 	if is_dead():
 		return
+	var dmg := modify_incoming(float(result.damage), result)
+	var absorbed := false
+	if barrier > 0.0 and not result.get("dot", false):
+		var a := Combatant.absorb(dmg, barrier)
+		absorbed = a[0] < dmg
+		dmg = a[0]
+		barrier = a[1]
+		if barrier <= 0.0:
+			_on_barrier_broken()
+	result = result.duplicate()
+	result.damage = roundi(dmg)
 	hp = maxf(hp - result.damage, 0.0)
 	var txt := str(result.damage)
+	if absorbed and result.damage == 0:
+		txt = "Warded"
 	var col := Color(1, 1, 1)
 	if result.get("dot", false):
 		col = Color(1.0, 0.55, 0.2)
@@ -60,6 +89,10 @@ func heal(amount: float) -> void:
 	popup_text("+%d" % roundi(hp - before), Color(0.4, 1.0, 0.5))
 
 
+func _on_barrier_broken() -> void:
+	pass
+
+
 func _on_died() -> void:
 	queue_free()
 
@@ -76,6 +109,8 @@ func _process(delta: float) -> void:
 
 
 func popup_text(text: String, color: Color) -> void:
+	if not is_inside_tree() or get_parent() == null:
+		return
 	var l := Label3D.new()
 	l.text = text
 	l.modulate = color
