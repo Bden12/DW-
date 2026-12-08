@@ -3,7 +3,7 @@ class_name PlayerInput
 ## player N > 0 gets pad N. Actions are registered at runtime so co-op needs no project edits.
 
 const ACTIONS := ["left", "right", "up", "down", "attack", "spell", "spell_swap", "disk", "interact",
-	"cam_left", "cam_right", "weapon_next", "relic_next"]
+	"cam_left", "cam_right", "weapon_next", "relic_next", "menu", "disk_next", "disk1", "disk2", "disk3", "disk4"]
 
 
 static func action(player_id: int, name: String) -> StringName:
@@ -29,6 +29,8 @@ static func ensure(player_id: int) -> void:
 	_button(player_id, "weapon_next", JOY_BUTTON_BACK, dev)
 	_button(player_id, "relic_next", JOY_BUTTON_DPAD_UP, dev)
 	_button(player_id, "spell_swap", JOY_BUTTON_DPAD_RIGHT, dev)
+	_button(player_id, "disk_next", JOY_BUTTON_DPAD_DOWN, dev)
+	_button(player_id, "menu", JOY_BUTTON_START, dev)
 	if player_id == 0:
 		_keys(0, "left", [KEY_A, KEY_LEFT])
 		_keys(0, "right", [KEY_D, KEY_RIGHT])
@@ -43,6 +45,11 @@ static func ensure(player_id: int) -> void:
 		_keys(0, "weapon_next", [KEY_TAB])
 		_keys(0, "relic_next", [KEY_G])
 		_keys(0, "spell_swap", [KEY_U])
+		_keys(0, "menu", [KEY_I])
+		_keys(0, "disk1", [KEY_1])
+		_keys(0, "disk2", [KEY_2])
+		_keys(0, "disk3", [KEY_3])
+		_keys(0, "disk4", [KEY_4])
 		var mb := InputEventMouseButton.new()
 		mb.button_index = MOUSE_BUTTON_LEFT
 		InputMap.action_add_event(action(0, "attack"), mb)

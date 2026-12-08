@@ -1,0 +1,75 @@
+class_name Equipment
+extends RefCounted
+## What one player has on (GDD 06): weapon, Armor Core, Armor Board and a relic.
+## Equipped gear stays in the bag too; this only points at it.
+
+var weapon: GearItem
+var core: GearItem
+var board: GearItem
+var relic: RelicDef
+
+
+func pieces() -> Array[GearItem]:
+	var out: Array[GearItem] = []
+	for g in [weapon, core, board]:
+		if g:
+			out.append(g)
+	return out
+
+
+func is_equipped(g: GearItem) -> bool:
+	return g != null and (g == weapon or g == core or g == board)
+
+
+## Total stat bonus from all equipped pieces (armor, affixes, chips).
+func stat_bonus() -> StatBlock:
+	var s := StatBlock.new()
+	for g in pieces():
+		s = s.plus(g.stat_bonus())
+	return s
+
+
+func crit_bonus() -> float:
+	var v := 0.0
+	for g in pieces():
+		v += g.crit_bonus()
+	return v
+
+
+func leech() -> float:
+	var v := 0.0
+	for g in pieces():
+		v += g.leech()
+	return v
+
+
+## Why a piece can't be worn right now ("" = it can).
+static func blocker(g: GearItem, progress: PlayerProgress) -> String:
+	if g.is_weapon():
+		if not progress.tech.can_equip(g.weapon.type, g.weapon.grade):
+			return "needs %s tech %d (you have %d)" % [Enums.WEAPON_TYPE_NAMES[g.weapon.type],
+				g.weapon.tech_required(), progress.tech.display(g.weapon.type)]
+	elif progress.level < g.armor.level_required():
+		return "needs Lv %d" % g.armor.level_required()
+	return ""
+
+
+## Puts a piece in its slot. Returns false (and changes nothing) if it can't be worn.
+func equip(g: GearItem, progress: PlayerProgress) -> bool:
+	if g == null or blocker(g, progress) != "":
+		return false
+	if g.is_weapon():
+		weapon = g
+	elif g.armor.slot == ArmorDef.Slot.CORE:
+		core = g
+	else:
+		board = g
+	return true
+
+
+## Takes armor off. (The weapon slot can't be emptied.)
+func unequip(g: GearItem) -> void:
+	if g == core:
+		core = null
+	elif g == board:
+		board = null

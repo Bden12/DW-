@@ -112,3 +112,36 @@ const COOP_HP_PER_EXTRA_PLAYER := 0.75
 const STAT_BUY_BASE := 20.0
 const STAT_BUY_EXP := 1.5
 const KO_SHARD_LOSS := 0.10
+## Shardkeeper stat purchase size by Enums.Stat (HP and MP move in bigger steps).
+const STAT_BUY_AMOUNT := [10.0, 5.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+## Chip upgrades: shards and duplicate chips needed to go from grade g to g + 1.
+const CHIP_UPGRADE_SHARDS := [500, 3000]
+const CHIP_UPGRADE_DUPES := 3
+
+# --- Items & equipment (GDD 06) ----------------------------------------------------
+const BAG_SIZE := 40
+const QUICK_SLOTS := 4
+const DISK_COOLDOWN := 1.0
+const SELL_RATIO := 0.25
+## Armor stats scale with grade like weapon attack does.
+const ARMOR_GRADE_MULT := [1.0, 2.0, 3.5, 5.5, 8.0, 11.0, 15.0]
+## Level needed to wear armor of each grade.
+const ARMOR_LEVEL_REQ := [1, 8, 18, 30, 45, 60, 75]
+## Chip values by grade (Alpha, Beta, Gamma).
+const CHIP_VALUES := {
+	"power": [8.0, 20.0, 45.0], "ward": [10.0, 25.0, 55.0], "focus": [8.0, 20.0, 45.0],
+	"haste": [6.0, 15.0, 32.0], "resist": [40.0, 100.0, 200.0], "keen": [0.03, 0.06, 0.10],
+	"leech": [0.01, 0.02, 0.04], "element": [0.0, 0.05, 0.10],
+}
+## Bonus affix size at Alpha; scaled by ARMOR_GRADE_MULT for higher grades.
+const AFFIX_STAT_BASE := {"hp": 30.0, "stat": 5.0, "res": 25.0, "crit": 0.02}
+## Gold prices. Weapons and armor by grade; chips by grade; disks by id.
+const PRICE_WEAPON := [100, 400, 1200, 3000, 6500, 12000, 20000]
+const PRICE_ARMOR := [120, 450, 1300, 3200, 7000, 13000, 22000]
+const PRICE_CHIP := [150, 900, 4000]
+## What a drop turns into: weights for weapon / armor / chip / disk.
+const DROP_KIND_WEIGHTS := {"weapon": 45.0, "armor": 30.0, "chip": 15.0, "disk": 10.0}
+## Pickups: shards and gold fly to you from this far; items need you to walk over them.
+const PICKUP_MAGNET := 3.5
+const PICKUP_TOUCH := 1.1
+const START_GOLD := 200

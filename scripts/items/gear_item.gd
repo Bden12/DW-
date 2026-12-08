@@ -1,0 +1,211 @@
+class_name GearItem
+extends RefCounted
+## One weapon or armor piece the player owns (GDD 06/07). The def says what it is
+## (family + grade); the item carries its rolls: rarity, stat roll, bonus affixes,
+## chip slots and the chips socketed in them, and Prime status.
+
+enum Kind { WEAPON, ARMOR }
+
+static var _next_uid: int = 1
+
+var uid: int = 0
+var kind: Kind = Kind.WEAPON
+var weapon: WeaponDef
+var armor: ArmorDef
+var rarity: Enums.Rarity = Enums.Rarity.COMMON
+var stat_roll: float = 1.0
+var prime: bool = false
+var prime_level: int = 0
+var chip_slots: int = 0
+## Socketed chips; null = empty slot. Always chip_slots long.
+var chips: Array = []
+## Bonus affixes: {"kind": "stat"|"res"|"crit", "key": int, "value": float}
+var affixes: Array = []
+
+
+func _init() -> void:
+	uid = _next_uid
+	_next_uid += 1
+
+
+static func of_weapon(w: WeaponDef, p_rarity: Enums.Rarity = Enums.Rarity.COMMON, slots: int = 0,
+		roll: float = 1.0) -> GearItem:
+	var g := GearItem.new()
+	g.kind = Kind.WEAPON
+	g.weapon = w
+	g.rarity = p_rarity
+	g.stat_roll = roll
+	g.set_chip_slots(slots)
+	return g
+
+
+static func of_armor(a: ArmorDef, p_rarity: Enums.Rarity = Enums.Rarity.COMMON, slots: int = 0,
+		roll: float = 1.0) -> GearItem:
+	var g := GearItem.new()
+	g.kind = Kind.ARMOR
+	g.armor = a
+	g.rarity = p_rarity
+	g.stat_roll = roll
+	g.set_chip_slots(slots)
+	return g
+
+
+func is_weapon() -> bool:
+	return kind == Kind.WEAPON
+
+
+func grade() -> Enums.Grade:
+	return weapon.grade if is_weapon() else armor.grade
+
+
+func set_chip_slots(n: int) -> void:
+	chip_slots = clampi(n, 0, 5)
+	chips.resize(chip_slots)
+
+
+# --- Numbers ----------------------------------------------------------------------
+
+## Weapon attack after the stat roll and Prime bonus.
+func atk() -> float:
+	if not is_weapon():
+		return 0.0
+	var a := weapon.atk() * stat_roll
+	if prime:
+		a *= PrimeUpgrade.atk_mult(prime_level)
+	return a
+
+
+## Everything this item adds to the wearer's stats: armor stats (rolled), affixes, chips.
+func stat_bonus() -> StatBlock:
+	var s := StatBlock.new()
+	if not is_weapon():
+		s = armor.stats().scaled(stat_roll)
+		s.resistances = armor.base.resistances.duplicate()
+	for a in affixes:
+		match a.kind:
+			"stat":
+				s.set_stat(a.key, s.get_stat(a.key) + a.value)
+			"res":
+				s.resistances[a.key] += a.value
+	for c in chips:
+		if c:
+			(c as ChipDef).add_to(s)
+	return s
+
+
+func crit_bonus() -> float:
+	var v := weapon.crit_bonus if is_weapon() else 0.0
+	for a in affixes:
+		if a.kind == "crit":
+			v += a.value
+	for c in chips:
+		if c and c.family == ChipDef.Family.KEEN:
+			v += c.value()
+	return v
+
+
+func leech() -> float:
+	var v := 0.0
+	for c in chips:
+		if c and c.family == ChipDef.Family.LEECH:
+			v += c.value()
+	return v
+
+
+## The element this weapon hits with: an Element chip overrides the weapon's own.
+## Returns [element, damage bonus].
+func hit_element() -> Array:
+	for c in chips:
+		if c and c.family == ChipDef.Family.ELEMENT:
+			return [c.element, c.value()]
+	return [weapon.element if is_weapon() else Enums.Element.NEUTRAL, 0.0]
+
+
+# --- Chips --------------------------------------------------------------------------
+
+func can_socket(c: ChipDef, slot: int) -> bool:
+	if slot < 0 or slot >= chip_slots or c == null:
+		return false
+	if c.weapon_only() and not is_weapon():
+		return false
+	# One Element chip per weapon.
+	if c.family == ChipDef.Family.ELEMENT:
+		for i in chips.size():
+			if i != slot and chips[i] and chips[i].family == ChipDef.Family.ELEMENT:
+				return false
+	return true
+
+
+## Puts a chip in a slot. Returns the chip it replaced (or null).
+func socket(c: ChipDef, slot: int) -> ChipDef:
+	if not can_socket(c, slot):
+		return null
+	var old: ChipDef = chips[slot]
+	chips[slot] = c
+	return old
+
+
+func unsocket(slot: int) -> ChipDef:
+	if slot < 0 or slot >= chip_slots:
+		return null
+	var old: ChipDef = chips[slot]
+	chips[slot] = null
+	return old
+
+
+# --- Text ---------------------------------------------------------------------------
+
+func base_name() -> String:
+	return weapon.display_name() if is_weapon() else armor.display_name()
+
+
+func display_name() -> String:
+	var n := base_name()
+	if prime:
+		n = "Prime " + n + ("" if prime_level == 0 else " +%d" % prime_level)
+	return n
+
+
+func full_name() -> String:
+	return "%s %s" % [Enums.RARITY_NAMES[rarity], display_name()]
+
+
+func describe() -> String:
+	var lines: Array[String] = []
+	if is_weapon():
+		lines.append("%s · ATK %d · needs %s tech %d" % [Enums.WEAPON_TYPE_NAMES[weapon.type], roundi(atk()),
+			Enums.WEAPON_TYPE_NAMES[weapon.type], weapon.tech_required()])
+	else:
+		lines.append("%s · needs Lv %d" % [armor.slot_name(), armor.level_required()])
+	var s := stat_bonus()
+	var parts: Array[String] = []
+	for st in Enums.Stat.values():
+		var v := s.get_stat(st)
+		if absf(v) >= 0.5:
+			parts.append("%+d %s" % [roundi(v), STAT_SHORT[st]])
+	for e in range(1, s.resistances.size()):
+		if absf(s.resistances[e]) >= 0.5:
+			parts.append("%+d %s res" % [roundi(s.resistances[e]), ChipDef.ELEMENT_NAMES[e]])
+	var cb := crit_bonus()
+	if cb > 0.0:
+		parts.append("+%d%% crit" % roundi(cb * 100))
+	if not parts.is_empty():
+		lines.append(", ".join(parts))
+	var sockets: Array[String] = []
+	for c in chips:
+		sockets.append("[%s]" % (c.display_name() if c else "empty"))
+	lines.append("Chip slots %d %s" % [chip_slots, " ".join(sockets)])
+	lines.append("Roll %d%% · sells for %d gold" % [roundi(stat_roll * 100), sell_price()])
+	return "\n".join(lines)
+
+
+const STAT_SHORT := ["HP", "MP", "STR", "DEF", "SPI", "WIS", "SPD"]
+
+
+func price() -> int:
+	var p: int = Tuning.PRICE_WEAPON[grade()] if is_weapon() else Tuning.PRICE_ARMOR[grade()]
+	return roundi(p * Tuning.FODDER_RARITY_VALUE[rarity] * (3.0 if prime else 1.0))
+
+
+func sell_price() -> int:
+	return maxi(1, roundi(price() * Tuning.SELL_RATIO))

@@ -191,3 +191,91 @@ const ENEMIES := {
 		"stats": [65, 60, 14, 35, 55, 35, 50], "growth": [9, 4, 1.4, 1.8, 2.4, 2.2, 0.9],
 		"color": Color(0.4, 0.25, 0.5), "speed": 3.0, "radius": 0.45},
 }
+
+
+# --- Armor (GDD 06): 3 cores + 3 boards, stats at Alpha ------------------------------
+
+const ARMOR_FAMILIES := ["Bark Plate", "Tide Mail", "Cinder Coat", "Scout Board", "Sage Board", "Bulwark Board"]
+
+
+static func armor(family: String, grade: Enums.Grade = Enums.Grade.ALPHA) -> ArmorDef:
+	var a := ArmorDef.new()
+	a.family = family
+	a.grade = grade
+	match family:
+		"Bark Plate":
+			a.base = StatBlock.make(20, 0, 0, 18, 6, 0, 0)
+			a.base.resistances[Enums.Element.GROUND] = 40.0
+		"Tide Mail":
+			a.base = StatBlock.make(0, 10, 0, 10, 16, 0, 0)
+			a.base.resistances[Enums.Element.WATER] = 60.0
+		"Cinder Coat":
+			a.base = StatBlock.make(0, 0, 4, 14, 10, 0, 0)
+			a.base.resistances[Enums.Element.FIRE] = 60.0
+		"Scout Board":
+			a.slot = ArmorDef.Slot.BOARD
+			a.base = StatBlock.make(0, 0, 0, 0, 0, 0, 8)
+		"Sage Board":
+			a.slot = ArmorDef.Slot.BOARD
+			a.base = StatBlock.make(0, 15, 0, 0, 0, 8, 0)
+		"Bulwark Board":
+			a.slot = ArmorDef.Slot.BOARD
+			a.base = StatBlock.make(40, 0, 0, 5, 0, 0, 0)
+	return a
+
+
+# --- Disks (GDD 06) ------------------------------------------------------------------
+
+const DISK_IDS := [&"hp_disk_a", &"mp_disk_a", &"cure_disk", &"gate_disk"]
+
+
+static func disk(id: StringName) -> DiskDef:
+	var d := DiskDef.new()
+	d.id = id
+	match id:
+		&"hp_disk_a":
+			d.display_name = "HP Disk Alpha"
+			d.kind = DiskDef.Kind.HP
+			d.amount = 450.0
+			d.price = 40
+			d.description = "Restores 450 HP"
+		&"mp_disk_a":
+			d.display_name = "MP Disk Alpha"
+			d.kind = DiskDef.Kind.MP
+			d.amount = 400.0
+			d.price = 60
+			d.description = "Restores 400 MP"
+		&"cure_disk":
+			d.display_name = "Cure Disk"
+			d.kind = DiskDef.Kind.CURE
+			d.price = 30
+			d.description = "Removes burn, bleed, poison and other statuses"
+		&"gate_disk":
+			d.display_name = "Gate Disk"
+			d.kind = DiskDef.Kind.GATE
+			d.price = 100
+			d.description = "Returns you to camp (not while sealed in an ambush)"
+	return d
+
+
+## Chips the Chip Shop sells (Alpha only). Element and Leech chips are drop-only.
+static func shop_chips() -> Array[ChipDef]:
+	var out: Array[ChipDef] = []
+	for f in [ChipDef.Family.POWER, ChipDef.Family.WARD, ChipDef.Family.FOCUS, ChipDef.Family.HASTE,
+			ChipDef.Family.KEEN]:
+		out.append(ChipDef.make(f))
+	out.append(ChipDef.make(ChipDef.Family.RESIST, 0, Enums.Element.FIRE))
+	out.append(ChipDef.make(ChipDef.Family.RESIST, 0, Enums.Element.WATER))
+	return out
+
+
+## The starting kit: one of each slice weapon type at Alpha, plus disks and gold.
+static func starter_kit(progress: PlayerProgress) -> void:
+	var inv := progress.inventory
+	for fam in ["Longblade", "Double-Head Axe", "Handcannon"]:
+		inv.add_gear(GearItem.of_weapon(weapon(fam), Enums.Rarity.COMMON, 1))
+	inv.add_disk(disk(&"hp_disk_a"), 3)
+	inv.add_disk(disk(&"gate_disk"), 1)
+	progress.equipment.equip(inv.gear[0], progress)
+	progress.equipment.relic = relics()[0]
+	progress.gold = Tuning.START_GOLD

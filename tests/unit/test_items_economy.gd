@@ -1,0 +1,185 @@
+extends TestCase
+## Step 6: gear, chips, bag, equipment, shops, Shardkeeper, loot factory.
+
+
+func _progress() -> PlayerProgress:
+	var p := PlayerProgress.new()
+	return p
+
+
+func test_chip_values_and_ids() -> void:
+	var c := ChipDef.make(ChipDef.Family.POWER, 1)
+	near(c.value(), 20.0)
+	eq(c.id(), &"power_1")
+	eq(ChipDef.make(ChipDef.Family.RESIST, 0, Enums.Element.FIRE).id(), &"resist_fire_0")
+	eq(c.display_name(), "Power Chip Beta")
+	var s := StatBlock.new()
+	ChipDef.make(ChipDef.Family.RESIST, 2, Enums.Element.WATER).add_to(s)
+	near(s.resistances[Enums.Element.WATER], 200.0)
+
+
+func test_armor_scales_with_grade() -> void:
+	var a := SliceContent.armor("Bark Plate")
+	var b := SliceContent.armor("Bark Plate", Enums.Grade.BETA)
+	near(b.stats().defense, a.stats().defense * 2.0)
+	eq(b.level_required(), 8)
+	eq(SliceContent.armor("Scout Board").slot, ArmorDef.Slot.BOARD)
+
+
+func test_gear_stat_bonus_includes_roll_affixes_and_chips() -> void:
+	var g := GearItem.of_armor(SliceContent.armor("Bark Plate"), Enums.Rarity.RARE, 2, 1.1)
+	g.affixes.append({"kind": "stat", "key": Enums.Stat.STR, "value": 5.0})
+	g.socket(ChipDef.make(ChipDef.Family.WARD), 0)
+	var s := g.stat_bonus()
+	near(s.defense, 18.0 * 1.1 + 10.0, 0.001)
+	near(s.strength, 5.0)
+	near(s.resistances[Enums.Element.GROUND], 40.0, 0.001, "resistances are not rolled")
+
+
+func test_weapon_atk_roll_and_prime() -> void:
+	var w := SliceContent.weapon("Longblade")
+	var g := GearItem.of_weapon(w, Enums.Rarity.COMMON, 0, 0.9)
+	near(g.atk(), w.atk() * 0.9)
+	g.prime = true
+	near(g.atk(), w.atk() * 0.9 * PrimeUpgrade.atk_mult(0))
+
+
+func test_chip_socket_rules() -> void:
+	var armor := GearItem.of_armor(SliceContent.armor("Tide Mail"), Enums.Rarity.COMMON, 1)
+	var elem := ChipDef.make(ChipDef.Family.ELEMENT, 0, Enums.Element.THUNDER)
+	check(not armor.can_socket(elem, 0), "element chips are weapon only")
+	check(not armor.can_socket(ChipDef.make(ChipDef.Family.POWER), 1), "no slot 1 on a 1-slot item")
+	var w := GearItem.of_weapon(SliceContent.weapon("Rifle"), Enums.Rarity.EPIC, 3)
+	check(w.can_socket(elem, 0), "weapon takes an element chip")
+	w.socket(elem, 0)
+	check(not w.can_socket(ChipDef.make(ChipDef.Family.ELEMENT, 0, Enums.Element.FIRE), 1), "one element chip per weapon")
+	eq(w.hit_element()[0], Enums.Element.THUNDER)
+	var old := w.socket(ChipDef.make(ChipDef.Family.KEEN), 0)
+	eq(old, elem, "replacing returns the old chip")
+	near(w.crit_bonus(), 0.03)
+
+
+func test_bag_cap_chip_and_disk_stacks() -> void:
+	var inv := Inventory.new()
+	for i in Tuning.BAG_SIZE:
+		check(inv.add_gear(GearItem.of_weapon(SliceContent.weapon("Longblade"))), "add %d" % i)
+	check(not inv.add_gear(GearItem.of_weapon(SliceContent.weapon("Longblade"))), "bag full")
+	inv.add_chip(ChipDef.make(ChipDef.Family.POWER), 2)
+	inv.add_chip(ChipDef.make(ChipDef.Family.POWER))
+	eq(inv.chip_count(&"power_0"), 3)
+	check(inv.take_chip(&"power_0", 3) != null, "take 3")
+	eq(inv.chip_count(&"power_0"), 0)
+	inv.add_disk(SliceContent.disk(&"hp_disk_a"), 2)
+	inv.add_disk(SliceContent.disk(&"mp_disk_a"))
+	eq(inv.quick_slots[0], &"hp_disk_a", "new disks fill quick slots")
+	eq(inv.quick_slots[1], &"mp_disk_a")
+	inv.set_quick_slot(3, &"hp_disk_a")
+	eq(inv.quick_slots[0], &"", "a disk sits in one quick slot only")
+	eq(inv.take_disk(&"hp_disk_a").kind, DiskDef.Kind.HP)
+	eq(inv.disk_count(&"hp_disk_a"), 1)
+
+
+func test_equipment_gates_and_totals() -> void:
+	var p := _progress()
+	var beta_blade := GearItem.of_weapon(SliceContent.weapon("Longblade", Enums.Grade.BETA))
+	check(not p.equipment.equip(beta_blade, p), "Beta weapon needs tech")
+	check(Equipment.blocker(beta_blade, p).begins_with("needs Slash tech"), "explains the tech gate")
+	var beta_core := GearItem.of_armor(SliceContent.armor("Bark Plate", Enums.Grade.BETA))
+	check(not p.equipment.equip(beta_core, p), "Beta armor needs Lv 8")
+	p.level = 8
+	check(p.equipment.equip(beta_core, p), "Lv 8 wears Beta")
+	var board := GearItem.of_armor(SliceContent.armor("Scout Board"), Enums.Rarity.COMMON, 1)
+	board.socket(ChipDef.make(ChipDef.Family.HASTE), 0)
+	p.equipment.equip(board, p)
+	var s := p.equipment.stat_bonus()
+	near(s.defense, 36.0)
+	near(s.speed, 8.0 + 6.0)
+	p.equipment.unequip(board)
+	near(p.equipment.stat_bonus().speed, 0.0)
+
+
+func test_shop_buy_and_sell() -> void:
+	var p := _progress()
+	p.gold = 100
+	var disks := Shop.disk_shop()
+	eq(Shop.buy(p, disks.entries[0]), "")
+	eq(p.gold, 60)
+	eq(p.inventory.disk_count(&"hp_disk_a"), 1)
+	var arms := Shop.arms_dealer()
+	check(Shop.buy(p, arms.entries[0]).begins_with("Not enough gold"), "too poor for a weapon")
+	p.gold = 1000
+	eq(Shop.buy(p, arms.entries[0]), "")
+	var bought: GearItem = p.inventory.gear[0]
+	eq(bought.chip_slots, 1)
+	bought.socket(ChipDef.make(ChipDef.Family.POWER), 0)
+	var gold := Shop.sell(p, bought)
+	eq(gold, roundi(Tuning.PRICE_WEAPON[0] * Tuning.SELL_RATIO))
+	eq(p.inventory.chip_count(&"power_0"), 1, "socketed chips come back on sale")
+	var kept := GearItem.of_weapon(SliceContent.weapon("Rifle"))
+	p.inventory.add_gear(kept)
+	p.equipment.equip(kept, p)
+	eq(Shop.sell(p, kept), 0, "equipped gear can't be sold")
+	eq(Shop.armory().entries.size(), 12)
+	eq(Shop.chip_shop().entries.size(), 7)
+
+
+func test_shardkeeper_stats_bank_and_spend_order() -> void:
+	var p := _progress()
+	p.shards_carried = 30
+	p.shards_banked = 100
+	check(Shardkeeper.buy_stat(p, Enums.Stat.STR), "first STR costs 20")
+	eq(p.shards_carried, 10)
+	near(p.bought_stats.strength, 1.0)
+	check(Shardkeeper.buy_stat(p, Enums.Stat.HP), "HP buy")
+	near(p.bought_stats.hp, 10.0, 0.001, "HP moves in steps of 10")
+	eq(p.shards_carried, 0, "carried shards are spent first")
+	eq(p.shards_banked, 90)
+	eq(Shardkeeper.next_stat_cost(p, Enums.Stat.STR), Shardkeeper.stat_cost(1))
+	p.shards_carried = 50
+	eq(Shardkeeper.bank(p), 50)
+	eq(p.shards_banked, 140)
+	eq(Shardkeeper.ko_loss(p.shards_carried), 0, "banked shards are safe")
+
+
+func test_chip_upgrade_fuses_duplicates() -> void:
+	var p := _progress()
+	p.inventory.add_chip(ChipDef.make(ChipDef.Family.KEEN), 2)
+	p.shards_carried = 1000
+	eq(Shardkeeper.upgrade_chip(p, &"keen_0"), null, "needs 3 duplicates")
+	p.inventory.add_chip(ChipDef.make(ChipDef.Family.KEEN))
+	var up := Shardkeeper.upgrade_chip(p, &"keen_0")
+	check(up != null and up.grade == 1, "Alpha → Beta")
+	eq(p.shards_carried, 500)
+	eq(p.inventory.chip_count(&"keen_0"), 0)
+	eq(p.inventory.chip_count(&"keen_1"), 1)
+	check(Shardkeeper.chip_upgrade_cost(ChipDef.make(ChipDef.Family.KEEN, 2)).is_empty(), "Gamma is the top")
+
+
+func test_loot_factory_kinds_and_rolls() -> void:
+	var r := rng(7)
+	var roller := LootRoller.new()
+	var kinds := {}
+	for i in 600:
+		for d in roller.roll_drops(r, "elite", 30, Enums.Mode.NORMAL):
+			var item := LootFactory.make(r, d, Enums.Mode.NORMAL)
+			kinds[item.type] = kinds.get(item.type, 0) + 1
+			if item.type == "gear":
+				var g: GearItem = item.item
+				eq(g.affixes.size(), Tuning.AFFIX_COUNT[g.rarity], "affixes match rarity")
+				eq(g.chips.size(), g.chip_slots)
+				check(g.rarity >= Enums.Rarity.RARE, "elite drops are Rare+")
+				check(not g.prime or g.is_weapon(), "only weapons are Prime")
+			elif item.type == "chip":
+				eq(item.item.grade, 0, "Normal mode drops Alpha chips")
+	for k in ["gear", "chip", "disk"]:
+		check(kinds.get(k, 0) > 0, "%s drops happen" % k)
+	check(kinds.gear > kinds.chip and kinds.chip > 0, "gear is the most common drop")
+
+
+func test_starter_kit() -> void:
+	var p := _progress()
+	SliceContent.starter_kit(p)
+	eq(p.inventory.weapons().size(), 3)
+	eq(p.equipment.weapon, p.inventory.gear[0])
+	eq(p.inventory.disk_count(&"hp_disk_a"), 3)
+	eq(p.gold, Tuning.START_GOLD)

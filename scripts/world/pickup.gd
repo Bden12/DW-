@@ -1,0 +1,133 @@
+class_name Pickup
+extends Node3D
+## Something on the ground (GDD 06/07). Shards and gold pop out of a defeated enemy and fly
+## to you when you're close; items sit under a light beam in their rarity color until you
+## walk over them. `on_collect(player) -> bool` decides whether it was taken.
+
+enum Kind { SHARDS, GOLD, ITEM }
+
+var kind: Kind = Kind.SHARDS
+var amount: int = 0
+var loot: Dictionary = {}
+var color: Color = Color(0.3, 0.9, 1.0)
+var on_collect: Callable
+var _velocity := Vector3.ZERO
+var _age := 0.0
+var _retry := 0.0
+var _mesh: MeshInstance3D
+
+
+static func spawn(parent: Node, at: Vector3, p_kind: Kind, p_amount: int, p_loot: Dictionary,
+		collect: Callable, rng: RandomNumberGenerator) -> Pickup:
+	var p := Pickup.new()
+	p.kind = p_kind
+	p.amount = p_amount
+	p.loot = p_loot
+	p.on_collect = collect
+	if p_kind == Kind.GOLD:
+		p.color = Color(1.0, 0.85, 0.3)
+	elif p_kind == Kind.ITEM:
+		p.color = p_loot.get("color", Color.WHITE)
+	var ang := rng.randf() * TAU
+	var spd := rng.randf_range(1.0, 2.6) if p_kind != Kind.ITEM else rng.randf_range(0.6, 1.4)
+	p._velocity = Vector3(cos(ang) * spd, 4.5, sin(ang) * spd)
+	parent.add_child(p)
+	p.global_position = Vector3(at.x, 0.8, at.z)
+	return p
+
+
+func _ready() -> void:
+	_mesh = MeshInstance3D.new()
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = color
+	mat.emission_enabled = true
+	mat.emission = color
+	mat.emission_energy_multiplier = 0.8
+	match kind:
+		Kind.SHARDS:
+			var m := PrismMesh.new()
+			m.size = Vector3(0.22, 0.34, 0.22)
+			_mesh.mesh = m
+		Kind.GOLD:
+			var m := CylinderMesh.new()
+			m.top_radius = 0.16
+			m.bottom_radius = 0.16
+			m.height = 0.06
+			_mesh.mesh = m
+			_mesh.rotation.x = PI / 2.0
+		Kind.ITEM:
+			var m := BoxMesh.new()
+			m.size = Vector3(0.38, 0.38, 0.38)
+			_mesh.mesh = m
+			_add_beam()
+	_mesh.material_override = mat
+	_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_mesh)
+
+
+func _add_beam() -> void:
+	var beam := MeshInstance3D.new()
+	var c := CylinderMesh.new()
+	c.top_radius = 0.06
+	c.bottom_radius = 0.22
+	c.height = 3.0
+	beam.mesh = c
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(color, 0.35)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	beam.material_override = mat
+	beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	beam.position.y = 1.3
+	add_child(beam)
+	if loot.get("type", "") == "gear" and loot.item.rarity >= Enums.Rarity.RARE:
+		var l := Label3D.new()
+		l.text = loot.name
+		l.modulate = color
+		l.outline_modulate = Color.BLACK
+		l.outline_size = 10
+		l.font_size = 48
+		l.pixel_size = 0.0075
+		l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		l.alpha_cut = Label3D.ALPHA_CUT_DISCARD
+		l.position.y = 0.9
+		add_child(l)
+
+
+func _physics_process(delta: float) -> void:
+	_age += delta
+	_retry = maxf(_retry - delta, 0.0)
+	_mesh.rotation.y += delta * 2.5
+	# Pop out, then settle on the floor.
+	if global_position.y > 0.25 or _velocity.y > 0.0:
+		_velocity.y -= 14.0 * delta
+		global_position += _velocity * delta
+		if global_position.y <= 0.25:
+			global_position.y = 0.25
+			_velocity = Vector3.ZERO
+		return
+	if _age < 0.4:
+		return
+	var player := _nearest_player()
+	if player == null:
+		return
+	var to := player.global_position - global_position
+	to.y = 0.0
+	var d := to.length()
+	if kind != Kind.ITEM and d < Tuning.PICKUP_MAGNET:
+		global_position += to.normalized() * minf(d, (4.0 + 18.0 * (1.0 - d / Tuning.PICKUP_MAGNET)) * delta)
+	if d < Tuning.PICKUP_TOUCH and _retry <= 0.0:
+		if on_collect.is_valid() and on_collect.call(player):
+			queue_free()
+		else:
+			_retry = 2.0
+
+
+func _nearest_player() -> Node3D:
+	var best: Node3D = null
+	for p in get_tree().get_nodes_in_group("players"):
+		if p.is_dead():
+			continue
+		if best == null or p.global_position.distance_to(global_position) < best.global_position.distance_to(global_position):
+			best = p
+	return best

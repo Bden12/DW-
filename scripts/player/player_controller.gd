@@ -5,6 +5,10 @@ extends Combatant
 
 signal weapon_hit(target: Combatant, result: Dictionary, tech_gained: float)
 signal notify(text: String)
+## Asks the scene to open the bag/equipment menu, talk to a nearby vendor, or gate to camp.
+signal menu_requested(player: PlayerController)
+signal interact_requested(player: PlayerController)
+signal gate_requested(player: PlayerController)
 
 const BASE_MOVE_SPEED := 6.0
 const GRAVITY := 20.0
@@ -12,8 +16,9 @@ const GRAVITY := 20.0
 var player_id: int = 0
 var progress: PlayerProgress
 var form: CreatureFormDef
+## The equipped weapon's def (what it is) and item (its rolls and chips).
 var weapon: WeaponDef
-var weapons: Array[WeaponDef] = []
+var weapon_item: GearItem
 var relic: RelicDef
 var relics: Array[RelicDef] = []
 var caster := SpellCaster.new()
@@ -28,9 +33,12 @@ var _holding: bool = false
 var _shots_fired: int = 0
 var _cast_lock: float = 0.0
 var _charge_ring: MeshInstance3D
+var _disk_cd: float = 0.0
+## Quick slot the pad's disk button uses (keys 1-4 pick a slot directly).
+var disk_slot: int = 0
 
 
-func setup(p: PlayerProgress, f: CreatureFormDef, w: WeaponDef) -> void:
+func setup(p: PlayerProgress, f: CreatureFormDef) -> void:
 	progress = p
 	form = f
 	player_id = p.player_id
@@ -38,18 +46,23 @@ func setup(p: PlayerProgress, f: CreatureFormDef, w: WeaponDef) -> void:
 	PlayerInput.ensure(player_id)
 	add_to_group("players")
 	build_body(f.color, 0.5, 1.6)
-	weapons = [w]
-	weapon = w
+	if p.equipment.weapon == null:
+		var w := GearItem.of_weapon(SliceContent.weapon("Longblade"))
+		p.inventory.add_gear(w)
+		p.equipment.equip(w, p)
+	weapon_item = p.equipment.weapon
+	weapon = weapon_item.weapon
+	relic = p.equipment.relic
 	for id in f.spells:
 		caster.slots.append(SliceContent.spell(id))
 	recompute_stats(true)
 	damaged.connect(func(_w, r): if not r.get("heal", false): caster.on_damaged())
 
 
-## Form + level + Shardkeeper purchases. (Gear and chips come in step 6.)
+## Form + level + Shardkeeper purchases + equipped gear and chips.
 func recompute_stats(refill: bool = false) -> void:
 	level = progress.level
-	set_stats(form.stats_at(progress.level).plus(progress.bought_stats), refill)
+	set_stats(form.stats_at(progress.level).plus(progress.bought_stats).plus(progress.equipment.stat_bonus()), refill)
 	caster.set_max_mp(stats.mp, refill)
 
 
@@ -59,28 +72,45 @@ func move_speed() -> float:
 
 # --- Loadout --------------------------------------------------------------------
 
-func equip_weapon(w: WeaponDef) -> bool:
-	if not progress.tech.can_equip(w.type, w.grade):
-		notify.emit("%s needs %s tech %d (you have %d)" % [w.display_name(),
-			Enums.WEAPON_TYPE_NAMES[w.type], w.tech_required(), progress.tech.display(w.type)])
+func equip_weapon(g: GearItem) -> bool:
+	var why := Equipment.blocker(g, progress)
+	if why != "":
+		notify.emit("%s %s" % [g.display_name(), why])
 		return false
-	weapon = w
+	progress.equipment.equip(g, progress)
+	weapon_item = g
+	weapon = g.weapon
 	_combo_index = 0
 	_shots_fired = 0
-	var r := " · relic %s active" % relic.display_name if relic and relic.active_for(w) else ""
-	notify.emit("Equipped %s%s" % [w.display_name(), r])
+	recompute_stats()
+	var r := " · relic %s active" % relic.display_name if relic and relic.active_for(weapon) else ""
+	notify.emit("Equipped %s%s" % [g.display_name(), r])
 	return true
 
 
-## Cycles to the next weapon you have enough tech for.
+## Puts on armor (or takes it off if it's already worn) and refreshes stats.
+func toggle_armor(g: GearItem) -> bool:
+	var eq := progress.equipment
+	if eq.is_equipped(g):
+		eq.unequip(g)
+	elif not eq.equip(g, progress):
+		notify.emit("%s %s" % [g.display_name(), Equipment.blocker(g, progress)])
+		return false
+	recompute_stats()
+	return true
+
+
+## Cycles to the next weapon in the bag you have enough tech for.
 func next_weapon() -> void:
-	if weapons.is_empty():
+	var list := progress.inventory.weapons()
+	if list.is_empty():
 		return
-	var i := weapons.find(weapon)
-	for step in range(1, weapons.size() + 1):
-		var w: WeaponDef = weapons[(i + step) % weapons.size()]
-		if progress.tech.can_equip(w.type, w.grade):
-			equip_weapon(w)
+	var i := list.find(weapon_item)
+	for step in range(1, list.size() + 1):
+		var g: GearItem = list[(i + step) % list.size()]
+		if Equipment.blocker(g, progress) == "":
+			if g != weapon_item:
+				equip_weapon(g)
 			return
 
 
@@ -88,10 +118,46 @@ func next_relic() -> void:
 	if relics.is_empty():
 		return
 	var i := relics.find(relic)
-	relic = relics[(i + 1) % relics.size()]
+	set_relic(relics[(i + 1) % relics.size()])
 	var state := "active" if relic.active_for(weapon) else "inactive with %s" % Enums.WEAPON_TYPE_NAMES[weapon.type]
 	notify.emit("Relic: %s (%s weapons) - %s [%s]" % [relic.display_name,
 		Enums.WEAPON_TYPE_NAMES[relic.weapon_type], relic.description, state])
+
+
+func set_relic(r: RelicDef) -> void:
+	relic = r
+	progress.equipment.relic = r
+
+
+# --- Disks ---------------------------------------------------------------------------
+
+## Uses the disk in a quick slot. Returns true if one was used.
+func use_disk(slot: int) -> bool:
+	var inv := progress.inventory
+	if slot < 0 or slot >= inv.quick_slots.size() or _disk_cd > 0.0 or is_dead():
+		return false
+	var id: StringName = inv.quick_slots[slot]
+	if id == &"" or inv.disk_count(id) <= 0:
+		notify.emit("Quick slot %d is empty" % (slot + 1))
+		return false
+	var d: DiskDef = inv.disk_defs[id]
+	if d.kind == DiskDef.Kind.GATE:
+		# The scene decides whether you can leave; it takes the disk if you do.
+		gate_requested.emit(self)
+		return false
+	inv.take_disk(id)
+	_disk_cd = Tuning.DISK_COOLDOWN
+	match d.kind:
+		DiskDef.Kind.HP:
+			heal(d.amount)
+		DiskDef.Kind.MP:
+			caster.mp = minf(caster.mp + d.amount, caster.max_mp)
+			popup_text("+%d MP" % roundi(d.amount), Color(0.4, 0.7, 1.0))
+		DiskDef.Kind.CURE:
+			statuses.active.clear()
+			popup_text("Cured", Color(0.6, 1.0, 0.8))
+	notify.emit("Used %s (%d left)" % [d.display_name, inv.disk_count(id)])
+	return true
 
 
 func _relic_is(effect: RelicDef.Effect) -> bool:
@@ -105,6 +171,8 @@ func _physics_process(delta: float) -> void:
 		return
 	caster.tick(delta)
 	_cast_lock = maxf(_cast_lock - delta, 0.0)
+	_disk_cd = maxf(_disk_cd - delta, 0.0)
+	_read_menu_input()
 	var dir := Vector3.ZERO
 	if camera_rig:
 		dir = camera_rig.to_world(PlayerInput.move_vector(player_id))
@@ -130,6 +198,15 @@ func _physics_process(delta: float) -> void:
 		notify.emit("Spell: %s" % caster.active().display_name)
 	if PlayerInput.pressed(player_id, "spell"):
 		cast(caster.active())
+	for i in Tuning.QUICK_SLOTS:
+		if PlayerInput.pressed(player_id, "disk%d" % (i + 1)):
+			use_disk(i)
+	if PlayerInput.pressed(player_id, "disk_next"):
+		disk_slot = (disk_slot + 1) % Tuning.QUICK_SLOTS
+		var id: StringName = progress.inventory.quick_slots[disk_slot]
+		notify.emit("Quick slot %d: %s" % [disk_slot + 1, "empty" if id == &"" else progress.inventory.disk_defs[id].display_name])
+	if PlayerInput.pressed(player_id, "disk"):
+		use_disk(disk_slot)
 
 	var attack := PlayerInput.action(player_id, "attack")
 	if Input.is_action_just_pressed(attack):
@@ -145,6 +222,13 @@ func _physics_process(delta: float) -> void:
 			charge_attack()
 		_hold = 0.0
 	_update_charge_ring()
+
+
+func _read_menu_input() -> void:
+	if PlayerInput.pressed(player_id, "menu"):
+		menu_requested.emit(self)
+	if PlayerInput.pressed(player_id, "interact"):
+		interact_requested.emit(self)
 
 
 ## A normal attack: a melee combo hit or a shot, depending on the weapon.
@@ -191,16 +275,20 @@ func _echo(mult: float) -> void:
 
 ## Resolves one weapon hit on an enemy: damage, crit, block, status, tech.
 func weapon_strike(enemy: Combatant, mult: float, can_block: bool = true) -> Dictionary:
-	var expected := DamageCalc.physical(weapon.atk(), stats.strength,
-		progress.tech.get_tech(weapon.type), mult, enemy.stats.defense,
-		enemy.stats.get_res(weapon.element))
+	var elem: Array = weapon_item.hit_element()
+	var expected := DamageCalc.physical(weapon_item.atk(), stats.strength,
+		progress.tech.get_tech(weapon.type), mult * (1.0 + elem[1]), enemy.stats.defense,
+		enemy.stats.get_res(elem[0]))
 	var result := DamageCalc.roll(rng, expected, can_block, enemy.stats.speed, stats.speed,
-		Tuning.CRIT_CHANCE_BASE + weapon.crit_bonus)
+		Tuning.CRIT_CHANCE_BASE + progress.equipment.crit_bonus())
 	var gained := progress.tech.add_hit(weapon.type, weapon.type == form.specialty,
 		progress.level, enemy.level, result.blocked)
 	if weapon.status != Enums.Status.NONE and not result.blocked and rng.randf() < weapon.status_chance:
 		enemy.statuses.apply_from_hit(weapon.status, result.damage)
 	enemy.receive(result, self)
+	var leech := progress.equipment.leech()
+	if leech > 0.0 and result.damage > 0:
+		hp = minf(hp + result.damage * leech, max_hp)
 	weapon_hit.emit(enemy, result, gained)
 	return result
 

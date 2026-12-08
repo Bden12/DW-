@@ -3,6 +3,10 @@ extends CanvasLayer
 ## Gray-box HUD: vitals, level/XP, tech, shards, and a message log for drops and events.
 
 var player: PlayerController
+## Returns the interact prompt to show ("" = none).
+var prompt_source: Callable
+var _prompt: Label
+var _quick: Label
 var _stats: Label
 var _log: Label
 var _center: Label
@@ -10,11 +14,15 @@ var _messages: Array = []   # [text, time_left]
 
 
 func _ready() -> void:
+	# Keep updating behind menus (gold, gear) while the game is paused.
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	_stats = _label(Vector2(16, 12), 20)
 	_log = _label(Vector2(16, 560), 18)
 	_center = _label(Vector2(560, 380), 40)
 	var help := _label(Vector2(1160, 12), 16)
-	help.text = "WASD move · J/Space/Click attack (hold to charge)\nK cast · U swap spell · Tab weapon · G relic\nQ/E rotate camera · R restart"
+	help.text = "WASD move · J/Space/Click attack (hold to charge)\nK cast · U swap spell · Tab weapon · G relic\n1-4 disks · I bag · F talk · Q/E camera · R restart"
+	_prompt = _label(Vector2(640, 700), 24)
+	_quick = _label(Vector2(16, 840), 18)
 
 
 func _label(pos: Vector2, size: int) -> Label:
@@ -56,10 +64,18 @@ func _process(delta: float) -> void:
 	if player.relic:
 		relic = player.relic.display_name + ("" if player.relic.active_for(player.weapon) else " (inactive)")
 	var spell := player.caster.active()
-	_stats.text = "%s  Lv %d   XP %d / %d\nHP %d / %d   MP %d / %d\nWeapon: %s  (needs %s %d)%s\nRelic: %s\nSpell: %s (%d MP)\nTech  Slash %d · Blunt %d · Shot %d · Cast %d\nShards %d   Gold %d" % [
+	_stats.text = "%s  Lv %d   XP %d / %d\nHP %d / %d   MP %d / %d\nWeapon: %s  (needs %s %d)%s\nRelic: %s\nSpell: %s (%d MP)\nTech  Slash %d · Blunt %d · Shot %d · Cast %d\nShards %d (banked %d)   Gold %d" % [
 		player.form.display_name, p.level, p.xp, Leveling.xp_to_next(p.level),
 		player.hp, player.max_hp, player.caster.mp, player.caster.max_mp,
-		player.weapon.display_name(), Enums.WEAPON_TYPE_NAMES[wt], player.weapon.tech_required(), next_grade,
+		player.weapon_item.full_name(), Enums.WEAPON_TYPE_NAMES[wt], player.weapon.tech_required(), next_grade,
 		relic, spell.display_name if spell else "-", spell.mp_cost if spell else 0,
 		t.display(Enums.WeaponType.SLASH), t.display(Enums.WeaponType.BLUNT), t.display(Enums.WeaponType.SHOT),
-		t.display(Enums.WeaponType.CAST), p.shards_carried, p.gold]
+		t.display(Enums.WeaponType.CAST), p.shards_carried, p.shards_banked, p.gold]
+	_prompt.text = prompt_source.call() if prompt_source.is_valid() else ""
+	var slots: Array[String] = []
+	var inv := p.inventory
+	for i in inv.quick_slots.size():
+		var id: StringName = inv.quick_slots[i]
+		var txt := "-" if id == &"" else "%s x%d" % [inv.disk_defs[id].display_name, inv.disk_count(id)]
+		slots.append(("[%d] " if i != player.disk_slot else ">%d< ") % (i + 1) + txt)
+	_quick.text = "   ".join(slots)

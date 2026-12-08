@@ -1,0 +1,128 @@
+class_name Inventory
+extends RefCounted
+## One player's bag (GDD 06): gear (weapons + armor, capped), stacked chips and disks,
+## materials, and the 4 disk quick slots.
+
+var gear: Array[GearItem] = []
+var chip_counts: Dictionary = {}     # chip id -> count
+var chip_defs: Dictionary = {}       # chip id -> ChipDef
+var disk_counts: Dictionary = {}     # disk id -> count
+var disk_defs: Dictionary = {}       # disk id -> DiskDef
+var materials: Dictionary = {}       # material id -> count
+## Disk ids in quick slots 1..4 (&"" = empty).
+var quick_slots: Array = []
+
+
+func _init() -> void:
+	quick_slots.resize(Tuning.QUICK_SLOTS)
+	quick_slots.fill(&"")
+
+
+# --- Gear -------------------------------------------------------------------------------
+
+func is_full() -> bool:
+	return gear.size() >= Tuning.BAG_SIZE
+
+
+func add_gear(g: GearItem) -> bool:
+	if is_full() or g == null or gear.has(g):
+		return false
+	gear.append(g)
+	return true
+
+
+func remove_gear(g: GearItem) -> bool:
+	var i := gear.find(g)
+	if i < 0:
+		return false
+	gear.remove_at(i)
+	return true
+
+
+func weapons() -> Array[GearItem]:
+	var out: Array[GearItem] = []
+	for g in gear:
+		if g.is_weapon():
+			out.append(g)
+	return out
+
+
+func armor(slot: ArmorDef.Slot) -> Array[GearItem]:
+	var out: Array[GearItem] = []
+	for g in gear:
+		if not g.is_weapon() and g.armor.slot == slot:
+			out.append(g)
+	return out
+
+
+# --- Chips ------------------------------------------------------------------------------
+
+func add_chip(c: ChipDef, n: int = 1) -> void:
+	var id := c.id()
+	chip_defs[id] = c
+	chip_counts[id] = chip_counts.get(id, 0) + n
+
+
+func chip_count(id: StringName) -> int:
+	return chip_counts.get(id, 0)
+
+
+func take_chip(id: StringName, n: int = 1) -> ChipDef:
+	if chip_count(id) < n:
+		return null
+	chip_counts[id] -= n
+	var c: ChipDef = chip_defs[id]
+	if chip_counts[id] == 0:
+		chip_counts.erase(id)
+	return c
+
+
+## Chip ids held, sorted for stable menus.
+func chip_ids() -> Array:
+	var ids := chip_counts.keys()
+	ids.sort()
+	return ids
+
+
+# --- Disks ------------------------------------------------------------------------------
+
+func add_disk(d: DiskDef, n: int = 1) -> void:
+	disk_defs[d.id] = d
+	disk_counts[d.id] = disk_counts.get(d.id, 0) + n
+	if not quick_slots.has(d.id):
+		var free := quick_slots.find(&"")
+		if free >= 0:
+			quick_slots[free] = d.id
+
+
+func disk_count(id: StringName) -> int:
+	return disk_counts.get(id, 0)
+
+
+## Removes one disk and returns its def (null if none left).
+func take_disk(id: StringName) -> DiskDef:
+	if disk_count(id) <= 0:
+		return null
+	disk_counts[id] -= 1
+	return disk_defs[id]
+
+
+func disk_ids() -> Array:
+	var ids := disk_counts.keys().filter(func(i): return disk_counts[i] > 0)
+	ids.sort()
+	return ids
+
+
+func set_quick_slot(slot: int, id: StringName) -> void:
+	if slot < 0 or slot >= quick_slots.size():
+		return
+	var other := quick_slots.find(id)
+	if other >= 0 and id != &"":
+		quick_slots[other] = &""
+	quick_slots[slot] = id
+
+
+# --- Materials --------------------------------------------------------------------------
+
+func add_material(id: StringName, n: int = 1) -> void:
+	materials[id] = materials.get(id, 0) + n
