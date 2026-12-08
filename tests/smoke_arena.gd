@@ -1,8 +1,10 @@
 extends SceneTree
 ## Headless gameplay smoke test of the whole slice loop:
 ##   camp     — shop (armor, chip, disk), equip, socket, open every menu
-##   dungeon  — run the Drowned Spire: patrol, Ambush A, chest room, Ambush B, shrine, Sluiceguard,
-##              key door, path ambushes, Ambush C, the Spire Leviathan, return portal
+##   dungeon  — run the Drowned Spire labyrinth with grid pathfinding: patrols, Ambush A, chest room,
+##              path ambush, Ambush B, side ambush, the floodgate lever, the hub shrine, Sluiceguard
+##              (key), treasure dead end, key door, path ambushes, Ambush C, the shortcut lever,
+##              the second shrine, the Spire Leviathan, return portal
 ##   disks    — HP Disk, Gate Disk, a Shardkeeper stat
 ##   then deterministic checks: Leviathan lightning (danger vs. safe tile), knock-out respawn at
 ##   the shrine, Hexlantern ward, Super Elite summons, Volatile.
@@ -16,7 +18,7 @@ extends SceneTree
 ## The bot is immortal during the dungeon (it walks through telegraphs).
 ##   godot --headless --path . --script res://tests/smoke_arena.gd
 
-const MAX_FRAMES := 45000
+const MAX_FRAMES := 70000
 
 var arena: Node
 ## One scratch save per process, so parallel runs never read each other's saves.
@@ -43,7 +45,14 @@ var max_boss_phase := 0
 var boss_lightning := false
 var chests_opened := 0
 var shrine_checkpoint := false
+var shrine2_checkpoint := false
+var floodgate_opened := false
+var shortcut_opened := false
 var door_opened := false
+var _nav: Array[Vector3] = []
+var _nav_goal := Vector3(INF, INF, INF)
+var _nav_clock := 0.0
+var _portal_note := false
 var path_ambushes := 0
 var run_record: Dictionary = {}
 var explored := 0.0
@@ -271,6 +280,10 @@ func _dungeon_phase(player: PlayerController) -> void:
 				saw_camera_frame = true
 	if d.run.checkpoint == &"shrine":
 		shrine_checkpoint = true
+	if d.run.checkpoint == &"shrine2":
+		shrine2_checkpoint = true
+	floodgate_opened = floodgate_opened or d.floodgate.is_open
+	shortcut_opened = shortcut_opened or d.shortcut_gate.is_open
 	explored = arena.hud.minimap.explored_share()
 	shards_from_pickups = shards_from_pickups or player.progress.shards_carried > 0
 	for e in arena.get_tree().get_nodes_in_group("enemies"):
@@ -304,6 +317,12 @@ func _dungeon_phase(player: PlayerController) -> void:
 		_walk_to(player, item.global_position)
 		return
 	if d.portal:
+		if not _portal_note:
+			_portal_note = true
+			for n in arena.get_children():
+				if n is Pickup and n.kind == Pickup.Kind.ITEM:
+					print("left behind at the portal: %s at %s (bot at %s, %.1f m)" % [n.loot.get("name", "?"),
+						n.global_position, player.global_position, _flat_dist(n.global_position, player.global_position)])
 		_walk_to(player, d.portal.global_position)
 		return
 	if _wp >= _route.size():
@@ -315,12 +334,18 @@ func _dungeon_phase(player: PlayerController) -> void:
 	match wp.get("action", ""):
 		"chests":
 			for c in d.chests:
-				if not c.opened and c.loot_table == "chest":
+				if not c.opened and c.loot_table == "chest" and _flat_dist(c.global_position, wp.at) < 12.0:
 					player.global_position = c.global_position + Vector3(1.4, 0.1, 0)
 					c.interact(player)
 					return
+		"lever":
+			d.floodgate_lever.interact(player)
+		"shortcut":
+			d.shortcut_lever.interact(player)
 		"shrine":
 			d.shrine.interact(player)
+		"shrine2":
+			d.shrine2.interact(player)
 		"door":
 			if not d.key_door.is_open:
 				d.key_door.interact(player)
@@ -369,17 +394,22 @@ func _flat_dist(a: Vector3, b: Vector3) -> float:
 	return Vector2(a.x - b.x, a.z - b.z).length()
 
 
-## Straight-line walking with a doorway rule: doors sit on x = 0 (north–south) and z = -12
-## (the chest room), so line up with the door axis before crossing a wall.
+## Walking: inside the Spire it follows DrownedSpire.nav_path (grid pathfinding round walls and
+## shut gates, refreshed twice a second); outside it (camp) it walks straight.
 func _walk_to(player: Node3D, p: Vector3) -> void:
 	var pos := player.global_position
 	var target := p
-	var dx := p.x - pos.x
-	var dz := p.z - pos.z
-	if absf(dz) > 3.0 and absf(pos.x) > 0.8 and absf(p.x) < 1.0:
-		target = Vector3(0, 0, pos.z)
-	elif absf(dx) > 3.0 and absf(dx) > absf(dz) and absf(pos.z - p.z) > 0.8:
-		target = Vector3(pos.x, 0, p.z)
+	var d: DrownedSpire = arena.dungeon if is_instance_valid(arena.dungeon) else null
+	if d and d.layout and d.layout.bounds().has_point(Vector2(pos.x, pos.z)):
+		_nav_clock -= _last_delta
+		if _nav_clock <= 0.0 or _nav_goal.distance_to(p) > 1.0 or _nav.is_empty():
+			_nav = d.nav_path(pos, p)
+			_nav_goal = p
+			_nav_clock = 0.5
+		while _nav.size() > 1 and _flat_dist(pos, _nav[0]) < 0.6:
+			_nav.pop_front()
+		if not _nav.is_empty():
+			target = _nav[0]
 	var to := target - pos
 	to.y = 0
 	# Stuck on a pillar? Sidestep for a moment.
@@ -491,7 +521,7 @@ func _ko_phase(player: PlayerController) -> void:
 		player.global_position = d.checkpoint_position()   # past the entrance: the run starts
 	if phase_frame == 3:
 		d.shrine.interact(player)
-		player.global_position = Vector3(0, 0.1, -79)       # into Sluiceguard's room
+		player.global_position = d.rooms[2].global_position + Vector3(0, 0.1, 0)   # into Sluiceguard's room
 	if phase_frame == 20:
 		immortal = false
 		player.receive({"damage": int(player.max_hp * 5), "crit": false, "blocked": false})
@@ -683,7 +713,7 @@ func _hard_phase(player: PlayerController) -> void:
 		hard_rebuilt = d.mode == Enums.Mode.HARD and d.hidden_wall != null and d.hidden_room != null \
 			and arena.progress.mode == Enums.Mode.HARD
 		hard_extra_enemy = _wave_total(d.rooms[0].waves[0]) == _normal_wave_size + 1
-		player.global_position = Vector3(-31.6, 0.1, -12)
+		player.global_position = d.hidden_wall.global_position + Vector3(1.6, 0.1, 0)
 		player.rotation.y = PI / 2   # face west, at the cracked wall
 		return
 	if phase_frame < 3 or d.hidden_wall == null:
@@ -758,13 +788,16 @@ func _report() -> void:
 		"first clear recorded": p.dungeon_records.has(DrownedSpire.ID) and run_record.get("first_clear", false),
 		"spire rebuilt for the next run": dungeon_rebuilt,
 		"all 5 kinds + both bosses met": kinds_seen_ok(),
-		"11 waves fought (rooms + path ambushes)": waves_in_run == 11,
-		"2 path ambushes dropped in": path_ambushes == 2,
+		"14 waves fought (11 room waves + 3 path ambushes)": waves_in_run == 14,
+		"3 path ambushes dropped in": path_ambushes == 3,
 		"gates closed while sealed": saw_sealed_gates,
 		"camera framed the rooms": saw_camera_frame,
 		"guaranteed elite had a trait": elite_with_traits,
-		"both chests opened": chests_opened == 2,
+		"all 5 chests opened (chest room, side room, treasure)": chests_opened == 5,
 		"shrine set the checkpoint": shrine_checkpoint,
+		"second shrine moved the checkpoint": shrine2_checkpoint,
+		"floodgate lever raised the floodgate": floodgate_opened,
+		"shortcut lever raised the shortcut gate": shortcut_opened,
 		"key from Sluiceguard opened the door": door_opened,
 		"leviathan reached phase 3": max_boss_phase == 3,
 		"leviathan cast lightning": boss_lightning,

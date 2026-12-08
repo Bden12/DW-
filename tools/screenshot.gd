@@ -4,9 +4,11 @@ extends SceneTree
 ## attack is forced so its telegraph shows up in the picture.
 ## "wall" and "hidden" switch to Hard first: the cracked wall in the chest room, and the hidden
 ## Elite room behind it.
-##   xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/screenshot.gd -- out.png [ambush|sluice|boss|wall|hidden]
+## "map" opens the full map with the whole Spire revealed; "maze" stands at a corridor bend
+## by the first floodgate lever.
+##   xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/screenshot.gd -- out.png [ambush|sluice|boss|wall|hidden|map|maze]
 
-const ROOM_INDEX := {"ambush": 1, "sluice": 2, "boss": 4, "wall": 0, "hidden": 5}
+const ROOM_INDEX := {"ambush": 1, "sluice": 2, "boss": 4, "wall": 0, "hidden": 6, "map": 0, "maze": 0}
 
 var arena: Node
 var frames := 0
@@ -38,9 +40,26 @@ func _process(delta: float) -> bool:
 		arena.progress.record_clear(DrownedSpire.ID, 700.0, Enums.Mode.NORMAL)
 		arena.set_mode(Enums.Mode.HARD)
 	room = arena.dungeon.rooms[ROOM_INDEX[shot]]
+	if shot in ["map", "maze"]:
+		var d: DrownedSpire = arena.dungeon
+		if frames == 3:
+			if shot == "map":
+				player.global_position = d.layout.room_center("r") + Vector3(0, 0.1, 3)
+				for r in arena.hud.minimap.rects:
+					r.seen = true
+				arena.hud.minimap.set_expanded(true)
+			else:
+				# The bend on the east branch, looking up the corridor to Ambush B.
+				player.global_position = d.layout.center_v(Vector2i(21, 30)) + Vector3(0, 0.1, 0)
+				player.rotation.y = PI
+		if frames == 60:
+			root.get_viewport().get_texture().get_image().save_png(out_path)
+			print("saved ", out_path)
+			return true
+		return false
 	if shot == "wall":
 		if frames == 3:
-			player.global_position = Vector3(-30.2, 0.1, -12.0)
+			player.global_position = arena.dungeon.hidden_wall.global_position + Vector3(3.0, 0.1, 0)
 			player.rotation.y = PI / 2
 			arena.rig.yaw = PI / 2   # look west, at the wall
 			arena.dungeon.hidden_wall.strike()   # one crack so it reads as damaged

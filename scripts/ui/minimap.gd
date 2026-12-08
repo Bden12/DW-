@@ -3,19 +3,49 @@ extends Control
 ## Corner minimap (GDD 09, fixing the original's lack of a map). Rooms and paths are revealed
 ## as you come near them and stay revealed for the run. It turns with the camera so "up"
 ## is always the way the camera faces. Shows you (arrow), enemies (red), bosses (big red),
-## chests, the shrine, locked doors, stalls and the return portal.
+## chests, the shrine, locked doors, levers, stalls and the return portal.
+## `expanded` turns it into the full map (M / D-pad left): every explored area at once,
+## north up, framed to fit.
 
 const PX_PER_M := 2.6
 const REVEAL_MARGIN := 7.0
 const KIND_COLORS := {"camp": Color(0.45, 0.55, 0.4), "path": Color(0.42, 0.44, 0.5),
-	"room": Color(0.5, 0.52, 0.6), "boss": Color(0.6, 0.38, 0.42)}
+	"room": Color(0.5, 0.52, 0.6), "boss": Color(0.6, 0.38, 0.42), "hidden": Color(0.55, 0.45, 0.25)}
 const ICON_COLORS := {"chest": Color(1.0, 0.8, 0.3), "shrine": Color(0.4, 1.0, 1.0),
-	"door": Color(0.6, 0.65, 1.0), "shop": Color(0.6, 0.9, 0.5), "portal": Color(0.5, 1.0, 0.9)}
+	"door": Color(0.6, 0.65, 1.0), "shop": Color(0.6, 0.9, 0.5), "portal": Color(0.5, 1.0, 0.9),
+	"lever": Color(1.0, 0.55, 0.2)}
 
 var player: Node3D
 var rig: CameraRig
 ## Shared with the level: {"rect": Rect2, "kind": String, "seen": bool}
 var rects: Array = []
+var expanded := false
+var _small_rect := Rect2()
+
+
+## Switches between the corner minimap and the full map in the middle of the screen.
+func set_expanded(on: bool, screen: Vector2 = Vector2(1600, 900)) -> void:
+	if on == expanded:
+		return
+	if on:
+		_small_rect = Rect2(position, size)
+		position = Vector2(screen.x * 0.18, screen.y * 0.1)
+		size = Vector2(screen.x * 0.64, screen.y * 0.8)
+	else:
+		position = _small_rect.position
+		size = _small_rect.size
+	expanded = on
+
+
+## The explored area's bounds in world (x, z).
+func seen_bounds() -> Rect2:
+	var b := Rect2()
+	var first := true
+	for r in rects:
+		if r.seen:
+			b = r.rect if first else b.merge(r.rect)
+			first = false
+	return b
 
 
 func _ready() -> void:
@@ -41,14 +71,21 @@ func explored_share() -> float:
 
 
 func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.04, 0.07, 0.72))
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.04, 0.07, 0.94 if expanded else 0.72))
 	if not is_instance_valid(player):
 		return
 	var center := size * 0.5
 	var yaw: float = rig.rotation.y if is_instance_valid(rig) else 0.0
 	var origin := Vector2(player.global_position.x, player.global_position.z)
+	var scale := PX_PER_M
+	if expanded:
+		# The whole explored map, north up, framed to fit.
+		var b := seen_bounds().grow(6.0)
+		origin = b.get_center()
+		scale = minf(size.x / maxf(b.size.x, 1.0), size.y / maxf(b.size.y, 1.0))
+		yaw = 0.0
 	# World (x, z) → map: relative to the player, scaled, turned so the camera's forward is up.
-	draw_set_transform(center, yaw, Vector2(PX_PER_M, PX_PER_M))
+	draw_set_transform(center, yaw, Vector2(scale, scale))
 	for r in rects:
 		if r.seen:
 			var rr: Rect2 = r.rect
@@ -58,7 +95,8 @@ func _draw() -> void:
 		if icon == "" or not _revealed(n.global_position):
 			continue
 		var at := Vector2(n.global_position.x, n.global_position.z) - origin
-		draw_rect(Rect2(at - Vector2(1.1, 1.1), Vector2(2.2, 2.2)), ICON_COLORS.get(icon, Color.WHITE))
+		var half := 1.1 if not expanded else 2.2
+		draw_rect(Rect2(at - Vector2(half, half), Vector2(half, half) * 2.0), ICON_COLORS.get(icon, Color.WHITE))
 	for e in get_tree().get_nodes_in_group("enemies"):
 		if e.is_dead() or not _revealed(e.global_position):
 			continue
@@ -69,8 +107,10 @@ func _draw() -> void:
 	var f: Vector3 = -player.global_transform.basis.z
 	var dir := Vector2(f.x, f.z).normalized()
 	var side := Vector2(-dir.y, dir.x)
-	draw_colored_polygon(PackedVector2Array([dir * 2.2, -dir * 1.2 + side * 1.3, -dir * 1.2 - side * 1.3]),
-		Color(1.0, 0.75, 0.3))
+	var k := 1.0 if not expanded else 2.2
+	var tip := Vector2(player.global_position.x, player.global_position.z) - origin
+	draw_colored_polygon(PackedVector2Array([tip + dir * 2.2 * k, tip - dir * 1.2 * k + side * 1.3 * k,
+		tip - dir * 1.2 * k - side * 1.3 * k]), Color(1.0, 0.75, 0.3))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.3, 0.75, 0.85), false, 2.0)
 

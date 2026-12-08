@@ -28,7 +28,7 @@ func _ready() -> void:
 	_log = _label(Vector2(16, 560), 18)
 	_center = _label(Vector2(560, 380), 40)
 	var help := _label(Vector2(1160, 12), 16)
-	help.text = "WASD move · J/Space/Click attack (hold to charge)\nK cast · U swap spell · Tab weapon · G relic\n1-4 disks · I bag · F talk · Q/E camera · R restart"
+	help.text = "WASD move · J/Space/Click attack (hold to charge)\nK cast · U swap spell · Tab weapon · G relic\n1-4 disks · I bag · M map · F talk · Q/E camera · R restart"
 	_prompt = _label(Vector2(640, 700), 24)
 	_quick = _label(Vector2(16, 840), 18)
 	minimap = Minimap.new()
@@ -71,6 +71,8 @@ func banner(text: String) -> void:
 
 
 func _process(delta: float) -> void:
+	if InputMap.has_action(PlayerInput.action(0, "map")) and Input.is_action_just_pressed(PlayerInput.action(0, "map")):
+		minimap.set_expanded(not minimap.expanded, get_viewport().get_visible_rect().size)
 	for m in _messages:
 		m[1] -= delta
 	_messages = _messages.filter(func(m): return m[1] > 0.0)

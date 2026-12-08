@@ -38,7 +38,7 @@ Each form has a **growth row** (stat gained per level). Example for Cindrel's ba
 | Stat | STR ≥ 140 |
 | Casting tech | Cast tech ≥ 200 |
 | Quest | Finished "The Lost Ferry" |
-| Dungeon feat (time) | Cleared Drowned Spire in under 12:00 |
+| Dungeon feat (time) | Cleared Drowned Spire in under 20:00 |
 | Dungeon feat (mode) | Cleared Drowned Spire on Hard |
 | Kill feat | Defeated 3 Super Elites |
 | Item | Holding an "Ember Core" (boss material) |
@@ -51,7 +51,7 @@ Cindrel (Base)
 ├── Pyrefang (Advanced) ─ Lv 15, Slash tech ≥ 300, clear Drowned Spire (any mode)
 │   ├── Infernal Duelist (Apex) ─ Lv 35, Slash ≥ 1100, SPD ≥ 180, clear Ashen Spire < 15:00
 │   └── Cinder Warden (Apex) ─ Lv 35, Slash ≥ 900, Cast ≥ 600, quest "Keeper of Embers"
-└── Magmaul (Advanced) ─ Lv 15, Blunt tech ≥ 300, STR ≥ 120, clear Drowned Spire < 12:00
+└── Magmaul (Advanced) ─ Lv 15, Blunt tech ≥ 300, STR ≥ 120, clear Drowned Spire < 20:00
     └── Caldera Titan (Apex) ─ Lv 35, Blunt ≥ 1100, DEF ≥ 220, clear Ashen Spire on Hard
 ```
 Taking an off-specialty branch (Magmaul) changes your specialty to Blunt. This is how a player "pivots".

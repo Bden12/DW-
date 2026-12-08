@@ -27,10 +27,10 @@ func test_slice_tree_matches_gdd() -> void:
 	var slow := PlayerProgress.new()
 	_ready_for_both(slow)
 	slow.dungeon_records.clear()
-	slow.record_clear(&"drowned_spire", 800.0, Enums.Mode.NORMAL)
+	slow.record_clear(&"drowned_spire", 1250.0, Enums.Mode.NORMAL)
 	check(EvolutionService.can_evolve(evos[0], slow, strong), "any clear is enough for Pyrefang")
-	check(not EvolutionService.can_evolve(evos[1], slow, strong), "13:20 is too slow for Magmaul")
-	eq(evos[1].requirements[3].describe(), "Clear Drowned Spire under 12:00")
+	check(not EvolutionService.can_evolve(evos[1], slow, strong), "20:50 is too slow for Magmaul")
+	eq(evos[1].requirements[3].describe(), "Clear Drowned Spire under 20:00")
 	eq(evos[0].requirements[2].describe(), "Clear Drowned Spire (any mode)")
 
 

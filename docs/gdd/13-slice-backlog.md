@@ -3,7 +3,7 @@
 ## Slice: what's in
 | Area | Content |
 |---|---|
-| World | Hub town, one overworld region (level band 1–15), the **Drowned Spire** dungeon |
+| World | Hub town, one overworld region (level band 1–15), the **Drowned Spire** dungeon: a 155 × 195 m labyrinth built from a text map, with branches, dead ends, a lever-barred floodgate, a key door, a shortcut loop, two shrines and a full map (step 11) |
 | Camera | High three-quarter follow camera, occlusion fade, snap rotation, minimap |
 | Creature | **Cindrel** (base) → **Pyrefang** or **Magmaul** (Advanced) |
 | Spells | Ember Bolt, Flare Burst (Pyrefang/Magmaul), Minor Mend |
@@ -22,7 +22,7 @@ Very Hard, Overload, corruption, the other three starters, Apex forms, ROMs, Bet
 ## Backlog (after the slice)
 1. Other three starters and their Advanced forms
 2. Remaining weapon types (Pierce, Crush, Blast, Force) and grades up to Omega
-3. Dungeon 2 and the second overworld region
+3. Dungeon 2 (a new text map; the TileLayout builder and bot pathfinding carry over) and the second overworld region
 4. Very Hard mode, Beta/Gamma chips, ROMs
 5. Local co-op
 6. Overload, corruption, second relic slot

@@ -1,9 +1,15 @@
 class_name DrownedSpire
 extends Node3D
-## The slice dungeon (GDD 09), north of the Frontier Camp:
-##   entrance path (patrol) → Ambush A ─┬─ west: chest room
-##                                      └─ Ambush B → Shrine → Mini-boss (Sluiceguard, drops the Key)
-##   → Key door → long path (2 path ambushes) → Ambush C (3 waves) → Boss arena (Spire Leviathan)
+## The slice dungeon (GDD 09), north of the Frontier Camp: a flooded labyrinth laid out as a
+## text map (MAP, 5 m cells, see TileLayout). The route, roughly:
+##   entrance (winding, patrols) → Ambush A ─┬─ west: chest room (Hard: cracked wall → hidden Elite room)
+##                                           ├─ east: path ambush → Ambush B ─┬─ north: side ambush + chest
+##                                           │                                └─ east: lever room (raises the floodgate)
+##                                           └─ north: FLOODGATE (barred) → Shrine hub
+##   Shrine hub ─┬─ west: Sluiceguard (drops the Spire Key) → north: treasure dead end
+##               └─ north: KEY DOOR → long winding path (2 path ambushes) → Ambush C
+##   Ambush C ─┬─ west: shortcut lever → back down to the hub (a loop)
+##             └─ north: second shrine → Spire Leviathan
 ## It builds the level, owns the rooms and the DungeonRun, and reports events to the scene.
 
 signal room_sealed(room: AmbushRoom)
@@ -13,6 +19,7 @@ signal chest_opened(chest: Chest, player: PlayerController)
 signal shrine_used(player: PlayerController)
 signal evolve_requested(player: PlayerController)
 signal door_opened
+signal lever_pulled(lever: Lever)
 signal run_started
 signal portal_used(player: PlayerController)
 signal wall_broken
@@ -23,24 +30,83 @@ const ZONE_MIN := 1
 const ZONE_MAX := 15
 ## Crossing this line (heading north from camp) starts the run timer.
 const ENTRANCE_Z := 13.0
-const BOSS_CENTER := Vector3(0, 0, -161)
-const BOSS_SIZE := Vector2(32, 32)
+
+## The floor plan. Rooms: A B C (ambushes), D (side ambush), S (Sluiceguard), L (Leviathan),
+## H (hidden Elite room, Hard only), c (chest room), d (treasure), o (lever room), r (shrine hub),
+## q (second shrine). Markers on corridors: E entrance, K key door, G floodgate (lever in o),
+## Z shortcut gate (lever on its north side), W cracked wall (Hard only), P patrol,
+## 1-3 path ambushes.
+const MAP := [
+	"###############################",
+	"############LLLLLL#############",
+	"############LLLLLL#############",
+	"############LLLLLL#############",
+	"############LLLLLL#############",
+	"############LLLLLL#############",
+	"############LLLLLL#############",
+	"##############.################",
+	"#############qqqq##############",
+	"#############qqqq##..3...######",
+	"##############.####.####.######",
+	"############CCCCC##.####.######",
+	"############CCCCC##.####.######",
+	"########....CCCCC...####.######",
+	"###ddd##.###CCCCC#######2######",
+	"###ddd##.###CCCCC#######.######",
+	"###ddd##Z###############.######",
+	"####.###.###############.######",
+	"####.###.######..........######",
+	"####.###.######.###############",
+	"##SSSSS#.######K######DDDD#####",
+	"##SSSSS...#####.######DDDD#ooo#",
+	"##SSSSS##.####rrr#####DDDD#ooo#",
+	"##SSSSS##P....rrr#####DDDD##.##",
+	"##SSSSS#######rrr#######.###.##",
+	"###############.########.###.##",
+	"###############G########.###.##",
+	"#HHH#ccc#######.########.###.##",
+	"#HHHWccc..###AAAA######BBBB#.##",
+	"#HHH#ccc#.###AAAA######BBBB..##",
+	"#########....AAAA.....#BBBB####",
+	"#############AAAA####.#BBBB####",
+	"##############.######1##.######",
+	"##############.######....######",
+	"##############.################",
+	"###########....################",
+	"###########P###################",
+	"###########..P..###############",
+	"###############E###############",
+]
+const ORIGIN_COL := 15
+const BOTTOM_Z := 10.0
+const ROOM_CHARS := "ABCDHLScdoqr"
+const PATROLS := ["Mirebulb", "Gristlehop", "Gristlehop"]
+## Room L and room H's centers (the layout test checks these match MAP).
+const BOSS_CENTER := Vector3(-2.5, 0, -162.5)
+const BOSS_SIZE := Vector2(30, 30)
+const HIDDEN_CENTER := Vector3(-65, 0, -40)
 
 var mode: Enums.Mode = Enums.Mode.NORMAL
 var rng := RandomNumberGenerator.new()
 var run: DungeonRun
-## The sealing rooms in order: A, B, mini-boss, C, boss.
+var layout: TileLayout
+## The sealing rooms: A, B, mini-boss, C, boss, side room (and the hidden room on Hard).
 var rooms: Array[AmbushRoom] = []
-## Path ambushes on the long corridor.
+## Path ambushes on corridors.
 var triggers: Array[AmbushRoom] = []
 var chests: Array[Chest] = []
+## The hub shrine (first checkpoint); shrine2 waits before the boss.
 var shrine: Shrine
+var shrine2: Shrine
 var key_door: KeyDoor
+## The floodgate north of Ambush A and the shortcut gate, and the levers that raise them.
+var floodgate: LeverGate
+var shortcut_gate: LeverGate
+var floodgate_lever: Lever
+var shortcut_lever: Lever
 ## Hard and up: the cracked wall in the chest room and the Elite room behind it (GDD 09).
 var hidden_wall: BreakableWall
 var hidden_room: AmbushRoom
-const HIDDEN_CENTER := Vector3(-45, 0, -12)
-const HIDDEN_SIZE := Vector2(14, 14)
 var portal: ReturnPortal
 ## Minimap shapes: {"rect": Rect2 (x, z, width, depth), "kind": String, "seen": bool}
 var map_rects: Array = []
@@ -63,105 +129,193 @@ func _process(delta: float) -> void:
 
 # --- Layout -------------------------------------------------------------------------------
 
+static func make_layout(p_mode: Enums.Mode) -> TileLayout:
+	var l := TileLayout.new(MAP, ORIGIN_COL, BOTTOM_Z, ROOM_CHARS)
+	if p_mode < Enums.Mode.HARD:
+		l.fill("HW")
+	return l
+
+
 func _build() -> void:
+	if run == null:
+		run = DungeonRun.new(ID, mode)
+	layout = make_layout(mode)
+	_build_geometry()
 	var entrance := Interactable.label(self, NAME, Color(0.6, 0.85, 1.0), 3.6, 64)
 	entrance.position = Vector3(0, 3.6, 13.5)
-	_path(Vector3(0, 0, 14), Vector3(0, 0, -2), 5.0)
-	for p in [Vector3(-0.8, 0.1, 6), Vector3(1.2, 0.1, 3)]:
-		_patrol("Gristlehop", p)
+	var patrol_cells := layout.find("P")
+	for i in patrol_cells.size():
+		_patrol(PATROLS[i % PATROLS.size()], layout.center_v(patrol_cells[i]) + Vector3(0.6 * (i % 2), 0.1, 0))
 
-	var a := _room(&"a", Vector3(0, 0, -12), Vector2(18, 18), {"s": [0.0], "n": [0.0], "w": [0.0]}, [
+	var a := _ambush("A", &"a", [
 		[{"kind": "Gristlehop", "count": 3}, {"kind": "Mirebulb", "count": 1}],
 		[{"kind": "Gristlehop", "count": 2}, {"kind": "Rustcarapace", "count": 1}, {"kind": "Stormwing", "count": 1}],
 	])
-	# West branch: the chest room.
-	_path(Vector3(-10, 0, -12), Vector3(-20, 0, -12), 4.0)
-	var chest_room := Vector3(-27, 0, -12)
-	LevelGeometry.floor_rect(self, chest_room, Vector2(12, 12))
-	var hard := mode >= Enums.Mode.HARD
-	LevelGeometry.room_walls(self, chest_room, Vector2(12, 12), {"e": [0.0], "w": [0.0]} if hard else {"e": [0.0]})
-	_map_rect(chest_room, Vector2(12, 12), "room")
-	for off in [Vector3(-3, 0, -3), Vector3(-3, 0, 3)]:
-		var c := Chest.new()
-		c.position = chest_room + off
-		c.rotation.y = -PI / 2
-		add_child(c)
-		c.used.connect(func(p): chest_opened.emit(c, p))
-		chests.append(c)
-
-	if hard:
+	# West: the chest room.
+	var chest_room := _plain("c")
+	for off in [Vector3(-4.5, 0, -4.5), Vector3(-4.5, 0, 4.5)]:
+		_chest(chest_room + off, "chest")
+	if mode >= Enums.Mode.HARD:
 		_build_hidden_room(chest_room)
 
-	_path(Vector3(0, 0, -22), Vector3(0, 0, -29), 5.0)
-	var b := _room(&"b", Vector3(0, 0, -39), Vector2(18, 18), {"s": [0.0], "n": [0.0]}, [
+	# East: Ambush B, the side ambush to its north, and the lever room past it.
+	var b := _ambush("B", &"b", [
 		[{"kind": "Stormwing", "count": 2}, {"kind": "Gristlehop", "count": 2}, {"kind": "Hexlantern", "count": 1}],
 		[{"kind": "Rustcarapace", "count": 2}, {"kind": "Mirebulb", "count": 2}],
 	])
+	var side := _ambush("D", &"side", [
+		[{"kind": "Gristlehop", "count": 2}, {"kind": "Hexlantern", "count": 1}, {"kind": "Mirebulb", "count": 1}],
+		[{"kind": "Rustcarapace", "count": 1}, {"kind": "Stormwing", "count": 2}],
+	])
+	_chest(layout.room_center("D") + Vector3(-6, 0, -6), "chest")
+	var lever_room := _plain("o")
+	floodgate = _gate("G", "Floodgate")
+	floodgate_lever = _lever(lever_room + Vector3(0, 0, -3.4), "floodgate lever", floodgate)
 
-	# Shrine room (checkpoint).
-	_path(Vector3(0, 0, -49), Vector3(0, 0, -52), 5.0)
-	var shrine_room := Vector3(0, 0, -58)
-	LevelGeometry.floor_rect(self, shrine_room, Vector2(10, 10))
-	LevelGeometry.room_walls(self, shrine_room, Vector2(10, 10), {"s": [0.0], "n": [0.0]})
-	_map_rect(shrine_room, Vector2(10, 10), "room")
-	shrine = Shrine.new()
-	shrine.position = shrine_room + Vector3(3.2, 0, 0)
-	add_child(shrine)
-	shrine.evolve_requested.connect(func(p): evolve_requested.emit(p))
-	shrine.used.connect(func(p):
-		run.set_checkpoint(&"shrine")
-		shrine_used.emit(p))
+	# North of the floodgate: the shrine hub.
+	shrine = _shrine(layout.room_center("r") + Vector3(4.0, 0, -4.0), &"shrine")
+	_plain("r")
 
-	# Mini-boss and the key door behind it.
-	_path(Vector3(0, 0, -64), Vector3(0, 0, -67), 5.0)
-	var mini := _room(&"sluice", Vector3(0, 0, -79), Vector2(22, 22), {"s": [0.0], "n": [0.0]}, [
+	# West of the hub: the Sluiceguard, and a treasure dead end behind it.
+	var mini := _ambush("S", &"sluice", [
 		[{"kind": "Sluiceguard", "count": 1, "at": Vector3(0, 0, -5), "variant": Enums.Variant.NORMAL}],
 	])
 	mini.level_bonus = 2
+	var treasure := _plain("d")
+	_chest(treasure + Vector3(-4.5, 0, -3.5), "chest")
+	_chest(treasure + Vector3(4.5, 0, -3.5), "chest")
+
+	# North of the hub: the key door and the long way round to Ambush C.
 	key_door = KeyDoor.new()
 	key_door.width = 5.2
-	key_door.position = Vector3(0, 0, -91.6)
+	_place_across(key_door, layout.find("K")[0])
 	key_door.has_key = func(): return run.has_key(&"spire_key")
 	add_child(key_door)
 	key_door.used.connect(func(_p): door_opened.emit())
+	var path_waves := [
+		[{"kind": "Gristlehop", "count": 2}, {"kind": "Stormwing", "count": 1}],
+		[{"kind": "Gristlehop", "count": 2}, {"kind": "Stormwing", "count": 1}],
+		[{"kind": "Rustcarapace", "count": 1}, {"kind": "Mirebulb", "count": 2}],
+	]
+	for i in path_waves.size():
+		var cell: Vector2i = layout.find(str(i + 1))[0]
+		triggers.append(_trigger(StringName("path%d" % (i + 1)), cell, [path_waves[i]]))
 
-	# Long path with two drop-in ambushes.
-	_path(Vector3(0, 0, -91), Vector3(0, 0, -116), 5.0)
-	triggers.append(_trigger(&"path1", Vector3(0, 0, -98.5), [[{"kind": "Gristlehop", "count": 2}, {"kind": "Stormwing", "count": 1}]]))
-	triggers.append(_trigger(&"path2", Vector3(0, 0, -110), [[{"kind": "Rustcarapace", "count": 1}, {"kind": "Mirebulb", "count": 2}]]))
-
-	var c3 := _room(&"c", Vector3(0, 0, -128), Vector2(22, 22), {"s": [0.0], "n": [0.0]}, [
+	var c3 := _ambush("C", &"c", [
 		# Balance pass (step 9): trimmed from 15 to 12 enemies; it was the run's damage spike.
 		[{"kind": "Gristlehop", "count": 2}, {"kind": "Stormwing", "count": 2}],
 		[{"kind": "Rustcarapace", "count": 2}, {"kind": "Hexlantern", "count": 1}, {"kind": "Mirebulb", "count": 1}],
 		[{"kind": "Rustcarapace", "count": 1, "variant": Enums.Variant.ELITE},
 			{"kind": "Stormwing", "count": 1}, {"kind": "Gristlehop", "count": 2}],
 	])
-	for p in [Vector3(-6, 1.5, -125), Vector3(6, 1.5, -132)]:
-		LevelGeometry.box(self, p, Vector3(1.6, 3, 1.6), Color(0.42, 0.4, 0.45))
+	var cc := layout.room_center("C")
+	for off in [Vector3(-6, 1.5, 4), Vector3(6, 1.5, -4)]:
+		LevelGeometry.box(self, cc + off, Vector3(1.6, 3, 1.6), Color(0.42, 0.4, 0.45))
+	# The shortcut: a barred gate on the way back to the hub, its lever on the far (north) side.
+	var z_cell: Vector2i = layout.find("Z")[0]
+	shortcut_gate = _gate("Z", "Shortcut")
+	shortcut_gate.hint = "Barred from the other side."
+	shortcut_lever = _lever(layout.center_v(z_cell) + Vector3(1.6, 0, -3.6), "shortcut lever", shortcut_gate)
 
-	# Boss arena with the obelisk in the middle.
-	_path(Vector3(0, 0, -140), Vector3(0, 0, -145), 5.0)
-	var boss := _room(&"boss", BOSS_CENTER, BOSS_SIZE, {"s": [0.0]}, [
+	# The second shrine and the boss arena with the obelisk in the middle.
+	shrine2 = _shrine(layout.room_center("q") + Vector3(5.5, 0, 0), &"shrine2")
+	_plain("q")
+	var boss := _ambush("L", &"boss", [
 		[{"kind": "Spire Leviathan", "count": 1, "at": Vector3.ZERO, "variant": Enums.Variant.NORMAL}],
 	], "boss")
 	boss.level_bonus = 3
-	_obelisk(BOSS_CENTER)
-	rooms = [a, b, mini, c3, boss]
+	_obelisk(layout.room_center("L"))
+	rooms = [a, b, mini, c3, boss, side]
 	if hidden_room:
 		rooms.append(hidden_room)
-	_water(Vector3(0, 0, -100), Vector2(120, 260))
+	var bb := layout.bounds().grow(30.0)
+	_water(Vector3(bb.get_center().x, 0, bb.get_center().y), bb.size)
 
 
-## West of the chest room: a cracked wall in its doorway, a short passage, and a sealed
-## room of Elites with two richer chests.
+## Floors, merged walls and corner pillars from the text map, plus the step onto the camp.
+func _build_geometry() -> void:
+	var room_floor := LevelGeometry.FLOOR_COLOR.lightened(0.12)
+	for f in layout.floor_runs(true):
+		LevelGeometry.floor_rect(self, f[0], f[1], room_floor)
+	for f in layout.floor_runs(false):
+		LevelGeometry.floor_rect(self, f[0], f[1])
+		var cell := layout.cell_of(f[0])
+		if f[1].x <= TileLayout.CELL and layout.at(cell.x, cell.y) == "W":
+			continue   # the cracked wall's passage shows on the map once it breaks
+		_map_rect(f[0], f[1], "path")
+	for w in layout.wall_runs(LevelGeometry.WALL_HEIGHT, LevelGeometry.WALL_THICK) \
+			+ layout.pillars(LevelGeometry.WALL_HEIGHT, LevelGeometry.WALL_THICK):
+		LevelGeometry.box(self, w[0], w[1], LevelGeometry.WALL_COLOR)
+	var e: Vector3 = layout.center_v(layout.find("E")[0])
+	LevelGeometry.corridor(self, Vector3(e.x, 0, e.z + TileLayout.CELL * 0.5), Vector3(e.x, 0, 15.5), TileLayout.CELL)
+
+
+## A room that doesn't seal (chests, shrine, lever): only its map rectangle. Returns its center.
+func _plain(ch: String) -> Vector3:
+	var c := layout.room_center(ch)
+	_map_rect(c, layout.room_size(ch), "room")
+	return c
+
+
+func _chest(at: Vector3, table: String) -> Chest:
+	var c := Chest.new()
+	c.loot_table = table
+	c.position = at
+	c.rotation.y = -PI / 2
+	add_child(c)
+	c.used.connect(func(p): chest_opened.emit(c, p))
+	chests.append(c)
+	return c
+
+
+func _shrine(at: Vector3, id: StringName) -> Shrine:
+	var s := Shrine.new()
+	s.position = at
+	add_child(s)
+	s.evolve_requested.connect(func(p): evolve_requested.emit(p))
+	s.used.connect(func(p):
+		run.set_checkpoint(id)
+		shrine_used.emit(p))
+	return s
+
+
+## A door across the corridor at `cell` (turned to fit a north–south or east–west corridor).
+func _place_across(n: Node3D, cell: Vector2i) -> void:
+	n.position = layout.center_v(cell)
+	if not layout.is_floor(cell.x, cell.y - 1) and not layout.is_floor(cell.x, cell.y + 1):
+		n.rotation.y = PI / 2
+
+
+func _gate(ch: String, gate_name: String) -> LeverGate:
+	var g := LeverGate.new()
+	g.width = 5.2
+	g.key_name = gate_name
+	_place_across(g, layout.find(ch)[0])
+	add_child(g)
+	return g
+
+
+func _lever(at: Vector3, lever_name: String, gate: LeverGate) -> Lever:
+	var l := Lever.new()
+	l.lever_name = lever_name
+	l.position = at
+	add_child(l)
+	l.pulled.connect(func(x):
+		gate.open()
+		lever_pulled.emit(x))
+	return l
+
+
+## West of the chest room: a cracked wall in its doorway and a sealed room of Elites with two
+## richer chests. Only on Hard and up (on Normal the map has rock there).
 func _build_hidden_room(chest_room: Vector3) -> void:
+	var w_cell: Vector2i = layout.find("W")[0]
 	hidden_wall = BreakableWall.new()
-	hidden_wall.position = chest_room + Vector3(-6.5, 0, 0)
+	hidden_wall.size = Vector3(TileLayout.CELL + 0.2, LevelGeometry.WALL_HEIGHT, LevelGeometry.WALL_THICK)
+	hidden_wall.position = chest_room + Vector3(-layout.room_size("c").x * 0.5 - 0.5, 0, 0)
 	hidden_wall.rotation.y = PI / 2
 	add_child(hidden_wall)
-	LevelGeometry.corridor(self, chest_room + Vector3(-7, 0, 0), HIDDEN_CENTER + Vector3(HIDDEN_SIZE.x * 0.5, 0, 0), 4.0)
-	hidden_room = _room(&"hidden", HIDDEN_CENTER, HIDDEN_SIZE, {"e": [0.0]}, [
+	hidden_room = _ambush("H", &"hidden", [
 		[{"kind": "Rustcarapace", "count": 1, "variant": Enums.Variant.ELITE},
 			{"kind": "Gristlehop", "count": 1, "variant": Enums.Variant.ELITE}, {"kind": "Gristlehop", "count": 2}],
 		[{"kind": "Stormwing", "count": 1, "variant": Enums.Variant.ELITE},
@@ -170,17 +324,11 @@ func _build_hidden_room(chest_room: Vector3) -> void:
 	hidden_room.level_bonus = 2
 	# Hidden from the map until the wall falls.
 	map_rects.pop_back()
-	for off in [Vector3(-4.5, 0, -4), Vector3(-4.5, 0, 4)]:
-		var c := Chest.new()
-		c.loot_table = "hidden_chest"
-		c.position = HIDDEN_CENTER + off
-		c.rotation.y = -PI / 2
-		add_child(c)
-		c.used.connect(func(p): chest_opened.emit(c, p))
-		chests.append(c)
+	for off in [Vector3(-3.5, 0, -4), Vector3(-3.5, 0, 4)]:
+		_chest(HIDDEN_CENTER + off, "hidden_chest")
 	hidden_wall.broken.connect(func(_w):
-		_map_rect(chest_room + Vector3(-9.5, 0, 0), Vector2(5, 4), "path")
-		_map_rect(HIDDEN_CENTER, HIDDEN_SIZE, "room")
+		_map_rect(layout.center_v(w_cell), Vector2(TileLayout.CELL, TileLayout.CELL), "path")
+		_map_rect(HIDDEN_CENTER, layout.room_size("H"), "room")
 		wall_broken.emit())
 
 
@@ -204,38 +352,33 @@ func _hard_mix(waves: Array) -> Array:
 var _extra_index := 0
 
 
-func _path(from: Vector3, to: Vector3, width: float) -> void:
-	LevelGeometry.corridor(self, from, to, width)
-	var along_x := absf(to.x - from.x) > absf(to.z - from.z)
-	var mid := (from + to) * 0.5
-	var length := absf(to.x - from.x) if along_x else absf(to.z - from.z)
-	_map_rect(mid, Vector2(length, width) if along_x else Vector2(width, length), "path")
-
-
-func _room(id: StringName, center: Vector3, size: Vector2, doors: Dictionary, waves: Array,
-		map_kind: String = "room") -> AmbushRoom:
+## A sealing ambush room on the map's room letter `ch` (its walls come from the map).
+func _ambush(ch: String, id: StringName, waves: Array, map_kind: String = "room") -> AmbushRoom:
 	var r := AmbushRoom.new()
 	r.room_id = id
-	r.size = size
-	r.doors = doors
-	r.door_width = 5.0
+	r.size = layout.room_size(ch)
+	r.doors = layout.room_doors(ch)
+	r.door_width = TileLayout.CELL
+	r.build_geometry = false
 	r.waves = waves if id == &"hidden" else _hard_mix(waves)
 	r.zone_min = ZONE_MIN
 	r.zone_max = ZONE_MAX
 	r.mode = mode
 	r.rng.seed = rng.randi()
-	r.position = center
+	r.position = layout.room_center(ch)
 	add_child(r)
 	_wire(r)
-	_map_rect(center, size, map_kind)
+	_map_rect(r.position, r.size, map_kind)
 	return r
 
 
-## An invisible drop-in ambush on a corridor: no walls, no gates.
-func _trigger(id: StringName, center: Vector3, waves: Array) -> AmbushRoom:
+## An invisible drop-in ambush on a corridor: no walls, no gates. Covers the corridor's full
+## width and a cell either way along it.
+func _trigger(id: StringName, cell: Vector2i, waves: Array) -> AmbushRoom:
 	var r := AmbushRoom.new()
 	r.room_id = id
-	r.size = Vector2(5, 11)
+	var along_z := layout.is_floor(cell.x, cell.y - 1) or layout.is_floor(cell.x, cell.y + 1)
+	r.size = Vector2(8, 13) if along_z else Vector2(13, 8)
 	r.waves = _hard_mix(waves)
 	r.seals = false
 	r.build_geometry = false
@@ -243,7 +386,7 @@ func _trigger(id: StringName, center: Vector3, waves: Array) -> AmbushRoom:
 	r.zone_max = ZONE_MAX
 	r.mode = mode
 	r.rng.seed = rng.randi()
-	r.position = center
+	r.position = layout.center_v(cell)
 	add_child(r)
 	_wire(r)
 	return r
@@ -302,7 +445,7 @@ func _map_rect(center: Vector3, size: Vector2, kind: String) -> void:
 ## The return portal appears in the boss arena once the Leviathan falls.
 func open_portal() -> ReturnPortal:
 	portal = ReturnPortal.new()
-	portal.position = BOSS_CENTER + Vector3(0, 0, 9)
+	portal.position = layout.room_center("L") + Vector3(0, 0, 9)
 	add_child(portal)
 	portal.used.connect(func(p): portal_used.emit(p))
 	return portal
@@ -314,18 +457,57 @@ func reset_unfinished_rooms() -> void:
 		r.reset()
 
 
+## Where a knock-out sends you: the last shrine you rested at.
 func checkpoint_position() -> Vector3:
-	return shrine.global_position + Vector3(-2.5, 0.1, 0)
+	var s := shrine2 if run and run.checkpoint == &"shrine2" else shrine
+	var at := s.global_position if s.is_inside_tree() else position + s.position
+	return at + Vector3(-2.5, 0.1, 0)
 
 
-## Where the bot (and a curious player) should walk, in order.
+## Cells a walker can't pass right now: shut doors and gates, an unbroken cracked wall.
+func is_blocked(cell: Vector2i) -> bool:
+	match layout.at(cell.x, cell.y):
+		"K": return not key_door.is_open
+		"G": return not floodgate.is_open
+		"Z": return not shortcut_gate.is_open
+		"W": return hidden_wall == null or not hidden_wall.is_broken
+	return false
+
+
+## Waypoints for walking from `from` to `to` along corridors (cell centers, then `to`).
+## Empty if the way is shut.
+func nav_path(from: Vector3, to: Vector3) -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	var a := layout.nearest_floor(from)
+	var b := layout.nearest_floor(to)
+	if a == b:
+		out.append(to)
+		return out
+	var cells := layout.path(a, b, is_blocked)
+	if cells.is_empty():
+		return out
+	for i in cells.size() - 1:
+		out.append(layout.center_v(cells[i]))
+	out.append(to)
+	return out
+
+
+## Where the bot (and a curious player) should go, in order: every room, both levers, the
+## key, both shrines, then the boss. Walk between them with nav_path().
 func route() -> Array:
+	var k := layout.center_v(layout.find("K")[0])
 	return [
-		{"at": Vector3(0, 0, 10)}, {"at": Vector3(0, 0, -12)},
-		{"at": Vector3(-15, 0, -12)}, {"at": Vector3(-26.5, 0, -12), "action": "chests"},
-		{"at": Vector3(-15, 0, -12)}, {"at": Vector3(0, 0, -12)},
-		{"at": Vector3(0, 0, -39)}, {"at": Vector3(1.2, 0, -58), "action": "shrine"},
-		{"at": Vector3(0, 0, -79)}, {"at": Vector3(0, 0, -89.5), "action": "door"},
-		{"at": Vector3(0, 0, -98.5)}, {"at": Vector3(0, 0, -110)},
-		{"at": Vector3(0, 0, -128)}, {"at": Vector3(0, 0, -150), "action": "boss"},
+		{"at": layout.room_center("A")},
+		{"at": layout.room_center("c"), "action": "chests"},
+		{"at": layout.room_center("B")},
+		{"at": layout.room_center("D"), "action": "chests"},
+		{"at": floodgate_lever.position + Vector3(0, 0, 1.5), "action": "lever"},
+		{"at": shrine.position + Vector3(-2.5, 0, 0), "action": "shrine"},
+		{"at": layout.room_center("S")},
+		{"at": layout.room_center("d"), "action": "chests"},
+		{"at": k + Vector3(0, 0, 3.0), "action": "door"},
+		{"at": layout.room_center("C")},
+		{"at": shortcut_lever.position + Vector3(-1.6, 0, 0), "action": "shortcut"},
+		{"at": shrine2.position + Vector3(-2.5, 0, 0), "action": "shrine2"},
+		{"at": layout.room_center("L") + Vector3(0, 0, 11), "action": "boss"},
 	]

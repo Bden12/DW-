@@ -86,7 +86,7 @@ static func evolutions() -> Array:
 		EvolutionRequirement.make(EvolutionRequirement.Kind.LEVEL, 15),
 		_tech_req(Enums.WeaponType.BLUNT, 300),
 		str_req,
-		EvolutionRequirement.make(EvolutionRequirement.Kind.DUNGEON_TIME, 720, &"drowned_spire"),
+		EvolutionRequirement.make(EvolutionRequirement.Kind.DUNGEON_TIME, 1200, &"drowned_spire"),
 	]
 	return [py, mm]
 

@@ -25,16 +25,33 @@ A dungeon is a **chain of paths and rooms**:
 **Hard and Very Hard** add hidden rooms (breakable walls, switch puzzles) with Elite packs and extra chests.
 
 ### Records
-Each dungeon stores the **best clear time** and the **highest mode cleared** for each creature. These feed evolution feats ("clear under 12:00", "clear on Hard"). The run timer starts at the entrance and pauses in menus.
+Each dungeon stores the **best clear time** and the **highest mode cleared** for each creature. These feed evolution feats ("clear under 20:00", "clear on Hard"). The run timer starts at the entrance and pauses in menus.
 
-### Slice dungeon: Drowned Spire (target ~15 min on a first run)
+### Slice dungeon: Drowned Spire (a labyrinth; target 20–30 min on a first run)
+Step 11 rebuilt it from a straight line into a winding, branching maze, about 155 × 195 m. It's written as a text map in `scripts/world/drowned_spire.gd` (`MAP`, one character per 5 m cell), so the layout is data: floors, walls, room shapes and doorways are all worked out from it (`TileLayout`).
+
+![The Drowned Spire from above (Hard layout)](../screenshots/s11-overview.png)
+
 ```
-[Entrance]─path(patrol)─[Ambush A: 2 waves]─fork─┬─side path→[chest room]
-                                                 └─path─[Ambush B: 2 waves]─[Shrine]
-─[Mini-boss: Sluiceguard → drops Key]─[Key door]─long path (2 ambush triggers)
-─[Ambush C: 3 waves]─[Boss: Spire Leviathan]
-Hard: breakable wall in the chest room → [Hidden Elite room]
+[Entrance]─winding path (3 patrols)─[Ambush A]─┬─west─[chest room]┄┄(Hard: cracked wall)┄┄[Hidden Elite room]
+                                               ├─east─path ambush─[Ambush B]─┬─north─[side ambush + chest]
+                                               │                             └─east─[lever room: raises the floodgate]
+                                               └─north─FLOODGATE (barred)─[Shrine hub]
+[Shrine hub]─┬─west─(patrol)─[Sluiceguard → Spire Key]─north─[treasure dead end: 2 chests]
+             └─north─KEY DOOR─long winding path (2 path ambushes)─[Ambush C]
+[Ambush C]─┬─west─shortcut lever ═ SHORTCUT GATE ═ down to the hub's west path (a loop)
+           └─north─[second shrine]─[Spire Leviathan]
 ```
+
+How it plays like the homage's dungeons:
+- **You have to find the way on.** The floodgate north of Ambush A is barred, and its lever is in a dead-end room off the east branch, so you explore, then backtrack. The key door north of the hub needs the Spire Key, which the Sluiceguard drops in the west wing, so you backtrack again.
+- **Branches and dead ends** (the chest room, the side ambush, the treasure room past the Sluiceguard) pay for exploring with chests and fights.
+- **A shortcut and a loop.** From Ambush C, a gate leads back down to the hub, but it only opens from the far side. Pull its lever and the route to the boss from the hub's shrine becomes short.
+- **Two checkpoints.** A knock-out sends you back to the last shrine you rested at: the hub, then the one just before the boss.
+- **Map.** The corner minimap fills in as you explore, and **M** (D-pad left) opens the full map, north up, with chests, shrines, doors, gates and levers marked.
+
+![The full map (here fully revealed)](../screenshots/s11-map.png)
+
 **Boss, the Spire Leviathan** (Water/Thunder serpent coiled around an aether obelisk), with 3 phases:
 - **P1:** tail sweep (cone), water jet (line), surfacing slam (circles that follow you).
 - **P2 (60%):** the obelisk charges and makes **safe zones**: rings of lightning leave only marked tiles safe.
@@ -44,17 +61,19 @@ Hard: breakable wall in the chest room → [Hidden Elite room]
 | | |
 |---|---|
 | Zone level | 1–15, scaled to the player; the Sluiceguard room is +2 levels, the boss +3 |
-| Rooms | A and B 18×18 m (2 waves each), Sluiceguard 22×22 m, C 22×22 m (3 waves, 12 enemies, forced Elite Rustcarapace), boss arena 32×32 m |
-| Hidden room (Hard) | 14×14 m west of the chest room, behind a cracked wall that breaks after 3 melee hits; 2 waves with 4 forced Elites, +2 levels; 2 chests rolling 3 items each with triple Epic weight. It appears on the map only once the wall falls |
-| Path triggers | 2 open-floor ambushes on the long path (they don't seal) |
-| Patrols | 2 Gristlehops on the entrance path, dormant until you're within 8 m or hit them |
-| Chests | 2, each 2 rolls from the chest table (floor Common) |
+| Size | 31 × 39 cells of 5 m (about 155 × 195 m); corridors one cell (5 m) wide |
+| Rooms | A and B 20×20 m (2 waves each), side ambush 20×20 m (2 waves), Sluiceguard 25×25 m, C 25×25 m (3 waves, 12 enemies, forced Elite Rustcarapace), boss arena 30×30 m; plain rooms: chest room and treasure room 15×15 m, lever room 15×10 m, shrine hub 15×15 m, second shrine 20×10 m |
+| Gates | Floodgate (lever in the lever room), key door (Spire Key), shortcut gate (lever on its north side) |
+| Hidden room (Hard) | 15×15 m west of the chest room, behind a cracked wall that breaks after 3 melee hits; 2 waves with 4 forced Elites, +2 levels; 2 chests rolling 3 items each with triple Epic weight. It appears on the map only once the wall falls |
+| Path triggers | 3 open-floor ambushes (one on the east branch, two on the long path); they don't seal |
+| Patrols | 2 Gristlehops on the entrance path and a Mirebulb on the hub's west path, dormant until you're within 8 m or hit them |
+| Chests | 5: 2 in the chest room, 1 in the side ambush room, 2 in the treasure room; each 2 rolls from the chest table (floor Common) |
 | Sluiceguard | base HP 1300 (+110/level), Water, melee; charge / floodgate / jets in turn; drops the key |
 | Spire Leviathan | base HP 3400 (+240/level), Water; attacks every 2.6 / 2.2 / 1.9 s by phase |
 | Lightning (P2+) | 5×5 grid of 6 m tiles, 4 safe tiles, 3.4 s warning, STR×4 damage; every 14–16 s |
 | Lanes (P3) | 5 lanes, alternating odd/even; 2 Stormwings every 18 s (at most 2 alive) |
 | First clear | one boss drop is raised to at least Epic, plus a Spire Core (boss material) |
-| KO | lose carried shards (as in camp), respawn after 2.5 s at the shrine (unfinished rooms reset) or at camp (dungeon resets, run abandoned) |
+| KO | lose carried shards (as in camp), respawn after 2.5 s at the last shrine you rested at (unfinished rooms reset) or at camp (dungeon resets, run abandoned) |
 | Portal | opens 9 m south of the obelisk; it arms once nobody is standing in it |
 
 Bot reference (smoke test, Lv ~9 with an Alpha axe, one Ember Bolt every 4 s): the Sluiceguard falls in about 13 s and the Leviathan in about 31 s. A person moving and dodging telegraphs should take two to three times as long.
@@ -77,5 +96,5 @@ The smoke bot never dodges, so it measures the worst case. Medians of 12 runs, a
 ## Camera
 - **High three-quarter view**: a pitch of about 55° down, a distance of about 14 m, following the player with slight lag. This matches the original's high, overhead feel.
 - **Yaw**: fixed per area by default, with snap rotation in 45° steps on the shoulder buttons. No free-orbit.
-- **Fixes to the original's complaints**: walls and props between the camera and the player **fade out**; a **minimap** (corner; in the slice it rotates with the camera and reveals rooms within 7 m) plus a full map on pause that fills in as you explore; ambush rooms auto-frame so the whole room fits on screen.
+- **Fixes to the original's complaints**: walls and props between the camera and the player **fade out**; a **minimap** (corner; in the slice it rotates with the camera and reveals rooms within 7 m) plus a full map (M / D-pad left) that fills in as you explore; ambush rooms auto-frame so the whole room fits on screen.
 - **Zoom**: two levels (default and pulled back). Boss arenas use a wider fixed framing.

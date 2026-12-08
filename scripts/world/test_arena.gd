@@ -298,6 +298,11 @@ func build_dungeon() -> void:
 		hud.message("The shrine restores you and saves your progress. You'll return here if you fall.", 5.0))
 	dungeon.wall_broken.connect(func(): hud.message("The cracked wall gives way. Something waits in the dark...", 5.0))
 	dungeon.door_opened.connect(func(): hud.message("The Spire Key turns. The way north is open.", 4.0))
+	dungeon.lever_pulled.connect(func(l):
+		if l == dungeon.floodgate_lever:
+			hud.message("Somewhere to the west, the floodgate grinds open.", 5.0)
+		else:
+			hud.message("The shortcut gate rises. The shrine is just below.", 5.0))
 	dungeon.run_started.connect(func(): hud.message("You enter the %s. The clock is running." % DrownedSpire.NAME, 4.0))
 	dungeon.portal_used.connect(_on_portal_used)
 	for r in dungeon.rooms + dungeon.triggers:
@@ -492,7 +497,7 @@ func _on_player_died(_who: Combatant) -> void:
 	player.statuses.active.clear()
 	var lost := Shardkeeper.ko_loss(progress.shards_carried)
 	progress.shards_carried -= lost
-	var to_shrine := dungeon.run.state == DungeonRun.State.RUNNING and dungeon.run.checkpoint == &"shrine"
+	var to_shrine := dungeon.run.state == DungeonRun.State.RUNNING and dungeon.run.checkpoint != &"camp"
 	hud.banner("Knocked out!  Lost %d shards.\n%s" % [lost,
 		"Back to the shrine..." if to_shrine else "Back to camp. The Spire resets."])
 	get_tree().create_timer(RESPAWN_DELAY, false).timeout.connect(func(): _respawn(to_shrine))

@@ -124,12 +124,12 @@ func test_hard_layout() -> void:
 	var normal := DrownedSpire.new()
 	normal._build()
 	eq(normal.hidden_wall, null, "no hidden room on Normal")
-	eq(normal.rooms.size(), 5)
+	eq(normal.rooms.size(), 6, "A, B, Sluiceguard, C, boss, side room")
 	var hard := DrownedSpire.new()
 	hard.mode = Enums.Mode.HARD
 	hard._build()
 	check(hard.hidden_wall != null and hard.hidden_room != null, "cracked wall and hidden room on Hard")
-	eq(hard.rooms.size(), 6, "the hidden room is a real room (resets, seals)")
+	eq(hard.rooms.size(), 7, "the hidden room is a real room (resets, seals)")
 	eq(hard.chests.filter(func(c): return c.loot_table == "hidden_chest").size(), 2)
 	var n_wave: Array = normal.rooms[0].waves[0]
 	var h_wave: Array = hard.rooms[0].waves[0]
