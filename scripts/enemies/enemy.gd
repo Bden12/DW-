@@ -5,8 +5,7 @@ extends Combatant
 enum State { CHASE, WINDUP, RECOVER, SPECIAL }
 
 const GRAVITY := 20.0
-const VARIANT_COLORS := [Color(), Color(0.35, 0.55, 1.0), Color(1.0, 0.8, 0.2), Color(0.75, 0.1, 0.15)]
-const VARIANT_SCALE := [1.0, 1.0, 1.15, 1.3]
+const VARIANT_COLORS := [Color(), Color(0.35, 0.55, 1.0), Color(1.0, 0.8, 0.2), Color(0.5, 0.02, 0.1)]
 
 var enemy_name: String = ""
 var variant: Enums.Variant = Enums.Variant.NORMAL
@@ -42,7 +41,7 @@ func setup(kind: String, p_level: int, p_variant: Enums.Variant) -> void:
 	set_stats(at)
 	var col: Color = d.color if variant == Enums.Variant.NORMAL else d.color.lerp(VARIANT_COLORS[variant], 0.65)
 	build_body(col, d.radius, 1.2 + d.radius)
-	scale = Vector3.ONE * VARIANT_SCALE[variant]
+	scale = Vector3.ONE * Tuning.VARIANT_SIZE[variant]
 	_special_cd = rng.randf_range(3.0, 7.0)
 	if variant >= Enums.Variant.ELITE:
 		var plate := Label3D.new()
@@ -54,6 +53,9 @@ func setup(kind: String, p_level: int, p_variant: Enums.Variant) -> void:
 		plate.pixel_size = 0.01
 		plate.position.y = 2.4
 		add_child(plate)
+		# Keep the name plate the same size on screen whatever the body size.
+		plate.scale = Vector3.ONE / scale.x
+		plate.modulate = VARIANT_COLORS[variant].lightened(0.35)
 	if variant >= Enums.Variant.RARE:
 		var aura := OmniLight3D.new()
 		aura.light_color = VARIANT_COLORS[variant]

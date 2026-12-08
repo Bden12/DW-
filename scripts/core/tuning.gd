@@ -89,6 +89,8 @@ const VARIANT_OVERLOAD_ELITE := 0.001
 const VARIANT_OVERLOAD_SUPER := 0.0002
 const VARIANT_CAP_ELITE := 0.06
 const VARIANT_CAP_SUPER := 0.015
+## Body size by Variant. Bigger variants also reach further and slam wider.
+const VARIANT_SIZE := [1.0, 1.15, 1.45, 1.8]
 ## By Variant: hp, dmg, defense (DEF/SPI), rewards (XP / shards / gold), elite traits
 const VARIANT_MULTS := [
 	{"hp": 1.0, "dmg": 1.0, "def": 1.0, "reward": 1.0, "traits": 0},

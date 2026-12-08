@@ -11,6 +11,14 @@ func test_variant_odds_and_caps() -> void:
 	near(capped[2], Tuning.VARIANT_CAP_SUPER)
 
 
+func test_variants_get_physically_bigger() -> void:
+	eq(Tuning.VARIANT_SIZE.size(), Enums.Variant.size())
+	near(Tuning.VARIANT_SIZE[Enums.Variant.NORMAL], 1.0)
+	for v in range(1, Tuning.VARIANT_SIZE.size()):
+		check(Tuning.VARIANT_SIZE[v] > Tuning.VARIANT_SIZE[v - 1], "rank %d bigger than rank %d" % [v, v - 1])
+	check(Tuning.VARIANT_SIZE[Enums.Variant.ELITE] >= 1.4, "elites are clearly bigger")
+
+
 func test_variant_distribution() -> void:
 	var r := rng()
 	var counts := [0, 0, 0, 0]
