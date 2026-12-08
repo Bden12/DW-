@@ -80,7 +80,8 @@ func _add_beam() -> void:
 	beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	beam.position.y = 1.3
 	add_child(beam)
-	if loot.get("type", "") == "gear" and loot.item.rarity >= Enums.Rarity.RARE:
+	var t: String = loot.get("type", "")
+	if (t == "gear" and loot.item.rarity >= Enums.Rarity.RARE) or t == "key" or t == "material":
 		var l := Label3D.new()
 		l.text = loot.name
 		l.modulate = color

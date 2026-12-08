@@ -14,6 +14,8 @@ var team: int = 0
 ## Temporary damage absorption (e.g. a Hexlantern ward). Absorbs before HP.
 var barrier: float = 0.0
 var body_mesh: MeshInstance3D
+## How far from its center this body can be hit. 0 = from its size (0.5 × scale).
+var hit_size: float = 0.0
 var _flash_timer: float = 0.0
 var _base_color: Color = Color.WHITE
 
@@ -23,6 +25,10 @@ func set_stats(s: StatBlock, refill: bool = true) -> void:
 	stats = s
 	max_hp = maxf(s.hp, 1.0)
 	hp = max_hp if refill else max_hp * ratio
+
+
+func hit_radius() -> float:
+	return hit_size if hit_size > 0.0 else 0.5 * scale.x
 
 
 func is_dead() -> bool:

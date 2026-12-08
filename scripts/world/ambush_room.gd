@@ -2,6 +2,9 @@ class_name AmbushRoom
 extends Node3D
 ## An ambush room (GDD 09): step fully inside → the gates slam shut → enemies drop in over
 ## 2–3 waves → the gates open when the last wave is down. Rules live in AmbushRoomState.
+## With `seals = false` and `build_geometry = false` it is a path ambush: an invisible zone on a
+## corridor where enemies drop in around you without locking anything.
+## Wave entries may pin a spawn with "at" (offset from the room's center), e.g. for bosses.
 
 signal sealed(room: AmbushRoom)
 signal wave_started(room: AmbushRoom, index: int, total: int)
@@ -23,10 +26,16 @@ var zone_min: int = 1
 var zone_max: int = 15
 var mode: Enums.Mode = Enums.Mode.NORMAL
 var rng := RandomNumberGenerator.new()
+var seals: bool = true
+var build_geometry: bool = true
+## Extra levels for this room's enemies (mini-boss / boss rooms).
+var level_bonus: int = 0
 
 var logic: AmbushRoomState
 var _gates: Array[StaticBody3D] = []
 var _pending: int = 0
+## Bumped by reset() so spawns already in flight are dropped.
+var _generation: int = 0
 
 
 func group_name() -> StringName:
@@ -36,9 +45,11 @@ func group_name() -> StringName:
 func _ready() -> void:
 	logic = AmbushRoomState.new(waves.size())
 	# Children are positioned relative to the room, so build around the local origin.
-	LevelGeometry.floor_rect(self, Vector3.ZERO, size)
-	LevelGeometry.room_walls(self, Vector3.ZERO, size, doors, door_width)
-	_build_gates()
+	if build_geometry:
+		LevelGeometry.floor_rect(self, Vector3.ZERO, size)
+		LevelGeometry.room_walls(self, Vector3.ZERO, size, doors, door_width)
+	if seals:
+		_build_gates()
 
 
 func is_sealed() -> bool:
@@ -61,12 +72,13 @@ func alive() -> int:
 func _physics_process(delta: float) -> void:
 	if logic.state == AmbushRoomState.State.IDLE:
 		for p in get_tree().get_nodes_in_group("players"):
-			if contains(p.global_position, ENTER_INSET) and logic.player_entered():
-				_set_gates(true)
+			if not p.is_dead() and contains(p.global_position, ENTER_INSET) and logic.player_entered():
+				if seals:
+					_set_gates(true)
 				sealed.emit(self)
 				break
 		return
-	if logic.state == AmbushRoomState.State.SEALED:
+	if logic.state == AmbushRoomState.State.SEALED and seals:
 		_leash_enemies()
 	for ev in logic.tick(delta, alive()):
 		if ev.begins_with("spawn_wave:"):
@@ -88,27 +100,44 @@ func _player_level() -> int:
 
 
 func _spawn_wave(wave: Array) -> void:
-	var lv := Difficulty.enemy_level(zone_min, zone_max, _player_level(), mode)
+	var lv := Difficulty.enemy_level(zone_min, zone_max, _player_level(), mode) + level_bonus
+	var gen := _generation
 	for entry in wave:
 		for i in entry.get("count", 1):
 			var v: int = entry.get("variant", VariantRoller.roll(rng, mode))
-			var pos := _spawn_point()
+			var pos: Vector3 = global_position + entry.at if entry.has("at") else _spawn_point()
 			_pending += 1
 			# Enemies "drop in": a short purple marker, then they appear.
-			var t := AttackTelegraph.circle(get_parent(), pos, 0.9, SPAWN_DELAY + rng.randf() * 0.3,
-				AttackTelegraph.SPAWN)
-			t.landed.connect(func(c, _r): _materialize(entry.kind, lv, v, c))
+			var t := AttackTelegraph.circle(get_parent(), pos, 0.9 if not entry.has("at") else 2.0,
+				SPAWN_DELAY + rng.randf() * 0.3, AttackTelegraph.SPAWN)
+			t.landed.connect(func(c, _r): if gen == _generation: _materialize(entry.kind, lv, v, c))
 
 
 func _materialize(kind: String, lv: int, v: int, at: Vector3) -> void:
 	_pending -= 1
-	var e := Enemy.new()
+	var e := SliceContent.make_enemy(kind)
 	e.setup(kind, lv, v, rng.randi() | 1)
 	e.add_to_group(group_name())
 	get_parent().add_child(e)
 	e.global_position = Vector3(at.x, 0.1, at.z)
 	e.summoned.connect(func(add): enemy_spawned.emit(add))
 	enemy_spawned.emit(e)
+
+
+## Puts the room back the way it was (after a knock-out): its enemies vanish, the gates open,
+## and stepping in starts the ambush again. Cleared rooms stay cleared.
+func reset() -> void:
+	if logic.state == AmbushRoomState.State.CLEARED:
+		return
+	_generation += 1
+	_pending = 0
+	for e in get_tree().get_nodes_in_group(group_name()):
+		e.remove_from_group("enemies")
+		e.remove_from_group(group_name())
+		e.queue_free()
+	logic = AmbushRoomState.new(waves.size())
+	if seals:
+		_set_gates(false)
 
 
 ## A random point inside the room, away from every player.

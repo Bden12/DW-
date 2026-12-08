@@ -10,7 +10,16 @@ All names, creatures, places and assets in this project are original.
 ## Running it
 1. Install **Godot 4.3** (standard build, not .NET): https://godotengine.org/download/archive/4.3-stable/
 2. Open Godot → **Import** → choose this folder's `project.godot` → **Import & Edit**.
-3. Press **F5** (Run Project). The current build opens a gray-box map: the **Frontier Camp** (Disk Shop, Chip Shop, Armory, Arms Dealer and the Shardkeeper), then Room A (2 waves), then Room B (3 waves and a guaranteed Elite). Step into a room and the gates seal until every wave is down. Enemies drop shards, gold and items you pick up from the floor.
+3. Press **F5** (Run Project). You start in the **Frontier Camp** (Disk Shop, Chip Shop, Armory, Arms Dealer and the Shardkeeper). Head north into the **Drowned Spire**:
+   - a path with two patrols, then **Ambush A**, a side room with two chests, **Ambush B** and a **shrine** (heals you and becomes your checkpoint);
+   - the **Sluiceguard** mini-boss, which drops the key for the **key door**;
+   - a long path with two ambush triggers, **Ambush C** (3 waves, one forced Elite), then the **Spire Leviathan**.
+
+   Ambush rooms seal until every wave is down. Beating the Leviathan opens a return portal that ends the run and records your time. The run clock starts at the entrance; the HUD shows it with your best time, and a rotating minimap fills in as you explore.
+
+   **If you go down** you lose part of your carried shards, then wake 2.5 s later at the shrine if you've used it (unfinished rooms reset), or back at camp (the dungeon resets). A Gate Disk also takes you to camp and ends the run, but not while a room is sealed.
+
+![Spire Leviathan, phase 1, lightning tiles](docs/screenshots/s7-leviathan.png)
 
 **Enemies in the slice**
 | Enemy | Role | Special (telegraphed, unblockable) |
@@ -20,6 +29,8 @@ All names, creatures, places and assets in this project are original.
 | Mirebulb | caster, water bolts | three bursting bulbs (red circles at your feet) |
 | Stormwing | ranged flyer, thunder bolts | dash strike (red line) |
 | Hexlantern | support, shade bolts | ward (blue ring): gives nearby enemies a barrier |
+| **Sluiceguard** (mini-boss) | melee | rotates a charge (line), floodgate (big circle) and 4 water jets (cross / X) |
+| **Spire Leviathan** (boss) | coiled round the obelisk | P1 tail sweep (cone), water jet (line), 3 slams that follow you · P2 (60%) lightning grid: only the blue tiles are safe · P3 (25%) alternating lane jets and Stormwing adds |
 
 Elites roll 1 trait and Super Elites roll 2: Shielded, Volatile, Hasted, Vampiric, Frenzied, Warded. Super Elites also call in adds at half HP.
 
@@ -34,17 +45,17 @@ Elites roll 1 trait and Super Elites roll 2: Shielded, Volatile, Hasted, Vampiri
 | Next relic | G | D-pad up |
 | Use a disk | 1 / 2 / 3 / 4 (quick slots) | B (D-pad down picks the slot) |
 | Bag & equipment (equip, chips, quick slots, stats) | I | Start |
-| Talk to a stall | F | A |
+| Talk / open chest / use shrine or key door | F | A |
 | Rotate camera 45° | Q / E | LB / RB |
-| Restart arena | R | n/a |
+| Restart (back to camp, new dungeon) | R | n/a |
 | Dev: spawn a random enemy as Normal / Rare / Elite / Super Elite | F1 / F2 / F3 / F4 | n/a |
 
 ## Tests
 ```bash
 GODOT=/path/to/godot tools/run_tests.sh       # unit tests for every formula and system
 GODOT=/path/to/godot tools/simulate.sh        # spawn/drop distributions per mode
-godot --headless --path . --script res://tests/smoke_arena.gd   # bot fights through both rooms
-xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/screenshot.gd -- out.png
+godot --headless --path . --script res://tests/smoke_arena.gd   # bot clears the whole dungeon, then checks disks, lightning, KO and traits
+xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/screenshot.gd -- out.png ambush|sluice|boss
 xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/screenshot_camp.gd -- camp|menu|shop|loot out.png
 ```
 

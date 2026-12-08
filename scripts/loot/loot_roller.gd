@@ -63,6 +63,19 @@ static func stat_roll(rng: RandomNumberGenerator, rarity: Enums.Rarity) -> float
 	return rng.randf_range(r[0], r[1])
 
 
+## Raises a rolled drop to at least `min_rarity`, re-rolling what rarity controls
+## (chip slots, stat roll, affix count). Used for "first clear: guaranteed Epic".
+static func bump(rng: RandomNumberGenerator, drop: Dictionary, min_rarity: Enums.Rarity) -> Dictionary:
+	if drop.rarity >= min_rarity:
+		return drop
+	var d := drop.duplicate()
+	d.rarity = min_rarity
+	d.chip_slots = chip_slots(rng, min_rarity)
+	d.stat_roll = stat_roll(rng, min_rarity)
+	d.affixes = Tuning.AFFIX_COUNT[min_rarity]
+	return d
+
+
 ## Rolls an enemy's item drops. `source` is a Tuning.DROP_TABLE key.
 ## Returns an Array of {rarity, grade, prime, chip_slots, stat_roll, affixes}.
 func roll_drops(rng: RandomNumberGenerator, source: String, enemy_level: int,

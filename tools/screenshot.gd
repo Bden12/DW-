@@ -1,23 +1,27 @@
 extends SceneTree
-## Renders a sealed ambush room mid-fight and saves a PNG. The player is dropped at Room B's
-## doorway, walks in (the gates seal and the first wave drops in), an Elite Stormwing joins,
-## a Gristlehop slam and the Elite's dash are telegraphed, and the picture is taken.
-##   xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/screenshot.gd -- out.png
+## Renders a Drowned Spire room mid-fight and saves a PNG. The player is dropped just inside the
+## room's south door (the gates seal and the enemies drop in), then the scene's signature
+## attack is forced so its telegraph shows up in the picture.
+##   xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/screenshot.gd -- out.png [ambush|sluice|boss]
+
+const ROOM_INDEX := {"ambush": 1, "sluice": 2, "boss": 4}
 
 var arena: Node
 var frames := 0
 var time := 0.0
 var out_path := "user://arena.png"
+var shot := "ambush"
 var spawned_at := -1.0
-var elite_added := false
-var elite: Enemy
 var specials_done := false
+var room: AmbushRoom
 
 
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.size() > 0:
 		out_path = args[0]
+	if args.size() > 1:
+		shot = args[1]
 	arena = load("res://scenes/test_arena.tscn").instantiate()
 	root.add_child(arena)
 
@@ -27,33 +31,19 @@ func _process(delta: float) -> bool:
 	time += delta
 	var player: PlayerController = arena.player
 	player.hp = player.max_hp
+	room = arena.dungeon.rooms[ROOM_INDEX[shot]]
 	if frames == 3:
-		player.global_position = Vector3(0, 0.1, -13)
-		for w in player.weapons:
-			if w.family == "Double-Head Axe":
-				player.equip_weapon(w)
-		for r in player.relics:
-			if r.id == &"quake_brand":
-				player.relic = r
-	var room: AmbushRoom = arena.rooms[1]
-	if frames > 3 and not room.is_sealed() and spawned_at < 0.0:
-		player.global_position += Vector3(0, 0, -0.12)
-		player.rotation.y = 0.0
+		player.global_position = room.global_position + Vector3(0, 0.1, room.size.y / 2.0 - 3.0)
+		for g in player.progress.inventory.weapons():
+			if g.weapon.family == "Double-Head Axe":
+				player.equip_weapon(g)
+				break
 	var enemies := arena.get_tree().get_nodes_in_group("enemies")
-	if spawned_at < 0.0 and enemies.size() > 0:
+	if spawned_at < 0.0 and room.is_sealed() and enemies.size() > 0:
 		spawned_at = time
-	if spawned_at >= 0.0 and not elite_added and time - spawned_at > 0.3:
-		elite_added = true
-		elite = arena.spawn_test_enemy("Stormwing", Enums.Variant.ELITE)
-		elite.global_position = player.global_position + Vector3(4.5, 0, -6.0)
-	if elite_added and not specials_done and time - spawned_at > 1.2:
+	if spawned_at >= 0.0 and not specials_done and time - spawned_at > 1.5:
 		specials_done = true
-		for e in arena.get_tree().get_nodes_in_group("enemies"):
-			if e.kind == "Gristlehop" or e == elite:
-				e.target = player
-				e._start_special()
-				if e != elite:
-					break
+		_force_specials(player, enemies)
 	# Face the nearest enemy and swing now and then so arcs show up.
 	var nearest: Node3D = null
 	for e in enemies:
@@ -66,14 +56,37 @@ func _process(delta: float) -> bool:
 		if to.length() < 2.2 and player._swing_cd <= 0.0 and time - spawned_at > 1.9:
 			player.attack_once()
 	var telegraph := false
-	for n in arena.get_children():
-		if n is AttackTelegraph and n.color != AttackTelegraph.SPAWN:
+	for n in _all_telegraphs():
+		if n.color != AttackTelegraph.SPAWN:
 			telegraph = true
-	var ready := specials_done and time - spawned_at > 2.0 and telegraph
-	if ready or time > 20.0:
-		Engine.time_scale = 1.0
+	var ready := specials_done and time - spawned_at > 2.3 and telegraph
+	if ready or time > 25.0:
 		var img := root.get_viewport().get_texture().get_image()
 		img.save_png(out_path)
 		print("saved ", out_path, " ", img.get_size(), " telegraph=", telegraph, " t=", snappedf(time, 0.1))
 		return true
 	return false
+
+
+func _force_specials(player: PlayerController, enemies: Array) -> void:
+	for e in enemies:
+		if e is SpireLeviathan:
+			e.target = player
+			e._lightning()
+		elif e is Sluiceguard:
+			e.target = player
+			e._start_special()
+		elif e.kind == "Gristlehop":
+			e.target = player
+			e._start_special()
+
+
+func _all_telegraphs() -> Array:
+	var out: Array = []
+	var stack: Array = [arena]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		if n is AttackTelegraph:
+			out.append(n)
+		stack.append_array(n.get_children())
+	return out

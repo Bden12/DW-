@@ -1,87 +1,114 @@
 extends SceneTree
-## Headless gameplay smoke test. A bot shops at camp (armor, chip, disk) and opens every menu,
-## walks north, fights through Room A (2 waves) and Room B (3 waves) cycling blade → axe
-## (charging) → gun and casting, collects the loot on the floor, uses an HP Disk and a Gate
-## Disk, spends shards at the Shardkeeper, then runs deterministic checks on the Hexlantern
-## ward, Super Elite summons and Volatile.
+## Headless gameplay smoke test of the whole slice loop:
+##   camp     — shop (armor, chip, disk), equip, socket, open every menu
+##   dungeon  — run the Drowned Spire: patrol, Ambush A, chest room, Ambush B, shrine, Sluiceguard,
+##              key door, path ambushes, Ambush C, the Spire Leviathan, return portal
+##   disks    — HP Disk, Gate Disk, a Shardkeeper stat
+##   then deterministic checks: Leviathan lightning (danger vs. safe tile), knock-out respawn at
+##   the shrine, Hexlantern ward, Super Elite summons, Volatile.
+## The bot is immortal during the dungeon (it walks through telegraphs).
 ##   godot --headless --path . --script res://tests/smoke_arena.gd
 
-const MAX_FRAMES := 12000
+const MAX_FRAMES := 90000
 
 var arena: Node
 var frames := 0
 var phase := "camp"
 var phase_frame := 0
 var phase_time := 0.0
+var immortal := true
 var took_damage := false
 var charged := 0
+var _weapon_cycle := 0
+var _swings := 0
+
+# Dungeon run
+var _route: Array = []
+var _wp := 0
+var _boss_seen: SpireLeviathan
+var _first_dungeon: DrownedSpire
 var saw_sealed_gates := false
 var saw_camera_frame := false
-var gates_open_after_clear := false
 var elite_with_traits := false
-var ward_applied := false
-var summons := 0
-var volatile_hits := 0
-var _weapon_cycle := 0
-var _ward_target: Enemy
-var _super: Enemy
-var _volatile: Enemy
-var _summon_count_before := 0
-var immortal := true
+var max_boss_phase := 0
+var boss_lightning := false
+var chests_opened := 0
+var shrine_checkpoint := false
+var door_opened := false
+var path_ambushes := 0
+var run_record: Dictionary = {}
+var explored := 0.0
+var dungeon_rebuilt := false
+var core_found := false
+var waves_in_run := 0
+## Seconds spent sealed in the mini-boss and boss rooms (a balance readout).
+var boss_time := {}
+var _last_delta := 0.0
+var _cast_timer := 0.0
+
+# Camp, loot, disks
 var shopped := false
 var gear_boost := false
 var menus_built := false
-var items_before := 0
 var items_picked := 0
 var shards_from_pickups := false
 var disk_healed := false
 var gated_home := false
 var stat_bought := false
 var _gate_frame := -1
-var _swings := 0
+
+# Deterministic checks
+var lightning_hits_danger := false
+var lightning_spares_safe := false
+var respawned_at_shrine := false
+var ward_applied := false
+var summons := 0
+var volatile_hits := 0
+var _damage_events := 0
+var _boss_test: SpireLeviathan
+var _ward_target: Enemy
+var _super: Enemy
+var _volatile: Enemy
+var _summon_count_before := 0
+var _hits_mark := 0
+var _lightning_step := 0
 
 
 func _initialize() -> void:
 	arena = load("res://scenes/test_arena.tscn").instantiate()
 	root.add_child(arena)
+	# SMOKE_START=<phase> skips ahead (for debugging one phase).
+	if OS.get_environment("SMOKE_START") != "":
+		phase = OS.get_environment("SMOKE_START")
 
 
 func _process(delta: float) -> bool:
 	frames += 1
 	phase_frame += 1
 	phase_time += delta
+	_last_delta = delta
 	var player: PlayerController = arena.player
 	if frames == 2:
 		player.damaged.connect(_on_player_damaged)
-	# The bot is immortal (levelling recomputes max HP, so top it up every frame).
 	if immortal:
 		player.max_hp = 1.0e9
 		player.hp = 1.0e9
 	match phase:
-		"camp":
-			_camp_phase(player)
-		"loot":
-			_loot_phase(player)
-		"disks":
-			_disk_phase(player)
-		"rooms":
-			_rooms_phase(player)
-		"ward":
-			_ward_phase(player)
-		"summon":
-			_summon_phase(player)
-		"volatile":
-			_volatile_phase(player)
+		"camp": _camp_phase(player)
+		"dungeon": _dungeon_phase(player)
+		"disks": _disk_phase(player)
+		"lightning": _lightning_phase(player)
+		"ko": _ko_phase(player)
+		"ward": _ward_phase(player)
+		"summon": _summon_phase(player)
+		"volatile": _volatile_phase(player)
 		"done":
 			_report()
 			return true
 	if frames >= MAX_FRAMES:
-		print("timed out in phase ", phase, " player ", player.global_position)
+		print("timed out in phase %s at waypoint %d, player %s" % [phase, _wp, player.global_position])
 		for e in arena.get_tree().get_nodes_in_group("enemies"):
-			print("  left: ", e.kind, " v", e.variant, " ", e.global_position, " hp ", e.hp, "/", e.max_hp, " dead ", e.is_dead(), " traits ", e.traits, " groups ", e.get_groups())
-		print("  weapon ", player.weapon.family, " cd ", player._swing_cd, " lock ", player._cast_lock, " dead ", player.is_dead(), " rot ", player.rotation)
-		for r in arena.rooms:
-			print("  room ", r.room_id, " state ", r.logic.state, " pending ", r._pending)
+			print("  left: ", e.kind, " ", e.global_position, " hp ", e.hp, "/", e.max_hp)
 		_report()
 		return true
 	return false
@@ -89,92 +116,18 @@ func _process(delta: float) -> bool:
 
 func _on_player_damaged(_w, _r) -> void:
 	took_damage = true
+	_damage_events += 1
 	if phase == "volatile":
 		volatile_hits += 1
 
 
-# --- Phase 1: fight through the rooms -------------------------------------------------------
-
-func _rooms_phase(player: PlayerController) -> void:
-	var rooms: Array = arena.rooms
-	for r in rooms:
-		if r.is_sealed():
-			if r.gates_closed():
-				saw_sealed_gates = true
-			if arena.rig._framing:
-				saw_camera_frame = true
-	for e in arena.get_tree().get_nodes_in_group("enemies"):
-		if e.variant >= Enums.Variant.ELITE and not e.traits.is_empty():
-			elite_with_traits = true
-	# Cycle weapons every 900 frames: blade, axe (with charge attacks), gun.
-	if frames % 900 == 1:
-		var fam: String = ["Longblade", "Double-Head Axe", "Handcannon"][_weapon_cycle % 3]
-		_weapon_cycle += 1
-		for g in player.progress.inventory.weapons():
-			if g.weapon.family == fam and g.weapon.grade == Enums.Grade.ALPHA:
-				player.equip_weapon(g)
-	var nearest := _nearest_enemy(player)
-	if nearest:
-		_fight(player, nearest)
-		return
-	var next: AmbushRoom = null
-	for r in rooms:
-		if r.logic.state != AmbushRoomState.State.CLEARED:
-			next = r
-			break
-	if next == null:
-		await_frames_then("loot")
-		gates_open_after_clear = not rooms[0].gates_closed() and not rooms[1].gates_closed()
-		return
-	if not next.is_sealed():
-		# Every doorway is on the x = 0 line: line up with it before heading north.
-		if absf(player.global_position.x) > 0.8 and absf(player.global_position.z - next.global_position.z) > 3.0:
-			_walk_to(player, Vector3(0, 0, player.global_position.z))
-		else:
-			_walk_to(player, next.global_position)
-
-
-func _nearest_enemy(player: Node3D) -> Node3D:
-	var nearest: Node3D = null
-	for e in arena.get_tree().get_nodes_in_group("enemies"):
-		if nearest == null or e.global_position.distance_to(player.global_position) < nearest.global_position.distance_to(player.global_position):
-			nearest = e
-	return nearest
-
-
-func _walk_to(player: Node3D, p: Vector3) -> void:
-	var to := p - player.global_position
-	to.y = 0
-	if to.length() > 0.3:
-		player.global_position += to.normalized() * minf(0.15, to.length())
-
-
-func _fight(player: PlayerController, target: Node3D) -> void:
-	var to: Vector3 = target.global_position - player.global_position
-	to.y = 0
-	player.rotation.y = atan2(-to.x, -to.z)
-	var want := 6.0 if player.weapon.ranged else 1.8
-	if to.length() > want:
-		player.global_position += to.normalized() * 0.12
-	elif player._swing_cd <= 0.0:
-		_swings += 1
-		if player.weapon.family == "Double-Head Axe" and _swings % 2 == 0:
-			player.charge_attack()
-			charged += 1
-		else:
-			player.attack_once()
-	if frames % 90 == 0:
-		player.caster.mp = player.caster.max_mp
-		player.cast(SliceContent.spell(&"ember_bolt"))
-
-
-func await_frames_then(next_phase: String) -> void:
-	phase = next_phase
+func next_phase(p: String) -> void:
+	phase = p
 	phase_frame = 0
 	phase_time = 0.0
 
 
-# --- Phase 0: shop at camp and open every menu ----------------------------------------------
+# --- Camp: shop, equip, menus ------------------------------------------------------------------
 
 func _camp_phase(player: PlayerController) -> void:
 	if phase_frame != 2:
@@ -189,11 +142,9 @@ func _camp_phase(player: PlayerController) -> void:
 	shopped = ok and p.inventory.disk_count(&"hp_disk_a") == 4
 	var core: GearItem = p.inventory.armor(ArmorDef.Slot.CORE)[0]
 	player.toggle_armor(core)
-	var c := p.inventory.take_chip(&"power_0")
-	core.socket(c, 0)
+	core.socket(p.inventory.take_chip(&"power_0"), 0)
 	player.recompute_stats()
 	gear_boost = player.stats.defense >= def_before + 18 and player.stats.strength >= str_before + 8
-	# Every menu builds without errors (then closes again).
 	var m: MenuScreen = arena.menu
 	GameMenus.open_bag(m, player)
 	var n := m._list.get_child_count()
@@ -203,7 +154,17 @@ func _camp_phase(player: PlayerController) -> void:
 	GameMenus.open_shardkeeper(m, player)
 	m.close()
 	menus_built = n >= 7 and not arena.get_tree().paused
-	await_frames_then("rooms")
+	_first_dungeon = arena.dungeon
+	_route = _first_dungeon.route()
+	_first_dungeon.chest_opened.connect(func(_c, _p): chests_opened += 1)
+	_first_dungeon.door_opened.connect(func(): door_opened = true)
+	for t in _first_dungeon.triggers:
+		t.sealed.connect(func(_r): path_ambushes += 1)
+	next_phase("dungeon")
+
+
+func get_process_delta_time_safe() -> float:
+	return _last_delta
 
 
 func _entry(shop: Shop, item_name: String) -> Dictionary:
@@ -213,41 +174,159 @@ func _entry(shop: Shop, item_name: String) -> Dictionary:
 	return {}
 
 
-# --- Loot on the floor ----------------------------------------------------------------------
+# --- The Drowned Spire ---------------------------------------------------------------------------
 
-func _loot_phase(player: PlayerController) -> void:
-	if phase_frame == 1:
-		items_before = _bag_items(player)
-		shards_from_pickups = player.progress.shards_carried > 0
-	var item: Pickup = null
+func _dungeon_phase(player: PlayerController) -> void:
+	var d: DrownedSpire = _first_dungeon
+	if not is_instance_valid(d) or d.is_queued_for_deletion():
+		# The portal sent us home and the Spire was rebuilt.
+		dungeon_rebuilt = is_instance_valid(arena.dungeon) and arena.dungeon != d \
+			and arena.dungeon.run.state == DungeonRun.State.WAITING
+		run_record = arena.last_result
+		core_found = player.progress.inventory.materials.get(&"spire_core", 0) > 0
+		items_picked = player.progress.inventory.gear.size()
+		waves_in_run = arena.wave
+		next_phase("disks")
+		return
+	for r in d.rooms:
+		if r.is_sealed() and r.room_id in [&"sluice", &"boss"]:
+			boss_time[r.room_id] = boss_time.get(r.room_id, 0.0) + get_process_delta_time_safe()
+	for r in d.rooms:
+		if r.is_sealed():
+			if r.gates_closed():
+				saw_sealed_gates = true
+			if arena.rig._framing:
+				saw_camera_frame = true
+	if d.run.checkpoint == &"shrine":
+		shrine_checkpoint = true
+	explored = arena.hud.minimap.explored_share()
+	shards_from_pickups = shards_from_pickups or player.progress.shards_carried > 0
+	for e in arena.get_tree().get_nodes_in_group("enemies"):
+		if e.variant >= Enums.Variant.ELITE and not e.traits.is_empty():
+			elite_with_traits = true
+		if e is SpireLeviathan:
+			_boss_seen = e
+	if is_instance_valid(_boss_seen):
+		max_boss_phase = maxi(max_boss_phase, _boss_seen.phase)
+		if not _boss_seen.safe_tiles.is_empty():
+			boss_lightning = true
+	_cycle_weapons(player)
+	# Fight anything awake nearby.
+	var nearest := _nearest_enemy(player, 22.0)
+	if nearest:
+		_fight(player, nearest)
+		return
+	# Then pick up loot lying close by.
+	var item := _nearest_item(player, 16.0)
+	if item:
+		_walk_to(player, item.global_position)
+		return
+	if d.portal:
+		_walk_to(player, d.portal.global_position)
+		return
+	if _wp >= _route.size():
+		return
+	var wp: Dictionary = _route[_wp]
+	if _flat_dist(player.global_position, wp.at) > 0.8:
+		_walk_to(player, wp.at)
+		return
+	match wp.get("action", ""):
+		"chests":
+			for c in d.chests:
+				if not c.opened:
+					player.global_position = c.global_position + Vector3(1.4, 0.1, 0)
+					c.interact(player)
+					return
+		"shrine":
+			d.shrine.interact(player)
+		"door":
+			if not d.key_door.is_open:
+				d.key_door.interact(player)
+				if not d.key_door.is_open:
+					return   # no key yet: keep looking for loot (the key) nearby
+		"boss":
+			if not _boss_seen or not _boss_seen.is_dead():
+				return
+	_wp += 1
+
+
+func _cycle_weapons(player: PlayerController) -> void:
+	if frames % 900 != 1:
+		return
+	var fam: String = ["Longblade", "Double-Head Axe", "Handcannon"][_weapon_cycle % 3]
+	_weapon_cycle += 1
+	for g in player.progress.inventory.weapons():
+		if g.weapon.family == fam and g.weapon.grade == Enums.Grade.ALPHA and g.rarity == Enums.Rarity.COMMON:
+			player.equip_weapon(g)
+			return
+
+
+func _nearest_enemy(player: Node3D, within: float) -> Node3D:
+	var best: Node3D = null
+	for e in arena.get_tree().get_nodes_in_group("enemies"):
+		if e.is_dead() or (e is Enemy and e.aggro_range > 0.0 and _flat_dist(e.global_position, player.global_position) > 12.0):
+			continue
+		var dist := _flat_dist(e.global_position, player.global_position)
+		if dist <= within and (best == null or dist < _flat_dist(best.global_position, player.global_position)):
+			best = e
+	return best
+
+
+func _nearest_item(player: Node3D, within: float) -> Pickup:
+	var best: Pickup = null
 	for n in arena.get_children():
 		if n is Pickup and n.kind == Pickup.Kind.ITEM and not n.is_queued_for_deletion():
-			if item == null or n.global_position.distance_to(player.global_position) < item.global_position.distance_to(player.global_position):
-				item = n
-	if item and phase_time < 30.0:
-		var to := item.global_position - player.global_position
-		to.y = 0
-		# Doorways are on x = 0: line up before crossing between rooms.
-		if absf(to.z) > 6.0 and absf(player.global_position.x) > 0.8:
-			_walk_to(player, Vector3(0, 0, player.global_position.z))
+			var dist := _flat_dist(n.global_position, player.global_position)
+			if dist <= within and (best == null or dist < _flat_dist(best.global_position, player.global_position)):
+				best = n
+	return best
+
+
+func _flat_dist(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x - b.x, a.z - b.z).length()
+
+
+## Straight-line walking with a doorway rule: doors sit on x = 0 (north–south) and z = -12
+## (the chest room), so line up with the door axis before crossing a wall.
+func _walk_to(player: Node3D, p: Vector3) -> void:
+	var pos := player.global_position
+	var target := p
+	var dx := p.x - pos.x
+	var dz := p.z - pos.z
+	if absf(dz) > 3.0 and absf(pos.x) > 0.8 and absf(p.x) < 1.0:
+		target = Vector3(0, 0, pos.z)
+	elif absf(dx) > 3.0 and absf(dx) > absf(dz) and absf(pos.z - p.z) > 0.8:
+		target = Vector3(pos.x, 0, p.z)
+	var to := target - pos
+	to.y = 0
+	if to.length() > 0.05:
+		player.global_position += to.normalized() * minf(0.18, to.length())
+
+
+func _fight(player: PlayerController, target: Node3D) -> void:
+	var to: Vector3 = target.global_position - player.global_position
+	to.y = 0
+	player.rotation.y = atan2(-to.x, -to.z)
+	var reach: float = (target as Combatant).hit_radius() + 1.3
+	var want := 6.0 if player.weapon.ranged else reach
+	if to.length() > want:
+		_walk_to(player, target.global_position)
+	elif player._swing_cd <= 0.0:
+		_swings += 1
+		if player.weapon.family == "Double-Head Axe" and _swings % 2 == 0:
+			player.charge_attack()
+			charged += 1
 		else:
-			_walk_to(player, item.global_position)
-		return
-	items_picked = _bag_items(player) - items_before
-	await_frames_then("disks")
+			player.attack_once()
+	# About as often as a real player can afford: one Ember Bolt every 4 s.
+	_cast_timer += _last_delta
+	if _cast_timer > 4.0:
+		_cast_timer = 0.0
+		player.caster.mp = player.caster.max_mp
+		player.cast(SliceContent.spell(&"ember_bolt"))
 
 
-func _bag_items(player: PlayerController) -> int:
-	var inv := player.progress.inventory
-	var n := inv.gear.size()
-	for id in inv.chip_counts:
-		n += inv.chip_counts[id]
-	for id in inv.disk_counts:
-		n += inv.disk_counts[id]
-	return n
-
-
-# --- Disks and the Shardkeeper ----------------------------------------------------------------
+# --- Disks and the Shardkeeper -------------------------------------------------------------------
 
 func _disk_phase(player: PlayerController) -> void:
 	var inv := player.progress.inventory
@@ -260,7 +339,7 @@ func _disk_phase(player: PlayerController) -> void:
 		immortal = true
 	# Disks share a 1 s cooldown, so wait before the Gate Disk.
 	if phase_frame > 1 and phase_time > 1.2 and _gate_frame < 0:
-		player.global_position = Vector3(0, 0.1, -5)
+		player.global_position = Vector3(0, 0.1, 8)
 		player.use_disk(inv.quick_slots.find(&"gate_disk"))
 		_gate_frame = phase_frame
 	if _gate_frame > 0 and phase_frame == _gate_frame + 2:
@@ -269,12 +348,74 @@ func _disk_phase(player: PlayerController) -> void:
 		var before := p.bought_stats.strength
 		p.shards_carried = maxi(p.shards_carried, 100)
 		stat_bought = Shardkeeper.buy_stat(p, Enums.Stat.STR) and p.bought_stats.strength == before + 1
-		await_frames_then("ward")
+		next_phase("lightning")
 
 
-# --- Phase 2: Hexlantern ward ---------------------------------------------------------------
+# --- Leviathan lightning: danger tiles hurt, safe tiles don't --------------------------------------
 
-func _ward_phase(player: PlayerController) -> void:
+func _lightning_phase(player: PlayerController) -> void:
+	# Away from the dungeon (on a temporary floor) so nothing else can hit the bot.
+	var c := Vector3(90, 0, 21)
+	if phase_frame == 1:
+		LevelGeometry.floor_rect(arena, c, Vector2(34, 34))
+		_boss_test = SpireLeviathan.new()
+		_boss_test.setup("Spire Leviathan", 10, Enums.Variant.NORMAL, 99)
+		_boss_test.remove_from_group("enemies")    # the bot shouldn't chase it
+		arena.add_child(_boss_test)
+		_boss_test.global_position = c
+		player.global_position = c + Vector3(-12, 0.1, 12)    # a corner tile, away from the obelisk
+	if is_instance_valid(_boss_test):
+		_boss_test._attack_timer = 999.0
+		_boss_test._lightning_cd = 999.0
+	if phase_frame == 5:
+		_boss_test._lightning()
+		var safe: Array = _boss_test.safe_tiles
+		# Stand on a tile that isn't safe.
+		for t in SpireLeviathan.tile_centers(c):
+			if not safe.has(t) and t.distance_to(c) > 5.0:
+				player.global_position = t + Vector3(0, 0.1, 0)
+				break
+		_hits_mark = _damage_events
+		_lightning_step = 1
+		phase_time = 0.0
+	elif _lightning_step == 1 and phase_time > 3.8:
+		lightning_hits_danger = _damage_events > _hits_mark
+		_boss_test._lightning()
+		player.global_position = _boss_test.safe_tiles[0] + Vector3(0, 0.1, 0)
+		_hits_mark = _damage_events
+		_lightning_step = 2
+		phase_time = 0.0
+	elif _lightning_step == 2 and phase_time > 3.8:
+		lightning_spares_safe = _damage_events == _hits_mark
+		_boss_test.queue_free()
+		next_phase("ko")
+
+
+# --- Knock-out: back to the shrine -------------------------------------------------------------------
+
+func _ko_phase(player: PlayerController) -> void:
+	var d: DrownedSpire = arena.dungeon
+	if phase_frame == 1:
+		player.global_position = d.checkpoint_position()   # past the entrance: the run starts
+	if phase_frame == 3:
+		d.shrine.interact(player)
+		player.global_position = Vector3(0, 0.1, -79)       # into Sluiceguard's room
+	if phase_frame == 20:
+		immortal = false
+		player.receive({"damage": int(player.max_hp * 5), "crit": false, "blocked": false})
+	if phase_frame > 20 and phase_time > arena.RESPAWN_DELAY + 1.5:
+		respawned_at_shrine = not player.is_dead() and player.hp == player.max_hp \
+			and player.global_position.distance_to(d.checkpoint_position()) < 1.5 \
+			and not d.rooms[2].is_sealed()
+		immortal = true
+		arena.build_dungeon()
+		player.global_position = arena.CAMP_SPAWN
+		next_phase("ward")
+
+
+# --- Hexlantern ward, Super Elite summons, Volatile ---------------------------------------------------
+
+func _ward_phase(_player: PlayerController) -> void:
 	if phase_frame == 1:
 		var hex: Enemy = arena.spawn_test_enemy("Hexlantern", Enums.Variant.NORMAL)
 		_ward_target = arena.spawn_test_enemy("Gristlehop", Enums.Variant.NORMAL)
@@ -284,10 +425,8 @@ func _ward_phase(player: PlayerController) -> void:
 		ward_applied = true
 	if phase_time > 2.0:
 		_clear_enemies()
-		await_frames_then("summon")
+		next_phase("summon")
 
-
-# --- Phase 3: Super Elite summons at half HP ------------------------------------------------
 
 func _summon_phase(_player: PlayerController) -> void:
 	if phase_frame == 1:
@@ -299,10 +438,8 @@ func _summon_phase(_player: PlayerController) -> void:
 	if phase_frame > 5 and phase_time > 0.5:
 		summons = arena.get_tree().get_nodes_in_group("enemies").size() - _summon_count_before
 		_clear_enemies()
-		await_frames_then("volatile")
+		next_phase("volatile")
 
-
-# --- Phase 4: Volatile explodes after death ---------------------------------------------------
 
 func _volatile_phase(player: PlayerController) -> void:
 	if phase_frame == 1:
@@ -315,7 +452,7 @@ func _volatile_phase(player: PlayerController) -> void:
 		volatile_hits = 0
 		_volatile.receive({"damage": int(_volatile.max_hp * 2), "crit": false, "blocked": false})
 	if phase_frame > 5 and phase_time > 2.5:
-		await_frames_then("done")
+		next_phase("done")
 
 
 func _clear_enemies() -> void:
@@ -324,44 +461,62 @@ func _clear_enemies() -> void:
 		e.queue_free()
 
 
-# --- Report --------------------------------------------------------------------------------
+# --- Report ------------------------------------------------------------------------------------------
 
 func _report() -> void:
 	var p: PlayerProgress = arena.progress
 	var t := p.tech
-	var rooms: Array = arena.rooms
 	var ok := true
 	var checks := {
-		"room A cleared": rooms[0].logic.state == AmbushRoomState.State.CLEARED,
-		"room B cleared": rooms[1].logic.state == AmbushRoomState.State.CLEARED,
-		"5 waves fought (2 + 3)": arena.wave == 5,
-		"gates closed while sealed": saw_sealed_gates,
-		"gates open after clearing": gates_open_after_clear,
-		"camera framed the room": saw_camera_frame,
-		"all 5 enemy kinds appeared": arena.kinds_seen.size() == 5,
-		"guaranteed elite had a trait": elite_with_traits,
-		"hexlantern ward gave a barrier": ward_applied,
-		"super elite summoned 3 adds": summons == EliteTraits.SUPER_SUMMON_COUNT,
-		"volatile blast hit the player": volatile_hits > 0,
-		"weapons, charge and spells used": t.get_tech(Enums.WeaponType.SLASH) > 0 and t.get_tech(Enums.WeaponType.BLUNT) > 0 and charged > 0 and t.get_tech(Enums.WeaponType.CAST) > 0,
-		"enemies dealt damage": took_damage,
-		"player levelled": p.level > 1,
 		"shops sold armor, chip and disk": shopped,
 		"armor + chip raised DEF and STR": gear_boost,
 		"bag, shop and keeper menus built": menus_built,
+		"run finished through the portal": run_record.has("time"),
+		"first clear recorded": p.dungeon_records.has(DrownedSpire.ID) and run_record.get("first_clear", false),
+		"spire rebuilt for the next run": dungeon_rebuilt,
+		"all 5 kinds + both bosses met": kinds_seen_ok(),
+		"11 waves fought (rooms + path ambushes)": waves_in_run == 11,
+		"2 path ambushes dropped in": path_ambushes == 2,
+		"gates closed while sealed": saw_sealed_gates,
+		"camera framed the rooms": saw_camera_frame,
+		"guaranteed elite had a trait": elite_with_traits,
+		"both chests opened": chests_opened == 2,
+		"shrine set the checkpoint": shrine_checkpoint,
+		"key from Sluiceguard opened the door": door_opened,
+		"leviathan reached phase 3": max_boss_phase == 3,
+		"leviathan cast lightning": boss_lightning,
+		"spire core picked up": core_found,
+		"minimap revealed most of the spire": explored >= 0.8,
 		"shards picked up from the floor": shards_from_pickups,
-		"dropped items picked up": items_picked > 0,
+		"dropped items picked up": items_picked > 3,
+		"weapons, charge and spells used": t.get_tech(Enums.WeaponType.SLASH) > 0 and t.get_tech(Enums.WeaponType.BLUNT) > 0 and charged > 0 and t.get_tech(Enums.WeaponType.CAST) > 0,
+		"enemies dealt damage": took_damage,
+		"player levelled": p.level > 1,
 		"HP disk healed": disk_healed,
 		"gate disk returned to camp": gated_home,
 		"shardkeeper sold a stat": stat_bought,
+		"lightning hits danger tiles": lightning_hits_danger,
+		"lightning spares safe tiles": lightning_spares_safe,
+		"knock-out respawns at the shrine": respawned_at_shrine,
+		"hexlantern ward gave a barrier": ward_applied,
+		"super elite summoned 3 adds": summons == EliteTraits.SUPER_SUMMON_COUNT,
+		"volatile blast hit the player": volatile_hits > 0,
 	}
 	for k in checks:
 		print(("PASS " if checks[k] else "FAIL ") + k)
 		ok = ok and checks[k]
-	print("items picked %d, bag %d gear, gold %d" % [items_picked, p.inventory.gear.size(), p.gold])
-	print("frames %d, waves %d, kinds %s, Lv %d, tech Slash %d / Blunt %d / Shot %d / Cast %d, shards %d" % [
-		frames, arena.wave, str(arena.kinds_seen.keys()), p.level, t.display(Enums.WeaponType.SLASH),
-		t.display(Enums.WeaponType.BLUNT), t.display(Enums.WeaponType.SHOT), t.display(Enums.WeaponType.CAST),
-		p.shards_carried])
-	Engine.time_scale = 1.0
+	print("run %s, explored %d%%, bag %d gear, gold %d, Lv %d, frames %d, waves %d" % [
+		DungeonRun.format_time(run_record.get("time", INF)), roundi(explored * 100),
+		p.inventory.gear.size(), p.gold, p.level, frames, arena.wave])
+	print("fight time: Sluiceguard %.1f s, Spire Leviathan %.1f s" % [boss_time.get(&"sluice", 0.0), boss_time.get(&"boss", 0.0)])
+	print("tech Slash %d / Blunt %d / Shot %d / Cast %d, shards %d" % [
+		t.display(Enums.WeaponType.SLASH), t.display(Enums.WeaponType.BLUNT),
+		t.display(Enums.WeaponType.SHOT), t.display(Enums.WeaponType.CAST), p.shards_carried])
 	quit(0 if ok else 1)
+
+
+func kinds_seen_ok() -> bool:
+	for k in ["Gristlehop", "Rustcarapace", "Mirebulb", "Stormwing", "Hexlantern", "Sluiceguard", "Spire Leviathan"]:
+		if not arena.kinds_seen.has(k):
+			return false
+	return true

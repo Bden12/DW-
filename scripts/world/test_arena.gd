@@ -1,13 +1,16 @@
 extends Node3D
-## Gray-box test map (steps 5–6):
-##   Frontier Camp (shops + Shardkeeper) → corridor → Room A (2 waves) → corridor → Room B (3 waves,
-##   a guaranteed Elite). Rooms seal when you step in and open when cleared. Enemies drop shards,
-##   gold and items as pickups. I / Start opens the bag; F / A talks to a stall.
-## Dev keys: F1–F4 spawn a Normal / Rare / Elite / Super Elite of a random kind next to you.
+## The slice map (steps 5–7): the Frontier Camp (shops + Shardkeeper) and, north of it, the
+## Drowned Spire dungeon. Walking out of camp starts the run timer; the Spire Leviathan's
+## return portal ends the run, records the time and rebuilds the dungeon for the next run.
+## A knock-out costs 10% of carried shards and sends you to the last shrine you touched
+## (or back to camp, which ends the run).
+##   I / Start: bag · F / A: talk / open / use · Dev keys F1–F4: spawn a Normal / Rare /
+##   Elite / Super Elite of a random kind next to you · R: restart everything
 
-const ZONE_MIN := 1
-const ZONE_MAX := 15
 const ENEMY_KINDS := ["Gristlehop", "Rustcarapace", "Mirebulb", "Stormwing", "Hexlantern"]
+const CAMP_SPAWN := Vector3(0, 0.1, 21)
+const CAMP_RECT := Rect2(-11, 15, 22, 12)
+const RESPAWN_DELAY := 2.5
 
 var mode: Enums.Mode = Enums.Mode.NORMAL
 var rng := RandomNumberGenerator.new()
@@ -16,20 +19,22 @@ var progress := PlayerProgress.new()
 var player: PlayerController
 var rig: CameraRig
 var hud: Hud
-var rooms: Array[AmbushRoom] = []
-## Waves started across all rooms (used by tests).
-var wave: int = 0
-var kinds_seen: Dictionary = {}
 var menu: MenuScreen
+var dungeon: DrownedSpire
 var vendors: Array[Vendor] = []
 var shops: Dictionary = {}
-const CAMP_SPAWN := Vector3(0, 0.1, 21)
+## Stats for tests and the end-of-run summary.
+var wave: int = 0
+var kinds_seen: Dictionary = {}
+var runs_finished: int = 0
+var last_result: Dictionary = {}
+var _respawning := false
 
 
 func _ready() -> void:
 	rng.randomize()
 	_build_environment()
-	_build_level()
+	_build_camp()
 	progress.player_id = 0
 	progress.form_id = &"cindrel"
 	SliceContent.starter_kit(progress)
@@ -50,11 +55,15 @@ func _ready() -> void:
 	hud = Hud.new()
 	hud.player = player
 	add_child(hud)
+	hud.minimap.player = player
+	hud.minimap.rig = rig
 	player.notify.connect(func(t): hud.message(t, 5.0))
 	hud.prompt_source = _prompt
+	hud.timer_source = _timer_text
 	menu = MenuScreen.new()
 	add_child(menu)
-	hud.message("Frontier Camp. Gear up at the stalls (F), check your bag (I), then head north.", 10.0)
+	build_dungeon()
+	hud.message("Frontier Camp. Gear up at the stalls (F), check your bag (I), then head north into the Drowned Spire.", 10.0)
 
 
 func _process(_delta: float) -> void:
@@ -72,7 +81,7 @@ func _unhandled_input(event: InputEvent) -> void:
 ## Dev helper: drops one enemy of a given rank near the player.
 func spawn_test_enemy(kind: String, v: int) -> Enemy:
 	var e := Enemy.new()
-	e.setup(kind, Difficulty.enemy_level(ZONE_MIN, ZONE_MAX, progress.level, mode), v)
+	e.setup(kind, Difficulty.enemy_level(DrownedSpire.ZONE_MIN, DrownedSpire.ZONE_MAX, progress.level, mode), v)
 	add_child(e)
 	var ang := rng.randf() * TAU
 	e.global_position = player.global_position + Vector3(cos(ang), 0, sin(ang)) * 5.0
@@ -80,33 +89,11 @@ func spawn_test_enemy(kind: String, v: int) -> Enemy:
 	return e
 
 
-# --- Level ------------------------------------------------------------------------------
-
-func _build_level() -> void:
-	# Frontier Camp (safe): shop stalls and the Shardkeeper, with a doorway north.
-	LevelGeometry.floor_rect(self, Vector3(0, 0, 21), Vector2(22, 12))
-	LevelGeometry.room_walls(self, Vector3(0, 0, 21), Vector2(22, 12), {"n": [0.0]})
-	_build_camp()
-	LevelGeometry.corridor(self, Vector3(0, 0, 15), Vector3(0, 0, 9))
-	var a := _room(&"a", Vector3(0, 0, 0), Vector2(18, 18), {"s": [0.0], "n": [0.0]}, [
-		[{"kind": "Gristlehop", "count": 3}, {"kind": "Mirebulb", "count": 1}],
-		[{"kind": "Gristlehop", "count": 2}, {"kind": "Rustcarapace", "count": 1}, {"kind": "Stormwing", "count": 1}],
-	])
-	LevelGeometry.corridor(self, Vector3(0, 0, -9), Vector3(0, 0, -15))
-	var b := _room(&"b", Vector3(0, 0, -26), Vector2(24, 22), {"s": [0.0]}, [
-		[{"kind": "Gristlehop", "count": 3}, {"kind": "Stormwing", "count": 2}],
-		[{"kind": "Rustcarapace", "count": 2}, {"kind": "Hexlantern", "count": 1}, {"kind": "Mirebulb", "count": 2}],
-		[{"kind": "Rustcarapace", "count": 1, "variant": Enums.Variant.ELITE},
-			{"kind": "Hexlantern", "count": 1}, {"kind": "Gristlehop", "count": 2}],
-	])
-	# Cover pillars in Room B.
-	for p in [Vector3(-6, 1.5, -24), Vector3(6, 1.5, -29)]:
-		LevelGeometry.box(self, p, Vector3(1.6, 3, 1.6), Color(0.42, 0.4, 0.45))
-	_veins()
-	rooms = [a, b]
-
+# --- Camp ------------------------------------------------------------------------------------
 
 func _build_camp() -> void:
+	LevelGeometry.floor_rect(self, Vector3(0, 0, 21), Vector2(22, 12))
+	LevelGeometry.room_walls(self, Vector3(0, 0, 21), Vector2(22, 12), {"n": [0.0]}, 5.0)
 	shops = {&"disk_shop": Shop.disk_shop(), &"chip_shop": Shop.chip_shop(),
 		&"armory": Shop.armory(), &"arms_dealer": Shop.arms_dealer()}
 	var stalls := [
@@ -127,18 +114,24 @@ func _build_camp() -> void:
 		vendors.append(v)
 
 
-func _near_vendor(p: Node3D) -> Vendor:
-	for v in vendors:
-		if v.in_range(p):
-			return v
-	return null
+func _nearest_interactable(p: Node3D) -> Interactable:
+	var best: Interactable = null
+	for n in get_tree().get_nodes_in_group("interactables"):
+		var i := n as Interactable
+		if i and i.in_range(p) and (best == null or
+				i.global_position.distance_to(p.global_position) < best.global_position.distance_to(p.global_position)):
+			best = i
+	return best
 
 
 func _prompt() -> String:
-	if menu.is_open() or not is_instance_valid(player):
+	if menu.is_open() or not is_instance_valid(player) or player.is_dead():
 		return ""
-	var v := _near_vendor(player)
-	return "F / A: talk to %s" % v.display_name if v else ""
+	var i := _nearest_interactable(player)
+	if i == null or i.prompt() == "":
+		return ""
+	var text := i.prompt()
+	return text if text.begins_with("Locked") else "F / A: " + text
 
 
 func _on_menu_requested(p: PlayerController) -> void:
@@ -147,69 +140,126 @@ func _on_menu_requested(p: PlayerController) -> void:
 
 
 func _on_interact(p: PlayerController) -> void:
-	var v := _near_vendor(p)
-	if v == null or menu.is_open() or p.is_dead():
+	if menu.is_open() or p.is_dead():
 		return
-	if v.vendor_id == &"shardkeeper":
-		GameMenus.open_shardkeeper(menu, p)
+	var i := _nearest_interactable(p)
+	if i == null:
+		return
+	if i is Vendor:
+		if i.vendor_id == &"shardkeeper":
+			GameMenus.open_shardkeeper(menu, p)
+		else:
+			GameMenus.open_shop(menu, p, shops[i.vendor_id])
 	else:
-		GameMenus.open_shop(menu, p, shops[v.vendor_id])
+		i.interact(p)
 
 
 func _on_gate_requested(p: PlayerController) -> void:
-	for r in rooms:
+	for r in dungeon.rooms:
 		if r.is_sealed():
 			hud.message("The ambush seal blocks the Gate Disk!", 3.0)
 			return
 	p.progress.inventory.take_disk(&"gate_disk")
+	_send_to_camp(p)
+	hud.message("The Gate Disk carries you back to camp. (The run is over; the Spire resets.)", 5.0)
+	build_dungeon()
+
+
+func _send_to_camp(p: PlayerController) -> void:
 	p.global_position = CAMP_SPAWN
 	p.velocity = Vector3.ZERO
 	rig.clear_frame()
 	rig.global_position = CAMP_SPAWN
-	hud.message("The Gate Disk carries you back to camp.", 4.0)
 
 
-func _room(id: StringName, center: Vector3, size: Vector2, doors: Dictionary, waves: Array) -> AmbushRoom:
-	var r := AmbushRoom.new()
-	r.room_id = id
-	r.size = size
-	r.doors = doors
-	r.waves = waves
-	r.zone_min = ZONE_MIN
-	r.zone_max = ZONE_MAX
-	r.mode = mode
-	r.rng.seed = rng.randi()
-	r.position = center
-	add_child(r)
-	r.sealed.connect(_on_room_sealed)
-	r.wave_started.connect(_on_wave_started)
-	r.cleared.connect(_on_room_cleared)
-	r.enemy_spawned.connect(_track_enemy)
-	return r
+# --- Dungeon ----------------------------------------------------------------------------------
+
+## (Re)builds the Drowned Spire for a fresh run.
+func build_dungeon() -> void:
+	if is_instance_valid(dungeon):
+		dungeon.run.abandon()
+		dungeon.queue_free()
+		for e in get_tree().get_nodes_in_group("enemies"):
+			e.remove_from_group("enemies")
+	dungeon = DrownedSpire.new()
+	dungeon.mode = mode
+	dungeon.rng.seed = rng.randi()
+	add_child(dungeon)
+	dungeon.room_sealed.connect(_on_room_sealed)
+	dungeon.room_cleared.connect(_on_room_cleared)
+	dungeon.enemy_spawned.connect(_track_enemy)
+	dungeon.chest_opened.connect(_on_chest_opened)
+	dungeon.shrine_used.connect(func(_p): hud.message("The shrine restores you. You'll return here if you fall.", 5.0))
+	dungeon.door_opened.connect(func(): hud.message("The Spire Key turns. The way north is open.", 4.0))
+	dungeon.run_started.connect(func(): hud.message("You enter the %s. The clock is running." % DrownedSpire.NAME, 4.0))
+	dungeon.portal_used.connect(_on_portal_used)
+	for r in dungeon.rooms + dungeon.triggers:
+		r.wave_started.connect(_on_wave_started)
+	hud.minimap.rects = [{"rect": CAMP_RECT, "kind": "camp", "seen": true}] + dungeon.map_rects
+	hud.boss = null
+
+
+func _timer_text() -> String:
+	if not is_instance_valid(dungeon):
+		return ""
+	var rec: Dictionary = progress.dungeon_records.get(DrownedSpire.ID, {})
+	var best := DungeonRun.format_time(rec.get("best_time", INF))
+	if dungeon.run.state == DungeonRun.State.RUNNING:
+		return "%s  %s\nBest %s" % [DrownedSpire.NAME, DungeonRun.format_time(dungeon.run.elapsed), best]
+	return "%s  ·  best %s" % [DrownedSpire.NAME, best]
 
 
 func _on_room_sealed(r: AmbushRoom) -> void:
-	hud.banner("Ambush!")
-	hud.message("The gates slam shut!", 3.0)
+	if not r.seals:
+		hud.message("Enemies drop from above!", 3.0)
+		return
+	match r.room_id:
+		&"sluice":
+			hud.banner("Sluiceguard")
+		&"boss":
+			hud.banner("The Spire Leviathan")
+		_:
+			hud.banner("Ambush!")
+			hud.message("The gates slam shut!", 3.0)
 	rig.frame_room(r.global_position, r.size)
+	get_tree().create_timer(2.0, false).timeout.connect(func(): hud.banner(""))
 
 
-func _on_wave_started(_r: AmbushRoom, i: int, total: int) -> void:
+func _on_wave_started(r: AmbushRoom, i: int, total: int) -> void:
 	wave += 1
-	hud.banner("")
-	hud.message("Wave %d / %d" % [i + 1, total], 3.0)
+	if r.seals and total > 1:
+		hud.message("Wave %d / %d" % [i + 1, total], 3.0)
 
 
-func _on_room_cleared(_r: AmbushRoom) -> void:
-	rig.clear_frame()
-	var left := rooms.filter(func(x): return x.logic.state != AmbushRoomState.State.CLEARED).size()
-	if left == 0:
-		hud.banner("All ambush rooms cleared!\nPress R to run it again.")
-	else:
+func _on_room_cleared(r: AmbushRoom) -> void:
+	if r.seals:
+		rig.clear_frame()
 		hud.message("Room cleared. The gates open.", 4.0)
 
 
-# --- Rewards ----------------------------------------------------------------------------
+func _on_chest_opened(chest: Chest, _p: PlayerController) -> void:
+	hud.message("The chest creaks open.", 3.0)
+	for d in loot.roll_drops(rng, "chest", Difficulty.enemy_level(DrownedSpire.ZONE_MIN, DrownedSpire.ZONE_MAX,
+			progress.level, mode), mode):
+		drop_item(chest.global_position + Vector3(1.2, 0, 0), LootFactory.make(rng, d, mode))
+
+
+func _on_portal_used(p: PlayerController) -> void:
+	last_result = dungeon.run.finish(progress)
+	runs_finished += 1
+	var line := "%s cleared in %s" % [DrownedSpire.NAME, DungeonRun.format_time(last_result.time)]
+	if last_result.first_clear:
+		line += "  ·  first clear!"
+	elif last_result.new_best:
+		line += "  ·  new best! (was %s)" % DungeonRun.format_time(last_result.previous_best)
+	hud.banner(line)
+	hud.message(line, 10.0)
+	get_tree().create_timer(4.0, false).timeout.connect(func(): hud.banner(""))
+	_send_to_camp(p)
+	build_dungeon.call_deferred()
+
+
+# --- Rewards ----------------------------------------------------------------------------------
 
 func _track_enemy(e: Enemy) -> void:
 	kinds_seen[e.kind] = true
@@ -217,7 +267,12 @@ func _track_enemy(e: Enemy) -> void:
 		e.died.connect(_on_enemy_died)
 	if not e.summoned.is_connected(_track_enemy):
 		e.summoned.connect(_track_enemy)
-	if e.variant != Enums.Variant.NORMAL:
+	if e.boss_rank != "":
+		hud.boss = e
+		if e is SpireLeviathan:
+			e.phase_changed.connect(func(ph): hud.message(
+				["", "", "The obelisk crackles. Find the blue tiles!", "The Leviathan calls the storm!"][ph], 5.0))
+	elif e.variant != Enums.Variant.NORMAL:
 		var traits := "" if e.traits.is_empty() else " (%s)" % EliteTraits.describe(e.traits)
 		hud.message("A %s %s appears!%s" % [Enums.VARIANT_NAMES[e.variant], e.kind, traits], 5.0)
 
@@ -236,7 +291,25 @@ func _on_enemy_died(who: Combatant) -> void:
 		player.popup_text("LEVEL UP", Color(0.5, 1.0, 0.5))
 	if e.variant >= Enums.Variant.ELITE:
 		progress.add_kill(&"elite" if e.variant == Enums.Variant.ELITE else &"super_elite")
-	for d in loot.roll_drops(rng, VariantRoller.drop_key(e.variant), e.level, mode):
+	var table := e.boss_rank if e.boss_rank != "" else VariantRoller.drop_key(e.variant)
+	var drops := loot.roll_drops(rng, table, e.level, mode)
+	match e.kind:
+		"Sluiceguard":
+			progress.add_kill(&"sluiceguard")
+			drop_item(e.global_position, {"type": "key", "item": &"spire_key", "name": "Spire Key",
+				"color": Color(0.6, 0.7, 1.0)})
+			hud.message("The Sluiceguard falls. Something glints where it stood.", 5.0)
+		"Spire Leviathan":
+			progress.add_kill(&"spire_leviathan")
+			# The first clear always gives an Epic or better.
+			if DungeonRun.is_first_clear(progress, DrownedSpire.ID) and not drops.is_empty():
+				drops[0] = LootRoller.bump(rng, drops[0], Enums.Rarity.EPIC)
+			drop_item(e.global_position, {"type": "material", "item": &"spire_core", "name": "Spire Core",
+				"color": Color(0.4, 0.9, 1.0)})
+			dungeon.open_portal()
+			hud.boss = null
+			hud.message("The Spire Leviathan sinks into the dark water. A portal opens.", 6.0)
+	for d in drops:
 		drop_item(e.global_position, LootFactory.make(rng, d, mode))
 
 
@@ -260,7 +333,7 @@ func _collect_shards(p: PlayerController, n: int) -> bool:
 	return true
 
 
-## Drops an item (from LootFactory.make) on the floor.
+## Drops an item (from LootFactory.make, or a key / material) on the floor.
 func drop_item(at: Vector3, item: Dictionary) -> Pickup:
 	return Pickup.spawn(self, at, Pickup.Kind.ITEM, 1, item, func(p): return _collect_item(p, item), rng)
 
@@ -280,23 +353,54 @@ func _collect_item(p: PlayerController, item: Dictionary) -> bool:
 		"disk":
 			inv.add_disk(item.item)
 			hud.message("Picked up %s" % item.name, 4.0)
+		"key":
+			if is_instance_valid(dungeon):
+				dungeon.run.add_key(item.item)
+			hud.message("Got the %s!" % item.name, 5.0)
+		"material":
+			inv.add_material(item.item)
+			hud.message("Got a %s (boss material)." % item.name, 6.0)
 	return true
 
 
+# --- Knock-out --------------------------------------------------------------------------------
+
 func _on_player_died(_who: Combatant) -> void:
+	if _respawning:
+		return
+	_respawning = true
 	player.statuses.active.clear()
 	var lost := Shardkeeper.ko_loss(progress.shards_carried)
 	progress.shards_carried -= lost
-	hud.banner("Knocked out!  Lost %d shards.\nPress R to restart." % lost)
+	var to_shrine := dungeon.run.state == DungeonRun.State.RUNNING and dungeon.run.checkpoint == &"shrine"
+	hud.banner("Knocked out!  Lost %d shards.\n%s" % [lost,
+		"Back to the shrine..." if to_shrine else "Back to camp. The Spire resets."])
+	get_tree().create_timer(RESPAWN_DELAY, false).timeout.connect(func(): _respawn(to_shrine))
 
 
-# --- Look ---------------------------------------------------------------------------------
+func _respawn(to_shrine: bool) -> void:
+	_respawning = false
+	hud.banner("")
+	player.revive()
+	hud.boss = null
+	if to_shrine:
+		dungeon.reset_unfinished_rooms()
+		player.global_position = dungeon.checkpoint_position()
+		player.velocity = Vector3.ZERO
+		rig.clear_frame()
+		rig.global_position = player.global_position
+	else:
+		_send_to_camp(player)
+		build_dungeon()
+
+
+# --- Look -------------------------------------------------------------------------------------
 
 func _build_environment() -> void:
 	var env := WorldEnvironment.new()
 	var e := Environment.new()
 	e.background_mode = Environment.BG_COLOR
-	e.background_color = Color(0.09, 0.11, 0.14)
+	e.background_color = Color(0.05, 0.08, 0.11)
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color = Color(0.55, 0.6, 0.7)
 	e.ambient_light_energy = 0.6
@@ -307,24 +411,5 @@ func _build_environment() -> void:
 	sun.rotation_degrees = Vector3(-55, -30, 0)
 	sun.shadow_enabled = true
 	sun.light_energy = 1.1
+	sun.directional_shadow_max_distance = 60.0
 	add_child(sun)
-
-
-## Aether veins: glowing strips on the floor for setting flavor.
-func _veins() -> void:
-	for i in 10:
-		var vein := MeshInstance3D.new()
-		var b := BoxMesh.new()
-		b.size = Vector3(0.15, 0.02, rng.randf_range(3, 7))
-		vein.mesh = b
-		var m := StandardMaterial3D.new()
-		m.albedo_color = Color(0.1, 0.5, 0.6)
-		m.emission_enabled = true
-		m.emission = Color(0.2, 0.8, 0.95)
-		m.emission_energy_multiplier = 0.6
-		vein.material_override = m
-		add_child(vein)
-		var in_b := i >= 5
-		vein.position = Vector3(rng.randf_range(-8, 8), 0.01,
-			rng.randf_range(-34, -18) if in_b else rng.randf_range(-7, 7))
-		vein.rotation.y = rng.randf() * PI

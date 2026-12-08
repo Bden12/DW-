@@ -59,7 +59,7 @@ func _physics_process(delta: float) -> void:
 			continue
 		var to := c.global_position - global_position
 		to.y = 0.0
-		if to.length() <= hit_radius + 0.45 * c.scale.x:
+		if to.length() <= hit_radius + c.hit_radius() - 0.05:
 			_hit[c.get_instance_id()] = true
 			if on_hit.is_valid():
 				on_hit.call(c)

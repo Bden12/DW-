@@ -7,6 +7,14 @@ var player: PlayerController
 var prompt_source: Callable
 var _prompt: Label
 var _quick: Label
+## The boss whose bar is shown at the top (mini-boss or boss), if any.
+var boss: Enemy
+## Returns the run timer line ("" = hide).
+var timer_source: Callable
+var minimap: Minimap
+var _boss_name: Label
+var _boss_bar: ProgressBar
+var _timer: Label
 var _stats: Label
 var _log: Label
 var _center: Label
@@ -23,6 +31,23 @@ func _ready() -> void:
 	help.text = "WASD move · J/Space/Click attack (hold to charge)\nK cast · U swap spell · Tab weapon · G relic\n1-4 disks · I bag · F talk · Q/E camera · R restart"
 	_prompt = _label(Vector2(640, 700), 24)
 	_quick = _label(Vector2(16, 840), 18)
+	minimap = Minimap.new()
+	minimap.position = Vector2(1336, 104)
+	minimap.size = Vector2(248, 248)
+	add_child(minimap)
+	_timer = _label(Vector2(1336, 358), 18)
+	_boss_name = _label(Vector2(500, 14), 22)
+	_boss_bar = ProgressBar.new()
+	_boss_bar.position = Vector2(500, 46)
+	_boss_bar.size = Vector2(600, 18)
+	_boss_bar.show_percentage = false
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = Color(0.85, 0.2, 0.2)
+	var back := StyleBoxFlat.new()
+	back.bg_color = Color(0.1, 0.1, 0.12, 0.85)
+	_boss_bar.add_theme_stylebox_override("fill", fill)
+	_boss_bar.add_theme_stylebox_override("background", back)
+	add_child(_boss_bar)
 
 
 func _label(pos: Vector2, size: int) -> Label:
@@ -72,6 +97,17 @@ func _process(delta: float) -> void:
 		t.display(Enums.WeaponType.SLASH), t.display(Enums.WeaponType.BLUNT), t.display(Enums.WeaponType.SHOT),
 		t.display(Enums.WeaponType.CAST), p.shards_carried, p.shards_banked, p.gold]
 	_prompt.text = prompt_source.call() if prompt_source.is_valid() else ""
+	_timer.text = timer_source.call() if timer_source.is_valid() else ""
+	var show_boss := is_instance_valid(boss) and not boss.is_dead()
+	_boss_bar.visible = show_boss
+	_boss_name.visible = show_boss
+	if show_boss:
+		_boss_bar.max_value = boss.max_hp
+		_boss_bar.value = boss.hp
+		var ph := ""
+		if boss is SpireLeviathan:
+			ph = "   ·   Phase %d" % boss.phase
+		_boss_name.text = "%s   Lv %d%s" % [boss.kind, boss.level, ph]
 	var slots: Array[String] = []
 	var inv := p.inventory
 	for i in inv.quick_slots.size():

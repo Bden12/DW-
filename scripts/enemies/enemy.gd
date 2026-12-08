@@ -25,6 +25,10 @@ var reward_mult: float = 1.0
 var dmg_mult: float = 1.0
 var windup_mult: float = 1.0
 var target: Combatant
+## "" for regular enemies, "mini_boss" or "boss" (also the drop table key).
+var boss_rank: String = ""
+## Patrols stand idle until a player comes this close (or hits them). 0 = always awake.
+var aggro_range: float = 0.0
 var rng := RandomNumberGenerator.new()
 
 var _state: State = State.MOVE
@@ -46,7 +50,7 @@ func setup(p_kind: String, p_level: int, p_variant: Enums.Variant, seed_value: i
 		rng.seed = seed_value
 	else:
 		rng.randomize()
-	var d: Dictionary = SliceContent.ENEMIES[p_kind]
+	var d: Dictionary = SliceContent.enemy_data(p_kind)
 	kind = p_kind
 	role = d.role
 	element = d.element
@@ -62,7 +66,8 @@ func setup(p_kind: String, p_level: int, p_variant: Enums.Variant, seed_value: i
 	at.defense *= m.def
 	at.spirit *= m.def
 	dmg_mult = m.dmg
-	reward_mult = m.reward
+	reward_mult = m.reward * d.get("reward", 1.0)
+	boss_rank = d.get("boss", "")
 	move_speed = d.speed
 	traits = EliteTraits.roll(rng, variant)
 	if has_trait(EliteTraits.Trait.WARDED):
@@ -176,7 +181,7 @@ func _physics_process(delta: float) -> void:
 	if _retarget <= 0.0 or not is_instance_valid(target) or target.is_dead():
 		_retarget = 1.0
 		target = _nearest_player()
-	if not is_instance_valid(target):
+	if not is_instance_valid(target) or _dormant():
 		velocity.x = 0.0
 		velocity.z = 0.0
 		move_and_slide()
@@ -216,6 +221,16 @@ func _physics_process(delta: float) -> void:
 			if _timer <= 0.0:
 				_state = State.MOVE
 	move_and_slide()
+
+
+func _dormant() -> bool:
+	if aggro_range <= 0.0:
+		return false
+	if global_position.distance_to(target.global_position) <= aggro_range or hp < max_hp:
+		aggro_range = 0.0
+		popup_text("!", Color(1.0, 0.85, 0.3))
+		return false
+	return true
 
 
 func _nearest_player() -> Combatant:

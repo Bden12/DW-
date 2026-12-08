@@ -40,8 +40,26 @@ Hard: breakable wall in the chest room → [Hidden Elite room]
 - **P2 (60%):** the obelisk charges and makes **safe zones**: rings of lightning leave only marked tiles safe.
 - **P3 (25%):** adds Stormwings, and the jets fire in alternating lanes.
 
+### Slice numbers (as built)
+| | |
+|---|---|
+| Zone level | 1–15, scaled to the player; the Sluiceguard room is +2 levels, the boss +3 |
+| Rooms | A and B 18×18 m (2 waves each), Sluiceguard 22×22 m, C 22×22 m (3 waves, forced Elite Rustcarapace), boss arena 32×32 m |
+| Path triggers | 2 open-floor ambushes on the long path (they don't seal) |
+| Patrols | 2 Gristlehops on the entrance path, dormant until you're within 8 m or hit them |
+| Chests | 2, each 2 rolls from the chest table (floor Common) |
+| Sluiceguard | base HP 1300 (+110/level), Water, melee; charge / floodgate / jets in turn; drops the key |
+| Spire Leviathan | base HP 3400 (+240/level), Water; attacks every 2.6 / 2.2 / 1.9 s by phase |
+| Lightning (P2+) | 5×5 grid of 6 m tiles, 4 safe tiles, 3.4 s warning, STR×4 damage; every 14–16 s |
+| Lanes (P3) | 5 lanes, alternating odd/even; 2 Stormwings every 18 s (at most 2 alive) |
+| First clear | one boss drop is raised to at least Epic, plus a Spire Core (boss material) |
+| KO | lose carried shards (as in camp), respawn after 2.5 s at the shrine (unfinished rooms reset) or at camp (dungeon resets, run abandoned) |
+| Portal | opens 9 m south of the obelisk; it arms once nobody is standing in it |
+
+Bot reference (smoke test, Lv ~9 with an Alpha axe, one Ember Bolt every 4 s): the Sluiceguard falls in about 15 s and the Leviathan in about 35 s. A person moving and dodging telegraphs should take two to three times as long.
+
 ## Camera
 - **High three-quarter view**: a pitch of about 55° down, a distance of about 14 m, following the player with slight lag. This matches the original's high, overhead feel.
 - **Yaw**: fixed per area by default, with snap rotation in 45° steps on the shoulder buttons. No free-orbit.
-- **Fixes to the original's complaints**: walls and props between the camera and the player **fade out**; a **minimap** (corner) plus a full map on pause that fills in as you explore; ambush rooms auto-frame so the whole room fits on screen.
+- **Fixes to the original's complaints**: walls and props between the camera and the player **fade out**; a **minimap** (corner; in the slice it rotates with the camera and reveals rooms within 7 m) plus a full map on pause that fills in as you explore; ambush rooms auto-frame so the whole room fits on screen.
 - **Zoom**: two levels (default and pulled back). Boss arenas use a wider fixed framing.

@@ -80,6 +80,7 @@ const DROP_TABLE := {
 	"super_elite": {"chance": 1.00, "rolls": 3, "floor": 2, "mults": {3: 4.0}},
 	"mini_boss":   {"chance": 1.00, "rolls": 2, "floor": 1, "mults": {}},
 	"boss":        {"chance": 1.00, "rolls": 3, "floor": 1, "mults": {}},
+	"chest":       {"chance": 1.00, "rolls": 2, "floor": 1, "mults": {}},
 }
 
 # --- Enemy variants (GDD 08) -----------------------------------------------------

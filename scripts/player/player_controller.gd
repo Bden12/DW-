@@ -296,7 +296,7 @@ func weapon_strike(enemy: Combatant, mult: float, can_block: bool = true) -> Dic
 func _in_arc(target: Node3D, reach: float, arc: float) -> bool:
 	var to := target.global_position - global_position
 	to.y = 0.0
-	if to.length() > reach + 0.5 * target.scale.x:
+	if to.length() > reach + (target as Combatant).hit_radius():
 		return false
 	if to.length() < 0.6 or arc >= 360.0:
 		return true
@@ -415,7 +415,7 @@ func cast(s: SpellDef) -> bool:
 				var enemy := e as Combatant
 				var to := enemy.global_position - center
 				to.y = 0.0
-				if enemy and not enemy.is_dead() and to.length() <= s.radius:
+				if enemy and not enemy.is_dead() and to.length() <= s.radius + enemy.hit_radius() - 0.5:
 					spell_strike(enemy, s)
 	return true
 
@@ -486,6 +486,16 @@ func _show_ring_at(center: Vector3, radius: float, color: Color) -> void:
 	tw.tween_property(ring, "scale", Vector3.ONE, 0.2)
 	tw.tween_property(mat, "albedo_color:a", 0.0, 0.45)
 	tw.chain().tween_callback(ring.queue_free)
+
+
+## Back on your feet after a knock-out: full HP and MP, no statuses.
+func revive() -> void:
+	hp = max_hp
+	caster.mp = caster.max_mp
+	statuses.active.clear()
+	barrier = 0.0
+	body_mesh.rotation.z = 0.0
+	velocity = Vector3.ZERO
 
 
 func _on_died() -> void:
