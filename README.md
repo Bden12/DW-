@@ -3,7 +3,7 @@
 An original action RPG that pays homage to the classic creature action RPGs of the mid-2000s. You play as a creature, master weapons by using them, evolve permanently, and push through ambush-filled dungeons, with endless difficulty in the endgame.
 
 - **Design doc:** [docs/gdd/](docs/gdd/README.md)
-- **Engine:** Godot 4 (GDScript). The vertical slice (steps 1–12) is playable end to end.
+- **Engine:** Godot 4 (GDScript). The vertical slice (steps 1–13) is playable end to end.
 - **Art direction and creature design sheets:** [docs/art/](docs/art/README.md)
 
 All names, creatures, places and assets in this project are original.
@@ -22,7 +22,9 @@ All names, creatures, places and assets in this project are original.
 
    **If you go down** you lose part of your carried shards, then wake 2.5 s later at the last shrine you rested at (unfinished rooms reset), or back at camp if you haven't rested yet (the dungeon resets). A Gate Disk also takes you to camp and ends the run, but not while a room is sealed.
 
-![The Drowned Spire from above](docs/screenshots/s11-overview.png)
+![The Drowned Spire from above](docs/screenshots/s13-overview.png)
+
+![Ambush B](docs/screenshots/s13-ambush.png)
 
 ![Spire Leviathan, phase 1, lightning tiles](docs/screenshots/s7-leviathan.png)
 

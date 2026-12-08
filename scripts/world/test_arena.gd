@@ -530,6 +530,16 @@ func _build_environment() -> void:
 	e.ambient_light_color = Color(0.55, 0.6, 0.7)
 	e.ambient_light_energy = 0.6
 	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	# Step 13: a low teal haze so the far spire fades into the water, and a soft glow on emissive
+	# aether (crystals, runes, veins). Glow needs the Forward+ / Mobile renderer.
+	e.fog_enabled = true
+	e.fog_light_color = Color(0.07, 0.13, 0.17)
+	e.fog_density = 0.006
+	e.fog_sky_affect = 0.0
+	e.glow_enabled = true
+	e.glow_intensity = 0.55
+	e.glow_bloom = 0.05
+	e.glow_hdr_threshold = 1.0
 	env.environment = e
 	add_child(env)
 	var sun := DirectionalLight3D.new()

@@ -114,7 +114,9 @@ Hit flashes are handled by code: white albedo on stand-ins, a white overlay on i
 
 The Leviathan's coil segments stay procedural (`ModelLibrary.coil_segment`) until a segment model is designed.
 
-## 6. Environment notes (for the next art pass)
+## 6. Environment notes
+
+Built in step 13 for the Drowned Spire (see [GDD 09, The look](../gdd/09-world-dungeons.md#the-look-step-13)). The camp notes below are still to do.
 
 - **Floors:** worn flagstone in desaturated green-grey. Keep the floors low-contrast so red and blue telegraphs pop.
 - **Walls:** dark stone with moss on top edges. Aether veins (thin emissive lines) lead toward exits and objectives.

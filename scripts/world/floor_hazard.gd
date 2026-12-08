@@ -327,7 +327,7 @@ func _build_visual() -> void:
 		Kind.MIRE:
 			_panel = _slab(Vector3(size.x, 0.04, size.y), Color(0.2, 0.22, 0.1), 0.03)
 			_mat = _panel.material_override
-			_mat.roughness = 0.2
+			_mat.roughness = 0.6
 			for i in 5:
 				var bub := MeshInstance3D.new()
 				var sph := SphereMesh.new()

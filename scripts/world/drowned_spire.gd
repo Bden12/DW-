@@ -86,6 +86,22 @@ const PATROLS := ["Mirebulb", "Gristlehop", "Gristlehop"]
 const BOSS_CENTER := Vector3(-2.5, 0, -162.5)
 const BOSS_SIZE := Vector2(30, 30)
 const HIDDEN_CENTER := Vector3(-65, 0, -40)
+## The look (step 13, DungeonDressing): drowned grey-green stone, blue aether, coral and weed.
+const DRESSING := {
+	"floor": Color(0.25, 0.3, 0.27), "room_floor": Color(0.3, 0.34, 0.31),
+	"wall": Color(0.3, 0.31, 0.35), "trim": Color(0.28, 0.29, 0.32),
+	"moss": Color(0.17, 0.27, 0.16), "vein": Color(0.3, 0.65, 1.0),
+	"water_deep": Color(0.03, 0.11, 0.15), "water_shallow": Color(0.07, 0.24, 0.26),
+	"puddle": Color(0.08, 0.16, 0.17), "weed": Color(0.16, 0.3, 0.14),
+	"coral": [Color(0.85, 0.45, 0.45), Color(0.9, 0.62, 0.4), Color(0.35, 0.7, 0.65), Color(0.7, 0.5, 0.75)],
+	"corner_props": ["crystals", "coral", "coral", "rubble", "column"],
+	"room_light": Color(0.55, 0.75, 0.9), "room_light_energy": 1.1,
+	## Shrine rooms glow warm, the boss arena cold.
+	"room_lights": {"r": Color(1.0, 0.8, 0.55), "q": Color(1.0, 0.8, 0.55), "L": Color(0.45, 0.6, 1.0)},
+	## Rooms kept clear of props (the boss arena's floor is its lightning grid).
+	"bare_rooms": "L",
+	"weed_share": 0.2, "sconce_share": 0.1, "rubble_share": 0.1, "ruin_share": 0.09,
+}
 
 var mode: Enums.Mode = Enums.Mode.NORMAL
 var rng := RandomNumberGenerator.new()
@@ -109,6 +125,7 @@ var shortcut_lever: Lever
 var hidden_wall: BreakableWall
 var hidden_room: AmbushRoom
 var portal: ReturnPortal
+var dressing: DungeonDressing
 ## Floor hazards (step 12): shock panels, geyser vents and mire, on corridors and in rooms.
 var hazards: Array[FloorHazard] = []
 ## Minimap shapes: {"rect": Rect2 (x, z, width, depth), "kind": String, "seen": bool}
@@ -213,7 +230,8 @@ func _build() -> void:
 	])
 	var cc := layout.room_center("C")
 	for off in [Vector3(-6, 1.5, 4), Vector3(6, 1.5, -4)]:
-		LevelGeometry.box(self, cc + off, Vector3(1.6, 3, 1.6), Color(0.42, 0.4, 0.45))
+		LevelGeometry.box(self, cc + off, Vector3(1.6, 3, 1.6), Color(0.42, 0.4, 0.45),
+			EnvMaterials.stone_wall(DRESSING.trim, DRESSING.moss, DRESSING.vein, 3.0, 0.08))
 	# The shortcut: a barred gate on the way back to the hub, its lever on the far (north) side.
 	var z_cell: Vector2i = layout.find("Z")[0]
 	shortcut_gate = _gate("Z", "Shortcut")
@@ -234,24 +252,45 @@ func _build() -> void:
 		rooms.append(hidden_room)
 	var bb := layout.bounds().grow(30.0)
 	_water(Vector3(bb.get_center().x, 0, bb.get_center().y), bb.size)
+	dressing = DungeonDressing.build(self, layout, DRESSING, _keep_clear(), hash(ID) + int(mode))
+
+
+## Points the dressing keeps props away from: anything you need to see or reach.
+func _keep_clear() -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for h in hazards:
+		out.append(h.position)
+	for n in chests + [shrine, shrine2, key_door, floodgate, shortcut_gate, floodgate_lever, shortcut_lever]:
+		out.append(n.position)
+	if hidden_wall:
+		out.append(hidden_wall.position)
+	for t in triggers:
+		out.append(t.position)
+	out.append(layout.room_center("L"))
+	return out
 
 
 ## Floors, merged walls and corner pillars from the text map, plus the step onto the camp.
 func _build_geometry() -> void:
-	var room_floor := LevelGeometry.FLOOR_COLOR.lightened(0.12)
+	var room_floor := EnvMaterials.flagstone(DRESSING.room_floor, DRESSING.moss, 0.35)
+	var path_floor := EnvMaterials.flagstone(DRESSING.floor, DRESSING.moss, 0.6)
+	var wall := EnvMaterials.stone_wall(DRESSING.wall, DRESSING.moss, DRESSING.vein, LevelGeometry.WALL_HEIGHT)
 	for f in layout.floor_runs(true):
-		LevelGeometry.floor_rect(self, f[0], f[1], room_floor)
+		LevelGeometry.floor_rect(self, f[0], f[1], LevelGeometry.FLOOR_COLOR, room_floor)
 	for f in layout.floor_runs(false):
-		LevelGeometry.floor_rect(self, f[0], f[1])
+		LevelGeometry.floor_rect(self, f[0], f[1], LevelGeometry.FLOOR_COLOR, path_floor)
 		var cell := layout.cell_of(f[0])
 		if f[1].x <= TileLayout.CELL and layout.at(cell.x, cell.y) == "W":
 			continue   # the cracked wall's passage shows on the map once it breaks
 		_map_rect(f[0], f[1], "path")
 	for w in layout.wall_runs(LevelGeometry.WALL_HEIGHT, LevelGeometry.WALL_THICK) \
 			+ layout.pillars(LevelGeometry.WALL_HEIGHT, LevelGeometry.WALL_THICK):
-		LevelGeometry.box(self, w[0], w[1], LevelGeometry.WALL_COLOR)
+		LevelGeometry.box(self, w[0], w[1], LevelGeometry.WALL_COLOR, wall)
 	var e: Vector3 = layout.center_v(layout.find("E")[0])
 	LevelGeometry.corridor(self, Vector3(e.x, 0, e.z + TileLayout.CELL * 0.5), Vector3(e.x, 0, 15.5), TileLayout.CELL)
+	for n in get_children().slice(-3):   # the step onto the camp: same stone
+		if n is StaticBody3D:
+			n.get_child(0).material_override = path_floor if n.position.y < 0.0 else wall
 
 
 ## The hazards marked on MAP, plus a few inside rooms: geyser vents in Ambush B and charged
@@ -478,10 +517,7 @@ func _water(center: Vector3, size: Vector2) -> void:
 	var plane := PlaneMesh.new()
 	plane.size = size
 	m.mesh = plane
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.05, 0.16, 0.22)
-	mat.roughness = 0.15
-	m.material_override = mat
+	m.material_override = EnvMaterials.water(DRESSING.water_deep, DRESSING.water_shallow)
 	m.position = center + Vector3(0, -0.6, 0)
 	add_child(m)
 

@@ -30,7 +30,7 @@ Each dungeon stores the **best clear time** and the **highest mode cleared** for
 ### Slice dungeon: Drowned Spire (a labyrinth; target 20–30 min on a first run)
 Step 11 rebuilt it from a straight line into a winding, branching maze, about 155 × 195 m. It's written as a text map in `scripts/world/drowned_spire.gd` (`MAP`, one character per 5 m cell), so the layout is data: floors, walls, room shapes and doorways are all worked out from it (`TileLayout`).
 
-![The Drowned Spire from above (Hard layout)](../screenshots/s11-overview.png)
+![The Drowned Spire from above](../screenshots/s13-overview.png)
 
 ```
 [Entrance]─winding path (3 patrols)─[Ambush A]─┬─west─[chest room]┄┄(Hard: cracked wall)┄┄[Hidden Elite room]
@@ -71,7 +71,28 @@ Hazard damage is a share of max HP and ignores Defense and Spirit (you can't out
 
 ![Mire on the east branch, on the way to Ambush B](../screenshots/s12-maze.png)
 
-**Boss, the Spire Leviathan** (Water/Thunder serpent coiled around an aether obelisk), with 3 phases:
+### The look (step 13)
+The Spire is dressed rather than grey boxes, by `DungeonDressing` (`scripts/world/dungeon_dressing.gd`). It reads the same text map, so any future dungeon gets the same treatment by passing its own theme: a dictionary of colours and prop choices (`DrownedSpire.DRESSING`).
+
+- **Surfaces** (shaders in `scripts/visuals/shaders/`, laid out in world space so pieces line up):
+  - **Floors:** staggered flagstones with soft grout, cracks, moss patches and glossy wet spots. Kept low-contrast so telegraphs pop.
+  - **Walls:** dark ashlar blocks with a wet tide line at the foot, moss on top, and the odd aether vein glowing in the mortar.
+  - **Water:** slow, rippling dark teal.
+- **Walls:** capstones on every wall, pilasters along room walls, and taller door posts either side of every room doorway, each with a glowing blue rune facing the way through.
+- **Rooms:** a cluster in each corner (aether crystals with their own light, coral, rubble or a snapped column) and puddles along the walls. Each room has a soft light: warm in the two shrine rooms, cold in the boss arena.
+- **Corridors:** weed hanging over the walls, crystal sconces (some lit) and loose rubble.
+- **Outside:** ruin stubs and rocks standing in the water around the spire.
+- **Atmosphere:** a low teal haze, and a soft glow on emissive aether (glow needs the Forward+ renderer).
+
+**Rules.** Dressing is purely visual: there's no collision in it, so it can't block a path, a spawn or a fight. Props keep at least 2.2 m from anything you need to see or reach (hazards, chests, shrines, levers, gates, ambush triggers). The boss arena's floor stays bare because it's the lightning grid. The dressing is seeded, so the Spire looks the same every visit. Repeated pieces are batched into MultiMeshes, so the whole dressing is about 55 nodes, 30 of them lights, for roughly 950 pieces.
+
+![Ambush B, dressed](../screenshots/s13-ambush.png)
+
+![A corridor bend: weed, a crystal sconce, rubble and mire](../screenshots/s13-maze.png)
+
+![The Sluiceguard's room](../screenshots/s13-sluice.png)
+
+ (Water/Thunder serpent coiled around an aether obelisk), with 3 phases:
 - **P1:** tail sweep (cone), water jet (line), surfacing slam (circles that follow you).
 - **P2 (60%):** the obelisk charges and makes **safe zones**: rings of lightning leave only marked tiles safe.
 - **P3 (25%):** adds Stormwings, and the jets fire in alternating lanes.

@@ -7,14 +7,16 @@ const FLOOR_COLOR := Color(0.27, 0.33, 0.25)
 const WALL_COLOR := Color(0.35, 0.33, 0.3)
 
 
-static func box(parent: Node, pos: Vector3, size: Vector3, color: Color) -> StaticBody3D:
+static func box(parent: Node, pos: Vector3, size: Vector3, color: Color, mat: Material = null) -> StaticBody3D:
 	var body := StaticBody3D.new()
 	var mesh := MeshInstance3D.new()
 	var bm := BoxMesh.new()
 	bm.size = size
 	mesh.mesh = bm
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = color
+	if mat == null:
+		var flat := StandardMaterial3D.new()
+		flat.albedo_color = color
+		mat = flat
 	mesh.material_override = mat
 	body.add_child(mesh)
 	var cs := CollisionShape3D.new()
@@ -27,8 +29,9 @@ static func box(parent: Node, pos: Vector3, size: Vector3, color: Color) -> Stat
 	return body
 
 
-static func floor_rect(parent: Node, center: Vector3, size: Vector2, color: Color = FLOOR_COLOR) -> StaticBody3D:
-	return box(parent, Vector3(center.x, -0.5, center.z), Vector3(size.x, 1.0, size.y), color)
+static func floor_rect(parent: Node, center: Vector3, size: Vector2, color: Color = FLOOR_COLOR,
+		mat: Material = null) -> StaticBody3D:
+	return box(parent, Vector3(center.x, -0.5, center.z), Vector3(size.x, 1.0, size.y), color, mat)
 
 
 ## Walls around a rectangle. openings: {"n": [x_offset, ...], "s": [...], "e": [z_offset, ...], "w": [...]}

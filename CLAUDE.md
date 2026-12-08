@@ -10,6 +10,8 @@ action RPG without using its IP. The design doc is `docs/gdd/` (start at `docs/g
   are planned), follow its rules (warn before hurting, share of max HP cut by the matching
   resistance, players only, teach then combine) and its new-dungeon checklist.
 - Dungeons are text maps built by `TileLayout` (see `scripts/world/drowned_spire.gd`).
+- **Every dungeon is dressed** with `DungeonDressing` and its own theme dictionary (see
+  `DrownedSpire.DRESSING`): no collision in dressing, props keep clear of objectives and hazards.
 - Colours: red means danger, blue means safe/friendly (`docs/art/README.md`).
 
 ## Checks
