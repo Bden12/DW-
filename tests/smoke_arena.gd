@@ -1,11 +1,14 @@
 extends SceneTree
 ## Headless gameplay smoke test of the whole slice loop:
 ##   camp     — shop (armor, chip, disk), equip, socket, open every menu
+##   field    — cross Saltmere Flats (step 15): talk to the Scout, fight all four packs, open both
+##              chests, harvest the three aether blooms, set off the pass ambush, attune the
+##              waystone, enter the Spire's gate
 ##   dungeon  — run the Drowned Spire labyrinth with grid pathfinding: patrols, Ambush A, chest room,
 ##              path ambush, Ambush B, side ambush, the floodgate lever, the hub shrine, Sluiceguard
 ##              (key), treasure dead end, key door, path ambushes, Ambush C, the shortcut lever,
 ##              the second shrine, the Spire Leviathan, return portal
-##   disks    — HP Disk, Gate Disk, a Shardkeeper stat
+##   disks    — HP Disk, Gate Disk, a Shardkeeper stat; the waystones there and back
 ##   then deterministic checks: Leviathan lightning (danger vs. safe tile), knock-out respawn at
 ##   the shrine, Hexlantern ward, Super Elite summons, Volatile.
 ##   forge    — the first clear's Prime Longblade is fed to +3 at the Forge; its slash wave fires
@@ -84,6 +87,25 @@ var _detour := 0.0
 var _item_chase := {}
 var _last_chased := 0
 var unreachable_items := 0
+
+# Saltmere Flats (step 15)
+var _field: SaltmereFlats
+var _field_id := 0
+var _field_route: Array = []
+var _fwp := 0
+var scout_spoke := false
+var field_chests := 0
+var blooms_harvested := 0
+var bloom_shards := 0
+var pass_ambush := false
+var waystone_attuned := false
+var field_map_share := 0.0
+var field_outdoor_light := false
+var dungeon_gloom := false
+var field_rebuilt := false
+var waystone_out := false
+var waystone_home := false
+var _field_packs_down := 0
 
 # Camp, loot, disks
 var shopped := false
@@ -174,6 +196,7 @@ func _process(delta: float) -> bool:
 		player.hp = 1.0e9
 	match phase:
 		"camp": _camp_phase(player)
+		"field": _field_phase(player)
 		"dungeon": _dungeon_phase(player)
 		"disks": _disk_phase(player)
 		"lightning": _lightning_phase(player)
@@ -252,6 +275,17 @@ func _camp_phase(player: PlayerController) -> void:
 	GameMenus.open_shardkeeper(m, player)
 	m.close()
 	menus_built = n >= 7 and not arena.get_tree().paused
+	_field = arena.field
+	_field_id = _field.get_instance_id()
+	_field_route = _field.route()
+	_field.npc_spoke.connect(func(_n, _t): scout_spoke = true)
+	_field.chest_opened.connect(func(_c, _p): field_chests += 1)
+	_field.bloom_harvested.connect(func(_b, _p, n):
+		blooms_harvested += 1
+		bloom_shards += n)
+	_field.waystone_attuned.connect(func(_s, _p): waystone_attuned = true)
+	for t in _field.triggers:
+		t.sealed.connect(func(_r): pass_ambush = true)
 	_first_dungeon = arena.dungeon
 	_route = _first_dungeon.route()
 	_first_dungeon.chest_opened.connect(func(_c, _p): chests_opened += 1)
@@ -264,7 +298,7 @@ func _camp_phase(player: PlayerController) -> void:
 	_first_dungeon.trial_finished.connect(func(won): trial_result = "won" if won else "lost")
 	for t in _first_dungeon.triggers:
 		t.sealed.connect(func(_r): path_ambushes += 1)
-	next_phase("dungeon")
+	next_phase("field")
 
 
 func get_process_delta_time_safe() -> float:
@@ -276,6 +310,59 @@ func _entry(shop: Shop, item_name: String) -> Dictionary:
 		if e.name == item_name:
 			return e
 	return {}
+
+
+# --- Saltmere Flats ----------------------------------------------------------------------------
+
+func _field_phase(player: PlayerController) -> void:
+	var f := _field
+	if arena.zone == "field" and arena.outdoor > 0.99:
+		field_outdoor_light = true
+	_cycle_weapons(player)
+	var nearest := _nearest_enemy(player, 22.0)
+	if nearest:
+		_fight(player, nearest)
+		return
+	var item := _nearest_item(player, 16.0)
+	if item:
+		_item_chase[item.get_instance_id()] = _item_chase.get(item.get_instance_id(), 0.0) + _last_delta
+		_walk_to(player, item.global_position)
+		return
+	if _fwp >= _field_route.size():
+		field_map_share = arena.hud.minimap.explored_share(f.bounds())
+		_field_packs_down = f.pack_enemies.filter(func(e): return not is_instance_valid(e) or e.is_dead()).size()
+		print("field: packs %d/%d down, chests %d, blooms %d (+%d shards), map %.2f" % [
+			f.pack_enemies.filter(func(e): return not is_instance_valid(e) or e.is_dead()).size(),
+			f.pack_enemies.size(), field_chests, blooms_harvested, bloom_shards, field_map_share])
+		next_phase("dungeon")
+		return
+	var wp: Dictionary = _field_route[_fwp]
+	if _flat_dist(player.global_position, wp.at) > 0.8:
+		_walk_to(player, wp.at)
+		return
+	match wp.get("action", ""):
+		"talk":
+			f.npcs[0].interact(player)
+		"pack":
+			# Wait here until this pack is down (the fight code above does the work).
+			for e in f.pack_enemies:
+				if is_instance_valid(e) and not e.is_dead() and _flat_dist(e.global_position, wp.at) < 14.0:
+					_fight(player, e)
+					return
+		"chests":
+			for c in f.chests:
+				if not c.opened and _flat_dist(c.global_position, wp.at) < 6.0:
+					player.global_position = c.global_position + Vector3(0, 0.1, 1.4)
+					c.interact(player)
+					return
+		"bloom":
+			for b in f.blooms:
+				if not b.harvested_already and _flat_dist(b.global_position, wp.at) < 4.0:
+					b.interact(player)
+		"waystone":
+			if not arena.progress.quests_done.has(SaltmereFlats.WAYSTONE_ID):
+				f.waystone.interact(player)
+	_fwp += 1
 
 
 # --- The Drowned Spire ---------------------------------------------------------------------------
@@ -298,6 +385,8 @@ func _dungeon_phase(player: PlayerController) -> void:
 		for i in range(1, _map_samples.size()):
 			rising = rising and _map_samples[i] >= _map_samples[i - 1]
 		map_grew_gradually = distinct.size() >= 5 and rising
+		field_rebuilt = is_instance_valid(arena.field) and arena.field.get_instance_id() != _field_id \
+			and arena.field.pack_enemies.all(func(e): return not e.is_dead())
 		print("map share over the run: ", _map_samples.map(func(v): return snappedf(v, 0.01)))
 		next_phase("disks")
 		return
@@ -316,7 +405,9 @@ func _dungeon_phase(player: PlayerController) -> void:
 		shrine2_checkpoint = true
 	floodgate_opened = floodgate_opened or d.floodgate.is_open
 	shortcut_opened = shortcut_opened or d.shortcut_gate.is_open
-	explored = arena.hud.minimap.explored_share()
+	explored = arena.hud.minimap.explored_share(d.layout.bounds())
+	if player.global_position.z < -20.0 and arena.outdoor < 0.02:
+		dungeon_gloom = true
 	if phase_frame == 30:
 		map_at_start = explored
 	if phase_frame % 600 == 0:
@@ -442,11 +533,17 @@ func _nearest_item(player: Node3D, within: float) -> Pickup:
 	var best: Pickup = null
 	for n in arena.get_children():
 		if n is Pickup and n.kind == Pickup.Kind.ITEM and not n.is_queued_for_deletion() \
-				and _item_chase.get(n.get_instance_id(), 0.0) < 6.0:
+				and _item_chase.get(n.get_instance_id(), 0.0) < 6.0 \
+				and not (n.loot.get("type", "") == "gear" and _bag_full(player)):
 			var dist := _flat_dist(n.global_position, player.global_position)
 			if dist <= within and (best == null or dist < _flat_dist(best.global_position, player.global_position)):
 				best = n
 	return best
+
+
+## A full bag refuses gear (the field's extra loot can fill it); the bot leaves it lying.
+func _bag_full(player: Node3D) -> bool:
+	return (player as PlayerController).progress.inventory.gear.size() >= Tuning.BAG_SIZE
 
 
 func _flat_dist(a: Vector3, b: Vector3) -> float:
@@ -454,7 +551,8 @@ func _flat_dist(a: Vector3, b: Vector3) -> float:
 
 
 ## Walking: inside the Spire it follows DrownedSpire.nav_path (grid pathfinding round walls and
-## shut gates, refreshed twice a second); outside it (camp) it walks straight.
+## shut gates, refreshed twice a second), in Saltmere Flats the field's nav_path; in camp it lines
+## up with the gate and walks out.
 func _walk_to(player: Node3D, p: Vector3) -> void:
 	var pos := player.global_position
 	var target := p
@@ -469,10 +567,29 @@ func _walk_to(player: Node3D, p: Vector3) -> void:
 			_nav.pop_front()
 		if not _nav.is_empty():
 			target = _nav[0]
-	elif d and d.layout and d.layout.bounds().has_point(Vector2(p.x, p.z)):
-		# Still in camp, heading into the Spire: make for the entrance first.
-		var e: Vector3 = d.layout.center_v(d.layout.find("E")[0])
-		target = e if absf(pos.x - e.x) > 0.5 or pos.z > e.z + 6.0 else e + Vector3(0, 0, -3)
+	elif is_instance_valid(arena.field) and arena.field.contains(pos):
+		var f: SaltmereFlats = arena.field
+		var goal := p
+		if d and d.layout and d.layout.bounds().has_point(Vector2(p.x, p.z)):
+			# Heading into the Spire: make for the gate, then step through it.
+			var e := f.layout.center_v(f.layout.find("E")[0])
+			goal = e + Vector3(0, 0, -4) if _flat_dist(pos, e) <= 1.0 or (pos.z < e.z and absf(pos.x - e.x) < 1.5) else e
+		if not f.contains(goal):
+			target = goal
+		else:
+			_nav_clock -= _last_delta
+			if _nav_clock <= 0.0 or _nav_goal.distance_to(goal) > 1.0 or _nav.is_empty():
+				_nav = f.nav_path(pos, goal)
+				_nav_goal = goal
+				_nav_clock = 0.5
+			while _nav.size() > 1 and _flat_dist(pos, _nav[0]) < 0.6:
+				_nav.pop_front()
+			if not _nav.is_empty():
+				target = _nav[0]
+	elif not arena.CAMP_RECT.has_point(Vector2(p.x, p.z)) and arena.CAMP_RECT.grow(1.0).has_point(Vector2(pos.x, pos.z)):
+		# In camp, heading out: line up with the gate, then walk north through it.
+		var c: Vector3 = arena.field.layout.center_v(arena.field.layout.find("C")[0]) if is_instance_valid(arena.field) else p
+		target = Vector3(c.x, 0, pos.z) if absf(pos.x - c.x) > 0.5 else c
 	var to := target - pos
 	to.y = 0
 	# Stuck on a pillar? Sidestep for a moment.
@@ -533,6 +650,12 @@ func _disk_phase(player: PlayerController) -> void:
 		var before := p.bought_stats.strength
 		p.shards_carried = maxi(p.shards_carried, 100)
 		stat_bought = Shardkeeper.buy_stat(p, Enums.Stat.STR) and p.bought_stats.strength == before + 1
+		# Waystones: the camp's stone carries you to the Spire's gate, the gate's stone back.
+		player.global_position = arena.CAMP_SPAWN
+		arena.camp_waystone.interact(player)
+		waystone_out = _flat_dist(player.global_position, arena.field.waystone.global_position) < 4.0
+		arena.field.waystone.interact(player)
+		waystone_home = player.global_position.distance_to(arena.CAMP_SPAWN) < 1.0
 		next_phase("lightning")
 
 
@@ -695,7 +818,16 @@ func _forge_phase(player: PlayerController) -> void:
 			_prime = SliceContent.prime_longblade()
 			inv.add_gear(_prime)
 			inv.add_material(Tuning.PRIME_MATERIAL)
-		# Real drops won't cover +3 in one run, so top up the fodder.
+		# Real drops won't cover +3 in one run, so top up the fodder (making room in the bag first:
+		# drop the cheapest spare gear, as a player would sell it).
+		while inv.gear.size() > Tuning.BAG_SIZE - 4:
+			var junk: GearItem = null
+			for g in inv.gear:
+				if not g.prime and not p.equipment.is_equipped(g) and (junk == null or g.rarity < junk.rarity):
+					junk = g
+			if junk == null:
+				break
+			inv.gear.erase(junk)
 		for i in 4:
 			inv.add_gear(GearItem.of_weapon(SliceContent.weapon("Greatblade", Enums.Grade.GAMMA), Enums.Rarity.LEGENDARY))
 		GameMenus.open_forge(arena.menu, player)
@@ -891,11 +1023,21 @@ func _report() -> void:
 		"first clear recorded": p.dungeon_records.has(DrownedSpire.ID) and run_record.get("first_clear", false),
 		"spire rebuilt for the next run": dungeon_rebuilt,
 		"all 5 kinds + both bosses met": kinds_seen_ok(),
-		"16 waves fought (11 room waves + 3 path ambushes + 2 trial waves)": waves_in_run == 16,
+		"17 waves fought (11 room waves + 3 path ambushes + 2 trial waves + the field's pass)": waves_in_run == 17,
 		"all 3 secret walls found": secrets_found == 3,
 		"the Trial of the Tide finished": trial_result != "",
 		"the Trial of Sparks prize opened": sparks_opened,
 		"map started mostly dark": map_at_start < 0.15,
+		"field: scout talked": scout_spoke,
+		"field: all 4 packs beaten": _field_packs_down == 10,
+		"field: both chests opened": field_chests == 2,
+		"field: 3 aether blooms harvested": blooms_harvested == 3 and bloom_shards >= 45,
+		"field: pass ambush dropped in": pass_ambush,
+		"field: waystone attuned": waystone_attuned,
+		"field: map uncovered": field_map_share >= 0.5,
+		"field: outdoor light, spire gloom": field_outdoor_light and dungeon_gloom,
+		"field: rebuilt after the run": field_rebuilt,
+		"waystone: camp to the gate and back": waystone_out and waystone_home,
 		"map uncovered step by step": map_grew_gradually,
 		"3 path ambushes dropped in": path_ambushes == 3,
 		"gates closed while sealed": saw_sealed_gates,

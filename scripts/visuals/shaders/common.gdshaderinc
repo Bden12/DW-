@@ -16,3 +16,9 @@ float vnoise(vec2 p) {
 float fbm(vec2 p) {
 	return vnoise(p) * 0.55 + vnoise(p * 2.13) * 0.28 + vnoise(p * 4.7) * 0.17;
 }
+
+// Slow cloud shadows drifting over outdoor ground (field areas): 1 = full sun, lower = shade.
+float cloud_shade(vec2 xz, float t) {
+	float n = fbm(xz * 0.018 + vec2(t * 0.012, t * 0.007));
+	return mix(1.0, 0.72, smoothstep(0.5, 0.68, n));
+}

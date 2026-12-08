@@ -9,9 +9,71 @@ Hub Town (safe) ── Overworld region ── Dungeon entrances
      └─ Shops, Shardkeeper, Forge, Evolution Shrine, Quest Board
 ```
 - **Hub town**: shops, the Shardkeeper, the Forge, the Evolution Shrine, quest givers, mode select (once unlocked) and a training yard (no tech gain).
-- **Overworld**: open regions with light enemy patrols, gathering spots, side-quest NPCs and dungeon entrances. Each region has a level band.
+- **Overworld**: open regions with light enemy patrols, gathering spots, side-quest NPCs and dungeon entrances. Each region has a level band. In the homage, a region's open country is a **field area** (a canyon pass, a desert, a valley) that you walk through to reach its dungeons; ours work the same way (below).
 - **Dungeons** are where the game lives (below).
 - **Unlocks**: dungeons open through story clears, keys from bosses, side quests and mode progression. New regions open when a region's last dungeon is cleared.
+
+## Field areas (step 15)
+The homage splits each region into an outdoor **field area** and the dungeons it leads to: you leave town, cross open country with roaming enemies to the dungeon's mouth, and go in. Its fields are canyon passes and valleys walled by rock, opening into wider ground, with the same high camera as the dungeons. Ours copy that shape:
+
+- **A valley between cliffs.** The walkable ground winds between rock walls and opens into meadows. Cliffs facing the camera (open ground just north of them) are **low lips** (1.6–2.4 m), so they never hide you; cliffs behind and beside are tall (3.8–8 m, taller the further from the path) with trees on top.
+- **A track to follow.** A worn dirt track runs from the camp gate to the dungeon's gate. Branches off it lead to chests, gathering spots and packs.
+- **Something to cross.** A river runs right across the field, and the only crossing is a plank bridge, so the route funnels through one spot.
+- **Packs, not patrols.** Enemies roam in packs of 2–3 that amble about until you come within 7.5 m or hit one. Then the whole pack (anything within 9 m) wakes and fights together. Packs, chests and gathering spots come back each time you set out from camp. Field enemies sit in a lower level band than the dungeon's.
+- **A drop-in ambush** in a narrow pass: enemies leap off the cliffs around you (no gates).
+- **Aether blooms** (gathering spots): blue crystal clusters you harvest once per trip for 15–20 shards.
+- **Someone to talk to.** A scout by the camp gate gives directions and tips; side quests will hang off NPCs like this later.
+- **The dungeon's gate** is a landmark at the far end: two old towers topped with aether crystals, braziers, and a **waystone**. Touch it once to attune it (saved). After that the camp's waystone carries you straight to the gate, and the gate's stone carries you home. It's the homage's quick hop from town to a dungeon you've already reached, without skipping the field the first time.
+- **The map** uncovers cell by cell, as in the dungeons. Walking into a field from camp shows the field's name.
+- **The light changes.** Camp and fields are under open sky (bright, warm sun, pale haze, cloud shadows drifting over the ground). Stepping through a dungeon's gate eases into its gloom over about a second.
+
+Fields are text maps built by `FieldArea` (`scripts/world/field_area.gd`), one subclass per field with its own `MAP`, theme colours and contents. The cells are TileLayout's 5 m grid:
+
+| Char | Meaning |
+|---|---|
+| `#` | rock (cliffs) |
+| `.` | meadow |
+| `,` | dirt track (painted smoothly between track cells, not cell by cell) |
+| `s` | shore (sand and reeds) |
+| `~` | deep water (blocked) |
+| `=` | bridge |
+| `T` | grove of trees (blocked) |
+| `r` | ruined column |
+| `p` | pack |
+| `a` | path ambush |
+| `$` | chest |
+| `g` | aether bloom |
+| `w` | waystone |
+| `N` | NPC |
+| `C` | the way to camp |
+| `E` | the dungeon gate |
+
+### Slice field: Saltmere Flats (level band 1–6)
+A windswept coastal moor, 155 × 125 m, between the Frontier Camp (south) and the Drowned Spire (north). It takes 2–4 minutes on foot if you fight everything.
+
+![Saltmere Flats from above](../screenshots/s15-aerial.png)
+
+```
+[Camp gate: signpost, Scout Tamsin] ─ narrow track north through the rocks
+  ─ lower meadow: 2 packs (2 each), ruined columns, a bloom; west shore: chest
+  ═ BRIDGE over the Saltmere river ═
+  ─ north bank: west pack (3) + bloom, east pack (3) + chest past the grove
+  ─ the pass: Stormwings drop off the cliffs
+  ─ [Spire Gate: two towers, braziers, ruins, the waystone] ─ into the Drowned Spire
+```
+
+| Content | Detail |
+|---|---|
+| Packs | Mirebulb + 2 Gristlehops, Stormwing + Rustcarapace + Gristlehop (north bank); 2 Gristlehops, Mirebulb + Stormwing (meadow). Each can roll Rare / Elite / Super Elite like any spawn |
+| Pass ambush | 2 Stormwings + 1 Gristlehop |
+| Chests | 2, the dungeon's chest table at the field's level |
+| Aether blooms | 3: 16, 18 and 20 shards |
+| Scout Tamsin | 4 lines: the way, packs, the waystone, blooms |
+| Waystone | Spire Gate; attunement saved |
+
+![The Spire's gate](../screenshots/s15-gate.png)
+
+![The bridge over the Saltmere river](../screenshots/s15-bridge.png)
 
 ## Dungeon design (the homage core)
 A dungeon is a **chain of paths and rooms**:

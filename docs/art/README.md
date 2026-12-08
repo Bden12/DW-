@@ -121,6 +121,7 @@ Built in step 13 for the Drowned Spire (see [GDD 09, The look](../gdd/09-world-d
 - **Floors:** worn flagstone in desaturated green-grey. Keep the floors low-contrast so red and blue telegraphs pop.
 - **Walls:** dark stone with moss on top edges. Aether veins (thin emissive lines) lead toward exits and objectives.
 - **Drowned Spire:** standing water at the edges (blue-green, reflective), coral crusts and a central aether obelisk.
+- **Field areas (step 15, `FieldArea`):** open sky, warm sun, pale haze and slow cloud shadows. Weathered rock cliffs with strata and a grassy cap that spills over the lip; meadow with dry patches; a worn dirt track with soft edges; sand along the water; grass tufts and reeds that sway in a gusting wind; flower clumps in white, yellow, pale blue and lilac (never red). Ruins use the Spire's dark stone with aether veins, so the field reads as the drowned kingdom's outskirts. Cliffs between the path and the camera stay low.
 - **Camp:** warm. Wood stalls, cloth awnings and lantern light, with each stall's colour matching its menu accent.
 
 ## 7. Regenerating the sheets

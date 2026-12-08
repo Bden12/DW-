@@ -3,7 +3,7 @@
 ## Slice: what's in
 | Area | Content |
 |---|---|
-| World | Hub town, one overworld region (level band 1–15), the **Drowned Spire** dungeon: a 155 × 195 m labyrinth built from a text map, with branches, dead ends, a lever-barred floodgate, a key door, a shortcut loop, two shrines and a full map (step 11), floor hazards: shock panels, geyser vents and mire (step 12), set dressing: stone and water shaders, pilasters, door runes, props, lights (step 13), and secrets: three secret walls with a treasure nook and two trials, plus a map that uncovers cell by cell (step 14) |
+| World | Hub town, one overworld region with its field area, **Saltmere Flats** (step 15: a cliff-walled moor with a river and bridge, roaming packs, a pass ambush, chests, aether blooms, a scout and the Spire's gate with a waystone; level band 1–6), the **Drowned Spire** dungeon (level band 1–15): a 155 × 195 m labyrinth built from a text map, with branches, dead ends, a lever-barred floodgate, a key door, a shortcut loop, two shrines and a full map (step 11), floor hazards: shock panels, geyser vents and mire (step 12), set dressing: stone and water shaders, pilasters, door runes, props, lights (step 13), and secrets: three secret walls with a treasure nook and two trials, plus a map that uncovers cell by cell (step 14) |
 | Camera | High three-quarter follow camera, occlusion fade, snap rotation, minimap |
 | Creature | **Cindrel** (base) → **Pyrefang** or **Magmaul** (Advanced) |
 | Spells | Ember Bolt, Flare Burst (Pyrefang/Magmaul), Minor Mend |
@@ -22,7 +22,7 @@ Very Hard, Overload, corruption, the other three starters, Apex forms, ROMs, Bet
 ## Backlog (after the slice)
 1. Other three starters and their Advanced forms
 2. Remaining weapon types (Pierce, Crush, Blast, Force) and grades up to Omega
-3. Dungeon 2 (a new text map; the TileLayout builder and bot pathfinding carry over; its floor hazards come from a themed set in [14](14-hazards.md), e.g. a swamp with the spore trap, which is already built) and the second overworld region
+3. Dungeon 2 (a new text map; the TileLayout builder and bot pathfinding carry over; its floor hazards come from a themed set in [14](14-hazards.md), e.g. a swamp with the spore trap, which is already built) and the second field area (a new `FieldArea` map and theme)
 4. Very Hard mode, Beta/Gamma chips, ROMs
 5. Local co-op
 6. Overload, corruption, second relic slot

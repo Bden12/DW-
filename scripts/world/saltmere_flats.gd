@@ -1,0 +1,206 @@
+class_name SaltmereFlats
+extends FieldArea
+## The slice's field area (step 15): Saltmere, a windswept coastal moor between the Frontier
+## Camp and the Drowned Spire, after the homage's field areas (a region's open country, walked
+## through on the way to its dungeons). The route, south to north:
+##   camp gate (a signpost and the Scout) → a narrow track up through the rocks → the lower
+##   meadow (two packs, ruins, an aether bloom, a chest on the west shore) → the bridge over the
+##   Saltmere river → the north bank (two packs; a chest past the east grove, a bloom on the west
+##   shore) → a narrow pass where Stormwings drop off the cliffs → the Spire's gate: two old
+##   towers, ruined columns and the waystone.
+## Packs and chests come back each time you set out from camp; the Spire is through the gate.
+
+const ID := &"saltmere_flats"
+const NAME := "Saltmere Flats"
+## The gate's waystone (its attunement is saved in progress.quests_done).
+const WAYSTONE_ID := &"waystone_spire_gate"
+const MAP := [
+	"###############E###############",
+	"###########....,....###########",
+	"#########..r...,.w..r.#########",
+	"#########......,.......########",
+	"##########.r..,,,....r.########",
+	"#############..,..#############",
+	"##############.,a.#############",
+	"######....#####,####...$..#####",
+	"#####..g.T.####,###..TT....####",
+	"####...p...####,###..p.....####",
+	"####ss.....ss..,..ss.......ss##",
+	"~~~~~~~~~~~~~~~=~~~~~~~~~~~~~~~",
+	"~~~~~~~~~~~~~~~=~~~~~~~~~~~~~~~",
+	"###ss..$..ss...,...sss..g.ss###",
+	"###....T.......,........T..####",
+	"####..........,,..T...p....####",
+	"#####.r...p..,,.......r...#####",
+	"######......,,....T.......#####",
+	"#######..T..,....##....g.######",
+	"##########..,.N.###############",
+	"###########..,..###############",
+	"############..,.###############",
+	"#############..,.##############",
+	"##############.,.##############",
+	"###############C###############",
+]
+const ORIGIN_COL := 15
+## The top row's centre sits at z = 15, so its north edge meets the Spire's entrance (z = 12.5).
+const TOP_Z := 15.0
+## Packs in reading order: two of three on the north bank, two of two on the meadow by camp.
+const PACKS := [
+	["Mirebulb", "Gristlehop", "Gristlehop"],
+	["Stormwing", "Rustcarapace", "Gristlehop"],
+	["Gristlehop", "Gristlehop"],
+	["Mirebulb", "Stormwing"],
+]
+const PASS_AMBUSH := [[{"kind": "Stormwing", "count": 2}, {"kind": "Gristlehop", "count": 1}]]
+const SCOUT_LINES: Array[String] = [
+	"Scout Tamsin: The Drowned Spire's up north, past the river. Follow the track and you can't miss its towers.",
+	"Scout Tamsin: Packs roam the grass. They mind their own business till you get close, then the whole lot comes at once.",
+	"Scout Tamsin: Touch the waystone by the Spire's gate. After that, the one in camp can take you straight there.",
+	"Scout Tamsin: See the blue crystals growing out of the ground? Aether blooms. Pick them for shards; they grow back.",
+]
+## The look: grey-green moor, pale sand, weathered rock, the Spire's dark stone in the ruins.
+const THEME := {
+	"grass": Color(0.27, 0.4, 0.17), "dry": Color(0.5, 0.49, 0.27), "earth": Color(0.45, 0.37, 0.26),
+	"sand": Color(0.62, 0.57, 0.43), "shore_grass": Color(0.42, 0.48, 0.3),
+	"rock": Color(0.48, 0.46, 0.42), "strata": Color(0.38, 0.36, 0.34), "cliff_grass": Color(0.28, 0.4, 0.18),
+	"water_deep": Color(0.05, 0.17, 0.2), "water_shallow": Color(0.13, 0.33, 0.33), "riverbed": Color(0.1, 0.12, 0.1),
+	"wood": Color(0.47, 0.35, 0.22), "bark": Color(0.3, 0.23, 0.16),
+	"leaves": [Color(0.22, 0.38, 0.18), Color(0.28, 0.42, 0.2), Color(0.32, 0.4, 0.17), Color(0.2, 0.33, 0.2)],
+	"tuft": Color(0.38, 0.52, 0.24), "reeds": Color(0.5, 0.52, 0.3),
+	## Flowers stay off red (red means danger).
+	"flowers": [Color(0.95, 0.95, 0.88), Color(0.95, 0.85, 0.35), Color(0.65, 0.75, 1.0), Color(0.85, 0.7, 0.95)],
+	"ruin": Color(0.4, 0.41, 0.43), "vein": Color(0.3, 0.65, 1.0),
+	"cliff_tree_share": 0.32,
+}
+
+var camp_rect := Rect2()
+
+
+func map_rows() -> Array:
+	return MAP
+
+
+func origin_col() -> int:
+	return ORIGIN_COL
+
+
+func bottom_z() -> float:
+	return TOP_Z + (MAP.size() - 1) * TileLayout.CELL
+
+
+func keep_out() -> Rect2:
+	return camp_rect
+
+
+func _init() -> void:
+	theme = THEME
+
+
+static func make_layout() -> TileLayout:
+	return TileLayout.new(MAP, ORIGIN_COL, TOP_Z + (MAP.size() - 1) * TileLayout.CELL, "")
+
+
+func _populate() -> void:
+	var packs := layout.find("p")
+	for i in packs.size():
+		_pack(layout.center_v(packs[i]), PACKS[i % PACKS.size()])
+	for cell in layout.find("$"):
+		var c := _chest(layout.center_v(cell), "chest")
+		c.rotation.y = PI
+	var shards := [16, 18, 20]
+	var gs := layout.find("g")
+	for i in gs.size():
+		_bloom(layout.center_v(gs[i]), shards[i % shards.size()])
+	_trigger(&"pass", layout.find("a")[0], PASS_AMBUSH)
+	_npc(layout.center_v(layout.find("N")[0]) + Vector3(0.5, 0, 0), "Scout Tamsin", Color(0.62, 0.55, 0.4), SCOUT_LINES)
+	waystone = Waystone.new()
+	waystone.stone_id = WAYSTONE_ID
+	waystone.display_name = "Waystone: Spire Gate"
+	waystone.position = layout.center_v(layout.find("w")[0])
+	add_child(waystone)
+	waystone.attuned.connect(func(s, p): waystone_attuned.emit(s, p))
+	waystone.travel.connect(func(s, p): waystone_travel.emit(s, p))
+	_gate()
+	_signpost()
+
+
+## The Spire's gate: two old towers either side of the way in, aether crystals on top, and a
+## pair of braziers.
+func _gate() -> void:
+	var e := layout.center_v(layout.find("E")[0])
+	var stone := EnvMaterials.stone_wall(THEME.ruin, THEME.cliff_grass, THEME.vein, 11.0, 0.1)
+	for s in [-1.0, 1.0]:
+		var at: Vector3 = e + Vector3(4.6 * s, 0, -0.5)
+		LevelGeometry.box(self, at + Vector3(0, 5.5, 0), Vector3(3.2, 11.0, 3.2), THEME.ruin, stone)
+		LevelGeometry.box(self, at + Vector3(0, 11.3, 0), Vector3(3.8, 0.6, 3.8), THEME.ruin, stone)
+		var crystal := MeshInstance3D.new()
+		var pm := PrismMesh.new()
+		pm.size = Vector3(1.0, 2.2, 1.0)
+		crystal.mesh = pm
+		crystal.material_override = EnvMaterials.flat(Color(0.45, 0.8, 1.0), Color(0.3, 0.7, 1.0), 2.0, 0.3)
+		crystal.position = at + Vector3(0, 12.7, 0)
+		add_child(crystal)
+		var glow := OmniLight3D.new()
+		glow.light_color = Color(0.45, 0.75, 1.0)
+		glow.light_energy = 2.5
+		glow.omni_range = 12.0
+		glow.position = at + Vector3(0, 12.0, 1.5)
+		add_child(glow)
+		_brazier(e + Vector3(2.0 * s, 0, 2.2))
+	_keep.append(e)
+
+
+func _brazier(at: Vector3) -> void:
+	LevelGeometry.box(self, at + Vector3(0, 0.5, 0), Vector3(0.5, 1.0, 0.5), Color(0.25, 0.24, 0.24))
+	var fire := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 0.28
+	sm.height = 0.5
+	fire.mesh = sm
+	fire.material_override = EnvMaterials.flat(Color(1.0, 0.7, 0.3), Color(1.0, 0.55, 0.2), 3.0)
+	fire.position = at + Vector3(0, 1.2, 0)
+	add_child(fire)
+	var light := OmniLight3D.new()
+	light.light_color = Color(1.0, 0.7, 0.4)
+	light.light_energy = 1.6
+	light.omni_range = 7.0
+	light.position = at + Vector3(0, 1.6, 0)
+	add_child(light)
+
+
+## A signpost where the track leaves camp.
+func _signpost() -> void:
+	var c := layout.center_v(layout.find("C")[0])
+	var at := c + Vector3(-2.0, 0, -1.0)
+	var wood := EnvMaterials.flat(THEME.wood)
+	_mesh_box("post", wood, at + Vector3(0, 1.1, 0), Vector3(0.18, 2.2, 0.18))
+	_mesh_box("sign", wood, at + Vector3(0.1, 1.85, 0), Vector3(1.5, 0.4, 0.08))
+	var l := Interactable.label(self, "%s · north to the Drowned Spire" % NAME, Color(0.95, 0.9, 0.75), 2.5, 40)
+	l.position = at + Vector3(0, 2.5, 0)
+	_brazier(c + Vector3(2.2, 0, 1.6))
+
+
+## Where the bot (and a thorough player) goes, in order: the Scout, both meadow packs, the west
+## shore chest, the east blooms, over the bridge, the north packs, bloom and chest, the pass,
+## the waystone, then the gate. Walk between them with nav_path().
+func route() -> Array:
+	var l := layout
+	var packs := l.find("p")
+	var gs := l.find("g")
+	var cs := l.find("$")
+	return [
+		{"at": l.center_v(l.find("N")[0]) + Vector3(-1.2, 0, 0.6), "action": "talk"},
+		{"at": l.center_v(packs[3]), "action": "pack"},
+		{"at": l.center_v(cs[1]) + Vector3(1.6, 0, 0.8), "action": "chests"},
+		{"at": l.center_v(packs[2]), "action": "pack"},
+		{"at": l.center_v(gs[2]) + Vector3(-1.4, 0, 0), "action": "bloom"},
+		{"at": l.center_v(gs[1]) + Vector3(-1.4, 0, 0), "action": "bloom"},
+		{"at": l.center(15, 12)},
+		{"at": l.center_v(packs[0]), "action": "pack"},
+		{"at": l.center_v(gs[0]) + Vector3(1.4, 0, 0), "action": "bloom"},
+		{"at": l.center_v(packs[1]), "action": "pack"},
+		{"at": l.center_v(cs[0]) + Vector3(0, 0, 1.6), "action": "chests"},
+		{"at": l.center_v(l.find("a")[0])},
+		{"at": waystone.position + Vector3(0, 0, 2.2), "action": "waystone"},
+		{"at": l.center_v(l.find("E")[0]), "action": "gate"},
+	]

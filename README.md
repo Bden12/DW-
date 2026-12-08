@@ -3,7 +3,7 @@
 An original action RPG that pays homage to the classic creature action RPGs of the mid-2000s. You play as a creature, master weapons by using them, evolve permanently, and push through ambush-filled dungeons, with endless difficulty in the endgame.
 
 - **Design doc:** [docs/gdd/](docs/gdd/README.md)
-- **Engine:** Godot 4 (GDScript). The vertical slice (steps 1–14) is playable end to end.
+- **Engine:** Godot 4 (GDScript). The vertical slice (steps 1–15) is playable end to end.
 - **Art direction and creature design sheets:** [docs/art/](docs/art/README.md)
 
 All names, creatures, places and assets in this project are original.
@@ -11,7 +11,7 @@ All names, creatures, places and assets in this project are original.
 ## Running it
 1. Install **Godot 4.3** (standard build, not .NET): https://godotengine.org/download/archive/4.3-stable/
 2. Open Godot → **Import** → choose this folder's `project.godot` → **Import & Edit**.
-3. Press **F5** (Run Project). You start in the **Frontier Camp** (Disk Shop, Chip Shop, Armory, Arms Dealer, the Shardkeeper, the **Forge**, the **Evolution Shrine** and the **Mode Stone**). Head north into the **Drowned Spire**, a flooded labyrinth of about 155 × 195 m:
+3. Press **F5** (Run Project). You start in the **Frontier Camp** (Disk Shop, Chip Shop, Armory, Arms Dealer, the Shardkeeper, the **Forge**, the **Evolution Shrine** and the **Mode Stone**). Head north across **Saltmere Flats** (step 15), the open country between camp and the dungeon: a winding valley between cliffs with a dirt track to follow, packs of enemies roaming the meadows (they wake together when you get close), a river you cross by the one bridge, a pass where Stormwings drop off the cliffs, two chests, three **aether blooms** to harvest for shards and **Scout Tamsin** by the camp gate. At the far end stand the Spire's gate towers and a **waystone**: touch it once, and from then on the waystone in camp takes you straight there (and back). Then go through the gate into the **Drowned Spire**, a flooded labyrinth of about 155 × 195 m:
    - a winding entrance path with patrols leads to **Ambush A**, where it branches: west to a **chest room**, east past a path ambush to **Ambush B**, a side ambush room and the **lever room**, and north to the **floodgate**, which stays barred until you pull that lever;
    - past the floodgate is the **shrine hub** (heals you and becomes your checkpoint). West of it the **Sluiceguard** mini-boss drops the **Spire Key**, with a treasure room behind it;
    - the **key door** north of the hub opens a long winding path with two more ambush triggers, then **Ambush C** (3 waves, one forced Elite). A **shortcut lever** there opens a gate straight back down to the hub, and a **second shrine** waits before the **Spire Leviathan**.
@@ -23,6 +23,10 @@ All names, creatures, places and assets in this project are original.
    **Secrets.** Some walls are hollow: look for faint blue cracks, and strike them three times. Behind them are a treasure nook, the **Trial of Sparks** (a shock-panel floor with a prize at the end) and the **Trial of the Tide** (clear the waves within 50 s for a rich chest).
 
    **If you go down** you lose part of your carried shards, then wake 2.5 s later at the last shrine you rested at (unfinished rooms reset), or back at camp if you haven't rested yet (the dungeon resets). A Gate Disk also takes you to camp and ends the run, but not while a room is sealed.
+
+![Saltmere Flats from above](docs/screenshots/s15-aerial.png)
+
+![The Spire's gate at the north end of Saltmere Flats](docs/screenshots/s15-gate.png)
 
 ![The Drowned Spire from above](docs/screenshots/s13-overview.png)
 
@@ -80,9 +84,10 @@ Elites roll 1 trait and Super Elites roll 2: Shielded, Volatile, Hasted, Vampiri
 ```bash
 GODOT=/path/to/godot tools/run_tests.sh       # unit tests for every formula and system
 GODOT=/path/to/godot tools/simulate.sh        # spawn/drop distributions per mode
-godot --headless --path . --script res://tests/smoke_arena.gd   # bot paths through the whole labyrinth, then checks disks, lightning, floor hazards, KO, traits, the Forge, evolution, saving and Hard
+godot --headless --path . --script res://tests/smoke_arena.gd   # bot crosses Saltmere Flats, paths through the whole labyrinth, then checks disks, lightning, floor hazards, KO, traits, the Forge, evolution, saving and Hard
 xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/screenshot.gd -- out.png ambush|sluice|boss|wall|hidden|map|maze|shock|poison|secret|sparks|trial|fog
 xvfb-run godot --path . --rendering-driver opengl3 --resolution 1000x1200 --script res://tools/dungeon_overview.gd -- out.png [normal|hard]   # the whole Spire from above
+xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/screenshot_field.gd -- meadow|bridge|pass|gate|bloom|scout|aerial|map out.png
 xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/screenshot_camp.gd -- camp|menu|shop|loot|evolve|forge|forms|modes out.png
 xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/model_sheet.gd -- res://docs/art/sheets [id ...]   # creature design-sheet renders
 ```

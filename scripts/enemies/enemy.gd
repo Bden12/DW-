@@ -29,6 +29,13 @@ var target: Combatant
 var boss_rank: String = ""
 ## Patrols stand idle until a player comes this close (or hits them). 0 = always awake.
 var aggro_range: float = 0.0
+## Field packs (step 15): while dormant, stroll within this many metres of where they were
+## placed (0 = stand still). Waking one wakes its pack mates within PACK_LINK metres.
+var wander_radius: float = 0.0
+const PACK_LINK := 9.0
+var _home := Vector3.INF
+var _wander_to := Vector3.INF
+var _wander_wait := 0.0
 var rng := RandomNumberGenerator.new()
 
 var _state: State = State.MOVE
@@ -187,6 +194,8 @@ func _physics_process(delta: float) -> void:
 	if not is_instance_valid(target) or _dormant():
 		velocity.x = 0.0
 		velocity.z = 0.0
+		if wander_radius > 0.0 and aggro_range > 0.0:
+			_wander(delta)
 		move_and_slide()
 		return
 	_check_frenzy()
@@ -231,10 +240,42 @@ func _dormant() -> bool:
 	if aggro_range <= 0.0:
 		return false
 	if global_position.distance_to(target.global_position) <= aggro_range or hp < max_hp:
-		aggro_range = 0.0
-		popup_text("!", Color(1.0, 0.85, 0.3))
+		wake()
 		return false
 	return true
+
+
+## Wakes this enemy, and any dormant pack mates close by (they fight as a pack).
+func wake() -> void:
+	if aggro_range <= 0.0:
+		return
+	aggro_range = 0.0
+	popup_text("!", Color(1.0, 0.85, 0.3))
+	if not is_inside_tree():
+		return
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e != self and e is Enemy and e.aggro_range > 0.0 and e.global_position.distance_to(global_position) <= PACK_LINK:
+			e.wake()
+
+
+## A slow amble between random spots near home, with pauses.
+func _wander(delta: float) -> void:
+	if _home == Vector3.INF:
+		_home = global_position
+	_wander_wait -= delta
+	if _wander_to == Vector3.INF or _wander_wait > 0.0:
+		if _wander_wait <= 0.0:
+			var a := rng.randf() * TAU
+			_wander_to = _home + Vector3(cos(a), 0, sin(a)) * rng.randf_range(0.3, 1.0) * wander_radius
+		return
+	var to := _wander_to - global_position
+	to.y = 0.0
+	if to.length() < 0.4:
+		_wander_to = Vector3.INF
+		_wander_wait = rng.randf_range(1.5, 4.0)
+		return
+	face(to, delta, 4.0)
+	_move_dir(to.normalized(), 0.35)
 
 
 func _nearest_player() -> Combatant:

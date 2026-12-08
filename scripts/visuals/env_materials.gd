@@ -5,6 +5,9 @@ class_name EnvMaterials
 const FLAGSTONE := "res://scripts/visuals/shaders/flagstone.gdshader"
 const STONE_WALL := "res://scripts/visuals/shaders/stone_wall.gdshader"
 const WATER := "res://scripts/visuals/shaders/water.gdshader"
+const CLIFF := "res://scripts/visuals/shaders/cliff.gdshader"
+const GROUND := "res://scripts/visuals/shaders/ground.gdshader"
+const FOLIAGE := "res://scripts/visuals/shaders/foliage.gdshader"
 
 static var _cache := {}
 
@@ -32,6 +35,28 @@ static func stone_wall(stone: Color, moss: Color, vein: Color, wall_top: float, 
 
 static func water(deep: Color, shallow: Color) -> ShaderMaterial:
 	return shader_material(WATER, {"deep_color": deep, "shallow_color": shallow})
+
+
+## Field areas: rock cliffs with a grass cap.
+static func cliff(rock: Color, strata: Color, grass: Color) -> ShaderMaterial:
+	return shader_material(CLIFF, {"rock_color": rock, "strata_color": strata, "grass_color": grass})
+
+
+## Field areas: meadow with the track and sand painted by `mask` (see FieldArea), or with no
+## mask, meadow worn to dirt by `path` (0..1) everywhere (the camp floor).
+static func ground(grass: Color, dry: Color, earth: Color, sand: Color, mask: Texture2D = null,
+		mask_rect := Rect2(), path: float = 0.0) -> ShaderMaterial:
+	var params := {"grass_color": grass, "dry_color": dry, "earth_color": earth, "sand_color": sand,
+		"use_mask": 1.0 if mask else 0.0, "path_amount": path}
+	if mask:
+		params["field_mask"] = mask
+		params["mask_rect"] = Vector4(mask_rect.position.x, mask_rect.position.y, mask_rect.size.x, mask_rect.size.y)
+	return shader_material(GROUND, params)
+
+
+## Field areas: grass, reeds and leaves coloured by the mesh's vertex colours, swaying in the wind.
+static func foliage(tint: Color = Color.WHITE, sway: float = 0.12) -> ShaderMaterial:
+	return shader_material(FOLIAGE, {"tint": tint, "sway": sway})
 
 
 ## A plain lit colour, optionally glowing; cached by its settings.

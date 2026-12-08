@@ -1,6 +1,6 @@
 class_name DrownedSpire
 extends Node3D
-## The slice dungeon (GDD 09), north of the Frontier Camp: a flooded labyrinth laid out as a
+## The slice dungeon (GDD 09), north of the Frontier Camp across Saltmere Flats: a flooded labyrinth laid out as a
 ## text map (MAP, 5 m cells, see TileLayout). The route, roughly:
 ##   entrance (winding, patrols) → Ambush A ─┬─ west: chest room (Hard: cracked wall → hidden Elite room)
 ##                                           ├─ east: path ambush → Ambush B ─┬─ north: side ambush + chest
@@ -32,7 +32,7 @@ const ID := &"drowned_spire"
 const NAME := "Drowned Spire"
 const ZONE_MIN := 1
 const ZONE_MAX := 15
-## Crossing this line (heading north from camp) starts the run timer.
+## Crossing this line (heading north out of Saltmere Flats) starts the run timer.
 const ENTRANCE_Z := 13.0
 
 ## The floor plan. Rooms: A B C (ambushes), D (side ambush), S (Sluiceguard), L (Leviathan),
@@ -292,7 +292,8 @@ func _keep_clear() -> Array[Vector3]:
 	return out
 
 
-## Floors, merged walls and corner pillars from the text map, plus the step onto the camp.
+## Floors, merged walls and corner pillars from the text map. (Its entrance opens south onto
+## Saltmere Flats, whose gate meets it at z = 12.5.)
 func _build_geometry() -> void:
 	var room_floor := EnvMaterials.flagstone(DRESSING.room_floor, DRESSING.moss, 0.35)
 	var path_floor := EnvMaterials.flagstone(DRESSING.floor, DRESSING.moss, 0.6)
@@ -305,11 +306,6 @@ func _build_geometry() -> void:
 	for w in layout.wall_runs(LevelGeometry.WALL_HEIGHT, LevelGeometry.WALL_THICK) \
 			+ layout.pillars(LevelGeometry.WALL_HEIGHT, LevelGeometry.WALL_THICK):
 		LevelGeometry.box(self, w[0], w[1], LevelGeometry.WALL_COLOR, wall)
-	var e: Vector3 = layout.center_v(layout.find("E")[0])
-	LevelGeometry.corridor(self, Vector3(e.x, 0, e.z + TileLayout.CELL * 0.5), Vector3(e.x, 0, 15.5), TileLayout.CELL)
-	for n in get_children().slice(-3):   # the step onto the camp: same stone
-		if n is StaticBody3D:
-			n.get_child(0).material_override = path_floor if n.position.y < 0.0 else wall
 
 
 ## The hazards marked on MAP, plus a few inside rooms: geyser vents in Ambush B and charged
