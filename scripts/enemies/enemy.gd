@@ -307,6 +307,8 @@ func _special_range() -> float:
 
 func _deal(target_c: Combatant, expected: float, can_block: bool) -> void:
 	var result := DamageCalc.roll(rng, expected, can_block, target_c.stats.speed, stats.speed)
+	# Unblockable hits are the telegraphed specials: a player can step out of them.
+	result["telegraphed"] = not can_block
 	target_c.receive(result, self)
 	if has_trait(EliteTraits.Trait.VAMPIRIC) and not is_dead():
 		hp = minf(hp + result.damage * EliteTraits.VAMPIRIC_SHARE, max_hp)

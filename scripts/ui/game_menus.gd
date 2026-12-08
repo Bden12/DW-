@@ -14,12 +14,13 @@ static func footer_for(player: PlayerController) -> Callable:
 
 # --- Bag & equipment ------------------------------------------------------------------
 
-static func open_bag(menu: MenuScreen, player: PlayerController) -> void:
+## `scene` (optional) is the map, for the save entries; it needs autosave() and new_game().
+static func open_bag(menu: MenuScreen, player: PlayerController, scene: Node = null) -> void:
 	menu.footer = footer_for(player)
-	menu.open("Bag & equipment", func(): return _bag_root(menu, player))
+	menu.open("Bag & equipment", func(): return _bag_root(menu, player, scene))
 
 
-static func _bag_root(menu: MenuScreen, player: PlayerController) -> Array:
+static func _bag_root(menu: MenuScreen, player: PlayerController, scene: Node = null) -> Array:
 	var p := player.progress
 	var eq := p.equipment
 	var out: Array = []
@@ -42,6 +43,17 @@ static func _bag_root(menu: MenuScreen, player: PlayerController) -> Array:
 	out.append({"text": "Everything in the bag (%d)" % p.inventory.gear.size(),
 		"desc": "Look through all your weapons and armor.",
 		"action": func(): menu.push("Bag", func(): return _bag_list(player))})
+	if scene:
+		out.append({"text": "Save game",
+			"desc": "Saves your creature, gear, shards and records. (The game also saves by itself in camp and at shrines.) A run in progress isn't saved: loading starts you in camp.",
+			"action": func(): menu.flash("Saved." if scene.autosave() else "Couldn't save.")})
+		out.append({"text": "New game...", "desc": "Erase the save and start over as a fresh Cindrel.",
+			"action": func(): menu.push("Start over?", func(): return [
+				{"text": "No, keep my save", "desc": "", "action": func(): menu.back()},
+				{"text": "Yes, erase everything", "desc": "This can't be undone.", "action": func():
+					menu.close()
+					scene.new_game()},
+			], "Your save will be erased.")})
 	return out
 
 
@@ -444,4 +456,44 @@ static func _forge_item(menu: MenuScreen, player: PlayerController, g: GearItem,
 					picked.erase(f)
 				else:
 					picked.append(f)})
+	return out
+
+
+
+# --- Mode Stone (GDD 10) ------------------------------------------------------------------
+
+static func open_modes(menu: MenuScreen, player: PlayerController, scene: Node) -> void:
+	menu.footer = footer_for(player)
+	menu.open("Mode Stone", func(): return _modes_page(menu, player, scene),
+		"Your level, tech, gear and records carry across modes.")
+
+
+static func _modes_page(menu: MenuScreen, player: PlayerController, scene: Node) -> Array:
+	var p := player.progress
+	var out: Array = []
+	var notes := [
+		"Enemies Lv %d–%d. The Spire as you know it.",
+		"Enemies Lv %d–%d, more Rares and Elites, an extra enemy in every wave, better drops (Prime 1.5%%, Mythic possible) and a hidden room behind a cracked wall.",
+		"Enemies Lv %d–%d. Not in the slice yet.",
+	]
+	for m in [Enums.Mode.NORMAL, Enums.Mode.HARD, Enums.Mode.VERY_HARD]:
+		var shift: int = Difficulty.mode_shift(DrownedSpire.ZONE_MIN, DrownedSpire.ZONE_MAX, m)
+		var open: bool = p.mode_unlocked(m) and m != Enums.Mode.VERY_HARD
+		var current: bool = scene.mode == m
+		var why := ""
+		if m == Enums.Mode.HARD and not p.mode_unlocked(m):
+			why = "  (beat the Spire Leviathan on Normal)"
+		elif m == Enums.Mode.VERY_HARD:
+			why = "  (after the slice)"
+		out.append({"text": "%s%s%s" % ["> " if current else "   ", Enums.MODE_NAMES[m], why],
+			"desc": notes[m] % [DrownedSpire.ZONE_MIN + shift, DrownedSpire.ZONE_MAX + shift],
+			"disabled": not open,
+			"action": func():
+				if current:
+					menu.flash("Already on %s." % Enums.MODE_NAMES[m])
+				elif scene.set_mode(m):
+					menu.close()
+				else:
+					menu.flash("Not unlocked yet.")})
+	out.append({"text": "Leave", "desc": "", "action": func(): menu.close()})
 	return out

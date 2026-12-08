@@ -3,6 +3,8 @@ extends Interactable
 ## A treasure chest (GDD 09). Opening it drops loot (the scene rolls it); it stays open.
 
 var opened := false
+## Which Tuning.DROP_TABLE entry the scene rolls when it opens.
+var loot_table := "chest"
 var _lid: Node3D
 
 

@@ -17,6 +17,12 @@ func prompt() -> String:
 	return ""
 
 
+## False for things you use by other means (e.g. a cracked wall you hit); the prompt then
+## shows without "F / A:".
+func needs_button() -> bool:
+	return true
+
+
 func in_range(p: Node3D) -> bool:
 	var d := p.global_position - global_position
 	d.y = 0.0

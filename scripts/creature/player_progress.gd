@@ -5,6 +5,8 @@ extends RefCounted
 var player_id: int = 0
 var form_id: StringName = &""
 var level: int = 1
+## The story mode picked at camp (GDD 10).
+var mode: Enums.Mode = Enums.Mode.NORMAL
 var xp: int = 0
 var tech := TechProgress.new()
 var bought_stats: StatBlock = StatBlock.new()     # Shardkeeper purchases (+1s)
@@ -32,3 +34,11 @@ func record_clear(dungeon_id: StringName, seconds: float, mode: Enums.Mode) -> v
 
 func add_kill(counter: StringName, n: int = 1) -> void:
 	kills[counter] = kills.get(counter, 0) + n
+
+
+## Hard opens once the slice boss falls on Normal; Very Hard after Hard (GDD 10, 13).
+func mode_unlocked(m: Enums.Mode, dungeon_id: StringName = &"drowned_spire") -> bool:
+	if m == Enums.Mode.NORMAL:
+		return true
+	var rec: Dictionary = dungeon_records.get(dungeon_id, {})
+	return not rec.is_empty() and rec.best_mode >= m - 1

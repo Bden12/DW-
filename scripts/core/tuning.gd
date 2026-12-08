@@ -87,6 +87,7 @@ const DROP_TABLE := {
 	"mini_boss":   {"chance": 1.00, "rolls": 2, "floor": 1, "mults": {}},
 	"boss":        {"chance": 1.00, "rolls": 3, "floor": 1, "mults": {}},
 	"chest":       {"chance": 1.00, "rolls": 2, "floor": 1, "mults": {}},
+	"hidden_chest": {"chance": 1.00, "rolls": 3, "floor": 1, "mults": {2: 3.0}},
 }
 
 # --- Enemy variants (GDD 08) -----------------------------------------------------
@@ -107,7 +108,6 @@ const VARIANT_MULTS := [
 ]
 
 # --- Difficulty (GDD 10) ---------------------------------------------------------
-const MODE_LEVEL_OFFSET := [0, 40, 80]
 const OVERLOAD_HP_BASE := 1.18
 const OVERLOAD_DMG_BASE := 1.10
 const OVERLOAD_XP_PER := 0.12

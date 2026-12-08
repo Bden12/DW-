@@ -8,12 +8,19 @@ extends SceneTree
 ##   the shrine, Hexlantern ward, Super Elite summons, Volatile.
 ##   forge    — the first clear's Prime Longblade is fed to +3 at the Forge; its slash wave fires
 ##   evolve   — the hint, the dungeon shrine's evolution page, and Cindrel → Pyrefang
+##   save     — autosaves happened; the save round-trips; a fresh scene loads it
+##   hard     — Hard unlocks, the Spire rebuilds for Hard, the cracked wall breaks, the hidden
+##              Elite room is cleared and its chests open
+## It also prints a balance readout: damage the (immortal) bot took in each room, as a share of
+## its real max HP.
 ## The bot is immortal during the dungeon (it walks through telegraphs).
 ##   godot --headless --path . --script res://tests/smoke_arena.gd
 
-const MAX_FRAMES := 90000
+const MAX_FRAMES := 45000
 
 var arena: Node
+## One scratch save per process, so parallel runs never read each other's saves.
+var SMOKE_SAVE := "user://smoke_save_%d.json" % OS.get_process_id()
 var frames := 0
 var phase := "camp"
 var phase_frame := 0
@@ -47,6 +54,12 @@ var waves_in_run := 0
 var boss_time := {}
 var _last_delta := 0.0
 var _cast_timer := 0.0
+var _stuck_from := Vector3.ZERO
+var _stuck_clock := 0.0
+var _detour := 0.0
+var _item_chase := {}
+var _last_chased := 0
+var unreachable_items := 0
 
 # Camp, loot, disks
 var shopped := false
@@ -91,9 +104,33 @@ var _dummy: Enemy
 var _dummy_hp := 0.0
 var _evo_hp_before := 0.0
 
+# Step 9: saving, Hard mode, hidden room, balance readout
+var autosaved := false
+var save_round_trip := false
+var scene_loaded_save := false
+var hard_unlocked := false
+var hard_shops := false
+var hard_rebuilt := false
+var hard_band_ok := false
+var hard_extra_enemy := false
+var wall_broke := false
+var hidden_cleared := false
+var hidden_elites := 0
+var hidden_chests_opened := 0
+var _second: Node
+var _normal_wave_size := 0
+## room id -> damage the bot took while it was sealed (and the real max HP at the time).
+var room_damage := {}
+var room_hp := {}
+## The same, counting only hits a player can't step out of (no telegraph).
+var room_plain := {}
+
 
 func _initialize() -> void:
+	# A scratch save file, so the player's own save is never touched.
+	SaveService.erase(SMOKE_SAVE)
 	arena = load("res://scenes/test_arena.tscn").instantiate()
+	arena.save_path = SMOKE_SAVE
 	root.add_child(arena)
 	# SMOKE_START=<phase> skips ahead (for debugging one phase).
 	if OS.get_environment("SMOKE_START") != "":
@@ -122,19 +159,33 @@ func _process(delta: float) -> bool:
 		"volatile": _volatile_phase(player)
 		"forge": _forge_phase(player)
 		"evolve": _evolve_phase(player)
+		"save": _save_phase(player)
+		"hard": _hard_phase(player)
 		"done":
 			_report()
 			return true
 	if frames >= MAX_FRAMES:
 		print("timed out in phase %s at waypoint %d, player %s" % [phase, _wp, player.global_position])
 		for e in arena.get_tree().get_nodes_in_group("enemies"):
-			print("  left: ", e.kind, " ", e.global_position, " hp ", e.hp, "/", e.max_hp)
+			print("  left: ", e.kind, " ", e.global_position, " hp ", e.hp, "/", e.max_hp, " dead ", e.is_dead(),
+				" phys ", e.is_physics_processing())
+		if is_instance_valid(arena.dungeon):
+			for r in arena.dungeon.rooms + arena.dungeon.triggers:
+				print("  room ", r.room_id, " state ", r.logic.state, " alive ", r.alive(), " pending ", r._pending)
+			print("  route ", _route[_wp] if _wp < _route.size() else "end", " portal ", arena.dungeon.portal != null)
 		_report()
 		return true
 	return false
 
 
-func _on_player_damaged(_w, _r) -> void:
+func _on_player_damaged(_w, r) -> void:
+	if phase == "dungeon" and is_instance_valid(_first_dungeon) and not r.get("heal", false):
+		for room in _first_dungeon.rooms:
+			if room.is_sealed():
+				room_damage[room.room_id] = room_damage.get(room.room_id, 0.0) + float(r.get("damage", 0))
+				if not r.get("telegraphed", false):
+					room_plain[room.room_id] = room_plain.get(room.room_id, 0.0) + float(r.get("damage", 0))
+				room_hp[room.room_id] = arena.player.stats.hp
 	took_damage = true
 	_damage_events += 1
 	if phase == "volatile":
@@ -142,6 +193,7 @@ func _on_player_damaged(_w, _r) -> void:
 
 
 func next_phase(p: String) -> void:
+	print("phase %s at frame %d (%.0f s)" % [p, frames, Time.get_ticks_msec() / 1000.0])
 	phase = p
 	phase_frame = 0
 	phase_time = 0.0
@@ -239,6 +291,16 @@ func _dungeon_phase(player: PlayerController) -> void:
 	# Then pick up loot lying close by.
 	var item := _nearest_item(player, 16.0)
 	if item:
+		# Give up on an item it can't reach after 6 s of walking at it (counted in unreachable_items).
+		var id := item.get_instance_id()
+		if id != _last_chased:   # only continuous chasing counts
+			_item_chase[_last_chased] = 0.0
+			_last_chased = id
+		_item_chase[id] = _item_chase.get(id, 0.0) + _last_delta
+		if _item_chase[id] >= 6.0:
+			unreachable_items += 1
+			print("gave up on %s at %s (bot at %s, phase %s)" % [item.loot.get("name", "?"), item.global_position,
+				player.global_position, phase])
 		_walk_to(player, item.global_position)
 		return
 	if d.portal:
@@ -253,7 +315,7 @@ func _dungeon_phase(player: PlayerController) -> void:
 	match wp.get("action", ""):
 		"chests":
 			for c in d.chests:
-				if not c.opened:
+				if not c.opened and c.loot_table == "chest":
 					player.global_position = c.global_position + Vector3(1.4, 0.1, 0)
 					c.interact(player)
 					return
@@ -295,7 +357,8 @@ func _nearest_enemy(player: Node3D, within: float) -> Node3D:
 func _nearest_item(player: Node3D, within: float) -> Pickup:
 	var best: Pickup = null
 	for n in arena.get_children():
-		if n is Pickup and n.kind == Pickup.Kind.ITEM and not n.is_queued_for_deletion():
+		if n is Pickup and n.kind == Pickup.Kind.ITEM and not n.is_queued_for_deletion() \
+				and _item_chase.get(n.get_instance_id(), 0.0) < 6.0:
 			var dist := _flat_dist(n.global_position, player.global_position)
 			if dist <= within and (best == null or dist < _flat_dist(best.global_position, player.global_position)):
 				best = n
@@ -319,6 +382,15 @@ func _walk_to(player: Node3D, p: Vector3) -> void:
 		target = Vector3(pos.x, 0, p.z)
 	var to := target - pos
 	to.y = 0
+	# Stuck on a pillar? Sidestep for a moment.
+	_stuck_clock += _last_delta
+	if _stuck_clock > 1.0:
+		_detour = 0.8 if pos.distance_to(_stuck_from) < 0.3 and to.length() > 0.5 else _detour
+		_stuck_from = pos
+		_stuck_clock = 0.0
+	if _detour > 0.0:
+		_detour -= _last_delta
+		to = to.normalized().rotated(Vector3.UP, PI / 2) + to.normalized() * 0.3
 	if to.length() > 0.05:
 		player.global_position += to.normalized() * minf(0.18, to.length())
 
@@ -561,7 +633,108 @@ func _evolve_phase(player: PlayerController) -> void:
 		evo_stats_ok = player.max_hp > _evo_hp_before and player.caster.slots[1].id == &"flare_burst" \
 			and player.form.specialty == Enums.WeaponType.SLASH
 	if phase_frame > 3 and phase_time > 1.0:
-		next_phase("done")
+		next_phase("save")
+
+
+# --- Saving: autosaves, a round trip, and a fresh scene loading it --------------------------------
+
+func _save_phase(player: PlayerController) -> void:
+	if phase_frame == 1:
+		autosaved = arena.saves_written > 0 and SaveService.exists(SMOKE_SAVE)
+		arena.autosave()
+		var a := SaveService.to_dict(player.progress)
+		var loaded := SaveService.load_progress(SMOKE_SAVE)
+		save_round_trip = loaded != null and JSON.stringify(SaveService.to_dict(loaded)) == JSON.stringify(a) \
+			and loaded.form_id == &"pyrefang" and loaded.equipment.weapon != null and loaded.equipment.weapon.prime \
+			and loaded.equipment.weapon.prime_level == 3
+		if not save_round_trip:
+			print("save mismatch:\n", JSON.stringify(a), "\n", JSON.stringify(SaveService.to_dict(loaded)) if loaded else "null")
+		_second = load("res://scenes/test_arena.tscn").instantiate()
+		_second.save_path = SMOKE_SAVE
+		_second.process_mode = Node.PROCESS_MODE_DISABLED
+		root.add_child(_second)
+		var pc: PlayerController = _second.player
+		scene_loaded_save = _second.loaded_from_save and pc.form.id == &"pyrefang" \
+			and pc.progress.level == player.progress.level and pc.weapon_item.prime_level == 3 \
+			and pc.progress.inventory.gear.size() == player.progress.inventory.gear.size()
+		for n in _second.get_tree().get_nodes_in_group("players"):
+			if n != player:
+				n.remove_from_group("players")
+		_second.queue_free()
+	if phase_frame > 3:
+		next_phase("hard")
+
+
+# --- Hard: unlock, rebuild, cracked wall, hidden Elite room ----------------------------------------
+
+func _hard_phase(player: PlayerController) -> void:
+	var d: DrownedSpire = arena.dungeon
+	if phase_frame == 1:
+		_clear_enemies()
+		hard_unlocked = player.progress.mode_unlocked(Enums.Mode.HARD)
+		hard_shops = arena.shops[&"chip_shop"].entries.any(func(e): return e.name.ends_with("Beta")) \
+			and arena.shops[&"arms_dealer"].entries.any(func(e): return e.name.ends_with("Gamma"))
+		_normal_wave_size = _wave_total(d.rooms[0].waves[0])
+		if not hard_unlocked:   # SMOKE_START=hard skipped the first clear (the check above still fails)
+			player.progress.record_clear(DrownedSpire.ID, 900.0, Enums.Mode.NORMAL)
+		arena.set_mode(Enums.Mode.HARD)
+		return
+	if phase_frame == 3:
+		hard_rebuilt = d.mode == Enums.Mode.HARD and d.hidden_wall != null and d.hidden_room != null \
+			and arena.progress.mode == Enums.Mode.HARD
+		hard_extra_enemy = _wave_total(d.rooms[0].waves[0]) == _normal_wave_size + 1
+		player.global_position = Vector3(-31.6, 0.1, -12)
+		player.rotation.y = PI / 2   # face west, at the cracked wall
+		return
+	if phase_frame < 3 or d.hidden_wall == null:
+		if phase_time > 5.0:
+			next_phase("done")
+		return
+	if not d.hidden_wall.is_broken:
+		if phase_frame % 6 == 0:
+			player.rotation.y = PI / 2
+			player._swing_cd = 0.0
+			player.attack_once()
+		if phase_time > 10.0:
+			next_phase("done")
+		return
+	wall_broke = true
+	var room: AmbushRoom = d.hidden_room
+	for e in arena.get_tree().get_nodes_in_group("enemies"):
+		if e.variant >= Enums.Variant.ELITE and room.contains(e.global_position):
+			hard_band_ok = e.level >= 16
+			if not e.has_meta("counted"):
+				e.set_meta("counted", true)
+				hidden_elites += 1
+	if room.logic.state != AmbushRoomState.State.CLEARED:
+		var nearest := _nearest_enemy(player, 22.0)
+		if nearest:
+			_fight(player, nearest)
+		else:
+			_walk_to(player, DrownedSpire.HIDDEN_CENTER)
+		if phase_time > 90.0:
+			print("hidden room not cleared: state ", room.logic.state, " alive ", room.alive(), " pending ", room._pending,
+				" player ", player.global_position, " hp ", player.hp)
+			for e in arena.get_tree().get_nodes_in_group("enemies"):
+				print("  left: ", e.kind, " v", e.variant, " ", e.global_position, " hp ", e.hp, "/", e.max_hp,
+					" traits ", e.traits, " barrier ", e.barrier, " shield ", e.shield)
+			next_phase("done")
+		return
+	hidden_cleared = true
+	for c in d.chests:
+		if c.loot_table == "hidden_chest" and not c.opened:
+			player.global_position = c.global_position + Vector3(1.4, 0.1, 0)
+			c.interact(player)
+			hidden_chests_opened += 1
+			return
+	next_phase("done")
+
+
+func _wave_total(wave: Array) -> int:
+	var n := 0
+	for e in wave:
+		n += e.count
+	return n
 
 
 func _clear_enemies() -> void:
@@ -573,6 +746,7 @@ func _clear_enemies() -> void:
 # --- Report ------------------------------------------------------------------------------------------
 
 func _report() -> void:
+	SaveService.erase(SMOKE_SAVE)
 	var p: PlayerProgress = arena.progress
 	var t := p.tech
 	var ok := true
@@ -620,6 +794,18 @@ func _report() -> void:
 		"evolved into Pyrefang": evolved_ok,
 		"Magmaul closed for good": sibling_closed,
 		"new form's stats and spells applied": evo_stats_ok,
+		"autosaved on the way": autosaved,
+		"save round-trips exactly": save_round_trip,
+		"a fresh scene loads the save": scene_loaded_save,
+		"hard unlocked by the first clear": hard_unlocked,
+		"hard stocks Beta chips and Gamma gear": hard_shops,
+		"spire rebuilt for Hard with a hidden room": hard_rebuilt,
+		"hard adds an enemy to each wave": hard_extra_enemy,
+		"melee broke the cracked wall": wall_broke,
+		"hidden room had its 4 elites": hidden_elites >= 4,
+		"hard enemies in the Lv 16-30 band": hard_band_ok,
+		"hidden room cleared": hidden_cleared,
+		"both hidden chests opened": hidden_chests_opened == 2,
 	}
 	for k in checks:
 		print(("PASS " if checks[k] else "FAIL ") + k)
@@ -628,6 +814,12 @@ func _report() -> void:
 		DungeonRun.format_time(run_record.get("time", INF)), roundi(explored * 100),
 		p.inventory.gear.size(), p.gold, p.level, frames, arena.wave])
 	print("fight time: Sluiceguard %.1f s, Spire Leviathan %.1f s" % [boss_time.get(&"sluice", 0.0), boss_time.get(&"boss", 0.0)])
+	var parts: Array[String] = []
+	for id in room_damage:
+		parts.append("%s %d%% (%d%% untelegraphed)" % [id, roundi(100.0 * room_damage[id] / maxf(room_hp[id], 1.0)),
+			roundi(100.0 * room_plain.get(id, 0.0) / maxf(room_hp[id], 1.0))])
+	print("items the bot gave up on: %d" % unreachable_items)
+	print("damage taken per room, share of real max HP: ", ", ".join(parts))
 	print("tech Slash %d / Blunt %d / Shot %d / Cast %d, shards %d" % [
 		t.display(Enums.WeaponType.SLASH), t.display(Enums.WeaponType.BLUNT),
 		t.display(Enums.WeaponType.SHOT), t.display(Enums.WeaponType.CAST), p.shards_carried])

@@ -1,0 +1,243 @@
+class_name SaveService
+## Save / load (GDD 13): one JSON file per slot holding everything on PlayerProgress.
+## Items are stored by what they are (family + grade) plus their rolls, and rebuilt from
+## SliceContent on load, so balance changes to the defs apply to old saves too.
+## A save never holds a dungeon run in progress: loading always starts you in camp.
+
+const VERSION := 1
+const DEFAULT_PATH := "user://shardfall_save_0.json"
+
+
+# --- Writing -----------------------------------------------------------------------------
+
+static func to_dict(p: PlayerProgress) -> Dictionary:
+	var inv := p.inventory
+	var gear: Array = []
+	for g in inv.gear:
+		gear.append(_gear_to(g))
+	var records := {}
+	for id in p.dungeon_records:
+		var r: Dictionary = p.dungeon_records[id]
+		records[String(id)] = {"best_time": r.best_time if is_finite(r.best_time) else -1.0, "best_mode": r.best_mode}
+	var stat_buys := {}
+	for st in p.stat_buys:
+		stat_buys[str(st)] = p.stat_buys[st]
+	var tech := {}
+	for t in p.tech.values:
+		tech[str(t)] = p.tech.values[t]
+	var eq := p.equipment
+	return {
+		"version": VERSION,
+		"form": String(p.form_id),
+		"level": p.level,
+		"xp": p.xp,
+		"mode": p.mode,
+		"tech": tech,
+		"bought_stats": _stats_to(p.bought_stats),
+		"stat_buys": stat_buys,
+		"shards_carried": p.shards_carried,
+		"shards_banked": p.shards_banked,
+		"gold": p.gold,
+		"quests_done": _keys(p.quests_done),
+		"kills": _string_keys(p.kills),
+		"items_held": _string_keys(p.items_held),
+		"locked_forms": _keys(p.locked_forms),
+		"dungeon_records": records,
+		"gear": gear,
+		"chips": _positive(inv.chip_counts),
+		"chip_defs": _chip_defs_to(inv),
+		"disks": _string_keys(inv.disk_counts),
+		"materials": _string_keys(inv.materials),
+		"quick_slots": inv.quick_slots.map(func(id): return String(id)),
+		"equipped": {
+			"weapon": inv.gear.find(eq.weapon),
+			"core": inv.gear.find(eq.core),
+			"board": inv.gear.find(eq.board),
+			"relic": String(eq.relic.id) if eq.relic else "",
+		},
+	}
+
+
+static func save(p: PlayerProgress, path: String = DEFAULT_PATH) -> bool:
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	if f == null:
+		push_warning("Can't write save %s (%s)" % [path, FileAccess.get_open_error()])
+		return false
+	f.store_string(JSON.stringify(to_dict(p), "\t"))
+	f.close()
+	return true
+
+
+static func exists(path: String = DEFAULT_PATH) -> bool:
+	return FileAccess.file_exists(path)
+
+
+static func erase(path: String = DEFAULT_PATH) -> void:
+	if exists(path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+
+# --- Reading -----------------------------------------------------------------------------
+
+## Returns null if the file is missing or unreadable.
+static func load_progress(path: String = DEFAULT_PATH) -> PlayerProgress:
+	if not exists(path):
+		return null
+	var data = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if typeof(data) != TYPE_DICTIONARY or int(data.get("version", 0)) < 1:
+		push_warning("Save %s is unreadable; starting fresh." % path)
+		return null
+	return from_dict(data)
+
+
+static func from_dict(d: Dictionary) -> PlayerProgress:
+	var p := PlayerProgress.new()
+	p.form_id = StringName(d.get("form", "cindrel"))
+	p.level = int(d.get("level", 1))
+	p.xp = int(d.get("xp", 0))
+	p.mode = int(d.get("mode", 0)) as Enums.Mode
+	for k in d.get("tech", {}):
+		p.tech.values[int(k)] = float(d.tech[k])
+	p.bought_stats = _stats_from(d.get("bought_stats", {}))
+	for k in d.get("stat_buys", {}):
+		p.stat_buys[int(k)] = int(d.stat_buys[k])
+	p.shards_carried = int(d.get("shards_carried", 0))
+	p.shards_banked = int(d.get("shards_banked", 0))
+	p.gold = int(d.get("gold", 0))
+	for q in d.get("quests_done", []):
+		p.quests_done[StringName(q)] = true
+	p.kills = _int_values(d.get("kills", {}))
+	p.items_held = _int_values(d.get("items_held", {}))
+	for f in d.get("locked_forms", []):
+		p.locked_forms[StringName(f)] = true
+	for id in d.get("dungeon_records", {}):
+		var r: Dictionary = d.dungeon_records[id]
+		var t := float(r.best_time)
+		p.dungeon_records[StringName(id)] = {"best_time": t if t >= 0.0 else INF, "best_mode": int(r.best_mode)}
+	var inv := p.inventory
+	for gd in d.get("gear", []):
+		var g := _gear_from(gd)
+		if g:
+			inv.gear.append(g)
+	var chip_defs: Dictionary = d.get("chip_defs", {})
+	for id in d.get("chips", {}):
+		var cd: Dictionary = chip_defs.get(id, {})
+		if not cd.is_empty():
+			inv.add_chip(ChipDef.make(int(cd.family), int(cd.grade), int(cd.element)), int(d.chips[id]))
+	for id in d.get("disks", {}):
+		inv.add_disk(SliceContent.disk(StringName(id)), int(d.disks[id]))
+	inv.materials = _int_values(d.get("materials", {}))
+	var qs: Array = d.get("quick_slots", [])
+	for i in mini(qs.size(), Tuning.QUICK_SLOTS):
+		inv.quick_slots[i] = StringName(qs[i])
+	var eqd: Dictionary = d.get("equipped", {})
+	for slot in ["weapon", "core", "board"]:
+		var i := int(eqd.get(slot, -1))
+		if i >= 0 and i < inv.gear.size():
+			p.equipment.equip(inv.gear[i], p)
+	for r in SliceContent.relics():
+		if String(r.id) == eqd.get("relic", ""):
+			p.equipment.relic = r
+	return p
+
+
+# --- Pieces ------------------------------------------------------------------------------
+
+static func _gear_to(g: GearItem) -> Dictionary:
+	var chips: Array = []
+	for c in g.chips:
+		chips.append({} if c == null else {"family": c.family, "grade": c.grade, "element": c.element})
+	return {
+		"kind": "weapon" if g.is_weapon() else "armor",
+		"family": g.weapon.family if g.is_weapon() else g.armor.family,
+		"grade": g.weapon.grade if g.is_weapon() else g.armor.grade,
+		"rarity": g.rarity,
+		"stat_roll": g.stat_roll,
+		"prime": g.prime,
+		"prime_level": g.prime_level,
+		"prime_points": g.prime_points,
+		"chip_slots": g.chip_slots,
+		"chips": chips,
+		"affixes": g.affixes,
+	}
+
+
+static func _gear_from(d: Dictionary) -> GearItem:
+	var grade := int(d.get("grade", 0)) as Enums.Grade
+	var rarity := int(d.get("rarity", 0)) as Enums.Rarity
+	var slots := int(d.get("chip_slots", 0))
+	var roll := float(d.get("stat_roll", 1.0))
+	var g: GearItem
+	if d.get("kind", "weapon") == "weapon":
+		if not SliceContent.FAMILIES.has(d.family):
+			return null
+		g = GearItem.of_weapon(SliceContent.weapon(d.family, grade), rarity, slots, roll)
+	else:
+		if not SliceContent.ARMOR_FAMILIES.has(d.family):
+			return null
+		g = GearItem.of_armor(SliceContent.armor(d.family, grade), rarity, slots, roll)
+	g.prime = bool(d.get("prime", false)) and g.is_weapon()
+	g.prime_level = int(d.get("prime_level", 0))
+	g.prime_points = float(d.get("prime_points", 0.0))
+	var chips: Array = d.get("chips", [])
+	for i in mini(chips.size(), g.chip_slots):
+		var c: Dictionary = chips[i]
+		if not c.is_empty():
+			g.chips[i] = ChipDef.make(int(c.family), int(c.grade), int(c.element))
+	for a in d.get("affixes", []):
+		g.affixes.append({"kind": a.kind, "key": int(a.key), "value": float(a.value)})
+	return g
+
+
+static func _stats_to(s: StatBlock) -> Dictionary:
+	var out := {}
+	for st in Enums.Stat.values():
+		out[str(st)] = s.get_stat(st)
+	out["res"] = Array(s.resistances)
+	return out
+
+
+static func _stats_from(d: Dictionary) -> StatBlock:
+	var s := StatBlock.new()
+	for st in Enums.Stat.values():
+		s.set_stat(st, float(d.get(str(st), 0.0)))
+	var res: Array = d.get("res", [])
+	for i in mini(res.size(), s.resistances.size()):
+		s.resistances[i] = float(res[i])
+	return s
+
+
+static func _chip_defs_to(inv: Inventory) -> Dictionary:
+	var out := {}
+	for id in inv.chip_defs:
+		if inv.chip_counts.get(id, 0) <= 0:
+			continue
+		var c: ChipDef = inv.chip_defs[id]
+		out[String(id)] = {"family": c.family, "grade": c.grade, "element": c.element}
+	return out
+
+
+static func _keys(d: Dictionary) -> Array:
+	return d.keys().map(func(k): return String(k))
+
+
+static func _string_keys(d: Dictionary) -> Dictionary:
+	var out := {}
+	for k in d:
+		out[String(k)] = d[k]
+	return out
+
+
+static func _positive(d: Dictionary) -> Dictionary:
+	var out := {}
+	for k in d:
+		if d[k] > 0:
+			out[String(k)] = d[k]
+	return out
+
+
+static func _int_values(d: Dictionary) -> Dictionary:
+	var out := {}
+	for k in d:
+		out[StringName(k)] = int(d[k])
+	return out

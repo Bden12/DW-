@@ -299,6 +299,7 @@ func swing() -> void:
 
 
 func _melee_hits(mult: float, reach: float, arc: float, can_block: bool = true) -> bool:
+	_hit_breakables(reach, arc)
 	var any := false
 	for e in get_tree().get_nodes_in_group("enemies"):
 		var enemy := e as Combatant
@@ -345,6 +346,22 @@ func _prime_melee(mult: float) -> void:
 				var enemy := e as Combatant
 				if enemy and not enemy.is_dead() and _in_arc(enemy, r, 360.0):
 					weapon_strike(enemy, mult * Tuning.PRIME_QUAKE_POWER[big], false)
+
+
+## Cracked walls (GDD 09): any melee swing that reaches one chips it.
+func _hit_breakables(reach: float, arc: float) -> void:
+	for n in get_tree().get_nodes_in_group("breakables"):
+		var w := n as BreakableWall
+		if w == null or w.surface_distance(global_position) > reach:
+			continue
+		var to := w.global_position - global_position
+		to.y = 0.0
+		if arc < 360.0 and to.length() > 0.6 and rad_to_deg(forward().angle_to(to.normalized())) > maxf(arc * 0.5, 60.0):
+			continue
+		if w.strike():
+			notify.emit("The wall crumbles! A hidden room...")
+		else:
+			popup_text("crack", Color(0.85, 0.75, 0.6))
 
 
 func _echo(mult: float) -> void:

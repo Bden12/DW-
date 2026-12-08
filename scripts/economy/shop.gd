@@ -18,17 +18,23 @@ static func disk_shop() -> Shop:
 	return s
 
 
-static func chip_shop() -> Shop:
-	var s := _new(&"chip_shop", "Chip Shop", "Alpha chips. Beta and Gamma come from Hard mode or the Shardkeeper.")
-	for c in SliceContent.shop_chips():
+## `hard_open`: once Hard is unlocked the shops stock one tier higher (GDD 10).
+static func chip_shop(hard_open: bool = false) -> Shop:
+	var s := _new(&"chip_shop", "Chip Shop", "Alpha and Beta chips. Gamma comes from the Shardkeeper." if hard_open
+		else "Alpha chips. Beta comes once you've tamed the Spire; Gamma from the Shardkeeper.")
+	var stock := SliceContent.shop_chips()
+	if hard_open:
+		for c in SliceContent.shop_chips():
+			stock.append(ChipDef.make(c.family, 1, c.element))
+	for c in stock:
 		s.entries.append({"name": c.display_name(), "price": c.price(), "desc": c.describe(), "type": "chip",
 			"make": func(): return ChipDef.make(c.family, c.grade, c.element)})
 	return s
 
 
-static func armory() -> Shop:
+static func armory(hard_open: bool = false) -> Shop:
 	var s := _new(&"armory", "Armory", "Cores take the hits, boards fine-tune you. Every piece has one chip slot.")
-	for g in [Enums.Grade.ALPHA, Enums.Grade.BETA]:
+	for g in _grades(hard_open):
 		for fam in SliceContent.ARMOR_FAMILIES:
 			var sample := GearItem.of_armor(SliceContent.armor(fam, g), Enums.Rarity.COMMON, 1)
 			s.entries.append({"name": sample.display_name(), "price": sample.price(), "desc": sample.describe(),
@@ -36,14 +42,19 @@ static func armory() -> Shop:
 	return s
 
 
-static func arms_dealer() -> Shop:
-	var s := _new(&"arms_dealer", "Arms Dealer", "Every weapon family, Alpha and Beta. Your tech decides what you can swing.")
-	for g in [Enums.Grade.ALPHA, Enums.Grade.BETA]:
+static func arms_dealer(hard_open: bool = false) -> Shop:
+	var s := _new(&"arms_dealer", "Arms Dealer", "Every weapon family, Alpha to %s. Your tech decides what you can swing." % (
+		"Gamma" if hard_open else "Beta"))
+	for g in _grades(hard_open):
 		for fam in SliceContent.FAMILIES:
 			var sample := GearItem.of_weapon(SliceContent.weapon(fam, g), Enums.Rarity.COMMON, 1)
 			s.entries.append({"name": sample.display_name(), "price": sample.price(), "desc": sample.describe(),
 				"type": "gear", "make": func(): return GearItem.of_weapon(SliceContent.weapon(fam, g), Enums.Rarity.COMMON, 1)})
 	return s
+
+
+static func _grades(hard_open: bool) -> Array:
+	return [Enums.Grade.ALPHA, Enums.Grade.BETA, Enums.Grade.GAMMA] if hard_open else [Enums.Grade.ALPHA, Enums.Grade.BETA]
 
 
 static func _new(p_id: StringName, n: String, hello: String) -> Shop:

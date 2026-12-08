@@ -5,7 +5,9 @@ extends Node3D
 ## A knock-out costs 10% of carried shards and sends you to the last shrine you touched
 ## (or back to camp, which ends the run).
 ## Step 8 adds the Forge (Prime upgrades) and the Evolution Shrine to camp; the dungeon shrine
-## can evolve you too once you've rested at it.
+## can evolve you too once you've rested at it. Step 9 adds the Mode Stone (Normal / Hard),
+## the Hard-only hidden room, and saving: the game loads your save on start and autosaves
+## whenever you're back in camp, close a menu in camp, rest at a shrine or change mode.
 ##   I / Start: bag · F / A: talk / open / use · Dev keys F1–F4: spawn a Normal / Rare /
 ##   Elite / Super Elite of a random kind next to you · R: restart everything
 
@@ -35,18 +37,29 @@ var evolutions: Array = SliceContent.evolutions()
 ## Forms we've already told the player they can evolve into.
 var _evo_hinted: Dictionary = {}
 var _evo_check := 0.0
+## Saving (set these before the scene enters the tree; tests point them at a scratch file).
+var save_path := SaveService.DEFAULT_PATH
+var use_save := true
+var saves_written := 0
+var loaded_from_save := false
 
 
 func _ready() -> void:
 	rng.randomize()
 	_build_environment()
-	_build_camp()
+	var saved: PlayerProgress = SaveService.load_progress(save_path) if use_save else null
+	if saved:
+		progress = saved
+		loaded_from_save = true
+	else:
+		progress.form_id = &"cindrel"
+		SliceContent.starter_kit(progress)
 	progress.player_id = 0
-	progress.form_id = &"cindrel"
-	SliceContent.starter_kit(progress)
+	mode = progress.mode if progress.mode_unlocked(progress.mode) else Enums.Mode.NORMAL
+	_build_camp()
 	player = PlayerController.new()
 	player.relics = SliceContent.relics()
-	player.setup(progress, SliceContent.cindrel())
+	player.setup(progress, SliceContent.form(progress.form_id))
 	add_child(player)
 	player.global_position = CAMP_SPAWN
 	player.died.connect(_on_player_died)
@@ -69,13 +82,18 @@ func _ready() -> void:
 	hud.timer_source = _timer_text
 	menu = MenuScreen.new()
 	add_child(menu)
+	menu.closed.connect(func(): if _in_camp(): autosave())
 	build_dungeon()
-	hud.message("Frontier Camp. Gear up at the stalls (F), check your bag (I), then head north into the Drowned Spire.", 10.0)
+	if loaded_from_save:
+		hud.message("Welcome back, %s (Lv %d, %s mode). Your save is loaded." % [player.form.display_name,
+			progress.level, Enums.MODE_NAMES[mode]], 8.0)
+	else:
+		hud.message("Frontier Camp. Gear up at the stalls (F), check your bag (I), then head north into the Drowned Spire.", 10.0)
 
 
 func _process(delta: float) -> void:
-	if Input.is_physical_key_pressed(KEY_R):
-		get_tree().reload_current_scene()
+	if Input.is_physical_key_pressed(KEY_R) and not menu.is_open():
+		get_tree().reload_current_scene()   # back to the last save
 	_evo_check += delta
 	if _evo_check >= 1.0:
 		_evo_check = 0.0
@@ -126,12 +144,12 @@ func spawn_test_enemy(kind: String, v: int) -> Enemy:
 func _build_camp() -> void:
 	LevelGeometry.floor_rect(self, Vector3(0, 0, 21), Vector2(22, 12))
 	LevelGeometry.room_walls(self, Vector3(0, 0, 21), Vector2(22, 12), {"n": [0.0]}, 5.0)
-	shops = {&"disk_shop": Shop.disk_shop(), &"chip_shop": Shop.chip_shop(),
-		&"armory": Shop.armory(), &"arms_dealer": Shop.arms_dealer()}
+	refresh_shops()
 	var stalls := [
 		[&"shardkeeper", "Shardkeeper", Color(0.3, 0.8, 0.9), Vector3(0, 0, 25.5), 0.0],
 		[&"forge", "Forge", Color(0.9, 0.55, 0.25), Vector3(-4.5, 0, 25.5), 0.0],
 		[&"evolution", "Evolution Shrine", Color(0.95, 0.8, 0.4), Vector3(4.5, 0, 25.5), 0.0],
+		[&"modes", "Mode Stone", Color(0.75, 0.55, 0.95), Vector3(4.5, 0, 16.3), PI],
 		[&"disk_shop", "Disk Shop", Color(0.4, 0.8, 0.4), Vector3(-8.5, 0, 24), PI / 2],
 		[&"chip_shop", "Chip Shop", Color(0.4, 0.9, 0.8), Vector3(-8.5, 0, 18.5), PI / 2],
 		[&"armory", "Armory", Color(0.75, 0.6, 0.4), Vector3(8.5, 0, 24), -PI / 2],
@@ -146,6 +164,50 @@ func _build_camp() -> void:
 		v.rotation.y = st[4]
 		add_child(v)
 		vendors.append(v)
+
+
+## Shops stock a tier higher once Hard is unlocked (GDD 10).
+func refresh_shops() -> void:
+	var hard := progress.mode_unlocked(Enums.Mode.HARD)
+	shops = {&"disk_shop": Shop.disk_shop(), &"chip_shop": Shop.chip_shop(hard),
+		&"armory": Shop.armory(hard), &"arms_dealer": Shop.arms_dealer(hard)}
+
+
+func _in_camp() -> bool:
+	return is_instance_valid(player) and CAMP_RECT.grow(1.0).has_point(Vector2(player.global_position.x, player.global_position.z))
+
+
+## Writes the save (no-op when saving is off). Never mid-menu: a menu might be half done.
+func autosave() -> bool:
+	if not use_save:
+		return false
+	progress.mode = mode
+	if SaveService.save(progress, save_path):
+		saves_written += 1
+		return true
+	return false
+
+
+## Switches story mode at the Mode Stone: the Spire is rebuilt for the new mode.
+func set_mode(m: Enums.Mode) -> bool:
+	if not progress.mode_unlocked(m) or m == Enums.Mode.VERY_HARD:
+		return false
+	mode = m
+	progress.mode = m
+	build_dungeon()
+	autosave()
+	hud.message("The Drowned Spire shifts. %s mode: enemies Lv %d–%d.%s" % [Enums.MODE_NAMES[m],
+		DrownedSpire.ZONE_MIN + Difficulty.mode_shift(DrownedSpire.ZONE_MIN, DrownedSpire.ZONE_MAX, m),
+		DrownedSpire.ZONE_MAX + Difficulty.mode_shift(DrownedSpire.ZONE_MIN, DrownedSpire.ZONE_MAX, m),
+		"  Rumor says a cracked wall hides something." if m == Enums.Mode.HARD else ""], 8.0)
+	return true
+
+
+## A fresh start: erases the save and reloads the scene.
+func new_game() -> void:
+	SaveService.erase(save_path)
+	get_tree().paused = false
+	get_tree().reload_current_scene()
 
 
 func _nearest_interactable(p: Node3D) -> Interactable:
@@ -165,12 +227,12 @@ func _prompt() -> String:
 	if i == null or i.prompt() == "":
 		return ""
 	var text := i.prompt()
-	return text if text.begins_with("Locked") else "F / A: " + text
+	return text if text.begins_with("Locked") or not i.needs_button() else "F / A: " + text
 
 
 func _on_menu_requested(p: PlayerController) -> void:
 	if not menu.is_open() and not p.is_dead():
-		GameMenus.open_bag(menu, p)
+		GameMenus.open_bag(menu, p, self)
 
 
 func _on_interact(p: PlayerController) -> void:
@@ -186,6 +248,8 @@ func _on_interact(p: PlayerController) -> void:
 			GameMenus.open_forge(menu, p)
 		elif i.vendor_id == &"evolution":
 			GameMenus.open_evolution(menu, p, evolutions)
+		elif i.vendor_id == &"modes":
+			GameMenus.open_modes(menu, p, self)
 		else:
 			GameMenus.open_shop(menu, p, shops[i.vendor_id])
 	else:
@@ -208,6 +272,7 @@ func _send_to_camp(p: PlayerController) -> void:
 	p.velocity = Vector3.ZERO
 	rig.clear_frame()
 	rig.global_position = CAMP_SPAWN
+	autosave()
 
 
 # --- Dungeon ----------------------------------------------------------------------------------
@@ -228,7 +293,10 @@ func build_dungeon() -> void:
 	dungeon.enemy_spawned.connect(_track_enemy)
 	dungeon.chest_opened.connect(_on_chest_opened)
 	dungeon.evolve_requested.connect(func(p): if not menu.is_open(): GameMenus.open_evolution(menu, p, evolutions))
-	dungeon.shrine_used.connect(func(_p): hud.message("The shrine restores you. You'll return here if you fall.", 5.0))
+	dungeon.shrine_used.connect(func(_p):
+		autosave()
+		hud.message("The shrine restores you and saves your progress. You'll return here if you fall.", 5.0))
+	dungeon.wall_broken.connect(func(): hud.message("The cracked wall gives way. Something waits in the dark...", 5.0))
 	dungeon.door_opened.connect(func(): hud.message("The Spire Key turns. The way north is open.", 4.0))
 	dungeon.run_started.connect(func(): hud.message("You enter the %s. The clock is running." % DrownedSpire.NAME, 4.0))
 	dungeon.portal_used.connect(_on_portal_used)
@@ -243,9 +311,10 @@ func _timer_text() -> String:
 		return ""
 	var rec: Dictionary = progress.dungeon_records.get(DrownedSpire.ID, {})
 	var best := DungeonRun.format_time(rec.get("best_time", INF))
+	var name := DrownedSpire.NAME if mode == Enums.Mode.NORMAL else "%s (%s)" % [DrownedSpire.NAME, Enums.MODE_NAMES[mode]]
 	if dungeon.run.state == DungeonRun.State.RUNNING:
-		return "%s  %s\nBest %s" % [DrownedSpire.NAME, DungeonRun.format_time(dungeon.run.elapsed), best]
-	return "%s  ·  best %s" % [DrownedSpire.NAME, best]
+		return "%s  %s\nBest %s" % [name, DungeonRun.format_time(dungeon.run.elapsed), best]
+	return "%s  ·  best %s" % [name, best]
 
 
 func _on_room_sealed(r: AmbushRoom) -> void:
@@ -278,13 +347,20 @@ func _on_room_cleared(r: AmbushRoom) -> void:
 
 func _on_chest_opened(chest: Chest, _p: PlayerController) -> void:
 	hud.message("The chest creaks open.", 3.0)
-	for d in loot.roll_drops(rng, "chest", Difficulty.enemy_level(DrownedSpire.ZONE_MIN, DrownedSpire.ZONE_MAX,
+	for d in loot.roll_drops(rng, chest.loot_table, Difficulty.enemy_level(DrownedSpire.ZONE_MIN, DrownedSpire.ZONE_MAX,
 			progress.level, mode), mode):
 		drop_item(chest.global_position + Vector3(1.2, 0, 0), LootFactory.make(rng, d, mode))
 
 
 func _on_portal_used(p: PlayerController) -> void:
+	var hard_before := progress.mode_unlocked(Enums.Mode.HARD)
 	last_result = dungeon.run.finish(progress)
+	if not hard_before and progress.mode_unlocked(Enums.Mode.HARD):
+		refresh_shops()
+		get_tree().create_timer(4.5, false).timeout.connect(func():
+			hud.banner("Hard mode unlocked")
+			hud.message("Hard mode is open at the Mode Stone in camp. The shops now stock Beta chips and Gamma gear.", 10.0)
+			get_tree().create_timer(4.0, false).timeout.connect(func(): hud.banner("")))
 	runs_finished += 1
 	var line := "%s cleared in %s" % [DrownedSpire.NAME, DungeonRun.format_time(last_result.time)]
 	if last_result.first_clear:
@@ -313,7 +389,8 @@ func _track_enemy(e: Enemy) -> void:
 				["", "", "The obelisk crackles. Find the blue tiles!", "The Leviathan calls the storm!"][ph], 5.0))
 	elif e.variant != Enums.Variant.NORMAL:
 		var traits := "" if e.traits.is_empty() else " (%s)" % EliteTraits.describe(e.traits)
-		hud.message("A %s %s appears!%s" % [Enums.VARIANT_NAMES[e.variant], e.kind, traits], 5.0)
+		var vname: String = Enums.VARIANT_NAMES[e.variant]
+		hud.message("%s %s %s appears!%s" % ["An" if vname[0] in "AEIOU" else "A", vname, e.kind, traits], 5.0)
 
 
 func _on_enemy_died(who: Combatant) -> void:

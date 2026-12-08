@@ -2,9 +2,15 @@ class_name Difficulty
 ## Mode level offsets, zone level scaling and the endless Overload ladder (GDD 10).
 
 
-## Enemies scale to the player's level, clamped to the zone band, then shifted by mode.
+## Each mode moves the zone band up by one band width (a 1–40 band becomes 41–80 on Hard),
+## and enemies scale to the player's level clamped to that band.
 static func enemy_level(zone_min: int, zone_max: int, player_level: int, mode: Enums.Mode) -> int:
-	return clampi(player_level, zone_min, zone_max) + Tuning.MODE_LEVEL_OFFSET[mode]
+	var shift := mode_shift(zone_min, zone_max, mode)
+	return clampi(player_level, zone_min + shift, zone_max + shift)
+
+
+static func mode_shift(zone_min: int, zone_max: int, mode: Enums.Mode) -> int:
+	return (zone_max - zone_min + 1) * int(mode)
 
 
 static func overload_hp_mult(n: int) -> float:

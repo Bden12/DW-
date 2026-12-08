@@ -7,6 +7,7 @@ extends SceneTree
 ##   evolve — the Evolution Shrine page (step 8)
 ##   forge  — the Forge upgrade page for the Prime Longblade (step 8)
 ##   forms  — Cindrel, Pyrefang and Magmaul side by side in camp (step 8)
+##   modes  — the Mode Stone page after a first clear (step 9)
 ##   xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/screenshot_camp.gd -- <view> out.png
 
 var arena: Node
@@ -22,6 +23,7 @@ func _initialize() -> void:
 	if args.size() > 1:
 		out_path = args[1]
 	arena = load("res://scenes/test_arena.tscn").instantiate()
+	arena.use_save = false   # never touch the player's save
 	root.add_child(arena)
 
 
@@ -89,6 +91,12 @@ func _process(_delta: float) -> bool:
 				GameMenus.open_forge(m, player)
 				var picked: Array = PrimeUpgrade.auto_pick(prime, p)
 				m.push("Upgrade %s" % prime.display_name(), func(): return GameMenus._forge_item(m, player, prime, picked))
+			"modes":
+				p.record_clear(DrownedSpire.ID, 655.0, Enums.Mode.NORMAL)
+				arena.refresh_shops()
+				var m: MenuScreen = arena.menu
+				GameMenus.open_modes(m, player, arena)
+				m._focus_later.call_deferred(m._list.get_child(1))
 			"forms":
 				player.global_position = Vector3(0.0, 0.1, 21.0)
 				player.rotation.y = 0.0

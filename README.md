@@ -3,14 +3,14 @@
 An original action RPG that pays homage to the classic creature action RPGs of the mid-2000s. You play as a creature, master weapons by using them, evolve permanently, and push through ambush-filled dungeons, with endless difficulty in the endgame.
 
 - **Design doc:** [docs/gdd/](docs/gdd/README.md)
-- **Engine:** Godot 4 (GDScript). The vertical slice is in progress.
+- **Engine:** Godot 4 (GDScript). The vertical slice (steps 1–9) is playable end to end.
 
 All names, creatures, places and assets in this project are original.
 
 ## Running it
 1. Install **Godot 4.3** (standard build, not .NET): https://godotengine.org/download/archive/4.3-stable/
 2. Open Godot → **Import** → choose this folder's `project.godot` → **Import & Edit**.
-3. Press **F5** (Run Project). You start in the **Frontier Camp** (Disk Shop, Chip Shop, Armory, Arms Dealer, the Shardkeeper, the **Forge** and the **Evolution Shrine**). Head north into the **Drowned Spire**:
+3. Press **F5** (Run Project). You start in the **Frontier Camp** (Disk Shop, Chip Shop, Armory, Arms Dealer, the Shardkeeper, the **Forge**, the **Evolution Shrine** and the **Mode Stone**). Head north into the **Drowned Spire**:
    - a path with two patrols, then **Ambush A**, a side room with two chests, **Ambush B** and a **shrine** (heals you and becomes your checkpoint);
    - the **Sluiceguard** mini-boss, which drops the key for the **key door**;
    - a long path with two ambush triggers, **Ambush C** (3 waves, one forced Elite), then the **Spire Leviathan**.
@@ -26,6 +26,12 @@ All names, creatures, places and assets in this project are original.
 **Prime weapons and the Forge.** Prime weapons are rare drops (0.5%). Your first Leviathan clear always gives a Prime Longblade. At the Forge, feed it spare weapons to raise it +1 to +10 (+6% ATK a level; a Spire Core at +3, +6, +8, +10). At +3, +6 and +10 it unlocks effects, e.g. every 4th swing of a Prime Longblade releases a slash wave.
 
 ![The Evolution Shrine page](docs/screenshots/s8-evolve.png)
+
+**Hard mode.** Beating the Leviathan on Normal unlocks Hard at the Mode Stone. Enemies move up to Lv 16–30, every wave gets an extra enemy, Elites and Rares are more common, and drops are better. The shops start selling Beta chips and Gamma gear. On Hard, one wall of the chest room is cracked: hit it three times with a melee weapon to open a hidden room of Elites with two rich chests.
+
+**Saving.** The game saves by itself whenever you're back in camp, close a menu in camp, rest at a shrine or change mode, and it loads your save on start. You can also save from the bag (I), or start a new game there. A run in progress isn't saved: loading puts you in camp.
+
+![The hidden Elite room on Hard](docs/screenshots/s9-hidden.png)
 
 **Enemies in the slice**
 | Enemy | Role | Special (telegraphed, unblockable) |
@@ -53,16 +59,16 @@ Elites roll 1 trait and Super Elites roll 2: Shielded, Volatile, Hasted, Vampiri
 | Bag & equipment (equip, chips, quick slots, stats) | I | Start |
 | Talk / open chest / use shrine or key door | F | A |
 | Rotate camera 45° | Q / E | LB / RB |
-| Restart (back to camp, new dungeon) | R | n/a |
+| Reload the last save | R | n/a |
 | Dev: spawn a random enemy as Normal / Rare / Elite / Super Elite | F1 / F2 / F3 / F4 | n/a |
 
 ## Tests
 ```bash
 GODOT=/path/to/godot tools/run_tests.sh       # unit tests for every formula and system
 GODOT=/path/to/godot tools/simulate.sh        # spawn/drop distributions per mode
-godot --headless --path . --script res://tests/smoke_arena.gd   # bot clears the whole dungeon, then checks disks, lightning, KO, traits, the Forge and evolution
-xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/screenshot.gd -- out.png ambush|sluice|boss
-xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/screenshot_camp.gd -- camp|menu|shop|loot|evolve|forge|forms out.png
+godot --headless --path . --script res://tests/smoke_arena.gd   # bot clears the whole dungeon, then checks disks, lightning, KO, traits, the Forge, evolution, saving and Hard
+xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/screenshot.gd -- out.png ambush|sluice|boss|wall|hidden
+xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/screenshot_camp.gd -- camp|menu|shop|loot|evolve|forge|forms|modes out.png
 ```
 
 ## Layout

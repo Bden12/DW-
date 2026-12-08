@@ -13,7 +13,7 @@
 | Economy | Aether shards, the Shardkeeper (stat buys), gold, Disk Shop, Armory, Chip Shop, Arms Dealer, Forge (Prime upgrade only) |
 | Enemies | Gristlehop, Mirebulb, Rustcarapace, Stormwing, Hexlantern, each with Rare, Elite and Super Elite variants; Sluiceguard (mini-boss); Spire Leviathan (boss) |
 | Modes | Normal and Hard (Hard unlocks after the slice boss so it can be tested) |
-| Systems | Tech gain and gating, auto-block, resistances, status effects (Burn, Chill, Shock), loot rarity and affixes, bad-luck protection, dungeon records, save/load |
+| Systems | Tech gain and gating, auto-block, resistances, status effects (Burn, Chill, Shock), loot rarity and affixes, bad-luck protection, dungeon records, save/load (one JSON slot: autosaves in camp, at shrines, on mode change; a run in progress isn't saved) |
 | Art | Gray-box (primitives) plus free CC0 assets only |
 
 ## Slice: what's out (on paper only)

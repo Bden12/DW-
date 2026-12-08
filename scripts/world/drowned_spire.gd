@@ -15,6 +15,7 @@ signal evolve_requested(player: PlayerController)
 signal door_opened
 signal run_started
 signal portal_used(player: PlayerController)
+signal wall_broken
 
 const ID := &"drowned_spire"
 const NAME := "Drowned Spire"
@@ -35,6 +36,11 @@ var triggers: Array[AmbushRoom] = []
 var chests: Array[Chest] = []
 var shrine: Shrine
 var key_door: KeyDoor
+## Hard and up: the cracked wall in the chest room and the Elite room behind it (GDD 09).
+var hidden_wall: BreakableWall
+var hidden_room: AmbushRoom
+const HIDDEN_CENTER := Vector3(-45, 0, -12)
+const HIDDEN_SIZE := Vector2(14, 14)
 var portal: ReturnPortal
 ## Minimap shapes: {"rect": Rect2 (x, z, width, depth), "kind": String, "seen": bool}
 var map_rects: Array = []
@@ -72,7 +78,8 @@ func _build() -> void:
 	_path(Vector3(-10, 0, -12), Vector3(-20, 0, -12), 4.0)
 	var chest_room := Vector3(-27, 0, -12)
 	LevelGeometry.floor_rect(self, chest_room, Vector2(12, 12))
-	LevelGeometry.room_walls(self, chest_room, Vector2(12, 12), {"e": [0.0]})
+	var hard := mode >= Enums.Mode.HARD
+	LevelGeometry.room_walls(self, chest_room, Vector2(12, 12), {"e": [0.0], "w": [0.0]} if hard else {"e": [0.0]})
 	_map_rect(chest_room, Vector2(12, 12), "room")
 	for off in [Vector3(-3, 0, -3), Vector3(-3, 0, 3)]:
 		var c := Chest.new()
@@ -81,6 +88,9 @@ func _build() -> void:
 		add_child(c)
 		c.used.connect(func(p): chest_opened.emit(c, p))
 		chests.append(c)
+
+	if hard:
+		_build_hidden_room(chest_room)
 
 	_path(Vector3(0, 0, -22), Vector3(0, 0, -29), 5.0)
 	var b := _room(&"b", Vector3(0, 0, -39), Vector2(18, 18), {"s": [0.0], "n": [0.0]}, [
@@ -121,10 +131,11 @@ func _build() -> void:
 	triggers.append(_trigger(&"path2", Vector3(0, 0, -110), [[{"kind": "Rustcarapace", "count": 1}, {"kind": "Mirebulb", "count": 2}]]))
 
 	var c3 := _room(&"c", Vector3(0, 0, -128), Vector2(22, 22), {"s": [0.0], "n": [0.0]}, [
-		[{"kind": "Gristlehop", "count": 3}, {"kind": "Stormwing", "count": 2}],
-		[{"kind": "Rustcarapace", "count": 2}, {"kind": "Hexlantern", "count": 1}, {"kind": "Mirebulb", "count": 2}],
+		# Balance pass (step 9): trimmed from 15 to 12 enemies; it was the run's damage spike.
+		[{"kind": "Gristlehop", "count": 2}, {"kind": "Stormwing", "count": 2}],
+		[{"kind": "Rustcarapace", "count": 2}, {"kind": "Hexlantern", "count": 1}, {"kind": "Mirebulb", "count": 1}],
 		[{"kind": "Rustcarapace", "count": 1, "variant": Enums.Variant.ELITE},
-			{"kind": "Stormwing", "count": 2}, {"kind": "Gristlehop", "count": 2}],
+			{"kind": "Stormwing", "count": 1}, {"kind": "Gristlehop", "count": 2}],
 	])
 	for p in [Vector3(-6, 1.5, -125), Vector3(6, 1.5, -132)]:
 		LevelGeometry.box(self, p, Vector3(1.6, 3, 1.6), Color(0.42, 0.4, 0.45))
@@ -137,7 +148,60 @@ func _build() -> void:
 	boss.level_bonus = 3
 	_obelisk(BOSS_CENTER)
 	rooms = [a, b, mini, c3, boss]
+	if hidden_room:
+		rooms.append(hidden_room)
 	_water(Vector3(0, 0, -100), Vector2(120, 260))
+
+
+## West of the chest room: a cracked wall in its doorway, a short passage, and a sealed
+## room of Elites with two richer chests.
+func _build_hidden_room(chest_room: Vector3) -> void:
+	hidden_wall = BreakableWall.new()
+	hidden_wall.position = chest_room + Vector3(-6.5, 0, 0)
+	hidden_wall.rotation.y = PI / 2
+	add_child(hidden_wall)
+	LevelGeometry.corridor(self, chest_room + Vector3(-7, 0, 0), HIDDEN_CENTER + Vector3(HIDDEN_SIZE.x * 0.5, 0, 0), 4.0)
+	hidden_room = _room(&"hidden", HIDDEN_CENTER, HIDDEN_SIZE, {"e": [0.0]}, [
+		[{"kind": "Rustcarapace", "count": 1, "variant": Enums.Variant.ELITE},
+			{"kind": "Gristlehop", "count": 1, "variant": Enums.Variant.ELITE}, {"kind": "Gristlehop", "count": 2}],
+		[{"kind": "Stormwing", "count": 1, "variant": Enums.Variant.ELITE},
+			{"kind": "Mirebulb", "count": 1, "variant": Enums.Variant.ELITE}, {"kind": "Hexlantern", "count": 1}],
+	], "hidden")
+	hidden_room.level_bonus = 2
+	# Hidden from the map until the wall falls.
+	map_rects.pop_back()
+	for off in [Vector3(-4.5, 0, -4), Vector3(-4.5, 0, 4)]:
+		var c := Chest.new()
+		c.loot_table = "hidden_chest"
+		c.position = HIDDEN_CENTER + off
+		c.rotation.y = -PI / 2
+		add_child(c)
+		c.used.connect(func(p): chest_opened.emit(c, p))
+		chests.append(c)
+	hidden_wall.broken.connect(func(_w):
+		_map_rect(chest_room + Vector3(-9.5, 0, 0), Vector2(5, 4), "path")
+		_map_rect(HIDDEN_CENTER, HIDDEN_SIZE, "room")
+		wall_broken.emit())
+
+
+## Hard and up mix one extra enemy into every wave (GDD 10: new enemy mixes).
+const HARD_EXTRAS := ["Hexlantern", "Stormwing", "Rustcarapace", "Mirebulb"]
+
+
+func _hard_mix(waves: Array) -> Array:
+	if mode < Enums.Mode.HARD:
+		return waves
+	var out: Array = []
+	for w in waves:
+		var copy: Array = w.duplicate()
+		if not copy.any(func(e): return e.kind in ["Sluiceguard", "Spire Leviathan"]):
+			copy.append({"kind": HARD_EXTRAS[_extra_index % HARD_EXTRAS.size()], "count": 1})
+			_extra_index += 1
+		out.append(copy)
+	return out
+
+
+var _extra_index := 0
 
 
 func _path(from: Vector3, to: Vector3, width: float) -> void:
@@ -155,7 +219,7 @@ func _room(id: StringName, center: Vector3, size: Vector2, doors: Dictionary, wa
 	r.size = size
 	r.doors = doors
 	r.door_width = 5.0
-	r.waves = waves
+	r.waves = waves if id == &"hidden" else _hard_mix(waves)
 	r.zone_min = ZONE_MIN
 	r.zone_max = ZONE_MAX
 	r.mode = mode
@@ -172,7 +236,7 @@ func _trigger(id: StringName, center: Vector3, waves: Array) -> AmbushRoom:
 	var r := AmbushRoom.new()
 	r.room_id = id
 	r.size = Vector2(5, 11)
-	r.waves = waves
+	r.waves = _hard_mix(waves)
 	r.seals = false
 	r.build_geometry = false
 	r.zone_min = ZONE_MIN

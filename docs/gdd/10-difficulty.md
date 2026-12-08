@@ -9,7 +9,14 @@
 
 Switching mode happens at the hub. Your progress (level, tech, gear, records) is shared across modes, and the story doesn't need replaying to switch.
 
-**Level scaling**: within a mode, enemies in a zone scale to **your level, clamped to the zone band**. If you outlevel a zone, its enemies sit at the band's top. If you're under the band, they sit at its bottom.
+**Level scaling**: within a mode, enemies in a zone scale to **your level, clamped to the zone band**. If you outlevel a zone, its enemies sit at the band's top. If you're under the band, they sit at its bottom. Each mode **moves the band up by one band width** (the game's 1–40 becomes 41–80 on Hard), so a player who just finished Normal meets Hard enemies at the bottom of the new band, and they grow with you from there.
+
+### In the slice (as built)
+- The Drowned Spire's band is 1–15, so Hard is **16–30** (and Very Hard would be 31–45).
+- **Unlock:** beating the Spire Leviathan on Normal opens Hard at the **Mode Stone** in camp. Switching rebuilds the Spire for the new mode. Level, tech, gear and records are shared.
+- **Hard changes:** variant odds 6% / 1.5% / 0.2%, one extra enemy in every wave (rotating Hexlantern, Stormwing, Rustcarapace, Mirebulb; bosses untouched), Prime 1.5%, Mythic drops possible, loot grade +1, and the **hidden Elite room** behind a cracked wall in the chest room.
+- **Shops** stock one tier higher once Hard is open: Beta chips at the Chip Shop, Gamma weapons and armor at the Arms Dealer and Armory.
+- Very Hard is listed at the Mode Stone but stays closed in the slice.
 
 ## Overload (endgame, endless)
 Unlocked by clearing Very Hard. You choose **Overload N** (1, 2, 3 … no cap) when you enter a dungeon. Overload stacks on Very Hard:

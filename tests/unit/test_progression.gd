@@ -77,8 +77,11 @@ func test_tech_roundtrip() -> void:
 func test_difficulty_scaling() -> void:
 	eq(Difficulty.enemy_level(1, 15, 20, Enums.Mode.NORMAL), 15, "clamped to band top")
 	eq(Difficulty.enemy_level(5, 15, 1, Enums.Mode.NORMAL), 5, "clamped to band bottom")
-	eq(Difficulty.enemy_level(1, 15, 20, Enums.Mode.HARD), 55)
-	eq(Difficulty.enemy_level(1, 15, 20, Enums.Mode.VERY_HARD), 95)
+	eq(Difficulty.enemy_level(1, 15, 20, Enums.Mode.HARD), 20, "Hard band 16–30 scales to you")
+	eq(Difficulty.enemy_level(1, 15, 9, Enums.Mode.HARD), 16, "never below the Hard band")
+	eq(Difficulty.enemy_level(1, 15, 50, Enums.Mode.HARD), 30, "Hard band top")
+	eq(Difficulty.enemy_level(1, 15, 20, Enums.Mode.VERY_HARD), 31, "Very Hard band 31–45")
+	eq(Difficulty.enemy_level(1, 40, 40, Enums.Mode.HARD), 41, "full game: 1–40 becomes 41–80")
 	near(Difficulty.overload_hp_mult(10), 5.2338, 0.001)
 	near(Difficulty.overload_dmg_mult(10), 2.5937, 0.001)
 	near(Difficulty.overload_xp_mult(10), 2.2)

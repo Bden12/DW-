@@ -102,7 +102,19 @@ func _physics_process(delta: float) -> void:
 	# Pop out, then settle on the floor.
 	if global_position.y > 0.25 or _velocity.y > 0.0:
 		_velocity.y -= 14.0 * delta
-		global_position += _velocity * delta
+		var step := _velocity * delta
+		# Don't let a drop arc through a wall (it could land outside the room, out of reach).
+		var flat := Vector3(step.x, 0, step.z)
+		if flat.length() > 0.0001 and is_inside_tree():
+			var from := global_position
+			var q := PhysicsRayQueryParameters3D.create(from, from + flat.normalized() * (flat.length() + 0.3))
+			q.collide_with_areas = false
+			var hit := get_world_3d().direct_space_state.intersect_ray(q)
+			if not hit.is_empty() and hit.collider is StaticBody3D:
+				_velocity.x = 0.0
+				_velocity.z = 0.0
+				step = Vector3(0, step.y, 0)
+		global_position += step
 		if global_position.y <= 0.25:
 			global_position.y = 0.25
 			_velocity = Vector3.ZERO
