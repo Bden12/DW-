@@ -8,6 +8,7 @@ extends SceneTree
 ##   scout  — talking to Scout Tamsin by the camp gate
 ##   aerial — the whole field from high above (camera pulled far back)
 ##   map    — the full map after walking camp → bridge → the east bank
+##   fullmap — the full map with everything revealed: camp, the field and the Spire
 ##   xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/screenshot_field.gd -- <view> out.png
 
 var arena: Node
@@ -53,6 +54,10 @@ func _process(_delta: float) -> bool:
 				arena.rig.pitch_degrees = 62.0
 				arena.apply_look(1.0)
 				arena._env.fog_enabled = false
+			"fullmap":
+				at = l.center(15, 12)
+				arena.hud.minimap.reveal_all()
+				arena.hud.minimap.set_expanded(true)
 			"map":
 				var stops := [l.center(15, 24), l.center(15, 13), l.center(15, 10), l.center(22, 9), l.center(24, 7)]
 				for i in stops.size() - 1:
