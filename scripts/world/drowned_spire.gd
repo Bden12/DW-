@@ -23,6 +23,7 @@ signal lever_pulled(lever: Lever)
 signal run_started
 signal portal_used(player: PlayerController)
 signal wall_broken
+signal hazard_hit(hazard: FloorHazard, player: PlayerController, amount: float)
 
 const ID := &"drowned_spire"
 const NAME := "Drowned Spire"
@@ -35,7 +36,7 @@ const ENTRANCE_Z := 13.0
 ## H (hidden Elite room, Hard only), c (chest room), d (treasure), o (lever room), r (shrine hub),
 ## q (second shrine). Markers on corridors: E entrance, K key door, G floodgate (lever in o),
 ## Z shortcut gate (lever on its north side), W cracked wall (Hard only), P patrol,
-## 1-3 path ambushes.
+## 1-3 path ambushes. Floor hazards (step 12, FloorHazard): x shock panel, v geyser vent, m mire.
 const MAP := [
 	"###############################",
 	"############LLLLLL#############",
@@ -48,31 +49,31 @@ const MAP := [
 	"#############qqqq##############",
 	"#############qqqq##..3...######",
 	"##############.####.####.######",
-	"############CCCCC##.####.######",
-	"############CCCCC##.####.######",
+	"############CCCCC##.####x######",
+	"############CCCCC##.####x######",
 	"########....CCCCC...####.######",
 	"###ddd##.###CCCCC#######2######",
 	"###ddd##.###CCCCC#######.######",
-	"###ddd##Z###############.######",
-	"####.###.###############.######",
-	"####.###.######..........######",
-	"####.###.######.###############",
+	"###ddd##Z###############x######",
+	"####m###.###############x######",
+	"####m###v######...x..x...######",
+	"####m###.######.###############",
 	"##SSSSS#.######K######DDDD#####",
 	"##SSSSS...#####.######DDDD#ooo#",
 	"##SSSSS##.####rrr#####DDDD#ooo#",
-	"##SSSSS##P....rrr#####DDDD##.##",
+	"##SSSSS##P.v..rrr#####DDDD##.##",
 	"##SSSSS#######rrr#######.###.##",
 	"###############.########.###.##",
 	"###############G########.###.##",
 	"#HHH#ccc#######.########.###.##",
 	"#HHHWccc..###AAAA######BBBB#.##",
 	"#HHH#ccc#.###AAAA######BBBB..##",
-	"#########....AAAA.....#BBBB####",
+	"#########....AAAA.mmm.#BBBB####",
 	"#############AAAA####.#BBBB####",
 	"##############.######1##.######",
 	"##############.######....######",
 	"##############.################",
-	"###########....################",
+	"###########..v.################",
 	"###########P###################",
 	"###########..P..###############",
 	"###############E###############",
@@ -108,6 +109,8 @@ var shortcut_lever: Lever
 var hidden_wall: BreakableWall
 var hidden_room: AmbushRoom
 var portal: ReturnPortal
+## Floor hazards (step 12): shock panels, geyser vents and mire, on corridors and in rooms.
+var hazards: Array[FloorHazard] = []
 ## Minimap shapes: {"rect": Rect2 (x, z, width, depth), "kind": String, "seen": bool}
 var map_rects: Array = []
 
@@ -225,6 +228,7 @@ func _build() -> void:
 	], "boss")
 	boss.level_bonus = 3
 	_obelisk(layout.room_center("L"))
+	_build_hazards()
 	rooms = [a, b, mini, c3, boss, side]
 	if hidden_room:
 		rooms.append(hidden_room)
@@ -248,6 +252,53 @@ func _build_geometry() -> void:
 		LevelGeometry.box(self, w[0], w[1], LevelGeometry.WALL_COLOR)
 	var e: Vector3 = layout.center_v(layout.find("E")[0])
 	LevelGeometry.corridor(self, Vector3(e.x, 0, e.z + TileLayout.CELL * 0.5), Vector3(e.x, 0, 15.5), TileLayout.CELL)
+
+
+## The hazards marked on MAP, plus a few inside rooms: geyser vents in Ambush B and charged
+## panels in Ambush C's corners, so those fights make you watch your feet as well as the enemies.
+## Touching shock panels form a group that pulses together (you cross the pair in one gap); each
+## group runs 1.3 s behind the last, so a corridor's charge comes in waves.
+func _build_hazards() -> void:
+	var group := 0
+	var done := {}
+	for cell in layout.find("x"):
+		if done.has(cell):
+			continue
+		# Flood-fill this run of panels; they share a phase.
+		var todo: Array[Vector2i] = [cell]
+		while not todo.is_empty():
+			var v: Vector2i = todo.pop_back()
+			if done.has(v) or layout.at(v.x, v.y) != "x":
+				continue
+			done[v] = true
+			_hazard(FloorHazard.Kind.SHOCK, layout.center_v(v), Vector2.ONE * TileLayout.CELL, group * 1.3)
+			for d in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+				todo.append(v + d)
+		group += 1
+	var i := 0
+	for cell in layout.find("v"):
+		_hazard(FloorHazard.Kind.GEYSER, layout.center_v(cell), Vector2.ZERO, i * 1.1)
+		i += 1
+	for cell in layout.find("m"):
+		_hazard(FloorHazard.Kind.MIRE, layout.center_v(cell), Vector2.ONE * TileLayout.CELL)
+	var bc := layout.room_center("B")
+	_hazard(FloorHazard.Kind.GEYSER, bc + Vector3(-5, 0, -5), Vector2.ZERO, 0.0)
+	_hazard(FloorHazard.Kind.GEYSER, bc + Vector3(5, 0, 5), Vector2.ZERO, 1.6)
+	var cc := layout.room_center("C")
+	var k := 0
+	for off in [Vector3(-8.5, 0, -8.5), Vector3(8.5, 0, -8.5), Vector3(8.5, 0, 8.5), Vector3(-8.5, 0, 8.5)]:
+		_hazard(FloorHazard.Kind.SHOCK, cc + off, Vector2(5, 5), k * 1.1)
+		k += 1
+
+
+func _hazard(kind: FloorHazard.Kind, at: Vector3, sz: Vector2, offset: float = 0.0) -> FloorHazard:
+	var h := FloorHazard.make(kind, at, sz, offset)
+	add_child(h)
+	h.hurt.connect(func(p, amount): hazard_hit.emit(h, p, amount))
+	hazards.append(h)
+	var foot := sz if kind != FloorHazard.Kind.GEYSER else Vector2.ONE * FloorHazard.GEYSER_RADIUS * 2.0
+	_map_rect(at, foot, h.map_kind())
+	return h
 
 
 ## A room that doesn't seal (chests, shrine, lever): only its map rectangle. Returns its center.

@@ -59,6 +59,15 @@ var explored := 0.0
 var dungeon_rebuilt := false
 var core_found := false
 var waves_in_run := 0
+var dungeon_hazard_hits := 0
+var mire_waded := false
+var shock_hurt := false
+var geyser_hurt := false
+var geyser_threw := false
+var mire_slowed := false
+var _hz: Array = []
+var _hz_step := 0
+var _hz_mark := 0
 ## Seconds spent sealed in the mini-boss and boss rooms (a balance readout).
 var boss_time := {}
 var _last_delta := 0.0
@@ -162,6 +171,7 @@ func _process(delta: float) -> bool:
 		"dungeon": _dungeon_phase(player)
 		"disks": _disk_phase(player)
 		"lightning": _lightning_phase(player)
+		"hazards": _hazard_phase(player)
 		"ko": _ko_phase(player)
 		"ward": _ward_phase(player)
 		"summon": _summon_phase(player)
@@ -182,6 +192,7 @@ func _process(delta: float) -> bool:
 			for r in arena.dungeon.rooms + arena.dungeon.triggers:
 				print("  room ", r.room_id, " state ", r.logic.state, " alive ", r.alive(), " pending ", r._pending)
 			print("  route ", _route[_wp] if _wp < _route.size() else "end", " portal ", arena.dungeon.portal != null)
+			print("  nav ", _nav, " detour ", _detour, " velocity ", player.velocity, " item ", _nearest_item(player, 16.0))
 		_report()
 		return true
 	return false
@@ -239,6 +250,7 @@ func _camp_phase(player: PlayerController) -> void:
 	_route = _first_dungeon.route()
 	_first_dungeon.chest_opened.connect(func(_c, _p): chests_opened += 1)
 	_first_dungeon.door_opened.connect(func(): door_opened = true)
+	_first_dungeon.hazard_hit.connect(func(_h, _p, _a): dungeon_hazard_hits += 1)
 	for t in _first_dungeon.triggers:
 		t.sealed.connect(func(_r): path_ambushes += 1)
 	next_phase("dungeon")
@@ -285,6 +297,7 @@ func _dungeon_phase(player: PlayerController) -> void:
 	floodgate_opened = floodgate_opened or d.floodgate.is_open
 	shortcut_opened = shortcut_opened or d.shortcut_gate.is_open
 	explored = arena.hud.minimap.explored_share()
+	mire_waded = mire_waded or player.terrain_mult < 1.0
 	shards_from_pickups = shards_from_pickups or player.progress.shards_carried > 0
 	for e in arena.get_tree().get_nodes_in_group("enemies"):
 		if e.variant >= Enums.Variant.ELITE and not e.traits.is_empty():
@@ -301,6 +314,14 @@ func _dungeon_phase(player: PlayerController) -> void:
 	if nearest:
 		_fight(player, nearest)
 		return
+	# A path ambush it ran past while it was still dropping in: go back and finish it (they wait,
+	# dormant, until you're close).
+	for t in d.triggers:
+		if t.logic.state == AmbushRoomState.State.SEALED and t.alive() > 0:
+			for e in arena.get_tree().get_nodes_in_group(t.group_name()):
+				if not e.is_dead():
+					_fight(player, e)
+					return
 	# Then pick up loot lying close by.
 	var item := _nearest_item(player, 16.0)
 	if item:
@@ -510,6 +531,45 @@ func _lightning_phase(player: PlayerController) -> void:
 	elif _lightning_step == 2 and phase_time > 3.8:
 		lightning_spares_safe = _damage_events == _hits_mark
 		_boss_test.queue_free()
+		next_phase("hazards")
+
+
+# --- Floor hazards: a shock panel, a geyser vent and mire, on a test floor ------------------------
+
+func _hazard_phase(player: PlayerController) -> void:
+	var c := Vector3(90, 0, -40)
+	var vent := c + Vector3(8, 0, 0)
+	if phase_frame == 1:
+		LevelGeometry.floor_rect(arena, c, Vector2(30, 30))
+		# Offsets put each hazard just before its moment: the panel is live, the vent about to warn.
+		var live := FloorHazard.SHOCK_OFF + FloorHazard.SHOCK_WARN + 0.05
+		_hz = [FloorHazard.make(FloorHazard.Kind.SHOCK, c, Vector2(5, 5), live),
+			FloorHazard.make(FloorHazard.Kind.GEYSER, vent, Vector2.ZERO,
+				FloorHazard.GEYSER_PERIOD - FloorHazard.GEYSER_WARN - 0.2),
+			FloorHazard.make(FloorHazard.Kind.MIRE, c + Vector3(-8, 0, 0))]
+		for h in _hz:
+			arena.add_child(h)
+		player.global_position = c + Vector3(0, 0.1, 0)
+		_hz_mark = _damage_events
+		_hz_step = 1
+		phase_time = 0.0
+	elif _hz_step == 1 and phase_time > 0.6:
+		shock_hurt = _damage_events > _hz_mark and _hz[0].hits > 0
+		player.global_position = vent + Vector3(0.6, 0.1, 0)
+		_hz_mark = _damage_events
+		_hz_step = 2
+		phase_time = 0.0
+	elif _hz_step == 2 and phase_time > FloorHazard.GEYSER_WARN + 0.8:
+		geyser_hurt = _damage_events > _hz_mark and _hz[1].hits > 0
+		geyser_threw = _flat_dist(player.global_position, vent) > FloorHazard.GEYSER_RADIUS + 0.5
+		player.global_position = c + Vector3(-8, 0.1, 0)
+		_hz_step = 3
+		phase_time = 0.0
+	elif _hz_step == 3 and phase_time > 0.3:
+		mire_slowed = is_equal_approx(player.terrain_mult, FloorHazard.MIRE_SLOW)
+		for h in _hz:
+			h.queue_free()
+		_hz.clear()
 		next_phase("ko")
 
 
@@ -813,6 +873,11 @@ func _report() -> void:
 		"shardkeeper sold a stat": stat_bought,
 		"lightning hits danger tiles": lightning_hits_danger,
 		"lightning spares safe tiles": lightning_spares_safe,
+		"shock panel zaps when live": shock_hurt,
+		"geyser burst hurts": geyser_hurt,
+		"geyser throws you clear": geyser_threw,
+		"mire slows you down": mire_slowed,
+		"the bot waded through mire": mire_waded,
 		"knock-out respawns at the shrine": respawned_at_shrine,
 		"hexlantern ward gave a barrier": ward_applied,
 		"super elite summoned 3 adds": summons == EliteTraits.SUPER_SUMMON_COUNT,
@@ -852,6 +917,7 @@ func _report() -> void:
 		parts.append("%s %d%% (%d%% untelegraphed)" % [id, roundi(100.0 * room_damage[id] / maxf(room_hp[id], 1.0)),
 			roundi(100.0 * room_plain.get(id, 0.0) / maxf(room_hp[id], 1.0))])
 	print("items the bot gave up on: %d" % unreachable_items)
+	print("hazard hits on the dungeon run: %d" % dungeon_hazard_hits)
 	print("damage taken per room, share of real max HP: ", ", ".join(parts))
 	print("tech Slash %d / Blunt %d / Shot %d / Cast %d, shards %d" % [
 		t.display(Enums.WeaponType.SLASH), t.display(Enums.WeaponType.BLUNT),

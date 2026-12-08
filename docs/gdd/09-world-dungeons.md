@@ -50,7 +50,24 @@ How it plays like the homage's dungeons:
 - **Two checkpoints.** A knock-out sends you back to the last shrine you rested at: the hub, then the one just before the boss.
 - **Map.** The corner minimap fills in as you explore, and **M** (D-pad left) opens the full map, north up, with chests, shrines, doors, gates and levers marked.
 
-![The full map (here fully revealed)](../screenshots/s11-map.png)
+![The full map (here fully revealed; hazards are the outlined tiles)](../screenshots/s12-map.png)
+
+### Floor hazards (step 12)
+In the homage's dungeons the floor itself fights you: electric tiles and the like make a corridor something to time, not just walk. The Spire has three kinds (`FloorHazard`), marked on `MAP` as `x`, `v` and `m`, plus a few placed inside rooms. They hurt players only, and they show on the map as outlined tiles.
+
+| Hazard | Where | What it does | How to beat it |
+|---|---|---|---|
+| **Shock panel** (Thunder) | 6 on the key-door path north of the hub (pairs and singles), 4 in Ambush C's corners | Cycles **dead 2.0 s → amber flicker 0.8 s → live 1.6 s**. While live it zaps anyone on it every 0.5 s for **6% of max HP**, cut by Thunder resistance. Touching panels pulse together; each run of panels is 1.3 s behind the last, so the charge rolls up the corridor in waves | Wait at the edge for a panel to go dark, then cross. A pair (10 m) fits in one dead window if you go straight away. In Ambush C, fight in the middle |
+| **Geyser vent** (Water) | 3 on corridors (entrance, the hub's west path, the shortcut path), 2 in Ambush B | Every 3.2 s a red circle (1.8 m) fills for 1.0 s, then it erupts: **10% of max HP**, cut by Water resistance, and you're thrown about 3 m clear | Step around it (there's room at the corridor's edge) or wait for the burst. It never erupts without its circle first |
+| **Mire** | the east branch to Ambush B (3 cells) and the path to the treasure room (3 cells) | No damage; you wade at **half speed** | Don't stop in it. The path ambush on the east branch drops in right beside it |
+
+Hazard damage is a share of max HP and ignores Defense and Spirit (you can't out-tank the floor, only out-step it); elemental resistance does cut it. The bot doesn't time the panels and still clears the run; it usually takes a few zaps.
+
+![Shock panels on the key-door path: one dead, one live](../screenshots/s12-shock.png)
+
+![Ambush B: geyser vents, one about to erupt](../screenshots/s12-ambush.png)
+
+![Mire on the east branch, on the way to Ambush B](../screenshots/s12-maze.png)
 
 **Boss, the Spire Leviathan** (Water/Thunder serpent coiled around an aether obelisk), with 3 phases:
 - **P1:** tail sweep (cone), water jet (line), surfacing slam (circles that follow you).
@@ -63,6 +80,7 @@ How it plays like the homage's dungeons:
 | Zone level | 1–15, scaled to the player; the Sluiceguard room is +2 levels, the boss +3 |
 | Size | 31 × 39 cells of 5 m (about 155 × 195 m); corridors one cell (5 m) wide |
 | Rooms | A and B 20×20 m (2 waves each), side ambush 20×20 m (2 waves), Sluiceguard 25×25 m, C 25×25 m (3 waves, 12 enemies, forced Elite Rustcarapace), boss arena 30×30 m; plain rooms: chest room and treasure room 15×15 m, lever room 15×10 m, shrine hub 15×15 m, second shrine 20×10 m |
+| Floor hazards | 10 shock panels, 5 geyser vents, 6 mire cells (see above) |
 | Gates | Floodgate (lever in the lever room), key door (Spire Key), shortcut gate (lever on its north side) |
 | Hidden room (Hard) | 15×15 m west of the chest room, behind a cracked wall that breaks after 3 melee hits; 2 waves with 4 forced Elites, +2 levels; 2 chests rolling 3 items each with triple Epic weight. It appears on the map only once the wall falls |
 | Path triggers | 3 open-floor ambushes (one on the east branch, two on the long path); they don't seal |

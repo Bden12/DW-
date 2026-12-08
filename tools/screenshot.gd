@@ -5,10 +5,11 @@ extends SceneTree
 ## "wall" and "hidden" switch to Hard first: the cracked wall in the chest room, and the hidden
 ## Elite room behind it.
 ## "map" opens the full map with the whole Spire revealed; "maze" stands at a corridor bend
-## by the first floodgate lever.
-##   xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/screenshot.gd -- out.png [ambush|sluice|boss|wall|hidden|map|maze]
+## by the first floodgate lever (mire on the way to Ambush B); "shock" stands on the corridor
+## north of the hub and waits for a panel to go live.
+##   xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/screenshot.gd -- out.png [ambush|sluice|boss|wall|hidden|map|maze|shock]
 
-const ROOM_INDEX := {"ambush": 1, "sluice": 2, "boss": 4, "wall": 0, "hidden": 6, "map": 0, "maze": 0}
+const ROOM_INDEX := {"ambush": 1, "sluice": 2, "boss": 4, "wall": 0, "hidden": 6, "map": 0, "maze": 0, "shock": 0}
 
 var arena: Node
 var frames := 0
@@ -40,6 +41,23 @@ func _process(delta: float) -> bool:
 		arena.progress.record_clear(DrownedSpire.ID, 700.0, Enums.Mode.NORMAL)
 		arena.set_mode(Enums.Mode.HARD)
 	room = arena.dungeon.rooms[ROOM_INDEX[shot]]
+	if shot == "shock":
+		var d: DrownedSpire = arena.dungeon
+		if frames == 3:
+			player.global_position = d.layout.center_v(Vector2i(20, 18)) + Vector3(0, 0.1, 0)
+			player.rotation.y = -PI / 2
+		if frames > 60:
+			var live := 0
+			var warn := 0
+			for h in d.hazards:
+				if h.kind == FloorHazard.Kind.SHOCK and h.global_position.distance_to(player.global_position) < 22.0:
+					live += int(h.phase() == FloorHazard.Phase.LIVE)
+					warn += int(h.phase() == FloorHazard.Phase.WARN)
+			if (live > 0 and warn > 0) or frames > 600:
+				root.get_viewport().get_texture().get_image().save_png(out_path)
+				print("saved ", out_path, " live=", live, " warn=", warn)
+				return true
+		return false
 	if shot in ["map", "maze"]:
 		var d: DrownedSpire = arena.dungeon
 		if frames == 3:

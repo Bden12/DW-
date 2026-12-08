@@ -10,6 +10,8 @@ var hit_radius: float = 0.7
 var target_group: StringName = &"enemies"
 ## Called as on_hit.call(target: Combatant) for each target hit.
 var on_hit: Callable
+## Whose on_hit it is (0 for none): it may die while the shot is in flight.
+var _owner_id: int = 0
 var color: Color = Color(1, 0.9, 0.5)
 var size: float = 0.18
 
@@ -25,6 +27,7 @@ static func fire(parent: Node, from: Vector3, dir: Vector3, p_speed: float, p_ra
 	p.speed = p_speed
 	p.max_distance = p_range
 	p.on_hit = p_on_hit
+	p._owner_id = p_on_hit.get_object_id()
 	p.color = p_color
 	p.pierce = p_pierce
 	p.size = p_size
@@ -61,7 +64,8 @@ func _physics_process(delta: float) -> void:
 		to.y = 0.0
 		if to.length() <= hit_radius + c.hit_radius() - 0.05:
 			_hit[c.get_instance_id()] = true
-			if on_hit.is_valid():
+			# The shooter may have died while this was in flight (a lambda on a freed enemy).
+			if on_hit.is_valid() and (_owner_id == 0 or is_instance_id_valid(_owner_id)):
 				on_hit.call(c)
 			if not pierce:
 				queue_free()

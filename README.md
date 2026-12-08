@@ -3,7 +3,7 @@
 An original action RPG that pays homage to the classic creature action RPGs of the mid-2000s. You play as a creature, master weapons by using them, evolve permanently, and push through ambush-filled dungeons, with endless difficulty in the endgame.
 
 - **Design doc:** [docs/gdd/](docs/gdd/README.md)
-- **Engine:** Godot 4 (GDScript). The vertical slice (steps 1–11) is playable end to end.
+- **Engine:** Godot 4 (GDScript). The vertical slice (steps 1–12) is playable end to end.
 - **Art direction and creature design sheets:** [docs/art/](docs/art/README.md)
 
 All names, creatures, places and assets in this project are original.
@@ -15,6 +15,8 @@ All names, creatures, places and assets in this project are original.
    - a winding entrance path with patrols leads to **Ambush A**, where it branches: west to a **chest room**, east past a path ambush to **Ambush B**, a side ambush room and the **lever room**, and north to the **floodgate**, which stays barred until you pull that lever;
    - past the floodgate is the **shrine hub** (heals you and becomes your checkpoint). West of it the **Sluiceguard** mini-boss drops the **Spire Key**, with a treasure room behind it;
    - the **key door** north of the hub opens a long winding path with two more ambush triggers, then **Ambush C** (3 waves, one forced Elite). A **shortcut lever** there opens a gate straight back down to the hub, and a **second shrine** waits before the **Spire Leviathan**.
+
+   **Watch the floor.** Shock panels flicker amber, then go live and zap you; cross while they're dark. Geyser vents show a red circle, then erupt and throw you clear. Mire slows you to half speed.
 
    Ambush rooms seal until every wave is down. Beating the Leviathan opens a return portal that ends the run and records your time. The run clock starts at the entrance; the HUD shows it with your best time. The minimap fills in as you explore, and **M** opens the full map.
 
@@ -74,8 +76,8 @@ Elites roll 1 trait and Super Elites roll 2: Shielded, Volatile, Hasted, Vampiri
 ```bash
 GODOT=/path/to/godot tools/run_tests.sh       # unit tests for every formula and system
 GODOT=/path/to/godot tools/simulate.sh        # spawn/drop distributions per mode
-godot --headless --path . --script res://tests/smoke_arena.gd   # bot paths through the whole labyrinth, then checks disks, lightning, KO, traits, the Forge, evolution, saving and Hard
-xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/screenshot.gd -- out.png ambush|sluice|boss|wall|hidden|map|maze
+godot --headless --path . --script res://tests/smoke_arena.gd   # bot paths through the whole labyrinth, then checks disks, lightning, floor hazards, KO, traits, the Forge, evolution, saving and Hard
+xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/screenshot.gd -- out.png ambush|sluice|boss|wall|hidden|map|maze|shock
 xvfb-run godot --path . --rendering-driver opengl3 --resolution 1000x1200 --script res://tools/dungeon_overview.gd -- out.png [normal|hard]   # the whole Spire from above
 xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/screenshot_camp.gd -- camp|menu|shop|loot|evolve|forge|forms|modes out.png
 xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/model_sheet.gd -- res://docs/art/sheets [id ...]   # creature design-sheet renders

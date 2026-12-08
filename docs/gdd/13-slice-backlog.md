@@ -3,7 +3,7 @@
 ## Slice: what's in
 | Area | Content |
 |---|---|
-| World | Hub town, one overworld region (level band 1–15), the **Drowned Spire** dungeon: a 155 × 195 m labyrinth built from a text map, with branches, dead ends, a lever-barred floodgate, a key door, a shortcut loop, two shrines and a full map (step 11) |
+| World | Hub town, one overworld region (level band 1–15), the **Drowned Spire** dungeon: a 155 × 195 m labyrinth built from a text map, with branches, dead ends, a lever-barred floodgate, a key door, a shortcut loop, two shrines and a full map (step 11), and floor hazards: shock panels, geyser vents and mire (step 12) |
 | Camera | High three-quarter follow camera, occlusion fade, snap rotation, minimap |
 | Creature | **Cindrel** (base) → **Pyrefang** or **Magmaul** (Advanced) |
 | Spells | Ember Bolt, Flare Burst (Pyrefang/Magmaul), Minor Mend |

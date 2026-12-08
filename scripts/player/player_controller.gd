@@ -42,6 +42,11 @@ var _charge_ring: MeshInstance3D
 var _disk_cd: float = 0.0
 ## Quick slot the pad's disk button uses (keys 1-4 pick a slot directly).
 var disk_slot: int = 0
+## Floor hazards: a speed multiplier from the ground you're standing on (mire), and a throw
+## (geyser) that fades out over a moment.
+var terrain_mult: float = 1.0
+var _terrain_t: float = 0.0
+var _shove := Vector3.ZERO
 
 
 func setup(p: PlayerProgress, f: CreatureFormDef) -> void:
@@ -117,7 +122,18 @@ func recompute_stats(refill: bool = false) -> void:
 
 
 func move_speed() -> float:
-	return BASE_MOVE_SPEED * (1.0 + stats.speed / 1000.0)
+	return BASE_MOVE_SPEED * (1.0 + stats.speed / 1000.0) * terrain_mult
+
+
+## Called every frame by ground that slows you (mire); wears off a moment after you step out.
+func apply_terrain(mult: float) -> void:
+	terrain_mult = minf(terrain_mult, mult) if _terrain_t > 0.0 else mult
+	_terrain_t = 0.15
+
+
+## Thrown by something (a geyser): this velocity is added to your walking and fades out.
+func shove(v: Vector3) -> void:
+	_shove = Vector3(v.x, 0, v.z)
 
 
 # --- Loadout --------------------------------------------------------------------
@@ -230,8 +246,12 @@ func _physics_process(delta: float) -> void:
 	if camera_rig:
 		dir = camera_rig.to_world(PlayerInput.move_vector(player_id))
 	var slow := 0.35 if (_swing_cd > 0.0 or _cast_lock > 0.0) else (0.6 if _hold > 0.25 else 1.0)
-	velocity.x = dir.x * move_speed() * slow
-	velocity.z = dir.z * move_speed() * slow
+	velocity.x = dir.x * move_speed() * slow + _shove.x
+	velocity.z = dir.z * move_speed() * slow + _shove.z
+	_shove = _shove.move_toward(Vector3.ZERO, 30.0 * delta)
+	_terrain_t -= delta
+	if _terrain_t <= 0.0:
+		terrain_mult = 1.0
 	velocity.y = 0.0 if is_on_floor() else velocity.y - GRAVITY * delta
 	if dir.length() > 0.1:
 		face(dir, delta)
@@ -617,6 +637,8 @@ func revive() -> void:
 	caster.mp = caster.max_mp
 	statuses.active.clear()
 	barrier = 0.0
+	terrain_mult = 1.0
+	_shove = Vector3.ZERO
 	body_mesh.rotation.z = 0.0
 	if model:
 		model.reset()
