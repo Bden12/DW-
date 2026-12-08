@@ -85,9 +85,11 @@ Elites roll 1 trait and Super Elites roll 2: Shielded, Volatile, Hasted, Vampiri
 GODOT=/path/to/godot tools/run_tests.sh       # unit tests for every formula and system
 GODOT=/path/to/godot tools/simulate.sh        # spawn/drop distributions per mode
 godot --headless --path . --script res://tests/smoke_arena.gd   # bot crosses Saltmere Flats, paths through the whole labyrinth, then checks disks, lightning, floor hazards, KO, traits, the Forge, evolution, saving and Hard
+# Screenshots: opengl3 works anywhere; for the real look (SSAO, ACES) use --rendering-driver vulkan
+# (headless Linux: install mesa-vulkan-drivers and set VK_ICD_FILENAMES to lvp_icd.json).
 xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/screenshot.gd -- out.png ambush|sluice|boss|wall|hidden|map|maze|shock|poison|secret|sparks|trial|fog
 xvfb-run godot --path . --rendering-driver opengl3 --resolution 1000x1200 --script res://tools/dungeon_overview.gd -- out.png [normal|hard]   # the whole Spire from above
-xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/screenshot_field.gd -- meadow|bridge|pass|gate|bloom|scout|aerial|map out.png
+xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/screenshot_field.gd -- meadow|bridge|pass|gate|bloom|scout|vista|aerial|map|fullmap out.png
 xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/screenshot_camp.gd -- camp|menu|shop|loot|evolve|forge|forms|modes out.png
 xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/model_sheet.gd -- res://docs/art/sheets [id ...]   # creature design-sheet renders
 ```

@@ -6,6 +6,7 @@ render_mode cull_disabled;
 
 uniform vec3 tint : source_color = vec3(1.0);
 uniform float sway = 0.12;
+uniform float up_normal : hint_range(0.0, 1.0) = 0.0;
 
 varying vec3 wpos;
 
@@ -20,8 +21,12 @@ void vertex() {
 }
 
 void fragment() {
+	// The instance colour (a theme tint) is converted to linear when it's set (FieldArea._flush);
+	// the vertex colour is a plain shade (dark root, light tip).
 	vec3 c = COLOR.rgb * tint;
 	ALBEDO = c * cloud_shade(wpos.xz, TIME);
 	ROUGHNESS = 0.85;
+	vec3 up = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
+	NORMAL = normalize(mix(FRONT_FACING ? NORMAL : -NORMAL, up, up_normal));
 	BACKLIGHT = c * 0.25;
 }

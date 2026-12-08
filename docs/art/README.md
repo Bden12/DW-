@@ -123,6 +123,10 @@ Built in step 13 for the Drowned Spire (see [GDD 09, The look](../gdd/09-world-d
 - **Drowned Spire:** standing water at the edges (blue-green, reflective), coral crusts and a central aether obelisk.
 - **Field areas (step 15, `FieldArea`):** open sky, warm sun, pale haze and slow cloud shadows. Weathered rock cliffs with strata and a grassy cap that spills over the lip; meadow with dry patches; a worn dirt track with soft edges; sand along the water; grass tufts and reeds that sway in a gusting wind; flower clumps in white, yellow, pale blue and lilac (never red). Ruins use the Spire's dark stone with aether veins, so the field reads as the drowned kingdom's outskirts. Cliffs between the path and the camera stay low.
 - **Camp:** warm. Wood stalls, cloth awnings and lantern light, with each stall's colour matching its menu accent.
+- **Lighting (Forward+):** a warm, strong sun about 48° up from the south-west, so shadows fall away from the camera and across the ground (4-split soft shadows out to 90 m, 4096 map). Ambient light comes from an undrawn sky, so shade is cool blue from above and dim, warm bounce from below. ACES tone mapping with a little extra contrast (1.12) and saturation, SSAO for contact shading, and only a light haze outdoors; the Spire eases to flat cool ambient and teal fog. Glow starts at 1.4, so aether glows but sunlit white flowers don't. Grass blades are lit as if facing up (so they match the ground), and theme tints on instanced foliage are converted to linear. Small foliage casts no shadow. Check the look with the Vulkan renderer: the `opengl3` fallback has no SSAO and lighter shading.
+
+  ![Before the lighting pass](../screenshots/s16-lighting-before.png)
+  ![After: sun shadows, sky ambient, contrast](../screenshots/s16-lighting-after.png)
 
 ## 7. Regenerating the sheets
 

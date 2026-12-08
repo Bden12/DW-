@@ -642,8 +642,8 @@ func _build_cliff_trees() -> void:
 
 ## Grass tufts and flowers on the meadow, reeds on the shore.
 func _build_grass() -> void:
-	var foliage := EnvMaterials.foliage(Color.WHITE, 0.14)
-	var flower_mat := EnvMaterials.foliage(Color.WHITE, 0.05)
+	var foliage := EnvMaterials.foliage(Color.WHITE, 0.14, 0.85)
+	var flower_mat := EnvMaterials.foliage(Color.WHITE, 0.05, 0.6)
 	for r in layout.height:
 		for c in layout.width:
 			var ch := layout.at(c, r)
@@ -678,7 +678,7 @@ func _build_grass() -> void:
 ## Tufts and the odd stone on the cliff tops nearest the ground (the low lips especially, which
 ## fill the bottom of the screen), so they read as overgrown rock, not flat slabs.
 func _build_cliff_grass() -> void:
-	var foliage := EnvMaterials.foliage(Color.WHITE, 0.14)
+	var foliage := EnvMaterials.foliage(Color.WHITE, 0.14, 0.85)
 	var rock := EnvMaterials.cliff(theme.rock, theme.strata, theme.cliff_grass)
 	for k in cliff_tops:
 		var info: Dictionary = cliff_tops[k]
@@ -900,10 +900,16 @@ func _flush() -> void:
 		mm.instance_count = e.xf.size()
 		for i in e.xf.size():
 			mm.set_instance_transform(i, e.xf[i])
-			mm.set_instance_color(i, e.col[i])
+			# Tints are theme colours (sRGB); the shader lights in linear.
+			mm.set_instance_color(i, (e.col[i] as Color).srgb_to_linear())
 		var inst := MultiMeshInstance3D.new()
 		inst.multimesh = mm
 		inst.material_override = e.mat
+		# Small stuff (grass, flowers, the ground under cliff edges) casts no shadow: it would
+		# only speckle the ground and cost shadow-map time.
+		var kind: String = str(k).get_slice("|", 0)
+		if kind in ["tuft", "flower", "ground_under"]:
+			inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(inst)
 	_mm.clear()
 
@@ -927,6 +933,19 @@ static func _ground_tile() -> Mesh:
 	return _meshes["ground_tile"]
 
 
+## The primitive as an ArrayMesh with white vertex colours, so MultiMesh instance colours
+## (leaf and flower tints) reach COLOR in the shader on every renderer.
+static func _white(p: PrimitiveMesh) -> ArrayMesh:
+	var arrays := p.get_mesh_arrays()
+	var cols := PackedColorArray()
+	cols.resize((arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())
+	cols.fill(Color.WHITE)
+	arrays[Mesh.ARRAY_COLOR] = cols
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return m
+
+
 static func _unit_sphere() -> Mesh:
 	if not _meshes.has("sphere"):
 		var s := SphereMesh.new()
@@ -934,7 +953,7 @@ static func _unit_sphere() -> Mesh:
 		s.height = 1.0
 		s.radial_segments = 10
 		s.rings = 6
-		_meshes["sphere"] = s
+		_meshes["sphere"] = _white(s)
 	return _meshes["sphere"]
 
 
@@ -945,7 +964,7 @@ static func _unit_cylinder() -> Mesh:
 		c.bottom_radius = 0.5
 		c.height = 1.0
 		c.radial_segments = 8
-		_meshes["cyl"] = c
+		_meshes["cyl"] = _white(c)
 	return _meshes["cyl"]
 
 

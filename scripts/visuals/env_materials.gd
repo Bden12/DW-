@@ -55,8 +55,10 @@ static func ground(grass: Color, dry: Color, earth: Color, sand: Color, mask: Te
 
 
 ## Field areas: grass, reeds and leaves coloured by the mesh's vertex colours, swaying in the wind.
-static func foliage(tint: Color = Color.WHITE, sway: float = 0.12) -> ShaderMaterial:
-	return shader_material(FOLIAGE, {"tint": tint, "sway": sway})
+## up_normal 0..1: how far the surface is lit as if it faced the sky (grass blades: so thin
+## blades are lit like the ground they stand in, not dark from the side).
+static func foliage(tint: Color = Color.WHITE, sway: float = 0.12, up_normal: float = 0.0) -> ShaderMaterial:
+	return shader_material(FOLIAGE, {"tint": tint, "sway": sway, "up_normal": up_normal})
 
 
 ## A plain lit colour, optionally glowing; cached by its settings.
