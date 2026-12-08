@@ -25,7 +25,8 @@ const KIND_COLORS := {"camp": Color(0.45, 0.55, 0.4), "path": Color(0.42, 0.44, 
 	"poison": Color(0.6, 0.3, 0.85),
 	# Field areas (step 15): open ground, the track, shore, water, bridges and groves.
 	"field": Color(0.36, 0.46, 0.3), "track": Color(0.55, 0.5, 0.36), "shore": Color(0.55, 0.53, 0.4),
-	"water": Color(0.16, 0.32, 0.48), "bridge": Color(0.6, 0.46, 0.3), "grove": Color(0.2, 0.32, 0.18)}
+	"water": Color(0.16, 0.32, 0.48), "bridge": Color(0.6, 0.46, 0.3), "grove": Color(0.2, 0.32, 0.18),
+	"chasm": Color(0.08, 0.08, 0.1)}
 const HAZARD_KINDS := ["shock", "vent", "mire", "poison"]
 const ICON_COLORS := {"chest": Color(1.0, 0.8, 0.3), "shrine": Color(0.4, 1.0, 1.0),
 	"door": Color(0.6, 0.65, 1.0), "shop": Color(0.6, 0.9, 0.5), "portal": Color(0.5, 1.0, 0.9),

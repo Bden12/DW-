@@ -7,9 +7,11 @@ extends Node3D
 ## end. Like a dungeon it's written as a text map (5 m cells, TileLayout's grid):
 ##   '#' rock (cliffs: low on the side facing the camera, tall behind, trees on top)
 ##   '.' meadow   ',' dirt track   's' shore (sand and reeds)   '~' deep water (blocked)
-##   '=' bridge   'T' a grove of trees (blocked)
+##   '=' bridge   'T' a grove of trees (blocked)   'v' a chasm (a deep ravine, blocked: cross it
+##   on a bridge)
 ##   markers (on meadow unless the subclass says otherwise): r ruined column, p roaming pack,
-##   a path ambush, $ chest, g aether bloom, w waystone, N someone to talk to,
+##   a path ambush, $ chest, g aether bloom, w waystone, N someone to talk to, e an event spot
+##   (random events: each trip out of camp rolls what, if anything, happens at each one),
 ##   C the way out to camp (south edge open), E the dungeon gate (north edge open)
 ## The subclass (one per field, e.g. SaltmereFlats) supplies MAP, the theme and what stands on
 ## the markers; this class builds the land, the map shapes and grid paths for the bot.
@@ -22,8 +24,10 @@ signal waystone_attuned(stone: Waystone, player: PlayerController)
 signal waystone_travel(stone: Waystone, player: PlayerController)
 signal room_sealed(room: AmbushRoom)
 signal room_cleared(room: AmbushRoom)
+## A random event starts when a player first comes near its spot (see _roll_events).
+signal field_event(kind: StringName, text: String, at: Vector3)
 
-const BLOCKED := "#~T"
+const BLOCKED := "#~Tv"
 const CLASS_GRASS := 0
 const CLASS_TRACK := 1
 const CLASS_SHORE := 2
@@ -49,6 +53,19 @@ var triggers: Array[AmbushRoom] = []
 var waystone: Waystone
 ## Every enemy placed at build time (packs), for tests.
 var pack_enemies: Array[Enemy] = []
+## Random events (GDD 09, Field events): each {kind, cell, at, fired, text}. Rolled per build.
+var events: Array[Dictionary] = []
+## Set before build to choose the events instead of rolling (tests, the bot): one kind per
+## event spot in reading order, "" for none.
+var forced_events: Array = []
+## What the events put in the field (apart from the regular content above).
+var event_enemies: Array[Enemy] = []
+var event_blooms: Array[AetherBloom] = []
+var event_triggers: Array[AmbushRoom] = []
+## How close a player comes before an event starts.
+const EVENT_RANGE := 14.0
+## How many spots get an event on a trip (the rest stay quiet).
+const EVENTS_PER_TRIP := 3
 ## Ground and cliff tops a cell is drawn at (for props); filled by _build_cliffs.
 var cliff_tops := {}
 ## Areas to keep tufts and trees out of (objectives).
@@ -91,9 +108,11 @@ func build() -> void:
 	layout.open_south = "C"
 	_build_ground()
 	_build_water()
+	_build_chasms()
 	_build_bridges()
 	_build_cliffs()
 	_populate()
+	_roll_events()
 	for n in chests + blooms + npcs:
 		_keep.append(n.position)
 	if waystone:
@@ -174,15 +193,13 @@ func _paint_mask(b: Rect2) -> ImageTexture:
 			var p := layout.center(c, r)
 			if ch == "~":
 				water.append(Vector2(p.x, p.z))
-			if cell_class(ch) != CLASS_TRACK and ch != "=":
+			if not _on_track(c, r):
 				continue
 			for d in [Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1), Vector2i(-1, 1)]:
 				var n: Vector2i = Vector2i(c, r) + d
-				var nch := layout.at(n.x, n.y)
-				if cell_class(nch) == CLASS_TRACK or nch == "=":
+				if _on_track(n.x, n.y):
 					# A diagonal step only where the two cells don't already join round a corner.
-					if d.x != 0 and d.y != 0 and (cell_class(layout.at(c + d.x, r)) == CLASS_TRACK
-							or cell_class(layout.at(c, r + d.y)) == CLASS_TRACK):
+					if d.x != 0 and d.y != 0 and (_on_track(c + d.x, r) or _on_track(c, r + d.y)):
 						continue
 					var q := layout.center(n.x, n.y)
 					segs.append([Vector2(p.x, p.z), Vector2(q.x, q.z)])
@@ -208,10 +225,26 @@ func _paint_mask(b: Rect2) -> ImageTexture:
 	return ImageTexture.create_from_image(img)
 
 
+## The track runs through this cell: a track cell, a bridge, or a marker standing on the track
+## (a pack, an ambush, an event spot) with track on two sides.
+func _on_track(c: int, r: int) -> bool:
+	var ch := layout.at(c, r)
+	if cell_class(ch) == CLASS_TRACK or ch == "=":
+		return true
+	if not "pae".contains(ch) or ch == "":
+		return false
+	var n := 0
+	for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		var nch := layout.at(c + d.x, r + d.y)
+		if cell_class(nch) == CLASS_TRACK or nch == "=":
+			n += 1
+	return n >= 2
+
+
 ## Cells that get ground: everything but rock, water and bridges (groves stand on meadow).
 func _grounded(c: int, r: int) -> bool:
 	var ch := layout.at(c, r)
-	return ch != "#" and ch != "~" and ch != "="
+	return ch != "#" and ch != "~" and ch != "=" and ch != "v"
 
 
 ## Walkable ground: one box per horizontal run of one kind (meadow, track, shore), each with
@@ -286,13 +319,36 @@ func _build_water() -> void:
 			_count("water")
 
 
+## Chasms: the ravine itself is part of the terrain (it falls away inside the 'v' cells); here
+## each run of chasm cells gets collision to stop you walking off, and its map shape.
+func _build_chasms() -> void:
+	for r in layout.height:
+		var c := 0
+		while c < layout.width:
+			if layout.at(c, r) != "v":
+				c += 1
+				continue
+			var start := c
+			while c < layout.width and layout.at(c, r) == "v":
+				c += 1
+			var a := layout.center(start, r)
+			var b := layout.center(c - 1, r)
+			var mid := (a + b) * 0.5
+			_wall(mid + Vector3(0, WALL_H * 0.5 - 1.0, 0), Vector3((c - start) * TileLayout.CELL, WALL_H, TileLayout.CELL))
+			_map_rect(mid, Vector2((c - start) * TileLayout.CELL, TileLayout.CELL), "chasm")
+			_count("chasm", c - start)
+
+
 ## A plank bridge on each '=' cell, running across the water it spans, with posts and rails.
 func _build_bridges() -> void:
 	var wood := EnvMaterials.flat(theme.wood)
 	var dark := EnvMaterials.flat(theme.wood.darkened(0.3))
 	for cell in layout.find("="):
 		var p := layout.center_v(cell)
-		var along_z := layout.at(cell.x - 1, cell.y) == "~" or layout.at(cell.x + 1, cell.y) == "~"
+		# A bridge runs across whatever it spans (water or a chasm on its two sides).
+		var along_z := "~v".contains(layout.at(cell.x - 1, cell.y)) or "~v".contains(layout.at(cell.x + 1, cell.y))
+		var over_chasm := "v".contains(layout.at(cell.x - 1, cell.y)) or "v".contains(layout.at(cell.x + 1, cell.y)) \
+			or "v".contains(layout.at(cell.x, cell.y - 1)) or "v".contains(layout.at(cell.x, cell.y + 1))
 		var axis := Vector3(0, 0, 1) if along_z else Vector3(1, 0, 0)
 		var side := Vector3(1, 0, 0) if along_z else Vector3(0, 0, 1)
 		var deck_w := 4.4
@@ -314,6 +370,14 @@ func _build_bridges() -> void:
 			var edge: Vector3 = p + side * (deck_w * 0.5 - 0.1) * s
 			for t in [-2.2, 0.0, 2.2]:
 				_mesh_box("post", dark, edge + axis * t + Vector3(0, 0.1, 0), Vector3(0.22, 2.2, 0.22))
+			if over_chasm:
+				# Trestle legs down into the ravine, and a cross-brace under the deck.
+				for t in [-1.6, 1.6]:
+					_mesh_box("post", dark, edge + axis * t + Vector3(0, -6.0, 0), Vector3(0.3, 12.0, 0.3))
+		if over_chasm:
+			_mesh_box("plank", dark, p + Vector3(0, -0.9, 0), (side * deck_w + axis * 0.3).abs() + Vector3(0, 0.3, 0))
+		for s in [-1.0, 1.0]:
+			var edge: Vector3 = p + side * (deck_w * 0.5 - 0.1) * s
 			_mesh_box("rail", wood, edge + Vector3(0, 0.95, 0), (axis * TileLayout.CELL).abs() + Vector3(0.14, 0.14, 0.14))
 			_wall(edge + Vector3(0, 0.6, 0), (axis * TileLayout.CELL).abs() + Vector3(0.3, 1.2, 0.3))
 		_map_rect(p, Vector2(TileLayout.CELL, TileLayout.CELL), "bridge")
@@ -335,6 +399,7 @@ const TERRAIN_WARP := 1.4
 const TERRAIN_CHUNK := 48
 const TERRAIN_FLOOR := -1.3
 const TERRAIN_ROUND := 2
+const CHASM_FLOOR := -12.0
 static var _terrains := {}
 var _t: Dictionary = {}
 
@@ -425,9 +490,17 @@ func _make_terrain(_rock: Material) -> Dictionary:
 	open.resize(n)
 	var raw := PackedFloat32Array()
 	raw.resize(n)
+	var gorge := PackedFloat32Array()
+	gorge.resize(n)
 	for iz in nz:
 		for ix in nx:
-			raw[iz * nx + ix] = 1.0 if _sample_open(x0 + ix * TERRAIN_STEP, z0 + iz * TERRAIN_STEP, ko) else 0.0
+			var x := x0 + ix * TERRAIN_STEP
+			var z := z0 + iz * TERRAIN_STEP
+			raw[iz * nx + ix] = 1.0 if _sample_open(x, z, ko) else 0.0
+			var k := layout.cell_of(Vector3(x, 0, z))
+			gorge[iz * nx + ix] = 1.0 if _chasm_cell(k) else 0.0
+	# Chasms: the same soft outline, falling away inside the chasm cells only.
+	var deep := _blur(_blur(gorge, nx, nz, TERRAIN_ROUND), nx, nz, TERRAIN_ROUND)
 	# Round the 5 m grid off the outline: blur the open/rock mask (two box passes each way, a
 	# soft tent about 2.5 m across) and cut it at half, so a staircase of cells becomes a
 	# slanting cliff line and corners become curves. The camp stays open whatever happens.
@@ -442,7 +515,7 @@ func _make_terrain(_rock: Material) -> Dictionary:
 			var in_camp := ko.size != Vector2.ZERO and ko.grow(0.5).has_point(Vector2(x, z))
 			if soft[i] >= 0.5 or in_camp:
 				open[i] = 1
-				cut[i] = 1.0
+				cut[i] = 1.0 if deep[i] < 0.5 else 0.0
 				near_x[i] = x
 				near_z[i] = z
 			else:
@@ -485,6 +558,12 @@ func _make_terrain(_rock: Material) -> Dictionary:
 	for i in n:
 		if open[i] == 1:
 			h[i] = TERRAIN_FLOOR   # tucked under the ground
+			if deep[i] > 0.5:
+				# Into the chasm: sheer walls, a rough floor far below.
+				var x := x0 + (i % nx) * TERRAIN_STEP
+				var z := z0 + (i / nx) * TERRAIN_STEP
+				var fall := smoothstep(0.52, 0.92, deep[i])
+				h[i] = lerpf(TERRAIN_FLOOR, CHASM_FLOOR, fall) + noise.get_noise_2d(x * 1.3, z * 1.3) * 1.2 * fall
 
 			continue
 		var x := x0 + (i % nx) * TERRAIN_STEP
@@ -518,6 +597,19 @@ func _make_terrain(_rock: Material) -> Dictionary:
 			cx = ex
 		cz = ez
 	return {"meshes": meshes.filter(func(m): return m != null), "h": h, "nx": nx, "nz": nz, "x0": x0, "z0": z0}
+
+
+## A chasm cell, or a bridge over one (the ravine runs on beneath it).
+func _chasm_cell(k: Vector2i) -> bool:
+	var ch := layout.at(k.x, k.y)
+	if ch == "v":
+		return true
+	if ch != "=":
+		return false
+	for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		if layout.at(k.x + d.x, k.y + d.y) == "v":
+			return true
+	return false
 
 
 ## A box blur of radius r samples, along x then along z.
@@ -799,6 +891,148 @@ func _npc(at: Vector3, who: String, color: Color, lines: Array[String]) -> Npc:
 	n.spoke.connect(func(x, t): npc_spoke.emit(x, t))
 	npcs.append(n)
 	return n
+
+
+# --- Random events ---------------------------------------------------------------------------
+
+## Subclasses: the event kinds this field can roll, and the details of each (see _set_up_event).
+func event_kinds() -> Array:
+	return [&"meteor", &"traveler", &"elite", &"rockslide"]
+
+
+## Picks this trip's events: EVENTS_PER_TRIP of the 'e' spots, each a different kind.
+func _roll_events() -> void:
+	var spots := layout.find("e")
+	var kinds: Array = []
+	if not forced_events.is_empty():
+		kinds = forced_events.duplicate()
+	else:
+		var pool := event_kinds().duplicate()
+		_shuffle(pool)
+		var order: Array = range(spots.size())
+		_shuffle(order)
+		kinds.resize(spots.size())
+		kinds.fill(&"")
+		for i in mini(EVENTS_PER_TRIP, mini(pool.size(), spots.size())):
+			kinds[order[i]] = pool[i]
+	for i in spots.size():
+		var kind: StringName = StringName(kinds[i]) if i < kinds.size() else &""
+		if kind == &"":
+			continue
+		var ev := {"kind": kind, "cell": spots[i], "at": layout.center_v(spots[i]), "fired": false, "text": ""}
+		_set_up_event(ev)
+		events.append(ev)
+
+
+func _shuffle(a: Array) -> void:
+	for i in range(a.size() - 1, 0, -1):
+		var j := rng.randi_range(0, i)
+		var t = a[i]
+		a[i] = a[j]
+		a[j] = t
+
+
+## What stands at an event's spot from the start (the traveller, the Elite's pack, the
+## rockslide's trigger), and the line shown when it starts.
+func _set_up_event(ev: Dictionary) -> void:
+	var at: Vector3 = ev.at
+	match ev.kind:
+		&"meteor":
+			ev.text = "A shard meteor streaks down close by! Harvest it before it fades."
+		&"traveler":
+			var lines: Array[String] = ["You came from the camp? Thank the tides. Take this for your trouble.",
+				"I'll wait here for the next patrol. Mind the chasms."]
+			var n := _npc(at, "Lost Traveller", Color(0.55, 0.5, 0.62), lines)
+			npcs.erase(n)
+			ev["node"] = n
+			ev["gifted"] = false
+			n.used.connect(func(p): _gift(ev, p))
+			ev.text = "Someone is calling for help nearby."
+		&"elite":
+			var kinds: Array = event_pack()
+			for i in kinds.size():
+				var e := Enemy.new()
+				var v := Enums.Variant.ELITE if i == 0 else VariantRoller.roll(rng, mode)
+				e.setup(kinds[i], Difficulty.enemy_level(zone_min, zone_max, 1, mode) + (1 if i == 0 else 0), v)
+				e.aggro_range = 9.0
+				e.wander_radius = 2.5
+				var a := TAU * i / kinds.size()
+				e.position = at + Vector3(cos(a), 0, sin(a)) * 1.8 + Vector3(0, 0.1, 0)
+				add_child(e)
+				event_enemies.append(e)
+				enemy_spawned.emit.call_deferred(e)
+			ev.text = "An Elite %s leads a pack here. It hits hard and drops better loot." % kinds[0]
+		&"rockslide":
+			var r := _trigger(StringName("event_%d_%d" % [ev.cell.x, ev.cell.y]), ev.cell, event_ambush())
+			triggers.erase(r)
+			event_triggers.append(r)
+			ev.text = "Rocks clatter down the slope... it's an ambush!"
+
+
+## Subclasses: the Elite event's pack (the first is the Elite) and the rockslide's waves (in
+## AmbushRoom's format: a list of waves, each a list of {kind, count}).
+func event_pack() -> Array:
+	return ["Gristlehop", "Gristlehop"]
+
+
+func event_ambush() -> Array:
+	return [[{"kind": "Gristlehop", "count": 2}]]
+
+
+## The traveller's thanks: a couple of disks, once.
+func _gift(ev: Dictionary, p: PlayerController) -> void:
+	if ev.gifted or p == null:
+		return
+	ev.gifted = true
+	p.progress.inventory.add_disk(SliceContent.disk(&"hp_disk_a"), 2)
+	p.progress.inventory.add_disk(SliceContent.disk(&"mp_disk_a"), 1)
+	field_event.emit(&"gift", "The traveller gives you 2 HP Disks and an MP Disk.", ev.at)
+
+
+func _process(_delta: float) -> void:
+	if events.is_empty():
+		return
+	for ev in events:
+		if ev.fired:
+			continue
+		for pl in get_tree().get_nodes_in_group("players"):
+			var q: Vector3 = (pl as Node3D).global_position
+			if Vector2(q.x - ev.at.x, q.z - ev.at.z).length() < EVENT_RANGE:
+				fire_event(ev)
+				break
+
+
+## Starts an event (when a player comes near; tests call it directly).
+func fire_event(ev: Dictionary) -> void:
+	if ev.fired:
+		return
+	ev.fired = true
+	if ev.kind == &"meteor":
+		_meteor(ev)
+	field_event.emit(ev.kind, ev.text, ev.at)
+
+
+## A crystal falls out of the sky in a streak of light and lands as a rich aether bloom.
+func _meteor(ev: Dictionary) -> void:
+	var at: Vector3 = ev.at
+	var b := AetherBloom.new()
+	b.shards = 30 + rng.randi_range(0, 10)
+	b.position = at + Vector3(0, 30, 0)
+	add_child(b)
+	b.harvested.connect(func(x, p, n): bloom_harvested.emit(x, p, n))
+	event_blooms.append(b)
+	ev["node"] = b
+	var trail := OmniLight3D.new()
+	trail.light_color = Color(0.5, 0.85, 1.0)
+	trail.light_energy = 6.0
+	trail.omni_range = 14.0
+	b.add_child(trail)
+	if not is_inside_tree():
+		b.position = at
+		return
+	var tw := create_tween()
+	tw.tween_property(b, "position", at, 0.9).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_property(trail, "light_energy", 1.2, 1.5)
 
 
 # --- Navigation ------------------------------------------------------------------------------

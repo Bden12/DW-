@@ -7,12 +7,16 @@ enum State { IDLE, SEALED, CLEARED }
 
 const WAVE_DELAY := 1.2       # pause between waves
 const FIRST_WAVE_DELAY := 0.6
+## A sealed room with nobody in it this long (knocked back through a gate as it slammed) resets
+## rather than lock you out of it.
+const OUTSIDE_GRACE := 2.0
 
 var state: State = State.IDLE
 var wave_count: int = 1
 var wave_index: int = -1      # the wave currently in the room (-1 = none yet)
 var _delay: float = 0.0
 var _waiting: bool = false
+var _outside: float = 0.0
 
 
 func _init(p_wave_count: int = 1) -> void:
@@ -50,3 +54,13 @@ func tick(delta: float, alive: int) -> Array:
 		_waiting = true
 		_delay = WAVE_DELAY
 	return events
+
+
+## Call each frame while sealed with whether any living player is inside. Returns true when the
+## room should reset (nobody has been in it for OUTSIDE_GRACE seconds).
+func occupancy(delta: float, someone_inside: bool) -> bool:
+	if state != State.SEALED or someone_inside:
+		_outside = 0.0
+		return false
+	_outside += delta
+	return _outside >= OUTSIDE_GRACE

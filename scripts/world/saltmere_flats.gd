@@ -2,14 +2,17 @@ class_name SaltmereFlats
 extends FieldArea
 ## The slice's field area (step 15): Saltmere, a windswept coastal moor between the Frontier
 ## Camp and the Drowned Spire, after the homage's field areas (a region's open country, walked
-## through on the way to its dungeons): a broad valley of sculpted hills, 225 by 200 m. The way,
-## south to north:
-##   camp gate (a signpost and the Scout) → a winding track up through the rocks → the south
-##   meadows (three packs, a marsh of reed pools in the west, a chest in a rocky nook, two
-##   aether blooms, a chest on the east shore) → the Saltmere river, crossed on the main bridge
-##   or the east footbridge → the north bank (a lake in the west, three packs, groves, ruins,
-##   three blooms, two chests) → a narrow pass where Stormwings drop off the cliffs → the
-##   Spire's gate: two old towers, ruined columns and the waystone.
+## through on the way to its dungeons): one long valley, 225 by 200 m of map, that winds back
+## and forth between rocky ridges, so you walk it more or less in order (step 17):
+##   camp gate (a signpost and the Scout) → a canyon north → west along the first meadow, over
+##   a chasm on a trestle bridge (a pack, a bloom, a chest in a nook) → north through the reed
+##   marsh (pack, bloom, chest) → east along the river's south bank (pack, bloom, ruins; a pocket
+##   with a pack and a chest) → the river bridge at the far east → back west along the north
+##   bank (a pocket with a chest, a bloom, a pack), over a second chasm bridge (a pack), past the
+##   lake (a bloom) → north and east through a narrow pass where Stormwings drop off the cliffs →
+##   the Spire's gate: two old towers, ruined columns and the waystone.
+## Four event spots along the way roll something different each trip (a shard meteor, a lost
+## traveller, an Elite-led pack, a rockslide ambush; three of the four spots each time).
 ## Packs and chests come back each time you set out from camp; the Spire is through the gate.
 
 const ID := &"saltmere_flats"
@@ -18,62 +21,64 @@ const NAME := "Saltmere Flats"
 const WAYSTONE_ID := &"waystone_spire_gate"
 const MAP := [
 	"######################E######################",
-	"#################.....,..w..#################",
-	"################..r...,...r..################",
-	"################......,......################",
-	"##################....,....##################",
-	"####################..,a.####################",
-	"####################..,..########.......#####",
-	"#####.......########..,..######...........###",
-	"####.sssss...###......,......#TT...........##",
-	"###$s~~~~~sg.T........,.............p...r...#",
-	"##.s~~~~~~~s..T.......,..................$..#",
-	"##.s~~~~~~~s.......r..,..r..............T...#",
-	"##..s~~~~~s..........,,..........g.........##",
-	"###..ssssp........T..,....p...............###",
-	"####.................,..................#####",
-	"#####.......#........,......g...###....######",
-	"################......,.........###....######",
-	"######################,####ssss####ssss######",
-	"~~~~~~~~~~~~~~~~~~~~~~=~~~~~~~~~~~~~~=~~~~~~~",
-	"~~~~~~~~~~~~~~~~~~~~~~=~~~~~~~~~~~~~~=~~~~~~~",
-	"####ssssss######ssssss,ssss########sssss#####",
-	"###........#..........,........###.......####",
-	"##..g.....T..........,,...................###",
-	"##..............r....,.....................##",
-	"##..sss.......p......,.....T...............##",
-	"##.s~~~s............,,..................$...#",
-	"##.s~~~s............,.....r................##",
-	"##.s~~~s.s......T...,......p......T........##",
-	"##..ssp.s~s.........,,................g...###",
-	"##.....s~~~s.........,,........###.......####",
-	"###.....s~s...........,....##########.#######",
-	"####.....s........###.,.#####################",
-	"########...r.......##.,,.####################",
-	"#########....$....####.,.####################",
-	"##########.......####.,,.####################",
-	"#############.######.,,N#####################",
-	"####################.,.######################",
-	"####################.,.######################",
+	"####################..,...###################",
+	"##################.r.,,...w..################",
+	"##################.,,,...r...################",
+	"##########.........,........T################",
+	"##########..,,,a,,,,..#######################",
+	"##########..,.........#######################",
+	"##########..,..#################.......######",
+	"####ssssss.e,..#################....$..######",
+	"####s~~~~s..,T.#######vv########.......######",
+	"####s~~~~s..,..#######vv########.......######",
+	"####s~~~~s..g.........vv..................###",
+	"####ssssss..,.........vv...........g....T.###",
+	"####....r...,,p,,,,,,,==,,,,,,,p,,,,......###",
+	"####.T...........e....vv...r.......,,,,,..###",
+	"####..................vv...............,..###",
+	"####sssssssssssssssss####ssssssssssssss,ss###",
+	"~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~=~~~~~",
+	"~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~=~~~~~",
+	"###ssssssssssssssssssssssssssssssssssss,ss###",
+	"###.$.......................r..........,..###",
+	"###......,,,,,,,,,,,p,,,,,,,,,e,,,,,,,,,.T###",
+	"##.......,.r...r..........g.........T.....###",
+	"##sssss..,................................###",
+	"##s~~~sp.,.##################........########",
+	"##s~~~sss,.##################..p.....########",
+	"##sssss~~,.##################.....$..########",
+	"###g..sss,.##vv##############################",
+	"###...e..,.##vv##############################",
+	"#####....,...vv..........####################",
+	"####..T..g...vv............##################",
+	"####.....,,,,==,,,,p,,,....##################",
+	"####.........vv..r....,....##################",
+	"#####........vv.......,.T####################",
+	"######......#vv#####..,..####################",
+	"######..$...#vv#####..,..####################",
+	"######......#########.,.#####################",
+	"#####################.,N#####################",
 	"#####################.,.#####################",
 	"#####################.C.#####################",
 ]
 const ORIGIN_COL := 22
 ## The top row's centre sits at z = 15, so its north edge meets the Spire's entrance (z = 12.5).
 const TOP_Z := 15.0
-## Packs in reading order: three of three on the north bank (east meadow, the lake, by the
-## track), three of two south of the river (meadow, east meadow, the marsh).
+## Packs in reading order: the north bank's west and east halves (either side of the chasm
+## bridge), the river's south bank, the marsh, the south pocket, and the first meadow.
 const PACKS := [
-	["Stormwing", "Rustcarapace", "Gristlehop"],
-	["Mirebulb", "Mirebulb", "Gristlehop"],
 	["Gristlehop", "Gristlehop", "Stormwing"],
-	["Gristlehop", "Gristlehop"],
+	["Stormwing", "Rustcarapace", "Gristlehop"],
 	["Mirebulb", "Stormwing"],
+	["Mirebulb", "Mirebulb", "Gristlehop"],
+	["Gristlehop", "Gristlehop"],
 	["Mirebulb", "Gristlehop"],
 ]
 const PASS_AMBUSH := [[{"kind": "Stormwing", "count": 2}, {"kind": "Gristlehop", "count": 1}]]
 const SCOUT_LINES: Array[String] = [
-	"Scout Tamsin: The Drowned Spire's up north, past the river. Follow the track and you can't miss its towers.",
+	"Scout Tamsin: The Drowned Spire's up north, but the valley winds: west, up past the marsh, east along the river, over the bridge and back. Follow the track.",
+	"Scout Tamsin: Chasms cut the valley in two places. The old trestle bridges still hold; don't go looking for another way down.",
+	"Scout Tamsin: Strange things happen out there: shard meteors, folk who've lost their way, Elites leading packs. Never the same twice.",
 	"Scout Tamsin: Packs roam the grass. They mind their own business till you get close, then the whole lot comes at once.",
 	"Scout Tamsin: Touch the waystone by the Spire's gate. After that, the one in camp can take you straight there.",
 	"Scout Tamsin: See the blue crystals growing out of the ground? Aether blooms. Pick them for shards; they grow back.",
@@ -200,35 +205,51 @@ func _signpost() -> void:
 	_brazier(c + Vector3(2.2, 0, 1.6))
 
 
-## Where the bot (and a thorough player) goes, in order: the Scout, the south-west (the chest
-## in the rocks, the marsh pack and bloom), the meadow packs, the east meadow's bloom and chest,
-## over the footbridge to the north-east (pack, chest, blooms), the packs by the track and the
-## lake, the lake's bloom and chest, then the pass, the waystone and the gate. Walk between them
-## with nav_path().
+## The Elite event's pack (its leader is the Elite) and the rockslide's waves.
+func event_pack() -> Array:
+	return ["Rustcarapace", "Gristlehop", "Gristlehop"]
+
+
+func event_ambush() -> Array:
+	return [[{"kind": "Gristlehop", "count": 1}, {"kind": "Stormwing", "count": 1}],
+		[{"kind": "Gristlehop", "count": 2}]]
+
+
+## Where the bot (and a thorough player) goes, in order along the winding valley: the Scout,
+## the first meadow (pack, chasm bridge, bloom, the nook's chest), the marsh (event, bloom,
+## pack, chest), the river's south bank (pack, bloom, event, the pocket's pack and chest), over
+## the river bridge to the north bank (the pocket's chest, a bloom, a pack), over the chasm
+## bridge (event, pack, the lake's bloom), the event by the lake path, then the pass, the
+## waystone and the gate. Walk between them with nav_path(); "event" stops at an event spot.
 func route() -> Array:
 	var l := layout
 	var packs := l.find("p")
 	var gs := l.find("g")
 	var cs := l.find("$")
+	var es := l.find("e")
 	var west := Vector3(-1.4, 0, 0)
+	var front := Vector3(0, 0, 1.6)
 	return [
 		{"at": l.center_v(l.find("N")[0]) + Vector3(-1.2, 0, 0.6), "action": "talk"},
-		{"at": l.center_v(cs[3]) + Vector3(0, 0, 1.6), "action": "chests"},
 		{"at": l.center_v(packs[5]), "action": "pack"},
-		{"at": l.center_v(gs[3]) + west, "action": "bloom"},
-		{"at": l.center_v(packs[3]), "action": "pack"},
-		{"at": l.center_v(packs[4]), "action": "pack"},
 		{"at": l.center_v(gs[4]) + west, "action": "bloom"},
-		{"at": l.center_v(cs[2]) + Vector3(0, 0, 1.6), "action": "chests"},
-		{"at": l.center(37, 15)},
-		{"at": l.center_v(packs[0]), "action": "pack"},
-		{"at": l.center_v(cs[1]) + Vector3(0, 0, 1.6), "action": "chests"},
-		{"at": l.center_v(gs[1]) + west, "action": "bloom"},
-		{"at": l.center_v(gs[2]) + west, "action": "bloom"},
+		{"at": l.center_v(cs[3]) + front, "action": "chests"},
+		{"at": l.center_v(es[3]), "action": "event"},
+		{"at": l.center_v(gs[3]) + Vector3(1.4, 0, 0), "action": "bloom"},
+		{"at": l.center_v(packs[3]), "action": "pack"},
+		{"at": l.center_v(cs[1]) + front, "action": "chests"},
 		{"at": l.center_v(packs[2]), "action": "pack"},
+		{"at": l.center_v(gs[2]) + west, "action": "bloom"},
+		{"at": l.center_v(es[2]), "action": "event"},
+		{"at": l.center_v(packs[4]), "action": "pack"},
+		{"at": l.center_v(cs[2]) + front, "action": "chests"},
+		{"at": l.center_v(cs[0]) + front, "action": "chests"},
+		{"at": l.center_v(gs[1]) + west, "action": "bloom"},
 		{"at": l.center_v(packs[1]), "action": "pack"},
+		{"at": l.center_v(es[1]), "action": "event"},
+		{"at": l.center_v(packs[0]), "action": "pack"},
 		{"at": l.center_v(gs[0]) + west, "action": "bloom"},
-		{"at": l.center_v(cs[0]) + Vector3(0, 0, 1.6), "action": "chests"},
+		{"at": l.center_v(es[0]), "action": "event"},
 		{"at": l.center_v(l.find("a")[0])},
 		{"at": waystone.position + Vector3(0, 0, 2.2), "action": "waystone"},
 		{"at": l.center_v(l.find("E")[0]), "action": "gate"},

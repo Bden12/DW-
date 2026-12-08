@@ -30,6 +30,8 @@ var hud: Hud
 var menu: MenuScreen
 var dungeon: DrownedSpire
 var field: SaltmereFlats
+## Tests and the bot: the field's events, one kind per event spot (empty: roll them each trip).
+var forced_field_events: Array = []
 var camp_waystone: Waystone
 ## Where the player is: "camp", "field" or "dungeon" (drives the lighting and area banners).
 var zone := "camp"
@@ -326,13 +328,15 @@ func build_field() -> void:
 	field.mode = mode
 	field.camp_rect = CAMP_RECT
 	field.rng.seed = rng.randi()
+	field.forced_events = forced_field_events
 	add_child(field)
 	field.enemy_spawned.connect(_track_enemy)
 	field.chest_opened.connect(_on_chest_opened)
 	field.room_sealed.connect(_on_room_sealed)
 	field.room_cleared.connect(_on_room_cleared)
-	for t in field.triggers:
+	for t in field.triggers + field.event_triggers:
 		t.wave_started.connect(_on_wave_started)
+	field.field_event.connect(func(_k, text, _at): hud.message(text, 6.0))
 	field.bloom_harvested.connect(func(b, _p, n): _drop_currency(b.global_position + Vector3(0, 0.5, 0.8), n, 0))
 	field.npc_spoke.connect(func(_n, text): hud.message(text, 7.0))
 	field.waystone.is_attuned = func() -> bool: return progress.quests_done.has(SaltmereFlats.WAYSTONE_ID)

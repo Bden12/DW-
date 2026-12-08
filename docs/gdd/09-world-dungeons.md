@@ -17,8 +17,10 @@ Hub Town (safe) ── Overworld region ── Dungeon entrances
 The homage splits each region into an outdoor **field area** and the dungeons it leads to: you leave town, cross open country with roaming enemies to the dungeon's mouth, and go in. Its fields are canyon passes and valleys walled by rock, opening into wider ground, with the same high camera as the dungeons. Ours copy that shape:
 
 - **A valley between hills.** The walkable ground winds between rocky hills and opens into wide meadows. The hills are one **sculpted terrain** (a heightfield at 1 m, not blocks): the outline of the open ground is blurred so cliff lines run on the slant and corners curve, the foot of each face wanders with noise, faces are steep weathered rock with strata, and the tops are rounded and grassy (grass grows wherever the slope is gentle), climbing slowly to 5–11 m further back with trees on top. Rock facing the camera (open ground just north of it) is a **low lip** that slopes gently up and away from the edge, so it never hides you. Collision stays simple: an invisible wall on each rock cell at the edge. Lakes and the river get the same treatment: the shore is a blurred, wavy outline with a sandy bank, not the cells' squares.
+- **A route, not an open plain** (step 17). The valley winds back and forth between rocky ridges, so you walk it more or less in order, as in the homage's canyon fields: each leg is a meadow with its own pack, bloom and side pocket, and ridges stop you cutting across. Expect to walk 110+ cells from camp to gate.
 - **A track to follow.** A worn dirt track runs from the camp gate to the dungeon's gate. Branches off it lead to chests, gathering spots and packs.
-- **Something to cross.** A river runs right across the field, crossed only by bridges (the slice's field has a main bridge on the track and a footbridge to the east), so the route funnels through a few spots.
+- **Something to cross.** A river runs right across the field, and **chasms** split the valley: sheer drops about 12 m deep with dark rock walls, crossed only on old **trestle bridges** (planks on tall posts). Neither has another way over, so the route funnels through the bridges.
+- **Field events** (step 17): a few spots along the route roll something different each trip (see below), so the walk isn't the same every time.
 - **Packs, not patrols.** Enemies roam in packs of 2–3 that amble about until you come within 7.5 m or hit one. Then the whole pack (anything within 9 m) wakes and fights together. Packs, chests and gathering spots come back each time you set out from camp. Field enemies sit in a lower level band than the dungeon's.
 - **A drop-in ambush** in a narrow pass: enemies leap off the cliffs around you (no gates).
 - **Aether blooms** (gathering spots): blue crystal clusters you harvest once per trip for 15–20 shards.
@@ -36,11 +38,13 @@ Fields are text maps built by `FieldArea` (`scripts/world/field_area.gd`), one s
 | `,` | dirt track (painted smoothly between track cells, not cell by cell) |
 | `s` | shore (sand and reeds) |
 | `~` | deep water (blocked) |
-| `=` | bridge |
+| `v` | chasm (blocked; a deep drop) |
+| `=` | bridge (over water or a chasm; trestle posts over a chasm) |
 | `T` | grove of trees (blocked) |
 | `r` | ruined column |
 | `p` | pack |
 | `a` | path ambush |
+| `e` | event spot |
 | `$` | chest |
 | `g` | aether bloom |
 | `w` | waystone |
@@ -48,36 +52,59 @@ Fields are text maps built by `FieldArea` (`scripts/world/field_area.gd`), one s
 | `C` | the way to camp |
 | `E` | the dungeon gate |
 
+### Field events (step 17)
+Each time you set out from camp, the field rolls its events: `EVENTS_PER_TRIP` (3) different kinds onto 3 of its event spots, chosen at random. An event fires when you come within 14 m of its spot, and a message says what's happening.
+
+| Event | What happens |
+|---|---|
+| Shard meteor | A blazing aether bloom falls from the sky and lands nearby: harvest it for 30–40 shards |
+| Lost traveller | A traveller who's lost their way; talk to them for 2 HP Disk α and 1 MP Disk α (once) |
+| Elite pack | A pack led by an **Elite** one level up (it wakes from 9 m); the field's `event_pack()` |
+| Rockslide | Rocks crash down and enemies drop in around you in two waves (no gates); the field's `event_ambush()` |
+
+The tests and screenshot tools can force the roll (`FieldArea.forced_events`).
+
 ### Slice field: Saltmere Flats (level band 1–6)
-A windswept coastal moor, 225 × 200 m (about the Spire's size), between the Frontier Camp (south) and the Drowned Spire (north). It takes 5–8 minutes on foot if you fight and gather everything, about one straight down the track.
+A windswept coastal moor, 225 × 200 m (about the Spire's size), between the Frontier Camp (south) and the Drowned Spire (north). The valley winds west, north, east and back west again, so the walk is long: 6–9 minutes if you fight and gather everything.
 
 ![Saltmere Flats from above](../screenshots/s15-aerial.png)
 
 ```
-[Camp gate: signpost, Scout Tamsin] ─ winding track north through the rocks
-  ─ south-west nook: chest;  the marsh (reed pools): pack (2) + bloom
-  ─ south meadows: 2 packs (2 each), ruins, groves; east: bloom + chest on the shore
-  ═ MAIN BRIDGE on the track ═        ═ east FOOTBRIDGE ═
-  ─ north bank, west: the lake, bloom + chest; packs by the lake (3) and the track (3)
-  ─ north bank, east: pack (3), chest, 2 blooms, groves and ruins
-  ─ the pass: Stormwings drop off the cliffs
+[Camp gate: signpost, Scout Tamsin] ─ a canyon north
+  ─ west along the first meadow: pack (2) ═ CHASM BRIDGE ═ bloom, chest in a nook, event spot
+  ─ north through the reed marsh: pack (3), bloom, chest
+  ─ east along the river's south bank: pack (2), bloom, ruins, event spot; a pocket: pack (2) + chest
+  ═ RIVER BRIDGE at the far east ═
+  ─ back west along the north bank: a pocket with pack (3), chest, bloom; event spot
+  ═ CHASM BRIDGE ═ pack (3) ─ the lake: bloom; event spot
+  ─ north and east through the pass: Stormwings drop off the cliffs
   ─ [Spire Gate: two towers, braziers, ruins, the waystone] ─ into the Drowned Spire
 ```
 
 | Content | Detail |
 |---|---|
-| Packs | 6 (15 enemies). North bank: Stormwing + Rustcarapace + Gristlehop (east), 2 Mirebulbs + Gristlehop (the lake), 2 Gristlehops + Stormwing (the track). South: 2 Gristlehops, Mirebulb + Stormwing (meadows), Mirebulb + Gristlehop (the marsh). Each can roll Rare / Elite / Super Elite like any spawn |
+| Packs | 6 (15 enemies): Mirebulb + Gristlehop (first meadow), 2 Mirebulbs + Gristlehop (marsh), Mirebulb + Stormwing (south bank), 2 Gristlehops (south pocket), Stormwing + Rustcarapace + Gristlehop (north pocket), 2 Gristlehops + Stormwing (past the second chasm). Each can roll Rare / Elite / Super Elite like any spawn |
+| Bridges | the river bridge (2 cells), 2 chasm bridges (2 cells each) |
 | Pass ambush | 2 Stormwings + 1 Gristlehop |
+| Event spots | 4; 3 events a trip. Elite pack: Rustcarapace (Elite) + 2 Gristlehops. Rockslide: Gristlehop + Stormwing, then 2 Gristlehops |
 | Chests | 4, the dungeon's chest table at the field's level |
 | Aether blooms | 5: 16, 18, 20, 16 and 18 shards |
-| Scout Tamsin | 4 lines: the way, packs, the waystone, blooms |
+| Scout Tamsin | 6 lines: the way, the chasms, events, packs, the waystone, blooms |
 | Waystone | Spire Gate; attunement saved |
 
 ![The Spire's gate](../screenshots/s15-gate.png)
 
-![A low look over the south meadows, the river and the hills](../screenshots/s15-vista.png)
+![The river, the south bank and the hills](../screenshots/s15-vista.png)
 
 ![The bridge over the Saltmere river](../screenshots/s15-bridge.png)
+
+![A trestle bridge over a chasm](../screenshots/s17-chasm.png)
+
+![A shard meteor comes down](../screenshots/s17-meteor.png)
+
+![An Elite-led pack](../screenshots/s17-elite.png)
+
+![The lost traveller](../screenshots/s17-traveler.png)
 
 ## Dungeon design (the homage core)
 A dungeon is a **chain of paths and rooms**:

@@ -38,6 +38,9 @@ void fragment() {
 	grass = mix(grass, rock_color * 0.85, smoothstep(0.74, 0.86, fbm(wpos.xz * 0.5 + 9.0)) * 0.7);
 	float flat_ground = smoothstep(0.62, 0.82, wnorm.y + (fbm(wpos.xz * 0.6) - 0.5) * 0.3);
 	vec3 c = mix(rock, grass, flat_ground);
+	// Down a chasm the light fails: darker and cooler the deeper it goes.
+	float depth = smoothstep(-1.5, -11.0, wpos.y);
+	c = mix(c, c * vec3(0.32, 0.36, 0.42), depth);
 	c *= mix(1.0, cloud_shade(wpos.xz, TIME), clouds);
 	ALBEDO = c;
 	ROUGHNESS = 0.92;

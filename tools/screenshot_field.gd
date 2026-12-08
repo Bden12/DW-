@@ -1,14 +1,16 @@
 extends SceneTree
 ## Renders Saltmere Flats (step 15) and saves a PNG:
-##   meadow — the south meadow north of camp, a pack ambling about
-##   bridge — the main bridge over the Saltmere river
+##   meadow — the river's south bank, a pack ambling about
+##   bridge — the river bridge at the valley's far east end
 ##   pass   — the narrow pass, Stormwings dropping off the cliffs
 ##   gate   — the Spire's gate: the towers, braziers and the waystone
 ##   bloom  — the marsh: an aether bloom among the reed pools
 ##   scout  — talking to Scout Tamsin by the camp gate
 ##   vista  — a long, low look north-west over the south meadows and the river
+##   chasm  — the first meadow's trestle bridge over a chasm
+##   meteor / elite / traveler — the random events (all four are forced on for screenshots)
 ##   aerial — the whole field from high above (camera pulled far back)
-##   map    — the full map after walking camp → the bridge → the north-east meadow
+##   map    — the full map after walking the first half of the valley
 ##   fullmap — the full map with everything revealed: camp, the field and the Spire
 ##   xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/screenshot_field.gd -- <view> out.png
 
@@ -26,6 +28,7 @@ func _initialize() -> void:
 		out_path = args[1]
 	arena = load("res://scenes/test_arena.tscn").instantiate()
 	arena.use_save = false   # never touch the player's save
+	arena.forced_field_events = [&"meteor", &"elite", &"rockslide", &"traveler"]
 	root.add_child(arena)
 
 
@@ -38,15 +41,16 @@ func _process(_delta: float) -> bool:
 	if frames == 3:
 		var at := Vector3.ZERO
 		match view:
-			"meadow": at = l.center(20, 25)
-			"bridge": at = l.center(22, 20) + Vector3(0, 0, 1.0)
-			"pass": at = l.center(22, 6)
+			"meadow": at = l.center(20, 22)
+			"bridge": at = l.center(39, 19) + Vector3(0, 0, 1.0)
+			"pass": at = l.center(12, 5)
 			"gate":
-				at = l.center(23, 1) + Vector3(3, 0, 3)
+				at = l.center(23, 1) + Vector3(0, 0, 3)
+				arena.rig.distance = 30.0
 				f.waystone.interact(player)
-			"bloom": at = l.center(4, 22) + Vector3(1, 0, 0)
+			"bloom": at = l.center(3, 27) + Vector3(1.4, 0, 0)
 			"scout":
-				at = l.center(23, 35) + Vector3(-1.5, 0, 0.5)
+				at = l.center(23, 37) + Vector3(-1.5, 0, 0.5)
 				player.rotation.y = -PI / 2
 				f.npcs[0].interact(player)
 			"aerial":
@@ -60,8 +64,19 @@ func _process(_delta: float) -> bool:
 				arena.rig.distance = 22.0
 				arena.rig.pitch_degrees = 80.0
 				player.visible = false
+			"chasm":
+				at = l.center(15, 31) + Vector3(1.0, 0, 0.5)
+				arena.rig.distance = 18.0
+				arena.rig.pitch_degrees = 50.0
+			"meteor":
+				at = l.center(11, 9) + Vector3(0, 0, 2.0)
+			"elite":
+				at = l.center(19, 14)
+			"traveler":
+				at = l.center(6, 29) + Vector3(1.2, 0, 0)
+				player.rotation.y = PI / 2
 			"vista":
-				at = l.center(30, 25)
+				at = l.center(30, 21)
 				arena.rig.distance = 48.0
 				arena.rig.pitch_degrees = 38.0
 				arena.rig.yaw = deg_to_rad(25.0)
@@ -71,7 +86,7 @@ func _process(_delta: float) -> bool:
 				arena.hud.minimap.reveal_all()
 				arena.hud.minimap.set_expanded(true)
 			"map":
-				var stops := [l.center(22, 39), l.center(22, 20), l.center(22, 17), l.center(30, 13), l.center(36, 9)]
+				var stops := [l.center(22, 39), l.center(9, 31), l.center(7, 22), l.center(30, 21), l.center(39, 15), l.center(30, 13)]
 				for i in stops.size() - 1:
 					for p in f.nav_path(stops[i], stops[i + 1]):
 						arena.hud.minimap.reveal_around(Vector2(p.x, p.z))
@@ -81,7 +96,11 @@ func _process(_delta: float) -> bool:
 		arena.rig.global_position = player.global_position
 	if view == "pass" and frames == 20:
 		player.global_position = f.triggers[0].global_position + Vector3(0, 0.1, 0)
-	var wait := 150 if view in ["pass"] else 75
+	if view == "traveler" and frames == 30:
+		for ev in f.events:
+			if ev.kind == &"traveler":
+				ev.node.interact(player)
+	var wait := 150 if view in ["pass", "meteor"] else 75
 	if frames == wait:
 		root.get_viewport().get_texture().get_image().save_png(out_path)
 		return true

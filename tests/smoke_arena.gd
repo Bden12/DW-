@@ -62,6 +62,9 @@ var explored := 0.0
 var dungeon_rebuilt := false
 var core_found := false
 var waves_in_run := 0
+var field_waves := 0
+var field_events_seen: Array = []
+var field_events_done := false
 var dungeon_hazard_hits := 0
 var secrets_found := 0
 var trial_result := ""
@@ -177,6 +180,8 @@ func _initialize() -> void:
 	SaveService.erase(SMOKE_SAVE)
 	arena = load("res://scenes/test_arena.tscn").instantiate()
 	arena.save_path = SMOKE_SAVE
+	# Every event spot gets an event, in a fixed order, so the bot meets all four kinds.
+	arena.forced_field_events = [&"meteor", &"elite", &"rockslide", &"traveler"]
 	root.add_child(arena)
 	# SMOKE_START=<phase> skips ahead (for debugging one phase).
 	if OS.get_environment("SMOKE_START") != "":
@@ -280,9 +285,11 @@ func _camp_phase(player: PlayerController) -> void:
 	_field_route = _field.route()
 	_field.npc_spoke.connect(func(_n, _t): scout_spoke = true)
 	_field.chest_opened.connect(func(_c, _p): field_chests += 1)
-	_field.bloom_harvested.connect(func(_b, _p, n):
-		blooms_harvested += 1
-		bloom_shards += n)
+	_field.bloom_harvested.connect(func(b, _p, n):
+		if b in _field.blooms:
+			blooms_harvested += 1
+			bloom_shards += n)
+	_field.field_event.connect(func(k, _t, _at): field_events_seen.append(k))
 	_field.waystone_attuned.connect(func(_s, _p): waystone_attuned = true)
 	for t in _field.triggers:
 		t.sealed.connect(func(_r): pass_ambush = true)
@@ -331,6 +338,18 @@ func _field_phase(player: PlayerController) -> void:
 	if _fwp >= _field_route.size():
 		field_map_share = arena.hud.minimap.explored_share(f.bounds())
 		_field_packs_down = f.pack_enemies.filter(func(e): return not is_instance_valid(e) or e.is_dead()).size()
+		field_waves = arena.wave
+		var ev_ok := f.events.size() == 4
+		for ev in f.events:
+			ev_ok = ev_ok and ev.fired
+		ev_ok = ev_ok and f.event_enemies.all(func(e): return not is_instance_valid(e) or e.is_dead())
+		ev_ok = ev_ok and f.event_blooms.size() == 1 and f.event_blooms[0].harvested_already
+		ev_ok = ev_ok and f.event_triggers.size() == 1 and f.event_triggers[0].is_cleared()
+		for ev in f.events:
+			if ev.kind == &"traveler":
+				ev_ok = ev_ok and ev.gifted
+		field_events_done = ev_ok
+		print("field events: %s, seen %s" % [f.events.map(func(e): return [e.kind, e.fired, e.get("gifted", null)]), field_events_seen])
 		print("field: packs %d/%d down, chests %d, blooms %d (+%d shards), map %.2f" % [
 			f.pack_enemies.filter(func(e): return not is_instance_valid(e) or e.is_dead()).size(),
 			f.pack_enemies.size(), field_chests, blooms_harvested, bloom_shards, field_map_share])
@@ -362,6 +381,33 @@ func _field_phase(player: PlayerController) -> void:
 		"waystone":
 			if not arena.progress.quests_done.has(SaltmereFlats.WAYSTONE_ID):
 				f.waystone.interact(player)
+		"event":
+			# Whatever this trip rolled here: talk to the traveller, harvest the meteor once it has
+			# landed, and stay until the Elite's pack or the rockslide's waves are down.
+			for ev in f.events:
+				if _flat_dist(ev.at, wp.at) > 1.0:
+					continue
+				if not ev.fired:
+					return
+				match ev.kind:
+					&"traveler":
+						if not ev.gifted:
+							ev.node.interact(player)
+					&"meteor":
+						var b: AetherBloom = ev.node
+						if b.position.y > 0.3:
+							return
+						if not b.harvested_already:
+							player.global_position = b.global_position + Vector3(-1.4, 0.1, 0)
+							b.interact(player)
+					&"elite":
+						for e in f.event_enemies:
+							if is_instance_valid(e) and not e.is_dead():
+								_fight(player, e)
+								return
+					&"rockslide":
+						if not f.event_triggers[0].is_cleared():
+							return
 	_fwp += 1
 
 
@@ -1037,7 +1083,9 @@ func _report() -> void:
 		"first clear recorded": p.dungeon_records.has(DrownedSpire.ID) and run_record.get("first_clear", false),
 		"spire rebuilt for the next run": dungeon_rebuilt,
 		"all 5 kinds + both bosses met": kinds_seen_ok(),
-		"17 waves fought (11 room waves + 3 path ambushes + 2 trial waves + the field's pass)": waves_in_run == 17,
+		"16 waves fought in the Spire (11 room waves + 3 path ambushes + 2 trial waves)": waves_in_run - field_waves == 16,
+		"field: 3 waves (the pass + the rockslide's two)": field_waves == 3,
+		"field: all four events met (meteor, Elite pack, rockslide, traveller's gift)": field_events_done,
 		"all 3 secret walls found": secrets_found == 3,
 		"the Trial of the Tide finished": trial_result != "",
 		"the Trial of Sparks prize opened": sparks_opened,

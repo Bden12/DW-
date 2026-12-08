@@ -64,7 +64,7 @@ func test_field_contents() -> void:
 	check(f.waystone != null and f.waystone.stone_id == SaltmereFlats.WAYSTONE_ID, "the gate's waystone")
 	check(f.counts.get("cliff", 0) > 300 and f.counts.get("tree", 0) > 20 and f.counts.get("tuft", 0) > 1000,
 		"cliffs, trees and grass: %s" % f.counts)
-	eq(f.counts.get("bridge", 0), 4, "two two-cell bridges")
+	eq(f.counts.get("bridge", 0), 6, "three two-cell bridges: the river and two chasms")
 	_free(f)
 
 
@@ -99,7 +99,10 @@ func test_terrain_is_smooth() -> void:
 	while x < b.end.x:
 		var z := b.position.y
 		while z < b.end.y:
-			worst = maxf(worst, absf(f.height_at(x + 0.5, z) - f.height_at(x, z)))
+			var h0 := f.height_at(x, z)
+			var h1 := f.height_at(x + 0.5, z)
+			if minf(h0, h1) > -1.5:   # chasm walls are meant to be sheer (step 17)
+				worst = maxf(worst, absf(h1 - h0))
 			z += 1.7
 		x += 1.3
 	check(worst < 3.0, "no sheer box steps in the hills (worst %.2f m over half a metre)" % worst)

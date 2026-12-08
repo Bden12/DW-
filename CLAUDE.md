@@ -18,12 +18,21 @@ action RPG without using its IP. The design doc is `docs/gdd/` (start at `docs/g
 - **Every region has a field area** between camp and its dungeons, built with `FieldArea` from a
   text map (see `scripts/world/saltmere_flats.gd`, GDD 09 Field areas), in the homage's style: a
   valley between sculpted hills (one smooth heightfield, never blocks; low lips toward the camera,
-  tall rock behind; rounded shores), a track to follow,
-  something to cross, roaming packs that wake together, a drop-in ambush, chests, aether blooms,
-  an NPC, and the dungeon's gate as a landmark with a waystone for fast travel once reached.
+  tall rock behind; rounded shores) that winds so it's walked in order, a track to follow,
+  something to cross (rivers, chasms on trestle bridges), random field events at `e` spots,
+  roaming packs that wake together, a drop-in ambush, chests, aether blooms, an NPC, and the dungeon's gate as a landmark with a waystone for fast travel once reached.
 - The map uncovers cell by cell as you explore (`Minimap.reveal_around`); never reveal areas early.
 - Colours: red means danger, blue means safe/friendly (`docs/art/README.md`).
+- **The lighting look is approved; keep it** (`TestArena._build_environment`, `OUTDOOR_LOOK` /
+  `DUNGEON_LOOK`, art README §6 Lighting): low warm sun with readable soft shadows, sky ambient
+  (cool shade), ACES + a little contrast, SSAO, light haze outdoors, glow only on aether. New
+  areas and materials should fit it (theme tints on instanced foliage go through `srgb_to_linear`;
+  small foliage casts no shadow). Judge visuals with the Vulkan renderer, not `opengl3`.
 
 ## Checks
 - Unit tests: `godot --headless --path . --script res://tests/run_tests.gd`
 - Full bot run: `godot --headless --path . --script res://tests/smoke_arena.gd` (a few minutes)
+- Real-renderer screenshots (headless Linux): install `mesa-vulkan-drivers`, then
+  `VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json xvfb-run -a godot --path .
+  --rendering-driver vulkan --display-driver x11 --script res://tools/screenshot_field.gd -- vista out.png`
+  (about a minute each; render one or two at a time, they use a lot of memory).

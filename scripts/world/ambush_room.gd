@@ -56,9 +56,25 @@ func is_sealed() -> bool:
 	return logic.state == AmbushRoomState.State.SEALED
 
 
+func is_cleared() -> bool:
+	return logic.state == AmbushRoomState.State.CLEARED
+
+
 func contains(p: Vector3, inset: float = 0.0) -> bool:
 	var c := global_position
 	return absf(p.x - c.x) <= size.x * 0.5 - inset and absf(p.z - c.z) <= size.y * 0.5 - inset
+
+
+## True when a player is up and none of the living ones is in the room (a knock-out resets the
+## room by itself).
+func _nobody_inside() -> bool:
+	var anyone := false
+	for p in get_tree().get_nodes_in_group("players"):
+		if not p.is_dead():
+			anyone = true
+			if contains(p.global_position):
+				return false
+	return anyone
 
 
 func alive() -> int:
@@ -80,6 +96,9 @@ func _physics_process(delta: float) -> void:
 		return
 	if logic.state == AmbushRoomState.State.SEALED and seals:
 		_leash_enemies()
+		if logic.occupancy(delta, not _nobody_inside()):
+			reset()   # knocked out through a gate as it shut: don't lock the player out
+			return
 	for ev in logic.tick(delta, alive()):
 		if ev.begins_with("spawn_wave:"):
 			var i := int(ev.get_slice(":", 1))

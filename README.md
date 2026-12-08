@@ -11,7 +11,7 @@ All names, creatures, places and assets in this project are original.
 ## Running it
 1. Install **Godot 4.3** (standard build, not .NET): https://godotengine.org/download/archive/4.3-stable/
 2. Open Godot → **Import** → choose this folder's `project.godot` → **Import & Edit**.
-3. Press **F5** (Run Project). You start in the **Frontier Camp** (Disk Shop, Chip Shop, Armory, Arms Dealer, the Shardkeeper, the **Forge**, the **Evolution Shrine** and the **Mode Stone**). Head north across **Saltmere Flats** (step 15), the open country between camp and the dungeon: a broad valley of sculpted hills (225 × 200 m) with a dirt track to follow, six packs of enemies roaming the meadows (they wake together when you get close), a lake and a reedy marsh, a river you cross by the main bridge or an east footbridge, a pass where Stormwings drop off the cliffs, four chests, five **aether blooms** to harvest for shards and **Scout Tamsin** by the camp gate. At the far end stand the Spire's gate towers and a **waystone**: touch it once, and from then on the waystone in camp takes you straight there (and back). Then go through the gate into the **Drowned Spire**, a flooded labyrinth of about 155 × 195 m:
+3. Press **F5** (Run Project). You start in the **Frontier Camp** (Disk Shop, Chip Shop, Armory, Arms Dealer, the Shardkeeper, the **Forge**, the **Evolution Shrine** and the **Mode Stone**). Head north across **Saltmere Flats** (step 15), the open country between camp and the dungeon: a valley of sculpted hills (225 × 200 m) that winds back and forth, so you walk it in order along a dirt track: two chasms crossed on old trestle bridges, a reedy marsh, a river with one bridge at the far east, a lake, and a pass where Stormwings drop off the cliffs. Six packs of enemies roam the meadows (they wake together when you get close), with four chests, five **aether blooms** to harvest for shards and **Scout Tamsin** by the camp gate. **Field events** change every trip (step 17): three of four spots roll a shard meteor, a lost traveller with gifts, an Elite-led pack or a rockslide ambush. At the far end stand the Spire's gate towers and a **waystone**: touch it once, and from then on the waystone in camp takes you straight there (and back). Then go through the gate into the **Drowned Spire**, a flooded labyrinth of about 155 × 195 m:
    - a winding entrance path with patrols leads to **Ambush A**, where it branches: west to a **chest room**, east past a path ambush to **Ambush B**, a side ambush room and the **lever room**, and north to the **floodgate**, which stays barred until you pull that lever;
    - past the floodgate is the **shrine hub** (heals you and becomes your checkpoint). West of it the **Sluiceguard** mini-boss drops the **Spire Key**, with a treasure room behind it;
    - the **key door** north of the hub opens a long winding path with two more ambush triggers, then **Ambush C** (3 waves, one forced Elite). A **shortcut lever** there opens a gate straight back down to the hub, and a **second shrine** waits before the **Spire Leviathan**.
@@ -27,6 +27,10 @@ All names, creatures, places and assets in this project are original.
 ![Saltmere Flats from above](docs/screenshots/s15-aerial.png)
 
 ![The Spire's gate at the north end of Saltmere Flats](docs/screenshots/s15-gate.png)
+
+![A trestle bridge over a chasm in Saltmere Flats](docs/screenshots/s17-chasm.png)
+
+![A field event: a shard meteor comes down](docs/screenshots/s17-meteor.png)
 
 ![The Drowned Spire from above](docs/screenshots/s13-overview.png)
 
@@ -89,7 +93,7 @@ godot --headless --path . --script res://tests/smoke_arena.gd   # bot crosses Sa
 # (headless Linux: install mesa-vulkan-drivers and set VK_ICD_FILENAMES to lvp_icd.json).
 xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/screenshot.gd -- out.png ambush|sluice|boss|wall|hidden|map|maze|shock|poison|secret|sparks|trial|fog
 xvfb-run godot --path . --rendering-driver opengl3 --resolution 1000x1200 --script res://tools/dungeon_overview.gd -- out.png [normal|hard]   # the whole Spire from above
-xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/screenshot_field.gd -- meadow|bridge|pass|gate|bloom|scout|vista|aerial|map|fullmap out.png
+xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/screenshot_field.gd -- meadow|bridge|pass|gate|bloom|scout|vista|chasm|meteor|elite|traveler|aerial|map|fullmap out.png
 xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/screenshot_camp.gd -- camp|menu|shop|loot|evolve|forge|forms|modes out.png
 xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/model_sheet.gd -- res://docs/art/sheets [id ...]   # creature design-sheet renders
 ```
