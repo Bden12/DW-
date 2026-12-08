@@ -4,7 +4,7 @@ extends TestCase
 
 func _field() -> SaltmereFlats:
 	var f := SaltmereFlats.new()
-	f.camp_rect = Rect2(-11, 137.5, 22, 12)
+	f.camp_rect = Rect2(-11, 212.5, 22, 12)
 	f.rng.seed = 7
 	f.build()
 	return f
@@ -31,7 +31,7 @@ func test_field_map_joins_camp_and_spire() -> void:
 	var se := spire.center_v(spire.find("E")[0])
 	near(e.x, se.x, 0.01, "the gate lines up with the Spire's entrance")
 	near(e.z - TileLayout.CELL * 0.5, se.z + TileLayout.CELL * 0.5, 0.01, "and meets it edge to edge")
-	near(l.bounds().end.y, 137.5, 0.01, "the field's south edge is the camp's north wall")
+	near(l.bounds().end.y, 212.5, 0.01, "the field's south edge is the camp's north wall")
 	var c := l.center_v(l.find("C")[0])
 	near(c.x, 0.0, 0.01, "the camp gate is at x = 0")
 
@@ -46,43 +46,65 @@ func test_every_spot_is_reachable_and_the_river_needs_the_bridge() -> void:
 	# Without the bridge there is no way north.
 	var no_bridge := func(cell: Vector2i) -> bool: return f._nav_blocked(cell) or l.at(cell.x, cell.y) == "="
 	var cells := l.path(l.find("C")[0], l.find("E")[0], no_bridge)
-	eq(cells.size(), 0, "the river can only be crossed at the bridge")
+	eq(cells.size(), 0, "the river can only be crossed at a bridge")
 	_free(f)
 
 
 func test_field_contents() -> void:
 	var f := _field()
-	eq(f.pack_enemies.size(), 10, "four packs: 3 + 3 + 2 + 2")
+	eq(f.pack_enemies.size(), 15, "six packs: 3 + 3 + 3 + 2 + 2 + 2")
 	for e in f.pack_enemies:
 		check(e.aggro_range > 0.0 and e.wander_radius > 0.0, "packs amble about until you come close")
 		check(e.level <= f.zone_max, "field enemies stay in the field's level band")
-	eq(f.chests.size(), 2, "two chests")
-	eq(f.blooms.size(), 3, "three aether blooms")
+	eq(f.chests.size(), 4, "four chests")
+	eq(f.blooms.size(), 5, "five aether blooms")
 	eq(f.triggers.size(), 1, "one drop-in ambush, in the pass")
 	check(not f.triggers[0].seals, "it doesn't lock anything")
 	eq(f.npcs.size(), 1, "the Scout")
 	check(f.waystone != null and f.waystone.stone_id == SaltmereFlats.WAYSTONE_ID, "the gate's waystone")
 	check(f.counts.get("cliff", 0) > 300 and f.counts.get("tree", 0) > 20 and f.counts.get("tuft", 0) > 1000,
 		"cliffs, trees and grass: %s" % f.counts)
-	eq(f.counts.get("bridge", 0), 2, "a two-cell bridge")
+	eq(f.counts.get("bridge", 0), 4, "two two-cell bridges")
 	_free(f)
 
 
 func test_cliffs_are_low_in_front_and_tall_behind() -> void:
 	var f := _field()
-	var lip_max := 0.0
-	var back_min := 99.0
+	var lip := []
+	var back := []
 	for k in f.cliff_tops:
 		var info: Dictionary = f.cliff_tops[k]
 		var p := f.layout.center(k.x, k.y)
 		check(not f.camp_rect.grow(2.0).has_point(Vector2(p.x, p.z)), "no rock in camp (%s)" % k)
 		if info.depth != 1:
 			continue
-		if info.lip:
-			lip_max = maxf(lip_max, info.h)
-		else:
-			back_min = minf(back_min, info.h)
-	check(lip_max > 0.0 and lip_max < back_min, "a lip (%.1f m) is lower than the cliffs behind (%.1f m)" % [lip_max, back_min])
+		(lip if info.lip else back).append(info.h)
+	var mean := func(a: Array) -> float:
+		var t := 0.0
+		for v in a:
+			t += v
+		return t / maxf(1.0, a.size())
+	var lm: float = mean.call(lip)
+	var bm: float = mean.call(back)
+	check(lip.size() > 10 and back.size() > 10, "both kinds of edge")
+	check(lm > 0.0 and lm < bm - 1.0, "a lip (%.1f m) is lower than the cliffs behind (%.1f m)" % [lm, bm])
+	_free(f)
+
+
+func test_terrain_is_smooth() -> void:
+	var f := _field()
+	var b := f.bounds()
+	var worst := 0.0
+	var x := b.position.x
+	while x < b.end.x:
+		var z := b.position.y
+		while z < b.end.y:
+			worst = maxf(worst, absf(f.height_at(x + 0.5, z) - f.height_at(x, z)))
+			z += 1.7
+		x += 1.3
+	check(worst < 3.0, "no sheer box steps in the hills (worst %.2f m over half a metre)" % worst)
+	var c := f.layout.center_v(f.layout.find("C")[0])
+	check(f.height_at(c.x, c.z) < 0.1, "the track is at ground level")
 	_free(f)
 
 

@@ -16,9 +16,9 @@ Hub Town (safe) ── Overworld region ── Dungeon entrances
 ## Field areas (step 15)
 The homage splits each region into an outdoor **field area** and the dungeons it leads to: you leave town, cross open country with roaming enemies to the dungeon's mouth, and go in. Its fields are canyon passes and valleys walled by rock, opening into wider ground, with the same high camera as the dungeons. Ours copy that shape:
 
-- **A valley between cliffs.** The walkable ground winds between rock walls and opens into meadows. Cliffs facing the camera (open ground just north of them) are **low lips** (1.6–2.4 m), so they never hide you; cliffs behind and beside are tall (3.8–8 m, taller the further from the path) with trees on top.
+- **A valley between hills.** The walkable ground winds between rocky hills and opens into wide meadows. The hills are one **sculpted terrain** (a heightfield at 1 m, not blocks): the outline of the open ground is blurred so cliff lines run on the slant and corners curve, the foot of each face wanders with noise, faces are steep weathered rock with strata, and the tops are rounded and grassy (grass grows wherever the slope is gentle), climbing slowly to 5–11 m further back with trees on top. Rock facing the camera (open ground just north of it) is a **low lip** that slopes gently up and away from the edge, so it never hides you. Collision stays simple: an invisible wall on each rock cell at the edge. Lakes and the river get the same treatment: the shore is a blurred, wavy outline with a sandy bank, not the cells' squares.
 - **A track to follow.** A worn dirt track runs from the camp gate to the dungeon's gate. Branches off it lead to chests, gathering spots and packs.
-- **Something to cross.** A river runs right across the field, and the only crossing is a plank bridge, so the route funnels through one spot.
+- **Something to cross.** A river runs right across the field, crossed only by bridges (the slice's field has a main bridge on the track and a footbridge to the east), so the route funnels through a few spots.
 - **Packs, not patrols.** Enemies roam in packs of 2–3 that amble about until you come within 7.5 m or hit one. Then the whole pack (anything within 9 m) wakes and fights together. Packs, chests and gathering spots come back each time you set out from camp. Field enemies sit in a lower level band than the dungeon's.
 - **A drop-in ambush** in a narrow pass: enemies leap off the cliffs around you (no gates).
 - **Aether blooms** (gathering spots): blue crystal clusters you harvest once per trip for 15–20 shards.
@@ -49,29 +49,33 @@ Fields are text maps built by `FieldArea` (`scripts/world/field_area.gd`), one s
 | `E` | the dungeon gate |
 
 ### Slice field: Saltmere Flats (level band 1–6)
-A windswept coastal moor, 155 × 125 m, between the Frontier Camp (south) and the Drowned Spire (north). It takes 2–4 minutes on foot if you fight everything.
+A windswept coastal moor, 225 × 200 m (about the Spire's size), between the Frontier Camp (south) and the Drowned Spire (north). It takes 5–8 minutes on foot if you fight and gather everything, about one straight down the track.
 
 ![Saltmere Flats from above](../screenshots/s15-aerial.png)
 
 ```
-[Camp gate: signpost, Scout Tamsin] ─ narrow track north through the rocks
-  ─ lower meadow: 2 packs (2 each), ruined columns, a bloom; west shore: chest
-  ═ BRIDGE over the Saltmere river ═
-  ─ north bank: west pack (3) + bloom, east pack (3) + chest past the grove
+[Camp gate: signpost, Scout Tamsin] ─ winding track north through the rocks
+  ─ south-west nook: chest;  the marsh (reed pools): pack (2) + bloom
+  ─ south meadows: 2 packs (2 each), ruins, groves; east: bloom + chest on the shore
+  ═ MAIN BRIDGE on the track ═        ═ east FOOTBRIDGE ═
+  ─ north bank, west: the lake, bloom + chest; packs by the lake (3) and the track (3)
+  ─ north bank, east: pack (3), chest, 2 blooms, groves and ruins
   ─ the pass: Stormwings drop off the cliffs
   ─ [Spire Gate: two towers, braziers, ruins, the waystone] ─ into the Drowned Spire
 ```
 
 | Content | Detail |
 |---|---|
-| Packs | Mirebulb + 2 Gristlehops, Stormwing + Rustcarapace + Gristlehop (north bank); 2 Gristlehops, Mirebulb + Stormwing (meadow). Each can roll Rare / Elite / Super Elite like any spawn |
+| Packs | 6 (15 enemies). North bank: Stormwing + Rustcarapace + Gristlehop (east), 2 Mirebulbs + Gristlehop (the lake), 2 Gristlehops + Stormwing (the track). South: 2 Gristlehops, Mirebulb + Stormwing (meadows), Mirebulb + Gristlehop (the marsh). Each can roll Rare / Elite / Super Elite like any spawn |
 | Pass ambush | 2 Stormwings + 1 Gristlehop |
-| Chests | 2, the dungeon's chest table at the field's level |
-| Aether blooms | 3: 16, 18 and 20 shards |
+| Chests | 4, the dungeon's chest table at the field's level |
+| Aether blooms | 5: 16, 18, 20, 16 and 18 shards |
 | Scout Tamsin | 4 lines: the way, packs, the waystone, blooms |
 | Waystone | Spire Gate; attunement saved |
 
 ![The Spire's gate](../screenshots/s15-gate.png)
+
+![A low look over the south meadows, the river and the hills](../screenshots/s15-vista.png)
 
 ![The bridge over the Saltmere river](../screenshots/s15-bridge.png)
 

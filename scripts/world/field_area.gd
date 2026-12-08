@@ -149,7 +149,8 @@ func _depth(c: int, r: int) -> int:
 # --- Ground ----------------------------------------------------------------------------------
 
 ## The ground's paint (one material for all open ground): R = the track, G = closeness to deep
-## water (sand), at 1 px per metre over the map. The track is drawn as lines between neighbouring
+## water (sand), B = the water itself, rounded (the ground is cut away where it's over 0.5, so
+## lakes and banks curve instead of following the cells), at 1 px per metre over the map. The track is drawn as lines between neighbouring
 ## track cells, so it bends smoothly through diagonal steps. Cached per map.
 static var _masks := {}
 
@@ -185,18 +186,25 @@ func _paint_mask(b: Rect2) -> ImageTexture:
 						continue
 					var q := layout.center(n.x, n.y)
 					segs.append([Vector2(p.x, p.z), Vector2(q.x, q.z)])
-	var img := Image.create(w, h, false, Image.FORMAT_RG8)
+	# Water: cell coverage, blurred so the shore curves (B: the ground is cut away above 0.5 and
+	# the water shows through), and a wider blur for the sandy bank (G).
+	var cover := PackedFloat32Array()
+	cover.resize(w * h)
+	for wc in water:
+		for y in range(maxi(0, int(wc.y - b.position.y - 2.5)), mini(h, int(wc.y - b.position.y + 2.5))):
+			for x in range(maxi(0, int(wc.x - b.position.x - 2.5)), mini(w, int(wc.x - b.position.x + 2.5))):
+				cover[y * w + x] = 1.0
+	var shore := _blur(_blur(cover, w, h, 2), w, h, 2)
+	var bank := _blur(_blur(cover, w, h, 5), w, h, 5)
+	var img := Image.create(w, h, false, Image.FORMAT_RGB8)
 	for y in h:
 		for x in w:
 			var pt := Vector2(b.position.x + x + 0.5, b.position.y + y + 0.5)
 			var dt := 99.0
-			for s in segs:
-				dt = minf(dt, Geometry2D.get_closest_point_to_segment(pt, s[0], s[1]).distance_to(pt))
-			var dw := 99.0
-			for wc in water:
-				var dd := maxf(absf(pt.x - wc.x), absf(pt.y - wc.y)) - TileLayout.CELL * 0.5
-				dw = minf(dw, dd)
-			img.set_pixel(x, y, Color(clampf(1.0 - (dt - 1.2) / 1.6, 0.0, 1.0), clampf(1.0 - dw / 3.5, 0.0, 1.0), 0.0))
+			for sg in segs:
+				dt = minf(dt, Geometry2D.get_closest_point_to_segment(pt, sg[0], sg[1]).distance_to(pt))
+			var i := y * w + x
+			img.set_pixel(x, y, Color(clampf(1.0 - (dt - 1.2) / 1.6, 0.0, 1.0), clampf(bank[i] * 2.4, 0.0, 1.0), shore[i]))
 	return ImageTexture.create_from_image(img)
 
 
@@ -233,6 +241,7 @@ func _build_ground() -> void:
 func _build_water() -> void:
 	var water := EnvMaterials.water(theme.water_deep, theme.water_shallow)
 	var bed := EnvMaterials.flat(theme.riverbed)
+	var ground := _ground_mat()
 	for r in layout.height:
 		var c := 0
 		while c < layout.width:
@@ -249,16 +258,25 @@ func _build_water() -> void:
 			var x0 := a.x - TileLayout.CELL * 0.5 - ext_w
 			var x1 := b.x + TileLayout.CELL * 0.5 + ext_e
 			var mid := Vector3((x0 + x1) * 0.5, 0, a.z)
+			# The surface reaches 2.5 m under the banks (the ground above is cut away along the
+			# rounded shore), and ground with no collision covers the cells' square corners.
 			var plane := MeshInstance3D.new()
 			var pm := PlaneMesh.new()
-			pm.size = Vector2(x1 - x0, TileLayout.CELL + 0.2)
+			pm.size = Vector2(x1 - x0 + 5.0, TileLayout.CELL + 5.0)
 			plane.mesh = pm
 			plane.material_override = water
 			plane.position = mid + Vector3(0, -0.45, 0)
 			add_child(plane)
+			var cover := MeshInstance3D.new()
+			var cm := PlaneMesh.new()
+			cm.size = Vector2((c - start) * TileLayout.CELL, TileLayout.CELL)
+			cover.mesh = cm
+			cover.material_override = ground
+			cover.position = Vector3((a.x + b.x) * 0.5, 0, a.z)
+			add_child(cover)
 			var bedm := MeshInstance3D.new()
 			var bb := BoxMesh.new()
-			bb.size = Vector3(x1 - x0, 0.4, TileLayout.CELL + 0.2)
+			bb.size = Vector3(x1 - x0 + 5.0, 0.4, TileLayout.CELL + 5.0)
 			bedm.mesh = bb
 			bedm.material_override = bed
 			bedm.position = mid + Vector3(0, -1.6, 0)
@@ -304,12 +322,35 @@ func _build_bridges() -> void:
 
 # --- Cliffs ----------------------------------------------------------------------------------
 
-## Rock on every '#' cell near the open ground (and RIM cells past the map's sides and south):
-## jittered blocks so the grid doesn't show. A block on the near side of open ground (open
-## ground just north of it, so between it and the camera) is a low lip; everything else is
-## tall, and taller the further it is from the open ground.
+## The rock is one sculpted terrain mesh, not blocks (step 15b). From the open ground (meadow,
+## track, shore, water, groves, the camp) a distance field is worked out at 1 m; the rock rises
+## from it in a steep, noisy face (its foot pushed back up to TERRAIN_WARP m into the rock, so the
+## cliff line wanders instead of following the 5 m grid), then keeps climbing slowly to tall,
+## rounded heights further back. Where the nearest open ground lies north of the rock (so the rock
+## stands between it and the camera) the face is capped to a low lip that slopes gently up and
+## away, so it never hides you. Grass grows where the slope is gentle (the cliff shader).
+## Collision stays simple: an invisible wall on each rock cell touching open ground.
+const TERRAIN_STEP := 1.0
+const TERRAIN_WARP := 1.4
+const TERRAIN_CHUNK := 48
+const TERRAIN_FLOOR := -1.3
+const TERRAIN_ROUND := 2
+static var _terrains := {}
+var _t: Dictionary = {}
+
+
 func _build_cliffs() -> void:
 	var rock := EnvMaterials.cliff(theme.rock, theme.strata, theme.cliff_grass)
+	var ground := _ground_mat()
+	var key := hash([layout.rows, keep_out()])
+	if not _terrains.has(key):
+		_terrains[key] = _make_terrain(rock)
+	_t = _terrains[key]
+	for m in _t.meshes:
+		var mi := MeshInstance3D.new()
+		mi.mesh = m
+		mi.material_override = rock
+		add_child(mi)
 	var ko := keep_out()
 	for r in range(0, layout.height + RIM):
 		for c in range(-RIM, layout.width + RIM):
@@ -320,23 +361,223 @@ func _build_cliffs() -> void:
 				continue
 			var d := _depth(c, r)
 			var lip := d == 1 and _open(c, r - 1)
-			var h: float
-			if lip:
-				h = rng.randf_range(1.6, 2.4)
-			elif d == 1:
-				h = rng.randf_range(3.8, 5.2)
-			elif d == 2:
-				h = rng.randf_range(5.6, 6.8)
-			else:
-				h = rng.randf_range(7.0, 8.2)
-			var size := Vector3(TileLayout.CELL + rng.randf_range(0.2, 1.0), h + 1.0, TileLayout.CELL + rng.randf_range(0.2, 1.0))
-			var at := p + Vector3(rng.randf_range(-0.35, 0.35), h * 0.5 - 0.5, rng.randf_range(-0.35, 0.35))
-			_add("rock", _unit_box(), rock, Transform3D(Basis(Vector3.UP, rng.randf_range(-0.12, 0.12)) * Basis.from_scale(size), at))
-			cliff_tops[Vector2i(c, r)] = {"h": h, "depth": d, "lip": lip}
+			cliff_tops[Vector2i(c, r)] = {"h": height_at(p.x, p.z), "depth": d, "lip": lip}
 			if d == 1:
+				# Ground (no collision) under the edge, for where the rounded face stands back.
+				_add("ground_under", _ground_tile(), ground, Transform3D(Basis(), Vector3(p.x, 0, p.z)))
 				_wall(p + Vector3(0, WALL_H * 0.5 - 1.0, 0), Vector3(TileLayout.CELL, WALL_H, TileLayout.CELL))
 				_boulders(c, r, rock)
 			_count("cliff")
+
+
+func _on_ground(p: Vector3) -> Vector3:
+	return Vector3(p.x, maxf(height_at(p.x, p.z), 0.0) + 0.05, p.z)
+
+
+## Terrain height at a world point (bilinear over the 1 m grid; 0 outside it).
+func height_at(x: float, z: float) -> float:
+	if _t.is_empty():
+		return 0.0
+	var fx: float = (x - _t.x0) / TERRAIN_STEP
+	var fz: float = (z - _t.z0) / TERRAIN_STEP
+	var nx: int = _t.nx
+	var nz: int = _t.nz
+	if fx < 0.0 or fz < 0.0 or fx > nx - 1 or fz > nz - 1:
+		return 0.0
+	var ix := mini(int(fx), nx - 2)
+	var iz := mini(int(fz), nz - 2)
+	var tx := fx - ix
+	var tz := fz - iz
+	var h: PackedFloat32Array = _t.h
+	var a := lerpf(h[iz * nx + ix], h[iz * nx + ix + 1], tx)
+	var b := lerpf(h[(iz + 1) * nx + ix], h[(iz + 1) * nx + ix + 1], tx)
+	return lerpf(a, b, tz)
+
+
+## How steep the terrain is at a point (0 flat .. 1 vertical-ish).
+func slope_at(x: float, z: float) -> float:
+	var dx := height_at(x + 0.7, z) - height_at(x - 0.7, z)
+	var dz := height_at(x, z + 0.7) - height_at(x, z - 0.7)
+	return clampf(Vector2(dx, dz).length() / 1.4 * 0.5, 0.0, 1.0)
+
+
+func _sample_open(x: float, z: float, ko: Rect2) -> bool:
+	if ko.size != Vector2.ZERO and ko.grow(0.5).has_point(Vector2(x, z)):
+		return true
+	var k := layout.cell_of(Vector3(x, 0, z))
+	return _open(k.x, k.y) or (k.y >= layout.height and _river_row(k.y))
+
+
+func _make_terrain(_rock: Material) -> Dictionary:
+	var b := layout.bounds()
+	var ko := keep_out()
+	var x0 := b.position.x - RIM * TileLayout.CELL
+	var z0 := b.position.y
+	var nx := int((b.size.x + 2 * RIM * TileLayout.CELL) / TERRAIN_STEP) + 1
+	var nz := int((b.size.y + RIM * TileLayout.CELL) / TERRAIN_STEP) + 1
+	var n := nx * nz
+	# Nearest open sample for every sample (a two-pass vector distance transform).
+	var near_x := PackedFloat32Array()
+	var near_z := PackedFloat32Array()
+	near_x.resize(n)
+	near_z.resize(n)
+	var open := PackedByteArray()
+	open.resize(n)
+	var raw := PackedFloat32Array()
+	raw.resize(n)
+	for iz in nz:
+		for ix in nx:
+			raw[iz * nx + ix] = 1.0 if _sample_open(x0 + ix * TERRAIN_STEP, z0 + iz * TERRAIN_STEP, ko) else 0.0
+	# Round the 5 m grid off the outline: blur the open/rock mask (two box passes each way, a
+	# soft tent about 2.5 m across) and cut it at half, so a staircase of cells becomes a
+	# slanting cliff line and corners become curves. The camp stays open whatever happens.
+	var soft := _blur(_blur(raw, nx, nz, TERRAIN_ROUND), nx, nz, TERRAIN_ROUND)
+	var cut := PackedFloat32Array()
+	cut.resize(n)
+	for iz in nz:
+		for ix in nx:
+			var i := iz * nx + ix
+			var x := x0 + ix * TERRAIN_STEP
+			var z := z0 + iz * TERRAIN_STEP
+			var in_camp := ko.size != Vector2.ZERO and ko.grow(0.5).has_point(Vector2(x, z))
+			if soft[i] >= 0.5 or in_camp:
+				open[i] = 1
+				cut[i] = 1.0
+				near_x[i] = x
+				near_z[i] = z
+			else:
+				near_x[i] = 1.0e9
+				near_z[i] = 1.0e9
+	var fwd := [Vector2i(-1, 0), Vector2i(-1, -1), Vector2i(0, -1), Vector2i(1, -1)]
+	var bwd := [Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 1), Vector2i(-1, 1)]
+	for pass_i in 2:
+		var offs: Array = fwd if pass_i == 0 else bwd
+		for k in n:
+			var i := k if pass_i == 0 else n - 1 - k
+			if open[i] == 1:
+				continue
+			var ix := i % nx
+			var iz := i / nx
+			var x := x0 + ix * TERRAIN_STEP
+			var z := z0 + iz * TERRAIN_STEP
+			var best := Vector2(near_x[i] - x, near_z[i] - z).length_squared()
+			for o in offs:
+				var jx: int = ix + o.x
+				var jz: int = iz + o.y
+				if jx < 0 or jz < 0 or jx >= nx or jz >= nz:
+					continue
+				var j := jz * nx + jx
+				var dd := Vector2(near_x[j] - x, near_z[j] - z).length_squared()
+				if dd < best:
+					best = dd
+					near_x[i] = near_x[j]
+					near_z[i] = near_z[j]
+	# Heights.
+	var noise := FastNoiseLite.new()
+	noise.seed = hash(layout.rows) % 100000
+	noise.frequency = 0.08
+	noise.fractal_octaves = 3
+	var big := FastNoiseLite.new()
+	big.seed = noise.seed + 7
+	big.frequency = 0.025
+	var h := PackedFloat32Array()
+	h.resize(n)
+	for i in n:
+		if open[i] == 1:
+			h[i] = TERRAIN_FLOOR   # tucked under the ground
+
+			continue
+		var x := x0 + (i % nx) * TERRAIN_STEP
+		var z := z0 + (i / nx) * TERRAIN_STEP
+		var v := Vector2(x - near_x[i], z - near_z[i])
+		var d := v.length()
+		var warp := (noise.get_noise_2d(x * 0.6, z * 0.6) * 0.5 + 0.5) * TERRAIN_WARP
+		var dd := d - 0.5 - warp
+		if dd <= 0.0:
+			h[i] = TERRAIN_FLOOR * 0.5   # ground where the face stands back
+			continue
+		var rise := clampf(dd / 1.8, 0.0, 1.0)
+		rise = 1.0 - (1.0 - rise) * (1.0 - rise)
+		var top := 4.4 + 0.22 * minf(d, 24.0) + (big.get_noise_2d(x, z) * 0.5 + 0.5) * 2.2
+		# Rock in front of open ground (the camera side): a low lip sloping up and away.
+		var south := clampf(v.y / maxf(d, 0.001), 0.0, 1.0)
+		var lipness := south * south
+		var lip_top := 0.9 + 0.75 * d
+		top = lerpf(top, minf(top, lip_top), lipness)
+		# From just under the ground (so the foot doesn't flicker against it) up to the top.
+		h[i] = lerpf(-0.4, top, rise) + noise.get_noise_2d(x * 1.7, z * 1.7) * 0.35 * rise
+	# Meshes, in chunks (so the camera can cull what's off screen).
+	var meshes: Array = []
+	var cz := 0
+	while cz < nz - 1:
+		var ez := mini(cz + TERRAIN_CHUNK, nz - 1)
+		var cx := 0
+		while cx < nx - 1:
+			var ex := mini(cx + TERRAIN_CHUNK, nx - 1)
+			meshes.append(_terrain_chunk(h, nx, nz, x0, z0, cx, cz, ex, ez, cut))
+			cx = ex
+		cz = ez
+	return {"meshes": meshes.filter(func(m): return m != null), "h": h, "nx": nx, "nz": nz, "x0": x0, "z0": z0}
+
+
+## A box blur of radius r samples, along x then along z.
+func _blur(src: PackedFloat32Array, nx: int, nz: int, r: int) -> PackedFloat32Array:
+	var tmp := PackedFloat32Array()
+	tmp.resize(src.size())
+	var out := PackedFloat32Array()
+	out.resize(src.size())
+	var span := float(2 * r + 1)
+	for iz in nz:
+		var row := iz * nx
+		for ix in nx:
+			var t := 0.0
+			for k in range(-r, r + 1):
+				t += src[row + clampi(ix + k, 0, nx - 1)]
+			tmp[row + ix] = t / span
+	for iz in nz:
+		for ix in nx:
+			var t := 0.0
+			for k in range(-r, r + 1):
+				t += tmp[clampi(iz + k, 0, nz - 1) * nx + ix]
+			out[iz * nx + ix] = t / span
+	return out
+
+
+func _terrain_chunk(h: PackedFloat32Array, nx: int, nz: int, x0: float, z0: float, cx: int, cz: int,
+		ex: int, ez: int, ground: PackedFloat32Array) -> ArrayMesh:
+	var w := ex - cx + 1
+	var verts := PackedVector3Array()
+	var norms := PackedVector3Array()
+	var idx := PackedInt32Array()
+	var any_rock := false
+	for iz in range(cz, ez + 1):
+		for ix in range(cx, ex + 1):
+			var i := iz * nx + ix
+			any_rock = any_rock or ground[i] < 0.5
+			verts.append(Vector3(x0 + ix * TERRAIN_STEP, h[i], z0 + iz * TERRAIN_STEP))
+			var hl := h[iz * nx + maxi(ix - 1, 0)]
+			var hr := h[iz * nx + mini(ix + 1, nx - 1)]
+			var hu := h[maxi(iz - 1, 0) * nx + ix]
+			var hd := h[mini(iz + 1, nz - 1) * nx + ix]
+			norms.append(Vector3(hl - hr, 2.0 * TERRAIN_STEP, hu - hd).normalized())
+	if not any_rock:
+		return null
+	for iz in range(0, ez - cz):
+		for ix in range(0, ex - cx):
+			var a := iz * w + ix
+			var gi := (cz + iz) * nx + cx + ix
+			# Skip quads that are all open (they'd sit under the ground anyway).
+			if ground[gi] > 0.5 and ground[gi + 1] > 0.5 and ground[gi + nx] > 0.5 and ground[gi + nx + 1] > 0.5:
+				continue
+			idx.append_array([a, a + 1, a + w, a + 1, a + w + 1, a + w])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_NORMAL] = norms
+	arrays[Mesh.ARRAY_INDEX] = idx
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return m
 
 
 ## A few rounded boulders at a cliff's foot, on the open side.
@@ -392,7 +633,10 @@ func _build_cliff_trees() -> void:
 		var info: Dictionary = cliff_tops[k]
 		if info.lip or info.depth > 3 or rng.randf() > theme.get("cliff_tree_share", 0.3):
 			continue
-		var p := layout.center(k.x, k.y) + Vector3(rng.randf_range(-1.5, 1.5), info.h, rng.randf_range(-1.5, 1.5))
+		var p := layout.center(k.x, k.y) + Vector3(rng.randf_range(-1.8, 1.8), 0, rng.randf_range(-1.8, 1.8))
+		if slope_at(p.x, p.z) > 0.35 or height_at(p.x, p.z) < 1.0:
+			continue
+		p.y = height_at(p.x, p.z) - 0.1
 		_tree(p, rng.randf_range(0.8, 1.3))
 
 
@@ -440,16 +684,19 @@ func _build_cliff_grass() -> void:
 		var info: Dictionary = cliff_tops[k]
 		if info.depth > 2:
 			continue
-		var p := layout.center(k.x, k.y) + Vector3(0, info.h, 0)
+		var p := layout.center(k.x, k.y)
 		for i in (12 if info.lip else 6):
 			var at := p + Vector3(rng.randf_range(-2.4, 2.4), 0, rng.randf_range(-2.4, 2.4))
+			if slope_at(at.x, at.z) > 0.3:
+				continue
+			at.y = height_at(at.x, at.z) - 0.03
 			var s := rng.randf_range(0.8, 1.4)
 			_add("tuft", _tuft_mesh(), foliage, Transform3D(Basis(Vector3.UP, rng.randf() * TAU)
 				* Basis.from_scale(Vector3(s, s, s)), at), (theme.tuft as Color).lightened(rng.randf_range(-0.15, 0.1)))
 		if rng.randf() < 0.5:
 			var st := rng.randf_range(0.4, 0.9)
 			_add("boulder", _unit_sphere(), rock, Transform3D(Basis(Vector3.UP, rng.randf() * TAU)
-				* Basis.from_scale(Vector3(st * 1.4, st * 0.7, st)), p + Vector3(rng.randf_range(-1.8, 1.8), 0.05, rng.randf_range(-1.8, 1.8))))
+				* Basis.from_scale(Vector3(st * 1.4, st * 0.7, st)), _on_ground(p + Vector3(rng.randf_range(-1.8, 1.8), 0, rng.randf_range(-1.8, 1.8)))))
 
 
 ## 'r' cells: a broken column of the old drowned kingdom (collision), and a fallen drum.
@@ -670,6 +917,14 @@ static func _unit_box() -> Mesh:
 		b.size = Vector3.ONE
 		_meshes["box"] = b
 	return _meshes["box"]
+
+
+static func _ground_tile() -> Mesh:
+	if not _meshes.has("ground_tile"):
+		var m := PlaneMesh.new()
+		m.size = Vector2(TileLayout.CELL, TileLayout.CELL)
+		_meshes["ground_tile"] = m
+	return _meshes["ground_tile"]
 
 
 static func _unit_sphere() -> Mesh:

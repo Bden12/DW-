@@ -17,7 +17,8 @@ action RPG without using its IP. The design doc is `docs/gdd/` (start at `docs/g
   trials); the first near the start. Roofed over and off the map until found (GDD 09, Secrets).
 - **Every region has a field area** between camp and its dungeons, built with `FieldArea` from a
   text map (see `scripts/world/saltmere_flats.gd`, GDD 09 Field areas), in the homage's style: a
-  valley between cliffs (low lips toward the camera, tall rock behind), a track to follow,
+  valley between sculpted hills (one smooth heightfield, never blocks; low lips toward the camera,
+  tall rock behind; rounded shores), a track to follow,
   something to cross, roaming packs that wake together, a drop-in ambush, chests, aether blooms,
   an NPC, and the dungeon's gate as a landmark with a waystone for fast travel once reached.
 - The map uncovers cell by cell as you explore (`Minimap.reveal_around`); never reveal areas early.

@@ -14,8 +14,8 @@ extends Node3D
 ##   Elite / Super Elite of a random kind next to you · R: restart everything
 
 const ENEMY_KINDS := ["Gristlehop", "Rustcarapace", "Mirebulb", "Stormwing", "Hexlantern"]
-## The camp sits just south of Saltmere Flats (whose south edge is z = 137.5).
-const CAMP_Z := 143.5
+## The camp sits just south of Saltmere Flats (whose south edge is z = 212.5).
+const CAMP_Z := 218.5
 const CAMP_SPAWN := Vector3(0, 0.1, CAMP_Z)
 const CAMP_RECT := Rect2(-11, CAMP_Z - 6.0, 22, 12)
 const RESPAWN_DELAY := 2.5

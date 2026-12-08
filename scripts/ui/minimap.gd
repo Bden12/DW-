@@ -51,8 +51,8 @@ func set_expanded(on: bool, screen: Vector2 = Vector2(1600, 900)) -> void:
 		return
 	if on:
 		_small_rect = Rect2(position, size)
-		position = Vector2(screen.x * 0.18, screen.y * 0.1)
-		size = Vector2(screen.x * 0.64, screen.y * 0.8)
+		position = Vector2(screen.x * 0.08, screen.y * 0.04)
+		size = Vector2(screen.x * 0.84, screen.y * 0.92)
 	else:
 		position = _small_rect.position
 		size = _small_rect.size

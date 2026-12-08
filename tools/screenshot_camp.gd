@@ -34,7 +34,7 @@ func _process(_delta: float) -> bool:
 	if frames == 3:
 		match view:
 			"camp":
-				player.global_position = Vector3(-6.4, 0.1, 141.1)
+				player.global_position = Vector3(-6.4, 0.1, 216.1)
 				player.rotation.y = PI / 2
 			"menu":
 				var inv := p.inventory
@@ -58,18 +58,18 @@ func _process(_delta: float) -> bool:
 				m.push("Armory: buy", func(): return GameMenus._buy_page(m, player, arena.shops[&"armory"]),
 					arena.shops[&"armory"].greeting)
 			"loot":
-				player.global_position = Vector3(1.5, 0.1, 145.5)
+				player.global_position = Vector3(1.5, 0.1, 220.5)
 				player.rotation.y = 0.0
 				var r := RandomNumberGenerator.new()
 				r.seed = 11
-				var spots := [Vector3(-4, 0, 143.5), Vector3(-0.5, 0, 142), Vector3(3.5, 0, 143.5), Vector3(-2.5, 0, 139.5), Vector3(2.5, 0, 139)]
+				var spots := [Vector3(-4, 0, 218.5), Vector3(-0.5, 0, 217), Vector3(3.5, 0, 218.5), Vector3(-2.5, 0, 214.5), Vector3(2.5, 0, 214)]
 				var rar := [Enums.Rarity.COMMON, Enums.Rarity.RARE, Enums.Rarity.EPIC, Enums.Rarity.LEGENDARY, Enums.Rarity.RARE]
 				for i in spots.size():
 					var d := {"rarity": rar[i], "grade": Enums.Grade.ALPHA, "prime": i == 3, "chip_slots": 2,
 						"stat_roll": 1.0, "affixes": Tuning.AFFIX_COUNT[rar[i]]}
 					var item := LootFactory._gear(r, GearItem.of_weapon(SliceContent.weapon(SliceContent.FAMILIES[i * 2])), d)
 					arena.drop_item(spots[i], item)
-				arena._drop_currency(Vector3(5, 0, 146.5), 40, 30)
+				arena._drop_currency(Vector3(5, 0, 221.5), 40, 30)
 			"evolve":
 				p.level = 15
 				p.tech.values[Enums.WeaponType.SLASH] = 312.0
@@ -98,7 +98,7 @@ func _process(_delta: float) -> bool:
 				GameMenus.open_modes(m, player, arena)
 				m._focus_later.call_deferred(m._list.get_child(1))
 			"forms":
-				player.global_position = Vector3(0.0, 0.1, 143.5)
+				player.global_position = Vector3(0.0, 0.1, 218.5)
 				player.rotation.y = 0.0
 				var i := 1
 				for fid in [&"pyrefang", &"magmaul"]:
@@ -112,7 +112,7 @@ func _process(_delta: float) -> bool:
 					other.remove_from_group("players")
 					other.set_physics_process(false)
 					other.set_process(false)
-					other.global_position = Vector3(-3.2 if i == 1 else 3.2, 0.1, 143.5)
+					other.global_position = Vector3(-3.2 if i == 1 else 3.2, 0.1, 218.5)
 					Interactable.label(other, SliceContent.form(fid).display_name, Color(1, 0.9, 0.6), 2.6)
 					i += 1
 				Interactable.label(player, "Cindrel", Color(1, 0.9, 0.6), 2.3)

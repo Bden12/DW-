@@ -1,9 +1,9 @@
 shader_type spatial;
 // Outdoor ground (field areas), world space: patchy meadow grass with dry patches and bare earth,
 // a worn dirt track and sandy banks by the water. Where the track and sand go comes from
-// `field_mask` (R: track, G: near water), painted by FieldArea at 1 px per metre over
-// `mask_rect` (x, z, width, depth), so the track curves smoothly instead of following the 5 m
-// grid; noise breaks up its edges. Low contrast, so red and blue telegraphs read on top
+// `field_mask` (R: track, G: near water, B: the water, where the ground is cut away), painted by
+// FieldArea at 1 px per metre over `mask_rect` (x, z, width, depth), so the track and shores curve
+// smoothly instead of following the 5 m grid; noise breaks up their edges. Low contrast, so red and blue telegraphs read on top
 // (docs/art 6). Cloud shade drifts over it.
 #include "res://scripts/visuals/shaders/common.gdshaderinc"
 
@@ -34,6 +34,10 @@ void fragment() {
 	vec2 warp = vec2(fbm(p * 0.35), fbm(p * 0.35 + 7.0)) - 0.5;
 	vec2 muv = (p + warp * 1.6 - mask_rect.xy) / mask_rect.zw;
 	vec4 m = use_mask > 0.5 ? texture(field_mask, muv) : vec4(path_amount, 0.0, 0.0, 0.0);
+	// Open water (B): cut the ground away so the water below shows, along a wavy shore.
+	if (m.b + (fbm(p * 0.5 + 3.0) - 0.5) * 0.25 > 0.5) {
+		discard;
+	}
 	// Sand along the water.
 	float sand = smoothstep(0.35, 0.6, m.g + (fbm(p * 0.7) - 0.5) * 0.35);
 	c = mix(c, sand_color * (0.88 + 0.22 * mid) * (0.95 + 0.08 * fine), sand);

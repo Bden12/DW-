@@ -21,7 +21,7 @@ extends SceneTree
 ## The bot is immortal during the dungeon (it walks through telegraphs).
 ##   godot --headless --path . --script res://tests/smoke_arena.gd
 
-const MAX_FRAMES := 70000
+const MAX_FRAMES := 90000
 
 var arena: Node
 ## One scratch save per process, so parallel runs never read each other's saves.
@@ -377,13 +377,14 @@ func _dungeon_phase(player: PlayerController) -> void:
 		core_found = player.progress.inventory.materials.get(&"spire_core", 0) > 0
 		items_picked = player.progress.inventory.gear.size()
 		waves_in_run = arena.wave
-		# The map should fill in over the run, not all at once: several distinct, rising samples.
+		# The map should fill in over the run, not all at once: several distinct, rising samples
+		# (a found secret room joins the map unseen, so the share can dip a little).
 		var distinct := {}
 		for v in _map_samples:
 			distinct[snappedf(v, 0.01)] = true
 		var rising := true
 		for i in range(1, _map_samples.size()):
-			rising = rising and _map_samples[i] >= _map_samples[i - 1]
+			rising = rising and _map_samples[i] >= _map_samples[i - 1] - 0.04
 		map_grew_gradually = distinct.size() >= 5 and rising
 		field_rebuilt = is_instance_valid(arena.field) and arena.field.get_instance_id() != _field_id \
 			and arena.field.pack_enemies.all(func(e): return not e.is_dead())
@@ -534,16 +535,29 @@ func _nearest_item(player: Node3D, within: float) -> Pickup:
 	for n in arena.get_children():
 		if n is Pickup and n.kind == Pickup.Kind.ITEM and not n.is_queued_for_deletion() \
 				and _item_chase.get(n.get_instance_id(), 0.0) < 6.0 \
-				and not (n.loot.get("type", "") == "gear" and _bag_full(player)):
+				and not (n.loot.get("type", "") == "gear" and _bag_full(player) and _junk(player) == null):
 			var dist := _flat_dist(n.global_position, player.global_position)
 			if dist <= within and (best == null or dist < _flat_dist(best.global_position, player.global_position)):
 				best = n
+	# A full bag refuses gear (the field's loot fills it): drop the cheapest spare first, as a
+	# player would sell it, so a boss's Prime is never left lying.
+	if best != null and best.loot.get("type", "") == "gear" and _bag_full(player):
+		(player as PlayerController).progress.inventory.gear.erase(_junk(player))
 	return best
 
 
-## A full bag refuses gear (the field's extra loot can fill it); the bot leaves it lying.
 func _bag_full(player: Node3D) -> bool:
 	return (player as PlayerController).progress.inventory.gear.size() >= Tuning.BAG_SIZE
+
+
+## The cheapest gear the bot can spare (not equipped, not a Prime), or null.
+func _junk(player: Node3D) -> GearItem:
+	var p := (player as PlayerController).progress
+	var junk: GearItem = null
+	for g in p.inventory.gear:
+		if not g.prime and not p.equipment.is_equipped(g) and (junk == null or g.rarity < junk.rarity):
+			junk = g
+	return junk
 
 
 func _flat_dist(a: Vector3, b: Vector3) -> float:
@@ -1029,9 +1043,9 @@ func _report() -> void:
 		"the Trial of Sparks prize opened": sparks_opened,
 		"map started mostly dark": map_at_start < 0.15,
 		"field: scout talked": scout_spoke,
-		"field: all 4 packs beaten": _field_packs_down == 10,
-		"field: both chests opened": field_chests == 2,
-		"field: 3 aether blooms harvested": blooms_harvested == 3 and bloom_shards >= 45,
+		"field: all 6 packs beaten (15 enemies)": _field_packs_down == 15,
+		"field: all 4 chests opened": field_chests == 4,
+		"field: 5 aether blooms harvested": blooms_harvested == 5 and bloom_shards >= 80,
 		"field: pass ambush dropped in": pass_ambush,
 		"field: waystone attuned": waystone_attuned,
 		"field: map uncovered": field_map_share >= 0.5,

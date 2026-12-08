@@ -2,12 +2,14 @@ class_name SaltmereFlats
 extends FieldArea
 ## The slice's field area (step 15): Saltmere, a windswept coastal moor between the Frontier
 ## Camp and the Drowned Spire, after the homage's field areas (a region's open country, walked
-## through on the way to its dungeons). The route, south to north:
-##   camp gate (a signpost and the Scout) → a narrow track up through the rocks → the lower
-##   meadow (two packs, ruins, an aether bloom, a chest on the west shore) → the bridge over the
-##   Saltmere river → the north bank (two packs; a chest past the east grove, a bloom on the west
-##   shore) → a narrow pass where Stormwings drop off the cliffs → the Spire's gate: two old
-##   towers, ruined columns and the waystone.
+## through on the way to its dungeons): a broad valley of sculpted hills, 225 by 200 m. The way,
+## south to north:
+##   camp gate (a signpost and the Scout) → a winding track up through the rocks → the south
+##   meadows (three packs, a marsh of reed pools in the west, a chest in a rocky nook, two
+##   aether blooms, a chest on the east shore) → the Saltmere river, crossed on the main bridge
+##   or the east footbridge → the north bank (a lake in the west, three packs, groves, ruins,
+##   three blooms, two chests) → a narrow pass where Stormwings drop off the cliffs → the
+##   Spire's gate: two old towers, ruined columns and the waystone.
 ## Packs and chests come back each time you set out from camp; the Spire is through the gate.
 
 const ID := &"saltmere_flats"
@@ -15,41 +17,59 @@ const NAME := "Saltmere Flats"
 ## The gate's waystone (its attunement is saved in progress.quests_done).
 const WAYSTONE_ID := &"waystone_spire_gate"
 const MAP := [
-	"###############E###############",
-	"###########....,....###########",
-	"#########..r...,.w..r.#########",
-	"#########......,.......########",
-	"##########.r..,,,....r.########",
-	"#############..,..#############",
-	"##############.,a.#############",
-	"######....#####,####...$..#####",
-	"#####..g.T.####,###..TT....####",
-	"####...p...####,###..p.....####",
-	"####ss.....ss..,..ss.......ss##",
-	"~~~~~~~~~~~~~~~=~~~~~~~~~~~~~~~",
-	"~~~~~~~~~~~~~~~=~~~~~~~~~~~~~~~",
-	"###ss..$..ss...,...sss..g.ss###",
-	"###....T.......,........T..####",
-	"####..........,,..T...p....####",
-	"#####.r...p..,,.......r...#####",
-	"######......,,....T.......#####",
-	"#######..T..,....##....g.######",
-	"##########..,.N.###############",
-	"###########..,..###############",
-	"############..,.###############",
-	"#############..,.##############",
-	"##############.,.##############",
-	"###############C###############",
+	"######################E######################",
+	"#################.....,..w..#################",
+	"################..r...,...r..################",
+	"################......,......################",
+	"##################....,....##################",
+	"####################..,a.####################",
+	"####################..,..########.......#####",
+	"#####.......########..,..######...........###",
+	"####.sssss...###......,......#TT...........##",
+	"###$s~~~~~sg.T........,.............p...r...#",
+	"##.s~~~~~~~s..T.......,..................$..#",
+	"##.s~~~~~~~s.......r..,..r..............T...#",
+	"##..s~~~~~s..........,,..........g.........##",
+	"###..ssssp........T..,....p...............###",
+	"####.................,..................#####",
+	"#####.......#........,......g...###....######",
+	"################......,.........###....######",
+	"######################,####ssss####ssss######",
+	"~~~~~~~~~~~~~~~~~~~~~~=~~~~~~~~~~~~~~=~~~~~~~",
+	"~~~~~~~~~~~~~~~~~~~~~~=~~~~~~~~~~~~~~=~~~~~~~",
+	"####ssssss######ssssss,ssss########sssss#####",
+	"###........#..........,........###.......####",
+	"##..g.....T..........,,...................###",
+	"##..............r....,.....................##",
+	"##..sss.......p......,.....T...............##",
+	"##.s~~~s............,,..................$...#",
+	"##.s~~~s............,.....r................##",
+	"##.s~~~s.s......T...,......p......T........##",
+	"##..ssp.s~s.........,,................g...###",
+	"##.....s~~~s.........,,........###.......####",
+	"###.....s~s...........,....##########.#######",
+	"####.....s........###.,.#####################",
+	"########...r.......##.,,.####################",
+	"#########....$....####.,.####################",
+	"##########.......####.,,.####################",
+	"#############.######.,,N#####################",
+	"####################.,.######################",
+	"####################.,.######################",
+	"#####################.,.#####################",
+	"#####################.C.#####################",
 ]
-const ORIGIN_COL := 15
+const ORIGIN_COL := 22
 ## The top row's centre sits at z = 15, so its north edge meets the Spire's entrance (z = 12.5).
 const TOP_Z := 15.0
-## Packs in reading order: two of three on the north bank, two of two on the meadow by camp.
+## Packs in reading order: three of three on the north bank (east meadow, the lake, by the
+## track), three of two south of the river (meadow, east meadow, the marsh).
 const PACKS := [
-	["Mirebulb", "Gristlehop", "Gristlehop"],
 	["Stormwing", "Rustcarapace", "Gristlehop"],
+	["Mirebulb", "Mirebulb", "Gristlehop"],
+	["Gristlehop", "Gristlehop", "Stormwing"],
 	["Gristlehop", "Gristlehop"],
 	["Mirebulb", "Stormwing"],
+	["Mirebulb", "Gristlehop"],
 ]
 const PASS_AMBUSH := [[{"kind": "Stormwing", "count": 2}, {"kind": "Gristlehop", "count": 1}]]
 const SCOUT_LINES: Array[String] = [
@@ -107,7 +127,7 @@ func _populate() -> void:
 	for cell in layout.find("$"):
 		var c := _chest(layout.center_v(cell), "chest")
 		c.rotation.y = PI
-	var shards := [16, 18, 20]
+	var shards := [16, 18, 20, 16, 18]
 	var gs := layout.find("g")
 	for i in gs.size():
 		_bloom(layout.center_v(gs[i]), shards[i % shards.size()])
@@ -180,25 +200,34 @@ func _signpost() -> void:
 	_brazier(c + Vector3(2.2, 0, 1.6))
 
 
-## Where the bot (and a thorough player) goes, in order: the Scout, both meadow packs, the west
-## shore chest, the east blooms, over the bridge, the north packs, bloom and chest, the pass,
-## the waystone, then the gate. Walk between them with nav_path().
+## Where the bot (and a thorough player) goes, in order: the Scout, the south-west (the chest
+## in the rocks, the marsh pack and bloom), the meadow packs, the east meadow's bloom and chest,
+## over the footbridge to the north-east (pack, chest, blooms), the packs by the track and the
+## lake, the lake's bloom and chest, then the pass, the waystone and the gate. Walk between them
+## with nav_path().
 func route() -> Array:
 	var l := layout
 	var packs := l.find("p")
 	var gs := l.find("g")
 	var cs := l.find("$")
+	var west := Vector3(-1.4, 0, 0)
 	return [
 		{"at": l.center_v(l.find("N")[0]) + Vector3(-1.2, 0, 0.6), "action": "talk"},
+		{"at": l.center_v(cs[3]) + Vector3(0, 0, 1.6), "action": "chests"},
+		{"at": l.center_v(packs[5]), "action": "pack"},
+		{"at": l.center_v(gs[3]) + west, "action": "bloom"},
 		{"at": l.center_v(packs[3]), "action": "pack"},
-		{"at": l.center_v(cs[1]) + Vector3(1.6, 0, 0.8), "action": "chests"},
-		{"at": l.center_v(packs[2]), "action": "pack"},
-		{"at": l.center_v(gs[2]) + Vector3(-1.4, 0, 0), "action": "bloom"},
-		{"at": l.center_v(gs[1]) + Vector3(-1.4, 0, 0), "action": "bloom"},
-		{"at": l.center(15, 12)},
+		{"at": l.center_v(packs[4]), "action": "pack"},
+		{"at": l.center_v(gs[4]) + west, "action": "bloom"},
+		{"at": l.center_v(cs[2]) + Vector3(0, 0, 1.6), "action": "chests"},
+		{"at": l.center(37, 15)},
 		{"at": l.center_v(packs[0]), "action": "pack"},
-		{"at": l.center_v(gs[0]) + Vector3(1.4, 0, 0), "action": "bloom"},
+		{"at": l.center_v(cs[1]) + Vector3(0, 0, 1.6), "action": "chests"},
+		{"at": l.center_v(gs[1]) + west, "action": "bloom"},
+		{"at": l.center_v(gs[2]) + west, "action": "bloom"},
+		{"at": l.center_v(packs[2]), "action": "pack"},
 		{"at": l.center_v(packs[1]), "action": "pack"},
+		{"at": l.center_v(gs[0]) + west, "action": "bloom"},
 		{"at": l.center_v(cs[0]) + Vector3(0, 0, 1.6), "action": "chests"},
 		{"at": l.center_v(l.find("a")[0])},
 		{"at": waystone.position + Vector3(0, 0, 2.2), "action": "waystone"},
