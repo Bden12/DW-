@@ -60,6 +60,12 @@ var dungeon_rebuilt := false
 var core_found := false
 var waves_in_run := 0
 var dungeon_hazard_hits := 0
+var secrets_found := 0
+var trial_result := ""
+var map_at_start := 1.0
+var sparks_opened := false
+var map_grew_gradually := false
+var _map_samples: Array[float] = []
 var mire_waded := false
 var shock_hurt := false
 var geyser_hurt := false
@@ -251,6 +257,11 @@ func _camp_phase(player: PlayerController) -> void:
 	_first_dungeon.chest_opened.connect(func(_c, _p): chests_opened += 1)
 	_first_dungeon.door_opened.connect(func(): door_opened = true)
 	_first_dungeon.hazard_hit.connect(func(_h, _p, _a): dungeon_hazard_hits += 1)
+	_first_dungeon.secret_found.connect(func(_m, found, _t): secrets_found = found)
+	_first_dungeon.chest_opened.connect(func(c, _p):
+		if c == _first_dungeon.gauntlet_chest:
+			sparks_opened = true)
+	_first_dungeon.trial_finished.connect(func(won): trial_result = "won" if won else "lost")
 	for t in _first_dungeon.triggers:
 		t.sealed.connect(func(_r): path_ambushes += 1)
 	next_phase("dungeon")
@@ -279,6 +290,15 @@ func _dungeon_phase(player: PlayerController) -> void:
 		core_found = player.progress.inventory.materials.get(&"spire_core", 0) > 0
 		items_picked = player.progress.inventory.gear.size()
 		waves_in_run = arena.wave
+		# The map should fill in over the run, not all at once: several distinct, rising samples.
+		var distinct := {}
+		for v in _map_samples:
+			distinct[snappedf(v, 0.01)] = true
+		var rising := true
+		for i in range(1, _map_samples.size()):
+			rising = rising and _map_samples[i] >= _map_samples[i - 1]
+		map_grew_gradually = distinct.size() >= 5 and rising
+		print("map share over the run: ", _map_samples.map(func(v): return snappedf(v, 0.01)))
 		next_phase("disks")
 		return
 	for r in d.rooms:
@@ -297,6 +317,10 @@ func _dungeon_phase(player: PlayerController) -> void:
 	floodgate_opened = floodgate_opened or d.floodgate.is_open
 	shortcut_opened = shortcut_opened or d.shortcut_gate.is_open
 	explored = arena.hud.minimap.explored_share()
+	if phase_frame == 30:
+		map_at_start = explored
+	if phase_frame % 600 == 0:
+		_map_samples.append(explored)
 	mire_waded = mire_waded or player.terrain_mult < 1.0
 	shards_from_pickups = shards_from_pickups or player.progress.shards_carried > 0
 	for e in arena.get_tree().get_nodes_in_group("enemies"):
@@ -355,7 +379,21 @@ func _dungeon_phase(player: PlayerController) -> void:
 	match wp.get("action", ""):
 		"chests":
 			for c in d.chests:
-				if not c.opened and c.loot_table == "chest" and _flat_dist(c.global_position, wp.at) < 12.0:
+				if not c.opened and _flat_dist(c.global_position, wp.at) < 12.0:
+					player.global_position = c.global_position + Vector3(1.4, 0.1, 0)
+					c.interact(player)
+					return
+		"secret":
+			# Strike the secret wall until it gives (the Hard phase checks real melee breaks it).
+			var w: BreakableWall = d.secret_walls[wp.mark]
+			if not w.is_broken:
+				w.strike()
+				return
+		"trial":
+			if d.trial.state not in [Trial.State.WON, Trial.State.LOST]:
+				return   # fighting (the fight logic above takes over once the room seals)
+			for c in d.chests:
+				if not c.opened and _flat_dist(c.global_position, wp.at) < 12.0:
 					player.global_position = c.global_position + Vector3(1.4, 0.1, 0)
 					c.interact(player)
 					return
@@ -431,6 +469,10 @@ func _walk_to(player: Node3D, p: Vector3) -> void:
 			_nav.pop_front()
 		if not _nav.is_empty():
 			target = _nav[0]
+	elif d and d.layout and d.layout.bounds().has_point(Vector2(p.x, p.z)):
+		# Still in camp, heading into the Spire: make for the entrance first.
+		var e: Vector3 = d.layout.center_v(d.layout.find("E")[0])
+		target = e if absf(pos.x - e.x) > 0.5 or pos.z > e.z + 6.0 else e + Vector3(0, 0, -3)
 	var to := target - pos
 	to.y = 0
 	# Stuck on a pillar? Sidestep for a moment.
@@ -812,7 +854,8 @@ func _hard_phase(player: PlayerController) -> void:
 		return
 	hidden_cleared = true
 	for c in d.chests:
-		if c.loot_table == "hidden_chest" and not c.opened:
+		# The Elite room's own chests (the nook and Sparks prizes are elsewhere on the map).
+		if c.loot_table == "hidden_chest" and not c.opened and _flat_dist(c.global_position, DrownedSpire.HIDDEN_CENTER) < 8.0:
 			player.global_position = c.global_position + Vector3(1.4, 0.1, 0)
 			c.interact(player)
 			hidden_chests_opened += 1
@@ -848,12 +891,17 @@ func _report() -> void:
 		"first clear recorded": p.dungeon_records.has(DrownedSpire.ID) and run_record.get("first_clear", false),
 		"spire rebuilt for the next run": dungeon_rebuilt,
 		"all 5 kinds + both bosses met": kinds_seen_ok(),
-		"14 waves fought (11 room waves + 3 path ambushes)": waves_in_run == 14,
+		"16 waves fought (11 room waves + 3 path ambushes + 2 trial waves)": waves_in_run == 16,
+		"all 3 secret walls found": secrets_found == 3,
+		"the Trial of the Tide finished": trial_result != "",
+		"the Trial of Sparks prize opened": sparks_opened,
+		"map started mostly dark": map_at_start < 0.15,
+		"map uncovered step by step": map_grew_gradually,
 		"3 path ambushes dropped in": path_ambushes == 3,
 		"gates closed while sealed": saw_sealed_gates,
 		"camera framed the rooms": saw_camera_frame,
 		"guaranteed elite had a trait": elite_with_traits,
-		"all 5 chests opened (chest room, side room, treasure)": chests_opened == 5,
+		"all 8 chests opened (5 + nook, Sparks prize, trial chest)": chests_opened == 8,
 		"shrine set the checkpoint": shrine_checkpoint,
 		"second shrine moved the checkpoint": shrine2_checkpoint,
 		"floodgate lever raised the floodgate": floodgate_opened,
@@ -918,6 +966,7 @@ func _report() -> void:
 			roundi(100.0 * room_plain.get(id, 0.0) / maxf(room_hp[id], 1.0))])
 	print("items the bot gave up on: %d" % unreachable_items)
 	print("hazard hits on the dungeon run: %d" % dungeon_hazard_hits)
+	print("secrets found: %d, Trial of the Tide: %s" % [secrets_found, trial_result])
 	print("damage taken per room, share of real max HP: ", ", ".join(parts))
 	print("tech Slash %d / Blunt %d / Shot %d / Cast %d, shards %d" % [
 		t.display(Enums.WeaponType.SLASH), t.display(Enums.WeaponType.BLUNT),

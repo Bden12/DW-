@@ -22,7 +22,7 @@ A dungeon is a **chain of paths and rooms**:
 5. **Checkpoint shrines**: heal, save, and use the Evolution Shrine. One mid-dungeon. (Saving stores your progress, not the run: loading always starts you in camp.)
 6. **Exit**: clearing the boss opens a return portal. A Gate Disk works anywhere except boss arenas.
 
-**Hard and Very Hard** add hidden rooms (breakable walls, switch puzzles) with Elite packs and extra chests.
+**Every dungeon has secrets** (step 14): secret walls that crumble under melee hits and lead to hidden rooms (treasure) or challenges (trials). Aim for 2–4 per dungeon on Normal. The first should be near the start to teach the idea. **Hard and Very Hard** add more (Elite rooms, switch puzzles) with Elite packs and extra chests.
 
 ### Records
 Each dungeon stores the **best clear time** and the **highest mode cleared** for each creature. These feed evolution feats ("clear under 20:00", "clear on Hard"). The run timer starts at the entrance and pauses in menus.
@@ -33,7 +33,7 @@ Step 11 rebuilt it from a straight line into a winding, branching maze, about 15
 ![The Drowned Spire from above](../screenshots/s13-overview.png)
 
 ```
-[Entrance]─winding path (3 patrols)─[Ambush A]─┬─west─[chest room]┄┄(Hard: cracked wall)┄┄[Hidden Elite room]
+[Nook]┄┄secret┄┄[Entrance]─winding path (3 patrols)─[Ambush A]─┬─west─[chest room]┄┄(Hard: cracked wall)┄┄[Hidden Elite room]
                                                ├─east─path ambush─[Ambush B]─┬─north─[side ambush + chest]
                                                │                             └─east─[lever room: raises the floodgate]
                                                └─north─FLOODGATE (barred)─[Shrine hub]
@@ -48,7 +48,7 @@ How it plays like the homage's dungeons:
 - **Branches and dead ends** (the chest room, the side ambush, the treasure room past the Sluiceguard) pay for exploring with chests and fights.
 - **A shortcut and a loop.** From Ambush C, a gate leads back down to the hub, but it only opens from the far side. Pull its lever and the route to the boss from the hub's shrine becomes short.
 - **Two checkpoints.** A knock-out sends you back to the last shrine you rested at: the hub, then the one just before the boss.
-- **Map.** The corner minimap fills in as you explore, and **M** (D-pad left) opens the full map, north up, with chests, shrines, doors, gates and levers marked.
+- **Map.** It uncovers as you explore (step 14): the map is cut into 5 m cells, and the cells around you are revealed as you walk. A long corridor fills in step by step, and a branch you skipped stays dark. Stepping into a room reveals the whole room. **M** (D-pad left) opens the full map, north up, with chests, shrines, doors, gates and levers marked. Secret rooms never show until you break in.
 
 ![The full map (here fully revealed; hazards are the outlined tiles)](../screenshots/s12-map.png)
 
@@ -70,6 +70,30 @@ Hazard damage is a share of max HP and ignores Defense and Spirit (you can't out
 ![Ambush B: geyser vents, one about to erupt](../screenshots/s12-ambush.png)
 
 ![Mire on the east branch, on the way to Ambush B](../screenshots/s12-maze.png)
+
+### Secrets (step 14)
+Secret walls look like the walls around them, built from the same stone. Two things give them away:
+- faint cracks that glint aether-blue, for a sharp eye;
+- a hint, "The stone here sounds hollow...", when you stand right next to one.
+
+Three melee hits (normal or charged) bring one down; ranged shots and spells bounce off. Until it falls, the room behind it is **roofed over**, so you can't spot it from the high camera, and it's **off the map**. Breaking in reports "Secrets found: n / total", and the clear banner shows your count.
+
+| Secret | Where (map letter) | What's inside |
+|---|---|---|
+| **Treasure nook** | off the entrance path, west (Y → n) | a hidden chest (3 rolls, triple Epic weight). It's the first secret on purpose: it teaches you that walls can hide things |
+| **Trial of Sparks** | off the long key path, east (X → g, 20×30 m) | a hazard challenge: four rows of shock panels, each row a beat behind the last. The prize chest (hidden-chest table) waits at the far end |
+| **Trial of the Tide** | off the corridor west of Ambush C (V → T, 25×15 m) | a combat challenge: the room seals and a countdown starts. Clear both waves in **50 s** for a rich chest, or finish late for a plain one. A knock-out resets it, so you can retry |
+| **Elite room** (Hard and up) | the chest room's west wall (W → H) | 2 waves with 4 forced Elites and 2 rich chests (as before) |
+
+The text map marks each passage (`Y`, `X`, `V`, `W`) and its room. `DrownedSpire.SECRETS` pairs them, and `_seal_secrets()` builds the wall, the roof and the map hiding for every pair. A new dungeon gets secrets by adding letters to its map.
+
+![A secret wall: faint blue cracks and a hint](../screenshots/s14-secret.png)
+
+![The Trial of Sparks](../screenshots/s14-sparks.png)
+
+![The Trial of the Tide, the clock running](../screenshots/s14-trial.png)
+
+![The full map partway through a run: only what you've walked is revealed](../screenshots/s14-fog.png)
 
 ### The look (step 13)
 The Spire is dressed rather than grey boxes, by `DungeonDressing` (`scripts/world/dungeon_dressing.gd`). It reads the same text map, so any future dungeon gets the same treatment by passing its own theme: a dictionary of colours and prop choices (`DrownedSpire.DRESSING`).

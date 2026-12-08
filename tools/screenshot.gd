@@ -7,10 +7,12 @@ extends SceneTree
 ## "map" opens the full map with the whole Spire revealed; "maze" stands at a corridor bend
 ## by the first floodgate lever (mire on the way to Ambush B); "shock" stands on the corridor
 ## north of the hub and waits for a panel to go live; "poison" drops a spore trap (not in the
-## Spire: it's for swamp dungeons, GDD 14) on the entrance path and steps on it.
-##   xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/screenshot.gd -- out.png [ambush|sluice|boss|wall|hidden|map|maze|shock|poison]
+## Spire: it's for swamp dungeons, GDD 14) on the entrance path and steps on it. "secret" stands at
+## the nook's secret wall after one hit; "sparks" opens the Trial of Sparks and looks in;
+## "trial" starts the Trial of the Tide; "fog" shows the full map partway through a run.
+##   xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/screenshot.gd -- out.png [ambush|sluice|boss|wall|hidden|map|maze|shock|poison|secret|sparks|trial|fog]
 
-const ROOM_INDEX := {"ambush": 1, "sluice": 2, "boss": 4, "wall": 0, "hidden": 6, "map": 0, "maze": 0, "shock": 0, "poison": 0}
+const ROOM_INDEX := {"ambush": 1, "sluice": 2, "boss": 4, "wall": 0, "hidden": 6, "map": 0, "maze": 0, "shock": 0, "poison": 0, "secret": 0, "sparks": 0, "trial": 0, "fog": 0}
 
 var arena: Node
 var frames := 0
@@ -42,6 +44,47 @@ func _process(delta: float) -> bool:
 		arena.progress.record_clear(DrownedSpire.ID, 700.0, Enums.Mode.NORMAL)
 		arena.set_mode(Enums.Mode.HARD)
 	room = arena.dungeon.rooms[ROOM_INDEX[shot]]
+	if shot in ["secret", "sparks", "trial", "fog"]:
+		var d: DrownedSpire = arena.dungeon
+		if frames == 3:
+			match shot:
+				"secret":
+					player.global_position = d.secret_front("Y") + Vector3(0, 0.1, 0)
+					player.rotation.y = PI / 2
+					d.secret_walls["Y"].strike()
+				"sparks":
+					for i in BreakableWall.HITS_TO_BREAK:
+						d.secret_walls["X"].strike()
+					player.global_position = d.layout.center(26, 10) + Vector3(0, 0.1, 0)
+					player.rotation.y = PI
+				"trial":
+					for i in BreakableWall.HITS_TO_BREAK:
+						d.secret_walls["V"].strike()
+					player.global_position = d.trial.position + Vector3(0, 0.1, 4)
+				"fog":
+					# Walk the first stretch of a run: the nook, Ambush A, the chest room, the east branch.
+					d.secret_walls["Y"].strike(); d.secret_walls["Y"].strike(); d.secret_walls["Y"].strike()
+					var stops := [d.layout.room_center("n"), d.layout.room_center("A"), d.layout.room_center("c"),
+						d.layout.room_center("B")]
+					var at := d.layout.center_v(d.layout.find("E")[0])
+					for goal in stops:
+						for p in d.nav_path(at, goal):
+							arena.hud.minimap.reveal_around(Vector2(p.x, p.z))
+						at = goal
+					player.global_position = at + Vector3(0, 0.1, 0)
+					arena.hud.minimap.set_expanded(true)
+		var ready := frames == 90
+		if shot == "trial":
+			ready = d.trial.state == Trial.State.RUNNING and d.trial.time_left < DrownedSpire.TRIAL_TIME - 3.0
+			for e in arena.get_tree().get_nodes_in_group("enemies"):
+				var to: Vector3 = e.global_position - player.global_position
+				player.rotation.y = atan2(-to.x, -to.z)
+				break
+		if ready or time > 25.0:
+			root.get_viewport().get_texture().get_image().save_png(out_path)
+			print("saved ", out_path)
+			return true
+		return false
 	if shot == "poison":
 		var d: DrownedSpire = arena.dungeon
 		var at := d.layout.center_v(Vector2i(14, 33))
@@ -80,8 +123,7 @@ func _process(delta: float) -> bool:
 		if frames == 3:
 			if shot == "map":
 				player.global_position = d.layout.room_center("r") + Vector3(0, 0.1, 3)
-				for r in arena.hud.minimap.rects:
-					r.seen = true
+				arena.hud.minimap.reveal_all()
 				arena.hud.minimap.set_expanded(true)
 			else:
 				# The bend on the east branch, looking up the corridor to Ambush B.

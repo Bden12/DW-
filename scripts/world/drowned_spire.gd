@@ -23,6 +23,9 @@ signal lever_pulled(lever: Lever)
 signal run_started
 signal portal_used(player: PlayerController)
 signal wall_broken
+## A secret wall fell: which one, and how many of the dungeon's secrets are found now.
+signal secret_found(mark: String, found: int, total: int)
+signal trial_finished(won: bool)
 signal hazard_hit(hazard: FloorHazard, player: PlayerController, amount: float)
 
 const ID := &"drowned_spire"
@@ -37,6 +40,9 @@ const ENTRANCE_Z := 13.0
 ## q (second shrine). Markers on corridors: E entrance, K key door, G floodgate (lever in o),
 ## Z shortcut gate (lever on its north side), W cracked wall (Hard only), P patrol,
 ## 1-3 path ambushes. Floor hazards (step 12, FloorHazard): x shock panel, v geyser vent, m mire.
+## Secrets (step 14): a secret wall stands in each passage cell Y, X, V (and W on Hard), hiding
+## n (a treasure nook), g (the Trial of Sparks: a shock-panel floor with a prize at the end),
+## T (the Trial of the Tide: a timed fight) and H. They're roofed over and off the map until found.
 const MAP := [
 	"###############################",
 	"############LLLLLL#############",
@@ -47,13 +53,13 @@ const MAP := [
 	"############LLLLLL#############",
 	"##############.################",
 	"#############qqqq##############",
-	"#############qqqq##..3...######",
-	"##############.####.####.######",
-	"############CCCCC##.####x######",
-	"############CCCCC##.####x######",
-	"########....CCCCC...####.######",
-	"###ddd##.###CCCCC#######2######",
-	"###ddd##.###CCCCC#######.######",
+	"######TTTTT##qqqq##..3...######",
+	"######TTTTT###.####.####.Xgggg#",
+	"######TTTTT#CCCCC##.####x#gggg#",
+	"#########V##CCCCC##.####x#gggg#",
+	"########....CCCCC...####.#gggg#",
+	"###ddd##.###CCCCC#######2#gggg#",
+	"###ddd##.###CCCCC#######.#gggg#",
 	"###ddd##Z###############x######",
 	"####m###.###############x######",
 	"####m###v######...x..x...######",
@@ -72,15 +78,20 @@ const MAP := [
 	"#############AAAA####.#BBBB####",
 	"##############.######1##.######",
 	"##############.######....######",
-	"##############.################",
-	"###########..v.################",
-	"###########P###################",
+	"#######nnn####.################",
+	"#######nnnY..v.################",
+	"#######nnn#P###################",
 	"###########..P..###############",
 	"###############E###############",
 ]
 const ORIGIN_COL := 15
 const BOTTOM_Z := 10.0
-const ROOM_CHARS := "ABCDHLScdoqr"
+const ROOM_CHARS := "ABCDHLScdoqrgnT"
+## Secret passage -> the room it hides.
+const SECRETS := {"Y": "n", "X": "g", "V": "T", "W": "H"}
+const SECRET_MARKS := "WXYV"
+## The Trial of the Tide: clear it in this many seconds for the rich chest.
+const TRIAL_TIME := 50.0
 const PATROLS := ["Mirebulb", "Gristlehop", "Gristlehop"]
 ## Room L and room H's centers (the layout test checks these match MAP).
 const BOSS_CENTER := Vector3(-2.5, 0, -162.5)
@@ -124,6 +135,15 @@ var shortcut_lever: Lever
 ## Hard and up: the cracked wall in the chest room and the Elite room behind it (GDD 09).
 var hidden_wall: BreakableWall
 var hidden_room: AmbushRoom
+## Secrets (step 14): passage letter -> its wall; the trial; the rooms behind secret walls that
+## seal (the trial), the Sparks prize chest, and how many secrets have been found.
+var secret_walls := {}
+var secret_rooms: Array[AmbushRoom] = []
+var trial: Trial
+var gauntlet_chest: Chest
+var secrets_found := 0
+var _secret_rects := {}
+var _roofs := {}
 var portal: ReturnPortal
 var dressing: DungeonDressing
 ## Floor hazards (step 12): shock panels, geyser vents and mire, on corridors and in rooms.
@@ -176,7 +196,7 @@ func _build() -> void:
 	for off in [Vector3(-4.5, 0, -4.5), Vector3(-4.5, 0, 4.5)]:
 		_chest(chest_room + off, "chest")
 	if mode >= Enums.Mode.HARD:
-		_build_hidden_room(chest_room)
+		_build_hidden_room()
 
 	# East: Ambush B, the side ambush to its north, and the lever room past it.
 	var b := _ambush("B", &"b", [
@@ -246,7 +266,9 @@ func _build() -> void:
 	], "boss")
 	boss.level_bonus = 3
 	_obelisk(layout.room_center("L"))
+	_build_secret_content()
 	_build_hazards()
+	_seal_secrets()
 	rooms = [a, b, mini, c3, boss, side]
 	if hidden_room:
 		rooms.append(hidden_room)
@@ -260,10 +282,10 @@ func _keep_clear() -> Array[Vector3]:
 	var out: Array[Vector3] = []
 	for h in hazards:
 		out.append(h.position)
-	for n in chests + [shrine, shrine2, key_door, floodgate, shortcut_gate, floodgate_lever, shortcut_lever]:
+	for n in chests + [shrine, shrine2, key_door, floodgate, shortcut_gate, floodgate_lever, shortcut_lever, trial]:
 		out.append(n.position)
-	if hidden_wall:
-		out.append(hidden_wall.position)
+	for w in secret_walls.values():
+		out.append(w.position)
 	for t in triggers:
 		out.append(t.position)
 	out.append(layout.room_center("L"))
@@ -277,11 +299,8 @@ func _build_geometry() -> void:
 	var wall := EnvMaterials.stone_wall(DRESSING.wall, DRESSING.moss, DRESSING.vein, LevelGeometry.WALL_HEIGHT)
 	for f in layout.floor_runs(true):
 		LevelGeometry.floor_rect(self, f[0], f[1], LevelGeometry.FLOOR_COLOR, room_floor)
-	for f in layout.floor_runs(false):
+	for f in layout.floor_runs(false, SECRET_MARKS):
 		LevelGeometry.floor_rect(self, f[0], f[1], LevelGeometry.FLOOR_COLOR, path_floor)
-		var cell := layout.cell_of(f[0])
-		if f[1].x <= TileLayout.CELL and layout.at(cell.x, cell.y) == "W":
-			continue   # the cracked wall's passage shows on the map once it breaks
 		_map_rect(f[0], f[1], "path")
 	for w in layout.wall_runs(LevelGeometry.WALL_HEIGHT, LevelGeometry.WALL_THICK) \
 			+ layout.pillars(LevelGeometry.WALL_HEIGHT, LevelGeometry.WALL_THICK):
@@ -398,13 +417,8 @@ func _lever(at: Vector3, lever_name: String, gate: LeverGate) -> Lever:
 
 ## West of the chest room: a cracked wall in its doorway and a sealed room of Elites with two
 ## richer chests. Only on Hard and up (on Normal the map has rock there).
-func _build_hidden_room(chest_room: Vector3) -> void:
-	var w_cell: Vector2i = layout.find("W")[0]
-	hidden_wall = BreakableWall.new()
-	hidden_wall.size = Vector3(TileLayout.CELL + 0.2, LevelGeometry.WALL_HEIGHT, LevelGeometry.WALL_THICK)
-	hidden_wall.position = chest_room + Vector3(-layout.room_size("c").x * 0.5 - 0.5, 0, 0)
-	hidden_wall.rotation.y = PI / 2
-	add_child(hidden_wall)
+## Hard and up: the Elite room behind the chest room's west wall (its wall comes from _seal_secrets).
+func _build_hidden_room() -> void:
 	hidden_room = _ambush("H", &"hidden", [
 		[{"kind": "Rustcarapace", "count": 1, "variant": Enums.Variant.ELITE},
 			{"kind": "Gristlehop", "count": 1, "variant": Enums.Variant.ELITE}, {"kind": "Gristlehop", "count": 2}],
@@ -412,14 +426,135 @@ func _build_hidden_room(chest_room: Vector3) -> void:
 			{"kind": "Mirebulb", "count": 1, "variant": Enums.Variant.ELITE}, {"kind": "Hexlantern", "count": 1}],
 	], "hidden")
 	hidden_room.level_bonus = 2
-	# Hidden from the map until the wall falls.
-	map_rects.pop_back()
 	for off in [Vector3(-3.5, 0, -4), Vector3(-3.5, 0, 4)]:
 		_chest(HIDDEN_CENTER + off, "hidden_chest")
-	hidden_wall.broken.connect(func(_w):
-		_map_rect(layout.center_v(w_cell), Vector2(TileLayout.CELL, TileLayout.CELL), "path")
-		_map_rect(HIDDEN_CENTER, layout.room_size("H"), "room")
-		wall_broken.emit())
+
+
+# --- Secrets (step 14) -------------------------------------------------------------------------
+
+## What's behind the Normal-mode secret walls.
+func _build_secret_content() -> void:
+	# Y: a treasure nook just off the entrance path (the first secret teaches you to look).
+	_plain("n")
+	_chest(layout.room_center("n") + Vector3(-2.5, 0, 0), "hidden_chest")
+	# X: the Trial of Sparks. Shock panels fill the room row after row, each row a beat behind
+	# the last; the prize waits at the far end.
+	var g := layout.room_rect("g")
+	_plain("g")
+	for r in range(g.position.y + 1, g.end.y - 1):
+		for c in range(g.position.x, g.end.x):
+			_hazard(FloorHazard.Kind.SHOCK, layout.center(c, r), Vector2.ONE * TileLayout.CELL, (r - g.position.y) * 1.1)
+	gauntlet_chest = _chest(layout.center(g.end.x - 2, g.end.y - 1) + Vector3(2.5, 0, 0.5), "hidden_chest")
+	var sign := Interactable.label(self, "Trial of Sparks", Color(1.0, 0.85, 0.3), 3.0, 56)
+	sign.position = layout.center(g.position.x, g.position.y) + Vector3(2.5, 3.0, 0)
+	# V: the Trial of the Tide. Clear both waves in time for the rich chest.
+	var t := _ambush("T", &"trial", [
+		[{"kind": "Gristlehop", "count": 3}, {"kind": "Stormwing", "count": 1}],
+		[{"kind": "Rustcarapace", "count": 1}, {"kind": "Hexlantern", "count": 1}, {"kind": "Gristlehop", "count": 2}],
+	])
+	t.level_bonus = 1
+	secret_rooms.append(t)
+	trial = Trial.new()
+	trial.room = t
+	trial.time_limit = TRIAL_TIME
+	trial.title = "Trial of the Tide"
+	trial.position = t.position
+	add_child(trial)
+	trial.finished.connect(func(won):
+		_chest(t.position + Vector3(0, 0, -3), "hidden_chest" if won else "chest")
+		trial_finished.emit(won))
+
+
+## A secret wall in every passage on the map, a roof over each secret room (so you can't spot
+## it from the camera), and the room kept off the map until its wall falls.
+func _seal_secrets() -> void:
+	for mark in SECRETS:
+		var found := layout.find(mark)
+		if found.is_empty():
+			continue
+		var cell: Vector2i = found[0]
+		var room_ch: String = SECRETS[mark]
+		var d := _secret_dir(mark)
+		var w := BreakableWall.new()
+		w.size = Vector3(TileLayout.CELL + 0.2, LevelGeometry.WALL_HEIGHT, LevelGeometry.WALL_THICK)
+		w.wall_material = EnvMaterials.stone_wall(DRESSING.wall, DRESSING.moss, DRESSING.vein, LevelGeometry.WALL_HEIGHT)
+		w.hint = "The stone here sounds hollow..."
+		w.crack_color = DRESSING.vein
+		w.crack_glow = 0.5
+		w.position = layout.center_v(cell) + Vector3(d.x, 0, d.y) * (TileLayout.CELL - LevelGeometry.WALL_THICK) * 0.5
+		w.rotation.y = PI / 2 if d.x != 0 else 0.0
+		add_child(w)
+		secret_walls[mark] = w
+		var room_area := _area(layout.room_rect(room_ch))
+		var pass_area := _area(Rect2i(cell, Vector2i.ONE))
+		var hidden := []
+		for r in map_rects:
+			if room_area.grow(0.1).encloses(r.rect) or pass_area.grow(0.1).encloses(r.rect):
+				r.hidden = true
+				hidden.append(r)
+		_secret_rects[mark] = hidden
+		var roof := Node3D.new()
+		var t := LevelGeometry.WALL_THICK
+		var mat := EnvMaterials.stone_wall(DRESSING.trim, DRESSING.moss, DRESSING.vein, LevelGeometry.WALL_HEIGHT + 0.4, 0.0)
+		_slab(roof, room_area.grow(t), mat)
+		_slab(roof, pass_area.grow_individual(t * absf(d.y), t * absf(d.x), t * absf(d.y), t * absf(d.x)), mat)
+		add_child(roof)
+		_roofs[mark] = roof
+		w.broken.connect(func(_w): _reveal_secret(mark))
+	hidden_wall = secret_walls.get("W")
+
+
+## The direction from a secret passage to the corridor (or room) it opens off.
+func _secret_dir(mark: String) -> Vector2i:
+	var cell: Vector2i = layout.find(mark)[0]
+	for d in [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]:
+		var n: Vector2i = cell + d
+		if layout.is_floor(n.x, n.y) and layout.at(n.x, n.y) != SECRETS[mark]:
+			return d
+	return Vector2i.DOWN
+
+
+## Where you stand to strike a secret wall (the corridor side, 1.3 m off its face).
+func secret_front(mark: String) -> Vector3:
+	var d := _secret_dir(mark)
+	return layout.center_v(layout.find(mark)[0]) + Vector3(d.x, 0, d.y) * (TileLayout.CELL * 0.5 + 1.3)
+
+
+func secrets_total() -> int:
+	return secret_walls.size()
+
+
+## Cells → a world rectangle (x, z).
+func _area(cells: Rect2i) -> Rect2:
+	var a := layout.center(cells.position.x, cells.position.y) - Vector3(TileLayout.CELL, 0, TileLayout.CELL) * 0.5
+	return Rect2(a.x, a.z, cells.size.x * TileLayout.CELL, cells.size.y * TileLayout.CELL)
+
+
+func _slab(parent: Node3D, area: Rect2, mat: Material) -> void:
+	var m := MeshInstance3D.new()
+	var b := BoxMesh.new()
+	b.size = Vector3(area.size.x, 0.4, area.size.y)
+	m.mesh = b
+	m.material_override = mat
+	m.position = Vector3(area.get_center().x, LevelGeometry.WALL_HEIGHT + 0.2, area.get_center().y)
+	parent.add_child(m)
+
+
+func _reveal_secret(mark: String) -> void:
+	for r in _secret_rects.get(mark, []):
+		r.hidden = false
+	var roof: Node3D = _roofs.get(mark)
+	if roof:
+		_roofs.erase(mark)
+		if roof.is_inside_tree():
+			var tw := roof.create_tween()
+			tw.tween_property(roof, "position:y", 6.0, 0.8).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+			tw.tween_callback(roof.queue_free)
+		else:
+			roof.free()
+	secrets_found += 1
+	secret_found.emit(mark, secrets_found, secrets_total())
+	wall_broken.emit()
 
 
 ## Hard and up mix one extra enemy into every wave (GDD 10: new enemy mixes).
@@ -540,7 +675,7 @@ func open_portal() -> ReturnPortal:
 
 ## After a knock-out: rooms you were fighting in reset; cleared ones stay cleared.
 func reset_unfinished_rooms() -> void:
-	for r in rooms + triggers:
+	for r in rooms + triggers + secret_rooms:
 		r.reset()
 
 
@@ -557,7 +692,9 @@ func is_blocked(cell: Vector2i) -> bool:
 		"K": return not key_door.is_open
 		"G": return not floodgate.is_open
 		"Z": return not shortcut_gate.is_open
-		"W": return hidden_wall == null or not hidden_wall.is_broken
+	if SECRETS.has(layout.at(cell.x, cell.y)):
+		var w: BreakableWall = secret_walls.get(layout.at(cell.x, cell.y))
+		return w == null or not w.is_broken
 	return false
 
 
@@ -580,10 +717,13 @@ func nav_path(from: Vector3, to: Vector3) -> Array[Vector3]:
 
 
 ## Where the bot (and a curious player) should go, in order: every room, both levers, the
-## key, both shrines, then the boss. Walk between them with nav_path().
+## key, every secret (break its wall, take its prize), both shrines, then the boss. Walk between
+## them with nav_path().
 func route() -> Array:
 	var k := layout.center_v(layout.find("K")[0])
 	return [
+		{"at": secret_front("Y"), "action": "secret", "mark": "Y"},
+		{"at": layout.room_center("n"), "action": "chests"},
 		{"at": layout.room_center("A")},
 		{"at": layout.room_center("c"), "action": "chests"},
 		{"at": layout.room_center("B")},
@@ -593,7 +733,11 @@ func route() -> Array:
 		{"at": layout.room_center("S")},
 		{"at": layout.room_center("d"), "action": "chests"},
 		{"at": k + Vector3(0, 0, 3.0), "action": "door"},
+		{"at": secret_front("X"), "action": "secret", "mark": "X"},
+		{"at": gauntlet_chest.position + Vector3(-1.6, 0, 0), "action": "chests"},
 		{"at": layout.room_center("C")},
+		{"at": secret_front("V"), "action": "secret", "mark": "V"},
+		{"at": trial.position + Vector3(0, 0, 2), "action": "trial"},
 		{"at": shortcut_lever.position + Vector3(-1.6, 0, 0), "action": "shortcut"},
 		{"at": shrine2.position + Vector3(-2.5, 0, 0), "action": "shrine2"},
 		{"at": layout.room_center("L") + Vector3(0, 0, 11), "action": "boss"},

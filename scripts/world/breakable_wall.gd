@@ -1,8 +1,9 @@
 class_name BreakableWall
 extends Interactable
-## A cracked wall that hides a room (GDD 09, Hard and up). It looks almost like the walls
-## around it, with darker cracks. Melee hits (normal or charged) chip it; it crumbles after
-## HITS_TO_BREAK of them. Ranged shots and spells bounce off.
+## A secret wall that hides a room (GDD 09, secrets). Built from the same stone as the walls
+## around it, with faint cracks (glinting blue on a secret, so a sharp eye can spot it) and a
+## hint when you stand right next to it. Melee hits (normal or charged) chip it, adding cracks;
+## it crumbles after HITS_TO_BREAK of them. Ranged shots and spells bounce off.
 
 signal broken(wall: BreakableWall)
 
@@ -12,6 +13,13 @@ const HITS_TO_BREAK := 3
 var size := Vector3(4.0, LevelGeometry.WALL_HEIGHT, LevelGeometry.WALL_THICK)
 var hits := 0
 var is_broken := false
+## The dungeon's wall material (else a plain colour). With it, hits add cracks instead of tinting.
+var wall_material: Material
+## Shown when you're right next to it.
+var hint := "A cracked wall... strike it!"
+## The colour of its cracks: a faint aether glint gives a secret away to a sharp eye.
+var crack_color := Color(0.12, 0.11, 0.1)
+var crack_glow := 0.0
 var _body: StaticBody3D
 var _mat: StandardMaterial3D
 
@@ -19,26 +27,35 @@ var _mat: StandardMaterial3D
 func _ready() -> void:
 	add_to_group("breakables")
 	talk_range = 2.8
-	_body = LevelGeometry.box(self, Vector3(0, size.y * 0.5, 0), size, LevelGeometry.WALL_COLOR.lightened(0.06))
-	_mat = (_body.get_child(0) as MeshInstance3D).material_override
-	# Cracks: thin dark slabs on both faces.
+	_body = LevelGeometry.box(self, Vector3(0, size.y * 0.5, 0), size, LevelGeometry.WALL_COLOR.lightened(0.06),
+		wall_material)
+	_mat = (_body.get_child(0) as MeshInstance3D).material_override as StandardMaterial3D
+	for c in [[-0.6, 1.2, 0.5], [0.4, 0.8, -0.6], [0.9, 1.6, 0.3]]:
+		_crack(c[0], c[1], c[2], 0.9)
+
+
+## A thin crack on both faces.
+func _crack(x: float, y: float, angle: float, length: float) -> void:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = crack_color
+	if crack_glow > 0.0:
+		m.emission_enabled = true
+		m.emission = crack_color
+		m.emission_energy_multiplier = crack_glow
 	for side in [-1.0, 1.0]:
-		for c in [[-0.6, 1.2, 0.5], [0.4, 0.8, -0.6], [0.9, 1.6, 0.3]]:
-			var crack := MeshInstance3D.new()
-			var bm := BoxMesh.new()
-			bm.size = Vector3(0.08, 0.9, 0.02)
-			crack.mesh = bm
-			var m := StandardMaterial3D.new()
-			m.albedo_color = Color(0.12, 0.11, 0.1)
-			crack.material_override = m
-			crack.position = Vector3(c[0], c[1], side * (size.z * 0.5 + 0.011))
-			crack.rotation.z = c[2]
-			add_child(crack)
+		var crack := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.06, length, 0.02)
+		crack.mesh = bm
+		crack.material_override = m
+		crack.position = Vector3(x, y, side * (size.z * 0.5 + 0.011))
+		crack.rotation.z = angle
+		add_child(crack)
 
 
 ## Shown when you stand next to it (no button needed; the scene doesn't prefix it).
 func prompt() -> String:
-	return "" if is_broken else "A cracked wall... strike it!"
+	return "" if is_broken else hint
 
 
 func needs_button() -> bool:
@@ -63,6 +80,9 @@ func strike() -> bool:
 	if hits < HITS_TO_BREAK:
 		if not is_inside_tree():
 			return false
+		# Each hit splits it further.
+		for i in 3:
+			_crack(randf_range(-1.8, 1.8), randf_range(0.5, 2.0), randf_range(-1.0, 1.0), randf_range(0.6, 1.3))
 		var tw := create_tween()
 		tw.tween_property(self, "position:x", position.x + 0.06, 0.04)
 		tw.tween_property(self, "position:x", position.x, 0.06)
@@ -89,7 +109,7 @@ func _rubble() -> void:
 		bm.size = Vector3(s, s * 0.7, s)
 		r.mesh = bm
 		var m := StandardMaterial3D.new()
-		m.albedo_color = LevelGeometry.WALL_COLOR.darkened(rng.randf_range(0.0, 0.3))
+		m.albedo_color = Color(0.3, 0.31, 0.35).darkened(rng.randf_range(0.0, 0.3))
 		r.material_override = m
 		r.position = Vector3(rng.randf_range(-1.6, 1.6), s * 0.35, rng.randf_range(-0.9, 0.9))
 		r.rotation.y = rng.randf() * TAU

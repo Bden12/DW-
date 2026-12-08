@@ -130,15 +130,17 @@ func test_hard_layout() -> void:
 	hard._build()
 	check(hard.hidden_wall != null and hard.hidden_room != null, "cracked wall and hidden room on Hard")
 	eq(hard.rooms.size(), 7, "the hidden room is a real room (resets, seals)")
-	eq(hard.chests.filter(func(c): return c.loot_table == "hidden_chest").size(), 2)
+	# 2 in the hidden Elite room, plus the nook and the Trial of Sparks (step 14) on every mode.
+	eq(hard.chests.filter(func(c): return c.loot_table == "hidden_chest").size(), 4)
 	var n_wave: Array = normal.rooms[0].waves[0]
 	var h_wave: Array = hard.rooms[0].waves[0]
 	eq(h_wave.size(), n_wave.size() + 1, "Hard adds one enemy to each wave")
 	eq(hard.rooms[4].waves[0].size(), 1, "the boss wave is left alone")
-	var rects_before := hard.map_rects.size()
+	var shown := func(): return hard.map_rects.filter(func(r): return not r.get("hidden", false)).size()
+	var before: int = shown.call()
 	hard.hidden_wall.strike()
 	hard.hidden_wall.strike()
 	hard.hidden_wall.strike()
-	eq(hard.map_rects.size(), rects_before + 2, "the map shows the passage and room once the wall falls")
+	eq(shown.call(), before + 2, "the map shows the passage and room once the wall falls")
 	normal.free()
 	hard.free()

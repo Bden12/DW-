@@ -296,7 +296,12 @@ func build_dungeon() -> void:
 	dungeon.shrine_used.connect(func(_p):
 		autosave()
 		hud.message("The shrine restores you and saves your progress. You'll return here if you fall.", 5.0))
-	dungeon.wall_broken.connect(func(): hud.message("The cracked wall gives way. Something waits in the dark...", 5.0))
+	dungeon.secret_found.connect(func(_m, found, total):
+		hud.message("The wall crumbles: a hidden passage! Secrets found: %d / %d" % [found, total], 5.0))
+	dungeon.trial.started.connect(func():
+		hud.message("Trial of the Tide: clear every wave in %d seconds!" % int(DrownedSpire.TRIAL_TIME), 4.0))
+	dungeon.trial_finished.connect(func(won):
+		hud.message("Trial cleared in time! A rich chest rises." if won else "Too slow. A plain chest is all the tide leaves.", 5.0))
 	dungeon.door_opened.connect(func(): hud.message("The Spire Key turns. The way north is open.", 4.0))
 	dungeon.lever_pulled.connect(func(l):
 		if l == dungeon.floodgate_lever:
@@ -305,7 +310,7 @@ func build_dungeon() -> void:
 			hud.message("The shortcut gate rises. The shrine is just below.", 5.0))
 	dungeon.run_started.connect(func(): hud.message("You enter the %s. The clock is running." % DrownedSpire.NAME, 4.0))
 	dungeon.portal_used.connect(_on_portal_used)
-	for r in dungeon.rooms + dungeon.triggers:
+	for r in dungeon.rooms + dungeon.triggers + dungeon.secret_rooms:
 		r.wave_started.connect(_on_wave_started)
 	hud.minimap.rects = [{"rect": CAMP_RECT, "kind": "camp", "seen": true}] + dungeon.map_rects
 	hud.boss = null
@@ -373,6 +378,7 @@ func _on_portal_used(p: PlayerController) -> void:
 	elif last_result.new_best:
 		line += "  ·  new best! (was %s)" % DungeonRun.format_time(last_result.previous_best)
 	hud.banner(line)
+	line += "  ·  secrets %d / %d" % [dungeon.secrets_found, dungeon.secrets_total()]
 	hud.message(line, 10.0)
 	get_tree().create_timer(4.0, false).timeout.connect(func(): hud.banner(""))
 	_send_to_camp(p)

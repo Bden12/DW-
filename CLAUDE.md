@@ -12,6 +12,10 @@ action RPG without using its IP. The design doc is `docs/gdd/` (start at `docs/g
 - Dungeons are text maps built by `TileLayout` (see `scripts/world/drowned_spire.gd`).
 - **Every dungeon is dressed** with `DungeonDressing` and its own theme dictionary (see
   `DrownedSpire.DRESSING`): no collision in dressing, props keep clear of objectives and hazards.
+- **Every dungeon has secrets**: 2–4 secret walls (passage letter + room letter on the text map,
+  paired in the dungeon's `SECRETS`) leading to hidden treasure or challenges (hazard or timed
+  trials); the first near the start. Roofed over and off the map until found (GDD 09, Secrets).
+- The map uncovers cell by cell as you explore (`Minimap.reveal_around`); never reveal areas early.
 - Colours: red means danger, blue means safe/friendly (`docs/art/README.md`).
 
 ## Checks

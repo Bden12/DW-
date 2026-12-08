@@ -1,14 +1,24 @@
 class_name Minimap
 extends Control
-## Corner minimap (GDD 09, fixing the original's lack of a map). Rooms and paths are revealed
-## as you come near them and stay revealed for the run. It turns with the camera so "up"
+## Corner minimap (GDD 09, fixing the original's lack of a map). It uncovers as you explore:
+## the map is cut into 5 m cells, and the cells around you are revealed as you walk (so a long
+## corridor fills in step by step and a branch you skipped stays dark). Stepping into a room
+## reveals the whole room. What you've seen stays revealed for the run. Map shapes marked
+## "hidden" (secret rooms) aren't drawn at all until the level un-hides them. It turns with the camera so "up"
 ## is always the way the camera faces. Shows you (arrow), enemies (red), bosses (big red),
 ## chests, the shrine, locked doors, levers, stalls and the return portal.
 ## `expanded` turns it into the full map (M / D-pad left): every explored area at once,
 ## north up, framed to fit.
 
 const PX_PER_M := 2.6
-const REVEAL_MARGIN := 7.0
+## The reveal grid: 5 m cells, edges on x, z = 2.5 + 5k (the dungeon's TileLayout grid).
+const CELL := 5.0
+const GRID_OFFSET := 2.5
+## Cells whose centre is within this of you are revealed (your cell and its neighbours, not the
+## next corridor over).
+const REVEAL_RADIUS := 6.5
+## Map kinds revealed whole the moment you step inside.
+const AREA_KINDS := ["room", "boss", "hidden", "camp"]
 const KIND_COLORS := {"camp": Color(0.45, 0.55, 0.4), "path": Color(0.42, 0.44, 0.5),
 	"room": Color(0.5, 0.52, 0.6), "boss": Color(0.6, 0.38, 0.42), "hidden": Color(0.55, 0.45, 0.25),
 	"shock": Color(0.95, 0.8, 0.2), "vent": Color(0.35, 0.65, 0.95), "mire": Color(0.55, 0.65, 0.2),
@@ -20,10 +30,16 @@ const ICON_COLORS := {"chest": Color(1.0, 0.8, 0.3), "shrine": Color(0.4, 1.0, 1
 
 var player: Node3D
 var rig: CameraRig
-## Shared with the level: {"rect": Rect2, "kind": String, "seen": bool}
+## Shared with the level: {"rect": Rect2, "kind": String, "seen": bool, "hidden": bool (optional)}
+## "seen" turns true once any part of it has been revealed.
 var rects: Array = []
 var expanded := false
 var _small_rect := Rect2()
+## Revealed cells (Vector2i -> true).
+var revealed := {}
+## Each cell's pieces of map shapes: Vector2i -> [[Rect2 piece, kind, rect dict], ...]
+var _pieces := {}
+var _sig := -1
 
 
 ## Switches between the corner minimap and the full map in the middle of the screen.
@@ -44,11 +60,87 @@ func set_expanded(on: bool, screen: Vector2 = Vector2(1600, 900)) -> void:
 func seen_bounds() -> Rect2:
 	var b := Rect2()
 	var first := true
-	for r in rects:
-		if r.seen:
-			b = r.rect if first else b.merge(r.rect)
-			first = false
+	for k in revealed:
+		var cr := cell_rect(k)
+		b = cr if first else b.merge(cr)
+		first = false
 	return b
+
+
+static func cell_of(v: Vector2) -> Vector2i:
+	return Vector2i(floori((v.x + GRID_OFFSET) / CELL), floori((v.y + GRID_OFFSET) / CELL))
+
+
+static func cell_rect(k: Vector2i) -> Rect2:
+	return Rect2(k.x * CELL - GRID_OFFSET, k.y * CELL - GRID_OFFSET, CELL, CELL)
+
+
+## Cuts every visible map shape into per-cell pieces. Runs again whenever shapes are added or
+## un-hidden. Camp shapes are revealed from the start.
+func _rebuild() -> void:
+	_pieces.clear()
+	for r in rects:
+		if r.get("hidden", false):
+			continue
+		var rr: Rect2 = r.rect
+		var a := cell_of(rr.position + Vector2(0.01, 0.01))
+		var b := cell_of(rr.end - Vector2(0.01, 0.01))
+		for y in range(a.y, b.y + 1):
+			for x in range(a.x, b.x + 1):
+				var k := Vector2i(x, y)
+				var piece := rr.intersection(cell_rect(k))
+				if piece.get_area() <= 0.001:
+					continue
+				_pieces.get_or_add(k, []).append([piece, r.kind, r])
+				if r.kind == "camp":
+					_reveal(k)
+
+
+func _signature() -> int:
+	var h := rects.size() * 1000
+	for r in rects:
+		if r.get("hidden", false):
+			h += 1
+	return h
+
+
+func _reveal(k: Vector2i) -> void:
+	if revealed.has(k) or not _pieces.has(k):
+		return
+	revealed[k] = true
+	for piece in _pieces[k]:
+		piece[2].seen = true
+
+
+## Reveals everything (screenshots, debugging).
+func reveal_all() -> void:
+	if _signature() != _sig:
+		_sig = _signature()
+		_rebuild()
+	for k in _pieces:
+		_reveal(k)
+
+
+## Reveals what you can see from `p` (world x, z): nearby cells, and the whole of any room
+## you're standing in.
+func reveal_around(p: Vector2) -> void:
+	if _signature() != _sig:
+		_sig = _signature()
+		_rebuild()
+	var c := cell_of(p)
+	for dy in range(-2, 3):
+		for dx in range(-2, 3):
+			var k := c + Vector2i(dx, dy)
+			if cell_rect(k).get_center().distance_to(p) <= REVEAL_RADIUS:
+				_reveal(k)
+	for piece in _pieces.get(c, []):
+		if AREA_KINDS.has(piece[1]) and piece[0].grow(0.01).has_point(p):
+			var rr: Rect2 = piece[2].rect
+			var a := cell_of(rr.position + Vector2(0.01, 0.01))
+			var b := cell_of(rr.end - Vector2(0.01, 0.01))
+			for y in range(a.y, b.y + 1):
+				for x in range(a.x, b.x + 1):
+					_reveal(Vector2i(x, y))
 
 
 func _ready() -> void:
@@ -59,18 +151,18 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	if not is_instance_valid(player):
 		return
-	var p := Vector2(player.global_position.x, player.global_position.z)
-	for r in rects:
-		if not r.seen and r.rect.grow(REVEAL_MARGIN).has_point(p):
-			r.seen = true
+	reveal_around(Vector2(player.global_position.x, player.global_position.z))
 	queue_redraw()
 
 
-## How much of the map has been seen (0..1); used by tests.
+## How much of the map has been revealed (0..1, by cells); used by tests.
 func explored_share() -> float:
-	if rects.is_empty():
+	if _signature() != _sig:
+		_sig = _signature()
+		_rebuild()
+	if _pieces.is_empty():
 		return 0.0
-	return rects.filter(func(r): return r.seen).size() / float(rects.size())
+	return revealed.size() / float(_pieces.size())
 
 
 func _draw() -> void:
@@ -89,16 +181,18 @@ func _draw() -> void:
 		yaw = 0.0
 	# World (x, z) → map: relative to the player, scaled, turned so the camera's forward is up.
 	draw_set_transform(center, yaw, Vector2(scale, scale))
-	for r in rects:
-		if r.seen:
-			var rr: Rect2 = r.rect
-			var col: Color = KIND_COLORS.get(r.kind, Color.GRAY)
-			if HAZARD_KINDS.has(r.kind):
+	for k in revealed:
+		for piece in _pieces.get(k, []):
+			var rr: Rect2 = piece[0]
+			var col: Color = KIND_COLORS.get(piece[1], Color.GRAY)
+			if HAZARD_KINDS.has(piece[1]):
 				# Floor hazards: a tinted tile with a bright edge, so they read as ground, not items.
+				var whole: Rect2 = piece[2].rect
 				draw_rect(Rect2(rr.position - origin, rr.size), Color(col, 0.4))
-				draw_rect(Rect2(rr.position - origin, rr.size).grow(-0.4), col, false, 0.8)
+				draw_rect(Rect2(whole.position - origin, whole.size).grow(-0.4), col, false, 0.8)
 			else:
-				draw_rect(Rect2(rr.position - origin, rr.size), col)
+				# A hair larger, so neighbouring pieces don't leave seams.
+				draw_rect(Rect2(rr.position - origin, rr.size).grow(0.05), col)
 	for n in get_tree().get_nodes_in_group("interactables"):
 		var icon: String = n.map_icon()
 		if icon == "" or not _revealed(n.global_position):
@@ -125,8 +219,4 @@ func _draw() -> void:
 
 
 func _revealed(p: Vector3) -> bool:
-	var v := Vector2(p.x, p.z)
-	for r in rects:
-		if r.seen and r.rect.grow(1.0).has_point(v):
-			return true
-	return false
+	return revealed.has(cell_of(Vector2(p.x, p.z)))
