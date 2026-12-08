@@ -81,6 +81,9 @@ func setup(p_kind: String, p_level: int, p_variant: Enums.Variant, seed_value: i
 		shield = max_hp * EliteTraits.SHIELD_HP_SHARE
 	var col: Color = d.color if variant == Enums.Variant.NORMAL else d.color.lerp(VARIANT_COLORS[variant], 0.65)
 	build_body(col, d.radius, 1.2 + d.radius)
+	var model_id := ModelLibrary.id_for(kind)
+	if ModelLibrary.has_recipe(model_id) or ModelLibrary.override_path(model_id) != "":
+		attach_model(ModelLibrary.build(model_id, col, element), 1.2 + d.radius)
 	if role == "ranged":
 		body_mesh.position.y += 0.9   # flyer: hovers above its shadow
 	scale = Vector3.ONE * Tuning.VARIANT_SIZE[variant]
@@ -203,6 +206,7 @@ func _physics_process(delta: float) -> void:
 				if dist < 1.6 + scale.x * 0.4:
 					_state = State.WINDUP
 					_timer = 0.55 * windup_mult
+					animate("charge")
 					_stop()
 				else:
 					_move_dir(to.normalized(), 1.0)
@@ -324,6 +328,7 @@ func _melee() -> void:
 		return
 	var to := target.global_position - global_position
 	to.y = 0.0
+	animate("attack")
 	if to.length() > 2.2 * scale.x:
 		return
 	_deal(target, DamageCalc.physical(0.0, stats.strength * dmg_mult, 0.0, 1.0,
@@ -338,6 +343,7 @@ func _ranged_attack() -> void:
 	var color: Color = {"caster": Color(0.3, 0.7, 1.0), "ranged": Color(1.0, 1.0, 0.5),
 		"support": Color(0.6, 0.3, 0.9)}[role]
 	var spell_like := role != "ranged"
+	animate("cast" if spell_like else "attack")
 	var p := Projectile.fire(get_parent(), global_position + Vector3(0, 1.0 + body_mesh.position.y * 0.5, 0),
 		aim, 16.0 if spell_like else 22.0, 16.0, func(t: Combatant): _bolt_hit(t, spell_like),
 		color, false, 0.2)
@@ -354,6 +360,7 @@ func _bolt_hit(t: Combatant, spell_like: bool) -> void:
 
 func _start_special() -> void:
 	_state = State.SPECIAL
+	animate("special")
 	match role:
 		"melee":
 			_timer = 1.6

@@ -14,7 +14,7 @@
 | Enemies | Gristlehop, Mirebulb, Rustcarapace, Stormwing, Hexlantern, each with Rare, Elite and Super Elite variants; Sluiceguard (mini-boss); Spire Leviathan (boss) |
 | Modes | Normal and Hard (Hard unlocks after the slice boss so it can be tested) |
 | Systems | Tech gain and gating, auto-block, resistances, status effects (Burn, Chill, Shock), loot rarity and affixes, bad-luck protection, dungeon records, save/load (one JSON slot: autosaves in camp, at shrines, on mode change; a run in progress isn't saved) |
-| Art | Gray-box (primitives) plus free CC0 assets only |
+| Art | Gray-box levels. Creatures are stand-in models built from primitives with procedural animation, following the [art direction](../art/README.md) and its design sheets; real glTF models drop in at `art/models/<id>.glb` |
 
 ## Slice: what's out (on paper only)
 Very Hard, Overload, corruption, the other three starters, Apex forms, ROMs, Beta and Gamma chips, co-op, story cutscenes, audio beyond placeholders.
@@ -26,4 +26,4 @@ Very Hard, Overload, corruption, the other three starters, Apex forms, ROMs, Bet
 4. Very Hard mode, Beta/Gamma chips, ROMs
 5. Local co-op
 6. Overload, corruption, second relic slot
-7. Art direction pass, audio, story
+7. Final art: creature models and animations from the design sheets (docs/art), environment art, VFX; then audio and story. Art direction, design sheets and the import contract are done (step 10).

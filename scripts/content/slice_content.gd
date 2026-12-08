@@ -31,7 +31,7 @@ static func pyrefang() -> CreatureFormDef:
 	f.base_stats.resistances = [0.0, 200.0, -50.0, 0.0, 0.0, 50.0]
 	f.growth = StatBlock.make(17, 5, 4, 3, 2, 3, 3)
 	f.spells = [&"ember_bolt", &"flare_burst"]
-	f.color = Color(1.0, 0.3, 0.15)
+	f.color = Color(1.0, 0.42, 0.14)
 	f.body_radius = 0.5
 	f.body_height = 1.9
 	f.blurb = "A lean fire-wolf with blades of flame along its jaw. Fast and sharp: Slash stays its specialty."
@@ -50,7 +50,7 @@ static func magmaul() -> CreatureFormDef:
 	f.base_stats.resistances = [0.0, 150.0, -25.0, 0.0, 0.0, 100.0]
 	f.growth = StatBlock.make(21, 4, 4, 4, 3, 2, 1)
 	f.spells = [&"flare_burst", &"minor_mend"]
-	f.color = Color(0.75, 0.25, 0.1)
+	f.color = Color(0.72, 0.32, 0.12)
 	f.body_radius = 0.75
 	f.body_height = 2.2
 	f.blurb = "A hulking magma brute with fists like cooling rock. Slow and tough: its specialty becomes Blunt."

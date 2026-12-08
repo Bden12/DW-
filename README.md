@@ -4,6 +4,7 @@ An original action RPG that pays homage to the classic creature action RPGs of t
 
 - **Design doc:** [docs/gdd/](docs/gdd/README.md)
 - **Engine:** Godot 4 (GDScript). The vertical slice (steps 1–9) is playable end to end.
+- **Art direction and creature design sheets:** [docs/art/](docs/art/README.md)
 
 All names, creatures, places and assets in this project are original.
 
@@ -32,6 +33,10 @@ All names, creatures, places and assets in this project are original.
 **Saving.** The game saves by itself whenever you're back in camp, close a menu in camp, rest at a shrine or change mode, and it loads your save on start. You can also save from the bag (I), or start a new game there. A run in progress isn't saved: loading puts you in camp.
 
 ![The hidden Elite room on Hard](docs/screenshots/s9-hidden.png)
+
+**Creature models.** Every creature has a stand-in model built from primitive parts, animated in code: idle and walk, swing, wind-up, cast, flinch and special poses, and a glowing aether core in its element's colour. Your equipped weapon shows in your creature's hand. When a real model is dropped in at `art/models/<id>.glb`, it replaces the stand-in with no code changes; see the import contract in [docs/art](docs/art/README.md#5-import-contract-replacing-a-stand-in-with-a-real-model).
+
+![Every creature at true scale](docs/art/sheets/lineup.png)
 
 **Enemies in the slice**
 | Enemy | Role | Special (telegraphed, unblockable) |
@@ -69,10 +74,13 @@ GODOT=/path/to/godot tools/simulate.sh        # spawn/drop distributions per mod
 godot --headless --path . --script res://tests/smoke_arena.gd   # bot clears the whole dungeon, then checks disks, lightning, KO, traits, the Forge, evolution, saving and Hard
 xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/screenshot.gd -- out.png ambush|sluice|boss|wall|hidden
 xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/screenshot_camp.gd -- camp|menu|shop|loot|evolve|forge|forms|modes out.png
+xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/model_sheet.gd -- res://docs/art/sheets [id ...]   # creature design-sheet renders
 ```
 
 ## Layout
 - `docs/gdd/`: game design document
+- `docs/art/`: art direction, creature design sheets and their renders
+- `scripts/visuals/`: creature models (stand-in recipes, procedural animation, glTF override)
 - `scripts/core/tuning.gd`: every balance number in one place
 - `scripts/`: stats, combat, progression, loot, creature, items, economy, player, enemies, world, ui
 - `tests/`: unit tests and the gameplay smoke test

@@ -58,6 +58,7 @@ func setup(p: PlayerProgress, f: CreatureFormDef) -> void:
 		p.equipment.equip(w, p)
 	weapon_item = p.equipment.weapon
 	weapon = weapon_item.weapon
+	_dress(f)
 	relic = p.equipment.relic
 	_load_spells(f)
 	recompute_stats(true)
@@ -82,11 +83,19 @@ func evolve(evo: EvolutionDef, all: Array) -> bool:
 	return true
 
 
+## The form's model (docs/art) with the equipped weapon in its hand.
+func _dress(f: CreatureFormDef) -> void:
+	attach_model(ModelLibrary.build(f.id, f.color, f.element), f.body_height)
+	if model:
+		model.hold(ModelLibrary.weapon_shape(weapon))
+
+
 ## Switches the body, specialty, spells and stats to a form (no requirement checks).
 func become(f: CreatureFormDef) -> void:
 	form = f
 	progress.form_id = f.id
 	build_body(f.color, f.body_radius, f.body_height)
+	_dress(f)
 	_load_spells(f)
 	recompute_stats(true)
 	statuses.active.clear()
@@ -121,6 +130,8 @@ func equip_weapon(g: GearItem) -> bool:
 	progress.equipment.equip(g, progress)
 	weapon_item = g
 	weapon = g.weapon
+	if model:
+		model.hold(ModelLibrary.weapon_shape(weapon))
 	_combo_index = 0
 	_shots_fired = 0
 	_prime_count = 0
@@ -289,6 +300,7 @@ func swing() -> void:
 	_combo_index = (_combo_index + 1) % weapon.combo.size()
 	_swing_cd = weapon.swing_time * (1.6 if finisher else 1.0) / (1.0 + stats.speed / 2000.0)
 	_combo_idle = 0.0
+	animate("charge" if finisher else "attack")
 	_show_arc(weapon.reach, weapon.color, 0.55 if finisher else 0.35)
 	var any_hit := _melee_hits(mult, weapon.reach, weapon.arc_degrees)
 	_prime_melee(mult)
@@ -409,6 +421,7 @@ func shoot(mult: float = 1.0, force_pierce: bool = false) -> void:
 	_swing_cd = weapon.swing_time / (1.0 + stats.speed / 2000.0)
 	_combo_idle = 0.0
 	_shots_fired += 1
+	animate("attack")
 	var pellets := weapon.pellets
 	var spread := weapon.spread_degrees
 	if _relic_is(RelicDef.Effect.SPLIT_SHOT) and _shots_fired % relic.every_n == 0:
@@ -461,7 +474,9 @@ func charge_attack() -> void:
 	var mult := Tuning.CHARGE_MULT
 	if weapon.ranged:
 		shoot(mult, true)
+		animate("charge")
 		return
+	animate("charge")
 	_show_arc(weapon.reach * 1.15, Color(1.0, 0.95, 0.6), 0.7)
 	var any := _melee_hits(mult, weapon.reach * 1.15, minf(weapon.arc_degrees + 60.0, 360.0))
 	if _relic_is(RelicDef.Effect.QUAKE_RING):
@@ -504,6 +519,7 @@ func cast(s: SpellDef) -> bool:
 			notify.emit("Not enough MP for %s" % s.display_name)
 		return false
 	_cast_lock = s.cast_time
+	animate("cast")
 	var cast_tech := progress.tech.get_tech(Enums.WeaponType.CAST)
 	var matches := s.element == form.element and s.element != Enums.Element.NEUTRAL
 	match s.shape:
@@ -602,6 +618,8 @@ func revive() -> void:
 	statuses.active.clear()
 	barrier = 0.0
 	body_mesh.rotation.z = 0.0
+	if model:
+		model.reset()
 	velocity = Vector3.ZERO
 
 

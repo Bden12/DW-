@@ -19,6 +19,7 @@ func _special_range() -> float:
 
 func _start_special() -> void:
 	_state = State.SPECIAL
+	animate("special")
 	_special_cd = rng.randf_range(4.0, 6.0) * windup_mult
 	var move: String = MOVES[_move_index % MOVES.size()]
 	_move_index += 1

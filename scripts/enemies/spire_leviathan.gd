@@ -34,14 +34,19 @@ var _lightning_cd := 0.0
 var _summon_cd := 0.0
 var _lanes_odd := false
 var _coil: Node3D
-var _neck: Array[MeshInstance3D] = []
+var _neck: Array[Node3D] = []
 
 
 func setup(p_kind: String, p_level: int, p_variant: Enums.Variant, seed_value: int = 0) -> void:
 	super.setup(p_kind, p_level, Enums.Variant.NORMAL, seed_value)
 	hit_size = 1.9
-	body_mesh.mesh = _sphere(1.3)
-	body_mesh.position.y = 1.4
+	if model:
+		# The head model's origin is on the ground under the head.
+		body_mesh.position.y = 1.4
+		model.position.y = -1.4
+	else:
+		body_mesh.mesh = _sphere(1.3)
+		body_mesh.position.y = 1.4
 
 
 func _sphere(r: float) -> SphereMesh:
@@ -55,19 +60,15 @@ func _build_coil() -> void:
 	_coil = Node3D.new()
 	get_parent().add_child(_coil)
 	_coil.global_position = obelisk
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = _base_color.darkened(0.15)
+	var col := _base_color.darkened(0.15)
 	for i in 14:
 		var a := TAU * i / 14.0
-		var seg := MeshInstance3D.new()
-		seg.mesh = _sphere(0.95 - 0.02 * i)
-		seg.material_override = mat
+		var seg := ModelLibrary.coil_segment(0.95 - 0.02 * i, col, element, i % 2 == 0)
 		seg.position = Vector3(sin(a) * COIL_RADIUS, 0.9 + i * 0.18, cos(a) * COIL_RADIUS)
+		seg.rotation.y = a + PI / 2.0
 		_coil.add_child(seg)
 	for i in 3:
-		var n := MeshInstance3D.new()
-		n.mesh = _sphere(0.9)
-		n.material_override = mat
+		var n := ModelLibrary.coil_segment(0.9, col, element, true)
 		_coil.add_child(n)
 		_neck.append(n)
 
@@ -109,6 +110,7 @@ func _turn_head(delta: float) -> void:
 		var k := (i + 1) / float(_neck.size() + 1)
 		var r := lerpf(COIL_RADIUS, HEAD_RING, k)
 		_neck[i].position = Vector3(sin(_angle) * r, lerpf(3.0, 1.4, k), cos(_angle) * r)
+		_neck[i].rotation.y = _angle
 
 
 func _check_phase() -> void:
@@ -140,6 +142,7 @@ func _next_attack() -> void:
 	var move: String = moves[_move_index % moves.size()]
 	_move_index += 1
 	_attack_timer = ATTACK_GAP[phase - 1]
+	animate("attack" if move == "sweep" else "special")
 	match move:
 		"sweep": _tail_sweep()
 		"jet": _water_jet()
@@ -192,6 +195,7 @@ func _surfacing_slam() -> void:
 
 ## The arena's tiles light up; only SAFE_TILES (never the obelisk's) are spared.
 func _lightning() -> void:
+	animate("cast")
 	_lightning_cd = 14.0 if phase == 2 else 16.0
 	_attack_timer = 4.5
 	var tiles := tile_centers(obelisk)

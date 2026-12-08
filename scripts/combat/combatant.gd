@@ -14,6 +14,8 @@ var team: int = 0
 ## Temporary damage absorption (e.g. a Hexlantern ward). Absorbs before HP.
 var barrier: float = 0.0
 var body_mesh: MeshInstance3D
+## The creature's look (stand-in or imported), hung under body_mesh. null = gray-box capsule.
+var model: CreatureModel
 ## How far from its center this body can be hit. 0 = from its size (0.5 × scale).
 var hit_size: float = 0.0
 var _flash_timer: float = 0.0
@@ -83,6 +85,8 @@ func receive(result: Dictionary, _from: Node = null) -> void:
 		col = Color(1.0, 0.4, 0.4)
 	popup_text(txt, col)
 	_flash_timer = 0.08
+	if model and not result.get("dot", false):
+		model.trigger("hit")
 	damaged.emit(self, result)
 	if hp <= 0.0:
 		died.emit(self)
@@ -111,9 +115,18 @@ func _process(delta: float) -> void:
 		receive({"damage": maxi(1, roundi(dot)), "crit": false, "blocked": false, "dot": true})
 	if body_mesh and _flash_timer > 0.0:
 		_flash_timer -= delta
-		var mat := body_mesh.material_override as StandardMaterial3D
-		if mat:
-			mat.albedo_color = Color.WHITE if _flash_timer > 0.0 else _base_color
+		if model:
+			model.flash(_flash_timer > 0.0)
+		else:
+			var mat := body_mesh.material_override as StandardMaterial3D
+			if mat:
+				mat.albedo_color = Color.WHITE if _flash_timer > 0.0 else _base_color
+
+
+## Plays a one-shot pose on the model, if there is one (see CreatureModel.ACTIONS).
+func animate(action: String) -> void:
+	if model:
+		model.trigger(action)
 
 
 func popup_text(text: String, color: Color) -> void:
@@ -145,6 +158,7 @@ func build_body(color: Color, radius: float, height: float) -> void:
 			remove_child(n)
 			n.free()
 	_body_parts.clear()
+	model = null
 	_base_color = color
 	var cap := CapsuleMesh.new()
 	cap.radius = radius
@@ -173,6 +187,26 @@ func build_body(color: Color, radius: float, height: float) -> void:
 	shape.position.y = height * 0.5
 	add_child(shape)
 	_body_parts.assign([body_mesh, nose, shape])
+
+
+## Swaps the gray-box capsule for a creature model (docs/art). The model hangs under body_mesh
+## with its origin at the feet, so death tilts, evolve pops and flyer offsets still apply.
+func attach_model(m: CreatureModel, height: float) -> void:
+	if body_mesh == null or m == null:
+		return
+	if model and is_instance_valid(model):
+		body_mesh.remove_child(model)
+		model.free()
+	body_mesh.mesh = null
+	for n in _body_parts.duplicate():
+		if n is MeshInstance3D and n != body_mesh:
+			_body_parts.erase(n)
+			remove_child(n)
+			n.free()
+	model = m
+	m.mover = self
+	m.position.y = -height * 0.5
+	body_mesh.add_child(m)
 
 
 ## -Z is forward for every combatant.
