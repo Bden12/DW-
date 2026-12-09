@@ -8,6 +8,7 @@ const WATER := "res://scripts/visuals/shaders/water.gdshader"
 const CLIFF := "res://scripts/visuals/shaders/cliff.gdshader"
 const GROUND := "res://scripts/visuals/shaders/ground.gdshader"
 const FOLIAGE := "res://scripts/visuals/shaders/foliage.gdshader"
+const VOID := "res://scripts/visuals/shaders/void.gdshader"
 
 static var _cache := {}
 
@@ -22,6 +23,11 @@ static func shader_material(path: String, params: Dictionary) -> ShaderMaterial:
 		m.set_shader_parameter(k, params[k])
 	_cache[key] = m
 	return m
+
+
+## A dungeon door's opening: an animated void swirling back into the rock, tinted `glow`.
+static func void_portal(glow: Color, aspect: float) -> ShaderMaterial:
+	return shader_material(VOID, {"glow_color": glow, "aspect": aspect})
 
 
 static func flagstone(stone: Color, moss: Color, moss_amount: float = 0.5) -> ShaderMaterial:

@@ -6,7 +6,7 @@ extends Interactable
 ## standing in it, so saying "not yet", or arriving on top of it, never asks again until you
 ## step out and back in.
 ##
-## The node stands where you stand to use it; the doorway itself (a dark opening in a stone
+## The node stands where you stand to use it; the doorway itself (a swirling void in a stone
 ## frame, lit from within) is built `depth` m behind it, facing the node's +z.
 
 ## What the prompt names: "enter the Drowned Spire", "leave for Saltmere Flats".
@@ -36,12 +36,13 @@ func _build() -> void:
 		LevelGeometry.box(self, back + Vector3((width * 0.5 + 0.45) * s, height * 0.5, 0), Vector3(0.9, height, 1.2),
 			frame_color, stone)
 	LevelGeometry.box(self, back + Vector3(0, height + 0.4, 0), Vector3(width + 1.8, 0.8, 1.4), frame_color, stone)
-	# The opening: near-black, with a faint cold shimmer, so it reads as "a way in", not a wall.
+	# The opening: an animated void swirling back into the rock (void.gdshader), so it reads as
+	# "a way somewhere else", not a wall or a painted panel.
 	var veil := MeshInstance3D.new()
 	var q := QuadMesh.new()
 	q.size = Vector2(width, height)
 	veil.mesh = q
-	veil.material_override = EnvMaterials.flat(Color(0.01, 0.015, 0.025), glow_color, 0.04)
+	veil.material_override = EnvMaterials.void_portal(glow_color, width / height)
 	veil.position = back + Vector3(0, height * 0.5, 0.05)
 	add_child(veil)
 	var light := OmniLight3D.new()
