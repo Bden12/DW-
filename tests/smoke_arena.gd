@@ -208,6 +208,8 @@ func _process(delta: float) -> bool:
 	if arena.menu.is_asking():
 		door_prompts += 1
 		arena.menu._list.get_child(0).pressed.emit()
+		entered_by_door = _flat_dist(player.global_position, arena.dungeon.arrival_point()) < 0.5 \
+			and arena.zone == "dungeon" and not arena.menu.is_open()
 		return false
 	match phase:
 		"camp": _camp_phase(player)
@@ -371,7 +373,6 @@ func _field_phase(player: PlayerController) -> void:
 	var wp: Dictionary = _field_route[_fwp]
 	if wp.get("action", "") == "gate" and arena.zone == "dungeon":
 		# The gate's door asked, the bot said yes, and here we are inside the Spire.
-		entered_by_door = _flat_dist(player.global_position, arena.dungeon.arrival_point()) < 1.5
 		_fwp += 1
 		return
 	if _flat_dist(player.global_position, wp.at) > 0.8:
