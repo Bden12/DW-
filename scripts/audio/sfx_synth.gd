@@ -16,7 +16,7 @@ const VARIANTS := 5
 ## name → length in seconds (the recipe in _render decides the layers).
 const SOUNDS := {
 	"hit_slash": 0.28, "hit_blunt": 0.38, "hit_shot": 0.18, "crit_ring": 0.45, "block": 0.42,
-	"hurt": 0.3, "kill": 0.6, "whoosh": 0.2, "whoosh_heavy": 0.32,
+	"hurt": 0.3, "kill": 0.6, "whoosh": 0.2, "whoosh_heavy": 0.32, "guard_up": 0.3, "parry": 0.75,
 	"step_grass": 0.14, "step_dirt": 0.13, "step_stone": 0.16, "step_wood": 0.2,
 	"step_sand": 0.15, "step_water": 0.26,
 }
@@ -84,6 +84,17 @@ static func render(name: String, variant: int = 0) -> PackedFloat32Array:
 		"block":
 			_transient(buf, rng, 0.003, 3500.0, 0.9)
 			_modal(buf, j.call(880.0, 0.05), [1.0, 2.76, 5.4, 8.93], [0.32, 0.2, 0.1, 0.06], [0.5, 0.32, 0.2, 0.1])
+		"guard_up":
+			# The shield shimmering up: a rising airy sweep over a soft low swell.
+			_sweep_noise(buf, rng, j.call(500.0), j.call(2200.0), 0.3)
+			_chirp(buf, 0.0, j.call(320.0, 0.05), j.call(760.0, 0.05), 0.22, 0.35)
+			_thump(buf, j.call(110.0), 140.0, 0.08, 0.2)
+		"parry":
+			# A hard, bright clang that rings on: a crack, a struck bell, a high sparkle on top.
+			_transient(buf, rng, 0.004, 4200.0, 1.0)
+			_modal(buf, j.call(1250.0, 0.03), [1.0, 2.41, 3.93, 5.83, 7.2], [0.55, 0.35, 0.2, 0.12, 0.08], [0.6, 0.4, 0.28, 0.16, 0.1])
+			_chirp(buf, 0.0, j.call(2400.0, 0.05), j.call(3600.0, 0.05), 0.12, 0.2)
+			_thump(buf, j.call(150.0), 60.0, 0.07, 0.45)
 		"hurt":
 			_transient(buf, rng, 0.004, 1200.0, 0.5)
 			_thump(buf, j.call(95.0), 48.0, j.call(0.12), 0.9)

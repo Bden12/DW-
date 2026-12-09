@@ -28,9 +28,12 @@ signal stepped(at: Vector3, weight: float)
 const ACTIONS := ["attack", "attack2", "charge", "strike", "shoot", "windup", "recover", "cast", "hit", "special", "die"]
 ## How long each one-shot pose lasts by default (seconds); trigger() can override it.
 const ACTION_TIME := {"attack": 0.3, "attack2": 0.3, "charge": 0.5, "strike": 0.35, "shoot": 0.22,
-	"windup": 0.55, "recover": 0.22, "cast": 0.45, "hit": 0.4, "special": 0.7, "die": 0.9}
+	"windup": 0.55, "recover": 0.22, "cast": 0.45, "hit": 0.4, "special": 0.7, "die": 0.9,
+	"guard": 60.0, "parry": 0.3}
 ## Actions a flinch can't interrupt.
-const UNINTERRUPTIBLE := ["attack", "attack2", "charge", "strike", "shoot", "windup", "cast", "special"]
+const UNINTERRUPTIBLE := ["attack", "attack2", "charge", "strike", "shoot", "windup", "cast", "special", "guard", "parry"]
+## Held poses of the shared set (reached in 0.3 s, then held for as long as the action lasts).
+const HOLDS := ["guard"]
 
 ## Keyed poses: [time 0..1, {channel: value}, easing into this key]. The pose before the first
 ## key is wherever the body was when the action began. Channels (all default 0):
@@ -79,6 +82,15 @@ const KEYS := {
 	"windup": [
 		[0.35, {"arm": -2.5, "arm_yaw": -0.6, "off": -2.0, "lean": -0.22, "sq": -0.14, "lunge": -0.12, "twist": -0.3, "head": 0.1, "stance": 0.25}, "io"],
 		[1.0, {"arm": -2.6, "arm_yaw": -0.7, "off": -2.1, "lean": -0.26, "sq": -0.17, "lunge": -0.14, "twist": -0.34, "head": 0.12, "stance": 0.28}, "io"]],
+	# Guard: a braced crouch behind both arms brought up in front (the shield's around it).
+	"guard": [
+		[0.4, {"arm": -1.3, "arm_yaw": 0.5, "off": -1.4, "lean": 0.12, "sq": -0.1, "lunge": -0.06, "head": 0.18, "stance": 0.32, "twist": 0.1}, "out"],
+		[1.0, {"arm": -1.35, "arm_yaw": 0.55, "off": -1.45, "lean": 0.14, "sq": -0.11, "lunge": -0.07, "head": 0.2, "stance": 0.34, "twist": 0.1}, "io"]],
+	# Parry: a sharp shove out from the guard as the blow meets the shield, then back behind it.
+	"parry": [
+		[0.15, {"arm": -1.8, "arm_yaw": 0.2, "off": -1.9, "lean": 0.3, "sq": 0.12, "lunge": 0.22, "head": 0.05, "stance": 0.4}, "out"],
+		[0.5, {"arm": -1.6, "arm_yaw": 0.3, "off": -1.7, "lean": 0.24, "sq": 0.04, "lunge": 0.18, "stance": 0.4}, "out"],
+		[1.0, {"arm": -1.35, "arm_yaw": 0.55, "off": -1.45, "lean": 0.14, "sq": -0.11, "lunge": -0.07, "head": 0.2, "stance": 0.34, "twist": 0.1}, "io"]],
 	# Ease back to rest from whatever pose it's in (a charge let go too early).
 	"recover": [[1.0, {}, "io"]],
 	# Gather up and in, then release forward.
@@ -109,7 +121,7 @@ const KEYS := {
 		[1.0, {"fall": 1.5, "sq": -0.12, "head": 0.15, "arm": -2.3, "off": -2.3}, "out"]],
 }
 ## Each action's contact frame (share of its time): hitstop holds this pose.
-const CONTACT := {"attack": 0.32, "attack2": 0.32, "charge": 0.44, "strike": 0.22, "shoot": 0.12,
+const CONTACT := {"parry": 0.15, "attack": 0.32, "attack2": 0.32, "charge": 0.44, "strike": 0.22, "shoot": 0.12,
 	"cast": 0.52, "special": 0.52}
 
 ## Gait constants (see gait_cycle / cadence).
@@ -261,7 +273,7 @@ static func keys_of(action: String) -> Array:
 
 ## Held poses: reached in 0.3 s, then held (trembling) however long the action lasts.
 static func is_hold(action: String) -> bool:
-	return action in MoveSets.HOLDS or action in EnemyMoves.HOLDS
+	return action in HOLDS or action in MoveSets.HOLDS or action in EnemyMoves.HOLDS
 
 
 ## A hit lands: shake in place for `seconds` of real time (it keeps shaking through hitstop).

@@ -9,6 +9,7 @@ extends SceneTree
 ##   vista  — a long, low look north-west over the south meadows and the river
 ##   chasm  — the first meadow's trestle bridge over a chasm
 ##   meteor / elite / traveler — the random events (all four are forced on for screenshots)
+##   guard / parry — the shield up against a pack Gristlehop; the moment a parry lands
 ##   aerial — the whole field from high above (camera pulled far back)
 ##   map    — the full map after walking the first half of the valley
 ##   fullmap — the full map with everything revealed: camp, the field and the Spire
@@ -72,6 +73,9 @@ func _process(_delta: float) -> bool:
 				at = l.center(11, 9) + Vector3(0, 0, 2.0)
 			"elite":
 				at = l.center(19, 14)
+			"guard", "parry":
+				at = l.center(20, 21) + Vector3(-2.5, 0, 0.5)
+				arena.rig.distance = 9.0
 			"combat":
 				# Into the south bank pack; the shot is taken mid-hitstop (step 18).
 				at = l.center(20, 21) + Vector3(-2.5, 0, 0.5)
@@ -106,6 +110,8 @@ func _process(_delta: float) -> bool:
 				ev.node.interact(player)
 	if view == "combat":
 		return _combat(player, f)
+	if view in ["guard", "parry"]:
+		return _guard(player, f)
 	var wait := 150 if view in ["pass", "meteor"] else 75
 	if frames == wait:
 		root.get_viewport().get_texture().get_image().save_png(out_path)
@@ -135,3 +141,46 @@ func _combat(player: PlayerController, f: SaltmereFlats) -> bool:
 			Engine.time_scale = 1.0
 			return true
 	return frames > 900
+
+
+var _parry_frames := 0
+
+## The shield up in front of a Gristlehop; for "parry", raised just as its bite comes and saved
+## during the parry's hitstop.
+func _guard(player: PlayerController, f: SaltmereFlats) -> bool:
+	if frames < 40:
+		return false
+	var act := PlayerInput.action(0, "block")
+	var e: Enemy = null
+	for c in f.pack_enemies:
+		if is_instance_valid(c) and c.kind == "Gristlehop":
+			e = c
+	if e == null:
+		e = f.pack_enemies[0]
+	if frames == 40:
+		e.max_hp = 1e6
+		e.wake()
+		e.global_position = player.global_position + Vector3(1.6, 0, -0.4)
+		e._home = e.global_position   # it lives here now (no leash back to its pack)
+		player.rotation.y = atan2(-1.6, 0.4)
+		if view == "guard":
+			Input.action_press(act)
+	e.hp = e.max_hp
+	if view == "guard":
+		if frames == 160:
+			root.get_viewport().get_texture().get_image().save_png(out_path)
+			return true
+		return false
+	if not player.guarding and e._state == Enemy.State.WINDUP and e._timer < 0.1:
+		player._press_age = 0.0
+		player._window_age = 9.0
+		Input.action_press(act)
+	if player.parries > 0:
+		_parry_frames += 1
+		if _parry_frames == 2:   # the flash and sparks are up
+			root.get_viewport().get_texture().get_image().save_png(out_path)
+			Engine.time_scale = 1.0
+			return true
+	if player.guarding and not player.parry_open() and player.parries == 0:
+		Input.action_release(act)
+	return frames > 1500

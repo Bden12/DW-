@@ -1,7 +1,8 @@
 class_name PlayerController
 extends Combatant
 ## The player's creature (GDD 03/04/05/06): movement, melee combos, guns, charge attacks,
-## relics, MP spells and tech gain. No dodge, no stamina: positioning is the skill.
+## relics, MP spells and tech gain. No dodge, no stamina: positioning is the skill. Holding
+## block raises a shield; raising it just as a blow lands parries it (GDD 03, Guard and parry).
 
 signal weapon_hit(target: Combatant, result: Dictionary, tech_gained: float)
 signal notify(text: String)
@@ -49,6 +50,15 @@ var disk_slot: int = 0
 var terrain_mult: float = 1.0
 var _terrain_t: float = 0.0
 var _shove := Vector3.ZERO
+## Guard: whether the shield is up, the parry window left, time since the block press, and
+## time since the last parry window opened.
+var guarding := false
+var _parry_t := 0.0
+var _press_age := 9.0
+var _window_age := 9.0
+var _shield: MeshInstance3D
+## Parries landed (for tests and the bot).
+var parries: int = 0
 
 
 func setup(p: PlayerProgress, f: CreatureFormDef) -> void:
@@ -114,6 +124,9 @@ func moves() -> Dictionary:
 
 ## Switches the body, specialty, spells and stats to a form (no requirement checks).
 func become(f: CreatureFormDef) -> void:
+	if _shield:   # sized to the old form
+		_shield.queue_free()
+		_shield = null
 	form = f
 	progress.form_id = f.id
 	build_body(f.color, f.body_radius, f.body_height)
@@ -262,7 +275,10 @@ func _physics_process(delta: float) -> void:
 	var dir := Vector3.ZERO
 	if camera_rig:
 		dir = camera_rig.to_world(PlayerInput.move_vector(player_id))
+	_update_guard(delta)
 	var slow := 0.35 if (_swing_cd > 0.0 or _cast_lock > 0.0) else (0.6 if _hold > 0.25 else 1.0)
+	if guarding:
+		slow = Tuning.GUARD_MOVE_MULT
 	velocity.x = dir.x * move_speed() * slow + _shove.x
 	velocity.z = dir.z * move_speed() * slow + _shove.z
 	_shove = _shove.move_toward(Vector3.ZERO, 30.0 * delta)
@@ -286,7 +302,7 @@ func _physics_process(delta: float) -> void:
 	if PlayerInput.pressed(player_id, "spell_swap"):
 		caster.swap()
 		notify.emit("Spell: %s" % caster.active().display_name)
-	if PlayerInput.pressed(player_id, "spell"):
+	if PlayerInput.pressed(player_id, "spell") and not guarding:
 		cast(caster.active())
 	for i in Tuning.QUICK_SLOTS:
 		if PlayerInput.pressed(player_id, "disk%d" % (i + 1)):
@@ -299,7 +315,10 @@ func _physics_process(delta: float) -> void:
 		use_disk(disk_slot)
 
 	var attack := PlayerInput.action(player_id, "attack")
-	if Input.is_action_just_pressed(attack):
+	if guarding:
+		_holding = false
+		_hold = 0.0
+	elif Input.is_action_just_pressed(attack):
 		_holding = true
 		_hold = 0.0
 		if _swing_cd <= 0.0 and _cast_lock <= 0.0:
@@ -696,6 +715,151 @@ func _show_ring_at(center: Vector3, radius: float, color: Color) -> void:
 	tw.chain().tween_callback(ring.queue_free)
 
 
+# --- Guard and parry (GDD 03) ------------------------------------------------------------
+
+func _update_guard(delta: float) -> void:
+	_parry_t = maxf(_parry_t - delta, 0.0)
+	_press_age += delta
+	_window_age += delta
+	var act := PlayerInput.action(player_id, "block")
+	if Input.is_action_just_pressed(act):
+		_press_age = 0.0
+	var held := Input.is_action_pressed(act)
+	if held and not guarding and _cast_lock <= 0.0 and _swing_cd <= Tuning.GUARD_CUT:
+		guard_up()
+	elif not held and guarding:
+		guard_down()
+	if guarding and model and model.current_action() == "":
+		animate("guard", 60.0)
+
+
+## Raises the shield. A fresh press (not one held through a swing) opens a parry window, unless
+## one opened moments ago.
+func guard_up() -> void:
+	guarding = true
+	_swing_cd = 0.0
+	if _press_age <= 0.15 and _window_age >= Tuning.PARRY_COOLDOWN:
+		_parry_t = Tuning.PARRY_WINDOW
+		_window_age = 0.0
+	animate("guard", 60.0)
+	Sfx.play("guard_up", global_position + Vector3(0, 1, 0), -8.0, 1.0, true)
+	_show_shield()
+
+
+func guard_down() -> void:
+	guarding = false
+	_parry_t = 0.0
+	if model and model.current_action() in ["guard", "parry"]:
+		animate("recover")
+	if _shield:
+		var tw := _shield.create_tween()
+		tw.tween_property(_shield, "scale", Vector3.ONE * 0.2, 0.08)
+		tw.tween_callback(_shield.hide)
+
+
+func parry_open() -> bool:
+	return _parry_t > 0.0
+
+
+func receive(result: Dictionary, from: Node = null) -> void:
+	if is_dead() or not (from is Enemy) or result.get("dot", false) or result.get("heal", false) \
+			or result.get("hazard", false):
+		super.receive(result, from)
+		return
+	if _parry_t > 0.0:
+		_parry(from as Enemy)
+		return
+	if guarding and result.get("guardable", false):
+		result = result.duplicate()
+		if not result.get("blocked", false):
+			result.damage = maxi(1, roundi(result.damage * Tuning.GUARD_DAMAGE_MULT))
+		result.blocked = true
+		result["guarded"] = true
+		_pulse_shield(0.0)
+	super.receive(result, from)
+
+
+## A parried hit does nothing to you; the attacker reels (or, out of reach or a boss, takes a
+## small counter).
+func _parry(e: Enemy) -> void:
+	parries += 1
+	var me := global_position if is_inside_tree() else position
+	var at := me + Vector3(0, 1.0, 0)
+	var to := (e.global_position if e.is_inside_tree() else e.position) - me
+	to.y = 0.0
+	popup_text("Parry!", Color(1.0, 1.0, 1.0))
+	Sfx.play("parry", at, 0.0, 1.0, true)
+	animate("parry", 0.3)
+	if to.length() > 0.01:
+		face(to, 1.0, 1000.0)
+	_pulse_shield(1.0)
+	if get_parent():
+		ImpactFx.burst(get_parent(), at + to.normalized() * 0.8, to.normalized(), Color(0.75, 0.88, 1.0), 10)
+	_shake(0.3)
+	if is_inside_tree():
+		_hitstop(0.1)
+	if e.boss_rank == "" and to.length() <= Tuning.PARRY_STUN_RANGE + e.scale.x * 0.5:
+		e.stun(Tuning.PARRY_STUN)
+	else:
+		var r := DamageCalc.roll(rng, DamageCalc.unblockable(stats.strength * Tuning.PARRY_COUNTER,
+			e.stats.spirit, 0.0), false)
+		r["sfx"] = "hit_blunt"
+		e.receive(r, self)
+
+
+const SHIELD_SHADER := """
+shader_type spatial;
+render_mode unshaded, cull_back, depth_draw_never, shadows_disabled;
+uniform vec4 tint : source_color = vec4(0.35, 0.6, 1.0, 1.0);
+uniform float flash = 0.0;
+void fragment() {
+	float rim = pow(1.0 - clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0), 2.2);
+	// faint hex-ish bands so it reads as a shield, not a bubble
+	float bands = smoothstep(0.92, 1.0, abs(sin(UV.y * 40.0))) * 0.25 + smoothstep(0.94, 1.0, abs(sin(UV.x * 60.0))) * 0.2;
+	ALBEDO = mix(tint.rgb, vec3(1.0), flash);
+	ALPHA = clamp(0.1 + rim * 0.75 + bands * (1.0 - rim) + flash * 0.45, 0.0, 1.0);
+}
+"""
+
+
+func _show_shield() -> void:
+	if not _shield:
+		_shield = MeshInstance3D.new()
+		var s := SphereMesh.new()
+		var h: float = form.body_height if form else 1.6
+		s.radius = h * 0.78
+		s.height = h * 1.56
+		_shield.mesh = s
+		var mat := ShaderMaterial.new()
+		var sh := Shader.new()
+		sh.code = SHIELD_SHADER
+		mat.shader = sh
+		_shield.material_override = mat
+		_shield.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_shield.position = Vector3(0, h * 0.55, 0)
+		_shield.name = "GuardShield"
+		add_child(_shield)
+	_shield.show()
+	_shield.scale = Vector3.ONE * 0.3
+	(_shield.material_override as ShaderMaterial).set_shader_parameter("flash", 0.0)
+	var tw := _shield.create_tween()
+	tw.tween_property(_shield, "scale", Vector3.ONE * 1.08, 0.08).set_ease(Tween.EASE_OUT)
+	tw.tween_property(_shield, "scale", Vector3.ONE, 0.06)
+
+
+## The shield jolts when something hits it; a parry flashes it white.
+func _pulse_shield(flash: float) -> void:
+	if not _shield or not _shield.visible:
+		return
+	var mat := _shield.material_override as ShaderMaterial
+	mat.set_shader_parameter("flash", maxf(flash, 0.35))
+	_shield.scale = Vector3.ONE * (1.18 if flash > 0.0 else 1.1)
+	var tw := _shield.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(_shield, "scale", Vector3.ONE, 0.15)
+	tw.tween_method(func(v): mat.set_shader_parameter("flash", v), maxf(flash, 0.35), 0.0, 0.25)
+
+
 ## Back on your feet after a knock-out: full HP and MP, no statuses.
 func revive() -> void:
 	hp = max_hp
@@ -704,6 +868,8 @@ func revive() -> void:
 	barrier = 0.0
 	terrain_mult = 1.0
 	_shove = Vector3.ZERO
+	if guarding:
+		guard_down()
 	body_mesh.rotation.z = 0.0
 	if model:
 		model.reset()

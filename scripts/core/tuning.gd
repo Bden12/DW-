@@ -14,6 +14,18 @@ const CRIT_MULT_BASE := 1.5
 const BLOCK_MIN := 0.05
 const BLOCK_MAX := 0.50
 const BLOCKED_DAMAGE_MULT := 0.2
+## Guard and parry (GDD 03). Holding block raises a shield: guardable hits (blows and shots, not
+## the telegraphed specials) are blocked for GUARD_DAMAGE_MULT. Raising it just before a hit lands
+## parries any enemy hit: no damage, and the attacker is stunned if it's close, or takes a small
+## counter (PARRY_COUNTER × STR, unblockable) if it's far off or a boss.
+const GUARD_DAMAGE_MULT := 0.2
+const GUARD_MOVE_MULT := 0.0       # planted while guarding (you can still turn)
+const GUARD_CUT := 0.12            # a swing's last 0.12 s can be cut short by raising the guard
+const PARRY_WINDOW := 0.2          # seconds after the press in which a hit is parried
+const PARRY_COOLDOWN := 0.6        # between parry windows, so mashing block doesn't parry
+const PARRY_STUN := 1.6
+const PARRY_STUN_RANGE := 4.0
+const PARRY_COUNTER := 0.6
 
 ## Charge attack: hold attack this long, then release.
 const CHARGE_TIME := 0.6

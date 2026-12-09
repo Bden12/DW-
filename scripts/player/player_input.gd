@@ -3,7 +3,7 @@ class_name PlayerInput
 ## player N > 0 gets pad N. Actions are registered at runtime so co-op needs no project edits.
 
 const ACTIONS := ["left", "right", "up", "down", "attack", "spell", "spell_swap", "disk", "interact",
-	"cam_left", "cam_right", "weapon_next", "relic_next", "menu", "disk_next", "disk1", "disk2", "disk3", "disk4", "map"]
+	"cam_left", "cam_right", "weapon_next", "relic_next", "menu", "disk_next", "disk1", "disk2", "disk3", "disk4", "map", "block"]
 
 
 static func action(player_id: int, name: String) -> StringName:
@@ -32,6 +32,7 @@ static func ensure(player_id: int) -> void:
 	_button(player_id, "disk_next", JOY_BUTTON_DPAD_DOWN, dev)
 	_button(player_id, "menu", JOY_BUTTON_START, dev)
 	_button(player_id, "map", JOY_BUTTON_DPAD_LEFT, dev)
+	_axis(player_id, "block", JOY_AXIS_TRIGGER_LEFT, 1.0, dev)
 	if player_id == 0:
 		_keys(0, "left", [KEY_A, KEY_LEFT])
 		_keys(0, "right", [KEY_D, KEY_RIGHT])
@@ -52,9 +53,13 @@ static func ensure(player_id: int) -> void:
 		_keys(0, "disk3", [KEY_3])
 		_keys(0, "disk4", [KEY_4])
 		_keys(0, "map", [KEY_M])
+		_keys(0, "block", [KEY_SHIFT])
 		var mb := InputEventMouseButton.new()
 		mb.button_index = MOUSE_BUTTON_LEFT
 		InputMap.action_add_event(action(0, "attack"), mb)
+		var rb := InputEventMouseButton.new()
+		rb.button_index = MOUSE_BUTTON_RIGHT
+		InputMap.action_add_event(action(0, "block"), rb)
 
 
 static func move_vector(player_id: int) -> Vector2:

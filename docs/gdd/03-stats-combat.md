@@ -40,8 +40,22 @@ blocked hit  = 20% damage, short block animation, no stagger
 ```
 Enemies roll the same formula against your hits, so very slow builds see more of their attacks blocked.
 
+## Guard and parry (step 23)
+As in the original, a **block button** throws up a big shield around you.
+
+- **Guard (hold block):** a blue bubble shield pops up. You stand your ground (you can still turn) and can't attack or cast while it's up. Every **blow and shot** that hits it is blocked: **20% damage**, a clank, the shield jolts, no flinch. **Telegraphed specials go through the guard** (circles, lines, cones): step out of them, or parry.
+- **Parry (raise the guard just as a hit lands):** a fresh press opens a **0.2 s parry window**. Any enemy hit that lands in it, telegraphed specials included, is **negated completely**, with a white flash, a ringing clang, sparks, a short hitstop and a shake. Then:
+  - the attacker is **stunned for 1.6 s** if it's within 4 m (it's knocked back off balance, sways, has stars over its head and drops whatever it was about to do, even mid-roll or mid-dive), so you can punish it;
+  - if it's further away (a shot, a bulb, a dive from range) or a **boss**, it takes a **small counter** instead: 0.6 × your STR, unblockable.
+- **No mashing:** a new parry window opens at most once every 0.6 s, and only on a fresh press (holding the guard through a swing doesn't count). A swing's last 0.12 s can be cut short by the guard.
+- **Floor hazards ignore the shield** (they aren't attacks).
+- Numbers are in `Tuning` (`GUARD_*`, `PARRY_*`).
+
+![Guard](../screenshots/s23-guard.png)
+![Parry](../screenshots/s23-parry.png)
+
 ## Combat feel
-- Real-time. **There is no dodge roll and no stamina.** Positioning is the skill: step out of telegraphs, avoid being surrounded, and pick off the enemies at the edge of a pack.
+- Real-time. **There is no dodge roll and no stamina.** Positioning is the skill: step out of telegraphs, avoid being surrounded, and pick off the enemies at the edge of a pack. Hold **block** to raise a shield, and time it to **parry** (below).
 - **Inputs:** move, attack (tap for a combo of 3–4 hits per weapon family), charge attack (hold), spell (with 2 spell slots and a quick-swap), use disk (quick slot), interact, lock-on (optional soft-target).
 - **Hit-stop** on hits (40–80 ms by weapon weight), knockback on heavy hits, and enemy stagger thresholds.
 - **Telegraphs:** enemy and boss special attacks show a ground decal (circle, cone, line, ring) before they land. Telegraphed attacks **cannot be auto-blocked**. You have to move.

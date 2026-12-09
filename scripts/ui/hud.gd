@@ -28,7 +28,7 @@ func _ready() -> void:
 	_log = _label(Vector2(16, 560), 18)
 	_center = _label(Vector2(560, 380), 40)
 	var help := _label(Vector2(1160, 12), 16)
-	help.text = "WASD move · J/Space/Click attack (hold to charge)\nK cast · U swap spell · Tab weapon · G relic\n1-4 disks · I bag · M map · F talk · Q/E camera · R restart"
+	help.text = "WASD move · J/Space/Click attack (hold to charge) · Shift/RClick block (tap as it hits: parry)\nK cast · U swap spell · Tab weapon · G relic\n1-4 disks · I bag · M map · F talk · Q/E camera · R restart"
 	_prompt = _label(Vector2(640, 700), 24)
 	_quick = _label(Vector2(16, 840), 18)
 	minimap = Minimap.new()

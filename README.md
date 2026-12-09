@@ -74,6 +74,7 @@ Elites roll 1 trait and Super Elites roll 2: Shielded, Volatile, Hasted, Vampiri
 |---|---|---|
 | Move | WASD / arrows | Left stick |
 | Attack (hold 0.6 s, release = charge attack) | J, Space, left click | X / □ |
+| Block (hold: shield; press as a hit lands: parry) | Shift, right click | LT / L2 |
 | Cast spell | K | Y / △ |
 | Swap spell | U | D-pad right |
 | Next weapon (skips ones your tech can't use) | Tab | Back / Select |

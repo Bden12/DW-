@@ -210,6 +210,7 @@ func _process(delta: float) -> bool:
 		"ward": _ward_phase(player)
 		"summon": _summon_phase(player)
 		"volatile": _volatile_phase(player)
+		"guard": _guard_phase(player)
 		"forge": _forge_phase(player)
 		"evolve": _evolve_phase(player)
 		"save": _save_phase(player)
@@ -242,6 +243,8 @@ func _on_player_damaged(_w, r) -> void:
 				room_hp[room.room_id] = arena.player.stats.hp
 	took_damage = true
 	_damage_events += 1
+	if phase == "guard" and r.get("guarded", false):
+		guarded_hits += 1
 	if phase == "volatile":
 		volatile_hits += 1
 
@@ -863,6 +866,54 @@ func _volatile_phase(player: PlayerController) -> void:
 		volatile_hits = 0
 		_volatile.receive({"damage": int(_volatile.max_hp * 2), "crit": false, "blocked": false})
 	if phase_frame > 5 and phase_time > 2.5:
+		next_phase("guard")
+
+
+# --- Guard and parry: hold the shield through a bite, then parry one ----------------------------
+
+var _guard_foe: Enemy
+var _guard_step := 0
+var guarded_hits := 0
+var parried_ok := false
+var stun_seen := false
+
+
+func _guard_phase(player: PlayerController) -> void:
+	var act := PlayerInput.action(0, "block")
+	if phase_frame == 1:
+		_clear_enemies()
+		_guard_step = 0
+		_guard_foe = arena.spawn_test_enemy("Gristlehop", Enums.Variant.NORMAL)
+		_guard_foe.global_position = player.global_position + Vector3(0, 0, -1.6)
+		_guard_foe.max_hp = 1.0e6
+		_guard_foe.hp = 1.0e6
+		# Hold the guard up well before its bite (no parry window by then).
+		Input.action_press(act)
+	if not is_instance_valid(_guard_foe):
+		return
+	match _guard_step:
+		0:
+			if guarded_hits > 0:
+				Input.action_release(act)
+				_guard_step = 1
+		1:
+			# Raise it just as the next bite comes: the wind-up is nearly done.
+			if not player.guarding and _guard_foe._state == Enemy.State.WINDUP and _guard_foe._timer < 0.1:
+				player._press_age = 0.0
+				player._window_age = 9.0
+				Input.action_press(act)
+				_guard_step = 2
+		2:
+			if player.parries > 0:
+				parried_ok = true
+			if _guard_foe._state == Enemy.State.DAZED and _guard_foe.model and _guard_foe.model.current_action() == "stunned":
+				stun_seen = true
+			if parried_ok and stun_seen:
+				Input.action_release(act)
+				_guard_step = 3
+	if _guard_step == 3 or phase_time > 12.0:
+		Input.action_release(act)
+		_clear_enemies()
 		next_phase("forge")
 
 
@@ -1144,6 +1195,8 @@ func _report() -> void:
 		"hexlantern ward gave a barrier": ward_applied,
 		"super elite summoned 3 adds": summons == EliteTraits.SUPER_SUMMON_COUNT,
 		"volatile blast hit the player": volatile_hits > 0,
+		"guard: the shield blocked a bite": guarded_hits > 0,
+		"parry: a timed guard parried a bite and stunned the Gristlehop": parried_ok and stun_seen,
 		"first clear dropped the Prime Longblade": prime_dropped,
 		"forge menus built": forge_menu_ok,
 		"forge took the Prime to +3": prime_to_3,

@@ -45,7 +45,9 @@ godot --headless --path . --script res://tools/export_sfx.gd -- out all # every 
 | `hit_blunt` | an axe/hammer lands, a boss slam | softer transient, deep falling thump, low noise tails |
 | `hit_shot` | shots and spells land | snappy transient, high short thump, mid noise |
 | `crit_ring` | on top of a critical hit | three-partial metallic ring |
-| `block` | a blow is blocked | sharp transient + four-partial metal clank |
+| `block` | a blow is blocked (auto-block or the guard's shield) | sharp transient + four-partial metal clank |
+| `guard_up` | the guard's shield pops up | rising airy sweep + soft rising tone + low swell |
+| `parry` | a parried hit | hard crack + five-partial bell clang that rings on + high sparkle + thump |
 | `hurt` | the player is hit | dull transient, low thump, mid noise |
 | `kill` | an enemy dies | transient, very low long boom, low rumble |
 | `whoosh` / `whoosh_heavy` | a swing starts | band-pass noise sweeping up and back down, swelling in |

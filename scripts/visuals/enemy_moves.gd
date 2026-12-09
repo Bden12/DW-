@@ -43,6 +43,14 @@ const KEYS := {
 		[0.08, {"sq": -0.3, "lean": 0.5, "head": 0.6, "rise": 0.05, "stance": -0.3, "arm": 0.6, "off": 0.6, "tumble": 0.5}, "out"],
 		[0.92, {"sq": -0.3, "lean": 0.5, "head": 0.6, "rise": 0.05, "stance": -0.3, "arm": 0.6, "off": 0.6, "tumble": 3.0 * TAU}, "linear"],
 		[1.0, {"tumble": 3.0 * TAU, "sq": -0.15}, "out"]],
+	# Any kind, parried: knocked back off balance, then a dizzy sway until it comes round.
+	"stunned": [
+		[0.1, {"lean": -0.45, "lunge": -0.25, "sq": -0.15, "head": -0.4, "arm": -0.9, "off": -0.9, "rise": 0.04}, "out"],
+		[0.3, {"lean": -0.2, "roll": 0.28, "sq": -0.1, "head": 0.25, "arm": 0.3, "off": 0.3}, "io"],
+		[0.5, {"lean": -0.1, "roll": -0.25, "sq": -0.08, "head": 0.3, "arm": 0.3, "off": 0.3}, "io"],
+		[0.7, {"lean": -0.05, "roll": 0.2, "sq": -0.06, "head": 0.25, "arm": 0.25, "off": 0.25}, "io"],
+		[0.88, {"roll": -0.1, "head": 0.1}, "io"],
+		[1.0, {}, "io"]],
 	"rc_dazed": [
 		[0.25, {"roll": 0.25, "sq": -0.1, "head": -0.25, "lean": -0.1}, "io"],
 		[0.55, {"roll": -0.22, "sq": -0.05, "head": -0.15}, "io"],

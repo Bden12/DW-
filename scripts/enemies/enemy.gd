@@ -60,6 +60,8 @@ var _sentry_range := 0.0          # aggro_range to go back to after giving up a 
 var _notice_t := -1.0             # counting down while it notices you ("?")
 var _returning := false           # gave up the chase, walking home
 var _hp_at_give_up := 0.0
+var _home_best := INF            # closest it has got to home on the way back
+var _home_stuck := 0.0           # seconds without getting closer
 var _orbit_sign := 1.0
 var _bolt_cd := 1.0
 var _puff_cd := 0.0
@@ -490,6 +492,8 @@ func make_sentry(wander: float = 0.0, range_mult: float = 1.0) -> void:
 func _give_up() -> void:
 	_returning = true
 	_hp_at_give_up = hp
+	_home_best = INF
+	_home_stuck = 0.0
 	_state = State.MOVE
 	EnemyProfiles.drop_token(self)
 	popup_text("...", Color(0.8, 0.8, 0.8))
@@ -503,6 +507,15 @@ func _return_home(delta: float) -> void:
 	_hp_at_give_up = hp
 	var to := _home - global_position
 	to.y = 0.0
+	# Blocked on the way (a ledge, a rock): wherever it got to becomes home.
+	if to.length() < _home_best - 0.1:
+		_home_best = to.length()
+		_home_stuck = 0.0
+	else:
+		_home_stuck += delta
+	if _home_stuck > 1.5:
+		_home = global_position
+		to = Vector3.ZERO
 	if to.length() < 0.6:
 		_returning = false
 		hp = max_hp
@@ -617,10 +630,13 @@ func _special_ready(to: Vector3) -> bool:
 	return true
 
 
-func _deal(target_c: Combatant, expected: float, can_block: bool) -> void:
+## A hit on a player. `guardable`: a raised shield blocks it (blows and shots; the telegraphed
+## specials go through a guard, and only a parry or stepping out stops them).
+func _deal(target_c: Combatant, expected: float, can_block: bool, guardable: bool = can_block) -> void:
 	var result := DamageCalc.roll(rng, expected, can_block, target_c.stats.speed, stats.speed)
 	# Unblockable hits are the telegraphed specials: a player can step out of them.
 	result["telegraphed"] = not can_block
+	result["guardable"] = guardable
 	target_c.receive(result, self)
 	if has_trait(EliteTraits.Trait.VAMPIRIC) and not is_dead():
 		hp = minf(hp + result.damage * EliteTraits.VAMPIRIC_SHARE, max_hp)
@@ -651,6 +667,8 @@ func _melee() -> void:
 	if to.length() <= _reach() + 0.5 and _facing_angle(to) < 70.0:
 		_deal(target, DamageCalc.physical(0.0, stats.strength * dmg_mult, 0.0, 1.0,
 			target.stats.defense, target.stats.get_res(element)), true)
+	if _state == State.DAZED:   # parried
+		return
 	if profile.pattern == "skirmish":
 		# Bite and get out: a hop straight back.
 		var back := -to.normalized() if to.length() > 0.01 else -forward()
@@ -692,7 +710,7 @@ func _fire_bolt() -> void:
 
 func _bolt_hit(t: Combatant, spell_like: bool) -> void:
 	if spell_like:
-		_deal(t, DamageCalc.spell(14.0, stats.wisdom * dmg_mult, 0.0, t.stats.spirit, t.stats.get_res(element)), false)
+		_deal(t, DamageCalc.spell(14.0, stats.wisdom * dmg_mult, 0.0, t.stats.spirit, t.stats.get_res(element)), false, true)
 	else:
 		_deal(t, DamageCalc.physical(0.0, stats.strength * dmg_mult * 0.8, 0.0, 1.0,
 			t.stats.defense, t.stats.get_res(element)), true)
@@ -846,6 +864,8 @@ func _travel_step(delta: float) -> void:
 			if not (pc in _travel.hit):
 				_travel.hit.append(pc)
 				_travel.on_hit.call(pc)
+				if _state != State.TRAVEL:   # parried mid-run
+					return
 	_travel.left -= delta
 	if _travel.left <= 0.0:
 		_stop()
@@ -853,6 +873,48 @@ func _travel_step(delta: float) -> void:
 		_timer = _after_time
 		if _travel.after_action != "":
 			animate(_travel.after_action, _after_time)
+
+
+## Parried: it reels, open to punishment, and whatever it was about to do is dropped.
+func stun(seconds: float) -> void:
+	if is_dead():
+		return
+	_queued = Callable()
+	_travel = {}
+	_state = State.DAZED
+	_timer = seconds
+	_stop()
+	EnemyProfiles.drop_token(self)
+	animate("stunned", seconds)
+	popup_text("Stunned!", Color(1.0, 0.95, 0.6))
+	_stars(seconds)
+
+
+## A little ring of stars over its head while it's stunned.
+func _stars(seconds: float) -> void:
+	if not is_inside_tree():
+		return
+	var ring := Node3D.new()
+	ring.name = "StunStars"
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(1.0, 0.92, 0.45)
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	for i in 3:
+		var m := MeshInstance3D.new()
+		var p := PrismMesh.new()
+		p.size = Vector3(0.16, 0.16, 0.05)
+		m.mesh = p
+		m.material_override = mat
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var a := TAU * i / 3.0
+		m.position = Vector3(cos(a), 0, sin(a)) * 0.45
+		ring.add_child(m)
+	add_child(ring)
+	var top := 1.3 + body_mesh.position.y
+	ring.position = Vector3(0, top, 0)
+	var tw := ring.create_tween()
+	tw.tween_property(ring, "rotation:y", TAU * seconds * 1.2, seconds)
+	tw.tween_callback(ring.queue_free)
 
 
 func _on_slam_landed(center: Vector3, radius: float) -> void:
