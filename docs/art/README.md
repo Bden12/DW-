@@ -321,6 +321,10 @@ steel, guards, sockets and barrels dark.
 | Talons | a bracer and three long hooked claws past the knuckles, both hands |
 | Breakers | huge bunker fists on both hands: heavy cuff, piston, a thick striking plate |
 
+Thrusts and shots land level: a lean into the blow tips the whole arm down, so the weapon is
+tipped back up in the hand by as much (`blade = arm + lean`); a unit test measures each one's
+real angle at its contact frame (within 10°). Filmstrips widen for the long spear and lance.
+
 Fist weapons are worn, not held: along the arm is the weapon's −Y (the fist leads a punch), so
 their moves need no `blade` tilt. Blast launchers keep their own metal (`FAMILY_METAL`) instead
 of being tinted from the colour of their rounds.

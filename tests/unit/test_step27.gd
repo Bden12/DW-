@@ -123,11 +123,11 @@ func test_new_moves_have_their_shapes() -> void:
 	# The spear's finisher twirls once round before driving the point home.
 	var drive := CreatureModel.eval_keys(CreatureModel.keys_of("sp_drive"), MoveSets.CONTACT["sp_drive"], {})
 	check(drive.spin > 6.0 and drive.lunge > 0.7, "spear twirls and drives")
-	near(drive.arm - drive.blade, 0.0, 0.01, "the point is level as it lands")
+	near(drive.arm - drive.blade + drive.lean, 0.0, 0.01, "the point is level as it lands (the lean made up in the hand)")
 	# Thrusts go straight out level; a sweep crosses the body.
 	for a in ["sp_thrust", "rp_jab", "rp_lunge", "ln_thrust", "ln_charge"]:
 		var p := CreatureModel.eval_keys(CreatureModel.keys_of(a), MoveSets.CONTACT[a], {})
-		near(p.arm - p.blade, 0.0, 0.05, "%s thrusts level" % a)
+		near(p.arm - p.blade + p.lean, 0.0, 0.05, "%s thrusts level" % a)
 		check(p.lunge > 0.3, "%s steps into it" % a)
 	# The rapier's jab is the quickest blow; the warhammer's the slowest.
 	var jab := CreatureModel.contact_time("rp_jab", MoveSets.length("rp_jab", 0.2))
@@ -239,3 +239,25 @@ func test_shop_and_hud_cover_every_type() -> void:
 	check(line.contains("Pierce 120") and line.contains("Crush 0") and line.contains("Cast"), line)
 	check(not line.contains("Force"), "untrained types stay off the HUD: " + line)
 	pc.free()
+
+
+## The weapon really points level as the blow lands, in the model, not just in the channels: a
+## forward lean tips the whole arm down, so the hand tips the weapon up to make up for it.
+func test_thrusts_and_shots_land_level() -> void:
+	var rows := [["Spear", ["sp_thrust", "sp_drive"]], ["Rapier", ["rp_jab", "rp_lunge", "rp_fleche"]],
+		["Lance", ["ln_thrust", "ln_charge"]], ["Longblade", ["lb_thrust"]], ["Thin Axe", ["ta_lunge"]],
+		["Handcannon", ["hc_shot"]], ["Launcher", ["la_shot"]], ["Burner", ["bn_shot"]]]
+	for r in rows:
+		for a in r[1]:
+			var m := ModelLibrary.build(&"cindrel", Color.WHITE, Enums.Element.FIRE)
+			_root().add_child(m)
+			m._ready()
+			m.hold(ModelLibrary.weapon_shape(SliceContent.weapon(r[0])))
+			m.trigger(a, 1.0)
+			var t := CreatureModel.contact_time(a, 1.0)
+			for i in 20:
+				m._process(t / 20.0)
+			var f := -(m.find_child("Weapon", true, false) as Node3D).global_transform.basis.z.normalized()
+			var pitch := rad_to_deg(asin(f.y))
+			check(absf(pitch) < 10.0, "%s %s points level at contact (%.0f°)" % [r[0], a, pitch])
+			m.free()
