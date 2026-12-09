@@ -294,6 +294,12 @@ func _advance(seconds: float) -> void:
 	cam.size = maxf(_h * (1.9 if _family != "" or _enemies else 1.5), 2.0)
 	if _family != "" or _enemies:
 		at.y += _h * 0.15
+	# Long melee weapons (spear, lance) reach out of a normal frame: widen it and lead forward.
+	if _family != "":
+		var w := SliceContent.weapon(_family)
+		if not w.ranged and w.reach > 3.0:
+			cam.size *= w.reach / 3.0
+			at.z -= 0.4 * (w.reach - 3.0)
 	var dir := Vector3(1, 0.35, -0.35).normalized()
 	cam.position = at + dir * 20.0
 	cam.look_at(at, Vector3.UP)

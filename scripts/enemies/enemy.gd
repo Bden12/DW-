@@ -48,6 +48,8 @@ var rng := RandomNumberGenerator.new()
 
 var _state: State = State.MOVE
 var _timer: float = 0.0
+## Seconds until a weapon can stun it again (counts down through the stun, then STUN_GUARD).
+var _stun_guard: float = 0.0
 var _attack_cd: float = 1.5
 var _special_cd: float = 4.0
 var _retarget: float = 0.0
@@ -213,6 +215,7 @@ func _volatile_blast() -> void:
 # --- Brain --------------------------------------------------------------------------
 
 func _physics_process(delta: float) -> void:
+	_stun_guard = maxf(_stun_guard - delta, 0.0)
 	velocity.y = 0.0 if is_on_floor() else velocity.y - GRAVITY * delta
 	_retarget -= delta
 	if _retarget <= 0.0 or not is_instance_valid(target) or target.is_dead():
@@ -875,10 +878,16 @@ func _travel_step(delta: float) -> void:
 			animate(_travel.after_action, _after_time)
 
 
+## Weapon stuns (not parries) need it not to be a boss and not freshly stunned.
+func can_be_stunned() -> bool:
+	return boss_rank == "" and _stun_guard <= 0.0
+
+
 ## Parried: it reels, open to punishment, and whatever it was about to do is dropped.
 func stun(seconds: float) -> void:
 	if is_dead():
 		return
+	_stun_guard = seconds + Tuning.STUN_GUARD
 	_queued = Callable()
 	_travel = {}
 	_state = State.DAZED

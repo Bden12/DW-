@@ -14,7 +14,7 @@ const VOICES := 24
 const MAX_SAME := {"step": 6, "hit": 4, "default": 3}
 const REPEAT_GAP := 0.03
 ## Lower plays first to go when voices run out.
-const PRIORITY := {"step": 0, "whoosh": 1, "hit": 2, "block": 2, "crit": 3, "hurt": 3, "kill": 3}
+const PRIORITY := {"step": 0, "whoosh": 1, "hit": 2, "blast": 2, "block": 2, "crit": 3, "hurt": 3, "kill": 3}
 const BUS := &"SFX"
 ## Sounds further than this from the camera aren't started (they'd be inaudible anyway).
 const HEAR := 60.0

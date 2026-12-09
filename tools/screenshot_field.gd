@@ -124,6 +124,7 @@ func _process(_delta: float) -> bool:
 
 
 var _hits := 0
+var _shot_at := -1
 
 ## Swing at one of the pack, held in front of the player on open grass; save the frame a few
 ## hits in, while the hitstop holds it.
@@ -133,11 +134,24 @@ func _combat(player: PlayerController, f: SaltmereFlats) -> bool:
 	var e: Combatant = f.pack_enemies[2]
 	if frames == 40:
 		e.max_hp = 1e6   # keep it standing for the shot
+		# WEAPON=<family> fights with that family, FORM=<id> as that form (default: the kit's
+		# Longblade, Cindrel).
+		if OS.get_environment("FORM") != "":
+			player.become(SliceContent.form(StringName(OS.get_environment("FORM"))))
+		if OS.get_environment("WEAPON") != "":
+			player.equip_weapon(GearItem.of_weapon(SliceContent.weapon(OS.get_environment("WEAPON"))))
+			player.weapon_hit.connect(func(_t, _r, _g): if _shot_at < 0: _shot_at = frames + 2)
 	e.hp = e.max_hp
-	e.global_position = player.global_position + Vector3(1.7, 0, -0.3)
-	player.rotation.y = atan2(-1.7, 0.3)
+	# Guns and launchers stand off; melee is toe to toe.
+	var off := Vector3(1.7, 0, -0.3) * (3.5 if player.weapon.ranged else 1.0)
+	e.global_position = player.global_position + off
+	player.rotation.y = atan2(-off.x, -off.z)
 	if player._swing_cd <= 0.0:
 		player.attack_once()
+	# Ranged hits have no hitstop: take the frame just after one lands (its burst is up).
+	if player.weapon.ranged and _shot_at > 0 and frames >= _shot_at:
+		root.get_viewport().get_texture().get_image().save_png(out_path)
+		return true
 	if Engine.time_scale < 0.5:
 		_hits += 1
 		if _hits == 1:

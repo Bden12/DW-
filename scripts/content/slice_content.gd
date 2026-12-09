@@ -110,15 +110,19 @@ static func prime_longblade() -> GearItem:
 	return g
 
 
-## The 9 slice families. Grade is set per item.
+## Every weapon family (GDD 04): three per type. Grade is set per item.
 static func weapon(family: String, grade: Enums.Grade = Enums.Grade.ALPHA) -> WeaponDef:
 	var w := WeaponDef.new()
 	w.family = family
 	w.grade = grade
 	match family:
 		"Longblade":
+			w.crit_chance = 0.08
+			w.crit_mult = 1.6
 			w.mythic_name = "Oathblade"
 		"Twinblades":
+			w.crit_chance = 0.12
+			w.crit_mult = 1.4
 			w.mythic_name = "Sister Fangs"
 			w.atk_mod = 0.6
 			w.reach = 1.9
@@ -126,6 +130,8 @@ static func weapon(family: String, grade: Enums.Grade = Enums.Grade.ALPHA) -> We
 			w.swing_time = 0.18
 			w.hitstop = 0.03
 		"Greatblade":
+			w.crit_chance = 0.05
+			w.crit_mult = 2.0
 			w.mythic_name = "Mountainsplitter"
 			w.atk_mod = 1.6
 			w.reach = 2.9
@@ -134,6 +140,10 @@ static func weapon(family: String, grade: Enums.Grade = Enums.Grade.ALPHA) -> We
 			w.swing_time = 0.55
 			w.hitstop = 0.08
 		"Double-Head Axe":
+			w.crit_chance = 0.05
+			w.crit_mult = 1.7
+			w.stun_chance = 0.1
+			w.stun_time = 0.7
 			w.type = Enums.WeaponType.BLUNT
 			w.mythic_name = "Twinmaw Cleaver"
 			w.atk_mod = 1.3
@@ -142,16 +152,21 @@ static func weapon(family: String, grade: Enums.Grade = Enums.Grade.ALPHA) -> We
 			w.swing_time = 0.45
 			w.hitstop = 0.07
 		"Honed Axe":
+			w.crit_chance = 0.15
+			w.crit_mult = 1.8
 			w.type = Enums.WeaponType.BLUNT
 			w.mythic_name = "Bloodmoon Edge"
 			w.atk_mod = 1.2
-			w.crit_bonus = 0.10
 			w.status = Enums.Status.BLEED
 			w.status_chance = 0.25
 			w.combo = [1.0, 1.1, 1.6]
 			w.swing_time = 0.42
 			w.hitstop = 0.07
 		"Thin Axe":
+			w.crit_chance = 0.07
+			w.crit_mult = 1.6
+			w.stun_chance = 0.05
+			w.stun_time = 0.5
 			w.type = Enums.WeaponType.BLUNT
 			w.mythic_name = "Reedreaper"
 			w.atk_mod = 1.0
@@ -160,6 +175,8 @@ static func weapon(family: String, grade: Enums.Grade = Enums.Grade.ALPHA) -> We
 			w.swing_time = 0.34
 			w.hitstop = 0.05
 		"Handcannon":
+			w.crit_chance = 0.07
+			w.crit_mult = 1.6
 			w.type = Enums.WeaponType.SHOT
 			w.mythic_name = "Thunderfist"
 			w.ranged = true
@@ -171,6 +188,8 @@ static func weapon(family: String, grade: Enums.Grade = Enums.Grade.ALPHA) -> We
 			w.hitstop = 0.02
 			w.color = Color(1.0, 0.85, 0.4)
 		"Rifle":
+			w.crit_chance = 0.12
+			w.crit_mult = 2.0
 			w.type = Enums.WeaponType.SHOT
 			w.mythic_name = "Farsight"
 			w.ranged = true
@@ -183,6 +202,8 @@ static func weapon(family: String, grade: Enums.Grade = Enums.Grade.ALPHA) -> We
 			w.hitstop = 0.03
 			w.color = Color(0.6, 1.0, 0.9)
 		"Scattergun":
+			w.crit_chance = 0.05
+			w.crit_mult = 1.6
 			w.type = Enums.WeaponType.SHOT
 			w.mythic_name = "Hailstorm"
 			w.ranged = true
@@ -195,11 +216,185 @@ static func weapon(family: String, grade: Enums.Grade = Enums.Grade.ALPHA) -> We
 			w.spread_degrees = 40.0
 			w.hitstop = 0.03
 			w.color = Color(1.0, 0.6, 0.3)
+		# --- Pierce: thrusts that hit a straight line, reaching further than any blade.
+		"Spear":
+			w.crit_chance = 0.1
+			w.crit_mult = 1.6
+			w.type = Enums.WeaponType.PIERCE
+			w.mythic_name = "Heavenpin"
+			w.reach = 3.4
+			w.line_width = 1.2
+			w.combo = [1.0, 1.0, 1.1, 1.6]
+			w.swing_time = 0.32
+			w.hitstop = 0.05
+		"Rapier":
+			w.crit_chance = 0.18
+			w.crit_mult = 1.5
+			w.type = Enums.WeaponType.PIERCE
+			w.mythic_name = "Whisperthorn"
+			w.atk_mod = 0.66
+			w.reach = 2.8
+			w.line_width = 0.9
+			w.combo = [1.0, 1.0, 1.0, 1.1, 1.5]
+			w.swing_time = 0.2
+			w.hitstop = 0.03
+		"Lance":
+			w.crit_chance = 0.06
+			w.crit_mult = 2.0
+			w.stun_chance = 0.12
+			w.stun_time = 0.8
+			w.type = Enums.WeaponType.PIERCE
+			w.mythic_name = "Sunderlance"
+			w.atk_mod = 1.5
+			w.reach = 4.2
+			w.line_width = 1.5
+			w.combo = [1.0, 1.15, 1.8]
+			w.swing_time = 0.55
+			w.hitstop = 0.08
+		# --- Crush: slow blows whose head lands with an area impact.
+		"Warhammer":
+			w.crit_chance = 0.04
+			w.crit_mult = 2.2
+			w.stun_chance = 0.22
+			w.stun_time = 1.2
+			w.type = Enums.WeaponType.CRUSH
+			w.mythic_name = "Worldanvil"
+			w.atk_mod = 1.5
+			w.reach = 2.5
+			w.arc_degrees = 100.0
+			w.impact_radius = 2.2
+			w.combo = [1.0, 1.15, 1.8]
+			w.swing_time = 0.6
+			w.hitstop = 0.09
+		"Mace":
+			w.crit_chance = 0.06
+			w.crit_mult = 1.8
+			w.stun_chance = 0.16
+			w.stun_time = 0.9
+			w.type = Enums.WeaponType.CRUSH
+			w.mythic_name = "Penitent Star"
+			w.atk_mod = 1.15
+			w.reach = 2.2
+			w.arc_degrees = 120.0
+			w.impact_radius = 1.5
+			w.combo = [1.0, 1.0, 1.1, 1.6]
+			w.swing_time = 0.4
+			w.hitstop = 0.07
+		"Flail":
+			w.crit_chance = 0.06
+			w.crit_mult = 1.7
+			w.stun_chance = 0.1
+			w.stun_time = 0.7
+			w.type = Enums.WeaponType.CRUSH
+			w.mythic_name = "Comet Chain"
+			w.atk_mod = 1.1
+			w.reach = 3.0
+			w.arc_degrees = 220.0
+			w.impact_radius = 1.2
+			w.combo = [1.0, 1.0, 1.1, 1.6]
+			w.swing_time = 0.45
+			w.hitstop = 0.06
+		# --- Blast: launchers whose rounds burst in an area.
+		"Launcher":
+			w.crit_chance = 0.04
+			w.crit_mult = 1.8
+			w.stun_chance = 0.08
+			w.stun_time = 0.6
+			w.type = Enums.WeaponType.BLAST
+			w.mythic_name = "Dawnbreaker"
+			w.ranged = true
+			w.atk_mod = 1.6
+			w.reach = 16.0
+			w.combo = [1.0]
+			w.swing_time = 0.85
+			w.projectile_speed = 22.0
+			w.blast_radius = 2.5
+			w.hitstop = 0.04
+			w.color = Color(1.0, 0.55, 0.25)
+		"Lobber":
+			w.crit_chance = 0.04
+			w.crit_mult = 1.8
+			w.stun_chance = 0.08
+			w.stun_time = 0.6
+			w.type = Enums.WeaponType.BLAST
+			w.mythic_name = "Hailmother"
+			w.ranged = true
+			w.atk_mod = 1.35
+			w.reach = 12.0
+			w.combo = [1.0]
+			w.swing_time = 0.9
+			w.projectile_speed = 14.0
+			w.blast_radius = 3.0
+			w.lob = true
+			w.hitstop = 0.04
+			w.color = Color(0.85, 1.0, 0.45)
+		"Burner":
+			w.crit_chance = 0.04
+			w.crit_mult = 1.75
+			w.type = Enums.WeaponType.BLAST
+			w.mythic_name = "Pyre Breath"
+			w.ranged = true
+			w.atk_mod = 0.35
+			w.reach = 5.5
+			w.combo = [1.0]
+			w.swing_time = 0.3
+			w.projectile_speed = 16.0
+			w.pellets = 3
+			w.spread_degrees = 30.0
+			w.blast_radius = 1.1
+			w.element = Enums.Element.FIRE
+			w.status = Enums.Status.BURN
+			w.status_chance = 0.3
+			w.hitstop = 0.0
+			w.color = Color(1.0, 0.45, 0.15)
+		# --- Force: fists in both hands, quick close combos.
+		"Gauntlets":
+			w.crit_chance = 0.09
+			w.crit_mult = 1.5
+			w.stun_chance = 0.06
+			w.stun_time = 0.5
+			w.type = Enums.WeaponType.FORCE
+			w.mythic_name = "Titangrip"
+			w.atk_mod = 0.75
+			w.reach = 1.9
+			w.arc_degrees = 100.0
+			w.combo = [1.0, 1.0, 1.0, 1.1, 1.6]
+			w.swing_time = 0.22
+			w.hitstop = 0.04
+		"Talons":
+			w.crit_chance = 0.14
+			w.crit_mult = 1.4
+			w.type = Enums.WeaponType.FORCE
+			w.mythic_name = "Nightrake"
+			w.atk_mod = 0.5
+			w.reach = 1.8
+			w.arc_degrees = 120.0
+			w.status = Enums.Status.BLEED
+			w.status_chance = 0.15
+			w.combo = [1.0, 1.0, 1.0, 1.0, 1.0, 1.1, 1.5]
+			w.swing_time = 0.16
+			w.hitstop = 0.03
+		"Breakers":
+			w.crit_chance = 0.05
+			w.crit_mult = 1.9
+			w.stun_chance = 0.18
+			w.stun_time = 1.0
+			w.type = Enums.WeaponType.FORCE
+			w.mythic_name = "Mountainfist"
+			w.atk_mod = 1.25
+			w.reach = 2.1
+			w.arc_degrees = 110.0
+			w.impact_radius = 1.4
+			w.combo = [1.0, 1.15, 1.8]
+			w.swing_time = 0.5
+			w.hitstop = 0.08
 	return w
 
 
-const FAMILIES := ["Longblade", "Twinblades", "Greatblade", "Double-Head Axe", "Honed Axe",
-	"Thin Axe", "Handcannon", "Rifle", "Scattergun"]
+const FAMILIES := ["Longblade", "Twinblades", "Greatblade", "Spear", "Rapier", "Lance",
+	"Double-Head Axe", "Honed Axe", "Thin Axe", "Warhammer", "Mace", "Flail",
+	"Handcannon", "Rifle", "Scattergun", "Launcher", "Lobber", "Burner",
+	"Gauntlets", "Talons", "Breakers"]
 
 
 static func relics() -> Array[RelicDef]:
@@ -212,6 +407,14 @@ static func relics() -> Array[RelicDef]:
 		"Charge attack releases a shockwave ring", 0.7, 4.5))
 	out.append(_relic(&"split_chamber", "Split Chamber", Enums.WeaponType.SHOT, RelicDef.Effect.SPLIT_SHOT,
 		"Every 3rd shot splits into 3", 1.0))
+	out.append(_relic(&"gale_tip", "Gale Tip", Enums.WeaponType.PIERCE, RelicDef.Effect.WIND_WAVE,
+		"Charge thrust sends a piercing gust down the line", 0.6, 11.0))
+	out.append(_relic(&"fault_stone", "Fault Stone", Enums.WeaponType.CRUSH, RelicDef.Effect.QUAKE_RING,
+		"Charge blow splits the ground in a ring", 0.7, 5.0))
+	out.append(_relic(&"cluster_cap", "Cluster Cap", Enums.WeaponType.BLAST, RelicDef.Effect.SPLIT_SHOT,
+		"Every 3rd round splits into 3", 1.0))
+	out.append(_relic(&"twin_pulse", "Twin Pulse", Enums.WeaponType.FORCE, RelicDef.Effect.ECHO_FINISHER,
+		"Combo finishers strike again at 50% damage", 0.5))
 	return out
 
 

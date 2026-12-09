@@ -31,7 +31,7 @@ dmg     = raw × 100 / (100 + target_DEF) × elem_mult(weapon element) × varian
 raw  = (spell_power + WIS) × (1 + cast_tech / 2000)
 dmg  = raw × 100 / (100 + target_SPI) × elem_mult(spell element) × variance
 ```
-**Critical:** 5% base chance, 1.5× damage. Chips and relics can raise both.
+**Critical:** each weapon family has its own crit chance and multiplier (3–18%, ×1.4–×2.2; [04 Crits and stuns](04-weapons-tech.md#crits-and-stuns)). Affixes and Keen chips add to the chance, Prime +6 adds +0.2 to the multiplier. Impact weapons can also **stun**.
 
 **Auto-block (physical, non-telegraphed hits only):**
 ```

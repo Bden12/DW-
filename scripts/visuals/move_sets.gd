@@ -5,7 +5,8 @@ extends RefCounted
 ## release, and how long each takes. The poses use CreatureModel's channels (see
 ## CreatureModel.KEYS) plus these, added for weapons:
 ##   off_yaw (other arm sweep, + = toward the right, across the body), blade (the held weapon's
-##   pitch in the hand, + = tip up; arm + blade = 0 holds it level when the arm points forward),
+##   pitch in the hand; blade = arm + lean holds it level: the lean tips the whole arm down, so a
+##   thrust that leans in tips the weapon back up by as much),
 ##   spin (the whole body turns about its feet, + = to the left; a full turn ends at TAU),
 ##   air (m: the whole body leaves the ground, feet and all).
 ## The feel of each family comes from its timing as much as its shapes: light weapons snap
@@ -30,6 +31,27 @@ const FAMILIES := {
 	"Handcannon": {"shot": "hc_shot", "windup": "gun_windup"},
 	"Rifle": {"shot": "rf_shot", "windup": "gun_windup"},
 	"Scattergun": {"shot": "sg_shot", "windup": "gun_windup"},
+	"Spear": {"combo": ["sp_thrust", "sp_high", "sp_sweep"], "finisher": "sp_drive",
+		"windup": "sp_windup", "charge": "sp_drive"},
+	"Rapier": {"combo": ["rp_jab", "rp_lunge", "rp_jab", "rp_cut"], "finisher": "rp_fleche",
+		"windup": "rp_windup", "charge": "rp_fleche"},
+	"Lance": {"combo": ["ln_thrust", "ln_heave"], "finisher": "ln_charge",
+		"windup": "ln_windup", "charge": "ln_charge"},
+	"Warhammer": {"combo": ["wh_side", "wh_over"], "finisher": "wh_quake",
+		"windup": "wh_windup", "charge": "wh_quake"},
+	"Mace": {"combo": ["mc_down", "mc_back", "mc_up"], "finisher": "mc_crash",
+		"windup": "mc_windup", "charge": "mc_crash"},
+	"Flail": {"combo": ["fl_whirl", "fl_back", "fl_over"], "finisher": "fl_orbit",
+		"windup": "fl_windup", "charge": "fl_orbit"},
+	"Launcher": {"shot": "la_shot", "windup": "blast_windup"},
+	"Lobber": {"shot": "lo_shot", "windup": "blast_windup"},
+	"Burner": {"shot": "bn_shot", "windup": "blast_windup"},
+	"Gauntlets": {"combo": ["gt_jab", "gt_cross", "gt_hook", "gt_upper"], "finisher": "gt_smash",
+		"windup": "gt_windup", "charge": "gt_burst", "dual": true},
+	"Talons": {"combo": ["tl_r", "tl_l", "tl_r", "tl_l", "tl_low", "tl_rise"], "finisher": "tl_pounce",
+		"windup": "tl_windup", "charge": "tl_pounce", "dual": true},
+	"Breakers": {"combo": ["br_hammer", "br_drive"], "finisher": "br_pound",
+		"windup": "br_windup", "charge": "br_pound", "dual": true},
 }
 ## Anything else (a weapon without its own set, enemies): the shared swings.
 const DEFAULT := {"combo": ["attack", "attack2"], "finisher": "charge", "windup": "windup",
@@ -39,9 +61,9 @@ const KEYS := {
 	# --- Longblade: flat sweeps (the shared forehand/backhand), a straight thrust, and a rising
 	# slash finisher that lifts the body onto its toes.
 	"lb_thrust": [
-		[0.18, {"arm": 0.4, "blade": 0.4, "lunge": -0.12, "twist": -0.5, "sq": -0.1, "lean": -0.05, "stance": 0.2, "off": 0.4}, "io"],
-		[0.3, {"arm": -1.3, "blade": -1.3, "lunge": 0.55, "twist": 0.35, "lean": 0.3, "sq": 0.12, "stance": 0.45, "off": 0.5}, "out"],
-		[0.6, {"arm": -1.25, "blade": -1.25, "lunge": 0.6, "twist": 0.3, "lean": 0.26, "stance": 0.45, "off": 0.45}, "out"],
+		[0.18, {"arm": 0.4, "blade": 0.35, "lunge": -0.12, "twist": -0.5, "sq": -0.1, "lean": -0.05, "stance": 0.2, "off": 0.4}, "io"],
+		[0.3, {"arm": -1.3, "blade": -1.0, "lunge": 0.55, "twist": 0.35, "lean": 0.3, "sq": 0.12, "stance": 0.45, "off": 0.5}, "out"],
+		[0.6, {"arm": -1.25, "blade": -0.99, "lunge": 0.6, "twist": 0.3, "lean": 0.26, "stance": 0.45, "off": 0.45}, "out"],
 		[1.0, {}, "io"]],
 	"lb_rise": [
 		[0.24, {"arm": 0.5, "arm_yaw": -0.9, "twist": -0.5, "lean": 0.12, "sq": -0.16, "rise": -0.05, "stance": 0.3, "head": 0.1, "off": 0.3}, "io"],
@@ -159,9 +181,9 @@ const KEYS := {
 		[0.7, {"arm": -0.25, "blade": -0.5, "arm_yaw": 1.6, "twist": 0.7, "sq": -0.15, "lean": 0.45, "rise": -0.08, "lunge": 0.38, "stance": 0.55, "head": 0.2, "off": 0.3}, "out"],
 		[1.0, {}, "io"]],
 	"ta_lunge": [
-		[0.3, {"arm": 0.3, "blade": 0.3, "lunge": -0.3, "lean": -0.15, "sq": -0.12, "twist": -0.5, "stance": 0.35, "off": -0.6, "head": 0.05}, "io"],
-		[0.42, {"arm": -1.35, "blade": -1.35, "lunge": 0.9, "lean": 0.45, "sq": 0.16, "twist": 0.25, "stance": 0.6, "off": 0.6, "head": 0.1}, "out"],
-		[0.75, {"arm": -1.3, "blade": -1.3, "lunge": 0.92, "lean": 0.4, "sq": 0.04, "twist": 0.2, "stance": 0.6, "off": 0.5}, "out"],
+		[0.3, {"arm": 0.3, "blade": 0.15, "lunge": -0.3, "lean": -0.15, "sq": -0.12, "twist": -0.5, "stance": 0.35, "off": -0.6, "head": 0.05}, "io"],
+		[0.42, {"arm": -1.35, "blade": -0.9, "lunge": 0.9, "lean": 0.45, "sq": 0.16, "twist": 0.25, "stance": 0.6, "off": 0.6, "head": 0.1}, "out"],
+		[0.75, {"arm": -1.3, "blade": -0.9, "lunge": 0.92, "lean": 0.4, "sq": 0.04, "twist": 0.2, "stance": 0.6, "off": 0.5}, "out"],
 		[1.0, {}, "io"]],
 	"ta_windup": [
 		[0.35, {"arm": 0.4, "blade": 0.4, "lunge": -0.3, "lean": -0.18, "sq": -0.14, "twist": -0.55, "stance": 0.4, "off": -0.7}, "io"],
@@ -187,6 +209,264 @@ const KEYS := {
 	"gun_windup": [
 		[0.35, {"arm": -1.45, "blade": -1.45, "off": -1.3, "off_yaw": 0.45, "stance": 0.35, "sq": -0.08, "head": 0.1, "lean": 0.08}, "io"],
 		[1.0, {"arm": -1.45, "blade": -1.45, "off": -1.3, "off_yaw": 0.45, "stance": 0.38, "sq": -0.1, "head": 0.12, "lean": 0.1}, "io"]],
+
+	# --- Spear (Pierce): held in both hands, level. Straight thrusts (low, then high and down),
+	# a sweep with the haft, and a twirl that drives the point home.
+	"sp_thrust": [
+		[0.2, {"arm": 0.3, "blade": 0.3, "off": -0.9, "off_yaw": 0.4, "lunge": -0.18, "twist": -0.45, "sq": -0.1, "stance": 0.35}, "io"],
+		[0.32, {"arm": -1.45, "blade": -1.15, "off": -1.3, "off_yaw": 0.4, "lunge": 0.62, "twist": 0.3, "lean": 0.3, "sq": 0.12, "stance": 0.5}, "out"],
+		[0.62, {"arm": -1.4, "blade": -1.14, "off": -1.25, "off_yaw": 0.4, "lunge": 0.6, "twist": 0.25, "lean": 0.26, "stance": 0.5}, "out"],
+		[1.0, {}, "io"]],
+	"sp_high": [
+		[0.2, {"arm": -2.6, "blade": -1.0, "off": -2.2, "off_yaw": 0.4, "lunge": -0.12, "rise": 0.05, "twist": -0.35, "lean": -0.12, "sq": 0.06, "stance": 0.3}, "io"],
+		[0.32, {"arm": -1.5, "blade": -1.0, "off": -1.4, "off_yaw": 0.4, "lunge": 0.58, "twist": 0.3, "lean": 0.38, "sq": -0.08, "stance": 0.5, "head": 0.15}, "out"],
+		[0.62, {"arm": -1.45, "blade": -1.05, "off": -1.35, "off_yaw": 0.4, "lunge": 0.58, "twist": 0.25, "lean": 0.34, "stance": 0.5, "head": 0.1}, "out"],
+		[1.0, {}, "io"]],
+	"sp_sweep": [
+		[0.22, {"arm": -1.0, "blade": -1.0, "arm_yaw": -1.5, "off": -1.0, "off_yaw": 1.1, "twist": -0.7, "sq": -0.12, "rise": -0.04, "stance": 0.4}, "io"],
+		[0.36, {"arm": -0.9, "blade": -0.9, "arm_yaw": 1.3, "off": -0.9, "off_yaw": -0.9, "twist": 0.7, "lean": 0.25, "lunge": 0.35, "sq": 0.06, "stance": 0.5}, "out"],
+		[0.68, {"arm": -0.85, "blade": -0.85, "arm_yaw": 1.6, "off": -0.85, "off_yaw": -1.1, "twist": 0.8, "lean": 0.2, "lunge": 0.38, "stance": 0.5}, "out"],
+		[1.0, {}, "io"]],
+	"sp_drive": [
+		[0.16, {"arm": -1.3, "blade": -1.3, "arm_yaw": -1.2, "off": -1.0, "twist": -0.4, "spin": -0.4, "sq": -0.14, "stance": 0.35}, "io"],
+		[0.34, {"arm": -1.3, "blade": -1.3, "arm_yaw": -1.2, "off": -1.0, "spin": TAU - 0.3, "sq": 0.05, "lunge": 0.2, "stance": 0.4}, "io"],
+		[0.44, {"arm": -1.45, "blade": -1.03, "off": -1.3, "off_yaw": 0.4, "spin": TAU, "lunge": 0.85, "lean": 0.42, "sq": 0.15, "twist": 0.3, "stance": 0.62}, "out"],
+		[0.76, {"arm": -1.4, "blade": -1.04, "off": -1.25, "off_yaw": 0.4, "spin": TAU, "lunge": 0.88, "lean": 0.36, "twist": 0.25, "stance": 0.62}, "out"],
+		[1.0, {"spin": TAU}, "io"]],
+	"sp_windup": [
+		[0.35, {"arm": 0.5, "blade": 0.35, "off": -0.9, "off_yaw": 0.4, "lunge": -0.3, "twist": -0.6, "lean": -0.15, "sq": -0.15, "stance": 0.45}, "io"],
+		[1.0, {"arm": 0.55, "blade": 0.38, "off": -0.95, "off_yaw": 0.42, "lunge": -0.33, "twist": -0.66, "lean": -0.17, "sq": -0.18, "stance": 0.48}, "io"]],
+
+	# --- Rapier (Pierce): one hand, the other held up behind. Quick jabs and lunges that snap
+	# out and back, a flick cut, and a running fleche.
+	"rp_jab": [
+		[0.12, {"arm": -1.0, "blade": -1.0, "off": 0.6, "twist": -0.2, "sq": -0.05, "stance": 0.3}, "io"],
+		[0.28, {"arm": -1.55, "blade": -1.4, "off": 0.9, "lunge": 0.35, "lean": 0.15, "twist": 0.3, "sq": 0.06, "stance": 0.45}, "out"],
+		[0.55, {"arm": -1.5, "blade": -1.38, "off": 0.85, "lunge": 0.32, "lean": 0.12, "twist": 0.25, "stance": 0.45}, "out"],
+		[1.0, {}, "io"]],
+	"rp_lunge": [
+		[0.14, {"arm": -0.9, "blade": -0.9, "off": 0.6, "lunge": -0.1, "sq": -0.1, "twist": -0.25, "stance": 0.35}, "io"],
+		[0.3, {"arm": -1.55, "blade": -1.25, "off": 1.2, "lunge": 0.75, "lean": 0.3, "sq": -0.1, "twist": 0.35, "stance": 0.7}, "out"],
+		[0.58, {"arm": -1.5, "blade": -1.24, "off": 1.15, "lunge": 0.72, "lean": 0.26, "sq": -0.06, "twist": 0.3, "stance": 0.7}, "out"],
+		[1.0, {}, "io"]],
+	"rp_cut": [
+		[0.12, {"arm": -1.3, "blade": -1.0, "arm_yaw": -1.1, "off": 0.6, "twist": -0.3, "sq": -0.05, "stance": 0.3}, "io"],
+		[0.28, {"arm": -1.2, "blade": -1.0, "arm_yaw": 0.9, "off": 0.8, "twist": 0.35, "lunge": 0.25, "lean": 0.12, "stance": 0.4}, "out"],
+		[0.55, {"arm": -1.1, "blade": -0.95, "arm_yaw": 1.2, "off": 0.75, "twist": 0.4, "lunge": 0.25, "lean": 0.1, "stance": 0.4}, "out"],
+		[1.0, {}, "io"]],
+	"rp_fleche": [
+		[0.2, {"arm": -1.0, "blade": -0.8, "off": 0.7, "lunge": -0.15, "lean": 0.2, "sq": -0.2, "rise": -0.04, "stance": 0.4}, "io"],
+		[0.36, {"arm": -1.55, "blade": -1.05, "off": 1.3, "lunge": 1.1, "air": 0.08, "lean": 0.5, "sq": 0.14, "twist": 0.35, "stance": 0.75}, "out"],
+		[0.7, {"arm": -1.5, "blade": -1.1, "off": 1.2, "lunge": 1.15, "lean": 0.4, "twist": 0.3, "stance": 0.7}, "out"],
+		[1.0, {}, "io"]],
+	"rp_windup": [
+		[0.35, {"arm": -1.2, "blade": -1.1, "off": 1.0, "lunge": -0.15, "twist": -0.35, "lean": 0.1, "sq": -0.18, "stance": 0.55, "head": 0.05}, "io"],
+		[1.0, {"arm": -1.25, "blade": -1.13, "off": 1.05, "lunge": -0.17, "twist": -0.38, "lean": 0.12, "sq": -0.2, "stance": 0.58, "head": 0.06}, "io"]],
+
+	# --- Lance (Pierce): couched under the arm. Slow, deep-loaded thrusts, a heave that lifts
+	# the point, and a charge that carries the whole body through.
+	"ln_thrust": [
+		[0.32, {"arm": -0.8, "blade": -0.9, "off": -1.2, "off_yaw": 0.5, "lunge": -0.28, "twist": -0.45, "lean": -0.1, "sq": -0.16, "stance": 0.45}, "io"],
+		[0.44, {"arm": -1.45, "blade": -1.03, "off": -1.35, "off_yaw": 0.5, "lunge": 0.8, "twist": 0.3, "lean": 0.42, "sq": 0.12, "stance": 0.62}, "out"],
+		[0.8, {"arm": -1.4, "blade": -1.04, "off": -1.3, "off_yaw": 0.5, "lunge": 0.82, "twist": 0.25, "lean": 0.36, "sq": -0.04, "stance": 0.62}, "out"],
+		[1.0, {}, "io"]],
+	"ln_heave": [
+		[0.3, {"arm": -0.6, "blade": -0.4, "off": -0.8, "off_yaw": 0.5, "lunge": -0.1, "rise": -0.08, "lean": 0.3, "sq": -0.2, "stance": 0.45}, "io"],
+		[0.42, {"arm": -2.2, "blade": -2.0, "off": -2.0, "off_yaw": 0.4, "lunge": 0.5, "rise": 0.08, "lean": -0.12, "sq": 0.16, "stance": 0.5, "head": -0.2}, "out"],
+		[0.78, {"arm": -2.3, "blade": -2.1, "off": -2.1, "off_yaw": 0.4, "lunge": 0.52, "rise": 0.04, "lean": -0.1, "stance": 0.5, "head": -0.15}, "out"],
+		[1.0, {}, "io"]],
+	"ln_charge": [
+		[0.3, {"arm": -1.2, "blade": -0.85, "off": -1.2, "off_yaw": 0.5, "lunge": -0.35, "lean": 0.35, "sq": -0.24, "rise": -0.06, "stance": 0.55}, "io"],
+		[0.46, {"arm": -1.45, "blade": -0.9, "off": -1.35, "off_yaw": 0.5, "lunge": 1.35, "lean": 0.55, "sq": 0.16, "twist": 0.2, "stance": 0.75}, "out"],
+		[0.82, {"arm": -1.4, "blade": -0.95, "off": -1.3, "off_yaw": 0.5, "lunge": 1.35, "lean": 0.45, "sq": -0.06, "twist": 0.15, "stance": 0.72}, "out"],
+		[1.0, {}, "io"]],
+	"ln_windup": [
+		[0.35, {"arm": -1.2, "blade": -0.85, "off": -1.2, "off_yaw": 0.5, "lunge": -0.38, "lean": 0.35, "sq": -0.24, "rise": -0.06, "stance": 0.55}, "io"],
+		[1.0, {"arm": -1.22, "blade": -0.84, "off": -1.22, "off_yaw": 0.5, "lunge": -0.42, "lean": 0.38, "sq": -0.27, "rise": -0.07, "stance": 0.58}, "io"]],
+
+	# --- Warhammer (Crush): two hands, huge loads. A low dragging side swing, an overhead that
+	# buries the head, and a spinning leap that comes down on it.
+	"wh_side": [
+		[0.34, {"arm": -0.5, "arm_yaw": -1.9, "off": -0.5, "off_yaw": 1.4, "twist": -0.95, "lean": -0.15, "sq": -0.16, "lunge": -0.14, "stance": 0.45}, "io"],
+		[0.46, {"arm": -0.4, "arm_yaw": 1.0, "off": -0.4, "off_yaw": -0.8, "twist": 0.8, "lean": 0.35, "sq": -0.06, "lunge": 0.42, "stance": 0.55, "head": 0.1}, "out"],
+		[0.82, {"arm": -0.3, "arm_yaw": 1.6, "off": -0.3, "off_yaw": -1.2, "twist": 1.0, "lean": 0.32, "sq": -0.08, "lunge": 0.45, "stance": 0.55}, "out"],
+		[1.0, {}, "io"]],
+	"wh_over": [
+		[0.36, {"arm": -3.2, "off": -3.1, "lean": -0.42, "sq": 0.16, "rise": 0.1, "lunge": -0.12, "head": -0.3, "stance": 0.3}, "io"],
+		[0.46, {"arm": 0.65, "off": 0.6, "lean": 0.5, "sq": -0.26, "rise": -0.1, "lunge": 0.55, "head": 0.28, "stance": 0.55}, "in"],
+		[0.84, {"arm": 0.6, "off": 0.55, "lean": 0.44, "sq": -0.14, "rise": -0.04, "lunge": 0.55, "head": 0.22, "stance": 0.55}, "out"],
+		[1.0, {}, "io"]],
+	"wh_quake": [
+		[0.2, {"arm": -1.2, "off": -1.2, "sq": -0.26, "lean": 0.25, "rise": -0.06, "stance": 0.4}, "io"],
+		[0.42, {"arm": -3.2, "off": -3.1, "sq": 0.2, "lean": -0.3, "air": 0.55, "spin": TAU - 0.4, "lunge": 0.3, "head": -0.25, "stance": 0.15}, "out"],
+		[0.5, {"arm": 0.7, "off": 0.65, "sq": -0.32, "lean": 0.5, "air": 0.0, "spin": TAU, "lunge": 0.6, "head": 0.3, "stance": 0.6}, "in"],
+		[0.86, {"arm": 0.65, "off": 0.6, "sq": -0.14, "lean": 0.42, "spin": TAU, "lunge": 0.6, "head": 0.22, "stance": 0.6}, "out"],
+		[1.0, {"spin": TAU}, "io"]],
+	"wh_windup": [
+		[0.35, {"arm": -3.3, "off": -3.2, "lean": -0.32, "sq": -0.2, "rise": -0.04, "lunge": -0.15, "head": -0.2, "stance": 0.48}, "io"],
+		[1.0, {"arm": -3.35, "off": -3.25, "lean": -0.35, "sq": -0.23, "rise": -0.05, "lunge": -0.17, "head": -0.22, "stance": 0.5}, "io"]],
+
+	# --- Mace (Crush): one hand. Diagonal chops down and back, an upswing, and a full-body
+	# crash with the free hand thrown out for balance.
+	"mc_down": [
+		[0.26, {"arm": -2.6, "arm_yaw": -0.8, "off": 0.3, "twist": -0.45, "lean": -0.12, "sq": -0.1, "stance": 0.3}, "io"],
+		[0.4, {"arm": 0.2, "arm_yaw": 0.7, "off": 0.5, "twist": 0.4, "lean": 0.32, "sq": -0.14, "lunge": 0.32, "stance": 0.45, "head": 0.12}, "in"],
+		[0.72, {"arm": 0.25, "arm_yaw": 0.8, "off": 0.45, "twist": 0.45, "lean": 0.28, "sq": -0.05, "lunge": 0.34, "stance": 0.45, "head": 0.1}, "out"],
+		[1.0, {}, "io"]],
+	"mc_back": [
+		[0.26, {"arm": -1.1, "arm_yaw": 1.4, "off": -0.4, "twist": 0.5, "lean": -0.08, "sq": -0.1, "stance": 0.3}, "io"],
+		[0.4, {"arm": -0.8, "arm_yaw": -1.1, "off": 0.4, "twist": -0.5, "lean": 0.22, "sq": 0.06, "lunge": 0.32, "stance": 0.45}, "out"],
+		[0.72, {"arm": -0.7, "arm_yaw": -1.4, "off": 0.4, "twist": -0.6, "lean": 0.2, "lunge": 0.34, "stance": 0.45}, "out"],
+		[1.0, {}, "io"]],
+	"mc_up": [
+		[0.26, {"arm": 0.45, "off": -0.5, "sq": -0.2, "rise": -0.06, "lean": 0.25, "twist": -0.3, "stance": 0.4}, "io"],
+		[0.38, {"arm": -2.4, "off": 0.4, "sq": 0.16, "rise": 0.08, "lean": -0.12, "lunge": 0.35, "twist": 0.3, "head": -0.2, "stance": 0.4}, "out"],
+		[0.7, {"arm": -2.55, "off": 0.35, "sq": 0.05, "rise": 0.04, "lean": -0.1, "lunge": 0.36, "twist": 0.3, "head": -0.15, "stance": 0.4}, "out"],
+		[1.0, {}, "io"]],
+	"mc_crash": [
+		[0.3, {"arm": -3.0, "off": -2.0, "rise": 0.06, "lean": -0.3, "sq": 0.1, "lunge": -0.1, "head": -0.25, "stance": 0.3}, "io"],
+		[0.44, {"arm": 0.6, "off": 0.8, "lean": 0.5, "sq": -0.24, "rise": -0.06, "lunge": 0.55, "head": 0.25, "stance": 0.55}, "in"],
+		[0.8, {"arm": 0.55, "off": 0.7, "lean": 0.42, "sq": -0.1, "lunge": 0.55, "head": 0.2, "stance": 0.55}, "out"],
+		[1.0, {}, "io"]],
+	"mc_windup": [
+		[0.35, {"arm": -2.8, "arm_yaw": -0.5, "off": -1.3, "off_yaw": 0.3, "sq": -0.15, "lean": -0.1, "lunge": -0.08, "twist": -0.3, "stance": 0.38}, "io"],
+		[1.0, {"arm": -2.9, "arm_yaw": -0.55, "off": -1.35, "off_yaw": 0.32, "sq": -0.18, "lean": -0.12, "lunge": -0.1, "twist": -0.34, "stance": 0.4}, "io"]],
+
+	# --- Flail (Crush): the ball trails on its chain, so the swings are wide and flat and the body
+	# leans away from them; an overhead, and a two-turn orbit with the arm out.
+	"fl_whirl": [
+		[0.28, {"arm": -1.3, "arm_yaw": -1.9, "off": 0.4, "twist": -0.8, "lean": -0.18, "sq": -0.08, "stance": 0.4}, "io"],
+		[0.42, {"arm": -1.35, "arm_yaw": 1.3, "off": 0.6, "twist": 0.7, "lean": -0.05, "lunge": 0.3, "sq": 0.08, "stance": 0.5}, "out"],
+		[0.76, {"arm": -1.3, "arm_yaw": 1.9, "off": 0.5, "twist": 0.95, "lean": -0.1, "lunge": 0.32, "stance": 0.5}, "out"],
+		[1.0, {}, "io"]],
+	"fl_back": [
+		[0.28, {"arm": -1.3, "arm_yaw": 1.9, "off": 0.4, "twist": 0.8, "lean": -0.18, "sq": -0.08, "stance": 0.4}, "io"],
+		[0.42, {"arm": -1.35, "arm_yaw": -1.3, "off": 0.6, "twist": -0.7, "lean": -0.05, "lunge": 0.3, "sq": 0.08, "stance": 0.5}, "out"],
+		[0.76, {"arm": -1.3, "arm_yaw": -1.9, "off": 0.5, "twist": -0.95, "lean": -0.1, "lunge": 0.32, "stance": 0.5}, "out"],
+		[1.0, {}, "io"]],
+	"fl_over": [
+		[0.3, {"arm": -3.1, "arm_yaw": 0.3, "off": 0.4, "lean": -0.35, "sq": 0.12, "rise": 0.05, "head": -0.25, "stance": 0.35}, "io"],
+		[0.44, {"arm": 0.5, "arm_yaw": 0.1, "off": 0.6, "lean": 0.42, "sq": -0.2, "lunge": 0.45, "head": 0.2, "stance": 0.5}, "in"],
+		[0.78, {"arm": 0.45, "off": 0.55, "lean": 0.36, "sq": -0.08, "lunge": 0.46, "head": 0.15, "stance": 0.5}, "out"],
+		[1.0, {}, "io"]],
+	"fl_orbit": [
+		[0.2, {"arm": -1.45, "blade": -1.0, "arm_yaw": -1.6, "off": 0.5, "twist": -0.5, "spin": -0.5, "lean": -0.2, "sq": -0.1, "stance": 0.5}, "io"],
+		[0.46, {"arm": -1.45, "blade": -1.0, "arm_yaw": -1.6, "off": 0.5, "spin": TAU + 1.2, "lean": -0.25, "sq": 0.05, "stance": 0.55}, "io"],
+		[0.78, {"arm": -1.4, "blade": -1.0, "arm_yaw": -1.6, "off": 0.5, "spin": 2.0 * TAU, "lean": -0.2, "stance": 0.55}, "io"],
+		[1.0, {"spin": 2.0 * TAU}, "io"]],
+	"fl_windup": [
+		[0.35, {"arm": -2.9, "arm_yaw": -0.4, "blade": 1.2, "off": 0.5, "lean": -0.2, "sq": -0.14, "twist": -0.3, "stance": 0.45, "head": -0.15}, "io"],
+		[1.0, {"arm": -3.0, "arm_yaw": -0.45, "blade": 1.3, "off": 0.55, "lean": -0.22, "sq": -0.17, "twist": -0.34, "stance": 0.48, "head": -0.17}, "io"]],
+
+	# --- Blast: launchers come up and fire with a heavy shove back through the whole body; the
+	# lobber points up to arc its shell; the burner is held low at the hip and sprays.
+	"la_shot": [
+		[0.14, {"arm": -1.5, "blade": -1.5, "off": -1.3, "off_yaw": 0.5, "head": 0.15, "stance": 0.45, "twist": 0.1, "sq": -0.06}, "out"],
+		[0.34, {"arm": -2.0, "blade": -1.5, "off": -1.6, "off_yaw": 0.5, "lunge": -0.4, "lean": -0.3, "sq": 0.08, "rise": 0.02, "head": -0.15, "stance": 0.5}, "out"],
+		[0.66, {"arm": -1.55, "blade": -1.5, "off": -1.35, "off_yaw": 0.5, "lunge": -0.12, "lean": -0.05, "stance": 0.45}, "io"],
+		[1.0, {}, "io"]],
+	"lo_shot": [
+		[0.14, {"arm": -2.0, "blade": -2.0, "off": -1.6, "off_yaw": 0.5, "lean": -0.12, "stance": 0.4, "sq": -0.06, "head": -0.1}, "out"],
+		[0.34, {"arm": -2.5, "blade": -2.0, "off": -1.9, "off_yaw": 0.5, "lunge": -0.22, "lean": -0.25, "sq": -0.08, "head": -0.2, "stance": 0.45}, "out"],
+		[0.66, {"arm": -2.05, "blade": -2.0, "off": -1.65, "off_yaw": 0.5, "lunge": -0.06, "lean": -0.1, "stance": 0.4}, "io"],
+		[1.0, {}, "io"]],
+	"bn_shot": [
+		[0.12, {"arm": -1.15, "blade": -1.03, "arm_yaw": 0.55, "off": -0.95, "off_yaw": 0.55, "lean": 0.12, "twist": 0.35, "lunge": 0.05, "sq": -0.1, "stance": 0.5}, "out"],
+		[0.32, {"arm": -1.45, "blade": -1.05, "arm_yaw": -0.55, "off": -1.15, "off_yaw": 0.05, "lean": -0.02, "twist": -0.4, "lunge": -0.16, "sq": 0.06, "head": -0.08, "stance": 0.5}, "io"],
+		[0.62, {"arm": -1.2, "blade": -1.08, "arm_yaw": -0.2, "off": -1.0, "off_yaw": 0.3, "lean": 0.08, "twist": -0.15, "stance": 0.5}, "io"],
+		[1.0, {}, "io"]],
+	"blast_windup": [
+		[0.35, {"arm": -1.5, "blade": -1.5, "off": -1.3, "off_yaw": 0.5, "stance": 0.5, "sq": -0.14, "head": 0.15, "lean": 0.12, "lunge": -0.06}, "io"],
+		[1.0, {"arm": -1.5, "blade": -1.5, "off": -1.3, "off_yaw": 0.5, "stance": 0.53, "sq": -0.17, "head": 0.17, "lean": 0.14, "lunge": -0.07}, "io"]],
+
+	# --- Gauntlets (Force): a fist in each hand, a boxer's set. Jab (left), cross (right), hook
+	# (left), uppercut (right), a double hammer-fist, and a double palm thrust when charged.
+	"gt_jab": [
+		[0.12, {"off": -1.0, "arm": -1.3, "arm_yaw": 0.3, "twist": 0.2, "sq": -0.06, "stance": 0.35, "head": 0.1}, "io"],
+		[0.28, {"off": -1.6, "off_yaw": 0.15, "arm": -1.25, "arm_yaw": 0.3, "twist": -0.35, "lunge": 0.3, "lean": 0.18, "sq": 0.05, "stance": 0.45, "head": 0.1}, "out"],
+		[0.52, {"off": -1.5, "off_yaw": 0.1, "arm": -1.25, "arm_yaw": 0.3, "twist": -0.3, "lunge": 0.28, "lean": 0.15, "stance": 0.45}, "out"],
+		[1.0, {}, "io"]],
+	"gt_cross": [
+		[0.12, {"arm": -0.9, "off": -1.3, "off_yaw": -0.3, "twist": -0.3, "sq": -0.06, "stance": 0.35, "head": 0.1}, "io"],
+		[0.28, {"arm": -1.6, "arm_yaw": 0.15, "off": -1.2, "off_yaw": -0.3, "twist": 0.45, "lunge": 0.38, "lean": 0.22, "sq": 0.06, "stance": 0.5, "head": 0.1}, "out"],
+		[0.52, {"arm": -1.5, "arm_yaw": 0.1, "off": -1.2, "off_yaw": -0.3, "twist": 0.4, "lunge": 0.36, "lean": 0.18, "stance": 0.5}, "out"],
+		[1.0, {}, "io"]],
+	"gt_hook": [
+		[0.14, {"off": -1.3, "off_yaw": -1.1, "arm": -1.3, "arm_yaw": 0.3, "twist": 0.45, "sq": -0.08, "stance": 0.4}, "io"],
+		[0.3, {"off": -1.4, "off_yaw": 0.9, "arm": -1.25, "arm_yaw": 0.3, "twist": -0.55, "lunge": 0.25, "lean": 0.18, "sq": 0.04, "stance": 0.45}, "out"],
+		[0.56, {"off": -1.3, "off_yaw": 1.1, "arm": -1.25, "arm_yaw": 0.3, "twist": -0.6, "lunge": 0.25, "lean": 0.15, "stance": 0.45}, "out"],
+		[1.0, {}, "io"]],
+	"gt_upper": [
+		[0.14, {"arm": 0.35, "off": -1.3, "off_yaw": -0.3, "sq": -0.18, "rise": -0.06, "lean": 0.2, "twist": -0.3, "stance": 0.45}, "io"],
+		[0.3, {"arm": -2.6, "off": -1.2, "off_yaw": -0.3, "sq": 0.16, "rise": 0.08, "lean": -0.12, "lunge": 0.3, "twist": 0.35, "head": -0.2, "stance": 0.45}, "out"],
+		[0.56, {"arm": -2.7, "off": -1.2, "off_yaw": -0.3, "sq": 0.06, "rise": 0.05, "lean": -0.1, "lunge": 0.3, "twist": 0.3, "head": -0.15, "stance": 0.45}, "out"],
+		[1.0, {}, "io"]],
+	"gt_smash": [
+		[0.24, {"arm": -2.9, "off": -2.9, "rise": 0.06, "lean": -0.25, "sq": 0.12, "head": -0.2, "stance": 0.35}, "io"],
+		[0.38, {"arm": 0.2, "off": 0.2, "lean": 0.48, "sq": -0.22, "rise": -0.06, "lunge": 0.42, "head": 0.25, "stance": 0.5}, "in"],
+		[0.7, {"arm": 0.15, "off": 0.15, "lean": 0.4, "sq": -0.1, "lunge": 0.42, "head": 0.2, "stance": 0.5}, "out"],
+		[1.0, {}, "io"]],
+	"gt_burst": [
+		[0.12, {"arm": 0.4, "off": 0.4, "twist": -0.2, "sq": -0.2, "lean": 0.1, "stance": 0.5}, "out"],
+		[0.3, {"arm": -1.6, "off": -1.6, "arm_yaw": 0.2, "off_yaw": 0.2, "lunge": 0.7, "lean": 0.35, "sq": 0.14, "stance": 0.65, "head": 0.1}, "out"],
+		[0.62, {"arm": -1.55, "off": -1.55, "arm_yaw": 0.2, "off_yaw": 0.2, "lunge": 0.7, "lean": 0.3, "sq": 0.02, "stance": 0.65}, "out"],
+		[1.0, {}, "io"]],
+	"gt_windup": [
+		[0.35, {"arm": 0.5, "off": 0.5, "twist": -0.3, "sq": -0.18, "lean": 0.12, "lunge": -0.1, "stance": 0.48}, "io"],
+		[1.0, {"arm": 0.55, "off": 0.55, "twist": -0.34, "sq": -0.21, "lean": 0.14, "lunge": -0.12, "stance": 0.5}, "io"]],
+
+	# --- Talons (Force): claws on both hands, crouched and quick. Diagonal rakes that alternate
+	# hands, a low rake at the legs, a rising double rake, and a pounce.
+	"tl_r": [
+		[0.12, {"arm": -2.3, "arm_yaw": -0.6, "off": -0.8, "twist": -0.3, "lean": 0.15, "sq": -0.08, "stance": 0.4}, "io"],
+		[0.28, {"arm": -0.3, "arm_yaw": 0.7, "off": -0.9, "twist": 0.35, "lean": 0.35, "lunge": 0.25, "sq": -0.04, "stance": 0.45}, "out"],
+		[0.55, {"arm": -0.1, "arm_yaw": 0.8, "off": -0.8, "twist": 0.4, "lean": 0.32, "lunge": 0.26, "stance": 0.45}, "out"],
+		[1.0, {}, "io"]],
+	"tl_l": [
+		[0.12, {"off": -2.3, "off_yaw": -0.6, "arm": -0.8, "twist": 0.3, "lean": 0.15, "sq": -0.08, "stance": 0.4}, "io"],
+		[0.28, {"off": -0.3, "off_yaw": 0.7, "arm": -0.9, "twist": -0.35, "lean": 0.35, "lunge": 0.25, "sq": -0.04, "stance": 0.45}, "out"],
+		[0.55, {"off": -0.1, "off_yaw": 0.8, "arm": -0.8, "twist": -0.4, "lean": 0.32, "lunge": 0.26, "stance": 0.45}, "out"],
+		[1.0, {}, "io"]],
+	"tl_low": [
+		[0.12, {"arm": -0.6, "arm_yaw": -1.3, "off": -0.6, "off_yaw": 1.0, "twist": -0.5, "sq": -0.24, "rise": -0.1, "lean": 0.5, "stance": 0.55, "head": 0.2}, "io"],
+		[0.3, {"arm": -0.5, "arm_yaw": 1.2, "off": -0.5, "off_yaw": -1.0, "twist": 0.55, "sq": -0.24, "rise": -0.1, "lean": 0.55, "lunge": 0.3, "stance": 0.6, "head": 0.2}, "out"],
+		[0.56, {"arm": -0.45, "arm_yaw": 1.4, "off": -0.45, "off_yaw": -1.1, "twist": 0.6, "sq": -0.18, "rise": -0.08, "lean": 0.5, "lunge": 0.3, "stance": 0.6, "head": 0.15}, "out"],
+		[1.0, {}, "io"]],
+	"tl_rise": [
+		[0.14, {"arm": 0.3, "off": 0.3, "sq": -0.24, "rise": -0.08, "lean": 0.35, "stance": 0.5}, "io"],
+		[0.3, {"arm": -2.5, "off": -2.5, "arm_yaw": 0.3, "off_yaw": 0.3, "sq": 0.18, "air": 0.18, "lean": -0.15, "lunge": 0.3, "head": -0.2, "stance": 0.3}, "out"],
+		[0.56, {"arm": -2.6, "off": -2.6, "arm_yaw": 0.35, "off_yaw": 0.35, "sq": 0.05, "air": 0.05, "lean": -0.1, "lunge": 0.32, "head": -0.15, "stance": 0.3}, "out"],
+		[1.0, {}, "io"]],
+	"tl_pounce": [
+		[0.18, {"arm": -0.5, "off": -0.5, "sq": -0.26, "lean": 0.45, "rise": -0.08, "stance": 0.55, "head": 0.15}, "io"],
+		[0.32, {"arm": -2.6, "off": -2.6, "sq": 0.16, "lean": 0.2, "air": 0.45, "lunge": 0.6, "head": -0.1, "stance": 0.2}, "out"],
+		[0.42, {"arm": 0.3, "off": 0.3, "sq": -0.26, "lean": 0.55, "air": 0.0, "lunge": 1.0, "head": 0.25, "stance": 0.6}, "in"],
+		[0.74, {"arm": 0.25, "off": 0.25, "sq": -0.1, "lean": 0.48, "lunge": 1.0, "head": 0.2, "stance": 0.6}, "out"],
+		[1.0, {}, "io"]],
+	"tl_windup": [
+		[0.35, {"arm": -0.7, "arm_yaw": -0.5, "off": -0.7, "off_yaw": -0.5, "sq": -0.26, "lean": 0.45, "rise": -0.08, "stance": 0.55, "head": 0.15}, "io"],
+		[1.0, {"arm": -0.75, "arm_yaw": -0.55, "off": -0.75, "off_yaw": -0.55, "sq": -0.29, "lean": 0.48, "rise": -0.09, "stance": 0.58, "head": 0.17}, "io"]],
+
+	# --- Breakers (Force): heavy bunker fists. A wide right hammer, a driving left, and both
+	# fists pounded into the ground (the blast ring comes from the weapon's impact).
+	"br_hammer": [
+		[0.3, {"arm": -1.2, "arm_yaw": -1.5, "off": -1.3, "off_yaw": -0.3, "twist": -0.75, "sq": -0.16, "lean": -0.05, "lunge": -0.12, "stance": 0.45}, "io"],
+		[0.44, {"arm": -1.5, "arm_yaw": 0.8, "off": -1.2, "off_yaw": -0.3, "twist": 0.65, "lean": 0.32, "sq": 0.08, "lunge": 0.48, "stance": 0.55, "head": 0.1}, "out"],
+		[0.78, {"arm": -1.4, "arm_yaw": 1.1, "off": -1.15, "off_yaw": -0.3, "twist": 0.75, "lean": 0.3, "lunge": 0.5, "stance": 0.55}, "out"],
+		[1.0, {}, "io"]],
+	"br_drive": [
+		[0.3, {"off": 0.5, "arm": -1.3, "arm_yaw": 0.3, "twist": 0.55, "sq": -0.18, "lean": 0.1, "lunge": -0.15, "stance": 0.48}, "io"],
+		[0.42, {"off": -1.6, "off_yaw": 0.15, "arm": -1.2, "arm_yaw": 0.3, "twist": -0.55, "lunge": 0.6, "lean": 0.35, "sq": 0.12, "stance": 0.6, "head": 0.1}, "out"],
+		[0.76, {"off": -1.55, "off_yaw": 0.1, "arm": -1.2, "arm_yaw": 0.3, "twist": -0.5, "lunge": 0.6, "lean": 0.3, "stance": 0.6}, "out"],
+		[1.0, {}, "io"]],
+	"br_pound": [
+		[0.32, {"arm": -3.0, "off": -3.0, "rise": 0.08, "lean": -0.3, "sq": 0.16, "lunge": -0.08, "head": -0.25, "stance": 0.4}, "io"],
+		[0.46, {"arm": 0.5, "off": 0.5, "lean": 0.62, "sq": -0.3, "rise": -0.12, "lunge": 0.45, "head": 0.3, "stance": 0.65}, "in"],
+		[0.84, {"arm": 0.45, "off": 0.45, "lean": 0.52, "sq": -0.14, "rise": -0.06, "lunge": 0.45, "head": 0.22, "stance": 0.65}, "out"],
+		[1.0, {}, "io"]],
+	"br_windup": [
+		[0.35, {"arm": -3.0, "off": -3.0, "arm_yaw": 0.3, "off_yaw": 0.3, "rise": 0.03, "lean": -0.25, "sq": 0.1, "head": -0.2, "stance": 0.45}, "io"],
+		[1.0, {"arm": -3.05, "off": -3.05, "arm_yaw": 0.32, "off_yaw": 0.32, "rise": 0.03, "lean": -0.28, "sq": 0.12, "head": -0.22, "stance": 0.48}, "io"]],
 }
 
 ## Contact frame of each action (share of its time).
@@ -196,7 +476,17 @@ const CONTACT := {"lb_thrust": 0.3, "lb_rise": 0.38,
 	"da_chop": 0.42, "da_upper": 0.4, "da_spin": 0.46,
 	"ha_chop": 0.4, "ha_chop2": 0.38, "ha_leap": 0.52,
 	"ta_reach": 0.38, "ta_reach2": 0.38, "ta_low": 0.38, "ta_lunge": 0.42,
-	"hc_shot": 0.1, "rf_shot": 0.12, "sg_shot": 0.1}
+	"hc_shot": 0.1, "rf_shot": 0.12, "sg_shot": 0.1,
+	"sp_thrust": 0.32, "sp_high": 0.32, "sp_sweep": 0.36, "sp_drive": 0.44,
+	"rp_jab": 0.28, "rp_lunge": 0.3, "rp_cut": 0.28, "rp_fleche": 0.36,
+	"ln_thrust": 0.44, "ln_heave": 0.42, "ln_charge": 0.46,
+	"wh_side": 0.46, "wh_over": 0.46, "wh_quake": 0.5,
+	"mc_down": 0.4, "mc_back": 0.4, "mc_up": 0.38, "mc_crash": 0.44,
+	"fl_whirl": 0.42, "fl_back": 0.42, "fl_over": 0.44, "fl_orbit": 0.46,
+	"la_shot": 0.14, "lo_shot": 0.14, "bn_shot": 0.12,
+	"gt_jab": 0.28, "gt_cross": 0.28, "gt_hook": 0.3, "gt_upper": 0.3, "gt_smash": 0.38, "gt_burst": 0.3,
+	"tl_r": 0.28, "tl_l": 0.28, "tl_low": 0.3, "tl_rise": 0.3, "tl_pounce": 0.42,
+	"br_hammer": 0.44, "br_drive": 0.42, "br_pound": 0.46}
 
 ## How long an action may last: [shortest, longest] (seconds). A swing lasts 1.4x the weapon's
 ## time between hits, kept within this; heavy moves get room to load up, quick ones stay quick.
@@ -207,14 +497,28 @@ const TIME := {"attack": [0.28, 0.42], "attack2": [0.28, 0.42], "charge": [0.34,
 	"da_chop": [0.45, 0.6], "da_upper": [0.45, 0.6], "da_spin": [0.6, 0.75],
 	"ha_chop": [0.45, 0.58], "ha_chop2": [0.45, 0.58], "ha_leap": [0.7, 0.85],
 	"ta_reach": [0.36, 0.48], "ta_reach2": [0.36, 0.48], "ta_low": [0.36, 0.48], "ta_lunge": [0.45, 0.6],
-	"hc_shot": [0.22, 0.32], "rf_shot": [0.35, 0.55], "sg_shot": [0.3, 0.45]}
+	"hc_shot": [0.22, 0.32], "rf_shot": [0.35, 0.55], "sg_shot": [0.3, 0.45],
+	"sp_thrust": [0.32, 0.45], "sp_high": [0.32, 0.45], "sp_sweep": [0.34, 0.46], "sp_drive": [0.5, 0.65],
+	"rp_jab": [0.2, 0.28], "rp_lunge": [0.22, 0.3], "rp_cut": [0.2, 0.28], "rp_fleche": [0.34, 0.44],
+	"ln_thrust": [0.6, 0.8], "ln_heave": [0.6, 0.8], "ln_charge": [0.7, 0.85],
+	"wh_side": [0.65, 0.85], "wh_over": [0.65, 0.85], "wh_quake": [0.75, 0.9],
+	"mc_down": [0.45, 0.58], "mc_back": [0.45, 0.58], "mc_up": [0.45, 0.58], "mc_crash": [0.6, 0.75],
+	"fl_whirl": [0.5, 0.65], "fl_back": [0.5, 0.65], "fl_over": [0.5, 0.65], "fl_orbit": [0.7, 0.85],
+	"la_shot": [0.5, 0.75], "lo_shot": [0.5, 0.75], "bn_shot": [0.25, 0.4],
+	"gt_jab": [0.22, 0.3], "gt_cross": [0.22, 0.3], "gt_hook": [0.24, 0.32], "gt_upper": [0.24, 0.32],
+	"gt_smash": [0.36, 0.46], "gt_burst": [0.3, 0.4],
+	"tl_r": [0.18, 0.24], "tl_l": [0.18, 0.24], "tl_low": [0.2, 0.26], "tl_rise": [0.22, 0.28], "tl_pounce": [0.4, 0.5],
+	"br_hammer": [0.55, 0.72], "br_drive": [0.55, 0.72], "br_pound": [0.7, 0.85]}
 
 ## How long a charged release lasts (out of a held wind-up, so the anticipation is short).
 const CHARGE_TIME := {"charge": 0.34, "tw_whirl": 0.5, "gb_slam": 0.5, "da_spin": 0.5,
-	"ha_leap": 0.55, "ta_lunge": 0.4}
+	"ha_leap": 0.55, "ta_lunge": 0.4, "sp_drive": 0.45, "rp_fleche": 0.34, "ln_charge": 0.5,
+	"wh_quake": 0.6, "mc_crash": 0.45, "fl_orbit": 0.55, "gt_burst": 0.32, "tl_pounce": 0.42, "br_pound": 0.55}
 
 ## Held poses (reached in a fixed time, then held, trembling, however long the button is held).
-const HOLDS := ["windup", "tw_windup", "gb_windup", "da_windup", "ha_windup", "ta_windup", "gun_windup"]
+const HOLDS := ["windup", "tw_windup", "gb_windup", "da_windup", "ha_windup", "ta_windup", "gun_windup",
+	"sp_windup", "rp_windup", "ln_windup", "wh_windup", "mc_windup", "fl_windup", "blast_windup",
+	"gt_windup", "tl_windup", "br_windup"]
 
 
 ## The move set for a weapon family (DEFAULT filled in for anything it doesn't name).

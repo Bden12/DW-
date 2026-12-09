@@ -109,8 +109,8 @@ static func _stats_text(player: PlayerController) -> String:
 	for e in range(1, s.resistances.size()):
 		res.append("%s %+d" % [ChipDef.ELEMENT_NAMES[e], roundi(s.resistances[e])])
 	lines.append("Resistances: " + ", ".join(res))
-	lines.append("Crit %d%% · Leech %d%%" % [roundi((Tuning.CRIT_CHANCE_BASE + player.progress.equipment.crit_bonus()) * 100),
-		roundi(player.progress.equipment.leech() * 100)])
+	lines.append("Crit %d%% ×%.1f · Leech %d%%" % [roundi((player.weapon.crit_chance + player.progress.equipment.crit_bonus()) * 100),
+		player.weapon.crit_mult + PrimeUpgrade.crit_dmg_bonus(player.weapon_item), roundi(player.progress.equipment.leech() * 100)])
 	return "\n".join(lines)
 
 
@@ -219,9 +219,26 @@ static func open_shop(menu: MenuScreen, player: PlayerController, shop: Shop) ->
 	], shop.greeting)
 
 
-static func _buy_page(menu: MenuScreen, player: PlayerController, shop: Shop) -> Array:
+static func _buy_page(menu: MenuScreen, player: PlayerController, shop: Shop, group: String = "") -> Array:
 	var out: Array = []
+	# A big stock (the Arms Dealer: every family of every weapon type) is split by group first.
+	if group == "" and shop.entries.size() > 24:
+		var groups: Array = []
+		for e in shop.entries:
+			var gname: String = e.get("group", "")
+			if gname != "" and not groups.has(gname):
+				groups.append(gname)
+		if groups.size() > 1:
+			for gname in groups:
+				var n := shop.entries.filter(func(x): return x.get("group", "") == gname).size()
+				out.append({"text": "%s weapons  (%d)" % [gname, n],
+					"desc": "Your %s tech: %d." % [gname, player.progress.tech.display(Enums.WEAPON_TYPE_NAMES.find(gname))],
+					"action": func(): menu.push("%s: %s" % [shop.display_name, gname],
+						func(): return _buy_page(menu, player, shop, gname), shop.greeting)})
+			return out
 	for e in shop.entries:
+		if group != "" and e.get("group", "") != group:
+			continue
 		var owned := ""
 		if e.type == "disk":
 			owned = "  (have %d)" % player.progress.inventory.disk_count(e.make.call().id)

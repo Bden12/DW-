@@ -44,6 +44,10 @@ godot --headless --path . --script res://tools/export_sfx.gd -- out all # every 
 | `hit_slash` | a blade lands | bright transient, mid noise band, short falling thump, low tail |
 | `hit_blunt` | an axe/hammer lands, a boss slam | softer transient, deep falling thump, low noise tails |
 | `hit_shot` | shots and spells land | snappy transient, high short thump, mid noise |
+| `hit_pierce` | a spear, rapier or lance stabs | very bright short snap, high noise tear, light thump |
+| `hit_crush` | a hammer, mace or flail lands | dull crack, deep thump falling a long way, low noise, gravel grains |
+| `hit_force` | a fist lands | tight dry smack, chesty mid thump, short mid noise |
+| `blast` | a Blast round bursts (quieter and higher for the Burner's small ones) | hard low crack, deep boom dropping away, low noise, long rumble tail |
 | `crit_ring` | on top of a critical hit | three-partial metallic ring |
 | `block` | a blow is blocked (auto-block or the guard's shield) | sharp transient + four-partial metal clank |
 | `guard_up` | the guard's shield pops up | rising airy sweep + soft rising tone + low swell |

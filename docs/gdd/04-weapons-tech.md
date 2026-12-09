@@ -17,20 +17,72 @@
 | **Force** | Force | Gauntlets and fists. Close combos |
 | *(Cast)* | Cast | Not a weapon. Trains with spells ([05](05-spells.md)) |
 
-The **slice** has **Slash, Blunt and Shot**.
+The slice shipped **Slash, Blunt and Shot**; step 27 added **Pierce, Crush, Blast and Force**, so all seven weapon types are in, three families each.
 
-### Families (slice)
+### How each type hits
+- **Slash, Blunt, Force:** a blow hits everything in an arc in front, out to the weapon's reach.
+- **Pierce:** a thrust hits a straight **line** ahead (`line_width`, about 1–1.5 m wide) out to a long reach: further than any blade, but nothing off to the side. A full-circle blow still hits all round.
+- **Crush:** the head **lands** `reach × 0.8` ahead and hits everything within its `impact_radius` of that spot as well as the arc (a ring shows where). The Breakers' fists do the same on a small scale.
+- **Shot:** rounds hit the first thing they touch (the Rifle's pierce).
+- **Blast:** rounds **burst**: on the first thing they touch, or at the end of their range, hitting everything within `blast_radius`. Lobbed shells (the Lobber) arc over everything and land on the soft-aimed target (or at full range). A charged round bursts 25% wider.
+
+### Families
 | Type | Family | Moveset notes |
 |---|---|---|
 | Slash | **Longblade** | Balanced 4-hit combo |
 | Slash | **Twinblades** | Very fast 6-hit combo, short reach, low per-hit damage |
 | Slash | **Greatblade** | Slow 3-hit combo, wide arc |
+| Pierce | **Spear** | Balanced 4-hit thrusts, 3.4 m line; a haft sweep in the combo |
+| Pierce | **Rapier** | Very fast 5-hit jabs and lunges, shorter line, the highest crit chance |
+| Pierce | **Lance** | Slow 3-hit, 4.2 m line, hits hardest of the type; finisher charges through |
 | Blunt | **Double-Head Axe** | Two-sided swings that hit front and back |
 | Blunt | **Honed Axe** | Higher crit chance, bleeds |
 | Blunt | **Thin Axe** | Fast for an axe, longer reach, less stagger |
+| Crush | **Warhammer** | Very slow 3-hit, narrow arc, big impact (2.2 m) |
+| Crush | **Mace** | One-handed 4-hit, medium impact (1.5 m) |
+| Crush | **Flail** | Wide 4-hit swings (220°), small impact (1.2 m), a two-turn finisher |
 | Shot | **Handcannon** | Medium fire rate, small knockback |
 | Shot | **Rifle** | Slow, piercing shots, long range |
 | Shot | **Scattergun** | Short-range cone |
+| Blast | **Launcher** | Slow rockets, 16 m, burst 2.5 m |
+| Blast | **Lobber** | Lobbed shells that land on the target, 12 m, burst 3 m |
+| Blast | **Burner** | Fast short-range spray (5.5 m) of three small fire bursts (1.1 m) that burn |
+| Force | **Gauntlets** | A fist in each hand, quick 5-hit boxing combo |
+| Force | **Talons** | Claws, very fast 7-hit combo, bleeds |
+| Force | **Breakers** | Heavy bunker fists, slow 3-hit, each blow bursts out (1.4 m) |
+
+### Crits and stuns
+Each family has its own **crit chance** and **crit multiplier**, and impact weapons a **stun chance** (step 28). The numbers come from three rules:
+- **Crits shape the feel, not the power.** A crit adds `chance × (multiplier − 1)` on average; every family sits between +3% and +12%, so crits never decide which weapon is strongest. Within that, light and precise weapons crit often for a small multiplier (Rapier 18% ×1.5, Talons 14% ×1.4), heavy ones rarely but hard (Warhammer 4% ×2.2, Greatblade 5% ×2.0). This is the usual split in action RPGs (daggers and claws crit often, hammers and two-handers crit big), and it keeps a heavy weapon's crit an event you notice. The **crit weapons** sit at the top of the band: Honed Axe (15% ×1.8, +12%) and Rifle (12% ×2.0, +12%), the aimed shot. Multi-pellet and area weapons crit per pellet or per target, so they sit at the bottom (+3%).
+- **Stuns belong to impact.** Only weapons that hit with weight stun: the axes (stagger, GDD Blunt), all of Crush, the Lance's momentum, launcher blasts, and fists (Gauntlets lightly, Breakers heavily). Blades, Rapier, Spear, guns, Burner and Talons don't (Talons bleed instead).
+- **No stun-locks.** A stun is rolled per unblocked hit; the chance is scaled by the hit's multiplier (finishers stun more, a charged blow at most doubles it), halved on Elites and Super Elites (`STUN_ELITE_MULT`), and bosses and mini-bosses are never stunned by weapons (only by a parry's counter). After a stun wears off the enemy can't be stunned again for 3 s (`STUN_GUARD`). Under steady attack that keeps a normal enemy stunned at most about a sixth of the time. A stun drops whatever it was winding up, so it is also defence.
+
+| Family | Crit | ×Crit | Avg. from crits | Stun | Stunned under steady attack* | Single-target damage, with crits† |
+|---|---|---|---|---|---|---|
+| Longblade | 8% | 1.6 | +4.8% | — | — | 3.57 |
+| Twinblades | 12% | 1.4 | +4.8% | — | — | 3.44 |
+| Greatblade | 5% | 2.0 | +5.0% | — | — | 3.35 |
+| Spear | 10% | 1.6 | +6.0% | — | — | 3.38 |
+| Rapier | 18% | 1.5 | +9.0% | — | — | 3.59 |
+| Lance | 6% | 2.0 | +6.0% | 12%, 0.8 s | 10% | 3.17 |
+| Double-Head Axe | 5% | 1.7 | +3.5% | 10%, 0.7 s | 8% | 2.91 |
+| Honed Axe | 15% | 1.8 | +12.0% | — | — | 3.29 |
+| Thin Axe | 7% | 1.6 | +4.2% | 5%, 0.5 s | 5% | 2.93 |
+| Warhammer | 4% | 2.2 | +4.8% | 22%, 1.2 s | 18% | 2.87 |
+| Mace | 6% | 1.8 | +4.8% | 16%, 0.9 s | 14% | 3.08 |
+| Flail | 6% | 1.7 | +4.2% | 10%, 0.7 s | 9% | 2.60 |
+| Handcannon | 7% | 1.6 | +4.2% | — | — | 1.67 |
+| Rifle | 12% | 2.0 | +12.0% | — | — | 1.59 |
+| Scattergun | 5% | 1.6 | +3.0% | — | — | 2.41 (all pellets) |
+| Launcher | 4% | 1.8 | +3.2% | 8%, 0.6 s | 3% | 1.21 (per target) |
+| Lobber | 4% | 1.8 | +3.2% | 8%, 0.6 s | 3% | 0.97 (per target) |
+| Burner | 4% | 1.75 | +3.0% | — | — | 2.25 (all bursts) |
+| Gauntlets | 9% | 1.5 | +4.5% | 6%, 0.5 s | 7% | 3.63 |
+| Talons | 14% | 1.4 | +5.6% | — | — | 3.30 |
+| Breakers | 5% | 1.9 | +4.5% | 18%, 1.0 s | 15% | 2.87 |
+
+\* Share of the time a Normal enemy spends stunned while you keep comboing it.
+† × the grade's base attack per second, over a full combo, before Strength, tech, defence and your Speed. Heavy and area weapons are lower on one target because they hit several at once, and the stunners buy back time in which the enemy isn't hitting you. Not yet tuned against crowds; the bot run is the place to measure that.
 
 ### Grades and tech requirements
 | Grade | Tech req. | Base atk (×family modifier) | Typical source |
@@ -44,6 +96,11 @@ The **slice** has **Slash, Blunt and Shot**.
 | Omega | 2600 | 420 | Very Hard bosses, Overload |
 
 The requirement is a **hard gate**. A weapon is greyed out until your tech in its type is high enough.
+
+All seven grades exist for every family. Where they come from (as built):
+- **Shops** stock Alpha–Beta, and Gamma once Hard is unlocked (GDD 10). The Arms Dealer groups its stock by weapon type.
+- **Drops** follow the enemy level and mode ([07](07-loot.md#grade-of-a-drop)): the slice's Normal band tops out at Beta, Hard at Gamma or Delta; Epsilon to Omega need the higher levels and Very Hard / Overload of the full game.
+- **The grade shows on the weapon:** its trim (guards, sockets, bands, cuffs) is iron, bronze, silver, gold, blued steel and black steel from Alpha to Zeta, and aether-forged at Omega, the only trim that glows ([art README §7](../art/README.md#weapon-models)).
 
 ## Gaining tech
 ```
@@ -86,13 +143,17 @@ Non-specialty weapons take twice as many hits. The player-level factor also slow
 - **Points needed:** +1 100, +2 303, +3 580, +4 919, +5 1313 … +10 3981. Points left over from a level carry over to the next, so feeding a big item is never wasted.
 - **Auto-select** picks the cheapest spare weapons first until the next level is covered; you can also tick items by hand.
 - **The guaranteed Prime:** the Spire Leviathan's first clear drops a Rare Prime Longblade, so every player gets to try the Forge. Each boss kill drops one Spire Core.
-- **Slice Prime effects**, by weapon type (each fires on every 4th attack with that weapon):
+- **Prime effects**, by weapon type (each fires on every 4th attack with that weapon):
 
 | Type | +3 | +6 | +10 |
 |---|---|---|---|
 | Slash | a slash wave flies forward (80% of the swing, pierces) | +20% crit damage | the wave splits in three |
 | Blunt | a shockwave around you (3.5 m, 60%, can't be blocked) | +20% crit damage | 5 m, 100% |
 | Shot | the shot pierces | +20% crit damage | the piercing shot fires three rounds |
+| Pierce | a piercing spike flies on down the line (12 m, 80%) | +20% crit damage | 18 m, 120% |
+| Crush | an aftershock where the head landed, 0.25 s later (3 m, 60%, can't be blocked) | +20% crit damage | 4.5 m, 100% |
+| Blast | the round bursts 60% wider | +20% crit damage | the wide round fires three shells |
+| Force | a force palm: a 70° cone ahead (5 m, 60%, can't be blocked) | +20% crit damage | 7.5 m, 100% |
 
 ## Relics (attack modifiers)
 See [06 · Equipment & items](06-equipment-items.md#relics). There are a few relics per weapon type.

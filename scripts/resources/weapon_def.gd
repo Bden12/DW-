@@ -19,11 +19,22 @@ extends Resource
 ## Hit-stop seconds on hit (heavier = longer).
 @export var hitstop: float = 0.05
 @export var color: Color = Color(0.85, 0.9, 1.0)
-## Extra crit chance on top of the 5% base (e.g. Honed Axe).
-@export var crit_bonus: float = 0.0
+## The family's own crit chance and crit damage multiplier (GDD 04, Crits and stuns). Gear
+## affixes and Keen chips add to the chance; Prime +6 adds to the multiplier.
+@export var crit_chance: float = 0.05
+@export var crit_mult: float = 1.5
+## Chance per unblocked hit to stun the enemy for `stun_time` seconds (impact weapons only).
+## Scaled by the hit's multiplier (finishers and charged blows stun more), halved on Elites,
+## never on bosses, and an enemy can't be stunned again for a while after one wears off.
+@export var stun_chance: float = 0.0
+@export var stun_time: float = 0.0
 ## Status applied on hit, and its chance.
 @export var status: Enums.Status = Enums.Status.NONE
 @export var status_chance: float = 0.0
+## Pierce: blows hit a straight line this wide (m) out to `reach`, instead of an arc.
+@export var line_width: float = 0.0
+## Crush: the head lands `reach` × 0.8 ahead and also hits everything within this radius of it.
+@export var impact_radius: float = 0.0
 
 @export_group("Ranged")
 @export var ranged: bool = false
@@ -31,6 +42,10 @@ extends Resource
 @export var pellets: int = 1
 @export var spread_degrees: float = 0.0
 @export var pierce: bool = false
+## Blast: the round bursts on contact (or at the end of its range), hitting all within this radius.
+@export var blast_radius: float = 0.0
+## Blast: the shell arcs over everything and lands on the aimed point (or at full range).
+@export var lob: bool = false
 
 
 func atk() -> float:

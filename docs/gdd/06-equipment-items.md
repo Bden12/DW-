@@ -39,6 +39,10 @@ Relics change **how an attack behaves**. Each one belongs to a weapon type and o
 | Blunt | **Grudge Iron** | Each staggered enemy adds +5% damage for 5 s (stacks ×5) |
 | Shot | **Split Chamber** | Every 3rd shot splits into 3 |
 | Shot | **Ricochet Coil** | Shots bounce to 1 extra enemy at 60% damage |
+| Pierce | **Gale Tip** | Charge thrust sends a piercing gust down the line |
+| Crush | **Fault Stone** | Charge blow splits the ground in a ring |
+| Blast | **Cluster Cap** | Every 3rd round splits into 3 |
+| Force | **Twin Pulse** | Combo finishers strike again at 50% damage |
 
 The full game has 3–4 relics per weapon type and relic rarity tiers that scale their numbers.
 

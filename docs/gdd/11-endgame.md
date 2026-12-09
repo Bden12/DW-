@@ -43,11 +43,23 @@ Weapons use their plain family name ("Honed Axe Gamma") until they **ascend thro
 | Handcannon | **Thunderfist** | Thunderfist Gamma, *the Echoing* |
 | Rifle | **Farsight** | Farsight Zeta, *the Piercing* |
 | Scattergun | **Hailstorm** | Hailstorm Epsilon, *the Searing* |
+| Spear | **Heavenpin** | Heavenpin Delta, *the Stormcaller* |
+| Rapier | **Whisperthorn** | Whisperthorn Zeta, *the Bloodletter* |
+| Lance | **Sunderlance** | Sunderlance Omega, *the Unbroken* |
+| Warhammer | **Worldanvil** | Worldanvil Epsilon, *the Quaking* |
+| Mace | **Penitent Star** | Penitent Star Gamma, *the Echoing* |
+| Flail | **Comet Chain** | Comet Chain Delta, *the Swift* |
+| Launcher | **Dawnbreaker** | Dawnbreaker Zeta, *the Searing* |
+| Lobber | **Hailmother** | Hailmother Epsilon, *the Quaking* |
+| Burner | **Pyre Breath** | Pyre Breath Delta, *the Searing* |
+| Gauntlets | **Titangrip** | Titangrip Omega, *the Unbroken* |
+| Talons | **Nightrake** | Nightrake Gamma, *the Hungering* |
+| Breakers | **Mountainfist** | Mountainfist Zeta, *the Quaking* |
 
 - The epithet comes from the implicit (chain lightning → *the Stormcaller*, life steal → *the Hungering*, and so on).
 - A Prime weapon keeps its Prime status: "Prime Oathblade Omega +10, *the Stormcaller*".
 - Ascended weapons get a visual change: cracked-crystal veins and a glow in their element's color.
-- Mythic names for the families of the remaining weapon types (Pierce, Crush, Blast, Force) are written when those types are designed. Armor and relics that ascend gain an epithet but keep their base name.
+- Armor and relics that ascend gain an epithet but keep their base name.
 
 ## Other endgame loops
 - **Overload pushing**: your highest Overload clear per dungeon, plus a leaderboard later.

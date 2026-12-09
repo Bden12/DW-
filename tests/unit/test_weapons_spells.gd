@@ -25,7 +25,7 @@ func test_grades_scale_attack_and_requirements() -> void:
 
 
 func test_family_traits() -> void:
-	check(SliceContent.weapon("Honed Axe").crit_bonus > 0.0, "honed axe crits more")
+	check(SliceContent.weapon("Honed Axe").crit_chance > SliceContent.weapon("Double-Head Axe").crit_chance, "honed axe crits more")
 	eq(SliceContent.weapon("Honed Axe").status, Enums.Status.BLEED)
 	near(SliceContent.weapon("Double-Head Axe").arc_degrees, 360.0, 0.0, "hits front and back")
 	check(SliceContent.weapon("Rifle").pierce, "rifle pierces")
@@ -36,7 +36,7 @@ func test_family_traits() -> void:
 
 func test_relics_only_work_with_their_type() -> void:
 	var relics := SliceContent.relics()
-	eq(relics.size(), 4)
+	eq(relics.size(), 8, "a relic per weapon type, two for Slash")
 	var quake: RelicDef = relics.filter(func(r): return r.id == &"quake_brand")[0]
 	check(quake.active_for(SliceContent.weapon("Thin Axe")), "quake brand works with axes")
 	check(not quake.active_for(SliceContent.weapon("Longblade")), "not with blades")

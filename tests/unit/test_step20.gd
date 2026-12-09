@@ -2,8 +2,9 @@ extends TestCase
 ## Step 20: each weapon family has its own moves (MoveSets, docs/art/README.md §7).
 
 
-const MELEE := ["Longblade", "Twinblades", "Greatblade", "Double-Head Axe", "Honed Axe", "Thin Axe"]
-const GUNS := ["Handcannon", "Rifle", "Scattergun"]
+const MELEE := ["Longblade", "Twinblades", "Greatblade", "Double-Head Axe", "Honed Axe", "Thin Axe",
+	"Spear", "Rapier", "Lance", "Warhammer", "Mace", "Flail", "Gauntlets", "Talons", "Breakers"]
+const GUNS := ["Handcannon", "Rifle", "Scattergun", "Launcher", "Lobber", "Burner"]
 
 
 func _actions(family: String) -> Array:
