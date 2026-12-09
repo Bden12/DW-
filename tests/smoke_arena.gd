@@ -1009,6 +1009,7 @@ var _arsenal_foes: Array = []
 var _arsenal_hp: Array = []
 var _arsenal_tech := 0.0
 var _arsenal_next := 0.0
+var _arsenal_floor: Node
 ## family → "ok" or what went wrong.
 var arsenal_results := {}
 
@@ -1026,6 +1027,12 @@ func _arsenal_phase(player: PlayerController) -> void:
 	if phase_frame == 1:
 		_arsenal_i = -1
 		_arsenal_next = 0.0
+		# Off the map, on open ground: shots stop at walls and props now (step 32), so a camp
+		# stall or a field rock between the bot and its targets would spoil the test.
+		_clear_enemies()
+		var at := Vector3(300, 0.1, 110)
+		_arsenal_floor = LevelGeometry.floor_rect(arena, at + Vector3(0, -0.1, -5), Vector2(24, 30))
+		player.global_position = at
 	player.rotation.y = 0.0          # face -Z
 	player.velocity = Vector3.ZERO
 	if phase_time < _arsenal_next:
@@ -1054,6 +1061,8 @@ func _arsenal_phase(player: PlayerController) -> void:
 	_arsenal_foes.clear()
 	_arsenal_i += 1
 	if _arsenal_i >= ARSENAL.size():
+		if is_instance_valid(_arsenal_floor):
+			_arsenal_floor.queue_free()
 		next_phase("shots")
 		return
 	var r: Array = ARSENAL[_arsenal_i]
@@ -1245,6 +1254,8 @@ func _save_phase(player: PlayerController) -> void:
 # --- Hard: unlock, rebuild, cracked wall, hidden Elite room ----------------------------------------
 
 func _hard_phase(player: PlayerController) -> void:
+	if arena.region == &"":   # SMOKE_START=hard begins in camp: go out to the region first
+		arena.travel_to_region(player, SaltmereFlats.ID)
 	var d: DrownedSpire = arena.dungeon
 	if phase_frame == 1:
 		_clear_enemies()
