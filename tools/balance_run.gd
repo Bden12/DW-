@@ -33,6 +33,7 @@ var _hard_dungeon: DrownedSpire
 var _hard_record := {}
 var _hard_time := {}
 var _clock := 0.0
+var _checkpoint: StringName = &""
 
 
 func _process(delta: float) -> bool:
@@ -158,11 +159,10 @@ func _track(player: PlayerController) -> void:
 	# Shrines restore you: so do they for the simulated players.
 	if phase in ["dungeon", "hard_run"]:
 		var d: DrownedSpire = _first_dungeon if phase == "dungeon" else _hard_dungeon
-		if is_instance_valid(d) and d.run.checkpoint != _sims.get("_cp", &""):
-			_sims["_cp"] = d.run.checkpoint
+		if is_instance_valid(d) and d.run.checkpoint != _checkpoint:
+			_checkpoint = d.run.checkpoint
 			for s in _sims.values():
-				if s is Dictionary:
-					s.pool = 1.0
+				s.pool = 1.0
 
 
 ## Game time (summed frame deltas, as the smoke run's boss fight times are).
