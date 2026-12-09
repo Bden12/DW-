@@ -85,6 +85,10 @@ action RPG without using its IP. The design doc is `docs/gdd/` (start at `docs/g
   tests at most. Run a bot run only for a gameplay change, and only the one that change needs
   (quick for camp, field and menus; full for the dungeon, bosses, forge, evolution, saves or Hard).
   Run it once, wait on its own completion notice, and never attach more than one watcher.
+- **Merge each step to `main` once it is verified** (unit tests green and the bot run it needs
+  passing): fast-forward `main` to the step's branch (or merge it if `main` has moved), push, and
+  check the push. A step that fails its checks or is half done stays on its branch. The user
+  approved this (it is the standing permission to push verified steps to `main`).
 - **Check every branch before reviewing or planning.** Work often sits on other session branches
   that aren't merged into `main` yet: `git fetch origin` and `git log HEAD..origin/<branch>` for each
   one, so a review covers everything that's been made.

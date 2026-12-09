@@ -42,6 +42,10 @@ description: Verify a ShardFall change and ship it - unit tests, full bot run, V
 - Branch: `claude/gdd-and-slice` (unless told otherwise). Message: `Step NN: <what>`, then a short body of bullets. End with the attribution trailer the session gives. No model names in commits or code. No pull request unless asked.
 - Step numbers: before taking `Step NN`, check every remote branch (`git fetch origin`, then `git log --format=%s HEAD..origin/<b>`) and `docs/gdd/13-slice-backlog.md` for the next free number. Parallel sessions once all took steps 27 and 28 and had to be renumbered (29 title screen, 30 UI, 31 balance, 32 hitboxes).
 - Merging session branches: merge the clean ones first, run the unit tests after each merge, and the full bot run once at the end. When keeping both sides of a conflict, check the lines the two sides share: a dictionary or table row they both carried ends up twice (a duplicated key is a parse error). Recount anything totalled in the docs (e.g. the audio README's stream count = sounds × 5).
+- **Then merge to `main`** (standing rule, CLAUDE.md): once every check above has passed, `git fetch origin main`;
+  if `main` hasn't moved, fast-forward it (`git push origin HEAD:main`); if it has, merge `origin/main` into the
+  branch, rerun the unit tests (and the bot run the change needs), then push the branch and `HEAD:main`.
+  Verify with `git fetch origin main; git rev-parse FETCH_HEAD HEAD`. Never push to `main` with a failing check.
 - Push with `git push origin <branch>`, retrying up to 4 times with backoff (2, 4, 8, 16 s). Then verify: `git fetch origin <branch>; git rev-parse FETCH_HEAD HEAD` must print the same hash twice.
 
 ## 5. Report
