@@ -79,6 +79,12 @@ godot --headless --path . --script res://tools/export_sfx.gd -- out all # every 
 | `banner_plant` | a war banner lands and is planted | woody knock into earth, grit, a cloth flap |
 | `banner_break` | you break a war banner | sharp splintering crack, the pole's dry ring, splinters, a late thud as it falls |
 | `flask_smash` | a Torpor sigil or blight flask bursts where it lands | glassy crack, shards tinkling (high rings), a puff of dust |
+| `burrow_rumble` | a burrow's tell starts (the ripple runs toward its spot) | a low rumble swelling and fading, a higher partial, gravel ticking |
+| `burrow_burst` | it bursts up (also, quieter and higher, a mimic unfolding) | a heavy thud from below, earth flung up, grit settling |
+| `rise_crack` | a rise's tell (spines through the floor) | five cracks getting louder over stone grinding, a late wet heave |
+| `hatch_crack` | pods split and the swarm spills out | a wet shell crack, a gush, little scrabbling chirps |
+| `mimic_breath` | a mimic breathing (faint, every 3.5 s within 10 m), and higher as it twitches | a slow hollow inhale, a low swell, a creak |
+| `vent_rattle` | a swarm vent about to spew | a fast rattle building, air hissing up through it, a low swell |
 | `ui_move` | a menu cursor moves | faint snap + short high glass ring and its fifth |
 | `ui_confirm` | a menu pick | soft knock + two crystal notes a fifth apart |
 | `ui_back` | back out of a page | the same glass stepping down a fourth + a breath of air |

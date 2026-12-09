@@ -4,7 +4,11 @@ extends Node3D
 ## 2–3 waves → the gates open when the last wave is down. Rules live in AmbushRoomState.
 ## With `seals = false` and `build_geometry = false` it is a path ambush: an invisible zone on a
 ## corridor where enemies drop in around you without locking anything.
-## Wave entries may pin a spawn with "at" (offset from the room's center), e.g. for bosses.
+## Wave entries may pin a spawn with "at" (offset from the room's center), e.g. for bosses, and
+## say how they arrive with "style" (SpawnStyle, GDD 17 D): "drop" (the default), "burrow" (the
+## first comes up where you stand, the rest around you), "rise" (around you), "swarm" (out of a
+## vent at "at") or "hatch" (pods at "at", there from the start, that crack when the wave comes).
+## `reinforcements` join a wave mid-fight (see below).
 
 signal sealed(room: AmbushRoom)
 signal wave_started(room: AmbushRoom, index: int, total: int)
@@ -32,12 +36,19 @@ var seals: bool = true
 var build_geometry: bool = true
 ## Extra levels for this room's enemies (mini-boss / boss rooms).
 var level_bonus: int = 0
+## Mid-fight reinforcements (GDD 17 D), each once per attempt: {"wave": index it joins, then
+## "after": seconds into that wave, or "down": the share of the wave beaten; "style" (usually
+## "swarm"), "at" (offset from the center: the vent) and "entries" (like a wave's)}.
+var reinforcements: Array = []
 
 var logic: AmbushRoomState
 var _gates: Array[StaticBody3D] = []
-var _pending: int = 0
-## Bumped by reset() so spawns already in flight are dropped.
-var _generation: int = 0
+## Pod clusters waiting for their wave ("w<wave>_<entry>" -> SpawnStyle), and the swarm vents.
+var _nests := {}
+var _vents: Array[Node3D] = []
+var _wave_t := 0.0
+var _wave_size := 0
+var _reinforced := {}
 
 
 func group_name() -> StringName:
@@ -52,6 +63,45 @@ func _ready() -> void:
 		LevelGeometry.room_walls(self, Vector3.ZERO, size, doors, door_width)
 	if seals:
 		_build_gates()
+	add_to_group("ambush_rooms")
+	for r in reinforcements:
+		if r.get("style", "swarm") == "swarm" and r.has("at"):
+			_vents.append(SpawnStyle.vent_prop(self, global_position + r.at))
+	for w in waves:
+		for entry in w:
+			if entry.get("style", "") == "swarm" and entry.has("at"):
+				_vents.append(SpawnStyle.vent_prop(self, global_position + entry.at))
+	_build_nests()
+
+
+## Where its pods and vents stand, in its parent's space (so dressing keeps clear of them).
+func emergence_spots() -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for w in waves:
+		for entry in w:
+			if entry.get("style", "") in ["hatch", "swarm"] and entry.has("at"):
+				out.append(position + entry.at)
+	for r in reinforcements:
+		if r.has("at"):
+			out.append(position + r.at)
+	return out
+
+
+## The room whose group is `group` (an enemy's room_group()), or null.
+static func find(tree: SceneTree, group: StringName) -> AmbushRoom:
+	if group == &"":
+		return null
+	for r in tree.get_nodes_in_group("ambush_rooms"):
+		if r.group_name() == group:
+			return r
+	return null
+
+
+## Keeps a point inside the room, `inset` from its walls.
+func clamp_inside(p: Vector3, inset: float = 1.5) -> Vector3:
+	var c := global_position
+	return Vector3(clampf(p.x, c.x - size.x * 0.5 + inset, c.x + size.x * 0.5 - inset), p.y,
+		clampf(p.z, c.z - size.y * 0.5 + inset, c.z + size.y * 0.5 - inset))
 
 
 func is_sealed() -> bool:
@@ -84,7 +134,18 @@ func alive() -> int:
 	for e in get_tree().get_nodes_in_group(group_name()):
 		if not e.is_queued_for_deletion() and not e.is_dead():
 			n += 1
-	return n + _pending
+	return n + pending()
+
+
+## Enemies still on their way in (a tell running: dropping, burrowing, a vent still spewing).
+func pending() -> int:
+	var n := 0
+	if not is_inside_tree():
+		return 0
+	for s in get_tree().get_nodes_in_group("emerging"):
+		if s.room == group_name():
+			n += s.owed()
+	return n
 
 
 func _physics_process(delta: float) -> void:
@@ -101,11 +162,15 @@ func _physics_process(delta: float) -> void:
 		if logic.occupancy(delta, not _nobody_inside()):
 			reset()   # knocked out through a gate as it shut: don't lock the player out
 			return
+	if logic.state == AmbushRoomState.State.SEALED and logic.wave_index >= 0:
+		_wave_t += delta
+		_check_reinforcements()
 	for ev in logic.tick(delta, alive()):
 		if ev.begins_with("spawn_wave:"):
 			var i := int(ev.get_slice(":", 1))
 			wave_started.emit(self, i, waves.size())
-			_spawn_wave(waves[i])
+			_wave_t = 0.0
+			_spawn_wave(waves[i], i)
 		elif ev == "cleared":
 			_set_gates(false)
 			cleared.emit(self)
@@ -120,31 +185,126 @@ func _player_level() -> int:
 	return lv
 
 
-func _spawn_wave(wave: Array) -> void:
+func _spawn_wave(wave: Array, index: int = -1) -> void:
 	var lv := Difficulty.enemy_level(zone_min, zone_max, _player_level(), mode) + level_bonus
-	var gen := _generation
-	for entry in wave:
-		for i in entry.get("count", 1):
-			var v: int = entry.get("variant", VariantRoller.roll(rng, mode))
-			var aff: int = entry.get("affinity", Affinity.roll(rng, v, mode, affinity_weights))
-			var pos: Vector3 = global_position + entry.at if entry.has("at") else _spawn_point()
-			_pending += 1
-			# Enemies "drop in": a short purple marker, then they appear.
-			var t := AttackTelegraph.circle(get_parent(), pos, 0.9 if not entry.has("at") else 2.0,
-				SPAWN_DELAY + rng.randf() * 0.3, AttackTelegraph.SPAWN)
-			t.landed.connect(func(c, _r): if gen == _generation: _materialize(entry.kind, lv, v, c, aff))
+	var burrowed := 0
+	_wave_size = 0
+	for k in wave.size():
+		var entry: Dictionary = wave[k]
+		var style: String = entry.get("style", "drop")
+		var n: int = entry.get("count", 1)
+		_wave_size += n
+		var nest: SpawnStyle = _nests.get("w%d_%d" % [index, k])
+		if nest and is_instance_valid(nest) and nest.is_waiting():
+			nest.release(_maker(entry, lv), n, group_name())
+			continue
+		if style == "swarm":
+			var vent: Vector3 = global_position + entry.at if entry.has("at") else _spawn_point()
+			SpawnStyle.start(get_parent(), "swarm", vent, _maker(entry, lv), n, group_name())
+			continue
+		for i in n:
+			var pos: Vector3
+			if entry.has("at"):
+				pos = global_position + entry.at
+			elif style == "burrow":
+				pos = _around_player(0.0 if burrowed == 0 else 3.0)
+				burrowed += 1
+			elif style == "rise":
+				pos = _around_player(3.4)
+			else:
+				pos = _spawn_point()
+			var sp := SpawnStyle.start(get_parent(), style, pos, _maker(entry, lv), 1, group_name())
+			sp.extra_tell = rng.randf() * 0.3   # they don't all arrive on the same beat
 
 
-func _materialize(kind: String, lv: int, v: int, at: Vector3, aff: int = 0) -> void:
-	_pending -= 1
+## Builds one of a wave entry's enemies where its emergence says.
+func _maker(entry: Dictionary, lv: int) -> Callable:
+	return func(at: Vector3) -> Enemy:
+		var v: int = entry.get("variant", VariantRoller.roll(rng, mode))
+		var aff: int = entry.get("affinity", Affinity.roll(rng, v, mode, affinity_weights))
+		return _materialize(entry.kind, lv, v, at, aff)
+
+
+func _materialize(kind: String, lv: int, v: int, at: Vector3, aff: int = 0) -> Enemy:
 	var e := SliceContent.make_enemy(kind)
 	e.setup(kind, lv, v, rng.randi() | 1, mode, aff)
 	e.add_to_group(group_name())
 	e.can_leash = not seals   # shut in with you: no giving up (path ambushes still leash)
 	get_parent().add_child(e)
-	e.global_position = Vector3(at.x, 0.1, at.z)
+	e.global_position = Vector3(at.x, maxf(at.y, 0.1), at.z)
 	e.summoned.connect(func(add): enemy_spawned.emit(add))
 	enemy_spawned.emit(e)
+	return e
+
+
+## A point `dist` from the nearest player in the room (where they stand for 0), kept inside it.
+func _around_player(dist: float) -> Vector3:
+	var at := global_position
+	var best := INF
+	for p in get_tree().get_nodes_in_group("players"):
+		if not p.is_dead() and contains(p.global_position) \
+				and p.global_position.distance_to(global_position) < best:
+			best = p.global_position.distance_to(global_position)
+			at = p.global_position
+	if dist <= 0.0:
+		return Vector3(at.x, 0, at.z)
+	var a := rng.randf() * TAU
+	return clamp_inside(Vector3(at.x, 0, at.z) + Vector3(cos(a), 0, sin(a)) * rng.randf_range(dist, dist + 1.0), 1.2)
+
+
+## Pods for the waves that hatch, standing (and pulsing) from the start.
+func _build_nests() -> void:
+	for n in _nests.values():
+		if is_instance_valid(n):
+			n.queue_free()
+	_nests.clear()
+	for w in waves.size():
+		for k in waves[w].size():
+			var entry: Dictionary = waves[w][k]
+			if entry.get("style", "") == "hatch" and entry.has("at"):
+				var at: Vector3 = entry.at
+				_nests["w%d_%d" % [w, k]] = SpawnStyle.lurk(self, "hatch", global_position + at)
+
+
+## Mid-fight reinforcements: each joins its wave once, on a timer or when enough of it is down.
+func _check_reinforcements() -> void:
+	for i in reinforcements.size():
+		var r: Dictionary = reinforcements[i]
+		if _reinforced.has(i) or int(r.get("wave", 0)) != logic.wave_index:
+			continue
+		var left := alive()
+		if left <= 0:
+			continue   # the wave is already over
+		var due := false
+		if r.has("after"):
+			due = _wave_t >= float(r.after)
+		elif r.has("down"):
+			due = _wave_size > 0 and float(_wave_size - left) / _wave_size >= float(r.down)
+		if not due:
+			continue
+		_reinforced[i] = true
+		reinforce(r)
+
+
+## Brings in a reinforcement now ({"style", "at", "entries"}).
+func reinforce(r: Dictionary) -> void:
+	var lv := Difficulty.enemy_level(zone_min, zone_max, _player_level(), mode) + level_bonus
+	var style: String = r.get("style", "swarm")
+	var queue: Array = []
+	for entry in r.entries:
+		for i in entry.get("count", 1):
+			queue.append(entry)
+	if style == "swarm":
+		var vent: Vector3 = global_position + r.at if r.has("at") else _spawn_point()
+		var next := func(at: Vector3) -> Enemy:
+			if queue.is_empty():
+				return null
+			return _maker(queue.pop_front(), lv).call(at)
+		SpawnStyle.start(get_parent(), "swarm", vent, next, queue.size(), group_name())
+	else:
+		for entry in queue:
+			var pos: Vector3 = _around_player(3.0) if style in ["burrow", "rise"] else _spawn_point()
+			SpawnStyle.start(get_parent(), style, pos, _maker(entry, lv), 1, group_name())
 
 
 ## Puts the room back the way it was (after a knock-out): its enemies vanish, the gates open,
@@ -152,8 +312,12 @@ func _materialize(kind: String, lv: int, v: int, at: Vector3, aff: int = 0) -> v
 func reset() -> void:
 	if logic.state == AmbushRoomState.State.CLEARED:
 		return
-	_generation += 1
-	_pending = 0
+	for sp in get_tree().get_nodes_in_group("emerging"):
+		if sp.room == group_name():
+			sp.remove_from_group("emerging")
+			sp.queue_free()
+	_reinforced.clear()
+	_build_nests()
 	for e in get_tree().get_nodes_in_group(group_name()):
 		e.remove_from_group("enemies")
 		e.remove_from_group(group_name())

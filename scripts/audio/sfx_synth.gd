@@ -29,6 +29,9 @@ const SOUNDS := {
 	# The commander (GDD 17 C): an order's drum sting, the rally horn, a banner planted and
 	# broken, a thrown sigil or flask smashing.
 	"war_drum": 0.7, "war_horn": 1.5, "banner_plant": 0.5, "banner_break": 0.75, "flask_smash": 0.45,
+	# Emergence (GDD 17 D): each spawn style's tell or arrival has its own sound.
+	"burrow_rumble": 1.3, "burrow_burst": 0.6, "rise_crack": 1.25, "hatch_crack": 0.6,
+	"mimic_breath": 1.2, "vent_rattle": 1.1,
 }
 ## Surfaces footsteps know (step_<surface>).
 const SURFACES := ["grass", "dirt", "stone", "wood", "sand", "water", "metal"]
@@ -290,6 +293,50 @@ static func render(name: String, variant: int = 0) -> PackedFloat32Array:
 				_ring(buf, rng.randf_range(0.0, 0.12), rng.randf_range(2400.0, 5200.0), rng.randf_range(0.02, 0.06), 0.2)
 			_noise_band(buf, rng, 0.0, j.call(0.1), 2500.0, 7000.0, 0.4)
 			_noise_band(buf, rng, 0.03, j.call(0.2), 0.0, 900.0, 0.25)
+		"burrow_rumble":
+			# Something digging toward you: a low rumble that grows, gravel ticking above it.
+			_swell(buf, 0.0, j.call(0.95, 0.05), 0.55, j.call(42.0), j.call(58.0), 1.0, 0.9)
+			_swell(buf, 0.0, j.call(0.95, 0.05), 0.5, j.call(84.0), j.call(110.0), 1.0, 0.35)
+			_noise_band(buf, rng, 0.0, j.call(0.6), 0.0, 260.0, 0.3)
+			_grains(buf, rng, 0.1, j.call(0.7), 26, j.call(1100.0), 0.25)
+		"burrow_burst":
+			# It breaks the surface: a heavy thud from below, earth and stones flung up, a spray of
+			# grit settling.
+			_transient(buf, rng, j.call(0.006), 900.0, 0.7)
+			_thump(buf, j.call(120.0), j.call(40.0), j.call(0.16), 1.0)
+			_noise_band(buf, rng, 0.0, j.call(0.14), 0.0, 700.0, 0.6)
+			_grains(buf, rng, 0.03, j.call(0.45), 34, j.call(2200.0), 0.4)
+		"rise_crack":
+			# Something climbing out of the floor: slow cracking, stone grinding, a wet heave.
+			for k in 5:
+				var at: float = 0.12 + k * j.call(0.16, 0.25)
+				_noise_band(buf, rng, at, j.call(0.05), 600.0, 2600.0, 0.3 + 0.08 * k)
+				_ring(buf, at, j.call(180.0 + 40.0 * k, 0.1), 0.04, 0.2)
+			_sweep_noise(buf, rng, j.call(120.0), j.call(500.0), 0.25)
+			_thump_at(buf, j.call(0.8, 0.06), j.call(90.0), 45.0, j.call(0.12), 0.6)
+		"hatch_crack":
+			# A pod splitting: a wet shell crack, a gush, little scrabbling feet.
+			_transient(buf, rng, j.call(0.004), 3000.0, 0.8)
+			_modal(buf, j.call(620.0, 0.08), [1.0, 2.1, 3.3], [0.03, 0.02, 0.015], [0.35, 0.2, 0.1])
+			_noise_band(buf, rng, 0.01, j.call(0.18), 300.0, 1800.0, 0.5)
+			for k in 4:
+				_chirp(buf, rng.randf_range(0.02, 0.2), rng.randf_range(300.0, 500.0), rng.randf_range(700.0, 1100.0), 0.04, 0.15)
+			_grains(buf, rng, 0.15, j.call(0.4), 18, j.call(3000.0), 0.2)
+		"mimic_breath":
+			# A prop that should be still, breathing: a slow, hollow inhale and a creak. Played
+			# quietly: you hear it only when you listen.
+			_sweep_air(buf, rng, 0.0, j.call(0.9, 0.06), j.call(250.0), j.call(700.0), 0.5)
+			_swell(buf, 0.1, j.call(0.8), 0.5, j.call(70.0), j.call(64.0), 1.0, 0.25)
+			_ring(buf, j.call(0.5, 0.1), j.call(240.0, 0.1), 0.12, 0.12)
+			_chirp(buf, j.call(0.6, 0.05), j.call(320.0), j.call(260.0), 0.25, 0.25)
+		"vent_rattle":
+			# A vent about to spew: a fast metallic-stone rattle building, air hissing through.
+			var len: float = j.call(0.8, 0.05)
+			for k in 18:
+				var at: float = len * pow(float(k) / 18.0, 0.8)
+				_noise_band(buf, rng, at, 0.02, 1200.0, 4200.0, 0.2 + 0.25 * k / 18.0)
+			_sweep_air(buf, rng, 0.0, len, j.call(600.0), j.call(2400.0), 0.25)
+			_swell(buf, 0.0, len, 0.9, j.call(70.0), j.call(95.0), 1.0, 0.3)
 		"ui_move":
 			# The cursor ticking over a glass shard: a faint snap and a short high ring.
 			var f: float = j.call(2100.0, 0.06)

@@ -63,6 +63,10 @@ Each time you set out from camp, the field rolls its events: `EVENTS_PER_TRIP` (
 | Lost traveller | A traveller who's lost their way; talk to them for 2 HP Disk α and 1 MP Disk α (once) |
 | Elite pack | A pack led by an **Elite** one level up (it wakes from 9 m); the field's `event_pack()` |
 | Rockslide | Rocks crash down and enemies drop in around you in two waves (no gates); the field's `event_ambush()` |
+| Burrow ambush | Step 36: the ground trembles; step onto the spot and diggers burrow up, the first under your feet (a ripple, then a red circle: move); the field's `event_burrow()` |
+
+Trip zones (`z` on the field's map, step 36) are always there: step on one and its `trip_waves` come
+out of the ground (spawn styles, GDD 17 D). Saltmere's is on the lake path.
 
 The tests and screenshot tools can force the roll (`FieldArea.forced_events`).
 

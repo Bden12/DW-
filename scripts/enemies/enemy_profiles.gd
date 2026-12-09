@@ -69,7 +69,10 @@ const DATA := {
 		"throw_time": 0.6, "flight": 0.45,
 		"banner_cd": 16.0, "banner_radius": 5.0, "banner_time": 10.0,
 		"sigil_radius": 4.0, "sigil_time": 6.0, "flask_radius": 3.0, "flask_time": 6.0,
-		"order_tell": 0.8, "horn_hp": 0.4, "horn_time": 1.2},
+		"order_tell": 0.8, "horn_hp": 0.4, "horn_time": 1.2,
+		# The horn calls one reinforcement wave that emerges (GDD 17 D): diggers burrow up
+		# round the squad.
+		"horn_call": [{"kind": "Gristlehop", "count": 2, "style": "burrow"}]},
 	"Sluiceguard": {"pattern": "brute", "sight": 10.0, "cone": 140.0, "hearing": 8.0, "notice": 0.5,
 		"leash": 0.0, "turn": 3.0, "ring": 4.0,
 		"reach": 2.4, "windup": 0.6, "recover": 0.8,

@@ -256,8 +256,8 @@ warband`).*
   and ends the field at once. Then a **Torpor sigil** (4 m, 6 s: Numb, and a Chill stack a second)
   and a **blight flask** (3 m, 6 s: its affinity's field, or Weaken dust) by turns.
 - **Rally horn:** below 40% HP, once: a 1.2 s held tell (`wc_horn`, `war_horn`), then the squad and
-  the commander heal 15% and the squad is Rallied. The reinforcement wave it also calls comes with
-  emergence (step 36).
+  the commander heal 15% and the squad is Rallied, and it calls a reinforcement wave that emerges
+  (step 36: two Gristlehops burrow up round the squad; see [As built (step 36)](#as-built-step-36)).
 - **Squad** (`scripts/enemies/squad.gd`): the commander musters every enemy in its ambush room, or
   (a field pack) those within 7 m, once a second (so drop-in waves join as they land). Orders:
   `Squad.choose_order` reads the situation (`Squad.situation`); a 0.8 s held gesture (`wc_order`),
@@ -310,6 +310,50 @@ ambushes in the Spire's corridors, a mimic chest in one Spire branch.
 
 Code home: `scripts/enemies/spawn_style.gd` (`SpawnStyle`: the tell, the emerge animation,
 the punish window), called by `AmbushRoom`, `FieldArea` events and the commander.
+
+### As built (step 36)
+![Emergence tells](../screenshots/s36-emergence.png)
+
+*Every spawn style's tell, frozen part-way round the player: a burrow's ripple and cracked red
+circle (front left), spines rising in a red circle (front right), a vent glowing (back), pods (left),
+a mimic chest (right) and a Mirebulb part-way out of the ground (`screenshot_field emerge`).*
+
+- **`SpawnStyle`** (`scripts/enemies/spawn_style.gd`, a node per emergence): `start()` runs a tell
+  now; `lurk()` leaves something waiting (pods, a mimic). Tells (all at least 0.6 s) and punish
+  windows (`Enemy.emerge`: the new `EMERGE` state, hittable but unable to act, with the generic
+  `emerge` keyed action and the body coming up out of the ground or growing out of a pod or vent):
+
+  | Style | Tell | Sound | Punish |
+  |---|---|---|---|
+  | drop | purple circle 0.8 s (+ up to 0.3 s so a wave doesn't land on one beat) | — | none (lands ready, as before) |
+  | burrow | three mounds of earth run in (0.4 s), then a cracked red circle fills 0.8 s; bursts up and bumps anyone on it aside (4% max HP, a shove) | `burrow_rumble`, `burrow_burst` | 0.55 s |
+  | rise | red circle 1.0 s, bone spines push up through it | `rise_crack` | 0.8 s (climbs out slowly) |
+  | hatch | pods pulse (faster from 9 m in), then shake 0.9 s and crack; the swarm spills round them | `hatch_crack` | 0.5 s |
+  | unfold | a chest that breathes (a faint `mimic_breath` every 3.5 s within 10 m); within 2.4 m it twitches 1.0 s, then unfolds; the enemy drops what the chest held (`loot`) | `mimic_breath` | 0.7 s |
+  | swarm | a vent in the floor (`vent_prop`) rattles and glows 0.9 s, then lets one out every 0.3 s | `vent_rattle` | 0.5 s each |
+
+  Each comes out at a free spot within 1 m of its spot (never within 0.9 m of a player), on the
+  field's ground (`height_at`). While a tell runs the node is in the `emerging` group and
+  `AmbushRoom.alive()` counts what it still owes its room (`pending()`), so waves wait for it;
+  a room reset frees them (and rebuilds its pods).
+- **AmbushRoom:** wave entries take `"style"`: burrow (the first comes up where you stand, the rest
+  3–4 m round you, inside the room), rise (3.4–4.4 m round you), swarm (out of the vent at `"at"`),
+  hatch (pods at `"at"`, standing and pulsing from the start, released when their wave comes).
+  `reinforcements`: `{"wave", "after": s | "down": share, "style", "at", "entries"}` join their wave
+  once per attempt, only while it is still being fought.
+- **The horn** (`Enemy.call_reinforcements`, profile `horn_call`): two Gristlehops burrow up 2–3.5 m
+  round the squad's middle (inside its room; on open ground in the field, `FieldArea.open_at`), join
+  the room's wave and the squad. If the commander dies during their tell they never come.
+- **Saltmere:** a trip zone (`z`, a new text-map marker: `FieldArea._trip`) on the lake path: step
+  on it and two Mirebulbs rise while a Gristlehop burrows up. A fifth event spot by the portal home
+  and a fifth event kind, the **burrow ambush** (a Rustcarapace and a Gristlehop burrow up under the
+  track; `event_burrow()`).
+- **Drowned Spire:** the three path ambushes burrow and rise (Stormwings still drop in); Ambush B's
+  second wave, half beaten, brings two Gristlehops out of a vent in its corner; the side room is a
+  nest (its second wave hatches from pods in the corner).
+- **Not yet:** the mimic chest in a Spire branch waits for the Tidepot (step 40): `unfold` is built
+  and tested (a chest-shaped prop for now). Ambush waves and field events don't roll commanders
+  yet (step 41).
 
 ## E. Attack patterns worth reading
 Each kind keeps its identity but learns **rhythm**: strings, follow-ups and pack combos, so a fight
@@ -413,7 +457,7 @@ phase 1 numbering.
 | **33** ✓ | **Status and field foundation** (A): stat debuffs, stacks, enemy buffs, resistance cuts duration, HUD icons, `FieldEffect`, the telegraph budget, Purge disk | Everything else applies statuses or places fields | enemy-kind (for the budget), sfx (status sounds) |
 | **34** ✓ | **Elemental affinities** (B) on the five existing kinds, built ([above](#as-built-step-34)): roll, data, tint and rim, particles, flaming weapons and claws, nameplates, rewards, resistance-leaning drops | Fast, visible payoff: the cast feels bigger at once, using only step 33 | enemy-kind, creature-animation (weapon trails), sfx |
 | **35** ✓ | **The commander** (C), built ([above](#as-built-step-35)): Warcaller model, moves, banner and sigils, orders, squad logic, Broken state; one warband in the field and one in the Spire | The biggest change to how fights feel; needs fields and statuses | creature-model, creature-animation, enemy-kind, sfx |
-| **36** | **Emergence** (D): `SpawnStyle` (burrow, rise, hatch, unfold, swarm-out), trip-zone marker, burrow ambush field event, mid-fight reinforcements, the Warcaller's horn | New enemies in step 38 depend on it; the commander's horn uses it | enemy-kind, field-area, dungeon |
+| **36** ✓ | **Emergence** (D), built ([above](#as-built-step-36)): `SpawnStyle` (burrow, rise, hatch, unfold, swarm-out), trip-zone marker, burrow ambush field event, mid-fight reinforcements, the Warcaller's horn | New enemies in step 38 depend on it; the commander's horn uses it | enemy-kind, field-area, dungeon |
 | **37** | **Attack-pattern pass** (E) on the existing five: strings, one new move each, pack combos | Makes the existing cast interesting before adding more; the new kinds are built to the same standard | enemy-kind, creature-animation |
 | **38** | **Siltmaw** and **Reedlash** (burrow and rooted plant) | Show off emergence | creature-model, enemy-kind |
 | **39** | **Brinecrab Sentinel** and **Gullrake** (guard brute and swarm) | Fill the brute and swarm roles; swarms stress performance, so check the frame rate | creature-model, enemy-kind |

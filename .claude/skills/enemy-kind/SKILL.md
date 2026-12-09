@@ -36,6 +36,15 @@ Design rules: GDD 08 (Behaviour), and `docs/art/README.md` §7 Enemy moves. Ever
 - A taller-than-usual kind sets `"height"` in its data, so its capsule, nameplate and marks sit right.
 - Staged screenshots under the software renderer run at a few fps: set timed things up close to the shot frame, or they will have run out.
 
+## Emergence (step 36)
+- How a kind arrives is a wave entry's `"style"` (`SpawnStyle`): burrow for diggers, rise for
+  swamp/crypt kinds, hatch or swarm for small swarmers, unfold for mimics. A new style needs a tell
+  of at least 0.6 s, its own sound (sfx skill), a 0.5–0.8 s punish window and a case in
+  `Enemy.emerge`; test it in the style of `tests/unit/test_step36.gd` (drive `_process` by hand).
+- A kind that calls help mid-fight (like the horn's `horn_call`) builds its adds with a maker that
+  doesn't need the caller to survive, emits `summoned` so the scene tracks them, and sets `by` so the
+  call fizzles if the caller dies during the tell.
+
 ## Rules worth repeating
 - Red means danger: tells and telegraph shapes are red. Blue is safe or friendly.
 - A hit wakes a sentry at once; waking one wakes its pack. Leash resets it home (it heals), but hitting it on the way turns it back.

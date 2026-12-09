@@ -26,6 +26,8 @@ Model to copy: `scripts/world/saltmere_flats.gd` (a subclass of `scripts/world/f
   - `w` waystone
   - `N` NPC
   - `e` event spot
+  - `z` trip zone (step 36): step on it and the subclass's waves come out of the ground (`_trip`,
+    wave entries with a spawn `"style"`, GDD 17 D); keep it on the track
   - `C` the portal home: FieldArea puts a `RealmPortal` (home) there and `arrival_point()` just north of it; the south edge is closed. The camp is a separate area (`FrontierCamp`), never loaded with the field
   - add the region to `TestArena.REGIONS` so the camp's Realm Portal lists it (regions only: dungeons are reached on foot from the field)
   - `E` the dungeon gate: rock closes the north edge; `_gate()` puts a `DungeonDoor` in the cliff
@@ -37,7 +39,9 @@ Model to copy: `scripts/world/saltmere_flats.gd` (a subclass of `scripts/world/f
 - **A winding route**, walked in order: each leg is a meadow with its own pack, bloom and side pocket, and ridges stop shortcuts. Expect 110+ cells from the portal home to the gate.
 - **A track** from the portal home to the dungeon gate, with branches to chests, blooms and packs.
 - **Something to cross:** a river and/or chasms on trestle bridges, with no other way over.
-- **Random field events** at `e` spots (`_roll_events`; each trip rolls what happens).
+- **Random field events** at `e` spots (`_roll_events`; each trip rolls what happens), including a
+  burrow ambush (`event_burrow()`), and at least one trip zone (`z`) where something emerges.
+  Emergence spots use `open_at` so nothing comes out of rock or water.
 - **Packs of 2–3** that wake together (`_pack`).
 - **A drop-in ambush** in a narrow pass.
 - **Chests** (`_chest`), **aether blooms** (`_bloom`, 15–20 shards) and **an NPC** (`_npc`) near the start.

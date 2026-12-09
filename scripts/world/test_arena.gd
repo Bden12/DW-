@@ -387,7 +387,7 @@ func build_field() -> void:
 	field.chest_opened.connect(_on_chest_opened)
 	field.room_sealed.connect(_on_room_sealed)
 	field.room_cleared.connect(_on_room_cleared)
-	for t in field.triggers + field.event_triggers:
+	for t in field.triggers + field.event_triggers + field.trip_zones:
 		t.wave_started.connect(_on_wave_started)
 	field.field_event.connect(func(_k, text, _at): hud.message(text, 6.0))
 	field.bloom_harvested.connect(func(b, _p, n): _drop_currency(b.global_position + Vector3(0, 0.5, 0.8), n, 0))

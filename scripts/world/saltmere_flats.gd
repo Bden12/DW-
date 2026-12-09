@@ -11,8 +11,10 @@ extends FieldArea
 ##   bank (a pocket with a chest, a bloom, a pack), over a second chasm bridge (a pack), past the
 ##   lake (a bloom) → north and east through a narrow pass where Stormwings drop off the cliffs →
 ##   the Spire's gate: two old towers, ruined columns and the waystone.
-## Four event spots along the way roll something different each trip (a shard meteor, a lost
-## traveller, an Elite-led pack, a rockslide ambush; three of the four spots each time).
+## Five event spots along the way roll something different each trip (a shard meteor, a lost
+## traveller, an Elite-led pack, a rockslide ambush, a burrow ambush; three of the five spots
+## each time). A trip zone on the lake path (z) is always there: step on it and Mirebulbs rise
+## out of the mire while a Gristlehop burrows up (GDD 17 D).
 ## Packs and chests come back each time you set out from camp. The Spire is through the gate: a
 ## door cut into the cliff between the towers, which asks before it takes you in.
 ## The map's south edge is closed: the portal home at C is the way back to camp.
@@ -28,7 +30,7 @@ const MAP := [
 	"##################.,,,...r...################",
 	"##########.........,........T################",
 	"##########..,,,a,,,,..#######################",
-	"##########..,.........#######################",
+	"##########..z.........#######################",
 	"##########..,..#################.......######",
 	"####ssssss.e,..#################....$..######",
 	"####s~~~~s..,T.#######vv########.......######",
@@ -57,7 +59,7 @@ const MAP := [
 	"####.........vv..r....,....##################",
 	"#####........vv.......,.T####################",
 	"######......#vv#####..,..####################",
-	"######..$...#vv#####..,..####################",
+	"######..$...#vv#####..e..####################",
 	"######......#########.,.#####################",
 	"#####################.,N#####################",
 	"#####################.,.#####################",
@@ -81,6 +83,9 @@ const PACKS := [
 	["Gristlehop", "Gristlehop"],
 	["Mirebulb", "Gristlehop"],
 ]
+## The trip zone by the lake (z): what comes out of the ground when you step on it.
+const TRIP_WAVES := [[{"kind": "Mirebulb", "count": 2, "style": "rise"},
+	{"kind": "Gristlehop", "count": 1, "style": "burrow"}]]
 const PASS_AMBUSH := [[{"kind": "Stormwing", "count": 2}, {"kind": "Gristlehop", "count": 1}]]
 const SCOUT_LINES: Array[String] = [
 	"Scout Tamsin: The Drowned Spire's up north, but the valley winds: west, up past the marsh, east along the river, over the bridge and back. Follow the track.",
@@ -141,6 +146,9 @@ func _populate() -> void:
 	for i in gs.size():
 		_bloom(layout.center_v(gs[i]), shards[i % shards.size()])
 	_trigger(&"pass", layout.find("a")[0], PASS_AMBUSH)
+	var zs := layout.find("z")
+	for i in zs.size():
+		_trip(StringName("trip%d" % i), zs[i], TRIP_WAVES)
 	_npc(layout.center_v(layout.find("N")[0]) + Vector3(0.5, 0, 0), "Scout Tamsin", Color(0.62, 0.55, 0.4), SCOUT_LINES)
 	waystone = Waystone.new()
 	waystone.stone_id = WAYSTONE_ID
@@ -222,7 +230,8 @@ func return_point() -> Vector3:
 	return layout.center_v(layout.find("E")[0]) + Vector3(0, 0.1, 4.5)
 
 
-## The Elite event's pack (its leader is the Elite) and the rockslide's waves.
+## The Elite event's pack (its leader is the Elite), the rockslide's waves and the burrow
+## ambush's (Rustcarapaces are crabs: they dig).
 func event_pack() -> Array:
 	return ["Rustcarapace", "Gristlehop", "Gristlehop"]
 
@@ -232,12 +241,16 @@ func event_ambush() -> Array:
 		[{"kind": "Gristlehop", "count": 2}]]
 
 
+func event_burrow() -> Array:
+	return [[{"kind": "Rustcarapace", "count": 1, "style": "burrow"}, {"kind": "Gristlehop", "count": 1, "style": "burrow"}]]
+
+
 ## Where the bot (and a thorough player) goes, in order along the winding valley: the Scout,
 ## the first meadow (pack, chasm bridge, bloom, the nook's chest), the marsh (event, bloom,
 ## pack, chest), the river's south bank (pack, bloom, event, the pocket's pack and chest), over
 ## the river bridge to the north bank (the pocket's chest, a bloom, a pack), over the chasm
-## bridge (event, pack, the lake's bloom), the event by the lake path, then the pass, the
-## waystone and the gate. Walk between them with nav_path(); "event" stops at an event spot.
+## bridge (event, pack, the lake's bloom), the event by the lake path and its trip zone, then
+## the pass, the waystone and the gate (the fifth event spot is by the portal home, first). Walk between them with nav_path(); "event" stops at an event spot.
 func route() -> Array:
 	var l := layout
 	var packs := l.find("p")
@@ -248,6 +261,7 @@ func route() -> Array:
 	var front := Vector3(0, 0, 1.6)
 	return [
 		{"at": l.center_v(l.find("N")[0]) + Vector3(-1.2, 0, 0.6), "action": "talk"},
+		{"at": l.center_v(es[4]), "action": "event"},
 		{"at": l.center_v(packs[5]), "action": "pack"},
 		{"at": l.center_v(gs[4]) + west, "action": "bloom"},
 		{"at": l.center_v(cs[3]) + front, "action": "chests"},
@@ -267,6 +281,7 @@ func route() -> Array:
 		{"at": l.center_v(packs[0]), "action": "pack"},
 		{"at": l.center_v(gs[0]) + west, "action": "bloom"},
 		{"at": l.center_v(es[0]), "action": "event"},
+		{"at": l.center_v(l.find("z")[0]), "action": "trip"},
 		{"at": l.center_v(l.find("a")[0])},
 		{"at": waystone.position + Vector3(0, 0, 2.2), "action": "waystone"},
 		{"at": l.center_v(l.find("E")[0]), "action": "gate"},

@@ -11,7 +11,9 @@ extends Node3D
 ##   '=' bridge   'T' a grove of trees (blocked)   'v' a chasm (a deep ravine, blocked: cross it
 ##   on a bridge)
 ##   markers (on meadow unless the subclass says otherwise): r ruined column, p roaming pack,
-##   a path ambush, $ chest, g aether bloom, w waystone, N someone to talk to, e an event spot
+##   a path ambush, z a trip zone (step on it and something comes out of the ground: the
+##   subclass's trip_waves, with spawn styles, GDD 17 D), $ chest, g aether bloom, w waystone,
+##   N someone to talk to, e an event spot
 ##   (random events: each trip out of camp rolls what, if anything, happens at each one),
 ##   C the portal home (where the camp's Realm Portal sets you down; the map's south edge is
 ##   closed), E the dungeon gate (the dungeon is elsewhere: rock closes the north edge and the
@@ -72,6 +74,8 @@ var forced_events: Array = []
 var event_enemies: Array[Enemy] = []
 var event_blooms: Array[AetherBloom] = []
 var event_triggers: Array[AmbushRoom] = []
+## The trip zones (z), in reading order.
+var trip_zones: Array[AmbushRoom] = []
 ## How close a player comes before an event starts.
 const EVENT_RANGE := 14.0
 ## How many spots get an event on a trip (the rest stay quiet).
@@ -281,7 +285,7 @@ func _on_track(c: int, r: int) -> bool:
 	var ch := layout.at(c, r)
 	if cell_class(ch) == CLASS_TRACK or ch == "=":
 		return true
-	if not "pae".contains(ch) or ch == "":
+	if not "paez".contains(ch) or ch == "":
 		return false
 	var n := 0
 	for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
@@ -933,6 +937,23 @@ func _trigger(id: StringName, cell: Vector2i, waves: Array) -> AmbushRoom:
 	return r
 
 
+## A trip zone (z): one cell of track that springs an emergence when you step on it.
+func _trip(id: StringName, cell: Vector2i, waves: Array) -> AmbushRoom:
+	var r := _trigger(id, cell, waves)
+	r.size = Vector2(8, 8)
+	triggers.erase(r)
+	trip_zones.append(r)
+	return r
+
+
+## Whether a point is ground something can stand on (not rock, water or a grove).
+func open_at(p: Vector3) -> bool:
+	if layout == null:
+		return true
+	var c := layout.cell_of(p)
+	return walkable(c.x, c.y) and layout.at(c.x, c.y) != "~"
+
+
 func _bloom(at: Vector3, shards: int) -> AetherBloom:
 	var b := AetherBloom.new()
 	b.position = at
@@ -959,7 +980,7 @@ func _npc(at: Vector3, who: String, color: Color, lines: Array[String]) -> Npc:
 
 ## Subclasses: the event kinds this field can roll, and the details of each (see _set_up_event).
 func event_kinds() -> Array:
-	return [&"meteor", &"traveler", &"elite", &"rockslide"]
+	return [&"meteor", &"traveler", &"elite", &"rockslide", &"burrow"]
 
 
 ## Picks this trip's events: EVENTS_PER_TRIP of the 'e' spots, each a different kind.
@@ -1028,7 +1049,15 @@ func _set_up_event(ev: Dictionary) -> void:
 			var r := _trigger(StringName("event_%d_%d" % [ev.cell.x, ev.cell.y]), ev.cell, event_ambush())
 			triggers.erase(r)
 			event_triggers.append(r)
+			ev["node"] = r
 			ev.text = "Rocks clatter down the slope... it's an ambush!"
+		&"burrow":
+			# A burrow ambush (GDD 17 D): step onto the spot and diggers come up under you.
+			var r := _trigger(StringName("event_%d_%d" % [ev.cell.x, ev.cell.y]), ev.cell, event_burrow())
+			triggers.erase(r)
+			event_triggers.append(r)
+			ev["node"] = r
+			ev.text = "The ground trembles under the track... something is digging."
 
 
 ## Subclasses: the Elite event's pack (the first is the Elite) and the rockslide's waves (in
@@ -1039,6 +1068,11 @@ func event_pack() -> Array:
 
 func event_ambush() -> Array:
 	return [[{"kind": "Gristlehop", "count": 2}]]
+
+
+## The burrow ambush's waves (styled "burrow": the first comes up where you stand).
+func event_burrow() -> Array:
+	return [[{"kind": "Gristlehop", "count": 2, "style": "burrow"}]]
 
 
 ## The traveller's thanks: a couple of disks, once.

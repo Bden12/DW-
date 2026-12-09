@@ -89,6 +89,12 @@ func _process(_delta: float) -> bool:
 				at = l.center(30, 21)
 				arena.rig.distance = 15.0
 				_warband(f, at)
+			"emerge":
+				at = l.center(25, 21)
+				arena.rig.distance = 13.0
+				for e in f.pack_enemies + f.event_enemies:
+					if is_instance_valid(e) and e.global_position.distance_to(at) < 45.0:
+						e.queue_free()
 			"guard", "parry":
 				at = l.center(20, 21) + Vector3(-2.5, 0, 0.5)
 				arena.rig.distance = 9.0
@@ -130,6 +136,8 @@ func _process(_delta: float) -> bool:
 		return _guard(player, f)
 	if view == "warband" and frames == 58:   # late: the software renderer's frames are long
 		_warband_act(player)
+	if view == "emerge" and frames == 60:
+		_emerge_act(f, player)
 	var wait := 150 if view in ["pass", "meteor"] else 75
 	if frames == wait:
 		root.get_viewport().get_texture().get_image().save_png(out_path)
@@ -191,6 +199,34 @@ func _warband_act(player: PlayerController) -> void:
 	_wb._thrown_landed(_wb.squad.middle(), "banner")
 	_wb._thrown_landed(player.global_position + Vector3(-2.6, 0, 1.6), "sigil")
 	_wb.animate("wc_order", 3.0)
+
+
+## Step 36: every spawn style's tell, frozen part-way, round the player: a burrow's ripple and
+## cracked circle (front left), spines rising (front right), a vent glowing (back), pods (left), a
+## breathing mimic chest (right), and a Mirebulb half out of the ground.
+func _emerge_act(f: SaltmereFlats, player: PlayerController) -> void:
+	var at := player.global_position
+	var b := SpawnStyle.start(f, "burrow", at + Vector3(-3.0, 0, -2.6), Callable())
+	var r := SpawnStyle.start(f, "rise", at + Vector3(3.0, 0, -2.6), Callable())
+	SpawnStyle.vent_prop(f, at + Vector3(0, 0, -6.0))
+	var s := SpawnStyle.start(f, "swarm", at + Vector3(0, 0, -6.0), Callable())
+	SpawnStyle.lurk(f, "hatch", at + Vector3(-4.6, 0, 0.6))
+	var m := SpawnStyle.lurk(f, "unfold", at + Vector3(4.6, 0, 0.6))
+	m.rotation.y = PI
+	for pair in [[b, 0.55], [r, 0.7], [s, 0.75]]:
+		var sp: SpawnStyle = pair[0]
+		sp.set_process(false)
+		sp._t = pair[1] * sp.tell_time()
+		sp._show_tell(pair[1])
+	var e := Enemy.new()
+	e.setup("Mirebulb", 5, Enums.Variant.NORMAL, 41)
+	e.make_sentry(0.0, 0.01)
+	f.add_child(e)
+	e.global_position = at + Vector3(1.0, 0.1, -4.2)
+	e.rotation.y = PI
+	e.animate("emerge", 3.0)
+	var n: Node3D = e.model if e.model else e.body_mesh
+	n.position.y -= e.body_top * 0.4   # part-way out (as Enemy.emerge's rise would have it)
 
 
 ## Swing at one of the pack, held in front of the player on open grass; save the frame a few

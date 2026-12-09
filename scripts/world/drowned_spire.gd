@@ -220,13 +220,17 @@ func _build() -> void:
 		_build_hidden_room()
 
 	# East: Ambush B, the side ambush to its north, and the lever room past it.
+	# Step 36 (GDD 17 D): when half of B's second wave is down, a vent in its corner rattles
+	# and lets out two Gristlehops (mid-fight reinforcements).
 	var b := _ambush("B", &"b", [
 		[{"kind": "Stormwing", "count": 2}, {"kind": "Gristlehop", "count": 2}, {"kind": "Hexlantern", "count": 1}],
 		[{"kind": "Rustcarapace", "count": 2}, {"kind": "Mirebulb", "count": 2}],
-	])
+	], "room", [{"wave": 1, "down": 0.5, "style": "swarm", "at": Vector3(6, 0, -6),
+		"entries": [{"kind": "Gristlehop", "count": 2}]}])
+	# The side room is a nest: pods in its corner pulse from the start and hatch its second wave.
 	var side := _ambush("D", &"side", [
 		[{"kind": "Gristlehop", "count": 2}, {"kind": "Hexlantern", "count": 1}, {"kind": "Mirebulb", "count": 1}],
-		[{"kind": "Rustcarapace", "count": 1}, {"kind": "Stormwing", "count": 2}],
+		[{"kind": "Rustcarapace", "count": 1}, {"kind": "Gristlehop", "count": 3, "style": "hatch", "at": Vector3(5, 0, -5)}],
 	])
 	_chest(layout.room_center("D") + Vector3(-6, 0, -6), "chest")
 	var lever_room := _plain("o")
@@ -253,10 +257,13 @@ func _build() -> void:
 	key_door.has_key = func(): return run.has_key(&"spire_key")
 	add_child(key_door)
 	key_door.used.connect(func(_p): door_opened.emit())
+	# The path ambushes come out of the floor (GDD 17 D): Gristlehops burrow up (the first where
+	# you stand), Mirebulbs rise out of the flooded stone; Stormwings still drop in.
 	var path_waves := [
-		[{"kind": "Gristlehop", "count": 2}, {"kind": "Stormwing", "count": 1}],
-		[{"kind": "Gristlehop", "count": 2}, {"kind": "Stormwing", "count": 1}],
-		[{"kind": "Rustcarapace", "count": 1}, {"kind": "Mirebulb", "count": 2}],
+		[{"kind": "Gristlehop", "count": 2, "style": "burrow"}, {"kind": "Stormwing", "count": 1}],
+		[{"kind": "Mirebulb", "count": 1, "style": "rise"}, {"kind": "Gristlehop", "count": 1, "style": "burrow"},
+			{"kind": "Stormwing", "count": 1}],
+		[{"kind": "Rustcarapace", "count": 1, "style": "burrow"}, {"kind": "Mirebulb", "count": 2, "style": "rise"}],
 	]
 	for i in path_waves.size():
 		var cell: Vector2i = layout.find(str(i + 1))[0]
@@ -311,6 +318,8 @@ func _keep_clear() -> Array[Vector3]:
 		out.append(w.position)
 	for t in triggers:
 		out.append(t.position)
+	for r in rooms:
+		out.append_array(r.emergence_spots())
 	out.append(layout.room_center("L"))
 	out.append(exit_door.position)
 	return out
@@ -606,8 +615,10 @@ var _extra_index := 0
 
 
 ## A sealing ambush room on the map's room letter `ch` (its walls come from the map).
-func _ambush(ch: String, id: StringName, waves: Array, map_kind: String = "room") -> AmbushRoom:
+func _ambush(ch: String, id: StringName, waves: Array, map_kind: String = "room",
+		reinforcements: Array = []) -> AmbushRoom:
 	var r := AmbushRoom.new()
+	r.reinforcements = reinforcements
 	r.room_id = id
 	r.size = layout.room_size(ch)
 	r.doors = layout.room_doors(ch)

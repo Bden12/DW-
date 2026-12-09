@@ -79,6 +79,9 @@ var waves_in_run := 0
 var field_waves := 0
 var field_events_seen: Array = []
 var field_events_done := false
+## Emergences seen (GDD 17 D), as "<zone>:<style>".
+var emergence_seen := {}
+var trip_sprung := false
 var dungeon_hazard_hits := 0
 var secrets_found := 0
 var trial_result := ""
@@ -205,8 +208,8 @@ func _initialize() -> void:
 	SaveService.erase(SMOKE_SAVE)
 	arena = load("res://scenes/test_arena.tscn").instantiate()
 	arena.save_path = SMOKE_SAVE
-	# Every event spot gets an event, in a fixed order, so the bot meets all four kinds.
-	arena.forced_field_events = [&"meteor", &"elite", &"rockslide", &"traveler"]
+	# Every event spot gets an event, in a fixed order, so the bot meets all five kinds.
+	arena.forced_field_events = [&"meteor", &"elite", &"rockslide", &"traveler", &"burrow"]
 	root.add_child(arena)
 	# SMOKE_START=<phase> skips ahead (for debugging one phase).
 	if OS.get_environment("SMOKE_START") != "":
@@ -221,6 +224,9 @@ func _process(delta: float) -> bool:
 	var player: PlayerController = arena.player
 	if frames == 2:
 		player.damaged.connect(_on_player_damaged)
+	for sp in arena.get_tree().get_nodes_in_group("emerging"):
+		if not sp.is_waiting():
+			emergence_seen["%s:%s" % [arena.zone, sp.style]] = true
 	if immortal:
 		player.max_hp = 1.0e9
 		player.hp = 1.0e9
@@ -260,7 +266,7 @@ func _process(delta: float) -> bool:
 				" phys ", e.is_physics_processing())
 		if is_instance_valid(arena.dungeon):
 			for r in arena.dungeon.rooms + arena.dungeon.triggers:
-				print("  room ", r.room_id, " state ", r.logic.state, " alive ", r.alive(), " pending ", r._pending)
+				print("  room ", r.room_id, " state ", r.logic.state, " alive ", r.alive(), " pending ", r.pending())
 			print("  route ", _route[_wp] if _wp < _route.size() else "end", " portal ", arena.dungeon.portal != null)
 			print("  nav ", _nav, " detour ", _detour, " velocity ", player.velocity, " item ", _nearest_item(player, 16.0))
 		_report()
@@ -394,16 +400,18 @@ func _field_phase(player: PlayerController) -> void:
 		_field_packs_down = f.pack_enemies.filter(func(e): return not is_instance_valid(e) or e.is_dead()).size()
 		_field_packs_total = f.pack_enemies.size()
 		field_waves = arena.wave
-		var ev_ok := f.events.size() == 4
+		var ev_ok := f.events.size() == 5
 		for ev in f.events:
 			ev_ok = ev_ok and ev.fired
 		ev_ok = ev_ok and f.event_enemies.all(func(e): return not is_instance_valid(e) or e.is_dead())
 		ev_ok = ev_ok and f.event_blooms.size() == 1 and f.event_blooms[0].harvested_already
-		ev_ok = ev_ok and f.event_triggers.size() == 1 and f.event_triggers[0].is_cleared()
+		ev_ok = ev_ok and f.event_triggers.size() == 2 and f.event_triggers.all(func(t): return t.is_cleared())
 		for ev in f.events:
 			if ev.kind == &"traveler":
 				ev_ok = ev_ok and ev.gifted
 		field_events_done = ev_ok
+		trip_sprung = f.trip_zones.size() == 1 and f.trip_zones[0].is_cleared()
+		print("field emergences: %s, trip zone cleared %s" % [emergence_seen.keys(), trip_sprung])
 		print("field events: %s, seen %s" % [f.events.map(func(e): return [e.kind, e.fired, e.get("gifted", null)]), field_events_seen])
 		print("field: packs %d/%d down, chests %d, blooms %d (+%d shards), map %.2f" % [
 			f.pack_enemies.filter(func(e): return not is_instance_valid(e) or e.is_dead()).size(),
@@ -464,9 +472,14 @@ func _field_phase(player: PlayerController) -> void:
 							if is_instance_valid(e) and not e.is_dead():
 								_fight(player, e)
 								return
-					&"rockslide":
-						if not f.event_triggers[0].is_cleared():
+					&"rockslide", &"burrow":
+						if not ev.node.is_cleared():
 							return
+		"trip":
+			# The trip zone by the lake: stand on it until what came out of the ground is down.
+			for t in f.trip_zones:
+				if _flat_dist(t.global_position, wp.at) < 1.0 and not t.is_cleared():
+					return
 	_fwp += 1
 
 
@@ -1394,7 +1407,7 @@ func _hard_phase(player: PlayerController) -> void:
 		else:
 			_walk_to(player, DrownedSpire.HIDDEN_CENTER)
 		if phase_time > 90.0:
-			print("hidden room not cleared: state ", room.logic.state, " alive ", room.alive(), " pending ", room._pending,
+			print("hidden room not cleared: state ", room.logic.state, " alive ", room.alive(), " pending ", room.pending(),
 				" player ", player.global_position, " hp ", player.hp)
 			for e in arena.get_tree().get_nodes_in_group("enemies"):
 				print("  left: ", e.kind, " v", e.variant, " ", e.global_position, " hp ", e.hp, "/", e.max_hp,
@@ -1446,8 +1459,12 @@ func _report() -> void:
 		"region unloaded on the way home": dungeon_rebuilt,
 		"all 5 kinds + both bosses met": kinds_seen_ok(),
 		"16 waves fought in the Spire (11 room waves + 3 path ambushes + 2 trial waves)": waves_in_run - field_waves == 16,
-		"field: 3 waves (the pass + the rockslide's two)": field_waves == 3,
-		"field: all four events met (meteor, Elite pack, rockslide, traveller's gift)": field_events_done,
+		"field: 5 waves (the pass, the rockslide's two, the burrow ambush, the trip zone)": field_waves == 5,
+		"field: all five events met (meteor, Elite pack, rockslide, burrow ambush, traveller's gift)": field_events_done,
+		"field: the trip zone sprang (Mirebulbs rose, a Gristlehop burrowed) and was cleared": trip_sprung
+			and emergence_seen.has("field:rise") and emergence_seen.has("field:burrow"),
+		"spire: enemies burrowed, rose, hatched and came out of a vent": ["burrow", "rise", "hatch", "swarm"].all(
+			func(st): return emergence_seen.has("dungeon:" + st)),
 		"all 3 secret walls found": secrets_found == 3,
 		"the Trial of the Tide finished": trial_result != "",
 		"the Trial of Sparks prize opened": sparks_opened,
@@ -1564,8 +1581,9 @@ func _report() -> void:
 
 ## The checks a quick run (camp and field) can answer.
 const QUICK_CHECKS := ["shops sold armor, chip and disk", "armor + chip raised DEF and STR",
-	"bag, shop and keeper menus built", "field: 3 waves (the pass + the rockslide's two)",
-	"field: all four events met (meteor, Elite pack, rockslide, traveller's gift)", "field: scout talked",
+	"bag, shop and keeper menus built", "field: 5 waves (the pass, the rockslide's two, the burrow ambush, the trip zone)",
+	"field: all five events met (meteor, Elite pack, rockslide, burrow ambush, traveller's gift)",
+	"field: the trip zone sprang (Mirebulbs rose, a Gristlehop burrowed) and was cleared", "field: scout talked",
 	"field: all 6 packs beaten (16 enemies + the warband's Warcaller, and any rolled commanders)", "field: all 4 chests opened",
 	"field: 5 aether blooms harvested", "field: pass ambush dropped in", "field: waystone attuned",
 	"field: map uncovered", "field: outdoor light, spire gloom", "enemies dealt damage"]

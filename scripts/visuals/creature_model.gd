@@ -93,6 +93,14 @@ const KEYS := {
 		[1.0, {"arm": -1.35, "arm_yaw": 0.55, "off": -1.45, "lean": 0.14, "sq": -0.11, "lunge": -0.07, "head": 0.2, "stance": 0.34, "twist": 0.1}, "io"]],
 	# Ease back to rest from whatever pose it's in (a charge let go too early).
 	"recover": [[1.0, {}, "io"]],
+	# Emergence (SpawnStyle): hunched and clawing at the surface, then heaving itself up and out
+	# with its arms high, then a shake as it finds its feet. The climb itself is the body's own
+	# tween (Enemy.emerge); this is the effort.
+	"emerge": [
+		[0.3, {"sq": -0.2, "lean": 0.4, "head": 0.35, "arm": -0.9, "off": -0.9, "stance": 0.3}, "out"],
+		[0.65, {"sq": 0.12, "lean": -0.15, "head": -0.3, "arm": -1.7, "off": -1.6, "stance": 0.25, "rise": 0.05}, "io"],
+		[0.85, {"sq": -0.06, "lean": 0.08, "roll": 0.08, "stance": 0.2}, "io"],
+		[1.0, {}, "io"]],
 	# Gather up and in, then release forward.
 	"cast": [
 		[0.38, {"arm": -2.5, "off": -2.5, "lean": -0.25, "sq": 0.12, "rise": 0.05, "head": -0.4}, "io"],

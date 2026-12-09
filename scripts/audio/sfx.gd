@@ -17,7 +17,9 @@ const REPEAT_GAP := 0.03
 const PRIORITY := {"step": 0, "whoosh": 1, "hit": 2, "blast": 2, "block": 2, "crit": 3, "hurt": 3, "kill": 3, "void": 4,
 	"status": 3, "jolt": 3, "field": 2, "cleanse": 2, "buff": 1,
 	# A commander's drum and horn are tells: they must always be heard.
-	"war": 4, "banner": 2, "flask": 3}
+	"war": 4, "banner": 2, "flask": 3,
+	# Emergence tells (GDD 17 D): something is about to come out of the world.
+	"burrow": 3, "rise": 3, "hatch": 3, "mimic": 2, "vent": 3}
 const BUS := &"SFX"
 ## Sounds further than this from the camera aren't started (they'd be inaudible anyway).
 const HEAR := 60.0

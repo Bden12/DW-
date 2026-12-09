@@ -15,6 +15,11 @@ Model to copy: `scripts/world/drowned_spire.gd`. Design: GDD 09 (Dungeon design,
    - Row 0 is far north (−Z). Set `ORIGIN_COL` and `BOTTOM_Z`.
    - The route is long paths opening into ambush rooms, with branches for chests, levers and a shortcut loop back, then a shrine before the boss.
 2. **Rooms.** `AmbushRoom`s seal until their waves are cleared (enemy kinds suit the theme and level band `ZONE_MIN..ZONE_MAX`). Then add path ambushes and patrols, a mini-boss that drops the key, and the boss arena with its own script.
+   - **Emergence** (GDD 17 D, step 36): give wave entries a `"style"` that fits the kind and the place
+     (burrow, rise, swarm out of a vent at `"at"`, hatch from pods at `"at"`); give at least one room
+     mid-fight `reinforcements` (timer or share beaten). Pods and vents go in corners, clear of
+     doors and hazards; `emergence_spots()` keeps dressing off them. A mimic never stands in for the
+     only key or lever, and drops what the chest would have.
 3. **Hazards** (always): pick a themed set in GDD 14 and follow its rules and **Checklist for a new dungeon**:
    - every hazard warns before it hurts;
    - damage is a share of max HP, cut by the matching resistance;

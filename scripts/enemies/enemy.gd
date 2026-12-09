@@ -18,7 +18,7 @@ extends Combatant
 
 signal summoned(add: Enemy)
 
-enum State { MOVE, WINDUP, RECOVER, SPECIAL, TRAVEL, DAZED }
+enum State { MOVE, WINDUP, RECOVER, SPECIAL, TRAVEL, DAZED, EMERGE }
 
 const GRAVITY := 20.0
 const VARIANT_COLORS := [Color(), Color(0.35, 0.55, 1.0), Color(1.0, 0.8, 0.2), Color(0.5, 0.02, 0.1)]
@@ -566,6 +566,11 @@ func _physics_process(delta: float) -> void:
 					_state = State.MOVE
 		State.TRAVEL:
 			_travel_step(delta)
+		State.EMERGE:
+			# Climbing out (SpawnStyle): it can be hit, but it can't act yet.
+			_stop()
+			if _timer <= 0.0:
+				_state = State.MOVE
 	move_and_slide()
 
 
@@ -1218,6 +1223,41 @@ func _travel_step(delta: float) -> void:
 
 
 ## Weapon stuns (not parries) need it not to be a boss and not freshly stunned.
+## Coming out of the world (GDD 17 D, SpawnStyle): for `seconds` it can be hit but can't act (the
+## punish window), while its body comes up out of the ground (burrow bursts up, rise climbs out
+## slowly) or grows out of a pod, a vent or a prop.
+func emerge(how: String, seconds: float) -> void:
+	_state = State.EMERGE
+	_timer = seconds
+	_stop()
+	_attack_cd = maxf(_attack_cd, seconds + 0.3)
+	_special_cd = maxf(_special_cd, seconds + 1.0)
+	animate("emerge", seconds)
+	var n: Node3D = model if model else body_mesh
+	if n == null or not is_inside_tree():
+		return
+	var rest := n.position
+	var tw := create_tween()
+	match how:
+		"burrow":
+			n.position.y = rest.y - body_top
+			tw.tween_property(n, "position:y", rest.y + 0.3, seconds * 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			tw.tween_property(n, "position:y", rest.y, seconds * 0.3).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		"rise":
+			n.position.y = rest.y - body_top * 0.95
+			tw.tween_property(n, "position:y", rest.y, seconds * 0.95).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		"unfold":
+			n.scale = Vector3(1.25, 0.3, 1.25)
+			tw.tween_property(n, "scale", Vector3.ONE, seconds * 0.8).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+		_:   # hatch, swarm: out of a pod or a vent, small at first
+			n.scale = Vector3.ONE * 0.4
+			tw.tween_property(n, "scale", Vector3.ONE, seconds * 0.7).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+func is_emerging() -> bool:
+	return _state == State.EMERGE
+
+
 func can_be_stunned() -> bool:
 	return boss_rank == "" and _stun_guard <= 0.0
 
@@ -1384,8 +1424,8 @@ func _give_order() -> void:
 
 
 ## Below horn_hp, once: a long, plain horn blast (the tell), then the squad and the commander
-## heal 15% and the squad is Rallied. (The reinforcement wave it calls comes with emergence,
-## step 36.)
+## heal 15%, the squad is Rallied, and the horn's reinforcement wave starts to emerge round the
+## squad (profile horn_call; SpawnStyle). Kill the commander before they're out and they never come.
 func _horn() -> void:
 	squad.horned = true
 	var tell := float(profile.horn_time) * _tell_mult()
@@ -1399,8 +1439,62 @@ func _horn() -> void:
 			e.hp = minf(e.hp + e.max_hp * Tuning.HORN_HEAL, e.max_hp)
 			if e != self:
 				e.apply_status(Enums.Status.RALLIED)
+		call_reinforcements()
 		_state = State.RECOVER
 		_timer = 0.4 * _recover_mult()
+
+
+## The horn's reinforcements: each comes out of the ground round the squad (inside its room, if
+## it has one), joins the room's wave, and is mustered into the squad. Returns the emergences.
+func call_reinforcements() -> Array:
+	var out: Array = []
+	if not is_inside_tree():
+		return out
+	var group := room_group()
+	var room := AmbushRoom.find(get_tree(), group)
+	var mid: Vector3 = squad.middle() if squad else global_position
+	if mid == Vector3.INF:
+		mid = global_position
+	var parent := get_parent()
+	for entry in profile.get("horn_call", []):
+		for i in entry.get("count", 1):
+			var at: Vector3 = mid
+			for attempt in 8:   # somewhere it can stand (not rock or water in the field)
+				var a := rng.randf() * TAU
+				at = mid + Vector3(cos(a), 0, sin(a)) * rng.randf_range(2.0, 3.5)
+				if not parent.has_method("open_at") or parent.open_at(at):
+					break
+			if room:
+				at = room.clamp_inside(at, 1.5)
+			var maker := _reinforcement_maker(entry.kind, parent, group, room)
+			var sp := SpawnStyle.start(parent, entry.get("style", "burrow"), at, maker, 1, group)
+			sp.by = weakref(self)
+			sp.extra_tell = i * 0.25
+			out.append(sp)
+	return out
+
+
+## Builds one horn reinforcement (it doesn't need the commander to still be there).
+func _reinforcement_maker(what: String, parent: Node, group: StringName, room: AmbushRoom) -> Callable:
+	var lv := level
+	var m := mode
+	var leash := can_leash
+	var seed_value := rng.randi() | 1
+	var me: WeakRef = weakref(self)
+	return func(at: Vector3) -> Enemy:
+		var e := SliceContent.make_enemy(what)
+		e.setup(what, lv, Enums.Variant.NORMAL, seed_value, m)
+		if group != &"":
+			e.add_to_group(group)
+		e.can_leash = leash
+		parent.add_child(e)
+		e.global_position = at
+		var c := me.get_ref() as Enemy
+		if c and is_instance_valid(c):
+			c.summoned.emit(e)
+		elif room and is_instance_valid(room):
+			room.enemy_spawned.emit(e)
+		return e
 
 
 ## The commander's special: a war banner among its squad when it has none standing, otherwise a
