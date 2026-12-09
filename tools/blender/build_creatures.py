@@ -770,7 +770,7 @@ def siltmaw(c: Creature):
     for a in range(7):
         ang = 2 * math.pi * a / 7 + 0.3
         b.add(ball((math.cos(ang) * 0.55, -0.42, math.sin(ang) * 0.55), 0.11 + 0.03 * (a % 3)), "dark", k=0.06)
-    b.carve(rbox((0, -0.62, 0), (1.0, 0.15, 1.0), 0.0), k=0.01)
+    b.carve(rbox((0, -1.0, 0), (1.0, 0.53, 1.0), 0.0), k=0.01)   # everything below the ground
     c.sculpt("Hips", "body", b, 0.008, 3600)
 
     h = Sculpt("main")   # head

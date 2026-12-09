@@ -472,7 +472,7 @@ it** and **2–3 returning** from earlier regions in the region's affinity colou
   0.9 s recovery. A ranged kind that isn't a flyer no longer hovers (`Enemy._flyer`). It sprouts
   (`rl_sprout`) when it emerges.
 - **Squads:** both carry `no_squad` (they can't follow orders), so a commander never musters them.
-- **Models** (Blender, `build_creatures.py`): Siltmaw 13.0k triangles (a banded worm in a soil
+- **Models** (Blender, `build_creatures.py`): Siltmaw 12.6k triangles (a banded worm in a soil
   collar, back plates, a spade-shaped head plate over a round maw with a ring of teeth and a
   glowing throat, digging claws; collision 0.55, hit 0.65); Reedlash 11.8k (root mound, reed
   blades, a stalk with a cattail seed head: slit mouth with thorny lips, thorns all round, two
