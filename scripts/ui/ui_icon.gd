@@ -6,13 +6,18 @@ extends Control
 
 const KINDS := ["slash", "blunt", "shot", "cast", "weapon", "core", "board", "relic", "chip", "disk",
 	"gold", "shard", "stats", "bag", "save", "quit", "back", "evolve", "mode", "spell", "upgrade",
-	"bank", "new", "controls", "map", "quick", "material", "lock", "none"]
+	"bank", "new", "controls", "map", "quick", "material", "lock", "none",
+	"st_burn", "st_bleed", "st_poison", "st_chill", "st_numb", "st_shock", "st_weaken", "st_exposed",
+	"st_bind", "st_rallied", "st_fortified", "st_hastened"]
 
 var kind := "none"
 var color := UiStyle.AQUA
 var pips := 0
 var tile := true
 var glow := 0.0
+## Statuses: the share of the time that's left (1 = full). The spent part is shaded over, like a
+## clock hand sweeping round from the top.
+var sweep := 1.0
 
 
 static func make(p_kind: String, p_color: Color = UiStyle.AQUA, p_size: float = 40.0, p_pips: int = 0, p_tile: bool = true) -> UiIcon:
@@ -25,6 +30,17 @@ static func make(p_kind: String, p_color: Color = UiStyle.AQUA, p_size: float = 
 	i.size = Vector2(p_size, p_size)
 	i.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return i
+
+
+## The glyph for a status (Enums.Status), "st_<name>".
+static func status_kind(status: int) -> String:
+	return "st_" + String(Enums.STATUS_NAMES[status]).to_lower()
+
+
+func set_sweep(v: float) -> void:
+	if absf(v - sweep) > 0.004:
+		sweep = v
+		queue_redraw()
 
 
 func set_look(p_kind: String, p_color: Color, p_pips: int = 0) -> void:
@@ -151,11 +167,84 @@ func _draw() -> void:
 		"lock":
 			draw_rect(Rect2(c + Vector2(-k * 0.7, -k * 0.1), Vector2(k * 1.4, k)), col)
 			draw_arc(c + Vector2(0, -k * 0.1), k * 0.45, PI, TAU, 12, col, w * 1.2)
+		_:
+			if kind.begins_with("st_"):
+				_status_glyph(kind, c, k, w, col)
+	if sweep < 0.999:
+		# The spent share of a status's time, shaded from twelve o'clock round.
+		var pts := PackedVector2Array([c])
+		var spent := (1.0 - sweep) * TAU
+		for i in 25:
+			pts.append(c + Vector2.from_angle(-PI / 2 + spent * i / 24.0) * s * 0.72)
+		if spent > 0.02:
+			draw_colored_polygon(pts, Color(0, 0, 0, 0.5))
 	if pips > 0:
 		var r := maxf(1.6, s * 0.045)
 		var total := (pips - 1) * r * 3.0
 		for i in pips:
 			draw_circle(Vector2(c.x - total * 0.5 + i * r * 3.0, size.y - r * 2.2), r, color.lightened(0.3))
+
+
+## Status glyphs (GDD 17 A): fire, blood, venom, frost, numbness, lightning, a broken blade,
+## a cracked shield, chains; the enemy buffs are a banner, a shield and speed chevrons.
+func _status_glyph(id: String, c: Vector2, k: float, w: float, col: Color) -> void:
+	match id:
+		"st_burn":
+			var flame := PackedVector2Array([c + Vector2(0, -k), c + Vector2(k * 0.55, -k * 0.1), c + Vector2(k * 0.6, k * 0.45),
+				c + Vector2(0, k * 0.95), c + Vector2(-k * 0.6, k * 0.45), c + Vector2(-k * 0.4, -k * 0.2), c + Vector2(-k * 0.1, k * 0.05)])
+			draw_colored_polygon(flame, col)
+			draw_circle(c + Vector2(0, k * 0.45), k * 0.25, Color(1, 1, 1, 0.55))
+		"st_bleed", "st_poison":
+			var drop := PackedVector2Array([c + Vector2(0, -k)])
+			for i in 13:
+				drop.append(c + Vector2(0, k * 0.3) + Vector2.from_angle(-PI * 0.15 + PI * 1.3 * i / 12.0) * k * 0.62)
+			draw_colored_polygon(drop, col)
+			if id == "st_poison":
+				draw_circle(c + Vector2(-k * 0.2, k * 0.25), w * 0.9, Color(0, 0, 0, 0.55))
+				draw_circle(c + Vector2(k * 0.22, k * 0.45), w * 0.7, Color(0, 0, 0, 0.55))
+		"st_chill", "st_numb":
+			for i in 3:
+				var d := Vector2.from_angle(PI / 2 + PI * i / 3.0) * k
+				draw_line(c - d, c + d, col, w * 1.2)
+				for e in [-1.0, 1.0]:
+					var tip: Vector2 = c + d * e * 0.62
+					var side: Vector2 = d.orthogonal().normalized() * k * 0.22
+					draw_line(tip, tip + d * e * 0.25 + side, col, w)
+					draw_line(tip, tip + d * e * 0.25 - side, col, w)
+			if id == "st_numb":
+				draw_arc(c, k * 1.05, 0, TAU, 24, col, w * 0.8)
+				draw_line(c + Vector2(-k * 0.75, k * 0.75), c + Vector2(k * 0.75, -k * 0.75), col, w * 1.3)
+		"st_shock":
+			draw_colored_polygon(PackedVector2Array([c + Vector2(k * 0.2, -k), c + Vector2(-k * 0.55, k * 0.1),
+				c + Vector2(-k * 0.05, k * 0.1), c + Vector2(-k * 0.25, k), c + Vector2(k * 0.55, -k * 0.15),
+				c + Vector2(k * 0.05, -k * 0.15)]), col)
+		"st_weaken":
+			draw_line(c + Vector2(-k * 0.8, k * 0.8), c + Vector2(-k * 0.1, k * 0.1), col, w * 1.6)
+			draw_line(c + Vector2(k * 0.15, -k * 0.15), c + Vector2(k * 0.8, -k * 0.8), col, w * 1.6)
+			draw_line(c + Vector2(k * 0.2, k * 0.25), c + Vector2(k * 0.2, k * 0.95), col, w * 1.2)
+			draw_line(c + Vector2(k * 0.2, k * 0.95), c + Vector2(-k * 0.1, k * 0.65), col, w * 1.2)
+			draw_line(c + Vector2(k * 0.2, k * 0.95), c + Vector2(k * 0.5, k * 0.65), col, w * 1.2)
+		"st_exposed", "st_fortified":
+			var sh := PackedVector2Array([c + Vector2(-k * 0.8, -k * 0.8), c + Vector2(k * 0.8, -k * 0.8),
+				c + Vector2(k * 0.8, k * 0.1), c + Vector2(0, k), c + Vector2(-k * 0.8, k * 0.1), c + Vector2(-k * 0.8, -k * 0.8)])
+			draw_colored_polygon(sh, Color(col, 0.3 if id == "st_exposed" else 0.6))
+			draw_polyline(sh, col, w)
+			if id == "st_exposed":
+				draw_polyline(PackedVector2Array([c + Vector2(-k * 0.1, -k * 0.8), c + Vector2(k * 0.15, -k * 0.25),
+					c + Vector2(-k * 0.15, k * 0.15), c + Vector2(k * 0.1, k * 0.7)]), Color(0, 0, 0, 0.8), w * 1.2)
+		"st_bind":
+			for i in 3:
+				var at := c + Vector2(-k * 0.6 + i * k * 0.6, -k * 0.6 + i * k * 0.6)
+				draw_arc(at, k * 0.38, 0, TAU, 16, col, w * 1.2)
+		"st_rallied":
+			draw_line(c + Vector2(-k * 0.6, k), c + Vector2(-k * 0.6, -k), col, w * 1.3)
+			draw_colored_polygon(PackedVector2Array([c + Vector2(-k * 0.6, -k), c + Vector2(k * 0.85, -k * 0.65),
+				c + Vector2(-k * 0.6, -k * 0.1)]), col)
+		"st_hastened":
+			for i in 2:
+				var x := -k * 0.55 + i * k * 0.6
+				draw_polyline(PackedVector2Array([c + Vector2(x, -k * 0.7), c + Vector2(x + k * 0.5, 0),
+					c + Vector2(x, k * 0.7)]), col, w * 1.5)
 
 
 func _star(at: Vector2, outer: float, inner: float, points: int, col: Color) -> void:

@@ -260,8 +260,9 @@ func _physics_process(delta: float) -> void:
 	_timer -= delta
 	match _state:
 		State.MOVE:
+			# The telegraph budget: only a couple of specials wind up on one player at once.
 			if _special_cd <= 0.0 and dist < _special_range() and dist >= profile.special_range[0] \
-					and _special_ready(to):
+					and _special_ready(to) and _token("special"):
 				_start_special()
 			else:
 				_pattern(to, dist, delta)
@@ -278,6 +279,7 @@ func _physics_process(delta: float) -> void:
 		State.SPECIAL:
 			_stop()
 			if _timer <= 0.0:
+				EnemyProfiles.drop_token(self, "special")   # the tell is over: the next may start
 				if _queued.is_valid():
 					var q := _queued
 					_queued = Callable()
@@ -589,7 +591,24 @@ func _nearest_player() -> Combatant:
 
 
 func _speed() -> float:
-	return move_speed * (EliteTraits.FRENZY_SPEED if _frenzied else 1.0)
+	return move_speed * (EliteTraits.FRENZY_SPEED if _frenzied else 1.0) * statuses.move_mult()
+
+
+## Tells and wind-ups: a status can slow them (Numb) but never shorten them (GDD 17 A: buffs
+## never shorten a tell).
+func _tell_mult() -> float:
+	return windup_mult / minf(statuses.attack_speed_mult(), 1.0)
+
+
+## Recoveries and cooldowns: Rallied shortens them (it punishes greed), Numb stretches them.
+func _recover_mult() -> float:
+	return windup_mult / statuses.attack_speed_mult()
+
+
+## Shock at full stacks: it reels briefly (not a boss, and not again straight after a stun).
+func _on_jolt(seconds: float) -> void:
+	if can_be_stunned():
+		stun(seconds)
 
 
 func _move_dir(dir: Vector3, mult: float) -> void:
@@ -660,7 +679,7 @@ func _players_where(pred: Callable) -> Array:
 
 func _begin_windup() -> void:
 	_state = State.WINDUP
-	_timer = float(profile.get("windup", 0.55)) * windup_mult
+	_timer = float(profile.get("windup", 0.55)) * _tell_mult()
 	animate(EnemyMoves.basic(kind, "windup", "windup"), _timer + 0.1)
 	_stop()
 
@@ -668,7 +687,7 @@ func _begin_windup() -> void:
 ## The basic blow at the end of the wind-up (blockable).
 func _melee() -> void:
 	_state = State.RECOVER
-	_timer = float(profile.get("recover", 0.7)) * windup_mult
+	_timer = float(profile.get("recover", 0.7)) * _recover_mult()
 	if not is_instance_valid(target):
 		return
 	var to := target.global_position - global_position
@@ -693,7 +712,7 @@ func _try_bolt(dist: float) -> void:
 		return
 	if not _token("ranged"):
 		return
-	_bolt_cd = float(profile.bolt_cd) * windup_mult
+	_bolt_cd = float(profile.bolt_cd) * _recover_mult()
 	var shot := EnemyMoves.basic(kind, "shot", "shoot")
 	var len := 0.5
 	animate(shot, len)
@@ -731,7 +750,7 @@ func _bolt_hit(t: Combatant, spell_like: bool) -> void:
 func _start_special() -> void:
 	_state = State.SPECIAL
 	_special_cd = rng.randf_range(profile.special_cd[0], profile.special_cd[1])
-	var tell: float = float(profile.tell) * windup_mult
+	var tell: float = float(profile.tell) * _tell_mult()
 	match profile.special:
 		"pounce": _pounce(tell)
 		"roll": _roll(tell)
@@ -754,7 +773,7 @@ func _pounce(tell: float) -> void:
 		var to := at - global_position
 		to.y = 0.0
 		_begin_travel(to.normalized() if to.length() > 0.01 else forward(), to.length(), to.length() / flight,
-			"gh_leap", 0.0, Callable(), State.RECOVER, 0.6 * windup_mult)
+			"gh_leap", 0.0, Callable(), State.RECOVER, 0.6 * _recover_mult())
 
 
 ## Rustcarapace: curls up (the tell), then rolls down the line; anything in its way is hit once.
@@ -772,7 +791,7 @@ func _roll(tell: float) -> void:
 		_begin_travel(dir, length, float(profile.roll_speed), "rc_roll", width * 0.5 + 0.3,
 			func(pc: Combatant): _deal(pc, DamageCalc.unblockable(stats.strength * dmg_mult * 1.6,
 				pc.stats.spirit, pc.stats.get_res(Enums.Element.GROUND)), false),
-			State.DAZED, float(profile.dazed) * windup_mult, "rc_dazed")
+			State.DAZED, float(profile.dazed) * _recover_mult(), "rc_dazed")
 
 
 ## Mirebulb: sinks and plants three bulbs that burst (circles), one under you.
@@ -789,7 +808,7 @@ func _bulbs(tell: float) -> void:
 func _puff() -> void:
 	_state = State.SPECIAL
 	_puff_cd = float(profile.puff_cd)
-	var tell: float = float(profile.puff_tell) * windup_mult
+	var tell: float = float(profile.puff_tell) * _tell_mult()
 	var r: float = float(profile.puff_radius) * scale.x
 	animate("mb_puff", tell / EnemyMoves.CONTACT["mb_puff"])
 	_timer = tell + 0.3
@@ -820,7 +839,7 @@ func _dive(tell: float) -> void:
 		_begin_travel(dir, length, float(profile.dive_speed), "sw_dive", width * 0.5 + 0.3,
 			func(pc: Combatant): _deal(pc, DamageCalc.unblockable(stats.strength * dmg_mult * 1.6,
 				pc.stats.spirit, pc.stats.get_res(Enums.Element.THUNDER)), false),
-			State.RECOVER, 0.5 * windup_mult)
+			State.RECOVER, 0.5 * _recover_mult())
 
 
 ## Hexlantern: lifts its arms and wards every ally in range with a barrier.

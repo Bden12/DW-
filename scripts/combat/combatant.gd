@@ -74,6 +74,11 @@ func receive(result: Dictionary, _from: Node = null) -> void:
 	if is_dead():
 		return
 	var dmg := modify_incoming(float(result.damage), result)
+	# Statuses (GDD 17 A): Exposed and Fortified on this body, Weaken on whoever hit it.
+	if not (result.get("dot", false) or result.get("heal", false) or result.get("hazard", false)):
+		dmg *= statuses.taken_mult()
+		if _from is Combatant:
+			dmg *= (_from as Combatant).statuses.dealt_mult()
 	var absorbed := false
 	if barrier > 0.0 and not result.get("dot", false):
 		var a := Combatant.absorb(dmg, barrier)
@@ -110,6 +115,42 @@ func receive(result: Dictionary, _from: Node = null) -> void:
 	if hp <= 0.0:
 		died.emit(self)
 		_on_died()
+
+
+## Puts a status on this body (GDD 17 A), its duration cut by the matching resistance.
+## `hit_damage` sets a damage over time; `add_stack` = false only refreshes it (a hazard or field
+## you stand in every frame). Returns what happened (StatusEffects.apply).
+func apply_status(kind: Enums.Status, hit_damage: float = 0.0, add_stack: bool = true) -> String:
+	if is_dead():
+		return ""
+	var c := StatusEffects.cfg(kind)
+	var res := stats.get_res(c.get("res", Enums.Element.NEUTRAL))
+	var ev := statuses.apply(kind, hit_damage, res, add_stack)
+	var buff := StatusEffects.is_buff(kind)
+	# Red: a debuff (danger). A buff: blue on a player, gold on an enemy.
+	var col := Color(1.0, 0.45, 0.4)
+	if buff:
+		col = Color(0.55, 0.75, 1.0) if team == 0 else Color(1.0, 0.82, 0.35)
+	match ev:
+		"jolt":
+			popup_text("Jolt!", Color(1.0, 0.95, 0.5))
+			if is_inside_tree():
+				Sfx.play("jolt", global_position + Vector3(0, 1.0, 0), -4.0, 1.0, team == 0)
+			_on_jolt(float(c.jolt))
+		"numb":
+			popup_text("Numb", Color(0.7, 0.9, 1.0))
+			if is_inside_tree():
+				Sfx.play("status_on", global_position + Vector3(0, 1.0, 0), -6.0, 0.8, team == 0)
+		"applied":
+			popup_text(Enums.STATUS_NAMES[kind], col)
+			if is_inside_tree():
+				Sfx.play("status_on", global_position + Vector3(0, 1.0, 0), -8.0, 1.15 if buff else 1.0, team == 0)
+	return ev
+
+
+## Shock at full stacks: a short stagger (the player's swing is interrupted; an enemy reels).
+func _on_jolt(_seconds: float) -> void:
+	pass
 
 
 func heal(amount: float) -> void:

@@ -53,6 +53,7 @@ The full game has 3–4 relics per weapon type and relic rarity tiers that scale
 | MP Disk | +400 MP | +1600 MP | +4800 MP |
 | Buff Disk (STR/DEF/SPD) | +15% for 60 s | +25% | +40% |
 | Cure Disk | Remove statuses | n/a | n/a |
+| Purge Disk Alpha | Remove one stack of each debuff (step 33) | n/a | n/a |
 | **Gate Disk** | Return to town from anywhere outside a boss fight | n/a | n/a |
 
 ## Shards and the Shardkeeper
@@ -73,7 +74,7 @@ The full game has 3–4 relics per weapon type and relic rarity tiers that scale
 ## Slice numbers (step 6)
 - **Bag:** 40 weapons and armor pieces. Chips and disks stack and don't count toward the cap. Equipped gear stays in the bag and can't be sold. A Prime weapon (the first clear's one-time reward) goes in even over the cap, so it is never left behind.
 - **Selling:** any shop buys gear for 25% of its price. Chips socketed in it go back to your bag.
-- **Prices (gold):** weapons 100 / 400 / 1200 by grade (Alpha / Beta / Gamma); armor 120 / 450 / 1300; chips 150 / 900 / 4000; HP Disk 40, MP Disk 60, Cure Disk 30, Gate Disk 100. Drops are worth more by rarity (×1, ×2, ×4, ×8, ×16) and Prime triples the price.
+- **Prices (gold):** weapons 100 / 400 / 1200 by grade (Alpha / Beta / Gamma); armor 120 / 450 / 1300; chips 150 / 900 / 4000; HP Disk 40, MP Disk 60, Cure Disk 30, Purge Disk 20, Gate Disk 100. Drops are worth more by rarity (×1, ×2, ×4, ×8, ×16) and Prime triples the price.
 - **Armor in the slice** (stats at Alpha; ×2 at Beta, ×3.5 at Gamma; resistances don't scale):
 
 | Piece | Slot | Alpha stats |

@@ -82,8 +82,21 @@ times out.
 - **Counterplay:** some fields have an object you can break (a banner, a totem); all of them can
   be walked out of.
 
-Code home: `scripts/combat/status_effects.gd` (grows stat modifiers and stacks), a new
-`scripts/combat/field_effect.gd` (`FieldEffect`), HUD icons in `scripts/ui/`.
+### As built (step 33)
+- `Tuning.STATUSES` holds every status's numbers; `StatusEffects` keeps a timer per stack, turns
+  3 Chill into Numb and 3 Shock into a jolt (`Combatant._on_jolt`: the player is staggered and
+  their swing cancelled; an enemy that can be stunned is stunned). Its `move_mult`,
+  `attack_speed_mult`, `dealt_mult`, `taken_mult` and `rooted` feed the player and enemy code.
+- Enemies: Rallied shortens recoveries only (`Enemy._recover_mult`); tells use `_tell_mult`,
+  which a buff can never make shorter.
+- `FieldEffect.place(parent, caster, at, kind, radius, warn, duration)` returns null when a limit
+  stops it and moves a same-kind field beside the one already there. Nothing uses it in the
+  world yet; the commander (step 35) and affinities (step 34) are its first callers.
+- Telegraph budget: a special takes a `special` token (`EnemyProfiles.SPECIAL_TOKENS` = 2 per
+  player), dropped when the special ends.
+- Cleanse: Purge Disk Alpha (20 gold) and Minor Mend take one stack off each debuff; the Cure
+  disk and shrines clear them all.
+- Sounds: `status_on`, `jolt`, `field_place`, `field_arm`.
 
 ## B. Elemental affinities (colour variants)
 A second roll, separate from rank. Any kind can spawn with an **affinity**: a colour, an element
@@ -303,7 +316,7 @@ phase 1 numbering.
 
 | Step | What | Why here | Skills |
 |---|---|---|---|
-| **33** | **Status and field foundation** (A): stat debuffs, stacks, enemy buffs, resistance cuts duration, HUD icons, `FieldEffect`, the telegraph budget, Purge disk | Everything else applies statuses or places fields | enemy-kind (for the budget), sfx (status sounds) |
+| **33** ✓ | **Status and field foundation** (A): stat debuffs, stacks, enemy buffs, resistance cuts duration, HUD icons, `FieldEffect`, the telegraph budget, Purge disk | Everything else applies statuses or places fields | enemy-kind (for the budget), sfx (status sounds) |
 | **34** | **Elemental affinities** (B) on the five existing kinds: roll, data, tint and rim, particles, flaming weapons and claws, nameplates, rewards, resistance-leaning drops | Fast, visible payoff: the cast feels bigger at once, using only step 33 | enemy-kind, creature-animation (weapon trails), sfx |
 | **35** | **The commander** (C): Warcaller model, moves, banner and sigils, orders, squad logic, Broken state; one warband in the field and one in the Spire | The biggest change to how fights feel; needs fields and statuses | creature-model, creature-animation, enemy-kind, sfx |
 | **36** | **Emergence** (D): `SpawnStyle` (burrow, rise, hatch, unfold, swarm-out), trip-zone marker, burrow ambush field event, mid-fight reinforcements, the Warcaller's horn | New enemies in step 38 depend on it; the commander's horn uses it | enemy-kind, field-area, dungeon |

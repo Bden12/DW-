@@ -298,7 +298,7 @@ func _update_poison(delta: float) -> void:
 ## the status's duration, cut by Dark resistance. Counts as a hit once per cloud.
 func poison(p: PlayerController) -> void:
 	var dps := FloorHazard.damage_for(p, POISON_DPS * share_mult(mode, overload), Enums.Element.DARK)
-	var share: float = Tuning.STATUS_DOT[Enums.Status.POISON].share
+	var share: float = Tuning.STATUSES[Enums.Status.POISON].share
 	var fresh := not p.statuses.has(Enums.Status.POISON)
 	p.statuses.apply_from_hit(Enums.Status.POISON, dps / share)
 	var id := p.get_instance_id()

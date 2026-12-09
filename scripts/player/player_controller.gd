@@ -32,6 +32,10 @@ var _combo_index: int = 0
 var _swing_cd: float = 0.0
 var _combo_idle: float = 0.0
 var _hold: float = 0.0
+## A jolt's stagger left (Shock at 3 stacks): no moving or starting a blow, guard still works.
+var _jolt_t: float = 0.0
+## Bumped by a jolt: a swing waiting for its contact frame checks it and is cut short.
+var _swing_serial: int = 0
 ## Whether the blow being resolved felled something (a longer hitstop sells the kill).
 var _killed := false
 var _holding: bool = false
@@ -152,7 +156,17 @@ func recompute_stats(refill: bool = false) -> void:
 
 
 func move_speed() -> float:
-	return BASE_MOVE_SPEED * (1.0 + stats.speed / 1000.0) * terrain_mult
+	return BASE_MOVE_SPEED * (1.0 + stats.speed / 1000.0) * terrain_mult * statuses.move_mult()
+
+
+## Swings, shots and wind-ups take 1 / this as long (Numb slows them: GDD 17 A).
+func attack_speed() -> float:
+	return statuses.attack_speed_mult()
+
+
+## How long attack must be held for a charged blow (a numbed wind-up takes longer).
+func charge_needed() -> float:
+	return Tuning.CHARGE_TIME / attack_speed()
 
 
 ## Called every frame by ground that slows you (mire); wears off a moment after you step out.
@@ -253,8 +267,11 @@ func use_disk(slot: int) -> bool:
 			caster.mp = minf(caster.mp + d.amount, caster.max_mp)
 			popup_text("+%d MP" % roundi(d.amount), Color(0.4, 0.7, 1.0))
 		DiskDef.Kind.CURE:
-			statuses.active.clear()
+			statuses.clear_debuffs()
 			popup_text("Cured", Color(0.6, 1.0, 0.8))
+		DiskDef.Kind.PURGE:
+			statuses.cleanse_one()
+			popup_text("Purged", Color(0.6, 1.0, 0.8))
 	notify.emit("Used %s (%d left)" % [d.display_name, inv.disk_count(id)])
 	return true
 
@@ -279,6 +296,9 @@ func _physics_process(delta: float) -> void:
 	var slow := 0.35 if (_swing_cd > 0.0 or _cast_lock > 0.0) else (0.6 if _hold > 0.25 else 1.0)
 	if guarding:
 		slow = Tuning.GUARD_MOVE_MULT
+	_jolt_t = maxf(_jolt_t - delta, 0.0)
+	if _jolt_t > 0.0:
+		slow = 0.0   # staggered by a jolt (you can still raise your guard)
 	velocity.x = dir.x * move_speed() * slow + _shove.x
 	velocity.z = dir.z * move_speed() * slow + _shove.z
 	_shove = _shove.move_toward(Vector3.ZERO, 30.0 * delta)
@@ -321,7 +341,7 @@ func _physics_process(delta: float) -> void:
 	elif Input.is_action_just_pressed(attack):
 		_holding = true
 		_hold = 0.0
-		if _swing_cd <= 0.0 and _cast_lock <= 0.0:
+		if _swing_cd <= 0.0 and _cast_lock <= 0.0 and _jolt_t <= 0.0:
 			attack_once()
 	elif _holding and Input.is_action_pressed(attack):
 		_hold += delta
@@ -330,7 +350,7 @@ func _physics_process(delta: float) -> void:
 			animate(moves().windup, 60.0)
 	elif _holding:
 		_holding = false
-		if _hold >= Tuning.CHARGE_TIME:
+		if _hold >= charge_needed() and _jolt_t <= 0.0:
 			charge_attack()
 		elif model and model.current_action() == moves().windup:
 			animate("recover")
@@ -363,7 +383,7 @@ func swing() -> void:
 	# Each family has its own moves (MoveSets): which swing this hit is, and how long it takes.
 	var action := MoveSets.combo_action(weapon.family, _combo_index, weapon.combo.size())
 	_combo_index = (_combo_index + 1) % weapon.combo.size()
-	_swing_cd = weapon.swing_time * (1.6 if finisher else 1.0) / (1.0 + stats.speed / 2000.0)
+	_swing_cd = weapon.swing_time * (1.6 if finisher else 1.0) / (1.0 + stats.speed / 2000.0) / attack_speed()
 	_combo_idle = 0.0
 	# Long enough for the key poses to hold a few frames and read; the next press cuts it short.
 	var length := MoveSets.length(action, _swing_cd)
@@ -371,8 +391,9 @@ func swing() -> void:
 	var heavy := finisher or weapon.type in [Enums.WeaponType.BLUNT, Enums.WeaponType.CRUSH] or weapon.swing_time >= 0.5
 	Sfx.play("whoosh_heavy" if heavy else "whoosh", global_position + Vector3(0, 1, 0), -9.0,
 		0.9 if heavy else 1.0, true)
-	if not await _until_contact(action, length):
-		return
+	var serial := _swing_serial
+	if not await _until_contact(action, length) or serial != _swing_serial:
+		return   # gone, or a jolt cut the swing short
 	_show_arc(weapon.reach, weapon.color, 0.55 if finisher else 0.35)
 	var any_hit := _melee_hits(mult, weapon.reach, weapon.arc_degrees)
 	_prime_melee(mult)
@@ -601,7 +622,7 @@ func _in_arc(target: Node3D, reach: float, arc: float) -> bool:
 # --- Ranged ------------------------------------------------------------------------
 
 func shoot(mult: float = 1.0, force_pierce: bool = false) -> void:
-	_swing_cd = weapon.swing_time / (1.0 + stats.speed / 2000.0)
+	_swing_cd = weapon.swing_time / (1.0 + stats.speed / 2000.0) / attack_speed()
 	_combo_idle = 0.0
 	_shots_fired += 1
 	var shot: String = moves().shot
@@ -698,7 +719,7 @@ func _aim_direction() -> Vector3:
 
 func charge_attack() -> void:
 	_combo_index = 0
-	_swing_cd = weapon.swing_time * 1.8
+	_swing_cd = weapon.swing_time * 1.8 / attack_speed()
 	var mult := Tuning.CHARGE_MULT
 	if weapon.ranged:
 		shoot(mult, true)
@@ -708,7 +729,8 @@ func charge_attack() -> void:
 	var length := MoveSets.charge_length(action)
 	animate(action, length)
 	Sfx.play("whoosh_heavy", global_position + Vector3(0, 1, 0), -7.0, 0.85, true)
-	if not await _until_contact(action, length):
+	var serial := _swing_serial
+	if not await _until_contact(action, length) or serial != _swing_serial:
 		return
 	_show_arc(weapon.reach * 1.15, Color(1.0, 0.95, 0.6), 0.7)
 	var any := _melee_hits(mult, weapon.reach * 1.15, minf(weapon.arc_degrees + 60.0, 360.0))
@@ -738,9 +760,9 @@ func _update_charge_ring() -> void:
 		_charge_ring.queue_free()
 		_charge_ring = null
 	if _charge_ring:
-		var ready := _hold >= Tuning.CHARGE_TIME
+		var ready := _hold >= charge_needed()
 		(_charge_ring.material_override as StandardMaterial3D).albedo_color = \
-			Color(1, 0.9, 0.3, 0.55) if ready else Color(1, 1, 0.6, 0.2 + 0.3 * _hold / Tuning.CHARGE_TIME)
+			Color(1, 0.9, 0.3, 0.55) if ready else Color(1, 1, 0.6, 0.2 + 0.3 * _hold / charge_needed())
 
 
 # --- Spells -----------------------------------------------------------------------
@@ -759,6 +781,7 @@ func cast(s: SpellDef) -> bool:
 	match s.shape:
 		SpellDef.Shape.HEAL:
 			heal(SpellCaster.heal_amount(s, stats.wisdom, cast_tech))
+			statuses.cleanse_one()   # Minor Mend also takes a stack off each debuff (GDD 17 A)
 			progress.tech.add_hit(Enums.WeaponType.CAST, matches, progress.level, progress.level)
 			_show_ring(1.2, s.color)
 		SpellDef.Shape.PROJECTILE:
@@ -880,6 +903,16 @@ func guard_up() -> void:
 	animate("guard", 60.0)
 	Sfx.play("guard_up", global_position + Vector3(0, 1, 0), -8.0, 1.0, true)
 	_show_shield()
+
+
+## A jolt (Shock at 3 stacks): a short stagger that cuts your swing short; you can still block.
+func _on_jolt(seconds: float) -> void:
+	_jolt_t = seconds
+	_swing_serial += 1
+	_holding = false
+	_hold = 0.0
+	if not guarding:
+		animate("stunned", seconds)   # the swing is cut off: you reel for the stagger
 
 
 func guard_down() -> void:

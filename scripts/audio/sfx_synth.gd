@@ -22,6 +22,7 @@ const SOUNDS := {
 	"step_sand": 0.15, "step_water": 0.26, "step_metal": 0.22,
 	"ui_move": 0.14, "ui_confirm": 0.5, "ui_back": 0.3, "ui_start": 2.2,
 	"void_pass": 1.6,
+	"status_on": 0.45, "jolt": 0.42, "field_place": 0.35, "field_arm": 0.6,
 }
 ## Surfaces footsteps know (step_<surface>).
 const SURFACES := ["grass", "dirt", "stone", "wood", "sand", "water", "metal"]
@@ -154,6 +155,31 @@ static func render(name: String, variant: int = 0) -> PackedFloat32Array:
 			_transient(buf, rng, 0.002, 2600.0, 0.6)
 			_thump(buf, j.call(130.0), 85.0, j.call(0.035), 0.45)
 			_modal(buf, j.call(640.0, 0.1), [1.0, 2.76, 5.4, 8.9], [0.08, 0.05, 0.03, 0.018], [0.28, 0.18, 0.1, 0.05])
+		"status_on":
+			# A status takes hold (GDD 17 A): a soft tick, a short sour two-note drop, a hiss of air.
+			var f: float = j.call(620.0, 0.05)
+			_transient(buf, rng, 0.003, 2600.0, 0.25)
+			_ring(buf, 0.0, f, 0.09, 0.45)
+			_ring(buf, j.call(0.06, 0.1), f * 0.84, 0.16, 0.5)
+			_noise_band(buf, rng, 0.02, j.call(0.18), 1200.0, 4200.0, 0.12)
+		"jolt":
+			# Shock at full stacks: a crackling snap, a buzzing body and a fizzing tail.
+			_transient(buf, rng, 0.006, 4200.0, 0.9)
+			_grains(buf, rng, 0.0, j.call(0.12), 22, 6000.0, 0.55)
+			_chirp(buf, 0.0, j.call(180.0), j.call(90.0), 0.22, 0.45)
+			_noise_band(buf, rng, 0.05, j.call(0.25), 2500.0, 7000.0, 0.2)
+		"field_place":
+			# A field set down: a dull thud into the ground and a low whisper as it spreads.
+			_thump(buf, j.call(120.0), 60.0, j.call(0.06), 0.7)
+			_transient(buf, rng, 0.004, 900.0, 0.35)
+			_sweep_air(buf, rng, 0.02, j.call(0.3), j.call(300.0), j.call(1200.0), 0.25)
+		"field_arm":
+			# The circle filled: a low swell lands in a dark, wobbling hum.
+			_swell(buf, 0.0, j.call(0.18), 0.8, j.call(70.0), j.call(110.0), 0.6, 0.55)
+			_transient(buf, rng, 0.003, 1800.0, 0.3)
+			_ring(buf, 0.12, j.call(220.0), 0.35, 0.35)
+			_ring(buf, 0.12, j.call(233.0), 0.35, 0.3)
+			_noise_band(buf, rng, 0.1, j.call(0.4), 100.0, 700.0, 0.2)
 		"void_pass":
 			# Going through a dungeon door: pulled into the void and out the other side. An airy
 			# inhale rising as the void draws you in, a low swell building under it, glassy aether

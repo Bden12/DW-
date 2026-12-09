@@ -1,40 +1,204 @@
 class_name StatusEffects
 extends RefCounted
-## Damage-over-time statuses on one combatant (GDD 03). Ticks once per second.
+## Statuses on one combatant (GDD 03, GDD 17 A): damage over time, stacking debuffs that change
+## stats (Chill, Numb, Shock, Weaken, Exposed, Bind, Poison stacks) and enemy buffs (Rallied,
+## Fortified, Hastened). The numbers live in Tuning.STATUSES. Timers run every frame; damage over
+## time lands once a second.
 
-var active: Dictionary = {}   # Enums.Status -> {"dps": float, "time_left": float}
+## Enums.Status -> {"timers": Array of seconds left (one per stack), "dps": Array (one per stack),
+## "full": the duration it was last given, for the HUD's sweep}
+var active: Dictionary = {}
 var _tick: float = 0.0
 
 
-## Applies a DoT based on the hit that caused it. Re-applying refreshes the
-## duration and keeps the stronger damage.
+static func cfg(kind: Enums.Status) -> Dictionary:
+	return Tuning.STATUSES.get(kind, {})
+
+
+static func is_buff(kind: Enums.Status) -> bool:
+	return cfg(kind).get("buff", false)
+
+
+## How much a resistance (as StatBlock stores it) stretches or cuts a status's duration.
+static func duration_mult(res: float) -> float:
+	return clampf(DamageCalc.elem_mult(res), Tuning.STATUS_RES_MIN, Tuning.STATUS_RES_MAX)
+
+
+## Applies a status. `hit_damage` sets a damage over time (its share per second); `res` is the
+## matching resistance. `add_stack` = false only refreshes (a hazard you stand in every frame).
+## Returns what happened: "" (nothing), "applied", "stacked", or the threshold it crossed:
+## "numb" (Chill at full stacks became Numb) or "jolt" (Shock at full stacks: stagger, reset).
+func apply(kind: Enums.Status, hit_damage: float = 0.0, res: float = 0.0, add_stack: bool = true) -> String:
+	var c := cfg(kind)
+	if c.is_empty():
+		return ""
+	var dur: float = float(c.duration) * duration_mult(res)
+	var dps: float = hit_damage * float(c.get("share", 0.0))
+	var max_stacks: int = int(c.get("stacks", 1))
+	var fresh := not active.has(kind)
+	var e: Dictionary = active.get(kind, {"timers": [], "dps": [], "full": dur})
+	e.full = dur
+	var timers: Array = e.timers
+	var dpss: Array = e.dps
+	if timers.is_empty() or max_stacks <= 1 or not add_stack:
+		# Refresh: every stack gets the full time again; damage keeps the stronger.
+		if timers.is_empty():
+			timers.append(dur)
+			dpss.append(dps)
+		for i in timers.size():
+			timers[i] = maxf(timers[i], dur)
+			dpss[i] = maxf(dpss[i], dps)
+	elif c.get("own_timers", false):
+		# A new stack with its own timer; past the cap the one closest to running out goes.
+		timers.append(dur)
+		dpss.append(dps)
+		if timers.size() > max_stacks:
+			var oldest := 0
+			for i in timers.size():
+				if timers[i] < timers[oldest]:
+					oldest = i
+			timers.remove_at(oldest)
+			dpss.remove_at(oldest)
+	else:
+		# Shared timer: one more stack (up to the cap), all refreshed.
+		if timers.size() < max_stacks:
+			timers.append(dur)
+			dpss.append(dps)
+		for i in timers.size():
+			timers[i] = dur
+	active[kind] = e
+	if timers.size() >= max_stacks and max_stacks > 1 and add_stack:
+		if c.has("becomes"):
+			active.erase(kind)
+			apply(c.becomes, 0.0, res)
+			return "numb" if c.becomes == Enums.Status.NUMB else "becomes"
+		if c.has("jolt"):
+			active.erase(kind)
+			return "jolt"
+	return "applied" if fresh else "stacked"
+
+
+## The old entry point (DoT from a hit, no resistance): refreshes, never stacks.
 func apply_from_hit(kind: Enums.Status, hit_damage: float) -> void:
-	if not Tuning.STATUS_DOT.has(kind):
-		return
-	var cfg: Dictionary = Tuning.STATUS_DOT[kind]
-	var dps: float = hit_damage * cfg.share
-	var cur: Dictionary = active.get(kind, {"dps": 0.0, "time_left": 0.0})
-	active[kind] = {"dps": maxf(cur.dps, dps), "time_left": cfg.duration}
+	apply(kind, hit_damage, 0.0, false)
 
 
 func has(kind: Enums.Status) -> bool:
 	return active.has(kind)
 
 
-## Advances time. Returns damage to deal this frame (non-zero once per second).
+func stacks(kind: Enums.Status) -> int:
+	return (active[kind].timers as Array).size() if active.has(kind) else 0
+
+
+## Seconds left on the longest-lasting stack.
+func time_left(kind: Enums.Status) -> float:
+	if not active.has(kind):
+		return 0.0
+	var best := 0.0
+	for t in active[kind].timers:
+		best = maxf(best, t)
+	return best
+
+
+## For the HUD: each status as {"kind", "stacks", "frac" (time left of its full duration), "buff"},
+## debuffs first.
+func entries() -> Array:
+	var out: Array = []
+	for k in active:
+		out.append({"kind": k, "stacks": stacks(k), "buff": is_buff(k),
+			"frac": clampf(time_left(k) / maxf(float(active[k].full), 0.01), 0.0, 1.0)})
+	out.sort_custom(func(a, b): return (not a.buff and b.buff) or (a.buff == b.buff and a.kind < b.kind))
+	return out
+
+
+# --- What the statuses do ---------------------------------------------------------------------
+
+func _product(key: String) -> float:
+	var m := 1.0
+	for k in active:
+		m *= float(cfg(k).get(key, 1.0))
+	return m
+
+
+## Movement speed multiplier (Chill slows, Rallied and Hastened speed up).
+func move_mult() -> float:
+	return 0.0 if rooted() else _product("move")
+
+
+## Attack speed multiplier: swings, wind-ups and recoveries take 1 / this as long. Numb slows;
+## Rallied speeds an enemy's recoveries up (never its tells: see Enemy).
+func attack_speed_mult() -> float:
+	return _product("attack_speed")
+
+
+## Damage this combatant deals (Weaken) and takes (Exposed, Fortified).
+func dealt_mult() -> float:
+	return _product("dealt")
+
+
+func taken_mult() -> float:
+	return _product("taken")
+
+
+## Bind: rooted to the spot (can still attack and block).
+func rooted() -> bool:
+	for k in active:
+		if cfg(k).get("root", false):
+			return true
+	return false
+
+
+# --- Ending them ------------------------------------------------------------------------------
+
+## A Purge disk, Minor Mend: one stack of every debuff goes (the one closest to running out).
+## Buffs stay. Returns how many stacks went.
+func cleanse_one() -> int:
+	var n := 0
+	for k in active.keys():
+		if is_buff(k):
+			continue
+		var e: Dictionary = active[k]
+		var timers: Array = e.timers
+		var lowest := 0
+		for i in timers.size():
+			if timers[i] < timers[lowest]:
+				lowest = i
+		timers.remove_at(lowest)
+		(e.dps as Array).remove_at(lowest)
+		n += 1
+		if timers.is_empty():
+			active.erase(k)
+	return n
+
+
+## Every debuff goes (a Cure disk, resting at a shrine, a knock-out); buffs too if `all`.
+func clear_debuffs(all: bool = false) -> void:
+	for k in active.keys():
+		if all or not is_buff(k):
+			active.erase(k)
+
+
+## Advances time. Returns damage over time to deal this frame (non-zero once a second).
 func tick(delta: float) -> float:
 	if active.is_empty():
 		_tick = 0.0
 		return 0.0
-	_tick += delta
-	if _tick < 1.0:
-		return 0.0
-	_tick -= 1.0
 	var dmg := 0.0
+	_tick += delta
+	if _tick >= 1.0:
+		_tick -= 1.0
+		for k in active:
+			for d in active[k].dps:
+				dmg += d
 	for k in active.keys():
 		var e: Dictionary = active[k]
-		dmg += e.dps
-		e.time_left -= 1.0
-		if e.time_left <= 0.001:
+		var timers: Array = e.timers
+		for i in range(timers.size() - 1, -1, -1):
+			timers[i] -= delta
+			if timers[i] <= 0.001:
+				timers.remove_at(i)
+				(e.dps as Array).remove_at(i)
+		if timers.is_empty():
 			active.erase(k)
 	return dmg

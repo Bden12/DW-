@@ -66,7 +66,7 @@ As in the original, a **block button** throws up a big shield around you.
 - **Inputs:** move, attack (tap for a combo of 3–4 hits per weapon family), charge attack (hold), spell (with 2 spell slots and a quick-swap), use disk (quick slot), interact, lock-on (optional soft-target).
 - **Hit-stop** on hits (40–80 ms by weapon weight), knockback on heavy hits, and enemy stagger thresholds.
 - **Telegraphs:** enemy and boss special attacks show a ground decal (circle, cone, line, ring) before they land. Telegraphed attacks **cannot be auto-blocked**. You have to move.
-- **Status effects:** Burn (DoT), Chill (−30% speed), Shock (brief stun on 3 stacks), Blind (−50% accuracy), Poison (DoT, stacks), Bind (rooted).
+- **Status effects** (step 33, [17 A](17-phase-2.md#a-status-and-field-foundation)): Burn and Poison (DoT), Chill (−30% move, 3 stacks → Numb), Numb (−30% attack speed), Shock (3 stacks → a 0.5 s jolt), Weaken (−20% dealt), Exposed (+20% taken), Bind (rooted), Blind (planned). Enemies can be Rallied, Fortified or Hastened. All numbers live in `Tuning.STATUSES`.
 
 ## Charge attacks
 Hold attack for **0.6 s** and release to charge-attack: ×2.2 damage. Melee charge attacks get extra reach and a wider arc; with a gun, the charged shot pierces. You move at 60% speed while charging. Some relics trigger on charge attacks (Wind Seam, Quake Brand).
@@ -76,6 +76,9 @@ Hold attack for **0.6 s** and release to charge-attack: ×2.2 damage. Melee char
 |---|---|---|---|
 | Burn | 25% of the hit that applied it | 3 s | Ember Bolt (20%), Flare Burst (30%) |
 | Bleed | 15% of the hit | 4 s | Honed Axe (25%) |
-| Poison | 10% of the hit | 6 s | (later) |
+| Poison | 10% of the hit **per stack** (up to 3, each stack its own timer) | 6 s | spore trap, enemy fields |
 
 Re-applying a status refreshes its duration and keeps the stronger damage. DoT ticks once per second.
+The matching resistance cuts the duration as well as the damage (Fire → Burn, Water → Chill/Numb,
+Thunder → Shock, Dark → Poison; × 0.35–1.5). DoT ticks ignore Weaken, Exposed and Fortified;
+every other hit is multiplied by the target's taken and the attacker's dealt modifiers.

@@ -32,6 +32,9 @@ var _hp_text: Label
 var _mp: Bar
 var _mp_text: Label
 var _xp: Bar
+var _status_row: HBoxContainer
+## Enums.Status -> its UiIcon in the row.
+var _status_icons := {}
 var _weapon_icon: UiIcon
 var _weapon: Label
 var _tech: Bar
@@ -194,10 +197,17 @@ func _build_vitals() -> void:
 	_xp.position = Vector2(114, 88)
 	_xp.size = Vector2(250, 5)
 	add_child(_xp)
+	# Statuses (GDD 17 A): a row of icons under the bars, each with a timer sweep and stack pips;
+	# debuffs rimmed red (danger), buffs blue.
+	_status_row = HBoxContainer.new()
+	_status_row.position = Vector2(114, 100)
+	_status_row.add_theme_constant_override("separation", 5)
+	_status_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_status_row)
 
 
 func _build_loadout() -> void:
-	var y := 112.0
+	var y := 142.0   # below the status row
 	_weapon_icon = UiIcon.make("slash", UiStyle.TEXT, 30)
 	_weapon_icon.position = Vector2(18, y)
 	add_child(_weapon_icon)
@@ -415,6 +425,7 @@ func _process(delta: float) -> void:
 	if not is_instance_valid(player):
 		return
 	_update_vitals()
+	_update_statuses()
 	_update_loadout()
 	_update_slots()
 
@@ -429,6 +440,37 @@ func _age_messages(delta: float) -> void:
 	for i in mini(_messages.size(), _log.get_child_count()):
 		var m: Array = _messages[i]
 		(_log.get_child(i) as Control).modulate.a = clampf(m[1] / 0.8, 0.0, 1.0) * (0.75 + 0.25 * float(i + 1) / _messages.size())
+
+
+const STATUS_ICON := 28.0
+
+
+func _update_statuses() -> void:
+	var list: Array = player.statuses.entries()
+	var seen := {}
+	for i in list.size():
+		var e: Dictionary = list[i]
+		seen[e.kind] = true
+		var icon: UiIcon = _status_icons.get(e.kind)
+		if icon == null:
+			icon = UiIcon.make(UiIcon.status_kind(e.kind), UiStyle.AQUA, STATUS_ICON)
+			_status_row.add_child(icon)
+			_status_icons[e.kind] = icon
+		_status_row.move_child(icon, i)
+		var max_stacks: int = int(StatusEffects.cfg(e.kind).get("stacks", 1))
+		icon.set_look(UiIcon.status_kind(e.kind), status_color(e.kind), e.stacks if max_stacks > 1 else 0)
+		icon.set_sweep(e.frac)
+		# The last second blinks, so you see it about to end.
+		icon.modulate.a = 0.55 + 0.45 * absf(sin(_t * 9.0)) if e.frac * float(StatusEffects.cfg(e.kind).duration) < 1.0 else 1.0
+	for k in _status_icons.keys():
+		if not seen.has(k):
+			_status_icons[k].queue_free()
+			_status_icons.erase(k)
+
+
+## Red rims a debuff on you (danger), blue a buff.
+static func status_color(kind: int) -> Color:
+	return UiStyle.AQUA if StatusEffects.is_buff(kind) else UiStyle.DANGER
 
 
 func _update_vitals() -> void:

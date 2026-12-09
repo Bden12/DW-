@@ -27,6 +27,9 @@ const HEAR_SPEED := 1.5
 ## ranged one; the rest circle and wait (attack tokens).
 const MELEE_TOKENS := 2
 const RANGED_TOKENS := 2
+## The telegraph budget (GDD 17 Fairness): at most this many specials winding up on one player at
+## once; a third waits its turn. Every enemy, not only squads. Bosses don't count.
+const SPECIAL_TOKENS := 2
 
 const DATA := {
 	"Gristlehop": {"pattern": "skirmish", "sight": 9.0, "cone": 140.0, "hearing": 5.0, "notice": 0.3,
@@ -113,16 +116,25 @@ static func take_token(target: Object, me: Object, kind: String) -> bool:
 	for w in held:
 		if w.get_ref() == me:
 			return true
-	if held.size() >= (MELEE_TOKENS if kind == "melee" else RANGED_TOKENS):
+	if held.size() >= limit(kind):
 		return false
 	held.append(weakref(me))
 	return true
 
 
-## Gives a slot back (after the blow's recovery, or on death).
-static func drop_token(me: Object) -> void:
+static func limit(kind: String) -> int:
+	match kind:
+		"melee": return MELEE_TOKENS
+		"special": return SPECIAL_TOKENS
+	return RANGED_TOKENS
+
+
+## Gives a slot back (after the blow's recovery, or on death); just one kind if `only` is set.
+static func drop_token(me: Object, only: String = "") -> void:
 	for k in _tokens:
 		for kind in _tokens[k]:
+			if only != "" and kind != only:
+				continue
 			_tokens[k][kind] = _tokens[k][kind].filter(func(w): return w.get_ref() != me and w.get_ref() != null)
 
 

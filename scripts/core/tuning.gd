@@ -34,12 +34,31 @@ const PARRY_COUNTER := 0.6
 ## Charge attack: hold attack this long, then release.
 const CHARGE_TIME := 0.6
 const CHARGE_MULT := 2.2
-## Damage-over-time statuses: share of the triggering hit dealt per second, and duration.
-const STATUS_DOT := {
-	Enums.Status.BURN: {"share": 0.25, "duration": 3.0},
-	Enums.Status.BLEED: {"share": 0.15, "duration": 4.0},
-	Enums.Status.POISON: {"share": 0.10, "duration": 6.0},
+## Statuses (GDD 03, GDD 17 A). Every entry has a duration (s), cut by the matching resistance
+## ("res", an Enums.Element; NEUTRAL = none). Optional keys:
+##   share     damage over time: this share of the hit that caused it, per second (per stack)
+##   stacks    how many stacks it holds (1 = refresh only); own_timers: each stack times out alone
+##   becomes   at full stacks it turns into this status (Chill -> Numb); jolt: at full stacks, a
+##             stagger of this many seconds and the stacks reset (Shock)
+##   move, attack_speed, dealt, taken: multipliers while it lasts; root: can't move
+##   buff      an enemy buff (shown blue-rimmed on you, gold on them); never cleansed by a Purge
+const STATUSES := {
+	Enums.Status.BURN: {"duration": 3.0, "share": 0.25, "res": Enums.Element.FIRE},
+	Enums.Status.BLEED: {"duration": 4.0, "share": 0.15, "res": Enums.Element.NEUTRAL},
+	Enums.Status.POISON: {"duration": 6.0, "share": 0.10, "stacks": 3, "own_timers": true, "res": Enums.Element.DARK},
+	Enums.Status.CHILL: {"duration": 4.0, "stacks": 3, "move": 0.7, "becomes": Enums.Status.NUMB, "res": Enums.Element.WATER},
+	Enums.Status.NUMB: {"duration": 4.0, "attack_speed": 0.7, "res": Enums.Element.WATER},
+	Enums.Status.SHOCK: {"duration": 5.0, "stacks": 3, "jolt": 0.5, "res": Enums.Element.THUNDER},
+	Enums.Status.WEAKEN: {"duration": 6.0, "dealt": 0.8, "res": Enums.Element.NEUTRAL},
+	Enums.Status.EXPOSED: {"duration": 5.0, "taken": 1.2, "res": Enums.Element.NEUTRAL},
+	Enums.Status.BIND: {"duration": 1.5, "root": true, "res": Enums.Element.GROUND},
+	Enums.Status.RALLIED: {"duration": 8.0, "attack_speed": 1.25, "move": 1.15, "buff": true, "res": Enums.Element.NEUTRAL},
+	Enums.Status.FORTIFIED: {"duration": 8.0, "taken": 0.75, "buff": true, "res": Enums.Element.NEUTRAL},
+	Enums.Status.HASTENED: {"duration": 8.0, "move": 1.3, "buff": true, "res": Enums.Element.NEUTRAL},
 }
+## Resistance shortens a status like it cuts damage (DamageCalc.elem_mult), within these bounds.
+const STATUS_RES_MIN := 0.35
+const STATUS_RES_MAX := 1.5
 ## MP regen: % of max MP per second once you haven't been hit for this long.
 const MP_REGEN_PER_SEC := 0.02
 const MP_REGEN_DELAY := 4.0

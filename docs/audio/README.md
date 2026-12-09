@@ -62,13 +62,17 @@ godot --headless --path . --script res://tools/export_sfx.gd -- out all # every 
 | `step_sand` | shores | a burst of crunchy grains |
 | `step_water` | river, mire | splash noise + little bubble chirps |
 | `step_metal` | the camp's alloy deck | bright tap, hollow deck thud, short damped plate ring (modal) |
+| `status_on` | a status takes hold (red popup) | soft tick, a sour two-note drop, a hiss of air |
+| `jolt` | three Shock stacks jolt you or a foe | crackling snap, buzzing falling chirp, fizzing high noise |
+| `field_place` | an enemy sets down a field | dull thud into the ground, a low whisper spreading out |
+| `field_arm` | a field's circle has filled and it's live | low swell landing in two close rings (a dark wobble), low noise |
 | `ui_move` | a menu cursor moves | faint snap + short high glass ring and its fifth |
 | `ui_confirm` | a menu pick | soft knock + two crystal notes a fifth apart |
 | `ui_back` | back out of a page | the same glass stepping down a fourth + a breath of air |
 | `ui_start` | press start, Continue, New Game | low struck swell under an open A chord, a falling arpeggio of glass, airy shimmer |
 | `void_pass` | "yes" at a dungeon door: into the dungeon (pitch 1.0), back out (1.12, a touch quieter) | 1.6 s: rising airy inhale + low swell gliding up to the landing at ~1 s, glassy aether sparkles on top, then a soft deep whump, low rumble and a falling breath of air |
 
-22 050 Hz, 16-bit mono, 0.12–0.75 s each (`ui_start` 2.2 s, `void_pass` 1.6 s); all 135 streams render in under a second when
+22 050 Hz, 16-bit mono, 0.12–0.75 s each (`ui_start` 2.2 s, `void_pass` 1.6 s); all 155 streams render in under a second when
 the arena loads (`SfxSynth.prewarm`).
 
 ## 3. Playing them

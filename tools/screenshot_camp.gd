@@ -14,6 +14,7 @@ extends SceneTree
 ##   bag    — the bag's first page: the character column, gear with rarity, the Stats card (GDD 16)
 ##   weapons — choosing a weapon: a Legendary greatblade focused, compared with the equipped one
 ##   hurt   — the HUD mid-fight: low HP (danger red), the damage chip, a boss bar, messages
+##   status — step 33: the status row under the HP bar, a Chill field and a gold Rallied banner field
 ##   xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/screenshot_camp.gd -- <view> out.png
 
 var arena: Node
@@ -94,6 +95,20 @@ func _process(_delta: float) -> bool:
 				arena.hud.message("The gates slam shut!", 30.0)
 				arena.hud.message("Rare Gristlehop dropped Power Chip Beta", 30.0)
 				arena.hud.banner("Ambush!")
+			"status":   # step 33: the HUD status row and two enemy fields, one debuff, one buff
+				player.global_position = Vector3(0, 0.1, 212.0)
+				var foe: Enemy = arena.spawn_test_enemy("Gristlehop", Enums.Variant.NORMAL)
+				foe.set_physics_process(false)
+				foe.global_position = player.global_position + Vector3(3.5, 0, -4.0)
+				player.apply_status(Enums.Status.POISON, 20.0)
+				player.apply_status(Enums.Status.POISON, 20.0)
+				player.apply_status(Enums.Status.CHILL)
+				player.apply_status(Enums.Status.WEAKEN)
+				player.statuses.tick(1.5)
+				var chill := FieldEffect.place(arena, foe, player.global_position + Vector3(-2.5, 0, -2.0), Enums.Status.CHILL, 2.5)
+				if chill:
+					chill.advance(1.2)
+				FieldEffect.place(arena, foe, foe.global_position, Enums.Status.RALLIED, 2.5)
 			"shop":
 				var m: MenuScreen = arena.menu
 				GameMenus.open_shop(m, player, arena.shops[&"armory"])
