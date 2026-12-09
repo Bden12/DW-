@@ -22,6 +22,8 @@ action RPG without using its IP. The design doc is `docs/gdd/` (start at `docs/g
   something to cross (rivers, chasms on trestle bridges), random field events at `e` spots,
   roaming packs that wake together, a drop-in ambush, chests, aether blooms, an NPC, and the dungeon's gate as a landmark with a waystone for fast travel once reached.
 - The map uncovers cell by cell as you explore (`Minimap.reveal_around`); never reveal areas early.
+- **The camp is an aether-tech outpost** (user's decision; art README §6, GDD 01): alloy, holo signs,
+  aether-blue light. Only the camp is techy; fields and dungeons stay mythic-natural.
 - Colours: red means danger, blue means safe/friendly (`docs/art/README.md`).
 - **The lighting look is approved; keep it** (`TestArena._build_environment`, `OUTDOOR_LOOK` /
   `DUNGEON_LOOK`, art README §6 Lighting): low warm sun with readable soft shadows, sky ambient

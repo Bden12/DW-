@@ -19,8 +19,8 @@ PC first (Windows, Linux, macOS via Godot export). The architecture keeps contro
 - **The world**: an untamed wilderness of old forests, flooded ruins, storm plateaus and ash fields, all laced with veins of glowing aether. Where aether pools, it crystallizes into creatures, and you are one of them.
 - **Shards**: every creature carries aether inside it. When one is defeated, it bursts into **aether shards**. Shards are the currency, the thing you grow from, and the source of the title.
 - **Dungeons** are places where aether has gone sour, such as ruins, caverns and drowned towers, and the creatures inside have turned hostile and territorial. That is why they ambush you.
-- **The hub town** is a frontier settlement built around a calm aether spring. The **Shardkeeper** tends the spring and turns your shards into strength.
+- **The hub town**, the Frontier Camp, is an aether-tech outpost built around a calm aether spring: the one built, modern place in the world (alloy decks, holo signs, service drones, aether-blue light). The **Shardkeeper** tends the spring and turns your shards into strength.
 - **Evolution** happens at shrines built over aether springs. A creature that has gathered enough strength and experience crystallizes into a new, permanent form.
 
 ## Tone
-Light, adventurous and a little goofy in town, tense in dungeons. The town is the safe "breather" between runs. The look is mythic-natural (stone, moss, crystal, glowing veins) rather than techy.
+Light, adventurous and a little goofy in town, tense in dungeons. The town is the safe "breather" between runs. The wild (fields and dungeons) looks mythic-natural (stone, moss, crystal, glowing veins) rather than techy; the camp is the deliberate exception, an aether-tech outpost, so home reads as a different place from the wild.
