@@ -96,8 +96,8 @@ func _area() -> String:
 	return ""
 
 
-func _room_in(d: DrownedSpire) -> String:
-	if not is_instance_valid(d):
+func _room_in(d) -> String:
+	if not is_instance_valid(d) or d.is_queued_for_deletion():
 		return "open"
 	for r in d.rooms + d.secret_rooms:
 		if r.is_sealed():
@@ -229,6 +229,8 @@ func _sim_hit(n: String, share: float, area: String, real_hp: float) -> void:
 # --- The Hard run ----------------------------------------------------------------------------------
 
 func _hard_run(player: PlayerController) -> void:
+	if phase_frame == 0:
+		return   # switched mid-frame: start on the next one
 	if phase_frame == 1:
 		_clear_enemies()
 		_hard_dungeon = arena.dungeon
