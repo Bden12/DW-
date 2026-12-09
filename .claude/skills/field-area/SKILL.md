@@ -1,0 +1,58 @@
+---
+name: field-area
+description: Build a ShardFall field area (the outdoor region between camp and its dungeons) with FieldArea from a text map - sculpted heightfield valley, winding route, track, river/chasm crossings with bridges, packs, events, drop-in ambush, chests, blooms, NPC, dungeon gate and waystone. Use for a new region's field or changes to Saltmere Flats.
+---
+
+# Field areas
+
+Model to copy: `scripts/world/saltmere_flats.gd` (a subclass of `scripts/world/field_area.gd`). Design: GDD 09 "Field areas" and the CLAUDE.md standing rule.
+
+## The map (5 m cells)
+- Terrain:
+  - `#` rock (cliffs: low lip toward the camera, tall behind)
+  - `.` meadow
+  - `,` dirt track (painted smoothly)
+  - `s` shore
+  - `~` deep water
+  - `=` bridge
+  - `T` trees (blocked)
+  - `v` chasm
+- Markers:
+  - `r` ruin column
+  - `p` roaming pack
+  - `a` drop-in ambush
+  - `$` chest
+  - `g` aether bloom
+  - `w` waystone
+  - `N` NPC
+  - `e` event spot
+  - `C` the exit to camp (south edge open)
+  - `E` the dungeon gate (north edge open)
+
+## Must have (the homage's field style)
+- **A valley between sculpted hills.** One smooth heightfield, never blocks; rounded shores.
+- **A winding route**, walked in order: each leg is a meadow with its own pack, bloom and side pocket, and ridges stop shortcuts. Expect 110+ cells from camp to gate.
+- **A track** from camp gate to dungeon gate, with branches to chests, blooms and packs.
+- **Something to cross:** a river and/or chasms on trestle bridges, with no other way over.
+- **Random field events** at `e` spots (`_roll_events`; each trip rolls what happens).
+- **Packs of 2–3** that wake together (`_pack`).
+- **A drop-in ambush** in a narrow pass.
+- **Chests** (`_chest`), **aether blooms** (`_bloom`, 15–20 shards) and **an NPC** (`_npc`) near the start.
+- **The dungeon's gate** as a landmark, with a waystone for fast travel once attuned (`WAYSTONE_ID`, saved).
+
+## Theme and look
+- Implement `_populate()` (what stands on the markers) and `_gate()`, plus the theme colours.
+- Tints on instanced foliage go through `srgb_to_linear`; small foliage casts no shadow.
+- Use `OUTDOOR_LOOK` (approved lighting: low warm sun, sky ambient, light haze).
+- Ground surfaces must return the right `surface_at` for footstep sounds.
+- The map uncovers cell by cell. Entering from camp shows the field's name.
+
+## Verify
+- Unit tests:
+  - the map parses;
+  - the route from `C` to `E` is walkable (grid path) and only crosses water or chasm on bridges;
+  - packs, chests, blooms and events are placed;
+  - the waystone saves.
+- Bot: the smoke run walks the field, wakes and clears a pack, opens a chest, harvests a bloom, attunes the waystone and travels by it.
+- Look, with Vulkan, one or two at a time: `tools/sh/render.sh screenshot_field <view> /tmp/v.png` for `vista`, `aerial` (the whole valley), `bridge`, `pass`, `gate`, `meadow`, `chasm` and `bloom`. Add views for the new field in `tools/screenshot_field.gd`.
+- Then GDD 09 and `verify-and-ship`.

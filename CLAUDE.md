@@ -50,10 +50,17 @@ action RPG without using its IP. The design doc is `docs/gdd/` (start at `docs/g
   jitter, voice limits). Play it from the animation moment it belongs to (foot plant, contact
   frame, swing), never on a timer; new floor materials get a `step_<surface>` sound.
 
+## Skills and scripts
+Step-by-step procedures live in `.claude/skills/` (use them): `setup`, `creature-model`,
+`creature-animation`, `enemy-kind`, `weapon-family`, `dungeon`, `field-area`, `sfx`,
+`verify-and-ship`. Their helper scripts are in `tools/sh/`: `setup.sh` (Godot 4.3, Vulkan, xvfb,
+bpy; `~/.local/shardfall`), `env.sh` (source it: `$GODOT`, `$BPY`), `check.sh [--smoke]`,
+`render.sh <tool> [args]` (Vulkan under xvfb), `import.sh`, `rebuild_models.sh`, `glb_tris.py`,
+`shrink_pngs.py`. When a process changes or teaches a lesson, update its skill.
+
 ## Checks
-- Unit tests: `godot --headless --path . --script res://tests/run_tests.gd`
-- Full bot run: `godot --headless --path . --script res://tests/smoke_arena.gd` (a few minutes)
-- Real-renderer screenshots (headless Linux): install `mesa-vulkan-drivers`, then
-  `VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json xvfb-run -a godot --path .
-  --rendering-driver vulkan --display-driver x11 --script res://tools/screenshot_field.gd -- vista out.png`
-  (about a minute each; render one or two at a time, they use a lot of memory).
+- Fresh container: `tools/sh/setup.sh`, then `. tools/sh/env.sh`.
+- Unit tests: `tools/sh/check.sh` (`$GODOT --headless --path . --script res://tests/run_tests.gd`)
+- Full bot run: `tools/sh/check.sh --smoke` (several minutes; "Parameter m is null" errors are noise)
+- Real-renderer screenshots: `tools/sh/render.sh screenshot_field vista out.png` (about a minute
+  each; render one or two at a time, they use a lot of memory). Judge visuals with Vulkan only.

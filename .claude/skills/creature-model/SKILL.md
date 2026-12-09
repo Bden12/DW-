@@ -1,0 +1,55 @@
+---
+name: creature-model
+description: Build, edit or add a ShardFall creature model in Blender (scripted with bpy) - sculpting with signed-distance shapes, rebuilding the .glb, importing into Godot, reviewing model sheets, keeping triangle budgets. Use for any change to how a creature or boss looks, a new creature or evolution form, or "make the models look better".
+---
+
+# Creature models (Blender, scripted)
+
+Source of truth: `tools/blender/build_creatures.py` (one builder per creature), using `tools/blender/kit.py`. Output: `art/creatures/<id>.glb` (loaded by the game) and `art/creatures/src/<id>.blend` (editable, but the next scripted build overwrites it). Contract and budgets: `docs/art/README.md` §5. Run the `setup` skill first if `$BPY` is missing.
+
+## How the game uses it
+- The recipe in `ModelLibrary` (`scripts/visuals/model_library.gd`) still builds the **rig**: the joints `Hips`, `Head`, `Arm0..`, `Leg0..`, `Wing0..`, `Tail0..` that `CreatureModel` animates. `_dress` then removes the recipe's primitives and parents each glb mesh to the joint named before `__` in its name (`Head__face`).
+- Materials are replaced **by slot name**: `main belly dark accent glow eye sclera pupil glint claw metal`. That keeps variant tints, hit flashes and glows working. Colours in Blender are only a preview.
+- `ModelLibrary.use_art = false` brings the primitives back; `ink` / `toon` are style toggles (also `ink toon` args to `model_sheet` and `screenshot_field`).
+
+## The loop
+1. If a recipe's rig changed (new joint, moved pivot), re-export it:
+   `$GODOT --headless --path . --script res://tools/export_rig.gd -- res://tools/blender/rig.json`
+2. Edit the builder. Coordinates are **Godot model space, in the joint's local frame** (+Y up, forward is −Z, metres). The kit converts to Blender (x, −z, y). The joint's rest position is in `rig.json`.
+3. `tools/sh/rebuild_models.sh /tmp/sheets <id>`: builds and prints `id: N triangles, M parts`, imports into Godot, then renders `/tmp/sheets/<id>.png` (front, 3/4, side, back, game camera, silhouette).
+4. **Open the sheet and look.** Check from the game camera too (the 5th view): the silhouette must read at that size. Compare against the design sheet notes in art README §3.
+5. In-game check: `tools/sh/render.sh screenshot_field guard /tmp/f.png` (field enemies) or `screenshot /tmp/b.png boss` / `sluice`. Filmstrips: `tools/sh/render.sh anim_sheet /tmp/a enemies <id>` or `anim_sheet /tmp/a <id>`. Moving parts must follow their joints.
+6. `$BPY tools/sh/glb_tris.py -v art/creatures/<id>.glb` for per-mesh triangle counts. Then `tools/sh/check.sh`: `test_step10` holds every glb between 4k and 20k triangles.
+7. Ship with the `verify-and-ship` skill: regenerate `docs/art/sheets` (`tools/sh/render.sh model_sheet res://docs/art/sheets`) and shrink the PNGs.
+
+## Sculpting API (kit.py)
+- Shapes (Godot coords; `rot` in degrees, YXZ):
+  - `ball(c, r)`
+  - `blob(c, radii, rot)` (ellipsoid)
+  - `limb(a, b, ra, rb)` (tapered capsule)
+  - `tip(a, b, r)` (a cone to a point)
+  - `rbox(c, half, round_r, rot)`
+  - `cyl(a, b, r, round_r)`
+  - `torus(c, R, r, rot)`
+- `s = Sculpt("main")`, then:
+  - `s.add(shape, slot=None, k=0.04, sym=False)`: smooth union; `k` is the blend radius.
+  - `s.carve(shape, k, slot=None, sym=False)`: smooth subtraction; `slot` colours the cut walls.
+  - `s.paint(shape, slot, sym=False)`: colour only, no change in shape.
+  - `sym=True` mirrors across x.
+- `c.sculpt(joint, what, s, cell, tris, max_cell=None)` meshes it as `<joint>__<what>`. `cell` is the finest grid; `tris` is the triangle budget the grid is sized to. `max_cell` caps the grid for thin parts.
+- `c.eyes(joint, r, pos, look, lid, lid_slot, iris)`: layered eyes (sclera, iris, pupil, glint). `lid` 0–1 gives a scowl.
+- `c.balls(joint, what, [(c, radii, slot)], segs)`: small separate spheres (cores, rivets).
+- `tip(...)` added in the `"claw"` slot becomes a separate **low-poly cone** (claws, teeth, spikes, horns). Other claw-slot shapes go to a fine `_teeth` mesh.
+- Register new builders in `BUILDERS`; `main(ids)` writes the files.
+
+## Lessons (each cost a rebuild cycle)
+- **Thin grooves and seams: `paint`, not `carve`.** A carve narrower than about 2 grid cells breaks into dashes at the budget's grid. Paint a stripe instead (or carve wider and shallower).
+- **A stripe on a curved body: paint a thin slab** (`rbox` with half-width about 0.02–0.026 through the centre), not a torus. A torus only meets the surface where its radius matches, so the line comes out broken.
+- **Thin sheets** (wings, fins, leaves, petals, streamers) need their own sculpt with a small `max_cell` (0.007–0.016). Otherwise they vanish or turn to holes. The default cap is 0.06.
+- **Claws and spikes as cones**, never on the fine grid (about 500 triangles each there).
+- **Openings:** to show something inside a shell (Hexlantern's lantern), carve a flat `rbox` through the shell, not a ball.
+- **Budgets:** players 12–15k triangles, regular enemies 7–15k, the mini-boss and boss up to 20k, a coil segment about 2k. Spend triangles on the silhouette and face first. Raise a single part's `tris` rather than lowering `cell` everywhere.
+- Don't decimate with border protection (it folded meshes). The kit already snaps vertices to the surface, splits material borders and sets normals from the surface gradient. If a part looks faceted, raise its `tris`.
+- Every creature gets a mouth and readable eyes. Keep element colours and the red-danger / blue-safe language (art README §2).
+- Rebuilding changes the glb's bytes even when the shape is the same. Commit only the creatures you meant to change (`git checkout` the others).
+- `art/creatures/src/.gdignore` keeps Godot from importing the .blend files. `*.blend1` backups are off and gitignored.

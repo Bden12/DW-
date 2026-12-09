@@ -1,0 +1,48 @@
+---
+name: creature-animation
+description: Animate a ShardFall creature with the procedural animation system (CreatureModel) - gaits, keyed actions (anticipation, contact, follow-through, recovery), hitstop/contact frames, held tells, and filmstrip review. Use when adding or retiming an action, giving a new creature a gait, fixing foot sliding or popping, or reviewing how anything moves.
+---
+
+# Creature animation
+
+The rules are in `docs/art/README.md` §7 (read it first); the code is `scripts/visuals/creature_model.gd`. Animation is procedural on the rig's joints, so it works the same for primitives and Blender-built meshes.
+
+## Gaits (getting about)
+- `model.gait`: `"walk"` (bipeds alternate; four legs trot in diagonal pairs), `"hop"` (both feet together, e.g. Gristlehop), `"waddle"` (no legs), `"fly"` (wings, banking). Empty means it is decided from the parts. Set it in the recipe in `ModelLibrary` (e.g. `model.gait = "hop"`).
+- Gaits are **distance-driven**: a planted foot moves back at exactly the body's speed (`gait_cycle`, `leg_pose`). Walk becomes run at a Froude number of about 0.5; duty is `WALK_DUTY` 0.62 and `RUN_DUTY` 0.38. A unit test measures foot slide; never drive steps from a timer.
+- Footsteps emit `stepped(at, weight)`, and the step sound plays from there (see the `sfx` skill).
+
+## Keyed actions
+- `KEYS[action] = [[t, {channel: value}, ease], ...]`. `t` runs 0..1 over the action's time. The pose before the first key is wherever the body already is (`eval_keys` blends from it), so nothing pops. `[1.0, {}, "io"]` returns to rest.
+- Channels:
+  - `lunge`, `rise`, `lean`, `roll`, `twist`, `sq` (squash and stretch)
+  - `arm`, `off`, `arm_yaw`, `head`, `stance`, `fall`
+  - weapons add `off_yaw`, `blade`, `spin`, `air`
+  - enemies add `tumble`, `vanish`
+- Easing: `"in"` for wind-ups and falls, `"out"` for strikes (fast start, settle), `"io"` for recoveries.
+- **Four beats.** Anticipation is the other way, with a squash (about 0.15). Strike is ease-out to the contact pose, with a stretch. Follow-through goes past the target. Then recovery.
+- `CONTACT[action]` = the share of its time at which the blow lands. Damage, flinch, sparks, hitstop, shake and the hit sound all fire there, not on the button press. Hitstop holds that pose.
+- Timing:
+  - Player contact lands 0.09–0.13 s after the press (heavy finishers 0.15–0.22 s).
+  - Enemies get long, readable tells instead: `HOLDS` poses are reached in 0.3 s and held, trembling, for the whole wind-up.
+- `ACTION_TIME` gives default lengths; `UNINTERRUPTIBLE` actions ignore flinches.
+
+## Review loop
+1. Edit KEYS / CONTACT / timing.
+2. Filmstrips with Vulkan:
+   - `tools/sh/render.sh anim_sheet /tmp/a <id>`: walk, run, the attack chain, cast, flinch and fall
+   - `... anim_sheet /tmp/a reel <id>`: 30 fps frames for a GIF
+   - `... anim_sheet /tmp/a moves <family>`: weapon move sets
+   - `... anim_sheet /tmp/a enemies <id>`: enemy moves
+3. **Look at the strip**:
+   - feet planted on the ground line;
+   - a clear anticipation frame before each strike;
+   - the contact frame reads as the extreme;
+   - no popping between clips;
+   - the silhouette readable from the game camera.
+4. `tools/sh/check.sh`, then regenerate `docs/art/anim/*` for what changed, shrink the PNGs, and ship (`verify-and-ship`).
+
+## Lessons
+- Exaggerate: values that look right in code read as stiff from the high camera. Push `sq`, `lean` and `lunge`.
+- Whole-body turns (`spin`, `tumble`) never unwind when the next action blends in; end them on a full turn.
+- Moves that travel use real movement (`Enemy._begin_travel` / the player's lunge), and the action only animates the body. Never teleport.
