@@ -110,7 +110,7 @@ static func upgrade(target: GearItem, fodder: Array, p: PlayerProgress) -> bool:
 	return true
 
 
-## The fixed Prime effects for each slice weapon type (GDD 04), by unlock order (+3, +6, +10).
+## The fixed Prime effects for each weapon type (GDD 04), by unlock order (+3, +6, +10).
 static func effect_texts(t: Enums.WeaponType) -> Array:
 	var crit := "+%d%% crit damage" % roundi(Tuning.PRIME_CRIT_DMG * 100)
 	match t:
@@ -120,6 +120,14 @@ static func effect_texts(t: Enums.WeaponType) -> Array:
 			return ["Every %dth swing sends out a shockwave" % Tuning.PRIME_EVERY_N, crit, "The shockwave grows and hits harder"]
 		Enums.WeaponType.SHOT:
 			return ["Every %dth shot pierces" % Tuning.PRIME_EVERY_N, crit, "The piercing shot fires three rounds"]
+		Enums.WeaponType.PIERCE:
+			return ["Every %dth thrust throws a piercing spike" % Tuning.PRIME_EVERY_N, crit, "The spike flies further and hits harder"]
+		Enums.WeaponType.CRUSH:
+			return ["Every %dth blow leaves an aftershock where it lands" % Tuning.PRIME_EVERY_N, crit, "The aftershock grows and hits harder"]
+		Enums.WeaponType.BLAST:
+			return ["Every %dth round bursts wider" % Tuning.PRIME_EVERY_N, crit, "That round fires three shells"]
+		Enums.WeaponType.FORCE:
+			return ["Every %dth punch throws a force palm" % Tuning.PRIME_EVERY_N, crit, "The palm reaches further and hits harder"]
 	return ["", crit, ""]
 
 

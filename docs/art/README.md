@@ -268,6 +268,18 @@ recoil to their size.
 | Handcannon | one-handed: up level, a punchy kick up the arm | — | gun raised, braced |
 | Rifle | shouldered, both hands: aim, a push back through the shoulder | — | aim held |
 | Scattergun | both hands at the waist: a big kick and a step back | — | aim held |
+| Spear | two hands, level: a low thrust, a high thrust angled down, a sweep with the haft | a twirl all the way round that drives the point home | drawn back, point forward → the twirl and drive |
+| Rapier | one hand, the other up behind: jab, lunge, jab, a flick cut | a running fleche, off the ground | en garde, crouched → the fleche |
+| Lance | couched under the arm: a deep-loaded thrust, a heave that lifts the point | a charge that carries the whole body through | crouched behind the couched lance → the charge |
+| Warhammer | two hands: a low, dragging side swing; an overhead that buries the head | a spinning leap that comes down head first | hammer over the back, deep crouch → the leap |
+| Mace | one hand: a diagonal chop, a backhand, an upswing | an overhead crash with the free arm thrown out | mace high, free arm forward → the crash |
+| Flail | wide flat swings right then left, leaning away from the ball; an overhead | two full turns with the arm out | ball raised behind the head → the turns |
+| Launcher | tube on the shoulder: a heavy shove back through the whole body | — | braced, aimed |
+| Lobber | aimed up high to arc the shell, a kick down through the body | — | braced, aimed |
+| Burner | low at the hip, sprayed across | — | braced, aimed |
+| Gauntlets | a fist in each hand: left jab, right cross, left hook, right uppercut | a double hammer-fist | fists drawn back at the hips → a double palm thrust |
+| Talons | crouched: rakes down, right then left, ×2; a low rake at the legs; a rising double rake | a pounce, claws first | crouched low → the pounce |
+| Breakers | a wide right hammer, a driving left | both fists pounded into the ground | fists raised high together → the pound |
 
 What makes a weapon feel like itself is timing as much as shape: light weapons snap (short
 anticipation, contact at about 30% of a 0.22–0.3 s swing), heavy ones load up (long, deep
@@ -296,6 +308,28 @@ steel, guards, sockets and barrels dark.
 | Handcannon | pistol grip under a short, fat barrel with a muzzle ring |
 | Rifle | stock, slim receiver, scope, long thin barrel |
 | Scattergun | stubby stock, two barrels side by side, a pump underneath |
+| Spear | long haft held two-handed, a leaf-shaped head on a socket, a crossbar |
+| Rapier | a long needle of a blade, a cup guard with a knuckle bow, heavy pommel |
+| Lance | a wide round vamplate over the hand, a shaft tapering to a point; violet-tinged |
+| Warhammer | long haft, a great square head standing across it (flat face below, spike above), iron band; dark iron |
+| Mace | one-handed haft, a round head ringed with six flanges, a top spike; warm steel |
+| Flail | short handle, a drooping chain, a spiked ball |
+| Launcher | a fat olive tube with a flared rear, a sight, a shell's nose at the muzzle |
+| Lobber | a revolving drum of six shells behind a short wide barrel |
+| Burner | a brass fuel tank slung underneath, a long nozzle flaring at the mouth |
+| Gauntlets | worn on both fists: a cuff up the forearm, a plated fist, knuckle plates |
+| Talons | a bracer and three long hooked claws past the knuckles, both hands |
+| Breakers | huge bunker fists on both hands: heavy cuff, piston, a thick striking plate |
+
+Fist weapons are worn, not held: along the arm is the weapon's −Y (the fist leads a punch), so
+their moves need no `blade` tilt. Blast launchers keep their own metal (`FAMILY_METAL`) instead
+of being tinted from the colour of their rounds.
+
+**The grade is in the trim.** Every family's guards, sockets, bands, barrels and cuffs take the
+grade's metal (`ModelLibrary.GRADE_TRIM`): iron (Alpha), bronze, silver, gold, blued steel, black
+steel, and aether-forged at Omega, the only trim that glows (glow is for aether). The family's
+shape and metal don't change, so a Gamma Spear and an Omega Spear are the same spear, dressed
+up.
 
 Weapons are modelled for a 1.6 m creature; bigger forms hold them scaled to their size
 (`ModelLibrary.WEAPON_SCALE`: Pyrefang 1.15×, Magmaul 1.4×). Anything without a family model
@@ -303,14 +337,18 @@ falls back to a shape by weapon type.
 
 ![Every weapon family: side, top, and in Pyrefang's hand from the game camera](weapons.png)
 
-![All nine families: combo, then a held charge and its release](anim/weapon_moves.gif)
+![The first nine families: combo, then a held charge and its release](anim/weapon_moves.gif)
 
 Filmstrips, one per family (top row: the combo at its real pace; bottom row: a held charge and
 its release): [Longblade](anim/moves_longblade.png), [Twinblades](anim/moves_twinblades.png),
 [Greatblade](anim/moves_greatblade.png), [Double-Head Axe](anim/moves_double_head_axe.png),
 [Honed Axe](anim/moves_honed_axe.png), [Thin Axe](anim/moves_thin_axe.png),
 [Handcannon](anim/moves_handcannon.png), [Rifle](anim/moves_rifle.png),
-[Scattergun](anim/moves_scattergun.png).
+[Scattergun](anim/moves_scattergun.png); step 27: [Spear](anim/moves_spear.png),
+[Rapier](anim/moves_rapier.png), [Lance](anim/moves_lance.png), [Warhammer](anim/moves_warhammer.png),
+[Mace](anim/moves_mace.png), [Flail](anim/moves_flail.png), [Launcher](anim/moves_launcher.png),
+[Lobber](anim/moves_lobber.png), [Burner](anim/moves_burner.png), [Gauntlets](anim/moves_gauntlets.png),
+[Talons](anim/moves_talons.png), [Breakers](anim/moves_breakers.png).
 
 ![Greatblade filmstrip](anim/moves_greatblade.png)
 

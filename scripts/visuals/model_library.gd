@@ -834,7 +834,20 @@ const FAMILY_TINT := {
 	"Longblade": Color(0.88, 0.92, 1.0), "Twinblades": Color(0.72, 0.95, 1.0),
 	"Greatblade": Color(0.7, 0.73, 0.82), "Double-Head Axe": Color(1.0, 0.8, 0.55),
 	"Honed Axe": Color(0.95, 0.97, 1.0), "Thin Axe": Color(0.78, 0.95, 0.78),
+	"Spear": Color(0.9, 0.88, 0.8), "Rapier": Color(0.95, 0.95, 1.0), "Lance": Color(0.85, 0.82, 1.0),
+	"Warhammer": Color(0.62, 0.62, 0.66), "Mace": Color(1.0, 0.86, 0.7), "Flail": Color(0.8, 0.8, 0.9),
+	"Gauntlets": Color(0.9, 0.92, 1.0), "Talons": Color(0.75, 0.75, 0.82), "Breakers": Color(0.85, 0.75, 0.6),
 }
+
+## Families whose metal is their own rather than tinted from the colour of their rounds.
+const FAMILY_METAL := {"Launcher": Color(0.42, 0.48, 0.36), "Lobber": Color(0.55, 0.6, 0.52),
+	"Burner": Color(0.8, 0.62, 0.32)}
+
+## The trim (guards, sockets, bands, cuffs) of each grade, Alpha → Omega: iron, bronze, silver, gold,
+## blued steel, black steel, and aether-forged at Omega (the one grade whose trim glows, because
+## it's aether). The family's own shape and metal are unchanged, so a grade reads as dress.
+const GRADE_TRIM := [Color(0.22, 0.22, 0.25), Color(0.5, 0.32, 0.16), Color(0.62, 0.64, 0.68),
+	Color(0.78, 0.6, 0.2), Color(0.2, 0.3, 0.55), Color(0.12, 0.1, 0.14), Color(0.45, 0.85, 1.0)]
 
 
 ## A held weapon at the hand_r marker: a stand-in shape for each family (docs/art/README.md
@@ -846,11 +859,15 @@ static func weapon_shape(w: WeaponDef) -> Node3D:
 	root.name = "Weapon"
 	var c := w.color if w else Color(0.8, 0.8, 0.8)
 	var family := w.family if w else ""
-	if FAMILY_TINT.has(family):
+	if FAMILY_METAL.has(family):
+		c = FAMILY_METAL[family]
+	elif FAMILY_TINT.has(family):
 		c *= FAMILY_TINT[family]
 	var metal := _weapon_mat(c, 0.6, 0.35, 0.4)
 	var edge := _weapon_mat(c.lerp(Color.WHITE, 0.45), 0.7, 0.2, 0.55)   # bright cutting edges
-	var dark := _weapon_mat(Color(0.22, 0.22, 0.25), 0.5, 0.45, 0.0)       # guards, barrels, sockets
+	var grade := int(w.grade) if w else 0
+	var dark := _weapon_mat(GRADE_TRIM[grade], 0.5 if grade == 0 else 0.75, 0.45 if grade == 0 else 0.3,
+		0.8 if grade == Enums.Grade.OMEGA else 0.0)                         # guards, barrels, sockets: the grade
 	var grip := _weapon_mat(Color(0.25, 0.18, 0.12), 0.0, 0.8, 0.0)
 	var add := func(kind: String, size: Vector3, pos: Vector3, mat: Material, rot: Vector3 = Vector3.ZERO):
 		var mi := MeshInstance3D.new()
@@ -933,6 +950,113 @@ static func weapon_shape(w: WeaponDef) -> Node3D:
 			for x in [-0.032, 0.032]:
 				add.call("cyl", Vector3(0.06, 0.48, 0.06), Vector3(x, 0.07, -0.42), dark, along)
 			add.call("box", Vector3(0.1, 0.07, 0.16), Vector3(0, 0.0, -0.36), grip)
+		"Spear":
+			# A long ash haft held two-handed, a leaf-shaped head with a socket and a crossbar.
+			add.call("cyl", Vector3(0.045, 1.85, 0.045), Vector3(0, 0, -0.45), grip, along)
+			add.call("cyl", Vector3(0.06, 0.08, 0.06), Vector3(0, 0, 0.5), dark, along)
+			add.call("cyl", Vector3(0.06, 0.14, 0.06), Vector3(0, 0, -1.42), dark, along)
+			add.call("box", Vector3(0.2, 0.03, 0.03), Vector3(0, 0, -1.4), dark)
+			add.call("box", Vector3(0.14, 0.03, 0.26), Vector3(0, 0, -1.62), metal)
+			add.call("box", Vector3(0.02, 0.04, 0.3), Vector3(0, 0, -1.62), edge)
+			add.call("cone", Vector3(0.14, 0.2, 0.03), Vector3(0, 0, -1.85), metal, along)
+		"Rapier":
+			# A long needle of a blade, a swept cup guard with a knuckle bow, a heavy pommel.
+			add.call("cyl", Vector3(0.04, 0.16, 0.04), Vector3(0, 0, 0.02), grip, along)
+			add.call("ball", Vector3(0.07, 0.07, 0.07), Vector3(0, 0, 0.12), dark)
+			add.call("ball", Vector3(0.16, 0.16, 0.08), Vector3(0, 0, -0.08), dark)
+			add.call("cyl", Vector3(0.018, 0.22, 0.018), Vector3(0, -0.07, 0.0), dark, Vector3(-90, 0, 0))
+			add.call("box", Vector3(0.2, 0.02, 0.02), Vector3(0, 0, -0.11), dark)
+			add.call("box", Vector3(0.024, 0.016, 0.9), Vector3(0, 0, -0.56), metal)
+			add.call("cone", Vector3(0.024, 0.1, 0.016), Vector3(0, 0, -1.06), edge, along)
+		"Lance":
+			# A tall tapering lance: a wide round vamplate over the hand, the shaft narrowing to a point.
+			add.call("cyl", Vector3(0.06, 0.5, 0.06), Vector3(0, 0, 0.2), grip, along)
+			add.call("cone", Vector3(0.36, 0.28, 0.36), Vector3(0, 0, -0.12), dark, along)
+			add.call("cone", Vector3(0.15, 2.0, 0.15), Vector3(0, 0, -1.2), metal, along)
+			add.call("cyl", Vector3(0.12, 0.05, 0.12), Vector3(0, 0, -0.3), edge, along)
+			add.call("cyl", Vector3(0.08, 0.04, 0.08), Vector3(0, 0, -1.05), edge, along)
+		"Warhammer":
+			# A long haft and a great square head standing across it: a flat face below to land on,
+			# a spike above, banded with iron.
+			add.call("cyl", Vector3(0.06, 1.2, 0.06), Vector3(0, 0, -0.4), grip, along)
+			add.call("cyl", Vector3(0.075, 0.12, 0.075), Vector3(0, 0, 0.22), dark, along)
+			add.call("box", Vector3(0.24, 0.46, 0.24), Vector3(0, -0.06, -1.04), metal)
+			add.call("box", Vector3(0.27, 0.06, 0.27), Vector3(0, -0.29, -1.04), edge)
+			add.call("box", Vector3(0.26, 0.05, 0.26), Vector3(0, 0.04, -1.04), dark)
+			add.call("cone", Vector3(0.12, 0.24, 0.12), Vector3(0, 0.29, -1.04), dark)
+		"Mace":
+			# A one-handed haft and a round head ringed with six flanges.
+			add.call("cyl", Vector3(0.05, 0.66, 0.05), Vector3(0, 0, -0.2), grip, along)
+			add.call("ball", Vector3(0.08, 0.08, 0.08), Vector3(0, 0, 0.15), dark)
+			add.call("ball", Vector3(0.2, 0.2, 0.24), Vector3(0, 0, -0.66), metal)
+			for k in 6:
+				var a := k * 60.0
+				var d := Vector3(cos(deg_to_rad(a)), sin(deg_to_rad(a)), 0) * 0.12
+				add.call("box", Vector3(0.035, 0.12, 0.26), Vector3(d.x, d.y, -0.66), metal, Vector3(0, 0, a - 90.0))
+			add.call("cone", Vector3(0.08, 0.12, 0.08), Vector3(0, 0, -0.84), dark, along)
+		"Flail":
+			# A short handle, a chain of links, and a spiked ball swinging at its end.
+			add.call("cyl", Vector3(0.05, 0.4, 0.05), Vector3(0, 0, -0.05), grip, along)
+			add.call("cyl", Vector3(0.07, 0.06, 0.07), Vector3(0, 0, -0.27), dark, along)
+			for k in 4:
+				add.call("cyl", Vector3(0.045, 0.1, 0.045), Vector3(0, -0.03 * k, -0.35 - 0.11 * k), dark,
+					Vector3(-90 + 12 * k, 0, 0))
+			add.call("ball", Vector3(0.24, 0.24, 0.24), Vector3(0, -0.16, -0.9), metal)
+			for d in [Vector3.UP, Vector3.DOWN, Vector3.LEFT, Vector3.RIGHT, Vector3.FORWARD]:
+				var rot := Vector3.ZERO
+				if d == Vector3.DOWN: rot = Vector3(180, 0, 0)
+				elif d == Vector3.LEFT: rot = Vector3(0, 0, 90)
+				elif d == Vector3.RIGHT: rot = Vector3(0, 0, -90)
+				elif d == Vector3.FORWARD: rot = along
+				add.call("cone", Vector3(0.07, 0.12, 0.07), Vector3(0, -0.16, -0.9) + d * 0.15, edge, rot)
+		"Launcher":
+			# A fat tube over the shoulder, grip and trigger under it, a flared rear and a shell's
+			# nose showing at the muzzle.
+			add.call("box", Vector3(0.06, 0.16, 0.07), Vector3(0, -0.08, 0.02), grip, Vector3(-15, 0, 0))
+			add.call("cyl", Vector3(0.22, 1.0, 0.22), Vector3(0, 0.1, -0.2), metal, along)
+			add.call("cone", Vector3(0.3, 0.14, 0.3), Vector3(0, 0.1, 0.36), dark, along)
+			add.call("cyl", Vector3(0.25, 0.06, 0.25), Vector3(0, 0.1, -0.68), dark, along)
+			add.call("cone", Vector3(0.15, 0.14, 0.15), Vector3(0, 0.1, -0.74), edge, along)
+			add.call("box", Vector3(0.05, 0.08, 0.16), Vector3(0, 0.25, -0.1), dark)
+		"Lobber":
+			# Stubby and broad: a revolving drum of shells behind a short, wide barrel.
+			add.call("box", Vector3(0.07, 0.16, 0.08), Vector3(0, -0.08, 0.02), grip, Vector3(-15, 0, 0))
+			add.call("box", Vector3(0.08, 0.12, 0.26), Vector3(0, 0.0, 0.2), grip)
+			add.call("cyl", Vector3(0.3, 0.2, 0.3), Vector3(0, 0.08, -0.1), dark, along)
+			for k in 6:
+				var a := deg_to_rad(k * 60.0)
+				add.call("cyl", Vector3(0.07, 0.21, 0.07), Vector3(cos(a) * 0.1, 0.08 + sin(a) * 0.1, -0.1), metal, along)
+			add.call("cyl", Vector3(0.17, 0.36, 0.17), Vector3(0, 0.08, -0.38), metal, along)
+			add.call("cyl", Vector3(0.21, 0.05, 0.21), Vector3(0, 0.08, -0.56), dark, along)
+		"Burner":
+			# A fuel tank slung under the arm, a hose, and a long nozzle that flares at the mouth.
+			add.call("box", Vector3(0.06, 0.15, 0.07), Vector3(0, -0.07, 0.02), grip, Vector3(-15, 0, 0))
+			add.call("pill", Vector3(0.16, 0.42, 0.16), Vector3(0, -0.1, 0.12), metal, Vector3(90, 0, 0))
+			add.call("box", Vector3(0.09, 0.1, 0.3), Vector3(0, 0.05, -0.12), dark)
+			add.call("cyl", Vector3(0.06, 0.55, 0.06), Vector3(0, 0.06, -0.5), dark, along)
+			add.call("cone", Vector3(0.14, 0.12, 0.14), Vector3(0, 0.06, -0.8), edge, Vector3(90, 0, 0))
+		"Gauntlets":
+			# An armoured fist on each hand: a cuff up the forearm, plated fingers, knuckle plates.
+			# (Along the arm is -Y here: the fist leads a punch.)
+			add.call("cyl", Vector3(0.25, 0.32, 0.25), Vector3(0, 0.2, 0), dark)
+			add.call("box", Vector3(0.25, 0.22, 0.26), Vector3(0, -0.06, 0), metal)
+			add.call("box", Vector3(0.27, 0.08, 0.2), Vector3(0, -0.21, 0.0), edge)
+			add.call("box", Vector3(0.08, 0.13, 0.1), Vector3(0.15, -0.06, -0.08), metal)
+		"Talons":
+			# A light bracer and three long hooked claws reaching well past the knuckles.
+			add.call("cyl", Vector3(0.2, 0.28, 0.2), Vector3(0, 0.18, 0), dark)
+			add.call("box", Vector3(0.2, 0.16, 0.22), Vector3(0, -0.03, 0), grip)
+			for x in [-0.07, 0.0, 0.07]:
+				add.call("box", Vector3(0.05, 0.24, 0.05), Vector3(x, -0.22, -0.02), metal)
+				add.call("cone", Vector3(0.065, 0.32, 0.05), Vector3(x, -0.48, -0.07), edge, Vector3(160, 0, 0))
+		"Breakers":
+			# Huge bunker fists: a heavy cuff with a piston along the forearm, a block of a fist and
+			# a thick striking plate.
+			add.call("cyl", Vector3(0.32, 0.4, 0.32), Vector3(0, 0.28, 0), dark)
+			add.call("cyl", Vector3(0.09, 0.46, 0.09), Vector3(0, 0.34, 0.18), metal)
+			add.call("box", Vector3(0.38, 0.32, 0.38), Vector3(0, -0.1, 0), metal)
+			add.call("box", Vector3(0.42, 0.12, 0.32), Vector3(0, -0.3, 0), edge)
+			add.call("box", Vector3(0.1, 0.22, 0.16), Vector3(0.22, -0.08, -0.06), dark)
 		_:
 			var t: Enums.WeaponType = w.type if w else Enums.WeaponType.SLASH
 			match t:

@@ -8,8 +8,8 @@ description: Add or rework a ShardFall weapon family - its combo swings, finishe
 Rules: `docs/art/README.md` §7 Weapon move sets and Weapon models; weapon data in GDD 04.
 
 ## Checklist
-1. **Data:** the family and its tiers (Alpha→Gamma in the slice) in `scripts/content/slice_content.gd`, using `WeaponDef`, with its type (Slash, Blunt, Shot, …) and the tech-level gates. Super-rare variants and relics as needed.
-2. **Moves:** `MoveSets.FAMILIES[family] = {combo, finisher, windup, charge}`, or `shot` for guns and `dual` for a blade in each hand (`scripts/visuals/move_sets.gd`).
+1. **Data:** the family in `SliceContent.weapon` and `SliceContent.FAMILIES` (`scripts/content/slice_content.gd`), using `WeaponDef`, with its type and a mythic name (GDD 11). Grades Alpha→Omega come from `Tuning` (attack, tech gate); nothing per grade to add. Each type has its hit shape (GDD 04, How each type hits): Pierce sets `line_width`, Crush `impact_radius`, Blast `blast_radius` (and `lob`), guns `ranged`. A new **type** also needs its Prime effects (`PrimeUpgrade.effect_texts`, `PlayerController._prime_melee`), a relic, and a hit sound (`PlayerController.hit_sound`).
+2. **Moves:** `MoveSets.FAMILIES[family] = {combo, finisher, windup, charge}`, or `shot` for guns and `dual` for a weapon in each hand (blades, fists) (`scripts/visuals/move_sets.gd`).
    - Each action needs `KEYS` (with a family prefix), `CONTACT` and `TIME` [min, max].
    - Held wind-ups go in `HOLDS`, and the charged release's length in `CHARGE_TIME`.
 3. **Timing is the feel:**
@@ -21,10 +21,14 @@ Rules: `docs/art/README.md` §7 Weapon move sets and Weapon models; weapon data 
    - Swords lie flat across; axe blades stand off the haft.
    - Give it its own metal tint and darker guards, sockets and barrels.
    - It is modelled for a 1.6 m creature (`WEAPON_SCALE` for bigger forms).
-   - Grip along −Z from `hand_r` (`hand_l` for dual).
+   - Grip along −Z from `hand_r` (`hand_l` for dual). Worn fist weapons lie along −Y (the arm) instead.
+   - Make it read at game-camera size: the first fists were too small to see; sizes of a forearm are about right.
+   - Ranged families whose round colour would tint the metal oddly get a `FAMILY_METAL`.
+   - Trims (`dark`) take the grade's metal (`GRADE_TRIM`), so use `dark` for guards, sockets and bands.
 5. **Sound:** swings play `whoosh` / `whoosh_heavy` at the swing; hits pick `hit_slash` / `hit_blunt` / `hit_shot` by type (the `sfx` skill).
 6. **Check:**
    - `tools/sh/render.sh anim_sheet /tmp/a moves <family>`: top row the combo at real pace, bottom the held charge and release.
-   - `tools/sh/render.sh weapon_sheet /tmp/w.png`: every family side, top and in hand.
-   - Look at both, then run the unit tests (move sets and weapon models are tested in `tests/unit/test_step20.gd`).
+   - `tools/sh/render.sh weapon_sheet /tmp/w.png [family ...]`: side, top and in hand (all families, or just the ones named; wraps 6 to a band).
+   - Look at both, then run the unit tests (move sets and weapon models are tested in `tests/unit/test_step20.gd`; add the family to its MELEE/GUNS lists; the type traits and grades are in `test_step27.gd`).
+   - Tests run on the first frame (`tests/run_tests.gd`), so a test can add nodes under `TestCase.tree.root` to check hits in a scene.
 7. Update the art README tables, regenerate `docs/art/anim/moves_<family>.png` and `docs/art/weapons.png`, and ship (`verify-and-ship`).

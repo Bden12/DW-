@@ -17,20 +17,39 @@
 | **Force** | Force | Gauntlets and fists. Close combos |
 | *(Cast)* | Cast | Not a weapon. Trains with spells ([05](05-spells.md)) |
 
-The **slice** has **Slash, Blunt and Shot**.
+The slice shipped **Slash, Blunt and Shot**; step 27 added **Pierce, Crush, Blast and Force**, so all seven weapon types are in, three families each.
 
-### Families (slice)
+### How each type hits
+- **Slash, Blunt, Force:** a blow hits everything in an arc in front, out to the weapon's reach.
+- **Pierce:** a thrust hits a straight **line** ahead (`line_width`, about 1–1.5 m wide) out to a long reach: further than any blade, but nothing off to the side. A full-circle blow still hits all round.
+- **Crush:** the head **lands** `reach × 0.8` ahead and hits everything within its `impact_radius` of that spot as well as the arc (a ring shows where). The Breakers' fists do the same on a small scale.
+- **Shot:** rounds hit the first thing they touch (the Rifle's pierce).
+- **Blast:** rounds **burst**: on the first thing they touch, or at the end of their range, hitting everything within `blast_radius`. Lobbed shells (the Lobber) arc over everything and land on the soft-aimed target (or at full range). A charged round bursts 25% wider.
+
+### Families
 | Type | Family | Moveset notes |
 |---|---|---|
 | Slash | **Longblade** | Balanced 4-hit combo |
 | Slash | **Twinblades** | Very fast 6-hit combo, short reach, low per-hit damage |
 | Slash | **Greatblade** | Slow 3-hit combo, wide arc |
+| Pierce | **Spear** | Balanced 4-hit thrusts, 3.4 m line; a haft sweep in the combo |
+| Pierce | **Rapier** | Very fast 5-hit jabs and lunges, shorter line, +12% crit |
+| Pierce | **Lance** | Slow 3-hit, 4.2 m line, hits hardest of the type; finisher charges through |
 | Blunt | **Double-Head Axe** | Two-sided swings that hit front and back |
 | Blunt | **Honed Axe** | Higher crit chance, bleeds |
 | Blunt | **Thin Axe** | Fast for an axe, longer reach, less stagger |
+| Crush | **Warhammer** | Very slow 3-hit, narrow arc, big impact (2.2 m) |
+| Crush | **Mace** | One-handed 4-hit, medium impact (1.5 m) |
+| Crush | **Flail** | Wide 4-hit swings (220°), small impact (1.2 m), a two-turn finisher |
 | Shot | **Handcannon** | Medium fire rate, small knockback |
 | Shot | **Rifle** | Slow, piercing shots, long range |
 | Shot | **Scattergun** | Short-range cone |
+| Blast | **Launcher** | Slow rockets, 16 m, burst 2.5 m |
+| Blast | **Lobber** | Lobbed shells that land on the target, 12 m, burst 3 m |
+| Blast | **Burner** | Fast short-range spray (5.5 m) of three small fire bursts (1.1 m) that burn |
+| Force | **Gauntlets** | A fist in each hand, quick 5-hit boxing combo |
+| Force | **Talons** | Claws, very fast 7-hit combo, bleeds |
+| Force | **Breakers** | Heavy bunker fists, slow 3-hit, each blow bursts out (1.4 m) |
 
 ### Grades and tech requirements
 | Grade | Tech req. | Base atk (×family modifier) | Typical source |
@@ -44,6 +63,11 @@ The **slice** has **Slash, Blunt and Shot**.
 | Omega | 2600 | 420 | Very Hard bosses, Overload |
 
 The requirement is a **hard gate**. A weapon is greyed out until your tech in its type is high enough.
+
+All seven grades exist for every family. Where they come from (as built):
+- **Shops** stock Alpha–Beta, and Gamma once Hard is unlocked (GDD 10). The Arms Dealer groups its stock by weapon type.
+- **Drops** follow the enemy level and mode ([07](07-loot.md#grade-of-a-drop)): the slice's Normal band tops out at Beta, Hard at Gamma or Delta; Epsilon to Omega need the higher levels and Very Hard / Overload of the full game.
+- **The grade shows on the weapon:** its trim (guards, sockets, bands, cuffs) is iron, bronze, silver, gold, blued steel and black steel from Alpha to Zeta, and aether-forged at Omega, the only trim that glows ([art README §7](../art/README.md#weapon-models)).
 
 ## Gaining tech
 ```
@@ -86,13 +110,17 @@ Non-specialty weapons take twice as many hits. The player-level factor also slow
 - **Points needed:** +1 100, +2 303, +3 580, +4 919, +5 1313 … +10 3981. Points left over from a level carry over to the next, so feeding a big item is never wasted.
 - **Auto-select** picks the cheapest spare weapons first until the next level is covered; you can also tick items by hand.
 - **The guaranteed Prime:** the Spire Leviathan's first clear drops a Rare Prime Longblade, so every player gets to try the Forge. Each boss kill drops one Spire Core.
-- **Slice Prime effects**, by weapon type (each fires on every 4th attack with that weapon):
+- **Prime effects**, by weapon type (each fires on every 4th attack with that weapon):
 
 | Type | +3 | +6 | +10 |
 |---|---|---|---|
 | Slash | a slash wave flies forward (80% of the swing, pierces) | +20% crit damage | the wave splits in three |
 | Blunt | a shockwave around you (3.5 m, 60%, can't be blocked) | +20% crit damage | 5 m, 100% |
 | Shot | the shot pierces | +20% crit damage | the piercing shot fires three rounds |
+| Pierce | a piercing spike flies on down the line (12 m, 80%) | +20% crit damage | 18 m, 120% |
+| Crush | an aftershock where the head landed, 0.25 s later (3 m, 60%, can't be blocked) | +20% crit damage | 4.5 m, 100% |
+| Blast | the round bursts 60% wider | +20% crit damage | the wide round fires three shells |
+| Force | a force palm: a 70° cone ahead (5 m, 60%, can't be blocked) | +20% crit damage | 7.5 m, 100% |
 
 ## Relics (attack modifiers)
 See [06 · Equipment & items](06-equipment-items.md#relics). There are a few relics per weapon type.

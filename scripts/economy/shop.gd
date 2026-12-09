@@ -49,7 +49,8 @@ static func arms_dealer(hard_open: bool = false) -> Shop:
 		for fam in SliceContent.FAMILIES:
 			var sample := GearItem.of_weapon(SliceContent.weapon(fam, g), Enums.Rarity.COMMON, 1)
 			s.entries.append({"name": sample.display_name(), "price": sample.price(), "desc": sample.describe(),
-				"type": "gear", "make": func(): return GearItem.of_weapon(SliceContent.weapon(fam, g), Enums.Rarity.COMMON, 1)})
+				"type": "gear", "group": Enums.WEAPON_TYPE_NAMES[sample.weapon.type],
+				"make": func(): return GearItem.of_weapon(SliceContent.weapon(fam, g), Enums.Rarity.COMMON, 1)})
 	return s
 
 

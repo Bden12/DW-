@@ -16,6 +16,7 @@ const VARIANTS := 5
 ## name → length in seconds (the recipe in _render decides the layers).
 const SOUNDS := {
 	"hit_slash": 0.28, "hit_blunt": 0.38, "hit_shot": 0.18, "crit_ring": 0.45, "block": 0.42,
+	"hit_pierce": 0.22, "hit_crush": 0.5, "hit_force": 0.26, "blast": 0.9,
 	"hurt": 0.3, "kill": 0.6, "whoosh": 0.2, "whoosh_heavy": 0.32, "guard_up": 0.3, "parry": 0.75,
 	"step_grass": 0.14, "step_dirt": 0.13, "step_stone": 0.16, "step_wood": 0.2,
 	"step_sand": 0.15, "step_water": 0.26,
@@ -79,6 +80,28 @@ static func render(name: String, variant: int = 0) -> PackedFloat32Array:
 			_transient(buf, rng, j.call(0.003), 2500.0, 0.8)
 			_thump(buf, j.call(320.0), 120.0, j.call(0.05), 0.6)
 			_noise_band(buf, rng, 0.0, j.call(0.05), 600.0, 2400.0, 0.4)
+		"hit_pierce":
+			# A stab: a thin, bright snap and a short high tear, little weight.
+			_transient(buf, rng, j.call(0.003), 4000.0, 1.0)
+			_noise_band(buf, rng, 0.0, j.call(0.05), 1800.0, 5000.0, 0.5)
+			_thump(buf, j.call(220.0), 110.0, j.call(0.05), 0.45)
+		"hit_crush":
+			# A hammer landing: a dull crack, a deep thump that falls a long way, a gravelly tail.
+			_transient(buf, rng, j.call(0.006), 1400.0, 0.8)
+			_thump(buf, j.call(95.0), 30.0, j.call(0.2), 1.0)
+			_noise_band(buf, rng, 0.0, j.call(0.14), 0.0, 700.0, 0.65)
+			_grains(buf, rng, 0.04, j.call(0.3), 18, 1600.0, 0.25)
+		"hit_force":
+			# A punch: a tight, dry smack with a short, chesty thump.
+			_transient(buf, rng, j.call(0.003), 2200.0, 0.9)
+			_thump(buf, j.call(150.0), 70.0, j.call(0.07), 0.85)
+			_noise_band(buf, rng, 0.0, j.call(0.04), 400.0, 1800.0, 0.45)
+		"blast":
+			# A burst: a hard crack, a low boom that drops away, and a long rumbling tail.
+			_transient(buf, rng, j.call(0.01), 900.0, 1.0)
+			_thump(buf, j.call(70.0), 24.0, j.call(0.35), 1.0)
+			_noise_band(buf, rng, 0.0, j.call(0.25), 0.0, 1200.0, 0.8)
+			_noise_band(buf, rng, 0.05, j.call(0.8), 0.0, 260.0, 0.5)
 		"crit_ring":
 			_modal(buf, j.call(1450.0, 0.04), [1.0, 2.32, 4.25], [0.28, 0.16, 0.08], [0.5, 0.3, 0.15])
 		"block":

@@ -77,6 +77,13 @@ const PRIME_WAVE_POWER := 0.8                 # Slash wave, × the hit's multipl
 const PRIME_QUAKE_POWER := [0.6, 1.0]         # Blunt shockwave at +3 / +10
 const PRIME_QUAKE_RADIUS := [3.5, 5.0]
 const PRIME_CRIT_DMG := 0.2                   # +6: +20% crit damage
+const PRIME_SPIKE_RANGE := [12.0, 18.0]       # Pierce spike at +3 / +10
+const PRIME_SPIKE_POWER := [0.8, 1.2]
+const PRIME_AFTERSHOCK_RADIUS := [3.0, 4.5]   # Crush aftershock where the head landed
+const PRIME_AFTERSHOCK_DELAY := 0.25
+const PRIME_BLAST_GROWTH := 1.6               # Blast: the 4th round bursts 60% wider
+const PRIME_PALM_RANGE := [5.0, 7.5]          # Force palm: a cone thrown ahead
+const PRIME_PALM_ARC := 70.0
 const FODDER_GRADE_VALUE := [10, 20, 40, 80, 160, 320, 640]
 const FODDER_RARITY_VALUE := [1.0, 2.0, 4.0, 8.0, 16.0]
 

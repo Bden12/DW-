@@ -7,8 +7,8 @@
 | Camera | High three-quarter follow camera, occlusion fade, snap rotation, minimap |
 | Creature | **Cindrel** (base) → **Pyrefang** or **Magmaul** (Advanced) |
 | Spells | Ember Bolt, Flare Burst (Pyrefang/Magmaul), Minor Mend |
-| Weapons | Slash, Blunt, Shot × 3 families each × grades Alpha–Gamma = 27 weapons, plus one Prime Longblade |
-| Relics | Echo Edge, Quake Brand, Split Chamber |
+| Weapons | Slash, Blunt, Shot × 3 families each × grades Alpha–Gamma = 27 weapons, plus one Prime Longblade. Step 27: all seven weapon types ([04](04-weapons-tech.md#families)): Pierce (Spear, Rapier, Lance: thrusts that hit a line), Crush (Warhammer, Mace, Flail: heads that land with an area impact), Blast (Launcher, Lobber, Burner: rounds that burst; the Lobber's arc over enemies) and Force (Gauntlets, Talons, Breakers: a fist in each hand), each with its own move set, model, hit sound, mythic name and Prime effects; every family at every grade from Alpha to Omega (21 families × 7 grades), with the grade shown in the weapon's trim |
+| Relics | Echo Edge, Wind Seam, Quake Brand, Split Chamber; step 27: Gale Tip (Pierce), Fault Stone (Crush), Cluster Cap (Blast), Twin Pulse (Force) |
 | Gear | 3 armor cores, 3 boards, Alpha chips (Power, Ward, Focus, Haste, Fire Resist, Keen), HP, MP and Gate disks (Alpha) |
 | Economy | Aether shards, the Shardkeeper (stat buys), gold, Disk Shop, Armory, Chip Shop, Arms Dealer, Forge (Prime upgrade only) |
 | Enemies | Gristlehop, Mirebulb, Rustcarapace, Stormwing, Hexlantern, each with Rare, Elite and Super Elite variants; Sluiceguard (mini-boss); Spire Leviathan (boss). Step 22: each kind has its own behaviour ([08 Behaviour](08-enemies-variants.md#behaviour-step-22)): sight cones, hearing and a noticing beat before it commits, a leash (gives up, walks home, heals), two attack slots per player so the rest circle, its own movement pattern (skirmish, brute, caster, orbit, support), its own keyed moves and tells, and leaps, rolls, dives, charges and blinks that really travel |
@@ -26,7 +26,7 @@ Very Hard, Overload, corruption, the other three starters, Apex forms, ROMs, Bet
 
 ## Backlog (after the slice)
 1. Other three starters and their Advanced forms
-2. Remaining weapon types (Pierce, Crush, Blast, Force) and grades up to Omega
+2. ~~Remaining weapon types (Pierce, Crush, Blast, Force) and grades up to Omega~~ (step 27). Still to do there: the drop sources for Epsilon–Omega come with Very Hard and Overload (item 4 and 6)
 3. Dungeon 2 (a new text map; the TileLayout builder and bot pathfinding carry over; its floor hazards come from a themed set in [14](14-hazards.md), e.g. a swamp with the spore trap, which is already built) and the second field area (a new `FieldArea` map and theme)
 4. Very Hard mode, Beta/Gamma chips, ROMs
 5. Local co-op

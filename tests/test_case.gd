@@ -2,6 +2,9 @@ class_name TestCase
 extends RefCounted
 ## Minimal test base. Methods named test_* are run by tests/run_tests.gd.
 
+## The test runner's tree, for tests that need nodes in a scene (set by run_tests.gd).
+static var tree: SceneTree
+
 var failures: Array[String] = []
 var current: String = ""
 

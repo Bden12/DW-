@@ -4,7 +4,14 @@ extends SceneTree
 ## Runs every test_* method in tests/unit/*.gd and exits 1 on any failure.
 
 
-func _init() -> void:
+## Runs on the first frame, once the tree is up, so tests can put nodes in a scene.
+func _process(_delta: float) -> bool:
+	TestCase.tree = self
+	_run()
+	return true
+
+
+func _run() -> void:
 	var dir := DirAccess.open("res://tests/unit")
 	var files: Array = []
 	for f in dir.get_files():

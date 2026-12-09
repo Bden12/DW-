@@ -24,6 +24,10 @@ extends Resource
 ## Status applied on hit, and its chance.
 @export var status: Enums.Status = Enums.Status.NONE
 @export var status_chance: float = 0.0
+## Pierce: blows hit a straight line this wide (m) out to `reach`, instead of an arc.
+@export var line_width: float = 0.0
+## Crush: the head lands `reach` × 0.8 ahead and also hits everything within this radius of it.
+@export var impact_radius: float = 0.0
 
 @export_group("Ranged")
 @export var ranged: bool = false
@@ -31,6 +35,10 @@ extends Resource
 @export var pellets: int = 1
 @export var spread_degrees: float = 0.0
 @export var pierce: bool = false
+## Blast: the round bursts on contact (or at the end of its range), hitting all within this radius.
+@export var blast_radius: float = 0.0
+## Blast: the shell arcs over everything and lands on the aimed point (or at full range).
+@export var lob: bool = false
 
 
 func atk() -> float:

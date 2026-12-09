@@ -11,6 +11,8 @@ extends SceneTree
 ##   disks    — HP Disk, Gate Disk, a Shardkeeper stat; the waystones there and back
 ##   then deterministic checks: Leviathan lightning (danger vs. safe tile), knock-out respawn at
 ##   the shrine, Hexlantern ward, Super Elite summons, Volatile.
+##   arsenal  — a Spear, Warhammer, Launcher, Lobber and Gauntlets used on real enemies: each hits
+##              by its type (a line, an impact, a burst, a lobbed shell, a fist in each hand)
 ##   forge    — the first clear's Prime Longblade is fed to +3 at the Forge; its slash wave fires
 ##   evolve   — the hint, the dungeon shrine's evolution page, and Cindrel → Pyrefang
 ##   save     — autosaves happened; the save round-trips; a fresh scene loads it
@@ -213,6 +215,7 @@ func _process(delta: float) -> bool:
 		"summon": _summon_phase(player)
 		"volatile": _volatile_phase(player)
 		"guard": _guard_phase(player)
+		"arsenal": _arsenal_phase(player)
 		"forge": _forge_phase(player)
 		"evolve": _evolve_phase(player)
 		"save": _save_phase(player)
@@ -939,7 +942,82 @@ func _guard_phase(player: PlayerController) -> void:
 	if _guard_step == 3 or phase_time > 12.0:
 		Input.action_release(act)
 		_clear_enemies()
+		next_phase("arsenal")
+
+
+# --- Arsenal: one family of each new weapon type, used for real (step 27) -----------------------
+
+## [family, where the target stands, where a second one stands (or null), whether it must be hit].
+## Offsets are from the bot, which faces -Z.
+const ARSENAL := [
+	["Spear", Vector3(0, 0, -3.3), Vector3(1.7, 0, -1.0), false],      # down the line, not off to the side
+	["Warhammer", Vector3(0, 0, -2.0), Vector3(2.6, 0, -1.6), true],   # outside the arc, inside the impact
+	["Launcher", Vector3(0, 0, -8.0), Vector3(1.5, 0, -8.5), true],    # the rocket's burst
+	["Lobber", Vector3(0, 0, -9.0), Vector3(1.6, 0, -9.4), true],      # the shell lands on them
+	["Gauntlets", Vector3(0, 0, -1.6), null, false],
+]
+var _arsenal_i := -1
+var _arsenal_foes: Array = []
+var _arsenal_hp: Array = []
+var _arsenal_tech := 0.0
+var _arsenal_next := 0.0
+## family → "ok" or what went wrong.
+var arsenal_results := {}
+
+
+func _arsenal_foe(player: PlayerController, offset: Vector3) -> Enemy:
+	var e: Enemy = arena.spawn_test_enemy("Rustcarapace", Enums.Variant.NORMAL)
+	e.set_physics_process(false)
+	e.max_hp = 1.0e6
+	e.hp = 1.0e6
+	e.global_position = player.global_position + offset
+	return e
+
+
+func _arsenal_phase(player: PlayerController) -> void:
+	if phase_frame == 1:
+		_arsenal_i = -1
+		_arsenal_next = 0.0
+	player.rotation.y = 0.0          # face -Z
+	player.velocity = Vector3.ZERO
+	if phase_time < _arsenal_next:
+		if _arsenal_i >= 0 and phase_time < _arsenal_next - 0.6 and fmod(phase_time, 0.7) < _last_delta:
+			player.attack_once()
+		return
+	# Score the family just used, then set up the next.
+	if _arsenal_i >= 0:
+		var row: Array = ARSENAL[_arsenal_i]
+		var w := player.weapon
+		var main_hit: bool = is_instance_valid(_arsenal_foes[0]) and _arsenal_foes[0].hp < _arsenal_hp[0]
+		var why := ""
+		if not main_hit:
+			why = "missed its target"
+		elif _arsenal_foes.size() > 1:
+			var second_hit: bool = is_instance_valid(_arsenal_foes[1]) and _arsenal_foes[1].hp < _arsenal_hp[1]
+			if second_hit != row[3]:
+				why = "the second target was %s" % ("hit" if second_hit else "missed")
+		if why == "" and player.progress.tech.get_tech(w.type) <= _arsenal_tech:
+			why = "no %s tech gained" % Enums.WEAPON_TYPE_NAMES[w.type]
+		if why == "" and MoveSets.of(w.family).get("dual", false) and player.model and \
+				player.model.find_child("WeaponOff", true, false) == null:
+			why = "no second fist"
+		arsenal_results[row[0]] = "ok" if why == "" else why
+	_clear_enemies()
+	_arsenal_foes.clear()
+	_arsenal_i += 1
+	if _arsenal_i >= ARSENAL.size():
 		next_phase("forge")
+		return
+	var r: Array = ARSENAL[_arsenal_i]
+	var g := GearItem.of_weapon(SliceContent.weapon(r[0]), Enums.Rarity.COMMON, 0)
+	player.progress.inventory.add_gear(g)
+	player.equip_weapon(g)
+	_arsenal_tech = player.progress.tech.get_tech(g.weapon.type)
+	_arsenal_foes.append(_arsenal_foe(player, r[1]))
+	if r[2] != null:
+		_arsenal_foes.append(_arsenal_foe(player, r[2]))
+	_arsenal_hp = _arsenal_foes.map(func(e): return e.hp)
+	_arsenal_next = phase_time + 3.2
 
 
 # --- Forge: feed the Prime Longblade to +3 and see its slash wave --------------------------------
@@ -1223,6 +1301,9 @@ func _report() -> void:
 		"volatile blast hit the player": volatile_hits > 0,
 		"guard: the shield blocked a bite": guarded_hits > 0,
 		"parry: a timed guard parried a bite and stunned the Gristlehop": parried_ok and stun_seen,
+		"arsenal: spear, warhammer, launcher, lobber and gauntlets hit as their types do (%s)" % str(arsenal_results):
+			arsenal_results.size() == ARSENAL.size() and arsenal_results.values().all(func(v): return v == "ok"),
+		"sounds: stab, crunch, punch and blast heard": _heard("hit_pierce") and _heard("hit_crush") and _heard("hit_force") and _heard("blast"),
 		"first clear dropped the Prime Longblade": prime_dropped,
 		"forge menus built": forge_menu_ok,
 		"forge took the Prime to +3": prime_to_3,
