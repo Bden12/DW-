@@ -34,3 +34,19 @@ func test_default_is_normal() -> void:
 	e.setup("Gristlehop", 5, Enums.Variant.NORMAL, 3)
 	eq(e.mode, Enums.Mode.NORMAL, "setup without a mode is Normal")
 	e.free()
+
+
+func test_disk_drops_trimmed() -> void:
+	var total := 0.0
+	for k in Tuning.DROP_KIND_WEIGHTS:
+		total += Tuning.DROP_KIND_WEIGHTS[k]
+	near(total, 100.0, 0.001, "drop kinds still add up to 100%")
+	check(Tuning.DROP_KIND_WEIGHTS["disk"] / total <= 0.06 + 0.0001, "disks are at most 6% of item drops")
+	# Over many drops, disks land near their share.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 27
+	var disks := 0
+	for i in 4000:
+		if LootFactory._pick_kind(rng) == "disk":
+			disks += 1
+	near(disks / 4000.0, 0.06, 0.015, "about 6% of drops are disks")

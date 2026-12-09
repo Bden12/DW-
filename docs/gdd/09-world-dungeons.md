@@ -275,7 +275,7 @@ Measured with the balance bot: `$GODOT --headless --path . --script res://tools/
 - **Normal is on target:** the bosses fall as in the bot reference above, the dodger takes about 140% at the boss, and a run uses one to four disks. Fodder dies in 1–3 hits (0.2–0.9 s), Elites in 3–9 s.
 - **Hard was easier than Normal:** the Hard entrant has evolved and has the Prime, and Hard only moved the level band. Enemies on Hard now have ×1.6 HP and ×1.6 damage, which doubles the damage a Hard run deals (it lasts longer and hits harder). Hard bosses still fall faster than Normal's, so your gear still shows.
 - **Loot and variants** match [07](07-loot.md) and [08](08-enemies-variants.md) (`tools/simulate.sh`, 100k rolls); Legendary sits at about 1.7% because of bad-luck protection.
-- **Still open:** Ambush C on Normal is under its 110% target since step 22's attack slots (a content change, not a tuning one); field packs spawn at Lv 1–2 whatever their 1–6 band; disks drop often (6–7 a run besides the 4 you carry), which softens the disk budget.
+- **Still open:** Ambush C on Normal is under its 110% target since step 22's attack slots (a content change, not a tuning one); field packs spawn at Lv 1–2 whatever their 1–6 band; disks dropped often (6–7 a run besides the 4 you carry), so their drop weight went from 10% to 6% ([06](06-equipment-items.md)).
 
 ## Camera
 - **High three-quarter view**: a pitch of about 55° down, a distance of about 14 m, following the player with slight lag. This matches the original's high, overhead feel.
