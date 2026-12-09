@@ -1,10 +1,10 @@
 class_name SaltmereFlats
 extends FieldArea
-## The slice's field area (step 15): Saltmere, a windswept coastal moor between the Frontier
-## Camp and the Drowned Spire, after the homage's field areas (a region's open country, walked
+## The slice's field area (step 15): Saltmere, a windswept coastal moor, the Drowned Spire's
+## region, reached from the Frontier Camp by the Realm Portal, after the homage's field areas (a region's open country, walked
 ## through on the way to its dungeons): one long valley, 225 by 200 m of map, that winds back
 ## and forth between rocky ridges, so you walk it more or less in order (step 17):
-##   camp gate (a signpost and the Scout) → a canyon north → west along the first meadow, over
+##   the portal home (a signpost and the Scout) → a canyon north → west along the first meadow, over
 ##   a chasm on a trestle bridge (a pack, a bloom, a chest in a nook) → north through the reed
 ##   marsh (pack, bloom, chest) → east along the river's south bank (pack, bloom, ruins; a pocket
 ##   with a pack and a chest) → the river bridge at the far east → back west along the north
@@ -14,6 +14,7 @@ extends FieldArea
 ## Four event spots along the way roll something different each trip (a shard meteor, a lost
 ## traveller, an Elite-led pack, a rockslide ambush; three of the four spots each time).
 ## Packs and chests come back each time you set out from camp; the Spire is through the gate.
+## The map's south edge is closed: the portal home at C is the way back to camp.
 
 const ID := &"saltmere_flats"
 const NAME := "Saltmere Flats"
@@ -80,7 +81,7 @@ const SCOUT_LINES: Array[String] = [
 	"Scout Tamsin: Chasms cut the valley in two places. The old trestle bridges still hold; don't go looking for another way down.",
 	"Scout Tamsin: Strange things happen out there: shard meteors, folk who've lost their way, Elites leading packs. Never the same twice.",
 	"Scout Tamsin: Packs roam the grass. They mind their own business till you get close, then the whole lot comes at once.",
-	"Scout Tamsin: Touch the waystone by the Spire's gate. After that, the one in camp can take you straight there.",
+	"Scout Tamsin: Touch the waystone by the Spire's gate. After that, the Realm Portal in camp can set you down right beside it.",
 	"Scout Tamsin: See the blue crystals growing out of the ground? Aether blooms. Pick them for shards; they grow back.",
 ]
 ## The look: grey-green moor, pale sand, weathered rock, the Spire's dark stone in the ruins.
@@ -98,9 +99,6 @@ const THEME := {
 	"cliff_tree_share": 0.32,
 }
 
-var camp_rect := Rect2()
-
-
 func map_rows() -> Array:
 	return MAP
 
@@ -111,10 +109,6 @@ func origin_col() -> int:
 
 func bottom_z() -> float:
 	return TOP_Z + (MAP.size() - 1) * TileLayout.CELL
-
-
-func keep_out() -> Rect2:
-	return camp_rect
 
 
 func _init() -> void:
@@ -193,7 +187,7 @@ func _brazier(at: Vector3) -> void:
 	add_child(light)
 
 
-## A signpost where the track leaves camp.
+## A signpost where the track sets off from the portal home.
 func _signpost() -> void:
 	var c := layout.center_v(layout.find("C")[0])
 	var at := c + Vector3(-2.0, 0, -1.0)
@@ -202,7 +196,7 @@ func _signpost() -> void:
 	_mesh_box("sign", wood, at + Vector3(0.1, 1.85, 0), Vector3(1.5, 0.4, 0.08))
 	var l := Interactable.label(self, "%s · north to the Drowned Spire" % NAME, Color(0.95, 0.9, 0.75), 2.5, 40)
 	l.position = at + Vector3(0, 2.5, 0)
-	_brazier(c + Vector3(2.2, 0, 1.6))
+	_brazier(c + Vector3(3.2, 0, 1.0))
 
 
 ## The Elite event's pack (its leader is the Elite) and the rockslide's waves.

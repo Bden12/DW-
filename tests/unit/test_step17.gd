@@ -4,7 +4,6 @@ extends TestCase
 
 func _field(forced: Array = []) -> SaltmereFlats:
 	var f := SaltmereFlats.new()
-	f.camp_rect = Rect2(-11, 212.5, 22, 12)
 	f.rng.seed = 11
 	f.forced_events = forced
 	f.build()
@@ -57,7 +56,6 @@ func test_events_roll_three_different_kinds() -> void:
 	var seen := {}
 	for sd in [1, 2, 3, 4, 5]:
 		var f := SaltmereFlats.new()
-		f.camp_rect = Rect2(-11, 212.5, 22, 12)
 		f.rng.seed = sd
 		f.build()
 		eq(f.events.size(), FieldArea.EVENTS_PER_TRIP, "three events a trip")

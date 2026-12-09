@@ -497,3 +497,35 @@ static func _modes_page(menu: MenuScreen, player: PlayerController, scene: Node)
 					menu.flash("Not unlocked yet.")})
 	out.append({"text": "Leave", "desc": "", "action": func(): menu.close()})
 	return out
+
+
+# --- Realm Portal (camp) ----------------------------------------------------------------
+
+## The camp's portal: pick a region's field to travel to. `scene` needs REGIONS,
+## gate_attuned(id) and travel_to_region(player, id, at). Dungeons aren't listed: you reach
+## them on foot through their field.
+static func open_realm_portal(menu: MenuScreen, player: PlayerController, scene: Node) -> void:
+	menu.footer = footer_for(player)
+	menu.open("Realm Portal", func(): return _realm_page(menu, player, scene),
+		"Choose a region. Its dungeons lie out in its field: walk to their gates.")
+
+
+static func _realm_page(menu: MenuScreen, player: PlayerController, scene: Node) -> Array:
+	var out: Array = []
+	for r in scene.REGIONS:
+		var id: StringName = r.id
+		out.append({"text": r.name, "desc": r.desc + " You arrive by the portal home at the valley's south end.",
+			"action": func():
+				menu.close()
+				scene.travel_to_region(player, id, &"portal")})
+		var attuned: bool = scene.gate_attuned(id)
+		out.append({"text": "%s: by %s%s" % [r.name, r.gate_name, "" if attuned else "  (attune its waystone first)"],
+			"desc": "Arrive at the waystone outside %s; walk in from there." % r.gate_name if attuned
+				else "Touch the waystone by %s once, and the portal can set you down there." % r.gate_name,
+			"disabled": not attuned,
+			"action": func():
+				menu.close()
+				scene.travel_to_region(player, id, &"gate")})
+	out.append({"text": "Leave", "desc": "", "action": func(): menu.close()})
+	return out
+

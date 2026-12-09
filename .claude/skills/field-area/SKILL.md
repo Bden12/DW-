@@ -1,6 +1,6 @@
 ---
 name: field-area
-description: Build a ShardFall field area (the outdoor region between camp and its dungeons) with FieldArea from a text map - sculpted heightfield valley, winding route, track, river/chasm crossings with bridges, packs, events, drop-in ambush, chests, blooms, NPC, dungeon gate and waystone. Use for a new region's field or changes to Saltmere Flats.
+description: Build a ShardFall field area (a region's outdoor area, reached from camp by the Realm Portal, that leads to its dungeons) with FieldArea from a text map - sculpted heightfield valley, winding route, track, river/chasm crossings with bridges, packs, events, drop-in ambush, chests, blooms, NPC, dungeon gate and waystone. Use for a new region's field or changes to Saltmere Flats.
 ---
 
 # Field areas
@@ -26,13 +26,14 @@ Model to copy: `scripts/world/saltmere_flats.gd` (a subclass of `scripts/world/f
   - `w` waystone
   - `N` NPC
   - `e` event spot
-  - `C` the exit to camp (south edge open)
+  - `C` the portal home: FieldArea puts a `RealmPortal` (home) there and `arrival_point()` just north of it; the south edge is closed. The camp is a separate area (`FrontierCamp`), never loaded with the field
+  - add the region to `TestArena.REGIONS` so the camp's Realm Portal lists it (regions only: dungeons are reached on foot from the field)
   - `E` the dungeon gate (north edge open)
 
 ## Must have (the homage's field style)
 - **A valley between sculpted hills.** One smooth heightfield, never blocks; rounded shores.
-- **A winding route**, walked in order: each leg is a meadow with its own pack, bloom and side pocket, and ridges stop shortcuts. Expect 110+ cells from camp to gate.
-- **A track** from camp gate to dungeon gate, with branches to chests, blooms and packs.
+- **A winding route**, walked in order: each leg is a meadow with its own pack, bloom and side pocket, and ridges stop shortcuts. Expect 110+ cells from the portal home to the gate.
+- **A track** from the portal home to the dungeon gate, with branches to chests, blooms and packs.
 - **Something to cross:** a river and/or chasms on trestle bridges, with no other way over.
 - **Random field events** at `e` spots (`_roll_events`; each trip rolls what happens).
 - **Packs of 2–3** that wake together (`_pack`).
@@ -45,7 +46,7 @@ Model to copy: `scripts/world/saltmere_flats.gd` (a subclass of `scripts/world/f
 - Tints on instanced foliage go through `srgb_to_linear`; small foliage casts no shadow.
 - Use `OUTDOOR_LOOK` (approved lighting: low warm sun, sky ambient, light haze).
 - Ground surfaces must return the right `surface_at` for footstep sounds.
-- The map uncovers cell by cell. Entering from camp shows the field's name.
+- The map uncovers cell by cell. Arriving from camp shows the field's name.
 
 ## Verify
 - Unit tests:

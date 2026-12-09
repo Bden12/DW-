@@ -33,6 +33,8 @@ func _initialize() -> void:
 	arena = load("res://scenes/test_arena.tscn").instantiate()
 	arena.use_save = false   # never touch the player's save
 	root.add_child(arena)
+	# The camp is its own area: go through the Realm Portal so the region (field + Spire) is loaded.
+	arena.travel_to_region(arena.player, SaltmereFlats.ID)
 
 
 func _process(delta: float) -> bool:

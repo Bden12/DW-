@@ -17,6 +17,8 @@ func _initialize() -> void:
 	arena = load("res://scenes/test_arena.tscn").instantiate()
 	arena.use_save = false
 	root.add_child(arena)
+	# The camp is its own area: go through the Realm Portal so the region (field + Spire) is loaded.
+	arena.travel_to_region(arena.player, SaltmereFlats.ID)
 
 
 func _process(_delta: float) -> bool:
@@ -28,7 +30,7 @@ func _process(_delta: float) -> bool:
 		arena.hud.visible = false
 		for e in arena.get_tree().get_nodes_in_group("enemies"):
 			e.queue_free()
-		var b: Rect2 = arena.dungeon.layout.bounds().merge(arena.CAMP_RECT)
+		var b: Rect2 = arena.dungeon.layout.bounds()
 		var cam := Camera3D.new()
 		cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 		cam.size = b.size.y + 10.0

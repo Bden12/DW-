@@ -1,10 +1,9 @@
 extends TestCase
-## Step 15: Saltmere Flats, the field area between camp and the Drowned Spire.
+## Step 15: Saltmere Flats, the Drowned Spire's field area (reached from camp by the Realm Portal).
 
 
 func _field() -> SaltmereFlats:
 	var f := SaltmereFlats.new()
-	f.camp_rect = Rect2(-11, 212.5, 22, 12)
 	f.rng.seed = 7
 	f.build()
 	return f
@@ -22,7 +21,7 @@ func _free(f: FieldArea) -> void:
 	f.free()
 
 
-func test_field_map_joins_camp_and_spire() -> void:
+func test_field_map_meets_the_spire_and_has_a_portal_home() -> void:
 	var l := SaltmereFlats.make_layout()
 	for row in SaltmereFlats.MAP:
 		eq(row.length(), l.width, "rows are the same width")
@@ -31,9 +30,22 @@ func test_field_map_joins_camp_and_spire() -> void:
 	var se := spire.center_v(spire.find("E")[0])
 	near(e.x, se.x, 0.01, "the gate lines up with the Spire's entrance")
 	near(e.z - TileLayout.CELL * 0.5, se.z + TileLayout.CELL * 0.5, 0.01, "and meets it edge to edge")
-	near(l.bounds().end.y, 212.5, 0.01, "the field's south edge is the camp's north wall")
+	eq(l.find("C").size(), 1, "one portal home")
 	var c := l.center_v(l.find("C")[0])
-	near(c.x, 0.0, 0.01, "the camp gate is at x = 0")
+	check(not FrontierCamp.RECT.grow(50.0).intersects(l.bounds()), "the camp is nowhere near the field's ground")
+	var f := _field()
+	check(f.home_portal != null and f.home_portal.home, "a Realm Portal stands at C")
+	check(f.arrival_point().z < c.z and f.contains(f.arrival_point()), "you arrive just north of it, inside the field")
+	# The south edge is closed now: rock south of the portal home.
+	var below := c + Vector3(0, 0, TileLayout.CELL * 1.5)
+	check(f.height_at(below.x, below.z) > 0.5, "rock closes the map's south edge (%.1f m)" % f.height_at(below.x, below.z))
+	var homes := []
+	f.portal_home.connect(func(_p): homes.append(1))
+	var pc := _player()
+	f.home_portal.interact(pc)
+	eq(homes.size(), 1, "the portal home asks the scene to take you back to camp")
+	pc.free()
+	_free(f)
 
 
 func test_every_spot_is_reachable_and_the_river_needs_the_bridge() -> void:
@@ -75,7 +87,6 @@ func test_cliffs_are_low_in_front_and_tall_behind() -> void:
 	for k in f.cliff_tops:
 		var info: Dictionary = f.cliff_tops[k]
 		var p := f.layout.center(k.x, k.y)
-		check(not f.camp_rect.grow(2.0).has_point(Vector2(p.x, p.z)), "no rock in camp (%s)" % k)
 		if info.depth != 1:
 			continue
 		(lip if info.lip else back).append(info.h)
@@ -122,26 +133,19 @@ func test_blooms_and_waystones() -> void:
 	eq(got.size(), 1, "a bloom gives once per trip")
 	check(got[0] >= 15, "a handful of shards")
 	check(not b.enabled, "and goes quiet")
-	# The camp's stone stays dark until its twin at the gate is attuned.
-	var camp := Waystone.new()
-	camp.in_camp = true
-	camp.is_attuned = func() -> bool: return pc.progress.quests_done.has(SaltmereFlats.WAYSTONE_ID)
-	f.waystone.is_attuned = camp.is_attuned
+	# The gate's stone attunes on the first touch (the camp's portal can then set you down
+	# beside it) and carries you home after that.
+	f.waystone.is_attuned = func() -> bool: return pc.progress.quests_done.has(SaltmereFlats.WAYSTONE_ID)
 	var trips := []
-	camp.travel.connect(func(_s, _p): trips.append("out"))
 	f.waystone.travel.connect(func(_s, _p): trips.append("home"))
-	camp.interact(pc)
-	eq(trips, [], "a dark stone goes nowhere")
-	check(camp.prompt().contains("dark"), "and says so")
 	f.waystone.interact(pc)
 	check(pc.progress.quests_done.has(SaltmereFlats.WAYSTONE_ID), "touching the gate's stone attunes it")
-	camp.interact(pc)
+	eq(trips, [], "attuning doesn't move you")
 	f.waystone.interact(pc)
-	eq(trips, ["out", "home"], "then they carry you there and back")
+	eq(trips, ["home"], "then it carries you home")
 	var data := SaveService.to_dict(pc.progress)
 	check(SaveService.from_dict(JSON.parse_string(JSON.stringify(data))).quests_done.has(SaltmereFlats.WAYSTONE_ID),
 		"attunement is saved")
-	camp.free()
 	pc.free()
 	_free(f)
 
@@ -155,3 +159,19 @@ func test_minimap_share_within_bounds() -> void:
 	near(m.explored_share(Rect2(-10, 90, 30, 20)), 0.0, 0.01, "nothing far away")
 	near(m.explored_share(), 0.5, 0.01, "half overall")
 	m.free()
+
+
+func test_frontier_camp_is_a_closed_hub_with_a_realm_portal() -> void:
+	var camp := FrontierCamp.new()
+	camp._ready()
+	eq(camp.vendors.size(), 8, "every stall is in camp")
+	check(camp.portal != null and not camp.portal.home, "the camp's Realm Portal (it opens the region menu)")
+	check(FrontierCamp.RECT.has_point(Vector2(camp.portal.position.x, camp.portal.position.z)), "inside the camp")
+	check(FrontierCamp.RECT.has_point(Vector2(FrontierCamp.SPAWN.x, FrontierCamp.SPAWN.z)), "you start in camp")
+	# Walled all round: no gap in any wall.
+	var walls := 0
+	for n in camp.get_children():
+		if n is StaticBody3D and n.position.y > 1.0:
+			walls += 1
+	eq(walls, 4, "four unbroken walls (the portal is the only way out)")
+	camp.free()
