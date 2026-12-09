@@ -24,8 +24,10 @@ func is_full() -> bool:
 	return gear.size() >= Tuning.BAG_SIZE
 
 
+## A Prime weapon (the first clear's one-time reward) is never turned away by a full bag: it
+## goes in over the limit rather than being left behind in a dungeon that's freed on the way home.
 func add_gear(g: GearItem) -> bool:
-	if is_full() or g == null or gear.has(g):
+	if g == null or gear.has(g) or (is_full() and not g.prime):
 		return false
 	gear.append(g)
 	return true
