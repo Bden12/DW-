@@ -23,6 +23,8 @@ var trauma: float = 0.0
 const SHAKE_OFFSET := 0.35     # metres at full trauma
 const SHAKE_ROLL := 0.035      # radians at full trauma
 const TRAUMA_DECAY := 1.7      # per second
+## The player's Screen shake option (GameSettings): 1 full, 0.5 reduced, 0 off.
+static var shake_scale: float = 1.0
 
 
 func frame_room(center: Vector3, room_size: Vector2) -> void:
@@ -82,7 +84,7 @@ func _apply_shake(real_delta: float) -> void:
 	trauma = maxf(trauma - TRAUMA_DECAY * real_delta, 0.0)
 	if trauma <= 0.0:
 		return
-	var k := trauma * trauma
+	var k := trauma * trauma * shake_scale
 	var t := Time.get_ticks_msec() / 1000.0
 	# Smooth pseudo-noise: a few unrelated sines per axis.
 	var nx := sin(t * 47.0) * 0.6 + sin(t * 83.0 + 1.3) * 0.4

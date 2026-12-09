@@ -95,8 +95,9 @@ func stat_bonus() -> StatBlock:
 	return s
 
 
+## Crit chance added by affixes and Keen chips (the weapon's own chance is WeaponDef.crit_chance).
 func crit_bonus() -> float:
-	var v := weapon.crit_bonus if is_weapon() else 0.0
+	var v := 0.0
 	for a in affixes:
 		if a.kind == "crit":
 			v += a.value
@@ -177,6 +178,10 @@ func describe() -> String:
 	if is_weapon():
 		lines.append("%s · ATK %d · needs %s tech %d" % [Enums.WEAPON_TYPE_NAMES[weapon.type], roundi(atk()),
 			Enums.WEAPON_TYPE_NAMES[weapon.type], weapon.tech_required()])
+		var feel := "Crit %d%% ×%.1f" % [roundi(weapon.crit_chance * 100), weapon.crit_mult]
+		if weapon.stun_chance > 0.0:
+			feel += " · Stun %d%% (%.1f s)" % [roundi(weapon.stun_chance * 100), weapon.stun_time]
+		lines.append(feel)
 	else:
 		lines.append("%s · needs Lv %d" % [armor.slot_name(), armor.level_required()])
 	var s := stat_bonus()

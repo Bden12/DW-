@@ -39,6 +39,10 @@ Relics change **how an attack behaves**. Each one belongs to a weapon type and o
 | Blunt | **Grudge Iron** | Each staggered enemy adds +5% damage for 5 s (stacks ×5) |
 | Shot | **Split Chamber** | Every 3rd shot splits into 3 |
 | Shot | **Ricochet Coil** | Shots bounce to 1 extra enemy at 60% damage |
+| Pierce | **Gale Tip** | Charge thrust sends a piercing gust down the line |
+| Crush | **Fault Stone** | Charge blow splits the ground in a ring |
+| Blast | **Cluster Cap** | Every 3rd round splits into 3 |
+| Force | **Twin Pulse** | Combo finishers strike again at 50% damage |
 
 The full game has 3–4 relics per weapon type and relic rarity tiers that scale their numbers.
 
@@ -67,7 +71,7 @@ The full game has 3–4 relics per weapon type and relic rarity tiers that scale
 - **Arms Dealer**: Alpha and Beta weapons of every slice family.
 
 ## Slice numbers (step 6)
-- **Bag:** 40 weapons and armor pieces. Chips and disks stack and don't count toward the cap. Equipped gear stays in the bag and can't be sold.
+- **Bag:** 40 weapons and armor pieces. Chips and disks stack and don't count toward the cap. Equipped gear stays in the bag and can't be sold. A Prime weapon (the first clear's one-time reward) goes in even over the cap, so it is never left behind.
 - **Selling:** any shop buys gear for 25% of its price. Chips socketed in it go back to your bag.
 - **Prices (gold):** weapons 100 / 400 / 1200 by grade (Alpha / Beta / Gamma); armor 120 / 450 / 1300; chips 150 / 900 / 4000; HP Disk 40, MP Disk 60, Cure Disk 30, Gate Disk 100. Drops are worth more by rarity (×1, ×2, ×4, ×8, ×16) and Prime triples the price.
 - **Armor in the slice** (stats at Alpha; ×2 at Beta, ×3.5 at Gamma; resistances don't scale):
@@ -84,5 +88,5 @@ The full game has 3–4 relics per weapon type and relic rarity tiers that scale
 - **Armor level gates:** Beta needs Lv 8, Gamma Lv 18 (then 30, 45, 60, 75).
 - **Disks:** 1 s shared cooldown. Keys 1-4 use quick slots directly; on a pad, D-pad down picks a slot and B uses it. The Gate Disk doesn't work while an ambush room is sealed.
 - **Pickups:** shards and gold fly to you within 3.5 m. Items stay under a light beam in their rarity color until you walk over them. If your bag is full they stay on the floor.
-- **What an item drop turns into:** weapon 45%, armor 30%, chip 15%, disk 10%. Chip drops are Alpha on Normal; Hard and Very Hard add Beta and Gamma.
+- **What an item drop turns into:** weapon 47%, armor 32%, chip 15%, disk 6% (disks were 10% until the step 31 balance pass). Chip drops are Alpha on Normal; Hard and Very Hard add Beta and Gamma.
 - **Starting kit:** Longblade, Double-Head Axe and Handcannon (Alpha, 1 chip slot each), 3 HP Disks, 1 Gate Disk, 200 gold.

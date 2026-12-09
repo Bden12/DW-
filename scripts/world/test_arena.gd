@@ -1,9 +1,13 @@
 extends Node3D
-## The slice map (steps 5–7): the Frontier Camp (shops + Shardkeeper) and, north of it, the
-## Drowned Spire dungeon. Step 15 puts a field area between them: Saltmere Flats, open country
-## north of camp (packs, a river and bridge, chests, aether blooms, a scout, the gate's waystone),
-## with the Spire's gate at its north end. Walking out of camp starts the run timer; the Spire Leviathan's
-## return portal ends the run, records the time and rebuilds the dungeon for the next run.
+## The slice (steps 5–7): the Frontier Camp (shops + Shardkeeper) and the Drowned Spire dungeon.
+## Step 15 adds a field area in front of the Spire: Saltmere Flats (packs, a river and bridge,
+## chests, aether blooms, a scout, the gate's waystone), with the Spire's gate at its north end.
+## The camp is the hub, a standalone area: only one of {the camp, a region (its field and the
+## dungeons you walk into from it)} is in the tree at a time. The camp's Realm Portal lists the
+## regions (and, once attuned, a field's gate waystone as an arrival point); the region is built
+## fresh on the way in and freed on the way home. Dungeons are never on the portal: you walk
+## into them from their field. Entering the Spire starts the run timer; the Spire Leviathan's
+## return portal ends the run, records the time and sends you home.
 ## A knock-out costs 10% of carried shards and sends you to the last shrine you touched
 ## (or back to camp, which ends the run).
 ## Step 8 adds the Forge (Prime upgrades) and the Evolution Shrine to camp; the dungeon shrine
@@ -14,10 +18,17 @@ extends Node3D
 ##   Elite / Super Elite of a random kind next to you · R: restart everything
 
 const ENEMY_KINDS := ["Gristlehop", "Rustcarapace", "Mirebulb", "Stormwing", "Hexlantern"]
-## The camp sits just south of Saltmere Flats (whose south edge is z = 212.5).
-const CAMP_Z := 218.5
-const CAMP_SPAWN := Vector3(0, 0.1, CAMP_Z)
-const CAMP_RECT := Rect2(-11, CAMP_Z - 6.0, 22, 12)
+## The camp is its own area (FrontierCamp), far from any region's ground.
+const CAMP_SPAWN := FrontierCamp.SPAWN
+const CAMP_RECT := FrontierCamp.RECT
+## The regions the Realm Portal can take you to: each a field area (and the dungeons reached
+## through it). "gate_stone" is the attunement that lets you arrive at its dungeon gate's
+## waystone instead of the portal home.
+const REGIONS := [
+	{"id": SaltmereFlats.ID, "name": SaltmereFlats.NAME, "gate_stone": SaltmereFlats.WAYSTONE_ID,
+		"gate_name": "the Spire's gate",
+		"desc": "A windswept coastal moor. The Drowned Spire stands at the valley's far north end."},
+]
 const RESPAWN_DELAY := 2.5
 
 var mode: Enums.Mode = Enums.Mode.NORMAL
@@ -30,9 +41,12 @@ var hud: Hud
 var menu: MenuScreen
 var dungeon: DrownedSpire
 var field: SaltmereFlats
+## The hub, built once; out of the tree while you're in a region.
+var camp: FrontierCamp
+## The region you're in (its id), or &"" in camp.
+var region: StringName = &""
 ## Tests and the bot: the field's events, one kind per event spot (empty: roll them each trip).
 var forced_field_events: Array = []
-var camp_waystone: Waystone
 ## Where the player is: "camp", "field" or "dungeon" (drives the lighting and area banners).
 var zone := "camp"
 ## 1 = outdoor light (camp, field), 0 = the Spire's gloom; eased toward the zone's value.
@@ -73,6 +87,7 @@ func _ready() -> void:
 	progress.player_id = 0
 	mode = progress.mode if progress.mode_unlocked(progress.mode) else Enums.Mode.NORMAL
 	_build_camp()
+	add_child(camp)
 	player = PlayerController.new()
 	player.relics = SliceContent.relics()
 	player.setup(progress, SliceContent.form(progress.form_id))
@@ -99,12 +114,13 @@ func _ready() -> void:
 	menu = MenuScreen.new()
 	add_child(menu)
 	menu.closed.connect(func(): if _in_camp(): autosave())
-	build_dungeon()
+	menu.visibility_changed.connect(func(): hud.visible = not menu.visible)
+	hud.minimap.rects = FrontierCamp.map_rects()
 	if loaded_from_save:
 		hud.message("Welcome back, %s (Lv %d, %s mode). Your save is loaded." % [player.form.display_name,
 			progress.level, Enums.MODE_NAMES[mode]], 8.0)
 	else:
-		hud.message("Frontier Camp. Gear up at the stalls (F), check your bag (I), then head north across Saltmere Flats to the Drowned Spire.", 10.0)
+		hud.message("Frontier Camp. Gear up at the stalls (F), check your bag (I), then step through the Realm Portal to Saltmere Flats and cross it to the Drowned Spire.", 10.0)
 
 
 func _process(delta: float) -> void:
@@ -148,7 +164,7 @@ func _unhandled_input(event: InputEvent) -> void:
 ## Dev helper: drops one enemy of a given rank near the player.
 func spawn_test_enemy(kind: String, v: int) -> Enemy:
 	var e := Enemy.new()
-	e.setup(kind, Difficulty.enemy_level(DrownedSpire.ZONE_MIN, DrownedSpire.ZONE_MAX, progress.level, mode), v)
+	e.setup(kind, Difficulty.enemy_level(DrownedSpire.ZONE_MIN, DrownedSpire.ZONE_MAX, progress.level, mode), v, 0, mode)
 	add_child(e)
 	var ang := rng.randf() * TAU
 	e.global_position = player.global_position + Vector3(cos(ang), 0, sin(ang)) * 5.0
@@ -159,40 +175,9 @@ func spawn_test_enemy(kind: String, v: int) -> Enemy:
 # --- Camp ------------------------------------------------------------------------------------
 
 func _build_camp() -> void:
-	var c := Vector3(0, 0, CAMP_Z)
-	LevelGeometry.floor_rect(self, c, Vector2(22, 12), LevelGeometry.FLOOR_COLOR,
-		EnvMaterials.ground(SaltmereFlats.THEME.grass, SaltmereFlats.THEME.dry, SaltmereFlats.THEME.earth,
-			SaltmereFlats.THEME.sand, null, Rect2(), 0.75))
-	LevelGeometry.room_walls(self, c, Vector2(22, 12), {"n": [0.0]}, 5.0, Color(0.42, 0.33, 0.22))
 	refresh_shops()
-	var stalls := [
-		[&"shardkeeper", "Shardkeeper", Color(0.3, 0.8, 0.9), c + Vector3(0, 0, 4.5), 0.0],
-		[&"forge", "Forge", Color(0.9, 0.55, 0.25), c + Vector3(-4.5, 0, 4.5), 0.0],
-		[&"evolution", "Evolution Shrine", Color(0.95, 0.8, 0.4), c + Vector3(4.5, 0, 4.5), 0.0],
-		[&"modes", "Mode Stone", Color(0.75, 0.55, 0.95), c + Vector3(4.5, 0, -4.7), PI],
-		[&"disk_shop", "Disk Shop", Color(0.4, 0.8, 0.4), c + Vector3(-8.5, 0, 3), PI / 2],
-		[&"chip_shop", "Chip Shop", Color(0.4, 0.9, 0.8), c + Vector3(-8.5, 0, -2.5), PI / 2],
-		[&"armory", "Armory", Color(0.75, 0.6, 0.4), c + Vector3(8.5, 0, 3), -PI / 2],
-		[&"arms_dealer", "Arms Dealer", Color(0.85, 0.45, 0.35), c + Vector3(8.5, 0, -2.5), -PI / 2],
-	]
-	for st in stalls:
-		var v := Vendor.new()
-		v.vendor_id = st[0]
-		v.display_name = st[1]
-		v.color = st[2]
-		v.position = st[3]
-		v.rotation.y = st[4]
-		add_child(v)
-		vendors.append(v)
-	# Step 15: the camp's waystone, dark until you attune its twin at the Spire's gate.
-	camp_waystone = Waystone.new()
-	camp_waystone.in_camp = true
-	camp_waystone.stone_id = SaltmereFlats.WAYSTONE_ID
-	camp_waystone.display_name = "Waystone: Spire Gate"
-	camp_waystone.is_attuned = func() -> bool: return progress.quests_done.has(SaltmereFlats.WAYSTONE_ID)
-	camp_waystone.position = c + Vector3(-4.5, 0, -4.4)
-	add_child(camp_waystone)
-	camp_waystone.travel.connect(func(_s, p): travel_to_gate(p))
+	camp = FrontierCamp.new()
+	vendors = camp.vendors
 
 
 ## Shops stock a tier higher once Hard is unlocked (GDD 10).
@@ -203,7 +188,76 @@ func refresh_shops() -> void:
 
 
 func _in_camp() -> bool:
-	return is_instance_valid(player) and CAMP_RECT.grow(1.0).has_point(Vector2(player.global_position.x, player.global_position.z))
+	return region == &""
+
+
+func region_info(id: StringName) -> Dictionary:
+	for r in REGIONS:
+		if r.id == id:
+			return r
+	return {}
+
+
+## Whether the Realm Portal can set you down at a region's gate waystone.
+func gate_attuned(id: StringName) -> bool:
+	return progress.quests_done.has(region_info(id).get("gate_stone", &"__none"))
+
+
+## The Realm Portal: leaves camp for a region's field, built fresh for this trip. `at` is
+## &"portal" (the field's portal home) or &"gate" (its gate waystone, once attuned).
+func travel_to_region(p: PlayerController, id: StringName, at: StringName = &"portal") -> bool:
+	if region != &"" or region_info(id).is_empty() or (at == &"gate" and not gate_attuned(id)):
+		return false
+	if menu.is_open():
+		menu.close()
+	if camp.is_inside_tree():
+		remove_child(camp)
+	_clear_loose()
+	region = id
+	zone = "field"
+	build_dungeon()
+	var info := region_info(id)
+	if at == &"gate":
+		_place(p, field.waystone.global_position + Vector3(0, 0.1, 2.6))
+		hud.message("The portal's light folds around you... %s, by %s." % [info.name, info.gate_name], 5.0)
+	else:
+		_place(p, field.arrival_point())
+		hud.message("%s. %s" % [info.name, info.desc], 6.0)
+	return true
+
+
+## Home to camp: the region (field, dungeon, anything left lying in it) is freed, and a run in
+## progress is over.
+func go_to_hub(p: PlayerController) -> void:
+	if is_instance_valid(dungeon):
+		dungeon.run.abandon()
+		dungeon.queue_free()
+	if is_instance_valid(field):
+		field.queue_free()
+	dungeon = null
+	field = null
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.remove_from_group("enemies")
+	_clear_loose()
+	region = &""
+	zone = "camp"
+	if not camp.is_inside_tree():
+		add_child(camp)
+	hud.minimap.rects = FrontierCamp.map_rects()
+	_frame_map()
+	hud.boss = null
+	_place(p, CAMP_SPAWN)
+	autosave()
+
+
+## Frees what was dropped or spawned straight into the scene (pickups, dev-key enemies): it
+## belongs to the area you're leaving.
+func _clear_loose() -> void:
+	for n in get_children():
+		if (n is Pickup or n is Enemy) and not n.is_queued_for_deletion():
+			if n is Enemy:
+				n.remove_from_group("enemies")
+			n.queue_free()
 
 
 ## Writes the save (no-op when saving is off). Never mid-menu: a menu might be half done.
@@ -217,19 +271,29 @@ func autosave() -> bool:
 	return false
 
 
-## Switches story mode at the Mode Stone: the Spire is rebuilt for the new mode.
+## Switches story mode at the Mode Stone: regions are built for the new mode (one you're
+## standing in is rebuilt at once).
 func set_mode(m: Enums.Mode) -> bool:
 	if not progress.mode_unlocked(m) or m == Enums.Mode.VERY_HARD:
 		return false
 	mode = m
 	progress.mode = m
-	build_dungeon()
+	if region != &"":
+		build_dungeon()
 	autosave()
 	hud.message("The Drowned Spire shifts. %s mode: enemies Lv %d–%d.%s" % [Enums.MODE_NAMES[m],
 		DrownedSpire.ZONE_MIN + Difficulty.mode_shift(DrownedSpire.ZONE_MIN, DrownedSpire.ZONE_MAX, m),
 		DrownedSpire.ZONE_MAX + Difficulty.mode_shift(DrownedSpire.ZONE_MIN, DrownedSpire.ZONE_MAX, m),
 		"  Rumor says a cracked wall hides something." if m == Enums.Mode.HARD else ""], 8.0)
 	return true
+
+
+## Back to the title screen (the bag's Quit to title): saves first, then fades to the menu.
+func quit_to_title() -> void:
+	autosave()
+	get_tree().paused = false
+	TitleScreen.skip_attract = true
+	get_tree().change_scene_to_file(TitleScreen.TITLE_SCENE)
 
 
 ## A fresh start: erases the save and reloads the scene.
@@ -281,28 +345,23 @@ func _on_interact(p: PlayerController) -> void:
 			GameMenus.open_modes(menu, p, self)
 		else:
 			GameMenus.open_shop(menu, p, shops[i.vendor_id])
+	elif i is RealmPortal and not i.home:
+		GameMenus.open_realm_portal(menu, p, self)
 	else:
 		i.interact(p)
 
 
 func _on_gate_requested(p: PlayerController) -> void:
+	if region == &"" or not is_instance_valid(dungeon):
+		hud.message("You're already in camp.", 3.0)
+		return
 	for r in dungeon.rooms:
 		if r.is_sealed():
 			hud.message("The ambush seal blocks the Gate Disk!", 3.0)
 			return
 	p.progress.inventory.take_disk(&"gate_disk")
-	_send_to_camp(p)
+	go_to_hub(p)
 	hud.message("The Gate Disk carries you back to camp. (The run is over; the Spire resets.)", 5.0)
-	build_dungeon()
-
-
-## Waystone travel from camp to the Spire's gate (once attuned).
-func travel_to_gate(p: PlayerController) -> bool:
-	if not progress.quests_done.has(SaltmereFlats.WAYSTONE_ID) or not is_instance_valid(field):
-		return false
-	_place(p, field.waystone.global_position + Vector3(0, 0.1, 2.6))
-	hud.message("The waystone's light folds around you... the Spire's gate.", 4.0)
-	return true
 
 
 func _place(p: PlayerController, at: Vector3) -> void:
@@ -310,14 +369,7 @@ func _place(p: PlayerController, at: Vector3) -> void:
 	p.velocity = Vector3.ZERO
 	rig.clear_frame()
 	rig.global_position = at
-
-
-func _send_to_camp(p: PlayerController) -> void:
-	p.global_position = CAMP_SPAWN
-	p.velocity = Vector3.ZERO
-	rig.clear_frame()
-	rig.global_position = CAMP_SPAWN
-	autosave()
+	_snap_zone()
 
 
 # --- Dungeon ----------------------------------------------------------------------------------
@@ -328,7 +380,6 @@ func build_field() -> void:
 		field.queue_free()
 	field = SaltmereFlats.new()
 	field.mode = mode
-	field.camp_rect = CAMP_RECT
 	field.rng.seed = rng.randi()
 	field.forced_events = forced_field_events
 	add_child(field)
@@ -341,20 +392,21 @@ func build_field() -> void:
 	field.field_event.connect(func(_k, text, _at): hud.message(text, 6.0))
 	field.bloom_harvested.connect(func(b, _p, n): _drop_currency(b.global_position + Vector3(0, 0.5, 0.8), n, 0))
 	field.npc_spoke.connect(func(_n, text): hud.message(text, 7.0))
+	field.gate_door.used.connect(ask_enter_dungeon)
 	field.waystone.is_attuned = func() -> bool: return progress.quests_done.has(SaltmereFlats.WAYSTONE_ID)
 	field.waystone.refresh()
 	field.waystone_attuned.connect(func(_s, _p):
-		camp_waystone.refresh()
 		autosave()
-		hud.message("The waystone wakes with a hum. The waystone in camp can bring you here now.", 6.0))
+		hud.message("The waystone wakes with a hum. The Realm Portal in camp can set you down here now.", 6.0))
 	field.waystone_travel.connect(func(_s, p):
-		_send_to_camp(p)
-		hud.message("The waystone carries you back to camp.", 4.0)
-		if dungeon.run.state == DungeonRun.State.RUNNING:
-			build_dungeon())
+		go_to_hub(p)
+		hud.message("The waystone carries you back to camp.", 4.0))
+	field.portal_home.connect(func(p):
+		go_to_hub(p)
+		hud.message("The portal carries you back to the Frontier Camp.", 4.0))
 
 
-## (Re)builds the Drowned Spire for a fresh run, and the field with it.
+## (Re)builds the region you're in: the Drowned Spire for a fresh run, and the field with it.
 func build_dungeon() -> void:
 	if is_instance_valid(dungeon):
 		dungeon.run.abandon()
@@ -388,19 +440,83 @@ func build_dungeon() -> void:
 			hud.message("The shortcut gate rises. The shrine is just below.", 5.0))
 	dungeon.run_started.connect(func(): hud.message("You enter the %s. The clock is running." % DrownedSpire.NAME, 4.0))
 	dungeon.portal_used.connect(_on_portal_used)
+	dungeon.exit_requested.connect(ask_leave_dungeon)
 	for r in dungeon.rooms + dungeon.triggers + dungeon.secret_rooms:
 		r.wave_started.connect(_on_wave_started)
-	hud.minimap.rects = [{"rect": CAMP_RECT, "kind": "camp", "seen": true}] + field.map_rects + dungeon.map_rects
+	hud.minimap.rects = field.map_rects + dungeon.map_rects
+	_frame_map()
 	hud.boss = null
 
 
+# --- Going in and out: the dungeon is its own place --------------------------------------------
+
+## Walking into the gate's door: asks first, and only "yes" takes you in.
+func ask_enter_dungeon(p: PlayerController) -> void:
+	if menu.is_open() or p.is_dead():
+		return
+	var rec: Dictionary = progress.dungeon_records.get(DrownedSpire.ID, {})
+	var lo := Difficulty.enemy_level(DrownedSpire.ZONE_MIN, DrownedSpire.ZONE_MAX, progress.level, mode)
+	var sub := "%s mode · enemies from Lv %d. The clock starts as you step in." % [Enums.MODE_NAMES[mode], lo]
+	if rec.has("best"):
+		sub += " Best time: %s." % DungeonRun.format_time(rec.best)
+	menu.footer = Callable()
+	menu.ask("Enter the %s?" % DrownedSpire.NAME, sub, "Yes, go in", "No, not yet",
+		func(): enter_dungeon(p))
+
+
+## Walking into the Spire's way out: asks first. The run carries on (the clock too) and the Spire
+## stays as you left it; come back through the gate to pick it up again.
+func ask_leave_dungeon(p: PlayerController) -> void:
+	if menu.is_open() or p.is_dead():
+		return
+	for r in dungeon.rooms:
+		if r.is_sealed():
+			return
+	menu.footer = Callable()
+	menu.ask("Leave the %s?" % DrownedSpire.NAME,
+		"Back out to %s. The Spire stays as you left it, and the clock keeps running." % SaltmereFlats.NAME,
+		"Yes, leave", "No, stay", func(): leave_dungeon(p))
+
+
+func enter_dungeon(p: PlayerController) -> void:
+	_place(p, dungeon.arrival_point())
+	dungeon.exit_door.disarm()
+	Sfx.play("void_pass", p.global_position, 0.0, 1.0, true)   # through the void and in
+
+
+func leave_dungeon(p: PlayerController) -> void:
+	_place(p, field.return_point())
+	field.gate_door.disarm()
+	Sfx.play("void_pass", p.global_position, -1.0, 1.12, true)   # the same passage, lighter: back out
+
+
+## After a jump between places the light and map switch at once (no slow fade across the gap).
+func _snap_zone() -> void:
+	if not is_instance_valid(player) or _env == null:
+		return
+	_update_zone(0.0)
+	outdoor = 0.0 if zone == "dungeon" else 1.0
+	apply_look(outdoor)
+	Sfx.set_indoor(1.0 - outdoor)
+
+
+## The full map shows only the place you're in: the camp, the field or the Spire.
+func _frame_map() -> void:
+	if not is_instance_valid(hud):
+		return
+	if zone == "camp":
+		hud.minimap.area = CAMP_RECT.grow(20.0)
+	elif zone == "dungeon" and is_instance_valid(dungeon):
+		hud.minimap.area = dungeon.layout.bounds().grow(40.0)
+	elif is_instance_valid(field):
+		hud.minimap.area = field.layout.bounds().grow(30.0)
+
+
 func _timer_text() -> String:
-	if not is_instance_valid(dungeon):
-		return ""
 	var rec: Dictionary = progress.dungeon_records.get(DrownedSpire.ID, {})
 	var best := DungeonRun.format_time(rec.get("best_time", INF))
 	var name := DrownedSpire.NAME if mode == Enums.Mode.NORMAL else "%s (%s)" % [DrownedSpire.NAME, Enums.MODE_NAMES[mode]]
-	if dungeon.run.state == DungeonRun.State.RUNNING:
+	if is_instance_valid(dungeon) and dungeon.run.state == DungeonRun.State.RUNNING:
 		return "%s  %s\nBest %s" % [name, DungeonRun.format_time(dungeon.run.elapsed), best]
 	return "%s  ·  best %s" % [name, best]
 
@@ -465,8 +581,7 @@ func _on_portal_used(p: PlayerController) -> void:
 	line += "  ·  secrets %d / %d" % [dungeon.secrets_found, dungeon.secrets_total()]
 	hud.message(line, 10.0)
 	get_tree().create_timer(4.0, false).timeout.connect(func(): hud.banner(""))
-	_send_to_camp(p)
-	build_dungeon.call_deferred()
+	go_to_hub.call_deferred(p)
 
 
 # --- Rewards ----------------------------------------------------------------------------------
@@ -587,9 +702,10 @@ func _on_player_died(_who: Combatant) -> void:
 	player.statuses.clear()
 	var lost := Shardkeeper.ko_loss(progress.shards_carried)
 	progress.shards_carried -= lost
-	var to_shrine := dungeon.run.state == DungeonRun.State.RUNNING and dungeon.run.checkpoint != &"camp"
+	var to_shrine := is_instance_valid(dungeon) and dungeon.run.state == DungeonRun.State.RUNNING \
+		and dungeon.run.checkpoint != &"camp"
 	hud.banner("Knocked out!  Lost %d shards.\n%s" % [lost,
-		"Back to the shrine..." if to_shrine else "Back to camp. The Spire resets."])
+		"Back to the shrine..." if to_shrine else "Back to camp."])
 	get_tree().create_timer(RESPAWN_DELAY, false).timeout.connect(func(): _respawn(to_shrine))
 
 
@@ -604,105 +720,42 @@ func _respawn(to_shrine: bool) -> void:
 		player.velocity = Vector3.ZERO
 		rig.clear_frame()
 		rig.global_position = player.global_position
+		_snap_zone()
 	else:
-		_send_to_camp(player)
-		build_dungeon()
+		go_to_hub(player)
 
 
 # --- Look -------------------------------------------------------------------------------------
 
 func _build_environment() -> void:
-	var env := WorldEnvironment.new()
-	var e := Environment.new()
-	e.background_mode = Environment.BG_COLOR
-	e.background_color = Color(0.05, 0.08, 0.11)
-	# Ambient light comes from a sky (never drawn: the camera never sees the horizon), so faces
-	# turned up get the cool sky and faces turned down a dim, warm bounce off the ground, which
-	# gives shapes form even in shade. Indoors it fades to a flat colour (apply_look).
-	var sky_mat := ProceduralSkyMaterial.new()
-	sky_mat.sky_top_color = Color(0.42, 0.58, 0.8)
-	sky_mat.sky_horizon_color = Color(0.72, 0.78, 0.84)
-	sky_mat.ground_horizon_color = Color(0.5, 0.5, 0.42)
-	sky_mat.ground_bottom_color = Color(0.24, 0.24, 0.18)
-	sky_mat.sun_angle_max = 0.0
-	var sky := Sky.new()
-	sky.sky_material = sky_mat
-	e.sky = sky
-	e.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	e.ambient_light_color = Color(0.55, 0.6, 0.7)
-	e.ambient_light_energy = 0.6
-	e.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
-	# ACES with a little extra contrast and colour: deeper shadows, brighter sunlit tops.
-	e.tonemap_mode = Environment.TONE_MAPPER_ACES
-	e.tonemap_exposure = 1.0
-	e.tonemap_white = 6.0
-	e.adjustment_enabled = true
-	e.adjustment_contrast = 1.12
-	e.adjustment_saturation = 1.06
-	# Contact shading: creatures, props and the feet of cliffs sit in the ground (Forward+).
-	e.ssao_enabled = true
-	e.ssao_radius = 1.4
-	e.ssao_intensity = 2.2
-	e.ssao_power = 1.6
-	e.ssao_detail = 0.6
-	e.ssao_light_affect = 0.15
-	# Step 13: a haze so the far spire fades into the water, and a soft glow on emissive aether
-	# (crystals, runes, veins). Glow needs the Forward+ / Mobile renderer.
-	e.fog_enabled = true
-	e.fog_light_color = Color(0.07, 0.13, 0.17)
-	e.fog_density = 0.006
-	e.fog_sky_affect = 0.0
-	e.fog_aerial_perspective = 0.0
-	e.glow_enabled = true
-	e.glow_intensity = 0.55
-	e.glow_bloom = 0.05
-	e.glow_hdr_threshold = 1.4   # aether glows; sunlit white flowers and sand don't
-	env.environment = e
-	add_child(env)
-	_env = e
-	# The sun: low enough for shadows you can read (about 48° up), from the south-west, so
-	# shadows fall north-east, away from the camera and across the ground.
-	var sun := DirectionalLight3D.new()
-	_sun = sun
-	sun.rotation_degrees = Vector3(-48, -38, 0)
-	sun.shadow_enabled = true
-	sun.light_energy = 1.1
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
-	sun.directional_shadow_max_distance = 90.0
-	sun.directional_shadow_blend_splits = true
-	sun.shadow_blur = 1.4
-	sun.shadow_bias = 0.04
-	sun.shadow_normal_bias = 1.2
-	add_child(sun)
+	var look := WorldLook.build(self)
+	_env = look.env
+	_sun = look.sun
 
 
 # --- Zones: camp, field, dungeon ----------------------------------------------------------------
 
-## Outdoor light (camp and field) and the Spire's gloom, as [background, ambient colour, ambient
-## energy, fog colour, fog density, sun colour, sun energy, sky share of the ambient, contrast].
-## Outdoors: a warm, strong sun over cool sky light, so sunlit ground is bright and shade
-## reads blue; only a light haze. The Spire: flat cool ambient and teal fog, lit by its lamps.
-const OUTDOOR_LOOK := [Color(0.5, 0.58, 0.64), Color(0.62, 0.68, 0.78), 0.5, Color(0.62, 0.7, 0.78), 0.0016,
-	Color(1.0, 0.9, 0.74), 1.75, 1.0, 1.12]
-const DUNGEON_LOOK := [Color(0.05, 0.08, 0.11), Color(0.55, 0.6, 0.7), 0.6, Color(0.07, 0.13, 0.17), 0.006,
-	Color(1.0, 1.0, 1.0), 1.1, 0.0, 1.06]
+## The approved looks live in WorldLook (shared with the title screen).
+const OUTDOOR_LOOK := WorldLook.OUTDOOR_LOOK
+const DUNGEON_LOOK := WorldLook.DUNGEON_LOOK
 
 
-## The ground under a point, for footsteps (step 19): the camp's packed earth, the field's and
+## The ground under a point, for footsteps (step 19): the camp's alloy deck, the field's and
 ## dungeon's own answer.
 func surface_at(p: Vector3) -> String:
 	match zone_at(p):
 		"camp":
-			return "dirt"
+			return "metal"
 		"dungeon":
 			return dungeon.surface_at(p) if is_instance_valid(dungeon) else "stone"
 	return field.surface_at(p) if is_instance_valid(field) else "grass"
 
 
 func zone_at(p: Vector3) -> String:
-	if CAMP_RECT.grow(1.0).has_point(Vector2(p.x, p.z)):
+	if region == &"":
 		return "camp"
-	if p.z < DrownedSpire.ENTRANCE_Z:
+	# The Spire lies far north of the field: anything north of halfway between them is the Spire.
+	if p.z < (DrownedSpire.ENTRANCE_Z + SaltmereFlats.TOP_Z) * 0.5:
 		return "dungeon"
 	return "field"
 
@@ -714,11 +767,10 @@ func _update_zone(delta: float) -> void:
 		return
 	var z := zone_at(player.global_position)
 	if z != zone:
-		if z == "field" and zone == "camp":
-			hud.message("%s. The Drowned Spire's towers stand at its far north end." % SaltmereFlats.NAME, 5.0)
-		elif z == "field" and zone == "dungeon":
+		if z == "field" and zone == "dungeon":
 			hud.message("Back out under the open sky: %s." % SaltmereFlats.NAME, 4.0)
 		zone = z
+		_frame_map()
 	outdoor = move_toward(outdoor, 0.0 if z == "dungeon" else 1.0, delta * 0.8)
 	apply_look(outdoor)
 	Sfx.set_indoor(1.0 - outdoor)   # footsteps and hits ring off the Spire's stone
@@ -726,17 +778,4 @@ func _update_zone(delta: float) -> void:
 
 ## Blends the environment between the Spire's look (0) and outdoors (1).
 func apply_look(t: float) -> void:
-	if _env == null:
-		return
-	var a := DUNGEON_LOOK
-	var b := OUTDOOR_LOOK
-	var k := smoothstep(0.0, 1.0, t)
-	_env.background_color = (a[0] as Color).lerp(b[0], k)
-	_env.ambient_light_color = (a[1] as Color).lerp(b[1], k)
-	_env.ambient_light_energy = lerpf(a[2], b[2], k)
-	_env.fog_light_color = (a[3] as Color).lerp(b[3], k)
-	_env.fog_density = lerpf(a[4], b[4], k)
-	_sun.light_color = (a[5] as Color).lerp(b[5], k)
-	_sun.light_energy = lerpf(a[6], b[6], k)
-	_env.ambient_light_sky_contribution = lerpf(a[7], b[7], k)
-	_env.adjustment_contrast = lerpf(a[8], b[8], k)
+	WorldLook.apply(_env, _sun, t)

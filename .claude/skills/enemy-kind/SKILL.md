@@ -9,6 +9,7 @@ Design rules: GDD 08 (Behaviour), and `docs/art/README.md` §7 Enemy moves. Ever
 
 ## Checklist
 1. **Data:** the enemy's stats and drops in `scripts/content/slice_content.gd`, alongside the others. Variants (Rare, Elite, Super Elite) come from `variant_roller.gd` / `elite_traits.gd` automatically.
+   - `radius` is its collision capsule; add `hit` where the model is wider than that (a shell, wings), so blows and shots land on the model. Both grow with the variant's size. Once the model exists, `$GODOT --headless --path . --script res://tools/hitbox_audit.gd` must print 0 flagged (a deliberate difference goes in its `KNOWN`, with the reason); `test_step28` runs the same audit.
 2. **Profile:** `EnemyProfiles.DATA[kind]` (`scripts/enemies/enemy_profiles.gd`):
    - perception: `sight`, `cone`, `hearing`, `notice`
    - `leash`, `turn`
@@ -19,7 +20,7 @@ Design rules: GDD 08 (Behaviour), and `docs/art/README.md` §7 Enemy moves. Ever
    - It must be **telegraphed**: a held tell pose and an `AttackTelegraph` circle or line in red, for the `tell` time, before any damage.
    - Anything that crosses the ground uses `_begin_travel(dir, length, speed, action, radius, ...)`; never set the position directly.
    - Blows take an attack token (`MELEE_TOKENS` / `RANGED_TOKENS`), so a crowd doesn't all swing at once.
-   - Every telegraph aimed at a player takes a **tell slot** first (the telegraph budget, GDD 15 §A):
+   - Every telegraph aimed at a player takes a **tell slot** first (the telegraph budget, GDD 17 §A):
      `claim_tell(tell)` returns false when two others are already winding up on that player, and the
      special waits. The base `MOVE` state does it for `_start_special`; a new telegraphed move outside
      it (like the Mirebulb's puff) must call it itself. Bosses always get one (their adds wait); a

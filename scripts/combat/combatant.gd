@@ -16,8 +16,10 @@ var barrier: float = 0.0
 var body_mesh: MeshInstance3D
 ## The creature's look (stand-in or imported), hung under body_mesh. null = gray-box capsule.
 var model: CreatureModel
-## How far from its center this body can be hit. 0 = from its size (0.5 × scale).
+## How far from its center this body can be hit, in world metres. 0 = its body radius × scale.
 var hit_size: float = 0.0
+## The collision capsule's radius (set by build_body), before the node's scale.
+var body_radius: float = 0.5
 var _flash_timer: float = 0.0
 ## Footstep loudness (the player's own steps are louder than the crowd's).
 var step_volume_db := -17.0
@@ -28,7 +30,7 @@ var _body_parts: Array[Node] = []
 ## While above 0, new debuffs don't take (a Purge disk).
 var cleanse_ward: float = 0.0
 
-## The sound a debuff makes as it takes hold on a player (GDD 15 §A; SfxSynth).
+## The sound a debuff makes as it takes hold on a player (GDD 17 §A; SfxSynth).
 const STATUS_SFX := {
 	Enums.Status.POISON: "status_poison", Enums.Status.BURN: "status_poison",
 	Enums.Status.CHILL: "status_chill", Enums.Status.NUMB: "status_numb", Enums.Status.BIND: "status_numb",
@@ -41,7 +43,7 @@ func _init() -> void:
 	statuses.changed.connect(_on_status_changed)
 
 
-## Puts a status on this combatant (GDD 15 §A): its matching resistance cuts the duration, a
+## Puts a status on this combatant (GDD 17 §A): its matching resistance cuts the duration, a
 ## Purge ward turns debuffs away, and the first stack says so (a word and a sound). `duration`
 ## overrides the table's (a field's short aura). Returns true if it took.
 func apply_status(kind: Enums.Status, stacks: int = 1, hit_damage: float = 0.0,
@@ -86,8 +88,19 @@ func set_stats(s: StatBlock, refill: bool = true) -> void:
 	hp = max_hp if refill else max_hp * ratio
 
 
+## How far from its center a blow, shot or blast can reach it: its body (tools/hitbox_audit.gd
+## checks this against the model's mesh).
 func hit_radius() -> float:
-	return hit_size if hit_size > 0.0 else 0.5 * scale.x
+	return hit_size if hit_size > 0.0 else body_radius * scale.x
+
+
+## How far a telegraphed area reaches past its edge to catch you: a body that overlaps it by
+## more than TELEGRAPH_OVERLAP metres is in it (0.3 for a 0.5 m body, as before step 32).
+const TELEGRAPH_OVERLAP := 0.2
+
+
+func telegraph_margin() -> float:
+	return maxf(hit_radius() - TELEGRAPH_OVERLAP, 0.0)
 
 
 func is_dead() -> bool:
@@ -282,6 +295,7 @@ func build_body(color: Color, radius: float, height: float) -> void:
 	_body_parts.clear()
 	model = null
 	_base_color = color
+	body_radius = radius
 	var cap := CapsuleMesh.new()
 	cap.radius = radius
 	cap.height = height

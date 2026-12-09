@@ -1,6 +1,6 @@
-# 15 · Phase 2: enemies that fight like a team
+# 17 · Phase 2: enemies that fight like a team
 
-Phase 1 (steps 1–26) built the slice: a field, a dungeon, five enemy kinds with their own
+Phase 1 (steps 1–32) built the slice: a field, a dungeon, five enemy kinds with their own
 behaviour, weapons with their own move sets, guard and parry, hazards, secrets and Blender-built
 models. It plays, but fights feel samey: enemies walk up, take their slot, swing, and wait. Phase 2
 makes **fights into situations you read and answer**: enemies that coordinate, ground that
@@ -85,8 +85,8 @@ times out.
 Code home: `scripts/combat/status_effects.gd` (grows stat modifiers and stacks), a new
 `scripts/combat/field_effect.gd` (`FieldEffect`), HUD icons in `scripts/ui/`.
 
-### Built (step 27)
-![Fields and statuses](../screenshots/s27-fields.png)
+### Built (step 33)
+![Fields and statuses](../screenshots/s33-fields.png)
 
 *A Torpor field on the player (Numb, Chill), a poison pool, a shock ring still filling, and a war
 banner rallying and fortifying the pack (gold marks over their heads); the HUD row shows Chill
@@ -124,7 +124,7 @@ banner rallying and fortifying the pack (gold marks over their heads); the HUD r
   sweep for the time gone, a pip per stack.
 - **Sounds:** `status_poison`, `status_chill`, `status_shock`, `status_numb`, `status_weaken`,
   `status_exposed`, `jolt`, `cleanse`, `buff_on`, `field_plant`, `field_arm` ([audio README](../audio/README.md#2-the-sounds)).
-- Nothing in the slice places fields yet (affinities, step 28, and the Warcaller, step 29, will);
+- Nothing in the slice places fields yet (affinities, step 34, and the Warcaller, step 35, will);
   the spore trap is the one player-facing source of stacks today. The `fields` field screenshot
   and the bot run's `statuses` phase exercise the rest. A banner can only be broken in melee for
   now (shots and spells pass it).
@@ -347,20 +347,20 @@ phase 1 numbering.
 
 | Step | What | Why here | Skills |
 |---|---|---|---|
-| **27** ✔ | **Status and field foundation** (A), built ([above](#built-step-27)): stat debuffs, stacks, enemy buffs, resistance cuts duration, HUD icons, `FieldEffect`, the telegraph budget, Purge disk | Everything else applies statuses or places fields | enemy-kind (for the budget), sfx (status sounds) |
-| **28** | **Elemental affinities** (B) on the five existing kinds: roll, data, tint and rim, particles, flaming weapons and claws, nameplates, rewards, resistance-leaning drops | Fast, visible payoff: the cast feels bigger at once, using only step 27 | enemy-kind, creature-animation (weapon trails), sfx |
-| **29** | **The commander** (C): Warcaller model, moves, banner and sigils, orders, squad logic, Broken state; one warband in the field and one in the Spire | The biggest change to how fights feel; needs fields and statuses | creature-model, creature-animation, enemy-kind, sfx |
-| **30** | **Emergence** (D): `SpawnStyle` (burrow, rise, hatch, unfold, swarm-out), trip-zone marker, burrow ambush field event, mid-fight reinforcements, the Warcaller's horn | New enemies in step 32 depend on it; the commander's horn uses it | enemy-kind, field-area, dungeon |
-| **31** | **Attack-pattern pass** (E) on the existing five: strings, one new move each, pack combos | Makes the existing cast interesting before adding more; the new kinds are built to the same standard | enemy-kind, creature-animation |
-| **32** | **Siltmaw** and **Reedlash** (burrow and rooted plant) | Show off emergence | creature-model, enemy-kind |
-| **33** | **Brinecrab Sentinel** and **Gullrake** (guard brute and swarm) | Fill the brute and swarm roles; swarms stress performance, so check the frame rate | creature-model, enemy-kind |
-| **34** | **Tidepot** (mimic) | Small; rewards attention in secrets and branches | creature-model, enemy-kind, dungeon |
-| **35** | **Encounter recipes** (G) and a rebalance of Saltmere and the Spire with the full 11-kind cast; bot route and smoke run updated | Turns the parts into fights; ends region 1 | field-area, dungeon, verify-and-ship |
-| **36+** | **Region 2**: swamp field area, swamp dungeon (spore traps, toxic pools, roots), its 9 new kinds and commander, mini-boss and boss | Uses every Phase 2 system; one kind or system per session | all |
+| **33** ✔ | **Status and field foundation** (A), built ([above](#built-step-33)): stat debuffs, stacks, enemy buffs, resistance cuts duration, HUD icons, `FieldEffect`, the telegraph budget, Purge disk | Everything else applies statuses or places fields | enemy-kind (for the budget), sfx (status sounds) |
+| **34** | **Elemental affinities** (B) on the five existing kinds: roll, data, tint and rim, particles, flaming weapons and claws, nameplates, rewards, resistance-leaning drops | Fast, visible payoff: the cast feels bigger at once, using only step 33 | enemy-kind, creature-animation (weapon trails), sfx |
+| **35** | **The commander** (C): Warcaller model, moves, banner and sigils, orders, squad logic, Broken state; one warband in the field and one in the Spire | The biggest change to how fights feel; needs fields and statuses | creature-model, creature-animation, enemy-kind, sfx |
+| **36** | **Emergence** (D): `SpawnStyle` (burrow, rise, hatch, unfold, swarm-out), trip-zone marker, burrow ambush field event, mid-fight reinforcements, the Warcaller's horn | New enemies in step 38 depend on it; the commander's horn uses it | enemy-kind, field-area, dungeon |
+| **37** | **Attack-pattern pass** (E) on the existing five: strings, one new move each, pack combos | Makes the existing cast interesting before adding more; the new kinds are built to the same standard | enemy-kind, creature-animation |
+| **38** | **Siltmaw** and **Reedlash** (burrow and rooted plant) | Show off emergence | creature-model, enemy-kind |
+| **39** | **Brinecrab Sentinel** and **Gullrake** (guard brute and swarm) | Fill the brute and swarm roles; swarms stress performance, so check the frame rate | creature-model, enemy-kind |
+| **40** | **Tidepot** (mimic) | Small; rewards attention in secrets and branches | creature-model, enemy-kind, dungeon |
+| **41** | **Encounter recipes** (G) and a rebalance of Saltmere and the Spire with the full 11-kind cast; bot route and smoke run updated | Turns the parts into fights; ends region 1 | field-area, dungeon, verify-and-ship |
+| **42+** | **Region 2**: swamp field area, swamp dungeon (spore traps, toxic pools, roots), its 9 new kinds and commander, mini-boss and boss | Uses every Phase 2 system; one kind or system per session | all |
 
-**Why this order:** foundations first (27), then the cheapest big win (28), then the feature that
-most changes play (29), then the systems the new kinds need (30–31), then the new kinds, then tune
-it all as real encounters (35) before starting a new region with the same tools.
+**Why this order:** foundations first (33), then the cheapest big win (34), then the feature that
+most changes play (35), then the systems the new kinds need (36–37), then the new kinds, then tune
+it all as real encounters (41) before starting a new region with the same tools.
 
 ## Open questions
 1. **Frost colour:** ice-white with a cyan rim (proposed above), or change the Rare rank's tint so

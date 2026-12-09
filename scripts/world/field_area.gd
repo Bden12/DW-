@@ -1,6 +1,7 @@
 class_name FieldArea
 extends Node3D
-## An outdoor field area (GDD 09, step 15): the open country between camp and a region's
+## An outdoor field area (GDD 09, step 15): a region's open country, reached from camp by the
+## Realm Portal, between its portal home and the region's
 ## dungeons, in the homage's style — a winding valley between rock cliffs that opens into
 ## meadows, with a river to cross, packs of enemies roaming the grass, a drop-in ambush in a
 ## narrow pass, chests and gathering spots off the main track, and the dungeon's gate at the far
@@ -12,7 +13,9 @@ extends Node3D
 ##   markers (on meadow unless the subclass says otherwise): r ruined column, p roaming pack,
 ##   a path ambush, $ chest, g aether bloom, w waystone, N someone to talk to, e an event spot
 ##   (random events: each trip out of camp rolls what, if anything, happens at each one),
-##   C the way out to camp (south edge open), E the dungeon gate (north edge open)
+##   C the portal home (where the camp's Realm Portal sets you down; the map's south edge is
+##   closed), E the dungeon gate (the dungeon is elsewhere: rock closes the north edge and the
+##   subclass puts a DungeonDoor in it)
 ## The subclass (one per field, e.g. SaltmereFlats) supplies MAP, the theme and what stands on
 ## the markers; this class builds the land, the map shapes and grid paths for the bot.
 
@@ -22,6 +25,8 @@ signal bloom_harvested(bloom: AetherBloom, player: PlayerController, shards: int
 signal npc_spoke(npc: Npc, text: String)
 signal waystone_attuned(stone: Waystone, player: PlayerController)
 signal waystone_travel(stone: Waystone, player: PlayerController)
+## The portal home at C was used.
+signal portal_home(player: PlayerController)
 signal room_sealed(room: AmbushRoom)
 signal room_cleared(room: AmbushRoom)
 ## A random event starts when a player first comes near its spot (see _roll_events).
@@ -33,7 +38,8 @@ const CLASS_TRACK := 1
 const CLASS_SHORE := 2
 const CLASS_BRIDGE := 3
 const MAP_KINDS := ["field", "track", "shore", "bridge"]
-## Rock beyond the map's edges is built this many cells deep (the fog swallows the rest).
+## Rock beyond the map's edges (sides, north and south) is built this many cells deep (the fog
+## swallows the rest).
 const RIM := 4
 ## Invisible collision walls stand this tall, so nothing hops a low lip.
 const WALL_H := 6.0
@@ -51,6 +57,8 @@ var blooms: Array[AetherBloom] = []
 var npcs: Array[Npc] = []
 var triggers: Array[AmbushRoom] = []
 var waystone: Waystone
+## The Realm Portal at C (you arrive beside it from camp; use it to go back).
+var home_portal: RealmPortal
 ## Every enemy placed at build time (packs), for tests.
 var pack_enemies: Array[Enemy] = []
 ## Random events (GDD 09, Field events): each {kind, cell, at, fired, text}. Rolled per build.
@@ -93,7 +101,7 @@ func _populate() -> void:
 	pass
 
 
-## A world rectangle (x, z) that no rock may be built in (e.g. the camp, south of the map).
+## A world rectangle (x, z) that no rock may be built in (none by default).
 func keep_out() -> Rect2:
 	return Rect2()
 
@@ -105,24 +113,46 @@ func _ready() -> void:
 ## Builds the land and what stands on it (called from _ready; tests call it directly).
 func build() -> void:
 	layout = TileLayout.new(map_rows(), origin_col(), bottom_z(), "")
-	layout.open_south = "C"
+	layout.open_south = ""
 	_build_ground()
 	_build_water()
 	_build_chasms()
 	_build_bridges()
 	_build_cliffs()
+	_build_home_portal()
 	_populate()
 	_roll_events()
 	for n in chests + blooms + npcs:
 		_keep.append(n.position)
 	if waystone:
 		_keep.append(waystone.position)
+	if home_portal:
+		_keep.append(home_portal.position)
 	_build_groves()
 	_build_ruins()
 	_build_cliff_trees()
 	_build_cliff_grass()
 	_build_grass()
 	_flush()
+
+
+## The Realm Portal home on the C cell, by the map's (closed) south edge.
+func _build_home_portal() -> void:
+	var cs := layout.find("C")
+	if cs.is_empty():
+		return
+	home_portal = RealmPortal.new()
+	home_portal.home = true
+	home_portal.title = "Portal to the Frontier Camp"
+	home_portal.position = layout.center_v(cs[0]) + Vector3(0, 0, 1.4)
+	add_child(home_portal)
+	home_portal.used.connect(func(p): portal_home.emit(p))
+
+
+## Where a traveller from camp appears: just north of the portal home, facing up the track.
+func arrival_point() -> Vector3:
+	var cs := layout.find("C")
+	return (layout.center_v(cs[0]) if not cs.is_empty() else layout.center_v(Vector2i(0, 0))) + Vector3(0, 0.1, -1.8)
 
 
 # --- Cells -----------------------------------------------------------------------------------
@@ -435,7 +465,7 @@ func _build_cliffs() -> void:
 		mi.material_override = rock
 		add_child(mi)
 	var ko := keep_out()
-	for r in range(0, layout.height + RIM):
+	for r in range(-RIM, layout.height + RIM):
 		for c in range(-RIM, layout.width + RIM):
 			if _open(c, r) or (r >= layout.height and _river_row(r)):
 				continue
@@ -448,7 +478,7 @@ func _build_cliffs() -> void:
 			if d == 1:
 				# Ground (no collision) under the edge, for where the rounded face stands back.
 				_add("ground_under", _ground_tile(), ground, Transform3D(Basis(), Vector3(p.x, 0, p.z)))
-				_wall(p + Vector3(0, WALL_H * 0.5 - 1.0, 0), Vector3(TileLayout.CELL, WALL_H, TileLayout.CELL))
+				_wall(p + Vector3(0, WALL_H * 0.5 - 1.0, 0), Vector3(TileLayout.CELL, WALL_H, TileLayout.CELL), true)
 				_boulders(c, r, rock)
 			_count("cliff")
 
@@ -495,9 +525,9 @@ func _make_terrain(_rock: Material) -> Dictionary:
 	var b := layout.bounds()
 	var ko := keep_out()
 	var x0 := b.position.x - RIM * TileLayout.CELL
-	var z0 := b.position.y
+	var z0 := b.position.y - RIM * TileLayout.CELL
 	var nx := int((b.size.x + 2 * RIM * TileLayout.CELL) / TERRAIN_STEP) + 1
-	var nz := int((b.size.y + RIM * TileLayout.CELL) / TERRAIN_STEP) + 1
+	var nz := int((b.size.y + 2 * RIM * TileLayout.CELL) / TERRAIN_STEP) + 1
 	var n := nx * nz
 	# Nearest open sample for every sample (a two-pass vector distance transform).
 	var near_x := PackedFloat32Array()
@@ -732,7 +762,7 @@ func _build_groves() -> void:
 		for i in rng.randi_range(1, 2):
 			var a := rng.randf() * TAU
 			_tree(p + Vector3(cos(a), 0, sin(a)) * 1.6, rng.randf_range(0.75, 0.95))
-		_wall(p + Vector3(0, 1.5, 0), Vector3(3.6, 3.0, 3.6))
+		_wall(p + Vector3(0, 1.5, 0), Vector3(3.6, 3.0, 3.6), true)
 		_map_rect(p, Vector2(TileLayout.CELL, TileLayout.CELL), "grove")
 
 
@@ -858,7 +888,7 @@ func _chest(at: Vector3, table: String) -> Chest:
 func _pack(at: Vector3, kinds: Array) -> void:
 	for i in kinds.size():
 		var e := Enemy.new()
-		e.setup(kinds[i], Difficulty.enemy_level(zone_min, zone_max, 1, mode), VariantRoller.roll(rng, mode))
+		e.setup(kinds[i], Difficulty.enemy_level(zone_min, zone_max, 1, mode), VariantRoller.roll(rng, mode), 0, mode)
 		e.make_sentry(3.0)
 		var a := TAU * i / kinds.size()
 		e.position = at + Vector3(cos(a), 0, sin(a)) * 1.6 + Vector3(0, 0.1, 0)
@@ -970,7 +1000,7 @@ func _set_up_event(ev: Dictionary) -> void:
 			for i in kinds.size():
 				var e := Enemy.new()
 				var v := Enums.Variant.ELITE if i == 0 else VariantRoller.roll(rng, mode)
-				e.setup(kinds[i], Difficulty.enemy_level(zone_min, zone_max, 1, mode) + (1 if i == 0 else 0), v)
+				e.setup(kinds[i], Difficulty.enemy_level(zone_min, zone_max, 1, mode) + (1 if i == 0 else 0), v, 0, mode)
 				e.make_sentry(2.5, 1.15)
 				var a := TAU * i / kinds.size()
 				e.position = at + Vector3(cos(a), 0, sin(a)) * 1.8 + Vector3(0, 0.1, 0)
@@ -1104,9 +1134,12 @@ func _map_rect(center: Vector3, size: Vector2, kind: String) -> void:
 		"kind": kind, "seen": false})
 
 
-## An invisible wall (collision only).
-func _wall(at: Vector3, size: Vector3) -> void:
+## An invisible wall (collision only). Shots fly through it unless it stands for something you
+## can see (a cliff, a grove).
+func _wall(at: Vector3, size: Vector3, blocks_shots: bool = false) -> void:
 	var body := StaticBody3D.new()
+	if not blocks_shots:
+		body.set_meta(Projectile.SHOTS_PASS, true)
 	var cs := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
 	shape.size = size

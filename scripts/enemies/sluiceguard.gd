@@ -60,7 +60,7 @@ func _start_special() -> void:
 func _floodgate_landed(center: Vector3, radius: float) -> void:
 	if not is_inside_tree() or is_dead():
 		return
-	for pc in _players_where(func(p): return AttackTelegraph.point_in_circle(p.global_position, center, radius, 0.3)):
+	for pc in _players_where(func(p): return AttackTelegraph.point_in_circle(p.global_position, center, radius, p.telegraph_margin())):
 		_deal(pc, DamageCalc.unblockable(stats.strength * dmg_mult * 2.0, pc.stats.spirit,
 			pc.stats.get_res(Enums.Element.WATER)), false)
 
@@ -68,6 +68,6 @@ func _floodgate_landed(center: Vector3, radius: float) -> void:
 func _jet_landed(start: Vector3, dir: Vector3, length: float) -> void:
 	if not is_inside_tree() or is_dead():
 		return
-	for pc in _players_where(func(p): return AttackTelegraph.point_in_line(p.global_position, start, dir, length, 2.2, 0.3)):
+	for pc in _players_where(func(p): return AttackTelegraph.point_in_line(p.global_position, start, dir, length, 2.2, p.telegraph_margin())):
 		_deal(pc, DamageCalc.spell(30.0, stats.strength * dmg_mult, 0.0, pc.stats.spirit,
 			pc.stats.get_res(Enums.Element.WATER)), false)

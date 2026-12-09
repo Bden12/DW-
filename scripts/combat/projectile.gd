@@ -1,12 +1,22 @@
 class_name Projectile
 extends Node3D
-## Simple straight-line projectile. Hits members of `target_group` within `hit_radius`.
+## Simple straight-line projectile. Hits members of `target_group` within `hit_radius` of their
+## body (Combatant.hit_radius), and stops at walls and props (any static body not marked
+## SHOTS_PASS, such as the field's invisible walls over water and chasms).
+## A Blast round (`on_burst` set) bursts where it hits, at a wall or at the end of its range
+## instead: on_burst.call(where). A lobbed one (`lob`) arcs over everything and only bursts where it lands.
 
 var direction: Vector3 = Vector3.FORWARD
 var speed: float = 30.0
 var max_distance: float = 14.0
 var pierce: bool = false
-var hit_radius: float = 0.7
+## How far from the shot's centre it hits a body: its drawn size plus a grace (step 32; it was a
+## flat 0.7). Player shots get a little aim help, enemy shots hit where they're drawn.
+var hit_radius: float = -1.0
+const PLAYER_SHOT_GRACE := 0.35
+const ENEMY_SHOT_GRACE := 0.1
+## Meta on a static body that shots fly through (invisible walls over water, chasms, rails).
+const SHOTS_PASS := &"shots_pass"
 var target_group: StringName = &"enemies"
 ## Called as on_hit.call(target: Combatant) for each target hit.
 var on_hit: Callable
@@ -14,6 +24,12 @@ var on_hit: Callable
 var _owner_id: int = 0
 var color: Color = Color(1, 0.9, 0.5)
 var size: float = 0.18
+## Blast rounds: called as on_burst.call(where: Vector3) once, where the round bursts.
+var on_burst: Callable
+var lob: bool = false
+## Height of a lobbed shell's arc at the top (m).
+var lob_height: float = 2.5
+var _base_y: float = 0.0
 
 var _travelled: float = 0.0
 var _hit: Dictionary = {}
@@ -33,6 +49,26 @@ static func fire(parent: Node, from: Vector3, dir: Vector3, p_speed: float, p_ra
 	p.size = p_size
 	parent.add_child(p)
 	p.global_position = from
+	p._base_y = from.y
+	return p
+
+
+## A Blast round: bursts on contact (or, lobbed, where it lands) via on_burst(where).
+static func fire_blast(parent: Node, from: Vector3, dir: Vector3, p_speed: float, p_range: float,
+		p_on_burst: Callable, p_color: Color, p_lob: bool = false, p_size: float = 0.22) -> Projectile:
+	var p := Projectile.new()
+	p.direction = Vector3(dir.x, 0, dir.z).normalized()
+	p.speed = p_speed
+	p.max_distance = p_range
+	p.on_burst = p_on_burst
+	p._owner_id = p_on_burst.get_object_id()
+	p.color = p_color
+	p.lob = p_lob
+	p.lob_height = clampf(p_range * 0.25, 1.5, 3.5)
+	p.size = p_size
+	parent.add_child(p)
+	p.global_position = from
+	p._base_y = from.y
 	return p
 
 
@@ -53,9 +89,26 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if hit_radius < 0.0:
+		hit_radius = size + (PLAYER_SHOT_GRACE if target_group == &"enemies" else ENEMY_SHOT_GRACE)
 	var step := speed * delta
+	var from := global_position
 	global_position += direction * step
 	_travelled += step
+	if lob:
+		# A parabola over the flat path: up and over, back down where it lands.
+		var t := clampf(_travelled / maxf(max_distance, 0.01), 0.0, 1.0)
+		global_position.y = _base_y + 4.0 * lob_height * t * (1.0 - t) - 0.8 * t
+		if _travelled >= max_distance:
+			_burst()
+		return
+	if blocked(get_world_3d(), from, global_position):
+		if on_burst.is_valid():
+			global_position = from
+			_burst()
+		else:
+			queue_free()
+		return
 	for n in get_tree().get_nodes_in_group(target_group):
 		var c := n as Combatant
 		if c == null or c.is_dead() or _hit.has(c.get_instance_id()):
@@ -63,6 +116,9 @@ func _physics_process(delta: float) -> void:
 		var to := c.global_position - global_position
 		to.y = 0.0
 		if to.length() <= hit_radius + c.hit_radius() - 0.05:
+			if on_burst.is_valid():
+				_burst()
+				return
 			_hit[c.get_instance_id()] = true
 			# The shooter may have died while this was in flight (a lambda on a freed enemy).
 			if on_hit.is_valid() and (_owner_id == 0 or is_instance_id_valid(_owner_id)):
@@ -71,4 +127,35 @@ func _physics_process(delta: float) -> void:
 				queue_free()
 				return
 	if _travelled >= max_distance:
+		if on_burst.is_valid():
+			_burst()
+			return
 		queue_free()
+
+
+func _burst() -> void:
+	if on_burst.is_valid() and (_owner_id == 0 or is_instance_id_valid(_owner_id)):
+		on_burst.call(Vector3(global_position.x, _base_y - 0.9, global_position.z))
+	on_burst = Callable()
+	queue_free()
+
+
+## True if a wall or prop stands between `from` and `to` (bodies, combatants and SHOTS_PASS
+## walls don't count).
+static func blocked(world: World3D, from: Vector3, to: Vector3) -> bool:
+	if world == null:
+		return false
+	var space := world.direct_space_state
+	var q := PhysicsRayQueryParameters3D.create(from, to)
+	q.collide_with_areas = false
+	var skip: Array[RID] = []
+	for i in 6:
+		q.exclude = skip
+		var hit := space.intersect_ray(q)
+		if hit.is_empty():
+			return false
+		var c: Object = hit.collider
+		if c is StaticBody3D and not c.has_meta(SHOTS_PASS):
+			return true
+		skip.append(hit.rid)
+	return false

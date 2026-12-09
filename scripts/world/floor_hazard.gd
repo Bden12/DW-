@@ -301,7 +301,7 @@ func poison(p: PlayerController) -> void:
 	var share: float = Tuning.STATUS[Enums.Status.POISON].dot
 	var id := p.get_instance_id()
 	if not _hit_cd.has(id) or _hit_cd[id] <= 0.0:
-		# One stack per cloud (Poison stacks to 3, each on its own timer; GDD 15 §A).
+		# One stack per cloud (Poison stacks to 3, each on its own timer; GDD 17 §A).
 		_hit_cd[id] = POISON_CLOUD
 		p.apply_status(Enums.Status.POISON, 1, dps / share)   # its word and sound; Dark res cuts it
 		hits += 1

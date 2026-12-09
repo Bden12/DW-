@@ -9,7 +9,7 @@ enum Mode { NORMAL, HARD, VERY_HARD }
 enum Grade { ALPHA, BETA, GAMMA, DELTA, EPSILON, ZETA, OMEGA }
 enum Stat { HP, MP, STR, DEF, SPI, WIS, SPD }
 enum Stage { BASE, ADVANCED, APEX, MYTHIC }
-## Debuffs, then enemy buffs (GDD 15 §A); appended in order so saved values never shift.
+## Debuffs, then enemy buffs (GDD 17 §A); appended in order so saved values never shift.
 enum Status { NONE, BURN, BLEED, CHILL, SHOCK, POISON, BIND, BLIND, NUMB, WEAKEN, EXPOSED, RALLIED, FORTIFIED, HASTENED }
 
 const GRADE_NAMES := ["Alpha", "Beta", "Gamma", "Delta", "Epsilon", "Zeta", "Omega"]

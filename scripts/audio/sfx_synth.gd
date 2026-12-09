@@ -16,16 +16,19 @@ const VARIANTS := 5
 ## name → length in seconds (the recipe in _render decides the layers).
 const SOUNDS := {
 	"hit_slash": 0.28, "hit_blunt": 0.38, "hit_shot": 0.18, "crit_ring": 0.45, "block": 0.42,
+	"hit_pierce": 0.22, "hit_crush": 0.5, "hit_force": 0.26, "blast": 0.9,
 	"hurt": 0.3, "kill": 0.6, "whoosh": 0.2, "whoosh_heavy": 0.32, "guard_up": 0.3, "parry": 0.75,
 	"step_grass": 0.14, "step_dirt": 0.13, "step_stone": 0.16, "step_wood": 0.2,
-	"step_sand": 0.15, "step_water": 0.26,
-	# Statuses and fields (step 27, GDD 15 §A)
+	"step_sand": 0.15, "step_water": 0.26, "step_metal": 0.22,
+	"ui_move": 0.14, "ui_confirm": 0.5, "ui_back": 0.3, "ui_start": 2.2,
+	"void_pass": 1.6,
+	# Statuses and fields (step 33, GDD 17 §A)
 	"status_poison": 0.4, "status_chill": 0.45, "status_shock": 0.3, "status_numb": 0.5,
 	"status_weaken": 0.45, "status_exposed": 0.35, "jolt": 0.45, "cleanse": 0.6, "buff_on": 0.55,
 	"field_plant": 0.45, "field_arm": 0.5,
 }
 ## Surfaces footsteps know (step_<surface>).
-const SURFACES := ["grass", "dirt", "stone", "wood", "sand", "water"]
+const SURFACES := ["grass", "dirt", "stone", "wood", "sand", "water", "metal"]
 
 static var _cache := {}
 
@@ -83,6 +86,28 @@ static func render(name: String, variant: int = 0) -> PackedFloat32Array:
 			_transient(buf, rng, j.call(0.003), 2500.0, 0.8)
 			_thump(buf, j.call(320.0), 120.0, j.call(0.05), 0.6)
 			_noise_band(buf, rng, 0.0, j.call(0.05), 600.0, 2400.0, 0.4)
+		"hit_pierce":
+			# A stab: a thin, bright snap and a short high tear, little weight.
+			_transient(buf, rng, j.call(0.003), 4000.0, 1.0)
+			_noise_band(buf, rng, 0.0, j.call(0.05), 1800.0, 5000.0, 0.5)
+			_thump(buf, j.call(220.0), 110.0, j.call(0.05), 0.45)
+		"hit_crush":
+			# A hammer landing: a dull crack, a deep thump that falls a long way, a gravelly tail.
+			_transient(buf, rng, j.call(0.006), 1400.0, 0.8)
+			_thump(buf, j.call(95.0), 30.0, j.call(0.2), 1.0)
+			_noise_band(buf, rng, 0.0, j.call(0.14), 0.0, 700.0, 0.65)
+			_grains(buf, rng, 0.04, j.call(0.3), 18, 1600.0, 0.25)
+		"hit_force":
+			# A punch: a tight, dry smack with a short, chesty thump.
+			_transient(buf, rng, j.call(0.003), 2200.0, 0.9)
+			_thump(buf, j.call(150.0), 70.0, j.call(0.07), 0.85)
+			_noise_band(buf, rng, 0.0, j.call(0.04), 400.0, 1800.0, 0.45)
+		"blast":
+			# A burst: a hard crack, a low boom that drops away, and a long rumbling tail.
+			_transient(buf, rng, j.call(0.01), 900.0, 1.0)
+			_thump(buf, j.call(70.0), 24.0, j.call(0.35), 1.0)
+			_noise_band(buf, rng, 0.0, j.call(0.25), 0.0, 1200.0, 0.8)
+			_noise_band(buf, rng, 0.05, j.call(0.8), 0.0, 260.0, 0.5)
 		"crit_ring":
 			_modal(buf, j.call(1450.0, 0.04), [1.0, 2.32, 4.25], [0.28, 0.16, 0.08], [0.5, 0.3, 0.15])
 		"block":
@@ -127,10 +152,63 @@ static func render(name: String, variant: int = 0) -> PackedFloat32Array:
 		"step_sand":
 			_grains(buf, rng, 0.0, j.call(0.09), 26, 3000.0, 0.5)
 			_thump(buf, j.call(80.0), 60.0, 0.03, 0.2)
+		"step_metal":
+			# The camp's alloy deck: a bright tap, the hollow thud of the deck and a short,
+			# damped ring of the plate (inharmonic partials, like a struck sheet).
+			_transient(buf, rng, 0.002, 2600.0, 0.6)
+			_thump(buf, j.call(130.0), 85.0, j.call(0.035), 0.45)
+			_modal(buf, j.call(640.0, 0.1), [1.0, 2.76, 5.4, 8.9], [0.08, 0.05, 0.03, 0.018], [0.28, 0.18, 0.1, 0.05])
+		"void_pass":
+			# Going through a dungeon door: pulled into the void and out the other side. An airy
+			# inhale rising as the void draws you in, a low swell building under it, glassy aether
+			# sparkles on top, then a soft deep whump as you arrive and a breath of air after it.
+			var land: float = j.call(0.98, 0.05)
+			_swell(buf, 0.0, land + 0.1, j.call(0.84, 0.04), j.call(48.0), j.call(96.0), 0.75, 0.55)
+			_swell(buf, 0.0, land + 0.1, j.call(0.86, 0.04), j.call(72.0), j.call(145.0), 0.75, 0.25)
+			_sweep_air(buf, rng, 0.0, land, j.call(300.0), j.call(2600.0), 0.5)
+			for k in 7:
+				var at: float = rng.randf_range(0.15, land - 0.08)
+				var f: float = rng.randf_range(1800.0, 3400.0)
+				_chirp(buf, at, f, f * rng.randf_range(1.2, 1.5), rng.randf_range(0.05, 0.11), 0.07 * (0.4 + at / land))
+			_swell(buf, land, j.call(0.55), 0.04, j.call(90.0), j.call(38.0), 0.06, 1.0)
+			_noise_band(buf, rng, land, j.call(0.18), 0.0, 380.0, 0.35)
+			_sweep_air(buf, rng, land + 0.02, 0.5, j.call(1400.0), j.call(500.0), 0.18)
 		"step_water":
 			_noise_band(buf, rng, 0.0, j.call(0.16), 400.0, 2600.0, 0.55)
 			for k in 3:
 				_chirp(buf, rng.randf_range(0.01, 0.09), rng.randf_range(500.0, 900.0), rng.randf_range(1100.0, 1700.0), 0.035, 0.18)
+		"ui_move":
+			# The cursor ticking over a glass shard: a faint snap and a short high ring.
+			var f: float = j.call(2100.0, 0.06)
+			_transient(buf, rng, 0.002, 5000.0, 0.25)
+			_ring(buf, 0.0, f, 0.035, 0.7)
+			_ring(buf, 0.0, f * 1.5, 0.02, 0.25)
+		"ui_confirm":
+			# Two crystal notes a fifth apart, the second answering the first, over a soft knock.
+			var root: float = j.call(784.0, 0.03)
+			_transient(buf, rng, 0.003, 3000.0, 0.3)
+			_thump(buf, j.call(220.0), 150.0, 0.05, 0.35)
+			_ring(buf, 0.0, root, 0.16, 0.55)
+			_ring(buf, j.call(0.055, 0.15), root * 1.5, 0.2, 0.6)
+			_ring(buf, j.call(0.055, 0.15), root * 3.0, 0.08, 0.15)
+		"ui_back":
+			# The same glass, stepping down: back out of a page.
+			var root: float = j.call(990.0, 0.03)
+			_ring(buf, 0.0, root, 0.06, 0.5)
+			_ring(buf, j.call(0.05, 0.15), root * 0.75, 0.1, 0.55)
+			_noise_band(buf, rng, 0.0, 0.04, 1500.0, 5000.0, 0.12)
+		"ui_start":
+			# Press start: a low swell struck under an open chord, then shards of light falling
+			# in a quick arpeggio and a long airy shimmer.
+			var k: float = j.call(1.0, 0.03)
+			_thump(buf, 110.0 * k, 55.0 * k, 0.5, 0.55)
+			_transient(buf, rng, 0.004, 2500.0, 0.35)
+			for f in [220.0, 330.0, 440.0, 554.4, 659.3]:
+				_ring(buf, 0.0, f * k, j.call(0.7), 0.22)
+			var notes := [1760.0, 1318.5, 1108.7, 880.0, 1318.5, 1760.0]
+			for i in notes.size():
+				_ring(buf, 0.09 + i * j.call(0.075, 0.12), notes[i] * k, j.call(0.28), 0.2)
+			_noise_band(buf, rng, 0.02, j.call(0.5), 3000.0, 8000.0, 0.1)
 		"status_poison":
 			# A wet, sickly bubbling: a soft splat, then little rising blips that pop.
 			_noise_band(buf, rng, 0.0, j.call(0.06), 300.0, 1400.0, 0.4)
@@ -293,6 +371,37 @@ static func _sweep_noise(buf: PackedFloat32Array, rng: RandomNumberGenerator, f_
 		buf[i] += (lp1 - lp2) * env * gain * 3.0
 
 
+## A sine gliding from f0 to f1 under a swell: it rises to its peak at `peak` (share of
+## `length`) and dies away by the end. Weight that builds instead of striking (`_thump`'s
+## opposite); a tiny `peak` makes a soft, rounded blow.
+static func _swell(buf: PackedFloat32Array, start: float, length: float, peak: float, f0: float, f1: float,
+		curve: float, gain: float) -> void:
+	var s := int(start * RATE)
+	var n := maxi(int(length * RATE), 1)
+	var phase := 0.0
+	for i in range(s, mini(s + n, buf.size())):
+		var u := float(i - s) / n
+		phase += TAU * lerpf(f0, f1, pow(u, curve)) / RATE
+		var env := pow(u / peak, 2.0) if u < peak else pow(1.0 - (u - peak) / (1.0 - peak), 1.6)
+		buf[i] += sin(phase) * env * minf(1.0, float(i - s) / 48.0) * gain
+
+
+## Air rushing through a band that glides from f_lo to f_hi over `length` s from `start`,
+## swelling in and out (a long inhale, not a quick swing like `_sweep_noise`).
+static func _sweep_air(buf: PackedFloat32Array, rng: RandomNumberGenerator, start: float, length: float,
+		f_lo: float, f_hi: float, gain: float) -> void:
+	var s := int(start * RATE)
+	var n := maxi(int(length * RATE), 1)
+	var lp1 := 0.0
+	var lp2 := 0.0
+	for i in range(s, mini(s + n, buf.size())):
+		var u := float(i - s) / n
+		var a := _coef(lerpf(f_lo, f_hi, u * u))
+		lp1 += a * (rng.randf_range(-1.0, 1.0) - lp1)
+		lp2 += a * 0.4 * (lp1 - lp2)
+		buf[i] += (lp1 - lp2) * pow(sin(u * PI), 1.2) * pow(u, 0.6) * gain * 3.0
+
+
 ## Sparse random clicks (grains) over a stretch: crunching sand or gravel.
 static func _grains(buf: PackedFloat32Array, rng: RandomNumberGenerator, start: float, length: float,
 		count: int, lp: float, gain: float) -> void:
@@ -315,6 +424,18 @@ static func _chirp(buf: PackedFloat32Array, start: float, f0: float, f1: float, 
 		var u := float(i - s) / n
 		phase += TAU * lerpf(f0, f1, u) / RATE
 		buf[i] += sin(phase) * sin(u * PI) * gain
+
+
+## A soft bell tone from `start`: a sine and a quiet octave with a click-free attack and a decay.
+static func _ring(buf: PackedFloat32Array, start: float, f: float, decay: float, gain: float) -> void:
+	var s := int(start * RATE)
+	var w := TAU * f / RATE
+	for i in range(s, buf.size()):
+		var t := float(i - s) / RATE
+		var env := exp(-t / maxf(decay, 0.001)) * minf(1.0, t * RATE / 40.0)
+		if env < 0.0005 and t > 0.01:
+			break
+		buf[i] += (sin(w * (i - s)) + 0.18 * sin(2.0 * w * (i - s))) * env * gain
 
 
 static func _coef(fc: float) -> float:

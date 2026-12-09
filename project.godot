@@ -5,12 +5,14 @@ config_version=5
 
 config/name="ShardFall"
 config/features=PackedStringArray("4.3", "Forward Plus")
-run/main_scene="res://scenes/test_arena.tscn"
+run/main_scene="res://scenes/title.tscn"
 
 [display]
 
 window/size/viewport_width=1600
 window/size/viewport_height=900
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
 
 [rendering]
 

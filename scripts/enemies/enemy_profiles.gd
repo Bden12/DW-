@@ -27,7 +27,7 @@ const HEAR_SPEED := 1.5
 ## ranged one; the rest circle and wait (attack tokens).
 const MELEE_TOKENS := 2
 const RANGED_TOKENS := 2
-## The telegraph budget (GDD 15 §A): at most this many specials or sigils may be winding up on
+## The telegraph budget (GDD 17 §A): at most this many specials or sigils may be winding up on
 ## one player at once; a third waits for a slot. Bosses always get theirs (their adds wait).
 const SPECIAL_TOKENS := 2
 

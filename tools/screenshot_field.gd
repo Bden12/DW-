@@ -5,16 +5,16 @@ extends SceneTree
 ##   pass   — the narrow pass, Stormwings dropping off the cliffs
 ##   gate   — the Spire's gate: the towers, braziers and the waystone
 ##   bloom  — the marsh: an aether bloom among the reed pools
-##   scout  — talking to Scout Tamsin by the camp gate
+##   scout  — talking to Scout Tamsin by the portal home
 ##   vista  — a long, low look north-west over the south meadows and the river
 ##   chasm  — the first meadow's trestle bridge over a chasm
 ##   meteor / elite / traveler — the random events (all four are forced on for screenshots)
 ##   guard / parry — the shield up against a pack Gristlehop; the moment a parry lands
-##   fields — step 27: a Torpor field on the player (Numb, Chill), a war banner rallying the pack,
+##   fields — step 33: a Torpor field on the player (Numb, Chill), a war banner rallying the pack,
 ##            a poison pool, a shock ring still filling, and the status icons on the HUD
 ##   aerial — the whole field from high above (camera pulled far back)
 ##   map    — the full map after walking the first half of the valley
-##   fullmap — the full map with everything revealed: camp, the field and the Spire
+##   fullmap — the full map with everything revealed: the field and the Spire
 ##   xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/screenshot_field.gd -- <view> out.png
 
 var arena: Node
@@ -39,6 +39,11 @@ func _initialize() -> void:
 
 func _process(_delta: float) -> bool:
 	frames += 1
+	if frames == 1:
+		# The camp is its own area: go through the Realm Portal so the region (field + Spire) is
+		# loaded. On the first frame, once the arena's _ready has built its menus.
+		arena.travel_to_region(arena.player, SaltmereFlats.ID)
+		return false
 	var player: PlayerController = arena.player
 	player.hp = player.max_hp
 	var f: SaltmereFlats = arena.field
@@ -126,6 +131,7 @@ func _process(_delta: float) -> bool:
 
 
 var _hits := 0
+var _shot_at := -1
 
 ## Swing at one of the pack, held in front of the player on open grass; save the frame a few
 ## hits in, while the hitstop holds it.
@@ -135,11 +141,24 @@ func _combat(player: PlayerController, f: SaltmereFlats) -> bool:
 	var e: Combatant = f.pack_enemies[2]
 	if frames == 40:
 		e.max_hp = 1e6   # keep it standing for the shot
+		# WEAPON=<family> fights with that family, FORM=<id> as that form (default: the kit's
+		# Longblade, Cindrel).
+		if OS.get_environment("FORM") != "":
+			player.become(SliceContent.form(StringName(OS.get_environment("FORM"))))
+		if OS.get_environment("WEAPON") != "":
+			player.equip_weapon(GearItem.of_weapon(SliceContent.weapon(OS.get_environment("WEAPON"))))
+			player.weapon_hit.connect(func(_t, _r, _g): if _shot_at < 0: _shot_at = frames + 2)
 	e.hp = e.max_hp
-	e.global_position = player.global_position + Vector3(1.7, 0, -0.3)
-	player.rotation.y = atan2(-1.7, 0.3)
+	# Guns and launchers stand off; melee is toe to toe.
+	var off := Vector3(1.7, 0, -0.3) * (3.5 if player.weapon.ranged else 1.0)
+	e.global_position = player.global_position + off
+	player.rotation.y = atan2(-off.x, -off.z)
 	if player._swing_cd <= 0.0:
 		player.attack_once()
+	# Ranged hits have no hitstop: take the frame just after one lands (its burst is up).
+	if player.weapon.ranged and _shot_at > 0 and frames >= _shot_at:
+		root.get_viewport().get_texture().get_image().save_png(out_path)
+		return true
 	if Engine.time_scale < 0.5:
 		_hits += 1
 		if _hits == 1:
@@ -149,7 +168,7 @@ func _combat(player: PlayerController, f: SaltmereFlats) -> bool:
 	return frames > 900
 
 
-## Step 27: fields and statuses in the meadow. Everything is placed at once; the shock ring is
+## Step 33: fields and statuses in the meadow. Everything is placed at once; the shock ring is
 ## placed as the Torpor field takes hold, and the shot is saved when the ring is half filled
 ## (timed by the fields, since a software renderer runs at a few frames a second).
 var _ring: FieldEffect

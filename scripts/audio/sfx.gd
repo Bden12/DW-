@@ -14,7 +14,7 @@ const VOICES := 24
 const MAX_SAME := {"step": 6, "hit": 4, "default": 3}
 const REPEAT_GAP := 0.03
 ## Lower plays first to go when voices run out.
-const PRIORITY := {"step": 0, "whoosh": 1, "hit": 2, "block": 2, "crit": 3, "hurt": 3, "kill": 3,
+const PRIORITY := {"step": 0, "whoosh": 1, "hit": 2, "blast": 2, "block": 2, "crit": 3, "hurt": 3, "kill": 3, "void": 4,
 	"status": 3, "jolt": 3, "field": 2, "cleanse": 2, "buff": 1}
 const BUS := &"SFX"
 ## Sounds further than this from the camera aren't started (they'd be inaudible anyway).
@@ -29,6 +29,9 @@ static var enabled := true
 static var played := {}
 
 var _voices: Array[AudioStreamPlayer3D] = []
+## Flat (non-positional) voices for menu sounds; they keep playing while the game is paused.
+var _ui_voices: Array[AudioStreamPlayer] = []
+var _ui_next := 0
 var _info: Array[Dictionary] = []   # per voice: {name, priority, started}
 var _last: Dictionary = {}          # name → time it last played
 var _last_variant: Dictionary = {}  # name → the variant it last played
@@ -59,6 +62,16 @@ static func play(name: String, at: Vector3, volume_db: float = 0.0, pitch: float
 	if s == null or not s.is_inside_tree():
 		return false
 	return s._play(name, at, volume_db, pitch, own)
+
+
+## Plays a menu sound (ui_*) flat, with no position; works while the game is paused.
+static func ui(name: String, volume_db: float = 0.0) -> bool:
+	if not enabled:
+		return false
+	var s := instance()
+	if s == null or not s.is_inside_tree():
+		return false
+	return s._play_ui(name, volume_db)
 
 
 ## 0 = outdoors (dry), 1 = deep in a dungeon (stone reverb).
@@ -124,8 +137,16 @@ func _ready() -> void:
 		var idx := AudioServer.get_bus_index(BUS)
 		if AudioServer.get_bus_effect_count(idx) > 0:
 			_reverb = AudioServer.get_bus_effect(idx, 0) as AudioEffectReverb
+	GameSettings.apply_bus(BUS)
+	process_mode = Node.PROCESS_MODE_ALWAYS   # menu sounds play while the game is paused
+	for i in 4:
+		var u := AudioStreamPlayer.new()
+		u.bus = BUS
+		add_child(u)
+		_ui_voices.append(u)
 	for i in VOICES:
 		var p := AudioStreamPlayer3D.new()
+		p.process_mode = Node.PROCESS_MODE_PAUSABLE
 		p.bus = BUS
 		p.unit_size = 12.0
 		p.max_distance = 60.0
@@ -173,4 +194,20 @@ func _play(name: String, at: Vector3, volume_db: float, pitch: float, own: bool)
 	_info[v] = {"name": name, "priority": prio, "started": now}
 	played[name] = played.get(name, 0) + 1
 	_last[name] = now
+	return true
+
+
+func _play_ui(name: String, volume_db: float) -> bool:
+	if not SfxSynth.SOUNDS.has(name):
+		push_warning("Sfx: unknown sound " + name)
+		return false
+	var p := _ui_voices[_ui_next]
+	_ui_next = (_ui_next + 1) % _ui_voices.size()
+	var variant := next_variant(_last_variant.get(name, -1), _rng.randi())
+	_last_variant[name] = variant
+	p.stream = SfxSynth.stream(name, variant)
+	p.volume_db = volume_db + _rng.randf_range(-1.0, 1.0)
+	p.pitch_scale = _rng.randf_range(0.98, 1.02)
+	p.play()
+	played[name] = played.get(name, 0) + 1
 	return true

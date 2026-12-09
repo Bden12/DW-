@@ -64,6 +64,8 @@ func test_bag_cap_chip_and_disk_stacks() -> void:
 	for i in Tuning.BAG_SIZE:
 		check(inv.add_gear(GearItem.of_weapon(SliceContent.weapon("Longblade"))), "add %d" % i)
 	check(not inv.add_gear(GearItem.of_weapon(SliceContent.weapon("Longblade"))), "bag full")
+	check(inv.add_gear(SliceContent.prime_longblade()), "a full bag still takes the first clear's Prime (a one-time reward)")
+	eq(inv.gear.size(), Tuning.BAG_SIZE + 1, "over the limit by the Prime")
 	inv.add_chip(ChipDef.make(ChipDef.Family.POWER), 2)
 	inv.add_chip(ChipDef.make(ChipDef.Family.POWER))
 	eq(inv.chip_count(&"power_0"), 3)

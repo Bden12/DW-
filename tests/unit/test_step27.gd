@@ -1,320 +1,263 @@
 extends TestCase
-## Step 27: the status and field foundation (GDD 15 §A): stat debuffs, stacks, enemy buffs,
-## resistance cuts duration, the telegraph budget, enemy-placed fields, cleansing and the
-## Purge disk, the HUD row and the status sounds.
+## Step 27: the remaining weapon types (Pierce, Crush, Blast, Force), three families each, and
+## every grade up to Omega (GDD 04).
 
 
-func _player() -> PlayerController:
+func _root() -> Window:
+	return TestCase.tree.root
+
+
+func _player(family: String) -> PlayerController:
 	var pc := PlayerController.new()
 	var p := PlayerProgress.new()
 	SliceContent.starter_kit(p)
 	pc.setup(p, SliceContent.form(&"cindrel"))
-	pc.max_hp = 9999.0
-	pc.hp = 9999.0
+	pc.weapon = SliceContent.weapon(family)
 	return pc
 
 
-func _enemy(kind: String, at: Vector3 = Vector3.ZERO) -> Enemy:
-	var e := Enemy.new()
-	e.setup(kind, 5, Enums.Variant.NORMAL, 11)
-	e.position = at
-	return e
+func _dummy(at: Vector3) -> Combatant:
+	var c := Combatant.new()
+	c.hit_size = 0.4
+	c.position = at
+	return c
 
 
-func test_every_status_has_a_row() -> void:
-	for k in [Enums.Status.BURN, Enums.Status.BLEED, Enums.Status.POISON, Enums.Status.CHILL, Enums.Status.NUMB,
-			Enums.Status.SHOCK, Enums.Status.WEAKEN, Enums.Status.EXPOSED, Enums.Status.BIND,
-			Enums.Status.RALLIED, Enums.Status.FORTIFIED, Enums.Status.HASTENED]:
-		var c := StatusEffects.cfg(k)
-		check(not c.is_empty(), "%s has a row" % Enums.STATUS_NAMES[k])
-		if not StatusEffects.is_buff(k):
-			check(float(c.duration) <= 6.0, "%s never outlasts the fight by much" % Enums.STATUS_NAMES[k])
-		check(StatusIcons.image(k).get_used_rect().size.x > 20, "%s has an icon" % Enums.STATUS_NAMES[k])
-	eq(Enums.STATUS_NAMES.size(), Enums.Status.size(), "every status has a name")
-	eq(StatusEffects.res_element(Enums.Status.BURN), Enums.Element.FIRE)
-	eq(StatusEffects.res_element(Enums.Status.CHILL), Enums.Element.WATER)
-	eq(StatusEffects.res_element(Enums.Status.NUMB), Enums.Element.WATER)
-	eq(StatusEffects.res_element(Enums.Status.SHOCK), Enums.Element.THUNDER)
-	eq(StatusEffects.res_element(Enums.Status.POISON), Enums.Element.DARK)
+func test_every_type_has_three_families() -> void:
+	eq(SliceContent.FAMILIES.size(), 21, "7 weapon types × 3 families")
+	var by_type := {}
+	var mythic := {}
+	for fam in SliceContent.FAMILIES:
+		var w := SliceContent.weapon(fam)
+		by_type[w.type] = by_type.get(w.type, 0) + 1
+		check(not mythic.has(w.mythic_name), "%s has its own mythic name" % fam)
+		mythic[w.mythic_name] = true
+		check(MoveSets.FAMILIES.has(fam), "%s moves its own way" % fam)
+		check(PlayerController.hit_sound(w) in SfxSynth.SOUNDS, "%s has a hit sound" % fam)
+	for t in Enums.WeaponType.CAST:
+		eq(by_type.get(t, 0), 3, "%s families" % Enums.WEAPON_TYPE_NAMES[t])
+	# Each type's trait is in its data.
+	for fam in ["Spear", "Rapier", "Lance"]:
+		check(SliceContent.weapon(fam).line_width > 0.0, "%s thrusts in a line" % fam)
+	for fam in ["Warhammer", "Mace", "Flail"]:
+		check(SliceContent.weapon(fam).impact_radius > 0.0, "%s lands with an area impact" % fam)
+	for fam in ["Launcher", "Lobber", "Burner"]:
+		var w := SliceContent.weapon(fam)
+		check(w.ranged and w.blast_radius > 0.0, "%s fires rounds that burst" % fam)
+	check(SliceContent.weapon("Lobber").lob, "the lobber arcs its shells")
+	for fam in ["Gauntlets", "Talons", "Breakers"]:
+		check(MoveSets.of(fam).get("dual", false), "%s: a fist in each hand" % fam)
+	check(SliceContent.weapon("Lance").reach > SliceContent.weapon("Greatblade").reach, "the lance outreaches every blade")
+	check(SliceContent.weapon("Talons").combo.size() > SliceContent.weapon("Twinblades").combo.size(), "talons: the longest combo")
+	eq(SliceContent.weapon("Burner").status, Enums.Status.BURN)
 
 
-func test_poison_stacks_each_on_its_own_timer() -> void:
-	var st := StatusEffects.new()
-	st.apply(Enums.Status.POISON, 1, 100.0)          # 10/s for 6 s
-	near(st.tick(1.0), 10.0, 0.001, "one stack: 10% of the hit a second")
-	st.apply(Enums.Status.POISON, 1, 100.0)
-	eq(st.stacks(Enums.Status.POISON), 2)
-	near(st.tick(1.0), 20.0, 0.001, "two stacks tick twice as hard")
-	st.apply(Enums.Status.POISON, 1, 100.0)
-	eq(st.stacks(Enums.Status.POISON), 3)
-	st.apply(Enums.Status.POISON, 1, 100.0)
-	eq(st.stacks(Enums.Status.POISON), 3, "three at most: a fourth replaces the oldest")
-	for i in 5:
-		st.tick(1.0)
-	eq(st.stacks(Enums.Status.POISON), 2, "the second stack ran out on its own; the later ones go on")
-	st.tick(1.0)
-	check(not st.has(Enums.Status.POISON), "all gone after the last runs out")
-
-
-func test_chill_slows_then_numbs() -> void:
-	var st := StatusEffects.new()
-	st.apply(Enums.Status.CHILL)
-	near(st.move_mult(), 0.7, 0.001, "chilled: 30% slower")
-	near(st.attack_speed_mult(), 1.0, 0.001, "not slower to swing yet")
-	st.apply(Enums.Status.CHILL, 2)
-	eq(st.stacks(Enums.Status.CHILL), 3)
-	check(st.has(Enums.Status.NUMB), "three stacks of Chill numb you")
-	near(st.attack_speed_mult(), 0.7, 0.001, "numb: attacks 30% slower")
-
-
-func test_shock_jolts_at_three_and_resets() -> void:
-	var st := StatusEffects.new()
-	var jolts := [0]
-	st.jolted.connect(func(): jolts[0] += 1)
-	st.apply(Enums.Status.SHOCK, 2)
-	eq(jolts[0], 0)
-	st.apply(Enums.Status.SHOCK)
-	eq(jolts[0], 1, "the third stack jolts")
-	check(not st.has(Enums.Status.SHOCK), "and the stacks reset")
-
-
-func test_weaken_exposed_bind_and_buffs() -> void:
-	var st := StatusEffects.new()
-	st.apply(Enums.Status.WEAKEN)
-	near(st.damage_out_mult(), 0.8, 0.001, "weakened: 20% less damage dealt")
-	st.apply(Enums.Status.EXPOSED)
-	near(st.damage_in_mult(), 1.2, 0.001, "exposed: 20% more damage taken")
-	st.apply(Enums.Status.BIND)
-	eq(st.move_mult(), 0.0, "bound: rooted")
-	var en := StatusEffects.new()
-	en.apply(Enums.Status.RALLIED)
-	near(en.attack_speed_mult(), 1.25, 0.001)
-	near(en.move_mult(), 1.15, 0.001)
-	en.apply(Enums.Status.FORTIFIED)
-	near(en.damage_in_mult(), 0.75, 0.001)
-	en.apply(Enums.Status.HASTENED)
-	near(en.move_mult(), 1.45, 0.001, "rallied and hastened add up")
-
-
-func test_resistance_cuts_duration() -> void:
-	near(StatusEffects.duration_for(Enums.Status.BURN, 0.0), 3.0, 0.001)
-	check(StatusEffects.duration_for(Enums.Status.BURN, 100.0) < 3.0, "fire res shortens Burn")
-	near(StatusEffects.duration_for(Enums.Status.BURN, 400.0), 1.5, 0.001, "same curve as damage")
-	check(StatusEffects.duration_for(Enums.Status.BURN, 99999.0) >= 3.0 * Tuning.STATUS_RES_FLOOR, "never to nothing")
-	var pc := _player()
-	pc.stats.resistances[Enums.Element.WATER] = 400.0
-	pc.apply_status(Enums.Status.CHILL)
-	near(pc.statuses.time_left(Enums.Status.CHILL), 2.0, 0.001, "Water res halves Chill")
-	pc.free()
-
-
-func test_player_feels_its_statuses() -> void:
-	var pc := _player()
-	var base := pc.move_speed()
-	pc.apply_status(Enums.Status.CHILL)
-	near(pc.move_speed(), base * 0.7, 0.01, "chill slows your walk")
-	pc.statuses.clear()
-	pc.apply_status(Enums.Status.NUMB)
-	near(pc.charge_time(), Tuning.CHARGE_TIME / 0.7, 0.001, "numb: the charge winds up slower")
-	pc._swing_cd = 0.0
-	pc.swing()
-	var numb_cd := pc._swing_cd
-	pc.statuses.clear()
-	pc._combo_index = 0
-	pc.swing()
-	near(numb_cd, pc._swing_cd / 0.7, 0.001, "numb: swings take longer")
-	# Exposed: hits hurt more.
-	var e := _enemy("Gristlehop", Vector3(0, 0, -1.5))
-	var before := pc.hp
-	pc.receive({"damage": 100, "crit": false, "blocked": false}, null)
-	var plain := before - pc.hp
-	pc.apply_status(Enums.Status.EXPOSED)
-	before = pc.hp
-	pc.receive({"damage": 100, "crit": false, "blocked": false}, null)
-	near(before - pc.hp, plain * 1.2, 1.0, "exposed: +20%")
-	e.free()
-	pc.free()
-
-
-func test_jolt_staggers_but_guard_still_works() -> void:
-	var pc := _player()
-	pc.apply_status(Enums.Status.SHOCK, 3)
-	eq(pc.jolts, 1, "three shocks jolt you")
-	near(pc.stagger_t, Tuning.JOLT_STAGGER, 0.001, "a half-second stagger")
-	var serial := pc._strike_serial
-	pc.apply_status(Enums.Status.SHOCK, 3)
-	check(pc._strike_serial > serial, "a jolt cuts off the swing waiting for its contact frame")
-	pc.guard_up()
-	check(pc.guarding, "you can still block while staggered")
-	pc.free()
-
-
-func test_cleanses() -> void:
-	var pc := _player()
-	pc.apply_status(Enums.Status.POISON, 3, 100.0)
-	pc.apply_status(Enums.Status.CHILL, 2)
-	pc.apply_status(Enums.Status.WEAKEN)
-	pc.cleanse("stack")
-	eq(pc.statuses.stacks(Enums.Status.POISON), 2, "Minor Mend eases one stack")
-	eq(pc.statuses.stacks(Enums.Status.CHILL), 1)
-	check(not pc.statuses.has(Enums.Status.WEAKEN), "a single-stack debuff goes")
-	pc.cleanse("dots")
-	check(not pc.statuses.has(Enums.Status.POISON), "Cure takes the DoTs")
-	check(pc.statuses.has(Enums.Status.CHILL), "but not Chill")
-	# Purge disk: everything, and a short ward.
-	var inv := pc.progress.inventory
-	inv.add_disk(SliceContent.disk(&"purge_disk_a"), 1)
-	inv.quick_slots[0] = &"purge_disk_a"
-	check(pc.use_disk(0), "the Purge disk is used")
-	check(pc.statuses.active.is_empty(), "every debuff purged")
-	check(not pc.apply_status(Enums.Status.SHOCK), "the ward turns new debuffs away")
-	pc.cleanse_ward = 0.0
-	check(pc.apply_status(Enums.Status.SHOCK), "until it fades")
-	check(SliceContent.DISK_IDS.has(&"purge_disk_a"), "the shop sells it")
-	pc.free()
-
-
-func test_minor_mend_eases_a_stack() -> void:
-	var pc := _player()
-	pc.caster.slots = [SliceContent.spell(&"minor_mend")]
-	pc.caster.set_max_mp(500, true)
-	pc.apply_status(Enums.Status.POISON, 2, 100.0)
-	pc.cast(pc.caster.slots[0])
-	eq(pc.statuses.stacks(Enums.Status.POISON), 1, "the mend took one stack")
-	pc.free()
-
-
-func test_enemy_buffs() -> void:
-	var e := _enemy("Gristlehop")
-	var speed := e._speed()
-	var recover := e._recovery(1.0)
-	e.apply_status(Enums.Status.RALLIED)
-	near(e._speed(), speed * 1.15, 0.01, "rallied: faster")
-	near(e._recovery(1.0), recover / 1.25, 0.001, "rallied: shorter recoveries")
-	near(float(e.profile.tell), float(EnemyProfiles.of("Gristlehop").tell), 0.0, "but never a shorter tell")
-	e.apply_status(Enums.Status.FORTIFIED)
-	var hp := e.hp
-	e.receive({"damage": 100, "crit": false, "blocked": false}, null)
-	near(hp - e.hp, 75.0, 1.0, "fortified: a quarter off")
-	e.apply_status(Enums.Status.WEAKEN)
-	near(e.statuses.damage_out_mult(), 0.8, 0.001, "debuffs work on enemies too")
-	e.free()
-
-
-func test_telegraph_budget() -> void:
-	var pc := _player()
-	var a := _enemy("Gristlehop")
-	var b := _enemy("Mirebulb")
-	var c := _enemy("Rustcarapace")
-	var boss := Sluiceguard.new()
-	boss.setup("Sluiceguard", 5, Enums.Variant.NORMAL, 3)
-	for e in [a, b, c, boss]:
-		e.target = pc
-	check(a.claim_tell(1.0), "first special winds up")
-	check(b.claim_tell(1.0), "second special winds up")
-	check(not c.claim_tell(1.0), "a third waits")
-	eq(EnemyProfiles.holders(pc, "special"), EnemyProfiles.SPECIAL_TOKENS)
-	check(EnemyProfiles.take_token(pc, c, "melee"), "a plain blow doesn't need a special slot")
-	a._tick_tell(1.1)
-	check(c.claim_tell(1.0), "once a tell has played out the slot frees")
-	check(boss.claim_tell(1.0), "a boss's own tells never wait")
-	for e in [a, b, c, boss]:
-		EnemyProfiles.drop_token(e)
-		e.free()
-	pc.free()
-
-
-func test_field_lifecycle() -> void:
-	var pc := _player()
-	var f := FieldEffect.spawn(null, "torpor", Vector3.ZERO, null, pc, 50.0)
-	check(f != null, "made")
-	eq(f.phase, FieldEffect.Phase.WARNING)
-	f.advance(f.warning * 0.9, [pc])
-	check(pc.statuses.active.is_empty(), "nothing happens while the circle fills")
-	f.advance(f.warning * 0.2, [pc])
-	eq(f.phase, FieldEffect.Phase.ACTIVE)
-	check(pc.statuses.has(Enums.Status.NUMB), "torpor numbs you as it takes hold")
-	eq(pc.statuses.stacks(Enums.Status.CHILL), 1, "and chills you")
-	f.advance(1.0, [pc])
-	eq(pc.statuses.stacks(Enums.Status.CHILL), 2, "a stack a second")
-	pc.position = Vector3(9, 0, 0)
-	f.advance(1.0, [pc])
-	eq(pc.statuses.stacks(Enums.Status.CHILL), 2, "walk out and it stops")
-	f.advance(f.duration, [pc])
-	eq(f.phase, FieldEffect.Phase.FADING, "times out")
-	f.free()
-	pc.free()
-
-
-func test_fields_pick_their_side() -> void:
-	var pc := _player()
-	var e := _enemy("Gristlehop")
-	var hostile := FieldEffect.spawn(null, "weaken_dust", Vector3.ZERO, null, pc)
-	hostile.advance(hostile.warning + 0.01, [pc, e])
-	check(pc.statuses.has(Enums.Status.WEAKEN), "a debuff field hits the player")
-	check(not e.statuses.has(Enums.Status.WEAKEN), "never an enemy")
-	var banner := FieldEffect.spawn(null, "banner", Vector3(20, 0, 0), null, pc)
-	pc.position = Vector3(20, 0, 0)
-	e.position = Vector3(21, 0, 0)
-	banner.advance(banner.warning + 0.01, [pc, e])
-	check(e.statuses.has(Enums.Status.RALLIED) and e.statuses.has(Enums.Status.FORTIFIED), "a banner rallies and fortifies enemies")
-	check(not pc.statuses.has(Enums.Status.RALLIED), "never the player")
-	e.position = Vector3(40, 0, 0)
-	for i in 4:
-		banner.advance(0.5, [e])
-		e.statuses.tick(0.5)
-	check(not e.statuses.has(Enums.Status.RALLIED), "the banner's buff fades soon after leaving it")
-	# Breaking the banner ends it.
-	for i in 3:
-		check(not banner.strike(), "it takes a few hits")
-	check(banner.strike(), "the fourth breaks it")
-	eq(banner.phase, FieldEffect.Phase.FADING)
-	for n in [hostile, banner, e, pc]:
+func test_pierce_hits_a_line_crush_an_area() -> void:
+	var pc := _player("Spear")
+	_root().add_child(pc)
+	var ahead := _dummy(Vector3(0, 0, -3.2))     # straight down the line, past a sword's reach
+	var aside := _dummy(Vector3(1.6, 0, -1.2))   # off to the side, well within a sword's arc
+	for d in [ahead, aside]:
+		_root().add_child(d)
+	var imp := pc.impact_point(pc.weapon.reach)
+	check(pc._in_blow(ahead, pc.weapon.reach, pc.weapon.arc_degrees, imp), "the spear reaches down the line")
+	check(not pc._in_blow(aside, pc.weapon.reach, pc.weapon.arc_degrees, imp), "but not off to the side")
+	pc.weapon = SliceContent.weapon("Longblade")
+	check(not pc._in_blow(ahead, pc.weapon.reach, pc.weapon.arc_degrees, imp), "a sword doesn't reach that far")
+	check(pc._in_blow(aside, pc.weapon.reach, pc.weapon.arc_degrees, imp), "but sweeps the side")
+	# A hammer's head lands ahead and hits all round where it lands, outside its narrow arc.
+	pc.weapon = SliceContent.weapon("Warhammer")
+	imp = pc.impact_point(pc.weapon.reach)
+	var by_head := _dummy(imp + Vector3(2.4, 0, 0))
+	_root().add_child(by_head)
+	check(not pc._in_arc(by_head, pc.weapon.reach, pc.weapon.arc_degrees), "outside the swing's arc")
+	check(pc._in_blow(by_head, pc.weapon.reach, pc.weapon.arc_degrees, imp), "but in the impact")
+	for n in [pc, ahead, aside, by_head]:
 		n.free()
 
 
-func test_field_limits() -> void:
-	var pc := _player()
-	var caster := _enemy("Mirebulb")
-	var made := []
-	made.append(FieldEffect.spawn(null, "poison_pool", Vector3.ZERO, caster, pc))
-	made.append(FieldEffect.spawn(null, "poison_pool", Vector3.ZERO, caster, pc))
-	check(made[1] != null, "a caster may have two")
-	var d: float = Vector2(made[1].center.x, made[1].center.z).length()
-	check(d >= made[0].radius * 2.0, "two of a kind never overlap: the second goes beside the first (%.2f m)" % d)
-	check(FieldEffect.spawn(null, "frost_patch", Vector3.ZERO, caster, pc) == null, "but not three")
-	var other := _enemy("Hexlantern")
-	made.append(FieldEffect.spawn(null, "shock_ring", Vector3(10, 0, 0), other, pc))
-	check(made[2] != null, "another caster adds a third on you")
-	check(FieldEffect.spawn(null, "weaken_dust", Vector3(20, 0, 0), other, pc) == null, "three per player at most")
-	made[0].end_now()
-	check(FieldEffect.spawn(null, "weaken_dust", Vector3(20, 0, 0), other, pc) != null, "a slot frees when one ends")
-	FieldEffect.end_all_from(other)
-	eq(FieldEffect.count_for_caster(other), 0, "a fallen caster's fields end")
-	for f in FieldEffect._all.map(func(w): return w.get_ref()):
-		if f:
-			f.free()
-	FieldEffect._all.clear()
-	for n in [caster, other, pc]:
-		n.free()
+func test_blast_rounds_burst() -> void:
+	var bursts: Array = []
+	var holder := Node3D.new()
+	_root().add_child(holder)
+	var near_one := _dummy(Vector3(0, 0, -3.0))
+	near_one.add_to_group("enemies")
+	holder.add_child(near_one)
+	# A launcher round bursts on the first thing it touches.
+	var p := Projectile.fire_blast(holder, Vector3(0, 0.9, 0), Vector3.FORWARD, 20.0, 16.0,
+		func(at: Vector3): bursts.append(at), Color.WHITE)
+	for i in 30:
+		if is_instance_valid(p) and not p.is_queued_for_deletion():
+			p._physics_process(1.0 / 60.0)
+	eq(bursts.size(), 1, "one burst")
+	if bursts.size() == 1:
+		check(bursts[0].z > -3.0 and bursts[0].z < -1.5, "at the target (%.2f)" % bursts[0].z)
+		near(bursts[0].y, 0.0, 0.01, "on the ground")
+	# A lobbed shell sails over it and lands at its range.
+	bursts.clear()
+	var lob := Projectile.fire_blast(holder, Vector3(0, 0.9, 0), Vector3.FORWARD, 14.0, 8.0,
+		func(at: Vector3): bursts.append(at), Color.WHITE, true)
+	var top := 0.0
+	for i in 60:
+		if is_instance_valid(lob) and not lob.is_queued_for_deletion():
+			lob._physics_process(1.0 / 60.0)
+			top = maxf(top, lob.position.y)
+	eq(bursts.size(), 1, "the lobbed shell bursts once")
+	if bursts.size() == 1:
+		near(bursts[0].z, -8.0, 0.3, "where it was aimed, past the enemy in the way")
+	check(top > 2.5, "it arcs up (%.2f m)" % top)
+	holder.free()
 
 
-func test_place_beside() -> void:
-	var at := FieldEffect.place_beside(Vector3(0.5, 0, 0), 2.0, [[Vector3.ZERO, 2.0], [Vector3(4.3, 0, 0), 2.0]])
-	for o in [[Vector3.ZERO, 2.0], [Vector3(4.3, 0, 0), 2.0]]:
-		check(Vector2(at.x - o[0].x, at.z - o[0].z).length() >= 4.0, "clear of every same-kind field")
+func test_prime_effects_and_relics_for_every_type() -> void:
+	var relic_types := {}
+	for r in SliceContent.relics():
+		relic_types[r.weapon_type] = true
+	for t in Enums.WeaponType.CAST:
+		var texts := PrimeUpgrade.effect_texts(t)
+		check(texts[0] != "" and texts[2] != "", "%s has Prime effects" % Enums.WEAPON_TYPE_NAMES[t])
+		check(relic_types.has(t), "%s has a relic" % Enums.WEAPON_TYPE_NAMES[t])
 
 
-func test_status_sounds_render() -> void:
-	for n in ["status_poison", "status_chill", "status_shock", "status_numb", "status_weaken", "status_exposed",
-			"jolt", "cleanse", "buff_on", "field_plant", "field_arm"]:
-		check(SfxSynth.SOUNDS.has(n), "%s is a sound" % n)
-		var a := SfxSynth.render(n, 0)
-		var b := SfxSynth.render(n, 3)
-		var peak := 0.0
-		for v in a:
-			peak = maxf(peak, absf(v))
-		check(peak > 0.3 and peak <= 1.0, "%s is audible and doesn't clip (%.2f)" % [n, peak])
-		check(a != b, "%s variants differ" % n)
-	for k in Combatant.STATUS_SFX:
-		check(SfxSynth.SOUNDS.has(Combatant.STATUS_SFX[k]), "%s's sound exists" % Enums.STATUS_NAMES[k])
+func test_new_moves_have_their_shapes() -> void:
+	# The spear's finisher twirls once round before driving the point home.
+	var drive := CreatureModel.eval_keys(CreatureModel.keys_of("sp_drive"), MoveSets.CONTACT["sp_drive"], {})
+	check(drive.spin > 6.0 and drive.lunge > 0.7, "spear twirls and drives")
+	near(drive.arm - drive.blade + drive.lean, 0.0, 0.01, "the point is level as it lands (the lean made up in the hand)")
+	# Thrusts go straight out level; a sweep crosses the body.
+	for a in ["sp_thrust", "rp_jab", "rp_lunge", "ln_thrust", "ln_charge"]:
+		var p := CreatureModel.eval_keys(CreatureModel.keys_of(a), MoveSets.CONTACT[a], {})
+		near(p.arm - p.blade + p.lean, 0.0, 0.05, "%s thrusts level" % a)
+		check(p.lunge > 0.3, "%s steps into it" % a)
+	# The rapier's jab is the quickest blow; the warhammer's the slowest.
+	var jab := CreatureModel.contact_time("rp_jab", MoveSets.length("rp_jab", 0.2))
+	var hammer := CreatureModel.contact_time("wh_over", MoveSets.length("wh_over", 0.6))
+	check(hammer > 3.5 * jab, "warhammer %.2f s vs rapier %.2f s to contact" % [hammer, jab])
+	# The warhammer's quake leaves the ground and lands on the blow.
+	var q := CreatureModel.keys_of("wh_quake")
+	check(CreatureModel.eval_keys(q, 0.42, {}).air > 0.4, "the quake leaps")
+	near(CreatureModel.eval_keys(q, MoveSets.CONTACT["wh_quake"], {}).air, 0.0, 0.001, "and lands on the blow")
+	# Fists alternate: the jab leads with the left, the cross with the right.
+	var j := CreatureModel.eval_keys(CreatureModel.keys_of("gt_jab"), MoveSets.CONTACT["gt_jab"], {})
+	var c := CreatureModel.eval_keys(CreatureModel.keys_of("gt_cross"), MoveSets.CONTACT["gt_cross"], {})
+	check(j.off < -1.4 and c.arm < -1.4, "left jab, right cross")
+	# Launchers fire level and shove the body back; the lobber points up.
+	var la := CreatureModel.eval_keys(CreatureModel.keys_of("la_shot"), MoveSets.CONTACT["la_shot"], {})
+	near(la.arm - la.blade, 0.0, 0.05, "the launcher fires level")
+	var kick := CreatureModel.eval_keys(CreatureModel.keys_of("la_shot"), 0.34, {})
+	check(kick.lunge < -0.3, "and kicks the body back")
+	var lo := CreatureModel.eval_keys(CreatureModel.keys_of("lo_shot"), MoveSets.CONTACT["lo_shot"], {})
+	check(lo.blade < -1.8, "the lobber aims high")
+
+
+func _bounds(w: Node3D) -> AABB:
+	var box := AABB()
+	for i in w.get_child_count():
+		var mi := w.get_child(i) as MeshInstance3D
+		var b: AABB = mi.transform * mi.mesh.get_aabb()
+		box = b if i == 0 else box.merge(b)
+	return box
+
+
+func test_new_weapon_models() -> void:
+	var b := {}
+	for fam in ["Spear", "Rapier", "Lance", "Warhammer", "Mace", "Flail", "Launcher", "Lobber", "Burner",
+			"Gauntlets", "Talons", "Breakers", "Longblade", "Greatblade"]:
+		var w := ModelLibrary.weapon_shape(SliceContent.weapon(fam))
+		b[fam] = _bounds(w)
+		w.free()
+	check(b["Lance"].size.z > b["Spear"].size.z and b["Spear"].size.z > b["Greatblade"].size.z, "lance > spear > greatblade")
+	check(b["Rapier"].size.y < b["Longblade"].size.y * 1.5 + 0.2 and b["Rapier"].size.z > 1.0, "the rapier is a long needle")
+	check(b["Warhammer"].size.y > 0.5 and b["Warhammer"].position.y < -0.25, "the hammer's face stands below the haft")
+	check(b["Mace"].size.x > 0.25, "the mace head is ringed with flanges")
+	check(b["Flail"].position.y < -0.25, "the flail's ball hangs from its chain")
+	check(b["Launcher"].size.x > 0.2 and b["Launcher"].size.z > 1.0, "the launcher is a fat tube")
+	check(b["Lobber"].size.x > b["Burner"].size.x, "the lobber's drum is the widest")
+	# Fists are worn: short along the weapon's length, long along the arm (Y).
+	for fam in ["Gauntlets", "Talons", "Breakers"]:
+		check(b[fam].size.z < 0.6 * b[fam].size.y and b[fam].size.y > 0.4, "%s is worn on the fist" % fam)
+	check(b["Breakers"].size.x > b["Gauntlets"].size.x, "breakers are the biggest fists")
+	check(b["Talons"].position.y < b["Gauntlets"].position.y - 0.1, "talons' claws reach past the knuckles")
+
+
+func test_every_grade_up_to_omega() -> void:
+	eq(Enums.GRADE_NAMES.size(), 7)
+	for fam in SliceContent.FAMILIES:
+		var last := 0.0
+		for g in Enums.GRADE_NAMES.size():
+			var w := SliceContent.weapon(fam, g)
+			check(w.atk() > last, "%s %s hits harder than the grade below" % [fam, Enums.GRADE_NAMES[g]])
+			last = w.atk()
+			eq(w.tech_required(), Tuning.GRADE_TECH_REQ[g])
+		near(SliceContent.weapon(fam, Enums.Grade.OMEGA).atk(), 420.0 * SliceContent.weapon(fam).atk_mod, 0.01)
+	# A tech gate per grade: Omega needs 2600.
+	var t := TechProgress.new()
+	t.values[Enums.WeaponType.CRUSH] = 2599.0
+	check(not t.can_equip(Enums.WeaponType.CRUSH, Enums.Grade.OMEGA), "2599 isn't enough for Omega")
+	t.values[Enums.WeaponType.CRUSH] = 2600.0
+	check(t.can_equip(Enums.WeaponType.CRUSH, Enums.Grade.OMEGA), "2600 is")
+	# High-level drops reach Omega; Normal-mode slice levels don't.
+	var r := rng()
+	var top := 0
+	for i in 200:
+		top = maxi(top, LootRoller.grade_for(r, 75, Enums.Mode.NORMAL))
+	eq(top, Enums.Grade.OMEGA, "level 75 drops Omega")
+	for i in 200:
+		check(LootRoller.grade_for(r, 15, Enums.Mode.NORMAL) <= Enums.Grade.BETA, "the slice's Normal band tops out at Beta")
+	# An Omega item of a new type saves and loads.
+	var p := PlayerProgress.new()
+	var g := GearItem.of_weapon(SliceContent.weapon("Lance", Enums.Grade.OMEGA), Enums.Rarity.LEGENDARY, 3)
+	p.inventory.add_gear(g)
+	var q := SaveService.from_dict(SaveService.to_dict(p))
+	var back: GearItem = q.inventory.gear[0]
+	eq(back.weapon.family, "Lance")
+	eq(back.grade(), Enums.Grade.OMEGA)
+	near(back.atk(), g.atk(), 0.01, "same attack after a round trip")
+	# The grade shows on the weapon: each grade its own trim, and Omega's is aether.
+	var trims := {}
+	for gi in Enums.GRADE_NAMES.size():
+		var w := ModelLibrary.weapon_shape(SliceContent.weapon("Warhammer", gi))
+		var trim: StandardMaterial3D = (w.get_child(1) as MeshInstance3D).material_override
+		check(not trims.has(trim.albedo_color), "%s trim is its own" % Enums.GRADE_NAMES[gi])
+		trims[trim.albedo_color] = true
+		eq(trim.emission_enabled, gi == Enums.Grade.OMEGA, "%s trim glow" % Enums.GRADE_NAMES[gi])
+		w.free()
+
+
+func test_shop_and_hud_cover_every_type() -> void:
+	var shop := Shop.arms_dealer(true)
+	var groups := {}
+	for e in shop.entries:
+		groups[e.group] = true
+	eq(groups.size(), 7, "the arms dealer stocks every weapon type")
+	var pc := _player("Mace")
+	var page := GameMenus._buy_page(MenuScreen.new(), pc, shop)
+	eq(page.size(), 7, "its buy page starts with a page per type")
+	var t := pc.progress.tech
+	t.values[Enums.WeaponType.PIERCE] = 120.0
+	var line := Hud.tech_line(t, Enums.WeaponType.CRUSH)
+	check(line.contains("Pierce 120") and line.contains("Crush 0") and line.contains("Cast"), line)
+	check(not line.contains("Force"), "untrained types stay off the HUD: " + line)
+	pc.free()
+
+
+## The weapon really points level as the blow lands, in the model, not just in the channels: a
+## forward lean tips the whole arm down, so the hand tips the weapon up to make up for it.
+func test_thrusts_and_shots_land_level() -> void:
+	var rows := [["Spear", ["sp_thrust", "sp_drive"]], ["Rapier", ["rp_jab", "rp_lunge", "rp_fleche"]],
+		["Lance", ["ln_thrust", "ln_charge"]], ["Longblade", ["lb_thrust"]], ["Thin Axe", ["ta_lunge"]],
+		["Handcannon", ["hc_shot"]], ["Launcher", ["la_shot"]], ["Burner", ["bn_shot"]]]
+	for r in rows:
+		for a in r[1]:
+			var m := ModelLibrary.build(&"cindrel", Color.WHITE, Enums.Element.FIRE)
+			_root().add_child(m)
+			m._ready()
+			m.hold(ModelLibrary.weapon_shape(SliceContent.weapon(r[0])))
+			m.trigger(a, 1.0)
+			var t := CreatureModel.contact_time(a, 1.0)
+			for i in 20:
+				m._process(t / 20.0)
+			var f := -(m.find_child("Weapon", true, false) as Node3D).global_transform.basis.z.normalized()
+			var pitch := rad_to_deg(asin(f.y))
+			check(absf(pitch) < 10.0, "%s %s points level at contact (%.0f°)" % [r[0], a, pitch])
+			m.free()

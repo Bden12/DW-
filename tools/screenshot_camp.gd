@@ -8,6 +8,12 @@ extends SceneTree
 ##   forge  — the Forge upgrade page for the Prime Longblade (step 8)
 ##   forms  — Cindrel, Pyrefang and Magmaul side by side in camp (step 8)
 ##   modes  — the Mode Stone page after a first clear (step 9)
+##   portal — the Realm Portal on the camp's north side, its region menu open
+##   hub    — the whole camp from high up, no menu (the look: art README 6, Camp)
+##   street — the Market street at the game camera's distance, no menu
+##   bag    — the bag's first page: the character column, gear with rarity, the Stats card (GDD 16)
+##   weapons — choosing a weapon: a Legendary greatblade focused, compared with the equipped one
+##   hurt   — the HUD mid-fight: low HP (danger red), the damage chip, a boss bar, messages
 ##   xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/screenshot_camp.gd -- <view> out.png
 
 var arena: Node
@@ -34,8 +40,20 @@ func _process(_delta: float) -> bool:
 	if frames == 3:
 		match view:
 			"camp":
-				player.global_position = Vector3(-6.4, 0.1, 216.1)
+				player.global_position = FrontierCamp.ORIGIN + Vector3(-17.0, 0.1, -3.0)
 				player.rotation.y = PI / 2
+			"hub":
+				player.global_position = FrontierCamp.ORIGIN + Vector3(-1.5, 0.1, 3.0)
+				player.rotation.y = 0.0
+				arena.rig.distance = 62.0
+				arena.hud.visible = false
+			"street":
+				player.global_position = FrontierCamp.ORIGIN + Vector3(-18.0, 0.1, 1.0)
+				arena.hud.visible = false
+			"portal":
+				player.global_position = FrontierCamp.SPAWN
+				player.rotation.y = 0.0
+				GameMenus.open_realm_portal(arena.menu, player, arena)
 			"menu":
 				var inv := p.inventory
 				inv.add_chip(ChipDef.make(ChipDef.Family.POWER), 2)
@@ -52,24 +70,48 @@ func _process(_delta: float) -> bool:
 				GameMenus.open_bag(m, player)
 				m.push(w.full_name(), func(): return GameMenus._chip_slot_page(m, player, w))
 				m.push("Slot 2 of %s" % w.display_name(), func(): return GameMenus._chip_pick_page(m, player, w, 1))
+			"bag", "weapons":
+				var inv := p.inventory
+				p.level = 6
+				var w := GearItem.of_weapon(SliceContent.weapon("Longblade", Enums.Grade.BETA), Enums.Rarity.RARE, 2, 1.04)
+				w.socket(ChipDef.make(ChipDef.Family.POWER), 0)
+				inv.add_gear(w)
+				player.equip_weapon(w)
+				inv.add_gear(GearItem.of_weapon(SliceContent.weapon("Greatblade", Enums.Grade.BETA), Enums.Rarity.LEGENDARY, 2, 1.1))
+				inv.add_gear(GearItem.of_weapon(SliceContent.weapon("Longblade", Enums.Grade.GAMMA), Enums.Rarity.EPIC, 3, 0.98))
+				inv.add_gear(GearItem.of_armor(SliceContent.armor("Bark Plate", Enums.Grade.BETA), Enums.Rarity.EPIC, 1))
+				player.recompute_stats()
+				var m: MenuScreen = arena.menu
+				GameMenus.open_bag(m, player, arena)
+				if view == "weapons":
+					m.push("Choose a weapon", func(): return GameMenus._weapon_page(player))
+			"hurt":
+				player.global_position = Vector3(0, 0.1, 212.0)
+				var b: Enemy = arena.spawn_test_enemy("Rustcarapace", Enums.Variant.ELITE)
+				b.set_physics_process(false)
+				arena.hud.boss = b
+				b.hp = b.max_hp * 0.62
+				arena.hud.message("The gates slam shut!", 30.0)
+				arena.hud.message("Rare Gristlehop dropped Power Chip Beta", 30.0)
+				arena.hud.banner("Ambush!")
 			"shop":
 				var m: MenuScreen = arena.menu
 				GameMenus.open_shop(m, player, arena.shops[&"armory"])
 				m.push("Armory: buy", func(): return GameMenus._buy_page(m, player, arena.shops[&"armory"]),
 					arena.shops[&"armory"].greeting)
 			"loot":
-				player.global_position = Vector3(1.5, 0.1, 220.5)
+				player.global_position = FrontierCamp.ORIGIN + Vector3(0, 0, -8) + Vector3(1.5, 0.1, 2)
 				player.rotation.y = 0.0
 				var r := RandomNumberGenerator.new()
 				r.seed = 11
-				var spots := [Vector3(-4, 0, 218.5), Vector3(-0.5, 0, 217), Vector3(3.5, 0, 218.5), Vector3(-2.5, 0, 214.5), Vector3(2.5, 0, 214)]
+				var spots := [FrontierCamp.ORIGIN + Vector3(0, 0, -8) + Vector3(-4, 0, 0), FrontierCamp.ORIGIN + Vector3(0, 0, -8) + Vector3(-0.5, 0, -1.5), FrontierCamp.ORIGIN + Vector3(0, 0, -8) + Vector3(3.5, 0, 0), FrontierCamp.ORIGIN + Vector3(0, 0, -8) + Vector3(-2.5, 0, -4), FrontierCamp.ORIGIN + Vector3(0, 0, -8) + Vector3(2.5, 0, -4.5)]
 				var rar := [Enums.Rarity.COMMON, Enums.Rarity.RARE, Enums.Rarity.EPIC, Enums.Rarity.LEGENDARY, Enums.Rarity.RARE]
 				for i in spots.size():
 					var d := {"rarity": rar[i], "grade": Enums.Grade.ALPHA, "prime": i == 3, "chip_slots": 2,
 						"stat_roll": 1.0, "affixes": Tuning.AFFIX_COUNT[rar[i]]}
 					var item := LootFactory._gear(r, GearItem.of_weapon(SliceContent.weapon(SliceContent.FAMILIES[i * 2])), d)
 					arena.drop_item(spots[i], item)
-				arena._drop_currency(Vector3(5, 0, 221.5), 40, 30)
+				arena._drop_currency(FrontierCamp.ORIGIN + Vector3(0, 0, -8) + Vector3(5, 0, 3), 40, 30)
 			"evolve":
 				p.level = 15
 				p.tech.values[Enums.WeaponType.SLASH] = 312.0
@@ -98,7 +140,7 @@ func _process(_delta: float) -> bool:
 				GameMenus.open_modes(m, player, arena)
 				m._focus_later.call_deferred(m._list.get_child(1))
 			"forms":
-				player.global_position = Vector3(0.0, 0.1, 218.5)
+				player.global_position = FrontierCamp.ORIGIN + Vector3(0, 0, -8) + Vector3(0.0, 0.1, 0)
 				player.rotation.y = 0.0
 				var i := 1
 				for fid in [&"pyrefang", &"magmaul"]:
@@ -112,10 +154,18 @@ func _process(_delta: float) -> bool:
 					other.remove_from_group("players")
 					other.set_physics_process(false)
 					other.set_process(false)
-					other.global_position = Vector3(-3.2 if i == 1 else 3.2, 0.1, 218.5)
+					other.global_position = FrontierCamp.ORIGIN + Vector3(0, 0, -8) + Vector3(-3.2 if i == 1 else 3.2, 0.1, 0)
 					Interactable.label(other, SliceContent.form(fid).display_name, Color(1, 0.9, 0.6), 2.6)
 					i += 1
 				Interactable.label(player, "Cindrel", Color(1, 0.9, 0.6), 2.3)
+	if frames == 54 and view == "hurt":
+		arena.player.hp = int(arena.player.max_hp * 0.2)
+	if frames == 40 and view == "weapons":
+		var m: MenuScreen = arena.menu
+		(m._list.get_child(2) as Button).grab_focus()
+	if frames == 40 and view == "bag":
+		var m: MenuScreen = arena.menu
+		(m._list.get_child(6) as Button).grab_focus()
 	if frames == 60:
 		var img := root.get_viewport().get_texture().get_image()
 		img.save_png(out_path)

@@ -1,6 +1,6 @@
 class_name StatusRow
 extends Control
-## The status icons under the vitals (GDD 15 §A): one square per status on the player, its
+## The status icons under the vitals (GDD 17 §A): one square per status on the player, its
 ## rim red for a debuff (danger) or blue for a buff, a dark sweep for the time gone, and a pip
 ## per stack underneath.
 

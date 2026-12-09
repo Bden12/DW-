@@ -1,6 +1,6 @@
 class_name StatusEffects
 extends RefCounted
-## The statuses on one combatant (GDD 03, GDD 15 §A), driven by Tuning.STATUS:
+## The statuses on one combatant (GDD 03, GDD 17 §A), driven by Tuning.STATUS:
 ## - damage over time (Burn, Bleed, Poison) paid out once a second;
 ## - stacking statuses: Poison (each stack its own timer), Chill (3 stacks add Numb), Shock
 ##   (3 stacks jolt: `jolted` fires and the stacks reset);

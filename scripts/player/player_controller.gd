@@ -59,7 +59,7 @@ var _window_age := 9.0
 var _shield: MeshInstance3D
 ## Parries landed (for tests and the bot).
 var parries: int = 0
-## A Shock jolt (GDD 15 §A): seconds left staggered (no moving or attacking; blocking still
+## A Shock jolt (GDD 17 §A): seconds left staggered (no moving or attacking; blocking still
 ## works), and a counter that cuts off any blow waiting for its contact frame.
 var stagger_t := 0.0
 var _strike_serial := 0
@@ -435,7 +435,7 @@ func swing() -> void:
 	# Long enough for the key poses to hold a few frames and read; the next press cuts it short.
 	var length := MoveSets.length(action, _swing_cd)
 	animate(action, length)
-	var heavy := finisher or weapon.type in [Enums.WeaponType.BLUNT, Enums.WeaponType.CRUSH]
+	var heavy := finisher or weapon.type in [Enums.WeaponType.BLUNT, Enums.WeaponType.CRUSH] or weapon.swing_time >= 0.5
 	Sfx.play("whoosh_heavy" if heavy else "whoosh", global_position + Vector3(0, 1, 0), -9.0,
 		0.9 if heavy else 1.0, true)
 	if not await _until_contact(action, length):
@@ -463,12 +463,46 @@ func _melee_hits(mult: float, reach: float, arc: float, can_block: bool = true) 
 	_hit_breakables(reach, arc)
 	_killed = false
 	var any := false
+	var impact := impact_point(reach)
 	for e in get_tree().get_nodes_in_group("enemies"):
 		var enemy := e as Combatant
-		if enemy and not enemy.is_dead() and _in_arc(enemy, reach, arc):
+		if enemy and not enemy.is_dead() and _in_blow(enemy, reach, arc, impact):
 			weapon_strike(enemy, mult, can_block)
 			any = true
+	if weapon.impact_radius > 0.0:
+		_show_ring_at(impact, weapon.impact_radius, Color(1.0, 0.8, 0.45))
 	return any
+
+
+## Whether a blow reaches a target, by the weapon's shape (GDD 04): Pierce thrusts hit a straight
+## line out to their reach, everything else an arc; Crush heads (and Breakers) also hit all
+## round the spot where they land.
+func _in_blow(target: Combatant, reach: float, arc: float, impact: Vector3) -> bool:
+	if weapon.impact_radius > 0.0:
+		var to := target.global_position - impact
+		to.y = 0.0
+		if to.length() <= weapon.impact_radius + target.hit_radius():
+			return true
+	if weapon.line_width > 0.0 and arc < 360.0:
+		return _in_line(target, reach, weapon.line_width)
+	return _in_arc(target, reach, arc)
+
+
+## A straight line ahead: along forward up to `reach`, within half of `width` either side.
+func _in_line(target: Combatant, reach: float, width: float) -> bool:
+	var to := target.global_position - global_position
+	to.y = 0.0
+	var f := forward()
+	var along := to.dot(f)
+	var r := target.hit_radius()
+	if along < -0.3 or along > reach + r:
+		return false
+	return (to - f * along).length() <= width * 0.5 + r
+
+
+## Where a Crush head lands for a blow of this reach.
+func impact_point(reach: float) -> Vector3:
+	return global_position + forward() * reach * 0.8
 
 
 # --- Prime effects (GDD 04) -------------------------------------------------------------
@@ -508,6 +542,38 @@ func _prime_melee(mult: float) -> void:
 				var enemy := e as Combatant
 				if enemy and not enemy.is_dead() and _in_arc(enemy, r, 360.0):
 					weapon_strike(enemy, mult * Tuning.PRIME_QUAKE_POWER[big], false)
+		Enums.WeaponType.PIERCE:
+			# A spike of aether flies straight on down the thrust's line.
+			var dir := forward()
+			Projectile.fire(get_parent(), global_position + Vector3(0, 0.9, 0) + dir * 0.6, dir, 26.0,
+				Tuning.PRIME_SPIKE_RANGE[big], func(t: Combatant): weapon_strike(t, mult * Tuning.PRIME_SPIKE_POWER[big]),
+				Color(0.75, 0.95, 1.0), true, 0.2)
+		Enums.WeaponType.CRUSH:
+			_aftershock(impact_point(weapon.reach), Tuning.PRIME_AFTERSHOCK_RADIUS[big], mult * Tuning.PRIME_QUAKE_POWER[big])
+		Enums.WeaponType.FORCE:
+			# A force palm: a cone of pressure thrown out ahead.
+			var r: float = Tuning.PRIME_PALM_RANGE[big]
+			_show_arc(r, Color(0.8, 0.9, 1.0), 0.5)
+			for e in get_tree().get_nodes_in_group("enemies"):
+				var enemy := e as Combatant
+				if enemy and not enemy.is_dead() and _in_arc(enemy, r, Tuning.PRIME_PALM_ARC):
+					weapon_strike(enemy, mult * Tuning.PRIME_QUAKE_POWER[big], false)
+
+
+## Crush Prime: the ground where the head landed heaves a moment later.
+func _aftershock(at: Vector3, radius: float, mult: float) -> void:
+	await get_tree().create_timer(Tuning.PRIME_AFTERSHOCK_DELAY).timeout
+	if is_dead() or not is_inside_tree():
+		return
+	_show_ring_at(at, radius, Color(1.0, 0.7, 0.3))
+	for e in get_tree().get_nodes_in_group("enemies"):
+		var enemy := e as Combatant
+		if enemy == null or enemy.is_dead():
+			continue
+		var to := enemy.global_position - at
+		to.y = 0.0
+		if to.length() <= radius + enemy.hit_radius():
+			weapon_strike(enemy, mult, false)
 
 
 ## Cracked walls (GDD 09): any melee swing that reaches one chips it.
@@ -552,16 +618,17 @@ func weapon_strike(enemy: Combatant, mult: float, can_block: bool = true) -> Dic
 		progress.tech.get_tech(weapon.type), mult * (1.0 + elem[1]), enemy.stats.defense,
 		enemy.stats.get_res(elem[0])) * statuses.damage_out_mult()
 	var result := DamageCalc.roll(rng, expected, can_block, enemy.stats.speed, stats.speed,
-		Tuning.CRIT_CHANCE_BASE + progress.equipment.crit_bonus(),
-		Tuning.CRIT_MULT_BASE + PrimeUpgrade.crit_dmg_bonus(weapon_item))
+		weapon.crit_chance + progress.equipment.crit_bonus(),
+		weapon.crit_mult + PrimeUpgrade.crit_dmg_bonus(weapon_item))
 	var gained := progress.tech.add_hit(weapon.type, weapon.type == form.specialty,
 		progress.level, enemy.level, result.blocked)
 	if weapon.status != Enums.Status.NONE and not result.blocked and rng.randf() < weapon.status_chance:
 		enemy.apply_status(weapon.status, 1, result.damage)
 	# What the victim hears (Combatant._hit_sound): blades cut, blunt weapons thud, shots pop.
-	result["sfx"] = "hit_shot" if weapon.ranged else \
-		("hit_blunt" if weapon.type in [Enums.WeaponType.BLUNT, Enums.WeaponType.CRUSH] else "hit_slash")
+	result["sfx"] = hit_sound(weapon)
 	enemy.receive(result, self)
+	if not result.blocked and enemy is Enemy and rng.randf() < stun_chance_on(enemy as Enemy, mult):
+		(enemy as Enemy).stun(weapon.stun_time)
 	if not weapon.ranged:
 		var to := enemy.global_position - global_position
 		to.y = 0.0
@@ -573,6 +640,31 @@ func weapon_strike(enemy: Combatant, mult: float, can_block: bool = true) -> Dic
 		hp = minf(hp + result.damage * leech, max_hp)
 	weapon_hit.emit(enemy, result, gained)
 	return result
+
+
+## The chance this weapon's hit (of multiplier `mult`) stuns `enemy` (GDD 04, Crits and stuns):
+## finishers and charged blows stun more (up to double), Elites half as often, bosses never,
+## and not again until the enemy's stun guard has worn off.
+func stun_chance_on(enemy: Enemy, mult: float) -> float:
+	if weapon.stun_chance <= 0.0 or enemy.is_dead() or not enemy.can_be_stunned():
+		return 0.0
+	var c := weapon.stun_chance * clampf(mult, 1.0, 2.0)
+	if enemy.variant >= Enums.Variant.ELITE:
+		c *= Tuning.STUN_ELITE_MULT
+	return c
+
+
+## What a weapon's hit sounds like, by its type: blades cut, spears stab, axes thud, hammers
+## crunch, shots pop, blasts boom, fists smack.
+static func hit_sound(w: WeaponDef) -> String:
+	match w.type:
+		Enums.WeaponType.PIERCE: return "hit_pierce"
+		Enums.WeaponType.BLUNT: return "hit_blunt"
+		Enums.WeaponType.CRUSH: return "hit_crush"
+		Enums.WeaponType.SHOT: return "hit_shot"
+		Enums.WeaponType.BLAST: return "hit_blunt"
+		Enums.WeaponType.FORCE: return "hit_force"
+	return "hit_slash"
 
 
 func _in_arc(target: Node3D, reach: float, arc: float) -> bool:
@@ -599,22 +691,66 @@ func shoot(mult: float = 1.0, force_pierce: bool = false) -> void:
 		pellets = maxi(pellets, 1) * 3
 		spread = maxf(spread, 20.0)
 	var tier := _prime_tick()
+	var radius := weapon.blast_radius
 	if tier >= 1:
-		force_pierce = true
 		prime_procs += 1
+		force_pierce = true
+		radius *= Tuning.PRIME_BLAST_GROWTH          # a Blast round bursts wider instead
 	if tier >= 3:
 		pellets = maxi(pellets, 1) * 3
 		spread = maxf(spread, 15.0)
+	if mult > 1.0:
+		radius *= 1.25                                # a charged shell bursts wider too
 	var aim := _aim_direction()
 	var from := global_position + Vector3(0, 0.9, 0) + aim * 0.6
+	var dist := weapon.reach
+	if weapon.lob:
+		dist = clampf(_aim_distance(aim), 3.0, weapon.reach)
 	for i in pellets:
 		var ang := 0.0
 		if pellets > 1:
 			ang = deg_to_rad(lerpf(-spread * 0.5, spread * 0.5, i / float(pellets - 1)))
 		var dir := aim.rotated(Vector3.UP, ang)
-		Projectile.fire(get_parent(), from, dir, weapon.projectile_speed, weapon.reach,
-			func(t: Combatant): weapon_strike(t, mult), weapon.color, weapon.pierce or force_pierce,
-			0.12 if pellets > 1 else 0.18)
+		if weapon.blast_radius > 0.0:
+			Projectile.fire_blast(get_parent(), from, dir, weapon.projectile_speed, dist,
+				func(at: Vector3): _blast(at, radius, mult), weapon.color, weapon.lob,
+				0.16 if pellets > 1 else 0.24)
+		else:
+			Projectile.fire(get_parent(), from, dir, weapon.projectile_speed, weapon.reach,
+				func(t: Combatant): weapon_strike(t, mult), weapon.color, weapon.pierce or force_pierce,
+				0.12 if pellets > 1 else 0.18)
+
+
+## A Blast round bursts (GDD 04): everything within the radius takes the hit.
+func _blast(at: Vector3, radius: float, mult: float) -> void:
+	if not is_inside_tree():
+		return
+	_show_ring_at(at, radius, weapon.color)
+	Sfx.play("blast", at + Vector3(0, 0.5, 0), -4.0 if radius > 1.5 else -9.0, 1.0 if radius > 1.5 else 1.4)
+	_killed = false
+	var any := false
+	for e in get_tree().get_nodes_in_group("enemies"):
+		var enemy := e as Combatant
+		if enemy == null or enemy.is_dead():
+			continue
+		var to := enemy.global_position - at
+		to.y = 0.0
+		if to.length() <= radius + enemy.hit_radius():
+			weapon_strike(enemy, mult)
+			any = true
+	if any and radius > 1.5:
+		_shake(0.18)
+
+
+## How far off the soft-aim target is along `aim` (full range if there's none).
+func _aim_distance(aim: Vector3) -> float:
+	var best := weapon.reach
+	for e in get_tree().get_nodes_in_group("enemies"):
+		var to: Vector3 = e.global_position - global_position
+		to.y = 0.0
+		if to.length() <= weapon.reach and aim.angle_to(to.normalized()) < deg_to_rad(10.0):
+			best = minf(best, to.length())
+	return best
 
 
 ## Soft aim: snap to the nearest enemy within 25° of facing and in range.

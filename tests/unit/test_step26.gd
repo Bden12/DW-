@@ -116,7 +116,7 @@ func test_portal_sweeps_up_loot() -> void:
 	# A full bag can't take gear: it's named so the player knows.
 	while not inv.is_full():
 		inv.gear.append(SliceContent.prime_longblade())
-	var extra := _drop(Vector3.ZERO, {"type": "gear", "name": "Spare"}, take_gear.bind(SliceContent.prime_longblade()))
+	var extra := _drop(Vector3.ZERO, {"type": "gear", "name": "Spare"}, take_gear.bind(GearItem.of_weapon(SliceContent.weapon("Longblade"))))
 	eq(Pickup.sweep([extra], pc, area), ["Spare"] as Array[String], "a full bag names what it left")
 	for n in [core, blade, far, extra, pc]:
 		n.free()

@@ -10,11 +10,17 @@ action RPG without using its IP. The design doc is `docs/gdd/` (start at `docs/g
   are planned), follow its rules (warn before hurting, share of max HP cut by the matching
   resistance, players only, teach then combine) and its new-dungeon checklist.
 - Dungeons are text maps built by `TileLayout` (see `scripts/world/drowned_spire.gd`).
+- **A dungeon is its own place, not an extension of the field.** Build it far from its field;
+  walking into the field gate's `DungeonDoor` asks "Enter …?" (`MenuScreen.ask`) and only "yes"
+  moves you in; its walled mouth has a door that asks before taking you back out.
 - **Every dungeon is dressed** with `DungeonDressing` and its own theme dictionary (see
   `DrownedSpire.DRESSING`): no collision in dressing, props keep clear of objectives and hazards.
 - **Every dungeon has secrets**: 2–4 secret walls (passage letter + room letter on the text map,
   paired in the dungeon's `SECRETS`) leading to hidden treasure or challenges (hazard or timed
   trials); the first near the start. Roofed over and off the map until found (GDD 09, Secrets).
+- **The Frontier Camp is a standalone hub** (`FrontierCamp`): never loaded together with a region.
+  Its Realm Portal lists regions (`TestArena.REGIONS`) and drops you in that region's field;
+  dungeons are never on the portal, only reached on foot from their field.
 - **Every region has a field area** between camp and its dungeons, built with `FieldArea` from a
   text map (see `scripts/world/saltmere_flats.gd`, GDD 09 Field areas), in the homage's style: a
   valley between sculpted hills (one smooth heightfield, never blocks; low lips toward the camera,
@@ -22,6 +28,8 @@ action RPG without using its IP. The design doc is `docs/gdd/` (start at `docs/g
   something to cross (rivers, chasms on trestle bridges), random field events at `e` spots,
   roaming packs that wake together, a drop-in ambush, chests, aether blooms, an NPC, and the dungeon's gate as a landmark with a waystone for fast travel once reached.
 - The map uncovers cell by cell as you explore (`Minimap.reveal_around`); never reveal areas early.
+- **The camp is an aether-tech outpost** (user's decision; art README §6, GDD 01): alloy, holo signs,
+  aether-blue light. Only the camp is techy; fields and dungeons stay mythic-natural.
 - Colours: red means danger, blue means safe/friendly (`docs/art/README.md`).
 - **The lighting look is approved; keep it** (`TestArena._build_environment`, `OUTDOOR_LOOK` /
   `DUNGEON_LOOK`, art README §6 Lighting): low warm sun with readable soft shadows, sky ambient
@@ -41,7 +49,11 @@ action RPG without using its IP. The design doc is `docs/gdd/` (start at `docs/g
   cooldown and tell) and its own actions in `EnemyMoves` (held tell, contact frame, recovery),
   checked with `anim_sheet.gd -- <dir> enemies <id>`. Specials are telegraphed; moves that cross
   the ground use `Enemy._begin_travel`, never a teleport; blows take an attack slot.
-- **Statuses and fields follow GDD 15 §A** (step 27): every status is a row in `Tuning.STATUS`,
+- **Hits land where the model is** (GDD 03 Hitboxes): a body's hit radius comes from its capsule ×
+  size, or a per-kind `hit` where the model is wider; `tools/hitbox_audit.gd` must print 0 flagged
+  after any model or size change. Shots stop at walls; invisible walls over water and chasms carry
+  `Projectile.SHOTS_PASS`.
+- **Statuses and fields follow GDD 17 §A** (step 33): every status is a row in `Tuning.STATUS`,
   applied only through `Combatant.apply_status`; anything an enemy leaves on the ground is a
   `FieldEffect` (red rim; dark fill = bad for you, gold = good for them; warns before it acts; 3
   per player, 2 per caster). Every telegraph aimed at a player claims a tell slot
@@ -55,6 +67,16 @@ action RPG without using its IP. The design doc is `docs/gdd/` (start at `docs/g
   jitter, voice limits). Play it from the animation moment it belongs to (foot plant, contact
   frame, swing), never on a timer; new floor materials get a `step_<surface>` sound.
 
+- **The title screen is the main scene** (`scenes/title.tscn`, GDD 15): a live backdrop of the
+  game world with the save's creature, Continue first. New options go in `GameSettings` (and its
+  Options page), new menu sounds through `Sfx.ui`; check with `tools/sh/render.sh screenshot_title`
+  and `tests/smoke_title.gd`. Tools and tests that need the game load `scenes/test_arena.tscn`.
+
+- **In-game UI follows GDD 16** (`UiStyle` palette/fonts/panels, `UiIcon` glyphs): HUD items ranked
+  and kept at the edges, situational ones shown only when they matter; colour never the only
+  signal (rarity pips, signed deltas); gear rows built with `GameMenus.gear_entry` (icon, rarity,
+  comparison with what you wear). Check with `tools/sh/render.sh screenshot_camp <camp|hurt|bag|weapons|shop>`.
+
 ## Saving the user's usage
 - **Recommend a fresh session when it would be cheaper.** In a long session, before starting a new,
   self-contained task (a new enemy, dungeon, weapon family, model pass, docs, a bug that needs no
@@ -63,18 +85,35 @@ action RPG without using its IP. The design doc is `docs/gdd/` (start at `docs/g
   conversation's context, or if the user says to.
 - Look at as few and as small images as a check needs (the game-camera view rather than the full
   sheet, unless judging the model itself).
+- **Run tests only when they can tell you something.** Nothing changed (a review, a status question,
+  planning) means no tests: the last commit already passed them. Docs or text changes need the unit
+  tests at most. Run a bot run only for a gameplay change, and only the one that change needs
+  (quick for camp, field and menus; full for the dungeon, bosses, forge, evolution, saves or Hard).
+  Run it once, wait on its own completion notice, and never attach more than one watcher.
+- **Check every branch before reviewing or planning.** Work often sits on other session branches
+  that aren't merged into `main` yet: `git fetch origin` and `git log HEAD..origin/<branch>` for each
+  one, so a review covers everything that's been made.
 
 ## Skills and scripts
 Step-by-step procedures live in `.claude/skills/` (use them): `setup`, `creature-model`,
 `creature-animation`, `enemy-kind`, `weapon-family`, `dungeon`, `field-area`, `sfx`,
-`verify-and-ship`. Their helper scripts are in `tools/sh/`: `setup.sh` (Godot 4.3, Vulkan, xvfb,
-bpy; `~/.local/shardfall`), `env.sh` (source it: `$GODOT`, `$BPY`), `check.sh [--smoke]`,
-`render.sh <tool> [args]` (Vulkan under xvfb), `import.sh`, `rebuild_models.sh`, `glb_tris.py`,
+`benchmark`, `verify-and-ship`. Their helper scripts are in `tools/sh/`: `setup.sh` (Godot 4.3, Vulkan, xvfb,
+bpy; `~/.local/shardfall`), `env.sh` (source it: `$GODOT`, `$BPY`), `check.sh [--smoke|--full]`,
+`render.sh <tool> [args]` (Vulkan under xvfb), `bench.sh` / `bench_compare.py` (performance), `import.sh`, `rebuild_models.sh`, `glb_tris.py`,
 `shrink_pngs.py`. When a process changes or teaches a lesson, update its skill.
 
 ## Checks
 - Fresh container: `tools/sh/setup.sh`, then `. tools/sh/env.sh`.
 - Unit tests: `tools/sh/check.sh` (`$GODOT --headless --path . --script res://tests/run_tests.gd`)
-- Full bot run: `tools/sh/check.sh --smoke` (several minutes; "Parameter m is null" errors are noise)
+- Bot runs, only when the change needs them ("Parameter m is null" errors are noise):
+  - **Gameplay or menu changes:** `tools/sh/check.sh --smoke` (quick: camp and field, stops once the Spire loads).
+  - **Dungeon, boss, hazard, forge, evolution, save or Hard changes:** `tools/sh/check.sh --full` (whole playthrough).
+  - **Text, docs, tests or tools only:** unit tests alone.
+- Balance pass: `$GODOT --headless --path . --script res://tools/balance_run.gd > run.log` (the smoke
+  run plus a full Hard run, about 9 minutes; run 3 at once), then `python3 tools/balance_report.py
+  run*.log` for medians (time to kill, damage per room, would-be KOs, levels, loot). Targets and
+  the last results: GDD 09 Balance pass.
 - Real-renderer screenshots: `tools/sh/render.sh screenshot_field vista out.png` (about a minute
   each; render one or two at a time, they use a lot of memory). Judge visuals with Vulkan only.
+- Performance: `tools/sh/bench.sh [scenarios]` against the budgets in `docs/perf/README.md`. In this
+  container only the counts (draw calls, objects, triangles) are meaningful, not fps.

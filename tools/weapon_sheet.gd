@@ -1,13 +1,12 @@
 extends SceneTree
 ## A lineup of every weapon family's stand-in model (docs/art/README.md §7, Weapon models):
 ## a column per family; rows: side view (axe blades), top view (sword flats, barrels), and the
-## weapon in Pyrefang's hand from the game camera.
-##   xvfb-run godot --path . --rendering-driver vulkan --script res://tools/weapon_sheet.gd -- <out.png>
+## weapon in Pyrefang's hand from the game camera. Families wrap COLS to a band of three rows.
+##   xvfb-run godot --path . --rendering-driver vulkan --script res://tools/weapon_sheet.gd -- <out.png> [family ...]
 
 const PANEL := Vector2i(220, 240)
 const BG := Color(0.86, 0.87, 0.89)
-const FAMILIES := ["Longblade", "Twinblades", "Greatblade", "Double-Head Axe", "Honed Axe", "Thin Axe",
-	"Handcannon", "Rifle", "Scattergun"]
+const COLS := 6
 ## [camera direction, ortho size, show the creature]
 const ROWS := [[Vector3(1, 0.05, 0), 1.9, false], [Vector3(0.001, 1, 0), 1.9, false], [Vector3(0.35, 1.2, 0.8), 2.9, true]]
 
@@ -20,12 +19,15 @@ var _cur: Node3D
 var _wait := 0
 var _sheet: Image
 var _job: Array
+## The families on the sheet (all of them unless named on the command line).
+var families: Array = []
 
 
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.size() > 0:
 		out = args[0]
+	families = args.slice(1) if args.size() > 1 else SliceContent.FAMILIES.duplicate()
 	vp = SubViewport.new()
 	vp.size = PANEL
 	vp.own_world_3d = true
@@ -51,10 +53,12 @@ func _initialize() -> void:
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 	stage.add_child(cam)
 	cam.current = true
-	_sheet = Image.create(PANEL.x * FAMILIES.size(), PANEL.y * ROWS.size(), false, Image.FORMAT_RGB8)
+	var cols := mini(families.size(), COLS)
+	var bands := ceili(families.size() / float(COLS))
+	_sheet = Image.create(PANEL.x * cols, PANEL.y * ROWS.size() * bands, false, Image.FORMAT_RGB8)
 	_sheet.fill(BG)
 	for r in ROWS.size():
-		for c in FAMILIES.size():
+		for c in families.size():
 			_jobs.append([r, c])
 
 
@@ -62,8 +66,9 @@ func _show(job: Array) -> void:
 	if _cur:
 		_cur.queue_free()
 	var row: Array = ROWS[job[0]]
-	var w := SliceContent.weapon(FAMILIES[job[1]])
+	var w := SliceContent.weapon(families[job[1]])
 	var at := Vector3.ZERO
+	var size: float = row[1]
 	if row[2]:
 		var m := ModelLibrary.build(&"pyrefang", SliceContent.form(&"pyrefang").color, Enums.Element.FIRE)
 		stage.add_child(m)
@@ -76,9 +81,16 @@ func _show(job: Array) -> void:
 		var wp := ModelLibrary.weapon_shape(w)
 		stage.add_child(wp)
 		_cur = wp
-		at = Vector3(0, 0, -0.55 if not w.ranged else -0.15)
+		# Framed on the weapon itself, zoomed out for the long ones (spear, lance).
+		var box := AABB()
+		for i in wp.get_child_count():
+			var mi := wp.get_child(i) as MeshInstance3D
+			var b: AABB = mi.transform * mi.mesh.get_aabb()
+			box = b if i == 0 else box.merge(b)
+		at = box.get_center()
+		size = maxf(size, box.size.z * 1.12)
 	var dir: Vector3 = (row[0] as Vector3).normalized()
-	cam.size = row[1]
+	cam.size = size
 	cam.position = at + dir * 10.0
 	cam.look_at(at, Vector3.UP if absf(dir.y) < 0.99 else Vector3(0, 0, -1))
 
@@ -90,7 +102,9 @@ func _process(_d: float) -> bool:
 	if _job:
 		var img := vp.get_texture().get_image()
 		img.convert(Image.FORMAT_RGB8)
-		_sheet.blit_rect(img, Rect2i(Vector2i.ZERO, PANEL), Vector2i(PANEL.x * _job[1], PANEL.y * _job[0]))
+		var band: int = _job[1] / COLS
+		_sheet.blit_rect(img, Rect2i(Vector2i.ZERO, PANEL),
+			Vector2i(PANEL.x * (_job[1] % COLS), PANEL.y * (band * ROWS.size() + _job[0])))
 	if _jobs.is_empty():
 		_sheet.save_png(out)
 		print("weapons → ", out)

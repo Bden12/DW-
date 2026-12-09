@@ -30,7 +30,10 @@ Model to copy: `scripts/world/drowned_spire.gd`. Design: GDD 09 (Dungeon design,
    - They are roofed over and kept off the map until found; `secret_found` reports the count.
 6. **Map reveal:** cells uncover as you explore (`Minimap.reveal_around`); never reveal early.
 7. **Lighting:** `DUNGEON_LOOK` (the approved look, CLAUDE.md); glow only on aether.
-8. **Hook-up:** the entrance from the region's field gate (waystone), the run timer (`DungeonRun`), records, and Hard-only content (hidden rooms, cracked walls).
+8. **Hook-up:** the dungeon is its own place, built far from its field (never edge to edge):
+   its mouth is walled (`layout.open_south = ""`) with a `DungeonDoor` way out (`exit_door`,
+   `arrival_point()`), and the field gate's `DungeonDoor` asks "Enter …?" (`MenuScreen.ask`)
+   before the scene moves you in (`enter_dungeon` / `leave_dungeon`); the waystone, the run timer (`DungeonRun`), records, and Hard-only content (hidden rooms, cracked walls).
 
 ## Verify
 - Unit tests:
@@ -40,7 +43,7 @@ Model to copy: `scripts/world/drowned_spire.gd`. Design: GDD 09 (Dungeon design,
   - hazards place and cycle;
   - dressing keeps clear of objectives;
   - secrets are paired.
-- Bot: extend `tests/smoke_arena.gd` so it walks the new route, clears the rooms, finds the secrets and checks each hazard does its thing. All phases PASS.
+- Bot: extend `tests/smoke_arena.gd` so it walks the new route, clears the rooms, finds the secrets and checks each hazard does its thing. All phases PASS with `tools/sh/check.sh --full` (the quick `--smoke` stops at the Spire gate).
 - Look:
   - `tools/sh/render.sh screenshot /tmp/x.png <view>` for each new view (add views to `tools/screenshot.gd` as needed);
   - `tools/sh/render.sh dungeon_overview /tmp/o.png [normal|hard]` for a top-down overview.

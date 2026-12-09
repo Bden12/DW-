@@ -1,6 +1,6 @@
 class_name StatusIcons
 extends RefCounted
-## Status icons drawn in code (GDD 15 §A): one simple, bold glyph per status on a transparent
+## Status icons drawn in code (GDD 17 §A): one simple, bold glyph per status on a transparent
 ## 64 px square, used by the HUD row, the middle of a field and the marks over a buffed enemy.
 ## The glyph is light; whatever shows it adds the rim (red = debuff on you, blue = buff on you,
 ## gold = an enemy's buff).

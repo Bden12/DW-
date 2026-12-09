@@ -38,6 +38,9 @@ var rig: CameraRig
 ## "seen" turns true once any part of it has been revealed.
 var rects: Array = []
 var expanded := false
+## When set, the full map frames only what you've seen inside it (the place you're in: the
+## field and camp, or a dungeon, which lies far away), not every place at once.
+var area := Rect2()
 var _small_rect := Rect2()
 ## Revealed cells (Vector2i -> true).
 var revealed := {}
@@ -66,6 +69,8 @@ func seen_bounds() -> Rect2:
 	var first := true
 	for k in revealed:
 		var cr := cell_rect(k)
+		if area.size != Vector2.ZERO and not area.encloses(cr):
+			continue
 		b = cr if first else b.merge(cr)
 		first = false
 	return b

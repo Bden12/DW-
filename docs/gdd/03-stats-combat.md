@@ -31,7 +31,7 @@ dmg     = raw × 100 / (100 + target_DEF) × elem_mult(weapon element) × varian
 raw  = (spell_power + WIS) × (1 + cast_tech / 2000)
 dmg  = raw × 100 / (100 + target_SPI) × elem_mult(spell element) × variance
 ```
-**Critical:** 5% base chance, 1.5× damage. Chips and relics can raise both.
+**Critical:** each weapon family has its own crit chance and multiplier (3–18%, ×1.4–×2.2; [04 Crits and stuns](04-weapons-tech.md#crits-and-stuns)). Affixes and Keen chips add to the chance, Prime +6 adds +0.2 to the multiplier. Impact weapons can also **stun**.
 
 **Auto-block (physical, non-telegraphed hits only):**
 ```
@@ -54,12 +54,19 @@ As in the original, a **block button** throws up a big shield around you.
 ![Guard](../screenshots/s23-guard.png)
 ![Parry](../screenshots/s23-parry.png)
 
+## Hitboxes (step 32)
+- **Every body is hit where its model is.** A blow, shot or blast reaches a body's **hit radius**: its collision capsule's radius × its size (variants are bigger), or a per-kind `hit` where the model is wider than the capsule (the Rustcarapace's shell 0.8 m, the Stormwing's wings 0.7 m, the Sluiceguard 0.95 m; the Spire Leviathan's head and neck 1.6 m). Before step 32 everything was hit at 0.5 m × size, so broad bodies (the Sluiceguard, the Rustcarapace) had to be hit from about 0.45 m closer than small ones. Now a 1.9 m weapon lands with 1.4–1.5 m between the bodies, whatever the enemy.
+- **Player forms:** Cindrel and Pyrefang 0.5 m, Magmaul 0.85 m (broad shoulders and arms).
+- **Enemy blows** reach to your body (their reach + your hit radius), and a **telegraph** catches you once your body overlaps it by more than 0.2 m (0.3 m past its edge for a 0.5 m body, as before).
+- **Shots** hit within their drawn size plus a grace (player shots +0.35 m of aim help, enemy shots +0.1 m; it was a flat 0.7 m, so enemy bolts could hit you while visibly passing 0.6 m to the side). **Shots stop at walls, cliffs, groves, gates and props**, and fly over water, chasms and bridge rails.
+- `tools/hitbox_audit.gd` measures every form and every enemy at every size against its model (`test_step28` runs it too).
+
 ## Combat feel
 - Real-time. **There is no dodge roll and no stamina.** Positioning is the skill: step out of telegraphs, avoid being surrounded, and pick off the enemies at the edge of a pack. Hold **block** to raise a shield, and time it to **parry** (below).
 - **Inputs:** move, attack (tap for a combo of 3–4 hits per weapon family), charge attack (hold), spell (with 2 spell slots and a quick-swap), use disk (quick slot), interact, lock-on (optional soft-target).
 - **Hit-stop** on hits (40–80 ms by weapon weight), knockback on heavy hits, and enemy stagger thresholds.
 - **Telegraphs:** enemy and boss special attacks show a ground decal (circle, cone, line, ring) before they land. Telegraphed attacks **cannot be auto-blocked**. You have to move.
-- **Status effects** (step 27; the full table is [15 §A](15-phase-2.md#a-status-and-field-foundation)): Burn, Bleed and Poison (DoT; Poison stacks to 3, each stack on its own timer), Chill (−30% speed, 3 stacks add Numb), Numb (−30% attack speed), Shock (3 stacks jolt you: a 0.5 s stagger), Weaken (−20% damage dealt), Exposed (+20% damage taken), Bind (rooted), Blind (planned). The matching resistance cuts how long each lasts. Enemies can be Rallied, Fortified or Hastened.
+- **Status effects** (step 33; the full table is [17 §A](17-phase-2.md#a-status-and-field-foundation)): Burn, Bleed and Poison (DoT; Poison stacks to 3, each stack on its own timer), Chill (−30% speed, 3 stacks add Numb), Numb (−30% attack speed), Shock (3 stacks jolt you: a 0.5 s stagger), Weaken (−20% damage dealt), Exposed (+20% damage taken), Bind (rooted), Blind (planned). The matching resistance cuts how long each lasts. Enemies can be Rallied, Fortified or Hastened.
 
 ## Charge attacks
 Hold attack for **0.6 s** and release to charge-attack: ×2.2 damage. Melee charge attacks get extra reach and a wider arc; with a gun, the charged shot pierces. You move at 60% speed while charging. Some relics trigger on charge attacks (Wind Seam, Quake Brand).
@@ -69,6 +76,6 @@ Hold attack for **0.6 s** and release to charge-attack: ×2.2 damage. Melee char
 |---|---|---|---|
 | Burn | 25% of the hit that applied it | 3 s | Ember Bolt (20%), Flare Burst (30%) |
 | Bleed | 15% of the hit | 4 s | Honed Axe (25%) |
-| Poison | 10% of the hit **per stack** (up to 3, each its own timer) | 6 s | the spore trap (one stack per cloud), Venom fields (step 28+) |
+| Poison | 10% of the hit **per stack** (up to 3, each its own timer) | 6 s | the spore trap (one stack per cloud), Venom fields (step 34+) |
 
 Re-applying Burn or Bleed refreshes its duration and keeps the stronger damage; Poison adds a stack (a fourth replaces the oldest). DoT ticks once per second. Fire resistance shortens Burn and Dark resistance Poison (`StatusEffects.duration_for`, the same curve as damage).

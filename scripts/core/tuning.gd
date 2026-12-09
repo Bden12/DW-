@@ -11,6 +11,10 @@ const VARIANCE_MIN := 0.95
 const VARIANCE_MAX := 1.05
 const CRIT_CHANCE_BASE := 0.05
 const CRIT_MULT_BASE := 1.5
+## Weapon stuns (GDD 04): Elites and Super Elites are stunned half as often; after a stun wears
+## off, an enemy can't be stunned again for this long (no stun-locks).
+const STUN_ELITE_MULT := 0.5
+const STUN_GUARD := 3.0
 const BLOCK_MIN := 0.05
 const BLOCK_MAX := 0.50
 const BLOCKED_DAMAGE_MULT := 0.2
@@ -31,7 +35,7 @@ const PARRY_COUNTER := 0.6
 const CHARGE_TIME := 0.6
 const CHARGE_MULT := 2.2
 ## Damage-over-time statuses: share of the triggering hit dealt per second, and duration.
-## Statuses (GDD 03, GDD 15 §A). Every status is a row here; StatusEffects reads it.
+## Statuses (GDD 03, GDD 17 §A). Every status is a row here; StatusEffects reads it.
 ##   duration   s it lasts (the matching resistance cuts it: × DamageCalc.elem_mult(res))
 ##   res        the element whose resistance cuts it (and its DoT damage, through the hit)
 ##   dot        share of the hit that caused it, dealt per second (per stack if stacking)
@@ -102,6 +106,13 @@ const PRIME_WAVE_POWER := 0.8                 # Slash wave, × the hit's multipl
 const PRIME_QUAKE_POWER := [0.6, 1.0]         # Blunt shockwave at +3 / +10
 const PRIME_QUAKE_RADIUS := [3.5, 5.0]
 const PRIME_CRIT_DMG := 0.2                   # +6: +20% crit damage
+const PRIME_SPIKE_RANGE := [12.0, 18.0]       # Pierce spike at +3 / +10
+const PRIME_SPIKE_POWER := [0.8, 1.2]
+const PRIME_AFTERSHOCK_RADIUS := [3.0, 4.5]   # Crush aftershock where the head landed
+const PRIME_AFTERSHOCK_DELAY := 0.25
+const PRIME_BLAST_GROWTH := 1.6               # Blast: the 4th round bursts 60% wider
+const PRIME_PALM_RANGE := [5.0, 7.5]          # Force palm: a cone thrown ahead
+const PRIME_PALM_ARC := 70.0
 const FODDER_GRADE_VALUE := [10, 20, 40, 80, 160, 320, 640]
 const FODDER_RARITY_VALUE := [1.0, 2.0, 4.0, 8.0, 16.0]
 
@@ -151,6 +162,12 @@ const OVERLOAD_XP_PER := 0.12
 const OVERLOAD_SHARDS_PER := 0.15
 const OVERLOAD_TOP_RARITY_PER := 0.04
 const COOP_HP_PER_EXTRA_PLAYER := 0.75
+## Enemy HP and damage by Mode (Normal, Hard, Very Hard), bosses included; rewards unchanged.
+## Balance pass (step 31): a Hard entrant (evolved, Prime +3, Beta armor) took about 0.75x the
+## damage of a Normal run and killed the bosses in half the time; GDD 10 asks for about twice
+## the disk budget. Very Hard is provisional (closed in the slice).
+const MODE_ENEMY_HP := [1.0, 1.6, 2.2]
+const MODE_ENEMY_DMG := [1.0, 1.6, 2.2]
 
 # --- Shardkeeper (GDD 06) --------------------------------------------------------
 const STAT_BUY_BASE := 20.0
@@ -184,7 +201,8 @@ const PRICE_WEAPON := [100, 400, 1200, 3000, 6500, 12000, 20000]
 const PRICE_ARMOR := [120, 450, 1300, 3200, 7000, 13000, 22000]
 const PRICE_CHIP := [150, 900, 4000]
 ## What a drop turns into: weights for weapon / armor / chip / disk.
-const DROP_KIND_WEIGHTS := {"weapon": 45.0, "armor": 30.0, "chip": 15.0, "disk": 10.0}
+## Disks were 10 until the step 31 balance pass (6-7 a run on top of the 4 you carry).
+const DROP_KIND_WEIGHTS := {"weapon": 47.0, "armor": 32.0, "chip": 15.0, "disk": 6.0}
 ## Pickups: shards and gold fly to you from this far; items need you to walk over them.
 const PICKUP_MAGNET := 3.5
 const PICKUP_TOUCH := 1.1

@@ -1,16 +1,21 @@
 extends SceneTree
 ## Headless gameplay smoke test of the whole slice loop:
-##   camp     — shop (armor, chip, disk), equip, socket, open every menu
+##   camp     — shop (armor, chip, disk), equip, socket, open every menu; the camp is a standalone
+##              hub (no field or dungeon loaded); its Realm Portal lists regions, not dungeons, and
+##              takes the bot to Saltmere Flats
 ##   field    — cross Saltmere Flats (step 15): talk to the Scout, fight all four packs, open both
 ##              chests, harvest the three aether blooms, set off the pass ambush, attune the
-##              waystone, enter the Spire's gate
+##              waystone, walk into the gate's door and say yes to entering the Spire
 ##   dungeon  — run the Drowned Spire labyrinth with grid pathfinding: patrols, Ambush A, chest room,
 ##              path ambush, Ambush B, side ambush, the floodgate lever, the hub shrine, Sluiceguard
 ##              (key), treasure dead end, key door, path ambushes, Ambush C, the shortcut lever,
 ##              the second shrine, the Spire Leviathan, return portal
-##   disks    — HP Disk, Gate Disk, a Shardkeeper stat; the waystones there and back
+##   disks    — HP Disk, Gate Disk, a Shardkeeper stat; the portal builds a fresh field; the
+##              portal to the gate's waystone and the waystone back
 ##   then deterministic checks: Leviathan lightning (danger vs. safe tile), knock-out respawn at
 ##   the shrine, Hexlantern ward, Super Elite summons, Volatile.
+##   arsenal  — a Spear, Warhammer, Launcher, Lobber and Gauntlets used on real enemies: each hits
+##              by its type (a line, an impact, a burst, a lobbed shell, a fist in each hand)
 ##   forge    — the first clear's Prime Longblade is fed to +3 at the Forge; its slash wave fires
 ##   evolve   — the hint, the dungeon shrine's evolution page, and Cindrel → Pyrefang
 ##   save     — autosaves happened; the save round-trips; a fresh scene loads it
@@ -19,7 +24,11 @@ extends SceneTree
 ## It also prints a balance readout: damage the (immortal) bot took in each room, as a share of
 ## its real max HP.
 ## The bot is immortal during the dungeon (it walks through telegraphs).
-##   godot --headless --path . --script res://tests/smoke_arena.gd
+##   godot --headless --path . --script res://tests/smoke_arena.gd            (quick: camp + field, stops in the Spire)
+##   godot --headless --path . --script res://tests/smoke_arena.gd -- --full  (everything above)
+## The quick run is the default: it plays camp and the whole field, fighting everything on the way,
+## and stops once it has walked through the gate and the Spire has loaded around it. Use --full for
+## dungeon, boss, hazard, forge, evolution, save or Hard changes.
 
 const MAX_FRAMES := 90000
 
@@ -28,6 +37,8 @@ var arena: Node
 var SMOKE_SAVE := "user://smoke_save_%d.json" % OS.get_process_id()
 var frames := 0
 var phase := "camp"
+var quick := not OS.get_cmdline_user_args().has("--full")
+var reached_spire := false
 var phase_frame := 0
 var phase_time := 0.0
 var immortal := true
@@ -60,6 +71,8 @@ var path_ambushes := 0
 var run_record: Dictionary = {}
 var explored := 0.0
 var dungeon_rebuilt := false
+var camp_standalone := false
+var portal_menu_ok := false
 var core_found := false
 var waves_in_run := 0
 var field_waves := 0
@@ -108,6 +121,9 @@ var field_map_share := 0.0
 var field_outdoor_light := false
 var dungeon_gloom := false
 var field_rebuilt := false
+## The gate's door asked before the Spire, and "yes" put us just inside it.
+var door_prompts := 0
+var entered_by_door := false
 var waystone_out := false
 var waystone_home := false
 var _field_packs_down := 0
@@ -201,6 +217,13 @@ func _process(delta: float) -> bool:
 	if immortal:
 		player.max_hp = 1.0e9
 		player.hp = 1.0e9
+	# Walking into a dungeon door asks first (the game pauses): the bot always says yes.
+	if arena.menu.is_asking():
+		door_prompts += 1
+		arena.menu._list.get_child(0).pressed.emit()
+		entered_by_door = _flat_dist(player.global_position, arena.dungeon.arrival_point()) < 0.5 \
+			and arena.zone == "dungeon" and not arena.menu.is_open()
+		return false
 	match phase:
 		"camp": _camp_phase(player)
 		"field": _field_phase(player)
@@ -214,6 +237,8 @@ func _process(delta: float) -> bool:
 		"volatile": _volatile_phase(player)
 		"guard": _guard_phase(player)
 		"statuses": _status_phase(player)
+		"arsenal": _arsenal_phase(player)
+		"shots": _shots_phase(player)
 		"forge": _forge_phase(player)
 		"evolve": _evolve_phase(player)
 		"save": _save_phase(player)
@@ -238,11 +263,15 @@ func _process(delta: float) -> bool:
 
 func _on_player_damaged(_w, r) -> void:
 	if phase == "dungeon" and is_instance_valid(_first_dungeon) and not r.get("heal", false):
+		var dmg := float(r.get("damage", 0))
+		if r.get("hazard", false):
+			# Hazards hit for a share of max HP, and the immortal bot's is huge: rescale to the real one.
+			dmg = dmg / arena.player.max_hp * arena.player.stats.hp
 		for room in _first_dungeon.rooms:
 			if room.is_sealed():
-				room_damage[room.room_id] = room_damage.get(room.room_id, 0.0) + float(r.get("damage", 0))
+				room_damage[room.room_id] = room_damage.get(room.room_id, 0.0) + dmg
 				if not r.get("telegraphed", false):
-					room_plain[room.room_id] = room_plain.get(room.room_id, 0.0) + float(r.get("damage", 0))
+					room_plain[room.room_id] = room_plain.get(room.room_id, 0.0) + dmg
 				room_hp[room.room_id] = arena.player.stats.hp
 	took_damage = true
 	_damage_events += 1
@@ -286,6 +315,18 @@ func _camp_phase(player: PlayerController) -> void:
 	GameMenus.open_shardkeeper(m, player)
 	m.close()
 	menus_built = n >= 7 and not arena.get_tree().paused
+	# The camp stands alone: nothing of the region is loaded until the portal takes you there.
+	camp_standalone = not is_instance_valid(arena.field) and not is_instance_valid(arena.dungeon) \
+		and arena.camp.is_inside_tree() and arena.zone == "camp"
+	GameMenus.open_realm_portal(m, player, arena)
+	var page: Array = GameMenus._realm_page(m, player, arena)
+	m.close()
+	var names: Array = page.map(func(e): return e.text)
+	portal_menu_ok = names[0] == SaltmereFlats.NAME and page[1].get("disabled", false) \
+		and not names.any(func(t): return t.contains("Drowned Spire"))
+	page[0].action.call()   # through the portal to Saltmere Flats
+	camp_standalone = camp_standalone and not arena.camp.is_inside_tree() and is_instance_valid(arena.field) \
+		and arena.field.contains(player.global_position)
 	_field = arena.field
 	_field_id = _field.get_instance_id()
 	_field_route = _field.route()
@@ -362,6 +403,10 @@ func _field_phase(player: PlayerController) -> void:
 		next_phase("dungeon")
 		return
 	var wp: Dictionary = _field_route[_fwp]
+	if wp.get("action", "") == "gate" and arena.zone == "dungeon":
+		# The gate's door asked, the bot said yes, and here we are inside the Spire.
+		_fwp += 1
+		return
 	if _flat_dist(player.global_position, wp.at) > 0.8:
 		_walk_to(player, wp.at)
 		return
@@ -421,10 +466,16 @@ func _field_phase(player: PlayerController) -> void:
 
 func _dungeon_phase(player: PlayerController) -> void:
 	var d: DrownedSpire = _first_dungeon
+	if quick and arena.zone == "dungeon" and arena.outdoor < 0.02:
+		# Through the gate and under the Spire's own light: the quick run ends here.
+		reached_spire = is_instance_valid(d) and d.is_inside_tree()
+		dungeon_gloom = true
+		next_phase("done")
+		return
 	if not is_instance_valid(d) or d.is_queued_for_deletion():
-		# The portal sent us home and the Spire was rebuilt.
-		dungeon_rebuilt = is_instance_valid(arena.dungeon) and arena.dungeon != d \
-			and arena.dungeon.run.state == DungeonRun.State.WAITING
+		# The portal sent us home, and the region (Spire and field) was unloaded with it.
+		dungeon_rebuilt = not is_instance_valid(arena.dungeon) and not is_instance_valid(arena.field) \
+			and arena.camp.is_inside_tree() and player.global_position.distance_to(arena.CAMP_SPAWN) < 1.0
 		run_record = arena.last_result
 		core_found = player.progress.inventory.materials.get(&"spire_core", 0) > 0
 		items_picked = player.progress.inventory.gear.size()
@@ -438,8 +489,6 @@ func _dungeon_phase(player: PlayerController) -> void:
 		for i in range(1, _map_samples.size()):
 			rising = rising and _map_samples[i] >= _map_samples[i - 1] - 0.04
 		map_grew_gradually = distinct.size() >= 5 and rising
-		field_rebuilt = is_instance_valid(arena.field) and arena.field.get_instance_id() != _field_id \
-			and arena.field.pack_enemies.all(func(e): return not e.is_dead())
 		print("map share over the run: ", _map_samples.map(func(v): return snappedf(v, 0.01)))
 		next_phase("disks")
 		return
@@ -621,8 +670,7 @@ func _flat_dist(a: Vector3, b: Vector3) -> float:
 
 
 ## Walking: inside the Spire it follows DrownedSpire.nav_path (grid pathfinding round walls and
-## shut gates, refreshed twice a second), in Saltmere Flats the field's nav_path; in camp it lines
-## up with the gate and walks out.
+## shut gates, refreshed twice a second), in Saltmere Flats the field's nav_path; in camp straight.
 func _walk_to(player: Node3D, p: Vector3) -> void:
 	var pos := player.global_position
 	var target := p
@@ -641,9 +689,8 @@ func _walk_to(player: Node3D, p: Vector3) -> void:
 		var f: SaltmereFlats = arena.field
 		var goal := p
 		if d and d.layout and d.layout.bounds().has_point(Vector2(p.x, p.z)):
-			# Heading into the Spire: make for the gate, then step through it.
-			var e := f.layout.center_v(f.layout.find("E")[0])
-			goal = e + Vector3(0, 0, -4) if _flat_dist(pos, e) <= 1.0 or (pos.z < e.z and absf(pos.x - e.x) < 1.5) else e
+			# Heading into the Spire: walk into the gate's door (it asks; the bot says yes).
+			goal = f.gate_door.global_position
 		if not f.contains(goal):
 			target = goal
 		else:
@@ -656,10 +703,6 @@ func _walk_to(player: Node3D, p: Vector3) -> void:
 				_nav.pop_front()
 			if not _nav.is_empty():
 				target = _nav[0]
-	elif not arena.CAMP_RECT.has_point(Vector2(p.x, p.z)) and arena.CAMP_RECT.grow(1.0).has_point(Vector2(pos.x, pos.z)):
-		# In camp, heading out: line up with the gate, then walk north through it.
-		var c: Vector3 = arena.field.layout.center_v(arena.field.layout.find("C")[0]) if is_instance_valid(arena.field) else p
-		target = Vector3(c.x, 0, pos.z) if absf(pos.x - c.x) > 0.5 else c
 	var to := target - pos
 	to.y = 0
 	# Stuck on a pillar? Sidestep for a moment.
@@ -715,6 +758,11 @@ func _disk_phase(player: PlayerController) -> void:
 		immortal = true
 	# Disks share a 1 s cooldown, so wait before the Gate Disk.
 	if phase_frame > 1 and phase_time > 1.2 and _gate_frame < 0:
+		# Out through the portal: a fresh field (packs back), then into the Spire's entrance.
+		arena.travel_to_region(player, SaltmereFlats.ID)
+		field_rebuilt = is_instance_valid(arena.field) and arena.field.get_instance_id() != _field_id \
+			and arena.field.pack_enemies.all(func(e): return not e.is_dead()) \
+			and arena.dungeon.run.state == DungeonRun.State.WAITING
 		player.global_position = Vector3(0, 0.1, 8)
 		player.use_disk(inv.quick_slots.find(&"gate_disk"))
 		_gate_frame = phase_frame
@@ -724,12 +772,16 @@ func _disk_phase(player: PlayerController) -> void:
 		var before := p.bought_stats.strength
 		p.shards_carried = maxi(p.shards_carried, 100)
 		stat_bought = Shardkeeper.buy_stat(p, Enums.Stat.STR) and p.bought_stats.strength == before + 1
-		# Waystones: the camp's stone carries you to the Spire's gate, the gate's stone back.
-		player.global_position = arena.CAMP_SPAWN
-		arena.camp_waystone.interact(player)
-		waystone_out = _flat_dist(player.global_position, arena.field.waystone.global_position) < 4.0
+		# The portal sets you down by the attuned gate waystone (outside the Spire), the stone
+		# carries you back; then out again for the checks that need the Spire.
+		var page: Array = GameMenus._realm_page(arena.menu, player, arena)
+		page[1].action.call()
+		waystone_out = is_instance_valid(arena.field) and not page[1].get("disabled", false) \
+			and _flat_dist(player.global_position, arena.field.waystone.global_position) < 4.0 \
+			and arena.zone_at(player.global_position) == "field"
 		arena.field.waystone.interact(player)
-		waystone_home = player.global_position.distance_to(arena.CAMP_SPAWN) < 1.0
+		waystone_home = player.global_position.distance_to(arena.CAMP_SPAWN) < 1.0 and not is_instance_valid(arena.field)
+		arena.travel_to_region(player, SaltmereFlats.ID)
 		next_phase("lightning")
 
 
@@ -848,8 +900,7 @@ func _ko_phase(player: PlayerController) -> void:
 			and player.global_position.distance_to(d.checkpoint_position()) < 1.5 \
 			and not d.rooms[2].is_sealed()
 		immortal = true
-		arena.build_dungeon()
-		player.global_position = arena.CAMP_SPAWN
+		arena.go_to_hub(player)
 		next_phase("ward")
 
 
@@ -943,7 +994,7 @@ func _guard_phase(player: PlayerController) -> void:
 		next_phase("statuses")
 
 
-# --- Statuses and fields (step 27, GDD 15 §A) ----------------------------------------------------
+# --- Statuses and fields (step 33, GDD 17 §A) ----------------------------------------------------
 
 var _torpor: FieldEffect
 var _banner: FieldEffect
@@ -988,7 +1039,136 @@ func _status_phase(player: PlayerController) -> void:
 			_torpor.end_now()
 		_clear_enemies()
 		player.statuses.clear()
+		next_phase("arsenal")
+
+
+# --- Arsenal: one family of each new weapon type, used for real (step 27) -----------------------
+
+## [family, where the target stands, where a second one stands (or null), whether it must be hit].
+## Offsets are from the bot, which faces -Z.
+const ARSENAL := [
+	["Spear", Vector3(0, 0, -3.3), Vector3(1.7, 0, -1.0), false],      # down the line, not off to the side
+	["Warhammer", Vector3(0, 0, -2.0), Vector3(2.6, 0, -1.6), true],   # outside the arc, inside the impact
+	["Launcher", Vector3(0, 0, -8.0), Vector3(1.5, 0, -8.5), true],    # the rocket's burst
+	["Lobber", Vector3(0, 0, -9.0), Vector3(1.6, 0, -9.4), true],      # the shell lands on them
+	["Gauntlets", Vector3(0, 0, -1.6), null, false],
+]
+var _arsenal_i := -1
+var _arsenal_foes: Array = []
+var _arsenal_hp: Array = []
+var _arsenal_tech := 0.0
+var _arsenal_next := 0.0
+var _arsenal_floor: Node
+## family → "ok" or what went wrong.
+var arsenal_results := {}
+
+
+func _arsenal_foe(player: PlayerController, offset: Vector3) -> Enemy:
+	var e: Enemy = arena.spawn_test_enemy("Rustcarapace", Enums.Variant.NORMAL)
+	e.set_physics_process(false)
+	e.max_hp = 1.0e6
+	e.hp = 1.0e6
+	e.global_position = player.global_position + offset
+	return e
+
+
+func _arsenal_phase(player: PlayerController) -> void:
+	if phase_frame == 1:
+		_arsenal_i = -1
+		_arsenal_next = 0.0
+		# Off the map, on open ground: shots stop at walls and props now (step 32), so a camp
+		# stall or a field rock between the bot and its targets would spoil the test.
+		_clear_enemies()
+		var at := Vector3(300, 0.1, 110)
+		_arsenal_floor = LevelGeometry.floor_rect(arena, at + Vector3(0, -0.1, -5), Vector2(24, 30))
+		player.global_position = at
+	player.rotation.y = 0.0          # face -Z
+	player.velocity = Vector3.ZERO
+	if phase_time < _arsenal_next:
+		if _arsenal_i >= 0 and phase_time < _arsenal_next - 0.6 and fmod(phase_time, 0.7) < _last_delta:
+			player.attack_once()
+		return
+	# Score the family just used, then set up the next.
+	if _arsenal_i >= 0:
+		var row: Array = ARSENAL[_arsenal_i]
+		var w := player.weapon
+		var main_hit: bool = is_instance_valid(_arsenal_foes[0]) and _arsenal_foes[0].hp < _arsenal_hp[0]
+		var why := ""
+		if not main_hit:
+			why = "missed its target"
+		elif _arsenal_foes.size() > 1:
+			var second_hit: bool = is_instance_valid(_arsenal_foes[1]) and _arsenal_foes[1].hp < _arsenal_hp[1]
+			if second_hit != row[3]:
+				why = "the second target was %s" % ("hit" if second_hit else "missed")
+		if why == "" and player.progress.tech.get_tech(w.type) <= _arsenal_tech:
+			why = "no %s tech gained" % Enums.WEAPON_TYPE_NAMES[w.type]
+		if why == "" and MoveSets.of(w.family).get("dual", false) and player.model and \
+				player.model.find_child("WeaponOff", true, false) == null:
+			why = "no second fist"
+		arsenal_results[row[0]] = "ok" if why == "" else why
+	_clear_enemies()
+	_arsenal_foes.clear()
+	_arsenal_i += 1
+	if _arsenal_i >= ARSENAL.size():
+		if is_instance_valid(_arsenal_floor):
+			_arsenal_floor.queue_free()
+		next_phase("shots")
+		return
+	var r: Array = ARSENAL[_arsenal_i]
+	var g := GearItem.of_weapon(SliceContent.weapon(r[0]), Enums.Rarity.COMMON, 0)
+	player.progress.inventory.add_gear(g)
+	player.equip_weapon(g)
+	_arsenal_tech = player.progress.tech.get_tech(g.weapon.type)
+	_arsenal_foes.append(_arsenal_foe(player, r[1]))
+	if r[2] != null:
+		_arsenal_foes.append(_arsenal_foe(player, r[2]))
+	_arsenal_hp = _arsenal_foes.map(func(e): return e.hp)
+	_arsenal_next = phase_time + 3.2
+
+
+# --- Shots and walls (step 32): a wall stops a shot, an invisible wall over water doesn't ---------
+
+var _shot_walled: Enemy
+var _shot_open: Enemy
+var shot_hits := {}
+var _shot_nodes: Array[Node] = []
+
+
+func _shots_phase(player: PlayerController) -> void:
+	var at := Vector3(300, 0.1, 30)   # off the map: only this phase's own walls stand here
+	if phase_frame == 1:
+		_clear_enemies()
+		_shot_nodes.append(LevelGeometry.floor_rect(arena, at, Vector2(24, 24)))
+		player.global_position = at
+		# A stone wall 4 m north, with a dummy behind it; a shots-pass wall 4 m east, a dummy behind.
+		_shot_nodes.append(LevelGeometry.box(arena, at + Vector3(0, 1.5, -4), Vector3(4, 3, 0.6), Color.GRAY))
+		var water := LevelGeometry.box(arena, at + Vector3(4, 1.5, 0), Vector3(0.6, 3, 4), Color.GRAY)
+		water.set_meta(Projectile.SHOTS_PASS, true)
+		_shot_nodes.append(water)
+		_shot_walled = arena.spawn_test_enemy("Rustcarapace", Enums.Variant.NORMAL)
+		_shot_open = arena.spawn_test_enemy("Rustcarapace", Enums.Variant.NORMAL)
+		for pair in [[_shot_walled, Vector3(0, 0, -8)], [_shot_open, Vector3(8, 0, 0)]]:
+			var e: Enemy = pair[0]
+			e.global_position = at + pair[1]
+			e.set_physics_process(false)   # stands still as a target
+			e.max_hp = 1.0e6
+			e.hp = 1.0e6
+		return
+	if phase_frame == 4:
+		for e in [_shot_walled, _shot_open]:
+			var foe: Enemy = e
+			var dir := foe.global_position - player.global_position
+			Projectile.fire(arena, player.global_position + Vector3(0, 0.9, 0), dir, 20.0, 12.0,
+				func(t: Combatant): shot_hits[t.get_instance_id()] = true)
+	if phase_time > 1.5:
+		shots_ok = not shot_hits.has(_shot_walled.get_instance_id()) and shot_hits.has(_shot_open.get_instance_id())
+		for n in _shot_nodes:
+			n.queue_free()
+		_clear_enemies()
 		next_phase("forge")
+
+
+var shots_ok := false
 
 
 # --- Forge: feed the Prime Longblade to +3 and see its slash wave --------------------------------
@@ -996,7 +1176,8 @@ func _status_phase(player: PlayerController) -> void:
 func _forge_phase(player: PlayerController) -> void:
 	var p := player.progress
 	var inv := p.inventory
-	var c := Vector3(90, 0, 70)
+	# Off the map, on open ground: inside Saltmere Flats a cliff could stop the wave (step 32).
+	var c := Vector3(300, 0, 70)
 	if phase_frame == 1:
 		_clear_enemies()
 		for g in inv.weapons():
@@ -1066,6 +1247,7 @@ func _evolve_phase(player: PlayerController) -> void:
 		arena._hint_evolution()
 		evo_hinted = arena._evo_hinted.has(&"pyrefang")
 		# The dungeon shrine: the first use rests, the second also opens the evolution page.
+		arena.travel_to_region(player, SaltmereFlats.ID)
 		var shrine: Shrine = arena.dungeon.shrine
 		shrine.interact(player)
 		var after_rest: bool = arena.menu.is_open()
@@ -1121,6 +1303,8 @@ func _save_phase(player: PlayerController) -> void:
 # --- Hard: unlock, rebuild, cracked wall, hidden Elite room ----------------------------------------
 
 func _hard_phase(player: PlayerController) -> void:
+	if arena.region == &"":   # SMOKE_START=hard begins in camp: go out to the region first
+		arena.travel_to_region(player, SaltmereFlats.ID)
 	var d: DrownedSpire = arena.dungeon
 	if phase_frame == 1:
 		_clear_enemies()
@@ -1214,7 +1398,8 @@ func _report() -> void:
 		"bag, shop and keeper menus built": menus_built,
 		"run finished through the portal": run_record.has("time"),
 		"first clear recorded": p.dungeon_records.has(DrownedSpire.ID) and run_record.get("first_clear", false),
-		"spire rebuilt for the next run": dungeon_rebuilt,
+		"camp: a standalone hub; the Realm Portal lists regions (no dungeons)": camp_standalone and portal_menu_ok,
+		"region unloaded on the way home": dungeon_rebuilt,
 		"all 5 kinds + both bosses met": kinds_seen_ok(),
 		"16 waves fought in the Spire (11 room waves + 3 path ambushes + 2 trial waves)": waves_in_run - field_waves == 16,
 		"field: 3 waves (the pass + the rockslide's two)": field_waves == 3,
@@ -1231,8 +1416,10 @@ func _report() -> void:
 		"field: waystone attuned": waystone_attuned,
 		"field: map uncovered": field_map_share >= 0.5,
 		"field: outdoor light, spire gloom": field_outdoor_light and dungeon_gloom,
-		"field: rebuilt after the run": field_rebuilt,
-		"waystone: camp to the gate and back": waystone_out and waystone_home,
+		"field: fresh on the next trip": field_rebuilt,
+		"portal to the gate waystone, waystone home": waystone_out and waystone_home,
+		"gate: the door asks, yes takes you into the Spire": door_prompts == 1 and entered_by_door,
+		"gate: the void passage sounds as you go through": _heard("void_pass"),
 		"map uncovered step by step": map_grew_gradually,
 		"sounds: weapon hits, crits, blocks, whooshes and kills heard": _heard("hit_slash") and _heard("hit_blunt") and _heard("whoosh") and _heard("kill") and _heard("hurt"),
 		"sounds: footsteps on grass, dirt, stone and wood": _heard("step_grass") and _heard("step_dirt") and _heard("step_stone") and _heard("step_wood"),
@@ -1272,6 +1459,10 @@ func _report() -> void:
 		"volatile blast hit the player": volatile_hits > 0,
 		"guard: the shield blocked a bite": guarded_hits > 0,
 		"parry: a timed guard parried a bite and stunned the Gristlehop": parried_ok and stun_seen,
+		"arsenal: spear, warhammer, launcher, lobber and gauntlets hit as their types do (%s)" % str(arsenal_results):
+			arsenal_results.size() == ARSENAL.size() and arsenal_results.values().all(func(v): return v == "ok"),
+		"sounds: stab, crunch, punch and blast heard": _heard("hit_pierce") and _heard("hit_crush") and _heard("hit_force") and _heard("blast"),
+		"shots: a wall stops a shot, a shots-pass wall doesn't": shots_ok,
 		"first clear dropped the Prime Longblade": prime_dropped,
 		"forge menus built": forge_menu_ok,
 		"forge took the Prime to +3": prime_to_3,
@@ -1300,6 +1491,12 @@ func _report() -> void:
 		"statuses: a Purge disk clears every debuff": purge_ok,
 		"statuses: the field and status sounds play": _heard("field_arm") and _heard("status_chill") and _heard("jolt"),
 	}
+	if quick:
+		var keep := {"reached the Drowned Spire through its gate": reached_spire}
+		for k in checks:
+			if k in QUICK_CHECKS:
+				keep[k] = checks[k]
+		checks = keep
 	print("sounds played: ", Sfx.played)
 	for k in checks:
 		print(("PASS " if checks[k] else "FAIL ") + k)
@@ -1320,6 +1517,15 @@ func _report() -> void:
 		t.display(Enums.WeaponType.SLASH), t.display(Enums.WeaponType.BLUNT),
 		t.display(Enums.WeaponType.SHOT), t.display(Enums.WeaponType.CAST), p.shards_carried])
 	quit(0 if ok else 1)
+
+
+## The checks a quick run (camp and field) can answer.
+const QUICK_CHECKS := ["shops sold armor, chip and disk", "armor + chip raised DEF and STR",
+	"bag, shop and keeper menus built", "field: 3 waves (the pass + the rockslide's two)",
+	"field: all four events met (meteor, Elite pack, rockslide, traveller's gift)", "field: scout talked",
+	"field: all 6 packs beaten (15 enemies)", "field: all 4 chests opened",
+	"field: 5 aether blooms harvested", "field: pass ambush dropped in", "field: waystone attuned",
+	"field: map uncovered", "field: outdoor light, spire gloom", "enemies dealt damage"]
 
 
 func kinds_seen_ok() -> bool:

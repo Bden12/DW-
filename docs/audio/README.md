@@ -44,6 +44,10 @@ godot --headless --path . --script res://tools/export_sfx.gd -- out all # every 
 | `hit_slash` | a blade lands | bright transient, mid noise band, short falling thump, low tail |
 | `hit_blunt` | an axe/hammer lands, a boss slam | softer transient, deep falling thump, low noise tails |
 | `hit_shot` | shots and spells land | snappy transient, high short thump, mid noise |
+| `hit_pierce` | a spear, rapier or lance stabs | very bright short snap, high noise tear, light thump |
+| `hit_crush` | a hammer, mace or flail lands | dull crack, deep thump falling a long way, low noise, gravel grains |
+| `hit_force` | a fist lands | tight dry smack, chesty mid thump, short mid noise |
+| `blast` | a Blast round bursts (quieter and higher for the Burner's small ones) | hard low crack, deep boom dropping away, low noise, long rumble tail |
 | `crit_ring` | on top of a critical hit | three-partial metallic ring |
 | `block` | a blow is blocked (auto-block or the guard's shield) | sharp transient + four-partial metal clank |
 | `guard_up` | the guard's shield pops up | rising airy sweep + soft rising tone + low swell |
@@ -57,6 +61,12 @@ godot --headless --path . --script res://tools/export_sfx.gd -- out all # every 
 | `step_wood` | bridges | low wooden knock (modal) |
 | `step_sand` | shores | a burst of crunchy grains |
 | `step_water` | river, mire | splash noise + little bubble chirps |
+| `step_metal` | the camp's alloy deck | bright tap, hollow deck thud, short damped plate ring (modal) |
+| `ui_move` | a menu cursor moves | faint snap + short high glass ring and its fifth |
+| `ui_confirm` | a menu pick | soft knock + two crystal notes a fifth apart |
+| `ui_back` | back out of a page | the same glass stepping down a fourth + a breath of air |
+| `ui_start` | press start, Continue, New Game | low struck swell under an open A chord, a falling arpeggio of glass, airy shimmer |
+| `void_pass` | "yes" at a dungeon door: into the dungeon (pitch 1.0), back out (1.12, a touch quieter) | 1.6 s: rising airy inhale + low swell gliding up to the landing at ~1 s, glassy aether sparkles on top, then a soft deep whump, low rumble and a falling breath of air |
 | `status_poison` | a Poison stack lands on you (the spore cloud, a poison pool) | soft wet splat + rising bubble blips + small thump |
 | `status_chill` | a Chill stack | brittle crackle grains + thin cold three-partial ring |
 | `status_shock` | a Shock stack | snap + decaying square-wave buzz + high hiss |
@@ -69,7 +79,7 @@ godot --headless --path . --script res://tools/export_sfx.gd -- out all # every 
 | `field_plant` | an enemy field is placed (its warning starts) | dull thunk + falling thump + low rising hiss |
 | `field_arm` | the field's circle has filled and it takes hold | deep whump + low rumble + swelling hum |
 
-22 050 Hz, 16-bit mono, 0.13–0.75 s each; all 140 streams render in well under a second when
+22 050 Hz, 16-bit mono, 0.12–0.75 s each (`ui_start` 2.2 s, `void_pass` 1.6 s); all 190 streams render in under a second when
 the arena loads (`SfxSynth.prewarm`).
 
 ## 3. Playing them
@@ -83,6 +93,16 @@ the arena loads (`SfxSynth.prewarm`).
 - Hits: the attacker tags the result with `sfx` (player weapons: slash, blunt or shot by tech type);
   `Combatant.receive` plays it, or `block`/`hurt`, plus `crit_ring` and `kill`.
 - `Sfx.set_indoor(t)` – 0 in the field, 1 in the Spire (TestArena's zone blend).
+- `Sfx.ui(name, volume_db)` – menu sounds, flat (no position), on the `SFX` bus; they play while
+  the game is paused. The title screen and the in-game menus (`MenuScreen`) use them.
+- Volumes: `GameSettings` (the title's Options) sets the `Master`, `Music` and `SFX` buses.
+
+## Music
+The title theme (`TitleTheme`, GDD 15) is synthesised too: a slow D-minor pad (Dm9, Bbmaj7,
+Fadd9, Csus2; two slightly detuned table voices per note, warm bass), crystal bells (inharmonic
+partials) falling through a D-minor pentatonic, and low-passed wind that rises and falls twice a
+loop. Every layer wraps around the loop point, so the 24 s loop is seamless. 16 kHz mono,
+rendered on a worker thread in about 1.5 s and faded in on the `Music` bus.
 
 ## 4. Adding a sound
 1. Add its length to `SfxSynth.SOUNDS` and a recipe in `render()` built from the layer helpers

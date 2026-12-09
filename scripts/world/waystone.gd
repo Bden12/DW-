@@ -1,18 +1,16 @@
 class_name Waystone
 extends Interactable
 ## Fast travel (step 15). A waystone stands at each dungeon's gate in a field area; touch it once
-## to attune it (saved with your progress). The camp's waystone then carries you straight to any
-## gate you've attuned, and a gate's waystone carries you back to camp. The scene does the moving:
-## it listens for `travel`.
+## to attune it (saved with your progress). The camp's Realm Portal then offers that gate as a
+## place to arrive in the field (outside the dungeon: you still walk in), and the waystone carries
+## you back to camp. The scene does the moving: it listens for `travel`.
 
 signal attuned(stone: Waystone, player: PlayerController)
 signal travel(stone: Waystone, player: PlayerController)
 
-## The attunement this stone grants (or, in camp, the one it needs): a key in progress.quests_done.
+## The attunement this stone grants: a key in progress.quests_done.
 var stone_id: StringName = &""
 var display_name := "Waystone"
-## True for the camp's stone (travels out); false for a gate stone (attunes, travels home).
-var in_camp := false
 var is_attuned: Callable = func() -> bool: return false
 var _glow: StandardMaterial3D
 
@@ -55,16 +53,11 @@ func refresh() -> void:
 
 
 func prompt() -> String:
-	if in_camp:
-		return "travel to the %s" % display_name.trim_prefix("Waystone: ") if is_attuned.call() else "the waystone is dark (attune its twin out in the field)"
 	return "attune the waystone" if not is_attuned.call() else "travel back to camp"
 
 
 func interact(p: PlayerController) -> void:
-	if in_camp:
-		if is_attuned.call():
-			travel.emit(self, p)
-	elif not is_attuned.call():
+	if not is_attuned.call():
 		p.progress.quests_done[stone_id] = true
 		refresh()
 		p.popup_text("Attuned", Color(0.5, 0.85, 1.0))

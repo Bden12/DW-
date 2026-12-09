@@ -1,6 +1,6 @@
 class_name FieldEffect
 extends Node3D
-## A field (GDD 15 §A): a circle or line on the ground an enemy places during a fight. Its red
+## A field (GDD 17 §A): a circle or line on the ground an enemy places during a fight. Its red
 ## rim fills for the warning time (nothing happens yet), then it is active for its duration
 ## (statuses on whoever stands in it), then it fades. Hostile fields (dark fill, the status icon
 ## in the middle) touch players only; buff fields (gold fill) touch enemies only. Some carry an

@@ -7,8 +7,15 @@ description: Verify a ShardFall change and ship it - unit tests, full bot run, V
 
 ## 1. Checks (all must pass; report the real numbers)
 - `tools/sh/check.sh`: unit tests, which must end `N tests, 0 failures`.
-- `tools/sh/check.sh --smoke`: the unit tests plus the full bot run, about 8 to 12 minutes. Run it in the background: `tools/sh/check.sh --smoke > /tmp/check.log 2>&1 &`.
-  - Every phase must PASS (90 at step 27). Its `mesh_get_surface_count ... Parameter "m" is null` errors are known noise.
+- Pick the bot run by what changed (the user's rule: don't run more than the change needs):
+  - **Text, docs, tests or tools only**: unit tests alone.
+  - **Gameplay or menus** (HUD, menus, player, enemies, items, field): `tools/sh/check.sh --smoke`, the quick
+    bot. It shops, opens every menu, plays the whole field (packs, events, chests, blooms, waystone), walks
+    through the gate and stops once the Spire has loaded; then the title bot. A few minutes.
+  - **The dungeon itself** (rooms, bosses, hazards, secrets, forge, evolution, saves, Hard):
+    `tools/sh/check.sh --full`, the whole playthrough, about 10 to 15 minutes.
+  - Run either in the background: `tools/sh/check.sh --smoke > /tmp/check.log 2>&1 &`. Run it once, and wait for it with the background job's own completion notice; never attach more than one watcher or leave an open-ended one such as `tail -f` running after it finishes.
+  - Every check must PASS. `mesh_get_surface_count ... Parameter "m" is null` errors are known noise.
 - If a test fails because the design changed on purpose (e.g. part counts after the Blender models), update the test so it checks the new rule, and keep a reason in the test. Never delete a check to get green.
 - New behaviour gets a unit test (`tests/unit/test_stepNN.gd`; every `test_*` method in `tests/unit/*.gd` runs automatically) and, if it is player-facing, a smoke phase in `tests/smoke_arena.gd`.
 
@@ -29,6 +36,8 @@ description: Verify a ShardFall change and ship it - unit tests, full bot run, V
 - Nothing untracked left behind: `git status --short` must be empty after the commit. Never commit `*.import`, `.godot/`, `__pycache__/` or `*.blend1` (they are in `.gitignore`).
 - Never discard the user's uncommitted work; revert only your own edits.
 - Branch: `claude/gdd-and-slice` (unless told otherwise). Message: `Step NN: <what>`, then a short body of bullets. End with the attribution trailer the session gives. No model names in commits or code. No pull request unless asked.
+- Step numbers: before taking `Step NN`, check every remote branch (`git fetch origin`, then `git log --format=%s HEAD..origin/<b>`) and `docs/gdd/13-slice-backlog.md` for the next free number. Parallel sessions once all took steps 27 and 28 and had to be renumbered (29 title screen, 30 UI, 31 balance, 32 hitboxes).
+- Merging session branches: merge the clean ones first, run the unit tests after each merge, and the full bot run once at the end. When keeping both sides of a conflict, check the lines the two sides share: a dictionary or table row they both carried ends up twice (a duplicated key is a parse error). Recount anything totalled in the docs (e.g. the audio README's stream count = sounds × 5).
 - Push with `git push origin <branch>`, retrying up to 4 times with backoff (2, 4, 8, 16 s). Then verify: `git fetch origin <branch>; git rev-parse FETCH_HEAD HEAD` must print the same hash twice.
 
 ## 5. Report
