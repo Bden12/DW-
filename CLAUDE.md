@@ -33,6 +33,10 @@ action RPG without using its IP. The design doc is `docs/gdd/` (start at `docs/g
   current pose, blows land on the contact frame with hitstop, sparks, shake and a directional
   flinch. New creatures pick a gait; new actions get KEYS and a CONTACT share. Check motion with
   `tools/anim_sheet.gd` filmstrips.
+- **Sound effects are synthesised** (`SfxSynth`, docs/audio/README.md): no sample files. Each sound
+  is layered (transient, body, tail), has 5 variants and plays through `Sfx.play` (pitch/volume
+  jitter, voice limits). Play it from the animation moment it belongs to (foot plant, contact
+  frame, swing), never on a timer; new floor materials get a `step_<surface>` sound.
 
 ## Checks
 - Unit tests: `godot --headless --path . --script res://tests/run_tests.gd`

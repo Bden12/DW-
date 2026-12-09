@@ -371,6 +371,7 @@ func _melee() -> void:
 	var to := target.global_position - global_position
 	to.y = 0.0
 	animate("strike", 0.4)
+	Sfx.play("whoosh", global_position + Vector3(0, 1, 0), -13.0, 0.8 * size_pitch())
 	if to.length() > 2.2 * scale.x:
 		return
 	_deal(target, DamageCalc.physical(0.0, stats.strength * dmg_mult, 0.0, 1.0,
@@ -441,6 +442,7 @@ func _on_slam_landed(center: Vector3, radius: float) -> void:
 		return
 	global_position = Vector3(center.x, global_position.y, center.z)
 	get_tree().call_group("camera_rig", "add_trauma", 0.35)
+	Sfx.play("hit_blunt", center, 0.0, 0.6)
 	for pc in _players_where(func(p): return AttackTelegraph.point_in_circle(p.global_position, center, radius, 0.3)):
 		_deal(pc, DamageCalc.unblockable(stats.strength * dmg_mult * 1.8, pc.stats.spirit,
 			pc.stats.get_res(Enums.Element.GROUND)), false)

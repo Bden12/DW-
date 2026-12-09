@@ -22,6 +22,9 @@ extends Node3D
 ## - Hits flinch away from the attacker and shake in place during hitstop; deaths pop up,
 ##   fall, bounce once and settle.
 
+## A foot (or a hopper's two feet, or a body) touched down: where, and how hard (about 0.5-1.2).
+signal stepped(at: Vector3, weight: float)
+
 const ACTIONS := ["attack", "attack2", "charge", "strike", "shoot", "windup", "recover", "cast", "hit", "special", "die"]
 ## How long each one-shot pose lasts by default (seconds); trigger() can override it.
 const ACTION_TIME := {"attack": 0.3, "attack2": 0.3, "charge": 0.5, "strike": 0.35, "shoot": 0.22,
@@ -495,9 +498,13 @@ func _animate(delta: float) -> void:
 				var a := (-0.6 * sin(air * PI * 0.7) + 0.4 * smoothstep(0.55, 1.0, air)) * moving
 				leg_angles.append(a)
 				leg_lifts.append(0.25 * sin(air * PI) * moving)
-			if dust and moving > 0.5 and _crossed(ph, 0.02, dphase):
-				_puff()
+			if moving > 0.3 and _crossed(ph, 0.02, dphase):
+				_step(1.1 * moving)
+				if dust and moving > 0.5:
+					_puff()
 		"waddle":
+			if moving > 0.3 and (_crossed(_phase, 0.0, dphase) or _crossed(_phase, 0.5, dphase)):
+				_step(0.6 * moving)
 			var ph := _phase * TAU
 			roll = 0.12 * moving * sin(ph)
 			bob = 0.04 * _leg_len * moving * absf(sin(ph))
@@ -523,8 +530,9 @@ func _animate(delta: float) -> void:
 				var lp := leg_pose(_phase + off, cyc.duty, sweep, _leg_len)
 				leg_angles.append(lp.x * moving)
 				leg_lifts.append(lp.y * lerpf(0.12, 0.28, _run) * moving)
-			if dust and _run > 0.5 and moving > 0.5:
-				if _crossed(step, 0.0, dphase * 2.0):
+			if moving > 0.3 and _crossed(step, 0.0, dphase * 2.0):
+				_step(lerpf(0.6, 1.0, _run) * moving)
+				if dust and _run > 0.5 and moving > 0.5:
 					_puff()
 
 	# Idle life: breathing, a slow weight shift, a glance about.
@@ -617,6 +625,11 @@ func _animate(delta: float) -> void:
 ## True when x (going up by dx this frame, wrapping at 1) just passed `at`.
 static func _crossed(x: float, at: float, dx: float) -> bool:
 	return dx > 0.0 and fposmod(at - (x - dx), 1.0) < dx
+
+
+## A foot touched down (footstep sounds listen for this).
+func _step(weight: float) -> void:
+	stepped.emit(global_position if is_inside_tree() else position, weight)
 
 
 static var _dust_mat: StandardMaterial3D

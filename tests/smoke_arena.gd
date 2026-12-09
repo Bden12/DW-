@@ -662,7 +662,11 @@ func _walk_to(player: Node3D, p: Vector3) -> void:
 		_detour -= _last_delta
 		to = to.normalized().rotated(Vector3.UP, PI / 2) + to.normalized() * 0.3
 	if to.length() > 0.05:
-		player.global_position += to.normalized() * minf(0.18, to.length())
+		var step := to.normalized() * minf(0.18, to.length())
+		player.global_position += step
+		# The bot moves the body directly; tell the model how fast so it walks (and steps) as in play.
+		if _last_delta > 0.0:
+			(player as CharacterBody3D).velocity = Vector3(step.x, 0, step.z) / _last_delta
 
 
 func _fight(player: PlayerController, target: Node3D) -> void:
@@ -1070,6 +1074,10 @@ func _clear_enemies() -> void:
 
 # --- Report ------------------------------------------------------------------------------------------
 
+func _heard(sound: String) -> bool:
+	return Sfx.played.get(sound, 0) > 0
+
+
 func _report() -> void:
 	SaveService.erase(SMOKE_SAVE)
 	var p: PlayerProgress = arena.progress
@@ -1101,6 +1109,8 @@ func _report() -> void:
 		"field: rebuilt after the run": field_rebuilt,
 		"waystone: camp to the gate and back": waystone_out and waystone_home,
 		"map uncovered step by step": map_grew_gradually,
+		"sounds: weapon hits, crits, blocks, whooshes and kills heard": _heard("hit_slash") and _heard("hit_blunt") and _heard("whoosh") and _heard("kill") and _heard("hurt"),
+		"sounds: footsteps on grass, dirt, stone and wood": _heard("step_grass") and _heard("step_dirt") and _heard("step_stone") and _heard("step_wood"),
 		"3 path ambushes dropped in": path_ambushes == 3,
 		"gates closed while sealed": saw_sealed_gates,
 		"camera framed the rooms": saw_camera_frame,
@@ -1157,6 +1167,7 @@ func _report() -> void:
 		"hidden room cleared": hidden_cleared,
 		"both hidden chests opened": hidden_chests_opened == 2,
 	}
+	print("sounds played: ", Sfx.played)
 	for k in checks:
 		print(("PASS " if checks[k] else "FAIL ") + k)
 		ok = ok and checks[k]

@@ -1,0 +1,175 @@
+class_name Sfx
+extends Node
+## Plays the synthesised sound effects (SfxSynth; docs/audio/README.md). One shared node holds a
+## pool of positional voices on the "SFX" bus; game code just calls Sfx.play(name, where).
+## - Each play picks a random variant and nudges pitch (±5%) and volume (±1.5 dB), so nothing
+##   machine-guns.
+## - Limits: at most MAX_SAME copies of one sound at once, and a sound fired again within
+##   REPEAT_GAP of itself is dropped (a sweep through five enemies is one hit sound, not five).
+##   When every voice is busy, the quietest-priority oldest one is cut.
+## - The SFX bus has a reverb whose wet level follows how far indoors you are (set_indoor), so
+##   the same footstep rings in the Spire and stays dry in the field.
+
+const VOICES := 24
+const MAX_SAME := {"step": 6, "hit": 4, "default": 3}
+const REPEAT_GAP := 0.03
+## Lower plays first to go when voices run out.
+const PRIORITY := {"step": 0, "whoosh": 1, "hit": 2, "block": 2, "crit": 3, "hurt": 3, "kill": 3}
+const BUS := &"SFX"
+## Sounds further than this from the camera aren't started (they'd be inaudible anyway).
+const HEAR := 60.0
+## Priority added to the player's own sounds: your footsteps and swings are never crowded out.
+const OWN_BONUS := 2
+
+static var _inst: Sfx
+## Set false to silence everything.
+static var enabled := true
+## How many times each sound has started (the bot run checks these).
+static var played := {}
+
+var _voices: Array[AudioStreamPlayer3D] = []
+var _info: Array[Dictionary] = []   # per voice: {name, priority, started}
+var _last: Dictionary = {}          # name → time it last played
+var _last_variant: Dictionary = {}  # name → the variant it last played
+## Its own dice, so sounds never shift the game's random rolls.
+var _rng := RandomNumberGenerator.new()
+var _reverb: AudioEffectReverb
+
+
+## The shared player (created on first use under the scene root).
+static func instance() -> Sfx:
+	if is_instance_valid(_inst):
+		return _inst
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree == null or tree.root == null:
+		return null
+	_inst = Sfx.new()
+	_inst.name = "Sfx"
+	tree.root.add_child.call_deferred(_inst)
+	return _inst
+
+
+## Plays `name` (an SfxSynth sound) at a world position. Returns whether it played.
+## `own`: the player's sound. It skips the per-kind cap and repeat gap and outranks others.
+static func play(name: String, at: Vector3, volume_db: float = 0.0, pitch: float = 1.0, own: bool = false) -> bool:
+	if not enabled:
+		return false
+	var s := instance()
+	if s == null or not s.is_inside_tree():
+		return false
+	return s._play(name, at, volume_db, pitch, own)
+
+
+## 0 = outdoors (dry), 1 = deep in a dungeon (stone reverb).
+static func set_indoor(t: float) -> void:
+	var s := instance()
+	if s and s._reverb:
+		s._reverb.wet = 0.28 * clampf(t, 0.0, 1.0)
+		s._reverb.dry = 1.0
+
+
+## The kind a sound belongs to, for limits and priority ("step_dirt" → "step").
+static func group_of(name: String) -> String:
+	return name.get_slice("_", 0)
+
+
+## Whether a new `name` may start, given the sounds playing now and when it last played.
+static func may_start(name: String, playing: Array, last_time: float, now: float, own: bool = false) -> bool:
+	if own:
+		return true
+	if now - last_time < REPEAT_GAP:
+		return false
+	var g := group_of(name)
+	var same := 0
+	for p in playing:
+		if group_of(p) == g:
+			same += 1
+	return same < MAX_SAME.get(g, MAX_SAME["default"])
+
+
+## A random variant that isn't the one just played (`roll` is any random int).
+static func next_variant(last: int, roll: int) -> int:
+	if last < 0:
+		return roll % SfxSynth.VARIANTS
+	return (last + 1 + roll % (SfxSynth.VARIANTS - 1)) % SfxSynth.VARIANTS
+
+
+## Which voice to use: a free one, else the lowest-priority, oldest one (if it isn't more
+## important than the new sound). -1 = none.
+static func pick_voice(busy: Array, priorities: Array, started: Array, new_priority: int) -> int:
+	var best := -1
+	for i in busy.size():
+		if not busy[i]:
+			return i
+		if priorities[i] <= new_priority and (best == -1 or priorities[i] < priorities[best]
+				or (priorities[i] == priorities[best] and started[i] < started[best])):
+			best = i
+	return best
+
+
+func _ready() -> void:
+	_rng.randomize()
+	if AudioServer.get_bus_index(BUS) == -1:
+		AudioServer.add_bus()
+		var idx := AudioServer.bus_count - 1
+		AudioServer.set_bus_name(idx, BUS)
+		AudioServer.set_bus_send(idx, &"Master")
+		_reverb = AudioEffectReverb.new()
+		_reverb.room_size = 0.55
+		_reverb.damping = 0.6
+		_reverb.wet = 0.0
+		AudioServer.add_bus_effect(idx, _reverb)
+	else:
+		var idx := AudioServer.get_bus_index(BUS)
+		if AudioServer.get_bus_effect_count(idx) > 0:
+			_reverb = AudioServer.get_bus_effect(idx, 0) as AudioEffectReverb
+	for i in VOICES:
+		var p := AudioStreamPlayer3D.new()
+		p.bus = BUS
+		p.unit_size = 12.0
+		p.max_distance = 60.0
+		p.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
+		p.panning_strength = 0.6
+		add_child(p)
+		_voices.append(p)
+		_info.append({"name": "", "priority": -1, "started": 0.0})
+
+
+func _play(name: String, at: Vector3, volume_db: float, pitch: float, own: bool) -> bool:
+	if not SfxSynth.SOUNDS.has(name):
+		push_warning("Sfx: unknown sound " + name)
+		return false
+	var cam := get_viewport().get_camera_3d()
+	if not own and cam and cam.global_position.distance_to(at) > HEAR:
+		return false
+	var now := Time.get_ticks_msec() / 1000.0
+	var playing: Array = []
+	var busy: Array = []
+	var prios: Array = []
+	var started: Array = []
+	for i in _voices.size():
+		var on := _voices[i].playing
+		busy.append(on)
+		prios.append(_info[i].priority if on else -1)
+		started.append(_info[i].started)
+		if on:
+			playing.append(_info[i].name)
+	if not may_start(name, playing, _last.get(name, -1.0), now, own):
+		return false
+	var prio: int = PRIORITY.get(group_of(name), 1) + (OWN_BONUS if own else 0)
+	var v := pick_voice(busy, prios, started, prio)
+	if v < 0:
+		return false
+	var p := _voices[v]
+	p.stop()
+	var variant := next_variant(_last_variant.get(name, -1), _rng.randi())
+	_last_variant[name] = variant
+	p.stream = SfxSynth.stream(name, variant)
+	p.global_position = at
+	p.volume_db = volume_db + _rng.randf_range(-1.5, 1.5)
+	p.pitch_scale = maxf(pitch * _rng.randf_range(0.95, 1.05), 0.1)
+	p.play()
+	_info[v] = {"name": name, "priority": prio, "started": now}
+	played[name] = played.get(name, 0) + 1
+	_last[name] = now
+	return true

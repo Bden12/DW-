@@ -70,6 +70,7 @@ func setup(p: PlayerProgress, f: CreatureFormDef) -> void:
 	_load_spells(f)
 	recompute_stats(true)
 	damaged.connect(func(_w, r): if not r.get("heal", false): caster.on_damaged())
+	step_volume_db = -9.0
 	# Getting hurt shakes the camera, harder for a bigger share of your HP.
 	damaged.connect(func(_w, r): if not r.get("heal", false) and not r.get("dot", false) and r.damage > 0:
 		_shake(0.18 + 0.8 * float(r.damage) / maxf(max_hp, 1.0)))
@@ -336,6 +337,9 @@ func swing() -> void:
 	# Long enough for the key poses to hold a few frames and read; the next press cuts it short.
 	var length := clampf(_swing_cd * 1.4, 0.34 if finisher else 0.28, 0.5 if finisher else 0.42)
 	animate(action, length)
+	var heavy := finisher or weapon.type in [Enums.WeaponType.BLUNT, Enums.WeaponType.CRUSH]
+	Sfx.play("whoosh_heavy" if heavy else "whoosh", global_position + Vector3(0, 1, 0), -9.0,
+		0.9 if heavy else 1.0, true)
 	if not await _until_contact(action, length):
 		return
 	_show_arc(weapon.reach, weapon.color, 0.55 if finisher else 0.35)
@@ -444,6 +448,9 @@ func weapon_strike(enemy: Combatant, mult: float, can_block: bool = true) -> Dic
 		progress.level, enemy.level, result.blocked)
 	if weapon.status != Enums.Status.NONE and not result.blocked and rng.randf() < weapon.status_chance:
 		enemy.statuses.apply_from_hit(weapon.status, result.damage)
+	# What the victim hears (Combatant._hit_sound): blades cut, blunt weapons thud, shots pop.
+	result["sfx"] = "hit_shot" if weapon.ranged else \
+		("hit_blunt" if weapon.type in [Enums.WeaponType.BLUNT, Enums.WeaponType.CRUSH] else "hit_slash")
 	enemy.receive(result, self)
 	if not weapon.ranged:
 		var to := enemy.global_position - global_position
@@ -531,6 +538,7 @@ func charge_attack() -> void:
 		return
 	# A quick slam out of the held wind-up.
 	animate("charge", 0.34)
+	Sfx.play("whoosh_heavy", global_position + Vector3(0, 1, 0), -7.0, 0.85, true)
 	if not await _until_contact("charge", 0.34):
 		return
 	_show_arc(weapon.reach * 1.15, Color(1.0, 0.95, 0.6), 0.7)

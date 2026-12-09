@@ -1,0 +1,80 @@
+# ShardFall – sound effects
+
+Every sound in the slice is **synthesised in code** (`scripts/audio/sfx_synth.gd`): no sample
+files ship. That keeps the project free of licensed or recognisable audio and lets each sound
+come in several variants for nothing. The `.wav` files in this folder are previews made by
+`tools/export_sfx.gd`; the game never loads them.
+
+```
+godot --headless --path . --script res://tools/export_sfx.gd            # variant 0 → docs/audio
+godot --headless --path . --script res://tools/export_sfx.gd -- out all # every variant
+```
+
+## 1. What makes hits and footsteps sound good (the research behind this)
+- **Layers, not one sound.** A hit is a *transient* (a few ms of bright noise: the snap that tells
+  the ear "contact, now"), a *body* (a low thump or a ringing material) and a *tail* (dull
+  noise that dies away). The transient sells timing, the body sells weight and material, the tail
+  sells space. Each layer is cheap; together they read as one blow.
+- **Material is in the resonance.** Metal rings at inharmonic partials with long decays; wood
+  rings low and dies quickly; flesh and earth don't ring at all (just a thump and noise). This is
+  modal synthesis: a few decaying sines per material.
+- **Never the same sound twice.** Repeats are the first thing players notice ("machine gun
+  effect"). Each sound has 5 variants (re-seeded recipes with jittered pitches and decays), the
+  same variant never plays twice in a row, and each play nudges pitch ±5% and volume ±1.5 dB.
+- **Sound follows the animation.** A footstep plays when the foot plants, not on a timer; a hit
+  plays on the contact frame, together with the hitstop, spark and shake (art README §7). The
+  whoosh plays at the swing, so anticipation → contact is heard too.
+- **Footsteps follow the ground.** Grass rustles, dirt thuds, stone clicks, wood knocks, sand
+  crunches, water splashes. The floor under the foot picks the sound.
+- **Weight and size.** Big creatures step and swing lower (pitch from body height and variant
+  scale); running steps land harder than walking ones; the player's steps are louder than
+  enemies' so your own rhythm is always readable.
+- **Mix for clarity.** Limit how many of one kind play at once, drop a sound fired again within
+  30 ms (a sweep through five enemies is one hit, not a phasey stack), and let important sounds
+  (kills, crits, getting hurt) steal voices from steps, never the other way round. The player's
+  own sounds (steps, swings, getting hurt) skip the caps and outrank everything else of their
+  kind, so a pack of enemies walking nearby never drowns out your footsteps; sounds beyond
+  hearing range of the camera aren't started at all.
+- **Space.** The same step rings in a stone dungeon and stays dry in the field: a reverb whose
+  wet level follows how far indoors you are.
+
+## 2. The sounds
+| Sound | When | Layers |
+|---|---|---|
+| `hit_slash` | a blade lands | bright transient, mid noise band, short falling thump, low tail |
+| `hit_blunt` | an axe/hammer lands, a boss slam | softer transient, deep falling thump, low noise tails |
+| `hit_shot` | shots and spells land | snappy transient, high short thump, mid noise |
+| `crit_ring` | on top of a critical hit | three-partial metallic ring |
+| `block` | a blow is blocked | sharp transient + four-partial metal clank |
+| `hurt` | the player is hit | dull transient, low thump, mid noise |
+| `kill` | an enemy dies | transient, very low long boom, low rumble |
+| `whoosh` / `whoosh_heavy` | a swing starts | band-pass noise sweeping up and back down, swelling in |
+| `step_grass` | grass | quiet thump + high rustle |
+| `step_dirt` | the track, camp | thump + mid noise |
+| `step_stone` | the Spire | click + short high ring |
+| `step_wood` | bridges | low wooden knock (modal) |
+| `step_sand` | shores | a burst of crunchy grains |
+| `step_water` | river, mire | splash noise + little bubble chirps |
+
+22 050 Hz, 16-bit mono, 0.18–0.6 s each; all 75 streams render in about a third of a second when
+the arena loads (`SfxSynth.prewarm`).
+
+## 3. Playing them
+- `Sfx.play(name, position, volume_db, pitch, own)` – positional (`AudioStreamPlayer3D`), one
+  shared pool of 24 voices on the `SFX` bus. Limits: 6 steps, 4 hits, 3 of anything else at once,
+  nothing past 60 m; `own = true` for the player's sounds lifts the limits. Audio rolls its own
+  dice, so sounds never shift the game's random rolls.
+- Footsteps: `CreatureModel` emits `stepped(at, weight)` when a foot plants (walk/run step, hop
+  landing, waddle); `Combatant` asks the scene's `surface_provider` (`TestArena.surface_at` →
+  `FieldArea.surface_at` / `DrownedSpire.surface_at`) what's underfoot.
+- Hits: the attacker tags the result with `sfx` (player weapons: slash, blunt or shot by tech type);
+  `Combatant.receive` plays it, or `block`/`hurt`, plus `crit_ring` and `kill`.
+- `Sfx.set_indoor(t)` – 0 in the field, 1 in the Spire (TestArena's zone blend).
+
+## 4. Adding a sound
+1. Add its length to `SfxSynth.SOUNDS` and a recipe in `render()` built from the layer helpers
+   (`_transient`, `_thump`, `_noise_band`, `_modal`, `_sweep_noise`, `_grains`, `_chirp`). Use
+   the rng and `j` jitter so the 5 variants differ.
+2. Play it from the moment it belongs to (an animation event, not a timer).
+3. A new floor material: a `step_<surface>` sound, and return it from the area's `surface_at`.
+4. `tests/unit/test_step19.gd` checks every sound renders, fades out and doesn't clip.

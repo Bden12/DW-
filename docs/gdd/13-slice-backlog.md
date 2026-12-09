@@ -15,9 +15,10 @@
 | Modes | Normal and Hard (Hard unlocks after the slice boss so it can be tested) |
 | Systems | Tech gain and gating, auto-block, resistances, status effects (Burn, Chill, Shock), loot rarity and affixes, bad-luck protection, dungeon records, save/load (one JSON slot: autosaves in camp, at shrines, on mode change; a run in progress isn't saved) |
 | Art | Gray-box levels. Creatures are stand-in models built from primitives with procedural animation, following the [art direction](../art/README.md) and its design sheets; real glTF models drop in at `art/models/<id>.glb`. Step 18: animation and game feel ([art README §7](../art/README.md#7-motion-and-game-feel-step-18)): planted feet with walk/run/hop/trot gaits, keyed attacks (anticipation, contact, follow-through, recovery) with alternating combo swings and held wind-ups, hits that land on the contact frame with hitstop, sparks, camera shake and directional flinches, and enemies that fall and sink when they die |
+| Audio | Step 19: synthesised sound effects ([audio README](../audio/README.md)), no sample files: layered hits (slash, blunt, shot, block clank, crit ring, hurt, kill boom) on the contact frame, swing whooshes, and footsteps on the foot plant that follow the ground (grass, dirt track, stone, wooden bridges, sand, water), with 5 variants each, pitch and volume jitter, voice limits, size-based pitch and dungeon reverb. No music yet |
 
 ## Slice: what's out (on paper only)
-Very Hard, Overload, corruption, the other three starters, Apex forms, ROMs, Beta and Gamma chips, co-op, story cutscenes, audio beyond placeholders.
+Very Hard, Overload, corruption, the other three starters, Apex forms, ROMs, Beta and Gamma chips, co-op, story cutscenes, music, ambience and UI sounds.
 
 ## Backlog (after the slice)
 1. Other three starters and their Advanced forms
@@ -26,4 +27,4 @@ Very Hard, Overload, corruption, the other three starters, Apex forms, ROMs, Bet
 4. Very Hard mode, Beta/Gamma chips, ROMs
 5. Local co-op
 6. Overload, corruption, second relic slot
-7. Final art: creature models and animations from the design sheets (docs/art), environment art, VFX; then audio and story. Art direction, design sheets and the import contract are done (step 10).
+7. Final art: creature models and animations from the design sheets (docs/art), environment art, VFX; then music, ambience and story. Art direction, design sheets and the import contract are done (step 10).

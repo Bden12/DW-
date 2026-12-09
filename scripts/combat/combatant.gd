@@ -19,6 +19,9 @@ var model: CreatureModel
 ## How far from its center this body can be hit. 0 = from its size (0.5 × scale).
 var hit_size: float = 0.0
 var _flash_timer: float = 0.0
+## Footstep loudness (the player's own steps are louder than the crowd's).
+var step_volume_db := -17.0
+var _body_height := 1.6
 var _base_color: Color = Color.WHITE
 ## Nodes made by build_body (freed if the body is rebuilt, e.g. on evolution).
 var _body_parts: Array[Node] = []
@@ -84,6 +87,8 @@ func receive(result: Dictionary, _from: Node = null) -> void:
 	if team == 0 and not result.get("heal", false):
 		col = Color(1.0, 0.4, 0.4)
 	popup_text(txt, col)
+	if not result.get("dot", false) and is_inside_tree():
+		_hit_sound(result)
 	_flash_timer = 0.08
 	if model and not result.get("dot", false):
 		model.trigger("hit", -1.0, _from.global_position if _from is Node3D and _from.is_inside_tree() else null)
@@ -124,6 +129,41 @@ func _process(delta: float) -> void:
 				mat.albedo_color = Color.WHITE if _flash_timer > 0.0 else _base_color
 
 
+## Footsteps (step 19): the model says a foot came down; the sound depends on the ground under
+## it (whatever in the "surface_provider" group answers surface_at), bigger bodies step lower.
+func _on_stepped(at: Vector3, weight: float) -> void:
+	var surface := "dirt"
+	var provider := get_tree().get_first_node_in_group("surface_provider") if is_inside_tree() else null
+	if provider:
+		surface = provider.surface_at(at)
+	Sfx.play("step_" + surface, at, step_volume_db + 8.0 * log(maxf(weight, 0.05)) / log(10.0), size_pitch(),
+			team == 0)
+
+
+## Bigger creatures sound lower (body height and variant size).
+func size_pitch() -> float:
+	return clampf(sqrt(1.7 / maxf(_body_height, 0.3)), 0.65, 1.35) / sqrt(maxf(scale.x, 0.3))
+
+
+## The sound of being hit (step 19): what hit you (result.sfx, set by the attacker; a projectile or
+## spell thud otherwise), a clank when blocked, a ring on a crit, a deep boom on a kill.
+func _hit_sound(result: Dictionary) -> void:
+	var at := global_position + Vector3(0, 0.9, 0)
+	if result.get("heal", false):
+		return
+	if result.get("blocked", false):
+		Sfx.play("block", at, -3.0, size_pitch())
+		return
+	if team == 0:
+		Sfx.play("hurt", at, -1.0, 1.0, true)
+	else:
+		Sfx.play(result.get("sfx", "hit_shot"), at, -2.0, sqrt(size_pitch()))
+	if result.get("crit", false):
+		Sfx.play("crit_ring", at, -7.0)
+	if is_dead() and team != 0:
+		Sfx.play("kill", at, -3.0, size_pitch())
+
+
 ## Plays a one-shot pose on the model, if there is one (see CreatureModel.ACTIONS).
 func animate(action: String, duration: float = -1.0) -> void:
 	if model:
@@ -140,6 +180,8 @@ func leave_corpse() -> void:
 	get_parent().add_child(corpse)
 	corpse.global_transform = Transform3D(Basis(Vector3.UP, global_rotation.y), global_position)
 	var m := model
+	if m.stepped.is_connected(_on_stepped):
+		m.stepped.disconnect(_on_stepped)
 	m.reparent(corpse, true)
 	m.mover = null
 	m.flash(false)
@@ -230,6 +272,8 @@ func attach_model(m: CreatureModel, height: float) -> void:
 	model = m
 	m.mover = self
 	m.position.y = -height * 0.5
+	_body_height = height
+	m.stepped.connect(_on_stepped)
 	body_mesh.add_child(m)
 
 

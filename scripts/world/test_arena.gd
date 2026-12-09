@@ -60,6 +60,8 @@ var loaded_from_save := false
 
 func _ready() -> void:
 	rng.randomize()
+	add_to_group("surface_provider")
+	SfxSynth.prewarm()   # build every sound now (~0.3 s), not on the first hit
 	_build_environment()
 	var saved: PlayerProgress = SaveService.load_progress(save_path) if use_save else null
 	if saved:
@@ -682,6 +684,17 @@ const DUNGEON_LOOK := [Color(0.05, 0.08, 0.11), Color(0.55, 0.6, 0.7), 0.6, Colo
 	Color(1.0, 1.0, 1.0), 1.1, 0.0, 1.06]
 
 
+## The ground under a point, for footsteps (step 19): the camp's packed earth, the field's and
+## dungeon's own answer.
+func surface_at(p: Vector3) -> String:
+	match zone_at(p):
+		"camp":
+			return "dirt"
+		"dungeon":
+			return dungeon.surface_at(p) if is_instance_valid(dungeon) else "stone"
+	return field.surface_at(p) if is_instance_valid(field) else "grass"
+
+
 func zone_at(p: Vector3) -> String:
 	if CAMP_RECT.grow(1.0).has_point(Vector2(p.x, p.z)):
 		return "camp"
@@ -704,6 +717,7 @@ func _update_zone(delta: float) -> void:
 		zone = z
 	outdoor = move_toward(outdoor, 0.0 if z == "dungeon" else 1.0, delta * 0.8)
 	apply_look(outdoor)
+	Sfx.set_indoor(1.0 - outdoor)   # footsteps and hits ring off the Spire's stone
 
 
 ## Blends the environment between the Spire's look (0) and outdoors (1).

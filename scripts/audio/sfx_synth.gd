@@ -1,0 +1,236 @@
+class_name SfxSynth
+extends RefCounted
+## Sound effects synthesised in code (step 19, docs/audio/README.md): no recorded assets, every
+## sound is original. Each is built like a designed sound effect, in layers:
+##   transient - a few ms of bright noise: the "snap" that says when the contact happened
+##   body      - the weight: a pitched thump falling in pitch, band-passed noise, or ringing
+##               partials (modal synthesis: a struck object rings at a few inharmonic frequencies)
+##   tail      - a short low-passed decay so it doesn't stop dead
+## Every sound has VARIANTS seeded variations (different noise, small shifts in pitch, decay and
+## filtering); Sfx picks one at random and adds a few % of pitch and volume, so repeated hits
+## and footsteps don't machine-gun.
+
+const RATE := 22050
+const VARIANTS := 5
+
+## name → length in seconds (the recipe in _render decides the layers).
+const SOUNDS := {
+	"hit_slash": 0.28, "hit_blunt": 0.38, "hit_shot": 0.18, "crit_ring": 0.45, "block": 0.42,
+	"hurt": 0.3, "kill": 0.6, "whoosh": 0.2, "whoosh_heavy": 0.32,
+	"step_grass": 0.14, "step_dirt": 0.13, "step_stone": 0.16, "step_wood": 0.2,
+	"step_sand": 0.15, "step_water": 0.26,
+}
+## Surfaces footsteps know (step_<surface>).
+const SURFACES := ["grass", "dirt", "stone", "wood", "sand", "water"]
+
+static var _cache := {}
+
+
+## The stream for a sound and variant (built once, then cached).
+static func stream(name: String, variant: int = 0) -> AudioStreamWAV:
+	var key := "%s#%d" % [name, variant]
+	if _cache.has(key):
+		return _cache[key]
+	var s := to_wav(render(name, variant))
+	_cache[key] = s
+	return s
+
+
+## Builds every variant of every sound up front (a few hundred ms), so the first hit doesn't hitch.
+static func prewarm() -> void:
+	for n in SOUNDS:
+		for v in VARIANTS:
+			stream(n, v)
+
+
+static func to_wav(samples: PackedFloat32Array) -> AudioStreamWAV:
+	var bytes := PackedByteArray()
+	bytes.resize(samples.size() * 2)
+	for i in samples.size():
+		bytes.encode_s16(i * 2, int(clampf(samples[i], -1.0, 1.0) * 32767.0))
+	var w := AudioStreamWAV.new()
+	w.format = AudioStreamWAV.FORMAT_16_BITS
+	w.mix_rate = RATE
+	w.stereo = false
+	w.data = bytes
+	return w
+
+
+## The raw samples (-1..1) of a sound's variant.
+static func render(name: String, variant: int = 0) -> PackedFloat32Array:
+	var n := int(SOUNDS.get(name, 0.2) * RATE)
+	var buf := PackedFloat32Array()
+	buf.resize(n)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(name) ^ (variant * 7919 + 17)
+	var j := func(x: float, amount: float = 0.08) -> float: return x * (1.0 + rng.randf_range(-amount, amount))
+	match name:
+		"hit_slash":
+			_transient(buf, rng, j.call(0.004), 3200.0, 0.9)
+			_noise_band(buf, rng, 0.0, j.call(0.07), 900.0, 3200.0, 0.55)
+			_thump(buf, j.call(170.0), 75.0, j.call(0.07), 0.6)
+			_noise_band(buf, rng, 0.0, j.call(0.16), 0.0, 500.0, 0.25)
+		"hit_blunt":
+			_transient(buf, rng, j.call(0.005), 1800.0, 0.8)
+			_thump(buf, j.call(120.0), 42.0, j.call(0.14), 1.0)
+			_noise_band(buf, rng, 0.0, j.call(0.09), 0.0, 900.0, 0.6)
+			_noise_band(buf, rng, 0.0, j.call(0.22), 0.0, 300.0, 0.3)
+		"hit_shot":
+			_transient(buf, rng, j.call(0.003), 2500.0, 0.8)
+			_thump(buf, j.call(320.0), 120.0, j.call(0.05), 0.6)
+			_noise_band(buf, rng, 0.0, j.call(0.05), 600.0, 2400.0, 0.4)
+		"crit_ring":
+			_modal(buf, j.call(1450.0, 0.04), [1.0, 2.32, 4.25], [0.28, 0.16, 0.08], [0.5, 0.3, 0.15])
+		"block":
+			_transient(buf, rng, 0.003, 3500.0, 0.9)
+			_modal(buf, j.call(880.0, 0.05), [1.0, 2.76, 5.4, 8.93], [0.32, 0.2, 0.1, 0.06], [0.5, 0.32, 0.2, 0.1])
+		"hurt":
+			_transient(buf, rng, 0.004, 1200.0, 0.5)
+			_thump(buf, j.call(95.0), 48.0, j.call(0.12), 0.9)
+			_noise_band(buf, rng, 0.0, j.call(0.1), 200.0, 1400.0, 0.5)
+		"kill":
+			_transient(buf, rng, 0.006, 1500.0, 0.7)
+			_thump(buf, j.call(75.0), 32.0, j.call(0.3), 1.0)
+			_noise_band(buf, rng, 0.0, j.call(0.4), 0.0, 450.0, 0.45)
+		"whoosh", "whoosh_heavy":
+			var heavy: bool = name == "whoosh_heavy"
+			_sweep_noise(buf, rng, j.call(350.0 if heavy else 600.0), j.call(1400.0 if heavy else 2600.0), 0.45)
+		"step_grass":
+			_transient(buf, rng, 0.003, 900.0, 0.25)
+			_thump(buf, j.call(90.0), 60.0, 0.03, 0.25)
+			_noise_band(buf, rng, j.call(0.005), j.call(0.07), 2500.0, 7000.0, 0.35)   # the rustle
+		"step_dirt":
+			_thump(buf, j.call(85.0), 55.0, j.call(0.035), 0.5)
+			_noise_band(buf, rng, 0.0, j.call(0.045), 500.0, 2200.0, 0.45)
+		"step_stone":
+			_transient(buf, rng, 0.002, 2200.0, 0.7)
+			_noise_band(buf, rng, 0.0, j.call(0.03), 1000.0, 3500.0, 0.45)
+			_modal(buf, j.call(1900.0, 0.1), [1.0, 2.6], [0.02, 0.012], [0.12, 0.06])
+		"step_wood":
+			_transient(buf, rng, 0.003, 1500.0, 0.5)
+			_modal(buf, j.call(185.0, 0.06), [1.0, 2.1, 3.6, 5.2], [0.11, 0.07, 0.04, 0.03], [0.55, 0.35, 0.2, 0.12])
+		"step_sand":
+			_grains(buf, rng, 0.0, j.call(0.09), 26, 3000.0, 0.5)
+			_thump(buf, j.call(80.0), 60.0, 0.03, 0.2)
+		"step_water":
+			_noise_band(buf, rng, 0.0, j.call(0.16), 400.0, 2600.0, 0.55)
+			for k in 3:
+				_chirp(buf, rng.randf_range(0.01, 0.09), rng.randf_range(500.0, 900.0), rng.randf_range(1100.0, 1700.0), 0.035, 0.18)
+	_normalize(buf, 0.9 if not name.begins_with("step_") else 0.75)
+	_fade_out(buf, 0.01)
+	return buf
+
+
+# --- Layers ----------------------------------------------------------------------------
+
+## A few ms of high-passed noise with an instant attack: the snap of contact.
+static func _transient(buf: PackedFloat32Array, rng: RandomNumberGenerator, length: float, hp: float, gain: float) -> void:
+	var n := mini(int(length * RATE), buf.size())
+	var lp := 0.0
+	var a := _coef(hp)
+	for i in n:
+		var x := rng.randf_range(-1.0, 1.0)
+		lp += a * (x - lp)
+		var env := exp(-float(i) / maxf(n * 0.35, 1.0))
+		buf[i] += (x - lp) * env * gain
+
+
+## A sine that drops in pitch from f0 to f1 with an exponential decay: the weight of a blow.
+static func _thump(buf: PackedFloat32Array, f0: float, f1: float, decay: float, gain: float) -> void:
+	var phase := 0.0
+	for i in buf.size():
+		var t := float(i) / RATE
+		var f := f1 + (f0 - f1) * exp(-t / maxf(decay * 0.5, 0.001))
+		phase += TAU * f / RATE
+		var env := exp(-t / maxf(decay, 0.001)) * minf(1.0, t * RATE / 24.0)   # 1 ms click-free attack
+		buf[i] += sin(phase) * env * gain
+
+
+## Noise band-passed between lo and hi (0 = no low cut), starting at `start` s, decaying.
+static func _noise_band(buf: PackedFloat32Array, rng: RandomNumberGenerator, start: float, decay: float,
+		lo: float, hi: float, gain: float) -> void:
+	var s := int(start * RATE)
+	var lp_hi := 0.0
+	var lp_lo := 0.0
+	var a_hi := _coef(hi)
+	var a_lo := _coef(lo) if lo > 0.0 else 0.0
+	for i in range(s, buf.size()):
+		var t := float(i - s) / RATE
+		var x := rng.randf_range(-1.0, 1.0)
+		lp_hi += a_hi * (x - lp_hi)
+		lp_lo += a_lo * (lp_hi - lp_lo)
+		var env := exp(-t / maxf(decay, 0.001)) * minf(1.0, t * RATE / 30.0)
+		buf[i] += (lp_hi - lp_lo) * env * gain * 1.6
+
+
+## Modal synthesis: a struck object rings at a few inharmonic partials, each with its own decay.
+static func _modal(buf: PackedFloat32Array, f0: float, ratios: Array, decays: Array, gains: Array) -> void:
+	for k in ratios.size():
+		var f: float = f0 * ratios[k]
+		if f >= RATE * 0.45:
+			continue
+		var w := TAU * f / RATE
+		for i in buf.size():
+			var t := float(i) / RATE
+			buf[i] += sin(w * i) * exp(-t / float(decays[k])) * float(gains[k]) * minf(1.0, t * RATE / 12.0)
+
+
+## Noise through a resonant band that sweeps up then down, in a hump envelope: air being cut.
+static func _sweep_noise(buf: PackedFloat32Array, rng: RandomNumberGenerator, f_lo: float, f_hi: float, gain: float) -> void:
+	var n := buf.size()
+	var lp1 := 0.0
+	var lp2 := 0.0
+	for i in n:
+		var u := float(i) / n
+		var f := lerpf(f_lo, f_hi, sin(u * PI))
+		var a := _coef(f)
+		var x := rng.randf_range(-1.0, 1.0)
+		lp1 += a * (x - lp1)
+		lp2 += a * 0.5 * (lp1 - lp2)
+		var env := pow(sin(u * PI), 1.5) * (1.0 - 0.3 * u)
+		buf[i] += (lp1 - lp2) * env * gain * 3.0
+
+
+## Sparse random clicks (grains) over a stretch: crunching sand or gravel.
+static func _grains(buf: PackedFloat32Array, rng: RandomNumberGenerator, start: float, length: float,
+		count: int, lp: float, gain: float) -> void:
+	var a := _coef(lp)
+	for g in count:
+		var at := int((start + rng.randf() * length) * RATE)
+		var amp := rng.randf_range(0.3, 1.0) * gain * (1.0 - float(at) / buf.size())
+		var y := 0.0
+		for i in range(at, mini(at + 60, buf.size())):
+			y += a * (rng.randf_range(-1.0, 1.0) - y)
+			buf[i] += y * amp * exp(-float(i - at) / 12.0) * 2.0
+
+
+## A short rising sine blip: a bubble.
+static func _chirp(buf: PackedFloat32Array, start: float, f0: float, f1: float, length: float, gain: float) -> void:
+	var s := int(start * RATE)
+	var n := int(length * RATE)
+	var phase := 0.0
+	for i in range(s, mini(s + n, buf.size())):
+		var u := float(i - s) / n
+		phase += TAU * lerpf(f0, f1, u) / RATE
+		buf[i] += sin(phase) * sin(u * PI) * gain
+
+
+static func _coef(fc: float) -> float:
+	return 1.0 - exp(-TAU * fc / RATE)
+
+
+static func _normalize(buf: PackedFloat32Array, peak: float) -> void:
+	var m := 0.0
+	for x in buf:
+		m = maxf(m, absf(x))
+	if m < 0.0001:
+		return
+	var k := peak / m
+	for i in buf.size():
+		buf[i] *= k
+
+
+static func _fade_out(buf: PackedFloat32Array, seconds: float) -> void:
+	var n := mini(int(seconds * RATE), buf.size())
+	for i in n:
+		buf[buf.size() - 1 - i] *= float(i) / n

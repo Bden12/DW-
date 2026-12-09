@@ -510,6 +510,14 @@ func _secret_dir(mark: String) -> Vector2i:
 	return Vector2i.DOWN
 
 
+## What the floor is at a point, for footsteps (step 19): stone, or water in the mire.
+func surface_at(p: Vector3) -> String:
+	for h in hazards:
+		if is_instance_valid(h) and h.kind == FloorHazard.Kind.MIRE and h.covers(p):
+			return "water"
+	return "stone"
+
+
 ## Where you stand to strike a secret wall (the corridor side, 1.3 m off its face).
 func secret_front(mark: String) -> Vector3:
 	var d := _secret_dir(mark)

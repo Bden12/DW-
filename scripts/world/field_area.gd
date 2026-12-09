@@ -135,6 +135,24 @@ func walkable(c: int, r: int) -> bool:
 	return not is_blocked_char(layout.at(c, r))
 
 
+## What the ground is at a point, for footsteps (step 19): "dirt" on the track, "wood" on a
+## bridge, "sand" on the shore, "water" in it, "grass" everywhere else.
+func surface_at(p: Vector3) -> String:
+	if layout == null:
+		return "grass"
+	var c := layout.cell_of(p)
+	var ch := layout.at(c.x, c.y)
+	if ch == "=":
+		return "wood"
+	if ch == "~":
+		return "water"
+	if ch == "s":
+		return "sand"
+	if _on_track(c.x, c.y):
+		return "dirt"
+	return "grass"
+
+
 func cell_class(ch: String) -> int:
 	match ch:
 		",", "C", "E": return CLASS_TRACK

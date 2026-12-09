@@ -99,12 +99,14 @@ xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/screensh
 xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/screenshot_camp.gd -- camp|menu|shop|loot|evolve|forge|forms|modes out.png
 xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/model_sheet.gd -- res://docs/art/sheets [id ...]   # creature design-sheet renders
 xvfb-run godot --path . --rendering-driver vulkan --script res://tools/anim_sheet.gd -- res://docs/art/anim [id ...]   # animation filmstrips (or: <dir> reel <id> for GIF frames)
+godot --headless --path . --script res://tools/export_sfx.gd                # sound previews → docs/audio/*.wav
 ```
 
 ## Layout
 - `docs/gdd/`: game design document
 - `docs/art/`: art direction, creature design sheets and their renders
 - `scripts/visuals/`: creature models (stand-in recipes, procedural animation, glTF override)
+- `scripts/audio/`: synthesised sound effects and the voice pool ([docs/audio](docs/audio/README.md))
 - `scripts/core/tuning.gd`: every balance number in one place
 - `scripts/`: stats, combat, progression, loot, creature, items, economy, player, enemies, world, ui
 - `tests/`: unit tests and the gameplay smoke test
