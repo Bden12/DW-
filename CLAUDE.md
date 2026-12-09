@@ -55,6 +55,11 @@ action RPG without using its IP. The design doc is `docs/gdd/` (start at `docs/g
   Options page), new menu sounds through `Sfx.ui`; check with `tools/sh/render.sh screenshot_title`
   and `tests/smoke_title.gd`. Tools and tests that need the game load `scenes/test_arena.tscn`.
 
+- **In-game UI follows GDD 16** (`UiStyle` palette/fonts/panels, `UiIcon` glyphs): HUD items ranked
+  and kept at the edges, situational ones shown only when they matter; colour never the only
+  signal (rarity pips, signed deltas); gear rows built with `GameMenus.gear_entry` (icon, rarity,
+  comparison with what you wear). Check with `tools/sh/render.sh screenshot_camp <camp|hurt|bag|weapons|shop>`.
+
 ## Saving the user's usage
 - **Recommend a fresh session when it would be cheaper.** In a long session, before starting a new,
   self-contained task (a new enemy, dungeon, weapon family, model pass, docs, a bug that needs no

@@ -99,6 +99,7 @@ func _ready() -> void:
 	menu = MenuScreen.new()
 	add_child(menu)
 	menu.closed.connect(func(): if _in_camp(): autosave())
+	menu.visibility_changed.connect(func(): hud.visible = not menu.visible)
 	build_dungeon()
 	if loaded_from_save:
 		hud.message("Welcome back, %s (Lv %d, %s mode). Your save is loaded." % [player.form.display_name,

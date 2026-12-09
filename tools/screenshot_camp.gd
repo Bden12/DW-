@@ -8,6 +8,9 @@ extends SceneTree
 ##   forge  — the Forge upgrade page for the Prime Longblade (step 8)
 ##   forms  — Cindrel, Pyrefang and Magmaul side by side in camp (step 8)
 ##   modes  — the Mode Stone page after a first clear (step 9)
+##   bag    — the bag's first page: the character column, gear with rarity, the Stats card (GDD 16)
+##   weapons — choosing a weapon: a Legendary greatblade focused, compared with the equipped one
+##   hurt   — the HUD mid-fight: low HP (danger red), the damage chip, a boss bar, messages
 ##   xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/screenshot_camp.gd -- <view> out.png
 
 var arena: Node
@@ -52,6 +55,30 @@ func _process(_delta: float) -> bool:
 				GameMenus.open_bag(m, player)
 				m.push(w.full_name(), func(): return GameMenus._chip_slot_page(m, player, w))
 				m.push("Slot 2 of %s" % w.display_name(), func(): return GameMenus._chip_pick_page(m, player, w, 1))
+			"bag", "weapons":
+				var inv := p.inventory
+				p.level = 6
+				var w := GearItem.of_weapon(SliceContent.weapon("Longblade", Enums.Grade.BETA), Enums.Rarity.RARE, 2, 1.04)
+				w.socket(ChipDef.make(ChipDef.Family.POWER), 0)
+				inv.add_gear(w)
+				player.equip_weapon(w)
+				inv.add_gear(GearItem.of_weapon(SliceContent.weapon("Greatblade", Enums.Grade.BETA), Enums.Rarity.LEGENDARY, 2, 1.1))
+				inv.add_gear(GearItem.of_weapon(SliceContent.weapon("Longblade", Enums.Grade.GAMMA), Enums.Rarity.EPIC, 3, 0.98))
+				inv.add_gear(GearItem.of_armor(SliceContent.armor("Bark Plate", Enums.Grade.BETA), Enums.Rarity.EPIC, 1))
+				player.recompute_stats()
+				var m: MenuScreen = arena.menu
+				GameMenus.open_bag(m, player, arena)
+				if view == "weapons":
+					m.push("Choose a weapon", func(): return GameMenus._weapon_page(player))
+			"hurt":
+				player.global_position = Vector3(0, 0.1, 212.0)
+				var b: Enemy = arena.spawn_test_enemy("Rustcarapace", Enums.Variant.ELITE)
+				b.set_physics_process(false)
+				arena.hud.boss = b
+				b.hp = b.max_hp * 0.62
+				arena.hud.message("The gates slam shut!", 30.0)
+				arena.hud.message("Rare Gristlehop dropped Power Chip Beta", 30.0)
+				arena.hud.banner("Ambush!")
 			"shop":
 				var m: MenuScreen = arena.menu
 				GameMenus.open_shop(m, player, arena.shops[&"armory"])
@@ -116,6 +143,14 @@ func _process(_delta: float) -> bool:
 					Interactable.label(other, SliceContent.form(fid).display_name, Color(1, 0.9, 0.6), 2.6)
 					i += 1
 				Interactable.label(player, "Cindrel", Color(1, 0.9, 0.6), 2.3)
+	if frames == 54 and view == "hurt":
+		arena.player.hp = int(arena.player.max_hp * 0.2)
+	if frames == 40 and view == "weapons":
+		var m: MenuScreen = arena.menu
+		(m._list.get_child(2) as Button).grab_focus()
+	if frames == 40 and view == "bag":
+		var m: MenuScreen = arena.menu
+		(m._list.get_child(6) as Button).grab_focus()
 	if frames == 60:
 		var img := root.get_viewport().get_texture().get_image()
 		img.save_png(out_path)

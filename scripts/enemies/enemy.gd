@@ -135,9 +135,11 @@ func _build_markers() -> void:
 		if not traits.is_empty():
 			_plate.text += "\n" + EliteTraits.describe(traits)
 		_plate.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		_plate.font_size = 40
-		_plate.outline_size = 10
-		_plate.pixel_size = 0.01
+		_plate.font_size = 44
+		_plate.font = UiStyle.font(0.35, 1)
+		_plate.outline_size = 14
+		_plate.outline_modulate = Color(0.02, 0.04, 0.07, 0.9)
+		_plate.pixel_size = 0.0062   # same modest size as place names (GDD 16)
 		_plate.alpha_cut = Label3D.ALPHA_CUT_DISCARD
 		_plate.position.y = 2.6 + (0.9 if role == "ranged" else 0.0)
 		add_child(_plate)
