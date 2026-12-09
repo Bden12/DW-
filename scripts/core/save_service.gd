@@ -90,6 +90,31 @@ static func load_progress(path: String = DEFAULT_PATH) -> PlayerProgress:
 	return from_dict(data)
 
 
+## What the title screen's Continue card shows, read straight from the file (no items rebuilt):
+## {form, level, mode, gold, shards, best_time (INF if none), saved_at (unix s)}. Empty if there's
+## no readable save.
+static func summary(path: String = DEFAULT_PATH) -> Dictionary:
+	if not exists(path):
+		return {}
+	var d = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if typeof(d) != TYPE_DICTIONARY or int(d.get("version", 0)) < 1:
+		return {}
+	var best := INF
+	for id in d.get("dungeon_records", {}):
+		var t := float(d.dungeon_records[id].get("best_time", -1.0))
+		if t >= 0.0:
+			best = minf(best, t)
+	return {
+		"form": StringName(d.get("form", "cindrel")),
+		"level": int(d.get("level", 1)),
+		"mode": int(d.get("mode", 0)),
+		"gold": int(d.get("gold", 0)),
+		"shards": int(d.get("shards_banked", 0)) + int(d.get("shards_carried", 0)),
+		"best_time": best,
+		"saved_at": FileAccess.get_modified_time(path),
+	}
+
+
 static func from_dict(d: Dictionary) -> PlayerProgress:
 	var p := PlayerProgress.new()
 	p.form_id = StringName(d.get("form", "cindrel"))

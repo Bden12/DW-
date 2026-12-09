@@ -24,7 +24,11 @@ extends SceneTree
 ## It also prints a balance readout: damage the (immortal) bot took in each room, as a share of
 ## its real max HP.
 ## The bot is immortal during the dungeon (it walks through telegraphs).
-##   godot --headless --path . --script res://tests/smoke_arena.gd
+##   godot --headless --path . --script res://tests/smoke_arena.gd            (quick: camp + field, stops in the Spire)
+##   godot --headless --path . --script res://tests/smoke_arena.gd -- --full  (everything above)
+## The quick run is the default: it plays camp and the whole field, fighting everything on the way,
+## and stops once it has walked through the gate and the Spire has loaded around it. Use --full for
+## dungeon, boss, hazard, forge, evolution, save or Hard changes.
 
 const MAX_FRAMES := 90000
 
@@ -33,6 +37,8 @@ var arena: Node
 var SMOKE_SAVE := "user://smoke_save_%d.json" % OS.get_process_id()
 var frames := 0
 var phase := "camp"
+var quick := not OS.get_cmdline_user_args().has("--full")
+var reached_spire := false
 var phase_frame := 0
 var phase_time := 0.0
 var immortal := true
@@ -440,6 +446,12 @@ func _field_phase(player: PlayerController) -> void:
 
 func _dungeon_phase(player: PlayerController) -> void:
 	var d: DrownedSpire = _first_dungeon
+	if quick and arena.zone == "dungeon" and arena.outdoor < 0.02:
+		# Through the gate and under the Spire's own light: the quick run ends here.
+		reached_spire = is_instance_valid(d) and d.is_inside_tree()
+		dungeon_gloom = true
+		next_phase("done")
+		return
 	if not is_instance_valid(d) or d.is_queued_for_deletion():
 		# The portal sent us home, and the region (Spire and field) was unloaded with it.
 		dungeon_rebuilt = not is_instance_valid(arena.dungeon) and not is_instance_valid(arena.field) \
@@ -1347,6 +1359,12 @@ func _report() -> void:
 		"hidden room cleared": hidden_cleared,
 		"both hidden chests opened": hidden_chests_opened == 2,
 	}
+	if quick:
+		var keep := {"reached the Drowned Spire through its gate": reached_spire}
+		for k in checks:
+			if k in QUICK_CHECKS:
+				keep[k] = checks[k]
+		checks = keep
 	print("sounds played: ", Sfx.played)
 	for k in checks:
 		print(("PASS " if checks[k] else "FAIL ") + k)
@@ -1367,6 +1385,15 @@ func _report() -> void:
 		t.display(Enums.WeaponType.SLASH), t.display(Enums.WeaponType.BLUNT),
 		t.display(Enums.WeaponType.SHOT), t.display(Enums.WeaponType.CAST), p.shards_carried])
 	quit(0 if ok else 1)
+
+
+## The checks a quick run (camp and field) can answer.
+const QUICK_CHECKS := ["shops sold armor, chip and disk", "armor + chip raised DEF and STR",
+	"bag, shop and keeper menus built", "field: 3 waves (the pass + the rockslide's two)",
+	"field: all four events met (meteor, Elite pack, rockslide, traveller's gift)", "field: scout talked",
+	"field: all 6 packs beaten (15 enemies)", "field: all 4 chests opened",
+	"field: 5 aether blooms harvested", "field: pass ambush dropped in", "field: waystone attuned",
+	"field: map uncovered", "field: outdoor light, spire gloom", "enemies dealt damage"]
 
 
 func kinds_seen_ok() -> bool:

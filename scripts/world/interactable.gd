@@ -38,13 +38,19 @@ func map_icon() -> String:
 	return ""
 
 
+## A name over a thing in the world. Kept modest and faded out with distance from the camera
+## (GDD 16): nearby names read, the far side of camp doesn't shout over what you're doing.
 static func label(parent: Node3D, text: String, color: Color, height: float, size: int = 48) -> Label3D:
 	var l := Label3D.new()
 	l.text = text
 	l.font_size = size
-	l.pixel_size = 0.008
-	l.outline_size = 12
-	l.outline_modulate = Color.BLACK
+	l.pixel_size = 0.0062
+	l.outline_size = 14
+	l.outline_modulate = Color(0.02, 0.04, 0.07, 0.9)
+	l.font = UiStyle.font(0.35, 1)
+	l.visibility_range_end = 30.0
+	l.visibility_range_end_margin = 8.0
+	l.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 	l.modulate = color
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	l.alpha_cut = Label3D.ALPHA_CUT_DISCARD

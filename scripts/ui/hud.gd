@@ -1,121 +1,564 @@
 class_name Hud
 extends CanvasLayer
-## Gray-box HUD: vitals, level/XP, tech, shards, and a message log for drops and events.
+## The in-game HUD (GDD 16). Built on what HUD research agrees on: rank by importance, keep it
+## at the edges for peripheral reading, bars over numbers, colour never alone, and show
+## situational things (boss bar, prompts, timer) only when they matter.
+##   top left      vitals: a medallion in your element with your level, HP (green → amber →
+##                 danger red, with a trailing "damage" chip), MP, XP; under it, what you're
+##                 holding: weapon (rarity colour) and its tech toward the next grade, spell, relic
+##   top right     the minimap, gold and shards, the dungeon timer
+##   top centre    the boss bar (only in a boss fight)
+##   bottom centre the four quick slots (the selected one lit), the use/talk prompt above them
+##   bottom left   the message log, lines fading as they age
+##   bottom right  "H Controls": every control in an overlay (kept off the screen otherwise)
+## Public API (unchanged): player, prompt_source, timer_source, boss, minimap, message(), banner().
 
 var player: PlayerController
 ## Returns the interact prompt to show ("" = none).
 var prompt_source: Callable
-var _prompt: Label
-var _quick: Label
 ## The boss whose bar is shown at the top (mini-boss or boss), if any.
 var boss: Enemy
 ## Returns the run timer line ("" = hide).
 var timer_source: Callable
 var minimap: Minimap
-var _boss_name: Label
-var _boss_bar: ProgressBar
+var _messages: Array = []   # [text, time_left, total]
+var _pad := false
+var _t := 0.0
+
+var _medal: Medallion
+var _name: Label
+var _hp: Bar
+var _hp_text: Label
+var _mp: Bar
+var _mp_text: Label
+var _xp: Bar
+var _weapon_icon: UiIcon
+var _weapon: Label
+var _tech: Bar
+var _tech_text: Label
+var _spell_icon: UiIcon
+var _spell: Label
+var _relic_icon: UiIcon
+var _relic: Label
+var _gold: Label
+var _shards: Label
+var _timer_box: PanelContainer
 var _timer: Label
-var _stats: Label
-var _log: Label
+var _log: VBoxContainer
+var _prompt_box: PanelContainer
+var _prompt_row: HBoxContainer
+var _prompt_last := ""
+var _slots: Array = []      # [panel, icon, key label, name label, count label]
+var _boss_box: VBoxContainer
+var _boss_name: Label
+var _boss_bar: Bar
 var _center: Label
-var _messages: Array = []   # [text, time_left]
+var _controls: PanelContainer
+var _help: HBoxContainer
+
+
+## A rounded bar with a trailing chip: when it drops, the lost part lingers in white and drains.
+class Bar:
+	extends Control
+	var value := 1.0
+	var max_value := 1.0
+	var lag := 1.0
+	var fill := UiStyle.HP_OK
+	var back := Color(0, 0, 0, 0.45)
+	var edge := Color(1, 1, 1, 0.18)
+
+	func set_value(v: float, m: float) -> void:
+		max_value = maxf(m, 0.001)
+		value = clampf(v, 0.0, max_value)
+		if value > lag:
+			lag = value
+		queue_redraw()
+
+	func _process(delta: float) -> void:
+		if lag > value:
+			lag = maxf(value, lag - max_value * delta * 0.6)
+			queue_redraw()
+
+	func _draw() -> void:
+		var r := size.y * 0.5
+		var box := StyleBoxFlat.new()
+		box.bg_color = back
+		box.border_color = edge
+		box.set_border_width_all(1)
+		box.set_corner_radius_all(int(r))
+		draw_style_box(box, Rect2(Vector2.ZERO, size))
+		var inner := Rect2(Vector2(1, 1), size - Vector2(2, 2))
+		var lw := inner.size.x * clampf(lag / max_value, 0.0, 1.0)
+		var vw := inner.size.x * clampf(value / max_value, 0.0, 1.0)
+		var sb := StyleBoxFlat.new()
+		sb.set_corner_radius_all(int(r))
+		if lw > vw + 0.5:
+			sb.bg_color = Color(1, 1, 1, 0.75)
+			draw_style_box(sb, Rect2(inner.position, Vector2(lw, inner.size.y)))
+		if vw > 0.5:
+			sb.bg_color = fill
+			draw_style_box(sb, Rect2(inner.position, Vector2(vw, inner.size.y)))
+			# A highlight along the top: reads as a lit glass tube rather than a flat stripe.
+			draw_rect(Rect2(inner.position + Vector2(r * 0.5, 1), Vector2(maxf(vw - r, 0.0), maxf(inner.size.y * 0.25, 1.0))),
+				Color(1, 1, 1, 0.22))
+
+
+## Your medallion: a ring in your element's glow, a shard at its heart, your level on a badge.
+class Medallion:
+	extends Control
+	var ring := UiStyle.AQUA
+	var level := 1
+	var pulse := 0.0
+
+	func _draw() -> void:
+		var c := size * 0.5
+		var r := minf(size.x, size.y) * 0.5 - 3.0
+		draw_circle(c, r + 3.0, Color(ring, 0.18 + 0.12 * pulse))
+		draw_circle(c, r, Color(0.04, 0.07, 0.11, 0.95))
+		draw_arc(c, r, 0, TAU, 48, ring, 3.0, true)
+		draw_arc(c, r - 6.0, 0, TAU, 48, Color(ring, 0.25), 1.0, true)
+		var k := r * 0.55
+		draw_colored_polygon(PackedVector2Array([c + Vector2(0, -k), c + Vector2(k * 0.62, 0), c + Vector2(0, k), c + Vector2(-k * 0.62, 0)]),
+			ring.lightened(0.2))
+		draw_colored_polygon(PackedVector2Array([c + Vector2(0, -k), c + Vector2(k * 0.62, 0), c]), Color(1, 1, 1, 0.35))
+		var badge := Rect2(c + Vector2(-17, r - 12), Vector2(34, 20))
+		var st := StyleBoxFlat.new()
+		st.bg_color = UiStyle.INK
+		st.border_color = ring
+		st.set_border_width_all(1)
+		st.set_corner_radius_all(9)
+		draw_style_box(st, badge)
+		var f := UiStyle.font(0.45, 0)
+		var txt := str(level)
+		var w := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+		draw_string(f, Vector2(c.x - w * 0.5, badge.position.y + 15.5), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, UiStyle.TEXT)
 
 
 func _ready() -> void:
 	# Keep updating behind menus (gold, gear) while the game is paused.
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	_stats = _label(Vector2(16, 12), 20)
-	_log = _label(Vector2(16, 560), 18)
-	_center = _label(Vector2(560, 380), 40)
-	var help := _label(Vector2(1160, 12), 16)
-	help.text = "WASD move · J/Space/Click attack (hold to charge) · Shift/RClick block (tap as it hits: parry)\nK cast · U swap spell · Tab weapon · G relic\n1-4 disks · I bag · M map · F talk · Q/E camera · R restart"
-	_prompt = _label(Vector2(640, 700), 24)
-	_quick = _label(Vector2(16, 840), 18)
+	_build_vitals()
+	_build_loadout()
+	_build_right()
+	_build_log()
+	_build_prompt()
+	_build_slots()
+	_build_boss()
+	_center = UiStyle.label(self, "", 44, UiStyle.TEXT, UiStyle.font(0.5, 6), 10)
+	_center.position = Vector2(0, 250)
+	_center.size = Vector2(1600, 70)
+	_center.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_center.pivot_offset = Vector2(800, 35)
+	_build_controls()
+
+
+func _build_vitals() -> void:
+	var plate := TextureRect.new()
+	var g := GradientTexture2D.new()
+	g.width = 256
+	g.height = 128
+	g.fill = GradientTexture2D.FILL_RADIAL
+	g.fill_from = Vector2(0, 0)
+	g.fill_to = Vector2(1, 1)
+	var gr := Gradient.new()
+	gr.set_color(0, Color(UiStyle.INK, 0.66))
+	gr.set_color(1, Color(UiStyle.INK, 0.0))
+	gr.add_point(0.55, Color(UiStyle.INK, 0.45))
+	g.gradient = gr
+	plate.texture = g
+	plate.position = Vector2(0, 0)
+	plate.size = Vector2(640, 300)
+	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(plate)
+	_medal = Medallion.new()
+	_medal.position = Vector2(18, 16)
+	_medal.size = Vector2(84, 84)
+	add_child(_medal)
+	_name = UiStyle.label(self, "", 22, UiStyle.TEXT, UiStyle.font(0.45, 1), 6)
+	_name.position = Vector2(114, 14)
+	_hp = Bar.new()
+	_hp.position = Vector2(114, 46)
+	_hp.size = Vector2(320, 18)
+	add_child(_hp)
+	_hp_text = UiStyle.label(self, "", 14, UiStyle.TEXT, UiStyle.font(0.4, 1), 5)
+	_hp_text.position = Vector2(442, 44)
+	_mp = Bar.new()
+	_mp.fill = UiStyle.MP
+	_mp.position = Vector2(114, 70)
+	_mp.size = Vector2(250, 11)
+	add_child(_mp)
+	_mp_text = UiStyle.label(self, "", 13, UiStyle.DIM, UiStyle.font(0.3, 1), 5)
+	_mp_text.position = Vector2(372, 65)
+	_xp = Bar.new()
+	_xp.fill = UiStyle.XP
+	_xp.position = Vector2(114, 88)
+	_xp.size = Vector2(250, 5)
+	add_child(_xp)
+
+
+func _build_loadout() -> void:
+	var y := 112.0
+	_weapon_icon = UiIcon.make("slash", UiStyle.TEXT, 30)
+	_weapon_icon.position = Vector2(18, y)
+	add_child(_weapon_icon)
+	_weapon = UiStyle.label(self, "", 17, UiStyle.TEXT, UiStyle.font(0.3, 0), 5)
+	_weapon.position = Vector2(56, y - 2)
+	_tech = Bar.new()
+	_tech.fill = Color(UiStyle.AQUA, 0.9)
+	_tech.position = Vector2(56, y + 26)
+	_tech.size = Vector2(150, 5)
+	add_child(_tech)
+	_tech_text = UiStyle.label(self, "", 13, UiStyle.DIM, UiStyle.font(0.2, 1), 4)
+	_tech_text.position = Vector2(214, y + 20)
+	_spell_icon = UiIcon.make("spell", UiStyle.MP, 24)
+	_spell_icon.position = Vector2(21, y + 44)
+	add_child(_spell_icon)
+	_spell = UiStyle.label(self, "", 15, UiStyle.TEXT, UiStyle.font(0.2, 0), 5)
+	_spell.position = Vector2(56, y + 45)
+	_relic_icon = UiIcon.make("relic", UiStyle.GOLD, 24)
+	_relic_icon.position = Vector2(21, y + 72)
+	add_child(_relic_icon)
+	_relic = UiStyle.label(self, "", 15, UiStyle.TEXT, UiStyle.font(0.2, 0), 5)
+	_relic.position = Vector2(56, y + 73)
+
+
+func _build_right() -> void:
 	minimap = Minimap.new()
-	minimap.position = Vector2(1336, 104)
+	minimap.position = Vector2(1336, 16)
 	minimap.size = Vector2(248, 248)
 	add_child(minimap)
-	_timer = _label(Vector2(1336, 358), 18)
-	_boss_name = _label(Vector2(500, 14), 22)
-	_boss_bar = ProgressBar.new()
-	_boss_bar.position = Vector2(500, 46)
-	_boss_bar.size = Vector2(600, 18)
-	_boss_bar.show_percentage = false
-	var fill := StyleBoxFlat.new()
-	fill.bg_color = Color(0.85, 0.2, 0.2)
-	var back := StyleBoxFlat.new()
-	back.bg_color = Color(0.1, 0.1, 0.12, 0.85)
-	_boss_bar.add_theme_stylebox_override("fill", fill)
-	_boss_bar.add_theme_stylebox_override("background", back)
-	add_child(_boss_bar)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_END
+	row.position = Vector2(1236, 270)
+	row.size = Vector2(348, 28)
+	row.add_theme_constant_override("separation", 6)
+	add_child(row)
+	row.add_child(UiIcon.make("gold", UiStyle.GOLD, 20, 0, false))
+	_gold = UiStyle.label(row, "", 17, UiStyle.TEXT, UiStyle.font(0.35, 1), 5)
+	var gap := Control.new()
+	gap.custom_minimum_size = Vector2(10, 0)
+	row.add_child(gap)
+	row.add_child(UiIcon.make("shard", UiStyle.AQUA, 20, 0, false))
+	_shards = UiStyle.label(row, "", 17, UiStyle.TEXT, UiStyle.font(0.35, 1), 5)
+	_timer_box = PanelContainer.new()
+	_timer_box.add_theme_stylebox_override("panel", UiStyle.panel(Color(UiStyle.INK, 0.72), Color(UiStyle.AQUA, 0.3), Color(0, 0, 0, 0), 6, 8))
+	_timer_box.position = Vector2(1336, 304)
+	_timer_box.custom_minimum_size = Vector2(248, 0)
+	_timer_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_timer_box)
+	_timer = UiStyle.label(_timer_box, "", 15, UiStyle.TEXT, UiStyle.font(0.25, 1))
+	_timer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_help = HBoxContainer.new()
+	_help.position = Vector2(1384, 862)
+	_help.size = Vector2(200, 26)
+	_help.alignment = BoxContainer.ALIGNMENT_END
+	add_child(_help)
+	UiStyle.hints(_help, [["H", "Controls"]], false)
 
 
-func _label(pos: Vector2, size: int) -> Label:
-	var l := Label.new()
-	l.position = pos
-	l.add_theme_font_size_override("font_size", size)
-	l.add_theme_color_override("font_outline_color", Color.BLACK)
-	l.add_theme_constant_override("outline_size", 6)
-	add_child(l)
-	return l
+func _build_log() -> void:
+	_log = VBoxContainer.new()
+	_log.position = Vector2(18, 540)
+	_log.size = Vector2(450, 260)
+	_log.alignment = BoxContainer.ALIGNMENT_END
+	_log.add_theme_constant_override("separation", 3)
+	_log.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_log)
+
+
+func _build_prompt() -> void:
+	_prompt_box = PanelContainer.new()
+	_prompt_box.add_theme_stylebox_override("panel", UiStyle.panel(Color(UiStyle.INK, 0.8), Color(UiStyle.AQUA, 0.45), Color(0, 0, 0, 0), 18, 10))
+	_prompt_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_prompt_box)
+	_prompt_row = HBoxContainer.new()
+	_prompt_row.add_theme_constant_override("separation", 10)
+	_prompt_box.add_child(_prompt_row)
+	_prompt_box.visible = false
+
+
+func _build_slots() -> void:
+	for i in 4:
+		var p := PanelContainer.new()
+		p.custom_minimum_size = Vector2(172, 54)
+		p.position = Vector2(800 - 2 * 180 + i * 180 + 4, 828)
+		p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(p)
+		var h := HBoxContainer.new()
+		h.add_theme_constant_override("separation", 8)
+		p.add_child(h)
+		var key := UiStyle.keycap(str(i + 1), false, 12)
+		key.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		h.add_child(key)
+		var icon := UiIcon.make("disk", UiStyle.AQUA, 34)
+		icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		h.add_child(icon)
+		var v := VBoxContainer.new()
+		v.add_theme_constant_override("separation", -2)
+		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		h.add_child(v)
+		var name_l := UiStyle.label(v, "", 13, UiStyle.TEXT, UiStyle.font(0.25, 0))
+		name_l.clip_text = true
+		name_l.custom_minimum_size = Vector2(80, 0)
+		name_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		var cnt := UiStyle.label(v, "", 16, UiStyle.TEXT, UiStyle.font(0.45, 1))
+		_slots.append([p, icon, key, name_l, cnt])
+
+
+func _build_boss() -> void:
+	_boss_box = VBoxContainer.new()
+	_boss_box.position = Vector2(580, 18)
+	_boss_box.size = Vector2(560, 50)
+	_boss_box.add_theme_constant_override("separation", 4)
+	add_child(_boss_box)
+	_boss_name = UiStyle.label(_boss_box, "", 18, UiStyle.TEXT, UiStyle.font(0.45, 5), 6)
+	_boss_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_boss_bar = Bar.new()
+	_boss_bar.fill = Color(0.86, 0.22, 0.2)
+	_boss_bar.custom_minimum_size = Vector2(560, 14)
+	_boss_box.add_child(_boss_bar)
+	_boss_box.visible = false
+
+
+func _build_controls() -> void:
+	_controls = PanelContainer.new()
+	_controls.add_theme_stylebox_override("panel", UiStyle.panel(Color(0.03, 0.045, 0.075, 0.94), Color(UiStyle.AQUA, 0.35), Color(0, 0, 0, 0), 10, 22))
+	_controls.position = Vector2(470, 150)
+	_controls.custom_minimum_size = Vector2(660, 0)
+	add_child(_controls)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 10)
+	_controls.add_child(v)
+	UiStyle.label(v, "CONTROLS", 16, UiStyle.AQUA, UiStyle.font(0.35, 4))
+	var rt := RichTextLabel.new()
+	rt.bbcode_enabled = true
+	rt.fit_content = true
+	rt.scroll_active = false
+	rt.custom_minimum_size = Vector2(616, 0)
+	rt.add_theme_font_override("normal_font", UiStyle.font(0.1, 1))
+	rt.add_theme_font_override("bold_font", UiStyle.font(0.45, 1))
+	rt.add_theme_font_size_override("normal_font_size", 16)
+	rt.add_theme_font_size_override("bold_font_size", 16)
+	rt.text = GameMenus.controls_text()
+	v.add_child(rt)
+	UiStyle.label(v, "H to close", 13, UiStyle.FAINT)
+	_controls.visible = false
 
 
 func message(text: String, seconds: float = 5.0) -> void:
-	_messages.append([text, seconds])
-	if _messages.size() > 10:
+	_messages.append([text, seconds, seconds])
+	if _messages.size() > 6:
 		_messages.pop_front()
+	_rebuild_log()
 
 
 func banner(text: String) -> void:
+	if text == _center.text:
+		return
 	_center.text = text
+	if text != "":
+		var tw := create_tween().set_parallel(true)
+		tw.tween_property(_center, "scale", Vector2.ONE, 0.35).from(Vector2.ONE * 1.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_property(_center, "modulate:a", 1.0, 0.25).from(0.0)
+
+
+func toggle_controls() -> void:
+	_controls.visible = not _controls.visible
+
+
+func _rebuild_log() -> void:
+	for c in _log.get_children():
+		_log.remove_child(c)
+		c.queue_free()
+	for m in _messages:
+		var p := PanelContainer.new()
+		var st := StyleBoxFlat.new()
+		st.bg_color = Color(UiStyle.INK, 0.55)
+		st.border_color = Color(UiStyle.AQUA, 0.6)
+		st.border_width_left = 2
+		st.content_margin_left = 10
+		st.content_margin_right = 10
+		st.content_margin_top = 3
+		st.content_margin_bottom = 3
+		st.set_corner_radius_all(3)
+		p.add_theme_stylebox_override("panel", st)
+		p.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var l := UiStyle.label(p, m[0], 16, UiStyle.TEXT, UiStyle.font(0.15, 0))
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size = Vector2(minf(430.0, UiStyle.font(0.15, 0).get_string_size(m[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 4.0), 0)
+		_log.add_child(p)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_H:
+		toggle_controls()
+
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.5):
+		_pad = true
+	elif event is InputEventKey:
+		_pad = false
 
 
 func _process(delta: float) -> void:
+	_t += delta
 	if InputMap.has_action(PlayerInput.action(0, "map")) and Input.is_action_just_pressed(PlayerInput.action(0, "map")):
-		minimap.set_expanded(not minimap.expanded, get_viewport().get_visible_rect().size)
+		minimap.set_expanded(not minimap.expanded, Vector2(1600, 900))
+	_age_messages(delta)
+	_prompt(prompt_source.call() if prompt_source.is_valid() else "")
+	var tt: String = timer_source.call() if timer_source.is_valid() else ""
+	_timer.text = tt
+	_timer_box.visible = tt != ""
+	_update_boss()
+	if not is_instance_valid(player):
+		return
+	_update_vitals()
+	_update_loadout()
+	_update_slots()
+
+
+func _age_messages(delta: float) -> void:
+	var before := _messages.size()
 	for m in _messages:
 		m[1] -= delta
 	_messages = _messages.filter(func(m): return m[1] > 0.0)
-	_log.text = "\n".join(_messages.map(func(m): return m[0]))
-	if not is_instance_valid(player):
-		return
+	if _messages.size() != before:
+		_rebuild_log()
+	for i in mini(_messages.size(), _log.get_child_count()):
+		var m: Array = _messages[i]
+		(_log.get_child(i) as Control).modulate.a = clampf(m[1] / 0.8, 0.0, 1.0) * (0.75 + 0.25 * float(i + 1) / _messages.size())
+
+
+func _update_vitals() -> void:
 	var p := player.progress
-	var t := p.tech
+	_medal.ring = ModelLibrary.glow_color(player.form.element)
+	_medal.level = p.level
+	var frac := float(player.hp) / maxf(player.max_hp, 1.0)
+	_medal.pulse = (0.5 + 0.5 * sin(_t * 6.0)) if frac <= 0.25 else 0.0
+	_medal.queue_redraw()
+	_name.text = player.form.display_name
+	_hp.fill = UiStyle.hp_color(frac)
+	_hp.set_value(player.hp, player.max_hp)
+	_hp_text.text = "%d / %d" % [player.hp, player.max_hp]
+	_hp_text.add_theme_color_override("font_color", UiStyle.DANGER.lightened(0.2) if frac <= 0.25 else UiStyle.TEXT)
+	_mp.set_value(player.caster.mp, player.caster.max_mp)
+	_mp_text.text = "%d / %d" % [player.caster.mp, player.caster.max_mp]
+	_xp.set_value(p.xp, Leveling.xp_to_next(p.level))
+
+
+func _update_loadout() -> void:
+	var p := player.progress
+	var g := player.weapon_item
+	var col := UiStyle.rarity_color(g.rarity) if g else UiStyle.TEXT
+	if g:
+		_weapon_icon.set_look(GameMenus.gear_icon(g), col, g.rarity + 1)
+		_weapon.text = g.full_name()
+	_weapon.add_theme_color_override("font_color", col)
 	var wt := player.weapon.type
-	var next_grade := ""
-	for g in Tuning.GRADE_TECH_REQ.size():
-		if t.get_tech(wt) < Tuning.GRADE_TECH_REQ[g]:
-			next_grade = "   next: %s at %d" % [Enums.GRADE_NAMES[g], Tuning.GRADE_TECH_REQ[g]]
+	var tech := p.tech.get_tech(wt)
+	var lo := 0.0
+	var hi := -1.0
+	var next_name := ""
+	for i in Tuning.GRADE_TECH_REQ.size():
+		if tech < Tuning.GRADE_TECH_REQ[i]:
+			hi = Tuning.GRADE_TECH_REQ[i]
+			next_name = Enums.GRADE_NAMES[i]
 			break
-	var relic := "none"
-	if player.relic:
-		relic = player.relic.display_name + ("" if player.relic.active_for(player.weapon) else " (inactive)")
+		lo = Tuning.GRADE_TECH_REQ[i]
+	if hi > 0.0:
+		_tech.set_value(tech - lo, hi - lo)
+		_tech_text.text = "%s %s  ·  %s at %d" % [Enums.WEAPON_TYPE_NAMES[wt].to_upper(), p.tech.display(wt), next_name, int(hi)]
+	else:
+		_tech.set_value(1.0, 1.0)
+		_tech_text.text = "%s %s  ·  mastered" % [Enums.WEAPON_TYPE_NAMES[wt].to_upper(), p.tech.display(wt)]
 	var spell := player.caster.active()
-	_stats.text = "%s  Lv %d   XP %d / %d\nHP %d / %d   MP %d / %d\nWeapon: %s  (needs %s %d)%s\nRelic: %s\nSpell: %s (%d MP)\nTech  %s\nShards %d (banked %d)   Gold %d" % [
-		player.form.display_name, p.level, p.xp, Leveling.xp_to_next(p.level),
-		player.hp, player.max_hp, player.caster.mp, player.caster.max_mp,
-		player.weapon_item.full_name(), Enums.WEAPON_TYPE_NAMES[wt], player.weapon.tech_required(), next_grade,
-		relic, spell.display_name if spell else "-", spell.mp_cost if spell else 0,
-		tech_line(t, wt), p.shards_carried, p.shards_banked, p.gold]
-	_prompt.text = prompt_source.call() if prompt_source.is_valid() else ""
-	_timer.text = timer_source.call() if timer_source.is_valid() else ""
+	if spell:
+		var can := player.caster.mp >= spell.mp_cost
+		_spell.text = "%s  ·  %d MP" % [spell.display_name, spell.mp_cost]
+		_spell.add_theme_color_override("font_color", UiStyle.TEXT if can else UiStyle.FAINT)
+		_spell_icon.set_look("spell", UiStyle.MP if can else UiStyle.FAINT)
+	else:
+		_spell.text = "No spell"
+	if player.relic:
+		var on := player.relic.active_for(player.weapon)
+		_relic.text = player.relic.display_name + ("" if on else "  ·  inactive with this weapon")
+		_relic.add_theme_color_override("font_color", UiStyle.TEXT if on else UiStyle.FAINT)
+		_relic_icon.set_look("relic", UiStyle.GOLD if on else UiStyle.FAINT)
+	else:
+		_relic.text = "No relic"
+		_relic_icon.set_look("relic", UiStyle.FAINT)
+	_gold.text = str(p.gold)
+	_shards.text = str(p.shards_carried) if p.shards_banked == 0 else "%d  (+%d banked)" % [p.shards_carried, p.shards_banked]
+
+
+func _update_slots() -> void:
+	var inv := player.progress.inventory
+	for i in _slots.size():
+		var s: Array = _slots[i]
+		var id: StringName = inv.quick_slots[i] if i < inv.quick_slots.size() else &""
+		var sel := i == player.disk_slot
+		var has := id != &"" and inv.disk_count(id) > 0
+		var st := StyleBoxFlat.new()
+		st.bg_color = Color(UiStyle.INK, 0.8 if sel else 0.6)
+		st.border_color = Color(UiStyle.AQUA, 0.95) if sel else Color(1, 1, 1, 0.16)
+		st.set_border_width_all(2 if sel else 1)
+		st.set_corner_radius_all(8)
+		st.content_margin_left = 8
+		st.content_margin_right = 8
+		st.content_margin_top = 6
+		st.content_margin_bottom = 6
+		if sel:
+			st.shadow_color = Color(UiStyle.AQUA, 0.25)
+			st.shadow_size = 8
+		(s[0] as PanelContainer).add_theme_stylebox_override("panel", st)
+		(s[0] as Control).position.y = 822.0 if sel else 828.0
+		(s[1] as UiIcon).set_look("disk", UiStyle.AQUA if has else UiStyle.FAINT)
+		(s[3] as Label).text = "Empty" if id == &"" else inv.disk_defs[id].display_name
+		(s[3] as Label).add_theme_color_override("font_color", UiStyle.TEXT if has else UiStyle.FAINT)
+		(s[4] as Label).text = "" if id == &"" else "x%d" % inv.disk_count(id)
+		(s[4] as Label).add_theme_color_override("font_color", UiStyle.TEXT if has else UiStyle.LOSS)
+
+
+func _update_boss() -> void:
 	var show_boss := is_instance_valid(boss) and not boss.is_dead()
-	_boss_bar.visible = show_boss
-	_boss_name.visible = show_boss
-	if show_boss:
-		_boss_bar.max_value = boss.max_hp
-		_boss_bar.value = boss.hp
-		var ph := ""
-		if boss is SpireLeviathan:
-			ph = "   ·   Phase %d" % boss.phase
-		_boss_name.text = "%s   Lv %d%s" % [boss.kind, boss.level, ph]
-	var slots: Array[String] = []
-	var inv := p.inventory
-	for i in inv.quick_slots.size():
-		var id: StringName = inv.quick_slots[i]
-		var txt := "-" if id == &"" else "%s x%d" % [inv.disk_defs[id].display_name, inv.disk_count(id)]
-		slots.append(("[%d] " if i != player.disk_slot else ">%d< ") % (i + 1) + txt)
-	_quick.text = "   ".join(slots)
+	_boss_box.visible = show_boss
+	if not show_boss:
+		return
+	_boss_bar.set_value(boss.hp, boss.max_hp)
+	var ph := ""
+	if boss is SpireLeviathan:
+		ph = "   ·   PHASE %d" % boss.phase
+	_boss_name.text = "%s   LV %d%s" % [String(boss.kind).to_upper(), boss.level, ph]
+
+
+## The use/talk prompt: "F / A: talk to Chip Shop" becomes a keycap and the words.
+func _prompt(text: String) -> void:
+	var key := ("A" if _pad else "F") if text.begins_with("F / A: ") else ""
+	var shown := text.trim_prefix("F / A: ")
+	var sig := key + "|" + shown
+	if sig == _prompt_last:
+		return
+	_prompt_last = sig
+	_prompt_box.visible = shown != ""
+	for c in _prompt_row.get_children():
+		_prompt_row.remove_child(c)
+		c.queue_free()
+	if shown == "":
+		return
+	if key != "":
+		_prompt_row.add_child(UiStyle.keycap(key, _pad, 16))
+	var l := UiStyle.label(_prompt_row, shown.substr(0, 1).to_upper() + shown.substr(1), 18, UiStyle.TEXT, UiStyle.font(0.3, 1))
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_prompt_box.reset_size()
+	_prompt_box.position = Vector2(800 - _prompt_box.size.x * 0.5, 752)
+	_place_prompt.call_deferred()
+
+
+func _place_prompt() -> void:
+	_prompt_box.reset_size()
+	_prompt_box.position = Vector2(800 - _prompt_box.size.x * 0.5, 752)
 
 
 ## The tech readout: Cast and every weapon type you've trained or are holding (all eight would
@@ -126,4 +569,3 @@ static func tech_line(t: TechProgress, holding: Enums.WeaponType) -> String:
 		if i == Enums.WeaponType.CAST or t.display(i) > 0 or i == holding:
 			parts.append("%s %d" % [Enums.WEAPON_TYPE_NAMES[i], t.display(i)])
 	return " · ".join(parts)
-

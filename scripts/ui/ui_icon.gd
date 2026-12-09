@@ -1,0 +1,170 @@
+class_name UiIcon
+extends Control
+## A small vector icon drawn in code (no image files), on a rounded tile. `kind` picks the glyph
+## (weapon types, armor, relic, chip, disk, gold, shard, ...), `color` tints it, and `pips`
+## (0-5) draws rarity pips along the bottom edge, so rarity never rests on colour alone.
+
+const KINDS := ["slash", "blunt", "shot", "cast", "weapon", "core", "board", "relic", "chip", "disk",
+	"gold", "shard", "stats", "bag", "save", "quit", "back", "evolve", "mode", "spell", "upgrade",
+	"bank", "new", "controls", "map", "quick", "material", "lock", "none"]
+
+var kind := "none"
+var color := UiStyle.AQUA
+var pips := 0
+var tile := true
+var glow := 0.0
+
+
+static func make(p_kind: String, p_color: Color = UiStyle.AQUA, p_size: float = 40.0, p_pips: int = 0, p_tile: bool = true) -> UiIcon:
+	var i := UiIcon.new()
+	i.kind = p_kind
+	i.color = p_color
+	i.pips = p_pips
+	i.tile = p_tile
+	i.custom_minimum_size = Vector2(p_size, p_size)
+	i.size = Vector2(p_size, p_size)
+	i.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return i
+
+
+func set_look(p_kind: String, p_color: Color, p_pips: int = 0) -> void:
+	if p_kind == kind and p_color == color and p_pips == pips:
+		return
+	kind = p_kind
+	color = p_color
+	pips = p_pips
+	queue_redraw()
+
+
+func _draw() -> void:
+	var s := minf(size.x, size.y)
+	var c := Vector2(size.x, size.y) * 0.5
+	if tile:
+		var bg := StyleBoxFlat.new()
+		bg.bg_color = Color(color.darkened(0.75), 0.85)
+		bg.border_color = Color(color, 0.55 + 0.45 * glow)
+		bg.set_border_width_all(1)
+		bg.set_corner_radius_all(int(s * 0.18))
+		draw_style_box(bg, Rect2(Vector2.ZERO, size))
+	var k := s * (0.34 if tile else 0.46)   # glyph half-size
+	var w := maxf(1.5, s * 0.06)
+	var col := color.lightened(0.15)
+	match kind:
+		"slash", "weapon":
+			draw_line(c + Vector2(-k, k), c + Vector2(k * 0.85, -k * 0.85), col, w * 1.6)
+			draw_line(c + Vector2(-k * 0.75, k * 0.15), c + Vector2(-k * 0.15, k * 0.75), col, w * 1.3)
+			draw_circle(c + Vector2(-k, k), w * 1.1, col)
+		"blunt":
+			draw_line(c + Vector2(-k * 0.8, k), c + Vector2(k * 0.3, -k * 0.1), col, w * 1.4)
+			var head := PackedVector2Array([c + Vector2(-k * 0.05, -k * 0.95), c + Vector2(k * 0.95, -k * 0.05),
+				c + Vector2(k * 0.55, k * 0.35), c + Vector2(-k * 0.45, -k * 0.55)])
+			draw_colored_polygon(head, col)
+		"shot":
+			draw_arc(c, k * 0.75, 0, TAU, 24, col, w)
+			for d in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
+				draw_line(c + d * k * 0.35, c + d * k * 1.05, col, w)
+			draw_circle(c, w * 0.9, col)
+		"cast", "spell":
+			_star(c, k, k * 0.38, 4, col)
+			_star(c + Vector2(k * 0.7, -k * 0.7), k * 0.3, k * 0.12, 4, col)
+		"core":
+			var sh := PackedVector2Array([c + Vector2(-k * 0.85, -k * 0.85), c + Vector2(k * 0.85, -k * 0.85),
+				c + Vector2(k * 0.85, k * 0.1), c + Vector2(0, k), c + Vector2(-k * 0.85, k * 0.1)])
+			draw_colored_polygon(sh, Color(col, 0.35))
+			draw_polyline(sh + PackedVector2Array([sh[0]]), col, w)
+			draw_line(c + Vector2(0, -k * 0.6), c + Vector2(0, k * 0.6), col, w)
+		"board":
+			draw_rect(Rect2(c + Vector2(-k * 0.9, -k * 0.55), Vector2(k * 1.8, k * 1.1)), Color(col, 0.35))
+			draw_rect(Rect2(c + Vector2(-k * 0.9, -k * 0.55), Vector2(k * 1.8, k * 1.1)), col, false, w)
+			for i in 3:
+				var x := -k * 0.5 + i * k * 0.5
+				draw_line(c + Vector2(x, -k * 0.3), c + Vector2(x, k * 0.3), col, w * 0.8)
+		"relic":
+			draw_arc(c + Vector2(0, k * 0.2), k * 0.7, 0, TAU, 24, col, w * 1.3)
+			_diamond(c + Vector2(0, -k * 0.55), k * 0.45, col)
+		"chip":
+			draw_rect(Rect2(c - Vector2(k, k) * 0.6, Vector2(k, k) * 1.2), Color(col, 0.35))
+			draw_rect(Rect2(c - Vector2(k, k) * 0.6, Vector2(k, k) * 1.2), col, false, w)
+			for i in 3:
+				var o := -k * 0.4 + i * k * 0.4
+				draw_line(c + Vector2(o, -k * 0.6), c + Vector2(o, -k), col, w * 0.8)
+				draw_line(c + Vector2(o, k * 0.6), c + Vector2(o, k), col, w * 0.8)
+		"disk", "quick":
+			draw_circle(c, k * 0.95, Color(col, 0.35))
+			draw_arc(c, k * 0.95, 0, TAU, 28, col, w)
+			draw_arc(c, k * 0.3, 0, TAU, 16, col, w)
+			draw_arc(c, k * 0.62, -0.9, 0.2, 8, Color(1, 1, 1, 0.6), w * 0.8)
+		"gold":
+			draw_circle(c, k * 0.9, col)
+			draw_arc(c, k * 0.6, 0, TAU, 20, color.darkened(0.35), w)
+		"shard", "material":
+			_diamond(c, k, col)
+			draw_line(c + Vector2(0, -k), c + Vector2(0, k), Color(1, 1, 1, 0.55), w * 0.6)
+		"stats":
+			for i in 3:
+				var hgt: float = [0.8, 1.5, 1.15][i] * k
+				draw_rect(Rect2(c + Vector2(-k * 0.85 + i * k * 0.65, k * 0.9 - hgt), Vector2(k * 0.45, hgt)), col)
+		"bag":
+			draw_rect(Rect2(c + Vector2(-k * 0.8, -k * 0.35), Vector2(k * 1.6, k * 1.3)), Color(col, 0.35))
+			draw_rect(Rect2(c + Vector2(-k * 0.8, -k * 0.35), Vector2(k * 1.6, k * 1.3)), col, false, w)
+			draw_arc(c + Vector2(0, -k * 0.35), k * 0.42, PI, TAU, 12, col, w)
+		"save":
+			draw_rect(Rect2(c - Vector2(k, k) * 0.85, Vector2(k, k) * 1.7), col, false, w)
+			draw_rect(Rect2(c + Vector2(-k * 0.45, -k * 0.85), Vector2(k * 0.9, k * 0.6)), col)
+		"quit", "back":
+			var dir := -1.0
+			draw_line(c + Vector2(k * 0.9, 0), c + Vector2(-k * 0.7, 0), col, w * 1.3)
+			draw_line(c + Vector2(-k * 0.8, 0), c + Vector2(-k * 0.2, -k * 0.6 * -dir), col, w * 1.3)
+			draw_line(c + Vector2(-k * 0.8, 0), c + Vector2(-k * 0.2, k * 0.6 * -dir), col, w * 1.3)
+		"evolve", "upgrade":
+			for i in 2:
+				var y := k * 0.45 - i * k * 0.7
+				draw_polyline(PackedVector2Array([c + Vector2(-k * 0.75, y + k * 0.45), c + Vector2(0, y - k * 0.25),
+					c + Vector2(k * 0.75, y + k * 0.45)]), col, w * 1.4)
+		"mode":
+			var hexa := PackedVector2Array()
+			for i in 7:
+				hexa.append(c + Vector2.from_angle(TAU * i / 6.0 + PI / 6.0) * k * 0.9)
+			draw_polyline(hexa, col, w)
+			draw_circle(c, k * 0.3, col)
+		"bank":
+			draw_rect(Rect2(c + Vector2(-k * 0.9, k * 0.55), Vector2(k * 1.8, k * 0.3)), col)
+			for i in 3:
+				draw_rect(Rect2(c + Vector2(-k * 0.7 + i * k * 0.55, -k * 0.2), Vector2(k * 0.25, k * 0.7)), col)
+			draw_colored_polygon(PackedVector2Array([c + Vector2(-k, -k * 0.3), c + Vector2(0, -k), c + Vector2(k, -k * 0.3)]), col)
+		"new":
+			var tri := PackedVector2Array([c + Vector2(0, -k), c + Vector2(k, k * 0.8), c + Vector2(-k, k * 0.8), c + Vector2(0, -k)])
+			draw_polyline(tri, col, w)
+			draw_line(c + Vector2(0, -k * 0.35), c + Vector2(0, k * 0.25), col, w * 1.2)
+			draw_circle(c + Vector2(0, k * 0.55), w * 0.8, col)
+		"controls":
+			draw_rect(Rect2(c + Vector2(-k, -k * 0.5), Vector2(k * 2, k)), col, false, w)
+			draw_line(c + Vector2(-k * 0.6, 0), c + Vector2(-k * 0.2, 0), col, w)
+			draw_line(c + Vector2(-k * 0.4, -k * 0.2), c + Vector2(-k * 0.4, k * 0.2), col, w)
+			draw_circle(c + Vector2(k * 0.4, -k * 0.12), w * 0.9, col)
+			draw_circle(c + Vector2(k * 0.62, k * 0.12), w * 0.9, col)
+		"map":
+			var fold := PackedVector2Array([c + Vector2(-k, -k * 0.7), c + Vector2(-k * 0.33, -k * 0.9), c + Vector2(k * 0.33, -k * 0.7),
+				c + Vector2(k, -k * 0.9), c + Vector2(k, k * 0.7), c + Vector2(k * 0.33, k * 0.9), c + Vector2(-k * 0.33, k * 0.7),
+				c + Vector2(-k, k * 0.9), c + Vector2(-k, -k * 0.7)])
+			draw_polyline(fold, col, w)
+		"lock":
+			draw_rect(Rect2(c + Vector2(-k * 0.7, -k * 0.1), Vector2(k * 1.4, k)), col)
+			draw_arc(c + Vector2(0, -k * 0.1), k * 0.45, PI, TAU, 12, col, w * 1.2)
+	if pips > 0:
+		var r := maxf(1.6, s * 0.045)
+		var total := (pips - 1) * r * 3.0
+		for i in pips:
+			draw_circle(Vector2(c.x - total * 0.5 + i * r * 3.0, size.y - r * 2.2), r, color.lightened(0.3))
+
+
+func _star(at: Vector2, outer: float, inner: float, points: int, col: Color) -> void:
+	var pts := PackedVector2Array()
+	for i in points * 2:
+		var a := TAU * i / (points * 2) - PI / 2
+		pts.append(at + Vector2.from_angle(a) * (outer if i % 2 == 0 else inner))
+	draw_colored_polygon(pts, col)
+
+
+func _diamond(at: Vector2, k: float, col: Color) -> void:
+	draw_colored_polygon(PackedVector2Array([at + Vector2(0, -k), at + Vector2(k * 0.62, 0), at + Vector2(0, k), at + Vector2(-k * 0.62, 0)]), col)

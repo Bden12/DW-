@@ -20,6 +20,7 @@ const SOUNDS := {
 	"hurt": 0.3, "kill": 0.6, "whoosh": 0.2, "whoosh_heavy": 0.32, "guard_up": 0.3, "parry": 0.75,
 	"step_grass": 0.14, "step_dirt": 0.13, "step_stone": 0.16, "step_wood": 0.2,
 	"step_sand": 0.15, "step_water": 0.26, "step_metal": 0.22,
+	"ui_move": 0.14, "ui_confirm": 0.5, "ui_back": 0.3, "ui_start": 2.2,
 }
 ## Surfaces footsteps know (step_<surface>).
 const SURFACES := ["grass", "dirt", "stone", "wood", "sand", "water", "metal"]
@@ -156,6 +157,38 @@ static func render(name: String, variant: int = 0) -> PackedFloat32Array:
 			_noise_band(buf, rng, 0.0, j.call(0.16), 400.0, 2600.0, 0.55)
 			for k in 3:
 				_chirp(buf, rng.randf_range(0.01, 0.09), rng.randf_range(500.0, 900.0), rng.randf_range(1100.0, 1700.0), 0.035, 0.18)
+		"ui_move":
+			# The cursor ticking over a glass shard: a faint snap and a short high ring.
+			var f: float = j.call(2100.0, 0.06)
+			_transient(buf, rng, 0.002, 5000.0, 0.25)
+			_ring(buf, 0.0, f, 0.035, 0.7)
+			_ring(buf, 0.0, f * 1.5, 0.02, 0.25)
+		"ui_confirm":
+			# Two crystal notes a fifth apart, the second answering the first, over a soft knock.
+			var root: float = j.call(784.0, 0.03)
+			_transient(buf, rng, 0.003, 3000.0, 0.3)
+			_thump(buf, j.call(220.0), 150.0, 0.05, 0.35)
+			_ring(buf, 0.0, root, 0.16, 0.55)
+			_ring(buf, j.call(0.055, 0.15), root * 1.5, 0.2, 0.6)
+			_ring(buf, j.call(0.055, 0.15), root * 3.0, 0.08, 0.15)
+		"ui_back":
+			# The same glass, stepping down: back out of a page.
+			var root: float = j.call(990.0, 0.03)
+			_ring(buf, 0.0, root, 0.06, 0.5)
+			_ring(buf, j.call(0.05, 0.15), root * 0.75, 0.1, 0.55)
+			_noise_band(buf, rng, 0.0, 0.04, 1500.0, 5000.0, 0.12)
+		"ui_start":
+			# Press start: a low swell struck under an open chord, then shards of light falling
+			# in a quick arpeggio and a long airy shimmer.
+			var k: float = j.call(1.0, 0.03)
+			_thump(buf, 110.0 * k, 55.0 * k, 0.5, 0.55)
+			_transient(buf, rng, 0.004, 2500.0, 0.35)
+			for f in [220.0, 330.0, 440.0, 554.4, 659.3]:
+				_ring(buf, 0.0, f * k, j.call(0.7), 0.22)
+			var notes := [1760.0, 1318.5, 1108.7, 880.0, 1318.5, 1760.0]
+			for i in notes.size():
+				_ring(buf, 0.09 + i * j.call(0.075, 0.12), notes[i] * k, j.call(0.28), 0.2)
+			_noise_band(buf, rng, 0.02, j.call(0.5), 3000.0, 8000.0, 0.1)
 	_normalize(buf, 0.9 if not name.begins_with("step_") else 0.75)
 	_fade_out(buf, 0.01)
 	return buf
@@ -253,6 +286,18 @@ static func _chirp(buf: PackedFloat32Array, start: float, f0: float, f1: float, 
 		var u := float(i - s) / n
 		phase += TAU * lerpf(f0, f1, u) / RATE
 		buf[i] += sin(phase) * sin(u * PI) * gain
+
+
+## A soft bell tone from `start`: a sine and a quiet octave with a click-free attack and a decay.
+static func _ring(buf: PackedFloat32Array, start: float, f: float, decay: float, gain: float) -> void:
+	var s := int(start * RATE)
+	var w := TAU * f / RATE
+	for i in range(s, buf.size()):
+		var t := float(i - s) / RATE
+		var env := exp(-t / maxf(decay, 0.001)) * minf(1.0, t * RATE / 40.0)
+		if env < 0.0005 and t > 0.01:
+			break
+		buf[i] += (sin(w * (i - s)) + 0.18 * sin(2.0 * w * (i - s))) * env * gain
 
 
 static func _coef(fc: float) -> float:

@@ -7,8 +7,15 @@ description: Verify a ShardFall change and ship it - unit tests, full bot run, V
 
 ## 1. Checks (all must pass; report the real numbers)
 - `tools/sh/check.sh`: unit tests, which must end `N tests, 0 failures`.
-- `tools/sh/check.sh --smoke`: the unit tests plus the full bot run, about 8 to 12 minutes. Run it in the background: `tools/sh/check.sh --smoke > /tmp/check.log 2>&1 &`. Wait for it with something that ends when the run ends (the background job's own completion notice); never leave an open-ended watcher such as `tail -f` running after it finishes.
-  - Every phase must PASS (84 at step 25). Its `mesh_get_surface_count ... Parameter "m" is null` errors are known noise.
+- Pick the bot run by what changed (the user's rule: don't run more than the change needs):
+  - **Text, docs, tests or tools only**: unit tests alone.
+  - **Gameplay or menus** (HUD, menus, player, enemies, items, field): `tools/sh/check.sh --smoke`, the quick
+    bot. It shops, opens every menu, plays the whole field (packs, events, chests, blooms, waystone), walks
+    through the gate and stops once the Spire has loaded; then the title bot. A few minutes.
+  - **The dungeon itself** (rooms, bosses, hazards, secrets, forge, evolution, saves, Hard):
+    `tools/sh/check.sh --full`, the whole playthrough, about 10 to 15 minutes.
+  - Run either in the background: `tools/sh/check.sh --smoke > /tmp/check.log 2>&1 &`. Run it once, and wait for it with the background job's own completion notice; never attach more than one watcher or leave an open-ended one such as `tail -f` running after it finishes.
+  - Every check must PASS. `mesh_get_surface_count ... Parameter "m" is null` errors are known noise.
 - If a test fails because the design changed on purpose (e.g. part counts after the Blender models), update the test so it checks the new rule, and keep a reason in the test. Never delete a check to get green.
 - New behaviour gets a unit test (`tests/unit/test_stepNN.gd`; every `test_*` method in `tests/unit/*.gd` runs automatically) and, if it is player-facing, a smoke phase in `tests/smoke_arena.gd`.
 

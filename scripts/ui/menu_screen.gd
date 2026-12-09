@@ -1,79 +1,248 @@
 class_name MenuScreen
 extends CanvasLayer
-## A stacked list menu for the bag, shops and the Shardkeeper. Keyboard, mouse and gamepad
-## all work through Godot's ui_* actions (arrows/D-pad, Enter/A, Esc/B). The game pauses
-## while it's open. Each page is built by a Callable that returns entries:
-##   {"text": String, "desc": String, "action": Callable (optional), "disabled": bool}
+## The game's list menu: the bag, the shops, the Shardkeeper, the Forge, the shrines (GDD 16).
+## Keyboard, mouse and gamepad all work through Godot's ui_* actions (arrows/D-pad, Enter/A,
+## Esc/B). The game pauses while it's open. Each page is built by a Callable returning entries:
+##   {"text": String, "desc": String, "action": Callable (optional), "disabled": bool,
+##    "icon": UiIcon kind, "color": Color (rarity / meaning), "pips": rarity pips,
+##    "tag": short right-hand text (a price, a count, READY), "equipped": bool (an EQUIPPED
+##    badge; "badge": other badge text, e.g. CURRENT),
+##    "title"/"subtitle": the detail card's header (default: the text),
+##    "rich": desc is BBCode, "compare": {stat: change} shown green/coral beside your stats,
+##    "danger": bool (red: it destroys or erases something)}
+## Layout: a header (where you are, your gold/shards/bag), the list, and a detail card for the
+## focused entry. With `hero` set (the bag) a character column shows your creature turning
+## slowly in its gear, its vitals and a stat grid that previews the focused gear's changes.
 
 signal closed
 
-var footer: Callable          # -> String, shown under the list (gold, shards, ...)
+## -> Array of [icon, text] (or a String), shown top right: gold, shards, bag space.
+var footer: Callable
+## The player whose character column to show (the bag); null for shops and shrines.
+var hero: PlayerController
 var _stack: Array = []        # [{"title", "subtitle", "build", "focus"}]
+var _entries: Array = []
+var _dim: ColorRect
 var _panel: PanelContainer
+var _crumb: Label
 var _title: Label
 var _subtitle: Label
+var _money: HBoxContainer
+var _hero_col: VBoxContainer
+var _viewport: SubViewport
+var _model_pivot: Node3D
+var _model_key := ""
+var _hero_name: Label
+var _hero_line: Label
+var _hp_bar: ProgressBar
+var _mp_bar: ProgressBar
+var _stat_grid: GridContainer
+var _stat_cells := {}         # stat name -> [value Label, change Label]
 var _list: VBoxContainer
 var _scroll: ScrollContainer
-var _detail: Label
+var _card: PanelContainer
+var _card_icon: UiIcon
+var _card_title: Label
+var _card_sub: Label
+var _detail: RichTextLabel
 var _status: Label
-var _footer: Label
+var _hints: HBoxContainer
 var _status_time := 0.0
+var _pad := false
+## Off while a page is being (re)built, so its first focus doesn't tick.
+var _ready_for_sound := false
+
+const PANEL_RECT := Rect2(110, 48, 1380, 804)
+const STATS := ["ATK", "HP", "MP", "STR", "DEF", "SPI", "WIS", "SPD"]
 
 
 func _ready() -> void:
 	layer = 10
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	var dim := ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.45)
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(dim)
+	_dim = ColorRect.new()
+	_dim.color = Color(UiStyle.INK, 0.62)
+	_dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_dim)
 	_panel = PanelContainer.new()
-	_panel.set_anchors_preset(Control.PRESET_CENTER)
-	_panel.custom_minimum_size = Vector2(980, 700)
-	_panel.position = Vector2(-490, -350)
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.08, 0.1, 0.14, 0.96)
-	style.border_color = Color(0.3, 0.75, 0.85)
-	style.set_border_width_all(2)
-	style.set_corner_radius_all(8)
-	style.set_content_margin_all(18)
-	_panel.add_theme_stylebox_override("panel", style)
+	_panel.position = PANEL_RECT.position
+	_panel.custom_minimum_size = PANEL_RECT.size
+	_panel.size = PANEL_RECT.size
+	_panel.add_theme_stylebox_override("panel", UiStyle.panel(Color(0.03, 0.045, 0.075, 0.96), Color(UiStyle.AQUA, 0.35), Color(0, 0, 0, 0), 10, 22))
 	add_child(_panel)
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 8)
+	v.add_theme_constant_override("separation", 10)
 	_panel.add_child(v)
-	_title = _label(v, 30, Color(0.6, 0.95, 1.0))
-	_subtitle = _label(v, 17, Color(0.75, 0.78, 0.85))
-	var h := HBoxContainer.new()
-	h.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	h.add_theme_constant_override("separation", 16)
-	v.add_child(h)
+	# Header: where you are (breadcrumb, title, a line of flavour) and your purse.
+	var head := HBoxContainer.new()
+	v.add_child(head)
+	var titles := VBoxContainer.new()
+	titles.add_theme_constant_override("separation", 0)
+	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(titles)
+	_crumb = UiStyle.label(titles, "", 14, UiStyle.AQUA, UiStyle.font(0.3, 4))
+	_title = UiStyle.label(titles, "", 32, UiStyle.TEXT, UiStyle.font(0.45, 2))
+	_subtitle = UiStyle.label(titles, "", 16, UiStyle.DIM)
+	_subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_subtitle.custom_minimum_size = Vector2(820, 0)
+	_money = HBoxContainer.new()
+	_money.add_theme_constant_override("separation", 18)
+	_money.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	head.add_child(_money)
+	v.add_child(UiStyle.fade_line(1330, Color(UiStyle.AQUA, 0.5)))
+	var body := HBoxContainer.new()
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.add_theme_constant_override("separation", 20)
+	v.add_child(body)
+	_build_hero(body)
 	_scroll = ScrollContainer.new()
-	_scroll.custom_minimum_size = Vector2(520, 0)
+	_scroll.custom_minimum_size = Vector2(500, 0)
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	h.add_child(_scroll)
+	body.add_child(_scroll)
 	_list = VBoxContainer.new()
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_list.add_theme_constant_override("separation", 2)
 	_scroll.add_child(_list)
-	_detail = _label(h, 18, Color(0.9, 0.9, 0.9))
-	_detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_detail.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	_status = _label(v, 19, Color(1.0, 0.85, 0.4))
-	_footer = _label(v, 18, Color(0.7, 0.9, 0.7))
-	var hint := _label(v, 15, Color(0.6, 0.6, 0.65))
-	hint.text = "Arrows / D-pad move · Enter / A select · Esc / B back · I / Start close"
+	_build_card(body)
+	var foot := HBoxContainer.new()
+	v.add_child(foot)
+	_status = UiStyle.label(foot, "", 18, UiStyle.GOLD, UiStyle.font(0.3, 1))
+	_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_hints = HBoxContainer.new()
+	_hints.add_theme_constant_override("separation", 6)
+	foot.add_child(_hints)
 	hide()
 
 
-func _label(parent: Node, size: int, c: Color) -> Label:
-	var l := Label.new()
-	l.add_theme_font_size_override("font_size", size)
-	l.add_theme_color_override("font_color", c)
-	parent.add_child(l)
-	return l
+func _build_hero(body: HBoxContainer) -> void:
+	_hero_col = VBoxContainer.new()
+	_hero_col.custom_minimum_size = Vector2(290, 0)
+	_hero_col.add_theme_constant_override("separation", 6)
+	body.add_child(_hero_col)
+	var frame := PanelContainer.new()
+	frame.add_theme_stylebox_override("panel", UiStyle.panel(Color(0.06, 0.1, 0.15, 0.9), Color(UiStyle.AQUA, 0.2), Color(0, 0, 0, 0), 8, 0))
+	_hero_col.add_child(frame)
+	var vc := SubViewportContainer.new()
+	vc.stretch = true
+	vc.custom_minimum_size = Vector2(290, 300)
+	frame.add_child(vc)
+	_viewport = SubViewport.new()
+	_viewport.own_world_3d = true
+	_viewport.transparent_bg = true
+	_viewport.msaa_3d = Viewport.MSAA_4X
+	vc.add_child(_viewport)
+	var env := WorldEnvironment.new()
+	var e := Environment.new()
+	e.background_mode = Environment.BG_CLEAR_COLOR
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	e.ambient_light_color = Color(0.62, 0.68, 0.78)
+	e.ambient_light_energy = 0.55
+	e.tonemap_mode = Environment.TONE_MAPPER_ACES
+	e.glow_enabled = true
+	e.glow_hdr_threshold = 1.4
+	env.environment = e
+	_viewport.add_child(env)
+	var key := DirectionalLight3D.new()
+	key.rotation_degrees = Vector3(-35, -40, 0)
+	key.light_color = Color(1.0, 0.9, 0.76)
+	key.light_energy = 1.6
+	_viewport.add_child(key)
+	var rim := DirectionalLight3D.new()
+	rim.rotation_degrees = Vector3(-20, 150, 0)
+	rim.light_color = Color(0.5, 0.85, 1.0)
+	rim.light_energy = 1.1
+	_viewport.add_child(rim)
+	var cam := Camera3D.new()
+	cam.fov = 30.0
+	cam.position = Vector3(0, 1.05, 4.6)
+	cam.rotation_degrees = Vector3(-6, 0, 0)
+	_viewport.add_child(cam)
+	_model_pivot = Node3D.new()
+	_viewport.add_child(_model_pivot)
+	var plate := MeshInstance3D.new()
+	var disc := CylinderMesh.new()
+	disc.top_radius = 0.75
+	disc.bottom_radius = 0.8
+	disc.height = 0.06
+	plate.mesh = disc
+	var pm := StandardMaterial3D.new()
+	pm.albedo_color = Color(0.08, 0.16, 0.22)
+	pm.emission_enabled = true
+	pm.emission = UiStyle.AQUA
+	pm.emission_energy_multiplier = 0.25
+	plate.material_override = pm
+	plate.position.y = -0.03
+	_viewport.add_child(plate)
+	_hero_name = UiStyle.label(_hero_col, "", 24, UiStyle.TEXT, UiStyle.font(0.45, 1))
+	_hero_line = UiStyle.label(_hero_col, "", 15, UiStyle.DIM)
+	_hp_bar = _bar(_hero_col, UiStyle.HP_OK, 10)
+	_mp_bar = _bar(_hero_col, UiStyle.MP, 6)
+	_stat_grid = GridContainer.new()
+	_stat_grid.columns = 6
+	_stat_grid.add_theme_constant_override("h_separation", 8)
+	_stat_grid.add_theme_constant_override("v_separation", 2)
+	_hero_col.add_child(_stat_grid)
+	for st in STATS:
+		UiStyle.label(_stat_grid, st, 14, UiStyle.FAINT, UiStyle.font(0.3, 2))
+		var val := UiStyle.label(_stat_grid, "", 16, UiStyle.TEXT, UiStyle.font(0.3, 0))
+		val.custom_minimum_size = Vector2(38, 0)
+		var ch := UiStyle.label(_stat_grid, "", 14, UiStyle.GAIN, UiStyle.font(0.3, 0))
+		ch.custom_minimum_size = Vector2(34, 0)
+		_stat_cells[st] = [val, ch]
+
+
+func _bar(parent: Node, fill: Color, h: float) -> ProgressBar:
+	var b := ProgressBar.new()
+	b.show_percentage = false
+	b.custom_minimum_size = Vector2(290, h)
+	var f := StyleBoxFlat.new()
+	f.bg_color = fill
+	f.set_corner_radius_all(int(h * 0.5))
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = Color(1, 1, 1, 0.08)
+	bg.set_corner_radius_all(int(h * 0.5))
+	b.add_theme_stylebox_override("fill", f)
+	b.add_theme_stylebox_override("background", bg)
+	parent.add_child(b)
+	return b
+
+
+func _build_card(body: HBoxContainer) -> void:
+	_card = PanelContainer.new()
+	_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_card.add_theme_stylebox_override("panel", UiStyle.panel(Color(0.05, 0.08, 0.12, 0.85), Color(UiStyle.AQUA, 0.15), Color(0, 0, 0, 0), 8, 20))
+	body.add_child(_card)
+	var cv := VBoxContainer.new()
+	cv.add_theme_constant_override("separation", 8)
+	_card.add_child(cv)
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 14)
+	cv.add_child(top)
+	_card_icon = UiIcon.make("none", UiStyle.AQUA, 56)
+	top.add_child(_card_icon)
+	var tv := VBoxContainer.new()
+	tv.add_theme_constant_override("separation", 0)
+	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(tv)
+	_card_title = UiStyle.label(tv, "", 22, UiStyle.TEXT, UiStyle.font(0.4, 1))
+	_card_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_card_sub = UiStyle.label(tv, "", 14, UiStyle.DIM, UiStyle.font(0.25, 2))
+	cv.add_child(UiStyle.fade_line(420, Color(UiStyle.AQUA, 0.35)))
+	_detail = RichTextLabel.new()
+	_detail.bbcode_enabled = true
+	_detail.fit_content = true
+	_detail.scroll_active = false
+	_detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_detail.add_theme_font_size_override("normal_font_size", 18)
+	_detail.add_theme_font_size_override("bold_font_size", 18)
+	_detail.add_theme_font_override("normal_font", UiStyle.font(0.1, 1))
+	_detail.add_theme_font_override("bold_font", UiStyle.font(0.45, 1))
+	_detail.add_theme_color_override("default_color", Color(0.88, 0.91, 0.95))
+	_detail.add_theme_constant_override("line_separation", 4)
+	_detail.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cv.add_child(_detail)
 
 
 func is_open() -> bool:
@@ -85,6 +254,14 @@ func open(title: String, build: Callable, subtitle: String = "") -> void:
 	_stack.clear()
 	show()
 	get_tree().paused = true
+	_hero_col.visible = hero != null
+	_panel.modulate.a = 0.0
+	var tw := create_tween().set_parallel(true)
+	tw.tween_property(_panel, "modulate:a", 1.0, 0.16)
+	tw.tween_property(_panel, "position:y", PANEL_RECT.position.y, 0.2).from(PANEL_RECT.position.y + 14.0)\
+		.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_property(_dim, "color:a", 0.62, 0.2).from(0.0)
+	Sfx.ui("ui_confirm", -10.0)
 	push(title, build, subtitle)
 
 
@@ -93,6 +270,9 @@ func push(title: String, build: Callable, subtitle: String = "") -> void:
 		_stack[-1].focus = _focused_index()
 	_stack.append({"title": title, "subtitle": subtitle, "build": build, "focus": 0})
 	refresh()
+	if _stack.size() > 1:
+		create_tween().tween_property(_list, "position:x", 0.0, 0.18).from(18.0)\
+			.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 
 func back() -> void:
@@ -106,6 +286,10 @@ func back() -> void:
 func close() -> void:
 	_stack.clear()
 	hide()
+	hero = null
+	_model_key = ""
+	for c in _model_pivot.get_children():
+		c.queue_free()
 	get_tree().paused = false
 	closed.emit()
 
@@ -114,6 +298,7 @@ func close() -> void:
 func flash(text: String) -> void:
 	_status.text = text
 	_status_time = 3.0
+	_status.modulate.a = 1.0
 
 
 ## Rebuilds the top page, keeping the cursor where it was.
@@ -124,45 +309,215 @@ func refresh() -> void:
 	var keep := _focused_index()
 	if keep < 0:
 		keep = page.focus
+	_crumb.text = "  ›  ".join(_stack.slice(0, _stack.size() - 1).map(func(p): return String(p.title).to_upper()))
+	_crumb.visible = _stack.size() > 1
 	_title.text = page.title
 	_subtitle.text = page.subtitle
 	_subtitle.visible = page.subtitle != ""
 	for c in _list.get_children():
 		_list.remove_child(c)
 		c.queue_free()
-	var entries: Array = page.build.call()
-	for e in entries:
-		var b := Button.new()
-		b.text = e.text
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.add_theme_font_size_override("font_size", 19)
-		b.focus_mode = Control.FOCUS_ALL
-		var desc: String = e.get("desc", "")
-		if e.get("disabled", false):
-			b.add_theme_color_override("font_color", Color(0.55, 0.55, 0.6))
-			b.add_theme_color_override("font_focus_color", Color(0.7, 0.7, 0.75))
-		b.focus_entered.connect(func(): _detail.text = desc)
-		b.mouse_entered.connect(func(): b.grab_focus())
-		var action: Callable = e.get("action", Callable())
-		if action.is_valid():
-			b.pressed.connect(func(): _run(action))
-		_list.add_child(b)
-	_footer.text = footer.call() if footer.is_valid() else ""
+	_entries = page.build.call()
+	for i in _entries.size():
+		_list.add_child(_make_row(_entries[i], i))
+	_refresh_money()
+	_refresh_hero()
 	if _list.get_child_count() > 0:
 		var i := clampi(keep, 0, _list.get_child_count() - 1)
-		var target: Button = _list.get_child(i)
-		_focus_later.call_deferred(target)
-		_detail.text = entries[i].get("desc", "")
+		_ready_for_sound = false
+		_focus_later.call_deferred(_list.get_child(i))
+		_show_detail(i)
 	else:
+		_show_detail(-1)
+	_refresh_hints()
+
+
+func _make_row(e: Dictionary, i: int) -> Button:
+	var b := Button.new()
+	b.focus_mode = Control.FOCUS_ALL
+	b.custom_minimum_size = Vector2(0, 46)
+	var empty := StyleBoxEmpty.new()
+	var lit := StyleBoxFlat.new()
+	var accent: Color = UiStyle.DANGER if e.get("danger", false) else UiStyle.AQUA
+	lit.bg_color = Color(accent, 0.13)
+	lit.border_color = accent
+	lit.border_width_left = 3
+	lit.set_corner_radius_all(4)
+	var hov := lit.duplicate()
+	hov.bg_color = Color(accent, 0.07)
+	b.add_theme_stylebox_override("normal", empty)
+	b.add_theme_stylebox_override("pressed", lit)
+	b.add_theme_stylebox_override("hover", hov)
+	b.add_theme_stylebox_override("focus", lit)
+	b.add_theme_stylebox_override("disabled", empty)
+	var h := HBoxContainer.new()
+	h.set_anchors_preset(Control.PRESET_FULL_RECT)
+	h.offset_left = 10
+	h.offset_right = -10
+	h.add_theme_constant_override("separation", 12)
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(h)
+	var disabled: bool = e.get("disabled", false)
+	var col: Color = e.get("color", UiStyle.TEXT)
+	if e.get("danger", false):
+		col = UiStyle.DANGER
+	if disabled:
+		col = col.lerp(UiStyle.FAINT, 0.65)
+	var kind: String = e.get("icon", "")
+	if kind != "":
+		var icon := UiIcon.make(kind, col if e.has("color") or e.get("danger", false) else UiStyle.AQUA.lerp(UiStyle.FAINT, 0.6 if disabled else 0.0), 32, e.get("pips", 0))
+		icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		h.add_child(icon)
+	var name_l := UiStyle.label(h, e.text, 19, col, UiStyle.font(0.22, 1))
+	name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	name_l.clip_text = true
+	name_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	var badge_text: String = e.get("badge", "EQUIPPED" if e.get("equipped", false) else "")
+	if badge_text != "":
+		var badge := PanelContainer.new()
+		var bs := StyleBoxFlat.new()
+		bs.bg_color = Color(UiStyle.AQUA, 0.18)
+		bs.border_color = Color(UiStyle.AQUA, 0.7)
+		bs.set_border_width_all(1)
+		bs.set_corner_radius_all(3)
+		bs.content_margin_left = 6
+		bs.content_margin_right = 6
+		badge.add_theme_stylebox_override("panel", bs)
+		badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		UiStyle.label(badge, badge_text, 11, UiStyle.AQUA, UiStyle.font(0.4, 2))
+		h.add_child(badge)
+	var tag: String = e.get("tag", "")
+	if tag != "":
+		var t := UiStyle.label(h, tag, 16, e.get("tag_color", UiStyle.DIM if not disabled else UiStyle.FAINT), UiStyle.font(0.25, 1))
+		t.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	b.focus_entered.connect(func():
+		_show_detail(i)
+		if _ready_for_sound:
+			Sfx.ui("ui_move", -10.0))
+	b.mouse_entered.connect(func(): b.grab_focus())
+	var action: Callable = e.get("action", Callable())
+	if action.is_valid():
+		b.pressed.connect(func(): _run(action))
+	return b
+
+
+func _show_detail(i: int) -> void:
+	if i < 0 or i >= _entries.size():
+		_card_icon.set_look("none", UiStyle.AQUA)
+		_card_title.text = ""
+		_card_sub.text = ""
 		_detail.text = ""
+		_show_compare({})
+		return
+	var e: Dictionary = _entries[i]
+	var col: Color = UiStyle.DANGER if e.get("danger", false) else e.get("color", UiStyle.TEXT)
+	_card_icon.visible = e.get("icon", "") != ""
+	_card_icon.set_look(e.get("icon", "none"), col if e.has("color") or e.get("danger", false) else UiStyle.AQUA, e.get("pips", 0))
+	_card_title.text = e.get("title", String(e.text).strip_edges())
+	_card_title.add_theme_color_override("font_color", col)
+	_card_sub.text = String(e.get("subtitle", "")).to_upper()
+	_card_sub.visible = _card_sub.text != ""
+	var desc: String = e.get("desc", "")
+	var bb := desc if e.get("rich", false) else desc.replace("[", "[lb]")
+	var cmp: Dictionary = e.get("compare", {})
+	if not cmp.is_empty():
+		var parts: Array[String] = []
+		for st in STATS:
+			if cmp.has(st) and roundi(cmp[st]) != 0:
+				parts.append("%s %s" % [st, UiStyle.delta_bb(cmp[st])])
+		bb += "\n\n[color=#%s]COMPARED WITH WHAT YOU WEAR[/color]\n%s" % [UiStyle.hex(UiStyle.AQUA),
+			"  ".join(parts) if not parts.is_empty() else "[color=#%s]no change to your stats[/color]" % UiStyle.hex(UiStyle.FAINT)]
+	_detail.text = bb
+	_show_compare(cmp)
+
+
+# --- Header and character column -------------------------------------------------------------
+
+func _refresh_money() -> void:
+	for c in _money.get_children():
+		_money.remove_child(c)
+		c.queue_free()
+	if not footer.is_valid():
+		return
+	var f = footer.call()
+	var items: Array = f if f is Array else [["", str(f)]]
+	for it in items:
+		var h := HBoxContainer.new()
+		h.add_theme_constant_override("separation", 6)
+		if it[0] != "":
+			var col := UiStyle.GOLD if it[0] == "gold" else (UiStyle.AQUA if it[0] in ["shard", "material"] else UiStyle.DIM)
+			h.add_child(UiIcon.make(it[0], col, 22, 0, false))
+		var l := UiStyle.label(h, it[1], 18, UiStyle.TEXT, UiStyle.font(0.3, 1))
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		_money.add_child(h)
+
+
+func _refresh_hero() -> void:
+	_hero_col.visible = hero != null and is_instance_valid(hero)
+	if not _hero_col.visible:
+		return
+	var p := hero.progress
+	_hero_name.text = hero.form.display_name
+	_hero_line.text = "Level %d  ·  %s  ·  %s specialist" % [p.level, Enums.Stage.keys()[hero.form.stage].capitalize(),
+		Enums.WEAPON_TYPE_NAMES[hero.form.specialty]]
+	_hp_bar.max_value = hero.max_hp
+	_hp_bar.value = hero.hp
+	_hp_bar.tooltip_text = "HP %d / %d" % [hero.hp, hero.max_hp]
+	_mp_bar.max_value = hero.caster.max_mp
+	_mp_bar.value = hero.caster.mp
+	# The model: rebuilt only when the form or weapon changes.
+	var key := "%s/%d" % [hero.form.id, hero.weapon_item.uid if hero.weapon_item else -1]
+	if key != _model_key:
+		_model_key = key
+		for c in _model_pivot.get_children():
+			c.queue_free()
+		var m := ModelLibrary.build(hero.form.id, hero.form.color, hero.form.element)
+		_model_pivot.add_child(m)
+		var scale_k := 1.25 / maxf(hero.form.body_height, 0.6)
+		_model_pivot.scale = Vector3.ONE * clampf(scale_k, 0.55, 1.3)
+		if hero.weapon:
+			m.hold(ModelLibrary.weapon_shape(hero.weapon))
+			if hero.moves().get("dual", false):
+				m.hold_off(ModelLibrary.weapon_shape(hero.weapon))
+	_show_compare({})
+
+
+## Your stats, with the focused gear's changes beside them (green up, coral down).
+func _show_compare(cmp: Dictionary) -> void:
+	if hero == null or not is_instance_valid(hero):
+		return
+	var s := hero.stats
+	for st in STATS:
+		var v := hero.weapon_item.atk() if st == "ATK" and hero.weapon_item else 0.0
+		if st != "ATK":
+			v = s.get_stat(GearItem.STAT_SHORT.find(st))
+		var cells: Array = _stat_cells[st]
+		(cells[0] as Label).text = str(roundi(v))
+		var d: float = cmp.get(st, 0.0)
+		var ch: Label = cells[1]
+		ch.text = "" if roundi(d) == 0 else "%+d" % roundi(d)
+		ch.add_theme_color_override("font_color", UiStyle.GAIN if d > 0 else UiStyle.LOSS)
+
+
+# --- Input and the rest ----------------------------------------------------------------------
+
+func _refresh_hints() -> void:
+	if _pad:
+		UiStyle.hints(_hints, [["D-PAD", "Move"], ["A", "Select"], ["B", "Back"], ["START", "Close"]], true)
+	else:
+		UiStyle.hints(_hints, [["↑ ↓", "Move"], ["ENTER", "Select"], ["ESC", "Back"], ["I", "Close"]], false)
 
 
 func _focus_later(b: Button) -> void:
 	if is_instance_valid(b) and b.is_inside_tree() and visible:
 		b.grab_focus()
+	_ready_for_sound = true
 
 
 func _run(action: Callable) -> void:
+	Sfx.ui("ui_confirm", -8.0)
 	var depth := _stack.size()
 	action.call()
 	# Actions that didn't open or close a page just refresh this one.
@@ -178,8 +533,13 @@ func _focused_index() -> int:
 
 
 func _process(delta: float) -> void:
+	if not visible:
+		return
+	if _model_pivot:
+		_model_pivot.rotation.y += delta * 0.45
 	if _status_time > 0.0:
 		_status_time -= delta
+		_status.modulate.a = clampf(_status_time / 0.5, 0.0, 1.0)
 		if _status_time <= 0.0:
 			_status.text = ""
 
@@ -187,7 +547,15 @@ func _process(delta: float) -> void:
 func _input(event: InputEvent) -> void:
 	if not visible:
 		return
+	var was := _pad
+	if event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.5):
+		_pad = true
+	elif event is InputEventKey or event is InputEventMouseButton:
+		_pad = false
+	if was != _pad:
+		_refresh_hints()
 	if event.is_action_pressed("ui_cancel"):
+		Sfx.ui("ui_back", -6.0)
 		back()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed(PlayerInput.action(0, "menu")):

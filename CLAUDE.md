@@ -55,6 +55,16 @@ action RPG without using its IP. The design doc is `docs/gdd/` (start at `docs/g
   jitter, voice limits). Play it from the animation moment it belongs to (foot plant, contact
   frame, swing), never on a timer; new floor materials get a `step_<surface>` sound.
 
+- **The title screen is the main scene** (`scenes/title.tscn`, GDD 15): a live backdrop of the
+  game world with the save's creature, Continue first. New options go in `GameSettings` (and its
+  Options page), new menu sounds through `Sfx.ui`; check with `tools/sh/render.sh screenshot_title`
+  and `tests/smoke_title.gd`. Tools and tests that need the game load `scenes/test_arena.tscn`.
+
+- **In-game UI follows GDD 16** (`UiStyle` palette/fonts/panels, `UiIcon` glyphs): HUD items ranked
+  and kept at the edges, situational ones shown only when they matter; colour never the only
+  signal (rarity pips, signed deltas); gear rows built with `GameMenus.gear_entry` (icon, rarity,
+  comparison with what you wear). Check with `tools/sh/render.sh screenshot_camp <camp|hurt|bag|weapons|shop>`.
+
 ## Saving the user's usage
 - **Recommend a fresh session when it would be cheaper.** In a long session, before starting a new,
   self-contained task (a new enemy, dungeon, weapon family, model pass, docs, a bug that needs no
@@ -76,14 +86,17 @@ action RPG without using its IP. The design doc is `docs/gdd/` (start at `docs/g
 Step-by-step procedures live in `.claude/skills/` (use them): `setup`, `creature-model`,
 `creature-animation`, `enemy-kind`, `weapon-family`, `dungeon`, `field-area`, `sfx`,
 `benchmark`, `verify-and-ship`. Their helper scripts are in `tools/sh/`: `setup.sh` (Godot 4.3, Vulkan, xvfb,
-bpy; `~/.local/shardfall`), `env.sh` (source it: `$GODOT`, `$BPY`), `check.sh [--smoke]`,
+bpy; `~/.local/shardfall`), `env.sh` (source it: `$GODOT`, `$BPY`), `check.sh [--smoke|--full]`,
 `render.sh <tool> [args]` (Vulkan under xvfb), `bench.sh` / `bench_compare.py` (performance), `import.sh`, `rebuild_models.sh`, `glb_tris.py`,
 `shrink_pngs.py`. When a process changes or teaches a lesson, update its skill.
 
 ## Checks
 - Fresh container: `tools/sh/setup.sh`, then `. tools/sh/env.sh`.
 - Unit tests: `tools/sh/check.sh` (`$GODOT --headless --path . --script res://tests/run_tests.gd`)
-- Full bot run: `tools/sh/check.sh --smoke` (several minutes; "Parameter m is null" errors are noise)
+- Bot runs, only when the change needs them ("Parameter m is null" errors are noise):
+  - **Gameplay or menu changes:** `tools/sh/check.sh --smoke` (quick: camp and field, stops once the Spire loads).
+  - **Dungeon, boss, hazard, forge, evolution, save or Hard changes:** `tools/sh/check.sh --full` (whole playthrough).
+  - **Text, docs, tests or tools only:** unit tests alone.
 - Real-renderer screenshots: `tools/sh/render.sh screenshot_field vista out.png` (about a minute
   each; render one or two at a time, they use a lot of memory). Judge visuals with Vulkan only.
 - Performance: `tools/sh/bench.sh [scenarios]` against the budgets in `docs/perf/README.md`. In this
