@@ -55,6 +55,38 @@ func test_leash() -> void:
 	check(not EnemyProfiles.past_leash(EnemyProfiles.of("Sluiceguard"), home, Vector3(50, 0, 0), Vector3(60, 0, 0)), "bosses never leash")
 
 
+
+## A sealed ambush room's enemies never give up: one that walked home, healed and stood guard
+## across the room would keep the gates shut for good (the bot stalled on it in room C).
+func test_sealed_room_enemies_never_leash() -> void:
+	var holder := Node3D.new()
+	TestCase.tree.root.add_child(holder)
+	var spawned: Array[Enemy] = []
+	for seals in [true, false]:
+		var room := AmbushRoom.new()
+		room.seals = seals
+		room.build_geometry = false
+		room.enemy_spawned.connect(func(e): spawned.append(e))
+		holder.add_child(room)
+		room._materialize("Gristlehop", 5, Enums.Variant.NORMAL, Vector3.ZERO)
+	eq(spawned.size(), 2)
+	check(not spawned[0].can_leash, "dropped into a sealed room: no leash")
+	check(spawned[1].can_leash, "a path ambush (no gates) still leashes")
+	# Chased past its leash: the sealed room's one keeps fighting, the other gives up.
+	var player := Combatant.new()
+	player.add_to_group("players")
+	holder.add_child(player)
+	var leash: float = EnemyProfiles.of("Gristlehop").leash
+	player.global_position = Vector3(leash + 6.0, 0, 0)
+	for e in spawned:
+		e._home = Vector3.ZERO
+		e.global_position = Vector3(leash * 0.6, 0, 0)
+		e._physics_process(1.0 / 60.0)
+	check(not spawned[0]._returning, "sealed in: keeps after you")
+	check(spawned[1]._returning, "free to: gives up and walks home")
+	holder.free()
+
+
 func test_attack_tokens() -> void:
 	var player := Combatant.new()
 	var a := _enemy("Gristlehop")

@@ -16,6 +16,10 @@ description: Verify a ShardFall change and ship it - unit tests, full bot run, V
     `tools/sh/check.sh --full`, the whole playthrough, about 10 to 15 minutes.
   - Run either in the background: `tools/sh/check.sh --smoke > /tmp/check.log 2>&1 &`. Run it once, and wait for it with the background job's own completion notice; never attach more than one watcher or leave an open-ended one such as `tail -f` running after it finishes.
   - Every check must PASS. `mesh_get_surface_count ... Parameter "m" is null` errors are known noise.
+  - The bot walking in place prints `stalled at waypoint N, bot at …: <what it is after>; nav …` every
+    20 s, and at the frame limit `timed out …` dumps every room's state and the enemies left. A sealed room
+    with one enemy alive far off while the bot pushes at its gate was a leashed enemy (sealed-room enemies no longer
+    leash). Stalls are often random: run 3 full runs at once to catch one.
 - If a test fails because the design changed on purpose (e.g. part counts after the Blender models), update the test so it checks the new rule, and keep a reason in the test. Never delete a check to get green.
 - New behaviour gets a unit test (`tests/unit/test_stepNN.gd`; every `test_*` method in `tests/unit/*.gd` runs automatically) and, if it is player-facing, a smoke phase in `tests/smoke_arena.gd`.
 

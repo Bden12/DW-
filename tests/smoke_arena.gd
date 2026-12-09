@@ -105,6 +105,11 @@ var _detour := 0.0
 var _item_chase := {}
 var _last_chased := 0
 var unreachable_items := 0
+## Stall report: where the bot stood 20 s ago, and what it is chasing now.
+var _stall_from := Vector3.INF
+var _stall_clock := 0.0
+var _chasing := ""
+var _chasing_at := Vector3.ZERO
 
 # Saltmere Flats (step 15)
 var _field: SaltmereFlats
@@ -529,17 +534,32 @@ func _dungeon_phase(player: PlayerController) -> void:
 	if d.portal and _bag_full(player) and _junk(player) != null:
 		player.progress.inventory.gear.erase(_junk(player))
 	_cycle_weapons(player)
+	_stall_check(player)
 	# Fight anything awake nearby.
 	var nearest := _nearest_enemy(player, 22.0)
 	if nearest:
+		_chasing = "enemy %s at %s" % [nearest.kind, nearest.global_position]
+		_chasing_at = nearest.global_position
 		_fight(player, nearest)
 		return
+	# A sealed room it is in: finish every enemy left, however far across the room (walking on
+	# along the route would only press it against a shut gate).
+	for r in d.rooms:
+		if r.is_sealed() and r.contains(player.global_position):
+			for e in arena.get_tree().get_nodes_in_group(r.group_name()):
+				if not e.is_dead():
+					_chasing = "sealed room %s: %s at %s" % [r.room_id, e.kind, e.global_position]
+					_chasing_at = e.global_position
+					_fight(player, e)
+					return
 	# A path ambush it ran past while it was still dropping in: go back and finish it (they wait,
 	# dormant, until you're close).
 	for t in d.triggers:
 		if t.logic.state == AmbushRoomState.State.SEALED and t.alive() > 0:
 			for e in arena.get_tree().get_nodes_in_group(t.group_name()):
 				if not e.is_dead():
+					_chasing = "ambush %s at %s" % [e.kind, e.global_position]
+					_chasing_at = e.global_position
 					_fight(player, e)
 					return
 	# Then pick up loot lying close by.
@@ -555,6 +575,8 @@ func _dungeon_phase(player: PlayerController) -> void:
 			unreachable_items += 1
 			print("gave up on %s at %s (bot at %s, phase %s)" % [item.loot.get("name", "?"), item.global_position,
 				player.global_position, phase])
+		_chasing = "item %s at %s" % [item.loot.get("name", "?"), item.global_position]
+		_chasing_at = item.global_position
 		_walk_to(player, item.global_position)
 		return
 	if d.portal:
@@ -569,6 +591,8 @@ func _dungeon_phase(player: PlayerController) -> void:
 	if _wp >= _route.size():
 		return
 	var wp: Dictionary = _route[_wp]
+	_chasing = "waypoint %d %s" % [_wp, wp]
+	_chasing_at = wp.at
 	if _flat_dist(player.global_position, wp.at) > 0.8:
 		_walk_to(player, wp.at)
 		return
@@ -610,6 +634,19 @@ func _dungeon_phase(player: PlayerController) -> void:
 			if not _boss_seen or not _boss_seen.is_dead():
 				return
 	_wp += 1
+
+
+## Prints what the bot is after when it has barely moved for 20 s while still short of it
+## (walking in place; standing toe to toe in a fight doesn't count).
+func _stall_check(player: PlayerController) -> void:
+	_stall_clock += _last_delta
+	if _stall_clock < 20.0:
+		return
+	_stall_clock = 0.0
+	var pos := player.global_position
+	if _stall_from != Vector3.INF and _flat_dist(pos, _stall_from) < 2.0 and _flat_dist(pos, _chasing_at) > 4.0:
+		print("stalled at waypoint %d, bot at %s: %s; nav %s" % [_wp, pos, _chasing, _nav])
+	_stall_from = pos
 
 
 func _cycle_weapons(player: PlayerController) -> void:

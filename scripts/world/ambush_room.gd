@@ -137,6 +137,7 @@ func _materialize(kind: String, lv: int, v: int, at: Vector3) -> void:
 	var e := SliceContent.make_enemy(kind)
 	e.setup(kind, lv, v, rng.randi() | 1, mode)
 	e.add_to_group(group_name())
+	e.can_leash = not seals   # shut in with you: no giving up (path ambushes still leash)
 	get_parent().add_child(e)
 	e.global_position = Vector3(at.x, 0.1, at.z)
 	e.summoned.connect(func(add): enemy_spawned.emit(add))

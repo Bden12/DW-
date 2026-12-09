@@ -42,6 +42,10 @@ var profile: Dictionary = {}
 ## Field packs (step 15): while dormant, stroll within this many metres of where they were
 ## placed (0 = stand still). Waking one wakes its pack mates within PACK_LINK metres.
 var wander_radius: float = 0.0
+## False for enemies that drop into a sealed ambush room: the gates are shut, so they never give up
+## the chase (GDD 08 Leash). A leashed one would walk home, heal and stand guard, and the room,
+## still waiting for it, would never open.
+var can_leash: bool = true
 const PACK_LINK := 9.0
 var _home := Vector3.INF
 var _wander_to := Vector3.INF
@@ -243,7 +247,7 @@ func _physics_process(delta: float) -> void:
 		_sentry(delta)
 		move_and_slide()
 		return
-	if _state in [State.MOVE, State.WINDUP] and EnemyProfiles.past_leash(profile, _home, global_position, target.global_position):
+	if can_leash and _state in [State.MOVE, State.WINDUP] and EnemyProfiles.past_leash(profile, _home, global_position, target.global_position):
 		_give_up()
 		move_and_slide()
 		return

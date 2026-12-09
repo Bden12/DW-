@@ -56,7 +56,8 @@ behind by walking slowly.
 **Leash.** Once you are past its leash distance from home, and it has followed you more than half
 that far, it gives up ("..."). It walks home at a brisk pace, heals to full and goes back to
 watching. Hit it on the way back while you're near its home and it turns and fights again.
-Bosses never leash.
+Bosses never leash, and nor does anything shut in a sealed ambush room with you (it would
+stand guard at home, healed, and the room would never open).
 
 **Attack slots.** Only **2 enemies may be winding up a blow** on a player at once, and only 2
 may be shooting. The rest hold a ring around you, sidestepping, until a slot frees up after a
