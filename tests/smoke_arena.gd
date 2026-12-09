@@ -237,11 +237,15 @@ func _process(delta: float) -> bool:
 
 func _on_player_damaged(_w, r) -> void:
 	if phase == "dungeon" and is_instance_valid(_first_dungeon) and not r.get("heal", false):
+		var dmg := float(r.get("damage", 0))
+		if r.get("hazard", false):
+			# Hazards hit for a share of max HP, and the immortal bot's is huge: rescale to the real one.
+			dmg = dmg / arena.player.max_hp * arena.player.stats.hp
 		for room in _first_dungeon.rooms:
 			if room.is_sealed():
-				room_damage[room.room_id] = room_damage.get(room.room_id, 0.0) + float(r.get("damage", 0))
+				room_damage[room.room_id] = room_damage.get(room.room_id, 0.0) + dmg
 				if not r.get("telegraphed", false):
-					room_plain[room.room_id] = room_plain.get(room.room_id, 0.0) + float(r.get("damage", 0))
+					room_plain[room.room_id] = room_plain.get(room.room_id, 0.0) + dmg
 				room_hp[room.room_id] = arena.player.stats.hp
 	took_damage = true
 	_damage_events += 1
