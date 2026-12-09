@@ -5,7 +5,7 @@ extends SceneTree
 ##              takes the bot to Saltmere Flats
 ##   field    — cross Saltmere Flats (step 15): talk to the Scout, fight all four packs, open both
 ##              chests, harvest the three aether blooms, set off the pass ambush, attune the
-##              waystone, enter the Spire's gate
+##              waystone, walk into the gate's door and say yes to entering the Spire
 ##   dungeon  — run the Drowned Spire labyrinth with grid pathfinding: patrols, Ambush A, chest room,
 ##              path ambush, Ambush B, side ambush, the floodgate lever, the hub shrine, Sluiceguard
 ##              (key), treasure dead end, key door, path ambushes, Ambush C, the shortcut lever,
@@ -121,6 +121,9 @@ var field_map_share := 0.0
 var field_outdoor_light := false
 var dungeon_gloom := false
 var field_rebuilt := false
+## The gate's door asked before the Spire, and "yes" put us just inside it.
+var door_prompts := 0
+var entered_by_door := false
 var waystone_out := false
 var waystone_home := false
 var _field_packs_down := 0
@@ -214,6 +217,13 @@ func _process(delta: float) -> bool:
 	if immortal:
 		player.max_hp = 1.0e9
 		player.hp = 1.0e9
+	# Walking into a dungeon door asks first (the game pauses): the bot always says yes.
+	if arena.menu.is_asking():
+		door_prompts += 1
+		arena.menu._list.get_child(0).pressed.emit()
+		entered_by_door = _flat_dist(player.global_position, arena.dungeon.arrival_point()) < 0.5 \
+			and arena.zone == "dungeon" and not arena.menu.is_open()
+		return false
 	match phase:
 		"camp": _camp_phase(player)
 		"field": _field_phase(player)
@@ -392,6 +402,10 @@ func _field_phase(player: PlayerController) -> void:
 		next_phase("dungeon")
 		return
 	var wp: Dictionary = _field_route[_fwp]
+	if wp.get("action", "") == "gate" and arena.zone == "dungeon":
+		# The gate's door asked, the bot said yes, and here we are inside the Spire.
+		_fwp += 1
+		return
 	if _flat_dist(player.global_position, wp.at) > 0.8:
 		_walk_to(player, wp.at)
 		return
@@ -674,9 +688,8 @@ func _walk_to(player: Node3D, p: Vector3) -> void:
 		var f: SaltmereFlats = arena.field
 		var goal := p
 		if d and d.layout and d.layout.bounds().has_point(Vector2(p.x, p.z)):
-			# Heading into the Spire: make for the gate, then step through it.
-			var e := f.layout.center_v(f.layout.find("E")[0])
-			goal = e + Vector3(0, 0, -4) if _flat_dist(pos, e) <= 1.0 or (pos.z < e.z and absf(pos.x - e.x) < 1.5) else e
+			# Heading into the Spire: walk into the gate's door (it asks; the bot says yes).
+			goal = f.gate_door.global_position
 		if not f.contains(goal):
 			target = goal
 		else:
@@ -1345,6 +1358,8 @@ func _report() -> void:
 		"field: outdoor light, spire gloom": field_outdoor_light and dungeon_gloom,
 		"field: fresh on the next trip": field_rebuilt,
 		"portal to the gate waystone, waystone home": waystone_out and waystone_home,
+		"gate: the door asks, yes takes you into the Spire": door_prompts == 1 and entered_by_door,
+		"gate: the void passage sounds as you go through": _heard("void_pass"),
 		"map uncovered step by step": map_grew_gradually,
 		"sounds: weapon hits, crits, blocks, whooshes and kills heard": _heard("hit_slash") and _heard("hit_blunt") and _heard("whoosh") and _heard("kill") and _heard("hurt"),
 		"sounds: footsteps on grass, dirt, stone and wood": _heard("step_grass") and _heard("step_dirt") and _heard("step_stone") and _heard("step_wood"),

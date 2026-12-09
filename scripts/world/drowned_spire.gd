@@ -21,6 +21,8 @@ signal evolve_requested(player: PlayerController)
 signal door_opened
 signal lever_pulled(lever: Lever)
 signal run_started
+## The player stepped into the way out (the scene asks whether to leave).
+signal exit_requested(player: PlayerController)
 signal portal_used(player: PlayerController)
 signal wall_broken
 ## A secret wall fell: which one, and how many of the dungeon's secrets are found now.
@@ -32,7 +34,7 @@ const ID := &"drowned_spire"
 const NAME := "Drowned Spire"
 const ZONE_MIN := 1
 const ZONE_MAX := 15
-## Crossing this line (heading north out of Saltmere Flats) starts the run timer.
+## Being north of this line (you arrive through the field's gate, just inside) starts the run timer.
 const ENTRANCE_Z := 13.0
 
 ## The floor plan. Rooms: A B C (ambushes), D (side ambush), S (Sluiceguard), L (Leviathan),
@@ -151,6 +153,8 @@ var dressing: DungeonDressing
 var hazards: Array[FloorHazard] = []
 ## Minimap shapes: {"rect": Rect2 (x, z, width, depth), "kind": String, "seen": bool}
 var map_rects: Array = []
+## The door in the walled-up mouth: the way back out to the field.
+var exit_door: DungeonDoor
 
 
 func _ready() -> void:
@@ -172,6 +176,9 @@ func _process(delta: float) -> void:
 
 static func make_layout(p_mode: Enums.Mode) -> TileLayout:
 	var l := TileLayout.new(MAP, ORIGIN_COL, BOTTOM_Z, ROOM_CHARS)
+	# The Spire is a place of its own: its mouth is walled, and a door in that wall takes you
+	# back out to the field (the field's gate brings you in). See DungeonDoor.
+	l.open_south = ""
 	if p_mode < Enums.Mode.HARD:
 		l.fill("HW")
 	# Hard-only hazard cells (GDD 14 rule 7): real hazards on Hard and up, plain floor below.
@@ -186,8 +193,17 @@ func _build() -> void:
 		run = DungeonRun.new(ID, mode)
 	layout = make_layout(mode)
 	_build_geometry()
-	var entrance := Interactable.label(self, NAME, Color(0.6, 0.85, 1.0), 3.6, 64)
-	entrance.position = Vector3(0, 3.6, 13.5)
+	exit_door = DungeonDoor.new()
+	exit_door.action_text = "leave the %s" % NAME
+	exit_door.title = "Way out"
+	exit_door.frame_color = DRESSING.trim
+	exit_door.glow_color = Color(1.0, 0.85, 0.6)   # daylight beyond
+	exit_door.height = 3.6
+	exit_door.depth = 2.4
+	exit_door.position = entrance_point() + Vector3(0, 0, 0.4)
+	exit_door.rotation.y = PI   # the doorway stands in the south wall, facing in (north)
+	add_child(exit_door)
+	exit_door.used.connect(func(p): exit_requested.emit(p))
 	var patrol_cells := layout.find("P")
 	for i in patrol_cells.size():
 		_patrol(PATROLS[i % PATROLS.size()], layout.center_v(patrol_cells[i]) + Vector3(0.6 * (i % 2), 0.1, 0))
@@ -294,11 +310,12 @@ func _keep_clear() -> Array[Vector3]:
 	for t in triggers:
 		out.append(t.position)
 	out.append(layout.room_center("L"))
+	out.append(exit_door.position)
 	return out
 
 
-## Floors, merged walls and corner pillars from the text map. (Its entrance opens south onto
-## Saltmere Flats, whose gate meets it at z = 12.5.)
+## Floors, merged walls and corner pillars from the text map. (Its mouth is walled: the way in
+## and out is a door, see exit_door.)
 func _build_geometry() -> void:
 	var room_floor := EnvMaterials.flagstone(DRESSING.room_floor, DRESSING.moss, 0.35)
 	var path_floor := EnvMaterials.flagstone(DRESSING.floor, DRESSING.moss, 0.6)
@@ -686,6 +703,16 @@ func open_portal() -> ReturnPortal:
 func reset_unfinished_rooms() -> void:
 	for r in rooms + triggers + secret_rooms:
 		r.reset()
+
+
+## The middle of the entrance cell (the mouth of the Spire, against its south wall).
+func entrance_point() -> Vector3:
+	return layout.center_v(layout.find("E")[0])
+
+
+## Where you stand on arriving through the field's gate: a step inside, clear of the way out.
+func arrival_point() -> Vector3:
+	return entrance_point() + Vector3(0, 0.1, -4.5)
 
 
 ## Where a knock-out sends you: the last shrine you rested at.

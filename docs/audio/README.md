@@ -66,8 +66,9 @@ godot --headless --path . --script res://tools/export_sfx.gd -- out all # every 
 | `ui_confirm` | a menu pick | soft knock + two crystal notes a fifth apart |
 | `ui_back` | back out of a page | the same glass stepping down a fourth + a breath of air |
 | `ui_start` | press start, Continue, New Game | low struck swell under an open A chord, a falling arpeggio of glass, airy shimmer |
+| `void_pass` | "yes" at a dungeon door: into the dungeon (pitch 1.0), back out (1.12, a touch quieter) | 1.6 s: rising airy inhale + low swell gliding up to the landing at ~1 s, glassy aether sparkles on top, then a soft deep whump, low rumble and a falling breath of air |
 
-22 050 Hz, 16-bit mono, 0.12–0.75 s each (`ui_start` 2.2 s); all 130 streams render in under a second when
+22 050 Hz, 16-bit mono, 0.12–0.75 s each (`ui_start` 2.2 s, `void_pass` 1.6 s); all 135 streams render in under a second when
 the arena loads (`SfxSynth.prewarm`).
 
 ## 3. Playing them

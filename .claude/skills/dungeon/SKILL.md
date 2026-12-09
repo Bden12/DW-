@@ -30,7 +30,10 @@ Model to copy: `scripts/world/drowned_spire.gd`. Design: GDD 09 (Dungeon design,
    - They are roofed over and kept off the map until found; `secret_found` reports the count.
 6. **Map reveal:** cells uncover as you explore (`Minimap.reveal_around`); never reveal early.
 7. **Lighting:** `DUNGEON_LOOK` (the approved look, CLAUDE.md); glow only on aether.
-8. **Hook-up:** the entrance from the region's field gate (waystone), the run timer (`DungeonRun`), records, and Hard-only content (hidden rooms, cracked walls).
+8. **Hook-up:** the dungeon is its own place, built far from its field (never edge to edge):
+   its mouth is walled (`layout.open_south = ""`) with a `DungeonDoor` way out (`exit_door`,
+   `arrival_point()`), and the field gate's `DungeonDoor` asks "Enter …?" (`MenuScreen.ask`)
+   before the scene moves you in (`enter_dungeon` / `leave_dungeon`); the waystone, the run timer (`DungeonRun`), records, and Hard-only content (hidden rooms, cracked walls).
 
 ## Verify
 - Unit tests:

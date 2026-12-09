@@ -54,6 +54,9 @@ var _ready_for_sound := false
 
 const PANEL_RECT := Rect2(110, 48, 1380, 804)
 const STATS := ["ATK", "HP", "MP", "STR", "DEF", "SPI", "WIS", "SPD"]
+## The yes / no question (ask) is a small centred box with no card or character column.
+var _compact := false
+var _rule: Control
 
 
 func _ready() -> void:
@@ -89,7 +92,8 @@ func _ready() -> void:
 	_money.add_theme_constant_override("separation", 18)
 	_money.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	head.add_child(_money)
-	v.add_child(UiStyle.fade_line(1330, Color(UiStyle.AQUA, 0.5)))
+	_rule = UiStyle.fade_line(1330, Color(UiStyle.AQUA, 0.5))
+	v.add_child(_rule)
 	var body := HBoxContainer.new()
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_theme_constant_override("separation", 20)
@@ -258,7 +262,7 @@ func open(title: String, build: Callable, subtitle: String = "") -> void:
 	_panel.modulate.a = 0.0
 	var tw := create_tween().set_parallel(true)
 	tw.tween_property(_panel, "modulate:a", 1.0, 0.16)
-	tw.tween_property(_panel, "position:y", PANEL_RECT.position.y, 0.2).from(PANEL_RECT.position.y + 14.0)\
+	tw.tween_property(_panel, "position:y", _panel_rect().position.y, 0.2).from(_panel_rect().position.y + 14.0)\
 		.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tw.tween_property(_dim, "color:a", 0.62, 0.2).from(0.0)
 	Sfx.ui("ui_confirm", -10.0)
@@ -284,6 +288,8 @@ func back() -> void:
 
 
 func close() -> void:
+	if _compact:
+		_set_compact(false)
 	_stack.clear()
 	hide()
 	hero = null
@@ -292,6 +298,40 @@ func close() -> void:
 		c.queue_free()
 	get_tree().paused = false
 	closed.emit()
+
+
+## A small yes / no question (e.g. "Enter the Drowned Spire?"). The cursor starts on "yes";
+## "no", Esc / B or the menu button just close it.
+func ask(title: String, subtitle: String, yes_text: String, no_text: String, on_yes: Callable) -> void:
+	_set_compact(true)
+	open(title, func(): return [
+		{"text": yes_text, "desc": "", "action": func():
+			close()
+			on_yes.call()},
+		{"text": no_text, "desc": "", "action": func(): close()},
+	], subtitle)
+
+
+## The yes / no question is a small box; every other page uses the full panel.
+func _set_compact(on: bool) -> void:
+	_compact = on
+	var r := _panel_rect()
+	_panel.custom_minimum_size = r.size
+	_panel.size = r.size
+	_panel.position = r.position
+	_card.visible = not on
+	_rule.visible = not on
+	_subtitle.custom_minimum_size = Vector2(560, 0) if on else Vector2(820, 0)
+	_scroll.custom_minimum_size = Vector2(560, 104) if on else Vector2(500, 0)
+
+
+## Where the panel sits (in the 1600 × 900 canvas): the full page, or the small question box.
+func _panel_rect() -> Rect2:
+	return Rect2(490, 330, 620, 0) if _compact else PANEL_RECT
+
+
+func is_asking() -> bool:
+	return visible and _compact
 
 
 ## Shows a short feedback line (e.g. "Not enough gold").

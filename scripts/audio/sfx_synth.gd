@@ -21,6 +21,7 @@ const SOUNDS := {
 	"step_grass": 0.14, "step_dirt": 0.13, "step_stone": 0.16, "step_wood": 0.2,
 	"step_sand": 0.15, "step_water": 0.26, "step_metal": 0.22,
 	"ui_move": 0.14, "ui_confirm": 0.5, "ui_back": 0.3, "ui_start": 2.2,
+	"void_pass": 1.6,
 }
 ## Surfaces footsteps know (step_<surface>).
 const SURFACES := ["grass", "dirt", "stone", "wood", "sand", "water", "metal"]
@@ -153,6 +154,21 @@ static func render(name: String, variant: int = 0) -> PackedFloat32Array:
 			_transient(buf, rng, 0.002, 2600.0, 0.6)
 			_thump(buf, j.call(130.0), 85.0, j.call(0.035), 0.45)
 			_modal(buf, j.call(640.0, 0.1), [1.0, 2.76, 5.4, 8.9], [0.08, 0.05, 0.03, 0.018], [0.28, 0.18, 0.1, 0.05])
+		"void_pass":
+			# Going through a dungeon door: pulled into the void and out the other side. An airy
+			# inhale rising as the void draws you in, a low swell building under it, glassy aether
+			# sparkles on top, then a soft deep whump as you arrive and a breath of air after it.
+			var land: float = j.call(0.98, 0.05)
+			_swell(buf, 0.0, land + 0.1, j.call(0.84, 0.04), j.call(48.0), j.call(96.0), 0.75, 0.55)
+			_swell(buf, 0.0, land + 0.1, j.call(0.86, 0.04), j.call(72.0), j.call(145.0), 0.75, 0.25)
+			_sweep_air(buf, rng, 0.0, land, j.call(300.0), j.call(2600.0), 0.5)
+			for k in 7:
+				var at: float = rng.randf_range(0.15, land - 0.08)
+				var f: float = rng.randf_range(1800.0, 3400.0)
+				_chirp(buf, at, f, f * rng.randf_range(1.2, 1.5), rng.randf_range(0.05, 0.11), 0.07 * (0.4 + at / land))
+			_swell(buf, land, j.call(0.55), 0.04, j.call(90.0), j.call(38.0), 0.06, 1.0)
+			_noise_band(buf, rng, land, j.call(0.18), 0.0, 380.0, 0.35)
+			_sweep_air(buf, rng, land + 0.02, 0.5, j.call(1400.0), j.call(500.0), 0.18)
 		"step_water":
 			_noise_band(buf, rng, 0.0, j.call(0.16), 400.0, 2600.0, 0.55)
 			for k in 3:
@@ -262,6 +278,37 @@ static func _sweep_noise(buf: PackedFloat32Array, rng: RandomNumberGenerator, f_
 		lp2 += a * 0.5 * (lp1 - lp2)
 		var env := pow(sin(u * PI), 1.5) * (1.0 - 0.3 * u)
 		buf[i] += (lp1 - lp2) * env * gain * 3.0
+
+
+## A sine gliding from f0 to f1 under a swell: it rises to its peak at `peak` (share of
+## `length`) and dies away by the end. Weight that builds instead of striking (`_thump`'s
+## opposite); a tiny `peak` makes a soft, rounded blow.
+static func _swell(buf: PackedFloat32Array, start: float, length: float, peak: float, f0: float, f1: float,
+		curve: float, gain: float) -> void:
+	var s := int(start * RATE)
+	var n := maxi(int(length * RATE), 1)
+	var phase := 0.0
+	for i in range(s, mini(s + n, buf.size())):
+		var u := float(i - s) / n
+		phase += TAU * lerpf(f0, f1, pow(u, curve)) / RATE
+		var env := pow(u / peak, 2.0) if u < peak else pow(1.0 - (u - peak) / (1.0 - peak), 1.6)
+		buf[i] += sin(phase) * env * minf(1.0, float(i - s) / 48.0) * gain
+
+
+## Air rushing through a band that glides from f_lo to f_hi over `length` s from `start`,
+## swelling in and out (a long inhale, not a quick swing like `_sweep_noise`).
+static func _sweep_air(buf: PackedFloat32Array, rng: RandomNumberGenerator, start: float, length: float,
+		f_lo: float, f_hi: float, gain: float) -> void:
+	var s := int(start * RATE)
+	var n := maxi(int(length * RATE), 1)
+	var lp1 := 0.0
+	var lp2 := 0.0
+	for i in range(s, mini(s + n, buf.size())):
+		var u := float(i - s) / n
+		var a := _coef(lerpf(f_lo, f_hi, u * u))
+		lp1 += a * (rng.randf_range(-1.0, 1.0) - lp1)
+		lp2 += a * 0.4 * (lp1 - lp2)
+		buf[i] += (lp1 - lp2) * pow(sin(u * PI), 1.2) * pow(u, 0.6) * gain * 3.0
 
 
 ## Sparse random clicks (grains) over a stretch: crunching sand or gravel.

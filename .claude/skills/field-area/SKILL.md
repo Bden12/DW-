@@ -28,7 +28,9 @@ Model to copy: `scripts/world/saltmere_flats.gd` (a subclass of `scripts/world/f
   - `e` event spot
   - `C` the portal home: FieldArea puts a `RealmPortal` (home) there and `arrival_point()` just north of it; the south edge is closed. The camp is a separate area (`FrontierCamp`), never loaded with the field
   - add the region to `TestArena.REGIONS` so the camp's Realm Portal lists it (regions only: dungeons are reached on foot from the field)
-  - `E` the dungeon gate (north edge open)
+  - `E` the dungeon gate: rock closes the north edge; `_gate()` puts a `DungeonDoor` in the cliff
+    there (`gate_door`), which asks before sending you to the dungeon (the dungeon is built far
+    away, never touching the field), plus `return_point()` for coming back out
 
 ## Must have (the homage's field style)
 - **A valley between sculpted hills.** One smooth heightfield, never blocks; rounded shores.
