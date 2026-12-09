@@ -41,7 +41,7 @@ func _build() -> void:
 	var q := QuadMesh.new()
 	q.size = Vector2(width, height)
 	veil.mesh = q
-	veil.material_override = EnvMaterials.flat(Color(0.02, 0.03, 0.05), glow_color, 0.35)
+	veil.material_override = EnvMaterials.flat(Color(0.01, 0.015, 0.025), glow_color, 0.04)
 	veil.position = back + Vector3(0, height * 0.5, 0.05)
 	add_child(veil)
 	var light := OmniLight3D.new()
