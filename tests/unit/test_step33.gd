@@ -264,3 +264,39 @@ func test_telegraph_budget() -> void:
 		EnemyProfiles.drop_token(n)
 	for n in [a, b, c, player]:
 		n.free()
+
+
+func test_status_sounds() -> void:
+	for k in Combatant.STATUS_SFX:
+		check(SfxSynth.SOUNDS.has(Combatant.STATUS_SFX[k]), "%s has its own sound" % Enums.STATUS_NAMES[k])
+	for name in ["status_poison", "status_chill", "status_shock", "status_numb", "status_weaken",
+			"status_exposed", "cleanse", "buff_on"]:
+		var a := SfxSynth.render(name, 0)
+		var b := SfxSynth.render(name, 3)
+		var diff := 0.0
+		for i in a.size():
+			diff += absf(a[i] - b[i])
+		check(diff / a.size() > 0.005, "%s: variants aren't copies" % name)
+	check(Sfx.PRIORITY.has("status") and Sfx.PRIORITY.has("cleanse") and Sfx.PRIORITY.has("buff"),
+		"status sounds have voice priorities")
+
+
+func test_enemy_buffs_show_in_gold() -> void:
+	var e := _enemy("Gristlehop")
+	_root().add_child(e)
+	e._update_buff_look()
+	eq(e._marks_key, "", "no buffs, no marks")
+	e.apply_status(Enums.Status.RALLIED)
+	e.apply_status(Enums.Status.FORTIFIED)
+	e._update_buff_look()
+	check(e._marks_key != "", "buffs build a key")
+	var marks := e.get_node_or_null("BuffMarks")
+	check(marks != null and marks.get_children().filter(func(c): return c is Sprite3D).size() == 2,
+		"a gold mark per buff")
+	check(e._buff_fx.has(Enums.Status.RALLIED), "Rallied gives off gold motes")
+	near(e.modify_incoming(100.0, {}), 100.0, 0.01, "the shell only shows; Fortified cuts damage elsewhere")
+	check(e._shell != null, "a Fortified hit flickers the gold shell")
+	e.statuses.clear_debuffs(true)
+	e._update_buff_look()
+	eq(e._marks_key, "", "buffs gone, marks gone")
+	e.free()

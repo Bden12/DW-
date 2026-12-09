@@ -125,6 +125,7 @@ func apply_status(kind: Enums.Status, hit_damage: float = 0.0, add_stack: bool =
 		return ""
 	var c := StatusEffects.cfg(kind)
 	var res := stats.get_res(c.get("res", Enums.Element.NEUTRAL))
+	var before := statuses.stacks(kind)
 	var ev := statuses.apply(kind, hit_damage, res, add_stack)
 	var buff := StatusEffects.is_buff(kind)
 	# Red: a debuff (danger). A buff: blue on a player, gold on an enemy.
@@ -139,13 +140,34 @@ func apply_status(kind: Enums.Status, hit_damage: float = 0.0, add_stack: bool =
 			_on_jolt(float(c.jolt))
 		"numb":
 			popup_text("Numb", Color(0.7, 0.9, 1.0))
-			if is_inside_tree():
-				Sfx.play("status_on", global_position + Vector3(0, 1.0, 0), -6.0, 0.8, team == 0)
+			_status_sound(Enums.Status.NUMB, -6.0)
 		"applied":
 			popup_text(Enums.STATUS_NAMES[kind], col)
-			if is_inside_tree():
-				Sfx.play("status_on", global_position + Vector3(0, 1.0, 0), -8.0, 1.15 if buff else 1.0, team == 0)
+			_status_sound(kind, -8.0)
+		"stacked":
+			if statuses.stacks(kind) > before:   # a new stack (not a refresh) is heard too
+				_status_sound(kind, -11.0)
 	return ev
+
+
+## Each debuff's own sound as it takes hold (SfxSynth); the rest use the generic one.
+const STATUS_SFX := {
+	Enums.Status.POISON: "status_poison", Enums.Status.CHILL: "status_chill",
+	Enums.Status.NUMB: "status_numb", Enums.Status.BIND: "status_numb",
+	Enums.Status.SHOCK: "status_shock", Enums.Status.WEAKEN: "status_weaken",
+	Enums.Status.EXPOSED: "status_exposed",
+}
+
+
+## The sound of a status taking hold: an enemy's buff shimmers; a debuff has its own sound.
+func _status_sound(kind: Enums.Status, volume_db: float) -> void:
+	if not is_inside_tree():
+		return
+	var at := global_position + Vector3(0, 1.0, 0)
+	if StatusEffects.is_buff(kind):
+		Sfx.play("buff_on" if team != 0 else "status_on", at, volume_db - 2.0, size_pitch() if team != 0 else 1.15)
+	else:
+		Sfx.play(STATUS_SFX.get(kind, "status_on"), at, volume_db + 2.0, 1.0, team == 0)
 
 
 ## Shock at full stacks: a short stagger (the player's swing is interrupted; an enemy reels).

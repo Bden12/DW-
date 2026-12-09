@@ -33,12 +33,15 @@ func _initialize() -> void:
 	arena.use_save = false   # never touch the player's save
 	arena.forced_field_events = [&"meteor", &"elite", &"rockslide", &"traveler"]
 	root.add_child(arena)
-	# The camp is its own area: go through the Realm Portal so the region (field + Spire) is loaded.
-	arena.travel_to_region(arena.player, SaltmereFlats.ID)
 
 
 func _process(_delta: float) -> bool:
 	frames += 1
+	if frames == 1:
+		# The camp is its own area: go through the Realm Portal so the region (field + Spire) is
+		# loaded. On the first frame, once the arena's _ready has built its menus.
+		arena.travel_to_region(arena.player, SaltmereFlats.ID)
+		return false
 	var player: PlayerController = arena.player
 	player.hp = player.max_hp
 	var f: SaltmereFlats = arena.field

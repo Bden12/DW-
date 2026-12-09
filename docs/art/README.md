@@ -53,6 +53,7 @@ Derived materials:
 | Red `#FF140D` | **Danger**: an enemy attack is about to land here | AttackTelegraph circles and lines |
 | Blue `#598CFF` | **Safe or friendly**: buffs, wards, safe tiles | Hexlantern ward, Leviathan safe tiles |
 | Violet `#994DFF` | Summon or spawn incoming | spawn telegraphs |
+| Buff gold `#FFD159` | **An enemy's buff** (good for them): Rallied, Fortified, Hastened | glyphs over its head, motes, the Fortified shell (`Enemy.BUFF_GOLD`) |
 | Rare blue `#598CFF` · Elite gold `#FFCC33` · Super Elite crimson `#80051A` | Enemy variant tint, aura and nameplate | `Enemy.VARIANT_COLORS` |
 | White, blue, purple, orange, red | Loot rarity: Common, Rare, Epic, Legendary, Mythic | `LootFactory.RARITY_COLORS` |
 

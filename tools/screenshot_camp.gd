@@ -174,6 +174,10 @@ func _process(_delta: float) -> bool:
 		if chill:
 			chill.advance(1.2)
 		FieldEffect.place(arena, foe, foe.global_position, Enums.Status.RALLIED, 2.5)
+		# Its buffs in gold over its head (its physics is off, so draw them here).
+		foe.apply_status(Enums.Status.RALLIED)
+		foe.apply_status(Enums.Status.HASTENED)
+		foe._update_buff_look()
 	if frames == 54 and view == "hurt":
 		arena.player.hp = int(arena.player.max_hp * 0.2)
 	if frames == 40 and view == "weapons":
