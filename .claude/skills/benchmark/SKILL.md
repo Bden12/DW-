@@ -1,6 +1,6 @@
 ---
 name: benchmark
-description: Measure ShardFall's performance with the benchmark tool (tools/benchmark.gd) - frame times, 1% lows, GPU time, draw calls, objects and triangles per scenario (camp, meadow, vista, crowd, dungeon, boss), feature cost toggles (SSAO, MSAA, glow, fog, shadows, 3D scale), comparing reports, and the budgets in docs/perf. Use for "how does it run", before/after a change that adds geometry, enemies, lights, foliage, shaders or post effects, or to find what makes a scene slow.
+description: Measure ShardFall's performance with the benchmark tool (tools/benchmark.gd) - frame times, 1% lows, GPU time, draw calls, objects and triangles per scenario (camp, meadow, vista, crowd, flock, dungeon, boss), feature cost toggles (SSAO, MSAA, glow, fog, shadows, 3D scale), comparing reports, and the budgets in docs/perf. Use for "how does it run", before/after a change that adds geometry, enemies, lights, foliage, shaders or post effects, or to find what makes a scene slow.
 ---
 
 # Performance benchmark
@@ -24,6 +24,7 @@ tools/sh/bench.sh crowd,dungeon out=/tmp/after.json   # just the scenarios the c
   - `meadow` (a field pack nearby)
   - `vista` (the widest field view: the most grass and terrain)
   - `crowd` (12 extra enemies awake and fighting)
+  - `flock` (a Gullrake flock of 7 and a Brinecrab, awake: many cheap bodies at once; step 39)
   - `dungeon` (a sealed ambush room)
   - `boss` (the boss arena)
 - Each scenario: teleport, settle, warm up (`warmup=`, default 30 here), then sample `frames=` frames (default 120 here, 600 on a real machine) while the camera circles the player once.

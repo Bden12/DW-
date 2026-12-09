@@ -90,6 +90,11 @@ static func enemy_clips(id: StringName) -> Array:
 		&"reedlash":
 			c = [["lash", [[0.0, "rl_lash", 0.85 / EnemyMoves.CONTACT["rl_lash"]]], []],
 				["thorns", [[0.0, "rl_throw", 0.7]], []], ["sprout", [[0.0, "rl_sprout", 0.55]], []]]
+		&"brinecrab_sentinel":
+			c = [["snip", [[0.0, "bc_ready", 0.6], [0.6, "bc_snip", 0.4]], []], ["block", [[0.0, "bc_block", 0.3]], []],
+				["slam", [[0.0, "bc_slam", 0.95 / EnemyMoves.CONTACT["bc_slam"]]], []], ["stuck", [[0.0, "bc_stuck", 1.5]], []]]
+		&"gullrake":
+			c = [["rake", [[0.0, "gr_rear", 0.7], [0.7, "gr_rake", 0.6]], [[0.7, 13.0], [1.3, 0.0]]], ["land", [[0.0, "gr_land", 0.8]], []]]
 		&"spire_leviathan":
 			c = [["sweep", [[0.0, "lev_sweep", 1.2 / EnemyMoves.CONTACT["lev_sweep"]]], []]]
 	var out := []

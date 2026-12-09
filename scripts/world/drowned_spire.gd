@@ -95,7 +95,7 @@ const SECRETS := {"Y": "n", "X": "g", "V": "T", "W": "H"}
 const SECRET_MARKS := "WXYV"
 ## The Trial of the Tide: clear it in this many seconds for the rich chest.
 const TRIAL_TIME := 50.0
-const PATROLS := ["Mirebulb", "Gristlehop", "Gristlehop"]
+const PATROLS := ["Brinecrab Sentinel", "Gristlehop", "Gristlehop"]   # a sentinel on the first beat (step 39)
 ## Room L and room H's centers (the layout test checks these match MAP).
 const BOSS_CENTER := Vector3(-2.5, 0, -162.5)
 const BOSS_SIZE := Vector2(30, 30)

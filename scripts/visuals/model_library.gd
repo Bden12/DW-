@@ -24,7 +24,7 @@ const ELEMENT_PALETTE := {
 ## Every creature with a stand-in recipe.
 const IDS: Array[StringName] = [&"cindrel", &"pyrefang", &"magmaul", &"gristlehop", &"mirebulb",
 	&"rustcarapace", &"stormwing", &"hexlantern", &"sluiceguard", &"spire_leviathan", &"warcaller",
-	&"siltmaw", &"reedlash"]
+	&"siltmaw", &"reedlash", &"brinecrab_sentinel", &"gullrake"]
 
 static var _unit := {}
 
@@ -766,6 +766,72 @@ func _r_reedlash() -> void:
 		for k in 3:   # thorns down the whip
 			part(p, "tip", Vector3(0.03, 0.08, 0.03), Vector3((0.3 + k * 0.15) * s, -0.1 - k * 0.2, -0.05), claw, Vector3(-60, 0, 0))
 		hand(p, Vector3(0.62 * s, -0.66, -0.2), s))
+
+
+## Brinecrab Sentinel — water guard brute (step 39): a tall barnacled crab on six legs, eyes on
+## stalks, mouthparts under a brow ridge; its right claw is a huge flat crusher held up in front
+## of it like a shield, its left a small snipping pincer.
+func _r_brinecrab_sentinel() -> void:
+	for z in [-0.4, 0.0, 0.4]:
+		for side in [1.0, -1.0]:
+			var p := pivot(model, Vector3(0.55 * side, 0.6, z))
+			part(p, "pill", Vector3(0.16, 0.44, 0.16), Vector3(0.2 * side, 0.08, 0), dark, Vector3(0, 0, 60 * side))
+			part(p, "ball", Vector3(0.15, 0.15, 0.15), Vector3(0.38 * side, 0.18, 0), accent)
+			part(p, "pill", Vector3(0.12, 0.7, 0.12), Vector3(0.46 * side, -0.2, 0), dark, Vector3(0, 0, -12 * side))
+			part(p, "tip", Vector3(0.08, 0.14, 0.08), Vector3(0.52 * side, -0.55, 0), claw, Vector3(180, 0, 0))
+			model.legs.append(p)
+	var h := hips_at(0.8)
+	part(h, "ball", Vector3(1.4, 0.7, 1.2), Vector3(0, 0.1, 0.05), main)                    # carapace
+	part(h, "ball", Vector3(1.1, 0.35, 0.95), Vector3(0, -0.15, 0.05), belly)
+	part(h, "cyl", Vector3(1.42, 0.06, 1.22), Vector3(0, 0.05, 0.05), accent)               # rim
+	for v in [Vector3(0.35, 0.4, 0.2), Vector3(-0.4, 0.38, 0.1), Vector3(0.1, 0.45, 0.35), Vector3(-0.15, 0.42, -0.1)]:
+		part(h, "ball", Vector3(0.14, 0.12, 0.14), v, sclera)                              # barnacles
+	var hd := pivot(h, Vector3(0, 0.12, -0.55), "Head")
+	model.head = hd
+	part(hd, "ball", Vector3(0.55, 0.3, 0.3), Vector3(0, 0, -0.05), main)
+	part(hd, "ball", Vector3(0.6, 0.1, 0.25), Vector3(0, 0.12, -0.08), accent)              # brow
+	pair(hd, "pill", Vector3(0.05, 0.3, 0.05), Vector3(0.13, 0.25, -0.1), dark, Vector3(-10, 0, -15))   # eyestalks
+	eyes(hd, 0.06, Vector3(0.16, 0.42, -0.12), Vector3(0.5, 0.05, -1.0), 0.35, accent)
+	pair(hd, "tip", Vector3(0.05, 0.14, 0.05), Vector3(0.07, -0.14, -0.18), claw, Vector3(-150, 0, 10))  # mouthparts
+	limbs(h, Vector3(0.55, 0.05, -0.45), "arms", func(p: Node3D, s: float):
+		if s > 0.0:   # the big claw, held up in front like a shield
+			part(p, "pill", Vector3(0.22, 0.45, 0.22), Vector3(-0.12, 0.05, -0.2), main, Vector3(-60, 0, 30))
+			part(p, "ball", Vector3(0.9, 0.75, 0.32), Vector3(-0.4, 0.35, -0.45), accent, Vector3(0, 0, 10))
+			part(p, "tip", Vector3(0.22, 0.5, 0.18), Vector3(-0.62, 0.82, -0.45), accent, Vector3(0, 0, 25))
+			part(p, "tip", Vector3(0.16, 0.38, 0.14), Vector3(-0.2, 0.78, -0.47), accent, Vector3(0, 0, -15))
+			hand(p, Vector3(-0.4, 0.35, -0.45), s)
+		else:         # the small snipping claw
+			part(p, "pill", Vector3(0.14, 0.4, 0.14), Vector3(0, -0.05, -0.18), main, Vector3(-70, 0, 0))
+			part(p, "ball", Vector3(0.2, 0.17, 0.24), Vector3(0, -0.08, -0.38), accent)
+			part(p, "tip", Vector3(0.08, 0.22, 0.08), Vector3(0.03, -0.05, -0.55), accent, Vector3(-95, 0, 0))
+			part(p, "tip", Vector3(0.06, 0.18, 0.06), Vector3(-0.03, -0.13, -0.52), accent, Vector3(-80, 0, 0))
+			hand(p, Vector3(0, -0.08, -0.4), s))
+
+
+## Gullrake — swarm flyer (step 39): a lean raptor-gull, pale with a dark cap and wingtips, a long
+## hooked bill, and its namesake: three long raking talons on each foot, hung forward to strike.
+func _r_gullrake() -> void:
+	model.flyer = true
+	var h := hips_at(0.55)
+	part(h, "ball", Vector3(0.34, 0.3, 0.6), Vector3.ZERO, main)
+	part(h, "ball", Vector3(0.26, 0.2, 0.4), Vector3(0, -0.07, -0.08), belly)
+	limbs(h, Vector3(0.08, -0.14, -0.02), "arms", func(p: Node3D, s: float):   # rake feet
+		part(p, "pill", Vector3(0.04, 0.16, 0.04), Vector3(0, -0.07, 0), accent)
+		for k in 3:
+			part(p, "tip", Vector3(0.025, 0.16, 0.025), Vector3((k - 1) * 0.03 * s, -0.17, -0.05), claw, Vector3(-120, (k - 1) * 12.0, 0))
+		hand(p, Vector3(0, -0.17, -0.05), s))
+	var hd := pivot(h, Vector3(0, 0.1, -0.32), "Head")
+	model.head = hd
+	part(hd, "ball", Vector3(0.22, 0.2, 0.24), Vector3(0, 0, -0.03), main)
+	part(hd, "ball", Vector3(0.23, 0.09, 0.2), Vector3(0, 0.07, -0.02), dark)                # cap
+	part(hd, "tip", Vector3(0.07, 0.26, 0.07), Vector3(0, -0.01, -0.24), accent, Vector3(-95, 0, 0))   # bill
+	eyes(hd, 0.03, Vector3(0.075, 0.03, -0.1), Vector3(0.7, 0.05, -0.7), 0.45, dark)
+	limbs(h, Vector3(0.14, 0.06, -0.02), "wings", func(p: Node3D, s: float):
+		part(p, "ball", Vector3(0.62, 0.04, 0.22), Vector3(0.3 * s, 0, 0.02), main)
+		part(p, "ball", Vector3(0.3, 0.035, 0.16), Vector3(0.62 * s, 0, 0.08), dark, Vector3(0, 20 * s, 0)))
+	var t0 := pivot(h, Vector3(0, 0.02, 0.28))
+	part(t0, "ball", Vector3(0.18, 0.03, 0.26), Vector3(0, 0, 0.12), main)
+	model.tail.assign([t0])
 
 
 ## Sluiceguard — water mini-boss: an armoured gate-keeper with a sluice-gate shield and anchor mace.

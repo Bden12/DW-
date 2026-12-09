@@ -77,10 +77,10 @@ const TOP_Z := 315.0
 const WARBAND := 0
 const PACKS := [
 	["Gristlehop", "Gristlehop", "Rustcarapace", "Stormwing"],
-	["Stormwing", "Rustcarapace", "Gristlehop"],
+	["Gullrake", "Gullrake", "Gullrake", "Gullrake", "Gullrake"],   # a flock by the chasm bridge (step 39)
 	["Mirebulb", "Stormwing"],
 	["Reedlash", "Reedlash", "Mirebulb"],   # the marsh: rooted reeds lash at the crossing (step 38)
-	["Gristlehop", "Gristlehop"],
+	["Brinecrab Sentinel", "Gristlehop"],   # the south pocket's guard (step 39)
 	["Mirebulb", "Gristlehop"],
 ]
 ## The trip zone by the lake (z): what comes out of the ground when you step on it.

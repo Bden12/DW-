@@ -20,6 +20,10 @@ extends RefCounted
 ##   support   hides behind its allies from you, blinks away when you reach it
 ##   burrow    under the ground as a ripple, surfaces under you, bites, sinks again (Siltmaw)
 ##   rooted    never moves, turns slowly; thorns and a lash, all in front (Reedlash)
+##   guard     a slow-turning brute whose big claw guards its front (blows from there are
+##             blocked); it plants itself in reach and snips (Brinecrab Sentinel)
+##   flock     a swarm flyer weaving round you with its flock, in and out of reach; one at a
+##             time peels off and rakes down a line (Gullrake)
 ##   command   a commander (GDD 17 C): keeps behind its squad's middle, gives orders (Squad),
 ##             plants banners and throws sigils; steps in to fight when you reach it
 ## Attacks: the basic attack and the special, each with its wind-up (the readable tell), its
@@ -121,6 +125,25 @@ const DATA := {
 		"bolt_cd": 2.6, "thorns": 3, "thorn_spread": 16.0, "thorn_arc": 70.0, "thorn_time": 0.7,
 		"special": "lash", "special_range": [0.0, 4.2], "special_cd": [3.5, 5.0], "tell": 0.85,
 		"lash_radius": 4.2, "lash_angle": 110.0, "recover": 0.9},
+	# Step 39 (GDD 17 F). The guard brute: its big claw blocks every blow and shot from its front
+	# guard_arc degrees (they do guard_mult; spells get through), so you go round it: it turns
+	# slowly. Its basic blow is a snip with the small claw. Its slam lifts the big claw (its front
+	# is open all through the tell, a red circle slam_ahead m in front), brings it down (slam_mult,
+	# blockable, and a parry stuns it), and leaves the claw stuck in the ground for open_time s.
+	"Brinecrab Sentinel": {"pattern": "guard", "sight": 8.0, "cone": 120.0, "hearing": 6.0, "notice": 0.6,
+		"leash": 12.0, "turn": 1.6, "reach": 2.0, "windup": 0.6, "recover": 0.8,
+		"guard_arc": 120.0, "guard_mult": 0.2,
+		"special": "slam", "special_range": [0.0, 3.4], "special_cd": [4.5, 6.5], "tell": 0.95,
+		"slam_ahead": 1.9, "slam_radius": 1.7, "slam_mult": 1.7, "open_time": 1.5},
+	# The swarm flyer: a flock weaves round you at `orbit` (± weave m, so some are always in a
+	# sweep's reach), keeping apart from its mates. One at a time (flock_range) peels off and
+	# rakes: a red line through you for the tell, a swoop down it (rake_speed, blockable; a parry
+	# stuns it), then it lands for land_time s, the punish, and rejoins the flock.
+	"Gullrake": {"pattern": "flock", "sight": 12.0, "cone": 360.0, "hearing": 6.0, "notice": 0.3,
+		"leash": 20.0, "turn": 9.0, "orbit": 3.4, "weave": 1.1, "space": 1.3, "no_squad": true,
+		"special": "rake", "special_range": [2.0, 9.0], "special_cd": [2.5, 4.0], "tell": 0.7,
+		"flock_range": 14.0, "rake_speed": 13.0, "rake_mult": 0.9, "land_time": 0.8,
+		"first_rake": [0.3, 0.8]},
 	"Sluiceguard": {"pattern": "brute", "sight": 10.0, "cone": 140.0, "hearing": 8.0, "notice": 0.5,
 		"leash": 0.0, "turn": 3.0, "ring": 4.0,
 		"reach": 2.4, "windup": 0.6, "recover": 0.8,

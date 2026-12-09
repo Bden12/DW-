@@ -437,8 +437,8 @@ it** and **2–3 returning** from earlier regions in the region's affinity colou
 | Hexlantern (built) | support | Dark | ward, tether | with packs |
 | **Warcaller** | commander | Ground | banner, Torpor sigil, orders | leads warbands |
 | **Siltmaw** (built) | emerger | Ground | travels under the sand as a moving ripple, bursts up under you, bites, sinks again | burrow |
-| **Brinecrab Sentinel** | brute / guard | Water | big front claw guards from the front (blocks your blows like you do), slams and opens up; hit it from the side or parry its slam | patrols, guards doors |
-| **Gullrake** | swarm flyer | Neutral | flocks of 5–7 weak divers that peel off one at a time | drop-in, swarm-out from cliff nests |
+| **Brinecrab Sentinel** (built) | brute / guard | Water | big front claw guards from the front (blocks your blows like you do), slams and opens up; hit it from the side or parry its slam | patrols, guards doors |
+| **Gullrake** (built) | swarm flyer | Neutral | flocks of 5–7 weak divers that peel off one at a time | drop-in, swarm-out from cliff nests |
 | **Tidepot** | mimic | Water | a barnacled urn in branches and nooks; unfolds, sprays a water jet line | unfold |
 | **Reedlash** (built) | ranged plant | Water | rooted reed clump in the marsh that lashes in a cone and throws thorns; can't move, so you go round | burrow (sprouts from the reeds) |
 
@@ -484,6 +484,52 @@ it** and **2–3 returning** from earlier regions in the region's affinity colou
   treasure trap) wait for step 41.
 - Filmstrips: [`enemy_siltmaw.png`](../art/anim/enemy_siltmaw.png),
   [`enemy_reedlash.png`](../art/anim/enemy_reedlash.png). Tests: `tests/unit/test_step38.gd`.
+
+### As built (step 39)
+![Brinecrab Sentinel and Gullrake](../art/sheets/brinecrab_sentinel.png)
+
+*The Brinecrab Sentinel's model sheet; the Gullrake's is
+[`sheets/gullrake.png`](../art/sheets/gullrake.png).*
+
+- **Brinecrab Sentinel** (guard brute, Water; pattern `guard`). Its huge right claw is held up in
+  front like a shield: **every blow and shot from its front 120° is blocked** (`Enemy.claw_guards`,
+  checked in `PlayerController.weapon_strike`): 0.2× damage, never a crit, no status, no stun, a
+  clank and a blue spark, and the claw jolts (`bc_block`). Spells get through. It turns slowly
+  (turn 1.6), so the answer is to go round it; it walks where it faces, plants itself in reach
+  (2.0 m) and snips with its small claw (`bc_ready` held 0.6 s → `bc_snip`, blockable). Its
+  **slam** (within 3.4 m, you in front, every 4.5–6.5 s): the big claw rears back (its front is
+  open all through the tell) while a red circle (1.7 m, 1.9 m in front) fills for 0.95 s, then it
+  comes down (`bc_slam`): 1.7× strength, **blockable, and a parry stuns it**. The claw sticks in the
+  ground for 1.5 s (`bc_stuck`: it tugs twice and wrenches it free), its front open: the punish.
+  Stunned or emerging, it can't guard either. Collision 0.9, hit 1.05, height 1.9; ×1.3 rewards.
+- **Gullrake** (swarm flyer, Neutral; pattern `flock`; joins no squad). Weak (32 HP at level 1)
+  and fast; it hovers like the Stormwing. A flock weaves round you at 3.4 ± 1.1 m, each on its own
+  beat (so some are always in a sweep's reach), turning back now and then and keeping 1.3 m from
+  its mates. **One at a time** peels off (`Enemy.flock_busy`: no mate within 14 m is raking) and
+  **rakes**: it rears up with its talons forward (`gr_rear`) while a red line through you fills for
+  0.7 s, swoops low down it at 13 m/s (`gr_rake`, 0.9× strength, blockable; a parry stuns it), and
+  lands for 0.8 s (`gr_land`, the punish) before it flies back up to the flock. A woken flock
+  sends its first in 0.3–0.8 s (`first_rake`). Collision 0.42, hit 0.55 (its wings).
+- **Models** (Blender): Brinecrab Sentinel 14.8k triangles (a barnacled carapace with glowing
+  gill slits and rim spikes, six stocky legs, eyes on stalks over a brow and mandibles; the crusher
+  claw is the silhouette: a palm as wide as the body with growth ridges, barnacles and brine pores,
+  two toothed fingers; a small pincer on the left); Gullrake 5.2k (kept small for flocks: a lean
+  pale gull with a dark cap and wingtips, a hooked bill, three long raking talons per foot). The
+  crab walks (six legs); the gull flies.
+- **Where they are:** a flock of five Gullrakes by the chasm bridge (Saltmere's second pack), a
+  Brinecrab and a Gristlehop in the south pocket, and a Brinecrab on the Spire's first patrol beat.
+  The full recipes (the Swarm with a Hexlantern on the bridge, Brinecrabs on doors) wait for step 41.
+- **Frame rate:** the benchmark has a `flock` scenario (the meadow plus seven Gullrakes and a
+  Brinecrab, all awake): 3,205 draw calls and 1.58M triangles against the crowd budget of 3,500 and
+  1.6M ([perf README](../perf/README.md)). It fits, but a hovering flyer costs about twice a
+  walker's draw calls (its shadow falls across more cascades), so a flock is the most a fight should
+  hold of them.
+- **Open for step 41:** the bot clears the flock with its sweeps before the first rake lands (0
+  rakes in the full and quick runs; with a player standing still they rake about every 2 s), and its
+  claw caught 4–7 of the bot's blows. Tune the flock's HP and how soon it rakes when the encounters
+  are rebalanced.
+- Filmstrips: [`enemy_brinecrab_sentinel.png`](../art/anim/enemy_brinecrab_sentinel.png),
+  [`enemy_gullrake.png`](../art/anim/enemy_gullrake.png). Tests: `tests/unit/test_step39.gd`.
 
 ### Region 2: a swamp (Dark, Venom), the next dungeon in the backlog
 Sketch only; it's designed in full with the dungeon. Returning: **Mirebulb** and **Hexlantern**,
@@ -533,7 +579,7 @@ phase 1 numbering.
 | **36** ✓ | **Emergence** (D), built ([above](#as-built-step-36)): `SpawnStyle` (burrow, rise, hatch, unfold, swarm-out), trip-zone marker, burrow ambush field event, mid-fight reinforcements, the Warcaller's horn | New enemies in step 38 depend on it; the commander's horn uses it | enemy-kind, field-area, dungeon |
 | **37** ✓ | **Attack-pattern pass** (E), built ([above](#as-built-step-37)) on the existing five: strings, one new move each, pack combos | Makes the existing cast interesting before adding more; the new kinds are built to the same standard | enemy-kind, creature-animation |
 | **38** ✓ | **Siltmaw** and **Reedlash** (burrow and rooted plant), built ([above](#as-built-step-38)) | Show off emergence | creature-model, enemy-kind |
-| **39** | **Brinecrab Sentinel** and **Gullrake** (guard brute and swarm) | Fill the brute and swarm roles; swarms stress performance, so check the frame rate | creature-model, enemy-kind |
+| **39** ✓ | **Brinecrab Sentinel** and **Gullrake** (guard brute and swarm), built ([above](#as-built-step-39)) | Fill the brute and swarm roles; swarms stress performance, so check the frame rate | creature-model, enemy-kind |
 | **40** | **Tidepot** (mimic) | Small; rewards attention in secrets and branches | creature-model, enemy-kind, dungeon |
 | **41** | **Encounter recipes** (G) and a rebalance of Saltmere and the Spire with the full 11-kind cast; bot route and smoke run updated | Turns the parts into fights; ends region 1 | field-area, dungeon, verify-and-ship |
 | **42+** | **Region 2**: swamp field area, swamp dungeon (spore traps, toxic pools, roots), its 9 new kinds and commander, mini-boss and boss | Uses every Phase 2 system; one kind or system per session | all |

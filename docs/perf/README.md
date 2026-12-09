@@ -14,6 +14,7 @@ the player once.
 | meadow | the field's south bank, a pack nearby |
 | vista | the widest field view (camera 48 m back): the most terrain and grass on screen |
 | crowd | the meadow plus 12 extra enemies, all awake and fighting |
+| flock | the meadow plus a Gullrake flock (7) and a Brinecrab Sentinel, all awake (step 39) |
 | dungeon | Ambush room B, sealed, its wave in |
 | boss | the boss arena, sealed, the boss awake |
 
@@ -37,7 +38,7 @@ the skill, step 4).
 |---|---|---|
 | camp, meadow, vista | 2,000 | 1.2M |
 | dungeon, boss | 2,500 | 1.4M |
-| crowd | 3,500 | 1.6M |
+| crowd, flock | 3,500 | 1.6M |
 
 Timing targets on real hardware (to be confirmed with the first measurements):
 - 60 fps (16.7 ms) with a 1% low above 45 fps on a mid-range desktop GPU at 1080p;
@@ -82,3 +83,18 @@ nodes.
 None yet. Run on a real machine:
 `godot --path . --script res://tools/benchmark.gd -- all out=/full/path/bench.json`
 Then add a row here with the GPU, resolution, settings and the fps avg / 1% low per scenario.
+
+## Step 39: the flock scenario (2026-12-09)
+Same machine and settings as the baseline, 60 frames each. The benchmark now goes through the
+Realm Portal before the field scenarios: since the camp became a hub of its own, `meadow`,
+`crowd` and the rest had been measuring the camp side with no field loaded.
+
+| Scenario | Draw calls avg | Triangles avg |
+|---|---|---|
+| meadow | 1,140 | 1,096k |
+| crowd | 2,375 | 1,450k |
+| flock | 3,205 | 1,583k |
+
+The flock's eight bodies add about 2,060 draw calls to the meadow (about 260 each), the crowd's
+twelve about 1,235 (about 103 each): hovering flyers cast their shadows across more cascades.
+Within budget, but a fight shouldn't hold more than one flock.

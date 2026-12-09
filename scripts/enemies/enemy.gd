@@ -118,6 +118,15 @@ var _sink_tw: Tween
 var _model_rest := Vector3.INF    # the model's resting place (a sink moves it down)
 ## Surfacings (the bot run reports them).
 static var surfacings := 0
+## Step 39: the Brinecrab's claw guard and the Gullrake's flock.
+var _open_t := 0.0                # the claw is stuck in the ground after a slam: its front is open
+var _claw_up := false             # the claw is raised for a slam: its front is open
+var raking := false               # this Gullrake is the one peeling off (its flock waits)
+var _mates: Array = []            # its flock mates close by (refreshed now and then)
+var _mates_t := 0.0
+## Blows the claw blocked and rakes (the bot run reports them).
+static var claw_blocks := 0
+static var rakes := 0
 
 
 ## kind is a key in SliceContent.ENEMIES. seed 0 = random.
@@ -190,7 +199,7 @@ func setup(p_kind: String, p_level: int, p_variant: Enums.Variant, seed_value: i
 
 ## A flyer hovers above its shadow (a ranged kind that circles you in the air, not a rooted plant).
 func _flyer() -> bool:
-	return role == "ranged" and profile.get("pattern", "") == "orbit"
+	return role == "ranged" and profile.get("pattern", "") in ["orbit", "flock"]
 
 
 func has_trait(t: EliteTraits.Trait) -> bool:
@@ -558,6 +567,7 @@ func _physics_process(delta: float) -> void:
 	_bolt_cd -= delta
 	_puff_cd -= delta
 	_blink_cd -= delta
+	_open_t -= delta
 	_timer -= delta
 	match _state:
 		State.MOVE:
@@ -620,6 +630,8 @@ func _pattern(to: Vector3, dist: float, delta: float) -> void:
 		"command": _pattern_command(to, dist, delta)
 		"burrow": _pattern_burrow(to, dist, delta)
 		"rooted": _pattern_rooted(to, dist, delta)
+		"guard": _pattern_guard(to, dist, delta)
+		"flock": _pattern_flock(to, dist, delta)
 
 
 ## How close it has to be to start a blow (bigger variants reach further).
@@ -875,6 +887,10 @@ func wake() -> void:
 		_sentry_range = aggro_range
 	aggro_range = 0.0
 	_notice_t = -1.0
+	if profile.has("first_rake"):
+		# A flock comes at you at once: the first peels off moments after it wakes (one at a
+		# time all the same: the rest wait for it).
+		_special_cd = minf(_special_cd, rng.randf_range(profile.first_rake[0], profile.first_rake[1]))
 	popup_text("!", Color(1.0, 0.85, 0.3))
 	if not is_inside_tree():
 		return
@@ -986,6 +1002,10 @@ func _special_ready(to: Vector3) -> bool:
 		return buried
 	if profile.special == "lash":
 		return _facing_angle(to) < float(profile.lash_angle) * 0.5
+	if profile.special == "slam":
+		return _facing_angle(to) < 30.0
+	if profile.special == "rake":
+		return not flock_busy()
 	return true
 
 
@@ -1121,6 +1141,8 @@ func _start_special() -> void:
 		"command": _command_special(tell)
 		"surface": _surface(tell)
 		"lash": _lash(tell)
+		"slam": _slam(tell)
+		"rake": _rake(tell)
 		_:
 			_timer = 0.5
 
@@ -1625,6 +1647,7 @@ func stun(seconds: float, say: String = "Stunned!") -> void:
 		return
 	_stun_guard = seconds + Tuning.STUN_GUARD
 	_settle_model()   # a sink cut short: it stays up
+	_claw_up = false  # a slam cut short: the claw comes down, its front open while it reels
 	_string.clear()
 	_blow_gen += 1
 	_queued = Callable()
@@ -1939,6 +1962,162 @@ func _lash(tell: float) -> void:
 	_queued = func():
 		_state = State.RECOVER
 		_timer = float(profile.recover) * _recover_mult()
+
+
+# --- Guard brutes and swarms (step 39, GDD 17 F) ------------------------------------------
+
+## Brinecrab Sentinel. Planted in reach, it snips with its small claw; out of reach it walks
+## where it faces, slowly turning to keep its big claw toward you (so you go round it).
+func _pattern_guard(to: Vector3, dist: float, delta: float) -> void:
+	face(to, delta, _turn())
+	var facing := _facing_angle(to)
+	if dist < _reach() and facing < 40.0 and _token("melee"):
+		_begin_windup()
+		return
+	if dist < _reach() * 0.9:
+		_stop()   # it holds its ground and turns, claw up
+		return
+	var fwd := forward()
+	fwd.y = 0.0
+	_move_dir(fwd.normalized(), clampf(1.0 - facing / 90.0, 0.0, 1.0))
+
+
+## Whether its claw blocks a blow from `from`: from its front guard_arc, unless the claw is
+## raised for a slam or stuck after one, or it's reeling or coming out of the ground.
+func claw_guards(from: Vector3) -> bool:
+	if not profile.has("guard_arc") or is_dead() or _claw_up or _open_t > 0.0 \
+			or _state == State.DAZED or _state == State.EMERGE:
+		return false
+	var to := from - global_position
+	to.y = 0.0
+	return to.length() < 0.05 or _facing_angle(to) <= float(profile.guard_arc) * 0.5
+
+
+## A blow the claw caught: it does guard_mult of its damage, never crits, and counts as
+## blocked (so it applies no status and doesn't stun), as your own guard does.
+func claw_block(result: Dictionary) -> Dictionary:
+	claw_blocks += 1
+	var r := result.duplicate()
+	if not r.get("blocked", false):
+		r.damage = maxi(1, roundi(float(r.damage) * float(profile.get("guard_mult", Tuning.GUARD_DAMAGE_MULT))))
+	r.blocked = true
+	r.crit = false
+	r["guarded"] = true
+	return r
+
+
+func receive(result: Dictionary, from: Node = null) -> void:
+	super.receive(result, from)
+	if result.get("guarded", false) and not is_dead() and _state == State.MOVE:
+		animate("bc_block", 0.3)   # the claw jolts back and settles
+
+
+## The slam: the big claw goes up (its front is open, a red circle in front fills), comes down
+## on the circle (blockable, and a parry stuns it), and sticks in the ground for open_time s.
+func _slam(tell: float) -> void:
+	_claw_up = true
+	var dir := forward()
+	dir.y = 0.0
+	dir = dir.normalized()
+	var center := global_position + dir * float(profile.slam_ahead) * scale.x
+	var r := float(profile.slam_radius) * scale.x
+	animate("bc_slam", tell / EnemyMoves.CONTACT["bc_slam"])
+	_timer = tell
+	var t := AttackTelegraph.circle(get_parent(), center, r, tell)
+	t.landed.connect(func(c: Vector3, radius: float):
+		if not is_inside_tree() or is_dead() or _state == State.DAZED:
+			return
+		get_tree().call_group("camera_rig", "add_trauma", 0.3)
+		Sfx.play("hit_blunt", c, 0.0, 0.55)
+		ImpactFx.burst(get_parent(), c + Vector3(0, 0.15, 0), Vector3.UP, Color(0.7, 0.85, 0.9), 10)
+		for pc in _players_where(func(p): return AttackTelegraph.point_in_circle(p.global_position, c, radius, p.telegraph_margin())):
+			_deal(pc, DamageCalc.physical(0.0, stats.strength * dmg_mult * float(profile.slam_mult), 0.0, 1.0,
+				pc.stats.defense, pc.stats.get_res(_elem(Enums.Element.WATER))), true)
+			if _state == State.DAZED:   # parried: it reels instead
+				return
+		_affinity_field(c))
+	_queued = func():
+		_claw_up = false
+		_open_t = float(profile.open_time) * _recover_mult()
+		_state = State.RECOVER
+		_timer = _open_t
+		animate("bc_stuck", _open_t)
+
+
+## Gullrake. Weaves round you with its flock at orbit ± weave (each on its own beat, so some
+## are always in a sweep's reach), turning back now and then and keeping `space` from its mates.
+func _pattern_flock(to: Vector3, dist: float, delta: float) -> void:
+	raking = false   # back with the flock
+	face(to, delta, _turn())
+	_strafe_timer -= delta
+	if _strafe_timer <= 0.0:
+		_strafe_timer = rng.randf_range(3.0, 5.0)
+		_orbit_sign = -_orbit_sign
+	var dir := to.normalized() if dist > 0.01 else forward()
+	var ring := float(profile.orbit) + float(profile.weave) * sin(Time.get_ticks_msec() * 0.0017 + get_instance_id() % 97)
+	var tangent := dir.cross(Vector3.UP) * _orbit_sign
+	var radial := dir * clampf((dist - ring) / 1.5, -1.0, 1.0)
+	_move_dir((tangent + radial + _flock_spacing() * 1.5).normalized(), 1.0)
+
+
+## A push away from mates closer than `space` (so the flock doesn't fly as one blob).
+func _flock_spacing() -> Vector3:
+	var push := Vector3.ZERO
+	var space := float(profile.get("space", 1.2))
+	for m in flock_mates():
+		var off: Vector3 = global_position - m.global_position
+		off.y = 0.0
+		var d := off.length()
+		if d < space and d > 0.001:
+			push += off / d * (1.0 - d / space)
+	return push
+
+
+## Its flock: the same kind within flock_range, alive (refreshed every half second).
+func flock_mates() -> Array:
+	_mates_t -= get_physics_process_delta_time()
+	if _mates_t <= 0.0 or not is_inside_tree():
+		_mates_t = 0.5
+		_mates.clear()
+		if is_inside_tree():
+			var r := float(profile.get("flock_range", 14.0))
+			for n in get_tree().get_nodes_in_group("enemies"):
+				var e := n as Enemy
+				if e and e != self and e.kind == kind and not e.is_dead() \
+						and e.global_position.distance_to(global_position) <= r:
+					_mates.append(e)
+	return _mates.filter(func(e): return is_instance_valid(e) and not e.is_dead())
+
+
+## Whether a mate is already raking (they peel off one at a time).
+func flock_busy() -> bool:
+	for m in flock_mates():
+		if m.raking:
+			return true
+	return false
+
+
+## The rake: it rears up (a red line through you fills), swoops down it (blockable; a parry
+## stuns it), then lands for land_time s, the punish, before it flies back to the flock.
+func _rake(tell: float) -> void:
+	raking = true
+	var dir := target.global_position - global_position
+	dir.y = 0.0
+	dir = dir.normalized() if dir.length() > 0.01 else forward()
+	var length := minf(global_position.distance_to(target.global_position) + 2.5, 11.0)
+	var width := 1.2 * scale.x
+	face(dir, 1.0, 1000.0)
+	AttackTelegraph.line(get_parent(), global_position, dir, length, width, tell)
+	animate("gr_rear", tell)
+	Sfx.play("whoosh", global_position + Vector3(0, 1.4, 0), -14.0, 1.6)
+	_timer = tell
+	_queued = func():
+		rakes += 1
+		Sfx.play("whoosh", global_position + Vector3(0, 1.0, 0), -6.0, 1.3)
+		_begin_travel(dir, length, float(profile.rake_speed), "gr_rake", width * 0.5 + 0.3,
+			func(pc: Combatant): _deal(pc, DamageCalc.physical(0.0, stats.strength * dmg_mult * float(profile.rake_mult),
+				0.0, 1.0, pc.stats.defense, pc.stats.get_res(_elem(Enums.Element.NEUTRAL))), true),
+			State.RECOVER, float(profile.land_time) * _recover_mult(), "gr_land")
 
 
 # --- Commanders and squads (GDD 17 C) -----------------------------------------------------

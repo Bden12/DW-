@@ -6,6 +6,8 @@ extends SceneTree
 ##   meadow  - Saltmere Flats' south bank, a pack nearby, grass all round
 ##   vista   - a long, high look over the field (the most grass and terrain on screen)
 ##   crowd   - the meadow with 12 extra enemies awake and fighting the player
+##   flock   - the meadow with a Gullrake flock (7) and a Brinecrab Sentinel awake (step 39: a
+##             swarm is many bodies at once)
 ##   dungeon - an ambush room in the Drowned Spire, sealed with its wave dropped in
 ##   boss    - the Spire's boss arena with the boss awake
 ## Usage (any renderer; on a real machine leave out xvfb):
@@ -16,9 +18,11 @@ extends SceneTree
 ## triangle counts depend only on the scene, not the GPU; the timings only mean something on
 ## real hardware (the software Vulkan driver here is ~100x slower than a GPU).
 
-const SCENARIOS := ["camp", "meadow", "vista", "crowd", "dungeon", "boss"]
+const SCENARIOS := ["camp", "meadow", "vista", "crowd", "flock", "dungeon", "boss"]
 const CROWD := ["Gristlehop", "Rustcarapace", "Mirebulb", "Stormwing", "Hexlantern", "Gristlehop",
 	"Rustcarapace", "Mirebulb", "Stormwing", "Gristlehop", "Hexlantern", "Rustcarapace"]
+const FLOCK := ["Gullrake", "Gullrake", "Gullrake", "Gullrake", "Gullrake", "Gullrake", "Gullrake",
+	"Brinecrab Sentinel"]
 const SETTLE := 20    # frames after teleporting before the warm-up counts (zone look, spawns)
 
 var arena: Node
@@ -101,7 +105,7 @@ func _process(_delta: float) -> bool:
 	var name: String = scenarios[_i]
 	if _f == 2:
 		_enter(name, player)
-	if name in ["crowd"] and _f == SETTLE + 10:
+	if name in ["crowd", "flock"] and _f == SETTLE + 10:
 		for e in arena.get_tree().get_nodes_in_group("enemies"):
 			if e.global_position.distance_to(player.global_position) < 20.0:
 				e.wake()
@@ -127,12 +131,16 @@ func _enter(name: String, player: PlayerController) -> void:
 	rig.distance = 14.0
 	rig.pitch_degrees = 55.0
 	rig.clear_frame()
-	var l: TileLayout = arena.field.layout
+	# The camp is a hub of its own: the other scenarios go through the Realm Portal first, so the
+	# region (field and Spire) is loaded.
+	if name != "camp" and arena.region == &"":
+		arena.travel_to_region(player, SaltmereFlats.ID)
+	var l: TileLayout = arena.field.layout if is_instance_valid(arena.field) else null
 	var at: Vector3 = arena.CAMP_SPAWN
 	match name:
 		"camp":
 			at = arena.CAMP_SPAWN
-		"meadow", "crowd":
+		"meadow", "crowd", "flock":
 			at = l.center(20, 22)
 		"vista":
 			at = l.center(30, 21)
@@ -146,8 +154,8 @@ func _enter(name: String, player: PlayerController) -> void:
 			at = room.global_position + Vector3(0, 0, room.size.y / 2.0 - 3.0)
 	player.global_position = at + Vector3(0, 0.1, 0)
 	rig.global_position = player.global_position
-	if name == "crowd":
-		for kind in CROWD:
+	if name in ["crowd", "flock"]:
+		for kind in (CROWD if name == "crowd" else FLOCK):
 			arena.spawn_test_enemy(kind, Enums.Variant.NORMAL)
 
 

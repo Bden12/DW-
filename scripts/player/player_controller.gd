@@ -571,6 +571,9 @@ func weapon_strike(enemy: Combatant, mult: float, can_block: bool = true) -> Dic
 	var result := DamageCalc.roll(rng, expected, can_block, enemy.stats.speed, stats.speed,
 		weapon.crit_chance + progress.equipment.crit_bonus(),
 		weapon.crit_mult + PrimeUpgrade.crit_dmg_bonus(weapon_item))
+	# A guard brute's claw (step 39) catches blows and shots from its front, as your shield does.
+	if enemy is Enemy and (enemy as Enemy).claw_guards(global_position):
+		result = (enemy as Enemy).claw_block(result)
 	var gained := progress.tech.add_hit(weapon.type, weapon.type == form.specialty,
 		progress.level, enemy.level, result.blocked)
 	if weapon.status != Enums.Status.NONE and not result.blocked and rng.randf() < weapon.status_chance:

@@ -89,6 +89,13 @@ func _process(_delta: float) -> bool:
 				at = l.center(30, 21)
 				arena.rig.distance = 15.0
 				_warband(f, at)
+			"flock":
+				at = l.center(30, 21)
+				arena.rig.distance = 13.0
+				for e in f.pack_enemies + f.event_enemies:
+					if is_instance_valid(e) and e.global_position.distance_to(at) < 45.0:
+						e.queue_free()
+				_flock(f, at, player)
 			"emerge":
 				at = l.center(25, 21)
 				arena.rig.distance = 13.0
@@ -138,6 +145,14 @@ func _process(_delta: float) -> bool:
 		_warband_act(player)
 	if view == "emerge" and frames == 60:
 		_emerge_act(f, player)
+	if view == "flock":
+		player.hp = player.max_hp
+		if frames == 64:   # late and close to the shot: the software renderer's frames are long
+			_flock_act()
+		if frames == 67:
+			root.get_viewport().get_texture().get_image().save_png(out_path)
+			return true
+		return false
 	var wait := 150 if view in ["pass", "meteor"] else 75
 	if frames == wait:
 		root.get_viewport().get_texture().get_image().save_png(out_path)
@@ -192,6 +207,35 @@ func _warband(f: SaltmereFlats, at: Vector3) -> void:
 
 
 ## The squad under an order, its banner planted among it and a Torpor sigil at the player's feet.
+## Step 39: a Brinecrab Sentinel in front of the player, claw toward the camera, and a Gullrake
+## flock wheeling round; at the shot the crab winds up its slam and one bird rakes.
+var _fl: Array = []
+
+
+func _flock(f: SaltmereFlats, at: Vector3, player: PlayerController) -> void:
+	var b := Enemy.new()
+	b.setup("Brinecrab Sentinel", 6, Enums.Variant.NORMAL, 7)
+	f.add_child(b)
+	b.global_position = at + Vector3(-1.2, 0.1, -3.4)
+	b.rotation.y = atan2(-(player.global_position.x - b.global_position.x), -(at.z - b.global_position.z))
+	b.target = player
+	_fl.append(b)
+	for i in 5:
+		var g := Enemy.new()
+		g.setup("Gullrake", 6, Enums.Variant.NORMAL, 20 + i)
+		f.add_child(g)
+		var a := TAU * i / 5.0 + 0.4
+		g.global_position = at + Vector3(cos(a), 0, sin(a)) * 3.6 + Vector3(0, 0.1, 0)
+		g.target = player
+		_fl.append(g)
+
+
+func _flock_act() -> void:
+	(_fl[0] as Enemy)._special_cd = 0.0
+	(_fl[0] as Enemy)._start_special()
+	(_fl[2] as Enemy)._start_special()
+
+
 func _warband_act(player: PlayerController) -> void:
 	_wb.squad.muster(_wb.get_tree())
 	_wb.squad.start_order("surround", player)

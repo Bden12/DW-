@@ -501,6 +501,15 @@ const ENEMIES := {
 	"Reedlash":     {"role": "ranged", "element": Enums.Element.WATER,
 		"stats": [75, 20, 22, 40, 35, 15, 30], "growth": [11, 1, 2.2, 2.0, 1.6, 1.0, 0.6],
 		"color": Color(0.45, 0.55, 0.28), "speed": 0.0, "radius": 0.5, "height": 1.9},
+	# Step 39 (GDD 17 F): the guard brute. Its big front claw blocks blows from the front (like a
+	# raised shield); its slam can be parried and leaves the claw stuck, its front open.
+	"Brinecrab Sentinel": {"role": "melee", "element": Enums.Element.WATER,
+		"stats": [140, 0, 30, 75, 40, 10, 25], "growth": [18, 0, 2.7, 3.4, 2.0, 0.5, 0.5],
+		"color": Color(0.36, 0.48, 0.5), "speed": 2.2, "radius": 0.9, "hit": 1.05, "height": 1.9, "reward": 1.3},
+	# The swarm flyer: weak gull-raptors in flocks of 5-7 that rake down one at a time.
+	"Gullrake":     {"role": "ranged", "element": Enums.Element.NEUTRAL,
+		"stats": [32, 0, 16, 18, 18, 5, 85], "growth": [5, 0, 1.5, 1.0, 1.0, 0.3, 1.4],
+		"color": Color(0.82, 0.82, 0.78), "speed": 4.8, "radius": 0.42, "hit": 0.55, "reward": 0.45},
 }
 
 ## Mini-boss and boss of the Drowned Spire (GDD 08/09). "reward" stacks on the variant reward.

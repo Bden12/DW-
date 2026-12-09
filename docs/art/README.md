@@ -80,6 +80,8 @@ Rules that follow from this:
 | Sluiceguard | mini-boss | 2.4 | 0.9 | blocky, shield as wide as its body |
 | Warcaller | commander | 2.3 (horns 2.8, staff 2.6) | 0.42 | tall, slender, horned; banner-staff and pennant to one side, drum-gourd on the other |
 | Siltmaw | emerger | 1.7 | 0.55 (hit 0.65) | a banded sand-worm reared out of a soil collar; spade-shaped armoured head over a round toothed maw with a glowing throat; two short digging claws |
+| Brinecrab Sentinel | guard brute | 1.9 (claw fingers 1.95) | 0.9 (hit 1.05) | a wide barnacled crab on six stocky legs, eyes on stalks; a crusher claw as wide as its body held up in front like a shield, a small pincer on the other side |
+| Gullrake | swarm flyer | hovers; 1.0 wingspan | 0.42 (hit 0.55) | a lean pale gull, dark cap and wingtips, hooked bill, three long raking talons per foot; small and cheap (5k triangles), since it comes in flocks |
 | Reedlash | rooted ranged plant | 1.9 | 0.5 | a root mound in a ring of reeds; a stalk carrying a cattail seed head (slit mouth, thorns all round); two thorned whip-reeds arcing out |
 | Spire Leviathan | boss | head about 3 wide; coil wraps a 2.6 m radius | hit size 1.9 | head plus 14 coil segments plus 3 neck segments |
 
@@ -382,7 +384,15 @@ Filmstrips, one per kind, a row per move at its in-game timing and speed:
 [Spire Leviathan](anim/enemy_spire_leviathan.png) (tail sweep),
 [Warcaller](anim/enemy_warcaller.png) (staff string; order; throw; rally horn),
 [Siltmaw](anim/enemy_siltmaw.png) (gape, bite → snap; burst up; sink),
-[Reedlash](anim/enemy_reedlash.png) (lash; thorn fan; sprout).
+[Reedlash](anim/enemy_reedlash.png) (lash; thorn fan; sprout),
+[Brinecrab Sentinel](anim/enemy_brinecrab_sentinel.png) (ready → snip; block; slam; stuck),
+[Gullrake](anim/enemy_gullrake.png) (rear → rake; land).
+
+The Brinecrab Sentinel (step 39, `bc_`) holds its claw pointing up at rest, so "arm" pitch rocks
+it: a raise of about −0.9 rad rears it back (more lays it flat over the shell), and +0.85 brings it
+down onto the ground in front. The Gullrake (`gr_`) is a flyer that already tilts with its speed:
+its rake keeps `lean` near 0.3 and puts the swoop in `rise` and the talons ("arm"/"off" forward),
+or it dives nose-first.
 
 The Siltmaw and the Reedlash (step 38, `sm_`, `rl_`) carry their ground with them (a soil collar,
 a root mound) in the body, and every body lean tilts it: their moves keep `lean` and `lunge` small

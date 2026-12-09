@@ -28,7 +28,7 @@ Design rules: GDD 08 (Behaviour), and `docs/art/README.md` §7 Enemy moves. Ever
 6. **Sound:** the blow plays the hit sounds at its contact frame; a special can add its own sound (`sfx` skill).
 7. **Where it lives:** field packs (`_pack` in the field area), patrols, ambush rooms (`AmbushRoom` waves), or a dungeon's boss arena. Bosses get their own script (see `sluiceguard.gd`, `spire_leviathan.gd`) with phases.
 8. **Tests:** unit-test the profile values and special (pattern after `tests/unit/test_step22.gd`). The bot run must still clear every room.
-9. **Check:** `tools/sh/render.sh anim_sheet /tmp/a enemies <id>` (a row per move at in-game timing), plus an in-game shot (`screenshot_field combat` or a dungeon view). Then `verify-and-ship`, regenerating `docs/art/anim/enemy_<id>.png`.
+9. **Check:** `tools/sh/render.sh anim_sheet /tmp/a enemies <id>` (a row per move at in-game timing), plus an in-game shot (`screenshot_field combat`, `flock`, or a dungeon view). Then `verify-and-ship`, regenerating `docs/art/anim/enemy_<id>.png`.
 
 ## Commanders (step 35)
 - A commander has role `commander`, pattern `command` and a `Squad` (`scripts/enemies/squad.gd`); it musters its room (or the pack within `Squad.MUSTER_RANGE`). Members read `squad.order` in `Enemy._follow_order`. A new order needs a `choose_order` rule, a branch in `_follow_order`, an `ord_<name>` glyph in `UiIcon` and a test.
@@ -65,6 +65,20 @@ Design rules: GDD 08 (Behaviour), and `docs/art/README.md` §7 Enemy moves. Ever
 - A base that is part of the body (a soil collar, a root mound) tilts with every body `lean`:
   keep lean and lunge small in their moves and put the motion in the head and arms.
 - The kind's own emerge action goes in `BASIC[kind].emerge` (`Enemy.emerge` plays it).
+
+## Guards and swarms (step 39)
+- A kind that blocks from one side sets `guard_arc` (and `guard_mult`) in its profile:
+  `Enemy.claw_guards(from)` decides, and `PlayerController.weapon_strike` turns the hit into a
+  blocked one (`claw_block`). Open the guard during its big tell and for a while after (`_claw_up`,
+  `_open_t`), and when it's stunned, so there is always a way in besides going round.
+- A special the player should parry is dealt blockable (`_deal(..., true)`): a parry window stuns
+  any blow from an Enemy; unblockable specials can only be stepped out of.
+- A swarm kind (pattern `flock`) takes turns: `flock_busy()` keeps its mates from starting while one
+  is `raking`; `first_rake` makes a woken flock open quickly. Keep its model small (about 5k
+  triangles) and check the `flock` benchmark scenario: a hovering flyer costs about twice a
+  walker's draw calls.
+- A swarm the bot kills in one sweep never attacks: check the bot report's counters
+  (`smoke_arena._report`), not just that the pack went down.
 
 ## Rules worth repeating
 - Red means danger: tells and telegraph shapes are red. Blue is safe or friendly.

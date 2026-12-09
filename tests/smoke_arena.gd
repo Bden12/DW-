@@ -1454,6 +1454,7 @@ func _heard(sound: String) -> bool:
 func _report() -> void:
 	SaveService.erase(SMOKE_SAVE)
 	print("attack patterns: %d rolls ricocheted off a wall" % Enemy.ricochets)
+	print("guards and swarms: %d blows caught on a Brinecrab's claw, %d Gullrake rakes" % [Enemy.claw_blocks, Enemy.rakes])
 	var p: PlayerProgress = arena.progress
 	var t := p.tech
 	var ok := true
@@ -1478,7 +1479,7 @@ func _report() -> void:
 		"the Trial of Sparks prize opened": sparks_opened,
 		"map started mostly dark": map_at_start < 0.15,
 		"field: scout talked": scout_spoke,
-		"field: all 6 packs beaten (16 enemies + the warband's Warcaller, and any rolled commanders)": _field_packs_down == _field_packs_total and _field_packs_total >= 17,
+		"field: all 6 packs beaten (18 enemies + the warband's Warcaller, and any rolled commanders)": _field_packs_down == _field_packs_total and _field_packs_total >= 19,
 		"field: all 4 chests opened": field_chests == 4,
 		"field: 5 aether blooms harvested": blooms_harvested == 5 and bloom_shards >= 80,
 		"field: pass ambush dropped in": pass_ambush,
@@ -1592,7 +1593,7 @@ const QUICK_CHECKS := ["shops sold armor, chip and disk", "armor + chip raised D
 	"bag, shop and keeper menus built", "field: 5 waves (the pass, the rockslide's two, the burrow ambush, the trip zone)",
 	"field: all five events met (meteor, Elite pack, rockslide, burrow ambush, traveller's gift)",
 	"field: the trip zone sprang (Mirebulbs rose, a Gristlehop burrowed) and was cleared", "field: scout talked",
-	"field: all 6 packs beaten (16 enemies + the warband's Warcaller, and any rolled commanders)", "field: all 4 chests opened",
+	"field: all 6 packs beaten (18 enemies + the warband's Warcaller, and any rolled commanders)", "field: all 4 chests opened",
 	"field: 5 aether blooms harvested", "field: pass ambush dropped in", "field: waystone attuned",
 	"field: map uncovered", "field: outdoor light, spire gloom", "enemies dealt damage"]
 

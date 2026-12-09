@@ -236,6 +236,49 @@ const KEYS := {
 		[0.85, {"sq": -0.05, "roll": 0.08}, "io"],
 		[1.0, {}, "io"]],
 
+	# --- Brinecrab Sentinel (step 39): a crab holding its huge claw up in front like a shield
+	# ("arm"); the small claw ("off") does the snipping. It draws the small claw back (held), then
+	# snips past the big one; a blow on the claw jolts it back. The slam heaves the big claw up and
+	# back (the long tell, inside the action, its front wide open), brings it down on the circle,
+	# and leaves it stuck: it tugs at it twice, then wrenches it free (the punish window).
+	"bc_ready": [
+		[0.35, {"off": -1.3, "off_yaw": -0.5, "twist": 0.18, "lean": -0.08, "sq": 0.06, "stance": 0.15}, "io"],
+		[1.0, {"off": -1.45, "off_yaw": -0.55, "twist": 0.22, "lean": -0.1, "sq": 0.08, "stance": 0.17}, "io"]],
+	"bc_snip": [
+		[0.3, {"off": 0.25, "off_yaw": 0.45, "twist": -0.25, "lean": 0.16, "lunge": 0.22, "sq": -0.06, "stance": 0.2}, "out"],
+		[0.55, {"off": 0.15, "off_yaw": 0.35, "twist": -0.2, "lean": 0.12, "lunge": 0.18, "stance": 0.2}, "out"],
+		[1.0, {}, "io"]],
+	"bc_block": [
+		[0.25, {"arm": -0.35, "lean": -0.12, "lunge": -0.08, "sq": -0.05}, "out"],
+		[1.0, {}, "io"]],
+	"bc_slam": [
+		[0.3, {"arm": -0.8, "arm_yaw": -0.2, "lean": -0.22, "rise": 0.1, "sq": 0.12, "twist": -0.15, "head": -0.15, "stance": 0.25}, "io"],
+		[0.62, {"arm": -0.95, "arm_yaw": -0.25, "lean": -0.28, "rise": 0.12, "sq": 0.14, "twist": -0.18, "head": -0.18, "stance": 0.28}, "io"],
+		[0.7, {"arm": 0.85, "arm_yaw": 0.05, "lean": 0.3, "rise": -0.08, "sq": -0.18, "lunge": 0.3, "twist": 0.08, "head": 0.15, "stance": 0.35}, "out"],
+		[1.0, {"arm": 0.7, "lean": 0.26, "rise": -0.06, "sq": -0.12, "lunge": 0.28, "head": 0.12, "stance": 0.35}, "out"]],
+	"bc_stuck": [
+		[0.0, {"arm": 0.7, "lean": 0.26, "rise": -0.06, "sq": -0.12, "lunge": 0.28, "head": 0.12, "stance": 0.35}, "io"],
+		[0.25, {"arm": 0.6, "lean": 0.18, "rise": -0.04, "sq": -0.06, "lunge": 0.22, "roll": 0.08, "stance": 0.35}, "io"],
+		[0.45, {"arm": 0.72, "lean": 0.27, "rise": -0.06, "sq": -0.13, "lunge": 0.28, "roll": -0.04, "stance": 0.35}, "io"],
+		[0.65, {"arm": 0.58, "lean": 0.15, "rise": -0.03, "sq": -0.05, "lunge": 0.2, "roll": -0.1, "stance": 0.35}, "io"],
+		[0.82, {"arm": -0.5, "lean": -0.15, "rise": 0.04, "sq": 0.1, "lunge": -0.05, "stance": 0.25}, "out"],
+		[1.0, {}, "io"]],
+
+	# --- Gullrake (step 39): a raptor-gull in a flock. Peeling off, it rears up with its rake
+	# talons thrust forward (the tell), swoops low and flat down the line, then lands hunched on
+	# the ground (the punish) before it beats back up to the flock.
+	"gr_rear": [
+		[0.4, {"lean": -0.4, "rise": 0.35, "head": -0.35, "sq": 0.14, "arm": -1.0, "off": -1.0}, "io"],
+		[1.0, {"lean": -0.45, "rise": 0.4, "head": -0.4, "sq": 0.16, "arm": -1.1, "off": -1.1}, "io"]],
+	"gr_rake": [
+		[0.15, {"lean": 0.3, "rise": -0.65, "sq": 0.2, "head": 0.15, "lunge": 0.15, "arm": -1.2, "off": -1.2}, "out"],
+		[0.85, {"lean": 0.28, "rise": -0.7, "sq": 0.18, "head": 0.12, "lunge": 0.1, "arm": -1.3, "off": -1.3}, "linear"],
+		[1.0, {"lean": 0.1, "rise": -0.75, "sq": -0.1}, "io"]],
+	"gr_land": [
+		[0.0, {"lean": 0.1, "rise": -0.75, "sq": -0.1}, "io"],
+		[0.6, {"lean": 0.1, "rise": -0.8, "sq": -0.15, "head": 0.25, "roll": 0.06}, "io"],
+		[1.0, {}, "in"]],
+
 	# --- Spire Leviathan: the tail sweep is a whole-body heave from one side to the other.
 	"lev_sweep": [
 		[0.35, {"twist": -0.9, "lean": -0.2, "sq": -0.1, "head": -0.3, "roll": -0.15}, "io"],
@@ -247,9 +290,10 @@ const KEYS := {
 const CONTACT := {"gh_bite": 0.25, "gh_bite2": 0.22, "rc_stomp": 0.72, "gh_leap": 0.85, "rc_jab": 0.2, "mb_spit": 0.5, "mb_puff": 0.8,
 	"mb_plant": 0.6, "sw_spit": 0.45, "hx_bolt": 0.5, "hx_ward": 0.85, "lev_sweep": 0.55,
 	"wc_sweep": 0.3, "wc_sweep2": 0.3, "wc_thrust": 0.35, "wc_throw": 0.55,
-	"sm_bite": 0.25, "sm_snap": 0.45, "rl_lash": 0.7, "rl_throw": 0.55}
+	"sm_bite": 0.25, "sm_snap": 0.45, "rl_lash": 0.7, "rl_throw": 0.55,
+	"bc_snip": 0.3, "bc_slam": 0.7, "gr_rake": 0.15}
 
-const HOLDS := ["gh_coil", "rc_lower", "rc_curl", "sw_rear", "mb_root", "hx_tether", "sg_shield", "sg_brace", "wc_ready", "wc_order", "wc_horn", "sm_gape"]
+const HOLDS := ["gh_coil", "rc_lower", "rc_curl", "sw_rear", "mb_root", "hx_tether", "sg_shield", "sg_brace", "wc_ready", "wc_order", "wc_horn", "sm_gape", "bc_ready", "gr_rear"]
 
 ## Each kind's basic wind-up (held) and blow, and its ranged shot.
 const BASIC := {
@@ -262,6 +306,7 @@ const BASIC := {
 	"Warcaller": {"windup": "wc_ready", "strike": "wc_sweep"},
 	"Siltmaw": {"windup": "sm_gape", "strike": "sm_bite", "emerge": "sm_burst"},
 	"Reedlash": {"shot": "rl_throw", "emerge": "rl_sprout"},
+	"Brinecrab Sentinel": {"windup": "bc_ready", "strike": "bc_snip"},
 }
 
 

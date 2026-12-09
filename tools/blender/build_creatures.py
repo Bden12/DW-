@@ -861,6 +861,131 @@ def reedlash(c: Creature):
         c.sculpt(f"Arm{i}", "whip", w, 0.005, 700, max_cell=0.012)
 
 
+def brinecrab_sentinel(c: Creature):
+    """Guard brute: a tall barnacled crab on six legs, eyes on stalks over a brow and mouthparts,
+    one huge flat crusher claw held up in front like a shield, one small snipping pincer."""
+    for i in range(6):   # legs: ground at y = -0.6 from the joint
+        jn = f"Leg{i}"
+        s = _side(c, jn)
+        g = Sculpt("dark")
+        g.add(limb((0, 0, 0), (0.34 * s, 0.2, 0), 0.11, 0.095))
+        g.add(ball((0.35 * s, 0.2, 0), 0.1), "accent", k=0.03)                       # knee
+        g.add(limb((0.35 * s, 0.2, 0), (0.55 * s, -0.5, 0), 0.09, 0.055), k=0.03)
+        g.paint(rbox((0.46 * s, -0.12, 0), (0.1, 0.025, 0.1), 0.0, (0, 0, -16 * s)), "accent")
+        g.add(tip((0.55 * s, -0.5, 0), (0.58 * s, -0.62, 0), 0.05), "claw", k=0.006)
+        c.sculpt(jn, "leg", g, 0.008, 330)
+
+    b = Sculpt("main")   # body (hips at 0.8)
+    b.add(blob((0, 0.12, 0.08), (0.78, 0.3, 0.56)))                                  # carapace
+    b.add(blob((0, -0.1, 0.05), (0.58, 0.22, 0.5)), "belly", k=0.06)                 # underside
+    b.add(blob((0, 0.03, 0.05), (0.78, 0.07, 0.66)), "accent", k=0.03)              # rim
+    b.add(blob((0, 0.18, -0.5), (0.42, 0.1, 0.12)), "accent", k=0.05)               # front ridge
+    for s in (1.0, -1.0):
+        b.paint(rbox((0.32 * s, 0.38, 0.05), (0.022, 0.2, 0.62), 0.0, (0, 0, 28 * s)), "dark")   # grooves
+        for k in range(3):   # gill slits glow along the sides
+            b.paint(rbox((0.74 * s, -0.02, -0.12 + 0.22 * k), (0.06, 0.022, 0.06), 0.0), "glow")
+    b.paint(rbox((0, 0.44, 0.05), (0.02, 0.1, 0.55), 0.0), "dark")                  # centre seam
+    for (x, z, r) in ((0.35, 0.25, 0.07), (-0.42, 0.12, 0.06), (0.1, 0.4, 0.05),
+                      (0.48, -0.05, 0.05), (-0.3, 0.42, 0.06)):   # barnacles
+        y = 0.12 + 0.3 * math.sqrt(max(0.0, 1 - (x / 0.78) ** 2 - ((z - 0.08) / 0.56) ** 2))
+        b.add(cyl((x, y - 0.02, z), (x, y + 0.05, z), r, 0.02), "belly", k=0.02)
+        b.carve(ball((x, y + 0.07, z), r * 0.5), k=0.01, slot="dark")
+    for s in (1.0, -1.0):   # rim spikes at the front corners
+        for k in range(3):
+            z = -0.42 + k * 0.18
+            x = 0.62 + 0.04 * k
+            b.add(tip((x * s, 0.04, z), ((x + 0.18) * s, 0.06, z - 0.06), 0.045), "claw", k=0.006)
+    c.sculpt("Hips", "body", b, 0.01, 2500)
+
+    h = Sculpt("main")   # head (the face under the carapace's front)
+    h.add(blob((0, 0, -0.05), (0.28, 0.16, 0.17)))
+    h.add(blob((0, 0.1, -0.08), (0.31, 0.06, 0.13)), "accent", k=0.03)            # brow
+    h.add(limb((0.12, 0.08, -0.1), (0.16, 0.42, -0.12), 0.04, 0.032), "dark", k=0.03, sym=True)   # eyestalks
+    h.add(blob((0, -0.08, -0.17), (0.15, 0.08, 0.06)), "dark", k=0.03)           # mouth plates
+    h.paint(rbox((0, -0.08, -0.23), (0.11, 0.012, 0.03), 0.0), "pupil")          # mouth line
+    h.add(tip((0.07, -0.1, -0.2), (0.03, -0.22, -0.28), 0.03), "claw", k=0.006, sym=True)   # mandibles
+    h.add(limb((0.12, -0.04, -0.17), (0.24, 0.02, -0.34), 0.012, 0.008), "dark", k=0.01, sym=True)  # feelers
+    h.carve(ball((0.16, 0.42, -0.12), 0.058), k=0.012, sym=True)
+    c.sculpt("Head", "head", h, 0.006, 1100)
+    c.eyes("Head", 0.06, (0.16, 0.42, -0.12), (0.5, 0.05, -1.0), lid=0.35, lid_slot="accent", iris=0.7, segs=10)
+
+    a = Sculpt("main")   # the big claw, held up in front like a shield (Arm0, right)
+    a.add(limb((0, 0, 0), (-0.22, 0.06, -0.3), 0.15, 0.14))                         # forearm
+    a.add(ball((-0.28, 0.08, -0.36), 0.15), "accent", k=0.05)                       # wrist
+    a.add(blob((-0.5, 0.25, -0.5), (0.55, 0.42, 0.17), (0, 0, 8)), "accent", k=0.06)   # crusher palm
+    a.add(blob((-0.5, 0.27, -0.58), (0.42, 0.3, 0.09), (0, 0, 8)), "accent", k=0.06)   # its bulge
+    a.add(limb((-0.9, 0.5, -0.5), (-0.96, 1.02, -0.53), 0.16, 0.06), "accent", k=0.06)   # fixed finger
+    a.add(tip((-0.96, 1.02, -0.53), (-0.9, 1.12, -0.53), 0.06), "accent", k=0.03)
+    a.add(limb((-0.16, 0.56, -0.5), (-0.34, 0.98, -0.53), 0.13, 0.05), "accent", k=0.06)  # moving finger
+    for k in range(4):   # crushing teeth on the inner edges
+        y = 0.62 + k * 0.1
+        a.add(tip((-0.86 + 0.0 * k, y, -0.51), (-0.74, y + 0.02, -0.51), 0.035), "claw", k=0.005)
+        a.add(tip((-0.25 - 0.04 * k, y, -0.51), (-0.37 - 0.04 * k, y + 0.02, -0.51), 0.03), "claw", k=0.005)
+    for y in (0.08, 0.34):   # growth ridges across the plate
+        a.paint(rbox((-0.5, y, -0.55), (0.6, 0.04, 0.3), 0.0, (0, 0, 8)), "dark")
+    for (x, y, r) in ((-0.75, 0.05, 0.06), (-0.3, 0.3, 0.05), (-0.6, 0.42, 0.045)):   # barnacles
+        a.add(blob((x, y, -0.68), (r, r, r * 0.7)), "belly", k=0.02)
+    for (x, y) in ((-0.2, -0.05), (-0.95, 0.25)):   # glowing brine pores
+        a.paint(ball((x, y, -0.62), 0.04), "glow")
+    c.sculpt("Arm0", "claw", a, 0.008, 2200)
+
+    p = Sculpt("main")   # the small pincer (Arm1, left)
+    p.add(limb((0, 0, 0), (0, -0.1, -0.3), 0.085, 0.07))
+    p.add(blob((0, -0.1, -0.4), (0.1, 0.09, 0.13)), "accent", k=0.04)
+    p.add(limb((0.03, -0.06, -0.48), (0.03, -0.05, -0.62), 0.045, 0.02), "accent", k=0.02)
+    p.add(tip((0.03, -0.05, -0.62), (0.025, -0.07, -0.69), 0.02), "accent", k=0.01)
+    p.add(limb((-0.03, -0.15, -0.48), (-0.02, -0.16, -0.6), 0.035, 0.016), "accent", k=0.02)
+    c.sculpt("Arm1", "pincer", p, 0.006, 600)
+
+
+def gullrake(c: Creature):
+    """Swarm flyer: a lean raptor-gull, pale with a dark cap and wingtips, a long hooked bill,
+    and three long raking talons on each foot hung forward to strike."""
+    b = Sculpt("main")   # body (hips at 0.55)
+    b.add(blob((0, 0, 0), (0.17, 0.15, 0.3)))
+    b.add(limb((0, 0.03, -0.2), (0, 0.08, -0.3), 0.09, 0.08), k=0.06)                # neck
+    b.paint(blob((0, -0.07, -0.08), (0.14, 0.1, 0.24)), "belly")
+    c.sculpt("Hips", "body", b, 0.006, 850)
+
+    for i in range(2):   # rake feet
+        s = _side(c, f"Arm{i}")
+        f = Sculpt("accent")
+        f.add(limb((0, 0.02, 0), (0, -0.12, -0.02), 0.03, 0.022))
+        f.add(ball((0, -0.13, -0.03), 0.03), k=0.015)
+        for k in range(3):
+            f.add(tip((0, -0.13, -0.04), ((k - 1) * 0.05 * s, -0.2, -0.2), 0.02), "claw", k=0.004)
+        f.add(tip((0, -0.13, -0.01), (0, -0.2, 0.06), 0.016), "claw", k=0.004)        # hind talon
+        c.sculpt(f"Arm{i}", "foot", f, 0.004, 260)
+
+    h = Sculpt("main")   # head
+    h.add(blob((0, 0, -0.03), (0.11, 0.1, 0.12)))
+    h.paint(blob((0, 0.07, -0.01), (0.12, 0.06, 0.11)), "dark")                      # cap
+    h.add(limb((0, 0.0, -0.11), (0, -0.01, -0.3), 0.035, 0.02), "accent", k=0.02)  # upper bill
+    h.add(tip((0, -0.01, -0.3), (0, -0.06, -0.33), 0.02), "accent", k=0.01)        # hook
+    h.add(limb((0, -0.035, -0.11), (0, -0.04, -0.24), 0.022, 0.01), "dark", k=0.01) # lower bill
+    h.paint(rbox((0, -0.024, -0.16), (0.04, 0.006, 0.06), 0.0), "pupil")            # gape line
+    h.carve(ball((0.07, 0.02, -0.11), 0.031), k=0.008, sym=True)
+    c.sculpt("Head", "head", h, 0.005, 700)
+    c.eyes("Head", 0.03, (0.07, 0.02, -0.11), (0.7, 0.05, -0.7), lid=0.0, iris=0.72, segs=8)
+
+    for i in range(2):   # long narrow wings, dark-tipped
+        s = _side(c, f"Wing{i}")
+        w = Sculpt("main")
+        w.add(blob((0.26 * s, 0, 0.03), (0.28, 0.022, 0.14)))
+        for k in range(5):   # primaries fanned out and back from the wrist
+            yaw = (95.0 - 15.0 * k) * s
+            d = np.array((math.sin(math.radians(yaw)), 0.0, math.cos(math.radians(yaw))))
+            ln = 0.36 - k * 0.05
+            at = np.array((0.46 * s, -0.003 * k, 0.04)) + d * ln * 0.5
+            w.add(blob(tuple(at), (0.05, ln / 2, 0.012), (90, yaw, 0)), "dark" if k < 2 else "main", k=0.012)
+        c.sculpt(f"Wing{i}", "wing", w, 0.005, 650, max_cell=0.008)
+
+    t = Sculpt("main")   # forked tail
+    t.add(blob((0, 0, 0.1), (0.08, 0.014, 0.12)))
+    t.add(blob((0.05, 0, 0.22), (0.03, 0.012, 0.08), (0, 15, 0)), "dark", k=0.02, sym=True)
+    c.sculpt("Tail0", "tail", t, 0.004, 300, max_cell=0.007)
+
+
 BUILDERS = {
     "cindrel": cindrel,
     "pyrefang": pyrefang,
@@ -876,6 +1001,8 @@ BUILDERS = {
     "warcaller": warcaller,
     "siltmaw": siltmaw,
     "reedlash": reedlash,
+    "brinecrab_sentinel": brinecrab_sentinel,
+    "gullrake": gullrake,
 }
 
 
