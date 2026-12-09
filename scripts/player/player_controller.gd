@@ -267,13 +267,20 @@ func use_disk(slot: int) -> bool:
 			caster.mp = minf(caster.mp + d.amount, caster.max_mp)
 			popup_text("+%d MP" % roundi(d.amount), Color(0.4, 0.7, 1.0))
 		DiskDef.Kind.CURE:
+			_cleanse_sound(statuses.entries().filter(func(e): return not StatusEffects.is_buff(e.kind)).size())
 			statuses.clear_debuffs()
 			popup_text("Cured", Color(0.6, 1.0, 0.8))
 		DiskDef.Kind.PURGE:
-			statuses.cleanse_one()
+			_cleanse_sound(statuses.cleanse_one())
 			popup_text("Purged", Color(0.6, 1.0, 0.8))
 	notify.emit("Used %s (%d left)" % [d.display_name, inv.disk_count(id)])
 	return true
+
+
+## A bright chime when a cleanse took something away.
+func _cleanse_sound(removed: int) -> void:
+	if removed > 0 and is_inside_tree():
+		Sfx.play("cleanse", global_position + Vector3(0, 1.0, 0), -6.0, 1.0, true)
 
 
 func _relic_is(effect: RelicDef.Effect) -> bool:
@@ -781,7 +788,7 @@ func cast(s: SpellDef) -> bool:
 	match s.shape:
 		SpellDef.Shape.HEAL:
 			heal(SpellCaster.heal_amount(s, stats.wisdom, cast_tech))
-			statuses.cleanse_one()   # Minor Mend also takes a stack off each debuff (GDD 17 A)
+			_cleanse_sound(statuses.cleanse_one())   # Minor Mend also takes a stack off each debuff (GDD 17 A)
 			progress.tech.add_hit(Enums.WeaponType.CAST, matches, progress.level, progress.level)
 			_show_ring(1.2, s.color)
 		SpellDef.Shape.PROJECTILE:

@@ -23,6 +23,9 @@ const SOUNDS := {
 	"ui_move": 0.14, "ui_confirm": 0.5, "ui_back": 0.3, "ui_start": 2.2,
 	"void_pass": 1.6,
 	"status_on": 0.45, "jolt": 0.42, "field_place": 0.35, "field_arm": 0.6,
+	# A sound of its own for each debuff as a stack takes hold, a cleanse, an enemy buffed.
+	"status_poison": 0.4, "status_chill": 0.45, "status_shock": 0.3, "status_numb": 0.5,
+	"status_weaken": 0.45, "status_exposed": 0.35, "cleanse": 0.6, "buff_on": 0.55,
 }
 ## Surfaces footsteps know (step_<surface>).
 const SURFACES := ["grass", "dirt", "stone", "wood", "sand", "water", "metal"]
@@ -168,6 +171,49 @@ static func render(name: String, variant: int = 0) -> PackedFloat32Array:
 			_grains(buf, rng, 0.0, j.call(0.12), 22, 6000.0, 0.55)
 			_chirp(buf, 0.0, j.call(180.0), j.call(90.0), 0.22, 0.45)
 			_noise_band(buf, rng, 0.05, j.call(0.25), 2500.0, 7000.0, 0.2)
+		"status_poison":
+			# A wet, sickly bubbling: a soft splat, then little rising blips that pop.
+			_noise_band(buf, rng, 0.0, j.call(0.06), 300.0, 1400.0, 0.4)
+			for k in 6:
+				var at := rng.randf_range(0.02, 0.3)
+				_chirp(buf, at, j.call(260.0, 0.25), j.call(620.0, 0.2), 0.04, 0.22)
+			_thump(buf, j.call(140.0), 90.0, 0.06, 0.3)
+		"status_chill":
+			# Frost creeping over you: a brittle crackle and a thin, cold ring.
+			_transient(buf, rng, 0.003, 4500.0, 0.5)
+			_grains(buf, rng, 0.0, j.call(0.3), 22, 6000.0, 0.45)
+			_modal(buf, j.call(2600.0, 0.05), [1.0, 1.51, 2.37], [0.3, 0.2, 0.12], [0.3, 0.2, 0.12])
+		"status_shock":
+			# A sharp electric snap: a crack and a buzzing zap that falls away.
+			_transient(buf, rng, 0.004, 3800.0, 0.9)
+			_buzz(buf, rng, 0.0, j.call(0.16), j.call(95.0), 0.5)
+			_noise_band(buf, rng, 0.0, j.call(0.08), 2000.0, 6000.0, 0.35)
+		"status_numb":
+			# Everything going heavy: a muffled low swell that sags in pitch.
+			_chirp(buf, 0.0, j.call(240.0, 0.05), j.call(130.0, 0.05), 0.45, 0.45)
+			_noise_band(buf, rng, 0.0, j.call(0.3), 0.0, 400.0, 0.3)
+			_thump(buf, j.call(80.0), 50.0, 0.15, 0.3)
+		"status_weaken":
+			# Strength draining away: a hollow falling tone with a breathy sigh.
+			_chirp(buf, 0.0, j.call(520.0, 0.05), j.call(210.0, 0.05), 0.4, 0.4)
+			_chirp(buf, 0.0, j.call(780.0, 0.05), j.call(330.0, 0.05), 0.35, 0.18)
+			_sweep_noise(buf, rng, j.call(1400.0), j.call(500.0), 0.18)
+		"status_exposed":
+			# Your guard cracking: a dry crack and a short brittle rattle.
+			_transient(buf, rng, 0.004, 2600.0, 0.9)
+			_noise_band(buf, rng, 0.0, j.call(0.05), 1200.0, 3600.0, 0.5)
+			_grains(buf, rng, 0.02, j.call(0.18), 9, 2500.0, 0.35)
+			_thump(buf, j.call(200.0), 120.0, 0.05, 0.3)
+		"cleanse":
+			# Washed clean: a bright rising chime over a soft airy swell.
+			_sweep_noise(buf, rng, j.call(800.0), j.call(4000.0), 0.18)
+			_chirp(buf, 0.0, j.call(660.0, 0.03), j.call(990.0, 0.03), 0.2, 0.3)
+			_modal(buf, j.call(1320.0, 0.03), [1.0, 2.0, 3.01], [0.45, 0.3, 0.2], [0.4, 0.2, 0.1])
+		"buff_on":
+			# An enemy steeled: a warm brassy shimmer that rises.
+			_chirp(buf, 0.0, j.call(300.0, 0.05), j.call(450.0, 0.05), 0.4, 0.35)
+			_chirp(buf, 0.0, j.call(600.0, 0.05), j.call(900.0, 0.05), 0.35, 0.2)
+			_grains(buf, rng, 0.05, j.call(0.4), 14, 5000.0, 0.2)
 		"field_place":
 			# A field set down: a dull thud into the ground and a low whisper as it spreads.
 			_thump(buf, j.call(120.0), 60.0, j.call(0.06), 0.7)
@@ -251,6 +297,21 @@ static func _transient(buf: PackedFloat32Array, rng: RandomNumberGenerator, leng
 
 
 ## A sine that drops in pitch from f0 to f1 with an exponential decay: the weight of a blow.
+## An electric buzz: a square-ish wave at `f` Hz roughened with noise, decaying over `decay`.
+static func _buzz(buf: PackedFloat32Array, rng: RandomNumberGenerator, start: float, decay: float, f: float,
+		gain: float) -> void:
+	var off := int(start * RATE)
+	var phase := 0.0
+	for i in range(off, buf.size()):
+		var t := float(i - off) / RATE
+		var env := exp(-t / maxf(decay, 0.001))
+		if env < 0.002:
+			break
+		phase += f * (1.0 + 0.3 * rng.randf_range(-1.0, 1.0)) / RATE
+		var sq := 1.0 if fmod(phase, 1.0) < 0.5 else -1.0
+		buf[i] += (sq * 0.7 + rng.randf_range(-1.0, 1.0) * 0.3) * env * gain
+
+
 static func _thump(buf: PackedFloat32Array, f0: float, f1: float, decay: float, gain: float) -> void:
 	var phase := 0.0
 	for i in buf.size():

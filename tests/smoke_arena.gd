@@ -14,6 +14,7 @@ extends SceneTree
 ##              portal to the gate's waystone and the waystone back
 ##   then deterministic checks: Leviathan lightning (danger vs. safe tile), knock-out respawn at
 ##   the shrine, Hexlantern ward, Super Elite summons, Volatile.
+##   statuses — a Chill field on the bot, a Rallied field on a foe (gold marks), a Shock jolt, a Purge
 ##   arsenal  — a Spear, Warhammer, Launcher, Lobber and Gauntlets used on real enemies: each hits
 ##              by its type (a line, an impact, a burst, a lobbed shell, a fist in each hand)
 ##   forge    — the first clear's Prime Longblade is fed to +3 at the Forge; its slash wave fires
@@ -241,6 +242,7 @@ func _process(delta: float) -> bool:
 		"summon": _summon_phase(player)
 		"volatile": _volatile_phase(player)
 		"guard": _guard_phase(player)
+		"statuses": _status_phase(player)
 		"arsenal": _arsenal_phase(player)
 		"shots": _shots_phase(player)
 		"forge": _forge_phase(player)
@@ -1027,6 +1029,58 @@ func _guard_phase(player: PlayerController) -> void:
 	if _guard_step == 3 or phase_time > 12.0:
 		Input.action_release(act)
 		_clear_enemies()
+		next_phase("statuses")
+
+
+# --- Statuses: a Chill field, a Rallied field on a foe, a Shock jolt and a Purge (GDD 17 A) --------
+
+var status_chilled := false
+var status_slowed := false
+var status_rallied := false
+var status_marked := false
+var status_jolted := false
+var status_purged := false
+var _status_foe: Enemy
+var _status_speed := 0.0
+
+
+func _status_phase(player: PlayerController) -> void:
+	if phase_frame == 1:
+		_clear_enemies()
+		player.statuses.clear_debuffs(true)
+		_status_speed = player.move_speed()
+		FieldEffect.place(player.get_parent(), null, player.global_position, Enums.Status.CHILL, 2.5, 0.4, 3.0)
+		_status_foe = arena.spawn_test_enemy("Gristlehop", Enums.Variant.NORMAL)
+		_status_foe.make_sentry(0.0, 0.05)
+		_status_foe.max_hp = 1.0e6
+		_status_foe.hp = 1.0e6
+		FieldEffect.place(player.get_parent(), _status_foe, _status_foe.global_position, Enums.Status.RALLIED, 2.0, 0.4, 3.0)
+		return
+	if player.statuses.has(Enums.Status.CHILL) or player.statuses.has(Enums.Status.NUMB):
+		status_chilled = true
+		if player.move_speed() < _status_speed * 0.95 or player.statuses.has(Enums.Status.NUMB):
+			status_slowed = true
+	if is_instance_valid(_status_foe) and _status_foe.statuses.has(Enums.Status.RALLIED):
+		status_rallied = true
+		status_marked = status_marked or _status_foe.get_node_or_null("BuffMarks") != null
+	if phase_time > 2.5 and not status_jolted:
+		player.statuses.clear_debuffs(true)
+		for i in 3:
+			player.apply_status(Enums.Status.SHOCK)
+		status_jolted = player._jolt_t > 0.0
+	if phase_time > 3.5 and not status_purged:
+		var inv := player.progress.inventory
+		inv.add_disk(SliceContent.disk(&"purge_disk_a"))
+		player.statuses.clear_debuffs(true)
+		player.apply_status(Enums.Status.POISON)
+		player.apply_status(Enums.Status.POISON)
+		var before := player.statuses.stacks(Enums.Status.POISON)
+		player._disk_cd = 0.0
+		player.use_disk(inv.quick_slots.find(&"purge_disk_a"))
+		status_purged = before == 2 and player.statuses.stacks(Enums.Status.POISON) == 1
+	if phase_time > 4.5:
+		player.statuses.clear_debuffs(true)
+		_clear_enemies()
 		next_phase("arsenal")
 
 
@@ -1447,6 +1501,10 @@ func _report() -> void:
 		"volatile blast hit the player": volatile_hits > 0,
 		"guard: the shield blocked a bite": guarded_hits > 0,
 		"parry: a timed guard parried a bite and stunned the Gristlehop": parried_ok and stun_seen,
+		"statuses: a Chill field chilled and slowed the bot": status_chilled and status_slowed,
+		"statuses: a Rallied field buffed a foe, shown by gold marks": status_rallied and status_marked,
+		"statuses: three Shocks jolted the bot; a Purge Disk took one Poison stack": status_jolted and status_purged,
+		"sounds: field arming, chill, jolt and cleanse heard": _heard("field_arm") and _heard("status_chill") and _heard("jolt") and _heard("cleanse"),
 		"arsenal: spear, warhammer, launcher, lobber and gauntlets hit as their types do (%s)" % str(arsenal_results):
 			arsenal_results.size() == ARSENAL.size() and arsenal_results.values().all(func(v): return v == "ok"),
 		"sounds: stab, crunch, punch and blast heard": _heard("hit_pierce") and _heard("hit_crush") and _heard("hit_force") and _heard("blast"),

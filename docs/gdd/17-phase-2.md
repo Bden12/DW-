@@ -96,7 +96,14 @@ times out.
   player), dropped when the special ends.
 - Cleanse: Purge Disk Alpha (20 gold) and Minor Mend take one stack off each debuff; the Cure
   disk and shrines clear them all.
-- Sounds: `status_on`, `jolt`, `field_place`, `field_arm`.
+- Sounds: `status_on`, `jolt`, `field_place`, `field_arm`; each debuff has its own
+  (`Combatant.STATUS_SFX`: `status_poison`, `_chill`, `_shock`, `_numb`, `_weaken`, `_exposed`),
+  an enemy buff plays `buff_on` and anything that takes a debuff off you plays `cleanse`.
+- Enemy buffs show as the table says (`Enemy._update_buff_look`): gold glyphs over the head (the
+  HUD's icons, one per buff), gold motes for Rallied, streaks at the feet for Hastened, and a gold
+  shell that flickers on each hit while Fortified.
+- The full bot run has a `statuses` phase: a Chill field on the bot, a Rallied field on a foe, a
+  Shock jolt and a Purge Disk.
 
 ## B. Elemental affinities (colour variants)
 A second roll, separate from rank. Any kind can spawn with an **affinity**: a colour, an element

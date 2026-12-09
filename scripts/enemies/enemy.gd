@@ -183,6 +183,8 @@ func _build_markers() -> void:
 # --- Damage in ---------------------------------------------------------------------
 
 func modify_incoming(damage: float, result: Dictionary) -> float:
+	if statuses.has(Enums.Status.FORTIFIED) and not result.get("dot", false):
+		_flicker_shell()
 	if shield > 0.0 and not result.get("dot", false):
 		var r := EliteTraits.shielded_hit(damage, shield)
 		shield = r[1]
@@ -193,6 +195,144 @@ func modify_incoming(damage: float, result: Dictionary) -> float:
 				_shield_mesh = null
 		return r[0]
 	return damage
+
+
+# --- Buffs (GDD 17 A): what a buffed enemy looks like ---------------------------------------------
+
+const BUFF_GOLD := Color(1.0, 0.82, 0.35)
+var _marks: Node3D                # gold buff icons over its head
+var _marks_key := ""              # which buffs they show (rebuilt only when that changes)
+var _buff_fx := {}                # Enums.Status -> its particles
+var _shell: MeshInstance3D        # Fortified's gold shell, flickering on hits
+
+
+## Keeps the marks and particles in step with its buffs (they come and go with fields and orders).
+func _update_buff_look() -> void:
+	if statuses.active.is_empty() and _marks_key == "":
+		return
+	var buffs: Array = statuses.entries().filter(func(e): return e.buff).map(func(e): return e.kind)
+	var key := str(buffs) if not buffs.is_empty() else ""
+	if key == _marks_key:
+		return
+	_marks_key = key
+	_refresh_marks(buffs)
+	for k in [Enums.Status.RALLIED, Enums.Status.HASTENED]:
+		_buff_particles(k, k in buffs)
+
+
+## A row of gold buff icons over its head (the HUD's glyphs; constant on-screen size).
+func _refresh_marks(buffs: Array) -> void:
+	if body_mesh == null or not is_inside_tree():
+		return
+	if _marks == null:
+		_marks = Node3D.new()
+		_marks.name = "BuffMarks"
+		add_child(_marks)
+	for c in _marks.get_children():
+		c.queue_free()
+	_marks.position.y = 2.15 + body_mesh.position.y
+	_marks.scale = Vector3.ONE / maxf(scale.x, 0.1)
+	for i in buffs.size():
+		var vp := SubViewport.new()
+		vp.size = Vector2i(64, 64)
+		vp.transparent_bg = true
+		vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+		vp.add_child(UiIcon.make(UiIcon.status_kind(buffs[i]), BUFF_GOLD, 64.0, 0, false))
+		_marks.add_child(vp)
+		var sp := Sprite3D.new()
+		sp.texture = vp.get_texture()
+		sp.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		sp.pixel_size = 0.4 / 64.0
+		sp.no_depth_test = true
+		sp.render_priority = 2
+		sp.shaded = false
+		sp.transparent = true
+		sp.position.x = (i - (buffs.size() - 1) * 0.5) * 0.46
+		_marks.add_child(sp)
+
+
+## Rallied: gold motes drifting up round it. Hastened: streaks blown back from its feet.
+func _buff_particles(kind: Enums.Status, on: bool) -> void:
+	if not on:
+		if _buff_fx.has(kind) and is_instance_valid(_buff_fx[kind]):
+			var fx: CPUParticles3D = _buff_fx[kind]
+			fx.emitting = false
+			if is_inside_tree():
+				get_tree().create_timer(1.2, false).timeout.connect(func(): if is_instance_valid(fx): fx.queue_free())
+			else:
+				fx.queue_free()
+		_buff_fx.erase(kind)
+		return
+	if _buff_fx.has(kind) and is_instance_valid(_buff_fx[kind]):
+		return
+	var p := CPUParticles3D.new()
+	var mesh := QuadMesh.new()
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.vertex_color_use_as_albedo = true
+	mesh.material = mat
+	p.mesh = mesh
+	p.local_coords = false
+	p.color = BUFF_GOLD
+	var fade := Gradient.new()
+	fade.set_color(0, Color(1, 1, 1, 0.9))
+	fade.set_color(1, Color(1, 1, 1, 0.0))
+	p.color_ramp = fade
+	p.gravity = Vector3.ZERO
+	if kind == Enums.Status.RALLIED:
+		mesh.size = Vector2(0.07, 0.07)
+		p.amount = 14
+		p.lifetime = 1.1
+		p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+		p.emission_sphere_radius = 0.6
+		p.direction = Vector3.UP
+		p.spread = 15.0
+		p.initial_velocity_min = 0.5
+		p.initial_velocity_max = 0.9
+		p.position.y = 0.9
+	else:
+		mesh.size = Vector2(0.05, 0.3)
+		p.color = Color(1.0, 0.92, 0.65)
+		p.amount = 10
+		p.lifetime = 0.35
+		p.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
+		p.emission_ring_axis = Vector3.UP
+		p.emission_ring_radius = 0.45
+		p.emission_ring_inner_radius = 0.2
+		p.emission_ring_height = 0.05
+		p.direction = Vector3(0, 0.15, 1)
+		p.spread = 10.0
+		p.initial_velocity_min = 1.5
+		p.initial_velocity_max = 2.5
+		p.position.y = 0.12
+	add_child(p)
+	_buff_fx[kind] = p
+
+
+## Fortified: a gold shell flickers round it as a blow lands.
+func _flicker_shell() -> void:
+	if body_mesh == null or not is_inside_tree():
+		return
+	if _shell == null:
+		_shell = MeshInstance3D.new()
+		var sp := SphereMesh.new()
+		sp.radius = 0.95
+		sp.height = 1.9
+		_shell.mesh = sp
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.albedo_color = Color(BUFF_GOLD, 0.0)
+		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_shell.material_override = mat
+		_shell.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_shell.position.y = body_mesh.position.y
+		add_child(_shell)
+	var m := _shell.material_override as StandardMaterial3D
+	m.albedo_color.a = 0.45
+	_shell.create_tween().tween_property(m, "albedo_color:a", 0.0, 0.25)
 
 
 func _on_barrier_broken() -> void:
@@ -227,6 +367,7 @@ func _volatile_blast() -> void:
 # --- Brain --------------------------------------------------------------------------
 
 func _physics_process(delta: float) -> void:
+	_update_buff_look()
 	_stun_guard = maxf(_stun_guard - delta, 0.0)
 	velocity.y = 0.0 if is_on_floor() else velocity.y - GRAVITY * delta
 	_retarget -= delta
