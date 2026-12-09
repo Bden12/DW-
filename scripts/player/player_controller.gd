@@ -98,7 +98,18 @@ func evolve(evo: EvolutionDef, all: Array) -> bool:
 func _dress(f: CreatureFormDef) -> void:
 	attach_model(ModelLibrary.build(f.id, f.color, f.element), f.body_height)
 	if model:
-		model.hold(ModelLibrary.weapon_shape(weapon))
+		_arm_model()
+
+
+## The weapon in the model's hand (and a second one in the other hand for a pair).
+func _arm_model() -> void:
+	model.hold(ModelLibrary.weapon_shape(weapon))
+	model.hold_off(ModelLibrary.weapon_shape(weapon) if moves().get("dual", false) else null)
+
+
+## The equipped weapon family's moves (MoveSets).
+func moves() -> Dictionary:
+	return MoveSets.of(weapon.family if weapon else "")
 
 
 ## Switches the body, specialty, spells and stats to a form (no requirement checks).
@@ -153,7 +164,7 @@ func equip_weapon(g: GearItem) -> bool:
 	weapon_item = g
 	weapon = g.weapon
 	if model:
-		model.hold(ModelLibrary.weapon_shape(weapon))
+		_arm_model()
 	_combo_index = 0
 	_shots_fired = 0
 	_prime_count = 0
@@ -297,12 +308,12 @@ func _physics_process(delta: float) -> void:
 		_hold += delta
 		# Holding for a charged blow: draw back into a wind-up and hold it (anticipation).
 		if _hold > 0.2 and model and model.current_action() == "" and _swing_cd <= 0.0:
-			animate("windup", 60.0)
+			animate(moves().windup, 60.0)
 	elif _holding:
 		_holding = false
 		if _hold >= Tuning.CHARGE_TIME:
 			charge_attack()
-		elif model and model.current_action() == "windup":
+		elif model and model.current_action() == moves().windup:
 			animate("recover")
 		_hold = 0.0
 	_update_charge_ring()
@@ -330,12 +341,13 @@ func attack_once() -> void:
 func swing() -> void:
 	var mult: float = weapon.combo[_combo_index]
 	var finisher := _combo_index == weapon.combo.size() - 1
-	var action := "charge" if finisher else ("attack" if _combo_index % 2 == 0 else "attack2")
+	# Each family has its own moves (MoveSets): which swing this hit is, and how long it takes.
+	var action := MoveSets.combo_action(weapon.family, _combo_index, weapon.combo.size())
 	_combo_index = (_combo_index + 1) % weapon.combo.size()
 	_swing_cd = weapon.swing_time * (1.6 if finisher else 1.0) / (1.0 + stats.speed / 2000.0)
 	_combo_idle = 0.0
 	# Long enough for the key poses to hold a few frames and read; the next press cuts it short.
-	var length := clampf(_swing_cd * 1.4, 0.34 if finisher else 0.28, 0.5 if finisher else 0.42)
+	var length := MoveSets.length(action, _swing_cd)
 	animate(action, length)
 	var heavy := finisher or weapon.type in [Enums.WeaponType.BLUNT, Enums.WeaponType.CRUSH]
 	Sfx.play("whoosh_heavy" if heavy else "whoosh", global_position + Vector3(0, 1, 0), -9.0,
@@ -481,7 +493,8 @@ func shoot(mult: float = 1.0, force_pierce: bool = false) -> void:
 	_swing_cd = weapon.swing_time / (1.0 + stats.speed / 2000.0)
 	_combo_idle = 0.0
 	_shots_fired += 1
-	animate("shoot", clampf(_swing_cd * 1.5, 0.2, 0.35))
+	var shot: String = moves().shot
+	animate(shot, MoveSets.length(shot, _swing_cd * (1.4 if mult > 1.0 else 1.0)))
 	var pellets := weapon.pellets
 	var spread := weapon.spread_degrees
 	if _relic_is(RelicDef.Effect.SPLIT_SHOT) and _shots_fired % relic.every_n == 0:
@@ -534,12 +547,13 @@ func charge_attack() -> void:
 	var mult := Tuning.CHARGE_MULT
 	if weapon.ranged:
 		shoot(mult, true)
-		animate("charge")
 		return
-	# A quick slam out of the held wind-up.
-	animate("charge", 0.34)
+	# The family's charged blow, straight out of the held wind-up.
+	var action: String = moves().charge
+	var length := MoveSets.charge_length(action)
+	animate(action, length)
 	Sfx.play("whoosh_heavy", global_position + Vector3(0, 1, 0), -7.0, 0.85, true)
-	if not await _until_contact("charge", 0.34):
+	if not await _until_contact(action, length):
 		return
 	_show_arc(weapon.reach * 1.15, Color(1.0, 0.95, 0.6), 0.7)
 	var any := _melee_hits(mult, weapon.reach * 1.15, minf(weapon.arc_degrees + 60.0, 360.0))

@@ -201,8 +201,7 @@ func limbs(parent: Node3D, pos: Vector3, list: String, build: Callable) -> void:
 
 
 func hand(parent: Node3D, pos: Vector3, side: float) -> void:
-	if side > 0.0:
-		pivot(parent, pos, "hand_r")
+	pivot(parent, pos, "hand_r" if side > 0.0 else "hand_l")
 
 
 # --- Recipes ---------------------------------------------------------------------------

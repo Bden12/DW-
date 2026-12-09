@@ -99,6 +99,7 @@ xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/screensh
 xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/screenshot_camp.gd -- camp|menu|shop|loot|evolve|forge|forms|modes out.png
 xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/model_sheet.gd -- res://docs/art/sheets [id ...]   # creature design-sheet renders
 xvfb-run godot --path . --rendering-driver vulkan --script res://tools/anim_sheet.gd -- res://docs/art/anim [id ...]   # animation filmstrips (or: <dir> reel <id> for GIF frames)
+xvfb-run godot --path . --rendering-driver vulkan --script res://tools/anim_sheet.gd -- res://docs/art/anim moves   # weapon move-set filmstrips
 godot --headless --path . --script res://tools/export_sfx.gd                # sound previews → docs/audio/*.wav
 ```
 

@@ -38,6 +38,7 @@ const UNINTERRUPTIBLE := ["attack", "attack2", "charge", "strike", "shoot", "win
 ##   sq (+ stretch / - squash), arm / off (weapon / other arm pitch, - = raise forward),
 ##   fall (rad: the whole body tips back over its heels),
 ##   arm_yaw (weapon arm sweep, + = toward the left), head (pitch, + = down), stance (legs apart).
+## Weapon move sets add off_yaw, blade, spin and air (MoveSets).
 ## Easing: "in" accelerates (wind-ups, falls), "out" decelerates (strikes: fast start, then settle),
 ## "io" both (recoveries).
 const KEYS := {
@@ -169,6 +170,8 @@ var _head_pitch := Spring.new()
 var _tail_springs: Array = []
 var _was_moving := false
 var _lift_applied := 0.0
+var _weapon_r: Node3D
+var _weapon_l: Node3D
 
 
 ## A damped spring (semi-implicit Euler, sub-stepped so large frames stay stable).
@@ -221,7 +224,7 @@ func trigger(action: String, duration: float = -1.0, from: Variant = null) -> vo
 	if _dead:
 		return
 	# A flinch never cuts off a swing or a cast.
-	if action == "hit" and _action in UNINTERRUPTIBLE:
+	if action == "hit" and (_action in UNINTERRUPTIBLE or MoveSets.KEYS.has(_action)):
 		return
 	if action == "die":
 		_dead = true
@@ -232,17 +235,24 @@ func trigger(action: String, duration: float = -1.0, from: Variant = null) -> vo
 		if d.length() > 0.01:
 			_hit_dir = d.normalized()
 	_from = _pose.duplicate()
+	if _from.has("spin"):   # a turn cut short carries on from the nearest way round
+		_from["spin"] = wrapf(_from["spin"], -PI, PI)
 	_action = action
 	_action_t = 0.0
-	_action_len = duration if duration > 0.0 else ACTION_TIME.get(action, 0.3)
+	_action_len = duration if duration > 0.0 else ACTION_TIME.get(action, MoveSets.length(action, 0.0))
 	if imported and anim_player and anim_player.has_animation(action):
 		anim_player.play(action)
 
 
 ## Seconds from the start of an action to its contact frame (hitstop waits for it).
 static func contact_time(action: String, duration: float = -1.0) -> float:
-	var len: float = duration if duration > 0.0 else ACTION_TIME.get(action, 0.3)
-	return len * CONTACT.get(action, 0.0)
+	var len: float = duration if duration > 0.0 else ACTION_TIME.get(action, MoveSets.length(action, 0.0))
+	return len * CONTACT.get(action, MoveSets.CONTACT.get(action, 0.0))
+
+
+## An action's keyed poses (the shared ones here, or a weapon family's in MoveSets).
+static func keys_of(action: String) -> Array:
+	return KEYS.get(action, MoveSets.KEYS.get(action, []))
 
 
 ## A hit lands: shake in place for `seconds` of real time (it keeps shaking through hitstop).
@@ -293,18 +303,28 @@ static func _flash_overlay() -> StandardMaterial3D:
 
 ## Puts a weapon (a Node3D, origin at the grip, -Z along the blade) in the right hand.
 func hold(weapon: Node3D) -> void:
-	var hand := find_child("hand_r", true, false) as Node3D
-	var old := find_child("Weapon", true, false)
+	_weapon_r = _put_in("hand_r", "Weapon", weapon)
+
+
+## A second weapon in the other hand (Twinblades), or null to empty it.
+func hold_off(weapon: Node3D) -> void:
+	_weapon_l = _put_in("hand_l", "WeaponOff", weapon)
+
+
+func _put_in(hand_name: String, node_name: String, weapon: Node3D) -> Node3D:
+	var hand := find_child(hand_name, true, false) as Node3D
+	var old := find_child(node_name, true, false)
 	if old:
 		old.get_parent().remove_child(old)
 		old.free()
 	if weapon == null:
-		return
+		return null
 	if hand == null:
 		weapon.free()
-		return
-	weapon.name = "Weapon"
+		return null
+	weapon.name = node_name
 	hand.add_child(weapon)
+	return weapon
 
 
 func _process(delta: float) -> void:
@@ -414,9 +434,9 @@ static func leg_pose(ph: float, duty: float, sweep: float, leg: float) -> Vector
 func _evaluate() -> Dictionary:
 	if _action == "":
 		return {}
-	var keys: Array = KEYS.get(_action, [])
+	var keys: Array = keys_of(_action)
 	var p := clampf(_action_t / maxf(_action_len, 0.001), 0.0, 1.0)
-	if _action == "windup":
+	if _action in MoveSets.HOLDS:
 		# A wind-up reaches its pose in a fixed time and then holds it, however long it lasts.
 		p = clampf(_action_t / 0.3, 0.0, 1.0)
 	var pose := eval_keys(keys, p, _from)
@@ -549,6 +569,8 @@ func _animate(delta: float) -> void:
 		rotation.x = _ch("fall")
 	else:
 		rotation.z = -_ch("fall")
+	rotation.y = _ch("spin")
+	lift_all += _ch("air")
 	position.y += lift_all - _lift_applied   # additive, so whoever placed the model keeps control
 	_lift_applied = lift_all
 	var a_lean := _ch("lean")
@@ -559,7 +581,7 @@ func _animate(delta: float) -> void:
 		if Time.get_ticks_msec() < _shake_until:
 			var ms := Time.get_ticks_msec()
 			shake = Vector3(sin(ms * 0.13), sin(ms * 0.21) * 0.5, cos(ms * 0.17)) * 0.035 * _leg_len * 2.0
-		if _action == "windup":
+		if _action in MoveSets.HOLDS:
 			shake += Vector3(sin(_t * 61.0), 0, cos(_t * 53.0)) * 0.008 * clampf(_action_t / 0.2, 0.0, 1.0)
 		var s := sq + a_sq
 		s = clampf(s, 0.6, 1.4)
@@ -606,8 +628,12 @@ func _animate(delta: float) -> void:
 		swing = swing * (1.0 - acting) - 0.15 * _run * moving
 		# Channel "arm" is negative to raise the arm forward; a pivot's +X rotation does that.
 		var x := rest.x + swing - (_ch("arm") if i == 0 else _ch("off"))
-		var y := rest.y + (_ch("arm_yaw") if i == 0 else 0.0)
+		var y := rest.y + (_ch("arm_yaw") if i == 0 else -_ch("off_yaw"))
 		arms[i].rotation = Vector3(x, y, rest.z)
+	# The held weapons tilt in the hand (a gun stays level as the arm comes up).
+	for w in [_weapon_r, _weapon_l]:
+		if is_instance_valid(w):
+			w.rotation.x = _ch("blade")
 	for i in wings.size():
 		var side := 1.0 if i % 2 == 0 else -1.0
 		# Fast, strong downstroke; slower recovery upstroke. Faster when moving or attacking.

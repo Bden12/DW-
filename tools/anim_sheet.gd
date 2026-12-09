@@ -4,6 +4,9 @@ extends SceneTree
 ##   xvfb-run godot --path . --rendering-driver vulkan --script res://tools/anim_sheet.gd -- <out_dir> [id ...]
 ##   ... -- <out_dir> reel <id>   one PNG per frame at 30 fps (run, stop, the attack chain, a
 ##                                flinch and a fall), for making a GIF.
+##   ... -- <out_dir> moves [family ...]       a sheet per weapon family (MoveSets): its whole
+##                                combo at the weapon's real pace, then a held charge and its
+##                                release; add "reel" for GIF frames instead.
 ## Clips: walk, run (the creature's real top speed), the attack chain (forehand → backhand →
 ## finisher), cast, and a flinch then a death.
 
@@ -31,6 +34,43 @@ var _cur_id: StringName
 var _h := 1.0
 var _reel := false
 var _frame := 0
+var _moves := false
+var _families: Array = []
+var _cols := COLS
+var _sheet_name := ""
+var _rows := 0
+var _family := ""
+
+
+## The two clips of a weapon family's sheet: the combo as a player mashing it plays it (each
+## press when the weapon is ready, cutting the last swing's recovery short), and a charge.
+static func move_clips(family: String) -> Array:
+	var w := SliceContent.weapon(family)
+	var s := MoveSets.of(family)
+	var acts := []
+	var t := 0.0
+	if w.ranged:
+		for i in 3:
+			acts.append([t, s.shot, MoveSets.length(s.shot, w.swing_time)])
+			t += w.swing_time
+		var last: Array = acts[-1]
+		t = last[0] + last[2]
+	else:
+		var n := w.combo.size()
+		for i in n:
+			var a := MoveSets.combo_action(family, i, n)
+			var cd := w.swing_time * (1.6 if i == n - 1 else 1.0)
+			acts.append([t, a, MoveSets.length(a, cd)])
+			t += cd
+		var last: Array = acts[-1]
+		t = last[0] + last[2]
+	var release: String = s.shot if w.ranged else s.charge
+	var rel_len := MoveSets.length(s.shot, w.swing_time * 1.4) if w.ranged else MoveSets.charge_length(release)
+	return [
+		{"name": "combo", "speed": 0.0, "warm": 0.3, "span": t + 0.1, "actions": acts},
+		{"name": "charge", "speed": 0.0, "warm": 0.3, "span": 0.6 + rel_len + 0.1,
+			"actions": [[0.0, s.windup, 60.0], [0.6, release, rel_len]]},
+	]
 
 
 static func clips(id: StringName) -> Array:
@@ -63,8 +103,14 @@ func _initialize() -> void:
 	for i in range(1, args.size()):
 		if args[i] == "reel":
 			_reel = true
+		elif args[i] == "moves":
+			_moves = true
+		elif _moves:
+			_families.append(args[i])
 		else:
 			ids.append(StringName(args[i]))
+	if _moves and _families.is_empty():
+		_families = MoveSets.FAMILIES.keys()
 	if ids.is_empty():
 		ids = [&"cindrel", &"pyrefang", &"magmaul", &"gristlehop", &"rustcarapace", &"stormwing"]
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(out_dir))
@@ -108,26 +154,49 @@ func _initialize() -> void:
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 	stage.add_child(cam)
 	cam.current = true
+	if _moves:
+		_cols = 16
+		for fam in _families:
+			var cl := move_clips(fam)
+			if _reel:
+				var acts: Array = cl[0].actions.duplicate()
+				var off: float = cl[0].span + 0.3
+				for a in cl[1].actions:
+					acts.append([a[0] + off, a[1], a[2]])
+				var span: float = off + cl[1].span + 0.3
+				_jobs.append([&"pyrefang", {"name": "reel", "speed": 0.0, "warm": 0.4, "step": 1.0 / 30.0,
+					"frames": ceili(span * 30.0), "actions": acts}, fam, 1])
+				continue
+			for c in cl:
+				c["step"] = float(c.span) / float(_cols - 1)
+				_jobs.append([&"pyrefang", c, fam, cl.size()])
+		ids = []
 	for id in ids:
 		if _reel:
 			_jobs.append([id, {"name": "reel", "speed": 0.0, "warm": 0.5, "step": 1.0 / 30.0, "frames": 150,
 				"speeds": [[0.0, 1.4], [1.2, 6.0], [2.6, 0.0]],
 				"actions": [[3.0, "attack", 0.3], [3.3, "attack2", 0.3], [3.6, "charge", 0.5],
-					[4.3, "hit", 0.4], [4.6, "die", 0.9]]}])
+					[4.3, "hit", 0.4], [4.6, "die", 0.9]]}, "", 1])
 			continue
-		for c in clips(id):
-			_jobs.append([id, c])
+		var cl := clips(id)
+		for c in cl:
+			_jobs.append([id, c, "", cl.size()])
 
 
-func _start(id: StringName, clip: Dictionary) -> void:
+func _start(id: StringName, clip: Dictionary, family: String, rows: int) -> void:
 	if _model:
 		_mover.queue_free()
-	if id != _cur_id:
+	var sheet_name := String(id) if family == "" else "moves_" + family.to_snake_case().replace("-", "_")
+	if sheet_name != _sheet_name:
+		_sheet_name = sheet_name
 		_cur_id = id
+		_family = family
+		_rows = rows
 		_h = info(id)[0]
-		_sheet = Image.create(PANEL.x * COLS, PANEL.y * clips(id).size(), false, Image.FORMAT_RGB8)
+		_sheet = Image.create(PANEL.x * _cols, PANEL.y * rows, false, Image.FORMAT_RGB8)
 		_sheet.fill(BG)
 		_row = 0
+		_frame = 0
 	_clip = clip
 	_mover = CharacterBody3D.new()
 	stage.add_child(_mover)
@@ -136,7 +205,11 @@ func _start(id: StringName, clip: Dictionary) -> void:
 	_model.mover = _mover
 	_mover.add_child(_model)
 	_model.set_process(false)   # after add_child: becoming ready turns processing back on
-	if id in [&"cindrel", &"pyrefang"]:
+	if family != "":
+		var w := SliceContent.weapon(family)
+		_model.hold(ModelLibrary.weapon_shape(w))
+		_model.hold_off(ModelLibrary.weapon_shape(w) if MoveSets.of(family).get("dual", false) else null)
+	elif id in [&"cindrel", &"pyrefang"]:
 		_model.hold(ModelLibrary.weapon_shape(SliceContent.weapon("Longblade")))
 	elif id == &"magmaul":
 		_model.hold(ModelLibrary.weapon_shape(SliceContent.weapon("Double-Head Axe")))
@@ -162,7 +235,9 @@ func _advance(seconds: float) -> void:
 		_model._process(DT)
 		_sim_t += DT
 	var at := _mover.global_position + Vector3(0, _h * 0.5, 0)
-	cam.size = maxf(_h * 1.5, 2.0)
+	cam.size = maxf(_h * (1.9 if _family != "" else 1.5), 2.0)
+	if _family != "":
+		at.y += _h * 0.15
 	var dir := Vector3(1, 0.35, -0.35).normalized()
 	cam.position = at + dir * 20.0
 	cam.look_at(at, Vector3.UP)
@@ -175,25 +250,30 @@ func _process(_delta: float) -> bool:
 	if _reel and _model:
 		var shot := vp.get_texture().get_image()
 		shot.convert(Image.FORMAT_RGB8)
-		shot.save_png(out_dir.path_join("%s_%03d.png" % [_cur_id, _frame]))
+		shot.save_png(out_dir.path_join("%s_%03d.png" % [_sheet_name, _frame]))
 		_frame += 1
 		if _frame >= int(_clip.frames):
-			print(_cur_id, " reel → ", out_dir)
-			return true
+			print(_sheet_name, " reel → ", out_dir)
+			if _jobs.is_empty():
+				return true
+			var job: Array = _jobs.pop_front()
+			_start(job[0], job[1], job[2], job[3])
+			_wait = 3
+			return false
 		_advance(float(_clip.step))
 		_wait = 1
 		return false
-	if _model == null or _col >= COLS:
-		if _model and _col >= COLS:
+	if _model == null or _col >= _cols:
+		if _model and _col >= _cols:
 			_row += 1
-			if _row >= clips(_cur_id).size():
-				var path := out_dir.path_join(String(_cur_id) + ".png")
+			if _row >= _rows:
+				var path := out_dir.path_join(_sheet_name + ".png")
 				_sheet.save_png(path)
-				print(_cur_id, " → ", path)
+				print(_sheet_name, " → ", path)
 		if _jobs.is_empty():
 			return true
 		var job: Array = _jobs.pop_front()
-		_start(job[0], job[1])
+		_start(job[0], job[1], job[2], job[3])
 		_wait = 3
 		return false
 	var img := vp.get_texture().get_image()

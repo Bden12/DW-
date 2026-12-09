@@ -100,6 +100,10 @@ Game code only ever calls these names (`CreatureModel.ACTIONS`). Stand-ins anima
 | `special` | no | the enemy's telegraphed special | timed so its slam (52%) lands with the telegraph |
 | `die` | no, holds | knocked out; an enemy's corpse | 0.9 s: knocked up, falls, bounces once |
 
+The player's weapons add their own clips on top of these (§7, Weapon move sets): an imported model
+that has a clip named after a family move (`gb_sweep`, `rf_shot`...) plays it; otherwise the
+stand-in's keyed pose is used.
+
 Hit flashes are handled by code: white albedo on stand-ins, a white overlay on imported meshes. Don't bake one into the clips.
 
 ## 5. Import contract: replacing a stand-in with a real model
@@ -210,6 +214,44 @@ chain, cast, and a flinch and fall.
 ![Cindrel: walk, run, stop, combo, flinch, fall](anim/cindrel_reel.gif)
 ![Gristlehop: hops, attacks, flinch, fall](anim/gristlehop_reel.gif)
 
+### Weapon move sets (step 20)
+Every weapon family moves its own way (`MoveSets`, `scripts/visuals/move_sets.gd`): each combo
+hit has its own keyed swing, the last hit is the family's finisher, holding attack draws the
+family's wind-up, and letting go throws its charged blow. Guns raise the gun level to fire and
+recoil to their size.
+
+| Family | Combo | Finisher | Hold → charged blow |
+|---|---|---|---|
+| Longblade | forehand sweep, backhand sweep, straight thrust | rising slash onto the toes | blade cocked high → overhead slam |
+| Twinblades | quick cuts, right hand then left, ×2; a whirl with both arms out | both blades down in an X | blades crossed in guard → a double whirl off the ground |
+| Greatblade | two-handed sweep right to left, heave back left to right | overhead slam that crushes the body down | blade over the shoulder → the slam |
+| Double-Head Axe | diagonal chop down, rising chop back up | a full spin, axe held out (it hits all round) | coiled back → the spin |
+| Honed Axe | overhead chop into the ground, a second from the other shoulder | a leap that comes down axe first | axe overhead, crouched → the leap |
+| Thin Axe | long sweeps from an outstretched arm, right then left; a crouched sweep at the legs | a step back and a full-length lunge | drawn back → the lunge |
+| Handcannon | one-handed: up level, a punchy kick up the arm | — | gun raised, braced |
+| Rifle | shouldered, both hands: aim, a push back through the shoulder | — | aim held |
+| Scattergun | both hands at the waist: a big kick and a step back | — | aim held |
+
+What makes a weapon feel like itself is timing as much as shape: light weapons snap (short
+anticipation, contact at about 30% of a 0.22–0.3 s swing), heavy ones load up (long, deep
+anticipation, contact at 42–46% of a 0.55–0.85 s swing, a big squash and a long recovery). The
+combo is played as a player mashing it plays it: each press as soon as the weapon is ready, so
+the next swing cuts the last one's recovery short. Weapon channels on top of §7's: `off_yaw`
+(the other arm's sweep), `blade` (the weapon's tilt in the hand, so a gun stays level as the arm
+comes up), `spin` (the whole body turns; a full turn ends at 360°) and `air` (the whole body
+leaves the ground). The Twinblades put a blade in each hand (`hold_off`, the `hand_l` marker).
+
+![All nine families: combo, then a held charge and its release](anim/weapon_moves.gif)
+
+Filmstrips, one per family (top row: the combo at its real pace; bottom row: a held charge and
+its release): [Longblade](anim/moves_longblade.png), [Twinblades](anim/moves_twinblades.png),
+[Greatblade](anim/moves_greatblade.png), [Double-Head Axe](anim/moves_double_head_axe.png),
+[Honed Axe](anim/moves_honed_axe.png), [Thin Axe](anim/moves_thin_axe.png),
+[Handcannon](anim/moves_handcannon.png), [Rifle](anim/moves_rifle.png),
+[Scattergun](anim/moves_scattergun.png).
+
+![Greatblade filmstrip](anim/moves_greatblade.png)
+
 ## 8. Regenerating the sheets
 
 ```
@@ -225,4 +267,6 @@ Animation filmstrips (§7) need the Vulkan renderer (headless Linux: `mesa-vulka
 xvfb-run -a -s "-screen 0 1600x900x24" godot --path . --rendering-driver vulkan \
   --script res://tools/anim_sheet.gd -- res://docs/art/anim [id ...]   # filmstrips
 ... --script res://tools/anim_sheet.gd -- <dir> reel <id>                # 30 fps frames for a GIF
+... --script res://tools/anim_sheet.gd -- res://docs/art/anim moves [family ...]   # weapon move sets
+... --script res://tools/anim_sheet.gd -- <dir> moves reel [family ...]   # their GIF frames
 ```

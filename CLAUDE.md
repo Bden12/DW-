@@ -32,7 +32,9 @@ action RPG without using its IP. The design doc is `docs/gdd/` (start at `docs/g
   actions keyed as anticipation → contact → follow-through → recovery and blended from the
   current pose, blows land on the contact frame with hitstop, sparks, shake and a directional
   flinch. New creatures pick a gait; new actions get KEYS and a CONTACT share. Check motion with
-  `tools/anim_sheet.gd` filmstrips.
+  `tools/anim_sheet.gd` filmstrips. **Every weapon family has its own move set** (`MoveSets`):
+  a new family gets its own combo swings, finisher, held wind-up and charged blow, timed to its
+  weight, checked with `anim_sheet.gd -- <dir> moves <family>`.
 - **Sound effects are synthesised** (`SfxSynth`, docs/audio/README.md): no sample files. Each sound
   is layered (transient, body, tail), has 5 variants and plays through `Sfx.play` (pitch/volume
   jitter, voice limits). Play it from the animation moment it belongs to (foot plant, contact
