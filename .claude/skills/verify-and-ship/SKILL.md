@@ -7,7 +7,7 @@ description: Verify a ShardFall change and ship it - unit tests, full bot run, V
 
 ## 1. Checks (all must pass; report the real numbers)
 - `tools/sh/check.sh`: unit tests, which must end `N tests, 0 failures`.
-- `tools/sh/check.sh --smoke`: the unit tests plus the full bot run, about 8 to 12 minutes. Run it in the background: `tools/sh/check.sh --smoke > /tmp/check.log 2>&1 &`.
+- `tools/sh/check.sh --smoke`: the unit tests plus the full bot run, about 8 to 12 minutes. Run it in the background: `tools/sh/check.sh --smoke > /tmp/check.log 2>&1 &`. Wait for it with something that ends when the run ends (the background job's own completion notice); never leave an open-ended watcher such as `tail -f` running after it finishes.
   - Every phase must PASS (84 at step 25). Its `mesh_get_surface_count ... Parameter "m" is null` errors are known noise.
 - If a test fails because the design changed on purpose (e.g. part counts after the Blender models), update the test so it checks the new rule, and keep a reason in the test. Never delete a check to get green.
 - New behaviour gets a unit test (`tests/unit/test_stepNN.gd`; every `test_*` method in `tests/unit/*.gd` runs automatically) and, if it is player-facing, a smoke phase in `tests/smoke_arena.gd`.

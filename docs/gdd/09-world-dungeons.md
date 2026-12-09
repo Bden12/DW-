@@ -8,7 +8,7 @@ Hub Town (safe) ── Overworld region ── Dungeon entrances
      │                  │                  └─ Hidden dungeon (unlocked on Hard via key item)
      └─ Shops, Shardkeeper, Forge, Evolution Shrine, Quest Board
 ```
-- **Hub town**: shops, the Shardkeeper, the Forge, the Evolution Shrine, quest givers, mode select (once unlocked) and a training yard (no tech gain).
+- **Hub town**: shops, the Shardkeeper, the Forge, the Evolution Shrine, quest givers, mode select (once unlocked) and a training yard (no tech gain). In the slice it's the **Frontier Camp** (`FrontierCamp`), a **standalone area**: walled all round and never loaded together with a region (the scene holds either the camp or one region's field and dungeons). Its way out is the **Realm Portal**, which opens a menu of regions: pick one and you arrive at that region's field area, built fresh for the trip. **Dungeons are never on the portal**: you reach them on foot from their region's field. Going home (the field's portal, a gate waystone, the Gate Disk, a boss's return portal, a knock-out outside a run) frees the region.
 - **Overworld**: open regions with light enemy patrols, gathering spots, side-quest NPCs and dungeon entrances. Each region has a level band. In the homage, a region's open country is a **field area** (a canyon pass, a desert, a valley) that you walk through to reach its dungeons; ours work the same way (below).
 - **Dungeons** are where the game lives (below).
 - **Unlocks**: dungeons open through story clears, keys from bosses, side quests and mode progression. New regions open when a region's last dungeon is cleared.
@@ -17,16 +17,17 @@ Hub Town (safe) ── Overworld region ── Dungeon entrances
 The homage splits each region into an outdoor **field area** and the dungeons it leads to: you leave town, cross open country with roaming enemies to the dungeon's mouth, and go in. Its fields are canyon passes and valleys walled by rock, opening into wider ground, with the same high camera as the dungeons. Ours copy that shape:
 
 - **A valley between hills.** The walkable ground winds between rocky hills and opens into wide meadows. The hills are one **sculpted terrain** (a heightfield at 1 m, not blocks): the outline of the open ground is blurred so cliff lines run on the slant and corners curve, the foot of each face wanders with noise, faces are steep weathered rock with strata, and the tops are rounded and grassy (grass grows wherever the slope is gentle), climbing slowly to 5–11 m further back with trees on top. Rock facing the camera (open ground just north of it) is a **low lip** that slopes gently up and away from the edge, so it never hides you. Collision stays simple: an invisible wall on each rock cell at the edge. Lakes and the river get the same treatment: the shore is a blurred, wavy outline with a sandy bank, not the cells' squares.
-- **A route, not an open plain** (step 17). The valley winds back and forth between rocky ridges, so you walk it more or less in order, as in the homage's canyon fields: each leg is a meadow with its own pack, bloom and side pocket, and ridges stop you cutting across. Expect to walk 110+ cells from camp to gate.
-- **A track to follow.** A worn dirt track runs from the camp gate to the dungeon's gate. Branches off it lead to chests, gathering spots and packs.
+- **A route, not an open plain** (step 17). The valley winds back and forth between rocky ridges, so you walk it more or less in order, as in the homage's canyon fields: each leg is a meadow with its own pack, bloom and side pocket, and ridges stop you cutting across. Expect to walk 110+ cells from the portal home to the gate.
+- **A track to follow.** A worn dirt track runs from the portal home to the dungeon's gate. Branches off it lead to chests, gathering spots and packs.
 - **Something to cross.** A river runs right across the field, and **chasms** split the valley: sheer drops about 12 m deep with dark rock walls, crossed only on old **trestle bridges** (planks on tall posts). Neither has another way over, so the route funnels through the bridges.
 - **Field events** (step 17): a few spots along the route roll something different each trip (see below), so the walk isn't the same every time.
 - **Packs, not patrols.** Enemies roam in packs of 2–3 that amble about until you come within 7.5 m or hit one. Then the whole pack (anything within 9 m) wakes and fights together. Packs, chests and gathering spots come back each time you set out from camp. Field enemies sit in a lower level band than the dungeon's.
 - **A drop-in ambush** in a narrow pass: enemies leap off the cliffs around you (no gates).
 - **Aether blooms** (gathering spots): blue crystal clusters you harvest once per trip for 15–20 shards.
-- **Someone to talk to.** A scout by the camp gate gives directions and tips; side quests will hang off NPCs like this later.
-- **The dungeon's gate** is a landmark at the far end: two old towers topped with aether crystals, braziers, and a **waystone**. Touch it once to attune it (saved). After that the camp's waystone carries you straight to the gate, and the gate's stone carries you home. It's the homage's quick hop from town to a dungeon you've already reached, without skipping the field the first time.
-- **The map** uncovers cell by cell, as in the dungeons. Walking into a field from camp shows the field's name.
+- **A portal home.** The field's `C` cell holds its Realm Portal, at the map's south end (the south edge is closed rock). You arrive just north of it from camp, and use it (interact) to go back; stepping onto it does nothing, so arriving never bounces you home.
+- **Someone to talk to.** A scout by the portal home gives directions and tips; side quests will hang off NPCs like this later.
+- **The dungeon's gate** is a landmark at the far end: two old towers topped with aether crystals, braziers, and a **waystone**. Touch it once to attune it (saved). After that the camp's Realm Portal offers the gate as a second place to arrive in that region (outside the dungeon: you still walk in through the gate), and the gate's stone carries you home. It's the homage's quick hop from town to a dungeon you've already reached, without skipping the field the first time.
+- **The map** uncovers cell by cell, as in the dungeons. Arriving in a field from camp shows the field's name.
 - **The light changes.** Camp and fields are under open sky (bright, warm sun, pale haze, cloud shadows drifting over the ground). Stepping through a dungeon's gate eases into its gloom over about a second.
 
 Fields are text maps built by `FieldArea` (`scripts/world/field_area.gd`), one subclass per field with its own `MAP`, theme colours and contents. The cells are TileLayout's 5 m grid:
@@ -65,12 +66,12 @@ Each time you set out from camp, the field rolls its events: `EVENTS_PER_TRIP` (
 The tests and screenshot tools can force the roll (`FieldArea.forced_events`).
 
 ### Slice field: Saltmere Flats (level band 1–6)
-A windswept coastal moor, 225 × 200 m (about the Spire's size), between the Frontier Camp (south) and the Drowned Spire (north). The valley winds west, north, east and back west again, so the walk is long: 6–9 minutes if you fight and gather everything.
+A windswept coastal moor, 225 × 200 m (about the Spire's size), from its portal home (south) to the Drowned Spire (north). The valley winds west, north, east and back west again, so the walk is long: 6–9 minutes if you fight and gather everything.
 
 ![Saltmere Flats from above](../screenshots/s15-aerial.png)
 
 ```
-[Camp gate: signpost, Scout Tamsin] ─ a canyon north
+[Portal home: signpost, Scout Tamsin] ─ a canyon north
   ─ west along the first meadow: pack (2) ═ CHASM BRIDGE ═ bloom, chest in a nook, event spot
   ─ north through the reed marsh: pack (3), bloom, chest
   ─ east along the river's south bank: pack (2), bloom, ruins, event spot; a pocket: pack (2) + chest

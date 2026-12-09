@@ -57,6 +57,7 @@ godot --headless --path . --script res://tools/export_sfx.gd -- out all # every 
 | `step_wood` | bridges | low wooden knock (modal) |
 | `step_sand` | shores | a burst of crunchy grains |
 | `step_water` | river, mire | splash noise + little bubble chirps |
+| `step_metal` | the camp's alloy deck | bright tap, hollow deck thud, short damped plate ring (modal) |
 
 22 050 Hz, 16-bit mono, 0.18–0.6 s each; all 75 streams render in about a third of a second when
 the arena loads (`SfxSynth.prewarm`).

@@ -1,6 +1,7 @@
 class_name FieldArea
 extends Node3D
-## An outdoor field area (GDD 09, step 15): the open country between camp and a region's
+## An outdoor field area (GDD 09, step 15): a region's open country, reached from camp by the
+## Realm Portal, between its portal home and the region's
 ## dungeons, in the homage's style — a winding valley between rock cliffs that opens into
 ## meadows, with a river to cross, packs of enemies roaming the grass, a drop-in ambush in a
 ## narrow pass, chests and gathering spots off the main track, and the dungeon's gate at the far
@@ -12,7 +13,8 @@ extends Node3D
 ##   markers (on meadow unless the subclass says otherwise): r ruined column, p roaming pack,
 ##   a path ambush, $ chest, g aether bloom, w waystone, N someone to talk to, e an event spot
 ##   (random events: each trip out of camp rolls what, if anything, happens at each one),
-##   C the way out to camp (south edge open), E the dungeon gate (north edge open)
+##   C the portal home (where the camp's Realm Portal sets you down; the map's south edge is
+##   closed), E the dungeon gate (north edge open)
 ## The subclass (one per field, e.g. SaltmereFlats) supplies MAP, the theme and what stands on
 ## the markers; this class builds the land, the map shapes and grid paths for the bot.
 
@@ -22,6 +24,8 @@ signal bloom_harvested(bloom: AetherBloom, player: PlayerController, shards: int
 signal npc_spoke(npc: Npc, text: String)
 signal waystone_attuned(stone: Waystone, player: PlayerController)
 signal waystone_travel(stone: Waystone, player: PlayerController)
+## The portal home at C was used.
+signal portal_home(player: PlayerController)
 signal room_sealed(room: AmbushRoom)
 signal room_cleared(room: AmbushRoom)
 ## A random event starts when a player first comes near its spot (see _roll_events).
@@ -51,6 +55,8 @@ var blooms: Array[AetherBloom] = []
 var npcs: Array[Npc] = []
 var triggers: Array[AmbushRoom] = []
 var waystone: Waystone
+## The Realm Portal at C (you arrive beside it from camp; use it to go back).
+var home_portal: RealmPortal
 ## Every enemy placed at build time (packs), for tests.
 var pack_enemies: Array[Enemy] = []
 ## Random events (GDD 09, Field events): each {kind, cell, at, fired, text}. Rolled per build.
@@ -93,7 +99,7 @@ func _populate() -> void:
 	pass
 
 
-## A world rectangle (x, z) that no rock may be built in (e.g. the camp, south of the map).
+## A world rectangle (x, z) that no rock may be built in (none by default).
 func keep_out() -> Rect2:
 	return Rect2()
 
@@ -105,24 +111,46 @@ func _ready() -> void:
 ## Builds the land and what stands on it (called from _ready; tests call it directly).
 func build() -> void:
 	layout = TileLayout.new(map_rows(), origin_col(), bottom_z(), "")
-	layout.open_south = "C"
+	layout.open_south = ""
 	_build_ground()
 	_build_water()
 	_build_chasms()
 	_build_bridges()
 	_build_cliffs()
+	_build_home_portal()
 	_populate()
 	_roll_events()
 	for n in chests + blooms + npcs:
 		_keep.append(n.position)
 	if waystone:
 		_keep.append(waystone.position)
+	if home_portal:
+		_keep.append(home_portal.position)
 	_build_groves()
 	_build_ruins()
 	_build_cliff_trees()
 	_build_cliff_grass()
 	_build_grass()
 	_flush()
+
+
+## The Realm Portal home on the C cell, by the map's (closed) south edge.
+func _build_home_portal() -> void:
+	var cs := layout.find("C")
+	if cs.is_empty():
+		return
+	home_portal = RealmPortal.new()
+	home_portal.home = true
+	home_portal.title = "Portal to the Frontier Camp"
+	home_portal.position = layout.center_v(cs[0]) + Vector3(0, 0, 1.4)
+	add_child(home_portal)
+	home_portal.used.connect(func(p): portal_home.emit(p))
+
+
+## Where a traveller from camp appears: just north of the portal home, facing up the track.
+func arrival_point() -> Vector3:
+	var cs := layout.find("C")
+	return (layout.center_v(cs[0]) if not cs.is_empty() else layout.center_v(Vector2i(0, 0))) + Vector3(0, 0.1, -1.8)
 
 
 # --- Cells -----------------------------------------------------------------------------------

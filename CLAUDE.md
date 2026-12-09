@@ -15,6 +15,9 @@ action RPG without using its IP. The design doc is `docs/gdd/` (start at `docs/g
 - **Every dungeon has secrets**: 2–4 secret walls (passage letter + room letter on the text map,
   paired in the dungeon's `SECRETS`) leading to hidden treasure or challenges (hazard or timed
   trials); the first near the start. Roofed over and off the map until found (GDD 09, Secrets).
+- **The Frontier Camp is a standalone hub** (`FrontierCamp`): never loaded together with a region.
+  Its Realm Portal lists regions (`TestArena.REGIONS`) and drops you in that region's field;
+  dungeons are never on the portal, only reached on foot from their field.
 - **Every region has a field area** between camp and its dungeons, built with `FieldArea` from a
   text map (see `scripts/world/saltmere_flats.gd`, GDD 09 Field areas), in the homage's style: a
   valley between sculpted hills (one smooth heightfield, never blocks; low lips toward the camera,

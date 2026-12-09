@@ -1,6 +1,8 @@
 extends SceneTree
 ## Headless gameplay smoke test of the whole slice loop:
-##   camp     — shop (armor, chip, disk), equip, socket, open every menu
+##   camp     — shop (armor, chip, disk), equip, socket, open every menu; the camp is a standalone
+##              hub (no field or dungeon loaded); its Realm Portal lists regions, not dungeons, and
+##              takes the bot to Saltmere Flats
 ##   field    — cross Saltmere Flats (step 15): talk to the Scout, fight all four packs, open both
 ##              chests, harvest the three aether blooms, set off the pass ambush, attune the
 ##              waystone, enter the Spire's gate
@@ -8,7 +10,8 @@ extends SceneTree
 ##              path ambush, Ambush B, side ambush, the floodgate lever, the hub shrine, Sluiceguard
 ##              (key), treasure dead end, key door, path ambushes, Ambush C, the shortcut lever,
 ##              the second shrine, the Spire Leviathan, return portal
-##   disks    — HP Disk, Gate Disk, a Shardkeeper stat; the waystones there and back
+##   disks    — HP Disk, Gate Disk, a Shardkeeper stat; the portal builds a fresh field; the
+##              portal to the gate's waystone and the waystone back
 ##   then deterministic checks: Leviathan lightning (danger vs. safe tile), knock-out respawn at
 ##   the shrine, Hexlantern ward, Super Elite summons, Volatile.
 ##   forge    — the first clear's Prime Longblade is fed to +3 at the Forge; its slash wave fires
@@ -60,6 +63,8 @@ var path_ambushes := 0
 var run_record: Dictionary = {}
 var explored := 0.0
 var dungeon_rebuilt := false
+var camp_standalone := false
+var portal_menu_ok := false
 var core_found := false
 var waves_in_run := 0
 var field_waves := 0
@@ -285,6 +290,18 @@ func _camp_phase(player: PlayerController) -> void:
 	GameMenus.open_shardkeeper(m, player)
 	m.close()
 	menus_built = n >= 7 and not arena.get_tree().paused
+	# The camp stands alone: nothing of the region is loaded until the portal takes you there.
+	camp_standalone = not is_instance_valid(arena.field) and not is_instance_valid(arena.dungeon) \
+		and arena.camp.is_inside_tree() and arena.zone == "camp"
+	GameMenus.open_realm_portal(m, player, arena)
+	var page: Array = GameMenus._realm_page(m, player, arena)
+	m.close()
+	var names: Array = page.map(func(e): return e.text)
+	portal_menu_ok = names[0] == SaltmereFlats.NAME and page[1].get("disabled", false) \
+		and not names.any(func(t): return t.contains("Drowned Spire"))
+	page[0].action.call()   # through the portal to Saltmere Flats
+	camp_standalone = camp_standalone and not arena.camp.is_inside_tree() and is_instance_valid(arena.field) \
+		and arena.field.contains(player.global_position)
 	_field = arena.field
 	_field_id = _field.get_instance_id()
 	_field_route = _field.route()
@@ -421,9 +438,9 @@ func _field_phase(player: PlayerController) -> void:
 func _dungeon_phase(player: PlayerController) -> void:
 	var d: DrownedSpire = _first_dungeon
 	if not is_instance_valid(d) or d.is_queued_for_deletion():
-		# The portal sent us home and the Spire was rebuilt.
-		dungeon_rebuilt = is_instance_valid(arena.dungeon) and arena.dungeon != d \
-			and arena.dungeon.run.state == DungeonRun.State.WAITING
+		# The portal sent us home, and the region (Spire and field) was unloaded with it.
+		dungeon_rebuilt = not is_instance_valid(arena.dungeon) and not is_instance_valid(arena.field) \
+			and arena.camp.is_inside_tree() and player.global_position.distance_to(arena.CAMP_SPAWN) < 1.0
 		run_record = arena.last_result
 		core_found = player.progress.inventory.materials.get(&"spire_core", 0) > 0
 		items_picked = player.progress.inventory.gear.size()
@@ -437,8 +454,6 @@ func _dungeon_phase(player: PlayerController) -> void:
 		for i in range(1, _map_samples.size()):
 			rising = rising and _map_samples[i] >= _map_samples[i - 1] - 0.04
 		map_grew_gradually = distinct.size() >= 5 and rising
-		field_rebuilt = is_instance_valid(arena.field) and arena.field.get_instance_id() != _field_id \
-			and arena.field.pack_enemies.all(func(e): return not e.is_dead())
 		print("map share over the run: ", _map_samples.map(func(v): return snappedf(v, 0.01)))
 		next_phase("disks")
 		return
@@ -620,8 +635,7 @@ func _flat_dist(a: Vector3, b: Vector3) -> float:
 
 
 ## Walking: inside the Spire it follows DrownedSpire.nav_path (grid pathfinding round walls and
-## shut gates, refreshed twice a second), in Saltmere Flats the field's nav_path; in camp it lines
-## up with the gate and walks out.
+## shut gates, refreshed twice a second), in Saltmere Flats the field's nav_path; in camp straight.
 func _walk_to(player: Node3D, p: Vector3) -> void:
 	var pos := player.global_position
 	var target := p
@@ -655,10 +669,6 @@ func _walk_to(player: Node3D, p: Vector3) -> void:
 				_nav.pop_front()
 			if not _nav.is_empty():
 				target = _nav[0]
-	elif not arena.CAMP_RECT.has_point(Vector2(p.x, p.z)) and arena.CAMP_RECT.grow(1.0).has_point(Vector2(pos.x, pos.z)):
-		# In camp, heading out: line up with the gate, then walk north through it.
-		var c: Vector3 = arena.field.layout.center_v(arena.field.layout.find("C")[0]) if is_instance_valid(arena.field) else p
-		target = Vector3(c.x, 0, pos.z) if absf(pos.x - c.x) > 0.5 else c
 	var to := target - pos
 	to.y = 0
 	# Stuck on a pillar? Sidestep for a moment.
@@ -714,6 +724,11 @@ func _disk_phase(player: PlayerController) -> void:
 		immortal = true
 	# Disks share a 1 s cooldown, so wait before the Gate Disk.
 	if phase_frame > 1 and phase_time > 1.2 and _gate_frame < 0:
+		# Out through the portal: a fresh field (packs back), then into the Spire's entrance.
+		arena.travel_to_region(player, SaltmereFlats.ID)
+		field_rebuilt = is_instance_valid(arena.field) and arena.field.get_instance_id() != _field_id \
+			and arena.field.pack_enemies.all(func(e): return not e.is_dead()) \
+			and arena.dungeon.run.state == DungeonRun.State.WAITING
 		player.global_position = Vector3(0, 0.1, 8)
 		player.use_disk(inv.quick_slots.find(&"gate_disk"))
 		_gate_frame = phase_frame
@@ -723,12 +738,16 @@ func _disk_phase(player: PlayerController) -> void:
 		var before := p.bought_stats.strength
 		p.shards_carried = maxi(p.shards_carried, 100)
 		stat_bought = Shardkeeper.buy_stat(p, Enums.Stat.STR) and p.bought_stats.strength == before + 1
-		# Waystones: the camp's stone carries you to the Spire's gate, the gate's stone back.
-		player.global_position = arena.CAMP_SPAWN
-		arena.camp_waystone.interact(player)
-		waystone_out = _flat_dist(player.global_position, arena.field.waystone.global_position) < 4.0
+		# The portal sets you down by the attuned gate waystone (outside the Spire), the stone
+		# carries you back; then out again for the checks that need the Spire.
+		var page: Array = GameMenus._realm_page(arena.menu, player, arena)
+		page[1].action.call()
+		waystone_out = is_instance_valid(arena.field) and not page[1].get("disabled", false) \
+			and _flat_dist(player.global_position, arena.field.waystone.global_position) < 4.0 \
+			and arena.zone_at(player.global_position) == "field"
 		arena.field.waystone.interact(player)
-		waystone_home = player.global_position.distance_to(arena.CAMP_SPAWN) < 1.0
+		waystone_home = player.global_position.distance_to(arena.CAMP_SPAWN) < 1.0 and not is_instance_valid(arena.field)
+		arena.travel_to_region(player, SaltmereFlats.ID)
 		next_phase("lightning")
 
 
@@ -847,8 +866,7 @@ func _ko_phase(player: PlayerController) -> void:
 			and player.global_position.distance_to(d.checkpoint_position()) < 1.5 \
 			and not d.rooms[2].is_sealed()
 		immortal = true
-		arena.build_dungeon()
-		player.global_position = arena.CAMP_SPAWN
+		arena.go_to_hub(player)
 		next_phase("ward")
 
 
@@ -1017,6 +1035,7 @@ func _evolve_phase(player: PlayerController) -> void:
 		arena._hint_evolution()
 		evo_hinted = arena._evo_hinted.has(&"pyrefang")
 		# The dungeon shrine: the first use rests, the second also opens the evolution page.
+		arena.travel_to_region(player, SaltmereFlats.ID)
 		var shrine: Shrine = arena.dungeon.shrine
 		shrine.interact(player)
 		var after_rest: bool = arena.menu.is_open()
@@ -1165,7 +1184,8 @@ func _report() -> void:
 		"bag, shop and keeper menus built": menus_built,
 		"run finished through the portal": run_record.has("time"),
 		"first clear recorded": p.dungeon_records.has(DrownedSpire.ID) and run_record.get("first_clear", false),
-		"spire rebuilt for the next run": dungeon_rebuilt,
+		"camp: a standalone hub; the Realm Portal lists regions (no dungeons)": camp_standalone and portal_menu_ok,
+		"region unloaded on the way home": dungeon_rebuilt,
 		"all 5 kinds + both bosses met": kinds_seen_ok(),
 		"16 waves fought in the Spire (11 room waves + 3 path ambushes + 2 trial waves)": waves_in_run - field_waves == 16,
 		"field: 3 waves (the pass + the rockslide's two)": field_waves == 3,
@@ -1182,8 +1202,8 @@ func _report() -> void:
 		"field: waystone attuned": waystone_attuned,
 		"field: map uncovered": field_map_share >= 0.5,
 		"field: outdoor light, spire gloom": field_outdoor_light and dungeon_gloom,
-		"field: rebuilt after the run": field_rebuilt,
-		"waystone: camp to the gate and back": waystone_out and waystone_home,
+		"field: fresh on the next trip": field_rebuilt,
+		"portal to the gate waystone, waystone home": waystone_out and waystone_home,
 		"map uncovered step by step": map_grew_gradually,
 		"sounds: weapon hits, crits, blocks, whooshes and kills heard": _heard("hit_slash") and _heard("hit_blunt") and _heard("whoosh") and _heard("kill") and _heard("hurt"),
 		"sounds: footsteps on grass, dirt, stone and wood": _heard("step_grass") and _heard("step_dirt") and _heard("step_stone") and _heard("step_wood"),

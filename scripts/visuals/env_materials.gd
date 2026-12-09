@@ -8,6 +8,7 @@ const WATER := "res://scripts/visuals/shaders/water.gdshader"
 const CLIFF := "res://scripts/visuals/shaders/cliff.gdshader"
 const GROUND := "res://scripts/visuals/shaders/ground.gdshader"
 const FOLIAGE := "res://scripts/visuals/shaders/foliage.gdshader"
+const TECH_PANEL := "res://scripts/visuals/shaders/tech_panel.gdshader"
 
 static var _cache := {}
 
@@ -59,6 +60,13 @@ static func ground(grass: Color, dry: Color, earth: Color, sand: Color, mask: Te
 ## blades are lit like the ground they stand in, not dark from the side).
 static func foliage(tint: Color = Color.WHITE, sway: float = 0.12, up_normal: float = 0.0) -> ShaderMaterial:
 	return shader_material(FOLIAGE, {"tint": tint, "sway": sway, "up_normal": up_normal})
+
+
+## The Frontier Camp: alloy plating in square panels, with a few glowing aether conduits.
+static func tech_panel(alloy: Color, dark: Color, glow: Color, panel_size: float = 2.0,
+		glow_share: float = 0.12, glow_energy: float = 2.4, dark_share: float = 0.3) -> ShaderMaterial:
+	return shader_material(TECH_PANEL, {"alloy_color": alloy, "alloy_dark": dark, "glow_color": glow,
+		"panel_size": panel_size, "glow_share": glow_share, "glow_energy": glow_energy, "dark_share": dark_share})
 
 
 ## A plain lit colour, optionally glowing; cached by its settings.

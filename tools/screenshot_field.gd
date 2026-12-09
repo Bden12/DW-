@@ -5,14 +5,14 @@ extends SceneTree
 ##   pass   — the narrow pass, Stormwings dropping off the cliffs
 ##   gate   — the Spire's gate: the towers, braziers and the waystone
 ##   bloom  — the marsh: an aether bloom among the reed pools
-##   scout  — talking to Scout Tamsin by the camp gate
+##   scout  — talking to Scout Tamsin by the portal home
 ##   vista  — a long, low look north-west over the south meadows and the river
 ##   chasm  — the first meadow's trestle bridge over a chasm
 ##   meteor / elite / traveler — the random events (all four are forced on for screenshots)
 ##   guard / parry — the shield up against a pack Gristlehop; the moment a parry lands
 ##   aerial — the whole field from high above (camera pulled far back)
 ##   map    — the full map after walking the first half of the valley
-##   fullmap — the full map with everything revealed: camp, the field and the Spire
+##   fullmap — the full map with everything revealed: the field and the Spire
 ##   xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/screenshot_field.gd -- <view> out.png
 
 var arena: Node
@@ -33,6 +33,8 @@ func _initialize() -> void:
 	arena.use_save = false   # never touch the player's save
 	arena.forced_field_events = [&"meteor", &"elite", &"rockslide", &"traveler"]
 	root.add_child(arena)
+	# The camp is its own area: go through the Realm Portal so the region (field + Spire) is loaded.
+	arena.travel_to_region(arena.player, SaltmereFlats.ID)
 
 
 func _process(_delta: float) -> bool:
