@@ -12,7 +12,8 @@ extends Node3D
 ##   markers (on meadow unless the subclass says otherwise): r ruined column, p roaming pack,
 ##   a path ambush, $ chest, g aether bloom, w waystone, N someone to talk to, e an event spot
 ##   (random events: each trip out of camp rolls what, if anything, happens at each one),
-##   C the way out to camp (south edge open), E the dungeon gate (north edge open)
+##   C the way out to camp (south edge open), E the dungeon gate (the dungeon is elsewhere: rock
+##   closes the north edge and the subclass puts a DungeonDoor in it)
 ## The subclass (one per field, e.g. SaltmereFlats) supplies MAP, the theme and what stands on
 ## the markers; this class builds the land, the map shapes and grid paths for the bot.
 
@@ -33,7 +34,8 @@ const CLASS_TRACK := 1
 const CLASS_SHORE := 2
 const CLASS_BRIDGE := 3
 const MAP_KINDS := ["field", "track", "shore", "bridge"]
-## Rock beyond the map's edges is built this many cells deep (the fog swallows the rest).
+## Rock beyond the map's edges (sides, north and south) is built this many cells deep (the fog
+## swallows the rest).
 const RIM := 4
 ## Invisible collision walls stand this tall, so nothing hops a low lip.
 const WALL_H := 6.0
@@ -435,7 +437,7 @@ func _build_cliffs() -> void:
 		mi.material_override = rock
 		add_child(mi)
 	var ko := keep_out()
-	for r in range(0, layout.height + RIM):
+	for r in range(-RIM, layout.height + RIM):
 		for c in range(-RIM, layout.width + RIM):
 			if _open(c, r) or (r >= layout.height and _river_row(r)):
 				continue
@@ -495,9 +497,9 @@ func _make_terrain(_rock: Material) -> Dictionary:
 	var b := layout.bounds()
 	var ko := keep_out()
 	var x0 := b.position.x - RIM * TileLayout.CELL
-	var z0 := b.position.y
+	var z0 := b.position.y - RIM * TileLayout.CELL
 	var nx := int((b.size.x + 2 * RIM * TileLayout.CELL) / TERRAIN_STEP) + 1
-	var nz := int((b.size.y + RIM * TileLayout.CELL) / TERRAIN_STEP) + 1
+	var nz := int((b.size.y + 2 * RIM * TileLayout.CELL) / TERRAIN_STEP) + 1
 	var n := nx * nz
 	# Nearest open sample for every sample (a two-pass vector distance transform).
 	var near_x := PackedFloat32Array()

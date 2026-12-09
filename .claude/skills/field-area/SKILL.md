@@ -27,7 +27,9 @@ Model to copy: `scripts/world/saltmere_flats.gd` (a subclass of `scripts/world/f
   - `N` NPC
   - `e` event spot
   - `C` the exit to camp (south edge open)
-  - `E` the dungeon gate (north edge open)
+  - `E` the dungeon gate: rock closes the north edge; `_gate()` puts a `DungeonDoor` in the cliff
+    there (`gate_door`), which asks before sending you to the dungeon (the dungeon is built far
+    away, never touching the field), plus `return_point()` for coming back out
 
 ## Must have (the homage's field style)
 - **A valley between sculpted hills.** One smooth heightfield, never blocks; rounded shores.

@@ -14,8 +14,9 @@ extends Node3D
 ##   Elite / Super Elite of a random kind next to you · R: restart everything
 
 const ENEMY_KINDS := ["Gristlehop", "Rustcarapace", "Mirebulb", "Stormwing", "Hexlantern"]
-## The camp sits just south of Saltmere Flats (whose south edge is z = 212.5).
-const CAMP_Z := 218.5
+## The camp sits just south of Saltmere Flats (whose south edge is z = 512.5). The Drowned Spire
+## is far to the north, a place of its own: the gate's door asks, then takes you in.
+const CAMP_Z := 518.5
 const CAMP_SPAWN := Vector3(0, 0.1, CAMP_Z)
 const CAMP_RECT := Rect2(-11, CAMP_Z - 6.0, 22, 12)
 const RESPAWN_DELAY := 2.5
@@ -310,6 +311,7 @@ func _place(p: PlayerController, at: Vector3) -> void:
 	p.velocity = Vector3.ZERO
 	rig.clear_frame()
 	rig.global_position = at
+	_snap_zone()
 
 
 func _send_to_camp(p: PlayerController) -> void:
@@ -317,6 +319,7 @@ func _send_to_camp(p: PlayerController) -> void:
 	p.velocity = Vector3.ZERO
 	rig.clear_frame()
 	rig.global_position = CAMP_SPAWN
+	_snap_zone()
 	autosave()
 
 
@@ -341,6 +344,7 @@ func build_field() -> void:
 	field.field_event.connect(func(_k, text, _at): hud.message(text, 6.0))
 	field.bloom_harvested.connect(func(b, _p, n): _drop_currency(b.global_position + Vector3(0, 0.5, 0.8), n, 0))
 	field.npc_spoke.connect(func(_n, text): hud.message(text, 7.0))
+	field.gate_door.used.connect(ask_enter_dungeon)
 	field.waystone.is_attuned = func() -> bool: return progress.quests_done.has(SaltmereFlats.WAYSTONE_ID)
 	field.waystone.refresh()
 	field.waystone_attuned.connect(func(_s, _p):
@@ -388,10 +392,72 @@ func build_dungeon() -> void:
 			hud.message("The shortcut gate rises. The shrine is just below.", 5.0))
 	dungeon.run_started.connect(func(): hud.message("You enter the %s. The clock is running." % DrownedSpire.NAME, 4.0))
 	dungeon.portal_used.connect(_on_portal_used)
+	dungeon.exit_requested.connect(ask_leave_dungeon)
 	for r in dungeon.rooms + dungeon.triggers + dungeon.secret_rooms:
 		r.wave_started.connect(_on_wave_started)
 	hud.minimap.rects = [{"rect": CAMP_RECT, "kind": "camp", "seen": true}] + field.map_rects + dungeon.map_rects
+	_frame_map()
 	hud.boss = null
+
+
+# --- Going in and out: the dungeon is its own place --------------------------------------------
+
+## Walking into the gate's door: asks first, and only "yes" takes you in.
+func ask_enter_dungeon(p: PlayerController) -> void:
+	if menu.is_open() or p.is_dead():
+		return
+	var rec: Dictionary = progress.dungeon_records.get(DrownedSpire.ID, {})
+	var lo := Difficulty.enemy_level(DrownedSpire.ZONE_MIN, DrownedSpire.ZONE_MAX, progress.level, mode)
+	var sub := "%s mode · enemies from Lv %d. The clock starts as you step in." % [Enums.MODE_NAMES[mode], lo]
+	if rec.has("best"):
+		sub += " Best time: %s." % DungeonRun.format_time(rec.best)
+	menu.footer = Callable()
+	menu.ask("Enter the %s?" % DrownedSpire.NAME, sub, "Yes, go in", "No, not yet",
+		func(): enter_dungeon(p))
+
+
+## Walking into the Spire's way out: asks first. The run carries on (the clock too) and the Spire
+## stays as you left it; come back through the gate to pick it up again.
+func ask_leave_dungeon(p: PlayerController) -> void:
+	if menu.is_open() or p.is_dead():
+		return
+	for r in dungeon.rooms:
+		if r.is_sealed():
+			return
+	menu.footer = Callable()
+	menu.ask("Leave the %s?" % DrownedSpire.NAME,
+		"Back out to %s. The Spire stays as you left it, and the clock keeps running." % SaltmereFlats.NAME,
+		"Yes, leave", "No, stay", func(): leave_dungeon(p))
+
+
+func enter_dungeon(p: PlayerController) -> void:
+	_place(p, dungeon.arrival_point())
+	dungeon.exit_door.disarm()
+
+
+func leave_dungeon(p: PlayerController) -> void:
+	_place(p, field.return_point())
+	field.gate_door.disarm()
+
+
+## After a jump between places the light and map switch at once (no slow fade across the gap).
+func _snap_zone() -> void:
+	if not is_instance_valid(player) or _env == null:
+		return
+	_update_zone(0.0)
+	outdoor = 0.0 if zone == "dungeon" else 1.0
+	apply_look(outdoor)
+	Sfx.set_indoor(1.0 - outdoor)
+
+
+## The full map shows only the place you're in: the Spire, or camp and the field.
+func _frame_map() -> void:
+	if not is_instance_valid(hud):
+		return
+	if zone == "dungeon" and is_instance_valid(dungeon):
+		hud.minimap.area = dungeon.layout.bounds().grow(40.0)
+	elif is_instance_valid(field):
+		hud.minimap.area = field.layout.bounds().merge(CAMP_RECT).grow(30.0)
 
 
 func _timer_text() -> String:
@@ -604,6 +670,7 @@ func _respawn(to_shrine: bool) -> void:
 		player.velocity = Vector3.ZERO
 		rig.clear_frame()
 		rig.global_position = player.global_position
+		_snap_zone()
 	else:
 		_send_to_camp(player)
 		build_dungeon()
@@ -702,7 +769,8 @@ func surface_at(p: Vector3) -> String:
 func zone_at(p: Vector3) -> String:
 	if CAMP_RECT.grow(1.0).has_point(Vector2(p.x, p.z)):
 		return "camp"
-	if p.z < DrownedSpire.ENTRANCE_Z:
+	# The Spire lies far north of the field: anything north of halfway between them is the Spire.
+	if p.z < (DrownedSpire.ENTRANCE_Z + SaltmereFlats.TOP_Z) * 0.5:
 		return "dungeon"
 	return "field"
 
@@ -715,10 +783,11 @@ func _update_zone(delta: float) -> void:
 	var z := zone_at(player.global_position)
 	if z != zone:
 		if z == "field" and zone == "camp":
-			hud.message("%s. The Drowned Spire's towers stand at its far north end." % SaltmereFlats.NAME, 5.0)
+			hud.message("%s. The Drowned Spire's gate stands at its far north end." % SaltmereFlats.NAME, 5.0)
 		elif z == "field" and zone == "dungeon":
 			hud.message("Back out under the open sky: %s." % SaltmereFlats.NAME, 4.0)
 		zone = z
+		_frame_map()
 	outdoor = move_toward(outdoor, 0.0 if z == "dungeon" else 1.0, delta * 0.8)
 	apply_look(outdoor)
 	Sfx.set_indoor(1.0 - outdoor)   # footsteps and hits ring off the Spire's stone

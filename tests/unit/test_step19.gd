@@ -95,7 +95,7 @@ func test_voice_limits() -> void:
 
 func test_surfaces() -> void:
 	var f := SaltmereFlats.new()
-	f.camp_rect = Rect2(-11, 212.5, 22, 12)
+	f.camp_rect = Rect2(-11, 512.5, 22, 12)
 	f.rng.seed = 11
 	f.build()
 	var l: TileLayout = f.layout

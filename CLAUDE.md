@@ -10,6 +10,9 @@ action RPG without using its IP. The design doc is `docs/gdd/` (start at `docs/g
   are planned), follow its rules (warn before hurting, share of max HP cut by the matching
   resistance, players only, teach then combine) and its new-dungeon checklist.
 - Dungeons are text maps built by `TileLayout` (see `scripts/world/drowned_spire.gd`).
+- **A dungeon is its own place, not an extension of the field.** Build it far from its field;
+  walking into the field gate's `DungeonDoor` asks "Enter …?" (`MenuScreen.ask`) and only "yes"
+  moves you in; its walled mouth has a door that asks before taking you back out.
 - **Every dungeon is dressed** with `DungeonDressing` and its own theme dictionary (see
   `DrownedSpire.DRESSING`): no collision in dressing, props keep clear of objectives and hazards.
 - **Every dungeon has secrets**: 2–4 secret walls (passage letter + room letter on the text map,

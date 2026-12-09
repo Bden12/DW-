@@ -18,6 +18,7 @@ var _detail: Label
 var _status: Label
 var _footer: Label
 var _status_time := 0.0
+var _compact := false
 
 
 func _ready() -> void:
@@ -104,10 +105,38 @@ func back() -> void:
 
 
 func close() -> void:
+	if _compact:
+		_set_compact(false)
 	_stack.clear()
 	hide()
 	get_tree().paused = false
 	closed.emit()
+
+
+## A small yes / no question (e.g. "Enter the Drowned Spire?"). The cursor starts on "yes";
+## "no", Esc / B or the menu button just close it.
+func ask(title: String, subtitle: String, yes_text: String, no_text: String, on_yes: Callable) -> void:
+	_set_compact(true)
+	open(title, func(): return [
+		{"text": yes_text, "desc": "", "action": func():
+			close()
+			on_yes.call()},
+		{"text": no_text, "desc": "", "action": func(): close()},
+	], subtitle)
+
+
+## The yes / no question is a small box; every other page uses the full panel.
+func _set_compact(on: bool) -> void:
+	_compact = on
+	_panel.custom_minimum_size = Vector2(620, 0) if on else Vector2(980, 700)
+	_panel.size = _panel.custom_minimum_size
+	_panel.position = Vector2(-310, -130) if on else Vector2(-490, -350)
+	_detail.visible = not on
+	_scroll.custom_minimum_size = Vector2(560, 96) if on else Vector2(520, 0)
+
+
+func is_asking() -> bool:
+	return visible and _compact
 
 
 ## Shows a short feedback line (e.g. "Not enough gold").

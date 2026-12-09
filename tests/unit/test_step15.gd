@@ -4,7 +4,7 @@ extends TestCase
 
 func _field() -> SaltmereFlats:
 	var f := SaltmereFlats.new()
-	f.camp_rect = Rect2(-11, 212.5, 22, 12)
+	f.camp_rect = Rect2(-11, 512.5, 22, 12)
 	f.rng.seed = 7
 	f.build()
 	return f
@@ -22,16 +22,16 @@ func _free(f: FieldArea) -> void:
 	f.free()
 
 
-func test_field_map_joins_camp_and_spire() -> void:
+func test_field_map_joins_camp_and_stands_apart_from_spire() -> void:
 	var l := SaltmereFlats.make_layout()
 	for row in SaltmereFlats.MAP:
 		eq(row.length(), l.width, "rows are the same width")
 	var e := l.center_v(l.find("E")[0])
 	var spire := DrownedSpire.make_layout(Enums.Mode.NORMAL)
 	var se := spire.center_v(spire.find("E")[0])
-	near(e.x, se.x, 0.01, "the gate lines up with the Spire's entrance")
-	near(e.z - TileLayout.CELL * 0.5, se.z + TileLayout.CELL * 0.5, 0.01, "and meets it edge to edge")
-	near(l.bounds().end.y, 212.5, 0.01, "the field's south edge is the camp's north wall")
+	check(e.z - se.z > 250.0, "the Spire is far from the gate: a place of its own, not the field's far end")
+	check(not l.bounds().intersects(spire.bounds().grow(100.0)), "the field and the Spire don't touch")
+	near(l.bounds().end.y, 512.5, 0.01, "the field's south edge is the camp's north wall")
 	var c := l.center_v(l.find("C")[0])
 	near(c.x, 0.0, 0.01, "the camp gate is at x = 0")
 
@@ -155,3 +155,33 @@ func test_minimap_share_within_bounds() -> void:
 	near(m.explored_share(Rect2(-10, 90, 30, 20)), 0.0, 0.01, "nothing far away")
 	near(m.explored_share(), 0.5, 0.01, "half overall")
 	m.free()
+
+
+func test_gate_door_asks_before_the_spire() -> void:
+	var f := _field()
+	var e := f.layout.center_v(f.layout.find("E")[0])
+	check(f.gate_door != null and f.gate_door.prompt() != "", "the gate has a door that asks")
+	check(f.gate_door.position.distance_to(e) < 1.0, "standing in the gate's cell")
+	check(f.gate_door.map_icon() == "door", "a door on the map")
+	check(not f.walkable(f.layout.find("E")[0].x, -1), "rock closes the field's north edge behind the gate")
+	check(f.return_point().distance_to(f.gate_door.position) > f.gate_door.talk_range + 1.0,
+		"coming back out you land clear of the door, so it doesn't ask again at once")
+	_free(f)
+
+
+func test_spire_mouth_is_walled_with_a_way_out() -> void:
+	var d := DrownedSpire.new()
+	d._build()
+	var e := d.entrance_point()
+	var walled := false
+	for w in d.layout.wall_runs(LevelGeometry.WALL_HEIGHT, LevelGeometry.WALL_THICK):
+		var c: Vector3 = w[0]
+		walled = walled or (absf(c.x - e.x) < 0.1 and c.z > e.z)
+	check(walled, "a wall closes the Spire's mouth")
+	check(d.exit_door != null and d.exit_door.position.distance_to(e) < 1.0, "a way out in it")
+	check(d.arrival_point().distance_to(d.exit_door.position) > d.exit_door.talk_range + 1.0,
+		"you arrive clear of the way out")
+	check(d.arrival_point().z < DrownedSpire.ENTRANCE_Z, "arriving starts the run")
+	check(d.layout.is_floor(d.layout.cell_of(d.arrival_point()).x, d.layout.cell_of(d.arrival_point()).y),
+		"on the floor")
+	d.free()

@@ -13,7 +13,8 @@ extends FieldArea
 ##   the Spire's gate: two old towers, ruined columns and the waystone.
 ## Four event spots along the way roll something different each trip (a shard meteor, a lost
 ## traveller, an Elite-led pack, a rockslide ambush; three of the four spots each time).
-## Packs and chests come back each time you set out from camp; the Spire is through the gate.
+## Packs and chests come back each time you set out from camp. The Spire is through the gate: a
+## door cut into the cliff between the towers, which asks before it takes you in.
 
 const ID := &"saltmere_flats"
 const NAME := "Saltmere Flats"
@@ -62,8 +63,10 @@ const MAP := [
 	"#####################.C.#####################",
 ]
 const ORIGIN_COL := 22
-## The top row's centre sits at z = 15, so its north edge meets the Spire's entrance (z = 12.5).
-const TOP_Z := 15.0
+## The top row's centre. The field lies a long way south of the Spire (whose mouth is at
+## z = 12.5): the dungeon is a place of its own, not the far end of the field. The gate's door
+## asks whether to go in, then takes you there (DungeonDoor).
+const TOP_Z := 315.0
 ## Packs in reading order: the north bank's west and east halves (either side of the chasm
 ## bridge), the river's south bank, the marsh, the south pocket, and the first meadow.
 const PACKS := [
@@ -99,6 +102,8 @@ const THEME := {
 }
 
 var camp_rect := Rect2()
+## The doorway between the gate's towers (the scene asks, then sends you into the Spire).
+var gate_door: DungeonDoor
 
 
 func map_rows() -> Array:
@@ -172,6 +177,14 @@ func _gate() -> void:
 		glow.position = at + Vector3(0, 12.0, 1.5)
 		add_child(glow)
 		_brazier(e + Vector3(2.0 * s, 0, 2.2))
+	# The way in: a door cut into the cliff between the towers. Walk into it and you're asked.
+	gate_door = DungeonDoor.new()
+	gate_door.action_text = "enter the Drowned Spire"
+	gate_door.title = "Drowned Spire"
+	gate_door.frame_color = THEME.ruin
+	gate_door.position = e + Vector3(0, 0, -0.6)
+	gate_door.depth = 1.7
+	add_child(gate_door)
 	_keep.append(e)
 
 
@@ -203,6 +216,11 @@ func _signpost() -> void:
 	var l := Interactable.label(self, "%s · north to the Drowned Spire" % NAME, Color(0.95, 0.9, 0.75), 2.5, 40)
 	l.position = at + Vector3(0, 2.5, 0)
 	_brazier(c + Vector3(2.2, 0, 1.6))
+
+
+## Where you stand on coming back out of the Spire: a step south of the gate's door.
+func return_point() -> Vector3:
+	return layout.center_v(layout.find("E")[0]) + Vector3(0, 0.1, 4.5)
 
 
 ## The Elite event's pack (its leader is the Elite) and the rockslide's waves.

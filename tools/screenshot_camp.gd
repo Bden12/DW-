@@ -62,7 +62,7 @@ func _process(_delta: float) -> bool:
 				player.rotation.y = 0.0
 				var r := RandomNumberGenerator.new()
 				r.seed = 11
-				var spots := [Vector3(-4, 0, 218.5), Vector3(-0.5, 0, 217), Vector3(3.5, 0, 218.5), Vector3(-2.5, 0, 214.5), Vector3(2.5, 0, 214)]
+				var spots := [Vector3(-4, 0, 518.5), Vector3(-0.5, 0, 517), Vector3(3.5, 0, 518.5), Vector3(-2.5, 0, 514.5), Vector3(2.5, 0, 514)]
 				var rar := [Enums.Rarity.COMMON, Enums.Rarity.RARE, Enums.Rarity.EPIC, Enums.Rarity.LEGENDARY, Enums.Rarity.RARE]
 				for i in spots.size():
 					var d := {"rarity": rar[i], "grade": Enums.Grade.ALPHA, "prime": i == 3, "chip_slots": 2,
@@ -98,7 +98,7 @@ func _process(_delta: float) -> bool:
 				GameMenus.open_modes(m, player, arena)
 				m._focus_later.call_deferred(m._list.get_child(1))
 			"forms":
-				player.global_position = Vector3(0.0, 0.1, 218.5)
+				player.global_position = Vector3(0.0, 0.1, 518.5)
 				player.rotation.y = 0.0
 				var i := 1
 				for fid in [&"pyrefang", &"magmaul"]:
@@ -112,7 +112,7 @@ func _process(_delta: float) -> bool:
 					other.remove_from_group("players")
 					other.set_physics_process(false)
 					other.set_process(false)
-					other.global_position = Vector3(-3.2 if i == 1 else 3.2, 0.1, 218.5)
+					other.global_position = Vector3(-3.2 if i == 1 else 3.2, 0.1, 518.5)
 					Interactable.label(other, SliceContent.form(fid).display_name, Color(1, 0.9, 0.6), 2.6)
 					i += 1
 				Interactable.label(player, "Cindrel", Color(1, 0.9, 0.6), 2.3)
