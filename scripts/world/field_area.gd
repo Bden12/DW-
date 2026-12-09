@@ -448,7 +448,7 @@ func _build_cliffs() -> void:
 			if d == 1:
 				# Ground (no collision) under the edge, for where the rounded face stands back.
 				_add("ground_under", _ground_tile(), ground, Transform3D(Basis(), Vector3(p.x, 0, p.z)))
-				_wall(p + Vector3(0, WALL_H * 0.5 - 1.0, 0), Vector3(TileLayout.CELL, WALL_H, TileLayout.CELL))
+				_wall(p + Vector3(0, WALL_H * 0.5 - 1.0, 0), Vector3(TileLayout.CELL, WALL_H, TileLayout.CELL), true)
 				_boulders(c, r, rock)
 			_count("cliff")
 
@@ -732,7 +732,7 @@ func _build_groves() -> void:
 		for i in rng.randi_range(1, 2):
 			var a := rng.randf() * TAU
 			_tree(p + Vector3(cos(a), 0, sin(a)) * 1.6, rng.randf_range(0.75, 0.95))
-		_wall(p + Vector3(0, 1.5, 0), Vector3(3.6, 3.0, 3.6))
+		_wall(p + Vector3(0, 1.5, 0), Vector3(3.6, 3.0, 3.6), true)
 		_map_rect(p, Vector2(TileLayout.CELL, TileLayout.CELL), "grove")
 
 
@@ -1104,9 +1104,12 @@ func _map_rect(center: Vector3, size: Vector2, kind: String) -> void:
 		"kind": kind, "seen": false})
 
 
-## An invisible wall (collision only).
-func _wall(at: Vector3, size: Vector3) -> void:
+## An invisible wall (collision only). Shots fly through it unless it stands for something you
+## can see (a cliff, a grove).
+func _wall(at: Vector3, size: Vector3, blocks_shots: bool = false) -> void:
 	var body := StaticBody3D.new()
+	if not blocks_shots:
+		body.set_meta(Projectile.SHOTS_PASS, true)
 	var cs := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
 	shape.size = size

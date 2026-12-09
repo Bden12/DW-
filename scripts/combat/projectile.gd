@@ -1,12 +1,20 @@
 class_name Projectile
 extends Node3D
-## Simple straight-line projectile. Hits members of `target_group` within `hit_radius`.
+## Simple straight-line projectile. Hits members of `target_group` within `hit_radius` of their
+## body (Combatant.hit_radius), and stops at walls and props (any static body not marked
+## SHOTS_PASS, such as the field's invisible walls over water and chasms).
 
 var direction: Vector3 = Vector3.FORWARD
 var speed: float = 30.0
 var max_distance: float = 14.0
 var pierce: bool = false
-var hit_radius: float = 0.7
+## How far from the shot's centre it hits a body: its drawn size plus a grace (step 28; it was a
+## flat 0.7). Player shots get a little aim help, enemy shots hit where they're drawn.
+var hit_radius: float = -1.0
+const PLAYER_SHOT_GRACE := 0.35
+const ENEMY_SHOT_GRACE := 0.1
+## Meta on a static body that shots fly through (invisible walls over water, chasms, rails).
+const SHOTS_PASS := &"shots_pass"
 var target_group: StringName = &"enemies"
 ## Called as on_hit.call(target: Combatant) for each target hit.
 var on_hit: Callable
@@ -53,9 +61,15 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if hit_radius < 0.0:
+		hit_radius = size + (PLAYER_SHOT_GRACE if target_group == &"enemies" else ENEMY_SHOT_GRACE)
 	var step := speed * delta
+	var from := global_position
 	global_position += direction * step
 	_travelled += step
+	if blocked(get_world_3d(), from, global_position):
+		queue_free()
+		return
 	for n in get_tree().get_nodes_in_group(target_group):
 		var c := n as Combatant
 		if c == null or c.is_dead() or _hit.has(c.get_instance_id()):
@@ -72,3 +86,24 @@ func _physics_process(delta: float) -> void:
 				return
 	if _travelled >= max_distance:
 		queue_free()
+
+
+## True if a wall or prop stands between `from` and `to` (bodies, combatants and SHOTS_PASS
+## walls don't count).
+static func blocked(world: World3D, from: Vector3, to: Vector3) -> bool:
+	if world == null:
+		return false
+	var space := world.direct_space_state
+	var q := PhysicsRayQueryParameters3D.create(from, to)
+	q.collide_with_areas = false
+	var skip: Array[RID] = []
+	for i in 6:
+		q.exclude = skip
+		var hit := space.intersect_ray(q)
+		if hit.is_empty():
+			return false
+		var c: Object = hit.collider
+		if c is StaticBody3D and not c.has_meta(SHOTS_PASS):
+			return true
+		skip.append(hit.rid)
+	return false

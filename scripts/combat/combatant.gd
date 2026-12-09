@@ -16,8 +16,10 @@ var barrier: float = 0.0
 var body_mesh: MeshInstance3D
 ## The creature's look (stand-in or imported), hung under body_mesh. null = gray-box capsule.
 var model: CreatureModel
-## How far from its center this body can be hit. 0 = from its size (0.5 × scale).
+## How far from its center this body can be hit, in world metres. 0 = its body radius × scale.
 var hit_size: float = 0.0
+## The collision capsule's radius (set by build_body), before the node's scale.
+var body_radius: float = 0.5
 var _flash_timer: float = 0.0
 ## Footstep loudness (the player's own steps are louder than the crowd's).
 var step_volume_db := -17.0
@@ -34,8 +36,19 @@ func set_stats(s: StatBlock, refill: bool = true) -> void:
 	hp = max_hp if refill else max_hp * ratio
 
 
+## How far from its center a blow, shot or blast can reach it: its body (tools/hitbox_audit.gd
+## checks this against the model's mesh).
 func hit_radius() -> float:
-	return hit_size if hit_size > 0.0 else 0.5 * scale.x
+	return hit_size if hit_size > 0.0 else body_radius * scale.x
+
+
+## How far a telegraphed area reaches past its edge to catch you: a body that overlaps it by
+## more than TELEGRAPH_OVERLAP metres is in it (0.3 for a 0.5 m body, as before step 28).
+const TELEGRAPH_OVERLAP := 0.2
+
+
+func telegraph_margin() -> float:
+	return maxf(hit_radius() - TELEGRAPH_OVERLAP, 0.0)
 
 
 func is_dead() -> bool:
@@ -226,6 +239,7 @@ func build_body(color: Color, radius: float, height: float) -> void:
 	_body_parts.clear()
 	model = null
 	_base_color = color
+	body_radius = radius
 	var cap := CapsuleMesh.new()
 	cap.radius = radius
 	cap.height = height

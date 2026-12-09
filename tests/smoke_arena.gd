@@ -213,6 +213,7 @@ func _process(delta: float) -> bool:
 		"summon": _summon_phase(player)
 		"volatile": _volatile_phase(player)
 		"guard": _guard_phase(player)
+		"shots": _shots_phase(player)
 		"forge": _forge_phase(player)
 		"evolve": _evolve_phase(player)
 		"save": _save_phase(player)
@@ -943,7 +944,52 @@ func _guard_phase(player: PlayerController) -> void:
 	if _guard_step == 3 or phase_time > 12.0:
 		Input.action_release(act)
 		_clear_enemies()
+		next_phase("shots")
+
+
+# --- Shots and walls (step 28): a wall stops a shot, an invisible wall over water doesn't ---------
+
+var _shot_walled: Enemy
+var _shot_open: Enemy
+var shot_hits := {}
+var _shot_nodes: Array[Node] = []
+
+
+func _shots_phase(player: PlayerController) -> void:
+	var at := Vector3(300, 0.1, 30)   # off the map: only this phase's own walls stand here
+	if phase_frame == 1:
+		_clear_enemies()
+		_shot_nodes.append(LevelGeometry.floor_rect(arena, at, Vector2(24, 24)))
+		player.global_position = at
+		# A stone wall 4 m north, with a dummy behind it; a shots-pass wall 4 m east, a dummy behind.
+		_shot_nodes.append(LevelGeometry.box(arena, at + Vector3(0, 1.5, -4), Vector3(4, 3, 0.6), Color.GRAY))
+		var water := LevelGeometry.box(arena, at + Vector3(4, 1.5, 0), Vector3(0.6, 3, 4), Color.GRAY)
+		water.set_meta(Projectile.SHOTS_PASS, true)
+		_shot_nodes.append(water)
+		_shot_walled = arena.spawn_test_enemy("Rustcarapace", Enums.Variant.NORMAL)
+		_shot_open = arena.spawn_test_enemy("Rustcarapace", Enums.Variant.NORMAL)
+		for pair in [[_shot_walled, Vector3(0, 0, -8)], [_shot_open, Vector3(8, 0, 0)]]:
+			var e: Enemy = pair[0]
+			e.global_position = at + pair[1]
+			e.set_physics_process(false)   # stands still as a target
+			e.max_hp = 1.0e6
+			e.hp = 1.0e6
+		return
+	if phase_frame == 4:
+		for e in [_shot_walled, _shot_open]:
+			var foe: Enemy = e
+			var dir := foe.global_position - player.global_position
+			Projectile.fire(arena, player.global_position + Vector3(0, 0.9, 0), dir, 20.0, 12.0,
+				func(t: Combatant): shot_hits[t.get_instance_id()] = true)
+	if phase_time > 1.5:
+		shots_ok = not shot_hits.has(_shot_walled.get_instance_id()) and shot_hits.has(_shot_open.get_instance_id())
+		for n in _shot_nodes:
+			n.queue_free()
+		_clear_enemies()
 		next_phase("forge")
+
+
+var shots_ok := false
 
 
 # --- Forge: feed the Prime Longblade to +3 and see its slash wave --------------------------------
@@ -951,7 +997,8 @@ func _guard_phase(player: PlayerController) -> void:
 func _forge_phase(player: PlayerController) -> void:
 	var p := player.progress
 	var inv := p.inventory
-	var c := Vector3(90, 0, 70)
+	# Off the map, on open ground: inside Saltmere Flats a cliff could stop the wave (step 28).
+	var c := Vector3(300, 0, 70)
 	if phase_frame == 1:
 		_clear_enemies()
 		for g in inv.weapons():
@@ -1227,6 +1274,7 @@ func _report() -> void:
 		"volatile blast hit the player": volatile_hits > 0,
 		"guard: the shield blocked a bite": guarded_hits > 0,
 		"parry: a timed guard parried a bite and stunned the Gristlehop": parried_ok and stun_seen,
+		"shots: a wall stops a shot, a shots-pass wall doesn't": shots_ok,
 		"first clear dropped the Prime Longblade": prime_dropped,
 		"forge menus built": forge_menu_ok,
 		"forge took the Prime to +3": prime_to_3,

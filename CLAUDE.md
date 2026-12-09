@@ -41,6 +41,10 @@ action RPG without using its IP. The design doc is `docs/gdd/` (start at `docs/g
   cooldown and tell) and its own actions in `EnemyMoves` (held tell, contact frame, recovery),
   checked with `anim_sheet.gd -- <dir> enemies <id>`. Specials are telegraphed; moves that cross
   the ground use `Enemy._begin_travel`, never a teleport; blows take an attack slot.
+- **Hits land where the model is** (GDD 03 Hitboxes): a body's hit radius comes from its capsule ×
+  size, or a per-kind `hit` where the model is wider; `tools/hitbox_audit.gd` must print 0 flagged
+  after any model or size change. Shots stop at walls; invisible walls over water and chasms carry
+  `Projectile.SHOTS_PASS`.
 - **Creature models are built in Blender from a script** (art README §5): edit
   `tools/blender/build_creatures.py`, rebuild with `python tools/blender/build_creatures.py <id>`
   (needs `pip install bpy scikit-image`), let Godot import, then check the model sheet and filmstrips.
