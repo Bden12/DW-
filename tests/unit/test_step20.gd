@@ -156,3 +156,69 @@ func test_player_uses_its_family() -> void:
 	pc.weapon = SliceContent.weapon("Rifle")
 	eq(pc.moves().shot, "rf_shot")
 	pc.free()
+
+
+## The weapon model's bounds (in its own space: -Z along the blade, +Y up when held at rest).
+func _bounds(w: Node3D) -> AABB:
+	var box := AABB()
+	var first := true
+	for mi in w.get_children():
+		if mi is MeshInstance3D:
+			var b: AABB = (mi as MeshInstance3D).transform * (mi as MeshInstance3D).mesh.get_aabb()
+			box = b if first else box.merge(b)
+			first = false
+	return box
+
+
+func test_every_family_has_its_own_model() -> void:
+	var shapes := {}
+	var b := {}
+	for fam in MELEE + GUNS:
+		var w := ModelLibrary.weapon_shape(SliceContent.weapon(fam))
+		b[fam] = _bounds(w)
+		var sig := "%d %s" % [w.get_child_count(), str(b[fam].size.snapped(Vector3.ONE * 0.01))]
+		check(not shapes.has(sig), "%s looks different from %s" % [fam, shapes.get(sig, "")])
+		shapes[sig] = fam
+		w.free()
+	# Swords: flat (their edges lead a sweep), and sized to their weight.
+	for fam in ["Longblade", "Twinblades", "Greatblade"]:
+		check(b[fam].size.x > 2.0 * b[fam].size.y * 0.5, "%s is a flat blade" % fam)
+	check(b["Greatblade"].size.z > b["Longblade"].size.z and b["Longblade"].size.z > b["Twinblades"].size.z,
+			"greatblade > longblade > twinblades")
+	# Axes: blades stand off the haft so the edge leads a chop; two heads on the Double-Head Axe.
+	for fam in ["Double-Head Axe", "Honed Axe", "Thin Axe"]:
+		check(b[fam].position.y < -0.15, "%s has a blade below the haft" % fam)
+	check(b["Double-Head Axe"].end.y > 0.25, "and the double-head one above as well")
+	check(b["Honed Axe"].size.y > b["Thin Axe"].size.y, "the honed head is heavier than the thin one")
+	check(b["Thin Axe"].size.z > b["Double-Head Axe"].size.z and b["Thin Axe"].size.z > b["Honed Axe"].size.z,
+			"the thin axe reaches furthest")
+	# Guns: the rifle is long, the handcannon short and fat, the scattergun double-barrelled.
+	check(b["Rifle"].size.z > b["Scattergun"].size.z and b["Scattergun"].size.z > b["Handcannon"].size.z, "gun lengths")
+	check(b["Handcannon"].size.x > b["Rifle"].size.x, "the handcannon is fatter than the rifle")
+	# Families are tinted apart; something unknown still gets a shape by its type.
+	var la := ModelLibrary.weapon_shape(SliceContent.weapon("Double-Head Axe"))
+	var lb := ModelLibrary.weapon_shape(SliceContent.weapon("Thin Axe"))
+	var ca: Color = (la.get_child(2) as MeshInstance3D).material_override.albedo_color
+	var cb: Color = (lb.get_child(2) as MeshInstance3D).material_override.albedo_color
+	check(not ca.is_equal_approx(cb), "axe metals differ")
+	la.free()
+	lb.free()
+	var odd := WeaponDef.new()
+	odd.family = "Mystery Maul"
+	odd.type = Enums.WeaponType.BLUNT
+	var o := ModelLibrary.weapon_shape(odd)
+	check(o.get_child_count() > 0, "an unknown family still gets a stand-in")
+	o.free()
+
+
+func test_big_forms_hold_bigger_weapons() -> void:
+	var w := SliceContent.weapon("Double-Head Axe")
+	var small := ModelLibrary.build(&"cindrel", Color.WHITE, Enums.Element.FIRE)
+	var big := ModelLibrary.build(&"magmaul", Color.WHITE, Enums.Element.FIRE)
+	small.hold(ModelLibrary.weapon_shape(w))
+	big.hold(ModelLibrary.weapon_shape(w))
+	var a := (small.find_child("Weapon", true, false) as Node3D).scale.x
+	var b := (big.find_child("Weapon", true, false) as Node3D).scale.x
+	check(b > 1.25 * a, "Magmaul's axe is sized to Magmaul (%.2f vs %.2f)" % [b, a])
+	small.free()
+	big.free()

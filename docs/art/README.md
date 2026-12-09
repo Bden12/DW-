@@ -241,6 +241,31 @@ the next swing cuts the last one's recovery short. Weapon channels on top of §7
 comes up), `spin` (the whole body turns; a full turn ends at 360°) and `air` (the whole body
 leaves the ground). The Twinblades put a blade in each hand (`hold_off`, the `hand_l` marker).
 
+### Weapon models
+Each family has its own stand-in model (`ModelLibrary.weapon_shape`), built from the same
+primitives as the creatures, so the weapon in the hand says which family it is even from the
+game camera. Swords are flat across (their edges lead a sweep); axe blades stand off the haft
+below it (their edge leads a chop). Each family has its own metal tint, edges are a brighter
+steel, guards, sockets and barrels dark.
+
+| Family | Model |
+|---|---|
+| Longblade | straight sword: crossguard, even blade with a fuller, pommel |
+| Twinblades | a pair of short, slightly curved blades, small guards (one in each hand) |
+| Greatblade | long, broad two-hander: long grip, heavy guard, dark gunmetal |
+| Double-Head Axe | mid-length haft, a flared blade either side of the socket, top spike; bronze |
+| Honed Axe | short thick haft, one heavy bearded blade, a hammer poll behind; bright steel |
+| Thin Axe | long slender haft, a small narrow blade near the end, back spike; green-tinged |
+| Handcannon | pistol grip under a short, fat barrel with a muzzle ring |
+| Rifle | stock, slim receiver, scope, long thin barrel |
+| Scattergun | stubby stock, two barrels side by side, a pump underneath |
+
+Weapons are modelled for a 1.6 m creature; bigger forms hold them scaled to their size
+(`ModelLibrary.WEAPON_SCALE`: Pyrefang 1.15×, Magmaul 1.4×). Anything without a family model
+falls back to a shape by weapon type.
+
+![Every weapon family: side, top, and in Pyrefang's hand from the game camera](weapons.png)
+
 ![All nine families: combo, then a held charge and its release](anim/weapon_moves.gif)
 
 Filmstrips, one per family (top row: the combo at its real pace; bottom row: a held charge and
@@ -269,4 +294,5 @@ xvfb-run -a -s "-screen 0 1600x900x24" godot --path . --rendering-driver vulkan 
 ... --script res://tools/anim_sheet.gd -- <dir> reel <id>                # 30 fps frames for a GIF
 ... --script res://tools/anim_sheet.gd -- res://docs/art/anim moves [family ...]   # weapon move sets
 ... --script res://tools/anim_sheet.gd -- <dir> moves reel [family ...]   # their GIF frames
+... --script res://tools/weapon_sheet.gd -- res://docs/art/weapons.png        # weapon model lineup
 ```

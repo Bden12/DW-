@@ -525,21 +525,38 @@ static func coil_segment(radius: float, color: Color, element: Enums.Element, sp
 	return m
 
 
-## A held weapon at the hand_r marker (stand-in shapes by weapon type).
+## Held weapons are built for a 1.6 m creature; bigger forms hold them scaled up to their size.
+const WEAPON_SCALE := {&"pyrefang": 1.15, &"magmaul": 1.4}
+
+
+static func weapon_scale(id: StringName) -> float:
+	return WEAPON_SCALE.get(id, 1.0)
+
+
+## Each family's metal (multiplied into the weapon's colour), so families read apart at a glance.
+const FAMILY_TINT := {
+	"Longblade": Color(0.88, 0.92, 1.0), "Twinblades": Color(0.72, 0.95, 1.0),
+	"Greatblade": Color(0.7, 0.73, 0.82), "Double-Head Axe": Color(1.0, 0.8, 0.55),
+	"Honed Axe": Color(0.95, 0.97, 1.0), "Thin Axe": Color(0.78, 0.95, 0.78),
+}
+
+
+## A held weapon at the hand_r marker: a stand-in shape for each family (docs/art/README.md
+## §7, Weapon models), or by weapon type for anything else. Origin at the grip, -Z along the
+## blade or barrel. Swords are flat across (their edges lead a sweep); axe blades stand below
+## the haft (their edge leads a chop).
 static func weapon_shape(w: WeaponDef) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Weapon"
 	var c := w.color if w else Color(0.8, 0.8, 0.8)
-	var metal := StandardMaterial3D.new()
-	metal.albedo_color = c
-	metal.metallic = 0.6
-	metal.roughness = 0.35
-	metal.emission_enabled = true
-	metal.emission = c
-	metal.emission_energy_multiplier = 0.4
-	var grip := StandardMaterial3D.new()
-	grip.albedo_color = Color(0.25, 0.18, 0.12)
-	var add := func(kind: String, size: Vector3, pos: Vector3, mat: Material, rot: Vector3):
+	var family := w.family if w else ""
+	if FAMILY_TINT.has(family):
+		c *= FAMILY_TINT[family]
+	var metal := _weapon_mat(c, 0.6, 0.35, 0.4)
+	var edge := _weapon_mat(c.lerp(Color.WHITE, 0.45), 0.7, 0.2, 0.55)   # bright cutting edges
+	var dark := _weapon_mat(Color(0.22, 0.22, 0.25), 0.5, 0.45, 0.0)       # guards, barrels, sockets
+	var grip := _weapon_mat(Color(0.25, 0.18, 0.12), 0.0, 0.8, 0.0)
+	var add := func(kind: String, size: Vector3, pos: Vector3, mat: Material, rot: Vector3 = Vector3.ZERO):
 		var mi := MeshInstance3D.new()
 		mi.mesh = unit_mesh(kind)
 		mi.material_override = mat
@@ -547,16 +564,102 @@ static func weapon_shape(w: WeaponDef) -> Node3D:
 		mi.rotation_degrees = rot
 		mi.scale = Vector3(size.x, size.y * (0.5 if kind == "pill" else 1.0), size.z)
 		root.add_child(mi)
-	var t: Enums.WeaponType = w.type if w else Enums.WeaponType.SLASH
-	match t:
-		Enums.WeaponType.BLUNT, Enums.WeaponType.CRUSH:
-			add.call("cyl", Vector3(0.06, 0.8, 0.06), Vector3(0, 0, -0.3), grip, Vector3(-90, 0, 0))
-			add.call("box", Vector3(0.3, 0.26, 0.26), Vector3(0, 0, -0.72), metal, Vector3.ZERO)
-		Enums.WeaponType.SHOT, Enums.WeaponType.BLAST:
-			add.call("box", Vector3(0.12, 0.16, 0.5), Vector3(0, 0.02, -0.18), metal, Vector3.ZERO)
-			add.call("cyl", Vector3(0.08, 0.3, 0.08), Vector3(0, 0.06, -0.5), grip, Vector3(-90, 0, 0))
+	var along := Vector3(-90, 0, 0)       # a cylinder or cone lying along the weapon, tip forward
+	var below := Vector3(0, 90, 0)        # a wedge whose point is at the haft and edge below
+	var above := Vector3(0, 90, 180)      # ... edge above
+	match family:
+		"Longblade":
+			# A straight arming sword: crossguard, a long even blade, pommel.
+			add.call("cyl", Vector3(0.05, 0.22, 0.05), Vector3(0, 0, 0.01), grip, along)
+			add.call("ball", Vector3(0.08, 0.08, 0.08), Vector3(0, 0, 0.14), dark)
+			add.call("box", Vector3(0.26, 0.045, 0.06), Vector3(0, 0, -0.12), dark)
+			add.call("box", Vector3(0.075, 0.025, 0.8), Vector3(0, 0, -0.55), metal)
+			add.call("box", Vector3(0.012, 0.03, 0.78), Vector3(0, 0, -0.55), edge)    # the fuller
+			add.call("cone", Vector3(0.075, 0.14, 0.025), Vector3(0, 0, -1.02), metal, along)
+		"Twinblades":
+			# Short, slightly curved blades with a small guard.
+			add.call("cyl", Vector3(0.045, 0.15, 0.045), Vector3(0, 0, 0.0), grip, along)
+			add.call("box", Vector3(0.14, 0.035, 0.05), Vector3(0, 0, -0.085), dark)
+			add.call("box", Vector3(0.065, 0.022, 0.3), Vector3(0, 0, -0.25), metal)
+			add.call("box", Vector3(0.06, 0.022, 0.22), Vector3(0, 0.025, -0.5), metal, Vector3(12, 0, 0))
+			add.call("cone", Vector3(0.06, 0.12, 0.022), Vector3(0, 0.05, -0.66), metal, Vector3(-78, 0, 0))
+		"Greatblade":
+			# A two-hander: long grip, a heavy guard, a broad blade as long as the wielder's arm span.
+			add.call("cyl", Vector3(0.055, 0.38, 0.055), Vector3(0, 0, 0.06), grip, along)
+			add.call("ball", Vector3(0.11, 0.11, 0.11), Vector3(0, 0, 0.27), dark)
+			add.call("box", Vector3(0.44, 0.07, 0.09), Vector3(0, 0, -0.16), dark)
+			add.call("box", Vector3(0.17, 0.035, 1.25), Vector3(0, 0, -0.83), metal)
+			add.call("box", Vector3(0.03, 0.04, 1.15), Vector3(0, 0, -0.8), edge)
+			add.call("cone", Vector3(0.17, 0.22, 0.035), Vector3(0, 0, -1.56), metal, along)
+		"Double-Head Axe":
+			# A mid-length haft with a broad blade on both sides of a socket, and a spike on top.
+			add.call("cyl", Vector3(0.055, 1.0, 0.055), Vector3(0, 0, -0.35), grip, along)
+			add.call("box", Vector3(0.09, 0.14, 0.13), Vector3(0, 0, -0.74), dark)
+			add.call("wedge", Vector3(0.34, 0.26, 0.035), Vector3(0, -0.13, -0.74), metal, below)
+			add.call("wedge", Vector3(0.34, 0.26, 0.035), Vector3(0, 0.13, -0.74), metal, above)
+			add.call("ball", Vector3(0.04, 0.08, 0.38), Vector3(0, -0.27, -0.74), edge)
+			add.call("ball", Vector3(0.04, 0.08, 0.38), Vector3(0, 0.27, -0.74), edge)
+			add.call("cone", Vector3(0.06, 0.14, 0.06), Vector3(0, 0, -0.92), dark, along)
+		"Honed Axe":
+			# One heavy bearded blade on a short, thick haft, a hammer poll behind it.
+			add.call("cyl", Vector3(0.07, 0.78, 0.07), Vector3(0, 0, -0.26), grip, along)
+			add.call("box", Vector3(0.1, 0.16, 0.15), Vector3(0, 0.03, -0.63), dark)
+			add.call("box", Vector3(0.11, 0.12, 0.1), Vector3(0, 0.13, -0.63), dark)
+			add.call("wedge", Vector3(0.46, 0.36, 0.045), Vector3(0, -0.2, -0.63), metal, below)
+			add.call("ball", Vector3(0.05, 0.1, 0.5), Vector3(0, -0.38, -0.63), edge)
+		"Thin Axe":
+			# A long, slender haft with a small narrow blade near the end and a back spike.
+			add.call("cyl", Vector3(0.04, 1.35, 0.04), Vector3(0, 0, -0.52), grip, along)
+			add.call("box", Vector3(0.06, 0.08, 0.08), Vector3(0, 0, -1.1), dark)
+			add.call("wedge", Vector3(0.2, 0.2, 0.025), Vector3(0, -0.1, -1.1), metal, below)
+			add.call("ball", Vector3(0.03, 0.05, 0.22), Vector3(0, -0.2, -1.1), edge)
+			add.call("cone", Vector3(0.04, 0.12, 0.03), Vector3(0, 0.1, -1.1), dark)
+			add.call("cone", Vector3(0.045, 0.1, 0.045), Vector3(0, 0, -1.22), dark, along)
+		"Handcannon":
+			# Short, fat and one-handed: a pistol grip under a stubby wide barrel.
+			add.call("box", Vector3(0.07, 0.17, 0.08), Vector3(0, -0.07, 0.02), grip, Vector3(-15, 0, 0))
+			add.call("box", Vector3(0.12, 0.13, 0.24), Vector3(0, 0.05, -0.08), metal)
+			add.call("cyl", Vector3(0.13, 0.28, 0.13), Vector3(0, 0.06, -0.33), metal, along)
+			add.call("cyl", Vector3(0.16, 0.05, 0.16), Vector3(0, 0.06, -0.48), dark, along)
+		"Rifle":
+			# Long and slim: stock to the shoulder, a scope, a long thin barrel.
+			add.call("box", Vector3(0.05, 0.14, 0.06), Vector3(0, -0.06, 0.02), grip, Vector3(-15, 0, 0))
+			add.call("box", Vector3(0.07, 0.13, 0.34), Vector3(0, -0.01, 0.24), grip)
+			add.call("box", Vector3(0.07, 0.09, 0.36), Vector3(0, 0.04, -0.1), metal)
+			add.call("cyl", Vector3(0.035, 0.7, 0.035), Vector3(0, 0.05, -0.62), dark, along)
+			add.call("cyl", Vector3(0.05, 0.24, 0.05), Vector3(0, 0.13, -0.12), dark, along)
+			add.call("cyl", Vector3(0.065, 0.03, 0.065), Vector3(0, 0.13, -0.25), metal, along)
+		"Scattergun":
+			# Short and wide: two barrels side by side, a pump under them, a stubby stock.
+			add.call("box", Vector3(0.06, 0.15, 0.07), Vector3(0, -0.07, 0.02), grip, Vector3(-15, 0, 0))
+			add.call("box", Vector3(0.08, 0.11, 0.2), Vector3(0, -0.01, 0.17), grip)
+			add.call("box", Vector3(0.12, 0.11, 0.28), Vector3(0, 0.04, -0.06), metal)
+			for x in [-0.032, 0.032]:
+				add.call("cyl", Vector3(0.06, 0.48, 0.06), Vector3(x, 0.07, -0.42), dark, along)
+			add.call("box", Vector3(0.1, 0.07, 0.16), Vector3(0, 0.0, -0.36), grip)
 		_:
-			add.call("cyl", Vector3(0.05, 0.2, 0.05), Vector3(0, 0, 0), grip, Vector3(-90, 0, 0))
-			add.call("box", Vector3(0.22, 0.04, 0.06), Vector3(0, 0, -0.1), grip, Vector3.ZERO)
-			add.call("box", Vector3(0.07, 0.03, 0.85), Vector3(0, 0, -0.55), metal, Vector3.ZERO)
+			var t: Enums.WeaponType = w.type if w else Enums.WeaponType.SLASH
+			match t:
+				Enums.WeaponType.BLUNT, Enums.WeaponType.CRUSH:
+					add.call("cyl", Vector3(0.06, 0.8, 0.06), Vector3(0, 0, -0.3), grip, along)
+					add.call("box", Vector3(0.3, 0.26, 0.26), Vector3(0, 0, -0.72), metal)
+				Enums.WeaponType.SHOT, Enums.WeaponType.BLAST:
+					add.call("box", Vector3(0.12, 0.16, 0.5), Vector3(0, 0.02, -0.18), metal)
+					add.call("cyl", Vector3(0.08, 0.3, 0.08), Vector3(0, 0.06, -0.5), grip, along)
+				_:
+					add.call("cyl", Vector3(0.05, 0.2, 0.05), Vector3(0, 0, 0), grip, along)
+					add.call("box", Vector3(0.22, 0.04, 0.06), Vector3(0, 0, -0.1), grip)
+					add.call("box", Vector3(0.07, 0.03, 0.85), Vector3(0, 0, -0.55), metal)
 	return root
+
+
+static func _weapon_mat(c: Color, metallic: float, rough: float, glow: float) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = c
+	m.metallic = metallic
+	m.roughness = rough
+	if glow > 0.0:
+		m.emission_enabled = true
+		m.emission = c
+		m.emission_energy_multiplier = glow
+	return m

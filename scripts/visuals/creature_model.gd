@@ -323,6 +323,7 @@ func _put_in(hand_name: String, node_name: String, weapon: Node3D) -> Node3D:
 		weapon.free()
 		return null
 	weapon.name = node_name
+	weapon.scale = Vector3.ONE * ModelLibrary.weapon_scale(id)
 	hand.add_child(weapon)
 	return weapon
 
