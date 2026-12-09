@@ -42,7 +42,7 @@ python3 tools/sh/bench_compare.py /tmp/v_base.json /tmp/v_nossao.json
 - The toggles exist to measure. Don't change the approved lighting look (CLAUDE.md) because of a number. Instead, propose a graphics-quality option and ask the user.
 
 ## 4. Check a change against the budgets
-1. Benchmark before the change (or use the baseline in `docs/perf/README.md`) and after it, using the same scenarios.
+1. Benchmark before the change (or compare against `docs/perf/baseline_llvmpipe.json`) and after it, using the same scenarios.
 2. `python3 tools/sh/bench_compare.py before.json after.json`. On different machines only counts are compared. Counts more than 5% higher, or timings more than 10% worse on the same machine, are marked `REGRESSION`.
 3. Check the budgets in `docs/perf/README.md`. If a scenario goes over:
    - **Draw calls / objects too high:**
