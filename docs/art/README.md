@@ -80,6 +80,16 @@ Rules that follow from this:
 
 Variants scale the whole creature by `Tuning.VARIANT_SIZE`, so models must hold up at roughly 1.4× size.
 
+### Model detail pass (step 24)
+All ten stand-ins in `ModelLibrary` were reworked so they read as characters rather than stacks of primitives, without changing their rigs (the pivots `CreatureModel` animates, their heights and gaits are unchanged):
+- **Eyes** come from one helper, `eyes(parent, r, pos, look, lid, lid_mat, iris)`: a white, an iris in the element colour (faint glow), a dark pupil and a glint, aimed along `look`. A lid (0–1) closed over the top gives a scowl (Magmaul, Pyrefang, the Leviathan).
+- **Feet** come from `foot(...)`: a rounded pad with claw tips along the front, instead of a box.
+- **Materials**: a soft rim light on main, belly and dark parts so silhouettes hold up against the dungeon floor; element accents differ by surface (water and thunder a little glossy and metallic, fire and ground matte); new shared `sclera`, `pupil`, `glint`, `claw` and `metal` materials.
+- **Smoother meshes** (more segments on spheres, capsules, cylinders and cones) and a cap-less `tip` cone for claws, teeth and horns.
+- **Per creature**: Cindrel gets nostrils, cheeks, clawed hands and a layered tail flame; Pyrefang a tapered muzzle, fangs, knee guards and shoulder plates with a glowing seam; Magmaul knuckled fists, boulder shoulders, a V-shaped scowl and tusks; Gristlehop hare feet, buck teeth and kinked ears; Mirebulb rib seams, root tips and leaf arms; Rustcarapace jointed legs, a shell rim with glowing seams, mandibles and pincers; Stormwing talons, a hooked beak and fanned feathers; Hexlantern a metal cage, layered flame and bell sleeves; Sluiceguard plated armour, rivets, a visor slit and a banded shield; the Leviathan teeth, horns, gill fins and barbels.
+
+Keep new models in this style: use `eyes` and `foot`, give every creature a mouth, and add detail along the silhouette before adding it inside it.
+
 ## 4. Animation set
 
 Game code only ever calls these names (`CreatureModel.ACTIONS`). Stand-ins animate them procedurally; imported models must provide clips with these exact names.
@@ -302,7 +312,7 @@ Filmstrips, one per kind, a row per move at its in-game timing and speed:
 ## 8. Regenerating the sheets
 
 ```
-xvfb-run -a -s "-screen 0 1600x900x24" godot --path . --rendering-driver opengl3 \
+xvfb-run -a -s "-screen 0 1600x900x24" godot --path . --rendering-driver vulkan \
   --script res://tools/model_sheet.gd -- res://docs/art/sheets [id ...]
 ```
 
