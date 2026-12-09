@@ -858,7 +858,7 @@ func _chest(at: Vector3, table: String) -> Chest:
 func _pack(at: Vector3, kinds: Array) -> void:
 	for i in kinds.size():
 		var e := Enemy.new()
-		e.setup(kinds[i], Difficulty.enemy_level(zone_min, zone_max, 1, mode), VariantRoller.roll(rng, mode))
+		e.setup(kinds[i], Difficulty.enemy_level(zone_min, zone_max, 1, mode), VariantRoller.roll(rng, mode), 0, mode)
 		e.make_sentry(3.0)
 		var a := TAU * i / kinds.size()
 		e.position = at + Vector3(cos(a), 0, sin(a)) * 1.6 + Vector3(0, 0.1, 0)
@@ -970,7 +970,7 @@ func _set_up_event(ev: Dictionary) -> void:
 			for i in kinds.size():
 				var e := Enemy.new()
 				var v := Enums.Variant.ELITE if i == 0 else VariantRoller.roll(rng, mode)
-				e.setup(kinds[i], Difficulty.enemy_level(zone_min, zone_max, 1, mode) + (1 if i == 0 else 0), v)
+				e.setup(kinds[i], Difficulty.enemy_level(zone_min, zone_max, 1, mode) + (1 if i == 0 else 0), v, 0, mode)
 				e.make_sentry(2.5, 1.15)
 				var a := TAU * i / kinds.size()
 				e.position = at + Vector3(cos(a), 0, sin(a)) * 1.8 + Vector3(0, 0.1, 0)

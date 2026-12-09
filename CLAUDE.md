@@ -71,5 +71,9 @@ bpy; `~/.local/shardfall`), `env.sh` (source it: `$GODOT`, `$BPY`), `check.sh [-
 - Fresh container: `tools/sh/setup.sh`, then `. tools/sh/env.sh`.
 - Unit tests: `tools/sh/check.sh` (`$GODOT --headless --path . --script res://tests/run_tests.gd`)
 - Full bot run: `tools/sh/check.sh --smoke` (several minutes; "Parameter m is null" errors are noise)
+- Balance pass: `$GODOT --headless --path . --script res://tools/balance_run.gd > run.log` (the smoke
+  run plus a full Hard run, about 9 minutes; run 3 at once), then `python3 tools/balance_report.py
+  run*.log` for medians (time to kill, damage per room, would-be KOs, levels, loot). Targets and
+  the last results: GDD 09 Balance pass.
 - Real-renderer screenshots: `tools/sh/render.sh screenshot_field vista out.png` (about a minute
   each; render one or two at a time, they use a lot of memory). Judge visuals with Vulkan only.

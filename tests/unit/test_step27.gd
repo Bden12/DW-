@@ -1,0 +1,36 @@
+extends TestCase
+## Step 27: balance pass. Enemies on Hard (and Very Hard) get more HP and hit harder
+## (Tuning.MODE_ENEMY_*), bosses and summons included; Normal is unchanged and rewards don't move.
+
+
+func _enemy(kind: String, mode: Enums.Mode) -> Enemy:
+	var e := Enemy.new() if kind != "Spire Leviathan" else SpireLeviathan.new()
+	e.setup(kind, 16, Enums.Variant.NORMAL, 7, mode)
+	return e
+
+
+func test_mode_multipliers() -> void:
+	eq(Difficulty.mode_hp_mult(Enums.Mode.NORMAL), 1.0, "Normal keeps its HP")
+	eq(Difficulty.mode_dmg_mult(Enums.Mode.NORMAL), 1.0, "and its damage")
+	check(Difficulty.mode_hp_mult(Enums.Mode.HARD) > 1.0, "Hard enemies are tougher")
+	check(Difficulty.mode_dmg_mult(Enums.Mode.HARD) > 1.0, "and hit harder")
+	check(Difficulty.mode_hp_mult(Enums.Mode.VERY_HARD) >= Difficulty.mode_hp_mult(Enums.Mode.HARD), "Very Hard no softer")
+
+
+func test_enemies_scale_by_mode() -> void:
+	for kind in ["Gristlehop", "Sluiceguard", "Spire Leviathan"]:
+		var n := _enemy(kind, Enums.Mode.NORMAL)
+		var h := _enemy(kind, Enums.Mode.HARD)
+		near(h.max_hp, n.max_hp * Difficulty.mode_hp_mult(Enums.Mode.HARD), 0.5, kind + ": Hard HP")
+		near(h.dmg_mult, n.dmg_mult * Difficulty.mode_dmg_mult(Enums.Mode.HARD), 0.0001, kind + ": Hard damage")
+		eq(h.reward_mult, n.reward_mult, kind + ": same rewards")
+		eq(h.mode, Enums.Mode.HARD)
+		n.free()
+		h.free()
+
+
+func test_default_is_normal() -> void:
+	var e := Enemy.new()
+	e.setup("Gristlehop", 5, Enums.Variant.NORMAL, 3)
+	eq(e.mode, Enums.Mode.NORMAL, "setup without a mode is Normal")
+	e.free()

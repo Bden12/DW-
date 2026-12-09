@@ -28,6 +28,8 @@ var shield: float = 0.0
 var move_speed: float = 3.5
 var reward_mult: float = 1.0
 var dmg_mult: float = 1.0
+## The mode it was spawned for (scales HP and damage, Tuning.MODE_ENEMY_*); its summons share it.
+var mode: Enums.Mode = Enums.Mode.NORMAL
 var windup_mult: float = 1.0
 var target: Combatant
 ## "" for regular enemies, "mini_boss" or "boss" (also the drop table key).
@@ -74,7 +76,8 @@ var _plate: Label3D
 
 
 ## kind is a key in SliceContent.ENEMIES. seed 0 = random.
-func setup(p_kind: String, p_level: int, p_variant: Enums.Variant, seed_value: int = 0) -> void:
+func setup(p_kind: String, p_level: int, p_variant: Enums.Variant, seed_value: int = 0,
+		p_mode: Enums.Mode = Enums.Mode.NORMAL) -> void:
 	if seed_value != 0:
 		rng.seed = seed_value
 	else:
@@ -85,16 +88,17 @@ func setup(p_kind: String, p_level: int, p_variant: Enums.Variant, seed_value: i
 	element = d.element
 	level = p_level
 	variant = p_variant
+	mode = p_mode
 	team = 1
 	add_to_group("enemies")
 	var s := StatBlock.make(d.stats[0], d.stats[1], d.stats[2], d.stats[3], d.stats[4], d.stats[5], d.stats[6])
 	var g := StatBlock.make(d.growth[0], d.growth[1], d.growth[2], d.growth[3], d.growth[4], d.growth[5], d.growth[6])
 	var at := StatBlock.at_level(s, g, level)
 	var m := VariantRoller.mults(variant)
-	at.hp *= m.hp
+	at.hp *= m.hp * Difficulty.mode_hp_mult(mode)
 	at.defense *= m.def
 	at.spirit *= m.def
-	dmg_mult = m.dmg
+	dmg_mult = m.dmg * Difficulty.mode_dmg_mult(mode)
 	reward_mult = m.reward * d.get("reward", 1.0)
 	boss_rank = d.get("boss", "")
 	move_speed = d.speed
@@ -605,7 +609,7 @@ func _check_summon() -> void:
 	popup_text("Calls for help!", Color(1.0, 0.5, 0.5))
 	for i in EliteTraits.SUPER_SUMMON_COUNT:
 		var add := Enemy.new()
-		add.setup(kind, level, Enums.Variant.NORMAL, rng.randi() | 1)
+		add.setup(kind, level, Enums.Variant.NORMAL, rng.randi() | 1, mode)
 		for g in get_groups():
 			if String(g).begins_with("room_"):
 				add.add_to_group(g)

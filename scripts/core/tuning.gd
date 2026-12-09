@@ -126,6 +126,12 @@ const OVERLOAD_XP_PER := 0.12
 const OVERLOAD_SHARDS_PER := 0.15
 const OVERLOAD_TOP_RARITY_PER := 0.04
 const COOP_HP_PER_EXTRA_PLAYER := 0.75
+## Enemy HP and damage by Mode (Normal, Hard, Very Hard), bosses included; rewards unchanged.
+## Balance pass (step 27): a Hard entrant (evolved, Prime +3, Beta armor) took about 0.75x the
+## damage of a Normal run and killed the bosses in half the time; GDD 10 asks for about twice
+## the disk budget. Very Hard is provisional (closed in the slice).
+const MODE_ENEMY_HP := [1.0, 1.6, 2.2]
+const MODE_ENEMY_DMG := [1.0, 1.6, 2.2]
 
 # --- Shardkeeper (GDD 06) --------------------------------------------------------
 const STAT_BUY_BASE := 20.0

@@ -259,6 +259,24 @@ The smoke bot never dodges, so it measures the worst case. Medians of 12 runs, a
 - **Change made:** Ambush C was the spike (82–100% untelegraphed with 15 enemies), so it was trimmed to 12 enemies. It now sits in line with the Sluiceguard duel.
 - **Hard** adds one enemy to every wave and starts enemies at Lv 16, so expect the disk budget to roughly double. That's intended: Hard is where Beta chips and Gamma gear come in.
 
+### Balance pass (step 27)
+Measured with the balance bot: `$GODOT --headless --path . --script res://tools/balance_run.gd` runs the whole smoke test, then a full Hard run that starts at the level the Normal clear leaves you (Lv 11) with your best gear (an evolved Pyrefang, the +3 Prime Longblade, Beta armor). `python3 tools/balance_report.py <logs>` prints medians: time to kill (first hit to death) by kind and rank, damage per room as a share of real max HP, would-be knock-outs and disks for the bot and for a **dodger** (who steps out of three-quarters of the telegraphs, so takes untelegraphed + 25% of telegraphed damage) carrying 4 HP disks, player and enemy levels by area, loot and economy. Medians of 3 runs each:
+
+| | Normal | Hard before | Hard after (×1.6 HP and damage) |
+|---|---|---|---|
+| Sluiceguard / Leviathan time to kill | 12.5 s / 34.8 s | 8.7 s / 15.8 s | 10.6 s / 21.8 s |
+| Ambush C, dodger | 56–83% | 34% | 91% |
+| Boss, dodger | 129–138% | 29% | 58% |
+| Hidden Elite room, dodger | n/a | 86% | 189% |
+| Whole run, dodger | about 380% | about 260% | about 530% |
+| Disks the dodger uses | 2–4 | 0 | 1–3 |
+| Player level | boss at Lv 9, Lv 11 after the clear | Lv 11 in, Lv 18–19 out | same |
+
+- **Normal is on target:** the bosses fall as in the bot reference above, the dodger takes about 140% at the boss, and a run uses one to four disks. Fodder dies in 1–3 hits (0.2–0.9 s), Elites in 3–9 s.
+- **Hard was easier than Normal:** the Hard entrant has evolved and has the Prime, and Hard only moved the level band. Enemies on Hard now have ×1.6 HP and ×1.6 damage, which doubles the damage a Hard run deals (it lasts longer and hits harder). Hard bosses still fall faster than Normal's, so your gear still shows.
+- **Loot and variants** match [07](07-loot.md) and [08](08-enemies-variants.md) (`tools/simulate.sh`, 100k rolls); Legendary sits at about 1.7% because of bad-luck protection.
+- **Still open:** Ambush C on Normal is under its 110% target since step 22's attack slots (a content change, not a tuning one); field packs spawn at Lv 1–2 whatever their 1–6 band; disks drop often (6–7 a run besides the 4 you carry), which softens the disk budget.
+
 ## Camera
 - **High three-quarter view**: a pitch of about 55° down, a distance of about 14 m, following the player with slight lag. This matches the original's high, overhead feel.
 - **Yaw**: fixed per area by default, with snap rotation in 45° steps on the shoulder buttons. No free-orbit.

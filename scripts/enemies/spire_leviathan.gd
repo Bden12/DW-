@@ -37,8 +37,9 @@ var _coil: Node3D
 var _neck: Array[Node3D] = []
 
 
-func setup(p_kind: String, p_level: int, p_variant: Enums.Variant, seed_value: int = 0) -> void:
-	super.setup(p_kind, p_level, Enums.Variant.NORMAL, seed_value)
+func setup(p_kind: String, p_level: int, p_variant: Enums.Variant, seed_value: int = 0,
+		p_mode: Enums.Mode = Enums.Mode.NORMAL) -> void:
+	super.setup(p_kind, p_level, Enums.Variant.NORMAL, seed_value, p_mode)
 	hit_size = 1.9
 	if model:
 		# The head model's origin is on the ground under the head.
@@ -258,7 +259,7 @@ func _summon_stormwings() -> void:
 	popup_text("Stormwings answer!", Color(1.0, 0.95, 0.6))
 	for i in MAX_ADDS - adds.size():
 		var add := Enemy.new()
-		add.setup("Stormwing", level, Enums.Variant.NORMAL, rng.randi() | 1)
+		add.setup("Stormwing", level, Enums.Variant.NORMAL, rng.randi() | 1, mode)
 		for g in get_groups():
 			if String(g).begins_with("room_"):
 				add.add_to_group(g)

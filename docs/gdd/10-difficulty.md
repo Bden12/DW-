@@ -14,7 +14,7 @@ Switching mode happens at the hub. Your progress (level, tech, gear, records) is
 ### In the slice (as built)
 - The Drowned Spire's band is 1–15, so Hard is **16–30** (and Very Hard would be 31–45).
 - **Unlock:** beating the Spire Leviathan on Normal opens Hard at the **Mode Stone** in camp. Switching rebuilds the Spire for the new mode. Level, tech, gear and records are shared.
-- **Hard changes:** variant odds 6% / 1.5% / 0.2%, one extra enemy in every wave (rotating Hexlantern, Stormwing, Rustcarapace, Mirebulb; bosses untouched), Prime 1.5%, Mythic drops possible, loot grade +1, the **hidden Elite room** behind a cracked wall in the chest room, and **harsher floor hazards** (step 26: dead windows −20%, damage +50%, three extra hazard cells in the Spire; [14 rule 7](14-hazards.md#rules-every-hazard-follows)).
+- **Hard changes:** enemies (bosses and summons included) have **×1.6 HP and ×1.6 damage** (step 27, `Tuning.MODE_ENEMY_HP` / `MODE_ENEMY_DMG`; Very Hard ×2.2, provisional; rewards unchanged), variant odds 6% / 1.5% / 0.2%, one extra enemy in every wave (rotating Hexlantern, Stormwing, Rustcarapace, Mirebulb; bosses untouched), Prime 1.5%, Mythic drops possible, loot grade +1, the **hidden Elite room** behind a cracked wall in the chest room, and **harsher floor hazards** (step 26: dead windows −20%, damage +50%, three extra hazard cells in the Spire; [14 rule 7](14-hazards.md#rules-every-hazard-follows)).
 - **Shops** stock one tier higher once Hard is open: Beta chips at the Chip Shop, Gamma weapons and armor at the Arms Dealer and Armory.
 - Very Hard is listed at the Mode Stone but stays closed in the slice.
 
