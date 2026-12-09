@@ -55,6 +55,7 @@ Derived materials:
 | Violet `#994DFF` | Summon or spawn incoming | spawn telegraphs |
 | Buff gold `#FFD159` | **An enemy's buff** (good for them): Rallied, Fortified, Hastened | glyphs over its head, motes, the Fortified shell (`Enemy.BUFF_GOLD`) |
 | Rare blue `#598CFF` · Elite gold `#FFCC33` · Super Elite crimson `#80051A` | Enemy variant tint, aura and nameplate | `Enemy.VARIANT_COLORS` |
+| Venom green · Ember orange · Frost ice-white (cyan rim, never blue) · Shade violet | Elemental affinity (GDD 17 B): body tint, rim light, aura, nameplate and glyph | `Affinity.DATA` |
 | White, blue, purple, orange, red | Loot rarity: Common, Rare, Epic, Legendary, Mythic | `LootFactory.RARITY_COLORS` |
 
 Rules that follow from this:

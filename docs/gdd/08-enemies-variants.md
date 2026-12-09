@@ -26,6 +26,11 @@ Overload adds +0.1% to Elite and +0.02% to Super Elite odds per level, capped at
 | Elite | ×6 | ×1.7 | ×1.4 | ×8 | ×8 | ×8 | 1 random **elite trait** |
 | Super Elite | ×15 | ×2.2 | ×1.6 | ×25 | ×25 | ×25 | 2 elite traits, summons a few adds |
 
+**Elemental affinities** are a second, separate roll (8% / 12% / 16% by mode, 25% for Elites, always
+for Super Elites): Venom, Ember, Frost or Shade. An affinity enemy deals its element, carries its status
+on every blow that lands, leaves a field where its specials land, and pays ×1.5 rewards. See
+[17 B](17-phase-2.md#b-elemental-affinities-colour-variants).
+
 **Elite traits** (examples): *Volatile* (explodes on death; telegraphed), *Hasted*, *Shielded* (takes 50% damage until its shield breaks), *Vampiric*, *Frenzied* (enrages at 30% HP), *Warded* (+300 to all resistances).
 
 ## Slice enemy roster (placeholder names)

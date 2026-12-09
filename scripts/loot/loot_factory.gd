@@ -7,16 +7,19 @@ const RARITY_COLORS := [Color(0.92, 0.92, 0.92), Color(0.35, 0.6, 1.0), Color(0.
 	Color(1.0, 0.6, 0.15), Color(1.0, 0.2, 0.2)]
 
 
-static func make(rng: RandomNumberGenerator, drop: Dictionary, mode: Enums.Mode) -> Dictionary:
+## `lean`: an affinity enemy's element (GDD 17 B). Its gear drops carry that resistance and its
+## resistance chips lean to it, so the game hands you the answer to what's been hurting you.
+static func make(rng: RandomNumberGenerator, drop: Dictionary, mode: Enums.Mode,
+		lean: Enums.Element = Enums.Element.NEUTRAL) -> Dictionary:
 	match _pick_kind(rng):
 		"weapon":
 			var fam: String = SliceContent.FAMILIES[rng.randi() % SliceContent.FAMILIES.size()]
-			return _gear(rng, GearItem.of_weapon(SliceContent.weapon(fam, drop.grade)), drop)
+			return _gear(rng, GearItem.of_weapon(SliceContent.weapon(fam, drop.grade)), drop, lean)
 		"armor":
 			var fam: String = SliceContent.ARMOR_FAMILIES[rng.randi() % SliceContent.ARMOR_FAMILIES.size()]
-			return _gear(rng, GearItem.of_armor(SliceContent.armor(fam, drop.grade)), drop)
+			return _gear(rng, GearItem.of_armor(SliceContent.armor(fam, drop.grade)), drop, lean)
 		"chip":
-			var c := random_chip(rng, mode)
+			var c := random_chip(rng, mode, lean)
 			return {"type": "chip", "item": c, "name": c.display_name(), "color": Color(0.4, 1.0, 0.8)}
 		_:
 			var r := rng.randf()
@@ -37,13 +40,16 @@ static func _pick_kind(rng: RandomNumberGenerator) -> String:
 	return "weapon"
 
 
-static func _gear(rng: RandomNumberGenerator, g: GearItem, drop: Dictionary) -> Dictionary:
+static func _gear(rng: RandomNumberGenerator, g: GearItem, drop: Dictionary,
+		lean: Enums.Element = Enums.Element.NEUTRAL) -> Dictionary:
 	g.rarity = drop.rarity
 	g.stat_roll = drop.stat_roll
 	g.prime = drop.prime and g.is_weapon()
 	g.set_chip_slots(drop.chip_slots)
 	for i in drop.affixes:
 		g.affixes.append(roll_affix(rng, g.grade()))
+	if lean != Enums.Element.NEUTRAL and rng.randf() < Affinity.LEAN_GEAR:
+		lean_affix(rng, g, lean)
 	return {"type": "gear", "item": g, "name": g.full_name(), "color": RARITY_COLORS[g.rarity]}
 
 
@@ -60,8 +66,21 @@ static func roll_affix(rng: RandomNumberGenerator, grade: int) -> Dictionary:
 	return {"kind": "crit", "key": 0, "value": Tuning.AFFIX_STAT_BASE.crit * (1.0 + grade * 0.25)}
 
 
-## Chip drops: Alpha on Normal; Hard and Very Hard can drop Beta and Gamma.
-static func random_chip(rng: RandomNumberGenerator, mode: Enums.Mode) -> ChipDef:
+## Makes sure gear resists `elem`: its first resistance affix turns to it, or (with none) it gains
+## one, worth what a rolled resistance affix of its grade would be.
+static func lean_affix(rng: RandomNumberGenerator, g: GearItem, elem: Enums.Element) -> void:
+	for a in g.affixes:
+		if a.kind == "res":
+			a.key = int(elem)
+			return
+	var scale: float = Tuning.ARMOR_GRADE_MULT[g.grade()] * rng.randf_range(0.8, 1.2)
+	g.affixes.append({"kind": "res", "key": int(elem), "value": roundf(Tuning.AFFIX_STAT_BASE.res * scale)})
+
+
+## Chip drops: Alpha on Normal; Hard and Very Hard can drop Beta and Gamma. `lean`: resistance and
+## element chips pick that element more often (an affinity enemy's drops).
+static func random_chip(rng: RandomNumberGenerator, mode: Enums.Mode,
+		lean: Enums.Element = Enums.Element.NEUTRAL) -> ChipDef:
 	var grade := 0
 	if mode == Enums.Mode.HARD:
 		grade = 1 if rng.randf() < 0.3 else 0
@@ -71,4 +90,6 @@ static func random_chip(rng: RandomNumberGenerator, mode: Enums.Mode) -> ChipDef
 	var e := Enums.Element.NEUTRAL
 	if f == ChipDef.Family.RESIST or f == ChipDef.Family.ELEMENT:
 		e = 1 + rng.randi() % 5
+		if lean != Enums.Element.NEUTRAL and rng.randf() < Affinity.LEAN_CHIP:
+			e = lean
 	return ChipDef.make(f, grade, e)

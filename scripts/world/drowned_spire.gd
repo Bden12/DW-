@@ -651,7 +651,9 @@ func _wire(r: AmbushRoom) -> void:
 
 func _patrol(kind: String, at: Vector3) -> void:
 	var e := Enemy.new()
-	e.setup(kind, Difficulty.enemy_level(ZONE_MIN, ZONE_MAX, 1, mode), VariantRoller.roll(rng, mode), 0, mode)
+	var v := VariantRoller.roll(rng, mode)
+	e.setup(kind, Difficulty.enemy_level(ZONE_MIN, ZONE_MAX, 1, mode), v, 0, mode,
+		Affinity.roll(rng, v, mode, Tuning.AFFINITY_WEIGHTS.saltmere))
 	e.make_sentry(0.0, 0.9)
 	add_child(e)
 	e.global_position = at

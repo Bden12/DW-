@@ -10,6 +10,7 @@ extends SceneTree
 ##   chasm  — the first meadow's trestle bridge over a chasm
 ##   meteor / elite / traveler — the random events (all four are forced on for screenshots)
 ##   guard / parry — the shield up against a pack Gristlehop; the moment a parry lands
+##   affinities — the four colour variants in a row on the meadow (GDD 17 B), a plain one on the left
 ##   aerial — the whole field from high above (camera pulled far back)
 ##   map    — the full map after walking the first half of the valley
 ##   fullmap — the full map with everything revealed: the field and the Spire
@@ -80,6 +81,10 @@ func _process(_delta: float) -> bool:
 				at = l.center(11, 9) + Vector3(0, 0, 2.0)
 			"elite":
 				at = l.center(19, 14)
+			"affinities":
+				at = l.center(30, 21)
+				arena.rig.distance = 16.0
+				_affinity_lineup(f, at)
 			"guard", "parry":
 				at = l.center(20, 21) + Vector3(-2.5, 0, 0.5)
 				arena.rig.distance = 9.0
@@ -128,6 +133,23 @@ func _process(_delta: float) -> bool:
 
 var _hits := 0
 var _shot_at := -1
+
+
+## Plain, Venom, Ember, Frost, Shade: dormant, standing still, facing the camera, in front of the player.
+func _affinity_lineup(f: SaltmereFlats, at: Vector3) -> void:
+	for e in f.pack_enemies:
+		if is_instance_valid(e) and e.global_position.distance_to(at) < 25.0:
+			e.queue_free()
+	var kinds := ["Gristlehop", "Gristlehop", "Rustcarapace", "Mirebulb", "Hexlantern"]
+	var affs := [Affinity.Kind.NONE, Affinity.Kind.VENOM, Affinity.Kind.EMBER, Affinity.Kind.FROST, Affinity.Kind.SHADE]
+	var only := OS.get_environment("KIND")
+	for i in kinds.size():
+		var e := Enemy.new()
+		e.setup(only if only != "" else kinds[i], 5, Enums.Variant.NORMAL, 11 + i, Enums.Mode.NORMAL, affs[i])
+		e.make_sentry(0.0, 0.01)
+		f.add_child(e)
+		e.global_position = at + Vector3((i - 2) * 3.6, 0.1, -3.0)
+		e.rotation.y = PI   # facing the camera
 
 ## Swing at one of the pack, held in front of the player on open grass; save the frame a few
 ## hits in, while the hitstop holds it.

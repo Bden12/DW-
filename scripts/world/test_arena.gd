@@ -597,10 +597,10 @@ func _track_enemy(e: Enemy) -> void:
 		if e is SpireLeviathan:
 			e.phase_changed.connect(func(ph): hud.message(
 				["", "", "The obelisk crackles. Find the blue tiles!", "The Leviathan calls the storm!"][ph], 5.0))
-	elif e.variant != Enums.Variant.NORMAL:
+	elif e.variant != Enums.Variant.NORMAL or e.affinity != Affinity.Kind.NONE:
 		var traits := "" if e.traits.is_empty() else " (%s)" % EliteTraits.describe(e.traits)
-		var vname: String = Enums.VARIANT_NAMES[e.variant]
-		hud.message("%s %s %s appears!%s" % ["An" if vname[0] in "AEIOU" else "A", vname, e.kind, traits], 5.0)
+		var n := e.display_name()
+		hud.message("%s %s appears!%s" % ["An" if n[0] in "AEIOU" else "A", n, traits], 5.0)
 
 
 func _on_enemy_died(who: Combatant) -> void:
@@ -640,7 +640,7 @@ func _on_enemy_died(who: Combatant) -> void:
 			hud.boss = null
 			hud.message("The Spire Leviathan sinks into the dark water. A portal opens.", 6.0)
 	for d in drops:
-		drop_item(e.global_position, LootFactory.make(rng, d, mode))
+		drop_item(e.global_position, LootFactory.make(rng, d, mode, Affinity.lean_element(e.affinity)))
 
 
 ## Shards split into a few crystals; gold is one coin pile.

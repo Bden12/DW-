@@ -41,8 +41,8 @@ Everything else in Phase 2 leans on this, so it comes first.
 | **Poison** | DoT, 10% of the hit per second **per stack** | up to 3 | 6 s, each stack its own timer | Venom affinity, spore trap, poison pools |
 | **Chill** | −30% move speed; at 3 stacks becomes **Numb** | up to 3 | 4 s | Frost affinity, frost fields |
 | **Numb** | −30% attack speed (combo swings and wind-ups play slower) | no | 4 s | Chill ×3, the commander's Torpor sigil |
-| **Shock** | at 3 stacks: a **jolt**, a 0.5 s stagger (your swing is interrupted, you can still block) | 3, then resets | 5 s | Storm affinity, shock fields |
-| **Weaken** | −20% damage dealt | no | 6 s | commander sigils, Shade affinity (if built) |
+| **Shock** | at 3 stacks: a **jolt**, a 0.5 s stagger (your swing is interrupted, you can still block) | 3, then resets | 5 s | shock fields (Storm affinity, if it returns) |
+| **Weaken** | −20% damage dealt | no | 6 s | commander sigils, Shade affinity |
 | **Exposed** | +20% damage taken | no | 5 s | commander orders, some specials |
 | **Bind** (planned in 14) | rooted (can attack and block, can't move) | no | 1.5 s | grasping roots, some specials; never in ambush rooms on Normal |
 
@@ -112,16 +112,18 @@ plated **and** on fire.
 
 | Affinity | Colour | Element | On hit | Specials gain | Resists / weak to | Look |
 |---|---|---|---|---|---|---|
-| **Venom** | sickly green | Dark | Poison (1 stack) | leaves a 3 s poison puddle where it lands (telegraphed) | Dark / Fire | green-tinted hide, dripping fangs or claws, green breath puffs |
-| **Ember** | red-orange | Fire | Burn | trails fire along rolls, dives and charges (short line field) | Fire / Water | **flaming weapon or claws** (fire VFX on the striking joint), ember sparks, scorched tint |
-| **Frost** | pale ice-white | Water | Chill (1 stack) | landing spots freeze into a slick 2 m patch for 4 s | Water / Fire | frost crust on the back, icicle spines, cold breath, white-cyan rim light |
-| **Storm** | yellow-violet | Thunder | Shock (1 stack) | blows arc a weaker jolt to a second player within 4 m (co-op) and specials leave a crackling ring | Thunder / Ground | sparking fur or shell, arcs between horns or wings |
-| *Shade* (stretch) | deep violet | Dark | Weaken | specials leave a gloom patch (dims your view) | Dark / Thunder | smoky edges, hollow glowing eyes |
+| **Venom** | sickly green | Dark | Poison (1 stack) | leaves a poison puddle where it lands (telegraphed) | Dark / Fire | green-tinted hide, dripping fangs or claws, green glow |
+| **Ember** | red-orange | Fire | Burn | leaves a fire patch where its rolls, dives and leaps end | Fire / Water | **flaming jaws, horns or hands** (fire on the striking joint), ember sparks, scorched tint |
+| **Frost** | ice-white, cyan rim | Water | Chill (1 stack) | landing spots freeze into a 2 m patch that chills for 4 s | Water / Fire | white body and frost-crusted shell or spines, cold breath, motes drifting down, white-cyan rim light |
+| **Shade** | deep violet | Dark | Weaken | specials leave a gloom patch that weakens | Dark / Thunder | smoke curling off it, smoking hands or jaws, violet eyes |
 
-**Colour rule check.** Blue means safe or friendly, and the Rare rank already uses blue. So the Frost
-affinity is **ice-white with a cyan rim light and a frost-crust material**, never the friendly blue,
-and it reads by material (crust, icicles, breath) as much as by hue. Ember is red-orange, which fits
-"red is danger".
+*Storm* (Thunder, Shock) is not built: Shade was chosen as the fourth. It can come back as a fifth
+later (a storm region).
+
+**Colour rule check (decided: ice-white).** Blue means safe or friendly, and the Rare rank already
+uses blue. So the Frost affinity is **ice-white with a cyan rim light and a frost-crust material**,
+never the friendly blue, and it reads by material (crust, breath) as much as by hue. Ember is
+red-orange, which fits "red is danger".
 
 **How it shows (cheap to build):** a body tint and rim-light colour on the existing materials, one
 particle emitter per affinity, an element-coloured trail on the weapon or striking joint, and the
@@ -137,6 +139,41 @@ affinity's name and icon on the nameplate ("Ember Gristlehop"). No new models.
 
 Code home: `scripts/enemies/affinity.gd` (`Affinity`: data table, roll, apply), rolled next to rank
 in `VariantRoller`, applied in `Enemy.setup`.
+
+### As built (step 34)
+![The four affinities](../screenshots/s34-affinities.png)
+
+*Left to right: a plain Gristlehop, then a Venom Gristlehop, an Ember Rustcarapace, a Frost Mirebulb
+and a Shade Hexlantern, each with its name and glyph over it (`screenshot_field affinities`).*
+
+- **Data:** `Affinity.DATA` (element, status, field, weakness, tint, rim, glow, aura) and
+  `Tuning.AFFINITY_ODDS` (8 / 12 / 16%), `AFFINITY_ELITE` (25%), `AFFINITY_SUPER` (100%),
+  `AFFINITY_WEIGHTS` by region (`saltmere` even; `swamp` leans 60% Venom) and `AFFINITY_REWARD` (×1.5).
+- **The roll:** whoever spawns an enemy rolls rank, then `Affinity.roll(rng, variant, mode, weights)`,
+  and passes it to `Enemy.setup(…, affinity)`: field packs, the Elite event, Spire patrols and every
+  ambush wave (`AmbushRoom.affinity_weights`; a wave entry can force one with `"affinity"`). Bosses,
+  mini-bosses and summoned adds never have one.
+- **What it changes:** the enemy's element becomes the affinity's (basic blows, bolts and every
+  special); +100 resistance to it and −100 to its weakness (×0.8 / ×1.33 damage); rewards ×1.5.
+- **On hit:** every blow that *lands* gives one stack of its status (`Affinity.landed`: HP lost, not
+  auto-blocked, not parried, not on a raised shield, so blocking is the answer). Burn and Poison tick
+  on half the blow (`ON_HIT_DOT`), so an affinity adds about a third to a blow, not double.
+- **Specials gain a field** (`Enemy._affinity_field`, a `FieldEffect` 2 m × size, 0.8 s warning, 4 s;
+  Shade 5 s): where a pounce lands, where a roll or dive ends, under the bulb aimed at you, and where
+  a Hexlantern blinks from. The field limits (3 per player, 2 per caster) still hold.
+- **Look, no new models:** the body colour moves halfway to the affinity's tint and the shell, rock or
+  spines (the accent material) further, a fresnel rim light in its colour on every material
+  (`Affinity.rim_material`, a next pass), eyes and core in its glow, an aura (`drip`, `spark`,
+  `mist`, `smoke`) round the body and the **striking joint alight**: the head (jaws, horn, spout) for
+  most kinds, both hands for the Hexlantern. Particles are world-space, so a moving joint trails.
+- **Name:** a nameplate even on a Normal rank ("Ember Gristlehop", "Frost Elite Rustcarapace") in the
+  affinity's colour (the rank's colour when Elite or better), with its status glyph above it; the HUD
+  announces it as it appears.
+- **Drops lean to the answer:** `LootFactory.make(…, lean)`. Every gear drop from an affinity enemy
+  resists its element (its first resistance affix turns to it, or it gains one), and resistance and
+  element chips pick its element 60% of the time.
+- **Sounds:** no new ones; each status already sounds as it takes hold (`status_poison`, `_chill`,
+  `_weaken`, and `status_on` for Burn).
 
 ## C. The commander
 A new role. A **commander** spawns with a squad (3–6 others), stays a few metres behind its front
@@ -157,6 +194,9 @@ its sigils follow it (an Ember Warcaller throws fire pools).
 | Torpor sigil | Throws a sigil at you: red circle fills 1.0 s, then a 4 m field for 6 s. Inside: **Numb** and 1 Chill stack per second |
 | Blight flask | Throws a pool that matches its affinity (poison, fire, frost, shock; plain Ground → **Weaken** dust) |
 | Rally horn | Below 40% HP, once: blows a long horn (1.2 s, very visible): calls one reinforcement wave that **emerges** (see D) and heals the squad 15% |
+
+**How often (decided):** a commander leads **18%** of enemy groups (field packs, ambush waves and
+events) on every mode; at most one per encounter on Normal.
 
 ### Orders
 The commander shouts an order: a clear gesture (staff raised, drum beat), a 0.8 s tell, a sound
@@ -324,7 +364,7 @@ phase 1 numbering.
 | Step | What | Why here | Skills |
 |---|---|---|---|
 | **33** ✓ | **Status and field foundation** (A): stat debuffs, stacks, enemy buffs, resistance cuts duration, HUD icons, `FieldEffect`, the telegraph budget, Purge disk | Everything else applies statuses or places fields | enemy-kind (for the budget), sfx (status sounds) |
-| **34** | **Elemental affinities** (B) on the five existing kinds: roll, data, tint and rim, particles, flaming weapons and claws, nameplates, rewards, resistance-leaning drops | Fast, visible payoff: the cast feels bigger at once, using only step 33 | enemy-kind, creature-animation (weapon trails), sfx |
+| **34** ✓ | **Elemental affinities** (B) on the five existing kinds, built ([above](#as-built-step-34)): roll, data, tint and rim, particles, flaming weapons and claws, nameplates, rewards, resistance-leaning drops | Fast, visible payoff: the cast feels bigger at once, using only step 33 | enemy-kind, creature-animation (weapon trails), sfx |
 | **35** | **The commander** (C): Warcaller model, moves, banner and sigils, orders, squad logic, Broken state; one warband in the field and one in the Spire | The biggest change to how fights feel; needs fields and statuses | creature-model, creature-animation, enemy-kind, sfx |
 | **36** | **Emergence** (D): `SpawnStyle` (burrow, rise, hatch, unfold, swarm-out), trip-zone marker, burrow ambush field event, mid-fight reinforcements, the Warcaller's horn | New enemies in step 38 depend on it; the commander's horn uses it | enemy-kind, field-area, dungeon |
 | **37** | **Attack-pattern pass** (E) on the existing five: strings, one new move each, pack combos | Makes the existing cast interesting before adding more; the new kinds are built to the same standard | enemy-kind, creature-animation |
@@ -338,12 +378,13 @@ phase 1 numbering.
 most changes play (35), then the systems the new kinds need (36–37), then the new kinds, then tune
 it all as real encounters (41) before starting a new region with the same tools.
 
+## Decisions
+1. **Frost colour:** ice-white with a cyan rim; blue stays friendly and safe.
+2. **Fourth affinity:** Shade (Dark, Weaken). Storm is not built; it may return later as a fifth.
+3. **Commander frequency:** 18% of enemy groups (step 35).
+4. **Affinity rates:** 8 / 12 / 16% by mode, as proposed.
+
 ## Open questions
-1. **Frost colour:** ice-white with a cyan rim (proposed above), or change the Rare rank's tint so
-   Frost can be blue? The current rule keeps blue for friendly and safe.
-2. **Fourth affinity:** Storm (Thunder, Shock) is proposed; Shade (Dark, Weaken and gloom) could be
-   a fifth later, or replace Storm.
-3. **Commander frequency:** one warband per field and one or two per dungeon on Normal, or rarer?
-4. **Affinity rates:** 8% on Normal feels right for "now and then"; higher if you'd like colour
-   variants to be common.
-5. **Names:** every name here is a working title.
+1. **Names:** every name here is a working title.
+2. **Shade's gloom** only weakens for now; dimming your view (the Blind status) could come with the
+   swamp's Fenwisp.

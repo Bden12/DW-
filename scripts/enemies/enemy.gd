@@ -11,6 +11,8 @@ extends Combatant
 ##   Hexlantern   support: hides behind its allies, blinks away, wards them with a barrier
 ## Only a couple may wind up on one player at once (attack tokens); the rest circle and wait.
 ## Variants are bigger, tougher and carry elite traits; Super Elites summon adds.
+## An affinity (GDD 17 B, `Affinity`) is a second roll: a colour, an element and a status its blows
+## carry, and a field its specials leave behind.
 
 signal summoned(add: Enemy)
 
@@ -24,6 +26,8 @@ var role: String = "melee"
 var element: Enums.Element = Enums.Element.NEUTRAL
 var variant: Enums.Variant = Enums.Variant.NORMAL
 var traits: Array = []
+## Affinity.Kind (NONE for most): rolled by whoever spawns it, passed to setup.
+var affinity: int = 0
 var shield: float = 0.0
 var move_speed: float = 3.5
 var reward_mult: float = 1.0
@@ -78,12 +82,13 @@ var _travel := {}                 # a move along a line: dir, speed, left, radiu
 var _after_travel := State.RECOVER
 var _after_time := 0.4
 var _queued := Callable()         # what a special does when its tell ends
+var _field_on_arrival := false    # an affinity roll or dive leaves its field where it ends
 var _plate: Label3D
 
 
 ## kind is a key in SliceContent.ENEMIES. seed 0 = random.
 func setup(p_kind: String, p_level: int, p_variant: Enums.Variant, seed_value: int = 0,
-		p_mode: Enums.Mode = Enums.Mode.NORMAL) -> void:
+		p_mode: Enums.Mode = Enums.Mode.NORMAL, p_affinity: int = 0) -> void:
 	if seed_value != 0:
 		rng.seed = seed_value
 	else:
@@ -107,6 +112,11 @@ func setup(p_kind: String, p_level: int, p_variant: Enums.Variant, seed_value: i
 	dmg_mult = m.dmg * Difficulty.mode_dmg_mult(mode)
 	reward_mult = m.reward * d.get("reward", 1.0)
 	boss_rank = d.get("boss", "")
+	affinity = p_affinity if boss_rank == "" else Affinity.Kind.NONE
+	if affinity != Affinity.Kind.NONE:
+		element = Affinity.data(affinity).element
+		reward_mult *= Tuning.AFFINITY_REWARD
+		Affinity.apply_res(affinity, at.resistances)
 	move_speed = d.speed
 	profile = EnemyProfiles.of(kind)
 	traits = EliteTraits.roll(rng, variant)
@@ -120,10 +130,13 @@ func setup(p_kind: String, p_level: int, p_variant: Enums.Variant, seed_value: i
 	if has_trait(EliteTraits.Trait.SHIELDED):
 		shield = max_hp * EliteTraits.SHIELD_HP_SHARE
 	var col: Color = d.color if variant == Enums.Variant.NORMAL else d.color.lerp(VARIANT_COLORS[variant], 0.65)
+	col = Affinity.tint(affinity, col)
 	build_body(col, d.radius, 1.2 + d.radius)
 	var model_id := ModelLibrary.id_for(kind)
 	if ModelLibrary.has_recipe(model_id) or ModelLibrary.override_path(model_id) != "":
-		attach_model(ModelLibrary.build(model_id, col, element), 1.2 + d.radius)
+		var mdl := ModelLibrary.build(model_id, col, element)
+		Affinity.dress_model(affinity, mdl)
+		attach_model(mdl, 1.2 + d.radius)
 	if role == "ranged":
 		body_mesh.position.y += 0.9   # flyer: hovers above its shadow
 	scale = Vector3.ONE * Tuning.VARIANT_SIZE[variant]
@@ -140,10 +153,21 @@ func has_trait(t: EliteTraits.Trait) -> bool:
 	return traits.has(t)
 
 
+## Its name as the nameplate and messages give it: "Ember Elite Rustcarapace".
+func display_name() -> String:
+	var parts: Array = []
+	if affinity != Affinity.Kind.NONE:
+		parts.append(Affinity.name_of(affinity))
+	if variant != Enums.Variant.NORMAL:
+		parts.append(Enums.VARIANT_NAMES[variant])
+	parts.append(kind)
+	return " ".join(parts)
+
+
 func _build_markers() -> void:
-	if variant >= Enums.Variant.ELITE:
+	if variant >= Enums.Variant.ELITE or affinity != Affinity.Kind.NONE:
 		_plate = Label3D.new()
-		_plate.text = "%s %s" % [Enums.VARIANT_NAMES[variant], kind]
+		_plate.text = display_name()
 		if not traits.is_empty():
 			_plate.text += "\n" + EliteTraits.describe(traits)
 		_plate.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -156,7 +180,12 @@ func _build_markers() -> void:
 		_plate.position.y = 2.6 + (0.9 if role == "ranged" else 0.0)
 		add_child(_plate)
 		_plate.scale = Vector3.ONE / scale.x   # constant on-screen size
-		_plate.modulate = VARIANT_COLORS[variant].lightened(0.35)
+		_plate.modulate = VARIANT_COLORS[variant].lightened(0.35) if variant >= Enums.Variant.ELITE \
+			else Affinity.data(affinity).rim.lightened(0.3)
+		if affinity != Affinity.Kind.NONE:
+			_plate_icon()
+	if affinity != Affinity.Kind.NONE:
+		_affinity_fx()
 	if variant >= Enums.Variant.RARE:
 		var aura := OmniLight3D.new()
 		aura.light_color = VARIANT_COLORS[variant]
@@ -178,6 +207,72 @@ func _build_markers() -> void:
 		_shield_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_shield_mesh.position.y = body_mesh.position.y
 		add_child(_shield_mesh)
+
+
+## The affinity's glyph (its status's icon, in its colour) over the nameplate.
+func _plate_icon() -> void:
+	var vp := SubViewport.new()
+	vp.size = Vector2i(64, 64)
+	vp.transparent_bg = true
+	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+	var d := Affinity.data(affinity)
+	vp.add_child(UiIcon.make(UiIcon.status_kind(d.status), d.rim, 64.0, 0, false))
+	_plate.add_child(vp)
+	var sp := Sprite3D.new()
+	sp.name = "AffinityIcon"
+	sp.texture = vp.get_texture()
+	sp.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	sp.pixel_size = 0.36 / 64.0
+	sp.shaded = false
+	sp.transparent = true
+	sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	# Centred above the name: a side offset would swing round with the body as it turns.
+	sp.position = Vector3(0, 0.3 + 0.14 * (_plate.text.count("\n")), 0)
+	_plate.add_child(sp)
+
+
+## Kinds whose blows come from their arms rather than their head (the joint that's set alight).
+const AFFINITY_ARM_KINDS := ["Hexlantern"]
+
+
+## The affinity's aura round the body and its striking joint alight (flaming jaws, dripping fangs,
+## frost breath, smoking hands).
+func _affinity_fx() -> void:
+	var aura := Affinity.particles(affinity, false)
+	aura.position.y = 0.9 + (body_mesh.position.y if body_mesh else 0.0)
+	add_child(aura)
+	var joints: Array = []
+	if model:
+		if kind in AFFINITY_ARM_KINDS and not model.arms.is_empty():
+			joints = model.arms
+		elif model.head:
+			joints = [model.head]
+	if joints.is_empty():
+		var p := Affinity.particles(affinity, true)
+		p.position = Vector3(0, 1.2 + (body_mesh.position.y if body_mesh else 0.0), -0.4)
+		add_child(p)
+		return
+	for j in joints:
+		var p := Affinity.particles(affinity, true)
+		(j as Node3D).add_child(p)
+		if kind in AFFINITY_ARM_KINDS:
+			p.position = Vector3(0, -0.35, 0)   # at the hand, not the shoulder
+		else:
+			p.position = Vector3(0, 0, -0.25)   # at the jaw or horn
+
+
+## Elements for its blows: an affinity turns every blow and special to its own element.
+func _elem(default: Enums.Element) -> Enums.Element:
+	return Affinity.data(affinity).element if affinity != Affinity.Kind.NONE else default
+
+
+## An affinity special leaves its field where it lands (warned like every field, GDD 17 A).
+func _affinity_field(at: Vector3) -> void:
+	if affinity == Affinity.Kind.NONE or not is_inside_tree() or is_dead():
+		return
+	var d := Affinity.data(affinity)
+	FieldEffect.place(get_parent(), self, at, d.field, Affinity.FIELD_RADIUS * scale.x, Affinity.FIELD_WARN,
+		d.field_time, stats.strength * dmg_mult * Affinity.ON_HIT_DOT)
 
 
 # --- Damage in ---------------------------------------------------------------------
@@ -812,7 +907,10 @@ func _deal(target_c: Combatant, expected: float, can_block: bool, guardable: boo
 	# Unblockable hits are the telegraphed specials: a player can step out of them.
 	result["telegraphed"] = not can_block
 	result["guardable"] = guardable
+	var before := target_c.hp
 	target_c.receive(result, self)
+	if affinity != Affinity.Kind.NONE and Affinity.landed(target_c, result, before):
+		target_c.apply_status(Affinity.data(affinity).status, result.damage * Affinity.ON_HIT_DOT)
 	if has_trait(EliteTraits.Trait.VAMPIRIC) and not is_dead():
 		hp = minf(hp + result.damage * EliteTraits.VAMPIRIC_SHARE, max_hp)
 
@@ -933,9 +1031,10 @@ func _roll(tell: float) -> void:
 	animate("rc_curl", tell)
 	_timer = tell
 	_queued = func():
+		_field_on_arrival = true
 		_begin_travel(dir, length, float(profile.roll_speed), "rc_roll", width * 0.5 + 0.3,
 			func(pc: Combatant): _deal(pc, DamageCalc.unblockable(stats.strength * dmg_mult * 1.6,
-				pc.stats.spirit, pc.stats.get_res(Enums.Element.GROUND)), false),
+				pc.stats.spirit, pc.stats.get_res(_elem(Enums.Element.GROUND))), false),
 			State.DAZED, float(profile.dazed) * _recover_mult(), "rc_dazed")
 
 
@@ -947,6 +1046,8 @@ func _bulbs(tell: float) -> void:
 		var off := Vector3(rng.randf_range(-2.5, 2.5), 0, rng.randf_range(-2.5, 2.5)) if i > 0 else Vector3.ZERO
 		var t := AttackTelegraph.circle(get_parent(), target.global_position + off, 1.6 * scale.x, tell)
 		t.landed.connect(_on_bulb_burst)
+		if i == 0:
+			t.landed.connect(func(center: Vector3, _r: float): _affinity_field(center))
 
 
 ## Mirebulb up close: a quick squash-and-burst around itself that pushes you away.
@@ -963,7 +1064,7 @@ func _puff() -> void:
 			return
 		for pc in _players_where(func(p): return AttackTelegraph.point_in_circle(p.global_position, center, radius, p.telegraph_margin())):
 			_deal(pc, DamageCalc.spell(10.0, stats.wisdom * dmg_mult * 0.6, 0.0, pc.stats.spirit,
-				pc.stats.get_res(Enums.Element.WATER)), false)
+				pc.stats.get_res(_elem(Enums.Element.WATER))), false)
 			var away: Vector3 = pc.global_position - center
 			away.y = 0.0
 			if pc.has_method("shove"):
@@ -981,9 +1082,10 @@ func _dive(tell: float) -> void:
 	animate("sw_rear", tell)
 	_timer = tell
 	_queued = func():
+		_field_on_arrival = true
 		_begin_travel(dir, length, float(profile.dive_speed), "sw_dive", width * 0.5 + 0.3,
 			func(pc: Combatant): _deal(pc, DamageCalc.unblockable(stats.strength * dmg_mult * 1.6,
-				pc.stats.spirit, pc.stats.get_res(Enums.Element.THUNDER)), false),
+				pc.stats.spirit, pc.stats.get_res(_elem(Enums.Element.THUNDER))), false),
 			State.RECOVER, 0.5 * _recover_mult())
 
 
@@ -1011,6 +1113,7 @@ func _blink() -> void:
 			dir = h.normalized()
 	animate("hx_blink", 0.6)
 	_timer = 0.27
+	_affinity_field(global_position)   # an affinity Hexlantern leaves its field where it stood
 	_queued = func(): _begin_travel(dir, 7.0, 7.0 / 0.08, "", 0.0, Callable(), State.RECOVER, 0.3)
 
 
@@ -1044,6 +1147,9 @@ func _travel_step(delta: float) -> void:
 	_travel.left -= delta
 	if _travel.left <= 0.0:
 		_stop()
+		if _field_on_arrival:
+			_field_on_arrival = false
+			_affinity_field(global_position)
 		_state = _after_travel
 		_timer = _after_time
 		if _travel.after_action != "":
@@ -1062,6 +1168,7 @@ func stun(seconds: float) -> void:
 	_stun_guard = seconds + Tuning.STUN_GUARD
 	_queued = Callable()
 	_travel = {}
+	_field_on_arrival = false
 	_state = State.DAZED
 	_timer = seconds
 	_stop()
@@ -1105,7 +1212,8 @@ func _on_slam_landed(center: Vector3, radius: float) -> void:
 	Sfx.play("hit_blunt", center, 0.0, 0.6)
 	for pc in _players_where(func(p): return AttackTelegraph.point_in_circle(p.global_position, center, radius, p.telegraph_margin())):
 		_deal(pc, DamageCalc.unblockable(stats.strength * dmg_mult * 1.8, pc.stats.spirit,
-			pc.stats.get_res(Enums.Element.GROUND)), false)
+			pc.stats.get_res(_elem(Enums.Element.GROUND))), false)
+	_affinity_field(center)
 
 
 func _on_bulb_burst(center: Vector3, radius: float) -> void:
@@ -1113,7 +1221,7 @@ func _on_bulb_burst(center: Vector3, radius: float) -> void:
 		return
 	for pc in _players_where(func(p): return AttackTelegraph.point_in_circle(p.global_position, center, radius, p.telegraph_margin())):
 		_deal(pc, DamageCalc.spell(30.0, stats.wisdom * dmg_mult, 0.0, pc.stats.spirit,
-			pc.stats.get_res(Enums.Element.WATER)), false)
+			pc.stats.get_res(_elem(Enums.Element.WATER))), false)
 
 
 ## Hexlantern ward: a barrier worth 25% of max HP on every ally in range (itself included).

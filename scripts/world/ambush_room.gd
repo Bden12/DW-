@@ -26,6 +26,8 @@ var zone_min: int = 1
 var zone_max: int = 15
 var mode: Enums.Mode = Enums.Mode.NORMAL
 var rng := RandomNumberGenerator.new()
+## Which affinities its enemies roll, by weight (GDD 17 B; a region leans to its theme).
+var affinity_weights: Array = Tuning.AFFINITY_WEIGHTS.saltmere
 var seals: bool = true
 var build_geometry: bool = true
 ## Extra levels for this room's enemies (mini-boss / boss rooms).
@@ -124,18 +126,19 @@ func _spawn_wave(wave: Array) -> void:
 	for entry in wave:
 		for i in entry.get("count", 1):
 			var v: int = entry.get("variant", VariantRoller.roll(rng, mode))
+			var aff: int = entry.get("affinity", Affinity.roll(rng, v, mode, affinity_weights))
 			var pos: Vector3 = global_position + entry.at if entry.has("at") else _spawn_point()
 			_pending += 1
 			# Enemies "drop in": a short purple marker, then they appear.
 			var t := AttackTelegraph.circle(get_parent(), pos, 0.9 if not entry.has("at") else 2.0,
 				SPAWN_DELAY + rng.randf() * 0.3, AttackTelegraph.SPAWN)
-			t.landed.connect(func(c, _r): if gen == _generation: _materialize(entry.kind, lv, v, c))
+			t.landed.connect(func(c, _r): if gen == _generation: _materialize(entry.kind, lv, v, c, aff))
 
 
-func _materialize(kind: String, lv: int, v: int, at: Vector3) -> void:
+func _materialize(kind: String, lv: int, v: int, at: Vector3, aff: int = 0) -> void:
 	_pending -= 1
 	var e := SliceContent.make_enemy(kind)
-	e.setup(kind, lv, v, rng.randi() | 1, mode)
+	e.setup(kind, lv, v, rng.randi() | 1, mode, aff)
 	e.add_to_group(group_name())
 	e.can_leash = not seals   # shut in with you: no giving up (path ambushes still leash)
 	get_parent().add_child(e)

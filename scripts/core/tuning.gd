@@ -149,6 +149,20 @@ const VARIANT_MULTS := [
 	{"hp": 15.0, "dmg": 2.2, "def": 1.6, "reward": 25.0, "traits": 2},
 ]
 
+# --- Elemental affinities (GDD 17 B) ---------------------------------------------
+## Chance of an affinity per spawn by Mode; Elites roll at least AFFINITY_ELITE, Super Elites always.
+const AFFINITY_ODDS := [0.08, 0.12, 0.16]
+const AFFINITY_ELITE := 0.25
+const AFFINITY_SUPER := 1.0
+## Which affinity, by weight [Venom, Ember, Frost, Shade]; a region leans toward its theme.
+const AFFINITY_WEIGHTS := {
+	"default": [1.0, 1.0, 1.0, 1.0],
+	"saltmere": [1.0, 1.0, 1.0, 1.0],
+	"swamp": [6.0, 1.0, 1.0, 2.0],
+}
+## Rewards (XP, shards, gold) from an affinity enemy.
+const AFFINITY_REWARD := 1.5
+
 # --- Difficulty (GDD 10) ---------------------------------------------------------
 const OVERLOAD_HP_BASE := 1.18
 const OVERLOAD_DMG_BASE := 1.10
