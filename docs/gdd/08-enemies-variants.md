@@ -31,10 +31,49 @@ Overload adds +0.1% to Elite and +0.02% to Super Elite odds per level, capped at
 ## Slice enemy roster (placeholder names)
 | Enemy | Role | Element | Special (telegraphed) |
 |---|---|---|---|
-| **Gristlehop** | Skirmisher | Neutral | Leaping slam (small circle) |
+| **Gristlehop** | Skirmisher | Neutral | Pounce: a real leap onto a small circle |
 | **Mirebulb** | Caster | Water | Plants 3 burst bulbs (circles) |
 | **Rustcarapace** | Brute | Ground | Rolling charge (line) |
-| **Stormwing** | Ranged flyer | Thunder | Strafing bolt run (line) |
+| **Stormwing** | Ranged flyer | Thunder | Dive along a line |
 | **Hexlantern** | Support | Dark | Shields nearby allies (ring) |
 
 **Mini-boss:** *Sluiceguard*, an armored gate-keeper. **Boss:** *The Spire Leviathan* (see [09](09-world-dungeons.md)).
+
+## Behaviour (step 22)
+Each kind fights its own way. The numbers live in `EnemyProfiles.DATA`
+(`scripts/enemies/enemy_profiles.gd`), the moves in `EnemyMoves` (`scripts/visuals/enemy_moves.gd`).
+The approach follows common action-game practice: separate detection and leash radii, attacks
+built as tell → blow → recovery (the recovery is the punish window), and a cap on how many
+enemies attack at once.
+
+**Perception.** A sentry (a field pack, a dungeon patrol) only wakes when it **sees** you (within
+its sight, inside its view cone, with a clear line: walls and terrain block it) or **hears** you
+(within its hearing radius while you're moving faster than a creep, 1.5 m/s). It first
+**notices** you: a "?" pops up and it turns toward you for its notice time. Then it commits with
+a "!" and wakes its pack. Hitting it wakes it at once. You can sneak up on most kinds from
+behind by walking slowly.
+
+**Leash.** Once you are past its leash distance from home, and it has followed you more than half
+that far, it gives up ("..."). It walks home at a brisk pace, heals to full and goes back to
+watching. Hit it on the way back while you're near its home and it turns and fights again.
+Bosses never leash.
+
+**Attack slots.** Only **2 enemies may be winding up a blow** on a player at once, and only 2
+may be shooting. The rest hold a ring around you, sidestepping, until a slot frees up after a
+blow's recovery. Bosses ignore slots.
+
+**Movement.** Enemies never teleport. Leaps, rolls, dives, charges and blinks are real moves
+along the ground: they collide with walls, and they hit each player in their path once.
+
+| Kind | Sight / cone / hearing | Notice | Leash | Pattern | Basic attack | Special (tell → blow → recovery) |
+|---|---|---|---|---|---|---|
+| **Gristlehop** | 9 m / 140° / 5 m | 0.3 s | 18 m | **Skirmish**: zig-zags in, bites, hops straight back out. Without a slot it circles at 3.4 m | Coil 0.35 s → bite (blockable) → hop back | **Pounce** (3–8 m, every 5–7 s): crouches, then leaps 0.35 s through the air and lands on the circle (unblockable) |
+| **Rustcarapace** | 7 m / 100° / 7 m | 0.8 s | 14 m | **Brute**: walks where it faces and turns slowly (2.2 rad/s), so you can get round its side. Blows need you in front of it | Head lowered 0.75 s → horn jab | **Roll** (4–11 m, only if already facing you, every 6–9 s): curls up (1 s, line telegraph), rolls down the line at 11 m/s, then is **dazed 1.3 s** |
+| **Mirebulb** | 10 m / 160° / 4 m | 0.5 s | 12 m | **Caster**: roots itself 5.5–9 m away, backs off if you close in | Spit bolt (fires on the spit's contact frame, unblockable spell) | **Bulbs** (every 7–9 s): sinks and plants 3 bursting circles, one under you. **Puff** (within 2.8 m, every 4 s): squashes and bursts, small damage and a shove away |
+| **Stormwing** | 14 m / 220° / 6 m | 0.25 s | 24 m | **Orbit**: circles you at 8 m in the air, turning back the other way every few seconds | Spit bolt (blockable) every 1.6 s | **Dive** (4–12 m, every 6–8 s): rears up wings flared (1 s, line telegraph), dives along the line at 18 m/s and out the far end |
+| **Hexlantern** | 11 m / 360° / 8 m | 0.6 s | 16 m | **Support**: hides behind its allies (3 m past their middle, seen from you); alone, it keeps 8–11.5 m off. Its "!" wakes every sentry within 14 m | Hex bolt every 3 s | **Ward** (allies near or hurt, every 7–9 s): lifts its arms, barrier of 25% max HP on every ally in 7 m. **Blink** (within 3.5 m, every 6 s): shrinks to nothing and reappears 7 m away, toward its allies |
+| **Sluiceguard** (mini-boss) | 10 m / 140° / 8 m | 0.5 s | never | **Brute**, ring 4 m | Wind-up 0.6 s → swing | Rotates Shield Charge (shield up 1 s → charges down the line at 14 m/s), Floodgate (circle round itself), Sluice Jets (braces, four jets in a cross or an X) |
+
+Elite and difficulty multipliers still shorten every tell and recovery (`windup_mult`). Field packs
+use their kind's senses as they are; an Elite-led event pack sees 15% further, and dungeon
+patrols 10% less far (the corridors are tight).

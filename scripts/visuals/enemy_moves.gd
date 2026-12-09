@@ -1,0 +1,134 @@
+class_name EnemyMoves
+extends RefCounted
+## Each enemy kind's own keyed actions (docs/art/README.md §7, Enemy moves), in CreatureModel's
+## channels (see CreatureModel.KEYS and MoveSets), plus:
+##   tumble (rad: the whole body rolls forward over itself; a curled beetle rolling along)
+##   vanish (0..1: the body shrinks away to nothing; a blink)
+## Held poses (in HOLDS) are reached in 0.3 s and held as the tell for as long as the wind-up
+## lasts. The rest play once over the time the enemy gives them; CONTACT is when the blow lands.
+
+const KEYS := {
+	# --- Gristlehop: a coiled crouch, a snapping lunge-bite, a hop back out; its pounce is a
+	# real leap (the body arcs through the air onto the circle).
+	"gh_coil": [
+		[0.35, {"sq": -0.22, "lean": 0.22, "rise": -0.05, "head": 0.15, "lunge": -0.12, "arm": -0.4, "off": -0.4}, "io"],
+		[1.0, {"sq": -0.26, "lean": 0.26, "rise": -0.06, "head": 0.18, "lunge": -0.14, "arm": -0.45, "off": -0.45}, "io"]],
+	"gh_bite": [
+		[0.25, {"sq": 0.16, "lean": 0.45, "lunge": 0.5, "head": 0.3, "air": 0.12, "arm": -1.3, "off": -1.3}, "out"],
+		[0.55, {"sq": -0.08, "lean": 0.3, "lunge": 0.45, "head": 0.2, "arm": -0.9, "off": -0.9}, "out"],
+		[1.0, {}, "io"]],
+	"gh_hop_back": [
+		[0.3, {"air": 0.35, "lean": -0.25, "sq": 0.1, "head": -0.1}, "out"],
+		[0.75, {"air": 0.0, "sq": -0.15, "lean": 0.05}, "in"],
+		[1.0, {}, "io"]],
+	"gh_leap": [
+		[0.15, {"sq": 0.2, "lean": -0.3, "air": 0.55, "head": -0.2, "arm": -1.8, "off": -1.8}, "out"],
+		[0.7, {"sq": 0.1, "lean": 0.35, "air": 0.7, "head": 0.2, "arm": -2.2, "off": -2.2}, "io"],
+		[0.85, {"sq": -0.28, "lean": 0.3, "air": 0.0, "arm": -0.4, "off": -0.4}, "in"],
+		[1.0, {"sq": -0.1}, "out"]],
+
+	# --- Rustcarapace: head lowered to aim, a horn jab; for its special it curls into a ball,
+	# rolls down the line and comes up dazed (the punish window).
+	"rc_lower": [
+		[0.35, {"lean": 0.3, "head": 0.4, "sq": -0.12, "lunge": -0.15, "stance": 0.2}, "io"],
+		[1.0, {"lean": 0.34, "head": 0.45, "sq": -0.15, "lunge": -0.17, "stance": 0.22}, "io"]],
+	"rc_jab": [
+		[0.2, {"lean": 0.4, "head": 0.55, "lunge": 0.3, "sq": 0.1, "arm": -0.8, "off": -0.8}, "out"],
+		[0.55, {"lean": 0.35, "head": 0.5, "lunge": 0.26}, "out"],
+		[1.0, {}, "io"]],
+	"rc_curl": [
+		[0.35, {"sq": -0.3, "lean": 0.5, "head": 0.6, "rise": -0.08, "stance": -0.3, "arm": 0.6, "off": 0.6}, "io"],
+		[1.0, {"sq": -0.34, "lean": 0.55, "head": 0.65, "rise": -0.1, "stance": -0.32, "arm": 0.65, "off": 0.65}, "io"]],
+	"rc_roll": [
+		[0.08, {"sq": -0.3, "lean": 0.5, "head": 0.6, "rise": 0.05, "stance": -0.3, "arm": 0.6, "off": 0.6, "tumble": 0.5}, "out"],
+		[0.92, {"sq": -0.3, "lean": 0.5, "head": 0.6, "rise": 0.05, "stance": -0.3, "arm": 0.6, "off": 0.6, "tumble": 3.0 * TAU}, "linear"],
+		[1.0, {"tumble": 3.0 * TAU, "sq": -0.15}, "out"]],
+	"rc_dazed": [
+		[0.25, {"roll": 0.25, "sq": -0.1, "head": -0.25, "lean": -0.1}, "io"],
+		[0.55, {"roll": -0.22, "sq": -0.05, "head": -0.15}, "io"],
+		[0.8, {"roll": 0.12, "head": -0.1}, "io"],
+		[1.0, {}, "io"]],
+
+	# --- Mirebulb: rears and spits; a squash-and-burst puff that pushes you off; sinks to plant
+	# its bulbs and pops back up.
+	"mb_spit": [
+		[0.35, {"lean": -0.3, "sq": 0.15, "rise": 0.04, "head": -0.2}, "io"],
+		[0.5, {"lean": 0.35, "sq": -0.15, "lunge": 0.15, "head": 0.25}, "out"],
+		[1.0, {}, "io"]],
+	"mb_puff": [
+		[0.7, {"sq": -0.3, "rise": -0.08, "arm": 0.4, "off": 0.4}, "in"],
+		[0.8, {"sq": 0.3, "rise": 0.1, "arm": -1.6, "off": -1.6}, "out"],
+		[1.0, {}, "io"]],
+	"mb_plant": [
+		[0.4, {"rise": -0.2, "sq": -0.25, "lean": 0.2, "arm": 0.5, "off": 0.5}, "io"],
+		[0.6, {"rise": 0.08, "sq": 0.2, "lean": -0.1, "arm": -2.0, "off": -2.0}, "out"],
+		[1.0, {}, "io"]],
+
+	# --- Stormwing: a head-jab as it spits a bolt; rears up wings flared (the tell), then dives
+	# along the line with the body stretched flat.
+	"sw_spit": [
+		[0.3, {"lean": -0.35, "head": -0.3, "rise": 0.1}, "io"],
+		[0.45, {"lean": 0.3, "head": 0.3, "lunge": 0.2}, "out"],
+		[1.0, {}, "io"]],
+	"sw_rear": [
+		[0.35, {"lean": -0.5, "rise": 0.3, "head": -0.3, "sq": 0.1}, "io"],
+		[1.0, {"lean": -0.55, "rise": 0.34, "head": -0.34, "sq": 0.12}, "io"]],
+	"sw_dive": [
+		[0.15, {"lean": 0.9, "sq": 0.25, "rise": -0.3, "head": 0.2}, "out"],
+		[0.85, {"lean": 0.85, "sq": 0.22, "rise": -0.3, "head": 0.2}, "linear"],
+		[1.0, {}, "io"]],
+
+	# --- Hexlantern: swings its lantern arm to loose a bolt; lifts both arms for the ward; folds
+	# away to nothing and back to blink.
+	"hx_bolt": [
+		[0.35, {"arm": -1.6, "lean": -0.1, "head": -0.1}, "io"],
+		[0.5, {"arm": -1.0, "lunge": 0.15, "lean": 0.15}, "out"],
+		[1.0, {}, "io"]],
+	"hx_ward": [
+		[0.5, {"arm": -2.8, "off": -2.8, "rise": 0.25, "sq": 0.15, "head": -0.3}, "io"],
+		[0.85, {"arm": -2.9, "off": -2.9, "rise": 0.28, "sq": 0.17, "head": -0.32}, "io"],
+		[1.0, {}, "io"]],
+	"hx_blink": [
+		[0.45, {"vanish": 1.0, "sq": 0.3, "rise": 0.3}, "in"],
+		[0.55, {"vanish": 1.0, "rise": 0.3}, "linear"],
+		[1.0, {}, "out"]],
+
+	# --- Sluiceguard: shield lowered for the charge (held tell), barrelling along it; braced with
+	# both arms out as the jets fire.
+	"sg_shield": [
+		[0.35, {"arm": -1.4, "off": -1.2, "lean": 0.35, "sq": -0.12, "stance": 0.35, "lunge": -0.1, "head": 0.1}, "io"],
+		[1.0, {"arm": -1.45, "off": -1.25, "lean": 0.38, "sq": -0.14, "stance": 0.37, "lunge": -0.12, "head": 0.12}, "io"]],
+	"sg_charge": [
+		[0.1, {"arm": -1.4, "off": -1.2, "lean": 0.45, "lunge": 0.2, "stance": 0.3}, "out"],
+		[0.9, {"arm": -1.4, "off": -1.2, "lean": 0.45, "lunge": 0.2, "stance": 0.3}, "linear"],
+		[1.0, {}, "io"]],
+	"sg_brace": [
+		[0.35, {"arm": -1.5, "off": -1.5, "arm_yaw": -1.3, "sq": -0.15, "stance": 0.45, "lean": 0.1, "head": -0.1}, "io"],
+		[1.0, {"arm": -1.55, "off": -1.55, "arm_yaw": -1.35, "sq": -0.17, "stance": 0.47, "lean": 0.12, "head": -0.12}, "io"]],
+
+	# --- Spire Leviathan: the tail sweep is a whole-body heave from one side to the other.
+	"lev_sweep": [
+		[0.35, {"twist": -0.9, "lean": -0.2, "sq": -0.1, "head": -0.3, "roll": -0.15}, "io"],
+		[0.55, {"twist": 1.0, "lean": 0.25, "sq": 0.12, "head": 0.3, "roll": 0.2}, "out"],
+		[0.8, {"twist": 1.1, "lean": 0.2, "head": 0.2, "roll": 0.15}, "out"],
+		[1.0, {}, "io"]],
+}
+
+const CONTACT := {"gh_bite": 0.25, "gh_leap": 0.85, "rc_jab": 0.2, "mb_spit": 0.5, "mb_puff": 0.8,
+	"mb_plant": 0.6, "sw_spit": 0.45, "hx_bolt": 0.5, "hx_ward": 0.85, "lev_sweep": 0.55}
+
+const HOLDS := ["gh_coil", "rc_lower", "rc_curl", "sw_rear", "sg_shield", "sg_brace"]
+
+## Each kind's basic wind-up (held) and blow, and its ranged shot.
+const BASIC := {
+	"Gristlehop": {"windup": "gh_coil", "strike": "gh_bite"},
+	"Rustcarapace": {"windup": "rc_lower", "strike": "rc_jab"},
+	"Mirebulb": {"shot": "mb_spit"},
+	"Stormwing": {"shot": "sw_spit"},
+	"Hexlantern": {"shot": "hx_bolt"},
+	"Sluiceguard": {"windup": "windup", "strike": "strike"},
+}
+
+
+static func basic(kind: String, what: String, fallback: String) -> String:
+	return BASIC.get(kind, {}).get(what, fallback)

@@ -1,0 +1,135 @@
+class_name EnemyProfiles
+extends RefCounted
+## How each enemy kind notices you, moves and fights (GDD 08, Behaviour). The numbers live here
+## so they can be tuned in one place; Enemy reads them.
+##
+## Perception (sentries only: field packs and patrols; ambush-room enemies are already awake):
+##   sight     m it sees you within, inside its view cone (cone, degrees; 360 = all round) and
+##             only with a clear line between you (walls and hills block it).
+##   hearing   m it hears you within, from any side, through walls, while you run or fight
+##             (standing still or creeping under HEAR_SPEED makes no noise).
+##   notice    s it spends turning toward a sound or sight ("?") before it commits ("!"); a hit
+##             wakes it at once. Waking one wakes its pack (PACK_LINK).
+##   leash     m from home it will chase; past that it gives up, walks home and heals (a way to
+##             escape a bad fight, never a way to cheese one: hit it on the way and it turns).
+## Movement pattern: what it does between attacks (see Enemy._pattern_*).
+##   skirmish  darts in, bites, hops back out, circles while it waits its turn
+##   brute     plods straight at you and turns slowly (get round its side)
+##   caster    roots itself at mid range, shuffles back if you close in, puffs you away up close
+##   orbit     flies circles round you at range, reversing now and then, and dives through
+##   support   hides behind its allies from you, blinks away when you reach it
+## Attacks: the basic attack and the special, each with its wind-up (the readable tell), its
+## recovery (the punish window) and cooldowns, in seconds.
+
+## Below this speed (m/s) a player makes no noise.
+const HEAR_SPEED := 1.5
+## How many enemies may be winding up a melee attack on one player at once, and how many a
+## ranged one; the rest circle and wait (attack tokens).
+const MELEE_TOKENS := 2
+const RANGED_TOKENS := 2
+
+const DATA := {
+	"Gristlehop": {"pattern": "skirmish", "sight": 9.0, "cone": 140.0, "hearing": 5.0, "notice": 0.3,
+		"leash": 18.0, "turn": 12.0, "ring": 3.4,
+		"reach": 1.7, "windup": 0.35, "recover": 0.45, "hop_back": 3.5,
+		"special": "pounce", "special_range": [3.0, 8.0], "special_cd": [5.0, 7.0], "tell": 0.9},
+	"Rustcarapace": {"pattern": "brute", "sight": 7.0, "cone": 100.0, "hearing": 7.0, "notice": 0.8,
+		"leash": 14.0, "turn": 2.2, "ring": 4.0,
+		"reach": 2.1, "windup": 0.75, "recover": 0.9,
+		"special": "roll", "special_range": [4.0, 11.0], "special_cd": [6.0, 9.0], "tell": 1.0,
+		"roll_speed": 11.0, "dazed": 1.3},
+	"Mirebulb": {"pattern": "caster", "sight": 10.0, "cone": 160.0, "hearing": 4.0, "notice": 0.5,
+		"leash": 12.0, "turn": 6.0, "band": [5.5, 9.0],
+		"bolt_cd": 2.4, "puff_range": 2.8, "puff_cd": 4.0, "puff_tell": 0.6, "puff_radius": 2.6,
+		"special": "bulbs", "special_range": [0.0, 11.0], "special_cd": [7.0, 9.0], "tell": 1.4},
+	"Stormwing": {"pattern": "orbit", "sight": 14.0, "cone": 220.0, "hearing": 6.0, "notice": 0.25,
+		"leash": 24.0, "turn": 10.0, "orbit": 8.0,
+		"bolt_cd": 1.6,
+		"special": "dive", "special_range": [4.0, 12.0], "special_cd": [6.0, 8.0], "tell": 1.0,
+		"dive_speed": 18.0},
+	"Hexlantern": {"pattern": "support", "sight": 11.0, "cone": 360.0, "hearing": 8.0, "notice": 0.6,
+		"leash": 16.0, "turn": 6.0, "band": [8.0, 11.5], "call": 14.0,
+		"bolt_cd": 3.0, "blink_range": 3.5, "blink_cd": 6.0,
+		"special": "ward", "special_range": [0.0, 20.0], "special_cd": [7.0, 9.0], "tell": 0.8},
+	"Sluiceguard": {"pattern": "brute", "sight": 10.0, "cone": 140.0, "hearing": 8.0, "notice": 0.5,
+		"leash": 0.0, "turn": 3.0, "ring": 4.0,
+		"reach": 2.4, "windup": 0.6, "recover": 0.8,
+		"special": "boss", "special_range": [0.0, 14.0], "special_cd": [4.0, 6.0], "tell": 1.0,
+		"charge_speed": 14.0},
+}
+
+
+static func of(kind: String) -> Dictionary:
+	return DATA.get(kind, DATA["Gristlehop"])
+
+
+## Whether a sentry at `at` facing `facing` perceives a player at `target` moving at `speed`:
+## seen (in range, in the cone, `clear` line) or heard (in hearing range and making noise).
+static func perceives(p: Dictionary, at: Vector3, facing: Vector3, target: Vector3, speed: float,
+		clear: bool, range_mult: float = 1.0) -> bool:
+	var to := target - at
+	to.y = 0.0
+	var dist := to.length()
+	if dist <= p.hearing * range_mult and speed >= HEAR_SPEED:
+		return true
+	if dist > p.sight * range_mult or not clear:
+		return false
+	if p.cone >= 360.0 or dist < 0.01:
+		return true
+	var f := Vector3(facing.x, 0, facing.z).normalized()
+	return rad_to_deg(f.angle_to(to.normalized())) <= p.cone * 0.5
+
+
+## Whether a chase has gone too far from home: the target is past the leash and so are we
+## (well past half of it), so it doesn't give up the moment you step over the line.
+static func past_leash(p: Dictionary, home: Vector3, me: Vector3, target: Vector3) -> bool:
+	if p.leash <= 0.0 or home == Vector3.INF:
+		return false
+	return _flat(target - home) > p.leash and _flat(me - home) > p.leash * 0.5
+
+
+static func _flat(v: Vector3) -> float:
+	return Vector2(v.x, v.z).length()
+
+
+# --- Attack tokens ----------------------------------------------------------------------
+
+## target instance id → {"melee": [WeakRef to each holder], "ranged": [...]} (weak, so a freed
+## enemy never needs looking up by a stale id).
+static var _tokens := {}
+
+
+static func _held(target: Object, kind: String) -> Array:
+	var t: Dictionary = _tokens.get(target.get_instance_id(), {})
+	var held: Array = t.get(kind, []).filter(func(w): return _alive(w.get_ref()))
+	t[kind] = held
+	_tokens[target.get_instance_id()] = t
+	return held
+
+
+## Takes a slot to attack `target` ("melee" or "ranged"). True if it has one (or already had).
+static func take_token(target: Object, me: Object, kind: String) -> bool:
+	var held := _held(target, kind)
+	for w in held:
+		if w.get_ref() == me:
+			return true
+	if held.size() >= (MELEE_TOKENS if kind == "melee" else RANGED_TOKENS):
+		return false
+	held.append(weakref(me))
+	return true
+
+
+## Gives a slot back (after the blow's recovery, or on death).
+static func drop_token(me: Object) -> void:
+	for k in _tokens:
+		for kind in _tokens[k]:
+			_tokens[k][kind] = _tokens[k][kind].filter(func(w): return w.get_ref() != me and w.get_ref() != null)
+
+
+static func holders(target: Object, kind: String) -> int:
+	return _held(target, kind).size()
+
+
+static func _alive(o: Object) -> bool:
+	return o != null and not (o is Combatant and (o as Combatant).is_dead()) \
+		and not (o is Node and (o as Node).is_queued_for_deletion())

@@ -171,6 +171,8 @@ var _tail_springs: Array = []
 var _was_moving := false
 var _lift_applied := 0.0
 var _weapon_r: Node3D
+var _vanishing := false
+var _tumble_z_applied := 0.0
 var _weapon_l: Node3D
 
 
@@ -224,7 +226,7 @@ func trigger(action: String, duration: float = -1.0, from: Variant = null) -> vo
 	if _dead:
 		return
 	# A flinch never cuts off a swing or a cast.
-	if action == "hit" and (_action in UNINTERRUPTIBLE or MoveSets.KEYS.has(_action)):
+	if action == "hit" and (_action in UNINTERRUPTIBLE or MoveSets.KEYS.has(_action) or EnemyMoves.KEYS.has(_action)):
 		return
 	if action == "die":
 		_dead = true
@@ -237,6 +239,8 @@ func trigger(action: String, duration: float = -1.0, from: Variant = null) -> vo
 	_from = _pose.duplicate()
 	if _from.has("spin"):   # a turn cut short carries on from the nearest way round
 		_from["spin"] = wrapf(_from["spin"], -PI, PI)
+	if _from.has("tumble"):  # whole turns of a roll look the same: don't unwind them
+		_from["tumble"] = wrapf(_from["tumble"], -PI, PI)
 	_action = action
 	_action_t = 0.0
 	_action_len = duration if duration > 0.0 else ACTION_TIME.get(action, MoveSets.length(action, 0.0))
@@ -247,12 +251,17 @@ func trigger(action: String, duration: float = -1.0, from: Variant = null) -> vo
 ## Seconds from the start of an action to its contact frame (hitstop waits for it).
 static func contact_time(action: String, duration: float = -1.0) -> float:
 	var len: float = duration if duration > 0.0 else ACTION_TIME.get(action, MoveSets.length(action, 0.0))
-	return len * CONTACT.get(action, MoveSets.CONTACT.get(action, 0.0))
+	return len * CONTACT.get(action, MoveSets.CONTACT.get(action, EnemyMoves.CONTACT.get(action, 0.0)))
 
 
 ## An action's keyed poses (the shared ones here, or a weapon family's in MoveSets).
 static func keys_of(action: String) -> Array:
-	return KEYS.get(action, MoveSets.KEYS.get(action, []))
+	return KEYS.get(action, MoveSets.KEYS.get(action, EnemyMoves.KEYS.get(action, [])))
+
+
+## Held poses: reached in 0.3 s, then held (trembling) however long the action lasts.
+static func is_hold(action: String) -> bool:
+	return action in MoveSets.HOLDS or action in EnemyMoves.HOLDS
 
 
 ## A hit lands: shake in place for `seconds` of real time (it keeps shaking through hitstop).
@@ -437,7 +446,7 @@ func _evaluate() -> Dictionary:
 		return {}
 	var keys: Array = keys_of(_action)
 	var p := clampf(_action_t / maxf(_action_len, 0.001), 0.0, 1.0)
-	if _action in MoveSets.HOLDS:
+	if is_hold(_action):
 		# A wind-up reaches its pose in a fixed time and then holds it, however long it lasts.
 		p = clampf(_action_t / 0.3, 0.0, 1.0)
 	var pose := eval_keys(keys, p, _from)
@@ -566,12 +575,26 @@ func _animate(delta: float) -> void:
 
 	# The action layer on top. A fall tips the whole model over its heels (its origin); anything
 	# that isn't upright on two legs keels over onto its side instead.
+	# A tumble rolls the whole body forward over itself (a curled beetle).
 	if legs.size() == 2:
-		rotation.x = _ch("fall")
+		rotation.x = _ch("fall") + _ch("tumble")
 	else:
 		rotation.z = -_ch("fall")
+		rotation.x = _ch("tumble")
+	# Vanish shrinks the whole model away (a blink); only touched while it's in use.
+	var vanish := clampf(_ch("vanish"), 0.0, 0.98)
+	if vanish > 0.0 or _vanishing:
+		scale = Vector3.ONE * (1.0 - vanish)
+		_vanishing = vanish > 0.0
 	rotation.y = _ch("spin")
 	lift_all += _ch("air")
+	# A tumble turns about the body's middle, not the feet: shift the model to keep it there.
+	var tum := _ch("tumble")
+	var piv := _hips_rest.y
+	lift_all += piv * (1.0 - cos(tum))
+	var tum_z := -piv * sin(tum)
+	position.z += tum_z - _tumble_z_applied
+	_tumble_z_applied = tum_z
 	position.y += lift_all - _lift_applied   # additive, so whoever placed the model keeps control
 	_lift_applied = lift_all
 	var a_lean := _ch("lean")
@@ -582,7 +605,7 @@ func _animate(delta: float) -> void:
 		if Time.get_ticks_msec() < _shake_until:
 			var ms := Time.get_ticks_msec()
 			shake = Vector3(sin(ms * 0.13), sin(ms * 0.21) * 0.5, cos(ms * 0.17)) * 0.035 * _leg_len * 2.0
-		if _action in MoveSets.HOLDS:
+		if is_hold(_action):
 			shake += Vector3(sin(_t * 61.0), 0, cos(_t * 53.0)) * 0.008 * clampf(_action_t / 0.2, 0.0, 1.0)
 		var s := sq + a_sq
 		s = clampf(s, 0.6, 1.4)

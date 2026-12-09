@@ -7,6 +7,9 @@ extends SceneTree
 ##   ... -- <out_dir> moves [family ...]       a sheet per weapon family (MoveSets): its whole
 ##                                combo at the weapon's real pace, then a held charge and its
 ##                                release; add "reel" for GIF frames instead.
+##   ... -- <out_dir> enemies [id ...]         a sheet per enemy kind (EnemyMoves): its basic
+##                                blow and each special, tell → blow → recovery at real timing,
+##                                moving as it does in play (a leap, a roll, a dive).
 ## Clips: walk, run (the creature's real top speed), the attack chain (forehand → backhand →
 ## finisher), cast, and a flinch then a death.
 
@@ -40,6 +43,45 @@ var _cols := COLS
 var _sheet_name := ""
 var _rows := 0
 var _family := ""
+var _enemies := false
+
+
+## An enemy kind's move clips: [name, [[t, action, length], ...], [[t, speed], ...]] at the timing
+## Enemy gives them (EnemyProfiles tells, travel speeds). A negative speed moves backwards.
+static func enemy_clips(id: StringName) -> Array:
+	var c := []
+	match id:
+		&"gristlehop":
+			c = [["bite", [[0.0, "gh_coil", 0.35], [0.35, "gh_bite", 0.4], [0.75, "gh_hop_back", 0.4]],
+					[[0.75, -8.75], [1.15, 0.0]]],
+				["pounce", [[0.0, "gh_coil", 0.55], [0.55, "gh_leap", 0.35]], [[0.55, 16.0], [0.9, 0.0]]]]
+		&"rustcarapace":
+			c = [["jab", [[0.0, "rc_lower", 0.75], [0.75, "rc_jab", 0.4]], []],
+				["roll", [[0.0, "rc_curl", 1.0], [1.0, "rc_roll", 0.9], [1.9, "rc_dazed", 1.3]],
+					[[1.0, 11.0], [1.9, 0.0]]]]
+		&"mirebulb":
+			c = [["spit", [[0.0, "mb_spit", 0.5]], []], ["puff", [[0.0, "mb_puff", 0.75]], []],
+				["plant", [[0.0, "mb_plant", 0.9]], []]]
+		&"stormwing":
+			c = [["spit", [[0.0, "sw_spit", 0.5]], []],
+				["dive", [[0.0, "sw_rear", 1.0], [1.0, "sw_dive", 0.6]], [[1.0, 18.0], [1.6, 0.0]]]]
+		&"hexlantern":
+			c = [["bolt", [[0.0, "hx_bolt", 0.5]], []], ["ward", [[0.0, "hx_ward", 0.95]], []],
+				["blink", [[0.0, "hx_blink", 0.6]], []]]
+		&"sluiceguard":
+			c = [["swing", [[0.0, "windup", 0.6], [0.6, "strike", 0.4]], []],
+				["charge", [[0.0, "sg_shield", 1.0], [1.0, "sg_charge", 0.8]], [[1.0, 14.0], [1.8, 0.0]]],
+				["jets", [[0.0, "sg_brace", 1.1]], []]]
+		&"spire_leviathan":
+			c = [["sweep", [[0.0, "lev_sweep", 1.2 / EnemyMoves.CONTACT["lev_sweep"]]], []]]
+	var out := []
+	for e in c:
+		var span := 0.0
+		for a in e[1]:
+			span = maxf(span, a[0] + a[2])
+		out.append({"name": e[0], "speed": 0.0, "warm": 0.3, "span": span + 0.2, "actions": e[1],
+			"speeds": e[2]})
+	return out
 
 
 ## The two clips of a weapon family's sheet: the combo as a player mashing it plays it (each
@@ -105,13 +147,15 @@ func _initialize() -> void:
 			_reel = true
 		elif args[i] == "moves":
 			_moves = true
+		elif args[i] == "enemies":
+			_enemies = true
 		elif _moves:
 			_families.append(args[i])
 		else:
 			ids.append(StringName(args[i]))
 	if _moves and _families.is_empty():
 		_families = MoveSets.FAMILIES.keys()
-	if ids.is_empty():
+	if ids.is_empty() and not _enemies:
 		ids = [&"cindrel", &"pyrefang", &"magmaul", &"gristlehop", &"rustcarapace", &"stormwing"]
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(out_dir))
 	vp = SubViewport.new()
@@ -171,6 +215,16 @@ func _initialize() -> void:
 				c["step"] = float(c.span) / float(_cols - 1)
 				_jobs.append([&"pyrefang", c, fam, cl.size()])
 		ids = []
+	if _enemies:
+		_cols = 14
+		if ids.is_empty():
+			ids = [&"gristlehop", &"rustcarapace", &"mirebulb", &"stormwing", &"hexlantern", &"sluiceguard", &"spire_leviathan"]
+		for id in ids:
+			var cl := enemy_clips(id)
+			for c in cl:
+				c["step"] = float(c.span) / float(_cols - 1)
+				_jobs.append([id, c, "", cl.size()])
+		ids = []
 	for id in ids:
 		if _reel:
 			_jobs.append([id, {"name": "reel", "speed": 0.0, "warm": 0.5, "step": 1.0 / 30.0, "frames": 150,
@@ -187,6 +241,8 @@ func _start(id: StringName, clip: Dictionary, family: String, rows: int) -> void
 	if _model:
 		_mover.queue_free()
 	var sheet_name := String(id) if family == "" else "moves_" + family.to_snake_case().replace("-", "_")
+	if _enemies:
+		sheet_name = "enemy_" + String(id)
 	if sheet_name != _sheet_name:
 		_sheet_name = sheet_name
 		_cur_id = id
@@ -235,8 +291,8 @@ func _advance(seconds: float) -> void:
 		_model._process(DT)
 		_sim_t += DT
 	var at := _mover.global_position + Vector3(0, _h * 0.5, 0)
-	cam.size = maxf(_h * (1.9 if _family != "" else 1.5), 2.0)
-	if _family != "":
+	cam.size = maxf(_h * (1.9 if _family != "" or _enemies else 1.5), 2.0)
+	if _family != "" or _enemies:
 		at.y += _h * 0.15
 	var dir := Vector3(1, 0.35, -0.35).normalized()
 	cam.position = at + dir * 20.0

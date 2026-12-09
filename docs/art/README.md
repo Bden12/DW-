@@ -277,6 +277,28 @@ its release): [Longblade](anim/moves_longblade.png), [Twinblades](anim/moves_twi
 
 ![Greatblade filmstrip](anim/moves_greatblade.png)
 
+### Enemy moves (step 22)
+Each enemy kind has its own keyed actions in `EnemyMoves.KEYS` (prefixed by kind: `gh_`, `rc_`,
+`mb_`, `sw_`, `hx_`, `sg_`, `lev_`), built like the player's: a held tell (`HOLDS`: reached in
+0.3 s and held, trembling, for as long as the tell lasts), a contact frame (`CONTACT`) that the
+blow, shot or burst is timed to, then a recovery. Two channels exist only for enemies:
+**tumble** (the whole body rolls forward over its own middle, for the beetle's roll; whole turns
+never unwind when the next action blends in) and **vanish** (the body shrinks away to nothing and
+back, for the lantern's blink). A flinch never interrupts an enemy move. Moves that travel (the
+pounce, roll, dive, charge and blink) are real movement in `Enemy._begin_travel`, so the model's
+action plays while the body actually crosses the ground.
+
+Filmstrips, one per kind, a row per move at its in-game timing and speed:
+[Gristlehop](anim/enemy_gristlehop.png) (bite and hop back; pounce),
+[Rustcarapace](anim/enemy_rustcarapace.png) (jab; curl, roll, dazed),
+[Mirebulb](anim/enemy_mirebulb.png) (spit; puff; plant),
+[Stormwing](anim/enemy_stormwing.png) (spit; rear and dive),
+[Hexlantern](anim/enemy_hexlantern.png) (bolt; ward; blink),
+[Sluiceguard](anim/enemy_sluiceguard.png) (swing; shield charge; brace),
+[Spire Leviathan](anim/enemy_spire_leviathan.png) (tail sweep).
+
+![Rustcarapace filmstrip](anim/enemy_rustcarapace.png)
+
 ## 8. Regenerating the sheets
 
 ```
@@ -294,5 +316,6 @@ xvfb-run -a -s "-screen 0 1600x900x24" godot --path . --rendering-driver vulkan 
 ... --script res://tools/anim_sheet.gd -- <dir> reel <id>                # 30 fps frames for a GIF
 ... --script res://tools/anim_sheet.gd -- res://docs/art/anim moves [family ...]   # weapon move sets
 ... --script res://tools/anim_sheet.gd -- <dir> moves reel [family ...]   # their GIF frames
+... --script res://tools/anim_sheet.gd -- res://docs/art/anim enemies [id ...]   # enemy moves
 ... --script res://tools/weapon_sheet.gd -- res://docs/art/weapons.png        # weapon model lineup
 ```

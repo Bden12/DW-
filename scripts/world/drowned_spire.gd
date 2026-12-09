@@ -630,7 +630,7 @@ func _wire(r: AmbushRoom) -> void:
 func _patrol(kind: String, at: Vector3) -> void:
 	var e := Enemy.new()
 	e.setup(kind, Difficulty.enemy_level(ZONE_MIN, ZONE_MAX, 1, mode), VariantRoller.roll(rng, mode))
-	e.aggro_range = 8.0
+	e.make_sentry(0.0, 0.9)
 	add_child(e)
 	e.global_position = at
 	enemy_spawned.emit.call_deferred(e)

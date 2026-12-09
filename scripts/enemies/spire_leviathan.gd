@@ -142,7 +142,11 @@ func _next_attack() -> void:
 	var move: String = moves[_move_index % moves.size()]
 	_move_index += 1
 	_attack_timer = ATTACK_GAP[phase - 1]
-	animate("attack" if move == "sweep" else "special")
+	if move == "sweep":
+		# The tail comes round as the cone lands.
+		animate("lev_sweep", 1.2 / EnemyMoves.CONTACT["lev_sweep"])
+	else:
+		animate("special")
 	match move:
 		"sweep": _tail_sweep()
 		"jet": _water_jet()

@@ -36,6 +36,11 @@ action RPG without using its IP. The design doc is `docs/gdd/` (start at `docs/g
   a new family gets its own combo swings, finisher, held wind-up and charged blow, timed to its
   weight, checked with `anim_sheet.gd -- <dir> moves <family>`, and its own weapon model in
   `ModelLibrary.weapon_shape` (checked with `tools/weapon_sheet.gd`).
+- **Every enemy kind has its own behaviour and moves** (GDD 08 Behaviour): a profile in
+  `EnemyProfiles.DATA` (sight, cone, hearing, notice, leash, turn, pattern, special with range,
+  cooldown and tell) and its own actions in `EnemyMoves` (held tell, contact frame, recovery),
+  checked with `anim_sheet.gd -- <dir> enemies <id>`. Specials are telegraphed; moves that cross
+  the ground use `Enemy._begin_travel`, never a teleport; blows take an attack slot.
 - **Sound effects are synthesised** (`SfxSynth`, docs/audio/README.md): no sample files. Each sound
   is layered (transient, body, tail), has 5 variants and plays through `Sfx.play` (pitch/volume
   jitter, voice limits). Play it from the animation moment it belongs to (foot plant, contact

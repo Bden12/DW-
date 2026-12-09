@@ -1,15 +1,20 @@
 class_name Enemy
 extends Combatant
-## Gray-box enemy (GDD 08). Four roles share one state machine:
-##   melee   — chase, blockable swing, telegraphed leaping slam
-##   caster  — keeps range, water bolts, plants burst bulbs (3 circles)
-##   ranged  — keeps range and strafes, thunder bolts, telegraphed dash line
-##   support — hangs back, shade bolts, wards nearby allies with a barrier
+## An enemy (GDD 08, Behaviour). Each kind has its own profile (EnemyProfiles): how it notices
+## you (sight cone, line of sight, hearing, a moment to notice), how far it chases (leash), how
+## it moves between attacks (its pattern) and its attacks, each with a readable wind-up and a
+## recovery to punish, animated with its own keyed moves (EnemyMoves):
+##   Gristlehop   skirmish: darts in, bites, hops back out; leaps onto a circle
+##   Rustcarapace brute: plods where it faces, turns slowly, horn jab; curls and rolls down a line
+##   Mirebulb     caster: roots at mid range, spits, puffs you off up close; plants burst bulbs
+##   Stormwing    orbit: circles you in the air, spits bolts; dives through along a line
+##   Hexlantern   support: hides behind its allies, blinks away, wards them with a barrier
+## Only a couple may wind up on one player at once (attack tokens); the rest circle and wait.
 ## Variants are bigger, tougher and carry elite traits; Super Elites summon adds.
 
 signal summoned(add: Enemy)
 
-enum State { MOVE, WINDUP, RECOVER, SPECIAL }
+enum State { MOVE, WINDUP, RECOVER, SPECIAL, TRAVEL, DAZED }
 
 const GRAVITY := 20.0
 const VARIANT_COLORS := [Color(), Color(0.35, 0.55, 1.0), Color(1.0, 0.8, 0.2), Color(0.5, 0.02, 0.1)]
@@ -27,8 +32,11 @@ var windup_mult: float = 1.0
 var target: Combatant
 ## "" for regular enemies, "mini_boss" or "boss" (also the drop table key).
 var boss_rank: String = ""
-## Patrols stand idle until a player comes this close (or hits them). 0 = always awake.
+## Sentries (field packs, patrols) stay dormant until they see or hear a player (or are hit):
+## this is how far they see (their profile's sight, scaled). 0 = awake (ambush rooms).
 var aggro_range: float = 0.0
+## This kind's behaviour (EnemyProfiles).
+var profile: Dictionary = {}
 ## Field packs (step 15): while dormant, stroll within this many metres of where they were
 ## placed (0 = stand still). Waking one wakes its pack mates within PACK_LINK metres.
 var wander_radius: float = 0.0
@@ -48,6 +56,18 @@ var _strafe_timer: float = 0.0
 var _frenzied: bool = false
 var _summoned_once: bool = false
 var _shield_mesh: MeshInstance3D
+var _sentry_range := 0.0          # aggro_range to go back to after giving up a chase
+var _notice_t := -1.0             # counting down while it notices you ("?")
+var _returning := false           # gave up the chase, walking home
+var _hp_at_give_up := 0.0
+var _orbit_sign := 1.0
+var _bolt_cd := 1.0
+var _puff_cd := 0.0
+var _blink_cd := 0.0
+var _travel := {}                 # a move along a line: dir, speed, left, radius, hit, on_hit
+var _after_travel := State.RECOVER
+var _after_time := 0.4
+var _queued := Callable()         # what a special does when its tell ends
 var _plate: Label3D
 
 
@@ -76,6 +96,7 @@ func setup(p_kind: String, p_level: int, p_variant: Enums.Variant, seed_value: i
 	reward_mult = m.reward * d.get("reward", 1.0)
 	boss_rank = d.get("boss", "")
 	move_speed = d.speed
+	profile = EnemyProfiles.of(kind)
 	traits = EliteTraits.roll(rng, variant)
 	if has_trait(EliteTraits.Trait.WARDED):
 		for i in range(1, at.resistances.size()):
@@ -94,8 +115,10 @@ func setup(p_kind: String, p_level: int, p_variant: Enums.Variant, seed_value: i
 	if role == "ranged":
 		body_mesh.position.y += 0.9   # flyer: hovers above its shadow
 	scale = Vector3.ONE * Tuning.VARIANT_SIZE[variant]
-	_special_cd = rng.randf_range(3.0, 6.0)
+	_special_cd = rng.randf_range(profile.special_cd[0], profile.special_cd[1]) * 0.6
 	_attack_cd = rng.randf_range(0.8, 2.0)
+	_bolt_cd = rng.randf_range(0.8, 2.0)
+	_orbit_sign = 1.0 if rng.randf() < 0.5 else -1.0
 	_build_markers()
 
 
@@ -161,6 +184,7 @@ func _on_barrier_broken() -> void:
 
 
 func _on_died() -> void:
+	EnemyProfiles.drop_token(self)
 	if has_trait(EliteTraits.Trait.VOLATILE) and is_inside_tree():
 		_volatile_blast()
 	leave_corpse()
@@ -192,11 +216,22 @@ func _physics_process(delta: float) -> void:
 	if _retarget <= 0.0 or not is_instance_valid(target) or target.is_dead():
 		_retarget = 1.0
 		target = _nearest_player()
-	if not is_instance_valid(target) or _dormant():
-		velocity.x = 0.0
-		velocity.z = 0.0
-		if wander_radius > 0.0 and aggro_range > 0.0:
-			_wander(delta)
+	if not is_instance_valid(target):
+		_stop()
+		move_and_slide()
+		return
+	if _home == Vector3.INF:
+		_home = global_position
+	if _returning:
+		_return_home(delta)
+		move_and_slide()
+		return
+	if aggro_range > 0.0:
+		_sentry(delta)
+		move_and_slide()
+		return
+	if _state in [State.MOVE, State.WINDUP] and EnemyProfiles.past_leash(profile, _home, global_position, target.global_position):
+		_give_up()
 		move_and_slide()
 		return
 	_check_frenzy()
@@ -206,63 +241,303 @@ func _physics_process(delta: float) -> void:
 	var dist := to.length()
 	_special_cd -= delta
 	_attack_cd -= delta
+	_bolt_cd -= delta
+	_puff_cd -= delta
+	_blink_cd -= delta
 	_timer -= delta
 	match _state:
 		State.MOVE:
-			face(to, delta, 8.0)
-			if _special_cd <= 0.0 and dist < _special_range():
+			if _special_cd <= 0.0 and dist < _special_range() and dist >= profile.special_range[0] \
+					and _special_ready(to):
 				_start_special()
-			elif role == "melee":
-				if dist < 1.6 + scale.x * 0.4:
-					_state = State.WINDUP
-					_timer = 0.55 * windup_mult
-					animate("windup", _timer)
-					_stop()
-				else:
-					_move_dir(to.normalized(), 1.0)
 			else:
-				_keep_range(to, dist, delta)
-				if _attack_cd <= 0.0 and dist < 13.0:
-					_ranged_attack()
+				_pattern(to, dist, delta)
 		State.WINDUP:
 			_stop()
+			face(to, delta, _turn() * 0.25)    # it tracks you a little while it winds up
 			if _timer <= 0.0:
 				_melee()
-				_state = State.RECOVER
-				_timer = 0.7 * windup_mult
-		State.RECOVER, State.SPECIAL:
+		State.RECOVER, State.DAZED:
 			_stop()
 			if _timer <= 0.0:
 				_state = State.MOVE
+				EnemyProfiles.drop_token(self)
+		State.SPECIAL:
+			_stop()
+			if _timer <= 0.0:
+				if _queued.is_valid():
+					var q := _queued
+					_queued = Callable()
+					q.call()
+				else:
+					_state = State.MOVE
+		State.TRAVEL:
+			_travel_step(delta)
 	move_and_slide()
 
 
-func _dormant() -> bool:
-	if aggro_range <= 0.0:
-		return false
-	if global_position.distance_to(target.global_position) <= aggro_range or hp < max_hp:
+func _turn() -> float:
+	return profile.get("turn", 8.0)
+
+
+func _pattern(to: Vector3, dist: float, delta: float) -> void:
+	match profile.pattern:
+		"skirmish": _pattern_skirmish(to, dist, delta)
+		"brute": _pattern_brute(to, dist, delta)
+		"caster": _pattern_caster(to, dist, delta)
+		"orbit": _pattern_orbit(to, dist, delta)
+		"support": _pattern_support(to, dist, delta)
+
+
+## How close it has to be to start a blow (bigger variants reach further).
+func _reach() -> float:
+	return profile.get("reach", 1.7) + scale.x * 0.4
+
+
+## Darts in (zig-zagging), bites, hops back out; without an attack slot it circles at a distance.
+func _pattern_skirmish(to: Vector3, dist: float, delta: float) -> void:
+	face(to, delta, _turn())
+	var dir := to.normalized()
+	if dist < float(profile.ring) + 1.0 and not _token("melee"):
+		_circle(to, dist, float(profile.ring), 0.8)
+		return
+	if dist < _reach():
+		_begin_windup()
+		return
+	var zig := dir.rotated(Vector3.UP, 0.45 * sin(Time.get_ticks_msec() * 0.006 + get_instance_id()))
+	_move_dir(zig if dist > 2.5 else dir, 1.0)
+
+
+## Walks where it faces and turns slowly, so you can get round its side.
+func _pattern_brute(to: Vector3, dist: float, delta: float) -> void:
+	face(to, delta, _turn())
+	var facing := _facing_angle(to)
+	if dist < _reach() and facing < 40.0:
+		if _token("melee"):
+			_begin_windup()
+			return
+	if dist < float(profile.ring) and not _token("melee"):
+		_stop()
+		return
+	if dist < _reach() * 0.8:
+		_stop()
+		return
+	var fwd := forward()
+	fwd.y = 0.0
+	_move_dir(fwd.normalized(), clampf(1.0 - facing / 120.0, 0.2, 1.0))
+
+
+## Roots itself at mid range; backs off if you come close and puffs you away if you get in.
+func _pattern_caster(to: Vector3, dist: float, delta: float) -> void:
+	face(to, delta, _turn())
+	var band: Array = profile.band
+	if dist < float(profile.puff_range) and _puff_cd <= 0.0:
+		_puff()
+		return
+	if dist > band[1]:
+		_move_dir(to.normalized(), 1.0)
+	elif dist < band[0]:
+		_move_dir(-to.normalized(), 0.7)
+	else:
+		_stop()
+	_try_bolt(dist)
+
+
+## Circles you in the air at its orbit radius, now and then turning back the other way.
+func _pattern_orbit(to: Vector3, dist: float, delta: float) -> void:
+	face(to, delta, _turn())
+	_strafe_timer -= delta
+	if _strafe_timer <= 0.0:
+		_strafe_timer = rng.randf_range(2.5, 4.0)
+		_orbit_sign = -_orbit_sign
+	var dir := to.normalized()
+	var tangent := dir.cross(Vector3.UP) * _orbit_sign
+	var radial := dir * clampf((dist - float(profile.orbit)) / 2.0, -1.0, 1.0)
+	_move_dir((tangent + radial).normalized(), 1.0)
+	_try_bolt(dist)
+
+
+## Keeps its allies between itself and you; blinks away when you reach it.
+func _pattern_support(to: Vector3, dist: float, delta: float) -> void:
+	face(to, delta, _turn())
+	if dist < float(profile.blink_range) and _blink_cd <= 0.0:
+		_blink()
+		return
+	var hide := hide_spot(global_position, target.global_position, _ally_positions())
+	if hide != Vector3.INF:
+		var go := hide - global_position
+		go.y = 0.0
+		if go.length() > 0.8:
+			_move_dir(go.normalized(), 1.0)
+		else:
+			_stop()
+	else:
+		var band: Array = profile.band
+		if dist > band[1]:
+			_move_dir(to.normalized(), 1.0)
+		elif dist < band[0]:
+			_move_dir(-to.normalized(), 0.9)
+		else:
+			_stop()
+	_try_bolt(dist)
+
+
+## Where a support hides: behind its allies' middle, as seen from the player (INF = no allies).
+static func hide_spot(me: Vector3, player: Vector3, allies: Array) -> Vector3:
+	if allies.is_empty():
+		return Vector3.INF
+	var mid := Vector3.ZERO
+	for a in allies:
+		mid += a
+	mid /= allies.size()
+	var away := mid - player
+	away.y = 0.0
+	if away.length() < 0.1:
+		away = me - player
+		away.y = 0.0
+	return mid + away.normalized() * 3.0
+
+
+func _ally_positions() -> Array:
+	var out := []
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e != self and e is Enemy and not e.is_dead() and e.aggro_range <= 0.0 \
+				and e.global_position.distance_to(global_position) < 15.0:
+			out.append(e.global_position)
+	return out
+
+
+## Holds a ring round you, sidestepping, while it waits for a turn to attack.
+func _circle(to: Vector3, dist: float, ring: float, speed: float) -> void:
+	var dir := to.normalized()
+	_strafe_timer -= get_physics_process_delta_time()
+	if _strafe_timer <= 0.0:
+		_strafe_timer = rng.randf_range(1.2, 2.4)
+		_strafe_sign = -_strafe_sign
+	if dist > ring + 0.8:
+		_move_dir(dir, speed)
+	elif dist < ring - 0.8:
+		_move_dir(-dir, speed)
+	else:
+		_move_dir(dir.cross(Vector3.UP) * _strafe_sign, speed * 0.7)
+
+
+func _facing_angle(to: Vector3) -> float:
+	var f := forward()
+	f.y = 0.0
+	return rad_to_deg(f.normalized().angle_to(to.normalized())) if to.length() > 0.01 else 0.0
+
+
+func _token(kind: String) -> bool:
+	return boss_rank != "" or EnemyProfiles.take_token(target, self, kind)
+
+
+# --- Perception, leash --------------------------------------------------------------
+
+## A dormant sentry: ambles about until it sees or hears you, takes a moment to notice ("?"),
+## then commits ("!") and wakes its pack.
+func _sentry(delta: float) -> void:
+	if _home == Vector3.INF:
+		_home = global_position
+	_stop()
+	if hp < max_hp:
 		wake()
-		return false
-	return true
+		return
+	var p := target.global_position
+	var mult := aggro_range / maxf(float(profile.sight), 0.1)
+	var sees := EnemyProfiles.perceives(profile, global_position, forward(), p,
+		Vector2(target.velocity.x, target.velocity.z).length(), _clear_line(target), mult)
+	if _notice_t >= 0.0:
+		var to := p - global_position
+		to.y = 0.0
+		face(to, delta, _turn())
+		_notice_t -= delta
+		if _notice_t <= 0.0:
+			_notice_t = -1.0
+			if sees or global_position.distance_to(p) <= aggro_range * 1.25:
+				wake()
+		return
+	if sees:
+		_notice_t = float(profile.notice) * windup_mult
+		popup_text("?", Color(1.0, 0.95, 0.6))
+		return
+	if wander_radius > 0.0:
+		_wander(delta)
 
 
-## Wakes this enemy, and any dormant pack mates close by (they fight as a pack).
+## A clear line from its eyes to the target (walls and terrain block; other creatures don't).
+func _clear_line(t: Node3D) -> bool:
+	if not is_inside_tree():
+		return true
+	var space := get_world_3d().direct_space_state
+	if space == null:
+		return true
+	var q := PhysicsRayQueryParameters3D.create(global_position + Vector3(0, 1.0, 0), t.global_position + Vector3(0, 1.0, 0))
+	q.exclude = [get_rid(), (t as CollisionObject3D).get_rid()] if t is CollisionObject3D else [get_rid()]
+	var hit := space.intersect_ray(q)
+	return hit.is_empty() or hit.collider is Combatant
+
+
+## Makes this a dormant sentry with its kind's senses (range_mult scales them), ambling within
+## `wander` metres of where it stands.
+func make_sentry(wander: float = 0.0, range_mult: float = 1.0) -> void:
+	aggro_range = float(profile.sight) * range_mult
+	_sentry_range = aggro_range
+	wander_radius = wander
+
+
+## Too far from home: stop, walk back and heal up, and go back to watching.
+func _give_up() -> void:
+	_returning = true
+	_hp_at_give_up = hp
+	_state = State.MOVE
+	EnemyProfiles.drop_token(self)
+	popup_text("...", Color(0.8, 0.8, 0.8))
+
+
+func _return_home(delta: float) -> void:
+	# Hit on the way back by someone near home: it turns and fights again.
+	if hp < _hp_at_give_up and target.global_position.distance_to(_home) <= float(profile.leash) * 1.2:
+		_returning = false
+		return
+	_hp_at_give_up = hp
+	var to := _home - global_position
+	to.y = 0.0
+	if to.length() < 0.6:
+		_returning = false
+		hp = max_hp
+		aggro_range = _sentry_range if _sentry_range > 0.0 else float(profile.sight)
+		_notice_t = -1.0
+		_stop()
+		return
+	face(to, delta, _turn())
+	_move_dir(to.normalized(), 1.2)
+
+
+func _dormant() -> bool:
+	return aggro_range > 0.0
+
+
+## Wakes this enemy, and any dormant pack mates close by (they fight as a pack). A Hexlantern
+## calls out to everything within its call range.
 func wake() -> void:
 	if aggro_range <= 0.0:
 		return
+	if _sentry_range <= 0.0:
+		_sentry_range = aggro_range
 	aggro_range = 0.0
+	_notice_t = -1.0
 	popup_text("!", Color(1.0, 0.85, 0.3))
 	if not is_inside_tree():
 		return
+	var link: float = profile.get("call", PACK_LINK)
 	for e in get_tree().get_nodes_in_group("enemies"):
-		if e != self and e is Enemy and e.aggro_range > 0.0 and e.global_position.distance_to(global_position) <= PACK_LINK:
+		if e != self and e is Enemy and e.aggro_range > 0.0 and e.global_position.distance_to(global_position) <= link:
 			e.wake()
 
 
 ## A slow amble between random spots near home, with pauses.
 func _wander(delta: float) -> void:
-	if _home == Vector3.INF:
-		_home = global_position
 	_wander_wait -= delta
 	if _wander_to == Vector3.INF or _wander_wait > 0.0:
 		if _wander_wait <= 0.0:
@@ -303,24 +578,6 @@ func _stop() -> void:
 	velocity.z = 0.0
 
 
-## Ranged roles hold a distance band and strafe inside it.
-func _keep_range(to: Vector3, dist: float, delta: float) -> void:
-	var band: Array = {"caster": [5.5, 9.0], "ranged": [6.5, 10.0], "support": [8.0, 11.5]}[role]
-	var dir := to.normalized()
-	_strafe_timer -= delta
-	if _strafe_timer <= 0.0:
-		_strafe_timer = rng.randf_range(1.5, 3.0)
-		_strafe_sign = -_strafe_sign
-	if dist > band[1]:
-		_move_dir(dir, 1.0)
-	elif dist < band[0]:
-		_move_dir(-dir, 0.9)
-	elif role == "ranged":
-		_move_dir(dir.cross(Vector3.UP) * _strafe_sign, 0.7)
-	else:
-		_stop()
-
-
 func _check_frenzy() -> void:
 	if has_trait(EliteTraits.Trait.FRENZIED) and not _frenzied and hp < max_hp * EliteTraits.FRENZY_HP:
 		_frenzied = true
@@ -348,7 +605,16 @@ func _check_summon() -> void:
 # --- Attacks ------------------------------------------------------------------------
 
 func _special_range() -> float:
-	return {"melee": 7.0, "caster": 11.0, "ranged": 12.0, "support": 20.0}[role]
+	return float(profile.special_range[1])
+
+
+## Some specials need lining up first: the beetle only rolls where it's already facing.
+func _special_ready(to: Vector3) -> bool:
+	if profile.special == "roll":
+		return _facing_angle(to) < 25.0
+	if profile.special == "ward":
+		return not _ally_positions().is_empty() or hp < max_hp
+	return true
 
 
 func _deal(target_c: Combatant, expected: float, can_block: bool) -> void:
@@ -365,28 +631,59 @@ func _players_where(pred: Callable) -> Array:
 		func(p): return p is Combatant and not p.is_dead() and pred.call(p))
 
 
+func _begin_windup() -> void:
+	_state = State.WINDUP
+	_timer = float(profile.get("windup", 0.55)) * windup_mult
+	animate(EnemyMoves.basic(kind, "windup", "windup"), _timer + 0.1)
+	_stop()
+
+
+## The basic blow at the end of the wind-up (blockable).
 func _melee() -> void:
+	_state = State.RECOVER
+	_timer = float(profile.get("recover", 0.7)) * windup_mult
 	if not is_instance_valid(target):
 		return
 	var to := target.global_position - global_position
 	to.y = 0.0
-	animate("strike", 0.4)
+	animate(EnemyMoves.basic(kind, "strike", "strike"), 0.4)
 	Sfx.play("whoosh", global_position + Vector3(0, 1, 0), -13.0, 0.8 * size_pitch())
-	if to.length() > 2.2 * scale.x:
+	if to.length() <= _reach() + 0.5 and _facing_angle(to) < 70.0:
+		_deal(target, DamageCalc.physical(0.0, stats.strength * dmg_mult, 0.0, 1.0,
+			target.stats.defense, target.stats.get_res(element)), true)
+	if profile.pattern == "skirmish":
+		# Bite and get out: a hop straight back.
+		var back := -to.normalized() if to.length() > 0.01 else -forward()
+		_begin_travel(back, float(profile.hop_back), float(profile.hop_back) / 0.4, "gh_hop_back",
+			0.0, Callable(), State.RECOVER, _timer)
+
+
+## A shot from range when its cooldown is up and it has a slot.
+func _try_bolt(dist: float) -> void:
+	if _bolt_cd > 0.0 or dist > 13.0 or not _clear_line(target):
 		return
-	_deal(target, DamageCalc.physical(0.0, stats.strength * dmg_mult, 0.0, 1.0,
-		target.stats.defense, target.stats.get_res(element)), true)
+	if not _token("ranged"):
+		return
+	_bolt_cd = float(profile.bolt_cd) * windup_mult
+	var shot := EnemyMoves.basic(kind, "shot", "shoot")
+	var len := 0.5
+	animate(shot, len)
+	var delay := CreatureModel.contact_time(shot, len)
+	if is_inside_tree() and delay > 0.0:
+		get_tree().create_timer(delay, false).timeout.connect(_fire_bolt)
+	else:
+		_fire_bolt()
 
 
-## Basic ranged attack: physical bolts (ranged) are blockable; spell bolts (caster/support) aren't.
-func _ranged_attack() -> void:
-	_attack_cd = {"caster": 2.4, "ranged": 1.6, "support": 3.0}[role] * windup_mult
+func _fire_bolt() -> void:
+	EnemyProfiles.drop_token(self)
+	if not is_inside_tree() or is_dead() or not is_instance_valid(target):
+		return
 	var aim := target.global_position - global_position
 	aim.y = 0.0
 	var color: Color = {"caster": Color(0.3, 0.7, 1.0), "ranged": Color(1.0, 1.0, 0.5),
-		"support": Color(0.6, 0.3, 0.9)}[role]
+		"support": Color(0.6, 0.3, 0.9)}.get(role, Color.WHITE)
 	var spell_like := role != "ranged"
-	animate("cast" if spell_like else "shoot")
 	var p := Projectile.fire(get_parent(), global_position + Vector3(0, 1.0 + body_mesh.position.y * 0.5, 0),
 		aim, 16.0 if spell_like else 22.0, 16.0, func(t: Combatant): _bolt_hit(t, spell_like),
 		color, false, 0.2)
@@ -401,46 +698,166 @@ func _bolt_hit(t: Combatant, spell_like: bool) -> void:
 			t.stats.defense, t.stats.get_res(element)), true)
 
 
+## The kind's telegraphed special (GDD 08 roster).
 func _start_special() -> void:
 	_state = State.SPECIAL
-	match role:
-		"melee":
-			# Rear up slowly (it reads as the warning) and slam down as the circle lands.
-			animate("special", 1.1 * windup_mult / CreatureModel.CONTACT["special"])
-			_timer = 1.6
-			_special_cd = rng.randf_range(6.0, 9.0)
-			var t := AttackTelegraph.circle(get_parent(), target.global_position, 2.2 * scale.x, 1.1 * windup_mult)
-			t.landed.connect(_on_slam_landed)
-		"caster":
-			animate("cast", 0.9)
-			_timer = 1.0
-			_special_cd = rng.randf_range(7.0, 9.0)
-			for i in 3:
-				var off := Vector3(rng.randf_range(-2.5, 2.5), 0, rng.randf_range(-2.5, 2.5)) if i > 0 else Vector3.ZERO
-				var t := AttackTelegraph.circle(get_parent(), target.global_position + off, 1.6 * scale.x, 1.4 * windup_mult)
-				t.landed.connect(_on_bulb_burst)
-		"ranged":
-			animate("windup", 1.0 * windup_mult)
-			_special_cd = rng.randf_range(6.0, 8.0)
-			var dir := target.global_position - global_position
-			dir.y = 0.0
-			var length := minf(dir.length() + 4.0, 14.0)
-			_timer = 1.0 * windup_mult + 0.2
-			var t := AttackTelegraph.line(get_parent(), global_position, dir, length, 1.6 * scale.x, 1.0 * windup_mult)
-			var start := global_position
-			t.landed.connect(func(_c, l): _on_dash_landed(start, dir, l))
-		"support":
-			animate("special")
-			_timer = 1.0
-			_special_cd = rng.randf_range(7.0, 9.0)
-			var t := AttackTelegraph.circle(get_parent(), global_position, 7.0, 0.8, AttackTelegraph.BUFF)
-			t.landed.connect(_on_ward_landed)
+	_special_cd = rng.randf_range(profile.special_cd[0], profile.special_cd[1])
+	var tell: float = float(profile.tell) * windup_mult
+	match profile.special:
+		"pounce": _pounce(tell)
+		"roll": _roll(tell)
+		"bulbs": _bulbs(tell)
+		"dive": _dive(tell)
+		"ward": _ward(tell)
+		_:
+			_timer = 0.5
+
+
+## Gristlehop: crouches, then leaps through the air onto the circle as it lands.
+func _pounce(tell: float) -> void:
+	var at := target.global_position
+	var t := AttackTelegraph.circle(get_parent(), at, 2.2 * scale.x, tell)
+	t.landed.connect(_on_slam_landed)
+	var flight := 0.35
+	animate(EnemyMoves.basic(kind, "windup", "gh_coil"), tell - flight)
+	_timer = maxf(tell - flight, 0.05)
+	_queued = func():
+		var to := at - global_position
+		to.y = 0.0
+		_begin_travel(to.normalized() if to.length() > 0.01 else forward(), to.length(), to.length() / flight,
+			"gh_leap", 0.0, Callable(), State.RECOVER, 0.6 * windup_mult)
+
+
+## Rustcarapace: curls up (the tell), then rolls down the line; anything in its way is hit once.
+## It comes up dazed at the end: the time to punish it.
+func _roll(tell: float) -> void:
+	var dir := forward()
+	dir.y = 0.0
+	dir = dir.normalized()
+	var length := minf(global_position.distance_to(target.global_position) + 4.0, 11.0)
+	var width := 1.6 * scale.x
+	AttackTelegraph.line(get_parent(), global_position, dir, length, width, tell)
+	animate("rc_curl", tell)
+	_timer = tell
+	_queued = func():
+		_begin_travel(dir, length, float(profile.roll_speed), "rc_roll", width * 0.5 + 0.3,
+			func(pc: Combatant): _deal(pc, DamageCalc.unblockable(stats.strength * dmg_mult * 1.6,
+				pc.stats.spirit, pc.stats.get_res(Enums.Element.GROUND)), false),
+			State.DAZED, float(profile.dazed) * windup_mult, "rc_dazed")
+
+
+## Mirebulb: sinks and plants three bulbs that burst (circles), one under you.
+func _bulbs(tell: float) -> void:
+	animate("mb_plant", 0.9)
+	_timer = 1.0
+	for i in 3:
+		var off := Vector3(rng.randf_range(-2.5, 2.5), 0, rng.randf_range(-2.5, 2.5)) if i > 0 else Vector3.ZERO
+		var t := AttackTelegraph.circle(get_parent(), target.global_position + off, 1.6 * scale.x, tell)
+		t.landed.connect(_on_bulb_burst)
+
+
+## Mirebulb up close: a quick squash-and-burst around itself that pushes you away.
+func _puff() -> void:
+	_state = State.SPECIAL
+	_puff_cd = float(profile.puff_cd)
+	var tell: float = float(profile.puff_tell) * windup_mult
+	var r: float = float(profile.puff_radius) * scale.x
+	animate("mb_puff", tell / EnemyMoves.CONTACT["mb_puff"])
+	_timer = tell + 0.3
+	var t := AttackTelegraph.circle(get_parent(), global_position, r, tell)
+	t.landed.connect(func(center: Vector3, radius: float):
+		if not is_inside_tree() or is_dead():
+			return
+		for pc in _players_where(func(p): return AttackTelegraph.point_in_circle(p.global_position, center, radius, 0.3)):
+			_deal(pc, DamageCalc.spell(10.0, stats.wisdom * dmg_mult * 0.6, 0.0, pc.stats.spirit,
+				pc.stats.get_res(Enums.Element.WATER)), false)
+			var away: Vector3 = pc.global_position - center
+			away.y = 0.0
+			if pc.has_method("shove"):
+				pc.shove(away.normalized() * 9.0))
+
+
+## Stormwing: rears up wings flared (the tell), then dives along the line and out the far end.
+func _dive(tell: float) -> void:
+	var dir := target.global_position - global_position
+	dir.y = 0.0
+	dir = dir.normalized()
+	var length := minf(global_position.distance_to(target.global_position) + 4.0, 14.0)
+	var width := 1.6 * scale.x
+	AttackTelegraph.line(get_parent(), global_position, dir, length, width, tell)
+	animate("sw_rear", tell)
+	_timer = tell
+	_queued = func():
+		_begin_travel(dir, length, float(profile.dive_speed), "sw_dive", width * 0.5 + 0.3,
+			func(pc: Combatant): _deal(pc, DamageCalc.unblockable(stats.strength * dmg_mult * 1.6,
+				pc.stats.spirit, pc.stats.get_res(Enums.Element.THUNDER)), false),
+			State.RECOVER, 0.5 * windup_mult)
+
+
+## Hexlantern: lifts its arms and wards every ally in range with a barrier.
+func _ward(tell: float) -> void:
+	animate("hx_ward", tell / EnemyMoves.CONTACT["hx_ward"])
+	_timer = tell + 0.2
+	var t := AttackTelegraph.circle(get_parent(), global_position, 7.0, tell, AttackTelegraph.BUFF)
+	t.landed.connect(_on_ward_landed)
+
+
+## Hexlantern: folds away to nothing and reappears out of reach, toward its allies.
+func _blink() -> void:
+	_state = State.SPECIAL
+	_blink_cd = float(profile.blink_cd)
+	var away := global_position - target.global_position
+	away.y = 0.0
+	away = away.normalized() if away.length() > 0.01 else -forward()
+	var hide := hide_spot(global_position, target.global_position, _ally_positions())
+	var dir := away
+	if hide != Vector3.INF:
+		var h := hide - global_position
+		h.y = 0.0
+		if h.length() > 1.0 and h.normalized().dot(away) > -0.3:
+			dir = h.normalized()
+	animate("hx_blink", 0.6)
+	_timer = 0.27
+	_queued = func(): _begin_travel(dir, 7.0, 7.0 / 0.08, "", 0.0, Callable(), State.RECOVER, 0.3)
+
+
+## Moves along a line at `speed` for `length` metres (it collides on the way), playing `action`
+## over the trip; players within `radius` of it are hit once each by `on_hit`. Then `after`.
+func _begin_travel(dir: Vector3, length: float, speed: float, action: String, radius: float,
+		on_hit: Callable, after: State, after_time: float, after_action: String = "") -> void:
+	var d := Vector3(dir.x, 0, dir.z).normalized()
+	var duration := length / maxf(speed, 0.01)
+	_travel = {"dir": d, "speed": speed, "left": duration, "radius": radius, "hit": [], "on_hit": on_hit,
+		"after_action": after_action}
+	_after_travel = after
+	_after_time = after_time
+	_state = State.TRAVEL
+	face(d, 1.0, 1000.0)
+	if action != "":
+		animate(action, duration)
+
+
+func _travel_step(delta: float) -> void:
+	velocity.x = _travel.dir.x * _travel.speed
+	velocity.z = _travel.dir.z * _travel.speed
+	if _travel.radius > 0.0 and _travel.on_hit.is_valid():
+		for pc in _players_where(func(p): return Vector2(p.global_position.x - global_position.x,
+				p.global_position.z - global_position.z).length() <= _travel.radius):
+			if not (pc in _travel.hit):
+				_travel.hit.append(pc)
+				_travel.on_hit.call(pc)
+	_travel.left -= delta
+	if _travel.left <= 0.0:
+		_stop()
+		_state = _after_travel
+		_timer = _after_time
+		if _travel.after_action != "":
+			animate(_travel.after_action, _after_time)
 
 
 func _on_slam_landed(center: Vector3, radius: float) -> void:
 	if not is_inside_tree() or is_dead():
 		return
-	global_position = Vector3(center.x, global_position.y, center.z)
 	get_tree().call_group("camera_rig", "add_trauma", 0.35)
 	Sfx.play("hit_blunt", center, 0.0, 0.6)
 	for pc in _players_where(func(p): return AttackTelegraph.point_in_circle(p.global_position, center, radius, 0.3)):
@@ -454,18 +871,6 @@ func _on_bulb_burst(center: Vector3, radius: float) -> void:
 	for pc in _players_where(func(p): return AttackTelegraph.point_in_circle(p.global_position, center, radius, 0.3)):
 		_deal(pc, DamageCalc.spell(30.0, stats.wisdom * dmg_mult, 0.0, pc.stats.spirit,
 			pc.stats.get_res(Enums.Element.WATER)), false)
-
-
-func _on_dash_landed(start: Vector3, dir: Vector3, length: float) -> void:
-	if not is_inside_tree() or is_dead():
-		return
-	var d := Vector3(dir.x, 0, dir.z).normalized()
-	for pc in _players_where(func(p): return AttackTelegraph.point_in_line(p.global_position, start, d, length, 1.6 * scale.x, 0.3)):
-		_deal(pc, DamageCalc.unblockable(stats.strength * dmg_mult * 1.6, pc.stats.spirit,
-			pc.stats.get_res(Enums.Element.THUNDER)), false)
-	# The flyer dashes through to the end of the line.
-	var end := start + d * length
-	global_position = Vector3(end.x, global_position.y, end.z)
 
 
 ## Hexlantern ward: a barrier worth 25% of max HP on every ally in range (itself included).
