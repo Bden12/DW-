@@ -433,11 +433,13 @@ func ask_leave_dungeon(p: PlayerController) -> void:
 func enter_dungeon(p: PlayerController) -> void:
 	_place(p, dungeon.arrival_point())
 	dungeon.exit_door.disarm()
+	Sfx.play("void_pass", p.global_position, 0.0, 1.0, true)   # through the void and in
 
 
 func leave_dungeon(p: PlayerController) -> void:
 	_place(p, field.return_point())
 	field.gate_door.disarm()
+	Sfx.play("void_pass", p.global_position, -1.0, 1.12, true)   # the same passage, lighter: back out
 
 
 ## After a jump between places the light and map switch at once (no slow fade across the gap).

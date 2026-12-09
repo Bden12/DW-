@@ -1197,6 +1197,7 @@ func _report() -> void:
 		"field: outdoor light, spire gloom": field_outdoor_light and dungeon_gloom,
 		"field: rebuilt after the run": field_rebuilt,
 		"gate: the door asks, yes takes you into the Spire": door_prompts == 1 and entered_by_door,
+		"gate: the void passage sounds as you go through": _heard("void_pass"),
 		"waystone: camp to the gate and back": waystone_out and waystone_home,
 		"map uncovered step by step": map_grew_gradually,
 		"sounds: weapon hits, crits, blocks, whooshes and kills heard": _heard("hit_slash") and _heard("hit_blunt") and _heard("whoosh") and _heard("kill") and _heard("hurt"),

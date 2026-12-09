@@ -57,8 +57,9 @@ godot --headless --path . --script res://tools/export_sfx.gd -- out all # every 
 | `step_wood` | bridges | low wooden knock (modal) |
 | `step_sand` | shores | a burst of crunchy grains |
 | `step_water` | river, mire | splash noise + little bubble chirps |
+| `void_pass` | "yes" at a dungeon door: into the dungeon (pitch 1.0), back out (1.12, a touch quieter) | 1.6 s: rising airy inhale + low swell gliding up to the landing at ~1 s, glassy aether sparkles on top, then a soft deep whump, low rumble and a falling breath of air |
 
-22 050 Hz, 16-bit mono, 0.18–0.6 s each; all 75 streams render in about a third of a second when
+22 050 Hz, 16-bit mono, 0.13–0.6 s each (`void_pass` 1.6 s); all 80 streams render in about a third of a second when
 the arena loads (`SfxSynth.prewarm`).
 
 ## 3. Playing them
