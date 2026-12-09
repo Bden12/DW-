@@ -36,6 +36,8 @@ description: Verify a ShardFall change and ship it - unit tests, full bot run, V
 - Nothing untracked left behind: `git status --short` must be empty after the commit. Never commit `*.import`, `.godot/`, `__pycache__/` or `*.blend1` (they are in `.gitignore`).
 - Never discard the user's uncommitted work; revert only your own edits.
 - Branch: `claude/gdd-and-slice` (unless told otherwise). Message: `Step NN: <what>`, then a short body of bullets. End with the attribution trailer the session gives. No model names in commits or code. No pull request unless asked.
+- Step numbers: before taking `Step NN`, check every remote branch (`git fetch origin`, then `git log --format=%s HEAD..origin/<b>`) and `docs/gdd/13-slice-backlog.md` for the next free number. Parallel sessions once all took steps 27 and 28 and had to be renumbered (29 title screen, 30 UI, 31 balance, 32 hitboxes).
+- Merging session branches: merge the clean ones first, run the unit tests after each merge, and the full bot run once at the end. When keeping both sides of a conflict, check the lines the two sides share: a dictionary or table row they both carried ends up twice (a duplicated key is a parse error). Recount anything totalled in the docs (e.g. the audio README's stream count = sounds × 5).
 - Push with `git push origin <branch>`, retrying up to 4 times with backoff (2, 4, 8, 16 s). Then verify: `git fetch origin <branch>; git rev-parse FETCH_HEAD HEAD` must print the same hash twice.
 
 ## 5. Report
