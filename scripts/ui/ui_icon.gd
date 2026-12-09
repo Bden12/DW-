@@ -8,7 +8,8 @@ const KINDS := ["slash", "blunt", "shot", "cast", "weapon", "core", "board", "re
 	"gold", "shard", "stats", "bag", "save", "quit", "back", "evolve", "mode", "spell", "upgrade",
 	"bank", "new", "controls", "map", "quick", "material", "lock", "none",
 	"st_burn", "st_bleed", "st_poison", "st_chill", "st_numb", "st_shock", "st_weaken", "st_exposed",
-	"st_bind", "st_rallied", "st_fortified", "st_hastened"]
+	"st_bind", "st_rallied", "st_fortified", "st_hastened",
+	"ord_surround", "ord_press", "ord_shield_wall", "ord_pincer", "ord_volley", "ord_hold"]
 
 var kind := "none"
 var color := UiStyle.AQUA
@@ -170,6 +171,8 @@ func _draw() -> void:
 		_:
 			if kind.begins_with("st_"):
 				_status_glyph(kind, c, k, w, col)
+			elif kind.begins_with("ord_"):
+				_order_glyph(kind, c, k, w, col)
 	if sweep < 0.999:
 		# The spent share of a status's time, shaded from twelve o'clock round.
 		var pts := PackedVector2Array([c])
@@ -245,6 +248,43 @@ func _status_glyph(id: String, c: Vector2, k: float, w: float, col: Color) -> vo
 				var x := -k * 0.55 + i * k * 0.6
 				draw_polyline(PackedVector2Array([c + Vector2(x, -k * 0.7), c + Vector2(x + k * 0.5, 0),
 					c + Vector2(x, k * 0.7)]), col, w * 1.5)
+
+
+## A commander's orders (GDD 17 C): a closing ring, pressing chevrons, a row of shields, two
+## arrows meeting, a volley of arrows, and a turn-back arrow (fall back to the banner).
+func _order_glyph(id: String, c: Vector2, k: float, w: float, col: Color) -> void:
+	match id:
+		"ord_surround":
+			for i in 6:
+				var d := Vector2.from_angle(TAU * i / 6.0) * k * 0.85
+				draw_line(c + d, c + d * 0.62, col, w * 1.3)
+			draw_circle(c, k * 0.22, col)
+		"ord_press":
+			for i in 2:
+				var y := -k * 0.7 + i * k * 0.7
+				draw_polyline(PackedVector2Array([c + Vector2(-k * 0.75, y), c + Vector2(0, y + k * 0.6),
+					c + Vector2(k * 0.75, y)]), col, w * 1.5)
+		"ord_shield_wall":
+			for i in 3:
+				var x := -k * 0.66 + i * k * 0.66
+				draw_colored_polygon(PackedVector2Array([c + Vector2(x - k * 0.28, -k * 0.5), c + Vector2(x + k * 0.28, -k * 0.5),
+					c + Vector2(x + k * 0.28, k * 0.2), c + Vector2(x, k * 0.6), c + Vector2(x - k * 0.28, k * 0.2)]), col)
+		"ord_pincer":
+			for e in [-1.0, 1.0]:
+				draw_line(c + Vector2(k * e, 0), c + Vector2(k * 0.3 * e, 0), col, w * 1.4)
+				draw_polyline(PackedVector2Array([c + Vector2(k * 0.6 * e, -k * 0.35), c + Vector2(k * 0.25 * e, 0),
+					c + Vector2(k * 0.6 * e, k * 0.35)]), col, w * 1.4)
+		"ord_volley":
+			for i in 3:
+				var o := Vector2(-k * 0.5 + i * k * 0.5, k * 0.25 - i * k * 0.1)
+				draw_line(c + o + Vector2(-k * 0.35, k * 0.55), c + o + Vector2(k * 0.25, -k * 0.55), col, w)
+				draw_colored_polygon(PackedVector2Array([c + o + Vector2(k * 0.3, -k * 0.65), c + o + Vector2(k * 0.05, -k * 0.4),
+					c + o + Vector2(k * 0.33, -k * 0.33)]), col)
+		"ord_hold":
+			draw_arc(c + Vector2(0, k * 0.05), k * 0.6, -PI * 0.1, PI * 1.1, 16, col, w * 1.4)
+			var e := c + Vector2(0, k * 0.05) + Vector2.from_angle(PI * 1.1) * k * 0.6
+			draw_colored_polygon(PackedVector2Array([e + Vector2(-k * 0.3, -k * 0.1), e + Vector2(k * 0.3, -k * 0.1),
+				e + Vector2(0, -k * 0.45)]), col)
 
 
 func _star(at: Vector2, outer: float, inner: float, points: int, col: Color) -> void:

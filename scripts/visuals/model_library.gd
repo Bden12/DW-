@@ -23,7 +23,7 @@ const ELEMENT_PALETTE := {
 
 ## Every creature with a stand-in recipe.
 const IDS: Array[StringName] = [&"cindrel", &"pyrefang", &"magmaul", &"gristlehop", &"mirebulb",
-	&"rustcarapace", &"stormwing", &"hexlantern", &"sluiceguard", &"spire_leviathan"]
+	&"rustcarapace", &"stormwing", &"hexlantern", &"sluiceguard", &"spire_leviathan", &"warcaller"]
 
 static var _unit := {}
 
@@ -765,6 +765,45 @@ func _r_sluiceguard() -> void:
 			part(p, "box", Vector3(0.94, 0.1, 0.14), Vector3(0.1, -0.2, -0.42), metal)
 			part(p, "box", Vector3(0.94, 0.1, 0.14), Vector3(0.1, -0.9, -0.42), metal)
 			part(p, "box", Vector3(0.06, 0.6, 0.03), Vector3(0.1, -0.55, -0.5), glow))
+
+
+## Warcaller — Ground commander (GDD 17 C): a tall, horned biped in a hide tabard, a banner-staff in
+## its right hand and a drum-gourd slung on its left hip.
+func _r_warcaller() -> void:
+	limbs(model, Vector3(0.2, 1.02, 0.03), "legs", func(p: Node3D, _s: float):
+		part(p, "pill", Vector3(0.24, 0.6, 0.27), Vector3(0, -0.27, 0.02), main, Vector3(-10, 0, 0))   # thigh
+		part(p, "pill", Vector3(0.16, 0.52, 0.17), Vector3(0, -0.7, 0.07), main, Vector3(10, 0, 0))    # shin
+		part(p, "ball", Vector3(0.2, 0.18, 0.19), Vector3(0, -0.45, -0.04), accent)                    # knee wrap
+		foot(p, Vector3(0.2, 0.1, 0.32), Vector3(0, -0.98, -0.06), dark, 3))
+	var h := hips_at(1.06)
+	part(h, "ball", Vector3(0.44, 0.3, 0.34), Vector3(0, 0, 0.02), main)
+	part(h, "pill", Vector3(0.52, 0.8, 0.38), Vector3(0, 0.44, -0.02), main, Vector3(-8, 0, 0))
+	part(h, "ball", Vector3(0.34, 0.46, 0.2), Vector3(0, 0.46, -0.16), belly)
+	part(h, "box", Vector3(0.36, 0.6, 0.06), Vector3(0, -0.16, -0.2), accent, Vector3(-8, 0, 0))        # tabard
+	part(h, "box", Vector3(0.48, 0.06, 0.36), Vector3(0, 0.1, 0), dark)                                 # belt
+	pair(h, "ball", Vector3(0.3, 0.2, 0.32), Vector3(0.3, 0.8, -0.02), accent, Vector3(0, 0, -20))      # pauldrons
+	part(h, "ball", Vector3(0.12, 0.12, 0.06), Vector3(0, 0.56, -0.27), glow)                          # war sigil
+	# The drum-gourd slung on its left hip.
+	part(h, "ball", Vector3(0.3, 0.36, 0.3), Vector3(-0.34, -0.04, 0.06), belly)
+	part(h, "cyl", Vector3(0.24, 0.04, 0.24), Vector3(-0.34, 0.13, 0.06), dark)
+	var hd := pivot(h, Vector3(0, 0.92, -0.08), "Head")
+	model.head = hd
+	part(hd, "ball", Vector3(0.34, 0.36, 0.36), Vector3(0, 0.1, 0), main)
+	part(hd, "ball", Vector3(0.24, 0.18, 0.24), Vector3(0, 0.0, -0.17), belly)                        # muzzle
+	eyes(hd, 0.05, Vector3(0.09, 0.16, -0.14), Vector3(0.3, 0.0, -1.0), 0.45)
+	pair(hd, "tip", Vector3(0.1, 0.42, 0.1), Vector3(0.18, 0.34, 0.06), claw, Vector3(-30, 0, -40))     # horns
+	limbs(h, Vector3(0.36, 0.76, -0.02), "arms", func(p: Node3D, s: float):
+		part(p, "pill", Vector3(0.16, 0.46, 0.16), Vector3(0, -0.2, 0), main)
+		part(p, "pill", Vector3(0.14, 0.42, 0.14), Vector3(0, -0.52, -0.06), main, Vector3(18, 0, 0))
+		part(p, "cyl", Vector3(0.17, 0.1, 0.17), Vector3(0, -0.6, -0.08), accent, Vector3(18, 0, 0))   # bracer
+		part(p, "ball", Vector3(0.14, 0.13, 0.14), Vector3(0, -0.76, -0.12), main)
+		if s > 0.0:
+			# The banner-staff: a long haft, a horned finial and a pennant hung under it.
+			part(p, "cyl", Vector3(0.06, 2.3, 0.06), Vector3(0, -0.4, -0.16), dark)
+			part(p, "tip", Vector3(0.1, 0.3, 0.1), Vector3(0, 0.88, -0.16), metal)
+			part(p, "box", Vector3(0.4, 0.54, 0.036), Vector3(0.22, 0.36, -0.17), accent)
+			part(p, "box", Vector3(0.12, 0.12, 0.045), Vector3(0.22, 0.42, -0.17), glow, Vector3(0, 0, 45))
+		hand(p, Vector3(0, -0.78, -0.14), s))
 
 
 ## Spire Leviathan's head (the coil is coil_segment). Origin on the ground under the head.

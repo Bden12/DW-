@@ -85,7 +85,7 @@ static func info(id: StringName) -> Array:
 		return [f.body_height, f.color, f.element]
 	var name := String(id).capitalize()
 	var d: Dictionary = SliceContent.enemy_data(name)
-	var h: float = 1.2 + d.radius
+	var h: float = d.get("height", 1.2 + d.radius)
 	if id == &"spire_leviathan":
 		h = 2.9
 	return [h, d.color, d.element]

@@ -7,7 +7,7 @@ This is the visual bible for ShardFall. It covers how things should look, the co
 
 ![Every creature at true scale](sheets/lineup.png)
 
-*Left to right: Spire Leviathan (head), Sluiceguard, Hexlantern, Stormwing, Rustcarapace, Mirebulb, Gristlehop, Magmaul, Pyrefang, Cindrel. These are the current stand-ins built from primitives.*
+*Left to right: Warcaller, Spire Leviathan (head), Sluiceguard, Hexlantern, Stormwing, Rustcarapace, Mirebulb, Gristlehop, Magmaul, Pyrefang, Cindrel. These are the current stand-ins built from primitives.*
 
 ---
 
@@ -78,6 +78,7 @@ Rules that follow from this:
 | Stormwing | ranged flyer | 1.6, hovers +0.9 | 0.4 | wingspan about 1.9 |
 | Hexlantern | support | 1.65 | 0.45 | tall, narrow, floating |
 | Sluiceguard | mini-boss | 2.4 | 0.9 | blocky, shield as wide as its body |
+| Warcaller | commander | 2.3 (horns 2.8, staff 2.6) | 0.42 | tall, slender, horned; banner-staff and pennant to one side, drum-gourd on the other |
 | Spire Leviathan | boss | head about 3 wide; coil wraps a 2.6 m radius | hit size 1.9 | head plus 14 coil segments plus 3 neck segments |
 
 Variants scale the whole creature by `Tuning.VARIANT_SIZE`, so models must hold up at roughly 1.4× size.
@@ -360,7 +361,7 @@ its release): [Longblade](anim/moves_longblade.png), [Twinblades](anim/moves_twi
 
 ### Enemy moves (step 22)
 Each enemy kind has its own keyed actions in `EnemyMoves.KEYS` (prefixed by kind: `gh_`, `rc_`,
-`mb_`, `sw_`, `hx_`, `sg_`, `lev_`), built like the player's: a held tell (`HOLDS`: reached in
+`mb_`, `sw_`, `hx_`, `sg_`, `lev_`, `wc_`), built like the player's: a held tell (`HOLDS`: reached in
 0.3 s and held, trembling, for as long as the tell lasts), a contact frame (`CONTACT`) that the
 blow, shot or burst is timed to, then a recovery. Two channels exist only for enemies:
 **tumble** (the whole body rolls forward over its own middle, for the beetle's roll; whole turns
@@ -376,7 +377,12 @@ Filmstrips, one per kind, a row per move at its in-game timing and speed:
 [Stormwing](anim/enemy_stormwing.png) (spit; rear and dive),
 [Hexlantern](anim/enemy_hexlantern.png) (bolt; ward; blink),
 [Sluiceguard](anim/enemy_sluiceguard.png) (swing; shield charge; brace),
-[Spire Leviathan](anim/enemy_spire_leviathan.png) (tail sweep).
+[Spire Leviathan](anim/enemy_spire_leviathan.png) (tail sweep),
+[Warcaller](anim/enemy_warcaller.png) (staff string; order; throw; rally horn).
+
+The Warcaller (step 35, `wc_`) holds its banner-staff along its arm with no wrist, so raising the
+arm overhead would turn the staff upside down: its order gesture swings the arm *back*, tipping the
+banner forward over its head toward you, while the off hand strikes the drum-gourd.
 
 ![Rustcarapace filmstrip](anim/enemy_rustcarapace.png)
 

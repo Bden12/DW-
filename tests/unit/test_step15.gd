@@ -64,7 +64,9 @@ func test_every_spot_is_reachable_and_the_river_needs_the_bridge() -> void:
 
 func test_field_contents() -> void:
 	var f := _field()
-	eq(f.pack_enemies.size(), 15, "six packs: 3 + 3 + 3 + 2 + 2 + 2")
+	var commanders := f.pack_enemies.filter(func(e): return e.kind == "Warcaller").size()
+	check(commanders >= 1, "the warband's Warcaller (others roll one 18% of the time)")
+	eq(f.pack_enemies.size() - commanders, 16, "six packs: 4 + 3 + 3 + 2 + 2 + 2")
 	for e in f.pack_enemies:
 		check(e.aggro_range > 0.0 and e.wander_radius > 0.0, "packs amble about until you come close")
 		check(e.level <= f.zone_max, "field enemies stay in the field's level band")

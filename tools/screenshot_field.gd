@@ -85,6 +85,10 @@ func _process(_delta: float) -> bool:
 				at = l.center(30, 21)
 				arena.rig.distance = 16.0
 				_affinity_lineup(f, at)
+			"warband":
+				at = l.center(30, 21)
+				arena.rig.distance = 15.0
+				_warband(f, at)
 			"guard", "parry":
 				at = l.center(20, 21) + Vector3(-2.5, 0, 0.5)
 				arena.rig.distance = 9.0
@@ -124,6 +128,8 @@ func _process(_delta: float) -> bool:
 		return _combat(player, f)
 	if view in ["guard", "parry"]:
 		return _guard(player, f)
+	if view == "warband" and frames == 58:   # late: the software renderer's frames are long
+		_warband_act(player)
 	var wait := 150 if view in ["pass", "meteor"] else 75
 	if frames == wait:
 		root.get_viewport().get_texture().get_image().save_png(out_path)
@@ -150,6 +156,42 @@ func _affinity_lineup(f: SaltmereFlats, at: Vector3) -> void:
 		f.add_child(e)
 		e.global_position = at + Vector3((i - 2) * 3.6, 0.1, -3.0)
 		e.rotation.y = PI   # facing the camera
+
+var _wb: Enemy
+
+
+## A Warcaller and its squad standing in front of the player (step 35), for the commander shot.
+func _warband(f: SaltmereFlats, at: Vector3) -> void:
+	for e in f.pack_enemies:
+		if is_instance_valid(e) and e.global_position.distance_to(at) < 45.0:
+			e.queue_free()
+	var kinds := ["Gristlehop", "Gristlehop", "Rustcarapace", "Stormwing"]
+	for i in kinds.size():
+		var e := Enemy.new()
+		e.setup(kinds[i], 5, Enums.Variant.NORMAL, 21 + i)
+		e.make_sentry(0.0, 0.01)
+		f.add_child(e)
+		e.global_position = at + Vector3((i - 1.5) * 2.2, 0.1, -3.5)
+		e.rotation.y = PI
+	_wb = Enemy.new()
+	_wb.setup("Warcaller", 6, Enums.Variant.NORMAL, 31)
+	_wb.make_sentry(0.0, 0.01)
+	_wb._special_cd = 1e9   # the shot places its banner and sigil itself
+	_wb._banner_cd = 1e9
+	f.add_child(_wb)
+	_wb.global_position = at + Vector3(0.6, 0.1, -6.2)
+	_wb.rotation.y = PI
+
+
+## The squad under an order, its banner planted among it and a Torpor sigil at the player's feet.
+func _warband_act(player: PlayerController) -> void:
+	_wb.squad.muster(_wb.get_tree())
+	_wb.squad.start_order("surround", player)
+	_wb.set_order_mark("surround")
+	_wb._thrown_landed(_wb.squad.middle(), "banner")
+	_wb._thrown_landed(player.global_position + Vector3(-2.6, 0, 1.6), "sigil")
+	_wb.animate("wc_order", 3.0)
+
 
 ## Swing at one of the pack, held in front of the player on open grass; save the frame a few
 ## hits in, while the hitstop holds it.

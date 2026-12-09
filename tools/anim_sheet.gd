@@ -72,6 +72,12 @@ static func enemy_clips(id: StringName) -> Array:
 			c = [["swing", [[0.0, "windup", 0.6], [0.6, "strike", 0.4]], []],
 				["charge", [[0.0, "sg_shield", 1.0], [1.0, "sg_charge", 0.8]], [[1.0, 14.0], [1.8, 0.0]]],
 				["jets", [[0.0, "sg_brace", 1.1]], []]]
+		&"warcaller":
+			var st: Array = EnemyProfiles.DATA["Warcaller"].string_time
+			c = [["string", [[0.0, "wc_ready", 0.5], [0.5, "wc_sweep", st[0]], [0.5 + st[0], "wc_sweep2", st[1]],
+					[0.5 + st[0] + st[1], "wc_thrust", st[2]]], []],
+				["order", [[0.0, "wc_order", 1.0]], []], ["throw", [[0.0, "wc_throw", 0.6]], []],
+				["horn", [[0.0, "wc_horn", 1.45]], []]]
 		&"spire_leviathan":
 			c = [["sweep", [[0.0, "lev_sweep", 1.2 / EnemyMoves.CONTACT["lev_sweep"]]], []]]
 	var out := []
@@ -218,7 +224,7 @@ func _initialize() -> void:
 	if _enemies:
 		_cols = 14
 		if ids.is_empty():
-			ids = [&"gristlehop", &"rustcarapace", &"mirebulb", &"stormwing", &"hexlantern", &"sluiceguard", &"spire_leviathan"]
+			ids = [&"gristlehop", &"rustcarapace", &"mirebulb", &"stormwing", &"hexlantern", &"sluiceguard", &"spire_leviathan", &"warcaller"]
 		for id in ids:
 			var cl := enemy_clips(id)
 			for c in cl:

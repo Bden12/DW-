@@ -30,6 +30,12 @@ Design rules: GDD 08 (Behaviour), and `docs/art/README.md` §7 Enemy moves. Ever
 8. **Tests:** unit-test the profile values and special (pattern after `tests/unit/test_step22.gd`). The bot run must still clear every room.
 9. **Check:** `tools/sh/render.sh anim_sheet /tmp/a enemies <id>` (a row per move at in-game timing), plus an in-game shot (`screenshot_field combat` or a dungeon view). Then `verify-and-ship`, regenerating `docs/art/anim/enemy_<id>.png`.
 
+## Commanders (step 35)
+- A commander has role `commander`, pattern `command` and a `Squad` (`scripts/enemies/squad.gd`); it musters its room (or the pack within `Squad.MUSTER_RANGE`). Members read `squad.order` in `Enemy._follow_order`. A new order needs a `choose_order` rule, a branch in `_follow_order`, an `ord_<name>` glyph in `UiIcon` and a test.
+- A field with two statuses sets `FieldEffect.also`. Fields follow the field area's ground (`height_at`); never move one after `place()`.
+- A taller-than-usual kind sets `"height"` in its data, so its capsule, nameplate and marks sit right.
+- Staged screenshots under the software renderer run at a few fps: set timed things up close to the shot frame, or they will have run out.
+
 ## Rules worth repeating
 - Red means danger: tells and telegraph shapes are red. Blue is safe or friendly.
 - A hit wakes a sentry at once; waking one wakes its pack. Leash resets it home (it heals), but hitting it on the way turns it back.

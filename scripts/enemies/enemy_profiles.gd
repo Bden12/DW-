@@ -18,6 +18,8 @@ extends RefCounted
 ##   caster    roots itself at mid range, shuffles back if you close in, puffs you away up close
 ##   orbit     flies circles round you at range, reversing now and then, and dives through
 ##   support   hides behind its allies from you, blinks away when you reach it
+##   command   a commander (GDD 17 C): keeps behind its squad's middle, gives orders (Squad),
+##             plants banners and throws sigils; steps in to fight when you reach it
 ## Attacks: the basic attack and the special, each with its wind-up (the readable tell), its
 ## recovery (the punish window) and cooldowns, in seconds.
 
@@ -54,6 +56,20 @@ const DATA := {
 		"leash": 16.0, "turn": 6.0, "band": [8.0, 11.5], "call": 14.0,
 		"bolt_cd": 3.0, "blink_range": 3.5, "blink_cd": 6.0,
 		"special": "ward", "special_range": [0.0, 20.0], "special_cd": [7.0, 9.0], "tell": 0.8},
+	# The first commander (GDD 17 C). behind: metres behind its squad's middle; engage: it steps
+	# in to fight when you're this close. Its basic is a staff string (three blows after one
+	# tell). Its special throws, by turn: a war banner (gold buff field, breakable), a Torpor
+	# sigil (Numb and Chill) or a blight flask (its affinity's field, or Weaken dust). Below
+	# horn_hp it blows the rally horn once.
+	"Warcaller": {"pattern": "command", "sight": 11.0, "cone": 180.0, "hearing": 8.0, "notice": 0.5,
+		"leash": 20.0, "turn": 5.0, "behind": 6.5, "engage": 3.5, "call": 10.0,
+		"reach": 2.2, "windup": 0.5, "recover": 0.9,
+		"string": ["wc_sweep", "wc_sweep2", "wc_thrust"], "string_time": [0.42, 0.42, 0.55],
+		"special": "command", "special_range": [0.0, 14.0], "special_cd": [5.0, 7.0], "tell": 1.0,
+		"throw_time": 0.6, "flight": 0.45,
+		"banner_cd": 16.0, "banner_radius": 5.0, "banner_time": 10.0,
+		"sigil_radius": 4.0, "sigil_time": 6.0, "flask_radius": 3.0, "flask_time": 6.0,
+		"order_tell": 0.8, "horn_hp": 0.4, "horn_time": 1.2},
 	"Sluiceguard": {"pattern": "brute", "sight": 10.0, "cone": 140.0, "hearing": 8.0, "notice": 0.5,
 		"leash": 0.0, "turn": 3.0, "ring": 4.0,
 		"reach": 2.4, "windup": 0.6, "recover": 0.8,
@@ -116,10 +132,26 @@ static func take_token(target: Object, me: Object, kind: String) -> bool:
 	for w in held:
 		if w.get_ref() == me:
 			return true
-	if held.size() >= limit(kind):
+	if held.size() >= limit(kind) + bonus(target, kind):
 		return false
 	held.append(weakref(me))
 	return true
+
+
+## A commander's Press order (GDD 17 C): extra slots on one target while it runs.
+static var _bonus := {}
+
+
+static func set_bonus(target: Object, kind: String, n: int) -> void:
+	_bonus[target.get_instance_id()] = {kind: n}
+
+
+static func bonus(target: Object, kind: String) -> int:
+	return int(_bonus.get(target.get_instance_id(), {}).get(kind, 0))
+
+
+static func clear_bonus() -> void:
+	_bonus.clear()
 
 
 static func limit(kind: String) -> int:

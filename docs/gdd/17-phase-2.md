@@ -234,6 +234,53 @@ Code home: a `command` pattern and order logic in `Enemy` (or a `Squad` helper,
 `scripts/enemies/squad.gd`, that holds the commander, members and the active order), the
 Warcaller's profile in `EnemyProfiles.DATA`, its moves in `EnemyMoves`.
 
+### As built (step 35)
+![A warband](../screenshots/s35-warband.png)
+
+*A Warcaller (back) and its squad under a Surround order (red-orange icons), its war banner planted
+among them (gold field: Rallied and Fortified, gold marks over their heads) (`screenshot_field
+warband`).*
+
+- **The Warcaller** (`SliceContent.ENEMIES`, role `commander`, Ground, 2.3 m tall; `"height"` sets its
+  body taller than 1.2 + radius): a horned biped in a hide tabard with a banner-staff and pennant in
+  its right hand and a drum-gourd on its left hip, built in Blender (`warcaller`, about 15k
+  triangles). Profile `EnemyProfiles.DATA["Warcaller"]`, pattern `command`: it keeps `behind`
+  (6.5 m) behind its squad's middle as seen from you (`Squad.rear_spot`) and steps in to fight once
+  you're within `engage` (3.5 m) or its squad is gone.
+- **Staff string:** one 0.5 s tell (`wc_ready`, held), then `wc_sweep` → `wc_sweep2` → `wc_thrust`,
+  each landing on its contact frame (blockable; the thrust reaches further). A parry cuts the rest.
+- **Its special** (one special token, so the telegraph budget holds) takes turns: a **war banner**
+  among its squad when none stands (`banner_cd` 16 s): thrown in an arc, then the field's 1.0 s gold
+  circle; 5 m, 10 s, Rallied + Fortified on its side (`FieldEffect.also` holds a second status). The
+  banner itself (`WarBanner`, in the `breakables` group) breaks in 3 melee blows (4 for an Elite)
+  and ends the field at once. Then a **Torpor sigil** (4 m, 6 s: Numb, and a Chill stack a second)
+  and a **blight flask** (3 m, 6 s: its affinity's field, or Weaken dust) by turns.
+- **Rally horn:** below 40% HP, once: a 1.2 s held tell (`wc_horn`, `war_horn`), then the squad and
+  the commander heal 15% and the squad is Rallied. The reinforcement wave it also calls comes with
+  emergence (step 36).
+- **Squad** (`scripts/enemies/squad.gd`): the commander musters every enemy in its ambush room, or
+  (a field pack) those within 7 m, once a second (so drop-in waves join as they land). Orders:
+  `Squad.choose_order` reads the situation (`Squad.situation`); a 0.8 s held gesture (`wc_order`),
+  the drum (`war_drum`), the call over its head and the order's icon (`UiIcon` `ord_*`, red-orange)
+  over every member for 8 s, 4–6 s between orders.
+  - *Surround*: melee members take evenly spaced slots round you, skirmishers first at your back, on
+    a ring closing from 5.5 to 2.2 m over 3 s, then attack. *Press*: one extra melee slot on you
+    (`EnemyProfiles.set_bonus`) and Rallied. *Shield wall*: brutes line up 2.5 m in front of the
+    commander toward you, shooters 1.5 m behind it, shooting. *Pincer*: the first two skirmishers (or
+    melee) circle to opposite sides at 3.2 m, then both show a 0.6 s tell and lunge on the same beat
+    (blockable; a parry stuns one). *Volley*: three beats 1.1 s apart, every shooter fires on each,
+    the commander counting. *Hold*: back to the banner (or the commander), fighting only if you come
+    within 3.5 m.
+- **Broken:** the commander's death ends its order, its fields and its banner; every member
+  staggers 1.5 s ("Broken!"), loses its squad and fights on its own; each skirmisher has an even
+  chance to flee home afterwards. A commander that leashes takes its squad with it.
+- **Where:** a warband (Warcaller, 2 Gristlehops, a Rustcarapace and a Stormwing) is the last field
+  pack before the pass (`SaltmereFlats.WARBAND`) and Ambush C's first wave; every other field pack
+  rolls a commander at `Tuning.COMMANDER_CHANCE` (18%). Ambush waves and events get commanders from
+  the encounter recipes (step 41).
+- **Sounds:** `war_drum`, `war_horn`, `banner_plant`, `banner_break`, `flask_smash`; the drum and
+  horn are tells and never crowded out (`Sfx.PRIORITY` `war` = 4).
+
 ## D. Emergence: ambushes that come out of the world
 Today ambushes either start awake in a sealed room or drop off cliffs. Phase 2 adds **spawn
 styles**, so enemies arrive in ways that fit them and the place.
@@ -365,7 +412,7 @@ phase 1 numbering.
 |---|---|---|---|
 | **33** ✓ | **Status and field foundation** (A): stat debuffs, stacks, enemy buffs, resistance cuts duration, HUD icons, `FieldEffect`, the telegraph budget, Purge disk | Everything else applies statuses or places fields | enemy-kind (for the budget), sfx (status sounds) |
 | **34** ✓ | **Elemental affinities** (B) on the five existing kinds, built ([above](#as-built-step-34)): roll, data, tint and rim, particles, flaming weapons and claws, nameplates, rewards, resistance-leaning drops | Fast, visible payoff: the cast feels bigger at once, using only step 33 | enemy-kind, creature-animation (weapon trails), sfx |
-| **35** | **The commander** (C): Warcaller model, moves, banner and sigils, orders, squad logic, Broken state; one warband in the field and one in the Spire | The biggest change to how fights feel; needs fields and statuses | creature-model, creature-animation, enemy-kind, sfx |
+| **35** ✓ | **The commander** (C), built ([above](#as-built-step-35)): Warcaller model, moves, banner and sigils, orders, squad logic, Broken state; one warband in the field and one in the Spire | The biggest change to how fights feel; needs fields and statuses | creature-model, creature-animation, enemy-kind, sfx |
 | **36** | **Emergence** (D): `SpawnStyle` (burrow, rise, hatch, unfold, swarm-out), trip-zone marker, burrow ambush field event, mid-fight reinforcements, the Warcaller's horn | New enemies in step 38 depend on it; the commander's horn uses it | enemy-kind, field-area, dungeon |
 | **37** | **Attack-pattern pass** (E) on the existing five: strings, one new move each, pack combos | Makes the existing cast interesting before adding more; the new kinds are built to the same standard | enemy-kind, creature-animation |
 | **38** | **Siltmaw** and **Reedlash** (burrow and rooted plant) | Show off emergence | creature-model, enemy-kind |

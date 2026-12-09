@@ -69,9 +69,12 @@ const ORIGIN_COL := 22
 ## asks whether to go in, then takes you there (DungeonDoor).
 const TOP_Z := 315.0
 ## Packs in reading order: the north bank's west and east halves (either side of the chasm
-## bridge), the river's south bank, the marsh, the south pocket, and the first meadow.
+## bridge), the river's south bank, the marsh, the south pocket, and the first meadow. The first
+## (the last you meet, before the pass to the gate) is a warband: a Warcaller leads it (GDD 17 G);
+## any of the others may roll a commander (Tuning.COMMANDER_CHANCE).
+const WARBAND := 0
 const PACKS := [
-	["Gristlehop", "Gristlehop", "Stormwing"],
+	["Gristlehop", "Gristlehop", "Rustcarapace", "Stormwing"],
 	["Stormwing", "Rustcarapace", "Gristlehop"],
 	["Mirebulb", "Stormwing"],
 	["Mirebulb", "Mirebulb", "Gristlehop"],
@@ -129,7 +132,7 @@ static func make_layout() -> TileLayout:
 func _populate() -> void:
 	var packs := layout.find("p")
 	for i in packs.size():
-		_pack(layout.center_v(packs[i]), PACKS[i % PACKS.size()])
+		_pack(layout.center_v(packs[i]), PACKS[i % PACKS.size()], "always" if i == WARBAND else "roll")
 	for cell in layout.find("$"):
 		var c := _chest(layout.center_v(cell), "chest")
 		c.rotation.y = PI

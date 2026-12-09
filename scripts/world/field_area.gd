@@ -887,15 +887,26 @@ func _chest(at: Vector3, table: String) -> Chest:
 
 
 ## A pack: a few dormant enemies that amble about until you come near, then fight together.
-func _pack(at: Vector3, kinds: Array) -> void:
-	for i in kinds.size():
+## A pack of sentries round `at`. `commander`: "roll" (a Warcaller leads it COMMANDER_CHANCE of the
+## time, GDD 17 C), "always" (a warband) or "never". The commander stands a few metres off its
+## squad and musters it when it first looks round (Squad.muster).
+func _pack(at: Vector3, kinds: Array, commander: String = "roll") -> void:
+	var lead := commander == "always" or (commander == "roll" and rng.randf() < Tuning.COMMANDER_CHANCE)
+	var all: Array = kinds.duplicate()
+	if lead:
+		all.append("Warcaller")
+	for i in all.size():
 		var e := Enemy.new()
 		var v := VariantRoller.roll(rng, mode)
-		e.setup(kinds[i], Difficulty.enemy_level(zone_min, zone_max, 1, mode), v, 0, mode,
+		e.setup(all[i], Difficulty.enemy_level(zone_min, zone_max, 1, mode), v, 0, mode,
 			Affinity.roll(rng, v, mode, affinity_weights))
-		e.make_sentry(3.0)
-		var a := TAU * i / kinds.size()
-		e.position = at + Vector3(cos(a), 0, sin(a)) * 1.6 + Vector3(0, 0.1, 0)
+		e.make_sentry(3.0 if all[i] != "Warcaller" else 1.2)
+		if all[i] == "Warcaller":
+			var a := rng.randf() * TAU
+			e.position = at + Vector3(cos(a), 0, sin(a)) * 3.6 + Vector3(0, 0.1, 0)
+		else:
+			var a := TAU * i / kinds.size()
+			e.position = at + Vector3(cos(a), 0, sin(a)) * 1.6 + Vector3(0, 0.1, 0)
 		add_child(e)
 		pack_enemies.append(e)
 		enemy_spawned.emit.call_deferred(e)

@@ -163,6 +163,17 @@ const AFFINITY_WEIGHTS := {
 ## Rewards (XP, shards, gold) from an affinity enemy.
 const AFFINITY_REWARD := 1.5
 
+# --- Commanders (GDD 17 C) --------------------------------------------------------
+## Share of enemy groups (field packs) a commander leads, on every mode; one per group at most.
+const COMMANDER_CHANCE := 0.18
+## An order lasts this long; the commander waits ORDER_GAP between orders.
+const ORDER_TIME := 8.0
+const ORDER_GAP := [4.0, 6.0]
+## Broken (the commander falls): every squad member staggers this long.
+const BROKEN_STAGGER := 1.5
+## The rally horn heals the squad (the commander too) by this share of max HP.
+const HORN_HEAL := 0.15
+
 # --- Difficulty (GDD 10) ---------------------------------------------------------
 const OVERLOAD_HP_BASE := 1.18
 const OVERLOAD_DMG_BASE := 1.10

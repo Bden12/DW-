@@ -470,7 +470,8 @@ static func spell(id: StringName) -> SpellDef:
 
 ## Enemy roster (GDD 08). role: melee / caster / ranged / support. radius: the collision capsule;
 ## hit (optional): how far from its centre it can be hit, where the model is wider than the capsule
-## (a shell, wings); both grow with the variant's size. Checked by tools/hitbox_audit.gd.
+## (a shell, wings); both grow with the variant's size. height (optional): its body's height where
+## it's taller than 1.2 + radius (the commander). Checked by tools/hitbox_audit.gd.
 const ENEMIES := {
 	"Gristlehop":   {"role": "melee", "element": Enums.Element.NEUTRAL,
 		"stats": [60, 0, 22, 40, 30, 10, 60], "growth": [9, 0, 2.2, 2.0, 1.5, 0.5, 1.0],
@@ -487,6 +488,10 @@ const ENEMIES := {
 	"Hexlantern":   {"role": "support", "element": Enums.Element.DARK,
 		"stats": [65, 60, 14, 35, 55, 35, 50], "growth": [9, 4, 1.4, 1.8, 2.4, 2.2, 0.9],
 		"color": Color(0.4, 0.25, 0.5), "speed": 3.0, "radius": 0.45},
+	# The first commander (GDD 17 C): leads a squad, gives orders, plants banners, throws sigils.
+	"Warcaller":    {"role": "commander", "element": Enums.Element.GROUND,
+		"stats": [150, 40, 26, 55, 45, 30, 40], "growth": [18, 2, 2.4, 2.6, 2.0, 1.5, 0.7],
+		"color": Color(0.52, 0.44, 0.34), "speed": 3.3, "radius": 0.42, "height": 2.3, "reward": 2.0},
 }
 
 ## Mini-boss and boss of the Drowned Spire (GDD 08/09). "reward" stacks on the variant reward.

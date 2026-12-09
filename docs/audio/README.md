@@ -74,6 +74,11 @@ godot --headless --path . --script res://tools/export_sfx.gd -- out all # every 
 | `buff_on` | an enemy is Rallied, Fortified or Hastened (gold) | warm rising brassy tone and its octave, a glittering shimmer |
 | `field_place` | an enemy sets down a field | dull thud into the ground, a low whisper spreading out |
 | `field_arm` | a field's circle has filled and it's live | low swell landing in two close rings (a dark wobble), low noise |
+| `war_drum` | a commander gives an order (and each beat of a Volley's count) | skin slap and a deep hollow boom, a lighter second beat, the gourd's seeds rattling |
+| `war_horn` | the Warcaller's rally horn (its 1.2 s tell) | a long rough brass call (five harmonics) that swells and bends up, breath under it |
+| `banner_plant` | a war banner lands and is planted | woody knock into earth, grit, a cloth flap |
+| `banner_break` | you break a war banner | sharp splintering crack, the pole's dry ring, splinters, a late thud as it falls |
+| `flask_smash` | a Torpor sigil or blight flask bursts where it lands | glassy crack, shards tinkling (high rings), a puff of dust |
 | `ui_move` | a menu cursor moves | faint snap + short high glass ring and its fifth |
 | `ui_confirm` | a menu pick | soft knock + two crystal notes a fifth apart |
 | `ui_back` | back out of a page | the same glass stepping down a fourth + a breath of air |

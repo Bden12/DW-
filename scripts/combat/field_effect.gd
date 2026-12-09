@@ -28,6 +28,9 @@ const BUFF_FILL := Color(1.0, 0.78, 0.3)
 const GROUP := &"enemy_fields"
 
 var kind: Enums.Status = Enums.Status.CHILL
+## More statuses it holds alongside `kind` (a war banner: Rallied and Fortified; a Torpor sigil:
+## Numb and a Chill stack a second). Same side as `kind`; the icon shows `kind`.
+var also: Array = []
 var radius: float = 2.5
 var warn: float = 1.0
 var duration: float = 6.0
@@ -37,12 +40,16 @@ var hit_damage: float = 0.0
 var caster: Node
 var phase: Phase = Phase.WARN
 var _t: float = 0.0
-## Combatant instance id -> seconds until its next stack.
+## "<Combatant instance id>:<status>" -> seconds until its next stack.
 var _next_stack := {}
 var _fill: MeshInstance3D
 var _warn_fill: MeshInstance3D
 var _rim: MeshInstance3D
 var _icon: Sprite3D
+## What it lies on when that isn't flat: a field area's heightfield (height_at). In a dungeon the
+## floor is flat and the circle is a plain disc.
+var _area: Node
+var _warn_k := -1.0
 
 
 ## Places a field at `at` (moved beside a same-kind field it would overlap). Returns null if a
@@ -68,8 +75,10 @@ static func place(parent: Node, p_caster: Node, at: Vector3, p_kind: Enums.Statu
 	f.duration = clampf(p_duration, 4.0, 10.0)
 	f.hit_damage = p_hit_damage
 	f.caster = p_caster
+	# Placed before it enters the tree, so it builds its circle on the ground where it lies.
+	var world := Vector3(spot.x, at.y + 0.04, spot.z)
+	f.position = (parent as Node3D).to_local(world) if parent is Node3D else world
 	parent.add_child(f)
-	f.global_position = Vector3(spot.x, at.y + 0.04, spot.z)
 	Sfx.play("field_place", f.global_position + Vector3(0, 0.3, 0), -8.0)
 	return f
 
@@ -125,11 +134,14 @@ func end() -> void:
 
 func _ready() -> void:
 	add_to_group(GROUP)
+	_area = _find_area()
+	if _area:
+		global_position.y = _ground(global_position.x, global_position.z)
 	var buff := is_buff()
 	# The warning: a red circle that fills from the centre, as every enemy telegraph does.
 	add_child(_disc(radius, Color(RIM, 0.22), 0.0))
 	_warn_fill = _disc(radius, Color(RIM.lightened(0.15), 0.55), 0.008)
-	_warn_fill.scale = Vector3(0.01, 1, 0.01)
+	_set_warn(0.01)
 	add_child(_warn_fill)
 	# What it is once armed: dark (bad for you) or gold (good for them), always red-rimmed.
 	_fill = _disc(radius, Color(BUFF_FILL if buff else DEBUFF_FILL, 0.0), 0.012)
@@ -151,7 +163,7 @@ func advance(delta: float, targets: Variant = null) -> void:
 	match phase:
 		Phase.WARN:
 			var k := clampf(_t / warn, 0.01, 1.0)
-			_warn_fill.scale = Vector3(k, 1, k)
+			_set_warn(k)
 			if _t >= warn:
 				phase = Phase.ACTIVE
 				_t = 0.0
@@ -177,25 +189,28 @@ func advance(delta: float, targets: Variant = null) -> void:
 ## stacking status one more stack every STACK_EVERY seconds you stay.
 func _affect(delta: float, targets: Variant) -> void:
 	var group := &"enemies" if is_buff() else &"players"
-	var stacking := int(StatusEffects.cfg(kind).get("stacks", 1)) > 1
 	var list: Array = targets if targets != null else get_tree().get_nodes_in_group(group)
+	var kinds: Array = [kind] + also
 	for n in list:
 		var c := n as Combatant
 		if c == null or c.is_dead() or (c.team == 0) == is_buff():
 			continue   # debuffs work on players only, buffs on enemies only
-		var id := c.get_instance_id()
-		if not covers(c.global_position if c.is_inside_tree() else c.position):
-			_next_stack.erase(id)
-			continue
-		var due: float = _next_stack.get(id, 0.0) - delta
-		if due <= 0.0:
-			c.apply_status(kind, hit_damage, stacking)
-			due = STACK_EVERY
-		elif not c.statuses.has(kind):
-			c.apply_status(kind, hit_damage, false)   # back on after a jolt or Chill turning to Numb
-		else:   # quietly keep it topped up while you stand in it
-			c.statuses.apply(kind, hit_damage, c.stats.get_res(StatusEffects.cfg(kind).get("res", Enums.Element.NEUTRAL)), false)
-		_next_stack[id] = due
+		var inside := covers(c.global_position if c.is_inside_tree() else c.position)
+		for k in kinds:
+			var key := "%d:%d" % [c.get_instance_id(), k]
+			if not inside:
+				_next_stack.erase(key)
+				continue
+			var stacking := int(StatusEffects.cfg(k).get("stacks", 1)) > 1
+			var due: float = _next_stack.get(key, 0.0) - delta
+			if due <= 0.0:
+				c.apply_status(k, hit_damage, stacking)
+				due = STACK_EVERY
+			elif not c.statuses.has(k):
+				c.apply_status(k, hit_damage, false)   # back on after a jolt or Chill turning to Numb
+			else:   # quietly keep it topped up while you stand in it
+				c.statuses.apply(k, hit_damage, c.stats.get_res(StatusEffects.cfg(k).get("res", Enums.Element.NEUTRAL)), false)
+			_next_stack[key] = due
 
 
 func _pulse() -> void:
@@ -221,19 +236,32 @@ func _material(c: Color) -> StandardMaterial3D:
 
 func _disc(r: float, c: Color, y: float) -> MeshInstance3D:
 	var m := MeshInstance3D.new()
-	var cyl := CylinderMesh.new()
-	cyl.top_radius = r
-	cyl.bottom_radius = r
-	cyl.height = 0.02
-	cyl.radial_segments = 48
-	m.mesh = cyl
+	if _area:
+		m.mesh = _ground_disc(r, y)
+	else:
+		var cyl := CylinderMesh.new()
+		cyl.top_radius = r
+		cyl.bottom_radius = r
+		cyl.height = 0.02
+		cyl.radial_segments = 48
+		m.mesh = cyl
+		m.position.y = y
 	m.material_override = _material(c)
-	m.position.y = y
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return m
 
 
-## A flat ring at the edge (the red rim).
+## The warning filling from the centre: a scaled disc on flat floors; on uneven ground the disc
+## is rebuilt at the new size, so it keeps lying on the ground as it grows.
+func _set_warn(k: float) -> void:
+	if _area == null:
+		_warn_fill.scale = Vector3(k, 1, k)
+	elif absf(k - _warn_k) > 0.03 or k >= 1.0:
+		_warn_k = k
+		_warn_fill.mesh = _ground_disc(maxf(radius * k, 0.02), 0.008)
+
+
+## A flat ring at the edge (the red rim), following the ground on uneven terrain.
 func _ring(r: float, w: float, c: Color) -> MeshInstance3D:
 	var m := MeshInstance3D.new()
 	var st := SurfaceTool.new()
@@ -244,17 +272,55 @@ func _ring(r: float, w: float, c: Color) -> MeshInstance3D:
 		var a1 := TAU * (i + 1) / steps
 		var o0 := Vector3(cos(a0), 0, sin(a0))
 		var o1 := Vector3(cos(a1), 0, sin(a1))
-		st.add_vertex(o0 * r)
-		st.add_vertex(o1 * r)
-		st.add_vertex(o1 * (r - w))
-		st.add_vertex(o0 * r)
-		st.add_vertex(o1 * (r - w))
-		st.add_vertex(o0 * (r - w))
+		for v in [o0 * r, o1 * r, o1 * (r - w), o0 * r, o1 * (r - w), o0 * (r - w)]:
+			st.add_vertex(_on_ground(v, 0.02))
 	m.mesh = st.commit()
 	m.material_override = _material(c)
-	m.position.y = 0.02
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return m
+
+
+## A disc as rings of triangles whose points sit `lift` above the ground under them.
+func _ground_disc(r: float, lift: float) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_normal(Vector3.UP)
+	var rings := clampi(int(r * 2.0), 2, 12)
+	var steps := 48
+	for k in rings:
+		var r0 := r * k / rings
+		var r1 := r * (k + 1) / rings
+		for i in steps:
+			var a0 := TAU * i / steps
+			var a1 := TAU * (i + 1) / steps
+			var o0 := Vector3(cos(a0), 0, sin(a0))
+			var o1 := Vector3(cos(a1), 0, sin(a1))
+			for v in [o0 * r1, o1 * r1, o1 * r0, o0 * r1, o1 * r0, o0 * r0]:
+				st.add_vertex(_on_ground(v, lift))
+	return st.commit()
+
+
+## A point given relative to the centre, lifted onto the ground (flat floors: just `lift`).
+func _on_ground(v: Vector3, lift: float) -> Vector3:
+	if _area == null or not is_inside_tree():
+		return Vector3(v.x, lift, v.z)
+	var gx := global_position.x + v.x
+	var gz := global_position.z + v.z
+	return Vector3(v.x, _ground(gx, gz) - global_position.y + lift + 0.03, v.z)
+
+
+## The ground's height (water counts as level 0, as everywhere in the field).
+func _ground(x: float, z: float) -> float:
+	return maxf(float(_area.call("height_at", x, z)), 0.0)
+
+
+func _find_area() -> Node:
+	var n := get_parent()
+	while n != null:
+		if n.has_method("height_at"):
+			return n
+		n = n.get_parent()
+	return null
 
 
 ## The status icon lying in the middle, drawn by the same UiIcon as the HUD row.

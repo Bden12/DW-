@@ -9,6 +9,8 @@ extends Combatant
 ##   Mirebulb     caster: roots at mid range, spits, puffs you off up close; plants burst bulbs
 ##   Stormwing    orbit: circles you in the air, spits bolts; dives through along a line
 ##   Hexlantern   support: hides behind its allies, blinks away, wards them with a barrier
+##   Warcaller    command: leads a squad from behind (orders, Squad), plants a war banner, throws
+##                Torpor sigils and blight flasks, blows a rally horn; a staff string up close
 ## Only a couple may wind up on one player at once (attack tokens); the rest circle and wait.
 ## Variants are bigger, tougher and carry elite traits; Super Elites summon adds.
 ## An affinity (GDD 17 B, `Affinity`) is a second roll: a colour, an element and a status its blows
@@ -84,6 +86,18 @@ var _after_time := 0.4
 var _queued := Callable()         # what a special does when its tell ends
 var _field_on_arrival := false    # an affinity roll or dive leaves its field where it ends
 var _plate: Label3D
+## The squad it fights in (GDD 17 C): its commander's, or (a commander) its own.
+var squad: Squad
+## Pincer order: which side of you it takes (+1 / -1; 0 = not in the pincer).
+var pincer_side := 0.0
+var _pincer_done := false
+var _string: Array = []           # a staff string's blows still to come
+var _blow_gen := 0                # bumped by a stun, so a pending blow never lands
+var _banner_cd := 0.0
+var _throw_turn := 0              # the commander's throws take turns: sigil, flask
+var _order_mark: Sprite3D
+## Its body's height (marks and icons go above it).
+var body_top := 1.7
 
 
 ## kind is a key in SliceContent.ENEMIES. seed 0 = random.
@@ -131,12 +145,14 @@ func setup(p_kind: String, p_level: int, p_variant: Enums.Variant, seed_value: i
 		shield = max_hp * EliteTraits.SHIELD_HP_SHARE
 	var col: Color = d.color if variant == Enums.Variant.NORMAL else d.color.lerp(VARIANT_COLORS[variant], 0.65)
 	col = Affinity.tint(affinity, col)
-	build_body(col, d.radius, 1.2 + d.radius)
+	var tall: float = d.get("height", 1.2 + d.radius)
+	body_top = tall
+	build_body(col, d.radius, tall)
 	var model_id := ModelLibrary.id_for(kind)
 	if ModelLibrary.has_recipe(model_id) or ModelLibrary.override_path(model_id) != "":
 		var mdl := ModelLibrary.build(model_id, col, element)
 		Affinity.dress_model(affinity, mdl)
-		attach_model(mdl, 1.2 + d.radius)
+		attach_model(mdl, tall)
 	if role == "ranged":
 		body_mesh.position.y += 0.9   # flyer: hovers above its shadow
 	scale = Vector3.ONE * Tuning.VARIANT_SIZE[variant]
@@ -146,6 +162,9 @@ func setup(p_kind: String, p_level: int, p_variant: Enums.Variant, seed_value: i
 	_attack_cd = rng.randf_range(0.8, 2.0)
 	_bolt_cd = rng.randf_range(0.8, 2.0)
 	_orbit_sign = 1.0 if rng.randf() < 0.5 else -1.0
+	if role == "commander":
+		squad = Squad.new(self)
+		_banner_cd = 2.0
 	_build_markers()
 
 
@@ -165,7 +184,7 @@ func display_name() -> String:
 
 
 func _build_markers() -> void:
-	if variant >= Enums.Variant.ELITE or affinity != Affinity.Kind.NONE:
+	if variant >= Enums.Variant.ELITE or affinity != Affinity.Kind.NONE or role == "commander":
 		_plate = Label3D.new()
 		_plate.text = display_name()
 		if not traits.is_empty():
@@ -177,11 +196,13 @@ func _build_markers() -> void:
 		_plate.outline_modulate = Color(0.02, 0.04, 0.07, 0.9)
 		_plate.pixel_size = 0.0062   # same modest size as place names (GDD 16)
 		_plate.alpha_cut = Label3D.ALPHA_CUT_DISCARD
-		_plate.position.y = 2.6 + (0.9 if role == "ranged" else 0.0)
+		_plate.position.y = maxf(2.6, float(SliceContent.enemy_data(kind).get("height", 0.0)) + 0.9) \
+			+ (0.9 if role == "ranged" else 0.0)
 		add_child(_plate)
 		_plate.scale = Vector3.ONE / scale.x   # constant on-screen size
 		_plate.modulate = VARIANT_COLORS[variant].lightened(0.35) if variant >= Enums.Variant.ELITE \
-			else Affinity.data(affinity).rim.lightened(0.3)
+			else Affinity.data(affinity).rim.lightened(0.3) if affinity != Affinity.Kind.NONE \
+			else Color(1.0, 0.78, 0.55)
 		if affinity != Affinity.Kind.NONE:
 			_plate_icon()
 	if affinity != Affinity.Kind.NONE:
@@ -325,7 +346,7 @@ func _refresh_marks(buffs: Array) -> void:
 		add_child(_marks)
 	for c in _marks.get_children():
 		c.queue_free()
-	_marks.position.y = 2.15 + body_mesh.position.y
+	_marks.position.y = maxf(2.15, body_top + 0.35) + body_mesh.position.y
 	_marks.scale = Vector3.ONE / maxf(scale.x, 0.1)
 	for i in buffs.size():
 		var vp := SubViewport.new()
@@ -436,6 +457,9 @@ func _on_barrier_broken() -> void:
 
 func _on_died() -> void:
 	EnemyProfiles.drop_token(self)
+	if squad and role == "commander":
+		popup_text("The squad breaks!", Color(1.0, 0.85, 0.4))
+		squad.break_squad(get_parent())
 	if has_trait(EliteTraits.Trait.VOLATILE) and is_inside_tree():
 		_volatile_blast()
 	leave_corpse()
@@ -475,6 +499,10 @@ func _physics_process(delta: float) -> void:
 		return
 	if _home == Vector3.INF:
 		_home = global_position
+	if role == "commander" and squad:
+		squad.muster(get_tree(), delta)
+		if not _dormant():
+			squad.tick(delta)
 	if _returning:
 		_return_home(delta)
 		move_and_slide()
@@ -493,6 +521,7 @@ func _physics_process(delta: float) -> void:
 	to.y = 0.0
 	var dist := to.length()
 	_special_cd -= delta
+	_banner_cd -= delta
 	_attack_cd -= delta
 	_bolt_cd -= delta
 	_puff_cd -= delta
@@ -500,8 +529,12 @@ func _physics_process(delta: float) -> void:
 	_timer -= delta
 	match _state:
 		State.MOVE:
+			if role == "commander" and _command(dist):
+				pass
+			elif squad and role != "commander" and squad.order != "" and _follow_order(to, dist, delta):
+				pass
 			# The telegraph budget: only a couple of specials wind up on one player at once.
-			if _special_cd <= 0.0 and dist < _special_range() and dist >= profile.special_range[0] \
+			elif _special_cd <= 0.0 and dist < _special_range() and dist >= profile.special_range[0] \
 					and _special_ready(to) and _token("special"):
 				_start_special()
 			else:
@@ -513,9 +546,14 @@ func _physics_process(delta: float) -> void:
 				_melee()
 		State.RECOVER, State.DAZED:
 			_stop()
+			if _state == State.RECOVER and not _string.is_empty():
+				face(to, delta, _turn() * 0.3)
 			if _timer <= 0.0:
-				_state = State.MOVE
-				EnemyProfiles.drop_token(self)
+				if _state == State.RECOVER and not _string.is_empty():
+					_next_blow()
+				else:
+					_state = State.MOVE
+					EnemyProfiles.drop_token(self)
 		State.SPECIAL:
 			_stop()
 			if _timer <= 0.0:
@@ -542,6 +580,7 @@ func _pattern(to: Vector3, dist: float, delta: float) -> void:
 		"caster": _pattern_caster(to, dist, delta)
 		"orbit": _pattern_orbit(to, dist, delta)
 		"support": _pattern_support(to, dist, delta)
+		"command": _pattern_command(to, dist, delta)
 
 
 ## How close it has to be to start a blow (bigger variants reach further).
@@ -743,6 +782,10 @@ func make_sentry(wander: float = 0.0, range_mult: float = 1.0) -> void:
 
 ## Too far from home: stop, walk back and heal up, and go back to watching.
 func _give_up() -> void:
+	if role == "commander" and squad:   # a commander that leashes takes its squad with it
+		for e in squad.members():
+			if e.can_leash and not e._returning and not e._dormant():
+				e._give_up()
 	_returning = true
 	_hp_at_give_up = hp
 	_home_best = INF
@@ -900,6 +943,19 @@ func _special_ready(to: Vector3) -> bool:
 	return true
 
 
+## The room an ambush enemy belongs to (&"" in the field).
+func room_group() -> StringName:
+	for g in get_groups():
+		if String(g).begins_with("room_"):
+			return g
+	return &""
+
+
+## Fights from range (casters, flyers, supports): the shooters of a squad.
+func is_shooter() -> bool:
+	return role in ["ranged", "caster", "support"]
+
+
 ## A hit on a player. `guardable`: a raised shield blocks it (blows and shots; the telegraphed
 ## specials go through a guard, and only a parry or stepping out stops them).
 func _deal(target_c: Combatant, expected: float, can_block: bool, guardable: bool = can_block) -> void:
@@ -935,6 +991,10 @@ func _melee() -> void:
 		return
 	var to := target.global_position - global_position
 	to.y = 0.0
+	if profile.has("string"):
+		_string = (profile.string as Array).duplicate()
+		_next_blow()
+		return
 	animate(EnemyMoves.basic(kind, "strike", "strike"), 0.4)
 	Sfx.play("whoosh", global_position + Vector3(0, 1, 0), -13.0, 0.8 * size_pitch())
 	if to.length() <= _reach() + target.hit_radius() and _facing_angle(to) < 70.0:
@@ -1000,6 +1060,7 @@ func _start_special() -> void:
 		"bulbs": _bulbs(tell)
 		"dive": _dive(tell)
 		"ward": _ward(tell)
+		"command": _command_special(tell)
 		_:
 			_timer = 0.5
 
@@ -1162,10 +1223,12 @@ func can_be_stunned() -> bool:
 
 
 ## Parried: it reels, open to punishment, and whatever it was about to do is dropped.
-func stun(seconds: float) -> void:
+func stun(seconds: float, say: String = "Stunned!") -> void:
 	if is_dead():
 		return
 	_stun_guard = seconds + Tuning.STUN_GUARD
+	_string.clear()
+	_blow_gen += 1
 	_queued = Callable()
 	_travel = {}
 	_field_on_arrival = false
@@ -1174,7 +1237,7 @@ func stun(seconds: float) -> void:
 	_stop()
 	EnemyProfiles.drop_token(self)
 	animate("stunned", seconds)
-	popup_text("Stunned!", Color(1.0, 0.95, 0.6))
+	popup_text(say, Color(1.0, 0.95, 0.6))
 	_stars(seconds)
 
 
@@ -1233,3 +1296,359 @@ func _on_ward_landed(center: Vector3, radius: float) -> void:
 		if ally and not ally.is_dead() and AttackTelegraph.point_in_circle(ally.global_position, center, radius):
 			ally.barrier = maxf(ally.barrier, ally.max_hp * 0.25)
 			ally.popup_text("Warded", Color(0.6, 0.6, 1.0))
+
+
+# --- Commanders and squads (GDD 17 C) -----------------------------------------------------
+
+## A staff string's next blow: it plays, lands on its contact frame (unless a parry cut the
+## string), and the last one leaves the recovery to punish.
+func _next_blow() -> void:
+	var i: int = (profile.string as Array).size() - _string.size()
+	var action: String = _string.pop_front()
+	var len: float = float(profile.string_time[i]) * _recover_mult() if i > 0 else float(profile.string_time[i])
+	_state = State.RECOVER
+	_timer = len + (float(profile.recover) * _recover_mult() if _string.is_empty() else 0.0)
+	animate(action, len)
+	Sfx.play("whoosh", global_position + Vector3(0, 1.2, 0), -11.0, 0.7 * size_pitch())
+	var gen := _blow_gen
+	var hit := func():
+		if gen != _blow_gen or is_dead() or not is_instance_valid(target) or _state == State.DAZED:
+			return
+		var to := target.global_position - global_position
+		to.y = 0.0
+		var reach := _reach() + (0.5 if action == "wc_thrust" else 0.0)
+		var arc := 40.0 if action == "wc_thrust" else 80.0
+		if to.length() <= reach + target.hit_radius() and _facing_angle(to) < arc:
+			_deal(target, DamageCalc.physical(0.0, stats.strength * dmg_mult * (1.2 if action == "wc_thrust" else 0.9),
+				0.0, 1.0, target.stats.defense, target.stats.get_res(element)), true)
+	var delay := CreatureModel.contact_time(action, len)
+	if is_inside_tree() and delay > 0.0:
+		get_tree().create_timer(delay, false).timeout.connect(hit)
+	else:
+		hit.call()
+
+
+## The commander's own turn, before its special and pattern: the rally horn when it's hurt, an
+## order when one is due. True if it started one.
+func _command(dist: float) -> bool:
+	if squad == null:
+		return false
+	if not squad.horned and hp < max_hp * float(profile.horn_hp):
+		_horn()
+		return true
+	if squad.wants_order() and dist < 18.0:
+		_give_order()
+		return true
+	return false
+
+
+## Keeps 5–8 m behind its squad's middle, seen from you; steps in to fight once you reach it
+## (or when it's on its own).
+func _pattern_command(to: Vector3, dist: float, delta: float) -> void:
+	face(to, delta, _turn())
+	var mid := squad.middle() if squad else Vector3.INF
+	if mid == Vector3.INF or dist < float(profile.engage):
+		if dist < _reach() and _facing_angle(to) < 45.0 and _token("melee"):
+			_begin_windup()
+		elif dist > _reach() * 0.8:
+			_move_dir(to.normalized(), 1.0)
+		else:
+			_stop()
+		return
+	var go := Squad.rear_spot(mid, target.global_position, float(profile.behind)) - global_position
+	go.y = 0.0
+	if go.length() > 0.8:
+		_move_dir(go.normalized(), 1.0)
+	else:
+		_stop()
+
+
+## The order gesture: staff raised high (held tell), then the drum and the call; the order's icon
+## goes up over every squad member.
+func _give_order() -> void:
+	var name := Squad.choose_order(squad.situation(target))
+	var tell := float(profile.order_tell) * _tell_mult()
+	_state = State.SPECIAL
+	_timer = tell
+	animate("wc_order", tell + 0.2)
+	_queued = func():
+		if squad == null or squad.broken:
+			_state = State.MOVE
+			return
+		Sfx.play("war_drum", global_position + Vector3(0, 1.0, 0), 0.0)
+		popup_text(Squad.SAY[name], Color(1.0, 0.6, 0.4))
+		squad.start_order(name, target)
+		set_order_mark(name)
+		_state = State.RECOVER
+		_timer = 0.3
+
+
+## Below horn_hp, once: a long, plain horn blast (the tell), then the squad and the commander
+## heal 15% and the squad is Rallied. (The reinforcement wave it calls comes with emergence,
+## step 36.)
+func _horn() -> void:
+	squad.horned = true
+	var tell := float(profile.horn_time) * _tell_mult()
+	_state = State.SPECIAL
+	_timer = tell
+	animate("wc_horn", tell + 0.25)
+	Sfx.play("war_horn", global_position + Vector3(0, 1.6, 0), 2.0)
+	popup_text("Rally horn!", Color(1.0, 0.6, 0.4))
+	_queued = func():
+		for e in [self] + (squad.members() if squad else []):
+			e.hp = minf(e.hp + e.max_hp * Tuning.HORN_HEAL, e.max_hp)
+			if e != self:
+				e.apply_status(Enums.Status.RALLIED)
+		_state = State.RECOVER
+		_timer = 0.4 * _recover_mult()
+
+
+## The commander's special: a war banner among its squad when it has none standing, otherwise a
+## Torpor sigil and a blight flask by turns, thrown at you.
+func _command_special(_tell: float) -> void:
+	var standing: Variant = squad.banner.get_ref() if squad else null
+	var mid := squad.middle() if squad else Vector3.INF
+	if _banner_cd <= 0.0 and mid != Vector3.INF and (standing == null or not is_instance_valid(standing) or standing.is_broken):
+		_banner_cd = float(profile.banner_cd)
+		var at := mid
+		if at.distance_to(global_position) > 8.0:
+			at = global_position + (at - global_position).normalized() * 8.0
+		_throw(at, "banner")
+		return
+	_throw_turn += 1
+	_throw(target.global_position, "sigil" if _throw_turn % 2 == 1 else "flask")
+
+
+## Throws something off-hand (the throw is the first tell; the field's red circle filling is the
+## second): it arcs to `at`, and lands as its field.
+func _throw(at: Vector3, what: String) -> void:
+	var len := float(profile.throw_time) * _tell_mult()
+	var flight := float(profile.flight)
+	_state = State.SPECIAL
+	_timer = len + flight
+	animate("wc_throw", len)
+	var at_flat := Vector3(at.x, global_position.y, at.z)
+	var gen := _blow_gen
+	var go := func():
+		if gen != _blow_gen or is_dead() or not is_inside_tree():
+			return
+		Sfx.play("whoosh", global_position + Vector3(0, 1.4, 0), -10.0, 1.3)
+		var ball := _thrown_look(what)
+		get_parent().add_child(ball)
+		var from := global_position + Vector3(0, 1.8 * scale.y, 0)
+		ball.global_position = from
+		var tw := ball.create_tween()
+		tw.tween_method(func(k: float):
+			if is_instance_valid(ball):
+				ball.global_position = from.lerp(at_flat + Vector3(0, 0.2, 0), k) + Vector3(0, sin(k * PI) * 2.2, 0),
+			0.0, 1.0, flight)
+		tw.tween_callback(func():
+			ball.queue_free()
+			_thrown_landed(at_flat, what))
+	var delay := CreatureModel.contact_time("wc_throw", len)
+	get_tree().create_timer(maxf(delay, 0.01), false).timeout.connect(go)
+
+
+func _thrown_look(what: String) -> MeshInstance3D:
+	var m := MeshInstance3D.new()
+	var sp := SphereMesh.new()
+	sp.radius = 0.16 if what != "banner" else 0.22
+	sp.height = sp.radius * 2.0
+	m.mesh = sp
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(1.0, 0.78, 0.3) if what == "banner" else Color(0.85, 0.18, 0.12)
+	mat.emission_enabled = true
+	mat.emission = mat.albedo_color
+	mat.emission_energy_multiplier = 1.2
+	m.material_override = mat
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return m
+
+
+func _thrown_landed(at: Vector3, what: String) -> void:
+	if not is_inside_tree() or is_dead():
+		return
+	var parent := get_parent()
+	match what:
+		"banner":
+			var f := FieldEffect.place(parent, self, at, Enums.Status.RALLIED, float(profile.banner_radius),
+				1.0, float(profile.banner_time))
+			if f:
+				f.also = [Enums.Status.FORTIFIED]
+				var b := WarBanner.plant(f, variant >= Enums.Variant.ELITE)
+				if squad:
+					squad.banner = weakref(b)
+		"sigil":
+			Sfx.play("flask_smash", at + Vector3(0, 0.3, 0), -4.0, 0.8)
+			var f := FieldEffect.place(parent, self, at, Enums.Status.NUMB, float(profile.sigil_radius) * scale.x,
+				1.0, float(profile.sigil_time))
+			if f:
+				f.also = [Enums.Status.CHILL]
+		"flask":
+			Sfx.play("flask_smash", at + Vector3(0, 0.3, 0), -4.0)
+			var kind := Enums.Status.WEAKEN
+			if affinity != Affinity.Kind.NONE:
+				kind = Affinity.data(affinity).field
+			FieldEffect.place(parent, self, at, kind, float(profile.flask_radius) * scale.x, 1.0,
+				float(profile.flask_time), stats.strength * dmg_mult * Affinity.ON_HIT_DOT)
+
+
+## The order's icon over its head (red-orange: it is aimed at you), above any buff marks.
+func set_order_mark(order_name: String) -> void:
+	if _order_mark and is_instance_valid(_order_mark):
+		_order_mark.queue_free()
+		_order_mark = null
+	if order_name == "" or not is_inside_tree() or body_mesh == null:
+		return
+	var vp := SubViewport.new()
+	vp.size = Vector2i(64, 64)
+	vp.transparent_bg = true
+	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+	vp.add_child(UiIcon.make("ord_" + order_name, ORDER_COLOR, 64.0, 0, false))
+	var sp := Sprite3D.new()
+	sp.name = "OrderMark"
+	sp.add_child(vp)
+	sp.texture = vp.get_texture()
+	sp.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	sp.pixel_size = 0.5 / 64.0
+	sp.no_depth_test = true
+	sp.render_priority = 2
+	sp.shaded = false
+	sp.transparent = true
+	sp.position.y = maxf(2.65, body_top + 0.85) + body_mesh.position.y
+	sp.scale = Vector3.ONE / maxf(scale.x, 0.1)
+	add_child(sp)
+	_order_mark = sp
+
+
+const ORDER_COLOR := Color(1.0, 0.5, 0.32)
+
+
+## What a squad member does under its commander's order. False: it fights as it always does.
+func _follow_order(to: Vector3, dist: float, delta: float) -> bool:
+	var p := target.global_position
+	match squad.order:
+		"surround":
+			if is_shooter():
+				return false
+			var ms: Array = squad.members().filter(func(e): return not e.is_shooter())
+			# Skirmishers take the first slots, which start at your back.
+			ms.sort_custom(func(a, b): return int(a.profile.pattern == "skirmish") > int(b.profile.pattern == "skirmish"))
+			var back := -target.forward()
+			back.y = 0.0
+			var spot := Squad.ring_slot(p, back.normalized() if back.length() > 0.1 else Vector3(0, 0, 1),
+				ms.find(self), ms.size(), squad.elapsed())
+			if squad.elapsed() >= Squad.RING_CLOSE:
+				return false   # the ring has closed: attack
+			return _go_to(spot, to, delta, 1.1)
+		"shield_wall":
+			var c := squad.commander()
+			if c == null:
+				return false
+			var toward := p - c.global_position
+			toward.y = 0.0
+			toward = toward.normalized() if toward.length() > 0.1 else Vector3(0, 0, -1)
+			var side := toward.cross(Vector3.UP)
+			if profile.pattern == "brute":
+				if dist < _reach() + 0.3:
+					return false
+				var brutes: Array = squad.members().filter(func(e): return e.profile.pattern == "brute")
+				var i := brutes.find(self)
+				var spot := c.global_position + toward * 2.5 + side * (i - (brutes.size() - 1) * 0.5) * 1.8
+				return _go_to(spot, to, delta, 1.0)
+			if is_shooter():
+				var shooters: Array = squad.members().filter(func(e): return e.is_shooter())
+				var i := shooters.find(self)
+				var spot := c.global_position - toward * 1.5 + side * (i - (shooters.size() - 1) * 0.5) * 2.0
+				_go_to(spot, to, delta, 1.0)
+				_try_bolt(dist)
+				return true
+			return false
+		"pincer":
+			if pincer_side == 0.0 or _pincer_done:
+				return false
+			var line := (global_position - p)
+			line.y = 0.0
+			var side := (squad.commander().global_position - p if squad.commander() else line)
+			side.y = 0.0
+			var perp := side.normalized().cross(Vector3.UP) if side.length() > 0.1 else Vector3.RIGHT
+			var spot := p + perp * pincer_side * Squad.PINCER_RING
+			if squad.pincer_go:
+				_pincer_strike()
+				return true
+			if _go_to(spot, to, delta, 1.2) == false or global_position.distance_to(spot) < 1.0:
+				squad.arrived(self)
+			return true
+		"volley":
+			return false
+		"hold":
+			var a := squad.anchor()
+			if a == Vector3.INF or dist < 3.5:
+				return false
+			var ms := squad.members()
+			var ang := TAU * ms.find(self) / maxf(ms.size(), 1)
+			return _go_to(a + Vector3(cos(ang), 0, sin(ang)) * 1.8, to, delta, 1.0)
+	return false
+
+
+## Walks to `spot` facing you. False once it's there (it holds still and waits).
+func _go_to(spot: Vector3, to: Vector3, delta: float, speed: float) -> bool:
+	face(to, delta, _turn())
+	var go := spot - global_position
+	go.y = 0.0
+	if go.length() > 0.7:
+		_move_dir(go.normalized(), speed)
+		return true
+	_stop()
+	return false
+
+
+## The pincer's shared beat: both tells at once (held), then both lunge in. A parry on one stuns it.
+func _pincer_strike() -> void:
+	_pincer_done = true
+	var tell := 0.6 * _tell_mult()
+	_state = State.SPECIAL
+	_timer = tell
+	animate(EnemyMoves.basic(kind, "windup", "windup"), tell + 0.1)
+	var at := target.global_position
+	AttackTelegraph.line(get_parent(), global_position, (at - global_position).normalized(),
+		global_position.distance_to(at) + 0.8, 1.2, tell)
+	_queued = func():
+		var to := at - global_position
+		to.y = 0.0
+		var len := to.length() + 0.8
+		_begin_travel(to.normalized() if to.length() > 0.01 else forward(), len, len / 0.3,
+			EnemyMoves.basic(kind, "strike", "strike"), 0.9,
+			func(pc: Combatant): _deal(pc, DamageCalc.physical(0.0, stats.strength * dmg_mult, 0.0, 1.0,
+				pc.stats.defense, pc.stats.get_res(element)), true),
+			State.RECOVER, float(profile.get("recover", 0.6)) * _recover_mult())
+
+
+## Volley: the drum beats the count over the commander.
+func volley_beat(n: int) -> void:
+	popup_text(str(n), ORDER_COLOR)
+	Sfx.play("war_drum", global_position + Vector3(0, 1.0, 0), -4.0, 1.15)
+
+
+## Volley: a shooter fires on the beat (an order, so no ranged slot needed).
+func volley_shot() -> void:
+	if _state != State.MOVE or not is_instance_valid(target) or not _clear_line(target):
+		return
+	var shot := EnemyMoves.basic(kind, "shot", "shoot")
+	animate(shot, 0.5)
+	var delay := CreatureModel.contact_time(shot, 0.5)
+	if is_inside_tree() and delay > 0.0:
+		get_tree().create_timer(delay, false).timeout.connect(_fire_bolt)
+	else:
+		_fire_bolt()
+
+
+## Broken (its commander fell): it staggers, then fights on its own. A skirmisher may flee home.
+func broken(seconds: float) -> void:
+	set_order_mark("")
+	pincer_side = 0.0
+	stun(seconds, "Broken!")
+	_stun_guard = seconds   # a fresh stun can land as soon as it comes round
+	if profile.pattern == "skirmish" and can_leash and rng.randf() < 0.5:
+		_returning = false
+		get_tree().create_timer(seconds, false).timeout.connect(func(): if not is_dead(): _give_up())

@@ -114,6 +114,40 @@ const KEYS := {
 		[0.35, {"arm": -1.5, "off": -1.5, "arm_yaw": -1.3, "sq": -0.15, "stance": 0.45, "lean": 0.1, "head": -0.1}, "io"],
 		[1.0, {"arm": -1.55, "off": -1.55, "arm_yaw": -1.35, "sq": -0.17, "stance": 0.47, "lean": 0.12, "head": -0.12}, "io"]],
 
+	# --- Warcaller: staff drawn back across the body (the string's one tell), a sweep, a sweep
+	# back and a driving thrust; the staff thrust high to give an order (held); a wind-up throw
+	# with the off hand; the drum-gourd horn raised to the lips, head thrown back (held).
+	"wc_ready": [
+		[0.35, {"twist": -0.55, "arm": -0.9, "arm_yaw": -1.1, "lean": -0.12, "sq": -0.14, "stance": 0.3, "head": -0.1}, "io"],
+		[1.0, {"twist": -0.6, "arm": -0.95, "arm_yaw": -1.2, "lean": -0.14, "sq": -0.16, "stance": 0.32, "head": -0.12}, "io"]],
+	"wc_sweep": [
+		[0.3, {"twist": 0.75, "arm": -0.7, "arm_yaw": 1.1, "lean": 0.18, "lunge": 0.18, "sq": 0.12, "stance": 0.35}, "out"],
+		[0.6, {"twist": 0.9, "arm": -0.6, "arm_yaw": 1.4, "lean": 0.14, "lunge": 0.15, "stance": 0.3}, "out"],
+		[1.0, {"twist": 0.45, "arm": -0.7, "arm_yaw": 1.0, "lean": 0.06, "stance": 0.25}, "io"]],
+	"wc_sweep2": [
+		[0.3, {"twist": -0.75, "arm": -0.7, "arm_yaw": -1.1, "lean": 0.18, "lunge": 0.2, "sq": 0.12, "stance": 0.35}, "out"],
+		[0.6, {"twist": -0.9, "arm": -0.6, "arm_yaw": -1.3, "lean": 0.14, "lunge": 0.16, "stance": 0.3}, "out"],
+		[1.0, {"twist": -0.2, "arm": -0.7, "lean": -0.08, "lunge": -0.06, "sq": -0.12, "stance": 0.3}, "io"]],
+	"wc_thrust": [
+		[0.2, {"lean": -0.18, "lunge": -0.12, "arm": -0.6, "sq": -0.15, "twist": 0.2}, "in"],
+		[0.35, {"lean": 0.28, "lunge": 0.32, "arm": -1.45, "sq": 0.18, "twist": -0.1, "stance": 0.4}, "out"],
+		[0.6, {"lean": 0.24, "lunge": 0.3, "arm": -1.4, "sq": 0.08, "stance": 0.4}, "out"],
+		[1.0, {}, "io"]],
+	# The staff runs along the arm (no wrist), so raising the arm overhead would turn it upside
+	# down: for an order the arm swings back and the banner tips forward over its head, at you,
+	# while the off hand strikes the drum-gourd.
+	"wc_order": [
+		[0.35, {"arm": 0.55, "rise": 0.1, "head": -0.32, "lean": -0.16, "sq": 0.14, "off": 0.35, "stance": 0.25, "twist": 0.12}, "io"],
+		[1.0, {"arm": 0.6, "rise": 0.12, "head": -0.36, "lean": -0.18, "sq": 0.16, "off": 0.4, "stance": 0.27, "twist": 0.14}, "io"]],
+	"wc_throw": [
+		[0.4, {"off": 0.9, "off_yaw": 0.6, "twist": 0.5, "lean": -0.22, "sq": -0.12, "stance": 0.3}, "in"],
+		[0.55, {"off": -2.2, "off_yaw": -0.3, "twist": -0.45, "lean": 0.24, "lunge": 0.18, "sq": 0.12, "stance": 0.35}, "out"],
+		[0.75, {"off": -1.6, "twist": -0.5, "lean": 0.2, "lunge": 0.15, "stance": 0.3}, "out"],
+		[1.0, {}, "io"]],
+	"wc_horn": [
+		[0.35, {"off": -1.75, "off_yaw": -0.9, "head": -0.45, "lean": -0.3, "rise": 0.08, "sq": 0.14, "arm": 0.3}, "io"],
+		[1.0, {"off": -1.8, "off_yaw": -0.95, "head": -0.5, "lean": -0.34, "rise": 0.1, "sq": 0.17, "arm": 0.35}, "io"]],
+
 	# --- Spire Leviathan: the tail sweep is a whole-body heave from one side to the other.
 	"lev_sweep": [
 		[0.35, {"twist": -0.9, "lean": -0.2, "sq": -0.1, "head": -0.3, "roll": -0.15}, "io"],
@@ -123,9 +157,10 @@ const KEYS := {
 }
 
 const CONTACT := {"gh_bite": 0.25, "gh_leap": 0.85, "rc_jab": 0.2, "mb_spit": 0.5, "mb_puff": 0.8,
-	"mb_plant": 0.6, "sw_spit": 0.45, "hx_bolt": 0.5, "hx_ward": 0.85, "lev_sweep": 0.55}
+	"mb_plant": 0.6, "sw_spit": 0.45, "hx_bolt": 0.5, "hx_ward": 0.85, "lev_sweep": 0.55,
+	"wc_sweep": 0.3, "wc_sweep2": 0.3, "wc_thrust": 0.35, "wc_throw": 0.55}
 
-const HOLDS := ["gh_coil", "rc_lower", "rc_curl", "sw_rear", "sg_shield", "sg_brace"]
+const HOLDS := ["gh_coil", "rc_lower", "rc_curl", "sw_rear", "sg_shield", "sg_brace", "wc_ready", "wc_order", "wc_horn"]
 
 ## Each kind's basic wind-up (held) and blow, and its ranged shot.
 const BASIC := {
@@ -135,6 +170,7 @@ const BASIC := {
 	"Stormwing": {"shot": "sw_spit"},
 	"Hexlantern": {"shot": "hx_bolt"},
 	"Sluiceguard": {"windup": "windup", "strike": "strike"},
+	"Warcaller": {"windup": "wc_ready", "strike": "wc_sweep"},
 }
 
 

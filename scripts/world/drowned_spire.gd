@@ -264,8 +264,10 @@ func _build() -> void:
 
 	var c3 := _ambush("C", &"c", [
 		# Balance pass (step 9): trimmed from 15 to 12 enemies; it was the run's damage spike.
-		[{"kind": "Gristlehop", "count": 2}, {"kind": "Stormwing", "count": 2}],
-		[{"kind": "Rustcarapace", "count": 2}, {"kind": "Hexlantern", "count": 1}, {"kind": "Mirebulb", "count": 1}],
+		# Step 35: the first wave is a warband (GDD 17 G): a Warcaller leads it from the back.
+		[{"kind": "Warcaller", "count": 1, "variant": Enums.Variant.NORMAL}, {"kind": "Gristlehop", "count": 2},
+			{"kind": "Rustcarapace", "count": 1}, {"kind": "Stormwing", "count": 1}],
+		[{"kind": "Rustcarapace", "count": 1}, {"kind": "Hexlantern", "count": 1}, {"kind": "Mirebulb", "count": 1}],
 		[{"kind": "Rustcarapace", "count": 1, "variant": Enums.Variant.ELITE},
 			{"kind": "Stormwing", "count": 1}, {"kind": "Gristlehop", "count": 2}],
 	])
@@ -593,7 +595,7 @@ func _hard_mix(waves: Array) -> Array:
 	var out: Array = []
 	for w in waves:
 		var copy: Array = w.duplicate()
-		if not copy.any(func(e): return e.kind in ["Sluiceguard", "Spire Leviathan"]):
+		if not copy.any(func(e): return e.kind in ["Sluiceguard", "Spire Leviathan"]):   # a warband's extra joins its squad
 			copy.append({"kind": HARD_EXTRAS[_extra_index % HARD_EXTRAS.size()], "count": 1})
 			_extra_index += 1
 		out.append(copy)

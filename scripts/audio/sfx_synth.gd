@@ -26,6 +26,9 @@ const SOUNDS := {
 	# A sound of its own for each debuff as a stack takes hold, a cleanse, an enemy buffed.
 	"status_poison": 0.4, "status_chill": 0.45, "status_shock": 0.3, "status_numb": 0.5,
 	"status_weaken": 0.45, "status_exposed": 0.35, "cleanse": 0.6, "buff_on": 0.55,
+	# The commander (GDD 17 C): an order's drum sting, the rally horn, a banner planted and
+	# broken, a thrown sigil or flask smashing.
+	"war_drum": 0.7, "war_horn": 1.5, "banner_plant": 0.5, "banner_break": 0.75, "flask_smash": 0.45,
 }
 ## Surfaces footsteps know (step_<surface>).
 const SURFACES := ["grass", "dirt", "stone", "wood", "sand", "water", "metal"]
@@ -245,6 +248,48 @@ static func render(name: String, variant: int = 0) -> PackedFloat32Array:
 			_noise_band(buf, rng, 0.0, j.call(0.16), 400.0, 2600.0, 0.55)
 			for k in 3:
 				_chirp(buf, rng.randf_range(0.01, 0.09), rng.randf_range(500.0, 900.0), rng.randf_range(1100.0, 1700.0), 0.035, 0.18)
+		"war_drum":
+			# An order: two beats on the drum-gourd (a hard one, then a lighter answer), skin
+			# slap over a deep hollow boom, and the gourd's seeds rattling after.
+			var second: float = j.call(0.2, 0.1)
+			_transient(buf, rng, j.call(0.004), 1500.0, 0.7)
+			_thump_at(buf, 0.0, j.call(95.0), j.call(52.0), j.call(0.2), 1.0)
+			_noise_band(buf, rng, 0.0, j.call(0.06), 200.0, 1400.0, 0.35)
+			_thump_at(buf, second, j.call(110.0), j.call(60.0), j.call(0.16), 0.7)
+			_noise_band(buf, rng, second, j.call(0.05), 200.0, 1400.0, 0.25)
+			_grains(buf, rng, second + 0.05, j.call(0.3), 22, j.call(3500.0), 0.18)
+		"war_horn":
+			# The rally horn: a long, rough brass call that swells, bends up a little and holds,
+			# with breath under it. Low and plain so it carries over a fight.
+			var f: float = j.call(98.0, 0.05)
+			var len: float = j.call(1.3, 0.04)
+			for h in [[1.0, 0.7], [2.0, 0.45], [3.0, 0.3], [4.0, 0.16], [5.0, 0.08]]:
+				_swell(buf, 0.0, len, j.call(0.3, 0.15), f * h[0] * 0.94, f * h[0] * 1.03, 0.4, h[1])
+			_sweep_air(buf, rng, 0.0, len, j.call(500.0), j.call(1200.0), 0.12)
+			_noise_band(buf, rng, len * 0.85, 0.2, 0.0, 400.0, 0.08)
+		"banner_plant":
+			# A banner pole driven into the ground: a woody knock into earth, grit, a cloth flap.
+			_transient(buf, rng, j.call(0.004), 1600.0, 0.6)
+			_thump(buf, j.call(150.0), j.call(60.0), j.call(0.1), 0.9)
+			_modal(buf, j.call(420.0, 0.06), [1.0, 2.7, 4.1], [0.05, 0.03, 0.02], [0.3, 0.15, 0.08])
+			_grains(buf, rng, 0.01, j.call(0.18), 16, 1400.0, 0.3)
+			_sweep_air(buf, rng, 0.12, j.call(0.3), j.call(700.0), j.call(1800.0), 0.12)
+		"banner_break":
+			# The banner snapping: a sharp splintering crack, the pole's dry ring, splinters
+			# falling and a dull thud as it goes over.
+			_transient(buf, rng, j.call(0.006), 2600.0, 1.0)
+			_modal(buf, j.call(310.0, 0.07), [1.0, 2.4, 3.9, 5.6], [0.08, 0.05, 0.03, 0.02], [0.4, 0.25, 0.15, 0.1])
+			_noise_band(buf, rng, 0.0, j.call(0.08), 900.0, 4200.0, 0.5)
+			_grains(buf, rng, 0.02, j.call(0.35), 30, j.call(2500.0), 0.35)
+			_thump_at(buf, j.call(0.38, 0.1), j.call(110.0), 45.0, j.call(0.12), 0.55)
+		"flask_smash":
+			# A thrown flask or sigil bursting: a glassy crack, shards tinkling, a puff of dust.
+			_transient(buf, rng, j.call(0.003), 4500.0, 0.9)
+			_thump(buf, j.call(260.0), 120.0, j.call(0.04), 0.35)
+			for k in 7:
+				_ring(buf, rng.randf_range(0.0, 0.12), rng.randf_range(2400.0, 5200.0), rng.randf_range(0.02, 0.06), 0.2)
+			_noise_band(buf, rng, 0.0, j.call(0.1), 2500.0, 7000.0, 0.4)
+			_noise_band(buf, rng, 0.03, j.call(0.2), 0.0, 900.0, 0.25)
 		"ui_move":
 			# The cursor ticking over a glass shard: a faint snap and a short high ring.
 			var f: float = j.call(2100.0, 0.06)
@@ -319,6 +364,20 @@ static func _thump(buf: PackedFloat32Array, f0: float, f1: float, decay: float, 
 		var f := f1 + (f0 - f1) * exp(-t / maxf(decay * 0.5, 0.001))
 		phase += TAU * f / RATE
 		var env := exp(-t / maxf(decay, 0.001)) * minf(1.0, t * RATE / 24.0)   # 1 ms click-free attack
+		buf[i] += sin(phase) * env * gain
+
+
+## A thump that starts at `start` seconds (a second drum beat, a late thud).
+static func _thump_at(buf: PackedFloat32Array, start: float, f0: float, f1: float, decay: float, gain: float) -> void:
+	var s := int(start * RATE)
+	var phase := 0.0
+	for i in range(s, buf.size()):
+		var t := float(i - s) / RATE
+		var env := exp(-t / maxf(decay, 0.001)) * minf(1.0, t * RATE / 24.0)
+		if env < 0.0005 and t > 0.01:
+			break
+		var f := f1 + (f0 - f1) * exp(-t / maxf(decay * 0.5, 0.001))
+		phase += TAU * f / RATE
 		buf[i] += sin(phase) * env * gain
 
 
