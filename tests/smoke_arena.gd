@@ -133,6 +133,7 @@ var entered_by_door := false
 var waystone_out := false
 var waystone_home := false
 var _field_packs_down := 0
+var _field_packs_total := 0
 
 # Camp, loot, disks
 var shopped := false
@@ -391,6 +392,7 @@ func _field_phase(player: PlayerController) -> void:
 	if _fwp >= _field_route.size():
 		field_map_share = arena.hud.minimap.explored_share(f.bounds())
 		_field_packs_down = f.pack_enemies.filter(func(e): return not is_instance_valid(e) or e.is_dead()).size()
+		_field_packs_total = f.pack_enemies.size()
 		field_waves = arena.wave
 		var ev_ok := f.events.size() == 4
 		for ev in f.events:
@@ -1451,7 +1453,7 @@ func _report() -> void:
 		"the Trial of Sparks prize opened": sparks_opened,
 		"map started mostly dark": map_at_start < 0.15,
 		"field: scout talked": scout_spoke,
-		"field: all 6 packs beaten (15 enemies)": _field_packs_down == 15,
+		"field: all 6 packs beaten (16 enemies + the warband's Warcaller, and any rolled commanders)": _field_packs_down == _field_packs_total and _field_packs_total >= 17,
 		"field: all 4 chests opened": field_chests == 4,
 		"field: 5 aether blooms harvested": blooms_harvested == 5 and bloom_shards >= 80,
 		"field: pass ambush dropped in": pass_ambush,
@@ -1564,7 +1566,7 @@ func _report() -> void:
 const QUICK_CHECKS := ["shops sold armor, chip and disk", "armor + chip raised DEF and STR",
 	"bag, shop and keeper menus built", "field: 3 waves (the pass + the rockslide's two)",
 	"field: all four events met (meteor, Elite pack, rockslide, traveller's gift)", "field: scout talked",
-	"field: all 6 packs beaten (15 enemies)", "field: all 4 chests opened",
+	"field: all 6 packs beaten (16 enemies + the warband's Warcaller, and any rolled commanders)", "field: all 4 chests opened",
 	"field: 5 aether blooms harvested", "field: pass ambush dropped in", "field: waystone attuned",
 	"field: map uncovered", "field: outdoor light, spire gloom", "enemies dealt damage"]
 
