@@ -14,6 +14,9 @@ extends Node3D
 ## New dungeons pick their hazards from the themed catalogue in GDD 14.
 ## Hazards hit players only; damage is a share of max HP, cut by the matching elemental resistance
 ## (Spirit and Defense don't help - you can't out-tank the floor, only out-step it).
+## Difficulty (GDD 14 rule 7): on Hard and up the dead windows are shorter (HARD_DEAD_MULT) and
+## every hit takes a bigger share (HARD_SHARE_MULT, then Overload's damage scaling on top). The
+## warnings never get shorter: a hazard stays readable before it hurts on every mode.
 
 signal hurt(player: PlayerController, amount: float)
 
@@ -39,12 +42,19 @@ const POISON_REARM := 4.0
 const POISON_RADIUS := 2.5
 ## Poison DoT per second while it lasts, as a share of max HP (StatusEffects POISON: 6 s).
 const POISON_DPS := 0.025
+## Hard and up: dead windows (shock's off time, a vent's quiet time, a spore trap's re-arm) × this.
+const HARD_DEAD_MULT := 0.8
+## Hard and up: damage share × this.
+const HARD_SHARE_MULT := 1.5
 
 var kind: Kind = Kind.SHOCK
 ## Footprint (x, z) in metres; a geyser uses GEYSER_RADIUS instead.
 var size := Vector2(5, 5)
 ## Seconds added to the clock, so neighbouring hazards don't fire together.
 var phase_offset: float = 0.0
+## The dungeon's mode and Overload level (set before it's added to the tree; see make()).
+var mode: Enums.Mode = Enums.Mode.NORMAL
+var overload: int = 0
 var hits: int = 0
 var _t: float = 0.0
 var _hit_cd: Dictionary = {}   # player instance id -> seconds until it can be zapped again
@@ -58,9 +68,12 @@ var _trap_t: float = 0.0
 var _cloud: MeshInstance3D
 
 
-static func make(p_kind: Kind, at: Vector3, p_size: Vector2 = Vector2(5, 5), offset: float = 0.0) -> FloorHazard:
+static func make(p_kind: Kind, at: Vector3, p_size: Vector2 = Vector2(5, 5), offset: float = 0.0,
+		p_mode: Enums.Mode = Enums.Mode.NORMAL, p_overload: int = 0) -> FloorHazard:
 	var h := FloorHazard.new()
 	h.kind = p_kind
+	h.mode = p_mode
+	h.overload = p_overload
 	h.size = p_size
 	h.phase_offset = offset
 	h.position = Vector3(at.x, 0, at.z)
@@ -96,9 +109,32 @@ func advance(delta: float, players = null) -> void:
 			_update_poison(delta)
 
 
+## How much the dead windows shrink on `m` (1.0 on Normal).
+static func dead_mult(m: Enums.Mode) -> float:
+	return HARD_DEAD_MULT if m >= Enums.Mode.HARD else 1.0
+
+
+## How much bigger each hit's share of max HP is on `m` at Overload `n` (1.0 on Normal).
+static func share_mult(m: Enums.Mode, n: int = 0) -> float:
+	return (HARD_SHARE_MULT if m >= Enums.Mode.HARD else 1.0) * Difficulty.overload_dmg_mult(n)
+
+
+## This hazard's timings: only the dead part of each cycle changes with the mode.
+func shock_off() -> float:
+	return SHOCK_OFF * dead_mult(mode)
+
+
+func geyser_period() -> float:
+	return GEYSER_WARN + (GEYSER_PERIOD - GEYSER_WARN) * dead_mult(mode)
+
+
+func poison_rearm() -> float:
+	return POISON_REARM * dead_mult(mode)
+
+
 ## Where the hazard is in its cycle (seconds).
 func _clock() -> float:
-	var period := SHOCK_OFF + SHOCK_WARN + SHOCK_LIVE if kind == Kind.SHOCK else GEYSER_PERIOD
+	var period := shock_off() + SHOCK_WARN + SHOCK_LIVE if kind == Kind.SHOCK else geyser_period()
 	return fmod(_t + phase_offset, period)
 
 
@@ -106,9 +142,9 @@ func phase() -> Phase:
 	if kind != Kind.SHOCK:
 		return Phase.OFF
 	var c := _clock()
-	if c < SHOCK_OFF:
+	if c < shock_off():
 		return Phase.OFF
-	if c < SHOCK_OFF + SHOCK_WARN:
+	if c < shock_off() + SHOCK_WARN:
 		return Phase.WARN
 	return Phase.LIVE
 
@@ -143,7 +179,7 @@ static func damage_for(p: Combatant, share: float, element: Enums.Element) -> fl
 
 
 func _hit(p: PlayerController, share: float, element: Enums.Element) -> void:
-	var dmg := damage_for(p, share, element)
+	var dmg := damage_for(p, share * share_mult(mode, overload), element)
 	p.receive({"damage": dmg, "crit": false, "blocked": false, "dot": false,
 		"telegraphed": true, "hazard": true})
 	hits += 1
@@ -161,7 +197,7 @@ func _update_shock() -> void:
 				_mat.emission_energy_multiplier = 0.15
 			Phase.WARN:
 				# Flickers faster as it gets closer to going live.
-				var on := fmod(_t * (8.0 + 10.0 * (_clock() - SHOCK_OFF) / SHOCK_WARN), 1.0) < 0.5
+				var on := fmod(_t * (8.0 + 10.0 * (_clock() - shock_off()) / SHOCK_WARN), 1.0) < 0.5
 				_mat.emission = Color(1.0, 0.7, 0.1)
 				_mat.emission_energy_multiplier = 0.6 if on else 0.1
 			Phase.LIVE:
@@ -184,7 +220,7 @@ func _update_shock() -> void:
 
 func _update_geyser(before: float) -> void:
 	var c := _clock()
-	var warn_at := GEYSER_PERIOD - GEYSER_WARN
+	var warn_at := geyser_period() - GEYSER_WARN
 	# Crossed the warning mark, or wrapped round (= the burst), this frame.
 	if before < warn_at and c >= warn_at:
 		_warn()
@@ -254,14 +290,14 @@ func _update_poison(delta: float) -> void:
 			if _trap_t >= POISON_CLOUD:
 				_set_trap(Trap.SPENT)
 		Trap.SPENT:
-			if _trap_t >= POISON_REARM:
+			if _trap_t >= poison_rearm():
 				_set_trap(Trap.ARMED)
 
 
-## Poisons `p` (or refreshes it): POISON_DPS of max HP a second for the status's duration, cut by
-## Dark resistance. Counts as a hit once per cloud.
+## Poisons `p` (or refreshes it): POISON_DPS of max HP a second (× share_mult on Hard and up) for
+## the status's duration, cut by Dark resistance. Counts as a hit once per cloud.
 func poison(p: PlayerController) -> void:
-	var dps := FloorHazard.damage_for(p, POISON_DPS, Enums.Element.DARK)
+	var dps := FloorHazard.damage_for(p, POISON_DPS * share_mult(mode, overload), Enums.Element.DARK)
 	var share: float = Tuning.STATUS_DOT[Enums.Status.POISON].share
 	var fresh := not p.statuses.has(Enums.Status.POISON)
 	p.statuses.apply_from_hit(Enums.Status.POISON, dps / share)

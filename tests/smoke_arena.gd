@@ -77,6 +77,8 @@ var shock_hurt := false
 var geyser_hurt := false
 var geyser_threw := false
 var mire_slowed := false
+var hard_shock_harder := false
+var _hz_zaps := {}
 var _hz: Array = []
 var _hz_step := 0
 var _hz_mark := 0
@@ -778,9 +780,15 @@ func _hazard_phase(player: PlayerController) -> void:
 		_hz = [FloorHazard.make(FloorHazard.Kind.SHOCK, c, Vector2(5, 5), live),
 			FloorHazard.make(FloorHazard.Kind.GEYSER, vent, Vector2.ZERO,
 				FloorHazard.GEYSER_PERIOD - FloorHazard.GEYSER_WARN - 0.2),
-			FloorHazard.make(FloorHazard.Kind.MIRE, c + Vector3(-8, 0, 0))]
+			FloorHazard.make(FloorHazard.Kind.MIRE, c + Vector3(-8, 0, 0)),
+			# Step 26: the same panel on Hard, live on the same beat (its dead window is shorter).
+			FloorHazard.make(FloorHazard.Kind.SHOCK, c + Vector3(0, 0, 8), Vector2(5, 5),
+				FloorHazard.SHOCK_OFF * FloorHazard.HARD_DEAD_MULT + FloorHazard.SHOCK_WARN + 0.05, Enums.Mode.HARD)]
 		for h in _hz:
 			arena.add_child(h)
+		_hz_zaps = {}
+		for i in [0, 3]:
+			_hz[i].hurt.connect(_note_zap.bind(i))
 		player.global_position = c + Vector3(0, 0.1, 0)
 		_hz_mark = _damage_events
 		_hz_step = 1
@@ -799,10 +807,23 @@ func _hazard_phase(player: PlayerController) -> void:
 		phase_time = 0.0
 	elif _hz_step == 3 and phase_time > 0.3:
 		mire_slowed = is_equal_approx(player.terrain_mult, FloorHazard.MIRE_SLOW)
+		# The Hard panel cycles on: wait for its next live beat, standing on it.
+		player.global_position = c + Vector3(0, 0.1, 8)
+		_hz_step = 4
+		phase_time = 0.0
+	elif _hz_step == 4 and (_hz_zaps.has(3) and _hz_zaps.has(0) or phase_time > 5.0):
+		hard_shock_harder = _hz_zaps.has(3) and _hz_zaps.has(0) \
+			and is_equal_approx(_hz_zaps[3], _hz_zaps[0] * FloorHazard.HARD_SHARE_MULT)
 		for h in _hz:
 			h.queue_free()
 		_hz.clear()
 		next_phase("ko")
+
+
+## The first zap from hazard `i` of the hazard phase (hurt passes player and amount, then the bind).
+func _note_zap(_p: PlayerController, amount: float, i: int) -> void:
+	if not _hz_zaps.has(i):
+		_hz_zaps[i] = amount
 
 
 # --- Knock-out: back to the shrine -------------------------------------------------------------------
@@ -1190,6 +1211,7 @@ func _report() -> void:
 		"geyser burst hurts": geyser_hurt,
 		"geyser throws you clear": geyser_threw,
 		"mire slows you down": mire_slowed,
+		"hard shock panel zaps 50% harder": hard_shock_harder,
 		"the bot waded through mire": mire_waded,
 		"knock-out respawns at the shrine": respawned_at_shrine,
 		"hexlantern ward gave a barrier": ward_applied,

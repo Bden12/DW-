@@ -39,7 +39,8 @@ const ENTRANCE_Z := 13.0
 ## H (hidden Elite room, Hard only), c (chest room), d (treasure), o (lever room), r (shrine hub),
 ## q (second shrine). Markers on corridors: E entrance, K key door, G floodgate (lever in o),
 ## Z shortcut gate (lever on its north side), W cracked wall (Hard only), P patrol,
-## 1-3 path ambushes. Floor hazards (step 12, FloorHazard): x shock panel, v geyser vent, m mire.
+## 1-3 path ambushes. Floor hazards (step 12, FloorHazard): x shock panel, v geyser vent, m mire;
+## h and u are a shock panel and a geyser vent that only exist on Hard and up (plain floor below).
 ## Secrets (step 14): a secret wall stands in each passage cell Y, X, V (and W on Hard), hiding
 ## n (a treasure nook), g (the Trial of Sparks: a shock-panel floor with a prize at the end),
 ## T (the Trial of the Tide: a timed fight) and H. They're roofed over and off the map until found.
@@ -53,7 +54,7 @@ const MAP := [
 	"############LLLLLL#############",
 	"##############.################",
 	"#############qqqq##############",
-	"######TTTTT##qqqq##..3...######",
+	"######TTTTT##qqqq##..3.h.######",
 	"######TTTTT###.####.####.Xgggg#",
 	"######TTTTT#CCCCC##.####x#gggg#",
 	"#########V##CCCCC##.####x#gggg#",
@@ -62,8 +63,8 @@ const MAP := [
 	"###ddd##.###CCCCC#######.#gggg#",
 	"###ddd##Z###############x######",
 	"####m###.###############x######",
-	"####m###v######...x..x...######",
-	"####m###.######.###############",
+	"####m###v######...x..x..h######",
+	"####m###u######.###############",
 	"##SSSSS#.######K######DDDD#####",
 	"##SSSSS...#####.######DDDD#ooo#",
 	"##SSSSS##.####rrr#####DDDD#ooo#",
@@ -173,6 +174,10 @@ static func make_layout(p_mode: Enums.Mode) -> TileLayout:
 	var l := TileLayout.new(MAP, ORIGIN_COL, BOTTOM_Z, ROOM_CHARS)
 	if p_mode < Enums.Mode.HARD:
 		l.fill("HW")
+	# Hard-only hazard cells (GDD 14 rule 7): real hazards on Hard and up, plain floor below.
+	var hard := p_mode >= Enums.Mode.HARD
+	l.swap("h", "x" if hard else ".")
+	l.swap("u", "v" if hard else ".")
 	return l
 
 
@@ -346,7 +351,7 @@ func _build_hazards() -> void:
 
 
 func _hazard(kind: FloorHazard.Kind, at: Vector3, sz: Vector2, offset: float = 0.0) -> FloorHazard:
-	var h := FloorHazard.make(kind, at, sz, offset)
+	var h := FloorHazard.make(kind, at, sz, offset, mode)
 	add_child(h)
 	h.hurt.connect(func(p, amount): hazard_hit.emit(h, p, amount))
 	hazards.append(h)

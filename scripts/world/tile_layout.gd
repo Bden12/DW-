@@ -41,6 +41,12 @@ func fill(chars: String) -> void:
 		rows[r] = row
 
 
+## Turns every `from` cell into `to` (e.g. markers that only exist on some modes).
+func swap(from: String, to: String) -> void:
+	for r in height:
+		rows[r] = rows[r].replace(from, to)
+
+
 func at(c: int, r: int) -> String:
 	if r < 0 or r >= height or c < 0 or c >= rows[r].length():
 		return SOLID

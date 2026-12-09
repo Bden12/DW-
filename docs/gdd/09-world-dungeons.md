@@ -148,7 +148,7 @@ How it plays like the homage's dungeons:
 ### Floor hazards (step 12)
 The shared rules, the full list and the themed sets planned for future dungeons are in [14 · Floor hazards & dungeon themes](14-hazards.md).
 
-In the homage's dungeons the floor itself fights you: electric tiles and the like make a corridor something to time, not just walk. The Spire has three kinds (`FloorHazard`), marked on `MAP` as `x`, `v` and `m`, plus a few placed inside rooms. They hurt players only, and they show on the map as outlined tiles.
+In the homage's dungeons the floor itself fights you: electric tiles and the like make a corridor something to time, not just walk. The Spire has three kinds (`FloorHazard`), marked on `MAP` as `x`, `v` and `m`, plus a few placed inside rooms. They hurt players only, and they show on the map as outlined tiles. The timings and damage below are Normal's; Hard changes them (see *On Hard* below).
 
 | Hazard | Where | What it does | How to beat it |
 |---|---|---|---|
@@ -157,6 +157,14 @@ In the homage's dungeons the floor itself fights you: electric tiles and the lik
 | **Mire** | the east branch to Ambush B (3 cells) and the path to the treasure room (3 cells) | No damage; you wade at **half speed** | Don't stop in it. The path ambush on the east branch drops in right beside it |
 
 Hazard damage is a share of max HP and ignores Defense and Spirit (you can't out-tank the floor, only out-step it); elemental resistance does cut it. The bot doesn't time the panels and still clears the run; it usually takes a few zaps.
+
+**On Hard (step 26, [14 rule 7](14-hazards.md#rules-every-hazard-follows)).** Dead windows are 20% shorter (a panel is dead 1.6 s instead of 2.0 s; a vent's cycle is 2.76 s instead of 3.2 s), every hit is 50% bigger (a zap is 9% of max HP, a burst 15%), and the warnings stay the same length. Three more hazard cells appear, marked `h` (shock panel) and `u` (geyser vent) on `MAP`, which are plain floor on Normal:
+
+| Hard-only cell | Where | Why there |
+|---|---|---|
+| Shock panel | the corner where the key-door path turns north, joining the run of panels above it | the run you already learned grows by one, so the old timing no longer quite fits |
+| Shock panel | on the long path beside path ambush 3 | the ambush drops in while the panel is cycling |
+| Geyser vent | the west corridor south of the shortcut gate, two cells from the vent already there | two vents out of step, so there's no single quiet moment to walk through |
 
 ![Shock panels on the key-door path: one dead, one live](../screenshots/s12-shock.png)
 
@@ -220,7 +228,7 @@ The Spire is dressed rather than grey boxes, by `DungeonDressing` (`scripts/worl
 | Zone level | 1–15, scaled to the player; the Sluiceguard room is +2 levels, the boss +3 |
 | Size | 31 × 39 cells of 5 m (about 155 × 195 m); corridors one cell (5 m) wide |
 | Rooms | A and B 20×20 m (2 waves each), side ambush 20×20 m (2 waves), Sluiceguard 25×25 m, C 25×25 m (3 waves, 12 enemies, forced Elite Rustcarapace), boss arena 30×30 m; plain rooms: chest room and treasure room 15×15 m, lever room 15×10 m, shrine hub 15×15 m, second shrine 20×10 m |
-| Floor hazards | 10 shock panels, 5 geyser vents, 6 mire cells (see above) |
+| Floor hazards | 10 shock panels, 5 geyser vents, 6 mire cells (see above); on Hard 12 shock panels and 6 geyser vents |
 | Gates | Floodgate (lever in the lever room), key door (Spire Key), shortcut gate (lever on its north side) |
 | Hidden room (Hard) | 15×15 m west of the chest room, behind a cracked wall that breaks after 3 melee hits; 2 waves with 4 forced Elites, +2 levels; 2 chests rolling 3 items each with triple Epic weight. It appears on the map only once the wall falls |
 | Path triggers | 3 open-floor ambushes (one on the east branch, two on the long path); they don't seal |

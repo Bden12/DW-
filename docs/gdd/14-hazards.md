@@ -11,7 +11,7 @@ The code lives in `scripts/world/floor_hazard.gd` (`FloorHazard`). A new hazard 
 4. **Teach, then combine.** A hazard's first appearance in a dungeon sits on a quiet corridor where you can watch it cycle. Later it overlaps a path ambush, sits in an ambush room, or covers the way to a lever.
 5. **Three to four per dungeon.** Use one signature hazard (shown off most), one or two supporting ones, and optionally one shared hazard from another theme. That keeps each dungeon's floor recognisable.
 6. **On the map.** Hazards show on the minimap and full map as outlined tiles in their own colour, so they read as ground, not items.
-7. **Difficulty (planned, not built yet).** On Hard and above: shorter dead windows (about −20%), more hazard cells placed (hazard markers that only exist on Hard, like the cracked wall), and +50% damage share. Overload scales the share further.
+7. **Difficulty (step 26).** On Hard and above: the dead windows are 20% shorter (a shock panel's dead time, a vent's quiet time between bursts, a spore trap's re-arm), every hit takes a 50% bigger share of max HP, and more hazard cells are placed (map markers that only exist on Hard, like the cracked wall). Overload multiplies the share again by its damage scaling. **Warnings never get shorter**, so rule 1 holds on every mode. In code: `FloorHazard.dead_mult` / `share_mult` (`HARD_DEAD_MULT`, `HARD_SHARE_MULT`), and a hazard is told its dungeon's mode by `FloorHazard.make`.
 
 ## Building blocks
 Most hazards are one of a few patterns with a theme painted on. New ones should reuse these:
