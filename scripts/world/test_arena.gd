@@ -725,12 +725,12 @@ const DUNGEON_LOOK := [Color(0.05, 0.08, 0.11), Color(0.55, 0.6, 0.7), 0.6, Colo
 	Color(1.0, 1.0, 1.0), 1.1, 0.0, 1.06]
 
 
-## The ground under a point, for footsteps (step 19): the camp's packed earth, the field's and
+## The ground under a point, for footsteps (step 19): the camp's alloy deck, the field's and
 ## dungeon's own answer.
 func surface_at(p: Vector3) -> String:
 	match zone_at(p):
 		"camp":
-			return "dirt"
+			return "metal"
 		"dungeon":
 			return dungeon.surface_at(p) if is_instance_valid(dungeon) else "stone"
 	return field.surface_at(p) if is_instance_valid(field) else "grass"

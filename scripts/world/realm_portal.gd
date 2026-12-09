@@ -9,15 +9,30 @@ extends Interactable
 ## True for a field's portal (takes you back to camp); false for the camp's (choose a region).
 var home := false
 var title := "Realm Portal"
+## The camp's portal is built in alloy with glowing conduits (art README 6, Camp); a field's is
+## weathered stone, to sit in the land.
+var tech := false
 
 
 func _ready() -> void:
 	talk_range = 2.8
-	var stone := EnvMaterials.flat(Color(0.38, 0.39, 0.43))
+	var stone: Material = EnvMaterials.flat(Color(0.38, 0.39, 0.43))
+	if tech:
+		stone = EnvMaterials.tech_panel(Color(0.56, 0.6, 0.66), Color(0.34, 0.38, 0.44), Color(0.3, 0.75, 1.0), 0.8, 0.0, 0.0, 0.5)
 	LevelGeometry.box(self, Vector3(0, 0.15, 0), Vector3(3.6, 0.3, 1.6), Color(0.38, 0.39, 0.43), stone)
 	LevelGeometry.box(self, Vector3(-1.65, 1.5, 0), Vector3(0.4, 2.8, 0.5), Color(0.4, 0.41, 0.45), stone)
 	LevelGeometry.box(self, Vector3(1.65, 1.5, 0), Vector3(0.4, 2.8, 0.5), Color(0.4, 0.41, 0.45), stone)
 	LevelGeometry.box(self, Vector3(0, 3.05, 0), Vector3(3.8, 0.4, 0.6), Color(0.4, 0.41, 0.45), stone)
+	if tech:
+		# Conduits up the inner faces of the posts and along the lintel and the step.
+		var glow := EnvMaterials.flat(Color(0.3, 0.75, 1.0), Color(0.3, 0.75, 1.0), 2.6)
+		for at in [Vector3(-1.44, 1.5, 0.0), Vector3(1.44, 1.5, 0.0)]:
+			_strip(at, Vector3(0.03, 2.6, 0.12), glow)
+		_strip(Vector3(0, 2.84, 0), Vector3(2.9, 0.03, 0.12), glow)
+		_strip(Vector3(0, 0.31, 0.81), Vector3(3.4, 0.04, 0.03), glow)
+		var dark := EnvMaterials.flat(Color(0.2, 0.22, 0.26), Color.BLACK, 0.0, 0.4, 0.2)
+		_strip(Vector3(0, 3.3, 0), Vector3(1.2, 0.12, 0.5), dark)
+		_strip(Vector3(0, 3.42, 0), Vector3(0.5, 0.1, 0.3), glow)
 	# The gateway's surface: a soft blue (friendly) sheet of aether, and a turning ring.
 	var sheet := MeshInstance3D.new()
 	var q := QuadMesh.new()
@@ -55,6 +70,17 @@ func _ready() -> void:
 	light.position = Vector3(0, 1.6, 0.6)
 	add_child(light)
 	Interactable.label(self, title, Color(0.6, 0.85, 1.0), 3.7, 40)
+
+
+func _strip(pos: Vector3, size: Vector3, mat: Material) -> void:
+	var m := MeshInstance3D.new()
+	var b := BoxMesh.new()
+	b.size = size
+	m.mesh = b
+	m.material_override = mat
+	m.position = pos
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(m)
 
 
 func prompt() -> String:

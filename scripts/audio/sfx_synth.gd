@@ -18,10 +18,10 @@ const SOUNDS := {
 	"hit_slash": 0.28, "hit_blunt": 0.38, "hit_shot": 0.18, "crit_ring": 0.45, "block": 0.42,
 	"hurt": 0.3, "kill": 0.6, "whoosh": 0.2, "whoosh_heavy": 0.32, "guard_up": 0.3, "parry": 0.75,
 	"step_grass": 0.14, "step_dirt": 0.13, "step_stone": 0.16, "step_wood": 0.2,
-	"step_sand": 0.15, "step_water": 0.26,
+	"step_sand": 0.15, "step_water": 0.26, "step_metal": 0.22,
 }
 ## Surfaces footsteps know (step_<surface>).
-const SURFACES := ["grass", "dirt", "stone", "wood", "sand", "water"]
+const SURFACES := ["grass", "dirt", "stone", "wood", "sand", "water", "metal"]
 
 static var _cache := {}
 
@@ -123,6 +123,12 @@ static func render(name: String, variant: int = 0) -> PackedFloat32Array:
 		"step_sand":
 			_grains(buf, rng, 0.0, j.call(0.09), 26, 3000.0, 0.5)
 			_thump(buf, j.call(80.0), 60.0, 0.03, 0.2)
+		"step_metal":
+			# The camp's alloy deck: a bright tap, the hollow thud of the deck and a short,
+			# damped ring of the plate (inharmonic partials, like a struck sheet).
+			_transient(buf, rng, 0.002, 2600.0, 0.6)
+			_thump(buf, j.call(130.0), 85.0, j.call(0.035), 0.45)
+			_modal(buf, j.call(640.0, 0.1), [1.0, 2.76, 5.4, 8.9], [0.08, 0.05, 0.03, 0.018], [0.28, 0.18, 0.1, 0.05])
 		"step_water":
 			_noise_band(buf, rng, 0.0, j.call(0.16), 400.0, 2600.0, 0.55)
 			for k in 3:

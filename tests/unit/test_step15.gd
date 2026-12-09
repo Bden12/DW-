@@ -168,10 +168,14 @@ func test_frontier_camp_is_a_closed_hub_with_a_realm_portal() -> void:
 	check(camp.portal != null and not camp.portal.home, "the camp's Realm Portal (it opens the region menu)")
 	check(FrontierCamp.RECT.has_point(Vector2(camp.portal.position.x, camp.portal.position.z)), "inside the camp")
 	check(FrontierCamp.RECT.has_point(Vector2(FrontierCamp.SPAWN.x, FrontierCamp.SPAWN.z)), "you start in camp")
-	# Walled all round: no gap in any wall.
-	var walls := 0
-	for n in camp.get_children():
-		if n is StaticBody3D and n.position.y > 1.0:
-			walls += 1
-	eq(walls, 4, "four unbroken walls (the portal is the only way out)")
+	# Walled all round: four unbroken walls that meet at the corners.
+	eq(camp.walls.size(), 4, "four walls (the portal is the only way out)")
+	var span := Rect2()
+	for w in camp.walls:
+		var sz: Vector3 = (w.get_child(1) as CollisionShape3D).shape.size
+		var r := Rect2(w.position.x - sz.x * 0.5, w.position.z - sz.z * 0.5, sz.x, sz.z)
+		span = r if span.size == Vector2.ZERO else span.merge(r)
+		check(sz.y >= 2.0, "walls are tall enough not to hop")
+	check(span.grow(-0.9).encloses(FrontierCamp.RECT), "the walls close the camp on every side")
+	check(camp.portal.tech, "the camp's portal is the alloy one")
 	camp.free()

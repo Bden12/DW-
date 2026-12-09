@@ -9,6 +9,7 @@ extends SceneTree
 ##   forms  — Cindrel, Pyrefang and Magmaul side by side in camp (step 8)
 ##   modes  — the Mode Stone page after a first clear (step 9)
 ##   portal — the Realm Portal on the camp's north side, its region menu open
+##   hub    — the whole camp from the game camera, no menu (the look: art README 6, Camp)
 ##   xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/screenshot_camp.gd -- <view> out.png
 
 var arena: Node
@@ -37,6 +38,11 @@ func _process(_delta: float) -> bool:
 			"camp":
 				player.global_position = FrontierCamp.ORIGIN + Vector3(-6.4, 0.1, -2.4)
 				player.rotation.y = PI / 2
+			"hub":
+				player.global_position = FrontierCamp.SPAWN + Vector3(-2.0, 0, 0)
+				player.rotation.y = 0.0
+				arena.rig.distance = 26.0
+				arena.hud.visible = false
 			"portal":
 				player.global_position = FrontierCamp.SPAWN
 				player.rotation.y = 0.0
