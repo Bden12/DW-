@@ -50,6 +50,15 @@ action RPG without using its IP. The design doc is `docs/gdd/` (start at `docs/g
   jitter, voice limits). Play it from the animation moment it belongs to (foot plant, contact
   frame, swing), never on a timer; new floor materials get a `step_<surface>` sound.
 
+## Saving the user's usage
+- **Recommend a fresh session when it would be cheaper.** In a long session, before starting a new,
+  self-contained task (a new enemy, dungeon, weapon family, model pass, docs, a bug that needs no
+  history from this conversation), say so in one line and suggest starting a fresh session with a
+  short prompt naming the skill to use. Keep going here only for follow-ups that need this
+  conversation's context, or if the user says to.
+- Look at as few and as small images as a check needs (the game-camera view rather than the full
+  sheet, unless judging the model itself).
+
 ## Skills and scripts
 Step-by-step procedures live in `.claude/skills/` (use them): `setup`, `creature-model`,
 `creature-animation`, `enemy-kind`, `weapon-family`, `dungeon`, `field-area`, `sfx`,
