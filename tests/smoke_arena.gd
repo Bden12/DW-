@@ -1080,9 +1080,13 @@ func _status_phase(player: PlayerController) -> void:
 		status_marked = status_marked or _status_foe.get_node_or_null("BuffMarks") != null
 	if phase_time > 2.5 and not status_jolted:
 		player.statuses.clear_debuffs(true)
+		var evs: Array = []
 		for i in 3:
-			player.apply_status(Enums.Status.SHOCK)
+			evs.append(player.apply_status(Enums.Status.SHOCK))
 		status_jolted = player._jolt_t > 0.0
+		if not status_jolted:
+			print("no jolt: %s; dead %s, hp %.0f/%.0f, shock stacks %d" % [evs, player.is_dead(), player.hp,
+				player.max_hp, player.statuses.stacks(Enums.Status.SHOCK)])
 	if phase_time > 3.5 and not status_purged:
 		var inv := player.progress.inventory
 		inv.add_disk(SliceContent.disk(&"purge_disk_a"))
@@ -1436,6 +1440,9 @@ func _clear_enemies() -> void:
 	for e in arena.get_tree().get_nodes_in_group("enemies"):
 		e.remove_from_group("enemies")
 		e.queue_free()
+	for s in arena.get_tree().get_nodes_in_group("emerging"):   # nothing still on its way in
+		s.remove_from_group("emerging")
+		s.queue_free()
 
 
 # --- Report ------------------------------------------------------------------------------------------
