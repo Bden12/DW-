@@ -57,8 +57,12 @@ godot --headless --path . --script res://tools/export_sfx.gd -- out all # every 
 | `step_wood` | bridges | low wooden knock (modal) |
 | `step_sand` | shores | a burst of crunchy grains |
 | `step_water` | river, mire | splash noise + little bubble chirps |
+| `ui_move` | a menu cursor moves | faint snap + short high glass ring and its fifth |
+| `ui_confirm` | a menu pick | soft knock + two crystal notes a fifth apart |
+| `ui_back` | back out of a page | the same glass stepping down a fourth + a breath of air |
+| `ui_start` | press start, Continue, New Game | low struck swell under an open A chord, a falling arpeggio of glass, airy shimmer |
 
-22 050 Hz, 16-bit mono, 0.18–0.6 s each; all 75 streams render in about a third of a second when
+22 050 Hz, 16-bit mono, 0.12–0.75 s each (`ui_start` 2.2 s); all 105 streams render in under a second when
 the arena loads (`SfxSynth.prewarm`).
 
 ## 3. Playing them
@@ -72,6 +76,16 @@ the arena loads (`SfxSynth.prewarm`).
 - Hits: the attacker tags the result with `sfx` (player weapons: slash, blunt or shot by tech type);
   `Combatant.receive` plays it, or `block`/`hurt`, plus `crit_ring` and `kill`.
 - `Sfx.set_indoor(t)` – 0 in the field, 1 in the Spire (TestArena's zone blend).
+- `Sfx.ui(name, volume_db)` – menu sounds, flat (no position), on the `SFX` bus; they play while
+  the game is paused. The title screen and the in-game menus (`MenuScreen`) use them.
+- Volumes: `GameSettings` (the title's Options) sets the `Master`, `Music` and `SFX` buses.
+
+## Music
+The title theme (`TitleTheme`, GDD 15) is synthesised too: a slow D-minor pad (Dm9, Bbmaj7,
+Fadd9, Csus2; two slightly detuned table voices per note, warm bass), crystal bells (inharmonic
+partials) falling through a D-minor pentatonic, and low-passed wind that rises and falls twice a
+loop. Every layer wraps around the loop point, so the 24 s loop is seamless. 16 kHz mono,
+rendered on a worker thread in about 1.5 s and faded in on the `Music` bus.
 
 ## 4. Adding a sound
 1. Add its length to `SfxSynth.SOUNDS` and a recipe in `render()` built from the layer helpers

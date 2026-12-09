@@ -1,0 +1,140 @@
+class_name GameSettings
+## Player options (the title screen's Options page): volumes, display and screen shake, kept in
+## user://settings.cfg apart from the save, so starting over never resets them.
+## Values live in `values`; set() clamps, stores and applies one at a time.
+
+const PATH := "user://settings.cfg"
+const SECTION := "options"
+const DEFAULTS := {
+	"master": 0.8,       # 0..1, the Master bus
+	"music": 0.7,        # 0..1, the Music bus (the title theme)
+	"effects": 1.0,      # 0..1, the SFX bus (hits, steps, menu sounds)
+	"fullscreen": false,
+	"vsync": true,
+	"shake": 1.0,        # camera shake: 1 full, 0.5 reduced, 0 off
+}
+const SHAKE_STEPS := [1.0, 0.5, 0.0]
+const SHAKE_NAMES := ["Full", "Reduced", "Off"]
+const VOLUME_STEP := 0.1
+
+## Where they're kept (tests point this at a scratch file).
+static var path := PATH
+static var values: Dictionary = DEFAULTS.duplicate()
+static var _loaded := false
+
+
+## Reads the settings file once (missing or broken: the defaults).
+static func ensure_loaded() -> void:
+	if not _loaded:
+		load_from(path)
+
+
+static func load_from(file: String) -> void:
+	_loaded = true
+	values = DEFAULTS.duplicate()
+	var cfg := ConfigFile.new()
+	if cfg.load(file) != OK:
+		return
+	for k in DEFAULTS:
+		values[k] = _clean(k, cfg.get_value(SECTION, k, DEFAULTS[k]))
+
+
+static func save_to(file: String = "") -> bool:
+	var cfg := ConfigFile.new()
+	for k in values:
+		cfg.set_value(SECTION, k, values[k])
+	return cfg.save(file if file != "" else path) == OK
+
+
+static func get_value(key: String) -> Variant:
+	return values.get(key, DEFAULTS.get(key))
+
+
+## Stores one setting (clamped to what it can be) and applies it at once.
+static func set_value(key: String, v: Variant) -> void:
+	if not DEFAULTS.has(key):
+		return
+	values[key] = _clean(key, v)
+	apply_key(key)
+
+
+## Moves a volume by one step (dir = ±1).
+static func step_volume(key: String, dir: int) -> void:
+	set_value(key, snappedf(float(get_value(key)) + VOLUME_STEP * dir, VOLUME_STEP))
+
+
+## Cycles screen shake Full → Reduced → Off (dir = ±1).
+static func step_shake(dir: int) -> void:
+	var i := shake_index()
+	set_value("shake", SHAKE_STEPS[posmod(i + dir, SHAKE_STEPS.size())])
+
+
+static func shake_index() -> int:
+	var best := 0
+	for i in SHAKE_STEPS.size():
+		if absf(SHAKE_STEPS[i] - float(get_value("shake"))) < absf(SHAKE_STEPS[best] - float(get_value("shake"))):
+			best = i
+	return best
+
+
+static func _clean(key: String, v: Variant) -> Variant:
+	if DEFAULTS[key] is bool:
+		return bool(v)
+	return clampf(float(v), 0.0, 1.0)
+
+
+# --- Applying ------------------------------------------------------------------------------
+
+static func apply() -> void:
+	for k in values:
+		apply_key(k)
+
+
+static func apply_key(key: String) -> void:
+	match key:
+		"master":
+			_set_bus(&"Master", values.master)
+		"music":
+			_set_bus(&"Music", values.music)
+		"effects":
+			_set_bus(Sfx.BUS, values.effects)
+		"shake":
+			CameraRig.shake_scale = values.shake
+		"fullscreen", "vsync":
+			if DisplayServer.get_name() == "headless":
+				return
+			if key == "fullscreen":
+				DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if values.fullscreen
+					else DisplayServer.WINDOW_MODE_WINDOWED)
+			else:
+				DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if values.vsync
+					else DisplayServer.VSYNC_DISABLED)
+
+
+## The index of a bus, made (sending to Master) if it doesn't exist yet.
+static func bus(name: StringName) -> int:
+	var i := AudioServer.get_bus_index(name)
+	if i == -1:
+		AudioServer.add_bus()
+		i = AudioServer.bus_count - 1
+		AudioServer.set_bus_name(i, name)
+		AudioServer.set_bus_send(i, &"Master")
+	return i
+
+
+static func _set_bus(name: StringName, v: float) -> void:
+	var i := AudioServer.get_bus_index(name)
+	if i == -1:
+		return   # made later (Sfx, the title theme), which apply their volume then
+	AudioServer.set_bus_volume_db(i, linear_to_db(maxf(v, 0.0001)))
+	AudioServer.set_bus_mute(i, v <= 0.001)
+
+
+## Applies a bus's volume right after it is made.
+static func apply_bus(name: StringName) -> void:
+	ensure_loaded()
+	match name:
+		&"Music":
+			apply_key("music")
+		Sfx.BUS:
+			apply_key("effects")

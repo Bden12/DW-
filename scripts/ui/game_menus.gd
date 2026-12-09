@@ -47,6 +47,10 @@ static func _bag_root(menu: MenuScreen, player: PlayerController, scene: Node = 
 		out.append({"text": "Save game",
 			"desc": "Saves your creature, gear, shards and records. (The game also saves by itself in camp and at shrines.) A run in progress isn't saved: loading starts you in camp.",
 			"action": func(): menu.flash("Saved." if scene.autosave() else "Couldn't save.")})
+		out.append({"text": "Quit to title", "desc": "Saves and goes back to the title screen. A dungeon run in progress ends: next time you start in camp.",
+			"action": func():
+				menu.close()
+				scene.quit_to_title()})
 		out.append({"text": "New game...", "desc": "Erase the save and start over as a fresh Cindrel.",
 			"action": func(): menu.push("Start over?", func(): return [
 				{"text": "No, keep my save", "desc": "", "action": func(): menu.back()},

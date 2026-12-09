@@ -1,0 +1,135 @@
+extends SceneTree
+## Bot run of the title screen (GDD 15) with real key presses, on a scratch save and settings
+## file (the player's own are never touched):
+##   godot --headless --path . --script res://tests/smoke_title.gd
+## Prints PASS/FAIL per check; tools/sh/check.sh --smoke runs it after the arena bot.
+
+const SAVE := "user://smoke_title_save.json"
+const CFG := "user://smoke_title_settings.cfg"
+
+var title: TitleScreen
+var t := 0.0
+var step := 0
+var checks := {}
+var new_chosen := false
+var cont_chosen := false
+var master_before := 0.0
+
+
+func _initialize() -> void:
+	SaveService.erase(SAVE)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(CFG))
+	GameSettings.path = CFG
+	GameSettings.load_from(CFG)
+	var p := PlayerProgress.new()
+	p.form_id = &"pyrefang"
+	SliceContent.starter_kit(p)
+	p.level = 6
+	SaveService.save(p, SAVE)
+	_boot()
+
+
+func _boot() -> void:
+	if is_instance_valid(title):
+		title.queue_free()
+	title = load("res://scenes/title.tscn").instantiate()
+	title.save_path = SAVE
+	title.live = false
+	title.ready.connect(func():
+		title.ui.continue_chosen.connect(func(): cont_chosen = true)
+		title.ui.new_game_chosen.connect(func(): new_chosen = true))
+	root.add_child(title)
+
+
+func _key(k: Key) -> void:
+	var e := InputEventKey.new()
+	e.keycode = k
+	e.physical_keycode = k
+	e.pressed = true
+	Input.parse_input_event(e)
+	var up: InputEventKey = e.duplicate()
+	up.pressed = false
+	Input.parse_input_event(up)
+
+
+func _texts() -> Array:
+	return title.ui._rows.map(func(r): return r.entry.text)
+
+
+func _focused() -> String:
+	var ui := title.ui
+	return ui._rows[ui._focus].entry.text if not ui._rows.is_empty() else ""
+
+
+## Runs `what` once `t` passes `at`, then moves on.
+func _at(at: float, what: Callable) -> void:
+	if t >= at:
+		what.call()
+		step += 1
+		t = 0.0
+
+
+func _process(delta: float) -> bool:
+	t += delta
+	var ui := title.ui
+	match step:
+		0: _at(1.0, func():
+			checks["boots on the attract screen"] = ui.state == TitleUI.State.ATTRACT and ui._rows.is_empty()
+			checks["the hero is the save's creature"] = title.hero != null and title.hero.id == &"pyrefang"
+			_key(KEY_SPACE))
+		1: _at(1.5, func():
+			checks["any key opens the menu"] = ui.state == TitleUI.State.MENU
+			checks["Continue first and focused"] = _texts() == ["Continue", "New Game", "Options", "Credits", "Quit"] \
+				and _focused() == "Continue"
+			checks["the card shows the save"] = ui._card_box.get_children().any(
+				func(c): return c is Label and c.text == "Pyrefang")
+			_key(KEY_DOWN)
+			_key(KEY_DOWN)
+			_key(KEY_ENTER))
+		2: _at(0.6, func():
+			checks["Options opens"] = ui._heading.text == "OPTIONS" and _texts().size() == 7
+			master_before = GameSettings.get_value("master")
+			_key(KEY_RIGHT))
+		3: _at(0.3, func():
+			checks["right turns a volume up a step"] = absf(GameSettings.get_value("master") - minf(master_before + 0.1, 1.0)) < 0.001
+			_key(KEY_LEFT)
+			_key(KEY_LEFT)
+			_key(KEY_ESCAPE))
+		4: _at(0.6, func():
+			var cfg := ConfigFile.new()
+			checks["leaving Options saves them"] = cfg.load(CFG) == OK \
+				and absf(float(cfg.get_value("options", "master", -1.0)) - (master_before - 0.1)) < 0.001
+			checks["back on the main menu, on Options"] = _texts().size() == 5 and _focused() == "Options"
+			_key(KEY_UP)
+			_key(KEY_ENTER))
+		5: _at(0.6, func():
+			checks["New game over a save warns first"] = ui._heading.text == "START A NEW GAME?" \
+				and _focused() == "Keep my save" and not new_chosen
+			_key(KEY_ENTER))
+		6: _at(0.6, func():
+			checks["Keep my save goes back and keeps it"] = _texts().size() == 5 and SaveService.exists(SAVE)
+			_key(KEY_ENTER)
+			_key(KEY_DOWN))
+		7: _at(0.5, func():
+			checks["the erase choice is red (danger)"] = _focused() == "Erase and start over" \
+				and ui._rows[ui._focus].entry.get("danger", false)
+			_key(KEY_ENTER))
+		8: _at(1.4, func():
+			checks["erasing starts a new game"] = new_chosen and not SaveService.exists(SAVE)
+			checks["and fades out"] = ui._fade.color.a > 0.95
+			_boot())
+		9: _at(1.0, func():
+			_key(KEY_ENTER))
+		10: _at(1.5, func():
+			checks["without a save New Game comes first"] = _texts() == ["New Game", "Options", "Credits", "Quit"]
+			_key(KEY_ESCAPE))
+		11: _at(1.2, func():
+			checks["Esc on the main menu goes back to the attract screen"] = ui.state == TitleUI.State.ATTRACT
+			checks["menu sounds played"] = Sfx.played.get("ui_move", 0) > 0 and Sfx.played.get("ui_confirm", 0) > 0 \
+				and Sfx.played.get("ui_back", 0) > 0 and Sfx.played.get("ui_start", 0) > 0
+			for k in checks:
+				print(("PASS " if checks[k] else "FAIL ") + k)
+			SaveService.erase(SAVE)
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(CFG))
+			quit(0 if checks.values().all(func(v): return v) else 1))
+	return false

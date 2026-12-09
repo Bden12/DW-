@@ -232,6 +232,14 @@ func set_mode(m: Enums.Mode) -> bool:
 	return true
 
 
+## Back to the title screen (the bag's Quit to title): saves first, then fades to the menu.
+func quit_to_title() -> void:
+	autosave()
+	get_tree().paused = false
+	TitleScreen.skip_attract = true
+	get_tree().change_scene_to_file(TitleScreen.TITLE_SCENE)
+
+
 ## A fresh start: erases the save and reloads the scene.
 func new_game() -> void:
 	SaveService.erase(save_path)
@@ -612,80 +620,16 @@ func _respawn(to_shrine: bool) -> void:
 # --- Look -------------------------------------------------------------------------------------
 
 func _build_environment() -> void:
-	var env := WorldEnvironment.new()
-	var e := Environment.new()
-	e.background_mode = Environment.BG_COLOR
-	e.background_color = Color(0.05, 0.08, 0.11)
-	# Ambient light comes from a sky (never drawn: the camera never sees the horizon), so faces
-	# turned up get the cool sky and faces turned down a dim, warm bounce off the ground, which
-	# gives shapes form even in shade. Indoors it fades to a flat colour (apply_look).
-	var sky_mat := ProceduralSkyMaterial.new()
-	sky_mat.sky_top_color = Color(0.42, 0.58, 0.8)
-	sky_mat.sky_horizon_color = Color(0.72, 0.78, 0.84)
-	sky_mat.ground_horizon_color = Color(0.5, 0.5, 0.42)
-	sky_mat.ground_bottom_color = Color(0.24, 0.24, 0.18)
-	sky_mat.sun_angle_max = 0.0
-	var sky := Sky.new()
-	sky.sky_material = sky_mat
-	e.sky = sky
-	e.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	e.ambient_light_color = Color(0.55, 0.6, 0.7)
-	e.ambient_light_energy = 0.6
-	e.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
-	# ACES with a little extra contrast and colour: deeper shadows, brighter sunlit tops.
-	e.tonemap_mode = Environment.TONE_MAPPER_ACES
-	e.tonemap_exposure = 1.0
-	e.tonemap_white = 6.0
-	e.adjustment_enabled = true
-	e.adjustment_contrast = 1.12
-	e.adjustment_saturation = 1.06
-	# Contact shading: creatures, props and the feet of cliffs sit in the ground (Forward+).
-	e.ssao_enabled = true
-	e.ssao_radius = 1.4
-	e.ssao_intensity = 2.2
-	e.ssao_power = 1.6
-	e.ssao_detail = 0.6
-	e.ssao_light_affect = 0.15
-	# Step 13: a haze so the far spire fades into the water, and a soft glow on emissive aether
-	# (crystals, runes, veins). Glow needs the Forward+ / Mobile renderer.
-	e.fog_enabled = true
-	e.fog_light_color = Color(0.07, 0.13, 0.17)
-	e.fog_density = 0.006
-	e.fog_sky_affect = 0.0
-	e.fog_aerial_perspective = 0.0
-	e.glow_enabled = true
-	e.glow_intensity = 0.55
-	e.glow_bloom = 0.05
-	e.glow_hdr_threshold = 1.4   # aether glows; sunlit white flowers and sand don't
-	env.environment = e
-	add_child(env)
-	_env = e
-	# The sun: low enough for shadows you can read (about 48° up), from the south-west, so
-	# shadows fall north-east, away from the camera and across the ground.
-	var sun := DirectionalLight3D.new()
-	_sun = sun
-	sun.rotation_degrees = Vector3(-48, -38, 0)
-	sun.shadow_enabled = true
-	sun.light_energy = 1.1
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
-	sun.directional_shadow_max_distance = 90.0
-	sun.directional_shadow_blend_splits = true
-	sun.shadow_blur = 1.4
-	sun.shadow_bias = 0.04
-	sun.shadow_normal_bias = 1.2
-	add_child(sun)
+	var look := WorldLook.build(self)
+	_env = look.env
+	_sun = look.sun
 
 
 # --- Zones: camp, field, dungeon ----------------------------------------------------------------
 
-## Outdoor light (camp and field) and the Spire's gloom, as [background, ambient colour, ambient
-## energy, fog colour, fog density, sun colour, sun energy, sky share of the ambient, contrast].
-## Outdoors: a warm, strong sun over cool sky light, so sunlit ground is bright and shade
-## reads blue; only a light haze. The Spire: flat cool ambient and teal fog, lit by its lamps.
-const OUTDOOR_LOOK := [Color(0.5, 0.58, 0.64), Color(0.62, 0.68, 0.78), 0.5, Color(0.62, 0.7, 0.78), 0.0016,
-	Color(1.0, 0.9, 0.74), 1.75, 1.0, 1.12]
-const DUNGEON_LOOK := [Color(0.05, 0.08, 0.11), Color(0.55, 0.6, 0.7), 0.6, Color(0.07, 0.13, 0.17), 0.006,
-	Color(1.0, 1.0, 1.0), 1.1, 0.0, 1.06]
+## The approved looks live in WorldLook (shared with the title screen).
+const OUTDOOR_LOOK := WorldLook.OUTDOOR_LOOK
+const DUNGEON_LOOK := WorldLook.DUNGEON_LOOK
 
 
 ## The ground under a point, for footsteps (step 19): the camp's packed earth, the field's and
@@ -726,17 +670,4 @@ func _update_zone(delta: float) -> void:
 
 ## Blends the environment between the Spire's look (0) and outdoors (1).
 func apply_look(t: float) -> void:
-	if _env == null:
-		return
-	var a := DUNGEON_LOOK
-	var b := OUTDOOR_LOOK
-	var k := smoothstep(0.0, 1.0, t)
-	_env.background_color = (a[0] as Color).lerp(b[0], k)
-	_env.ambient_light_color = (a[1] as Color).lerp(b[1], k)
-	_env.ambient_light_energy = lerpf(a[2], b[2], k)
-	_env.fog_light_color = (a[3] as Color).lerp(b[3], k)
-	_env.fog_density = lerpf(a[4], b[4], k)
-	_sun.light_color = (a[5] as Color).lerp(b[5], k)
-	_sun.light_energy = lerpf(a[6], b[6], k)
-	_env.ambient_light_sky_contribution = lerpf(a[7], b[7], k)
-	_env.adjustment_contrast = lerpf(a[8], b[8], k)
+	WorldLook.apply(_env, _sun, t)

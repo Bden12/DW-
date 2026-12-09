@@ -50,6 +50,11 @@ action RPG without using its IP. The design doc is `docs/gdd/` (start at `docs/g
   jitter, voice limits). Play it from the animation moment it belongs to (foot plant, contact
   frame, swing), never on a timer; new floor materials get a `step_<surface>` sound.
 
+- **The title screen is the main scene** (`scenes/title.tscn`, GDD 15): a live backdrop of the
+  game world with the save's creature, Continue first. New options go in `GameSettings` (and its
+  Options page), new menu sounds through `Sfx.ui`; check with `tools/sh/render.sh screenshot_title`
+  and `tests/smoke_title.gd`. Tools and tests that need the game load `scenes/test_arena.tscn`.
+
 ## Saving the user's usage
 - **Recommend a fresh session when it would be cheaper.** In a long session, before starting a new,
   self-contained task (a new enemy, dungeon, weapon family, model pass, docs, a bug that needs no

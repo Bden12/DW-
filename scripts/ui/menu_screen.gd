@@ -18,6 +18,8 @@ var _detail: Label
 var _status: Label
 var _footer: Label
 var _status_time := 0.0
+## Off while a page is being (re)built, so its first focus doesn't tick.
+var _ready_for_sound := false
 
 
 func _ready() -> void:
@@ -141,7 +143,10 @@ func refresh() -> void:
 		if e.get("disabled", false):
 			b.add_theme_color_override("font_color", Color(0.55, 0.55, 0.6))
 			b.add_theme_color_override("font_focus_color", Color(0.7, 0.7, 0.75))
-		b.focus_entered.connect(func(): _detail.text = desc)
+		b.focus_entered.connect(func():
+			_detail.text = desc
+			if _ready_for_sound:
+				Sfx.ui("ui_move", -10.0))
 		b.mouse_entered.connect(func(): b.grab_focus())
 		var action: Callable = e.get("action", Callable())
 		if action.is_valid():
@@ -151,6 +156,7 @@ func refresh() -> void:
 	if _list.get_child_count() > 0:
 		var i := clampi(keep, 0, _list.get_child_count() - 1)
 		var target: Button = _list.get_child(i)
+		_ready_for_sound = false
 		_focus_later.call_deferred(target)
 		_detail.text = entries[i].get("desc", "")
 	else:
@@ -160,9 +166,11 @@ func refresh() -> void:
 func _focus_later(b: Button) -> void:
 	if is_instance_valid(b) and b.is_inside_tree() and visible:
 		b.grab_focus()
+	_ready_for_sound = true
 
 
 func _run(action: Callable) -> void:
+	Sfx.ui("ui_confirm", -8.0)
 	var depth := _stack.size()
 	action.call()
 	# Actions that didn't open or close a page just refresh this one.
@@ -188,6 +196,7 @@ func _input(event: InputEvent) -> void:
 	if not visible:
 		return
 	if event.is_action_pressed("ui_cancel"):
+		Sfx.ui("ui_back", -6.0)
 		back()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed(PlayerInput.action(0, "menu")):
