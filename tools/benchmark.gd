@@ -1,0 +1,247 @@
+extends SceneTree
+## Performance benchmark: runs the real game scene through fixed scenarios and records frame
+## times and render counts for each. The camera slowly circles the player while it measures, so
+## every scenario sees all directions.
+##   camp    - the Frontier Camp: stalls, vendors, the waystone
+##   meadow  - Saltmere Flats' south bank, a pack nearby, grass all round
+##   vista   - a long, high look over the field (the most grass and terrain on screen)
+##   crowd   - the meadow with 12 extra enemies awake and fighting the player
+##   dungeon - an ambush room in the Drowned Spire, sealed with its wave dropped in
+##   boss    - the Spire's boss arena with the boss awake
+## Usage (any renderer; on a real machine leave out xvfb):
+##   godot --path . --script res://tools/benchmark.gd -- [scenarios,...|all] [frames=600]
+##       [warmup=120] [out=user://bench.json] [off=ssao,msaa,glow,fog,shadows,ink] [scale=0.5] [ink] [toon]
+## or in this container: tools/sh/bench.sh [same args]
+## Writes a JSON report (see docs/perf/README.md) and prints a table. The draw call, object and
+## triangle counts depend only on the scene, not the GPU; the timings only mean something on
+## real hardware (the software Vulkan driver here is ~100x slower than a GPU).
+
+const SCENARIOS := ["camp", "meadow", "vista", "crowd", "dungeon", "boss"]
+const CROWD := ["Gristlehop", "Rustcarapace", "Mirebulb", "Stormwing", "Hexlantern", "Gristlehop",
+	"Rustcarapace", "Mirebulb", "Stormwing", "Gristlehop", "Hexlantern", "Rustcarapace"]
+const SETTLE := 20    # frames after teleporting before the warm-up counts (zone look, spawns)
+
+var arena: Node
+var scenarios: Array = []
+var sample_frames := 600
+var warmup := 120
+var out_path := "user://bench.json"
+var off: Array = []
+var scale := 1.0
+
+var _i := 0             # current scenario
+var _f := 0             # frames into it
+var _last_us := 0
+var _samples := {}      # name -> Array of per-frame values
+var _results := []
+var _vp_rid: RID
+
+
+func _initialize() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("frames="):
+			sample_frames = int(a.substr(7))
+		elif a.begins_with("warmup="):
+			warmup = int(a.substr(7))
+		elif a.begins_with("out="):
+			out_path = a.substr(4)
+		elif a.begins_with("off="):
+			off = Array(a.substr(4).split(",", false))
+		elif a.begins_with("scale="):
+			scale = float(a.substr(6))
+		elif a == "all":
+			scenarios = SCENARIOS.duplicate()
+		elif a in ["ink", "toon"]:
+			pass
+		else:
+			for s in a.split(",", false):
+				if s in SCENARIOS:
+					scenarios.append(s)
+				else:
+					push_error("benchmark: unknown scenario '%s' (have %s)" % [s, ", ".join(SCENARIOS)])
+	if scenarios.is_empty():
+		scenarios = SCENARIOS.duplicate()
+	var args := OS.get_cmdline_user_args()
+	ModelLibrary.ink = "ink" in args and not "ink" in off
+	ModelLibrary.toon = "toon" in args
+	Engine.max_fps = 0
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	arena = load("res://scenes/test_arena.tscn").instantiate()
+	arena.use_save = false   # never touch the player's save
+	root.add_child(arena)
+	_vp_rid = root.get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(_vp_rid, true)
+
+
+func _apply_quality() -> void:
+	var vp := root.get_viewport()
+	vp.scaling_3d_scale = scale
+	if "msaa" in off:
+		vp.msaa_3d = Viewport.MSAA_DISABLED
+	var env: Environment = arena._env
+	if "ssao" in off:
+		env.ssao_enabled = false
+	if "glow" in off:
+		env.glow_enabled = false
+	if "fog" in off:
+		env.fog_enabled = false
+	if "shadows" in off:
+		arena._sun.shadow_enabled = false
+
+
+func _process(_delta: float) -> bool:
+	var player: PlayerController = arena.player
+	player.hp = player.max_hp   # the player never dies mid-run
+	var now := Time.get_ticks_usec()
+	var frame_ms := (now - _last_us) / 1000.0
+	_last_us = now
+	_f += 1
+	if _i == 0 and _f == 1:
+		_apply_quality()
+	var name: String = scenarios[_i]
+	if _f == 2:
+		_enter(name, player)
+	if name in ["crowd"] and _f == SETTLE + 10:
+		for e in arena.get_tree().get_nodes_in_group("enemies"):
+			if e.global_position.distance_to(player.global_position) < 20.0:
+				e.wake()
+	var start := SETTLE + warmup
+	if _f > start:
+		# The camera circles once over the sample.
+		arena.rig.yaw = TAU * float(_f - start) / float(sample_frames)
+		_record(frame_ms)
+	if _f >= start + sample_frames:
+		_results.append(_summarise(name))
+		print("benchmark: %s done" % name)
+		_i += 1
+		_f = 0
+		_samples = {}
+		if _i >= scenarios.size():
+			_finish()
+			return true
+	return false
+
+
+func _enter(name: String, player: PlayerController) -> void:
+	var rig: CameraRig = arena.rig
+	rig.distance = 14.0
+	rig.pitch_degrees = 55.0
+	rig.clear_frame()
+	var l: TileLayout = arena.field.layout
+	var at: Vector3 = arena.CAMP_SPAWN
+	match name:
+		"camp":
+			at = arena.CAMP_SPAWN
+		"meadow", "crowd":
+			at = l.center(20, 22)
+		"vista":
+			at = l.center(30, 21)
+			rig.distance = 48.0
+			rig.pitch_degrees = 38.0
+		"dungeon":
+			var room: AmbushRoom = arena.dungeon.rooms[1]
+			at = room.global_position + Vector3(0, 0, room.size.y / 2.0 - 3.0)
+		"boss":
+			var room: AmbushRoom = arena.dungeon.rooms[4]
+			at = room.global_position + Vector3(0, 0, room.size.y / 2.0 - 3.0)
+	player.global_position = at + Vector3(0, 0.1, 0)
+	rig.global_position = player.global_position
+	if name == "crowd":
+		for kind in CROWD:
+			arena.spawn_test_enemy(kind, Enums.Variant.NORMAL)
+
+
+func _record(frame_ms: float) -> void:
+	var v := {
+		"frame_ms": frame_ms,
+		"gpu_ms": RenderingServer.viewport_get_measured_render_time_gpu(_vp_rid),
+		"render_cpu_ms": RenderingServer.viewport_get_measured_render_time_cpu(_vp_rid),
+		"process_ms": Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0,
+		"physics_ms": Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0,
+		"draw_calls": Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
+		"objects": Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME),
+		"primitives": Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME),
+	}
+	for k in v:
+		if not _samples.has(k):
+			_samples[k] = []
+		_samples[k].append(v[k])
+
+
+static func _pct(sorted: Array, p: float) -> float:
+	if sorted.is_empty():
+		return 0.0
+	return sorted[clampi(int(round(p * (sorted.size() - 1))), 0, sorted.size() - 1)]
+
+
+static func _mean(a: Array) -> float:
+	var s := 0.0
+	for x in a:
+		s += x
+	return s / maxf(1.0, a.size())
+
+
+func _summarise(name: String) -> Dictionary:
+	var ft: Array = _samples.get("frame_ms", []).duplicate()
+	ft.sort()
+	var avg := _mean(ft)
+	# "1% low": the average fps of the slowest 1% of frames.
+	var worst := ft.slice(int(ft.size() * 0.99))
+	var r := {
+		"scenario": name,
+		"frames": ft.size(),
+		"fps_avg": 1000.0 / maxf(avg, 0.001),
+		"fps_1pct_low": 1000.0 / maxf(_mean(worst), 0.001),
+		"frame_ms_avg": avg,
+		"frame_ms_p50": _pct(ft, 0.5),
+		"frame_ms_p95": _pct(ft, 0.95),
+		"frame_ms_p99": _pct(ft, 0.99),
+		"frame_ms_max": ft.back() if not ft.is_empty() else 0.0,
+		"enemies": arena.get_tree().get_nodes_in_group("enemies").size(),
+	}
+	for k in ["gpu_ms", "render_cpu_ms", "process_ms", "physics_ms", "draw_calls", "objects", "primitives"]:
+		var a: Array = _samples.get(k, []).duplicate()
+		a.sort()
+		r[k + "_avg"] = _mean(a)
+		r[k + "_max"] = a.back() if not a.is_empty() else 0.0
+	return r
+
+
+func _finish() -> void:
+	var vp := root.get_viewport()
+	var report := {
+		"godot": Engine.get_version_info().string,
+		"adapter": RenderingServer.get_video_adapter_name(),
+		"vendor": RenderingServer.get_video_adapter_vendor(),
+		"api": RenderingServer.get_video_adapter_api_version(),
+		"method": ProjectSettings.get_setting("rendering/renderer/rendering_method"),
+		"resolution": "%dx%d" % [vp.get_visible_rect().size.x, vp.get_visible_rect().size.y],
+		"scale_3d": scale,
+		"off": off,
+		"ink": ModelLibrary.ink,
+		"vram_mb": Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0,
+		"texture_mem_mb": Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0,
+		"nodes": Performance.get_monitor(Performance.OBJECT_NODE_COUNT),
+		"static_mem_mb": Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0,
+		"frames": sample_frames,
+		"warmup": warmup,
+		"date": Time.get_datetime_string_from_system(),
+		"scenarios": _results,
+	}
+	var f := FileAccess.open(out_path, FileAccess.WRITE)
+	if f:
+		f.store_string(JSON.stringify(report, "  "))
+		f.close()
+	else:
+		push_error("benchmark: can't write %s" % out_path)
+	print("")
+	print("benchmark: %s, %s, %s %s, 3D scale %.2f%s" % [report.adapter, report.api, report.method,
+		report.resolution, scale, (", off: " + ",".join(off)) if not off.is_empty() else ""])
+	print("benchmark: VRAM %.0f MB (textures %.0f MB), %d nodes" % [report.vram_mb, report.texture_mem_mb, report.nodes])
+	print("| scenario | fps avg | 1% low | ms p50 | ms p99 | GPU ms | draw calls | objects | triangles |")
+	print("|---|---|---|---|---|---|---|---|---|")
+	for r in _results:
+		print("| %s | %.0f | %.0f | %.1f | %.1f | %.1f | %.0f | %.0f | %.0fk |" % [r.scenario, r.fps_avg,
+			r.fps_1pct_low, r.frame_ms_p50, r.frame_ms_p99, r.gpu_ms_avg, r.draw_calls_avg, r.objects_avg,
+			r.primitives_avg / 1000.0])
+	print("benchmark: wrote %s" % ProjectSettings.globalize_path(out_path))
