@@ -27,6 +27,8 @@ func _initialize() -> void:
 		view = args[0]
 	if args.size() > 1:
 		out_path = args[1]
+	ModelLibrary.ink = "ink" in args      # look prototypes (art README §3)
+	ModelLibrary.toon = "toon" in args
 	arena = load("res://scenes/test_arena.tscn").instantiate()
 	arena.use_save = false   # never touch the player's save
 	arena.forced_field_events = [&"meteor", &"elite", &"rockslide", &"traveler"]

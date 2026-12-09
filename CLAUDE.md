@@ -41,6 +41,10 @@ action RPG without using its IP. The design doc is `docs/gdd/` (start at `docs/g
   cooldown and tell) and its own actions in `EnemyMoves` (held tell, contact frame, recovery),
   checked with `anim_sheet.gd -- <dir> enemies <id>`. Specials are telegraphed; moves that cross
   the ground use `Enemy._begin_travel`, never a teleport; blows take an attack slot.
+- **Creature models are built in Blender from a script** (art README §5): edit
+  `tools/blender/build_creatures.py`, rebuild with `python tools/blender/build_creatures.py <id>`
+  (needs `pip install bpy scikit-image`), let Godot import, then check the model sheet and filmstrips.
+  Meshes are named `<Joint>__<what>` with material slots; keep within the triangle budgets.
 - **Sound effects are synthesised** (`SfxSynth`, docs/audio/README.md): no sample files. Each sound
   is layered (transient, body, tail), has 5 variants and plays through `Sfx.play` (pitch/volume
   jitter, voice limits). Play it from the animation moment it belongs to (foot plant, contact

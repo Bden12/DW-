@@ -1,0 +1,610 @@
+"""Modelling kit for ShardFall's creatures, run inside Blender's Python (bpy).
+
+Every creature is built on the rig the game animates (rig.json, written by tools/export_rig.gd):
+one mesh object per joint (Hips, Head, Arm0, Leg1, Tail2 ...), named <joint>__<what>, modelled
+in the joint's own space in Godot coordinates (x right, y up, -z forward, metres) exactly like
+the GDScript recipes in scripts/visuals/model_library.gd.
+
+Organic parts are sculpted: soft shapes blended together like clay (Sculpt.add), cut away
+(carve) and painted with material slots (paint), then meshed with marching cubes and reduced to
+a triangle budget with Blender's Decimate. Material slots are names only (main, belly, dark,
+accent, glow, eye, sclera, pupil, glint, claw, metal); the game swaps in each creature's real
+materials by name, so colours, variant tints and hit flashes stay data-driven (art README §5).
+"""
+import math
+
+import bpy  # noqa: I001  (bpy first: it makes bmesh importable)
+import bmesh
+import numpy as np
+from skimage.measure import marching_cubes
+
+SLOTS = ["main", "belly", "dark", "accent", "glow", "eye", "sclera", "pupil", "glint", "claw", "metal"]
+
+
+# --- Shapes: signed distance functions over (N, 3) arrays of points ---------------------------
+
+def _rot(deg):
+    """Godot's euler (YXZ order, degrees) as a 3x3 matrix."""
+    x, y, z = (math.radians(a) for a in deg)
+    cx, sx, cy, sy, cz, sz = math.cos(x), math.sin(x), math.cos(y), math.sin(y), math.cos(z), math.sin(z)
+    rx = np.array([[1, 0, 0], [0, cx, -sx], [0, sx, cx]])
+    ry = np.array([[cy, 0, sy], [0, 1, 0], [-sy, 0, cy]])
+    rz = np.array([[cz, -sz, 0], [sz, cz, 0], [0, 0, 1]])
+    return ry @ rx @ rz
+
+
+class Shape:
+    def __init__(self, fn, lo, hi):
+        self.fn = fn
+        self.lo = np.array(lo, float)
+        self.hi = np.array(hi, float)
+
+    def __call__(self, p):
+        return self.fn(p)
+
+    def mirror(self):
+        """The same shape on the other side (x flipped)."""
+        lo = np.array([-self.hi[0], self.lo[1], self.lo[2]])
+        hi = np.array([-self.lo[0], self.hi[1], self.hi[2]])
+        fn = self.fn
+        return Shape(lambda p: fn(p * np.array([-1.0, 1.0, 1.0])), lo, hi)
+
+
+def ball(c, r):
+    c = np.array(c, float)
+    return Shape(lambda p: np.linalg.norm(p - c, axis=1) - r, c - r, c + r)
+
+
+def blob(c, radii, rot=(0, 0, 0)):
+    """Ellipsoid with radii (x, y, z), turned by rot (degrees)."""
+    c = np.array(c, float)
+    r = np.array(radii, float)
+    m = _rot(rot)
+    big = r.max()
+
+    def fn(p):
+        q = (p - c) @ m          # into the ellipsoid's frame (m is orthonormal: p·m = mᵀp)
+        k0 = np.linalg.norm(q / r, axis=1)
+        k1 = np.linalg.norm(q / (r * r), axis=1)
+        return k0 * (k0 - 1.0) / np.maximum(k1, 1e-9)
+    return Shape(fn, c - big, c + big)
+
+
+def limb(a, b, ra, rb=None):
+    """Capsule from a (radius ra) to b (radius rb), tapering between."""
+    rb = ra if rb is None else rb
+    a = np.array(a, float)
+    b = np.array(b, float)
+    ba = b - a
+    bb = max(float(ba @ ba), 1e-12)
+
+    def fn(p):
+        pa = p - a
+        h = np.clip(pa @ ba / bb, 0.0, 1.0)
+        return np.linalg.norm(pa - h[:, None] * ba, axis=1) - (ra + (rb - ra) * h)
+    big = max(ra, rb)
+    return Shape(fn, np.minimum(a, b) - big, np.maximum(a, b) + big)
+
+
+def tip(a, b, r):
+    """A horn, claw or spike: a capsule narrowing to a point at b."""
+    s = limb(a, b, r, r * 0.08)
+    s.cone = (np.array(a, float), np.array(b, float), r)
+    return s
+
+
+def rbox(c, half, round_r=0.02, rot=(0, 0, 0)):
+    """Box (half extents) with rounded edges."""
+    c = np.array(c, float)
+    hf = np.array(half, float) - round_r
+    m = _rot(rot)
+    big = float(np.linalg.norm(half))
+
+    def fn(p):
+        q = np.abs((p - c) @ m) - hf
+        out = np.linalg.norm(np.maximum(q, 0.0), axis=1)
+        inside = np.minimum(q.max(axis=1), 0.0)
+        return out + inside - round_r
+    return Shape(fn, c - big, c + big)
+
+
+def cyl(a, b, r, round_r=0.01):
+    """Flat-ended cylinder from a to b, rim rounded by round_r."""
+    a = np.array(a, float)
+    b = np.array(b, float)
+    ba = b - a
+    ln = float(np.linalg.norm(ba))
+    ax = ba / ln
+    mid = (a + b) / 2
+
+    def fn(p):
+        q = p - mid
+        y = q @ ax
+        radial = np.linalg.norm(q - y[:, None] * ax, axis=1)
+        dx = radial - (r - round_r)
+        dy = np.abs(y) - (ln / 2 - round_r)
+        out = np.sqrt(np.maximum(dx, 0) ** 2 + np.maximum(dy, 0) ** 2)
+        return out + np.minimum(np.maximum(dx, dy), 0.0) - round_r
+    big = max(r, ln / 2) + r
+    return Shape(fn, mid - big, mid + big)
+
+
+def torus(c, R, r, rot=(0, 0, 0)):
+    """Ring of radius R and thickness r, lying in the xz plane before rot."""
+    c = np.array(c, float)
+    m = _rot(rot)
+
+    def fn(p):
+        q = (p - c) @ m
+        xz = np.sqrt(q[:, 0] ** 2 + q[:, 2] ** 2) - R
+        return np.sqrt(xz ** 2 + q[:, 1] ** 2) - r
+    big = R + r
+    return Shape(fn, c - big, c + big)
+
+
+# --- Sculpt: blend, carve, paint ------------------------------------------------------------
+
+class Sculpt:
+    """One smooth surface. add() blends a shape in (k = how soft the join is, metres); carve()
+    cuts one away (its walls take `slot` if given); paint() recolours what lies inside a shape.
+    sym=True also adds the x-mirrored shape."""
+
+    def __init__(self, slot="main"):
+        self.slot = slot
+        self.ops = []
+
+    def add(self, shape, slot=None, k=0.04, sym=False):
+        self.ops.append(("add", shape, slot or self.slot, k))
+        if sym:
+            self.ops.append(("add", shape.mirror(), slot or self.slot, k))
+        return self
+
+    def carve(self, shape, k=0.01, slot=None, sym=False):
+        self.ops.append(("carve", shape, slot, k))
+        if sym:
+            self.ops.append(("carve", shape.mirror(), slot, k))
+        return self
+
+    def paint(self, shape, slot, sym=False):
+        self.ops.append(("paint", shape, slot, 0.0))
+        if sym:
+            self.ops.append(("paint", shape.mirror(), slot, 0.0))
+        return self
+
+    def bounds(self):
+        lo = np.full(3, np.inf)
+        hi = np.full(3, -np.inf)
+        for kind, s, _, k in self.ops:
+            if kind == "add":
+                lo = np.minimum(lo, s.lo - k)
+                hi = np.maximum(hi, s.hi + k)
+        return lo, hi
+
+    def field(self, p):
+        d = None
+        for kind, s, _, k in self.ops:
+            if kind == "add":
+                e = s(p)
+                if d is None:
+                    d = e
+                else:
+                    h = np.clip(0.5 + 0.5 * (e - d) / k, 0.0, 1.0)
+                    d = e + (d - e) * h - k * h * (1.0 - h)
+            elif kind == "carve":
+                e = s(p)
+                h = np.clip(0.5 - 0.5 * (d + e) / k, 0.0, 1.0)
+                d = d + (-e - d) * h + k * h * (1.0 - h)
+        return d
+
+    def labels(self, p):
+        """Material slot per point: the nearest blended shape, then carve walls, then paint."""
+        best = np.full(len(p), np.inf)
+        lab = np.zeros(len(p), int)
+        for kind, s, slot, k in self.ops:
+            e = s(p)
+            i = SLOTS.index(slot) if slot else -1
+            if kind == "add":
+                closer = e < best
+                lab[closer] = i
+                best = np.minimum(best, e)
+            elif kind == "carve" and slot:
+                lab[e < k * 0.6] = i
+            elif kind == "paint":
+                lab[e < 0.0] = i
+        return lab
+
+    def mesh(self, cell, labels=True):
+        lo, hi = self.bounds()
+        lo -= cell * 2
+        hi += cell * 2
+        n = np.ceil((hi - lo) / cell).astype(int) + 1
+        xs = [lo[i] + np.arange(n[i]) * cell for i in range(3)]
+        vol = np.empty(n, np.float32)
+        gy, gz = np.meshgrid(xs[1], xs[2], indexing="ij")
+        for i, x in enumerate(xs[0]):   # slab by slab keeps memory small
+            pts = np.stack([np.full(gy.size, x), gy.ravel(), gz.ravel()], axis=1)
+            vol[i] = self.field(pts).reshape(gy.shape)
+        verts, faces, _, _ = marching_cubes(vol, 0.0, spacing=(cell, cell, cell))
+        verts += lo
+        if not labels:
+            return verts, faces, None
+        return verts, faces, self.labels(verts[faces].mean(axis=1))
+
+
+# --- Blender side ---------------------------------------------------------------------------
+
+def reset():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+
+
+def to_blender(v):
+    """Godot (x, y, z) -> Blender (x, -z, y): the glTF exporter's +Y up turns it back."""
+    v = np.asarray(v, float)
+    return np.stack([v[..., 0], -v[..., 2], v[..., 1]], axis=-1)
+
+
+_mats = {}
+
+
+def material(slot, colors):
+    if slot in _mats and _mats[slot].name in bpy.data.materials:
+        return _mats[slot]
+    m = bpy.data.materials.new(slot)
+    c = colors.get(slot, [0.8, 0.8, 0.8, 1.0])
+    m.use_nodes = True
+    bsdf = m.node_tree.nodes.get("Principled BSDF")
+    if bsdf:
+        bsdf.inputs["Base Color"].default_value = c
+        if slot in ("glow", "eye", "glint"):
+            bsdf.inputs["Emission Color"].default_value = c
+            bsdf.inputs["Emission Strength"].default_value = 2.0
+    m.diffuse_color = c
+    _mats[slot] = m
+    return m
+
+
+def new_object(name, verts, faces, labels, origin, colors, smooth=True, sharp_deg=None):
+    """A mesh object from Godot-space verts (joint-local), placed at the joint's origin."""
+    me = bpy.data.meshes.new(name)
+    me.from_pydata(to_blender(verts).tolist(), [], np.asarray(faces).tolist())
+    used = sorted(set(int(i) for i in labels))
+    for i in used:
+        me.materials.append(material(SLOTS[i], colors))
+    remap = {s: j for j, s in enumerate(used)}
+    me.polygons.foreach_set("material_index", [remap[int(i)] for i in labels])
+    me.update()
+    if smooth:
+        me.shade_smooth()
+    if sharp_deg is not None:
+        me.set_sharp_from_angle(angle=math.radians(sharp_deg))
+    ob = bpy.data.objects.new(name, me)
+    ob.location = to_blender(origin).tolist()
+    bpy.context.scene.collection.objects.link(ob)
+    return ob
+
+
+def decimate(ob, tris):
+    """Reduces ob to about `tris` triangles (Blender's collapse decimation)."""
+    have = sum(len(p.vertices) - 2 for p in ob.data.polygons)
+    if have <= tris:
+        return ob
+    mod = ob.modifiers.new("dec", "DECIMATE")
+    mod.ratio = tris / have
+    mod.use_collapse_triangulate = True
+    dg = bpy.context.evaluated_depsgraph_get()
+    new = bpy.data.meshes.new_from_object(ob.evaluated_get(dg))
+    old = ob.data
+    ob.modifiers.clear()
+    ob.data = new
+    bpy.data.meshes.remove(old)
+    new.name = ob.name
+    return ob
+
+
+def split_borders(sc, v, f, cell):
+    """Cuts triangles along the borders between material slots, so painted regions end in
+    clean lines instead of triangle steps: each edge whose ends differ is split where the slot
+    changes (found by bisection), and the triangle is divided there. Returns verts, faces and
+    a slot per face."""
+    v = [tuple(x) for x in v]
+    vl = list(sc.labels(np.array(v)))
+    cut = {}
+
+    def crossing(i, j):
+        key = (min(i, j), max(i, j))
+        if key in cut:
+            return cut[key]
+        a = np.array(v[key[0]])
+        b = np.array(v[key[1]])
+        la = vl[key[0]]
+        lo, hi = 0.0, 1.0
+        for _ in range(7):
+            mid = (lo + hi) / 2
+            if sc.labels((a + (b - a) * mid)[None])[0] == la:
+                lo = mid
+            else:
+                hi = mid
+        p = snap(sc, (a + (b - a) * (lo + hi) / 2)[None], cell)[0]
+        v.append(tuple(p))
+        vl.append(-1)
+        cut[key] = len(v) - 1
+        return cut[key]
+
+    faces, labels = [], []
+    for tri in f:
+        i, j, k = (int(x) for x in tri)
+        li, lj, lk = vl[i], vl[j], vl[k]
+        if li == lj == lk:
+            faces.append([i, j, k])
+            labels.append(li)
+            continue
+        # rotate so the odd one out comes first (or, all three differ, split at the middle)
+        if lj == lk:
+            a, b, c = i, j, k
+        elif li == lk:
+            a, b, c = j, k, i
+        elif li == lj:
+            a, b, c = k, i, j
+        else:
+            m = len(v)
+            cen = snap(sc, np.mean([v[i], v[j], v[k]], axis=0)[None], cell)[0]
+            v.append(tuple(cen))
+            vl.append(-1)
+            ij, jk, ki = crossing(i, j), crossing(j, k), crossing(k, i)
+            for corner, e1, e2, lab in ((i, ij, ki, li), (j, jk, ij, lj), (k, ki, jk, lk)):
+                faces.append([corner, e1, m])
+                labels.append(lab)
+                faces.append([corner, m, e2])
+                labels.append(lab)
+            continue
+        ab, ac = crossing(a, b), crossing(a, c)
+        faces.append([a, ab, ac])
+        labels.append(vl[a])
+        faces.append([ab, b, c])
+        labels.append(vl[b])
+        faces.append([ab, c, ac])
+        labels.append(vl[b])
+    return np.array(v), faces, labels
+
+
+def relabel(ob, sc, colors):
+    """Paints each (decimated) triangle with the material slot the sculpt has at its centre,
+    then evens out the borders: a triangle whose neighbours mostly disagree takes theirs."""
+    me = ob.data
+    n = len(me.polygons)
+    cen = np.empty(n * 3)
+    me.polygons.foreach_get("center", cen)
+    b = cen.reshape(-1, 3)
+    lab = sc.labels(np.stack([b[:, 0], b[:, 2], -b[:, 1]], axis=1))
+    edge_faces = {}
+    for p in me.polygons:
+        for ek in p.edge_keys:
+            edge_faces.setdefault(ek, []).append(p.index)
+    nbr = [[] for _ in range(n)]
+    for fs in edge_faces.values():
+        if len(fs) == 2:
+            nbr[fs[0]].append(fs[1])
+            nbr[fs[1]].append(fs[0])
+    out = lab.copy()
+    for i in range(n):
+        ls = [lab[j] for j in nbr[i]]
+        if ls and ls.count(lab[i]) == 0 and ls.count(ls[0]) >= 2:
+            out[i] = ls[0]
+    me.materials.clear()
+    used = sorted(set(int(i) for i in out))
+    for i in used:
+        me.materials.append(material(SLOTS[i], colors))
+    remap = {s: j for j, s in enumerate(used)}
+    me.polygons.foreach_set("material_index", [remap[int(i)] for i in out])
+    me.update()
+
+
+def snap(sc, v, cell, steps=2):
+    """Moves vertices onto the surface (Newton steps along the distance gradient)."""
+    e = cell * 0.25
+    for _ in range(steps):
+        d = sc.field(v)
+        g = np.stack([sc.field(v + o) - sc.field(v - o) for o in np.eye(3) * e], axis=1) / (2 * e)
+        gn = np.maximum((g * g).sum(1), 1e-9)
+        v = v - g * np.clip(d / gn, -cell, cell)[:, None]
+    return v
+
+
+def folded(ob, sc, cell):
+    """Share of triangles facing against the sculpt's surface (folds left by decimation)."""
+    me = ob.data
+    n = len(me.polygons)
+    cen = np.empty(n * 3)
+    nor = np.empty(n * 3)
+    me.polygons.foreach_get("center", cen)
+    me.polygons.foreach_get("normal", nor)
+    b = cen.reshape(-1, 3)
+    p = np.stack([b[:, 0], b[:, 2], -b[:, 1]], axis=1)
+    e = cell * 0.5
+    g = np.stack([sc.field(p + d) - sc.field(p - d) for d in np.eye(3) * e], axis=1)
+    return float(((to_blender(g) * nor.reshape(-1, 3)).sum(1) < 0).mean())
+
+
+def surface_normals(ob, sc, cell):
+    """Shades ob with the sculpt's own surface normals (the distance field's gradient at each
+    vertex), so shading stays smooth whatever shape the decimated triangles have."""
+    me = ob.data
+    co = np.empty(len(me.vertices) * 3)
+    me.vertices.foreach_get("co", co)
+    b = co.reshape(-1, 3)
+    p = np.stack([b[:, 0], b[:, 2], -b[:, 1]], axis=1)   # back to Godot space
+    e = cell * 0.5
+    g = np.stack([sc.field(p + d) - sc.field(p - d) for d in np.eye(3) * e], axis=1)
+    g /= np.maximum(np.linalg.norm(g, axis=1, keepdims=True), 1e-12)
+    me.normals_split_custom_set_from_vertices(to_blender(g).tolist())
+
+
+def tri_count(ob):
+    return sum(len(p.vertices) - 2 for p in ob.data.polygons)
+
+
+class Creature:
+    """Collects a creature's parts on its rig, then writes .glb (for the game) and .blend."""
+
+    def __init__(self, rig, colors):
+        self.rig = rig
+        self.colors = colors
+        self.joint = {j["name"]: j for j in rig["joints"]}
+        self.objects = []
+        reset()
+        _mats.clear()
+
+    def origin(self, joint):
+        if joint == "":
+            return np.zeros(3)
+        return np.array(self.joint[joint]["xform"][:3])
+
+    def sculpt(self, joint, what, sc, cell, tris, max_cell=None):
+        """Meshes a sculpt for a joint at about `tris` triangles. The grid is as coarse as the
+        budget allows (but no finer than `cell`, no coarser than `max_cell`), vertices are
+        snapped onto the exact surface and shaded with its normals. Claws and teeth (the
+        "claw" slot) are meshed apart on the fine grid so small points stay sharp."""
+        detail = Sculpt("claw")
+        body = Sculpt(sc.slot)
+        for op in sc.ops:
+            (detail if op[0] == "add" and op[2] == "claw" and sc.slot != "claw" else body).ops.append(op)
+        if not any(op[0] == "add" for op in body.ops):
+            body, detail = detail, Sculpt("claw")
+        max_cell = max_cell or 0.06
+        probe = 0.03
+        n0 = len(body.mesh(probe, labels=False)[1])
+        use = float(np.clip(probe * math.sqrt(n0 / max(tris, 1)), cell, max_cell))
+        ob = self._mesh(joint, what, body, use, tris)
+        cones = [op for op in detail.ops if getattr(op[1], "cone", None) is not None]
+        rest = Sculpt("claw")
+        rest.ops = [op for op in detail.ops if getattr(op[1], "cone", None) is None]
+        if cones:
+            self.objects.append(self._cones(joint, what + "_claws", cones))
+        if any(op[0] == "add" for op in rest.ops):
+            self.objects.append(self._mesh(joint, what + "_teeth", rest, min(cell, 0.006), 300))
+        self.objects.append(ob)
+        return ob
+
+    def _mesh(self, joint, what, sc, cell, tris):
+        v, f, _ = sc.mesh(cell, labels=False)
+        v = snap(sc, v, cell)
+        if len(f) > tris * 1.5:   # thin sheets need a fine grid: bring them down to budget
+            tmp = new_object("tmp", v, f, np.zeros(len(f), int), np.zeros(3), self.colors)
+            decimate(tmp, tris)
+            me = tmp.data
+            co = np.empty(len(me.vertices) * 3)
+            me.vertices.foreach_get("co", co)
+            b = co.reshape(-1, 3)
+            v = snap(sc, np.stack([b[:, 0], b[:, 2], -b[:, 1]], axis=1), cell)
+            f = np.array([list(p.vertices) for p in me.polygons])
+            bpy.data.objects.remove(tmp)
+            bpy.data.meshes.remove(me)
+        v, f, lab = split_borders(sc, v, f, cell)
+        ob = new_object(f"{joint or 'Root'}__{what}", v, f, lab, self.origin(joint), self.colors)
+        surface_normals(ob, sc, cell)
+        return ob
+
+    def _cones(self, joint, what, ops, segs=7):
+        """Claws, teeth and spikes as low-poly cones (a ring and a point, slightly domed base)."""
+        verts, faces, labels = [], [], []
+        for _, shape, slot, _ in ops:
+            a, b, r = shape.cone
+            ax = b - a
+            ln = np.linalg.norm(ax)
+            ax = ax / ln
+            u = np.cross(ax, [0.0, 1.0, 0.0] if abs(ax[1]) < 0.9 else [1.0, 0.0, 0.0])
+            u /= np.linalg.norm(u)
+            w = np.cross(ax, u)
+            base = len(verts)
+            for k in range(segs):
+                ang = 2 * math.pi * k / segs
+                verts.append(a + (u * math.cos(ang) + w * math.sin(ang)) * r)
+            verts.append(b)
+            verts.append(a - ax * r * 0.6)
+            for k in range(segs):
+                k2 = (k + 1) % segs
+                faces.append([base + k, base + k2, base + segs])
+                faces.append([base + k2, base + k, base + segs + 1])
+                labels += [SLOTS.index(slot)] * 2
+        ob = new_object(f"{joint or 'Root'}__{what}", np.array(verts), faces, labels, self.origin(joint),
+                        self.colors)
+        me = ob.data
+        me.normals_split_custom_set([(0, 0, 0)] * len(me.loops))   # recompute below
+        me.shade_smooth()
+        me.set_sharp_from_angle(angle=math.radians(50))
+        return ob
+
+    def balls(self, joint, what, items, segs=16):
+        """Low-poly spheres (eyes and the like): [(centre, radii, slot), ...] in joint space."""
+        verts, faces, labels = [], [], []
+        for c, radii, slot in items:
+            bm = bmesh.new()
+            bmesh.ops.create_uvsphere(bm, u_segments=segs, v_segments=max(6, segs // 2), radius=1.0)
+            bmesh.ops.triangulate(bm, faces=bm.faces[:])
+            bm.verts.index_update()
+            base = len(verts)
+            verts += [(v.co.x * radii[0] + c[0], v.co.y * radii[1] + c[1], v.co.z * radii[2] + c[2])
+                      for v in bm.verts]
+            for f in bm.faces:
+                faces.append([base + v.index for v in f.verts])
+                labels.append(SLOTS.index(slot))
+            bm.free()
+        ob = new_object(f"{joint or 'Root'}__{what}", np.array(verts), faces, labels, self.origin(joint),
+                        self.colors)
+        self.objects.append(ob)
+        return ob
+
+    def eyes(self, joint, r, pos, look=(0, 0, -1), lid=0.0, lid_slot="main", iris=0.62, segs=16):
+        """A pair of eyes like ModelLibrary.eyes: white, iris, pupil, glint, optional lid."""
+        items = []
+        for side in (1.0, -1.0):
+            at = np.array([pos[0] * side, pos[1], pos[2]])
+            d = np.array([look[0] * side, look[1], look[2]], float)
+            d /= np.linalg.norm(d)
+            up = np.array([0.0, 1.0, 0.0])
+            xr = np.cross(up, -d)
+            xr /= np.linalg.norm(xr)
+            yu = np.cross(-d, xr)
+
+            def put(local):  # local: x right, y up, z back (-z = looking direction)
+                return at + xr * local[0] + yu * local[1] - d * local[2]
+            items.append((at, (r, r, r), "sclera"))
+            items.append((put((0, 0, -0.62 * r)), (r * iris, r * iris, r * iris * 0.55), "eye"))
+            items.append((put((0, 0, -0.9 * r)), (r * iris * 0.5, r * iris * 0.5, r * iris * 0.22), "pupil"))
+            items.append((put((0.22 * r * side, 0.24 * r, -0.92 * r)), (r * 0.15,) * 3, "glint"))
+            if lid > 0.0:
+                items.append((put((0, r * (2.05 - 2.0 * lid), 0)), (r * 1.12, r * 1.12, r * 1.08), lid_slot))
+        # spheres here are axis-aligned ellipsoids: fine for round eye parts
+        return self.balls(joint, "eyes", items, segs)
+
+    def write(self, glb_path, blend_path=None):
+        # Joint empties for the .blend (and readable hierarchy in the glb).
+        empties = {}
+        for j in self.rig["joints"]:
+            e = bpy.data.objects.new(j["name"], None)
+            e.empty_display_size = 0.08
+            e.location = to_blender(self.origin(j["name"])).tolist()
+            bpy.context.scene.collection.objects.link(e)
+            empties[j["name"]] = e
+        bpy.context.view_layer.update()
+        for j in self.rig["joints"]:
+            if j["parent"]:
+                ch = empties[j["name"]]
+                mw = ch.matrix_world.copy()
+                ch.parent = empties[j["parent"]]
+                ch.matrix_world = mw
+        bpy.context.view_layer.update()
+        for ob in self.objects:
+            jn = ob.name.split("__")[0]
+            if jn in empties:
+                mw = ob.matrix_world.copy()
+                ob.parent = empties[jn]
+                ob.matrix_world = mw
+        bpy.context.view_layer.update()
+        bpy.ops.export_scene.gltf(filepath=glb_path, export_format="GLB", export_yup=True,
+                                  export_apply=True, export_animations=False, export_cameras=False,
+                                  export_lights=False)
+        if blend_path:
+            bpy.context.preferences.filepaths.save_version = 0   # no .blend1 backups
+            bpy.ops.wm.save_as_mainfile(filepath=blend_path, compress=True)
+        return sum(tri_count(o) for o in self.objects)

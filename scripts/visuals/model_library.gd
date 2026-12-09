@@ -8,6 +8,8 @@ extends RefCounted
 ## every creature shows a glowing aether core in its element's glow colour.
 
 const MODEL_DIR := "res://art/models/"
+## Blender-built meshes for the recipes' rigs (tools/blender/build_creatures.py, art README §5).
+const ART_DIR := "res://art/creatures/"
 
 ## Per element: [accent, glow]. Accent is the secondary material (rock, shell, bone...).
 const ELEMENT_PALETTE := {
@@ -38,6 +40,13 @@ var pupil: StandardMaterial3D
 var glint: StandardMaterial3D
 var claw: StandardMaterial3D
 var metal: StandardMaterial3D
+
+## Use the Blender meshes in ART_DIR when present (off: the primitive stand-ins).
+static var use_art := true
+## Look switches (art README §3): ink draws a dark outline around the body; toon gives every
+## material banded (cel) light.
+static var ink := false
+static var toon := false
 
 
 ## "Spire Leviathan" → &"spire_leviathan"
@@ -79,9 +88,85 @@ static func build(id: StringName, color: Color, element: Enums.Element) -> Creat
 	b._begin(m, color, element)
 	if has_recipe(id):
 		b.call("_r_" + String(id))
+		var art := art_path(id)
+		if use_art and art != "":
+			b._dress(load(art) as PackedScene)
 	else:
 		b._r_fallback()
 	return m
+
+
+static func art_path(id: StringName) -> String:
+	var p := ART_DIR + String(id) + ".glb"
+	return p if ResourceLoader.exists(p) else ""
+
+
+## The joints CreatureModel animates, by name: Hips, Head, Arm0.., Leg0.., Wing0.., Tail0...
+static func joint_names(m: CreatureModel) -> Dictionary:
+	var out := {}
+	if m.hips:
+		out[m.hips] = "Hips"
+	if m.head:
+		out[m.head] = "Head"
+	for list in ["arms", "legs", "wings", "tail"]:
+		var nodes: Array = m.get(list)
+		var stem: String = {"arms": "Arm", "legs": "Leg", "wings": "Wing", "tail": "Tail"}[list]
+		for i in nodes.size():
+			out[nodes[i]] = stem + str(i)
+	return out
+
+
+## n's transform relative to the model, at rest (before the model is in a tree).
+static func rest_in_model(n: Node3D, m: Node3D) -> Transform3D:
+	var t := Transform3D.IDENTITY
+	var c: Node = n
+	while c != m and c is Node3D:
+		t = (c as Node3D).transform * t
+		c = c.get_parent()
+	return t
+
+
+## Swaps the stand-in parts for the Blender meshes. Each mesh node is named <joint>__<what>
+## and sits in model space at rest; it is hung under its joint, and its surfaces take this
+## creature's materials by slot name (main, belly, glow…), so tints, flashes and glows still work.
+func _dress(scene: PackedScene) -> void:
+	if scene == null:
+		return
+	var joints := {}
+	var names := joint_names(model)
+	for n in names:
+		joints[names[n]] = n
+	var art := scene.instantiate()
+	var meshes: Array = []
+	for mi: MeshInstance3D in art.find_children("*", "MeshInstance3D", true, false):
+		var j := String(mi.name).get_slice("__", 0)
+		var to: Node3D = joints.get(j, model)
+		meshes.append([mi, to, rest_in_model(mi, art)])
+	for old: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		old.get_parent().remove_child(old)
+		old.free()
+	for e in meshes:
+		var mi: MeshInstance3D = e[0]
+		var to: Node3D = e[1]
+		mi.get_parent().remove_child(mi)
+		mi.owner = null
+		to.add_child(mi)
+		mi.transform = rest_in_model(to, model).affine_inverse() * (e[2] as Transform3D) if to != model else e[2]
+		_skin(mi)
+	art.free()
+
+
+## Gives a Blender mesh this creature's materials, matched by slot name.
+func _skin(mi: MeshInstance3D) -> void:
+	for s in mi.mesh.get_surface_count():
+		var src := mi.mesh.surface_get_material(s)
+		var slot := src.resource_name if src else ""
+		var mat: Variant = get(slot) if slot in SLOTS else null
+		if mat:
+			mi.set_surface_override_material(s, mat)
+
+
+const SLOTS := ["main", "belly", "dark", "accent", "glow", "eye", "sclera", "pupil", "glint", "claw", "metal"]
 
 
 static func _find_anim(n: Node) -> AnimationPlayer:
@@ -118,6 +203,17 @@ func _begin(m: CreatureModel, color: Color, element: Enums.Element) -> void:
 	claw = _mat(Color(0.93, 0.89, 0.8), 0.0, 0.4, 0.15)
 	metal = _mat(Color(0.6, 0.63, 0.68), 0.0, 0.3)
 	metal.metallic = 0.8
+	for slot in SLOTS:
+		(get(slot) as StandardMaterial3D).resource_name = slot
+	if ink:
+		for slot in ["main", "belly", "dark", "accent", "metal"]:
+			var line := StandardMaterial3D.new()
+			line.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			line.cull_mode = BaseMaterial3D.CULL_FRONT
+			line.grow = true
+			line.grow_amount = 0.016
+			line.albedo_color = color.darkened(0.8)
+			(get(slot) as StandardMaterial3D).next_pass = line
 
 
 func _mat(c: Color, emission: float = 0.0, rough: float = 0.75, rim: float = 0.0) -> StandardMaterial3D:
@@ -132,6 +228,9 @@ func _mat(c: Color, emission: float = 0.0, rough: float = 0.75, rim: float = 0.0
 		mt.emission_enabled = true
 		mt.emission = c
 		mt.emission_energy_multiplier = emission
+	if toon:
+		mt.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
+		mt.specular_mode = BaseMaterial3D.SPECULAR_TOON
 	model.track(mt)
 	return mt
 
@@ -700,6 +799,20 @@ static func coil_segment(radius: float, color: Color, element: Enums.Element, sp
 	var m := CreatureModel.new()
 	var b := ModelLibrary.new()
 	b._begin(m, color, element)
+	var art := art_path(&"spire_leviathan_coil")
+	if use_art and art != "":
+		var scene := (load(art) as PackedScene).instantiate()
+		for mi: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
+			if String(mi.name).begins_with("Spine") and not spine:
+				continue
+			var t := rest_in_model(mi, scene)
+			mi.get_parent().remove_child(mi)
+			mi.owner = null
+			m.add_child(mi)
+			mi.transform = Transform3D(Basis.from_scale(Vector3.ONE * radius), Vector3.ZERO) * t
+			b._skin(mi)
+		scene.free()
+		return m
 	b.part(m, "ball", Vector3.ONE * radius * 2.0, Vector3.ZERO, b.main)
 	b.part(m, "ball", Vector3(radius * 1.4, radius * 0.5, radius * 1.6), Vector3(0, radius * 0.75, 0), b.accent)
 	b.pair(m, "wedge", Vector3(radius * 0.8, radius * 0.6, 0.06), Vector3(radius * 0.95, 0, 0), b.dark, Vector3(0, 90, -70))

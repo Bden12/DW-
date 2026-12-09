@@ -35,7 +35,12 @@ func _initialize() -> void:
 	if args.size() > 0:
 		out_dir = args[0]
 	for i in range(1, args.size()):
-		ids.append(StringName(args[i]))
+		if args[i] == "ink":
+			ModelLibrary.ink = true
+		elif args[i] == "toon":
+			ModelLibrary.toon = true
+		else:
+			ids.append(StringName(args[i]))
 	if ids.is_empty():
 		ids = ModelLibrary.IDS.duplicate()
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(out_dir))

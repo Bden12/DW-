@@ -27,8 +27,17 @@ func test_every_recipe_builds() -> void:
 		check(not m.imported, "%s is a stand-in (no art/models override yet)" % id)
 		check(m.hips != null, "%s has hips" % id)
 		check(m.glows.size() >= 1, "%s has a glowing core" % id)
-		var parts := m.find_children("*", "MeshInstance3D", true, false).size()
-		check(parts >= 8 and parts <= 80, "%s part count %d inside budget" % [id, parts])
+		var meshes := m.find_children("*", "MeshInstance3D", true, false)
+		if ModelLibrary.art_path(id) == "":
+			check(meshes.size() >= 8 and meshes.size() <= 80, "%s part count %d inside budget" % [id, meshes.size()])
+		else:   # Blender-built: one mesh per joint and material group, held to a triangle budget
+			var tris := 0
+			for mi in meshes:
+				var mesh: Mesh = (mi as MeshInstance3D).mesh
+				for si in mesh.get_surface_count():
+					var a := mesh.surface_get_arrays(si)
+					tris += (a[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3 if a[Mesh.ARRAY_INDEX] != null else (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3
+			check(meshes.size() >= 3 and tris >= 4000 and tris <= 20000, "%s: %d parts, %d triangles inside budget" % [id, meshes.size(), tris])
 		m.free()
 
 
@@ -129,5 +138,9 @@ func test_player_dresses_and_evolves() -> void:
 
 func test_coil_segment() -> void:
 	var s := ModelLibrary.coil_segment(0.9, Color.BLUE, Enums.Element.WATER, true)
-	check(s.find_children("*", "MeshInstance3D", true, false).size() >= 5, "plates, fins and a spine")
+	var parts := s.find_children("*", "MeshInstance3D", true, false)
+	if ModelLibrary.art_path(&"spire_leviathan_coil") == "":
+		check(parts.size() >= 5, "plates, fins and a spine")
+	else:
+		check(parts.size() >= 2, "a Blender-built segment and its spine")
 	s.free()
