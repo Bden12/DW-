@@ -58,6 +58,14 @@ action RPG without using its IP. The design doc is `docs/gdd/` (start at `docs/g
   conversation's context, or if the user says to.
 - Look at as few and as small images as a check needs (the game-camera view rather than the full
   sheet, unless judging the model itself).
+- **Run tests only when they can tell you something.** Nothing changed (a review, a status question,
+  planning) means no tests: the last commit already passed them. Docs or text changes need the unit
+  tests at most. Run a bot run only for a gameplay change, and only the one that change needs
+  (quick for camp, field and menus; full for the dungeon, bosses, forge, evolution, saves or Hard).
+  Run it once, wait on its own completion notice, and never attach more than one watcher.
+- **Check every branch before reviewing or planning.** Work often sits on other session branches
+  that aren't merged into `main` yet: `git fetch origin` and `git log HEAD..origin/<branch>` for each
+  one, so a review covers everything that's been made.
 
 ## Skills and scripts
 Step-by-step procedures live in `.claude/skills/` (use them): `setup`, `creature-model`,
