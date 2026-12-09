@@ -79,7 +79,7 @@ def main():
         el = [r["enemy_levels"][a] for r in runs if a in r["enemy_levels"]]
         rng = f"{min(e[0] for e in el)}-{max(e[1] for e in el)}" if el else "-"
         print(f"  {a:16} player Lv {med(lv):4.1f}   enemies Lv {rng}")
-    print("  level at the end:", [r["level_end"] for r in runs])
+    print("  level after the Normal clear:", [r.get("normal_end_level") for r in runs], " at the end:", [r["level_end"] for r in runs])
 
     print("\n== Loot per run (median count by mode)")
     for m in ("Field", "Normal", "Hard"):

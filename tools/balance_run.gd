@@ -34,6 +34,7 @@ var _hard_record := {}
 var _hard_time := {}
 var _clock := 0.0
 var _checkpoint: StringName = &""
+var _normal_end := {}
 
 
 func _process(delta: float) -> bool:
@@ -64,7 +65,20 @@ func next_phase(p: String) -> void:
 		p = "hard_run"
 	if p == "dungeon" or p == "hard_run":
 		_reset_sims()   # a fresh run: full HP, a full set of disks
+	if p == "disks":
+		# The Normal clear is over: remember the level it left the player at.
+		_normal_end = {"level": arena.progress.level, "xp": arena.progress.xp}
 	super(p)
+	if p == "hard" and not _normal_end.is_empty():
+		# The checks in between (Super Elite, summons, volatile...) hand out XP a player wouldn't
+		# get: start Hard at the level the Normal clear left you, with your best gear on.
+		var player: PlayerController = arena.player
+		arena.progress.level = _normal_end.level
+		arena.progress.xp = _normal_end.xp
+		_last_level = _normal_end.level
+		_equip_best(player)
+		player.recompute_stats(true)
+		print("BALANCE Hard starts at Lv %d, %s" % [arena.progress.level, player.weapon_item.full_name()])
 
 
 func _report() -> void:
@@ -72,7 +86,7 @@ func _report() -> void:
 		"kills": _kills, "hits": _hits, "area_level": _area_level, "enemy_levels": _enemy_levels,
 		"loot": _loot, "econ": _econ, "sims": _sims, "boss_time": boss_time, "hard_boss_time": _hard_time,
 		"normal_run": run_record.get("time", -1.0), "hard_run": _hard_record.get("time", -1.0),
-		"level_end": arena.progress.level,
+		"level_end": arena.progress.level, "normal_end_level": _normal_end.get("level", -1),
 	}
 	print("BALANCE " + JSON.stringify(out))
 	super()
@@ -341,6 +355,12 @@ func _cycle_weapons(player: PlayerController) -> void:
 
 func _equip_best(player: PlayerController) -> void:
 	var p := player.progress
+	var blade: GearItem = null
+	for g in p.inventory.weapons():
+		if g.weapon.family == "Longblade" and Equipment.blocker(g, p) == "" and (blade == null or g.atk() > blade.atk()):
+			blade = g
+	if blade:
+		player.equip_weapon(blade)
 	for slot in [ArmorDef.Slot.CORE, ArmorDef.Slot.BOARD]:
 		var best: GearItem = null
 		for g in p.inventory.armor(slot):
