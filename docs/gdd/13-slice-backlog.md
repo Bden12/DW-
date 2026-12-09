@@ -25,6 +25,8 @@
 Very Hard, Overload, corruption, the other three starters, Apex forms, ROMs, Beta and Gamma chips, co-op, story cutscenes, music, ambience and UI sounds.
 
 ## Backlog (after the slice)
+**Phase 2** (steps 27+) is planned in [15](15-phase-2.md): statuses and enemy fields, elemental affinity variants, commanders with orders, emergence ambushes, attack patterns and a 10–12 kind cast per region. It comes before the items below; region 2 (item 3) is its last stage.
+
 1. Other three starters and their Advanced forms
 2. Remaining weapon types (Pierce, Crush, Blast, Force) and grades up to Omega
 3. Dungeon 2 (a new text map; the TileLayout builder and bot pathfinding carry over; its floor hazards come from a themed set in [14](14-hazards.md), e.g. a swamp with the spore trap, which is already built) and the second field area (a new `FieldArea` map and theme)

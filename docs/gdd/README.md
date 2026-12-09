@@ -22,6 +22,7 @@ All numbers in this doc are **starting values for tuning**. They live in data fi
 | 12 | [Co-op notes](12-coop.md) |
 | 13 | [Vertical slice content & backlog](13-slice-backlog.md) |
 | 14 | [Floor hazards & dungeon themes](14-hazards.md) |
+| 15 | [Phase 2: enemies that fight like a team](15-phase-2.md) (plan and build order, steps 27+) |
 
 ## Glossary
 - **Tech**: a per-weapon-type mastery number from 0 to about 3000. Using a weapon type raises its tech.
