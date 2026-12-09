@@ -40,7 +40,7 @@ Model to copy: `scripts/world/drowned_spire.gd`. Design: GDD 09 (Dungeon design,
   - hazards place and cycle;
   - dressing keeps clear of objectives;
   - secrets are paired.
-- Bot: extend `tests/smoke_arena.gd` so it walks the new route, clears the rooms, finds the secrets and checks each hazard does its thing. All phases PASS.
+- Bot: extend `tests/smoke_arena.gd` so it walks the new route, clears the rooms, finds the secrets and checks each hazard does its thing. All phases PASS with `tools/sh/check.sh --full` (the quick `--smoke` stops at the Spire gate).
 - Look:
   - `tools/sh/render.sh screenshot /tmp/x.png <view>` for each new view (add views to `tools/screenshot.gd` as needed);
   - `tools/sh/render.sh dungeon_overview /tmp/o.png [normal|hard]` for a top-down overview.
