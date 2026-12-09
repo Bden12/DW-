@@ -9,7 +9,8 @@ extends SceneTree
 ##   forms  — Cindrel, Pyrefang and Magmaul side by side in camp (step 8)
 ##   modes  — the Mode Stone page after a first clear (step 9)
 ##   portal — the Realm Portal on the camp's north side, its region menu open
-##   hub    — the whole camp from the game camera, no menu (the look: art README 6, Camp)
+##   hub    — the whole camp from high up, no menu (the look: art README 6, Camp)
+##   street — the Market street at the game camera's distance, no menu
 ##   xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/screenshot_camp.gd -- <view> out.png
 
 var arena: Node
@@ -36,12 +37,15 @@ func _process(_delta: float) -> bool:
 	if frames == 3:
 		match view:
 			"camp":
-				player.global_position = FrontierCamp.ORIGIN + Vector3(-6.4, 0.1, -2.4)
+				player.global_position = FrontierCamp.ORIGIN + Vector3(-17.0, 0.1, -3.0)
 				player.rotation.y = PI / 2
 			"hub":
-				player.global_position = FrontierCamp.SPAWN + Vector3(-2.0, 0, 0)
+				player.global_position = FrontierCamp.ORIGIN + Vector3(-1.5, 0.1, 3.0)
 				player.rotation.y = 0.0
-				arena.rig.distance = 26.0
+				arena.rig.distance = 62.0
+				arena.hud.visible = false
+			"street":
+				player.global_position = FrontierCamp.ORIGIN + Vector3(-18.0, 0.1, 1.0)
 				arena.hud.visible = false
 			"portal":
 				player.global_position = FrontierCamp.SPAWN
@@ -69,18 +73,18 @@ func _process(_delta: float) -> bool:
 				m.push("Armory: buy", func(): return GameMenus._buy_page(m, player, arena.shops[&"armory"]),
 					arena.shops[&"armory"].greeting)
 			"loot":
-				player.global_position = FrontierCamp.ORIGIN + Vector3(1.5, 0.1, 2)
+				player.global_position = FrontierCamp.ORIGIN + Vector3(0, 0, -8) + Vector3(1.5, 0.1, 2)
 				player.rotation.y = 0.0
 				var r := RandomNumberGenerator.new()
 				r.seed = 11
-				var spots := [FrontierCamp.ORIGIN + Vector3(-4, 0, 0), FrontierCamp.ORIGIN + Vector3(-0.5, 0, -1.5), FrontierCamp.ORIGIN + Vector3(3.5, 0, 0), FrontierCamp.ORIGIN + Vector3(-2.5, 0, -4), FrontierCamp.ORIGIN + Vector3(2.5, 0, -4.5)]
+				var spots := [FrontierCamp.ORIGIN + Vector3(0, 0, -8) + Vector3(-4, 0, 0), FrontierCamp.ORIGIN + Vector3(0, 0, -8) + Vector3(-0.5, 0, -1.5), FrontierCamp.ORIGIN + Vector3(0, 0, -8) + Vector3(3.5, 0, 0), FrontierCamp.ORIGIN + Vector3(0, 0, -8) + Vector3(-2.5, 0, -4), FrontierCamp.ORIGIN + Vector3(0, 0, -8) + Vector3(2.5, 0, -4.5)]
 				var rar := [Enums.Rarity.COMMON, Enums.Rarity.RARE, Enums.Rarity.EPIC, Enums.Rarity.LEGENDARY, Enums.Rarity.RARE]
 				for i in spots.size():
 					var d := {"rarity": rar[i], "grade": Enums.Grade.ALPHA, "prime": i == 3, "chip_slots": 2,
 						"stat_roll": 1.0, "affixes": Tuning.AFFIX_COUNT[rar[i]]}
 					var item := LootFactory._gear(r, GearItem.of_weapon(SliceContent.weapon(SliceContent.FAMILIES[i * 2])), d)
 					arena.drop_item(spots[i], item)
-				arena._drop_currency(FrontierCamp.ORIGIN + Vector3(5, 0, 3), 40, 30)
+				arena._drop_currency(FrontierCamp.ORIGIN + Vector3(0, 0, -8) + Vector3(5, 0, 3), 40, 30)
 			"evolve":
 				p.level = 15
 				p.tech.values[Enums.WeaponType.SLASH] = 312.0
@@ -109,7 +113,7 @@ func _process(_delta: float) -> bool:
 				GameMenus.open_modes(m, player, arena)
 				m._focus_later.call_deferred(m._list.get_child(1))
 			"forms":
-				player.global_position = FrontierCamp.ORIGIN + Vector3(0.0, 0.1, 0)
+				player.global_position = FrontierCamp.ORIGIN + Vector3(0, 0, -8) + Vector3(0.0, 0.1, 0)
 				player.rotation.y = 0.0
 				var i := 1
 				for fid in [&"pyrefang", &"magmaul"]:
@@ -123,7 +127,7 @@ func _process(_delta: float) -> bool:
 					other.remove_from_group("players")
 					other.set_physics_process(false)
 					other.set_process(false)
-					other.global_position = FrontierCamp.ORIGIN + Vector3(-3.2 if i == 1 else 3.2, 0.1, 0)
+					other.global_position = FrontierCamp.ORIGIN + Vector3(0, 0, -8) + Vector3(-3.2 if i == 1 else 3.2, 0.1, 0)
 					Interactable.label(other, SliceContent.form(fid).display_name, Color(1, 0.9, 0.6), 2.6)
 					i += 1
 				Interactable.label(player, "Cindrel", Color(1, 0.9, 0.6), 2.3)
