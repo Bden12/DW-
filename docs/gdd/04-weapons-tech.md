@@ -63,7 +63,7 @@ Each family has its own **crit chance** and **crit multiplier**, and impact weap
 | Twinblades | 12% | 1.4 | +4.8% | — | — | 3.44 |
 | Greatblade | 5% | 2.0 | +5.0% | — | — | 3.35 |
 | Spear | 10% | 1.6 | +6.0% | — | — | 3.38 |
-| Rapier | 18% | 1.5 | +9.0% | — | — | 3.81 |
+| Rapier | 18% | 1.5 | +9.0% | — | — | 3.59 |
 | Lance | 6% | 2.0 | +6.0% | 12%, 0.8 s | 10% | 3.17 |
 | Double-Head Axe | 5% | 1.7 | +3.5% | 10%, 0.7 s | 8% | 2.91 |
 | Honed Axe | 15% | 1.8 | +12.0% | — | — | 3.29 |
