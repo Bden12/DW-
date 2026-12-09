@@ -28,6 +28,7 @@ Rules: `docs/art/README.md` §7 Weapon move sets and Weapon models; weapon data 
 5. **Sound:** swings play `whoosh` / `whoosh_heavy` at the swing; hits pick `hit_slash` / `hit_blunt` / `hit_shot` by type (the `sfx` skill).
 6. **Check:**
    - `tools/sh/render.sh anim_sheet /tmp/a moves <family>`: top row the combo at real pace, bottom the held charge and release.
+   - In the game: `WEAPON=<family> [FORM=magmaul] tools/sh/render.sh screenshot_field combat /tmp/c.png` (the frame of a hit at the game camera; ranged families fire from 6 m). The pale disc is the swing arc and red stripes are enemy telegraphs, not the weapon.
    - `tools/sh/render.sh weapon_sheet /tmp/w.png [family ...]`: side, top and in hand (all families, or just the ones named; wraps 6 to a band).
    - Look at both, then run the unit tests (move sets and weapon models are tested in `tests/unit/test_step20.gd`; add the family to its MELEE/GUNS lists; the type traits and grades are in `test_step27.gd`).
    - Tests run on the first frame (`tests/run_tests.gd`), so a test can add nodes under `TestCase.tree.root` to check hits in a scene.
