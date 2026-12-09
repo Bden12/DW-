@@ -59,7 +59,7 @@ As in the original, a **block button** throws up a big shield around you.
 - **Inputs:** move, attack (tap for a combo of 3–4 hits per weapon family), charge attack (hold), spell (with 2 spell slots and a quick-swap), use disk (quick slot), interact, lock-on (optional soft-target).
 - **Hit-stop** on hits (40–80 ms by weapon weight), knockback on heavy hits, and enemy stagger thresholds.
 - **Telegraphs:** enemy and boss special attacks show a ground decal (circle, cone, line, ring) before they land. Telegraphed attacks **cannot be auto-blocked**. You have to move.
-- **Status effects:** Burn (DoT), Chill (−30% speed), Shock (brief stun on 3 stacks), Blind (−50% accuracy), Poison (DoT, stacks), Bind (rooted).
+- **Status effects** (step 27; the full table is [15 §A](15-phase-2.md#a-status-and-field-foundation)): Burn, Bleed and Poison (DoT; Poison stacks to 3, each stack on its own timer), Chill (−30% speed, 3 stacks add Numb), Numb (−30% attack speed), Shock (3 stacks jolt you: a 0.5 s stagger), Weaken (−20% damage dealt), Exposed (+20% damage taken), Bind (rooted), Blind (planned). The matching resistance cuts how long each lasts. Enemies can be Rallied, Fortified or Hastened.
 
 ## Charge attacks
 Hold attack for **0.6 s** and release to charge-attack: ×2.2 damage. Melee charge attacks get extra reach and a wider arc; with a gun, the charged shot pierces. You move at 60% speed while charging. Some relics trigger on charge attacks (Wind Seam, Quake Brand).
@@ -69,6 +69,6 @@ Hold attack for **0.6 s** and release to charge-attack: ×2.2 damage. Melee char
 |---|---|---|---|
 | Burn | 25% of the hit that applied it | 3 s | Ember Bolt (20%), Flare Burst (30%) |
 | Bleed | 15% of the hit | 4 s | Honed Axe (25%) |
-| Poison | 10% of the hit | 6 s | (later) |
+| Poison | 10% of the hit **per stack** (up to 3, each its own timer) | 6 s | the spore trap (one stack per cloud), Venom fields (step 28+) |
 
-Re-applying a status refreshes its duration and keeps the stronger damage. DoT ticks once per second.
+Re-applying Burn or Bleed refreshes its duration and keeps the stronger damage; Poison adds a stack (a fourth replaces the oldest). DoT ticks once per second. Fire resistance shortens Burn and Dark resistance Poison (`StatusEffects.duration_for`, the same curve as damage).

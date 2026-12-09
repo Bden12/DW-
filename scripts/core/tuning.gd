@@ -31,11 +31,36 @@ const PARRY_COUNTER := 0.6
 const CHARGE_TIME := 0.6
 const CHARGE_MULT := 2.2
 ## Damage-over-time statuses: share of the triggering hit dealt per second, and duration.
-const STATUS_DOT := {
-	Enums.Status.BURN: {"share": 0.25, "duration": 3.0},
-	Enums.Status.BLEED: {"share": 0.15, "duration": 4.0},
-	Enums.Status.POISON: {"share": 0.10, "duration": 6.0},
+## Statuses (GDD 03, GDD 15 §A). Every status is a row here; StatusEffects reads it.
+##   duration   s it lasts (the matching resistance cuts it: × DamageCalc.elem_mult(res))
+##   res        the element whose resistance cuts it (and its DoT damage, through the hit)
+##   dot        share of the hit that caused it, dealt per second (per stack if stacking)
+##   stacks     how many stacks it holds; own_timers: each stack runs out on its own
+##   move       move speed change; attack: attack speed change (recoveries, swings, wind-ups)
+##   dmg_out / dmg_in   damage dealt / taken change
+##   at_max     what reaching full stacks does: "numb" (adds Numb) or "jolt" (staggers, resets)
+##   buff       true for enemy buffs (rimmed blue on you, gold over an enemy)
+const STATUS := {
+	Enums.Status.BURN: {"duration": 3.0, "res": Enums.Element.FIRE, "dot": 0.25},
+	Enums.Status.BLEED: {"duration": 4.0, "dot": 0.15},
+	Enums.Status.POISON: {"duration": 6.0, "res": Enums.Element.DARK, "dot": 0.10, "stacks": 3, "own_timers": true},
+	Enums.Status.CHILL: {"duration": 4.0, "res": Enums.Element.WATER, "stacks": 3, "move": -0.30, "at_max": "numb"},
+	Enums.Status.NUMB: {"duration": 4.0, "res": Enums.Element.WATER, "attack": -0.30},
+	Enums.Status.SHOCK: {"duration": 5.0, "res": Enums.Element.THUNDER, "stacks": 3, "at_max": "jolt"},
+	Enums.Status.WEAKEN: {"duration": 6.0, "dmg_out": -0.20},
+	Enums.Status.EXPOSED: {"duration": 5.0, "dmg_in": 0.20},
+	Enums.Status.BIND: {"duration": 1.5, "rooted": true},
+	Enums.Status.RALLIED: {"duration": 8.0, "buff": true, "attack": 0.25, "move": 0.15},
+	Enums.Status.FORTIFIED: {"duration": 8.0, "buff": true, "dmg_in": -0.25},
+	Enums.Status.HASTENED: {"duration": 8.0, "buff": true, "move": 0.30},
 }
+## The stagger a Shock jolt causes (your swing is cut off; you can still block).
+const JOLT_STAGGER := 0.5
+## Resistance never cuts a status below this share of its duration, nor stretches it past the cap.
+const STATUS_RES_FLOOR := 0.25
+const STATUS_RES_CAP := 1.5
+## A Purge disk wards you against new debuffs for this long.
+const PURGE_WARD := 2.0
 ## MP regen: % of max MP per second once you haven't been hit for this long.
 const MP_REGEN_PER_SEC := 0.02
 const MP_REGEN_DELAY := 4.0

@@ -59,6 +59,16 @@ var _window_age := 9.0
 var _shield: MeshInstance3D
 ## Parries landed (for tests and the bot).
 var parries: int = 0
+## A Shock jolt (GDD 15 §A): seconds left staggered (no moving or attacking; blocking still
+## works), and a counter that cuts off any blow waiting for its contact frame.
+var stagger_t := 0.0
+var _strike_serial := 0
+## Jolts taken (tests and the bot).
+var jolts: int = 0
+
+
+func _init() -> void:
+	statuses.jolted.connect(_jolt)
 
 
 func setup(p: PlayerProgress, f: CreatureFormDef) -> void:
@@ -133,7 +143,7 @@ func become(f: CreatureFormDef) -> void:
 	_dress(f)
 	_load_spells(f)
 	recompute_stats(true)
-	statuses.active.clear()
+	statuses.clear()
 	if not is_inside_tree():
 		return
 	popup_text(f.display_name.to_upper(), Color(1.0, 0.85, 0.4))
@@ -152,7 +162,55 @@ func recompute_stats(refill: bool = false) -> void:
 
 
 func move_speed() -> float:
-	return BASE_MOVE_SPEED * (1.0 + stats.speed / 1000.0) * terrain_mult
+	return BASE_MOVE_SPEED * (1.0 + stats.speed / 1000.0) * terrain_mult * statuses.move_mult()
+
+
+## Attack speed from statuses (Numb slows swings, shots and the charge wind-up).
+func attack_speed() -> float:
+	return statuses.attack_speed_mult()
+
+
+## How long a charged blow takes to wind up (longer while Numb).
+func charge_time() -> float:
+	return Tuning.CHARGE_TIME / attack_speed()
+
+
+## Shock at full stacks: a short stagger. The swing in progress is cut off; the shield can still
+## come up.
+func _jolt() -> void:
+	if is_dead():
+		return
+	jolts += 1
+	stagger_t = Tuning.JOLT_STAGGER
+	_strike_serial += 1
+	_swing_cd = 0.0
+	_holding = false
+	_hold = 0.0
+	if is_inside_tree():
+		popup_text("Jolt!", StatusIcons.TINT[Enums.Status.SHOCK])
+		Sfx.play("jolt", global_position + Vector3(0, 1.0, 0), -2.0, 1.0, true)
+		_shake(0.25)
+	if model:
+		model.trigger("hit", Tuning.JOLT_STAGGER)
+
+
+## Takes away debuffs: "all" (shrine, Purge disk), "dots" (Cure disk) or "stack" (one stack of
+## each, Minor Mend). Returns how many it removed.
+func cleanse(how: String) -> int:
+	var n := 0
+	match how:
+		"all":
+			n = statuses.clear_debuffs()
+		"dots":
+			for k in [Enums.Status.BURN, Enums.Status.BLEED, Enums.Status.POISON]:
+				if statuses.has(k):
+					statuses.remove(k)
+					n += 1
+		"stack":
+			n = statuses.remove_one_stack_each()
+	if n > 0 and is_inside_tree():
+		Sfx.play("cleanse", global_position + Vector3(0, 1.0, 0), -6.0, 1.0, true)
+	return n
 
 
 ## Called every frame by ground that slows you (mire); wears off a moment after you step out.
@@ -253,8 +311,13 @@ func use_disk(slot: int) -> bool:
 			caster.mp = minf(caster.mp + d.amount, caster.max_mp)
 			popup_text("+%d MP" % roundi(d.amount), Color(0.4, 0.7, 1.0))
 		DiskDef.Kind.CURE:
-			statuses.active.clear()
+			cleanse("dots")
 			popup_text("Cured", Color(0.6, 1.0, 0.8))
+		DiskDef.Kind.PURGE:
+			cleanse("all")
+			cleanse_ward = Tuning.PURGE_WARD
+			popup_text("Purged", Color(0.6, 1.0, 0.8))
+			_show_ring(1.4, Color(0.6, 1.0, 0.85))
 	notify.emit("Used %s (%d left)" % [d.display_name, inv.disk_count(id)])
 	return true
 
@@ -279,6 +342,10 @@ func _physics_process(delta: float) -> void:
 	var slow := 0.35 if (_swing_cd > 0.0 or _cast_lock > 0.0) else (0.6 if _hold > 0.25 else 1.0)
 	if guarding:
 		slow = Tuning.GUARD_MOVE_MULT
+	stagger_t = maxf(stagger_t - delta, 0.0)
+	if stagger_t > 0.0:   # jolted: rooted to the spot for a moment
+		slow = 0.0
+		dir = Vector3.ZERO
 	velocity.x = dir.x * move_speed() * slow + _shove.x
 	velocity.z = dir.z * move_speed() * slow + _shove.z
 	_shove = _shove.move_toward(Vector3.ZERO, 30.0 * delta)
@@ -302,7 +369,7 @@ func _physics_process(delta: float) -> void:
 	if PlayerInput.pressed(player_id, "spell_swap"):
 		caster.swap()
 		notify.emit("Spell: %s" % caster.active().display_name)
-	if PlayerInput.pressed(player_id, "spell") and not guarding:
+	if PlayerInput.pressed(player_id, "spell") and not guarding and stagger_t <= 0.0:
 		cast(caster.active())
 	for i in Tuning.QUICK_SLOTS:
 		if PlayerInput.pressed(player_id, "disk%d" % (i + 1)):
@@ -315,7 +382,7 @@ func _physics_process(delta: float) -> void:
 		use_disk(disk_slot)
 
 	var attack := PlayerInput.action(player_id, "attack")
-	if guarding:
+	if guarding or stagger_t > 0.0:
 		_holding = false
 		_hold = 0.0
 	elif Input.is_action_just_pressed(attack):
@@ -330,7 +397,7 @@ func _physics_process(delta: float) -> void:
 			animate(moves().windup, 60.0)
 	elif _holding:
 		_holding = false
-		if _hold >= Tuning.CHARGE_TIME:
+		if _hold >= charge_time():
 			charge_attack()
 		elif model and model.current_action() == moves().windup:
 			animate("recover")
@@ -363,7 +430,7 @@ func swing() -> void:
 	# Each family has its own moves (MoveSets): which swing this hit is, and how long it takes.
 	var action := MoveSets.combo_action(weapon.family, _combo_index, weapon.combo.size())
 	_combo_index = (_combo_index + 1) % weapon.combo.size()
-	_swing_cd = weapon.swing_time * (1.6 if finisher else 1.0) / (1.0 + stats.speed / 2000.0)
+	_swing_cd = weapon.swing_time * (1.6 if finisher else 1.0) / (1.0 + stats.speed / 2000.0) / attack_speed()
 	_combo_idle = 0.0
 	# Long enough for the key poses to hold a few frames and read; the next press cuts it short.
 	var length := MoveSets.length(action, _swing_cd)
@@ -385,10 +452,11 @@ func swing() -> void:
 
 ## Waits for an action's contact frame. False if the blow no longer happens (knocked out, gone).
 func _until_contact(action: String, length: float) -> bool:
+	var serial := _strike_serial
 	var wait := CreatureModel.contact_time(action, length) if model else 0.0
 	if wait > 0.0 and is_inside_tree():
 		await get_tree().create_timer(wait).timeout
-	return is_inside_tree() and not is_dead()
+	return is_inside_tree() and not is_dead() and serial == _strike_serial
 
 
 func _melee_hits(mult: float, reach: float, arc: float, can_block: bool = true) -> bool:
@@ -456,6 +524,17 @@ func _hit_breakables(reach: float, arc: float) -> void:
 			notify.emit("The wall crumbles! A hidden room...")
 		else:
 			popup_text("crack", Color(0.85, 0.75, 0.6))
+	# Objects that hold up an enemy field (a war banner): any melee swing that reaches one hits it.
+	for n in get_tree().get_nodes_in_group("field_objects"):
+		var f := n as FieldEffect
+		if f == null or f.surface_distance(global_position) > reach:
+			continue
+		var to := f.center - global_position
+		to.y = 0.0
+		if arc < 360.0 and to.length() > 0.6 and rad_to_deg(forward().angle_to(to.normalized())) > maxf(arc * 0.5, 60.0):
+			continue
+		if f.strike():
+			notify.emit("The %s breaks!" % f.kind)
 
 
 func _echo(mult: float) -> void:
@@ -471,14 +550,14 @@ func weapon_strike(enemy: Combatant, mult: float, can_block: bool = true) -> Dic
 	var elem: Array = weapon_item.hit_element()
 	var expected := DamageCalc.physical(weapon_item.atk(), stats.strength,
 		progress.tech.get_tech(weapon.type), mult * (1.0 + elem[1]), enemy.stats.defense,
-		enemy.stats.get_res(elem[0]))
+		enemy.stats.get_res(elem[0])) * statuses.damage_out_mult()
 	var result := DamageCalc.roll(rng, expected, can_block, enemy.stats.speed, stats.speed,
 		Tuning.CRIT_CHANCE_BASE + progress.equipment.crit_bonus(),
 		Tuning.CRIT_MULT_BASE + PrimeUpgrade.crit_dmg_bonus(weapon_item))
 	var gained := progress.tech.add_hit(weapon.type, weapon.type == form.specialty,
 		progress.level, enemy.level, result.blocked)
 	if weapon.status != Enums.Status.NONE and not result.blocked and rng.randf() < weapon.status_chance:
-		enemy.statuses.apply_from_hit(weapon.status, result.damage)
+		enemy.apply_status(weapon.status, 1, result.damage)
 	# What the victim hears (Combatant._hit_sound): blades cut, blunt weapons thud, shots pop.
 	result["sfx"] = "hit_shot" if weapon.ranged else \
 		("hit_blunt" if weapon.type in [Enums.WeaponType.BLUNT, Enums.WeaponType.CRUSH] else "hit_slash")
@@ -509,7 +588,7 @@ func _in_arc(target: Node3D, reach: float, arc: float) -> bool:
 # --- Ranged ------------------------------------------------------------------------
 
 func shoot(mult: float = 1.0, force_pierce: bool = false) -> void:
-	_swing_cd = weapon.swing_time / (1.0 + stats.speed / 2000.0)
+	_swing_cd = weapon.swing_time / (1.0 + stats.speed / 2000.0) / attack_speed()
 	_combo_idle = 0.0
 	_shots_fired += 1
 	var shot: String = moves().shot
@@ -562,14 +641,14 @@ func _aim_direction() -> Vector3:
 
 func charge_attack() -> void:
 	_combo_index = 0
-	_swing_cd = weapon.swing_time * 1.8
+	_swing_cd = weapon.swing_time * 1.8 / attack_speed()
 	var mult := Tuning.CHARGE_MULT
 	if weapon.ranged:
 		shoot(mult, true)
 		return
 	# The family's charged blow, straight out of the held wind-up.
 	var action: String = moves().charge
-	var length := MoveSets.charge_length(action)
+	var length := MoveSets.charge_length(action) / attack_speed()
 	animate(action, length)
 	Sfx.play("whoosh_heavy", global_position + Vector3(0, 1, 0), -7.0, 0.85, true)
 	if not await _until_contact(action, length):
@@ -602,9 +681,9 @@ func _update_charge_ring() -> void:
 		_charge_ring.queue_free()
 		_charge_ring = null
 	if _charge_ring:
-		var ready := _hold >= Tuning.CHARGE_TIME
+		var ready := _hold >= charge_time()
 		(_charge_ring.material_override as StandardMaterial3D).albedo_color = \
-			Color(1, 0.9, 0.3, 0.55) if ready else Color(1, 1, 0.6, 0.2 + 0.3 * _hold / Tuning.CHARGE_TIME)
+			Color(1, 0.9, 0.3, 0.55) if ready else Color(1, 1, 0.6, 0.2 + 0.3 * _hold / charge_time())
 
 
 # --- Spells -----------------------------------------------------------------------
@@ -623,6 +702,7 @@ func cast(s: SpellDef) -> bool:
 	match s.shape:
 		SpellDef.Shape.HEAL:
 			heal(SpellCaster.heal_amount(s, stats.wisdom, cast_tech))
+			cleanse("stack")   # a mend also eases one stack of each debuff
 			progress.tech.add_hit(Enums.WeaponType.CAST, matches, progress.level, progress.level)
 			_show_ring(1.2, s.color)
 		SpellDef.Shape.PROJECTILE:
@@ -643,12 +723,13 @@ func cast(s: SpellDef) -> bool:
 
 func spell_strike(enemy: Combatant, s: SpellDef) -> void:
 	var expected := DamageCalc.spell(s.power, stats.wisdom,
-		progress.tech.get_tech(Enums.WeaponType.CAST), enemy.stats.spirit, enemy.stats.get_res(s.element))
+		progress.tech.get_tech(Enums.WeaponType.CAST), enemy.stats.spirit, enemy.stats.get_res(s.element)) \
+		* statuses.damage_out_mult()
 	var result := DamageCalc.roll(rng, expected, false)
 	var matches := s.element == form.element and s.element != Enums.Element.NEUTRAL
 	var gained := progress.tech.add_hit(Enums.WeaponType.CAST, matches, progress.level, enemy.level)
 	if s.status != Enums.Status.NONE and rng.randf() < s.status_chance:
-		enemy.statuses.apply_from_hit(s.status, result.damage)
+		enemy.apply_status(s.status, 1, result.damage)
 	enemy.receive(result, self)
 	weapon_hit.emit(enemy, result, gained)
 
@@ -703,6 +784,8 @@ func _show_ring(radius: float, color: Color) -> void:
 
 
 func _show_ring_at(center: Vector3, radius: float, color: Color) -> void:
+	if not is_inside_tree():
+		return
 	var ring := _disc(radius, Color(color, 0.85))
 	get_parent().add_child(ring)
 	ring.global_position = Vector3(center.x, 0.06, center.z)
@@ -801,8 +884,8 @@ func _parry(e: Enemy) -> void:
 	if e.boss_rank == "" and to.length() <= Tuning.PARRY_STUN_RANGE + e.scale.x * 0.5:
 		e.stun(Tuning.PARRY_STUN)
 	else:
-		var r := DamageCalc.roll(rng, DamageCalc.unblockable(stats.strength * Tuning.PARRY_COUNTER,
-			e.stats.spirit, 0.0), false)
+		var r := DamageCalc.roll(rng, DamageCalc.unblockable(stats.strength * Tuning.PARRY_COUNTER
+			* statuses.damage_out_mult(), e.stats.spirit, 0.0), false)
 		r["sfx"] = "hit_blunt"
 		e.receive(r, self)
 
@@ -864,7 +947,8 @@ func _pulse_shield(flash: float) -> void:
 func revive() -> void:
 	hp = max_hp
 	caster.mp = caster.max_mp
-	statuses.active.clear()
+	statuses.clear()
+	stagger_t = 0.0
 	barrier = 0.0
 	terrain_mult = 1.0
 	_shove = Vector3.ZERO

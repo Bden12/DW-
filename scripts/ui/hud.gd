@@ -19,6 +19,7 @@ var _stats: Label
 var _log: Label
 var _center: Label
 var _messages: Array = []   # [text, time_left]
+var _status_row: StatusRow
 
 
 func _ready() -> void:
@@ -31,6 +32,9 @@ func _ready() -> void:
 	help.text = "WASD move · J/Space/Click attack (hold to charge) · Shift/RClick block (tap as it hits: parry)\nK cast · U swap spell · Tab weapon · G relic\n1-4 disks · I bag · M map · F talk · Q/E camera · R restart"
 	_prompt = _label(Vector2(640, 700), 24)
 	_quick = _label(Vector2(16, 840), 18)
+	_status_row = StatusRow.new()
+	_status_row.position = Vector2(16, 238)
+	add_child(_status_row)
 	minimap = Minimap.new()
 	minimap.position = Vector2(1336, 104)
 	minimap.size = Vector2(248, 248)
@@ -79,6 +83,7 @@ func _process(delta: float) -> void:
 	_log.text = "\n".join(_messages.map(func(m): return m[0]))
 	if not is_instance_valid(player):
 		return
+	_status_row.statuses = player.statuses
 	var p := player.progress
 	var t := p.tech
 	var wt := player.weapon.type

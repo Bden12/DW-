@@ -19,6 +19,15 @@ Design rules: GDD 08 (Behaviour), and `docs/art/README.md` §7 Enemy moves. Ever
    - It must be **telegraphed**: a held tell pose and an `AttackTelegraph` circle or line in red, for the `tell` time, before any damage.
    - Anything that crosses the ground uses `_begin_travel(dir, length, speed, action, radius, ...)`; never set the position directly.
    - Blows take an attack token (`MELEE_TOKENS` / `RANGED_TOKENS`), so a crowd doesn't all swing at once.
+   - Every telegraph aimed at a player takes a **tell slot** first (the telegraph budget, GDD 15 §A):
+     `claim_tell(tell)` returns false when two others are already winding up on that player, and the
+     special waits. The base `MOVE` state does it for `_start_special`; a new telegraphed move outside
+     it (like the Mirebulb's puff) must call it itself. Bosses always get one (their adds wait); a
+     boss with its own `_physics_process` calls `_tick_tell(delta)`.
+   - Statuses go through `Combatant.apply_status(kind, stacks, hit_damage)` (never
+     `statuses.apply` directly), so resistance, wards, words and sounds apply. Ground effects that
+     linger are fields: `FieldEffect.spawn(parent, kind, at, self, target, power)` (it may return
+     null: a limit said no; carry on without it). New field kinds go in `FieldEffect.KINDS`.
 4. **Moves:** in `EnemyMoves` (`scripts/visuals/enemy_moves.gd`), with KEYS prefixed by kind (`gh_`, `rc_`, `mb_`, `sw_`, `hx_`, `sg_`, `lev_`, …).
    - Add the held tells to `HOLDS` and each blow's `CONTACT`.
    - Map its basic wind-up, strike and shot in `BASIC`.

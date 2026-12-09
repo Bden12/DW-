@@ -40,7 +40,7 @@ func prompt() -> String:
 func interact(p: PlayerController) -> void:
 	p.hp = p.max_hp
 	p.caster.mp = p.caster.max_mp
-	p.statuses.active.clear()
+	p.statuses.clear()
 	p.popup_text("Restored", Color(0.5, 1.0, 0.9))
 	if rested:
 		evolve_requested.emit(p)

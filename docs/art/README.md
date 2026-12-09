@@ -53,6 +53,9 @@ Derived materials:
 | Red `#FF140D` | **Danger**: an enemy attack is about to land here | AttackTelegraph circles and lines |
 | Blue `#598CFF` | **Safe or friendly**: buffs, wards, safe tiles | Hexlantern ward, Leviathan safe tiles |
 | Violet `#994DFF` | Summon or spawn incoming | spawn telegraphs |
+| Red rim, dark fill | An enemy's **debuff field** (step 27): bad for you, stand clear | `FieldEffect` (hostile), the status icon in the middle |
+| Red rim, gold fill · gold icons `#FFCC47` | An enemy's **buff**: good for them (a war banner's field, Rallied / Fortified / Hastened marks over a head) | `FieldEffect` (buff), `Enemy.BUFF_GOLD` |
+| Status icon rims (HUD) | red = a debuff on you, blue = a buff on you | `StatusRow`, `StatusIcons` |
 | Rare blue `#598CFF` · Elite gold `#FFCC33` · Super Elite crimson `#80051A` | Enemy variant tint, aura and nameplate | `Enemy.VARIANT_COLORS` |
 | White, blue, purple, orange, red | Loot rarity: Common, Rare, Epic, Legendary, Mythic | `LootFactory.RARITY_COLORS` |
 

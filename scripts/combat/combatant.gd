@@ -25,6 +25,58 @@ var _body_height := 1.6
 var _base_color: Color = Color.WHITE
 ## Nodes made by build_body (freed if the body is rebuilt, e.g. on evolution).
 var _body_parts: Array[Node] = []
+## While above 0, new debuffs don't take (a Purge disk).
+var cleanse_ward: float = 0.0
+
+## The sound a debuff makes as it takes hold on a player (GDD 15 §A; SfxSynth).
+const STATUS_SFX := {
+	Enums.Status.POISON: "status_poison", Enums.Status.BURN: "status_poison",
+	Enums.Status.CHILL: "status_chill", Enums.Status.NUMB: "status_numb", Enums.Status.BIND: "status_numb",
+	Enums.Status.SHOCK: "status_shock", Enums.Status.WEAKEN: "status_weaken",
+	Enums.Status.EXPOSED: "status_exposed",
+}
+
+
+func _init() -> void:
+	statuses.changed.connect(_on_status_changed)
+
+
+## Puts a status on this combatant (GDD 15 §A): its matching resistance cuts the duration, a
+## Purge ward turns debuffs away, and the first stack says so (a word and a sound). `duration`
+## overrides the table's (a field's short aura). Returns true if it took.
+func apply_status(kind: Enums.Status, stacks: int = 1, hit_damage: float = 0.0,
+		duration: float = -1.0) -> bool:
+	if is_dead() or kind == Enums.Status.NONE:
+		return false
+	var buff := StatusEffects.is_buff(kind)
+	if not buff and cleanse_ward > 0.0:
+		return false
+	var before := statuses.stacks(kind)
+	var fresh := statuses.apply(kind, stacks, hit_damage, stats.get_res(StatusEffects.res_element(kind)), duration)
+	var gained := statuses.stacks(kind) > before or fresh
+	if gained and is_inside_tree():
+		_status_feedback(kind, fresh)
+	return true
+
+
+## A debuff landing on a player: its name the first time, its sound each new stack. An enemy
+## buff: a gold word and a shimmer the first time.
+func _status_feedback(kind: Enums.Status, fresh: bool) -> void:
+	var at := global_position + Vector3(0, 1.0, 0)
+	if StatusEffects.is_buff(kind):
+		if fresh:
+			popup_text(Enums.STATUS_NAMES[kind], Color(1.0, 0.82, 0.3))
+			Sfx.play("buff_on", at, -10.0, size_pitch())
+		return
+	if fresh:
+		popup_text(Enums.STATUS_NAMES[kind], StatusIcons.TINT.get(kind, Color.WHITE))
+	if team == 0 and STATUS_SFX.has(kind):
+		Sfx.play(STATUS_SFX[kind], at, -6.0, 1.0, true)
+
+
+## A status started, stacked or ran out (subclasses show it: buff marks, a jolt).
+func _on_status_changed(_kind: Enums.Status, _stacks: int) -> void:
+	pass
 
 
 func set_stats(s: StatBlock, refill: bool = true) -> void:
@@ -60,7 +112,10 @@ func modify_incoming(damage: float, _result: Dictionary) -> float:
 func receive(result: Dictionary, _from: Node = null) -> void:
 	if is_dead():
 		return
-	var dmg := modify_incoming(float(result.damage), result)
+	var dmg := float(result.damage)
+	if not result.get("heal", false):
+		dmg *= statuses.damage_in_mult()   # Exposed, Fortified
+	dmg = modify_incoming(dmg, result)
 	var absorbed := false
 	if barrier > 0.0 and not result.get("dot", false):
 		var a := Combatant.absorb(dmg, barrier)
@@ -116,6 +171,7 @@ func _on_died() -> void:
 
 
 func _process(delta: float) -> void:
+	cleanse_ward = maxf(cleanse_ward - delta, 0.0)
 	var dot := statuses.tick(delta)
 	if dot > 0.0 and not is_dead():
 		receive({"damage": maxi(1, roundi(dot)), "crit": false, "blocked": false, "dot": true})

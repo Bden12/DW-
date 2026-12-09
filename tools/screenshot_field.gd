@@ -10,6 +10,8 @@ extends SceneTree
 ##   chasm  — the first meadow's trestle bridge over a chasm
 ##   meteor / elite / traveler — the random events (all four are forced on for screenshots)
 ##   guard / parry — the shield up against a pack Gristlehop; the moment a parry lands
+##   fields — step 27: a Torpor field on the player (Numb, Chill), a war banner rallying the pack,
+##            a poison pool, a shock ring still filling, and the status icons on the HUD
 ##   aerial — the whole field from high above (camera pulled far back)
 ##   map    — the full map after walking the first half of the valley
 ##   fullmap — the full map with everything revealed: camp, the field and the Spire
@@ -75,7 +77,7 @@ func _process(_delta: float) -> bool:
 				at = l.center(11, 9) + Vector3(0, 0, 2.0)
 			"elite":
 				at = l.center(19, 14)
-			"guard", "parry":
+			"guard", "parry", "fields":
 				at = l.center(20, 21) + Vector3(-2.5, 0, 0.5)
 				arena.rig.distance = 9.0
 			"combat":
@@ -114,6 +116,8 @@ func _process(_delta: float) -> bool:
 		return _combat(player, f)
 	if view in ["guard", "parry"]:
 		return _guard(player, f)
+	if view == "fields":
+		return _fields(player, f)
 	var wait := 150 if view in ["pass", "meteor"] else 75
 	if frames == wait:
 		root.get_viewport().get_texture().get_image().save_png(out_path)
@@ -143,6 +147,43 @@ func _combat(player: PlayerController, f: SaltmereFlats) -> bool:
 			Engine.time_scale = 1.0
 			return true
 	return frames > 900
+
+
+## Step 27: fields and statuses in the meadow. Everything is placed at once; the shock ring is
+## placed as the Torpor field takes hold, and the shot is saved when the ring is half filled
+## (timed by the fields, since a software renderer runs at a few frames a second).
+var _ring: FieldEffect
+
+func _fields(player: PlayerController, f: SaltmereFlats) -> bool:
+	player.max_hp = 99999.0   # the woken pack mustn't knock it out mid-shot
+	player.hp = player.max_hp
+	if frames == 40:
+		arena.rig.distance = 15.0
+		var here := player.global_position
+		var parent := player.get_parent()
+		var torpor := FieldEffect.spawn(parent, "torpor", here, null, player, 40.0)
+		var banner_at := here + Vector3(5.5, 0, -3.0)
+		FieldEffect.spawn(parent, "banner", banner_at, null, player)
+		FieldEffect.spawn(parent, "poison_pool", here + Vector3(-4.5, 0, -2.5), null, null, 40.0)
+		var n := 0
+		for e in f.pack_enemies:
+			if is_instance_valid(e) and n < 2:
+				e.global_position = banner_at + Vector3(-1.2 + 2.4 * n, 0, 0.6)
+				e._home = e.global_position
+				e.make_sentry(0.0, 0.1)
+				n += 1
+		for e in f.pack_enemies:
+			if is_instance_valid(e):
+				e.apply_status(Enums.Status.HASTENED)
+				break
+		torpor.armed.connect(func(_f):
+			player.apply_status(Enums.Status.POISON, 2, 60.0)
+			player.apply_status(Enums.Status.EXPOSED)
+			_ring = FieldEffect.spawn(parent, "shock_ring", here + Vector3(-1.0, 0, 4.5), null, null))
+	if _ring and _ring._t >= _ring.warning * 0.5:
+		root.get_viewport().get_texture().get_image().save_png(out_path)
+		return true
+	return frames > 2000
 
 
 var _parry_frames := 0

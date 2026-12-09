@@ -71,6 +71,11 @@ var _after_travel := State.RECOVER
 var _after_time := 0.4
 var _queued := Callable()         # what a special does when its tell ends
 var _plate: Label3D
+var _tell_hold := 0.0             # seconds left holding a telegraph-budget slot
+var _marks: Node3D                # buff icons over its head, gold (GDD 15 §A)
+var _marks_key := ""              # which buffs the marks show (rebuilt only when that changes)
+var _buff_fx := {}                # Enums.Status -> the particles a buff shows
+var _shell: MeshInstance3D        # Fortified's gold shell, flickering on hits
 
 
 ## kind is a key in SliceContent.ENEMIES. seed 0 = random.
@@ -169,6 +174,8 @@ func _build_markers() -> void:
 # --- Damage in ---------------------------------------------------------------------
 
 func modify_incoming(damage: float, result: Dictionary) -> float:
+	if statuses.has(Enums.Status.FORTIFIED) and not result.get("dot", false):
+		_flicker_shell()
 	if shield > 0.0 and not result.get("dot", false):
 		var r := EliteTraits.shielded_hit(damage, shield)
 		shield = r[1]
@@ -179,6 +186,135 @@ func modify_incoming(damage: float, result: Dictionary) -> float:
 				_shield_mesh = null
 		return r[0]
 	return damage
+
+
+# --- Buffs (GDD 15 §A): gold marks over its head, and what each looks like -------------------
+
+const BUFF_GOLD := Color(1.0, 0.8, 0.28)
+
+
+func _on_status_changed(kind: Enums.Status, stacks: int) -> void:
+	if not StatusEffects.is_buff(kind):
+		return
+	_refresh_marks()
+	if kind in [Enums.Status.RALLIED, Enums.Status.HASTENED]:
+		_buff_particles(kind, stacks > 0)
+
+
+## A row of gold buff icons over its head (constant on-screen size).
+func _refresh_marks() -> void:
+	if body_mesh == null:
+		return
+	var buffs := statuses.kinds().filter(func(k): return StatusEffects.is_buff(k))
+	var key := str(buffs)
+	if key == _marks_key:
+		return
+	_marks_key = key
+	if _marks == null:
+		_marks = Node3D.new()
+		_marks.name = "BuffMarks"
+		add_child(_marks)
+	for c in _marks.get_children():
+		c.queue_free()
+	_marks.position.y = 2.15 + body_mesh.position.y
+	_marks.scale = Vector3.ONE / maxf(scale.x, 0.1)
+	for i in buffs.size():
+		var sp := Sprite3D.new()
+		sp.texture = StatusIcons.texture(buffs[i])
+		sp.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		sp.pixel_size = 0.0065
+		sp.no_depth_test = true
+		sp.render_priority = 2
+		sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+		sp.modulate = BUFF_GOLD.lightened(0.2)
+		sp.position.x = (i - (buffs.size() - 1) * 0.5) * 0.48
+		_marks.add_child(sp)
+
+
+## Rallied: gold motes drifting up round it. Hastened: streaks blown back from its feet.
+func _buff_particles(kind: Enums.Status, on: bool) -> void:
+	if not on:
+		if _buff_fx.has(kind) and is_instance_valid(_buff_fx[kind]):
+			_buff_fx[kind].emitting = false
+			var fx: Node = _buff_fx[kind]
+			if is_inside_tree():
+				get_tree().create_timer(1.0, false).timeout.connect(func(): if is_instance_valid(fx): fx.queue_free())
+			else:
+				fx.queue_free()
+		_buff_fx.erase(kind)
+		return
+	if _buff_fx.has(kind) and is_instance_valid(_buff_fx[kind]):
+		return
+	var p := CPUParticles3D.new()
+	var mesh := QuadMesh.new()
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.vertex_color_use_as_albedo = true
+	mesh.material = mat
+	p.mesh = mesh
+	p.local_coords = false
+	p.color = BUFF_GOLD
+	var fade := Gradient.new()
+	fade.set_color(0, Color(1, 1, 1, 0.9))
+	fade.set_color(1, Color(1, 1, 1, 0.0))
+	p.color_ramp = fade
+	if kind == Enums.Status.RALLIED:
+		mesh.size = Vector2(0.07, 0.07)
+		p.amount = 14
+		p.lifetime = 1.1
+		p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+		p.emission_sphere_radius = 0.6
+		p.direction = Vector3.UP
+		p.spread = 15.0
+		p.gravity = Vector3.ZERO
+		p.initial_velocity_min = 0.5
+		p.initial_velocity_max = 0.9
+		p.position.y = 0.9
+	else:
+		mesh.size = Vector2(0.05, 0.3)
+		p.color = Color(1.0, 0.92, 0.65)
+		p.amount = 10
+		p.lifetime = 0.35
+		p.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
+		p.emission_ring_axis = Vector3.UP
+		p.emission_ring_radius = 0.45
+		p.emission_ring_inner_radius = 0.2
+		p.emission_ring_height = 0.05
+		p.direction = Vector3(0, 0.15, 1)
+		p.spread = 10.0
+		p.gravity = Vector3.ZERO
+		p.initial_velocity_min = 1.5
+		p.initial_velocity_max = 2.5
+		p.position.y = 0.12
+	add_child(p)
+	_buff_fx[kind] = p
+
+
+## Fortified: a gold shell flickers round it as a blow lands (and takes a quarter off).
+func _flicker_shell() -> void:
+	if body_mesh == null or not is_inside_tree():
+		return
+	if _shell == null:
+		_shell = MeshInstance3D.new()
+		var sp := SphereMesh.new()
+		sp.radius = 0.95
+		sp.height = 1.9
+		_shell.mesh = sp
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.albedo_color = Color(BUFF_GOLD, 0.0)
+		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_shell.material_override = mat
+		_shell.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_shell.position.y = body_mesh.position.y
+		add_child(_shell)
+	var m := _shell.material_override as StandardMaterial3D
+	m.albedo_color.a = 0.45
+	var tw := _shell.create_tween()
+	tw.tween_property(m, "albedo_color:a", 0.0, 0.25)
 
 
 func _on_barrier_broken() -> void:
@@ -238,6 +374,7 @@ func _physics_process(delta: float) -> void:
 		return
 	_check_frenzy()
 	_check_summon()
+	_tick_tell(delta)
 	var to := target.global_position - global_position
 	to.y = 0.0
 	var dist := to.length()
@@ -250,7 +387,7 @@ func _physics_process(delta: float) -> void:
 	match _state:
 		State.MOVE:
 			if _special_cd <= 0.0 and dist < _special_range() and dist >= profile.special_range[0] \
-					and _special_ready(to):
+					and _special_ready(to) and claim_tell(float(profile.tell) * windup_mult):
 				_start_special()
 			else:
 				_pattern(to, dist, delta)
@@ -263,7 +400,7 @@ func _physics_process(delta: float) -> void:
 			_stop()
 			if _timer <= 0.0:
 				_state = State.MOVE
-				EnemyProfiles.drop_token(self)
+				EnemyProfiles.drop_token(self, "melee")
 		State.SPECIAL:
 			_stop()
 			if _timer <= 0.0:
@@ -333,7 +470,8 @@ func _pattern_brute(to: Vector3, dist: float, delta: float) -> void:
 func _pattern_caster(to: Vector3, dist: float, delta: float) -> void:
 	face(to, delta, _turn())
 	var band: Array = profile.band
-	if dist < float(profile.puff_range) and _puff_cd <= 0.0:
+	if dist < float(profile.puff_range) and _puff_cd <= 0.0 \
+			and claim_tell(float(profile.puff_tell) * windup_mult):
 		_puff()
 		return
 	if dist > band[1]:
@@ -432,6 +570,26 @@ func _facing_angle(to: Vector3) -> float:
 
 func _token(kind: String) -> bool:
 	return boss_rank != "" or EnemyProfiles.take_token(target, self, kind)
+
+
+## The telegraph budget (GDD 15 §A): takes a "special" slot on its target for the tell's length.
+## False if two others are already winding up on that player: this one waits. Bosses always
+## get theirs (so their adds wait instead).
+func claim_tell(seconds: float, force: bool = false) -> bool:
+	if not is_instance_valid(target):
+		return true
+	if not EnemyProfiles.take_token(target, self, "special", force or boss_rank != ""):
+		return false
+	_tell_hold = maxf(_tell_hold, seconds)
+	return true
+
+
+## Gives the telegraph slot back once the tell has played out.
+func _tick_tell(delta: float) -> void:
+	if _tell_hold > 0.0:
+		_tell_hold -= delta
+		if _tell_hold <= 0.0:
+			EnemyProfiles.drop_token(self, "special")
 
 
 # --- Perception, leash --------------------------------------------------------------
@@ -578,7 +736,12 @@ func _nearest_player() -> Combatant:
 
 
 func _speed() -> float:
-	return move_speed * (EliteTraits.FRENZY_SPEED if _frenzied else 1.0)
+	return move_speed * (EliteTraits.FRENZY_SPEED if _frenzied else 1.0) * statuses.move_mult()
+
+
+## How long a recovery lasts: Rallied enemies recover faster (never a shorter tell).
+func _recovery(seconds: float) -> float:
+	return seconds / statuses.attack_speed_mult()
 
 
 func _move_dir(dir: Vector3, mult: float) -> void:
@@ -633,7 +796,8 @@ func _special_ready(to: Vector3) -> bool:
 ## A hit on a player. `guardable`: a raised shield blocks it (blows and shots; the telegraphed
 ## specials go through a guard, and only a parry or stepping out stops them).
 func _deal(target_c: Combatant, expected: float, can_block: bool, guardable: bool = can_block) -> void:
-	var result := DamageCalc.roll(rng, expected, can_block, target_c.stats.speed, stats.speed)
+	var result := DamageCalc.roll(rng, expected * statuses.damage_out_mult(), can_block,
+		target_c.stats.speed, stats.speed)
 	# Unblockable hits are the telegraphed specials: a player can step out of them.
 	result["telegraphed"] = not can_block
 	result["guardable"] = guardable
@@ -657,7 +821,7 @@ func _begin_windup() -> void:
 ## The basic blow at the end of the wind-up (blockable).
 func _melee() -> void:
 	_state = State.RECOVER
-	_timer = float(profile.get("recover", 0.7)) * windup_mult
+	_timer = _recovery(float(profile.get("recover", 0.7)) * windup_mult)
 	if not is_instance_valid(target):
 		return
 	var to := target.global_position - global_position
@@ -682,7 +846,7 @@ func _try_bolt(dist: float) -> void:
 		return
 	if not _token("ranged"):
 		return
-	_bolt_cd = float(profile.bolt_cd) * windup_mult
+	_bolt_cd = _recovery(float(profile.bolt_cd) * windup_mult)
 	var shot := EnemyMoves.basic(kind, "shot", "shoot")
 	var len := 0.5
 	animate(shot, len)
@@ -694,7 +858,7 @@ func _try_bolt(dist: float) -> void:
 
 
 func _fire_bolt() -> void:
-	EnemyProfiles.drop_token(self)
+	EnemyProfiles.drop_token(self, "ranged")
 	if not is_inside_tree() or is_dead() or not is_instance_valid(target):
 		return
 	var aim := target.global_position - global_position
@@ -848,7 +1012,7 @@ func _begin_travel(dir: Vector3, length: float, speed: float, action: String, ra
 	_travel = {"dir": d, "speed": speed, "left": duration, "radius": radius, "hit": [], "on_hit": on_hit,
 		"after_action": after_action}
 	_after_travel = after
-	_after_time = after_time
+	_after_time = _recovery(after_time) if after == State.RECOVER else after_time
 	_state = State.TRAVEL
 	face(d, 1.0, 1000.0)
 	if action != "":
@@ -883,6 +1047,7 @@ func stun(seconds: float) -> void:
 	_travel = {}
 	_state = State.DAZED
 	_timer = seconds
+	_tell_hold = 0.0
 	_stop()
 	EnemyProfiles.drop_token(self)
 	animate("stunned", seconds)

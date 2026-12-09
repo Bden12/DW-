@@ -340,7 +340,7 @@ static func armor(family: String, grade: Enums.Grade = Enums.Grade.ALPHA) -> Arm
 
 # --- Disks (GDD 06) ------------------------------------------------------------------
 
-const DISK_IDS := [&"hp_disk_a", &"mp_disk_a", &"cure_disk", &"gate_disk"]
+const DISK_IDS := [&"hp_disk_a", &"mp_disk_a", &"cure_disk", &"purge_disk_a", &"gate_disk"]
 
 
 static func disk(id: StringName) -> DiskDef:
@@ -363,7 +363,12 @@ static func disk(id: StringName) -> DiskDef:
 			d.display_name = "Cure Disk"
 			d.kind = DiskDef.Kind.CURE
 			d.price = 30
-			d.description = "Removes burn, bleed, poison and other statuses"
+			d.description = "Removes burn, bleed and poison"
+		&"purge_disk_a":
+			d.display_name = "Purge Disk Alpha"
+			d.kind = DiskDef.Kind.PURGE
+			d.price = 70
+			d.description = "Removes every debuff and wards you against new ones for 2 s"
 		&"gate_disk":
 			d.display_name = "Gate Disk"
 			d.kind = DiskDef.Kind.GATE

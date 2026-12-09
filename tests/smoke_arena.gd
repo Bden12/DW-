@@ -213,6 +213,7 @@ func _process(delta: float) -> bool:
 		"summon": _summon_phase(player)
 		"volatile": _volatile_phase(player)
 		"guard": _guard_phase(player)
+		"statuses": _status_phase(player)
 		"forge": _forge_phase(player)
 		"evolve": _evolve_phase(player)
 		"save": _save_phase(player)
@@ -939,6 +940,54 @@ func _guard_phase(player: PlayerController) -> void:
 	if _guard_step == 3 or phase_time > 12.0:
 		Input.action_release(act)
 		_clear_enemies()
+		next_phase("statuses")
+
+
+# --- Statuses and fields (step 27, GDD 15 §A) ----------------------------------------------------
+
+var _torpor: FieldEffect
+var _banner: FieldEffect
+var _rallied_foe: Enemy
+var torpor_ok := false
+var banner_ok := false
+var jolt_ok := false
+var purge_ok := false
+
+
+func _status_phase(player: PlayerController) -> void:
+	if phase_frame == 1:
+		_clear_enemies()
+		player.statuses.clear()
+		_torpor = FieldEffect.spawn(player.get_parent(), "torpor", player.global_position, null, player, 30.0)
+		_banner = FieldEffect.spawn(player.get_parent(), "banner", player.global_position + Vector3(9, 0, 0), null, player)
+		_rallied_foe = arena.spawn_test_enemy("Gristlehop", Enums.Variant.NORMAL)
+		_rallied_foe.global_position = player.global_position + Vector3(9, 0, 1)
+		_rallied_foe.make_sentry(0.0, 0.05)
+	if not torpor_ok and player.statuses.has(Enums.Status.NUMB) and player.statuses.has(Enums.Status.CHILL) \
+			and player.move_speed() < PlayerController.BASE_MOVE_SPEED and player.attack_speed() < 1.0:
+		torpor_ok = true
+	if not banner_ok and is_instance_valid(_rallied_foe) and _rallied_foe.statuses.has(Enums.Status.RALLIED) \
+			and _rallied_foe.statuses.has(Enums.Status.FORTIFIED) and is_instance_valid(_banner):
+		var broke := false
+		for i in _banner.hp:
+			broke = _banner.strike()
+		banner_ok = broke and not player.statuses.has(Enums.Status.RALLIED)
+	if torpor_ok and banner_ok and not jolt_ok:
+		var before := player.jolts
+		player.apply_status(Enums.Status.SHOCK, 3)
+		jolt_ok = player.jolts == before + 1 and player.stagger_t > 0.0
+		var inv := player.progress.inventory
+		inv.add_disk(SliceContent.disk(&"purge_disk_a"), 1)
+		var keep: StringName = inv.quick_slots[3]
+		inv.quick_slots[3] = &"purge_disk_a"
+		player._disk_cd = 0.0
+		purge_ok = player.use_disk(3) and player.statuses.active.is_empty() and player.cleanse_ward > 0.0
+		inv.quick_slots[3] = keep
+	if (jolt_ok and purge_ok) or phase_time > 10.0:
+		if is_instance_valid(_torpor):
+			_torpor.end_now()
+		_clear_enemies()
+		player.statuses.clear()
 		next_phase("forge")
 
 
@@ -1245,6 +1294,11 @@ func _report() -> void:
 		"hard enemies in the Lv 16-30 band": hard_band_ok,
 		"hidden room cleared": hidden_cleared,
 		"both hidden chests opened": hidden_chests_opened == 2,
+		"statuses: a Torpor field numbs, chills and slows you": torpor_ok,
+		"statuses: a war banner rallies and fortifies its side, and breaks": banner_ok,
+		"statuses: three shocks jolt you": jolt_ok,
+		"statuses: a Purge disk clears every debuff": purge_ok,
+		"statuses: the field and status sounds play": _heard("field_arm") and _heard("status_chill") and _heard("jolt"),
 	}
 	print("sounds played: ", Sfx.played)
 	for k in checks:

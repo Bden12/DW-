@@ -92,6 +92,7 @@ func _physics_process(delta: float) -> void:
 	_lightning_cd -= delta
 	_summon_cd -= delta
 	_attack_timer -= delta
+	_tick_tell(delta)
 	if phase == 3 and _summon_cd <= 0.0 and adds.size() < MAX_ADDS:
 		_summon_stormwings()
 	if _attack_timer <= 0.0:
@@ -142,6 +143,7 @@ func _next_attack() -> void:
 	var move: String = moves[_move_index % moves.size()]
 	_move_index += 1
 	_attack_timer = ATTACK_GAP[phase - 1]
+	claim_tell(1.2)   # its own tells always go ahead; adds aiming specials at you wait
 	if move == "sweep":
 		# The tail comes round as the cone lands.
 		animate("lev_sweep", 1.2 / EnemyMoves.CONTACT["lev_sweep"])

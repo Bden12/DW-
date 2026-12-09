@@ -85,6 +85,50 @@ times out.
 Code home: `scripts/combat/status_effects.gd` (grows stat modifiers and stacks), a new
 `scripts/combat/field_effect.gd` (`FieldEffect`), HUD icons in `scripts/ui/`.
 
+### Built (step 27)
+![Fields and statuses](../screenshots/s27-fields.png)
+
+*A Torpor field on the player (Numb, Chill), a poison pool, a shock ring still filling, and a war
+banner rallying and fortifying the pack (gold marks over their heads); the HUD row shows Chill
+(3 pips), Poison (2 of 3), Numb and Exposed, rimmed red.*
+
+- **Data:** every status is a row in `Tuning.STATUS` (duration, matching resistance, DoT share,
+  stacks, move/attack/damage changes, what full stacks do). `StatusEffects` reads it; enemies and
+  players share it. `Combatant.apply_status(kind, stacks, hit_damage, duration)` is the one way in:
+  it cuts the duration by the matching resistance (`DamageCalc.elem_mult`, clamped to 25–150%),
+  says the status's name the first time and plays its sound on each new stack.
+- **Decisions taken here:** Chill at 3 stacks *adds* Numb (the slow stays too). Shock at 3 jolts
+  and resets. The **Cure Disk** now takes the DoTs (Burn, Bleed, Poison); the new **Purge Disk
+  Alpha** (70 gold, Disk Shop) takes every debuff and wards you against new ones for 2 s. **Minor
+  Mend** takes one stack of each debuff as it heals. A **shrine** clears everything.
+- **On the player:** Chill slows your walk; Numb lengthens swings, shots, the charged blow and the
+  hold needed to charge it; a jolt cuts off the swing waiting for its contact frame and roots you
+  for 0.5 s (the shield still comes up); Bind roots you; Weaken cuts weapon, spell and parry-counter
+  damage; Exposed and Fortified scale damage taken.
+- **On enemies:** Rallied shortens recoveries (the basic blow's, after a hop or dive, between
+  shots), never a tell or a parry stun; Rallied and Hastened speed it up; Fortified takes a quarter
+  off and flickers a gold shell on each hit. Buffs show as gold icons over the head (constant
+  on-screen size), gold motes (Rallied) and streaks at the feet (Hastened).
+- **Fields** (`FieldEffect.spawn(parent, kind, at, caster, target, power)`): kinds so far are
+  `torpor`, `poison_pool`, `fire_pool`, `fire_trail` (a line), `frost_patch`, `shock_ring`,
+  `weaken_dust` and `banner` (gold, breakable in 4 hits). The limits are enforced in `spawn`, which
+  returns null when one says no; a second field of the same kind goes to the nearest clear spot
+  beside the first. `FieldEffect.end_all_from(caster)` ends a fallen commander's fields. A banner's
+  buff is a 1 s aura refreshed every 0.5 s, so it fades soon after you pull an enemy out.
+- **Telegraph budget:** `EnemyProfiles.SPECIAL_TOKENS = 2` "special" slots per player. An enemy
+  takes one with `Enemy.claim_tell(tell)` before its special (and the Mirebulb before its puff) and
+  gives it back when the tell has played out; without one it waits. Bosses always get theirs (the
+  Sluiceguard and the Leviathan), so their adds wait instead. Wards (aimed at allies) and the
+  Volatile death blast don't take one.
+- **HUD:** `StatusRow` under the vitals: an icon per status (`StatusIcons`, drawn in code), a dark
+  sweep for the time gone, a pip per stack.
+- **Sounds:** `status_poison`, `status_chill`, `status_shock`, `status_numb`, `status_weaken`,
+  `status_exposed`, `jolt`, `cleanse`, `buff_on`, `field_plant`, `field_arm` ([audio README](../audio/README.md#2-the-sounds)).
+- Nothing in the slice places fields yet (affinities, step 28, and the Warcaller, step 29, will);
+  the spore trap is the one player-facing source of stacks today. The `fields` field screenshot
+  and the bot run's `statuses` phase exercise the rest. A banner can only be broken in melee for
+  now (shots and spells pass it).
+
 ## B. Elemental affinities (colour variants)
 A second roll, separate from rank. Any kind can spawn with an **affinity**: a colour, an element
 and a status its attacks carry. Ranks still stack on top: an *Ember Elite Rustcarapace* is gold-
@@ -303,7 +347,7 @@ phase 1 numbering.
 
 | Step | What | Why here | Skills |
 |---|---|---|---|
-| **27** | **Status and field foundation** (A): stat debuffs, stacks, enemy buffs, resistance cuts duration, HUD icons, `FieldEffect`, the telegraph budget, Purge disk | Everything else applies statuses or places fields | enemy-kind (for the budget), sfx (status sounds) |
+| **27** ✔ | **Status and field foundation** (A), built ([above](#built-step-27)): stat debuffs, stacks, enemy buffs, resistance cuts duration, HUD icons, `FieldEffect`, the telegraph budget, Purge disk | Everything else applies statuses or places fields | enemy-kind (for the budget), sfx (status sounds) |
 | **28** | **Elemental affinities** (B) on the five existing kinds: roll, data, tint and rim, particles, flaming weapons and claws, nameplates, rewards, resistance-leaning drops | Fast, visible payoff: the cast feels bigger at once, using only step 27 | enemy-kind, creature-animation (weapon trails), sfx |
 | **29** | **The commander** (C): Warcaller model, moves, banner and sigils, orders, squad logic, Broken state; one warband in the field and one in the Spire | The biggest change to how fights feel; needs fields and statuses | creature-model, creature-animation, enemy-kind, sfx |
 | **30** | **Emergence** (D): `SpawnStyle` (burrow, rise, hatch, unfold, swarm-out), trip-zone marker, burrow ambush field event, mid-fight reinforcements, the Warcaller's horn | New enemies in step 32 depend on it; the commander's horn uses it | enemy-kind, field-area, dungeon |

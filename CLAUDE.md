@@ -41,6 +41,11 @@ action RPG without using its IP. The design doc is `docs/gdd/` (start at `docs/g
   cooldown and tell) and its own actions in `EnemyMoves` (held tell, contact frame, recovery),
   checked with `anim_sheet.gd -- <dir> enemies <id>`. Specials are telegraphed; moves that cross
   the ground use `Enemy._begin_travel`, never a teleport; blows take an attack slot.
+- **Statuses and fields follow GDD 15 §A** (step 27): every status is a row in `Tuning.STATUS`,
+  applied only through `Combatant.apply_status`; anything an enemy leaves on the ground is a
+  `FieldEffect` (red rim; dark fill = bad for you, gold = good for them; warns before it acts; 3
+  per player, 2 per caster). Every telegraph aimed at a player claims a tell slot
+  (`Enemy.claim_tell`: at most 2 winding up per player). Buffs never shorten a tell.
 - **Creature models are built in Blender from a script** (art README §5): edit
   `tools/blender/build_creatures.py`, rebuild with `python tools/blender/build_creatures.py <id>`
   (needs `pip install bpy scikit-image`), let Godot import, then check the model sheet and filmstrips.

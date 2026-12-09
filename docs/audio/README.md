@@ -57,8 +57,19 @@ godot --headless --path . --script res://tools/export_sfx.gd -- out all # every 
 | `step_wood` | bridges | low wooden knock (modal) |
 | `step_sand` | shores | a burst of crunchy grains |
 | `step_water` | river, mire | splash noise + little bubble chirps |
+| `status_poison` | a Poison stack lands on you (the spore cloud, a poison pool) | soft wet splat + rising bubble blips + small thump |
+| `status_chill` | a Chill stack | brittle crackle grains + thin cold three-partial ring |
+| `status_shock` | a Shock stack | snap + decaying square-wave buzz + high hiss |
+| `jolt` | three Shocks: you stagger | loud crack, long buzz, a second crack, body thud |
+| `status_numb` | Numb (and Bind) takes hold | muffled low tone sagging in pitch + low rumble |
+| `status_weaken` | Weaken | two hollow falling tones + a breathy downward sweep |
+| `status_exposed` | Exposed | dry crack + mid noise + brittle rattle |
+| `cleanse` | a cleanse removes something (Minor Mend, Cure or Purge disk) | airy rising sweep + rising chime + bright harmonic ring |
+| `buff_on` | an enemy is first Rallied, Fortified or Hastened | two warm rising tones + a high shimmer of grains |
+| `field_plant` | an enemy field is placed (its warning starts) | dull thunk + falling thump + low rising hiss |
+| `field_arm` | the field's circle has filled and it takes hold | deep whump + low rumble + swelling hum |
 
-22 050 Hz, 16-bit mono, 0.18–0.6 s each; all 75 streams render in about a third of a second when
+22 050 Hz, 16-bit mono, 0.13–0.75 s each; all 140 streams render in well under a second when
 the arena loads (`SfxSynth.prewarm`).
 
 ## 3. Playing them

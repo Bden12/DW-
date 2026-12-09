@@ -27,6 +27,9 @@ const HEAR_SPEED := 1.5
 ## ranged one; the rest circle and wait (attack tokens).
 const MELEE_TOKENS := 2
 const RANGED_TOKENS := 2
+## The telegraph budget (GDD 15 §A): at most this many specials or sigils may be winding up on
+## one player at once; a third waits for a slot. Bosses always get theirs (their adds wait).
+const SPECIAL_TOKENS := 2
 
 const DATA := {
 	"Gristlehop": {"pattern": "skirmish", "sight": 9.0, "cone": 140.0, "hearing": 5.0, "notice": 0.3,
@@ -107,23 +110,29 @@ static func _held(target: Object, kind: String) -> Array:
 	return held
 
 
-## Takes a slot to attack `target` ("melee" or "ranged"). True if it has one (or already had).
-static func take_token(target: Object, me: Object, kind: String) -> bool:
+static func token_cap(kind: String) -> int:
+	return {"melee": MELEE_TOKENS, "ranged": RANGED_TOKENS, "special": SPECIAL_TOKENS}.get(kind, 2)
+
+
+## Takes a slot to attack `target` ("melee", "ranged" or "special"). True if it has one (or
+## already had). `force` takes one even when they're all held (a boss's own attacks).
+static func take_token(target: Object, me: Object, kind: String, force: bool = false) -> bool:
 	var held := _held(target, kind)
 	for w in held:
 		if w.get_ref() == me:
 			return true
-	if held.size() >= (MELEE_TOKENS if kind == "melee" else RANGED_TOKENS):
+	if held.size() >= token_cap(kind) and not force:
 		return false
 	held.append(weakref(me))
 	return true
 
 
-## Gives a slot back (after the blow's recovery, or on death).
-static func drop_token(me: Object) -> void:
+## Gives a slot back (after the blow's recovery, or on death); `only` gives back just that kind.
+static func drop_token(me: Object, only: String = "") -> void:
 	for k in _tokens:
 		for kind in _tokens[k]:
-			_tokens[k][kind] = _tokens[k][kind].filter(func(w): return w.get_ref() != me and w.get_ref() != null)
+			if only == "" or kind == only:
+				_tokens[k][kind] = _tokens[k][kind].filter(func(w): return w.get_ref() != me and w.get_ref() != null)
 
 
 static func holders(target: Object, kind: String) -> int:

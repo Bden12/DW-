@@ -584,7 +584,7 @@ func _on_player_died(_who: Combatant) -> void:
 	if _respawning:
 		return
 	_respawning = true
-	player.statuses.active.clear()
+	player.statuses.clear()
 	var lost := Shardkeeper.ko_loss(progress.shards_carried)
 	progress.shards_carried -= lost
 	var to_shrine := dungeon.run.state == DungeonRun.State.RUNNING and dungeon.run.checkpoint != &"camp"

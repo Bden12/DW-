@@ -294,20 +294,18 @@ func _update_poison(delta: float) -> void:
 				_set_trap(Trap.ARMED)
 
 
-## Poisons `p` (or refreshes it): POISON_DPS of max HP a second (× share_mult on Hard and up) for
-## the status's duration, cut by Dark resistance. Counts as a hit once per cloud.
+## Poisons `p`: one stack per cloud, POISON_DPS of max HP a second (× share_mult on Hard and up)
+## for the status's duration; Dark resistance cuts both. Counts as a hit once per cloud.
 func poison(p: PlayerController) -> void:
 	var dps := FloorHazard.damage_for(p, POISON_DPS * share_mult(mode, overload), Enums.Element.DARK)
-	var share: float = Tuning.STATUS_DOT[Enums.Status.POISON].share
-	var fresh := not p.statuses.has(Enums.Status.POISON)
-	p.statuses.apply_from_hit(Enums.Status.POISON, dps / share)
+	var share: float = Tuning.STATUS[Enums.Status.POISON].dot
 	var id := p.get_instance_id()
 	if not _hit_cd.has(id) or _hit_cd[id] <= 0.0:
+		# One stack per cloud (Poison stacks to 3, each on its own timer; GDD 15 §A).
 		_hit_cd[id] = POISON_CLOUD
+		p.apply_status(Enums.Status.POISON, 1, dps / share)   # its word and sound; Dark res cuts it
 		hits += 1
 		hurt.emit(p, dps)
-		if fresh and p.is_inside_tree():
-			p.popup_text("Poisoned", Color(0.55, 1.0, 0.3))
 
 
 func _set_trap(t: Trap) -> void:

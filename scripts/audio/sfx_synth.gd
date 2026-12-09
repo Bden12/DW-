@@ -19,6 +19,10 @@ const SOUNDS := {
 	"hurt": 0.3, "kill": 0.6, "whoosh": 0.2, "whoosh_heavy": 0.32, "guard_up": 0.3, "parry": 0.75,
 	"step_grass": 0.14, "step_dirt": 0.13, "step_stone": 0.16, "step_wood": 0.2,
 	"step_sand": 0.15, "step_water": 0.26,
+	# Statuses and fields (step 27, GDD 15 §A)
+	"status_poison": 0.4, "status_chill": 0.45, "status_shock": 0.3, "status_numb": 0.5,
+	"status_weaken": 0.45, "status_exposed": 0.35, "jolt": 0.45, "cleanse": 0.6, "buff_on": 0.55,
+	"field_plant": 0.45, "field_arm": 0.5,
 }
 ## Surfaces footsteps know (step_<surface>).
 const SURFACES := ["grass", "dirt", "stone", "wood", "sand", "water"]
@@ -127,6 +131,65 @@ static func render(name: String, variant: int = 0) -> PackedFloat32Array:
 			_noise_band(buf, rng, 0.0, j.call(0.16), 400.0, 2600.0, 0.55)
 			for k in 3:
 				_chirp(buf, rng.randf_range(0.01, 0.09), rng.randf_range(500.0, 900.0), rng.randf_range(1100.0, 1700.0), 0.035, 0.18)
+		"status_poison":
+			# A wet, sickly bubbling: a soft splat, then little rising blips that pop.
+			_noise_band(buf, rng, 0.0, j.call(0.06), 300.0, 1400.0, 0.4)
+			for k in 6:
+				var at := rng.randf_range(0.02, 0.3)
+				_chirp(buf, at, j.call(260.0, 0.25), j.call(620.0, 0.2), 0.04, 0.22)
+			_thump(buf, j.call(140.0), 90.0, 0.06, 0.3)
+		"status_chill":
+			# Frost creeping over you: a brittle crackle and a thin, cold ring.
+			_transient(buf, rng, 0.003, 4500.0, 0.5)
+			_grains(buf, rng, 0.0, j.call(0.3), 22, 6000.0, 0.45)
+			_modal(buf, j.call(2600.0, 0.05), [1.0, 1.51, 2.37], [0.3, 0.2, 0.12], [0.3, 0.2, 0.12])
+		"status_shock":
+			# A sharp electric snap: a crack and a buzzing zap that falls away.
+			_transient(buf, rng, 0.004, 3800.0, 0.9)
+			_buzz(buf, rng, 0.0, j.call(0.16), j.call(95.0), 0.5)
+			_noise_band(buf, rng, 0.0, j.call(0.08), 2000.0, 6000.0, 0.35)
+		"jolt":
+			# Full shock: a loud double crack, a long zap and a body thud as you stagger.
+			_transient(buf, rng, 0.005, 3500.0, 1.0)
+			_buzz(buf, rng, 0.0, j.call(0.3), j.call(70.0), 0.7)
+			_transient_at(buf, rng, j.call(0.07), 0.004, 3000.0, 0.7)
+			_thump(buf, j.call(110.0), 45.0, j.call(0.12), 0.6)
+		"status_numb":
+			# Everything going heavy: a muffled low swell that sags in pitch.
+			_chirp(buf, 0.0, j.call(240.0, 0.05), j.call(130.0, 0.05), 0.45, 0.45)
+			_noise_band(buf, rng, 0.0, j.call(0.3), 0.0, 400.0, 0.3)
+			_thump(buf, j.call(80.0), 50.0, 0.15, 0.3)
+		"status_weaken":
+			# Strength draining away: a hollow falling tone with a breathy sigh.
+			_chirp(buf, 0.0, j.call(520.0, 0.05), j.call(210.0, 0.05), 0.4, 0.4)
+			_chirp(buf, 0.0, j.call(780.0, 0.05), j.call(330.0, 0.05), 0.35, 0.18)
+			_sweep_noise(buf, rng, j.call(1400.0), j.call(500.0), 0.18)
+		"status_exposed":
+			# Your guard cracking: a dry crack and a short brittle rattle.
+			_transient(buf, rng, 0.004, 2600.0, 0.9)
+			_noise_band(buf, rng, 0.0, j.call(0.05), 1200.0, 3600.0, 0.5)
+			_grains(buf, rng, 0.02, j.call(0.18), 9, 2500.0, 0.35)
+			_thump(buf, j.call(200.0), 120.0, 0.05, 0.3)
+		"cleanse":
+			# Washed clean: a bright rising chime over a soft airy swell.
+			_sweep_noise(buf, rng, j.call(800.0), j.call(4000.0), 0.18)
+			_chirp(buf, 0.0, j.call(660.0, 0.03), j.call(990.0, 0.03), 0.2, 0.3)
+			_modal(buf, j.call(1320.0, 0.03), [1.0, 2.0, 3.01], [0.45, 0.3, 0.2], [0.4, 0.2, 0.1])
+		"buff_on":
+			# An enemy steeled: a warm brassy shimmer that rises.
+			_chirp(buf, 0.0, j.call(300.0, 0.05), j.call(450.0, 0.05), 0.4, 0.35)
+			_chirp(buf, 0.0, j.call(600.0, 0.05), j.call(900.0, 0.05), 0.35, 0.2)
+			_grains(buf, rng, 0.05, j.call(0.4), 14, 5000.0, 0.2)
+		"field_plant":
+			# Something planted in the ground: a dull thunk and a low rising hiss (the warning).
+			_transient(buf, rng, 0.004, 1400.0, 0.6)
+			_thump(buf, j.call(120.0), 55.0, j.call(0.1), 0.8)
+			_sweep_noise(buf, rng, j.call(200.0), j.call(900.0), 0.25)
+		"field_arm":
+			# The field takes hold: a deep whump and a swelling hum.
+			_thump(buf, j.call(70.0), 38.0, j.call(0.25), 1.0)
+			_noise_band(buf, rng, 0.0, j.call(0.3), 0.0, 350.0, 0.45)
+			_chirp(buf, 0.02, j.call(110.0, 0.05), j.call(150.0, 0.05), 0.4, 0.25)
 	_normalize(buf, 0.9 if not name.begins_with("step_") else 0.75)
 	_fade_out(buf, 0.01)
 	return buf
@@ -147,6 +210,34 @@ static func _transient(buf: PackedFloat32Array, rng: RandomNumberGenerator, leng
 
 
 ## A sine that drops in pitch from f0 to f1 with an exponential decay: the weight of a blow.
+## A transient that starts `start` seconds in (a second crack).
+static func _transient_at(buf: PackedFloat32Array, rng: RandomNumberGenerator, start: float, length: float,
+		hp: float, gain: float) -> void:
+	var off := int(start * RATE)
+	if off >= buf.size():
+		return
+	var tmp := PackedFloat32Array()
+	tmp.resize(buf.size() - off)
+	_transient(tmp, rng, length, hp, gain)
+	for i in tmp.size():
+		buf[off + i] += tmp[i]
+
+
+## An electric buzz: a square-ish wave at `f` Hz roughened with noise, decaying over `decay`.
+static func _buzz(buf: PackedFloat32Array, rng: RandomNumberGenerator, start: float, decay: float, f: float,
+		gain: float) -> void:
+	var off := int(start * RATE)
+	var phase := 0.0
+	for i in range(off, buf.size()):
+		var t := float(i - off) / RATE
+		var env := exp(-t / maxf(decay, 0.001))
+		if env < 0.002:
+			break
+		phase += f * (1.0 + 0.3 * rng.randf_range(-1.0, 1.0)) / RATE
+		var sq := 1.0 if fmod(phase, 1.0) < 0.5 else -1.0
+		buf[i] += (sq * 0.7 + rng.randf_range(-1.0, 1.0) * 0.3) * env * gain
+
+
 static func _thump(buf: PackedFloat32Array, f0: float, f1: float, decay: float, gain: float) -> void:
 	var phase := 0.0
 	for i in buf.size():
