@@ -475,6 +475,10 @@ func _dungeon_phase(player: PlayerController) -> void:
 		max_boss_phase = maxi(max_boss_phase, _boss_seen.phase)
 		if not _boss_seen.safe_tiles.is_empty():
 			boss_lightning = true
+	# Once the boss is down, keep a bag slot free (as a player would sell a spare), so its Prime
+	# fits even if the bot steps into the portal before reaching it (the portal sweeps up the loot).
+	if d.portal and _bag_full(player) and _junk(player) != null:
+		player.progress.inventory.gear.erase(_junk(player))
 	_cycle_weapons(player)
 	# Fight anything awake nearby.
 	var nearest := _nearest_enemy(player, 22.0)

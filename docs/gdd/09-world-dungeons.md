@@ -240,7 +240,7 @@ The Spire is dressed rather than grey boxes, by `DungeonDressing` (`scripts/worl
 | Lanes (P3) | 5 lanes, alternating odd/even; 2 Stormwings every 18 s (at most 2 alive) |
 | First clear | one boss drop is raised to at least Epic, plus a Spire Core (boss material) |
 | KO | lose carried shards (as in camp), respawn after 2.5 s at the last shrine you rested at (unfinished rooms reset) or at camp (dungeon resets, run abandoned) |
-| Portal | opens 9 m south of the obelisk; it arms once nobody is standing in it |
+| Portal | opens 9 m south of the obelisk; it arms once nobody is standing in it. Stepping in picks up everything still lying in the Spire (so you can't lose the boss's drops by leaving early; the first clear's Prime drops only once); gear that doesn't fit a full bag is named in a message and left behind |
 
 Bot reference (smoke test, Lv ~9 with an Alpha axe, one Ember Bolt every 4 s): the Sluiceguard falls in about 13 s and the Leviathan in about 31 s. A person moving and dodging telegraphs should take two to three times as long.
 

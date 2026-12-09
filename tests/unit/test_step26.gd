@@ -81,3 +81,42 @@ func test_spire_hard_only_cells() -> void:
 	check(dn.hazards.all(func(h): return h.mode == Enums.Mode.NORMAL), "and on Normal")
 	dn.free()
 	dh.free()
+
+
+func _drop(at: Vector3, item: Dictionary, collect: Callable) -> Pickup:
+	var pk := Pickup.new()
+	pk.kind = Pickup.Kind.ITEM
+	pk.loot = item
+	pk.on_collect = collect
+	pk.position = at
+	return pk
+
+
+## Found by the bot run: stepping into the return portal before picking up the boss's drops lost
+## them (the Spire is rebuilt), and the first clear's Prime drops only once. The portal now sweeps
+## up whatever lies in the dungeon, as far as the bag allows.
+func test_portal_sweeps_up_loot() -> void:
+	var pc := _player()
+	var inv := pc.progress.inventory
+	var area := Rect2(-10, -10, 20, 20)
+	var prime := SliceContent.prime_longblade()
+	var take_gear := func(p, g): return p.progress.inventory.add_gear(g)
+	var core := _drop(Vector3(2, 0, 3), {"type": "material", "name": "Spire Core"},
+		func(p): p.progress.inventory.add_material(&"spire_core"); return true)
+	var blade := _drop(Vector3(-1, 0, 2), {"type": "gear", "name": "Prime"}, take_gear.bind(prime))
+	var far := _drop(Vector3(50, 0, 0), {"type": "material", "name": "elsewhere"},
+		func(p): p.progress.inventory.add_material(&"far"); return true)
+	var left := Pickup.sweep([core, blade, far], pc, area)
+	eq(left.size(), 0, "nothing left behind")
+	eq(inv.materials.get(&"spire_core", 0), 1, "the Spire Core came along")
+	check(inv.gear.has(prime), "and so did the Prime")
+	check(not inv.materials.has(&"far"), "loot outside the dungeon is left alone")
+	check(core.is_queued_for_deletion() and blade.is_queued_for_deletion() and not far.is_queued_for_deletion(),
+		"taken pickups are removed, the far one stays")
+	# A full bag can't take gear: it's named so the player knows.
+	while not inv.is_full():
+		inv.gear.append(SliceContent.prime_longblade())
+	var extra := _drop(Vector3.ZERO, {"type": "gear", "name": "Spare"}, take_gear.bind(SliceContent.prime_longblade()))
+	eq(Pickup.sweep([extra], pc, area), ["Spare"] as Array[String], "a full bag names what it left")
+	for n in [core, blade, far, extra, pc]:
+		n.free()

@@ -136,6 +136,24 @@ func _physics_process(delta: float) -> void:
 			_retry = 2.0
 
 
+## Takes every pickup in `pickups` lying inside `area` (x, z) for `p`, as if they'd walked over it;
+## returns the names of the items that couldn't be taken (a full bag). The return portal uses this
+## so stepping in never forfeits a boss's drops (the first clear's Prime drops only once).
+static func sweep(pickups: Array, p: PlayerController, area: Rect2) -> Array[String]:
+	var left: Array[String] = []
+	for n in pickups:
+		if not (n is Pickup) or n.is_queued_for_deletion():
+			continue
+		var at: Vector3 = n.global_position if n.is_inside_tree() else n.position
+		if not area.has_point(Vector2(at.x, at.z)):
+			continue
+		if n.on_collect.is_valid() and n.on_collect.call(p):
+			n.queue_free()
+		elif n.kind == Kind.ITEM:
+			left.append(n.loot.get("name", "?"))
+	return left
+
+
 func _nearest_player() -> Node3D:
 	var best: Node3D = null
 	for p in get_tree().get_nodes_in_group("players"):

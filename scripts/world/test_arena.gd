@@ -443,6 +443,10 @@ func _on_chest_opened(chest: Chest, _p: PlayerController) -> void:
 
 
 func _on_portal_used(p: PlayerController) -> void:
+	# Whatever still lies in the Spire comes with you (you can step in before you've looted).
+	var left := Pickup.sweep(get_children(), p, dungeon.layout.bounds())
+	if not left.is_empty():
+		hud.message("Bag full: left behind %s." % ", ".join(left), 8.0)
 	var hard_before := progress.mode_unlocked(Enums.Mode.HARD)
 	last_result = dungeon.run.finish(progress)
 	if not hard_before and progress.mode_unlocked(Enums.Mode.HARD):
