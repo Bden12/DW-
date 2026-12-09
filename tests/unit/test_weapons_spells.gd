@@ -25,7 +25,7 @@ func test_grades_scale_attack_and_requirements() -> void:
 
 
 func test_family_traits() -> void:
-	check(SliceContent.weapon("Honed Axe").crit_bonus > 0.0, "honed axe crits more")
+	check(SliceContent.weapon("Honed Axe").crit_chance > SliceContent.weapon("Double-Head Axe").crit_chance, "honed axe crits more")
 	eq(SliceContent.weapon("Honed Axe").status, Enums.Status.BLEED)
 	near(SliceContent.weapon("Double-Head Axe").arc_degrees, 360.0, 0.0, "hits front and back")
 	check(SliceContent.weapon("Rifle").pierce, "rifle pierces")

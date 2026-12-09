@@ -539,8 +539,8 @@ func weapon_strike(enemy: Combatant, mult: float, can_block: bool = true) -> Dic
 		progress.tech.get_tech(weapon.type), mult * (1.0 + elem[1]), enemy.stats.defense,
 		enemy.stats.get_res(elem[0]))
 	var result := DamageCalc.roll(rng, expected, can_block, enemy.stats.speed, stats.speed,
-		Tuning.CRIT_CHANCE_BASE + progress.equipment.crit_bonus(),
-		Tuning.CRIT_MULT_BASE + PrimeUpgrade.crit_dmg_bonus(weapon_item))
+		weapon.crit_chance + progress.equipment.crit_bonus(),
+		weapon.crit_mult + PrimeUpgrade.crit_dmg_bonus(weapon_item))
 	var gained := progress.tech.add_hit(weapon.type, weapon.type == form.specialty,
 		progress.level, enemy.level, result.blocked)
 	if weapon.status != Enums.Status.NONE and not result.blocked and rng.randf() < weapon.status_chance:
@@ -548,6 +548,8 @@ func weapon_strike(enemy: Combatant, mult: float, can_block: bool = true) -> Dic
 	# What the victim hears (Combatant._hit_sound): blades cut, blunt weapons thud, shots pop.
 	result["sfx"] = hit_sound(weapon)
 	enemy.receive(result, self)
+	if not result.blocked and enemy is Enemy and rng.randf() < stun_chance_on(enemy as Enemy, mult):
+		(enemy as Enemy).stun(weapon.stun_time)
 	if not weapon.ranged:
 		var to := enemy.global_position - global_position
 		to.y = 0.0
@@ -559,6 +561,18 @@ func weapon_strike(enemy: Combatant, mult: float, can_block: bool = true) -> Dic
 		hp = minf(hp + result.damage * leech, max_hp)
 	weapon_hit.emit(enemy, result, gained)
 	return result
+
+
+## The chance this weapon's hit (of multiplier `mult`) stuns `enemy` (GDD 04, Crits and stuns):
+## finishers and charged blows stun more (up to double), Elites half as often, bosses never,
+## and not again until the enemy's stun guard has worn off.
+func stun_chance_on(enemy: Enemy, mult: float) -> float:
+	if weapon.stun_chance <= 0.0 or enemy.is_dead() or not enemy.can_be_stunned():
+		return 0.0
+	var c := weapon.stun_chance * clampf(mult, 1.0, 2.0)
+	if enemy.variant >= Enums.Variant.ELITE:
+		c *= Tuning.STUN_ELITE_MULT
+	return c
 
 
 ## What a weapon's hit sounds like, by its type: blades cut, spears stab, axes thud, hammers

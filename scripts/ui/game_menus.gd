@@ -109,8 +109,8 @@ static func _stats_text(player: PlayerController) -> String:
 	for e in range(1, s.resistances.size()):
 		res.append("%s %+d" % [ChipDef.ELEMENT_NAMES[e], roundi(s.resistances[e])])
 	lines.append("Resistances: " + ", ".join(res))
-	lines.append("Crit %d%% · Leech %d%%" % [roundi((Tuning.CRIT_CHANCE_BASE + player.progress.equipment.crit_bonus()) * 100),
-		roundi(player.progress.equipment.leech() * 100)])
+	lines.append("Crit %d%% ×%.1f · Leech %d%%" % [roundi((player.weapon.crit_chance + player.progress.equipment.crit_bonus()) * 100),
+		player.weapon.crit_mult + PrimeUpgrade.crit_dmg_bonus(player.weapon_item), roundi(player.progress.equipment.leech() * 100)])
 	return "\n".join(lines)
 
 

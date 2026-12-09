@@ -117,8 +117,12 @@ static func weapon(family: String, grade: Enums.Grade = Enums.Grade.ALPHA) -> We
 	w.grade = grade
 	match family:
 		"Longblade":
+			w.crit_chance = 0.08
+			w.crit_mult = 1.6
 			w.mythic_name = "Oathblade"
 		"Twinblades":
+			w.crit_chance = 0.12
+			w.crit_mult = 1.4
 			w.mythic_name = "Sister Fangs"
 			w.atk_mod = 0.6
 			w.reach = 1.9
@@ -126,6 +130,8 @@ static func weapon(family: String, grade: Enums.Grade = Enums.Grade.ALPHA) -> We
 			w.swing_time = 0.18
 			w.hitstop = 0.03
 		"Greatblade":
+			w.crit_chance = 0.05
+			w.crit_mult = 2.0
 			w.mythic_name = "Mountainsplitter"
 			w.atk_mod = 1.6
 			w.reach = 2.9
@@ -134,6 +140,10 @@ static func weapon(family: String, grade: Enums.Grade = Enums.Grade.ALPHA) -> We
 			w.swing_time = 0.55
 			w.hitstop = 0.08
 		"Double-Head Axe":
+			w.crit_chance = 0.05
+			w.crit_mult = 1.7
+			w.stun_chance = 0.1
+			w.stun_time = 0.7
 			w.type = Enums.WeaponType.BLUNT
 			w.mythic_name = "Twinmaw Cleaver"
 			w.atk_mod = 1.3
@@ -142,16 +152,21 @@ static func weapon(family: String, grade: Enums.Grade = Enums.Grade.ALPHA) -> We
 			w.swing_time = 0.45
 			w.hitstop = 0.07
 		"Honed Axe":
+			w.crit_chance = 0.15
+			w.crit_mult = 1.8
 			w.type = Enums.WeaponType.BLUNT
 			w.mythic_name = "Bloodmoon Edge"
 			w.atk_mod = 1.2
-			w.crit_bonus = 0.10
 			w.status = Enums.Status.BLEED
 			w.status_chance = 0.25
 			w.combo = [1.0, 1.1, 1.6]
 			w.swing_time = 0.42
 			w.hitstop = 0.07
 		"Thin Axe":
+			w.crit_chance = 0.07
+			w.crit_mult = 1.6
+			w.stun_chance = 0.05
+			w.stun_time = 0.5
 			w.type = Enums.WeaponType.BLUNT
 			w.mythic_name = "Reedreaper"
 			w.atk_mod = 1.0
@@ -160,6 +175,8 @@ static func weapon(family: String, grade: Enums.Grade = Enums.Grade.ALPHA) -> We
 			w.swing_time = 0.34
 			w.hitstop = 0.05
 		"Handcannon":
+			w.crit_chance = 0.07
+			w.crit_mult = 1.6
 			w.type = Enums.WeaponType.SHOT
 			w.mythic_name = "Thunderfist"
 			w.ranged = true
@@ -171,6 +188,8 @@ static func weapon(family: String, grade: Enums.Grade = Enums.Grade.ALPHA) -> We
 			w.hitstop = 0.02
 			w.color = Color(1.0, 0.85, 0.4)
 		"Rifle":
+			w.crit_chance = 0.12
+			w.crit_mult = 2.0
 			w.type = Enums.WeaponType.SHOT
 			w.mythic_name = "Farsight"
 			w.ranged = true
@@ -183,6 +202,8 @@ static func weapon(family: String, grade: Enums.Grade = Enums.Grade.ALPHA) -> We
 			w.hitstop = 0.03
 			w.color = Color(0.6, 1.0, 0.9)
 		"Scattergun":
+			w.crit_chance = 0.05
+			w.crit_mult = 1.6
 			w.type = Enums.WeaponType.SHOT
 			w.mythic_name = "Hailstorm"
 			w.ranged = true
@@ -197,6 +218,8 @@ static func weapon(family: String, grade: Enums.Grade = Enums.Grade.ALPHA) -> We
 			w.color = Color(1.0, 0.6, 0.3)
 		# --- Pierce: thrusts that hit a straight line, reaching further than any blade.
 		"Spear":
+			w.crit_chance = 0.1
+			w.crit_mult = 1.6
 			w.type = Enums.WeaponType.PIERCE
 			w.mythic_name = "Heavenpin"
 			w.reach = 3.4
@@ -205,16 +228,21 @@ static func weapon(family: String, grade: Enums.Grade = Enums.Grade.ALPHA) -> We
 			w.swing_time = 0.32
 			w.hitstop = 0.05
 		"Rapier":
+			w.crit_chance = 0.18
+			w.crit_mult = 1.5
 			w.type = Enums.WeaponType.PIERCE
 			w.mythic_name = "Whisperthorn"
 			w.atk_mod = 0.7
 			w.reach = 2.8
 			w.line_width = 0.9
-			w.crit_bonus = 0.12
 			w.combo = [1.0, 1.0, 1.0, 1.1, 1.5]
 			w.swing_time = 0.2
 			w.hitstop = 0.03
 		"Lance":
+			w.crit_chance = 0.06
+			w.crit_mult = 2.0
+			w.stun_chance = 0.12
+			w.stun_time = 0.8
 			w.type = Enums.WeaponType.PIERCE
 			w.mythic_name = "Sunderlance"
 			w.atk_mod = 1.5
@@ -225,6 +253,10 @@ static func weapon(family: String, grade: Enums.Grade = Enums.Grade.ALPHA) -> We
 			w.hitstop = 0.08
 		# --- Crush: slow blows whose head lands with an area impact.
 		"Warhammer":
+			w.crit_chance = 0.04
+			w.crit_mult = 2.2
+			w.stun_chance = 0.22
+			w.stun_time = 1.2
 			w.type = Enums.WeaponType.CRUSH
 			w.mythic_name = "Worldanvil"
 			w.atk_mod = 1.5
@@ -235,6 +267,10 @@ static func weapon(family: String, grade: Enums.Grade = Enums.Grade.ALPHA) -> We
 			w.swing_time = 0.6
 			w.hitstop = 0.09
 		"Mace":
+			w.crit_chance = 0.06
+			w.crit_mult = 1.8
+			w.stun_chance = 0.16
+			w.stun_time = 0.9
 			w.type = Enums.WeaponType.CRUSH
 			w.mythic_name = "Penitent Star"
 			w.atk_mod = 1.15
@@ -245,6 +281,10 @@ static func weapon(family: String, grade: Enums.Grade = Enums.Grade.ALPHA) -> We
 			w.swing_time = 0.4
 			w.hitstop = 0.07
 		"Flail":
+			w.crit_chance = 0.06
+			w.crit_mult = 1.7
+			w.stun_chance = 0.1
+			w.stun_time = 0.7
 			w.type = Enums.WeaponType.CRUSH
 			w.mythic_name = "Comet Chain"
 			w.atk_mod = 1.1
@@ -256,6 +296,10 @@ static func weapon(family: String, grade: Enums.Grade = Enums.Grade.ALPHA) -> We
 			w.hitstop = 0.06
 		# --- Blast: launchers whose rounds burst in an area.
 		"Launcher":
+			w.crit_chance = 0.04
+			w.crit_mult = 1.8
+			w.stun_chance = 0.08
+			w.stun_time = 0.6
 			w.type = Enums.WeaponType.BLAST
 			w.mythic_name = "Dawnbreaker"
 			w.ranged = true
@@ -268,6 +312,10 @@ static func weapon(family: String, grade: Enums.Grade = Enums.Grade.ALPHA) -> We
 			w.hitstop = 0.04
 			w.color = Color(1.0, 0.55, 0.25)
 		"Lobber":
+			w.crit_chance = 0.04
+			w.crit_mult = 1.8
+			w.stun_chance = 0.08
+			w.stun_time = 0.6
 			w.type = Enums.WeaponType.BLAST
 			w.mythic_name = "Hailmother"
 			w.ranged = true
@@ -281,6 +329,8 @@ static func weapon(family: String, grade: Enums.Grade = Enums.Grade.ALPHA) -> We
 			w.hitstop = 0.04
 			w.color = Color(0.85, 1.0, 0.45)
 		"Burner":
+			w.crit_chance = 0.04
+			w.crit_mult = 1.75
 			w.type = Enums.WeaponType.BLAST
 			w.mythic_name = "Pyre Breath"
 			w.ranged = true
@@ -299,6 +349,10 @@ static func weapon(family: String, grade: Enums.Grade = Enums.Grade.ALPHA) -> We
 			w.color = Color(1.0, 0.45, 0.15)
 		# --- Force: fists in both hands, quick close combos.
 		"Gauntlets":
+			w.crit_chance = 0.09
+			w.crit_mult = 1.5
+			w.stun_chance = 0.06
+			w.stun_time = 0.5
 			w.type = Enums.WeaponType.FORCE
 			w.mythic_name = "Titangrip"
 			w.atk_mod = 0.75
@@ -308,6 +362,8 @@ static func weapon(family: String, grade: Enums.Grade = Enums.Grade.ALPHA) -> We
 			w.swing_time = 0.22
 			w.hitstop = 0.04
 		"Talons":
+			w.crit_chance = 0.14
+			w.crit_mult = 1.4
 			w.type = Enums.WeaponType.FORCE
 			w.mythic_name = "Nightrake"
 			w.atk_mod = 0.5
@@ -319,6 +375,10 @@ static func weapon(family: String, grade: Enums.Grade = Enums.Grade.ALPHA) -> We
 			w.swing_time = 0.16
 			w.hitstop = 0.03
 		"Breakers":
+			w.crit_chance = 0.05
+			w.crit_mult = 1.9
+			w.stun_chance = 0.18
+			w.stun_time = 1.0
 			w.type = Enums.WeaponType.FORCE
 			w.mythic_name = "Mountainfist"
 			w.atk_mod = 1.25

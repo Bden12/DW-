@@ -33,7 +33,7 @@ The slice shipped **Slash, Blunt and Shot**; step 27 added **Pierce, Crush, Blas
 | Slash | **Twinblades** | Very fast 6-hit combo, short reach, low per-hit damage |
 | Slash | **Greatblade** | Slow 3-hit combo, wide arc |
 | Pierce | **Spear** | Balanced 4-hit thrusts, 3.4 m line; a haft sweep in the combo |
-| Pierce | **Rapier** | Very fast 5-hit jabs and lunges, shorter line, +12% crit |
+| Pierce | **Rapier** | Very fast 5-hit jabs and lunges, shorter line, the highest crit chance |
 | Pierce | **Lance** | Slow 3-hit, 4.2 m line, hits hardest of the type; finisher charges through |
 | Blunt | **Double-Head Axe** | Two-sided swings that hit front and back |
 | Blunt | **Honed Axe** | Higher crit chance, bleeds |
@@ -50,6 +50,39 @@ The slice shipped **Slash, Blunt and Shot**; step 27 added **Pierce, Crush, Blas
 | Force | **Gauntlets** | A fist in each hand, quick 5-hit boxing combo |
 | Force | **Talons** | Claws, very fast 7-hit combo, bleeds |
 | Force | **Breakers** | Heavy bunker fists, slow 3-hit, each blow bursts out (1.4 m) |
+
+### Crits and stuns
+Each family has its own **crit chance** and **crit multiplier**, and impact weapons a **stun chance** (step 28). The numbers come from three rules:
+- **Crits shape the feel, not the power.** A crit adds `chance × (multiplier − 1)` on average; every family sits between +3% and +12%, so crits never decide which weapon is strongest. Within that, light and precise weapons crit often for a small multiplier (Rapier 18% ×1.5, Talons 14% ×1.4), heavy ones rarely but hard (Warhammer 4% ×2.2, Greatblade 5% ×2.0). This is the usual split in action RPGs (daggers and claws crit often, hammers and two-handers crit big), and it keeps a heavy weapon's crit an event you notice. The **crit weapons** sit at the top of the band: Honed Axe (15% ×1.8, +12%) and Rifle (12% ×2.0, +12%), the aimed shot. Multi-pellet and area weapons crit per pellet or per target, so they sit at the bottom (+3%).
+- **Stuns belong to impact.** Only weapons that hit with weight stun: the axes (stagger, GDD Blunt), all of Crush, the Lance's momentum, launcher blasts, and fists (Gauntlets lightly, Breakers heavily). Blades, Rapier, Spear, guns, Burner and Talons don't (Talons bleed instead).
+- **No stun-locks.** A stun is rolled per unblocked hit; the chance is scaled by the hit's multiplier (finishers stun more, a charged blow at most doubles it), halved on Elites and Super Elites (`STUN_ELITE_MULT`), and bosses and mini-bosses are never stunned by weapons (only by a parry's counter). After a stun wears off the enemy can't be stunned again for 3 s (`STUN_GUARD`). Under steady attack that keeps a normal enemy stunned at most about a sixth of the time. A stun drops whatever it was winding up, so it is also defence.
+
+| Family | Crit | ×Crit | Avg. from crits | Stun | Stunned under steady attack* | Single-target damage, with crits† |
+|---|---|---|---|---|---|---|
+| Longblade | 8% | 1.6 | +4.8% | — | — | 3.57 |
+| Twinblades | 12% | 1.4 | +4.8% | — | — | 3.44 |
+| Greatblade | 5% | 2.0 | +5.0% | — | — | 3.35 |
+| Spear | 10% | 1.6 | +6.0% | — | — | 3.38 |
+| Rapier | 18% | 1.5 | +9.0% | — | — | 3.81 |
+| Lance | 6% | 2.0 | +6.0% | 12%, 0.8 s | 10% | 3.17 |
+| Double-Head Axe | 5% | 1.7 | +3.5% | 10%, 0.7 s | 8% | 2.91 |
+| Honed Axe | 15% | 1.8 | +12.0% | — | — | 3.29 |
+| Thin Axe | 7% | 1.6 | +4.2% | 5%, 0.5 s | 5% | 2.93 |
+| Warhammer | 4% | 2.2 | +4.8% | 22%, 1.2 s | 18% | 2.87 |
+| Mace | 6% | 1.8 | +4.8% | 16%, 0.9 s | 14% | 3.08 |
+| Flail | 6% | 1.7 | +4.2% | 10%, 0.7 s | 9% | 2.60 |
+| Handcannon | 7% | 1.6 | +4.2% | — | — | 1.67 |
+| Rifle | 12% | 2.0 | +12.0% | — | — | 1.59 |
+| Scattergun | 5% | 1.6 | +3.0% | — | — | 2.41 (all pellets) |
+| Launcher | 4% | 1.8 | +3.2% | 8%, 0.6 s | 3% | 1.21 (per target) |
+| Lobber | 4% | 1.8 | +3.2% | 8%, 0.6 s | 3% | 0.97 (per target) |
+| Burner | 4% | 1.75 | +3.0% | — | — | 2.25 (all bursts) |
+| Gauntlets | 9% | 1.5 | +4.5% | 6%, 0.5 s | 7% | 3.63 |
+| Talons | 14% | 1.4 | +5.6% | — | — | 3.30 |
+| Breakers | 5% | 1.9 | +4.5% | 18%, 1.0 s | 15% | 2.87 |
+
+\* Share of the time a Normal enemy spends stunned while you keep comboing it.
+† × the grade's base attack per second, over a full combo, before Strength, tech, defence and your Speed. Heavy and area weapons are lower on one target because they hit several at once, and the stunners buy back time in which the enemy isn't hitting you. Not yet tuned against crowds; the bot run is the place to measure that.
 
 ### Grades and tech requirements
 | Grade | Tech req. | Base atk (×family modifier) | Typical source |

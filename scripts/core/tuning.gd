@@ -11,6 +11,10 @@ const VARIANCE_MIN := 0.95
 const VARIANCE_MAX := 1.05
 const CRIT_CHANCE_BASE := 0.05
 const CRIT_MULT_BASE := 1.5
+## Weapon stuns (GDD 04): Elites and Super Elites are stunned half as often; after a stun wears
+## off, an enemy can't be stunned again for this long (no stun-locks).
+const STUN_ELITE_MULT := 0.5
+const STUN_GUARD := 3.0
 const BLOCK_MIN := 0.05
 const BLOCK_MAX := 0.50
 const BLOCKED_DAMAGE_MULT := 0.2
