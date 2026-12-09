@@ -16,6 +16,13 @@ var frame_center: Vector3
 var frame_distance: float = 0.0
 var _framing: bool = false
 var _current_distance: float = 14.0
+## Camera shake (docs/art/README.md §7): hits add "trauma" (0..1); the shake is trauma squared,
+## so small knocks barely move it and big ones really do, and it drains away over ~0.6 s. It runs
+## on real time, so it keeps going through hitstop.
+var trauma: float = 0.0
+const SHAKE_OFFSET := 0.35     # metres at full trauma
+const SHAKE_ROLL := 0.035      # radians at full trauma
+const TRAUMA_DECAY := 1.7      # per second
 
 
 func frame_room(center: Vector3, room_size: Vector2) -> void:
@@ -24,11 +31,16 @@ func frame_room(center: Vector3, room_size: Vector2) -> void:
 	frame_distance = maxf(distance, maxf(room_size.x, room_size.y) * 1.05)
 
 
+func add_trauma(amount: float) -> void:
+	trauma = clampf(trauma + amount, 0.0, 1.0)
+
+
 func clear_frame() -> void:
 	_framing = false
 
 
 func _ready() -> void:
+	add_to_group("camera_rig")
 	camera = Camera3D.new()
 	camera.fov = 45.0
 	_current_distance = distance
@@ -53,6 +65,7 @@ func _process(delta: float) -> void:
 	var want_dist := frame_distance if _framing else distance
 	_current_distance = lerpf(_current_distance, want_dist, clampf(3.0 * delta, 0.0, 1.0))
 	_place_camera()
+	_apply_shake(delta / maxf(Engine.time_scale, 0.01))
 	if is_instance_valid(target):
 		var focus := target.global_position
 		if _framing:
@@ -63,3 +76,17 @@ func _process(delta: float) -> void:
 ## Converts a 2D stick/WASD vector into a world direction relative to the camera's yaw.
 func to_world(input: Vector2) -> Vector3:
 	return Vector3(input.x, 0, input.y).rotated(Vector3.UP, rotation.y)
+
+
+func _apply_shake(real_delta: float) -> void:
+	trauma = maxf(trauma - TRAUMA_DECAY * real_delta, 0.0)
+	if trauma <= 0.0:
+		return
+	var k := trauma * trauma
+	var t := Time.get_ticks_msec() / 1000.0
+	# Smooth pseudo-noise: a few unrelated sines per axis.
+	var nx := sin(t * 47.0) * 0.6 + sin(t * 83.0 + 1.3) * 0.4
+	var ny := sin(t * 53.0 + 2.1) * 0.6 + sin(t * 91.0 + 0.4) * 0.4
+	var nr := sin(t * 41.0 + 0.7) * 0.6 + sin(t * 77.0 + 2.9) * 0.4
+	camera.position += camera.basis * Vector3(nx, ny, 0) * SHAKE_OFFSET * k
+	camera.rotation.z = nr * SHAKE_ROLL * k

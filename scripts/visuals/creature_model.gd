@@ -3,19 +3,127 @@ extends Node3D
 ## A creature's look (docs/art): either a stand-in built from primitive parts (ModelLibrary
 ## recipes) with procedural animation, or a real model dropped in at res://art/models/<id>.glb
 ## (or .tscn) that plays named animations. Game code only talks to this class:
-##   trigger("attack" | "charge" | "cast" | "hit" | "special" | "die"), flash(on), and it reads
-##   the owner's velocity for idle / move.
+##   trigger(action, duration, from), flash(on), impact(), and it reads the owner's velocity for
+##   idle / move.
 ## Origin = between the feet, -Z = forward, 1 unit = 1 m (the same contract for real models).
+##
+## The procedural animation (docs/art/README.md §7, Animation) follows the classic principles:
+## - Locomotion is driven by distance, not time: each foot is planted while it's on the ground
+##   (no foot sliding), cadence and stride grow with speed, and past the walk-run change
+##   (Froude number ~0.5) the gait becomes a run with a moment in the air each step.
+## - The body bobs with the steps (inverted pendulum when walking: lowest at contact, highest at
+##   passing; spring-mass when running: lowest mid-stance), hips swing and twist over the
+##   planted foot, arms counter-swing, and it leans into speed, acceleration and turns.
+## - Secondary motion: the head steadies against the body and leads turns; tails lag and
+##   follow through on springs; stopping or starting overshoots and settles.
+## - Actions are keyed poses with easing: anticipation (wind-up, squash) → a fast strike
+##   (stretch) to the contact pose → follow-through past it → an eased recovery. Every action
+##   starts from whatever pose the body is in, so nothing pops.
+## - Hits flinch away from the attacker and shake in place during hitstop; deaths pop up,
+##   fall, bounce once and settle.
 
-const ACTIONS := ["attack", "charge", "cast", "hit", "special", "die"]
-## How long each one-shot pose lasts (seconds).
-const ACTION_TIME := {"attack": 0.22, "charge": 0.4, "cast": 0.45, "hit": 0.18, "special": 0.6, "die": 0.6}
+const ACTIONS := ["attack", "attack2", "charge", "strike", "shoot", "windup", "recover", "cast", "hit", "special", "die"]
+## How long each one-shot pose lasts by default (seconds); trigger() can override it.
+const ACTION_TIME := {"attack": 0.3, "attack2": 0.3, "charge": 0.5, "strike": 0.35, "shoot": 0.22,
+	"windup": 0.55, "recover": 0.22, "cast": 0.45, "hit": 0.4, "special": 0.7, "die": 0.9}
+## Actions a flinch can't interrupt.
+const UNINTERRUPTIBLE := ["attack", "attack2", "charge", "strike", "shoot", "windup", "cast", "special"]
+
+## Keyed poses: [time 0..1, {channel: value}, easing into this key]. The pose before the first
+## key is wherever the body was when the action began. Channels (all default 0):
+##   lunge (m forward), rise (m up), lean (rad, + = forward), roll (rad), twist (rad, + = left),
+##   sq (+ stretch / - squash), arm / off (weapon / other arm pitch, - = raise forward),
+##   fall (rad: the whole body tips back over its heels),
+##   arm_yaw (weapon arm sweep, + = toward the left), head (pitch, + = down), stance (legs apart).
+## Easing: "in" accelerates (wind-ups, falls), "out" decelerates (strikes: fast start, then settle),
+## "io" both (recoveries).
+const KEYS := {
+	# Forehand slash, right to left: the blade sweeps flat across the front. A short cock to the
+	# right (hips turn with it), a whip across, a follow-through past the target.
+	"attack": [
+		[0.16, {"arm": -0.25, "arm_yaw": -1.2, "twist": -0.4, "sq": -0.08, "lunge": -0.05, "lean": -0.06, "stance": 0.12, "off": 0.3}, "io"],
+		[0.32, {"arm": -0.5, "arm_yaw": 1.0, "twist": 0.45, "sq": 0.1, "lunge": 0.3, "lean": 0.22, "stance": 0.3, "off": -0.6}, "out"],
+		[0.66, {"arm": -0.4, "arm_yaw": 1.4, "twist": 0.55, "lunge": 0.34, "lean": 0.18, "stance": 0.3, "off": -0.5}, "out"],
+		[1.0, {}, "io"]],
+	# Backhand, left to right (the second hit of a combo).
+	"attack2": [
+		[0.16, {"arm": -0.35, "arm_yaw": 1.3, "twist": 0.4, "sq": -0.08, "lunge": -0.04, "lean": -0.05, "stance": 0.12, "off": -0.4}, "io"],
+		[0.32, {"arm": -0.55, "arm_yaw": -1.0, "twist": -0.45, "sq": 0.1, "lunge": 0.3, "lean": 0.22, "stance": 0.3, "off": 0.5}, "out"],
+		[0.66, {"arm": -0.45, "arm_yaw": -1.35, "twist": -0.55, "lunge": 0.34, "lean": 0.18, "stance": 0.3, "off": 0.4}, "out"],
+		[1.0, {}, "io"]],
+	# Overhead finisher / charged blow: wound up behind the head, a stretch as it comes over,
+	# then a slam that ends with the blade pointing at the ground in front, and a squash.
+	"charge": [
+		[0.26, {"arm": -2.9, "off": -1.6, "lean": -0.28, "sq": -0.13, "rise": -0.04, "lunge": -0.08, "head": -0.2, "stance": 0.2}, "io"],
+		[0.36, {"arm": -1.5, "off": -0.6, "lean": 0.2, "sq": 0.16, "rise": 0.05, "lunge": 0.25, "stance": 0.35}, "in"],
+		[0.44, {"arm": 0.45, "off": 0.4, "lean": 0.5, "sq": -0.15, "rise": -0.05, "lunge": 0.45, "head": 0.15, "stance": 0.4}, "out"],
+		[0.72, {"arm": 0.4, "off": 0.3, "lean": 0.42, "sq": -0.06, "lunge": 0.45, "head": 0.1, "stance": 0.4}, "out"],
+		[1.0, {}, "io"]],
+	# An enemy's blow after its wind-up: straight to contact from the held anticipation (a claw
+	# or ram: arms thrown forward).
+	"strike": [
+		[0.22, {"arm": -1.5, "arm_yaw": 0.5, "off": -1.2, "lean": 0.45, "sq": 0.14, "lunge": 0.4, "twist": 0.3, "head": 0.1, "stance": 0.35}, "out"],
+		[0.32, {"arm": -1.2, "arm_yaw": 0.7, "off": -1.0, "lean": 0.4, "sq": -0.1, "lunge": 0.42, "twist": 0.35, "stance": 0.35}, "out"],
+		[0.6, {"arm": -1.1, "arm_yaw": 0.7, "off": -0.9, "lean": 0.35, "lunge": 0.4, "twist": 0.3, "stance": 0.35}, "out"],
+		[1.0, {}, "io"]],
+	# Firing: brace, a sharp recoil that kicks the arm up, back.
+	"shoot": [
+		[0.12, {"arm": -0.15, "off": -0.9, "lean": 0.08, "sq": -0.04}, "out"],
+		[0.3, {"arm": -0.6, "off": -1.1, "lean": -0.18, "lunge": -0.12, "sq": 0.05, "head": -0.1}, "out"],
+		[1.0, {}, "io"]],
+	# Held anticipation before a blow: crouch, draw back, arms cocked high (it trembles).
+	"windup": [
+		[0.35, {"arm": -2.5, "arm_yaw": -0.6, "off": -2.0, "lean": -0.22, "sq": -0.14, "lunge": -0.12, "twist": -0.3, "head": 0.1, "stance": 0.25}, "io"],
+		[1.0, {"arm": -2.6, "arm_yaw": -0.7, "off": -2.1, "lean": -0.26, "sq": -0.17, "lunge": -0.14, "twist": -0.34, "head": 0.12, "stance": 0.28}, "io"]],
+	# Ease back to rest from whatever pose it's in (a charge let go too early).
+	"recover": [[1.0, {}, "io"]],
+	# Gather up and in, then release forward.
+	"cast": [
+		[0.38, {"arm": -2.5, "off": -2.5, "lean": -0.25, "sq": 0.12, "rise": 0.05, "head": -0.4}, "io"],
+		[0.52, {"arm": -1.45, "off": -1.45, "lean": 0.16, "sq": -0.07, "lunge": 0.12, "head": 0.05}, "out"],
+		[0.75, {"arm": -1.35, "off": -1.35, "lean": 0.12, "lunge": 0.1}, "out"],
+		[1.0, {}, "io"]],
+	# Rear up, slam down, hold the impact.
+	"special": [
+		[0.4, {"arm": -2.7, "off": -2.7, "lean": -0.45, "sq": 0.18, "rise": 0.15, "head": -0.35, "stance": 0.2}, "io"],
+		[0.52, {"arm": -0.7, "off": -0.7, "lean": 0.42, "sq": -0.2, "rise": -0.04, "lunge": 0.2, "head": 0.2, "stance": 0.4}, "in"],
+		[0.8, {"arm": -0.8, "off": -0.8, "lean": 0.35, "sq": -0.08, "lunge": 0.2, "head": 0.15, "stance": 0.4}, "out"],
+		[1.0, {}, "io"]],
+	# Flinch away from the blow (lean/roll are turned toward the attacker in _evaluate), overshoot back.
+	"hit": [
+		[0.12, {"lean": -0.55, "lunge": -0.22, "sq": -0.14, "head": -0.35, "arm": -0.7, "off": -0.7, "twist": 0.2}, "out"],
+		[0.35, {"lean": -0.45, "lunge": -0.2, "sq": -0.08, "head": -0.25, "arm": -0.5, "off": -0.5, "twist": 0.15}, "out"],
+		[0.6, {"lean": 0.08, "lunge": 0.02, "sq": 0.04, "head": 0.08}, "io"],
+		[1.0, {}, "io"]],
+	# Knocked up and back, a fall that speeds up (the whole body tips over its heels), one
+	# bounce, then it settles flat.
+	"die": [
+		[0.22, {"fall": 0.25, "lean": -0.3, "rise": 0.14, "sq": 0.12, "head": -0.4, "arm": -1.6, "off": -1.6}, "out"],
+		[0.52, {"fall": 1.5, "lean": -0.15, "rise": 0.0, "sq": -0.22, "head": 0.3, "arm": -2.2, "off": -2.2}, "in"],
+		[0.66, {"fall": 1.32, "lean": -0.1, "rise": 0.06, "sq": -0.04, "head": -0.1, "arm": -2.0, "off": -2.0}, "out"],
+		[0.8, {"fall": 1.5, "rise": 0.0, "sq": -0.16, "head": 0.2, "arm": -2.3, "off": -2.3}, "in"],
+		[1.0, {"fall": 1.5, "sq": -0.12, "head": 0.15, "arm": -2.3, "off": -2.3}, "out"]],
+}
+## Each action's contact frame (share of its time): hitstop holds this pose.
+const CONTACT := {"attack": 0.32, "attack2": 0.32, "charge": 0.44, "strike": 0.22, "shoot": 0.12,
+	"cast": 0.52, "special": 0.52}
+
+## Gait constants (see gait_cycle / cadence).
+const WALK_DUTY := 0.62       # share of a cycle each foot is down when walking
+const RUN_DUTY := 0.38        # ... when running (both feet off the ground between steps)
+const MAX_SWING := 0.7        # rad: how far a leg swings either side of straight down
+const MIN_CADENCE := 1.6      # steps per second at the slowest shuffle
 
 var id: StringName = &""
 ## The body whose velocity drives idle / move (usually the owning Combatant).
 var mover: Node3D
 ## Flyers hover and flap instead of stepping.
 var flyer := false
+## How it gets about: "walk" (legs alternate; four legs trot in diagonal pairs), "hop" (both feet
+## together), "waddle" (no legs: rocks along), "fly". Empty = decided from its parts.
+var gait := ""
+## Kick up dust where feet land when running (the player).
+var dust := false
 ## True when a real model (glTF / scene) was loaded instead of the stand-in.
 var imported := false
 var anim_player: AnimationPlayer
@@ -24,8 +132,8 @@ var anim_player: AnimationPlayer
 var hips: Node3D
 var head: Node3D
 var tail: Array[Node3D] = []
-var legs: Array[Node3D] = []      # alternating left/right
-var arms: Array[Node3D] = []
+var legs: Array[Node3D] = []      # alternating right/left; with four, front pair first
+var arms: Array[Node3D] = []      # arms[0] is the weapon arm
 var wings: Array[Node3D] = []
 var glows: Array[StandardMaterial3D] = []
 var _mats: Array[StandardMaterial3D] = []
@@ -35,14 +143,65 @@ var _flashing := false
 var _t := 0.0
 var _action := ""
 var _action_t := 0.0
+var _action_len := 0.3
+var _from: Dictionary = {}       # the pose an action started from
+var _pose: Dictionary = {}       # the action pose this frame
+var _hit_dir := Vector2(0, -1)   # where the last blow came from (local x, z)
 var _speed := 0.0
+var _vel_local := Vector3.ZERO
 var _dead := false
 var _hips_rest := Vector3.ZERO
+var _arm_rest: Array[Vector3] = []
+var _leg_len := 0.5
+var _phase := 0.0                 # gait cycle position (1.0 = two steps, or one hop)
+var _last_yaw := 0.0
+var _yaw_rate := 0.0
+var _run := 0.0                   # 0 walk → 1 run, smoothed
+var _shake_until := 0
+var _accel_lean := Spring.new()
+var _bank := Spring.new()
+var _settle := Spring.new()
+var _head_yaw := Spring.new()
+var _head_pitch := Spring.new()
+var _tail_springs: Array = []
+var _was_moving := false
+var _lift_applied := 0.0
+
+
+## A damped spring (semi-implicit Euler, sub-stepped so large frames stay stable).
+class Spring:
+	var x := 0.0
+	var v := 0.0
+
+	func step(target: float, stiffness: float, damping: float, dt: float) -> float:
+		var n := maxi(1, ceili(dt / 0.02))
+		var h := dt / n
+		for i in n:
+			v += (stiffness * (target - x) - damping * v) * h
+			x += v * h
+		return x
+
+	func kick(dv: float) -> void:
+		v += dv
 
 
 func _ready() -> void:
 	if hips:
 		_hips_rest = hips.position
+	_arm_rest.clear()
+	for a in arms:
+		_arm_rest.append(a.rotation)
+	if not legs.is_empty():
+		_leg_len = maxf(legs[0].position.y, 0.15)
+	elif hips:
+		_leg_len = maxf(_hips_rest.y, 0.3)
+	if gait == "":
+		gait = "fly" if flyer else ("walk" if not legs.is_empty() else "waddle")
+	_tail_springs.clear()
+	for i in tail.size():
+		_tail_springs.append([Spring.new(), Spring.new()])
+	if is_instance_valid(mover):
+		_last_yaw = mover.global_rotation.y if mover.is_inside_tree() else mover.rotation.y
 	for i in range(_base_colors.size(), _mats.size()):
 		_base_colors.append(_mats[i].albedo_color)
 
@@ -54,18 +213,38 @@ func track(m: StandardMaterial3D) -> void:
 		glows.append(m)
 
 
-func trigger(action: String) -> void:
+## Plays a one-shot pose. duration < 0 uses ACTION_TIME; `from` (a world position) aims a flinch.
+func trigger(action: String, duration: float = -1.0, from: Variant = null) -> void:
 	if _dead:
 		return
 	# A flinch never cuts off a swing or a cast.
-	if action == "hit" and _action != "" and _action != "hit":
+	if action == "hit" and _action in UNINTERRUPTIBLE:
 		return
 	if action == "die":
 		_dead = true
+	if action == "hit" and from is Vector3:
+		var xf := global_transform if is_inside_tree() else transform
+		var local: Vector3 = xf.affine_inverse() * (from as Vector3)
+		var d := Vector2(local.x, local.z)
+		if d.length() > 0.01:
+			_hit_dir = d.normalized()
+	_from = _pose.duplicate()
 	_action = action
 	_action_t = 0.0
+	_action_len = duration if duration > 0.0 else ACTION_TIME.get(action, 0.3)
 	if imported and anim_player and anim_player.has_animation(action):
 		anim_player.play(action)
+
+
+## Seconds from the start of an action to its contact frame (hitstop waits for it).
+static func contact_time(action: String, duration: float = -1.0) -> float:
+	var len: float = duration if duration > 0.0 else ACTION_TIME.get(action, 0.3)
+	return len * CONTACT.get(action, 0.0)
+
+
+## A hit lands: shake in place for `seconds` of real time (it keeps shaking through hitstop).
+func impact(seconds: float = 0.12) -> void:
+	_shake_until = Time.get_ticks_msec() + int(seconds * 1000.0)
 
 
 ## Back to the idle pose (e.g. a knocked-out player getting up).
@@ -73,6 +252,8 @@ func reset() -> void:
 	_dead = false
 	_action = ""
 	_action_t = 0.0
+	_pose = {}
+	_from = {}
 
 
 ## The current one-shot pose ("" when idle / moving).
@@ -125,17 +306,34 @@ func hold(weapon: Node3D) -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
-	if is_instance_valid(mover) and "velocity" in mover:
-		var v: Vector3 = mover.velocity
-		_speed = lerpf(_speed, Vector2(v.x, v.z).length(), clampf(10.0 * delta, 0.0, 1.0))
+	_read_mover(delta)
 	if _action != "":
 		_action_t += delta
-		if _action_t >= ACTION_TIME.get(_action, 0.3) and _action != "die":
+		if _action_t >= _action_len and _action != "die":
 			_action = ""
+			_from = {}
+	_pose = _evaluate()
 	if imported:
 		_drive_imported()
 		return
-	_animate()
+	_animate(delta)
+
+
+func _read_mover(delta: float) -> void:
+	if not is_instance_valid(mover) or not ("velocity" in mover):
+		_speed = lerpf(_speed, 0.0, clampf(10.0 * delta, 0.0, 1.0))
+		_vel_local = _vel_local.lerp(Vector3.ZERO, clampf(10.0 * delta, 0.0, 1.0))
+		return
+	var v: Vector3 = mover.velocity
+	v.y = 0.0
+	var k := clampf(12.0 * delta, 0.0, 1.0)
+	_speed = lerpf(_speed, v.length(), k)
+	var yaw: float = mover.global_rotation.y if mover.is_inside_tree() else mover.rotation.y
+	var inv := Basis(Vector3.UP, -yaw)
+	_vel_local = _vel_local.lerp(inv * v, k)
+	if delta > 0.0:
+		_yaw_rate = lerpf(_yaw_rate, wrapf(yaw - _last_yaw, -PI, PI) / delta, k)
+	_last_yaw = yaw
 
 
 func _drive_imported() -> void:
@@ -146,68 +344,302 @@ func _drive_imported() -> void:
 		anim_player.play(want)
 
 
-## Procedural stand-in animation: everything is recomputed from rest poses each frame.
-func _animate() -> void:
-	var moving := clampf(_speed / 5.0, 0.0, 1.0)
-	var step := _t * (9.0 + 4.0 * moving)
-	var p: float = 0.0 if _action == "" else _action_t / ACTION_TIME.get(_action, 0.3)
-	var pose := sin(clampf(p, 0.0, 1.0) * PI)   # 0 → 1 → 0 over the action
+# --- Pure maths (unit-tested) ------------------------------------------------------------
+
+static func ease_by(u: float, kind: String) -> float:
+	u = clampf(u, 0.0, 1.0)
+	match kind:
+		"in":
+			return u * u * u
+		"out":
+			return 1.0 - pow(1.0 - u, 3.0)
+		"io":
+			return u * u * (3.0 - 2.0 * u)
+	return u
+
+
+## The pose `p` (0..1) of the way through an action's keys, starting from pose `from`.
+static func eval_keys(keys: Array, p: float, from: Dictionary) -> Dictionary:
+	var prev_t := 0.0
+	var prev: Dictionary = from
+	for k in keys:
+		var kt: float = k[0]
+		if p <= kt:
+			var u := ease_by((p - prev_t) / maxf(kt - prev_t, 0.0001), k[2])
+			var out := {}
+			for ch in prev:
+				out[ch] = lerpf(prev[ch], k[1].get(ch, 0.0), u)
+			for ch in k[1]:
+				if not out.has(ch):
+					out[ch] = lerpf(0.0, k[1][ch], u)
+			return out
+		prev_t = kt
+		prev = k[1]
+	return prev.duplicate()
+
+
+## How fast and how far a gait steps at `speed` (m/s) on legs `leg` long (m):
+## {"run": 0..1, "duty": share of a cycle a foot is down, "cadence": steps/s, "stride": m per step}.
+## The walk turns into a run around Froude number v²/(g·leg) = 0.5, as animals do. The step is
+## as long as a planted foot can sweep under the body (shorter when slow, so it doesn't creep).
+static func gait_cycle(speed: float, leg: float) -> Dictionary:
+	var froude := speed * speed / (9.8 * maxf(leg, 0.05))
+	var run := smoothstep(0.3, 0.7, froude)
+	var duty := lerpf(WALK_DUTY, RUN_DUTY, run)
+	var reach := 2.0 * leg * sin(MAX_SWING) * clampf(0.45 + 0.55 * sqrt(froude / 0.5), 0.45, 1.0)
+	# A foot is down for duty x 2 steps; in that time the body passes over it: that's its sweep.
+	var cadence := maxf(MIN_CADENCE * clampf(speed / 0.5, 0.0, 1.0), duty * 2.0 * speed / reach)
+	return {"run": run, "duty": duty, "cadence": cadence, "stride": speed / maxf(cadence, 0.001)}
+
+
+## A leg's swing angle (rad, + = foot forward) and lift (0..1) at cycle position `ph` (0..1):
+## planted from contact (ph 0) for `duty` of the cycle, then it swings forward through the air.
+## While planted the foot moves back under the body at exactly the body's speed.
+static func leg_pose(ph: float, duty: float, sweep: float, leg: float) -> Vector2:
+	ph = fposmod(ph, 1.0)
+	var half := clampf(sweep * 0.5 / leg, -0.99, 0.99)
+	if ph < duty:
+		var x := lerpf(half, -half, ph / duty) * leg   # foot offset ahead of the hip
+		return Vector2(asin(clampf(x / leg, -0.99, 0.99)), 0.0)
+	var u := (ph - duty) / (1.0 - duty)
+	var e := ease_by(u, "io")
+	return Vector2(asin(lerpf(-half, half, e)), sin(u * PI))
+
+
+# --- Procedural animation ----------------------------------------------------------------
+
+func _evaluate() -> Dictionary:
+	if _action == "":
+		return {}
+	var keys: Array = KEYS.get(_action, [])
+	var p := clampf(_action_t / maxf(_action_len, 0.001), 0.0, 1.0)
+	if _action == "windup":
+		# A wind-up reaches its pose in a fixed time and then holds it, however long it lasts.
+		p = clampf(_action_t / 0.3, 0.0, 1.0)
+	var pose := eval_keys(keys, p, _from)
+	if _action == "hit":
+		# Lean away from the blow: back from the front, sideways from the side.
+		var lean: float = pose.get("lean", 0.0)
+		pose["lean"] = lean * -_hit_dir.y
+		pose["roll"] = pose.get("roll", 0.0) - lean * _hit_dir.x
+		pose["lunge"] = pose.get("lunge", 0.0) * -_hit_dir.y
+	return pose
+
+
+func _ch(name: String) -> float:
+	return _pose.get(name, 0.0)
+
+
+func _animate(delta: float) -> void:
+	var dt := clampf(delta, 0.0, 0.1)
+	var gs := global_transform.basis.get_scale().y if is_inside_tree() else 1.0
+	var leg_w := _leg_len * maxf(gs, 0.01)                # leg length in world metres
+	var cyc := gait_cycle(_speed, leg_w)
+	_run = lerpf(_run, cyc.run, clampf(6.0 * dt, 0.0, 1.0))
+	var moving := smoothstep(0.15, 1.2, _speed)
+	var acting := 0.0 if _action == "" else 1.0
+	# Distance-driven phase: one cycle is two steps (one hop).
+	var cadence: float = cyc.cadence
+	var per_cycle := 2.0
+	if gait == "hop":
+		# A hop covers about four and a half leg lengths.
+		cadence = maxf(1.5 * clampf(_speed / 0.5, 0.0, 1.0), _speed / (4.5 * leg_w))
+		per_cycle = 1.0
+	var dphase := cadence * dt / per_cycle * (1.0 if _speed > 0.05 else 0.0)
+	_phase = fposmod(_phase + dphase, 1.0)
+
+	# Start / stop: a jolt the settle spring rocks back from.
+	var now_moving := _speed > 0.8
+	if now_moving != _was_moving:
+		_settle.kick(2.5 if not now_moving else -1.5)
+		_was_moving = now_moving
+	var settle := _settle.step(0.0, 140.0, 9.0, dt)
+
+	var accel := _accel_lean.step(clampf(-_vel_local.z / 6.0, -1.0, 1.0), 60.0, 11.0, dt)
+	var bank := _bank.step(clampf(-_yaw_rate * _speed * 0.035, -0.35, 0.35), 90.0, 13.0, dt)
+
+	var bob := 0.0
+	var lift_all := 0.0       # the whole model off the ground (hops)
+	var sway := 0.0
+	var roll := 0.0
+	var twist := 0.0
+	var sq := 1.0
+	var lean := 0.0
+	var leg_angles: Array[float] = []
+	var leg_lifts: Array[float] = []
+	var breathe := sin(_t * TAU / 2.8)
+
+	match gait:
+		"fly":
+			bob = 0.1 * sin(_t * 2.6) + 0.04 * sin(_t * 5.3)
+			lean = 0.3 * moving
+			roll = bank * 2.0
+		"hop":
+			# One hop per cycle: crouch (squash) → launch (stretch) → arc → land (squash).
+			var ph := _phase
+			var air := clampf((ph - 0.25) / 0.6, 0.0, 1.0)
+			# Ballistic height for the time in the air (g T² / 8), exaggerated 2.5x, capped.
+			var t_air := 0.6 / maxf(cadence, 0.1)
+			var height := minf(2.5 * 9.8 * t_air * t_air / 8.0 / maxf(gs, 0.01), 0.75 * _leg_len) * moving
+			lift_all = height * sin(air * PI) if ph >= 0.25 and ph < 0.85 else 0.0
+			var crouch := 0.0
+			if ph < 0.25:
+				crouch = sin(ph / 0.25 * PI)               # land and push off
+			elif ph >= 0.85:
+				crouch = 0.4 * sin((ph - 0.85) / 0.15 * PI * 0.5)
+			sq = 1.0 - 0.16 * crouch * moving + 0.12 * moving * (sin(air * PI) if air > 0.0 and air < 0.5 else 0.0)
+			lean = 0.15 * moving + 0.25 * moving * (air - 0.5) * (1.0 if ph >= 0.25 and ph < 0.85 else 0.0)
+			bob -= 0.05 * _leg_len * crouch * moving
+			for i in legs.size():
+				# Legs tuck back after push-off and reach forward to land.
+				var a := (-0.6 * sin(air * PI * 0.7) + 0.4 * smoothstep(0.55, 1.0, air)) * moving
+				leg_angles.append(a)
+				leg_lifts.append(0.25 * sin(air * PI) * moving)
+			if dust and moving > 0.5 and _crossed(ph, 0.02, dphase):
+				_puff()
+		"waddle":
+			var ph := _phase * TAU
+			roll = 0.12 * moving * sin(ph)
+			bob = 0.04 * _leg_len * moving * absf(sin(ph))
+			twist = 0.08 * moving * sin(ph)
+			sq = 1.0 + 0.04 * moving * absf(cos(ph))
+			lean = 0.12 * moving
+		_:
+			# Walk / run on alternating legs.
+			var step := fposmod(_phase * 2.0, 1.0)         # 0 at each foot's contact
+			var walk_bob := -cos(TAU * fposmod(step - 0.08, 1.0))      # low just after contact
+			var run_mid: float = cyc.duty                   # mid-stance within a step
+			var run_bob := -cos(TAU * (step - run_mid))
+			var amp := lerpf(0.035, 0.07, _run) * _leg_len * 2.0
+			bob = amp * moving * lerpf(walk_bob, run_bob, _run) * 0.5
+			sq = 1.0 - lerpf(0.0, 0.07, _run) * moving * maxf(0.0, -run_bob) * _run
+			roll = 0.06 * moving * sin(_phase * TAU) * (1.0 - 0.5 * _run)          # over the planted foot
+			sway = 0.025 * _leg_len * moving * sin(_phase * TAU)
+			twist = lerpf(0.12, 0.2, _run) * moving * sin(_phase * TAU)           # hips with the leg
+			lean = lerpf(0.06, 0.2, _run) * moving
+			var sweep: float = cyc.stride * cyc.duty * 2.0 / maxf(gs, 0.01)        # local metres
+			for i in legs.size():
+				var off := 0.0 if (i % 2 + i / 2) % 2 == 0 else 0.5   # right/left alternate; diagonals pair up
+				var lp := leg_pose(_phase + off, cyc.duty, sweep, _leg_len)
+				leg_angles.append(lp.x * moving)
+				leg_lifts.append(lp.y * lerpf(0.12, 0.28, _run) * moving)
+			if dust and _run > 0.5 and moving > 0.5:
+				if _crossed(step, 0.0, dphase * 2.0):
+					_puff()
+
+	# Idle life: breathing, a slow weight shift, a glance about.
+	var idle := 1.0 - moving
+	if gait != "fly":
+		sq *= 1.0 + 0.02 * breathe * idle
+		sway += 0.015 * idle * sin(_t * 0.9)
+		roll += 0.025 * idle * sin(_t * 0.9)
+	lean += accel * 0.25 + settle * 0.12
+
+	# The action layer on top. A fall tips the whole model over its heels (its origin); anything
+	# that isn't upright on two legs keels over onto its side instead.
+	if legs.size() == 2:
+		rotation.x = _ch("fall")
+	else:
+		rotation.z = -_ch("fall")
+	position.y += lift_all - _lift_applied   # additive, so whoever placed the model keeps control
+	_lift_applied = lift_all
+	var a_lean := _ch("lean")
+	var a_sq := _ch("sq")
+	var lunge := _ch("lunge")
 	if hips:
-		var bob := 0.0
-		var lean := 0.0
-		var sq := 1.0
-		var fwd := 0.0
-		if flyer:
-			bob = 0.12 * sin(_t * 3.0)
-			lean = 0.25 * moving
-		else:
-			bob = 0.02 * sin(_t * 2.2) + 0.07 * moving * absf(sin(step))
-			lean = 0.18 * moving
-			sq = 1.0 + 0.025 * sin(_t * 2.2)
-		match _action:
-			"attack":
-				fwd = 0.3 * pose
-				lean += 0.3 * pose
-				sq += -0.12 * pose
-			"charge":
-				fwd = 0.45 * pose
-				lean += 0.45 * pose
-				sq += -0.2 * pose
-			"cast":
-				lean -= 0.25 * pose
-				sq += 0.1 * pose
-			"hit":
-				fwd = -0.15 * pose
-				lean -= 0.35 * pose
-			"special":
-				lean -= 0.35 * pose
-				sq += 0.15 * pose
-			"die":
-				lean = -clampf(p, 0.0, 1.0) * 1.3
-				sq = 1.0 - 0.3 * clampf(p, 0.0, 1.0)
-		hips.position = _hips_rest + Vector3(0, bob, -fwd)
-		hips.rotation = Vector3(-lean, 0, 0)
-		hips.scale = Vector3(1.0 / sqrt(sq), sq, 1.0 / sqrt(sq))
+		var shake := Vector3.ZERO
+		if Time.get_ticks_msec() < _shake_until:
+			var ms := Time.get_ticks_msec()
+			shake = Vector3(sin(ms * 0.13), sin(ms * 0.21) * 0.5, cos(ms * 0.17)) * 0.035 * _leg_len * 2.0
+		if _action == "windup":
+			shake += Vector3(sin(_t * 61.0), 0, cos(_t * 53.0)) * 0.008 * clampf(_action_t / 0.2, 0.0, 1.0)
+		var s := sq + a_sq
+		s = clampf(s, 0.6, 1.4)
+		hips.position = _hips_rest + Vector3(sway, bob + _ch("rise"), -lunge) + shake
+		hips.rotation = Vector3(-(lean + a_lean), twist + _ch("twist") * 0.6, roll + bank + _ch("roll"))
+		hips.scale = Vector3(1.0 / sqrt(s), s, 1.0 / sqrt(s))
 	if head:
-		head.rotation.x = 0.06 * sin(_t * 2.2 + 0.6) + (0.4 * pose if _action == "cast" else 0.0) \
-			- (0.25 * pose if _action == "attack" else 0.0)
-		head.rotation.y = 0.12 * sin(_t * 0.7)
+		# The head steadies against the body's pitch and leads turns; it lags a little (spring).
+		var want_pitch := -(lean + a_lean) * 0.55 + _ch("head") + 0.05 * breathe * idle \
+			+ 0.04 * sin(_t * 0.37) * idle
+		var want_yaw := clampf(_yaw_rate * 0.12, -0.5, 0.5) + 0.18 * idle * sin(_t * 0.43) * sin(_t * 0.17) \
+			- _ch("twist") * 0.4
+		head.rotation.x = -_head_pitch.step(want_pitch, 120.0, 14.0, dt)   # + pitch = face up
+		head.rotation.y = _head_yaw.step(want_yaw, 80.0, 11.0, dt)
+	# Tails: each segment chases a wag plus the body's turn, a beat behind the one before.
 	for i in tail.size():
-		tail[i].rotation.y = (0.25 + 0.2 * moving) * sin(_t * (2.5 + 4.0 * moving) - i * 0.7)
+		var sp: Array = _tail_springs[i] if i < _tail_springs.size() else [Spring.new(), Spring.new()]
+		var wag := (0.22 + 0.25 * moving) * sin(_t * (2.2 + 5.0 * moving) - i * 0.8)
+		var yaw_t := wag - _yaw_rate * 0.05 * (i + 1) - _ch("twist") * 0.3
+		var pitch_t := -bob * 1.5 + (a_lean + lean) * 0.4 * (i + 1) * 0.5 - _ch("rise") * 1.5
+		tail[i].rotation.y = sp[0].step(yaw_t, 60.0 - i * 10.0, 6.0, dt)
+		tail[i].rotation.x = sp[1].step(pitch_t, 70.0 - i * 10.0, 7.0, dt)
+	# Legs: the gait, then planted feet under a lunge, then a wider stance in a blow.
 	for i in legs.size():
 		var side := 1.0 if i % 2 == 0 else -1.0
-		legs[i].rotation.x = 0.7 * moving * sin(step + (0.0 if side > 0 else PI)) * (0.0 if flyer else 1.0)
+		var ang: float = leg_angles[i] if i < leg_angles.size() else 0.0
+		var lift: float = leg_lifts[i] if i < leg_lifts.size() else 0.0
+		ang *= (1.0 - 0.6 * acting)
+		var plant := -asin(clampf(lunge / maxf(_leg_len, 0.1), -0.9, 0.9))
+		ang += plant + _ch("stance") * (1.0 if side > 0 else -1.0) * (1.0 if i < 2 else -1.0)
+		if flyer:
+			ang = 0.35 * moving
+			lift = 0.0
+		legs[i].rotation.x = ang
+		legs[i].scale = Vector3(1, 1.0 - 0.35 * clampf(lift, 0.0, 1.0), 1)
+	# Arms counter-swing the legs; the weapon arm (and the other one) follow the action.
 	for i in arms.size():
 		var side := 1.0 if i % 2 == 0 else -1.0
-		var swing := 0.5 * moving * sin(step + (PI if side > 0 else 0.0))
-		if _action in ["attack", "charge"] and side > 0:
-			swing = -1.6 * pose
-		elif _action == "cast":
-			swing = -1.2 * pose
-		arms[i].rotation.x = swing
+		var rest: Vector3 = _arm_rest[i] if i < _arm_rest.size() else Vector3.ZERO
+		var leg_a: float = leg_angles[i % 2] if leg_angles.size() > i % 2 else 0.0
+		var swing := -leg_a * lerpf(0.8, 1.2, _run) if gait == "walk" else 0.0
+		if gait != "walk" and gait != "fly":
+			swing = 0.3 * moving * sin(_phase * TAU + (0.0 if side > 0 else PI))
+		swing = swing * (1.0 - acting) - 0.15 * _run * moving
+		# Channel "arm" is negative to raise the arm forward; a pivot's +X rotation does that.
+		var x := rest.x + swing - (_ch("arm") if i == 0 else _ch("off"))
+		var y := rest.y + (_ch("arm_yaw") if i == 0 else 0.0)
+		arms[i].rotation = Vector3(x, y, rest.z)
 	for i in wings.size():
 		var side := 1.0 if i % 2 == 0 else -1.0
-		wings[i].rotation.z = side * (0.5 * sin(_t * (9.0 if flyer else 3.0)) + (0.6 * pose if _action != "" else 0.0))
-	var pulse := 1.0 + 0.35 * sin(_t * 3.0) + (2.5 * pose if _action in ["cast", "special"] else 0.0)
+		# Fast, strong downstroke; slower recovery upstroke. Faster when moving or attacking.
+		var rate := 7.0 + 5.0 * moving + 6.0 * acting
+		var ph := fposmod(_t * rate / TAU, 1.0)
+		var flap := -cos(ph / 0.4 * PI) if ph < 0.4 else cos((ph - 0.4) / 0.6 * PI)
+		wings[i].rotation.z = side * (0.55 * flap + 0.35 * _ch("lean") + 0.15)
+		wings[i].rotation.x = 0.15 * moving
+	var cast_glow := 2.5 * clampf(-_ch("off") / 2.5, 0.0, 1.0) if _action in ["cast", "special"] else 0.0
+	var pulse := 1.0 + 0.35 * sin(_t * 3.0) + cast_glow
 	for g in glows:
 		g.emission_energy_multiplier = pulse
+
+
+## True when x (going up by dx this frame, wrapping at 1) just passed `at`.
+static func _crossed(x: float, at: float, dx: float) -> bool:
+	return dx > 0.0 and fposmod(at - (x - dx), 1.0) < dx
+
+
+static var _dust_mat: StandardMaterial3D
+
+## A little puff of dust where a foot lands.
+func _puff() -> void:
+	if not is_inside_tree():
+		return
+	var root := get_tree().current_scene if get_tree().current_scene else get_tree().root
+	if _dust_mat == null:
+		_dust_mat = StandardMaterial3D.new()
+		_dust_mat.albedo_color = Color(0.78, 0.72, 0.6, 0.55)
+		_dust_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_dust_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var m := MeshInstance3D.new()
+	m.mesh = ModelLibrary.unit_mesh("ball")
+	m.material_override = _dust_mat
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(m)
+	m.global_position = global_position + Vector3(0, 0.08, 0)
+	m.scale = Vector3.ONE * 0.12
+	var tw := m.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(m, "scale", Vector3(0.45, 0.2, 0.45), 0.35).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	tw.tween_property(m, "position:y", m.position.y + 0.15, 0.35)
+	tw.chain().tween_callback(m.queue_free)

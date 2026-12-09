@@ -84,16 +84,21 @@ Variants scale the whole creature by `Tuning.VARIANT_SIZE`, so models must hold 
 
 Game code only ever calls these names (`CreatureModel.ACTIONS`). Stand-ins animate them procedurally; imported models must provide clips with these exact names.
 
-| Clip | Loop | When it plays | Length guide |
+| Clip | Loop | When it plays | Length guide (contact frame) |
 |---|---|---|---|
 | `idle` | yes | standing still | 2–3 s breathing loop |
 | `move` | yes | moving (speed > 0.5 m/s) | one stride cycle |
-| `attack` | no | basic swing, shot or bolt | 0.22 s, the contact frame early |
-| `charge` | no | wind-up before a melee hit; a combo finisher; a charged attack | 0.4 s |
-| `cast` | no | spell, or an enemy spell bolt | 0.45 s, arms or head up, core flares |
-| `hit` | no | took damage (never interrupts attack or cast) | 0.18 s flinch |
-| `special` | no | the enemy's telegraphed special starts | 0.6 s, a big readable pose |
-| `die` | no, holds | knocked out | 0.6 s |
+| `attack` | no | forehand swing (1st, 3rd... combo hit) | the weapon's swing time, 0.28–0.42 s (contact 32%) |
+| `attack2` | no | backhand swing (2nd, 4th... combo hit) | as `attack` |
+| `charge` | no | a combo finisher (overhead); a charged blow out of a held `windup` | 0.34–0.5 s (contact 44%) |
+| `windup` | no, holds | holding attack to charge; an enemy's melee wind-up | reaches its pose in 0.3 s, then holds and trembles |
+| `recover` | no | a charge let go too early | 0.22 s back to rest |
+| `strike` | no | an enemy's blow after its wind-up | 0.4 s (contact 22%) |
+| `shoot` | no | a shot (player or enemy) | 0.2–0.35 s recoil (contact 12%) |
+| `cast` | no | a spell, or an enemy spell bolt | 0.45 s (release 52%), arms up, core flares |
+| `hit` | no | took damage (never interrupts an attack, wind-up or cast) | 0.4 s, leans away from the attacker |
+| `special` | no | the enemy's telegraphed special | timed so its slam (52%) lands with the telegraph |
+| `die` | no, holds | knocked out; an enemy's corpse | 0.9 s: knocked up, falls, bounces once |
 
 Hit flashes are handled by code: white albedo on stand-ins, a white overlay on imported meshes. Don't bake one into the clips.
 
@@ -128,7 +133,84 @@ Built in step 13 for the Drowned Spire (see [GDD 09, The look](../gdd/09-world-d
   ![Before the lighting pass](../screenshots/s16-lighting-before.png)
   ![After: sun shadows, sky ambient, contrast](../screenshots/s16-lighting-after.png)
 
-## 7. Regenerating the sheets
+## 7. Motion and game feel (step 18)
+
+What makes animation read well, from the classic principles (anticipation, squash and stretch,
+follow-through and overlapping action, slow in and slow out, arcs, exaggeration, timing) and from
+how action games make hits land. The stand-ins' procedural animation (`CreatureModel`) is built
+on these rules; real clips should follow them too.
+
+**Getting about**
+- **Feet don't slide.** The walk is driven by distance, not time. A planted foot sweeps back
+  under the body at exactly the body's speed, and steps get longer and quicker as speed rises.
+  At a crawl, steps get shorter rather than slow-motion (`gait_cycle`, `leg_pose`; a unit test
+  measures the slide).
+- **Walk, then run.** Animals switch gait at a Froude number (v² / g·leg) of about 0.5, so short
+  legs start running sooner.
+  - **Walking:** feet are down about 62% of the time. The body vaults over the planted leg,
+    lowest just after contact and highest at passing.
+  - **Running:** feet are down about 38% of the time, with a moment in the air each step. The
+    body is lowest mid-stance and squashes a little there.
+- **Weight and balance.** Hips sway and roll over the planted foot and twist with the leg, and
+  arms counter-swing. Bodies lean into speed, acceleration and turns (banking), and overshoot and
+  settle when they start or stop.
+- **Secondary motion.** The head steadies against the body's pitch and leads into turns. Tails
+  trail on springs, each segment a beat behind the one before. Idle creatures breathe, shift their
+  weight and glance about.
+- **Gaits by body.**
+  - Bipeds walk.
+  - Four-legged creatures trot in diagonal pairs.
+  - The Gristlehop hops, with both feet together. Its hop height comes from its air time
+    (g·T²/8, exaggerated 2.5×), with a squash on landing and a stretch at take-off.
+  - Legless bodies waddle.
+  - Flyers beat their wings fast on the downstroke and slowly on the upstroke, and bank into
+    turns.
+
+**Attacks**
+- **Four beats:** anticipation, strike, follow-through, recovery.
+  1. **Anticipation:** a short wind-up the other way, with a squash.
+  2. **Strike:** a fast, ease-out move to the contact pose, with a stretch.
+  3. **Follow-through:** carries past the target.
+  4. **Recovery:** eases back.
+- **Every action starts from the pose the body is already in**, so a combo flows and nothing
+  pops (`eval_keys` blends from the current pose).
+- **Fast enough to feel good.** Too much anticipation reads as input lag, so the player's
+  contact frame comes 0.09–0.13 s after the press (0.15–0.22 s for the heavy finisher). Enemies
+  get long, readable wind-ups instead: a crouch with the arms cocked, trembling, held until they
+  strike.
+- **The blow lands on the contact frame.** Damage, flinch, sparks and hitstop all happen at that
+  moment, not on the button press.
+- **Combo swings alternate:** forehand, backhand, then an overhead finisher. Holding attack draws
+  back into a held wind-up, and letting go slams out of it.
+
+**Impact (juice)**
+- **Hitstop:** the game freezes for the weapon's hitstop on the contact pose. It's 1.5× for a
+  finisher and 1.6× for a killing blow.
+- **Victims react:**
+  - They shake in place through the freeze, flash white, and flinch away from the attacker:
+    back from the front, forward from behind, sideways from the side.
+  - The dead fall over. Bipeds go onto their backs; everything else keels over sideways. They
+    lie for a moment, then sink away (corpses no longer just vanish).
+- **Sparks:** a burst of short streaks flies out along the blow from the point of contact, pale
+  gold (blue when blocked). They're unshaded, with no glow, because glow is reserved for aether.
+- **Camera shake (trauma):**
+  - Hits add trauma: 0.12 for a swing, 0.22 for a finisher, 0.3 for a charged blow, 0.35 for a
+    landed slam. Getting hurt adds 0.18 plus 0.8 × the share of HP lost.
+  - The shake is trauma², so small knocks barely register and big ones really move it. It
+    drains in about 0.6 s and keeps running through hitstop.
+- **Dust:** the player kicks up small puffs where its feet land when running.
+
+Filmstrips from `tools/anim_sheet.gd`. Each row is one clip, left to right: walk, run, the attack
+chain, cast, and a flinch and fall.
+
+![Cindrel's filmstrip](anim/cindrel.png)
+![Gristlehop's filmstrip](anim/gristlehop.png)
+![Rustcarapace's filmstrip](anim/rustcarapace.png)
+
+![Cindrel: walk, run, stop, combo, flinch, fall](anim/cindrel_reel.gif)
+![Gristlehop: hops, attacks, flinch, fall](anim/gristlehop_reel.gif)
+
+## 8. Regenerating the sheets
 
 ```
 xvfb-run -a -s "-screen 0 1600x900x24" godot --path . --rendering-driver opengl3 \
@@ -136,3 +218,11 @@ xvfb-run -a -s "-screen 0 1600x900x24" godot --path . --rendering-driver opengl3
 ```
 
 This writes one PNG per creature: front, three-quarter, side, back, game camera and silhouette. It also writes `lineup.png`.
+
+Animation filmstrips (§7) need the Vulkan renderer (headless Linux: `mesa-vulkan-drivers`, `VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json`):
+
+```
+xvfb-run -a -s "-screen 0 1600x900x24" godot --path . --rendering-driver vulkan \
+  --script res://tools/anim_sheet.gd -- res://docs/art/anim [id ...]   # filmstrips
+... --script res://tools/anim_sheet.gd -- <dir> reel <id>                # 30 fps frames for a GIF
+```

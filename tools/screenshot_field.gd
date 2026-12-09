@@ -72,6 +72,10 @@ func _process(_delta: float) -> bool:
 				at = l.center(11, 9) + Vector3(0, 0, 2.0)
 			"elite":
 				at = l.center(19, 14)
+			"combat":
+				# Into the south bank pack; the shot is taken mid-hitstop (step 18).
+				at = l.center(20, 21) + Vector3(-2.5, 0, 0.5)
+				arena.rig.distance = 9.0
 			"traveler":
 				at = l.center(6, 29) + Vector3(1.2, 0, 0)
 				player.rotation.y = PI / 2
@@ -100,8 +104,34 @@ func _process(_delta: float) -> bool:
 		for ev in f.events:
 			if ev.kind == &"traveler":
 				ev.node.interact(player)
+	if view == "combat":
+		return _combat(player, f)
 	var wait := 150 if view in ["pass", "meteor"] else 75
 	if frames == wait:
 		root.get_viewport().get_texture().get_image().save_png(out_path)
 		return true
 	return false
+
+
+var _hits := 0
+
+## Swing at one of the pack, held in front of the player on open grass; save the frame a few
+## hits in, while the hitstop holds it.
+func _combat(player: PlayerController, f: SaltmereFlats) -> bool:
+	if frames < 40:
+		return false
+	var e: Combatant = f.pack_enemies[2]
+	if frames == 40:
+		e.max_hp = 1e6   # keep it standing for the shot
+	e.hp = e.max_hp
+	e.global_position = player.global_position + Vector3(1.7, 0, -0.3)
+	player.rotation.y = atan2(-1.7, 0.3)
+	if player._swing_cd <= 0.0:
+		player.attack_once()
+	if Engine.time_scale < 0.5:
+		_hits += 1
+		if _hits == 1:
+			root.get_viewport().get_texture().get_image().save_png(out_path)
+			Engine.time_scale = 1.0
+			return true
+	return frames > 900

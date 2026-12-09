@@ -86,7 +86,8 @@ func receive(result: Dictionary, _from: Node = null) -> void:
 	popup_text(txt, col)
 	_flash_timer = 0.08
 	if model and not result.get("dot", false):
-		model.trigger("hit")
+		model.trigger("hit", -1.0, _from.global_position if _from is Node3D and _from.is_inside_tree() else null)
+		model.impact(0.1)
 	damaged.emit(self, result)
 	if hp <= 0.0:
 		died.emit(self)
@@ -124,9 +125,32 @@ func _process(delta: float) -> void:
 
 
 ## Plays a one-shot pose on the model, if there is one (see CreatureModel.ACTIONS).
-func animate(action: String) -> void:
+func animate(action: String, duration: float = -1.0) -> void:
 	if model:
-		model.trigger(action)
+		model.trigger(action, duration)
+
+
+## Leaves the model behind as a corpse that plays its death, then sinks away; call it as the
+## combatant is removed. Nothing in it takes part in the game any more.
+func leave_corpse() -> void:
+	if model == null or not is_instance_valid(model) or not is_inside_tree() or get_parent() == null:
+		return
+	var corpse := Node3D.new()
+	corpse.name = "Corpse"
+	get_parent().add_child(corpse)
+	corpse.global_transform = Transform3D(Basis(Vector3.UP, global_rotation.y), global_position)
+	var m := model
+	m.reparent(corpse, true)
+	m.mover = null
+	m.flash(false)
+	m.trigger("die")
+	var tw := corpse.create_tween()
+	if m.position.y > 0.3:   # a flyer drops out of the air
+		tw.tween_property(m, "position:y", 0.0, 0.35).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	tw.tween_interval(1.1)
+	tw.tween_property(corpse, "position:y", corpse.position.y - 0.8, 0.6).set_ease(Tween.EASE_IN)
+	tw.tween_callback(corpse.queue_free)
+	model = null
 
 
 func popup_text(text: String, color: Color) -> void:

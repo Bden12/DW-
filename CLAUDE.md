@@ -28,6 +28,11 @@ action RPG without using its IP. The design doc is `docs/gdd/` (start at `docs/g
   (cool shade), ACES + a little contrast, SSAO, light haze outdoors, glow only on aether. New
   areas and materials should fit it (theme tints on instanced foliage go through `srgb_to_linear`;
   small foliage casts no shadow). Judge visuals with the Vulkan renderer, not `opengl3`.
+- **Animation follows art README §7** (`CreatureModel`): feet planted (distance-driven gaits),
+  actions keyed as anticipation → contact → follow-through → recovery and blended from the
+  current pose, blows land on the contact frame with hitstop, sparks, shake and a directional
+  flinch. New creatures pick a gait; new actions get KEYS and a CONTACT share. Check motion with
+  `tools/anim_sheet.gd` filmstrips.
 
 ## Checks
 - Unit tests: `godot --headless --path . --script res://tests/run_tests.gd`

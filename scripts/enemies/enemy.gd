@@ -163,6 +163,7 @@ func _on_barrier_broken() -> void:
 func _on_died() -> void:
 	if has_trait(EliteTraits.Trait.VOLATILE) and is_inside_tree():
 		_volatile_blast()
+	leave_corpse()
 	queue_free()
 
 
@@ -215,7 +216,7 @@ func _physics_process(delta: float) -> void:
 				if dist < 1.6 + scale.x * 0.4:
 					_state = State.WINDUP
 					_timer = 0.55 * windup_mult
-					animate("charge")
+					animate("windup", _timer)
 					_stop()
 				else:
 					_move_dir(to.normalized(), 1.0)
@@ -369,7 +370,7 @@ func _melee() -> void:
 		return
 	var to := target.global_position - global_position
 	to.y = 0.0
-	animate("attack")
+	animate("strike", 0.4)
 	if to.length() > 2.2 * scale.x:
 		return
 	_deal(target, DamageCalc.physical(0.0, stats.strength * dmg_mult, 0.0, 1.0,
@@ -384,7 +385,7 @@ func _ranged_attack() -> void:
 	var color: Color = {"caster": Color(0.3, 0.7, 1.0), "ranged": Color(1.0, 1.0, 0.5),
 		"support": Color(0.6, 0.3, 0.9)}[role]
 	var spell_like := role != "ranged"
-	animate("cast" if spell_like else "attack")
+	animate("cast" if spell_like else "shoot")
 	var p := Projectile.fire(get_parent(), global_position + Vector3(0, 1.0 + body_mesh.position.y * 0.5, 0),
 		aim, 16.0 if spell_like else 22.0, 16.0, func(t: Combatant): _bolt_hit(t, spell_like),
 		color, false, 0.2)
@@ -401,14 +402,16 @@ func _bolt_hit(t: Combatant, spell_like: bool) -> void:
 
 func _start_special() -> void:
 	_state = State.SPECIAL
-	animate("special")
 	match role:
 		"melee":
+			# Rear up slowly (it reads as the warning) and slam down as the circle lands.
+			animate("special", 1.1 * windup_mult / CreatureModel.CONTACT["special"])
 			_timer = 1.6
 			_special_cd = rng.randf_range(6.0, 9.0)
 			var t := AttackTelegraph.circle(get_parent(), target.global_position, 2.2 * scale.x, 1.1 * windup_mult)
 			t.landed.connect(_on_slam_landed)
 		"caster":
+			animate("cast", 0.9)
 			_timer = 1.0
 			_special_cd = rng.randf_range(7.0, 9.0)
 			for i in 3:
@@ -416,6 +419,7 @@ func _start_special() -> void:
 				var t := AttackTelegraph.circle(get_parent(), target.global_position + off, 1.6 * scale.x, 1.4 * windup_mult)
 				t.landed.connect(_on_bulb_burst)
 		"ranged":
+			animate("windup", 1.0 * windup_mult)
 			_special_cd = rng.randf_range(6.0, 8.0)
 			var dir := target.global_position - global_position
 			dir.y = 0.0
@@ -425,6 +429,7 @@ func _start_special() -> void:
 			var start := global_position
 			t.landed.connect(func(_c, l): _on_dash_landed(start, dir, l))
 		"support":
+			animate("special")
 			_timer = 1.0
 			_special_cd = rng.randf_range(7.0, 9.0)
 			var t := AttackTelegraph.circle(get_parent(), global_position, 7.0, 0.8, AttackTelegraph.BUFF)
@@ -435,6 +440,7 @@ func _on_slam_landed(center: Vector3, radius: float) -> void:
 	if not is_inside_tree() or is_dead():
 		return
 	global_position = Vector3(center.x, global_position.y, center.z)
+	get_tree().call_group("camera_rig", "add_trauma", 0.35)
 	for pc in _players_where(func(p): return AttackTelegraph.point_in_circle(p.global_position, center, radius, 0.3)):
 		_deal(pc, DamageCalc.unblockable(stats.strength * dmg_mult * 1.8, pc.stats.spirit,
 			pc.stats.get_res(Enums.Element.GROUND)), false)

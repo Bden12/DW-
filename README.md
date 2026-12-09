@@ -32,6 +32,8 @@ All names, creatures, places and assets in this project are original.
 
 ![A field event: a shard meteor comes down](docs/screenshots/s17-meteor.png)
 
+![Animation (step 18): walk, run, stop, the combo, a flinch and a fall](docs/art/anim/cindrel_reel.gif)
+
 ![The Drowned Spire from above](docs/screenshots/s13-overview.png)
 
 ![Ambush B](docs/screenshots/s13-ambush.png)
@@ -93,9 +95,10 @@ godot --headless --path . --script res://tests/smoke_arena.gd   # bot crosses Sa
 # (headless Linux: install mesa-vulkan-drivers and set VK_ICD_FILENAMES to lvp_icd.json).
 xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/screenshot.gd -- out.png ambush|sluice|boss|wall|hidden|map|maze|shock|poison|secret|sparks|trial|fog
 xvfb-run godot --path . --rendering-driver opengl3 --resolution 1000x1200 --script res://tools/dungeon_overview.gd -- out.png [normal|hard]   # the whole Spire from above
-xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/screenshot_field.gd -- meadow|bridge|pass|gate|bloom|scout|vista|chasm|meteor|elite|traveler|aerial|map|fullmap out.png
+xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/screenshot_field.gd -- meadow|bridge|pass|gate|bloom|scout|vista|chasm|meteor|elite|traveler|combat|aerial|map|fullmap out.png
 xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/screenshot_camp.gd -- camp|menu|shop|loot|evolve|forge|forms|modes out.png
 xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/model_sheet.gd -- res://docs/art/sheets [id ...]   # creature design-sheet renders
+xvfb-run godot --path . --rendering-driver vulkan --script res://tools/anim_sheet.gd -- res://docs/art/anim [id ...]   # animation filmstrips (or: <dir> reel <id> for GIF frames)
 ```
 
 ## Layout

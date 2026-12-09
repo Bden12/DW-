@@ -14,7 +14,7 @@
 | Enemies | Gristlehop, Mirebulb, Rustcarapace, Stormwing, Hexlantern, each with Rare, Elite and Super Elite variants; Sluiceguard (mini-boss); Spire Leviathan (boss) |
 | Modes | Normal and Hard (Hard unlocks after the slice boss so it can be tested) |
 | Systems | Tech gain and gating, auto-block, resistances, status effects (Burn, Chill, Shock), loot rarity and affixes, bad-luck protection, dungeon records, save/load (one JSON slot: autosaves in camp, at shrines, on mode change; a run in progress isn't saved) |
-| Art | Gray-box levels. Creatures are stand-in models built from primitives with procedural animation, following the [art direction](../art/README.md) and its design sheets; real glTF models drop in at `art/models/<id>.glb` |
+| Art | Gray-box levels. Creatures are stand-in models built from primitives with procedural animation, following the [art direction](../art/README.md) and its design sheets; real glTF models drop in at `art/models/<id>.glb`. Step 18: animation and game feel ([art README §7](../art/README.md#7-motion-and-game-feel-step-18)): planted feet with walk/run/hop/trot gaits, keyed attacks (anticipation, contact, follow-through, recovery) with alternating combo swings and held wind-ups, hits that land on the contact frame with hitstop, sparks, camera shake and directional flinches, and enemies that fall and sink when they die |
 
 ## Slice: what's out (on paper only)
 Very Hard, Overload, corruption, the other three starters, Apex forms, ROMs, Beta and Gamma chips, co-op, story cutscenes, audio beyond placeholders.

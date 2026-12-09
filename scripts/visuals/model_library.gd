@@ -324,6 +324,7 @@ func _r_magmaul() -> void:
 
 ## Gristlehop — neutral hopping skirmisher; huge hind legs, long ears, bone spurs.
 func _r_gristlehop() -> void:
+	model.gait = "hop"
 	limbs(model, Vector3(0.24, 0.42, 0.12), "legs", func(p: Node3D, _s: float):
 		part(p, "ball", Vector3(0.28, 0.46, 0.5), Vector3(0, -0.06, 0.04), main)
 		part(p, "pill", Vector3(0.14, 0.36, 0.14), Vector3(0, -0.24, -0.06), dark, Vector3(-40, 0, 0))

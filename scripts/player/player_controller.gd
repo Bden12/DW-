@@ -31,6 +31,8 @@ var _combo_index: int = 0
 var _swing_cd: float = 0.0
 var _combo_idle: float = 0.0
 var _hold: float = 0.0
+## Whether the blow being resolved felled something (a longer hitstop sells the kill).
+var _killed := false
 var _holding: bool = false
 var _shots_fired: int = 0
 ## Attacks made with a Prime weapon, for its every-4th-attack effect.
@@ -68,6 +70,9 @@ func setup(p: PlayerProgress, f: CreatureFormDef) -> void:
 	_load_spells(f)
 	recompute_stats(true)
 	damaged.connect(func(_w, r): if not r.get("heal", false): caster.on_damaged())
+	# Getting hurt shakes the camera, harder for a bigger share of your HP.
+	damaged.connect(func(_w, r): if not r.get("heal", false) and not r.get("dot", false) and r.damage > 0:
+		_shake(0.18 + 0.8 * float(r.damage) / maxf(max_hp, 1.0)))
 
 
 func _load_spells(f: CreatureFormDef) -> void:
@@ -289,10 +294,15 @@ func _physics_process(delta: float) -> void:
 			attack_once()
 	elif _holding and Input.is_action_pressed(attack):
 		_hold += delta
+		# Holding for a charged blow: draw back into a wind-up and hold it (anticipation).
+		if _hold > 0.2 and model and model.current_action() == "" and _swing_cd <= 0.0:
+			animate("windup", 60.0)
 	elif _holding:
 		_holding = false
 		if _hold >= Tuning.CHARGE_TIME:
 			charge_attack()
+		elif model and model.current_action() == "windup":
+			animate("recover")
 		_hold = 0.0
 	_update_charge_ring()
 
@@ -314,24 +324,41 @@ func attack_once() -> void:
 
 # --- Melee -------------------------------------------------------------------------
 
+## The blow lands on the swing's contact frame (CreatureModel.CONTACT), a few frames after the
+## press: a short anticipation, then the hit, the hitstop and the sparks all at once.
 func swing() -> void:
 	var mult: float = weapon.combo[_combo_index]
 	var finisher := _combo_index == weapon.combo.size() - 1
+	var action := "charge" if finisher else ("attack" if _combo_index % 2 == 0 else "attack2")
 	_combo_index = (_combo_index + 1) % weapon.combo.size()
 	_swing_cd = weapon.swing_time * (1.6 if finisher else 1.0) / (1.0 + stats.speed / 2000.0)
 	_combo_idle = 0.0
-	animate("charge" if finisher else "attack")
+	# Long enough for the key poses to hold a few frames and read; the next press cuts it short.
+	var length := clampf(_swing_cd * 1.4, 0.34 if finisher else 0.28, 0.5 if finisher else 0.42)
+	animate(action, length)
+	if not await _until_contact(action, length):
+		return
 	_show_arc(weapon.reach, weapon.color, 0.55 if finisher else 0.35)
 	var any_hit := _melee_hits(mult, weapon.reach, weapon.arc_degrees)
 	_prime_melee(mult)
 	if finisher and _relic_is(RelicDef.Effect.ECHO_FINISHER):
 		_echo(mult * relic.power)
 	if any_hit:
-		_hitstop(weapon.hitstop * (1.5 if finisher else 1.0))
+		_hitstop(weapon.hitstop * (1.5 if finisher else 1.0) * (1.6 if _killed else 1.0))
+		_shake(0.22 if finisher else 0.12)
+
+
+## Waits for an action's contact frame. False if the blow no longer happens (knocked out, gone).
+func _until_contact(action: String, length: float) -> bool:
+	var wait := CreatureModel.contact_time(action, length) if model else 0.0
+	if wait > 0.0 and is_inside_tree():
+		await get_tree().create_timer(wait).timeout
+	return is_inside_tree() and not is_dead()
 
 
 func _melee_hits(mult: float, reach: float, arc: float, can_block: bool = true) -> bool:
 	_hit_breakables(reach, arc)
+	_killed = false
 	var any := false
 	for e in get_tree().get_nodes_in_group("enemies"):
 		var enemy := e as Combatant
@@ -418,6 +445,12 @@ func weapon_strike(enemy: Combatant, mult: float, can_block: bool = true) -> Dic
 	if weapon.status != Enums.Status.NONE and not result.blocked and rng.randf() < weapon.status_chance:
 		enemy.statuses.apply_from_hit(weapon.status, result.damage)
 	enemy.receive(result, self)
+	if not weapon.ranged:
+		var to := enemy.global_position - global_position
+		to.y = 0.0
+		ImpactFx.burst(get_parent(), enemy.global_position + Vector3(0, 0.9 * enemy.scale.y, 0) - to.normalized() * 0.35,
+			to, Color(1.0, 0.95, 0.75) if not result.blocked else Color(0.6, 0.8, 1.0), 9 if result.crit else 6)
+	_killed = _killed or enemy.is_dead()
 	var leech := progress.equipment.leech()
 	if leech > 0.0 and result.damage > 0:
 		hp = minf(hp + result.damage * leech, max_hp)
@@ -441,7 +474,7 @@ func shoot(mult: float = 1.0, force_pierce: bool = false) -> void:
 	_swing_cd = weapon.swing_time / (1.0 + stats.speed / 2000.0)
 	_combo_idle = 0.0
 	_shots_fired += 1
-	animate("attack")
+	animate("shoot", clampf(_swing_cd * 1.5, 0.2, 0.35))
 	var pellets := weapon.pellets
 	var spread := weapon.spread_degrees
 	if _relic_is(RelicDef.Effect.SPLIT_SHOT) and _shots_fired % relic.every_n == 0:
@@ -496,7 +529,10 @@ func charge_attack() -> void:
 		shoot(mult, true)
 		animate("charge")
 		return
-	animate("charge")
+	# A quick slam out of the held wind-up.
+	animate("charge", 0.34)
+	if not await _until_contact("charge", 0.34):
+		return
 	_show_arc(weapon.reach * 1.15, Color(1.0, 0.95, 0.6), 0.7)
 	var any := _melee_hits(mult, weapon.reach * 1.15, minf(weapon.arc_degrees + 60.0, 360.0))
 	if _relic_is(RelicDef.Effect.QUAKE_RING):
@@ -511,7 +547,8 @@ func charge_attack() -> void:
 			relic.radius, func(t: Combatant): weapon_strike(t, mult * relic.power), Color(0.7, 1.0, 1.0),
 			true, 0.45)
 	if any:
-		_hitstop(weapon.hitstop * 2.0)
+		_hitstop(weapon.hitstop * 2.0 * (1.4 if _killed else 1.0))
+		_shake(0.3)
 
 
 func _update_charge_ring() -> void:
@@ -576,6 +613,12 @@ func spell_strike(enemy: Combatant, s: SpellDef) -> void:
 
 
 # --- Feedback ---------------------------------------------------------------------
+
+## Camera shake (CameraRig trauma), if there's a camera.
+func _shake(trauma: float) -> void:
+	if camera_rig:
+		camera_rig.add_trauma(trauma)
+
 
 func _hitstop(seconds: float) -> void:
 	Engine.time_scale = 0.05
@@ -646,5 +689,9 @@ func revive() -> void:
 
 
 func _on_died() -> void:
-	# Knock-out: the arena decides what happens (shard loss, return to town).
-	body_mesh.rotation.z = PI / 2.0
+	# Knock-out: the arena decides what happens (shard loss, return to town). A creature model
+	# falls over by itself (its "die" pose); the grey-box capsule just tips.
+	if model == null:
+		body_mesh.rotation.z = PI / 2.0
+	else:
+		animate("die")
