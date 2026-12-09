@@ -13,6 +13,15 @@ static func mode_shift(zone_min: int, zone_max: int, mode: Enums.Mode) -> int:
 	return (zone_max - zone_min + 1) * int(mode)
 
 
+## Enemy HP and damage multipliers for a mode (Tuning.MODE_ENEMY_*), bosses included.
+static func mode_hp_mult(mode: Enums.Mode) -> float:
+	return Tuning.MODE_ENEMY_HP[int(mode)]
+
+
+static func mode_dmg_mult(mode: Enums.Mode) -> float:
+	return Tuning.MODE_ENEMY_DMG[int(mode)]
+
+
 static func overload_hp_mult(n: int) -> float:
 	return pow(Tuning.OVERLOAD_HP_BASE, n)
 

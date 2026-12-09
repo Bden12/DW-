@@ -37,9 +37,10 @@ var _coil: Node3D
 var _neck: Array[Node3D] = []
 
 
-func setup(p_kind: String, p_level: int, p_variant: Enums.Variant, seed_value: int = 0) -> void:
-	super.setup(p_kind, p_level, Enums.Variant.NORMAL, seed_value)
-	hit_size = 1.9
+func setup(p_kind: String, p_level: int, p_variant: Enums.Variant, seed_value: int = 0,
+		p_mode: Enums.Mode = Enums.Mode.NORMAL) -> void:
+	super.setup(p_kind, p_level, Enums.Variant.NORMAL, seed_value, p_mode)
+	hit_size = 1.6   # the head and neck reach past the capsule (tools/hitbox_audit.gd)
 	if model:
 		# The head model's origin is on the ground under the head.
 		body_mesh.position.y = 1.4
@@ -172,7 +173,7 @@ func _tail_sweep() -> void:
 	var dir := target.global_position - obelisk
 	var t := AttackTelegraph.cone(get_parent(), obelisk, dir, 12.0, 100.0, 1.2)
 	t.landed.connect(func(apex, r): _hit_players(
-		func(p): return AttackTelegraph.point_in_cone(p.global_position, apex, dir, r, 100.0, 0.3),
+		func(p): return AttackTelegraph.point_in_cone(p.global_position, apex, dir, r, 100.0, p.telegraph_margin()),
 		_physical(1.8, Enums.Element.WATER)))
 
 
@@ -181,7 +182,7 @@ func _water_jet() -> void:
 	var dir := target.global_position - start
 	var t := AttackTelegraph.line(get_parent(), start, dir, 30.0, 2.8, 1.0)
 	t.landed.connect(func(s, l): _hit_players(
-		func(p): return AttackTelegraph.point_in_line(p.global_position, s, dir, l, 2.8, 0.3),
+		func(p): return AttackTelegraph.point_in_line(p.global_position, s, dir, l, 2.8, p.telegraph_margin()),
 		_physical(1.6, Enums.Element.WATER)))
 
 
@@ -193,7 +194,7 @@ func _surfacing_slam() -> void:
 				return
 			var t := AttackTelegraph.circle(get_parent(), target.global_position, 2.4, 1.0)
 			t.landed.connect(func(c, r): _hit_players(
-				func(p): return AttackTelegraph.point_in_circle(p.global_position, c, r, 0.3),
+				func(p): return AttackTelegraph.point_in_circle(p.global_position, c, r, p.telegraph_margin()),
 				_physical(1.5, Enums.Element.WATER))))
 
 
@@ -249,7 +250,7 @@ func _lane_jets() -> void:
 		var start := Vector3(x, 0.0, obelisk.z + ARENA_HALF)
 		var t := AttackTelegraph.line(get_parent(), start, Vector3.FORWARD, ARENA_HALF * 2.0, lane_w - 0.4, 1.3)
 		t.landed.connect(func(s, l): _hit_players(
-			func(p): return AttackTelegraph.point_in_line(p.global_position, s, Vector3.FORWARD, l, lane_w - 0.4, 0.2),
+			func(p): return AttackTelegraph.point_in_line(p.global_position, s, Vector3.FORWARD, l, lane_w - 0.4, p.telegraph_margin() - 0.1),
 			_physical(1.7, Enums.Element.WATER)))
 
 
@@ -258,7 +259,7 @@ func _summon_stormwings() -> void:
 	popup_text("Stormwings answer!", Color(1.0, 0.95, 0.6))
 	for i in MAX_ADDS - adds.size():
 		var add := Enemy.new()
-		add.setup("Stormwing", level, Enums.Variant.NORMAL, rng.randi() | 1)
+		add.setup("Stormwing", level, Enums.Variant.NORMAL, rng.randi() | 1, mode)
 		for g in get_groups():
 			if String(g).begins_with("room_"):
 				add.add_to_group(g)

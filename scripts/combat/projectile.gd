@@ -1,14 +1,22 @@
 class_name Projectile
 extends Node3D
-## Simple straight-line projectile. Hits members of `target_group` within `hit_radius`.
-## A Blast round (`on_burst` set) bursts where it hits or at the end of its range instead:
-## on_burst.call(where). A lobbed one (`lob`) arcs over everything and only bursts where it lands.
+## Simple straight-line projectile. Hits members of `target_group` within `hit_radius` of their
+## body (Combatant.hit_radius), and stops at walls and props (any static body not marked
+## SHOTS_PASS, such as the field's invisible walls over water and chasms).
+## A Blast round (`on_burst` set) bursts where it hits, at a wall or at the end of its range
+## instead: on_burst.call(where). A lobbed one (`lob`) arcs over everything and only bursts where it lands.
 
 var direction: Vector3 = Vector3.FORWARD
 var speed: float = 30.0
 var max_distance: float = 14.0
 var pierce: bool = false
-var hit_radius: float = 0.7
+## How far from the shot's centre it hits a body: its drawn size plus a grace (step 32; it was a
+## flat 0.7). Player shots get a little aim help, enemy shots hit where they're drawn.
+var hit_radius: float = -1.0
+const PLAYER_SHOT_GRACE := 0.35
+const ENEMY_SHOT_GRACE := 0.1
+## Meta on a static body that shots fly through (invisible walls over water, chasms, rails).
+const SHOTS_PASS := &"shots_pass"
 var target_group: StringName = &"enemies"
 ## Called as on_hit.call(target: Combatant) for each target hit.
 var on_hit: Callable
@@ -81,7 +89,10 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if hit_radius < 0.0:
+		hit_radius = size + (PLAYER_SHOT_GRACE if target_group == &"enemies" else ENEMY_SHOT_GRACE)
 	var step := speed * delta
+	var from := global_position
 	global_position += direction * step
 	_travelled += step
 	if lob:
@@ -90,6 +101,13 @@ func _physics_process(delta: float) -> void:
 		global_position.y = _base_y + 4.0 * lob_height * t * (1.0 - t) - 0.8 * t
 		if _travelled >= max_distance:
 			_burst()
+		return
+	if blocked(get_world_3d(), from, global_position):
+		if on_burst.is_valid():
+			global_position = from
+			_burst()
+		else:
+			queue_free()
 		return
 	for n in get_tree().get_nodes_in_group(target_group):
 		var c := n as Combatant
@@ -120,3 +138,24 @@ func _burst() -> void:
 		on_burst.call(Vector3(global_position.x, _base_y - 0.9, global_position.z))
 	on_burst = Callable()
 	queue_free()
+
+
+## True if a wall or prop stands between `from` and `to` (bodies, combatants and SHOTS_PASS
+## walls don't count).
+static func blocked(world: World3D, from: Vector3, to: Vector3) -> bool:
+	if world == null:
+		return false
+	var space := world.direct_space_state
+	var q := PhysicsRayQueryParameters3D.create(from, to)
+	q.collide_with_areas = false
+	var skip: Array[RID] = []
+	for i in 6:
+		q.exclude = skip
+		var hit := space.intersect_ray(q)
+		if hit.is_empty():
+			return false
+		var c: Object = hit.collider
+		if c is StaticBody3D and not c.has_meta(SHOTS_PASS):
+			return true
+		skip.append(hit.rid)
+	return false

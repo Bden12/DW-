@@ -51,7 +51,7 @@ static func magmaul() -> CreatureFormDef:
 	f.growth = StatBlock.make(21, 4, 4, 4, 3, 2, 1)
 	f.spells = [&"flare_burst", &"minor_mend"]
 	f.color = Color(0.72, 0.32, 0.12)
-	f.body_radius = 0.75
+	f.body_radius = 0.85   # broad shoulders and arms (tools/hitbox_audit.gd)
 	f.body_height = 2.2
 	f.blurb = "A hulking magma brute with fists like cooling rock. Slow and tough: its specialty becomes Blunt."
 	return f
@@ -468,20 +468,22 @@ static func spell(id: StringName) -> SpellDef:
 	return s
 
 
-## Enemy roster (GDD 08). role: melee / caster / ranged / support.
+## Enemy roster (GDD 08). role: melee / caster / ranged / support. radius: the collision capsule;
+## hit (optional): how far from its centre it can be hit, where the model is wider than the capsule
+## (a shell, wings); both grow with the variant's size. Checked by tools/hitbox_audit.gd.
 const ENEMIES := {
 	"Gristlehop":   {"role": "melee", "element": Enums.Element.NEUTRAL,
 		"stats": [60, 0, 22, 40, 30, 10, 60], "growth": [9, 0, 2.2, 2.0, 1.5, 0.5, 1.0],
 		"color": Color(0.55, 0.7, 0.35), "speed": 4.2, "radius": 0.45},
 	"Rustcarapace": {"role": "melee", "element": Enums.Element.GROUND,
 		"stats": [120, 0, 28, 70, 35, 10, 30], "growth": [16, 0, 2.6, 3.2, 1.8, 0.5, 0.6],
-		"color": Color(0.6, 0.4, 0.25), "speed": 2.6, "radius": 0.7},
+		"color": Color(0.6, 0.4, 0.25), "speed": 2.6, "radius": 0.7, "hit": 0.8},
 	"Mirebulb":     {"role": "caster", "element": Enums.Element.WATER,
 		"stats": [70, 40, 18, 35, 50, 30, 45], "growth": [10, 3, 1.8, 1.8, 2.2, 2.0, 0.8],
 		"color": Color(0.2, 0.6, 0.55), "speed": 2.4, "radius": 0.5},
 	"Stormwing":    {"role": "ranged", "element": Enums.Element.THUNDER,
 		"stats": [55, 0, 24, 30, 30, 10, 80], "growth": [8, 0, 2.2, 1.5, 1.5, 0.5, 1.4],
-		"color": Color(0.85, 0.85, 0.75), "speed": 4.6, "radius": 0.4},
+		"color": Color(0.85, 0.85, 0.75), "speed": 4.6, "radius": 0.4, "hit": 0.7},
 	"Hexlantern":   {"role": "support", "element": Enums.Element.DARK,
 		"stats": [65, 60, 14, 35, 55, 35, 50], "growth": [9, 4, 1.4, 1.8, 2.4, 2.2, 0.9],
 		"color": Color(0.4, 0.25, 0.5), "speed": 3.0, "radius": 0.45},
@@ -491,7 +493,7 @@ const ENEMIES := {
 const BOSSES := {
 	"Sluiceguard":     {"role": "melee", "element": Enums.Element.WATER, "boss": "mini_boss",
 		"stats": [1300, 0, 30, 85, 60, 20, 40], "growth": [110, 0, 2.8, 3.5, 2.5, 1.0, 0.8],
-		"color": Color(0.35, 0.5, 0.65), "speed": 2.8, "radius": 0.9, "reward": 10.0},
+		"color": Color(0.35, 0.5, 0.65), "speed": 2.8, "radius": 0.9, "hit": 0.95, "reward": 10.0},
 	"Spire Leviathan": {"role": "boss", "element": Enums.Element.WATER, "boss": "boss",
 		"stats": [3400, 100, 34, 80, 70, 40, 30], "growth": [240, 5, 3.2, 3.0, 3.0, 2.0, 0.5],
 		"color": Color(0.2, 0.45, 0.6), "speed": 0.0, "radius": 1.3, "reward": 30.0},

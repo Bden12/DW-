@@ -476,7 +476,7 @@ func _build_cliffs() -> void:
 			if d == 1:
 				# Ground (no collision) under the edge, for where the rounded face stands back.
 				_add("ground_under", _ground_tile(), ground, Transform3D(Basis(), Vector3(p.x, 0, p.z)))
-				_wall(p + Vector3(0, WALL_H * 0.5 - 1.0, 0), Vector3(TileLayout.CELL, WALL_H, TileLayout.CELL))
+				_wall(p + Vector3(0, WALL_H * 0.5 - 1.0, 0), Vector3(TileLayout.CELL, WALL_H, TileLayout.CELL), true)
 				_boulders(c, r, rock)
 			_count("cliff")
 
@@ -760,7 +760,7 @@ func _build_groves() -> void:
 		for i in rng.randi_range(1, 2):
 			var a := rng.randf() * TAU
 			_tree(p + Vector3(cos(a), 0, sin(a)) * 1.6, rng.randf_range(0.75, 0.95))
-		_wall(p + Vector3(0, 1.5, 0), Vector3(3.6, 3.0, 3.6))
+		_wall(p + Vector3(0, 1.5, 0), Vector3(3.6, 3.0, 3.6), true)
 		_map_rect(p, Vector2(TileLayout.CELL, TileLayout.CELL), "grove")
 
 
@@ -886,7 +886,7 @@ func _chest(at: Vector3, table: String) -> Chest:
 func _pack(at: Vector3, kinds: Array) -> void:
 	for i in kinds.size():
 		var e := Enemy.new()
-		e.setup(kinds[i], Difficulty.enemy_level(zone_min, zone_max, 1, mode), VariantRoller.roll(rng, mode))
+		e.setup(kinds[i], Difficulty.enemy_level(zone_min, zone_max, 1, mode), VariantRoller.roll(rng, mode), 0, mode)
 		e.make_sentry(3.0)
 		var a := TAU * i / kinds.size()
 		e.position = at + Vector3(cos(a), 0, sin(a)) * 1.6 + Vector3(0, 0.1, 0)
@@ -998,7 +998,7 @@ func _set_up_event(ev: Dictionary) -> void:
 			for i in kinds.size():
 				var e := Enemy.new()
 				var v := Enums.Variant.ELITE if i == 0 else VariantRoller.roll(rng, mode)
-				e.setup(kinds[i], Difficulty.enemy_level(zone_min, zone_max, 1, mode) + (1 if i == 0 else 0), v)
+				e.setup(kinds[i], Difficulty.enemy_level(zone_min, zone_max, 1, mode) + (1 if i == 0 else 0), v, 0, mode)
 				e.make_sentry(2.5, 1.15)
 				var a := TAU * i / kinds.size()
 				e.position = at + Vector3(cos(a), 0, sin(a)) * 1.8 + Vector3(0, 0.1, 0)
@@ -1132,9 +1132,12 @@ func _map_rect(center: Vector3, size: Vector2, kind: String) -> void:
 		"kind": kind, "seen": false})
 
 
-## An invisible wall (collision only).
-func _wall(at: Vector3, size: Vector3) -> void:
+## An invisible wall (collision only). Shots fly through it unless it stands for something you
+## can see (a cliff, a grove).
+func _wall(at: Vector3, size: Vector3, blocks_shots: bool = false) -> void:
 	var body := StaticBody3D.new()
+	if not blocks_shots:
+		body.set_meta(Projectile.SHOTS_PASS, true)
 	var cs := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
 	shape.size = size

@@ -54,6 +54,13 @@ As in the original, a **block button** throws up a big shield around you.
 ![Guard](../screenshots/s23-guard.png)
 ![Parry](../screenshots/s23-parry.png)
 
+## Hitboxes (step 32)
+- **Every body is hit where its model is.** A blow, shot or blast reaches a body's **hit radius**: its collision capsule's radius × its size (variants are bigger), or a per-kind `hit` where the model is wider than the capsule (the Rustcarapace's shell 0.8 m, the Stormwing's wings 0.7 m, the Sluiceguard 0.95 m; the Spire Leviathan's head and neck 1.6 m). Before step 32 everything was hit at 0.5 m × size, so broad bodies (the Sluiceguard, the Rustcarapace) had to be hit from about 0.45 m closer than small ones. Now a 1.9 m weapon lands with 1.4–1.5 m between the bodies, whatever the enemy.
+- **Player forms:** Cindrel and Pyrefang 0.5 m, Magmaul 0.85 m (broad shoulders and arms).
+- **Enemy blows** reach to your body (their reach + your hit radius), and a **telegraph** catches you once your body overlaps it by more than 0.2 m (0.3 m past its edge for a 0.5 m body, as before).
+- **Shots** hit within their drawn size plus a grace (player shots +0.35 m of aim help, enemy shots +0.1 m; it was a flat 0.7 m, so enemy bolts could hit you while visibly passing 0.6 m to the side). **Shots stop at walls, cliffs, groves, gates and props**, and fly over water, chasms and bridge rails.
+- `tools/hitbox_audit.gd` measures every form and every enemy at every size against its model (`test_step28` runs it too).
+
 ## Combat feel
 - Real-time. **There is no dodge roll and no stamina.** Positioning is the skill: step out of telegraphs, avoid being surrounded, and pick off the enemies at the edge of a pack. Hold **block** to raise a shield, and time it to **parry** (below).
 - **Inputs:** move, attack (tap for a combo of 3–4 hits per weapon family), charge attack (hold), spell (with 2 spell slots and a quick-swap), use disk (quick slot), interact, lock-on (optional soft-target).

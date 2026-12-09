@@ -164,7 +164,7 @@ func _unhandled_input(event: InputEvent) -> void:
 ## Dev helper: drops one enemy of a given rank near the player.
 func spawn_test_enemy(kind: String, v: int) -> Enemy:
 	var e := Enemy.new()
-	e.setup(kind, Difficulty.enemy_level(DrownedSpire.ZONE_MIN, DrownedSpire.ZONE_MAX, progress.level, mode), v)
+	e.setup(kind, Difficulty.enemy_level(DrownedSpire.ZONE_MIN, DrownedSpire.ZONE_MAX, progress.level, mode), v, 0, mode)
 	add_child(e)
 	var ang := rng.randf() * TAU
 	e.global_position = player.global_position + Vector3(cos(ang), 0, sin(ang)) * 5.0

@@ -9,6 +9,7 @@ Design rules: GDD 08 (Behaviour), and `docs/art/README.md` §7 Enemy moves. Ever
 
 ## Checklist
 1. **Data:** the enemy's stats and drops in `scripts/content/slice_content.gd`, alongside the others. Variants (Rare, Elite, Super Elite) come from `variant_roller.gd` / `elite_traits.gd` automatically.
+   - `radius` is its collision capsule; add `hit` where the model is wider than that (a shell, wings), so blows and shots land on the model. Both grow with the variant's size. Once the model exists, `$GODOT --headless --path . --script res://tools/hitbox_audit.gd` must print 0 flagged (a deliberate difference goes in its `KNOWN`, with the reason); `test_step28` runs the same audit.
 2. **Profile:** `EnemyProfiles.DATA[kind]` (`scripts/enemies/enemy_profiles.gd`):
    - perception: `sight`, `cone`, `hearing`, `notice`
    - `leash`, `turn`

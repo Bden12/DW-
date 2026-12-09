@@ -1,6 +1,6 @@
 # 15 · Title screen & main menu
 
-Step 27. What you see when ShardFall starts (`scenes/title.tscn`, the main scene):
+Step 29. What you see when ShardFall starts (`scenes/title.tscn`, the main scene):
 `TitleScreen` builds the world behind it, `TitleUI` the 2D layer, `TitleTheme` the music,
 `GameSettings` the options. Check it with `tools/sh/render.sh screenshot_title <attract|menu|fresh|options|confirm|credits> out.png`
 and the bot run `tests/smoke_title.gd` (part of `tools/sh/check.sh --smoke`).

@@ -1,5 +1,5 @@
 extends TestCase
-## Step 28: the in-game UI (GDD 16). Colour is never the only signal, gear always says how it
+## Step 30: the in-game UI (GDD 16). Colour is never the only signal, gear always says how it
 ## compares with what you wear, and a long blocker never squeezes a name off its row.
 
 

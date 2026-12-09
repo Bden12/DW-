@@ -19,7 +19,8 @@ Source of truth: `tools/blender/build_creatures.py` (one builder per creature), 
 3. `tools/sh/rebuild_models.sh /tmp/sheets <id>`: builds and prints `id: N triangles, M parts`, imports into Godot, then renders `/tmp/sheets/<id>.png` (front, 3/4, side, back, game camera, silhouette).
 4. **Open the sheet and look.** Check from the game camera too (the 5th view): the silhouette must read at that size. Compare against the design sheet notes in art README §3.
 5. In-game check: `tools/sh/render.sh screenshot_field guard /tmp/f.png` (field enemies) or `screenshot /tmp/b.png boss` / `sluice`. Filmstrips: `tools/sh/render.sh anim_sheet /tmp/a enemies <id>` or `anim_sheet /tmp/a <id>`. Moving parts must follow their joints.
-6. `$BPY tools/sh/glb_tris.py -v art/creatures/<id>.glb` for per-mesh triangle counts. Then `tools/sh/check.sh`: `test_step10` holds every glb between 4k and 20k triangles.
+6. Hitboxes: `$GODOT --headless --path . --script res://tools/hitbox_audit.gd` compares the model's size with its capsule and hit radius (0 flagged, or a reason in `KNOWN`). A model that grew or shrank needs its `radius` / `hit` (enemies) or `body_radius` (forms) updated.
+   `$BPY tools/sh/glb_tris.py -v art/creatures/<id>.glb` for per-mesh triangle counts. Then `tools/sh/check.sh`: `test_step10` holds every glb between 4k and 20k triangles.
 7. Ship with the `verify-and-ship` skill: regenerate `docs/art/sheets` (`tools/sh/render.sh model_sheet res://docs/art/sheets`) and shrink the PNGs.
 
 ## Sculpting API (kit.py)

@@ -28,6 +28,8 @@ var shield: float = 0.0
 var move_speed: float = 3.5
 var reward_mult: float = 1.0
 var dmg_mult: float = 1.0
+## The mode it was spawned for (scales HP and damage, Tuning.MODE_ENEMY_*); its summons share it.
+var mode: Enums.Mode = Enums.Mode.NORMAL
 var windup_mult: float = 1.0
 var target: Combatant
 ## "" for regular enemies, "mini_boss" or "boss" (also the drop table key).
@@ -76,7 +78,8 @@ var _plate: Label3D
 
 
 ## kind is a key in SliceContent.ENEMIES. seed 0 = random.
-func setup(p_kind: String, p_level: int, p_variant: Enums.Variant, seed_value: int = 0) -> void:
+func setup(p_kind: String, p_level: int, p_variant: Enums.Variant, seed_value: int = 0,
+		p_mode: Enums.Mode = Enums.Mode.NORMAL) -> void:
 	if seed_value != 0:
 		rng.seed = seed_value
 	else:
@@ -87,16 +90,17 @@ func setup(p_kind: String, p_level: int, p_variant: Enums.Variant, seed_value: i
 	element = d.element
 	level = p_level
 	variant = p_variant
+	mode = p_mode
 	team = 1
 	add_to_group("enemies")
 	var s := StatBlock.make(d.stats[0], d.stats[1], d.stats[2], d.stats[3], d.stats[4], d.stats[5], d.stats[6])
 	var g := StatBlock.make(d.growth[0], d.growth[1], d.growth[2], d.growth[3], d.growth[4], d.growth[5], d.growth[6])
 	var at := StatBlock.at_level(s, g, level)
 	var m := VariantRoller.mults(variant)
-	at.hp *= m.hp
+	at.hp *= m.hp * Difficulty.mode_hp_mult(mode)
 	at.defense *= m.def
 	at.spirit *= m.def
-	dmg_mult = m.dmg
+	dmg_mult = m.dmg * Difficulty.mode_dmg_mult(mode)
 	reward_mult = m.reward * d.get("reward", 1.0)
 	boss_rank = d.get("boss", "")
 	move_speed = d.speed
@@ -119,6 +123,8 @@ func setup(p_kind: String, p_level: int, p_variant: Enums.Variant, seed_value: i
 	if role == "ranged":
 		body_mesh.position.y += 0.9   # flyer: hovers above its shadow
 	scale = Vector3.ONE * Tuning.VARIANT_SIZE[variant]
+	# Where the model is wider than its capsule (a shell, wings), hits reach the model.
+	hit_size = float(d.hit) * scale.x if d.has("hit") else 0.0
 	_special_cd = rng.randf_range(profile.special_cd[0], profile.special_cd[1]) * 0.6
 	_attack_cd = rng.randf_range(0.8, 2.0)
 	_bolt_cd = rng.randf_range(0.8, 2.0)
@@ -209,7 +215,7 @@ func _volatile_blast() -> void:
 	t.landed.connect(func(center: Vector3, radius: float):
 		for p in tree.get_nodes_in_group("players"):
 			var pc := p as Combatant
-			if pc and not pc.is_dead() and AttackTelegraph.point_in_circle(pc.global_position, center, radius, 0.3):
+			if pc and not pc.is_dead() and AttackTelegraph.point_in_circle(pc.global_position, center, radius, pc.telegraph_margin()):
 				pc.receive(DamageCalc.roll(hit_rng,
 					DamageCalc.unblockable(raw, pc.stats.spirit, pc.stats.get_res(elem)), false)))
 
@@ -610,7 +616,7 @@ func _check_summon() -> void:
 	popup_text("Calls for help!", Color(1.0, 0.5, 0.5))
 	for i in EliteTraits.SUPER_SUMMON_COUNT:
 		var add := Enemy.new()
-		add.setup(kind, level, Enums.Variant.NORMAL, rng.randi() | 1)
+		add.setup(kind, level, Enums.Variant.NORMAL, rng.randi() | 1, mode)
 		for g in get_groups():
 			if String(g).begins_with("room_"):
 				add.add_to_group(g)
@@ -669,7 +675,7 @@ func _melee() -> void:
 	to.y = 0.0
 	animate(EnemyMoves.basic(kind, "strike", "strike"), 0.4)
 	Sfx.play("whoosh", global_position + Vector3(0, 1, 0), -13.0, 0.8 * size_pitch())
-	if to.length() <= _reach() + 0.5 and _facing_angle(to) < 70.0:
+	if to.length() <= _reach() + target.hit_radius() and _facing_angle(to) < 70.0:
 		_deal(target, DamageCalc.physical(0.0, stats.strength * dmg_mult, 0.0, 1.0,
 			target.stats.defense, target.stats.get_res(element)), true)
 	if _state == State.DAZED:   # parried
@@ -791,7 +797,7 @@ func _puff() -> void:
 	t.landed.connect(func(center: Vector3, radius: float):
 		if not is_inside_tree() or is_dead():
 			return
-		for pc in _players_where(func(p): return AttackTelegraph.point_in_circle(p.global_position, center, radius, 0.3)):
+		for pc in _players_where(func(p): return AttackTelegraph.point_in_circle(p.global_position, center, radius, p.telegraph_margin())):
 			_deal(pc, DamageCalc.spell(10.0, stats.wisdom * dmg_mult * 0.6, 0.0, pc.stats.spirit,
 				pc.stats.get_res(Enums.Element.WATER)), false)
 			var away: Vector3 = pc.global_position - center
@@ -865,7 +871,7 @@ func _travel_step(delta: float) -> void:
 	velocity.z = _travel.dir.z * _travel.speed
 	if _travel.radius > 0.0 and _travel.on_hit.is_valid():
 		for pc in _players_where(func(p): return Vector2(p.global_position.x - global_position.x,
-				p.global_position.z - global_position.z).length() <= _travel.radius):
+				p.global_position.z - global_position.z).length() <= _travel.radius + p.hit_radius() - 0.5):
 			if not (pc in _travel.hit):
 				_travel.hit.append(pc)
 				_travel.on_hit.call(pc)
@@ -933,7 +939,7 @@ func _on_slam_landed(center: Vector3, radius: float) -> void:
 		return
 	get_tree().call_group("camera_rig", "add_trauma", 0.35)
 	Sfx.play("hit_blunt", center, 0.0, 0.6)
-	for pc in _players_where(func(p): return AttackTelegraph.point_in_circle(p.global_position, center, radius, 0.3)):
+	for pc in _players_where(func(p): return AttackTelegraph.point_in_circle(p.global_position, center, radius, p.telegraph_margin())):
 		_deal(pc, DamageCalc.unblockable(stats.strength * dmg_mult * 1.8, pc.stats.spirit,
 			pc.stats.get_res(Enums.Element.GROUND)), false)
 
@@ -941,7 +947,7 @@ func _on_slam_landed(center: Vector3, radius: float) -> void:
 func _on_bulb_burst(center: Vector3, radius: float) -> void:
 	if not is_inside_tree() or is_dead():
 		return
-	for pc in _players_where(func(p): return AttackTelegraph.point_in_circle(p.global_position, center, radius, 0.3)):
+	for pc in _players_where(func(p): return AttackTelegraph.point_in_circle(p.global_position, center, radius, p.telegraph_margin())):
 		_deal(pc, DamageCalc.spell(30.0, stats.wisdom * dmg_mult, 0.0, pc.stats.spirit,
 			pc.stats.get_res(Enums.Element.WATER)), false)
 
