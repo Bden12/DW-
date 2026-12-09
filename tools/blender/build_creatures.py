@@ -755,6 +755,112 @@ def warcaller(c: Creature):
             c.sculpt(f"Arm{i}", "pennant", pn, 0.005, 400, max_cell=0.012)
 
 
+def siltmaw(c: Creature):
+    """Ground emerger: a banded sand-worm reared out of a soil collar, back plates, a spade-shaped
+    armoured head over a round toothed maw with a glowing throat, two short digging claws."""
+    b = Sculpt("main")   # body (hips at 0.45: the ground is at y = -0.45)
+    b.add(limb((0, -0.55, 0.04), (0, 0.66, -0.06), 0.38, 0.28))
+    b.add(blob((0, 0.12, 0.0), (0.39, 0.55, 0.37), (-8, 0, 0)), k=0.08)
+    b.paint(blob((0, 0.2, -0.24), (0.26, 0.66, 0.16), (-8, 0, 0)), "belly")
+    for y in (-0.22, 0.04, 0.3, 0.56):   # segment bands
+        b.paint(rbox((0, y, 0), (0.6, 0.026, 0.6), 0.0, (-8, 0, 0)), "dark")
+    for i, y in enumerate((0.62, 0.34, 0.06, -0.22)):   # back plates
+        b.add(blob((0, y, 0.31 + i * 0.012), (0.27 - i * 0.01, 0.12, 0.1), (-25, 0, 0)), "accent", k=0.03)
+    b.add(torus((0, -0.42, 0), 0.4, 0.15), "dark", k=0.08)                 # soil collar
+    for a in range(7):
+        ang = 2 * math.pi * a / 7 + 0.3
+        b.add(ball((math.cos(ang) * 0.55, -0.42, math.sin(ang) * 0.55), 0.11 + 0.03 * (a % 3)), "dark", k=0.06)
+    b.carve(rbox((0, -0.62, 0), (1.0, 0.15, 1.0), 0.0), k=0.01)
+    c.sculpt("Hips", "body", b, 0.008, 3600)
+
+    h = Sculpt("main")   # head
+    h.add(blob((0, 0.0, -0.14), (0.31, 0.21, 0.36)))
+    h.add(limb((0, -0.26, 0.06), (0, -0.06, -0.05), 0.26), k=0.08)               # neck into the body
+    h.add(blob((0, 0.16, -0.1), (0.38, 0.11, 0.42)), "accent", k=0.03)          # head plate
+    h.add(blob((0, 0.13, -0.44), (0.24, 0.05, 0.18)), "accent", k=0.05)          # spade nose
+    h.paint(rbox((0, 0.22, -0.15), (0.02, 0.06, 0.45), 0.0), "dark")            # plate ridge
+    h.carve(ball((0, -0.04, -0.47), 0.15), k=0.02, slot="dark")                  # round maw
+    h.add(torus((0, -0.04, -0.43), 0.16, 0.035, (90, 0, 0)), "dark", k=0.02)     # lips
+    for i in range(8):   # a ring of teeth pointing in
+        a = 2 * math.pi * i / 8
+        h.add(tip((math.cos(a) * 0.16, -0.04 + math.sin(a) * 0.15, -0.43),
+                  (math.cos(a) * 0.06, -0.04 + math.sin(a) * 0.05, -0.47), 0.03), "claw", k=0.005)
+    h.add(limb((0.17, -0.13, -0.38), (0.29, -0.3, -0.44), 0.04, 0.022), k=0.02, sym=True)  # barbels
+    h.carve(ball((0.25, 0.07, -0.3), 0.06), k=0.012, sym=True)
+    c.sculpt("Head", "head", h, 0.005, 3400)
+    c.balls("Head", "throat", [((0, -0.04, -0.36), (0.1, 0.09, 0.05), "glow")], segs=12)
+    c.eyes("Head", 0.05, (0.25, 0.07, -0.3), (0.8, 0.05, -1.0), lid=0.4, lid_slot="accent", iris=0.72, segs=12)
+
+    for i in range(2):   # digging claws
+        s = _side(c, f"Arm{i}")
+        a = Sculpt("main")
+        a.add(limb((0, 0, 0), (0.06 * s, -0.24, -0.1), 0.085, 0.07))
+        a.add(blob((0.1 * s, -0.3, -0.15), (0.12, 0.05, 0.11)), "accent", k=0.04)   # shovel paw
+        for k in (-1, 0, 1):
+            x = 0.1 * s + k * 0.06
+            a.add(tip((x, -0.31, -0.22), (x * 1.05, -0.36, -0.33), 0.03), "claw", k=0.006)
+        c.sculpt(f"Arm{i}", "claw", a, 0.006, 600)
+
+
+def reedlash(c: Creature):
+    """Water rooted plant: a reed clump on a root mound; a stalk carries a cattail seed head with
+    a thorny slit mouth and two eyes; two long thorned whip-reeds hang from it."""
+    r = Sculpt("main")   # root mound and stalk (hips at 0.25: the ground is at y = -0.25)
+    r.add(blob((0, -0.16, 0), (0.48, 0.2, 0.48)))
+    for i in range(6):   # roots gripping the mud
+        a = 2 * math.pi * i / 6 + 0.4
+        r.add(limb((math.cos(a) * 0.2, -0.12, math.sin(a) * 0.2), (math.cos(a) * 0.62, -0.25, math.sin(a) * 0.62), 0.08, 0.03), "dark", k=0.05)
+    r.paint(blob((0, -0.3, 0), (0.6, 0.12, 0.6)), "dark")
+    r.add(limb((0, -0.05, 0), (0, 1.02, 0), 0.15, 0.1), "belly", k=0.08)         # stalk
+    for y in (0.3, 0.66):   # nodes on the stalk
+        r.add(torus((0, y, 0), 0.13, 0.03), "dark", k=0.03)
+    r.carve(rbox((0, -0.4, 0), (1.0, 0.13, 1.0), 0.0), k=0.01)
+    c.sculpt("Hips", "root", r, 0.007, 2600)
+    c.balls("Hips", "beads", [((math.cos(a) * 0.4, -0.08, math.sin(a) * 0.4), (0.05, 0.05, 0.05), "glow")
+                              for a in (0.9, 2.6, 4.4)], segs=10)
+
+    rd = Sculpt("belly")   # reed blades round the stalk
+    for i in range(9):
+        a = 2 * math.pi * i / 9 + 0.3
+        top = 0.75 + 0.35 * ((i * 5) % 3) / 2
+        rd.add(limb((math.cos(a) * 0.22, -0.12, math.sin(a) * 0.22),
+                    (math.cos(a) * 0.44, top, math.sin(a) * 0.44), 0.035, 0.008), k=0.01)
+    c.sculpt("Hips", "reeds", rd, 0.005, 2000, max_cell=0.012)
+
+    h = Sculpt("main")   # the cattail seed head
+    h.add(blob((0, 0.3, 0), (0.2, 0.34, 0.2)))
+    for yaw in (0, 60, 120):   # seed rows down the head
+        h.paint(rbox((0, 0.36, 0), (0.024, 0.3, 0.3), 0.0, (0, yaw + 30, 0)), "dark")
+    h.add(limb((0, -0.08, 0), (0, 0.06, 0), 0.1), "main", k=0.05)
+    h.carve(rbox((0, 0.2, -0.19), (0.045, 0.14, 0.08), 0.015), k=0.012, slot="pupil")   # slit mouth
+    h.add(limb((0.055, 0.07, -0.18), (0.055, 0.33, -0.18), 0.022), "dark", k=0.012, sym=True)   # lips
+    for k in range(3):   # thorny teeth on both lips
+        y = 0.11 + k * 0.08
+        h.add(tip((0.06, y, -0.18), (0.01, y - 0.01, -0.2), 0.02), "claw", k=0.004, sym=True)
+    h.carve(ball((0.11, 0.42, -0.15), 0.06), k=0.01, sym=True)
+    h.add(tip((0, 0.58, 0), (0, 0.84, 0), 0.04), "claw", k=0.01)                 # spike on top
+    for i in range(6):   # the thorns it throws, bristling round the head
+        a = 2 * math.pi * i / 6 + 0.5
+        base = (math.cos(a) * 0.15, 0.48, math.sin(a) * 0.15)
+        h.add(tip(base, (math.cos(a) * 0.27, 0.56, math.sin(a) * 0.27), 0.025), "claw", k=0.005)
+    c.sculpt("Head", "head", h, 0.005, 1800)
+    c.balls("Head", "throat", [((0, 0.2, -0.13), (0.05, 0.11, 0.03), "glow")], segs=10)
+    c.eyes("Head", 0.058, (0.11, 0.42, -0.15), (0.5, 0.1, -1.0), lid=0.35, lid_slot="main", iris=0.72, segs=12)
+
+    for i in range(2):   # whip-reeds, curling at the tip, thorned
+        s = _side(c, f"Arm{i}")
+        w = Sculpt("main")   # out from the stalk, then drooping, then curling up at the tip
+        pts = [(0, 0, 0), (0.3 * s, -0.08, -0.02), (0.56 * s, -0.36, -0.06), (0.66 * s, -0.56, -0.1), (0.62 * s, -0.66, -0.2)]
+        rads = [0.06, 0.05, 0.038, 0.026, 0.014]
+        for k in range(4):
+            w.add(limb(pts[k], pts[k + 1], rads[k], rads[k + 1]), k=0.02)
+        for k in range(3):
+            a, b = np.array(pts[k + 1]), np.array(pts[k + 2])
+            at = tuple((a + b) * 0.5)
+            w.add(tip(at, (at[0] + 0.03 * s, at[1] + 0.06, at[2] - 0.06), 0.02), "claw", k=0.004)
+        c.sculpt(f"Arm{i}", "whip", w, 0.005, 700, max_cell=0.012)
+
+
 BUILDERS = {
     "cindrel": cindrel,
     "pyrefang": pyrefang,
@@ -768,6 +874,8 @@ BUILDERS = {
     "spire_leviathan": spire_leviathan,
     "spire_leviathan_coil": leviathan_coil,
     "warcaller": warcaller,
+    "siltmaw": siltmaw,
+    "reedlash": reedlash,
 }
 
 

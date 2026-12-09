@@ -99,7 +99,8 @@ func muster(tree: SceneTree, delta: float = 1.0) -> void:
 	var room := c.room_group()
 	for n in tree.get_nodes_in_group("enemies"):
 		var e := n as Enemy
-		if e == null or e == c or e.is_dead() or e.squad != null or e.boss_rank != "" or e.role == "commander":
+		if e == null or e == c or e.is_dead() or e.squad != null or e.boss_rank != "" or e.role == "commander" \
+				or e.profile.get("no_squad", false):   # burrowers and rooted plants can't follow orders
 			continue
 		if room != &"" and e.is_in_group(room) or room == &"" and e.room_group() == &"" \
 				and e.global_position.distance_to(c.global_position) <= MUSTER_RANGE:

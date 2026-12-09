@@ -492,6 +492,15 @@ const ENEMIES := {
 	"Warcaller":    {"role": "commander", "element": Enums.Element.GROUND,
 		"stats": [150, 40, 26, 55, 45, 30, 40], "growth": [18, 2, 2.4, 2.6, 2.0, 1.5, 0.7],
 		"color": Color(0.52, 0.44, 0.34), "speed": 3.3, "radius": 0.42, "height": 2.3, "reward": 2.0},
+	# Step 38 (GDD 17 F): the emerger travels under the ground as a ripple (it can't be hit
+	# there), bursts up under you, bites and sinks again; speed is its pace under the ground.
+	"Siltmaw":      {"role": "melee", "element": Enums.Element.GROUND,
+		"stats": [85, 0, 26, 45, 30, 10, 45], "growth": [12, 0, 2.4, 2.2, 1.5, 0.5, 0.8],
+		"color": Color(0.7, 0.58, 0.4), "speed": 5.0, "radius": 0.55, "hit": 0.65, "height": 1.7},
+	# A rooted reed clump: it never moves, lashes a cone in front and throws thorn fans.
+	"Reedlash":     {"role": "ranged", "element": Enums.Element.WATER,
+		"stats": [75, 20, 22, 40, 35, 15, 30], "growth": [11, 1, 2.2, 2.0, 1.6, 1.0, 0.6],
+		"color": Color(0.45, 0.55, 0.28), "speed": 0.0, "radius": 0.5, "height": 1.9},
 }
 
 ## Mini-boss and boss of the Drowned Spire (GDD 08/09). "reward" stacks on the variant reward.

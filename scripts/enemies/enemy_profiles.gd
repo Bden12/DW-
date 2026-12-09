@@ -18,6 +18,8 @@ extends RefCounted
 ##   caster    roots itself at mid range, shuffles back if you close in, puffs you away up close
 ##   orbit     flies circles round you at range, reversing now and then, and dives through
 ##   support   hides behind its allies from you, blinks away when you reach it
+##   burrow    under the ground as a ripple, surfaces under you, bites, sinks again (Siltmaw)
+##   rooted    never moves, turns slowly; thorns and a lash, all in front (Reedlash)
 ##   command   a commander (GDD 17 C): keeps behind its squad's middle, gives orders (Squad),
 ##             plants banners and throws sigils; steps in to fight when you reach it
 ## Attacks: the basic attack and the special, each with its wind-up (the readable tell), its
@@ -95,6 +97,30 @@ const DATA := {
 		# The horn calls one reinforcement wave that emerges (GDD 17 D): diggers burrow up
 		# round the squad.
 		"horn_call": [{"kind": "Gristlehop", "count": 2, "style": "burrow"}]},
+	# Step 38 (GDD 17 F). The emerger: under the ground it is a ripple that can't be hit
+	# (under_speed m/s), circling at `ring` until its special is ready, then it runs in under you
+	# and surfaces (a red circle, surface_radius, filling for its tell: it bursts up, hits and
+	# shoves whoever is still on it, then climbs out for burst_punish s). Up top it stays put
+	# and bites (a bite and a lunging snap) at whoever is in reach; after the string, or
+	# surface_time s with nobody to bite, it sinks again (sink_time s: it can still be hit).
+	# It feels the ground shake (hearing, all round). Burrowers and rooted kinds join no squad.
+	"Siltmaw": {"pattern": "burrow", "sight": 8.0, "cone": 360.0, "hearing": 9.0, "notice": 0.4,
+		"leash": 18.0, "turn": 7.0, "ring": 4.5, "no_squad": true,
+		"reach": 1.9, "windup": 0.55, "recover": 1.0,
+		"string": ["sm_bite", "sm_snap"], "string_time": [0.4, 0.5], "string_mult": [0.8, 1.15],
+		"string_reach": [0.0, 0.5], "string_arc": [60.0, 40.0],
+		"special": "surface", "special_range": [0.0, 2.6], "special_cd": [1.2, 2.2], "tell": 1.0,
+		"under_speed": 5.0, "surface_radius": 1.3, "surface_time": 3.0, "sink_time": 0.75,
+		"burst_punish": 0.6},
+	# The rooted plant: it never moves and turns slowly (go round it: everything it does is in
+	# front). A thorn fan (thorns shots, thorn_spread degrees apart, so there are gaps to stand
+	# in) at whoever is in its front thorn_arc; up close, a lash sweeps a cone (lash_radius,
+	# lash_angle) in front of it.
+	"Reedlash": {"pattern": "rooted", "sight": 11.0, "cone": 200.0, "hearing": 6.0, "notice": 0.5,
+		"leash": 0.0, "turn": 1.0, "rooted": true, "no_squad": true,
+		"bolt_cd": 2.6, "thorns": 3, "thorn_spread": 16.0, "thorn_arc": 70.0, "thorn_time": 0.7,
+		"special": "lash", "special_range": [0.0, 4.2], "special_cd": [3.5, 5.0], "tell": 0.85,
+		"lash_radius": 4.2, "lash_angle": 110.0, "recover": 0.9},
 	"Sluiceguard": {"pattern": "brute", "sight": 10.0, "cone": 140.0, "hearing": 8.0, "notice": 0.5,
 		"leash": 0.0, "turn": 3.0, "ring": 4.0,
 		"reach": 2.4, "windup": 0.6, "recover": 0.8,

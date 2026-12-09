@@ -191,6 +191,51 @@ const KEYS := {
 		[0.35, {"off": -1.75, "off_yaw": -0.9, "head": -0.45, "lean": -0.3, "rise": 0.08, "sq": 0.14, "arm": 0.3}, "io"],
 		[1.0, {"off": -1.8, "off_yaw": -0.95, "head": -0.5, "lean": -0.34, "rise": 0.1, "sq": 0.17, "arm": 0.35}, "io"]],
 
+	# --- Siltmaw (step 38): a worm out of its hole. It rears back with its maw open (the held
+	# tell), lunges down in a bite, then a deeper, twisting snap further out; its long recovery
+	# is the punish (the body barely leans: its soil collar stays on the ground; the head does the
+	# work). It bursts up out of the ground (its emerge) and gulps and sinks back down.
+	"sm_gape": [
+		[0.35, {"lean": -0.144, "head": -0.45, "sq": 0.12, "rise": 0.05, "arm": -0.7, "off": -0.7}, "io"],
+		[1.0, {"lean": -0.162, "head": -0.5, "sq": 0.14, "rise": 0.06, "arm": -0.8, "off": -0.8}, "io"]],
+	"sm_bite": [
+		[0.25, {"lean": 0.248, "lunge": 0.21, "head": 0.525, "sq": 0.12, "arm": 0.3, "off": 0.3}, "out"],
+		[0.55, {"lean": 0.203, "lunge": 0.18, "head": 0.375, "sq": 0.04, "arm": 0.2, "off": 0.2}, "out"],
+		[1.0, {"lean": -0.068, "head": -0.2, "sq": 0.06, "arm": -0.4, "off": -0.4}, "io"]],
+	"sm_snap": [
+		[0.2, {"lean": -0.113, "head": -0.4, "sq": 0.16, "twist": -0.25, "arm": -0.9, "off": -0.9}, "in"],
+		[0.45, {"lean": 0.36, "lunge": 0.3, "head": 0.75, "sq": -0.08, "twist": 0.3, "roll": 0.12, "arm": 0.5, "off": 0.5}, "out"],
+		[0.7, {"lean": 0.315, "lunge": 0.275, "head": 0.675, "sq": -0.12, "twist": 0.25, "roll": 0.1}, "out"],
+		[1.0, {}, "io"]],
+	"sm_burst": [
+		[0.25, {"sq": 0.3, "rise": 0.15, "lean": -0.135, "head": -0.55, "arm": -1.6, "off": -1.6}, "out"],
+		[0.6, {"sq": -0.12, "lean": 0.068, "head": 0.225, "arm": -0.5, "off": -0.5}, "io"],
+		[0.82, {"sq": 0.04, "roll": 0.1, "head": -0.05}, "io"],
+		[1.0, {}, "io"]],
+	"sm_sink": [
+		[0.3, {"sq": 0.12, "rise": 0.05, "lean": -0.068, "head": -0.3, "arm": -0.5, "off": -0.5}, "io"],
+		[1.0, {"sq": -0.3, "lean": 0.158, "head": 0.675, "arm": 0.7, "off": 0.7}, "in"]],
+
+	# --- Reedlash (step 38): a rooted reed clump. Its lash draws both whips back and twists
+	# away (the tell, inside the action so the sweep lands at the cone's end), then sweeps them
+	# across the front; its seed head rears back and flings a fan of thorns; it sprouts up out of
+	# the reeds (its emerge).
+	"rl_lash": [
+		[0.25, {"twist": -0.5, "arm": 0.8, "off": 0.8, "lean": -0.099, "head": -0.2, "sq": 0.1}, "io"],
+		[0.62, {"twist": -0.58, "arm": 0.95, "off": 0.95, "lean": -0.117, "head": -0.25, "sq": 0.12}, "io"],
+		[0.7, {"twist": 0.5, "arm": -1.8, "off": -1.8, "arm_yaw": 0.8, "off_yaw": 0.8, "lean": 0.158, "sq": -0.1, "head": 0.3}, "out"],
+		[0.85, {"twist": 0.6, "arm": -1.5, "off": -1.5, "arm_yaw": 1.0, "off_yaw": 1.0, "lean": 0.126, "head": 0.225}, "out"],
+		[1.0, {}, "io"]],
+	"rl_throw": [
+		[0.45, {"head": -0.55, "lean": -0.113, "sq": 0.12, "arm": 0.4, "off": 0.4}, "io"],
+		[0.55, {"head": 0.675, "lean": 0.113, "sq": -0.1, "lunge": 0.04, "arm": -0.6, "off": -0.6}, "out"],
+		[1.0, {}, "io"]],
+	"rl_sprout": [
+		[0.3, {"sq": -0.3, "rise": -0.1, "head": 0.45, "arm": 0.6, "off": 0.6}, "in"],
+		[0.65, {"sq": 0.22, "rise": 0.05, "head": -0.25, "arm": -1.3, "off": -1.3}, "out"],
+		[0.85, {"sq": -0.05, "roll": 0.08}, "io"],
+		[1.0, {}, "io"]],
+
 	# --- Spire Leviathan: the tail sweep is a whole-body heave from one side to the other.
 	"lev_sweep": [
 		[0.35, {"twist": -0.9, "lean": -0.2, "sq": -0.1, "head": -0.3, "roll": -0.15}, "io"],
@@ -201,9 +246,10 @@ const KEYS := {
 
 const CONTACT := {"gh_bite": 0.25, "gh_bite2": 0.22, "rc_stomp": 0.72, "gh_leap": 0.85, "rc_jab": 0.2, "mb_spit": 0.5, "mb_puff": 0.8,
 	"mb_plant": 0.6, "sw_spit": 0.45, "hx_bolt": 0.5, "hx_ward": 0.85, "lev_sweep": 0.55,
-	"wc_sweep": 0.3, "wc_sweep2": 0.3, "wc_thrust": 0.35, "wc_throw": 0.55}
+	"wc_sweep": 0.3, "wc_sweep2": 0.3, "wc_thrust": 0.35, "wc_throw": 0.55,
+	"sm_bite": 0.25, "sm_snap": 0.45, "rl_lash": 0.7, "rl_throw": 0.55}
 
-const HOLDS := ["gh_coil", "rc_lower", "rc_curl", "sw_rear", "mb_root", "hx_tether", "sg_shield", "sg_brace", "wc_ready", "wc_order", "wc_horn"]
+const HOLDS := ["gh_coil", "rc_lower", "rc_curl", "sw_rear", "mb_root", "hx_tether", "sg_shield", "sg_brace", "wc_ready", "wc_order", "wc_horn", "sm_gape"]
 
 ## Each kind's basic wind-up (held) and blow, and its ranged shot.
 const BASIC := {
@@ -214,6 +260,8 @@ const BASIC := {
 	"Hexlantern": {"shot": "hx_bolt"},
 	"Sluiceguard": {"windup": "windup", "strike": "strike"},
 	"Warcaller": {"windup": "wc_ready", "strike": "wc_sweep"},
+	"Siltmaw": {"windup": "sm_gape", "strike": "sm_bite", "emerge": "sm_burst"},
+	"Reedlash": {"shot": "rl_throw", "emerge": "rl_sprout"},
 }
 
 

@@ -436,11 +436,54 @@ it** and **2–3 returning** from earlier regions in the region's affinity colou
 | Stormwing (built) | ranged flyer | Thunder | cross-dive | drop-in |
 | Hexlantern (built) | support | Dark | ward, tether | with packs |
 | **Warcaller** | commander | Ground | banner, Torpor sigil, orders | leads warbands |
-| **Siltmaw** | emerger | Ground | travels under the sand as a moving ripple, bursts up under you, bites, sinks again | burrow |
+| **Siltmaw** (built) | emerger | Ground | travels under the sand as a moving ripple, bursts up under you, bites, sinks again | burrow |
 | **Brinecrab Sentinel** | brute / guard | Water | big front claw guards from the front (blocks your blows like you do), slams and opens up; hit it from the side or parry its slam | patrols, guards doors |
 | **Gullrake** | swarm flyer | Neutral | flocks of 5–7 weak divers that peel off one at a time | drop-in, swarm-out from cliff nests |
 | **Tidepot** | mimic | Water | a barnacled urn in branches and nooks; unfolds, sprays a water jet line | unfold |
-| **Reedlash** | ranged plant | Water | rooted reed clump in the marsh that lashes in a cone and throws thorns; can't move, so you go round | burrow (sprouts from the reeds) |
+| **Reedlash** (built) | ranged plant | Water | rooted reed clump in the marsh that lashes in a cone and throws thorns; can't move, so you go round | burrow (sprouts from the reeds) |
+
+### As built (step 38)
+![Siltmaw and Reedlash](../art/sheets/siltmaw.png)
+
+*The Siltmaw's model sheet (front, 3/4, side, back, game camera, silhouette); the Reedlash's is
+[`sheets/reedlash.png`](../art/sheets/reedlash.png).*
+
+- **Siltmaw** (emerger, Ground; pattern `burrow`). **Under the ground** it is a ripple: three
+  mounds of earth running over it, the body hidden, no collision layer (it passes under you) and
+  out of reach (`hit_radius()` is far below zero, so no blow, shot or blast measures it in range).
+  It runs at you at 5 m/s, then circles at 4.5 m while its special cools down (1.2–2.2 s). Within
+  2.6 m, with a special token free, it **surfaces**: a red circle (1.3 m) where you stand fills for
+  1.0 s while the ripple runs in under it (`_begin_travel`), then it bursts up: whoever is still on
+  the circle takes 1.5× its strength (unblockable, Ground) and is shoved aside; its affinity's field
+  is left there. It climbs out (`emerge("burrow")`, its own `sm_burst`) for 0.6 s: the punish.
+  **Up top** it stays where it came up and turns to you; in reach (1.9 m) it rears back with its maw
+  open (`sm_gape`, held 0.55 s) and bites → snaps (`sm_bite` 0.8×, then `sm_snap` 1.15× reaching
+  0.5 m further), then a 1.0 s recovery. After the string, or 3 s up top with nobody to bite, it
+  gulps and **sinks** (`sm_sink`, 0.75 s: it can still be hit; a stun or parry mid-sink keeps it
+  up). It feels the ground (hearing 9 m all round). Comes out of the world by `burrow`.
+- **Reedlash** (rooted ranged plant, Water; pattern `rooted`). It never moves (`_move_dir` does
+  nothing, no leash) and turns slowly (turn 1.0: a tenth of the way round in 0.1 s), and
+  everything it does is in front, so the answer is to go round it. A **thorn fan** every 2.6 s at
+  whoever is in its front 70°: three thorns 16° apart (`thorn_dirs`; at 8 m that leaves more than a
+  body's width between them), 0.7× strength each, blockable, flung from its seed head on
+  `rl_throw`'s contact frame. Within 4.2 m in front, the **lash**: a red cone (4.2 m, 110°) fills
+  for 0.85 s while it draws both whip-reeds back, then sweeps them across (`rl_lash`, contact at
+  the cone's end): 1.5× strength, unblockable, and you're thrown back out of the cone; then a
+  0.9 s recovery. A ranged kind that isn't a flyer no longer hovers (`Enemy._flyer`). It sprouts
+  (`rl_sprout`) when it emerges.
+- **Squads:** both carry `no_squad` (they can't follow orders), so a commander never musters them.
+- **Models** (Blender, `build_creatures.py`): Siltmaw 13.0k triangles (a banded worm in a soil
+  collar, back plates, a spade-shaped head plate over a round maw with a ring of teeth and a
+  glowing throat, digging claws; collision 0.55, hit 0.65); Reedlash 11.8k (root mound, reed
+  blades, a stalk with a cattail seed head: slit mouth with thorny lips, thorns all round, two
+  arcing thorned whips). Neither has legs (`waddle`); the soil collar and root mound are part of the
+  body, so their moves keep the body lean small and put the motion in the head and arms.
+- **Saltmere:** the burrow ambush event is now two Siltmaws and a Gristlehop; the marsh pack is two
+  Reedlashes and a Mirebulb (rooted kinds stand 2.6 m out from the pack's middle, facing away from
+  it, so between them they cover every side). The full recipes (the kill zone with mire, the
+  treasure trap) wait for step 41.
+- Filmstrips: [`enemy_siltmaw.png`](../art/anim/enemy_siltmaw.png),
+  [`enemy_reedlash.png`](../art/anim/enemy_reedlash.png). Tests: `tests/unit/test_step38.gd`.
 
 ### Region 2: a swamp (Dark, Venom), the next dungeon in the backlog
 Sketch only; it's designed in full with the dungeon. Returning: **Mirebulb** and **Hexlantern**,
@@ -489,7 +532,7 @@ phase 1 numbering.
 | **35** ✓ | **The commander** (C), built ([above](#as-built-step-35)): Warcaller model, moves, banner and sigils, orders, squad logic, Broken state; one warband in the field and one in the Spire | The biggest change to how fights feel; needs fields and statuses | creature-model, creature-animation, enemy-kind, sfx |
 | **36** ✓ | **Emergence** (D), built ([above](#as-built-step-36)): `SpawnStyle` (burrow, rise, hatch, unfold, swarm-out), trip-zone marker, burrow ambush field event, mid-fight reinforcements, the Warcaller's horn | New enemies in step 38 depend on it; the commander's horn uses it | enemy-kind, field-area, dungeon |
 | **37** ✓ | **Attack-pattern pass** (E), built ([above](#as-built-step-37)) on the existing five: strings, one new move each, pack combos | Makes the existing cast interesting before adding more; the new kinds are built to the same standard | enemy-kind, creature-animation |
-| **38** | **Siltmaw** and **Reedlash** (burrow and rooted plant) | Show off emergence | creature-model, enemy-kind |
+| **38** ✓ | **Siltmaw** and **Reedlash** (burrow and rooted plant), built ([above](#as-built-step-38)) | Show off emergence | creature-model, enemy-kind |
 | **39** | **Brinecrab Sentinel** and **Gullrake** (guard brute and swarm) | Fill the brute and swarm roles; swarms stress performance, so check the frame rate | creature-model, enemy-kind |
 | **40** | **Tidepot** (mimic) | Small; rewards attention in secrets and branches | creature-model, enemy-kind, dungeon |
 | **41** | **Encounter recipes** (G) and a rebalance of Saltmere and the Spire with the full 11-kind cast; bot route and smoke run updated | Turns the parts into fights; ends region 1 | field-area, dungeon, verify-and-ship |

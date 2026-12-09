@@ -107,6 +107,17 @@ var _feinted := false             # a lone Stormwing on Hard feints only its fir
 var wall_probe: Callable
 ## Rolls that have ricocheted off a wall (the bot run reports it).
 static var ricochets := 0
+## Step 38: the Siltmaw under the ground (a ripple: no hits reach it, it passes under you).
+var buried := false
+var _surface_t := 0.0             # how long it has been up (it sinks after surface_time)
+var _sink_after := false          # its bite string is over: it sinks when it can
+var _ripple: Node3D               # mounds of earth running along over it while it's buried
+var _hidden: Array[Node3D] = []   # what burying hid (shown again when it surfaces)
+var _layer := 1                   # its collision layer while it's up
+var _sink_tw: Tween
+var _model_rest := Vector3.INF    # the model's resting place (a sink moves it down)
+## Surfacings (the bot run reports them).
+static var surfacings := 0
 
 
 ## kind is a key in SliceContent.ENEMIES. seed 0 = random.
@@ -162,7 +173,7 @@ func setup(p_kind: String, p_level: int, p_variant: Enums.Variant, seed_value: i
 		var mdl := ModelLibrary.build(model_id, col, element)
 		Affinity.dress_model(affinity, mdl)
 		attach_model(mdl, tall)
-	if role == "ranged":
+	if _flyer():
 		body_mesh.position.y += 0.9   # flyer: hovers above its shadow
 	scale = Vector3.ONE * Tuning.VARIANT_SIZE[variant]
 	# Where the model is wider than its capsule (a shell, wings), hits reach the model.
@@ -175,6 +186,11 @@ func setup(p_kind: String, p_level: int, p_variant: Enums.Variant, seed_value: i
 		squad = Squad.new(self)
 		_banner_cd = 2.0
 	_build_markers()
+
+
+## A flyer hovers above its shadow (a ranged kind that circles you in the air, not a rooted plant).
+func _flyer() -> bool:
+	return role == "ranged" and profile.get("pattern", "") == "orbit"
 
 
 func has_trait(t: EliteTraits.Trait) -> bool:
@@ -206,7 +222,7 @@ func _build_markers() -> void:
 		_plate.pixel_size = 0.0062   # same modest size as place names (GDD 16)
 		_plate.alpha_cut = Label3D.ALPHA_CUT_DISCARD
 		_plate.position.y = maxf(2.6, float(SliceContent.enemy_data(kind).get("height", 0.0)) + 0.9) \
-			+ (0.9 if role == "ranged" else 0.0)
+			+ (0.9 if _flyer() else 0.0)
 		add_child(_plate)
 		_plate.scale = Vector3.ONE / scale.x   # constant on-screen size
 		_plate.modulate = VARIANT_COLORS[variant].lightened(0.35) if variant >= Enums.Variant.ELITE \
@@ -602,6 +618,8 @@ func _pattern(to: Vector3, dist: float, delta: float) -> void:
 		"orbit": _pattern_orbit(to, dist, delta)
 		"support": _pattern_support(to, dist, delta)
 		"command": _pattern_command(to, dist, delta)
+		"burrow": _pattern_burrow(to, dist, delta)
+		"rooted": _pattern_rooted(to, dist, delta)
 
 
 ## How close it has to be to start a blow (bigger variants reach further).
@@ -916,6 +934,9 @@ func _on_jolt(seconds: float) -> void:
 
 
 func _move_dir(dir: Vector3, mult: float) -> void:
+	if profile.get("rooted", false) or (profile.get("pattern", "") == "burrow" and not buried):
+		_stop()   # a plant never moves; a burrower only moves under the ground
+		return
 	velocity.x = dir.x * _speed() * mult
 	velocity.z = dir.z * _speed() * mult
 
@@ -961,6 +982,10 @@ func _special_ready(to: Vector3) -> bool:
 		return _facing_angle(to) < 25.0
 	if profile.special == "ward":
 		return not _ally_positions().is_empty() or hp < max_hp
+	if profile.special == "surface":
+		return buried
+	if profile.special == "lash":
+		return _facing_angle(to) < float(profile.lash_angle) * 0.5
 	return true
 
 
@@ -1038,6 +1063,9 @@ func _melee() -> void:
 func _try_bolt(dist: float) -> void:
 	if _bolt_cd > 0.0 or dist > 13.0 or not _clear_line(target):
 		return
+	if profile.has("thorns"):
+		_thorns(dist)
+		return
 	if not _token("ranged"):
 		return
 	_bolt_cd = float(profile.bolt_cd) * _recover_mult()
@@ -1091,6 +1119,8 @@ func _start_special() -> void:
 			else:
 				_ward(tell)
 		"command": _command_special(tell)
+		"surface": _surface(tell)
+		"lash": _lash(tell)
 		_:
 			_timer = 0.5
 
@@ -1554,8 +1584,13 @@ func emerge(how: String, seconds: float) -> void:
 	_stop()
 	_attack_cd = maxf(_attack_cd, seconds + 0.3)
 	_special_cd = maxf(_special_cd, seconds + 1.0)
-	animate("emerge", seconds)
+	if buried:
+		_set_buried(false)
+	_surface_t = 0.0
+	_sink_after = false
+	animate(EnemyMoves.basic(kind, "emerge", "emerge"), seconds)
 	var n: Node3D = model if model else body_mesh
+	_settle_model()
 	if n == null or not is_inside_tree():
 		return
 	var rest := n.position
@@ -1589,6 +1624,7 @@ func stun(seconds: float, say: String = "Stunned!") -> void:
 	if is_dead():
 		return
 	_stun_guard = seconds + Tuning.STUN_GUARD
+	_settle_model()   # a sink cut short: it stays up
 	_string.clear()
 	_blow_gen += 1
 	_queued = Callable()
@@ -1660,6 +1696,251 @@ func _on_ward_landed(center: Vector3, radius: float) -> void:
 			ally.popup_text("Warded", Color(0.6, 0.6, 1.0))
 
 
+# --- Burrowers and rooted plants (step 38, GDD 17 F) --------------------------------------
+
+## Under the ground nothing reaches it: no blow, shot or blast (they all measure from here).
+func hit_radius() -> float:
+	return -1000.0 if buried else super()
+
+
+## Siltmaw. Under the ground: a ripple that runs at you, then circles at `ring` while its special
+## (surfacing under you) waits. Up top: it stays where it came up, turns to you and bites whoever
+## is in reach (its string), then sinks; with nobody to bite it sinks after surface_time.
+func _pattern_burrow(to: Vector3, dist: float, delta: float) -> void:
+	if buried:
+		_ripple_step(delta)
+		face(to, delta, _turn())
+		var mult := float(profile.under_speed) / maxf(move_speed, 0.1)
+		if _special_cd > 0.0 or dist < _special_range():
+			_circle(to, dist, float(profile.ring), mult)
+		else:
+			_move_dir(to.normalized(), mult)
+		return
+	_stop()
+	face(to, delta, _turn())
+	_surface_t += delta
+	if _sink_after or _surface_t > float(profile.surface_time):
+		_sink()
+		return
+	if dist < _reach() and _facing_angle(to) < 45.0 and _token("melee"):
+		_surface_t = 0.0
+		_begin_windup()
+
+
+## Surfacing: a red circle where you stand fills for the tell while the ripple runs in under it;
+## then it bursts up: whoever is still on the circle is hit and shoved aside, and it climbs out
+## (burst_punish s it can be hit and can't act).
+func _surface(tell: float) -> void:
+	var spot := target.global_position
+	spot.y = global_position.y
+	var r := float(profile.surface_radius) * scale.x
+	AttackTelegraph.circle(get_parent(), spot, r, tell)
+	Sfx.play("burrow_rumble", spot, -2.0, 1.1)
+	_queued = func(): _burst_up(spot, r)
+	var to := spot - global_position
+	to.y = 0.0
+	var run := tell * 0.75
+	if to.length() > 0.2:
+		_begin_travel(to.normalized(), to.length(), to.length() / run, "", 0.0, Callable(), State.SPECIAL, tell - run)
+	else:
+		_timer = tell
+
+
+func _burst_up(spot: Vector3, r: float) -> void:
+	if not is_inside_tree() or is_dead():
+		return
+	surfacings += 1
+	Sfx.play("burrow_burst", global_position)
+	ImpactFx.burst(get_parent(), global_position + Vector3(0, 0.2, 0), Vector3.UP, SpawnStyle.EARTH.lightened(0.2), 10)
+	get_tree().call_group("camera_rig", "add_trauma", 0.25)
+	for pc in _players_where(func(p): return AttackTelegraph.point_in_circle(p.global_position, spot, r, p.telegraph_margin())):
+		_deal(pc, DamageCalc.unblockable(stats.strength * dmg_mult * 1.5, pc.stats.spirit,
+			pc.stats.get_res(_elem(Enums.Element.GROUND))), false)
+		var away: Vector3 = pc.global_position - global_position
+		away.y = 0.0
+		if pc.has_method("shove"):
+			pc.shove((away.normalized() if away.length() > 0.05 else forward()) * SpawnStyle.BUMP_SPEED)
+	_affinity_field(spot)
+	emerge("burrow", float(profile.burst_punish) * _recover_mult())
+
+
+## Back under the ground: a gulp and it sinks (sink_time s, and it can be hit all the while).
+func _sink() -> void:
+	_state = State.SPECIAL
+	EnemyProfiles.drop_token(self, "melee")
+	var t := float(profile.sink_time)
+	_timer = t
+	animate("sm_sink", t)
+	Sfx.play("burrow_rumble", global_position, -8.0, 1.3)
+	var n: Node3D = model if model else body_mesh
+	if n and is_inside_tree():
+		_settle_model()
+		_model_rest = n.position
+		_sink_tw = create_tween()
+		_sink_tw.tween_property(n, "position:y", n.position.y - body_top, t).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_queued = func():
+		_set_buried(true)
+		_special_cd = rng.randf_range(profile.special_cd[0], profile.special_cd[1])
+		_state = State.MOVE
+
+
+## Puts the model back where it rests (a sink tween stopped, or before it comes up again).
+func _settle_model() -> void:
+	if _sink_tw and _sink_tw.is_valid():
+		_sink_tw.kill()
+	_sink_tw = null
+	var n: Node3D = model if model else body_mesh
+	if n and _model_rest != Vector3.INF:
+		n.position = _model_rest
+
+
+## Under the ground (true): hidden but for the ripple, out of reach (hit_radius) and passing
+## under everyone (no collision layer, players excepted). Up again (false): all undone.
+func _set_buried(on: bool) -> void:
+	if on == buried:
+		return
+	buried = on
+	if on:
+		_layer = collision_layer
+		collision_layer = 0
+		_hidden.clear()
+		for c in get_children():
+			if c is Node3D and c != _ripple and not c is CollisionShape3D and (c as Node3D).visible:
+				(c as Node3D).visible = false
+				_hidden.append(c)
+		_settle_model()
+		if is_inside_tree():
+			for p in get_tree().get_nodes_in_group("players"):
+				if p is PhysicsBody3D:
+					add_collision_exception_with(p)
+		_show_ripple(true)
+		EnemyProfiles.drop_token(self, "melee")
+	else:
+		collision_layer = _layer
+		for c in _hidden:
+			if is_instance_valid(c):
+				c.visible = true
+		_hidden.clear()
+		if is_inside_tree():
+			for p in get_tree().get_nodes_in_group("players"):
+				if p is PhysicsBody3D:
+					remove_collision_exception_with(p)
+		_show_ripple(false)
+
+
+## The ripple: three mounds of earth over it, the first the biggest, trailing behind as it runs.
+func _show_ripple(on: bool) -> void:
+	if _ripple == null:
+		if not on:
+			return
+		_ripple = Node3D.new()
+		_ripple.name = "Ripple"
+		add_child(_ripple)
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = SpawnStyle.EARTH
+		mat.roughness = 0.95
+		for i in 3:
+			var m := MeshInstance3D.new()
+			var sm := SphereMesh.new()
+			sm.radius = 0.34 - i * 0.07
+			sm.height = 0.26 - i * 0.05
+			sm.radial_segments = 12
+			sm.rings = 6
+			m.mesh = sm
+			m.material_override = mat
+			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			_ripple.add_child(m)
+	_ripple.visible = on
+
+
+func _ripple_step(_delta: float) -> void:
+	if _ripple == null:
+		return
+	var t := Time.get_ticks_msec() * 0.001
+	var v := Vector3(velocity.x, 0, velocity.z)
+	var back := global_transform.basis.inverse() * (-v.normalized() if v.length() > 0.2 else Vector3(0, 0, 1))
+	back.y = 0.0
+	for i in _ripple.get_child_count():
+		var m := _ripple.get_child(i) as Node3D
+		m.position = back * (i * 0.5) + Vector3(0, 0.02 + 0.06 * absf(sin(t * 12.0 + i * 1.3)), 0)
+
+
+## Reedlash. Rooted: it never moves, only turns (slowly) to face you; it lashes whoever is close
+## in front (its special) and throws thorn fans at whoever is in its front arc.
+func _pattern_rooted(to: Vector3, dist: float, delta: float) -> void:
+	_stop()
+	face(to, delta, _turn())
+	_try_bolt(dist)
+
+
+## A fan of thorns (shaped volley): `thorns` shots thorn_spread degrees apart, aimed where you
+## are, so the gaps between them are places to stand. Only at whoever is in its front arc.
+func _thorns(_dist: float) -> void:
+	var to := target.global_position - global_position
+	to.y = 0.0
+	if _facing_angle(to) > float(profile.thorn_arc) * 0.5 or not _token("ranged"):
+		return
+	_bolt_cd = float(profile.bolt_cd) * _recover_mult()
+	var len := float(profile.thorn_time) * _tell_mult()
+	animate("rl_throw", len)
+	var aim := to.normalized()
+	var gen := _blow_gen
+	var fire := func():
+		EnemyProfiles.drop_token(self, "ranged")
+		if gen != _blow_gen or not is_inside_tree() or is_dead():
+			return
+		for dir in thorn_dirs(aim):
+			var p := Projectile.fire(get_parent(), global_position + Vector3(0, 1.5, 0) + dir * 0.4, dir, 15.0, 14.0,
+				func(t: Combatant): _deal(t, DamageCalc.physical(0.0, stats.strength * dmg_mult * 0.7, 0.0, 1.0,
+					t.stats.defense, t.stats.get_res(_elem(Enums.Element.WATER))), true),
+				Color(0.75, 0.82, 0.45), false, 0.14)
+			p.target_group = &"players"
+		Sfx.play("whoosh", global_position + Vector3(0, 1.5, 0), -10.0, 1.4)
+	var delay := CreatureModel.contact_time("rl_throw", len)
+	if is_inside_tree() and delay > 0.0:
+		get_tree().create_timer(delay, false).timeout.connect(fire)
+	else:
+		fire.call()
+
+
+## The fan's directions round `aim` (flat), thorn_spread degrees apart.
+func thorn_dirs(aim: Vector3) -> Array:
+	var out := []
+	var n := int(profile.get("thorns", 1))
+	var step := deg_to_rad(float(profile.get("thorn_spread", 0.0)))
+	for i in n:
+		out.append(aim.rotated(Vector3.UP, (i - (n - 1) * 0.5) * step).normalized())
+	return out
+
+
+## The lash: both whips drawn back (the tell, a red cone in front filling), then swept across it.
+## Whoever is still in the cone is hit and thrown back out of it. Then a long recovery.
+func _lash(tell: float) -> void:
+	var dir := forward()
+	dir.y = 0.0
+	dir = dir.normalized()
+	var r := float(profile.lash_radius) * scale.x
+	var ang := float(profile.lash_angle)
+	animate("rl_lash", tell / EnemyMoves.CONTACT["rl_lash"])
+	_timer = tell
+	var t := AttackTelegraph.cone(get_parent(), global_position, dir, r, ang, tell)
+	t.landed.connect(func(apex: Vector3, radius: float):
+		if not is_inside_tree() or is_dead() or _state == State.DAZED:
+			return
+		Sfx.play("whoosh", apex + Vector3(0, 1.0, 0), -4.0, 0.7)
+		for pc in _players_where(func(p): return AttackTelegraph.point_in_cone(p.global_position, apex, dir, radius, ang, p.telegraph_margin())):
+			_deal(pc, DamageCalc.unblockable(stats.strength * dmg_mult * 1.5, pc.stats.spirit,
+				pc.stats.get_res(_elem(Enums.Element.WATER))), false)
+			var away: Vector3 = pc.global_position - apex
+			away.y = 0.0
+			if pc.has_method("shove"):
+				pc.shove(away.normalized() * 7.0)
+		_affinity_field(apex + dir * radius * 0.5))
+	_queued = func():
+		_state = State.RECOVER
+		_timer = float(profile.recover) * _recover_mult()
+
+
 # --- Commanders and squads (GDD 17 C) -----------------------------------------------------
 
 ## A staff string's next blow: it plays, lands on its contact frame (unless a parry cut the
@@ -1688,6 +1969,8 @@ func _next_blow() -> void:
 		get_tree().create_timer(delay, false).timeout.connect(hit)
 	else:
 		hit.call()
+	if _string.is_empty() and profile.pattern == "burrow":
+		_sink_after = true   # bitten: it goes back under once it has recovered
 	# A skirmisher's string ends with its hop back out.
 	if _string.is_empty() and profile.pattern == "skirmish" and profile.has("hop_back"):
 		var hop := func():

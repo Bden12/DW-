@@ -23,7 +23,8 @@ const ELEMENT_PALETTE := {
 
 ## Every creature with a stand-in recipe.
 const IDS: Array[StringName] = [&"cindrel", &"pyrefang", &"magmaul", &"gristlehop", &"mirebulb",
-	&"rustcarapace", &"stormwing", &"hexlantern", &"sluiceguard", &"spire_leviathan", &"warcaller"]
+	&"rustcarapace", &"stormwing", &"hexlantern", &"sluiceguard", &"spire_leviathan", &"warcaller",
+	&"siltmaw", &"reedlash"]
 
 static var _unit := {}
 
@@ -711,6 +712,60 @@ func _r_hexlantern() -> void:
 		part(p, "cone", Vector3(0.2, 0.2, 0.2), Vector3(0.07 * s, -0.34, 0), main, Vector3(0, 0, 15 * s))  # bell sleeve
 		part(p, "ball", Vector3(0.11, 0.11, 0.11), Vector3(0.1 * s, -0.46, 0), glow)
 		hand(p, Vector3(0.1 * s, -0.46, 0), s))
+
+
+## Siltmaw — ground emerger (step 38): a sand-worm reared up out of its hole, a dirt collar round
+## its base, banded body with back plates, a spade-shaped armoured head over a round toothed maw,
+## and two short digging claws. No legs: it rocks (and mostly travels under the ground).
+func _r_siltmaw() -> void:
+	model.gait = "waddle"
+	var h := hips_at(0.45)
+	part(h, "pill", Vector3(0.74, 1.4, 0.68), Vector3(0, 0.15, 0.02), main, Vector3(-10, 0, 0))
+	part(h, "ball", Vector3(0.5, 1.1, 0.2), Vector3(0, 0.15, -0.28), belly, Vector3(-10, 0, 0))
+	for i in 3:   # back plates
+		part(h, "ball", Vector3(0.5, 0.26, 0.22), Vector3(0, 0.55 - i * 0.32, 0.3 + i * 0.02), accent, Vector3(-20, 0, 0))
+	part(h, "cyl", Vector3(1.2, 0.14, 1.2), Vector3(0, -0.4, 0), dark)                    # dirt collar
+	var hd := pivot(h, Vector3(0, 0.82, -0.1), "Head")
+	model.head = hd
+	part(hd, "ball", Vector3(0.62, 0.46, 0.7), Vector3(0, 0.04, -0.14), main)
+	part(hd, "ball", Vector3(0.74, 0.14, 0.78), Vector3(0, 0.2, -0.12), accent)              # head plate
+	part(hd, "ball", Vector3(0.38, 0.34, 0.08), Vector3(0, -0.02, -0.48), dark)              # maw
+	for i in 6:   # a ring of teeth round the maw
+		var a := TAU * i / 6.0
+		part(hd, "tip", Vector3(0.05, 0.1, 0.05), Vector3(cos(a) * 0.14, -0.02 + sin(a) * 0.12, -0.47), claw,
+			Vector3(0, 0, rad_to_deg(a) + 90.0))
+	eyes(hd, 0.05, Vector3(0.24, 0.14, -0.36), Vector3(0.7, 0.1, -1.0), 0.4, accent)
+	limbs(h, Vector3(0.36, 0.25, -0.22), "arms", func(p: Node3D, s: float):
+		part(p, "pill", Vector3(0.16, 0.36, 0.16), Vector3(0.06 * s, -0.12, -0.06), main, Vector3(-30, 0, 20 * s))
+		part(p, "ball", Vector3(0.22, 0.08, 0.2), Vector3(0.1 * s, -0.3, -0.14), accent)       # shovel paw
+		for k in 3:
+			part(p, "tip", Vector3(0.04, 0.12, 0.04), Vector3(0.1 * s + (k - 1) * 0.06, -0.33, -0.24), claw, Vector3(-80, 0, 0))
+		hand(p, Vector3(0.1 * s, -0.3, -0.14), s))
+
+
+## Reedlash — water rooted plant (step 38): a reed clump on a root mound; a stalk carries a
+## cattail seed head with a thorny slit mouth and two eyes; two long whip-reeds hang from it.
+func _r_reedlash() -> void:
+	var h := hips_at(0.25)
+	part(h, "ball", Vector3(1.0, 0.4, 1.0), Vector3(0, -0.12, 0), dark)                     # root mound
+	part(h, "cyl", Vector3(0.3, 1.0, 0.3), Vector3(0, 0.45, 0), main)                      # stalk
+	for i in 8:   # reed blades round the stalk
+		var a := TAU * i / 8.0 + 0.3
+		part(h, "pill", Vector3(0.06, 1.0 - (i % 3) * 0.2, 0.06), Vector3(cos(a) * 0.3, 0.35, sin(a) * 0.3), belly,
+			Vector3(sin(a) * 18.0, 0, -cos(a) * 18.0))
+	var hd := pivot(h, Vector3(0, 1.0, 0), "Head")
+	model.head = hd
+	part(hd, "pill", Vector3(0.36, 0.62, 0.36), Vector3(0, 0.28, 0), dark)                   # seed head
+	part(hd, "box", Vector3(0.05, 0.22, 0.04), Vector3(0, 0.18, -0.17), pupil)               # slit mouth
+	pair(hd, "tip", Vector3(0.03, 0.07, 0.03), Vector3(0.03, 0.18, -0.18), claw, Vector3(0, 0, 90))
+	eyes(hd, 0.05, Vector3(0.1, 0.38, -0.14), Vector3(0.5, 0.1, -1.0), 0.3, dark)
+	part(hd, "tip", Vector3(0.08, 0.3, 0.08), Vector3(0, 0.7, 0), claw)                       # spike on top
+	limbs(h, Vector3(0.2, 0.75, 0.0), "arms", func(p: Node3D, s: float):
+		part(p, "pill", Vector3(0.1, 0.34, 0.1), Vector3(0.15 * s, -0.04, -0.01), main, Vector3(0, 0, 75 * s))
+		part(p, "pill", Vector3(0.08, 0.6, 0.08), Vector3(0.55 * s, -0.36, -0.06), main, Vector3(0, 0, 30 * s))
+		for k in 3:   # thorns down the whip
+			part(p, "tip", Vector3(0.03, 0.08, 0.03), Vector3((0.3 + k * 0.15) * s, -0.1 - k * 0.2, -0.05), claw, Vector3(-60, 0, 0))
+		hand(p, Vector3(0.62 * s, -0.66, -0.2), s))
 
 
 ## Sluiceguard — water mini-boss: an armoured gate-keeper with a sluice-gate shield and anchor mace.

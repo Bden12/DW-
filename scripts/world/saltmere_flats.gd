@@ -79,7 +79,7 @@ const PACKS := [
 	["Gristlehop", "Gristlehop", "Rustcarapace", "Stormwing"],
 	["Stormwing", "Rustcarapace", "Gristlehop"],
 	["Mirebulb", "Stormwing"],
-	["Mirebulb", "Mirebulb", "Gristlehop"],
+	["Reedlash", "Reedlash", "Mirebulb"],   # the marsh: rooted reeds lash at the crossing (step 38)
 	["Gristlehop", "Gristlehop"],
 	["Mirebulb", "Gristlehop"],
 ]
@@ -231,7 +231,7 @@ func return_point() -> Vector3:
 
 
 ## The Elite event's pack (its leader is the Elite), the rockslide's waves and the burrow
-## ambush's (Rustcarapaces are crabs: they dig).
+## ambush's: two Siltmaws (diggers by nature, step 38) and a Gristlehop come up under the track.
 func event_pack() -> Array:
 	return ["Rustcarapace", "Gristlehop", "Gristlehop"]
 
@@ -242,7 +242,7 @@ func event_ambush() -> Array:
 
 
 func event_burrow() -> Array:
-	return [[{"kind": "Rustcarapace", "count": 1, "style": "burrow"}, {"kind": "Gristlehop", "count": 1, "style": "burrow"}]]
+	return [[{"kind": "Siltmaw", "count": 2, "style": "burrow"}, {"kind": "Gristlehop", "count": 1, "style": "burrow"}]]
 
 
 ## Where the bot (and a thorough player) goes, in order along the winding valley: the Scout,

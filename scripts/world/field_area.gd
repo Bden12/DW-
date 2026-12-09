@@ -910,7 +910,14 @@ func _pack(at: Vector3, kinds: Array, commander: String = "roll") -> void:
 			e.position = at + Vector3(cos(a), 0, sin(a)) * 3.6 + Vector3(0, 0.1, 0)
 		else:
 			var a := TAU * i / kinds.size()
-			e.position = at + Vector3(cos(a), 0, sin(a)) * 1.6 + Vector3(0, 0.1, 0)
+			var out := Vector3(cos(a), 0, sin(a))
+			if e.profile.get("rooted", false):
+				# A rooted plant stands further out, facing away from the pack: together they
+				# cover every side, so you pick which one to go round.
+				e.position = at + out * 2.6 + Vector3(0, 0.1, 0)
+				e.rotation.y = atan2(-out.x, -out.z)
+			else:
+				e.position = at + out * 1.6 + Vector3(0, 0.1, 0)
 		add_child(e)
 		pack_enemies.append(e)
 		enemy_spawned.emit.call_deferred(e)

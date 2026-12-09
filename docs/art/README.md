@@ -79,6 +79,8 @@ Rules that follow from this:
 | Hexlantern | support | 1.65 | 0.45 | tall, narrow, floating |
 | Sluiceguard | mini-boss | 2.4 | 0.9 | blocky, shield as wide as its body |
 | Warcaller | commander | 2.3 (horns 2.8, staff 2.6) | 0.42 | tall, slender, horned; banner-staff and pennant to one side, drum-gourd on the other |
+| Siltmaw | emerger | 1.7 | 0.55 (hit 0.65) | a banded sand-worm reared out of a soil collar; spade-shaped armoured head over a round toothed maw with a glowing throat; two short digging claws |
+| Reedlash | rooted ranged plant | 1.9 | 0.5 | a root mound in a ring of reeds; a stalk carrying a cattail seed head (slit mouth, thorns all round); two thorned whip-reeds arcing out |
 | Spire Leviathan | boss | head about 3 wide; coil wraps a 2.6 m radius | hit size 1.9 | head plus 14 coil segments plus 3 neck segments |
 
 Variants scale the whole creature by `Tuning.VARIANT_SIZE`, so models must hold up at roughly 1.4× size.
@@ -378,7 +380,13 @@ Filmstrips, one per kind, a row per move at its in-game timing and speed:
 [Hexlantern](anim/enemy_hexlantern.png) (bolt; ward; tether; blink),
 [Sluiceguard](anim/enemy_sluiceguard.png) (swing; shield charge; brace),
 [Spire Leviathan](anim/enemy_spire_leviathan.png) (tail sweep),
-[Warcaller](anim/enemy_warcaller.png) (staff string; order; throw; rally horn).
+[Warcaller](anim/enemy_warcaller.png) (staff string; order; throw; rally horn),
+[Siltmaw](anim/enemy_siltmaw.png) (gape, bite → snap; burst up; sink),
+[Reedlash](anim/enemy_reedlash.png) (lash; thorn fan; sprout).
+
+The Siltmaw and the Reedlash (step 38, `sm_`, `rl_`) carry their ground with them (a soil collar,
+a root mound) in the body, and every body lean tilts it: their moves keep `lean` and `lunge` small
+and put the motion in the head and arms, so the base stays on the ground.
 
 The Warcaller (step 35, `wc_`) holds its banner-staff along its arm with no wrist, so raising the
 arm overhead would turn the staff upside down: its order gesture swings the arm *back*, tipping the

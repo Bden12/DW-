@@ -53,6 +53,19 @@ Design rules: GDD 08 (Behaviour), and `docs/art/README.md` §7 Enemy moves. Ever
   and take one special token between them; both tells must be visible at once.
 - Unit tests run no physics steps: anything that ray-casts takes a stand-in (`wall_probe`).
 
+## Burrowers and rooted kinds (step 38)
+- A kind that goes under the ground (`pattern` burrow, the Siltmaw) uses `Enemy._set_buried`:
+  hidden but for its ripple, no collision layer (it passes under players), and `hit_radius()`
+  far below zero, so every blow, shot and blast misses it without touching the player code. It
+  only surfaces through a telegraphed special and leaves a punish window coming up and going down.
+- A rooted kind (`"rooted": true`, leash 0) never moves (`_move_dir` stops it); make everything it
+  does face one way and give it a slow `turn`, so going round it is the answer. A `ranged` kind
+  that isn't a flyer must not hover: `Enemy._flyer()` is the orbit pattern only.
+- Kinds that can't follow orders carry `"no_squad": true`; `Squad.muster` skips them.
+- A base that is part of the body (a soil collar, a root mound) tilts with every body `lean`:
+  keep lean and lunge small in their moves and put the motion in the head and arms.
+- The kind's own emerge action goes in `BASIC[kind].emerge` (`Enemy.emerge` plays it).
+
 ## Rules worth repeating
 - Red means danger: tells and telegraph shapes are red. Blue is safe or friendly.
 - A hit wakes a sentry at once; waking one wakes its pack. Leash resets it home (it heals), but hitting it on the way turns it back.

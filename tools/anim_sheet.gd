@@ -83,6 +83,13 @@ static func enemy_clips(id: StringName) -> Array:
 					[0.5 + st[0] + st[1], "wc_thrust", st[2]]], []],
 				["order", [[0.0, "wc_order", 1.0]], []], ["throw", [[0.0, "wc_throw", 0.6]], []],
 				["horn", [[0.0, "wc_horn", 1.45]], []]]
+		&"siltmaw":
+			var ss: Array = EnemyProfiles.DATA["Siltmaw"].string_time
+			c = [["bite", [[0.0, "sm_gape", 0.55], [0.55, "sm_bite", ss[0]], [0.55 + ss[0], "sm_snap", ss[1]]], []],
+				["burst", [[0.0, "sm_burst", 0.6]], []], ["sink", [[0.0, "sm_sink", 0.75]], []]]
+		&"reedlash":
+			c = [["lash", [[0.0, "rl_lash", 0.85 / EnemyMoves.CONTACT["rl_lash"]]], []],
+				["thorns", [[0.0, "rl_throw", 0.7]], []], ["sprout", [[0.0, "rl_sprout", 0.55]], []]]
 		&"spire_leviathan":
 			c = [["sweep", [[0.0, "lev_sweep", 1.2 / EnemyMoves.CONTACT["lev_sweep"]]], []]]
 	var out := []
@@ -146,7 +153,7 @@ static func info(id: StringName) -> Array:
 		var f := SliceContent.form(id)
 		return [f.body_height, f.color, f.element]
 	var d: Dictionary = SliceContent.enemy_data(String(id).capitalize())
-	return [1.2 + d.radius if id != &"spire_leviathan" else 2.9, d.color, d.element]
+	return [d.get("height", 1.2 + d.radius) if id != &"spire_leviathan" else 2.9, d.color, d.element]
 
 
 func _initialize() -> void:
