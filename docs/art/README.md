@@ -371,11 +371,11 @@ pounce, roll, dive, charge and blink) are real movement in `Enemy._begin_travel`
 action plays while the body actually crosses the ground.
 
 Filmstrips, one per kind, a row per move at its in-game timing and speed:
-[Gristlehop](anim/enemy_gristlehop.png) (bite and hop back; pounce),
-[Rustcarapace](anim/enemy_rustcarapace.png) (jab; curl, roll, dazed),
-[Mirebulb](anim/enemy_mirebulb.png) (spit; puff; plant),
-[Stormwing](anim/enemy_stormwing.png) (spit; rear and dive),
-[Hexlantern](anim/enemy_hexlantern.png) (bolt; ward; blink),
+[Gristlehop](anim/enemy_gristlehop.png) (bite → bite and hop back; pounce),
+[Rustcarapace](anim/enemy_rustcarapace.png) (jab; curl, roll, dazed; stomp),
+[Mirebulb](anim/enemy_mirebulb.png) (spit; puff; plant; ring root; trail),
+[Stormwing](anim/enemy_stormwing.png) (spit; rear and dive; Hard feint and dive),
+[Hexlantern](anim/enemy_hexlantern.png) (bolt; ward; tether; blink),
 [Sluiceguard](anim/enemy_sluiceguard.png) (swing; shield charge; brace),
 [Spire Leviathan](anim/enemy_spire_leviathan.png) (tail sweep),
 [Warcaller](anim/enemy_warcaller.png) (staff string; order; throw; rally horn).

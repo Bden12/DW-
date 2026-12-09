@@ -380,6 +380,36 @@ is a dance of tells and gaps rather than one swing at a time.
 | Stormwing | Two Stormwings **cross-dive** in an X; a lone one feints its first rear-up only on Hard (tell stays up) |
 | Hexlantern | **Tether**: links two allies with a visible beam; they share damage taken until you break the line of sight or kill one |
 
+### As built (step 37)
+- **Strings** are data now (`string`, `string_time`, and per blow `string_mult`, `string_reach`,
+  `string_arc`; `Enemy._next_blow`): the first blow follows the one wind-up tell, the last carries
+  the long recovery. A skirmisher's string ends with its hop back out.
+- **Gristlehop:** bite → bite (`gh_bite`, then `gh_bite2` snapped from the other side; 0.8× and
+  1.0× damage, the second reaching 0.3 m further), then the hop back. **Relay pounce:** a leader's
+  pounce calls up to two awake pack mates within 9 m; each waits 0.5 s more than the last, then
+  pounces with its own tell and its own circle where you are. A relay takes one special token (it
+  is one pack move).
+- **Rustcarapace:** the roll **ricochets** once off a wall: a ray along the line finds it, the roll
+  stops 0.7 m short and goes off at the mirror angle for what's left (at most 7 m, short of any
+  wall). Both legs are telegraphed from the start; the second's line stays up until the beetle
+  reaches the bounce. A thud and a little shake at the bounce. If you're within 3 m at the end, it
+  rears (`rc_stomp`, a 3 m ring filling 0.7 s) and stomps, then is dazed as before. Its jab is
+  **delayed** 35% of the time: the held tell lasts 0.45 s longer.
+- **Mirebulb:** bulb patterns by turns (`bulb_spots`): a **line** of five from in front of it
+  through you and 2.5 m past; a **ring**: one under you and five of six round you at 3 m (the
+  sixth is the gap; it sinks and sways, `mb_root`, held); a **trail**: five bulbs, one every 0.4 s
+  where you are (a 1.0 s tell each; `mb_chase`). A pattern's bursts hit you once. **Pack combo:**
+  with the ring, the nearest free Gristlehop within 10 m pounces into the gap, landing 0.6 s after
+  the ring, its circle up together with the ring's.
+- **Stormwing:** the **cross-dive**: a second free Stormwing within 14 m dives with it, from its own
+  side, on the same tell, so the two lines cross at you. On Hard a lone one's first dive is a
+  **feint** (`sw_feint`: it rears, sags, rears again) with the tell, and its line, 0.6 s longer.
+- **Hexlantern:** the ward and the **tether** by turns (with two allies within 10 m). Arms flung
+  out (`hx_tether`, held), then a gold beam (`Tether`) links the two nearest allies for 10 s; each
+  passes half the damage it takes to the other. It breaks when one dies, when a wall comes between
+  them, or past 14 m.
+- Filmstrips: `docs/art/anim/enemy_<id>.png` for the five (`anim_sheet.gd -- <dir> enemies`).
+
 ## F. The cast: 10–12 per region
 ### Region template
 Each region gets **10–12 regular kinds** (mini-bosses and bosses on top), about **8–9 unique to
@@ -458,7 +488,7 @@ phase 1 numbering.
 | **34** ✓ | **Elemental affinities** (B) on the five existing kinds, built ([above](#as-built-step-34)): roll, data, tint and rim, particles, flaming weapons and claws, nameplates, rewards, resistance-leaning drops | Fast, visible payoff: the cast feels bigger at once, using only step 33 | enemy-kind, creature-animation (weapon trails), sfx |
 | **35** ✓ | **The commander** (C), built ([above](#as-built-step-35)): Warcaller model, moves, banner and sigils, orders, squad logic, Broken state; one warband in the field and one in the Spire | The biggest change to how fights feel; needs fields and statuses | creature-model, creature-animation, enemy-kind, sfx |
 | **36** ✓ | **Emergence** (D), built ([above](#as-built-step-36)): `SpawnStyle` (burrow, rise, hatch, unfold, swarm-out), trip-zone marker, burrow ambush field event, mid-fight reinforcements, the Warcaller's horn | New enemies in step 38 depend on it; the commander's horn uses it | enemy-kind, field-area, dungeon |
-| **37** | **Attack-pattern pass** (E) on the existing five: strings, one new move each, pack combos | Makes the existing cast interesting before adding more; the new kinds are built to the same standard | enemy-kind, creature-animation |
+| **37** ✓ | **Attack-pattern pass** (E), built ([above](#as-built-step-37)) on the existing five: strings, one new move each, pack combos | Makes the existing cast interesting before adding more; the new kinds are built to the same standard | enemy-kind, creature-animation |
 | **38** | **Siltmaw** and **Reedlash** (burrow and rooted plant) | Show off emergence | creature-model, enemy-kind |
 | **39** | **Brinecrab Sentinel** and **Gullrake** (guard brute and swarm) | Fill the brute and swarm roles; swarms stress performance, so check the frame rate | creature-model, enemy-kind |
 | **40** | **Tidepot** (mimic) | Small; rewards attention in secrets and branches | creature-model, enemy-kind, dungeon |

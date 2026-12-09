@@ -98,6 +98,15 @@ var _throw_turn := 0              # the commander's throws take turns: sigil, fl
 var _order_mark: Sprite3D
 ## Its body's height (marks and icons go above it).
 var body_top := 1.7
+## Step 37 (GDD 17 E): attack patterns.
+var tether: Tether                # a Hexlantern's link to another ally (shared damage)
+var _hex_turn := 0                # the Hexlantern's special: ward, tether by turns
+var _bulb_turn := 0               # the Mirebulb's bulb patterns by turns
+var _feinted := false             # a lone Stormwing on Hard feints only its first rear-up
+## Tests stand in for the physics ray with this: (from, dir, length) -> {position, normal} or {}.
+var wall_probe: Callable
+## Rolls that have ricocheted off a wall (the bot run reports it).
+static var ricochets := 0
 
 
 ## kind is a key in SliceContent.ENEMIES. seed 0 = random.
@@ -299,6 +308,13 @@ func _affinity_field(at: Vector3) -> void:
 # --- Damage in ---------------------------------------------------------------------
 
 func modify_incoming(damage: float, result: Dictionary) -> float:
+	# Tethered (step 37): a share of it goes down the beam to the other.
+	if tether and is_instance_valid(tether) and not result.get("shared", false) and not result.get("dot", false):
+		var other := tether.other(self)
+		if other:
+			var passed := damage * tether.share
+			damage -= passed
+			other.receive({"damage": maxi(1, roundi(passed)), "crit": false, "blocked": false, "shared": true})
 	if statuses.has(Enums.Status.FORTIFIED) and not result.get("dot", false):
 		_flicker_shell()
 	if shield > 0.0 and not result.get("dot", false):
@@ -984,6 +1000,10 @@ func _players_where(pred: Callable) -> Array:
 func _begin_windup() -> void:
 	_state = State.WINDUP
 	_timer = float(profile.get("windup", 0.55)) * _tell_mult()
+	# A delay (GDD 17 E): now and then the blow is held a beat longer; the tell stays up all the
+	# while, so it is still fair (it punishes mashing block, not reading).
+	if profile.has("delay_chance") and rng.randf() < float(profile.delay_chance):
+		_timer += float(profile.delay) * _tell_mult()
 	animate(EnemyMoves.basic(kind, "windup", "windup"), _timer + 0.1)
 	_stop()
 
@@ -1060,19 +1080,32 @@ func _start_special() -> void:
 	_special_cd = rng.randf_range(profile.special_cd[0], profile.special_cd[1])
 	var tell: float = float(profile.tell) * _tell_mult()
 	match profile.special:
-		"pounce": _pounce(tell)
+		"pounce": _pounce(tell, Vector3.INF, true)
 		"roll": _roll(tell)
 		"bulbs": _bulbs(tell)
 		"dive": _dive(tell)
-		"ward": _ward(tell)
+		"ward":
+			_hex_turn += 1
+			if _hex_turn % 2 == 0 and _tether_pair().size() == 2:
+				_tether(tell)
+			else:
+				_ward(tell)
 		"command": _command_special(tell)
 		_:
 			_timer = 0.5
 
 
-## Gristlehop: crouches, then leaps through the air onto the circle as it lands.
-func _pounce(tell: float) -> void:
-	var at := target.global_position
+## Gristlehop: crouches, then leaps through the air onto the circle as it lands. A leader (`lead`)
+## sets off a relay: up to relay_max pack mates close by follow it relay_gap apart, each with its
+## own circle where you are when its tell starts. (A relay is one move by the pack: it takes one
+## special token, the leader's.) `at`: a spot to pounce on instead of you (a pack combo).
+func _pounce(tell: float, at: Vector3 = Vector3.INF, lead: bool = false) -> void:
+	if at == Vector3.INF:
+		at = target.global_position
+	if lead:
+		var mates := _relay_mates()
+		for i in mates.size():
+			mates[i].relay_pounce(float(profile.get("relay_gap", 0.5)) * (i + 1))
 	var t := AttackTelegraph.circle(get_parent(), at, 2.2 * scale.x, tell)
 	t.landed.connect(_on_slam_landed)
 	var flight := 0.35
@@ -1086,34 +1119,218 @@ func _pounce(tell: float) -> void:
 
 
 ## Rustcarapace: curls up (the tell), then rolls down the line; anything in its way is hit once.
-## It comes up dazed at the end: the time to punish it.
+## A wall in the way turns it: it ricochets once (the telegraph shows both legs from the start).
+## At the end, if you're within stomp_range, it rears and stomps a ring (its own tell); then it
+## comes up dazed: the time to punish it.
 func _roll(tell: float) -> void:
 	var dir := forward()
 	dir.y = 0.0
 	dir = dir.normalized()
 	var length := minf(global_position.distance_to(target.global_position) + 4.0, 11.0)
 	var width := 1.6 * scale.x
-	AttackTelegraph.line(get_parent(), global_position, dir, length, width, tell)
+	var legs := roll_legs(global_position, dir, length)
+	var speed := float(profile.roll_speed)
+	AttackTelegraph.line(get_parent(), global_position, dir, legs[0].length, width, tell)
+	if legs.size() > 1:
+		# The second leg's line stays up until the beetle reaches the bounce.
+		AttackTelegraph.line(get_parent(), legs[1].start, legs[1].dir, legs[1].length, width,
+			tell + legs[0].length / speed)
 	animate("rc_curl", tell)
 	_timer = tell
+	var hit_fn := func(pc: Combatant): _deal(pc, DamageCalc.unblockable(stats.strength * dmg_mult * 1.6,
+		pc.stats.spirit, pc.stats.get_res(_elem(Enums.Element.GROUND))), false)
+	var finish := func():
+		_field_on_arrival = false
+		_affinity_field(global_position)
+		_roll_end()
 	_queued = func():
-		_field_on_arrival = true
-		_begin_travel(dir, length, float(profile.roll_speed), "rc_roll", width * 0.5 + 0.3,
-			func(pc: Combatant): _deal(pc, DamageCalc.unblockable(stats.strength * dmg_mult * 1.6,
-				pc.stats.spirit, pc.stats.get_res(_elem(Enums.Element.GROUND))), false),
-			State.DAZED, float(profile.dazed) * _recover_mult(), "rc_dazed")
+		if legs.size() > 1:
+			_begin_travel(dir, legs[0].length, speed, "rc_roll", width * 0.5 + 0.3, hit_fn,
+				State.DAZED, 0.0, "", func():
+					var already: Array = _travel.hit
+					Sfx.play("hit_blunt", global_position + Vector3(0, 0.6, 0), -4.0, 0.7)
+					get_tree().call_group("camera_rig", "add_trauma", 0.15)
+					_begin_travel(legs[1].dir, legs[1].length, speed, "rc_roll", width * 0.5 + 0.3, hit_fn,
+						State.DAZED, 0.0, "", finish)
+					_travel.hit = already)
+		else:
+			_begin_travel(dir, legs[0].length, speed, "rc_roll", width * 0.5 + 0.3, hit_fn,
+				State.DAZED, 0.0, "", finish)
 
 
-## Mirebulb: sinks and plants three bulbs that burst (circles), one under you.
+## Where a roll goes: one leg, or two if a wall is in the way (stopping short of it, then off it
+## at the mirror angle for what's left, at most bounce_max, and short of any wall on that leg).
+## Each {start, dir, length}.
+func roll_legs(from: Vector3, dir: Vector3, length: float) -> Array:
+	var hit := _wall_ahead(from, dir, length + 0.6)
+	if hit.is_empty():
+		return [{"start": from, "dir": dir, "length": length}]
+	var first := maxf(from.distance_to(Vector3(hit.position.x, from.y, hit.position.z)) - 0.7, 0.0)
+	var legs := [{"start": from, "dir": dir, "length": first}]
+	var n: Vector3 = hit.normal
+	n.y = 0.0
+	if n.length() < 0.1:
+		return legs
+	var out := ricochet(dir, n)
+	var start := from + dir * first
+	var rest := minf(length - first, float(profile.get("bounce_max", 7.0)))
+	var hit2 := _wall_ahead(start, out, rest + 0.6)
+	if not hit2.is_empty():
+		rest = minf(rest, maxf(start.distance_to(Vector3(hit2.position.x, start.y, hit2.position.z)) - 0.7, 0.0))
+	if rest > 0.5:
+		legs.append({"start": start, "dir": out, "length": rest})
+		ricochets += 1
+	return legs
+
+
+## The direction off a wall with normal `n` (the mirror angle, flat).
+static func ricochet(dir: Vector3, n: Vector3) -> Vector3:
+	var nn := Vector3(n.x, 0, n.z).normalized()
+	var d := Vector3(dir.x, 0, dir.z).normalized()
+	return (d - 2.0 * d.dot(nn) * nn).normalized()
+
+
+## The first wall (a static body) along a flat ray at body height, or {}.
+func _wall_ahead(from: Vector3, dir: Vector3, length: float) -> Dictionary:
+	if wall_probe.is_valid():
+		return wall_probe.call(from, dir, length)
+	if not is_inside_tree():
+		return {}
+	var space := get_world_3d().direct_space_state
+	var a := from + Vector3(0, 0.6, 0)
+	var b := a + Vector3(dir.x, 0, dir.z).normalized() * length
+	var exclude: Array[RID] = [get_rid()]
+	for i in 8:
+		var q := PhysicsRayQueryParameters3D.create(a, b)
+		q.exclude = exclude
+		var hit := space.intersect_ray(q)
+		if hit.is_empty():
+			return {}
+		if hit.collider is StaticBody3D:
+			return hit
+		exclude.append(hit.rid)
+	return {}
+
+
+## The end of a roll: a stomp ring if you're close, otherwise straight into its daze.
+func _roll_end() -> void:
+	var dazed := float(profile.dazed) * _recover_mult()
+	if is_instance_valid(target) and not target.is_dead() and \
+			Vector2(target.global_position.x - global_position.x, target.global_position.z - global_position.z).length() \
+			<= float(profile.get("stomp_range", 0.0)):
+		_stomp(float(profile.stomp_tell) * _tell_mult(), dazed)
+	else:
+		_state = State.DAZED
+		_timer = dazed
+		animate("rc_dazed", dazed)
+
+
+## Rustcarapace's follow-up: rears up (the ring fills round it), then stomps it down.
+func _stomp(tell: float, dazed_after: float) -> void:
+	_state = State.SPECIAL
+	_timer = tell
+	var r := float(profile.stomp_radius) * scale.x
+	animate("rc_stomp", tell / EnemyMoves.CONTACT["rc_stomp"])
+	var t := AttackTelegraph.circle(get_parent(), global_position, r, tell)
+	t.landed.connect(_on_slam_landed)
+	_queued = func():
+		_state = State.DAZED
+		_timer = dazed_after
+		animate("rc_dazed", dazed_after)
+
+
+## Mirebulb: bulb patterns by turns (GDD 17 E, shaped volleys, each with a way out):
+##   line   a row of bulbs from in front of it, through you and past you (step aside)
+##   ring   one under you and a ring round you with one gap (walk out through it); a Gristlehop
+##          close by pounces into the gap a beat later (a pack combo: both tells show at once)
+##   trail  bulbs one after another where you are, every trail_gap s (keep moving)
+## One burst hits you once per pattern; the first bulb leaves its affinity's field.
 func _bulbs(tell: float) -> void:
-	animate("mb_plant", 0.9)
-	_timer = 1.0
-	for i in 3:
-		var off := Vector3(rng.randf_range(-2.5, 2.5), 0, rng.randf_range(-2.5, 2.5)) if i > 0 else Vector3.ZERO
-		var t := AttackTelegraph.circle(get_parent(), target.global_position + off, 1.6 * scale.x, tell)
-		t.landed.connect(_on_bulb_burst)
+	var pats: Array = profile.get("patterns", ["line"])
+	var pat: String = pats[_bulb_turn % pats.size()]
+	_bulb_turn += 1
+	var spots := bulb_spots(pat, global_position, target.global_position)
+	var hit := {}
+	match pat:
+		"trail":
+			var gap := float(profile.trail_gap)
+			var each := float(profile.trail_tell) * _tell_mult()
+			var n := int(profile.trail_count)
+			animate("mb_chase", gap * n + each)
+			_timer = gap * n + 0.3
+			for i in n:
+				var drop := func():
+					if is_dead() or not is_inside_tree() or not is_instance_valid(target):
+						return
+					var t := AttackTelegraph.circle(get_parent(), target.global_position, 1.3 * scale.x, each)
+					t.landed.connect(_on_bulb_burst)
+				if i == 0:
+					drop.call()
+				elif is_inside_tree():
+					get_tree().create_timer(gap * i, false).timeout.connect(drop)
+			return
+		"ring":
+			animate("mb_root", tell + 0.2)
+			_timer = tell + 0.2
+			_combo_into_gap(spots.gap, tell + float(profile.combo_delay) * _tell_mult())
+		_:
+			animate("mb_plant", 0.9)
+			_timer = 1.0
+	for i in spots.bulbs.size():
+		var t := AttackTelegraph.circle(get_parent(), spots.bulbs[i], float(spots.radius) * scale.x, tell)
+		t.landed.connect(func(center: Vector3, r: float): _bulb_burst_once(center, r, hit))
 		if i == 0:
 			t.landed.connect(func(center: Vector3, _r: float): _affinity_field(center))
+
+
+## Where a pattern's bulbs go: {bulbs: [centres], radius, gap (the ring's way out, or INF)}.
+func bulb_spots(pat: String, from: Vector3, at: Vector3) -> Dictionary:
+	var out := {"bulbs": [], "radius": 1.6, "gap": Vector3.INF}
+	match pat:
+		"line":
+			var to := Vector3(at.x - from.x, 0, at.z - from.z)
+			var dir := to.normalized() if to.length() > 0.1 else forward()
+			var far := to.length() + 2.5
+			var n := 5
+			out.radius = 1.2
+			for i in n:
+				out.bulbs.append(from + dir * lerpf(1.8, far, float(i) / (n - 1)))
+		"ring":
+			var r := float(profile.get("ring_radius", 3.0))
+			var count := int(profile.get("ring_count", 6))
+			var skip := rng.randi_range(0, count - 1)
+			var a0 := rng.randf() * TAU
+			out.radius = 1.3
+			out.bulbs.append(at)
+			for i in count:
+				var a := a0 + TAU * i / count
+				var p := at + Vector3(cos(a), 0, sin(a)) * r
+				if i == skip:
+					out.gap = p
+				else:
+					out.bulbs.append(p)
+		_:
+			out.bulbs.append(at)
+	return out
+
+
+func _bulb_burst_once(center: Vector3, radius: float, hit: Dictionary) -> void:
+	if not is_inside_tree() or is_dead():
+		return
+	for pc in _players_where(func(p): return AttackTelegraph.point_in_circle(p.global_position, center, radius, p.telegraph_margin())):
+		if hit.has(pc):
+			continue
+		hit[pc] = true
+		_deal(pc, DamageCalc.spell(30.0, stats.wisdom * dmg_mult, 0.0, pc.stats.spirit,
+			pc.stats.get_res(_elem(Enums.Element.WATER))), false)
+
+
+## The ring's pack combo: the nearest free Gristlehop pounces into the gap, landing `land_in` s from now.
+func _combo_into_gap(gap: Vector3, land_in: float) -> void:
+	if gap == Vector3.INF or not is_inside_tree():
+		return
+	for e in _free_allies("Gristlehop", float(profile.get("combo_range", 10.0)), 1):
+		e.combo_pounce(gap, land_in)
 
 
 ## Mirebulb up close: a quick squash-and-burst around itself that pushes you away.
@@ -1138,14 +1355,26 @@ func _puff() -> void:
 
 
 ## Stormwing: rears up wings flared (the tell), then dives along the line and out the far end.
-func _dive(tell: float) -> void:
+## A leader calls a second Stormwing close by to dive with it from its own side, the same tell,
+## so the lines cross at you (an X). On Hard a lone one's first rear-up is a feint: it sags,
+## rears again and dives `feint` s later (the line stays up the whole time).
+func _dive(tell: float, lead: bool = true) -> void:
+	var feint := false
+	if lead:
+		var partners := _free_allies("Stormwing", float(profile.get("cross_range", 14.0)), 1)
+		if not partners.is_empty():
+			partners[0].cross_dive(tell)
+		elif mode >= Enums.Mode.HARD and not _feinted:
+			_feinted = true
+			feint = true
+			tell += float(profile.get("feint", 0.6)) * _tell_mult()
 	var dir := target.global_position - global_position
 	dir.y = 0.0
 	dir = dir.normalized()
 	var length := minf(global_position.distance_to(target.global_position) + 4.0, 14.0)
 	var width := 1.6 * scale.x
 	AttackTelegraph.line(get_parent(), global_position, dir, length, width, tell)
-	animate("sw_rear", tell)
+	animate("sw_feint" if feint else "sw_rear", tell)
 	_timer = tell
 	_queued = func():
 		_field_on_arrival = true
@@ -1153,6 +1382,92 @@ func _dive(tell: float) -> void:
 			func(pc: Combatant): _deal(pc, DamageCalc.unblockable(stats.strength * dmg_mult * 1.6,
 				pc.stats.spirit, pc.stats.get_res(_elem(Enums.Element.THUNDER))), false),
 			State.RECOVER, 0.5 * _recover_mult())
+
+
+## Hexlantern's tether: arms flung out to two allies (the tell), then a beam links them and they
+## share the damage they take (Tether) until the line between them breaks or one dies.
+func _tether(tell: float) -> void:
+	var pair := _tether_pair()
+	animate("hx_tether", tell + 0.2)
+	_timer = tell + 0.2
+	popup_text("Tether!", Color(1.0, 0.82, 0.35))
+	_queued = func():
+		var live := pair.filter(func(e): return is_instance_valid(e) and not e.is_dead())
+		if live.size() == 2 and is_inside_tree():
+			Tether.link(get_parent(), live[0], live[1], float(profile.tether_share), float(profile.tether_time))
+		_state = State.RECOVER
+		_timer = 0.4 * _recover_mult()
+
+
+## The two allies (not itself, not a boss, not already tethered) closest to it within tether_range.
+func _tether_pair() -> Array:
+	var out: Array = []
+	if not is_inside_tree():
+		return out
+	var cands: Array = []
+	for n in get_tree().get_nodes_in_group("enemies"):
+		var e := n as Enemy
+		if e == null or e == self or e.is_dead() or e.boss_rank != "" or e._dormant():
+			continue
+		if e.tether and is_instance_valid(e.tether):
+			continue
+		var d := e.global_position.distance_to(global_position)
+		if d <= float(profile.get("tether_range", 10.0)):
+			cands.append([d, e])
+	cands.sort_custom(func(x, y): return x[0] < y[0])
+	for c in cands.slice(0, 2):
+		out.append(c[1])
+	return out if out.size() == 2 else []
+
+
+## Awake allies of `what` kind within `range_m`, free to join a pack move now (moving, not winding
+## up, same target), nearest first, at most `count`.
+func _free_allies(what: String, range_m: float, count: int) -> Array:
+	var out: Array = []
+	if not is_inside_tree():
+		return out
+	var cands: Array = []
+	for n in get_tree().get_nodes_in_group("enemies"):
+		var e := n as Enemy
+		if e == null or e == self or e.kind != what or e.is_dead() or e._dormant() or e._state != State.MOVE:
+			continue
+		if e.target != target:
+			continue
+		var d := e.global_position.distance_to(global_position)
+		if d <= range_m:
+			cands.append([d, e])
+	cands.sort_custom(func(x, y): return x[0] < y[0])
+	for c in cands.slice(0, count):
+		out.append(c[1])
+	return out
+
+
+func _relay_mates() -> Array:
+	return _free_allies(kind, float(profile.get("relay_range", 0.0)), int(profile.get("relay_max", 0)))
+
+
+## Joins a pack mate's pounce: waits `delay`, then its own pounce (its own tell and circle).
+func relay_pounce(delay: float) -> void:
+	_state = State.SPECIAL
+	_special_cd = rng.randf_range(profile.special_cd[0], profile.special_cd[1])
+	_timer = delay
+	_queued = func():
+		_state = State.SPECIAL
+		_pounce(float(profile.tell) * _tell_mult())
+
+
+## A pack combo: pounces onto `at`, landing `land_in` s from now (at least its own tell).
+func combo_pounce(at: Vector3, land_in: float) -> void:
+	_state = State.SPECIAL
+	_special_cd = rng.randf_range(profile.special_cd[0], profile.special_cd[1])
+	_pounce(maxf(land_in, float(profile.tell) * _tell_mult()), at)
+
+
+## Joins a pack mate's dive from its own side (the same tell, so the two lines cross at you).
+func cross_dive(tell: float) -> void:
+	_state = State.SPECIAL
+	_special_cd = rng.randf_range(profile.special_cd[0], profile.special_cd[1])
+	_dive(tell, false)
 
 
 ## Hexlantern: lifts its arms and wards every ally in range with a barrier.
@@ -1186,11 +1501,12 @@ func _blink() -> void:
 ## Moves along a line at `speed` for `length` metres (it collides on the way), playing `action`
 ## over the trip; players within `radius` of it are hit once each by `on_hit`. Then `after`.
 func _begin_travel(dir: Vector3, length: float, speed: float, action: String, radius: float,
-		on_hit: Callable, after: State, after_time: float, after_action: String = "") -> void:
+		on_hit: Callable, after: State, after_time: float, after_action: String = "",
+		then: Callable = Callable()) -> void:
 	var d := Vector3(dir.x, 0, dir.z).normalized()
 	var duration := length / maxf(speed, 0.01)
 	_travel = {"dir": d, "speed": speed, "left": duration, "radius": radius, "hit": [], "on_hit": on_hit,
-		"after_action": after_action}
+		"after_action": after_action, "then": then}
 	_after_travel = after
 	_after_time = after_time
 	_state = State.TRAVEL
@@ -1213,6 +1529,12 @@ func _travel_step(delta: float) -> void:
 	_travel.left -= delta
 	if _travel.left <= 0.0:
 		_stop()
+		if _travel.get("then", Callable()).is_valid():
+			# Chained (a ricochet's second leg, a stomp after a roll): the callable decides.
+			var then: Callable = _travel.then
+			_travel.then = Callable()
+			then.call()   # it may start the next leg (which reads this leg's hit list first)
+			return
 		if _field_on_arrival:
 			_field_on_arrival = false
 			_affinity_field(global_position)
@@ -1356,16 +1678,34 @@ func _next_blow() -> void:
 			return
 		var to := target.global_position - global_position
 		to.y = 0.0
-		var reach := _reach() + (0.5 if action == "wc_thrust" else 0.0)
-		var arc := 40.0 if action == "wc_thrust" else 80.0
+		var reach := _reach() + float(_string_val("string_reach", i, 0.0))
+		var arc := float(_string_val("string_arc", i, 80.0))
 		if to.length() <= reach + target.hit_radius() and _facing_angle(to) < arc:
-			_deal(target, DamageCalc.physical(0.0, stats.strength * dmg_mult * (1.2 if action == "wc_thrust" else 0.9),
+			_deal(target, DamageCalc.physical(0.0, stats.strength * dmg_mult * float(_string_val("string_mult", i, 1.0)),
 				0.0, 1.0, target.stats.defense, target.stats.get_res(element)), true)
 	var delay := CreatureModel.contact_time(action, len)
 	if is_inside_tree() and delay > 0.0:
 		get_tree().create_timer(delay, false).timeout.connect(hit)
 	else:
 		hit.call()
+	# A skirmisher's string ends with its hop back out.
+	if _string.is_empty() and profile.pattern == "skirmish" and profile.has("hop_back"):
+		var hop := func():
+			if gen != _blow_gen or is_dead() or _state != State.RECOVER or not is_instance_valid(target):
+				return
+			var away := global_position - target.global_position
+			away.y = 0.0
+			var back := away.normalized() if away.length() > 0.01 else -forward()
+			_begin_travel(back, float(profile.hop_back), float(profile.hop_back) / 0.4, "gh_hop_back",
+				0.0, Callable(), State.RECOVER, float(profile.recover) * _recover_mult())
+		if is_inside_tree():
+			get_tree().create_timer(len, false).timeout.connect(hop)
+
+
+## A string's per-blow value (string_mult, string_reach, string_arc), or `default`.
+func _string_val(key: String, i: int, default: float) -> float:
+	var arr: Array = profile.get(key, [])
+	return float(arr[i]) if i < arr.size() else default
 
 
 ## The commander's own turn, before its special and pattern: the rally horn when it's hurt, an

@@ -45,6 +45,14 @@ Design rules: GDD 08 (Behaviour), and `docs/art/README.md` §7 Enemy moves. Ever
   doesn't need the caller to survive, emits `summoned` so the scene tracks them, and sets `by` so the
   call fizzles if the caller dies during the tell.
 
+## Attack patterns (step 37, GDD 17 E)
+- Give a kind rhythm, not just one swing: a `string` (with `string_time` and per-blow
+  `string_mult` / `string_reach` / `string_arc`), a follow-up (a travel's `then` callable chains a
+  second leg or a stomp), shaped volleys with a way out, or a delay (`delay_chance`, the tell held).
+- Pack moves call free allies with `_free_allies(kind, range, count)` (awake, moving, same target)
+  and take one special token between them; both tells must be visible at once.
+- Unit tests run no physics steps: anything that ray-casts takes a stand-in (`wall_probe`).
+
 ## Rules worth repeating
 - Red means danger: tells and telegraph shapes are red. Blue is safe or friendly.
 - A hit wakes a sentry at once; waking one wakes its pack. Leash resets it home (it heals), but hitting it on the way turns it back.

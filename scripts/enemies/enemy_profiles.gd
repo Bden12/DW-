@@ -37,25 +37,46 @@ const DATA := {
 	"Gristlehop": {"pattern": "skirmish", "sight": 9.0, "cone": 140.0, "hearing": 5.0, "notice": 0.3,
 		"leash": 18.0, "turn": 12.0, "ring": 3.4,
 		"reach": 1.7, "windup": 0.35, "recover": 0.45, "hop_back": 3.5,
+		# Step 37: a bite → bite string (then the hop back), and a relay pounce: pack mates
+		# within relay_range follow the leader's pounce relay_gap apart, each with its own circle.
+		"string": ["gh_bite", "gh_bite2"], "string_time": [0.35, 0.4], "string_mult": [0.8, 1.0],
+		"string_reach": [0.0, 0.3], "string_arc": [70.0, 70.0],
+		"relay_gap": 0.5, "relay_range": 9.0, "relay_max": 2,
 		"special": "pounce", "special_range": [3.0, 8.0], "special_cd": [5.0, 7.0], "tell": 0.9},
 	"Rustcarapace": {"pattern": "brute", "sight": 7.0, "cone": 100.0, "hearing": 7.0, "notice": 0.8,
 		"leash": 14.0, "turn": 2.2, "ring": 4.0,
 		"reach": 2.1, "windup": 0.75, "recover": 0.9,
 		"special": "roll", "special_range": [4.0, 11.0], "special_cd": [6.0, 9.0], "tell": 1.0,
-		"roll_speed": 11.0, "dazed": 1.3},
+		"roll_speed": 11.0, "dazed": 1.3,
+		# Step 37: the roll ricochets once off a wall (bounce_max m on), and ends in a stomp ring
+		# if you're within stomp_range; its jab is sometimes held a beat longer (a delay: the
+		# tell stays up, it punishes mashing block, not reading).
+		"bounce_max": 7.0, "stomp_range": 3.0, "stomp_radius": 3.0, "stomp_tell": 0.7,
+		"delay_chance": 0.35, "delay": 0.45},
 	"Mirebulb": {"pattern": "caster", "sight": 10.0, "cone": 160.0, "hearing": 4.0, "notice": 0.5,
 		"leash": 12.0, "turn": 6.0, "band": [5.5, 9.0],
 		"bolt_cd": 2.4, "puff_range": 2.8, "puff_cd": 4.0, "puff_tell": 0.6, "puff_radius": 2.6,
-		"special": "bulbs", "special_range": [0.0, 11.0], "special_cd": [7.0, 9.0], "tell": 1.4},
+		"special": "bulbs", "special_range": [0.0, 11.0], "special_cd": [7.0, 9.0], "tell": 1.4,
+		# Step 37: bulb patterns by turns: a line toward you, a ring round you with one gap (a
+		# Gristlehop close by pounces into the gap, combo_delay after), a trail chasing you.
+		"patterns": ["line", "ring", "trail"], "ring_radius": 3.0, "ring_count": 6,
+		"trail_count": 5, "trail_gap": 0.4, "trail_tell": 1.0, "combo_range": 10.0, "combo_delay": 0.6},
 	"Stormwing": {"pattern": "orbit", "sight": 14.0, "cone": 220.0, "hearing": 6.0, "notice": 0.25,
 		"leash": 24.0, "turn": 10.0, "orbit": 8.0,
 		"bolt_cd": 1.6,
 		"special": "dive", "special_range": [4.0, 12.0], "special_cd": [6.0, 8.0], "tell": 1.0,
-		"dive_speed": 18.0},
+		"dive_speed": 18.0,
+		# Step 37: a second Stormwing within cross_range dives with it, from its own side, so the
+		# lines cross at you (an X); on Hard a lone one feints its first rear-up (feint s longer).
+		"cross_range": 14.0, "feint": 0.6},
 	"Hexlantern": {"pattern": "support", "sight": 11.0, "cone": 360.0, "hearing": 8.0, "notice": 0.6,
 		"leash": 16.0, "turn": 6.0, "band": [8.0, 11.5], "call": 14.0,
 		"bolt_cd": 3.0, "blink_range": 3.5, "blink_cd": 6.0,
-		"special": "ward", "special_range": [0.0, 20.0], "special_cd": [7.0, 9.0], "tell": 0.8},
+		"special": "ward", "special_range": [0.0, 20.0], "special_cd": [7.0, 9.0], "tell": 0.8,
+		# Step 37: by turns with the ward, a tether: two allies within tether_range linked by a
+		# beam share damage taken (tether_share passes to the other) for tether_time, until the
+		# line of sight between them breaks or one dies.
+		"tether_range": 10.0, "tether_time": 10.0, "tether_share": 0.5},
 	# The first commander (GDD 17 C). behind: metres behind its squad's middle; engage: it steps
 	# in to fight when you're this close. Its basic is a staff string (three blows after one
 	# tell). Its special throws, by turn: a war banner (gold buff field, breakable), a Torpor
@@ -65,6 +86,7 @@ const DATA := {
 		"leash": 20.0, "turn": 5.0, "behind": 6.5, "engage": 3.5, "call": 10.0,
 		"reach": 2.2, "windup": 0.5, "recover": 0.9,
 		"string": ["wc_sweep", "wc_sweep2", "wc_thrust"], "string_time": [0.42, 0.42, 0.55],
+		"string_mult": [0.9, 0.9, 1.2], "string_reach": [0.0, 0.0, 0.5], "string_arc": [80.0, 80.0, 40.0],
 		"special": "command", "special_range": [0.0, 14.0], "special_cd": [5.0, 7.0], "tell": 1.0,
 		"throw_time": 0.6, "flight": 0.45,
 		"banner_cd": 16.0, "banner_radius": 5.0, "banner_time": 10.0,

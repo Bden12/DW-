@@ -1453,6 +1453,7 @@ func _heard(sound: String) -> bool:
 
 func _report() -> void:
 	SaveService.erase(SMOKE_SAVE)
+	print("attack patterns: %d rolls ricocheted off a wall" % Enemy.ricochets)
 	var p: PlayerProgress = arena.progress
 	var t := p.tech
 	var ok := true

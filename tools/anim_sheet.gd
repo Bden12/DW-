@@ -52,22 +52,27 @@ static func enemy_clips(id: StringName) -> Array:
 	var c := []
 	match id:
 		&"gristlehop":
-			c = [["bite", [[0.0, "gh_coil", 0.35], [0.35, "gh_bite", 0.4], [0.75, "gh_hop_back", 0.4]],
-					[[0.75, -8.75], [1.15, 0.0]]],
+			var gs: Array = EnemyProfiles.DATA["Gristlehop"].string_time
+			c = [["bite", [[0.0, "gh_coil", 0.35], [0.35, "gh_bite", gs[0]], [0.35 + gs[0], "gh_bite2", gs[1]],
+					[0.35 + gs[0] + gs[1], "gh_hop_back", 0.4]],
+					[[0.35 + gs[0] + gs[1], -8.75], [0.75 + gs[0] + gs[1], 0.0]]],
 				["pounce", [[0.0, "gh_coil", 0.55], [0.55, "gh_leap", 0.35]], [[0.55, 16.0], [0.9, 0.0]]]]
 		&"rustcarapace":
 			c = [["jab", [[0.0, "rc_lower", 0.75], [0.75, "rc_jab", 0.4]], []],
 				["roll", [[0.0, "rc_curl", 1.0], [1.0, "rc_roll", 0.9], [1.9, "rc_dazed", 1.3]],
-					[[1.0, 11.0], [1.9, 0.0]]]]
+					[[1.0, 11.0], [1.9, 0.0]]],
+				["stomp", [[0.0, "rc_stomp", 0.7 / EnemyMoves.CONTACT["rc_stomp"]], [0.97, "rc_dazed", 1.3]], []]]
 		&"mirebulb":
 			c = [["spit", [[0.0, "mb_spit", 0.5]], []], ["puff", [[0.0, "mb_puff", 0.75]], []],
-				["plant", [[0.0, "mb_plant", 0.9]], []]]
+				["plant", [[0.0, "mb_plant", 0.9]], []], ["ring", [[0.0, "mb_root", 1.6]], []],
+				["trail", [[0.0, "mb_chase", 3.0]], []]]
 		&"stormwing":
 			c = [["spit", [[0.0, "sw_spit", 0.5]], []],
-				["dive", [[0.0, "sw_rear", 1.0], [1.0, "sw_dive", 0.6]], [[1.0, 18.0], [1.6, 0.0]]]]
+				["dive", [[0.0, "sw_rear", 1.0], [1.0, "sw_dive", 0.6]], [[1.0, 18.0], [1.6, 0.0]]],
+				["feint", [[0.0, "sw_feint", 1.6], [1.6, "sw_dive", 0.6]], [[1.6, 18.0], [2.2, 0.0]]]]
 		&"hexlantern":
 			c = [["bolt", [[0.0, "hx_bolt", 0.5]], []], ["ward", [[0.0, "hx_ward", 0.95]], []],
-				["blink", [[0.0, "hx_blink", 0.6]], []]]
+				["tether", [[0.0, "hx_tether", 1.0]], []], ["blink", [[0.0, "hx_blink", 0.6]], []]]
 		&"sluiceguard":
 			c = [["swing", [[0.0, "windup", 0.6], [0.6, "strike", 0.4]], []],
 				["charge", [[0.0, "sg_shield", 1.0], [1.0, "sg_charge", 0.8]], [[1.0, 14.0], [1.8, 0.0]]],

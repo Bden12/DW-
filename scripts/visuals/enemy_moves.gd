@@ -17,6 +17,12 @@ const KEYS := {
 		[0.25, {"sq": 0.16, "lean": 0.45, "lunge": 0.5, "head": 0.3, "air": 0.12, "arm": -1.3, "off": -1.3}, "out"],
 		[0.55, {"sq": -0.08, "lean": 0.3, "lunge": 0.45, "head": 0.2, "arm": -0.9, "off": -0.9}, "out"],
 		[1.0, {}, "io"]],
+	# The second bite of its string (step 37): snapped from the other side, head twisted, a deeper
+	# lunge; the long recovery after it is the punish.
+	"gh_bite2": [
+		[0.22, {"sq": 0.18, "lean": 0.5, "lunge": 0.6, "head": 0.35, "twist": 0.45, "roll": 0.15, "air": 0.08, "arm": -1.4, "off": -1.0}, "out"],
+		[0.5, {"sq": -0.1, "lean": 0.35, "lunge": 0.55, "head": 0.25, "twist": 0.3, "roll": 0.1, "arm": -1.0, "off": -0.8}, "out"],
+		[1.0, {}, "io"]],
 	"gh_hop_back": [
 		[0.3, {"air": 0.35, "lean": -0.25, "sq": 0.1, "head": -0.1}, "out"],
 		[0.75, {"air": 0.0, "sq": -0.15, "lean": 0.05}, "in"],
@@ -43,6 +49,13 @@ const KEYS := {
 		[0.08, {"sq": -0.3, "lean": 0.5, "head": 0.6, "rise": 0.05, "stance": -0.3, "arm": 0.6, "off": 0.6, "tumble": 0.5}, "out"],
 		[0.92, {"sq": -0.3, "lean": 0.5, "head": 0.6, "rise": 0.05, "stance": -0.3, "arm": 0.6, "off": 0.6, "tumble": 3.0 * TAU}, "linear"],
 		[1.0, {"tumble": 3.0 * TAU, "sq": -0.15}, "out"]],
+	# Its follow-up (step 37): rears up on its back legs out of the roll (the held tell, with the
+	# ring filling), then slams down, shell first.
+	"rc_stomp": [
+		[0.45, {"lean": -0.45, "rise": 0.22, "sq": 0.18, "head": -0.3, "arm": -1.6, "off": -1.6, "stance": 0.3}, "io"],
+		[0.62, {"lean": -0.5, "rise": 0.26, "sq": 0.2, "head": -0.35, "arm": -1.8, "off": -1.8, "stance": 0.3}, "io"],
+		[0.72, {"lean": 0.45, "rise": -0.12, "sq": -0.32, "head": 0.4, "arm": 0.3, "off": 0.3, "stance": 0.4}, "in"],
+		[1.0, {}, "io"]],
 	# Any kind, parried: knocked back off balance, then a dizzy sway until it comes round.
 	"stunned": [
 		[0.1, {"lean": -0.45, "lunge": -0.25, "sq": -0.15, "head": -0.4, "arm": -0.9, "off": -0.9, "rise": 0.04}, "out"],
@@ -72,6 +85,23 @@ const KEYS := {
 		[0.6, {"rise": 0.08, "sq": 0.2, "lean": -0.1, "arm": -2.0, "off": -2.0}, "out"],
 		[1.0, {}, "io"]],
 
+	# Bulb patterns (step 37): sunk low and swaying while the ring roots round you (held), and a
+	# pumping beat for each bulb of a chasing trail.
+	"mb_root": [
+		[0.35, {"rise": -0.22, "sq": -0.28, "lean": 0.15, "arm": 0.6, "off": 0.6}, "io"],
+		[0.65, {"rise": -0.24, "sq": -0.3, "lean": 0.18, "roll": 0.12, "arm": 0.65, "off": 0.65}, "io"],
+		[1.0, {"rise": -0.24, "sq": -0.3, "lean": 0.18, "roll": -0.12, "arm": 0.65, "off": 0.65}, "io"]],
+	"mb_chase": [
+		[0.1, {"sq": -0.2, "rise": -0.06, "lean": 0.2}, "in"],
+		[0.2, {"sq": 0.15, "rise": 0.04, "lean": -0.1, "arm": -1.2, "off": -1.2}, "out"],
+		[0.3, {"sq": -0.2, "rise": -0.06, "lean": 0.2}, "in"],
+		[0.4, {"sq": 0.15, "rise": 0.04, "lean": -0.1, "arm": -1.2, "off": -1.2}, "out"],
+		[0.5, {"sq": -0.2, "rise": -0.06, "lean": 0.2}, "in"],
+		[0.6, {"sq": 0.15, "rise": 0.04, "lean": -0.1, "arm": -1.2, "off": -1.2}, "out"],
+		[0.7, {"sq": -0.2, "rise": -0.06, "lean": 0.2}, "in"],
+		[0.8, {"sq": 0.15, "rise": 0.04, "lean": -0.1, "arm": -1.2, "off": -1.2}, "out"],
+		[1.0, {}, "io"]],
+
 	# --- Stormwing: a head-jab as it spits a bolt; rears up wings flared (the tell), then dives
 	# along the line with the body stretched flat.
 	"sw_spit": [
@@ -81,6 +111,13 @@ const KEYS := {
 	"sw_rear": [
 		[0.35, {"lean": -0.5, "rise": 0.3, "head": -0.3, "sq": 0.1}, "io"],
 		[1.0, {"lean": -0.55, "rise": 0.34, "head": -0.34, "sq": 0.12}, "io"]],
+	# On Hard, a lone one's first dive (step 37): it rears, sags as if it gives up, then rears
+	# again and holds; the line telegraph stays up all the while.
+	"sw_feint": [
+		[0.2, {"lean": -0.5, "rise": 0.3, "head": -0.3, "sq": 0.1}, "io"],
+		[0.42, {"lean": -0.15, "rise": 0.12, "head": -0.1, "sq": -0.05}, "io"],
+		[0.62, {"lean": -0.55, "rise": 0.34, "head": -0.34, "sq": 0.12}, "io"],
+		[1.0, {"lean": -0.58, "rise": 0.36, "head": -0.36, "sq": 0.13}, "io"]],
 	"sw_dive": [
 		[0.15, {"lean": 0.9, "sq": 0.25, "rise": -0.3, "head": 0.2}, "out"],
 		[0.85, {"lean": 0.85, "sq": 0.22, "rise": -0.3, "head": 0.2}, "linear"],
@@ -96,6 +133,12 @@ const KEYS := {
 		[0.5, {"arm": -2.8, "off": -2.8, "rise": 0.25, "sq": 0.15, "head": -0.3}, "io"],
 		[0.85, {"arm": -2.9, "off": -2.9, "rise": 0.28, "sq": 0.17, "head": -0.32}, "io"],
 		[1.0, {}, "io"]],
+	# The tether (step 37): both arms flung out to the two allies it links, lifted, swaying with
+	# the strain (held while the beam forms).
+	"hx_tether": [
+		[0.4, {"arm": -1.5, "off": -1.5, "arm_yaw": -0.9, "rise": 0.15, "sq": 0.1, "head": -0.2}, "io"],
+		[0.7, {"arm": -1.6, "off": -1.6, "arm_yaw": -1.0, "rise": 0.18, "sq": 0.12, "head": -0.22, "roll": 0.1}, "io"],
+		[1.0, {"arm": -1.6, "off": -1.6, "arm_yaw": -1.0, "rise": 0.18, "sq": 0.12, "head": -0.22, "roll": -0.1}, "io"]],
 	"hx_blink": [
 		[0.45, {"vanish": 1.0, "sq": 0.3, "rise": 0.3}, "in"],
 		[0.55, {"vanish": 1.0, "rise": 0.3}, "linear"],
@@ -156,11 +199,11 @@ const KEYS := {
 		[1.0, {}, "io"]],
 }
 
-const CONTACT := {"gh_bite": 0.25, "gh_leap": 0.85, "rc_jab": 0.2, "mb_spit": 0.5, "mb_puff": 0.8,
+const CONTACT := {"gh_bite": 0.25, "gh_bite2": 0.22, "rc_stomp": 0.72, "gh_leap": 0.85, "rc_jab": 0.2, "mb_spit": 0.5, "mb_puff": 0.8,
 	"mb_plant": 0.6, "sw_spit": 0.45, "hx_bolt": 0.5, "hx_ward": 0.85, "lev_sweep": 0.55,
 	"wc_sweep": 0.3, "wc_sweep2": 0.3, "wc_thrust": 0.35, "wc_throw": 0.55}
 
-const HOLDS := ["gh_coil", "rc_lower", "rc_curl", "sw_rear", "sg_shield", "sg_brace", "wc_ready", "wc_order", "wc_horn"]
+const HOLDS := ["gh_coil", "rc_lower", "rc_curl", "sw_rear", "mb_root", "hx_tether", "sg_shield", "sg_brace", "wc_ready", "wc_order", "wc_horn"]
 
 ## Each kind's basic wind-up (held) and blow, and its ranged shot.
 const BASIC := {
