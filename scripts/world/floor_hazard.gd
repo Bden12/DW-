@@ -125,6 +125,11 @@ func _physics_process(delta: float) -> void:
 
 
 func _process(delta: float) -> void:
+	# Looks only matter where the camera can see them: far hazards skip their animation.
+	var cam := get_viewport().get_camera_3d()
+	if cam and cam.global_position.distance_squared_to(global_position) > ANIMATE_RANGE * ANIMATE_RANGE:
+		_vis_t += delta
+		return
 	_animate(delta)
 
 
@@ -390,6 +395,7 @@ func _set_trap(t: Trap) -> void:
 
 const SURFACE := preload("res://scripts/visuals/shaders/hazard_surface.gdshader")
 const ARC_EVERY := 0.07   # live arcs are rebuilt this often
+const ANIMATE_RANGE := 45.0   # metres from the camera beyond which looks stop animating
 const MIRE_RIPPLE_STEP := 0.55   # metres waded between ripples
 
 
@@ -423,8 +429,12 @@ func _surface(look: int, half: Vector2, plane: Vector2, y: float) -> MeshInstanc
 	return m
 
 
+var _surface_vals := {}
+
+
 func _set_surface(param: StringName, value: Variant) -> void:
-	if _panel:
+	if _panel and _surface_vals.get(param) != value:
+		_surface_vals[param] = value
 		(_panel.material_override as ShaderMaterial).set_shader_parameter(param, value)
 
 

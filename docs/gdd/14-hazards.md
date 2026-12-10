@@ -74,6 +74,8 @@ Idle hazards carry **no red**: they are drawn in their theme's materials with a 
 
 **Sounds** (`SfxSynth`, played at the state change, never on a timer): `shock_crackle` as a panel starts warning, `shock_zap` (a snap and a buzz over the live window) as it goes live, a quiet `shock_hum` as it goes dead, and `shock_tick` with each idle spark; `geyser_rumble` with the closing ring and `geyser_burst` with the spout; `spore_hiss` and `spore_burst`; `step_mire` in the mire, and `step_metal` on a grating.
 
+![The hazards idle, warning and live, and the telegraphs, a field and a spore cloud, at game-camera distance](../screenshots/stepE-hazards.png)
+
 **Checking the looks:** `tools/sh/render.sh hazard_gallery out.png <idle|warn|live> [hazards|ground]` sets the four hazards (or the telegraphs, a field and a cloud) side by side on the Spire floor at game-camera distance, frozen in one state.
 
 **Gameplay check.** No change to timings, damage or resistances is needed. Two notes: the geyser's reach is only learnable during its warning (fixed by the wet ring, a visual change), and the spore trap's 0.6 s hiss is the shortest warning in the game: at 6 m/s you can step back off the plate's edge but not run out of the cloud from its middle. That's fair for a pressure trap only if the idle mound is clearly visible, which the new look is built for. If it still catches players in the swamp dungeon, lengthen the hiss to 0.8 s.
