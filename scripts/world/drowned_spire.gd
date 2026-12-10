@@ -308,7 +308,7 @@ func _build() -> void:
 
 	var c3 := _ambush("C", &"c", [
 		# Balance pass (step 9): trimmed from 15 to 12 enemies; it was the run's damage spike.
-		# Step 45 (C): 16 with the 30% crowd (tokens still cap the simultaneous hits).
+		# Step 45 (C): 15 with the bigger crowd (its last wave kept at 3 Gullrakes: C is the spike).
 		# Step 35: the first wave is a warband (GDD 17 G): a Warcaller leads it from the back.
 		# Step 41: the Warband recipe; then a Brinecrab holds the middle while Reedlashes lash from
 		# the pillars; last an Elite Rustcarapace with Gullrakes wheeling over it.
@@ -316,7 +316,7 @@ func _build() -> void:
 		[{"kind": "Brinecrab Sentinel", "count": 1}, {"kind": "Hexlantern", "count": 1},
 			{"kind": "Reedlash", "count": 2, "style": "rise"}],
 		[{"kind": "Rustcarapace", "count": 1, "variant": Enums.Variant.ELITE},
-			{"kind": "Gullrake", "count": 4}],
+			{"kind": "Gullrake", "count": 3}],
 	])
 	var cc := layout.room_center("C")
 	for off in [Vector3(-6, 1.5, 4), Vector3(6, 1.5, -4)]:

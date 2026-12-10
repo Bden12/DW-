@@ -196,12 +196,14 @@ const MODE_ENEMY_HP := [1.0, 1.6, 2.2]
 ## Bosses and mini-bosses are left alone.
 ## Checked with tools/hits_table.gd (the damage formula against each kind's HP and defence).
 const ROLE_HP := {"swarm": 2.5, "skirmisher": 2.5, "emerger": 3.0, "ranged": 3.0, "caster": 3.6,
-	"mimic": 3.0, "support": 3.6, "commander": 3.0, "brute": 2.0}
+	"mimic": 3.0, "support": 3.6, "commander": 2.0, "brute": 1.5}
 ## Kinds whose own stats sit lower than their role's (a glass flyer): their HP multiplier instead.
 const KIND_HP := {"Gullrake": 5.5, "Stormwing": 4.5}
-## Step 45 (C): ×0.65 on every mode (was 1.0 / 1.6 / 2.2): 30% more enemies that each take 2-4+
-## blows meant twice the damage taken; this brings Normal's rooms back near GDD 09's targets.
-const MODE_ENEMY_DMG := [0.65, 1.04, 1.43]
+const MODE_ENEMY_DMG := [1.0, 1.6, 2.2]
+## Step 45 (C): regular enemies (not bosses or mini-bosses) hit ×0.65 on every mode: 30% more of
+## them, each taking 2-4+ blows, had doubled the damage taken; this brings Normal's rooms back near
+## GDD 09's targets. Elites still hit twice as hard (VARIANT_MULTS).
+const REGULAR_DMG := 0.65
 
 # --- Shardkeeper (GDD 06) --------------------------------------------------------
 const STAT_BUY_BASE := 20.0

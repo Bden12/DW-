@@ -83,3 +83,14 @@ func test_role_hp_and_elite_tempo() -> void:
 	eq(el.windup_mult if not el.has_trait(EliteTraits.Trait.HASTED) else 1.0, 1.0, "its tells are as long")
 	for e in [gh, boss, el]:
 		e.free()
+
+
+func test_regular_enemies_hit_softer_than_bosses() -> void:
+	var gh := Enemy.new()
+	gh.setup("Gristlehop", 5, Enums.Variant.NORMAL, 7)
+	var boss := Enemy.new()
+	boss.setup("Spire Leviathan", 10, Enums.Variant.NORMAL, 7)
+	near(gh.dmg_mult, Tuning.REGULAR_DMG, 0.0001, "a regular enemy hits at REGULAR_DMG on Normal")
+	near(boss.dmg_mult, 1.0, 0.0001, "the boss keeps its full damage")
+	gh.free()
+	boss.free()

@@ -11,7 +11,7 @@ func _enemy(kind: String, mode: Enums.Mode) -> Enemy:
 
 func test_mode_multipliers() -> void:
 	eq(Difficulty.mode_hp_mult(Enums.Mode.NORMAL), 1.0, "Normal keeps its HP")
-	eq(Difficulty.mode_dmg_mult(Enums.Mode.NORMAL), 0.65, "its damage (step 45 C: x0.65 for the bigger, tougher crowds)")
+	eq(Difficulty.mode_dmg_mult(Enums.Mode.NORMAL), 1.0, "and its damage")
 	check(Difficulty.mode_hp_mult(Enums.Mode.HARD) > 1.0, "Hard enemies are tougher")
 	check(Difficulty.mode_dmg_mult(Enums.Mode.HARD) > Difficulty.mode_dmg_mult(Enums.Mode.NORMAL) * 1.5, "and hit harder")
 	check(Difficulty.mode_hp_mult(Enums.Mode.VERY_HARD) >= Difficulty.mode_hp_mult(Enums.Mode.HARD), "Very Hard no softer")
