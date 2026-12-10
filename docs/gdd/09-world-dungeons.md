@@ -75,7 +75,9 @@ it is never where you left it. It leaves a **trail on the map** (orange prints, 
 them. It notices you like any sentry and fights where it's caught (its leash home moves with it).
 Run it down for double rewards and a **heart-shard**: a rich aether bloom (50–70 shards) where it
 falls. Leave the field and it's gone. Tests: `tests/unit/test_step43.gd`; the bot run keeps it off
-(`forced_hunt`), and `SMOKE_HUNT=1 tools/sh/check.sh --smoke` sends one roaming for a check.
+(`forced_hunt`), and `SMOKE_HUNT=1 tools/sh/check.sh --smoke` sends one roaming for a check. Two such runs: a Rare
+Rustcarapace roamed 43 m before the bot caught it; a Rare Gristlehop was met and run down near
+where it started; quick run 16 PASS.
 
 Trip zones (`z` on the field's map, step 36) are always there: step on one and its `trip_waves` come
 out of the ground (spawn styles, GDD 17 D). Saltmere's is on the lake path.
