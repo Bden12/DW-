@@ -59,6 +59,11 @@ const MIRE_LIFE := 9.0
 const MAX_MIRES := 4
 const FLOOD_DEPTH := 3.0
 const HARD_GAP := 0.85
+## Each blow's damage on STR (GDD 09 Balance pass, step 47: the regular blows ×1.3 so a skilled
+## player takes about 140% of max HP at a person's pace; the storm is the arena check and stays).
+## tools/boss_hits.gd prints them as a share of the player's max HP.
+const BLOWS := {"snap": 2.1, "breach": 1.55, "volley": 1.8, "bolt": 1.95, "sweep": 2.35, "lunge": 2.85,
+	"storm": 4.0}
 
 ## The pylon (the arena's centre).
 var obelisk := Vector3.ZERO
@@ -406,7 +411,7 @@ func _breach_tell() -> void:
 	var aim = _aim()
 	t.landed.connect(func(c, r): _hit_players(
 		func(q, m): return AttackTelegraph.point_in_circle(q, c, r, m),
-		_physical(1.2, Enums.Element.WATER), aim))
+		_physical(BLOWS.breach, Enums.Element.WATER), aim))
 
 
 func _come_out() -> void:
@@ -537,7 +542,7 @@ func _snap() -> void:
 		if not is_inside_tree() or is_dead():
 			return
 		Sfx.play("hit_crush", a, -2.0, 0.8)
-		var bite := func(pc): return DamageCalc.physical(0.0, stats.strength * dmg_mult * 1.6, 0.0, 1.0,
+		var bite := func(pc): return DamageCalc.physical(0.0, stats.strength * dmg_mult * BLOWS.snap, 0.0, 1.0,
 			pc.stats.defense, pc.stats.get_res(Enums.Element.WATER))
 		var hit := _players_where(func(p): return AttackTelegraph.point_in_cone(p.global_position, a, dir, r, 70.0, p.telegraph_margin()))
 		for pc in hit:
@@ -557,7 +562,7 @@ func _tide_sweep() -> void:
 		Sfx.play("whoosh_heavy", global_position, 2.0, 0.6)
 		_hit_players(
 			func(q, m): return AttackTelegraph.point_in_cone(q, a, dir, r, 120.0, m),
-			_physical(1.8, Enums.Element.WATER), aim))
+			_physical(BLOWS.sweep, Enums.Element.WATER), aim))
 
 
 ## Three gobs of brine lobbed at you and either side; each leaves a mire puddle.
@@ -576,7 +581,7 @@ func _brine_volley() -> void:
 			Sfx.play("flask_smash", c, -2.0, 0.6)
 			_splash(c, 0.7)
 			_hit_players(func(q, m): return AttackTelegraph.point_in_circle(q, c, r, m),
-				_physical(1.4, Enums.Element.WATER), aim_at)
+				_physical(BLOWS.volley, Enums.Element.WATER), aim_at)
 			_mire(c))
 
 
@@ -595,7 +600,7 @@ func _chain_lightning() -> void:
 				Sfx.play("status_shock", c, 2.0, 0.7)
 				ImpactFx.burst(get_parent(), c + Vector3(0, 0.2, 0), Vector3.UP, Color(0.7, 0.85, 1.0), 8)
 				_hit_players(func(q, m): return AttackTelegraph.point_in_circle(q, c, r, m),
-					_physical(1.5, Enums.Element.THUNDER), aim)))
+					_physical(BLOWS.bolt, Enums.Element.THUNDER), aim)))
 
 
 ## The storm: the arena's tiles light up from the pylon; only the safe ones (blue) are spared.
@@ -622,7 +627,7 @@ func _lightning() -> void:
 		Sfx.play("status_shock", obelisk, 6.0, 0.5)
 		get_tree().call_group("camera_rig", "add_trauma", 0.4)
 		_hit_players(func(q, _m): return not on_safe_tile(q, safe_now),
-			_physical(4.0, Enums.Element.THUNDER), aim))
+			_physical(BLOWS.storm, Enums.Element.THUNDER), aim))
 
 
 ## The lunge: rear back (held tell, a line toward the bait), throw the head along it, crash.
@@ -655,7 +660,7 @@ func _rear(again: bool) -> void:
 	var aim = bait.global_position if bait == target else null
 	t.landed.connect(func(s, l): _hit_players(
 		func(q, m): return AttackTelegraph.point_in_line(q, s, d, l, LUNGE_WIDTH, m),
-		_physical(2.2, Enums.Element.WATER), aim))
+		_physical(BLOWS.lunge, Enums.Element.WATER), aim))
 
 
 ## Held: the line is fixed, the head only shivers back.

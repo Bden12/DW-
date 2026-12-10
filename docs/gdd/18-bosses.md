@@ -88,14 +88,16 @@ chamber and drinks its lightning through a crown of aether crystals.*
 ### Moves
 | Move | When | Tell | Hits |
 |---|---|---|---|
-| Breach | every rise | 0.9 s circle round the well | STR×1.2, Water |
-| Snap | you within 6 m of the head | 0.7 s jaw open, 4 m cone | STR×1.6, Water, **blockable** |
-| Tide sweep | middle range | 1.2 s, 120° cone, 9 m | STR×1.8, Water |
-| Brine volley | you far away | 1.1 s, 3 circles at and beside you | STR×1.4 each, Water; each leaves a mire puddle (9 s, slows) |
-| Lunge | ends every string | 1.3 s held rear, line up to 14 m | STR×2.2, Water; then Stranded |
-| Chain lightning | Storm+, crown whole | 3 circles in a row on you, 1.0 s each | STR×1.5, Thunder |
+| Breach | every rise | 0.9 s circle round the well | STR×1.55, Water |
+| Snap | you within 6 m of the head | 0.7 s jaw open, 4 m cone | STR×2.1, Water, **blockable** |
+| Tide sweep | middle range | 1.2 s, 120° cone, 9 m | STR×2.35, Water |
+| Brine volley | you far away | 1.1 s, 3 circles at and beside you | STR×1.8 each, Water; each leaves a mire puddle (9 s, slows) |
+| Lunge | ends every string | 1.3 s held rear, line up to 14 m | STR×2.85, Water; then Stranded |
+| Chain lightning | Storm+, crown whole | 3 circles in a row on you, 1.0 s each | STR×1.95, Thunder |
 | The storm (grid) | Storm+, every 18 s | 3.4 s: the 5×5 grid, safe tiles in blue | STR×4.0, Thunder |
 | Double lunge | Drowning | as Lunge, twice, the second from where the first ended | then a long strand |
+
+Step 47 raised every blow but the storm ×1.3 (`SpireLeviathan.BLOWS`; GDD 09 Balance pass, step 47). `tools/boss_hits.gd` prints each as a share of the player's max HP.
 
 ### Phases
 - **Tide (100–65%):** wells, snap, sweep, volley, lunge. Learn the loop.

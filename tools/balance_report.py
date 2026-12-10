@@ -17,6 +17,9 @@ RARITY = ["Common", "Rare", "Epic", "Legendary", "Mythic"]
 GRADE = ["Alpha", "Beta", "Gamma", "Delta", "Epsilon", "Zeta", "Omega"]
 
 
+## A person's boss fight lasts this many times the bot's (GDD 09 bot reference: two to three).
+PERSON_PACE = 2.5
+
 def load(paths):
     runs = []
     for p in paths:
@@ -85,6 +88,16 @@ def main():
         trs = f"[traps {med(tr):4.0f}%]" if tr else "[traps    -]"
         print(f"  {a:16} {med(al):5.0f}% ({med(pl):4.0f}%) {trs}  dodger {med(dodge):4.0f}%  {sks}   runs {[round(x) for x in al]}"
               + (f"  aimed but walked out of {med(ms):4.0f}%" if max(ms) > 0 else ""))
+
+    # The bot kills the boss two to three times faster than a person dodging (GDD 09 bot reference),
+    # and the boss's damage comes with time, so its room is judged at a person's pace (step 47).
+    for a in ("N:boss", "H:boss"):
+        sk = [r["hits"].get(a, {}).get("skilled", 0.0) * 100 for r in runs if "skilled" in r["hits"].get(a, {})]
+        dg = [(r["hits"].get(a, {}).get("plain", 0.0) * 75 + r["hits"].get(a, {}).get("all", 0.0) * 25
+               + r["hits"].get(a, {}).get("dodge", 0.0) * 100) for r in runs if a in r["hits"]]
+        if sk:
+            print(f"  {a} at a person's pace (fight x{PERSON_PACE}): skilled {med(sk) * PERSON_PACE:4.0f}%"
+                  f"  dodger {med(dg) * PERSON_PACE:4.0f}%  (target skilled ~140% Normal)")
 
     print("\n== Would-be knock-outs and disks per run (4 HP disks, drink below 35%)")
     for n in ("bot", "dodger", "skilled"):

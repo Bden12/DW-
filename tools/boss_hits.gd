@@ -10,15 +10,15 @@ extends SceneTree
 ## Normal (Lv 11, boss Lv 15) and on Hard (Lv 20, boss Lv 24).
 
 const KIND := "Spire Leviathan"
-## [move, damage multiplier on STR, element, blocked by defence (else by spirit)]
+## [move, SpireLeviathan.BLOWS key, element, blocked by defence (else by spirit)]
 const MOVES := [
-	["snap (cone)", 1.6, Enums.Element.WATER, true],
-	["breach (well)", 1.2, Enums.Element.WATER, false],
-	["brine volley (each)", 1.4, Enums.Element.WATER, false],
-	["chain bolt (each)", 1.5, Enums.Element.THUNDER, false],
-	["tide sweep", 1.8, Enums.Element.WATER, false],
-	["lunge", 2.2, Enums.Element.WATER, false],
-	["storm (off a safe tile)", 4.0, Enums.Element.THUNDER, false],
+	["snap (cone)", "snap", Enums.Element.WATER, true],
+	["breach (well)", "breach", Enums.Element.WATER, false],
+	["brine volley (each)", "volley", Enums.Element.WATER, false],
+	["chain bolt (each)", "bolt", Enums.Element.THUNDER, false],
+	["tide sweep", "sweep", Enums.Element.WATER, false],
+	["lunge", "lunge", Enums.Element.WATER, false],
+	["storm (off a safe tile)", "storm", Enums.Element.THUNDER, false],
 ]
 
 
@@ -49,7 +49,7 @@ func _stage(label: String, p: PlayerProgress, lv: int, boss_lv: int, mode: int) 
 	print("\n== %s: player Lv %d (HP %d, DEF %d, SPI %d), boss Lv %d (STR %d, dmg x%.2f, HP %d)" % [label, lv,
 		hp, pc.stats.defense, pc.stats.spirit, boss_lv, boss.stats.strength, boss.dmg_mult, boss.max_hp])
 	for m in MOVES:
-		var raw: float = boss.stats.strength * boss.dmg_mult * m[1]
+		var raw: float = boss.stats.strength * boss.dmg_mult * float(SpireLeviathan.BLOWS[m[1]])
 		var d: float = DamageCalc.physical(0.0, raw, 0.0, 1.0, pc.stats.defense, pc.stats.get_res(m[2])) if m[3] \
 			else DamageCalc.unblockable(raw, pc.stats.spirit, pc.stats.get_res(m[2]))
 		print("  %-24s %5.0f  %4.0f%% of max HP" % [m[0], d, d / hp * 100.0])
