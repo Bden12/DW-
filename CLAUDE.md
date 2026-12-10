@@ -97,6 +97,9 @@ action RPG without using its IP. The design doc is `docs/gdd/` (start at `docs/g
   passing): fast-forward `main` to the step's branch (or merge it if `main` has moved), push, and
   check the push. A step that fails its checks or is half done stays on its branch. The user
   approved this (it is the standing permission to push verified steps to `main`).
+- **Start every session with the `session-sync` skill** (`tools/sh/branches.sh`): see what other
+  sessions have in flight, claim your task and the next free step number, and check overlap again
+  before merging to `main`.
 - **Check every branch before reviewing or planning.** Work often sits on other session branches
   that aren't merged into `main` yet: `git fetch origin` and `git log HEAD..origin/<branch>` for each
   one, so a review covers everything that's been made.
@@ -104,9 +107,9 @@ action RPG without using its IP. The design doc is `docs/gdd/` (start at `docs/g
 ## Skills and scripts
 Step-by-step procedures live in `.claude/skills/` (use them): `setup`, `creature-model`,
 `creature-animation`, `enemy-kind`, `weapon-family`, `dungeon`, `field-area`, `sfx`,
-`benchmark`, `verify-and-ship`, `lean-session`, `test-scope` (which check or bot run a change needs). Their helper scripts are in `tools/sh/`: `setup.sh` (Godot 4.3, Vulkan, xvfb,
+`benchmark`, `verify-and-ship`, `lean-session`, `test-scope` (which check or bot run a change needs), `session-sync` (what other sessions have in flight). Their helper scripts are in `tools/sh/`: `setup.sh` (Godot 4.3, Vulkan, xvfb,
 bpy; `~/.local/shardfall`), `env.sh` (source it: `$GODOT`, `$BPY`), `check.sh [--smoke|--full]`,
-`render.sh <tool> [args]` (Vulkan under xvfb), `peek.py` (a small crop of a render to look at), `bench.sh` / `bench_compare.py` (performance), `import.sh`, `rebuild_models.sh`, `glb_tris.py`,
+`render.sh <tool> [args]` (Vulkan under xvfb), `branches.sh [--overlap]` (what other sessions have in flight), `peek.py` (a small crop of a render to look at), `bench.sh` / `bench_compare.py` (performance), `import.sh`, `rebuild_models.sh`, `glb_tris.py`,
 `shrink_pngs.py`. When a process changes or teaches a lesson, update its skill.
 
 ## Checks

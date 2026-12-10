@@ -44,6 +44,8 @@
 Very Hard, Overload, corruption, the other three starters, Apex forms, ROMs, Beta and Gamma chips, co-op, story cutscenes, music, ambience and UI sounds.
 
 ## Backlog (after the slice)
+**Roadmap** (Dec 2026 review): [docs/ROADMAP.md](../ROADMAP.md) orders the work from here: region 1 look and sound finished, the Gate Siege ([19](19-gate-siege.md)), a story frame, the Lantern Deep ([20](20-the-deep.md)) to region 2, then depth.
+
 **Phase 2** (steps 33+) is planned in [17](17-phase-2.md): statuses and enemy fields, elemental affinity variants, commanders with orders, emergence ambushes, attack patterns and a 10–12 kind cast per region. It comes before the items below; region 2 (item 3) is its last stage.
 
 1. Other three starters and their Advanced forms

@@ -1,0 +1,154 @@
+# ShardFall roadmap (from the review of `main` at step 46, Dec 2026)
+
+## Where the game stands
+**Built and solid.**
+- Region 1 is complete as a slice: the Frontier Camp, Saltmere Flats and the Drowned Spire with its
+  hazards, secrets, mini-boss and the rebuilt Spire Leviathan.
+- An 11-kind cast with their own behaviour, attack patterns, emergence, commanders, group
+  instincts, statuses and affinities.
+- Seven weapon types with per-family move sets and models.
+- Guard and parry; a title screen; a full HUD and menu pass; Blender-built creature models;
+  synthesised sound; a balance bot; 324 unit tests and a 99-check playthrough bot.
+
+**What the review found (Vulkan renders of camp, field, a field fight, an ambush and the boss):**
+
+| Area | State | What it needs |
+|---|---|---|
+| Frontier Camp | Still grey-box: a flat tile grid, black boxes for stalls, floating text labels | The aether-tech outpost the art direction promises: built stalls, NPCs, props, holo signs, life |
+| Field | Valley, river and track read well. Cliffs are stepped and blocky up close; rocks are boxes | Sculpted rock and cliff pieces, ruins and props from the Blender pipeline; more ground detail along the track |
+| Field fights | Readable, but cluttered: big damage numbers and solid overlapping red circles fill the screen | Smaller, shorter numbers (crits big, the rest small); telegraph fills that build up instead of solid discs; a camera-distance option (the trailer review's "closer camera") |
+| Spire | Moody and readable; walls and props are simple | Wall and prop kit pieces; set dressing per room theme |
+| Boss | The Leviathan model and arena work. Balance is still open (about 22% of its damage target) | A dedicated balance step |
+| Audio | Good sound effects. **No music and no ambience** outside the title theme | The biggest "unfinished" tell after the camp |
+| Story | Almost none: a scout and some signs | A premise, a short quest chain per region, an ending beat |
+| Onboarding | Prompts only | A first ten minutes that teaches guard, parry, tech and evolution by doing |
+| Engagement | Strong moment-to-moment, thin between runs: one dungeon, one starter line | The siege and the Deep (below), goals between runs, a second region |
+
+**Engagement research, in short** (sources at the end):
+- The loop itself has to be fun to repeat; it is here.
+- Variety has to be *noticed* by the player.
+- Rewards should vary, while the path to them stays consistent.
+- Progress should be permanent, with choices that change how you play, not just bigger numbers.
+- Visual progress (looks, cosmetics) motivates about as much as stats.
+
+What this game lacks is *between-run* structure:
+- reasons to go back into the field and dungeon;
+- small goals along the way;
+- permanent unlocks you can see.
+
+The Gate Siege and the Lantern Deep both add that, and they also give each region a beginning (the
+siege at the dungeon's door) and an end (the Deep to the next region).
+
+## The plan
+Steps are sized for one fresh session each. Numbers are tentative: claim the real next number with
+the `session-sync` skill when starting. Each step names its skills; "bigger model" means design-heavy
+work, "lighter model" means mechanical work.
+
+### Phase 0: working together (done in this review)
+- `session-sync` skill and `tools/sh/branches.sh`: see what's in flight, claim the task and step
+  number, check overlap before merging.
+- **To do, with your OK:** delete the ~30 stale branches on GitHub (every one of them is merged or
+  superseded; `branches.sh` lists the two that still show commits). Then `branches.sh` shows only
+  live work.
+
+### Phase 1: make region 1 look and sound finished (about 6 steps)
+1. **Leviathan balance.** Bring the boss to its damage target with the GDD 18 rules intact.
+   Skills: `test-scope`, `enemy-kind`. Lighter model.
+2. **Combat readability.**
+   - Damage numbers smaller and stacked, with crits and blocks distinct.
+   - Telegraph fills that build up toward the strike instead of solid discs.
+   - A camera-distance option (near, normal, far) in Options.
+   - Re-check the trailer review's list.
+
+   Skills: `lean-session`, GDD 16. Lighter model.
+3. **The Frontier Camp, built.** The aether-tech outpost:
+   - an alloy deck and stalls modelled in Blender (a prop builder beside `build_creatures.py`);
+   - holo signs instead of floating labels;
+   - the Realm Portal as a centrepiece;
+   - idle NPCs at each stall;
+   - aether-blue lights within the approved look.
+
+   Skills: `creature-model` (prop kit), GDD 16. Bigger model.
+4. **Environment kit.**
+   - Sculpted cliff, rock and ruin pieces for Saltmere (replacing the stepped blocks near the track).
+   - Spire wall, pillar and prop pieces.
+   - Instanced and batched within `docs/perf` budgets.
+
+   Skills: `creature-model`, `field-area`, `dungeon`, `benchmark`. Bigger model.
+5. **Music and ambience** (synthesised like the sound effects; no sample files):
+   - an adaptive score per area with explore, combat and boss layers that cross-fade;
+   - ambience beds (wind and gulls on the moor, drips and the deep hum in the Spire, camp machinery);
+   - UI sounds where missing.
+
+   Extend `docs/audio` first with research. Skills: `sfx`. Bigger model.
+6. **VFX pass.** Spell casts, aether pickups, status effects, evolution, level-up, chest opening.
+   Glow on aether only. Skills: `creature-animation`, `sfx`.
+
+### Phase 2: the Gate Siege, [GDD 19](gdd/19-gate-siege.md) (3 steps)
+7. **Siege core** at the Spire's gate: lanes in Saltmere's map, lane walkers, the Wardheart, sap,
+   waves, HUD, save flag. The Spire's door stays shut until it's won (existing saves count as won).
+8. **Wards:** six wards, three tiers, the tier-3 forks; models and sounds.
+9. **Heart wave, rewards, replays:** the Rotbloom heart (GDD 18), rot caches, sapstones and chip
+   grafting at the Forge, optional harder replays.
+
+Skills: `field-area`, `enemy-kind`, `creature-model`, `sfx`. Bigger model for 7 and 9.
+
+### Phase 3: a story frame and the first ten minutes (2 steps)
+10. **Premise and quest chain for region 1.**
+    - Why aether shards fall and what the Rotbloom is.
+    - The scout's and the Shardkeeper's short chain: reach the gate, win the siege, clear the
+      Spire, find the shaft.
+    - Plus a closing beat after the Leviathan.
+    - A small quest log in the menus.
+    - Plain text and portraits, no cutscenes yet.
+11. **Onboarding.** A practice target in camp, prompts that teach guard, parry, charge and swap by
+    doing; the first evolution explained when it's close.
+
+### Phase 4: the Lantern Deep, [GDD 20](gdd/20-the-deep.md) (4 steps)
+12. **The beetle and the Hush:** one segment, the light mask and **DEEP_LOOK** (needs your sign-off
+    on a render before the rest is built), a stop ambush.
+13. **The chart and segments:** the seeded node grid, biome chunks, seams, caches, waypoints.
+14. **Marrow and the economy:** upgrades, glowseeds, blast caps, glowmoss drops in region 1, depth
+    scaling and loot.
+15. **The Drowned Gate and the Lode Warden:** the boss; the tunnel opens on region 2 (a sealed
+    door until region 2's field exists).
+
+### Phase 5: region 2, the swamp ([GDD 17 F](gdd/17-phase-2.md#region-2-a-swamp-dark-venom-the-next-dungeon-in-the-backlog))
+16. **The second field area** (`field-area`), reached on foot from the Deep, and its camp entry.
+17. **The swamp cast:** 10–12 kinds (`enemy-kind`, `creature-model`), a step or two.
+18. **The swamp dungeon** with the spore trap set (`dungeon`), its **own siege** (rot-themed lanes
+    fit a swamp), mini-boss and boss (GDD 18).
+19. **A second starter** and its Advanced forms (GDD 02), so region 2 has a reason to replay region 1.
+
+### Phase 6: depth and long-term play (from the backlog)
+- Very Hard, Beta and Gamma chips, ROMs.
+- Overload, corruption, and a second relic slot. The Deep's endless depth and siege replays plug in
+  here.
+- Goals between runs: a bestiary (kills per kind, with a model viewer and lore), dungeon and siege
+  challenges with cosmetic rewards (creature colour variants), and a bounty board in camp.
+- Local co-op (GDD 12).
+- Steam release prep (a separate session already listed the steps: Steamworks, store page,
+  SteamPipe, a name check).
+
+## Why this order
+- Phase 1 first: the game is *mechanically* rich but doesn't *look or sound* finished. The camp
+  and the missing music are the first things a new player meets, so they come first. It's also
+  cheap, contained work that won't collide with the big systems.
+- The siege comes before the Deep because it is smaller, it reuses more of what exists (Saltmere,
+  the Spire gate), and its lane walkers and wards teach the systems the Deep's stops build on.
+- The story frame comes between them, so both events have a reason in the world.
+- Region 2 comes last in this plan because the Deep leads there. Building the Deep with a sealed
+  far door keeps the two independent.
+
+## Sources (engagement research)
+- [Roblox Creator Docs, core loops](https://create.roblox.com/docs/production/game-design/core-loops):
+  explore, fight, upgrade; progression keeps repetition from going stale.
+- [Game Developer, repetition vs repetitiveness](https://www.gamedeveloper.com/business/repetition-vs-repetitiveness-).
+- [Super Jump, the 7 elements of a satisfying grind](https://medium.com/super-jump/the-7-elements-of-a-satisfying-grind-cfa6f2221f2a):
+  variable rewards on a consistent path.
+- [TechRaptor, what makes a good endgame](https://techraptor.net/gaming/features/what-makes-good-endgame-destiny-wow):
+  chores vs meaningful rewards; visual progression.
+- [ComicBook, Path of Exile 2 endgame replayability](https://comicbook.com/gaming/news/path-of-exile-2-endgame-replayability):
+  build choices layered into each step.
+- [GamingBolt, combating stagnant endgame progression](https://gamingbolt.com/looters-and-skinner-boxes-combating-stagnant-end-game-progression).
+- Siege and Deep sources are listed in GDD 19 and 20.

@@ -1,0 +1,146 @@
+# 20 · The Lantern Deep: delving to the next region (design, not built)
+
+Under the Drowned Spire, an old flooded mine runs out beneath the sea. It's the only road to the
+next region. The mine is pitch dark, and the dark itself hurts. You go down behind a **Glimmerwick**,
+a placid lantern-backed burrowing beetle. It crawls a chosen route from stop to stop, its lamp
+lighting a safe circle around it. Keep to the light, fight what comes out of the walls at every
+stop, gather **deepglass** from the seams, and go a little deeper each trip. At depth 12 the
+**Drowned Gate** waits. Beat its warden and region 2 is open. Past that, the Deep goes down forever,
+harder at every level, as an endgame.
+
+The model is the endless-mine league mechanic of a well-known online action RPG (sources below):
+- a fuelled cart you follow through darkness that damages you;
+- a currency from the mine buys upgrades (light radius, fuel capacity, darkness resistance);
+- flares and explosives compete for that currency;
+- a node chart of paths, side caches behind breakable walls, and difficulty that rises with depth.
+
+Only the general mechanic carries over. The names, creatures, art and progression are ours.
+
+## Why it fits
+- **A journey between regions.** The homage walks you from area to area; the Deep makes the walk
+  to region 2 an adventure you earn, a little at a time.
+- **A third kind of play.**
+  - The field is open and roaming.
+  - The dungeon is rooms and secrets.
+  - The siege (GDD 19) is defend-and-build.
+  - The Deep is *pressure and route choice*: how far to stray from the light for that seam, and
+    whether to spend deepglass on going deeper or on the flare that saves you.
+- **It reuses what exists:**
+  - segments are `TileLayout` text-map chunks;
+  - stop ambushes use `Encounter` + `SpawnStyle`;
+  - cracked seams are `BreakableWall`s;
+  - the darkness follows the hazard rules;
+  - depth scales like Overload.
+
+## The run
+1. **Getting in.** After the Spire Leviathan falls, a cracked floor in its arena opens a shaft down.
+   At its foot is the **Deep Camp**, a small rest stop that has:
+   - the delver NPC, **Marrow the lampwright**;
+   - the Glimmerwick's pen;
+   - a waystone (fast travel from the Frontier Camp's Realm Portal once reached).
+2. **Fuel.** Each trip costs **glowmoss**, food for the beetle's lamp. It drops in region 1 (field
+   blooms, Spire chests, Rare enemies) and Marrow sells a little. Deeper segments cost more.
+   This ties the Deep to the region above it, like the reference's fuel does.
+3. **The chart.** Marrow's **Deep Chart** is a grid of nodes. Reached nodes are lit; next to them,
+   unexplored ones show only a hint (biome, a cache, a "something big" marker). You pick a lit node
+   and the next one to travel to; the cost in glowmoss shows before you go.
+4. **A segment.**
+   - The Glimmerwick crawls the path between two nodes at walking pace.
+   - Its lamp lights a circle of about 9 m. Outside it is the **Hush**.
+   - Side passages branch off: deepglass seams, cracked seams (blast them open for caches), dark
+     pockets with sleeping enemies.
+   - The beetle doesn't wait. Stray too long and you're in the dark.
+5. **Stops.** At each node the beetle halts and the walls wake: an emergence ambush (`Encounter`
+   budget by depth, `SpawnStyle` burrow, rise and hatch). Clear it and the beetle moves on. Some
+   nodes are special:
+   - **cache** nodes with a guaranteed chest;
+   - **hazard** nodes (a corridor of the Spire's hazards);
+   - **colossus** nodes, a mini-boss with GDD 18 rules;
+   - **waypoint** nodes, a lamp you light that becomes a checkpoint you can start from next trip.
+6. **Ending a trip.** Reach the chosen node and the trip ends. Rewards are banked and you go back
+   to the Deep Camp. If you're knocked out, you keep half the deepglass and the beetle crawls home.
+
+## The Hush (darkness that hurts)
+It follows the hazard rules (GDD 14), so it's fair:
+- **Warn before it hurts.**
+  - Stepping out of the light starts a 2 s grace, with the screen edge dimming and a heartbeat sound.
+  - Then **Hush** stacks build, 1 per second, shown on the HUD's status row.
+  - Each stack drains a share of max HP per second, and the share grows with the stacks.
+- **The matching resistance cuts it:** Dark resistance. That gives Dark-resist chips and armour a
+  real job here.
+- **Light clears it.** Stacks fall off fast in any light (the beetle, a flare, a lit waypoint, a
+  burning Ember field).
+- **Players only.** Enemies don't take the Hush. Some even hide in it: eyes glinting in the dark,
+  only fully visible once lit, like the reference's ranged monsters hiding outside the light.
+
+## Tools: flares and blast caps
+- **Glowseeds** (flares): throw one to light a 6 m circle for 25 s. You carry a few (upgradable).
+  For side passages, or a fight that spills out of the beetle's light.
+- **Blast caps** (explosives): thrown, then a short fuse with a red ring. They break **cracked
+  seams** (side caches, shortcuts) and hurt enemies, but not you (players only).
+- Both are bought from Marrow with deepglass, the same currency as the upgrades. That's the
+  reference's deliberate temptation: spend now for safety and loot, or save for a permanent upgrade.
+
+## Upgrades (Marrow, for deepglass)
+| Upgrade | Effect per rank (5 ranks each) |
+|---|---|
+| Lamp | the beetle's light radius +1 m |
+| Moss pack | carry more glowmoss |
+| Hush ward | Hush stacks build 10% slower |
+| Seed pouch | +1 glowseed carried, +3 s burn |
+| Cap belt | +1 blast cap carried, bigger blast |
+
+## Depth
+- **Depth** is the chart's row. Each depth adds enemy level and an Overload-style multiplier (HP,
+  damage, Elite odds) from a table in GDD 10. More affinity and commander rolls, and better loot
+  (higher weapon grades: a drop source for the Delta to Omega grades the backlog is missing).
+- **Biomes** change every few depths. Each has its own dressing theme and hazard pair, like a
+  dungeon:
+  - **Flooded Workings** (1–4): geysers, mire;
+  - **Crystal Galleries** (5–8): shock panels, falling crystals (a planned hazard);
+  - **Fossil Beds** (9–12): spore traps, rockfall.
+- **The Drowned Gate** (depth 12): a short hand-built dungeon (a text map with secrets and hazards)
+  ending in a boss, **the Lode Warden**, built to GDD 18. Beating it opens the tunnel's far end:
+  **region 2's field, reached on foot**. Its camp and portal entry unlock (saved).
+- **Past the gate** the chart keeps going down for the endgame: endless depth, a best-depth record,
+  and every 10th depth a colossus node.
+
+## Look
+- A new **DEEP_LOOK** next to `OUTDOOR_LOOK` / `DUNGEON_LOOK`: near-black ambient, warm lamp light
+  from the beetle, aether glow on deepglass seams only. **It needs the user's sign-off**, as the
+  lighting look is approved and locked (CLAUDE.md).
+- Darkness is drawn as one screen-space light mask (the beetle, flares and waypoints as circles), not
+  as dozens of real lights, for the performance budget (`docs/perf`).
+
+## Build plan (for the steps in the roadmap)
+1. **Step A: the beetle and the Hush.**
+   - one hand-made segment;
+   - the Glimmerwick (Blender model; it follows a path; a stop and go state machine);
+   - the light mask and DEEP_LOOK (render it for the user's approval first);
+   - Hush stacks as a status;
+   - a stop ambush; glowmoss cost.
+2. **Step B: the chart and segments.**
+   - `DeepChart` (seeded node grid, saved);
+   - segments stitched from `TileLayout` chunks per biome;
+   - side passages, deepglass seams, cracked seams with caches; waypoints.
+3. **Step C: Marrow and the economy.** The Deep Camp, upgrades, glowseeds and blast caps,
+   glowmoss drops in region 1, depth scaling and loot.
+4. **Step D: the Drowned Gate and the Lode Warden.** The dungeon, the boss (GDD 18), and the unlock
+   into region 2's field (needs region 2's field to exist; until then the tunnel ends at a sealed
+   door marked "next region").
+5. **Checks.**
+   - Unit tests for the Hush math, chart generation (seeded, every node reachable), costs and saves.
+   - Teach the bot to follow the beetle, clear stops and finish a trip.
+   - Balance by depth.
+
+Skills: `dungeon` (segments, the Gate), `enemy-kind` (Hush-dwellers, the Warden), `creature-model`
+(the Glimmerwick, the Warden), `sfx` (the Hush's heartbeat, lamp, blasts), `verify-and-ship`.
+
+## Sources
+- [Delve, PoE Wiki](https://pathofexile.fandom.com/wiki/Delve): the mine chart, Crawler, darkness
+  and depth.
+- [Official Delve page](https://pathofexile.com/delve).
+- [Massively OP, interview on Delve](https://massivelyop.com/2018/08/09/path-of-exiles-delve-launches-august-31-with-an-infinite-dungeon-heres-our-chat-with-grinding-gears-chris-wilson/):
+  flares and dynamite there to tempt players away from upgrades.
+- [Maxroll, Delve farming guide](https://maxroll.gg/poe/currency/delve-farming-guide): sulphite,
+  azurite upgrades, fractured walls.

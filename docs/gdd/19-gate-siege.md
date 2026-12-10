@@ -1,0 +1,134 @@
+# 19 · Gate Siege: winning the dungeon's door (design, not built)
+
+Every dungeon's gate is choked by a **Rotbloom**, a growth of corrupted aether. The first time you reach a
+gate, you have to burn the Rotbloom out before the door will open. The Rotbloom fights back:
+rot-touched creatures crawl out of its maws and march along glowing root-lanes toward the gate's
+**Wardheart**, the waystone crystal. You hold them off by building **wards** on the plinths beside the
+lanes, and by fighting yourself. Keep the Wardheart alive through every wave and the Rotbloom
+withers, the gate opens, and the waystone attunes.
+
+The model is the tower-defence league mechanic of a well-known online action RPG (sources below):
+- monsters walk fixed lanes from portals to a central pump;
+- the player builds towers with currency collected during the fight;
+- towers have tiers and branching upgrades;
+- caches at the lane ends open when their lane is beaten.
+
+Only the general mechanic carries over. Every name, the creatures, the art, the ward set and the
+rewards are ours, and they are built from systems this game already has.
+
+## Why it fits
+- **A gate you earn.** The homage's dungeons start the moment you walk in. A siege makes arriving
+  a set piece, and it gives the field a climax before the dungeon.
+- **It reuses the combat systems** rather than replacing them:
+  - wards apply the statuses from step 33 (Chill, Shock, Burn, Bind, Weaken);
+  - waves are `Encounter` recipes (step 41);
+  - maws use `SpawnStyle` emergence (step 36);
+  - lanes are `AttackTelegraph` lines;
+  - the boss wave follows GDD 18's boss rules.
+- **Decisions plus action.** Where to build and what to upgrade is the thinking. Plugging the lane
+  that's leaking, with your own weapon, is the action.
+
+## The encounter
+1. **Arrival.** Two to four Rotbloom **maws** (fleshy aether pods) sit around the gate. Root-lanes run
+   from each maw to the Wardheart. The waystone won't attune and the gate's `DungeonDoor` stays shut: "The Rotbloom smothers the stone."
+   - A **sap pod** cluster near the gate gives the starting sap.
+   - The ward **plinths** stand empty. They are cracked stone circles with a blue rune: blue means
+     friendly or safe (art README §2).
+2. **Wake it.** Touching the waystone starts a **build breather** of 20 s. A banner gives the wave
+   count, and the lanes pulse red toward the Wardheart so you see every route before anything moves.
+3. **Waves** (5 on Normal, 6 on Hard, plus the heart wave):
+   - each wave spawns from its maws with their emergence tell;
+   - rot-touched creatures walk their lane at a steady pace;
+   - a short breather between waves (12 s) lets you build or upgrade;
+   - the HUD shows: wave n / N, the Wardheart's HP bar (blue), the sap count, and the next wave's maws
+     and kinds as icons.
+4. **Heart wave.** The Rotbloom's **heart** rises at the largest maw. It's a stationary mini-boss with
+   GDD 18 rules: a readable tell, a break gauge, and a part that breaks (its spore sacs). It keeps
+   sending runners down every lane until it dies.
+5. **End.**
+   - **Win:** the Rotbloom withers (a visual sweep from the maws to the gate). The gate opens, the
+     waystone attunes (saved), and the **rot caches** open.
+   - **Lose:** if the Wardheart shatters, the Rotbloom regrows, the creatures sink back, and wards
+     crumble back to their plinths. You can retry at once from the waystone. Nothing is lost but
+     the time and the sap you spent.
+
+## Rot-touched enemies (on the lanes)
+- They are the region's own cast, with a rot overlay (a green-black crust and drifting spores). So a
+  siege reads as "those creatures, changed", not as new monsters.
+- **Lane walkers.** They follow the lane's path, not the player. They attack you only if you stand in
+  their path or hit them (the reference does the same). A walker that reaches the Wardheart hits it
+  and dies (a "leak"). Big kinds hit harder.
+- Roles carry over. Fodder runs fast in packs, brutes are slow and soak, casters stop on the lane
+  and shoot wards (a ward has HP, and broken wards can be rebuilt), and flyers ignore lane bends.
+  A **Warcaller** may lead a wave, ordering its walkers to rush.
+- **Sap.** Every rot-touched kill drops sap (auto-collected within 4 m, like shards), and so does
+  breaking the sap pods that grow along lanes between waves. So fighting near the lanes pays.
+
+## Wards (towers)
+Each ward is built on a plinth, has 3 tiers bought with sap, and **forks at tier 3** into one of two
+specialisations. That's the reference's branching upgrade, cut to a size the slice can balance. A
+ward can be sold for half its cost. The wards only affect enemies, never players (hazard rule 3, in
+reverse).
+
+| Ward | Element / status | Does | Tier-3 fork |
+|---|---|---|---|
+| **Frost Spire** | Water / Chill → Numb | Slows everything in a ring | **Rime**: stronger slow and Numb on a pulse · **Hail**: shards that also hit |
+| **Spark Coil** | Thunder / Shock | Jumping bolts, short range | **Chain**: more jumps · **Overload**: one big jolt that stuns |
+| **Ember Brazier** | Fire / Burn | Lobs fire onto the lane (a field) | **Wildfire**: wider fields · **Kiln**: one heavy burst |
+| **Thorn Snare** | Ground / Bind | Roots the first walker to step in | **Bramble**: roots several · **Spike**: roots and hurts |
+| **Beacon** | Light | Reveals cloaked walkers and lifts nearby wards' power by 20% | **Lens**: +range for neighbours · **Rally**: +speed for neighbours |
+| **Sentinel Post** | Summon | Two shard sentinels block the lane and fight | **Garrison**: three sentinels · **Bulwark**: tougher ones |
+
+- **Readability.** A ward's range shows as a thin blue ring while you stand at its plinth. Its shots
+  are blue-white, so they never read as an enemy threat (red).
+- **Shown on the map:** plinths (blue), maws (red), lanes (red lines), and leaks as a flash on the
+  Wardheart icon.
+
+## Rewards
+- **First win:** the gate opens and the waystone attunes; a guaranteed chest; XP and shards about
+  equal to one ambush room.
+- **Rot caches:** one at each maw, opening when its lane is beaten. They hold loot from the
+  dungeon's table, and are better if that lane never leaked.
+- **Sapstones** (a new currency, the reference's "oils" made ours):
+  - leftover sap at the end turns into sapstones in three grades;
+  - three of one grade combine into one of the next at the Forge;
+  - a sapstone **grafts** a small passive onto a chip (e.g. "+15% Burn duration", "Shock jumps once
+    more"): a new use for chip slots, one graft per chip.
+- **Replays:** after the first win, the waystone offers the siege again. It's optional, harder each
+  time (+1 wave, Elite odds up), and pays sapstones. With Overload it becomes an endgame activity.
+
+## Fairness and numbers (to tune in the balance pass)
+- The breather before wave 1 is long enough to build 2 tier-1 wards from the starting sap.
+- A leak takes 5–15% of the Wardheart (by size). It has 100% to spend, so a clean run is possible
+  but not required.
+- No wave spawns before its lanes have pulsed for 3 s. Never two maws at once in wave 1 (teach,
+  then combine: hazard rule 4).
+- On Hard: +1 wave, walkers +20% speed, the heart gets one more move.
+
+## Build plan (for the steps in the roadmap)
+1. **Step A: the siege core.**
+   - `GateSiege` node: state machine (dormant → breather → wave → … → heart → won / lost);
+   - `SiegeLane`: a polyline from the field's text map (lane chars `1`–`4`, maws `M`, plinths `P`,
+     Wardheart at `w`);
+   - lane-walker behaviour in `Enemy`: follows the lane, aggro only when blocked or hit;
+   - the Wardheart's HP, sap pickups, a HUD panel, the save flag `siege_<dungeon>`;
+   - Saltmere's Spire gate gets 3 maws.
+2. **Step B: wards.** The six wards, tiers and forks as data (`WardDef`); build, sell and upgrade at
+   plinths (interact prompt, sap cost); ward models (Blender, `creature-model` kit) and sounds (`sfx`).
+3. **Step C: the heart wave, rewards and replays.** The heart mini-boss (GDD 18 rules), rot caches,
+   sapstones and grafting at the Forge; replay offer.
+4. **Checks.** Unit tests for lane paths, wave budgets, ward effects and the save flag. Teach the bot
+   to build a fixed layout and win (the smoke run must still reach the Spire). Run a balance pass on
+   Normal and Hard.
+
+Skills: `field-area` (lanes in the map), `enemy-kind` (lane walkers, the heart), `creature-model`
+(wards, the Rotbloom), `sfx`, `verify-and-ship`.
+
+## Sources
+- [Blight (game mechanic), PoE Wiki](https://www.poewiki.net/wiki/Blight_(game_mechanic)) and
+  [Blight quick guide](https://pathofexile.fandom.com/wiki/Guide:Blight_quick_guide): lanes from
+  portals to a pump, towers from collected currency, a scout tower where two lanes join.
+- [Tower, PoE Wiki](https://pathofexile.fandom.com/wiki/Tower): tower types and upgrades.
+- [PC Gamer, Blight announcement](https://www.pcgamer.com/path-of-exiles-next-update-mixes-tower-defense-with-fungal-alchemy):
+  monsters only attack foes directly in their path; oils from towers' leftovers.
+- [Official Blight page](https://www.pathofexile.com/blight).
