@@ -61,3 +61,25 @@ func test_a_crowd_still_gets_capped_slots() -> void:
 		EnemyProfiles.drop_token(e)
 		e.free()
 	player.free()
+
+
+func test_role_hp_and_elite_tempo() -> void:
+	# Weak fodder gets the smaller boost, the rest the larger; brutes were already tough.
+	var gh := Enemy.new()
+	gh.setup("Gristlehop", 5, Enums.Variant.NORMAL, 7)
+	var raw: float = StatBlock.at_level(
+		StatBlock.make(60, 0, 22, 40, 30, 10, 60), StatBlock.make(9, 0, 2.2, 2.0, 1.5, 0.5, 1.0), 5).hp
+	check(gh.max_hp >= raw * 2.4, "a Gristlehop carries its role's HP (%d vs %d raw)" % [gh.max_hp, raw])
+	var boss := Enemy.new()
+	boss.setup("Spire Leviathan", 10, Enums.Variant.NORMAL, 7)
+	var braw: float = StatBlock.at_level(StatBlock.make(3400, 100, 34, 80, 70, 40, 30),
+		StatBlock.make(240, 5, 3.2, 3.0, 3.0, 2.0, 0.5), 10).hp
+	check(absf(boss.max_hp - braw) < 1.0, "the boss keeps its own HP (%d vs %d)" % [boss.max_hp, braw])
+	# An Elite strikes again sooner and harder; its tells don't speed up.
+	var el := Enemy.new()
+	el.setup("Gristlehop", 5, Enums.Variant.ELITE, 7)
+	check(el.cd_rate > 1.0 and gh.cd_rate == 1.0, "an Elite's cooldowns run down faster")
+	check(el.dmg_mult > gh.dmg_mult * 1.9, "an Elite hits about twice as hard")
+	eq(el.windup_mult if not el.has_trait(EliteTraits.Trait.HASTED) else 1.0, 1.0, "its tells are as long")
+	for e in [gh, boss, el]:
+		e.free()

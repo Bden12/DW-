@@ -176,6 +176,8 @@ func setup(p_kind: String, p_level: int, p_variant: Enums.Variant, seed_value: i
 	var at := StatBlock.at_level(s, g, level)
 	var m := VariantRoller.mults(variant)
 	at.hp *= m.hp * Difficulty.mode_hp_mult(mode)
+	if d.get("boss", "") == "" and Encounter.ROLES.has(p_kind):
+		at.hp *= float(Tuning.ROLE_HP.get(Encounter.role(p_kind), 1.0))
 	at.defense *= m.def
 	at.spirit *= m.def
 	dmg_mult = m.dmg * Difficulty.mode_dmg_mult(mode)

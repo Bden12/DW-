@@ -149,7 +149,7 @@ const VARIANT_SIZE := [1.0, 1.15, 1.45, 1.8]
 const VARIANT_MULTS := [
 	{"hp": 1.0, "dmg": 1.0, "def": 1.0, "reward": 1.0, "traits": 0, "cd": 1.0},
 	{"hp": 2.5, "dmg": 1.3, "def": 1.2, "reward": 3.0, "traits": 0, "cd": 1.0},
-	{"hp": 6.0, "dmg": 2.0, "def": 1.4, "reward": 8.0, "traits": 1, "cd": 1.4},
+	{"hp": 4.5, "dmg": 2.0, "def": 1.4, "reward": 8.0, "traits": 1, "cd": 1.4},
 	{"hp": 15.0, "dmg": 2.6, "def": 1.6, "reward": 25.0, "traits": 2, "cd": 1.6},
 ]
 
@@ -190,6 +190,12 @@ const COOP_HP_PER_EXTRA_PLAYER := 0.75
 ## damage of a Normal run and killed the bosses in half the time; GDD 10 asks for about twice
 ## the disk budget. Very Hard is provisional (closed in the slice).
 const MODE_ENEMY_HP := [1.0, 1.6, 2.2]
+## Step 45 (C): regular enemies' HP by role (Encounter.ROLES), so blows land before a kill: weak
+## fodder (swarm, skirmisher) takes at least 2 hits, the rest at least 3, Elites at least 8 (the
+## Elite's VARIANT_MULTS hp sits on top). Measured with the balance bot's hits to kill (GDD 09).
+## Bosses and mini-bosses are left alone.
+const ROLE_HP := {"swarm": 2.5, "skirmisher": 2.5, "emerger": 3.0, "ranged": 3.0, "caster": 3.0,
+	"mimic": 3.0, "support": 3.0, "commander": 3.0, "brute": 1.3}
 const MODE_ENEMY_DMG := [1.0, 1.6, 2.2]
 
 # --- Shardkeeper (GDD 06) --------------------------------------------------------
