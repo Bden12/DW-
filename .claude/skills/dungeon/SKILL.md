@@ -30,6 +30,10 @@ Model to copy: `scripts/world/drowned_spire.gd`. Design: GDD 09 (Dungeon design,
    - map colours in `Minimap.KIND_COLORS` / `HAZARD_KINDS`.
    - Reuse the patterns: cycling tile, erupting point, pressure trap, zone.
 4. **Dressing** (always): `DungeonDressing` with the dungeon's own `DRESSING` theme dictionary (copy `DrownedSpire.DRESSING`'s keys). No collision. Pass the keep-clear points (`_keep_clear`: hazards, chests, shrines, levers, gates) so props never hide objectives.
+   - **Treasure spots** (step 40): urn clusters (`Urn`, `URNS` by room) with a mimic among them
+     (`MIMICS`, a Tidepot), in branches and dead ends; real urns in a secret room are its reward.
+     Smashed urns and mimics drop through `treasure_dropped(at, table)`; add them to `_keep_clear`
+     and give the bot an `urns` route action.
 5. **Secrets** (always, 2–4): put a passage letter and a room letter on the map, paired in `SECRETS` (and listed in `SECRET_MARKS`). The first one goes near the start.
    - They lead to hidden treasure or a challenge (a hazard run or a timed `Trial`).
    - They are roofed over and kept off the map until found; `secret_found` reports the count.

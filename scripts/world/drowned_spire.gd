@@ -29,6 +29,9 @@ signal wall_broken
 signal secret_found(mark: String, found: int, total: int)
 signal trial_finished(won: bool)
 signal hazard_hit(hazard: FloorHazard, player: PlayerController, amount: float)
+## Loot to roll at a spot (the scene rolls `table`): a smashed urn ("urn"), or a Tidepot that died
+## in place of a chest ("chest").
+signal treasure_dropped(at: Vector3, table: String)
 
 const ID := &"drowned_spire"
 const NAME := "Drowned Spire"
@@ -96,6 +99,16 @@ const SECRET_MARKS := "WXYV"
 ## The Trial of the Tide: clear it in this many seconds for the rich chest.
 const TRIAL_TIME := 50.0
 const PATROLS := ["Brinecrab Sentinel", "Gristlehop", "Gristlehop"]   # a sentinel on the first beat (step 39)
+## Step 40 (GDD 17 F): clusters of urns, by room, as offsets from its center; a Tidepot (the mimic)
+## hides among the urns of the rooms in MIMICS, at that offset. The chest room (a branch off
+## Ambush A) and the treasure dead end behind the Sluiceguard each hide one; the secret nook's urns
+## are all real (a reward for finding it).
+const URNS := {
+	"c": [Vector3(5.6, 0, -5.6), Vector3(4.2, 0, -6.0), Vector3(6.0, 0, -4.2)],
+	"d": [Vector3(-1.0, 0, -6.0), Vector3(0.4, 0, -6.2), Vector3(1.8, 0, -5.9), Vector3(-0.3, 0, -4.8)],
+	"n": [Vector3(2.0, 0, -4.8), Vector3(3.3, 0, -4.2), Vector3(-3.8, 0, 4.6)],
+}
+const MIMICS := {"c": Vector3(4.6, 0, -4.6), "d": Vector3(1.1, 0, -4.7)}
 ## Room L and room H's centers (the layout test checks these match MAP).
 const BOSS_CENTER := Vector3(-2.5, 0, -162.5)
 const BOSS_SIZE := Vector2(30, 30)
@@ -126,6 +139,10 @@ var rooms: Array[AmbushRoom] = []
 ## Path ambushes on corridors.
 var triggers: Array[AmbushRoom] = []
 var chests: Array[Chest] = []
+## Step 40: the urns, and the Tidepots waiting among them (SpawnStyle, "unfold" as an urn; each
+## frees itself once its Tidepot is out, so check is_instance_valid).
+var urns: Array[Urn] = []
+var mimics: Array[SpawnStyle] = []
 ## The hub shrine (first checkpoint); shrine2 waits before the boss.
 var shrine: Shrine
 var shrine2: Shrine
@@ -297,6 +314,8 @@ func _build() -> void:
 	boss.level_bonus = 3
 	_obelisk(layout.room_center("L"))
 	_build_secret_content()
+	for room in URNS:
+		_urns(String(room))
 	_build_hazards()
 	_seal_secrets()
 	rooms = [a, b, mini, c3, boss, side]
@@ -316,6 +335,8 @@ func _keep_clear() -> Array[Vector3]:
 		out.append(n.position)
 	for w in secret_walls.values():
 		out.append(w.position)
+	for n in urns + mimics:
+		out.append(n.position)
 	for t in triggers:
 		out.append(t.position)
 	for r in rooms:
@@ -662,6 +683,37 @@ func _wire(r: AmbushRoom) -> void:
 	r.enemy_spawned.connect(func(e): enemy_spawned.emit(e))
 
 
+## A room's urns (URNS) and the Tidepot among them (MIMICS). A smashed urn spills a little;
+## the Tidepot drops what a chest would.
+func _urns(room: String) -> void:
+	var center := layout.room_center(room)
+	var offs: Array = URNS[room]
+	for i in offs.size():
+		var u := Urn.new()
+		u.look_seed = hash(room) + i * 31
+		u.position = center + offs[i]
+		add_child(u)
+		u.smashed.connect(func(x: Urn): treasure_dropped.emit(x.global_position, "urn"))
+		urns.append(u)
+	if MIMICS.has(room):
+		var m := SpawnStyle.lurk(self, "unfold", center + MIMICS[room], _tidepot_maker(), 1, &"", "urn")
+		m.position = center + MIMICS[room]   # (the Spire may not be in the tree yet)
+		m.loot = func(at: Vector3): treasure_dropped.emit(at, "chest")
+		mimics.append(m)
+
+
+func _tidepot_maker() -> Callable:
+	return func(at: Vector3) -> Enemy:
+		var e := Enemy.new()
+		var v := VariantRoller.roll(rng, mode)
+		e.setup("Tidepot", Difficulty.enemy_level(ZONE_MIN, ZONE_MAX, 1, mode), v, 0, mode,
+			Affinity.roll(rng, v, mode, Tuning.AFFINITY_WEIGHTS.saltmere))
+		add_child(e)
+		e.global_position = at
+		enemy_spawned.emit(e)
+		return e
+
+
 func _patrol(kind: String, at: Vector3) -> void:
 	var e := Enemy.new()
 	var v := VariantRoller.roll(rng, mode)
@@ -775,14 +827,17 @@ func route() -> Array:
 	return [
 		{"at": secret_front("Y"), "action": "secret", "mark": "Y"},
 		{"at": layout.room_center("n"), "action": "chests"},
+		{"at": layout.room_center("n") + Vector3(1.6, 0, -2.6), "action": "urns"},
 		{"at": layout.room_center("A")},
 		{"at": layout.room_center("c"), "action": "chests"},
+		{"at": layout.room_center("c") + Vector3(2.8, 0, -2.8), "action": "urns"},
 		{"at": layout.room_center("B")},
 		{"at": layout.room_center("D"), "action": "chests"},
 		{"at": floodgate_lever.position + Vector3(0, 0, 1.5), "action": "lever"},
 		{"at": shrine.position + Vector3(-2.5, 0, 0), "action": "shrine"},
 		{"at": layout.room_center("S")},
 		{"at": layout.room_center("d"), "action": "chests"},
+		{"at": layout.room_center("d") + Vector3(0.4, 0, -2.6), "action": "urns"},
 		{"at": k + Vector3(0, 0, 3.0), "action": "door"},
 		{"at": secret_front("X"), "action": "secret", "mark": "X"},
 		{"at": gauntlet_chest.position + Vector3(-1.6, 0, 0), "action": "chests"},

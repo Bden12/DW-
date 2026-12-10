@@ -24,6 +24,9 @@ extends RefCounted
 ##             blocked); it plants itself in reach and snips (Brinecrab Sentinel)
 ##   flock     a swarm flyer weaving round you with its flock, in and out of reach; one at a
 ##             time peels off and rakes down a line (Gullrake)
+##   mimic     a hermit in an urn (Tidepot): scuttles sideways to keep you at jet range, snaps its
+##             lid when you're close, sprays a water jet down a line, and clams up in its urn when
+##             a run of blows lands (blocked all round) before it bursts out in a splash ring
 ##   command   a commander (GDD 17 C): keeps behind its squad's middle, gives orders (Squad),
 ##             plants banners and throws sigils; steps in to fight when you reach it
 ## Attacks: the basic attack and the special, each with its wind-up (the readable tell), its
@@ -144,6 +147,20 @@ const DATA := {
 		"special": "rake", "special_range": [2.0, 9.0], "special_cd": [2.5, 4.0], "tell": 0.7,
 		"flock_range": 14.0, "rake_speed": 13.0, "rake_mult": 0.9, "land_time": 0.8,
 		"first_rake": [0.3, 0.8]},
+	# The mimic (step 40): it waits as an urn (SpawnStyle unfold, disguise "urn") and wakes when
+	# you come close or strike it. Awake, it keeps `keep` m from you, sidling round; up close it
+	# snaps its lid (blockable). The jet: it rears with its spout on you while a red line fills
+	# (jet_length x jet_width, stopped by walls), then sprays it (unblockable, a shove along the
+	# line) and sags for jet_recover s, the punish. Clam-up: clam_hits blows within clam_window s
+	# and it pulls into its urn for clam_time s (every blow blocked, guard_mult) while a red ring
+	# fills round it, then bursts out in a splash (clam_radius, a shove away); once per clam_cd s.
+	"Tidepot": {"pattern": "mimic", "sight": 9.0, "cone": 360.0, "hearing": 6.0, "notice": 0.3,
+		"leash": 10.0, "turn": 4.0, "reach": 1.5, "windup": 0.5, "recover": 0.7, "keep": [3.0, 6.0],
+		"no_squad": true, "guard_mult": 0.25,
+		"special": "jet", "special_range": [2.0, 7.0], "special_cd": [3.5, 5.0], "tell": 0.85,
+		"jet_length": 8.0, "jet_width": 1.0, "jet_mult": 1.4, "jet_push": 8.0, "jet_recover": 1.0,
+		"clam_hits": 3, "clam_window": 1.6, "clam_time": 1.3, "clam_cd": 7.0, "clam_radius": 2.2,
+		"clam_mult": 1.0},
 	"Sluiceguard": {"pattern": "brute", "sight": 10.0, "cone": 140.0, "hearing": 8.0, "notice": 0.5,
 		"leash": 0.0, "turn": 3.0, "ring": 4.0,
 		"reach": 2.4, "windup": 0.6, "recover": 0.8,

@@ -59,6 +59,8 @@ var shops: Dictionary = {}
 var wave: int = 0
 var kinds_seen: Dictionary = {}
 var runs_finished: int = 0
+## Urns smashed in the Spire (step 40; the bot run reports it).
+var urns_smashed: int = 0
 var last_result: Dictionary = {}
 var _respawning := false
 var evolutions: Array = SliceContent.evolutions()
@@ -422,6 +424,7 @@ func build_dungeon() -> void:
 	dungeon.room_cleared.connect(_on_room_cleared)
 	dungeon.enemy_spawned.connect(_track_enemy)
 	dungeon.chest_opened.connect(_on_chest_opened)
+	dungeon.treasure_dropped.connect(_on_treasure_dropped)
 	dungeon.evolve_requested.connect(func(p): if not menu.is_open(): GameMenus.open_evolution(menu, p, evolutions))
 	dungeon.shrine_used.connect(func(_p):
 		autosave()
@@ -556,6 +559,19 @@ func _on_chest_opened(chest: Chest, _p: PlayerController) -> void:
 		else Difficulty.enemy_level(DrownedSpire.ZONE_MIN, DrownedSpire.ZONE_MAX, progress.level, mode)
 	for d in loot.roll_drops(rng, chest.loot_table, lvl, mode):
 		drop_item(chest.global_position + Vector3(1.2, 0, 0), LootFactory.make(rng, d, mode))
+
+
+## A smashed urn's coins (and now and then an item), or what a Tidepot hid instead of a chest.
+func _on_treasure_dropped(at: Vector3, table: String) -> void:
+	var lvl := Difficulty.enemy_level(DrownedSpire.ZONE_MIN, DrownedSpire.ZONE_MAX, progress.level, mode)
+	if table == "urn":
+		var gold := rng.randi_range(2, 6) + lvl
+		Pickup.spawn(self, at, Pickup.Kind.GOLD, gold, {}, func(p): return _collect_gold(p, gold), rng)
+		urns_smashed += 1
+	else:
+		hud.message("The Tidepot drops what it was hiding.", 3.0)
+	for d in loot.roll_drops(rng, table, lvl, mode):
+		drop_item(at + Vector3(0.8, 0, 0), LootFactory.make(rng, d, mode))
 
 
 func _on_portal_used(p: PlayerController) -> void:

@@ -986,6 +986,81 @@ def gullrake(c: Creature):
     c.sculpt("Tail0", "tail", t, 0.004, 300, max_cell=0.007)
 
 
+def tidepot(c: Creature):
+    """The mimic: a hermit living in a barnacled amphora. Four jointed crab legs come out of holes
+    at the urn's base, two small pincers hang over its lip, and a soft head with stalked eyes, a
+    siphon spout and a barnacled lid on top peers out of the urn's mouth."""
+    for i in range(4):   # legs: ground at y = -0.46 from the joint
+        jn = f"Leg{i}"
+        s = _side(c, jn)
+        g = Sculpt("dark")
+        g.add(limb((0, 0, 0), (0.21 * s, 0.1, 0), 0.052, 0.045))
+        g.add(ball((0.22 * s, 0.1, 0), 0.05), "accent", k=0.02)                         # knee
+        g.add(limb((0.22 * s, 0.1, 0), (0.34 * s, -0.38, 0), 0.042, 0.026), k=0.02)
+        g.paint(rbox((0.28 * s, -0.12, 0), (0.07, 0.02, 0.07), 0.0, (0, 0, -14 * s)), "accent")
+        g.add(tip((0.34 * s, -0.38, 0), (0.355 * s, -0.47, 0), 0.026), "claw", k=0.005)
+        c.sculpt(jn, "leg", g, 0.006, 300)
+
+    b = Sculpt("main")   # the urn (hips at 0.5)
+    b.add(blob((0, 0.3, 0), (0.4, 0.39, 0.4)))                                       # belly
+    b.add(blob((0, 0.58, 0), (0.27, 0.12, 0.27)), k=0.08)                            # shoulder
+    b.add(cyl((0, 0.55, 0), (0, 0.8, 0), 0.17, 0.03), k=0.06)                        # neck
+    b.add(torus((0, 0.81, 0), 0.19, 0.045), "accent", k=0.03)                        # lip
+    b.add(cyl((0, -0.13, 0), (0, 0.0, 0), 0.21, 0.03), "dark", k=0.05)              # foot
+    b.carve(cyl((0, 0.68, 0), (0, 0.95, 0), 0.13, 0.03), k=0.02, slot="dark")       # the mouth
+    for y, hw in ((0.44, 0.38), (0.14, 0.4)):                                        # painted bands
+        b.paint(rbox((0, y, 0), (hw + 0.05, 0.024, hw + 0.05), 0.0), "dark" if y > 0.3 else "accent")
+    for k in range(8):   # a ring of painted dots between the bands
+        a = math.radians(k * 45 + 10)
+        b.paint(ball((0.405 * math.sin(a), 0.29, 0.405 * math.cos(a)), 0.035), "accent")
+    for x, z in ((0.24, -0.18), (-0.24, -0.18), (0.24, 0.18), (-0.24, 0.18)):      # leg holes
+        b.carve(ball((x, -0.04, z), 0.08), k=0.02, slot="dark")
+    for (yaw, y, r) in ((40, 0.2, 0.06), (130, 0.36, 0.05), (200, 0.12, 0.065), (290, 0.4, 0.05),
+                        (340, 0.05, 0.045), (95, 0.0, 0.05), (250, 0.25, 0.04)):   # barnacles
+        a = math.radians(yaw)
+        rr = 0.4 * math.sqrt(max(0.0, 1 - ((y - 0.3) / 0.39) ** 2))
+        n = np.array((math.sin(a), 0.0, math.cos(a)))
+        at = np.array((0.0, y, 0.0)) + n * rr
+        b.add(cyl(tuple(at - n * 0.02), tuple(at + n * 0.05), r, 0.02), "belly", k=0.02)
+        b.carve(ball(tuple(at + n * 0.07), r * 0.5), k=0.01, slot="dark")
+    c.sculpt("Hips", "urn", b, 0.008, 2600)
+
+    w = Sculpt("accent")   # weed draped over the lip and down the side
+    for (yaw, ln) in ((60, 0.42), (75, 0.3), (215, 0.36)):
+        a = math.radians(yaw)
+        n = np.array((math.sin(a), 0.0, math.cos(a)))
+        top = np.array((0.0, 0.82, 0.0)) + n * 0.22
+        mid = np.array((0.0, 0.6, 0.0)) + n * 0.33
+        low = np.array((0.0, 0.82 - ln - 0.2, 0.0)) + n * 0.42
+        w.add(limb(tuple(top), tuple(mid), 0.022, 0.02))
+        w.add(limb(tuple(mid), tuple(low), 0.02, 0.008), k=0.01)
+    c.sculpt("Hips", "weed", w, 0.005, 500, max_cell=0.008)
+
+    h = Sculpt("belly")   # the hermit's head in the urn's mouth
+    h.add(blob((0, 0.05, -0.06), (0.14, 0.11, 0.13)))
+    h.add(blob((0, 0.19, 0.02), (0.19, 0.035, 0.19), (-15, 0, 0)), "accent", k=0.03)   # lid
+    for (x, z) in ((0.08, 0.05), (-0.09, 0.0), (0.0, 0.12)):                            # its barnacles
+        h.add(cyl((x, 0.2, z), (x, 0.25, z), 0.032, 0.012), "main", k=0.012)
+        h.carve(ball((x, 0.265, z), 0.016), k=0.006, slot="dark")
+    h.add(limb((0, 0.0, -0.12), (0, -0.03, -0.33), 0.055, 0.042), "dark", k=0.03)      # siphon spout
+    h.carve(ball((0, -0.03, -0.35), 0.03), k=0.008, slot="pupil")
+    h.add(limb((0.06, 0.1, -0.1), (0.1, 0.28, -0.14), 0.026, 0.02), "dark", k=0.02, sym=True)   # eyestalks
+    h.paint(rbox((0, -0.02, -0.17), (0.07, 0.01, 0.03), 0.0), "pupil")                 # mouth line
+    h.carve(ball((0.1, 0.3, -0.14), 0.045), k=0.01, sym=True)
+    c.sculpt("Head", "head", h, 0.005, 1000)
+    c.eyes("Head", 0.045, (0.1, 0.3, -0.14), (0.5, 0.0, -1.0), lid=0.3, lid_slot="accent", iris=0.7, segs=8)
+
+    for i in range(2):   # the pincers over the lip
+        s = _side(c, f"Arm{i}")
+        p = Sculpt("main")
+        p.add(limb((0, 0, 0), (0.02 * s, -0.15, -0.17), 0.04, 0.034))
+        p.add(blob((0.02 * s, -0.18, -0.22), (0.07, 0.06, 0.1)), "accent", k=0.03)
+        p.add(limb((0.04 * s, -0.15, -0.3), (0.04 * s, -0.15, -0.38), 0.03, 0.012), "accent", k=0.015)
+        p.add(tip((0.04 * s, -0.15, -0.38), (0.04 * s, -0.17, -0.42), 0.012), "accent", k=0.006)
+        p.add(limb((0.0, -0.21, -0.3), (0.0, -0.21, -0.36), 0.022, 0.01), "accent", k=0.012)
+        c.sculpt(f"Arm{i}", "pincer", p, 0.005, 420)
+
+
 BUILDERS = {
     "cindrel": cindrel,
     "pyrefang": pyrefang,
@@ -1003,6 +1078,7 @@ BUILDERS = {
     "reedlash": reedlash,
     "brinecrab_sentinel": brinecrab_sentinel,
     "gullrake": gullrake,
+    "tidepot": tidepot,
 }
 
 

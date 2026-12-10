@@ -32,6 +32,8 @@ const SOUNDS := {
 	# Emergence (GDD 17 D): each spawn style's tell or arrival has its own sound.
 	"burrow_rumble": 1.3, "burrow_burst": 0.6, "rise_crack": 1.25, "hatch_crack": 0.6,
 	"mimic_breath": 1.2, "vent_rattle": 1.1,
+	# Step 40: the Tidepot (an urn mimic) and the real urns it hides among.
+	"water_jet": 0.9, "urn_smash": 0.6, "pot_gurgle": 0.9,
 }
 ## Surfaces footsteps know (step_<surface>).
 const SURFACES := ["grass", "dirt", "stone", "wood", "sand", "water", "metal"]
@@ -329,6 +331,29 @@ static func render(name: String, variant: int = 0) -> PackedFloat32Array:
 			_swell(buf, 0.1, j.call(0.8), 0.5, j.call(70.0), j.call(64.0), 1.0, 0.25)
 			_ring(buf, j.call(0.5, 0.1), j.call(240.0, 0.1), 0.12, 0.12)
 			_chirp(buf, j.call(0.6, 0.05), j.call(320.0), j.call(260.0), 0.25, 0.25)
+		"water_jet":
+			# A jet of brine forced out of a spout: a hard spit, a hissing gush that narrows, a
+			# low surge under it, and a few drips as it dies.
+			_transient(buf, rng, j.call(0.006), 1800.0, 0.6)
+			_noise_band(buf, rng, 0.0, j.call(0.45, 0.1), j.call(700.0), j.call(5200.0), 0.55)
+			_sweep_air(buf, rng, 0.02, j.call(0.55, 0.08), j.call(1800.0), j.call(600.0), 0.35)
+			_swell(buf, 0.0, j.call(0.5), 0.15, j.call(90.0), j.call(60.0), 1.0, 0.3)
+			for k in 3:
+				_chirp(buf, rng.randf_range(0.5, 0.8), rng.randf_range(500.0, 800.0), rng.randf_range(1200.0, 1700.0), 0.03, 0.12)
+		"urn_smash":
+			# A clay urn breaking: a bright crack, ringing shards, a slosh of water, grit settling.
+			_transient(buf, rng, j.call(0.005), 2500.0, 0.9)
+			_modal(buf, j.call(900.0, 0.1), [1.0, 1.7, 2.9, 4.1], [0.05, 0.035, 0.02, 0.012], [0.3, 0.22, 0.14, 0.08])
+			_noise_band(buf, rng, 0.02, j.call(0.15), 250.0, 1400.0, 0.35)
+			_grains(buf, rng, 0.05, j.call(0.35), 22, j.call(3500.0), 0.3)
+		"pot_gurgle":
+			# Something alive in an urn: slow wet bubbles rising and a hollow, pot-shaped hum.
+			# Played quietly, like the mimic's breath: you hear it when you listen.
+			_swell(buf, 0.05, j.call(0.7), 0.4, j.call(140.0), j.call(120.0), 1.0, 0.2)
+			for k in 5:
+				var at := rng.randf_range(0.05, 0.6)
+				_chirp(buf, at, rng.randf_range(180.0, 260.0), rng.randf_range(420.0, 620.0), 0.05, 0.22)
+			_ring(buf, j.call(0.3, 0.1), j.call(310.0, 0.1), 0.2, 0.08)
 		"vent_rattle":
 			# A vent about to spew: a fast metallic-stone rattle building, air hissing through.
 			var len: float = j.call(0.8, 0.05)

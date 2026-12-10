@@ -11,7 +11,10 @@ extends Node3D
 ##   hatch    a cluster of pods that pulse faster as you come near; released (by its room), they
 ##            shake and crack, and a small swarm spills out
 ##   unfold   a prop (a chest) that breathes, with a faint sound now and then; come close and it
-##            twitches (the tell), then unfolds into the enemy, which drops what the chest held
+##            twitches (the tell), then unfolds into the enemy, which drops what the chest held.
+##            disguise "urn" (step 40, the Tidepot): one of the urns around it (Urn), which
+##            gurgles and drips brine from its lip; strike it first and it comes out reeling
+##            (STRUCK_PUNISH: a sharp eye is paid)
 ##   swarm    a vent rattles and glows, then lets its enemies out one every 0.3 s
 ## The node stands in for the enemies still to come: it is in the "emerging" group, and
 ## AmbushRoom.alive() counts what it still owes to its room (`room`), so a wave isn't over while
@@ -42,6 +45,10 @@ const WAKE := 2.4
 ## A mimic breathes audibly (faintly) to players this close, every BREATH_EVERY seconds.
 const BREATH_NEAR := 10.0
 const BREATH_EVERY := 3.5
+## An urn mimic struck while it waits comes out with this long a punish window.
+const STRUCK_PUNISH := 1.5
+## A drop of brine runs down its side this often (s).
+const DRIP_EVERY := 1.4
 ## Pods start pulsing faster from this close.
 const NEST_NEAR := 9.0
 const EARTH := Color(0.36, 0.29, 0.2)
@@ -63,6 +70,10 @@ var loot: Callable
 var extra_tell := 0.0
 ## Whoever called them (a commander's horn): if it dies before they come out, nothing comes.
 var by: WeakRef
+## Unfold: what it looks like while it waits, "chest" or "urn".
+var disguise := "chest"
+var _drip: MeshInstance3D
+var _struck := false
 var _phase := Phase.TELL
 var _t := 0.0
 var _left := 0
@@ -94,8 +105,9 @@ static func start(parent: Node, p_style: String, at: Vector3, p_make: Callable, 
 ## Something that waits where it stands: a pod cluster (hatch: until release()) or a mimic
 ## (unfold: until a player comes close).
 static func lurk(parent: Node, p_style: String, at: Vector3, p_make: Callable = Callable(),
-		p_count: int = 1, p_room: StringName = &"") -> SpawnStyle:
+		p_count: int = 1, p_room: StringName = &"", p_disguise: String = "chest") -> SpawnStyle:
 	var s := _new(p_style, p_make, p_count, p_room)
+	s.disguise = p_disguise
 	s._phase = Phase.WAIT
 	parent.add_child(s)
 	s.global_position = Vector3(at.x, ground_y(parent, at), at.z)
@@ -236,6 +248,9 @@ func _ready() -> void:
 				_prop.add_child(m)
 				_bits.append(m)
 		"unfold":
+			if disguise == "urn":
+				_urn_prop()
+				return
 			# Looks just like a chest (Chest), but it breathes.
 			_prop = Node3D.new()
 			add_child(_prop)
@@ -275,7 +290,8 @@ func _process(delta: float) -> void:
 			if not _sounded:
 				_sounded = true
 				if SOUND.has(style) and style != "hatch":   # pods make their sound as they crack
-					Sfx.play(SOUND[style], global_position, 0.0 if style != "unfold" else -4.0,
+					var sound: String = "pot_gurgle" if disguise == "urn" else SOUND[style]
+					Sfx.play(sound, global_position, 0.0 if style != "unfold" else -4.0,
 						1.0 if style != "unfold" else 1.35)
 			_t += delta
 			_show_tell(clampf(_t / tell_time(), 0.0, 1.0))
@@ -299,6 +315,28 @@ func _process(delta: float) -> void:
 				_finish()
 
 
+## Unfold, disguise "urn": one of the urns around it (Urn), but it breathes and drips.
+func _urn_prop() -> void:
+	add_to_group("breakables")
+	_prop = Node3D.new()
+	add_child(_prop)
+	Urn.build_look(_prop, get_instance_id())
+	_lid = _prop.get_node("UrnLook/Lip")
+	_drip = MeshInstance3D.new()
+	var dm := SphereMesh.new()
+	dm.radius = 0.03
+	dm.height = 0.08
+	_drip.mesh = dm
+	var wet := StandardMaterial3D.new()
+	wet.albedo_color = Color(0.75, 0.9, 1.0, 0.85)
+	wet.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	wet.metallic_specular = 1.0
+	wet.roughness = 0.05
+	_drip.material_override = wet
+	_drip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_prop.add_child(_drip)
+
+
 ## Waiting: pods pulse (faster the nearer you are); a mimic breathes and wakes when you come close.
 func _lurking(delta: float) -> void:
 	var near := _nearest_player_dist()
@@ -313,15 +351,53 @@ func _lurking(delta: float) -> void:
 		_breath += delta
 		var k := sin(_breath * 1.7)
 		_prop.scale = Vector3(1.0 - 0.01 * k, 1.0 + 0.03 * k, 1.0 - 0.01 * k)
-		_lid.rotation.x = -0.05 - 0.05 * maxf(k, 0.0)
+		if disguise == "urn":
+			_lid.rotation.x = 0.03 * maxf(k, 0.0)
+			# A drop of brine runs from the lip down its belly to the floor, over and over.
+			var u := fmod(_breath / DRIP_EVERY, 1.0)
+			var r := Urn.RADIUS * sin(clampf(u * 1.6, 0.0, 1.0) * PI * 0.5 + 0.25)
+			_drip.position = Vector3(0.12 + r * 0.55, lerpf(0.98, 0.04, u), 0.1 + r * 0.6)
+			_drip.visible = u < 0.95
+		else:
+			_lid.rotation.x = -0.05 - 0.05 * maxf(k, 0.0)
 		_breath_sound -= delta
 		if _breath_sound <= 0.0 and near < BREATH_NEAR:
 			_breath_sound = BREATH_EVERY
-			Sfx.play("mimic_breath", global_position, -14.0)
+			if disguise == "urn":
+				Sfx.play("pot_gurgle", global_position + Vector3(0, 0.8, 0), -14.0)
+			else:
+				Sfx.play("mimic_breath", global_position, -14.0)
 		if near < WAKE:
-			_left = count
-			_t = 0.0
-			_phase = Phase.TELL
+			_wake()
+
+
+## Unfold: it stops pretending (you came close, or struck it).
+func _wake() -> void:
+	if _phase != Phase.WAIT:
+		return
+	_left = count
+	_t = 0.0
+	_phase = Phase.TELL
+	remove_from_group("breakables")
+
+
+## An urn mimic takes a melee blow (PlayerController._hit_breakables) like the urns around it:
+## it doesn't break, it wakes, and comes out reeling for longer.
+func surface_distance(from: Vector3) -> float:
+	return maxf(Vector2(from.x - global_position.x, from.z - global_position.z).length() - Urn.RADIUS, 0.0)
+
+
+func strike() -> bool:
+	if _phase != Phase.WAIT:
+		return false
+	_struck = true
+	Sfx.play("hit_blunt", global_position + Vector3(0, 0.6, 0), -6.0, 1.4)
+	_wake()
+	return true
+
+
+func break_note() -> String:
+	return "It moves!"
 
 
 func _show_tell(k: float) -> void:
@@ -355,7 +431,12 @@ func _show_tell(k: float) -> void:
 		"unfold":
 			var shake := 0.03 + 0.05 * k
 			_prop.position = Vector3(randf_range(-shake, shake), 0, randf_range(-shake, shake))
-			_lid.rotation.x = -0.35 * absf(sin(_t * 18.0)) * (0.4 + k)
+			if disguise == "urn":
+				_lid.position.y = 0.78 + 0.08 * absf(sin(_t * 18.0)) * (0.4 + k)
+				if _drip:
+					_drip.visible = false
+			else:
+				_lid.rotation.x = -0.35 * absf(sin(_t * 18.0)) * (0.4 + k)
 		"swarm":
 			_glow.albedo_color.a = 0.15 + 0.6 * k * (0.75 + 0.25 * sin(_t * 40.0))
 			for i in _bits.size():
@@ -389,8 +470,12 @@ func _burst() -> void:
 			ImpactFx.burst(p, at + Vector3(0, 0.4, 0), Vector3.UP, POD.lightened(0.3), 10)
 			_prop.visible = false
 		"unfold":
-			Sfx.play("burrow_burst", at, -6.0, 1.5)
-			ImpactFx.burst(p, at + Vector3(0, 0.4, 0), Vector3.UP, Color(0.75, 0.55, 0.2), 8)
+			if disguise == "urn":
+				Sfx.play("water_jet", at + Vector3(0, 0.5, 0), -8.0, 1.3)
+				ImpactFx.burst(p, at + Vector3(0, 0.6, 0), Vector3.UP, Color(0.75, 0.9, 1.0), 8)
+			else:
+				Sfx.play("burrow_burst", at, -6.0, 1.5)
+				ImpactFx.burst(p, at + Vector3(0, 0.4, 0), Vector3.UP, Color(0.75, 0.55, 0.2), 8)
 			_prop.visible = false
 
 
@@ -404,7 +489,7 @@ func _come_out(want: Vector3) -> void:
 	if e == null or not is_instance_valid(e):
 		return
 	if PUNISH[style] > 0.0:
-		e.emerge(style, PUNISH[style])
+		e.emerge(style, STRUCK_PUNISH if _struck else PUNISH[style])
 	if loot.is_valid():
 		var l := loot
 		e.died.connect(func(who): l.call(who.global_position))

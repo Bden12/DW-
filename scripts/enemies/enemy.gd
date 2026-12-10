@@ -127,6 +127,15 @@ var _mates_t := 0.0
 ## Blows the claw blocked and rakes (the bot run reports them).
 static var claw_blocks := 0
 static var rakes := 0
+## Step 40: the Tidepot (the urn mimic): clammed up in its urn (every blow blocked), and the run
+## of blows that makes it clam up.
+var _clam_t := 0.0
+var _clam_cd := 0.0
+var _clam_hits := 0
+var _clam_window := 0.0
+## Jets sprayed and clam-ups (the bot run reports them).
+static var jets := 0
+static var clams := 0
 
 
 ## kind is a key in SliceContent.ENEMIES. seed 0 = random.
@@ -568,6 +577,9 @@ func _physics_process(delta: float) -> void:
 	_puff_cd -= delta
 	_blink_cd -= delta
 	_open_t -= delta
+	_clam_t -= delta
+	_clam_cd -= delta
+	_clam_window -= delta
 	_timer -= delta
 	match _state:
 		State.MOVE:
@@ -632,6 +644,7 @@ func _pattern(to: Vector3, dist: float, delta: float) -> void:
 		"rooted": _pattern_rooted(to, dist, delta)
 		"guard": _pattern_guard(to, dist, delta)
 		"flock": _pattern_flock(to, dist, delta)
+		"mimic": _pattern_mimic(to, dist, delta)
 
 
 ## How close it has to be to start a blow (bigger variants reach further).
@@ -1006,6 +1019,8 @@ func _special_ready(to: Vector3) -> bool:
 		return _facing_angle(to) < 30.0
 	if profile.special == "rake":
 		return not flock_busy()
+	if profile.special == "jet":
+		return _facing_angle(to) < 35.0 and _clear_line(target)
 	return true
 
 
@@ -1143,6 +1158,7 @@ func _start_special() -> void:
 		"lash": _lash(tell)
 		"slam": _slam(tell)
 		"rake": _rake(tell)
+		"jet": _jet(tell)
 		_:
 			_timer = 0.5
 
@@ -1648,6 +1664,7 @@ func stun(seconds: float, say: String = "Stunned!") -> void:
 	_stun_guard = seconds + Tuning.STUN_GUARD
 	_settle_model()   # a sink cut short: it stays up
 	_claw_up = false  # a slam cut short: the claw comes down, its front open while it reels
+	_clam_t = 0.0     # a mimic knocked out of its urn
 	_string.clear()
 	_blow_gen += 1
 	_queued = Callable()
@@ -1985,8 +2002,11 @@ func _pattern_guard(to: Vector3, dist: float, delta: float) -> void:
 ## Whether its claw blocks a blow from `from`: from its front guard_arc, unless the claw is
 ## raised for a slam or stuck after one, or it's reeling or coming out of the ground.
 func claw_guards(from: Vector3) -> bool:
-	if not profile.has("guard_arc") or is_dead() or _claw_up or _open_t > 0.0 \
-			or _state == State.DAZED or _state == State.EMERGE:
+	if is_dead() or _state == State.DAZED or _state == State.EMERGE:
+		return false
+	if _clam_t > 0.0:
+		return true   # a Tidepot clammed up in its urn: blocked from every side
+	if not profile.has("guard_arc") or _claw_up or _open_t > 0.0:
 		return false
 	var to := from - global_position
 	to.y = 0.0
@@ -2010,6 +2030,8 @@ func receive(result: Dictionary, from: Node = null) -> void:
 	super.receive(result, from)
 	if result.get("guarded", false) and not is_dead() and _state == State.MOVE:
 		animate("bc_block", 0.3)   # the claw jolts back and settles
+	if profile.get("pattern", "") == "mimic":
+		_count_clam_hit(result)
 
 
 ## The slam: the big claw goes up (its front is open, a red circle in front fills), comes down
@@ -2118,6 +2140,149 @@ func _rake(tell: float) -> void:
 			func(pc: Combatant): _deal(pc, DamageCalc.physical(0.0, stats.strength * dmg_mult * float(profile.rake_mult),
 				0.0, 1.0, pc.stats.defense, pc.stats.get_res(_elem(Enums.Element.NEUTRAL))), true),
 			State.RECOVER, float(profile.land_time) * _recover_mult(), "gr_land")
+
+
+# --- The mimic (step 40, GDD 17 F) ----------------------------------------------------------
+
+## Tidepot. Keeps `keep` m from you (it walks in from further, backs off sideways from closer)
+## and sidles round in between, lining its spout up; up close it snaps with its pincers.
+func _pattern_mimic(to: Vector3, dist: float, delta: float) -> void:
+	face(to, delta, _turn())
+	if dist < _reach() and _token("melee"):
+		_begin_windup()
+		return
+	var keep: Array = profile.keep
+	var dir := to.normalized() if dist > 0.01 else forward()
+	if dist > float(keep[1]):
+		_move_dir(dir, 1.0)
+	elif dist < float(keep[0]):
+		var side := dir.cross(Vector3.UP) * _strafe_sign
+		_move_dir((-dir + side * 0.6).normalized(), 0.9)
+	else:
+		_circle(to, dist, (float(keep[0]) + float(keep[1])) * 0.5, 0.8)
+
+
+## The jet: it rears with its spout on you while a red line fills (stopped by the first wall),
+## then sprays down it (unblockable: step out of the line) and sags, the punish window.
+func _jet(tell: float) -> void:
+	var start := global_position
+	var dir := target.global_position - start
+	dir.y = 0.0
+	dir = dir.normalized() if dir.length() > 0.01 else forward()
+	face(dir, 1.0, 1000.0)
+	var length := float(profile.jet_length) * scale.x
+	var wall := _wall_ahead(start, dir, length)
+	if not wall.is_empty():
+		var w: Vector3 = wall.position
+		length = maxf(Vector2(w.x - start.x, w.z - start.z).length(), 1.0)
+	var width := float(profile.jet_width) * scale.x
+	animate("tp_aim", tell)
+	Sfx.play("pot_gurgle", start + Vector3(0, 1.0, 0), -6.0, 1.3)
+	_timer = tell
+	var t := AttackTelegraph.line(get_parent(), start, dir, length, width, tell)
+	t.landed.connect(func(_c: Vector3, _r: float):
+		if not is_inside_tree() or is_dead() or _state == State.DAZED:
+			return
+		jets += 1
+		Sfx.play("water_jet", start + Vector3(0, 1.0, 0))
+		_spray(start, dir, length, width)
+		for pc in _players_where(func(p): return AttackTelegraph.point_in_line(p.global_position, start, dir, length, width, p.telegraph_margin())):
+			_deal(pc, DamageCalc.unblockable(stats.strength * dmg_mult * float(profile.jet_mult), pc.stats.spirit,
+				pc.stats.get_res(_elem(Enums.Element.WATER))), false)
+			if pc.has_method("shove"):
+				pc.shove(dir * float(profile.jet_push))
+		_affinity_field(start + dir * length * 0.5))
+	_queued = func():
+		_state = State.RECOVER
+		_timer = float(profile.jet_recover) * _recover_mult()
+		animate("tp_jet", _timer)
+
+
+## The jet itself: a pale rope of water along the line that thins and falls away, and a splash
+## where it ends.
+func _spray(start: Vector3, dir: Vector3, length: float, width: float) -> void:
+	var p := get_parent()
+	if p == null:
+		return
+	var m := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = width * 0.22
+	cm.bottom_radius = width * 0.32
+	cm.height = length
+	cm.radial_segments = 8
+	cm.rings = 1
+	m.mesh = cm
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.8, 0.93, 1.0, 0.75)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.material_override = mat
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	p.add_child(m)
+	m.global_position = start + dir * length * 0.5 + Vector3(0, 0.75 * scale.x, 0)
+	m.look_at(m.global_position + dir, Vector3.UP)
+	m.rotate_object_local(Vector3.RIGHT, PI * 0.5)
+	var tw := m.create_tween().set_parallel()
+	tw.tween_property(m, "scale", Vector3(0.2, 1.0, 0.2), 0.4).set_ease(Tween.EASE_IN)
+	tw.tween_property(mat, "albedo_color:a", 0.0, 0.4)
+	tw.chain().tween_callback(m.queue_free)
+	ImpactFx.burst(p, start + dir * length + Vector3(0, 0.4, 0), Vector3.UP, Color(0.75, 0.9, 1.0), 10)
+
+
+## A run of clam_hits blows within clam_window s (blows its urn didn't block) and it clams up,
+## if it isn't already busy with a blow, a jet, a stagger or coming out.
+func _count_clam_hit(result: Dictionary) -> void:
+	if is_dead() or result.get("guarded", false) or result.get("hazard", false) or int(result.get("damage", 0)) <= 0:
+		return
+	if _clam_window <= 0.0:
+		_clam_hits = 0
+	_clam_hits += 1
+	_clam_window = float(profile.clam_window)
+	if _clam_hits >= int(profile.clam_hits) and _clam_cd <= 0.0 and _state in [State.MOVE, State.WINDUP]:
+		_clam_hits = 0
+		_clam()
+
+
+## Clam-up: it pulls into its urn (every blow blocked) while a red ring fills round it, then
+## bursts out in a splash that shoves you away (unblockable: step out of the ring).
+func _clam() -> void:
+	clams += 1
+	_blow_gen += 1
+	_string.clear()
+	_queued = Callable()
+	_travel = {}
+	EnemyProfiles.drop_token(self)
+	var time := float(profile.clam_time) * _tell_mult()
+	_state = State.SPECIAL
+	_clam_t = time
+	_clam_cd = float(profile.clam_cd)
+	_timer = time
+	_stop()
+	animate("tp_clam", time)
+	Sfx.play("pot_gurgle", global_position + Vector3(0, 0.8, 0), -4.0, 0.8)
+	var c := global_position
+	var t := AttackTelegraph.circle(get_parent(), c, float(profile.clam_radius) * scale.x, time)
+	t.landed.connect(func(center: Vector3, radius: float):
+		if not is_inside_tree() or is_dead() or _state == State.DAZED:
+			return
+		Sfx.play("water_jet", center + Vector3(0, 0.6, 0), -3.0, 0.75)
+		ImpactFx.burst(get_parent(), center + Vector3(0, 0.5, 0), Vector3.UP, Color(0.75, 0.9, 1.0), 12)
+		for pc in _players_where(func(p): return AttackTelegraph.point_in_circle(p.global_position, center, radius, p.telegraph_margin())):
+			_deal(pc, DamageCalc.unblockable(stats.strength * dmg_mult * float(profile.clam_mult), pc.stats.spirit,
+				pc.stats.get_res(_elem(Enums.Element.WATER))), false)
+			var away: Vector3 = pc.global_position - center
+			away.y = 0.0
+			if pc.has_method("shove"):
+				pc.shove((away.normalized() if away.length() > 0.05 else forward()) * 7.0))
+	_queued = func():
+		_clam_t = 0.0
+		_state = State.RECOVER
+		_timer = 0.5 * _recover_mult()
+		animate("tp_burst", 0.5)
+
+
+func is_clammed() -> bool:
+	return _clam_t > 0.0
 
 
 # --- Commanders and squads (GDD 17 C) -----------------------------------------------------

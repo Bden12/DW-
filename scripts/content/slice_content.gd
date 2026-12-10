@@ -510,6 +510,12 @@ const ENEMIES := {
 	"Gullrake":     {"role": "ranged", "element": Enums.Element.NEUTRAL,
 		"stats": [32, 0, 16, 18, 18, 5, 85], "growth": [5, 0, 1.5, 1.0, 1.0, 0.3, 1.4],
 		"color": Color(0.82, 0.82, 0.78), "speed": 4.8, "radius": 0.42, "hit": 0.55, "reward": 0.45},
+	# Step 40 (GDD 17 F): the mimic. A hermit in a barnacled urn, waiting among real urns in
+	# branches and treasure rooms; it sprays a water jet down a line and clams up when pressed.
+	# It drops what a chest would (the scene rolls it), on top of its own rewards.
+	"Tidepot":      {"role": "ranged", "element": Enums.Element.WATER,
+		"stats": [90, 20, 24, 50, 40, 12, 35], "growth": [12, 1, 2.3, 2.6, 1.8, 0.8, 0.6],
+		"color": Color(0.6, 0.39, 0.27), "speed": 2.6, "radius": 0.45, "hit": 0.48, "height": 1.4, "reward": 1.5},
 }
 
 ## Mini-boss and boss of the Drowned Spire (GDD 08/09). "reward" stacks on the variant reward.
