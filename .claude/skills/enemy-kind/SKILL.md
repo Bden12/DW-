@@ -9,7 +9,7 @@ Design rules: GDD 08 (Behaviour), and `docs/art/README.md` §7 Enemy moves. Ever
 
 ## Anchors: where a new kind plugs in
 Read this instead of the code or an old commit (lean-session skill); open only the spots you edit.
-The template is the step 39 commit (Brinecrab Sentinel and Gullrake): `git log --grep "Step 39:"`.
+The template is the step 39 commit (Brinecrab Sentinel and Gullrake): `git log --grep "Step 39:"`; for a mimic, step 40 (Tidepot).
 
 | What | File | Where |
 |---|---|---|
@@ -22,7 +22,7 @@ The template is the step 39 commit (Brinecrab Sentinel and Gullrake): `git log -
 | Rig | `scripts/visuals/model_library.gd` | `IDS` + `_r_<id>()`; id is the name lower-cased, spaces → `_` |
 | Model | `tools/blender/build_creatures.py` | `def <id>(c)` + `BUILDERS` (creature-model skill) |
 | Filmstrip | `tools/anim_sheet.gd` | `enemy_clips()`: a row per move `[name, [[t, action, length]...], [[t, m/s]...]]` |
-| Placement | `scripts/world/saltmere_flats.gd` `PACKS` / events; `scripts/world/drowned_spire.gd` `PATROLS` / room waves | |
+| Placement | `scripts/world/saltmere_flats.gd` `PACKS` / events; `scripts/world/drowned_spire.gd` `PATROLS` / room waves / `URNS`+`MIMICS` (mimics) | |
 | In-game view | `tools/screenshot_field.gd` | a view like `flock` (`_flock`, `_flock_act`) |
 | Tests | `tests/unit/test_stepNN.gd` | copy test_step39's helpers (`_player`, `_enemy`, `_run`, `_telegraphs`) |
 | Counts to bump | `tests/unit/test_enemies_rooms.gd` roster size; `tests/unit/test_step15.gd` field pack total; `tests/smoke_arena.gd` "N enemies" pack line and its `>=` | |
@@ -103,6 +103,19 @@ When a step moves one of these spots, fix its line here.
   walker's draw calls.
 - A swarm the bot kills in one sweep never attacks: check the bot report's counters
   (`smoke_arena._report`), not just that the pack went down.
+
+## Mimics (step 40)
+- A mimic waits as a `SpawnStyle.lurk(parent, "unfold", at, maker, 1, &"", disguise)`; the
+  disguise ("chest", "urn") must be set before it enters the tree (`lurk` does). Give it a tell a
+  sharp eye can learn (breath, drips, a faint sound) and put it among real props that look the
+  same (`Urn.build_look`). It joins `breakables`, so striking it first wakes it with a longer
+  punish (`STRUCK_PUNISH`). Its `loot` drops what the prop would hold (the scene rolls it via the
+  dungeon's `treasure_dropped`).
+- Keep it more than `WAKE` + 0.5 m from any chest, or opening the chest springs it by accident.
+- A reaction (the Tidepot's clam-up) starts from `receive()`: count only blows that weren't guarded,
+  only while it moves or winds up (never in a punish window), and give it a cooldown.
+- An all-round guard reuses `claw_guards` (a flag checked before the `guard_arc` test).
+- GDScript 4.3 has no `when` guards in `match`: branch with `if` inside the case.
 
 ## Rules worth repeating
 - Red means danger: tells and telegraph shapes are red. Blue is safe or friendly.

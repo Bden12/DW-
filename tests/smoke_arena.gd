@@ -59,6 +59,9 @@ var elite_with_traits := false
 var max_boss_phase := 0
 var boss_lightning := false
 var chests_opened := 0
+## Step 40: Tidepots (urn mimics) that came out and were beaten.
+var tidepots_out := 0
+var tidepots_beaten := 0
 var shrine_checkpoint := false
 var shrine2_checkpoint := false
 var floodgate_opened := false
@@ -356,6 +359,10 @@ func _camp_phase(player: PlayerController) -> void:
 	_first_dungeon = arena.dungeon
 	_route = _first_dungeon.route()
 	_first_dungeon.chest_opened.connect(func(_c, _p): chests_opened += 1)
+	for m in _first_dungeon.mimics:
+		m.emerged.connect(func(e: Enemy):
+			tidepots_out += 1
+			e.died.connect(func(_w): tidepots_beaten += 1))
 	_first_dungeon.door_opened.connect(func(): door_opened = true)
 	_first_dungeon.hazard_hit.connect(func(_h, _p, _a): dungeon_hazard_hits += 1)
 	_first_dungeon.secret_found.connect(func(_m, found, _t): secrets_found = found)
@@ -619,6 +626,17 @@ func _dungeon_phase(player: PlayerController) -> void:
 				if not c.opened and _flat_dist(c.global_position, wp.at) < 12.0:
 					player.global_position = c.global_position + Vector3(1.4, 0.1, 0)
 					c.interact(player)
+					return
+		"urns":
+			# Smash the urns here (step 40); a Tidepot hiding among them wakes, and the fight
+			# logic above takes it on once it is out.
+			for u in d.urns:
+				if not u.is_broken and _flat_dist(u.global_position, wp.at) < 6.0:
+					u.strike()
+					return
+			for m in d.mimics:
+				if m.is_waiting() and _flat_dist(m.global_position, wp.at) < 6.0:
+					m.strike()
 					return
 		"secret":
 			# Strike the secret wall until it gives (the Hard phase checks real melee breaks it).
@@ -1455,6 +1473,8 @@ func _report() -> void:
 	SaveService.erase(SMOKE_SAVE)
 	print("attack patterns: %d rolls ricocheted off a wall" % Enemy.ricochets)
 	print("guards and swarms: %d blows caught on a Brinecrab's claw, %d Gullrake rakes" % [Enemy.claw_blocks, Enemy.rakes])
+	print("mimics: %d urns smashed, %d Tidepots out, %d beaten, %d jets, %d clam-ups" % [arena.urns_smashed,
+		tidepots_out, tidepots_beaten, Enemy.jets, Enemy.clams])
 	var p: PlayerProgress = arena.progress
 	var t := p.tech
 	var ok := true
@@ -1498,6 +1518,7 @@ func _report() -> void:
 		"camera framed the rooms": saw_camera_frame,
 		"guaranteed elite had a trait": elite_with_traits,
 		"all 8 chests opened (5 + nook, Sparks prize, trial chest)": chests_opened == 8,
+		"urns smashed and both Tidepots beaten": arena.urns_smashed >= 10 and tidepots_beaten >= 2,
 		"shrine set the checkpoint": shrine_checkpoint,
 		"second shrine moved the checkpoint": shrine2_checkpoint,
 		"floodgate lever raised the floodgate": floodgate_opened,

@@ -24,7 +24,7 @@ const ELEMENT_PALETTE := {
 ## Every creature with a stand-in recipe.
 const IDS: Array[StringName] = [&"cindrel", &"pyrefang", &"magmaul", &"gristlehop", &"mirebulb",
 	&"rustcarapace", &"stormwing", &"hexlantern", &"sluiceguard", &"spire_leviathan", &"warcaller",
-	&"siltmaw", &"reedlash", &"brinecrab_sentinel", &"gullrake"]
+	&"siltmaw", &"reedlash", &"brinecrab_sentinel", &"gullrake", &"tidepot"]
 
 static var _unit := {}
 
@@ -832,6 +832,41 @@ func _r_gullrake() -> void:
 	var t0 := pivot(h, Vector3(0, 0.02, 0.28))
 	part(t0, "ball", Vector3(0.18, 0.03, 0.26), Vector3(0, 0, 0.12), main)
 	model.tail.assign([t0])
+
+
+## Tidepot — the mimic (step 40): a hermit living in a barnacled urn. Four jointed crab legs come
+## out of its base, two pincers hang over the lip, and its soft head (stalked eyes, a siphon spout,
+## a barnacled lid on top) peers out of the urn's mouth. Folded up, it is just an urn (Urn).
+func _r_tidepot() -> void:
+	model.gait = "walk"
+	for z in [-0.18, 0.18]:
+		for side in [1.0, -1.0]:
+			var p := pivot(model, Vector3(0.24 * side, 0.46, z))
+			part(p, "pill", Vector3(0.1, 0.34, 0.1), Vector3(0.14 * side, 0.05, 0), dark, Vector3(0, 0, 60 * side))
+			part(p, "ball", Vector3(0.1, 0.1, 0.1), Vector3(0.27 * side, 0.1, 0), accent)
+			part(p, "pill", Vector3(0.08, 0.5, 0.08), Vector3(0.32 * side, -0.17, 0), dark, Vector3(0, 0, -12 * side))
+			part(p, "tip", Vector3(0.06, 0.1, 0.06), Vector3(0.36 * side, -0.42, 0), claw, Vector3(180, 0, 0))
+			model.legs.append(p)
+	var h := hips_at(0.5)
+	part(h, "ball", Vector3(0.8, 0.78, 0.8), Vector3(0, 0.3, 0), main)                     # the urn's belly
+	part(h, "cyl", Vector3(0.44, 0.1, 0.44), Vector3(0, -0.06, 0), dark)                   # its foot
+	part(h, "cyl", Vector3(0.8, 0.05, 0.8), Vector3(0, 0.42, 0), dark)                     # a band
+	part(h, "cyl", Vector3(0.36, 0.26, 0.36), Vector3(0, 0.68, 0), main)                   # neck
+	part(h, "cyl", Vector3(0.5, 0.07, 0.5), Vector3(0, 0.82, 0), accent)                   # lip
+	for v in [Vector3(0.3, 0.2, -0.2), Vector3(-0.33, 0.35, 0.05), Vector3(0.1, 0.12, 0.36), Vector3(-0.18, 0.05, -0.32)]:
+		part(h, "ball", Vector3(0.1, 0.08, 0.1), v, sclera)                                 # barnacles
+	var hd := pivot(h, Vector3(0, 0.8, -0.04), "Head")
+	model.head = hd
+	part(hd, "ball", Vector3(0.3, 0.22, 0.28), Vector3(0, 0.06, -0.06), belly)
+	part(hd, "cyl", Vector3(0.38, 0.06, 0.38), Vector3(0, 0.2, 0.02), accent, Vector3(-15, 0, 0))   # lid
+	part(hd, "pill", Vector3(0.1, 0.24, 0.1), Vector3(0, 0.0, -0.22), dark, Vector3(-80, 0, 0))    # spout
+	pair(hd, "pill", Vector3(0.04, 0.2, 0.04), Vector3(0.08, 0.2, -0.12), dark, Vector3(-15, 0, -15))   # eyestalks
+	eyes(hd, 0.045, Vector3(0.1, 0.3, -0.14), Vector3(0.5, 0.0, -1.0), 0.3, accent)
+	limbs(h, Vector3(0.2, 0.74, -0.18), "arms", func(p: Node3D, s: float):
+		part(p, "pill", Vector3(0.08, 0.3, 0.08), Vector3(0.02 * s, -0.08, -0.08), main, Vector3(-40, 0, 0))
+		part(p, "ball", Vector3(0.16, 0.12, 0.2), Vector3(0.02 * s, -0.18, -0.2), accent)
+		part(p, "tip", Vector3(0.05, 0.14, 0.05), Vector3(0.03 * s, -0.16, -0.32), claw, Vector3(-95, 0, 0))
+		hand(p, Vector3(0.02 * s, -0.18, -0.2), s))
 
 
 ## Sluiceguard — water mini-boss: an armoured gate-keeper with a sluice-gate shield and anchor mace.

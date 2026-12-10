@@ -539,7 +539,7 @@ func _aftershock(at: Vector3, radius: float, mult: float) -> void:
 ## Cracked walls (GDD 09): any melee swing that reaches one chips it.
 func _hit_breakables(reach: float, arc: float) -> void:
 	for n in get_tree().get_nodes_in_group("breakables"):
-		# Cracked walls, and a commander's war banner (GDD 17 C): both chip under melee blows.
+		# Cracked walls, a commander's war banner (GDD 17 C) and urns (step 40): melee blows reach them.
 		var w := n as Node3D
 		if w == null or not w.has_method("strike") or w.surface_distance(global_position) > reach:
 			continue
@@ -548,8 +548,13 @@ func _hit_breakables(reach: float, arc: float) -> void:
 		if arc < 360.0 and to.length() > 0.6 and rad_to_deg(forward().angle_to(to.normalized())) > maxf(arc * 0.5, 60.0):
 			continue
 		var wall := w is BreakableWall
+		# Urns (step 40) smash with a word over them; a Tidepot hiding as one wakes up.
+		var note: String = w.break_note() if w.has_method("break_note") else ""
 		if w.strike():
-			notify.emit("The wall crumbles! A hidden room..." if wall else "The war banner falls!")
+			if note != "":
+				popup_text(note, Color(0.85, 0.75, 0.6))
+			else:
+				notify.emit("The wall crumbles! A hidden room..." if wall else "The war banner falls!")
 		else:
 			popup_text("crack", Color(0.85, 0.75, 0.6))
 

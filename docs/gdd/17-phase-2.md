@@ -439,7 +439,7 @@ it** and **2–3 returning** from earlier regions in the region's affinity colou
 | **Siltmaw** (built) | emerger | Ground | travels under the sand as a moving ripple, bursts up under you, bites, sinks again | burrow |
 | **Brinecrab Sentinel** (built) | brute / guard | Water | big front claw guards from the front (blocks your blows like you do), slams and opens up; hit it from the side or parry its slam | patrols, guards doors |
 | **Gullrake** (built) | swarm flyer | Neutral | flocks of 5–7 weak divers that peel off one at a time | drop-in, swarm-out from cliff nests |
-| **Tidepot** | mimic | Water | a barnacled urn in branches and nooks; unfolds, sprays a water jet line | unfold |
+| **Tidepot** (built) | mimic | Water | a barnacled urn in branches and nooks; unfolds, sprays a water jet line | unfold |
 | **Reedlash** (built) | ranged plant | Water | rooted reed clump in the marsh that lashes in a cone and throws thorns; can't move, so you go round | burrow (sprouts from the reeds) |
 
 ### As built (step 38)
@@ -531,6 +531,48 @@ it** and **2–3 returning** from earlier regions in the region's affinity colou
 - Filmstrips: [`enemy_brinecrab_sentinel.png`](../art/anim/enemy_brinecrab_sentinel.png),
   [`enemy_gullrake.png`](../art/anim/enemy_gullrake.png). Tests: `tests/unit/test_step39.gd`.
 
+### As built (step 40)
+![Tidepot](../art/sheets/tidepot.png)
+
+*The Tidepot's model sheet. In the Spire's chest room: [`screenshots/spire_urns.png`](../screenshots/spire_urns.png).*
+
+- **Tidepot** (mimic, Water; pattern `mimic`; joins no squad). A hermit living in a barnacled clay
+  urn. It **waits as one of the urns** in a cluster (`SpawnStyle` unfold with the `"urn"`
+  disguise, built from `Urn.build_look`, so it is the same urn); a sharp eye tells it apart: it
+  breathes (a slow swell), its lip twitches, **brine drips down its side** every 1.4 s and it
+  gurgles faintly within 10 m (`pot_gurgle`). Come within 2.4 m and it unfolds (1.0 s tell, 0.7 s
+  punish); **strike it first** (it's in the `breakables` group like the urns) and it comes out
+  reeling for 1.5 s. It drops what a chest would (`chest` table) on top of its own rewards (×1.5).
+- Awake, it **keeps you at 3–6 m**, sidling round you (walks in from further, backs off sideways
+  from closer); up close it **snaps** its pincers (`tp_ready` held 0.5 s → `tp_snap`, blockable).
+  Its **jet** (2–7 m, every 3.5–5 s, facing you with a clear line): it rears back with its spout on
+  you (`tp_aim` held) while a red line (8 × 1 m, **stopped by the first wall**) fills for 0.85 s,
+  then sprays it (`water_jet`, a pale rope of water and a splash): 1.4× strength, unblockable (step
+  out of the line), and a shove down the line. Then it sags, spent, for 1.0 s (`tp_jet`), the punish.
+- **Clam-up:** three blows within 1.6 s (blows it didn't block) while it moves or winds up and it
+  pulls into its urn (`tp_clam`, 1.3 s): **every blow from every side is blocked** (`claw_guards`,
+  0.25×, the same path as the Brinecrab's claw) while a red ring (2.2 m) fills round it; then it
+  **bursts out** (`tp_burst`) in a splash: 1.0× strength, unblockable, a shove away. Once per 7 s.
+  So mashing is answered, and the jet's sag is the safe time to pile in (it never clams there).
+- **Urns** (`Urn`, `scripts/world/urn.gd`): clutter you can smash with any melee blow (`urn_smash`,
+  shards, a slosh of brine). Each spills a few coins and, 15% of the time, an item (the `urn` drop
+  table; `DrownedSpire.treasure_dropped` → `TestArena._on_treasure_dropped`). No collision.
+- **Where:** `DrownedSpire.URNS` / `MIMICS`: a cluster of three urns and a Tidepot in the chest room
+  (a branch off Ambush A, the north-east corner), four urns and a Tidepot in the treasure dead end
+  behind the Sluiceguard (along its north wall), and three real urns in the secret nook (a reward for
+  finding it). Each Tidepot stands more than 2.9 m from every chest, so opening a chest never wakes
+  it: you have to go to the urns. Dressing keeps clear of them. The full Treasure trap recipe (with
+  a Siltmaw) waits for step 41.
+- **Model** (Blender): 9.7k triangles: a round terracotta amphora with painted bands and dots, a
+  sea-green patina lip, barnacles and weed; four thin crab legs out of holes at its base; two small
+  pincers over the lip; a soft head with stalked eyes, a siphon spout and a barnacled lid. Gait:
+  walk (four legs trot). Collision 0.45, hit 0.48, height 1.4; hitbox audit 0 flagged.
+- **Bot:** the route smashes each cluster (an `urns` action after the chests of the nook, the
+  chest room and the dead end) and wakes the Tidepots, which the fight logic then beats. The report
+  prints urns smashed, Tidepots out and beaten, jets and clam-ups; the dungeon phase checks 10 urns
+  and both Tidepots beaten.
+- Filmstrip: [`enemy_tidepot.png`](../art/anim/enemy_tidepot.png). Tests: `tests/unit/test_step40.gd`.
+
 ### Region 2: a swamp (Dark, Venom), the next dungeon in the backlog
 Sketch only; it's designed in full with the dungeon. Returning: **Mirebulb** and **Hexlantern**,
 mostly as Venom.
@@ -580,7 +622,7 @@ phase 1 numbering.
 | **37** ✓ | **Attack-pattern pass** (E), built ([above](#as-built-step-37)) on the existing five: strings, one new move each, pack combos | Makes the existing cast interesting before adding more; the new kinds are built to the same standard | enemy-kind, creature-animation |
 | **38** ✓ | **Siltmaw** and **Reedlash** (burrow and rooted plant), built ([above](#as-built-step-38)) | Show off emergence | creature-model, enemy-kind |
 | **39** ✓ | **Brinecrab Sentinel** and **Gullrake** (guard brute and swarm), built ([above](#as-built-step-39)) | Fill the brute and swarm roles; swarms stress performance, so check the frame rate | creature-model, enemy-kind |
-| **40** | **Tidepot** (mimic) | Small; rewards attention in secrets and branches | creature-model, enemy-kind, dungeon |
+| **40** ✓ | **Tidepot** (mimic), built ([above](#as-built-step-40)) | Small; rewards attention in secrets and branches | creature-model, enemy-kind, dungeon |
 | **41** | **Encounter recipes** (G) and a rebalance of Saltmere and the Spire with the full 11-kind cast; bot route and smoke run updated | Turns the parts into fights; ends region 1 | field-area, dungeon, verify-and-ship |
 | **42+** | **Region 2**: swamp field area, swamp dungeon (spore traps, toxic pools, roots), its 9 new kinds and commander, mini-boss and boss | Uses every Phase 2 system; one kind or system per session | all |
 

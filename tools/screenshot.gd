@@ -9,10 +9,11 @@ extends SceneTree
 ## north of the hub and waits for a panel to go live; "poison" drops a spore trap (not in the
 ## Spire: it's for swamp dungeons, GDD 14) on the entrance path and steps on it. "secret" stands at
 ## the nook's secret wall after one hit; "sparks" opens the Trial of Sparks and looks in;
-## "trial" starts the Trial of the Tide; "fog" shows the full map partway through a run.
-##   xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/screenshot.gd -- out.png [ambush|sluice|boss|wall|hidden|map|maze|shock|poison|secret|sparks|trial|fog]
+## "trial" starts the Trial of the Tide; "fog" shows the full map partway through a run. "urns"
+## (step 40) wakes the Tidepot among the chest room's urns and catches it rearing for a jet.
+##   xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/screenshot.gd -- out.png [ambush|sluice|boss|wall|hidden|map|maze|shock|poison|secret|sparks|trial|fog|urns]
 
-const ROOM_INDEX := {"ambush": 1, "sluice": 2, "boss": 4, "wall": 0, "hidden": 6, "map": 0, "maze": 0, "shock": 0, "poison": 0, "secret": 0, "sparks": 0, "trial": 0, "fog": 0}
+const ROOM_INDEX := {"ambush": 1, "sluice": 2, "boss": 4, "wall": 0, "hidden": 6, "map": 0, "maze": 0, "shock": 0, "poison": 0, "secret": 0, "sparks": 0, "trial": 0, "fog": 0, "urns": 0}
 
 var arena: Node
 var frames := 0
@@ -87,6 +88,24 @@ func _process(delta: float) -> bool:
 			print("saved ", out_path)
 			return true
 		return false
+	if shot == "urns":
+		var d: DrownedSpire = arena.dungeon
+		if frames == 3:
+			player.global_position = d.layout.room_center("c") + Vector3(1.4, 0.1, 0.6)
+			player.rotation.y = PI * 0.25
+			d.mimics[0].strike()
+		for e in arena.get_tree().get_nodes_in_group("enemies"):
+			if e.kind != "Tidepot" or e.is_dead() or e.is_emerging():
+				continue
+			if spawned_at < 0.0:
+				spawned_at = time
+				e.target = player
+				e._start_special()
+			elif time - spawned_at > 0.45 or time > 40.0:
+				root.get_viewport().get_texture().get_image().save_png(out_path)
+				print("saved ", out_path)
+				return true
+		return time > 60.0
 	if shot == "poison":
 		var d: DrownedSpire = arena.dungeon
 		var at := d.layout.center_v(Vector2i(14, 33))

@@ -130,6 +130,8 @@ const DROP_TABLE := {
 	"boss":        {"chance": 1.00, "rolls": 3, "floor": 1, "mults": {}},
 	"chest":       {"chance": 1.00, "rolls": 2, "floor": 1, "mults": {}},
 	"hidden_chest": {"chance": 1.00, "rolls": 3, "floor": 1, "mults": {2: 3.0}},
+	# A smashed urn (step 40): a few coins (the scene adds them), now and then an item.
+	"urn":         {"chance": 0.15, "rolls": 1, "floor": 0, "mults": {}},
 }
 
 # --- Enemy variants (GDD 08) -----------------------------------------------------

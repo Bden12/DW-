@@ -82,6 +82,7 @@ Rules that follow from this:
 | Siltmaw | emerger | 1.7 | 0.55 (hit 0.65) | a banded sand-worm reared out of a soil collar; spade-shaped armoured head over a round toothed maw with a glowing throat; two short digging claws |
 | Brinecrab Sentinel | guard brute | 1.9 (claw fingers 1.95) | 0.9 (hit 1.05) | a wide barnacled crab on six stocky legs, eyes on stalks; a crusher claw as wide as its body held up in front like a shield, a small pincer on the other side |
 | Gullrake | swarm flyer | hovers; 1.0 wingspan | 0.42 (hit 0.55) | a lean pale gull, dark cap and wingtips, hooked bill, three long raking talons per foot; small and cheap (5k triangles), since it comes in flocks |
+| Tidepot | mimic | 1.4 (eyestalks 1.5) | 0.45 (hit 0.48) | a hermit in a barnacled clay amphora (terracotta, sea-green patina, painted bands) on four thin crab legs; two pincers over the lip; stalked eyes, a siphon spout and a barnacled lid peering out of the mouth. Folded up it is an urn like the ones it hides among (`Urn.build_look`) |
 | Reedlash | rooted ranged plant | 1.9 | 0.5 | a root mound in a ring of reeds; a stalk carrying a cattail seed head (slit mouth, thorns all round); two thorned whip-reeds arcing out |
 | Spire Leviathan | boss | head about 3 wide; coil wraps a 2.6 m radius | hit size 1.9 | head plus 14 coil segments plus 3 neck segments |
 
@@ -386,13 +387,19 @@ Filmstrips, one per kind, a row per move at its in-game timing and speed:
 [Siltmaw](anim/enemy_siltmaw.png) (gape, bite → snap; burst up; sink),
 [Reedlash](anim/enemy_reedlash.png) (lash; thorn fan; sprout),
 [Brinecrab Sentinel](anim/enemy_brinecrab_sentinel.png) (ready → snip; block; slam; stuck),
-[Gullrake](anim/enemy_gullrake.png) (rear → rake; land).
+[Gullrake](anim/enemy_gullrake.png) (rear → rake; land),
+[Tidepot](anim/enemy_tidepot.png) (unfold; ready → snap; aim → jet; clam → burst).
 
 The Brinecrab Sentinel (step 39, `bc_`) holds its claw pointing up at rest, so "arm" pitch rocks
 it: a raise of about −0.9 rad rears it back (more lays it flat over the shell), and +0.85 brings it
 down onto the ground in front. The Gullrake (`gr_`) is a flyer that already tilts with its speed:
 its rake keeps `lean` near 0.3 and puts the swoop in `rise` and the talons ("arm"/"off" forward),
 or it dives nose-first.
+The Tidepot (step 40, `tp_`) is one round urn, so it reads through the whole body: the jet's tell
+rears it back on its legs (`lean` −0.4, `rise`, `head` up) with the spout on you, and the jet
+recoils it before it sags forward; clamming up is a deep squash (`sq` −0.35, `rise` −0.2) with the
+head and pincers pulled in, held with a small tremble (`roll`), then a burst up. Its unfold (emerge)
+starts from that squat.
 
 The Siltmaw and the Reedlash (step 38, `sm_`, `rl_`) carry their ground with them (a soil collar,
 a root mound) in the body, and every body lean tilts it: their moves keep `lean` and `lunge` small

@@ -279,6 +279,45 @@ const KEYS := {
 		[0.6, {"lean": 0.1, "rise": -0.8, "sq": -0.15, "head": 0.25, "roll": 0.06}, "io"],
 		[1.0, {}, "in"]],
 
+	# --- Tidepot (step 40): a hermit in a barnacled urn on four crab legs, two pincers over the
+	# urn's lip ("arm", "off") and a spout under its lidded head. The snap: pincers drawn up and
+	# back (held), then clapped down and forward. The jet: it rears back on its legs with the spout
+	# on you (held: the tell), recoils as the jet goes, then sags forward, spent (the punish).
+	# Clam-up: it drops onto its urn, head and pincers pulled in, trembling while the ring fills;
+	# then it bursts up and out. Unfolding (its emerge) starts from that pulled-in squat.
+	"tp_ready": [
+		[0.35, {"arm": -1.4, "off": -1.4, "arm_yaw": -0.3, "off_yaw": -0.3, "lean": -0.12, "head": -0.2, "sq": 0.06, "stance": 0.15}, "io"],
+		[1.0, {"arm": -1.55, "off": -1.55, "arm_yaw": -0.35, "off_yaw": -0.35, "lean": -0.15, "head": -0.24, "sq": 0.08, "stance": 0.17}, "io"]],
+	"tp_snap": [
+		[0.3, {"arm": 0.35, "off": 0.35, "arm_yaw": 0.25, "off_yaw": 0.25, "lean": 0.28, "lunge": 0.28, "head": 0.25, "sq": -0.08, "stance": 0.22}, "out"],
+		[0.55, {"arm": 0.25, "off": 0.25, "lean": 0.2, "lunge": 0.22, "head": 0.18, "stance": 0.2}, "out"],
+		[1.0, {}, "io"]],
+	"tp_aim": [
+		[0.4, {"lean": -0.34, "rise": 0.1, "sq": 0.12, "head": -0.32, "arm": -0.6, "off": -0.6, "arm_yaw": 0.5, "off_yaw": 0.5, "stance": 0.3}, "io"],
+		[1.0, {"lean": -0.4, "rise": 0.12, "sq": 0.15, "head": -0.38, "arm": -0.7, "off": -0.7, "arm_yaw": 0.55, "off_yaw": 0.55, "stance": 0.32}, "io"]],
+	"tp_jet": [
+		[0.0, {"lean": -0.4, "rise": 0.12, "sq": 0.15, "head": -0.38, "arm": -0.7, "off": -0.7, "arm_yaw": 0.55, "off_yaw": 0.55, "stance": 0.32}, "io"],
+		[0.12, {"lean": -0.55, "lunge": -0.22, "rise": 0.1, "sq": -0.06, "head": -0.5, "arm": -0.9, "off": -0.9, "stance": 0.35}, "out"],
+		[0.35, {"lean": 0.22, "lunge": 0.05, "rise": -0.08, "sq": -0.18, "head": 0.4, "arm": 0.5, "off": 0.5, "stance": 0.3}, "io"],
+		[0.85, {"lean": 0.25, "rise": -0.1, "sq": -0.2, "head": 0.45, "arm": 0.55, "off": 0.55, "roll": 0.05, "stance": 0.3}, "io"],
+		[1.0, {}, "io"]],
+	"tp_clam": [
+		[0.15, {"sq": -0.34, "rise": -0.2, "head": 0.9, "arm": 0.95, "off": 0.95, "arm_yaw": -0.4, "off_yaw": -0.4, "stance": 0.35}, "out"],
+		[0.4, {"sq": -0.36, "rise": -0.21, "head": 0.92, "arm": 0.95, "off": 0.95, "arm_yaw": -0.4, "off_yaw": -0.4, "roll": 0.05, "stance": 0.35}, "io"],
+		[0.6, {"sq": -0.35, "rise": -0.2, "head": 0.9, "arm": 0.95, "off": 0.95, "arm_yaw": -0.4, "off_yaw": -0.4, "roll": -0.05, "stance": 0.35}, "io"],
+		[0.8, {"sq": -0.38, "rise": -0.22, "head": 0.92, "arm": 0.95, "off": 0.95, "arm_yaw": -0.4, "off_yaw": -0.4, "roll": 0.06, "stance": 0.35}, "io"],
+		[1.0, {"sq": -0.4, "rise": -0.23, "head": 0.95, "arm": 1.0, "off": 1.0, "arm_yaw": -0.4, "off_yaw": -0.4, "stance": 0.36}, "io"]],
+	"tp_burst": [
+		[0.0, {"sq": -0.4, "rise": -0.23, "head": 0.95, "arm": 1.0, "off": 1.0, "arm_yaw": -0.4, "off_yaw": -0.4, "stance": 0.36}, "io"],
+		[0.12, {"sq": 0.25, "rise": 0.15, "air": 0.12, "head": -0.4, "arm": -1.6, "off": -1.6, "arm_yaw": 0.7, "off_yaw": 0.7, "stance": 0.4}, "out"],
+		[0.55, {"sq": -0.1, "rise": 0.0, "air": 0.0, "head": -0.1, "arm": -0.5, "off": -0.5, "stance": 0.25}, "in"],
+		[1.0, {}, "io"]],
+	"tp_unfold": [
+		[0.0, {"sq": -0.4, "rise": -0.3, "head": 0.95, "arm": 1.0, "off": 1.0, "arm_yaw": -0.4, "off_yaw": -0.4}, "io"],
+		[0.45, {"sq": 0.2, "rise": 0.1, "head": -0.35, "arm": -1.3, "off": -1.3, "arm_yaw": 0.5, "off_yaw": 0.5, "stance": 0.3}, "out"],
+		[0.75, {"sq": -0.06, "head": 0.05, "arm": -0.3, "off": -0.3}, "io"],
+		[1.0, {}, "io"]],
+
 	# --- Spire Leviathan: the tail sweep is a whole-body heave from one side to the other.
 	"lev_sweep": [
 		[0.35, {"twist": -0.9, "lean": -0.2, "sq": -0.1, "head": -0.3, "roll": -0.15}, "io"],
@@ -291,9 +330,9 @@ const CONTACT := {"gh_bite": 0.25, "gh_bite2": 0.22, "rc_stomp": 0.72, "gh_leap"
 	"mb_plant": 0.6, "sw_spit": 0.45, "hx_bolt": 0.5, "hx_ward": 0.85, "lev_sweep": 0.55,
 	"wc_sweep": 0.3, "wc_sweep2": 0.3, "wc_thrust": 0.35, "wc_throw": 0.55,
 	"sm_bite": 0.25, "sm_snap": 0.45, "rl_lash": 0.7, "rl_throw": 0.55,
-	"bc_snip": 0.3, "bc_slam": 0.7, "gr_rake": 0.15}
+	"bc_snip": 0.3, "bc_slam": 0.7, "gr_rake": 0.15, "tp_snap": 0.3, "tp_jet": 0.12, "tp_burst": 0.12}
 
-const HOLDS := ["gh_coil", "rc_lower", "rc_curl", "sw_rear", "mb_root", "hx_tether", "sg_shield", "sg_brace", "wc_ready", "wc_order", "wc_horn", "sm_gape", "bc_ready", "gr_rear"]
+const HOLDS := ["gh_coil", "rc_lower", "rc_curl", "sw_rear", "mb_root", "hx_tether", "sg_shield", "sg_brace", "wc_ready", "wc_order", "wc_horn", "sm_gape", "bc_ready", "gr_rear", "tp_ready", "tp_aim"]
 
 ## Each kind's basic wind-up (held) and blow, and its ranged shot.
 const BASIC := {
@@ -307,6 +346,7 @@ const BASIC := {
 	"Siltmaw": {"windup": "sm_gape", "strike": "sm_bite", "emerge": "sm_burst"},
 	"Reedlash": {"shot": "rl_throw", "emerge": "rl_sprout"},
 	"Brinecrab Sentinel": {"windup": "bc_ready", "strike": "bc_snip"},
+	"Tidepot": {"windup": "tp_ready", "strike": "tp_snap", "emerge": "tp_unfold"},
 }
 
 

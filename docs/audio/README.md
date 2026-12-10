@@ -84,6 +84,9 @@ godot --headless --path . --script res://tools/export_sfx.gd -- out all # every 
 | `rise_crack` | a rise's tell (spines through the floor) | five cracks getting louder over stone grinding, a late wet heave |
 | `hatch_crack` | pods split and the swarm spills out | a wet shell crack, a gush, little scrabbling chirps |
 | `mimic_breath` | a mimic breathing (faint, every 3.5 s within 10 m), and higher as it twitches | a slow hollow inhale, a low swell, a creak |
+| `water_jet` | a Tidepot's jet (and, lower, its splash ring and unfolding) | a hard spit, a hissing gush that narrows, a low surge, drips |
+| `urn_smash` | an urn breaking under a blow | a bright crack, ringing clay shards, a slosh of brine, grit settling |
+| `pot_gurgle` | a Tidepot waiting as an urn (faint, every 3.5 s within 10 m), its jet's tell and clam-up | slow wet bubbles rising, a hollow pot-shaped hum |
 | `vent_rattle` | a swarm vent about to spew | a fast rattle building, air hissing up through it, a low swell |
 | `ui_move` | a menu cursor moves | faint snap + short high glass ring and its fifth |
 | `ui_confirm` | a menu pick | soft knock + two crystal notes a fifth apart |
@@ -91,7 +94,7 @@ godot --headless --path . --script res://tools/export_sfx.gd -- out all # every 
 | `ui_start` | press start, Continue, New Game | low struck swell under an open A chord, a falling arpeggio of glass, airy shimmer |
 | `void_pass` | "yes" at a dungeon door: into the dungeon (pitch 1.0), back out (1.12, a touch quieter) | 1.6 s: rising airy inhale + low swell gliding up to the landing at ~1 s, glassy aether sparkles on top, then a soft deep whump, low rumble and a falling breath of air |
 
-22 050 Hz, 16-bit mono, 0.12–0.75 s each (`ui_start` 2.2 s, `void_pass` 1.6 s); all 195 streams render in under a second when
+22 050 Hz, 16-bit mono, 0.12–0.75 s each (`ui_start` 2.2 s, `void_pass` 1.6 s); all 265 streams render in under a second when
 the arena loads (`SfxSynth.prewarm`).
 
 ## 3. Playing them
