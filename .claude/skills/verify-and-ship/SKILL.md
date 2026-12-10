@@ -8,6 +8,7 @@ description: Verify a ShardFall change and ship it - unit tests, full bot run, V
 ## 1. Checks (all must pass; report the real numbers)
 - `tools/sh/check.sh`: unit tests, which must end `N tests, 0 failures`.
 - Pick the bot run by what changed (the user's rule: don't run more than the change needs):
+  (the `test-scope` skill has the full ladder, including `--spire` for iterating on the dungeon)
   - **Text, docs, tests or tools only**: unit tests alone.
   - **Gameplay or menus** (HUD, menus, player, enemies, items, field): `tools/sh/check.sh --smoke`, the quick
     bot. It shops, opens every menu, plays the whole field (packs, events, chests, blooms, waystone), walks

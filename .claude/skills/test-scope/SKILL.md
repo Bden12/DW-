@@ -1,0 +1,51 @@
+---
+name: test-scope
+description: Pick and run the narrowest ShardFall check a change needs - unit tests, the quick bot (camp + field), the Spire-only bot (--spire, from a saved entry), the full playthrough, and the balance pass in Spire-only or full form - and read their results. Use before running any bot or balance run, when iterating on dungeon, room, enemy or balance changes, or when asked how to test something faster.
+---
+
+# Test scope: run only what the change can affect
+
+A full bot run replays camp, the whole field, the Spire, the forge, evolution, saves and Hard
+(about 10-15 minutes). Most changes touch one of those. Run the narrowest check that covers the
+change while iterating, and the wider one once, at the end, before merging.
+
+## The ladder
+| What changed | While iterating | Once before merging |
+|---|---|---|
+| Docs, text, tests, tools | `tools/sh/check.sh` (unit tests) | same |
+| Camp, menus, HUD, field, field packs | `check.sh --smoke` (camp + field, stops at the Spire gate, ~2 min) | same |
+| Spire rooms, waves, hazards, secrets, bosses, enemy stats | `check.sh --spire` (the Spire alone, ~4 min) | `check.sh --full` |
+| Forge, evolution, saves, Hard, anything spanning areas | `check.sh --full` | same |
+| Enemy HP, damage, counts (balance) | `balance_run.gd -- --spire` ×3 | `balance_run.gd -- --full` ×3 |
+
+Unit tests run first in every `check.sh` form; a red unit test stops you before a bot run.
+
+## --spire: the dungeon on its own
+- `tests/smoke_arena.gd -- --spire` loads `user://bot_spire_entry.json` (`SmokeArena.SPIRE_ENTRY`):
+  the player exactly as the last **full** run walked into the Spire (level, gear, disks, tech). It
+  goes straight to the region, through the gate, and plays the Spire route; only the dungeon's
+  checks are reported (`SPIRE_CHECKS`).
+- The entry is written when a full run (`--full`, or a full balance run) leaves the field. A fresh
+  container has none: run `check.sh --full` once first, or the `--spire` run stops with an error
+  saying so. Rerun `--full` after a change to the field, the player's growth or loot, so the
+  entry stays a fair picture of who walks in.
+- A field change can't be checked with `--spire`; a Spire change can't be signed off with
+  `--smoke` (it stops at the gate).
+
+## Balance runs
+- `$GODOT --headless --path . --script res://tools/balance_run.gd -- --spire > runN.log` plays the
+  Normal Spire, then sets Hard up and plays the Hard run (no camp, field or the in-between checks).
+  `-- --full` adds camp, the field and every later phase (needed for field numbers). Run three
+  at once (`&` each, one `wait`), in the background, and wait for the job's own notice.
+- `python3 tools/balance_report.py run*.log` prints medians: time to kill, **hits to kill**
+  (fewest and median, and the biggest single blow as a share of max HP), damage per room for the
+  bot and a dodger, would-be KOs and disks, levels, loot, economy. Compare against GDD 09
+  (Balance pass: targets and minimum hits).
+- Sanity-check before trusting it: the "Normal run" time must not be -1 and Normal rooms (`N:a`…)
+  must appear. -1 means the Normal Spire never ran (e.g. no `--full`/`--spire`).
+
+## Rules that save time
+- Run a bot once per change set; batch edits first. Start it in the background and wait for its
+  own completion notice; never attach a second watcher.
+- Read the summary lines (`check.sh` prints failures and counters); grep logs, never cat them.
+- The bot is immortal in the dungeon: KOs in the report are simulated from the damage it took.

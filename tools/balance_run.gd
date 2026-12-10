@@ -143,12 +143,16 @@ func _track(player: PlayerController) -> void:
 		if _seen.has(id):
 			continue
 		var rec := {"kind": e.kind, "v": e.variant, "lv": e.level, "area": area, "hp": e.max_hp,
-			"first": -1.0, "t": -1.0}
+			"first": -1.0, "t": -1.0, "hits": 0, "top": 0.0}
 		_seen[id] = rec
 		var lv: Array = _enemy_levels.get(area, [999, 0])
 		_enemy_levels[area] = [mini(lv[0], e.level), maxi(lv[1], e.level)]
 		e.damaged.connect(func(_w, r):
-			if rec.first < 0.0 and float(r.get("damage", 0)) > 0.0:
+			var dmg := float(r.get("damage", 0))
+			if dmg > 0.0:
+				rec.hits += 1   # hits to kill: every blow that did damage (step 45 C)
+				rec.top = maxf(rec.top, dmg / maxf(rec.hp, 1.0))   # the biggest single blow, share of max HP
+			if rec.first < 0.0 and dmg > 0.0:
 				rec.first = _now())
 		e.died.connect(func(_w):
 			if rec.first >= 0.0 and rec.t < 0.0:

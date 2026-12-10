@@ -37,6 +37,8 @@ var dmg_mult: float = 1.0
 ## The mode it was spawned for (scales HP and damage, Tuning.MODE_ENEMY_*); its summons share it.
 var mode: Enums.Mode = Enums.Mode.NORMAL
 var windup_mult: float = 1.0
+## How fast attack and special cooldowns run down (Tuning.VARIANT_MULTS "cd": Elites sooner).
+var cd_rate: float = 1.0
 var target: Combatant
 ## "" for regular enemies, "mini_boss" or "boss" (also the drop table key).
 var boss_rank: String = ""
@@ -177,6 +179,7 @@ func setup(p_kind: String, p_level: int, p_variant: Enums.Variant, seed_value: i
 	at.defense *= m.def
 	at.spirit *= m.def
 	dmg_mult = m.dmg * Difficulty.mode_dmg_mult(mode)
+	cd_rate = float(m.get("cd", 1.0))
 	reward_mult = m.reward * d.get("reward", 1.0)
 	boss_rank = d.get("boss", "")
 	affinity = p_affinity if boss_rank == "" else Affinity.Kind.NONE
@@ -604,15 +607,16 @@ func _physics_process(delta: float) -> void:
 	var to := target.global_position - global_position
 	to.y = 0.0
 	var dist := to.length()
-	_special_cd -= delta
-	_banner_cd -= delta
-	_attack_cd -= delta
-	_bolt_cd -= delta
-	_puff_cd -= delta
-	_blink_cd -= delta
+	var cd := delta * cd_rate   # an Elite's cooldowns run down faster (step 45 C)
+	_special_cd -= cd
+	_banner_cd -= cd
+	_attack_cd -= cd
+	_bolt_cd -= cd
+	_puff_cd -= cd
+	_blink_cd -= cd
 	_open_t -= delta
 	_clam_t -= delta
-	_clam_cd -= delta
+	_clam_cd -= cd
 	_clam_window -= delta
 	_timer -= delta
 	match _state:

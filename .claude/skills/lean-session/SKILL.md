@@ -39,7 +39,7 @@ early costs the most. Spend on deciding and making, not on finding things out ag
 ## Checks
 - **Use `tools/sh/check.sh`**, never Godot directly for tests: it prints only failures, totals and
   the bot's counters (raw output is thousands of noise lines). Logs: `/tmp/unit.log`, `/tmp/smoke.log`.
-- Run what the change needs, once (CLAUDE.md Checks): unit tests while iterating on logic; the
+- Run what the change needs, once (CLAUDE.md Checks; the `test-scope` skill: `--spire` for dungeon work): unit tests while iterating on logic; the
   bot run at the end only, the quick one unless the dungeon, bosses, forge, evolution, saves or Hard
   changed. Start it in the background, do the docs meanwhile, and wait for its own notice.
 - Tests after each tiny edit are wasted: batch edits, then test.

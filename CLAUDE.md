@@ -102,7 +102,7 @@ action RPG without using its IP. The design doc is `docs/gdd/` (start at `docs/g
 ## Skills and scripts
 Step-by-step procedures live in `.claude/skills/` (use them): `setup`, `creature-model`,
 `creature-animation`, `enemy-kind`, `weapon-family`, `dungeon`, `field-area`, `sfx`,
-`benchmark`, `verify-and-ship`, `lean-session`. Their helper scripts are in `tools/sh/`: `setup.sh` (Godot 4.3, Vulkan, xvfb,
+`benchmark`, `verify-and-ship`, `lean-session`, `test-scope` (which check or bot run a change needs). Their helper scripts are in `tools/sh/`: `setup.sh` (Godot 4.3, Vulkan, xvfb,
 bpy; `~/.local/shardfall`), `env.sh` (source it: `$GODOT`, `$BPY`), `check.sh [--smoke|--full]`,
 `render.sh <tool> [args]` (Vulkan under xvfb), `peek.py` (a small crop of a render to look at), `bench.sh` / `bench_compare.py` (performance), `import.sh`, `rebuild_models.sh`, `glb_tris.py`,
 `shrink_pngs.py`. When a process changes or teaches a lesson, update its skill.
@@ -112,6 +112,8 @@ bpy; `~/.local/shardfall`), `env.sh` (source it: `$GODOT`, `$BPY`), `check.sh [-
 - Unit tests: `tools/sh/check.sh` (`$GODOT --headless --path . --script res://tests/run_tests.gd`)
 - Bot runs, only when the change needs them ("Parameter m is null" errors are noise):
   - **Gameplay or menu changes:** `tools/sh/check.sh --smoke` (quick: camp and field, stops once the Spire loads).
+  - **Spire rooms, waves, hazards, bosses or enemy stats while iterating:** `tools/sh/check.sh --spire`
+    (the dungeon alone, from the player the last full run walked in with; see the `test-scope` skill).
   - **Dungeon, boss, hazard, forge, evolution, save or Hard changes:** `tools/sh/check.sh --full` (whole playthrough).
   - **Text, docs, tests or tools only:** unit tests alone.
 - Balance pass: `$GODOT --headless --path . --script res://tools/balance_run.gd -- --full > run.log` (`--full`, or it stops in the Spire; the smoke

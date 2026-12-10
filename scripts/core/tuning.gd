@@ -143,12 +143,14 @@ const VARIANT_CAP_ELITE := 0.06
 const VARIANT_CAP_SUPER := 0.015
 ## Body size by Variant. Bigger variants also reach further and slam wider.
 const VARIANT_SIZE := [1.0, 1.15, 1.45, 1.8]
-## By Variant: hp, dmg, defense (DEF/SPI), rewards (XP / shards / gold), elite traits
+## By Variant: hp, dmg, defense (DEF/SPI), rewards (XP / shards / gold), elite traits, and "cd":
+## how fast its attack and special cooldowns run down (step 45 C: Elites strike again sooner; their
+## tells and recoveries stay as they are, so every blow is still read and still punished).
 const VARIANT_MULTS := [
-	{"hp": 1.0, "dmg": 1.0, "def": 1.0, "reward": 1.0, "traits": 0},
-	{"hp": 2.5, "dmg": 1.3, "def": 1.2, "reward": 3.0, "traits": 0},
-	{"hp": 6.0, "dmg": 1.7, "def": 1.4, "reward": 8.0, "traits": 1},
-	{"hp": 15.0, "dmg": 2.2, "def": 1.6, "reward": 25.0, "traits": 2},
+	{"hp": 1.0, "dmg": 1.0, "def": 1.0, "reward": 1.0, "traits": 0, "cd": 1.0},
+	{"hp": 2.5, "dmg": 1.3, "def": 1.2, "reward": 3.0, "traits": 0, "cd": 1.0},
+	{"hp": 6.0, "dmg": 2.0, "def": 1.4, "reward": 8.0, "traits": 1, "cd": 1.4},
+	{"hp": 15.0, "dmg": 2.6, "def": 1.6, "reward": 25.0, "traits": 2, "cd": 1.6},
 ]
 
 # --- Elemental affinities (GDD 17 B) ---------------------------------------------

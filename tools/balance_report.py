@@ -56,6 +56,19 @@ def main():
         xs = ttk[key]
         print(f"  {key[0]:6} {key[1]:16} {key[2]:6} {med(xs):6.1f}  [{len(xs)}]")
 
+    print("\n== Hits to kill, median [fewest] and the biggest blow as a share of max HP (GDD 09 minimums)")
+    htk = defaultdict(list)
+    top = defaultdict(list)
+    for r in runs:
+        for k in r["kills"]:
+            if "hits" in k and k["hits"] > 0:
+                key = (mode_of(k["area"]), k["kind"], VARIANTS[k["v"]])
+                htk[key].append(k["hits"])
+                top[key].append(k["top"])
+    for key in sorted(htk):
+        xs = htk[key]
+        print(f"  {key[0]:6} {key[1]:18} {key[2]:6} {med(xs):5.1f} [{min(xs)}]  biggest blow {med(top[key]) * 100:4.0f}%  ({len(xs)})")
+
     print("\n== Damage taken per area, share of real max HP: median all (untelegraphed)")
     areas = sorted({a for r in runs for a in r["hits"]})
     for a in areas:
