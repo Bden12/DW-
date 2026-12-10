@@ -203,9 +203,9 @@ const ROLE_HP := {"swarm": 2.5, "skirmisher": 2.5, "emerger": 3.0, "ranged": 3.0
 const KIND_HP := {"Gullrake": 5.5, "Stormwing": 4.5}
 const MODE_ENEMY_DMG := [1.0, 1.6, 2.2]
 ## Step 45 (C): regular enemies (not bosses or mini-bosses) hit ×0.65 on every mode: 30% more of
-## them, each taking 2-4+ blows, had doubled the damage taken; this brings Normal's rooms back near
-## GDD 09's targets. Elites still hit twice as hard (VARIANT_MULTS).
-const REGULAR_DMG := 0.65
+## them, each taking 2-4+ blows, had doubled the damage taken. Raised to ×0.70 with the skilled-
+## player targets (GDD 09 Balance model). Elites still hit twice as hard (VARIANT_MULTS).
+const REGULAR_DMG := 0.70
 ## Regular enemies' attack and special cooldowns run down this much faster (about 26% shorter),
 ## so the crowd keeps up the pressure a skilled player has to guard, parry and dodge (GDD 09
 ## Balance model). Tells and recoveries are unchanged; bosses and mini-bosses keep their own loop.

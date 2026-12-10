@@ -369,9 +369,14 @@ reference for someone who ignores the shield. Alongside this: three melee attack
   The skilled player takes no would-be KOs on Normal; the dodger uses all 4 disks and has a few
   KOs (the trial, the Hard hidden room). Boss figures are not usable: the bot barely gets hit by
   the Leviathan (open since step 45 C).
-- **Still open:** the skilled player sits under its targets on Normal (C 64% of 110%); the next
-  balance pass raises pressure (damage, density, tempo) to meet them, and the boss needs its own
-  measurement. One of the three runs timed out with the bot stuck in the Trial of the Tide.
+- **Pressure raised** (user's decision, final for now): regular enemies' cooldowns run ×1.35 faster
+  (`Tuning.REGULAR_CD`, about 26% shorter; tells and recoveries unchanged; bosses and mini-bosses
+  keep their own loop), and regular damage went from ×0.65 to ×0.70 (`REGULAR_DMG`). With the
+  cooldowns alone (Spire-only, 3 runs, skilled): A 32%, B 82%, C 76%, paths 91%, trial 38%,
+  Sluiceguard 28%; no skilled KOs on Normal.
+- **Still open:** Ambush C is still under its 110% skilled target, and the slots cap how much
+  faster cooldowns can add; the boss needs its own measurement (the bot barely gets hit). One full
+  run timed out with the bot stuck in the Trial of the Tide.
 
 ## Camera
 - **High three-quarter view**: a pitch of about 55° down, a distance of about 14 m, following the player with slight lag. This matches the original's high, overhead feel.
