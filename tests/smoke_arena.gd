@@ -577,6 +577,10 @@ func _dungeon_phase(player: PlayerController) -> void:
 	for r in d.rooms:
 		if r.is_sealed() and r.room_id in [&"sluice", &"boss"]:
 			boss_time[r.room_id] = boss_time.get(r.room_id, 0.0) + get_process_delta_time_safe()
+			# The boss's openings (stranded, toppled): the balance report judges its damage per second
+			# of the rest (step 47).
+			if r.room_id == &"boss" and is_instance_valid(_boss_seen) and _boss_seen.is_open():
+				boss_time[&"boss_open"] = boss_time.get(&"boss_open", 0.0) + get_process_delta_time_safe()
 	for r in d.rooms:
 		if r.is_sealed():
 			if r.gates_closed():

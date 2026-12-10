@@ -317,6 +317,10 @@ func _hard_run(player: PlayerController) -> void:
 	for r in d.rooms:
 		if r.is_sealed() and r.room_id in [&"sluice", &"boss"]:
 			_hard_time[r.room_id] = _hard_time.get(r.room_id, 0.0) + get_process_delta_time_safe()
+			# The boss's openings (stranded, toppled): the balance report judges its damage per second
+			# of the rest (step 47).
+			if r.room_id == &"boss" and is_instance_valid(_boss_seen) and _boss_seen.is_open():
+				_hard_time[&"boss_open"] = _hard_time.get(&"boss_open", 0.0) + get_process_delta_time_safe()
 	if d.portal and _bag_full(player) and _junk(player) != null:
 		player.progress.inventory.gear.erase(_junk(player))
 	for e in arena.get_tree().get_nodes_in_group("enemies"):

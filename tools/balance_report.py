@@ -89,15 +89,28 @@ def main():
         print(f"  {a:16} {med(al):5.0f}% ({med(pl):4.0f}%) {trs}  dodger {med(dodge):4.0f}%  {sks}   runs {[round(x) for x in al]}"
               + (f"  aimed but walked out of {med(ms):4.0f}%" if max(ms) > 0 else ""))
 
-    # The bot kills the boss two to three times faster than a person dodging (GDD 09 bot reference),
-    # and the boss's damage comes with time, so its room is judged at a person's pace (step 47).
-    for a in ("N:boss", "H:boss"):
-        sk = [r["hits"].get(a, {}).get("skilled", 0.0) * 100 for r in runs if "skilled" in r["hits"].get(a, {})]
-        dg = [(r["hits"].get(a, {}).get("plain", 0.0) * 75 + r["hits"].get(a, {}).get("all", 0.0) * 25
-               + r["hits"].get(a, {}).get("dodge", 0.0) * 100) for r in runs if a in r["hits"]]
-        if sk:
-            print(f"  {a} at a person's pace (fight x{PERSON_PACE}): skilled {med(sk) * PERSON_PACE:4.0f}%"
-                  f"  dodger {med(dg) * PERSON_PACE:4.0f}%  (target skilled ~140% Normal)")
+    # The bot kills the boss two to three times faster than a person dodging (GDD 09 bot reference).
+    # Its openings (stranded, toppled) come with the damage dealt, so a person gets the same ones;
+    # what the slower fight adds is time the boss spends attacking. So: damage per second of the boss
+    # not being open, pooled over the runs, times a person's attacking time (the bot's, plus the
+    # extra PERSON_PACE - 1 fights' worth). Step 47.
+    for a, key in (("N:boss", "boss_time"), ("H:boss", "hard_boss_time")):
+        sk = dg = att = fight = 0.0
+        for r in runs:
+            t = r.get(key, {}) or {}
+            if a not in r["hits"] or not t.get("boss"):
+                continue
+            h = r["hits"][a]
+            sk += h.get("skilled", 0.0) * 100
+            dg += h.get("plain", 0.0) * 75 + h.get("all", 0.0) * 25 + h.get("dodge", 0.0) * 100
+            fight += t["boss"]
+            att += t["boss"] - t.get("boss_open", 0.0)
+        if att > 0:
+            n = len([r for r in runs if (r.get(key, {}) or {}).get("boss")])
+            person = (att + (PERSON_PACE - 1.0) * fight) / n
+            print(f"  {a} at a person's pace: boss attacking {att / n:4.1f} of {fight / n:4.1f} s a fight;"
+                  f" a person's fight {fight / n * PERSON_PACE:4.0f} s:"
+                  f" skilled {sk / att * person:4.0f}%  dodger {dg / att * person:4.0f}%  (target skilled ~140% Normal)")
 
     print("\n== Would-be knock-outs and disks per run (4 HP disks, drink below 35%)")
     for n in ("bot", "dodger", "skilled"):
