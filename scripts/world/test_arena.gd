@@ -47,6 +47,8 @@ var camp: FrontierCamp
 var region: StringName = &""
 ## Tests and the bot: the field's events, one kind per event spot (empty: roll them each trip).
 var forced_field_events: Array = []
+## Passed to the field (FieldArea.forced_hunt): -1 rolls, 0 never, 1 always.
+var forced_field_hunt := -1
 ## Where the player is: "camp", "field" or "dungeon" (drives the lighting and area banners).
 var zone := "camp"
 ## 1 = outdoor light (camp, field), 0 = the Spire's gloom; eased toward the zone's value.
@@ -384,6 +386,7 @@ func build_field() -> void:
 	field.mode = mode
 	field.rng.seed = rng.randi()
 	field.forced_events = forced_field_events
+	field.forced_hunt = forced_field_hunt
 	add_child(field)
 	field.enemy_spawned.connect(_track_enemy)
 	field.chest_opened.connect(_on_chest_opened)

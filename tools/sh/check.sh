@@ -22,7 +22,7 @@ if [ "${1:-}" = "--smoke" ] || [ "${1:-}" = "--full" ]; then
   grep -aE "^FAIL|SCRIPT ERROR" -A2 /tmp/smoke.log | head -20
   echo "smoke: $(grep -ac '^PASS' /tmp/smoke.log) PASS, $(grep -ac '^FAIL' /tmp/smoke.log) FAIL"
   # What the enemies actually did (a pack that went down without acting shows up here).
-  grep -aE "^(field: packs|attack patterns|guards and swarms)" /tmp/smoke.log
+  grep -aE "^(field: packs|attack patterns|guards and swarms|hunt:)" /tmp/smoke.log
   timeout 300 "$GODOT" --headless --path . --script res://tests/smoke_title.gd > /tmp/smoke_title.log 2>&1
   grep -aE "^FAIL|SCRIPT ERROR" -A2 /tmp/smoke_title.log | head -20
   echo "title: $(grep -ac '^PASS' /tmp/smoke_title.log) PASS, $(grep -ac '^FAIL' /tmp/smoke_title.log) FAIL"

@@ -207,6 +207,11 @@ var room_damage := {}
 var room_hp := {}
 ## The same, counting only hits a player can't step out of (no telegraph).
 var room_plain := {}
+## SMOKE_HUNT=1: where the quarry started, the furthest it got from there, and whether it fell.
+var hunt_note := "off"
+var _hunt_start := Vector3.INF
+var _hunt_far := 0.0
+var _hunt_name := ""
 
 
 func _initialize() -> void:
@@ -217,6 +222,9 @@ func _initialize() -> void:
 	# Every event spot gets an event, in a fixed order, so the bot meets every fighting kind (step
 	# 41: the colour pack takes the traveller's spot; the traveller's gift is a unit test).
 	arena.forced_field_events = [&"meteor", &"elite", &"rockslide", &"colour", &"burrow"]
+	# The hunt is its own unit test; keep the run the same each time. SMOKE_HUNT=1 sends a quarry
+	# roaming the field (a one-off check that it walks the paths and the bot copes).
+	arena.forced_field_hunt = 1 if OS.get_environment("SMOKE_HUNT") == "1" else 0
 	root.add_child(arena)
 	# SMOKE_START=<phase> skips ahead (for debugging one phase).
 	if OS.get_environment("SMOKE_START") != "":
@@ -225,6 +233,7 @@ func _initialize() -> void:
 
 func _process(delta: float) -> bool:
 	frames += 1
+	_watch_hunt()
 	phase_frame += 1
 	phase_time += delta
 	_last_delta = delta
@@ -1477,10 +1486,25 @@ func _heard(sound: String) -> bool:
 	return Sfx.played.get(sound, 0) > 0
 
 
+func _watch_hunt() -> void:
+	if not is_instance_valid(arena) or not ("field" in arena) or arena.field == null or not is_instance_valid(arena.field):
+		return
+	var q: Enemy = arena.field.hunt
+	if q and is_instance_valid(q) and q.is_inside_tree():
+		if _hunt_start == Vector3.INF:
+			_hunt_start = q.global_position
+			_hunt_name = q.display_name()
+		_hunt_far = maxf(_hunt_far, q.global_position.distance_to(_hunt_start))
+		hunt_note = "%s roamed up to %.0f m, trail %d prints, still up" % [_hunt_name, _hunt_far, q.trail.size()]
+	elif _hunt_start != Vector3.INF and not hunt_note.ends_with("down"):
+		hunt_note = "%s roamed up to %.0f m, run down" % [_hunt_name, _hunt_far]
+
+
 func _report() -> void:
 	SaveService.erase(SMOKE_SAVE)
 	print("attack patterns: %d rolls ricocheted off a wall" % Enemy.ricochets)
 	print("guards and swarms: %d blows caught on a Brinecrab's claw, %d Gullrake rakes" % [Enemy.claw_blocks, Enemy.rakes])
+	print("hunt: %s" % hunt_note)
 	print("mimics: %d urns smashed, %d Tidepots out, %d beaten, %d jets, %d clam-ups" % [arena.urns_smashed,
 		tidepots_out, tidepots_beaten, Enemy.jets, Enemy.clams])
 	var p: PlayerProgress = arena.progress

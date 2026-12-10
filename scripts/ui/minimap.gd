@@ -219,11 +219,21 @@ func _draw() -> void:
 		var at := Vector2(n.global_position.x, n.global_position.z) - origin
 		var half := 1.1 if not expanded else 2.2
 		draw_rect(Rect2(at - Vector2(half, half), Vector2(half, half) * 2.0), ICON_COLORS.get(icon, Color.WHITE))
+	# A hunt's quarry: its trail, wherever you've explored (older prints fainter).
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if not (e is Enemy) or e.is_dead() or e.trail.is_empty():
+			continue
+		var n: int = e.trail.size()
+		for i in n:
+			var tp: Vector3 = e.trail[i]
+			if _revealed(tp):
+				draw_circle(Vector2(tp.x, tp.z) - origin, 0.7 if not expanded else 1.4,
+					Color(1.0, 0.55, 0.25, 0.25 + 0.6 * float(i + 1) / n))
 	for e in get_tree().get_nodes_in_group("enemies"):
 		if e.is_dead() or not _revealed(e.global_position):
 			continue
 		var at := Vector2(e.global_position.x, e.global_position.z) - origin
-		var big: bool = e is Enemy and e.boss_rank != ""
+		var big: bool = e is Enemy and (e.boss_rank != "" or e.title != "")
 		draw_circle(at, 1.9 if big else 0.8, Color(1.0, 0.25, 0.2))
 	# The player: an arrow pointing where the creature faces.
 	var f: Vector3 = -player.global_transform.basis.z

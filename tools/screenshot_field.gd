@@ -33,6 +33,7 @@ func _initialize() -> void:
 	arena = load("res://scenes/test_arena.tscn").instantiate()
 	arena.use_save = false   # never touch the player's save
 	arena.forced_field_events = [&"meteor", &"elite", &"rockslide", &"traveler"]
+	arena.forced_field_hunt = 0   # the hunt is its own unit test; keep the run the same each time
 	root.add_child(arena)
 
 

@@ -65,6 +65,18 @@ Each time you set out from camp, the field rolls its events: `EVENTS_PER_TRIP` (
 | Rockslide | Rocks crash down and enemies drop in around you in two waves (no gates); the field's `event_ambush()` |
 | Burrow ambush | Step 36: the ground trembles; step onto the spot and diggers burrow up, the first under your feet (a ripple, then a red circle: move); the field's `event_burrow()` |
 
+**The hunt (step 43).** Separately from the events, a quarter of trips (`FieldArea.HUNT_CHANCE`)
+send a **named Rare** roaming the field: a Gristlehop, Rustcarapace or Brinecrab Sentinel two levels
+up, with a name over its head ("Scarback, Rare Rustcarapace"). A message on arrival says a hunt is on.
+It starts at least 50 m from the portal home and walks leg after leg between the event spots, pack
+meadows, blooms and chests along the field's paths (`nav_path`), pausing a few seconds at each, so
+it is never where you left it. It leaves a **trail on the map** (orange prints, older ones fainter,
+`Enemy.trail`), shown only on cells you've already explored, and shows as a larger dot when it's on
+them. It notices you like any sentry and fights where it's caught (its leash home moves with it).
+Run it down for double rewards and a **heart-shard**: a rich aether bloom (50–70 shards) where it
+falls. Leave the field and it's gone. Tests: `tests/unit/test_step43.gd`; the bot run keeps it off
+(`forced_hunt`), and `SMOKE_HUNT=1 tools/sh/check.sh --smoke` sends one roaming for a check.
+
 Trip zones (`z` on the field's map, step 36) are always there: step on one and its `trip_waves` come
 out of the ground (spawn styles, GDD 17 D). Saltmere's is on the lake path.
 

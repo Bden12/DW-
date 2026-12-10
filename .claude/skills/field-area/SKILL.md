@@ -42,6 +42,9 @@ Model to copy: `scripts/world/saltmere_flats.gd` (a subclass of `scripts/world/f
 - **Random field events** at `e` spots (`_roll_events`; each trip rolls what happens), including a
   burrow ambush (`event_burrow()`), and at least one trip zone (`z`) where something emerges.
   Emergence spots use `open_at` so nothing comes out of rock or water.
+- **The hunt** comes free with `FieldArea` (`_roll_hunt`, step 43): the quarry roams between the
+  field's `e`, `p`, `g` and `$` spots at least `HUNT_FROM_HOME` from the portal, so a new field
+  needs a few of those far from `C`. Tests and bot runs pin it with `forced_hunt`.
 - **Packs that wake together**, each an encounter recipe (`PACKS` holds recipe ids, placed with
   `_pack_recipe`; `Encounter.RECIPES`, GDD 17 G). Walked in order, no two in a row ask the same
   question (skirmish, kill zone, guard, swarm, warband…). Event fights come from `event_recipe()`;

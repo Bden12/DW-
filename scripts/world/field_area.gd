@@ -70,6 +70,10 @@ var events: Array[Dictionary] = []
 ## Set before build to choose the events instead of rolling (tests, the bot): one kind per
 ## event spot in reading order, "" for none.
 var forced_events: Array = []
+## The hunt (GDD 09 Field events): -1 rolls HUNT_CHANCE each trip, 0 never, 1 always.
+var forced_hunt := -1
+## This trip's quarry (null if no hunt rolled, or once it's down).
+var hunt: Enemy
 ## What the events put in the field (apart from the regular content above).
 var event_enemies: Array[Enemy] = []
 var event_blooms: Array[AetherBloom] = []
@@ -128,6 +132,7 @@ func build() -> void:
 	_build_home_portal()
 	_populate()
 	_roll_events()
+	_roll_hunt()
 	for n in chests + blooms + npcs:
 		_keep.append(n.position)
 	if waystone:
@@ -996,6 +1001,72 @@ func _npc(at: Vector3, who: String, color: Color, lines: Array[String]) -> Npc:
 	n.spoke.connect(func(x, t): npc_spoke.emit(x, t))
 	npcs.append(n)
 	return n
+
+
+# --- The hunt ---------------------------------------------------------------------------------
+## Now and then (HUNT_CHANCE a trip) a named Rare roams the whole field along its paths, never
+## waiting at one spot. It leaves a trail on the map wherever you've already explored; run it down
+## before you leave for a heart-shard (a rich aether bloom where it falls) and its double rewards.
+const HUNT_CHANCE := 0.25
+const HUNT_KINDS := ["Gristlehop", "Rustcarapace", "Brinecrab Sentinel"]
+const HUNT_NAMES := ["Scarback", "Old Mossjaw", "Grimtooth", "Saltfang", "Gray Widow", "Tidebreaker",
+	"Rimeclaw", "Hollowhorn"]
+const HUNT_LEVELS := 2
+const HUNT_REWARD := 2.0
+const HUNT_SHARDS := Vector2i(50, 70)
+## It starts and roams only at spots this far from the portal home (not on top of new arrivals).
+const HUNT_FROM_HOME := 50.0
+
+
+## The spots the quarry roams between: event spots, pack meadows, blooms and chests far from home.
+func hunt_spots() -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	var home := arrival_point()
+	for ch in ["e", "p", "g", "$"]:
+		for c in layout.find(ch):
+			var v := layout.center_v(c)
+			if Vector2(v.x - home.x, v.z - home.z).length() >= HUNT_FROM_HOME:
+				out.append(v)
+	return out
+
+
+func _roll_hunt() -> void:
+	var roll := rng.randf()
+	if forced_hunt == 0 or (forced_hunt < 0 and roll >= HUNT_CHANCE):
+		return
+	var spots := hunt_spots()
+	if spots.size() < 2:
+		return
+	var kind: String = HUNT_KINDS[rng.randi_range(0, HUNT_KINDS.size() - 1)]
+	var e := Enemy.new()
+	e.title = HUNT_NAMES[rng.randi_range(0, HUNT_NAMES.size() - 1)]
+	e.setup(kind, Difficulty.enemy_level(zone_min, zone_max, 1, mode) + HUNT_LEVELS, Enums.Variant.RARE, 0, mode,
+		Affinity.roll(rng, Enums.Variant.RARE, mode, affinity_weights))
+	e.reward_mult *= HUNT_REWARD
+	e.make_sentry(0.0, 1.0)
+	var start := spots[rng.randi_range(0, spots.size() - 1)]
+	e.position = start + Vector3(0, 0.1, 0)
+	e.roam_next = func() -> Array[Vector3]:
+		var to := spots[rng.randi_range(0, spots.size() - 1)]
+		return nav_path(e.global_position if e.is_inside_tree() else e.position, to)
+	add_child(e)
+	hunt = e
+	enemy_spawned.emit.call_deferred(e)
+	e.died.connect(func(_w): _hunt_down(e))
+	field_event.emit.call_deferred(&"hunt",
+		"A hunt! %s roams these parts. Follow its trail on your map and run it down before you leave." % e.display_name(),
+		start)
+
+
+## The quarry is down: its heart-shard grows where it fell.
+func _hunt_down(e: Enemy) -> void:
+	var at := e.global_position if e.is_inside_tree() else e.position
+	at.y = 0.0
+	var b := _bloom(at, rng.randi_range(HUNT_SHARDS.x, HUNT_SHARDS.y))
+	blooms.erase(b)
+	event_blooms.append(b)
+	hunt = null
+	field_event.emit(&"hunt_done", "You ran down %s! Its heart-shard lies where it fell." % e.title, at)
 
 
 # --- Random events ---------------------------------------------------------------------------

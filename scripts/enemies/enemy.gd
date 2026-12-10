@@ -57,6 +57,18 @@ var _home := Vector3.INF
 var _wander_to := Vector3.INF
 var _wander_wait := 0.0
 var rng := RandomNumberGenerator.new()
+## A hunt's quarry (FieldArea, the hunt): its name, and while it's dormant it roams instead of
+## wandering: `roam_next` gives the next leg (waypoints), `trail` is where it has been (the map).
+var title := ""
+var roam_next := Callable()
+var trail: Array[Vector3] = []
+const TRAIL_EVERY := 2.0
+const TRAIL_MAX := 18
+var _roam_path: Array[Vector3] = []
+var _roam_wait := 0.0
+var _roam_best := INF
+var _roam_stuck := 0.0
+var _trail_t := 0.0
 
 var _state: State = State.MOVE
 var _timer: float = 0.0
@@ -221,6 +233,8 @@ func has_trait(t: EliteTraits.Trait) -> bool:
 ## Its name as the nameplate and messages give it: "Ember Elite Rustcarapace".
 func display_name() -> String:
 	var parts: Array = []
+	if title != "":
+		parts.append(title + ",")
 	if affinity != Affinity.Kind.NONE:
 		parts.append(Affinity.name_of(affinity))
 	if variant != Enums.Variant.NORMAL:
@@ -230,7 +244,7 @@ func display_name() -> String:
 
 
 func _build_markers() -> void:
-	if variant >= Enums.Variant.ELITE or affinity != Affinity.Kind.NONE or role == "commander":
+	if variant >= Enums.Variant.ELITE or affinity != Affinity.Kind.NONE or role == "commander" or title != "":
 		_plate = Label3D.new()
 		_plate.text = display_name()
 		if not traits.is_empty():
@@ -878,8 +892,51 @@ func _sentry(delta: float) -> void:
 		_notice_t = float(profile.notice) * windup_mult
 		popup_text("?", Color(1.0, 0.95, 0.6))
 		return
-	if wander_radius > 0.0:
+	if roam_next.is_valid():
+		_roam(delta)
+	elif wander_radius > 0.0:
 		_wander(delta)
+
+
+## A hunt's quarry on the move: leg after leg along the field's paths, a short pause at each end,
+## leaving a trail. Home goes with it, so a chase that gives up ends where it was caught.
+func _roam(delta: float) -> void:
+	_trail_t -= delta
+	if _trail_t <= 0.0:
+		_trail_t = TRAIL_EVERY
+		trail.append(global_position)
+		if trail.size() > TRAIL_MAX:
+			trail.pop_front()
+	if _roam_wait > 0.0:
+		_roam_wait -= delta
+		return
+	if _roam_path.is_empty():
+		_roam_path = roam_next.call()
+		_roam_best = INF
+		_roam_stuck = 0.0
+		if _roam_path.is_empty():
+			_roam_wait = 1.0
+			return
+	var to := _roam_path[0] - global_position
+	to.y = 0.0
+	if to.length() < 1.2:
+		_roam_path.pop_front()
+		_roam_best = INF
+		if _roam_path.is_empty():
+			_roam_wait = rng.randf_range(2.0, 4.0)
+		return
+	# Stuck on something (a rock, a pack mate): give up this leg and pick another.
+	if to.length() < _roam_best - 0.05:
+		_roam_best = to.length()
+		_roam_stuck = 0.0
+	else:
+		_roam_stuck += delta
+		if _roam_stuck > 3.0:
+			_roam_path.clear()
+			return
+	face(to, delta, _turn())
+	_move_dir(to.normalized(), 0.6)
+	_home = global_position
 
 
 ## A clear line from its eyes to the target (walls and terrain block; other creatures don't).
