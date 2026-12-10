@@ -149,7 +149,7 @@ const VARIANT_SIZE := [1.0, 1.15, 1.45, 1.8]
 const VARIANT_MULTS := [
 	{"hp": 1.0, "dmg": 1.0, "def": 1.0, "reward": 1.0, "traits": 0, "cd": 1.0},
 	{"hp": 2.5, "dmg": 1.3, "def": 1.2, "reward": 3.0, "traits": 0, "cd": 1.0},
-	{"hp": 6.0, "dmg": 2.0, "def": 1.4, "reward": 8.0, "traits": 1, "cd": 1.4},
+	{"hp": 5.0, "dmg": 2.0, "def": 1.4, "reward": 8.0, "traits": 1, "cd": 1.4},
 	{"hp": 15.0, "dmg": 2.6, "def": 1.6, "reward": 25.0, "traits": 2, "cd": 1.6},
 ]
 
@@ -198,8 +198,10 @@ const MODE_ENEMY_HP := [1.0, 1.6, 2.2]
 const ROLE_HP := {"swarm": 2.5, "skirmisher": 2.5, "emerger": 3.0, "ranged": 3.0, "caster": 3.6,
 	"mimic": 3.0, "support": 3.6, "commander": 3.0, "brute": 2.0}
 ## Kinds whose own stats sit lower than their role's (a glass flyer): their HP multiplier instead.
-const KIND_HP := {"Gullrake": 5.0, "Stormwing": 4.5}
-const MODE_ENEMY_DMG := [1.0, 1.6, 2.2]
+const KIND_HP := {"Gullrake": 5.5, "Stormwing": 4.5}
+## Step 45 (C): ×0.65 on every mode (was 1.0 / 1.6 / 2.2): 30% more enemies that each take 2-4+
+## blows meant twice the damage taken; this brings Normal's rooms back near GDD 09's targets.
+const MODE_ENEMY_DMG := [0.65, 1.04, 1.43]
 
 # --- Shardkeeper (GDD 06) --------------------------------------------------------
 const STAT_BUY_BASE := 20.0

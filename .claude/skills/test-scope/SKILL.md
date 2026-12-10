@@ -51,6 +51,11 @@ confirm how rooms feel with a balance pass. It needs the Spire entry save for th
   (fewest and median, and the biggest single blow as a share of max HP), damage per room for the
   bot and a dodger, would-be KOs and disks, levels, loot, economy. Compare against GDD 09
   (Balance pass: targets and minimum hits).
+- A `--spire` balance pass judges **Normal** only. Its Hard run starts without the forge and
+  evolution a full run gives (no Prime +3, no evolved form), so its Hard numbers run far high;
+  judge Hard with `-- --full`.
+- The bot's hits to kill run about twice the table's (it mixes weak swings, blocked blows and
+  chip damage); use the table for minimums, the bot for what a fight feels like.
 - Sanity-check before trusting it: the "Normal run" time must not be -1 and Normal rooms (`N:a`…)
   must appear. -1 means the Normal Spire never ran (e.g. no `--full`/`--spire`).
 
