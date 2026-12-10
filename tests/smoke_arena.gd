@@ -60,6 +60,9 @@ var saw_sealed_gates := false
 var saw_camera_frame := false
 var elite_with_traits := false
 var max_boss_phase := 0
+## GDD 18 readouts: how often the Leviathan toppled and whether its crown broke.
+var boss_topples := 0
+var boss_crown := false
 var boss_lightning := false
 var chests_opened := 0
 ## Step 40: Tidepots (urn mimics) that came out and were beaten.
@@ -568,6 +571,8 @@ func _dungeon_phase(player: PlayerController) -> void:
 			_boss_seen = e
 	if is_instance_valid(_boss_seen):
 		max_boss_phase = maxi(max_boss_phase, _boss_seen.phase)
+		boss_topples = maxi(boss_topples, _boss_seen.topples)
+		boss_crown = boss_crown or _boss_seen.crown_broken
 		if not _boss_seen.safe_tiles.is_empty():
 			boss_lightning = true
 	# Once the boss is down, keep a bag slot free (as a player would sell a spare), so its Prime
@@ -1124,6 +1129,8 @@ func _status_phase(player: PlayerController) -> void:
 	if phase_time > 3.5 and not status_purged:
 		var inv := player.progress.inventory
 		inv.add_disk(SliceContent.disk(&"purge_disk_a"))
+		if not inv.quick_slots.has(&"purge_disk_a"):
+			inv.quick_slots[inv.quick_slots.size() - 1] = &"purge_disk_a"   # slots full of loot: a player would swap one
 		player.statuses.clear_debuffs(true)
 		player.apply_status(Enums.Status.POISON)
 		player.apply_status(Enums.Status.POISON)
@@ -1628,7 +1635,8 @@ func _report() -> void:
 	print("run %s, explored %d%%, bag %d gear, gold %d, Lv %d, frames %d, waves %d" % [
 		DungeonRun.format_time(run_record.get("time", INF)), roundi(explored * 100),
 		p.inventory.gear.size(), p.gold, p.level, frames, arena.wave])
-	print("fight time: Sluiceguard %.1f s, Spire Leviathan %.1f s" % [boss_time.get(&"sluice", 0.0), boss_time.get(&"boss", 0.0)])
+	print("fight time: Sluiceguard %.1f s, Spire Leviathan %.1f s (toppled %d, crown %s)" % [boss_time.get(&"sluice", 0.0),
+		boss_time.get(&"boss", 0.0), boss_topples, "broken" if boss_crown else "whole"])
 	var parts: Array[String] = []
 	for id in room_damage:
 		parts.append("%s %d%% (%d%% untelegraphed)" % [id, roundi(100.0 * room_damage[id] / maxf(room_hp[id], 1.0)),
