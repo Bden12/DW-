@@ -123,6 +123,11 @@ var _cast_timer := 0.0
 var _stuck_from := Vector3.ZERO
 var _stuck_clock := 0.0
 var _detour := 0.0
+## A fight where no blow has landed for a while: who, at what HP, for how long, and the circling left.
+var _fight_target: Node3D
+var _fight_hp := 0.0
+var _fight_clock := 0.0
+var _circle := 0.0
 var _item_chase := {}
 var _last_chased := 0
 var unreachable_items := 0
@@ -851,7 +856,23 @@ func _fight(player: PlayerController, target: Node3D) -> void:
 	player.rotation.y = atan2(-to.x, -to.z)
 	var reach: float = (target as Combatant).hit_radius() + 1.3
 	var want := 6.0 if player.weapon.ranged else reach
-	if to.length() > want:
+	# Blows not landing (a pillar between us: the Warcaller keeps behind cover)? Circle round it.
+	var hp_now: float = (target as Combatant).hp
+	if target != _fight_target or hp_now < _fight_hp - 0.5:
+		_fight_target = target
+		_fight_hp = hp_now
+		_fight_clock = 0.0
+	if to.length() <= want:
+		_fight_clock += _last_delta   # only while swinging in reach
+	if _fight_clock > 3.0:
+		_fight_clock = 0.0
+		_fight_hp = hp_now
+		_circle = 1.5
+	if _circle > 0.0:
+		_circle -= _last_delta
+		_detour = maxf(_detour, 0.1)   # walk sideways round the cover, then come back in
+		_walk_to(player, target.global_position)
+	elif to.length() > want:
 		_walk_to(player, target.global_position)
 	elif player._swing_cd <= 0.0:
 		_swings += 1
