@@ -28,14 +28,14 @@ Most hazards are one of a few patterns with a theme painted on. New ones should 
 ## Built
 | Hazard | Theme / element | Pattern | Effect | Where |
 |---|---|---|---|---|
-| **Shock panel** | Flooded ruin · Thunder | cycling tile (2.0 s dead, 0.8 s amber flicker, 1.6 s live) | 6% max HP every 0.5 s while live | Drowned Spire |
+| **Shock panel** | Flooded ruin · Thunder | cycling tile (2.0 s dead, 0.8 s red warning, 1.6 s live) | 6% max HP every 0.5 s while live | Drowned Spire |
 | **Geyser vent** | Flooded ruin · Water | erupting point (3.2 s cycle, 1.0 s warning, 1.8 m) | 10% max HP and a throw of about 3 m | Drowned Spire |
 | **Mire** | Flooded ruin / swamp | zone | half speed | Drowned Spire |
 | **Spore trap** | Swamp · Dark | pressure trap (0.6 s hiss, 3 s cloud of 2.5 m, re-arms after 4 s) | **Poison**: 2.5% max HP a second for 6 s (15% if you step straight out). Staying in the cloud keeps refreshing it, and it keeps ticking after you leave | built and tested, **not placed yet**: waiting for a swamp dungeon |
 
 ![A spore trap's cloud, just after it burst](../screenshots/s12-poison.png)
 
-## How hazards look and sound (combat overhaul step E, design note)
+## How hazards look and sound (combat overhaul step E)
 **What's wrong now.** The shock panel is a dark slab with copper rails and three white bars spun every frame: it reads as a conveyor, not a live floor, and its warning (amber) and live (amber/blue) colours break the palette (blue means safe). The geyser's stone collar (1.1 m) is smaller than its reach (1.8 m), so the reach only shows during the warning. The mire is a flat box with five spheres. The spore plate is a green-lit slab under violet balls. No hazard makes a sound.
 
 **Where the looks come from.**
@@ -65,9 +65,16 @@ Idle hazards carry **no red**: they are drawn in their theme's materials with a 
 | Mire | glossy dark peat water with scum, a soft edge and reeds at the lip; slow bubbles | (not damaging, so no red) | ripples from your feet, mud flecks, squelching steps (`step_mire`) |
 | Spore trap | a mound of fat puffball caps that slowly breathe | the caps swell; a red ring snaps out at the cloud's 2.5 m reach; spore jets and a hiss | a low rolling violet cloud (soft billboards, about 1.2 m high) with a tinted ring on the ground at its edge; a soft whump; spent caps hang grey and slowly fill again as it re-arms |
 
-**Shared parts, so everything on the ground matches.** One ground shader (`ground_fx.gdshader`: circle, rectangle or line; rim, fill, progress, and a mode for "fill to the rim", "closing ring" or "crawling rim"; noise for the fill) draws telegraphs, field effects and hazard rings. One particle helper (sparks, steam, spray, spores) with small counts. The spore cloud, the Mirebulb's death puff and poison fields use the same cloud. A hazard costs at most 3 draw calls when idle.
+**Shared parts, so everything on the ground matches** (`GroundFx`, `scripts/visuals/ground_fx.gd`):
+- `ground_fx.gdshader` draws every flat gameplay shape: circle, rectangle, line or wedge, read from the mesh's local XZ (so a disc lifted onto uneven field ground works too), in four modes: **fill** (grows from the centre to the rim with a bright front; enemy attacks and spawn tells), **closing** (a ring closes from the reach to the centre; hazard warnings; run backwards it is the geyser's splash), **crawl** (a held rim with slow dashes over a drifting fill; enemy fields, the spore cloud's edge) and **stain** (a soft dark patch; the vent's wet ring, the mire's damp edge). `AttackTelegraph`, `FieldEffect` and the spawn tells (`SpawnStyle`) all use it.
+- `hazard_surface.gdshader` is the lit floor of the grating, the vent pool and the mire, kept in the opaque pipeline (alpha scissor) so SSAO and the approved lighting work on it.
+- Particle presets (one draw call each, small counts): sparks, steam, spray, spores, spore jets. The spore trap's cloud and a Mirebulb's death cloud are the same cloud.
+- Visual animation runs in `FloorHazard._process`, apart from the gameplay clock (`advance`), so looks can never change what a hazard does.
+- A hazard is at most 3 draw calls when idle (grating, plus an idle spark now and then; vent: stain, collar, pool, steam is 4 while it steams).
 
-**Sounds** (`SfxSynth`, played from the state change, not a timer): `shock_hum` (idle, quiet, only near), `shock_crackle` (warning), `shock_zap` (going live), `geyser_rumble` (warning), `geyser_burst`, `spore_hiss` (warning), `spore_burst`, `step_mire`.
+**Sounds** (`SfxSynth`, played at the state change, never on a timer): `shock_crackle` as a panel starts warning, `shock_zap` (a snap and a buzz over the live window) as it goes live, a quiet `shock_hum` as it goes dead, and `shock_tick` with each idle spark; `geyser_rumble` with the closing ring and `geyser_burst` with the spout; `spore_hiss` and `spore_burst`; `step_mire` in the mire, and `step_metal` on a grating.
+
+**Checking the looks:** `tools/sh/render.sh hazard_gallery out.png <idle|warn|live> [hazards|ground]` sets the four hazards (or the telegraphs, a field and a cloud) side by side on the Spire floor at game-camera distance, frozen in one state.
 
 **Gameplay check.** No change to timings, damage or resistances is needed. Two notes: the geyser's reach is only learnable during its warning (fixed by the wet ring, a visual change), and the spore trap's 0.6 s hiss is the shortest warning in the game: at 6 m/s you can step back off the plate's edge but not run out of the cloud from its middle. That's fair for a pressure trap only if the idle mound is clearly visible, which the new look is built for. If it still catches players in the swamp dungeon, lengthen the hiss to 0.8 s.
 

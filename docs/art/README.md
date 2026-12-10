@@ -50,7 +50,7 @@ Derived materials:
 
 | Colour | Meaning | Used by |
 |---|---|---|
-| Red `#FF140D` | **Danger**: an enemy attack is about to land here | AttackTelegraph circles and lines |
+| Red `#FF140D` | **Danger**: an enemy attack is about to land here, or a hazard is about to fire | AttackTelegraph shapes, field rims, a hazard's warning outline (GDD 14); never on an idle hazard |
 | Blue `#598CFF` | **Safe or friendly**: buffs, wards, safe tiles | Hexlantern ward, Leviathan safe tiles |
 | Violet `#994DFF` | Summon or spawn incoming | spawn telegraphs |
 | Buff gold `#FFD159` | **An enemy's buff** (good for them): Rallied, Fortified, Hastened | glyphs over its head, motes, the Fortified shell (`Enemy.BUFF_GOLD`) |

@@ -63,8 +63,9 @@ godot --headless --path . --script res://tools/export_sfx.gd -- out all # every 
 | `step_stone` | the Spire | click + short high ring |
 | `step_wood` | bridges | low wooden knock (modal) |
 | `step_sand` | shores | a burst of crunchy grains |
-| `step_water` | river, mire | splash noise + little bubble chirps |
-| `step_metal` | the camp's alloy deck | bright tap, hollow deck thud, short damped plate ring (modal) |
+| `step_water` | river | splash noise + little bubble chirps |
+| `step_mire` | a Spire mire (step E) | heavy wet squelch, a low thud, the suck of the foot pulling out |
+| `step_metal` | the camp's alloy deck, a shock grating | bright tap, hollow deck thud, short damped plate ring (modal) |
 | `status_on` | a status takes hold (red popup) | soft tick, a sour two-note drop, a hiss of air |
 | `jolt` | three Shock stacks jolt you or a foe | crackling snap, buzzing falling chirp, fizzing high noise |
 | `status_poison` | a Poison stack takes hold | soft wet splat, little rising blips that pop, a low thump |
@@ -97,6 +98,14 @@ godot --headless --path . --script res://tools/export_sfx.gd -- out all # every 
 | `crystal_shatter` | its crown breaking | a glassy crack, bright ringing shards that chime away, a fizz of released charge |
 | `rust_burst` | a dead Rustcarapace's shell bursting (the contact frame of `rc_burst`) | a hard crack, a deep boom, rusty plates ringing as they fly, grit raining down |
 | `spore_pop` | a dead Mirebulb popping into its spore cloud (`mb_pop`'s contact) | a wet pop, a soft gassy whoomp, spores hissing outward |
+| `shock_tick` | a dead shock grating's idle spark (step E, GDD 14) | a tiny dry tick, very quiet |
+| `shock_crackle` | a shock grating starting its red warning | crackles bunching thicker and brighter over a rising buzz, a short decay |
+| `shock_zap` | a shock grating going live | a hard snap, a falling discharge chirp, a buzz (110 and 220 Hz) with crackle over the live window |
+| `shock_hum` | a shock grating going dead | a quiet mains hum (60 Hz and overtones) swelling and fading |
+| `geyser_rumble` | a geyser vent's closing ring | a low rumble swelling, the pool gurgling faster |
+| `geyser_burst` | a geyser vent erupting | a deep whump, a roaring hiss falling away, water pattering down |
+| `spore_hiss` | a spore trap stepped on | a rising, spitting hiss |
+| `spore_burst` | a spore trap bursting into its cloud | a soft whump and a dusty puff spreading |
 | `ui_move` | a menu cursor moves | faint snap + short high glass ring and its fifth |
 | `ui_confirm` | a menu pick | soft knock + two crystal notes a fifth apart |
 | `ui_back` | back out of a page | the same glass stepping down a fourth + a breath of air |

@@ -588,11 +588,12 @@ func _secret_dir(mark: String) -> Vector2i:
 	return Vector2i.DOWN
 
 
-## What the floor is at a point, for footsteps (step 19): stone, or water in the mire.
+## What the floor is at a point, for footsteps (step 19): stone, peat in the mire, iron on a
+## shock grating.
 func surface_at(p: Vector3) -> String:
 	for h in hazards:
-		if is_instance_valid(h) and h.kind == FloorHazard.Kind.MIRE and h.covers(p):
-			return "water"
+		if is_instance_valid(h) and h.kind in [FloorHazard.Kind.MIRE, FloorHazard.Kind.SHOCK] and h.covers(p):
+			return "mire" if h.kind == FloorHazard.Kind.MIRE else "metal"
 	return "stone"
 
 

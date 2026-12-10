@@ -34,6 +34,7 @@ Model to copy: `scripts/world/drowned_spire.gd`. Design: GDD 09 (Dungeon design,
    - corridor markers in the MAP, in-room hazards placed from code away from doors and spawns;
    - map colours in `Minimap.KIND_COLORS` / `HAZARD_KINDS`.
    - Reuse the patterns: cycling tile, erupting point, pressure trap, zone.
+   - Looks and sounds (step E, GDD 14 "How hazards look and sound"): idle has no red, the warning is the hazard's own outline in red, live is the element's motion. Build flat shapes with `GroundFx.decal` (`ground_fx.gdshader`), lit floors with `hazard_surface.gdshader`, particles with the `GroundFx` presets; animate in `FloorHazard._process`, never in `advance`; play a sound at each state change. Check with `tools/sh/render.sh hazard_gallery out.png <idle|warn|live> [hazards|ground]`.
 4. **Dressing** (always): `DungeonDressing` with the dungeon's own `DRESSING` theme dictionary (copy `DrownedSpire.DRESSING`'s keys). No collision. Pass the keep-clear points (`_keep_clear`: hazards, chests, shrines, levers, gates) so props never hide objectives.
    - **Treasure spots** (step 40): urn clusters (`Urn`, `URNS` by room) with a mimic among them
      (`MIMICS`, a Tidepot), in branches and dead ends; real urns in a secret room are its reward.

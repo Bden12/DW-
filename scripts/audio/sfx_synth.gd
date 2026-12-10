@@ -46,9 +46,13 @@ const SOUNDS := {
 	"lev_roar": 1.9, "lev_breach": 1.1, "lev_crash": 0.9, "crystal_shatter": 1.0,
 	# Step 46 (GDD 08 On-death effects): a Rustcarapace's shell bursting, a Mirebulb popping.
 	"rust_burst": 0.95, "spore_pop": 0.85,
+	# Step E (GDD 14 How hazards look and sound): each hazard state has its own sound.
+	"shock_hum": 1.8, "shock_crackle": 0.95, "shock_zap": 1.6, "shock_tick": 0.18,
+	"geyser_rumble": 1.2, "geyser_burst": 1.3, "spore_hiss": 0.65, "spore_burst": 0.9,
+	"step_mire": 0.3,
 }
 ## Surfaces footsteps know (step_<surface>).
-const SURFACES := ["grass", "dirt", "stone", "wood", "sand", "water", "metal"]
+const SURFACES := ["grass", "dirt", "stone", "wood", "sand", "water", "metal", "mire"]
 
 static var _cache := {}
 
@@ -234,6 +238,57 @@ static func render(name: String, variant: int = 0) -> PackedFloat32Array:
 			_thump(buf, j.call(90.0), 50.0, j.call(0.12), 0.6)
 			_sweep_air(buf, rng, 0.0, j.call(0.7), j.call(200.0), j.call(1800.0), 0.5)
 			_grains(buf, rng, 0.1, j.call(0.65), 26, 3000.0, 0.35)
+		"shock_hum":
+			# A dead panel: a quiet mains hum (a low tone and its octave) that swells and fades.
+			_swell(buf, 0.0, j.call(1.7, 0.05), 0.5, j.call(60.0, 0.03), j.call(60.0, 0.03), 1.0, 0.5)
+			_swell(buf, 0.0, j.call(1.7, 0.05), 0.45, j.call(120.0, 0.03), j.call(121.0, 0.03), 1.0, 0.3)
+			_swell(buf, 0.0, j.call(1.6, 0.05), 0.55, j.call(180.0, 0.03), j.call(182.0, 0.03), 1.0, 0.12)
+		"shock_crackle":
+			# The warning: crackles coming thicker and higher, over a buzz that rises.
+			for k in 26:
+				var u := pow(rng.randf(), 0.55)   # bunched toward the end
+				_transient_at(buf, rng, u * 0.74, j.call(0.003), lerpf(2500.0, 6000.0, u), lerpf(0.15, 0.6, u))
+			_swell(buf, 0.05, j.call(0.72, 0.05), 0.95, j.call(90.0), j.call(150.0), 1.0, 0.3)
+		"shock_zap":
+			# Going live: a hard snap, then a loud buzzing discharge with crackle, tailing off.
+			_transient(buf, rng, 0.006, 4500.0, 1.0)
+			_chirp(buf, 0.0, j.call(1400.0), j.call(300.0), 0.08, 0.5)
+			_buzz(buf, rng, 0.02, j.call(0.7), j.call(110.0, 0.05), 0.55)
+			_buzz(buf, rng, 0.02, j.call(0.5), j.call(220.0, 0.05), 0.25)
+			_grains(buf, rng, 0.0, j.call(1.3), 40, 7000.0, 0.45)
+		"shock_tick":
+			# An idle spark: a tiny dry tick.
+			_transient(buf, rng, j.call(0.003), 5000.0, 0.7)
+			_chirp(buf, 0.0, j.call(2400.0, 0.2), j.call(1600.0, 0.2), 0.03, 0.2)
+		"geyser_rumble":
+			# The vent about to blow: a low rumble swelling up, the pool gurgling faster.
+			_swell(buf, 0.0, j.call(1.0, 0.02), 0.8, j.call(38.0), j.call(62.0), 1.0, 0.85)
+			_noise_band(buf, rng, 0.0, j.call(0.5), 80.0, 400.0, 0.3)
+			for k in 12:
+				var at := rng.randf() * 0.85
+				_chirp(buf, at, j.call(180.0, 0.3), j.call(420.0, 0.25), 0.05, 0.25)
+		"geyser_burst":
+			# The eruption: a deep whump, a roaring hiss that falls away, water pattering down.
+			_transient(buf, rng, 0.006, 1800.0, 0.8)
+			_thump(buf, j.call(90.0), 40.0, j.call(0.25), 0.9)
+			_sweep_air(buf, rng, 0.0, j.call(1.1), j.call(5500.0), j.call(1500.0), 0.55)
+			_noise_band(buf, rng, 0.0, j.call(0.5), 300.0, 3000.0, 0.4)
+			_grains(buf, rng, 0.45, j.call(0.7), 40, 3000.0, 0.3)
+		"spore_hiss":
+			# The spore trap swelling: a rising, spitting hiss.
+			_sweep_air(buf, rng, 0.0, j.call(0.6, 0.03), j.call(1500.0), j.call(6500.0), 0.5)
+			_grains(buf, rng, 0.1, j.call(0.5), 14, 4000.0, 0.2)
+		"spore_burst":
+			# The caps bursting: a soft whump and a dusty puff that spreads.
+			_thump(buf, j.call(120.0), 55.0, j.call(0.12), 0.7)
+			_noise_band(buf, rng, 0.0, j.call(0.35), 200.0, 1600.0, 0.5)
+			_sweep_air(buf, rng, 0.03, j.call(0.8), j.call(2500.0), j.call(800.0), 0.3)
+		"step_mire":
+			# Wading through peat: a heavy wet squelch, then the suck of the foot pulling out.
+			_noise_band(buf, rng, 0.0, j.call(0.12), 150.0, 900.0, 0.6)
+			_thump(buf, j.call(110.0), 70.0, j.call(0.06), 0.35)
+			_chirp(buf, j.call(0.14), j.call(700.0, 0.15), j.call(280.0, 0.15), j.call(0.08), 0.22)
+			_noise_band(buf, rng, j.call(0.13), j.call(0.08), 400.0, 1500.0, 0.2)
 		"steam_hiss":
 			# Frost boiled away: a sharp spit, a long airy hiss that falls, a few bubbling pops.
 			_transient(buf, rng, 0.004, 4200.0, 0.4)
@@ -497,6 +552,19 @@ static func _transient(buf: PackedFloat32Array, rng: RandomNumberGenerator, leng
 
 ## A sine that drops in pitch from f0 to f1 with an exponential decay: the weight of a blow.
 ## An electric buzz: a square-ish wave at `f` Hz roughened with noise, decaying over `decay`.
+## A short bright click at `start` s (a crackle in a series).
+static func _transient_at(buf: PackedFloat32Array, rng: RandomNumberGenerator, start: float, length: float,
+		hp: float, gain: float) -> void:
+	var s := int(start * RATE)
+	var n := maxi(int(length * RATE), 1)
+	var prev := 0.0
+	for i in range(s, mini(s + n, buf.size())):
+		var x := rng.randf_range(-1.0, 1.0)
+		var y := x - prev * (1.0 - _coef(hp))
+		prev = x
+		buf[i] += y * gain * (1.0 - float(i - s) / n)
+
+
 static func _buzz(buf: PackedFloat32Array, rng: RandomNumberGenerator, start: float, decay: float, f: float,
 		gain: float) -> void:
 	var off := int(start * RATE)

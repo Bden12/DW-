@@ -86,6 +86,7 @@ var _spores: GPUParticles3D
 var _cloud_ring: MeshInstance3D
 var _ripples: Array = []          # Vector4(local x, local z, age, strength), newest last
 var _wade := {}                   # player instance id -> where its last ripple started
+var _last_phase: Phase = Phase.OFF
 ## A spore cloud with no plate (spore_cloud: a Mirebulb's death): bursts at once, frees itself after.
 var one_shot := false
 var cloud_radius := POISON_RADIUS
@@ -228,6 +229,16 @@ func _hit(p: PlayerController, share: float, element: Enums.Element) -> void:
 
 func _update_shock() -> void:
 	var ph := phase()
+	if ph != _last_phase:
+		_last_phase = ph
+		# Each state's sound, from the moment it changes: crackle, zap, then a quiet hum.
+		match ph:
+			Phase.WARN:
+				_sound("shock_crackle", -6.0)
+			Phase.LIVE:
+				_sound("shock_zap", -2.0)
+			Phase.OFF:
+				_sound("shock_hum", -16.0)
 	if ph != Phase.LIVE:
 		return
 	for p in _players_on():
@@ -252,6 +263,7 @@ func _update_geyser(before: float) -> void:
 ## The warning: the vent's own red ring closing in from its reach (drawn by _animate).
 func _warn() -> void:
 	_warned = true
+	_sound("geyser_rumble", -3.0)
 
 
 ## The burst: hurts and throws everyone in the circle away from the vent.
@@ -265,6 +277,7 @@ func _erupt() -> void:
 			away = Vector3.BACK
 		p.shove(away.normalized() * GEYSER_THROW)
 	if is_inside_tree():
+		_sound("geyser_burst", 0.0)
 		_spout()
 
 
@@ -361,6 +374,10 @@ func _set_trap(t: Trap) -> void:
 	_trap_t = 0.0
 	if _jets and t == Trap.HISSING:
 		_jets.restart()
+	if t == Trap.HISSING:
+		_sound("spore_hiss", -2.0)
+	elif t == Trap.CLOUD and not one_shot:   # a Mirebulb's cloud has its own pop
+		_sound("spore_burst", -2.0)
 	if _spores:
 		_spores.emitting = t == Trap.CLOUD
 	if _cloud_ring:
@@ -655,6 +672,7 @@ func _animate_shock(delta: float) -> void:
 			_spark_idle.position = Vector3(snappedf(randf_range(-half.x, half.x), 0.5), 0.08, snappedf(randf_range(-half.y, half.y), 0.5))
 			_spark_idle.visible = true
 			_spark_idle.restart()
+			_sound("shock_tick", -20.0, _spark_idle.position)
 
 
 func _animate_geyser() -> void:
@@ -694,6 +712,11 @@ func _animate_mire(delta: float) -> void:
 	for i in 4:
 		packed.append(_ripples[_ripples.size() - 1 - i] if i < _ripples.size() else Vector4.ZERO)
 	_set_surface(&"ripples", packed)
+
+
+func _sound(sound: String, db: float, local: Vector3 = Vector3(0, 0.3, 0)) -> void:
+	if is_inside_tree():
+		Sfx.play(sound, global_position + local, db)
 
 
 ## Starts a ripple in the mire at world point `at` (wading feet; the gallery view).
