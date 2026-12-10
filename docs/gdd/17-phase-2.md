@@ -600,7 +600,7 @@ own commander and its own spin on emergence (lava breaks the crust, ice shatters
 ## G. Encounters: putting it together
 Fights are authored as **encounter recipes** (data, not code): a list of kinds with roles, a spawn
 style, optional commander and forced affinity, and a budget. Starting values: Normal ≈ 8 points,
-Hard ≈ 11 (swarm 0.5, skirmisher 1, ranged or caster 1.5, brute or support 2, commander 3, Elite ×3).
+Hard ≈ 11 (step 45 C: 11 and 15) (swarm 0.5, skirmisher 1, ranged or caster 1.5, brute or support 2, commander 3, Elite ×3).
 
 | Recipe | Example (region 1) | Where |
 |---|---|---|
@@ -670,6 +670,26 @@ they cover.*
   confirm C, now the biggest room fight, against the GDD 09 targets. The mire patches are the
   Spire's square panels; a softer, field-shaped bog would read better.
 - Tests: `tests/unit/test_step41.gd`.
+
+### As built (step 45 C): a denser crowd
+- **About 30% more of everything,** rounded, with at least one more body per fight: warband 5 → 7
+  (3 Gristlehops, 2 Stormwings), burrow ambush 4 → 5, swarm 6 → 8 (7 Gullrakes), kill zone 3 → 4
+  (3 Reedlashes), treasure trap 2 Siltmaws, colour pack pools 4 → 5, skirmish, crossfire, guard,
+  rising and pass 3 → 4, the rockslide 6 → 8, the Elite-led pack 3 → 4. The Normal budget is 11
+  points, up from 8 (Hard 15, Very Hard 17). Hard still grows waves by the ratio.
+- **Saltmere's packs** go 22 → 30. Bigger packs stand in a wider ring (`FieldArea._ring_grow`).
+- **Spire:** A 4+4 → 5+5, B 6+4 → 8+5 (vent 2 → 3), side 4+4 → 5+5, path ambushes 2 and 3 → 4 each,
+  C 12 → 15 (its last wave kept at 3 Gullrakes: C is the run's spike), Trial of the Tide 8 → 10 (its
+  timer 50 → 62 s), the Hard Elite room 7 → 9 (Elites 4 → 5). The boss and the Sluiceguard are
+  unchanged.
+- **Elites and variants:** per-spawn odds are unchanged, so Rares and Elites rise with the crowd.
+- **Simultaneous hits stay capped** by the attack tokens (`EnemyProfiles`: 2 melee, 2 ranged,
+  2 specials per player); a unit test fills ten attackers and still gets two of each.
+- **Enemy toughness and damage:** see GDD 09, Balance pass (step 45 C): HP by role so fodder takes 2+
+  hits and the rest 3+, Elites 8+, hitting harder and attacking sooner; regular enemies ×0.65
+  damage.
+- Tests: `tests/unit/test_step45.gd`. Tools: `tools/hits_table.gd`, `balance_run.gd -- --spire`,
+  `check.sh --spire` (the `test-scope` skill).
 
 ## H. Group instincts: a crowd without a commander
 Research (step 42) on how action games make a mixed crowd feel like a team, and what ShardFall takes

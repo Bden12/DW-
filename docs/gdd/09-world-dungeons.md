@@ -297,6 +297,42 @@ Measured with the balance bot: `$GODOT --headless --path . --script res://tools/
 - **Loot and variants** match [07](07-loot.md) and [08](08-enemies-variants.md) (`tools/simulate.sh`, 100k rolls); Legendary sits at about 1.7% because of bad-luck protection.
 - **Still open:** Ambush C on Normal is under its 110% target since step 22's attack slots (a content change, not a tuning one); field packs spawn at Lv 1–2 whatever their 1–6 band; disks dropped often (6–7 a run besides the 4 you carry), so their drop weight went from 10% to 6% ([06](06-equipment-items.md)).
 
+### Balance pass (step 45 C): denser fights, harder-to-kill enemies
+Step 45 C raised mob density by about 30%: every encounter recipe, the Saltmere packs (22 → 30) and
+the Spire's rooms and ambushes, Ambush C 12 → 15. Variant odds stay per spawn, so Rares and Elites
+rise with the crowd. Attack tokens (2 melee, 2 ranged, 2 specials per player) still cap how many
+strike at once.
+
+**Minimum hits to kill** (the user's rule for this stage): weak fodder (Gullrake, Gristlehop) at least
+2, every other regular kind at least 3, Elites at least 8, on the strongest combo swing without a
+crit. Before this pass most fodder died to one blow (a median 0.0 s from first hit to death).
+`tools/hits_table.gd` works hits out from the damage formula for each kind and rank at each stage
+(starter Lv 1 and 3, the Spire entry, Lv 13, Hard's start). It prints 0 below the minimum with:
+- HP by role (`Tuning.ROLE_HP`): swarm and skirmisher ×2.5, emerger, ranged and mimic ×3, caster and
+  support ×3.6, commander ×2, brute ×1.5. By kind (`KIND_HP`): Gullrake ×5.5, Stormwing ×4.5. Bosses
+  are left alone.
+- **Elites** ×5 HP (was 6), ×2.0 damage (was 1.7) and attack and special cooldowns running down
+  ×1.4 faster (`VARIANT_MULTS` "cd"). Their tells and recoveries are unchanged. Super Elites ×2.6
+  damage, ×1.6 cooldowns.
+- Regular enemies hit ×0.65 on every mode (`Tuning.REGULAR_DMG`). Without it, 30% more enemies
+  that each take 2–4+ blows doubled the damage taken: Ambush C's dodger figure went to 213%.
+
+In play the bot lands about twice the table's hits (weak swings, blocked blows, chip damage):
+medians of 4 for fodder (fewest 2), 5–9 for the rest (fewest 3–4) and 30–60 for Elites at the
+first try (Elite ×6, brute ×2). That was too spongy, so Elite HP is now ×5 and brutes ×1.5.
+
+Normal, Spire only (`balance_run.gd -- --spire`, medians of the runs that finished), as a share of
+max HP for the dodger:
+
+| Room | A | B | Side | C | Trial | Paths and corridors | Sluiceguard | Boss |
+|---|---|---|---|---|---|---|---|---|
+| Dodger | 53% | 40% | 42% | 109% | 50% | 88% | 45% | 23% |
+
+- The dodger uses 2–4 disks a run and has no would-be KOs. The bot that never dodges does have some
+  (it is the worst case). Ambush C sits on its 110% target.
+- **Still open:** the boss (23% for the dodger, target 140%; it was already 53% before this step and
+  129–138% at step 31). It needs its own pass. HARD_NUMBERS
+
 ## Camera
 - **High three-quarter view**: a pitch of about 55° down, a distance of about 14 m, following the player with slight lag. This matches the original's high, overhead feel.
 - **Yaw**: fixed per area by default, with snap rotation in 45° steps on the shoulder buttons. No free-orbit.
