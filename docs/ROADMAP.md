@@ -51,89 +51,104 @@ work, "lighter model" means mechanical work.
   superseded; `branches.sh` lists the two that still show commits). Then `branches.sh` shows only
   live work.
 
-### Phase 1: make region 1 look and sound finished (about 6 steps)
+### Phase 1: make region 1 look and sound finished (7 steps, [GDD 21](gdd/21-polish.md))
+GDD 21 has the research, the renders and the ranked changes (ids R, C, E, M, V, O, G); the steps
+take them in its order: what the player meets first and most often, divided by cost.
+
 1. **Leviathan balance.** Bring the boss to its damage target with the GDD 18 rules intact.
    Skills: `test-scope`, `enemy-kind`. Lighter model.
-2. **Combat readability.**
-   - Damage numbers smaller and stacked, with crits and blocks distinct.
-   - Telegraph fills that build up toward the strike instead of solid discs.
-   - A camera-distance option (near, normal, far) in Options.
-   - Re-check the trailer review's list.
+2. **Combat readability** (GDD 21 §1):
+   - R1: a number hierarchy: small, short normal hits; big crits with a burst; small grey-blue
+     blocks with a shield glyph; one swing's numbers merged into one total.
+   - R2: overlapping telegraphs cap at one fill, keep their own rims, flash the rim before they
+     land; charge lanes as one line, not a row of circles.
+   - R3: camera distance Near / Normal / Far in Options (`GameSettings`).
+   - R4: a damage-number setting (all / crits and big hits / off). R5: check body tells.
 
    Skills: `lean-session`, GDD 16. Lighter model.
-3. **The Frontier Camp, built.** The aether-tech outpost:
-   - an alloy deck and stalls modelled in Blender (a prop builder beside `build_creatures.py`);
-   - holo signs instead of floating labels;
-   - the Realm Portal as a centrepiece;
-   - idle NPCs at each stall;
-   - aether-blue lights within the approved look.
+3. **The Frontier Camp, built** (§2):
+   - C1: a prop kit built in Blender from a script (`build_props.py`): alloy deck, stall frames
+     with their own silhouettes, crates, conduits;
+   - C2: holo signs instead of floating labels; C3: the Realm Portal as the centrepiece;
+   - C4: a keeper at each stall; hooks for C5 (the camp changing with progress).
 
    Skills: `creature-model` (prop kit), GDD 16. Bigger model.
-4. **Environment kit.**
-   - Sculpted cliff, rock and ruin pieces for Saltmere (replacing the stepped blocks near the track).
-   - Spire wall, pillar and prop pieces.
-   - Instanced and batched within `docs/perf` budgets.
+4. **Music and ambience** (§4; synthesised, no sample files; extend `docs/audio` first):
+   - M1: ambience beds per area (camp machinery, moor wind and gulls, Spire drips and hum) with
+     random one-shots so they never repeat;
+   - M2: an adaptive score per area, explore / combat / boss layers cross-faded with a minimum hold;
+   - M3: stingers (ambush, clear, boss phase, level-up, evolution, chest); M4: a camp theme.
 
-   Skills: `creature-model`, `field-area`, `dungeon`, `benchmark`. Bigger model.
-5. **Music and ambience** (synthesised like the sound effects; no sample files):
-   - an adaptive score per area with explore, combat and boss layers that cross-fade;
-   - ambience beds (wind and gulls on the moor, drips and the deep hum in the Spire, camp machinery);
-   - UI sounds where missing.
+   Skills: `sfx`. Bigger model.
+5. **Environment kit** (§3):
+   - E1: the Spire gate as a landmark (a drowned tower front);
+   - E2: sculpted cliff faces and boulders for Saltmere along the back lips;
+   - E3: Spire wall, pillar, arch and prop pieces, signature props per room theme;
+   - E4: ambient life (gulls, dragonflies, fish shadows, drips, motes).
 
-   Extend `docs/audio` first with research. Skills: `sfx`. Bigger model.
-6. **VFX pass.** Spell casts, aether pickups, status effects, evolution, level-up, chest opening.
-   Glow on aether only. Skills: `creature-animation`, `sfx`.
+   Instanced within `docs/perf` budgets. Skills: `creature-model`, `field-area`, `dungeon`,
+   `benchmark`. Bigger model.
+6. **VFX moments** (§5): V1 level-up and evolution; V2 chests, loot beams, shards to the player;
+   V3 spell casts and impacts sized to their weight; V4 status effects on bodies. Glow on aether
+   only. Skills: `creature-animation`, `sfx`.
+7. **Goals between runs, first pass** (§7): G1 a goal list in camp (20–30 small goals for region
+   1, some hidden, rewards claimed in camp); G4 records on show (a plaque, the gate's waystone).
+   The bestiary (G2) and cosmetics (G3) follow in Phases 3 and 6. Lighter model.
+
+Onboarding (GDD 21 §6, O1–O3) is step 12, with the story frame.
 
 ### Phase 2: the Gate Siege, [GDD 19](gdd/19-gate-siege.md) (3 steps)
-7. **Siege core** at the Spire's gate: lanes in Saltmere's map, lane walkers, the Wardheart, sap,
+8. **Siege core** at the Spire's gate: lanes in Saltmere's map, lane walkers, the Wardheart, sap,
    waves, HUD, save flag. The Spire's door stays shut until it's won (existing saves count as won).
-8. **Wards:** six wards, three tiers, the tier-3 forks; models and sounds.
-9. **Heart wave, rewards, replays:** the Rotbloom heart (GDD 18), rot caches, sapstones and chip
+9. **Wards:** six wards, three tiers, the tier-3 forks; models and sounds.
+10. **Heart wave, rewards, replays:** the Rotbloom heart (GDD 18), rot caches, sapstones and chip
    grafting at the Forge, optional harder replays.
 
-Skills: `field-area`, `enemy-kind`, `creature-model`, `sfx`. Bigger model for 7 and 9.
+Skills: `field-area`, `enemy-kind`, `creature-model`, `sfx`. Bigger model for 8 and 10.
 
 ### Phase 3: a story frame and the first ten minutes (2 steps)
-10. **Premise and quest chain for region 1.**
+11. **Premise and quest chain for region 1.**
     - Why aether shards fall and what the Rotbloom is.
     - The scout's and the Shardkeeper's short chain: reach the gate, win the siege, clear the
       Spire, find the shaft.
     - Plus a closing beat after the Leviathan.
     - A small quest log in the menus.
     - Plain text and portraits, no cutscenes yet.
-11. **Onboarding.** A practice target in camp, prompts that teach guard, parry, charge and swap by
-    doing; the first evolution explained when it's close.
+12. **Onboarding** (GDD 21 §6). O1 a practice ring in camp (a dummy with a slow tell; prompts that
+    finish when you hit, charge, guard, parry and swap); O2 first-time prompts in the field; O3 the
+    first evolution explained when it's close.
 
 ### Phase 4: the Lantern Deep, [GDD 20](gdd/20-the-deep.md) (4 steps)
-12. **The beetle and the Hush:** one segment, the light mask and **DEEP_LOOK** (needs your sign-off
+13. **The beetle and the Hush:** one segment, the light mask and **DEEP_LOOK** (needs your sign-off
     on a render before the rest is built), a stop ambush.
-13. **The chart and segments:** the seeded node grid, biome chunks, seams, caches, waypoints.
-14. **Marrow and the economy:** upgrades, glowseeds, blast caps, glowmoss drops in region 1, depth
+14. **The chart and segments:** the seeded node grid, biome chunks, seams, caches, waypoints.
+15. **Marrow and the economy:** upgrades, glowseeds, blast caps, glowmoss drops in region 1, depth
     scaling and loot.
-15. **The Drowned Gate and the Lode Warden:** the boss; the tunnel opens on region 2 (a sealed
+16. **The Drowned Gate and the Lode Warden:** the boss; the tunnel opens on region 2 (a sealed
     door until region 2's field exists).
 
 ### Phase 5: region 2, the swamp ([GDD 17 F](gdd/17-phase-2.md#region-2-a-swamp-dark-venom-the-next-dungeon-in-the-backlog))
-16. **The second field area** (`field-area`), reached on foot from the Deep, and its camp entry.
-17. **The swamp cast:** 10–12 kinds (`enemy-kind`, `creature-model`), a step or two.
-18. **The swamp dungeon** with the spore trap set (`dungeon`), its **own siege** (rot-themed lanes
+17. **The second field area** (`field-area`), reached on foot from the Deep, and its camp entry.
+18. **The swamp cast:** 10–12 kinds (`enemy-kind`, `creature-model`), a step or two.
+19. **The swamp dungeon** with the spore trap set (`dungeon`), its **own siege** (rot-themed lanes
     fit a swamp), mini-boss and boss (GDD 18).
-19. **A second starter** and its Advanced forms (GDD 02), so region 2 has a reason to replay region 1.
+20. **A second starter** and its Advanced forms (GDD 02), so region 2 has a reason to replay region 1.
 
 ### Phase 6: depth and long-term play (from the backlog)
 - Very Hard, Beta and Gamma chips, ROMs.
 - Overload, corruption, and a second relic slot. The Deep's endless depth and siege replays plug in
   here.
-- Goals between runs: a bestiary (kills per kind, with a model viewer and lore), dungeon and siege
-  challenges with cosmetic rewards (creature colour variants), and a bounty board in camp.
+- Goals between runs beyond Phase 1's list (GDD 21 §7): a bestiary (kills per kind, with a model
+  viewer and lore), dungeon and siege challenges with cosmetic rewards (creature colour variants),
+  and a bounty board in camp.
 - Local co-op (GDD 12).
 - Steam release prep (a separate session already listed the steps: Steamworks, store page,
   SteamPipe, a name check).
 
 ## Why this order
-- Phase 1 first: the game is *mechanically* rich but doesn't *look or sound* finished. The camp
-  and the missing music are the first things a new player meets, so they come first. It's also
-  cheap, contained work that won't collide with the big systems.
+- Phase 1 first: the game is *mechanically* rich but doesn't *look or sound* finished. Readability
+  touches every fight, and the camp and the missing music are the first things a new player meets,
+  so they lead (GDD 21's ranking). It's also cheap, contained work that won't collide with the big systems.
 - The siege comes before the Deep because it is smaller, it reuses more of what exists (Saltmere,
   the Spire gate), and its lane walkers and wards teach the systems the Deep's stops build on.
 - The story frame comes between them, so both events have a reason in the world.

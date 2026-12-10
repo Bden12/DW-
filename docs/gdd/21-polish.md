@@ -1,0 +1,328 @@
+# 21 · Polish: making region 1 look, sound and feel finished (design)
+
+Region 1 (the Frontier Camp, Saltmere Flats, the Drowned Spire) is complete as a game: every
+system in GDD 02–20 that it needs is built and the bots play it through. It doesn't yet *look,
+sound and feel* finished. This section says what "finished" means for each area, what
+well-regarded action RPGs do, how ShardFall compares today, and the changes in the order to make
+them. Roadmap Phase 1 (`docs/ROADMAP.md`) is built from the ranked lists here.
+
+How this was judged:
+- Four Vulkan renders of `main` at step 46 (`render.sh`, cropped with `peek.py`): the camp, a field
+  fight, the Spire gate and a Spire room fight (below).
+- The code that draws each piece (named per area), not the GDD's description of it.
+- Research from developer talks, style guides and interviews; sources per area, and all of them
+  at the end.
+
+| | |
+|---|---|
+| ![Frontier Camp](../screenshots/s21-camp.png) | ![Field fight](../screenshots/s21-combat.png) |
+| The camp: a flat tile grid, black boxes for stalls, floating labels | A field fight: overlapping solid circles, large white numbers |
+| ![Spire gate](../screenshots/s21-gate.png) | ![Spire room](../screenshots/s21-spire.png) |
+| The gate: the valley and track read well; terraced cliffs, box gate | A Spire room: moody and readable; numbers all one size |
+
+Ranking rule for every list below: **what the player meets first and most often, divided by
+cost**. A change that touches every fight beats one that touches one room. Each change has an
+id (R1, C1 …) the roadmap refers to.
+
+---
+
+## 1. Combat readability: damage numbers, telegraphs, camera
+
+### What well-regarded games do
+- **Small numbers, and a hierarchy.** Diablo IV's director said huge numbers are "hard to
+  understand" in fast combat, and kept them smaller than Diablo III's; Path of Exile 2's director
+  made the same call so players aren't "squinting at zeroes". Diablo IV also lets players show all,
+  damage only, or no numbers, and players asked to filter further (crits only).
+- **Visual weight matches gameplay weight.** Riot's VFX style guide: a basic attack must not look
+  as big as an ultimate; brightness and contrast go to what the player must react to; the
+  dangerous part of an effect (the missile tip, the hit zone) is its focal point. Readability wins
+  over theme.
+- **Telegraphs answer "what, where, when".** A telegraph is the enemy asking a question; the
+  player must be able to read the shape, the area and *the moment it lands*, with enough lead time
+  and no more (Game Developer, "Enemy attacks and telegraphing"; Bugnet). MMO ground markers that
+  overlap stay readable only if each uses its own channel (outline vs fill vs timing ring), and
+  ground markers work best *alongside* a body tell, not instead of it.
+- **The camera is a setting.** Monster Hunter World and Wilds ship a camera-distance option
+  (close / default / far, later a slider); the far setting is the community's advice for awareness
+  and motion sickness.
+- **Impact is a bundle.** Vlambeer's "Art of Screenshake": hit pause, shake, knockback, flashes
+  and sound together make a hit feel heavy; hitstop freezes attacker and target both.
+
+### How ShardFall compares
+- **Impact is already strong.** Contact frames with hitstop, sparks, shake and a directional
+  flinch (art README §7), layered hit sounds, the swing arc.
+- **Numbers are all one size.** `Combatant.popup_text` draws every number at `font_size` 56,
+  `pixel_size` 0.01. A crit is yellow with "!", a block is blue "Block 12", damage to you is red:
+  colour alone tells them apart (against GDD 16's "colour never the only signal"). In a pack fight
+  two or three numbers cover the enemy you're fighting (field-fight render).
+- **Telegraphs fill, but stack into blobs.** Step E made `AttackTelegraph` fill toward a held rim
+  (`GroundFx`), so a single one reads well. Several at once (a pack's slams, a charge lane drawn as
+  circles) overlap at 32% fill each into one solid red mass, and the moment of landing is lost.
+- **One camera distance.** `CameraRig.distance` 14 m at 55°, no option. The trailer review asked
+  for a closer camera for drama; fights in packs want the far one.
+
+### Changes, ranked
+| id | Change | Why first |
+|---|---|---|
+| R1 | **Number hierarchy.** Normal hits small (about 60% of today) and short-lived; crits large, with a pop and a distinct shape (a burst behind the number); blocks small and grey-blue with a shield glyph; damage to you only on the HUD side of the player. Numbers from one swing on one target merge into one rising total. | Every hit of every fight. Cheap: one function and one shader. |
+| R2 | **Telegraph stacking.** Fills of overlapping telegraphs cap at one fill's alpha (draw fills max-blended or into a shared mask), each keeps its own rim; the last 0.25 s flashes the rim brighter so "now" is always visible; charge lanes drawn as one line shape, never a row of circles. | Every pack fight; the main clutter in the renders. |
+| R3 | **Camera distance option** in Options: Near (11 m), Normal (14 m), Far (17 m), saved in `GameSettings`. Boss framing (`frame_distance`) keeps working on top. | Players pick their own trade of drama vs awareness. |
+| R4 | **Damage-number setting**: All / Crits and big hits only / Off (Diablo IV's model plus the filter its players asked for). | Cheap once R1 exists. |
+| R5 | **Enemy body tells checked against the ground marker**: every move with a ground telegraph also has a visible wind-up pose (most do, GDD 08); list any that don't with `anim_sheet.gd`. | Keeps ground circles from replacing reading the creature. |
+
+---
+
+## 2. The Frontier Camp
+
+### What well-regarded games do
+- **The hub is a home you want to come back to.** Supergiant made returning to the House of Hades
+  feel "less like losing and more like coming home": it changes after every run (new dialogue,
+  new rooms, decorations the player buys), and the surprises come *between* runs.
+- **A hub has a mood that contrasts with the field.** Diablo IV's Kyovashad: "thick and
+  lived-in", warm earthy tones as a break from the cold region around it; laid out as districts
+  (waypoint square, market, smithy, inn). Reviewers still found it forgettable because no one in it
+  mattered: mood alone isn't enough.
+- **Every stall is a landmark.** You recognise the smith, the vendor and the portal by shape and
+  light from across the hub, not by reading labels.
+
+### How ShardFall compares
+- The camp is the first place a new player stands after the title, and it is still **grey-box**
+  (camp render): a flat grid of metal tiles with cyan seams, stalls as black boxes with a
+  floating label each ("Disk Shop", "Armory"), a tree in a planter, a lamp post.
+- Its layout is good (the laid-out hub), the art direction is decided (aether-tech outpost,
+  art README §6), and the lighting look is approved. What's missing is the built pieces and life.
+- Nothing in it changes as you progress.
+
+### Changes, ranked
+| id | Change | Why |
+|---|---|---|
+| C1 | **A camp prop kit built in Blender from a script** (a `build_props.py` beside `build_creatures.py`): alloy deck plates with trim, a stall frame with an awning, crates, cable runs, aether conduits, a holo-sign frame. Each stall gets a silhouette of its own (the forge's chimney and anvil, the disk shop's racks, the armory's weapon wall). | The single biggest "unfinished" tell; the kit is reused by later camps and the siege's wards. |
+| C2 | **Holo signs instead of floating labels**: a sign panel on each stall (the `tech_panel` shader), with the name and an icon, readable from the spawn. | Landmarks by shape and light, not text. |
+| C3 | **The Realm Portal as the centrepiece**: a ring of alloy and aether in the middle of the deck, lit, with a low hum (§4). | Where every run starts; it should look like it. |
+| C4 | **A keeper at each stall** (small idle creatures from the existing models with a looping idle and a greet bark on approach). | A hub with no one in it reads as a menu. |
+| C5 | **The camp changes with progress**: the Spire's banner when it's cleared, the Leviathan's trophy on the deck, a new stall line when the siege is won (GDD 19), lights that come on as the camp grows. | Hades' lesson: coming back shows you what you've done. |
+
+---
+
+## 3. Environment art (Saltmere Flats and the Drowned Spire)
+
+### What well-regarded games do
+- **A dense, living place first, then the fight.** Monster Hunter World's GDC 2018 postmortem:
+  the Ancient Forest began as a test of how dense a living environment could be, with small
+  creatures placed through the scene, and light filtering and reflection as the main tool for
+  making it feel alive.
+- **Environmental storytelling across maps.** MHW's rivers in the Ancient Forest feed the next
+  map's wetlands: places connect, and the player reads a world, not levels.
+- **A mood that deepens.** The forest gets eerier the deeper you go; Kyovashad's warm tones
+  contrast its cold region.
+
+### How ShardFall compares
+- **The field reads well from the game camera**: the valley, the winding track, the river and
+  bridges, waystones and lit lamps at the gate (gate render). Ground cover and grass tufts are
+  good.
+- **The cliffs are terraced bands** (stepped rings of the heightfield) and loose rocks are simple
+  shapes. The Spire's gate is a plain stone box with a portal in it: the landmark the whole field
+  points to doesn't look like a landmark.
+- **The Spire is moody and readable** (room render): mossy flagstones, stone walls, water, its
+  own hazards. Walls are straight blocks with no trim; rooms of one theme look alike.
+- **Little life**: no birds, insects or small animals in the field; nothing moves in the Spire
+  but enemies and water.
+
+### Changes, ranked
+| id | Change | Why |
+|---|---|---|
+| E1 | **The Spire gate as a landmark**: a drowned tower front with a broken stair, arches and kelp, seen from the field's entrance. | The goal of the whole field; it is on every trailer frame. |
+| E2 | **Sculpted cliff faces and rocks** for Saltmere (Blender kit, instanced): rock faces placed along the tall back lips of the heightfield where they're seen, boulders in three sizes replacing the simple rocks. Heightfield stays the collision. | Removes the stepped look nearest the track. |
+| E3 | **Spire wall kit**: a wall section with trim and a broken variant, a pillar, an arch, rubble, chains, kelp. Each room theme (flooded hall, chest room, shrine) gets two or three signature props in `DungeonDressing`. | Rooms you can tell apart; no collision changes. |
+| E4 | **Ambient life**: gulls and dragonflies in the field (particles or tiny instanced meshes on paths), fish shadows in the river, drips and floating motes in the Spire. Cheap, no gameplay. | MHW's lesson: life is what makes a place read as real. |
+| E5 | **Ruins along the track** that hint at the Spire's story (sunken pillars, a drowned shrine, an old chart table near the scout), set up for Phase 3's story. | Storytelling in the world; cheap once E2/E3 exist. |
+
+All within `docs/perf` budgets (`benchmark` skill), the approved lighting, and theme tints through
+`srgb_to_linear`.
+
+---
+
+## 4. Music and ambience
+
+### What well-regarded games do
+- **Layers, not separate tracks.** Vertical layering is the most common adaptive technique:
+  stems in one key and tempo, mixed up and down with intensity (Just Cause 4 by combat intensity,
+  Final Fantasy XV by enemies engaged). For open areas, layers sound better than switching between
+  explore and battle cues. FTL's battle version of each track is the same track with drums and
+  darker timbres.
+- **Don't thrash.** Music that switches whenever a fight starts or ends sounds broken; hold a
+  state for a minimum time and smooth transitions (short stingers, fades).
+- **Ambience is a first-class sound.** Diablo IV's audio pillar is "living audio": ambience gets
+  the same detail as hero sounds, never plays back the same way twice (wind, air pressure, place),
+  and has its own beds per region (Dry Steppes, Scosglen coast and rain, Fractured Peaks). Its
+  composer put every stem into the engine because players spend most of their time in the open.
+
+### How ShardFall compares
+- Sound effects are good and layered (`SfxSynth`, docs/audio): hits per weapon, footsteps per
+  surface, hazards (step E).
+- **There is no music or ambience outside the title theme** (`TitleTheme`, 24 s synthesised loop
+  on the `Music` bus). The camp, the field and the Spire play in silence between sound effects.
+  After the camp, this is the biggest "unfinished" tell.
+
+### Changes, ranked
+| id | Change | Why |
+|---|---|---|
+| M1 | **Ambience beds** (synthesised, no samples): camp machinery hum and aether whine; moor wind, gulls, the river near water; Spire drips, deep hum, distant water. Each bed is 3–4 loops with randomised one-shots on top, so it never repeats exactly (Diablo IV's rule). | Fills the silence everywhere, cheapest per minute heard. |
+| M2 | **An adaptive score per area**, built like `TitleTheme`: one key and tempo per area with three layers, *explore* (pad and bells), *combat* (adds percussion and bass), *boss* (adds a lead and heavier drums). Layers cross-fade on combat state with a minimum hold (about 6 s) and a 2 s fade. | The game's feel follows the fight. |
+| M3 | **Stingers**: ambush sealed, room cleared, boss phase change, level-up, evolution, chest. | Rewards land; also covers the transitions M2 needs. |
+| M4 | **The camp theme** distinct from the field: calmer, warmer, the title theme's motif. | The "coming home" feeling of §2. |
+
+Extend `docs/audio/README.md` with the score's design before building (`sfx` skill).
+
+---
+
+## 5. VFX
+
+### What well-regarded games do
+- **Clarity first, then theme, then delight** (Riot's VFX style guide, in that order); minimise
+  clutter.
+- **Weight matches importance**: big moments can and should be noisy ("Clarity in League");
+  routine ones must stay quiet so they don't hide the fight.
+- **Brightness and saturation draw the eye**: spend them on what the player must react to and on
+  rewards, not on ambient effects.
+
+### How ShardFall compares
+- Hit sparks, the swing arc, hazards (`GroundFx`), emergence and on-death effects (step 46) are
+  built and fit the look. Particles appear in only five scripts (title, ground FX, hazards,
+  enemies, affinities).
+- **The big moments have no effect at all:** level-up is a green "LEVEL UP" label
+  (`test_arena.gd`), "EVOLUTION READY" a gold label, aether blooms a "+N shards" label, chests and
+  pickups just appear. Spell casts have no cast flash.
+
+### Changes, ranked
+| id | Change | Why |
+|---|---|---|
+| V1 | **Level-up and evolution moments**: a column of aether light, a ring on the ground, a stinger (M3), a brief camera push-in; evolution gets its own short sequence in the menu. | The game's biggest rewards; the genre's signature moment. |
+| V2 | **Pickups and chests**: chests open with a lid kick and a rarity-coloured burst (rarity pips as well, GDD 16); loot beams by rarity; shards fly to the player. | Every room's reward; also teaches rarity. |
+| V3 | **Spell casts**: a cast flash at the hands, a trail per element, an impact matched to the spell's weight (Riot's rule: a bolt is small, a nova is big). | Spells are half of combat (GDD 05). |
+| V4 | **Status effects on bodies**: a small looping effect per status (sparks for Jolt, frost for Numb, bubbles for Poison) beside today's labels. | Status reads at a glance without labels. |
+
+Glow on aether only (approved look). Check each in the Vulkan renderer.
+
+---
+
+## 6. Onboarding (the first ten minutes)
+
+### What well-regarded games do
+- **Teach by doing, not by telling.** Portal introduces each mechanic in a room built to need it;
+  Super Metroid's opening teaches movement, shooting and exploring while hinting at what's deeper;
+  Celeste's first chapter teaches its movement and introduces its themes at once.
+- **One thing at a time, then combine** (the "hierarchy of learning"): see it, try it safely,
+  use it under pressure, then combine it with what you know.
+- RPGs with many systems can't teach everything in level design; they stage a system when the
+  player first needs it (tutorial design for multi-system games).
+
+### How ShardFall compares
+- A new player gets a prompt box ("Gear up at the stalls (F), check your bag (I), then step
+  through the Realm Portal…", camp render) and a Controls list (H). Guard, parry, charged blows,
+  weapon swap, tech and evolution are never taught; the hazards follow GDD 14's teach-then-combine
+  rule already.
+
+### Changes, ranked
+| id | Change | Why |
+|---|---|---|
+| O1 | **A practice ring in camp**: a training dummy that attacks slowly with a visible tell, and a sequence of short prompts that each complete when done: hit, charge, guard, parry, swap weapon. Skippable; remembered in the save. | The core skills, taught by doing, before the field. |
+| O2 | **First-time prompts in the field**: the first pack (wake together), the first ranged enemy (guard), the first telegraph (step out), the first bloom and chest. One line each, shown once. | Teaching at the moment of need. |
+| O3 | **Evolution explained when it's close**: at "EVOLUTION READY", a one-screen explainer in the menu and the forms previewed. | The genre's defining system, currently a label. |
+
+Built with the story frame (roadmap Phase 3), but O1 can ship on its own.
+
+---
+
+## 7. Goals between runs
+
+### What well-regarded games do
+- **Every run counts.** Supergiant's rule for Hades: a player should never feel a run was wasted;
+  every return to the hub has something new.
+- **A list of small, visible goals with rewards.** Hades' Fated List of Minor Prophecies is an
+  achievement list *inside* the game with resource rewards claimed in the hub; some goals are
+  hidden until met, and the list grows with progress. Hades II added more ways to set your own
+  goals after players made their own.
+- **Progress you can see.** Visual progress (cosmetics, the hub changing) motivates about as much
+  as stats (the roadmap's engagement research).
+
+### How ShardFall compares
+- Between runs there is the forge, the shop, evolution, levels, and one dungeon record (best time
+  per dungeon, shown in the HUD). No list of goals, no bestiary, no cosmetic rewards, and the camp
+  doesn't change.
+
+### Changes, ranked
+| id | Change | Why |
+|---|---|---|
+| G1 | **A goal list in camp** (a board or a Shardkeeper's ledger): 20–30 small goals for region 1 (defeat each kind, find each secret, clear the Spire on Hard, parry 50 hits, beat the Leviathan without a disk…), some hidden; rewards claimed in camp (shards, disks, cosmetics). | Gives every run a small goal; data-only on top of existing counters. |
+| G2 | **A bestiary**: kills per kind, a model viewer, a line of lore unlocked at 1/10/30 kills. | Uses the 11-kind cast and its models; pairs with story. |
+| G3 | **Cosmetic rewards**: creature colour variants and camp decorations from G1 and records. | Visible progress (the camp change of C5). |
+| G4 | **Records on show**: the dungeon best time and rank on a plaque in camp and on the gate's waystone. | Cheap; makes records a goal. |
+
+The siege and the Deep (GDD 19, 20) are the large between-run structure; these are the small
+ones that run under everything.
+
+---
+
+## The order (roadmap Phase 1)
+Ranked across all areas by first-contact and cost. Each line is about one fresh session.
+
+1. **Combat readability**: R1, R2, R3, R4 (R5 as a check). Every fight; small and contained.
+2. **The camp, built**: C1, C2, C3, C4 (C5 once there is something to show; its hooks now).
+3. **Music and ambience**: M1, M2, M3, M4 (docs/audio first).
+4. **Environment kit**: E1, E2, E3, E4 (E5 with the story in Phase 3).
+5. **VFX moments**: V1, V2, V3, V4.
+6. **Goals between runs, first pass**: G1, G4 (G2 and G3 with Phase 3 and the Leviathan's
+   balance done).
+
+Onboarding (O1–O3) stays with the story frame in Phase 3, where the scout and the Shardkeeper
+can deliver it; O1 can move up if a playtester gets lost.
+
+## Sources
+Combat readability
+- [MeinMMO: Diablo 4 avoids absurd damage numbers](https://mein-mmo.de/en/diablo-4-solves-an-annoying-problem-from-its-predecessor-avoids-absurd-damage-numbers,954618)
+- [PC Gamer: Path of Exile 2 avoiding Diablo 4's damage numbers](https://pcgamer.com/games/rpg/we-dont-have-to-worry-about-trillions-of-damage-path-of-exile-2-is-trying-to-avoid-diablo-4s-game-breaking-damage-numbers-director-says)
+- [Icy Veins: are Diablo 4's damage numbers a visual problem?](https://www.icy-veins.com/d4/news/are-diablo-4s-many-many-damage-numbers-becoming-a-visual-problem)
+- [Game Developer: designing for difficulty readability in ARPGs](https://www.gamedeveloper.com/game-platforms/designing-for-difficulty-readability-in-arpgs)
+- [Game Developer: enemy attacks and telegraphing](https://gamedeveloper.com/design/enemy-attacks-and-telegraphing)
+- [Bugnet: how to design enemy attack telegraphs](https://bugnet.io/blog/how-to-design-enemy-attack-telegraphs)
+- [FFXIV wiki: common mechanics and markers](https://ffxiv.consolegameswiki.com/wiki/Common_mechanics_and_markers)
+- [Steam: MHW camera distance setting](https://steamcommunity.com/app/582010/discussions/0/1863867970694690269)
+- [Game8: Monster Hunter Wilds camera settings](https://game8.co/games/Monster-Hunter-Wilds/archives/500371)
+- [Game Developer: squeezing more juice out of your game design](https://gamedeveloper.com/design/squeezing-more-juice-out-of-your-game-design-)
+- [Art of Screenshake recreation: breakdown of the effects](https://dkliao.itch.io/the-art-of-screenshake-recreation/devlog/451576/quick-breakdown-of-all-the-effects)
+
+The camp and goals between runs
+- [PC Gamer: Early Access helped make Hades a masterpiece](https://www.pcgamer.com/a-journey-through-early-access-helped-make-hades-a-masterpiece)
+- [GameDaily: Greg Kasavin on Hades](https://www.gamedaily.biz/?p=588)
+- [GamesRadar: Hades 2 director on runs](https://gamesradar.com/games/hades/hades-2-director-challenges-roguelike-convention-if-you-dont-finish-the-run-it-doesnt-mean-that-you-failed)
+- [Game Developer: how Supergiant weaves narrative rewards into Hades](https://gamedeveloper.com/design/how-supergiant-weaves-narrative-rewards-into-i-hades-i-cycle-of-perpetual-death)
+- [Hades wiki: Fated List of Minor Prophecies](https://hades.fandom.com/wiki/Fated_List_of_Minor_Prophecies/Hades_II)
+- [Blizzard: Diablo IV quarterly update, March 2022 (Kyovashad)](https://news.blizzard.com/en-us/article/23788294/diablo-iv-quarterly-updatemarch-2022)
+- [Paste: Diablo IV review](https://www.pastemagazine.com/games/diablo-iv/diablo-iv-review)
+
+Environment art
+- [Inven Global: Yuya Tokuda, creating a dense open world](https://www.invenglobal.com/articles/6549/creating-a-dense-open-world-a-lecture-from-yuya-tokuda-the-director-for-monster-hunter-world)
+- [Siliconera: MHW developers at GDC 2018](https://www.siliconera.com/monster-hunter-world-developers-show-off-prototype-lagiacrus-gdc-2018/)
+- [Capcom: Creative Minds, Monster Hunter World](https://www.capcom.co.jp/ir/english/feature/2017_mh_crvoice.html)
+- [Game Informer: the Coral Highlands map](https://gameinformer.com/b/features/archive/2017/11/08/the-lowdown-on-monster-hunter-world-s-stunning-coral-highlands-map)
+
+Music and ambience
+- [Wikipedia: adaptive music](https://en.wikipedia.org/wiki/Adaptive_music)
+- [Berklee Online: adaptive music for games](https://online.berklee.edu/takenote/?p=14985)
+- [Bugnet: adaptive music, a beginner's guide](https://bugnet.io/blog/adaptive-music-a-beginners-guide)
+- [Game Developer: adaptive music in competitive games](https://gamedeveloper.com/audio/adaptive-music-in-competitive-games)
+- [Blizzard: Diablo IV quarterly update, October 2021 (sound design)](https://news.blizzard.com/en-us/article/23731236/diablo-iv-quarterly-updateoctober-2021)
+- [PCGamesN: Diablo 4 composer interview](https://www.pcgamesn.com/diablo-4/composer-interview)
+
+VFX
+- [Riot: League's VFX style guide](https://nexus.leagueoflegends.com/en-us/2017/10/dev-leagues-vfx-style-guide/)
+- [Riot: Clarity in League](https://www.leagueoflegends.com/en-us/news/dev/clarity-in-league/)
+- [Riot: behind the scenes of VFX updates](https://www.leagueoflegends.com/en-pl/news/dev/dev-behind-the-scenes-of-vfx-updates/)
+
+Onboarding
+- [PC Gamer: how developers build the tutorials you skip](https://www.pcgamer.com/how-developers-build-the-tutorials-you-skip)
+- [Game Developer: examining organic tutorials](https://gamedeveloper.com/design/examining-organic-tutorials)
+- [Game Developer: teaching game mechanics, a hierarchy of learning](https://www.gamedeveloper.com/design/teaching-game-mechanics-a-hierarchy-of-learning)
+- [Game Developer: tutorial design for multi-system games](https://www.gamedeveloper.com/design/tutorial-design-for-multi-system-games)
+- [Game Developer: Inside, teaching through level design](https://www.gamedeveloper.com/design/inside-teaching-through-level-design)
