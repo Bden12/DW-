@@ -18,7 +18,7 @@
 | Field | Valley, river and track read well. Cliffs are stepped and blocky up close; rocks are boxes | Sculpted rock and cliff pieces, ruins and props from the Blender pipeline; more ground detail along the track |
 | Field fights | Readable, but cluttered: big damage numbers and solid overlapping red circles fill the screen | Smaller, shorter numbers (crits big, the rest small); telegraph fills that build up instead of solid discs; a camera-distance option (the trailer review's "closer camera") |
 | Spire | Moody and readable; walls and props are simple | Wall and prop kit pieces; set dressing per room theme |
-| Boss | The Leviathan model and arena work. Balance is still open (about 22% of its damage target) | A dedicated balance step |
+| Boss | The Leviathan model and arena work. Balanced in step 47: measured at a person's pace, a skilled player takes about 155% of max HP there (target 140%) | Done (step 47) |
 | Audio | Good sound effects. **No music and no ambience** outside the title theme | The biggest "unfinished" tell after the camp |
 | Story | Almost none: a scout and some signs | A premise, a short quest chain per region, an ending beat |
 | Onboarding | Prompts only | A first ten minutes that teaches guard, parry, tech and evolution by doing |
@@ -55,7 +55,7 @@ work, "lighter model" means mechanical work.
 GDD 21 has the research, the renders and the ranked changes (ids R, C, E, M, V, O, G); the steps
 take them in its order: what the player meets first and most often, divided by cost.
 
-1. **Leviathan balance.** Bring the boss to its damage target with the GDD 18 rules intact.
+1. **Leviathan balance** ✓ (step 47, [GDD 09](gdd/09-world-dungeons.md#boss-balance-step-47-the-leviathan-measured-at-a-persons-pace)). Bring the boss to its damage target with the GDD 18 rules intact.
    Skills: `test-scope`, `enemy-kind`. Lighter model.
 2. **Combat readability** (GDD 21 §1):
    - R1: a number hierarchy: small, short normal hits; big crits with a burst; small grey-blue

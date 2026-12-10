@@ -57,6 +57,11 @@ confirm how rooms feel with a balance pass. It needs the Spire entry save for th
   judge Hard with `-- --full`.
 - The bot's hits to kill run about twice the table's (it mixes weak swings, blocked blows and
   chip damage); use the table for minimums, the bot for what a fight feels like.
+- **Bosses:** the bot kills them far faster than a person and spends much of the fight in their
+  openings, so `balance_report.py` judges a boss room "at a person's pace" (damage per second of the
+  boss attacking, pooled, times a person's attacking time; `PERSON_PACE`), and the Leviathan reports
+  the aimed blows the bot walked out of. One run swings by how many blows reach the bot: use 6
+  Spire-only runs (two batches of 3). `tools/boss_hits.gd` prints each blow's size (step 47).
 - Sanity-check before trusting it: the "Normal run" time must not be -1 and Normal rooms (`N:a`…)
   must appear. -1 means the Normal Spire never ran (e.g. no `--full`/`--spire`).
 

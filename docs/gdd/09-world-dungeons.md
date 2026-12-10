@@ -378,6 +378,44 @@ reference for someone who ignores the shield. Alongside this: three melee attack
   faster cooldowns can add; the boss needs its own measurement (the bot barely gets hit). One full
   run timed out with the bot stuck in the Trial of the Tide.
 
+### Boss balance (step 47): the Leviathan measured at a person's pace
+The bot couldn't measure the boss, for three reasons:
+- **It walks out of blows by accident.** It keeps moving while it fights, so most aimed blows
+  land where it was a moment ago (3–4 of them reached it in a 21 s fight). The skilled model then
+  took off its 75% for dodging on top.
+- **Its fight is mostly openings.** It deals so much damage that the Leviathan spends about 40% of
+  the bot's fight toppled or stranded, so it hardly attacks.
+- **A person's fight is longer, but not in openings.** A person takes two to three times as long
+  (the bot reference above). Topples come with damage dealt, so they get the same openings; all
+  the extra time is time the boss spends attacking.
+
+What the balance run does now:
+- **Aimed misses:** the Leviathan reports each telegraphed blow that misses the player it was
+  aimed at, when that player stood inside it as the tell began (`SpireLeviathan.aimed_miss`).
+  The balance run counts those for the dodger and the skilled player, not for the bot.
+- **Open time:** the bot runs record how long the boss is open (`boss_time.boss_open`).
+- **A person's fight:** `balance_report.py` takes the boss's damage per second while it isn't
+  open, pooled over the runs. It multiplies that by a person's attacking time: the bot's, plus
+  1.5 of the bot's fights (`PERSON_PACE` 2.5).
+- **Per-blow sizes:** `tools/boss_hits.gd` prints each blow as a share of the player's max HP.
+
+The changes, with the GDD 18 loop otherwise intact:
+- every blow but the storm ×1.3 (`SpireLeviathan.BLOWS`: snap 2.1, breach 1.55, volley 1.8 each,
+  bolt 1.95, sweep 2.35, lunge 2.85, storm 4.0 on STR);
+- the gaps between the moves of a string are 1.9 / 1.7 / 1.5 s (were 2.2 / 1.9 / 1.6).
+
+On Normal (Lv 11 against Lv 15) a blow is 25–46% of max HP, and the storm, if you're off a safe
+tile, 56%.
+
+| Normal boss, skilled (6 Spire-only runs) | Bot's fight | Boss attacking | A person's fight | Skilled | Dodger |
+|---|---|---|---|---|---|
+| Before (step 45 C, old measure) | 22 s | n/a | n/a | 15–25% | 4–32% |
+| Step 47 | 31 s | 19 s | 78 s | **155%** | 206% |
+
+- The skilled player lands near its 140% target (a disk or two) and takes no would-be KO at the boss.
+- A single run still swings widely, by how many blows reach the bot: judge the boss with 6 runs or more.
+HARD_LINE
+
 ## Camera
 - **High three-quarter view**: a pitch of about 55° down, a distance of about 14 m, following the player with slight lag. This matches the original's high, overhead feel.
 - **Yaw**: fixed per area by default, with snap rotation in 45° steps on the shoulder buttons. No free-orbit.
