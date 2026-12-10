@@ -36,6 +36,8 @@ const SOUNDS := {
 	"water_jet": 0.9, "urn_smash": 0.6, "pot_gurgle": 0.9,
 	# Step 42 (GDD 17 H): field reactions: poison catching fire, frost boiled off as steam.
 	"flash_ignite": 0.8, "steam_hiss": 1.1,
+	# Step 44 (GDD 18): the Spire Leviathan's roar, breach and crash, and its crown breaking.
+	"lev_roar": 1.9, "lev_breach": 1.1, "lev_crash": 0.9, "crystal_shatter": 1.0,
 }
 ## Surfaces footsteps know (step_<surface>).
 const SURFACES := ["grass", "dirt", "stone", "wood", "sand", "water", "metal"]
@@ -344,6 +346,45 @@ static func render(name: String, variant: int = 0) -> PackedFloat32Array:
 			_swell(buf, 0.1, j.call(0.8), 0.5, j.call(70.0), j.call(64.0), 1.0, 0.25)
 			_ring(buf, j.call(0.5, 0.1), j.call(240.0, 0.1), 0.12, 0.12)
 			_chirp(buf, j.call(0.6, 0.05), j.call(320.0), j.call(260.0), 0.25, 0.25)
+		"lev_roar":
+			# A huge throat: a low, rough bellow that rises and bends down, a gargle of water in
+			# it, a hiss of breath over the top and a growl that rattles out at the end.
+			var f: float = j.call(62.0, 0.06)
+			var len: float = j.call(1.6, 0.05)
+			for h in [[1.0, 0.8], [1.5, 0.35], [2.0, 0.5], [3.0, 0.3], [4.1, 0.15], [5.3, 0.08]]:
+				_swell(buf, 0.0, len, j.call(0.28, 0.15), f * h[0] * 0.9, f * h[0] * 0.78, 0.7, h[1])
+			_sweep_air(buf, rng, 0.0, len, j.call(380.0), j.call(1400.0), 0.25)
+			_noise_band(buf, rng, 0.05, j.call(0.9), 60.0, 420.0, 0.3)
+			for k in 10:
+				_chirp(buf, rng.randf_range(0.1, 0.9), rng.randf_range(120.0, 200.0), rng.randf_range(260.0, 400.0), 0.05, 0.12)
+			for k in 6:
+				_thump_at(buf, len * 0.75 + k * j.call(0.035), j.call(70.0), 50.0, 0.04, 0.25)
+		"lev_breach":
+			# Something huge bursting out of deep water: a hollow boom, a roaring sheet of spray,
+			# then the rain of it falling back.
+			_transient(buf, rng, j.call(0.008), 700.0, 0.6)
+			_thump(buf, j.call(80.0), j.call(32.0), j.call(0.3), 1.0)
+			_noise_band(buf, rng, 0.0, j.call(0.5), j.call(300.0), j.call(4200.0), 0.6)
+			_sweep_air(buf, rng, 0.05, j.call(0.7), j.call(2400.0), j.call(700.0), 0.35)
+			for k in 24:
+				_chirp(buf, rng.randf_range(0.35, 1.0), rng.randf_range(600.0, 1200.0), rng.randf_range(1400.0, 2600.0), 0.025, 0.1)
+		"lev_crash":
+			# A head the size of a cart slamming onto stone: a deep body thud, a crack of stone,
+			# a slap of water and grit skittering out.
+			_transient(buf, rng, j.call(0.005), 1200.0, 0.9)
+			_thump(buf, j.call(95.0), j.call(28.0), j.call(0.28), 1.0)
+			_modal(buf, j.call(260.0, 0.1), [1.0, 2.3, 3.6], [0.08, 0.05, 0.03], [0.3, 0.18, 0.1])
+			_noise_band(buf, rng, 0.01, j.call(0.25), 400.0, 3000.0, 0.45)
+			_grains(buf, rng, 0.05, j.call(0.6), 40, j.call(2600.0), 0.35)
+		"crystal_shatter":
+			# Aether crystal breaking: a glassy crack, bright ringing shards that tumble and chime
+			# away, and a fizz of released charge.
+			_transient(buf, rng, j.call(0.004), 4200.0, 1.0)
+			_modal(buf, j.call(1350.0, 0.08), [1.0, 1.52, 2.41, 3.33, 4.7], [0.5, 0.35, 0.25, 0.18, 0.12],
+				[0.35, 0.25, 0.18, 0.12, 0.08])
+			for k in 9:
+				_ring(buf, rng.randf_range(0.04, 0.6), rng.randf_range(1800.0, 4200.0), rng.randf_range(0.05, 0.15), 0.12)
+			_noise_band(buf, rng, 0.0, j.call(0.6), 2500.0, 7000.0, 0.15)
 		"water_jet":
 			# A jet of brine forced out of a spout: a hard spit, a hissing gush that narrows, a
 			# low surge under it, and a few drips as it dies.

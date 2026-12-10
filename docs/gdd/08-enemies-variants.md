@@ -42,7 +42,7 @@ on every blow that lands, leaves a field where its specials land, and pays ×1.5
 | **Stormwing** | Ranged flyer | Thunder | Dive along a line |
 | **Hexlantern** | Support | Dark | Shields nearby allies (ring) |
 
-**Mini-boss:** *Sluiceguard*, an armored gate-keeper. **Boss:** *The Spire Leviathan* (see [09](09-world-dungeons.md)).
+**Mini-boss:** *Sluiceguard*, an armored gate-keeper. **Boss:** *The Spire Leviathan*, a storm-serpent in four flooded wells (see [18](18-bosses.md), which also sets the rules every boss follows: a loop with an opening, a break gauge, a breakable part, three phases that change the arena).
 
 ## Behaviour (step 22)
 Each kind fights its own way. The numbers live in `EnemyProfiles.DATA`

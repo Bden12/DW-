@@ -51,7 +51,7 @@ When a step moves one of these spots, fix its line here.
    - Follow the four beats (`creature-animation` skill). Enemy tells are long and readable; recoveries leave a punish window.
 5. **Model:** a recipe and rig in `ModelLibrary` (add the id to `IDS`), then a Blender builder (`creature-model` skill). Pick a gait.
 6. **Sound:** the blow plays the hit sounds at its contact frame; a special can add its own sound (`sfx` skill).
-7. **Where it lives:** field packs (`_pack` in the field area), patrols, ambush rooms (`AmbushRoom` waves), or a dungeon's boss arena. Bosses get their own script (see `sluiceguard.gd`, `spire_leviathan.gd`) with phases.
+7. **Where it lives:** field packs (`_pack` in the field area), patrols, ambush rooms (`AmbushRoom` waves), or a dungeon's boss arena. Bosses get their own script (see `sluiceguard.gd`, `spire_leviathan.gd`) and follow GDD 18's rules: a loop with an opening its own move creates (2.5–5 s, ×1.5 damage), a break gauge that topples it, a breakable part that weakens a move and pays loot, three phases that each change the arena, the dungeon's hazards combined, no padding adds. The template is the step 44 commit (`git log --grep "Step 44:"`): a `Stage` state machine in `_physics_process` (not timers, so a topple can cut in), `modify_incoming`/`receive` for the opening, gauge and part, `hit_radius() < 0` and out of the `enemies` group while it is out of reach, a `hold` flag for tests and tools, `drop_point()` for loot.
 8. **Tests:** unit-test the profile values and special (pattern after `tests/unit/test_step22.gd`). The bot run must still clear every room.
 9. **Check:** `tools/sh/render.sh anim_sheet /tmp/a enemies <id>` (a row per move at in-game timing), plus an in-game shot (`screenshot_field combat`, `flock`, or a dungeon view). Then `verify-and-ship`, regenerating `docs/art/anim/enemy_<id>.png`.
 
@@ -128,6 +128,11 @@ When a step moves one of these spots, fix its line here.
   a reaction's damage must wait for a red circle (`REACT_WARN`).
 - A new class_name in a fresh container: run `tools/sh/import.sh` before `check.sh`, or every
   script fails to parse.
+- **A boss method can shadow an `Enemy` one** (step 44: `_dive` and `_surface` already exist in
+  `enemy.gd` with other signatures: a parse error that breaks every script). Check names first:
+  `for n in $(grep -oE "^(func|var|const) [a-zA-Z_]+" <file> | awk '{print $2}'); do grep -qE "^(func|var|const|static func) $n\b" scripts/enemies/enemy.gd scripts/combat/combatant.gd && echo CLASH $n; done`.
+- **A boss that leaves the `enemies` group** (submerged, burrowed) is still in its room's group:
+  tools that wait for it (`screenshot.gd`) must look in `room.group_name()`.
 
 ## Rules worth repeating
 - Red means danger: tells and telegraph shapes are red. Blue is safe or friendly.

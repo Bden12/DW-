@@ -9,6 +9,9 @@ action RPG without using its IP. The design doc is `docs/gdd/` (start at `docs/g
   spore trap is built and waiting for a swamp dungeon; volcanic, frozen, crypt, ruins and sky sets
   are planned), follow its rules (warn before hurting, share of max HP cut by the matching
   resistance, players only, teach then combine) and its new-dungeon checklist.
+- **Every boss follows GDD 18** (`docs/gdd/18-bosses.md`): a loop of tell → attack → an opening
+  its own move creates, a break gauge that topples it, a breakable part, three phases that change
+  the arena, the dungeon's hazards combined, no padding adds (the Spire Leviathan is the template).
 - Dungeons are text maps built by `TileLayout` (see `scripts/world/drowned_spire.gd`).
 - **A dungeon is its own place, not an extension of the field.** Build it far from its field;
   walking into the field gate's `DungeonDoor` asks "Enter …?" (`MenuScreen.ask`) and only "yes"

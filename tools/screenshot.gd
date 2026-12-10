@@ -11,9 +11,9 @@ extends SceneTree
 ## the nook's secret wall after one hit; "sparks" opens the Trial of Sparks and looks in;
 ## "trial" starts the Trial of the Tide; "fog" shows the full map partway through a run. "urns"
 ## (step 40) wakes the Tidepot among the chest room's urns and catches it rearing for a jet.
-##   xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/screenshot.gd -- out.png [ambush|sluice|boss|wall|hidden|map|maze|shock|poison|secret|sparks|trial|fog|urns]
+##   xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/screenshot.gd -- out.png [ambush|sluice|boss|storm|stranded|wall|hidden|map|maze|shock|poison|secret|sparks|trial|fog|urns]
 
-const ROOM_INDEX := {"ambush": 1, "sluice": 2, "boss": 4, "wall": 0, "hidden": 6, "map": 0, "maze": 0, "shock": 0, "poison": 0, "secret": 0, "sparks": 0, "trial": 0, "fog": 0, "urns": 0}
+const ROOM_INDEX := {"ambush": 1, "sluice": 2, "boss": 4, "storm": 4, "stranded": 4, "wall": 0, "hidden": 6, "map": 0, "maze": 0, "shock": 0, "poison": 0, "secret": 0, "sparks": 0, "trial": 0, "fog": 0, "urns": 0}
 
 var arena: Node
 var frames := 0
@@ -176,11 +176,14 @@ func _process(delta: float) -> bool:
 			arena.dungeon.hidden_wall.strike()
 	if frames == 3:
 		player.global_position = room.global_position + Vector3(0, 0.1, room.size.y / 2.0 - 3.0)
+		if shot in ["boss", "stranded", "storm"]:
+			player.global_position = room.global_position + Vector3(3.0, 0.1, 5.0)   # in the open, east of the near-left well
 		for g in player.progress.inventory.weapons():
 			if g.weapon.family == "Double-Head Axe":
 				player.equip_weapon(g)
 				break
-	var enemies := arena.get_tree().get_nodes_in_group("enemies")
+	# The room's own group: a submerged Leviathan is out of "enemies" (GDD 18).
+	var enemies := arena.get_tree().get_nodes_in_group(room.group_name()).filter(func(e): return e is Enemy)
 	if spawned_at < 0.0 and room.is_sealed() and enemies.size() > 0:
 		spawned_at = time
 	if spawned_at >= 0.0 and not specials_done and time - spawned_at > 1.5:
@@ -202,6 +205,11 @@ func _process(delta: float) -> bool:
 		if n.color != AttackTelegraph.SPAWN:
 			telegraph = true
 	var ready := specials_done and time - spawned_at > 2.3 and telegraph
+	if shot == "stranded":
+		ready = false
+		for e in enemies:
+			if e is SpireLeviathan and e.stage == SpireLeviathan.Stage.STRANDED and e._stage_t < 2.2:
+				ready = true
 	if ready or time > 25.0:
 		var img := root.get_viewport().get_texture().get_image()
 		img.save_png(out_path)
@@ -213,8 +221,16 @@ func _process(delta: float) -> bool:
 func _force_specials(player: PlayerController, enemies: Array) -> void:
 	for e in enemies:
 		if e is SpireLeviathan:
+			# boss: up at its well, rearing for a lunge (the line); storm: the grid; stranded:
+			# the lunge lands and it lies on the stones.
 			e.target = player
-			e._lightning()
+			e._come_out()
+			if shot == "storm":
+				e.phase = 2
+				e._lightning()
+			else:
+				e._string_left = 0
+				e._attack_timer = 0.3
 		elif e is Sluiceguard:
 			e.target = player
 			e._start_special()

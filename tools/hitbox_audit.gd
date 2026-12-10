@@ -15,7 +15,7 @@ const TOLERANCE := 0.25
 ## Deliberate differences, by body name prefix: what is allowed and why.
 const KNOWN := {
 	"Stormwing": {"capsule": "a flyer: a narrow capsule so it orbits round pillars; hits reach the wings"},
-	"Spire Leviathan": {"hit": "the head and neck reach 1.6 m forward of the capsule (core leaves the neck out)"},
+	"Spire Leviathan": {"hit": "the long snout reaches 1.6 m forward of the capsule (its body is a separate tube)"},
 }
 
 var _frame := 0

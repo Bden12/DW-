@@ -596,59 +596,101 @@ def sluiceguard(c: Creature):
 
 
 def spire_leviathan(c: Creature):
-    """Water boss, head only (the coil is coil_segment): horned, gilled, barbelled."""
+    """Water/Thunder boss, head only (GDD 18; the body is the game's SerpentBody tube): a long,
+    flat eel-dragon skull with an underbite of needle fangs, deep-set scowling eyes, swept cheek
+    spines, membraned gill fans, chin barbels, aether photophores along the jaw and a crown of
+    faceted aether crystals (Hips__crown, hidden in game when it breaks)."""
     h = Sculpt("main")   # skull (hips at 1.4)
-    h.add(blob((0, 0.1, 0.1), (0.8, 0.6, 1.0)))
-    h.add(blob((0, 0.0, -0.95), (0.55, 0.25, 0.65)), k=0.25)                        # snout
-    h.paint(blob((0, -0.3, -0.05), (0.62, 0.25, 0.75)), "belly")                   # pale throat
-    h.paint(blob((0, -0.22, -0.95), (0.47, 0.09, 0.55)), "dark")                   # upper lip
+    h.add(blob((0, 0.13, 0.25), (0.6, 0.42, 0.75)))                                    # cranium
+    h.add(blob((0, 0.02, -0.95), (0.47, 0.25, 0.95)), k=0.3)                           # long flat snout
+    h.add(blob((0, 0.0, -1.78), (0.27, 0.17, 0.22)), k=0.12)                           # snout tip
+    h.add(limb((0, 0.05, 0.5), (0, 0.0, 1.1), 0.55, 0.72), k=0.25)                     # neck root
+    h.add(blob((0, 0.33, -0.15), (0.16, 0.16, 0.95)), k=0.2)                           # sagittal ridge
+    h.add(blob((0, 0.2, -1.1), (0.12, 0.1, 0.7)), k=0.15)                              # snout ridge
+    h.paint(blob((0, 0.55, 0.35), (0.22, 0.12, 1.0)), "dark")                          # dorsal stripe
+    h.paint(blob((0, -0.34, 0.25), (0.62, 0.2, 0.95)), "belly")                        # pale throat
+    h.paint(blob((0, -0.2, -1.0), (0.46, 0.06, 0.92)), "dark")                         # lip line
     for s in (1.0, -1.0):
-        h.add(blob((0.42 * s, 0.52, -0.6), (0.25, 0.1, 0.21), (0, -20 * s, -15 * s)), k=0.08)   # brows
-        h.add(limb((0.4 * s, 0.62, 0.3), (0.55 * s, 0.95, 0.6), 0.14, 0.1), "accent", k=0.06)  # horns
-        h.add(tip((0.55 * s, 0.95, 0.6), (0.62 * s, 1.15, 1.0), 0.1), "accent", k=0.03)
-        h.add(limb((0.4 * s, -0.18, -1.25), (0.62 * s, -0.55, -1.15), 0.035, 0.012), "dark", k=0.03)  # barbels
-        h.carve(ball((0.16 * s, 0.17, -1.5), 0.04), k=0.02, slot="dark")                # nostrils
-        for i in range(5):   # upper teeth
-            x = (0.16 + 0.08 * i) * s
-            z = -1.42 + 0.15 * i
-            h.add(tip((x, -0.18, z), (x, -0.34, z), 0.04), "claw", k=0.008)
-    h.carve(ball((0.48, 0.38, -0.62), 0.135), k=0.03, sym=True)
-    c.sculpt("Hips", "skull", h, 0.014, 9000)
-    fins = Sculpt("dark")   # gill fins
+        h.add(blob((0.38 * s, 0.44, -0.42), (0.28, 0.08, 0.4), (8, -15 * s, -28 * s)), k=0.15)   # heavy brows
+        h.add(blob((0.5 * s, -0.05, 0.1), (0.2, 0.3, 0.45)), k=0.15)                    # cheeks
+        h.add(tip((0.5 * s, 0.05, 0.3), (1.35 * s, 0.35, 1.5), 0.13), "accent", k=0.06)    # cheek spines
+        h.add(tip((0.5 * s, -0.15, 0.5), (1.02 * s, -0.22, 1.3), 0.09), "accent", k=0.05)
+        h.add(tip((0.3 * s, 0.4, 0.75), (0.55 * s, 0.7, 1.45), 0.08), "accent", k=0.05)
+        h.carve(ball((0.13 * s, 0.13, -1.82), 0.045), k=0.02, slot="dark")             # nostrils
+        h.carve(ball((0.45 * s, 0.31, -0.42), 0.145), k=0.03)                           # eye sockets
+        for i in range(6):   # upper fangs: long needles, longest at the front
+            x = (0.2 + 0.05 * i) * s
+            z = -1.68 + 0.22 * i
+            h.add(tip((x, -0.18, z), (x * 1.05, -0.55 + 0.045 * i, z + 0.04), 0.05), "claw", k=0.006)
+    c.sculpt("Hips", "skull", h, 0.016, 6500)
+    c.eyes("Hips", 0.12, (0.45, 0.3, -0.42), (0.85, 0.0, -0.55), lid=0.45, lid_slot="main", iris=0.7, segs=12)
+    # Photophores along the jaw line and over the eyes.
+    lights = []
     for s in (1.0, -1.0):
-        fins.add(blob((0.86 * s, 0.1, 0.25), (0.05, 0.3, 0.35), (0, 30 * s, -10 * s)))
-        fins.add(blob((0.84 * s, -0.12, 0.48), (0.04, 0.2, 0.25), (0, 40 * s, -20 * s)), "accent", k=0.04)
-    c.sculpt("Hips", "fins", fins, 0.008, 1600, max_cell=0.016)
-    c.eyes("Hips", 0.13, (0.48, 0.38, -0.62), (0.8, 0.05, -0.6), lid=0.3, lid_slot="main", iris=0.7, segs=16)
-    g = Sculpt("glow")
-    for i in range(3):   # crystal crest
-        g.add(tip((0, 0.6, 0.0 + 0.36 * i), (0, 1.15 - i * 0.12, 0.25 + 0.36 * i), 0.1), k=0.03)
-    g.add(blob((0, -0.12, -0.8), (0.25, 0.12, 0.12)))                               # glowing throat
-    c.sculpt("Hips", "crystals", g, 0.012, 800)
+        for i in range(5):
+            lights.append(((0.43 * s - 0.04 * i * s, -0.1, -0.05 - 0.3 * i), (0.04, 0.04, 0.04), "glow"))
+        lights.append(((0.3 * s, 0.5, -0.15), (0.035, 0.035, 0.035), "glow"))
+    c.balls("Hips", "photophores", lights, segs=6)
 
-    j = Sculpt("belly")   # the jaw
-    j.add(blob((0, -0.12, -0.55), (0.5, 0.15, 0.55)))
-    j.paint(blob((0, -0.24, -0.55), (0.5, 0.06, 0.55)), "main")
+    fins = Sculpt("main")   # gill fans: a frill over pale ribs, scalloped between them, swept back
     for s in (1.0, -1.0):
-        for i in range(4):
-            x = (0.18 + 0.08 * i) * s
-            z = -0.95 + 0.15 * i
-            j.add(tip((x, 0.0, z), (x, 0.17, z), 0.035), "claw", k=0.008)
-    c.sculpt("Head", "jaw", j, 0.01, 2500)
+        for k, (y, sz) in enumerate(((0.1, 1.0), (-0.28, 0.75))):
+            base = np.array((0.62 * s, y, 0.55 + 0.1 * k))
+            fins.add(blob(tuple(base + (0.3 * s, 0.0, 0.42)), (0.03, 0.46 * sz, 0.55 * sz), (0, 32 * s, -12 * s)))
+            for r in range(5):
+                a = math.radians(-60 + 30 * r)
+                end = base + (0.55 * s * sz, math.sin(a) * 0.55 * sz, 0.4 + math.cos(a) * 0.62 * sz)
+                fins.add(limb(tuple(base), tuple(end), 0.03, 0.01), "accent", k=0.02)
+                if r < 4:   # a scallop between this rib and the next
+                    a2 = math.radians(-45 + 30 * r)
+                    nick = base + (0.6 * s * sz, math.sin(a2) * 0.62 * sz, 0.4 + math.cos(a2) * 0.7 * sz)
+                    fins.carve(ball(tuple(nick), 0.11 * sz), k=0.02)
+    c.sculpt("Hips", "fins", fins, 0.008, 2000, max_cell=0.016)
+    barb = Sculpt("dark")   # chin barbels, hanging and curling back
+    for s in (1.0, -1.0):
+        barb.add(limb((0.26 * s, -0.22, -1.55), (0.4 * s, -0.55, -1.5), 0.03, 0.022))
+        barb.add(limb((0.4 * s, -0.55, -1.5), (0.52 * s, -0.8, -1.2), 0.022, 0.014), k=0.015)
+        barb.add(limb((0.52 * s, -0.8, -1.2), (0.55 * s, -0.78, -0.85), 0.014, 0.006), k=0.01)
+    c.sculpt("Hips", "barbels", barb, 0.01, 700)
+    # The crown: faceted aether crystals (six-sided cones), tallest in the middle, raked back.
+    ops = [("add", tip((0, 0.45, 0.1), (0, 1.55, 0.6), 0.16), "glow", 0)]
+    for s in (1.0, -1.0):
+        ops.append(("add", tip((0.22 * s, 0.42, 0.22), (0.5 * s, 1.3, 0.75), 0.12), "glow", 0))
+        ops.append(("add", tip((0.36 * s, 0.35, 0.42), (0.8 * s, 1.0, 1.0), 0.1), "glow", 0))
+        ops.append(("add", tip((0.12 * s, 0.48, -0.1), (0.2 * s, 0.95, -0.05), 0.07), "glow", 0))
+    c.objects.append(c._cones("Hips", "crown", ops, segs=6))
+
+    j = Sculpt("belly")   # the jaw, hinged at the back (Head at (0, -0.22, 0.3))
+    j.add(blob((0, -0.12, -0.95), (0.44, 0.2, 0.95)))
+    j.add(blob((0, -0.12, -0.1), (0.5, 0.2, 0.35)), k=0.2)
+    j.add(blob((0, -0.12, -1.75), (0.24, 0.14, 0.2)), k=0.1)                     # the underbite
+    j.paint(blob((0, -0.26, -0.9), (0.45, 0.07, 1.0)), "main")
+    j.carve(blob((0, 0.08, -0.95), (0.34, 0.08, 0.8)), k=0.04, slot="dark")       # the mouth
+    for s in (1.0, -1.0):
+        for i in range(5):
+            x = (0.18 + 0.05 * i) * s
+            z = -1.72 + 0.22 * i
+            j.add(tip((x, -0.02, z), (x, 0.32 - 0.03 * i, z), 0.042), "claw", k=0.008)
+    c.sculpt("Head", "jaw", j, 0.012, 2400)
 
 
 def leviathan_coil(c: Creature):
-    """One coil segment at radius 1 (the game scales it): a ball, a dorsal plate, side fins;
-    Spine__crystal is shown only on segments that carry a crystal."""
-    s = Sculpt("main")
-    s.add(ball((0, 0, 0), 1.0))
-    s.add(blob((0, 0.72, 0), (0.7, 0.28, 0.8)), "accent", k=0.15)
-    s.paint(blob((0, -0.75, 0), (0.75, 0.35, 0.9)), "belly")
-    s.add(blob((0.95, 0, 0), (0.04, 0.3, 0.42), (0, 0, -20)), "dark", k=0.15, sym=True)
-    c.sculpt("", "segment", s, 0.035, 1200)
+    """A dorsal sail fin at unit size (the game scales and places it along the SerpentBody):
+    a membrane raked back over five ribbed spines with aether tips."""
+    s = Sculpt("accent")
+    for r in range(5):
+        z0 = -0.35 + 0.18 * r
+        top = (0, 0.95 - 0.12 * r, z0 + 0.45)
+        s.add(limb((0, 0.0, z0), top, 0.05, 0.018), "dark", k=0.03)
+    s.add(blob((0, 0.42, 0.12), (0.03, 0.42, 0.42), (-32, 0, 0)), k=0.04)
+    s.carve(blob((0, 0.95, 0.75), (0.2, 0.35, 0.3)), k=0.06)
+    s.add(blob((0, 0.0, 0.05), (0.12, 0.1, 0.5)), "main", k=0.05)                 # the root
+    c.sculpt("", "fin", s, 0.012, 1200, max_cell=0.02)
     sp = Sculpt("glow")
-    sp.add(tip((0, 0.8, 0), (0, 1.8, 0), 0.18))
-    c.sculpt("", "spine", sp, 0.03, 200)
+    for r in range(5):
+        z0 = -0.35 + 0.18 * r
+        sp.add(ball((0, 0.95 - 0.12 * r, z0 + 0.45), 0.035))
+    c.sculpt("", "spine", sp, 0.01, 250)
     for ob in c.objects:   # name them for the game: Segment__body, Spine__crystal
         ob.name = "Spine__crystal" if ob.name.endswith("spine") else "Segment__body"
 

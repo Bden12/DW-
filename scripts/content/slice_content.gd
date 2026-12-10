@@ -525,7 +525,7 @@ const BOSSES := {
 		"color": Color(0.35, 0.5, 0.65), "speed": 2.8, "radius": 0.9, "hit": 0.95, "reward": 10.0},
 	"Spire Leviathan": {"role": "boss", "element": Enums.Element.WATER, "boss": "boss",
 		"stats": [3400, 100, 34, 80, 70, 40, 30], "growth": [240, 5, 3.2, 3.0, 3.0, 2.0, 0.5],
-		"color": Color(0.2, 0.45, 0.6), "speed": 0.0, "radius": 1.3, "reward": 30.0},
+		"color": Color(0.14, 0.33, 0.34), "speed": 0.0, "radius": 1.3, "reward": 30.0},
 }
 
 

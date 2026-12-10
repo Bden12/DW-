@@ -55,6 +55,8 @@ var _slots: Array = []      # [panel, icon, key label, name label, count label]
 var _boss_box: VBoxContainer
 var _boss_name: Label
 var _boss_bar: Bar
+var _break_bar: Bar
+var _boss_state: Label
 var _center: Label
 var _controls: PanelContainer
 var _help: HBoxContainer
@@ -327,6 +329,13 @@ func _build_boss() -> void:
 	_boss_bar.fill = Color(0.86, 0.22, 0.2)
 	_boss_bar.custom_minimum_size = Vector2(560, 14)
 	_boss_box.add_child(_boss_bar)
+	# The break gauge (GDD 18): a thin gold bar under the HP; full, the boss is toppled.
+	_break_bar = Bar.new()
+	_break_bar.fill = UiStyle.GOLD
+	_break_bar.custom_minimum_size = Vector2(560, 6)
+	_boss_box.add_child(_break_bar)
+	_boss_state = UiStyle.label(_boss_box, "", 13, UiStyle.AQUA, UiStyle.font(0.35, 4), 4)
+	_boss_state.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_boss_box.visible = false
 
 
@@ -570,8 +579,21 @@ func _update_boss() -> void:
 		return
 	_boss_bar.set_value(boss.hp, boss.max_hp)
 	var ph := ""
-	if boss is SpireLeviathan:
-		ph = "   ·   PHASE %d" % boss.phase
+	var lev := boss as SpireLeviathan
+	_break_bar.visible = lev != null
+	_boss_state.visible = lev != null
+	if lev:
+		ph = "   ·   %s" % lev.phase_name().to_upper()
+		_break_bar.set_value(lev.break_max if lev.stage == SpireLeviathan.Stage.TOPPLED else lev.break_gauge, lev.break_max)
+		# The opening, said in words (colour is never the only signal, GDD 16).
+		var state := ""
+		match lev.stage:
+			SpireLeviathan.Stage.STRANDED: state = "STRANDED  ·  STRIKE NOW"
+			SpireLeviathan.Stage.TOPPLED: state = "TOPPLED  ·  STRIKE NOW"
+			SpireLeviathan.Stage.SUBMERGED, SpireLeviathan.Stage.BREACH: state = "SUBMERGED"
+		if lev.crown_broken:
+			state += ("   ·   " if state != "" else "") + "CROWN BROKEN"
+		_boss_state.text = state
 	_boss_name.text = "%s   LV %d%s" % [String(boss.kind).to_upper(), boss.level, ph]
 
 

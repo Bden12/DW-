@@ -615,7 +615,9 @@ func _track_enemy(e: Enemy) -> void:
 		hud.boss = e
 		if e is SpireLeviathan:
 			e.phase_changed.connect(func(ph): hud.message(
-				["", "", "The obelisk crackles. Find the blue tiles!", "The Leviathan calls the storm!"][ph], 5.0))
+				["", "", "The crown lights and the pylon wakes. When the storm comes, find the blue tiles!",
+					"The water rises along the walls. Keep to the middle!"][ph], 5.0))
+			e.crown_shattered.connect(func(): hud.message("The crown shatters! The storm loses its grip.", 5.0))
 	elif e.variant != Enums.Variant.NORMAL or e.affinity != Affinity.Kind.NONE:
 		var traits := "" if e.traits.is_empty() else " (%s)" % EliteTraits.describe(e.traits)
 		var n := e.display_name()
@@ -638,6 +640,8 @@ func _on_enemy_died(who: Combatant) -> void:
 		progress.add_kill(&"elite" if e.variant == Enums.Variant.ELITE else &"super_elite")
 	var table := e.boss_rank if e.boss_rank != "" else VariantRoller.drop_key(e.variant)
 	var drops := loot.roll_drops(rng, table, e.level, mode)
+	# The Leviathan may die over its well: its drops land on the floor in front of it.
+	var at: Vector3 = (e as SpireLeviathan).drop_point() if e is SpireLeviathan else e.global_position
 	match e.kind:
 		"Sluiceguard":
 			progress.add_kill(&"sluiceguard")
@@ -651,15 +655,20 @@ func _on_enemy_died(who: Combatant) -> void:
 				if not drops.is_empty():
 					drops[0] = LootRoller.bump(rng, drops[0], Enums.Rarity.EPIC)
 				var pl := SliceContent.prime_longblade()
-				drop_item(e.global_position, {"type": "gear", "item": pl, "name": pl.full_name(),
+				drop_item(at, {"type": "gear", "item": pl, "name": pl.full_name(),
 					"color": Color(1.0, 0.85, 0.3)})
-			drop_item(e.global_position, {"type": "material", "item": &"spire_core", "name": "Spire Core",
+			drop_item(at, {"type": "material", "item": &"spire_core", "name": "Spire Core",
 				"color": Color(0.4, 0.9, 1.0)})
+			# Its crown broken (GDD 18): a second Spire Core and one more roll.
+			if (e as SpireLeviathan).crown_broken:
+				drop_item(at, {"type": "material", "item": &"spire_core", "name": "Spire Core",
+					"color": Color(0.4, 0.9, 1.0)})
+				drops.append_array(loot.roll_drops(rng, "chest", e.level, mode).slice(0, 1))
 			dungeon.open_portal()
 			hud.boss = null
 			hud.message("The Spire Leviathan sinks into the dark water. A portal opens.", 6.0)
 	for d in drops:
-		drop_item(e.global_position, LootFactory.make(rng, d, mode, Affinity.lean_element(e.affinity)))
+		drop_item(at, LootFactory.make(rng, d, mode, Affinity.lean_element(e.affinity)))
 
 
 ## Shards split into a few crystals; gold is one coin pile.

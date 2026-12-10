@@ -887,8 +887,7 @@ func _lightning_phase(player: PlayerController) -> void:
 		_boss_test.global_position = c
 		player.global_position = c + Vector3(-12, 0.1, 12)    # a corner tile, away from the obelisk
 	if is_instance_valid(_boss_test):
-		_boss_test._attack_timer = 999.0
-		_boss_test._lightning_cd = 999.0
+		_boss_test.hold = true   # no dives or attacks: only the storm the test calls
 	if phase_frame == 5:
 		_boss_test._lightning()
 		var safe: Array = _boss_test.safe_tiles

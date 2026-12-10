@@ -100,7 +100,15 @@ static func enemy_clips(id: StringName) -> Array:
 				["jet", [[0.0, "tp_aim", 0.85], [0.85, "tp_jet", 1.0]], []],
 				["clam", [[0.0, "tp_clam", 1.3], [1.3, "tp_burst", 0.5]], []]]
 		&"spire_leviathan":
-			c = [["sweep", [[0.0, "lev_sweep", 1.2 / EnemyMoves.CONTACT["lev_sweep"]]], []]]
+			# GDD 18: rise, snap, spit, the lunge (held rear → lunge → stranded), topple, roar.
+			c = [["rise", [[0.0, "lev_rise", 0.9]], []],
+				["snap", [[0.0, "lev_snap", 0.7 / EnemyMoves.CONTACT["lev_snap"]]], []],
+				["sweep", [[0.0, "lev_sweep", 1.2 / EnemyMoves.CONTACT["lev_sweep"]]], []],
+				["spit", [[0.0, "lev_spit", 1.1 / EnemyMoves.CONTACT["lev_spit"]]], []],
+				["lunge", [[0.0, "lev_rear", 1.3], [1.3, "lev_lunge", 0.35 / EnemyMoves.CONTACT["lev_lunge"]],
+					[1.65, "lev_stranded", 3.0]], []],
+				["topple", [[0.0, "lev_topple", 5.0]], []],
+				["roar", [[0.0, "lev_roar", 1.6]], []]]
 	var out := []
 	for e in c:
 		var span := 0.0

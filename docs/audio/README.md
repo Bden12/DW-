@@ -88,6 +88,10 @@ godot --headless --path . --script res://tools/export_sfx.gd -- out all # every 
 | `urn_smash` | an urn breaking under a blow | a bright crack, ringing clay shards, a slosh of brine, grit settling |
 | `pot_gurgle` | a Tidepot waiting as an urn (faint, every 3.5 s within 10 m), its jet's tell and clam-up | slow wet bubbles rising, a hollow pot-shaped hum |
 | `vent_rattle` | a swarm vent about to spew | a fast rattle building, air hissing up through it, a low swell |
+| `lev_roar` | the Spire Leviathan's roar at each new phase (and, quieter and higher, as it rears for a lunge) | a low rough bellow that bends down, a gargle of bubbles in it, breath over the top, a rattling growl at the end |
+| `lev_breach` | the Leviathan bursting out of its well (and, lower, diving back in) | a hollow boom, a roaring sheet of spray, droplets raining back |
+| `lev_crash` | its lunge landing on the stones, and toppling | a deep body thud, a crack of stone, a slap of water, grit skittering out |
+| `crystal_shatter` | its crown breaking | a glassy crack, bright ringing shards that chime away, a fizz of released charge |
 | `ui_move` | a menu cursor moves | faint snap + short high glass ring and its fifth |
 | `ui_confirm` | a menu pick | soft knock + two crystal notes a fifth apart |
 | `ui_back` | back out of a page | the same glass stepping down a fourth + a breath of air |

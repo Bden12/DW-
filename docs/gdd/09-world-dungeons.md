@@ -224,12 +224,12 @@ The Spire is dressed rather than grey boxes, by `DungeonDressing` (`scripts/worl
   - **Walls:** dark ashlar blocks with a wet tide line at the foot, moss on top, and the odd aether vein glowing in the mortar.
   - **Water:** slow, rippling dark teal.
 - **Walls:** capstones on every wall, pilasters along room walls, and taller door posts either side of every room doorway, each with a glowing blue rune facing the way through.
-- **Rooms:** a cluster in each corner (aether crystals with their own light, coral, rubble or a snapped column) and puddles along the walls. Each room has a soft light: warm in the two shrine rooms, cold in the boss arena.
+- **Rooms:** a cluster in each corner (aether crystals with their own light, coral, rubble or a snapped column) and puddles along the walls. Each room has a soft light: warm in the two shrine rooms, cold in the boss arena. The boss arena is the Crown Chamber (`CrownChamber`, step 44): a storm pylon of aether crystals on a stone plinth and four flooded wells with stone rims.
 - **Corridors:** weed hanging over the walls, crystal sconces (some lit) and loose rubble.
 - **Outside:** ruin stubs and rocks standing in the water around the spire.
 - **Atmosphere:** a low teal haze, and a soft glow on emissive aether (glow needs the Forward+ renderer).
 
-**Rules.** Dressing is purely visual: there's no collision in it, so it can't block a path, a spawn or a fight. Props keep at least 2.2 m from anything you need to see or reach (hazards, chests, shrines, levers, gates, ambush triggers). The boss arena's floor stays bare because it's the lightning grid. The dressing is seeded, so the Spire looks the same every visit. Repeated pieces are batched into MultiMeshes, so the whole dressing is about 55 nodes, 30 of them lights, for roughly 950 pieces.
+**Rules.** Dressing is purely visual: there's no collision in it, so it can't block a path, a spawn or a fight. Props keep at least 2.2 m from anything you need to see or reach (hazards, chests, shrines, levers, gates, ambush triggers). The boss arena's floor stays bare because it's the storm grid. The dressing is seeded, so the Spire looks the same every visit. Repeated pieces are batched into MultiMeshes, so the whole dressing is about 55 nodes, 30 of them lights, for roughly 950 pieces.
 
 ![Ambush B, dressed](../screenshots/s13-ambush.png)
 
@@ -255,14 +255,14 @@ The Spire is dressed rather than grey boxes, by `DungeonDressing` (`scripts/worl
 | Patrols | 2 Gristlehops on the entrance path and a Mirebulb on the hub's west path, dormant until you're within 8 m or hit them |
 | Chests | 5: 2 in the chest room, 1 in the side ambush room, 2 in the treasure room; each 2 rolls from the chest table (floor Common) |
 | Sluiceguard | base HP 1300 (+110/level), Water, melee; charge / floodgate / jets in turn; drops the key |
-| Spire Leviathan | base HP 3400 (+240/level), Water; attacks every 2.6 / 2.2 / 1.9 s by phase |
-| Lightning (P2+) | 5×5 grid of 6 m tiles, 4 safe tiles, 3.4 s warning, STR×4 damage; every 14–16 s |
-| Lanes (P3) | 5 lanes, alternating odd/even; 2 Stormwings every 18 s (at most 2 alive) |
+| Spire Leviathan | base HP 3400 (+240/level), Water; rebuilt in step 44 ([18](18-bosses.md#the-spire-leviathan-step-44)): dives between four wells, strings of 2 / 3 / 2 moves 2.2 / 1.9 / 1.6 s apart by phase, then a lunge that leaves it stranded 3–4 s (×1.5 damage); break gauge (10% of max HP, ×1.25 each time) topples it for 5 s; its crown breaks for a second Spire Core and an extra roll |
+| Storm (Storm phase+) | 5×5 grid of 6 m tiles (never the pylon's or a well's), 4 safe tiles (8 once the crown is broken), 3.4 s warning, STR×4 damage; every 18 s |
+| Drowning (below 30%) | the water rises: a 3 m band of mire along all four walls; double lunge; no adds |
 | First clear | one boss drop is raised to at least Epic, plus a Spire Core (boss material) |
 | KO | lose carried shards (as in camp), respawn after 2.5 s at the last shrine you rested at (unfinished rooms reset) or at camp (dungeon resets, run abandoned) |
 | Portal | opens 9 m south of the obelisk; it arms once nobody is standing in it. Stepping in picks up everything still lying in the Spire (so you can't lose the boss's drops by leaving early; the first clear's Prime drops only once); gear that doesn't fit a full bag is named in a message and left behind |
 
-Bot reference (smoke test, Lv ~9 with an Alpha axe, one Ember Bolt every 4 s): the Sluiceguard falls in about 13 s and the Leviathan in about 31 s. A person moving and dodging telegraphs should take two to three times as long.
+Bot reference (smoke test, Lv ~9 with an Alpha axe, one Ember Bolt every 4 s): the Sluiceguard falls in about 13 s and the Leviathan in about 31 s (before step 44; see 18 for the rebuilt fight, which spends part of every loop under the water). A person moving and dodging telegraphs should take two to three times as long.
 
 ### Balance pass (step 9)
 The smoke bot never dodges, so it measures the worst case. Medians of 12 runs, as a share of the bot's real max HP (in brackets: damage from untelegraphed hits, which you can't step out of):

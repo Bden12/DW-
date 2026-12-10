@@ -134,6 +134,8 @@ var mode: Enums.Mode = Enums.Mode.NORMAL
 var rng := RandomNumberGenerator.new()
 var run: DungeonRun
 var layout: TileLayout
+## The boss arena's pylon and wells (GDD 18).
+var crown_chamber: CrownChamber
 ## The sealing rooms: A, B, mini-boss, C, boss, side room (and the hidden room on Hard).
 var rooms: Array[AmbushRoom] = []
 ## Path ambushes on corridors.
@@ -324,7 +326,7 @@ func _build() -> void:
 	shortcut_gate.hint = "Barred from the other side."
 	shortcut_lever = _lever(layout.center_v(z_cell) + Vector3(1.6, 0, -3.6), "shortcut lever", shortcut_gate)
 
-	# The second shrine and the boss arena with the obelisk in the middle.
+	# The second shrine and the boss arena: the storm pylon and the Leviathan's wells.
 	shrine2 = _shrine(layout.room_center("q") + Vector3(5.5, 0, 0), &"shrine2")
 	_plain("q")
 	var boss := _ambush("L", &"boss", [
@@ -763,18 +765,9 @@ func _patrol(kind: String, at: Vector3) -> Enemy:
 	return e
 
 
+## The boss arena (GDD 18): the storm pylon in the middle and the Leviathan's four wells.
 func _obelisk(center: Vector3) -> void:
-	var body := LevelGeometry.box(self, center + Vector3(0, 3.5, 0), Vector3(2.0, 7.0, 2.0), Color(0.3, 0.35, 0.5))
-	var mat := body.get_child(0).material_override as StandardMaterial3D
-	mat.emission_enabled = true
-	mat.emission = Color(0.3, 0.6, 1.0)
-	mat.emission_energy_multiplier = 0.5
-	var light := OmniLight3D.new()
-	light.light_color = Color(0.5, 0.7, 1.0)
-	light.light_energy = 3.0
-	light.omni_range = 14.0
-	light.position = center + Vector3(0, 7.5, 0)
-	add_child(light)
+	crown_chamber = CrownChamber.build(self, center, DRESSING)
 
 
 ## Dark water under the whole spire, so the level reads as standing in a flooded ruin.

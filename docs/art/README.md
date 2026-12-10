@@ -84,7 +84,7 @@ Rules that follow from this:
 | Gullrake | swarm flyer | hovers; 1.0 wingspan | 0.42 (hit 0.55) | a lean pale gull, dark cap and wingtips, hooked bill, three long raking talons per foot; small and cheap (5k triangles), since it comes in flocks |
 | Tidepot | mimic | 1.4 (eyestalks 1.5) | 0.45 (hit 0.48) | a hermit in a barnacled clay amphora (terracotta, sea-green patina, painted bands) on four thin crab legs; two pincers over the lip; stalked eyes, a siphon spout and a barnacled lid peering out of the mouth. Folded up it is an urn like the ones it hides among (`Urn.build_look`) |
 | Reedlash | rooted ranged plant | 1.9 | 0.5 | a root mound in a ring of reeds; a stalk carrying a cattail seed head (slit mouth, thorns all round); two thorned whip-reeds arcing out |
-| Spire Leviathan | boss | head about 3 wide; coil wraps a 2.6 m radius | hit size 1.9 | head plus 14 coil segments plus 3 neck segments |
+| Spire Leviathan | boss | head about 3.4 long, 1.5 wide (crown 1.6 over the skull); body a tube 1.15 → 0.74 m thick from its well to the head | hit size 1.6 | head (step 44: eel-dragon skull, jaw, crown, gill fans, barbels) plus `SerpentBody`: a tube rebuilt each frame from the well to the head, six sail fins |
 
 Variants scale the whole creature by `Tuning.VARIANT_SIZE`, so models must hold up at roughly 1.4× size.
 
@@ -144,7 +144,7 @@ Every creature, plus the Leviathan's coil segment, is now a real mesh modelled i
 **Contract for the glb files** (also for anyone replacing one by hand in Blender):
 - Name each mesh `<Joint>__<what>`, e.g. `Head__face` or `Arm0__fist`. The loader parents it to that joint of the rig. Joint names are `Hips`, `Head`, `Arm0..`, `Leg0..`, `Wing0..` and `Tail0..`; `tools/blender/rig.json` lists each creature's joints. Use Godot's axes in model space (+Y up, forward −Z): a Godot point (x, y, z) is (x, −z, y) in Blender, and the exporter uses "+Y Up".
 - Name each material after its slot: `main`, `belly`, `dark`, `accent`, `glow`, `eye`, `sclera`, `pupil`, `glint`, `claw` or `metal`. The game replaces them with its own materials for that slot (tints, flashes, glow), so the colours in Blender are only for previewing.
-- The coil segment `spire_leviathan_coil.glb` holds `Segment__body` (unit radius) and `Spine__crystal`.
+- `spire_leviathan_coil.glb` is the Leviathan's dorsal sail fin (step 44): `Segment__body` (membrane and ribs, unit size) and `Spine__crystal` (aether tips); `SerpentBody` places six along the spine. The head's crown is `Hips__crown` (faceted six-sided cones), hidden in game when it breaks.
 - **Budgets:** players 12–15k triangles; regular enemies 7–15k; the mini-boss and boss up to 20k; a coil segment about 2k. A unit test (`test_step10`) holds every glb between 4k and 20k triangles. No textures: colours come from the slots.
 
 To edit a creature, change its builder in `build_creatures.py` and rebuild it; that is the source of truth. Opening the `.blend` to try a change and re-exporting it also works, but the next scripted build overwrites it.
@@ -382,7 +382,7 @@ Filmstrips, one per kind, a row per move at its in-game timing and speed:
 [Stormwing](anim/enemy_stormwing.png) (spit; rear and dive; Hard feint and dive),
 [Hexlantern](anim/enemy_hexlantern.png) (bolt; ward; tether; blink),
 [Sluiceguard](anim/enemy_sluiceguard.png) (swing; shield charge; brace),
-[Spire Leviathan](anim/enemy_spire_leviathan.png) (tail sweep),
+[Spire Leviathan](anim/enemy_spire_leviathan.png) (rise; snap; tide sweep; spit; rear → lunge → stranded; topple; roar),
 [Warcaller](anim/enemy_warcaller.png) (staff string; order; throw; rally horn),
 [Siltmaw](anim/enemy_siltmaw.png) (gape, bite → snap; burst up; sink),
 [Reedlash](anim/enemy_reedlash.png) (lash; thorn fan; sprout),

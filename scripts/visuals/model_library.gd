@@ -962,31 +962,32 @@ func _r_warcaller() -> void:
 		hand(p, Vector3(0, -0.78, -0.14), s))
 
 
-## Spire Leviathan's head (the coil is coil_segment). Origin on the ground under the head.
+## Spire Leviathan's head (GDD 18): a long eel-dragon skull (Hips) and its jaw (Head, hinged
+## at the back), a crown of aether crystals (nodes named "crown": hidden when it breaks).
+## The body is SerpentBody. Origin on the ground under the head.
 func _r_spire_leviathan() -> void:
 	var h := hips_at(1.4)
-	part(h, "ball", Vector3(1.6, 1.2, 2.0), Vector3(0, 0.1, 0.1), main)
-	part(h, "ball", Vector3(1.1, 0.5, 1.3), Vector3(0, 0.0, -0.95), main)
-	part(h, "ball", Vector3(1.2, 0.5, 1.4), Vector3(0, -0.28, 0.0), belly)                        # pale throat
-	part(h, "ball", Vector3(0.9, 0.2, 1.0), Vector3(0, -0.22, -0.9), dark)
-	part(h, "ball", Vector3(0.5, 0.36, 0.2), Vector3(0, 0.0, -0.78), glow)
-	for i in 5:   # upper teeth
-		pair(h, "tip", Vector3(0.08, 0.2, 0.08), Vector3(0.16 + 0.08 * i, -0.17, -1.42 + 0.15 * i), claw, Vector3(180, 0, 0))
-	# Brow ridges over deep-set eyes.
-	pair(h, "ball", Vector3(0.5, 0.2, 0.42), Vector3(0.42, 0.52, -0.6), main, Vector3(0, -20, -15))
-	eyes(h, 0.13, Vector3(0.48, 0.38, -0.62), Vector3(0.8, 0.05, -0.6), 0.3, main)
-	pair(h, "tip", Vector3(0.26, 1.1, 0.26), Vector3(0.45, 0.8, 0.45), accent, Vector3(55, 0, -20))   # horns
-	for i in 3:
-		part(h, "tip", Vector3(0.2, 0.6 - i * 0.08, 0.2), Vector3(0, 0.72, 0.1 + 0.36 * i), glow, Vector3(40, 0, 0))
-	# Gill fins and long barbels.
-	pair(h, "wedge", Vector3(0.7, 0.6, 0.08), Vector3(0.85, 0.1, 0.25), dark, Vector3(0, 30, -80))
-	pair(h, "wedge", Vector3(0.5, 0.4, 0.06), Vector3(0.82, -0.1, 0.45), accent, Vector3(0, 40, -95))
-	pair(h, "pill", Vector3(0.05, 0.7, 0.05), Vector3(0.42, -0.3, -1.1), dark, Vector3(-30, 0, 35))
-	var jaw := pivot(h, Vector3(0, -0.3, -0.3), "Head")
+	part(h, "ball", Vector3(1.4, 1.0, 1.7), Vector3(0, 0.15, 0.3), main)                     # cranium
+	part(h, "ball", Vector3(0.95, 0.5, 1.9), Vector3(0, 0.0, -1.0), main)                    # snout
+	part(h, "ball", Vector3(1.2, 0.4, 1.6), Vector3(0, -0.3, 0.2), belly)                    # throat
+	part(h, "ball", Vector3(1.3, 1.3, 1.0), Vector3(0, 0.02, 0.85), main)                    # neck root
+	eyes(h, 0.12, Vector3(0.45, 0.3, -0.42), Vector3(0.85, 0.0, -0.55), 0.35, main)
+	for i in 6:   # needle teeth
+		pair(h, "tip", Vector3(0.06, 0.22, 0.06), Vector3(0.2 + 0.05 * i, -0.28, -1.65 + 0.22 * i), claw, Vector3(180, 0, 0))
+	pair(h, "tip", Vector3(0.2, 1.1, 0.2), Vector3(0.85, 0.15, 0.75), accent, Vector3(70, 0, -60))   # cheek spines
+	pair(h, "wedge", Vector3(0.9, 0.8, 0.06), Vector3(0.85, 0.0, 0.55), accent, Vector3(0, 25, -80))  # gill fans
+	pair(h, "pill", Vector3(0.05, 0.8, 0.05), Vector3(0.35, -0.6, -1.45), dark, Vector3(-25, 0, 20))  # barbels
+	var crown := Node3D.new()
+	crown.name = "crown"
+	h.add_child(crown)
+	part(crown, "cone", Vector3(0.28, 0.95, 0.28), Vector3(0, 1.0, 0.25), glow, Vector3(-20, 0, 0))
+	pair(crown, "cone", Vector3(0.22, 0.75, 0.22), Vector3(0.38, 0.85, 0.4), glow, Vector3(-25, 0, -30))
+	pair(crown, "cone", Vector3(0.18, 0.55, 0.18), Vector3(0.6, 0.65, 0.65), glow, Vector3(-30, 0, -45))
+	var jaw := pivot(h, Vector3(0, -0.22, 0.3), "Head")
 	model.head = jaw
-	part(jaw, "ball", Vector3(1.0, 0.3, 1.1), Vector3(0, -0.12, -0.55), belly)
-	for i in 4:
-		pair(jaw, "tip", Vector3(0.07, 0.16, 0.07), Vector3(0.18 + 0.08 * i, 0.04, -0.95 + 0.15 * i), claw)
+	part(jaw, "ball", Vector3(0.85, 0.3, 1.9), Vector3(0, -0.12, -0.95), belly)
+	for i in 5:
+		pair(jaw, "tip", Vector3(0.05, 0.18, 0.05), Vector3(0.18 + 0.05 * i, 0.06, -1.7 + 0.22 * i), claw)
 
 
 ## One segment of the Leviathan's coil: a ball with a dorsal plate and (optionally) a crystal spine.

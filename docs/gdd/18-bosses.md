@@ -1,0 +1,125 @@
+# 18 · Bosses: what makes them worth fighting
+
+Step 44 rebuilds the Spire Leviathan from the ground up, in how it fights and in how it looks.
+This page collects the research behind it as rules for every boss, then gives the Leviathan's
+new spec. GDD 08 (Behaviour) and 09 (the Spire's numbers) point here.
+
+## What the research says
+
+**The homage's own bosses.** In the mid-2000s creature action RPG this game nods to, the bosses
+people remember are the ones with a readable trick, not the biggest HP bar. Guides for its
+mammoth boss tell you to run when it charges, because it crashes into the wall and is stuck
+there: *that* is when you hit it. Its scorpion boss is about one move to respect (the lightning)
+and long-range play. Its first jungle boss works because two friends with pistols can split its
+attention. The same game is also remembered (and reviewed) as punishing and grindy: bosses that
+take ten tries because they are HP sponges with few openings. The lesson is to keep the trick
+and drop the sponge.
+
+**Action-game design writing** (Game Developer, PC Gamer, GamesRadar, designers' blogs on Hollow
+Knight, Black Myth: Wukong, Death's Gambit, Saros, Monster Hunter):
+1. **Telegraph, then punish.** A boss is a rhythm: a readable wind-up, the attack, and a
+   window to hit back. The window is the reward for reading the tell. Without one, the only
+   skill is dodging, and the fight is a wait.
+2. **The boss makes its own openings.** The best windows come out of the boss's own big moves
+   (the mammoth stuck in the wall, a slam that leaves an arm in the ground), so learning the
+   pattern and finding the weak spot become one skill.
+3. **Aggression is rewarded.** A stagger (break) gauge that fills as you hit and knocks the boss
+   down when full gives a player who stays close a big payoff (Wukong's "several clear stagger
+   chances" for early bosses).
+4. **Parts that break change the fight.** Monster Hunter's part breaks are both a reward (extra
+   loot) and a tactic: break the part and the move that came from it gets weaker or stops.
+5. **Phases change the question, not just the speed.** Two or three phases, each adding a
+   mechanic or changing the arena, so the fight tests what you learned in a new way.
+6. **The arena is part of the fight.** Hazards, a floor that changes, space that shrinks.
+   A boss built around one room is more memorable than one that could stand anywhere.
+7. **Adds are seasoning.** "Shoot the boss, clear the army, repeat" drags. Summons only if they
+   change what you do; never as padding.
+8. **Fair means you know why you got hit.** Every hit traces back to a tell you could have read.
+9. **Co-op wants split attention.** A boss that turns to one player gives the other a free side.
+10. **Spectacle sells it.** A big entrance, a roar at each phase, an arena that reacts.
+
+## Rules for every ShardFall boss
+- **A loop, not a timer.** Each boss has a rhythm of *tell → attack → opening*. At least one of
+  its own moves leaves it open (stuck, stranded, dazed) for 2.5–5 s, and that is where most of
+  the damage is meant to come from.
+- **A break gauge.** Damage fills it (doubled during an opening); full, the boss is **toppled**
+  for about 5 s and takes ×1.5 damage. The gauge needs a bit more each time. Shown under the HP bar.
+- **A breakable part**, hittable mainly during openings. Breaking it weakens a named move and
+  pays out extra loot.
+- **Three phases**, each adding a mechanic and changing the arena, announced by a roar.
+- **The dungeon's hazards come back** in the arena, combined: the boss is the final exam of the
+  dungeon's theme (GDD 14, "teach then combine").
+- **No padding adds.** A summon only if it gives the player something to do.
+- **Every hit is telegraphed** in red (a held tell pose plus a circle, cone or line); openings
+  read in blue text ("Stranded!", "Toppled!").
+- **Hard** shortens the gaps, not the warnings.
+
+## The Spire Leviathan (step 44)
+
+*A drowned storm-serpent: an eel-dragon that lives in the flooded wells under the Spire's crown
+chamber and drinks its lightning through a crown of aether crystals.*
+
+### Look
+- **Head:** a long, flat eel-dragon skull with a heavy underbite, rows of needle fangs, deep-set
+  scowling eyes, swept-back cheek spines and two pairs of membraned gill fans; long chin barbels.
+  Dark sea-green back, pale bone belly, aether-blue photophores along the jaw.
+- **Crown (breakable):** five aether crystals growing from the skull. Lit, it glows; broken, it
+  is gone (shards burst off) and the stumps stay dark.
+- **Body:** one smooth, sinuous body that rises out of a well and arcs to the head (a tube
+  rebuilt every frame along a curve, with scale rows, a dark dorsal stripe, a pale belly and a
+  line of photophores), with ribbed sail fins along the spine. The body visibly enters the water;
+  foam rings where it breaks the surface.
+- **Arena (the Drowning Well):** the old box obelisk becomes a storm pylon, a cluster of aether
+  crystals on a stone plinth that pulses when the storm comes. Four flooded wells with stone
+  rims sit around it, one per quarter. In the last phase the water rises along the walls.
+
+### The loop
+1. **Submerged** (untargetable): foam and ripples boil at the well it will rise from (the tell
+   for *where*).
+2. **Breach:** a red circle around that well, then it bursts out (damage, spray).
+3. **Surfaced:** the head hangs over the well's rim, turning to follow you, and throws a short
+   string of moves (two in the Tide, three in the Storm).
+4. **Lunge (the signature):** it rears back (held tell, a 3 m wide red line toward you), then
+   throws its whole head along the line and crashes onto the floor.
+5. **Stranded (the opening):** its jaw is on the stones for about 3 s (4 s in the Drowning).
+   The crown is in reach and every hit fills the break gauge twice as fast.
+6. It drags itself back into its well and dives; repeat from another well.
+
+### Moves
+| Move | When | Tell | Hits |
+|---|---|---|---|
+| Breach | every rise | 0.9 s circle round the well | STR×1.2, Water |
+| Snap | you within 6 m of the head | 0.7 s jaw open, 4 m cone | STR×1.6, Water, **blockable** |
+| Tide sweep | middle range | 1.2 s, 120° cone, 9 m | STR×1.8, Water |
+| Brine volley | you far away | 1.1 s, 3 circles at and beside you | STR×1.4 each, Water; each leaves a mire puddle (9 s, slows) |
+| Lunge | ends every string | 1.3 s held rear, line up to 14 m | STR×2.2, Water; then Stranded |
+| Chain lightning | Storm+, crown whole | 3 circles in a row on you, 1.0 s each | STR×1.5, Thunder |
+| The storm (grid) | Storm+, every 18 s | 3.4 s: the 5×5 grid, safe tiles in blue | STR×4.0, Thunder |
+| Double lunge | Drowning | as Lunge, twice, the second from where the first ended | then a long strand |
+
+### Phases
+- **Tide (100–65%):** wells, snap, sweep, volley, lunge. Learn the loop.
+- **Storm (65–30%):** a roar (pushes you back), the crown lights and the pylon wakes. Chain
+  lightning joins the strings and the grid falls every 18 s, but **the grid only has 4 safe
+  tiles while the crown stands**. Break the crown and the grid leaves 8 safe tiles and chain
+  lightning stops.
+- **Drowning (below 30%):** a roar, and the water rises along all four walls (a 3 m band of
+  mire: you wade at half speed), pushing the fight into the middle. Shorter dives, shorter gaps,
+  and the lunge becomes a double lunge with a 4 s strand at the end.
+
+### Break gauge and crown
+- **Break gauge:** fills with damage taken (×2 while Stranded). Full at 10% of max HP, then
+  ×1.25 more each time. Full = **Toppled** for 5 s: it collapses where it is, takes ×1.5 damage
+  and can't attack. Attacks already telegraphed still land (you were warned).
+- **Crown:** 12% of max HP, damaged only by hits while Stranded or Toppled. Broken: a burst of
+  shards, "The crown shatters!", the crown mesh goes, the storm grid gets 8 safe tiles, chain
+  lightning stops, and the kill drops a second Spire Core and one more loot roll.
+
+### Co-op
+It turns to the nearest player, but every lunge goes at the player it didn't lunge at last, so
+two players take turns being the bait while the other gets free hits from the side.
+
+### Numbers
+HP is unchanged (base 3400, +240/level). Attack gaps 2.2 / 1.9 / 1.6 s by phase; dives 2.0 /
+1.7 / 1.3 s. Hard: ×0.85 gaps; warnings unchanged. No Stormwing adds any more (rule 7): the
+Drowning's rising water is what changes the fight.

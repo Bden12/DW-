@@ -58,6 +58,11 @@ Read this instead of the code (lean-session skill). Template: the step 39 commit
 - Register new builders in `BUILDERS`; `main(ids)` writes the files.
 
 ## Lessons (each cost a rebuild cycle)
+- **Faceted crystals** (step 44's crown): call `c._cones(joint, what, [("add", tip(a, b, r), "glow", 0), ...], segs=6)`
+  directly; a `tip` in a sculpt comes out as a smooth rounded cone. A part you hide in game
+  (a breakable crown) needs its own mesh name to find it (`Hips__crown`).
+- **A boss body that bends** (the Leviathan) is not a glb: it is `SerpentBody`, a tube rebuilt
+  each frame with a shader for scales and belly; only its fins are modelled.
 - **The budget asks for the whole creature, but each part overshoots its own `tris` by up to half**
   at its `cell` floor (step 39: 17.2k from parts summing to 12k). Set part budgets about a third
   under the target, and lower `segs` on eyes (10, or 8 on small kinds) before cutting the silhouette.

@@ -1,228 +1,130 @@
 class_name SpireLeviathan
 extends Enemy
-## Boss of the Drowned Spire (GDD 09): a Water/Thunder serpent coiled around an aether
-## obelisk in the middle of a square arena. Its head circles the obelisk to face you.
-##   P1 (100–60%): tail sweep (cone), water jet (line), surfacing slam (circles that follow you)
-##   P2 (60%):     the obelisk charges: lightning covers the arena except a few safe tiles
-##   P3 (25%):     calls Stormwings, and jets fire down alternating lanes
-## Every attack is telegraphed and unblockable: the answer is where you stand.
+## Boss of the Drowned Spire (GDD 18): a drowned storm-serpent living in four flooded wells
+## round a storm pylon. Its fight is a loop, not a timer:
+##   submerged (out of reach; foam boils at the well it will use) → breach (a circle round that
+##   well) → surfaced (the head hangs over the rim and throws a short string of moves) → lunge
+##   (a held rear, a line toward you, the head crashes onto the floor) → STRANDED (the opening:
+##   ×1.5 damage, the break gauge fills twice as fast, the crown is in reach) → back to its well.
+## Break gauge: damage fills it; full, the Leviathan is TOPPLED for 5 s (×1.5 damage, no attacks).
+## Crown: damaged only while it is stranded or toppled; broken, the storm grid leaves twice the
+## safe tiles, chain lightning stops, and the kill pays a second Spire Core and an extra roll.
+## Phases: Tide (100–65%), Storm (65–30%: crown lights, chain lightning, the grid every 18 s),
+## Drowning (below 30%: the water rises along the walls, shorter dives, a double lunge).
+## Every attack is telegraphed in red; the answer is where you stand (the snap can be blocked).
 
 signal phase_changed(phase: int)
+signal toppled_now
+signal crown_shattered
 
-const HEAD_RING := 5.0        # head distance from the obelisk
-const COIL_RADIUS := 2.6
-const HEAD_TURN := 0.9        # radians per second
-const ARENA_HALF := 15.0      # the arena is 30 × 30 around the obelisk
-const TILE := 6.0             # lightning tiles: a 5 × 5 grid
+enum Stage { SUBMERGED, BREACH, SURFACED, REAR, LUNGE, STRANDED, RETREAT, TOPPLED, ROAR }
+
+const ARENA_HALF := 15.0       # the arena is 30 × 30 round the pylon
+const TILE := 6.0              # storm tiles: a 5 × 5 grid
+const WELL_OFFSET := 6.0       # the four wells sit on the tile centres at (±6, ±6)
+const WELL_RADIUS := 2.4
+const HEAD_OUT := 3.2          # surfaced, the head hangs this far out from its well's centre
+const HEAD_TURN := 1.2         # radians per second round the well
+const LIFT_UP := 1.7           # how high the head rides over its ground point when surfaced
+const LIFT_DOWN := -5.0        # under the water
+const PHASE_HP := [1.0, 0.65, 0.3]
+const PHASE_NAMES := ["", "Tide", "Storm", "Drowning"]
+const ATTACK_GAP := [2.2, 1.9, 1.6]
+const DIVE_TIME := [2.0, 1.7, 1.3]
+const STRING_LEN := [2, 3, 2]
+const BREACH_TELL := 0.9
+const BREACH_RADIUS := 3.3
+const REAR_TELL := 1.3
+const LUNGE_TIME := 0.35
+const LUNGE_MAX := 14.0
+const LUNGE_WIDTH := 3.0
+const STRAND_TIME := [3.0, 3.0, 4.0]
+const RETREAT_TIME := 0.9
+const TOPPLE_TIME := 5.0
+const ROAR_TIME := 1.6
+const ROAR_PUSH := 6.0
+const OPEN_MULT := 1.5         # damage taken while stranded or toppled
+const BREAK_SHARE := 0.10      # of max HP fills the break gauge the first time...
+const BREAK_GROWTH := 1.25     # ...and this much more each time after
+const CROWN_SHARE := 0.12
+const STORM_CD := 18.0
+const STORM_WARN := 3.4
 const SAFE_TILES := 4
-const LANES := 5
-const PHASE_HP := [1.0, 0.6, 0.25]
-const ATTACK_GAP := [2.6, 2.2, 1.9]   # seconds between attacks by phase
-const MAX_ADDS := 2
+const SAFE_TILES_BROKEN := 8
+const MIRE_LIFE := 9.0
+const MAX_MIRES := 4
+const FLOOD_DEPTH := 3.0
+const HARD_GAP := 0.85
 
+## The pylon (the arena's centre).
 var obelisk := Vector3.ZERO
 var phase: int = 1
-var adds: Array = []
-## Last lightning: the safe tiles' centers (for tests and the HUD).
+var stage: Stage = Stage.SURFACED   # until its first frame sends it under
+## Break gauge (0..break_max) and how many times it has toppled.
+var break_gauge := 0.0
+var break_max := 1.0
+var topples := 0
+var crown_hp := 1.0
+var crown_max := 1.0
+var crown_broken := false
+## The rising water (Drowning).
+var flooded := false
+## Last storm: the safe tiles' centres (for tests and the HUD).
 var safe_tiles: Array = []
+## Tests and tools: the brain stands still (no dives, no attacks) while true.
+var hold := false
+## Which well it's in (0..3) and where the head rests on the ground.
+var well := 0
 
 var _anchored := false
-var _angle := 0.0
-var _attack_timer := 3.0
-var _move_index := 0
+var _stage_t := 0.0
+var _attack_timer := 2.0
 var _lightning_cd := 0.0
-var _summon_cd := 0.0
-var _lanes_odd := false
-var _coil: Node3D
-var _neck: Array[Node3D] = []
+var _string_left := 0
+var _lunges_left := 0
+var _lunge_from := Vector3.ZERO
+var _lunge_to := Vector3.ZERO
+var _lunge_dir := Vector3.FORWARD
+var _last_bait: Node = null
+var _angle := 0.0
+var _lift := LIFT_DOWN
+var _lift_goal := LIFT_DOWN
+var _move_index := 0
+var _mires: Array = []
+var _flood: Array = []
+var _layer_saved := 1
+var _in_group := true
+var _roar_pending := false
+var _body: SerpentBody
 
 
 func setup(p_kind: String, p_level: int, p_variant: Enums.Variant, seed_value: int = 0,
 		p_mode: Enums.Mode = Enums.Mode.NORMAL, _p_affinity: int = 0) -> void:
 	super.setup(p_kind, p_level, Enums.Variant.NORMAL, seed_value, p_mode)
-	hit_size = 1.6   # the head and neck reach past the capsule (tools/hitbox_audit.gd)
+	hit_size = 1.6   # the head reaches past the capsule (tools/hitbox_audit.gd)
 	if model:
 		# The head model's origin is on the ground under the head.
 		body_mesh.position.y = 1.4
 		model.position.y = -1.4
 	else:
-		body_mesh.mesh = _sphere(1.3)
+		var s := SphereMesh.new()
+		s.radius = 1.3
+		s.height = 2.6
+		body_mesh.mesh = s
 		body_mesh.position.y = 1.4
+	break_max = max_hp * BREAK_SHARE
+	crown_max = max_hp * CROWN_SHARE
+	crown_hp = crown_max
 
 
-func _sphere(r: float) -> SphereMesh:
-	var s := SphereMesh.new()
-	s.radius = r
-	s.height = r * 2.0
-	return s
+## Centres of the four wells round the pylon (NE, NW, SW, SE).
+static func well_centers(center: Vector3) -> Array:
+	var o := WELL_OFFSET
+	return [center + Vector3(o, 0, -o), center + Vector3(-o, 0, -o),
+		center + Vector3(-o, 0, o), center + Vector3(o, 0, o)]
 
 
-func _build_coil() -> void:
-	_coil = Node3D.new()
-	get_parent().add_child(_coil)
-	_coil.global_position = obelisk
-	var col := _base_color.darkened(0.15)
-	for i in 14:
-		var a := TAU * i / 14.0
-		var seg := ModelLibrary.coil_segment(0.95 - 0.02 * i, col, element, i % 2 == 0)
-		seg.position = Vector3(sin(a) * COIL_RADIUS, 0.9 + i * 0.18, cos(a) * COIL_RADIUS)
-		seg.rotation.y = a + PI / 2.0
-		_coil.add_child(seg)
-	for i in 3:
-		var n := ModelLibrary.coil_segment(0.9, col, element, true)
-		_coil.add_child(n)
-		_neck.append(n)
-
-
-# --- Brain -----------------------------------------------------------------------------
-
-func _physics_process(delta: float) -> void:
-	if not _anchored:
-		_anchored = true
-		obelisk = Vector3(global_position.x, 0.0, global_position.z)
-		_build_coil()
-	_retarget -= delta
-	if _retarget <= 0.0 or not is_instance_valid(target) or target.is_dead():
-		_retarget = 1.0
-		target = _nearest_player()
-	_turn_head(delta)
-	if not is_instance_valid(target):
-		return
-	_check_phase()
-	adds = adds.filter(func(a): return is_instance_valid(a) and not a.is_dead())
-	_lightning_cd -= delta
-	_summon_cd -= delta
-	_attack_timer -= delta
-	if phase == 3 and _summon_cd <= 0.0 and adds.size() < MAX_ADDS:
-		_summon_stormwings()
-	if _attack_timer <= 0.0:
-		_next_attack()
-
-
-func _turn_head(delta: float) -> void:
-	if is_instance_valid(target):
-		var to := target.global_position - obelisk
-		var want := atan2(to.x, to.z)
-		var diff := wrapf(want - _angle, -PI, PI)
-		_angle += clampf(diff, -HEAD_TURN * delta, HEAD_TURN * delta)
-	global_position = obelisk + Vector3(sin(_angle), 0.0, cos(_angle)) * HEAD_RING
-	rotation.y = _angle + PI
-	for i in _neck.size():
-		var k := (i + 1) / float(_neck.size() + 1)
-		var r := lerpf(COIL_RADIUS, HEAD_RING, k)
-		_neck[i].position = Vector3(sin(_angle) * r, lerpf(3.0, 1.4, k), cos(_angle) * r)
-		_neck[i].rotation.y = _angle
-
-
-func _check_phase() -> void:
-	var next := phase
-	if hp <= max_hp * PHASE_HP[2]:
-		next = 3
-	elif hp <= max_hp * PHASE_HP[1]:
-		next = maxi(phase, 2)
-	if next == phase:
-		return
-	phase = next
-	phase_changed.emit(phase)
-	popup_text("Phase %d" % phase, Color(0.6, 0.9, 1.0))
-	if phase == 2:
-		_lightning()
-	elif phase == 3:
-		_summon_stormwings()
-		_attack_timer = 2.0
-
-
-## Picks the next attack for the current phase.
-func _next_attack() -> void:
-	if phase >= 2 and _lightning_cd <= 0.0:
-		_lightning()
-		return
-	var moves: Array = ["sweep", "jet", "slam"]
-	if phase == 3:
-		moves = ["lanes", "sweep", "jet", "lanes", "slam"]
-	var move: String = moves[_move_index % moves.size()]
-	_move_index += 1
-	_attack_timer = ATTACK_GAP[phase - 1]
-	if move == "sweep":
-		# The tail comes round as the cone lands.
-		animate("lev_sweep", 1.2 / EnemyMoves.CONTACT["lev_sweep"])
-	else:
-		animate("special")
-	match move:
-		"sweep": _tail_sweep()
-		"jet": _water_jet()
-		"slam": _surfacing_slam()
-		"lanes": _lane_jets()
-
-
-# --- Attacks ---------------------------------------------------------------------------
-
-func _hit_players(pred: Callable, expected_for: Callable) -> void:
-	if not is_inside_tree() or is_dead():
-		return
-	for pc in _players_where(pred):
-		_deal(pc, expected_for.call(pc), false)
-
-
-func _physical(mult: float, elem: Enums.Element) -> Callable:
-	return func(pc): return DamageCalc.unblockable(stats.strength * dmg_mult * mult, pc.stats.spirit,
-		pc.stats.get_res(elem))
-
-
-func _tail_sweep() -> void:
-	var dir := target.global_position - obelisk
-	var t := AttackTelegraph.cone(get_parent(), obelisk, dir, 12.0, 100.0, 1.2)
-	t.landed.connect(func(apex, r): _hit_players(
-		func(p): return AttackTelegraph.point_in_cone(p.global_position, apex, dir, r, 100.0, p.telegraph_margin()),
-		_physical(1.8, Enums.Element.WATER)))
-
-
-func _water_jet() -> void:
-	var start := global_position
-	var dir := target.global_position - start
-	var t := AttackTelegraph.line(get_parent(), start, dir, 30.0, 2.8, 1.0)
-	t.landed.connect(func(s, l): _hit_players(
-		func(p): return AttackTelegraph.point_in_line(p.global_position, s, dir, l, 2.8, p.telegraph_margin()),
-		_physical(1.6, Enums.Element.WATER)))
-
-
-## Three circles at your feet, half a second apart: keep moving.
-func _surfacing_slam() -> void:
-	for i in 3:
-		get_tree().create_timer(0.55 * i, false).timeout.connect(func():
-			if not is_inside_tree() or is_dead() or not is_instance_valid(target):
-				return
-			var t := AttackTelegraph.circle(get_parent(), target.global_position, 2.4, 1.0)
-			t.landed.connect(func(c, r): _hit_players(
-				func(p): return AttackTelegraph.point_in_circle(p.global_position, c, r, p.telegraph_margin()),
-				_physical(1.5, Enums.Element.WATER))))
-
-
-## The arena's tiles light up; only SAFE_TILES (never the obelisk's) are spared.
-func _lightning() -> void:
-	animate("cast")
-	_lightning_cd = 14.0 if phase == 2 else 16.0
-	_attack_timer = 4.5
-	var tiles := tile_centers(obelisk)
-	var center_tile := tiles.size() / 2
-	var choices := range(tiles.size()).filter(func(i): return i != center_tile)
-	safe_tiles.clear()
-	for i in SAFE_TILES:
-		var pick: int = choices.pop_at(rng.randi() % choices.size())
-		safe_tiles.append(tiles[pick])
-	var duration := 3.4
-	for c in tiles:
-		var safe := safe_tiles.has(c)
-		AttackTelegraph.line(get_parent(), c + Vector3(0, 0, TILE * 0.5 - 0.1), Vector3.FORWARD, TILE - 0.2,
-			TILE - 0.2, duration, AttackTelegraph.BUFF if safe else AttackTelegraph.DANGER)
-	popup_text("The obelisk charges!", Color(0.7, 0.85, 1.0))
-	var safe_now := safe_tiles.duplicate()
-	get_tree().create_timer(duration, false).timeout.connect(func(): _hit_players(
-		func(p): return not on_safe_tile(p.global_position, safe_now),
-		_physical(4.0, Enums.Element.THUNDER)))
-
-
-## Centers of the 5 × 5 lightning tiles around the obelisk (row by row).
+## Centres of the 5 × 5 storm tiles round the pylon (row by row).
 static func tile_centers(center: Vector3) -> Array:
 	var out: Array = []
 	var n := int(ARENA_HALF * 2.0 / TILE)
@@ -240,40 +142,621 @@ static func on_safe_tile(p: Vector3, safe: Array) -> bool:
 	return false
 
 
-## Jets down every other lane of the arena (alternating each time).
-func _lane_jets() -> void:
-	var lane_w := ARENA_HALF * 2.0 / LANES
-	var first := 1 if _lanes_odd else 0
-	_lanes_odd = not _lanes_odd
-	for i in range(first, LANES, 2):
-		var x := obelisk.x - ARENA_HALF + lane_w * (i + 0.5)
-		var start := Vector3(x, 0.0, obelisk.z + ARENA_HALF)
-		var t := AttackTelegraph.line(get_parent(), start, Vector3.FORWARD, ARENA_HALF * 2.0, lane_w - 0.4, 1.3)
-		t.landed.connect(func(s, l): _hit_players(
-			func(p): return AttackTelegraph.point_in_line(p.global_position, s, Vector3.FORWARD, l, lane_w - 0.4, p.telegraph_margin() - 0.1),
-			_physical(1.7, Enums.Element.WATER)))
+## Tiles the storm may spare: not the pylon's, not a well's.
+static func spare_candidates(center: Vector3) -> Array:
+	var wells := well_centers(center)
+	return tile_centers(center).filter(func(t):
+		if t.distance_to(center) < 1.0:
+			return false
+		for w in wells:
+			if t.distance_to(w) < 1.0:
+				return false
+		return true)
 
 
-func _summon_stormwings() -> void:
-	_summon_cd = 18.0
-	popup_text("Stormwings answer!", Color(1.0, 0.95, 0.6))
-	for i in MAX_ADDS - adds.size():
-		var add := Enemy.new()
-		add.setup("Stormwing", level, Enums.Variant.NORMAL, rng.randi() | 1, mode)
-		for g in get_groups():
-			if String(g).begins_with("room_"):
-				add.add_to_group(g)
-		get_parent().add_child(add)
-		var a := rng.randf() * TAU
-		add.global_position = obelisk + Vector3(sin(a), 0, cos(a)) * 10.0
-		adds.append(add)
-		summoned.emit(add)
+func is_open() -> bool:
+	return stage == Stage.STRANDED or stage == Stage.TOPPLED
+
+
+func is_submerged() -> bool:
+	return stage == Stage.SUBMERGED or stage == Stage.BREACH
+
+
+func phase_name() -> String:
+	return PHASE_NAMES[phase]
+
+
+## Where its drops land: the floor in front of its well, never the water.
+func drop_point() -> Vector3:
+	var w: Vector3 = well_centers(obelisk)[well]
+	var g := Vector3(global_position.x, 0, global_position.z)
+	var out := g - w
+	if out.length() < WELL_RADIUS + 1.2:
+		out = (obelisk - w) if out.length() < 0.1 else out
+		g = w + out.normalized() * (WELL_RADIUS + 1.6)
+	return g
+
+
+# --- Damage: the openings, the break gauge and the crown --------------------------------
+
+func hit_radius() -> float:
+	return -1000.0 if is_submerged() else super()
+
+
+func modify_incoming(damage: float, result: Dictionary) -> float:
+	var d := super.modify_incoming(damage, result)
+	return d * OPEN_MULT if is_open() and not result.get("dot", false) else d
+
+
+func receive(result: Dictionary, from: Node = null) -> void:
+	if is_dead() or is_submerged():
+		return
+	var before := hp
+	super.receive(result, from)
+	var taken := before - hp
+	if taken <= 0.0 or is_dead():
+		return
+	if is_open() and not crown_broken:
+		crown_hp -= taken
+		if crown_hp <= 0.0:
+			_break_crown()
+	if stage != Stage.TOPPLED and stage != Stage.ROAR:
+		break_gauge += taken * (2.0 if stage == Stage.STRANDED else 1.0)
+		if break_gauge >= break_max:
+			_topple()
+
+
+## A parry or a stun weapon doesn't daze a boss; it only shakes the break gauge.
+func stun(_seconds: float, _say: String = "Stunned!") -> void:
+	if is_dead() or is_submerged() or stage == Stage.TOPPLED:
+		return
+	break_gauge += break_max * 0.15
+	if break_gauge >= break_max:
+		_topple()
+
+
+func _topple() -> void:
+	topples += 1
+	break_gauge = 0.0
+	break_max *= BREAK_GROWTH
+	_lunges_left = 0
+	# It collapses where it is: on the rim if it was up at its well.
+	if stage in [Stage.SURFACED, Stage.REAR, Stage.ROAR]:
+		_set_ground(_rim_point(_angle))
+	_enter(Stage.TOPPLED, TOPPLE_TIME)
+	_lift_goal = 0.0
+	animate("lev_topple", TOPPLE_TIME)
+	popup_text("Toppled!", Color(0.55, 0.75, 1.0))
+	get_tree().call_group("camera_rig", "add_trauma", 0.45)
+	Sfx.play("lev_crash", global_position, 2.0)
+	toppled_now.emit()
+
+
+func _break_crown() -> void:
+	crown_broken = true
+	crown_hp = 0.0
+	if model:
+		for n in model.find_children("*crown*", "", true, false):
+			(n as Node3D).visible = false
+	var top := global_position + Vector3(0, 2.4 + _lift, 0)
+	for i in 4:
+		ImpactFx.burst(get_parent(), top, Vector3(sin(i * 1.6), 0, cos(i * 1.6)), Color(0.55, 0.9, 1.0), 9)
+	Sfx.play("crystal_shatter", top, 3.0)
+	get_tree().call_group("camera_rig", "add_trauma", 0.35)
+	popup_text("The crown shatters!", Color(0.55, 0.9, 1.0))
+	crown_shattered.emit()
+
+
+# --- The brain ------------------------------------------------------------------------------
+
+func _physics_process(delta: float) -> void:
+	if not _anchored:
+		_anchored = true
+		obelisk = Vector3(global_position.x, 0.0, global_position.z)
+		well = 2   # the near-left well: you see it rise as you come in
+		_set_ground(_rim_point(_well_angle_to(obelisk + Vector3(0, 0, ARENA_HALF))))
+		_go_under()
+		_enter(Stage.SUBMERGED, 2.2)
+		_build_body()
+	if is_dead():
+		return
+	_lift = move_toward(_lift, _lift_goal, delta * (14.0 if _lift_goal < _lift else 9.0))
+	body_mesh.position.y = 1.4 + _lift
+	_tick_mires(delta)
+	if hold:
+		return
+	_retarget -= delta
+	if _retarget <= 0.0 or not is_instance_valid(target) or target.is_dead():
+		_retarget = 1.0
+		target = _nearest_player()
+	if not is_instance_valid(target):
+		return
+	_check_phase()
+	_lightning_cd -= delta
+	_stage_t -= delta
+	match stage:
+		Stage.SUBMERGED:
+			if _stage_t <= BREACH_TELL and _stage_t + delta > BREACH_TELL:
+				_breach_tell()
+			if _stage_t <= 0.0:
+				_come_out()
+		Stage.SURFACED:
+			_turn_head(delta)
+			_attack_timer -= delta
+			if _attack_timer <= 0.0:
+				_next_move()
+		Stage.REAR:
+			_aim_rear(delta)
+			if _stage_t <= 0.0:
+				_lunge()
+		Stage.LUNGE:
+			var k := clampf(1.0 - _stage_t / LUNGE_TIME, 0.0, 1.0)
+			_set_ground(_lunge_from.lerp(_lunge_to, ease(k, 0.6)))
+			if _stage_t <= 0.0:
+				_crash()
+		Stage.STRANDED, Stage.TOPPLED:
+			if _stage_t <= 0.0:
+				if _lunges_left > 0:
+					_rear(true)
+				else:
+					_retreat()
+		Stage.RETREAT:
+			var k := clampf(1.0 - _stage_t / RETREAT_TIME, 0.0, 1.0)
+			_set_ground(_lunge_to.lerp(_rim_point(_angle), k * k))
+			if _stage_t <= 0.0:
+				_go_down()
+		Stage.ROAR:
+			if _stage_t <= 0.0:
+				_enter(Stage.SURFACED, 0.0)
+				_attack_timer = 0.6
+
+
+func _enter(s: Stage, t: float) -> void:
+	stage = s
+	_stage_t = t
+
+
+func _set_ground(p: Vector3) -> void:
+	global_position = Vector3(p.x, 0.0, p.z)
+
+
+## The point over the rim of the current well at `angle` (0 = +Z).
+func _rim_point(angle: float) -> Vector3:
+	var w: Vector3 = well_centers(obelisk)[well]
+	return w + Vector3(sin(angle), 0, cos(angle)) * HEAD_OUT
+
+
+func _well_angle_to(p: Vector3) -> float:
+	var w: Vector3 = well_centers(obelisk)[well]
+	var to := p - w
+	return atan2(to.x, to.z)
+
+
+func _face_point(p: Vector3) -> void:
+	var to := p - global_position
+	to.y = 0.0
+	if to.length() > 0.05:
+		rotation.y = atan2(-to.x, -to.z)
+
+
+func _turn_head(delta: float) -> void:
+	var want := _well_angle_to(target.global_position)
+	var diff := wrapf(want - _angle, -PI, PI)
+	_angle += clampf(diff, -HEAD_TURN * delta, HEAD_TURN * delta)
+	_set_ground(_rim_point(_angle))
+	_face_point(target.global_position)
+
+
+func _gap() -> float:
+	return ATTACK_GAP[phase - 1] * (HARD_GAP if mode != Enums.Mode.NORMAL else 1.0)
+
+
+# --- Under the water and back up ----------------------------------------------------------
+
+func _go_under() -> void:
+	_lift_goal = LIFT_DOWN
+	if _in_group:
+		_in_group = false
+		remove_from_group("enemies")
+		_layer_saved = collision_layer
+		collision_layer = 0
+	if model:
+		model.visible = false
+
+
+func _come_up() -> void:
+	if not _in_group:
+		_in_group = true
+		add_to_group("enemies")
+		collision_layer = _layer_saved
+	if model:
+		model.visible = true
+
+
+func _go_down() -> void:
+	animate("lev_dive", 0.6)
+	_lift_goal = LIFT_DOWN
+	Sfx.play("lev_breach", global_position, -2.0, 0.85)
+	_splash(well_centers(obelisk)[well], 1.0)
+	# Pick the next well: never the same one, the one nearest you most of the time.
+	var wells := well_centers(obelisk)
+	var order := range(4)
+	order.erase(well)
+	order.sort_custom(func(a, b): return wells[a].distance_to(target.global_position) < wells[b].distance_to(target.global_position))
+	well = order[0] if rng.randf() < 0.65 else order[1 + rng.randi() % 2]
+	get_tree().create_timer(0.5, false).timeout.connect(func():
+		if is_inside_tree() and not is_dead() and stage == Stage.SUBMERGED:
+			_go_under())
+	_enter(Stage.SUBMERGED, DIVE_TIME[phase - 1] * (HARD_GAP if mode != Enums.Mode.NORMAL else 1.0))
+	if is_instance_valid(_body):
+		_body.foam_at(wells[well], true)
+
+
+## The tell for where: a red ring round the well it will burst from.
+func _breach_tell() -> void:
+	var w: Vector3 = well_centers(obelisk)[well]
+	if is_instance_valid(_body):
+		_body.foam_at(w, true)
+	Sfx.play("burrow_rumble", w, -4.0, 0.7)
+	var t := AttackTelegraph.circle(get_parent(), w, BREACH_RADIUS, BREACH_TELL)
+	t.landed.connect(func(c, r): _hit_players(
+		func(p): return AttackTelegraph.point_in_circle(p.global_position, c, r, p.telegraph_margin()),
+		_physical(1.2, Enums.Element.WATER)))
+
+
+func _come_out() -> void:
+	_angle = _well_angle_to(target.global_position)
+	_set_ground(_rim_point(_angle))
+	_face_point(target.global_position)
+	_come_up()
+	_lift_goal = LIFT_UP
+	_lift = LIFT_DOWN * 0.5
+	animate("lev_rise", 0.9)
+	Sfx.play("lev_breach", global_position, 2.0)
+	_splash(well_centers(obelisk)[well], 1.6)
+	get_tree().call_group("camera_rig", "add_trauma", 0.25)
+	if is_instance_valid(_body):
+		_body.foam_at(well_centers(obelisk)[well], false)
+	_enter(Stage.SURFACED, 0.0)
+	_attack_timer = 0.9
+	_string_left = STRING_LEN[phase - 1]
+	if _roar_pending:
+		_roar_pending = false
+		_roar()
+
+
+func _next_move() -> void:
+	if _string_left <= 0:
+		_lunges_left = 2 if phase == 3 else 1
+		_rear(false)
+		return
+	_string_left -= 1
+	_attack_timer = _gap()
+	if phase >= 2 and _lightning_cd <= 0.0:
+		_lightning()
+		return
+	var head_dist := Vector3(target.global_position - global_position).length()
+	var moves: Array = []
+	if head_dist < 6.0:
+		moves = ["snap", "sweep"]
+	elif head_dist < 10.0:
+		moves = ["sweep", "volley"]
+	else:
+		moves = ["volley"]
+	if phase >= 2 and not crown_broken:
+		moves.append("bolts")
+	var move: String = moves[_move_index % moves.size()]
+	_move_index += 1
+	match move:
+		"snap": _snap()
+		"sweep": _tide_sweep()
+		"volley": _brine_volley()
+		"bolts": _chain_lightning()
+
+
+func _check_phase() -> void:
+	var next := phase
+	if hp <= max_hp * PHASE_HP[2]:
+		next = 3
+	elif hp <= max_hp * PHASE_HP[1]:
+		next = maxi(phase, 2)
+	if next == phase:
+		return
+	phase = next
+	phase_changed.emit(phase)
+	popup_text(PHASE_NAMES[phase], Color(0.6, 0.9, 1.0))
+	if phase == 3:
+		_rise_water()
+	if stage == Stage.SURFACED:
+		_roar()
+	else:
+		_roar_pending = true   # it roars when it next comes up
+	if phase == 2:
+		_lightning_cd = 3.0
+
+
+func _roar() -> void:
+	_enter(Stage.ROAR, ROAR_TIME)
+	animate("lev_roar", ROAR_TIME)
+	Sfx.play("lev_roar", global_position, 4.0)
+	get_tree().call_group("camera_rig", "add_trauma", 0.5)
+	# The shout throws anyone close back (no damage).
+	for p in _players_where(func(p): return p.global_position.distance_to(global_position) < ROAR_PUSH):
+		var away: Vector3 = p.global_position - global_position
+		away.y = 0.0
+		if p.has_method("shove"):
+			p.shove(away.normalized() * 9.0)
+
+
+# --- Moves ----------------------------------------------------------------------------------
+
+func _hit_players(pred: Callable, expected_for: Callable) -> void:
+	if not is_inside_tree() or is_dead():
+		return
+	for pc in _players_where(pred):
+		_deal(pc, expected_for.call(pc), false)
+
+
+func _physical(mult: float, elem: Enums.Element) -> Callable:
+	return func(pc): return DamageCalc.unblockable(stats.strength * dmg_mult * mult, pc.stats.spirit,
+		pc.stats.get_res(elem))
+
+
+## A quick bite at whoever is close: a short cone, and the one blow a shield can take.
+func _snap() -> void:
+	animate("lev_snap", 0.7 / EnemyMoves.CONTACT["lev_snap"])
+	var dir := target.global_position - global_position
+	var apex := global_position
+	var t := AttackTelegraph.cone(get_parent(), apex, dir, 4.5, 70.0, 0.7)
+	t.landed.connect(func(a, r):
+		if not is_inside_tree() or is_dead():
+			return
+		Sfx.play("hit_crush", a, -2.0, 0.8)
+		for pc in _players_where(func(p): return AttackTelegraph.point_in_cone(p.global_position, a, dir, r, 70.0, p.telegraph_margin())):
+			_deal(pc, DamageCalc.physical(0.0, stats.strength * dmg_mult * 1.6, 0.0, 1.0,
+				pc.stats.defense, pc.stats.get_res(Enums.Element.WATER)), true))
+
+
+## The neck heaves round in a wide arc from the well.
+func _tide_sweep() -> void:
+	animate("lev_sweep", 1.2 / EnemyMoves.CONTACT["lev_sweep"])
+	var apex: Vector3 = well_centers(obelisk)[well]
+	var dir := target.global_position - apex
+	var t := AttackTelegraph.cone(get_parent(), apex, dir, 9.0, 120.0, 1.2)
+	t.landed.connect(func(a, r):
+		Sfx.play("whoosh_heavy", global_position, 2.0, 0.6)
+		_hit_players(
+			func(p): return AttackTelegraph.point_in_cone(p.global_position, a, dir, r, 120.0, p.telegraph_margin()),
+			_physical(1.8, Enums.Element.WATER)))
+
+
+## Three gobs of brine lobbed at you and either side; each leaves a mire puddle.
+func _brine_volley() -> void:
+	animate("lev_spit", 1.1 / EnemyMoves.CONTACT["lev_spit"])
+	Sfx.play("water_jet", global_position, 0.0, 0.7)
+	var aim := target.global_position
+	var side := (aim - global_position).cross(Vector3.UP).normalized()
+	for off in [0.0, 3.2, -3.2]:
+		var at: Vector3 = _clamp_in_arena(aim + side * off, 2.0)
+		var t := AttackTelegraph.circle(get_parent(), at, 2.0, 1.1)
+		t.landed.connect(func(c, r):
+			if not is_inside_tree() or is_dead():
+				return
+			Sfx.play("flask_smash", c, -2.0, 0.6)
+			_splash(c, 0.7)
+			_hit_players(func(p): return AttackTelegraph.point_in_circle(p.global_position, c, r, p.telegraph_margin()),
+				_physical(1.4, Enums.Element.WATER))
+			_mire(c))
+
+
+## Three strikes from the crown, one after another where you stand.
+func _chain_lightning() -> void:
+	animate("lev_call", 1.4)
+	for i in 3:
+		get_tree().create_timer(0.45 * i, false).timeout.connect(func():
+			if not is_inside_tree() or is_dead() or not is_instance_valid(target) or crown_broken:
+				return
+			var t := AttackTelegraph.circle(get_parent(), target.global_position, 1.8, 1.0)
+			t.landed.connect(func(c, r):
+				if not is_inside_tree() or is_dead():
+					return
+				Sfx.play("status_shock", c, 2.0, 0.7)
+				ImpactFx.burst(get_parent(), c + Vector3(0, 0.2, 0), Vector3.UP, Color(0.7, 0.85, 1.0), 8)
+				_hit_players(func(p): return AttackTelegraph.point_in_circle(p.global_position, c, r, p.telegraph_margin()),
+					_physical(1.5, Enums.Element.THUNDER))))
+
+
+## The storm: the arena's tiles light up from the pylon; only the safe ones (blue) are spared.
+## The crown drinks the storm: while it stands only SAFE_TILES are spared, broken twice as many.
+func _lightning() -> void:
+	animate("lev_call", STORM_WARN)
+	_lightning_cd = STORM_CD
+	_attack_timer = STORM_WARN + 0.8
+	var choices := spare_candidates(obelisk)
+	safe_tiles.clear()
+	for i in (SAFE_TILES_BROKEN if crown_broken else SAFE_TILES):
+		safe_tiles.append(choices.pop_at(rng.randi() % choices.size()))
+	for c in tile_centers(obelisk):
+		var safe := safe_tiles.has(c)
+		AttackTelegraph.line(get_parent(), c + Vector3(0, 0, TILE * 0.5 - 0.1), Vector3.FORWARD, TILE - 0.2,
+			TILE - 0.2, STORM_WARN, AttackTelegraph.BUFF if safe else AttackTelegraph.DANGER)
+	popup_text("The crown drinks the storm!", Color(0.7, 0.85, 1.0))
+	get_tree().call_group("storm_pylon", "charge", STORM_WARN)
+	var safe_now := safe_tiles.duplicate()
+	get_tree().create_timer(STORM_WARN, false).timeout.connect(func():
+		if not is_inside_tree() or is_dead():
+			return
+		Sfx.play("status_shock", obelisk, 6.0, 0.5)
+		get_tree().call_group("camera_rig", "add_trauma", 0.4)
+		_hit_players(func(p): return not on_safe_tile(p.global_position, safe_now),
+			_physical(4.0, Enums.Element.THUNDER)))
+
+
+## The lunge: rear back (held tell, a line toward the bait), throw the head along it, crash.
+func _rear(again: bool) -> void:
+	# In co-op each lunge goes at the player it didn't lunge at last.
+	var players := get_tree().get_nodes_in_group("players").filter(func(p): return p is Combatant and not p.is_dead())
+	var bait: Node3D = target
+	if players.size() > 1:
+		for p in players:
+			if p != _last_bait:
+				bait = p
+				break
+	_last_bait = bait
+	_lunges_left -= 1
+	_lunge_from = Vector3(global_position.x, 0, global_position.z)
+	var dir := bait.global_position - _lunge_from
+	dir.y = 0.0
+	_lunge_dir = dir.normalized() if dir.length() > 0.1 else -global_transform.basis.z
+	var length := clampf(dir.length() + 2.0, 6.0, LUNGE_MAX)
+	_lunge_to = _lunge_end(_lunge_from, _lunge_dir, length)
+	_face_point(_lunge_from + _lunge_dir)
+	var tell := REAR_TELL * (0.8 if again else 1.0)
+	_enter(Stage.REAR, tell)
+	_lift_goal = LIFT_UP + 0.6 if not again else 0.8
+	animate("lev_rear", tell)
+	Sfx.play("lev_roar", global_position, -6.0, 1.3)
+	var span := _lunge_from.distance_to(_lunge_to) + 1.6
+	var t := AttackTelegraph.line(get_parent(), _lunge_from - _lunge_dir * 0.8, _lunge_dir, span, LUNGE_WIDTH, tell + LUNGE_TIME)
+	var d := _lunge_dir
+	t.landed.connect(func(s, l): _hit_players(
+		func(p): return AttackTelegraph.point_in_line(p.global_position, s, d, l, LUNGE_WIDTH, p.telegraph_margin()),
+		_physical(2.2, Enums.Element.WATER)))
+
+
+## Held: the line is fixed, the head only shivers back.
+func _aim_rear(_delta: float) -> void:
+	_face_point(_lunge_from + _lunge_dir)
+
+
+## Where a lunge stops: inside the walls, short of the pylon.
+func _lunge_end(from: Vector3, dir: Vector3, length: float) -> Vector3:
+	var step := 0.25
+	var d := 0.0
+	var last := from
+	while d < length:
+		d += step
+		var p := from + dir * d
+		if absf(p.x - obelisk.x) > ARENA_HALF - 1.6 or absf(p.z - obelisk.z) > ARENA_HALF - 1.6:
+			break
+		if Vector2(p.x - obelisk.x, p.z - obelisk.z).length() < 2.6:
+			break
+		var wet := false
+		for i in 4:
+			if i != well and Vector2(p.x - well_centers(obelisk)[i].x, p.z - well_centers(obelisk)[i].z).length() < WELL_RADIUS + 1.4:
+				wet = true
+		if wet:
+			break
+		last = p
+	return last
+
+
+func _lunge() -> void:
+	_enter(Stage.LUNGE, LUNGE_TIME)
+	_lift_goal = 0.0
+	animate("lev_lunge", LUNGE_TIME / EnemyMoves.CONTACT["lev_lunge"])
+	Sfx.play("whoosh_heavy", global_position, 4.0, 0.5)
+
+
+func _crash() -> void:
+	_set_ground(_lunge_to)
+	Sfx.play("lev_crash", _lunge_to, 3.0)
+	_splash(_lunge_to, 1.0)
+	get_tree().call_group("camera_rig", "add_trauma", 0.5)
+	var strand: float = STRAND_TIME[phase - 1] if _lunges_left <= 0 else 1.1
+	_enter(Stage.STRANDED, strand)
+	_lift_goal = 0.0
+	animate("lev_stranded", strand)
+	if _lunges_left <= 0:
+		popup_text("Stranded!", Color(0.55, 0.75, 1.0))
+
+
+func _retreat() -> void:
+	_lunge_to = Vector3(global_position.x, 0, global_position.z)
+	_angle = _well_angle_to(_lunge_to)
+	_enter(Stage.RETREAT, RETREAT_TIME)
+	_lift_goal = 0.6
+	animate("lev_retreat", RETREAT_TIME)
+
+
+# --- The arena: mire puddles and the rising water ------------------------------------------
+
+func _clamp_in_arena(p: Vector3, margin: float) -> Vector3:
+	return Vector3(clampf(p.x, obelisk.x - ARENA_HALF + margin, obelisk.x + ARENA_HALF - margin), 0.0,
+		clampf(p.z, obelisk.z - ARENA_HALF + margin, obelisk.z + ARENA_HALF - margin))
+
+
+func _mire(at: Vector3) -> void:
+	if _mires.size() >= MAX_MIRES:
+		var old = _mires.pop_front()
+		if is_instance_valid(old[0]):
+			old[0].queue_free()
+	var h := FloorHazard.make(FloorHazard.Kind.MIRE, at, Vector2(3.2, 3.2), 0.0, mode)
+	get_parent().add_child(h)
+	_mires.append([h, MIRE_LIFE])
+
+
+func _tick_mires(delta: float) -> void:
+	for m in _mires:
+		m[1] -= delta
+	while not _mires.is_empty() and _mires[0][1] <= 0.0:
+		var old = _mires.pop_front()
+		if is_instance_valid(old[0]):
+			old[0].queue_free()
+
+
+## Drowning: a band of mire along all four walls, so the fight is pushed into the middle.
+func _rise_water() -> void:
+	if flooded:
+		return
+	flooded = true
+	popup_text("The water rises!", Color(0.6, 0.85, 1.0))
+	var span := ARENA_HALF * 2.0
+	var edge := ARENA_HALF - FLOOD_DEPTH * 0.5
+	for spec in [[Vector3(0, 0, -edge), Vector2(span, FLOOD_DEPTH)], [Vector3(0, 0, edge), Vector2(span, FLOOD_DEPTH)],
+			[Vector3(-edge, 0, 0), Vector2(FLOOD_DEPTH, span - FLOOD_DEPTH * 2.0)],
+			[Vector3(edge, 0, 0), Vector2(FLOOD_DEPTH, span - FLOOD_DEPTH * 2.0)]]:
+		var h := FloorHazard.make(FloorHazard.Kind.MIRE, obelisk + spec[0], spec[1], 0.0, mode)
+		get_parent().add_child(h)
+		_flood.append(h)
+	get_tree().call_group("crown_chamber", "flood", obelisk)
+
+
+func _splash(at: Vector3, size: float) -> void:
+	if is_instance_valid(_body):
+		_body.splash(at, size)
+
+
+# --- The body ------------------------------------------------------------------------------
+
+func _build_body() -> void:
+	if get_parent() == null:
+		return
+	_body = SerpentBody.new()
+	_body.head = self
+	_body.color = _base_color
+	get_parent().add_child(_body)
+
+
+## Where the body leaves the water (the current well) and how far up the neck rides.
+func body_anchor() -> Vector3:
+	return well_centers(obelisk)[well]
+
+
+func head_lift() -> float:
+	return _lift
 
 
 func _on_died() -> void:
-	for a in adds:
-		if is_instance_valid(a) and not a.is_dead():
-			a.receive({"damage": int(a.max_hp * 10), "crit": false, "blocked": false})
-	if is_instance_valid(_coil):
-		_coil.queue_free()
+	for m in _mires:
+		if is_instance_valid(m[0]):
+			m[0].queue_free()
+	_mires.clear()
+	for h in _flood:
+		if is_instance_valid(h):
+			h.queue_free()
+	_flood.clear()
+	if is_instance_valid(_body):
+		_body.sink()
+	get_tree().call_group("crown_chamber", "calm")
 	super._on_died()

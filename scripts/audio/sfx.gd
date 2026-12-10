@@ -21,7 +21,9 @@ const PRIORITY := {"step": 0, "whoosh": 1, "hit": 2, "blast": 2, "block": 2, "cr
 	# Emergence tells (GDD 17 D): something is about to come out of the world.
 	"burrow": 3, "rise": 3, "hatch": 3, "mimic": 2, "vent": 3,
 	# Field reactions (GDD 17 H): the flashfire's catch is a tell.
-	"flash": 3, "steam": 2}
+	"flash": 3, "steam": 2,
+	# The boss's roar, breach and crash (GDD 18) are tells and openings: always heard.
+	"lev": 4, "crystal": 4}
 const BUS := &"SFX"
 ## Sounds further than this from the camera aren't started (they'd be inaudible anyway).
 const HEAR := 60.0

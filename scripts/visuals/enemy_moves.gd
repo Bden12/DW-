@@ -318,7 +318,60 @@ const KEYS := {
 		[0.75, {"sq": -0.06, "head": 0.05, "arm": -0.3, "off": -0.3}, "io"],
 		[1.0, {}, "io"]],
 
-	# --- Spire Leviathan: the tail sweep is a whole-body heave from one side to the other.
+	# --- Spire Leviathan (GDD 18). The rig is a skull (Hips) and a jaw (Head): "head" opens the
+	# jaw (it also steadies against lean, so each key adds 0.55 × lean back). The body's height
+	# over the water is the brain's (SpireLeviathan._lift); these are the head's own motions.
+	"lev_rise": [
+		[0.0, {"rise": -0.6, "lean": -0.5, "head": -0.27, "sq": 0.1}, "io"],
+		[0.45, {"rise": 0.25, "lean": -0.35, "head": 0.31, "sq": 0.06}, "out"],
+		[1.0, {}, "io"]],
+	"lev_snap": [
+		[0.3, {"lean": -0.25, "lunge": -0.35, "head": 0.41, "sq": 0.05}, "io"],
+		[0.42, {"lean": 0.3, "lunge": 0.95, "head": 0.165, "sq": -0.05}, "out"],
+		[0.65, {"lean": 0.25, "lunge": 0.7, "head": 0.19}, "out"],
+		[1.0, {}, "io"]],
+	"lev_spit": [
+		[0.35, {"lean": -0.45, "rise": 0.3, "head": 0.15}, "io"],
+		[0.5, {"lean": 0.25, "lunge": 0.45, "head": 0.74, "sq": -0.06}, "out"],
+		[0.75, {"lean": 0.1, "head": 0.3}, "io"],
+		[1.0, {}, "io"]],
+	# Held: head thrown up, jaw open, drinking the storm (chain lightning, the grid).
+	"lev_call": [
+		[0.35, {"lean": -0.6, "rise": 0.35, "head": 0.12, "roll": 0.06}, "io"],
+		[1.0, {"lean": -0.65, "rise": 0.4, "head": 0.1, "roll": -0.06}, "io"]],
+	# Held: the lunge's tell. Drawn up and back, jaw wide.
+	"lev_rear": [
+		[0.35, {"lean": -0.5, "lunge": -0.8, "rise": 0.5, "head": 0.43, "sq": 0.06}, "io"],
+		[1.0, {"lean": -0.55, "lunge": -0.95, "rise": 0.55, "head": 0.42, "sq": 0.08}, "io"]],
+	"lev_lunge": [
+		[0.35, {"lean": 0.5, "lunge": 1.2, "head": 0.87, "sq": -0.1}, "in"],
+		[0.6, {"lean": 0.25, "lunge": 0.3, "head": 0.14, "sq": -0.25, "rise": -0.3}, "in"],
+		[1.0, {"lean": 0.1, "sq": -0.15, "rise": -0.25, "head": 0.05}, "out"]],
+	# Stranded on the stones: it writhes and gasps, low and heavy (the opening).
+	"lev_stranded": [
+		[0.08, {"rise": -0.3, "sq": -0.12, "roll": 0.25, "twist": 0.3, "head": 0.3}, "io"],
+		[0.28, {"rise": -0.32, "sq": -0.1, "roll": -0.2, "twist": -0.25, "head": 0.08}, "io"],
+		[0.48, {"rise": -0.3, "sq": -0.12, "roll": 0.22, "twist": 0.22, "head": 0.35}, "io"],
+		[0.68, {"rise": -0.32, "sq": -0.1, "roll": -0.18, "twist": -0.2, "head": 0.1}, "io"],
+		[0.88, {"rise": -0.28, "sq": -0.1, "roll": 0.12, "twist": 0.1, "head": 0.25}, "io"],
+		[1.0, {"rise": -0.2, "sq": -0.06}, "io"]],
+	# Toppled: rolled onto its side, jaw slack.
+	"lev_topple": [
+		[0.1, {"roll": 1.0, "rise": -0.45, "sq": -0.15, "head": 0.56, "lean": 0.2}, "in"],
+		[0.5, {"roll": 1.1, "rise": -0.45, "head": 0.36, "lean": 0.2}, "io"],
+		[0.85, {"roll": 0.9, "rise": -0.4, "head": 0.45, "lean": 0.15}, "io"],
+		[1.0, {}, "io"]],
+	"lev_retreat": [
+		[0.3, {"lean": -0.3, "twist": 0.3, "rise": 0.2, "head": -0.1}, "io"],
+		[1.0, {"lean": -0.4, "rise": 0.3, "lunge": -0.4, "head": -0.15}, "io"]],
+	"lev_dive": [
+		[0.4, {"lean": 0.9, "rise": 0.1, "head": 0.5}, "in"],
+		[1.0, {"lean": 1.2, "rise": -0.5, "head": 0.66}, "in"]],
+	"lev_roar": [
+		[0.15, {"lean": -0.7, "rise": 0.4, "head": 0.52, "sq": 0.1}, "out"],
+		[0.8, {"lean": -0.75, "rise": 0.45, "head": 0.5, "roll": 0.08}, "io"],
+		[1.0, {}, "io"]],
+	# The tide sweep: a whole-head heave from one side to the other.
 	"lev_sweep": [
 		[0.35, {"twist": -0.9, "lean": -0.2, "sq": -0.1, "head": -0.3, "roll": -0.15}, "io"],
 		[0.55, {"twist": 1.0, "lean": 0.25, "sq": 0.12, "head": 0.3, "roll": 0.2}, "out"],
@@ -328,11 +381,12 @@ const KEYS := {
 
 const CONTACT := {"gh_bite": 0.25, "gh_bite2": 0.22, "rc_stomp": 0.72, "gh_leap": 0.85, "rc_jab": 0.2, "mb_spit": 0.5, "mb_puff": 0.8,
 	"mb_plant": 0.6, "sw_spit": 0.45, "hx_bolt": 0.5, "hx_ward": 0.85, "lev_sweep": 0.55,
+	"lev_snap": 0.42, "lev_spit": 0.5, "lev_lunge": 0.6,
 	"wc_sweep": 0.3, "wc_sweep2": 0.3, "wc_thrust": 0.35, "wc_throw": 0.55,
 	"sm_bite": 0.25, "sm_snap": 0.45, "rl_lash": 0.7, "rl_throw": 0.55,
 	"bc_snip": 0.3, "bc_slam": 0.7, "gr_rake": 0.15, "tp_snap": 0.3, "tp_jet": 0.12, "tp_burst": 0.12}
 
-const HOLDS := ["gh_coil", "rc_lower", "rc_curl", "sw_rear", "mb_root", "hx_tether", "sg_shield", "sg_brace", "wc_ready", "wc_order", "wc_horn", "sm_gape", "bc_ready", "gr_rear", "tp_ready", "tp_aim"]
+const HOLDS := ["gh_coil", "rc_lower", "rc_curl", "sw_rear", "mb_root", "hx_tether", "sg_shield", "sg_brace", "wc_ready", "wc_order", "wc_horn", "sm_gape", "bc_ready", "gr_rear", "tp_ready", "tp_aim", "lev_call", "lev_rear"]
 
 ## Each kind's basic wind-up (held) and blow, and its ranged shot.
 const BASIC := {

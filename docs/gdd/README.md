@@ -25,6 +25,7 @@ All numbers in this doc are **starting values for tuning**. They live in data fi
 | 15 | [Title screen & main menu](15-title-screen.md) |
 | 16 | [In-game UI: HUD and menus](16-ui.md) |
 | 17 | [Phase 2: enemies that fight like a team](17-phase-2.md) (plan and build order, steps 33+) |
+| 18 | [Bosses: what makes them worth fighting](18-bosses.md) (research, rules for every boss, the Spire Leviathan rebuilt in step 44) |
 
 ## Glossary
 - **Tech**: a per-weapon-type mastery number from 0 to about 3000. Using a weapon type raises its tech.
