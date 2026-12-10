@@ -49,7 +49,7 @@ confirm how rooms feel with a balance pass. It needs the Spire entry save for th
   at once (`&` each, one `wait`), in the background, and wait for the job's own notice.
 - `python3 tools/balance_report.py run*.log` prints medians: time to kill, **hits to kill**
   (fewest and median, and the biggest single blow as a share of max HP), damage per room for the
-  bot, a dodger and a skilled player (dodges, guards, parries), would-be KOs and disks, levels,
+  bot, a dodger and a skilled player (dodges, guards, parries, avoids 85% of traps), trap damage per room, would-be KOs and disks, levels,
   loot, economy. The targets are for the **skilled** player; compare against GDD 09 (Balance
   model, Balance pass: targets and minimum hits).
 - A `--spire` balance pass judges **Normal** only. Its Hard run starts without the forge and

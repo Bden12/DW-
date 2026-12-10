@@ -349,14 +349,16 @@ reference for someone who ignores the shield. Alongside this: three melee attack
 
 - **Skilled player** (`balance_run.gd` "skilled"): steps out of 3/4 of the telegraphs; of the blows
   and shots it could guard, **parries 1/4** (nothing), **guards 1/2** (30%, or as it was if the
-  passive block already caught it) and **eats 1/4** in full; hazards and spells land as they are.
+  passive block already caught it) and **eats 1/4** in full; it steps out of **85% of floor-trap
+  hits** (traps sit still and keep a rhythm); spells and poison ticks land as they are.
   A guardable hit costs it about 40% of what it costs the dodger.
 - **Targets (skilled):** about **110% of max HP in Ambush C and 140% at the boss** (a disk or two
   each), other rooms 40–80%, 2–4 disks a run and no would-be KOs on Normal. Hard about twice that.
 - **Dodger (no guard or parry):** should be hard-pressed: all 4 disks gone by the boss and a would-be
   KO or two in the biggest fights is expected, not a bug.
-- `balance_report.py` prints the skilled figure next to the dodger's for every room, and KOs and
-  disks for all three (bot, dodger, skilled).
+- `balance_report.py` prints the skilled figure next to the dodger's for every room, trap damage
+  in its own column (all of it, as the bot took it), and KOs and disks for all three (bot, dodger,
+  skilled).
 - **First measurement** (3 full runs, medians, share of max HP; skilled / dodger):
 
   | | A | B | Side | C | Trial | Paths | Sluiceguard | Boss | Field | Hidden |

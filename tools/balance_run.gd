@@ -22,6 +22,8 @@ const DISK_AT := 0.35
 const DODGE_TAKEN := 0.25
 const PARRIED := 0.25
 const GUARDED := 0.5
+## Floor traps sit still and keep a rhythm, so the skilled player steps out of 85% of them.
+const TRAP_TAKEN := 0.15
 
 var _seen := {}            # enemy instance id -> record
 var _kills: Array = []     # finished records
@@ -228,16 +230,20 @@ func _on_hit_taken(_w, r: Dictionary) -> void:
 		h.plain += dmg / real_hp
 	var skill := _skilled_share(r, plain)
 	h.skilled = h.get("skilled", 0.0) + dmg / real_hp * skill
+	if r.get("hazard", false):
+		h.trap = h.get("trap", 0.0) + dmg / real_hp
 	_hits[area] = h
 	_sim_hit("bot", dmg / real_hp, area, real_hp)
 	_sim_hit("dodger", dmg / real_hp * (1.0 if plain else DODGE_TAKEN), area, real_hp)
 	_sim_hit("skilled", dmg / real_hp * skill, area, real_hp)
 
 
-## The share of a hit the skilled player still takes: telegraphs are mostly stepped out of;
+## The share of a hit the skilled player still takes: traps and telegraphs are mostly stepped out of;
 ## blows and shots are parried (nothing), guarded (a passive block already cut it, so the guard
-## adds nothing then) or eaten; anything else (hazards, spells) lands as it is.
+## adds nothing then) or eaten; anything else (spells, poison ticks) lands as it is.
 func _skilled_share(r: Dictionary, plain: bool) -> float:
+	if r.get("hazard", false):
+		return TRAP_TAKEN
 	if not plain:
 		return DODGE_TAKEN
 	if not r.get("guardable", false):

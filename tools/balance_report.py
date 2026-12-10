@@ -70,7 +70,7 @@ def main():
         xs = htk[key]
         print(f"  {key[0]:6} {key[1]:18} {key[2]:6} {med(xs):5.1f} [{min(xs)}]  biggest blow {med(top[key]) * 100:4.0f}%  ({len(xs)})")
 
-    print("\n== Damage taken per area, share of real max HP: median all (untelegraphed)")
+    print("\n== Damage taken per area, share of real max HP: median all (untelegraphed) [traps, all of it]")
     areas = sorted({a for r in runs for a in r["hits"]})
     for a in areas:
         al = [r["hits"].get(a, {}).get("all", 0.0) * 100 for r in runs]
@@ -79,7 +79,9 @@ def main():
                  for r in runs]
         sk = [r["hits"].get(a, {}).get("skilled", 0.0) * 100 for r in runs if "skilled" in r["hits"].get(a, {})]
         sks = f"skilled {med(sk):4.0f}%" if sk else "skilled    -"
-        print(f"  {a:16} {med(al):5.0f}% ({med(pl):4.0f}%)  dodger {med(dodge):4.0f}%  {sks}   runs {[round(x) for x in al]}")
+        tr = [r["hits"].get(a, {}).get("trap", 0.0) * 100 for r in runs if "skilled" in r["hits"].get(a, {})]
+        trs = f"[traps {med(tr):4.0f}%]" if tr else "[traps    -]"
+        print(f"  {a:16} {med(al):5.0f}% ({med(pl):4.0f}%) {trs}  dodger {med(dodge):4.0f}%  {sks}   runs {[round(x) for x in al]}")
 
     print("\n== Would-be knock-outs and disks per run (4 HP disks, drink below 35%)")
     for n in ("bot", "dodger", "skilled"):
