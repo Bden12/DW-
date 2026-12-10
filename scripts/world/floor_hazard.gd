@@ -1,16 +1,19 @@
 class_name FloorHazard
 extends Node3D
 ## Floor hazards (GDD 09): the floor itself fights you, so a corridor is never just a walk.
-##   SHOCK  - a charged floor panel (Thunder). Cycles dead → flickering amber warning → live.
+##   SHOCK  - a charged floor grating (Thunder). Cycles dead → red warning → live arcs.
 ##            Live panels zap anyone standing on them every TICK seconds. Neighbouring panels are
 ##            phase-shifted, so the charge rolls down a corridor in waves you time your run to.
 ##   GEYSER - a vent (Water). A red circle fills, then the vent erupts: damage, and you're thrown
 ##            clear of it. Step aside or wait it out.
 ##   MIRE   - sludge. Harmless, but you wade through it at about half speed - which matters when
 ##            an ambush drops in while you're standing in it.
-##   POISON - a spore trap (Dark; for swamp / toxic dungeons, GDD 14). A cracked plate: step on it
-##            and it hisses (a green circle) then bursts into a cloud. Anyone in the cloud is
+##   POISON - a spore trap (Dark; for swamp / toxic dungeons, GDD 14). A mound of puffball caps:
+##            step on it and it hisses (a red ring at the cloud's reach) then bursts into a cloud. Anyone in the cloud is
 ##            Poisoned - damage over time that keeps ticking after you leave. Then it re-arms.
+## Looks (GDD 14 "How hazards look and sound"): idle has no red; the warning is the hazard's own
+## outline in red; live is the element's motion. Visual animation runs in _process, apart from the
+## gameplay clock (advance), so it never changes what the hazard does.
 ## New dungeons pick their hazards from the themed catalogue in GDD 14.
 ## Hazards hit players only; damage is a share of max HP, cut by the matching elemental resistance
 ## (Spirit and Defense don't help - you can't out-tank the floor, only out-step it).
@@ -58,14 +61,31 @@ var overload: int = 0
 var hits: int = 0
 var _t: float = 0.0
 var _hit_cd: Dictionary = {}   # player instance id -> seconds until it can be zapped again
+## The hazard's floor surface (grating, vent pool, mire, the spore mound); none for a lone cloud.
 var _panel: MeshInstance3D
-var _mat: StandardMaterial3D
 var _warned: bool = false
 var _who = null
-var _arcs: Node3D
 var trap: Trap = Trap.ARMED
 var _trap_t: float = 0.0
-var _cloud: MeshInstance3D
+## The spore cloud (particles and its ground ring).
+var _cloud: Node3D
+# Looks (see _build_visual).
+var _vis_t := 0.0
+var _arcs: MeshInstance3D
+var _arc_t := 0.0
+var _sparks: GPUParticles3D
+var _spark_idle: GPUParticles3D
+var _spark_wait := 1.0
+var _ring: MeshInstance3D
+var _steam: GPUParticles3D
+var _spray: GPUParticles3D
+var _caps: MeshInstance3D
+var _caps_mat: StandardMaterial3D
+var _jets: GPUParticles3D
+var _spores: GPUParticles3D
+var _cloud_ring: MeshInstance3D
+var _ripples: Array = []          # Vector4(local x, local z, age, strength), newest last
+var _wade := {}                   # player instance id -> where its last ripple started
 ## A spore cloud with no plate (spore_cloud: a Mirebulb's death): bursts at once, frees itself after.
 var one_shot := false
 var cloud_radius := POISON_RADIUS
@@ -101,6 +121,10 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	advance(delta)
+
+
+func _process(delta: float) -> void:
+	_animate(delta)
 
 
 ## Moves the hazard's clock on and applies it to whoever is standing on it: the "players" group,
@@ -204,23 +228,6 @@ func _hit(p: PlayerController, share: float, element: Enums.Element) -> void:
 
 func _update_shock() -> void:
 	var ph := phase()
-	if _mat:
-		match ph:
-			Phase.OFF:
-				_mat.emission = Color(0.2, 0.3, 0.45)
-				_mat.emission_energy_multiplier = 0.15
-			Phase.WARN:
-				# Flickers faster as it gets closer to going live.
-				var on := fmod(_t * (8.0 + 10.0 * (_clock() - shock_off()) / SHOCK_WARN), 1.0) < 0.5
-				_mat.emission = Color(1.0, 0.7, 0.1)
-				_mat.emission_energy_multiplier = 0.6 if on else 0.1
-			Phase.LIVE:
-				_mat.emission = Color(1.0, 0.75, 0.05).lerp(Color(0.3, 0.75, 1.0), randf() * 0.4)
-				_mat.emission_energy_multiplier = 0.3 + randf() * 0.2
-	if _arcs:
-		_arcs.visible = ph == Phase.LIVE
-		if _arcs.visible:
-			_arcs.rotation.y = randf() * TAU
 	if ph != Phase.LIVE:
 		return
 	for p in _players_on():
@@ -242,10 +249,9 @@ func _update_geyser(before: float) -> void:
 		_erupt()
 
 
+## The warning: the vent's own red ring closing in from its reach (drawn by _animate).
 func _warn() -> void:
 	_warned = true
-	if is_inside_tree():
-		AttackTelegraph.circle(get_parent(), global_position, GEYSER_RADIUS, GEYSER_WARN)
 
 
 ## The burst: hurts and throws everyone in the circle away from the vent.
@@ -262,27 +268,52 @@ func _erupt() -> void:
 		_spout()
 
 
+## The burst's look: a white water column, spray thrown up, a splash ring rushing out to the reach.
 func _spout() -> void:
-	var m := MeshInstance3D.new()
+	if _spray:
+		_spray.restart()
+	var col := MeshInstance3D.new()
 	var cyl := CylinderMesh.new()
-	cyl.top_radius = 0.7
-	cyl.bottom_radius = GEYSER_RADIUS * 0.7
+	cyl.top_radius = 0.35
+	cyl.bottom_radius = 0.75
 	cyl.height = 1.0
-	m.mesh = cyl
+	cyl.radial_segments = 16
+	cyl.cap_top = false
+	cyl.cap_bottom = false
+	col.mesh = cyl
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.6, 0.85, 1.0, 0.75)
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = Color(1.0, 1.0, 1.0, 0.85)
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.emission_enabled = true
-	mat.emission = Color(0.4, 0.7, 1.0)
-	mat.emission_energy_multiplier = 0.6
-	m.material_override = mat
-	m.position = Vector3(0, 0.5, 0)
-	add_child(m)
-	var tw := m.create_tween()
-	tw.tween_property(m, "scale", Vector3(1, 5, 1), 0.18)
-	tw.parallel().tween_property(m, "position:y", 2.5, 0.18)
-	tw.tween_property(mat, "albedo_color:a", 0.0, 0.5)
-	tw.tween_callback(m.queue_free)
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	# Streaks running up the water, so it reads as water and not a beam of light.
+	var streaks := NoiseTexture2D.new()
+	streaks.seamless = true
+	streaks.width = 64
+	streaks.height = 64
+	streaks.noise = FastNoiseLite.new()
+	mat.albedo_texture = streaks
+	mat.uv1_scale = Vector3(3.0, 0.25, 1.0)
+	col.material_override = mat
+	col.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	col.position = Vector3(0, 0.5, 0)
+	add_child(col)
+	var tw := col.create_tween()
+	tw.tween_property(col, "scale", Vector3(1, 4.5, 1), 0.16).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(col, "position:y", 2.3, 0.16).set_ease(Tween.EASE_OUT)
+	tw.tween_property(col, "scale", Vector3(1.4, 2.0, 1.4), 0.5).set_ease(Tween.EASE_IN)
+	tw.parallel().tween_property(col, "position:y", 1.0, 0.5).set_ease(Tween.EASE_IN)
+	tw.parallel().tween_property(mat, "albedo_color:a", 0.0, 0.5)
+	tw.tween_callback(col.queue_free)
+	# The splash ring: a closing ring run backwards, from the vent out to the reach.
+	var ring := GroundFx.decal(GroundFx.Shape.CIRCLE, GroundFx.Mode.CLOSING, Vector2(GEYSER_RADIUS, GEYSER_RADIUS),
+			Color(0.9, 0.95, 1.0, 0.8), Color(0.9, 0.95, 1.0, 0.0), 0.18, 0.04)
+	GroundFx.set_param(ring, &"progress", 1.0)
+	add_child(ring)
+	var rt := ring.create_tween()
+	rt.tween_method(func(v: float): GroundFx.set_param(ring, &"progress", v), 1.0, 0.0, 0.3)
+	rt.tween_method(func(v: float): GroundFx.set_param(ring, &"fade", v), 1.0, 0.0, 0.35)
+	rt.tween_callback(ring.queue_free)
 
 
 # --- Poison (spore trap) -------------------------------------------------------------------
@@ -293,8 +324,6 @@ func _update_poison(delta: float) -> void:
 		Trap.ARMED:
 			if not _players_on().is_empty():
 				_set_trap(Trap.HISSING)
-				if is_inside_tree():
-					AttackTelegraph.circle(get_parent(), global_position, POISON_RADIUS, POISON_HISS)
 		Trap.HISSING:
 			if _trap_t >= POISON_HISS:
 				_set_trap(Trap.CLOUD)
@@ -330,106 +359,377 @@ func poison(p: PlayerController) -> void:
 func _set_trap(t: Trap) -> void:
 	trap = t
 	_trap_t = 0.0
-	if _cloud:
-		_cloud.visible = t == Trap.CLOUD
-	if _mat:
-		_mat.emission_energy_multiplier = 0.8 if t == Trap.HISSING else (0.05 if t == Trap.SPENT else 0.3)
+	if _jets and t == Trap.HISSING:
+		_jets.restart()
+	if _spores:
+		_spores.emitting = t == Trap.CLOUD
+	if _cloud_ring:
+		_cloud_ring.visible = t == Trap.CLOUD
 
 
 # --- Visuals ---------------------------------------------------------------------------------
+# GDD 14 "How hazards look and sound": idle has no red, only a small harmless tell; the warning
+# is the hazard's own outline in red, changing shape or blinking; live is the element's motion.
+
+const SURFACE := preload("res://scripts/visuals/shaders/hazard_surface.gdshader")
+const ARC_EVERY := 0.07   # live arcs are rebuilt this often
+const MIRE_RIPPLE_STEP := 0.55   # metres waded between ripples
+
 
 func _build_visual() -> void:
 	match kind:
 		Kind.SHOCK:
-			_panel = _slab(Vector3(size.x - 0.3, 0.06, size.y - 0.3), Color(0.1, 0.11, 0.14), 0.04)
-			_mat = _panel.material_override
-			_mat.emission_enabled = true
-			_mat.metallic = 0.6
-			# Copper rails along the edges, so the panel reads as a machine, not a puddle.
-			for s in [-1.0, 1.0]:
-				_slab(Vector3(size.x - 0.3, 0.1, 0.18), Color(0.7, 0.42, 0.2), 0.06, Vector3(0, 0, s * (size.y * 0.5 - 0.25)))
-			# Crackling arcs across the panel while it's live: thin bright bars, spun every frame.
-			_arcs = Node3D.new()
-			add_child(_arcs)
-			var am := StandardMaterial3D.new()
-			am.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-			am.albedo_color = Color(0.85, 0.95, 1.0)
-			for i in 3:
-				var bar := MeshInstance3D.new()
-				var bm := BoxMesh.new()
-				bm.size = Vector3(size.x * 0.7, 0.03, 0.07)
-				bar.mesh = bm
-				bar.material_override = am
-				bar.position = Vector3(0, 0.12, (i - 1) * size.y * 0.22)
-				bar.rotation.y = (i - 1) * 0.5
-				_arcs.add_child(bar)
-			_update_shock()
+			_build_shock()
 		Kind.GEYSER:
-			var ring := MeshInstance3D.new()
-			var cyl := CylinderMesh.new()
-			cyl.top_radius = 0.9
-			cyl.bottom_radius = 1.1
-			cyl.height = 0.3
-			ring.mesh = cyl
-			var rm := StandardMaterial3D.new()
-			rm.albedo_color = Color(0.3, 0.32, 0.36)
-			ring.material_override = rm
-			ring.position.y = 0.15
-			add_child(ring)
-			_slab(Vector3(1.2, 0.02, 1.2), Color(0.04, 0.1, 0.16), 0.31)
+			_build_geyser()
 		Kind.MIRE:
-			_panel = _slab(Vector3(size.x, 0.04, size.y), Color(0.2, 0.22, 0.1), 0.03)
-			_mat = _panel.material_override
-			_mat.roughness = 0.6
-			for i in 5:
-				var bub := MeshInstance3D.new()
-				var sph := SphereMesh.new()
-				sph.radius = 0.18
-				sph.height = 0.2
-				bub.mesh = sph
-				bub.material_override = _mat
-				bub.position = Vector3(randf_range(-0.4, 0.4) * size.x, 0.05, randf_range(-0.4, 0.4) * size.y)
-				add_child(bub)
+			_build_mire()
 		Kind.POISON:
-			# A cracked plate with a sickly glow, and the cloud (hidden until it bursts).
-			if not one_shot:
-				_panel = _slab(Vector3(size.x - 0.4, 0.08, size.y - 0.4), Color(0.25, 0.28, 0.2), 0.04)
-				_mat = _panel.material_override
-				_mat.emission_enabled = true
-				_mat.emission = Color(0.4, 0.9, 0.15)
-			# The cloud: a cluster of violet puffs (violet reads against the green floors).
-			_cloud = MeshInstance3D.new()
-			add_child(_cloud)
-			var cm := StandardMaterial3D.new()
-			cm.albedo_color = Color(0.62, 0.3, 0.85, 0.5)
-			cm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-			cm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-			for i in 7:
-				var puff := MeshInstance3D.new()
-				var sph := SphereMesh.new()
-				var r := cloud_radius * (0.55 if i == 0 else 0.4)
-				sph.radius = r
-				sph.height = r * 1.4
-				puff.mesh = sph
-				puff.material_override = cm
-				var ang := TAU * i / 6.0
-				puff.position = Vector3.ZERO if i == 0 else Vector3(cos(ang), 0, sin(ang)) * cloud_radius * 0.55
-				puff.position.y = 0.7 + 0.2 * (i % 2)
-				_cloud.add_child(puff)
-			_set_trap(Trap.CLOUD if one_shot else Trap.ARMED)
+			_build_spores()
+	_animate(0.0)
 
 
-func _slab(dims: Vector3, color: Color, y: float, off: Vector3 = Vector3.ZERO) -> MeshInstance3D:
+func _surface(look: int, half: Vector2, plane: Vector2, y: float) -> MeshInstance3D:
 	var m := MeshInstance3D.new()
-	var b := BoxMesh.new()
-	b.size = dims
-	m.mesh = b
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = color
+	var pm := PlaneMesh.new()
+	pm.size = plane
+	pm.subdivide_width = 0
+	m.mesh = pm
+	var mat := ShaderMaterial.new()
+	mat.shader = SURFACE
+	mat.set_shader_parameter("kind", look)
+	mat.set_shader_parameter("size", half)
 	m.material_override = mat
-	m.position = Vector3(off.x, y, off.z)
+	m.position.y = y
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(m)
 	return m
+
+
+func _set_surface(param: StringName, value: Variant) -> void:
+	if _panel:
+		(_panel.material_override as ShaderMaterial).set_shader_parameter(param, value)
+
+
+## Shock panel: a flush iron grating under a water film; arcs and sparks on top.
+func _build_shock() -> void:
+	var dims := size - Vector2(0.2, 0.2)
+	_panel = _surface(0, dims * 0.5, dims, 0.025)
+	_arcs = MeshInstance3D.new()
+	var am := StandardMaterial3D.new()
+	am.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	am.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	am.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	am.cull_mode = BaseMaterial3D.CULL_DISABLED
+	am.vertex_color_use_as_albedo = true
+	_arcs.material_override = am
+	_arcs.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_arcs.visible = false
+	add_child(_arcs)
+	_sparks = GroundFx.sparks(Vector3(dims.x * 0.4, 0.05, dims.y * 0.4), 10)
+	_sparks.emitting = false
+	_sparks.visible = false
+	_sparks.position.y = 0.1
+	add_child(_sparks)
+	_spark_idle = GroundFx.sparks(Vector3(0.05, 0.02, 0.05), 3)
+	_spark_idle.one_shot = true
+	_spark_idle.explosiveness = 1.0
+	_spark_idle.emitting = false
+	_spark_idle.visible = false
+	add_child(_spark_idle)
+	_spark_wait = randf_range(0.5, 2.5)
+
+
+## Live arcs: jagged storm-yellow ribbons between grating nodes, just above the water, renewed
+## every ARC_EVERY seconds. One mesh, a thin bright core in a soft wider halo.
+func _rebuild_arcs() -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var half := (size - Vector2(0.6, 0.6)) * 0.5
+	var nx := maxi(int(half.x / 0.5), 1)
+	var nz := maxi(int(half.y / 0.5), 1)
+	for i in 5:
+		var a := Vector3(randi_range(-nx, nx) * 0.5, 0, randi_range(-nz, nz) * 0.5)
+		var dir := Vector2.from_angle(randf() * TAU) * randf_range(1.2, 2.6)
+		var b := Vector3(clampf(a.x + dir.x, -half.x, half.x), 0, clampf(a.z + dir.y, -half.y, half.y))
+		_arc(st, a, b, 7)
+		if i < 2:   # a short fork off the middle
+			var mid := a.lerp(b, randf_range(0.35, 0.65))
+			var fork := Vector2.from_angle(randf() * TAU) * 0.7
+			_arc(st, mid, mid + Vector3(fork.x, 0, fork.y), 3)
+	_arcs.mesh = st.commit()
+
+
+func _arc(st: SurfaceTool, a: Vector3, b: Vector3, segments: int) -> void:
+	var flat := Vector3(b.x - a.x, 0, b.z - a.z)
+	var side := Vector3(-flat.z, 0, flat.x).normalized()
+	var pts: Array[Vector3] = []
+	for k in segments + 1:
+		var u := float(k) / segments
+		var jag := 0.0 if k == 0 or k == segments else randf_range(-0.22, 0.22)
+		pts.append(a.lerp(b, u) + side * jag + Vector3(0, 0.06 + 0.1 * sin(PI * u) + randf() * 0.04, 0))
+	for k in segments:
+		var p0 := pts[k]
+		var p1 := pts[k + 1]
+		var s := Vector3(-(p1.z - p0.z), 0, p1.x - p0.x).normalized()
+		for w in [[0.2, Color(GroundFx.STORM, 0.22)], [0.045, Color(1.0, 1.0, 0.85, 1.0)]]:
+			var hw: float = w[0] * 0.5
+			var c: Color = w[1]
+			for v in [p0 - s * hw, p0 + s * hw, p1 + s * hw, p0 - s * hw, p1 + s * hw, p1 - s * hw]:
+				st.set_color(c)
+				st.add_vertex(v)
+
+
+## Geyser vent: a wet stain marking its full reach, a stone collar round a dark pool, steam.
+func _build_geyser() -> void:
+	var stain := GroundFx.decal(GroundFx.Shape.CIRCLE, GroundFx.Mode.STAIN, Vector2(GEYSER_RADIUS, GEYSER_RADIUS),
+			Color.BLACK, Color(0.015, 0.03, 0.035, 0.5), 0.45, 0.012)
+	GroundFx.set_param(stain, &"noise_amount", 0.5)
+	GroundFx.set_param(stain, &"noise_scale", 2.5)
+	add_child(stain)
+	var collar := MeshInstance3D.new()
+	var tor := TorusMesh.new()
+	tor.inner_radius = 0.66
+	tor.outer_radius = 1.1
+	tor.rings = 20
+	tor.ring_segments = 8
+	collar.mesh = tor
+	var cm := StandardMaterial3D.new()
+	cm.albedo_color = Color(0.25, 0.26, 0.27)
+	cm.roughness = 0.92
+	collar.material_override = cm
+	collar.scale = Vector3(1, 0.42, 1)
+	collar.position.y = 0.04
+	add_child(collar)
+	_panel = _surface(1, Vector2(0.78, 0.78), Vector2(1.6, 1.6), 0.07)
+	_steam = GroundFx.steam(0.4, 4)
+	_steam.position.y = 0.2
+	add_child(_steam)
+	_spray = GroundFx.spray(0.8)
+	_spray.position.y = 0.2
+	add_child(_spray)
+	_ring = GroundFx.decal(GroundFx.Shape.CIRCLE, GroundFx.Mode.CLOSING, Vector2(GEYSER_RADIUS, GEYSER_RADIUS),
+			GroundFx.DANGER, Color(GroundFx.DANGER, 0.14), 0.1, 0.03)
+	_ring.visible = false
+	add_child(_ring)
+
+
+## Mire: glossy peat with an uneven, muddy lip, and a few reeds standing in it at the edge.
+func _build_mire() -> void:
+	var damp := GroundFx.decal(GroundFx.Shape.RECT, GroundFx.Mode.STAIN, size * 0.5 + Vector2(0.5, 0.5),
+			Color.BLACK, Color(0.04, 0.035, 0.02, 0.45), 0.7, 0.01)
+	GroundFx.set_param(damp, &"noise_amount", 0.8)
+	add_child(damp)
+	_panel = _surface(2, size * 0.5, size + Vector2(1.0, 1.0), 0.02)
+	var reeds := MeshInstance3D.new()
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(Vector2i(int(position.x), int(position.z)))
+	var half := size * 0.5
+	for i in int((size.x + size.y) * 1.6):
+		# A clump on the edge (pushed a little inward).
+		var side := rng.randi() % 4
+		var u := rng.randf_range(-1.0, 1.0)
+		var at := Vector3(half.x * u, 0, half.y * (1 if side == 0 else -1)) if side < 2 else Vector3(half.x * (1 if side == 2 else -1), 0, half.y * u)
+		at -= Vector3(signf(at.x) * rng.randf_range(0.1, 0.5) * float(side >= 2), 0, signf(at.z) * rng.randf_range(0.1, 0.5) * float(side < 2))
+		for k in 3:
+			var h := rng.randf_range(0.45, 0.9)
+			var lean := Vector3(rng.randf_range(-0.15, 0.15), 0, rng.randf_range(-0.15, 0.15))
+			var base := at + Vector3(rng.randf_range(-0.12, 0.12), 0, rng.randf_range(-0.12, 0.12))
+			var ang := rng.randf() * PI
+			var w := Vector3(cos(ang), 0, sin(ang)) * 0.03
+			st.set_color(Color(0.16, 0.19, 0.07))
+			st.add_vertex(base - w)
+			st.add_vertex(base + w)
+			st.set_color(Color(0.36, 0.38, 0.16))
+			st.add_vertex(base + lean + Vector3(0, h, 0))
+	st.generate_normals()
+	reeds.mesh = st.commit()
+	var rm := StandardMaterial3D.new()
+	rm.vertex_color_use_as_albedo = true
+	rm.cull_mode = BaseMaterial3D.CULL_DISABLED
+	rm.roughness = 0.85
+	reeds.material_override = rm
+	reeds.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF   # small foliage: no shadow
+	add_child(reeds)
+
+
+## Spore trap: a mossy mound of fat puffball caps (none for a lone cloud), and the cloud.
+func _build_spores() -> void:
+	if not one_shot:
+		_panel = MeshInstance3D.new()
+		var mound := SphereMesh.new()
+		mound.radius = 1.05
+		mound.height = 0.5
+		_panel.mesh = mound
+		var mm := StandardMaterial3D.new()
+		mm.albedo_color = Color(0.17, 0.2, 0.1)
+		mm.roughness = 1.0
+		_panel.material_override = mm
+		_panel.position.y = 0.02
+		add_child(_panel)
+		_caps = MeshInstance3D.new()
+		var st := SurfaceTool.new()
+		var caps := [[Vector3(0, 0.22, 0), 0.38], [Vector3(0.48, 0.14, 0.2), 0.27], [Vector3(-0.42, 0.13, 0.32), 0.3],
+				[Vector3(0.1, 0.12, -0.5), 0.26], [Vector3(-0.5, 0.08, -0.25), 0.2], [Vector3(0.55, 0.08, -0.32), 0.18]]
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for c in caps:
+			var sph := SphereMesh.new()
+			sph.radius = c[1]
+			sph.height = c[1] * 1.5
+			sph.radial_segments = 14
+			sph.rings = 7
+			st.append_from(sph, 0, Transform3D(Basis(), c[0]))
+		_caps.mesh = st.commit()   # one surface: one draw call
+		_caps_mat = StandardMaterial3D.new()
+		_caps_mat.albedo_color = Color(0.62, 0.53, 0.4)
+		_caps_mat.roughness = 0.7
+		_caps.material_override = _caps_mat
+		_caps.position.y = 0.12
+		add_child(_caps)
+		_jets = GroundFx.spore_jets(0.5)
+		_jets.position.y = 0.4
+		add_child(_jets)
+		_ring = GroundFx.decal(GroundFx.Shape.CIRCLE, GroundFx.Mode.CLOSING, Vector2(cloud_radius, cloud_radius),
+				GroundFx.DANGER, Color(GroundFx.DANGER, 0.12), 0.1, 0.03)
+		_ring.visible = false
+		add_child(_ring)
+	_cloud = Node3D.new()
+	add_child(_cloud)
+	_spores = GroundFx.spores(cloud_radius)
+	_spores.emitting = false
+	_cloud.add_child(_spores)
+	_cloud_ring = GroundFx.decal(GroundFx.Shape.CIRCLE, GroundFx.Mode.CRAWL, Vector2(cloud_radius, cloud_radius),
+			Color(GroundFx.SPORE, 0.5), Color(GroundFx.SPORE, 0.1), 0.07, 0.025)
+	GroundFx.set_param(_cloud_ring, &"noise_amount", 0.7)
+	_cloud_ring.visible = false
+	_cloud.add_child(_cloud_ring)
+	_set_trap(Trap.CLOUD if one_shot else Trap.ARMED)
+
+
+## Moves every look on: warnings blink and close, arcs jump, caps breathe, ripples spread.
+func _animate(delta: float) -> void:
+	_vis_t += delta
+	match kind:
+		Kind.SHOCK:
+			_animate_shock(delta)
+		Kind.GEYSER:
+			_animate_geyser()
+		Kind.MIRE:
+			_animate_mire(delta)
+		Kind.POISON:
+			_animate_spores()
+
+
+func _animate_shock(delta: float) -> void:
+	var ph := phase()
+	var c := _clock()
+	var warn := 0.0
+	var flick := 1.0
+	if ph == Phase.WARN:
+		warn = clampf((c - shock_off()) / SHOCK_WARN, 0.0, 1.0)
+		# Blinks faster as it gets closer to going live.
+		flick = 1.0 if fmod(_vis_t * (5.0 + 12.0 * warn), 1.0) < 0.55 else 0.2
+	var live := ph == Phase.LIVE
+	_set_surface(&"warn", 1.0 if live else warn)
+	_set_surface(&"flicker", flick)
+	_set_surface(&"live", 1.0 if live else 0.0)
+	if _arcs == null:
+		return
+	_arcs.visible = live
+	_sparks.visible = live
+	if _sparks.emitting != live:
+		_sparks.emitting = live
+	if live:
+		_arc_t -= delta
+		if _arc_t <= 0.0:
+			_arc_t = ARC_EVERY
+			_rebuild_arcs()
+	elif ph == Phase.OFF:
+		# Now and then a tiny harmless spark at one node: it says "electric" without saying "danger".
+		_spark_wait -= delta
+		if _spark_wait <= 0.0:
+			_spark_wait = randf_range(1.2, 3.2)
+			var half := size * 0.5 - Vector2(0.5, 0.5)
+			_spark_idle.position = Vector3(snappedf(randf_range(-half.x, half.x), 0.5), 0.08, snappedf(randf_range(-half.y, half.y), 0.5))
+			_spark_idle.visible = true
+			_spark_idle.restart()
+
+
+func _animate_geyser() -> void:
+	var c := _clock()
+	var warn_at := geyser_period() - GEYSER_WARN
+	var warn := clampf((c - warn_at) / GEYSER_WARN, 0.0, 1.0) if c >= warn_at else 0.0
+	if _ring:
+		_ring.visible = warn > 0.0
+		GroundFx.set_param(_ring, &"progress", warn)
+	_set_surface(&"warn", warn)
+	_set_surface(&"live", clampf(1.0 - c / 0.8, 0.0, 1.0))   # foam just after a burst
+	if _panel:
+		# The pool rises as it warns, drains after the burst.
+		_panel.position.y = 0.07 + 0.08 * warn + 0.1 * randf() * warn * warn
+	if _steam:
+		_steam.speed_scale = 1.0 + 2.0 * warn
+
+
+func _animate_mire(delta: float) -> void:
+	# Whoever wades through leaves ripples behind them.
+	if is_inside_tree():
+		for p in _players_on():
+			var at := _pos(p) - _pos(self)
+			var id: int = p.get_instance_id()
+			var last: Vector3 = _wade.get(id, Vector3.INF)
+			if last == Vector3.INF or at.distance_to(last) > MIRE_RIPPLE_STEP:
+				_wade[id] = at
+				ripple_at(_pos(p))
+	var packed := PackedVector4Array()
+	var keep: Array = []
+	for r in _ripples:
+		var v: Vector4 = r
+		v.z += delta
+		if v.z < 2.0:
+			keep.append(v)
+	_ripples = keep
+	for i in 4:
+		packed.append(_ripples[_ripples.size() - 1 - i] if i < _ripples.size() else Vector4.ZERO)
+	_set_surface(&"ripples", packed)
+
+
+## Starts a ripple in the mire at world point `at` (wading feet; the gallery view).
+func ripple_at(at: Vector3) -> void:
+	var me := _pos(self)
+	_ripples.append(Vector4(at.x - me.x, at.z - me.z, 0.0, 1.0))
+	if _ripples.size() > 4:
+		_ripples.pop_front()
+
+
+func _animate_spores() -> void:
+	if _caps == null:
+		return
+	var grey := Color(0.32, 0.31, 0.28)
+	var tan := Color(0.62, 0.53, 0.4)
+	match trap:
+		Trap.ARMED:
+			_caps.scale = Vector3.ONE * (1.0 + 0.045 * sin(_vis_t * 2.4))
+			_caps_mat.albedo_color = tan
+			_ring.visible = false
+		Trap.HISSING:
+			var k := clampf(_trap_t / POISON_HISS, 0.0, 1.0)
+			_caps.scale = Vector3(1.0 + 0.3 * k, 1.0 + 0.45 * k, 1.0 + 0.3 * k) + Vector3.ONE * 0.03 * sin(_vis_t * 60.0)
+			_caps_mat.albedo_color = tan.lerp(Color(0.75, 0.62, 0.45), k)
+			_ring.visible = true
+			GroundFx.set_param(_ring, &"progress", k)
+		Trap.CLOUD:
+			_caps.scale = Vector3(1.0, 0.5, 1.0)
+			_caps_mat.albedo_color = grey
+			_ring.visible = false
+		Trap.SPENT:
+			# Slowly filling again: how full the caps are shows how soon it re-arms.
+			var k := clampf(_trap_t / poison_rearm(), 0.0, 1.0)
+			_caps.scale = Vector3(1.0, lerpf(0.5, 1.0, k), 1.0)
+			_caps_mat.albedo_color = grey.lerp(tan, k)
+			_ring.visible = false
 
 
 ## Minimap shape kind for this hazard.

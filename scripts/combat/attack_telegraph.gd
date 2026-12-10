@@ -95,82 +95,23 @@ static func point_in_circle(p: Vector3, center: Vector3, r: float, margin: float
 
 
 func _ready() -> void:
-	if shape == Shape.CIRCLE:
-		add_child(_disc(radius, Color(color, 0.38), 0.0))
-		_fill = _disc(radius, Color(color.lightened(0.15), 0.75), 0.01)
-		_fill.scale = Vector3(0.01, 1, 0.01)
-	elif shape == Shape.LINE:
-		add_child(_strip(1.0, Color(color, 0.38), 0.0))
-		_fill = _strip(1.0, Color(color.lightened(0.15), 0.75), 0.01)
-		_fill.scale = Vector3(1, 1, 0.01)
-	else:
-		add_child(_wedge(Color(color, 0.38), 0.0))
-		_fill = _wedge(Color(color.lightened(0.15), 0.75), 0.01)
-		_fill.scale = Vector3(0.01, 1, 0.01)
+	# One flat shape (GroundFx): a faint base, a fill growing from the centre (a line: from its
+	# start) with a bright front, and a held rim. The hit lands when the fill touches the rim.
+	var fill := Color(color.lightened(0.1), 0.32)
+	match shape:
+		Shape.CIRCLE:
+			_fill = GroundFx.decal(GroundFx.Shape.CIRCLE, GroundFx.Mode.FILL, Vector2(radius, radius), color, fill, 0.1, 0.0)
+		Shape.LINE:
+			_fill = GroundFx.decal(GroundFx.Shape.LINE, GroundFx.Mode.FILL, Vector2(width * 0.5, length), color, fill, 0.1, 0.0)
+		_:
+			_fill = GroundFx.decal(GroundFx.Shape.WEDGE, GroundFx.Mode.FILL, Vector2(radius, radius), color, fill, 0.1, 0.0)
+			GroundFx.set_param(_fill, &"angle", deg_to_rad(angle_degrees) * 0.5)
 	add_child(_fill)
 
 
 func _process(delta: float) -> void:
 	_t += delta
-	var k := clampf(_t / duration, 0.01, 1.0)
-	_fill.scale = Vector3(1, 1, k) if shape == Shape.LINE else Vector3(k, 1, k)
+	GroundFx.set_param(_fill, &"progress", clampf(_t / duration, 0.0, 1.0))
 	if _t >= duration:
 		landed.emit(global_position, length if shape == Shape.LINE else radius)
 		queue_free()
-
-
-func _material(c: Color) -> StandardMaterial3D:
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = c
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	return mat
-
-
-func _disc(r: float, c: Color, y: float) -> MeshInstance3D:
-	var m := MeshInstance3D.new()
-	var cyl := CylinderMesh.new()
-	cyl.top_radius = r
-	cyl.bottom_radius = r
-	cyl.height = 0.02
-	m.mesh = cyl
-	m.material_override = _material(c)
-	m.position.y = y
-	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	return m
-
-
-## A flat pie slice (apex at the origin, opening toward local -Z).
-func _wedge(c: Color, y: float) -> MeshInstance3D:
-	var m := MeshInstance3D.new()
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var steps := 16
-	var half := deg_to_rad(angle_degrees) * 0.5
-	for i in steps:
-		var a0 := -half + 2.0 * half * i / steps
-		var a1 := -half + 2.0 * half * (i + 1) / steps
-		st.add_vertex(Vector3.ZERO)
-		st.add_vertex(Vector3(sin(a1), 0, -cos(a1)) * radius)
-		st.add_vertex(Vector3(sin(a0), 0, -cos(a0)) * radius)
-	m.mesh = st.commit()
-	var mat := _material(c)
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	m.material_override = mat
-	m.position.y = y
-	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	return m
-
-
-## A strip that grows from the start point (local -Z is forward).
-func _strip(_k: float, c: Color, y: float) -> MeshInstance3D:
-	var pivot := MeshInstance3D.new()   # scaled along Z from the start point
-	var inner := MeshInstance3D.new()
-	var box := BoxMesh.new()
-	box.size = Vector3(width, 0.02, length)
-	inner.mesh = box
-	inner.material_override = _material(c)
-	inner.position = Vector3(0, y, -length * 0.5)
-	inner.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	pivot.add_child(inner)
-	return pivot

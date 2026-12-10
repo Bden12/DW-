@@ -44,14 +44,12 @@ var phase: Phase = Phase.WARN
 var _t: float = 0.0
 ## "<Combatant instance id>:<status>" -> seconds until its next stack.
 var _next_stack := {}
+## The one flat shape (GroundFx): the red warning filling up, then the field itself.
 var _fill: MeshInstance3D
-var _warn_fill: MeshInstance3D
-var _rim: MeshInstance3D
 var _icon: Sprite3D
 ## What it lies on when that isn't flat: a field area's heightfield (height_at). In a dungeon the
 ## floor is flat and the circle is a plain disc.
 var _area: Node
-var _warn_k := -1.0
 
 
 ## Places a field at `at` (moved beside a same-kind field it would overlap). Returns null if a
@@ -139,17 +137,12 @@ func _ready() -> void:
 	_area = _find_area()
 	if _area:
 		global_position.y = _ground(global_position.x, global_position.z)
-	var buff := is_buff()
-	# The warning: a red circle that fills from the centre, as every enemy telegraph does.
-	add_child(_disc(radius, Color(RIM, 0.22), 0.0))
-	_warn_fill = _disc(radius, Color(RIM.lightened(0.15), 0.55), 0.008)
-	_set_warn(0.01)
-	add_child(_warn_fill)
-	# What it is once armed: dark (bad for you) or gold (good for them), always red-rimmed.
-	_fill = _disc(radius, Color(BUFF_FILL if buff else DEBUFF_FILL, 0.0), 0.012)
+	# The warning: a red circle filling from the centre, as every enemy telegraph does. Lifted
+	# onto the ground on uneven terrain (the shader reads the shape from the mesh's local XZ).
+	var mesh: Mesh = _ground_disc(radius, 0.01) if _area else null
+	_fill = GroundFx.decal(GroundFx.Shape.CIRCLE, GroundFx.Mode.FILL, Vector2(radius, radius),
+			RIM, Color(RIM.lightened(0.1), 0.3), 0.12, 0.0 if _area else 0.01, mesh)
 	add_child(_fill)
-	_rim = _ring(radius, 0.14, RIM)
-	add_child(_rim)
 	_icon = _make_icon()
 	add_child(_icon)
 
@@ -165,24 +158,21 @@ func advance(delta: float, targets: Variant = null) -> void:
 	match phase:
 		Phase.WARN:
 			var k := clampf(_t / warn, 0.01, 1.0)
-			_set_warn(k)
+			GroundFx.set_param(_fill, &"progress", k)
 			if _t >= warn:
 				phase = Phase.ACTIVE
 				_t = 0.0
-				_warn_fill.visible = false
-				_set_fill_alpha(0.78 if not is_buff() else 0.42)
+				_set_field_look()
 				Sfx.play("field_arm", global_position + Vector3(0, 0.3, 0), -5.0, 1.15 if is_buff() else 1.0)
 				armed.emit(self)
 		Phase.ACTIVE:
-			_pulse()
 			_affect(delta, targets)
 			GroupTactics.check_reactions(self)
 			if _t >= duration:
 				end()
 		Phase.FADE:
 			var k := clampf(1.0 - _t / FADE_TIME, 0.0, 1.0)
-			_set_fill_alpha((0.78 if not is_buff() else 0.42) * k)
-			(_rim.material_override as StandardMaterial3D).albedo_color.a = k
+			GroundFx.set_param(_fill, &"fade", k)
 			_icon.modulate.a = k
 			if _t >= FADE_TIME:
 				queue_free()
@@ -216,71 +206,14 @@ func _affect(delta: float, targets: Variant) -> void:
 			_next_stack[key] = due
 
 
-func _pulse() -> void:
-	var a := 0.75 + 0.25 * sin(_t * 5.0)
-	(_rim.material_override as StandardMaterial3D).albedo_color = Color(RIM, a)
-
-
-func _set_fill_alpha(a: float) -> void:
-	var m := _fill.material_override as StandardMaterial3D
-	m.albedo_color.a = a
-
-
-# --- Looks ------------------------------------------------------------------------------------
-
-func _material(c: Color) -> StandardMaterial3D:
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = c
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	return mat
-
-
-func _disc(r: float, c: Color, y: float) -> MeshInstance3D:
-	var m := MeshInstance3D.new()
-	if _area:
-		m.mesh = _ground_disc(r, y)
-	else:
-		var cyl := CylinderMesh.new()
-		cyl.top_radius = r
-		cyl.bottom_radius = r
-		cyl.height = 0.02
-		cyl.radial_segments = 48
-		m.mesh = cyl
-		m.position.y = y
-	m.material_override = _material(c)
-	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	return m
-
-
-## The warning filling from the centre: a scaled disc on flat floors; on uneven ground the disc
-## is rebuilt at the new size, so it keeps lying on the ground as it grows.
-func _set_warn(k: float) -> void:
-	if _area == null:
-		_warn_fill.scale = Vector3(k, 1, k)
-	elif absf(k - _warn_k) > 0.03 or k >= 1.0:
-		_warn_k = k
-		_warn_fill.mesh = _ground_disc(maxf(radius * k, 0.02), 0.008)
-
-
-## A flat ring at the edge (the red rim), following the ground on uneven terrain.
-func _ring(r: float, w: float, c: Color) -> MeshInstance3D:
-	var m := MeshInstance3D.new()
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var steps := 64
-	for i in steps:
-		var a0 := TAU * i / steps
-		var a1 := TAU * (i + 1) / steps
-		var o0 := Vector3(cos(a0), 0, sin(a0))
-		var o1 := Vector3(cos(a1), 0, sin(a1))
-		for v in [o0 * r, o1 * r, o1 * (r - w), o0 * r, o1 * (r - w), o0 * (r - w)]:
-			st.add_vertex(_on_ground(v, 0.02))
-	m.mesh = st.commit()
-	m.material_override = _material(c)
-	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	return m
+## Armed: dark and drifting (bad for you) or gold (good for them), always with a red rim whose
+## dashes crawl slowly round it.
+func _set_field_look() -> void:
+	var buff := is_buff()
+	GroundFx.set_param(_fill, &"mode", int(GroundFx.Mode.CRAWL))
+	GroundFx.set_param(_fill, &"fill_color", Color(BUFF_FILL if buff else DEBUFF_FILL, 0.42 if buff else 0.72))
+	GroundFx.set_param(_fill, &"noise_amount", 0.6)
+	GroundFx.set_param(_fill, &"noise_scale", 1.4)
 
 
 ## A disc as rings of triangles whose points sit `lift` above the ground under them.

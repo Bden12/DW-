@@ -403,7 +403,7 @@ func break_note() -> String:
 func _show_tell(k: float) -> void:
 	match style:
 		"drop", "rise":
-			_fill.scale = Vector3(maxf(k, 0.01), 1, maxf(k, 0.01))
+			GroundFx.set_param(_fill, &"progress", k)
 			if style == "rise":
 				for i in _bits.size():
 					var b := _bits[i]
@@ -412,7 +412,7 @@ func _show_tell(k: float) -> void:
 		"burrow":
 			var kc := clampf((_t - RIPPLE) / (tell_time() - RIPPLE), 0.0, 1.0)
 			_disc.visible = _t >= RIPPLE * 0.5
-			_fill.scale = Vector3(maxf(kc, 0.01), 1, maxf(kc, 0.01))
+			GroundFx.set_param(_fill, &"progress", kc)
 			for i in 5:
 				_bits[i].scale = Vector3(1, 1, maxf(kc, 0.01))
 			var travel := clampf(_t / (RIPPLE + 0.5), 0.0, 1.0)
@@ -551,11 +551,11 @@ func _fade_out() -> void:
 # --- Meshes -------------------------------------------------------------------------------------
 
 func _circle(r: float, color: Color) -> void:
-	_disc = _disc_mesh(r, Color(color, 0.38), 0.05, true)
+	# The shared ground look (GroundFx), in the spawn colour: fills to the rim as it comes.
+	_disc = GroundFx.decal(GroundFx.Shape.CIRCLE, GroundFx.Mode.FILL, Vector2(r, r), color,
+			Color(color.lightened(0.1), 0.32), 0.1, 0.05)
+	_fill = _disc
 	add_child(_disc)
-	_fill = _disc_mesh(r, Color(color.lightened(0.15), 0.75), 0.06, true)
-	_fill.scale = Vector3(0.01, 1, 0.01)
-	add_child(_fill)
 
 
 static func _disc_mesh(r: float, c: Color, y: float, see_through: bool) -> MeshInstance3D:
