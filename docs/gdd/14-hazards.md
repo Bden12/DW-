@@ -35,6 +35,42 @@ Most hazards are one of a few patterns with a theme painted on. New ones should 
 
 ![A spore trap's cloud, just after it burst](../screenshots/s12-poison.png)
 
+## How hazards look and sound (combat overhaul step E, design note)
+**What's wrong now.** The shock panel is a dark slab with copper rails and three white bars spun every frame: it reads as a conveyor, not a live floor, and its warning (amber) and live (amber/blue) colours break the palette (blue means safe). The geyser's stone collar (1.1 m) is smaller than its reach (1.8 m), so the reach only shows during the warning. The mire is a flat box with five spheres. The spore plate is a green-lit slab under violet balls. No hazard makes a sound.
+
+**Where the looks come from.**
+- *Shock panel:* an electrified grating, the way a third rail or a flooded deck plate is dangerous: a flush metal lattice under a film of water. Genre floor tiles that shock all read the same way: the tile's own pattern lights up, and live electricity is jagged arcs hugging the surface, not rotating objects.
+- *Geyser vent:* real geysers "preplay" before they blow: the pool surges and overflows, steam puffs, the ground rumbles. Their spray leaves a wet ring, which is a natural reach marker.
+- *Mire:* a bog: glossy dark peat water with scum, reeds and slow gas bubbles, a soft edge rather than a box. Stepping in throws up ripples and mud.
+- *Spore trap:* a puffball fungus bursts into a cloud when pressed. Genre gas clouds that read well are low, rolling and slightly opaque, with a visible edge on the ground.
+- *Reading at game-camera distance:* motion and value contrast carry further than detail or hue; lines thinner than about 0.15 m vanish; a warning should change shape or move, not only change colour; and big glowing red areas drown everything else (art README: no large red glow).
+
+**Three kinds of floor danger, told apart by shape.** Steps A–D added brighter swings, denser packs and on-death bursts, so the ground must stay calm until it matters.
+
+| What | Shape | Colour |
+|---|---|---|
+| An enemy's attack (`AttackTelegraph`) | a thin red rim with a red fill that grows from the centre to the rim; the hit lands when it touches | red |
+| A floor hazard's warning | the hazard's own outline: the panel's border and lattice, a closing ring at the vent's reach, a ring at the spore cloud's reach | red |
+| A field an enemy placed (`FieldEffect`) | red rim, dark fill with a slow pattern for its status, the status icon | red rim, dark fill |
+| Safe / friendly | | blue |
+
+Idle hazards carry **no red**: they are drawn in their theme's materials with a small harmless tell (a spark, steam, a breathing cap) that says what they are. Only thin lines carry emission above the glow threshold (1.4); fills stay below it.
+
+**Each hazard's states** (timings unchanged):
+
+| Hazard | Idle | Warning | Live |
+|---|---|---|---|
+| Shock panel | a flush iron grating under a thin water film; now and then a tiny storm-yellow spark at one node; a low hum | the border and the grid slots light red from the edges inward, flickering faster to the end; a rising crackle | jagged storm-yellow arcs (`#FFEB4D`, Thunder's glow) jump between grid nodes just above the water, renewed several times a second, with a few sparks; red border held; a snap as it goes live and a loud buzz while live |
+| Geyser vent | a cracked stone collar round a dark pool, slow steam wisps, a darker wet ring on the floor at its full 1.8 m reach | the pool bubbles and rises; a red ring at the reach closes inward over the 1.0 s; a rumble and gurgle | a white water column with spray, a splash ring rushing out to the reach; a roaring hiss; then the pool drains and steams |
+| Mire | glossy dark peat water with scum, a soft edge and reeds at the lip; slow bubbles | (not damaging, so no red) | ripples from your feet, mud flecks, squelching steps (`step_mire`) |
+| Spore trap | a mound of fat puffball caps that slowly breathe | the caps swell; a red ring snaps out at the cloud's 2.5 m reach; spore jets and a hiss | a low rolling violet cloud (soft billboards, about 1.2 m high) with a tinted ring on the ground at its edge; a soft whump; spent caps hang grey and slowly fill again as it re-arms |
+
+**Shared parts, so everything on the ground matches.** One ground shader (`ground_fx.gdshader`: circle, rectangle or line; rim, fill, progress, and a mode for "fill to the rim", "closing ring" or "crawling rim"; noise for the fill) draws telegraphs, field effects and hazard rings. One particle helper (sparks, steam, spray, spores) with small counts. The spore cloud, the Mirebulb's death puff and poison fields use the same cloud. A hazard costs at most 3 draw calls when idle.
+
+**Sounds** (`SfxSynth`, played from the state change, not a timer): `shock_hum` (idle, quiet, only near), `shock_crackle` (warning), `shock_zap` (going live), `geyser_rumble` (warning), `geyser_burst`, `spore_hiss` (warning), `spore_burst`, `step_mire`.
+
+**Gameplay check.** No change to timings, damage or resistances is needed. Two notes: the geyser's reach is only learnable during its warning (fixed by the wet ring, a visual change), and the spore trap's 0.6 s hiss is the shortest warning in the game: at 6 m/s you can step back off the plate's edge but not run out of the cloud from its middle. That's fair for a pressure trap only if the idle mound is clearly visible, which the new look is built for. If it still catches players in the swamp dungeon, lengthen the hiss to 0.8 s.
+
 ## Planned themed sets (for future dungeons)
 Each set is a signature hazard plus supporting ones. Items marked **(new status)** need a status effect that `Enums.Status` names but the game doesn't apply yet; build the status when the dungeon is built.
 
