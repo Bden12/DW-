@@ -262,7 +262,7 @@ The Spire is dressed rather than grey boxes, by `DungeonDressing` (`scripts/worl
 | KO | lose carried shards (as in camp), respawn after 2.5 s at the last shrine you rested at (unfinished rooms reset) or at camp (dungeon resets, run abandoned) |
 | Portal | opens 9 m south of the obelisk; it arms once nobody is standing in it. Stepping in picks up everything still lying in the Spire (so you can't lose the boss's drops by leaving early; the first clear's Prime drops only once); gear that doesn't fit a full bag is named in a message and left behind |
 
-Bot reference (smoke test, Lv ~9 with an Alpha axe, one Ember Bolt every 4 s): the Sluiceguard falls in about 13 s and the Leviathan in about 31 s (before step 44; see 18 for the rebuilt fight, which spends part of every loop under the water). A person moving and dodging telegraphs should take two to three times as long.
+Bot reference (smoke test, Lv ~9 with an Alpha axe, one Ember Bolt every 4 s): the Sluiceguard falls in about 13 s and the Leviathan in about 25 s (step 44: it topples twice and loses its crown; the bot is immortal and stands in telegraphs, so it never waits out a dive or a storm the way a person must). A person moving and dodging telegraphs should take two to three times as long.
 
 ### Balance pass (step 9)
 The smoke bot never dodges, so it measures the worst case. Medians of 12 runs, as a share of the bot's real max HP (in brackets: damage from untelegraphed hits, which you can't step out of):
