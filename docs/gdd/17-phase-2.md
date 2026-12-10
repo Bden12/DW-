@@ -277,7 +277,7 @@ warband`).*
 - **Where:** a warband (Warcaller, 2 Gristlehops, a Rustcarapace and a Stormwing) is the last field
   pack before the pass (`SaltmereFlats.WARBAND`) and Ambush C's first wave; every other field pack
   rolls a commander at `Tuning.COMMANDER_CHANCE` (18%). Ambush waves and events get commanders from
-  the encounter recipes (step 41).
+  the encounter recipes (built in step 41).
 - **Sounds:** `war_drum`, `war_horn`, `banner_plant`, `banner_break`, `flask_smash`; the drum and
   horn are tells and never crowded out (`Sfx.PRIORITY` `war` = 4).
 
@@ -613,6 +613,50 @@ Hard ≈ 11 (swarm 0.5, skirmisher 1, ranged or caster 1.5, brute or support 2, 
 
 Every region keeps a mix so no two fights in a row ask the same question.
 
+### As built (step 41)
+- **Recipes as data** (`Encounter`, `scripts/enemies/encounter.gd`): each recipe lists its waves
+  (AmbushRoom's entries: kind, count, spawn style, pinned spot, variant, affinity), a commander
+  (`never`, `always`, or `roll`: a Warcaller heads the first wave `Tuning.COMMANDER_CHANCE` of the
+  time), an optional forced colour (`"affinity": "pack"`: one roll for everyone), alternative
+  line-ups (`pools`) and the **extras** Hard adds. `Encounter.waves(id, rng, mode)` builds a fight;
+  `Encounter.pack` flattens one for a field pack (`FieldArea._pack_recipe`).
+- **Roles and budget:** every kind has a role (`Encounter.ROLES`) and the role a cost (swarm 0.5,
+  skirmisher and emerger 1, ranged, caster and mimic 1.5, brute and support 2, commander 3; Elite
+  ×3). Recipes are authored for Normal with every wave within 8 points (the warband is 8.5).
+  **Hard grows each wave by the budgets' ratio** (8 → 11, Very Hard 13; `Encounter.fill`): the next
+  extra in turn that still fits, until none does, so a small fight gets one more body and a big one
+  two; boss waves are left alone. This replaces the old "one extra per wave" on Hard in the Spire.
+- **The recipes:** warband, burrow ambush (three Siltmaws come up under you, then a Gristlehop
+  drops), swarm (five Gullrakes and a Hexlantern), kill zone (two Reedlashes and a Mirebulb with
+  mire on the track they cover), treasure trap (a Tidepot among urns; when it unfolds a Siltmaw
+  burrows up under you), colour pack (one of three line-ups, all in one affinity), and the smaller
+  field fights so the walk varies: skirmish, crossfire, guard, the Elite pack, the rockslide, the
+  trip zone's rising and the pass.
+- **Saltmere** (walked in order): skirmish in the first meadow → **kill zone** in the marsh (mire
+  patches on the track, `SaltmereFlats.KILL_ZONE_MIRE`) → crossfire on the south bank → guard (a
+  Brinecrab, a Gristlehop and a Stormwing) in the south pocket → **swarm** by the chasm bridge →
+  **warband** before the pass. Events: the burrow ambush is the recipe (two waves), the rockslide
+  and the pass roll commanders, and a sixth event kind, the **colour pack** ("A pack steeped in
+  Ember prowls here…"). 22 pack enemies plus the warband's Warcaller (was 18).
+- **Drowned Spire** (every wave within budget on Normal):
+
+| Room | Wave 1 | Wave 2 | Wave 3 |
+|---|---|---|---|
+| A | 2 Gristlehops, Mirebulb, a Siltmaw burrows up (4.5) | Brinecrab, 2 Gristlehops, Stormwing (5.5) | |
+| B | 4 Gullrakes, Hexlantern, Stormwing (5.5) | Rustcarapace, 2 Reedlashes rise, Mirebulb (6.5) + 2 Gristlehops from the vent | |
+| Side (D) | Gristlehop, Siltmaw, Hexlantern, Mirebulb (5.5) | Rustcarapace, 3 Gristlehops hatch (5) | |
+| C | Warband (8.5) | Brinecrab, Hexlantern, a Reedlash rises (5.5) | Elite Rustcarapace, 3 Gullrakes (7.5) |
+| Path 1 | Burrow ambush: 3 Siltmaws (3) | a Gristlehop drops (1) | |
+
+  Paths 2 and 3, the Sluiceguard, the boss and the trials are unchanged. A **Brinecrab Sentinel
+  guards the key door** from the hub side, claw up (`DrownedSpire.door_guard`); the dead end behind
+  the Sluiceguard is the **treasure trap** (`DrownedSpire.TRAPS`, `_spring_trap`). Hard's extras:
+  Hexlantern, Stormwing, Gullrake, Rustcarapace, Siltmaw, Mirebulb, each room starting further round.
+- **Bot:** the colour pack takes the traveller's event spot (the gift is a unit test); the field now
+  has 6 waves and 23+ pack enemies, the Spire 17 waves, every one of the 11 kinds is met, and the
+  dungeon phase checks the treasure trap sprang and the door guard fell.
+- Tests: `tests/unit/test_step41.gd`.
+
 ## Build order
 Each step is sized to one session and ends with the `verify-and-ship` skill. Steps continue the
 phase 1 numbering.
@@ -627,7 +671,7 @@ phase 1 numbering.
 | **38** ✓ | **Siltmaw** and **Reedlash** (burrow and rooted plant), built ([above](#as-built-step-38)) | Show off emergence | creature-model, enemy-kind |
 | **39** ✓ | **Brinecrab Sentinel** and **Gullrake** (guard brute and swarm), built ([above](#as-built-step-39)) | Fill the brute and swarm roles; swarms stress performance, so check the frame rate | creature-model, enemy-kind |
 | **40** ✓ | **Tidepot** (mimic), built ([above](#as-built-step-40)) | Small; rewards attention in secrets and branches | creature-model, enemy-kind, dungeon |
-| **41** | **Encounter recipes** (G) and a rebalance of Saltmere and the Spire with the full 11-kind cast; bot route and smoke run updated | Turns the parts into fights; ends region 1 | field-area, dungeon, verify-and-ship |
+| **41** ✓ | **Encounter recipes** (G), built ([above](#as-built-step-41)) and a rebalance of Saltmere and the Spire with the full 11-kind cast; bot route and smoke run updated | Turns the parts into fights; ends region 1 | field-area, dungeon, verify-and-ship |
 | **42+** | **Region 2**: swamp field area, swamp dungeon (spore traps, toxic pools, roots), its 9 new kinds and commander, mini-boss and boss | Uses every Phase 2 system; one kind or system per session | all |
 
 **Why this order:** foundations first (33), then the cheapest big win (34), then the feature that

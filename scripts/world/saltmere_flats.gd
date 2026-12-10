@@ -12,7 +12,7 @@ extends FieldArea
 ##   lake (a bloom) → north and east through a narrow pass where Stormwings drop off the cliffs →
 ##   the Spire's gate: two old towers, ruined columns and the waystone.
 ## Five event spots along the way roll something different each trip (a shard meteor, a lost
-## traveller, an Elite-led pack, a rockslide ambush, a burrow ambush; three of the five spots
+## traveller, an Elite-led pack, a rockslide ambush, a burrow ambush, a colour pack; three of the five spots
 ## each time). A trip zone on the lake path (z) is always there: step on it and Mirebulbs rise
 ## out of the mire while a Gristlehop burrows up (GDD 17 D).
 ## Packs and chests come back each time you set out from camp. The Spire is through the gate: a
@@ -70,23 +70,15 @@ const ORIGIN_COL := 22
 ## z = 12.5): the dungeon is a place of its own, not the far end of the field. The gate's door
 ## asks whether to go in, then takes you there (DungeonDoor).
 const TOP_Z := 315.0
-## Packs in reading order: the north bank's west and east halves (either side of the chasm
-## bridge), the river's south bank, the marsh, the south pocket, and the first meadow. The first
-## (the last you meet, before the pass to the gate) is a warband: a Warcaller leads it (GDD 17 G);
-## any of the others may roll a commander (Tuning.COMMANDER_CHANCE).
+## Packs in reading order, each an encounter recipe (Encounter.RECIPES, GDD 17 G): the north
+## bank's west and east halves (either side of the chasm bridge), the river's south bank, the
+## marsh, the south pocket, and the first meadow. Walked in order they go skirmish (the first
+## meadow) → kill zone (the marsh) → crossfire → guard → swarm (the bridge) → warband (the last,
+## before the pass), so no two in a row ask the same question.
 const WARBAND := 0
-const PACKS := [
-	["Gristlehop", "Gristlehop", "Rustcarapace", "Stormwing"],
-	["Gullrake", "Gullrake", "Gullrake", "Gullrake", "Gullrake"],   # a flock by the chasm bridge (step 39)
-	["Mirebulb", "Stormwing"],
-	["Reedlash", "Reedlash", "Mirebulb"],   # the marsh: rooted reeds lash at the crossing (step 38)
-	["Brinecrab Sentinel", "Gristlehop"],   # the south pocket's guard (step 39)
-	["Mirebulb", "Gristlehop"],
-]
-## The trip zone by the lake (z): what comes out of the ground when you step on it.
-const TRIP_WAVES := [[{"kind": "Mirebulb", "count": 2, "style": "rise"},
-	{"kind": "Gristlehop", "count": 1, "style": "burrow"}]]
-const PASS_AMBUSH := [[{"kind": "Stormwing", "count": 2}, {"kind": "Gristlehop", "count": 1}]]
+const PACKS := ["warband", "swarm", "crossfire", "kill_zone", "guard", "skirmish"]
+## The kill zone's mire: cells (column, row) of the marsh track the Reedlashes cover.
+const KILL_ZONE_MIRE := [Vector2i(9, 23), Vector2i(9, 24), Vector2i(9, 25), Vector2i(8, 23)]
 const SCOUT_LINES: Array[String] = [
 	"Scout Tamsin: The Drowned Spire's up north, but the valley winds: west, up past the marsh, east along the river, over the bridge and back. Follow the track.",
 	"Scout Tamsin: Chasms cut the valley in two places. The old trestle bridges still hold; don't go looking for another way down.",
@@ -110,6 +102,8 @@ const THEME := {
 	"cliff_tree_share": 0.32,
 }
 
+## The kill zone's mire patches (harmless, but you wade at half speed under the Reedlashes' lashes).
+var mire: Array[FloorHazard] = []
 ## The doorway between the gate's towers (the scene asks, then sends you into the Spire).
 var gate_door: DungeonDoor
 
@@ -137,7 +131,13 @@ static func make_layout() -> TileLayout:
 func _populate() -> void:
 	var packs := layout.find("p")
 	for i in packs.size():
-		_pack(layout.center_v(packs[i]), PACKS[i % PACKS.size()], "always" if i == WARBAND else "roll")
+		_pack_recipe(layout.center_v(packs[i]), PACKS[i % PACKS.size()])
+	for cell in KILL_ZONE_MIRE:
+		var h := FloorHazard.make(FloorHazard.Kind.MIRE, layout.center_v(cell), Vector2(4.6, 4.6), 0.0, mode)
+		h.position.y = height_at(h.position.x, h.position.z) - 0.02
+		add_child(h)
+		mire.append(h)
+		_map_rect(h.position, h.size, "mire")
 	for cell in layout.find("$"):
 		var c := _chest(layout.center_v(cell), "chest")
 		c.rotation.y = PI
@@ -145,10 +145,10 @@ func _populate() -> void:
 	var gs := layout.find("g")
 	for i in gs.size():
 		_bloom(layout.center_v(gs[i]), shards[i % shards.size()])
-	_trigger(&"pass", layout.find("a")[0], PASS_AMBUSH)
+	_trigger(&"pass", layout.find("a")[0], Encounter.waves("pass", rng, mode, affinity_weights))
 	var zs := layout.find("z")
 	for i in zs.size():
-		_trip(StringName("trip%d" % i), zs[i], TRIP_WAVES)
+		_trip(StringName("trip%d" % i), zs[i], Encounter.waves("rise", rng, mode, affinity_weights))
 	_npc(layout.center_v(layout.find("N")[0]) + Vector3(0.5, 0, 0), "Scout Tamsin", Color(0.62, 0.55, 0.4), SCOUT_LINES)
 	waystone = Waystone.new()
 	waystone.stone_id = WAYSTONE_ID
@@ -228,21 +228,6 @@ func _signpost() -> void:
 ## Where you stand on coming back out of the Spire: a step south of the gate's door.
 func return_point() -> Vector3:
 	return layout.center_v(layout.find("E")[0]) + Vector3(0, 0.1, 4.5)
-
-
-## The Elite event's pack (its leader is the Elite), the rockslide's waves and the burrow
-## ambush's: two Siltmaws (diggers by nature, step 38) and a Gristlehop come up under the track.
-func event_pack() -> Array:
-	return ["Rustcarapace", "Gristlehop", "Gristlehop"]
-
-
-func event_ambush() -> Array:
-	return [[{"kind": "Gristlehop", "count": 1}, {"kind": "Stormwing", "count": 1}],
-		[{"kind": "Gristlehop", "count": 2}]]
-
-
-func event_burrow() -> Array:
-	return [[{"kind": "Siltmaw", "count": 2, "style": "burrow"}, {"kind": "Gristlehop", "count": 1, "style": "burrow"}]]
 
 
 ## Where the bot (and a thorough player) goes, in order along the winding valley: the Scout,

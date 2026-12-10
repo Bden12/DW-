@@ -134,7 +134,9 @@ func test_hard_layout() -> void:
 	eq(hard.chests.filter(func(c): return c.loot_table == "hidden_chest").size(), 4)
 	var n_wave: Array = normal.rooms[0].waves[0]
 	var h_wave: Array = hard.rooms[0].waves[0]
-	eq(h_wave.size(), n_wave.size() + 1, "Hard adds one enemy to each wave")
+	# Step 41: Hard grows each wave by the budgets' ratio (Encounter.fill, 8 -> 11 points).
+	check(h_wave.size() > n_wave.size(), "Hard adds to each wave")
+	check(Encounter.wave_cost(h_wave) <= Encounter.wave_cost(n_wave) * 11.0 / 8.0 + 0.01, "within the Hard budget")
 	eq(hard.rooms[4].waves[0].size(), 1, "the boss wave is left alone")
 	var shown := func(): return hard.map_rects.filter(func(r): return not r.get("hidden", false)).size()
 	var before: int = shown.call()

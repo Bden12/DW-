@@ -15,6 +15,11 @@ Model to copy: `scripts/world/drowned_spire.gd`. Design: GDD 09 (Dungeon design,
    - Row 0 is far north (−Z). Set `ORIGIN_COL` and `BOTTOM_Z`.
    - The route is long paths opening into ambush rooms, with branches for chests, levers and a shortcut loop back, then a shrine before the boss.
 2. **Rooms.** `AmbushRoom`s seal until their waves are cleared (enemy kinds suit the theme and level band `ZONE_MIN..ZONE_MAX`). Then add path ambushes and patrols, a mini-boss that drops the key, and the boss arena with its own script.
+   - **Budget** (GDD 17 G, step 41): each wave costs at most 8 points on Normal (`Encounter.cost_of`:
+     swarm 0.5, skirmisher 1, ranged/caster/mimic 1.5, brute/support 2, commander 3, Elite ×3); use a
+     recipe where one fits (`Encounter.waves("burrow_ambush", …)`, the warband); Hard grows the waves
+     through `_hard_mix` → `Encounter.fill` with the dungeon's `HARD_EXTRAS`. Cast every regular kind
+     of the region somewhere; a commander guards nothing alone; a guard brute can stand on a door.
    - **Emergence** (GDD 17 D, step 36): give wave entries a `"style"` that fits the kind and the place
      (burrow, rise, swarm out of a vent at `"at"`, hatch from pods at `"at"`); give at least one room
      mid-fight `reinforcements` (timer or share beaten). Pods and vents go in corners, clear of

@@ -211,8 +211,9 @@ func _initialize() -> void:
 	SaveService.erase(SMOKE_SAVE)
 	arena = load("res://scenes/test_arena.tscn").instantiate()
 	arena.save_path = SMOKE_SAVE
-	# Every event spot gets an event, in a fixed order, so the bot meets all five kinds.
-	arena.forced_field_events = [&"meteor", &"elite", &"rockslide", &"traveler", &"burrow"]
+	# Every event spot gets an event, in a fixed order, so the bot meets every fighting kind (step
+	# 41: the colour pack takes the traveller's spot; the traveller's gift is a unit test).
+	arena.forced_field_events = [&"meteor", &"elite", &"rockslide", &"colour", &"burrow"]
 	root.add_child(arena)
 	# SMOKE_START=<phase> skips ahead (for debugging one phase).
 	if OS.get_environment("SMOKE_START") != "":
@@ -474,7 +475,7 @@ func _field_phase(player: PlayerController) -> void:
 						if not b.harvested_already:
 							player.global_position = b.global_position + Vector3(-1.4, 0.1, 0)
 							b.interact(player)
-					&"elite":
+					&"elite", &"colour":
 						for e in f.event_enemies:
 							if is_instance_valid(e) and not e.is_dead():
 								_fight(player, e)
@@ -1486,10 +1487,10 @@ func _report() -> void:
 		"first clear recorded": p.dungeon_records.has(DrownedSpire.ID) and run_record.get("first_clear", false),
 		"camp: a standalone hub; the Realm Portal lists regions (no dungeons)": camp_standalone and portal_menu_ok,
 		"region unloaded on the way home": dungeon_rebuilt,
-		"all 5 kinds + both bosses met": kinds_seen_ok(),
-		"16 waves fought in the Spire (11 room waves + 3 path ambushes + 2 trial waves)": waves_in_run - field_waves == 16,
-		"field: 5 waves (the pass, the rockslide's two, the burrow ambush, the trip zone)": field_waves == 5,
-		"field: all five events met (meteor, Elite pack, rockslide, burrow ambush, traveller's gift)": field_events_done,
+		"all 11 kinds + both bosses met": kinds_seen_ok(),
+		"17 waves fought in the Spire (11 room waves + 4 in the 3 path ambushes + 2 trial waves)": waves_in_run - field_waves == 17,
+		"field: 6 waves (the pass, the rockslide's two, the burrow ambush's two, the trip zone)": field_waves == 6,
+		"field: all five events met (meteor, Elite pack, rockslide, burrow ambush, colour pack)": field_events_done,
 		"field: the trip zone sprang (Mirebulbs rose, a Gristlehop burrowed) and was cleared": trip_sprung
 			and emergence_seen.has("field:rise") and emergence_seen.has("field:burrow"),
 		"spire: enemies burrowed, rose, hatched and came out of a vent": ["burrow", "rise", "hatch", "swarm"].all(
@@ -1499,7 +1500,7 @@ func _report() -> void:
 		"the Trial of Sparks prize opened": sparks_opened,
 		"map started mostly dark": map_at_start < 0.15,
 		"field: scout talked": scout_spoke,
-		"field: all 6 packs beaten (18 enemies + the warband's Warcaller, and any rolled commanders)": _field_packs_down == _field_packs_total and _field_packs_total >= 19,
+		"field: all 6 packs beaten (22 enemies + the warband's Warcaller, and any rolled commanders)": _field_packs_down == _field_packs_total and _field_packs_total >= 23,
 		"field: all 4 chests opened": field_chests == 4,
 		"field: 5 aether blooms harvested": blooms_harvested == 5 and bloom_shards >= 80,
 		"field: pass ambush dropped in": pass_ambush,
@@ -1519,6 +1520,8 @@ func _report() -> void:
 		"guaranteed elite had a trait": elite_with_traits,
 		"all 8 chests opened (5 + nook, Sparks prize, trial chest)": chests_opened == 8,
 		"urns smashed and both Tidepots beaten": arena.urns_smashed >= 10 and tidepots_beaten >= 2,
+		"treasure trap sprang its Siltmaw; the key door's Brinecrab beaten": is_instance_valid(_first_dungeon)
+			and _first_dungeon.trap_sprung >= 1 and (not is_instance_valid(_first_dungeon.door_guard) or _first_dungeon.door_guard.is_dead()),
 		"shrine set the checkpoint": shrine_checkpoint,
 		"second shrine moved the checkpoint": shrine2_checkpoint,
 		"floodgate lever raised the floodgate": floodgate_opened,
@@ -1611,16 +1614,16 @@ func _report() -> void:
 
 ## The checks a quick run (camp and field) can answer.
 const QUICK_CHECKS := ["shops sold armor, chip and disk", "armor + chip raised DEF and STR",
-	"bag, shop and keeper menus built", "field: 5 waves (the pass, the rockslide's two, the burrow ambush, the trip zone)",
-	"field: all five events met (meteor, Elite pack, rockslide, burrow ambush, traveller's gift)",
+	"bag, shop and keeper menus built", "field: 6 waves (the pass, the rockslide's two, the burrow ambush's two, the trip zone)",
+	"field: all five events met (meteor, Elite pack, rockslide, burrow ambush, colour pack)",
 	"field: the trip zone sprang (Mirebulbs rose, a Gristlehop burrowed) and was cleared", "field: scout talked",
-	"field: all 6 packs beaten (18 enemies + the warband's Warcaller, and any rolled commanders)", "field: all 4 chests opened",
+	"field: all 6 packs beaten (22 enemies + the warband's Warcaller, and any rolled commanders)", "field: all 4 chests opened",
 	"field: 5 aether blooms harvested", "field: pass ambush dropped in", "field: waystone attuned",
 	"field: map uncovered", "field: outdoor light, spire gloom", "enemies dealt damage"]
 
 
 func kinds_seen_ok() -> bool:
-	for k in ["Gristlehop", "Rustcarapace", "Mirebulb", "Stormwing", "Hexlantern", "Sluiceguard", "Spire Leviathan"]:
+	for k in Encounter.ROLES.keys() + ["Sluiceguard", "Spire Leviathan"]:
 		if not arena.kinds_seen.has(k):
 			return false
 	return true

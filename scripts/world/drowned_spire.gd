@@ -143,6 +143,12 @@ var chests: Array[Chest] = []
 ## frees itself once its Tidepot is out, so check is_instance_valid).
 var urns: Array[Urn] = []
 var mimics: Array[SpawnStyle] = []
+## Rooms whose Tidepot springs the Treasure trap recipe (step 41): the dead end behind the Sluiceguard.
+const TRAPS := ["d"]
+## Diggers the treasure trap has sent up.
+var trap_sprung := 0
+## The Brinecrab Sentinel on the key door (step 41).
+var door_guard: Enemy
 ## The hub shrine (first checkpoint); shrine2 waits before the boss.
 var shrine: Shrine
 var shrine2: Shrine
@@ -225,9 +231,12 @@ func _build() -> void:
 	for i in patrol_cells.size():
 		_patrol(PATROLS[i % PATROLS.size()], layout.center_v(patrol_cells[i]) + Vector3(0.6 * (i % 2), 0.1, 0))
 
+	# Step 41 (GDD 17 G): the rooms are cast from all eleven kinds, each wave within the budget
+	# (Encounter: Normal 8 points, grown for Hard by Encounter.fill).
+	# A: a Siltmaw comes up among the first wave; a Brinecrab anchors the second.
 	var a := _ambush("A", &"a", [
-		[{"kind": "Gristlehop", "count": 3}, {"kind": "Mirebulb", "count": 1}],
-		[{"kind": "Gristlehop", "count": 2}, {"kind": "Rustcarapace", "count": 1}, {"kind": "Stormwing", "count": 1}],
+		[{"kind": "Gristlehop", "count": 2}, {"kind": "Mirebulb", "count": 1}, {"kind": "Siltmaw", "count": 1, "style": "burrow"}],
+		[{"kind": "Brinecrab Sentinel", "count": 1}, {"kind": "Gristlehop", "count": 2}, {"kind": "Stormwing", "count": 1}],
 	])
 	# West: the chest room.
 	var chest_room := _plain("c")
@@ -239,14 +248,17 @@ func _build() -> void:
 	# East: Ambush B, the side ambush to its north, and the lever room past it.
 	# Step 36 (GDD 17 D): when half of B's second wave is down, a vent in its corner rattles
 	# and lets out two Gristlehops (mid-fight reinforcements).
+	# B: a Gullrake flock warded by a Hexlantern (the Swarm recipe, indoors), then Reedlashes
+	# sprout behind a Rustcarapace.
 	var b := _ambush("B", &"b", [
-		[{"kind": "Stormwing", "count": 2}, {"kind": "Gristlehop", "count": 2}, {"kind": "Hexlantern", "count": 1}],
-		[{"kind": "Rustcarapace", "count": 2}, {"kind": "Mirebulb", "count": 2}],
+		[{"kind": "Gullrake", "count": 4}, {"kind": "Hexlantern", "count": 1}, {"kind": "Stormwing", "count": 1}],
+		[{"kind": "Rustcarapace", "count": 1}, {"kind": "Reedlash", "count": 2, "style": "rise"}, {"kind": "Mirebulb", "count": 1}],
 	], "room", [{"wave": 1, "down": 0.5, "style": "swarm", "at": Vector3(6, 0, -6),
 		"entries": [{"kind": "Gristlehop", "count": 2}]}])
 	# The side room is a nest: pods in its corner pulse from the start and hatch its second wave.
 	var side := _ambush("D", &"side", [
-		[{"kind": "Gristlehop", "count": 2}, {"kind": "Hexlantern", "count": 1}, {"kind": "Mirebulb", "count": 1}],
+		[{"kind": "Gristlehop", "count": 1}, {"kind": "Siltmaw", "count": 1, "style": "burrow"},
+			{"kind": "Hexlantern", "count": 1}, {"kind": "Mirebulb", "count": 1}],
 		[{"kind": "Rustcarapace", "count": 1}, {"kind": "Gristlehop", "count": 3, "style": "hatch", "at": Vector3(5, 0, -5)}],
 	])
 	_chest(layout.room_center("D") + Vector3(-6, 0, -6), "chest")
@@ -276,24 +288,31 @@ func _build() -> void:
 	key_door.used.connect(func(_p): door_opened.emit())
 	# The path ambushes come out of the floor (GDD 17 D): Gristlehops burrow up (the first where
 	# you stand), Mirebulbs rise out of the flooded stone; Stormwings still drop in.
+	# Step 41: the first is the Burrow ambush recipe (three Siltmaws, then a Gristlehop drops).
 	var path_waves := [
-		[{"kind": "Gristlehop", "count": 2, "style": "burrow"}, {"kind": "Stormwing", "count": 1}],
+		Encounter.waves("burrow_ambush", rng, Enums.Mode.NORMAL),
 		[{"kind": "Mirebulb", "count": 1, "style": "rise"}, {"kind": "Gristlehop", "count": 1, "style": "burrow"},
 			{"kind": "Stormwing", "count": 1}],
 		[{"kind": "Rustcarapace", "count": 1, "style": "burrow"}, {"kind": "Mirebulb", "count": 2, "style": "rise"}],
 	]
 	for i in path_waves.size():
 		var cell: Vector2i = layout.find(str(i + 1))[0]
-		triggers.append(_trigger(StringName("path%d" % (i + 1)), cell, [path_waves[i]]))
+		var pw: Array = path_waves[i] if i == 0 else [path_waves[i]]
+		triggers.append(_trigger(StringName("path%d" % (i + 1)), cell, pw))
+	# A Brinecrab Sentinel guards the key door from the hub side, claw up (GDD 17 F: on doors).
+	door_guard = _patrol("Brinecrab Sentinel", layout.center_v(layout.find("K")[0]) + Vector3(0, 0.1, 4.0))
+	door_guard.rotation.y = PI   # facing the hub, the way you come
 
 	var c3 := _ambush("C", &"c", [
 		# Balance pass (step 9): trimmed from 15 to 12 enemies; it was the run's damage spike.
 		# Step 35: the first wave is a warband (GDD 17 G): a Warcaller leads it from the back.
-		[{"kind": "Warcaller", "count": 1, "variant": Enums.Variant.NORMAL}, {"kind": "Gristlehop", "count": 2},
-			{"kind": "Rustcarapace", "count": 1}, {"kind": "Stormwing", "count": 1}],
-		[{"kind": "Rustcarapace", "count": 1}, {"kind": "Hexlantern", "count": 1}, {"kind": "Mirebulb", "count": 1}],
+		# Step 41: the Warband recipe; then a Brinecrab holds the middle while Reedlashes lash from
+		# the pillars; last an Elite Rustcarapace with Gullrakes wheeling over it.
+		Encounter.RECIPES.warband.waves[0].duplicate(true),
+		[{"kind": "Brinecrab Sentinel", "count": 1}, {"kind": "Hexlantern", "count": 1},
+			{"kind": "Reedlash", "count": 1, "style": "rise"}],
 		[{"kind": "Rustcarapace", "count": 1, "variant": Enums.Variant.ELITE},
-			{"kind": "Stormwing", "count": 1}, {"kind": "Gristlehop", "count": 2}],
+			{"kind": "Gullrake", "count": 3}],
 	])
 	var cc := layout.room_center("C")
 	for off in [Vector3(-6, 1.5, 4), Vector3(6, 1.5, -4)]:
@@ -616,20 +635,18 @@ func _reveal_secret(mark: String) -> void:
 
 
 ## Hard and up mix one extra enemy into every wave (GDD 10: new enemy mixes).
-const HARD_EXTRAS := ["Hexlantern", "Stormwing", "Rustcarapace", "Mirebulb"]
+## What Hard adds to a wave, in turn, while it fits the budget (Encounter.fill, step 41).
+const HARD_EXTRAS := ["Hexlantern", "Stormwing", "Gullrake", "Rustcarapace", "Siltmaw", "Mirebulb"]
 
 
 func _hard_mix(waves: Array) -> Array:
 	if mode < Enums.Mode.HARD:
 		return waves
-	var out: Array = []
-	for w in waves:
-		var copy: Array = w.duplicate()
-		if not copy.any(func(e): return e.kind in ["Sluiceguard", "Spire Leviathan"]):   # a warband's extra joins its squad
-			copy.append({"kind": HARD_EXTRAS[_extra_index % HARD_EXTRAS.size()], "count": 1})
-			_extra_index += 1
-		out.append(copy)
-	return out
+	var extras: Array = []
+	for i in HARD_EXTRAS.size():   # each room starts further round the list
+		extras.append(HARD_EXTRAS[(i + _extra_index) % HARD_EXTRAS.size()])
+	_extra_index += 1
+	return Encounter.fill(waves, mode, extras)
 
 
 var _extra_index := 0
@@ -696,17 +713,37 @@ func _urns(room: String) -> void:
 		u.smashed.connect(func(x: Urn): treasure_dropped.emit(x.global_position, "urn"))
 		urns.append(u)
 	if MIMICS.has(room):
-		var m := SpawnStyle.lurk(self, "unfold", center + MIMICS[room], _tidepot_maker(), 1, &"", "urn")
+		var m := SpawnStyle.lurk(self, "unfold", center + MIMICS[room], _kind_maker("Tidepot"), 1, &"", "urn")
 		m.position = center + MIMICS[room]   # (the Spire may not be in the tree yet)
 		m.loot = func(at: Vector3): treasure_dropped.emit(at, "chest")
 		mimics.append(m)
+		if room in TRAPS:
+			# The Treasure trap recipe (GDD 17 G): when the Tidepot unfolds, what the recipe adds
+			# (a Siltmaw) comes up under whoever woke it.
+			m.emerged.connect(func(_e): _spring_trap(room), CONNECT_ONE_SHOT)
 
 
-func _tidepot_maker() -> Callable:
+## The treasure trap's diggers: the recipe's waves, burrowing up round the nearest player.
+func _spring_trap(room: String) -> void:
+	var at := layout.room_center(room)
+	var best := INF
+	for p in get_tree().get_nodes_in_group("players"):
+		if not p.is_dead() and p.global_position.distance_to(at) < best:
+			best = p.global_position.distance_to(at)
+			at = p.global_position
+	for entry in Encounter.waves("treasure_trap", rng, mode)[0]:
+		for i in int(entry.get("count", 1)):
+			var off := Vector3.ZERO if i == 0 else Vector3(cos(i * 2.1), 0, sin(i * 2.1)) * 3.0
+			SpawnStyle.start(self, entry.get("style", "burrow"), Vector3(at.x, 0, at.z) + off,
+				_kind_maker(entry.kind), 1, &"")
+			trap_sprung += 1
+
+
+func _kind_maker(kind: String) -> Callable:
 	return func(at: Vector3) -> Enemy:
 		var e := Enemy.new()
 		var v := VariantRoller.roll(rng, mode)
-		e.setup("Tidepot", Difficulty.enemy_level(ZONE_MIN, ZONE_MAX, 1, mode), v, 0, mode,
+		e.setup(kind, Difficulty.enemy_level(ZONE_MIN, ZONE_MAX, 1, mode), v, 0, mode,
 			Affinity.roll(rng, v, mode, Tuning.AFFINITY_WEIGHTS.saltmere))
 		add_child(e)
 		e.global_position = at
@@ -714,7 +751,7 @@ func _tidepot_maker() -> Callable:
 		return e
 
 
-func _patrol(kind: String, at: Vector3) -> void:
+func _patrol(kind: String, at: Vector3) -> Enemy:
 	var e := Enemy.new()
 	var v := VariantRoller.roll(rng, mode)
 	e.setup(kind, Difficulty.enemy_level(ZONE_MIN, ZONE_MAX, 1, mode), v, 0, mode,
@@ -723,6 +760,7 @@ func _patrol(kind: String, at: Vector3) -> void:
 	add_child(e)
 	e.global_position = at
 	enemy_spawned.emit.call_deferred(e)
+	return e
 
 
 func _obelisk(center: Vector3) -> void:

@@ -66,7 +66,8 @@ func test_field_contents() -> void:
 	var f := _field()
 	var commanders := f.pack_enemies.filter(func(e): return e.kind == "Warcaller").size()
 	check(commanders >= 1, "the warband's Warcaller (others roll one 18% of the time)")
-	eq(f.pack_enemies.size() - commanders, 18, "six packs: 4 + 5 (the Gullrake flock) + 2 + 3 + 2 + 2")
+	# Step 41: the packs are encounter recipes (warband, swarm, crossfire, kill zone, guard, skirmish).
+	eq(f.pack_enemies.size() - commanders, 22, "six packs: 4 + 6 (the flock and its Hexlantern) + 3 + 3 + 3 + 3")
 	for e in f.pack_enemies:
 		check(e.aggro_range > 0.0 and e.wander_radius > 0.0, "packs amble about until you come close")
 		check(e.level <= f.zone_max, "field enemies stay in the field's level band")

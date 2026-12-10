@@ -894,16 +894,22 @@ func _chest(at: Vector3, table: String) -> Chest:
 ## A pack of sentries round `at`. `commander`: "roll" (a Warcaller leads it COMMANDER_CHANCE of the
 ## time, GDD 17 C), "always" (a warband) or "never". The commander stands a few metres off its
 ## squad and musters it when it first looks round (Squad.muster).
-func _pack(at: Vector3, kinds: Array, commander: String = "roll") -> void:
+## `affinity` forces one colour on the whole pack (a colour pack); `variants` pins a member's
+## variant (-1 rolls it).
+func _pack(at: Vector3, kinds: Array, commander: String = "roll", affinity: int = -1,
+		variants: Array = []) -> Array[Enemy]:
 	var lead := commander == "always" or (commander == "roll" and rng.randf() < Tuning.COMMANDER_CHANCE)
 	var all: Array = kinds.duplicate()
 	if lead:
 		all.append("Warcaller")
+	var made: Array[Enemy] = []
 	for i in all.size():
 		var e := Enemy.new()
-		var v := VariantRoller.roll(rng, mode)
-		e.setup(all[i], Difficulty.enemy_level(zone_min, zone_max, 1, mode), v, 0, mode,
-			Affinity.roll(rng, v, mode, affinity_weights))
+		var v: int = variants[i] if i < variants.size() and variants[i] >= 0 else VariantRoller.roll(rng, mode)
+		if all[i] == "Warcaller":
+			v = Enums.Variant.NORMAL
+		e.setup(all[i], Difficulty.enemy_level(zone_min, zone_max, 1, mode) + (1 if v == Enums.Variant.ELITE else 0),
+			v, 0, mode, affinity if affinity >= 0 else Affinity.roll(rng, v, mode, affinity_weights))
 		e.make_sentry(3.0 if all[i] != "Warcaller" else 1.2)
 		if all[i] == "Warcaller":
 			var a := rng.randf() * TAU
@@ -920,7 +926,16 @@ func _pack(at: Vector3, kinds: Array, commander: String = "roll") -> void:
 				e.position = at + out * 1.6 + Vector3(0, 0.1, 0)
 		add_child(e)
 		pack_enemies.append(e)
+		made.append(e)
 		enemy_spawned.emit.call_deferred(e)
+	return made
+
+
+## A pack from an encounter recipe (Encounter.pack, GDD 17 G): its line-up, its commander (rolled
+## or always) and its forced colour. Returns the pack's enemies.
+func _pack_recipe(at: Vector3, recipe: String) -> Array[Enemy]:
+	var p := Encounter.pack(recipe, rng, mode, affinity_weights)
+	return _pack(at, p.kinds, "always" if p.commander else "never", p.affinity, p.variants)
 
 
 ## A drop-in ambush on the track (no walls): enemies leap down from the cliffs around you.
@@ -987,7 +1002,7 @@ func _npc(at: Vector3, who: String, color: Color, lines: Array[String]) -> Npc:
 
 ## Subclasses: the event kinds this field can roll, and the details of each (see _set_up_event).
 func event_kinds() -> Array:
-	return [&"meteor", &"traveler", &"elite", &"rockslide", &"burrow"]
+	return [&"meteor", &"traveler", &"elite", &"rockslide", &"burrow", &"colour"]
 
 
 ## Picks this trip's events: EVENTS_PER_TRIP of the 'e' spots, each a different kind.
@@ -1039,7 +1054,8 @@ func _set_up_event(ev: Dictionary) -> void:
 			n.used.connect(func(p): _gift(ev, p))
 			ev.text = "Someone is calling for help nearby."
 		&"elite":
-			var kinds: Array = event_pack()
+			var p := Encounter.pack(event_recipe(&"elite"), rng, mode, affinity_weights)
+			var kinds: Array = p.kinds
 			for i in kinds.size():
 				var e := Enemy.new()
 				var v := Enums.Variant.ELITE if i == 0 else VariantRoller.roll(rng, mode)
@@ -1052,34 +1068,38 @@ func _set_up_event(ev: Dictionary) -> void:
 				event_enemies.append(e)
 				enemy_spawned.emit.call_deferred(e)
 			ev.text = "An Elite %s leads a pack here. It hits hard and drops better loot." % kinds[0]
+		&"colour":
+			# A colour pack (GDD 17 G): every one of them steeped in the same affinity, so one
+			# resistance answers the lot (and one weakness is shared).
+			var made := _pack_recipe(at, event_recipe(&"colour"))
+			for e in made:
+				pack_enemies.erase(e)
+				e.make_sentry(2.5, 1.15)
+				event_enemies.append(e)
+			var k: int = made[0].affinity if not made.is_empty() else 0
+			ev["affinity"] = k
+			ev.text = "A pack steeped in %s prowls here, every one the same colour." % Affinity.name_of(k)
 		&"rockslide":
-			var r := _trigger(StringName("event_%d_%d" % [ev.cell.x, ev.cell.y]), ev.cell, event_ambush())
+			var r := _trigger(StringName("event_%d_%d" % [ev.cell.x, ev.cell.y]), ev.cell,
+				Encounter.waves(event_recipe(&"rockslide"), rng, mode, affinity_weights))
 			triggers.erase(r)
 			event_triggers.append(r)
 			ev["node"] = r
 			ev.text = "Rocks clatter down the slope... it's an ambush!"
 		&"burrow":
 			# A burrow ambush (GDD 17 D): step onto the spot and diggers come up under you.
-			var r := _trigger(StringName("event_%d_%d" % [ev.cell.x, ev.cell.y]), ev.cell, event_burrow())
+			var r := _trigger(StringName("event_%d_%d" % [ev.cell.x, ev.cell.y]), ev.cell,
+				Encounter.waves(event_recipe(&"burrow"), rng, mode, affinity_weights))
 			triggers.erase(r)
 			event_triggers.append(r)
 			ev["node"] = r
 			ev.text = "The ground trembles under the track... something is digging."
 
 
-## Subclasses: the Elite event's pack (the first is the Elite) and the rockslide's waves (in
-## AmbushRoom's format: a list of waves, each a list of {kind, count}).
-func event_pack() -> Array:
-	return ["Gristlehop", "Gristlehop"]
-
-
-func event_ambush() -> Array:
-	return [[{"kind": "Gristlehop", "count": 2}]]
-
-
-## The burrow ambush's waves (styled "burrow": the first comes up where you stand).
-func event_burrow() -> Array:
-	return [[{"kind": "Gristlehop", "count": 2, "style": "burrow"}]]
+## Subclasses: the encounter recipe (Encounter.RECIPES) each fighting event uses.
+func event_recipe(kind: StringName) -> String:
+	return {&"elite": "elite", &"rockslide": "rockslide", &"burrow": "burrow_ambush",
+		&"colour": "colour_pack"}[kind]
 
 
 ## The traveller's thanks: a couple of disks, once.

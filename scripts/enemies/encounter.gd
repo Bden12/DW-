@@ -1,0 +1,185 @@
+class_name Encounter
+extends RefCounted
+## Encounter recipes (GDD 17 G, step 41): fights authored as data, not code. A recipe names its
+## kinds (each has a role, and the role a cost), how they arrive (wave entries in AmbushRoom's
+## format: {kind, count, style, at, variant, affinity}), an optional commander, an optional forced
+## affinity, and extras that Hard adds while the budget allows.
+##
+## Budget: a recipe is authored for Normal, every wave at most BUDGET[Normal] (≈ 8) points. On Hard
+## and up each wave grows by the budgets' ratio (8 → 11): extras are added in turn while the wave
+## still fits, so a small fight stays small and a big one gets one or two more bodies.
+## Costs (GDD 17 G): swarm 0.5, skirmisher or emerger 1, ranged, caster or mimic 1.5, brute or
+## support 2, commander 3; an Elite counts three times.
+##
+## Recipes and where region 1 uses them (SaltmereFlats, DrownedSpire):
+##   warband        Warcaller + 2 Gristlehops + Rustcarapace + Stormwing  last field pack; Ambush C
+##   burrow_ambush  3 Siltmaws come up under you, then a Gristlehop drops   field event; Spire path 1
+##   swarm          a Gullrake flock and a Hexlantern warding it            the chasm bridge
+##   kill_zone      2 Reedlashes and a Mirebulb, mire round them            the marsh crossing
+##   treasure_trap  a Tidepot among real urns; a Siltmaw when it wakes      the Spire's dead end
+##   colour_pack    a whole pack in one affinity (one of three line-ups)    random field event
+## plus the smaller field fights (skirmish, crossfire, guard), the Elite event, the rockslide, the
+## lake's trip zone and the pass. "commander": "roll" puts a Warcaller at the head of the first
+## wave Tuning.COMMANDER_CHANCE of the time (ambush waves and events, GDD 17 C).
+
+const ROLES := {
+	"Gristlehop": "skirmisher", "Rustcarapace": "brute", "Mirebulb": "caster", "Stormwing": "ranged",
+	"Hexlantern": "support", "Warcaller": "commander", "Siltmaw": "emerger",
+	"Brinecrab Sentinel": "brute", "Gullrake": "swarm", "Tidepot": "mimic", "Reedlash": "ranged",
+}
+const COST := {
+	"swarm": 0.5, "skirmisher": 1.0, "emerger": 1.0, "ranged": 1.5, "caster": 1.5, "mimic": 1.5,
+	"brute": 2.0, "support": 2.0, "commander": 3.0,
+}
+const ELITE_MULT := 3.0
+## Points a wave may cost, by mode (Normal, Hard, Very Hard).
+const BUDGET := [8.0, 11.0, 13.0]
+
+const RECIPES := {
+	"warband": {"name": "Warband", "commander": "always",
+		"waves": [[{"kind": "Warcaller", "count": 1, "variant": Enums.Variant.NORMAL},
+			{"kind": "Gristlehop", "count": 2}, {"kind": "Rustcarapace", "count": 1},
+			{"kind": "Stormwing", "count": 1}]],
+		"extras": ["Gristlehop", "Mirebulb"]},
+	"burrow_ambush": {"name": "Burrow ambush", "commander": "never",
+		"waves": [[{"kind": "Siltmaw", "count": 3, "style": "burrow"}],
+			[{"kind": "Gristlehop", "count": 1}]],
+		"extras": ["Siltmaw", "Gristlehop"]},
+	"swarm": {"name": "Swarm", "commander": "never",
+		"waves": [[{"kind": "Gullrake", "count": 5}, {"kind": "Hexlantern", "count": 1}]],
+		"extras": ["Gullrake", "Gullrake", "Stormwing"]},
+	"kill_zone": {"name": "Kill zone", "commander": "never", "hazard": "mire",
+		"waves": [[{"kind": "Reedlash", "count": 2}, {"kind": "Mirebulb", "count": 1}]],
+		"extras": ["Mirebulb", "Reedlash"]},
+	"treasure_trap": {"name": "Treasure trap", "commander": "never", "mimic": "Tidepot",
+		"waves": [[{"kind": "Siltmaw", "count": 1, "style": "burrow"}]],
+		"extras": ["Siltmaw"]},
+	"colour_pack": {"name": "Colour pack", "commander": "never", "affinity": "pack",
+		"pools": [
+			[[{"kind": "Gristlehop", "count": 2}, {"kind": "Rustcarapace", "count": 1}, {"kind": "Mirebulb", "count": 1}]],
+			[[{"kind": "Siltmaw", "count": 1}, {"kind": "Gristlehop", "count": 1}, {"kind": "Stormwing", "count": 1},
+				{"kind": "Hexlantern", "count": 1}]],
+			[[{"kind": "Brinecrab Sentinel", "count": 1}, {"kind": "Stormwing", "count": 1}, {"kind": "Gristlehop", "count": 2}]],
+		],
+		"extras": ["Gristlehop", "Mirebulb"]},
+	# The smaller field fights, so no two in a row ask the same question.
+	"skirmish": {"name": "Skirmish", "commander": "roll",
+		"waves": [[{"kind": "Gristlehop", "count": 2}, {"kind": "Mirebulb", "count": 1}]],
+		"extras": ["Gristlehop"]},
+	"crossfire": {"name": "Crossfire", "commander": "roll",
+		"waves": [[{"kind": "Rustcarapace", "count": 1}, {"kind": "Stormwing", "count": 1}, {"kind": "Mirebulb", "count": 1}]],
+		"extras": ["Stormwing", "Gristlehop"]},
+	"guard": {"name": "Guard", "commander": "roll",
+		"waves": [[{"kind": "Brinecrab Sentinel", "count": 1}, {"kind": "Gristlehop", "count": 1},
+			{"kind": "Stormwing", "count": 1}]],
+		"extras": ["Gristlehop", "Stormwing"]},
+	"elite": {"name": "Elite pack", "commander": "never",
+		"waves": [[{"kind": "Rustcarapace", "count": 1, "variant": Enums.Variant.ELITE},
+			{"kind": "Gristlehop", "count": 2}]],
+		"extras": ["Gristlehop"]},
+	"rockslide": {"name": "Rockslide", "commander": "roll",
+		"waves": [[{"kind": "Gristlehop", "count": 1}, {"kind": "Stormwing", "count": 1}],
+			[{"kind": "Gristlehop", "count": 2}, {"kind": "Gullrake", "count": 2}]],
+		"extras": ["Gristlehop", "Stormwing"]},
+	"rise": {"name": "Rising", "commander": "never",
+		"waves": [[{"kind": "Mirebulb", "count": 2, "style": "rise"}, {"kind": "Gristlehop", "count": 1, "style": "burrow"}]],
+		"extras": ["Siltmaw"]},
+	"pass": {"name": "Pass ambush", "commander": "roll",
+		"waves": [[{"kind": "Stormwing", "count": 2}, {"kind": "Gristlehop", "count": 1}]],
+		"extras": ["Gristlehop", "Gullrake"]},
+}
+
+
+static func role(kind: String) -> String:
+	return ROLES.get(kind, "skirmisher")
+
+
+static func cost_of(kind: String, variant: int = Enums.Variant.NORMAL) -> float:
+	var c: float = COST[role(kind)]
+	return c * (ELITE_MULT if variant == Enums.Variant.ELITE else 1.0)
+
+
+static func wave_cost(wave: Array) -> float:
+	var total := 0.0
+	for entry in wave:
+		total += cost_of(entry.kind, entry.get("variant", Enums.Variant.NORMAL)) * int(entry.get("count", 1))
+	return total
+
+
+static func budget(mode: int) -> float:
+	return BUDGET[clampi(mode, 0, BUDGET.size() - 1)]
+
+
+## A recipe's waves for one fight: a deep copy, a line-up picked from its pools, a commander
+## rolled (or always there), its forced colour put on every entry, grown for Hard.
+static func waves(id: String, rng: RandomNumberGenerator, mode: int,
+		weights: Array = Tuning.AFFINITY_WEIGHTS.saltmere) -> Array:
+	var r: Dictionary = RECIPES[id]
+	var src: Array = r.waves if r.has("waves") else r.pools[rng.randi_range(0, r.pools.size() - 1)]
+	var out: Array = []
+	for w in src:
+		var copy: Array = []
+		for entry in w:
+			copy.append((entry as Dictionary).duplicate())
+		out.append(copy)
+	if r.get("commander", "never") == "roll" and rng.randf() < Tuning.COMMANDER_CHANCE:
+		out[0].push_front({"kind": "Warcaller", "count": 1, "variant": Enums.Variant.NORMAL})
+	out = fill(out, mode, r.get("extras", []))
+	if r.get("affinity", "") == "pack":
+		var k := Affinity.pick(rng, weights)
+		for w in out:
+			for entry in w:
+				entry["affinity"] = k
+	return out
+
+
+## Grows each wave for Hard and up: extras in turn while the wave stays within its own cost ×
+## the budgets' ratio. Boss and mini-boss waves (an entry pinned with "at" and a fixed variant)
+## are left alone.
+static func fill(src: Array, mode: int, extras: Array) -> Array:
+	if mode <= Enums.Mode.NORMAL or extras.is_empty():
+		return src
+	var ratio := budget(mode) / budget(Enums.Mode.NORMAL)
+	var out: Array = []
+	var next := 0
+	for w in src:
+		var copy: Array = (w as Array).duplicate()
+		if copy.any(func(e): return e.has("at") and e.get("variant", -1) == Enums.Variant.NORMAL):
+			out.append(copy)
+			continue
+		var target := wave_cost(copy) * ratio
+		var cost := wave_cost(copy)
+		var added := true
+		while added:   # the next extra in turn that still fits; stop when none does
+			added = false
+			for k in extras.size():
+				var kind: String = extras[(next + k) % extras.size()]
+				if cost + cost_of(kind) <= target + 0.01:
+					copy.append({"kind": kind, "count": 1})
+					cost += cost_of(kind)
+					next += k + 1
+					added = true
+					break
+		out.append(copy)
+	return out
+
+
+## A field pack's line-up: the first wave flattened to kind names (the commander, if any, is
+## left to FieldArea._pack, which stands it off the squad). Returns {kinds, commander, affinity,
+## variants}.
+static func pack(id: String, rng: RandomNumberGenerator, mode: int,
+		weights: Array = Tuning.AFFINITY_WEIGHTS.saltmere) -> Dictionary:
+	var w: Array = waves(id, rng, mode, weights)[0]
+	var kinds: Array = []
+	var variants: Array = []
+	var lead := false
+	var aff := -1
+	for entry in w:
+		if entry.kind == "Warcaller":
+			lead = true
+			continue
+		for _i in int(entry.get("count", 1)):
+			kinds.append(entry.kind)
+			variants.append(entry.get("variant", -1))
+		aff = entry.get("affinity", aff)
+	return {"kinds": kinds, "commander": lead, "affinity": aff, "variants": variants}
