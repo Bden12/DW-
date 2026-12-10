@@ -476,8 +476,9 @@ func _field_phase(player: PlayerController) -> void:
 							player.global_position = b.global_position + Vector3(-1.4, 0.1, 0)
 							b.interact(player)
 					&"elite", &"colour":
+						# Only this spot's pack (the Elite's and the colour pack's share the list).
 						for e in f.event_enemies:
-							if is_instance_valid(e) and not e.is_dead():
+							if is_instance_valid(e) and not e.is_dead() and _flat_dist(e.global_position, ev.at) < 20.0:
 								_fight(player, e)
 								return
 					&"rockslide", &"burrow":
