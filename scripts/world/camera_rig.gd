@@ -25,6 +25,9 @@ const SHAKE_ROLL := 0.035      # radians at full trauma
 const TRAUMA_DECAY := 1.7      # per second
 ## The player's Screen shake option (GameSettings): 1 full, 0.5 reduced, 0 off.
 static var shake_scale: float = 1.0
+## The player's Camera distance option (GameSettings): 11, 14 or 17 m. Room and boss framing
+## (`frame_room`) pull back from this, never closer than it.
+static var base_distance: float = 14.0
 
 
 func frame_room(center: Vector3, room_size: Vector2) -> void:
@@ -43,6 +46,9 @@ func clear_frame() -> void:
 
 func _ready() -> void:
 	add_to_group("camera_rig")
+	GameSettings.ensure_loaded()
+	GameSettings.apply_key("camera")
+	distance = base_distance
 	camera = Camera3D.new()
 	camera.fov = 45.0
 	_current_distance = distance

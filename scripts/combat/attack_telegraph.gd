@@ -22,6 +22,14 @@ var color: Color = DANGER
 var angle_degrees: float = 90.0
 var _t: float = 0.0
 var _fill: MeshInstance3D
+var _rim: MeshInstance3D
+## Readability (GDD 21 R2). Each telegraph's fill is drawn at its own height and draw order with
+## depth writing on, so where fills overlap only the first shows (one fill's strength, never a
+## solid red patch). Its rim and bright front are a second layer above all fills, so every one
+## keeps its own outline, and the rim flashes brighter for the last FLASH_TIME before it lands.
+const FLASH_TIME := 0.25
+const LAYERS := 64
+static var _serial := 0
 
 
 static func circle(parent: Node, center: Vector3, p_radius: float, p_duration: float,
@@ -67,6 +75,11 @@ static func cone(parent: Node, apex: Vector3, dir: Vector3, p_radius: float, p_a
 	return t
 
 
+## 0 until the last FLASH_TIME before landing, then rising to 1.
+static func flash_amount(remaining: float) -> float:
+	return clampf(1.0 - remaining / FLASH_TIME, 0.0, 1.0)
+
+
 static func point_in_cone(p: Vector3, apex: Vector3, dir: Vector3, r: float, angle_degrees: float,
 		margin: float = 0.0) -> bool:
 	var rel := Vector3(p.x - apex.x, 0, p.z - apex.z)
@@ -98,20 +111,37 @@ func _ready() -> void:
 	# One flat shape (GroundFx): a faint base, a fill growing from the centre (a line: from its
 	# start) with a bright front, and a held rim. The hit lands when the fill touches the rim.
 	var fill := Color(color.lightened(0.1), 0.32)
+	var gshape := GroundFx.Shape.CIRCLE
+	var size := Vector2(radius, radius)
 	match shape:
-		Shape.CIRCLE:
-			_fill = GroundFx.decal(GroundFx.Shape.CIRCLE, GroundFx.Mode.FILL, Vector2(radius, radius), color, fill, 0.1, 0.0)
 		Shape.LINE:
-			_fill = GroundFx.decal(GroundFx.Shape.LINE, GroundFx.Mode.FILL, Vector2(width * 0.5, length), color, fill, 0.1, 0.0)
-		_:
-			_fill = GroundFx.decal(GroundFx.Shape.WEDGE, GroundFx.Mode.FILL, Vector2(radius, radius), color, fill, 0.1, 0.0)
-			GroundFx.set_param(_fill, &"angle", deg_to_rad(angle_degrees) * 0.5)
-	add_child(_fill)
+			gshape = GroundFx.Shape.LINE
+			size = Vector2(width * 0.5, length)
+		Shape.CONE:
+			gshape = GroundFx.Shape.WEDGE
+	var k := _serial % LAYERS
+	_serial += 1
+	_fill = _layer(gshape, size, fill, 0, -k * 0.0002, k - LAYERS)
+	_fill.material_override.shader = GroundFx.fill_shader()
+	_rim = _layer(gshape, size, fill, 1, 0.02, 100)
+
+
+func _layer(gshape: GroundFx.Shape, size: Vector2, fill: Color, layer: int, lift: float, priority: int) -> MeshInstance3D:
+	var m := GroundFx.decal(gshape, GroundFx.Mode.FILL, size, color, fill, 0.1, lift)
+	GroundFx.set_param(m, &"layer", layer)
+	(m.material_override as ShaderMaterial).render_priority = priority
+	if shape == Shape.CONE:
+		GroundFx.set_param(m, &"angle", deg_to_rad(angle_degrees) * 0.5)
+	add_child(m)
+	return m
 
 
 func _process(delta: float) -> void:
 	_t += delta
-	GroundFx.set_param(_fill, &"progress", clampf(_t / duration, 0.0, 1.0))
+	var p := clampf(_t / duration, 0.0, 1.0)
+	GroundFx.set_param(_fill, &"progress", p)
+	GroundFx.set_param(_rim, &"progress", p)
+	GroundFx.set_param(_rim, &"flash", flash_amount(duration - _t))
 	if _t >= duration:
 		landed.emit(global_position, length if shape == Shape.LINE else radius)
 		queue_free()

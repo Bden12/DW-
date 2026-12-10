@@ -61,6 +61,27 @@ id (R1, C1 …) the roadmap refers to.
 - **One camera distance.** `CameraRig.distance` 14 m at 55°, no option. The trailer review asked
   for a closer camera for drama; fights in packs want the far one.
 
+### Built (step 48)
+R1–R4 are done, R5 is checked. Render: `docs/screenshots/s21-combat.png` (made with
+`DEMO_FX=1 tools/sh/render.sh screenshot_field combat out.png`).
+- **R1** `DamageNumbers` (`scripts/combat/damage_numbers.gd`): normal hits at size 34 (was 56) living
+  0.5 s; crits 84 with a pop-in and a burst sprite behind; blocks 30, grey-blue, with a shield glyph
+  (`UiIcon.shield_polygon`); damage to you drawn behind you, away from whoever hit you, higher up.
+  Hits on one target from one source within 0.5 s merge into one number that ticks up (`merge`).
+- **R2** `AttackTelegraph` draws two layers: the fill (own height and draw order, depth written, so
+  overlapping fills show once) and the rim plus bright front above them all. The rim brightens,
+  thickens and pulses in the last 0.25 s (`flash_amount`). Timing is untouched. Charge lanes
+  (Rustcarapace roll, pincer, jet) were already one line shape; no code draws a lane as circles
+  (the Mirebulb's trail is separate drops, each its own timed telegraph).
+- **R3** Options: Camera distance Near 11 / Normal 14 / Far 17 (`GameSettings` "camera";
+  `CameraRig.base_distance`). Room and boss framing still use `max(distance, room × 1.05)`.
+- **R4** Options: Damage numbers All / Crits and big hits (a crit, or ≥ 12% of max HP) / Off.
+- **R5** (read from the code, each telegraph's function against its `animate` call; no filmstrip
+  run). Every move with a ground telegraph has a wind-up pose except four whose body isn't there
+  to pose: the Volatile elite's death blast (`_volatile_blast`), the burrower's surfacing circle
+  (`_surface`, it travels underground), the Leviathan's breach ring (`_breach_tell`, submerged,
+  foam only) and the Flashfire reaction (`GroupTactics`, no body). Not fixed, as asked.
+
 ### Changes, ranked
 | id | Change | Why first |
 |---|---|---|
@@ -267,7 +288,7 @@ ones that run under everything.
 ## The order (roadmap Phase 1)
 Ranked across all areas by first-contact and cost. Each line is about one fresh session.
 
-1. **Combat readability**: R1, R2, R3, R4 (R5 as a check). Every fight; small and contained.
+1. **Combat readability** ✓ (step 48): R1, R2, R3, R4 (R5 as a check). Every fight; small and contained.
 2. **The camp, built**: C1, C2, C3, C4 (C5 once there is something to show; its hooks now).
 3. **Music and ambience**: M1, M2, M3, M4 (docs/audio first).
 4. **Environment kit**: E1, E2, E3, E4 (E5 with the story in Phase 3).

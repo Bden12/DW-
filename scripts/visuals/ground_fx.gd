@@ -13,6 +13,15 @@ const STORM := Color(1.0, 0.92, 0.3)    # Thunder's glow (art README §2)
 const SPORE := Color(0.62, 0.3, 0.85)   # Dark's violet, a little greyed
 
 static var _soft: GradientTexture2D
+static var _fill_shader: Shader
+
+
+## The same shader with depth writing on: the fill layer of an attack telegraph (see `layer`).
+static func fill_shader() -> Shader:
+	if _fill_shader == null:
+		_fill_shader = Shader.new()
+		_fill_shader.code = SHADER.code.replace("depth_draw_never", "depth_draw_always")
+	return _fill_shader
 
 
 ## A flat shape lying at local y = `lift`. `size`: circle/wedge (radius, -), rect (half x, half z),

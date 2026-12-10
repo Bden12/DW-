@@ -90,21 +90,12 @@ func receive(result: Dictionary, _from: Node = null) -> void:
 	result = result.duplicate()
 	result.damage = roundi(dmg)
 	hp = maxf(hp - result.damage, 0.0)
-	var txt := str(result.damage)
 	if absorbed and result.damage == 0:
-		txt = "Warded"
-	var col := Color(1, 1, 1)
-	if result.get("dot", false):
-		col = Color(1.0, 0.55, 0.2)
-	elif result.get("blocked", false):
-		txt = "Block " + txt
-		col = Color(0.6, 0.8, 1.0)
-	elif result.get("crit", false):
-		txt += "!"
-		col = Color(1.0, 0.85, 0.2)
-	if team == 0 and not result.get("heal", false):
-		col = Color(1.0, 0.4, 0.4)
-	popup_text(txt, col)
+		popup_text("Warded", Color(1, 1, 1))
+	elif not result.get("heal", false):
+		DamageNumbers.show(self, result, _from)
+	else:
+		popup_text(str(result.damage), Color(1, 1, 1))
 	if not result.get("dot", false) and is_inside_tree():
 		_hit_sound(result)
 	_flash_timer = 0.08

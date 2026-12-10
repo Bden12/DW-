@@ -293,6 +293,8 @@ func _combat(player: PlayerController, f: SaltmereFlats) -> bool:
 			player.equip_weapon(GearItem.of_weapon(SliceContent.weapon(OS.get_environment("WEAPON"))))
 			player.weapon_hit.connect(func(_t, _r, _g): if _shot_at < 0: _shot_at = frames + 2)
 	e.hp = e.max_hp
+	if frames == 40 and OS.get_environment("DEMO_FX") != "":
+		_demo_fx(player, e)
 	# Guns and launchers stand off; melee is toe to toe.
 	var off := Vector3(1.7, 0, -0.3) * (3.5 if player.weapon.ranged else 1.0)
 	e.global_position = player.global_position + off
@@ -305,7 +307,9 @@ func _combat(player: PlayerController, f: SaltmereFlats) -> bool:
 		return true
 	if Engine.time_scale < 0.5:
 		_hits += 1
-		if _hits == 1:
+		if _hits == 1 and OS.get_environment("DEMO_FX") != "":
+			_demo_numbers(player, e)
+		elif _hits == 1 or _hits > 1 and OS.get_environment("DEMO_FX") != "" and _hits == 4:
 			root.get_viewport().get_texture().get_image().save_png(out_path)
 			Engine.time_scale = 1.0
 			return true
@@ -313,6 +317,26 @@ func _combat(player: PlayerController, f: SaltmereFlats) -> bool:
 
 
 var _parry_frames := 0
+
+
+## DEMO_FX=1: the readability set (GDD 21): three overlapping telegraphs and a charge lane about
+## to land, and one of each kind of damage number, so the render shows the hierarchy.
+func _demo_numbers(player: PlayerController, e: Combatant) -> void:
+	var r := {"damage": 41, "crit": true}
+	DamageNumbers.show(e, r, player)
+	DamageNumbers.show(e, {"damage": 12, "blocked": true}, player)
+	DamageNumbers.show(e, {"damage": 9}, player)
+	DamageNumbers.show(e, {"damage": 7}, player)
+	DamageNumbers.show(player, {"damage": 18}, e)
+
+
+func _demo_fx(player: PlayerController, e: Combatant) -> void:
+	var at := player.global_position
+	var par := e.get_parent()
+	for d in [Vector3(-1.2, 0, 0.4), Vector3(0.6, 0, -0.3), Vector3(2.2, 0, 0.5)]:
+		AttackTelegraph.circle(par, at + d, 2.2, 4.0)
+	AttackTelegraph.line(par, at + Vector3(-5, 0, 2.2), Vector3(1, 0, -0.2), 9.0, 1.6, 4.0)
+	AttackTelegraph.circle(par, at + Vector3(0.4, 0, -2.4), 1.8, 0.4)   # about to land: rim flashing
 
 ## The shield up in front of a Gristlehop; for "parry", raised just as its bite comes and saved
 ## during the parry's hitstop.

@@ -481,6 +481,12 @@ func _options_page() -> Array:
 		{"text": "Screen shake", "kind": "choice", "desc": "How hard the camera shakes when big blows land.",
 			"get": func(): return GameSettings.SHAKE_NAMES[GameSettings.shake_index()],
 			"step": func(d): GameSettings.step_shake(d)},
+		{"text": "Damage numbers", "kind": "choice", "desc": "Show every number, only crits and big hits, or none.",
+			"get": func(): return GameSettings.NUMBERS_NAMES[int(GameSettings.get_value("numbers"))],
+			"step": func(d): GameSettings.step_choice("numbers", d)},
+		{"text": "Camera distance", "kind": "choice", "desc": "Near for drama (11 m), Far to see more of a fight (17 m).",
+			"get": func(): return GameSettings.CAMERA_NAMES[int(GameSettings.get_value("camera"))],
+			"step": func(d): GameSettings.step_choice("camera", d)},
 		{"text": "Back", "desc": "Your options are saved.", "action": func(): _back()},
 	]
 

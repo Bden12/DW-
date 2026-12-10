@@ -12,9 +12,14 @@ const DEFAULTS := {
 	"fullscreen": false,
 	"vsync": true,
 	"shake": 1.0,        # camera shake: 1 full, 0.5 reduced, 0 off
+	"numbers": 0,        # damage numbers: 0 all, 1 crits and big hits, 2 off (DamageNumbers.Mode)
+	"camera": 1,         # camera distance: 0 near, 1 normal, 2 far (CAMERA_METERS)
 }
 const SHAKE_STEPS := [1.0, 0.5, 0.0]
 const SHAKE_NAMES := ["Full", "Reduced", "Off"]
+const NUMBERS_NAMES := ["All", "Crits and big hits", "Off"]
+const CAMERA_METERS := [11.0, 14.0, 17.0]
+const CAMERA_NAMES := ["Near", "Normal", "Far"]
 const VOLUME_STEP := 0.1
 
 ## Where they're kept (tests point this at a scratch file).
@@ -77,9 +82,20 @@ static func shake_index() -> int:
 	return best
 
 
+## Cycles a three-way choice (numbers, camera) by one step (dir = ±1), wrapping.
+static func step_choice(key: String, dir: int) -> void:
+	set_value(key, posmod(int(get_value(key)) + dir, 3))
+
+
+static func camera_distance() -> float:
+	return CAMERA_METERS[int(get_value("camera"))]
+
+
 static func _clean(key: String, v: Variant) -> Variant:
 	if DEFAULTS[key] is bool:
 		return bool(v)
+	if DEFAULTS[key] is int:
+		return clampi(int(v), 0, 2)
 	return clampf(float(v), 0.0, 1.0)
 
 
@@ -100,6 +116,8 @@ static func apply_key(key: String) -> void:
 			_set_bus(Sfx.BUS, values.effects)
 		"shake":
 			CameraRig.shake_scale = values.shake
+		"camera":
+			CameraRig.base_distance = camera_distance()
 		"fullscreen", "vsync":
 			if DisplayServer.get_name() == "headless":
 				return

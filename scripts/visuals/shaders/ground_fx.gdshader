@@ -23,6 +23,12 @@ uniform float fade = 1.0;
 uniform float noise_amount = 0.0;
 uniform float noise_scale = 1.2;
 uniform float speed = 1.0;
+// Telegraph layers (AttackTelegraph): -1 draws everything; 0 only the fill (the copy that writes
+// depth, so overlapping fills show once at one fill's strength); 1 only the bright front and the
+// rim (above the fills, so every telegraph keeps its own outline). `flash` brightens the rim in
+// the last moments before the hit lands.
+uniform int layer = -1;
+uniform float flash : hint_range(0.0, 1.0) = 0.0;
 
 varying vec2 local_xz;
 
@@ -79,10 +85,21 @@ void fragment() {
 		// Faint base, a fill up to `progress`, a bright band at its front, a held rim.
 		float filled = 1.0 - smoothstep(progress - 0.01, progress + 0.01, along);
 		float front = filled * smoothstep(progress - 0.06, progress, along);
-		c = vec4(fill_color.rgb, fill_color.a * 0.45) * inside;
-		c = mix(c, vec4(fill_color.rgb, fill_color.a * 1.6), filled * inside);
-		c = mix(c, vec4(rim_color.rgb * 1.15, 0.85), front * inside);
-		c = mix(c, vec4(rim_color.rgb, rim_color.a), rim);
+		float pulse = flash * (0.65 + 0.35 * sin(TIME * 38.0));
+		float rim_w = rim_width * (1.0 + 0.7 * flash);
+		float rim2 = inside * (1.0 - smoothstep(rim_w - aa, rim_w + aa, edge));
+		vec4 rc = vec4(mix(rim_color.rgb, vec3(1.0, 0.92, 0.8), pulse * 0.75), rim_color.a);
+		if (layer != 1) {
+			c = vec4(fill_color.rgb, fill_color.a * 0.45) * inside;
+			c = mix(c, vec4(fill_color.rgb, fill_color.a * 1.6), filled * inside);
+		}
+		if (layer != 0) {
+			c = mix(c, vec4(rim_color.rgb * 1.15, 0.85), front * inside);
+			c = mix(c, rc, rim2);
+		}
+		if (layer >= 0 && c.a < 0.02) {
+			discard;
+		}
 	} else if (mode == 1) {
 		// A held rim at the reach, a ring closing inward, ticks on the rim.
 		float r = 1.0 - progress;

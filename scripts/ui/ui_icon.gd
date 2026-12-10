@@ -188,6 +188,12 @@ func _draw() -> void:
 			draw_circle(Vector2(c.x - total * 0.5 + i * r * 3.0, size.y - r * 2.2), r, color.lightened(0.3))
 
 
+## The shield outline (a heater: flat top, point below), also drawn as the block glyph on damage numbers.
+static func shield_polygon(c: Vector2, k: float) -> PackedVector2Array:
+	return PackedVector2Array([c + Vector2(-k * 0.8, -k * 0.85), c + Vector2(k * 0.8, -k * 0.85),
+		c + Vector2(k * 0.8, k * 0.1), c + Vector2(0, k), c + Vector2(-k * 0.8, k * 0.1)])
+
+
 ## Status glyphs (GDD 17 A): fire, blood, venom, frost, numbness, lightning, a broken blade,
 ## a cracked shield, chains; the enemy buffs are a banner, a shield and speed chevrons.
 func _status_glyph(id: String, c: Vector2, k: float, w: float, col: Color) -> void:

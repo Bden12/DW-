@@ -57,13 +57,13 @@ take them in its order: what the player meets first and most often, divided by c
 
 1. **Leviathan balance** ✓ (step 47, [GDD 09](gdd/09-world-dungeons.md#boss-balance-step-47-the-leviathan-measured-at-a-persons-pace)). Bring the boss to its damage target with the GDD 18 rules intact.
    Skills: `test-scope`, `enemy-kind`. Lighter model.
-2. **Combat readability** (GDD 21 §1):
+2. **Combat readability** ✓ (step 48, GDD 21 §1):
    - R1: a number hierarchy: small, short normal hits; big crits with a burst; small grey-blue
      blocks with a shield glyph; one swing's numbers merged into one total.
    - R2: overlapping telegraphs cap at one fill, keep their own rims, flash the rim before they
      land; charge lanes as one line, not a row of circles.
    - R3: camera distance Near / Normal / Far in Options (`GameSettings`).
-   - R4: a damage-number setting (all / crits and big hits / off). R5: check body tells.
+   - R4: a damage-number setting (all / crits and big hits / off). R5: check body tells (done: four ground circles have no wind-up pose, listed in GDD 21).
 
    Skills: `lean-session`, GDD 16. Lighter model.
 3. **The Frontier Camp, built** (§2):
