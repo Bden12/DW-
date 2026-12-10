@@ -1,0 +1,86 @@
+extends SceneTree
+## Hits to kill, worked out from the damage formula (DamageCalc) instead of counted in a bot run:
+## the player's weapon hit against each regular kind's HP and defence, by rank, at the levels each
+## stage meets them (enemy level follows the player's, clamped to the area's band). Seconds, not
+## minutes; deterministic. Compare with the GDD 09 minimums (weak fodder 2, the rest 3, Elites 8).
+##
+##   $GODOT --headless --path . --script res://tools/hits_table.gd [-- save=user://bot_spire_entry.json]
+##
+## Stages: the starter kit at Lv 1 and 3 (the field), then the player from `save` (default: the Spire
+## entry a full bot run writes) at its own level and at the Normal clear's level (Lv 13), Normal; and
+## that player at Hard's start (Lv 16, Hard band). Columns: hits with the weakest combo swing / the
+## strongest combo swing / a crit on the strongest, no block. The minimum is checked on the strongest
+## swing without a crit (a lucky crit may still save a hit).
+
+const KINDS := ["Gullrake", "Gristlehop", "Siltmaw", "Stormwing", "Reedlash", "Mirebulb", "Hexlantern",
+	"Tidepot", "Warcaller", "Rustcarapace", "Brinecrab Sentinel"]
+const RANKS := [Enums.Variant.NORMAL, Enums.Variant.RARE, Enums.Variant.ELITE]
+## The minimum hits a blow may take (GDD 09): by role, then Elite.
+const MIN_WEAK := 2
+const MIN_REST := 3
+const MIN_ELITE := 8
+
+
+func _initialize() -> void:
+	var path := "user://bot_spire_entry.json"
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("save="):
+			path = a.substr(5)
+	var starter := PlayerProgress.new()
+	starter.form_id = &"cindrel"
+	SliceContent.starter_kit(starter)
+	var stages: Array = [["field, starter Lv 1", starter, 1, Enums.Mode.NORMAL],
+		["field, starter Lv 3", starter, 3, Enums.Mode.NORMAL]]
+	var saved := SaveService.load_progress(path)
+	if saved:
+		stages.append(["Spire entry Lv %d" % saved.level, saved, saved.level, Enums.Mode.NORMAL])
+		stages.append(["Spire, Normal clear Lv 13", saved, 13, Enums.Mode.NORMAL])
+		stages.append(["Hard start Lv 16", saved, 16, Enums.Mode.HARD])
+	else:
+		print("(no %s: run a full bot run for the Spire stages)" % path)
+	var flagged := 0
+	for st in stages:
+		flagged += _stage(st[0], st[1], st[2], st[3])
+	print("\n%d below the minimum" % flagged)
+	quit(0)
+
+
+func _stage(label: String, p: PlayerProgress, lv: int, mode: int) -> int:
+	var keep := p.level
+	p.level = lv
+	var pc := PlayerController.new()
+	pc.setup(p, SliceContent.form(p.form_id))
+	pc.recompute_stats(true)
+	var w: WeaponDef = pc.weapon
+	var tech: float = p.tech.get_tech(w.type)
+	var combo: Array = w.combo
+	var lo: float = combo.min()
+	var hi: float = combo.max()
+	var crit: float = w.crit_mult + PrimeUpgrade.crit_dmg_bonus(pc.weapon_item)
+	var elem: Array = pc.weapon_item.hit_element()
+	print("\n== %s: %s (atk %d, STR %d, tech %d), combo %s, crit x%.2f" % [label, pc.weapon_item.full_name(),
+		pc.weapon_item.atk(), pc.stats.strength, tech, combo, crit])
+	print("  %-19s %-6s %7s  %s" % ["kind", "rank", "HP", "hits: weakest / strongest / crit  (min)"])
+	var flagged := 0
+	for kind in KINDS:
+		for v in RANKS:
+			var e := Enemy.new()
+			var elv := Difficulty.enemy_level(DrownedSpire.ZONE_MIN, DrownedSpire.ZONE_MAX, lv, mode)
+			e.setup(kind, elv, v, 7, mode)
+			var hit := func(m: float) -> float:
+				return DamageCalc.physical(pc.weapon_item.atk(), pc.stats.strength, tech, m * (1.0 + elem[1]),
+					e.stats.defense, e.stats.get_res(elem[0])) * Tuning.VARIANCE_MAX
+			var hp: float = e.max_hp + e.shield
+			var h_lo := ceili(hp / hit.call(lo))
+			var h_hi := ceili(hp / hit.call(hi))
+			var h_crit := ceili(hp / (hit.call(hi) * crit))
+			var need := MIN_ELITE if v == Enums.Variant.ELITE \
+				else (MIN_WEAK if Encounter.role(kind) in ["swarm", "skirmisher"] else MIN_REST)
+			var bad := h_hi < need   # the strongest regular swing; a crit may still save one
+			flagged += 1 if bad else 0
+			print("  %-19s %-6s %7d  %3d / %3d / %3d  (%d)%s" % [kind, ["N", "Rare", "Elite"][v], roundi(hp),
+				h_lo, h_hi, h_crit, need, "  << under" if bad else ""])
+			e.free()
+	pc.free()
+	p.level = keep
+	return flagged

@@ -8,7 +8,9 @@ extends "res://tests/smoke_arena.gd"
 ##     and one who steps out of three-quarters of the telegraphs (GDD 09 target);
 ##   - player level entering each area, enemy levels met there;
 ##   - loot by rarity, grade and kind per area, plus gold, shards and XP gained.
-##   tools/sh/render.sh is not needed: $GODOT --headless --path . --script res://tools/balance_run.gd
+##   tools/sh/render.sh is not needed: $GODOT --headless --path . --script res://tools/balance_run.gd -- --full
+##   (without --full the smoke part stops in the Spire). `-- --spire` skips camp and field: it starts at the
+##   gate as the last full run did (SmokeArena.SPIRE_ENTRY), plays the Normal Spire, then Hard.
 
 const HARD_MAX_FRAMES := 70000
 ## The disks a player carries into a run: the 3 you start with plus the one bought in camp.
@@ -60,7 +62,11 @@ func _process(delta: float) -> bool:
 
 
 func next_phase(p: String) -> void:
-	if p == "done" and not _hard_done:
+	if p == "done" and spire_only and _normal_end.is_empty():
+		# --spire: the Normal Spire is over; set Hard up (its own phase), then the Hard run.
+		_normal_end = {"level": arena.progress.level, "xp": arena.progress.xp}
+		p = "hard"
+	elif p == "done" and not _hard_done:
 		_hard_done = true
 		p = "hard_run"
 	if p == "dungeon" or p == "hard_run":
@@ -137,12 +143,16 @@ func _track(player: PlayerController) -> void:
 		if _seen.has(id):
 			continue
 		var rec := {"kind": e.kind, "v": e.variant, "lv": e.level, "area": area, "hp": e.max_hp,
-			"first": -1.0, "t": -1.0}
+			"first": -1.0, "t": -1.0, "hits": 0, "top": 0.0}
 		_seen[id] = rec
 		var lv: Array = _enemy_levels.get(area, [999, 0])
 		_enemy_levels[area] = [mini(lv[0], e.level), maxi(lv[1], e.level)]
 		e.damaged.connect(func(_w, r):
-			if rec.first < 0.0 and float(r.get("damage", 0)) > 0.0:
+			var dmg := float(r.get("damage", 0))
+			if dmg > 0.0:
+				rec.hits += 1   # hits to kill: every blow that did damage (step 45 C)
+				rec.top = maxf(rec.top, dmg / maxf(rec.hp, 1.0))   # the biggest single blow, share of max HP
+			if rec.first < 0.0 and dmg > 0.0:
 				rec.first = _now())
 		e.died.connect(func(_w):
 			if rec.first >= 0.0 and rec.t < 0.0:
@@ -255,7 +265,7 @@ func _hard_run(player: PlayerController) -> void:
 		_nav.clear()
 		_equip_best(player)
 		player.recompute_stats(true)
-		arena.travel_to_gate(player)
+		arena.enter_dungeon(player)   # the gate leads to a place of its own now
 		print("BALANCE hard run: Lv %d, %s, HP %d" % [arena.progress.level, player.weapon_item.full_name(), player.stats.hp])
 		return
 	var d := _hard_dungeon
