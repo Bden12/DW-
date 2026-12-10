@@ -32,7 +32,7 @@ func test_guard_blocks_blows_and_shots_but_not_specials() -> void:
 	check(pc.guarding and not pc.parry_open(), "guarding without a parry window")
 	var hp := pc.hp
 	pc.receive(_blow(100), e)
-	near(hp - pc.hp, 100.0 * Tuning.GUARD_DAMAGE_MULT, 1.0, "a blow on the shield does a fifth")
+	near(hp - pc.hp, 100.0 * Tuning.GUARD_DAMAGE_MULT, 1.0, "a blow on the shield does 30%")
 	hp = pc.hp
 	pc.receive(_blow(100, false), e)
 	near(hp - pc.hp, 100.0, 0.5, "a telegraphed special goes through the guard")

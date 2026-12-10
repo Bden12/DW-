@@ -300,7 +300,7 @@ Measured with the balance bot: `$GODOT --headless --path . --script res://tools/
 ### Balance pass (step 45 C): denser fights, harder-to-kill enemies
 Step 45 C raised mob density by about 30%: every encounter recipe, the Saltmere packs (22 → 30) and
 the Spire's rooms and ambushes, Ambush C 12 → 15. Variant odds stay per spawn, so Rares and Elites
-rise with the crowd. Attack tokens (2 melee, 2 ranged, 2 specials per player) still cap how many
+rise with the crowd. Attack tokens (2 melee, now 3, 2 ranged, 2 specials per player) still cap how many
 strike at once.
 
 **Minimum hits to kill** (the user's rule for this stage): weak fodder (Gullrake, Gristlehop) at least
@@ -338,6 +338,28 @@ max HP for the dodger:
   the hidden Elite room 338% (was 189–210%: five Elites, now tougher and faster), paths 94%, 3–4
   disks. One of two runs had two would-be KOs in the hidden room. Hard is meant to need about
   twice Normal's disks; the hidden room is now the hardest fight in the game, the boss included.
+
+### Balance model: guard and parry count (user's decision)
+The game should be challenging, and the challenge is meant to come from playing well: moving out of
+telegraphs, guarding blows and shots, and parrying (the skill to master). The old targets measured a
+**dodger** who only steps out of telegraphs, so they tuned enemies soft enough that a player who
+never guards was fine. From here on the targets are for a **skilled player**, and the dodger is the
+reference for someone who ignores the shield. Alongside this: three melee attack slots per player
+(was two), and the guard takes 70% off (was 80%); parry still negates a hit completely.
+
+- **Skilled player** (`balance_run.gd` "skilled"): steps out of 3/4 of the telegraphs; of the blows
+  and shots it could guard, **parries 1/4** (nothing), **guards 1/2** (30%, or as it was if the
+  passive block already caught it) and **eats 1/4** in full; hazards and spells land as they are.
+  A guardable hit costs it about 40% of what it costs the dodger.
+- **Targets (skilled):** about **110% of max HP in Ambush C and 140% at the boss** (a disk or two
+  each), other rooms 40–80%, 2–4 disks a run and no would-be KOs on Normal. Hard about twice that.
+- **Dodger (no guard or parry):** should be hard-pressed: all 4 disks gone by the boss and a would-be
+  KO or two in the biggest fights is expected, not a bug.
+- `balance_report.py` prints the skilled figure next to the dodger's for every room, and KOs and
+  disks for all three (bot, dodger, skilled).
+- **Still open:** the enemies were tuned to the dodger targets above, so the skilled player is
+  expected to sit under its targets; the next balance pass measures it and raises pressure
+  (damage, density, tempo) to meet them.
 
 ## Camera
 - **High three-quarter view**: a pitch of about 55° down, a distance of about 14 m, following the player with slight lag. This matches the original's high, overhead feel.

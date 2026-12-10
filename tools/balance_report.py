@@ -4,7 +4,8 @@
 Usage: python3 tools/balance_report.py run1.log run2.log ...
 Each log holds one line starting "BALANCE {json}". Prints, per Normal and Hard:
 time to kill by kind and rank, damage per room (share of real max HP), would-be knock-outs and
-disks for the bot and for a player who dodges 3/4 of telegraphs, levels by area, loot, economy.
+disks for the bot, a dodger (steps out of 3/4 of telegraphs, nothing else) and a skilled player
+(also parries 1/4 and guards 1/2 of blows and shots), levels by area, loot, economy.
 """
 import json
 import statistics
@@ -76,11 +77,15 @@ def main():
         pl = [r["hits"].get(a, {}).get("plain", 0.0) * 100 for r in runs]
         dodge = [r["hits"].get(a, {}).get("plain", 0.0) * 75 + r["hits"].get(a, {}).get("all", 0.0) * 25
                  for r in runs]
-        print(f"  {a:16} {med(al):5.0f}% ({med(pl):4.0f}%)  dodger {med(dodge):4.0f}%   runs {[round(x) for x in al]}")
+        sk = [r["hits"].get(a, {}).get("skilled", 0.0) * 100 for r in runs if "skilled" in r["hits"].get(a, {})]
+        sks = f"skilled {med(sk):4.0f}%" if sk else "skilled    -"
+        print(f"  {a:16} {med(al):5.0f}% ({med(pl):4.0f}%)  dodger {med(dodge):4.0f}%  {sks}   runs {[round(x) for x in al]}")
 
     print("\n== Would-be knock-outs and disks per run (4 HP disks, drink below 35%)")
-    for n in ("bot", "dodger"):
+    for n in ("bot", "dodger", "skilled"):
         for r in runs:
+            if n not in r["sims"]:
+                continue
             s = r["sims"][n]
             rs = s["runs"] + [{"kos": s["kos"], "disks": s["disks_used"]}]
             # Three segments: the field, the Normal Spire (plus the Hard hidden room), the Hard run.

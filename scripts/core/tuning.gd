@@ -22,7 +22,9 @@ const BLOCKED_DAMAGE_MULT := 0.2
 ## the telegraphed specials) are blocked for GUARD_DAMAGE_MULT. Raising it just before a hit lands
 ## parries any enemy hit: no damage, and the attacker is stunned if it's close, or takes a small
 ## counter (PARRY_COUNTER × STR, unblockable) if it's far off or a boss.
-const GUARD_DAMAGE_MULT := 0.2
+const GUARD_DAMAGE_MULT := 0.3   # your guard takes 70% off
+## An enemy's guard (a claw block; `guard_mult` in its profile overrides it).
+const ENEMY_GUARD_MULT := 0.2
 const GUARD_MOVE_MULT := 0.0       # planted while guarding (you can still turn)
 const GUARD_CUT := 0.12            # a swing's last 0.12 s can be cut short by raising the guard
 const PARRY_WINDOW := 0.2          # seconds after the press in which a hit is parried

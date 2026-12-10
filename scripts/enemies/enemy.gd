@@ -2154,7 +2154,7 @@ func claw_block(result: Dictionary) -> Dictionary:
 	claw_blocks += 1
 	var r := result.duplicate()
 	if not r.get("blocked", false):
-		r.damage = maxi(1, roundi(float(r.damage) * float(profile.get("guard_mult", Tuning.GUARD_DAMAGE_MULT))))
+		r.damage = maxi(1, roundi(float(r.damage) * float(profile.get("guard_mult", Tuning.ENEMY_GUARD_MULT))))
 	r.blocked = true
 	r.crit = false
 	r["guarded"] = true

@@ -17,6 +17,11 @@ const HARD_MAX_FRAMES := 70000
 const RUN_DISKS := 4
 ## A player drinks a disk below this share of max HP.
 const DISK_AT := 0.35
+## The skilled player (GDD 09 Balance model): steps out of 3/4 of the telegraphs, and of the
+## blows and shots it could guard, parries a quarter, guards half and eats a quarter.
+const DODGE_TAKEN := 0.25
+const PARRIED := 0.25
+const GUARDED := 0.5
 
 var _seen := {}            # enemy instance id -> record
 var _kills: Array = []     # finished records
@@ -212,22 +217,37 @@ func _on_hit_taken(_w, r: Dictionary) -> void:
 	if r.get("hazard", false):
 		# Hazards hit for a share of max HP, and the immortal bot's max HP is huge: rescale.
 		dmg = dmg / arena.player.max_hp * real_hp
-	var h: Dictionary = _hits.get(area, {"all": 0.0, "plain": 0.0, "hp": real_hp, "n": 0})
+	var h: Dictionary = _hits.get(area, {"all": 0.0, "plain": 0.0, "skilled": 0.0, "hp": real_hp, "n": 0})
 	h.all += dmg / real_hp
 	h.n += 1
 	h.hp = real_hp
 	var plain: bool = not r.get("telegraphed", false)
 	if plain:
 		h.plain += dmg / real_hp
+	var skill := _skilled_share(r, plain)
+	h.skilled = h.get("skilled", 0.0) + dmg / real_hp * skill
 	_hits[area] = h
 	_sim_hit("bot", dmg / real_hp, area, real_hp)
-	_sim_hit("dodger", dmg / real_hp * (1.0 if plain else 0.25), area, real_hp)
+	_sim_hit("dodger", dmg / real_hp * (1.0 if plain else DODGE_TAKEN), area, real_hp)
+	_sim_hit("skilled", dmg / real_hp * skill, area, real_hp)
+
+
+## The share of a hit the skilled player still takes: telegraphs are mostly stepped out of;
+## blows and shots are parried (nothing), guarded (a passive block already cut it, so the guard
+## adds nothing then) or eaten; anything else (hazards, spells) lands as it is.
+func _skilled_share(r: Dictionary, plain: bool) -> float:
+	if not plain:
+		return DODGE_TAKEN
+	if not r.get("guardable", false):
+		return 1.0
+	var guard := 1.0 if r.get("blocked", false) else Tuning.GUARD_DAMAGE_MULT
+	return GUARDED * guard + (1.0 - PARRIED - GUARDED)
 
 
 # --- Simulated players: HP pool, disks, knock-outs -------------------------------------------------
 
 func _reset_sims() -> void:
-	for n in ["bot", "dodger"]:
+	for n in ["bot", "dodger", "skilled"]:
 		_sims[n] = _sims.get(n, {"runs": []})
 		var s: Dictionary = _sims[n]
 		if s.has("pool"):
