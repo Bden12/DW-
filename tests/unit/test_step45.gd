@@ -78,7 +78,9 @@ func test_role_hp_and_elite_tempo() -> void:
 	# An Elite strikes again sooner and harder; its tells don't speed up.
 	var el := Enemy.new()
 	el.setup("Gristlehop", 5, Enums.Variant.ELITE, 7)
-	check(el.cd_rate > 1.0 and gh.cd_rate == 1.0, "an Elite's cooldowns run down faster")
+	check(el.cd_rate > gh.cd_rate, "an Elite's cooldowns run down faster")
+	eq(gh.cd_rate, Tuning.REGULAR_CD, "a regular's cooldowns run at the regular rate")
+	eq(boss.cd_rate, 1.0, "a boss keeps its own loop")
 	check(el.dmg_mult > gh.dmg_mult * 1.9, "an Elite hits about twice as hard")
 	eq(el.windup_mult if not el.has_trait(EliteTraits.Trait.HASTED) else 1.0, 1.0, "its tells are as long")
 	for e in [gh, boss, el]:

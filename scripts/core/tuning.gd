@@ -206,6 +206,10 @@ const MODE_ENEMY_DMG := [1.0, 1.6, 2.2]
 ## them, each taking 2-4+ blows, had doubled the damage taken; this brings Normal's rooms back near
 ## GDD 09's targets. Elites still hit twice as hard (VARIANT_MULTS).
 const REGULAR_DMG := 0.65
+## Regular enemies' attack and special cooldowns run down this much faster (about 26% shorter),
+## so the crowd keeps up the pressure a skilled player has to guard, parry and dodge (GDD 09
+## Balance model). Tells and recoveries are unchanged; bosses and mini-bosses keep their own loop.
+const REGULAR_CD := 1.35
 
 # --- Shardkeeper (GDD 06) --------------------------------------------------------
 const STAT_BUY_BASE := 20.0

@@ -184,6 +184,8 @@ func setup(p_kind: String, p_level: int, p_variant: Enums.Variant, seed_value: i
 	if d.get("boss", "") == "":
 		dmg_mult *= Tuning.REGULAR_DMG
 	cd_rate = float(m.get("cd", 1.0))
+	if d.get("boss", "") == "":
+		cd_rate *= Tuning.REGULAR_CD
 	reward_mult = m.reward * d.get("reward", 1.0)
 	boss_rank = d.get("boss", "")
 	affinity = p_affinity if boss_rank == "" else Affinity.Kind.NONE
