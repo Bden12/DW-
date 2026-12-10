@@ -242,8 +242,6 @@ func _initialize() -> void:
 			quit(1)
 			return
 		SaveService.save(entry, SMOKE_SAVE)   # a scratch copy: the run autosaves over it
-	else:
-		arena.use_save = false
 	# Every event spot gets an event, in a fixed order, so the bot meets every fighting kind (step
 	# 41: the colour pack takes the traveller's spot; the traveller's gift is a unit test).
 	arena.forced_field_events = [&"meteor", &"elite", &"rockslide", &"colour", &"burrow"]
@@ -1543,6 +1541,12 @@ func _heard(sound: String) -> bool:
 	return Sfx.played.get(sound, 0) > 0
 
 
+## Step 45 A: each weapon family has its own contact sound (hit_longblade, hit_spear...); the
+## type's generic one still plays where a family has none.
+func _heard_any(sounds: Array) -> bool:
+	return sounds.any(func(n): return _heard(n))
+
+
 func _watch_hunt() -> void:
 	if not is_instance_valid(arena) or not ("field" in arena) or arena.field == null or not is_instance_valid(arena.field):
 		return
@@ -1602,7 +1606,7 @@ func _report() -> void:
 		"gate: the door asks, yes takes you into the Spire": door_prompts == 1 and entered_by_door,
 		"gate: the void passage sounds as you go through": _heard("void_pass"),
 		"map uncovered step by step": map_grew_gradually,
-		"sounds: weapon hits, crits, blocks, whooshes and kills heard": _heard("hit_slash") and _heard("hit_blunt") and _heard("whoosh") and _heard("kill") and _heard("hurt"),
+		"sounds: weapon hits, crits, blocks, whooshes and kills heard": _heard_any(["hit_slash", "hit_longblade", "hit_greatblade", "hit_twinblades"]) and _heard("hit_blunt") and _heard("whoosh") and _heard("kill") and _heard("hurt"),
 		"sounds: footsteps on grass, dirt, stone and wood": _heard("step_grass") and _heard("step_dirt") and _heard("step_stone") and _heard("step_wood"),
 		"3 path ambushes dropped in": path_ambushes == 3,
 		"gates closed while sealed": saw_sealed_gates,
@@ -1648,7 +1652,8 @@ func _report() -> void:
 		"sounds: field arming, chill, jolt and cleanse heard": _heard("field_arm") and _heard("status_chill") and _heard("jolt") and _heard("cleanse"),
 		"arsenal: spear, warhammer, launcher, lobber and gauntlets hit as their types do (%s)" % str(arsenal_results):
 			arsenal_results.size() == ARSENAL.size() and arsenal_results.values().all(func(v): return v == "ok"),
-		"sounds: stab, crunch, punch and blast heard": _heard("hit_pierce") and _heard("hit_crush") and _heard("hit_force") and _heard("blast"),
+		"sounds: stab, crunch, punch and blast heard": _heard_any(["hit_pierce", "hit_spear", "hit_lance", "hit_rapier"]) and _heard("hit_crush") \
+			and _heard_any(["hit_force", "hit_gauntlets", "hit_talons", "hit_breakers"]) and _heard("blast"),
 		"shots: a wall stops a shot, a shots-pass wall doesn't": shots_ok,
 		"first clear dropped the Prime Longblade": prime_dropped,
 		"forge menus built": forge_menu_ok,

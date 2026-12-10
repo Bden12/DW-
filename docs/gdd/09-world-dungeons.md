@@ -331,7 +331,13 @@ max HP for the dodger:
 - The dodger uses 2–4 disks a run and has no would-be KOs. The bot that never dodges does have some
   (it is the worst case). Ambush C sits on its 110% target.
 - **Still open:** the boss (23% for the dodger, target 140%; it was already 53% before this step and
-  129–138% at step 31). It needs its own pass. HARD_NUMBERS
+  129–138% at step 31). It needs its own pass.
+- **Full runs** (`-- --full`, 2 runs) agree for Normal: dodger C 120%, other rooms 36–67%, the field
+  139% over its many fights, 4 disks, no KOs.
+- **Hard** (full runs, Lv 15–20, Prime +3, evolved): dodger A 75%, B 78%, C 194% (was about 90%),
+  the hidden Elite room 338% (was 189–210%: five Elites, now tougher and faster), paths 94%, 3–4
+  disks. One of two runs had two would-be KOs in the hidden room. Hard is meant to need about
+  twice Normal's disks; the hidden room is now the hardest fight in the game, the boss included.
 
 ## Camera
 - **High three-quarter view**: a pitch of about 55° down, a distance of about 14 m, following the player with slight lag. This matches the original's high, overhead feel.
