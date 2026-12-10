@@ -16,7 +16,8 @@ change while iterating, and the wider one once, at the end, before merging.
 | Camp, menus, HUD, field, field packs | `check.sh --smoke` (camp + field, stops at the Spire gate, ~2 min) | same |
 | Spire rooms, waves, hazards, secrets, bosses, enemy stats | `check.sh --spire` (the Spire alone, ~4 min) | `check.sh --full` |
 | Forge, evolution, saves, Hard, anything spanning areas | `check.sh --full` | same |
-| Enemy HP, damage, counts (balance) | `balance_run.gd -- --spire` ×3 | `balance_run.gd -- --full` ×3 |
+| Enemy HP, defence, player damage, weapons (hits to kill) | `tools/hits_table.gd` (seconds) | a `--spire` balance pass |
+| Enemy counts, damage, cooldowns (how hard a room is) | `balance_run.gd -- --spire` ×3 | `balance_run.gd -- --full` ×3 |
 
 Unit tests run first in every `check.sh` form; a red unit test stops you before a bot run.
 
@@ -31,6 +32,15 @@ Unit tests run first in every `check.sh` form; a red unit test stops you before 
   entry stays a fair picture of who walks in.
 - A field change can't be checked with `--spire`; a Spire change can't be signed off with
   `--smoke` (it stops at the gate).
+
+## Hits to kill: work it out, don't count it
+`$GODOT --headless --path . --script res://tools/hits_table.gd` puts the player's weapon hit
+(`DamageCalc.physical`: weapon attack + STR, tech, the swing's combo multiplier, the enemy's
+defence and resistance) against every regular kind's HP by rank, at the stages that meet them:
+the starter kit at Lv 1 and 3, the Spire entry save at its level and at Lv 13, and Hard's start.
+It flags any below the GDD 09 minimums (weak fodder 2, the rest 3, Elites 8, on the strongest
+combo swing without a crit). Tune `Tuning.ROLE_HP` / `KIND_HP` / `VARIANT_MULTS` against it, then
+confirm how rooms feel with a balance pass. It needs the Spire entry save for the Spire stages.
 
 ## Balance runs
 - `$GODOT --headless --path . --script res://tools/balance_run.gd -- --spire > runN.log` plays the
