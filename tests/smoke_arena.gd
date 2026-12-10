@@ -1496,8 +1496,10 @@ func _watch_hunt() -> void:
 			_hunt_name = q.display_name()
 		_hunt_far = maxf(_hunt_far, q.global_position.distance_to(_hunt_start))
 		hunt_note = "%s roamed up to %.0f m, trail %d prints, still up" % [_hunt_name, _hunt_far, q.trail.size()]
-	elif _hunt_start != Vector3.INF and not hunt_note.ends_with("down"):
-		hunt_note = "%s roamed up to %.0f m, run down" % [_hunt_name, _hunt_far]
+	elif _hunt_start != Vector3.INF:
+		var shard = arena.field.hunt_shard
+		hunt_note = "%s roamed up to %.0f m, run down, heart-shard %s" % [_hunt_name, _hunt_far,
+			"harvested" if shard and is_instance_valid(shard) and shard.harvested_already else "left"]
 
 
 func _report() -> void:

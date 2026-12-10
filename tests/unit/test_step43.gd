@@ -66,12 +66,11 @@ func test_roaming_leaves_a_trail_and_kill_pays() -> void:
 	check(e._home.distance_to(e.global_position) < 0.01, "home moves with it (a chase that gives up ends here)")
 	root.remove_child(e)
 	f.add_child(e)
-	var blooms_before := f.event_blooms.size()
 	var got := []
 	f.field_event.connect(func(k, _t, _a): got.append(k))
 	e.died.emit(e)
-	eq(f.event_blooms.size(), blooms_before + 1, "a heart-shard where it fell")
-	var b: AetherBloom = f.event_blooms.back()
+	var b: AetherBloom = f.hunt_shard
+	check(b != null and b.get_parent() == f, "a heart-shard where it fell")
 	check(b.shards >= FieldArea.HUNT_SHARDS.x and b.shards <= FieldArea.HUNT_SHARDS.y, "a rich one")
 	check(&"hunt_done" in got, "and a message")
 	check(f.hunt == null, "the hunt is over")

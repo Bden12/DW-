@@ -74,6 +74,8 @@ var forced_events: Array = []
 var forced_hunt := -1
 ## This trip's quarry (null if no hunt rolled, or once it's down).
 var hunt: Enemy
+## The heart-shard it leaves (a bloom), once it's down.
+var hunt_shard: AetherBloom
 ## What the events put in the field (apart from the regular content above).
 var event_enemies: Array[Enemy] = []
 var event_blooms: Array[AetherBloom] = []
@@ -1031,8 +1033,7 @@ func hunt_spots() -> Array[Vector3]:
 
 
 func _roll_hunt() -> void:
-	var roll := rng.randf()
-	if forced_hunt == 0 or (forced_hunt < 0 and roll >= HUNT_CHANCE):
+	if forced_hunt == 0 or (forced_hunt < 0 and rng.randf() >= HUNT_CHANCE):
 		return
 	var spots := hunt_spots()
 	if spots.size() < 2:
@@ -1064,7 +1065,7 @@ func _hunt_down(e: Enemy) -> void:
 	at.y = 0.0
 	var b := _bloom(at, rng.randi_range(HUNT_SHARDS.x, HUNT_SHARDS.y))
 	blooms.erase(b)
-	event_blooms.append(b)
+	hunt_shard = b
 	hunt = null
 	field_event.emit(&"hunt_done", "You ran down %s! Its heart-shard lies where it fell." % e.title, at)
 
