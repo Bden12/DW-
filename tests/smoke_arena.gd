@@ -359,8 +359,8 @@ func _camp_phase(player: PlayerController) -> void:
 	_first_dungeon = arena.dungeon
 	_route = _first_dungeon.route()
 	_first_dungeon.chest_opened.connect(func(_c, _p): chests_opened += 1)
-	for m in _first_dungeon.mimics:
-		m.emerged.connect(func(e: Enemy):
+	for mimic in _first_dungeon.mimics:
+		mimic.emerged.connect(func(e: Enemy):
 			tidepots_out += 1
 			e.died.connect(func(_w): tidepots_beaten += 1))
 	_first_dungeon.door_opened.connect(func(): door_opened = true)
