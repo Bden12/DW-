@@ -34,13 +34,17 @@ func _initialize() -> void:
 	arena = load("res://scenes/test_arena.tscn").instantiate()
 	arena.use_save = false   # never touch the player's save
 	root.add_child(arena)
-	# The camp is its own area: go through the Realm Portal so the region (field + Spire) is loaded.
-	arena.travel_to_region(arena.player, SaltmereFlats.ID)
 
 
 func _process(delta: float) -> bool:
 	frames += 1
 	time += delta
+	if arena.dungeon == null:
+		# The camp is its own area: go through the Realm Portal so the region (field + Spire) is loaded.
+		if arena.player:
+			arena.travel_to_region(arena.player, SaltmereFlats.ID)
+		frames = 0   # the region (field + Spire) loads a few frames after the portal; count from then
+		return time > 60.0
 	var player: PlayerController = arena.player
 	player.hp = player.max_hp
 	if frames == 1 and shot in ["wall", "hidden"]:
