@@ -75,13 +75,16 @@ def main():
     for a in areas:
         al = [r["hits"].get(a, {}).get("all", 0.0) * 100 for r in runs]
         pl = [r["hits"].get(a, {}).get("plain", 0.0) * 100 for r in runs]
+        # "dodge": boss blows aimed at the bot that it walked out of (SpireLeviathan.aimed_miss).
         dodge = [r["hits"].get(a, {}).get("plain", 0.0) * 75 + r["hits"].get(a, {}).get("all", 0.0) * 25
-                 for r in runs]
+                 + r["hits"].get(a, {}).get("dodge", 0.0) * 100 for r in runs]
+        ms = [r["hits"].get(a, {}).get("missed", 0.0) * 100 for r in runs]
         sk = [r["hits"].get(a, {}).get("skilled", 0.0) * 100 for r in runs if "skilled" in r["hits"].get(a, {})]
         sks = f"skilled {med(sk):4.0f}%" if sk else "skilled    -"
         tr = [r["hits"].get(a, {}).get("trap", 0.0) * 100 for r in runs if "skilled" in r["hits"].get(a, {})]
         trs = f"[traps {med(tr):4.0f}%]" if tr else "[traps    -]"
-        print(f"  {a:16} {med(al):5.0f}% ({med(pl):4.0f}%) {trs}  dodger {med(dodge):4.0f}%  {sks}   runs {[round(x) for x in al]}")
+        print(f"  {a:16} {med(al):5.0f}% ({med(pl):4.0f}%) {trs}  dodger {med(dodge):4.0f}%  {sks}   runs {[round(x) for x in al]}"
+              + (f"  aimed but walked out of {med(ms):4.0f}%" if max(ms) > 0 else ""))
 
     print("\n== Would-be knock-outs and disks per run (4 HP disks, drink below 35%)")
     for n in ("bot", "dodger", "skilled"):

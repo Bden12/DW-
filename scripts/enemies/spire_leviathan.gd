@@ -16,6 +16,10 @@ extends Enemy
 signal phase_changed(phase: int)
 signal toppled_now
 signal crown_shattered
+## A telegraphed blow landed and missed the player it was aimed at, who stood inside it when the tell
+## began: the balance run counts it for a player who doesn't dodge (GDD 09 Balance model), since the
+## bot only slips these by walking on.
+signal aimed_miss(player: Node, hit: Dictionary)
 
 enum Stage { SUBMERGED, BREACH, SURFACED, REAR, LUNGE, STRANDED, RETREAT, TOPPLED, ROAR }
 
@@ -399,9 +403,10 @@ func _breach_tell() -> void:
 		_body.foam_at(w, true)
 	Sfx.play("burrow_rumble", w, -4.0, 0.7)
 	var t := AttackTelegraph.circle(get_parent(), w, BREACH_RADIUS, BREACH_TELL)
+	var aim = _aim()
 	t.landed.connect(func(c, r): _hit_players(
-		func(p): return AttackTelegraph.point_in_circle(p.global_position, c, r, p.telegraph_margin()),
-		_physical(1.2, Enums.Element.WATER)))
+		func(q, m): return AttackTelegraph.point_in_circle(q, c, r, m),
+		_physical(1.2, Enums.Element.WATER), aim))
 
 
 func _come_out() -> void:
@@ -490,11 +495,30 @@ func _roar() -> void:
 
 # --- Moves ----------------------------------------------------------------------------------
 
-func _hit_players(pred: Callable, expected_for: Callable) -> void:
+## pred(position, margin) says whether a point is inside the blow. aim: where the target stood when
+## the tell began (see aimed_miss); null for none.
+func _hit_players(pred: Callable, expected_for: Callable, aim = null) -> void:
 	if not is_inside_tree() or is_dead():
 		return
-	for pc in _players_where(pred):
+	var hit := _players_where(func(p): return pred.call(p.global_position, p.telegraph_margin()))
+	for pc in hit:
 		_deal(pc, expected_for.call(pc), false)
+	if aim != null and not hit.has(target) and pred.call(aim, 0.0):
+		_report_miss(expected_for.call(target), true, false)
+
+
+## The target's position now, if it is a living player (for aimed_miss).
+func _aim():
+	if is_instance_valid(target) and target.is_in_group("players") and not target.is_dead():
+		return target.global_position
+	return null
+
+
+func _report_miss(expected: float, telegraphed: bool, guardable: bool) -> void:
+	if aimed_miss.get_connections().is_empty() or not is_instance_valid(target):
+		return
+	aimed_miss.emit(target, {"damage": expected,
+		"telegraphed": telegraphed, "guardable": guardable, "blocked": false})
 
 
 func _physical(mult: float, elem: Enums.Element) -> Callable:
@@ -508,13 +532,18 @@ func _snap() -> void:
 	var dir := target.global_position - global_position
 	var apex := global_position
 	var t := AttackTelegraph.cone(get_parent(), apex, dir, 4.5, 70.0, 0.7)
+	var aim = _aim()
 	t.landed.connect(func(a, r):
 		if not is_inside_tree() or is_dead():
 			return
 		Sfx.play("hit_crush", a, -2.0, 0.8)
-		for pc in _players_where(func(p): return AttackTelegraph.point_in_cone(p.global_position, a, dir, r, 70.0, p.telegraph_margin())):
-			_deal(pc, DamageCalc.physical(0.0, stats.strength * dmg_mult * 1.6, 0.0, 1.0,
-				pc.stats.defense, pc.stats.get_res(Enums.Element.WATER)), true))
+		var bite := func(pc): return DamageCalc.physical(0.0, stats.strength * dmg_mult * 1.6, 0.0, 1.0,
+			pc.stats.defense, pc.stats.get_res(Enums.Element.WATER))
+		var hit := _players_where(func(p): return AttackTelegraph.point_in_cone(p.global_position, a, dir, r, 70.0, p.telegraph_margin()))
+		for pc in hit:
+			_deal(pc, bite.call(pc), true)
+		if aim != null and not hit.has(target) and AttackTelegraph.point_in_cone(aim, a, dir, r, 70.0, 0.0):
+			_report_miss(bite.call(target), false, true))
 
 
 ## The neck heaves round in a wide arc from the well.
@@ -523,11 +552,12 @@ func _tide_sweep() -> void:
 	var apex: Vector3 = well_centers(obelisk)[well]
 	var dir := target.global_position - apex
 	var t := AttackTelegraph.cone(get_parent(), apex, dir, 9.0, 120.0, 1.2)
+	var aim = _aim()
 	t.landed.connect(func(a, r):
 		Sfx.play("whoosh_heavy", global_position, 2.0, 0.6)
 		_hit_players(
-			func(p): return AttackTelegraph.point_in_cone(p.global_position, a, dir, r, 120.0, p.telegraph_margin()),
-			_physical(1.8, Enums.Element.WATER)))
+			func(q, m): return AttackTelegraph.point_in_cone(q, a, dir, r, 120.0, m),
+			_physical(1.8, Enums.Element.WATER), aim))
 
 
 ## Three gobs of brine lobbed at you and either side; each leaves a mire puddle.
@@ -535,6 +565,7 @@ func _brine_volley() -> void:
 	animate("lev_spit", 1.1 / EnemyMoves.CONTACT["lev_spit"])
 	Sfx.play("water_jet", global_position, 0.0, 0.7)
 	var aim := target.global_position
+	var aim_at = _aim()
 	var side := (aim - global_position).cross(Vector3.UP).normalized()
 	for off in [0.0, 3.2, -3.2]:
 		var at: Vector3 = _clamp_in_arena(aim + side * off, 2.0)
@@ -544,8 +575,8 @@ func _brine_volley() -> void:
 				return
 			Sfx.play("flask_smash", c, -2.0, 0.6)
 			_splash(c, 0.7)
-			_hit_players(func(p): return AttackTelegraph.point_in_circle(p.global_position, c, r, p.telegraph_margin()),
-				_physical(1.4, Enums.Element.WATER))
+			_hit_players(func(q, m): return AttackTelegraph.point_in_circle(q, c, r, m),
+				_physical(1.4, Enums.Element.WATER), aim_at)
 			_mire(c))
 
 
@@ -557,13 +588,14 @@ func _chain_lightning() -> void:
 			if not is_inside_tree() or is_dead() or not is_instance_valid(target) or crown_broken:
 				return
 			var t := AttackTelegraph.circle(get_parent(), target.global_position, 1.8, 1.0)
+			var aim = _aim()
 			t.landed.connect(func(c, r):
 				if not is_inside_tree() or is_dead():
 					return
 				Sfx.play("status_shock", c, 2.0, 0.7)
 				ImpactFx.burst(get_parent(), c + Vector3(0, 0.2, 0), Vector3.UP, Color(0.7, 0.85, 1.0), 8)
-				_hit_players(func(p): return AttackTelegraph.point_in_circle(p.global_position, c, r, p.telegraph_margin()),
-					_physical(1.5, Enums.Element.THUNDER))))
+				_hit_players(func(q, m): return AttackTelegraph.point_in_circle(q, c, r, m),
+					_physical(1.5, Enums.Element.THUNDER), aim)))
 
 
 ## The storm: the arena's tiles light up from the pylon; only the safe ones (blue) are spared.
@@ -583,13 +615,14 @@ func _lightning() -> void:
 	popup_text("The crown drinks the storm!", Color(0.7, 0.85, 1.0))
 	get_tree().call_group("storm_pylon", "charge", STORM_WARN)
 	var safe_now := safe_tiles.duplicate()
+	var aim = _aim()
 	get_tree().create_timer(STORM_WARN, false).timeout.connect(func():
 		if not is_inside_tree() or is_dead():
 			return
 		Sfx.play("status_shock", obelisk, 6.0, 0.5)
 		get_tree().call_group("camera_rig", "add_trauma", 0.4)
-		_hit_players(func(p): return not on_safe_tile(p.global_position, safe_now),
-			_physical(4.0, Enums.Element.THUNDER)))
+		_hit_players(func(q, _m): return not on_safe_tile(q, safe_now),
+			_physical(4.0, Enums.Element.THUNDER), aim))
 
 
 ## The lunge: rear back (held tell, a line toward the bait), throw the head along it, crash.
@@ -619,9 +652,10 @@ func _rear(again: bool) -> void:
 	var span := _lunge_from.distance_to(_lunge_to) + 1.6
 	var t := AttackTelegraph.line(get_parent(), _lunge_from - _lunge_dir * 0.8, _lunge_dir, span, LUNGE_WIDTH, tell + LUNGE_TIME)
 	var d := _lunge_dir
+	var aim = bait.global_position if bait == target else null
 	t.landed.connect(func(s, l): _hit_players(
-		func(p): return AttackTelegraph.point_in_line(p.global_position, s, d, l, LUNGE_WIDTH, p.telegraph_margin()),
-		_physical(2.2, Enums.Element.WATER)))
+		func(q, m): return AttackTelegraph.point_in_line(q, s, d, l, LUNGE_WIDTH, m),
+		_physical(2.2, Enums.Element.WATER), aim))
 
 
 ## Held: the line is fixed, the head only shivers back.

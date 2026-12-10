@@ -161,6 +161,8 @@ func _track(player: PlayerController) -> void:
 				rec.top = maxf(rec.top, dmg / maxf(rec.hp, 1.0))   # the biggest single blow, share of max HP
 			if rec.first < 0.0 and dmg > 0.0:
 				rec.first = _now())
+		if e is SpireLeviathan:
+			e.aimed_miss.connect(func(pl, r): if pl == arena.player: _on_hit_taken(pl, r, false))
 		e.died.connect(func(_w):
 			if rec.first >= 0.0 and rec.t < 0.0:
 				rec.t = snappedf(_now() - rec.first, 0.01)
@@ -208,7 +210,10 @@ func _total_xp(level: int, xp: int) -> int:
 	return t
 
 
-func _on_hit_taken(_w, r: Dictionary) -> void:
+## landed = false: a boss blow aimed at the bot that it walked out of (SpireLeviathan.aimed_miss).
+## The bot never dodges on purpose, so it counts for the dodger and the skilled player (who step out
+## of their own share of telegraphs), not for the bot's own figures.
+func _on_hit_taken(_w, r: Dictionary, landed: bool = true) -> void:
 	if r.get("heal", false):
 		return
 	var area := _area()
@@ -222,13 +227,21 @@ func _on_hit_taken(_w, r: Dictionary) -> void:
 	if r.get("hazard", false) or (r.get("dot", false) and dmg > real_hp):
 		dmg = dmg / arena.player.max_hp * real_hp
 	var h: Dictionary = _hits.get(area, {"all": 0.0, "plain": 0.0, "skilled": 0.0, "hp": real_hp, "n": 0})
+	var plain: bool = not r.get("telegraphed", false)
+	var skill := _skilled_share(r, plain)
+	if not landed:
+		h.missed = h.get("missed", 0.0) + dmg / real_hp
+		h.dodge = h.get("dodge", 0.0) + dmg / real_hp * (1.0 if plain else DODGE_TAKEN)
+		h.skilled = h.get("skilled", 0.0) + dmg / real_hp * skill
+		_hits[area] = h
+		_sim_hit("dodger", dmg / real_hp * (1.0 if plain else DODGE_TAKEN), area, real_hp)
+		_sim_hit("skilled", dmg / real_hp * skill, area, real_hp)
+		return
 	h.all += dmg / real_hp
 	h.n += 1
 	h.hp = real_hp
-	var plain: bool = not r.get("telegraphed", false)
 	if plain:
 		h.plain += dmg / real_hp
-	var skill := _skilled_share(r, plain)
 	h.skilled = h.get("skilled", 0.0) + dmg / real_hp * skill
 	if r.get("hazard", false):
 		h.trap = h.get("trap", 0.0) + dmg / real_hp
