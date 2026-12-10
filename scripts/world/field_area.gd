@@ -897,6 +897,11 @@ func _chest(at: Vector3, table: String) -> Chest:
 	return c
 
 
+## Step 45 (C): bigger packs stand in a wider ring, so their members keep about a body apart.
+static func _ring_grow(n: int) -> float:
+	return 0.25 * maxi(0, n - 4)
+
+
 ## A pack: a few dormant enemies that amble about until you come near, then fight together.
 ## A pack of sentries round `at`. `commander`: "roll" (a Warcaller leads it COMMANDER_CHANCE of the
 ## time, GDD 17 C), "always" (a warband) or "never". The commander stands a few metres off its
@@ -927,10 +932,10 @@ func _pack(at: Vector3, kinds: Array, commander: String = "roll", affinity: int 
 			if e.profile.get("rooted", false):
 				# A rooted plant stands further out, facing away from the pack: together they
 				# cover every side, so you pick which one to go round.
-				e.position = at + out * 2.6 + Vector3(0, 0.1, 0)
+				e.position = at + out * (2.6 + _ring_grow(kinds.size())) + Vector3(0, 0.1, 0)
 				e.rotation.y = atan2(-out.x, -out.z)
 			else:
-				e.position = at + out * 1.6 + Vector3(0, 0.1, 0)
+				e.position = at + out * (1.6 + _ring_grow(kinds.size())) + Vector3(0, 0.1, 0)
 		add_child(e)
 		pack_enemies.append(e)
 		made.append(e)
@@ -1135,7 +1140,7 @@ func _set_up_event(ev: Dictionary) -> void:
 					Affinity.roll(rng, v, mode, affinity_weights))
 				e.make_sentry(2.5, 1.15)
 				var a := TAU * i / kinds.size()
-				e.position = at + Vector3(cos(a), 0, sin(a)) * 1.8 + Vector3(0, 0.1, 0)
+				e.position = at + Vector3(cos(a), 0, sin(a)) * (1.8 + _ring_grow(kinds.size())) + Vector3(0, 0.1, 0)
 				add_child(e)
 				event_enemies.append(e)
 				enemy_spawned.emit.call_deferred(e)

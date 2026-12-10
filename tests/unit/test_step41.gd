@@ -35,7 +35,7 @@ func test_recipes_fit_the_budget() -> void:
 		for waves in lineups:
 			for w in waves:
 				check(Encounter.wave_cost(w) <= Encounter.budget(Enums.Mode.NORMAL) + 0.5,
-					"%s: a wave costs %.1f on Normal (budget 8)" % [id, Encounter.wave_cost(w)])
+					"%s: a wave costs %.1f on Normal (budget 11)" % [id, Encounter.wave_cost(w)])
 		for s in 20:
 			for w in Encounter.waves(id, _rng(s), Enums.Mode.HARD):
 				# A rolled commander (+3) rides on top of the budget.
@@ -98,7 +98,7 @@ func test_saltmere_kill_zone_and_colour_event() -> void:
 	eq(f.mire.size(), SaltmereFlats.KILL_ZONE_MIRE.size(), "the kill zone's mire")
 	var marsh: Vector3 = f.layout.center_v(f.layout.find("p")[3])
 	var reeds := f.pack_enemies.filter(func(e): return e.kind == "Reedlash")
-	eq(reeds.size(), 2, "two Reedlashes in the marsh")
+	eq(reeds.size(), 3, "three Reedlashes in the marsh (step 45 C)")
 	for h in f.mire:
 		check(h.position.distance_to(marsh) < 12.0, "mire within the Reedlashes' reach")
 	var colour: Array = f.event_enemies.filter(func(e): return e.affinity != 0)

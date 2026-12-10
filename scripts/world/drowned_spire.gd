@@ -97,7 +97,7 @@ const ROOM_CHARS := "ABCDHLScdoqrgnT"
 const SECRETS := {"Y": "n", "X": "g", "V": "T", "W": "H"}
 const SECRET_MARKS := "WXYV"
 ## The Trial of the Tide: clear it in this many seconds for the rich chest.
-const TRIAL_TIME := 50.0
+const TRIAL_TIME := 62.0   # step 45 C: 50 → 62 s for its 10 (was 8)
 const PATROLS := ["Brinecrab Sentinel", "Gristlehop", "Gristlehop"]   # a sentinel on the first beat (step 39)
 ## Step 40 (GDD 17 F): clusters of urns, by room, as offsets from its center; a Tidepot (the mimic)
 ## hides among the urns of the rooms in MIMICS, at that offset. The chest room (a branch off
@@ -234,11 +234,11 @@ func _build() -> void:
 		_patrol(PATROLS[i % PATROLS.size()], layout.center_v(patrol_cells[i]) + Vector3(0.6 * (i % 2), 0.1, 0))
 
 	# Step 41 (GDD 17 G): the rooms are cast from all eleven kinds, each wave within the budget
-	# (Encounter: Normal 8 points, grown for Hard by Encounter.fill).
+	# (Encounter: Normal 11 points since step 45 C, grown for Hard by Encounter.fill).
 	# A: a Siltmaw comes up among the first wave; a Brinecrab anchors the second.
 	var a := _ambush("A", &"a", [
-		[{"kind": "Gristlehop", "count": 2}, {"kind": "Mirebulb", "count": 1}, {"kind": "Siltmaw", "count": 1, "style": "burrow"}],
-		[{"kind": "Brinecrab Sentinel", "count": 1}, {"kind": "Gristlehop", "count": 2}, {"kind": "Stormwing", "count": 1}],
+		[{"kind": "Gristlehop", "count": 3}, {"kind": "Mirebulb", "count": 1}, {"kind": "Siltmaw", "count": 1, "style": "burrow"}],
+		[{"kind": "Brinecrab Sentinel", "count": 1}, {"kind": "Gristlehop", "count": 3}, {"kind": "Stormwing", "count": 1}],
 	])
 	# West: the chest room.
 	var chest_room := _plain("c")
@@ -249,19 +249,19 @@ func _build() -> void:
 
 	# East: Ambush B, the side ambush to its north, and the lever room past it.
 	# Step 36 (GDD 17 D): when half of B's second wave is down, a vent in its corner rattles
-	# and lets out two Gristlehops (mid-fight reinforcements).
+	# and lets out three Gristlehops (mid-fight reinforcements).
 	# B: a Gullrake flock warded by a Hexlantern (the Swarm recipe, indoors), then Reedlashes
 	# sprout behind a Rustcarapace.
 	var b := _ambush("B", &"b", [
-		[{"kind": "Gullrake", "count": 4}, {"kind": "Hexlantern", "count": 1}, {"kind": "Stormwing", "count": 1}],
-		[{"kind": "Rustcarapace", "count": 1}, {"kind": "Reedlash", "count": 2, "style": "rise"}, {"kind": "Mirebulb", "count": 1}],
+		[{"kind": "Gullrake", "count": 6}, {"kind": "Hexlantern", "count": 1}, {"kind": "Stormwing", "count": 1}],
+		[{"kind": "Rustcarapace", "count": 1}, {"kind": "Reedlash", "count": 3, "style": "rise"}, {"kind": "Mirebulb", "count": 1}],
 	], "room", [{"wave": 1, "down": 0.5, "style": "swarm", "at": Vector3(6, 0, -6),
-		"entries": [{"kind": "Gristlehop", "count": 2}]}])
+		"entries": [{"kind": "Gristlehop", "count": 3}]}])
 	# The side room is a nest: pods in its corner pulse from the start and hatch its second wave.
 	var side := _ambush("D", &"side", [
-		[{"kind": "Gristlehop", "count": 1}, {"kind": "Siltmaw", "count": 1, "style": "burrow"},
+		[{"kind": "Gristlehop", "count": 2}, {"kind": "Siltmaw", "count": 1, "style": "burrow"},
 			{"kind": "Hexlantern", "count": 1}, {"kind": "Mirebulb", "count": 1}],
-		[{"kind": "Rustcarapace", "count": 1}, {"kind": "Gristlehop", "count": 3, "style": "hatch", "at": Vector3(5, 0, -5)}],
+		[{"kind": "Rustcarapace", "count": 1}, {"kind": "Gristlehop", "count": 4, "style": "hatch", "at": Vector3(5, 0, -5)}],
 	])
 	_chest(layout.room_center("D") + Vector3(-6, 0, -6), "chest")
 	var lever_room := _plain("o")
@@ -293,9 +293,10 @@ func _build() -> void:
 	# Step 41: the first is the Burrow ambush recipe (three Siltmaws, then a Gristlehop drops).
 	var path_waves := [
 		Encounter.waves("burrow_ambush", rng, Enums.Mode.NORMAL),
-		[{"kind": "Mirebulb", "count": 1, "style": "rise"}, {"kind": "Gristlehop", "count": 1, "style": "burrow"},
+		[{"kind": "Mirebulb", "count": 1, "style": "rise"}, {"kind": "Gristlehop", "count": 2, "style": "burrow"},
 			{"kind": "Stormwing", "count": 1}],
-		[{"kind": "Rustcarapace", "count": 1, "style": "burrow"}, {"kind": "Mirebulb", "count": 2, "style": "rise"}],
+		[{"kind": "Rustcarapace", "count": 1, "style": "burrow"}, {"kind": "Mirebulb", "count": 2, "style": "rise"},
+			{"kind": "Gristlehop", "count": 1, "style": "burrow"}],
 	]
 	for i in path_waves.size():
 		var cell: Vector2i = layout.find(str(i + 1))[0]
@@ -307,14 +308,15 @@ func _build() -> void:
 
 	var c3 := _ambush("C", &"c", [
 		# Balance pass (step 9): trimmed from 15 to 12 enemies; it was the run's damage spike.
+		# Step 45 (C): 16 with the 30% crowd (tokens still cap the simultaneous hits).
 		# Step 35: the first wave is a warband (GDD 17 G): a Warcaller leads it from the back.
 		# Step 41: the Warband recipe; then a Brinecrab holds the middle while Reedlashes lash from
 		# the pillars; last an Elite Rustcarapace with Gullrakes wheeling over it.
 		Encounter.RECIPES.warband.waves[0].duplicate(true),
 		[{"kind": "Brinecrab Sentinel", "count": 1}, {"kind": "Hexlantern", "count": 1},
-			{"kind": "Reedlash", "count": 1, "style": "rise"}],
+			{"kind": "Reedlash", "count": 2, "style": "rise"}],
 		[{"kind": "Rustcarapace", "count": 1, "variant": Enums.Variant.ELITE},
-			{"kind": "Gullrake", "count": 3}],
+			{"kind": "Gullrake", "count": 4}],
 	])
 	var cc := layout.room_center("C")
 	for off in [Vector3(-6, 1.5, 4), Vector3(6, 1.5, -4)]:
@@ -492,9 +494,10 @@ func _lever(at: Vector3, lever_name: String, gate: LeverGate) -> Lever:
 func _build_hidden_room() -> void:
 	hidden_room = _ambush("H", &"hidden", [
 		[{"kind": "Rustcarapace", "count": 1, "variant": Enums.Variant.ELITE},
-			{"kind": "Gristlehop", "count": 1, "variant": Enums.Variant.ELITE}, {"kind": "Gristlehop", "count": 2}],
+			{"kind": "Gristlehop", "count": 2, "variant": Enums.Variant.ELITE}, {"kind": "Gristlehop", "count": 2}],
 		[{"kind": "Stormwing", "count": 1, "variant": Enums.Variant.ELITE},
-			{"kind": "Mirebulb", "count": 1, "variant": Enums.Variant.ELITE}, {"kind": "Hexlantern", "count": 1}],
+			{"kind": "Mirebulb", "count": 1, "variant": Enums.Variant.ELITE}, {"kind": "Hexlantern", "count": 1},
+			{"kind": "Gristlehop", "count": 1}],
 	], "hidden")
 	hidden_room.level_bonus = 2
 	for off in [Vector3(-3.5, 0, -4), Vector3(-3.5, 0, 4)]:
@@ -520,8 +523,8 @@ func _build_secret_content() -> void:
 	sign.position = layout.center(g.position.x, g.position.y) + Vector3(2.5, 3.0, 0)
 	# V: the Trial of the Tide. Clear both waves in time for the rich chest.
 	var t := _ambush("T", &"trial", [
-		[{"kind": "Gristlehop", "count": 3}, {"kind": "Stormwing", "count": 1}],
-		[{"kind": "Rustcarapace", "count": 1}, {"kind": "Hexlantern", "count": 1}, {"kind": "Gristlehop", "count": 2}],
+		[{"kind": "Gristlehop", "count": 4}, {"kind": "Stormwing", "count": 1}],
+		[{"kind": "Rustcarapace", "count": 1}, {"kind": "Hexlantern", "count": 1}, {"kind": "Gristlehop", "count": 3}],
 	])
 	t.level_bonus = 1
 	secret_rooms.append(t)

@@ -5,23 +5,28 @@ extends RefCounted
 ## format: {kind, count, style, at, variant, affinity}), an optional commander, an optional forced
 ## affinity, and extras that Hard adds while the budget allows.
 ##
-## Budget: a recipe is authored for Normal, every wave at most BUDGET[Normal] (≈ 8) points. On Hard
-## and up each wave grows by the budgets' ratio (8 → 11): extras are added in turn while the wave
+## Budget: a recipe is authored for Normal, every wave at most BUDGET[Normal] (≈ 11) points. On Hard
+## and up each wave grows by the budgets' ratio (11 → 15): extras are added in turn while the wave
 ## still fits, so a small fight stays small and a big one gets one or two more bodies.
 ## Costs (GDD 17 G): swarm 0.5, skirmisher or emerger 1, ranged, caster or mimic 1.5, brute or
 ## support 2, commander 3; an Elite counts three times.
 ##
 ## Recipes and where region 1 uses them (SaltmereFlats, DrownedSpire):
-##   warband        Warcaller + 2 Gristlehops + Rustcarapace + Stormwing  last field pack; Ambush C
-##   burrow_ambush  3 Siltmaws come up under you, then a Gristlehop drops   field event; Spire path 1
+##   warband        Warcaller + 3 Gristlehops + Rustcarapace + 2 Stormwings  last field pack; Ambush C
+##   burrow_ambush  4 Siltmaws come up under you, then a Gristlehop drops   field event; Spire path 1
 ##   swarm          a Gullrake flock and a Hexlantern warding it            the chasm bridge
-##   kill_zone      2 Reedlashes and a Mirebulb, mire round them            the marsh crossing
-##   treasure_trap  a Tidepot among real urns; a Siltmaw when it wakes      the Spire's dead end
+##   kill_zone      3 Reedlashes and a Mirebulb, mire round them            the marsh crossing
+##   treasure_trap  a Tidepot among real urns; 2 Siltmaws when it wakes     the Spire's dead end
 ##   colour_pack    a whole pack in one affinity (one of three line-ups)    random field event
 ##                  or, 35% of the time, a clash of two colours whose fields react (GDD 17 H)
 ## plus the smaller field fights (skirmish, crossfire, guard), the Elite event, the rockslide, the
 ## lake's trip zone and the pass. "commander": "roll" puts a Warcaller at the head of the first
 ## wave Tuning.COMMANDER_CHANCE of the time (ambush waves and events, GDD 17 C).
+##
+## Step 45 (C): every fight about 30% bigger than step 41's (rounded, at least one more body), the
+## budget with it (8 → 11). Per-spawn variant odds are unchanged, so Rares and Elites rise with
+## the crowd; the Elite-led pack grew the same. Attack tokens (EnemyProfiles) still cap how many
+## strike at once, so a bigger crowd means more to manage, not more simultaneous hits.
 
 const ROLES := {
 	"Gristlehop": "skirmisher", "Rustcarapace": "brute", "Mirebulb": "caster", "Stormwing": "ranged",
@@ -34,59 +39,59 @@ const COST := {
 }
 const ELITE_MULT := 3.0
 ## Points a wave may cost, by mode (Normal, Hard, Very Hard).
-const BUDGET := [8.0, 11.0, 13.0]
+const BUDGET := [11.0, 15.0, 17.0]
 
 const RECIPES := {
 	"warband": {"name": "Warband", "commander": "always",
 		"waves": [[{"kind": "Warcaller", "count": 1, "variant": Enums.Variant.NORMAL},
-			{"kind": "Gristlehop", "count": 2}, {"kind": "Rustcarapace", "count": 1},
-			{"kind": "Stormwing", "count": 1}]],
+			{"kind": "Gristlehop", "count": 3}, {"kind": "Rustcarapace", "count": 1},
+			{"kind": "Stormwing", "count": 2}]],
 		"extras": ["Gristlehop", "Mirebulb"]},
 	"burrow_ambush": {"name": "Burrow ambush", "commander": "never",
-		"waves": [[{"kind": "Siltmaw", "count": 3, "style": "burrow"}],
+		"waves": [[{"kind": "Siltmaw", "count": 4, "style": "burrow"}],
 			[{"kind": "Gristlehop", "count": 1}]],
 		"extras": ["Siltmaw", "Gristlehop"]},
 	"swarm": {"name": "Swarm", "commander": "never",
-		"waves": [[{"kind": "Gullrake", "count": 5}, {"kind": "Hexlantern", "count": 1}]],
+		"waves": [[{"kind": "Gullrake", "count": 7}, {"kind": "Hexlantern", "count": 1}]],
 		"extras": ["Gullrake", "Gullrake", "Stormwing"]},
 	"kill_zone": {"name": "Kill zone", "commander": "never", "hazard": "mire",
-		"waves": [[{"kind": "Reedlash", "count": 2}, {"kind": "Mirebulb", "count": 1}]],
+		"waves": [[{"kind": "Reedlash", "count": 3}, {"kind": "Mirebulb", "count": 1}]],
 		"extras": ["Mirebulb", "Reedlash"]},
 	"treasure_trap": {"name": "Treasure trap", "commander": "never", "mimic": "Tidepot",
-		"waves": [[{"kind": "Siltmaw", "count": 1, "style": "burrow"}]],
+		"waves": [[{"kind": "Siltmaw", "count": 2, "style": "burrow"}]],
 		"extras": ["Siltmaw"]},
 	"colour_pack": {"name": "Colour pack", "commander": "never", "affinity": "pack", "clash_chance": 0.35,
 		"pools": [
-			[[{"kind": "Gristlehop", "count": 2}, {"kind": "Rustcarapace", "count": 1}, {"kind": "Mirebulb", "count": 1}]],
-			[[{"kind": "Siltmaw", "count": 1}, {"kind": "Gristlehop", "count": 1}, {"kind": "Stormwing", "count": 1},
+			[[{"kind": "Gristlehop", "count": 3}, {"kind": "Rustcarapace", "count": 1}, {"kind": "Mirebulb", "count": 1}]],
+			[[{"kind": "Siltmaw", "count": 1}, {"kind": "Gristlehop", "count": 2}, {"kind": "Stormwing", "count": 1},
 				{"kind": "Hexlantern", "count": 1}]],
-			[[{"kind": "Brinecrab Sentinel", "count": 1}, {"kind": "Stormwing", "count": 1}, {"kind": "Gristlehop", "count": 2}]],
+			[[{"kind": "Brinecrab Sentinel", "count": 1}, {"kind": "Stormwing", "count": 1}, {"kind": "Gristlehop", "count": 3}]],
 		],
 		"extras": ["Gristlehop", "Mirebulb"]},
 	# The smaller field fights, so no two in a row ask the same question.
 	"skirmish": {"name": "Skirmish", "commander": "roll",
-		"waves": [[{"kind": "Gristlehop", "count": 2}, {"kind": "Mirebulb", "count": 1}]],
+		"waves": [[{"kind": "Gristlehop", "count": 3}, {"kind": "Mirebulb", "count": 1}]],
 		"extras": ["Gristlehop"]},
 	"crossfire": {"name": "Crossfire", "commander": "roll",
-		"waves": [[{"kind": "Rustcarapace", "count": 1}, {"kind": "Stormwing", "count": 1}, {"kind": "Mirebulb", "count": 1}]],
+		"waves": [[{"kind": "Rustcarapace", "count": 1}, {"kind": "Stormwing", "count": 2}, {"kind": "Mirebulb", "count": 1}]],
 		"extras": ["Stormwing", "Gristlehop"]},
 	"guard": {"name": "Guard", "commander": "roll",
-		"waves": [[{"kind": "Brinecrab Sentinel", "count": 1}, {"kind": "Gristlehop", "count": 1},
+		"waves": [[{"kind": "Brinecrab Sentinel", "count": 1}, {"kind": "Gristlehop", "count": 2},
 			{"kind": "Stormwing", "count": 1}]],
 		"extras": ["Gristlehop", "Stormwing"]},
 	"elite": {"name": "Elite pack", "commander": "never",
 		"waves": [[{"kind": "Rustcarapace", "count": 1, "variant": Enums.Variant.ELITE},
-			{"kind": "Gristlehop", "count": 2}]],
+			{"kind": "Gristlehop", "count": 3}]],
 		"extras": ["Gristlehop"]},
 	"rockslide": {"name": "Rockslide", "commander": "roll",
-		"waves": [[{"kind": "Gristlehop", "count": 1}, {"kind": "Stormwing", "count": 1}],
-			[{"kind": "Gristlehop", "count": 2}, {"kind": "Gullrake", "count": 2}]],
+		"waves": [[{"kind": "Gristlehop", "count": 2}, {"kind": "Stormwing", "count": 1}],
+			[{"kind": "Gristlehop", "count": 2}, {"kind": "Gullrake", "count": 3}]],
 		"extras": ["Gristlehop", "Stormwing"]},
 	"rise": {"name": "Rising", "commander": "never",
-		"waves": [[{"kind": "Mirebulb", "count": 2, "style": "rise"}, {"kind": "Gristlehop", "count": 1, "style": "burrow"}]],
+		"waves": [[{"kind": "Mirebulb", "count": 2, "style": "rise"}, {"kind": "Gristlehop", "count": 2, "style": "burrow"}]],
 		"extras": ["Siltmaw"]},
 	"pass": {"name": "Pass ambush", "commander": "roll",
-		"waves": [[{"kind": "Stormwing", "count": 2}, {"kind": "Gristlehop", "count": 1}]],
+		"waves": [[{"kind": "Stormwing", "count": 2}, {"kind": "Gristlehop", "count": 2}]],
 		"extras": ["Gristlehop", "Gullrake"]},
 }
 

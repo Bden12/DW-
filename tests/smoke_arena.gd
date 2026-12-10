@@ -1539,7 +1539,7 @@ func _report() -> void:
 		"the Trial of Sparks prize opened": sparks_opened,
 		"map started mostly dark": map_at_start < 0.15,
 		"field: scout talked": scout_spoke,
-		"field: all 6 packs beaten (22 enemies + the warband's Warcaller, and any rolled commanders)": _field_packs_down == _field_packs_total and _field_packs_total >= 23,
+		"field: all 6 packs beaten (30 enemies + the warband's Warcaller, and any rolled commanders)": _field_packs_down == _field_packs_total and _field_packs_total >= 31,
 		"field: all 4 chests opened": field_chests == 4,
 		"field: 5 aether blooms harvested": blooms_harvested == 5 and bloom_shards >= 80,
 		"field: pass ambush dropped in": pass_ambush,
@@ -1656,7 +1656,7 @@ const QUICK_CHECKS := ["shops sold armor, chip and disk", "armor + chip raised D
 	"bag, shop and keeper menus built", "field: 6 waves (the pass, the rockslide's two, the burrow ambush's two, the trip zone)",
 	"field: all five events met (meteor, Elite pack, rockslide, burrow ambush, colour pack)",
 	"field: the trip zone sprang (Mirebulbs rose, a Gristlehop burrowed) and was cleared", "field: scout talked",
-	"field: all 6 packs beaten (22 enemies + the warband's Warcaller, and any rolled commanders)", "field: all 4 chests opened",
+	"field: all 6 packs beaten (30 enemies + the warband's Warcaller, and any rolled commanders)", "field: all 4 chests opened",
 	"field: 5 aether blooms harvested", "field: pass ambush dropped in", "field: waystone attuned",
 	"field: map uncovered", "field: outdoor light, spire gloom", "enemies dealt damage"]
 

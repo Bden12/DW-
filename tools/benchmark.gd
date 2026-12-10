@@ -5,8 +5,8 @@ extends SceneTree
 ##   camp    - the Frontier Camp: stalls, vendors, the waystone
 ##   meadow  - Saltmere Flats' south bank, a pack nearby, grass all round
 ##   vista   - a long, high look over the field (the most grass and terrain on screen)
-##   crowd   - the meadow with 12 extra enemies awake and fighting the player
-##   flock   - the meadow with a Gullrake flock (7) and a Brinecrab Sentinel awake (step 39: a
+##   crowd   - the meadow with 16 extra enemies awake and fighting the player
+##   flock   - the meadow with a Gullrake flock (9) and a Brinecrab Sentinel awake (step 39: a
 ##             swarm is many bodies at once)
 ##   dungeon - an ambush room in the Drowned Spire, sealed with its wave dropped in
 ##   boss    - the Spire's boss arena with the boss awake
@@ -20,9 +20,10 @@ extends SceneTree
 
 const SCENARIOS := ["camp", "meadow", "vista", "crowd", "flock", "dungeon", "boss"]
 const CROWD := ["Gristlehop", "Rustcarapace", "Mirebulb", "Stormwing", "Hexlantern", "Gristlehop",
-	"Rustcarapace", "Mirebulb", "Stormwing", "Gristlehop", "Hexlantern", "Rustcarapace"]
+	"Rustcarapace", "Mirebulb", "Stormwing", "Gristlehop", "Hexlantern", "Rustcarapace",
+	"Gristlehop", "Mirebulb", "Stormwing", "Gristlehop"]   # step 45 C: 12 → 16 (+30% density)
 const FLOCK := ["Gullrake", "Gullrake", "Gullrake", "Gullrake", "Gullrake", "Gullrake", "Gullrake",
-	"Brinecrab Sentinel"]
+	"Gullrake", "Gullrake", "Brinecrab Sentinel"]   # step 45 C: 7 → 9 Gullrakes (the Hard swarm pack)
 const SETTLE := 20    # frames after teleporting before the warm-up counts (zone look, spawns)
 
 var arena: Node

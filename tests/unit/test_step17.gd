@@ -80,7 +80,7 @@ func test_each_event_kind() -> void:
 	var said := []
 	f.field_event.connect(func(k, t, _at): said.append([k, t]))
 	# The Elite's pack is there from the start, led by an Elite, apart from the regular packs.
-	check(f.event_enemies.size() == 3 and f.event_enemies[0].variant == Enums.Variant.ELITE, "an Elite-led pack")
+	check(f.event_enemies.size() == 4 and f.event_enemies[0].variant == Enums.Variant.ELITE, "an Elite-led pack")
 	for e in f.event_enemies:
 		check(not e in f.pack_enemies, "kept apart from the regular packs")
 	# The rockslide is a drop-in ambush that doesn't lock anything.
