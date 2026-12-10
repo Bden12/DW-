@@ -223,3 +223,24 @@ func test_big_forms_hold_bigger_weapons() -> void:
 	check(b > 1.25 * a, "Magmaul's axe is sized to Magmaul (%.2f vs %.2f)" % [b, a])
 	small.free()
 	big.free()
+
+
+func test_swing_arc_fades_at_its_edges() -> void:
+	# Step 45 (B): the swing arc is a soft sector, not a hard disc: no alpha at the rim or the ends,
+	# and nothing wider than the weapon's reach.
+	for deg in [90.0, 160.0, 360.0]:
+		var m := PlayerController.arc_mesh(2.0, deg)
+		var arr := m.surface_get_arrays(0)
+		var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var cols: PackedColorArray = arr[Mesh.ARRAY_COLOR]
+		var peak := 0.0
+		for i in verts.size():
+			var p := Vector2(verts[i].x, verts[i].z)
+			check(p.length() <= 2.001, "arc %d stays inside the reach" % deg)
+			if p.length() > 1.999:
+				check(cols[i].a < 0.001, "arc %d fades to nothing at the rim" % deg)
+			if deg < 360.0 and absf(rad_to_deg(Vector2(0, -1).angle_to(p))) > deg * 0.5 - 0.5:
+				check(cols[i].a < 0.001, "arc %d fades to nothing at its ends" % deg)
+			peak = maxf(peak, cols[i].a)
+		check(peak > 0.9, "arc %d has a bright band" % deg)
+	check(PlayerController.ARC_PEAK <= 0.6, "the arc never goes near opaque")

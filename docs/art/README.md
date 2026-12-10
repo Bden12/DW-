@@ -265,6 +265,12 @@ hit has its own keyed swing, the last hit is the family's finisher, holding atta
 family's wind-up, and letting go throws its charged blow. Guns raise the gun level to fire and
 recoil to their size.
 
+**The swing arc** (step 45 B, `PlayerController._show_arc` / `arc_mesh`): at the contact frame
+a soft sector the shape of the weapon's arc blooms out to its reach and fades within 0.2 s. It is
+faint at the body, brightest in a band just inside the reach, and feathered to nothing at the
+rim and both ends (peak alpha 0.55, never a hard disc), so it shows the reach without hiding the
+blow or the enemy's red telegraphs. Crush impact rings use the same mesh as a full circle.
+
 | Family | Combo | Finisher | Hold → charged blow |
 |---|---|---|---|
 | Longblade | forehand sweep, backhand sweep, straight thrust | rising slash onto the toes | blade cocked high → overhead slam |

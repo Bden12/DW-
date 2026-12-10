@@ -860,18 +860,72 @@ func _disc(radius: float, color: Color) -> MeshInstance3D:
 	return m
 
 
+## The swing arc (art README §7): a soft sector the shape of the weapon's arc, faint at the
+## body, brightest just inside the reach and feathered at both ends, that blooms out at the
+## contact frame and fades within a fifth of a second, so it shows the reach without hiding the
+## blow or the enemy's telegraphs. Meshes are cached per reach and arc.
+const ARC_FADE := 0.2
+const ARC_PEAK := 0.55
+static var _arc_meshes := {}
+
 func _show_arc(reach: float, color: Color, alpha: float) -> void:
-	var arc := _disc(reach, Color(color, minf(alpha + 0.3, 0.9)))
+	var deg := 360.0 if weapon == null else weapon.arc_degrees
+	var arc := MeshInstance3D.new()
+	arc.mesh = arc_mesh(reach, deg)
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.albedo_color = Color(color.lightened(0.25), minf(alpha + 0.15, ARC_PEAK))
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	arc.material_override = mat
+	arc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(arc)
-	if weapon.arc_degrees >= 360.0:
-		arc.position = Vector3(0, 0.9, 0)
-	else:
-		arc.scale = Vector3(1, 1, 0.6)
-		arc.position = Vector3(0, 0.9, -reach * 0.35)
-	var mat := arc.material_override as StandardMaterial3D
+	arc.position = Vector3(0, 0.9, 0)
+	arc.scale = Vector3(0.82, 1, 0.82)
 	var tw := arc.create_tween()
-	tw.tween_property(mat, "albedo_color:a", 0.0, 0.22)
-	tw.tween_callback(arc.queue_free)
+	tw.set_parallel(true)
+	tw.tween_property(arc, "scale", Vector3.ONE, ARC_FADE * 0.6).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	tw.tween_property(mat, "albedo_color:a", 0.0, ARC_FADE).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	tw.chain().tween_callback(arc.queue_free)
+
+
+## A flat sector of `deg` degrees centred on −Z out to `reach`, as rings of vertex-coloured
+## triangles: alpha rises from the body to a band just inside the rim, then drops to nothing at
+## the rim, and feathers to nothing at the arc's two ends (a full circle has no ends).
+static func arc_mesh(reach: float, deg: float) -> ArrayMesh:
+	var key := "%.2f:%d" % [reach, int(deg)]
+	if _arc_meshes.has(key):
+		return _arc_meshes[key]
+	var full := deg >= 360.0
+	var half := deg_to_rad(minf(deg, 360.0)) * 0.5
+	var segs := maxi(int(ceil(deg / 10.0)), 6)
+	var radii := [0.25, 0.55, 0.8, 0.92, 1.0]
+	var ring_a := [0.0, 0.25, 0.75, 1.0, 0.0]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var pts := []
+	for i in segs + 1:
+		var u := float(i) / segs
+		var ang := -half + u * half * 2.0
+		var edge := 1.0 if full else smoothstep(0.0, 0.22, minf(u, 1.0 - u))
+		var row := []
+		for j in radii.size():
+			var r: float = reach * radii[j]
+			row.append([Vector3(sin(ang) * r, 0.0, -cos(ang) * r), Color(1, 1, 1, ring_a[j] * edge)])
+		pts.append(row)
+	for i in segs:
+		for j in radii.size() - 1:
+			var a = pts[i][j]
+			var b = pts[i + 1][j]
+			var c = pts[i + 1][j + 1]
+			var d = pts[i][j + 1]
+			for v in [a, b, c, a, c, d]:
+				st.set_color(v[1])
+				st.add_vertex(v[0])
+	var m := st.commit()
+	_arc_meshes[key] = m
+	return m
 
 
 func _show_ring(radius: float, color: Color) -> void:
@@ -879,7 +933,10 @@ func _show_ring(radius: float, color: Color) -> void:
 
 
 func _show_ring_at(center: Vector3, radius: float, color: Color) -> void:
-	var ring := _disc(radius, Color(color, 0.85))
+	# The same soft, rim-feathered mesh as the swing arc, as a full circle.
+	var ring := _disc(radius, Color(color.lightened(0.2), ARC_PEAK))
+	ring.mesh = arc_mesh(radius, 360.0)
+	(ring.material_override as StandardMaterial3D).vertex_color_use_as_albedo = true
 	get_parent().add_child(ring)
 	ring.global_position = Vector3(center.x, 0.06, center.z)
 	ring.scale = Vector3(0.2, 1, 0.2)
