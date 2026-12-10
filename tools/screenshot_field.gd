@@ -59,8 +59,8 @@ func _process(_delta: float) -> bool:
 				f.waystone.interact(player)
 			"bloom": at = l.center(3, 27) + Vector3(1.4, 0, 0)
 			"killzone":   # step 41: the marsh's Reedlashes over the mire on the track
-				at = l.center(9, 26)
-				arena.rig.distance = 16.0
+				at = l.center(9, 24) + Vector3(0, 0, 2.0)
+				arena.rig.distance = 18.0
 			"scout":
 				at = l.center(23, 37) + Vector3(-1.5, 0, 0.5)
 				player.rotation.y = -PI / 2

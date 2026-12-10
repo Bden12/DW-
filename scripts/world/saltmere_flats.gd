@@ -133,8 +133,13 @@ func _populate() -> void:
 	for i in packs.size():
 		_pack_recipe(layout.center_v(packs[i]), PACKS[i % PACKS.size()])
 	for cell in KILL_ZONE_MIRE:
-		var h := FloorHazard.make(FloorHazard.Kind.MIRE, layout.center_v(cell), Vector2(4.6, 4.6), 0.0, mode)
-		h.position.y = height_at(h.position.x, h.position.z) - 0.02
+		var h := FloorHazard.make(FloorHazard.Kind.MIRE, layout.center_v(cell), Vector2(5.0, 5.0), 0.0, mode)
+		# Open ground is the flat plane at 0; the hills' heightfield runs below it there.
+		var top := 0.0
+		for dx in [-0.45, 0.0, 0.45]:
+			for dz in [-0.45, 0.0, 0.45]:
+				top = maxf(top, height_at(h.position.x + dx * h.size.x, h.position.z + dz * h.size.y))
+		h.position.y = top
 		add_child(h)
 		mire.append(h)
 		_map_rect(h.position, h.size, "mire")

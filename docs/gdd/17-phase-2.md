@@ -614,6 +614,11 @@ Hard ≈ 11 (swarm 0.5, skirmisher 1, ranged or caster 1.5, brute or support 2, 
 Every region keeps a mix so no two fights in a row ask the same question.
 
 ### As built (step 41)
+![The kill zone](../screenshots/saltmere_killzone.png)
+
+*Saltmere's kill zone: two Reedlashes and a Mirebulb beside the marsh track, mire on the track
+they cover.*
+
 - **Recipes as data** (`Encounter`, `scripts/enemies/encounter.gd`): each recipe lists its waves
   (AmbushRoom's entries: kind, count, spawn style, pinned spot, variant, affinity), a commander
   (`never`, `always`, or `roll`: a Warcaller heads the first wave `Tuning.COMMANDER_CHANCE` of the

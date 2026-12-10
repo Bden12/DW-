@@ -53,6 +53,9 @@ var _route: Array = []
 var _wp := 0
 var _boss_seen: SpireLeviathan
 var _first_dungeon: DrownedSpire
+## Step 41: the treasure trap's diggers and the key door's guard (read while the Spire is loaded).
+var trap_diggers := 0
+var door_guard_beaten := false
 var saw_sealed_gates := false
 var saw_camera_frame := false
 var elite_with_traits := false
@@ -365,6 +368,7 @@ func _camp_phase(player: PlayerController) -> void:
 			tidepots_out += 1
 			e.died.connect(func(_w): tidepots_beaten += 1))
 	_first_dungeon.door_opened.connect(func(): door_opened = true)
+	_first_dungeon.door_guard.died.connect(func(_w): door_guard_beaten = true)
 	_first_dungeon.hazard_hit.connect(func(_h, _p, _a): dungeon_hazard_hits += 1)
 	_first_dungeon.secret_found.connect(func(_m, found, _t): secrets_found = found)
 	_first_dungeon.chest_opened.connect(func(c, _p):
@@ -496,6 +500,8 @@ func _field_phase(player: PlayerController) -> void:
 
 func _dungeon_phase(player: PlayerController) -> void:
 	var d: DrownedSpire = _first_dungeon
+	if is_instance_valid(d):
+		trap_diggers = maxi(trap_diggers, d.trap_sprung)
 	if quick and arena.zone == "dungeon" and arena.outdoor < 0.02:
 		# Through the gate and under the Spire's own light: the quick run ends here.
 		reached_spire = is_instance_valid(d) and d.is_inside_tree()
@@ -1521,8 +1527,7 @@ func _report() -> void:
 		"guaranteed elite had a trait": elite_with_traits,
 		"all 8 chests opened (5 + nook, Sparks prize, trial chest)": chests_opened == 8,
 		"urns smashed and both Tidepots beaten": arena.urns_smashed >= 10 and tidepots_beaten >= 2,
-		"treasure trap sprang its Siltmaw; the key door's Brinecrab beaten": is_instance_valid(_first_dungeon)
-			and _first_dungeon.trap_sprung >= 1 and (not is_instance_valid(_first_dungeon.door_guard) or _first_dungeon.door_guard.is_dead()),
+		"treasure trap sprang its Siltmaw; the key door's Brinecrab beaten": trap_diggers >= 1 and door_guard_beaten,
 		"shrine set the checkpoint": shrine_checkpoint,
 		"second shrine moved the checkpoint": shrine2_checkpoint,
 		"floodgate lever raised the floodgate": floodgate_opened,
