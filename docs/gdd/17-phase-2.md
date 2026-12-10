@@ -709,8 +709,10 @@ react (Ember + Venom, or Ember + Frost), taking turns down the line-up.
   `check_reactions` runs each frame from an active `FieldEffect` (`reacting` marks a pair).
 - Sounds: `flash_ignite` (the catch, a tell) and `steam_hiss`.
 - `Encounter.CLASHES` and the colour pack's `clash_chance`.
-- Tests: `tests/unit/test_step42.gd`.
-- **Open:** the player's own fire spells could ignite poison pools too (a reaction you start);
+- Tests: `tests/unit/test_step42.gd` (297 unit tests green). Full bot run 99 PASS, title 17; the
+  field's 23 pack enemies all beaten, 34 blows caught on Brinecrab claws, 5 Gullrake rakes.
+- **Open:** the bot report doesn't yet count the instincts firing (beats held, openings, enrages,
+  falters, reactions); a counter in `smoke_arena._report` would show how often each comes up. The player's own fire spells could ignite poison pools too (a reaction you start);
   Shade and Venom pools have no reaction yet; morale could make a skirmisher flee rather than
   falter once leashing no longer heals.
 
