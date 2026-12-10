@@ -214,8 +214,10 @@ func _on_hit_taken(_w, r: Dictionary) -> void:
 		return
 	var real_hp: float = arena.player.stats.hp
 	var dmg := float(r.get("damage", 0))
-	if r.get("hazard", false):
-		# Hazards hit for a share of max HP, and the immortal bot's max HP is huge: rescale.
+	# Hazards hit for a share of max HP, and the immortal bot's max HP is huge: rescale. So does
+	# the poison a spore cloud leaves (its ticks come from max HP too); a real tick, one frame of
+	# a hit's damage over time, never comes near a whole real max HP.
+	if r.get("hazard", false) or (r.get("dot", false) and dmg > real_hp):
 		dmg = dmg / arena.player.max_hp * real_hp
 	var h: Dictionary = _hits.get(area, {"all": 0.0, "plain": 0.0, "skilled": 0.0, "hp": real_hp, "n": 0})
 	h.all += dmg / real_hp
