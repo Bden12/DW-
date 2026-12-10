@@ -56,6 +56,17 @@ const KEYS := {
 		[0.62, {"lean": -0.5, "rise": 0.26, "sq": 0.2, "head": -0.35, "arm": -1.8, "off": -1.8, "stance": 0.3}, "io"],
 		[0.72, {"lean": 0.45, "rise": -0.12, "sq": -0.32, "head": 0.4, "arm": 0.3, "off": 0.3, "stance": 0.4}, "in"],
 		[1.0, {}, "io"]],
+	# On death (step 46, GDD 08 On-death effects): fallen on its back, legs kicking while the
+	# shell swells and glows red (held: the fuse, with the ring filling), then it bursts apart.
+	"rc_fuse": [
+		[0.35, {"fall": 1.5, "sq": 0.12, "rise": 0.03, "head": 0.2, "arm": -1.8, "off": -2.6}, "io"],
+		[0.65, {"fall": 1.5, "sq": 0.18, "rise": 0.04, "head": 0.1, "arm": -2.6, "off": -1.8}, "io"],
+		[1.0, {"fall": 1.5, "sq": 0.22, "rise": 0.05, "head": 0.2, "arm": -1.8, "off": -2.6}, "io"]],
+	"rc_burst": [
+		[0.12, {"fall": 1.5, "sq": -0.2, "rise": 0.0, "arm": -1.2, "off": -1.2}, "in"],
+		[0.25, {"fall": 1.5, "sq": 0.45, "rise": 0.12, "arm": -3.0, "off": -3.0, "vanish": 0.4}, "out"],
+		[0.5, {"fall": 1.5, "sq": 0.3, "vanish": 1.0}, "out"],
+		[1.0, {"fall": 1.5, "vanish": 1.0}, "io"]],
 	# Any kind, parried: knocked back off balance, then a dizzy sway until it comes round.
 	"stunned": [
 		[0.1, {"lean": -0.45, "lunge": -0.25, "sq": -0.15, "head": -0.4, "arm": -0.9, "off": -0.9, "rise": 0.04}, "out"],
@@ -80,6 +91,17 @@ const KEYS := {
 		[0.7, {"sq": -0.3, "rise": -0.08, "arm": 0.4, "off": 0.4}, "in"],
 		[0.8, {"sq": 0.3, "rise": 0.1, "arm": -1.6, "off": -1.6}, "out"],
 		[1.0, {}, "io"]],
+	# On death: keeled over, the bulb swelling and pulsing (held: the ring fills), then it pops
+	# into a spore cloud and is gone.
+	"mb_wilt": [
+		[0.35, {"fall": 1.2, "sq": 0.2, "rise": -0.05, "arm": 0.5, "off": 0.5}, "io"],
+		[0.65, {"fall": 1.25, "sq": 0.3, "rise": -0.04, "arm": 0.6, "off": 0.6}, "io"],
+		[1.0, {"fall": 1.2, "sq": 0.36, "rise": -0.05, "arm": 0.5, "off": 0.5}, "io"]],
+	"mb_pop": [
+		[0.15, {"fall": 1.2, "sq": -0.25, "rise": -0.08}, "in"],
+		[0.3, {"fall": 1.2, "sq": 0.5, "rise": 0.08, "arm": -2.0, "off": -2.0, "vanish": 0.5}, "out"],
+		[0.55, {"fall": 1.2, "vanish": 1.0}, "out"],
+		[1.0, {"fall": 1.2, "vanish": 1.0}, "io"]],
 	"mb_plant": [
 		[0.4, {"rise": -0.2, "sq": -0.25, "lean": 0.2, "arm": 0.5, "off": 0.5}, "io"],
 		[0.6, {"rise": 0.08, "sq": 0.2, "lean": -0.1, "arm": -2.0, "off": -2.0}, "out"],
@@ -384,9 +406,13 @@ const CONTACT := {"gh_bite": 0.25, "gh_bite2": 0.22, "rc_stomp": 0.72, "gh_leap"
 	"lev_snap": 0.42, "lev_spit": 0.5, "lev_lunge": 0.6,
 	"wc_sweep": 0.3, "wc_sweep2": 0.3, "wc_thrust": 0.35, "wc_throw": 0.55,
 	"sm_bite": 0.25, "sm_snap": 0.45, "rl_lash": 0.7, "rl_throw": 0.55,
-	"bc_snip": 0.3, "bc_slam": 0.7, "gr_rake": 0.15, "tp_snap": 0.3, "tp_jet": 0.12, "tp_burst": 0.12}
+	"bc_snip": 0.3, "bc_slam": 0.7, "gr_rake": 0.15, "tp_snap": 0.3, "tp_jet": 0.12, "tp_burst": 0.12,
+	"rc_burst": 0.25, "mb_pop": 0.3}
 
-const HOLDS := ["gh_coil", "rc_lower", "rc_curl", "sw_rear", "mb_root", "hx_tether", "sg_shield", "sg_brace", "wc_ready", "wc_order", "wc_horn", "sm_gape", "bc_ready", "gr_rear", "tp_ready", "tp_aim", "lev_call", "lev_rear"]
+const HOLDS := ["gh_coil", "rc_lower", "rc_curl", "sw_rear", "mb_root", "hx_tether", "sg_shield", "sg_brace", "wc_ready", "wc_order", "wc_horn", "sm_gape", "bc_ready", "gr_rear", "tp_ready", "tp_aim", "lev_call", "lev_rear", "rc_fuse", "mb_wilt"]
+
+## On-death moves: the only ones a corpse plays after "die" (see DeathEffects).
+const DEATH := ["rc_fuse", "rc_burst", "mb_wilt", "mb_pop"]
 
 ## Each kind's basic wind-up (held) and blow, and its ranged shot.
 const BASIC := {

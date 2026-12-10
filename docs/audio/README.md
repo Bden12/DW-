@@ -95,6 +95,8 @@ godot --headless --path . --script res://tools/export_sfx.gd -- out all # every 
 | `lev_breach` | the Leviathan bursting out of its well (and, lower, diving back in) | a hollow boom, a roaring sheet of spray, droplets raining back |
 | `lev_crash` | its lunge landing on the stones, and toppling | a deep body thud, a crack of stone, a slap of water, grit skittering out |
 | `crystal_shatter` | its crown breaking | a glassy crack, bright ringing shards that chime away, a fizz of released charge |
+| `rust_burst` | a dead Rustcarapace's shell bursting (the contact frame of `rc_burst`) | a hard crack, a deep boom, rusty plates ringing as they fly, grit raining down |
+| `spore_pop` | a dead Mirebulb popping into its spore cloud (`mb_pop`'s contact) | a wet pop, a soft gassy whoomp, spores hissing outward |
 | `ui_move` | a menu cursor moves | faint snap + short high glass ring and its fifth |
 | `ui_confirm` | a menu pick | soft knock + two crystal notes a fifth apart |
 | `ui_back` | back out of a page | the same glass stepping down a fourth + a breath of air |

@@ -44,6 +44,8 @@ const SOUNDS := {
 	"flash_ignite": 0.8, "steam_hiss": 1.1,
 	# Step 44 (GDD 18): the Spire Leviathan's roar, breach and crash, and its crown breaking.
 	"lev_roar": 1.9, "lev_breach": 1.1, "lev_crash": 0.9, "crystal_shatter": 1.0,
+	# Step 46 (GDD 08 On-death effects): a Rustcarapace's shell bursting, a Mirebulb popping.
+	"rust_burst": 0.95, "spore_pop": 0.85,
 }
 ## Surfaces footsteps know (step_<surface>).
 const SURFACES := ["grass", "dirt", "stone", "wood", "sand", "water", "metal"]
@@ -400,6 +402,24 @@ static func render(name: String, variant: int = 0) -> PackedFloat32Array:
 			_swell(buf, 0.0, j.call(0.5), 0.15, j.call(90.0), j.call(60.0), 1.0, 0.3)
 			for k in 3:
 				_chirp(buf, rng.randf_range(0.5, 0.8), rng.randf_range(500.0, 800.0), rng.randf_range(1200.0, 1700.0), 0.03, 0.12)
+		"rust_burst":
+			# A dead beetle's shell blowing apart: a hard crack, a deep boom, rusty plates ringing
+			# as they fly, grit raining down after.
+			_transient(buf, rng, j.call(0.006), 1800.0, 1.0)
+			_thump(buf, j.call(110.0), j.call(36.0), j.call(0.22), 1.0)
+			_noise_band(buf, rng, 0.0, j.call(0.25), 0.0, 600.0, 0.6)
+			_modal(buf, j.call(520.0, 0.12), [1.0, 1.53, 2.37, 3.41], [0.09, 0.06, 0.04, 0.025], [0.3, 0.22, 0.15, 0.1])
+			for k in 5:
+				_ring(buf, rng.randf_range(0.02, 0.2), rng.randf_range(900.0, 2600.0), rng.randf_range(0.03, 0.08), 0.15)
+			_grains(buf, rng, 0.12, j.call(0.6), 30, j.call(1800.0), 0.35)
+		"spore_pop":
+			# A swollen bulb bursting: a wet pop, a soft gassy whoomp, the spores hissing outward.
+			_transient(buf, rng, j.call(0.003), 1400.0, 0.5)
+			_chirp(buf, 0.0, j.call(140.0), j.call(520.0), j.call(0.06), 0.45)
+			_thump(buf, j.call(90.0), j.call(50.0), j.call(0.14), 0.6)
+			_sweep_air(buf, rng, 0.03, j.call(0.7), j.call(3200.0), j.call(900.0), 0.4)
+			_noise_band(buf, rng, 0.05, j.call(0.45), 300.0, 1600.0, 0.22)
+			_grains(buf, rng, 0.08, j.call(0.5), 10, 700.0, 0.18)
 		"urn_smash":
 			# A clay urn breaking: a bright crack, ringing shards, a slosh of water, grit settling.
 			_transient(buf, rng, j.call(0.005), 2500.0, 0.9)

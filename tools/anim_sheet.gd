@@ -48,6 +48,15 @@ var _enemies := false
 
 ## An enemy kind's move clips: [name, [[t, action, length], ...], [[t, speed], ...]] at the timing
 ## Enemy gives them (EnemyProfiles tells, travel speeds). A negative speed moves backwards.
+## A kind's on-death effect as DeathEffect plays it: die, the held fuse, the pop (GDD 08).
+static func _death_row(kind: String) -> Array:
+	var d: Dictionary = EnemyProfiles.DATA[kind].death
+	var pc: float = DeathEffect.POP_LEN * EnemyMoves.CONTACT[d.pop]
+	var settle: float = d.settle
+	var tell: float = d.tell
+	return ["death", [[0.0, "die", 0.9], [settle, d.fuse, tell - pc], [settle + tell - pc, d.pop, DeathEffect.POP_LEN]], []]
+
+
 static func enemy_clips(id: StringName) -> Array:
 	var c := []
 	match id:
@@ -61,11 +70,12 @@ static func enemy_clips(id: StringName) -> Array:
 			c = [["jab", [[0.0, "rc_lower", 0.75], [0.75, "rc_jab", 0.4]], []],
 				["roll", [[0.0, "rc_curl", 1.0], [1.0, "rc_roll", 0.9], [1.9, "rc_dazed", 1.3]],
 					[[1.0, 11.0], [1.9, 0.0]]],
-				["stomp", [[0.0, "rc_stomp", 0.7 / EnemyMoves.CONTACT["rc_stomp"]], [0.97, "rc_dazed", 1.3]], []]]
+				["stomp", [[0.0, "rc_stomp", 0.7 / EnemyMoves.CONTACT["rc_stomp"]], [0.97, "rc_dazed", 1.3]], []],
+				_death_row("Rustcarapace")]
 		&"mirebulb":
 			c = [["spit", [[0.0, "mb_spit", 0.5]], []], ["puff", [[0.0, "mb_puff", 0.75]], []],
 				["plant", [[0.0, "mb_plant", 0.9]], []], ["ring", [[0.0, "mb_root", 1.6]], []],
-				["trail", [[0.0, "mb_chase", 3.0]], []]]
+				["trail", [[0.0, "mb_chase", 3.0]], []], _death_row("Mirebulb")]
 		&"stormwing":
 			c = [["spit", [[0.0, "sw_spit", 0.5]], []],
 				["dive", [[0.0, "sw_rear", 1.0], [1.0, "sw_dive", 0.6]], [[1.0, 18.0], [1.6, 0.0]]],

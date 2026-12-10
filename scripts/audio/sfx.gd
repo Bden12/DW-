@@ -23,7 +23,9 @@ const PRIORITY := {"step": 0, "whoosh": 1, "hit": 2, "blast": 2, "block": 2, "cr
 	# Field reactions (GDD 17 H): the flashfire's catch is a tell.
 	"flash": 3, "steam": 2,
 	# The boss's roar, breach and crash (GDD 18) are tells and openings: always heard.
-	"lev": 4, "crystal": 4}
+	"lev": 4, "crystal": 4,
+	# On-death blasts (GDD 08): a hit you must have dodged; always heard.
+	"rust": 3, "spore": 3}
 const BUS := &"SFX"
 ## Sounds further than this from the camera aren't started (they'd be inaudible anyway).
 const HEAR := 60.0

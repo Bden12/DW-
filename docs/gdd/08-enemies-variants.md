@@ -83,3 +83,23 @@ along the ground: they collide with walls, and they hit each player in their pat
 Elite and difficulty multipliers still shorten every tell and recovery (`windup_mult`). Field packs
 use their kind's senses as they are; an Elite-led event pack sees 15% further, and dungeon
 patrols 10% less far (the corridors are tight).
+
+## On-death effects (step 46)
+A few kinds change the fight when they die, so you have to move off the body. Only a few: if every
+kind burst on death, every kill would turn into a chore. With step 45's bigger packs, these few
+are what keeps the effects readable. Data: `death` in `EnemyProfiles.DATA`; moves in `EnemyMoves`
+(`DEATH` lists the moves a corpse may still play after `die`); code: `DeathEffect`.
+
+| Kind | Effect | Sequence | Blast |
+|---|---|---|---|
+| **Rustcarapace** | Rust burst | Falls on its back (0.65 s), then holds `rc_fuse` (legs kicking, shell swelling, blinking red ever faster) while a red ring fills for 1.3 s, then `rc_burst` (its contact frame lands as the ring fills) | 3 m: 16% of max HP, cut by Ground resistance (×1.5 on Hard, like hazards), a shove away; sound `rust_burst` |
+| **Mirebulb** | Spore puff | Keels over (0.45 s), then holds `mb_wilt` (bulb swelling, blinking red) while a red ring fills for 0.8 s, then `mb_pop` | The spore trap's poison cloud (`FloorHazard.spore_cloud`, 2.5 m, 3 s, no plate), Poisoned while you stand in it; sound `spore_pop` |
+
+Rules (GDD 14, rules 1–3): the warning always comes first and is never shortened (not by Hard,
+not by Elite traits); players only; a share of max HP cut by the matching resistance. Elites and
+variants have the effect too, with the ring scaled to their size. The corpse has no collision, so
+it never blocks you or the blast. The Elite **Volatile** trait is separate and still applies on top.
+**When several die at once:** blasts are spread at least 0.25 s apart (a later fuse is held longer,
+never shorter), one player is hurt by death blasts at most once per 0.4 s, and Sfx voice limits
+cap the sounds. Other kinds have no death effect.
+

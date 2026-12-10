@@ -253,9 +253,12 @@ func animate(action: String, duration: float = -1.0) -> void:
 
 ## Leaves the model behind as a corpse that plays its death, then sinks away; call it as the
 ## combatant is removed. Nothing in it takes part in the game any more.
-func leave_corpse() -> void:
+## The body left behind: the model, unhooked, falls and sinks away after `linger` s (an on-death
+## effect keeps it longer, DeathEffects). No collision: it never blocks anyone. Returns it (null
+## if there's no model).
+func leave_corpse(linger: float = 1.1) -> Node3D:
 	if model == null or not is_instance_valid(model) or not is_inside_tree() or get_parent() == null:
-		return
+		return null
 	var corpse := Node3D.new()
 	corpse.name = "Corpse"
 	get_parent().add_child(corpse)
@@ -270,10 +273,12 @@ func leave_corpse() -> void:
 	var tw := corpse.create_tween()
 	if m.position.y > 0.3:   # a flyer drops out of the air
 		tw.tween_property(m, "position:y", 0.0, 0.35).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
-	tw.tween_interval(1.1)
+	tw.tween_interval(linger)
 	tw.tween_property(corpse, "position:y", corpse.position.y - 0.8, 0.6).set_ease(Tween.EASE_IN)
 	tw.tween_callback(corpse.queue_free)
+	corpse.set_meta("model", m)
 	model = null
+	return corpse
 
 
 func popup_text(text: String, color: Color) -> void:

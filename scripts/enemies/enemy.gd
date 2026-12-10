@@ -537,7 +537,14 @@ func _on_died() -> void:
 	if has_trait(EliteTraits.Trait.VOLATILE) and is_inside_tree():
 		_volatile_blast()
 	GroupTactics.on_ally_down(self)
-	leave_corpse()
+	# On-death effect (GDD 08, DeathEffect): the corpse stays for the fuse, then bursts.
+	var death := DeathEffect.for_enemy(self) if is_inside_tree() else null
+	if death:
+		death.schedule()
+		var at := global_position
+		death.start(get_parent(), at, leave_corpse(death.blast_time() + DeathEffect.POP_LEN))
+	else:
+		leave_corpse()
 	queue_free()
 
 

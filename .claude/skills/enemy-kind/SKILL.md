@@ -20,6 +20,7 @@ The template is the step 39 commit (Brinecrab Sentinel and Gullrake): `git log -
 | Hover | `enemy.gd` | `_flyer()`: patterns that hover |
 | On your hits | `scripts/player/player_controller.gd` | `weapon_strike()`, before `progress.tech.add_hit` (the claw guard hook) |
 | Moves | `scripts/visuals/enemy_moves.gd` | `KEYS` (prefix `xx_`), `CONTACT`, `HOLDS`, `BASIC` |
+| On-death effect (optional) | `enemy_profiles.gd` `death{}`; `scripts/enemies/death_effect.gd` (`effect` match in `blast()`); moves in `EnemyMoves.DEATH` (held fuse + pop with a CONTACT); filmstrip `_death_row(kind)` in `anim_sheet.gd`; test_step46 | Few kinds only (GDD 08 On-death effects) |
 | Rig | `scripts/visuals/model_library.gd` | `IDS` + `_r_<id>()`; id is the name lower-cased, spaces → `_` |
 | Model | `tools/blender/build_creatures.py` | `def <id>(c)` + `BUILDERS` (creature-model skill) |
 | Filmstrip | `tools/anim_sheet.gd` | `enemy_clips()`: a row per move `[name, [[t, action, length]...], [[t, m/s]...]]` |

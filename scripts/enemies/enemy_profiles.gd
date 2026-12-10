@@ -31,6 +31,10 @@ extends RefCounted
 ##             plants banners and throws sigils; steps in to fight when you reach it
 ## Attacks: the basic attack and the special, each with its wind-up (the readable tell), its
 ## recovery (the punish window) and cooldowns, in seconds.
+## On death (optional, `death`; DeathEffects): the corpse falls (settle s), holds its `fuse` pose
+## while a red ring fills (tell s, never shortened), then plays `pop`, whose contact frame is the
+## blast: `burst` hits players in radius for share of max HP (cut by element's resistance),
+## `spores` leaves the spore trap's poison cloud. Players only; the warning always comes first.
 
 ## Below this speed (m/s) a player makes no noise.
 const HEAR_SPEED := 1.5
@@ -61,7 +65,11 @@ const DATA := {
 		# if you're within stomp_range; its jab is sometimes held a beat longer (a delay: the
 		# tell stays up, it punishes mashing block, not reading).
 		"bounce_max": 7.0, "stomp_range": 3.0, "stomp_radius": 3.0, "stomp_tell": 0.7,
-		"delay_chance": 0.35, "delay": 0.45},
+		"delay_chance": 0.35, "delay": 0.45,
+		# Step 46 (GDD 08 On-death effects): it falls, then the shell swells red with the ring
+		# filling (tell s after settle s), then bursts: share of max HP, cut by Ground resistance.
+		"death": {"effect": "burst", "settle": 0.65, "tell": 1.3, "radius": 3.0, "share": 0.16,
+			"element": Enums.Element.GROUND, "fuse": "rc_fuse", "pop": "rc_burst", "sound": "rust_burst"}},
 	"Mirebulb": {"pattern": "caster", "sight": 10.0, "cone": 160.0, "hearing": 4.0, "notice": 0.5,
 		"leash": 12.0, "turn": 6.0, "band": [5.5, 9.0],
 		"bolt_cd": 2.4, "puff_range": 2.8, "puff_cd": 4.0, "puff_tell": 0.6, "puff_radius": 2.6,
@@ -69,7 +77,11 @@ const DATA := {
 		# Step 37: bulb patterns by turns: a line toward you, a ring round you with one gap (a
 		# Gristlehop close by pounces into the gap, combo_delay after), a trail chasing you.
 		"patterns": ["line", "ring", "trail"], "ring_radius": 3.0, "ring_count": 6,
-		"trail_count": 5, "trail_gap": 0.4, "trail_tell": 1.0, "combo_range": 10.0, "combo_delay": 0.6},
+		"trail_count": 5, "trail_gap": 0.4, "trail_tell": 1.0, "combo_range": 10.0, "combo_delay": 0.6,
+		# Step 46: it keels over, the bulb swells (the ring fills), then it pops into the spore
+		# trap's poison cloud (FloorHazard.spore_cloud) for the cloud's time.
+		"death": {"effect": "spores", "settle": 0.45, "tell": 0.8, "radius": 2.5,
+			"fuse": "mb_wilt", "pop": "mb_pop", "sound": "spore_pop"}},
 	"Stormwing": {"pattern": "orbit", "sight": 14.0, "cone": 220.0, "hearing": 6.0, "notice": 0.25,
 		"leash": 24.0, "turn": 10.0, "orbit": 8.0,
 		"bolt_cd": 1.6,

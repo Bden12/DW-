@@ -243,7 +243,8 @@ func track(m: StandardMaterial3D) -> void:
 
 ## Plays a one-shot pose. duration < 0 uses ACTION_TIME; `from` (a world position) aims a flinch.
 func trigger(action: String, duration: float = -1.0, from: Variant = null) -> void:
-	if _dead:
+	# Once dead only an on-death move plays (EnemyMoves.DEATH: a corpse's fuse and burst).
+	if _dead and not (action in EnemyMoves.DEATH):
 		return
 	# A flinch never cuts off a swing or a cast.
 	if action == "hit" and (_action in UNINTERRUPTIBLE or MoveSets.KEYS.has(_action) or EnemyMoves.KEYS.has(_action)):
@@ -362,7 +363,7 @@ func _process(delta: float) -> void:
 	_read_mover(delta)
 	if _action != "":
 		_action_t += delta
-		if _action_t >= _action_len and _action != "die":
+		if _action_t >= _action_len and not _dead:
 			_action = ""
 			_from = {}
 	_pose = _evaluate()

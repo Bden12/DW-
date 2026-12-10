@@ -66,6 +66,20 @@ var _arcs: Node3D
 var trap: Trap = Trap.ARMED
 var _trap_t: float = 0.0
 var _cloud: MeshInstance3D
+## A spore cloud with no plate (spore_cloud: a Mirebulb's death): bursts at once, frees itself after.
+var one_shot := false
+var cloud_radius := POISON_RADIUS
+
+
+## A one-shot spore cloud at `at` (a Mirebulb's death, GDD 08): the trap's cloud and poison
+## without the plate or the hiss (the corpse's ring was the warning); gone once it clears.
+static func spore_cloud(at: Vector3, radius: float = POISON_RADIUS,
+		p_mode: Enums.Mode = Enums.Mode.NORMAL, p_overload: int = 0) -> FloorHazard:
+	var h := make(Kind.POISON, at, Vector2(radius, radius) * 2.0, 0.0, p_mode, p_overload)
+	h.one_shot = true
+	h.cloud_radius = radius
+	h.trap = Trap.CLOUD
+	return h
 
 
 static func make(p_kind: Kind, at: Vector3, p_size: Vector2 = Vector2(5, 5), offset: float = 0.0,
@@ -159,7 +173,7 @@ func covers(p: Vector3) -> bool:
 	if kind == Kind.GEYSER:
 		return local.length() <= GEYSER_RADIUS
 	if kind == Kind.POISON and trap == Trap.CLOUD:
-		return local.length() <= POISON_RADIUS   # the cloud, not just the plate
+		return local.length() <= cloud_radius   # the cloud, not just the plate
 	return absf(local.x) <= size.x * 0.5 and absf(local.y) <= size.y * 0.5
 
 
@@ -290,7 +304,10 @@ func _update_poison(delta: float) -> void:
 			if _trap_t >= POISON_CLOUD:
 				_set_trap(Trap.SPENT)
 		Trap.SPENT:
-			if _trap_t >= poison_rearm():
+			if one_shot:
+				if is_inside_tree():
+					queue_free()
+			elif _trap_t >= poison_rearm():
 				_set_trap(Trap.ARMED)
 
 
@@ -375,10 +392,11 @@ func _build_visual() -> void:
 				add_child(bub)
 		Kind.POISON:
 			# A cracked plate with a sickly glow, and the cloud (hidden until it bursts).
-			_panel = _slab(Vector3(size.x - 0.4, 0.08, size.y - 0.4), Color(0.25, 0.28, 0.2), 0.04)
-			_mat = _panel.material_override
-			_mat.emission_enabled = true
-			_mat.emission = Color(0.4, 0.9, 0.15)
+			if not one_shot:
+				_panel = _slab(Vector3(size.x - 0.4, 0.08, size.y - 0.4), Color(0.25, 0.28, 0.2), 0.04)
+				_mat = _panel.material_override
+				_mat.emission_enabled = true
+				_mat.emission = Color(0.4, 0.9, 0.15)
 			# The cloud: a cluster of violet puffs (violet reads against the green floors).
 			_cloud = MeshInstance3D.new()
 			add_child(_cloud)
@@ -389,16 +407,16 @@ func _build_visual() -> void:
 			for i in 7:
 				var puff := MeshInstance3D.new()
 				var sph := SphereMesh.new()
-				var r := POISON_RADIUS * (0.55 if i == 0 else 0.4)
+				var r := cloud_radius * (0.55 if i == 0 else 0.4)
 				sph.radius = r
 				sph.height = r * 1.4
 				puff.mesh = sph
 				puff.material_override = cm
 				var ang := TAU * i / 6.0
-				puff.position = Vector3.ZERO if i == 0 else Vector3(cos(ang), 0, sin(ang)) * POISON_RADIUS * 0.55
+				puff.position = Vector3.ZERO if i == 0 else Vector3(cos(ang), 0, sin(ang)) * cloud_radius * 0.55
 				puff.position.y = 0.7 + 0.2 * (i % 2)
 				_cloud.add_child(puff)
-			_set_trap(Trap.ARMED)
+			_set_trap(Trap.CLOUD if one_shot else Trap.ARMED)
 
 
 func _slab(dims: Vector3, color: Color, y: float, off: Vector3 = Vector3.ZERO) -> MeshInstance3D:
