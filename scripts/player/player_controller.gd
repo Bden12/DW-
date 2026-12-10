@@ -585,6 +585,7 @@ func weapon_strike(enemy: Combatant, mult: float, can_block: bool = true) -> Dic
 		enemy.statuses.apply_from_hit(weapon.status, result.damage)
 	# What the victim hears (Combatant._hit_sound): blades cut, blunt weapons thud, shots pop.
 	result["sfx"] = hit_sound(weapon)
+	result["heavy"] = mult >= 1.5   # a charged blow or a finisher: a sub-thump under it
 	enemy.receive(result, self)
 	if not result.blocked and enemy is Enemy and rng.randf() < stun_chance_on(enemy as Enemy, mult):
 		(enemy as Enemy).stun(weapon.stun_time)
@@ -616,6 +617,9 @@ func stun_chance_on(enemy: Enemy, mult: float) -> float:
 ## What a weapon's hit sounds like, by its type: blades cut, spears stab, axes thud, hammers
 ## crunch, shots pop, blasts boom, fists smack.
 static func hit_sound(w: WeaponDef) -> String:
+	var own := SfxHits.family_sound(w.family, "")
+	if own != "":
+		return own
 	match w.type:
 		Enums.WeaponType.PIERCE: return "hit_pierce"
 		Enums.WeaponType.BLUNT: return "hit_blunt"

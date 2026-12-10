@@ -41,6 +41,9 @@ godot --headless --path . --script res://tools/export_sfx.gd -- out all # every 
 ## 2. The sounds
 | Sound | When | Layers |
 |---|---|---|
+| `hit_<family>` (18, `SfxHits`) | a weapon family's blow lands | one voice per family: longblade a bright steel cut, twinblades two quick slices, greatblade a heavy cleave, spear/rapier/lance a stab, a needle tick, a driving crack, warhammer/mace/flail deep thump, bong, chain jingle, gauntlets a smack, talons raking tears, breakers a rubble crash, guns a crack, a ricochet, a pellet spray, blasts and flame |
+| `impact_flesh/shell/spirit/earth` | what the blow struck | quieter layer under the weapon sound, chosen by enemy kind (`SfxHits.MATERIAL`) |
+| `impact_heavy` | charged blow or finisher (mult 1.5+) | sub-thump under everything |
 | `hit_slash` | a blade lands | bright transient, mid noise band, short falling thump, low tail |
 | `hit_blunt` | an axe/hammer lands, a boss slam | softer transient, deep falling thump, low noise tails |
 | `hit_shot` | shots and spells land | snappy transient, high short thump, mid noise |

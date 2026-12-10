@@ -15,6 +15,12 @@ const VARIANTS := 5
 
 ## name → length in seconds (the recipe in _render decides the layers).
 const SOUNDS := {
+	# Step 45: a contact sound per weapon family, a layer for what it struck (SfxHits).
+	"hit_longblade": 0.32, "hit_twinblades": 0.24, "hit_greatblade": 0.5, "hit_spear": 0.26,
+	"hit_rapier": 0.24, "hit_lance": 0.4, "hit_warhammer": 0.55, "hit_mace": 0.42, "hit_flail": 0.45,
+	"hit_gauntlets": 0.28, "hit_talons": 0.26, "hit_breakers": 0.5, "hit_handcannon": 0.22,
+	"hit_rifle": 0.26, "hit_scattergun": 0.3, "hit_launcher": 0.5, "hit_lobber": 0.45, "hit_burner": 0.5,
+	"impact_flesh": 0.22, "impact_shell": 0.26, "impact_spirit": 0.34, "impact_earth": 0.3, "impact_heavy": 0.4,
 	"hit_slash": 0.28, "hit_blunt": 0.38, "hit_shot": 0.18, "crit_ring": 0.45, "block": 0.42,
 	"hit_pierce": 0.22, "hit_crush": 0.5, "hit_force": 0.26, "blast": 0.9,
 	"hurt": 0.3, "kill": 0.6, "whoosh": 0.2, "whoosh_heavy": 0.32, "guard_up": 0.3, "parry": 0.75,
@@ -448,6 +454,8 @@ static func render(name: String, variant: int = 0) -> PackedFloat32Array:
 			for i in notes.size():
 				_ring(buf, 0.09 + i * j.call(0.075, 0.12), notes[i] * k, j.call(0.28), 0.2)
 			_noise_band(buf, rng, 0.02, j.call(0.5), 3000.0, 8000.0, 0.1)
+		_:
+			SfxHits.recipe(name, buf, rng)
 	_normalize(buf, 0.9 if not name.begins_with("step_") else 0.75)
 	_fade_out(buf, 0.01)
 	return buf
