@@ -7,6 +7,20 @@ description: Build, edit or add a ShardFall creature model in Blender (scripted 
 
 Source of truth: `tools/blender/build_creatures.py` (one builder per creature), using `tools/blender/kit.py`. Output: `art/creatures/<id>.glb` (loaded by the game) and `art/creatures/src/<id>.blend` (editable, but the next scripted build overwrites it). Contract and budgets: `docs/art/README.md` §5. Run the `setup` skill first if `$BPY` is missing.
 
+## Anchors
+Read this instead of the code (lean-session skill). Template: the step 39 commit (`brinecrab_sentinel`, `gullrake`).
+
+| What | Where |
+|---|---|
+| Rig (joints the game animates) | `scripts/visuals/model_library.gd`: `IDS` + `_r_<id>()`; helpers `hips_at`, `pivot`, `part`, `pair`, `limbs` (arms[0] = right = the "arm" channel), `hand`, `eyes`; `model.flyer`, `model.gait` |
+| Rig export | `$GODOT --headless --path . --script res://tools/export_rig.gd -- res://tools/blender/rig.json` |
+| Builder | `tools/blender/build_creatures.py`: `def <id>(c)` + `BUILDERS`; one `c.sculpt(joint, what, sculpt, cell, tris)` per part |
+| Build + sheet | `tools/sh/rebuild_models.sh <dir> <id>` (prints triangles); per mesh: `$BPY tools/sh/glb_tris.py -v art/creatures/<id>.glb` |
+| Look cheaply | `python3 tools/sh/peek.py <dir>/<id>.png` (front + game camera, small); `--panels 4` for the game camera alone |
+| Budgets | regular enemy 7–15k, swarm kind about 5k, player 12–15k, boss up to 20k; `test_step10` holds every glb at 4k–20k |
+| Hitbox | `tools/hitbox_audit.gd` (0 flagged); `radius` / `hit` in `SliceContent.ENEMIES` |
+| Commit | the `.glb`, the `.blend`, `rig.json`, and the sheet in `docs/art/sheets` (shrunk) |
+
 ## How the game uses it
 - The recipe in `ModelLibrary` (`scripts/visuals/model_library.gd`) still builds the **rig**: the joints `Hips`, `Head`, `Arm0..`, `Leg0..`, `Wing0..`, `Tail0..` that `CreatureModel` animates. `_dress` then removes the recipe's primitives and parents each glb mesh to the joint named before `__` in its name (`Head__face`).
 - Materials are replaced **by slot name**: `main belly dark accent glow eye sclera pupil glint claw metal`. That keeps variant tints, hit flashes and glows working. Colours in Blender are only a preview.
@@ -44,6 +58,13 @@ Source of truth: `tools/blender/build_creatures.py` (one builder per creature), 
 - Register new builders in `BUILDERS`; `main(ids)` writes the files.
 
 ## Lessons (each cost a rebuild cycle)
+- **The budget asks for the whole creature, but each part overshoots its own `tris` by up to half**
+  at its `cell` floor (step 39: 17.2k from parts summing to 12k). Set part budgets about a third
+  under the target, and lower `segs` on eyes (10, or 8 on small kinds) before cutting the silhouette.
+- **Fanned feathers need to point out and back** (yaw from about 95° down to 35°). Aimed along the
+  wing they merge into one rod.
+- **A paint the slot of the body around it adds nothing.** Pick a slot that differs (a dark mantle on
+  a pale gull read as cow spots; leave it plain).
 - **Thin grooves and seams: `paint`, not `carve`.** A carve narrower than about 2 grid cells breaks into dashes at the budget's grid. Paint a stripe instead (or carve wider and shallower).
 - **A stripe on a curved body: paint a thin slab** (`rbox` with half-width about 0.02–0.026 through the centre), not a torus. A torus only meets the surface where its radius matches, so the line comes out broken.
 - **Thin sheets** (wings, fins, leaves, petals, streamers) need their own sculpt with a small `max_cell` (0.007–0.016). Otherwise they vanish or turn to holes. The default cap is 0.06.

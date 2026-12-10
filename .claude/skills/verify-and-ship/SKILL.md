@@ -27,7 +27,7 @@ description: Verify a ShardFall change and ship it - unit tests, full bot run, V
 - Field views: `tools/sh/render.sh screenshot_field <view> out.png [ink toon]`. Views: vista, meadow, bridge, pass, gate, bloom, scout, aerial, chasm, meteor, traveler, elite, combat, guard, parry, flock, map, fullmap.
 - Dungeon views: `tools/sh/render.sh screenshot out.png <ambush|sluice|boss|wall|hidden|map|maze|shock|poison|secret|sparks|trial|fog>`.
 - Model sheets: `tools/sh/render.sh model_sheet <dir> [ids]`. Filmstrips: `tools/sh/render.sh anim_sheet <dir> [ids | moves <family> | enemies <id>]`.
-- **Open every image you produce and look at it** before saying it works. Check the approved lighting (CLAUDE.md), colours (red danger, blue safe), and that nothing important is hidden.
+- **Open every image you produce and look at it** before saying it works. Look through `python3 tools/sh/peek.py <png>` (a small crop) unless judging the model itself. Check the approved lighting (CLAUDE.md), colours (red danger, blue safe), and that nothing important is hidden.
 
 ## 3. Docs
 - Update what changed:

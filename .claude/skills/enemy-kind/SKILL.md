@@ -7,6 +7,30 @@ description: Add or rework a ShardFall enemy kind - its behaviour profile (perce
 
 Design rules: GDD 08 (Behaviour), and `docs/art/README.md` §7 Enemy moves. Every kind has its **own behaviour and its own moves**; no kind reuses another's.
 
+## Anchors: where a new kind plugs in
+Read this instead of the code or an old commit (lean-session skill); open only the spots you edit.
+The template is the step 39 commit (Brinecrab Sentinel and Gullrake): `git log --grep "Step 39:"`.
+
+| What | File | Where |
+|---|---|---|
+| Data | `scripts/content/slice_content.gd` | `ENEMIES{}`: role, element, stats, growth, color, speed, radius, hit, height, reward |
+| Profile | `scripts/enemies/enemy_profiles.gd` | `DATA{}` (and the pattern list in the header comment) |
+| Brain | `scripts/enemies/enemy.gd` | `_pattern()` match → `_pattern_<name>()`; `_special_ready()`; `_start_special()` match → `_<special>(tell)`; reset wind-up flags in `stun()`; per-frame timers next to `_blink_cd -= delta` in `_physics_process`; new code goes above `# --- Commanders and squads` |
+| Hover | `enemy.gd` | `_flyer()`: patterns that hover |
+| On your hits | `scripts/player/player_controller.gd` | `weapon_strike()`, before `progress.tech.add_hit` (the claw guard hook) |
+| Moves | `scripts/visuals/enemy_moves.gd` | `KEYS` (prefix `xx_`), `CONTACT`, `HOLDS`, `BASIC` |
+| Rig | `scripts/visuals/model_library.gd` | `IDS` + `_r_<id>()`; id is the name lower-cased, spaces → `_` |
+| Model | `tools/blender/build_creatures.py` | `def <id>(c)` + `BUILDERS` (creature-model skill) |
+| Filmstrip | `tools/anim_sheet.gd` | `enemy_clips()`: a row per move `[name, [[t, action, length]...], [[t, m/s]...]]` |
+| Placement | `scripts/world/saltmere_flats.gd` `PACKS` / events; `scripts/world/drowned_spire.gd` `PATROLS` / room waves | |
+| In-game view | `tools/screenshot_field.gd` | a view like `flock` (`_flock`, `_flock_act`) |
+| Tests | `tests/unit/test_stepNN.gd` | copy test_step39's helpers (`_player`, `_enemy`, `_run`, `_telegraphs`) |
+| Counts to bump | `tests/unit/test_enemies_rooms.gd` roster size; `tests/unit/test_step15.gd` field pack total; `tests/smoke_arena.gd` "N enemies" pack line and its `>=` | |
+| Bot counter | `tests/smoke_arena.gd` `_report()` (`check.sh` prints it) | |
+| Docs | GDD 17 as-built + step row ✓; `13-slice-backlog.md` row; art README size table + filmstrip list; this skill if a process changed | |
+
+When a step moves one of these spots, fix its line here.
+
 ## Checklist
 1. **Data:** the enemy's stats and drops in `scripts/content/slice_content.gd`, alongside the others. Variants (Rare, Elite, Super Elite) come from `variant_roller.gd` / `elite_traits.gd` automatically.
    - `radius` is its collision capsule; add `hit` where the model is wider than that (a shell, wings), so blows and shots land on the model. Both grow with the variant's size. Once the model exists, `$GODOT --headless --path . --script res://tools/hitbox_audit.gd` must print 0 flagged (a deliberate difference goes in its `KNOWN`, with the reason); `test_step28` runs the same audit.

@@ -73,13 +73,16 @@ action RPG without using its IP. The design doc is `docs/gdd/` (start at `docs/g
   comparison with what you wear). Check with `tools/sh/render.sh screenshot_camp <camp|hurt|bag|weapons|shop>`.
 
 ## Saving the user's usage
+- **Start every task with the `lean-session` skill**: read the task skill's Anchors table instead of
+  exploring code or old commits, look at renders through `tools/sh/peek.py`, run checks through
+  `tools/sh/check.sh`, and suggest a lighter model for mechanical work.
 - **Recommend a fresh session when it would be cheaper.** In a long session, before starting a new,
   self-contained task (a new enemy, dungeon, weapon family, model pass, docs, a bug that needs no
   history from this conversation), say so in one line and suggest starting a fresh session with a
   short prompt naming the skill to use. Keep going here only for follow-ups that need this
   conversation's context, or if the user says to.
-- Look at as few and as small images as a check needs (the game-camera view rather than the full
-  sheet, unless judging the model itself).
+- Look at as few and as small images as a check needs (`peek.py`: the game-camera view rather than
+  the full sheet, unless judging the model itself).
 - **Run tests only when they can tell you something.** Nothing changed (a review, a status question,
   planning) means no tests: the last commit already passed them. Docs or text changes need the unit
   tests at most. Run a bot run only for a gameplay change, and only the one that change needs
@@ -96,9 +99,9 @@ action RPG without using its IP. The design doc is `docs/gdd/` (start at `docs/g
 ## Skills and scripts
 Step-by-step procedures live in `.claude/skills/` (use them): `setup`, `creature-model`,
 `creature-animation`, `enemy-kind`, `weapon-family`, `dungeon`, `field-area`, `sfx`,
-`benchmark`, `verify-and-ship`. Their helper scripts are in `tools/sh/`: `setup.sh` (Godot 4.3, Vulkan, xvfb,
+`benchmark`, `verify-and-ship`, `lean-session`. Their helper scripts are in `tools/sh/`: `setup.sh` (Godot 4.3, Vulkan, xvfb,
 bpy; `~/.local/shardfall`), `env.sh` (source it: `$GODOT`, `$BPY`), `check.sh [--smoke|--full]`,
-`render.sh <tool> [args]` (Vulkan under xvfb), `bench.sh` / `bench_compare.py` (performance), `import.sh`, `rebuild_models.sh`, `glb_tris.py`,
+`render.sh <tool> [args]` (Vulkan under xvfb), `peek.py` (a small crop of a render to look at), `bench.sh` / `bench_compare.py` (performance), `import.sh`, `rebuild_models.sh`, `glb_tris.py`,
 `shrink_pngs.py`. When a process changes or teaches a lesson, update its skill.
 
 ## Checks
