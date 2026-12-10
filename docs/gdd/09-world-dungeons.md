@@ -414,7 +414,10 @@ tile, 56%.
 
 - The skilled player lands near its 140% target (a disk or two) and takes no would-be KO at the boss.
 - A single run still swings widely, by how many blows reach the bot: judge the boss with 6 runs or more.
-HARD_LINE
+- Two full runs agree on Normal (129% skilled). **Still open: Hard.** The Hard player has evolved
+  and carries the Prime, so it kills the boss in about 20 s, and the boss reaches only about 70%
+  skilled at a person's pace, against Hard's aim of about twice Normal. Hard's boss needs its own
+  multiplier, or Hard's ×1.6 HP needs raising for bosses.
 
 ## Camera
 - **High three-quarter view**: a pitch of about 55° down, a distance of about 14 m, following the player with slight lag. This matches the original's high, overhead feel.
