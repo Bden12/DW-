@@ -13,8 +13,8 @@ the player once.
 | camp | Frontier Camp spawn |
 | meadow | the field's south bank, a pack nearby |
 | vista | the widest field view (camera 48 m back): the most terrain and grass on screen |
-| crowd | the meadow plus 12 extra enemies, all awake and fighting |
-| flock | the meadow plus a Gullrake flock (7) and a Brinecrab Sentinel, all awake (step 39) |
+| crowd | the meadow plus 16 extra enemies, all awake and fighting (12 before step 45 C) |
+| flock | the meadow plus a Gullrake flock (9) and a Brinecrab Sentinel, all awake (step 39; 7 Gullrakes before step 45 C) |
 | dungeon | Ambush room B, sealed, its wave in |
 | boss | the boss arena, sealed, the boss awake |
 
@@ -98,3 +98,22 @@ Realm Portal before the field scenarios: since the camp became a hub of its own,
 The flock's eight bodies add about 2,060 draw calls to the meadow (about 260 each), the crowd's
 twelve about 1,235 (about 103 each): hovering flyers cast their shadows across more cascades.
 Within budget, but a fight shouldn't hold more than one flock.
+
+## Step 45 C: denser fights (2026-12-10) - over budget
+Same machine and settings, 60 frames each. Mob density rose about 30%: `crowd` now has 16 extra
+enemies (was 12), `flock` 9 Gullrakes (was 7, the Hard swarm pack's size), and the meadow's own
+packs are bigger too.
+
+| Scenario | Draw calls avg | Triangles avg | Budget | Step 39 |
+|---|---|---|---|---|
+| crowd | 3,348 | 1,774k | 3,500 / 1.6M | 2,375 / 1,450k |
+| flock | 4,283 | 1,918k | 3,500 / 1.6M | 3,205 / 1,583k |
+
+- **Over budget:** flock by about 22% on draw calls and 20% on triangles; crowd by about 11% on
+  triangles (draw calls within). Normal's real swarm (7 Gullrakes and a Hexlantern in the bigger
+  meadow) would be roughly 3,700 draw calls.
+- **Decision (user, step 45 C):** accept the denser fights and record the overage; the budgets
+  stay. **Next performance step:** merge each creature's material slots into one vertex-coloured
+  material (or fewer meshes), the saving named under the baseline above (about 105-260 draw calls
+  per enemy today, several times fewer after). Rerun `crowd,flock` after it; both should be back
+  under budget.

@@ -688,6 +688,7 @@ they cover.*
 - **Enemy toughness and damage:** see GDD 09, Balance pass (step 45 C): HP by role so fodder takes 2+
   hits and the rest 3+, Elites 8+, hitting harder and attacking sooner; regular enemies ×0.65
   damage.
+- **Performance:** `crowd` and `flock` now run over their budgets ([perf README](../perf/README.md)); accepted, with merging each creature's material slots as the next performance step.
 - Tests: `tests/unit/test_step45.gd`. Tools: `tools/hits_table.gd`, `balance_run.gd -- --spire`,
   `check.sh --spire` (the `test-scope` skill).
 

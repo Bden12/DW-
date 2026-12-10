@@ -23,7 +23,7 @@ tools/sh/bench.sh crowd,dungeon out=/tmp/after.json   # just the scenarios the c
   - `camp`
   - `meadow` (a field pack nearby)
   - `vista` (the widest field view: the most grass and terrain)
-  - `crowd` (12 extra enemies awake and fighting)
+  - `crowd` (16 extra enemies awake and fighting; 12 before step 45 C)
   - `flock` (a Gullrake flock of 7 and a Brinecrab, awake: many cheap bodies at once; step 39)
   - `dungeon` (a sealed ambush room)
   - `boss` (the boss arena)
