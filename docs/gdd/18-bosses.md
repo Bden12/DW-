@@ -122,6 +122,6 @@ It turns to the nearest player, but every lunge goes at the player it didn't lun
 two players take turns being the bait while the other gets free hits from the side.
 
 ### Numbers
-HP is unchanged (base 3400, +240/level). Attack gaps 2.2 / 1.9 / 1.6 s by phase; dives 2.0 /
+HP is unchanged (base 3400, +240/level). Attack gaps 1.9 / 1.7 / 1.5 s by phase (2.2 / 1.9 / 1.6 before step 47); dives 2.0 /
 1.7 / 1.3 s. Hard: ×0.85 gaps; warnings unchanged. No Stormwing adds any more (rule 7): the
 Drowning's rising water is what changes the fight.

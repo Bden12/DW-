@@ -255,7 +255,7 @@ The Spire is dressed rather than grey boxes, by `DungeonDressing` (`scripts/worl
 | Patrols | 2 Gristlehops on the entrance path and a Mirebulb on the hub's west path, dormant until you're within 8 m or hit them |
 | Chests | 5: 2 in the chest room, 1 in the side ambush room, 2 in the treasure room; each 2 rolls from the chest table (floor Common) |
 | Sluiceguard | base HP 1300 (+110/level), Water, melee; charge / floodgate / jets in turn; drops the key |
-| Spire Leviathan | base HP 3400 (+240/level), Water; rebuilt in step 44 ([18](18-bosses.md#the-spire-leviathan-step-44)): dives between four wells, strings of 2 / 3 / 2 moves 2.2 / 1.9 / 1.6 s apart by phase, then a lunge that leaves it stranded 3–4 s (×1.5 damage); break gauge (10% of max HP, ×1.25 each time) topples it for 5 s; its crown breaks for a second Spire Core and an extra roll |
+| Spire Leviathan | base HP 3400 (+240/level), Water; rebuilt in step 44 ([18](18-bosses.md#the-spire-leviathan-step-44)): dives between four wells, strings of 2 / 3 / 2 moves 1.9 / 1.7 / 1.5 s apart by phase (step 47), then a lunge that leaves it stranded 3–4 s (×1.5 damage); break gauge (10% of max HP, ×1.25 each time) topples it for 5 s; its crown breaks for a second Spire Core and an extra roll |
 | Storm (Storm phase+) | 5×5 grid of 6 m tiles (never the pylon's or a well's), 4 safe tiles (8 once the crown is broken), 3.4 s warning, STR×4 damage; every 18 s |
 | Drowning (below 30%) | the water rises: a 3 m band of mire along all four walls; double lunge; no adds |
 | First clear | one boss drop is raised to at least Epic, plus a Spire Core (boss material) |
