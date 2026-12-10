@@ -571,6 +571,10 @@ it** and **2–3 returning** from earlier regions in the region's affinity colou
   chest room and the dead end) and wakes the Tidepots, which the fight logic then beats. The report
   prints urns smashed, Tidepots out and beaten, jets and clam-ups; the dungeon phase checks 10 urns
   and both Tidepots beaten.
+- **Open for step 41:** the bot strikes each Tidepot before it unfolds (the longer punish) and
+  beats it before it sprays: 0 jets and 0 clam-ups in the full run. Its jet and clam-up are covered
+  by the unit tests and the `urns` screenshot; check them against a real player when the
+  encounters are rebalanced.
 - Filmstrip: [`enemy_tidepot.png`](../art/anim/enemy_tidepot.png). Tests: `tests/unit/test_step40.gd`.
 
 ### Region 2: a swamp (Dark, Venom), the next dungeon in the backlog

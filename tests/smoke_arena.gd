@@ -631,11 +631,11 @@ func _dungeon_phase(player: PlayerController) -> void:
 			# Smash the urns here (step 40); a Tidepot hiding among them wakes, and the fight
 			# logic above takes it on once it is out.
 			for u in d.urns:
-				if not u.is_broken and _flat_dist(u.global_position, wp.at) < 6.0:
+				if not u.is_broken and _flat_dist(u.global_position, wp.at) < 9.5:
 					u.strike()
 					return
 			for m in d.mimics:
-				if is_instance_valid(m) and m.is_waiting() and _flat_dist(m.global_position, wp.at) < 6.0:
+				if is_instance_valid(m) and m.is_waiting() and _flat_dist(m.global_position, wp.at) < 9.5:
 					m.strike()
 					return
 		"secret":
