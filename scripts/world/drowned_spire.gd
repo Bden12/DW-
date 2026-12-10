@@ -139,7 +139,8 @@ var rooms: Array[AmbushRoom] = []
 ## Path ambushes on corridors.
 var triggers: Array[AmbushRoom] = []
 var chests: Array[Chest] = []
-## Step 40: the urns, and the Tidepots waiting among them (SpawnStyle, "unfold" as an urn).
+## Step 40: the urns, and the Tidepots waiting among them (SpawnStyle, "unfold" as an urn; each
+## frees itself once its Tidepot is out, so check is_instance_valid).
 var urns: Array[Urn] = []
 var mimics: Array[SpawnStyle] = []
 ## The hub shrine (first checkpoint); shrine2 waits before the boss.

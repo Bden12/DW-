@@ -635,7 +635,7 @@ func _dungeon_phase(player: PlayerController) -> void:
 					u.strike()
 					return
 			for m in d.mimics:
-				if m.is_waiting() and _flat_dist(m.global_position, wp.at) < 6.0:
+				if is_instance_valid(m) and m.is_waiting() and _flat_dist(m.global_position, wp.at) < 6.0:
 					m.strike()
 					return
 		"secret":
