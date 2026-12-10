@@ -130,6 +130,9 @@ static var rakes := 0
 ## Step 40: the Tidepot (the urn mimic): clammed up in its urn (every blow blocked), and the run
 ## of blows that makes it clam up.
 var _clam_t := 0.0
+var _seized := false              # it took the extra slot a pinned player gives (an opening)
+var _shooters: Array = []         # other shooters on its target (crossfire), refreshed now and then
+var _shooters_t := 0.0
 var _clam_cd := 0.0
 var _clam_hits := 0
 var _clam_window := 0.0
@@ -512,8 +515,25 @@ func _on_died() -> void:
 		squad.break_squad(get_parent())
 	if has_trait(EliteTraits.Trait.VOLATILE) and is_inside_tree():
 		_volatile_blast()
+	GroupTactics.on_ally_down(self)
 	leave_corpse()
 	queue_free()
+
+
+## Morale (GDD 17 H): an ally fell beside it. A brute takes it badly: Rallied (faster recoveries,
+## never shorter tells).
+func enrage() -> void:
+	if is_dead() or statuses.has(Enums.Status.RALLIED):
+		return
+	popup_text("Enraged!", Color(1.0, 0.35, 0.2))
+	apply_status(Enums.Status.RALLIED)
+
+
+## A hurt skirmisher with few of its side left loses its nerve for a moment: a free punish.
+func falter() -> void:
+	if is_dead() or not can_be_stunned() or _state in [State.SPECIAL, State.TRAVEL, State.EMERGE]:
+		return
+	stun(GroupTactics.FALTER_TIME, "Falters!")
 
 
 ## Volatile: a telegraphed explosion where it died. Captures what it needs, since this enemy is freed.
@@ -697,8 +717,33 @@ func _pattern_caster(to: Vector3, dist: float, delta: float) -> void:
 	elif dist < band[0]:
 		_move_dir(-to.normalized(), 0.7)
 	else:
-		_stop()
+		# Crossfire (GDD 17 H): shuffle round you, away from the other shooters' line.
+		var drift := _crossfire()
+		if drift != Vector3.ZERO and not profile.get("rooted", false):
+			_move_dir(drift, 0.55)
+		else:
+			_stop()
 	_try_bolt(dist)
+
+
+## Which way to drift to keep its line of fire apart from the other shooters' (ZERO: it's clear).
+func _crossfire() -> Vector3:
+	if not is_inside_tree() or not is_instance_valid(target):
+		return Vector3.ZERO
+	_shooters_t -= get_physics_process_delta_time()
+	if _shooters_t <= 0.0:
+		_shooters_t = 0.5
+		_shooters.clear()
+		for n in get_tree().get_nodes_in_group("enemies"):
+			var e := n as Enemy
+			if e and e != self and not e.is_dead() and e.target == target and e.is_shooter() and not e._dormant():
+				_shooters.append(weakref(e))
+	var at: Array = []
+	for w in _shooters:
+		var e: Enemy = w.get_ref()
+		if e and not e.is_dead():
+			at.append(e.global_position)
+	return GroupTactics.crossfire_drift(global_position, target.global_position, at)
 
 
 ## Circles you in the air at its orbit radius, now and then turning back the other way.
@@ -709,6 +754,10 @@ func _pattern_orbit(to: Vector3, dist: float, delta: float) -> void:
 		_strafe_timer = rng.randf_range(2.5, 4.0)
 		_orbit_sign = -_orbit_sign
 	var dir := to.normalized()
+	var spread := _crossfire()
+	if spread != Vector3.ZERO and (dir.cross(Vector3.UP) * _orbit_sign).dot(spread) < 0.0:
+		_orbit_sign = -_orbit_sign   # crossfire: fly round the other way, away from the other shooter
+		_strafe_timer = rng.randf_range(2.5, 4.0)
 	var tangent := dir.cross(Vector3.UP) * _orbit_sign
 	var radial := dir * clampf((dist - float(profile.orbit)) / 2.0, -1.0, 1.0)
 	_move_dir((tangent + radial).normalized(), 1.0)
@@ -787,7 +836,17 @@ func _facing_angle(to: Vector3) -> float:
 
 
 func _token(kind: String) -> bool:
-	return boss_rank != "" or EnemyProfiles.take_token(target, self, kind)
+	if boss_rank != "":
+		return true
+	var full := EnemyProfiles.holders(target, kind) >= EnemyProfiles.limit(kind) + EnemyProfiles.bonus(target, kind)
+	var had := EnemyProfiles.take_token(target, self, kind)
+	# Seizing an opening (GDD 17 H): it says so, so you learn why one more came in.
+	if had and full and kind == "melee" and not _seized:
+		_seized = true
+		popup_text("Opening!", Color(1.0, 0.45, 0.2))
+	elif not full:
+		_seized = false
+	return had
 
 
 # --- Perception, leash --------------------------------------------------------------
@@ -1064,6 +1123,10 @@ func _begin_windup() -> void:
 	# while, so it is still fair (it punishes mashing block, not reading).
 	if profile.has("delay_chance") and rng.randf() < float(profile.delay_chance):
 		_timer += float(profile.delay) * _tell_mult()
+	# The beat (GDD 17 H): if another's blow lands on you at the same moment, this one holds its
+	# tell a little longer, so a crowd's blows come one after another.
+	if boss_rank == "":
+		_timer += GroupTactics.book_beat(target, self, Time.get_ticks_msec() / 1000.0, _timer)
 	animate(EnemyMoves.basic(kind, "windup", "windup"), _timer + 0.1)
 	_stop()
 

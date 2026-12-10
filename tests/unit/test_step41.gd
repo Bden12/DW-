@@ -74,7 +74,9 @@ func test_colour_pack_is_one_colour() -> void:
 		for w in waves:
 			for entry in w:
 				colours[entry.affinity] = true
-		eq(colours.size(), 1, "every member the same affinity")
+		# One colour, or (step 42) a clash: two that react with each other.
+		check(colours.size() == 1 or (colours.size() == 2 and Encounter.CLASHES.any(
+			func(p): return colours.has(p[0]) and colours.has(p[1]))), "one colour, or a reacting pair")
 		check(not colours.has(Affinity.Kind.NONE), "and a real one")
 
 

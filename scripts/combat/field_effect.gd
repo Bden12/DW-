@@ -38,6 +38,8 @@ var duration: float = 6.0
 var hit_damage: float = 0.0
 ## Who placed it (an Enemy); it counts toward that caster's limit.
 var caster: Node
+## Set once it has met a field it reacts with (GroupTactics): it reacts only once.
+var reacting := false
 var phase: Phase = Phase.WARN
 var _t: float = 0.0
 ## "<Combatant instance id>:<status>" -> seconds until its next stack.
@@ -174,6 +176,7 @@ func advance(delta: float, targets: Variant = null) -> void:
 		Phase.ACTIVE:
 			_pulse()
 			_affect(delta, targets)
+			GroupTactics.check_reactions(self)
 			if _t >= duration:
 				end()
 		Phase.FADE:

@@ -223,7 +223,7 @@ static func take_token(target: Object, me: Object, kind: String) -> bool:
 	for w in held:
 		if w.get_ref() == me:
 			return true
-	if held.size() >= limit(kind) + bonus(target, kind):
+	if held.size() >= limit(kind) + bonus(target, kind) + opening_bonus(target, kind):
 		return false
 	held.append(weakref(me))
 	return true
@@ -243,6 +243,11 @@ static func bonus(target: Object, kind: String) -> int:
 
 static func clear_bonus() -> void:
 	_bonus.clear()
+
+
+## An opening (GDD 17 H): a pinned player gives the crowd one more melee slot.
+static func opening_bonus(target: Object, kind: String) -> int:
+	return 1 if kind == "melee" and GroupTactics.opening(target) else 0
 
 
 static func limit(kind: String) -> int:

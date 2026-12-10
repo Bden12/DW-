@@ -34,6 +34,8 @@ const SOUNDS := {
 	"mimic_breath": 1.2, "vent_rattle": 1.1,
 	# Step 40: the Tidepot (an urn mimic) and the real urns it hides among.
 	"water_jet": 0.9, "urn_smash": 0.6, "pot_gurgle": 0.9,
+	# Step 42 (GDD 17 H): field reactions: poison catching fire, frost boiled off as steam.
+	"flash_ignite": 0.8, "steam_hiss": 1.1,
 }
 ## Surfaces footsteps know (step_<surface>).
 const SURFACES := ["grass", "dirt", "stone", "wood", "sand", "water", "metal"]
@@ -217,6 +219,17 @@ static func render(name: String, variant: int = 0) -> PackedFloat32Array:
 			_sweep_noise(buf, rng, j.call(800.0), j.call(4000.0), 0.18)
 			_chirp(buf, 0.0, j.call(660.0, 0.03), j.call(990.0, 0.03), 0.2, 0.3)
 			_modal(buf, j.call(1320.0, 0.03), [1.0, 2.0, 3.01], [0.45, 0.3, 0.2], [0.4, 0.2, 0.1])
+		"flash_ignite":
+			# Poison catching: a soft "whumpf" of air sucked in, then a rising crackle that builds.
+			_thump(buf, j.call(90.0), 50.0, j.call(0.12), 0.6)
+			_sweep_air(buf, rng, 0.0, j.call(0.7), j.call(200.0), j.call(1800.0), 0.5)
+			_grains(buf, rng, 0.1, j.call(0.65), 26, 3000.0, 0.35)
+		"steam_hiss":
+			# Frost boiled away: a sharp spit, a long airy hiss that falls, a few bubbling pops.
+			_transient(buf, rng, 0.004, 4200.0, 0.4)
+			_sweep_air(buf, rng, 0.02, j.call(1.0), j.call(6000.0), j.call(2000.0), 0.4)
+			_noise_band(buf, rng, 0.05, j.call(0.9), 2500.0, 7000.0, 0.3)
+			_grains(buf, rng, 0.1, j.call(0.6), 12, 900.0, 0.2)
 		"buff_on":
 			# An enemy steeled: a warm brassy shimmer that rises.
 			_chirp(buf, 0.0, j.call(300.0, 0.05), j.call(450.0, 0.05), 0.4, 0.35)

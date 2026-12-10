@@ -16,6 +16,7 @@ The template is the step 39 commit (Brinecrab Sentinel and Gullrake): `git log -
 | Data | `scripts/content/slice_content.gd` | `ENEMIES{}`: role, element, stats, growth, color, speed, radius, hit, height, reward |
 | Profile | `scripts/enemies/enemy_profiles.gd` | `DATA{}` (and the pattern list in the header comment) |
 | Brain | `scripts/enemies/enemy.gd` | `_pattern()` match → `_pattern_<name>()`; `_special_ready()`; `_start_special()` match → `_<special>(tell)`; reset wind-up flags in `stun()`; per-frame timers next to `_blink_cd -= delta` in `_physics_process`; new code goes above `# --- Commanders and squads` |
+| Group instincts | `scripts/enemies/group_tactics.gd` | beat, opening, crossfire, morale, field reactions (GDD 17 H) |
 | Hover | `enemy.gd` | `_flyer()`: patterns that hover |
 | On your hits | `scripts/player/player_controller.gd` | `weapon_strike()`, before `progress.tech.add_hit` (the claw guard hook) |
 | Moves | `scripts/visuals/enemy_moves.gd` | `KEYS` (prefix `xx_`), `CONTACT`, `HOLDS`, `BASIC` |
@@ -116,6 +117,17 @@ When a step moves one of these spots, fix its line here.
   only while it moves or winds up (never in a punish window), and give it a cooldown.
 - An all-round guard reuses `claw_guards` (a flag checked before the `guard_arc` test).
 - GDScript 4.3 has no `when` guards in `match`: branch with `if` inside the case.
+
+## Group instincts (step 42, GDD 17 H)
+- Every kind takes part through its pattern and role, with nothing to add: basic wind-ups keep the
+  beat (`GroupTactics.book_beat`), melee slots open on a pinned player, shooters (`is_shooter`)
+  spread into a crossfire, brute/guard patterns enrage and skirmish/flock patterns falter on morale.
+  A new pattern that should join the crossfire calls `_crossfire()`; one that should enrage or
+  falter goes in `GroupTactics.morale`.
+- A new field kind that should react: a pair in `GroupTactics.REACTIONS` and a branch in `react`;
+  a reaction's damage must wait for a red circle (`REACT_WARN`).
+- A new class_name in a fresh container: run `tools/sh/import.sh` before `check.sh`, or every
+  script fails to parse.
 
 ## Rules worth repeating
 - Red means danger: tells and telegraph shapes are red. Blue is safe or friendly.

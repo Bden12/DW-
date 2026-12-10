@@ -671,6 +671,49 @@ they cover.*
   Spire's square panels; a softer, field-shaped bog would read better.
 - Tests: `tests/unit/test_step41.gd`.
 
+## H. Group instincts: a crowd without a commander
+Research (step 42) on how action games make a mixed crowd feel like a team, and what ShardFall takes
+from each:
+
+| Source | What it does | What ShardFall takes |
+|---|---|---|
+| Doom (2016) and Eternal: attack tokens | Each attack type has a few tokens; a demon needs one to attack and gives it back after | Already built (melee, ranged, special tokens); now the slots also **open up** when you're pinned |
+| Brawlers (freeflow, kung-fu circle) | Only one or two attack at once, and their blows come **one after another**, never stacked on one frame | **The beat**: blows on one player land at least 0.3 s apart |
+| F.E.A.R. (Orkin, GDC 2006, "Three States and a Plan") | Squads cover and flank mostly by spreading between cover, and they *say* what they do, which is why they read as smart | **Crossfire** spacing for shooters, and every instinct pops a word over the head ("Opening!", "Enraged!", "Falters!") |
+| Diablo elite affixes | Single affixes are easy; the danger is two that combine (a pull into a stun), and some packs grow stronger as members die | **Hammer and anvil** (a setup from one kind, punished by another) and **morale** (an avenger brute) |
+| Elemental reactions (Divinity, Genshin) | Two effects on the ground meet and become a third | **Field reactions**: fire + poison flash over, fire + frost boil off |
+
+### The instincts
+| Instinct | What happens | Your answer |
+|---|---|---|
+| **Beat** | Two enemies whose blows would land on you within 0.3 s: the later one holds its tell up to 0.6 s longer, so blows come in a rhythm (the tell stays up all the while) | Read the order and parry them one by one |
+| **Opening** (hammer and anvil) | While you're pinned (Bound, Numb, a jolt's stagger, 2+ Chill stacks) the crowd gets **one more melee slot**; whoever takes it says "Opening!" | Don't stand in Chill fields and Torpor sigils with a crowd near; cleanse, or guard until it passes |
+| **Crossfire** | Shooters on one player keep at least 60° apart (seen from you): a Mirebulb in its band shuffles round, a Stormwing turns its orbit | Stepping out of one line doesn't clear the other: close on one shooter |
+| **Morale** | An ally falls within 10 m: the nearest brute or guard is **Enraged** (Rallied: faster recoveries, never shorter tells). A skirmisher or swarmer under 40% HP with two or fewer of its side left **falters** (a 1 s daze, "Falters!") | Kill the brute first, or kill near the hurt little ones for the free punish |
+| **Field reactions** | Two enemy fields that touch react once. **Fire + poison → flashfire**: a red circle over both fills (0.8 s), then a burst and Burn on everyone inside, **enemies too**. **Fire + frost → steam**: both end with a hiss (good for you) | Step out of the red circle, and pull enemies into it |
+
+Rules kept: nothing here shortens a tell; every instinct shows itself (a word, a red circle); bosses
+and mini-bosses keep their own timing (no beat, no morale). A reaction belongs to nobody, which is
+why it can hurt enemies (debuff fields themselves still affect players only).
+
+**Clash packs:** a colour pack (G) is now a **clash** 35% of the time: two colours whose fields
+react (Ember + Venom, or Ember + Frost), taking turns down the line-up.
+
+### As built (step 42)
+- `GroupTactics` (`scripts/enemies/group_tactics.gd`) holds every instinct's numbers and logic.
+  `book_beat` keeps each player's booked contact times (`Enemy._begin_windup` adds the hold);
+  `opening` reads the target's statuses and the player's `_jolt_t`, and
+  `EnemyProfiles.opening_bonus` adds the slot in `take_token` (`Enemy._token` pops "Opening!");
+  `crossfire_drift` is used by `_pattern_caster` (not rooted kinds) and `_pattern_orbit`;
+  `on_ally_down` runs from `Enemy._on_died` and calls `Enemy.enrage` / `Enemy.falter`;
+  `check_reactions` runs each frame from an active `FieldEffect` (`reacting` marks a pair).
+- Sounds: `flash_ignite` (the catch, a tell) and `steam_hiss`.
+- `Encounter.CLASHES` and the colour pack's `clash_chance`.
+- Tests: `tests/unit/test_step42.gd`.
+- **Open:** the player's own fire spells could ignite poison pools too (a reaction you start);
+  Shade and Venom pools have no reaction yet; morale could make a skirmisher flee rather than
+  falter once leashing no longer heals.
+
 ## Build order
 Each step is sized to one session and ends with the `verify-and-ship` skill. Steps continue the
 phase 1 numbering.
@@ -686,7 +729,8 @@ phase 1 numbering.
 | **39** ✓ | **Brinecrab Sentinel** and **Gullrake** (guard brute and swarm), built ([above](#as-built-step-39)) | Fill the brute and swarm roles; swarms stress performance, so check the frame rate | creature-model, enemy-kind |
 | **40** ✓ | **Tidepot** (mimic), built ([above](#as-built-step-40)) | Small; rewards attention in secrets and branches | creature-model, enemy-kind, dungeon |
 | **41** ✓ | **Encounter recipes** (G), built ([above](#as-built-step-41)) and a rebalance of Saltmere and the Spire with the full 11-kind cast; bot route and smoke run updated | Turns the parts into fights; ends region 1 | field-area, dungeon, verify-and-ship |
-| **42+** | **Region 2**: swamp field area, swamp dungeon (spore traps, toxic pools, roots), its 9 new kinds and commander, mini-boss and boss | Uses every Phase 2 system; one kind or system per session | all |
+| **42** ✓ | **Group instincts** (H), built ([above](#as-built-step-42)): the beat, openings, crossfire, morale, field reactions and clash packs | Researched from how action games run crowds; makes the 11 kinds fight as a crowd without a commander | enemy-kind, sfx |
+| **43+** | **Region 2**: swamp field area, swamp dungeon (spore traps, toxic pools, roots), its 9 new kinds and commander, mini-boss and boss | Uses every Phase 2 system; one kind or system per session | all |
 
 **Why this order:** foundations first (33), then the cheapest big win (34), then the feature that
 most changes play (35), then the systems the new kinds need (36–37), then the new kinds, then tune

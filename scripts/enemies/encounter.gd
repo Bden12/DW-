@@ -18,6 +18,7 @@ extends RefCounted
 ##   kill_zone      2 Reedlashes and a Mirebulb, mire round them            the marsh crossing
 ##   treasure_trap  a Tidepot among real urns; a Siltmaw when it wakes      the Spire's dead end
 ##   colour_pack    a whole pack in one affinity (one of three line-ups)    random field event
+##                  or, 35% of the time, a clash of two colours whose fields react (GDD 17 H)
 ## plus the smaller field fights (skirmish, crossfire, guard), the Elite event, the rockslide, the
 ## lake's trip zone and the pass. "commander": "roll" puts a Warcaller at the head of the first
 ## wave Tuning.COMMANDER_CHANCE of the time (ambush waves and events, GDD 17 C).
@@ -54,7 +55,7 @@ const RECIPES := {
 	"treasure_trap": {"name": "Treasure trap", "commander": "never", "mimic": "Tidepot",
 		"waves": [[{"kind": "Siltmaw", "count": 1, "style": "burrow"}]],
 		"extras": ["Siltmaw"]},
-	"colour_pack": {"name": "Colour pack", "commander": "never", "affinity": "pack",
+	"colour_pack": {"name": "Colour pack", "commander": "never", "affinity": "pack", "clash_chance": 0.35,
 		"pools": [
 			[[{"kind": "Gristlehop", "count": 2}, {"kind": "Rustcarapace", "count": 1}, {"kind": "Mirebulb", "count": 1}]],
 			[[{"kind": "Siltmaw", "count": 1}, {"kind": "Gristlehop", "count": 1}, {"kind": "Stormwing", "count": 1},
@@ -126,11 +127,25 @@ static func waves(id: String, rng: RandomNumberGenerator, mode: int,
 		out[0].push_front({"kind": "Warcaller", "count": 1, "variant": Enums.Variant.NORMAL})
 	out = fill(out, mode, r.get("extras", []))
 	if r.get("affinity", "") == "pack":
+		# Now and then a clash (GDD 17 H): two colours whose fields react, taking turns down the
+		# line-up, so their pools meet and flash over (fire + poison) or boil off (fire + frost).
+		if rng.randf() < float(r.get("clash_chance", 0.0)):
+			var pair: Array = CLASHES[rng.randi_range(0, CLASHES.size() - 1)]
+			var i := 0
+			for w in out:
+				for entry in w:
+					entry["affinity"] = pair[i % 2]
+					i += 1
+			return out
 		var k := Affinity.pick(rng, weights)
 		for w in out:
 			for entry in w:
 				entry["affinity"] = k
 	return out
+
+
+## Two colours whose fields react (GroupTactics.REACTIONS): a colour pack's clash.
+const CLASHES := [[Affinity.Kind.EMBER, Affinity.Kind.VENOM], [Affinity.Kind.EMBER, Affinity.Kind.FROST]]
 
 
 ## Grows each wave for Hard and up: extras in turn while the wave stays within its own cost ×
