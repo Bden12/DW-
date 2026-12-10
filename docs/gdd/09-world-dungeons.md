@@ -357,9 +357,19 @@ reference for someone who ignores the shield. Alongside this: three melee attack
   KO or two in the biggest fights is expected, not a bug.
 - `balance_report.py` prints the skilled figure next to the dodger's for every room, and KOs and
   disks for all three (bot, dodger, skilled).
-- **Still open:** the enemies were tuned to the dodger targets above, so the skilled player is
-  expected to sit under its targets; the next balance pass measures it and raises pressure
-  (damage, density, tempo) to meet them.
+- **First measurement** (3 full runs, medians, share of max HP; skilled / dodger):
+
+  | | A | B | Side | C | Trial | Paths | Sluiceguard | Boss | Field | Hidden |
+  |---|---|---|---|---|---|---|---|---|---|---|
+  | Normal | 46 / 67% | 45 / 57% | 39 / 52% | 64 / 115% | 48 / 87% | 85 / 107% | 28 / 48% | 15 / 4% | 110 / 153% | n/a |
+  | Hard | 79 / 112% | 33 / 40% | 22 / 23% | 130 / 159% | 78 / 75% | 148 / 163% | 17 / 33% | 3 / 3% | n/a | 359 / 484% |
+
+  The skilled player takes no would-be KOs on Normal; the dodger uses all 4 disks and has a few
+  KOs (the trial, the Hard hidden room). Boss figures are not usable: the bot barely gets hit by
+  the Leviathan (open since step 45 C).
+- **Still open:** the skilled player sits under its targets on Normal (C 64% of 110%); the next
+  balance pass raises pressure (damage, density, tempo) to meet them, and the boss needs its own
+  measurement. One of the three runs timed out with the bot stuck in the Trial of the Tide.
 
 ## Camera
 - **High three-quarter view**: a pitch of about 55° down, a distance of about 14 m, following the player with slight lag. This matches the original's high, overhead feel.
