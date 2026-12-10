@@ -8,7 +8,9 @@ extends "res://tests/smoke_arena.gd"
 ##     and one who steps out of three-quarters of the telegraphs (GDD 09 target);
 ##   - player level entering each area, enemy levels met there;
 ##   - loot by rarity, grade and kind per area, plus gold, shards and XP gained.
-##   tools/sh/render.sh is not needed: $GODOT --headless --path . --script res://tools/balance_run.gd -- --full   (without --full the smoke part stops in the Spire)
+##   tools/sh/render.sh is not needed: $GODOT --headless --path . --script res://tools/balance_run.gd -- --full
+##   (without --full the smoke part stops in the Spire). `-- --spire` skips camp and field: it starts at the
+##   gate as the last full run did (SmokeArena.SPIRE_ENTRY), plays the Normal Spire, then Hard.
 
 const HARD_MAX_FRAMES := 70000
 ## The disks a player carries into a run: the 3 you start with plus the one bought in camp.
@@ -60,7 +62,11 @@ func _process(delta: float) -> bool:
 
 
 func next_phase(p: String) -> void:
-	if p == "done" and not _hard_done:
+	if p == "done" and spire_only and _normal_end.is_empty():
+		# --spire: the Normal Spire is over; set Hard up (its own phase), then the Hard run.
+		_normal_end = {"level": arena.progress.level, "xp": arena.progress.xp}
+		p = "hard"
+	elif p == "done" and not _hard_done:
 		_hard_done = true
 		p = "hard_run"
 	if p == "dungeon" or p == "hard_run":

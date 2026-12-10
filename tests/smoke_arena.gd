@@ -27,6 +27,9 @@ extends SceneTree
 ## The bot is immortal during the dungeon (it walks through telegraphs).
 ##   godot --headless --path . --script res://tests/smoke_arena.gd            (quick: camp + field, stops in the Spire)
 ##   godot --headless --path . --script res://tests/smoke_arena.gd -- --full  (everything above)
+##   godot --headless --path . --script res://tests/smoke_arena.gd -- --spire (the Spire only, then Hard
+##        on its own when the balance driver runs it): starts at the gate from SPIRE_ENTRY, the player as
+##        the last full run walked in (level, gear, disks). A full run writes it; run one first.
 ## The quick run is the default: it plays camp and the whole field, fighting everything on the way,
 ## and stops once it has walked through the gate and the Spire has loaded around it. Use --full for
 ## dungeon, boss, hazard, forge, evolution, save or Hard changes.
@@ -38,7 +41,12 @@ var arena: Node
 var SMOKE_SAVE := "user://smoke_save_%d.json" % OS.get_process_id()
 var frames := 0
 var phase := "camp"
-var quick := not OS.get_cmdline_user_args().has("--full")
+## --spire: skip camp and field; load the player as the last full run entered the Spire and play
+## the dungeon only (its checks alone are reported).
+var spire_only := OS.get_cmdline_user_args().has("--spire")
+var quick := not OS.get_cmdline_user_args().has("--full") and not spire_only
+## The player as a full run walks into the Spire, for --spire runs (outside the repo, per machine).
+const SPIRE_ENTRY := "user://bot_spire_entry.json"
 var reached_spire := false
 var phase_frame := 0
 var phase_time := 0.0
@@ -222,6 +230,15 @@ func _initialize() -> void:
 	SaveService.erase(SMOKE_SAVE)
 	arena = load("res://scenes/test_arena.tscn").instantiate()
 	arena.save_path = SMOKE_SAVE
+	if spire_only:
+		var entry := SaveService.load_progress(SPIRE_ENTRY)
+		if entry == null:
+			push_error("--spire needs %s: run a full bot run first (tools/sh/check.sh --full)" % SPIRE_ENTRY)
+			quit(1)
+			return
+		SaveService.save(entry, SMOKE_SAVE)   # a scratch copy: the run autosaves over it
+	else:
+		arena.use_save = false
 	# Every event spot gets an event, in a fixed order, so the bot meets every fighting kind (step
 	# 41: the colour pack takes the traveller's spot; the traveller's gift is a unit test).
 	arena.forced_field_events = [&"meteor", &"elite", &"rockslide", &"colour", &"burrow"]
@@ -325,6 +342,13 @@ func next_phase(p: String) -> void:
 func _camp_phase(player: PlayerController) -> void:
 	if phase_frame != 2:
 		return
+	if spire_only:
+		# Straight to the gate: the region loads, then through the door into the Spire.
+		arena.travel_to_region(player, SaltmereFlats.ID)
+		_hook_region()
+		arena.enter_dungeon(player)
+		next_phase("dungeon")
+		return
 	var p := player.progress
 	p.gold = 2000
 	var def_before := player.stats.defense
@@ -359,6 +383,12 @@ func _camp_phase(player: PlayerController) -> void:
 	page[0].action.call()   # through the portal to Saltmere Flats
 	camp_standalone = camp_standalone and not arena.camp.is_inside_tree() and is_instance_valid(arena.field) \
 		and arena.field.contains(player.global_position)
+	_hook_region()
+	next_phase("field")
+
+
+## The region's field and Spire, watched for the checks (and the route the bot walks).
+func _hook_region() -> void:
 	_field = arena.field
 	_field_id = _field.get_instance_id()
 	_field_route = _field.route()
@@ -389,7 +419,6 @@ func _camp_phase(player: PlayerController) -> void:
 	_first_dungeon.trial_finished.connect(func(won): trial_result = "won" if won else "lost")
 	for t in _first_dungeon.triggers:
 		t.sealed.connect(func(_r): path_ambushes += 1)
-	next_phase("field")
 
 
 func get_process_delta_time_safe() -> float:
@@ -440,6 +469,7 @@ func _field_phase(player: PlayerController) -> void:
 		print("field: packs %d/%d down, chests %d, blooms %d (+%d shards), map %.2f" % [
 			f.pack_enemies.filter(func(e): return not is_instance_valid(e) or e.is_dead()).size(),
 			f.pack_enemies.size(), field_chests, blooms_harvested, bloom_shards, field_map_share])
+		SaveService.save(player.progress, SPIRE_ENTRY)   # where a --spire run starts
 		next_phase("dungeon")
 		return
 	var wp: Dictionary = _field_route[_fwp]
@@ -538,7 +568,7 @@ func _dungeon_phase(player: PlayerController) -> void:
 			rising = rising and _map_samples[i] >= _map_samples[i - 1] - 0.04
 		map_grew_gradually = distinct.size() >= 5 and rising
 		print("map share over the run: ", _map_samples.map(func(v): return snappedf(v, 0.01)))
-		next_phase("disks")
+		next_phase("done" if spire_only else "disks")
 		return
 	for r in d.rooms:
 		if r.is_sealed() and r.room_id in [&"sluice", &"boss"]:
@@ -1622,6 +1652,12 @@ func _report() -> void:
 		"hidden room cleared": hidden_cleared,
 		"both hidden chests opened": hidden_chests_opened == 2,
 	}
+	if spire_only:
+		var only := {}
+		for k in checks:
+			if k in SPIRE_CHECKS:
+				only[k] = checks[k]
+		checks = only
 	if quick:
 		var keep := {"reached the Drowned Spire through its gate": reached_spire}
 		for k in checks:
@@ -1650,6 +1686,19 @@ func _report() -> void:
 		t.display(Enums.WeaponType.SHOT), t.display(Enums.WeaponType.CAST), p.shards_carried])
 	quit(0 if ok else 1)
 
+
+## The checks a --spire run (the dungeon alone) can answer.
+const SPIRE_CHECKS := ["run finished through the portal", "first clear recorded", "region unloaded on the way home",
+	"17 waves fought in the Spire (11 room waves + 4 in the 3 path ambushes + 2 trial waves)",
+	"spire: enemies burrowed, rose, hatched and came out of a vent", "all 3 secret walls found",
+	"the Trial of the Tide finished", "the Trial of Sparks prize opened", "3 path ambushes dropped in",
+	"gates closed while sealed", "camera framed the rooms", "guaranteed elite had a trait",
+	"all 8 chests opened (5 + nook, Sparks prize, trial chest)", "urns smashed and both Tidepots beaten",
+	"treasure trap sprang its Siltmaw; the key door's Brinecrab beaten", "shrine set the checkpoint",
+	"second shrine moved the checkpoint", "floodgate lever raised the floodgate",
+	"shortcut lever raised the shortcut gate", "key from Sluiceguard opened the door",
+	"leviathan reached phase 3", "leviathan cast lightning", "spire core picked up",
+	"minimap revealed most of the spire", "enemies dealt damage"]
 
 ## The checks a quick run (camp and field) can answer.
 const QUICK_CHECKS := ["shops sold armor, chip and disk", "armor + chip raised DEF and STR",
