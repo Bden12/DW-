@@ -59,7 +59,7 @@ git push -u origin claude/<topic>
 5. If the push is rejected because `main` moved, fetch and go back to step 2. Never force-push `main`.
 
 ## 5. Tidying
-- `branches.sh` shows each branch's age. A branch with no commits for 3+ days and no running session is probably abandoned. **Ask the user** before deleting it (`git push origin --delete <branch>`); never delete one that has unmerged commits without that answer.
+- `branches.sh` shows each branch's age. A branch with no commits for 3+ days and no running session is probably abandoned. Sessions **can't delete branches** (GitHub answers 403; pushing works). So list the stale ones with `git cherry origin/main <branch>` (no `+` lines means fully merged) and give the user the names to delete on GitHub's branches page. For any with unmerged commits, also give the commit ids so they can be restored.
 - A claimed step you abandon: push a commit saying so (`Claim released: Step 47 - <why>`), or delete your own branch if it holds nothing else.
 
 ## Lessons
