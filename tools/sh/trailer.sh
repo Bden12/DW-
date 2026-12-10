@@ -9,7 +9,7 @@ cd "$(dirname "$0")/../.."
 OUT="${1:-docs/trailer/shardfall_trailer.mp4}"; shift || true
 DIR="${TRAILER_DIR:-/tmp/trailer}"; mkdir -p "$DIR"
 # shot:seconds, in trailer order
-SHOTS=(vista:6 chasm:4 fight:7 parry:4 meteor:5 ambush:6 shock:4 boss:7 title:6)
+SHOTS=(vista:6 chasm:4 fight:7 parry:4 hammer:5 ambush:6 shock:4 boss:7 title:6)
 [ $# -gt 0 ] && SHOTS=("$@")
 W=1280; H=720
 for s in "${SHOTS[@]}"; do

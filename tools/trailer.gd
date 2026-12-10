@@ -6,7 +6,7 @@ extends SceneTree
 ##   chasm   — running the track over the first meadow's trestle bridge
 ##   fight   — into the south bank pack: combos, spells, hitstop
 ##   parry   — a Gristlehop's bite parried, then the counter
-##   meteor  — the meteor field event crashing down
+##   hammer  — another pack, with the Warhammer's heavy swings
 ##   ambush  — the Drowned Spire's first ambush room sealing and its wave, with the axe
 ##   shock   — the shock panels flickering through their warning
 ##   boss    — the Spire Leviathan's arena: lightning and the boss bar
@@ -43,7 +43,7 @@ func _initialize() -> void:
 	arena = load("res://scenes/test_arena.tscn").instantiate()
 	arena.use_save = false   # never touch the player's save
 	arena.forced_field_hunt = 0
-	arena.forced_field_events = [&"meteor"] if shot == "meteor" else []
+	arena.forced_field_events = []
 	root.add_child(arena)
 
 
@@ -64,18 +64,30 @@ func _process(delta: float) -> bool:
 	if setup_at < 0:
 		setup_at = frames
 		_setup(player)
-		rec_at = setup_at + LEAD
-		print("REC ", rec_at)
+		if shot != "boss":
+			rec_at = setup_at + LEAD
+			print("REC ", rec_at)
 	var t := float(frames - setup_at) / FPS
+	if rec_at < 0 and _boss_up():
+		rec_at = frames + 10
+		print("REC ", rec_at)
 	_act(player, t, delta)
-	return frames >= rec_at + int(seconds * FPS)
+	return rec_at > 0 and frames >= rec_at + int(seconds * FPS) or frames > 3000
+
+
+## The boss shot starts once the Leviathan has risen; its lightning is called a moment later.
+func _boss_up() -> bool:
+	for e in arena.get_tree().get_nodes_in_group("enemies"):
+		if e is SpireLeviathan and not e.is_emerging():
+			return true
+	return false
 
 
 func _setup(player: PlayerController) -> void:
 	var f: SaltmereFlats = arena.field
 	var l := f.layout
 	var rig: CameraRig = arena.rig
-	arena.hud.visible = shot in ["boss"]
+	arena.hud.visible = false
 	var at := Vector3.ZERO
 	match shot:
 		"vista":
@@ -105,9 +117,11 @@ func _setup(player: PlayerController) -> void:
 			at = l.center(20, 21) + Vector3(-2.5, 0, 0.5)
 			rig.distance = 8.0
 			rig.pitch_degrees = 42.0
-		"meteor":
-			at = l.center(11, 9) + Vector3(0, 0, 2.0)
-			rig.distance = 16.0
+		"hammer":
+			at = l.center(30, 21) + Vector3(-5.0, 0, 3.0)
+			rig.distance = 11.0
+			rig.pitch_degrees = 48.0
+			player.equip_weapon(GearItem.of_weapon(SliceContent.weapon("Warhammer"), Enums.Rarity.EPIC, 3))
 		"ambush", "boss":
 			var room: AmbushRoom = arena.dungeon.rooms[1 if shot == "ambush" else 4]
 			at = room.global_position + Vector3(0, 0, room.size.y / 2.0 - 3.0)
@@ -141,16 +155,36 @@ func _act(player: PlayerController, t: float, delta: float) -> void:
 			while _ri < _route.size() - 1 and Vector2(_route[_ri].x - player.global_position.x, _route[_ri].z - player.global_position.z).length() < 1.2:
 				_ri += 1
 			_steer(player, _route[_ri] - player.global_position)
-		"fight", "ambush", "boss":
+		"fight", "hammer", "ambush":
 			if t > 0.6:
+				_autopilot(player)
+		"boss":
+			# Frame the player and the Leviathan together, from a low side angle, instead of the
+			# room overview: the rig looks at the point between them.
+			rig.clear_frame()
+			rig.target = null
+			rig.distance = 17.0
+			rig.pitch_degrees = 38.0
+			rig.yaw = deg_to_rad(-30.0) + t * deg_to_rad(3.0)
+			var focus := player.global_position
+			for e in arena.get_tree().get_nodes_in_group("enemies"):
+				if e is SpireLeviathan:
+					focus = player.global_position.lerp(e.global_position, 0.45)
+			rig.global_position = rig.global_position.lerp(focus, clampf(4.0 * delta, 0.0, 1.0))
+			if OS.get_environment("TRAILER_DEBUG") != "" and frames % 30 == 0:
+				print("DBG rig ", rig.global_position, " player ", player.global_position, " focus ", focus, " cam ", rig.camera.global_position, " cur ", rig.get_viewport().get_camera_3d() == rig.camera)
+			if rec_at > 0:
+				if frames == rec_at + 20:
+					for e in arena.get_tree().get_nodes_in_group("enemies"):
+						if e is SpireLeviathan:
+							e.target = player
+							e._lightning()
 				_autopilot(player)
 		"parry":
 			_parry(player, t)
 		"shock":
 			if t > 1.0:
 				_steer(player, Vector3(-1, 0, 0) if fmod(t, 4.0) < 2.0 else Vector3(1, 0, 0))
-		"meteor":
-			pass
 
 
 ## Hold the move actions so the player heads along a world direction (relative to the camera).
@@ -188,7 +222,7 @@ func _autopilot(player: PlayerController) -> void:
 		nearest.wake()   # does nothing once it is awake
 	var to := nearest.global_position - player.global_position
 	to.y = 0.0
-	var reach := 2.0 + (1.5 if shot == "boss" else 0.0)
+	var reach := 5.0 if shot == "boss" else 2.0
 	if to.length() > 5.5 and to.length() < 12.0 and _cast_hold == 0 and player.caster.slots.size() > 0 and randf() < 0.04:
 		player.rotation.y = atan2(-to.x, -to.z)
 		Input.action_press(spell)

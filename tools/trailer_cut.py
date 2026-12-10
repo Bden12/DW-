@@ -20,7 +20,7 @@ CUT = [
     ("chasm", ""),
     ("fight", "Hunt in the wild"),
     ("parry", "Read the tell. Parry."),
-    ("meteor", "No two trips the same"),
+    ("hammer", "Every weapon fights its own way"),
     ("ambush", "Delve into living dungeons"),
     ("shock", ""),
     ("boss", "Face what waits below"),
@@ -77,7 +77,7 @@ def music(total, marks):
     n = int(total * RATE)
     out = np.zeros(n)
     reps = int(np.ceil(n / len(theme)))
-    out += np.tile(theme, reps)[:n] * 0.9
+    out += np.tile(theme, reps)[:n] / max(np.abs(theme).max(), 1e-6) * 0.7
     beat = 60.0 / 80.0
     start, boss, logo = marks["fight"], marks["boss"], marks["title"]
     t = start
@@ -163,9 +163,9 @@ def main():
     n = len(shots)
     f.append(f"[{v}]fade=t=in:st=0:d=1.0,fade=t=out:st={total - 1.5:.3f}:d=1.5[vout]")
     f.append(f"[{n}:a]aresample={RATE}[bed];[{a}][bed]amix=inputs=2:duration=first:normalize=0,"
-             f"afade=t=out:st={total - 1.5:.3f}:d=1.5,alimiter=limit=0.95[aout]")
+             f"afade=t=out:st={total - 1.5:.3f}:d=1.5,loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000[aout]")
     cmd = (["ffmpeg", "-v", "error", "-y"] + inputs + ["-i", bed, "-filter_complex", ";".join(f),
-           "-map", "[vout]", "-map", "[aout]", "-c:v", "libx264", "-preset", "medium", "-crf", "20",
+           "-map", "[vout]", "-map", "[aout]", "-c:v", "libx264", "-preset", "medium", "-crf", "23",
            "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", out])
     os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
     subprocess.run(cmd, check=True)
