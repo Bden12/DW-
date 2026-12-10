@@ -66,15 +66,16 @@ func test_openings_give_one_more_slot() -> void:
 	var pc := _player(FAR)
 	check(not GroupTactics.opening(pc), "a free player is no opening")
 	var foes: Array = []
-	for i in 4:
-		foes.append(_enemy("Gristlehop", FAR + Vector3(i * 2.0 - 3.0, 0, 2), pc))
-	check(foes[0]._token("melee") and foes[1]._token("melee"), "two slots as ever")
-	check(not foes[2]._token("melee"), "a third waits")
+	for i in 5:
+		foes.append(_enemy("Gristlehop", FAR + Vector3(i * 2.0 - 4.0, 0, 2), pc))
+	check(foes[0]._token("melee") and foes[1]._token("melee") and foes[2]._token("melee"),
+			"three slots as ever")
+	check(not foes[3]._token("melee"), "a fourth waits")
 	pc.apply_status(Enums.Status.BIND)
 	check(GroupTactics.opening(pc), "Bound is an opening")
-	check(foes[2]._token("melee"), "an opening lets one more in")
-	check(foes[2]._seized, "and it says so")
-	check(not foes[3]._token("melee"), "only one more")
+	check(foes[3]._token("melee"), "an opening lets one more in")
+	check(foes[3]._seized, "and it says so")
+	check(not foes[4]._token("melee"), "only one more")
 	pc.statuses = StatusEffects.new()
 	pc.apply_status(Enums.Status.CHILL)
 	check(not GroupTactics.opening(pc), "one Chill stack is no opening")

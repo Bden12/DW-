@@ -40,7 +40,7 @@ extends RefCounted
 const HEAR_SPEED := 1.5
 ## How many enemies may be winding up a melee attack on one player at once, and how many a
 ## ranged one; the rest circle and wait (attack tokens).
-const MELEE_TOKENS := 2
+const MELEE_TOKENS := 3
 const RANGED_TOKENS := 2
 ## The telegraph budget (GDD 17 Fairness): at most this many specials winding up on one player at
 ## once; a third waits its turn. Every enemy, not only squads. Bosses don't count.

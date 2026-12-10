@@ -92,10 +92,12 @@ func test_attack_tokens() -> void:
 	var a := _enemy("Gristlehop")
 	var b := _enemy("Gristlehop")
 	var c := _enemy("Gristlehop")
+	var d := _enemy("Gristlehop")
 	check(EnemyProfiles.take_token(player, a, "melee"), "first attacker gets a slot")
 	check(EnemyProfiles.take_token(player, a, "melee"), "asking again keeps it")
 	check(EnemyProfiles.take_token(player, b, "melee"), "second attacker gets a slot")
-	check(not EnemyProfiles.take_token(player, c, "melee"), "the third waits its turn")
+	check(EnemyProfiles.take_token(player, d, "melee"), "third attacker gets a slot")
+	check(not EnemyProfiles.take_token(player, c, "melee"), "the fourth waits its turn")
 	check(EnemyProfiles.take_token(player, c, "ranged"), "shots have their own slots")
 	eq(EnemyProfiles.holders(player, "melee"), EnemyProfiles.MELEE_TOKENS)
 	EnemyProfiles.drop_token(a)
@@ -103,7 +105,8 @@ func test_attack_tokens() -> void:
 	EnemyProfiles.drop_token(b)
 	b.hp = 0.0
 	EnemyProfiles.drop_token(c)
-	for n in [a, b, c, player]:
+	EnemyProfiles.drop_token(d)
+	for n in [a, b, c, d, player]:
 		n.free()
 
 

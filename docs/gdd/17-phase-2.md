@@ -206,7 +206,7 @@ order runs at a time, with 4–6 s between orders.
 | Order | What the squad does | Your answer |
 |---|---|---|
 | **Surround** | Spreads out evenly round you and closes the ring; skirmishers aim for your back | Back against a wall, or cut out of the ring before it closes |
-| **Press** | One **extra melee slot** for the squad (3 instead of 2) while it lasts; Rallied | Block and parry, or kite back toward the banner and break it |
+| **Press** | One **extra melee slot** for the squad (4 instead of 3) while it lasts; Rallied | Block and parry, or kite back toward the banner and break it |
 | **Shield wall** | Brutes form a line between you and the commander and ranged ones behind it | Go round the side (brutes turn slowly), or bring the wall down |
 | **Pincer** | Two skirmishers circle to opposite sides, then strike **on a shared beat** (both tells visible at once) | Step out of the line between them; a parry on one stuns it |
 | **Volley** | Every ranged squad member fires on a count, three volleys with gaps between | Move in the gaps, or close in on the shooters |

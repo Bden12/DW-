@@ -64,7 +64,7 @@ watching. Hit it on the way back while you're near its home and it turns and fig
 Bosses never leash, and nor does anything shut in a sealed ambush room with you (it would
 stand guard at home, healed, and the room would never open).
 
-**Attack slots.** Only **2 enemies may be winding up a blow** on a player at once, and only 2
+**Attack slots.** Only **3 enemies may be winding up a blow** on a player at once, and only 2
 may be shooting. The rest hold a ring around you, sidestepping, until a slot frees up after a
 blow's recovery. Bosses ignore slots.
 
