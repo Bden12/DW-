@@ -114,7 +114,7 @@ bpy; `~/.local/shardfall`), `env.sh` (source it: `$GODOT`, `$BPY`), `check.sh [-
   - **Gameplay or menu changes:** `tools/sh/check.sh --smoke` (quick: camp and field, stops once the Spire loads).
   - **Dungeon, boss, hazard, forge, evolution, save or Hard changes:** `tools/sh/check.sh --full` (whole playthrough).
   - **Text, docs, tests or tools only:** unit tests alone.
-- Balance pass: `$GODOT --headless --path . --script res://tools/balance_run.gd > run.log` (the smoke
+- Balance pass: `$GODOT --headless --path . --script res://tools/balance_run.gd -- --full > run.log` (`--full`, or it stops in the Spire; the smoke
   run plus a full Hard run, about 9 minutes; run 3 at once), then `python3 tools/balance_report.py
   run*.log` for medians (time to kill, damage per room, would-be KOs, levels, loot). Targets and
   the last results: GDD 09 Balance pass.

@@ -8,7 +8,7 @@ extends "res://tests/smoke_arena.gd"
 ##     and one who steps out of three-quarters of the telegraphs (GDD 09 target);
 ##   - player level entering each area, enemy levels met there;
 ##   - loot by rarity, grade and kind per area, plus gold, shards and XP gained.
-##   tools/sh/render.sh is not needed: $GODOT --headless --path . --script res://tools/balance_run.gd
+##   tools/sh/render.sh is not needed: $GODOT --headless --path . --script res://tools/balance_run.gd -- --full   (without --full the smoke part stops in the Spire)
 
 const HARD_MAX_FRAMES := 70000
 ## The disks a player carries into a run: the 3 you start with plus the one bought in camp.
@@ -255,7 +255,7 @@ func _hard_run(player: PlayerController) -> void:
 		_nav.clear()
 		_equip_best(player)
 		player.recompute_stats(true)
-		arena.travel_to_gate(player)
+		arena.enter_dungeon(player)   # the gate leads to a place of its own now
 		print("BALANCE hard run: Lv %d, %s, HP %d" % [arena.progress.level, player.weapon_item.full_name(), player.stats.hp])
 		return
 	var d := _hard_dungeon
