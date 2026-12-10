@@ -660,6 +660,15 @@ they cover.*
 - **Bot:** the colour pack takes the traveller's event spot (the gift is a unit test); the field now
   has 6 waves and 23+ pack enemies, the Spire 17 waves, every one of the 11 kinds is met, and the
   dungeon phase checks the treasure trap sprang and the door guard fell.
+- **The runs:** full bot run 99 PASS (title 17), quick 16 PASS; the field's 23 pack enemies all
+  beaten; the Gullrakes now land rakes on the bot (2–4 a run, 0 before: the swarm's Hexlantern
+  wards them through the bot's first sweeps), and the Brinecrabs caught 31–38 of its blows (4–7
+  before: two more crabs, one on the door). Damage per room (share of max HP): A 35%, B 50%, side
+  30%, Sluiceguard 89%, C 102%, boss 526% (one full run, with flasks).
+- **Open:** the flock's HP and first rake were left as they were (the ward and the indoor flock in
+  B were enough to make it land); a balance pass (`tools/balance_run.gd`, three at once) should
+  confirm C, now the biggest room fight, against the GDD 09 targets. The mire patches are the
+  Spire's square panels; a softer, field-shaped bog would read better.
 - Tests: `tests/unit/test_step41.gd`.
 
 ## Build order
