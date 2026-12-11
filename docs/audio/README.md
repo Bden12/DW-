@@ -159,6 +159,18 @@ lands; `shock_hum` is the train powering down (pitch drooping, thinning out: "of
 [a Jacob's ladder that drops in pitch as the arc lengthens](https://hackaday.com/2015/03/05/11000-volt-jacobs-ladder-sounds-like-a-lightsaber),
 [PhISEM (Cook)](https://www.cs.princeton.edu/~prc/ChucKU/PerryCookPhysicalModelingGameSoundCon2014.pdf).
 
+**Round 3 (round 2's shock: all "both need work"; the user: "fake / synthetic" and "messy / noisy",
+and chose a *stylised game zap*: clean, readable, a tonal "zing").** Two faults in round 2: every
+spark rang the same fixed 1.25 kHz "panel" resonance (a steady whistle under everything), and an
+irregular impulse train at 100+ Hz reads as static mush, not a buzz. Lesson: *realism by physics is
+not the target when the user wants stylised; ask for the direction after one failed round.* Now
+three clean layers: `crackles` (sparse crisp clusters of 2-6 clicks), `zing` (an FM tone falling
+fast), and a smooth `fm` buzz (sidebands at the buzz rate) with a throb. One clear shape per state:
+idle `shock_hum` a soft FM hum sliding down and going pure; warning `shock_crackle` buzz pulses
+coming faster (~5 -> 25 a second) and higher until they hold; live `shock_zap` a crack and zing,
+the throbbing buzz with crackles, and a falling "tsew" when it switches off; `shock_tick` a crackle
+and a tiny "tsing".
+
 Sources: [Farnell, *Designing Sound*, practicals (fire, electricity)](https://mitp-content-server.mit.edu/books/content/sectbyfn/books_pres_0/8375/designing_sound.zip/practical16.html),
 [transformer hum at twice line frequency](https://www.hubbell.com/acmeelectric/en/faq-examples),
 [audible noise: whine, hum and buzz](https://applied-ee.github.io/ee-notebook/docs/fundamentals/magnetics-in-practice/audible-noise),
