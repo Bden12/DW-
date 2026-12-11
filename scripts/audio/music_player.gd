@@ -8,6 +8,9 @@ const CAMP := "res://assets/music/camp_the_last_chapter.ogg"
 const SILENT_DB := -40.0
 const LOUD_DB := -6.0
 
+## A player handed over by the title screen so the song carries on into the game.
+static var carried: AudioStreamPlayer
+
 var track := ""
 var _player: AudioStreamPlayer
 var _tween: Tween
@@ -16,6 +19,14 @@ var _tween: Tween
 func _ready() -> void:
 	GameSettings.bus(&"Music")
 	GameSettings.apply_bus(&"Music")
+	if is_instance_valid(MusicPlayer.carried) and MusicPlayer.carried.playing:
+		_player = MusicPlayer.carried
+		MusicPlayer.carried = null
+		if _player.get_parent():
+			_player.get_parent().remove_child(_player)
+		add_child(_player)
+		track = CAMP
+		return
 	_player = AudioStreamPlayer.new()
 	_player.bus = &"Music"
 	_player.volume_db = SILENT_DB
@@ -25,6 +36,7 @@ func _ready() -> void:
 ## Starts a track (fading in); the same track again is a no-op. Missing files stay silent.
 func play(path: String, fade: float = 2.5) -> void:
 	if path == track and _player.playing:
+		_fade(LOUD_DB, fade)
 		return
 	if not ResourceLoader.exists(path):
 		return

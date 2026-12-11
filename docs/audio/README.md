@@ -155,4 +155,4 @@ listed here.
 |---|---|---|
 | `camp_the_last_chapter.ogg` | Title screen and Frontier Camp (fades out on leaving, back in on return) | "The Last Chapter", instrumental, made by the project owner with Treblo; Treblo states no royalties and no usage restrictions on songs you make, free tier included. Converted from the MP3 to OGG Vorbis (q5). |
 
-Headless runs (tests, bots) skip music.
+The title screen hands its player to the camp, so the song carries on without a restart. Headless runs (tests, bots) skip music.

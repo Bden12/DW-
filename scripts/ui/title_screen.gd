@@ -286,11 +286,19 @@ func start_game(fresh: bool) -> void:
 	if fresh:
 		SaveService.erase(save_path)
 	var tw := create_tween().set_parallel(true)
-	if is_instance_valid(music) and music.playing:
+	# The camp track carries on into the game: the player outlives this scene and the camp's
+	# MusicPlayer adopts it. Any other music (the synth fallback) fades out.
+	var carry: bool = live and is_instance_valid(music) and music.playing \
+		and music.stream is AudioStreamOggVorbis
+	if is_instance_valid(music) and music.playing and not carry:
 		tw.tween_property(music, "volume_db", -40.0, 1.1)
 	ui.fade_out(1.1, "Loading...")
 	if live:
-		tw.chain().tween_callback(func(): get_tree().change_scene_to_file(GAME_SCENE))
+		tw.chain().tween_callback(func():
+			if carry and is_instance_valid(music):
+				music.reparent(get_tree().root)
+				MusicPlayer.carried = music
+			get_tree().change_scene_to_file(GAME_SCENE))
 
 
 func quit_game() -> void:
