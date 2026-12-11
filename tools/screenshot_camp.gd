@@ -8,7 +8,8 @@ extends SceneTree
 ##   forge  — the Forge upgrade page for the Prime Longblade (step 8)
 ##   forms  — Cindrel, Pyrefang and Magmaul side by side in camp (step 8)
 ##   modes  — the Mode Stone page after a first clear (step 9)
-##   portal — the Realm Portal on the camp's north side, its region menu open
+##   portal — the Realm Portal in the middle of the plaza, its region menu open
+##   plaza  — where you arrive: the Realm Portal ahead (step 49)
 ##   hub    — the whole camp from high up, no menu (the look: art README 6, Camp)
 ##   street — the Market street at the game camera's distance, no menu
 ##   bag    — the bag's first page: the character column, gear with rarity, the Stats card (GDD 16)
@@ -48,6 +49,10 @@ func _process(_delta: float) -> bool:
 				player.rotation.y = 0.0
 				arena.rig.distance = 62.0
 				arena.hud.visible = false
+			"plaza":
+				# Where you arrive: the Realm Portal ahead, the stalls either side (step 49).
+				player.global_position = FrontierCamp.SPAWN
+				player.rotation.y = 0.0
 			"street":
 				player.global_position = FrontierCamp.ORIGIN + Vector3(-18.0, 0.1, 1.0)
 				arena.hud.visible = false

@@ -4,22 +4,35 @@ extends Node3D
 ## the tree together with a region's field or dungeon). The stalls (shops, Shardkeeper, Forge,
 ## Evolution Shrine, Mode Stone) stand round it and the Realm Portal on its north side takes you
 ## to a region's field area. Dungeons aren't on the portal: you walk to them through their field.
-## The look (art README 6, Camp): an aether-tech outpost. Alloy deck and wall plating with glowing
-## aether conduits, pylons with light strips, kiosk stalls with holo signs in their menu colour,
-## a holo table at the centre, cargo by the walls, and the station's towers beyond the north wall.
-## The layout, 56 x 40 m: the portal square on the north side (you arrive there), a central
-## plaza with the holo table, the Market street to the west (Disk, Chip, Armory, Arms Dealer
-## facing each other), the Services street to the east (Forge, Evolution Shrine, Mode Stone),
-## the Shardkeeper's counter at the south end of the main walkway, and lit walkways, planters
-## with trees and lamps between them.
+## The look (art README 6, Camp; GDD 21 §2): an aether-tech outpost. Alloy deck and wall plating
+## with glowing aether conduits, pylons with light strips, and pieces from the camp's prop kit
+## (PropKit, built in Blender by tools/blender/build_props.py): a stall of its own shape for each
+## service with a holo sign and a keeper, crates and canisters, conduit runs, a lit skirting.
+## The layout, 56 x 40 m: the Realm Portal on its dais in the middle of the central plaza, inside
+## the deck's ring of light (you arrive in front of it), the holo table in the north square, the
+## Market street to the west (Disk, Chip, Armory, Arms Dealer facing each other), the Services
+## street to the east (Forge, Evolution Shrine, Mode Stone), the Shardkeeper's counter at the
+## south end of the main walkway, and lit walkways, planters with trees and lamps between them.
+## Progress hooks (C4/C5): named spots a later step fills as the camp grows (`hook`, `grow`,
+## `apply_progress`).
 
 ## Far from any region's ground, so nothing of one could ever show here.
 const ORIGIN := Vector3(0, 0, 1000)
 const SIZE := Vector2(56, 40)
 const RECT := Rect2(ORIGIN.x - 28.0, ORIGIN.z - 20.0, 56, 40)
-## The Realm Portal, against the north wall; you arrive in the square in front of it.
-const PORTAL_AT := Vector3(ORIGIN.x, 0, ORIGIN.z - 18.9)
-const SPAWN := Vector3(ORIGIN.x, 0.1, ORIGIN.z - 15.0)
+## The Realm Portal, the centrepiece in the middle of the plaza (GDD 21 §2 C3), facing the camera
+## (+z); you arrive just off its dais.
+const PORTAL_AT := Vector3(ORIGIN.x, 0, ORIGIN.z)
+const SPAWN := Vector3(ORIGIN.x, 0.1, ORIGIN.z + 5.4)
+## The holo table, in the north square.
+const TABLE_AT := Vector3(ORIGIN.x, 0, ORIGIN.z - 14.5)
+## Spots a later step fills as the camp grows (GDD 21 §2 C5), relative to ORIGIN.
+const HOOKS := {
+	"spire_banner": Vector3(0, 0, -19.4),       # on the north wall, over the holo table
+	"trophy": Vector3(-4.5, 0, -12.5),          # the Leviathan's trophy, on the north square
+	"stall_line": Vector3(-18, 0, 16.5),        # a new stall line, south of the Market street
+	"growth_lights": Vector3(0, 0, 0),          # lights that come on round the plaza
+}
 const WALL_H := 2.5
 ## Colours. The glow is aether blue (blue: safe and friendly); nothing glows red.
 const THEME := {
@@ -39,6 +52,14 @@ var _deck: ShaderMaterial
 var _plate: ShaderMaterial
 var _trim: StandardMaterial3D
 var _glow: StandardMaterial3D
+## The player's progress (set by the scene); the camp re-reads it each time it is entered.
+var progress: PlayerProgress
+## How far the camp has grown (stage_of): 0 new, 1 Spire cleared, 2 cleared on Hard.
+var stage := -1
+var hooks := {}
+var _growth: Array = []   # [node, min_stage]
+
+signal grown(stage: int)
 
 
 func _ready() -> void:
@@ -56,6 +77,8 @@ func _ready() -> void:
 	_build_cargo()
 	_build_towers()
 	_build_street_signs()
+	_build_kit()
+	_build_hooks()
 	# Market: two rows facing each other across a street; Services the same on the east.
 	var stalls := [
 		[&"disk_shop", "Disk Shop", Color(0.4, 0.8, 0.4), c + Vector3(-23, 0, -6), PI / 2],
@@ -81,6 +104,57 @@ func _ready() -> void:
 	portal.tech = true
 	portal.position = PORTAL_AT
 	add_child(portal)
+	apply_progress(progress)
+
+
+func _enter_tree() -> void:
+	if stage >= 0:
+		apply_progress(progress)
+
+
+# --- Progress hooks (GDD 21 §2 C4/C5) --------------------------------------------------------
+
+## How far the camp has grown for this progress: 0 new, 1 the Spire cleared, 2 cleared on Hard.
+static func stage_of(p: PlayerProgress) -> int:
+	if p == null or not p.dungeon_records.has(&"drowned_spire"):
+		return 0
+	var rec = p.dungeon_records[&"drowned_spire"]
+	return 2 if int(rec.best_mode) >= int(Enums.Mode.HARD) else 1
+
+
+## A named spot (HOOKS) to put things on as the camp grows.
+func hook(hook_name: String) -> Node3D:
+	return hooks.get(hook_name)
+
+
+## Shows node only from stage `min_stage` on (a banner, a trophy, a stall, a light).
+func grow(node: Node3D, min_stage: int, at_hook: String = "") -> Node3D:
+	if at_hook != "" and hooks.has(at_hook):
+		hooks[at_hook].add_child(node)
+	elif node.get_parent() == null:
+		add_child(node)
+	_growth.append([node, min_stage])
+	node.visible = stage >= min_stage
+	return node
+
+
+## Re-reads the progress: what has grown shows, and `grown` tells anything listening.
+func apply_progress(p: PlayerProgress) -> void:
+	progress = p
+	stage = stage_of(p)
+	for g in _growth:
+		if is_instance_valid(g[0]):
+			(g[0] as Node3D).visible = stage >= int(g[1])
+	grown.emit(stage)
+
+
+func _build_hooks() -> void:
+	for k in HOOKS:
+		var m := Marker3D.new()
+		m.name = "Hook_" + k
+		m.position = ORIGIN + HOOKS[k]
+		add_child(m)
+		hooks[k] = m
 
 
 ## The camp as a minimap shape (always fully seen).
@@ -147,7 +221,7 @@ func _pylon(at: Vector3, inward: Vector3) -> void:
 	_mesh(face + Vector3(0, 1.75, 0), strip, _glow, false)
 
 
-## A ring of light set into the deck and a holo table at the centre.
+## A ring of light set into the deck round the portal, and the holo table in the north square.
 func _build_centre() -> void:
 	var c := ORIGIN
 	var ring := MeshInstance3D.new()
@@ -161,7 +235,10 @@ func _build_centre() -> void:
 	ring.material_override = EnvMaterials.flat(THEME.glow, THEME.glow, 1.6)
 	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(ring)
-	# The table: a short pedestal (solid) with a turning hologram of a crystal above it.
+	# The table, in the north square on a raised pad: a short pedestal (solid) with a turning
+	# hologram of a crystal above it.
+	c = TABLE_AT
+	PropKit.place(self, &"deck_plate", Transform3D(Basis.from_scale(Vector3(1.6, 1.0, 1.6)), c))
 	var body := LevelGeometry.box(self, c + Vector3(0, 0.45, 0), Vector3(1.8, 0.9, 1.8), THEME.wall, _plate)
 	body.rotation.y = PI / 4
 	_mesh(c + Vector3(0, 0.93, 0), Vector3(1.6, 0.06, 1.6), _glow, false).rotation.y = PI / 4
@@ -210,28 +287,71 @@ func _build_cargo() -> void:
 		[Vector3(-26.0, 0, 18.3), Vector3(1.3, 1.1, 1.1), 0.25], [Vector3(25.9, 0, 18.2), Vector3(1.2, 1.2, 1.0), -0.25],
 		[Vector3(24.2, 0, 18.5), Vector3(0.9, 0.8, 0.8), 0.1], [Vector3(25.9, 1.2, 18.2), Vector3(0.9, 0.7, 0.8), 0.3],
 	]
-	for i in spots.size():
-		var s: Array = spots[i]
+	# Kit crates (small or long, whichever is nearer the stack's shape), sized to the spot and
+	# drawn as one MultiMesh per kind; plain boxes underneath for collision.
+	var kinds := {&"crate_small": [], &"crate_long": []}
+	for s in spots:
 		var size: Vector3 = s[1]
-		var col: Color = THEME.cargo[i % THEME.cargo.size()]
-		var mat := EnvMaterials.flat(col, Color.BLACK, 0.0, 0.55, 0.1)
-		var body := LevelGeometry.box(self, c + s[0] + Vector3(0, size.y * 0.5, 0), size, col, mat)
-		body.rotation.y = s[2]
-		# Corner bands and a small status light (blue: all's well).
-		var band := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = Vector3(size.x + 0.04, 0.08, size.z + 0.04)
-		band.mesh = bm
-		band.material_override = _trim
-		band.position = Vector3(0, size.y * 0.5 - 0.12, 0)
-		body.add_child(band)
-		var lamp := MeshInstance3D.new()
-		var lm := BoxMesh.new()
-		lm.size = Vector3(0.14, 0.08, 0.02)
-		lamp.mesh = lm
-		lamp.material_override = _glow
-		lamp.position = Vector3(size.x * 0.3, size.y * 0.15, size.z * 0.5 + 0.01)
-		body.add_child(lamp)
+		var long := size.x / size.z > 1.25
+		var base := Vector3(1.6, 0.8, 0.9) if long else Vector3(1.0, 0.9, 1.0)
+		var b := Basis(Vector3.UP, s[2]) * Basis.from_scale(size / base)
+		kinds[&"crate_long" if long else &"crate_small"].append(Transform3D(b, c + s[0]))
+		_solid(c + s[0] + Vector3(0, size.y * 0.5, 0), size, s[2])
+	for k in kinds:
+		PropKit.multi(self, k, kinds[k])
+	# Aether canisters beside the stacks.
+	var cans := []
+	for at in [Vector3(-23.0, 0, -18.9), Vector3(-22.2, 0, -18.7), Vector3(22.6, 0, -18.9), Vector3(-24.4, 0, 18.9),
+			Vector3(22.7, 0, 18.8)]:
+		cans.append(Transform3D(Basis.IDENTITY, c + at))
+		_solid(c + at + Vector3(0, 0.6, 0), Vector3(0.8, 1.2, 0.8), 0.0)
+	PropKit.multi(self, &"canister", cans)
+
+
+## An unseen solid box (collision only), for kit pieces.
+func _solid(at: Vector3, size: Vector3, yaw: float) -> void:
+	var body := StaticBody3D.new()
+	var cs := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = size
+	cs.shape = shape
+	body.add_child(cs)
+	body.position = at
+	body.rotation.y = yaw
+	add_child(body)
+
+
+## The rest of the kit: a lit skirting round the walls, conduit runs behind the stall rows with
+## junction boxes, and floor vents on the plaza. Repeated pieces are one MultiMesh each.
+func _build_kit() -> void:
+	var c := ORIGIN
+	var hx := SIZE.x * 0.5
+	var hz := SIZE.y * 0.5
+	var kerbs := []
+	for i in int(SIZE.x / 2.0):
+		var x := -hx + 1.0 + i * 2.0
+		kerbs.append(Transform3D(Basis.IDENTITY, c + Vector3(x, 0, -hz + 0.11)))
+		kerbs.append(Transform3D(Basis(Vector3.UP, PI), c + Vector3(x, 0, hz - 0.11)))
+	for i in int(SIZE.y / 2.0):
+		var z := -hz + 1.0 + i * 2.0
+		kerbs.append(Transform3D(Basis(Vector3.UP, PI / 2), c + Vector3(-hx + 0.11, 0, z)))
+		kerbs.append(Transform3D(Basis(Vector3.UP, -PI / 2), c + Vector3(hx - 0.11, 0, z)))
+	PropKit.multi(self, &"deck_kerb", kerbs, PropKit.GLOW, false)
+	# Conduits along the side walls, behind the stalls (pipes run along z).
+	var pipes := []
+	for sx in [-1.0, 1.0]:
+		for i in 13:
+			pipes.append(Transform3D(Basis(Vector3.UP, PI / 2), c + Vector3(sx * (hx - 0.6), 0, -12.0 + i * 2.0)))
+	PropKit.multi(self, &"conduit", pipes)
+	for at in [Vector3(-hx + 0.5, 0, -14.0), Vector3(hx - 0.5, 0, -14.0), Vector3(-hx + 0.5, 0, 14.6), Vector3(hx - 0.5, 0, 14.6)]:
+		var yaw := PI / 2 if at.x < 0 else -PI / 2
+		PropKit.place(self, &"conduit_box", Transform3D(Basis(Vector3.UP, yaw), c + at))
+		_solid(c + at + Vector3(0, 0.5, 0), Vector3(0.8, 1.0, 0.8), yaw)
+	var vents := []
+	for at in [Vector3(-4.6, 0, -6.6), Vector3(4.6, 0, -6.6), Vector3(-4.6, 0, 6.6), Vector3(4.6, 0, 6.6),
+			Vector3(-13.0, 0, 11.0), Vector3(13.0, 0, 11.0)]:
+		vents.append(Transform3D(Basis.IDENTITY, c + at))
+	PropKit.multi(self, &"deck_vent", vents, PropKit.GLOW, false)
 
 
 ## The station beyond the north wall: tall dark towers with lit windows and beacons, seen over
@@ -358,17 +478,13 @@ func _lamp(at: Vector3) -> void:
 
 ## Holo banners over the street mouths: MARKET and SERVICES.
 func _build_street_signs() -> void:
-	for s in [[Vector3(-18, 0, -13.5), "MARKET"], [Vector3(18, 0, -13.5), "SERVICES"],
-			[Vector3(-18, 0, 12.5), "MARKET"], [Vector3(18, 0, 12.5), "SERVICES"]]:
+	for s in [[Vector3(-18, 0, -13.5), "MARKET", "gold"], [Vector3(18, 0, -13.5), "SERVICES", "upgrade"],
+			[Vector3(-18, 0, 12.5), "MARKET", "gold"], [Vector3(18, 0, 12.5), "SERVICES", "upgrade"]]:
+		# Hung from the lamp post: a holo panel with no frame of its own, a bracket above it.
 		var at: Vector3 = ORIGIN + s[0]
-		var l := Label3D.new()
-		l.text = s[1]
-		l.font_size = 96
-		l.pixel_size = 0.012
-		l.outline_size = 10
-		l.outline_modulate = Color(0.05, 0.1, 0.16)
-		l.modulate = Color(0.6, 0.88, 1.0)
-		l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		l.position = at + Vector3(0, 4.0, 0)
-		add_child(l)
+		var sign := HoloSign.make(s[1], s[2], UiStyle.AQUA, 2.6, false)
+		sign.height = 0.75
+		sign.position = at + Vector3(0, 4.0, 0)
+		add_child(sign)
+		_mesh(at + Vector3(0, 4.45, 0), Vector3(2.5, 0.06, 0.1), _trim)
 

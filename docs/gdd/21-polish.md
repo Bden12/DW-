@@ -121,7 +121,44 @@ R1–R4 are done, R5 is checked. Render: `docs/screenshots/s21-combat.png` (made
 | C2 | **Holo signs instead of floating labels**: a sign panel on each stall (the `tech_panel` shader), with the name and an icon, readable from the spawn. | Landmarks by shape and light, not text. |
 | C3 | **The Realm Portal as the centrepiece**: a ring of alloy and aether in the middle of the deck, lit, with a low hum (§4). | Where every run starts; it should look like it. |
 | C4 | **A keeper at each stall** (small idle creatures from the existing models with a looping idle and a greet bark on approach). | A hub with no one in it reads as a menu. |
-| C5 | **The camp changes with progress**: the Spire's banner when it's cleared, the Leviathan's trophy on the deck, a new stall line when the siege is won (GDD 19), lights that come on as the camp grows. | Hades' lesson: coming back shows you what you've done. |
+| C5 | **The camp changes with progress** (hooks built in step 49; the pieces are a later step): the Spire's banner when it's cleared, the Leviathan's trophy on the deck, a new stall line when the siege is won (GDD 19), lights that come on as the camp grows. | Hades' lesson: coming back shows you what you've done. |
+
+### Built (step 49)
+C1–C4 are done; C5 has its hooks. Renders: `tools/sh/render.sh screenshot_camp <hub|plaza|camp|street>`.
+- **C1 prop kit** (`tools/blender/build_props.py` → `art/props/<id>.glb`, `.blend` sources in
+  `art/props/src`): hard-surface pieces modelled in Godot coordinates from bevelled boxes,
+  cylinders and swept rings, with material slots by name (`alloy`, `alloy_dark`, `trim`, `glow`,
+  `accent`, `cloth`, `crystal`, `dark`) that `PropKit` (`scripts/visuals/prop_kit.gd`) swaps for
+  the camp's own materials (alloy keeps the world-space `tech_panel` shader; `accent` and
+  `cloth` take the stall's colour). 18 pieces: deck plate, kerb, vent; small and long crates,
+  canister; conduit and junction box; holo-sign frame; a stall per service, each with its own
+  silhouette (disk racks and a disk badge, a lit chip cabinet and dish, armour stands and a shield
+  wall, a weapon wall and a spear barrel, the forge's chimney, firebox and anvil, the shrine's
+  arch over a floating crystal, the Mode Stone's monolith in a cradle, the Shardkeeper's vault
+  door and shard case); the portal. Budgets in `BUDGET`, checked by the build and by
+  `test_step49`: small pieces ≤ 500 triangles, stalls ≤ 3,500 (Shardkeeper 4,000), portal ≤ 7,000;
+  built: 56–408, 544–1,428 and 3,008. Repeated pieces are one `MultiMesh` each (`PropKit.multi`):
+  the lit skirting round the walls (96 kerbs), 26 conduits behind the stall rows, crates,
+  canisters, vents. Collision is plain boxes, never the meshes.
+- **C2 holo signs** (`HoloSign`): the kit's frame with the name and a `UiIcon` glyph drawn once
+  into a texture with the UI's fonts and panel colours (`UiStyle`), shown through
+  `holo_sign.gdshader` (drifting scanlines, soft flicker, an edge in the stall's colour). Stall
+  signs are blades over the stall turned to face the camera's way, so every name reads from the
+  walkway; MARKET / SERVICES hang from their lamp posts; no `Label3D` is left in camp.
+- **C3 the Realm Portal** moved to the middle of the plaza, inside the deck's ring of light, at
+  1.4× the kit piece: a shallow octagonal dais with lit rings, an upright ring of twelve alloy
+  segments over a lit core, keystones, finned pylons with light strips, conduits into the cradle,
+  a turning aether sheet (`portal_sheet.gdshader`, blue: friendly), its lights and a holo sign.
+  You arrive just off its dais (`SPAWN`); it is used from the front step (talk range 4.6). The
+  holo table moved to the north square. The low hum waits for the ambience step (§4).
+- **C4 keepers**: a small creature at each counter's corner from the existing models (gristlehop,
+  stormwing, brinecrab sentinel, gullrake, rustcarapace, hexlantern, mirebulb, tidepot), scaled to
+  about 1 m and tinted toward the stall's colour (never red). They idle, and greet you once as you
+  come within 4.5 m: a gesture and `keeper_chirp` (`SfxSynth`). **Hooks for C5**:
+  `FrontierCamp.HOOKS` (spire_banner, trophy, stall_line, growth_lights) as markers,
+  `grow(node, min_stage, hook)`, and `apply_progress(progress)` (stage 0 new, 1 the Spire cleared,
+  2 cleared on Hard; re-read each time the camp is entered; `grown` signal).
+- Benchmark (camp, llvmpipe counts): see docs/perf, step 49 row.
 
 ---
 

@@ -50,6 +50,8 @@ const SOUNDS := {
 	"shock_hum": 1.8, "shock_crackle": 0.95, "shock_zap": 1.6, "shock_tick": 0.18,
 	"geyser_rumble": 1.2, "geyser_burst": 1.3, "spore_hiss": 0.65, "spore_burst": 0.9,
 	"step_mire": 0.3,
+	# Step 49 (GDD 21 §2 C4): a camp keeper's greeting as you walk up to its stall.
+	"keeper_chirp": 0.5,
 }
 ## Surfaces footsteps know (step_<surface>).
 const SURFACES := ["grass", "dirt", "stone", "wood", "sand", "water", "metal", "mire"]
@@ -295,6 +297,13 @@ static func render(name: String, variant: int = 0) -> PackedFloat32Array:
 			_sweep_air(buf, rng, 0.02, j.call(1.0), j.call(6000.0), j.call(2000.0), 0.4)
 			_noise_band(buf, rng, 0.05, j.call(0.9), 2500.0, 7000.0, 0.3)
 			_grains(buf, rng, 0.1, j.call(0.6), 12, 900.0, 0.2)
+		"keeper_chirp":
+			# A stall keeper says hello: a soft click, two bright rising chirps (a little
+			# question), a breathy sparkle as tail. Friendly: high, short, no grit.
+			_transient(buf, rng, 0.003, 3200.0, 0.18)
+			_chirp(buf, 0.0, j.call(820.0, 0.06), j.call(1240.0, 0.06), 0.09, 0.32)
+			_chirp(buf, 0.11, j.call(980.0, 0.06), j.call(1560.0, 0.08), 0.12, 0.28)
+			_grains(buf, rng, 0.12, j.call(0.28), 8, 6500.0, 0.08)
 		"buff_on":
 			# An enemy steeled: a warm brassy shimmer that rises.
 			_chirp(buf, 0.0, j.call(300.0, 0.05), j.call(450.0, 0.05), 0.4, 0.35)

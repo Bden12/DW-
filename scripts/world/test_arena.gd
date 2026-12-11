@@ -194,6 +194,7 @@ func _start_music() -> void:
 func _build_camp() -> void:
 	refresh_shops()
 	camp = FrontierCamp.new()
+	camp.progress = progress
 	vendors = camp.vendors
 
 

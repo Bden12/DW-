@@ -1,89 +1,139 @@
 class_name Vendor
 extends Interactable
-## A camp stall (GDD 06): walk up and press interact. Built as an aether-tech kiosk (art README 6,
-## Camp): an alloy counter with a light strip and a holo sign in the stall's menu colour, and the
-## little service drone that runs it, bobbing behind the counter.
+## A camp stall (GDD 06): walk up and press interact. Each stall is its own piece of the camp's
+## prop kit (GDD 21 §2 C1, art/props/stall_<id>.glb): a deck, a counter lit in the stall's
+## colour and a silhouette you know from across the camp (the forge's chimney, the disk racks,
+## the weapon wall, the shrine's arch...). A holo sign over it faces the camera's way (C2), and a
+## keeper stands at the counter's corner: a small creature that idles and greets you as you come
+## up (C4).
+
+## Keepers: one creature per stall, small and tinted toward the stall's colour. Ids are models
+## the game already has (ModelLibrary); height is how tall it stands, in metres.
+const KEEPERS := {
+	&"disk_shop": [&"gristlehop", 0.9], &"chip_shop": [&"stormwing", 0.9],
+	&"armory": [&"brinecrab_sentinel", 1.0], &"arms_dealer": [&"gullrake", 0.95],
+	&"forge": [&"rustcarapace", 1.0], &"evolution": [&"hexlantern", 1.0],
+	&"modes": [&"mirebulb", 0.9], &"shardkeeper": [&"tidepot", 0.95],
+}
+## The sign's glyph per stall (UiIcon kinds).
+const ICONS := {
+	&"disk_shop": "disk", &"chip_shop": "chip", &"armory": "board", &"arms_dealer": "weapon",
+	&"forge": "upgrade", &"evolution": "evolve", &"modes": "mode", &"shardkeeper": "shard",
+}
+const GREET_RANGE := 4.5
 
 var vendor_id: StringName = &""
 var display_name: String = ""
 var color: Color = Color(0.6, 0.5, 0.4)
+var sign: HoloSign
+var keeper: CreatureModel
+var _near := false
+var _check := 0.0
 
 
 func _ready() -> void:
 	add_to_group("vendors")
-	var alloy := EnvMaterials.tech_panel(Color(0.56, 0.6, 0.66), Color(0.36, 0.4, 0.46), color, 1.0, 0.0, 0.0, 0.5)
-	var trim := EnvMaterials.flat(Color(0.2, 0.22, 0.26), Color.BLACK, 0.0, 0.4, 0.2)
-	var glow := EnvMaterials.flat(color, color, 2.0)
-	# The counter (solid), a darker top and a light strip along its front.
-	LevelGeometry.box(self, Vector3(0, 0.5, 0), Vector3(2.2, 1.0, 1.0), color.darkened(0.3), alloy)
-	_mesh(Vector3(0, 1.04, 0), Vector3(2.35, 0.08, 1.12), trim)
-	_mesh(Vector3(0, 0.78, 0.51), Vector3(1.9, 0.06, 0.02), glow, false)
-	# The sign: a slim mast and a translucent holo panel in the stall's colour.
-	_mesh(Vector3(0, 1.25, -0.75), Vector3(0.14, 2.5, 0.14), trim)
-	var sign := MeshInstance3D.new()
-	var q := QuadMesh.new()
-	q.size = Vector2(1.7, 0.75)
-	sign.mesh = q
-	var sm := StandardMaterial3D.new()
-	sm.albedo_color = Color(color.r, color.g, color.b, 0.6)
-	sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	sm.cull_mode = BaseMaterial3D.CULL_DISABLED
-	sign.material_override = sm
-	sign.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	sign.position = Vector3(0, 2.15, -0.72)
+	var w := 3.4 if vendor_id == &"shardkeeper" else 2.6
+	var prop := &"stall_" + String(vendor_id)
+	if PropKit.has(prop):
+		PropKit.place(self, prop, Transform3D.IDENTITY, color)
+	# One solid block for the counter and everything behind it.
+	var body := StaticBody3D.new()
+	var cs := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(w + 0.9, 2.2, 2.2)
+	cs.shape = shape
+	body.add_child(cs)
+	body.position = Vector3(0, 1.1, -0.3)
+	add_child(body)
+	# The sign: a blade over the stall, turned to face the camera's way (world +z) whichever way
+	# the stall faces, so every name reads from the walkway.
+	sign = HoloSign.make(display_name, ICONS.get(vendor_id, "none"), color.lightened(0.15), 2.2)
+	sign.position = Vector3(0, 3.25, -1.15)
+	sign.rotation.y = -rotation.y
 	add_child(sign)
-	_mesh(Vector3(0, 2.54, -0.72), Vector3(1.75, 0.04, 0.04), glow, false)
-	_mesh(Vector3(0, 1.76, -0.72), Vector3(1.75, 0.04, 0.04), glow, false)
-	# The drone behind the counter: a round body, a band, an eye in the stall's colour.
-	var drone := Node3D.new()
-	drone.position = Vector3(0.55, 1.45, -0.35)
-	add_child(drone)
-	var body := MeshInstance3D.new()
-	var sp := SphereMesh.new()
-	sp.radius = 0.24
-	sp.height = 0.42
-	body.mesh = sp
-	body.material_override = EnvMaterials.flat(Color(0.82, 0.85, 0.88), Color.BLACK, 0.0, 0.35, 0.1)
-	drone.add_child(body)
-	var band := MeshInstance3D.new()
-	var tm := TorusMesh.new()
-	tm.inner_radius = 0.22
-	tm.outer_radius = 0.28
-	band.mesh = tm
-	band.material_override = trim
-	drone.add_child(band)
-	var eye := MeshInstance3D.new()
-	var em := SphereMesh.new()
-	em.radius = 0.07
-	em.height = 0.14
-	eye.mesh = em
-	eye.material_override = glow
-	eye.position = Vector3(0, 0.03, 0.21)
-	drone.add_child(eye)
-	var tw := drone.create_tween().set_loops()
-	tw.tween_property(drone, "position:y", 1.6, 1.3).set_trans(Tween.TRANS_SINE)
-	tw.tween_property(drone, "position:y", 1.45, 1.3).set_trans(Tween.TRANS_SINE)
+	_add_keeper(w)
 	var light := OmniLight3D.new()
 	light.light_color = color
 	light.light_energy = 0.8
 	light.omni_range = 3.5
-	light.position = Vector3(0, 2.0, 0.2)
+	light.position = Vector3(0, 2.0, 0.6)
 	add_child(light)
-	Interactable.label(self, display_name, color.lightened(0.4), 3.0)
 
 
-func _mesh(pos: Vector3, size: Vector3, mat: Material, shadow := true) -> MeshInstance3D:
-	var m := MeshInstance3D.new()
-	var b := BoxMesh.new()
-	b.size = size
-	m.mesh = b
-	m.material_override = mat
-	m.position = pos
-	if not shadow:
-		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(m)
-	return m
+func _add_keeper(w: float) -> void:
+	var k: Array = KEEPERS.get(vendor_id, [])
+	if k.is_empty() or not ModelLibrary.has_recipe(k[0]):
+		return
+	# Tinted toward the stall's colour and away from any red: a friend, not an enemy.
+	var tint := color.lerp(Color(0.6, 0.75, 0.9), 0.35)
+	keeper = ModelLibrary.build(k[0], tint, Enums.Element.WATER)
+	keeper.name = "Keeper"
+	var pivot := Node3D.new()
+	pivot.name = "KeeperSpot"
+	pivot.position = Vector3(w * 0.5 + 0.75, 0.0, 0.85)
+	# Facing out to the street, a little toward the counter's front.
+	pivot.rotation.y = PI - 0.5
+	add_child(pivot)
+	pivot.add_child(keeper)
+	_fit(keeper, k[1])
+	var cs := CollisionShape3D.new()
+	var cyl := CylinderShape3D.new()
+	cyl.radius = 0.35
+	cyl.height = 1.2
+	cs.shape = cyl
+	var body := StaticBody3D.new()
+	body.position = Vector3(0, 0.6, 0)
+	body.add_child(cs)
+	pivot.add_child(body)
+
+
+## Scales a model so it stands `h` metres tall (models come in at their own sizes).
+static func _fit(m: Node3D, h: float) -> void:
+	var box := _bounds(m, Transform3D.IDENTITY)
+	if box.size.y > 0.05:
+		m.scale = Vector3.ONE * (h / box.size.y)
+
+
+static func _bounds(n: Node, xf: Transform3D) -> AABB:
+	var out := AABB()
+	var first := true
+	if n is VisualInstance3D and n is GeometryInstance3D:
+		var b := xf * (n as VisualInstance3D).get_aabb()
+		out = b
+		first = false
+	for c in n.get_children():
+		if c is Node3D:
+			var b := _bounds(c, xf * (c as Node3D).transform)
+			if b.size != Vector3.ZERO:
+				out = b if first else out.merge(b)
+				first = false
+	return out
+
+
+## The greet (C4): once as you come within reach, the keeper gestures and chirps.
+func _process(delta: float) -> void:
+	if keeper == null:
+		return
+	_check -= delta
+	if _check > 0.0:
+		return
+	_check = 0.25
+	var near := false
+	for p in get_tree().get_nodes_in_group("players"):
+		var d: Vector3 = (p as Node3D).global_position - global_position
+		d.y = 0.0
+		if d.length() < GREET_RANGE:
+			near = true
+	if near and not _near:
+		greet()
+	_near = near
+
+
+func greet() -> void:
+	if keeper:
+		keeper.trigger("cast", 0.7)
+	Sfx.play("keeper_chirp", global_position + Vector3(0, 1, 0), -6.0)
 
 
 func prompt() -> String:

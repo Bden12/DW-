@@ -21,7 +21,7 @@ boss, forge, save or Hard changes; `hitbox_audit` 0 flagged; perf within `docs/p
 |---|---|---|---|---|---|---|
 | 47 | Leviathan balance | P1.1 | – | boss bot | light | ✅ done |
 | 48 | Combat readability (R1–R5) | P1.2 | – | smoke | light | ✅ done |
-| 49 | Frontier Camp built (C1–C4) | P1.3 | – | smoke + camp renders | **big** | ☐ |
+| 49 | Frontier Camp built (C1–C4) | P1.3 | – | smoke + camp renders | **big** | ☐ ☑ |
 | 50 | Music and ambience (M1–M4) | P1.4 | – | unit + listen | **big** | ☐ |
 | 51 | Environment kit: gate, cliffs, Spire kit, life (E1–E4) | P1.5 | – | smoke + bench | **big** | ☐ |
 | 52 | VFX moments (V1–V4) | P1.6 | – | smoke + sheets | medium | ☐ |

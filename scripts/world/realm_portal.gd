@@ -16,6 +16,9 @@ var tech := false
 
 func _ready() -> void:
 	talk_range = 2.8
+	if tech and PropKit.has(&"portal_ring"):
+		_build_centrepiece()
+		return
 	var stone: Material = EnvMaterials.flat(Color(0.38, 0.39, 0.43))
 	if tech:
 		stone = EnvMaterials.tech_panel(Color(0.56, 0.6, 0.66), Color(0.34, 0.38, 0.44), Color(0.3, 0.75, 1.0), 0.8, 0.0, 0.0, 0.5)
@@ -70,6 +73,56 @@ func _ready() -> void:
 	light.position = Vector3(0, 1.6, 0.6)
 	add_child(light)
 	Interactable.label(self, title, Color(0.6, 0.85, 1.0), 3.7, 40)
+
+
+## The camp's portal (GDD 21 §2 C3): the kit's centrepiece (a stepped dais, an upright ring of
+## alloy segments with lit gaps, finned pylons, conduits), a turning aether sheet inside the
+## ring, its lights, and a holo sign over the keystone. Faces +z (the camera's way).
+func _build_centrepiece() -> void:
+	const K := 1.4   # the kit piece's scale: a landmark over the whole camp
+	talk_range = 4.6
+	PropKit.place(self, &"portal_ring", Transform3D(Basis.from_scale(Vector3.ONE * K), Vector3.ZERO))
+	# Solid: the cradle under the ring, the two pylons, the ring and the dais's top step (its
+	# low outer step is walked on).
+	for b in [[Vector3(0, 0.45, 0), Vector3(2.6, 0.9, 1.1)], [Vector3(-3.0, 1.7, 0), Vector3(0.9, 3.4, 1.0)],
+			[Vector3(3.0, 1.7, 0), Vector3(0.9, 3.4, 1.0)], [Vector3(0, 2.25, 0), Vector3(3.6, 3.6, 0.5)],
+			[Vector3(0, 0.065, 0), Vector3(5.2, 0.13, 5.2)]]:   # the top step: walked round, not onto
+		var body := StaticBody3D.new()
+		var cs := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = b[1] * K
+		cs.shape = shape
+		body.add_child(cs)
+		body.position = b[0] * K
+		add_child(body)
+	var sheet := MeshInstance3D.new()
+	sheet.name = "Sheet"
+	var disc := QuadMesh.new()   # the shader cuts the circle out
+	disc.size = Vector2.ONE * 1.72 * K * 2.0
+	sheet.mesh = disc
+	sheet.position = Vector3(0, 2.25 * K, 0)
+	var sm := ShaderMaterial.new()
+	sm.shader = preload("res://scripts/visuals/shaders/portal_sheet.gdshader")
+	sheet.material_override = sm
+	sheet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(sheet)
+	var light := OmniLight3D.new()
+	light.light_color = Color(0.45, 0.72, 1.0)
+	light.light_energy = 2.0
+	light.omni_range = 9.0
+	light.position = Vector3(0, 2.25 * K, 1.2)
+	add_child(light)
+	for sx in [-1.0, 1.0]:
+		var pl := OmniLight3D.new()
+		pl.light_color = Color(0.4, 0.75, 1.0)
+		pl.light_energy = 0.6
+		pl.omni_range = 3.0
+		pl.position = Vector3(sx * 3.0, 3.9, 0.6) * K
+		add_child(pl)
+	var sign := HoloSign.make(title, "map", UiStyle.AQUA, 3.4, false)
+	sign.height = 0.9
+	sign.position = Vector3(0, 5.25 * K, 0)
+	add_child(sign)
 
 
 func _strip(pos: Vector3, size: Vector3, mat: Material) -> void:

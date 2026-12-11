@@ -21,6 +21,19 @@ Read this instead of the code (lean-session skill). Template: the step 39 commit
 | Hitbox | `tools/hitbox_audit.gd` (0 flagged); `radius` / `hit` in `SliceContent.ENEMIES` |
 | Commit | the `.glb`, the `.blend`, `rig.json`, and the sheet in `docs/art/sheets` (shrunk) |
 
+## Props (the camp's kit, step 49)
+Hard-surface pieces use the same pipeline without the rig or sculpting: `tools/blender/build_props.py`
+(`def <id>(p)` + `BUILDERS` + `BUDGET`; `p.box` bevelled boxes, `p.cyl`, `p.ring` swept rings,
+`p.wedge`, all in Godot coordinates, +z = the front). `$BPY tools/blender/build_props.py [id ...]`
+prints triangles and fails over budget; then `tools/sh/import.sh`. Slots `alloy alloy_dark trim glow
+accent cloth crystal dark` are swapped by name in `PropKit` (`scripts/visuals/prop_kit.gd`); place with
+`PropKit.place`, repeat with `PropKit.multi` (one MultiMesh per piece), add collision as plain boxes.
+Check in camp: `tools/sh/render.sh screenshot_camp <hub|plaza|street>`.
+- A new source folder needs a `.gdignore` (the script writes one in `art/props/src`), or the Godot
+  import tries to open the `.blend` files and hangs.
+- Judge stalls from the game camera: it is steep, so roofs and awnings are most of what you see;
+  keep awnings short and in the stall's colour (a deep grey awning hid the whole stall).
+
 ## How the game uses it
 - The recipe in `ModelLibrary` (`scripts/visuals/model_library.gd`) still builds the **rig**: the joints `Hips`, `Head`, `Arm0..`, `Leg0..`, `Wing0..`, `Tail0..` that `CreatureModel` animates. `_dress` then removes the recipe's primitives and parents each glb mesh to the joint named before `__` in its name (`Head__face`).
 - Materials are replaced **by slot name**: `main belly dark accent glow eye sclera pupil glint claw metal`. That keeps variant tints, hit flashes and glows working. Colours in Blender are only a preview.
