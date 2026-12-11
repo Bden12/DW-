@@ -10,6 +10,8 @@ ROW is one of:
     combo:family    a melee combo: the family's swing and hit climbing a semitone a step,
                     the finisher with the heavy layer, crit and kill (as the game layers them)
     gun:family      three shots, each landing (blasts for launcher and lobber)
+    cycle:hazard    a floor hazard's cycle at its in-game timings and volumes (floor_hazard.gd):
+                    cycle:shock, cycle:geyser, cycle:spore
 
 New = rendered now by tools/audio/sfx_forge.py (your working copy).
 Old = the baked file at --ref (git), else the GDScript recipe exported to --old-wav
@@ -128,6 +130,8 @@ def sequence(kind, row, args, rng):
                 ev.append((t + fly, get(kind, "blast_" + g, i, args), -4))
             t += 0.9 if g in ("rifle", "scattergun", "launcher") else 0.6
         return ev, t + 1.0
+    if row.startswith("cycle:"):
+        return hazard_cycle(kind, row[6:], args, rng)
     name = row
     if kind == "old" and get(kind, name, 0, args) is None:
         return None
@@ -140,7 +144,33 @@ def sequence(kind, row, args, rng):
     return [(0.05 + gap * v, x, 0) for v, x in enumerate(xs)], gap * F.VARIANTS + 0.3
 
 
+# floor_hazard.gd's timings and the dB each phase plays its sound at.
+def hazard_cycle(kind, h, args, rng):
+    ev, t = [], 0.1
+    if h == "shock":   # off 2.0 s (hum, idle ticks), warn 0.8 s (crackle), live 1.6 s (zap)
+        for i in range(2):
+            ev.append((t, get(kind, "shock_hum", i, args), -16))
+            ev += [(t + a, get(kind, "shock_tick", i * 2 + k, args), -20) for k, a in enumerate((0.7, 1.6))]
+            ev += [(t + 2.0, get(kind, "shock_crackle", i, args), -6), (t + 2.8, get(kind, "shock_zap", i, args), -2)]
+            t += 4.4
+        ev.append((t, get(kind, "shock_hum", 2, args), -16))
+        return ev, t + 2.0
+    if h == "geyser":  # warn 1.0 s (rumble), then the burst; a 3.2 s period
+        for i in range(3):
+            ev += [(t, get(kind, "geyser_rumble", i, args), -3), (t + 1.0, get(kind, "geyser_burst", i, args), 0)]
+            t += 3.2
+        return ev, t + 0.3
+    if h == "spore":   # hissing 0.6 s, the cloud 3.0 s, then it re-arms
+        for i in range(2):
+            ev += [(t, get(kind, "spore_hiss", i, args), -2), (t + 0.6, get(kind, "spore_burst", i, args), -2)]
+            t += 4.0
+        return ev, t
+    raise SystemExit("unknown hazard cycle " + h)
+
+
 def label(row):
+    if row.startswith("cycle:"):
+        return row[6:].capitalize() + ": its cycle, at in-game timings and volumes"
     if row.startswith("combo:"):
         return row[6:].capitalize() + " combo: climbing hits, then the finisher, crit and kill"
     if row.startswith("gun:"):
@@ -151,6 +181,8 @@ def label(row):
 
 
 def group(row):
+    if row.startswith("cycle:"):
+        return "In context"
     if row.startswith("combo:"):
         return "Melee combos"
     if row.startswith("gun:"):

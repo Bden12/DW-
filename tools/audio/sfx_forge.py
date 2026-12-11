@@ -845,6 +845,192 @@ def hit(rng, name):
     return o
 
 
+
+# ---------------------------------------------------------------- hazards (step 51, README §1e)
+# GDD 14 floor hazards. Each has its own signature: the shock panel a buzzing arc that sputters,
+# the geyser big low bubbles then a roaring jet with water raining back, the spore trap a
+# rubbery pressurised hiss then a soft dusty puff. Tells cut through (2-6 kHz), idles stay low.
+
+def sputter(rng, n, rate, floor=0.25, depth=1.0):
+    """An arc's unsteady life: slow random flicker (lowpassed noise at `rate` Hz) mapped 0..1."""
+    w = lp(white(rng, n + 2400), rate, 2)[2400:]
+    w = (w - w.min()) / (np.ptp(w) + 1e-9)
+    return floor + (1 - floor) * np.clip(w * (1 + depth) - depth * 0.5, 0, 1)
+
+
+def snap(rng, n, bright=5000.0, fizz=0.02, gain=1.0):
+    """One spark jumping a gap: a hard tick, then a hair of sizzle."""
+    m = min(n, int((fizz * 6 + 0.01) * SR))
+    o = np.zeros(n)
+    o[:m] = 0.9 * click(rng, m, bright, 0.0004) + 0.5 * noise_burst(rng, m, bright * 0.5, min(bright * 2.2, 20000), fizz, 0.0003)
+    return gain * o
+
+
+def buzz(n, f, harm=10, asym=0.35):
+    """A mains-like buzz: a harmonic-rich tone whose even harmonics come from an asymmetric clip."""
+    ph = 2 * np.pi * np.cumsum(np.broadcast_to(f, (n,))) / SR
+    x = sum(np.sin(k * ph) / k ** 1.2 for k in range(1, harm + 1))
+    x = np.tanh(2.0 * (x + asym)) - np.tanh(2.0 * asym)
+    return norm(x)
+
+
+def spark_train(rng, n, length, count, curve, bright=(2500, 7000), gain=1.0):
+    """Sparks coming thicker and brighter toward the end (curve < 1 bunches them late)."""
+    o = np.zeros(n)
+    for _ in range(count):
+        u = rng.random() ** curve
+        s = int(u * length * SR)
+        if s >= n:
+            continue
+        b = bright[0] + (bright[1] - bright[0]) * u
+        sp = snap(rng, n - s, b * rng.uniform(0.8, 1.2), rng.uniform(0.004, 0.012) * (0.5 + u))
+        o[s:] += (0.25 + 0.75 * u) * rng.uniform(0.5, 1.0) * sp
+    return gain * norm(o)
+
+
+def droplets(rng, n, start, length, count, gain=1.0):
+    """Water raining back: little splats (a click and a tiny rising bloop each)."""
+    o = particles(rng, n, start, length, count, 1500, 5000, 0.0006, 0.0025, front=1.2)
+    o += 0.6 * bubbles(rng, n, start, length, max(4, count // 3), 700, 2200)
+    return gain * norm(o)
+
+
+def hazard(rng, name):
+    j = jit(rng)
+    lead = rng.integers(3)
+    if name == "shock_hum":
+        # The panel gone dead: power settling. A buzzing tone at "twice the line" (~100-120 Hz,
+        # even harmonics from magnetostriction), sagging in pitch as it winds down, its weight
+        # carried by a 300-700 Hz resonance so it reads on small speakers.
+        n = int(SR * j(1.8, 0.05)); t = tt(n)
+        f0 = rng.choice([96.0, 104.0, 110.0, 117.0, 124.0])
+        f = f0 * (1 - 0.06 * (1 - np.exp(-t / 0.6))) * (1 + 0.004 * np.sin(2 * np.pi * j(4.5, 0.3) * t))
+        b = buzz(n, f, 12, j(0.35, 0.3))
+        body = norm(peak(b, j(450, 0.25), 2.5) + 0.6 * bp(b, 160, 1400) + 0.35 * b)
+        e = env(n, [0.02, 0.09, 0.16][lead], j(0.55, 0.15), j(0.15, 0.5)) * sputter(rng, n, 6.0, 0.75, 0.2)
+        o = body * e
+        if lead == 0:   # a last spit of the discharge leads into the hum
+            o += 0.35 * snap(rng, n, j(4000, 0.2), 0.01)
+        if rng.random() < 0.6:   # afterlife: one tiny late tick as it cools
+            add(o, snap(rng, int(0.06 * SR), j(6000, 0.2), 0.004), rng.uniform(0.7, 1.3), 0.15)
+        return o
+    if name == "shock_crackle":
+        # The warning (0.8 s, then it goes live): charging. Sparks come thicker and brighter,
+        # a whine climbs (a capacitor filling), the buzz under it rises. Never fades before the zap.
+        L = j(0.82, 0.03); n = int(SR * (L + 0.08)); t = tt(n)
+        sparks = spark_train(rng, n, L, int(j(30, 0.2)), j(0.5, 0.2))
+        rise = np.clip(t / L, 0, 1)
+        wf = j(380, 0.1) * (j(3.2, 0.1)) ** rise
+        whine = norm(bp(buzz(n, wf, 6, 0.1), 300, 5000)) * rise ** 1.6
+        hum = norm(peak(buzz(n, j(95, 0.05) * (1 + 0.6 * rise), 10), 600, 2.0)) * (0.2 + 0.8 * rise) ** 1.5
+        o = 0.9 * sparks + 0.35 * whine + 0.45 * hum
+        if lead == 0:     # opens on a single loud spark
+            o += 0.6 * snap(rng, n, j(5000, 0.2), 0.008)
+        elif lead == 1:   # a double tick
+            o += 0.4 * snap(rng, n, 3500, 0.006); add(o, snap(rng, n, 6000, 0.005), j(0.045, 0.3), 0.35)
+        o *= np.clip((L + 0.06 - t) / 0.03, 0, 1) ** 0.5   # hands over to the zap
+        return o
+    if name == "shock_zap":
+        # Going live (1.6 s): an arc strikes - a hard crack with a mid "pow" for weight - then a
+        # sustained discharge that sputters (a harmonic buzz and a 2-8 kHz sizzle under one
+        # flickering envelope), stray snaps, and a spit as it dies.
+        n = int(SR * j(1.6, 0.04)); t = tt(n)
+        fl = sputter(rng, n, j(14, 0.3), 0.3, 0.6)
+        life = np.clip(t / 0.02, 0, 1) * np.where(t < n / SR - 0.45, 1.0, np.exp(-(t - (n / SR - 0.45)) / 0.14))
+        bz = buzz(n, j(118, 0.06) * (1 + 0.02 * np.sin(2 * np.pi * 7 * t)), 14, 0.4)
+        arc = norm(peak(bz, j(700, 0.2), 1.8) + 0.5 * bp(bz, 150, 3000)) * fl * life
+        sizz = norm(bp(white(rng, n), 2200, 8500)) * (fl ** 2) * life
+        strike = norm(crack(rng, n, 1500, 8000, 0.012, 2.5) + 0.8 * thump(n, j(320, 0.1), 110, 0.06, 0.01, 2.0)
+                      + 0.6 * hollow(rng, n, j(650, 0.15), 6, 0.05))
+        o = 0.85 * arc + 0.75 * sizz + 0.4 * spark_train(rng, n, n / SR - 0.2, int(j(14, 0.3)), 1.0, (3000, 8000))
+        o = 0.9 * o + 1.0 * strike if lead != 2 else 0.9 * o + 0.8 * strike
+        if lead == 1:     # a second strike a hair later
+            add(o, 0.7 * crack(rng, n, 2000, 9000, 0.008), j(0.022, 0.3))
+        elif lead == 2:   # a ratcheting double-crack opening
+            add(o, 0.8 * crack(rng, n, 1200, 6000, 0.01), j(0.012, 0.3))
+        add(o, 0.5 * snap(rng, int(0.1 * SR), 4500, 0.012), n / SR - j(0.25, 0.3))   # the spit as it dies
+        return o
+    if name == "shock_tick":
+        # An idle spark: harmless. One to three micro snaps in 30 ms and a breath of fizz.
+        n = int(SR * 0.16)
+        o = np.zeros(n)
+        for k in range(1 + rng.integers(3)):
+            add(o, lp(snap(rng, n, rng.uniform(2200, 5000), rng.uniform(0.003, 0.012), rng.uniform(0.4, 1.0)), 7000),
+                0.0 if k == 0 else rng.uniform(0.006, 0.03))
+        return o
+    if name == "geyser_rumble":
+        # The vent about to blow (1.0 s, then the burst): the pool swelling. Big low bubbles
+        # (Minnaert, 120-450 Hz) coming faster, a rumble rising under them, steam starting to hiss.
+        L = j(1.0, 0.02); n = int(SR * (L + 0.1)); t = tt(n)
+        rise = np.clip(t / L, 0, 1)
+        rumble = norm(svf(pink(rng, n), 70 + 230 * rise ** 1.5, 0.9, "low")) * (0.25 + 0.75 * rise ** 1.3)
+        bulge = np.sin(2 * np.pi * np.cumsum(j(42, 0.1) * (1 + 0.7 * rise)) / SR) * rise ** 2
+        gl = np.zeros(n)
+        for k in range(int(j(22, 0.25))):
+            u = rng.random() ** 0.6
+            add(gl, bubbles(rng, int(0.2 * SR), 0, 0.001, 1, 120 + 120 * u, 260 + 200 * u), u * L, 0.4 + 0.6 * u)
+        steam = norm(hp(pink(rng, n), 2500)) * rise ** 3
+        o = 0.8 * norm(gl) + 0.55 * rumble + 0.35 * sat(bulge, 1.8) + 0.3 * steam
+        if lead == 0:     # one big gloop opens it
+            add(o, 0.8 * bubbles(rng, int(0.25 * SR), 0, 0.001, 1, 110, 150), 0.0)
+        elif lead == 1:   # a spit of steam first
+            add(o, 0.35 * noise_burst(rng, int(0.15 * SR), 1800, 7000, 0.04, 0.01), 0.0)
+        o *= np.clip((L + 0.06 - t) / 0.04, 0, 1)
+        return o
+    if name == "geyser_burst":
+        # The eruption: the bulge ruptures (a deep "thoom" and a hollow pop), a roaring jet of
+        # water and steam that falls away, and the afterlife - the column raining back down.
+        n = int(SR * j(2.1, 0.05)); t = tt(n)
+        rupture = norm(0.7 * thump(n, j(120, 0.1), 48, 0.14, 0.02, 2.2) + hollow(rng, n, j(240, 0.15), 5, 0.08))
+        fc = 900 + j(3500, 0.2) * np.exp(-t / j(0.35, 0.2))
+        jet = norm(hp(svf(pink(rng, n) + 0.3 * white(rng, n), fc, 0.7, "low"), 220)) * env(n, j(0.02, 0.4), j(0.45, 0.15), 0.08)
+        hiss = norm(bp(white(rng, n), 3000, 11000)) * env(n, 0.05, j(0.6, 0.2), 0.1)
+        rain_at = j(0.45, 0.15)
+        rain = droplets(rng, n, rain_at, j(1.1, 0.15), int(j(70, 0.2))) * np.clip((t - rain_at) / 0.15, 0, 1)
+        o = 0.75 * rupture + 1.0 * jet + 0.3 * hiss + 0.4 * rain
+        if lead == 1:     # a second spurt chasing the first
+            add(o, 0.5 * jet[: int(0.5 * SR)] * np.linspace(1, 0, int(0.5 * SR)), j(0.16, 0.3))
+        elif lead == 2:   # the rupture lands a beat late, after a gasp of steam
+            o = np.roll(o, int(0.03 * SR)); o[: int(0.03 * SR)] = 0
+            add(o, 0.4 * noise_burst(rng, int(0.06 * SR), 2000, 8000, 0.015, 0.008), 0.0)
+        return o
+    if name == "spore_hiss":
+        # The trap swelling (0.6 s, then the cloud): gas forced through a rubbery cap - a hiss
+        # climbing 900 Hz -> 5 kHz that stutters, wet spits, and the cap creaking as it stretches.
+        L = j(0.62, 0.03); n = int(SR * (L + 0.05)); t = tt(n)
+        rise = np.clip(t / L, 0, 1)
+        fc = j(900, 0.15) * (j(5.0, 0.15)) ** (rise ** 1.3)
+        hiss = norm(svf(pink(rng, n) + 0.5 * white(rng, n), fc, j(3.0, 0.2))) * (0.15 + 0.85 * rise ** 1.4)
+        hiss *= sputter(rng, n, j(22, 0.3), 0.45, 0.5)
+        spits = particles(rng, n, 0.05, L * 0.9, int(j(14, 0.3)), 500, 2200, 0.001, 0.004, front=0.8)
+        cr = np.zeros(n)   # the creak: a quick train of low rubbery ticks, slowing as it stretches
+        at, gap = rng.uniform(0.02, 0.12), rng.uniform(0.012, 0.02)
+        while at < L * 0.7:
+            add(cr, hollow(rng, int(0.03 * SR), rng.uniform(220, 380), 8, 0.012), at, rng.uniform(0.5, 1.0))
+            at += gap; gap *= rng.uniform(1.04, 1.14)
+        o = 0.9 * hiss + 0.3 * spits + 0.35 * norm(cr)
+        if lead == 0:
+            add(o, 0.5 * hollow(rng, int(0.05 * SR), j(600, 0.2), 6, 0.02), 0.0)   # a wet spit first
+        o *= np.clip((L + 0.04 - t) / 0.03, 0, 1)
+        return o
+    if name == "spore_burst":
+        # The caps bursting: a puffball's soft "pmf" (a hollow low pop), a dusty puff of air, the
+        # cloud spreading as a soft airy swell, and the afterlife - spore dust settling.
+        n = int(SR * j(2.3, 0.05)); t = tt(n)
+        o = np.zeros(n)
+        caps = 1 + rng.integers(3)
+        at = 0.0
+        for k in range(caps):
+            pop = norm(hollow(rng, n, j(210, 0.2), 4, 0.06) + 0.8 * thump(n, j(150, 0.15), 70, 0.05, 0.01, 1.4))
+            puff = norm(lp(pink(rng, n), j(1800, 0.25)) * env(n, j(0.008, 0.4), j(0.18, 0.2)))
+            add(o, (0.9 * pop + 0.8 * puff) * (1.0 if k == 0 else rng.uniform(0.45, 0.8)), at)
+            at += rng.uniform(0.04, 0.1)
+        cloud = norm(bp(pink(rng, n), 1200, 6000)) * bell(n, j(0.18, 0.2), 1.5)
+        dust = particles(rng, n, 0.3, 1.8, int(j(26, 0.3)), 4500, 9500, 0.0004, 0.0012, front=1.0)
+        o = o + 0.3 * cloud + 0.08 * dust
+        return o
+    raise KeyError(name)
+
 # ---------------------------------------------------------------- the list
 STEPS = ["grass", "dirt", "stone", "wood", "sand", "water", "metal", "mire"]
 MELEE = ["longblade", "twinblades", "greatblade", "spear", "rapier", "lance",
@@ -854,12 +1040,16 @@ HITS = ["hit_" + f for f in MELEE + GUNS] + \
        ["hit_slash", "hit_blunt", "hit_shot", "hit_pierce", "hit_crush", "hit_force",
         "impact_flesh", "impact_shell", "impact_spirit", "impact_earth", "impact_heavy"]
 OTHER = ["block", "parry", "crit_ring", "hurt", "kill"]
+HAZARDS = ["shock_hum", "shock_crackle", "shock_zap", "shock_tick", "geyser_rumble", "geyser_burst",
+           "spore_hiss", "spore_burst"]
 SOUNDS = (["step_" + s for s in STEPS] + ["whoosh", "whoosh_heavy"] + ["swing_" + f for f in MELEE]
-          + ["fire_" + g for g in GUNS] + ["blast_launcher", "blast_lobber"] + HITS + OTHER)
+          + ["fire_" + g for g in GUNS] + ["blast_launcher", "blast_lobber"] + HITS + OTHER + HAZARDS)
 
 # Loudness of the old GDScript recipe for each sound (peak 50 ms RMS in dBFS, mean of the
 # variants), so the in-game mix as tuned still holds. Hits and their layers sit HOT dB above it.
-OLD_LOUD = {"step_grass": -12.8, "step_dirt": -13.2, "step_stone": -14.9, "step_wood": -10.4, "step_sand": -18.4, "step_water": -11.4, "step_metal": -14.0, "step_mire": -12.3, "whoosh": -9.2, "whoosh_heavy": -9.6, "hit_longblade": -11.4, "hit_twinblades": -12.2, "hit_greatblade": -9.0, "hit_spear": -9.6, "hit_rapier": -12.6, "hit_lance": -8.2, "hit_warhammer": -7.9, "hit_mace": -8.4, "hit_flail": -8.2, "hit_gauntlets": -8.9, "hit_talons": -10.0, "hit_breakers": -8.2, "hit_handcannon": -9.5, "hit_rifle": -10.8, "hit_scattergun": -8.6, "hit_launcher": -8.2, "hit_lobber": -7.5, "hit_burner": -8.8, "hit_slash": -10.4, "hit_blunt": -7.8, "hit_shot": -9.8, "hit_pierce": -11.4, "hit_crush": -7.2, "hit_force": -9.1, "impact_flesh": -8.4, "impact_shell": -10.1, "impact_spirit": -10.8, "impact_earth": -6.6, "impact_heavy": -6.0, "block": -9.4, "parry": -9.8, "crit_ring": -8.4, "hurt": -8.0, "kill": -6.3}
+OLD_LOUD = {"step_grass": -12.8, "step_dirt": -13.2, "step_stone": -14.9, "step_wood": -10.4, "step_sand": -18.4, "step_water": -11.4, "step_metal": -14.0, "step_mire": -12.3, "whoosh": -9.2, "whoosh_heavy": -9.6, "hit_longblade": -11.4, "hit_twinblades": -12.2, "hit_greatblade": -9.0, "hit_spear": -9.6, "hit_rapier": -12.6, "hit_lance": -8.2, "hit_warhammer": -7.9, "hit_mace": -8.4, "hit_flail": -8.2, "hit_gauntlets": -8.9, "hit_talons": -10.0, "hit_breakers": -8.2, "hit_handcannon": -9.5, "hit_rifle": -10.8, "hit_scattergun": -8.6, "hit_launcher": -8.2, "hit_lobber": -7.5, "hit_burner": -8.8, "hit_slash": -10.4, "hit_blunt": -7.8, "hit_shot": -9.8, "hit_pierce": -11.4, "hit_crush": -7.2, "hit_force": -9.1, "impact_flesh": -8.4, "impact_shell": -10.1, "impact_spirit": -10.8, "impact_earth": -6.6, "impact_heavy": -6.0, "block": -9.4, "parry": -9.8, "crit_ring": -8.4, "hurt": -8.0, "kill": -6.3,
+            "shock_hum": -6.3, "shock_crackle": -12.8, "shock_zap": -9.4, "shock_tick": -12.9, "geyser_rumble": -6.4,
+            "geyser_burst": -8.7, "spore_hiss": -8.8, "spore_burst": -10.0}
 HOT = 1.5
 # Sounds the old recipes never had: swings near the old whoosh (light ones a little under),
 # shots and blasts a little over the old blast.
@@ -894,6 +1084,8 @@ def render(name, variant):
         x = sat(norm(fire(rng, name[5:])), 1.4)
     elif name.startswith("blast_"):
         x = room(rng, sat(norm(blast(rng, name[6:])), 1.5), 0.25, 0.15)
+    elif name in HAZARDS:
+        x = room(rng, sat(norm(hazard(rng, name)), 1.2), 0.18, 0.12)   # the Spire's stone hall
     else:
         x = hit(rng, name)
         x = sat(norm(x), 1.15)   # round 3: cleaner (was 1.3)

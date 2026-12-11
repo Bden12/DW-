@@ -119,6 +119,40 @@ by Turchet et al. after Farnell). What they agree on, and what it meant here:
 - **Hurt** now carries your creature's own short "hff!" (a formant-filtered voice) over the
   body blow, so getting hit never sounds like hitting.
 
+## 1e. Hazards (step 51, the sfx-rework loop)
+The GDD 14 floor hazards rebuilt in the forge (`hazard()` in `tools/audio/sfx_forge.py`). Each sound
+is played at its phase change in `floor_hazard.gd`, so its length matches the phase it covers
+(shock: off 2.0 s, warn 0.8 s, live 1.6 s; geyser: warn 1.0 s then the burst; spore: hiss 0.6 s, cloud 3.0 s).
+The listening page has `cycle:shock|geyser|spore` rows that play the loop at those timings and volumes.
+
+What the research said, and what we did with it:
+- **Hum** is magnetostriction: the iron flexes twice per mains cycle, so it sits at twice the line
+  frequency (100-120 Hz) with mostly *even* harmonics. `shock_hum` is an asymmetric-clipped buzz
+  at 96-124 Hz that sags in pitch as the panel winds down, with its weight lifted into a 300-700 Hz
+  resonance so it reads on small speakers (was 96 % below 150 Hz).
+- **An arc** is a sharp snap with a fizzing tail over a dense buzz that shudders. `shock_zap` is a crack
+  plus a mid "pow" for weight, then a harmonic buzz and a 2-8 kHz sizzle under one flickering
+  (`sputter`) envelope, stray snaps, and a spit as it dies. `shock_crackle` (the tell) is a spark train
+  coming thicker and brighter, a whine climbing like a capacitor filling, and a rising buzz; it never
+  fades before the zap. `shock_tick` (idle) is one to three soft snaps, kept below 7 kHz.
+- **A geyser** erupts when gas bubbles swell the pool into a bulge that ruptures into a fountain.
+  `geyser_rumble` is large Minnaert bubbles (120-450 Hz) coming faster over a rising rumble, steam
+  starting at the end. `geyser_burst` is the rupture (a "thoom" and a hollow pop), a roaring jet whose
+  lowpass falls away, a hiss, and its afterlife: the column raining back (droplets).
+- **Crackle and hiss** in procedural fire and steam are sporadic stochastic impulses over filtered noise.
+  `spore_hiss` is gas forced through a rubbery cap: a stuttering hiss gliding 0.9 -> 5 kHz, wet spits,
+  and a creak of slowing low ticks. `spore_burst` is a puffball "pmf" (one to three caps), a dusty puff,
+  the cloud as a soft airy swell, and spore dust settling.
+- Variants start differently: which layer leads (a spit, a double tick, a big gloop, a second spurt).
+
+Sources: [Farnell, *Designing Sound*, practicals (fire, electricity)](https://mitp-content-server.mit.edu/books/content/sectbyfn/books_pres_0/8375/designing_sound.zip/practical16.html),
+[transformer hum at twice line frequency](https://www.hubbell.com/acmeelectric/en/faq-examples),
+[audible noise: whine, hum and buzz](https://applied-ee.github.io/ee-notebook/docs/fundamentals/magnetics-in-practice/audible-noise),
+[the acoustics of bulge rise and rupture at Strokkur geyser](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC12433364/),
+[electricity sound layers](https://morphic.com/resources/sounds/electricity-sound-effect),
+[Chadwick & James, animating fire with sound](https://www.cs.cornell.edu/projects/Sound/fire/),
+[disruptive audio (warnings that irritate)](https://uxdesign.cc/disruptive-audio-when-sound-works-against-the-game-design-goals-e134a9b2a117).
+
 ## 2. The sounds
 | Sound | When | Layers |
 |---|---|---|
