@@ -5,12 +5,12 @@ licensed or recognisable audio and lets each sound come in several variants for 
 two places a sound is made:
 
 - **Baked (step 50): footsteps, swings, weapon hits, impact layers, block, parry, crit, hurt,
-  kill.** `tools/audio/sfx_forge.py` (numpy/scipy) renders them offline at 48 kHz into
+  kill; (step 51) the floor hazards.** `tools/audio/sfx_forge.py` (numpy/scipy) renders them offline at 48 kHz into
   `assets/audio/sfx/<name>_<variant>.ogg`, like the creature models come from a Blender script.
   Offline we can afford proper DSP; see §1b. `SfxSynth.stream()` plays the baked file when it
   exists (`SfxSynth.use_baked`, on by default).
 - **Recipes in GDScript (`scripts/audio/sfx_synth.gd`, `sfx_hits.gd`): everything else**
-  (hazards, statuses, the Leviathan, UI), and the fallback for any baked sound whose file is missing.
+  (statuses, the Leviathan, UI), and the fallback for any baked sound whose file is missing.
 
 ```
 python3 tools/audio/sfx_forge.py                      # rebake everything (then tools/sh/import.sh)
@@ -171,6 +171,12 @@ coming faster (~5 -> 25 a second) and higher until they hold; live `shock_zap` a
 the throbbing buzz with crackles, and a falling "tsew" when it switches off; `shock_tick` a crackle
 and a tiny "tsing".
 
+**Round 4 and the verdicts.** Round 3 passed for hum, crackle, zap and the cycle; the tick still
+needed work. Round 4 made the tick the zap in miniature (a click and a tiny falling zing): the user
+judged round 3's tick better and the cycle about the same, so round 3's tick ships. It is at -20 dB
+in game; revisit it only if it stands out in play. Final: geyser and spore from round 1, the shock
+panel from round 3.
+
 Sources: [Farnell, *Designing Sound*, practicals (fire, electricity)](https://mitp-content-server.mit.edu/books/content/sectbyfn/books_pres_0/8375/designing_sound.zip/practical16.html),
 [transformer hum at twice line frequency](https://www.hubbell.com/acmeelectric/en/faq-examples),
 [audible noise: whine, hum and buzz](https://applied-ee.github.io/ee-notebook/docs/fundamentals/magnetics-in-practice/audible-noise),
@@ -239,14 +245,14 @@ Sources: [Farnell, *Designing Sound*, practicals (fire, electricity)](https://mi
 | `crystal_shatter` | its crown breaking | a glassy crack, bright ringing shards that chime away, a fizz of released charge |
 | `rust_burst` | a dead Rustcarapace's shell bursting (the contact frame of `rc_burst`) | a hard crack, a deep boom, rusty plates ringing as they fly, grit raining down |
 | `spore_pop` | a dead Mirebulb popping into its spore cloud (`mb_pop`'s contact) | a wet pop, a soft gassy whoomp, spores hissing outward |
-| `shock_tick` | a dead shock grating's idle spark (step E, GDD 14) | a tiny dry tick, very quiet |
-| `shock_crackle` | a shock grating starting its red warning | crackles bunching thicker and brighter over a rising buzz, a short decay |
-| `shock_zap` | a shock grating going live | a hard snap, a falling discharge chirp, a buzz (110 and 220 Hz) with crackle over the live window |
-| `shock_hum` | a shock grating going dead | a quiet mains hum (60 Hz and overtones) swelling and fading |
-| `geyser_rumble` | a geyser vent's closing ring | a low rumble swelling, the pool gurgling faster |
-| `geyser_burst` | a geyser vent erupting | a deep whump, a roaring hiss falling away, water pattering down |
-| `spore_hiss` | a spore trap stepped on | a rising, spitting hiss |
-| `spore_burst` | a spore trap bursting into its cloud | a soft whump and a dusty puff spreading |
+| `shock_tick` | a dead shock grating's idle spark (step E, GDD 14) | baked: one crisp crackle cluster and a tiny high "tsing", very quiet |
+| `shock_crackle` | a shock grating starting its red warning | baked: FM buzz pulses coming faster (~5 -> 25/s) and higher until they hold, crackles thickening, a rising whine |
+| `shock_zap` | a shock grating going live | baked: a crisp crack and a falling FM "zing", a throbbing FM buzz with crackles, a falling "tsew" as it switches off |
+| `shock_hum` | a shock grating going dead | baked: a soft FM hum sliding down in pitch and going pure (power-down = safe) |
+| `geyser_rumble` | a geyser vent's closing ring | baked: big low Minnaert bubbles coming faster over a rising rumble, steam at the end |
+| `geyser_burst` | a geyser vent erupting | baked: the bulge rupturing ("thoom" and a hollow pop), a roaring jet falling away, the column raining back |
+| `spore_hiss` | a spore trap stepped on | baked: a stuttering hiss through a rubbery cap gliding up, wet spits, a creak |
+| `spore_burst` | a spore trap bursting into its cloud | baked: a puffball "pmf" (1-3 caps), a dusty puff, the cloud swelling, dust settling |
 | `ui_move` | a menu cursor moves | faint snap + short high glass ring and its fifth |
 | `ui_confirm` | a menu pick | soft knock + two crystal notes a fifth apart |
 | `ui_back` | back out of a page | the same glass stepping down a fourth + a breath of air |

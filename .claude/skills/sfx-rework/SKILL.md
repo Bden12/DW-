@@ -61,6 +61,11 @@ The method is below; the background is in `docs/audio/README.md` §1b-1d. For a 
    - **Weight lives in 150-1500 Hz as much as in the sub.** Round 2's rifle was a thin crack until it got a mid "pow". Round 1's longblade was 83 % below 150 Hz.
    - **Loudness:** `OLD_LOUD[name]` comes from the old WAV. `sfx_measure.py` prints it as the old side's dB; use the mean over variants, and put new names in `NEW_LOUD`. Hits and impacts sit `HOT` (+1.5 dB) over the old level.
    - **A voice** for creature reactions uses `grunt()`. Keep it short and non-verbal.
+   - **Stylised beats physical** when the user wants it: step 51's shock panel failed twice as a
+     "real" arc (spark trains, a fixed resonance = a hidden whistle) and passed as clean layers
+     (crisp crackle clusters, a falling FM "zing", a smooth FM buzz). After one failed round with no
+     comment, ask the user for a direction (`AskUserQuestion`: style options and what bothered them)
+     rather than guessing again. Look at a spectrogram for steady lines (a whistle) before publishing.
 7. **Measure:** `python3 tools/audio/sfx_measure.py <names> --old-wav DIR`. Watch for:
    - more than 60 % of the energy below 150 Hz;
    - attack spread under about 2 ms on anything that repeats;
@@ -68,7 +73,7 @@ The method is below; the background is in `docs/audio/README.md` §1b-1d. For a 
 
    Fix those before the user hears them. Don't chase anything else in the numbers.
 8. **Listening page:** `python3 tools/audio/listen_page.py DIR --title "..." --intro "..." --notes notes.json --old-wav OLDDIR <rows>`.
-   - Rows are a sound name, `combo:<family>` or `gun:<family>`.
+   - Rows are a sound name, `combo:<family>`, `gun:<family>` or `cycle:<hazard>` (a floor hazard's loop at in-game timings and volumes).
    - Put the sounds in context: a walk, a combo, three shots, the tell then the blast.
    - `notes.json` says in a few words what to listen for on each row.
    - Publish with `publish_files`, using `DIR/files.json` as `files`. The first round is a new artifact; later rounds republish the same slug with `mode: "replace"`.
@@ -77,6 +82,7 @@ The method is below; the background is in `docs/audio/README.md` §1b-1d. For a 
    - Rework "Both need work" and "Old is better"; leave "New is better" alone.
    - Read what the user says between the lines too. "The first noise of every step matches" meant variation at the onset. "Like Zelda" meant the style target.
    - For round 2 and later, compare against the last round: bake it on the branch, commit, then pass `--ref <that commit>` so "Old" is the previous round.
+     Or render the last round's forge without baking: `git show <commit>:tools/audio/sfx_forge.py > DIR/sfx_forge.py; python3 DIR/sfx_forge.py --out OLD --wav <names>`, rename `name_N.wav` to `name_vN.wav`, then `--old-wav OLD --ref none`.
    - Research again whenever the user says something is samey or weak. Don't just turn knobs.
 10. **Wire it in:**
     - bake (`python3 tools/audio/sfx_forge.py <names>`), then `tools/sh/import.sh`;
@@ -88,7 +94,6 @@ The method is below; the background is in `docs/audio/README.md` §1b-1d. For a 
 ## What's left (GDScript recipes, not yet baked)
 | Batch | Sounds | Played from |
 |---|---|---|
-| Hazards (GDD 14) | `shock_hum` `shock_crackle` `shock_zap` `shock_tick` `geyser_rumble` `geyser_burst` `spore_hiss` `spore_burst` `step_mire` (done) | `floor_hazard.gd` |
 | Spire Leviathan (GDD 18) | `lev_roar` `lev_breach` `lev_crash` `crystal_shatter` `water_jet` `flask_smash` `burrow_rumble` | `spire_leviathan.gd`, `enemy_moves.gd` |
 | Statuses and buffs | `status_on` `status_poison` `status_chill` `status_shock` `status_numb` `status_weaken` `status_exposed` `cleanse` `buff_on` `jolt` `guard_up` | `combatant.gd` `STATUS_SFX`, `status_effects.gd`, `player_controller.gd`, `tether.gd` |
 | Commanders and fields (GDD 17 C, H) | `war_drum` `war_horn` `banner_plant` `banner_break` `field_place` `field_arm` `flash_ignite` `steam_hiss` `blast` | `enemy.gd`, `war_banner.gd`, `field_effect.gd`, `group_tactics.gd` |
@@ -96,6 +101,7 @@ The method is below; the background is in `docs/audio/README.md` §1b-1d. For a 
 | UI and places (GDD 15, 16) | `ui_move` `ui_confirm` `ui_back` `ui_start` `void_pass` `keeper_chirp` | `menu_screen.gd`, `title_ui.gd`, `test_arena.gd`, `vendor.gd` (UI plays via `Sfx.ui`, not 3D) |
 
 Done in step 50: every `step_*`, `whoosh*`, `swing_*`, `fire_*`, `blast_*`, `hit_*`, `impact_*`, plus `block`, `parry`, `crit_ring`, `hurt` and `kill`.
+Done in step 51: the hazards (`shock_*`, `geyser_*`, `spore_hiss`, `spore_burst`; README §1e).
 
 ## Costs
 - A full bake is about 15 s; one page is 2-6 MB of MP3 for 15-30 rows. Keep a round to one batch.
