@@ -158,7 +158,8 @@ C1–C4 are done; C5 has its hooks. Renders: `tools/sh/render.sh screenshot_camp
   `FrontierCamp.HOOKS` (spire_banner, trophy, stall_line, growth_lights) as markers,
   `grow(node, min_stage, hook)`, and `apply_progress(progress)` (stage 0 new, 1 the Spire cleared,
   2 cleared on Hard; re-read each time the camp is entered; `grown` signal).
-- Benchmark (camp, llvmpipe counts): see docs/perf, step 49 row.
+- Benchmark (camp, llvmpipe counts, `tools/sh/bench.sh camp`): draw calls 1,206 → 1,472 (+22%, budget
+  2,000: the keepers' parts and the stalls' material surfaces), triangles 851k → 627k (−26%).
 
 ---
 

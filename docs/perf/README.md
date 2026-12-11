@@ -117,3 +117,10 @@ packs are bigger too.
   material (or fewer meshes), the saving named under the baseline above (about 105-260 draw calls
   per enemy today, several times fewer after). Rerun `crowd,flock` after it; both should be back
   under budget.
+
+## Step 49: the Frontier Camp built (2026-12-11)
+The prop kit (Blender stalls, portal, crates, conduits, kerbs; repeated pieces as MultiMesh),
+holo signs and eight creature keepers. `camp`: draw calls 1,206 → 1,472 (+22%, inside the 2,000
+budget), triangles 851k → 627k (−26%). The extra draw calls are the keepers' parts and each stall's
+material surfaces (drawn again in the shadow pass); if the camp needs room later, keepers without
+shadows or merged stall surfaces are the first savings.
