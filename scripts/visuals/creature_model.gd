@@ -380,7 +380,7 @@ func _read_mover(delta: float) -> void:
 		return
 	var v: Vector3 = mover.velocity
 	v.y = 0.0
-	var k := clampf(12.0 * delta, 0.0, 1.0)
+	var k := clampf(8.0 * delta, 0.0, 1.0)
 	_speed = lerpf(_speed, v.length(), k)
 	var yaw: float = mover.global_rotation.y if mover.is_inside_tree() else mover.rotation.y
 	var inv := Basis(Vector3.UP, -yaw)
@@ -505,7 +505,7 @@ func _animate(delta: float) -> void:
 	# Start / stop: a jolt the settle spring rocks back from.
 	var now_moving := _speed > 0.8
 	if now_moving != _was_moving:
-		_settle.kick(2.5 if not now_moving else -1.5)
+		_settle.kick(1.6 if not now_moving else -1.0)
 		_was_moving = now_moving
 	var settle := _settle.step(0.0, 140.0, 9.0, dt)
 

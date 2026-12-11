@@ -9,11 +9,11 @@ class_name PlayerInput
 ## them on the Options > Controls pages, and the changes are kept in user://controls.cfg.
 
 const ACTIONS := ["left", "right", "up", "down", "attack", "spell", "spell_swap", "disk", "interact",
-	"cam_left", "cam_right", "weapon_next", "relic_next", "menu", "disk_next", "disk1", "disk2", "disk3", "disk4", "map", "block"]
+	"cam_left", "cam_right", "weapon_next", "relic_next", "menu", "disk_next", "disk1", "disk2", "disk3", "disk4", "map", "block", "jump"]
 
 ## The rebinding pages' rows, in order: [action, name].
 const LABELS := [
-	["attack", "Attack"], ["block", "Block / parry"], ["spell", "Cast spell"], ["spell_swap", "Swap spell"],
+	["attack", "Attack"], ["block", "Block / parry"], ["jump", "Jump"], ["spell", "Cast spell"], ["spell_swap", "Swap spell"],
 	["disk", "Use disk"], ["disk_next", "Next disk"], ["interact", "Talk / open / use"],
 	["weapon_next", "Next weapon"], ["relic_next", "Next relic"], ["map", "Map"], ["menu", "Bag"],
 	["cam_left", "Turn camera left"], ["cam_right", "Turn camera right"],
@@ -78,8 +78,9 @@ static func defaults() -> Dictionary:
 		"right": {"key": [k.call(KEY_D), k.call(KEY_RIGHT)], "pad": [a.call(JOY_AXIS_LEFT_X, 1)]},
 		"up": {"key": [k.call(KEY_W), k.call(KEY_UP)], "pad": [a.call(JOY_AXIS_LEFT_Y, -1)]},
 		"down": {"key": [k.call(KEY_S), k.call(KEY_DOWN)], "pad": [a.call(JOY_AXIS_LEFT_Y, 1)]},
-		"attack": {"key": [k.call(KEY_J), k.call(KEY_SPACE), mouse_spec(MOUSE_BUTTON_LEFT)], "pad": [b.call(JOY_BUTTON_X)]},
+		"attack": {"key": [k.call(KEY_J), mouse_spec(MOUSE_BUTTON_LEFT)], "pad": [b.call(JOY_BUTTON_X)]},
 		"block": {"key": [k.call(KEY_SHIFT), mouse_spec(MOUSE_BUTTON_RIGHT)], "pad": [b.call(JOY_BUTTON_RIGHT_SHOULDER), a.call(JOY_AXIS_TRIGGER_RIGHT, 1)]},
+		"jump": {"key": [k.call(KEY_SPACE)], "pad": [b.call(JOY_BUTTON_LEFT_STICK)]},
 		"spell": {"key": [k.call(KEY_K)], "pad": [b.call(JOY_BUTTON_Y)]},
 		"spell_swap": {"key": [k.call(KEY_U)], "pad": [b.call(JOY_BUTTON_LEFT_SHOULDER), b.call(JOY_BUTTON_DPAD_RIGHT)]},
 		"disk": {"key": [k.call(KEY_L)], "pad": [b.call(JOY_BUTTON_B)]},

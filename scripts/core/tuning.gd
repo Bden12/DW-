@@ -25,13 +25,28 @@ const BLOCKED_DAMAGE_MULT := 0.2
 const GUARD_DAMAGE_MULT := 0.3   # your guard takes 70% off
 ## An enemy's guard (a claw block; `guard_mult` in its profile overrides it).
 const ENEMY_GUARD_MULT := 0.2
-const GUARD_MOVE_MULT := 0.0       # planted while guarding (you can still turn)
+const GUARD_MOVE_MULT := 0.4       # a slow guarded step while blocking (was planted: too stiff)
 const GUARD_CUT := 0.12            # a swing's last 0.12 s can be cut short by raising the guard
-const PARRY_WINDOW := 0.2          # seconds after the press in which a hit is parried
+const PARRY_WINDOW := 0.28         # seconds after the press in which a hit is parried
 const PARRY_COOLDOWN := 0.6        # between parry windows, so mashing block doesn't parry
 const PARRY_STUN := 1.6
 const PARRY_STUN_RANGE := 4.0
 const PARRY_COUNTER := 0.6
+
+## Player feel: how fast you move while swinging / casting, and while winding up a charged blow
+## (share of full speed), how fast those slowdowns ease in and out, and how much of a blow's
+## hitstop is kept (the freeze on contact read as stutter).
+const SWING_MOVE_MULT := 0.6
+const WINDUP_MOVE_MULT := 0.75
+const MOVE_EASE := 7.0               # change of the movement share per second (1.0 = full)
+const HITSTOP_SCALE := 0.6
+## Jump: launch speed (m/s) and the speed bonus while airborne (jumps in these games carry a bit
+## more speed than a walk: Zelda's jump-forward, Kingdom Hearts and Dark Cloud style).
+const JUMP_SPEED := 8.0
+const JUMP_AIR_MULT := 1.3
+const JUMP_COYOTE := 0.1             # seconds after leaving a ledge in which a jump still works
+## Enemies' attack and special cooldowns run down at this share of real time (<1 = more breathing room).
+const ENEMY_CD_RATE := 0.75
 
 ## Charge attack: hold attack this long, then release.
 const CHARGE_TIME := 0.6

@@ -58,6 +58,10 @@ var _shove := Vector3.ZERO
 ## time since the last parry window opened.
 var guarding := false
 var _parry_t := 0.0
+var _slow_cur := 1.0
+var _coyote := 0.0
+var _airborne := false
+var _mouse_aim := false
 var _press_age := 9.0
 var _window_age := 9.0
 var _shield: MeshInstance3D
@@ -300,20 +304,29 @@ func _physics_process(delta: float) -> void:
 	if camera_rig:
 		dir = camera_rig.to_world(PlayerInput.move_vector(player_id))
 	_update_guard(delta)
-	var slow := 0.35 if (_swing_cd > 0.0 or _cast_lock > 0.0) else (0.6 if _hold > 0.25 else 1.0)
+	var slow := Tuning.SWING_MOVE_MULT if (_swing_cd > 0.0 or _cast_lock > 0.0) \
+		else (Tuning.WINDUP_MOVE_MULT if _hold > 0.25 else 1.0)
 	if guarding:
 		slow = Tuning.GUARD_MOVE_MULT
 	_jolt_t = maxf(_jolt_t - delta, 0.0)
+	# The slowdowns ease in and out so the pace never snaps (it read as a stutter).
+	_slow_cur = move_toward(_slow_cur, slow, Tuning.MOVE_EASE * delta)
+	slow = _slow_cur
 	if _jolt_t > 0.0:
 		slow = 0.0   # staggered by a jolt (you can still raise your guard)
-	velocity.x = dir.x * move_speed() * slow + _shove.x
-	velocity.z = dir.z * move_speed() * slow + _shove.z
+	var air := Tuning.JUMP_AIR_MULT if not is_on_floor() and _airborne else 1.0
+	velocity.x = dir.x * move_speed() * slow * air + _shove.x
+	velocity.z = dir.z * move_speed() * slow * air + _shove.z
 	_shove = _shove.move_toward(Vector3.ZERO, 30.0 * delta)
 	_terrain_t -= delta
 	if _terrain_t <= 0.0:
 		terrain_mult = 1.0
-	velocity.y = 0.0 if is_on_floor() else velocity.y - GRAVITY * delta
-	if dir.length() > 0.1:
+	_update_jump(delta)
+	if _mouse_aim and _jolt_t <= 0.0:
+		var m := _mouse_direction()
+		if m != Vector3.ZERO:
+			face(m, delta, 22.0)
+	elif dir.length() > 0.1:
 		face(dir, delta)
 	move_and_slide()
 
@@ -365,6 +378,55 @@ func _physics_process(delta: float) -> void:
 	_update_charge_ring()
 
 
+## Jump: a hop with a bit more speed in the air; a short grace after leaving a ledge.
+func _update_jump(delta: float) -> void:
+	if is_on_floor():
+		_coyote = Tuning.JUMP_COYOTE
+		_airborne = false
+		velocity.y = 0.0
+	else:
+		_coyote = maxf(_coyote - delta, 0.0)
+		velocity.y -= GRAVITY * delta
+	if PlayerInput.pressed(player_id, "jump") and _coyote > 0.0 and not guarding and _jolt_t <= 0.0:
+		velocity.y = Tuning.JUMP_SPEED
+		_coyote = 0.0
+		_airborne = true
+		Sfx.play("whoosh", global_position + Vector3(0, 0.5, 0), -12.0, 1.4, true)
+
+
+## Mouse and keyboard: the cursor decides where you face. Pads, and a keyboard with no mouse
+## movement, keep facing the way you walk.
+func _input(event: InputEvent) -> void:
+	if player_id != 0:
+		return
+	if event is InputEventMouseMotion or event is InputEventMouseButton:
+		_mouse_aim = true
+	elif event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.5):
+		_mouse_aim = false
+
+
+## The flat direction from you to the ground under the cursor, or ZERO if it can't be found.
+func _mouse_direction() -> Vector3:
+	var cam: Camera3D = camera_rig.camera if camera_rig else null
+	if cam == null or not is_inside_tree():
+		return Vector3.ZERO
+	var vp := get_viewport()
+	var pos := vp.get_mouse_position()
+	if not vp.get_visible_rect().has_point(pos):
+		return Vector3.ZERO
+	var from := cam.project_ray_origin(pos)
+	var ray := cam.project_ray_normal(pos)
+	if absf(ray.y) < 0.001:
+		return Vector3.ZERO
+	var t := (global_position.y + 0.9 - from.y) / ray.y
+	if t < 0.0:
+		return Vector3.ZERO
+	var hit := from + ray * t
+	var d := hit - global_position
+	d.y = 0.0
+	return d.normalized() if d.length() > 0.3 else Vector3.ZERO
+
+
 func _read_menu_input() -> void:
 	if PlayerInput.pressed(player_id, "menu"):
 		menu_requested.emit(self)
@@ -374,6 +436,10 @@ func _read_menu_input() -> void:
 
 ## A normal attack: a melee combo hit or a shot, depending on the weapon.
 func attack_once() -> void:
+	if _mouse_aim:
+		var m := _mouse_direction()
+		if m != Vector3.ZERO:
+			rotation.y = atan2(-m.x, -m.z)   # the blow goes where the cursor is, at once
 	if weapon.ranged:
 		shoot()
 	else:
@@ -796,6 +862,10 @@ func cast(s: SpellDef) -> bool:
 			notify.emit("Not enough MP for %s" % s.display_name)
 		return false
 	_cast_lock = s.cast_time
+	if _mouse_aim:
+		var m := _mouse_direction()
+		if m != Vector3.ZERO:
+			rotation.y = atan2(-m.x, -m.z)
 	animate("cast")
 	var cast_tech := progress.tech.get_tech(Enums.WeaponType.CAST)
 	var matches := s.element == form.element and s.element != Enums.Element.NEUTRAL
@@ -842,6 +912,7 @@ func _shake(trauma: float) -> void:
 
 
 func _hitstop(seconds: float) -> void:
+	seconds *= Tuning.HITSTOP_SCALE
 	Engine.time_scale = 0.05
 	await get_tree().create_timer(seconds, true, false, true).timeout
 	Engine.time_scale = 1.0

@@ -620,7 +620,7 @@ func _physics_process(delta: float) -> void:
 	var to := target.global_position - global_position
 	to.y = 0.0
 	var dist := to.length()
-	var cd := delta * cd_rate   # an Elite's cooldowns run down faster (step 45 C)
+	var cd := delta * cd_rate * Tuning.ENEMY_CD_RATE   # an Elite's cooldowns run down faster (step 45 C)
 	_special_cd -= cd
 	_banner_cd -= cd
 	_attack_cd -= cd
