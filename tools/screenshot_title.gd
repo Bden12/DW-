@@ -4,6 +4,7 @@ extends SceneTree
 ##   menu    — the main menu with a save (Continue focused, its card showing)
 ##   fresh   — the main menu with no save (New Game first)
 ##   options — the Options page (Effects focused)
+##   binds   — the keyboard rebinding page
 ##   confirm — New Game over a save: the red warning
 ##   credits — the Credits page
 ##   tools/sh/render.sh screenshot_title menu out.png
@@ -51,6 +52,8 @@ func _process(delta: float) -> bool:
 			"options":
 				ui._set_focus(ui.main_ids(true).find("options"))
 				ui._activate()
+			"binds":
+				ui._open_page({"id": "bind_key", "heading": "KEYBOARD AND MOUSE", "build": func(): return ui._bind_page("key"), "compact": true, "tight": true})
 			"confirm":
 				ui._set_focus(ui.main_ids(true).find("new"))
 				ui._activate()

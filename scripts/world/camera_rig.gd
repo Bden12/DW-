@@ -22,6 +22,7 @@ var _current_distance: float = 14.0
 var trauma: float = 0.0
 const SHAKE_OFFSET := 0.35     # metres at full trauma
 const SHAKE_ROLL := 0.035      # radians at full trauma
+const STICK_TURN := 2.4        # radians per second with the right stick fully over
 const TRAUMA_DECAY := 1.7      # per second
 ## The player's Screen shake option (GameSettings): 1 full, 0.5 reduced, 0 off.
 static var shake_scale: float = 1.0
@@ -69,6 +70,7 @@ func _process(delta: float) -> void:
 		yaw += PI / 4.0
 	if PlayerInput.pressed(player_id, "cam_right"):
 		yaw -= PI / 4.0
+	yaw -= PlayerInput.look_axis(player_id) * STICK_TURN * delta / maxf(Engine.time_scale, 0.01)
 	rotation.y = lerp_angle(rotation.y, yaw, clampf(10.0 * delta, 0.0, 1.0))
 	var want_dist := frame_distance if _framing else distance
 	_current_distance = lerpf(_current_distance, want_dist, clampf(3.0 * delta, 0.0, 1.0))

@@ -38,6 +38,8 @@ const CREDITS := "An original creature action RPG.\n\nWorld, creatures, combat, 
 enum State { ATTRACT, MENU, LEAVING }
 
 var state := State.ATTRACT
+var _capture := ""          # "action|kind" while a Controls row waits for its new input
+var _capture_age := 0.0
 ## SaveService.summary() of the save (empty = no save).
 var summary: Dictionary = {}
 ## True when the last input came from a gamepad (the hints show pad buttons).
@@ -487,8 +489,89 @@ func _options_page() -> Array:
 		{"text": "Camera distance", "kind": "choice", "desc": "Near for drama (11 m), Far to see more of a fight (17 m).",
 			"get": func(): return GameSettings.CAMERA_NAMES[int(GameSettings.get_value("camera"))],
 			"step": func(d): GameSettings.step_choice("camera", d)},
+		{"text": "Controls", "desc": "Rebind the keyboard, mouse and gamepad.",
+			"action": func(): _open_page({"id": "controls", "heading": "CONTROLS", "build": _controls_page, "compact": true})},
 		{"text": "Back", "desc": "Your options are saved.", "action": func(): _back()},
 	]
+
+
+func _controls_page() -> Array:
+	var open := func(id: String, heading: String, kind: String, extra: bool):
+		_open_page({"id": id, "heading": heading, "build": func(): return _bind_page(kind, extra), "compact": true, "tight": true})
+	return [
+		{"text": "Keyboard: actions", "desc": "Choose an action, then press the key or mouse button for it. Esc cancels.",
+			"action": func(): open.call("bind_key", "KEYBOARD AND MOUSE", "key", false)},
+		{"text": "Keyboard: camera, disks, move", "desc": "Camera turns, disk slots 1-4 and the four movement keys.",
+			"action": func(): open.call("bind_key2", "KEYBOARD: MORE", "key", true)},
+		{"text": "Gamepad: actions", "desc": "Choose an action, then press the button (or pull a trigger, or push the right stick) for it. PlayStation and Xbox pads both work. The left stick moves; the right stick turns the camera.",
+			"action": func(): open.call("bind_pad", "GAMEPAD", "pad", false)},
+		{"text": "Gamepad: camera and disks", "desc": "Camera snap turns and disk slots 1-4 (free by default).",
+			"action": func(): open.call("bind_pad2", "GAMEPAD: MORE", "pad", true)},
+		{"text": "Reset to defaults", "desc": "Puts every keyboard and gamepad binding back.", "danger": true,
+			"action": func():
+				PlayerInput.reset()
+				PlayerInput.save_to()
+				Sfx.ui("ui_confirm", -4.0)},
+		{"text": "Back", "desc": "Your bindings are saved.", "action": func(): _back()},
+	]
+
+
+## One row per action: its name and what it is bound to now (Enter or a click to rebind).
+## `extra` picks the second page (camera, disk slots, movement keys).
+func _bind_page(kind: String, extra: bool = false) -> Array:
+	var out: Array = []
+	for r in PlayerInput.LABELS:
+		var act: String = r[0]
+		if (kind == "pad" and act in PlayerInput.PAD_FIXED) or (act in PlayerInput.EXTRA_ACTIONS) != extra:
+			continue
+		out.append({"text": r[1], "kind": "choice", "bind": true,
+			"desc": "Press Enter to rebind. A button already in use moves here.",
+			"get": func():
+				if _capture == act + "|" + kind:
+					return "press a key..." if kind == "key" else "press a button..."
+				return PlayerInput.describe(act, kind),
+			"action": func(): _begin_capture(act, kind)})
+	out.append({"text": "Back", "desc": "Your bindings are saved.", "action": func(): _back()})
+	return out
+
+
+func _begin_capture(act: String, kind: String) -> void:
+	_capture = act + "|" + kind
+	_capture_age = 0.0
+	Sfx.ui("ui_confirm", -6.0)
+
+
+func _end_capture() -> void:
+	_capture = ""
+
+
+## While a row waits for its new input: Esc cancels, any key/mouse button (or pad button/axis)
+## of the page's kind becomes the binding. Returns true when the event was used.
+func _capture_input(event: InputEvent) -> bool:
+	var act := _capture.get_slice("|", 0)
+	var kind := _capture.get_slice("|", 1)
+	var spec := ""
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.physical_keycode == KEY_ESCAPE:
+			_end_capture()
+			Sfx.ui("ui_back")
+			return true
+		if kind == "key":
+			spec = PlayerInput.key_spec(event.physical_keycode)
+	elif event is InputEventMouseButton and event.pressed and kind == "key" and event.button_index <= MOUSE_BUTTON_MIDDLE:
+		spec = PlayerInput.mouse_spec(event.button_index)
+	elif event is InputEventJoypadButton and event.pressed and kind == "pad":
+		spec = PlayerInput.button_spec(event.button_index)
+	elif event is InputEventJoypadMotion and kind == "pad" and absf(event.axis_value) > 0.7 \
+			and event.axis != JOY_AXIS_LEFT_X and event.axis != JOY_AXIS_LEFT_Y:
+		spec = PlayerInput.axis_spec(event.axis, 1 if event.axis_value > 0 else -1)
+	if spec == "":
+		return event is InputEventKey or event is InputEventMouseButton or event is InputEventJoypadButton
+	PlayerInput.rebind(act, kind, spec)
+	PlayerInput.save_to()
+	_end_capture()
+	Sfx.ui("ui_confirm", -3.0)
+	return true
 
 
 func _credits_page() -> Array:
@@ -510,6 +593,7 @@ func _back() -> void:
 		_back_to_attract()
 		return
 	var leaving: Dictionary = _stack.pop_back()
+	_end_capture()
 	if leaving.id == "options":
 		GameSettings.save_to()
 	Sfx.ui("ui_back")
@@ -524,8 +608,9 @@ func _show_page(delay: float = 0.0) -> void:
 	tw.tween_property(_heading, "modulate:a", 1.0 if page.heading != "" else 0.0, 0.3).set_delay(delay)
 	_clear_rows()
 	var compact: bool = page.get("compact", false)
-	_row_h = 46.0 if compact else ROW_H
-	_row_font = 24 if compact else 30
+	var tight: bool = page.get("tight", false)
+	_row_h = 32.0 if tight else (46.0 if compact else ROW_H)
+	_row_font = 19 if tight else (24 if compact else 30)
 	var entries: Array = page.build.call()
 	for i in entries.size():
 		_rows.append(_make_row(entries[i], i))
@@ -582,6 +667,12 @@ func _make_row(e: Dictionary, i: int) -> Row:
 			r.value.position = Vector2(VALUE_X, _row_h * 0.5 - 16)
 			r.value.size = Vector2(240, 30)
 			r.value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			if e.get("bind", false):
+				r.value.add_theme_font_size_override("font_size", 17)
+				r.value.size = Vector2(420, 30)
+				r.value.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+				r.value.position.x = VALUE_X - 20.0
+				r.value.position.y = _row_h * 0.5 - 11.0
 	r.mouse_entered.connect(func():
 		if state == State.MENU and r.get_index() != _focus and is_instance_valid(r) and not r.is_queued_for_deletion():
 			_set_focus(_rows.find(r)))
@@ -596,8 +687,8 @@ func _row_clicked(r: Row, ev: InputEvent) -> void:
 		return
 	_set_focus(_rows.find(r), false)
 	var kind: String = r.entry.get("kind", "action")
-	if kind == "action":
-		if ev.button_index == MOUSE_BUTTON_LEFT:
+	if kind == "action" or r.entry.get("bind", false):
+		if ev.button_index == MOUSE_BUTTON_LEFT and _capture == "":
 			_activate()
 	else:
 		var dir := 1 if ev.button_index == MOUSE_BUTTON_LEFT else -1
@@ -632,7 +723,7 @@ func _activate() -> void:
 		return
 	var e: Dictionary = _rows[_focus].entry
 	var kind: String = e.get("kind", "action")
-	if kind != "action":
+	if kind != "action" and not e.get("bind", false):
 		_adjust(1)
 		return
 	var action: Callable = e.get("action", Callable())
@@ -644,6 +735,8 @@ func _adjust(dir: int) -> void:
 	if _rows.is_empty():
 		return
 	var e: Dictionary = _rows[_focus].entry
+	if e.get("bind", false):
+		return
 	match e.get("kind", "action"):
 		"volume":
 			GameSettings.step_volume(e.key, dir)
@@ -787,6 +880,10 @@ func _set_hints(list: Array) -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
+	if _capture != "":
+		_capture_age += delta
+		if _capture_age > 8.0:
+			_end_capture()
 	_vig.set_shader_parameter("menu_mix", _menu_mix)
 	# The shard drifts and its halo breathes.
 	_emblem.position.y = 92.0 + sin(_t * 1.1) * 5.0
@@ -829,8 +926,12 @@ func _draw_row(r: Row) -> void:
 			r.value.add_theme_color_override("font_color", DIM.lerp(Color(1, 1, 1), e))
 		"choice":
 			var text: String = r.entry.get.call()
-			r.value.text = ("‹   %s   ›" % text) if e > 0.5 else text
-			r.value.add_theme_color_override("font_color", DIM.lerp(AQUA.lerp(Color(1, 1, 1), 0.4), e))
+			r.value.text = ("‹   %s   ›" % text) if e > 0.5 and not r.entry.get("bind", false) else text
+			var lit_c := AQUA.lerp(Color(1, 1, 1), 0.4)
+			r.value.add_theme_color_override("font_color", (Color(1, 1, 1, 0.92) if r.entry.get("bind", false) else DIM).lerp(lit_c, e))
+			if r.entry.get("bind", false):
+				r.value.add_theme_constant_override("outline_size", 6)
+				r.value.add_theme_color_override("font_outline_color", Color(INK, 0.6))
 
 
 # --- Input ------------------------------------------------------------------------------------
@@ -849,6 +950,10 @@ func _input(event: InputEvent) -> void:
 				get_viewport().set_input_as_handled()
 				_enter_menu()
 		State.MENU:
+			if _capture != "":
+				if _capture_input(event):
+					get_viewport().set_input_as_handled()
+				return
 			_menu_input(event)
 
 

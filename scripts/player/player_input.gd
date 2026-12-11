@@ -1,9 +1,40 @@
 class_name PlayerInput
-## Per-player input actions ("p0_attack", "p1_attack", …). Player 0 gets keyboard + pad 0;
+## Per-player input actions ("p0_attack", "p1_attack", …). Player 0 gets keyboard + mouse + pad 0;
 ## player N > 0 gets pad N. Actions are registered at runtime so co-op needs no project edits.
+##
+## Every binding is a spec string kept in `bindings` (action → {"key": [...], "pad": [...]}):
+## "k:<physical keycode>", "m:<mouse button>", "b:<pad button>", "a:<pad axis>:<±1>". The defaults
+## below follow the PlayStation layout (Square attack, Triangle spell, Circle disk, Cross use,
+## R1/R2 block, L1 swap spell, L2 next weapon, right stick turns the camera); the player rebinds
+## them on the Options > Controls pages, and the changes are kept in user://controls.cfg.
 
 const ACTIONS := ["left", "right", "up", "down", "attack", "spell", "spell_swap", "disk", "interact",
 	"cam_left", "cam_right", "weapon_next", "relic_next", "menu", "disk_next", "disk1", "disk2", "disk3", "disk4", "map", "block"]
+
+## The rebinding pages' rows, in order: [action, name].
+const LABELS := [
+	["attack", "Attack"], ["block", "Block / parry"], ["spell", "Cast spell"], ["spell_swap", "Swap spell"],
+	["disk", "Use disk"], ["disk_next", "Next disk"], ["interact", "Talk / open / use"],
+	["weapon_next", "Next weapon"], ["relic_next", "Next relic"], ["map", "Map"], ["menu", "Bag"],
+	["cam_left", "Turn camera left"], ["cam_right", "Turn camera right"],
+	["disk1", "Disk slot 1"], ["disk2", "Disk slot 2"], ["disk3", "Disk slot 3"], ["disk4", "Disk slot 4"],
+	["left", "Move left"], ["right", "Move right"], ["up", "Move up"], ["down", "Move down"]]
+## Movement is the left stick on a pad and the camera the right stick: neither is rebound there.
+const PAD_FIXED := ["left", "right", "up", "down"]
+## The actions on each kind's second page.
+const EXTRA_ACTIONS := ["cam_left", "cam_right", "disk1", "disk2", "disk3", "disk4", "left", "right", "up", "down"]
+const KINDS := ["key", "pad"]
+const STICK_DEADZONE := 0.25
+const BUTTON_NAMES := {0: "A", 1: "B", 2: "X", 3: "Y", 4: "Select", 5: "Guide", 6: "Start", 7: "L3", 8: "R3",
+	9: "LB", 10: "RB", 11: "D-pad up", 12: "D-pad down", 13: "D-pad left", 14: "D-pad right", 15: "Mute", 20: "Touchpad"}
+const AXIS_NAMES := {"0:-1": "Left stick left", "0:1": "Left stick right", "1:-1": "Left stick up", "1:1": "Left stick down",
+	"2:-1": "Right stick left", "2:1": "Right stick right", "3:-1": "Right stick up", "3:1": "Right stick down",
+	"4:1": "L2", "5:1": "R2"}
+
+## Where the bindings are kept (tests point this at a scratch file).
+static var path := "user://controls.cfg"
+static var bindings: Dictionary = {}
+static var _loaded := false
 
 
 static func action(player_id: int, name: String) -> StringName:
@@ -11,56 +42,217 @@ static func action(player_id: int, name: String) -> StringName:
 
 
 static func ensure(player_id: int) -> void:
+	_load_once()
 	if InputMap.has_action(action(player_id, "attack")):
 		return
 	for a in ACTIONS:
 		InputMap.add_action(action(player_id, a), 0.2)
-	var dev := player_id
-	_axis(player_id, "left", JOY_AXIS_LEFT_X, -1.0, dev)
-	_axis(player_id, "right", JOY_AXIS_LEFT_X, 1.0, dev)
-	_axis(player_id, "up", JOY_AXIS_LEFT_Y, -1.0, dev)
-	_axis(player_id, "down", JOY_AXIS_LEFT_Y, 1.0, dev)
-	_button(player_id, "attack", JOY_BUTTON_X, dev)
-	_button(player_id, "spell", JOY_BUTTON_Y, dev)
-	_button(player_id, "disk", JOY_BUTTON_B, dev)
-	_button(player_id, "interact", JOY_BUTTON_A, dev)
-	_button(player_id, "cam_left", JOY_BUTTON_LEFT_SHOULDER, dev)
-	_button(player_id, "cam_right", JOY_BUTTON_RIGHT_SHOULDER, dev)
-	_button(player_id, "weapon_next", JOY_BUTTON_BACK, dev)
-	_button(player_id, "relic_next", JOY_BUTTON_DPAD_UP, dev)
-	_button(player_id, "spell_swap", JOY_BUTTON_DPAD_RIGHT, dev)
-	_button(player_id, "disk_next", JOY_BUTTON_DPAD_DOWN, dev)
-	_button(player_id, "menu", JOY_BUTTON_START, dev)
-	_button(player_id, "map", JOY_BUTTON_DPAD_LEFT, dev)
-	_axis(player_id, "block", JOY_AXIS_TRIGGER_LEFT, 1.0, dev)
-	_axis(player_id, "block", JOY_AXIS_TRIGGER_RIGHT, 1.0, dev)
-	if player_id == 0:
-		_keys(0, "left", [KEY_A, KEY_LEFT])
-		_keys(0, "right", [KEY_D, KEY_RIGHT])
-		_keys(0, "up", [KEY_W, KEY_UP])
-		_keys(0, "down", [KEY_S, KEY_DOWN])
-		_keys(0, "attack", [KEY_J, KEY_SPACE])
-		_keys(0, "spell", [KEY_K])
-		_keys(0, "disk", [KEY_L])
-		_keys(0, "interact", [KEY_F])
-		_keys(0, "cam_left", [KEY_Q])
-		_keys(0, "cam_right", [KEY_E])
-		_keys(0, "weapon_next", [KEY_TAB])
-		_keys(0, "relic_next", [KEY_G])
-		_keys(0, "spell_swap", [KEY_U])
-		_keys(0, "menu", [KEY_I])
-		_keys(0, "disk1", [KEY_1])
-		_keys(0, "disk2", [KEY_2])
-		_keys(0, "disk3", [KEY_3])
-		_keys(0, "disk4", [KEY_4])
-		_keys(0, "map", [KEY_M])
-		_keys(0, "block", [KEY_SHIFT])
-		var mb := InputEventMouseButton.new()
-		mb.button_index = MOUSE_BUTTON_LEFT
-		InputMap.action_add_event(action(0, "attack"), mb)
-		var rb := InputEventMouseButton.new()
-		rb.button_index = MOUSE_BUTTON_RIGHT
-		InputMap.action_add_event(action(0, "block"), rb)
+	_apply(player_id)
+
+
+# --- Specs ------------------------------------------------------------------------------------
+
+static func key_spec(code: int) -> String:
+	return "k:%d" % code
+
+
+static func mouse_spec(button: int) -> String:
+	return "m:%d" % button
+
+
+static func button_spec(button: int) -> String:
+	return "b:%d" % button
+
+
+static func axis_spec(axis: int, dir: int) -> String:
+	return "a:%d:%d" % [axis, dir]
+
+
+## The default bindings (a fresh copy each call).
+static func defaults() -> Dictionary:
+	var k := key_spec
+	var b := button_spec
+	var a := axis_spec
+	return {
+		"left": {"key": [k.call(KEY_A), k.call(KEY_LEFT)], "pad": [a.call(JOY_AXIS_LEFT_X, -1)]},
+		"right": {"key": [k.call(KEY_D), k.call(KEY_RIGHT)], "pad": [a.call(JOY_AXIS_LEFT_X, 1)]},
+		"up": {"key": [k.call(KEY_W), k.call(KEY_UP)], "pad": [a.call(JOY_AXIS_LEFT_Y, -1)]},
+		"down": {"key": [k.call(KEY_S), k.call(KEY_DOWN)], "pad": [a.call(JOY_AXIS_LEFT_Y, 1)]},
+		"attack": {"key": [k.call(KEY_J), k.call(KEY_SPACE), mouse_spec(MOUSE_BUTTON_LEFT)], "pad": [b.call(JOY_BUTTON_X)]},
+		"block": {"key": [k.call(KEY_SHIFT), mouse_spec(MOUSE_BUTTON_RIGHT)], "pad": [b.call(JOY_BUTTON_RIGHT_SHOULDER), a.call(JOY_AXIS_TRIGGER_RIGHT, 1)]},
+		"spell": {"key": [k.call(KEY_K)], "pad": [b.call(JOY_BUTTON_Y)]},
+		"spell_swap": {"key": [k.call(KEY_U)], "pad": [b.call(JOY_BUTTON_LEFT_SHOULDER), b.call(JOY_BUTTON_DPAD_RIGHT)]},
+		"disk": {"key": [k.call(KEY_L)], "pad": [b.call(JOY_BUTTON_B)]},
+		"disk_next": {"key": [], "pad": [b.call(JOY_BUTTON_DPAD_DOWN)]},
+		"interact": {"key": [k.call(KEY_F)], "pad": [b.call(JOY_BUTTON_A)]},
+		"weapon_next": {"key": [k.call(KEY_TAB)], "pad": [a.call(JOY_AXIS_TRIGGER_LEFT, 1), b.call(JOY_BUTTON_DPAD_LEFT)]},
+		"relic_next": {"key": [k.call(KEY_G)], "pad": [b.call(JOY_BUTTON_DPAD_UP)]},
+		"map": {"key": [k.call(KEY_M)], "pad": [b.call(JOY_BUTTON_BACK)]},
+		"menu": {"key": [k.call(KEY_I)], "pad": [b.call(JOY_BUTTON_START)]},
+		"cam_left": {"key": [k.call(KEY_Q)], "pad": []},
+		"cam_right": {"key": [k.call(KEY_E)], "pad": []},
+		"disk1": {"key": [k.call(KEY_1)], "pad": []},
+		"disk2": {"key": [k.call(KEY_2)], "pad": []},
+		"disk3": {"key": [k.call(KEY_3)], "pad": []},
+		"disk4": {"key": [k.call(KEY_4)], "pad": []},
+	}
+
+
+## The input event a spec stands for, or null if it isn't one.
+static func make_event(spec: String, device: int) -> InputEvent:
+	var p := spec.split(":")
+	if p.size() < 2 or not p[1].is_valid_int():
+		return null
+	var n := int(p[1])
+	match p[0]:
+		"k":
+			var ev := InputEventKey.new()
+			ev.physical_keycode = n as Key
+			return ev
+		"m":
+			var ev := InputEventMouseButton.new()
+			ev.button_index = n as MouseButton
+			return ev
+		"b":
+			var ev := InputEventJoypadButton.new()
+			ev.device = device
+			ev.button_index = n as JoyButton
+			return ev
+		"a":
+			if p.size() < 3 or not p[2].is_valid_int():
+				return null
+			var ev := InputEventJoypadMotion.new()
+			ev.device = device
+			ev.axis = n as JoyAxis
+			ev.axis_value = 1.0 if int(p[2]) >= 0 else -1.0
+			return ev
+	return null
+
+
+## What a spec is called on screen ("J", "Right click", "Square", "L2").
+static func spec_name(spec: String, device: int = 0) -> String:
+	var p := spec.split(":")
+	if p.size() < 2:
+		return "?"
+	var n := int(p[1])
+	match p[0]:
+		"k":
+			return OS.get_keycode_string(n as Key)
+		"m":
+			return {1: "Left click", 2: "Right click", 3: "Middle click"}.get(n, "Mouse %d" % n)
+		"b":
+			return pad_name(BUTTON_NAMES.get(n, "Button %d" % n), device)
+		"a":
+			var key := "%d:%d" % [n, 1 if p.size() < 3 or int(p[2]) >= 0 else -1]
+			return pad_name(AXIS_NAMES.get(key, "Axis %s" % key), device)
+	return "?"
+
+
+## An action's bindings of one kind ("key" or "pad"), named and joined: "J / Space / Left click".
+static func describe(act: String, kind: String, device: int = 0) -> String:
+	_load_once()
+	var list: Array = bindings.get(act, {}).get(kind, [])
+	if list.is_empty():
+		return "-"
+	return " / ".join(list.map(func(s): return spec_name(s, device)))
+
+
+## The first binding's name only (the prompt keycap): "F", "Cross".
+static func short_name(act: String, kind: String, device: int = 0) -> String:
+	_load_once()
+	var list: Array = bindings.get(act, {}).get(kind, [])
+	return spec_name(list[0], device) if not list.is_empty() else "-"
+
+
+# --- Changing and keeping bindings --------------------------------------------------------------
+
+## Binds `act` to just `spec` for that kind. A spec another action had moves to this one; if that
+## leaves the other with nothing, it takes what this one had (a swap), so no action is orphaned.
+static func rebind(act: String, kind: String, spec: String) -> void:
+	_load_once()
+	var old: Array = bindings[act][kind].duplicate()
+	for other in ACTIONS:
+		if other == act or (kind == "pad" and other in PAD_FIXED):
+			continue
+		var list: Array = bindings[other][kind]
+		if spec in list:
+			list.erase(spec)
+			if list.is_empty():
+				bindings[other][kind] = old.duplicate()
+	bindings[act][kind] = [spec]
+	rebuild()
+
+
+static func reset() -> void:
+	bindings = defaults()
+	_loaded = true
+	rebuild()
+
+
+## Re-registers every player's events from `bindings`.
+static func rebuild() -> void:
+	for pid in 4:
+		if InputMap.has_action(action(pid, "attack")):
+			_apply(pid)
+
+
+static func load_from(file: String) -> void:
+	_loaded = true
+	bindings = defaults()
+	var cfg := ConfigFile.new()
+	if cfg.load(file) != OK:
+		return
+	for act in ACTIONS:
+		for kind in KINDS:
+			if not cfg.has_section_key(kind, act):
+				continue
+			var v: Variant = cfg.get_value(kind, act)
+			if v is Array:
+				var ok: Array = []
+				for s in v:
+					if s is String and make_event(s, 0) != null:
+						ok.append(s)
+				bindings[act][kind] = ok
+	for act in PAD_FIXED:
+		bindings[act]["pad"] = defaults()[act]["pad"]
+
+
+static func save_to(file: String = "") -> bool:
+	_load_once()
+	var cfg := ConfigFile.new()
+	for act in ACTIONS:
+		for kind in KINDS:
+			cfg.set_value(kind, act, bindings[act][kind])
+	return cfg.save(file if file != "" else path) == OK
+
+
+static func _load_once() -> void:
+	if not _loaded:
+		load_from(path)
+
+
+static func _apply(pid: int) -> void:
+	for act in ACTIONS:
+		var name := action(pid, act)
+		InputMap.action_erase_events(name)
+		var b: Dictionary = bindings[act]
+		if pid == 0:
+			for s in b.key:
+				var ev := make_event(s, 0)
+				if ev:
+					InputMap.action_add_event(name, ev)
+		for s in b.pad:
+			var ev := make_event(s, pid)
+			if ev:
+				InputMap.action_add_event(name, ev)
+
+
+## The right stick's sideways push for the camera, -1..1 with a dead zone (0 with no pad).
+static func look_axis(player_id: int) -> float:
+	var v := Input.get_joy_axis(player_id, JOY_AXIS_RIGHT_X)
+	if absf(v) < STICK_DEADZONE:
+		return 0.0
+	return signf(v) * (absf(v) - STICK_DEADZONE) / (1.0 - STICK_DEADZONE)
 
 
 ## True when pad `device` is a PlayStation pad (DualSense, DualShock): Godot's SDL mapping already
@@ -77,7 +269,7 @@ static func pad_name(button: String, device: int = 0) -> String:
 	if not is_playstation(device):
 		return button
 	return {"A": "Cross", "B": "Circle", "X": "Square", "Y": "Triangle", "Start": "Options",
-		"Select": "Create", "LB": "L1", "RB": "R1", "R2": "R2"}.get(button, button)
+		"Select": "Create", "LB": "L1", "RB": "R1", "Guide": "PS", "Mute": "Mute"}.get(button, button)
 
 
 static func move_vector(player_id: int) -> Vector2:
@@ -87,25 +279,3 @@ static func move_vector(player_id: int) -> Vector2:
 
 static func pressed(player_id: int, name: String) -> bool:
 	return Input.is_action_just_pressed(action(player_id, name))
-
-
-static func _keys(pid: int, name: String, keys: Array) -> void:
-	for k in keys:
-		var ev := InputEventKey.new()
-		ev.physical_keycode = k
-		InputMap.action_add_event(action(pid, name), ev)
-
-
-static func _axis(pid: int, name: String, axis: JoyAxis, dir: float, device: int) -> void:
-	var ev := InputEventJoypadMotion.new()
-	ev.device = device
-	ev.axis = axis
-	ev.axis_value = dir
-	InputMap.action_add_event(action(pid, name), ev)
-
-
-static func _button(pid: int, name: String, button: JoyButton, device: int) -> void:
-	var ev := InputEventJoypadButton.new()
-	ev.device = device
-	ev.button_index = button
-	InputMap.action_add_event(action(pid, name), ev)

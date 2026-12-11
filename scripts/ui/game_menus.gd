@@ -181,14 +181,16 @@ static func _stats_text(player: PlayerController) -> String:
 
 ## Every control, as a BBCode table (the bag's Controls page and the HUD's H overlay).
 static func controls_text() -> String:
-	var n := PlayerInput.pad_name
-	var rows := [
-		["Move", "WASD / arrows", "Left stick"], ["Attack (hold to charge)", "J / Space / click", n.call("X")],
-		["Block (tap as it hits: parry)", "Shift / right click", "L2 / R2"], ["Cast spell", "K", n.call("Y")],
-		["Swap spell", "U", "D-pad right"], ["Next weapon", "Tab", n.call("Select")], ["Next relic", "G", "D-pad up"],
-		["Use disk", "1-4 / L", "%s (D-pad down picks)" % n.call("B")], ["Talk / open / use", "F", n.call("A")],
-		["Bag", "I", n.call("Start")], ["Map", "M", "D-pad left"], ["Turn camera", "Q / E", "%s / %s" % [n.call("LB"), n.call("RB")]],
-		["Controls", "H", "-"]]
+	var rows := []
+	for r in PlayerInput.LABELS:
+		if r[0] in ["disk1", "disk2", "disk3", "disk4", "left", "right", "up", "down"]:
+			continue
+		rows.append([r[1], PlayerInput.describe(r[0], "key"), PlayerInput.describe(r[0], "pad")])
+	rows.insert(0, ["Move", "WASD / arrows", "Left stick"])
+	rows.insert(rows.size() - 2, ["Turn camera (smooth)", "-", "Right stick"])
+	rows.append(["Pick disk slot", ", ".join(["disk1", "disk2", "disk3", "disk4"].map(func(a): return PlayerInput.describe(a, "key"))), "-"])
+	rows.append(["Controls", "H", "-"])
+	rows.append(["Change any of these", "Title screen: Options > Controls", ""])
 	var dim := UiStyle.hex(UiStyle.FAINT)
 	var out := "[table=3][cell][color=#%s]ACTION    [/color][/cell][cell][color=#%s]KEYBOARD    [/color][/cell][cell][color=#%s]PAD[/color][/cell]" % [dim, dim, dim]
 	for r in rows:

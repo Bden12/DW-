@@ -599,7 +599,7 @@ func _update_boss() -> void:
 
 ## The use/talk prompt: "F / A: talk to Chip Shop" becomes a keycap and the words.
 func _prompt(text: String) -> void:
-	var key := (PlayerInput.pad_name("A") if _pad else "F") if text.begins_with("F / A: ") else ""
+	var key := PlayerInput.short_name("interact", "pad" if _pad else "key") if text.begins_with("F / A: ") else ""
 	var shown := text.trim_prefix("F / A: ")
 	var sig := key + "|" + shown
 	if sig == _prompt_last:

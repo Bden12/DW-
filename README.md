@@ -74,17 +74,19 @@ Elites roll 1 trait and Super Elites roll 2: Shielded, Volatile, Hasted, Vampiri
 |---|---|---|
 | Move | WASD / arrows | Left stick |
 | Attack (hold 0.6 s, release = charge attack) | J, Space, left click | X / □ |
-| Block (hold: shield; press as a hit lands: parry) | Shift, right click | LT / L2 |
+| Block (hold: shield; press as a hit lands: parry) | Shift, right click | R1 / RB or R2 / RT |
 | Cast spell | K | Y / △ |
-| Swap spell | U | D-pad right |
-| Next weapon (skips ones your tech can't use) | Tab | Back / Select |
+| Swap spell | U | L1 / LB or D-pad right |
+| Next weapon (skips ones your tech can't use) | Tab | L2 / LT or D-pad left |
 | Next relic | G | D-pad up |
 | Use a disk | 1 / 2 / 3 / 4 (quick slots) | B (D-pad down picks the slot) |
 | Bag & equipment (equip, chips, quick slots, stats) | I | Start |
 | Talk / open chest / use shrine or key door | F | A |
-| Rotate camera 45° | Q / E | LB / RB |
-| Full map | M | D-pad left |
+| Turn camera | Q / E (45° steps) | Right stick (smooth) |
+| Full map | M | Select / Create |
 | Reload the last save | R | n/a |
+
+Every binding can be changed: **Options > Controls** on the title screen (keyboard, mouse and gamepad; a button already in use swaps). Choices are kept in `user://controls.cfg`. PlayStation pads show Cross / Circle / Square / Triangle in menus and prompts.
 | Dev: spawn a random enemy as Normal / Rare / Elite / Super Elite | F1 / F2 / F3 / F4 | n/a |
 
 ## Tests

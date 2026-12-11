@@ -37,6 +37,7 @@ They are practitioners' advice, not studies.
 3. **Main menu**: Continue (with a save) · New Game · Options · Credits · Quit.
    - **New Game over a save** opens a warning page in red (danger): *Keep my save* (focused) or
      *Erase and start over*. Without a save it starts at once.
+   - **Options > Controls**: rebind keyboard, mouse and gamepad actions (press the new input; a taken input swaps; Esc cancels; Reset to defaults), stored by `PlayerInput` in `user://controls.cfg`.
    - **Options**: Master, Music and Effects volume (10% steps), Display (windowed/fullscreen),
      V-Sync, Screen shake (Full/Reduced/Off). ←/→ change; mouse: click the bar, or left/right
      click a choice. Saved to `user://settings.cfg` on the way out (not in the save, so starting
