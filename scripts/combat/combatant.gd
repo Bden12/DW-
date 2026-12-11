@@ -224,7 +224,7 @@ func _hit_sound(result: Dictionary) -> void:
 	if team == 0:
 		Sfx.play("hurt", at, -1.0, 1.0, true)
 	else:
-		Sfx.play(result.get("sfx", "hit_shot"), at, -2.0, sqrt(size_pitch()))
+		Sfx.play(result.get("sfx", "hit_shot"), at, -2.0, sqrt(size_pitch()) * float(result.get("sfx_pitch", 1.0)))
 		# What was struck rings under the weapon's own sound; charged blows add a sub-thump.
 		if result.has("sfx"):
 			Sfx.play(SfxHits.material_sound(str(get("kind"))), at, -7.0, size_pitch())

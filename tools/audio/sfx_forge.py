@@ -3,6 +3,9 @@
 
 Still synthesised, still no recorded samples (docs/audio/README.md): every sound is built here
 from noise, oscillators and filters, like the creature models are built from a Blender script.
+Round 2 (docs/audio/README.md §1c): a swing per melee family, a firing sound and blast per gun,
+a distinct hit per family (light weapons high, heavy low, each with a signature layer), and
+creature footsteps (pads and claws, not boots).
 Rendering offline lets each sound use DSP that is too slow or too crude in GDScript:
   - proper resonant filters (state-variable, biquad peaks) that sweep while the sound plays;
   - particle synthesis (many tiny resonant clicks) for grass, gravel, sand, bone and debris;
@@ -246,99 +249,6 @@ def finish(x, fade=0.012, hp_f=28.0):
     return x
 
 
-# ---------------------------------------------------------------- footsteps
-# A step is two contacts: the heel strikes, the sole rolls onto the toe 35-65 ms later (softer).
-# Each contact is the surface's own sound; under both, the body's weight and a short scuff.
-
-def _contact(rng, surface, n, amp):
-    j = lambda x, a=0.1: x * (1 + rng.uniform(-a, a))
-    o = np.zeros(n)
-    if surface == "grass":
-        add(o, particles(rng, n, 0.0, j(0.07), int(j(34, 0.2)), 2200, 8000, 0.0003, 0.0011, 0.8, front=1.3))
-        add(o, noise_burst(rng, n, 2500, 9000, j(0.035), 0.004, 0.45))
-        add(o, thump(n, j(140), j(75), 0.02, gain=0.2))
-        add(o, noise_burst(rng, n, 300, 1400, 0.012, gain=0.25))
-    elif surface == "dirt":
-        add(o, thump(n, j(150), j(80), j(0.028), gain=0.7))
-        add(o, click(rng, n, 1500, 0.0015, 0.35))
-        add(o, noise_burst(rng, n, 400, 2600, j(0.02), gain=0.55))
-        add(o, particles(rng, n, 0.002, j(0.04), int(j(14, 0.3)), 900, 4500, 0.0006, 0.002, 0.45))
-    elif surface == "stone":
-        # A boot heel on rock: a dry "tk", the heel's short knock, a little grit.
-        add(o, click(rng, n, 2500, 0.0009, 0.9))
-        add(o, modal(rng, n, j(780), [1.0, 1.9, 2.75, 4.1], [0.006, 0.004, 0.003, 0.002], [1, 0.6, 0.4, 0.25]), gain=0.7)
-        add(o, noise_burst(rng, n, 1800, 6000, j(0.007), gain=0.5))
-        add(o, particles(rng, n, 0.003, j(0.03), int(j(6, 0.4)), 3000, 9000, 0.0003, 0.0008, 0.22))
-        add(o, thump(n, j(170), j(95), 0.012, gain=0.15))
-    elif surface == "wood":
-        # A hollow board: a knock and its low, woody ring.
-        add(o, click(rng, n, 1800, 0.0012, 0.6))
-        add(o, modal(rng, n, j(165, 0.06), [1.0, 2.24, 3.7, 5.3, 6.9], [0.045, 0.03, 0.02, 0.012, 0.008],
-                     [1.0, 0.55, 0.35, 0.2, 0.12], beat=0.004), gain=0.8)
-        add(o, noise_burst(rng, n, 500, 2500, 0.01, gain=0.3))
-    elif surface == "sand":
-        add(o, particles(rng, n, 0.0, j(0.09), int(j(70, 0.2)), 1800, 6500, 0.0002, 0.0007, 0.7, front=1.1, amp_spread=0.9))
-        add(o, noise_burst(rng, n, 25, 3500, j(0.04), 0.006, 0.5, src=pink(rng, n)))
-        add(o, thump(n, j(120), j(70), 0.02, gain=0.3))
-    elif surface == "water":
-        add(o, noise_burst(rng, n, 700, 7000, j(0.06), 0.004, 0.7))
-        add(o, bubbles(rng, n, 0.01, j(0.12), int(j(9, 0.3)), 450, 2600, 0.6))
-        add(o, noise_burst(rng, n, 25, 450, j(0.07), 0.008, 0.6, src=pink(rng, n)))
-        add(o, thump(n, j(110), j(65), 0.025, gain=0.3))
-    elif surface == "metal":
-        # The camp's alloy deck: a bright tap, the plate's hollow thud, a damped inharmonic ring.
-        add(o, click(rng, n, 3000, 0.0008, 0.8))
-        add(o, thump(n, j(210), j(115), j(0.02), gain=0.55))
-        add(o, modal(rng, n, j(430, 0.05), [1.0, 1.59, 2.14, 2.65, 3.16, 3.9, 5.1],
-                     [0.06, 0.05, 0.04, 0.035, 0.03, 0.02, 0.015], [1, 0.8, 0.6, 0.5, 0.4, 0.3, 0.2], beat=0.006),
-            gain=0.35)
-        add(o, modal(rng, n, j(2900, 0.05), [1.0, 1.37], [0.025, 0.018], [1, 0.5]), gain=0.08)
-    elif surface == "mire":
-        # Mud: a low suck that falls in pitch, slow bubbles, a little pop as the boot pulls free.
-        add(o, sweep_band(rng, n, j(1000), j(260), 2.5, env(n, 0.006, j(0.07)), 0.8, src=pink(rng, n)))
-        add(o, bubbles(rng, n, 0.02, 0.16, int(j(5, 0.4)), 160, 600, 0.45))
-        add(o, thump(n, j(110), j(60), 0.04, gain=0.45))
-    return o * amp
-
-
-def footstep(rng, surface):
-    n = int(0.32 * SR)
-    o = np.zeros(n)
-    heel = 1.0
-    toe = rng.uniform(0.42, 0.65)
-    gap = rng.uniform(0.035, 0.065)
-    add(o, _contact(rng, surface, n, heel))
-    add(o, _contact(rng, surface, n, toe), at=gap)
-    # Scuff of the sole and the leather of the boot: barely there, but it makes it a *step*.
-    if surface not in ("water", "mire"):
-        add(o, noise_burst(rng, n, 1500, 6000, 0.018, 0.01, 1.0), at=rng.uniform(0.0, 0.02), gain=0.12)
-    add(o, thump(n, rng.uniform(85, 105), 55, 0.025, gain=0.15))
-    return sat(norm(o), 1.2)
-
-
-# ---------------------------------------------------------------- swings
-
-def whoosh(rng, heavy):
-    L = rng.uniform(0.40, 0.48) if heavy else rng.uniform(0.26, 0.32)
-    n = int(L * SR)
-    shape = bell(n, rng.uniform(0.5, 0.62), 2.2 if heavy else 2.8)
-    # Air: band-passed pink noise whose pitch rides the speed of the blade (rises, then falls).
-    lo, hi = (220, 1100) if heavy else (420, 2200)
-    hi *= rng.uniform(0.9, 1.1)
-    fc = lo + (hi - lo) * shape
-    air = svf(pink(rng, n), fc, 1.1) * shape
-    # The edge: a narrower, whistling band an octave up, only near the fastest moment.
-    edge = svf(white(rng, n), fc * 2.2, 6.0) * shape ** 2.5
-    o = norm(air) + (0.22 if heavy else 0.3) * norm(edge)
-    if heavy:
-        # Weight: a low rush with a slow flutter, the sound of a big object moving air.
-        flutter = 1 + 0.25 * np.sin(2 * np.pi * rng.uniform(16, 24) * tt(n))
-        o += 0.55 * norm(lp(pink(rng, n), 260, 2) * shape * flutter)
-    return norm(o)
-
-
-# ---------------------------------------------------------------- hit layers
-
 def crack(rng, n, lo=1200, hi=6000, tau=0.01, drive=2.0):
     x = click(rng, n, hi * 0.6, 0.0008) + norm(bp(white(rng, n), lo, hi, 2) * env(n, 0.0003, tau))
     return norm(sat(norm(x), drive))
@@ -388,190 +298,498 @@ def tail(rng, n, tau=0.12, f=500):
     return noise_burst(rng, n, 25, f, tau, 0.004, src=pink(rng, n))
 
 
-# ---------------------------------------------------------------- recipes
+
+# ---------------------------------------------------------------- shared layers (round 2)
+
+def jit(rng):
+    return lambda x, a=0.07: x * (1 + rng.uniform(-a, a))
+
+
+def nwave(n, length=0.0005, gain=1.0):
+    """A supersonic bullet's shock: a sharp rise, a straight fall through zero, a snap back."""
+    o = np.zeros(n)
+    m = max(4, int(length * SR))
+    o[:m] = np.linspace(1, -1, m)
+    return gain * hp(o, 900, 2) / (np.max(np.abs(hp(o, 900, 2))) + 1e-9)
+
+
+def clack(rng, n, f0, tau=0.008):
+    """A hard mechanical part hitting its stop: a click and a short, bright, metallic knock."""
+    return norm(click(rng, n, 3000, 0.0006) + 0.8 * modal(rng, n, f0, [1.0, 2.31, 3.17, 4.6], [tau, tau * .7, tau * .5, tau * .3], [1, .6, .4, .2]))
+
+
+def ring(rng, n, f0, tau, beat=0.003):
+    """Steel ringing on after the cut: the signature of a blade."""
+    return modal(rng, n, f0, [1.0, 2.76, 5.40], [tau, tau * 0.55, tau * 0.3], [1, 0.45, 0.2], beat=beat)
+
+
+def tear(rng, n, f_from, f_to, tau, q=2.5):
+    """Flesh parting under an edge: a wet band of noise that glides (down for a slice, up for a rake)."""
+    return sweep_band(rng, n, f_from, f_to, q, env(n, 0.001, tau), src=pink(rng, n))
+
+
+def hollow(rng, n, f, q, tau):
+    """A resonant pop (a spear driving in, a bottle, a tube): noise through one narrow body."""
+    return norm(peak(white(rng, n) * env(n, 0.0004, tau * 0.25), f, q) * env(n, 0.0, tau))
+
+
+def echo(x, delays_gains, damp=3000.0):
+    """Slapback reflections (a shot outdoors comes back off the hills)."""
+    o = x.copy()
+    for d, g in delays_gains:
+        s = int(d * SR)
+        if s < len(x):
+            o[s:] += g * lp(x, damp, 2)[: len(x) - s]
+    return o
+
+
+def pad(rng, n, weight=1.0, f=150):
+    """A creature's padded foot meeting the ground: a soft, low 'pff'."""
+    return norm(thump(n, f, f * 0.5, 0.02 * weight, 0.008, 1.2) + 0.5 * noise_burst(rng, n, 25, 700, 0.014, 0.002, src=pink(rng, n)))
+
+
+def claws(rng, n, f_lo, f_hi, count, spread=0.012, dec=(0.0006, 0.0016)):
+    """Claws ticking down a moment apart, each a tiny bright ping."""
+    o = np.zeros(n)
+    for i in range(count):
+        s = int(rng.uniform(0, spread) * SR)
+        f = np.exp(rng.uniform(np.log(f_lo), np.log(f_hi)))
+        d = rng.uniform(*dec)
+        m = min(n - s, int(d * 8 * SR))
+        t = tt(m)
+        o[s:s + m] += rng.uniform(0.5, 1) * (np.sin(2 * np.pi * f * t) * np.exp(-t / d) + 0.4 * hp(white(rng, m), 4000) * np.exp(-t / 0.0004))
+    return norm(o)
+
+
+# ---------------------------------------------------------------- footsteps (creatures)
+# You are the creature (GDD 02): no boots. Each step is a padded foot (and its partner a moment
+# later), claws that only speak on hard ground, and the surface's own texture and afterlife.
+
+def _contact(rng, surface, n, amp):
+    j = jit(rng)
+    o = np.zeros(n)
+    if surface == "grass":
+        add(o, pad(rng, n, 1.0, j(140)), gain=0.55)
+        # Blades brushing the leg: a soft swish, not a crunch.
+        add(o, sweep_band(rng, n, j(5200), j(2600), 1.4, env(n, j(0.012), j(0.045))), gain=0.6)
+        add(o, particles(rng, n, 0.004, 0.03, int(j(7, .3)), 1500, 4500, 0.0004, 0.001), gain=0.12)
+    elif surface == "dirt":
+        add(o, pad(rng, n, 1.1, j(130)), gain=0.8)
+        add(o, particles(rng, n, 0.002, j(0.03), int(j(14, .3)), 1000, 5000, 0.0004, 0.0014, front=1.3), gain=0.35)
+        add(o, noise_burst(rng, n, 25, 1600, j(0.018), 0.002, src=pink(rng, n)), gain=0.35)
+    elif surface == "stone":
+        add(o, pad(rng, n, 0.8, j(170)), gain=0.55)
+        add(o, noise_burst(rng, n, 500, 2200, 0.005), gain=0.25)             # the pad's dull tap
+        add(o, claws(rng, n, 3000, 6500, int(rng.integers(2, 4))), j(0.003), 0.55)
+        add(o, particles(rng, n, 0.006, 0.03, 4, 3000, 8000, 0.0003, 0.0007), gain=0.12)
+    elif surface == "wood":
+        add(o, pad(rng, n, 0.9, j(150)), gain=0.5)
+        add(o, modal(rng, n, j(150, 0.08), [1.0, 2.24, 3.7, 5.3], [0.05, 0.03, 0.02, 0.012],
+                     [1.0, 0.5, 0.3, 0.15], beat=0.004), gain=0.6)               # the hollow board
+        add(o, claws(rng, n, 2000, 4200, int(rng.integers(2, 4)), dec=(0.0008, 0.002)), j(0.003), 0.4)
+    elif surface == "sand":
+        # Sand compresses: a dense, swelling "shff", then a little trickles off.
+        add(o, particles(rng, n, 0.0, j(0.08), int(j(110, .2)), 1500, 7000, 0.0002, 0.0006, front=0.8, amp_spread=0.9), gain=0.55)
+        add(o, noise_burst(rng, n, 25, 3000, j(0.04), j(0.014), src=pink(rng, n)), gain=0.45)
+        add(o, pad(rng, n, 0.8, j(120)), gain=0.35)
+    elif surface == "water":
+        add(o, noise_burst(rng, n, 700, 8000, j(0.05), 0.004), gain=0.6)
+        add(o, noise_burst(rng, n, 25, 600, j(0.09), 0.01, src=pink(rng, n)), gain=0.5)   # slosh
+        add(o, bubbles(rng, n, 0.01, j(0.12), int(j(9, .3)), 450, 2600), gain=0.5)
+        add(o, pad(rng, n, 0.8, 120), gain=0.25)
+    elif surface == "metal":
+        add(o, thump(n, j(220), j(120), 0.02, gain=0.55))                      # the deck's hollow thud
+        add(o, claws(rng, n, 3500, 7500, int(rng.integers(2, 4)), dec=(0.002, 0.005)), j(0.003), 0.45)
+        add(o, modal(rng, n, j(430, 0.05), [1.0, 1.59, 2.14, 2.65, 3.16, 3.9],
+                     [0.07, 0.06, 0.05, 0.04, 0.03, 0.02], [1, .8, .6, .5, .4, .3], beat=0.006), gain=0.25)
+    elif surface == "mire":
+        add(o, sweep_band(rng, n, j(1000), j(240), 2.5, env(n, 0.006, j(0.07)), src=pink(rng, n)), gain=0.8)
+        add(o, bubbles(rng, n, 0.02, 0.14, int(j(5, .4)), 160, 600), gain=0.4)
+        add(o, pad(rng, n, 1.2, 100), gain=0.4)
+    return o * amp
+
+
+def footstep(rng, surface):
+    n = int(0.5 * SR)
+    o = np.zeros(n)
+    add(o, _contact(rng, surface, n, 1.0))
+    add(o, _contact(rng, surface, n, rng.uniform(0.35, 0.6)), at=rng.uniform(0.04, 0.075))
+    # Afterlife: what the ground does once the foot has gone.
+    if surface == "water":
+        for _ in range(int(rng.integers(1, 4))):                                # drips
+            add(o, bubbles(rng, n, 0, 0.001, 1, 900, 2400), rng.uniform(0.16, 0.36), rng.uniform(0.15, 0.3))
+    elif surface == "mire":                                                    # the suck as it lets go
+        m = int(0.05 * SR); t = tt(m)
+        pop = np.sin(2 * np.pi * np.cumsum(220 + 500 * t / t[-1]) / SR) * np.exp(-t / 0.012)
+        add(o, pop + 0.4 * lp(white(rng, m), 1500) * np.exp(-t / 0.01), rng.uniform(0.13, 0.2), 0.45)
+    elif surface == "sand":                                                    # a trickle
+        add(o, particles(rng, n, 0.0, 0.18, 18, 2500, 8000, 0.0002, 0.0005, front=1.0), rng.uniform(0.09, 0.13), 0.12)
+    elif surface == "wood" and rng.random() < 0.4:                               # a board creaks
+        m = int(0.16 * SR)
+        cr = svf(white(rng, m) * (0.6 + 0.4 * np.sign(np.sin(2 * np.pi * rng.uniform(28, 45) * tt(m)))),
+                 np.linspace(rng.uniform(500, 700), rng.uniform(800, 1100), m), 14.0) * bell(m, 0.4, 1.5)
+        add(o, norm(cr), rng.uniform(0.03, 0.07), 0.18)
+    elif surface == "grass" and rng.random() < 0.5:                              # the blades spring back
+        add(o, sweep_band(rng, n, 2500, 4500, 1.4, env(n, 0.02, 0.04)), rng.uniform(0.09, 0.14), 0.18)
+    return sat(norm(o), 1.15)
+
+
+# ---------------------------------------------------------------- swings: every family its own
+
+def _swing(rng, L, lo, hi, q=1.1, peak_at=0.55, sharp=2.6, edge=0.25, edge_mult=2.2, edge_q=6.0,
+           low=0.0, flutter=0.0, rising=False):
+    n = int(L * SR)
+    shape = bell(n, peak_at, sharp)
+    if rising:   # a thrust: builds to the end, then stops
+        shape = np.linspace(0, 1, n) ** sharp * env(n, 0, 1e9)
+        shape *= np.clip((1 - np.linspace(0, 1, n)) / 0.12, 0, 1)
+    fc = lo + (hi - lo) * shape
+    o = norm(svf(pink(rng, n), fc, q) * shape)
+    if edge:
+        o += edge * norm(svf(white(rng, n), fc * edge_mult, edge_q) * shape ** 2.5)
+    if low:
+        fl = 1 + (0.3 * np.sin(2 * np.pi * flutter * tt(n)) if flutter else 0)
+        o += low * norm(lp(pink(rng, n), 240, 2) * shape * fl)
+    return norm(o)
+
+
+def swing(rng, family):
+    j = jit(rng)
+    f = family
+    if f == "rapier":            # a thin, fast whistle
+        o = _swing(rng, j(0.16), 900, j(4300), 1.5, 0.45, 3.5, 0.55, 2.0, 9.0)
+    elif f == "twinblades":      # two quick light cuts
+        n = int(0.32 * SR); o = np.zeros(n)
+        add(o, _swing(rng, j(0.14), 700, j(3600), 1.3, 0.5, 3.0, 0.35))
+        add(o, _swing(rng, j(0.14), 800, j(3900), 1.3, 0.5, 3.0, 0.35), j(0.08, .15), 0.85)
+    elif f == "longblade":       # a clean swoosh, a breath of steel at its fastest
+        o = _swing(rng, j(0.27), 450, j(2400), 1.1, 0.55, 2.8, 0.3)
+        add(o, ring(rng, len(o), j(2600), 0.05) * bell(len(o), 0.55, 6), gain=0.06)
+    elif f == "greatblade":      # a deep rush of air with a low rumble under it
+        o = _swing(rng, j(0.5), 170, j(950), 0.9, 0.58, 2.2, 0.12, 2.0, 5.0, 0.65, j(13))
+    elif f == "spear":           # a forward "fwip"
+        o = _swing(rng, j(0.17), 500, j(2900), 1.4, sharp=2.0, edge=0.25, rising=True)
+    elif f == "lance":           # a heavy drive forward
+        o = _swing(rng, j(0.3), 250, j(1400), 1.1, sharp=1.8, edge=0.12, low=0.45, rising=True)
+    elif f == "warhammer":       # a slow, dull, heavy rush that flutters
+        o = _swing(rng, j(0.52), 130, j(650), 0.9, 0.62, 2.0, 0.0, low=0.8, flutter=j(9))
+    elif f == "mace":
+        o = _swing(rng, j(0.36), 220, j(1100), 1.0, 0.58, 2.4, 0.08, low=0.5, flutter=j(12))
+    elif f == "flail":           # the chain whirling round twice and the head coming through
+        n = int(0.55 * SR); o = np.zeros(n)
+        rate = j(7.5)
+        whirl = (0.5 + 0.5 * np.sin(2 * np.pi * rate * tt(n) - 1.6)) ** 2 * bell(n, 0.65, 1.6)
+        add(o, norm(svf(pink(rng, n), 300 + 1200 * whirl, 1.2) * whirl))
+        add(o, particles(rng, n, 0.0, 0.5, 26, 2500, 6500, 0.004, 0.012, front=1.0, amp_spread=0.8), gain=0.18)
+    elif f == "gauntlets":       # a short punch through the air, the leather creaking with it
+        o = _swing(rng, j(0.14), 300, j(1500), 1.1, 0.6, 2.6, 0.0)
+        add(o, noise_burst(rng, len(o), 200, 900, 0.02, 0.004), 0.0, 0.25)
+    elif f == "talons":          # a thin, ripping swipe
+        o = _swing(rng, j(0.2), 1200, j(5000), 1.6, 0.5, 3.2, 0.3, 1.8, 8.0)
+    elif f == "breakers":
+        o = _swing(rng, j(0.3), 200, j(900), 1.0, 0.6, 2.4, 0.0, low=0.55, flutter=j(11))
+    else:
+        raise KeyError(family)
+    return o
+
+
+def whoosh(rng, heavy):
+    """The generic swing (enemies' lunges and the player's dodge use it)."""
+    j = jit(rng)
+    if heavy:
+        return _swing(rng, j(0.45), 220, j(1100), 1.0, 0.56, 2.2, 0.22, 2.2, 6.0, 0.55, j(20))
+    return _swing(rng, j(0.29), 420, j(2200), 1.1, 0.56, 2.8, 0.3)
+
+
+# ---------------------------------------------------------------- firing: every gun its own
+
+def fire(rng, family):
+    j = jit(rng)
+    n = int(1.1 * SR)
+    o = np.zeros(n)
+    if family == "handcannon":
+        # A heavy revolver: the hammer clicks, a snappy boom, a short slap back.
+        add(o, clack(rng, n, j(2600), 0.004), 0.0, 0.25)
+        t0 = j(0.018, .2)
+        add(o, crack(rng, n, 900, 7000, 0.006, 3.0), t0, 0.9)
+        add(o, thump(n, j(200), j(70), j(0.07), 0.012, 3.0), t0, 1.0)
+        add(o, noise_burst(rng, n, 25, 1400, j(0.06), 0.002, src=pink(rng, n)), t0, 0.6)
+        o = echo(o, [(j(0.11), 0.22), (j(0.2), 0.1)], 2000)
+    elif family == "rifle":
+        # High-velocity: the shock crack, a tight muzzle body, a long thin tail off the hills,
+        # then the bolt cycling.
+        add(o, nwave(n, 0.0004), 0.0, 1.0)
+        add(o, noise_burst(rng, n, 1500, 9000, 0.008), 0.001, 0.6)
+        add(o, thump(n, j(260), j(110), 0.035, 0.008, 3.0), 0.002, 0.8)
+        add(o, noise_burst(rng, n, 500, 3000, j(0.2), 0.01), 0.004, 0.22)
+        o = echo(o, [(j(0.17), 0.25), (j(0.31), 0.13), (j(0.5), 0.06)], 3500)
+        b = j(0.42)
+        add(o, clack(rng, n, j(1800), 0.01), b, 0.3)
+        add(o, clack(rng, n, j(2300), 0.008), b + j(0.07), 0.35)
+    elif family == "scattergun":
+        # Wide and bassy: a big boom, a dense hiss of the charge, a long low tail, the pump racking.
+        add(o, crack(rng, n, 600, 5000, 0.012, 3.5), 0.0, 0.9)
+        add(o, thump(n, j(150), j(42), j(0.14), 0.02, 3.5), 0.0, 1.0)
+        add(o, noise_burst(rng, n, 25, 2600, j(0.08), 0.002, src=pink(rng, n)), 0.0, 0.8)
+        add(o, noise_burst(rng, n, 2000, 9000, 0.025), 0.0, 0.35)
+        add(o, noise_burst(rng, n, 25, 700, j(0.3), 0.02, src=pink(rng, n)), 0.01, 0.35)
+        r = j(0.48)
+        add(o, noise_burst(rng, n, 800, 3500, 0.03, 0.01), r, 0.15)
+        add(o, clack(rng, n, j(1400), 0.012), r + 0.03, 0.4)
+        add(o, clack(rng, n, j(1900), 0.01), r + j(0.13), 0.45)
+    elif family == "launcher":
+        # A tube "thoomp", then the round hissing away.
+        add(o, thump(n, j(130), j(55), j(0.1), 0.02, 2.5), 0.0, 1.0)
+        add(o, hollow(rng, n, j(180), 5.0, 0.06), 0.0, 0.6)
+        add(o, noise_burst(rng, n, 25, 900, 0.05, 0.004, src=pink(rng, n)), 0.0, 0.5)
+        m = int(0.7 * SR)
+        hiss = svf(white(rng, m), np.linspace(j(4500), j(1800), m), 2.0) * env(m, 0.03, 0.3)
+        hiss *= 1 + 0.3 * lp(white(rng, m), 30, 1) / 3
+        add(o, norm(hiss), 0.03, 0.4)
+    elif family == "lobber":
+        # A hollow pop as the flask leaves, a tumbling whirr, the fuse fizzing.
+        add(o, hollow(rng, n, j(320), 7.0, 0.05), 0.0, 1.0)
+        add(o, thump(n, j(180), j(110), 0.03, gain=0.5))
+        m = int(0.4 * SR)
+        tumble = (0.5 + 0.5 * np.sin(2 * np.pi * j(11) * tt(m))) * env(m, 0.02, 0.15)
+        add(o, norm(bp(pink(rng, m), 500, 1600) * tumble), 0.02, 0.3)
+        add(o, particles(rng, n, 0.0, 0.45, 40, 4000, 10000, 0.0002, 0.0005, front=1.0), 0.03, 0.18)
+    elif family == "burner":
+        # Gas catching: a soft "fwump" that opens up, then a flickering roar.
+        m = int(0.8 * SR)
+        fc = 250 + 3000 * (1 - np.exp(-tt(m) / 0.03))
+        body = svf(pink(rng, m), fc, 0.8, "low") * env(m, 0.025, 0.28)
+        flick = 1 + 0.5 * lp(white(rng, m), 25, 1) / 2
+        add(o, norm(body * flick), 0.0, 1.0)
+        add(o, thump(n, j(110), j(55), 0.07, 0.02, 2.0), 0.0, 0.6)
+        add(o, particles(rng, n, 0.05, 0.6, 40, 1500, 7000, 0.0003, 0.001, front=1.4), 0.0, 0.25)
+    else:
+        raise KeyError(family)
+    return o
+
+
+def blast(rng, family):
+    """The round going off where it lands (the explosion itself; each target also gets its hit)."""
+    j = jit(rng)
+    n = int(1.5 * SR)
+    o = np.zeros(n)
+    if family == "launcher":
+        add(o, crack(rng, n, 500, 4500, 0.02, 3.0), 0.0, 0.8)
+        add(o, thump(n, j(110), j(34), j(0.42), 0.03, 3.0), 0.0, 1.0)
+        t = tt(n)
+        body = svf(pink(rng, n), 3800 * np.exp(-t / 0.09) + 140, 0.8, "low") * env(n, 0.004, j(0.35))
+        add(o, norm(body), 0.0, 0.85)
+        add(o, particles(rng, n, 0.08, 0.9, 50, 500, 4000, 0.0008, 0.004, front=1.8), 0.0, 0.25)   # debris falling
+        add(o, noise_burst(rng, n, 25, 200, 0.6, 0.05, src=pink(rng, n)), 0.0, 0.35)              # rumble
+    elif family == "lobber":
+        add(o, crack(rng, n, 1000, 7000, 0.01, 2.5), 0.0, 0.7)
+        add(o, thump(n, j(150), j(55), j(0.16), 0.015, 2.5), 0.0, 0.8)
+        add(o, particles(rng, n, 0.0, 0.35, 40, 2500, 9000, 0.006, 0.03, front=1.6, amp_spread=0.8), 0.0, 0.45)  # glass
+        add(o, noise_burst(rng, n, 800, 6000, 0.06, 0.003), 0.0, 0.4)                                            # splash
+        add(o, bubbles(rng, n, 0.02, 0.25, 12, 500, 2000), 0.0, 0.25)
+        add(o, noise_burst(rng, n, 4000, 23000, 0.35, 0.05), 0.05, 0.12)                                         # fizz
+    else:
+        raise KeyError(family)
+    return o
+
+
+# ---------------------------------------------------------------- hits: every family its own
+# Light weapons live high, heavy ones low; each has a signature layer (see README §1c).
 
 def hit(rng, name):
-    j = lambda x, a=0.07: x * (1 + rng.uniform(-a, a))
-    n = int(0.9 * SR)
+    j = jit(rng)
+    n = int(1.0 * SR)
     o = np.zeros(n)
     k = name
-    if k in ("hit_longblade", "hit_slash"):
-        add(o, crack(rng, n, 1500, 9000, j(0.012)), gain=1.0)
-        add(o, squelch(rng, n, j(1800), j(500), j(0.04)), gain=0.55)
-        add(o, shing(rng, n, j(2500, 0.08), j(0.14)), gain=0.55)
-        add(o, thump(n, j(240), j(110), j(0.05), gain=0.5))
-        add(o, sub(n, j(65), 0.06, 0.2))
+    if k == "hit_rapier":
+        add(o, click(rng, n, 6000, 0.0005, 1.0))
+        add(o, noise_burst(rng, n, 3000, 10000, 0.005), 0.0, 0.6)
+        add(o, modal(rng, n, j(4600), [1.0, 2.7], [0.07, 0.04], [1, .4], beat=0.002), 0.0, 0.25)   # the needle rings
+        add(o, thump(n, j(420), j(260), 0.02, gain=0.35))
+        add(o, tear(rng, n, j(1800), j(4000), 0.02), j(0.045), 0.25)                                # drawn back out
     elif k == "hit_twinblades":
-        for at, g in ((0.0, 1.0), (j(0.06, 0.15), 0.8)):
-            add(o, crack(rng, n, 2000, 8000, j(0.008)), at, 0.7 * g)
-            add(o, squelch(rng, n, j(1900), j(600), j(0.025)), at, 0.4 * g)
-            add(o, shing(rng, n, j(3300, 0.08), j(0.06)), at, 0.25 * g)
-            add(o, thump(n, j(280), j(130), 0.035, gain=0.4 * g), at)
+        for at, g in ((0.0, 1.0), (j(0.055, .15), 0.85)):
+            add(o, crack(rng, n, 2200, 10000, 0.005), at, 0.6 * g)
+            add(o, tear(rng, n, j(6000), j(2500), j(0.025)), at, 0.55 * g)
+            add(o, ring(rng, n, j(3300, .05), 0.08), at, 0.15 * g)
+            add(o, thump(n, j(320), j(170), 0.025, gain=0.3 * g), at)
+    elif k in ("hit_longblade", "hit_slash"):
+        add(o, crack(rng, n, 1500, 9000, j(0.008)), 0.0, 0.8)
+        add(o, tear(rng, n, j(4500), j(1200), j(0.045)), 0.0, 0.7)
+        add(o, ring(rng, n, j(2400, .06), j(0.28)), 0.002, 0.3)                                     # the blade sings on
+        add(o, thump(n, j(230), j(110), j(0.05), gain=0.55))
     elif k == "hit_greatblade":
-        add(o, crack(rng, n, 900, 5000, j(0.018), 2.5), gain=0.85)
-        add(o, squelch(rng, n, j(1100), j(250), j(0.08)), gain=0.6)
-        add(o, shing(rng, n, j(1500, 0.08), j(0.2)), gain=0.45)
-        add(o, thump(n, j(180), j(60), j(0.1), gain=0.8))
-        add(o, sub(n, j(48), 0.16, 0.5))
-        add(o, tail(rng, n, 0.15, 400), gain=0.3)
+        add(o, crack(rng, n, 800, 4500, j(0.016), 2.8), 0.0, 0.8)
+        add(o, thump(n, j(160), j(48), j(0.13), 0.015, 2.8), 0.0, 1.0)
+        add(o, tear(rng, n, j(2200), j(400), j(0.08)), 0.0, 0.55)
+        add(o, crunch(rng, n, 0.035, 40), 0.004, 0.35)
+        add(o, modal(rng, n, j(640), [1.0, 2.21, 3.4], [0.45, 0.3, 0.18], [1, .5, .3], beat=0.004), 0.003, 0.18)   # a low steel groan
+        add(o, tail(rng, n, 0.18, 380), 0.0, 0.3)
     elif k in ("hit_spear", "hit_pierce"):
-        add(o, crack(rng, n, 2200, 8000, j(0.006)), gain=0.7)
-        add(o, thump(n, j(320), j(140), j(0.045), gain=0.9))
-        add(o, squelch(rng, n, j(2000), j(700), j(0.03)), gain=0.4)
-        add(o, modal(rng, n, j(3100), [1.0, 2.6], [0.04, 0.025], [1, 0.4]), gain=0.12)
-    elif k == "hit_rapier":
-        add(o, crack(rng, n, 3500, 11000, j(0.004)), gain=0.8)
-        add(o, thump(n, j(380), j(190), 0.03, gain=0.55))
-        add(o, shing(rng, n, j(4300, 0.08), j(0.07)), gain=0.3)
-        add(o, squelch(rng, n, j(2400), j(1000), 0.02), gain=0.25)
+        add(o, click(rng, n, 3500, 0.0006, 0.6))
+        add(o, hollow(rng, n, j(270), 6.0, j(0.035)), 0.0, 0.9)                                    # the "thuk"
+        add(o, thump(n, j(300), j(150), 0.035, gain=0.6))
+        add(o, tear(rng, n, j(900), j(2200), 0.025, 3.0), j(0.07), 0.35)                             # pulled back out
     elif k == "hit_lance":
-        add(o, crack(rng, n, 900, 5000, j(0.015), 2.5), gain=0.85)
-        add(o, thump(n, j(220), j(70), j(0.1), gain=1.0))
-        add(o, sub(n, j(52), 0.18, 0.6))
-        add(o, particles(rng, n, 0.004, 0.05, 28, 900, 4500, 0.0008, 0.003, front=1.5), gain=0.35)   # splinters
-        add(o, squelch(rng, n, j(1000), j(300), 0.06), gain=0.4)
-    elif k in ("hit_warhammer", "hit_crush"):
-        add(o, crack(rng, n, 700, 4500, j(0.02), 3.0), gain=0.85)
-        add(o, sub(n, j(44), j(0.26), 1.0))
-        add(o, thump(n, j(160), j(70), 0.09, gain=0.7))
-        add(o, crunch(rng, n, j(0.04), 55), 0.002, 0.45)
-        add(o, particles(rng, n, 0.03, 0.25, 22, 500, 3000, 0.001, 0.004, front=2.0), gain=0.2)   # debris
-        add(o, tail(rng, n, 0.2, 350), gain=0.35)
+        add(o, crack(rng, n, 900, 5000, 0.014, 2.5), 0.0, 0.7)
+        add(o, hollow(rng, n, j(170), 5.0, 0.06), 0.0, 0.9)
+        add(o, thump(n, j(200), j(55), j(0.11), 0.015, 2.5), 0.0, 0.9)
+        add(o, particles(rng, n, 0.004, 0.06, 30, 900, 4500, 0.0008, 0.003, front=1.5), 0.0, 0.35)  # splinters
+        add(o, tail(rng, n, 0.15, 400), 0.0, 0.25)
     elif k in ("hit_mace", "hit_blunt"):
-        add(o, crack(rng, n, 900, 5500, j(0.014), 2.5), gain=0.8)
-        add(o, sub(n, j(58), j(0.16), 0.85))
-        add(o, thump(n, j(200), j(85), 0.07, gain=0.6))
-        add(o, crunch(rng, n, j(0.03), 35), 0.002, 0.35)
-        add(o, modal(rng, n, j(880), [1.0, 1.52, 2.4, 3.3], [0.05, 0.04, 0.03, 0.02], [1, 0.6, 0.4, 0.25], beat=0.005), gain=0.15)
-        add(o, tail(rng, n, 0.12, 450), gain=0.25)
+        add(o, crack(rng, n, 1000, 6000, j(0.012), 2.5), 0.0, 0.8)
+        add(o, modal(rng, n, j(900), [1.0, 1.52, 2.4, 3.3], [0.09, 0.07, 0.05, 0.03], [1, .7, .45, .3], beat=0.006), 0.0, 0.3)  # studs clank
+        add(o, thump(n, j(180), j(60), j(0.1), 0.012, 2.5), 0.0, 0.9)
+        add(o, crunch(rng, n, j(0.03), 40), 0.002, 0.4)
+    elif k in ("hit_warhammer", "hit_crush"):
+        add(o, crack(rng, n, 600, 3500, j(0.02), 3.0), 0.0, 0.7)
+        add(o, thump(n, j(120), j(36), j(0.32), 0.025, 3.2), 0.0, 1.0)
+        add(o, crunch(rng, n, j(0.05), 60), 0.002, 0.5)
+        add(o, particles(rng, n, 0.04, 0.4, 30, 500, 3000, 0.001, 0.004, front=2.0), 0.0, 0.25)     # debris
+        add(o, tail(rng, n, 0.3, 260), 0.0, 0.4)
     elif k == "hit_flail":
-        add(o, crack(rng, n, 900, 5000, j(0.014), 2.5), gain=0.8)
-        add(o, sub(n, j(54), j(0.18), 0.85))
-        add(o, crunch(rng, n, 0.03, 35), 0.002, 0.3)
-        # The chain catching up a moment later: a bright metallic jingle.
-        add(o, particles(rng, n, 0.0, 0.12, 14, 2500, 6500, 0.006, 0.02, front=1.2, amp_spread=0.8), j(0.03), 0.22)
-        add(o, tail(rng, n, 0.14, 420), gain=0.25)
+        add(o, crack(rng, n, 900, 5000, 0.014, 2.5), 0.0, 0.75)
+        add(o, thump(n, j(150), j(50), j(0.16), 0.015, 2.8), 0.0, 0.9)
+        add(o, crunch(rng, n, 0.03, 35), 0.002, 0.35)
+        for at in (j(0.02), j(0.11)):                                                               # the chain lands after
+            add(o, particles(rng, n, 0.0, 0.07, 14, 2800, 6500, 0.006, 0.02, front=1.0, amp_spread=0.8), at, 0.38)
     elif k in ("hit_gauntlets", "hit_force"):
-        add(o, punch(rng, n, j(125), 1.0))
-        add(o, squelch(rng, n, j(900), j(350), 0.03), gain=0.25)
+        add(o, noise_burst(rng, n, 1000, 4500, 0.005, 0.0003), 0.0, 0.9)                             # the slap
+        add(o, hollow(rng, n, j(900), 3.0, 0.02), 0.0, 0.5)                                          # leather "pap"
+        add(o, modal(rng, n, j(2200), [1.0, 2.6], [0.025, 0.015], [1, .4]), 0.001, 0.18)             # knuckle plate clinks
+        add(o, thump(n, j(150), j(80), j(0.05), 0.008, 2.2), 0.0, 0.85)
     elif k == "hit_talons":
-        add(o, punch(rng, n, j(150), 0.7), gain=0.75)
-        for i in range(3):
-            add(o, sweep_band(rng, n, j(5500), j(2600), 4.0, env(n, 0.001, 0.02)), j(0.004 + 0.014 * i, 0.2), 0.35)
+        for i in range(3):                                                                           # three claws rake through
+            add(o, tear(rng, n, j(2500), j(7000), 0.014, 3.0), i * j(0.012, .3), 0.5)
+        add(o, click(rng, n, 4000, 0.0006, 0.4))
+        add(o, thump(n, j(260), j(140), 0.03, gain=0.4))
     elif k == "hit_breakers":
-        add(o, punch(rng, n, j(105), 1.6))
-        add(o, sub(n, j(48), 0.22, 0.85))
-        add(o, crunch(rng, n, 0.035, 40), 0.003, 0.35)
-        add(o, tail(rng, n, 0.15, 380), gain=0.3)
+        add(o, crack(rng, n, 700, 3500, 0.015, 3.0), 0.0, 0.7)
+        add(o, thump(n, j(115), j(42), j(0.17), 0.02, 3.2), 0.0, 1.0)                                # the whump
+        add(o, particles(rng, n, 0.002, 0.05, 40, 600, 3000, 0.0008, 0.003, front=1.4), 0.0, 0.4)    # stone fist grinding
+        add(o, tail(rng, n, 0.15, 350), 0.0, 0.3)
+    # ---- guns: what the round does when it arrives
     elif k in ("hit_handcannon", "hit_shot"):
-        add(o, crack(rng, n, 1500, 9000, j(0.008), 2.5), gain=0.85)
-        add(o, thump(n, j(260), j(110), j(0.05), gain=0.8))
-        add(o, particles(rng, n, 0.003, 0.06, 14, 1500, 6000, 0.0005, 0.002), gain=0.3)
-        add(o, squelch(rng, n, j(1500), j(500), 0.03), gain=0.3)
+        add(o, noise_burst(rng, n, 400, 2600, 0.012, 0.0003), 0.0, 0.9)                              # a heavy "thwack"
+        add(o, thump(n, j(220), j(90), j(0.05), 0.01, 2.5), 0.0, 0.8)
+        add(o, tear(rng, n, j(1500), j(500), 0.03), 0.002, 0.3)
     elif k == "hit_rifle":
-        add(o, crack(rng, n, 2500, 12000, j(0.005), 3.0), gain=0.9)
-        add(o, thump(n, j(320), j(150), 0.04, gain=0.7))
-        add(o, sweep_band(rng, n, j(6000), j(2500), 3.0, env(n, 0.001, 0.025)), gain=0.25)   # the round's whip
-        add(o, particles(rng, n, 0.002, 0.04, 10, 2000, 7000, 0.0004, 0.0015), gain=0.25)
+        add(o, nwave(n, 0.0003), 0.0, 0.8)                                                            # the round's crack
+        add(o, noise_burst(rng, n, 1500, 7000, 0.006, 0.0003), 0.001, 0.8)                            # a sharp, high thwack
+        add(o, sweep_band(rng, n, j(7500), j(3000), 3.0, env(n, 0.001, 0.02)), 0.0, 0.3)              # zip
+        add(o, thump(n, j(330), j(160), 0.03, gain=0.5))
     elif k == "hit_scattergun":
-        for i in range(int(j(8, 0.25))):
-            add(o, crack(rng, n, 1500, 8000, 0.005), rng.uniform(0, 0.03), rng.uniform(0.25, 0.5))
-        add(o, thump(n, j(220), j(90), 0.06, gain=0.85))
-        add(o, sub(n, 60, 0.1, 0.4))
+        for _ in range(int(j(11, .2))):                                                               # pellets pattering in
+            add(o, noise_burst(rng, n, 800, 5000, 0.003, 0.0002), rng.uniform(0, 0.035), rng.uniform(0.25, 0.6))
+        add(o, thump(n, j(170), j(60), j(0.07), 0.012, 2.5), 0.0, 0.9)
     elif k == "hit_launcher":
-        add(o, boom(rng, n, j(1.0, 0.1)))
+        add(o, crack(rng, n, 800, 4500, 0.012, 2.5), 0.0, 0.7)
+        add(o, thump(n, j(160), j(55), 0.09, 0.012, 2.5), 0.0, 0.8)
+        add(o, particles(rng, n, 0.0, 0.1, 25, 1500, 6000, 0.0005, 0.002), 0.0, 0.35)                 # shrapnel
     elif k == "hit_lobber":
-        add(o, boom(rng, n, j(0.75, 0.1)), gain=0.85)
-        add(o, bubbles(rng, n, 0.01, 0.12, 8, 600, 2200), gain=0.2)   # the flask's contents
-        add(o, particles(rng, n, 0.0, 0.03, 18, 3000, 8000, 0.003, 0.01), gain=0.25)   # glass
+        add(o, noise_burst(rng, n, 800, 6000, 0.05, 0.003), 0.0, 0.7)                                  # a splash of the brew
+        add(o, bubbles(rng, n, 0.01, 0.15, 10, 500, 2000), 0.0, 0.35)
+        add(o, noise_burst(rng, n, 4000, 23000, 0.25, 0.02), 0.02, 0.3)                                # sizzle
+        add(o, thump(n, j(170), j(80), 0.05, gain=0.5))
     elif k == "hit_burner":
-        t = tt(n)
-        add(o, svf(pink(rng, n), 300 + 2500 * env(n, 0.02, 0.12), 0.9, "low") * env(n, 0.015, 0.18), gain=1.0)
-        add(o, thump(n, j(140), j(55), 0.12, 0.03, gain=0.7))
-        add(o, particles(rng, n, 0.01, 0.4, 45, 1500, 7000, 0.0003, 0.0012, front=1.6), gain=0.4)   # crackle
+        m = int(0.6 * SR)
+        add(o, norm(svf(pink(rng, m), 300 + 2500 * env(m, 0.01, 0.08), 0.9, "low") * env(m, 0.01, 0.15)), 0.0, 0.9)
+        add(o, particles(rng, n, 0.01, 0.4, 45, 1500, 7000, 0.0003, 0.0012, front=1.6), 0.0, 0.4)     # crackle
+        add(o, noise_burst(rng, n, 3000, 12000, 0.2, 0.02), 0.0, 0.2)                                  # hiss
+        add(o, thump(n, j(140), j(60), 0.06, gain=0.5))
     # ---- the second, quieter layer: what was struck
     elif k == "impact_flesh":
-        add(o, squelch(rng, n, j(1100), j(320), j(0.05)), gain=0.9)
+        add(o, tear(rng, n, j(1100), j(320), j(0.05), 1.8), 0.0, 0.9)
         add(o, thump(n, j(150), j(75), 0.05, gain=0.6))
     elif k == "impact_shell":
         add(o, click(rng, n, 3000, 0.0008, 0.7))
-        add(o, modal(rng, n, j(640), [1.0, 1.73, 2.45, 3.6], [0.03, 0.022, 0.015, 0.01], [1, 0.7, 0.45, 0.3], beat=0.01), gain=0.7)
+        add(o, modal(rng, n, j(640), [1.0, 1.73, 2.45, 3.6], [0.03, 0.022, 0.015, 0.01], [1, .7, .45, .3], beat=0.01), 0.0, 0.7)
         add(o, crunch(rng, n, 0.025, 22), 0.001, 0.4)
     elif k == "impact_spirit":
-        # Aether: a glassy shimmer and a breath, no flesh.
-        add(o, particles(rng, n, 0.0, 0.12, 16, 2500, 8000, 0.015, 0.05, front=1.3, amp_spread=0.8), gain=0.5)
-        add(o, sweep_band(rng, n, j(3000), j(900), 2.0, env(n, 0.01, 0.12)), gain=0.5)
-        add(o, modal(rng, n, j(1320), [1.0, 2.0, 3.01], [0.15, 0.1, 0.06], [1, 0.5, 0.25], beat=0.003), gain=0.25)
+        add(o, particles(rng, n, 0.0, 0.12, 16, 2500, 8000, 0.015, 0.05, front=1.3, amp_spread=0.8), 0.0, 0.5)
+        add(o, sweep_band(rng, n, j(3000), j(900), 2.0, env(n, 0.01, 0.12)), 0.0, 0.5)
+        add(o, modal(rng, n, j(1320), [1.0, 2.0, 3.01], [0.15, 0.1, 0.06], [1, .5, .25], beat=0.003), 0.0, 0.25)
     elif k == "impact_earth":
-        add(o, crack(rng, n, 800, 4000, 0.012), gain=0.6)
+        add(o, crack(rng, n, 800, 4000, 0.012), 0.0, 0.6)
         add(o, thump(n, j(130), j(60), 0.08, gain=0.8))
-        add(o, particles(rng, n, 0.004, 0.18, 30, 600, 3500, 0.001, 0.004, front=2.0), gain=0.45)
+        add(o, particles(rng, n, 0.004, 0.18, 30, 600, 3500, 0.001, 0.004, front=2.0), 0.0, 0.45)
     elif k == "impact_heavy":
         # Charged blows and finishers: the floor drops out.
-        add(o, sub(n, j(40), j(0.32), 1.0))
-        add(o, tail(rng, n, 0.25, 260), 0.005, 0.5)
-        add(o, crack(rng, n, 500, 2500, 0.02, 2.5), gain=0.35)
+        add(o, thump(n, j(120), j(36), j(0.36), 0.03, 2.5), 0.0, 1.0)
+        add(o, tail(rng, n, 0.25, 240), 0.005, 0.5)
+        add(o, crack(rng, n, 500, 2500, 0.02, 2.5), 0.0, 0.35)
     # ---- defence and outcomes
     elif k == "block":
-        # A shield taking it: a dull clank, the plate's ring, the guard's thud.
         add(o, click(rng, n, 2500, 0.001, 0.8))
         add(o, thump(n, j(200), j(100), 0.05, gain=0.8))
-        add(o, modal(rng, n, j(560, 0.05), [1.0, 1.48, 2.06, 2.71, 3.4, 4.3], [0.09, 0.07, 0.05, 0.04, 0.03, 0.02],
-                     [1, 0.8, 0.6, 0.45, 0.3, 0.2], beat=0.008), gain=0.45)
-        add(o, noise_burst(rng, n, 1500, 5000, 0.015), gain=0.3)
+        add(o, modal(rng, n, j(560, .05), [1.0, 1.48, 2.06, 2.71, 3.4, 4.3], [0.1, 0.08, 0.06, 0.045, 0.035, 0.025],
+                     [1, .8, .6, .45, .3, .2], beat=0.008), 0.0, 0.45)
+        add(o, sweep_band(rng, n, j(3500), j(1500), 3.0, env(n, 0.002, 0.05)), 0.005, 0.25)              # scrape off the guard
     elif k == "parry":
-        # A perfect deflection should feel like a reward: a hard crack, then a clear bell of steel.
-        add(o, crack(rng, n, 2000, 10000, 0.008, 3.0), gain=0.9)
-        add(o, modal(rng, n, j(1180, 0.03), [1.0, 2.0, 2.41, 2.99, 3.93, 5.2, 6.7],
-                     [0.6, 0.45, 0.35, 0.3, 0.2, 0.12, 0.08], [1, 0.45, 0.6, 0.3, 0.25, 0.15, 0.1], beat=0.0025), gain=0.55)
-        add(o, shing(rng, n, j(3600), 0.15), gain=0.25)
+        add(o, crack(rng, n, 2000, 10000, 0.008, 3.0), 0.0, 0.9)
+        add(o, modal(rng, n, j(1180, .03), [1.0, 2.0, 2.41, 2.99, 3.93, 5.2, 6.7],
+                     [0.7, 0.5, 0.4, 0.33, 0.22, 0.13, 0.09], [1, .45, .6, .3, .25, .15, .1], beat=0.0025), 0.0, 0.55)
+        add(o, shing(rng, n, j(3600), 0.18), 0.0, 0.3)
         add(o, thump(n, 240, 110, 0.05, gain=0.6))
     elif k == "crit_ring":
-        # A bright little reward on top of the hit: a tink and a sparkle that rises.
-        add(o, modal(rng, n, j(1760, 0.03), [1.0, 2.0, 2.76, 3.0, 4.2], [0.35, 0.22, 0.15, 0.12, 0.07],
-                     [1, 0.5, 0.35, 0.25, 0.15], beat=0.002), gain=0.7)
-        add(o, particles(rng, n, 0.02, 0.15, 12, 4000, 10000, 0.01, 0.03, front=0.8, amp_spread=0.6), gain=0.3)
+        # A reward on top of the hit: a bright tink and a sparkle that climbs.
+        add(o, modal(rng, n, j(1760, .03), [1.0, 2.0, 2.76, 3.0, 4.2], [0.35, 0.22, 0.15, 0.12, 0.07], [1, .5, .35, .25, .15], beat=0.002), 0.0, 0.6)
+        m = int(0.25 * SR); t = tt(m)
+        sweep = np.sin(2 * np.pi * np.cumsum(3000 + 5000 * (t / t[-1]) ** 2) / SR) * env(m, 0.01, 0.07)
+        add(o, sweep, 0.015, 0.12)
+        add(o, particles(rng, n, 0.02, 0.18, 14, 4000, 11000, 0.01, 0.03, front=0.7, amp_spread=0.6), 0.0, 0.3)
         add(o, click(rng, n, 5000, 0.0006, 0.4))
     elif k == "hurt":
-        # You got hit: heavier and duller than your own blows, a muffled body blow.
-        add(o, thump(n, j(170), j(60), j(0.1), gain=1.0))
-        add(o, noise_burst(rng, n, 180, 1300, j(0.04), gain=0.6))
-        add(o, crack(rng, n, 600, 2200, 0.01, 2.0), gain=0.45)
-        add(o, sub(n, 50, 0.14, 0.5))
+        # You got hit: duller and closer than your own blows, a body blow you feel.
+        add(o, thump(n, j(150), j(55), j(0.12), 0.015, 2.5), 0.0, 1.0)
+        add(o, noise_burst(rng, n, 150, 1100, j(0.05)), 0.0, 0.55)
+        add(o, crack(rng, n, 500, 2000, 0.012, 2.0), 0.0, 0.4)
     elif k == "kill":
-        # The creature breaks apart into shards: a deep drop, then glass falling away.
-        add(o, sub(n, j(46), 0.25, 1.0))
-        add(o, crack(rng, n, 800, 5000, 0.015, 2.5), gain=0.6)
-        add(o, particles(rng, n, 0.015, 0.4, 36, 2000, 7500, 0.01, 0.06, front=1.7, amp_spread=0.8), gain=0.4)
-        add(o, sweep_band(rng, n, 2500, 500, 1.5, env(n, 0.02, 0.18), src=pink(rng, n)), gain=0.35)
+        # The creature breaks apart into shards: a deep drop, a crack, glass falling away.
+        add(o, thump(n, j(110), j(38), 0.3, 0.025, 2.5), 0.0, 1.0)
+        add(o, crack(rng, n, 1000, 7000, 0.012, 2.5), 0.0, 0.6)
+        add(o, particles(rng, n, 0.01, 0.5, 45, 2000, 9000, 0.012, 0.07, front=1.8, amp_spread=0.85), 0.0, 0.5)
+        add(o, sweep_band(rng, n, 2500, 500, 1.5, env(n, 0.02, 0.2), src=pink(rng, n)), 0.0, 0.3)
     else:
         raise KeyError(name)
     return o
 
 
 # ---------------------------------------------------------------- the list
-# name -> (kind, target loudness: peak short-term RMS in dBFS, matched so the mix in game holds)
 STEPS = ["grass", "dirt", "stone", "wood", "sand", "water", "metal", "mire"]
-HITS = ["hit_longblade", "hit_twinblades", "hit_greatblade", "hit_spear", "hit_rapier", "hit_lance",
-        "hit_warhammer", "hit_mace", "hit_flail", "hit_gauntlets", "hit_talons", "hit_breakers",
-        "hit_handcannon", "hit_rifle", "hit_scattergun", "hit_launcher", "hit_lobber", "hit_burner",
-        "hit_slash", "hit_blunt", "hit_shot", "hit_pierce", "hit_crush", "hit_force",
+MELEE = ["longblade", "twinblades", "greatblade", "spear", "rapier", "lance",
+         "warhammer", "mace", "flail", "gauntlets", "talons", "breakers"]
+GUNS = ["handcannon", "rifle", "scattergun", "launcher", "lobber", "burner"]
+HITS = ["hit_" + f for f in MELEE + GUNS] + \
+       ["hit_slash", "hit_blunt", "hit_shot", "hit_pierce", "hit_crush", "hit_force",
         "impact_flesh", "impact_shell", "impact_spirit", "impact_earth", "impact_heavy"]
 OTHER = ["block", "parry", "crit_ring", "hurt", "kill"]
-SOUNDS = ["step_" + s for s in STEPS] + ["whoosh", "whoosh_heavy"] + HITS + OTHER
+SOUNDS = (["step_" + s for s in STEPS] + ["whoosh", "whoosh_heavy"] + ["swing_" + f for f in MELEE]
+          + ["fire_" + g for g in GUNS] + ["blast_launcher", "blast_lobber"] + HITS + OTHER)
 
 # Loudness of the old GDScript recipe for each sound (peak 50 ms RMS in dBFS, mean of the
 # variants), so the in-game mix as tuned still holds. Hits and their layers sit HOT dB above it.
 OLD_LOUD = {"step_grass": -12.8, "step_dirt": -13.2, "step_stone": -14.9, "step_wood": -10.4, "step_sand": -18.4, "step_water": -11.4, "step_metal": -14.0, "step_mire": -12.3, "whoosh": -9.2, "whoosh_heavy": -9.6, "hit_longblade": -11.4, "hit_twinblades": -12.2, "hit_greatblade": -9.0, "hit_spear": -9.6, "hit_rapier": -12.6, "hit_lance": -8.2, "hit_warhammer": -7.9, "hit_mace": -8.4, "hit_flail": -8.2, "hit_gauntlets": -8.9, "hit_talons": -10.0, "hit_breakers": -8.2, "hit_handcannon": -9.5, "hit_rifle": -10.8, "hit_scattergun": -8.6, "hit_launcher": -8.2, "hit_lobber": -7.5, "hit_burner": -8.8, "hit_slash": -10.4, "hit_blunt": -7.8, "hit_shot": -9.8, "hit_pierce": -11.4, "hit_crush": -7.2, "hit_force": -9.1, "impact_flesh": -8.4, "impact_shell": -10.1, "impact_spirit": -10.8, "impact_earth": -6.6, "impact_heavy": -6.0, "block": -9.4, "parry": -9.8, "crit_ring": -8.4, "hurt": -8.0, "kill": -6.3}
 HOT = 1.5
+# Sounds the old recipes never had: swings near the old whoosh (light ones a little under),
+# shots and blasts a little over the old blast.
+NEW_LOUD = {"swing_rapier": -11.0, "swing_twinblades": -11.0, "swing_talons": -11.0, "swing_gauntlets": -11.0,
+            "swing_spear": -10.5, "swing_longblade": -10.0, "swing_lance": -9.5, "swing_mace": -9.5,
+            "swing_flail": -9.5, "swing_breakers": -9.5, "swing_greatblade": -9.0, "swing_warhammer": -9.0,
+            "fire_handcannon": -8.0, "fire_rifle": -8.0, "fire_scattergun": -7.5, "fire_launcher": -8.5,
+            "fire_lobber": -10.0, "fire_burner": -9.0, "blast_launcher": -7.0, "blast_lobber": -8.0}
 
 
 def short_rms_db(x, win=0.05):
-    w = int(win * SR)
-    if len(x) < w:
-        w = len(x)
+    w = min(int(win * SR), len(x))
     p = np.convolve(x * x, np.ones(w) / w, mode="valid")
     return 10 * np.log10(p.max() + 1e-12)
+
+
+def target_loudness(name):
+    if name in NEW_LOUD:
+        return NEW_LOUD[name]
+    return OLD_LOUD[name] + (HOT if name.startswith(("hit", "impact", "kill", "parry")) else 0.0)
 
 
 def render(name, variant):
@@ -580,17 +798,20 @@ def render(name, variant):
         x = footstep(rng, name[5:])
     elif name in ("whoosh", "whoosh_heavy"):
         x = whoosh(rng, name == "whoosh_heavy")
+    elif name.startswith("swing_"):
+        x = swing(rng, name[6:])
+    elif name.startswith("fire_"):
+        x = sat(norm(fire(rng, name[5:])), 1.4)
+    elif name.startswith("blast_"):
+        x = room(rng, sat(norm(blast(rng, name[6:])), 1.5), 0.25, 0.15)
     else:
         x = hit(rng, name)
         x = sat(norm(x), 1.3)
         x = room(rng, x, 0.09 if name.startswith(("hit", "impact")) else 0.14, 0.1)
     x = finish(x)
-    # Loudness match, then a peak ceiling (soft-clip anything over it rather than squash it all).
-    target = OLD_LOUD[name] + (HOT if name.startswith(("hit", "impact", "kill", "parry")) else 0.0)
-    x *= 10 ** ((target - short_rms_db(x)) / 20)
-    over = np.max(np.abs(x))
-    if over > 0.97:
-        x = 0.97 * np.tanh(x / 0.97)
+    x *= 10 ** ((target_loudness(name) - short_rms_db(x)) / 20)
+    if np.max(np.abs(x)) > 0.97:
+        x = 0.97 * np.tanh(x / 0.97)   # a soft ceiling rather than squashing it all
     return x.astype(np.float32)
 
 
@@ -616,7 +837,7 @@ def main(argv):
                 sf.write(path, x, SR, subtype="PCM_16")
             else:
                 sf.write(path, x, SR, format="OGG", subtype="VORBIS")
-        print("%-16s %.2fs  peak %.2f  rms %.1f dB" % (name, len(x) / SR, np.max(np.abs(x)), short_rms_db(x)))
+        print("%-18s %.2fs  peak %.2f  rms %.1f dB" % (name, len(x) / SR, np.max(np.abs(x)), short_rms_db(x)))
 
 
 if __name__ == "__main__":

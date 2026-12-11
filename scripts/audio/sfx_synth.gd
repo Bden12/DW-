@@ -15,6 +15,13 @@ const VARIANTS := 5
 
 ## name → length in seconds (the recipe in _render decides the layers).
 const SOUNDS := {
+	# Step 50 (round 2): a swing per melee family, a shot and a blast per gun (baked; the
+	# GDScript fallback is the RECIPE_OF sound they stand in for).
+	"swing_longblade": 0.3, "swing_twinblades": 0.3, "swing_greatblade": 0.5, "swing_spear": 0.2,
+	"swing_rapier": 0.2, "swing_lance": 0.3, "swing_warhammer": 0.5, "swing_mace": 0.4,
+	"swing_flail": 0.5, "swing_gauntlets": 0.2, "swing_talons": 0.25, "swing_breakers": 0.35,
+	"fire_handcannon": 0.5, "fire_rifle": 0.8, "fire_scattergun": 0.8, "fire_launcher": 0.7,
+	"fire_lobber": 0.5, "fire_burner": 0.8, "blast_launcher": 1.2, "blast_lobber": 1.0,
 	# Step 45: a contact sound per weapon family, a layer for what it struck (SfxHits).
 	"hit_longblade": 0.32, "hit_twinblades": 0.24, "hit_greatblade": 0.5, "hit_spear": 0.26,
 	"hit_rapier": 0.24, "hit_lance": 0.4, "hit_warhammer": 0.55, "hit_mace": 0.42, "hit_flail": 0.45,
@@ -108,6 +115,18 @@ static func to_wav(samples: PackedFloat32Array) -> AudioStreamWAV:
 	return w
 
 
+## Baked-only sounds (step 50) fall back to the recipe of the sound they stand in for.
+static func _recipe_of(name: String) -> String:
+	if name.begins_with("swing_"):
+		return "whoosh_heavy" if name in ["swing_greatblade", "swing_warhammer", "swing_mace", "swing_flail",
+				"swing_lance", "swing_breakers"] else "whoosh"
+	if name.begins_with("fire_"):
+		return "blast" if name in ["fire_launcher", "fire_scattergun"] else "hit_shot"
+	if name.begins_with("blast_"):
+		return "blast"
+	return name
+
+
 ## The raw samples (-1..1) of a sound's variant.
 static func render(name: String, variant: int = 0) -> PackedFloat32Array:
 	var n := int(SOUNDS.get(name, 0.2) * RATE)
@@ -116,7 +135,7 @@ static func render(name: String, variant: int = 0) -> PackedFloat32Array:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(name) ^ (variant * 7919 + 17)
 	var j := func(x: float, amount: float = 0.08) -> float: return x * (1.0 + rng.randf_range(-amount, amount))
-	match name:
+	match _recipe_of(name):
 		"hit_slash":
 			_transient(buf, rng, j.call(0.004), 3200.0, 0.9)
 			_noise_band(buf, rng, 0.0, j.call(0.07), 900.0, 3200.0, 0.55)
@@ -558,7 +577,7 @@ static func render(name: String, variant: int = 0) -> PackedFloat32Array:
 				_ring(buf, 0.09 + i * j.call(0.075, 0.12), notes[i] * k, j.call(0.28), 0.2)
 			_noise_band(buf, rng, 0.02, j.call(0.5), 3000.0, 8000.0, 0.1)
 		_:
-			SfxHits.recipe(name, buf, rng)
+			SfxHits.recipe(_recipe_of(name), buf, rng)
 	_normalize(buf, 0.9 if not name.begins_with("step_") else 0.75)
 	_fade_out(buf, 0.01)
 	return buf

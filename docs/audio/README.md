@@ -67,6 +67,37 @@ thin "noise burst plus beep" of a retro sound generator. The forge fixes that:
   bus keeps piles of hits from clipping.
 - Rendered on the page "ShardFall sounds: old vs new" (step 50) for listening side by side.
 
+## 1c. Round 2 research (step 50 listening review: "combos all sound the same, guns don't stand out")
+Sources: game-audio guides and sound-design write-ups (layering, gunshots, fighting-game hits,
+whooshes, footsteps; Capcom's SF seminar; Mortal Kombat 1's audio team; footstep-synthesis papers
+by Turchet et al. after Farnell). What they agree on, and what it meant here:
+- **A hit is several sounds, and the *weapon* owns its swing.** A blade attack is swing + impact
+  + ring; a gunshot is crack/transient + body + mechanics + tail (+ sub). We had one shared
+  `whoosh` for every family and **no firing sound at all** for guns: you heard only the impact, so
+  guns sounded like melee. Fix: a `swing_<family>` per melee family (rapier high and clean,
+  greatblade a deep rush with a low rumble, flail a chain whirr, gauntlets a short leather "fwp",
+  spear and lance a forward thrust, not an arc) and a `fire_<family>` per gun (handcannon: hammer
+  click + snappy boom; rifle: a supersonic N-wave crack, a thin long tail and a bolt cycle;
+  scattergun: a wide bassy boom, dense tail and a pump rack; launcher: a tube "thoomp" and a
+  rocket hiss; lobber: a hollow pop and a fuse fizz; burner: an ignition "fwump" and a roar).
+- **Each weapon class lives in its own band and has a signature layer.** Light weapons sit high
+  (rapier, twinblades, talons, rifle), heavy ones low (greatblade, warhammer, breakers, launcher);
+  blades ring and tear, blunt weapons crunch and thud, piercing weapons "thuk" and pull out,
+  fists slap leather, claws rake, bullets "thwack" (rifle with its crack), pellets patter, blasts
+  boom with debris. Same recipe at different settings is what made them all sound alike.
+- **Escalation through a combo** (fighting games: hit sounds grow with attack strength, and a
+  combo should audibly build, not repeat): each combo step plays its swing and hit a little higher
+  (+3.5 % a step); the finisher drops lower, adds the heavy swing and the sub layer.
+- **The transient lands on the first hitstop frame; the body decays through the freeze.** Our hits
+  already play on the contact frame; the bodies are now long enough to ring through hitstop.
+- **Footsteps are an exciter (the foot) on a resonator (the ground)**, heel and toe as separate
+  events, with shoe, surface and gear layers. Here the "shoe" is the creature (you *are* the
+  creature, GDD 02): soft pads plus claw clicks that only speak on hard ground (stone, wood,
+  metal), grass that swishes rather than crunches, sand that compresses with a trickle after,
+  water that splashes with drips after, mire that squelches and releases with a suck.
+- **Variation:** round-robin variants (we bake 5) plus small pitch/volume jitter (Sfx.play), and
+  one-in-a-few extras (a board creak, a drip) so a walk never machine-guns.
+
 ## 2. The sounds
 | Sound | When | Layers |
 |---|---|---|

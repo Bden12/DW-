@@ -8,7 +8,12 @@ const BAKED := ["step_grass", "step_dirt", "step_stone", "step_wood", "step_sand
 	"hit_gauntlets", "hit_talons", "hit_breakers", "hit_handcannon", "hit_rifle", "hit_scattergun",
 	"hit_launcher", "hit_lobber", "hit_burner", "hit_slash", "hit_blunt", "hit_shot", "hit_pierce",
 	"hit_crush", "hit_force", "impact_flesh", "impact_shell", "impact_spirit", "impact_earth",
-	"impact_heavy", "block", "parry", "crit_ring", "hurt", "kill"]
+	"impact_heavy", "block", "parry", "crit_ring", "hurt", "kill",
+	# Round 2: a swing per melee family, a report and a blast per gun.
+	"swing_longblade", "swing_twinblades", "swing_greatblade", "swing_spear", "swing_rapier",
+	"swing_lance", "swing_warhammer", "swing_mace", "swing_flail", "swing_gauntlets", "swing_talons",
+	"swing_breakers", "fire_handcannon", "fire_rifle", "fire_scattergun", "fire_launcher",
+	"fire_lobber", "fire_burner", "blast_launcher", "blast_lobber"]
 
 
 func test_every_baked_sound_is_a_known_sound_with_all_variants() -> void:
@@ -28,3 +33,14 @@ func test_the_baked_file_wins_and_the_recipe_is_the_fallback() -> void:
 	SfxSynth.use_baked = false
 	check(SfxSynth.stream("step_grass", 1) is AudioStreamWAV, "use_baked off plays the recipe")
 	SfxSynth.use_baked = true
+
+
+func test_every_family_has_its_own_swing_or_report() -> void:
+	for family in SfxHits.FAMILY:
+		var own: String = SfxHits.swing_sound(family, false)
+		var shot: String = SfxHits.fire_sound(family)
+		check(own.begins_with("swing_") or shot.begins_with("fire_"), "%s has its own swing or report" % family)
+	eq(SfxHits.blast_sound("Launcher"), "blast_launcher")
+	eq(SfxHits.blast_sound("Nothing"), "blast", "an unknown family's blast is the shared one")
+	check(SfxHits.combo_pitch(2, false) > SfxHits.combo_pitch(0, false), "a combo climbs")
+	check(SfxHits.combo_pitch(3, true) < 1.0, "the finisher drops")

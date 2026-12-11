@@ -33,6 +33,29 @@ const MATERIAL := {
 }
 
 
+## Step 50 (round 2): each melee family swings with its own sound, each gun fires and bursts
+## with its own (docs/audio/README.md §1c). Unknown families fall back to the shared ones.
+static func swing_sound(family: String, heavy: bool) -> String:
+	var n := "swing_" + family.to_lower()
+	return n if SfxSynth.SOUNDS.has(n) else ("whoosh_heavy" if heavy else "whoosh")
+
+
+static func fire_sound(family: String) -> String:
+	var n := "fire_" + family.to_lower()
+	return n if SfxSynth.SOUNDS.has(n) else ""
+
+
+static func blast_sound(family: String) -> String:
+	var n := "blast_" + family.to_lower()
+	return n if SfxSynth.SOUNDS.has(n) else "blast"
+
+
+## How a combo builds (fighting games: a combo should climb, not repeat): each step a little
+## higher, the finisher lower and heavier.
+static func combo_pitch(step: int, finisher: bool) -> float:
+	return 0.93 if finisher else 1.0 + 0.035 * step
+
+
 ## The sound a weapon family's hit makes (the old per-type names are the fallback).
 static func family_sound(family: String, fallback: String) -> String:
 	return FAMILY.get(family, fallback)

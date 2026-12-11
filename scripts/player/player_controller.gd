@@ -29,6 +29,8 @@ var camera_rig: CameraRig
 var rng := RandomNumberGenerator.new()
 
 var _combo_index: int = 0
+## Pitch of the next blow's hit sound (step 50: a combo climbs, the finisher drops; SfxHits.combo_pitch).
+var _hit_pitch := 1.0
 var _swing_cd: float = 0.0
 var _combo_idle: float = 0.0
 var _hold: float = 0.0
@@ -453,6 +455,7 @@ func attack_once() -> void:
 func swing() -> void:
 	var mult: float = weapon.combo[_combo_index]
 	var finisher := _combo_index == weapon.combo.size() - 1
+	var pitch := SfxHits.combo_pitch(_combo_index, finisher)
 	# Each family has its own moves (MoveSets): which swing this hit is, and how long it takes.
 	var action := MoveSets.combo_action(weapon.family, _combo_index, weapon.combo.size())
 	_combo_index = (_combo_index + 1) % weapon.combo.size()
@@ -462,13 +465,17 @@ func swing() -> void:
 	var length := MoveSets.length(action, _swing_cd)
 	animate(action, length)
 	var heavy := finisher or weapon.type in [Enums.WeaponType.BLUNT, Enums.WeaponType.CRUSH] or weapon.swing_time >= 0.5
-	Sfx.play("whoosh_heavy" if heavy else "whoosh", global_position + Vector3(0, 1, 0), -9.0,
-		0.9 if heavy else 1.0, true)
+	# The family's own swing (step 50), climbing through the combo; a finisher adds the heavy rush.
+	Sfx.play(SfxHits.swing_sound(weapon.family, heavy), global_position + Vector3(0, 1, 0), -9.0, pitch, true)
+	if finisher:
+		Sfx.play("whoosh_heavy", global_position + Vector3(0, 1, 0), -14.0, 0.85, true)
 	var serial := _swing_serial
 	if not await _until_contact(action, length) or serial != _swing_serial:
 		return   # gone, or a jolt cut the swing short
 	_show_arc(weapon.reach, weapon.color, 0.55 if finisher else 0.35)
+	_hit_pitch = pitch
 	var any_hit := _melee_hits(mult, weapon.reach, weapon.arc_degrees)
+	_hit_pitch = 1.0
 	_prime_melee(mult)
 	if finisher and _relic_is(RelicDef.Effect.ECHO_FINISHER):
 		_echo(mult * relic.power)
@@ -652,6 +659,7 @@ func weapon_strike(enemy: Combatant, mult: float, can_block: bool = true) -> Dic
 	# What the victim hears (Combatant._hit_sound): blades cut, blunt weapons thud, shots pop.
 	result["sfx"] = hit_sound(weapon)
 	result["heavy"] = mult >= 1.5   # a charged blow or a finisher: a sub-thump under it
+	result["sfx_pitch"] = _hit_pitch
 	enemy.receive(result, self)
 	if not result.blocked and enemy is Enemy and rng.randf() < stun_chance_on(enemy as Enemy, mult):
 		(enemy as Enemy).stun(weapon.stun_time)
@@ -732,6 +740,10 @@ func shoot(mult: float = 1.0, force_pierce: bool = false) -> void:
 		radius *= 1.25                                # a charged shell bursts wider too
 	var aim := _aim_direction()
 	var from := global_position + Vector3(0, 0.9, 0) + aim * 0.6
+	# The gun's own report (step 50): until now a shot was silent until it landed.
+	var report := SfxHits.fire_sound(weapon.family)
+	if report != "":
+		Sfx.play(report, from, -6.0, 0.92 if mult > 1.0 else 1.0, true)
 	var dist := weapon.reach
 	if weapon.lob:
 		dist = clampf(_aim_distance(aim), 3.0, weapon.reach)
@@ -755,7 +767,8 @@ func _blast(at: Vector3, radius: float, mult: float) -> void:
 	if not is_inside_tree():
 		return
 	_show_ring_at(at, radius, weapon.color)
-	Sfx.play("blast", at + Vector3(0, 0.5, 0), -4.0 if radius > 1.5 else -9.0, 1.0 if radius > 1.5 else 1.4)
+	Sfx.play(SfxHits.blast_sound(weapon.family), at + Vector3(0, 0.5, 0), -4.0 if radius > 1.5 else -9.0,
+		1.0 if radius > 1.5 else 1.25)
 	_killed = false
 	var any := false
 	for e in get_tree().get_nodes_in_group("enemies"):
@@ -815,7 +828,8 @@ func charge_attack() -> void:
 	var action: String = moves().charge
 	var length := MoveSets.charge_length(action)
 	animate(action, length)
-	Sfx.play("whoosh_heavy", global_position + Vector3(0, 1, 0), -7.0, 0.85, true)
+	Sfx.play(SfxHits.swing_sound(weapon.family, true), global_position + Vector3(0, 1, 0), -7.0, 0.85, true)
+	Sfx.play("whoosh_heavy", global_position + Vector3(0, 1, 0), -12.0, 0.8, true)
 	var serial := _swing_serial
 	if not await _until_contact(action, length) or serial != _swing_serial:
 		return

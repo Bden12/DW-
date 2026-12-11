@@ -12,6 +12,13 @@ Two places make sounds (docs/audio/README.md §1b):
   build a listening page (old vs new, sequences in context: a walk, a combo) for the user.
   Loudness is matched per sound to `OLD_LOUD`; keep a new sound near its neighbours' levels.
 - **GDScript recipes** for everything else, and as the fallback.
+- **Weapons own their sounds** (round 2, README §1c): `swing_<family>` (player `swing()` and the
+  charged blow), `fire_<family>` (player `shoot()`), `blast_<family>` (player `_blast()`),
+  `hit_<family>`, all looked up in `SfxHits` (`swing_sound`, `fire_sound`, `blast_sound`). A
+  combo climbs (`SfxHits.combo_pitch`, carried to the victim as `result.sfx_pitch`). A new weapon
+  family gets all of these in the forge, plus a `_recipe_of` fallback in `SfxSynth`.
+- Footsteps are a creature's (you *are* the creature): pads, claws on hard ground, the surface's
+  afterlife (drips, creaks, the mire's suck). Never boots.
 
 Design and research: `docs/audio/README.md` (§4 Adding a sound). Code: `scripts/audio/sfx_synth.gd` (recipes) and `scripts/audio/sfx.gd` (playback).
 
@@ -42,6 +49,8 @@ Design and research: `docs/audio/README.md` (§4 Adding a sound). Code: `scripts
 - Baked sounds: `tests/unit/test_step50.gd` (every name has 5 variants, the file wins, the recipe
   is the fallback). Lesson: you can't hear; check energy below 150 Hz / above 6 kHz with numpy to
   catch a sound drowned in its own thump (the first longblade was 83 % sub), then let the user judge.
+  `/tmp/.../distinct.py`-style check: per family, octave-band balance + 90 % energy time, mean
+  distance between families (round 2: 2.88 old → 3.65 new) to catch "they all sound the same".
 - `tests/unit/test_step19.gd` checks every sound renders, fades out, doesn't clip and that the variants differ. Run `tools/sh/check.sh`.
 - The bot run counts `Sfx.played`, so a sound that never fires in play shows up.
 - Listen: `$GODOT --headless --path . --script res://tools/export_sfx.gd -- /tmp/sfx all` writes every sound and variant as WAVs (without an out dir it writes variant 0 into `docs/audio/`). Send it to the user; you can't judge audio yourself, so say so and ask.
