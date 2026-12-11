@@ -33,6 +33,7 @@ static func ensure(player_id: int) -> void:
 	_button(player_id, "menu", JOY_BUTTON_START, dev)
 	_button(player_id, "map", JOY_BUTTON_DPAD_LEFT, dev)
 	_axis(player_id, "block", JOY_AXIS_TRIGGER_LEFT, 1.0, dev)
+	_axis(player_id, "block", JOY_AXIS_TRIGGER_RIGHT, 1.0, dev)
 	if player_id == 0:
 		_keys(0, "left", [KEY_A, KEY_LEFT])
 		_keys(0, "right", [KEY_D, KEY_RIGHT])
@@ -60,6 +61,23 @@ static func ensure(player_id: int) -> void:
 		var rb := InputEventMouseButton.new()
 		rb.button_index = MOUSE_BUTTON_RIGHT
 		InputMap.action_add_event(action(0, "block"), rb)
+
+
+## True when pad `device` is a PlayStation pad (DualSense, DualShock): Godot's SDL mapping already
+## gives it the same button indices as an Xbox pad (Cross = A, Circle = B, Square = X, Triangle = Y,
+## Create/Share = Back, Options = Start), so only the labels shown to the player differ.
+static func is_playstation(device: int = 0) -> bool:
+	var n := Input.get_joy_name(device).to_lower()
+	return n.contains("ps5") or n.contains("ps4") or n.contains("ps3") or n.contains("dualsense") \
+		or n.contains("dualshock") or n.contains("playstation") or n.contains("sony")
+
+
+## Face-button and trigger names for the pad in use: {"A": "Cross", ...} on PlayStation pads.
+static func pad_name(button: String, device: int = 0) -> String:
+	if not is_playstation(device):
+		return button
+	return {"A": "Cross", "B": "Circle", "X": "Square", "Y": "Triangle", "Start": "Options",
+		"Select": "Create", "LB": "L1", "RB": "R1", "R2": "R2"}.get(button, button)
 
 
 static func move_vector(player_id: int) -> Vector2:
