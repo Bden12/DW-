@@ -112,10 +112,10 @@ static func may_start(name: String, playing: Array, last_time: float, now: float
 
 
 ## A random variant that isn't the one just played (`roll` is any random int).
-static func next_variant(last: int, roll: int) -> int:
+static func next_variant(last: int, roll: int, count: int = SfxSynth.VARIANTS) -> int:
 	if last < 0:
-		return roll % SfxSynth.VARIANTS
-	return (last + 1 + roll % (SfxSynth.VARIANTS - 1)) % SfxSynth.VARIANTS
+		return roll % count
+	return (last + 1 + roll % (count - 1)) % count
 
 
 ## Which voice to use: a free one, else the lowest-priority, oldest one (if it isn't more
@@ -199,7 +199,7 @@ func _play(name: String, at: Vector3, volume_db: float, pitch: float, own: bool)
 		return false
 	var p := _voices[v]
 	p.stop()
-	var variant := next_variant(_last_variant.get(name, -1), _rng.randi())
+	var variant := next_variant(_last_variant.get(name, -1), _rng.randi(), SfxSynth.variants_of(name))
 	_last_variant[name] = variant
 	p.stream = SfxSynth.stream(name, variant)
 	p.global_position = at
@@ -218,7 +218,7 @@ func _play_ui(name: String, volume_db: float) -> bool:
 		return false
 	var p := _ui_voices[_ui_next]
 	_ui_next = (_ui_next + 1) % _ui_voices.size()
-	var variant := next_variant(_last_variant.get(name, -1), _rng.randi())
+	var variant := next_variant(_last_variant.get(name, -1), _rng.randi(), SfxSynth.variants_of(name))
 	_last_variant[name] = variant
 	p.stream = SfxSynth.stream(name, variant)
 	p.volume_db = volume_db + _rng.randf_range(-1.0, 1.0)

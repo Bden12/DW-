@@ -15,10 +15,14 @@ Two places make sounds (docs/audio/README.md §1b):
 - **Weapons own their sounds** (round 2, README §1c): `swing_<family>` (player `swing()` and the
   charged blow), `fire_<family>` (player `shoot()`), `blast_<family>` (player `_blast()`),
   `hit_<family>`, all looked up in `SfxHits` (`swing_sound`, `fire_sound`, `blast_sound`). A
-  combo climbs (`SfxHits.combo_pitch`, carried to the victim as `result.sfx_pitch`). A new weapon
+  combo climbs a semitone a hit (`SfxHits.combo_pitch`, carried to the victim as `result.sfx_pitch`). A new weapon
   family gets all of these in the forge, plus a `_recipe_of` fallback in `SfxSynth`.
 - Footsteps are a creature's (you *are* the creature): pads, claws on hard ground, the surface's
-  afterlife (drips, creaks, the mire's suck). Never boots.
+  afterlife (drips, creaks, the mire's suck). Never boots. Footsteps bake `STEP_VARIANTS` (12),
+  and each one must *start* differently (landing style, attack, paw gap, tilt), not only end
+  differently: the user hears the first few ms of every step (round 3, README §1d).
+- Style target: the Zelda games' approach (natural textured foley, clean readable hits, musical
+  rewards), never their actual sounds.
 
 Design and research: `docs/audio/README.md` (§4 Adding a sound). Code: `scripts/audio/sfx_synth.gd` (recipes) and `scripts/audio/sfx.gd` (playback).
 

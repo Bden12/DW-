@@ -12,6 +12,9 @@ extends RefCounted
 
 const RATE := 22050
 const VARIANTS := 5
+## Footsteps play every second or so: they get more variants (round 3, baked only; a recipe
+## renders any variant from its seed), so no two steps in a row start the same.
+const STEP_VARIANTS := 12
 
 ## name → length in seconds (the recipe in _render decides the layers).
 const SOUNDS := {
@@ -73,6 +76,10 @@ const BAKED_DIR := "res://assets/audio/sfx/"
 static var use_baked := true
 
 
+static func variants_of(name: String) -> int:
+	return STEP_VARIANTS if name.begins_with("step_") else VARIANTS
+
+
 static func baked_path(name: String, variant: int) -> String:
 	return "%s%s_%d.ogg" % [BAKED_DIR, name, variant]
 
@@ -98,7 +105,7 @@ static func stream(name: String, variant: int = 0) -> AudioStream:
 ## Builds every variant of every sound up front (a few hundred ms), so the first hit doesn't hitch.
 static func prewarm() -> void:
 	for n in SOUNDS:
-		for v in VARIANTS:
+		for v in variants_of(n):
 			stream(n, v)
 
 

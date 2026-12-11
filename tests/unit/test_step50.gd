@@ -19,7 +19,7 @@ const BAKED := ["step_grass", "step_dirt", "step_stone", "step_wood", "step_sand
 func test_every_baked_sound_is_a_known_sound_with_all_variants() -> void:
 	for name in BAKED:
 		check(SfxSynth.SOUNDS.has(name), "%s is in SfxSynth.SOUNDS" % name)
-		for v in SfxSynth.VARIANTS:
+		for v in SfxSynth.variants_of(name):
 			check(ResourceLoader.exists(SfxSynth.baked_path(name, v)), "%s_%d.ogg is baked" % [name, v])
 
 

@@ -50,10 +50,10 @@ static func blast_sound(family: String) -> String:
 	return n if SfxSynth.SOUNDS.has(n) else "blast"
 
 
-## How a combo builds (fighting games: a combo should climb, not repeat): each step a little
-## higher, the finisher lower and heavier.
+## How a combo builds (fighting games: a combo should climb, not repeat). Round 3: a musical
+## ladder, a semitone a step, and the finisher a whole tone below where it started.
 static func combo_pitch(step: int, finisher: bool) -> float:
-	return 0.93 if finisher else 1.0 + 0.035 * step
+	return pow(2.0, (-2.0 if finisher else float(step)) / 12.0)
 
 
 ## The sound a weapon family's hit makes (the old per-type names are the fallback).

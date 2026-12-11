@@ -98,6 +98,27 @@ by Turchet et al. after Farnell). What they agree on, and what it meant here:
 - **Variation:** round-robin variants (we bake 5) plus small pitch/volume jitter (Sfx.play), and
   one-in-a-few extras (a board creak, a drip) so a walk never machine-guns.
 
+## 1d. Round 3 (listening review: steps start alike, water/metal/rifle/parry/hurt weak; "like Zelda")
+- **Zelda's approach** (Nintendo's sound team on BotW/TotK; their words via interviews): footsteps
+  are recorded foley, central to the feel of the world, and change with speed, surface, gear and
+  stealth; they prefer textured, "unrefined" natural sounds to abstract ones; hits on flesh and on
+  bone sound different; rewards (an item, a solved puzzle) are musical. We follow the approach,
+  never any of their sounds: hits cleaner and less wet (less saturation, a "thwap" flesh layer),
+  a musical combo ladder (a semitone a step, the finisher a whole tone under), the parry a tuned
+  two-note "ting", the kill's shards with a soft puff.
+- **No two steps start the same.** Each step chooses how it lands (a soft roll in, claws first,
+  flat, or a scuff into it), how hard, the gap between paws (and sometimes a third settling), a
+  brighter or duller tilt, a fur/scale brush; footsteps get 12 variants (`STEP_VARIANTS`). The
+  attack's spread across variants went from ±1 ms to ±3-6 ms, its brightness spread 2-4x.
+- **Water** was a hiss. Now wading: a cavity "bloop" as the paw breaks the surface, a spray of
+  droplets, a slosh, then the paw lifting with water pouring off and a few drips plinking back.
+- **Metal** rang like a beep (fixed partials). Now a grating: a hollow "dunk", a short plate
+  rattle with fresh random partials each step, dry claw ticks, now and then a loose panel.
+- **Rifle** was a thin crack. Now the crack sits on a solid mid "pow" (250-1500 Hz), one clear
+  slap back and a chunky two-part bolt with its spring; its hit has more body.
+- **Hurt** now carries your creature's own short "hff!" (a formant-filtered voice) over the
+  body blow, so getting hit never sounds like hitting.
+
 ## 2. The sounds
 | Sound | When | Layers |
 |---|---|---|

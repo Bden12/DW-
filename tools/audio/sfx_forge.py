@@ -301,6 +301,19 @@ def tail(rng, n, tau=0.12, f=500):
 
 # ---------------------------------------------------------------- shared layers (round 2)
 
+def grunt(rng, n, f0=330.0, length=0.13):
+    """A small creature's 'hff!': a buzzy voice falling in pitch through two vowel formants."""
+    m = int(length * SR); t = tt(m)
+    f = f0 * (1 - 0.4 * t / length)
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    voice = sum(np.sin(k * ph) / k for k in range(1, int(4000 / f0)))
+    voice = voice * env(m, 0.008, length * 0.45) + 0.3 * pink(rng, m) * env(m, 0.004, 0.03)
+    o = norm(peak(voice, 600 * rng.uniform(0.9, 1.1), 5) + 0.7 * peak(voice, 1150 * rng.uniform(0.9, 1.1), 6)
+             + 0.3 * peak(voice, 2600, 8))
+    out = np.zeros(n); out[:m] = o
+    return out
+
+
 def jit(rng):
     return lambda x, a=0.07: x * (1 + rng.uniform(-a, a))
 
@@ -361,76 +374,140 @@ def claws(rng, n, f_lo, f_hi, count, spread=0.012, dec=(0.0006, 0.0016)):
     return norm(o)
 
 
-# ---------------------------------------------------------------- footsteps (creatures)
-# You are the creature (GDD 02): no boots. Each step is a padded foot (and its partner a moment
-# later), claws that only speak on hard ground, and the surface's own texture and afterlife.
+# ---------------------------------------------------------------- footsteps (creatures), round 3
+# You are the creature (GDD 02): no boots. Round 3 (README §1d): no two steps start the same.
+# Each step picks how its foot lands (a soft roll, claws first, flat, or a scuff into it), how
+# hard, how far apart the paws come down (and sometimes a third settling), a tilt of its
+# colour, a body-foley brush of fur or scales, and the surface's afterlife. 12 variants a surface.
 
-def _contact(rng, surface, n, amp):
+STEP_VARIANTS = 12
+
+
+def _pad(rng, n, weight, f, attack):
+    x = norm(thump(n, f, f * 0.5, 0.02 * weight, 0.008, 1.2) + 0.5 * noise_burst(rng, n, 25, 700, 0.014, 0.002, src=pink(rng, n)))
+    return x * np.clip(tt(n) / max(attack, 1e-4), 0, 1)
+
+
+def _wade(rng, n, amp):
+    """A paw breaking shallow water: a cavity 'bloop', a spray of droplets, a slosh."""
     j = jit(rng)
     o = np.zeros(n)
-    if surface == "grass":
-        add(o, pad(rng, n, 1.0, j(140)), gain=0.55)
-        # Blades brushing the leg: a soft swish, not a crunch.
-        add(o, sweep_band(rng, n, j(5200), j(2600), 1.4, env(n, j(0.012), j(0.045))), gain=0.6)
-        add(o, particles(rng, n, 0.004, 0.03, int(j(7, .3)), 1500, 4500, 0.0004, 0.001), gain=0.12)
-    elif surface == "dirt":
-        add(o, pad(rng, n, 1.1, j(130)), gain=0.8)
-        add(o, particles(rng, n, 0.002, j(0.03), int(j(14, .3)), 1000, 5000, 0.0004, 0.0014, front=1.3), gain=0.35)
-        add(o, noise_burst(rng, n, 25, 1600, j(0.018), 0.002, src=pink(rng, n)), gain=0.35)
-    elif surface == "stone":
-        add(o, pad(rng, n, 0.8, j(170)), gain=0.55)
-        add(o, noise_burst(rng, n, 500, 2200, 0.005), gain=0.25)             # the pad's dull tap
-        add(o, claws(rng, n, 3000, 6500, int(rng.integers(2, 4))), j(0.003), 0.55)
-        add(o, particles(rng, n, 0.006, 0.03, 4, 3000, 8000, 0.0003, 0.0007), gain=0.12)
-    elif surface == "wood":
-        add(o, pad(rng, n, 0.9, j(150)), gain=0.5)
-        add(o, modal(rng, n, j(150, 0.08), [1.0, 2.24, 3.7, 5.3], [0.05, 0.03, 0.02, 0.012],
-                     [1.0, 0.5, 0.3, 0.15], beat=0.004), gain=0.6)               # the hollow board
-        add(o, claws(rng, n, 2000, 4200, int(rng.integers(2, 4)), dec=(0.0008, 0.002)), j(0.003), 0.4)
-    elif surface == "sand":
-        # Sand compresses: a dense, swelling "shff", then a little trickles off.
-        add(o, particles(rng, n, 0.0, j(0.08), int(j(110, .2)), 1500, 7000, 0.0002, 0.0006, front=0.8, amp_spread=0.9), gain=0.55)
-        add(o, noise_burst(rng, n, 25, 3000, j(0.04), j(0.014), src=pink(rng, n)), gain=0.45)
-        add(o, pad(rng, n, 0.8, j(120)), gain=0.35)
-    elif surface == "water":
-        add(o, noise_burst(rng, n, 700, 8000, j(0.05), 0.004), gain=0.6)
-        add(o, noise_burst(rng, n, 25, 600, j(0.09), 0.01, src=pink(rng, n)), gain=0.5)   # slosh
-        add(o, bubbles(rng, n, 0.01, j(0.12), int(j(9, .3)), 450, 2600), gain=0.5)
-        add(o, pad(rng, n, 0.8, 120), gain=0.25)
-    elif surface == "metal":
-        add(o, thump(n, j(220), j(120), 0.02, gain=0.55))                      # the deck's hollow thud
-        add(o, claws(rng, n, 3500, 7500, int(rng.integers(2, 4)), dec=(0.002, 0.005)), j(0.003), 0.45)
-        add(o, modal(rng, n, j(430, 0.05), [1.0, 1.59, 2.14, 2.65, 3.16, 3.9],
-                     [0.07, 0.06, 0.05, 0.04, 0.03, 0.02], [1, .8, .6, .5, .4, .3], beat=0.006), gain=0.25)
-    elif surface == "mire":
-        add(o, sweep_band(rng, n, j(1000), j(240), 2.5, env(n, 0.006, j(0.07)), src=pink(rng, n)), gain=0.8)
-        add(o, bubbles(rng, n, 0.02, 0.14, int(j(5, .4)), 160, 600), gain=0.4)
-        add(o, pad(rng, n, 1.2, 100), gain=0.4)
+    m = int(0.12 * SR); t = tt(m); f0 = j(330, .2)
+    bloop = np.sin(2 * np.pi * np.cumsum(f0 * (1 + 0.9 * t / 0.05)) / SR) * env(m, 0.002, j(0.025))
+    add(o, bloop, 0.0, 0.55)
+    add(o, particles(rng, n, 0.002, j(0.07), int(j(45, .3)), 1500, 7500, 0.0003, 0.0011, front=1.5, amp_spread=0.9), 0.0, 0.45)
+    add(o, noise_burst(rng, n, 2500, 12000, j(0.02), 0.002), 0.0, 0.12)
+    add(o, noise_burst(rng, n, 25, 520, j(0.12), j(0.015), src=pink(rng, n)), 0.0, 0.45)
+    add(o, bubbles(rng, n, 0.02, 0.15, int(j(6, .4)), 600, 2000), 0.0, 0.28)
     return o * amp
 
 
-def footstep(rng, surface):
-    n = int(0.5 * SR)
+def _deck(rng, n, amp, attack):
+    """The camp's alloy grating: a dull hollow 'dunk', a short rattle of the plate (fresh partials
+    every step, so it never beeps), dry claw ticks."""
+    j = jit(rng)
     o = np.zeros(n)
-    add(o, _contact(rng, surface, n, 1.0))
-    add(o, _contact(rng, surface, n, rng.uniform(0.35, 0.6)), at=rng.uniform(0.04, 0.075))
+    add(o, thump(n, j(170), j(105), j(0.025), gain=0.6) * np.clip(tt(n) / attack, 0, 1))
+    add(o, hollow(rng, n, j(380, .1), 4.0, 0.04), 0.0, 0.45)
+    k = 10
+    ratios = np.sort(rng.uniform(1.0, 7.0, k)); taus = rng.uniform(0.008, 0.035, k); gains = rng.uniform(0.2, 1.0, k) / ratios ** 0.5
+    add(o, modal(rng, n, j(600, .15), ratios, taus, gains), 0.0, 0.22)
+    add(o, claws(rng, n, 3500, 7000, int(rng.integers(2, 4)), dec=(0.0004, 0.001)), j(0.003), 0.35)
+    return o * amp
+
+
+def _contact(rng, surface, n, amp, attack=0.001, claw_off=0.003):
+    """One paw: `attack` is how softly it rolls in; claws land claw_off later (negative: first)."""
+    j = jit(rng)
+    o = np.zeros(n)
+    ca = 0.0 if claw_off < 0 else claw_off     # when the claws land
+    pd = -claw_off if claw_off < 0 else 0.0    # when the pad lands
+    if surface == "grass":
+        add(o, _pad(rng, n, 1.0, j(140, .15), attack), pd, 0.5)
+        add(o, sweep_band(rng, n, j(5200), j(2600), 1.4, env(n, j(0.012) + attack, j(0.045))), 0.0, 0.6)
+        add(o, particles(rng, n, 0.004, 0.03, int(j(7, .3)), 1500, 4500, 0.0004, 0.001), 0.0, 0.12)
+    elif surface == "dirt":
+        add(o, _pad(rng, n, 1.1, j(130, .15), attack), pd, 0.75)
+        add(o, particles(rng, n, 0.002, j(0.03), int(j(14, .3)), 1000, 5000, 0.0004, 0.0014, front=1.3), 0.0, 0.35)
+        add(o, noise_burst(rng, n, 25, j(1600, .2), j(0.018), 0.002 + attack, src=pink(rng, n)), 0.0, 0.35)
+    elif surface == "stone":
+        add(o, _pad(rng, n, 0.8, j(170, .15), attack), pd, 0.55)
+        add(o, noise_burst(rng, n, 500, 2200, 0.005, attack), pd, 0.22)
+        add(o, claws(rng, n, 3000, 6500, int(rng.integers(1, 4))), ca, j(0.55, .3))
+        add(o, particles(rng, n, 0.006, 0.03, int(rng.integers(2, 7)), 3000, 8000, 0.0003, 0.0007), 0.0, 0.12)
+    elif surface == "wood":
+        add(o, _pad(rng, n, 0.9, j(150, .15), attack), pd, 0.5)
+        add(o, modal(rng, n, j(150, 0.1), [1.0, 2.24, 3.7, 5.3], [0.05, 0.03, 0.02, 0.012],
+                     [1.0, 0.5, 0.3, 0.15], beat=0.004), pd, 0.55)
+        add(o, claws(rng, n, 2000, 4200, int(rng.integers(1, 4)), dec=(0.0008, 0.002)), ca, j(0.4, .3))
+    elif surface == "sand":
+        add(o, particles(rng, n, 0.0, j(0.08), int(j(110, .2)), 1500, 7000, 0.0002, 0.0006, front=0.8, amp_spread=0.9), 0.0, 0.55)
+        add(o, noise_burst(rng, n, 25, 3000, j(0.04), j(0.014) + attack, src=pink(rng, n)), 0.0, 0.45)
+        add(o, _pad(rng, n, 0.8, j(120), attack), pd, 0.3)
+    elif surface == "water":
+        add(o, _wade(rng, n, 1.0))
+        add(o, _pad(rng, n, 0.8, 120, attack), pd, 0.15)
+    elif surface == "metal":
+        add(o, _deck(rng, n, 1.0, attack))
+    elif surface == "mire":
+        add(o, sweep_band(rng, n, j(1000), j(240), 2.5, env(n, 0.006 + attack, j(0.07)), src=pink(rng, n)), 0.0, 0.8)
+        add(o, bubbles(rng, n, 0.02, 0.14, int(j(5, .4)), 160, 600), 0.0, 0.4)
+        add(o, _pad(rng, n, 1.2, 100, attack), pd, 0.4)
+    return o * amp
+
+
+HARD = ("stone", "wood", "metal")
+
+
+def footstep(rng, surface):
+    n = int(0.7 * SR)
+    o = np.zeros(n)
+    style = rng.choice(["roll", "claws", "flat", "scuff"], p=[0.35, 0.25, 0.25, 0.15])
+    if style == "claws" and surface not in HARD:
+        style = "roll"
+    attack = {"roll": rng.uniform(0.003, 0.009), "claws": 0.0008, "flat": 0.0006, "scuff": 0.002}[style]
+    claw_off = -rng.uniform(0.004, 0.012) if style == "claws" else rng.uniform(0.001, 0.008)
+    t0 = 0.0
+    if style == "scuff":   # the paw slides a little before it plants
+        bright = {"metal": 3500, "stone": 3000, "wood": 2200}.get(surface, 1800)
+        add(o, noise_burst(rng, n, bright * 0.5, bright * 2.5, rng.uniform(0.012, 0.022), rng.uniform(0.006, 0.012)), 0.0, 0.18)
+        t0 = rng.uniform(0.015, 0.03)
+    hard = rng.uniform(0.75, 1.0)
+    add(o, _contact(rng, surface, n, hard, attack, claw_off), t0)
+    gap = rng.uniform(0.03, 0.09)
+    add(o, _contact(rng, surface, n, hard * rng.uniform(0.3, 0.65), rng.uniform(0.001, 0.008), rng.uniform(-0.006, 0.008)), t0 + gap)
+    if rng.random() < 0.3:   # a third paw settling
+        add(o, _contact(rng, surface, n, hard * rng.uniform(0.12, 0.28), 0.004, 0.004), t0 + gap + rng.uniform(0.03, 0.07))
+    # Body foley: fur or scales brushing as the weight shifts.
+    add(o, sweep_band(rng, n, rng.uniform(1500, 2500), rng.uniform(3500, 5500), 1.2, bell(n, 0.12, 1.5) * (tt(n) < 0.15)), 0.0, rng.uniform(0.05, 0.12))
+    add(o, thump(n, rng.uniform(85, 110), 55, 0.025, gain=0.12 * hard), t0)
     # Afterlife: what the ground does once the foot has gone.
     if surface == "water":
-        for _ in range(int(rng.integers(1, 4))):                                # drips
-            add(o, bubbles(rng, n, 0, 0.001, 1, 900, 2400), rng.uniform(0.16, 0.36), rng.uniform(0.15, 0.3))
-    elif surface == "mire":                                                    # the suck as it lets go
+        pull = t0 + rng.uniform(0.17, 0.27)                                     # the paw lifts, water pours off
+        add(o, noise_burst(rng, n, 400, 2000, rng.uniform(0.06, 0.1), 0.025), pull, 0.22)
+        add(o, bubbles(rng, n, 0.0, 0.1, int(rng.integers(3, 7)), 300, 900), pull, 0.22)
+        for _ in range(int(rng.integers(1, 4))):                                # drips plink back
+            m = int(0.06 * SR); tm = tt(m); f = rng.uniform(1200, 3000)
+            pl = np.sin(2 * np.pi * np.cumsum(f * (1 + 0.6 * tm / 0.03)) / SR) * env(m, 0.001, rng.uniform(0.008, 0.016))
+            add(o, pl, pull + rng.uniform(0.08, 0.3), rng.uniform(0.1, 0.22))
+    elif surface == "mire":
         m = int(0.05 * SR); t = tt(m)
         pop = np.sin(2 * np.pi * np.cumsum(220 + 500 * t / t[-1]) / SR) * np.exp(-t / 0.012)
-        add(o, pop + 0.4 * lp(white(rng, m), 1500) * np.exp(-t / 0.01), rng.uniform(0.13, 0.2), 0.45)
-    elif surface == "sand":                                                    # a trickle
-        add(o, particles(rng, n, 0.0, 0.18, 18, 2500, 8000, 0.0002, 0.0005, front=1.0), rng.uniform(0.09, 0.13), 0.12)
-    elif surface == "wood" and rng.random() < 0.4:                               # a board creaks
+        add(o, pop + 0.4 * lp(white(rng, m), 1500) * np.exp(-t / 0.01), t0 + rng.uniform(0.13, 0.2), 0.45)
+    elif surface == "sand":
+        add(o, particles(rng, n, 0.0, 0.18, 18, 2500, 8000, 0.0002, 0.0005, front=1.0), t0 + rng.uniform(0.09, 0.13), 0.12)
+    elif surface == "wood" and rng.random() < 0.35:
         m = int(0.16 * SR)
         cr = svf(white(rng, m) * (0.6 + 0.4 * np.sign(np.sin(2 * np.pi * rng.uniform(28, 45) * tt(m)))),
                  np.linspace(rng.uniform(500, 700), rng.uniform(800, 1100), m), 14.0) * bell(m, 0.4, 1.5)
-        add(o, norm(cr), rng.uniform(0.03, 0.07), 0.18)
-    elif surface == "grass" and rng.random() < 0.5:                              # the blades spring back
-        add(o, sweep_band(rng, n, 2500, 4500, 1.4, env(n, 0.02, 0.04)), rng.uniform(0.09, 0.14), 0.18)
+        add(o, norm(cr), t0 + rng.uniform(0.03, 0.07), 0.18)
+    elif surface == "grass" and rng.random() < 0.5:
+        add(o, sweep_band(rng, n, 2500, 4500, 1.4, env(n, 0.02, 0.04)), t0 + rng.uniform(0.09, 0.14), 0.18)
+    elif surface == "metal" and rng.random() < 0.35:                            # a loose panel rattles
+        for i in range(int(rng.integers(2, 4))):
+            add(o, clack(rng, n, rng.uniform(700, 1100), 0.006), t0 + 0.03 + i * rng.uniform(0.02, 0.03), 0.15 / (i + 1))
+    # Tilt the step's colour a little brighter or duller.
+    o = o + rng.uniform(-0.35, 0.35) * hp(o, 2500, 1)
     return sat(norm(o), 1.15)
 
 
@@ -516,16 +593,19 @@ def fire(rng, family):
         add(o, noise_burst(rng, n, 25, 1400, j(0.06), 0.002, src=pink(rng, n)), t0, 0.6)
         o = echo(o, [(j(0.11), 0.22), (j(0.2), 0.1)], 2000)
     elif family == "rifle":
-        # High-velocity: the shock crack, a tight muzzle body, a long thin tail off the hills,
-        # then the bolt cycling.
-        add(o, nwave(n, 0.0004), 0.0, 1.0)
-        add(o, noise_burst(rng, n, 1500, 9000, 0.008), 0.001, 0.6)
-        add(o, thump(n, j(260), j(110), 0.035, 0.008, 3.0), 0.002, 0.8)
-        add(o, noise_burst(rng, n, 500, 3000, j(0.2), 0.01), 0.004, 0.22)
-        o = echo(o, [(j(0.17), 0.25), (j(0.31), 0.13), (j(0.5), 0.06)], 3500)
-        b = j(0.42)
-        add(o, clack(rng, n, j(1800), 0.01), b, 0.3)
-        add(o, clack(rng, n, j(2300), 0.008), b + j(0.07), 0.35)
+        # Round 3: the crack alone was thin. Now a crack over a solid mid "pow" (the weight is in
+        # 250-1500 Hz, not the sub), one clear slap back, and a chunky two-part bolt with a spring.
+        add(o, nwave(n, 0.0004), 0.0, 0.8)
+        add(o, crack(rng, n, 1200, 9000, 0.006, 2.5), 0.0, 0.7)
+        add(o, thump(n, j(240), j(75), j(0.07), 0.01, 3.0), 0.001, 1.0)
+        add(o, noise_burst(rng, n, 250, 1500, j(0.035), 0.001), 0.001, 0.6)
+        add(o, noise_burst(rng, n, 400, 2500, j(0.25), 0.01), 0.004, 0.15)
+        o = echo(o, [(j(0.14), 0.2), (j(0.3), 0.08)], 3000)
+        b = j(0.38)
+        add(o, noise_burst(rng, n, 900, 3500, 0.012, 0.002), b, 0.12)
+        add(o, clack(rng, n, j(1300), 0.012), b + 0.005, 0.4)                    # bolt back
+        add(o, sweep_band(rng, n, 3000, 5200, 8.0, env(n, 0.002, 0.015)), b + 0.03, 0.06)   # the spring
+        add(o, clack(rng, n, j(1700), 0.01), b + j(0.09), 0.5)                   # and home
     elif family == "scattergun":
         # Wide and bassy: a big boom, a dense hiss of the charge, a long low tail, the pump racking.
         add(o, crack(rng, n, 600, 5000, 0.012, 3.5), 0.0, 0.9)
@@ -677,7 +757,7 @@ def hit(rng, name):
         add(o, nwave(n, 0.0003), 0.0, 0.8)                                                            # the round's crack
         add(o, noise_burst(rng, n, 1500, 7000, 0.006, 0.0003), 0.001, 0.8)                            # a sharp, high thwack
         add(o, sweep_band(rng, n, j(7500), j(3000), 3.0, env(n, 0.001, 0.02)), 0.0, 0.3)              # zip
-        add(o, thump(n, j(330), j(160), 0.03, gain=0.5))
+        add(o, thump(n, j(300), j(130), j(0.045), 0.008, 2.5), 0.0, 0.8)                              # round 3: more body
     elif k == "hit_scattergun":
         for _ in range(int(j(11, .2))):                                                               # pellets pattering in
             add(o, noise_burst(rng, n, 800, 5000, 0.003, 0.0002), rng.uniform(0, 0.035), rng.uniform(0.25, 0.6))
@@ -699,8 +779,10 @@ def hit(rng, name):
         add(o, thump(n, j(140), j(60), 0.06, gain=0.5))
     # ---- the second, quieter layer: what was struck
     elif k == "impact_flesh":
-        add(o, tear(rng, n, j(1100), j(320), j(0.05), 1.8), 0.0, 0.9)
-        add(o, thump(n, j(150), j(75), 0.05, gain=0.6))
+        # Round 3 (Zelda-like, README §1d): a clean, solid "thwap" with only a touch of wet.
+        add(o, noise_burst(rng, n, 300, 1600, j(0.015), 0.0005), 0.0, 0.8)
+        add(o, thump(n, j(170), j(85), 0.045, 0.008, 1.8), 0.0, 0.7)
+        add(o, tear(rng, n, j(1100), j(400), j(0.03), 1.8), 0.0, 0.3)
     elif k == "impact_shell":
         add(o, click(rng, n, 3000, 0.0008, 0.7))
         add(o, modal(rng, n, j(640), [1.0, 1.73, 2.45, 3.6], [0.03, 0.022, 0.015, 0.01], [1, .7, .45, .3], beat=0.01), 0.0, 0.7)
@@ -726,11 +808,16 @@ def hit(rng, name):
                      [1, .8, .6, .45, .3, .2], beat=0.008), 0.0, 0.45)
         add(o, sweep_band(rng, n, j(3500), j(1500), 3.0, env(n, 0.002, 0.05)), 0.005, 0.25)              # scrape off the guard
     elif k == "parry":
-        add(o, crack(rng, n, 2000, 10000, 0.008, 3.0), 0.0, 0.9)
-        add(o, modal(rng, n, j(1180, .03), [1.0, 2.0, 2.41, 2.99, 3.93, 5.2, 6.7],
-                     [0.7, 0.5, 0.4, 0.33, 0.22, 0.13, 0.09], [1, .45, .6, .3, .25, .15, .1], beat=0.0025), 0.0, 0.55)
-        add(o, shing(rng, n, j(3600), 0.18), 0.0, 0.3)
-        add(o, thump(n, 240, 110, 0.05, gain=0.6))
+        # Round 3 (Zelda-like clarity, README §1d): the old bell's clashing partials sounded harsh.
+        # Now a clean strike, a tuned, nearly harmonic "ting" (E6) and a second, a fifth above,
+        # a breath later: a reward you can hear, with a slow airy swell as the moment opens up.
+        add(o, crack(rng, n, 2500, 11000, 0.006, 2.5), 0.0, 0.8)
+        add(o, modal(rng, n, 1318.5 * j(1, .008), [1.0, 2.0, 3.01, 4.17, 5.4], [0.9, 0.5, 0.3, 0.18, 0.1],
+                     [1, .35, .2, .1, .05], beat=0.0012), 0.0, 0.6)
+        add(o, modal(rng, n, 1975.5 * j(1, .008), [1.0, 2.0, 3.01], [0.6, 0.3, 0.15], [1, .3, .12], beat=0.0012), j(0.05, .1), 0.32)
+        add(o, particles(rng, n, 0.02, 0.25, 12, 4000, 10000, 0.01, 0.03, front=0.8, amp_spread=0.6), 0.0, 0.2)
+        add(o, sweep_band(rng, n, 1500, 5000, 1.5, env(n, 0.05, 0.2)), 0.0, 0.15)
+        add(o, thump(n, 260, 140, 0.04, gain=0.5))
     elif k == "crit_ring":
         # A reward on top of the hit: a bright tink and a sparkle that climbs.
         add(o, modal(rng, n, j(1760, .03), [1.0, 2.0, 2.76, 3.0, 4.2], [0.35, 0.22, 0.15, 0.12, 0.07], [1, .5, .35, .25, .15], beat=0.002), 0.0, 0.6)
@@ -740,16 +827,19 @@ def hit(rng, name):
         add(o, particles(rng, n, 0.02, 0.18, 14, 4000, 11000, 0.01, 0.03, front=0.7, amp_spread=0.6), 0.0, 0.3)
         add(o, click(rng, n, 5000, 0.0006, 0.4))
     elif k == "hurt":
-        # You got hit: duller and closer than your own blows, a body blow you feel.
-        add(o, thump(n, j(150), j(55), j(0.12), 0.015, 2.5), 0.0, 1.0)
-        add(o, noise_burst(rng, n, 150, 1100, j(0.05)), 0.0, 0.55)
-        add(o, crack(rng, n, 500, 2000, 0.012, 2.0), 0.0, 0.4)
+        # You got hit. Round 3 (README §1d): a body blow you feel, a sharp sting on top, and your
+        # creature's own short "hff!" (a voice, formant-filtered), so it never reads as your blow.
+        add(o, thump(n, j(140), j(55), j(0.1), 0.015, 2.0), 0.0, 1.0)
+        add(o, crack(rng, n, 1500, 6000, 0.006, 2.0), 0.0, 0.4)
+        add(o, noise_burst(rng, n, 150, 1100, j(0.04)), 0.0, 0.35)
+        add(o, grunt(rng, n, j(330, .1)), j(0.012, .3), 0.55)
     elif k == "kill":
         # The creature breaks apart into shards: a deep drop, a crack, glass falling away.
         add(o, thump(n, j(110), j(38), 0.3, 0.025, 2.5), 0.0, 1.0)
         add(o, crack(rng, n, 1000, 7000, 0.012, 2.5), 0.0, 0.6)
         add(o, particles(rng, n, 0.01, 0.5, 45, 2000, 9000, 0.012, 0.07, front=1.8, amp_spread=0.85), 0.0, 0.5)
         add(o, sweep_band(rng, n, 2500, 500, 1.5, env(n, 0.02, 0.2), src=pink(rng, n)), 0.0, 0.3)
+        add(o, noise_burst(rng, n, 25, 1200, 0.12, 0.01, src=pink(rng, n)), 0.02, 0.35)   # a soft puff as it goes
     else:
         raise KeyError(name)
     return o
@@ -806,7 +896,7 @@ def render(name, variant):
         x = room(rng, sat(norm(blast(rng, name[6:])), 1.5), 0.25, 0.15)
     else:
         x = hit(rng, name)
-        x = sat(norm(x), 1.3)
+        x = sat(norm(x), 1.15)   # round 3: cleaner (was 1.3)
         x = room(rng, x, 0.09 if name.startswith(("hit", "impact")) else 0.14, 0.1)
     x = finish(x)
     x *= 10 ** ((target_loudness(name) - short_rms_db(x)) / 20)
@@ -830,7 +920,7 @@ def main(argv):
     names = names or SOUNDS
     os.makedirs(out, exist_ok=True)
     for name in names:
-        for v in range(VARIANTS):
+        for v in range(STEP_VARIANTS if name.startswith("step_") else VARIANTS):
             x = render(name, v)
             path = os.path.join(out, "%s_%d.%s" % (name, v, "wav" if wav else "ogg"))
             if wav:
