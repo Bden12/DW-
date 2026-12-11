@@ -44,7 +44,7 @@ var _t := 0.0
 var _hero_pos := Vector3.ZERO
 var _next_flourish := 9.0
 var _music_task := -1
-var _music_stream: AudioStreamWAV
+var _music_stream: AudioStream
 var _leaving := false
 
 
@@ -257,6 +257,14 @@ func _start_music() -> void:
 	music.bus = &"Music"
 	music.volume_db = -40.0
 	add_child(music)
+	if ResourceLoader.exists(MusicPlayer.CAMP):
+		# The camp's track is the title music too; the synthesised TitleTheme is the fallback.
+		var track = load(MusicPlayer.CAMP)
+		if track is AudioStreamOggVorbis:
+			track.loop = true
+		_music_stream = track
+		_play_music()
+		return
 	_music_task = WorkerThreadPool.add_task(func(): _music_stream = TitleTheme.stream())
 
 
