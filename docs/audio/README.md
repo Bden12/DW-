@@ -175,7 +175,10 @@ and a tiny "tsing".
 needed work. Round 4 made the tick the zap in miniature (a click and a tiny falling zing): the user
 judged round 3's tick better and the cycle about the same, so round 3's tick ships. It is at -20 dB
 in game; revisit it only if it stands out in play. Final: geyser and spore from round 1, the shock
-panel from round 3.
+panel from round 3. On Hard (`HARD_DEAD_MULT` 0.8) a geyser's period is 2.76 s, so the 2.1 s
+burst's rain-back overlaps the next rumble by ~0.35 s (harmless); the 1.36 s shock hum still ends
+inside the shorter 1.6 s dead time. `SfxSynth.SOUNDS` lengths only size the fallback recipe: the
+voice pool plays a baked file to its end.
 
 Sources: [Farnell, *Designing Sound*, practicals (fire, electricity)](https://mitp-content-server.mit.edu/books/content/sectbyfn/books_pres_0/8375/designing_sound.zip/practical16.html),
 [transformer hum at twice line frequency](https://www.hubbell.com/acmeelectric/en/faq-examples),
