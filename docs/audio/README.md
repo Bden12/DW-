@@ -145,6 +145,20 @@ What the research said, and what we did with it:
   the cloud as a soft airy swell, and spore dust settling.
 - Variants start differently: which layer leads (a spit, a double tick, a big gloop, a second spurt).
 
+**Round 2 (verdicts: geyser and spore passed; all four shock sounds "both need work").** Round 1's
+shock buzz was a smooth synthesised tone with noise clicks laid over it: a buzzer, not an arc. In a
+real arc the buzz *is* the sparks (a Jacob's ladder's sharp intermittent buzzing, its pitch falling
+as the arc stretches); Farnell's arc patch syncs chirp-impulse crackles to the hum and switches them
+with a random gate (noise, big gain, clipper, lowpass). So the shock sounds are now built from one
+`spark` (a pressure pulse for body, a chirp sweeping down in ~2 ms, a tick, the panel's metal ringing)
+and an `arc_train` of them, one per cycle with jittered period: `shock_zap` is a snap, then that
+train at ~110-140 Hz drooping in pitch under an `rgate`, crackles riding it, stuttering out;
+`shock_crackle` is sparks speeding up (~7 -> ~120 a second) until they fuse into the buzz as the zap
+lands; `shock_hum` is the train powering down (pitch drooping, thinning out: "off, safe");
+`shock_tick` is a clean spark with a hint of ring. Sources: [Farnell's arc practical](https://mitp-content-server.mit.edu/books/content/sectbyfn/books_pres_0/8375/designing_sound.zip/practical16.html),
+[a Jacob's ladder that drops in pitch as the arc lengthens](https://hackaday.com/2015/03/05/11000-volt-jacobs-ladder-sounds-like-a-lightsaber),
+[PhISEM (Cook)](https://www.cs.princeton.edu/~prc/ChucKU/PerryCookPhysicalModelingGameSoundCon2014.pdf).
+
 Sources: [Farnell, *Designing Sound*, practicals (fire, electricity)](https://mitp-content-server.mit.edu/books/content/sectbyfn/books_pres_0/8375/designing_sound.zip/practical16.html),
 [transformer hum at twice line frequency](https://www.hubbell.com/acmeelectric/en/faq-examples),
 [audible noise: whine, hum and buzz](https://applied-ee.github.io/ee-notebook/docs/fundamentals/magnetics-in-practice/audible-noise),

@@ -858,34 +858,10 @@ def sputter(rng, n, rate, floor=0.25, depth=1.0):
     return floor + (1 - floor) * np.clip(w * (1 + depth) - depth * 0.5, 0, 1)
 
 
-def snap(rng, n, bright=5000.0, fizz=0.02, gain=1.0):
-    """One spark jumping a gap: a hard tick, then a hair of sizzle."""
-    m = min(n, int((fizz * 6 + 0.01) * SR))
-    o = np.zeros(n)
-    o[:m] = 0.9 * click(rng, m, bright, 0.0004) + 0.5 * noise_burst(rng, m, bright * 0.5, min(bright * 2.2, 20000), fizz, 0.0003)
-    return gain * o
 
 
-def buzz(n, f, harm=10, asym=0.35):
-    """A mains-like buzz: a harmonic-rich tone whose even harmonics come from an asymmetric clip."""
-    ph = 2 * np.pi * np.cumsum(np.broadcast_to(f, (n,))) / SR
-    x = sum(np.sin(k * ph) / k ** 1.2 for k in range(1, harm + 1))
-    x = np.tanh(2.0 * (x + asym)) - np.tanh(2.0 * asym)
-    return norm(x)
 
 
-def spark_train(rng, n, length, count, curve, bright=(2500, 7000), gain=1.0):
-    """Sparks coming thicker and brighter toward the end (curve < 1 bunches them late)."""
-    o = np.zeros(n)
-    for _ in range(count):
-        u = rng.random() ** curve
-        s = int(u * length * SR)
-        if s >= n:
-            continue
-        b = bright[0] + (bright[1] - bright[0]) * u
-        sp = snap(rng, n - s, b * rng.uniform(0.8, 1.2), rng.uniform(0.004, 0.012) * (0.5 + u))
-        o[s:] += (0.25 + 0.75 * u) * rng.uniform(0.5, 1.0) * sp
-    return gain * norm(o)
 
 
 def droplets(rng, n, start, length, count, gain=1.0):
@@ -895,69 +871,119 @@ def droplets(rng, n, start, length, count, gain=1.0):
     return gain * norm(o)
 
 
+PANEL_MODES = (1250.0, 2870.0, 4300.0)   # the shock panel's metal: every spark rings it a little
+
+
+def spark(rng, n, bright=5000.0, size=1.0):
+    """One spark: a shock-wave tick and a chirp impulse sweeping down from `bright` in ~2 ms
+    (Farnell's arc crackles), with a hint of the panel ringing."""
+    m = min(n, int(0.03 * SR)); tm = tt(m)
+    d = 0.0016 * size
+    f = bright * 0.3 + bright * 0.7 * np.exp(-tm / (d * 0.6))
+    ch = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-tm / d)
+    tick = hp(white(rng, m), bright * 0.6, 2) * np.exp(-tm / 0.0003)
+    w = max(8, int(0.0012 * size * SR))   # the pressure pulse itself: carries the body (~300-800 Hz)
+    pulse = np.zeros(m); pulse[:w] = np.sin(np.linspace(0, 2 * np.pi, w)) * np.hanning(w)
+    x = norm(ch + 0.6 * tick + 1.6 * pulse)
+    ringk = sum(peak(x, fm * rng.uniform(0.97, 1.03), 30) for fm in PANEL_MODES)
+    o = np.zeros(n); o[:m] = x + 0.5 * norm(ringk)
+    return o
+
+
+def arc_train(rng, n, f, jitter, gate, bright=(2500, 6000)):
+    """An arc's buzz built from its sparks: one tiny spark per cycle of `f` (array or Hz), the
+    period jittered, each spark's size set by `gate` (array) - so the buzz is gritty and alive,
+    never a clean tone. Its pitch is the spark rate (a Jacob's ladder drops as the arc stretches)."""
+    f = np.broadcast_to(np.asarray(f, dtype=float), (n,))
+    gate = np.broadcast_to(np.asarray(gate, dtype=float), (n,))
+    o = np.zeros(n)
+    k = int(0.03 * SR)
+    bank = [spark(rng, k, rng.uniform(*bright), rng.uniform(0.6, 1.4)) for _ in range(24)]
+    s = int(rng.uniform(0, 1 / f[0]) * SR)
+    while s < n:
+        a = gate[s] * rng.uniform(0.5, 1.0)
+        if a > 0.02:
+            add(o, bank[rng.integers(len(bank))] * (1 if rng.random() < 0.5 else -1), s / SR, a)
+        s += max(1, int(SR / f[s] * (1 + jitter * rng.uniform(-1, 1))))
+    # the arc's hot air column: body under the sparks, so the buzz has weight in 200-1000 Hz
+    body = norm(peak(o, rng.uniform(330, 450), 1.4)) + 0.6 * norm(peak(o, rng.uniform(750, 950), 2.0))
+    return norm(norm(o) + 0.8 * sat(body, 1.5))
+
+
+def rgate(rng, n, rate, floor=0.0):
+    """Farnell's random gate: noise, a big gain, a clipper, a lowpass - on/off sputters."""
+    w = lp(np.clip(white(rng, n + 2400) * 4.0, -1, 1), rate, 2)[2400:]
+    w = np.clip(0.5 + 1.6 * w / (np.std(w) * 3 + 1e-9), 0, 1)
+    return floor + (1 - floor) * w
+
+
 def hazard(rng, name):
     j = jit(rng)
     lead = rng.integers(3)
     if name == "shock_hum":
-        # The panel gone dead: power settling. A buzzing tone at "twice the line" (~100-120 Hz,
-        # even harmonics from magnetostriction), sagging in pitch as it winds down, its weight
-        # carried by a 300-700 Hz resonance so it reads on small speakers.
-        n = int(SR * j(1.8, 0.05)); t = tt(n)
-        f0 = rng.choice([96.0, 104.0, 110.0, 117.0, 124.0])
-        f = f0 * (1 - 0.06 * (1 - np.exp(-t / 0.6))) * (1 + 0.004 * np.sin(2 * np.pi * j(4.5, 0.3) * t))
-        b = buzz(n, f, 12, j(0.35, 0.3))
-        body = norm(peak(b, j(450, 0.25), 2.5) + 0.6 * bp(b, 160, 1400) + 0.35 * b)
-        e = env(n, [0.02, 0.09, 0.16][lead], j(0.55, 0.15), j(0.15, 0.5)) * sputter(rng, n, 6.0, 0.75, 0.2)
-        o = body * e
-        if lead == 0:   # a last spit of the discharge leads into the hum
-            o += 0.35 * snap(rng, n, j(4000, 0.2), 0.01)
+        # Round 2: the panel powering down, safe. The arc's spark train droops in pitch and
+        # thins out (a "power-down" reads as off), soft and dark, its sparks fewer and further apart.
+        n = int(SR * j(1.5, 0.06)); t = tt(n)
+        f0 = j(118, 0.06)
+        f = f0 * (0.72 + 0.28 * np.exp(-t / j(0.35, 0.2)))
+        g = sputter(rng, n, 5.0, 0.6, 0.3) * env(n, [0.004, 0.03, 0.08][lead], j(0.45, 0.15))
+        tr = lp(arc_train(rng, n, f, 0.08, g, (2000, 4000)), 3000)
+        tone = np.sin(2 * np.pi * np.cumsum(f) / SR) * env(n, 0.03, 0.5)
+        o = norm(tr) + 0.12 * tone
         if rng.random() < 0.6:   # afterlife: one tiny late tick as it cools
-            add(o, snap(rng, int(0.06 * SR), j(6000, 0.2), 0.004), rng.uniform(0.7, 1.3), 0.15)
+            add(o, 0.25 * spark(rng, int(0.05 * SR), j(4000, 0.2)), rng.uniform(0.6, 1.1))
         return o
     if name == "shock_crackle":
-        # The warning (0.8 s, then it goes live): charging. Sparks come thicker and brighter,
-        # a whine climbs (a capacitor filling), the buzz under it rises. Never fades before the zap.
-        L = j(0.82, 0.03); n = int(SR * (L + 0.08)); t = tt(n)
-        sparks = spark_train(rng, n, L, int(j(30, 0.2)), j(0.5, 0.2))
-        rise = np.clip(t / L, 0, 1)
-        wf = j(380, 0.1) * (j(3.2, 0.1)) ** rise
-        whine = norm(bp(buzz(n, wf, 6, 0.1), 300, 5000)) * rise ** 1.6
-        hum = norm(peak(buzz(n, j(95, 0.05) * (1 + 0.6 * rise), 10), 600, 2.0)) * (0.2 + 0.8 * rise) ** 1.5
-        o = 0.9 * sparks + 0.35 * whine + 0.45 * hum
+        # Round 2, the warning (0.8 s): single sparks coming faster and faster until they fuse
+        # into the arc's buzz just as the zap lands - you hear the gap closing.
+        D = j(0.82, 0.03); n = int(SR * (D + 0.06)); t = tt(n)
+        u = np.clip(t / D, 0, 1)
+        f = j(7.0, 0.2) * (j(17.0, 0.15)) ** (u ** j(1.3, 0.15))   # ~7 -> ~120 sparks a second
+        g = (0.35 + 0.65 * u ** 1.2) * sputter(rng, n, 18.0, 0.55, 0.4)
+        o = arc_train(rng, n, f, 0.35, g, (2500, 7000))
         if lead == 0:     # opens on a single loud spark
-            o += 0.6 * snap(rng, n, j(5000, 0.2), 0.008)
+            add(o, 0.9 * spark(rng, int(0.06 * SR), j(6000, 0.2)), 0.0)
         elif lead == 1:   # a double tick
-            o += 0.4 * snap(rng, n, 3500, 0.006); add(o, snap(rng, n, 6000, 0.005), j(0.045, 0.3), 0.35)
-        o *= np.clip((L + 0.06 - t) / 0.03, 0, 1) ** 0.5   # hands over to the zap
+            add(o, 0.6 * spark(rng, int(0.06 * SR), 4500), 0.0); add(o, 0.6 * spark(rng, int(0.06 * SR), 7000), j(0.04, 0.3))
+        else:             # creeps in: a breath of fizz before the first spark
+            o = np.roll(o, int(j(0.025, 0.4) * SR))
+            add(o, 0.3 * noise_burst(rng, int(0.05 * SR), 2500, 8000, 0.015, j(0.012, 0.4)), 0.0)
+        o *= np.clip((D + 0.05 - t) / 0.03, 0, 1) ** 0.5   # hands over to the zap
         return o
     if name == "shock_zap":
-        # Going live (1.6 s): an arc strikes - a hard crack with a mid "pow" for weight - then a
-        # sustained discharge that sputters (a harmonic buzz and a 2-8 kHz sizzle under one
-        # flickering envelope), stray snaps, and a spit as it dies.
+        # Round 2, going live (1.6 s): the arc strikes - a shock-wave snap and a bright spark with a
+        # mid "pow" - then the arc itself: a spark train at ~110-140 Hz whose pitch drops as it
+        # stretches, switched by a random gate (it sputters, catches, sputters), big crackles
+        # riding its peaks, and it stutters out instead of fading.
         n = int(SR * j(1.6, 0.04)); t = tt(n)
-        fl = sputter(rng, n, j(14, 0.3), 0.3, 0.6)
-        life = np.clip(t / 0.02, 0, 1) * np.where(t < n / SR - 0.45, 1.0, np.exp(-(t - (n / SR - 0.45)) / 0.14))
-        bz = buzz(n, j(118, 0.06) * (1 + 0.02 * np.sin(2 * np.pi * 7 * t)), 14, 0.4)
-        arc = norm(peak(bz, j(700, 0.2), 1.8) + 0.5 * bp(bz, 150, 3000)) * fl * life
-        sizz = norm(bp(white(rng, n), 2200, 8500)) * (fl ** 2) * life
-        strike = norm(crack(rng, n, 1500, 8000, 0.012, 2.5) + 0.8 * thump(n, j(320, 0.1), 110, 0.06, 0.01, 2.0)
-                      + 0.6 * hollow(rng, n, j(650, 0.15), 6, 0.05))
-        o = 0.85 * arc + 0.75 * sizz + 0.4 * spark_train(rng, n, n / SR - 0.2, int(j(14, 0.3)), 1.0, (3000, 8000))
-        o = 0.9 * o + 1.0 * strike if lead != 2 else 0.9 * o + 0.8 * strike
+        end = n / SR
+        f = j(138, 0.06) * (0.78 + 0.22 * np.exp(-t / j(0.4, 0.2))) * (1 + 0.03 * sputter(rng, n, 3.0, 0, 0))
+        gate = rgate(rng, n, j(30, 0.2), 0.25) * np.clip(t / 0.01, 0, 1)
+        gate *= np.where(t < end - 0.4, 1.0, np.clip((end - t) / 0.4, 0, 1) ** 0.5)
+        gate *= np.where(t < end - 0.4, 1.0, rgate(rng, n, 9.0, 0.0))   # stutters out
+        tr = arc_train(rng, n, f, 0.12, gate, (2000, 6500))
+        big = np.zeros(n)   # crackles that jump across the arc
+        for k in range(int(j(16, 0.3))):
+            at = rng.uniform(0.05, end - 0.15)
+            add(big, spark(rng, int(0.08 * SR), rng.uniform(3000, 8000)), at, rng.uniform(0.4, 1.0) * gate[int(at * SR)])
+        strike = norm(nwave(n, 0.0006) * env(n, 0, 0.004) + 0.9 * spark(rng, n, j(7000, 0.15), 1.4)
+                      + 0.7 * thump(n, j(300, 0.1), 110, 0.05, 0.01, 2.0))
+        o = 0.9 * norm(tr) + 0.45 * big + 0.9 * strike
         if lead == 1:     # a second strike a hair later
-            add(o, 0.7 * crack(rng, n, 2000, 9000, 0.008), j(0.022, 0.3))
-        elif lead == 2:   # a ratcheting double-crack opening
-            add(o, 0.8 * crack(rng, n, 1200, 6000, 0.01), j(0.012, 0.3))
-        add(o, 0.5 * snap(rng, int(0.1 * SR), 4500, 0.012), n / SR - j(0.25, 0.3))   # the spit as it dies
+            add(o, 0.7 * spark(rng, n, j(5000, 0.2), 1.2), j(0.025, 0.3))
+        elif lead == 2:   # a ratcheting double snap
+            add(o, 0.6 * nwave(n, 0.0005) * env(n, 0, 0.003), j(0.012, 0.3))
         return o
     if name == "shock_tick":
-        # An idle spark: harmless. One to three micro snaps in 30 ms and a breath of fizz.
-        n = int(SR * 0.16)
+        # Round 2, an idle spark: one to three clean "tik"s, each with a hint of the panel's ring.
+        n = int(SR * 0.14)
         o = np.zeros(n)
+        if rng.random() < 0.5:   # sometimes a hair of fizz leads in, so the ticks don't all start alike
+            add(o, 0.25 * noise_burst(rng, int(0.02 * SR), 3000, 9000, 0.004, rng.uniform(0.002, 0.006)), 0.0)
         for k in range(1 + rng.integers(3)):
-            add(o, lp(snap(rng, n, rng.uniform(2200, 5000), rng.uniform(0.003, 0.012), rng.uniform(0.4, 1.0)), 7000),
-                0.0 if k == 0 else rng.uniform(0.006, 0.03))
-        return o
+            add(o, spark(rng, n, rng.uniform(2500, 6000), rng.uniform(0.6, 1.0)) * rng.uniform(0.5, 1.0),
+                rng.uniform(0.0, 0.006) if k == 0 else rng.uniform(0.008, 0.035))
+        return lp(o, 7500)
     if name == "geyser_rumble":
         # The vent about to blow (1.0 s, then the burst): the pool swelling. Big low bubbles
         # (Minnaert, 120-450 Hz) coming faster, a rumble rising under them, steam starting to hiss.
