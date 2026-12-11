@@ -974,15 +974,19 @@ def hazard(rng, name):
             o *= np.where(t < 0.12, np.where((t % 0.06) < 0.035, 1.0, 0.25), 1.0)
         return o
     if name == "shock_tick":
-        # Round 3, an idle spark: one crisp crackle cluster and a tiny high "tsing", in either order.
-        n = int(SR * 0.12)
-        c = crackles(rng, n, 0.0, 0.001, 1, bright=rng.uniform(2000, 3500))
-        ts = np.zeros(n)
-        add(ts, np.sin(2 * np.pi * rng.uniform(3200, 5200) * tt(n)) * env(n, 0.001, rng.uniform(0.01, 0.025)),
-            rng.uniform(0.0, 0.012) if lead else 0.0)
-        if lead == 0:
-            c = np.roll(c, int(rng.uniform(0.004, 0.01) * SR))
-        return c + 0.3 * ts
+        # Round 4, an idle spark: the approved zap in miniature - one crisp click and a tiny falling
+        # zing (no pure sine "beep"). Variants: zing high or low, click before or on it, a rare double.
+        n = int(SR * 0.1)
+        f_hi = rng.uniform(1800, 3200)
+        z = zing(rng, n, f_hi, f_hi * rng.uniform(0.3, 0.45), rng.uniform(0.006, 0.014), rng.uniform(0.012, 0.025),
+                 rng.uniform(150, 260), rng.uniform(1.0, 2.0))
+        m = int(0.004 * SR)
+        c = np.zeros(n); c[:m] = hp(white(rng, m), rng.uniform(2500, 4000), 2) * np.exp(-tt(m) / rng.uniform(0.0003, 0.0007))
+        o = norm(c) * rng.uniform(0.5, 0.9)
+        add(o, 0.6 * z, [0.0, 0.003, 0.007][lead])
+        if rng.random() < 0.25:   # now and then it jumps twice
+            add(o, 0.4 * z, rng.uniform(0.03, 0.05))
+        return lp(o, 8000)
     if name == "geyser_rumble":
         # The vent about to blow (1.0 s, then the burst): the pool swelling. Big low bubbles
         # (Minnaert, 120-450 Hz) coming faster, a rumble rising under them, steam starting to hiss.
