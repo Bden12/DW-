@@ -92,6 +92,7 @@ func _ready() -> void:
 	mode = progress.mode if progress.mode_unlocked(progress.mode) else Enums.Mode.NORMAL
 	_build_camp()
 	add_child(camp)
+	_start_music()
 	player = PlayerController.new()
 	player.relics = SliceContent.relics()
 	player.setup(progress, SliceContent.form(progress.form_id))
@@ -176,6 +177,18 @@ func spawn_test_enemy(kind: String, v: int) -> Enemy:
 	return e
 
 
+## Camp music: skipped headless (bot runs and tests have no audio device).
+var music: MusicPlayer
+
+
+func _start_music() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	music = MusicPlayer.new()
+	add_child(music)
+	music.play(MusicPlayer.CAMP, 4.0)
+
+
 # --- Camp ------------------------------------------------------------------------------------
 
 func _build_camp() -> void:
@@ -216,6 +229,8 @@ func travel_to_region(p: PlayerController, id: StringName, at: StringName = &"po
 		menu.close()
 	if camp.is_inside_tree():
 		remove_child(camp)
+	if music:
+		music.stop()
 	_clear_loose()
 	region = id
 	zone = "field"
@@ -247,6 +262,8 @@ func go_to_hub(p: PlayerController) -> void:
 	zone = "camp"
 	if not camp.is_inside_tree():
 		add_child(camp)
+	if music:
+		music.play(MusicPlayer.CAMP)
 	hud.minimap.rects = FrontierCamp.map_rects()
 	_frame_map()
 	hud.boss = null

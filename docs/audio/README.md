@@ -144,3 +144,15 @@ rendered on a worker thread in about 1.5 s and faded in on the `Music` bus.
 2. Play it from the moment it belongs to (an animation event, not a timer).
 3. A new floor material: a `step_<surface>` sound, and return it from the area's `surface_at`.
 4. `tests/unit/test_step19.gd` checks every sound renders, fades out and doesn't clip.
+
+
+## Music tracks (the one exception to "no sample files")
+Sound effects stay synthesised. Music may also be a streamed track in `assets/music/`, played by
+`MusicPlayer` (loops, fades, Music bus and the Options volume). Each track's source and licence is
+listed here.
+
+| File | Where | Source and licence |
+|---|---|---|
+| `camp_the_last_chapter.ogg` | Frontier Camp (fades out on leaving, back in on return) | "The Last Chapter", instrumental, made by the project owner with Treblo; Treblo states no royalties and no usage restrictions on songs you make, free tier included. Converted from the MP3 to OGG Vorbis (q5). |
+
+Headless runs (tests, bots) skip music.
