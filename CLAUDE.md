@@ -79,6 +79,13 @@ action RPG without using its IP. The design doc is `docs/gdd/` (start at `docs/g
   signal (rarity pips, signed deltas); gear rows built with `GameMenus.gear_entry` (icon, rarity,
   comparison with what you wear). Check with `tools/sh/render.sh screenshot_camp <camp|hurt|bag|weapons|shop>`.
 
+## Advisor (Opus) use
+- The default model is Sonnet 5.5; Opus is the `advisor`. **Call it only for big or tough decisions**: a new
+  system or architecture, a design choice that is hard to undo, a bug that has resisted two real attempts,
+  or a risky change to saves, balance or the boss/dungeon rules. Do **not** call it for routine steps:
+  edits, renders, test runs, docs, small fixes, commits, or checking work that passed its checks.
+- When you do call it, make it once per decision, with the question already settled down to the choice.
+
 ## Saving the user's usage
 - **Start every task with the `lean-session` skill**: read the task skill's Anchors table instead of
   exploring code or old commits, look at renders through `tools/sh/peek.py`, run checks through
