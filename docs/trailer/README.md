@@ -19,6 +19,8 @@ Sound: the game's own effects, under a bed made of the title theme (`TitleTheme`
 synthesised drums that build towards the boss. Nothing is sampled.
 
 ## Remaking it
+The `trailer` skill (`.claude/skills/trailer/SKILL.md`) has the full procedure, the anchors and
+the features added since this cut that aren't filmed yet.
 ```
 tools/sh/trailer.sh                       # every shot (~15 min), then the cut → docs/trailer/shardfall_trailer.mp4
 tools/sh/trailer.sh out.mp4 boss:7        # re-record one shot (name:seconds), then re-cut with the rest

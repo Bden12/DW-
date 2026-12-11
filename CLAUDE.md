@@ -107,9 +107,9 @@ action RPG without using its IP. The design doc is `docs/gdd/` (start at `docs/g
 ## Skills and scripts
 Step-by-step procedures live in `.claude/skills/` (use them): `setup`, `creature-model`,
 `creature-animation`, `enemy-kind`, `weapon-family`, `dungeon`, `field-area`, `sfx`,
-`benchmark`, `verify-and-ship`, `lean-session`, `test-scope` (which check or bot run a change needs), `session-sync` (what other sessions have in flight). Their helper scripts are in `tools/sh/`: `setup.sh` (Godot 4.3, Vulkan, xvfb,
+`benchmark`, `trailer`, `verify-and-ship`, `lean-session`, `test-scope` (which check or bot run a change needs), `session-sync` (what other sessions have in flight). Their helper scripts are in `tools/sh/`: `setup.sh` (Godot 4.3, Vulkan, xvfb,
 bpy; `~/.local/shardfall`), `env.sh` (source it: `$GODOT`, `$BPY`), `check.sh [--smoke|--full]`,
-`render.sh <tool> [args]` (Vulkan under xvfb), `branches.sh [--overlap]` (what other sessions have in flight), `peek.py` (a small crop of a render to look at), `bench.sh` / `bench_compare.py` (performance), `import.sh`, `rebuild_models.sh`, `glb_tris.py`,
+`render.sh <tool> [args]` (Vulkan under xvfb), `branches.sh [--overlap]` (what other sessions have in flight), `peek.py` (a small crop of a render to look at), `bench.sh` / `bench_compare.py` (performance), `trailer.sh` (the gameplay trailer), `import.sh`, `rebuild_models.sh`, `glb_tris.py`,
 `shrink_pngs.py`. When a process changes or teaches a lesson, update its skill.
 
 ## Checks
