@@ -188,6 +188,32 @@ Sources: [Farnell, *Designing Sound*, practicals (fire, electricity)](https://mi
 [Chadwick & James, animating fire with sound](https://www.cs.cornell.edu/projects/Sound/fire/),
 [disruptive audio (warnings that irritate)](https://uxdesign.cc/disruptive-audio-when-sound-works-against-the-game-design-goals-e134a9b2a117).
 
+## 1f. The Spire Leviathan (step 52, the sfx-rework loop)
+Round 1 of `lev_roar`, `lev_breach`, `lev_crash`, `crystal_shatter`, `water_jet`, `flask_smash` and
+`burrow_rumble` (`leviathan()` in `tools/audio/sfx_forge.py`). The old recipes were 87-99 % below 150 Hz
+(roar, crash, burrow) or all above 1 kHz (crystal); the new ones keep weight in 150-1500 Hz too.
+What the research said (search results only; most design blogs refuse automated fetches):
+- **Creature roars** are several real vocal layers, pitched and processed so no single source shows;
+  a wet character comes from gargle and underwater-voice layers, and a repeated identical roar breaks
+  immersion. So `lev_roar` is a rough voice (harmonics, an unsteady pitch, a sub-harmonic growl) through
+  big low vowel formants, with a ~30 Hz water gargle, bubbles, breath, and a growl that rattles out; the
+  first 100 ms differs per variant (indrawn hiss, a bark, a slow swell).
+- **Big water entry** is an impact, a low bubble "body" (large trapped bubbles are loud and low) and
+  spray, and the tail (water rushing back and bubbling) is what says the water was deep. `lev_breach` is a
+  thoom and hollow pop, a sheet of spray whose lowpass falls, bubbles and a rain of droplets.
+  `lev_crash` is the dry opposite: crack, thud with a mid "pow", flagstones ringing, skittering rubble.
+- **Glass** is a crack, a denser shatter body, then a tinkle of shards as separate quiet layers.
+  `crystal_shatter` adds a chime of the crystal itself and puts the shards on a pentatonic ladder so they
+  never clash (the rewards-are-musical rule); `flask_smash` is lower, wetter and shorter (liquid, bloops).
+- `water_jet` is a hiss whose band narrows and drops as pressure falls, with turbulence and drips after;
+  `burrow_rumble` is a growing groan with gravel and stone knocks.
+Sources: [creature vocal layering](https://violetrecording.com/how-to-design-a-creature-sound/),
+[wet creature vocals](https://boombox-post.squarespace.com/blog/2021/11/9/lunch-and-learn-creature-vocals-concept-and-design),
+[monster roar design](https://www.teamjunkfish.com/post/audio-blog-01-monster-roar-sound-design),
+[bubbles in big splashes (NASA)](https://svs.gsfc.nasa.gov/20052),
+[glass shatter layers](https://pixflow.net/blog/?p=90147).
+Status: awaiting the user's verdicts on the listening page; not baked or wired yet.
+
 ## 2. The sounds
 | Sound | When | Layers |
 |---|---|---|

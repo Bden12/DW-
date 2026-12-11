@@ -1057,6 +1057,157 @@ def hazard(rng, name):
     raise KeyError(name)
 
 # ---------------------------------------------------------------- the list
+# ---------------------------------------------------------------- the Spire Leviathan (step 52)
+
+LEVIATHAN = ["lev_roar", "lev_breach", "lev_crash", "crystal_shatter", "water_jet", "flask_smash",
+             "burrow_rumble"]
+SHARD_SCALE = [1.0, 9 / 8, 5 / 4, 3 / 2, 5 / 3, 2.0, 9 / 4, 5 / 2, 3.0]   # a pentatonic ladder: shards chime, never clash
+
+
+def tinkle(rng, n, start, length, count, f_lo, f_hi, tau=(0.04, 0.14), gain=1.0, scale=True, front=1.2):
+    """Shards landing: little glassy rings, each on its own pitch (from a pentatonic ladder when
+    `scale`), a click at the front of each."""
+    o = np.zeros(n)
+    for _ in range(count):
+        s = int((start + length * rng.random() ** front) * SR)
+        if s >= n - 64:
+            continue
+        f = f_lo * (SHARD_SCALE[rng.integers(len(SHARD_SCALE))] if scale else rng.uniform(1, f_hi / f_lo))
+        f = min(f, f_hi)
+        m = min(n - s, int(rng.uniform(*tau) * 6 * SR) + 2)
+        t = tt(m)
+        d = rng.uniform(*tau)
+        a = rng.uniform(0.25, 1.0)
+        o[s:s + m] += a * (np.sin(2 * np.pi * f * t) + 0.4 * np.sin(2 * np.pi * f * 2.76 * t)) * np.exp(-t / d) * np.clip(t / 0.0004, 0, 1)
+    return gain * norm(o)
+
+
+def leviathan(rng, name):
+    j = jit(rng)
+    lead = rng.integers(3)
+    if name == "lev_roar":
+        # A throat the size of a house: a rough voice (harmonics with a growl rattling the
+        # pitch) rising then bending down through big, low vowel formants; water gargling in it
+        # (a ~30 Hz flutter), breath hissing over the top. Its afterlife: the growl rattles out.
+        D = j(1.7, 0.05); n = int(SR * (D + 0.5)); t = tt(n); u = np.clip(t / D, 0, 1)
+        f0 = j(72, 0.08)
+        f = f0 * (0.8 + 0.5 * np.sin(np.pi * np.clip(u * 1.1, 0, 1)) - 0.25 * u)
+        f = f * (1 + 0.035 * lp(white(rng, n), 40, 2) * 12)             # a rough, unsteady voice
+        ph = 2 * np.pi * np.cumsum(f) / SR
+        src = sum(np.sin(k * ph + rng.uniform(0, 6)) / k ** 0.8 for k in range(1, 26))
+        src += 0.5 * np.sin(0.5 * ph) * (0.6 + 0.4 * np.sin(2 * np.pi * 7 * t))   # a sub-harmonic growl
+        gar = 0.55 + 0.45 * np.sin(2 * np.pi * j(31, 0.12) * t + 3 * lp(white(rng, n), 12, 2))   # the water in it
+        voice = src * gar
+        form = (peak(voice, j(260, 0.1), 3.5) + 0.9 * peak(voice, j(540, 0.1), 4) + 0.6 * peak(voice, j(980, 0.1), 5)
+                + 0.3 * peak(voice, 1900, 6))
+        body = norm(form + 0.5 * voice)
+        shape = env(n, [0.04, 0.012, 0.09][lead], 0.9) * np.clip((D + 0.35 - t) / 0.35, 0, 1)
+        body = body * shape
+        breath = sweep_band(rng, n, j(500), j(2200), 1.3, env(n, 0.05, 0.6) * np.clip((D + 0.2 - t) / 0.3, 0, 1), src=pink(rng, n))
+        o = norm(body) + 0.28 * breath
+        o += 0.45 * bubbles(rng, n, 0.05, D * 0.8, int(j(26, 0.2)), 140, 420)     # gargle
+        k0 = D * 0.78                                                              # the growl rattling out
+        for k in range(int(j(7, 0.2))):
+            at = int((k0 + k * j(0.045, 0.2)) * SR)
+            if at < n - 2000:
+                o[at:at + 1800] += 0.35 * thump(1800, j(120), 70, 0.03, 0.01, 1.4)
+        if lead == 0:     # opens on an indrawn hiss
+            o += 0.3 * sweep_band(rng, n, 400, 1800, 1.5, env(n, 0.1, 0.12) * (t < 0.2), src=pink(rng, n))
+        elif lead == 1:   # opens on a sharp bark
+            o += 0.5 * crack(rng, n, 300, 2200, 0.02) * (t < 0.1)
+        return o
+    if name == "lev_breach":
+        # Bursting from deep water: a hollow "thoom" and pop, a sheet of spray whose roar darkens
+        # as it falls, then the sea rushing back in bubbles and the rain of it landing.
+        n = int(SR * j(1.5, 0.05)); t = tt(n)
+        a = [0.0, 0.03, 0.07][lead]
+        o = 0.4 * thump(n, j(95), 32, 0.32, 0.03, 2.0)
+        o += 0.7 * hollow(rng, n, j(210, 0.1), 4, 0.12)
+        o += 0.35 * click(rng, n, 1500, 0.004)
+        fc = 5200 * np.exp(-t / 0.35) + 700
+        spray = svf(pink(rng, n) * env(n, 0.01 + a, 0.55), fc, 0.9, "low")
+        o += 1.3 * norm(spray) * (0.7 + 0.3 * sputter(rng, n, 14, 0.4))
+        o += 0.9 * sweep_band(rng, n, 1100, 400, 1.2, env(n, 0.05, 0.5), src=pink(rng, n))   # the heavy water mass
+        o += 0.5 * bubbles(rng, n, 0.15, 0.7, int(j(34, 0.2)), 140, 700)
+        o += 0.45 * droplets(rng, n, 0.45, 0.9, int(j(70, 0.2)))
+        return o
+    if name == "lev_crash":
+        # A head the size of a cart hitting stone: a dry crack, a body thud with a mid "pow",
+        # flagstones ringing, a slap of water thrown sideways, then rubble skittering and settling.
+        n = int(SR * j(1.1, 0.06)); t = tt(n)
+        o = crack(rng, n, 500, 5000, 0.012) * 0.8
+        o += 0.4 * thump(n, j(110), 36, 0.22, 0.018, 2.2)
+        o += 1.1 * noise_burst(rng, n, 150, 800, 0.07, 0.001, src=pink(rng, n))     # the mid "pow"
+        o += 0.9 * modal(rng, n, j(300, 0.12), [1.0, 1.9, 2.8, 4.3], [0.1, 0.07, 0.05, 0.03], [0.8, 0.5, 0.4, 0.25], beat=0.004)
+        o += 0.8 * noise_burst(rng, n, 700, 6000, 0.12, [0.002, 0.012, 0.005][lead]) * (0.7 + 0.3 * sputter(rng, n, 30, 0.3))
+        o += 0.4 * particles(rng, n, 0.06, 0.6, int(j(46, 0.2)), 400, 3200, 0.0008, 0.004, front=1.6)
+        for k in range(int(rng.integers(2, 5))):                                 # stones dropping after
+            s = int((j(0.3, 0.4) + k * 0.1) * SR)
+            if s < n - 3000:
+                o[s:s + 2500] += 0.3 * clack(rng, 2500, j(900, 0.3), 0.01)
+        return o
+    if name == "crystal_shatter":
+        # Aether crystal breaking: a crack, a bright chime of the whole crystal ringing as it
+        # goes, then shards raining down on a pentatonic ladder (never clashing), and a fizz of
+        # released charge fading out.
+        n = int(SR * j(1.4, 0.06))
+        base = j(880, 0.04)
+        o = 0.9 * crack(rng, n, 2500, 9000, 0.006)
+        o += 0.35 * thump(n, 300, 130, 0.05, 0.006, 1.4)
+        o += 0.7 * modal(rng, n, base, [1.0, 1.5, 2.0, 3.0, 4.0], [0.5, 0.35, 0.25, 0.14, 0.08], [0.6, 0.4, 0.3, 0.2, 0.12], beat=0.002)
+        o += 0.8 * tinkle(rng, n, [0.0, 0.04, 0.1][lead], 0.7, int(j(22, 0.2)), base * 0.9, 7000)
+        o += 0.3 * noise_burst(rng, n, 4000, 12000, 0.35, 0.002) * (0.5 + 0.5 * sputter(rng, n, 40, 0.1))
+        return o
+    if name == "water_jet":
+        # Brine forced out of a spout: a spit, a hard hissing jet whose band narrows and drops as
+        # the pressure goes, turbulence shuddering in it, a low surge for weight, then drips.
+        D = j(0.55, 0.08); n = int(SR * (D + 0.5)); t = tt(n); u = np.clip(t / D, 0, 1)
+        x = white(rng, n)
+        fc = j(3600, 0.1) * (0.38 ** u)
+        jet = svf(x, fc, 1.6, "band") * env(n, [0.004, 0.02, 0.002][lead], D * 0.6)
+        jet *= 0.75 + 0.25 * np.sin(2 * np.pi * j(55, 0.15) * t + 2 * lp(white(rng, n), 20, 2))   # turbulence
+        o = 0.9 * norm(jet) * np.clip((D + 0.1 - t) / 0.12, 0, 1)
+        o += 0.45 * click(rng, n, 2500, 0.003)
+        o += 0.5 * noise_burst(rng, n, 150, 600, D * 0.5, 0.01, src=pink(rng, n))            # the surge
+        o += 0.5 * droplets(rng, n, D * 0.8, 0.45, int(j(14, 0.3)))
+        if lead == 2:     # a second spurt
+            s = int(0.12 * SR); o[s:] += 0.5 * o[:n - s]
+        return o
+    if name == "flask_smash":
+        # A thrown flask: a glass crack, a splash of liquid (wet bloops), a few shards that
+        # tinkle on stone, a puff of vapour. Lower, wetter and shorter than the crystal.
+        n = int(SR * j(0.6, 0.06))
+        o = 0.9 * crack(rng, n, 2000, 8000, 0.005)
+        o += 0.5 * thump(n, j(240), 110, 0.035, 0.006, 1.4)
+        o += 0.7 * noise_burst(rng, n, 600, 3200, 0.07, [0.001, 0.006, 0.002][lead], src=pink(rng, n))   # liquid
+        o += 0.55 * bubbles(rng, n, 0.01, 0.25, int(j(12, 0.25)), 500, 2200)
+        o += 0.6 * tinkle(rng, n, 0.03, 0.3, int(j(9, 0.25)), j(1700, 0.1), 6000, tau=(0.015, 0.06), scale=False)
+        o += 0.25 * sweep_band(rng, n, 1800, 500, 1.2, env(n, 0.02, 0.15), src=pink(rng, n))
+        return o
+    if name == "burrow_rumble":
+        # Something digging toward you: the ground groaning and growing, stones knocking, gravel
+        # trickling and the odd crumble; weight in the 80-400 Hz range as well as the sub.
+        n = int(SR * j(1.35, 0.05)); t = tt(n); u = t / (n / SR)
+        grow = env(n, 0.5 + 0.2 * lead, 0.9) ** 0.7 * np.clip(u * 6, 0, 1)
+        fc = 260 + 700 * u ** 1.3
+        rum = svf(pink(rng, n), fc, 1.1, "low") * grow
+        o = 0.9 * norm(rum) * (0.7 + 0.3 * sputter(rng, n, 9, 0.2))
+        o += 0.2 * norm(sin_ramp(n, j(46), j(64))) * grow
+        o += 0.6 * norm(svf(white(rng, n), 900 * (1 + u), 1.5, "band")) * grow ** 2     # gravel hiss
+        o += 0.45 * particles(rng, n, 0.05, 1.1, int(j(48, 0.2)), 500, 2600, 0.001, 0.005, front=0.8) * np.clip(u * 3, 0.3, 1)
+        for k in range(int(rng.integers(3, 7))):                                         # stone knocks
+            s = int(rng.uniform(0.15, 1.1) * SR)
+            if s < n - 3000:
+                o[s:s + 2800] += 0.4 * thump(2800, j(260, 0.3), 120, 0.03, 0.01, 1.6)
+        return o
+    raise KeyError(name)
+
+
+def sin_ramp(n, f0, f1):
+    f = np.linspace(f0, f1, n)
+    return np.sin(2 * np.pi * np.cumsum(f) / SR)
+
+
 STEPS = ["grass", "dirt", "stone", "wood", "sand", "water", "metal", "mire"]
 MELEE = ["longblade", "twinblades", "greatblade", "spear", "rapier", "lance",
          "warhammer", "mace", "flail", "gauntlets", "talons", "breakers"]
@@ -1068,13 +1219,15 @@ OTHER = ["block", "parry", "crit_ring", "hurt", "kill"]
 HAZARDS = ["shock_hum", "shock_crackle", "shock_zap", "shock_tick", "geyser_rumble", "geyser_burst",
            "spore_hiss", "spore_burst"]
 SOUNDS = (["step_" + s for s in STEPS] + ["whoosh", "whoosh_heavy"] + ["swing_" + f for f in MELEE]
-          + ["fire_" + g for g in GUNS] + ["blast_launcher", "blast_lobber"] + HITS + OTHER + HAZARDS)
+          + ["fire_" + g for g in GUNS] + ["blast_launcher", "blast_lobber"] + HITS + OTHER + HAZARDS + LEVIATHAN)
 
 # Loudness of the old GDScript recipe for each sound (peak 50 ms RMS in dBFS, mean of the
 # variants), so the in-game mix as tuned still holds. Hits and their layers sit HOT dB above it.
 OLD_LOUD = {"step_grass": -12.8, "step_dirt": -13.2, "step_stone": -14.9, "step_wood": -10.4, "step_sand": -18.4, "step_water": -11.4, "step_metal": -14.0, "step_mire": -12.3, "whoosh": -9.2, "whoosh_heavy": -9.6, "hit_longblade": -11.4, "hit_twinblades": -12.2, "hit_greatblade": -9.0, "hit_spear": -9.6, "hit_rapier": -12.6, "hit_lance": -8.2, "hit_warhammer": -7.9, "hit_mace": -8.4, "hit_flail": -8.2, "hit_gauntlets": -8.9, "hit_talons": -10.0, "hit_breakers": -8.2, "hit_handcannon": -9.5, "hit_rifle": -10.8, "hit_scattergun": -8.6, "hit_launcher": -8.2, "hit_lobber": -7.5, "hit_burner": -8.8, "hit_slash": -10.4, "hit_blunt": -7.8, "hit_shot": -9.8, "hit_pierce": -11.4, "hit_crush": -7.2, "hit_force": -9.1, "impact_flesh": -8.4, "impact_shell": -10.1, "impact_spirit": -10.8, "impact_earth": -6.6, "impact_heavy": -6.0, "block": -9.4, "parry": -9.8, "crit_ring": -8.4, "hurt": -8.0, "kill": -6.3,
             "shock_hum": -6.3, "shock_crackle": -12.8, "shock_zap": -9.4, "shock_tick": -12.9, "geyser_rumble": -6.4,
-            "geyser_burst": -8.7, "spore_hiss": -8.8, "spore_burst": -10.0}
+            "geyser_burst": -8.7, "spore_hiss": -8.8, "spore_burst": -10.0,
+            "lev_roar": -7.6, "lev_breach": -8.0, "lev_crash": -8.0, "crystal_shatter": -10.3, "water_jet": -9.2,
+            "flask_smash": -11.7, "burrow_rumble": -7.5}
 HOT = 1.5
 # Sounds the old recipes never had: swings near the old whoosh (light ones a little under),
 # shots and blasts a little over the old blast.
@@ -1109,6 +1262,8 @@ def render(name, variant):
         x = sat(norm(fire(rng, name[5:])), 1.4)
     elif name.startswith("blast_"):
         x = room(rng, sat(norm(blast(rng, name[6:])), 1.5), 0.25, 0.15)
+    elif name in LEVIATHAN:
+        x = room(rng, sat(norm(leviathan(rng, name)), 1.2), 0.2 if name != "flask_smash" else 0.1, 0.14)
     elif name in HAZARDS:
         x = room(rng, sat(norm(hazard(rng, name)), 1.2), 0.18, 0.12)   # the Spire's stone hall
     else:
