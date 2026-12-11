@@ -1658,7 +1658,8 @@ func _report() -> void:
 		"arsenal: spear, warhammer, launcher, lobber and gauntlets hit as their types do (%s)" % str(arsenal_results):
 			arsenal_results.size() == ARSENAL.size() and arsenal_results.values().all(func(v): return v == "ok"),
 		"sounds: stab, crunch, punch and blast heard": _heard_any(["hit_pierce", "hit_spear", "hit_lance", "hit_rapier"]) and _heard("hit_crush") \
-			and _heard_any(["hit_force", "hit_gauntlets", "hit_talons", "hit_breakers"]) and _heard("blast"),
+			and _heard_any(["hit_force", "hit_gauntlets", "hit_talons", "hit_breakers"]) \
+			and _heard_any(["blast", "blast_launcher", "blast_lobber"]),   # step 50: a blast per gun family
 		"shots: a wall stops a shot, a shots-pass wall doesn't": shots_ok,
 		"first clear dropped the Prime Longblade": prime_dropped,
 		"forge menus built": forge_menu_ok,
