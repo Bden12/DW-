@@ -143,6 +143,11 @@ func _ready() -> void:
 		_reverb.damping = 0.6
 		_reverb.wet = 0.0
 		AudioServer.add_bus_effect(idx, _reverb)
+		# Step 50: the baked hits are hotter; a limiter keeps a pile of them from clipping.
+		var lim := AudioEffectHardLimiter.new()
+		lim.ceiling_db = -0.5
+		lim.pre_gain_db = 0.0
+		AudioServer.add_bus_effect(idx, lim)
 	else:
 		var idx := AudioServer.get_bus_index(BUS)
 		if AudioServer.get_bus_effect_count(idx) > 0:

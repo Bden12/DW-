@@ -58,13 +58,32 @@ const SURFACES := ["grass", "dirt", "stone", "wood", "sand", "water", "metal", "
 
 static var _cache := {}
 
+## Step 50: the core sounds (footsteps, swings, weapon hits, block, parry, crit, hurt, kill) are
+## baked offline at 48 kHz by tools/audio/sfx_forge.py (still synthesised, from a script) into
+## BAKED_DIR as <name>_<variant>.ogg. A baked file wins; the recipe below is the fallback.
+const BAKED_DIR := "res://assets/audio/sfx/"
+## Off to hear the GDScript recipes instead (A/B listening, tests of the recipes).
+static var use_baked := true
 
-## The stream for a sound and variant (built once, then cached).
-static func stream(name: String, variant: int = 0) -> AudioStreamWAV:
-	var key := "%s#%d" % [name, variant]
+
+static func baked_path(name: String, variant: int) -> String:
+	return "%s%s_%d.ogg" % [BAKED_DIR, name, variant]
+
+
+static func is_baked(name: String) -> bool:
+	return ResourceLoader.exists(baked_path(name, 0))
+
+
+## The stream for a sound and variant (built or loaded once, then cached).
+static func stream(name: String, variant: int = 0) -> AudioStream:
+	var key := "%s#%d#%s" % [name, variant, use_baked]
 	if _cache.has(key):
 		return _cache[key]
-	var s := to_wav(render(name, variant))
+	var s: AudioStream = null
+	if use_baked and ResourceLoader.exists(baked_path(name, variant)):
+		s = load(baked_path(name, variant))
+	if s == null:
+		s = to_wav(render(name, variant))
 	_cache[key] = s
 	return s
 

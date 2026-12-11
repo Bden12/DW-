@@ -49,8 +49,10 @@ func test_variants_differ_and_repeat() -> void:
 			diff += absf(a[i] - b[i])
 		check(diff / a.size() > 0.01, "%s: variants aren't copies" % name)
 		eq(SfxSynth.render(name, 0), a, "%s: the same variant renders the same" % name)
-	var w := SfxSynth.stream("hit_blunt", 2)
+	SfxSynth.use_baked = false   # the recipe's own stream (step 50 bakes hit_blunt)
+	var w: AudioStreamWAV = SfxSynth.stream("hit_blunt", 2)
 	check(w == SfxSynth.stream("hit_blunt", 2), "streams are cached")
+	SfxSynth.use_baked = true
 	eq(w.mix_rate, SfxSynth.RATE)
 	eq(w.format, AudioStreamWAV.FORMAT_16_BITS)
 	eq(w.data.size(), int(SfxSynth.SOUNDS["hit_blunt"] * SfxSynth.RATE) * 2, "16-bit mono")

@@ -62,7 +62,9 @@ action RPG without using its IP. The design doc is `docs/gdd/` (start at `docs/g
   `tools/blender/build_creatures.py`, rebuild with `python tools/blender/build_creatures.py <id>`
   (needs `pip install bpy scikit-image`), let Godot import, then check the model sheet and filmstrips.
   Meshes are named `<Joint>__<what>` with material slots; keep within the triangle budgets.
-- **Sound effects are synthesised** (`SfxSynth`, docs/audio/README.md): no sample files. Each sound
+- **Sound effects are synthesised** (`SfxSynth`, docs/audio/README.md): no recorded samples. Footsteps,
+  swings and hits are baked at 48 kHz by `tools/audio/sfx_forge.py` into `assets/audio/sfx/` (the
+  GDScript recipe is the fallback); judge them by ear on an old-vs-new listening page. Each sound
   is layered (transient, body, tail), has 5 variants and plays through `Sfx.play` (pitch/volume
   jitter, voice limits). Play it from the animation moment it belongs to (foot plant, contact
   frame, swing), never on a timer; new floor materials get a `step_<surface>` sound.

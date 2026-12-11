@@ -1,13 +1,22 @@
 # ShardFall – sound effects
 
-Every sound in the slice is **synthesised in code** (`scripts/audio/sfx_synth.gd`): no sample
-files ship. That keeps the project free of licensed or recognisable audio and lets each sound
-come in several variants for nothing. The `.wav` files in this folder are previews made by
-`tools/export_sfx.gd`; the game never loads them.
+Every sound in the game is **synthesised**: no recorded samples ship. That keeps the project free of
+licensed or recognisable audio and lets each sound come in several variants for nothing. There are
+two places a sound is made:
+
+- **Baked (step 50): footsteps, swings, weapon hits, impact layers, block, parry, crit, hurt,
+  kill.** `tools/audio/sfx_forge.py` (numpy/scipy) renders them offline at 48 kHz into
+  `assets/audio/sfx/<name>_<variant>.ogg`, like the creature models come from a Blender script.
+  Offline we can afford proper DSP; see §1b. `SfxSynth.stream()` plays the baked file when it
+  exists (`SfxSynth.use_baked`, on by default).
+- **Recipes in GDScript (`scripts/audio/sfx_synth.gd`, `sfx_hits.gd`): everything else**
+  (hazards, statuses, the Leviathan, UI), and the fallback for any baked sound whose file is missing.
 
 ```
-godot --headless --path . --script res://tools/export_sfx.gd            # variant 0 → docs/audio
-godot --headless --path . --script res://tools/export_sfx.gd -- out all # every variant
+python3 tools/audio/sfx_forge.py                      # rebake everything (then tools/sh/import.sh)
+python3 tools/audio/sfx_forge.py step_grass hit_mace  # only these
+python3 tools/audio/sfx_forge.py --out DIR --wav      # WAVs for listening
+godot --headless --path . --script res://tools/export_sfx.gd -- out all   # the GDScript recipes as WAVs
 ```
 
 ## 1. What makes hits and footsteps sound good (the research behind this)
@@ -37,6 +46,26 @@ godot --headless --path . --script res://tools/export_sfx.gd -- out all # every 
   hearing range of the camera aren't started at all.
 - **Space.** The same step rings in a stone dungeon and stays dry in the field: a reverb whose
   wet level follows how far indoors you are.
+
+## 1b. The baked sounds (step 50): why they sound better
+The GDScript recipes ran at 22 kHz with one-pole filters on white noise and a sine thump: nothing
+above 11 kHz (where the tick of a step and the bite of a blade live), soft filter slopes, and the
+thin "noise burst plus beep" of a retro sound generator. The forge fixes that:
+- **48 kHz, real filters.** Butterworth band/low/high-passes, narrow resonant peaks for ringing
+  steel, and a state-variable filter whose cutoff sweeps while the sound plays (whooshes that rise
+  and fall with the blade's speed, wet flesh that falls in pitch, mud that sucks downward).
+- **Particles** (many tiny damped resonant clicks, PhISEM-style) for grass, sand, gravel, bone
+  crunch, splinters, debris, crackle and glass. **Bubbles** (rising-pitch sines) for water and mire.
+- **Modal synthesis with beating twins** of each partial for metal plates, boards, shields, bells.
+- **Two-contact footsteps**: heel, then the toe 35-65 ms later and softer, a sole scuff and the
+  body's weight under them, all from the surface's own recipe.
+- **Punch:** a pitch-dropping sub thump (a kick drum) under heavy blows, soft saturation (tanh)
+  so lows read on small speakers, a short dark room tail, `impact_heavy` dropping the floor out on
+  finishers and charged blows.
+- **Loudness matched per sound** to the old recipe (`OLD_LOUD`, peak 50 ms RMS) so the in-game mix
+  holds; hits and their layers sit `HOT` (1.5 dB) above it. A hard limiter (-0.5 dB) on the SFX
+  bus keeps piles of hits from clipping.
+- Rendered on the page "ShardFall sounds: old vs new" (step 50) for listening side by side.
 
 ## 2. The sounds
 | Sound | When | Layers |
@@ -144,6 +173,10 @@ rendered on a worker thread in about 1.5 s and faded in on the `Music` bus.
 2. Play it from the moment it belongs to (an animation event, not a timer).
 3. A new floor material: a `step_<surface>` sound, and return it from the area's `surface_at`.
 4. `tests/unit/test_step19.gd` checks every sound renders, fades out and doesn't clip.
+5. Footsteps, swings and hits (anything the forge bakes) also get a recipe in
+   `tools/audio/sfx_forge.py` (add the name to its lists, a `OLD_LOUD` level and to `BAKED` in
+   `tests/unit/test_step50.gd`), then rebake and `tools/sh/import.sh`. A new surface's step should
+   be baked too: the GDScript recipe alone sounds thin next to the baked ones.
 
 
 ## Music tracks (the one exception to "no sample files")
