@@ -5,7 +5,8 @@ description: Add or change a synthesised ShardFall sound effect (SfxSynth) - lay
 
 # Sound effects (synthesised, no sample files)
 
-Two places make sounds (docs/audio/README.md §1b):
+Reworking existing sounds with the user's ears (research, forge, listening page, verdicts): use the
+`sfx-rework` skill. Two places make sounds (docs/audio/README.md §1b):
 - **Baked**: footsteps, swings, weapon hits, impact layers, block, parry, crit, hurt, kill come from
   `tools/audio/sfx_forge.py` (numpy/scipy, 48 kHz) as `assets/audio/sfx/<name>_<v>.ogg`. Edit the
   recipe there, rebake (`python3 tools/audio/sfx_forge.py <names>`), run `tools/sh/import.sh`, and

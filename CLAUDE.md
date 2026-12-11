@@ -64,7 +64,7 @@ action RPG without using its IP. The design doc is `docs/gdd/` (start at `docs/g
   Meshes are named `<Joint>__<what>` with material slots; keep within the triangle budgets.
 - **Sound effects are synthesised** (`SfxSynth`, docs/audio/README.md): no recorded samples. Footsteps,
   swings and hits are baked at 48 kHz by `tools/audio/sfx_forge.py` into `assets/audio/sfx/` (the
-  GDScript recipe is the fallback); judge them by ear on an old-vs-new listening page. Each sound
+  GDScript recipe is the fallback); judge them by ear on an old-vs-new listening page (`sfx-rework` skill). Each sound
   is layered (transient, body, tail), has 5 variants and plays through `Sfx.play` (pitch/volume
   jitter, voice limits). Play it from the animation moment it belongs to (foot plant, contact
   frame, swing), never on a timer; new floor materials get a `step_<surface>` sound.
@@ -108,7 +108,7 @@ action RPG without using its IP. The design doc is `docs/gdd/` (start at `docs/g
 
 ## Skills and scripts
 Step-by-step procedures live in `.claude/skills/` (use them): `setup`, `creature-model`,
-`creature-animation`, `enemy-kind`, `weapon-family`, `dungeon`, `field-area`, `sfx`,
+`creature-animation`, `enemy-kind`, `weapon-family`, `dungeon`, `field-area`, `sfx`, `sfx-rework` (rework sounds by ear: research, forge, listening page, verdicts),
 `benchmark`, `trailer`, `verify-and-ship`, `lean-session`, `test-scope` (which check or bot run a change needs), `session-sync` (what other sessions have in flight). Their helper scripts are in `tools/sh/`: `setup.sh` (Godot 4.3, Vulkan, xvfb,
 bpy; `~/.local/shardfall`), `env.sh` (source it: `$GODOT`, `$BPY`), `check.sh [--smoke|--full]`,
 `render.sh <tool> [args]` (Vulkan under xvfb), `branches.sh [--overlap]` (what other sessions have in flight), `peek.py` (a small crop of a render to look at), `bench.sh` / `bench_compare.py` (performance), `trailer.sh` (the gameplay trailer), `import.sh`, `rebuild_models.sh`, `glb_tris.py`,

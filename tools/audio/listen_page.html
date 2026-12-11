@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>__TITLE__</title>
+<meta name="claude:search" content="A listening page comparing, in a third round, a game's old and new synthesised sound effects side by side: weapon combos, footsteps on eight surfaces, swings, weapon hits, impacts, block, parry, crit and kill. Tap a waveform to play it, mark which version is better, and copy the verdicts as text. Dark page with blue waveforms for the new sounds and grey for the old.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef3f8,#0b111b);--band:light-dark(#dbe7f2,#121c2b);--ink:light-dark(#0d1724,#e6eef7);--dim:light-dark(#566577,#8c9bb0);--new:light-dark(#0a7fc2,#5cc8ff);--old:light-dark(#9aa4b0,#5a6576);--acc:light-dark(#c2410c,#ff9a5a);--line:light-dark(#c9d6e3,#1f2b3d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--band);padding:32px 16px 24px}
+.w{max-width:1100px;margin:0 auto}
+h1{font:400 clamp(32px,6vw,48px)/1.05 Marcellus,serif;margin:0 0 12px}
+h2{font:400 26px/1.1 Marcellus,serif;margin:36px 0 10px}
+p{margin:0 0 10px;max-width:68ch}
+.dim{color:var(--dim);font-size:14px}
+main{padding:0 16px 60px}
+.row{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:14px 0;border-bottom:1px solid var(--line)}
+.lab{font-weight:600}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+button{font:inherit;color:inherit;cursor:pointer;border-radius:10px}
+.wave{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px;min-height:56px;padding:6px 10px;background:var(--band);border:1px solid var(--line);text-align:left}
+.wave:focus-visible,.v button:focus-visible,.top button:focus-visible{outline:3px solid var(--new);outline-offset:2px}
+.wave b{font-size:13px;width:3.2em}
+.wave svg{width:100%;height:40px;display:block}
+.o svg rect{fill:var(--old)}.n svg rect{fill:var(--new)}
+.wave.on{border-color:var(--acc)}
+.v{display:flex;flex-wrap:wrap;gap:6px}
+.v button{min-height:44px;padding:6px 12px;background:none;border:1px solid var(--line);font-size:14px}
+.v button[aria-pressed=true]{background:var(--new);color:#05121d;border-color:var(--new)}
+.v button.bad[aria-pressed=true]{background:var(--acc);border-color:var(--acc)}
+.top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+.top button{min-height:44px;padding:8px 16px;background:var(--new);color:#05121d;border:0;font-weight:600}
+#msg{font-size:14px;color:var(--dim)}
+textarea{width:100%;min-height:120px;font:14px/1.4 ui-monospace,monospace;background:var(--band);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:10px}
+.scroll{display:flex;gap:14px;overflow-x:auto;padding:10px 0;font-size:14px}.scroll a{flex:none;color:var(--new)}
+@media(min-width:760px){.row{grid-template-columns:minmax(0,14em) minmax(0,1fr);align-items:center}.v{grid-column:2}}
+</style></head><body>
+<header><div class="w">
+<h1>__TITLE__</h1>
+<p>__INTRO__</p>
+<p class="dim">Use headphones or decent speakers; phone speakers lose the low thumps. Mark each one, then copy your verdicts and paste them back into the chat.</p>
+<div class="top"><button id="copy">Copy verdicts</button><span id="msg"></span></div>
+<textarea id="out" readonly hidden aria-label="Verdicts"></textarea>
+</div></header>
+<main><div class="w"><nav class="scroll" id="nav"></nav><div id="list"></div></div></main>
+<script>
+{
+const rows=__ROWS__;
+const groups=[...new Set(rows.map(r=>r.g))];
+const key='__KEY__';
+let votes={};try{votes=JSON.parse(localStorage.getItem(key)||'{}')}catch(e){}
+const svg=p=>'<svg viewBox="0 0 90 40" preserveAspectRatio="none" aria-hidden="true">'+p.map((v,i)=>{const h=Math.max(0.6,v*38);return '<rect x="'+(i+0.15)+'" y="'+(20-h/2)+'" width="0.7" height="'+h+'"/>'}).join('')+'</svg>';
+const opts=[['new','New is better'],['old','Old is better'],['both','Both need work'],['same','About the same']];
+document.getElementById('nav').innerHTML=groups.map((g,i)=>'<a href="#g'+i+'">'+g+'</a>').join('');
+document.getElementById('list').innerHTML=groups.map((g,i)=>'<h2 id="g'+i+'">'+g+'</h2>'+rows.filter(r=>r.g===g).map(r=>
+ '<div class="row"><div class="lab">'+r.label+(r.note?'<div class="dim">'+r.note+'</div>':'')+'</div><div class="pair">'+
+ (r.old?'<button class="wave o" data-s="'+r.id+'_old"><b>Old</b>'+svg(r.old)+'</button>':'<div class="wave o"><b>Old</b><span class="dim">new sound</span></div>')+
+ '<button class="wave n" data-s="'+r.id+'_new"><b>New</b>'+svg(r.new)+'</button></div>'+
+ '<div class="v" data-id="'+r.id+'">'+opts.map(o=>'<button class="'+(o[0]==='both'?'bad':'')+'" data-o="'+o[0]+'" aria-pressed="'+(votes[r.id]===o[0])+'">'+o[1]+'</button>').join('')+'</div></div>').join('')).join('');
+const audio=new Audio();let cur=null;
+document.getElementById('list').addEventListener('click',e=>{
+ const w=e.target.closest('.wave');
+ if(w){if(cur)cur.classList.remove('on');
+  if(cur===w&&!audio.paused){audio.pause();cur=null;return}
+  audio.src='audio/'+w.dataset.s+'.mp3';audio.currentTime=0;audio.play().catch(()=>{});cur=w;w.classList.add('on');return}
+ const b=e.target.closest('.v button');
+ if(b){const id=b.parentNode.dataset.id;votes[id]=votes[id]===b.dataset.o?undefined:b.dataset.o;
+  for(const x of b.parentNode.children)x.setAttribute('aria-pressed',votes[id]===x.dataset.o);
+  try{localStorage.setItem(key,JSON.stringify(votes))}catch(e){}}
+});
+audio.addEventListener('ended',()=>{if(cur)cur.classList.remove('on');cur=null});
+document.getElementById('copy').addEventListener('click',()=>{
+ const lab=Object.fromEntries(opts);const lines=rows.filter(r=>votes[r.id]).map(r=>r.id+': '+lab[votes[r.id]]);
+ const txt=lines.length?'Sound verdicts\n'+lines.join('\n'):'No verdicts marked yet';
+ const out=document.getElementById('out');out.value=txt;out.hidden=false;
+ const m=document.getElementById('msg');
+ navigator.clipboard.writeText(txt).then(()=>m.textContent=lines.length+' verdicts copied').catch(()=>{out.select();m.textContent='Select the text below and copy it'});
+});
+}
+</script></body></html>

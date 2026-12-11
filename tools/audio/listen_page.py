@@ -1,0 +1,208 @@
+#!/usr/bin/env python3
+"""Builds an old-vs-new listening page for sound effects (the sfx-rework skill).
+
+    python3 tools/audio/listen_page.py OUT_DIR --title "Hazards, round 1" \
+        --intro "What changed, in a sentence or two." [--ref origin/main] [--old-wav DIR] \
+        [--notes notes.json] ROW [ROW ...]
+
+ROW is one of:
+    name            every variant of one sound in a row (footsteps: a 12-step walk)
+    combo:family    a melee combo: the family's swing and hit climbing a semitone a step,
+                    the finisher with the heavy layer, crit and kill (as the game layers them)
+    gun:family      three shots, each landing (blasts for launcher and lobber)
+
+New = rendered now by tools/audio/sfx_forge.py (your working copy).
+Old = the baked file at --ref (git), else the GDScript recipe exported to --old-wav
+      ($GODOT --headless --path . --script res://tools/export_sfx.gd -- DIR all), else none
+      (the row says "new sound").
+--notes: a JSON object {row: "what to listen for"}.
+
+Writes OUT_DIR/index.html, OUT_DIR/audio/*.mp3 and OUT_DIR/files.json (the `files` argument for
+publish_files: publish with title, or republish with slug, base_version and mode "replace").
+The page lets the user mark each row and copy their verdicts as text to paste back.
+"""
+import argparse
+import io
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+
+import numpy as np
+import soundfile as sf
+from scipy.signal import resample, resample_poly
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(HERE))
+sys.path.insert(0, HERE)
+import sfx_forge as F  # noqa: E402
+
+SR = F.SR
+HEAVY = {"greatblade", "warhammer", "mace", "flail", "lance", "breakers"}
+_cache = {}
+
+
+def variants(name):
+    return F.STEP_VARIANTS if name.startswith("step_") else F.VARIANTS
+
+
+def new(name, v):
+    key = ("new", name, v)
+    if key not in _cache:
+        try:
+            _cache[key] = F.render(name, v).astype(np.float64)
+        except KeyError:
+            sys.exit("no forge recipe for %s yet: add it to tools/audio/sfx_forge.py first" % name)
+    return _cache[key]
+
+
+def old(name, v, args):
+    key = ("old", name, v)
+    if key in _cache:
+        return _cache[key]
+    x = None
+    path = "assets/audio/sfx/%s_%d.ogg" % (name, v)
+    r = subprocess.run(["git", "-C", ROOT, "show", "%s:%s" % (args.ref, path)], capture_output=True)
+    if r.returncode == 0:
+        x, sr = sf.read(io.BytesIO(r.stdout))
+    elif args.old_wav and os.path.exists(os.path.join(args.old_wav, "%s_v%d.wav" % (name, v % F.VARIANTS))):
+        x, sr = sf.read(os.path.join(args.old_wav, "%s_v%d.wav" % (name, v % F.VARIANTS)))
+    if x is not None:
+        if x.ndim > 1:
+            x = x[:, 0]
+        if sr == 22050:
+            x = resample_poly(x, 160, 73)
+        elif sr != SR:
+            x = resample(x, int(len(x) * SR / sr))
+    _cache[key] = x
+    return x
+
+
+def get(kind, name, v, args, pitch=1.0):
+    x = new(name, v) if kind == "new" else old(name, v, args)
+    if x is None:
+        return None
+    return resample(x, int(len(x) / pitch)) if pitch != 1.0 else x
+
+
+def mix(events, length, rng):
+    o = np.zeros(int(length * SR))
+    for t, x, db in events:
+        if x is None:
+            continue
+        s = int(t * SR)
+        m = min(len(x), len(o) - s)
+        if m > 0:
+            o[s:s + m] += x[:m] * 10 ** ((db + rng.uniform(-1.5, 1.5)) / 20)
+    return o
+
+
+def sequence(kind, row, args, rng):
+    """The events for one row, or None if this side has nothing to play."""
+    if row.startswith("combo:"):
+        fam = row[6:]
+        ev, t = [], 0.1
+        for i in range(4):
+            fin = i == 3
+            p = 2 ** ((-2 if fin else i) / 12)
+            ev.append((t, get(kind, "swing_" + fam, i, args, p), -9))
+            if fin:
+                ev.append((t, get(kind, "whoosh_heavy", i, args, 0.85), -14))
+            c = 0.16 if fam in HEAVY else 0.11
+            ev += [(t + c, get(kind, "hit_" + fam, i, args, p), -2), (t + c, get(kind, "impact_flesh", i, args), -7)]
+            if fin:
+                ev += [(t + c, get(kind, "impact_heavy", 0, args), -5), (t + c, get(kind, "crit_ring", 1, args), -7),
+                       (t + c + 0.1, get(kind, "kill", 0, args), -3)]
+            t += 0.5 if fam in HEAVY else 0.38
+        return ev, t + 1.2
+    if row.startswith("gun:"):
+        g = row[4:]
+        ev, t = [], 0.1
+        fly = 0.35 if g in ("launcher", "lobber") else 0.1
+        for i in range(3):
+            ev += [(t, get(kind, "fire_" + g, i, args), -6), (t + fly, get(kind, "hit_" + g, i, args), -2),
+                   (t + fly, get(kind, "impact_flesh", i, args), -7)]
+            if g in ("launcher", "lobber"):
+                ev.append((t + fly, get(kind, "blast_" + g, i, args), -4))
+            t += 0.9 if g in ("rifle", "scattergun", "launcher") else 0.6
+        return ev, t + 1.0
+    name = row
+    if kind == "old" and get(kind, name, 0, args) is None:
+        return None
+    if name.startswith("step_"):
+        order = list(rng.permutation(variants(name))) * 3
+        return [(0.05 + 0.38 * i + rng.uniform(-0.01, 0.01), get(kind, name, int(order[i]), args, rng.uniform(0.96, 1.04)), 0)
+                for i in range(12)], 5.2
+    xs = [get(kind, name, v, args) for v in range(F.VARIANTS)]
+    gap = max(0.5, max(len(x) for x in xs if x is not None) / SR + 0.15)
+    return [(0.05 + gap * v, x, 0) for v, x in enumerate(xs)], gap * F.VARIANTS + 0.3
+
+
+def label(row):
+    if row.startswith("combo:"):
+        return row[6:].capitalize() + " combo: climbing hits, then the finisher, crit and kill"
+    if row.startswith("gun:"):
+        return row[4:].capitalize() + ": three shots, each landing"
+    if row.startswith("step_"):
+        return row[5:].capitalize() + " (a 12-step walk)"
+    return row.replace("_", " ").capitalize() + " (all variants)"
+
+
+def group(row):
+    if row.startswith("combo:"):
+        return "Melee combos"
+    if row.startswith("gun:"):
+        return "Guns"
+    if row.startswith("step_"):
+        return "Footsteps"
+    return row.split("_")[0].capitalize()
+
+
+def write_mp3(o, path, tmp):
+    o = o / max(1.0, np.abs(o).max() / 0.98)
+    sf.write(tmp, o.astype(np.float32), SR)
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", tmp, "-b:a", "128k", path], check=True)
+    return [round(float(x.max()), 3) for x in np.array_split(np.abs(o), 90)]
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("out")
+    ap.add_argument("rows", nargs="+")
+    ap.add_argument("--title", default="Sounds: old vs new")
+    ap.add_argument("--intro", default="")
+    ap.add_argument("--ref", default="origin/main")
+    ap.add_argument("--old-wav", default="")
+    ap.add_argument("--notes", default="")
+    args = ap.parse_args()
+    notes = json.load(open(args.notes)) if args.notes else {}
+    shutil.rmtree(args.out, ignore_errors=True)
+    os.makedirs(os.path.join(args.out, "audio"))
+    tmp = os.path.join(args.out, "tmp.wav")
+    rng = np.random.default_rng(5)
+    rows = []
+    for row in args.rows:
+        rid = row.replace(":", "_")
+        r = {"g": group(row), "id": rid, "label": label(row), "note": notes.get(row, "")}
+        for kind in ("old", "new"):
+            s = sequence(kind, row, args, rng)
+            r[kind] = write_mp3(mix(s[0], s[1], rng), os.path.join(args.out, "audio", "%s_%s.mp3" % (rid, kind)), tmp) if s else None
+        rows.append(r)
+        print("%-24s old %s" % (row, "yes" if r["old"] else "none"))
+    os.remove(tmp)
+    page = open(os.path.join(HERE, "listen_page.html")).read()
+    esc = lambda t: t.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    page = (page.replace("__ROWS__", json.dumps(rows)).replace("__TITLE__", esc(args.title))
+            .replace("__INTRO__", esc(args.intro)).replace("__KEY__", "sf-verdicts-%d" % int(time.time())))
+    open(os.path.join(args.out, "index.html"), "w").write(page)
+    out = os.path.abspath(args.out)
+    files = [{"as": "index.html", "path": os.path.join(out, "index.html")}] + \
+            [{"as": "audio/" + f, "path": os.path.join(out, "audio", f)} for f in sorted(os.listdir(os.path.join(out, "audio")))]
+    json.dump(files, open(os.path.join(out, "files.json"), "w"))
+    print("%d rows -> %s (publish with files.json)" % (len(rows), out))
+
+
+if __name__ == "__main__":
+    main()
