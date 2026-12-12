@@ -135,7 +135,7 @@ const CONTACT := {"parry": 0.15, "attack": 0.32, "attack2": 0.32, "charge": 0.44
 ## Gait constants (see gait_cycle / cadence).
 const WALK_DUTY := 0.62       # share of a cycle each foot is down when walking
 const RUN_DUTY := 0.38        # ... when running (both feet off the ground between steps)
-const MAX_SWING := 0.7        # rad: how far a leg swings either side of straight down
+const MAX_SWING := 0.8        # rad: how far a leg swings either side of straight down
 const MIN_CADENCE := 1.6      # steps per second at the slowest shuffle
 
 var id: StringName = &""
@@ -181,6 +181,9 @@ var _phase := 0.0                 # gait cycle position (1.0 = two steps, or one
 var _last_yaw := 0.0
 var _yaw_rate := 0.0
 var _run := 0.0                   # 0 walk → 1 run, smoothed
+var _air := 0.0                   # 0 grounded → 1 airborne (jump pose), smoothed
+var _air_up := 0.0                # airborne: +1 rising fast … -1 falling fast
+var _was_air := false
 var _shake_until := 0
 var _accel_lean := Spring.new()
 var _bank := Spring.new()
@@ -379,6 +382,13 @@ func _read_mover(delta: float) -> void:
 		_vel_local = _vel_local.lerp(Vector3.ZERO, clampf(10.0 * delta, 0.0, 1.0))
 		return
 	var v: Vector3 = mover.velocity
+	var in_air: bool = mover is CharacterBody3D and not (mover as CharacterBody3D).is_on_floor() \
+		and not flyer and absf(v.y) > 0.3
+	_air = lerpf(_air, 1.0 if in_air else 0.0, clampf((14.0 if in_air else 18.0) * delta, 0.0, 1.0))
+	_air_up = lerpf(_air_up, clampf(v.y / 5.0, -1.0, 1.0), clampf(12.0 * delta, 0.0, 1.0))
+	if _was_air and not in_air and _air > 0.2:
+		_settle.kick(1.8)     # landing: a soft rock forward
+	_was_air = in_air
 	v.y = 0.0
 	var k := clampf(8.0 * delta, 0.0, 1.0)
 	_speed = lerpf(_speed, v.length(), k)
@@ -568,23 +578,37 @@ func _animate(delta: float) -> void:
 			var walk_bob := -cos(TAU * fposmod(step - 0.08, 1.0))      # low just after contact
 			var run_mid: float = cyc.duty                   # mid-stance within a step
 			var run_bob := -cos(TAU * (step - run_mid))
-			var amp := lerpf(0.035, 0.07, _run) * _leg_len * 2.0
+			var amp := lerpf(0.035, 0.05, _run) * _leg_len * 2.0
 			bob = amp * moving * lerpf(walk_bob, run_bob, _run) * 0.5
-			sq = 1.0 - lerpf(0.0, 0.07, _run) * moving * maxf(0.0, -run_bob) * _run
+			sq = 1.0 - lerpf(0.0, 0.04, _run) * moving * maxf(0.0, -run_bob) * _run
 			roll = 0.06 * moving * sin(_phase * TAU) * (1.0 - 0.5 * _run)          # over the planted foot
 			sway = 0.025 * _leg_len * moving * sin(_phase * TAU)
-			twist = lerpf(0.12, 0.2, _run) * moving * sin(_phase * TAU)           # hips with the leg
-			lean = lerpf(0.06, 0.2, _run) * moving
+			twist = lerpf(0.12, 0.14, _run) * moving * sin(_phase * TAU)           # hips with the leg
+			lean = lerpf(0.06, 0.15, _run) * moving
 			var sweep: float = cyc.stride * cyc.duty * 2.0 / maxf(gs, 0.01)        # local metres
 			for i in legs.size():
 				var off := 0.0 if (i % 2 + i / 2) % 2 == 0 else 0.5   # right/left alternate; diagonals pair up
 				var lp := leg_pose(_phase + off, cyc.duty, sweep, _leg_len)
 				leg_angles.append(lp.x * moving)
-				leg_lifts.append(lp.y * lerpf(0.12, 0.28, _run) * moving)
+				leg_lifts.append(lp.y * lerpf(0.12, 0.2, _run) * moving)
 			if moving > 0.3 and _crossed(step, 0.0, dphase * 2.0):
 				_step(lerpf(0.6, 1.0, _run) * moving)
 				if dust and _run > 0.5 and moving > 0.5:
 					_puff()
+
+	# Jump: legs tuck and trail while rising, reach down to land; arms rise; body stretches.
+	if _air > 0.01 and gait != "fly":
+		var rise := clampf(_air_up, -1.0, 1.0)
+		for i in leg_angles.size():
+			var fwd := 1.0 if (i % 2 + i / 2) % 2 == 0 else -1.0
+			var tuck := lerpf(-0.9 * fwd * 0.5 - 0.3, 0.45 * fwd - 0.1, 0.5 - 0.5 * rise)
+			leg_angles[i] = lerpf(leg_angles[i], tuck, _air)
+			leg_lifts[i] = lerpf(leg_lifts[i], 0.35 * maxf(rise, 0.0), _air)
+		bob = lerpf(bob, 0.02 * _leg_len * 2.0 * rise, _air)
+		lean = lerpf(lean, 0.1 - 0.08 * rise, _air)
+		sq = lerpf(sq, 1.0 + 0.05 * rise, _air)
+		twist = lerpf(twist, 0.0, _air)
+		roll = lerpf(roll, 0.0, _air)
 
 	# Idle life: breathing, a slow weight shift, a glance about.
 	var idle := 1.0 - moving
@@ -671,6 +695,7 @@ func _animate(delta: float) -> void:
 		if gait != "walk" and gait != "fly":
 			swing = 0.3 * moving * sin(_phase * TAU + (0.0 if side > 0 else PI))
 		swing = swing * (1.0 - acting) - 0.15 * _run * moving
+		swing = lerpf(swing, -0.7 - 0.4 * maxf(_air_up, 0.0), _air * (1.0 - acting))
 		# Channel "arm" is negative to raise the arm forward; a pivot's +X rotation does that.
 		var x := rest.x + swing - (_ch("arm") if i == 0 else _ch("off"))
 		var y := rest.y + (_ch("arm_yaw") if i == 0 else -_ch("off_yaw"))
