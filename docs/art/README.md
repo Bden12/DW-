@@ -313,23 +313,28 @@ no edges to catch the sun. The weapons are now built like the camp props: bevell
 with real blade sections, swept guards, lathed pommels and bores, curved claws and chain links.
 `ModelLibrary.use_art = false` (and any unknown family) still gives the primitive stand-ins.
 
-**Design rules** (what the games taught, kept original):
+**Design rules.** These are this project's own rules, drawn from general practice. A research
+pass was attempted for the other games, but the build container's network could not open the
+sources (Blizzard, Wowhead, UESP, Capcom/Namco interviews), so only search-result summaries were
+seen, never the pages. What those summaries said, **unverified**: Diablo III's GDC art talk asks
+for an easily readable silhouette per weapon *type*, with flourishes telling individual weapons
+apart; Blizzard's Diablo III "Design a Legendary" posts describe concept → high-poly sculpt →
+low-poly model; players note WoW blades turned chunkier after Wrath; Skyrim's wiki describes
+Daedric weapons as jagged, saw-like blades with glowing red filigree. Re-check against the sources
+before leaning on any of that.
 - **One silhouette hook per family**, readable at the game camera's steep angle: from above you see
   the outline, so the shape is carried by the plan view (a swept guard, a bearded blade, a cup
-  hilt, a bell vamplate, a pennon), not by a thin edge. Skyrim and Soulcalibur do this with a
-  distinct crossguard and blade outline per sword; Diablo with an oversized head or blade;
-  Monster Hunter with proportions pushed far past real (the greatblade is a slab, the lance a
-  tilting-yard bell). WoW's exaggerated, chunky proportions are the model for our thicker blades
-  and heavier heads.
-- **Three values**: bright honed edge, mid steel flat, dark trim and a warm grip/wrap. A weapon is
-  never one colour; the edge bevels are what the low sun picks out.
+  hilt, a bell vamplate, a pennon), not by a thin edge. Chunkier blades and heavier heads than the
+  real thing, because the camera is far.
+- **Three values**: bright honed edge, mid steel flat, dark trim and a warm grip or wrap. A weapon
+  is never one colour; the edge bevels are what the low sun picks out.
 - **Materials as language**: leather or wood grips (`grip`), cloth cords, tassels and pennons in the
-  weapon's own colour (`cloth`), horn or tusk on the greatblade's guard (`bone`, the Monster Hunter
-  idea of parts from the hunt), and **aether in `glow`** only where the weapon is aether-fed (a
-  fuller channel, a rune, a lens, vents): glow stays for aether (CLAUDE.md, the approved look).
+  weapon's own colour (`cloth`), horn on the greatblade's guard (`bone`), and **aether in `glow`**
+  only where the weapon is aether-fed (a fuller channel, a rune, a lens, vents): glow stays for
+  aether (CLAUDE.md, the approved look).
 - **No borrowed designs**: shapes come from real arms history (arming sword, kukri, cup-hilt
-  rapier, bearded and double-bit axes, flanged mace, tourney lance, revolver, longrifle,
-  drum launcher) with our own details, never a recognisable game weapon.
+  rapier, bearded and double-bit axes, flanged mace, tourney lance, revolver, longrifle, drum
+  launcher) with our own details, never a recognisable game weapon.
 
 **How they are built.** `build_weapons.py` extends the props kit (`build_props.Prop`) with:
 `blade` (a loft along the blade with real sections: bevel/flat/fuller/spine/ridge, taper, curve and a
