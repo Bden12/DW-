@@ -681,7 +681,7 @@ static func _realm_page(menu: MenuScreen, player: PlayerController, scene: Node)
 		out.append({"text": r.name, "desc": r.desc + " You arrive by the portal home at the valley's south end.",
 			"action": func():
 				menu.close()
-				scene.travel_to_region(player, id, &"portal")})
+				ScreenTransition.run(scene, player, r.name, func(): scene.travel_to_region(player, id, &"portal"))})
 		var attuned: bool = scene.gate_attuned(id)
 		out.append({"text": "%s: by %s%s" % [r.name, r.gate_name, "" if attuned else "  (attune its waystone first)"],
 			"desc": "Arrive at the waystone outside %s; walk in from there." % r.gate_name if attuned
@@ -689,7 +689,7 @@ static func _realm_page(menu: MenuScreen, player: PlayerController, scene: Node)
 			"disabled": not attuned,
 			"action": func():
 				menu.close()
-				scene.travel_to_region(player, id, &"gate")})
+				ScreenTransition.run(scene, player, r.name, func(): scene.travel_to_region(player, id, &"gate"))})
 	out.append({"text": "Leave", "desc": "", "action": func(): menu.close()})
 	return out
 

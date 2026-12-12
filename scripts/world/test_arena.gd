@@ -286,6 +286,13 @@ func travel_to_region(p: PlayerController, id: StringName, at: StringName = &"po
 	return true
 
 
+## Home to camp behind the iris cover (real play); headless runs go at once.
+func _home_with_cover(p: PlayerController, line: String, seconds: float) -> void:
+	ScreenTransition.run(self, p, "Frontier Camp", func():
+		go_to_hub(p)
+		hud.message(line, seconds))
+
+
 ## Home to camp: the region (field, dungeon, anything left lying in it) is freed, and a run in
 ## progress is over.
 func go_to_hub(p: PlayerController) -> void:
@@ -422,8 +429,7 @@ func _on_gate_requested(p: PlayerController) -> void:
 			hud.message("The ambush seal blocks the Gate Disk!", 3.0)
 			return
 	p.progress.inventory.take_disk(&"gate_disk")
-	go_to_hub(p)
-	hud.message("The Gate Disk carries you back to camp. (The run is over; the Spire resets.)", 5.0)
+	_home_with_cover(p, "The Gate Disk carries you back to camp. (The run is over; the Spire resets.)", 5.0)
 
 
 func _place(p: PlayerController, at: Vector3) -> void:
@@ -478,11 +484,9 @@ func build_field() -> void:
 		autosave()
 		hud.message("The waystone wakes with a hum. The Realm Portal in camp can set you down here now.", 6.0))
 	field.waystone_travel.connect(func(_s, p):
-		go_to_hub(p)
-		hud.message("The waystone carries you back to camp.", 4.0))
+		_home_with_cover(p, "The waystone carries you back to camp.", 4.0))
 	field.portal_home.connect(func(p):
-		go_to_hub(p)
-		hud.message("The portal carries you back to the Frontier Camp.", 4.0))
+		_home_with_cover(p, "The portal carries you back to the Frontier Camp.", 4.0))
 
 
 ## (Re)builds the region you're in: the Drowned Spire for a fresh run, and the field with it.
