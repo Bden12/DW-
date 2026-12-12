@@ -787,15 +787,21 @@ func _build_cliff_faces() -> void:
 			while t < 4.0 and height_at(edge.x - out.x * t, edge.z - out.z * t) < 1.5:
 				t += 0.25
 			var foot := edge - out * t
-			var behind := foot - out * 2.5
-			var top := height_at(behind.x, behind.z)
-			if top < 3.5:
+			# The piece's back plane must lie inside the rock along its whole width: its height
+			# follows the lowest terrain there (and behind it), so no corner or top shows.
+			var tangent := Vector3(dir.y, 0, dir.x)
+			var back := foot - out * 1.3
+			var top := height_at(foot.x - out.x * 2.5, foot.z - out.z * 2.5)
+			for side in [-0.8, -0.4, 0.4, 0.8]:
+				var sp: Vector3 = back + tangent * (FACE_WIDTH * 0.5 * side)
+				top = minf(top, height_at(sp.x, sp.z))
+			if top < 3.0:
 				continue
 			var id: StringName = FieldKit.CLIFFS[rng.randi() % FieldKit.CLIFFS.size()]
-			var sy := clampf(top * 0.95 / FieldKit.CLIFF_H, 0.4, 1.05)
+			var sy := clampf(top * 0.85 / FieldKit.CLIFF_H, 0.35, 1.0)
 			var basis := Basis(Vector3.UP, atan2(out.x, out.z)) * Basis.from_scale(
-				Vector3(FACE_WIDTH / FieldKit.CLIFF_W * rng.randf_range(0.95, 1.1), sy, rng.randf_range(0.8, 1.05)))
-			_add(String(id), FieldKit.mesh(id, theme), rock, Transform3D(basis, foot - out * 1.3 + Vector3(0, 0.0, 0)))
+				Vector3(FACE_WIDTH / FieldKit.CLIFF_W * rng.randf_range(0.95, 1.1), sy, rng.randf_range(1.0, 1.3)))
+			_add(String(id), FieldKit.mesh(id, theme), rock, Transform3D(basis, foot - out * 0.5))
 			n_faces += 1
 	_count("cliff_face", n_faces)
 

@@ -54,6 +54,7 @@ Model to copy: `scripts/world/saltmere_flats.gd` (a subclass of `scripts/world/f
 - **The dungeon's gate** as a landmark, with a waystone for fast travel once attuned (`WAYSTONE_ID`, saved).
 
 ## Theme and look
+- Rocks and the gate come from the field kit (`FieldKit`, `tools/blender/build_field_props.py`, `$BPY ... [id]` then `tools/sh/import.sh`): `_boulder(at, size, rock)`, `_build_cliff_faces` (override `face_keep_out()` for a landmark), the gate as one `FieldKit.mesh` placed in `_gate()`. A face piece must stay buried: its height follows the lowest terrain along its back plane. View with `screenshot_field approach` (pick an open cell: an open-cell check saves a blank-sky render).
 - Implement `_populate()` (what stands on the markers) and `_gate()`, plus the theme colours.
 - Tints on instanced foliage go through `srgb_to_linear`; small foliage casts no shadow.
 - Use `OUTDOOR_LOOK` (approved lighting: low warm sun, sky ambient, light haze).

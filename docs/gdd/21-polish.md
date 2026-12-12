@@ -205,6 +205,33 @@ C1–C4 are done; C5 has its hooks. Renders: `tools/sh/render.sh screenshot_camp
 All within `docs/perf` budgets (`benchmark` skill), the approved lighting, and theme tints through
 `srgb_to_linear`.
 
+### Built (step 55: E1 and E2)
+- **Kit** (`tools/blender/build_field_props.py` -> `art/field/*.glb`, `.blend` sources in `art/field/src`,
+  loaded by `FieldKit`): boulders in three sizes (80, 320 and 320 triangles), three cliff faces
+  (about 700 each: columns, ledges, creases, a fallen block) and the Spire's gate front (5.6k).
+  The build fails over budget; `tests/unit/test_field_kit.gd` holds the same caps.
+- **E1:** the gate is a drowned tower front 31 m wide and 24 m tall: a tall pointed doorway with the
+  `DungeonDoor` inside, a crenelled crown with an aether crystal beacon, a blind-arched wing, a
+  crumbled wing, a broken stair climbing to a landing that ends in air, fallen blocks and kelp.
+  Stair collision is one invisible box; the wings stand against rock cells that are already walled.
+  `screenshot_field approach` shows it from the last leg of the track.
+- **E2:** `FieldArea._build_cliff_faces` stands a face piece in front of the heightfield's steep
+  face on the tall back lips and the sides (never the low lips): its foot is found by walking into
+  the rock to 1.5 m of height, its height follows the lowest terrain along its back plane so no
+  corner or top shows, and it is skipped inside `face_keep_out()` (the gate). `_boulder` replaces
+  the squashed spheres (three sizes, kit meshes). Heightfield stays the collision.
+- **Counts** (llvmpipe, vs the step-33 baseline; main has moved since): meadow 1,624 draw calls /
+  955k triangles (was 1,657 / 1,012k), vista 1,904 / 956k (was 1,630 / 976k), crowd 3,289 / 1,385k
+  (was 2,923 / 1,358k). Triangles fell (kit boulders are cheaper than the old spheres); draw calls
+  rose by the new MultiMesh batches. All under the budgets.
+- **Rough:** the upper part of the tallest faces still shows the heightfield's terrace bands (the
+  pieces only reach 85% of the lowest terrain behind them). Next: raise them, or soften the strata
+  in the cliff shader; E3-E5 are not started.
+
+![Gate before](../screenshots/s55-gate-before.png)
+![Gate after](../screenshots/s55-gate-after.png)
+![Approach after](../screenshots/s55-approach-after.png)
+
 ---
 
 ## 4. Music and ambience

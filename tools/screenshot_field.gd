@@ -59,7 +59,7 @@ func _process(_delta: float) -> bool:
 				arena.rig.distance = 30.0
 				f.waystone.interact(player)
 			"approach":   # GDD 21 E1: the gate as the track brings you up to it
-				at = l.center(22, 7)
+				at = l.center(21, 4)
 				arena.rig.distance = 40.0
 				arena.rig.pitch_degrees = 42.0
 				arena.apply_look(1.0)
