@@ -65,7 +65,7 @@ static func _mesh(kind: int) -> Mesh:
 		return _meshes[kind]
 	var m: Mesh
 	match kind:
-		GULL:   # body, tail and two bent wings: 8 triangles
+		GULL:   # body, tail and two wings: 5 triangles
 			m = _tris([
 				Vector3(0.5, 0, 0), Vector3(-0.1, 0.06, 0.07), Vector3(-0.1, 0.06, -0.07),
 				Vector3(-0.1, 0.06, 0.07), Vector3(-0.55, 0, 0), Vector3(-0.1, 0.06, -0.07),
@@ -79,7 +79,7 @@ static func _mesh(kind: int) -> Mesh:
 				Vector3(0.3, 0.02, 0), Vector3(0.0, 0.02, 0), Vector3(0.15, 0.02, -0.7),
 				Vector3(0.1, 0.02, 0), Vector3(-0.2, 0.02, 0.6), Vector3(-0.2, 0.02, 0),
 				Vector3(0.1, 0.02, 0), Vector3(-0.2, 0.02, 0), Vector3(-0.2, 0.02, -0.6)])
-		FISH:   # a flat fish outline lying on the water: 6 triangles
+		FISH:   # a flat fish outline lying on the water: 3 triangles
 			m = _tris([
 				Vector3(0.5, 0, 0), Vector3(0.1, 0, 0.16), Vector3(0.1, 0, -0.16),
 				Vector3(0.1, 0, 0.16), Vector3(-0.3, 0, 0.0), Vector3(0.1, 0, -0.16),

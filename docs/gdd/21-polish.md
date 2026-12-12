@@ -264,6 +264,23 @@ Vault: before / after
 ![Vault before](../screenshots/s56-vault_before.png)
 ![Vault after](../screenshots/s56-vault.png)
 
+### Built (step 57: E4, not yet merged)
+- **`AmbientLife` + `ambient_life.gdshader`**: every kind is one MultiMesh and all motion runs in the
+  vertex shader from `TIME` (no node per creature, no per-frame script, no collision, no shadows).
+  Field: 5 gulls circling 9-15 m up over the river, 14 dragonflies hovering at the shores, 13 fish
+  shadows (soft dark, on the water surface) swimming up and down the river runs. Spire (in
+  `DungeonDressing._ambient`, its own random stream): a drip over each of the 24 puddles with the
+  ripple it leaves (same phase) and 96 aether motes in the rooms (the only faint glow).
+- **Exact cost** (counted from the placements): field +3 draw calls, +134 triangles; Spire +3 draw
+  calls, +1,008 triangles. Whole-scene benchmark numbers (A/B with `SHARDFALL_NO_AMBIENT=1`, same
+  tree, llvmpipe) are dominated by per-run random events: meadow 1,923 -> 1,545 draw calls, vista
+  1,607 -> 1,585, dungeon 1,679 -> 1,682 (+0.2%); dungeon triangles +2.5%. Only the dungeon, whose
+  content is fixed, is a fair A/B; all stay under the budgets.
+- **Checked:** unit tests (375, 0 failures; `test_ambient_life.gd`), the shader compiles on Vulkan
+  with no errors. **Not yet checked by eye:** three stills (meadow, hall, bridge) happened to
+  contain none of the new life, so gull height, dragonfly size and fish-shadow strength still need
+  a look at a frame that shows them.
+
 ---
 
 ## 4. Music and ambience
