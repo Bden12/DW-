@@ -1058,6 +1058,467 @@ def _human(c: Creature, scout: bool):
     _person_arms(c, scout)
 
 
+def _person_face(c: Creature):
+    """The skin of the head: cranium, cheeks, jaw, nose, brows, ears, lips, plus the eyes."""
+    h = Sculpt("belly")
+    h.add(blob((0, 0.135, 0.0), (0.092, 0.11, 0.1)))
+    h.add(blob((0, 0.07, -0.03), (0.078, 0.07, 0.078)), k=0.05)
+    h.add(blob((0, 0.025, -0.05), (0.052, 0.04, 0.05)), k=0.035)
+    h.add(blob((0, 0.11, -0.1), (0.018, 0.034, 0.03), (-18, 0, 0)), k=0.02)
+    h.add(blob((0, 0.088, -0.118), (0.021, 0.015, 0.02)), k=0.012)
+    h.add(blob((0.04, 0.165, -0.083), (0.04, 0.012, 0.022), (0, 0, -12)), k=0.014, sym=True)
+    h.add(blob((0.05, 0.082, -0.085), (0.026, 0.02, 0.022)), k=0.016, sym=True)
+    h.add(blob((0.097, 0.12, 0.0), (0.012, 0.03, 0.02)), k=0.01, sym=True)
+    h.add(blob((0, 0.048, -0.098), (0.03, 0.008, 0.012)), "dark", k=0.006)
+    h.carve(ball((0.04, 0.138, -0.082), 0.027), k=0.012, sym=True)
+    h.carve(limb((-0.026, 0.046, -0.106), (0.026, 0.044, -0.106), 0.004), k=0.004, slot="dark")
+    c.sculpt("Head", "head", h, 0.0032, 1800)
+    c.eyes("Head", 0.0225, (0.04, 0.138, -0.08), (0.15, 0.0, -1.0), iris=0.62, segs=10)
+
+
+def _kp_legs(c: Creature, style: str):
+    """Keeper legs: 'boots' (trousers into boots), 'work' (heavy boots), 'robe' (a hem hides them)."""
+    for i in range(2):
+        g = Sculpt("main")
+        w = 1.15 if style == "work" else 1.0
+        g.add(limb((0, 0.0, 0), (0, -0.46, -0.01), 0.088 * w, 0.064 * w))
+        g.add(limb((0, -0.46, -0.01), (0, -0.6, 0.0), 0.062 * w, 0.056 * w), k=0.03)
+        if style != "robe":
+            g.add(limb((0, -0.52, 0.0), (0, -0.86, -0.005), 0.062 * w, 0.052 * w), "dark", k=0.03)
+            g.add(cyl((0, -0.52, 0.0), (0, -0.56, 0.0), 0.07 * w, 0.012), "claw", k=0.008)
+            g.add(blob((0, -0.9, -0.065), (0.062 * w, 0.045, 0.125)), "dark", k=0.03)
+            g.paint(rbox((0, -0.935, -0.04), (0.07 * w, 0.012, 0.16), 0.004), "metal")
+        else:
+            g.add(blob((0, -0.9, -0.07), (0.055, 0.04, 0.115)), "dark", k=0.03)    # shoes under the hem
+        c.sculpt(f"Leg{i}", "leg", g, 0.0045, 700)
+
+
+def _kp_arms(c: Creature, sleeve: str, held=None, glove: bool = False):
+    """Arms: 'sleeve' (a plain sleeve), 'bare' (skin to a short sleeve cap) or 'wide' (flared cuffs)."""
+    for i in range(2):
+        s = _side(c, f"Arm{i}")
+        a = Sculpt("belly" if sleeve == "bare" else "main")
+        a.add(ball((0, 0, 0), 0.058 if sleeve != "bare" else 0.066))
+        a.add(limb((0, 0, 0), (0, -0.3, 0.0), 0.056, 0.047), k=0.03)
+        a.add(limb((0, -0.3, 0.0), (0, -0.5, -0.06), 0.05, 0.04), k=0.03)
+        if sleeve == "bare":
+            a.add(blob((0, -0.05, 0), (0.07, 0.09, 0.07)), "main", k=0.02)                 # sleeve cap
+            a.add(cyl((0, -0.4, -0.03), (0, -0.55, -0.075), 0.05, 0.008), "dark", k=0.006)  # bracer
+        elif sleeve == "wide":
+            a.add(blob((0, -0.47, -0.05), (0.085, 0.11, 0.085), (14, 0, 0)), k=0.04)        # flared cuff
+            a.add(cyl((0, -0.4, -0.03), (0, -0.44, -0.04), 0.062, 0.006), "accent", k=0.005)
+        else:
+            a.add(cyl((0, -0.44, -0.04), (0, -0.53, -0.07), 0.046, 0.008), "dark", k=0.006)
+        _person_hand(a, glove)
+        c.sculpt(f"Arm{i}", "arm", a, 0.0035, 800)
+        if held:
+            held(c, i, s)
+
+
+# --- keeper bodies (Hips space; the rig is shared with the scout and the traveller) -------------------
+
+def _torso(b: Sculpt, w: float = 1.0, slot_hem=None):
+    b.add(blob((0, 0.0, 0.0), (0.17 * w, 0.11, 0.115 * w)))
+    b.add(limb((0, 0.05, 0), (0, 0.34, -0.01), 0.125 * w, 0.135 * w), k=0.06)
+    b.add(blob((0, 0.43, -0.015), (0.19 * w, 0.14, 0.12 * w)), k=0.08)
+    b.add(blob((0, 0.53, 0.0), (0.215 * w, 0.06, 0.1 * w)), k=0.06)
+    b.add(limb((0, 0.54, 0), (0, 0.68, -0.01), 0.05, 0.045), "belly", k=0.04)
+
+
+def _belt(b: Sculpt, slot="dark", buckle="metal", w=1.0):
+    b.add(rbox((0, 0.06, 0), (0.18 * w, 0.032, 0.13 * w), 0.014), slot, k=0.008)
+    b.add(rbox((0, 0.06, -0.13 * w), (0.032, 0.03, 0.012), 0.005), buckle, k=0.004)
+
+
+def _body_disk(c):
+    """The disk runner: a green courier jacket, popped collar, a bandolier of data disks, a satchel."""
+    b = Sculpt("main")
+    _torso(b)
+    b.paint(rbox((0, 0.33, -0.125), (0.05, 0.25, 0.03), 0.01), "claw")                   # shirt under the open jacket
+    b.add(blob((0, 0.55, 0.0), (0.12, 0.06, 0.1)), "accent", k=0.04)                    # popped collar
+    _belt(b)
+    b.add(rbox((0.1, -0.08, -0.11), (0.09, 0.14, 0.014), 0.008, (-4, 0, 6)), k=0.006)   # jacket skirts
+    b.add(rbox((-0.1, -0.08, -0.11), (0.09, 0.14, 0.014), 0.008, (-4, 0, -6)), k=0.006)
+    b.add(rbox((0, -0.08, 0.115), (0.16, 0.14, 0.014), 0.008), k=0.006)
+    b.add(limb((0.15, 0.52, -0.06), (-0.12, 0.1, -0.12), 0.015), "dark", k=0.006)     # bandolier strap
+    b.add(limb((0.15, 0.52, 0.06), (-0.12, 0.1, 0.12), 0.015), "dark", k=0.006)
+    for k in range(5):
+        t = 0.12 + 0.17 * k
+        px, py, pz = 0.15 - 0.27 * t, 0.52 - 0.42 * t, -0.075 - 0.05 * t
+        b.add(cyl((px, py, pz), (px, py, pz - 0.014), 0.034, 0.004), "metal", k=0.004)  # disk
+        b.paint(cyl((px, py, pz - 0.006), (px, py, pz - 0.02), 0.016, 0.002), "glow")
+    b.add(rbox((-0.2, 0.0, 0.0), (0.04, 0.09, 0.1), 0.02), "accent", k=0.01)            # satchel
+    c.sculpt("Hips", "body", b, 0.0048, 3000)
+
+
+def _body_chip(c):
+    """The circuitwright: a long teal work coat, a chip-socket apron, a tool belt."""
+    b = Sculpt("main")
+    _torso(b, 0.92)
+    b.add(rbox((0, -0.15, 0.0), (0.17, 0.27, 0.13), 0.05), k=0.02)                      # coat skirts
+    b.carve(rbox((0, -0.22, -0.14), (0.015, 0.3, 0.02), 0.0), k=0.006)                    # coat split
+    b.add(rbox((0, 0.33, -0.125), (0.13, 0.25, 0.014), 0.01), "claw", k=0.006)           # apron
+    for r in range(3):                                                                    # a rack of chip sockets
+        for q in range(3):
+            b.paint(rbox((-0.07 + 0.07 * q, 0.42 - 0.07 * r, -0.14), (0.022, 0.022, 0.02), 0.003), "glow")
+    _belt(b, "dark", "metal", 0.92)
+    for sx in (1, -1):                                                                    # tool loops
+        b.add(rbox((0.15 * sx, 0.0, -0.06), (0.03, 0.06, 0.04), 0.01), "dark", k=0.006)
+        b.add(limb((0.15 * sx, 0.06, -0.06), (0.15 * sx, 0.16, -0.06), 0.008), "metal", k=0.004)
+    b.add(blob((0, 0.55, 0.0), (0.11, 0.05, 0.1)), "accent", k=0.04)
+    c.sculpt("Hips", "body", b, 0.0048, 3000)
+
+
+def _body_armory(c):
+    """The armourer: a broad man in a riveted cuirass, pauldrons and a leather apron."""
+    b = Sculpt("main")
+    _torso(b, 1.18)
+    b.add(blob((0, 0.42, -0.04), (0.215, 0.16, 0.115), (-6, 0, 0)), "metal", k=0.02)     # cuirass
+    b.add(rbox((0, 0.28, -0.14), (0.1, 0.05, 0.02), 0.01), "metal", k=0.008)             # plate waist
+    b.paint(rbox((0, 0.5, -0.15), (0.13, 0.006, 0.02), 0.002), "dark")                    # seam
+    for k in range(6):
+        b.paint(ball((-0.15 + 0.06 * k, 0.5, -0.145), 0.008), "claw")                     # rivets
+    for sx in (1, -1):
+        b.add(blob((0.27 * sx, 0.55, 0.0), (0.12, 0.08, 0.13), (0, 0, -18 * sx)), "metal", k=0.02)   # pauldrons
+        b.add(blob((0.29 * sx, 0.6, 0.0), (0.09, 0.04, 0.1), (0, 0, -22 * sx)), "accent", k=0.01)
+    b.add(blob((0, 0.55, 0.02), (0.1, 0.05, 0.1)), "dark", k=0.04)                        # gorget
+    _belt(b, "dark", "metal", 1.18)
+    b.add(rbox((0, -0.15, -0.16), (0.14, 0.2, 0.014), 0.008, (-5, 0, 0)), "dark", k=0.006)   # leather apron
+    b.add(rbox((0, -0.15, 0.15), (0.17, 0.2, 0.014), 0.008, (5, 0, 0)), "dark", k=0.006)
+    c.sculpt("Hips", "body", b, 0.0048, 3200)
+
+
+def _body_arms(c):
+    """The arms dealer: a long dark coat with a high collar, a knife bandolier, a short sword."""
+    b = Sculpt("main")
+    _torso(b, 0.96)
+    b.add(rbox((0, -0.17, 0.0), (0.18, 0.3, 0.13), 0.055), k=0.02)                      # long coat skirts
+    b.carve(rbox((0, -0.3, -0.14), (0.012, 0.3, 0.02), 0.0), k=0.006)
+    b.add(blob((0, 0.58, 0.02), (0.13, 0.09, 0.11)), "accent", k=0.04)                  # high collar
+    b.carve(blob((0, 0.6, -0.08), (0.06, 0.09, 0.05)), k=0.02, slot="belly")
+    for sx in (1, -1):                                                                  # lapels
+        b.add(rbox((0.07 * sx, 0.4, -0.125), (0.045, 0.16, 0.012), 0.008, (0, 0, 14 * sx)), "accent", k=0.006)
+    for k in range(4):
+        b.add(ball((0.0, 0.46 - 0.07 * k, -0.135), 0.011), "metal", k=0.004)            # coat buttons
+    b.add(limb((0.15, 0.52, -0.06), (-0.12, 0.1, -0.12), 0.013), "dark", k=0.006)       # bandolier
+    b.add(limb((0.15, 0.52, 0.06), (-0.12, 0.1, 0.12), 0.013), "dark", k=0.006)
+    for k in range(4):
+        t = 0.15 + 0.2 * k
+        px, py, pz = 0.15 - 0.27 * t, 0.52 - 0.42 * t, -0.08 - 0.05 * t
+        b.add(limb((px, py + 0.03, pz), (px, py - 0.05, pz), 0.011), "dark", k=0.004)   # knife grips
+        b.add(tip((px, py - 0.05, pz), (px, py - 0.1, pz), 0.011), "metal", k=0.004)
+    _belt(b, "dark", "metal", 0.96)
+    b.add(limb((-0.2, 0.04, -0.02), (-0.34, -0.3, 0.12), 0.02), "dark", k=0.006)         # scabbard
+    b.add(limb((-0.2, 0.06, -0.02), (-0.18, 0.12, -0.03), 0.018), "metal", k=0.006)      # hilt
+    b.add(rbox((-0.19, 0.1, -0.03), (0.05, 0.008, 0.012), 0.003), "metal", k=0.003)      # guard
+    c.sculpt("Hips", "body", b, 0.0048, 3200)
+
+
+def _body_forge(c):
+    """The smith: sleeveless and thickly built, a long scorched apron, tongs and a hammer at the belt."""
+    b = Sculpt("main")
+    _torso(b, 1.22)
+    b.paint(blob((0, 0.46, -0.02), (0.14, 0.12, 0.12)), "belly")                            # bare chest at the vest opening
+    b.add(rbox((0.11, 0.4, -0.12), (0.06, 0.17, 0.012), 0.008, (0, 0, 4)), "dark", k=0.006, sym=True)   # vest
+    b.add(rbox((0, 0.18, -0.16), (0.16, 0.34, 0.016), 0.01, (-4, 0, 0)), "dark", k=0.008)  # apron bib to knee
+    b.paint(rbox((0.05, 0.28, -0.176), (0.04, 0.05, 0.01), 0.004), "accent")               # scorch patch
+    b.add(limb((0.12, 0.52, -0.1), (0.1, 0.34, -0.15), 0.012), "dark", k=0.006)           # straps
+    b.add(limb((-0.12, 0.52, -0.1), (-0.1, 0.34, -0.15), 0.012), "dark", k=0.006)
+    _belt(b, "dark", "metal", 1.22)
+    b.add(limb((0.2, 0.0, -0.02), (0.22, -0.28, -0.02), 0.014), "dark", k=0.006)          # hammer haft in the loop
+    b.add(rbox((0.22, -0.3, -0.02), (0.05, 0.035, 0.035), 0.01), "metal", k=0.005)         # hammer head
+    b.add(rbox((0, 0.02, 0.17), (0.12, 0.09, 0.05), 0.03), "dark", k=0.01)                 # coal pouch behind
+    c.sculpt("Hips", "body", b, 0.0048, 3200)
+
+
+def _body_shrine(c):
+    """The shrine keeper: a floor-length gold-trimmed robe, a hooded mantle and a sash of glowing sigils."""
+    b = Sculpt("main")
+    _torso(b, 0.9)
+    b.add(limb((0, 0.05, 0.0), (0, -0.84, 0.0), 0.19, 0.27), k=0.04)                                  # the robe, hip to floor
+    b.carve(rbox((0, -1.1, 0.0), (0.5, 0.15, 0.5), 0.0), k=0.004)                         # a flat hem on the floor
+    b.add(torus((0, -0.87, 0.0), 0.262, 0.022), "accent", k=0.01)                              # hem trim
+    b.add(cyl((0, 0.02, 0.0), (0, 0.1, 0.0), 0.2, 0.02), "accent", k=0.01)                  # sash
+    b.add(rbox((0.0, -0.3, -0.18), (0.03, 0.4, 0.014), 0.006), "accent", k=0.004)          # sash tail
+    for k in range(5):
+        b.paint(rbox((0.0, -0.1 - 0.13 * k, -0.2), (0.016, 0.03, 0.01), 0.003, (0, 0, 45)), "glow")
+    b.add(blob((0, 0.54, 0.02), (0.26, 0.07, 0.16), (4, 0, 0)), "accent", k=0.03)           # mantle
+    b.add(blob((0, 0.58, 0.1), (0.12, 0.08, 0.07)), "accent", k=0.04)                        # hood bunch
+    b.add(torus((0, 0.52, 0.02), 0.22, 0.014), "metal", k=0.004)                              # mantle trim
+    b.add(blob((0, 0.46, -0.13), (0.03, 0.03, 0.012)), "glow", k=0.006)                      # breast gem
+    c.sculpt("Hips", "body", b, 0.005, 3200)
+
+
+def _body_modes(c):
+    """The mode-stone keeper: a wandering monk's wrap-coat and wide sash, with prayer beads."""
+    b = Sculpt("main")
+    _torso(b, 1.0)
+    for sx in (1, -1):                                                                      # crossed wrap lapels
+        b.add(rbox((0.05 * sx, 0.42, -0.125), (0.04, 0.17, 0.012), 0.008, (0, 0, -22 * sx)), "claw", k=0.006)
+    b.add(rbox((0, 0.4, -0.12), (0.045, 0.13, 0.012), 0.008), "belly", k=0.006)             # a strip of chest
+    b.add(rbox((0, 0.07, 0.0), (0.195, 0.07, 0.14), 0.03), "accent", k=0.01)                 # wide sash
+    b.add(rbox((0.1, -0.1, -0.15), (0.03, 0.16, 0.012), 0.006, (0, 0, 6)), "accent", k=0.004)  # sash ends
+    b.add(rbox((0.15, -0.08, -0.14), (0.03, 0.14, 0.012), 0.006, (0, 0, -8)), "accent", k=0.004)
+    b.add(rbox((0, -0.16, -0.12), (0.17, 0.2, 0.014), 0.01), "main", k=0.006)                # coat flaps
+    b.add(rbox((0, -0.16, 0.12), (0.17, 0.2, 0.014), 0.01), "main", k=0.006)
+    for k in range(9):                                                                        # prayer beads at the neck
+        a = -0.9 + 0.225 * k
+        b.add(ball((0.12 * math.sin(a), 0.5 - 0.1 * math.cos(a) * 0.6 - 0.12, -0.12), 0.015), "claw", k=0.004)
+    b.add(blob((0, 0.55, 0.01), (0.12, 0.05, 0.1)), "claw", k=0.04)                        # collar
+    c.sculpt("Hips", "body", b, 0.0048, 3000)
+    c.balls("Hips", "beads", [((0, 0.31, -0.12), (0.026, 0.026, 0.026), "glow")], segs=10)   # the focus bead
+
+
+def _body_shard(c):
+    """The Shardkeeper: an elder in an alloy-trimmed long coat, a ledger under one arm, a shard pendant."""
+    b = Sculpt("main")
+    _torso(b, 1.02)
+    b.add(rbox((0, -0.13, 0.0), (0.18, 0.28, 0.13), 0.05), k=0.02)                          # long coat
+    b.add(rbox((0.0, 0.1, -0.135), (0.015, 0.55, 0.012), 0.004), "metal", k=0.003)         # alloy seam
+    for sx in (1, -1):
+        b.add(rbox((0.08 * sx, 0.4, -0.125), (0.05, 0.17, 0.012), 0.008, (0, 0, 10 * sx)), "accent", k=0.006)  # lapels
+        b.paint(rbox((0.12 * sx, 0.53, -0.02), (0.07, 0.014, 0.1), 0.004), "metal")        # epaulette trim
+    b.add(blob((0, 0.55, 0.01), (0.12, 0.05, 0.1)), "accent", k=0.04)
+    _belt(b, "dark", "metal", 1.02)
+    b.add(limb((0, 0.5, -0.1), (0, 0.4, -0.14), 0.004), "metal", k=0.003)                   # pendant chain
+    b.add(tip((0, 0.35, -0.14), (0, 0.4, -0.14), 0.02), "glow", k=0.004)                    # pendant shard
+    b.add(rbox((0.0, 0.02, 0.16), (0.14, 0.12, 0.04), 0.02), "dark", k=0.01)                # a strongbox on the back
+    c.sculpt("Hips", "body", b, 0.0048, 3200)
+
+
+# --- keeper heads (Head space): hair, hats and what's worn on the face ---------------------------------
+
+def _hair(c, kind, top="dark"):
+    """Hair styles: 'short', 'bald', 'bun', 'long', 'tuft'."""
+    r = Sculpt("dark")
+    if kind == "bald":
+        r.add(blob((0.097, 0.1, 0.02), (0.014, 0.045, 0.05)), k=0.02, sym=True)             # side fringe
+        r.add(blob((0, 0.085, 0.092), (0.07, 0.04, 0.018)), k=0.02)
+    else:
+        r.add(blob((0, 0.17, 0.02), (0.1, 0.09, 0.108)))
+        r.add(blob((0, 0.14, 0.07), (0.09, 0.09, 0.06)), k=0.03)
+        r.add(blob((0.05, 0.215, -0.045), (0.05, 0.03, 0.05), (0, 0, -25)), k=0.03, sym=True)
+        if kind == "bun":
+            r.add(ball((0, 0.26, 0.06), 0.045), k=0.03)
+            r.add(torus((0, 0.235, 0.06), 0.04, 0.008), "metal", k=0.003)
+        if kind == "long":
+            r.add(blob((0, 0.0, 0.1), (0.1, 0.17, 0.06)), k=0.04)
+            r.add(blob((0.1, 0.07, 0.0), (0.02, 0.1, 0.06)), k=0.03, sym=True)
+    c.sculpt("Head", "hair", r, 0.0035, 900)
+
+
+def _head_disk(c):
+    _person_face(c)
+    _hair(c, "short")
+    ht = Sculpt("main")                                                                      # a courier's cap, visor forward
+    ht.add(blob((0, 0.23, 0.0), (0.105, 0.065, 0.11)))
+    ht.add(rbox((0, 0.205, -0.12), (0.08, 0.008, 0.055), 0.006, (-8, 0, 0)), "dark", k=0.006)
+    ht.add(torus((0, 0.205, 0.0), 0.105, 0.01), "accent", k=0.004)
+    ht.add(rbox((0, 0.24, -0.1), (0.022, 0.022, 0.012), 0.004), "glow", k=0.003)              # cap badge
+    c.sculpt("Head", "cap", ht, 0.0035, 700)
+
+
+def _head_chip(c):
+    _person_face(c)
+    _hair(c, "bun")
+    vs = Sculpt("glow")                                                                      # a holo-loupe over the left eye
+    vs.paint(cyl((-0.04, 0.138, -0.09), (-0.04, 0.138, -0.105), 0.03, 0.002), "glow")
+    vs.add(torus((-0.04, 0.138, -0.098), 0.032, 0.006, (90, 0, 0)), "metal", k=0.003)
+    vs.add(limb((-0.07, 0.14, -0.09), (-0.098, 0.14, -0.03), 0.006), "metal", k=0.003)
+    vs.add(limb((-0.098, 0.14, -0.03), (-0.095, 0.17, 0.04), 0.006), "metal", k=0.003)
+    c.sculpt("Head", "loupe", vs, 0.003, 500)
+    pn = Sculpt("metal")                                                                     # chip-pins in the bun
+    for k in range(3):
+        pn.add(limb((0.0, 0.25, 0.06), (0.05 * (k - 1), 0.31, 0.12), 0.007), k=0.003)
+    c.sculpt("Head", "pins", pn, 0.003, 300)
+
+
+def _head_armory(c):
+    _person_face(c)
+    _hair(c, "bald")
+    m = Sculpt("dark")                                                                       # a great moustache and thick brows
+    m.add(blob((0.03, 0.062, -0.102), (0.04, 0.02, 0.016), (0, 0, 14)), k=0.012, sym=True)
+    m.add(blob((0.04, 0.165, -0.088), (0.042, 0.016, 0.02), (0, 0, -10)), k=0.012, sym=True)
+    m.add(blob((0, 0.012, -0.07), (0.04, 0.03, 0.03)), k=0.02)                                # chin tuft
+    m.add(blob((0.04, 0.04, -0.07), (0.02, 0.05, 0.03)), k=0.015, sym=True)
+    c.sculpt("Head", "hair2", m, 0.0035, 700)
+    hb = Sculpt("metal")                                                                     # a plain steel skullcap band
+    hb.add(torus((0, 0.19, 0.0), 0.1, 0.012), k=0.004)
+    hb.add(rbox((0, 0.2, -0.1), (0.012, 0.03, 0.01), 0.004), k=0.003)                         # nasal bar
+    c.sculpt("Head", "band", hb, 0.003, 400)
+
+
+def _head_arms(c):
+    _person_face(c)
+    _hair(c, "short")
+    ep = Sculpt("dark")                                                                      # an eyepatch, its strap and a scar
+    ep.add(blob((-0.04, 0.138, -0.09), (0.03, 0.03, 0.012)), k=0.006)
+    ep.add(torus((0, 0.15, -0.003), 0.101, 0.006, (-12, 0, 0)), k=0.003)
+    ep.paint(limb((0.052, 0.19, -0.075), (0.065, 0.06, -0.085), 0.004), "claw")                # scar
+    c.sculpt("Head", "patch", ep, 0.003, 500)
+
+
+def _head_forge(c):
+    _person_face(c)
+    _hair(c, "bald")
+    bd = Sculpt("dark")                                                                      # a heavy braided beard
+    bd.add(blob((0, 0.03, -0.07), (0.075, 0.07, 0.05)))
+    bd.add(blob((0.03, 0.062, -0.1), (0.032, 0.016, 0.014), (0, 0, 10)), k=0.012, sym=True)
+    bd.add(blob((0.07, 0.07, -0.05), (0.014, 0.05, 0.04)), k=0.02, sym=True)
+    for k in range(4):
+        bd.add(ball((0, -0.03 - 0.035 * k, -0.075), 0.022 - 0.002 * k), k=0.01)               # the braid
+    bd.add(torus((0, -0.12, -0.075), 0.016, 0.006, (90, 0, 0)), "metal", k=0.003)
+    c.sculpt("Head", "beard", bd, 0.0035, 900)
+    gl = Sculpt("metal")                                                                     # smith's goggles pushed up on the head
+    gl.add(torus((0.04, 0.215, -0.06), 0.032, 0.007, (-60, 0, 0)), k=0.003, sym=True)
+    gl.add(limb((-0.04, 0.22, -0.06), (0.04, 0.22, -0.06), 0.006), k=0.003)
+    gl.paint(cyl((0.04, 0.21, -0.07), (0.04, 0.226, -0.052), 0.026, 0.002), "dark", sym=True)
+    gl.add(torus((0, 0.19, -0.002), 0.103, 0.01), "dark", k=0.004)
+    c.sculpt("Head", "goggles", gl, 0.003, 700)
+
+
+def _head_shrine(c):
+    _person_face(c)
+    _hair(c, "long")
+    ci = Sculpt("metal")                                                                     # a circlet with a bright stone
+    ci.add(torus((0, 0.205, -0.004), 0.102, 0.007, (-8, 0, 0)))
+    ci.add(blob((0, 0.205, -0.104), (0.014, 0.022, 0.01)), "glow", k=0.003)
+    ci.add(tip((0.09, 0.2, -0.04), (0.11, 0.25, -0.03), 0.008), k=0.003, sym=True)
+    c.sculpt("Head", "circlet", ci, 0.003, 500)
+    hd = Sculpt("accent")                                                                    # a soft hood pushed back
+    hd.add(blob((0, 0.1, 0.12), (0.12, 0.12, 0.07)))
+    c.sculpt("Head", "hood", hd, 0.004, 500)
+
+
+def _head_modes(c):
+    _person_face(c)
+    _hair(c, "bald")
+    tb = Sculpt("accent")                                                                    # a wrapped head cloth with a knot
+    tb.add(blob((0, 0.22, 0.01), (0.108, 0.06, 0.11)))
+    tb.add(torus((0, 0.19, 0.0), 0.105, 0.018, (6, 0, 0)), k=0.005)
+    tb.add(blob((0.06, 0.2, -0.1), (0.04, 0.025, 0.02)), k=0.01)
+    tb.add(limb((0.06, 0.2, -0.1), (0.12, 0.1, -0.06), 0.014, 0.01), k=0.006)                # a loose tail
+    c.sculpt("Head", "wrap", tb, 0.0035, 700)
+    dt = Sculpt("glow")                                                                      # a painted third-eye dot
+    dt.add(ball((0, 0.195, -0.093), 0.01))
+    c.sculpt("Head", "dot", dt, 0.003, 150)
+
+
+def _head_shard(c):
+    _person_face(c)
+    r = Sculpt("claw")                                                                       # white hair at the sides, neat beard
+    r.add(blob((0.094, 0.15, 0.0), (0.014, 0.05, 0.07)), k=0.02, sym=True)
+    r.add(blob((0, 0.16, 0.085), (0.09, 0.07, 0.04)), k=0.03)
+    r.add(blob((0, 0.03, -0.07), (0.045, 0.045, 0.035)), k=0.02)                              # goatee
+    r.add(blob((0.03, 0.065, -0.1), (0.03, 0.012, 0.012), (0, 0, 10)), k=0.01, sym=True)
+    r.add(blob((0.045, 0.172, -0.09), (0.042, 0.013, 0.02), (0, 0, -10)), k=0.01, sym=True)    # white brows
+    c.sculpt("Head", "hair", r, 0.0035, 900)
+    mo = Sculpt("metal")                                                                     # a monocle on a chain
+    mo.add(torus((0.04, 0.138, -0.1), 0.028, 0.006, (90, 0, 0)), k=0.003)
+    mo.add(limb((0.066, 0.12, -0.1), (0.09, 0.0, -0.09), 0.003), k=0.002)
+    c.sculpt("Head", "monocle", mo, 0.003, 400)
+    cp = Sculpt("accent")                                                                    # a flat scholar's cap
+    cp.add(cyl((0, 0.2, 0.0), (0, 0.235, 0.0), 0.11, 0.012))
+    cp.add(torus((0, 0.205, 0.0), 0.108, 0.012), "metal", k=0.004)
+    c.sculpt("Head", "cap", cp, 0.0035, 600)
+
+
+# --- what the keepers hold ---------------------------------------------------------------------------
+
+def _hold_disk(c, i, s):
+    if s > 0:   # a fresh data disk, offered
+        d = Sculpt("metal")
+        d.add(cyl((0, -0.68, -0.14), (0, -0.68, -0.158), 0.065, 0.006))
+        d.paint(cyl((0, -0.68, -0.15), (0, -0.68, -0.17), 0.03, 0.002), "glow")
+        c.sculpt(f"Arm{i}", "disk", d, 0.0035, 500)
+
+
+def _hold_chip(c, i, s):
+    if s > 0:
+        d = Sculpt("dark")
+        d.add(rbox((0, -0.67, -0.145), (0.04, 0.05, 0.012), 0.004))
+        for k in range(4):
+            d.add(rbox((-0.03 + 0.02 * k, -0.62, -0.145), (0.005, 0.014, 0.008), 0.002), "metal", k=0.002)
+        d.paint(rbox((0, -0.68, -0.155), (0.022, 0.022, 0.01), 0.003), "glow")
+        c.sculpt(f"Arm{i}", "chip", d, 0.003, 400)
+
+
+def _hold_armory(c, i, s):
+    if s < 0:   # a round shield strapped to the left forearm
+        d = Sculpt("metal")
+        d.add(cyl((-0.08, -0.4, -0.04), (-0.08, -0.4, -0.065), 0.13, 0.012))
+        d.add(ball((-0.08, -0.4, -0.075), 0.03), "accent", k=0.01)
+        d.add(torus((-0.08, -0.4, -0.065), 0.12, 0.008, (90, 0, 0)), "claw", k=0.003)
+        c.sculpt(f"Arm{i}", "shield", d, 0.0035, 900)
+
+
+def _hold_arms(c, i, s):
+    if s > 0:   # a short blade held up for show
+        d = Sculpt("metal")
+        d.add(tip((0, -0.58, -0.12), (0, -0.2, -0.2), 0.022))
+        d.add(rbox((0, -0.6, -0.1), (0.05, 0.008, 0.012), 0.003), k=0.003)
+        d.add(limb((0, -0.57, -0.1), (0, -0.64, -0.1), 0.014), "dark", k=0.003)
+        c.sculpt(f"Arm{i}", "blade", d, 0.003, 600)
+
+
+def _hold_forge(c, i, s):
+    if s > 0:   # tongs gripping a glowing ingot
+        d = Sculpt("metal")
+        d.add(limb((0.0, -0.58, -0.1), (0.02, -0.2, -0.26), 0.012))
+        d.add(limb((0.04, -0.58, -0.1), (0.04, -0.2, -0.26), 0.012), k=0.004)
+        c.sculpt(f"Arm{i}", "tongs", d, 0.003, 500)
+        g = Sculpt("glow")
+        g.add(rbox((0.03, -0.18, -0.28), (0.035, 0.02, 0.06), 0.008))
+        c.sculpt(f"Arm{i}", "ingot", g, 0.003, 300)
+
+
+def _hold_shrine(c, i, s):
+    if s > 0:   # an orb of light hovering above the open palm
+        c.balls(f"Arm{i}", "orb", [((0, -0.7, -0.14), (0.04, 0.04, 0.04), "glow")], segs=12)
+
+
+def _hold_modes(c, i, s):
+    if s < 0:   # a rune stone
+        d = Sculpt("dark")
+        d.add(rbox((0, -0.66, -0.15), (0.05, 0.065, 0.02), 0.012, (-12, 0, 0)))
+        d.paint(rbox((0, -0.66, -0.168), (0.025, 0.035, 0.012), 0.004, (-12, 0, 0)), "glow")
+        c.sculpt(f"Arm{i}", "stone", d, 0.003, 400)
+
+
+def _hold_shard(c, i, s):
+    if s < 0:   # a ledger under the left arm
+        d = Sculpt("accent")
+        d.add(rbox((-0.01, -0.42, -0.11), (0.07, 0.1, 0.02), 0.008, (0, 0, 8)))
+        d.paint(rbox((-0.01, -0.42, -0.132), (0.04, 0.012, 0.008), 0.002), "metal")
+        c.sculpt(f"Arm{i}", "ledger", d, 0.003, 500)
+    else:       # a glowing shard held out
+        c.balls(f"Arm{i}", "shard", [((0, -0.66, -0.14), (0.022, 0.04, 0.022), "glow")], segs=8)
+
+
+KEEPERS = {
+    "keeper_disk":   (_body_disk, _head_disk, "boots", "sleeve", _hold_disk, False),
+    "keeper_chip":   (_body_chip, _head_chip, "boots", "sleeve", _hold_chip, True),
+    "keeper_armory": (_body_armory, _head_armory, "work", "bare", _hold_armory, True),
+    "keeper_arms":   (_body_arms, _head_arms, "boots", "sleeve", _hold_arms, True),
+    "keeper_forge":  (_body_forge, _head_forge, "work", "bare", _hold_forge, True),
+    "keeper_shrine": (_body_shrine, _head_shrine, "robe", "wide", _hold_shrine, False),
+    "keeper_modes":  (_body_modes, _head_modes, "boots", "wide", _hold_modes, False),
+    "keeper_shard":  (_body_shard, _head_shard, "boots", "sleeve", _hold_shard, True),
+}
+
+
+def _keeper(c: Creature, cid: str):
+    body, head, legs, sleeve, held, glove = KEEPERS[cid]
+    _kp_legs(c, legs)
+    body(c)
+    head(c)
+    _kp_arms(c, sleeve, held, glove)
+
+
+def _keeper_builder(cid):
+    return lambda c: _keeper(c, cid)
+
+
 def scout(c: Creature):
     _human(c, True)
 
@@ -1373,6 +1834,14 @@ def tidepot(c: Creature):
 
 
 BUILDERS = {
+    "keeper_disk": _keeper_builder("keeper_disk"),
+    "keeper_chip": _keeper_builder("keeper_chip"),
+    "keeper_armory": _keeper_builder("keeper_armory"),
+    "keeper_arms": _keeper_builder("keeper_arms"),
+    "keeper_forge": _keeper_builder("keeper_forge"),
+    "keeper_shrine": _keeper_builder("keeper_shrine"),
+    "keeper_modes": _keeper_builder("keeper_modes"),
+    "keeper_shard": _keeper_builder("keeper_shard"),
     "scout": scout,
     "traveler": traveler,
     "cindrel": cindrel,

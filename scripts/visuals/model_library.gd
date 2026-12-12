@@ -27,7 +27,20 @@ const IDS: Array[StringName] = [&"cindrel", &"pyrefang", &"magmaul", &"gristleho
 	&"siltmaw", &"reedlash", &"brinecrab_sentinel", &"gullrake", &"tidepot"]
 
 ## People (NPCs): the same rig and art pipeline, but not enemies (no slice-content entry).
-const NPC_IDS: Array[StringName] = [&"scout", &"traveler"]
+const NPC_IDS: Array[StringName] = [&"scout", &"traveler", &"keeper_disk", &"keeper_chip",
+	&"keeper_armory", &"keeper_arms", &"keeper_forge", &"keeper_shrine", &"keeper_modes", &"keeper_shard"]
+
+## Camp keepers' clothes: [cloth, trim, skin, hair/leather, linen].
+const KEEPER_LOOKS := {
+	&"keeper_disk": [Color(0.3, 0.55, 0.3), Color(0.9, 0.85, 0.4), Color(0.9, 0.7, 0.55), Color(0.2, 0.2, 0.22), Color(0.88, 0.88, 0.82)],
+	&"keeper_chip": [Color(0.2, 0.5, 0.55), Color(0.85, 0.9, 0.95), Color(0.7, 0.5, 0.4), Color(0.18, 0.2, 0.3), Color(0.9, 0.92, 0.95)],
+	&"keeper_armory": [Color(0.55, 0.42, 0.28), Color(0.7, 0.55, 0.2), Color(0.8, 0.6, 0.46), Color(0.25, 0.17, 0.12), Color(0.85, 0.8, 0.7)],
+	&"keeper_arms": [Color(0.2, 0.25, 0.38), Color(0.5, 0.6, 0.85), Color(0.82, 0.65, 0.52), Color(0.12, 0.12, 0.16), Color(0.8, 0.8, 0.78)],
+	&"keeper_forge": [Color(0.5, 0.3, 0.15), Color(0.9, 0.5, 0.2), Color(0.72, 0.5, 0.38), Color(0.22, 0.14, 0.1), Color(0.8, 0.7, 0.55)],
+	&"keeper_shrine": [Color(0.9, 0.85, 0.72), Color(0.85, 0.65, 0.2), Color(0.88, 0.7, 0.58), Color(0.6, 0.6, 0.68), Color(0.95, 0.92, 0.85)],
+	&"keeper_modes": [Color(0.4, 0.3, 0.55), Color(0.75, 0.55, 0.95), Color(0.75, 0.55, 0.42), Color(0.2, 0.15, 0.25), Color(0.85, 0.8, 0.7)],
+	&"keeper_shard": [Color(0.2, 0.32, 0.38), Color(0.3, 0.8, 0.9), Color(0.85, 0.68, 0.55), Color(0.18, 0.2, 0.24), Color(0.92, 0.92, 0.95)],
+}
 
 static var _unit := {}
 
@@ -974,8 +987,40 @@ func _r_scout() -> void:
 func _r_traveler() -> void:
 	_human(false)
 
+func _r_keeper_disk() -> void:
+	_human(false, KEEPER_LOOKS[&"keeper_disk"])
 
-func _human(scout: bool) -> void:
+
+func _r_keeper_chip() -> void:
+	_human(false, KEEPER_LOOKS[&"keeper_chip"])
+
+
+func _r_keeper_armory() -> void:
+	_human(false, KEEPER_LOOKS[&"keeper_armory"])
+
+
+func _r_keeper_arms() -> void:
+	_human(false, KEEPER_LOOKS[&"keeper_arms"])
+
+
+func _r_keeper_forge() -> void:
+	_human(false, KEEPER_LOOKS[&"keeper_forge"])
+
+
+func _r_keeper_shrine() -> void:
+	_human(false, KEEPER_LOOKS[&"keeper_shrine"])
+
+
+func _r_keeper_modes() -> void:
+	_human(false, KEEPER_LOOKS[&"keeper_modes"])
+
+
+func _r_keeper_shard() -> void:
+	_human(false, KEEPER_LOOKS[&"keeper_shard"])
+
+
+
+func _human(scout: bool, look: Array = []) -> void:
 	# People are not creature-tinted: a clothed palette (cloth, skin, leather, cloak, linen).
 	if scout:
 		main.albedo_color = Color(0.36, 0.43, 0.27)
@@ -986,6 +1031,12 @@ func _human(scout: bool) -> void:
 	belly.albedo_color = Color(0.86, 0.66, 0.52) if scout else Color(0.78, 0.58, 0.45)
 	dark.albedo_color = Color(0.26, 0.17, 0.11) if scout else Color(0.3, 0.22, 0.17)
 	claw.albedo_color = Color(0.86, 0.8, 0.66)
+	if not look.is_empty():
+		main.albedo_color = look[0]
+		accent.albedo_color = look[1]
+		belly.albedo_color = look[2]
+		dark.albedo_color = look[3]
+		claw.albedo_color = look[4]
 	limbs(model, Vector3(0.1, 0.95, 0.0), "legs", func(p: Node3D, _s: float):
 		part(p, "pill", Vector3(0.15, 0.48, 0.16), Vector3(0, -0.24, 0), main)
 		part(p, "pill", Vector3(0.12, 0.46, 0.13), Vector3(0, -0.66, 0.01), dark)
