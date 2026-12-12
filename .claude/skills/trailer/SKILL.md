@@ -9,7 +9,7 @@ The trailer is recorded **in the game**: no edits to the game and no video editi
 Each shot is one Godot run under Movie Maker (`--write-movie`, `--fixed-fps 30`, Vulkan under
 xvfb), with the player flown by a small autopilot. The cutter puts the clips together with title
 captions, fades, the game's own sound and a music bed. Current cut and shot table:
-`docs/trailer/README.md` (46 s, 1280×720, 30 fps → `docs/trailer/shardfall_trailer.mp4`).
+`docs/trailer/README.md` (87 s, 1280×720 letterboxed 2.39:1, 30 fps → `docs/trailer/shardfall_trailer.mp4`).
 
 ## Anchors
 
@@ -17,11 +17,11 @@ captions, fades, the game's own sound and a music bed. Current cut and shot tabl
 |---|---|
 | Shot list, seconds per shot, order of recording | `tools/sh/trailer.sh` `SHOTS=(name:secs …)` |
 | Shot setup (place player, camera, gear) | `tools/trailer.gd` `_setup()` `match shot` |
-| Shot action per frame (autopilot, steering, camera moves) | `tools/trailer.gd` `_act()`; helpers `_steer`, `_autopilot`, `_parry` |
+| Shot action per frame (autopilot, steering, camera moves) | `tools/trailer.gd` `_act()`; helpers `_cam`, `_steer`, `_autopilot`, `_parry`, `_act_boss` |
 | When recording starts | `REC <frame>` print: `setup_at + LEAD` (45 frames), or a condition (boss: `_boss_up()`) |
 | Scene the shot loads | `_initialize()`: `scenes/test_arena.tscn` (`use_save = false`, `forced_field_hunt`, `forced_field_events`), or `scenes/title.tscn` for `title` |
-| Order on screen, captions, fades | `tools/trailer_cut.py` `CUT = [(shot, caption), …]`, `FADE` |
-| Music bed | `trailer_cut.py` `theme_wav()` (renders `TitleTheme`), `drum()`, `music(total, marks)` |
+| Order on screen, beats per shot, captions, fades | `tools/trailer_cut.py` `CUT = [(shot, caption, beats, skip, fade_in, fade_out), …]`, `FADE` |
+| Music bed | `trailer_cut.py` `music()` (the camp track, risers `riser()`, hits `boom()`), `BPM`, `MUSIC_OFFSET` |
 | Caption font | `trailer_cut.py` `FONT` (Inter Display SemiBold) |
 | Doc to update | `docs/trailer/README.md` (shot table + "Remaking it") |
 
@@ -60,31 +60,41 @@ REC frame N is N/30 s into the clip. Check 2–3 frames per new shot (start, the
 - **HUD off** (`arena.hud.visible = false`) unless the shot is about the HUD; captions carry the words.
 - **The look is approved** (CLAUDE.md lighting): don't change the environment for a shot beyond
   `arena.apply_look()`. Judge on Vulkan only.
-- Keep shots 3–7 s; the whole cut 45–75 s. Lead with the world, end on the logo.
+- Montage cuts of 2 s are fine when they land on beats (the weapons shot); otherwise 3–8 s; the whole cut 60–90 s. Lead with the world, end on the logo.
 - Colours mean what they mean in game (red danger, blue friendly); no caption in red.
 - Boss room: keep the player out of the middle (the Leviathan's pool; the player drops through).
 
-## What's new since the 46 s cut (557f097) — candidates for the next cut
-The first cut was made before step 44. These have landed since and aren't on film; the ones marked
-★ are what a new cut should show first.
+## What is filmed, and what is not (step 60 cut, 87 s)
+Filmed: vista, Spire gate front, camp + portal, chasm jump, meteor event, Elite pack fight, parry (slow
+motion), four weapon families, chest burst + level-up, evolution sequence, ambush, shock, geyser, Leviathan
+storm + topple, crown break + flood, title. Not yet filmed, candidates for the next cut:
+the hunt (`arena.forced_field_hunt = 1`, `field.hunt`), the other events (`traveler`, `rockslide`,
+`burrow`, `colour`), the Gate Siege and the Lantern Deep (when built), the Spire secrets, the camp's other
+stalls, wildlife (gulls, dragonflies: faint on camera, enlarge first), the new region when it exists.
 
-| Feature | Step | How to stage it |
-|---|---|---|
-| ★ **The Frontier Camp** (aether-tech outpost: alloy, holo signs, portal centrepiece, keepers) | 49 | Don't call `travel_to_region`: the arena starts in camp (`arena.camp`, `camp.portal`, `camp.vendors`, `HoloSign`). Slow dolly toward the Realm Portal, then step into it (the portal fade to the field is a natural cut). |
-| ★ **Spire Leviathan rebuilt on GDD 18**: tells, openings, break gauge and **topple**, breakable **crown**, three phases (Tide / Storm / Drowning; the arena floods in phase 3), storm with safe tiles | 44, 47 | `SpireLeviathan` (`scripts/enemies/spire_leviathan.gd`): drop `hp` under `max_hp * PHASE_HP[i]` then `_check_phase()` for a phase change (popup + `_rise_water()` in 3); `_topple()`; `_break_crown()`; `_lightning()` is the storm (`STORM_WARN` tell). Split into two shots: *storm + topple* and *crown breaks → flood*. |
-| ★ **Field events** (`meteor`, `traveler`, `elite`, `rockslide`, `burrow`, `colour`) | 41–43 | `arena.forced_field_events = [&"meteor"]` (index = event spot order) before `travel_to_region`; spots in `field.events` (`"at"`). Today the trailer forces them off: set it only in the event shot. |
-| ★ **The hunt**: a named Rare roams with a trail on the map, drops a heart-shard | 43 | `arena.forced_field_hunt = 1`; the quarry is `field.hunt`, spots `field.hunt_spots()`. |
-| Denser, bigger packs; Elite-led pack; three attack slots | 45 C | Already in the fight shots once re-recorded; frame wider (rig.distance 13–14) so the crowd reads. |
-| **On-death effects**: Rustcarapace rust burst (red fuse ring), Mirebulb spore puff | 46 | Spire rooms with Rustcarapace/Mirebulb (`drowned_spire.gd` room recipes); the ambush shot can use the room that has them. |
-| **Hazard looks** (GroundFx: grating with red warning edge, live arcs; geyser vent and spout; mire) and their sounds | E | Shock shot already exists — re-record it; add a geyser beat. `tools/sh/render.sh hazard_gallery` shows the looks. |
-| Weapon feel: swing arcs that fade, a contact sound per family | 45 A/B | Show 2–3 families back to back (`player.equip_weapon(GearItem.of_weapon(SliceContent.weapon("<name>"), Enums.Rarity.EPIC, 3))`). |
-| Readability: smaller damage numbers (crits big), telegraph fills that build, camera-distance option | 48 | Comes free once fights are re-recorded. `GameSettings.camera_distance()` / `CameraRig.base_distance` — the trailer sets `rig.distance` itself, so pick per shot. |
-| Jump, mouse aim, smoother walk | playtest | A jump onto/over something in the chasm or field run (`PlayerInput.action(0, "jump")`). |
-| **Music: the camp track** "The Last Chapter" (`assets/music/camp_the_last_chapter.ogg`, owner-made, no restrictions; docs/audio/README.md) now plays on the title and in camp | — | Use it as the bed instead of the synth `TitleTheme` (decode with `ffmpeg -i … -ar 48000 -ac 2` in `theme_wav()`), keep the drums building to the boss. Ask the user before switching the bed. |
-
-Suggested next order (~60 s): vista → camp → portal → chasm (jump) → fight (event or Elite pack) →
-hunt → parry → hammer/weapons → ambush (on-death bursts) → shock/geyser → boss storm + topple →
-crown break + flood → title.
+## Making it cinematic (what step 60 learned)
+- **Music first.** Cut to the track's beat grid: `BPM`, `BEAT`, `MUSIC_OFFSET` in `trailer_cut.py`; every
+  shot is a whole number of beats (`CUT` has beats per shot), so each hard cut lands on a beat. Find a new
+  track's grid with numpy onset peaks (spacing = beat), then line the shots up with its sections (the quiet
+  intro, the drop, the big section, any silent break: the logo hit goes on a silent break).
+- **Director's camera** (`_cam` in `trailer.gd`): keyframes `[time, offset, yaw°, pitch°, distance, fov]`,
+  Catmull-Rom between them, anchored on a point or the player. `rig.distance` and `_current_distance` are
+  both set so the move is exact. For a camera that stays beside a running player, pass `yaw_deg` computed
+  from the heading (see `chasm`).
+- **Slow motion** is `Engine.time_scale` (0.28-0.35) for ~20-80 frames: parry, meteor fall, topple, crown.
+  Reset it to 1.0 when the shot ends.
+- **Camera angles.** Low angles are blocked by dungeon walls: in the Spire keep pitch 33-40 and distance
+  15-19. Close cameras make name plates and loot labels huge and they overlap: keep distance >= 8.
+- **Game options are fair play**: `GameSettings.values["numbers"] = 1` (crits and big hits only; in memory,
+  never saved) keeps the frame readable. The `Music` bus is muted so the game's own music never fights the bed.
+- **Walking into a gate asks "Enter?"** (`DungeonDoor`): keep the player well clear and aim the camera at it.
+- **Menus bring the HUD back**: `arena.hud.visible = false` every frame, not once.
+- **Finish**: leave the approved lighting alone: contrast +5%, a soft bloom, a gentle vignette, grain and the
+  2.39:1 bars only. A colour grade (cool shadows / warm lights) made it look purple and muddy; rejected.
+- **Audio**: the game's effects are cut shot by shot (`sfx.wav`) and mixed under the track with risers into
+  each drop, booms on the drops, the crown break and the logo. Loudness: -15 LUFS, peak -1.1 dB.
+- A full recording is ~40 min; record in batches in the background and look at 3-4 frames per shot with a
+  contact sheet (`ffmpeg ... xstack`), not at the whole clip.
 
 ## Adding a shot (steps)
 1. Add `name:secs` to `SHOTS` in `trailer.sh` and a `"name":` branch to `_setup()` (position,
@@ -101,8 +111,7 @@ crown break + flood → title.
 ## Shipping
 - Tools and docs only: no unit tests or bot run needed (test-scope). If a game hook was added for
   a shot, run the unit tests.
-- The mp4 is committed: the 46 s cut is 15 MB at `-crf 23` (`trailer_cut.py`); for a longer cut
-  raise it to 26 so the file stays about the same size.
+- The mp4 is committed: the 87 s cut is 17 MB at `-crf 27` (`trailer_cut.py`).
   Shrink any committed stills with `tools/sh/shrink_pngs.py`.
 - Commit `Trailer: <what>` with the session's attribution; merge to `main` per CLAUDE.md.
 

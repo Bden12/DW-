@@ -2,14 +2,24 @@ extends SceneTree
 ## Records one shot of the gameplay trailer with Godot's Movie Maker (tools/sh/trailer.sh runs
 ## every shot and cuts them together). The player is driven by a small autopilot: run to the
 ## nearest enemy, swing, cast now and then; HP is kept full so the shot never ends in a KO.
-##   vista   — a slow orbit over the south meadows and the river (HUD off)
-##   chasm   — running the track over the first meadow's trestle bridge
-##   fight   — into the south bank pack: combos, spells, hitstop
-##   parry   — a Gristlehop's bite parried, then the counter
-##   hammer  — another pack, with the Warhammer's heavy swings
-##   ambush  — the Drowned Spire's first ambush room sealing and its wave, with the axe
+## The camera is directed: every shot has a keyframed move (`_cam`: position, yaw, pitch, distance
+## and field of view, Catmull-Rom between keys) instead of the game's follow camera, and a few
+## shots run in slow motion (`Engine.time_scale`, clean at a fixed frame rate).
+##   vista   — a crane move up over the south meadows and the river
+##   gate    — the Drowned Spire's gate and cliffs, a slow push toward the landmark
+##   camp    — the Frontier Camp: a dolly from the arrival plaza to the Realm Portal
+##   chasm   — running the trestle bridge, a jump over the gap, low side camera
+##   meteor  — a field event: a shard meteor falls and lands as a bloom
+##   fight   — an Elite-led pack: combos, spells with the new trails and status effects
+##   parry   — a Gristlehop's bite parried in slow motion, then the counter
+##   weapons — four weapon families in four quick cuts
+##   reward  — a chest bursting, loot beams, a level-up column
+##   evolve  — the evolution sequence at the camp shrine
+##   ambush  — the Drowned Spire's first ambush room sealing and its wave (wall kit, on-death bursts)
 ##   shock   — the shock panels flickering through their warning
-##   boss    — the Spire Leviathan's arena: lightning and the boss bar
+##   geyser  — a geyser vent erupting
+##   storm   — the Spire Leviathan's lightning storm, then its topple
+##   crown   — the crown breaks and the arena floods (phase 3)
 ##   title   — the title screen's logo over the live backdrop (the end card)
 ## Usage (Movie Maker, Vulkan, xvfb): see tools/sh/trailer.sh.
 ##   godot --path . --write-movie out.avi --fixed-fps 30 --script res://tools/trailer.gd -- <shot> <seconds>
@@ -17,6 +27,8 @@ extends SceneTree
 
 const FPS := 30
 const LEAD := 45   # frames between the setup and the start of the shot (things settle)
+const CAMP_SHOTS := ["camp", "evolve"]
+const BOSS_SHOTS := ["storm", "crown"]
 
 var arena: Node
 var title: TitleScreen
@@ -26,6 +38,7 @@ var frames := 0
 var setup_at := -1
 var rec_at := -1
 var _cast_hold := 0
+var _cast_odds := 0.04
 
 
 func _initialize() -> void:
@@ -40,11 +53,21 @@ func _initialize() -> void:
 		title.live = false
 		root.add_child(title)
 		return
+	GameSettings.ensure_loaded()
+	GameSettings.values["numbers"] = 1   # the player's own option: crits and big hits only (in memory, never saved)
 	arena = load("res://scenes/test_arena.tscn").instantiate()
 	arena.use_save = false   # never touch the player's save
 	arena.forced_field_hunt = 0
 	arena.forced_field_events = []
+	if shot == "meteor":
+		arena.forced_field_events = [&"meteor"]
+	elif shot == "fight":
+		arena.forced_field_events = [&"elite"]
 	root.add_child(arena)
+	# The bed is cut in later: the game's own music stays out of the clips (ambience and effects stay).
+	var bus := AudioServer.get_bus_index("Music")
+	if bus >= 0:
+		AudioServer.set_bus_mute(bus, true)
 
 
 func _process(delta: float) -> bool:
@@ -54,28 +77,37 @@ func _process(delta: float) -> bool:
 			rec_at = 40
 			print("REC ", rec_at)
 		return frames >= 40 + int(seconds * FPS)
-	if frames == 1:
+	var in_camp: bool = shot in CAMP_SHOTS
+	if frames == 1 and not in_camp:
 		arena.travel_to_region(arena.player, SaltmereFlats.ID)
 		return false
-	if arena.field == null or arena.dungeon == null:
+	if in_camp:
+		if arena.camp == null or not arena.camp.is_inside_tree():
+			return frames > 3000
+	elif arena.field == null or arena.dungeon == null:
 		return frames > 3000
 	var player: PlayerController = arena.player
 	player.hp = player.max_hp
+	arena.hud.visible = false   # menus and messages bring it back; the trailer carries the words itself
 	if setup_at < 0:
 		setup_at = frames
 		_setup(player)
-		if shot != "boss":
+		if not shot in BOSS_SHOTS:
 			rec_at = setup_at + LEAD
 			print("REC ", rec_at)
 	var t := float(frames - setup_at) / FPS
 	if rec_at < 0 and _boss_up():
 		rec_at = frames + 10
 		print("REC ", rec_at)
-	_act(player, t, delta)
-	return rec_at > 0 and frames >= rec_at + int(seconds * FPS) or frames > 3000
+	var tc := maxf(float(frames - rec_at) / FPS, 0.0) if rec_at > 0 else 0.0   # seconds into the shot proper
+	_act(player, t, tc, delta)
+	if rec_at > 0 and frames >= rec_at + int(seconds * FPS) or frames > 3000:
+		Engine.time_scale = 1.0
+		return true
+	return false
 
 
-## The boss shot starts once the Leviathan has risen; its lightning is called a moment later.
+## The boss shots start once the Leviathan has risen.
 func _boss_up() -> bool:
 	for e in arena.get_tree().get_nodes_in_group("enemies"):
 		if e is SpireLeviathan and not e.is_emerging():
@@ -83,19 +115,33 @@ func _boss_up() -> bool:
 	return false
 
 
+func _leviathan() -> SpireLeviathan:
+	for e in arena.get_tree().get_nodes_in_group("enemies"):
+		if e is SpireLeviathan:
+			return e
+	return null
+
+
+func _equip(player: PlayerController, family: String, rarity := Enums.Rarity.EPIC) -> void:
+	player.equip_weapon(GearItem.of_weapon(SliceContent.weapon(family), rarity, 3))
+
+
 func _setup(player: PlayerController) -> void:
-	var f: SaltmereFlats = arena.field
-	var l := f.layout
 	var rig: CameraRig = arena.rig
 	arena.hud.visible = false
+	if shot in CAMP_SHOTS:
+		_setup_camp(player)
+		return
+	var f: SaltmereFlats = arena.field
+	var l := f.layout
 	var at := Vector3.ZERO
 	match shot:
 		"vista":
 			at = l.center(30, 21)
-			rig.distance = 46.0
-			rig.pitch_degrees = 36.0
-			rig.yaw = deg_to_rad(10.0)
 			arena.apply_look(1.0)
+		"gate":
+			_gate = l.center_v(l.find("E")[0])
+			at = _gate + Vector3(9.0, 0, 16.0)   # well clear of the door: walking into it asks "Enter?"
 		"chasm":
 			_route = f.nav_path(l.center(22, 39), l.center(9, 31))
 			var best := 0
@@ -104,87 +150,308 @@ func _setup(player: PlayerController) -> void:
 					best = i
 			# Start a few metres back from the bridge.
 			_ri = best
-			while _ri > 0 and _route[_ri].distance_to(_route[best]) < 9.0:
+			while _ri > 0 and _route[_ri].distance_to(_route[best]) < 12.0:
 				_ri -= 1
 			at = _route[_ri]
-			rig.distance = 15.0
-			rig.pitch_degrees = 42.0
+		"meteor":
+			var ev := _event(f, &"meteor")
+			_ev = ev
+			at = ev.at + Vector3(-7.0, 0, 7.0)
+			player.rotation.y = atan2(7.0, -7.0)
 		"fight":
-			at = l.center(20, 21) + Vector3(-6.5, 0, 1.5)
-			rig.distance = 11.0
-			rig.pitch_degrees = 48.0
+			var ev := _event(f, &"elite")
+			_ev = ev
+			at = ev.at + Vector3(-7.5, 0, 3.0)
+			_cast_odds = 0.07
 		"parry":
-			at = l.center(20, 21) + Vector3(-2.5, 0, 0.5)
-			rig.distance = 8.0
-			rig.pitch_degrees = 42.0
-		"hammer":
-			at = l.center(30, 21) + Vector3(-5.0, 0, 3.0)
-			rig.distance = 11.0
-			rig.pitch_degrees = 48.0
-			player.equip_weapon(GearItem.of_weapon(SliceContent.weapon("Warhammer"), Enums.Rarity.EPIC, 3))
-		"ambush", "boss":
-			var room: AmbushRoom = arena.dungeon.rooms[1 if shot == "ambush" else 4]
+			at = l.center(22, 39) + Vector3(2.0, 0, -2.0)
+		"weapons":
+			at = l.center(30, 21) + Vector3(-3.5, 0, 2.0)
+			_cast_odds = 0.06
+		"reward":
+			var c: Chest = f.chests[0]
+			_chest = c
+			at = c.global_position + Vector3(0, 0, 2.6)
+			player.rotation.y = 0.0
+		"ambush":
+			var room: AmbushRoom = arena.dungeon.rooms[1]
 			at = room.global_position + Vector3(0, 0, room.size.y / 2.0 - 3.0)
-			for g in player.progress.inventory.weapons():
-				if g.weapon.family == "Double-Head Axe":
-					player.equip_weapon(g)
-					break
-			if shot == "boss":
-				player.max_hp = 1e6   # the boss shot is about the boss, not a level-1 KO
+			_axe(player)
+		"storm", "crown":
+			var room: AmbushRoom = arena.dungeon.rooms[4]
+			at = room.global_position + Vector3(0, 0, room.size.y / 2.0 - 5.0)
+			_axe(player)
+			player.max_hp = 1e6   # the boss shots are about the boss, not a level-1 KO
 		"shock":
 			at = arena.dungeon.layout.center_v(Vector2i(20, 18))
 			player.rotation.y = -PI / 2
-			rig.distance = 13.0
+		"geyser":
+			for h in arena.dungeon.hazards:
+				if h.kind == FloorHazard.Kind.GEYSER:
+					_geyser = h
+					break
+			at = _geyser.global_position + Vector3(-6.0, 0, 4.0)
 	player.global_position = at + Vector3(0, 0.1, 0)
+	_anchor = player.global_position
 	rig.global_position = player.global_position
+	rig.clear_frame()
+	rig.target = null
+
+
+func _axe(player: PlayerController) -> void:
+	for g in player.progress.inventory.weapons():
+		if g.weapon.family == "Double-Head Axe":
+			player.equip_weapon(g)
+			break
+
+
+func _event(f: SaltmereFlats, kind: StringName) -> Dictionary:
+	for ev in f.events:
+		if ev.kind == kind:
+			return ev
+	return f.events[0]
+
+
+func _setup_camp(player: PlayerController) -> void:
+	var rig: CameraRig = arena.rig
+	player.global_position = FrontierCamp.SPAWN
+	player.rotation.y = 0.0
+	rig.clear_frame()
+	rig.target = null
+	if shot == "evolve":
+		player.global_position = FrontierCamp.ORIGIN + Vector3(20.5, 0.1, 5.0)
+		player.rotation.y = PI / 2
+		_anchor = FrontierCamp.ORIGIN + Vector3(22.0, 0.0, 5.0)
+		var p: PlayerProgress = player.progress   # what the Evolution Shrine asks for (as tools/screenshot_camp.gd evolve)
+		p.level = 15
+		p.tech.values[Enums.WeaponType.SLASH] = 312.0
+		p.tech.values[Enums.WeaponType.BLUNT] = 140.0
+		p.record_clear(DrownedSpire.ID, 803.0, Enums.Mode.NORMAL)
+		player.recompute_stats(true)
 
 
 var _route: Array[Vector3] = []
 var _ri := 0
 var _parry_enemy: Enemy
 var _parried_at := -1.0
+var _parried_frame := -1
+var _anchor := Vector3.ZERO
+var _ev: Dictionary = {}
+var _chest: Chest
+var _geyser: FloorHazard
+var _did := {}
 
 
-func _act(player: PlayerController, t: float, delta: float) -> void:
+# --- The camera -----------------------------------------------------------------------------------
+
+## Directs the camera. keys: [time, offset from the anchor (or world position if anchor is ZERO),
+## yaw°, pitch°, distance, fov]. The path through the keys is Catmull-Rom, eased at both ends.
+func _cam(t: float, keys: Array, anchor: Vector3, yaw_deg := NAN) -> void:
+	var rig: CameraRig = arena.rig
+	rig.clear_frame()
+	rig.target = null
+	var n := keys.size()
+	var total: float = keys[n - 1][0]
+	var u := clampf(t / maxf(total, 0.01), 0.0, 1.0)
+	u = u * u * (3.0 - 2.0 * u) * 0.6 + u * 0.4   # a gentle ease: slow start and stop, never a hard halt
+	var te := u * total
+	var i := 0
+	while i < n - 2 and te >= keys[i + 1][0]:
+		i += 1
+	var a: Array = keys[i]
+	var b: Array = keys[i + 1]
+	var k := clampf((te - a[0]) / maxf(b[0] - a[0], 0.001), 0.0, 1.0)
+	var p0: Array = keys[maxi(i - 1, 0)]
+	var p3: Array = keys[mini(i + 2, n - 1)]
+	var off := Vector3(_cr(p0[1].x, a[1].x, b[1].x, p3[1].x, k), _cr(p0[1].y, a[1].y, b[1].y, p3[1].y, k), _cr(p0[1].z, a[1].z, b[1].z, p3[1].z, k))
+	rig.global_position = anchor + off
+	rig.yaw = deg_to_rad(_cr(p0[2], a[2], b[2], p3[2], k) if is_nan(yaw_deg) else yaw_deg)
+	rig.rotation.y = rig.yaw
+	rig.pitch_degrees = _cr(p0[3], a[3], b[3], p3[3], k)
+	var d := _cr(p0[4], a[4], b[4], p3[4], k)
+	rig.distance = d
+	rig._current_distance = d
+	rig.camera.fov = _cr(p0[5], a[5], b[5], p3[5], k)
+
+
+static func V(x: float, y: float, z: float) -> Vector3:
+	return Vector3(x, y, z)
+
+
+static func _cr(p0: float, p1: float, p2: float, p3: float, t: float) -> float:
+	var t2 := t * t
+	var t3 := t2 * t
+	return 0.5 * ((2.0 * p1) + (-p0 + p2) * t + (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * t2 + (-p0 + 3.0 * p1 - 3.0 * p2 + p3) * t3)
+
+
+func _act(player: PlayerController, t: float, tc: float, delta: float) -> void:
 	var rig: CameraRig = arena.rig
 	match shot:
 		"vista":
-			rig.yaw += deg_to_rad(4.5) * delta
-			rig.distance = 46.0 - t * 1.2
+			_cam(tc, [[0.0, V(-9, 2, 9), 22, 11, 22, 52], [7.0, V(0, 6, -4), 30, 40, 54, 42]], _anchor)
+		"gate":
+			_cam(tc, [[0.0, V(-6, 3, 4), -30, 9, 26, 50], [5.0, V(0, 5, 0), -4, 14, 17, 42]], _gate)
+		"camp":
+			var o := FrontierCamp.ORIGIN
+			_cam(tc, [[0.0, o + V(3, 2.2, 6), 8, 10, 5, 50], [3.5, o + V(0, 1.8, 4), -8, 13, 9, 46],
+				[6.5, o + V(2.5, 3.0, 1), 20, 17, 12, 44], [9.4, o + V(4.5, 5.0, -2), 52, 24, 17, 40]], Vector3.ZERO)
+			if tc > 0.2 and tc < 6.0 and player.global_position.distance_to(FrontierCamp.PORTAL_AT) > 3.8:
+				_steer(player, FrontierCamp.PORTAL_AT - player.global_position)
+			else:
+				_steer(player, Vector3.ZERO)
 		"chasm":
 			while _ri < _route.size() - 1 and Vector2(_route[_ri].x - player.global_position.x, _route[_ri].z - player.global_position.z).length() < 1.2:
 				_ri += 1
 			_steer(player, _route[_ri] - player.global_position)
-		"fight", "hammer", "ambush":
-			if t > 0.6:
+			if tc > 1.2 and not _did.has("jump"):
+				_did["jump"] = true
+				Input.action_press(PlayerInput.action(0, "jump"))
+			elif tc > 1.35 and _did.has("jump") and not _did.has("unjump"):
+				_did["unjump"] = true
+				Input.action_release(PlayerInput.action(0, "jump"))
+			var d := _route[_ri] - player.global_position
+			d.y = 0.0
+			if d.length() > 0.1:
+				_heading = d.normalized()
+			var side := deg_to_rad(125.0 - tc * 8.0)
+			var h := (-_heading).rotated(Vector3.UP, side)
+			_cam(tc, [[0.0, V(0, 1.1, 0), 0, 15, 8.0, 42], [5.0, V(0, 1.3, 0), 0, 21, 10.5, 38]], player.global_position + _heading * 1.6, rad_to_deg(atan2(h.x, h.z)))
+		"meteor":
+			if tc > 0.6 and not _did.has("fire"):
+				_did["fire"] = true
+				_did["fire_f"] = frames
+				arena.field.fire_event(_ev)
+			# The fall is slow motion, the camera riding it down to the landing.
+			var slow := 1.0
+			if _did.has("fire_f") and frames - _did["fire_f"] < 84:
+				slow = 0.33
+			Engine.time_scale = slow
+			var want: Vector3 = _ev.at + V(0, 14, 0)
+			if _did.has("fire") and _ev.has("node") and is_instance_valid(_ev.node):
+				want = _ev.node.global_position + V(0, 1.0, 0)
+			_boss_focus = _boss_focus.lerp(want, 0.18) if _boss_focus != Vector3.ZERO else want
+			_cam(tc, [[0.0, V(0, 0, 0), 128, 5, 20, 54], [4.0, V(0, 0, 0), 142, 9, 15, 44]], _boss_focus)
+		"fight":
+			if tc > 0.4:
 				_autopilot(player)
-		"boss":
-			# Frame the player and the Leviathan together, from a low side angle, instead of the
-			# room overview: the rig looks at the point between them.
-			rig.clear_frame()
-			rig.target = null
-			rig.distance = 17.0
-			rig.pitch_degrees = 38.0
-			rig.yaw = deg_to_rad(-30.0) + t * deg_to_rad(3.0)
-			var focus := player.global_position
-			for e in arena.get_tree().get_nodes_in_group("enemies"):
-				if e is SpireLeviathan:
-					focus = player.global_position.lerp(e.global_position, 0.45)
-			rig.global_position = rig.global_position.lerp(focus, clampf(4.0 * delta, 0.0, 1.0))
-			if OS.get_environment("TRAILER_DEBUG") != "" and frames % 30 == 0:
-				print("DBG rig ", rig.global_position, " player ", player.global_position, " focus ", focus, " cam ", rig.camera.global_position, " cur ", rig.get_viewport().get_camera_3d() == rig.camera)
-			if rec_at > 0:
-				if frames == rec_at + 20:
-					for e in arena.get_tree().get_nodes_in_group("enemies"):
-						if e is SpireLeviathan:
-							e.target = player
-							e._lightning()
-				_autopilot(player)
+			_cam(tc, [[0.0, V(-2, 1, 2), -25, 34, 14, 42], [8.0, V(2, 1, -1), 35, 30, 11.5, 38]], player.global_position)
 		"parry":
-			_parry(player, t)
+			_parry(player, tc)
+			var s := 0.0 if _parried_frame < 0 else clampf(float(frames - _parried_frame) / 40.0, 0.0, 1.0)
+			_cam(tc, [[0.0, V(-1.5, 1.4, 1.5), 28, 20, 8, 46], [4.0, V(0.3, 1.2, 0.2), 55, 14, 5.4, 36]], player.global_position)
+		"weapons":
+			if not _did.has("tough"):
+				_did["tough"] = true
+				for e in arena.get_tree().get_nodes_in_group("enemies"):
+					if e is Enemy and e.global_position.distance_to(player.global_position) < 25.0:
+						e.max_hp *= 6.0
+						e.hp = e.max_hp
+						e.wake()
+			if tc > 0.1:
+				_autopilot(player)
+			var fams := ["Greatblade", "Twinblades", "Warhammer", "Longblade"]
+			var cuts := [[0.0, 0], [2.0, 1], [4.0, 2], [6.0, 3]]
+			var idx := 0
+			for c in cuts:
+				if tc >= c[0]:
+					idx = c[1]
+			if not _did.has("w%d" % idx):
+				_did["w%d" % idx] = true
+				_equip(player, fams[idx], Enums.Rarity.LEGENDARY if idx == 3 else Enums.Rarity.EPIC)
+			var angles := [[-28, 16, 8.5, 38], [48, 13, 8.0, 34], [-110, 18, 9.0, 40], [20, 12, 8.0, 34]]
+			var an: Array = angles[idx]
+			var lt: float = tc - float(cuts[idx][0])
+			_cam(lt, [[0.0, V(0, 1.4, 0), an[0], an[1], an[2], an[3]], [2.0, V(0, 1.6, 0), an[0] + 14.0, an[1] + 3.0, an[2] - 1.0, an[3] - 4.0]], player.global_position)
+		"reward":
+			if tc > 1.0 and not _did.has("chest"):
+				_did["chest"] = true
+				_chest.interact(player)
+			if tc > 3.0 and not _did.has("lvl"):
+				_did["lvl"] = true
+				RewardFx.level_up(arena, player.global_position)
+				rig.push_in()
+				player.popup_text("LEVEL UP", Color(0.5, 1.0, 0.5))
+			_cam(tc, [[0.0, V(0.3, 1.0, 1.4), -38, 14, 10, 46], [6.0, V(0.3, 2.2, 1.0), -10, 19, 13, 40]], _chest.global_position)
+		"evolve":
+			if tc > 0.3 and not _did.has("evo"):
+				_did["evo"] = true
+				var all: Array = arena.evolutions
+				var opts := EvolutionService.options(all, player.progress)
+				var evo: EvolutionDef = opts[0]
+				var from_name: String = player.form.display_name
+				if player.evolve(evo, all):
+					arena.menu.visible = true
+					arena.menu.play_evolution(from_name, SliceContent.form(evo.to_form).display_name)
+			_cam(tc, [[0.0, V(-1.5, 1.4, 4), 100, 11, 9, 46], [5.0, V(0, 2.2, 0.5), 80, 19, 12, 40]], _anchor)
+		"ambush":
+			if tc > 0.6:
+				_autopilot(player)
+			_cam(tc, [[0.0, V(-2, 1.8, 5), 18, 33, 15, 44], [6.0, V(2, 1.5, -2), -22, 38, 17, 40]], player.global_position)
 		"shock":
-			if t > 1.0:
-				_steer(player, Vector3(-1, 0, 0) if fmod(t, 4.0) < 2.0 else Vector3(1, 0, 0))
+			if tc > 1.0:
+				_steer(player, V(-1, 0, 0) if fmod(tc, 4.0) < 2.0 else V(1, 0, 0))
+			_cam(tc, [[0.0, V(0, 0.8, 0), 20, 40, 12, 44], [4.0, V(0, 0.8, 0), 42, 34, 10, 40]], player.global_position)
+		"geyser":
+			_cam(tc, [[0.0, V(-1, 0.5, 1), 35, 36, 12, 46], [4.0, V(0, 1.0, 0), 15, 40, 13, 42]], _geyser.global_position)
+			if tc > 0.6:
+				_steer(player, Vector3.ZERO)
+		"storm", "crown":
+			_act_boss(player, t, tc, delta)
+
+
+## Both boss shots frame the player and the Leviathan together from a low side angle.
+func _act_boss(player: PlayerController, t: float, tc: float, delta: float) -> void:
+	var rig: CameraRig = arena.rig
+	var lev := _leviathan()
+	var focus := player.global_position
+	if lev:
+		focus = player.global_position.lerp(lev.global_position, 0.45)
+	var slow := 1.0
+	if rec_at > 0 and lev:
+		if shot == "storm":
+			if frames == rec_at + 15:
+				lev.target = player
+				lev._lightning()
+			if tc > 4.2 and not _did.has("top") and lev.stage == SpireLeviathan.Stage.SURFACED:
+				_did["top"] = true
+				_did["top_f"] = frames
+				lev._topple()
+			if _did.has("top_f") and frames - _did["top_f"] < 28:
+				slow = 0.3
+			_cam_boss(focus, tc, [[0.0, -32.0, 40.0, 19.0, 42.0], [5.0, -20.0, 37.0, 17.0, 40.0], [10.0, -6.0, 33.0, 15.0, 38.0]])
+		else:
+			if tc > 0.3 and not _did.has("phase"):
+				_did["phase"] = true
+				lev.hp = lev.max_hp * (SpireLeviathan.PHASE_HP[2] - 0.02)
+				lev._check_phase()
+			if tc > 2.6 and not _did.has("top") and lev.stage == SpireLeviathan.Stage.SURFACED:
+				_did["top"] = true
+				lev._topple()
+			if tc > 3.4 and _did.has("top") and not _did.has("crown"):
+				_did["crown"] = true
+				_did["crown_f"] = frames
+				lev._break_crown()
+			if _did.has("crown_f") and frames - _did["crown_f"] < 30:
+				slow = 0.3
+			_cam_boss(focus, tc, [[0.0, -30.0, 40.0, 19.0, 44.0], [5.0, -18.0, 36.0, 16.0, 40.0], [10.0, 4.0, 32.0, 14.0, 38.0]])
+		_autopilot(player)
+	Engine.time_scale = slow
+	if OS.get_environment("TRAILER_DEBUG") != "" and frames % 30 == 0:
+		print("DBG player ", player.global_position, " focus ", focus, " stage ", lev.stage if lev else -1)
+
+
+func _cam_boss(focus: Vector3, tc: float, keys: Array) -> void:
+	var rig: CameraRig = arena.rig
+	var ks: Array = []
+	for k in keys:
+		ks.append([k[0], Vector3(0, 0, 0), k[1], k[2], k[3], k[4]])
+	_boss_focus = _boss_focus.lerp(focus, 0.12) if _boss_focus != Vector3.ZERO else focus
+	_cam(tc, ks, _boss_focus)
+
+
+var _boss_focus := Vector3.ZERO
+var _heading := Vector3.RIGHT
+var _gate := Vector3.ZERO
 
 
 ## Hold the move actions so the player heads along a world direction (relative to the camera).
@@ -222,8 +489,9 @@ func _autopilot(player: PlayerController) -> void:
 		nearest.wake()   # does nothing once it is awake
 	var to := nearest.global_position - player.global_position
 	to.y = 0.0
-	var reach := 5.0 if shot == "boss" else 2.0
-	if to.length() > 5.5 and to.length() < 12.0 and _cast_hold == 0 and player.caster.slots.size() > 0 and randf() < 0.04:
+	var boss := nearest is SpireLeviathan
+	var reach := 5.0 if boss else 2.0
+	if to.length() > 5.5 and to.length() < 12.0 and _cast_hold == 0 and player.caster.slots.size() > 0 and randf() < _cast_odds:
 		player.rotation.y = atan2(-to.x, -to.z)
 		Input.action_press(spell)
 		_cast_hold = 2
@@ -240,11 +508,7 @@ func _parry(player: PlayerController, t: float) -> void:
 	var f: SaltmereFlats = arena.field
 	var act := PlayerInput.action(0, "block")
 	if _parry_enemy == null:
-		for c in f.pack_enemies:
-			if is_instance_valid(c) and c.kind == "Gristlehop":
-				_parry_enemy = c
-		if _parry_enemy == null:
-			_parry_enemy = f.pack_enemies[0]
+		_parry_enemy = arena.spawn_test_enemy("Gristlehop", Enums.Variant.NORMAL)
 		_parry_enemy.max_hp = 1e6
 		_parry_enemy.wake()
 		_parry_enemy.global_position = player.global_position + Vector3(1.6, 0, -0.4)
@@ -259,10 +523,13 @@ func _parry(player: PlayerController, t: float) -> void:
 			Input.action_press(act)
 		if player.parries > 0:
 			_parried_at = t
+			_parried_frame = frames
 		elif player.guarding and not player.parry_open():
 			Input.action_release(act)
 	else:
 		Input.action_release(act)
+		# The parry itself in slow motion, then back to speed for the counter.
+		Engine.time_scale = 0.28 if frames - _parried_frame < 22 else 1.0
 		if t - _parried_at > 0.3:
 			e.max_hp = 400.0
 			e.hp = minf(e.hp, 400.0)

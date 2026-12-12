@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
-"""Cuts the trailer's shots (recorded by tools/sh/trailer.sh) into one video.
+"""Cuts the trailer's shots (recorded by tools/sh/trailer.sh) into one cinematic video.
 
-Each clip is trimmed to its shot (the "REC" frame its log printed), the shots are crossfaded,
-captions are drawn over them, and the audio is the game's own sound under a music bed: the title
-theme (TitleTheme, rendered by Godot) with synthesised drums that build towards the boss. Nothing
-is sampled, like every other sound in the game (docs/audio/README.md).
+The cut is built on the music's beat grid: the bed is the camp track "The Last Chapter"
+(assets/music/camp_the_last_chapter.ogg, 117.5 BPM, owner-made). Every shot is a whole number of
+beats, so each hard cut lands on a beat, and the track's own structure carries the story: a quiet
+world intro (to the drop at beat 39), the hunt, then the full-energy delve and the bosses, a dip,
+the logo. On top of the track: risers into the drops, impact hits, a bass swell under the boss,
+the game's own sound effects (ducked under the music) and a hit on the logo. Picture: 2.39:1
+letterbox, a light finish (contrast, bloom, vignette, a little grain; the approved lighting stays),
+tracked-out captions. Nothing is sampled except the owner's own track.
 Usage: python3 tools/trailer_cut.py <clip dir> <out.mp4>
 """
 import os
@@ -14,22 +18,36 @@ import wave
 
 import numpy as np
 
-# shot, caption (empty: none)
+BPM = 117.5
+BEAT = 60.0 / BPM
+MUSIC_OFFSET = 0.1966   # seconds into the track where a beat lands: the cut's t=0 is a beat
+# shot, caption, beats, skip (seconds into the shot after REC), in-fade, out-fade
+# fades: "" hard cut, "black" or "white" dip over FADE seconds.
 CUT = [
-    ("vista", "A shattered world, waiting"),
-    ("chasm", ""),
-    ("fight", "Hunt in the wild"),
-    ("parry", "Read the tell. Parry."),
-    ("hammer", "Every weapon fights its own way"),
-    ("ambush", "Delve into living dungeons"),
-    ("shock", ""),
-    ("boss", "Face what waits below"),
-    ("title", ""),
+    ("vista",   "A SHATTERED WORLD",                  12, 0.0, "black", ""),
+    ("gate",    "WAITING",                             9, 0.0, "", ""),
+    ("camp",    "STEP THROUGH",                       18, 0.0, "", "white"),
+    ("chasm",   "CROSS THE WILDS",                     8, 0.0, "white", ""),
+    ("meteor",  "CHASE FALLING STARS",                 8, 0.0, "", ""),
+    ("fight",   "HUNT WHAT STALKS YOU",                8, 0.0, "", ""),
+    ("parry",   "READ THE TELL. PARRY.",               8, 0.0, "", ""),
+    ("weapons", "EVERY WEAPON FIGHTS ITS OWN WAY",    16, 0.0, "", ""),
+    ("reward",  "LOOT THAT LIGHTS THE WAY",            8, 0.0, "", ""),
+    ("evolve",  "BECOME SOMETHING MORE",               8, 0.0, "", ""),
+    ("ambush",  "DELVE INTO LIVING DUNGEONS",          8, 0.0, "", ""),
+    ("shock",   "",                                    4, 0.0, "", ""),
+    ("geyser",  "THE FLOOR FIGHTS BACK",               4, 0.0, "", ""),
+    ("storm",   "FACE WHAT WAITS BELOW",              19, 0.0, "", ""),
+    ("crown",   "",                                   19, 0.0, "", "black"),
+    ("title",   "",                                   14, 0.0, "black", "black"),
 ]
-FADE = 0.4
+FADE = 0.25
 RATE = 48000
 FONT = "/usr/share/fonts/opentype/inter/InterDisplay-SemiBold.otf"
+FONT_LIGHT = "/usr/share/fonts/opentype/inter/InterDisplay-Medium.otf"
+BAR = 92   # letterbox bar height at 720p: 1280x536 = 2.39:1
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+MUSIC = os.path.join(ROOT, "assets", "music", "camp_the_last_chapter.ogg")
 
 
 def clip_len(path):
@@ -38,138 +56,200 @@ def clip_len(path):
     return int(out.stdout.strip()) / 30.0
 
 
-def theme_wav(path):
-    script = os.path.join(os.path.dirname(path), "export_theme.gd")
-    with open(script, "w") as f:
-        f.write('extends SceneTree\nfunc _init():\n\tTitleTheme.stream().save_to_wav("%s")\n\tquit()\n' % path)
-    subprocess.run([os.environ.get("GODOT", "godot"), "--headless", "--path", ROOT, "--script", script],
-                   capture_output=True)
+def read_music(path_out, total):
+    """The track, from MUSIC_OFFSET, as stereo float at RATE (decoded by ffmpeg)."""
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{MUSIC_OFFSET}", "-i", MUSIC, "-t", f"{total + 2:.2f}",
+                    "-ar", str(RATE), "-ac", "2", path_out], check=True)
+    with wave.open(path_out) as w:
+        n, ch = w.getnframes(), w.getnchannels()
+        data = np.frombuffer(w.readframes(n), dtype=np.int16).astype(np.float32) / 32768.0
+    return data.reshape(-1, ch).T   # (2, n)
 
 
-def read_wav(path):
-    with wave.open(path) as w:
-        n, ch, sw, rate = w.getnframes(), w.getnchannels(), w.getsampwidth(), w.getframerate()
-        data = np.frombuffer(w.readframes(n), dtype=np.int16 if sw == 2 else np.uint8).astype(np.float32)
-    data = data / 32768.0 if sw == 2 else (data - 128) / 128.0
-    data = data.reshape(-1, ch).mean(axis=1)
-    # resample to RATE
-    t = np.arange(int(len(data) * RATE / rate)) * rate / RATE
-    return np.interp(t, np.arange(len(data)), data)
-
-
-def drum(rng, low=True, gain=1.0):
-    """A taiko-ish hit: a falling sine body, a noise transient and a short tail."""
-    n = int(RATE * (0.9 if low else 0.35))
+def boom(rng, length=2.4, gain=1.0):
+    """A cinematic impact: a falling sine, sub, a noise crack and a long dark tail (stereo)."""
+    n = int(RATE * length)
     t = np.arange(n) / RATE
-    f0, f1 = (120.0, 48.0) if low else (260.0, 150.0)
-    freq = f1 + (f0 - f1) * np.exp(-t * 18.0)
-    body = np.sin(2 * np.pi * np.cumsum(freq) / RATE) * np.exp(-t * (5.0 if low else 14.0))
-    noise = rng.standard_normal(n) * np.exp(-t * 60.0) * (0.35 if low else 0.6)
-    return (body + noise) * gain
+    freq = 38.0 + 90.0 * np.exp(-t * 7.0)
+    body = np.sin(2 * np.pi * np.cumsum(freq) / RATE) * np.exp(-t * 1.7)
+    sub = np.sin(2 * np.pi * 32.0 * t) * np.exp(-t * 1.1) * 0.7
+    crack = rng.standard_normal(n) * np.exp(-t * 28.0) * 0.5
+    # a low-passed noise tail
+    tail = rng.standard_normal(n)
+    k = np.ones(220) / 220.0
+    tail = np.convolve(tail, k, mode="same") * np.exp(-t * 2.2) * 3.0
+    mono = (body + sub + crack + tail * 0.5) * gain
+    return np.stack([mono, mono * 0.97])
 
 
-def music(total, marks):
-    """The bed: the title theme throughout; drums from the fight to the boss; a hit on the logo."""
-    rng = np.random.default_rng(7)
-    theme_path = "/tmp/trailer_theme.wav"
-    theme_wav(theme_path)
-    theme = read_wav(theme_path)
-    n = int(total * RATE)
+def riser(rng, length, gain=1.0):
+    """Rising filtered noise plus a climbing tone: swells to the beat it leads into."""
+    n = int(RATE * length)
+    t = np.arange(n) / RATE
+    u = t / length
+    noise = rng.standard_normal(n)
+    # crude band-pass sweep: mix of progressively less smoothed noise
     out = np.zeros(n)
-    reps = int(np.ceil(n / len(theme)))
-    out += np.tile(theme, reps)[:n] / max(np.abs(theme).max(), 1e-6) * 0.7
-    beat = 60.0 / 80.0
-    start, boss, logo = marks["fight"], marks["boss"], marks["title"]
-    t = start
-    i = 0
-    while t < logo - 0.2:
-        build = min(1.0, (t - start) / max(boss - start, 1.0))
-        hits = [(0.0, True, 0.8 + 0.4 * build)]
-        if i % 2 == 1:
-            hits.append((0.5, False, 0.25 + 0.3 * build))
-        if t >= marks["ambush"]:
-            hits.append((0.75, False, 0.35 * build))
-        if t >= boss:
-            hits += [(0.25, False, 0.4), (0.5, True, 0.9), (0.75, False, 0.5)]
-        for off, low, g in hits:
-            at = int((t + off * beat) * RATE)
-            d = drum(rng, low, g)
-            end = min(n, at + len(d))
-            if at < n:
-                out[at:end] += d[: end - at]
-        t += beat
-        i += 1
-    # the logo: one big hit, the drums stop, the theme carries on and fades
-    at = int(logo * RATE)
-    d = drum(rng, True, 1.8)
-    out[at:at + len(d)] += d[: max(0, min(len(d), n - at))]
-    fade = int(2.5 * RATE)
-    out[-fade:] *= np.linspace(1, 0, fade)
-    out[: int(1.5 * RATE)] *= np.linspace(0, 1, int(1.5 * RATE))
-    out /= max(1.0, np.abs(out).max() / 0.85)
+    for w, g in ((400, 0.0), (120, 0.35), (40, 0.6), (12, 0.9), (3, 1.0)):
+        sm = np.convolve(noise, np.ones(w) / w, mode="same") * np.sqrt(w)
+        env = np.clip((u - g * 0.5) * 2.0, 0.0, 1.0) ** 2
+        out += sm * env * 0.25
+    tone = np.sin(2 * np.pi * np.cumsum(180.0 * 2 ** (u * 2.2)) / RATE) * u ** 3 * 0.25
+    x = (out + tone) * (u ** 2.2) * gain
+    x[-int(0.04 * RATE):] *= np.linspace(1, 0, int(0.04 * RATE))
+    return np.stack([x, x])
+
+
+def whoosh(rng, length=0.7, gain=0.5):
+    n = int(RATE * length)
+    t = np.arange(n) / RATE
+    u = t / length
+    noise = np.convolve(rng.standard_normal(n), np.ones(18) / 18.0, mode="same") * 3.0
+    env = np.sin(np.pi * u) ** 2
+    x = noise * env * gain
+    return np.stack([x * (1 - u * 0.4), x * (0.6 + u * 0.4)])
+
+
+def add(out, x, at, gain=1.0):
+    a = int(at * RATE)
+    if a < 0:
+        x = x[:, -a:]
+        a = 0
+    end = min(out.shape[1], a + x.shape[1])
+    if a < out.shape[1]:
+        out[:, a:end] += x[:, : end - a] * gain
+
+
+def music(total, starts, durs, sfx_file):
+    """The bed: the track, risers into the drops, impact hits, and the dip + hit for the logo."""
+    rng = np.random.default_rng(11)
+    n = int(total * RATE)
+    track = read_music("/tmp/trailer_music.wav", total)
+    out = np.zeros((2, n), np.float32)
+    m = min(n, track.shape[1])
+    out[:, :m] += track[:, :m] * 0.95
+    mark = {s: t for s, t in zip([c[0] for c in CUT], starts)}
+    # the drop (the track's entrance at beat 39 and its big section at beat 71)
+    drop1, drop2 = mark["chasm"], mark["weapons"]
+    add(out, riser(rng, 3.0, 0.8), drop1 - 3.0)
+    add(out, boom(rng, 2.0, 0.55), drop1)
+    add(out, riser(rng, 4.0, 1.0), drop2 - 4.0)
+    add(out, boom(rng, 2.6, 0.9), drop2)
+    # a hit as the delve begins, and as the boss storm opens
+    add(out, boom(rng, 2.0, 0.5), mark["ambush"])
+    add(out, riser(rng, 2.0, 0.7), mark["storm"] - 2.0)
+    add(out, boom(rng, 2.4, 0.8), mark["storm"])
+    # the crown breaks on the second boss shot: a swell then a hit
+    add(out, boom(rng, 2.4, 0.9), mark["crown"] + 4.6)
+    # the logo: music ducks, a riser, silence for a breath, then the big hit
+    logo = mark["title"]
+    duck0, duck1 = logo - 1.6, logo - 0.05
+    i0, i1 = int(duck0 * RATE), int(duck1 * RATE)
+    out[:, i0:i1] *= np.linspace(1.0, 0.12, i1 - i0)
+    add(out, riser(rng, 1.6, 0.9), logo - 1.6)
+    out[:, i1:i1 + int(0.15 * RATE)] *= 0.05
+    add(out, boom(rng, 3.4, 1.5), logo)
+    # the game's own effects, ducked under the track
+    if os.path.exists(sfx_file):
+        with wave.open(sfx_file) as w:
+            sf = np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16).astype(np.float32) / 32768.0
+        sf = sf.reshape(-1, w.getnchannels()).T
+        k = min(n, sf.shape[1])
+        out[:, :k] += sf[:, :k] * 0.5
+    # a long fade at the end; a gentle one at the start
+    fade = int(3.0 * RATE)
+    out[:, -fade:] *= np.linspace(1, 0, fade)
+    out[:, : int(1.0 * RATE)] *= np.linspace(0, 1, int(1.0 * RATE))
+    out /= max(1.0, np.abs(out).max() / 0.9)
     return out
 
 
 def write_wav(path, x):
     with wave.open(path, "w") as w:
-        w.setnchannels(1)
+        w.setnchannels(2)
         w.setsampwidth(2)
         w.setframerate(RATE)
-        w.writeframes((np.clip(x, -1, 1) * 32767).astype(np.int16).tobytes())
+        w.writeframes((np.clip(x.T, -1, 1) * 32767).astype(np.int16).tobytes())
 
 
 def esc(s):
     return s.replace("\\", "\\\\").replace(":", "\\:").replace("'", "’")
 
 
+def track(s):
+    """Tracked-out capitals: a thin space between letters, a wider gap between words."""
+    return "   ".join("\u2009".join(word) for word in s.split(" "))
+
+
 def main():
     src, out = sys.argv[1], sys.argv[2]
-    shots = [(s, c) for s, c in CUT if os.path.exists(os.path.join(src, s + ".avi"))]
-    inputs, lens, starts = [], [], []
-    for s, _ in shots:
+    shots = [c for c in CUT if os.path.exists(os.path.join(src, c[0] + ".avi"))]
+    inputs, starts_in, lens = [], [], []
+    for s, *_ in shots:
         rec = int(open(os.path.join(src, s + ".rec")).read().strip() or 0)
-        start = rec / 30.0
         inputs += ["-i", os.path.join(src, s + ".avi")]
-        starts.append(start)
-        lens.append(clip_len(os.path.join(src, s + ".avi")) - start)
-    # where each shot begins in the cut
-    marks, at = {}, 0.0
-    for (s, _), ln in zip(shots, lens):
-        marks[s] = at
-        at += ln - FADE
-    total = at + FADE
-    for k in ("fight", "ambush", "boss", "title"):
-        marks.setdefault(k, total)
-    bed = os.path.join(src, "bed.wav")
-    write_wav(bed, music(total, marks))
-    f = []
-    for i, ((s, cap), st, ln) in enumerate(zip(shots, starts, lens)):
-        chain = (f"[{i}:v]trim=start={st:.3f},setpts=PTS-STARTPTS,scale=1280:720,fps=30,format=yuv420p")
-        if cap:
-            a = 0.5
-            b = ln - 0.7
-            alpha = f"if(lt(t,{a}),0,if(lt(t,{a + 0.4}),(t-{a})/0.4,if(lt(t,{b}),1,max(0,({b + 0.4}-t)/0.4))))"
-            chain += (f",drawtext=fontfile={FONT}:text='{esc(cap)}':fontcolor=white:fontsize=46:"
-                      f"x=(w-text_w)/2:y=h-120:shadowcolor=black@0.6:shadowx=2:shadowy=2:alpha='{alpha}'")
-        f.append(chain + f"[v{i}]")
-        f.append(f"[{i}:a]atrim=start={st:.3f},asetpts=PTS-STARTPTS,aresample={RATE},"
-                 f"pan=mono|c0=0.5*c0+0.5*c1,volume=0.55[a{i}]")
-    v, a, off = "v0", "a0", 0.0
-    for i in range(1, len(shots)):
-        off += lens[i - 1] - FADE
-        f.append(f"[{v}][v{i}]xfade=transition=fade:duration={FADE}:offset={off:.3f}[vx{i}]")
-        f.append(f"[{a}][a{i}]acrossfade=d={FADE}[ax{i}]")
-        v, a = f"vx{i}", f"ax{i}"
+        starts_in.append(rec / 30.0)
+        lens.append(clip_len(os.path.join(src, s + ".avi")) - rec / 30.0)
+    # where each shot begins in the cut: whole beats, so every cut lands on the beat
+    starts, at = [], 0.0
+    durs = []
+    for (s, cap, beats, skip, fin, fout), ln in zip(shots, lens):
+        d = beats * BEAT
+        if skip + d > ln + 0.05:
+            print(f"warning: {s} needs {skip + d:.2f} s but has {ln:.2f} s; it will freeze on its last frame")
+        starts.append(at)
+        durs.append(d)
+        at += d
+    total = at
+    # the music is built for the whole CUT; shots that are missing just shorten it
+    full = {c[0]: 0.0 for c in CUT}
+    t_ = 0.0
+    for c in CUT:
+        full[c[0]] = t_
+        if c[0] in [x[0] for x in shots]:
+            t_ += c[2] * BEAT
+    sfx = os.path.join(src, "sfx.wav")
+    # the game's own sound, shot by shot, hard-cut
+    sf = []
+    for i, ((s, cap, beats, skip, fin, fout), st, d) in enumerate(zip(shots, starts_in, durs)):
+        sf.append(f"[{i}:a]atrim=start={st + shots[i][3]:.3f}:duration={d:.3f},asetpts=PTS-STARTPTS,aresample={RATE},"
+                  f"apad=whole_dur={d:.3f},afade=t=in:st=0:d=0.02,afade=t=out:st={d - 0.03:.3f}:d=0.03[s{i}]")
     n = len(shots)
-    f.append(f"[{v}]fade=t=in:st=0:d=1.0,fade=t=out:st={total - 1.5:.3f}:d=1.5[vout]")
-    f.append(f"[{n}:a]aresample={RATE}[bed];[{a}][bed]amix=inputs=2:duration=first:normalize=0,"
-             f"afade=t=out:st={total - 1.5:.3f}:d=1.5,loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000[aout]")
+    sf.append("".join(f"[s{i}]" for i in range(n)) + f"concat=n={n}:v=0:a=1,pan=stereo|c0=c0|c1=c0[sfxout]")
+    subprocess.run(["ffmpeg", "-v", "error", "-y"] + inputs + ["-filter_complex", ";".join(sf), "-map", "[sfxout]",
+                    "-ar", str(RATE), "-ac", "2", sfx], check=True)
+    bed = os.path.join(src, "bed.wav")
+    write_wav(bed, music(total, [full[c[0]] for c in CUT], None, sfx))
+    f = []
+    for i, ((s, cap, beats, skip, fin, fout), st, d) in enumerate(zip(shots, starts_in, durs)):
+        chain = (f"[{i}:v]trim=start={st + skip:.3f}:duration={d:.3f},setpts=PTS-STARTPTS,scale=1280:720,fps=30,"
+                 f"tpad=stop_mode=clone:stop_duration=2,trim=duration={d:.3f},format=yuv420p")
+        if fin:
+            chain += f",fade=t=in:st=0:d={FADE}:color={fin}"
+        if fout:
+            chain += f",fade=t=out:st={d - FADE:.3f}:d={FADE}:color={fout}"
+        if cap:
+            a, b = 0.45, d - 0.55
+            alpha = f"if(lt(t,{a}),0,if(lt(t,{a + 0.5}),(t-{a})/0.5,if(lt(t,{b}),1,max(0,({b + 0.5}-t)/0.5))))"
+            chain += (f",drawtext=fontfile={FONT}:text='{esc(track(cap))}':fontcolor=white:fontsize=38:"
+                      f"x=(w-text_w)/2:y=h-{BAR}-62:shadowcolor=black@0.7:shadowx=2:shadowy=2:alpha='{alpha}'")
+        f.append(chain + f"[v{i}]")
+    f.append("".join(f"[v{i}]" for i in range(n)) + f"concat=n={n}:v=1:a=0[cat]")
+    # the approved lighting look stays as it is (CLAUDE.md): a touch of contrast, a soft bloom, a gentle
+    # vignette and grain on top, never a tint; then the letterbox bars
+    f.append("[cat]eq=contrast=1.05:saturation=1.08,split[g0][g1];"
+             "[g1]gblur=sigma=12,eq=brightness=-0.25:contrast=1.3[bl];"
+             "[g0][bl]blend=all_mode=screen:all_opacity=0.14,vignette=angle=PI/6,"
+             f"noise=alls=4:allf=t,drawbox=x=0:y=0:w=iw:h={BAR}:color=black:t=fill,"
+             f"drawbox=x=0:y=ih-{BAR}:w=iw:h={BAR}:color=black:t=fill,"
+             f"fade=t=out:st={total - 2.0:.3f}:d=2.0[vout]")
+    f.append(f"[{n}:a]aresample={RATE}[bed];[bed]loudnorm=I=-15:TP=-1.5:LRA=9,aresample=48000[aout]")
     cmd = (["ffmpeg", "-v", "error", "-y"] + inputs + ["-i", bed, "-filter_complex", ";".join(f),
-           "-map", "[vout]", "-map", "[aout]", "-c:v", "libx264", "-preset", "medium", "-crf", "23",
-           "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", out])
+           "-map", "[vout]", "-map", "[aout]", "-c:v", "libx264", "-preset", "medium", "-crf", "27",
+           "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-t", f"{total:.3f}", "-movflags", "+faststart", out])
     os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
     subprocess.run(cmd, check=True)
-    print(f"{out}: {total:.1f} s, shots at " + ", ".join(f"{k} {v:.1f}" for k, v in marks.items()))
+    print(f"{out}: {total:.1f} s, shots at " + ", ".join(f"{s[0]} {t:.1f}" for s, t in zip(shots, starts)))
 
 
 if __name__ == "__main__":
