@@ -1710,7 +1710,8 @@ func _report() -> void:
 		func(l): return l.kind == "area").map(func(l): return l.from)[0] == &""
 	var sc_gap_ok := true
 	for i in range(1, sc_states.size()):
-		sc_gap_ok = sc_gap_ok and float(sc_states[i].t) - float(sc_states[i - 1].t) >= ScorePlayer.HOLD * 0.9
+		if sc_states[i].area == sc_states[i - 1].area:   # a new area starts calm and resets the hold
+			sc_gap_ok = sc_gap_ok and float(sc_states[i].t) - float(sc_states[i - 1].t) >= ScorePlayer.HOLD * 0.9
 	checks["the score's state changes keep the minimum hold"] = sc_gap_ok
 	for k in checks:
 		print(("PASS " if checks[k] else "FAIL ") + k)
