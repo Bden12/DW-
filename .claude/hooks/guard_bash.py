@@ -60,12 +60,16 @@ def main():
         return 0
     if "FORCE_CHECK=1" in cmd:
         return 0
-    if re.search(r"(godot|\$GODOT)\S*\s.*--script\s+res://tests/(run_tests|smoke_arena)\.gd", cmd) and "check.sh" not in cmd:
+    if re.search(r"(?:^|[;&|]|\n)\s*(?:\w+=\S+\s+)*\S*(godot|\$GODOT)\S*\s.*--script\s+res://tests/(run_tests|smoke_arena)\.gd", cmd) and "check.sh" not in cmd:
         return block("Use tools/sh/check.sh [--smoke|--spire|--full] instead of running Godot's tests directly: "
                      "it prints only failures and totals (full logs in /tmp/unit.log, /tmp/smoke.log). "
                      "Add FORCE_CHECK=1 to the command if you really need the raw run.")
-    m = re.search(r"check\.sh\s+--(smoke|spire|full)", cmd)
-    if not m and not re.search(r"res://tools/balance_run\.gd", cmd):
+    # Only where a command starts (line start, after ; && | or a subshell paren), so a script or commit
+    # message that merely mentions "check.sh --full" doesn't trigger it.
+    start = r"(?:^|[;&|]|\n)\s*(?:\w+=\S+\s+)*(?:bash\s+)?"
+    m = re.search(start + r"\S*check\.sh\s+--(smoke|spire|full)", cmd)
+    if not m and not re.search(start + r"\S*godot\S*\s.*res://tools/balance_run\.gd", cmd, re.I) \
+            and not re.search(start + r"\$GODOT\s.*res://tools/balance_run\.gd", cmd):
         return 0
     flag = m.group(1) if m else ("full" if "--full" in cmd else "spire")
     try:

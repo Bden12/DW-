@@ -24,6 +24,8 @@ const MOVES := [
 
 func _initialize() -> void:
 	var path := "user://bot_spire_entry.json"
+	if not SaveService.exists(path):
+		path = "res://tests/fixtures/spire_entry.json"
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("save="):
 			path = a.substr(5)

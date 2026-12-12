@@ -47,6 +47,14 @@ var spire_only := OS.get_cmdline_user_args().has("--spire")
 var quick := not OS.get_cmdline_user_args().has("--full") and not spire_only
 ## The player as a full run walks into the Spire, for --spire runs (outside the repo, per machine).
 const SPIRE_ENTRY := "user://bot_spire_entry.json"
+## Committed copy of a full run's entry: a --spire run on a machine with no full run of its own starts
+## from this. Refresh it after the field, the player's growth or loot changes (skill test-scope).
+const SPIRE_ENTRY_FIXTURE := "res://tests/fixtures/spire_entry.json"
+
+
+## This machine's entry from its last full run if there is one, else the committed fixture.
+static func spire_entry_path() -> String:
+	return SPIRE_ENTRY if SaveService.exists(SPIRE_ENTRY) else SPIRE_ENTRY_FIXTURE
 var reached_spire := false
 var phase_frame := 0
 var phase_time := 0.0
@@ -236,9 +244,9 @@ func _initialize() -> void:
 	arena = load("res://scenes/test_arena.tscn").instantiate()
 	arena.save_path = SMOKE_SAVE
 	if spire_only:
-		var entry := SaveService.load_progress(SPIRE_ENTRY)
+		var entry := SaveService.load_progress(spire_entry_path())
 		if entry == null:
-			push_error("--spire needs %s: run a full bot run first (tools/sh/check.sh --full)" % SPIRE_ENTRY)
+			push_error("--spire found neither %s nor %s" % [SPIRE_ENTRY, SPIRE_ENTRY_FIXTURE])
 			quit(1)
 			return
 		SaveService.save(entry, SMOKE_SAVE)   # a scratch copy: the run autosaves over it
