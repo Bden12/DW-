@@ -14,7 +14,7 @@ extends SceneTree
 ##   xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/screenshot.gd -- out.png [ambush|sluice|boss|storm|stranded|wall|hidden|map|maze|shock|poison|secret|sparks|trial|fog|urns]
 
 const ROOM_INDEX := {"ambush": 1, "sluice": 2, "boss": 4, "storm": 4, "stranded": 4, "wall": 0, "hidden": 6, "map": 0, "maze": 0, "shock": 0, "poison": 0, "secret": 0, "sparks": 0, "trial": 0, "fog": 0, "urns": 0,
-	"hall": 0, "hall_before": 0, "vault": 0, "vault_before": 0, "shrine": 0, "shrine_before": 0}
+	"hall": 0, "wildlife": 0, "hall_before": 0, "vault": 0, "vault_before": 0, "shrine": 0, "shrine_before": 0}
 
 var arena: Node
 var frames := 0
@@ -132,6 +132,30 @@ func _process(delta: float) -> bool:
 			print("saved ", out_path)
 			return true
 		return time > 60.0
+	if shot == "wildlife":
+		# GDD 21 E4: drips, ripples and motes near a cluster of puddles; four frames, because a
+		# drip is only in the air for about a second of its cycle.
+		var d: DrownedSpire = arena.dungeon
+		if frames == 1:
+			for r in d.rooms:
+				r.set_physics_process(false)
+		if frames == 3:
+			var pts: Array[Vector3] = d.dressing.puddle_points
+			var best := pts[0]
+			var best_n := -1
+			for a in pts:
+				var k := pts.filter(func(b): return a.distance_to(b) < 9.0).size()
+				if k > best_n:
+					best_n = k
+					best = a
+			player.global_position = best + Vector3(0, 0.1, 2.5)
+		if frames >= 40 and (frames - 40) % 5 == 0:
+			var n := (frames - 40) / 5
+			root.get_viewport().get_texture().get_image().save_png(out_path.replace(".png", "_%d.png" % n))
+			if n >= 3:
+				print("saved ", out_path)
+				return true
+		return time > 90.0
 	if shot == "urns":
 		var d: DrownedSpire = arena.dungeon
 		if frames == 3:

@@ -53,6 +53,13 @@ func _process(_delta: float) -> bool:
 		match view:
 			"meadow": at = l.center(20, 22)
 			"bridge": at = l.center(39, 19) + Vector3(0, 0, 1.0)
+			"wildlife":   # GDD 21 E4: the river from above its longest run, gulls overhead
+				var fp: Vector3 = f.ambient.fish_at[0]
+				var rc := f._nearest_walk(fp)
+				at = l.center(rc.x, rc.y)
+				arena.rig.distance = 34.0
+				arena.rig.pitch_degrees = 48.0
+				arena.apply_look(1.0)
 			"pass": at = l.center(12, 5)
 			"gate":
 				at = l.center(23, 1) + Vector3(0, 0, 3)
@@ -162,8 +169,12 @@ func _process(_delta: float) -> bool:
 			root.get_viewport().get_texture().get_image().save_png(out_path)
 			return true
 		return false
+	if view == "wildlife" and frames >= 70 and (frames - 70) % 6 == 0:   # a few frames: things move
+		var n := (frames - 70) / 6
+		root.get_viewport().get_texture().get_image().save_png(out_path.replace(".png", "_%d.png" % n))
+		return n >= 2
 	var wait := 150 if view in ["pass", "meteor"] else 75
-	if frames == wait:
+	if frames == wait and view != "wildlife":
 		root.get_viewport().get_texture().get_image().save_png(out_path)
 		return true
 	return false
