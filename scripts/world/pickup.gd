@@ -15,6 +15,8 @@ var _velocity := Vector3.ZERO
 var _age := 0.0
 var _retry := 0.0
 var _mesh: MeshInstance3D
+var _beam: MeshInstance3D
+var _beam_pulse := 0.0
 
 
 static func spawn(parent: Node, at: Vector3, p_kind: Kind, p_amount: int, p_loot: Dictionary,
@@ -67,10 +69,13 @@ func _ready() -> void:
 
 func _add_beam() -> void:
 	var beam := MeshInstance3D.new()
+	var rarity := RewardFx.loot_rarity(loot)
+	var st := RewardFx.style(rarity)
+	_beam_pulse = st.pulse
 	var c := CylinderMesh.new()
 	c.top_radius = 0.06
-	c.bottom_radius = 0.22
-	c.height = 3.0
+	c.bottom_radius = st.beam_w
+	c.height = st.beam_h
 	beam.mesh = c
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = Color(color, 0.35)
@@ -78,8 +83,13 @@ func _add_beam() -> void:
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	beam.material_override = mat
 	beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	beam.position.y = 1.3
+	beam.position.y = st.beam_h * 0.5 - 0.2
 	add_child(beam)
+	_beam = beam
+	# Rarity without colour: the beam gets taller and wider, and pips float over the item.
+	var pips := RewardFx.pip_row(rarity, color)
+	pips.position.y = 0.55
+	add_child(pips)
 	var t: String = loot.get("type", "")
 	if (t == "gear" and loot.item.rarity >= Enums.Rarity.RARE) or t == "key" or t == "material":
 		var l := Label3D.new()
@@ -99,6 +109,8 @@ func _physics_process(delta: float) -> void:
 	_age += delta
 	_retry = maxf(_retry - delta, 0.0)
 	_mesh.rotation.y += delta * 2.5
+	if _beam and _beam_pulse > 0.0:
+		(_beam.material_override as StandardMaterial3D).albedo_color.a = 0.35 + 0.15 * sin(_age * _beam_pulse * 2.0)
 	# Pop out, then settle on the floor.
 	if global_position.y > 0.25 or _velocity.y > 0.0:
 		_velocity.y -= 14.0 * delta
@@ -129,6 +141,9 @@ func _physics_process(delta: float) -> void:
 	var d := to.length()
 	if kind != Kind.ITEM and d < Tuning.PICKUP_MAGNET:
 		global_position += to.normalized() * minf(d, (4.0 + 18.0 * (1.0 - d / Tuning.PICKUP_MAGNET)) * delta)
+		# Shards and gold lift toward you and shrink as they arrive.
+		global_position.y = lerpf(global_position.y, 0.95, clampf(8.0 * delta, 0.0, 1.0))
+		_mesh.scale = Vector3.ONE * clampf(d / Tuning.PICKUP_MAGNET + 0.35, 0.35, 1.0)
 	if d < Tuning.PICKUP_TOUCH and _retry <= 0.0:
 		if on_collect.is_valid() and on_collect.call(player):
 			queue_free()

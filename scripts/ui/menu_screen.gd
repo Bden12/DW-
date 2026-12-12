@@ -56,6 +56,7 @@ const PANEL_RECT := Rect2(110, 48, 1380, 804)
 const STATS := ["ATK", "HP", "MP", "STR", "DEF", "SPI", "WIS", "SPD"]
 ## The yes / no question (ask) is a small centred box with no card or character column.
 var _compact := false
+var _sequence: Control
 var _rule: Control
 
 
@@ -285,6 +286,22 @@ func back() -> void:
 		close()
 	else:
 		refresh()
+
+
+## The short evolution sequence (GDD 21 V1): the card falls away, a gold light swells behind the
+## old name, rings open out from the middle, and the new name arrives. About 2 s; nothing can
+## be pressed meanwhile; then the menu closes and the world's column and ring take over.
+func play_evolution(from_name: String, to_name: String) -> void:
+	if _sequence != null:
+		return
+	_sequence = EvolutionSequence.new(from_name, to_name)
+	add_child(_sequence)
+	_panel.visible = false
+	_sequence.finished.connect(func():
+		_sequence.queue_free()
+		_sequence = null
+		_panel.visible = true
+		close())
 
 
 func close() -> void:
@@ -586,6 +603,9 @@ func _process(delta: float) -> void:
 
 func _input(event: InputEvent) -> void:
 	if not visible:
+		return
+	if _sequence != null:   # the evolution sequence plays out; nothing else listens
+		get_viewport().set_input_as_handled()
 		return
 	var was := _pad
 	if event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.5):

@@ -4,6 +4,7 @@ extends SceneTree
 ##   menu — the Chip socketing page of the bag menu
 ##   shop — the Armory buy list
 ##   loot — rarity-colored item drops, shards and gold on the camp floor
+##   levelup / chest / evoseq — the reward effects (step 58)
 ##   evolve — the Evolution Shrine page (step 8)
 ##   forge  — the Forge upgrade page for the Prime Longblade (step 8)
 ##   forms  — Cindrel, Pyrefang and Magmaul side by side in camp (step 8)
@@ -120,6 +121,23 @@ func _process(_delta: float) -> bool:
 					var item := LootFactory._gear(r, GearItem.of_weapon(SliceContent.weapon(SliceContent.FAMILIES[i * 2])), d)
 					arena.drop_item(spots[i], item)
 				arena._drop_currency(FrontierCamp.ORIGIN + Vector3(0, 0, -8) + Vector3(5, 0, 3), 40, 30)
+			"levelup":   # step 58: the level-up column and ring
+				player.global_position = FrontierCamp.ORIGIN + Vector3(0, 0.1, -8)
+				arena.hud.visible = false
+				RewardFx.level_up(arena, player.global_position)
+			"chest":   # step 58: chests bursting in common, rare, epic and legendary colours
+				player.global_position = FrontierCamp.ORIGIN + Vector3(0, 0.1, -4)
+				arena.hud.visible = false
+				for i in 4:
+					var c := Chest.new()
+					arena.add_child(c)
+					c.global_position = FrontierCamp.ORIGIN + Vector3(-4.5 + i * 3.0, 0, -9)
+					c.opened = true
+					c._lid.rotation.x = -1.9
+					var r: int = [0, 1, 2, 4][i]
+					c.burst(r, LootFactory.RARITY_COLORS[r])
+			"evoseq":   # step 58: the evolution sequence in the menu
+				arena.menu.play_evolution("Cindrel", "Pyrefang")
 			"evolve":
 				p.level = 15
 				p.tech.values[Enums.WeaponType.SLASH] = 312.0

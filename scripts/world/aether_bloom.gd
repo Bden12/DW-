@@ -47,6 +47,9 @@ func interact(p: PlayerController) -> void:
 	enabled = false
 	p.popup_text("+%d shards" % shards, Color(0.5, 0.9, 1.0))
 	if is_inside_tree():
+		RewardFx.burst(get_parent(), global_position + Vector3(0, 0.6, 0), Color(0.5, 0.9, 1.0), 24, 3.5, 0.8)
+		RewardFx.motes_to(get_parent(), global_position, p, Color(0.5, 0.9, 1.0), clampi(shards / 3, 4, 10))
+	if is_inside_tree():
 		var t := create_tween()
 		t.tween_property(_crystals, "scale", Vector3(1.0, 0.25, 1.0), 0.35)
 		t.tween_callback(func(): _crystals.get_child(_crystals.get_child_count() - 1).light_energy = 0.2)

@@ -155,6 +155,8 @@ func _hint_evolution() -> void:
 func _on_evolved(p: PlayerController, from_form: CreatureFormDef, to_form: CreatureFormDef) -> void:
 	hud.banner("%s evolved into %s!" % [from_form.display_name, to_form.display_name])
 	_stinger(&"evolution")
+	RewardFx.evolution(self, p.global_position)
+	rig.push_in()
 	hud.message("You are %s now. Specialty: %s. Spells: %s." % [to_form.display_name,
 		Enums.WEAPON_TYPE_NAMES[to_form.specialty],
 		", ".join(to_form.spells.map(func(id): return SliceContent.spell(id).display_name))], 8.0)
@@ -615,8 +617,16 @@ func _on_chest_opened(chest: Chest, _p: PlayerController) -> void:
 	var in_field := is_instance_valid(field) and chest.get_parent() == field
 	var lvl := Difficulty.enemy_level(field.zone_min, field.zone_max, progress.level, mode) if in_field \
 		else Difficulty.enemy_level(DrownedSpire.ZONE_MIN, DrownedSpire.ZONE_MAX, progress.level, mode)
+	var best := 0
+	var best_color: Color = LootFactory.RARITY_COLORS[0]
 	for d in loot.roll_drops(rng, chest.loot_table, lvl, mode):
-		drop_item(chest.global_position + Vector3(1.2, 0, 0), LootFactory.make(rng, d, mode))
+		var made := LootFactory.make(rng, d, mode)
+		var r := RewardFx.loot_rarity(made)
+		if r > best or (r == best and best == 0):
+			best = r
+			best_color = made.color if r > 0 else best_color
+		drop_item(chest.global_position + Vector3(1.2, 0, 0), made)
+	chest.burst(best, best_color)
 
 
 ## A smashed urn's coins (and now and then an item), or what a Tidepot hid instead of a chest.
@@ -694,6 +704,8 @@ func _on_enemy_died(who: Combatant) -> void:
 		hud.message("Level up! Lv %d" % progress.level, 4.0)
 		player.popup_text("LEVEL UP", Color(0.5, 1.0, 0.5))
 		_stinger(&"level_up")
+		RewardFx.level_up(self, player.global_position)
+		rig.push_in()
 	if e.variant >= Enums.Variant.ELITE:
 		progress.add_kill(&"elite" if e.variant == Enums.Variant.ELITE else &"super_elite")
 	var table := e.boss_rank if e.boss_rank != "" else VariantRoller.drop_key(e.variant)

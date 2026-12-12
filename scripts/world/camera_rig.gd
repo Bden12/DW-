@@ -29,12 +29,46 @@ static var shake_scale: float = 1.0
 ## The player's Camera distance option (GameSettings): 11, 14 or 17 m. Room and boss framing
 ## (`frame_room`) pull back from this, never closer than it.
 static var base_distance: float = 14.0
+## Reward push-in (GDD 21 V1): a brief dolly toward the player on a level-up or evolution.
+const PUSH_METRES := 1.7
+const PUSH_FLOOR := 0.85     # never closer than this share of the wanted distance
+const PUSH_IN := 0.22
+const PUSH_HOLD := 0.35
+const PUSH_OUT := 0.7
+var _push_age := -1.0
 
 
 func frame_room(center: Vector3, room_size: Vector2) -> void:
 	_framing = true
 	frame_center = center
 	frame_distance = maxf(distance, maxf(room_size.x, room_size.y) * 1.05)
+
+
+## A brief push-in. It is relative to the wanted distance (the Camera distance option, or the room
+## framing's pulled-back one), so Near, Normal and Far all push by a little and never past
+## PUSH_FLOOR of it; while a room or boss is framed the framing wins and nothing moves. With
+## Screen shake off there is no camera motion either.
+func push_in() -> void:
+	if shake_scale > 0.0:
+		_push_age = 0.0
+
+
+## 0..1 envelope of the push: ease in, hold, ease out.
+static func push_envelope(age: float) -> float:
+	if age < 0.0:
+		return 0.0
+	if age < PUSH_IN:
+		return smoothstep(0.0, 1.0, age / PUSH_IN)
+	if age < PUSH_IN + PUSH_HOLD:
+		return 1.0
+	return 1.0 - smoothstep(0.0, 1.0, (age - PUSH_IN - PUSH_HOLD) / PUSH_OUT)
+
+
+## The distance to aim for with a push of `envelope` (0..1) on top of `want`.
+static func pushed_distance(want: float, envelope: float, framing: bool) -> float:
+	if framing:
+		return want
+	return maxf(want - PUSH_METRES * envelope, want * PUSH_FLOOR)
 
 
 func add_trauma(amount: float) -> void:
@@ -73,6 +107,11 @@ func _process(delta: float) -> void:
 	yaw -= PlayerInput.look_axis(player_id) * STICK_TURN * delta / maxf(Engine.time_scale, 0.01)
 	rotation.y = lerp_angle(rotation.y, yaw, clampf(10.0 * delta, 0.0, 1.0))
 	var want_dist := frame_distance if _framing else distance
+	if _push_age >= 0.0:
+		_push_age += delta / maxf(Engine.time_scale, 0.01)
+		if _push_age > PUSH_IN + PUSH_HOLD + PUSH_OUT:
+			_push_age = -1.0
+	want_dist = pushed_distance(want_dist, push_envelope(_push_age), _framing)
 	_current_distance = lerpf(_current_distance, want_dist, clampf(3.0 * delta, 0.0, 1.0))
 	_place_camera()
 	_apply_shake(delta / maxf(Engine.time_scale, 0.01))
