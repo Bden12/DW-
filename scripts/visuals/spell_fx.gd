@@ -1,0 +1,165 @@
+class_name SpellFx
+## Spell and status effects (GDD 21 §5, V3 and V4). Clarity first: routine effects are small, short
+## and low in alpha so they never hide an enemy's telegraph (red outlines, held tells); weight goes
+## to what is big (a nova bursts wide, a bolt only pops). Glow stays on aether: these are additive
+## unshaded particles, never lights. Everything frees itself. SHARDFALL_NO_SPELLFX turns it off
+## (for before/after renders and benchmarks).
+
+static var enabled := not OS.has_environment("SHARDFALL_NO_SPELLFX")
+
+## Per element: the spark colours (core, edge) and how its trail moves.
+const LOOK := {
+	Enums.Element.FIRE: {"core": Color(1.0, 0.9, 0.55), "edge": Color(1.0, 0.45, 0.12), "rise": 1.6},
+	Enums.Element.THUNDER: {"core": Color(1.0, 1.0, 0.85), "edge": Color(1.0, 0.92, 0.3), "rise": 0.0},
+	Enums.Element.WATER: {"core": Color(0.9, 1.0, 1.0), "edge": Color(0.45, 0.8, 1.0), "rise": -2.0},
+	Enums.Element.DARK: {"core": Color(0.85, 0.7, 1.0), "edge": Color(0.5, 0.3, 0.8), "rise": 0.5},
+	Enums.Element.GROUND: {"core": Color(0.9, 0.8, 0.6), "edge": Color(0.65, 0.5, 0.3), "rise": -1.0},
+	Enums.Element.NEUTRAL: {"core": Color(1, 1, 1), "edge": Color(0.8, 0.85, 0.95), "rise": 0.0},
+}
+
+
+static func look(element: int) -> Dictionary:
+	return LOOK.get(element, LOOK[Enums.Element.NEUTRAL])
+
+
+## How big a spell reads (0.3 a bolt .. 1.0 a big burst): shape, then its power and radius.
+static func weight(s: SpellDef) -> float:
+	match s.shape:
+		SpellDef.Shape.BURST:
+			return clampf(0.6 + s.radius * 0.1 + s.power * 0.002, 0.6, 1.0)
+		SpellDef.Shape.HEAL:
+			return 0.4
+	return clampf(0.2 + s.power * 0.003, 0.2, 0.45)
+
+
+## Cast flash at the hands: a short bright puff in the spell's colours; bigger for a heavy spell.
+static func cast_flash(parent: Node, at: Vector3, element: int, w: float) -> void:
+	if not enabled or parent == null:
+		return
+	var l := look(element)
+	var p := _puff(int(6 + 10 * w), 0.22, 0.2 + 0.2 * w, l, 1.5 + 2.0 * w, 0.08)
+	parent.add_child(p)
+	p.global_position = at
+	p.emitting = true
+	p.finished.connect(p.queue_free)
+
+
+## A trail behind a projectile: a thin stream of motes in the element's way (embers climb, drops
+## fall, sparks crackle short, motes drift). A child of the projectile; stops with it.
+static func trail(shot: Node3D, element: int) -> void:
+	if not enabled or shot == null:
+		return
+	var l := look(element)
+	var p := GroundFx._particles(14, 0.35, 0.11, true)
+	var pm: ParticleProcessMaterial = p.process_material
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+	pm.emission_sphere_radius = 0.08
+	pm.direction = Vector3.UP
+	pm.spread = 180.0
+	pm.initial_velocity_min = 0.1
+	pm.initial_velocity_max = 0.6 if element != Enums.Element.THUNDER else 1.6
+	pm.gravity = Vector3(0, l.rise, 0)
+	pm.scale_min = 0.5
+	pm.scale_max = 1.0
+	pm.color_ramp = GroundFx._ramp([Color(l.core, 0.8), Color(l.edge, 0.55), Color(l.edge, 0.0)])
+	p.local_coords = false    # the motes stay where the shot was: that is the trail
+	shot.add_child(p)
+	p.emitting = true
+
+
+## The impact, sized to the spell's weight: a bolt pops small, a nova bursts wide with a ring.
+static func impact(parent: Node, at: Vector3, element: int, w: float) -> void:
+	if not enabled or parent == null:
+		return
+	var l := look(element)
+	var p := _puff(int(8 + 40 * w), 0.4 + 0.3 * w, 0.14 + 0.06 * w, l, 2.5 + 4.5 * w, 0.25 + 0.4 * w)
+	parent.add_child(p)
+	p.global_position = at
+	p.emitting = true
+	p.finished.connect(p.queue_free)
+	if w >= 0.55:
+		RewardFx.ring(parent, Vector3(at.x, 0.0, at.z), l.edge, 1.4 + 3.0 * w, 0.35)
+
+
+static func _puff(amount: int, life: float, quad: float, l: Dictionary, speed: float, radius: float) -> GPUParticles3D:
+	var p := GroundFx._particles(amount, life, quad, true)
+	p.one_shot = true
+	p.explosiveness = 0.95
+	var pm: ParticleProcessMaterial = p.process_material
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+	pm.emission_sphere_radius = radius * 0.4
+	pm.direction = Vector3.UP
+	pm.spread = 180.0
+	pm.initial_velocity_min = speed * 0.4
+	pm.initial_velocity_max = speed
+	pm.gravity = Vector3(0, l.rise * 0.5, 0)
+	pm.damping_min = 3.0
+	pm.damping_max = 6.0
+	pm.color_ramp = GroundFx._ramp([Color(l.core, 0.9), Color(l.edge, 0.7), Color(l.edge, 0.0)])
+	return p
+
+
+# --- V4: statuses on the body ----------------------------------------------------------------
+
+## Per status: sparks (Jolt/Shock), frost (Chill/Numb), bubbles (Poison), embers (Burn). Few, small,
+## close to the body and low in alpha: they say "this one is Jolted" at a glance, never cover it.
+const STATUS_LOOK := {
+	Enums.Status.SHOCK: {"kind": "sparks", "col": Color(1.0, 0.95, 0.4), "n": 6},
+	Enums.Status.CHILL: {"kind": "frost", "col": Color(0.7, 0.92, 1.0), "n": 6},
+	Enums.Status.NUMB: {"kind": "frost", "col": Color(0.55, 0.8, 1.0), "n": 8},
+	Enums.Status.POISON: {"kind": "bubbles", "col": Color(0.6, 0.85, 0.3), "n": 6},
+	Enums.Status.BURN: {"kind": "embers", "col": Color(1.0, 0.5, 0.15), "n": 6},
+}
+
+
+## A small looping effect for a status, to be a child of the body (null if it has none).
+static func status_effect(kind: int, height: float, radius: float) -> GPUParticles3D:
+	if not enabled or not STATUS_LOOK.has(kind):
+		return null
+	var s: Dictionary = STATUS_LOOK[kind]
+	var col: Color = s.col
+	var life := 0.9
+	var quad := 0.1
+	match s.kind:
+		"sparks": life = 0.35; quad = 0.12
+		"frost": life = 1.3; quad = 0.14
+		"bubbles": life = 1.1; quad = 0.18
+		"embers": life = 0.8; quad = 0.12
+	var p := GroundFx._particles(s.n, life, quad, s.kind != "bubbles")
+	var pm: ParticleProcessMaterial = p.process_material
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE_SURFACE   # on the skin, not inside the body
+	pm.emission_sphere_radius = maxf(radius, 0.3)
+	pm.direction = Vector3.UP
+	pm.scale_min = 0.6
+	pm.scale_max = 1.1
+	match s.kind:
+		"sparks":   # short, jittery, hop off the body
+			pm.spread = 180.0
+			pm.initial_velocity_min = 1.0
+			pm.initial_velocity_max = 2.4
+			pm.gravity = Vector3.ZERO
+			pm.damping_min = 4.0
+			pm.damping_max = 7.0
+			pm.color_ramp = GroundFx._ramp([Color(1, 1, 0.9, 0.95), Color(col, 0.8), Color(col, 0.0)])
+		"frost":    # pale flakes sink slowly
+			pm.spread = 60.0
+			pm.direction = Vector3.DOWN
+			pm.initial_velocity_min = 0.1
+			pm.initial_velocity_max = 0.3
+			pm.gravity = Vector3(0, -0.4, 0)
+			pm.color_ramp = GroundFx._ramp([Color(col, 0.0), Color(col, 0.75), Color(col, 0.0)])
+		"bubbles":  # rise, wobble out, pop
+			pm.spread = 25.0
+			pm.initial_velocity_min = 0.3
+			pm.initial_velocity_max = 0.6
+			pm.gravity = Vector3(0, 0.25, 0)
+			pm.color_ramp = GroundFx._ramp([Color(col, 0.0), Color(col, 0.6), Color(col.lightened(0.3), 0.0)])
+		"embers":
+			pm.spread = 40.0
+			pm.initial_velocity_min = 0.4
+			pm.initial_velocity_max = 0.9
+			pm.gravity = Vector3(0, 0.8, 0)
+			pm.color_ramp = GroundFx._ramp([Color(1, 0.9, 0.5, 0.9), Color(col, 0.7), Color(col, 0.0)])
+	p.position = Vector3(0, height * 0.55, 0)
+	p.emitting = true
+	return p

@@ -891,11 +891,15 @@ func cast(s: SpellDef) -> bool:
 			_show_ring(1.2, s.color)
 		SpellDef.Shape.PROJECTILE:
 			var dir := _aim_direction()
-			Projectile.fire(get_parent(), global_position + Vector3(0, 1.0, 0) + dir * 0.6, dir,
+			var shot := Projectile.fire(get_parent(), global_position + Vector3(0, 1.0, 0) + dir * 0.6, dir,
 				s.projectile_speed, s.range, func(t: Combatant): spell_strike(t, s), s.color, false, 0.25)
+			SpellFx.cast_flash(get_parent(), shot.global_position, s.element, SpellFx.weight(s))
+			SpellFx.trail(shot, s.element)
 		SpellDef.Shape.BURST:
 			var center := global_position + forward() * minf(s.range, 5.0)
 			_show_ring_at(center, s.radius, s.color)
+			SpellFx.cast_flash(get_parent(), global_position + Vector3(0, 1.0, 0) + forward() * 0.6, s.element, SpellFx.weight(s))
+			SpellFx.impact(get_parent(), center + Vector3(0, 0.4, 0), s.element, SpellFx.weight(s))
 			for e in get_tree().get_nodes_in_group("enemies"):
 				var enemy := e as Combatant
 				var to := enemy.global_position - center
@@ -909,6 +913,8 @@ func spell_strike(enemy: Combatant, s: SpellDef) -> void:
 	var expected := DamageCalc.spell(s.power, stats.wisdom,
 		progress.tech.get_tech(Enums.WeaponType.CAST), enemy.stats.spirit, enemy.stats.get_res(s.element))
 	var result := DamageCalc.roll(rng, expected, false)
+	if s.shape == SpellDef.Shape.PROJECTILE:   # a burst already drew its own impact at the centre
+		SpellFx.impact(get_parent(), enemy.global_position + Vector3(0, 0.9, 0), s.element, SpellFx.weight(s))
 	var matches := s.element == form.element and s.element != Enums.Element.NEUTRAL
 	var gained := progress.tech.add_hit(Enums.WeaponType.CAST, matches, progress.level, enemy.level)
 	if s.status != Enums.Status.NONE and rng.randf() < s.status_chance:

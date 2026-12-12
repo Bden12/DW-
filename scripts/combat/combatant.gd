@@ -184,6 +184,10 @@ func _on_died() -> void:
 
 func _process(delta: float) -> void:
 	var dot := statuses.tick(delta)
+	_status_fx_timer -= delta
+	if _status_fx_timer <= 0.0:
+		_status_fx_timer = 0.25
+		_sync_status_fx()
 	if dot > 0.0 and not is_dead():
 		receive({"damage": maxi(1, roundi(dot)), "crit": false, "blocked": false, "dot": true})
 	if body_mesh and _flash_timer > 0.0:
@@ -194,6 +198,27 @@ func _process(delta: float) -> void:
 			var mat := body_mesh.material_override as StandardMaterial3D
 			if mat:
 				mat.albedo_color = Color.WHITE if _flash_timer > 0.0 else _base_color
+
+
+## Status effects on the body (GDD 21 V4): one small looping effect per status that has one,
+## added while the status is active and removed when it ends (checked four times a second).
+var _status_fx := {}
+var _status_fx_timer := 0.0
+
+
+func _sync_status_fx() -> void:
+	for kind in SpellFx.STATUS_LOOK:
+		var on := statuses.has(kind) and not is_dead()
+		var fx: GPUParticles3D = _status_fx.get(kind)
+		if on and (fx == null or not is_instance_valid(fx)):
+			fx = SpellFx.status_effect(kind, maxf(_body_height, 0.8), hit_radius() * 1.05)
+			if fx:
+				add_child(fx)
+				_status_fx[kind] = fx
+		elif not on and fx != null:
+			if is_instance_valid(fx):
+				fx.queue_free()
+			_status_fx.erase(kind)
 
 
 ## Footsteps (step 19): the model says a foot came down; the sound depends on the ground under

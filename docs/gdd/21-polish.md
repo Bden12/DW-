@@ -377,6 +377,19 @@ Glow on aether only (approved look). Check each in the Vulkan renderer.
 
 ---
 
+### Built (step 59: V3 and V4)
+- `SpellFx` (`scripts/visuals/spell_fx.gd`): additive, unshaded particles (glow stays on aether).
+  **Cast flash** at the hands (bigger for a heavy spell), a **trail** on each projectile in the
+  element's way (embers climb, water drops, sparks crackle short, dark motes drift), and an
+  **impact sized to the weight**: `SpellFx.weight` is ~0.3 for a bolt (a small pop) and 0.6 to 1.0
+  for a burst (wide puff plus a ring). Hooked in `PlayerController.cast` and `spell_strike`.
+- **Statuses on bodies**: `Combatant._sync_status_fx` (four checks a second) adds one small looping
+  effect per status: sparks for Shock (Jolt), frost for Chill and Numb, bubbles for Poison, embers
+  for Burn. 6 to 8 small, low-alpha motes on the body's skin; Weaken, Exposed and the rest keep to
+  their labels. Routine effects are kept quiet so telegraphs stay readable.
+- `SHARDFALL_NO_SPELLFX=1` turns it all off (before/after renders). Still:
+  `tools/sh/render.sh screenshot_camp spells out.png`. Tests: `test_step59`.
+
 ## 6. Onboarding (the first ten minutes)
 
 ### What well-regarded games do

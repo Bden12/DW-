@@ -5,6 +5,7 @@ extends SceneTree
 ##   shop — the Armory buy list
 ##   loot — rarity-colored item drops, shards and gold on the camp floor
 ##   levelup / chest / evoseq — the reward effects (step 58)
+##   spells — step 59: a pack fight: a bolt in flight, a nova bursting, Jolt/Numb/Poison on bodies
 ##   evolve — the Evolution Shrine page (step 8)
 ##   forge  — the Forge upgrade page for the Prime Longblade (step 8)
 ##   forms  — Cindrel, Pyrefang and Magmaul side by side in camp (step 8)
@@ -201,6 +202,26 @@ func _process(_delta: float) -> bool:
 	if frames == 52 and view == "evoseq":
 		arena.menu.show()
 		arena.menu.play_evolution("Cindrel", "Pyrefang")
+	if frames == 40 and view == "spells":
+		var o := FrontierCamp.ORIGIN + Vector3(0, 0.1, -8)
+		player.global_position = o
+		player.rotation.y = 0.0
+		arena.hud.visible = false
+		var kinds := ["Gristlehop", "Rustcarapace", "Mirebulb", "Stormwing"]
+		var sts := [Enums.Status.SHOCK, Enums.Status.NUMB, Enums.Status.POISON, Enums.Status.BURN]
+		for i in 4:
+			var foe: Enemy = arena.spawn_test_enemy(kinds[i], Enums.Variant.NORMAL)
+			foe.set_physics_process(false)
+			foe.global_position = o + Vector3(-3.6 + i * 2.4, 0, -4.2 - (i % 2) * 1.6)
+			foe.apply_status(sts[i])
+	if frames == 57 and view == "spells":
+		player._cast_lock = 0.0
+		player.caster.mp = player.caster.max_mp
+		player.cast(SliceContent.spell(&"flare_burst"))
+	if frames == 58 and view == "spells":
+		player._cast_lock = 0.0
+		player.caster._cooldowns.clear()
+		player.cast(SliceContent.spell(&"ember_bolt"))
 	if frames == 54 and view == "levelup":   # fire late so the shot catches the effect in flight
 		RewardFx.level_up(arena, player.global_position)
 	if frames == 54 and view == "chest":
