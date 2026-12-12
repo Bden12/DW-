@@ -1702,6 +1702,16 @@ func _report() -> void:
 		AmbiencePlayer.played])
 	checks["the ambience followed camp, field and Spire"] = amb.log.filter(func(l): return l.kind == "area").map(
 		func(l): return l.area).slice(0, 3) == [&"camp", &"flats", &"spire"]
+	var sc: ScorePlayer = arena.score
+	var sc_areas: Array = sc.log.filter(func(l): return l.kind == "area" and l.area != &"").map(func(l): return String(l.area))
+	var sc_states: Array = sc.log.filter(func(l): return l.kind == "state")
+	print("score: areas %s, states %s" % [sc_areas, sc_states.map(func(l): return "%s@%.0f" % [l.state, l.t])])
+	checks["the score followed the field (and the Spire) and left the camp silent"] = sc_areas.size() > 0 and sc.log.filter(
+		func(l): return l.kind == "area").map(func(l): return l.from)[0] == &""
+	var sc_gap_ok := true
+	for i in range(1, sc_states.size()):
+		sc_gap_ok = sc_gap_ok and float(sc_states[i].t) - float(sc_states[i - 1].t) >= ScorePlayer.HOLD * 0.9
+	checks["the score's state changes keep the minimum hold"] = sc_gap_ok
 	for k in checks:
 		print(("PASS " if checks[k] else "FAIL ") + k)
 		ok = ok and checks[k]

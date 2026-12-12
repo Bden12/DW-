@@ -357,6 +357,62 @@ Master, the river level follows the water. **Not verifiable without ears:** how 
 against each other and the music, whether the gull and drip shots sound like what they name, the
 stinger tunes, the 4 dB duck.
 
+## The adaptive score (step 54, GDD 21 §4 M2)
+Synthesised like `TitleTheme` (16 kHz mono, no sample files) by `AreaScore`, played by
+`ScorePlayer` on the `Music` bus (so the Music option scales it). **Only the field and the
+dungeon have a synth score.** The camp keeps the owner's own Treblo track (see "Music tracks");
+that is also the answer to GDD 21 M4 (a camp theme), by the owner's decision, and the score
+never plays over it: the camp zone maps to no score, the track fades out on the way to the portal
+(`MusicPlayer.stop`) and back in on the way home, and the score sits at the track's level
+(`LEVEL_DB` = `MusicPlayer.LOUD_DB`) so there is no jump.
+
+**Design (the owner asked for calm and rhythmic, the Spire a little darker).** One key and tempo
+per area, both on the title theme's tonic D, so the whole game is one family:
+| | Saltmere Flats (`flats`) | Drowned Spire (`spire`) |
+|---|---|---|
+| Mode, tempo | D Dorian, 84 BPM | D minor with the flat second, 68 BPM |
+| Chords (2 bars each, 8-bar loop) | Dm9 · G6 · Cmaj7 · Am7 | Dm7 · Ebmaj7 · Gm7 · A (pulls back to D) |
+| Loop | 22.9 s | 28.2 s |
+| Colour | warm round bells, plucked arpeggio an octave above the pad | inharmonic bells (the title's), an octave lower and sparser, a hollow pluck on half the steps |
+
+**Stems.** Every stem of an area has the same length and loop point and starts in the same frame
+(`play(0.0)` on all eight, only once the whole area is rendered), so they can never drift:
+| Layer | Stem | What it is |
+|---|---|---|
+| explore | `pad` | detuned soft chords, long blends |
+| | `motif` | bells falling through the key (the title theme's idea) |
+| | `arp` | **the calm rhythm**: a plucked eighth-note ostinato on the chord's tones, accented 1-3-5-7 |
+| | `bass` | soft sine root on beats 1 and 3, a fifth between |
+| combat | `drums` | kick, two toms, a quiet shaker |
+| | `drive` | eighth-note bass pulse, octave up on the accents |
+| boss | `lead` | a slow melody, bright voice, slight vibrato |
+| | `heavy` | big toms on 1 and 3, a four-hit roll every fourth bar, a crash on each chord, a riser into the loop |
+
+All stems share one gain so the boss mix peaks at 0.6: explore is the quietest, the boss the fullest.
+`AreaScore.STATES` gives each state's stem levels (the arp plays in every state, so the rhythm
+never stops). Rendering takes about 3 s per area on a worker thread when the area is first entered.
+
+**State.** `ScorePlayer.state_of` reads the live enemies twice a second: any enemy that is alive,
+awake (`aggro_range <= 0`, so a sleeping pack is not a fight yet) and within 32 m of the player
+makes **combat**; an awake `boss_rank == "boss"` makes **boss** (a mini-boss is combat); `target` is
+not used, because every enemy re-targets the nearest player each second. Two rules stop thrashing:
+- **Hold:** a state is kept at least 6 s before the next change (`HOLD`).
+- **Release:** climbing (explore → combat → boss) happens as soon as the hold is met, but dropping
+  waits until the fight has read lower for 4 s (`RELEASE`), so a straggler that wakes just after
+  the pack falls does not make the score fall and rise again.
+Stems move to their new gain over 2 s (`FADE`); a new area fades the old one out and the new one in
+over the same 2 s. Headless runs render nothing but keep `log` (area, start and state entries), which
+`tests/smoke_arena.gd` prints (`score: areas ..., states ...`) and checks.
+
+**Checks.** `tests/unit/test_score.gd`: every stem exists, matches the loop's length, is audible and
+doesn't clip; stems wrap without a jump; the Spire is slower and measures darker; the states add
+layers in order and the arp never drops out; state from enemies; the zone map (camp has none); a
+fight logs combat in and out once; a straggler does not thrash; the hold is kept; a blip costs one
+short fight. **Not verifiable without ears:** whether it is calm and rhythmic enough, whether the Spire
+reads darker rather than just lower, the levels against the beds and effects, the combat and boss layers'
+weight, the crossfade length. `tools/export_score.gd -- <dir>` writes explore, combat and boss mixes
+(each looped twice) and every stem as WAVs to listen to.
+
 ## 4. Adding a sound
 1. Add its length to `SfxSynth.SOUNDS` and a recipe in `render()` built from the layer helpers
    (`_transient`, `_thump`, `_noise_band`, `_modal`, `_sweep_noise`, `_grains`, `_chirp`). Use

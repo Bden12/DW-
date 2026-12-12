@@ -94,6 +94,7 @@ func _ready() -> void:
 	add_child(camp)
 	_start_music()
 	_start_ambience()
+	_start_score()
 	player = PlayerController.new()
 	player.relics = SliceContent.relics()
 	player.setup(progress, SliceContent.form(progress.form_id))
@@ -204,6 +205,17 @@ func _start_ambience() -> void:
 	ambience.portal_at = FrontierCamp.PORTAL_AT
 	add_child(ambience)
 	ambience.set_area(&"camp")
+
+
+## The adaptive score for the field and the dungeon (ScorePlayer). The camp keeps its own track.
+var score: ScorePlayer
+var _score_clock := 0.0
+
+
+func _start_score() -> void:
+	score = ScorePlayer.new()
+	score.audible = DisplayServer.get_name() != "headless"
+	add_child(score)
 
 
 func _stinger(nm: StringName) -> void:
@@ -850,6 +862,12 @@ func _update_zone(delta: float) -> void:
 	Sfx.set_indoor(1.0 - outdoor)   # footsteps and hits ring off the Spire's stone
 	if ambience:
 		ambience.set_area(AmbiencePlayer.area_of(z))
+	if score:
+		score.set_area(ScorePlayer.area_of(z))
+		_score_clock -= delta
+		if _score_clock <= 0.0:   # read the fight twice a second
+			_score_clock = 0.5
+			score.sense(ScorePlayer.state_of(ScorePlayer.entries(get_tree().get_nodes_in_group("enemies"), player.global_position)))
 
 
 ## Blends the environment between the Spire's look (0) and outdoors (1).

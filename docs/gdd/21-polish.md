@@ -244,7 +244,11 @@ Extend `docs/audio/README.md` with the score's design before building (`sfx` ski
 **Built (step 53): M1 and M3.** Ambience beds for the camp, Saltmere Flats and the Drowned Spire
 (3–4 synthesised loops each plus random one-shots, a river that follows nearby water, the Realm
 Portal hum) and the six stingers, on new `Ambience` and `Music` buses with an Ambience option;
-design in `docs/audio/README.md`. M2 (adaptive score) and M4 (camp theme) are still to do.
+design in `docs/audio/README.md`. M4 (a camp theme) is covered by the owner's own Treblo track, by their decision: the camp has no synth score.
+
+**Built (step 54): M2** for Saltmere Flats and the Drowned Spire: calm, rhythmic scores (the Spire
+darker) in explore, combat and boss layers that cross-fade on combat state with a 6 s minimum hold,
+a 4 s release and a 2 s fade; design in `docs/audio/README.md`, "The adaptive score".
 
 ---
 
