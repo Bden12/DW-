@@ -141,6 +141,9 @@ func test_shardkeeper_stats_bank_and_spend_order() -> void:
 	eq(Shardkeeper.bank(p), 50)
 	eq(p.shards_banked, 140)
 	eq(Shardkeeper.ko_loss(p.shards_carried), 0, "banked shards are safe")
+	eq(Shardkeeper.withdraw(p), 140, "withdraw returns the banked shards to the purse")
+	eq(p.shards_carried, 140)
+	eq(p.shards_banked, 0)
 
 
 func test_chip_upgrade_fuses_duplicates() -> void:

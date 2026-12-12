@@ -217,6 +217,10 @@ class Spring:
 
 
 func _ready() -> void:
+	# Parts are posed every rendered frame in _process; physics interpolation would blend those poses
+	# with the last physics tick's and smear the model while it runs and jumps. The body it hangs
+	# from is still interpolated, so the model moves smoothly with it.
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	if hips:
 		_hips_rest = hips.position
 	_arm_rest.clear()

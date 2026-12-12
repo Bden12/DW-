@@ -83,6 +83,9 @@ func _ready() -> void:
 	add_to_group("camera_rig")
 	GameSettings.ensure_loaded()
 	GameSettings.apply_key("camera")
+	# Moved every rendered frame in _process, so it must not be physics-interpolated (that smears it);
+	# it follows the target's interpolated position instead (see _target_position).
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	distance = base_distance
 	camera = Camera3D.new()
 	camera.fov = 45.0
@@ -90,7 +93,15 @@ func _ready() -> void:
 	add_child(camera)
 	_place_camera()
 	if target:
-		global_position = target.global_position
+		global_position = _target_position()
+
+
+## Where the target is drawn this frame (its physics-interpolated position), so the camera and the
+## model move together instead of the camera chasing the stepped physics position.
+func _target_position() -> Vector3:
+	if target.is_inside_tree():
+		return target.get_global_transform_interpolated().origin
+	return target.global_position
 
 
 func _place_camera() -> void:
@@ -116,7 +127,7 @@ func _process(delta: float) -> void:
 	_place_camera()
 	_apply_shake(delta / maxf(Engine.time_scale, 0.01))
 	if is_instance_valid(target):
-		var focus := target.global_position
+		var focus := _target_position()
 		if _framing:
 			focus = focus.lerp(frame_center, 0.5)
 		global_position = global_position.lerp(focus, clampf(follow_speed * delta, 0.0, 1.0))

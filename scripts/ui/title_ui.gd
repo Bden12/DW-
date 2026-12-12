@@ -89,6 +89,7 @@ class Row:
 
 
 func _ready() -> void:
+	PlayerInput.ensure_ui_pad()
 	layer = 5
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_font_title = _font(1.1, 14)

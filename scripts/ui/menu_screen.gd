@@ -61,6 +61,7 @@ var _rule: Control
 
 
 func _ready() -> void:
+	PlayerInput.ensure_ui_pad()
 	layer = 10
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_dim = ColorRect.new()

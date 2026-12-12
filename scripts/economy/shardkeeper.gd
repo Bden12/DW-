@@ -34,6 +34,15 @@ static func bank(progress: PlayerProgress) -> int:
 	return n
 
 
+## Moves every banked shard back to the carried purse. Returns how many.
+## (Carried shards risk a knock-out loss; this is the player's choice to take that risk.)
+static func withdraw(progress: PlayerProgress) -> int:
+	var n := progress.shards_banked
+	progress.shards_carried += n
+	progress.shards_banked = 0
+	return n
+
+
 static func next_stat_cost(progress: PlayerProgress, stat: Enums.Stat) -> int:
 	return stat_cost(progress.stat_buys.get(stat, 0))
 

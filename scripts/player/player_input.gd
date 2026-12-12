@@ -248,6 +248,7 @@ static func rebuild() -> void:
 
 
 static func load_from(file: String) -> void:
+	ensure_ui_pad()
 	_loaded = true
 	profile = "playstation"
 	bindings = defaults(profile)
@@ -283,6 +284,31 @@ static func save_to(file: String = "") -> bool:
 		for kind in KINDS:
 			cfg.set_value(kind, act, bindings[act][kind])
 	return cfg.save(file if file != "" else path) == OK
+
+
+## Menus (focus, title screen) listen to the ui_* actions, which ship without gamepad buttons for
+## accept and back: Cross/A selects, Circle/B goes back, the d-pad and left stick already move.
+static func ensure_ui_pad() -> void:
+	for pair in [["ui_accept", JOY_BUTTON_A], ["ui_cancel", JOY_BUTTON_B]]:
+		var has := false
+		for e in InputMap.action_get_events(pair[0]):
+			if e is InputEventJoypadButton and e.button_index == pair[1]:
+				has = true
+		if not has:
+			var ev := InputEventJoypadButton.new()
+			ev.device = -1   # any pad
+			ev.button_index = pair[1] as JoyButton
+			InputMap.action_add_event(pair[0], ev)
+	for pair in [["ui_left", JOY_BUTTON_DPAD_LEFT], ["ui_right", JOY_BUTTON_DPAD_RIGHT]]:
+		var has := false
+		for e in InputMap.action_get_events(pair[0]):
+			if e is InputEventJoypadButton and e.button_index == pair[1]:
+				has = true
+		if not has:
+			var ev := InputEventJoypadButton.new()
+			ev.device = -1
+			ev.button_index = pair[1] as JoyButton
+			InputMap.action_add_event(pair[0], ev)
 
 
 static func _load_once() -> void:

@@ -383,6 +383,11 @@ static func open_shardkeeper(menu: MenuScreen, player: PlayerController) -> void
 			"action": func():
 				var n := Shardkeeper.bank(p)
 				menu.flash("Banked %d shards." % n)},
+		{"text": "Withdraw banked shards", "icon": "bank", "tag": "%d" % p.shards_banked, "tag_color": UiStyle.AQUA,
+			"desc": "Take your banked shards back into your purse. Carried shards can be lost in a knock-out (%d%%)." % roundi(Tuning.KO_SHARD_LOSS * 100),
+			"action": func():
+				var n := Shardkeeper.withdraw(p)
+				menu.flash("Withdrew %d shards." % n)},
 		{"text": "Leave", "icon": "quit", "desc": "", "action": func(): menu.close()},
 	], "\"Shards remember what they were. Let them remember you.\"")
 
