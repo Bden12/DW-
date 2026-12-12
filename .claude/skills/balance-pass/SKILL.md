@@ -1,0 +1,47 @@
+---
+name: balance-pass
+description: Run and read a ShardFall balance pass - hits to kill, Spire-only or full balance runs three at a time, the report, comparing against the GDD 09 targets, proposing a small tuning diff, and recording the result. Mechanical and long, so suited to a lighter model. Use after changing enemy HP, damage, cooldowns, counts, weapons, or room waves, or when asked "is it balanced / too hard / too easy".
+---
+
+# Balance pass
+
+Pick the narrowest run (ladder in `test-scope`) and do not tune from one run: bosses swing a lot.
+Suggest a lighter model and low effort for the run and the reading; use the advisor only if the
+numbers contradict the design, or the change risks saves or the boss/dungeon rules.
+
+## 1. Cheap first: the table (seconds)
+`$GODOT --headless --path . --script res://tools/hits_table.gd` works hits to kill out from the
+damage formula. Minimums: weak fodder 2, other regular kinds 3, Elites 8 (strongest combo swing, no
+crit). Tune `Tuning.ROLE_HP` / `KIND_HP` / `VARIANT_MULTS` / `Tuning.REGULAR_DMG` until it prints 0
+below minimum. Enemy HP or defence changes need nothing more than this while iterating.
+
+## 2. Runs (minutes; background; one watcher)
+```
+. tools/sh/env.sh
+for i in 1 2 3; do $GODOT --headless --path . --script res://tools/balance_run.gd -- --spire > /tmp/run$i.log 2>&1 & done; wait
+python3 tools/balance_report.py /tmp/run*.log
+```
+- `--spire` judges **Normal** only (its Hard run has no forge or evolution, so Hard reads far high).
+  `--full` is needed for Hard and field numbers. Bosses: 6 Spire-only runs (two batches of 3).
+- `--spire` needs the saved entry from a previous `--full` run; a fresh container has none.
+- Sanity first: the "Normal run" time must not be -1 and Normal rooms (`N:a`…) must appear.
+- Grep the report; never paste a raw log. `tools/boss_hits.gd` prints each boss blow's size.
+
+## 3. Read it against the targets (GDD 09: Balance pass, Balance model, Boss balance)
+- Targets are for the **skilled** player (dodges, guards, parries); the plain dodger and the bot
+  (never dodges, immortal in the dungeon) are the floor and ceiling.
+- Normal dodger per room (step 45 C): A 53%, B 40%, C about 110% (target), boss judged "at a
+  person's pace" (`PERSON_PACE`). A run uses 2-4 disks; Hard about twice that.
+- The bot's hits to kill run about twice the table's; use the table for minimums, the bot for feel.
+- A single number off by under ~15% from three runs is noise. Change one lever at a time.
+
+## 4. Propose, apply, record
+1. State the finding in one line per room ("Ambush C: dodger 140% vs 110% target").
+2. Make the smallest diff in `Tuning` / the room's wave list, not a new mechanic.
+3. Rerun only the affected check (table, then one batch of 3), compare to the previous medians.
+4. Record the new medians in a short GDD 09 subsection (table + "still open"), like the earlier
+   passes, and tell the user what moved. Then `verify-and-ship`.
+
+## Lessons
+- Enemy density up means damage taken up; fix with `REGULAR_DMG` before cutting enemies.
+- Never delete a failing balance assertion to get green; change the target only with a reason in GDD 09.
