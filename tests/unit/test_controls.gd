@@ -14,8 +14,9 @@ func _fresh() -> void:
 func test_defaults_follow_the_playstation_layout() -> void:
 	_fresh()
 	eq(PlayerInput.short_name("attack", "pad"), "X", "attack is the left face button (Square on a PS pad)")
-	eq(PlayerInput.short_name("interact", "pad"), "A", "interact is the bottom face button (Cross)")
-	check(PlayerInput.describe("block", "pad").contains("RB") and PlayerInput.describe("block", "pad").contains("R2"), "block is R1/R2")
+	eq(PlayerInput.short_name("jump", "pad"), "A", "jump is the bottom face button (Cross)")
+	eq(PlayerInput.short_name("interact", "pad"), "Y", "use is the top face button (Triangle)")
+	check(PlayerInput.describe("block", "pad").contains("LB") and PlayerInput.describe("block", "pad").contains("L2"), "block is L1/L2")
 	eq(PlayerInput.describe("cam_left", "pad"), "-", "camera snaps are free on the pad (the stick turns it)")
 	check(InputMap.action_get_events(PlayerInput.action(0, "attack")).size() >= 3, "attack has key, click and pad events")
 
@@ -32,7 +33,7 @@ func test_rebind_replaces_and_swaps() -> void:
 	check(PlayerInput.describe("spell", "key") != "-", "no action is orphaned")
 	# Pad: Square <-> Cross swap
 	PlayerInput.rebind("attack", "pad", PlayerInput.button_spec(JOY_BUTTON_A))
-	eq(PlayerInput.short_name("interact", "pad"), "X", "interact took attack's old button")
+	eq(PlayerInput.short_name("jump", "pad"), "X", "jump took attack's old button")
 
 
 func test_saved_bindings_load_back() -> void:
@@ -66,7 +67,7 @@ func test_xbox_and_playstation_profiles() -> void:
 	PlayerInput.apply_profile("xbox")
 	eq(PlayerInput.profile, "xbox", "xbox profile applied")
 	check(PlayerInput.describe("block", "pad").contains("LB") and PlayerInput.describe("block", "pad").contains("L2"), "xbox guards with LB/LT")
-	check(PlayerInput.describe("attack", "pad").contains("R2"), "xbox strikes with RT too")
+	eq(PlayerInput.describe("weapon_next", "pad"), "-", "no weapon-cycle button")
 	eq(PlayerInput.describe("left", "pad"), "Left stick left", "movement stays the stick")
 	# A custom change survives a save and load, and so does the profile.
 	PlayerInput.rebind("disk", "pad", PlayerInput.button_spec(JOY_BUTTON_RIGHT_SHOULDER))
@@ -77,7 +78,6 @@ func test_xbox_and_playstation_profiles() -> void:
 	PlayerInput.reset()
 	eq(PlayerInput.short_name("disk", "pad"), "B", "reset returns the xbox default")
 	PlayerInput.apply_profile("playstation")
-	check(PlayerInput.describe("block", "pad").contains("RB"), "playstation guards with R1/R2")
 	check(PlayerInput.describe("map", "pad").contains("Touchpad"), "touchpad opens the map on PlayStation")
 	PlayerInput.apply_profile("playstation")
 	PlayerInput.save_to()

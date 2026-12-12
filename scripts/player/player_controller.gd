@@ -339,8 +339,6 @@ func _physics_process(delta: float) -> void:
 	if _combo_idle > weapon.combo_reset:
 		_combo_index = 0
 
-	if PlayerInput.pressed(player_id, "weapon_next"):
-		next_weapon()
 	if PlayerInput.pressed(player_id, "relic_next"):
 		next_relic()
 	if PlayerInput.pressed(player_id, "spell_swap"):

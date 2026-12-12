@@ -13,13 +13,13 @@ class_name PlayerInput
 ## still be rebound. A first run with no saved file picks the profile that matches the connected pad.
 
 const ACTIONS := ["left", "right", "up", "down", "attack", "spell", "spell_swap", "disk", "interact",
-	"cam_left", "cam_right", "weapon_next", "relic_next", "menu", "disk_next", "disk1", "disk2", "disk3", "disk4", "map", "block", "jump"]
+	"cam_left", "cam_right", "relic_next", "menu", "disk_next", "disk1", "disk2", "disk3", "disk4", "map", "block", "jump"]
 
 ## The rebinding pages' rows, in order: [action, name].
 const LABELS := [
 	["attack", "Attack"], ["block", "Block / parry"], ["jump", "Jump"], ["spell", "Cast spell"], ["spell_swap", "Swap spell"],
 	["disk", "Use disk"], ["disk_next", "Next disk"], ["interact", "Talk / open / use"],
-	["weapon_next", "Next weapon"], ["relic_next", "Next relic"], ["map", "Map"], ["menu", "Bag"],
+	["relic_next", "Next relic"], ["map", "Map"], ["menu", "Bag"],
 	["cam_left", "Turn camera left"], ["cam_right", "Turn camera right"],
 	["disk1", "Disk slot 1"], ["disk2", "Disk slot 2"], ["disk3", "Disk slot 3"], ["disk4", "Disk slot 4"],
 	["left", "Move left"], ["right", "Move right"], ["up", "Move up"], ["down", "Move down"]]
@@ -77,46 +77,31 @@ static func axis_spec(axis: int, dir: int) -> String:
 
 
 ## The gamepad buttons of a profile (action -> specs). Movement is the left stick in both.
-## PlayStation: Square attack, Triangle spell, Circle disk, Cross use; R1/R2 block, L1 swap spell,
-## L2 next weapon (Diablo / Dark Souls style: shoulders for defence, triggers for the heavy actions).
-## Xbox: X attack (and RT), Y spell, B disk, A use; LB/LT block, RB swap spell, D-pad left next weapon
-## (Kingdoms of Amalur / Elden Ring style: left trigger guards, right trigger strikes).
+## Square/X attack, Cross/A jump, Triangle/Y use, Circle/B disk, L1/L2 guard, R2 spell, R1 swap spell.
+## Weapons are changed in the equipment screen, so no button cycles them.
 static func pad_layout(name: String) -> Dictionary:
 	var b := button_spec
 	var a := axis_spec
 	var move := {"left": [a.call(JOY_AXIS_LEFT_X, -1)], "right": [a.call(JOY_AXIS_LEFT_X, 1)],
 		"up": [a.call(JOY_AXIS_LEFT_Y, -1)], "down": [a.call(JOY_AXIS_LEFT_Y, 1)]}
-	var out: Dictionary
-	if name == "xbox":
-		out = {
-			"attack": [b.call(JOY_BUTTON_X), a.call(JOY_AXIS_TRIGGER_RIGHT, 1)],
-			"block": [b.call(JOY_BUTTON_LEFT_SHOULDER), a.call(JOY_AXIS_TRIGGER_LEFT, 1)],
-			"jump": [b.call(JOY_BUTTON_LEFT_STICK)],
-			"spell": [b.call(JOY_BUTTON_Y)],
-			"spell_swap": [b.call(JOY_BUTTON_RIGHT_SHOULDER), b.call(JOY_BUTTON_DPAD_RIGHT)],
-			"disk": [b.call(JOY_BUTTON_B)],
-			"disk_next": [b.call(JOY_BUTTON_DPAD_DOWN)],
-			"interact": [b.call(JOY_BUTTON_A)],
-			"weapon_next": [b.call(JOY_BUTTON_DPAD_LEFT)],
-			"relic_next": [b.call(JOY_BUTTON_DPAD_UP)],
-			"map": [b.call(JOY_BUTTON_BACK)],
-			"menu": [b.call(JOY_BUTTON_START)],
-		}
-	else:
-		out = {
-			"attack": [b.call(JOY_BUTTON_X)],
-			"block": [b.call(JOY_BUTTON_RIGHT_SHOULDER), a.call(JOY_AXIS_TRIGGER_RIGHT, 1)],
-			"jump": [b.call(JOY_BUTTON_LEFT_STICK)],
-			"spell": [b.call(JOY_BUTTON_Y)],
-			"spell_swap": [b.call(JOY_BUTTON_LEFT_SHOULDER), b.call(JOY_BUTTON_DPAD_RIGHT)],
-			"disk": [b.call(JOY_BUTTON_B)],
-			"disk_next": [b.call(JOY_BUTTON_DPAD_DOWN)],
-			"interact": [b.call(JOY_BUTTON_A)],
-			"weapon_next": [a.call(JOY_AXIS_TRIGGER_LEFT, 1), b.call(JOY_BUTTON_DPAD_LEFT)],
-			"relic_next": [b.call(JOY_BUTTON_DPAD_UP)],
-			"map": [b.call(JOY_BUTTON_BACK), b.call(JOY_BUTTON_TOUCHPAD)],
-			"menu": [b.call(JOY_BUTTON_START)],
-		}
+	# Same buttons on both: the pads share a physical layout (only the labels differ), so the
+	# profiles differ in extras only (the DualSense touchpad). Jump is Cross / A, the button every
+	# action game uses; "use" sits on Triangle / Y, spells on the right trigger, guard on the left side.
+	var out := {
+		"attack": [b.call(JOY_BUTTON_X)],
+		"block": [b.call(JOY_BUTTON_LEFT_SHOULDER), a.call(JOY_AXIS_TRIGGER_LEFT, 1)],
+		"jump": [b.call(JOY_BUTTON_A)],
+		"spell": [a.call(JOY_AXIS_TRIGGER_RIGHT, 1)],
+		"spell_swap": [b.call(JOY_BUTTON_RIGHT_SHOULDER), b.call(JOY_BUTTON_DPAD_RIGHT)],
+		"disk": [b.call(JOY_BUTTON_B)],
+		"disk_next": [b.call(JOY_BUTTON_DPAD_DOWN)],
+		"interact": [b.call(JOY_BUTTON_Y)],
+		"relic_next": [b.call(JOY_BUTTON_DPAD_UP)],
+		"map": [b.call(JOY_BUTTON_BACK)],
+		"menu": [b.call(JOY_BUTTON_START)],
+	}
+	if name == "playstation":
+		out["map"].append(b.call(JOY_BUTTON_TOUCHPAD))
 	for act in ["cam_left", "cam_right", "disk1", "disk2", "disk3", "disk4"]:
 		out[act] = []
 	out.merge(move)
@@ -141,7 +126,7 @@ static func defaults(pad_profile: String = "playstation") -> Dictionary:
 		"block": [k.call(KEY_SHIFT), mouse_spec(MOUSE_BUTTON_RIGHT)],
 		"jump": [k.call(KEY_SPACE)], "spell": [k.call(KEY_K)], "spell_swap": [k.call(KEY_U)],
 		"disk": [k.call(KEY_L)], "disk_next": [], "interact": [k.call(KEY_F)],
-		"weapon_next": [k.call(KEY_TAB)], "relic_next": [k.call(KEY_G)], "map": [k.call(KEY_M)],
+		"relic_next": [k.call(KEY_G)], "map": [k.call(KEY_M)],
 		"menu": [k.call(KEY_I)], "cam_left": [k.call(KEY_Q)], "cam_right": [k.call(KEY_E)],
 		"disk1": [k.call(KEY_1)], "disk2": [k.call(KEY_2)], "disk3": [k.call(KEY_3)], "disk4": [k.call(KEY_4)],
 	}

@@ -74,20 +74,19 @@ Elites roll 1 trait and Super Elites roll 2: Shielded, Volatile, Hasted, Vampiri
 |---|---|---|
 | Move | WASD / arrows | Left stick |
 | Attack (hold 0.6 s, release = charge attack) | J, left click | X / □ |
-| Jump | Space | L3 (stick click) |
-| Block (hold: shield; press as a hit lands: parry) | Shift, right click | R1 / RB or R2 / RT |
-| Cast spell | K | Y / △ |
-| Swap spell | U | L1 / LB or D-pad right |
-| Next weapon (skips ones your tech can't use) | Tab | L2 / LT or D-pad left |
+| Jump | Space | A / ✕ |
+| Block (hold: shield; press as a hit lands: parry) | Shift, right click | L1 / LB or L2 / LT |
+| Cast spell | K | R2 / RT |
+| Swap spell | U | R1 / RB or D-pad right |
 | Next relic | G | D-pad up |
 | Use a disk | 1 / 2 / 3 / 4 (quick slots) | B (D-pad down picks the slot) |
 | Bag & equipment (equip, chips, quick slots, stats) | I | Start |
-| Talk / open chest / use shrine or key door | F | A |
+| Talk / open chest / use shrine or key door | F | Y / △ |
 | Turn camera | Q / E (45° steps) | Right stick (smooth) |
 | Full map | M | Select / Create |
 | Reload the last save | R | n/a |
 
-Every binding can be changed: **Options > Controls** on the title screen (keyboard, mouse and gamepad; a button already in use swaps). Choices are kept in `user://controls.cfg`. PlayStation pads show Cross / Circle / Square / Triangle in menus and prompts. **Options > Controls > Gamepad layout** switches between a PlayStation layout (R1/R2 guard, L1 swap spell) and an Xbox layout (LB/LT guard, RT strike, RB swap spell); a first run picks the one that matches your pad, and every button can still be rebound.
+Every binding can be changed: **Options > Controls** on the title screen (keyboard, mouse and gamepad; a button already in use swaps). Choices are kept in `user://controls.cfg`. PlayStation pads show Cross / Circle / Square / Triangle in menus and prompts. **Options > Controls > Gamepad layout** switches between the PlayStation and Xbox profiles (same positions, plus the touchpad for the map on PlayStation); weapons change in the equipment screen. Every button can still be rebound.
 | Dev: spawn a random enemy as Normal / Rare / Elite / Super Elite | F1 / F2 / F3 / F4 | n/a |
 
 ## Tests
