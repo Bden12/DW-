@@ -90,6 +90,8 @@ const EVENTS_PER_TRIP := 3
 var cliff_tops := {}
 ## Areas to keep tufts and trees out of (objectives).
 var _keep: Array[Vector3] = []
+## What E4's ambient life placed (gulls, dragonflies, fish shadows), for tests.
+var ambient := {}
 ## Counts by piece, for tests and tuning.
 var counts := {}
 var _mm := {}
@@ -147,6 +149,7 @@ func build() -> void:
 	_build_cliff_trees()
 	_build_cliff_grass()
 	_build_grass()
+	ambient = AmbientLife.field(self, hash(name) + 57)
 	_flush()
 
 

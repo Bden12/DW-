@@ -27,6 +27,8 @@ var lights: Array[OmniLight3D] = []
 ## Every prop's position, for the "nothing hides an objective" test.
 var prop_points: Array[Vector3] = []
 var _posts := {}
+## Where the puddles lie (the drips fall on them).
+var puddle_points: Array[Vector3] = []
 
 const AVOID_RADIUS := 2.2
 
@@ -52,6 +54,7 @@ func _dress() -> void:
 	_corridors()
 	_outside()
 	_signatures()
+	_ambient()
 	_flush()
 
 
@@ -280,6 +283,7 @@ func _room_props() -> void:
 				_shape("puddles", _unit_cylinder(16), EnvMaterials.water(theme.puddle, theme.puddle.lightened(0.12)),
 					Vector3(at.x, 0.012, at.z), sz, Vector3(0, atan2(perp.x, perp.z) + PI / 2, 0))
 				prop_points.append(at)
+				puddle_points.append(at)
 				_count("puddle")
 
 
@@ -420,6 +424,46 @@ func _outside() -> void:
 
 ## Signature props per room theme, from the wall kit. Every piece hugs a wall (or stands a metre
 ## off it), keeps clear of objectives and hazards (`avoid`), and is batched like the rest.
+## GDD 21 E4: drips falling onto the puddles (with the ripple each leaves) and aether motes
+## floating in the rooms. Their own random stream, no collision, all motion in the shader.
+func _ambient() -> void:
+	var arng := RandomNumberGenerator.new()
+	arng.seed = rng.seed + 104729
+	var drips := []
+	var rings := []
+	for p in puddle_points:
+		drips.append({"at": Vector3(p.x, LevelGeometry.WALL_HEIGHT * 1.1, p.z), "size": 0.07,
+			"extent": LevelGeometry.WALL_HEIGHT * 1.1 - 0.03, "speed": 1.0})
+		rings.append({"at": Vector3(p.x, 0.05, p.z), "size": 0.7, "extent": 1.0, "speed": 1.0})
+	var motes := []
+	var seen := {}
+	for r in layout.height:
+		for c in layout.width:
+			var ch := layout.at(c, r)
+			if not layout.is_room(c, r):
+				continue
+			if seen.has(ch):   # once per room
+				continue
+			seen[ch] = true
+			var size := layout.room_size(ch)
+			var n := clampi(int(size.x * size.y / 120.0) + 4, 4, 12)
+			var center := layout.room_center(ch)
+			for i in n:
+				var q := center + Vector3(arng.randf_range(-0.4, 0.4) * size.x, 0, arng.randf_range(-0.4, 0.4) * size.y)
+				motes.append({"at": Vector3(q.x, 1.4, q.z), "size": arng.randf_range(0.05, 0.09),
+					"extent": arng.randf_range(0.8, 1.8), "speed": arng.randf_range(0.7, 1.3)})
+	# Drips and ripples share a rng so each ripple lands as its drip does (same phase).
+	var r1 := RandomNumberGenerator.new()
+	var r2 := RandomNumberGenerator.new()
+	r1.seed = arng.seed
+	r2.seed = arng.seed
+	AmbientLife.batch(self, "Drips", AmbientLife.DRIP, drips, Color(0.6, 0.78, 0.85, 0.8), 3.0, 0.0, r1, 90.0)
+	AmbientLife.batch(self, "Ripples", AmbientLife.RIPPLE, rings, Color(0.6, 0.78, 0.85, 0.55), 1.0, 0.0, r2, 90.0)
+	AmbientLife.batch(self, "Motes", AmbientLife.MOTE, motes, Color(0.55, 0.78, 1.0, 0.8), 3.0, 1.2, arng, 60.0)
+	_count("ambient_drip", drips.size())
+	_count("ambient_mote", motes.size())
+
+
 func _signatures() -> void:
 	var themes: Dictionary = theme.get("room_themes", {})
 	if themes.is_empty() or not SpireKit.has(&"wall_trim"):
