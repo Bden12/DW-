@@ -537,8 +537,9 @@ func _on_siege_won() -> void:
 	if is_instance_valid(field) and field.waystone:
 		field.waystone.refresh()
 		_drop_currency(field.waystone.global_position + Vector3(0, 0.5, 2.0), 80, 0)
-	autosave()
-	hud.message("The Rotbloom withers. The gate is open, and the waystone wakes: the Realm Portal can set you down here now.", 9.0)
+	hud.message("The Rotbloom withers and the gate opens.", 6.0)
+	if is_instance_valid(field) and field.waystone:
+		field.waystone_attuned.emit(field.waystone, null)   # saves, and says the Portal reaches it
 
 
 func ask_enter_dungeon(p: PlayerController) -> void:

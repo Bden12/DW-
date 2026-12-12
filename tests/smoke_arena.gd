@@ -1790,6 +1790,7 @@ const QUICK_CHECKS := ["shops sold armor, chip and disk", "armor + chip raised D
 	"field: the trip zone sprang (Mirebulbs rose, a Gristlehop burrowed) and was cleared", "field: scout talked",
 	"field: all 6 packs beaten (30 enemies + the warband's Warcaller, and any rolled commanders)", "field: all 4 chests opened",
 	"field: 5 aether blooms harvested", "field: pass ambush dropped in", "field: waystone attuned",
+	"siege: the Rotbloom woke, every wave came down its lanes and the Wardheart held (the gate opened)",
 	"field: map uncovered", "field: outdoor light, spire gloom", "enemies dealt damage"]
 
 
