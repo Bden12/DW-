@@ -49,7 +49,8 @@ static func camp(scale: float = 1.0) -> Dictionary:
 	var def := CAMP.duplicate()
 	def["bpm"] = float(CAMP["bpm"]) / scale
 	var beat := beat_seconds(def)
-	var chord_beats: float = def["beats_per_bar"] * def["bars_per_chord"]
+	var chords: Array = def["chords"]
+	var chord_beats: float = float(def["beats_per_bar"]) * float(def["bars_per_chord"])
 	var n := int(loop_seconds(def) * RATE)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 20261212
@@ -60,23 +61,23 @@ static func camp(scale: float = 1.0) -> Dictionary:
 	var seg := int(chord_beats * beat * RATE)
 	var blend := int(minf(2.4, chord_beats * beat * 0.4) * RATE)
 	# Pad: soft detuned voices, long equal-power blends between chords.
-	for c in def["chords"].size():
-		var start := c * seg - blend / 2
-		var length := seg + blend
-		for k in range(1, def["chords"][c].size()):   # bass has its own stem
-			var f := midi_hz(def["chords"][c][k])
+	for c in range(chords.size()):
+		var start: int = c * seg - blend / 2
+		var length: int = seg + blend
+		for k in range(1, chords[c].size()):   # bass has its own stem
+			var f: float = midi_hz(chords[c][k])
 			for d in [-0.002, 0.002]:
 				_voice(stems["pad"], start, length, blend, f * (1.0 + d), 0.11, rng)
 	# Motif: round bells, a phrase per chord, wrapping at the loop point.
-	for c in def["motif"].size():
+	for c in range(def["motif"].size()):
 		for nt in def["motif"][c]:
-			var at := int((c * chord_beats + nt[0]) * beat * RATE)
+			var at: int = int((c * chord_beats + float(nt[0])) * beat * RATE)
 			_bell(stems["motif"], at, midi_hz(nt[1]), nt[2] * beat * 1.1, 0.15)
 			if nt[0] == 0.0:   # a quiet octave-down echo on each phrase's first note
 				_bell(stems["motif"], at + int(beat * 1.5 * RATE), midi_hz(nt[1] - 12), 1.6, 0.05)
 	# Bass: a soft round root on beat 1 and the fifth on beat 3, a long swell each time.
-	for c in def["chords"].size():
-		var root: int = def["chords"][c][0]
+	for c in range(chords.size()):
+		var root: int = chords[c][0]
 		for b in [0.0, 4.0]:
 			_bass(stems["bass"], int((c * chord_beats + b) * beat * RATE), midi_hz(root), beat * 3.6, 0.30)
 		_bass(stems["bass"], int((c * chord_beats + 2.0) * beat * RATE), midi_hz(root + 7), beat * 1.8, 0.10)
@@ -182,6 +183,6 @@ static func _bass(buf: PackedFloat32Array, at: int, f: float, decay: float, gain
 	for i in length:
 		var tt := float(i) / RATE
 		var env := exp(-tt / decay) * minf(1.0, tt / 0.05)
-		if env < 0.001:
+		if env < 0.001 and tt > 0.1:
 			break
 		buf[(at + i) % n] += (sin(w * i) + 0.25 * sin(2.0 * w * i)) * env * gain
