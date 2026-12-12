@@ -298,6 +298,7 @@ func start_game(fresh: bool) -> void:
 			if carry and is_instance_valid(music):
 				music.reparent(get_tree().root)
 				MusicPlayer.carried = music
+			IntroSequence.pending = true
 			get_tree().change_scene_to_file(GAME_SCENE))
 
 

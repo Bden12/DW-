@@ -125,6 +125,8 @@ func _ready() -> void:
 	menu.closed.connect(func(): if _in_camp(): autosave())
 	menu.visibility_changed.connect(func(): hud.visible = not menu.visible)
 	hud.minimap.rects = FrontierCamp.map_rects()
+	if IntroSequence.pending:
+		IntroSequence.start(self, rig, player, hud, "FRONTIER CAMP", "The last light before the Shardfall")
 	if loaded_from_save:
 		hud.message("Welcome back, %s (Lv %d, %s mode). Your save is loaded." % [player.form.display_name,
 			progress.level, Enums.MODE_NAMES[mode]], 8.0)
