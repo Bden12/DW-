@@ -472,7 +472,14 @@ class Creature:
             body, detail = detail, Sculpt("claw")
         max_cell = max_cell or 0.06
         probe = 0.03
-        n0 = len(body.mesh(probe, labels=False)[1])
+        while True:   # thin parts (wire frames, spectacles) have no inside on a coarse probe grid
+            try:
+                n0 = len(body.mesh(probe, labels=False)[1])
+                break
+            except ValueError:
+                probe /= 2
+                if probe < cell / 2:
+                    raise
         use = float(np.clip(probe * math.sqrt(n0 / max(tris, 1)), cell, max_cell))
         ob = self._mesh(joint, what, body, use, tris)
         cones = [op for op in detail.ops if getattr(op[1], "cone", None) is not None]

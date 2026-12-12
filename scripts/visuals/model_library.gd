@@ -976,6 +976,16 @@ func _r_traveler() -> void:
 
 
 func _human(scout: bool) -> void:
+	# People are not creature-tinted: a clothed palette (cloth, skin, leather, cloak, linen).
+	if scout:
+		main.albedo_color = Color(0.36, 0.43, 0.27)
+		accent.albedo_color = Color(0.2, 0.46, 0.52)
+	else:
+		main.albedo_color = Color(0.62, 0.48, 0.28)
+		accent.albedo_color = Color(0.42, 0.3, 0.46)
+	belly.albedo_color = Color(0.86, 0.66, 0.52) if scout else Color(0.78, 0.58, 0.45)
+	dark.albedo_color = Color(0.26, 0.17, 0.11) if scout else Color(0.3, 0.22, 0.17)
+	claw.albedo_color = Color(0.86, 0.8, 0.66)
 	limbs(model, Vector3(0.1, 0.95, 0.0), "legs", func(p: Node3D, _s: float):
 		part(p, "pill", Vector3(0.15, 0.48, 0.16), Vector3(0, -0.24, 0), main)
 		part(p, "pill", Vector3(0.12, 0.46, 0.13), Vector3(0, -0.66, 0.01), dark)
