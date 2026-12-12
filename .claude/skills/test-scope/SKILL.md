@@ -22,14 +22,17 @@ change while iterating, and the wider one once, at the end, before merging.
 Unit tests run first in every `check.sh` form; a red unit test stops you before a bot run.
 
 ## --spire: the dungeon on its own
-- `tests/smoke_arena.gd -- --spire` loads `user://bot_spire_entry.json` (`SmokeArena.SPIRE_ENTRY`):
-  the player exactly as the last **full** run walked into the Spire (level, gear, disks, tech). It
-  goes straight to the region, through the gate, and plays the Spire route; only the dungeon's
-  checks are reported (`SPIRE_CHECKS`).
-- The entry is written when a full run (`--full`, or a full balance run) leaves the field. A fresh
-  container has none: run `check.sh --full` once first, or the `--spire` run stops with an error
-  saying so. Rerun `--full` after a change to the field, the player's growth or loot, so the
-  entry stays a fair picture of who walks in.
+- `tests/smoke_arena.gd -- --spire` loads the player as a full run walked into the Spire (level,
+  gear, disks, tech): this machine's `user://bot_spire_entry.json` (`SmokeArena.SPIRE_ENTRY`) if a
+  full run wrote one, else the committed `tests/fixtures/spire_entry.json`
+  (`SmokeArena.spire_entry_path()`). So `--spire` works in a fresh container with no full run.
+  It goes straight to the region, through the gate, and plays the Spire route; only the dungeon's
+  checks are reported (`SPIRE_CHECKS`). `hits_table.gd` and `boss_hits.gd` use the same fallback.
+- A full run (`--full`, or a full balance run) writes the machine's entry as it leaves the field.
+  **Refresh the fixture** when the field, the player's growth or loot changes, so it stays a fair
+  picture of who walks in: run `check.sh --full`, then
+  `cp ~/.local/share/godot/app_userdata/ShardFall/bot_spire_entry.json tests/fixtures/spire_entry.json`
+  and commit it. (A stale machine entry shadows the fixture: delete it to test from the fixture.)
 - A field change can't be checked with `--spire`; a Spire change can't be signed off with
   `--smoke` (it stops at the gate).
 

@@ -1708,8 +1708,10 @@ func _report() -> void:
 	var amb: AmbiencePlayer = arena.ambience
 	print("ambience: areas %s, stingers %s" % [amb.log.filter(func(l): return l.kind == "area").map(func(l): return String(l.area)),
 		AmbiencePlayer.played])
-	checks["the ambience followed camp, field and Spire"] = amb.log.filter(func(l): return l.kind == "area").map(
-		func(l): return l.area).slice(0, 3) == [&"camp", &"flats", &"spire"]
+	# Added after the --spire filter, and a Spire-only run never sees camp or field: skip it there.
+	if not spire_only:
+		checks["the ambience followed camp, field and Spire"] = amb.log.filter(func(l): return l.kind == "area").map(
+			func(l): return l.area).slice(0, 3) == [&"camp", &"flats", &"spire"]
 	var sc: ScorePlayer = arena.score
 	var sc_areas: Array = sc.log.filter(func(l): return l.kind == "area" and l.area != &"").map(func(l): return String(l.area))
 	var sc_states: Array = sc.log.filter(func(l): return l.kind == "state")
