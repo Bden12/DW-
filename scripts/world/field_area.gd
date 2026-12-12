@@ -1069,8 +1069,9 @@ func _bloom(at: Vector3, shards: int) -> AetherBloom:
 	return b
 
 
-func _npc(at: Vector3, who: String, color: Color, lines: Array[String]) -> Npc:
+func _npc(at: Vector3, who: String, color: Color, lines: Array[String], model_id: StringName = &"") -> Npc:
 	var n := Npc.new()
+	n.model_id = model_id
 	n.display_name = who
 	n.color = color
 	n.lines = lines
@@ -1195,7 +1196,7 @@ func _set_up_event(ev: Dictionary) -> void:
 		&"traveler":
 			var lines: Array[String] = ["You came from the camp? Thank the tides. Take this for your trouble.",
 				"I'll wait here for the next patrol. Mind the chasms."]
-			var n := _npc(at, "Lost Traveller", Color(0.55, 0.5, 0.62), lines)
+			var n := _npc(at, "Lost Traveller", Color(0.55, 0.5, 0.62), lines, &"traveler")
 			npcs.erase(n)
 			ev["node"] = n
 			ev["gifted"] = false

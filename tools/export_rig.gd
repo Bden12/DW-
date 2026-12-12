@@ -11,7 +11,7 @@ func _initialize() -> void:
 	var out := args[0] if args.size() > 0 else "res://art/creatures/rig.json"
 	ModelLibrary.use_art = false
 	var all := {}
-	for id in ModelLibrary.IDS:
+	for id in ModelLibrary.IDS + ModelLibrary.NPC_IDS:
 		var inf: Array = load("res://tools/model_sheet.gd").info(id)
 		var m := ModelLibrary.build(id, inf[1], inf[2])
 		var joints := []
