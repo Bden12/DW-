@@ -19,6 +19,10 @@ const MOVES := [
 	["tide sweep", "sweep", Enums.Element.WATER, false],
 	["lunge", "lunge", Enums.Element.WATER, false],
 	["storm (off a safe tile)", "storm", Enums.Element.THUNDER, false],
+	["geyser chase (each)", "chase", Enums.Element.WATER, false],
+	["tide cross (each arm)", "cross", Enums.Element.WATER, false],
+	["wall pipe beam", "pipe", Enums.Element.WATER, false],
+	["water tornado (per tick)", "tornado", Enums.Element.WATER, false],
 ]
 
 

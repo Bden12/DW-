@@ -57,3 +57,54 @@ func test_a_pup_rises_for_every_fifth_of_its_health() -> void:
 	if is_instance_valid(e):
 		e.free()
 	pc.free()
+
+
+func test_pipes_line_the_walls() -> void:
+	var pts := SpireLeviathan.pipe_points(FAR)
+	eq(pts.size(), 8, "eight pipes, two on each wall")
+	for pp in pts:
+		var rel: Vector3 = pp.pos - FAR
+		check(absf(absf(rel.x) - SpireLeviathan.ARENA_HALF) < 0.01 or absf(absf(rel.z) - SpireLeviathan.ARENA_HALF) < 0.01,
+			"each pipe sits in a wall")
+		check((pp.dir as Vector3).dot(rel) < 0.0, "and fires toward the middle")
+
+
+func test_a_pipe_fires_on_its_timer_and_the_first_topple_calls_a_tornado() -> void:
+	var pc := PlayerController.new()
+	pc.setup(PlayerProgress.new(), SliceContent.form(&"cindrel"))
+	_root().add_child(pc)
+	pc.global_position = FAR + Vector3(0, 0, 12)
+	var e := SpireLeviathan.new()
+	e.setup("Spire Leviathan", 8, Enums.Variant.NORMAL, 21)
+	_root().add_child(e)
+	e.global_position = FAR
+	e.target = pc
+	e._physics_process(0.05)
+	var before := _root().get_child_count()
+	e._pipe_t = 0.01
+	e._physics_process(0.05)
+	var lines := 0
+	for n in _root().get_children():
+		if n is AttackTelegraph:
+			lines += 1
+	check(lines >= 1, "a pipe telegraphs a line")
+	check(e._pipe_t > 5.0, "and rearms")
+	e._topple()
+	check(e._tornado_due, "the first topple owes a tornado")
+	e._retreat()
+	check(is_instance_valid(e.tornado), "it calls the tornado as it retreats")
+	var start: Vector3 = e.tornado.global_position
+	for i in 40:
+		e.tornado._process(0.1)
+	check(e.tornado.global_position.distance_to(start) > 1.5, "the tornado follows")
+	check(e.tornado.global_position.distance_to(start) < 4.0 * 2.6 + 1.0, "but slowly")
+	e.topples = 2
+	var t0: WaterTornado = e.tornado
+	e._tornado_due = false
+	e._retreat()
+	check(e.tornado == t0, "later topples call no second one")
+	for n in _root().get_children():
+		if n is SerpentBody or n is AttackTelegraph or n is FloorHazard or n is SpoutPup or n is WaterTornado:
+			n.free()
+	e.free()
+	pc.free()

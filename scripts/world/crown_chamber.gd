@@ -23,6 +23,8 @@ var _charge_len := 1.0
 var _flood: Array[MeshInstance3D] = []
 var _flood_t := -1.0
 var _t := 0.0
+var _pipe_mats: Array[StandardMaterial3D] = []
+var _pipe_glow: Array[float] = []
 
 
 static func build(parent: Node, at: Vector3, theme: Dictionary) -> CrownChamber:
@@ -43,6 +45,8 @@ func _ready() -> void:
 	_build_pylon()
 	for w in SpireLeviathan.well_centers(center):
 		_build_well(w)
+	for pp in SpireLeviathan.pipe_points(center):
+		_build_pipe(pp)
 
 
 func _stone_mat(top: float) -> Material:
@@ -84,6 +88,61 @@ func _build_pylon() -> void:
 	_light.omni_range = 13.0
 	add_child(_light)
 	_light.position = center + Vector3(0, 6.0, 0)
+
+
+## A big wall pipe (step 51): a flanged iron barrel in the wall whose mouth glows when it
+## charges to blast a beam across the arena (SpireLeviathan._pipe_beam).
+func _build_pipe(pp: Dictionary) -> void:
+	var dir: Vector3 = pp.dir
+	var pos: Vector3 = pp.pos
+	var iron := StandardMaterial3D.new()
+	iron.albedo_color = Color(0.2, 0.24, 0.27)
+	iron.metallic = 0.7
+	iron.roughness = 0.5
+	var glow := StandardMaterial3D.new()
+	glow.albedo_color = Color(0.3, 0.55, 0.7)
+	glow.emission_enabled = true
+	glow.emission = Color(1.0, 0.25, 0.12)
+	glow.emission_energy_multiplier = 0.0
+	var yaw := atan2(-dir.x, -dir.z)
+	var barrel := MeshInstance3D.new()
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = 1.0
+	cyl.bottom_radius = 1.0
+	cyl.height = 2.4
+	barrel.mesh = cyl
+	barrel.material_override = iron
+	add_child(barrel)
+	barrel.position = pos + Vector3(0, 1.3, 0) - dir * 0.2
+	barrel.rotation = Vector3(PI * 0.5, yaw, 0)
+	var flange := MeshInstance3D.new()
+	var fc := CylinderMesh.new()
+	fc.top_radius = 1.35
+	fc.bottom_radius = 1.35
+	fc.height = 0.35
+	flange.mesh = fc
+	flange.material_override = iron
+	add_child(flange)
+	flange.position = pos + Vector3(0, 1.3, 0) + dir * 0.85
+	flange.rotation = Vector3(PI * 0.5, yaw, 0)
+	var mouth := MeshInstance3D.new()
+	var mc := CylinderMesh.new()
+	mc.top_radius = 0.7
+	mc.bottom_radius = 0.7
+	mc.height = 0.2
+	mouth.mesh = mc
+	mouth.material_override = glow
+	add_child(mouth)
+	mouth.position = pos + Vector3(0, 1.3, 0) + dir * 1.08
+	mouth.rotation = Vector3(PI * 0.5, yaw, 0)
+	_pipe_mats.append(glow)
+	_pipe_glow.append(0.0)
+
+
+## Pipe `i`'s mouth glows red-hot for `seconds`, then fades.
+func pipe_charge(i: int, seconds: float) -> void:
+	if i >= 0 and i < _pipe_glow.size():
+		_pipe_glow[i] = seconds
 
 
 func _build_well(w: Vector3) -> void:
@@ -173,6 +232,12 @@ func calm() -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
+	for i in _pipe_glow.size():
+		if _pipe_glow[i] > 0.0:
+			_pipe_glow[i] -= delta
+			_pipe_mats[i].emission_energy_multiplier = 1.0 + 3.0 * (0.5 + 0.5 * sin(_t * 18.0))
+		else:
+			_pipe_mats[i].emission_energy_multiplier = 0.0
 	if _flood_t >= 0.0 and _flood_t < 2.0:
 		_flood_t += delta
 		for m in _flood:

@@ -70,11 +70,17 @@ const VOLLEY_RADIUS := 2.8
 const BOLT_RADIUS := 2.6
 const CHASE_VENTS := 7
 const CHASE_RADIUS := 2.4
+## Step 51: wall pipes blast a beam across the arena at set intervals (a line telegraph first).
+const PIPE_FIRST := 7.0
+const PIPE_CD := [9.0, 7.5, 6.0]
+const PIPE_TELL := [1.7, 1.5, 1.35]
+const PIPE_WIDTH := 3.4
+const PIPE_SHOVE := 11.0
 ## Each blow's damage on STR (GDD 09 Balance pass, step 47: the regular blows ×1.3 so a skilled
 ## player takes about 140% of max HP at a person's pace; the storm is the arena check and stays).
 ## tools/boss_hits.gd prints them as a share of the player's max HP.
 const BLOWS := {"snap": 2.1, "breach": 1.55, "volley": 1.8, "bolt": 1.95, "sweep": 2.35, "lunge": 2.85,
-	"storm": 4.0, "chase": 1.7, "cross": 2.3}
+	"storm": 4.0, "chase": 1.7, "cross": 2.3, "pipe": 1.8, "tornado": 0.7}
 
 ## The pylon (the arena's centre).
 var obelisk := Vector3.ZERO
@@ -118,6 +124,10 @@ var _roar_pending := false
 var _body: SerpentBody
 var pups: Array = []          # the living Spout Pups (one per well they hold)
 var _pups_spawned := 0
+var _pipe_t := PIPE_FIRST
+var _pipe_last := -1
+var _tornado_due := false
+var tornado: WaterTornado
 
 
 func setup(p_kind: String, p_level: int, p_variant: Enums.Variant, seed_value: int = 0,
@@ -144,6 +154,18 @@ static func well_centers(center: Vector3) -> Array:
 	var o := WELL_OFFSET
 	return [center + Vector3(o, 0, -o), center + Vector3(-o, 0, -o),
 		center + Vector3(-o, 0, o), center + Vector3(o, 0, o)]
+
+
+## The eight wall pipes (two on each wall): {pos on the wall, dir across the arena}. Their lanes
+## run beside the wells, between the pylon and a well, or along the walls.
+static func pipe_points(center: Vector3) -> Array:
+	var h := ARENA_HALF
+	var out: Array = []
+	for spec in [[-10.0, 1], [-2.4, -1], [2.4, 1], [10.0, -1]]:
+		var s: float = spec[1]
+		out.append({"pos": center + Vector3(spec[0], 0, -h * s), "dir": Vector3(0, 0, s)})   # N/S walls
+		out.append({"pos": center + Vector3(-h * s, 0, spec[0]), "dir": Vector3(s, 0, 0)})   # E/W walls
+	return out
 
 
 ## Centres of the 5 × 5 storm tiles round the pylon (row by row).
@@ -245,6 +267,7 @@ func _topple() -> void:
 	# It collapses where it is: on the rim if it was up at its well.
 	if stage in [Stage.SURFACED, Stage.REAR, Stage.ROAR]:
 		_set_ground(_rim_point(_angle))
+	_tornado_due = topples == 1
 	_enter(Stage.TOPPLED, TOPPLE_TIME)
 	_lift_goal = 0.0
 	animate("lev_topple", TOPPLE_TIME)
@@ -295,6 +318,7 @@ func _physics_process(delta: float) -> void:
 		return
 	_check_phase()
 	_check_pups()
+	_tick_pipes(delta)
 	_lightning_cd -= delta
 	_stage_t -= delta
 	match stage:
@@ -539,6 +563,92 @@ func _check_pups() -> void:
 		Sfx.play("lev_breach", pup.global_position, 0.0, 1.3)
 		_splash(pup.global_position, 1.0)
 		summoned.emit(pup)
+
+
+## Every PIPE_CD a pipe (two in the Drowning, one from each axis) charges and fires.
+func _tick_pipes(delta: float) -> void:
+	_pipe_t -= delta
+	if _pipe_t > 0.0:
+		return
+	_pipe_t = PIPE_CD[phase - 1] * (HARD_GAP if mode != Enums.Mode.NORMAL else 1.0)
+	var pts := pipe_points(obelisk)
+	var picks: Array = []
+	var first := rng.randi() % pts.size()
+	picks.append(first)
+	if phase >= 3:
+		# The second one is on the other axis, so the lanes cross.
+		var other: Array = []
+		for i in pts.size():
+			if absf(pts[i].dir.x) != absf(pts[first].dir.x):
+				other.append(i)
+		picks.append(other[rng.randi() % other.size()])
+	for i in picks:
+		_pipe_beam(i, pts[i])
+
+
+func _pipe_beam(i: int, pp: Dictionary) -> void:
+	var tell: float = PIPE_TELL[phase - 1]
+	var dir: Vector3 = pp.dir
+	var start: Vector3 = pp.pos + dir * 0.6
+	var length := ARENA_HALF * 2.0 - 0.6
+	get_tree().call_group("crown_chamber", "pipe_charge", i, tell)
+	Sfx.play("burrow_rumble", start, 0.0, 0.8)
+	var aim_at = _aim()
+	var t := AttackTelegraph.line(get_parent(), start, dir, length, PIPE_WIDTH, tell)
+	t.landed.connect(func(s, l):
+		if not is_inside_tree() or is_dead():
+			return
+		Sfx.play("water_jet", s, 4.0, 0.6)
+		get_tree().call_group("camera_rig", "add_trauma", 0.25)
+		_beam_fx(s, dir, l)
+		var hit := _players_where(func(q): return AttackTelegraph.point_in_line(q.global_position, s, dir, l, PIPE_WIDTH, q.telegraph_margin()))
+		for pc in hit:
+			_deal(pc, _physical(BLOWS.pipe, Enums.Element.WATER).call(pc), false)
+			if pc.has_method("shove"):
+				pc.shove(dir * PIPE_SHOVE)
+		if aim_at != null and not hit.has(target) and AttackTelegraph.point_in_line(aim_at, s, dir, l, PIPE_WIDTH, 0.0):
+			_report_miss(_physical(BLOWS.pipe, Enums.Element.WATER).call(target), true, false))
+
+
+## The beam: a bright column of water that thins out over 0.45 s.
+func _beam_fx(s: Vector3, dir: Vector3, l: float) -> void:
+	var m := MeshInstance3D.new()
+	var b := BoxMesh.new()
+	b.size = Vector3(PIPE_WIDTH * 0.8, 1.6, l)
+	m.mesh = b
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.7, 0.92, 1.0, 0.7)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.emission_enabled = true
+	mat.emission = Color(0.5, 0.85, 1.0)
+	mat.emission_energy_multiplier = 1.5
+	m.material_override = mat
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	get_parent().add_child(m)
+	m.global_position = s + dir * l * 0.5 + Vector3(0, 1.0, 0)
+	m.rotation.y = atan2(-dir.x, -dir.z)
+	var tw := m.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(m, "scale:x", 0.1, 0.45)
+	tw.tween_property(mat, "albedo_color:a", 0.0, 0.45)
+	tw.chain().tween_callback(m.queue_free)
+
+
+## After the first topple it calls a water tornado that hunts the nearest player for 20 s.
+func _summon_tornado() -> void:
+	if is_instance_valid(tornado):
+		return
+	tornado = WaterTornado.new()
+	tornado.arena_center = obelisk
+	tornado.arena_half = ARENA_HALF
+	tornado.hit = func(players: Array):
+		for pc in players:
+			_deal(pc, _physical(BLOWS.tornado, Enums.Element.WATER).call(pc), false)
+	get_parent().add_child(tornado)
+	tornado.global_position = Vector3(global_position.x, 0.0, global_position.z)
+	popup_text("A water tornado!", Color(0.6, 0.9, 1.0))
+	Sfx.play("lev_roar", global_position, 2.0, 1.2)
+	get_tree().call_group("camera_rig", "add_trauma", 0.4)
 
 
 func _roar() -> void:
@@ -843,6 +953,9 @@ func _crash() -> void:
 
 
 func _retreat() -> void:
+	if _tornado_due:
+		_tornado_due = false
+		_summon_tornado()
 	_lunge_to = Vector3(global_position.x, 0, global_position.z)
 	_angle = _well_angle_to(_lunge_to)
 	_enter(Stage.RETREAT, RETREAT_TIME)
@@ -919,6 +1032,8 @@ func head_lift() -> float:
 
 
 func _on_died() -> void:
+	if is_instance_valid(tornado):
+		tornado.dismiss()
 	for p in pups:
 		if is_instance_valid(p):
 			p.dismiss()

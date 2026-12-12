@@ -111,6 +111,14 @@ chamber and drinks its lightning through a crown of aether crystals.*
   STR×1.15), every ~3.4 s, until killed. Never more than one per well; the boss avoids a held
   well when it can, and the pups sink when it dies. Bot: Spire run takes 315% of max HP at the boss.
 
+- **Wall pipes:** eight iron pipes sit in the walls (two a wall; lanes run beside the wells, between
+  pylon and wells, and along the walls). Every 9 / 7.5 / 6 s one glows red-hot and, after a 1.7 / 1.5 /
+  1.35 s line telegraph (3.4 m wide, wall to wall), blasts a beam of water across the arena (STR×1.8,
+  shoves you along the beam). In the Drowning two fire at once, one from each axis.
+- **Water tornado:** after the *first* topple it summons one as it retreats. It lasts 20 s and drifts
+  after the nearest player at 2.5 m/s (a walk is 6); its red ring (2.6 m) hurts every 0.8 s
+  (STR×0.7) and drags you toward its eye. It fades if the boss dies.
+
 Step 47 raised every blow but the storm ×1.3 (`SpireLeviathan.BLOWS`; GDD 09 Balance pass, step 47). `tools/boss_hits.gd` prints each as a share of the player's max HP.
 
 ### Phases
