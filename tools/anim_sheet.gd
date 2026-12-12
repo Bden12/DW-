@@ -273,7 +273,7 @@ func _initialize() -> void:
 	for id in ids:
 		if _reel:
 			_jobs.append([id, {"name": "reel", "speed": 0.0, "warm": 0.5, "step": 1.0 / 30.0, "frames": 150,
-				"speeds": [[0.0, 1.4], [1.2, 6.0], [2.6, 0.0]],
+				"speeds": [[0.0, 1.4], [1.2, 6.0], [2.6, 0.0]], "jumps": [0.6, 1.9],
 				"actions": [[3.0, "attack", 0.3], [3.3, "attack2", 0.3], [3.6, "charge", 0.5],
 					[4.3, "hit", 0.4], [4.6, "die", 0.9]]}, "", 1])
 			continue
@@ -332,7 +332,15 @@ func _advance(seconds: float) -> void:
 		for a in _clip.get("actions", []):
 			if t0 < a[0] and t0 + DT >= a[0]:
 				_model.trigger(a[1], a[2], _mover.global_position + Vector3(0, 0, -3))
+		for jt in _clip.get("jumps", []):
+			if t0 < jt and t0 + DT >= jt:
+				_mover.velocity.y = 6.0
+		if _mover.velocity.y != 0.0 or _mover.position.y > 0.0:
+			_mover.velocity.y -= 20.0 * DT
 		_mover.position += _mover.velocity * DT
+		if _mover.position.y <= 0.0 and _mover.velocity.y < 0.0:
+			_mover.position.y = 0.0
+			_mover.velocity.y = 0.0
 		_model._process(DT)
 		_sim_t += DT
 	var at := _mover.global_position + Vector3(0, _h * 0.5, 0)
