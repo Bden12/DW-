@@ -62,7 +62,7 @@ Each rule below is one line; the how-to and the detail live in the skill or GDD 
 ## Skills (`.claude/skills/`; helper scripts in `tools/sh/`)
 `setup`, `creature-model`, `creature-animation`, `enemy-kind`, `weapon-family`, `dungeon`,
 `field-area`, `region`, `sfx`, `sfx-rework`, `benchmark`, `trailer`, `verify-and-ship`, `lean-session`,
-`test-scope`, `session-sync`, `balance-pass`, `handoff`. Scripts: `setup.sh`, `env.sh` (source it:
+`test-scope`, `session-sync`, `balance-pass`, `handoff`, `research`. Scripts: `setup.sh`, `env.sh` (source it:
 `$GODOT`, `$BPY`), `check.sh`, `render.sh`, `branches.sh`, `peek.py`, `bench.sh`, `trailer.sh`,
 `import.sh`, `rebuild_models.sh`, `glb_tris.py`, `shrink_pngs.py`. When a process changes or teaches a
 lesson, update its skill.
