@@ -66,11 +66,12 @@ take them in its order: what the player meets first and most often, divided by c
    - R4: a damage-number setting (all / crits and big hits / off). R5: check body tells (done: four ground circles have no wind-up pose, listed in GDD 21).
 
    Skills: `lean-session`, GDD 16. Lighter model.
-3. **The Frontier Camp, built** (§2):
+3. **The Frontier Camp, built** ✓ (step 49, GDD 21 §2):
    - C1: a prop kit built in Blender from a script (`build_props.py`): alloy deck, stall frames
      with their own silhouettes, crates, conduits;
    - C2: holo signs instead of floating labels; C3: the Realm Portal as the centrepiece;
    - C4: a keeper at each stall; hooks for C5 (the camp changing with progress).
+   - C5 has hooks only (`FrontierCamp.HOOKS`, `apply_progress`); still to build: the Spire banner, the Leviathan trophy, the stall line after the siege, the lights that come on as the camp grows.
 
    Skills: `creature-model` (prop kit), GDD 16. Bigger model.
 4. **Music and ambience** (§4; synthesised, no sample files; extend `docs/audio` first):

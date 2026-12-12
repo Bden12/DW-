@@ -16,9 +16,9 @@ How this was judged:
 | | |
 |---|---|
 | ![Frontier Camp](../screenshots/s21-camp.png) | ![Field fight](../screenshots/s21-combat.png) |
-| The camp: a flat tile grid, black boxes for stalls, floating labels | A field fight: overlapping solid circles, large white numbers |
+| Before (step 46) · the camp: a flat tile grid, black boxes for stalls, floating labels | Before (step 46) · a field fight: overlapping solid circles, large white numbers |
 | ![Spire gate](../screenshots/s21-gate.png) | ![Spire room](../screenshots/s21-spire.png) |
-| The gate: the valley and track read well; terraced cliffs, box gate | A Spire room: moody and readable; numbers all one size |
+| Before (step 46) · the gate: the valley and track read well; terraced cliffs, box gate | Before (step 46) · a Spire room: moody and readable; numbers all one size |
 
 Ranking rule for every list below: **what the player meets first and most often, divided by
 cost**. A change that touches every fight beats one that touches one room. Each change has an
@@ -51,14 +51,14 @@ id (R1, C1 …) the roadmap refers to.
 ### How ShardFall compares
 - **Impact is already strong.** Contact frames with hitstop, sparks, shake and a directional
   flinch (art README §7), layered hit sounds, the swing arc.
-- **Numbers are all one size.** `Combatant.popup_text` draws every number at `font_size` 56,
+- **Numbers are all one size** (before step 48). `Combatant.popup_text` draws every number at `font_size` 56,
   `pixel_size` 0.01. A crit is yellow with "!", a block is blue "Block 12", damage to you is red:
   colour alone tells them apart (against GDD 16's "colour never the only signal"). In a pack fight
   two or three numbers cover the enemy you're fighting (field-fight render).
-- **Telegraphs fill, but stack into blobs.** Step E made `AttackTelegraph` fill toward a held rim
-  (`GroundFx`), so a single one reads well. Several at once (a pack's slams, a charge lane drawn as
-  circles) overlap at 32% fill each into one solid red mass, and the moment of landing is lost.
-- **One camera distance.** `CameraRig.distance` 14 m at 55°, no option. The trailer review asked
+- **Telegraphs fill, but stack into blobs** (before step 48). Step E made `AttackTelegraph` fill
+  toward a held rim (`GroundFx`), so a single one reads well. Several at once (a pack's slams)
+  overlap at 32% fill each into one solid red mass, and the moment of landing is lost.
+- **One camera distance** (before step 48). `CameraRig.distance` 14 m at 55°, no option. The trailer review asked
   for a closer camera for drama; fights in packs want the far one.
 
 ### Built (step 48)
@@ -80,7 +80,7 @@ R1–R4 are done, R5 is checked. Render: `docs/screenshots/s21-combat.png` (made
   run). Every move with a ground telegraph has a wind-up pose except four whose body isn't there
   to pose: the Volatile elite's death blast (`_volatile_blast`), the burrower's surfacing circle
   (`_surface`, it travels underground), the Leviathan's breach ring (`_breach_tell`, submerged,
-  foam only) and the Flashfire reaction (`GroupTactics`, no body). Not fixed, as asked.
+  foam only) and the Flashfire reaction (`GroupTactics`, no body): no body to pose, so no wind-up to add.
 
 ### Changes, ranked
 | id | Change | Why first |
@@ -90,6 +90,8 @@ R1–R4 are done, R5 is checked. Render: `docs/screenshots/s21-combat.png` (made
 | R3 | **Camera distance option** in Options: Near (11 m), Normal (14 m), Far (17 m), saved in `GameSettings`. Boss framing (`frame_distance`) keeps working on top. | Players pick their own trade of drama vs awareness. |
 | R4 | **Damage-number setting**: All / Crits and big hits only / Off (Diablo IV's model plus the filter its players asked for). | Cheap once R1 exists. |
 | R5 | **Enemy body tells checked against the ground marker**: every move with a ground telegraph also has a visible wind-up pose (most do, GDD 08); list any that don't with `anim_sheet.gd`. | Keeps ground circles from replacing reading the creature. |
+
+**Done when** a still of a pack fight with 4+ telegraphs lets a new player tell each landing moment apart (one fill per overlap, each rim visible, the nearest-to-landing rim brightest), and a crit, a block and damage to you differ by size and shape as well as colour.
 
 ---
 
@@ -107,11 +109,11 @@ R1–R4 are done, R5 is checked. Render: `docs/screenshots/s21-combat.png` (made
   light from across the hub, not by reading labels.
 
 ### How ShardFall compares
-- The camp is the first place a new player stands after the title, and it is still **grey-box**
-  (camp render): a flat grid of metal tiles with cyan seams, stalls as black boxes with a
-  floating label each ("Disk Shop", "Armory"), a tree in a planter, a lamp post.
+- The camp is the first place a new player stands after the title, and it was **grey-box** (before
+  step 49; camp render): a flat grid of metal tiles with cyan seams, stalls as black boxes with a
+  floating label each ("Disk Shop", "Armory"), a tree in a planter, a lamp post (before step 49).
 - Its layout is good (the laid-out hub), the art direction is decided (aether-tech outpost,
-  art README §6), and the lighting look is approved. What's missing is the built pieces and life.
+  art README §6), and the lighting look is approved. What was missing was the built pieces and life (before step 49).
 - Nothing in it changes as you progress.
 
 ### Changes, ranked
@@ -122,6 +124,8 @@ R1–R4 are done, R5 is checked. Render: `docs/screenshots/s21-combat.png` (made
 | C3 | **The Realm Portal as the centrepiece**: a ring of alloy and aether in the middle of the deck, lit, with a low hum (§4). | Where every run starts; it should look like it. |
 | C4 | **A keeper at each stall** (small idle creatures from the existing models with a looping idle and a greet bark on approach). | A hub with no one in it reads as a menu. |
 | C5 | **The camp changes with progress** (hooks built in step 49; the pieces are a later step): the Spire's banner when it's cleared, the Leviathan's trophy on the deck, a new stall line when the siege is won (GDD 19), lights that come on as the camp grows. | Hades' lesson: coming back shows you what you've done. |
+
+**Done when** a `screenshot_camp` still from the spawn shows every stall's service by silhouette and holo sign with no floating label and no black box, and a still of the same view with `apply_progress` at stage 1 differs from stage 0 in at least one placed piece.
 
 ### Built (step 49)
 C1–C4 are done; C5 has its hooks. Renders: `tools/sh/render.sh screenshot_camp <hub|plaza|camp|street>`.
@@ -196,6 +200,8 @@ C1–C4 are done; C5 has its hooks. Renders: `tools/sh/render.sh screenshot_camp
 | E4 | **Ambient life**: gulls and dragonflies in the field (particles or tiny instanced meshes on paths), fish shadows in the river, drips and floating motes in the Spire. Cheap, no gameplay. | MHW's lesson: life is what makes a place read as real. |
 | E5 | **Ruins along the track** that hint at the Spire's story (sunken pillars, a drowned shrine, an old chart table near the scout), set up for Phase 3's story. | Storytelling in the world; cheap once E2/E3 exist. |
 
+**Done when** a still of the gate from the field's entrance shows a tower front (arches, stair, kelp) with no stepped cliff band beside the track, and two Spire room stills of different themes differ by their props alone.
+
 All within `docs/perf` budgets (`benchmark` skill), the approved lighting, and theme tints through
 `srgb_to_linear`.
 
@@ -231,6 +237,8 @@ All within `docs/perf` budgets (`benchmark` skill), the approved lighting, and t
 | M3 | **Stingers**: ambush sealed, room cleared, boss phase change, level-up, evolution, chest. | Rewards land; also covers the transitions M2 needs. |
 | M4 | **The camp theme** distinct from the field: calmer, warmer, the title theme's motif. | The "coming home" feeling of §2. |
 
+**Done when** (a render can't judge sound, so by log and test): the audio bus log for a camp, field and Spire visit shows a bed playing in each with no silent gap longer than 2 s, and the layer log of one pack fight shows combat in and out once, with the minimum hold kept.
+
 Extend `docs/audio/README.md` with the score's design before building (`sfx` skill).
 
 ---
@@ -261,6 +269,8 @@ Extend `docs/audio/README.md` with the score's design before building (`sfx` ski
 | V3 | **Spell casts**: a cast flash at the hands, a trail per element, an impact matched to the spell's weight (Riot's rule: a bolt is small, a nova is big). | Spells are half of combat (GDD 05). |
 | V4 | **Status effects on bodies**: a small looping effect per status (sparks for Jolt, frost for Numb, bubbles for Poison) beside today's labels. | Status reads at a glance without labels. |
 
+**Done when** a still taken at a level-up, an opened chest and a Jolted enemy each shows its own effect (column and ring, a rarity-coloured burst, sparks on the body) with no text label needed to see what happened.
+
 Glow on aether only (approved look). Check each in the Vulkan renderer.
 
 ---
@@ -288,6 +298,8 @@ Glow on aether only (approved look). Check each in the Vulkan renderer.
 | O1 | **A practice ring in camp**: a training dummy that attacks slowly with a visible tell, and a sequence of short prompts that each complete when done: hit, charge, guard, parry, swap weapon. Skippable; remembered in the save. | The core skills, taught by doing, before the field. |
 | O2 | **First-time prompts in the field**: the first pack (wake together), the first ranged enemy (guard), the first telegraph (step out), the first bloom and chest. One line each, shown once. | Teaching at the moment of need. |
 | O3 | **Evolution explained when it's close**: at "EVOLUTION READY", a one-screen explainer in the menu and the forms previewed. | The genre's defining system, currently a label. |
+
+**Done when** a menu still at "EVOLUTION READY" shows the explainer with the next forms previewed, and a camp still of the practice ring shows its current prompt and the dummy's tell.
 
 Built with the story frame (roadmap Phase 3), but O1 can ship on its own.
 
@@ -317,6 +329,8 @@ Built with the story frame (roadmap Phase 3), but O1 can ship on its own.
 | G2 | **A bestiary**: kills per kind, a model viewer, a line of lore unlocked at 1/10/30 kills. | Uses the 11-kind cast and its models; pairs with story. |
 | G3 | **Cosmetic rewards**: creature colour variants and camp decorations from G1 and records. | Visible progress (the camp change of C5). |
 | G4 | **Records on show**: the dungeon best time and rank on a plaque in camp and on the gate's waystone. | Cheap; makes records a goal. |
+
+**Done when** a camp still shows the goal board with at least one claimable and one hidden entry, and a still of the plaque shows the Spire's best time and rank.
 
 The siege and the Deep (GDD 19, 20) are the large between-run structure; these are the small
 ones that run under everything.
