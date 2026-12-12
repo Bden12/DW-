@@ -12,7 +12,8 @@ description: Get a fresh container ready to work on ShardFall - Godot 4.3, the s
    - a first headless import, so `.godot/` exists.
    - Pass `--no-blender` to skip bpy (about 1.2 GB) when no model work is planned.
 2. In every later shell: `. tools/sh/env.sh`. It sets `$GODOT`, `$BPY` and `VK_ICD_FILENAMES` (lavapipe). Each `tools/sh/*` script sources it itself.
-3. Smoke-check: `tools/sh/check.sh`. It should print `158 tests, 0 failures` (the count grows over time).
+3. **Run `tools/sh/import.sh` once before any test or bot run** if `.godot/` is missing or setup's import didn't finish: without Godot's script class cache every run fails with `Identifier "SpellFx" not declared`-style parse errors and the bot never starts.
+4. Smoke-check: `tools/sh/check.sh`. It should print `N tests, 0 failures` (402 at step 63; the count grows over time).
 
 ## Known traps
 - Godot 4.3 has **no `--import` flag**. To import new assets (.glb), run `tools/sh/import.sh` (`--headless --editor --quit-after 1500`).
