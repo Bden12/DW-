@@ -447,6 +447,22 @@ Built with the story frame (roadmap Phase 3), but O1 can ship on its own.
 
 **Done when** a camp still shows the goal board with at least one claimable and one hidden entry, and a still of the plaque shows the Spire's best time and rank.
 
+### Built (step 61: G1 and G4)
+- **The ledger** is a page of the Shardkeeper's menu ("Ledger of goals", with a count of what can
+  be claimed). `Goals` (`scripts/progression/goals.gd`) is the data: 29 goals, each reading one
+  existing counter (`PlayerProgress.kills`, the dungeon records, the attuned stones, level):
+  a hunt per region 1 kind (10 each), Elites, a Super Elite, both bosses, the crown, the Leviathan
+  without a disk, clearing the Spire (Normal, Hard, under 12 minutes), parries (10, 50), secrets
+  (one, all four), chests, the waystone, disks used and levels. Five are hidden and show as
+  "? ? ?" until met. Rewards (banked shards, sometimes disks) are claimed in camp, once; the
+  claimed ids are saved as `goals_claimed`.
+- New counters: `kill:<Kind>`, `parry`, `disk_used`, `chest`, `secret:<mark>` (one per wall),
+  `crown_broken`, `leviathan_no_disk` (no disk used since walking into the Spire).
+- **Records on show**: `Records` ranks the best time S/A/B/C/D (Spire: 7, 10, 14, 20 minutes;
+  each harder mode judges against times 25% longer). The camp plaque (north wall, hook `plaque`)
+  and a plate on the gate's waystone read "Best 08:32.3 · Rank A · Hard", or "Not cleared yet".
+- Not done: the cosmetics (G3) and the bestiary (G2); rewards are shards and disks only.
+
 The siege and the Deep (GDD 19, 20) are the large between-run structure; these are the small
 ones that run under everything.
 

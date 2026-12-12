@@ -23,6 +23,8 @@ var equipment := Equipment.new()
 var dungeon_records: Dictionary = {}
 ## Forms permanently closed because a sibling branch was chosen.
 var locked_forms: Dictionary = {}
+## Goals whose reward was claimed at the Shardkeeper (GDD 21 §7): goal id -> true.
+var goals_claimed: Dictionary = {}
 
 
 func record_clear(dungeon_id: StringName, seconds: float, mode: Enums.Mode) -> void:

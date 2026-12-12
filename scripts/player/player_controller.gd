@@ -265,6 +265,8 @@ func use_disk(slot: int) -> bool:
 		gate_requested.emit(self)
 		return false
 	inv.take_disk(id)
+	if progress:
+		progress.add_kill(&"disk_used")
 	_disk_cd = Tuning.DISK_COOLDOWN
 	match d.kind:
 		DiskDef.Kind.HP:
@@ -1121,6 +1123,8 @@ func receive(result: Dictionary, from: Node = null) -> void:
 ## small counter).
 func _parry(e: Enemy) -> void:
 	parries += 1
+	if progress:
+		progress.add_kill(&"parry")
 	var me := global_position if is_inside_tree() else position
 	var at := me + Vector3(0, 1.0, 0)
 	var to := (e.global_position if e.is_inside_tree() else e.position) - me

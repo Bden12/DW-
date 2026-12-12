@@ -374,6 +374,10 @@ static func open_shardkeeper(menu: MenuScreen, player: PlayerController) -> void
 			"action": func(): menu.push("Raise stats", func(): return _stat_page(menu, player))},
 		{"text": "Upgrade chips", "icon": "upgrade", "desc": "Fuse %d copies of a chip and some shards into one chip a grade higher." % Tuning.CHIP_UPGRADE_DUPES,
 			"action": func(): menu.push("Upgrade chips", func(): return _chip_upgrade_page(menu, player))},
+		{"text": "Ledger of goals", "icon": "new", "desc": "Small goals and what the Shardkeeper pays for them. Some stay hidden until you meet them.",
+			"tag": ("%d to claim" % Goals.claimable(p).size()) if not Goals.claimable(p).is_empty() else "",
+			"tag_color": UiStyle.AQUA,
+			"action": func(): menu.push("Ledger of goals", func(): return goals_page(menu, player))},
 		{"text": "Bank carried shards", "icon": "bank", "tag": "%d" % p.shards_carried, "tag_color": UiStyle.AQUA,
 			"desc": "Banked shards are safe: a knock-out costs %d%% of the shards you carry, never banked ones." % roundi(Tuning.KO_SHARD_LOSS * 100),
 			"action": func():
@@ -381,6 +385,33 @@ static func open_shardkeeper(menu: MenuScreen, player: PlayerController) -> void
 				menu.flash("Banked %d shards." % n)},
 		{"text": "Leave", "icon": "quit", "desc": "", "action": func(): menu.close()},
 	], "\"Shards remember what they were. Let them remember you.\"")
+
+
+## The goal ledger (GDD 21 §7): claimable first, then in progress, then hidden, then claimed.
+static func goals_page(menu: MenuScreen, player: PlayerController) -> Array:
+	var p := player.progress
+	var rows: Array = []
+	var hidden := 0
+	for g in Goals.all():
+		if not Goals.is_visible(p, g):
+			hidden += 1
+			continue
+		var done := Goals.is_done(p, g)
+		var claimed := Goals.is_claimed(p, g)
+		var tag := "CLAIMED" if claimed else ("CLAIM" if done else "%d / %d" % [mini(Goals.value(p, g), Goals.need(g)), Goals.need(g)])
+		rows.append({"order": 2 if claimed else (0 if done else 1),
+			"text": g.title, "icon": "new", "tag": tag,
+			"tag_color": UiStyle.AQUA if done and not claimed else UiStyle.DIM,
+			"desc": "%s  Reward: %s." % [g.desc, Goals.reward_text(g)],
+			"disabled": claimed or not done,
+			"action": func():
+				if Goals.claim(p, g.id):
+					menu.flash("Claimed: %s." % Goals.reward_text(g))})
+	rows.sort_custom(func(a, b): return a.order < b.order)
+	if hidden > 0:
+		rows.append({"text": "? ? ?", "icon": "new", "tag": "%d hidden" % hidden, "disabled": true,
+			"desc": "Some goals only show once you have met them."})
+	return rows
 
 
 static func _stat_page(menu: MenuScreen, player: PlayerController) -> Array:

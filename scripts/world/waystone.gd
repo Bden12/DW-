@@ -13,6 +13,9 @@ var stone_id: StringName = &""
 var display_name := "Waystone"
 var is_attuned: Callable = func() -> bool: return false
 var _glow: StandardMaterial3D
+## Text for the record plate on the stone (the dungeon's best time and rank); empty hides it.
+var plaque: Callable = Callable()
+var _plate: Label3D
 
 
 func _ready() -> void:
@@ -33,6 +36,13 @@ func _ready() -> void:
 	light.position.y = 2.6
 	add_child(light)
 	Interactable.label(self, display_name, Color(0.6, 0.85, 1.0), 3.7)
+	_plate = Label3D.new()
+	_plate.font_size = 28
+	_plate.pixel_size = 0.006
+	_plate.modulate = Color(0.75, 0.92, 1.0)
+	_plate.outline_size = 6
+	_plate.position = Vector3(0, 0.95, 0.32)
+	add_child(_plate)
 	refresh()
 
 
@@ -50,6 +60,9 @@ func _rune(at: Vector3) -> MeshInstance3D:
 func refresh() -> void:
 	if _glow:
 		_glow.emission_energy_multiplier = 1.6 if is_attuned.call() else 0.25
+	if _plate:
+		_plate.text = String(plaque.call()) if plaque.is_valid() else ""
+		_plate.visible = _plate.text != ""
 
 
 func prompt() -> String:

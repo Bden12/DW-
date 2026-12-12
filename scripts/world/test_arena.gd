@@ -60,6 +60,8 @@ var shops: Dictionary = {}
 ## Stats for tests and the end-of-run summary.
 var wave: int = 0
 var kinds_seen: Dictionary = {}
+## disk_used counter when the dungeon was entered (for "beat the Leviathan without a disk").
+var _disk_base := -1
 var runs_finished: int = 0
 ## Urns smashed in the Spire (step 40; the bot run reports it).
 var urns_smashed: int = 0
@@ -453,6 +455,7 @@ func build_field() -> void:
 	field.npc_spoke.connect(func(_n, text): hud.message(text, 7.0))
 	field.gate_door.used.connect(ask_enter_dungeon)
 	field.waystone.is_attuned = func() -> bool: return progress.quests_done.has(SaltmereFlats.WAYSTONE_ID)
+	field.waystone.plaque = func() -> String: return Records.line(progress, DrownedSpire.ID)
 	field.waystone.refresh()
 	field.waystone_attuned.connect(func(_s, _p):
 		autosave()
@@ -486,7 +489,8 @@ func build_dungeon() -> void:
 	dungeon.shrine_used.connect(func(_p):
 		autosave()
 		hud.message("The shrine restores you and saves your progress. You'll return here if you fall.", 5.0))
-	dungeon.secret_found.connect(func(_m, found, total):
+	dungeon.secret_found.connect(func(m, found, total):
+		progress.kills[Goals.secret_key(String(m))] = 1
 		hud.message("The wall crumbles: a hidden passage! Secrets found: %d / %d" % [found, total], 5.0))
 	dungeon.trial.started.connect(func():
 		hud.message("Trial of the Tide: clear every wave in %d seconds!" % int(DrownedSpire.TRIAL_TIME), 4.0))
@@ -539,6 +543,7 @@ func ask_leave_dungeon(p: PlayerController) -> void:
 
 
 func enter_dungeon(p: PlayerController) -> void:
+	_disk_base = int(progress.kills.get(&"disk_used", 0))
 	_place(p, dungeon.arrival_point())
 	dungeon.exit_door.disarm()
 	Sfx.play("void_pass", p.global_position, 0.0, 1.0, true)   # through the void and in
@@ -612,6 +617,7 @@ func _on_room_cleared(r: AmbushRoom) -> void:
 
 
 func _on_chest_opened(chest: Chest, _p: PlayerController) -> void:
+	progress.add_kill(&"chest")
 	hud.message("The chest creaks open.", 3.0)
 	_stinger(&"chest")
 	var in_field := is_instance_valid(field) and chest.get_parent() == field
@@ -649,6 +655,10 @@ func _on_portal_used(p: PlayerController) -> void:
 		hud.message("Bag full: left behind %s." % ", ".join(left), 8.0)
 	var hard_before := progress.mode_unlocked(Enums.Mode.HARD)
 	last_result = dungeon.run.finish(progress)
+	if is_instance_valid(field) and field.waystone:
+		field.waystone.refresh()
+	if is_instance_valid(camp):
+		camp.apply_progress(progress)
 	if not hard_before and progress.mode_unlocked(Enums.Mode.HARD):
 		refresh_shops()
 		get_tree().create_timer(4.5, false).timeout.connect(func():
@@ -706,6 +716,7 @@ func _on_enemy_died(who: Combatant) -> void:
 		_stinger(&"level_up")
 		RewardFx.level_up(self, player.global_position)
 		rig.push_in()
+	progress.add_kill(Goals.kill_key(e.kind))
 	if e.variant >= Enums.Variant.ELITE:
 		progress.add_kill(&"elite" if e.variant == Enums.Variant.ELITE else &"super_elite")
 	var table := e.boss_rank if e.boss_rank != "" else VariantRoller.drop_key(e.variant)
@@ -720,6 +731,10 @@ func _on_enemy_died(who: Combatant) -> void:
 			hud.message("The Sluiceguard falls. Something glints where it stood.", 5.0)
 		"Spire Leviathan":
 			progress.add_kill(&"spire_leviathan")
+			if (e as SpireLeviathan).crown_broken:
+				progress.add_kill(&"crown_broken")
+			if _disk_base >= 0 and int(progress.kills.get(&"disk_used", 0)) == _disk_base:
+				progress.add_kill(&"leviathan_no_disk")
 			# The first clear always gives an Epic or better, plus the slice's Prime Longblade.
 			if DungeonRun.is_first_clear(progress, DrownedSpire.ID):
 				if not drops.is_empty():

@@ -31,6 +31,7 @@ const HOOKS := {
 	"spire_banner": Vector3(0, 0, -19.4),       # on the north wall, over the holo table
 	"trophy": Vector3(-4.5, 0, -12.5),          # the Leviathan's trophy, on the north square
 	"stall_line": Vector3(-18, 0, 16.5),        # a new stall line, south of the Market street
+	"plaque": Vector3(7, 0, -19.3),             # the records plaque on the north wall (GDD 21 G4)
 	"growth_lights": Vector3(0, 0, 0),          # lights that come on round the plaza
 }
 const WALL_H := 2.5
@@ -58,6 +59,7 @@ var progress: PlayerProgress
 var stage := -1
 var hooks := {}
 var _growth: Array = []   # [node, min_stage]
+var _plaque_label: Label3D
 
 signal grown(stage: int)
 
@@ -104,6 +106,7 @@ func _ready() -> void:
 	portal.tech = true
 	portal.position = PORTAL_AT
 	add_child(portal)
+	_build_plaque()
 	apply_progress(progress)
 
 
@@ -142,10 +145,31 @@ func grow(node: Node3D, min_stage: int, at_hook: String = "") -> Node3D:
 func apply_progress(p: PlayerProgress) -> void:
 	progress = p
 	stage = stage_of(p)
+	if _plaque_label:
+		_plaque_label.text = plaque_text(p)
 	for g in _growth:
 		if is_instance_valid(g[0]):
 			(g[0] as Node3D).visible = stage >= int(g[1])
 	grown.emit(stage)
+
+
+## What the records plaque says: the Spire's name, best time and rank.
+static func plaque_text(p: PlayerProgress) -> String:
+	return "%s\n%s" % [DrownedSpire.NAME, Records.line(p, DrownedSpire.ID)]
+
+
+## A slab on the north wall, aether-blue text (blue: friendly).
+func _build_plaque() -> void:
+	var at: Vector3 = ORIGIN + HOOKS["plaque"]
+	_mesh(at + Vector3(0, 1.7, 0), Vector3(3.4, 1.0, 0.1), _trim)
+	_plaque_label = Label3D.new()
+	_plaque_label.name = "RecordsPlaque"   # live text: not a floating name label
+	_plaque_label.font_size = 36
+	_plaque_label.pixel_size = 0.0065
+	_plaque_label.modulate = THEME.glow.lightened(0.3)
+	_plaque_label.outline_size = 6
+	_plaque_label.position = at + Vector3(0, 1.7, 0.08)
+	add_child(_plaque_label)
 
 
 func _build_hooks() -> void:

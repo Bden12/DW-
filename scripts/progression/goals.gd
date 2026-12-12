@@ -1,0 +1,138 @@
+class_name Goals
+extends RefCounted
+## The Shardkeeper's ledger (GDD 21 §7, G1): small region 1 goals with rewards claimed in camp.
+## Data-driven: each goal reads one existing counter (PlayerProgress.kills, the records, the
+## attuned stones) and the claimed ones are saved (PlayerProgress.goals_claimed).
+##
+## A goal: id, title, desc, kind, key, need, hidden, reward {shards, disk, count}.
+## kinds: "count" (progress.kills[key]), "prefix" (how many kills keys start with key),
+## "level", "clear_mode" (best mode cleared + 1), "clear_under" (1 if the best time <= need s),
+## "flag" (progress.quests_done has key).
+
+const ENEMY_KINDS := ["Gristlehop", "Rustcarapace", "Mirebulb", "Stormwing", "Hexlantern",
+	"Warcaller", "Siltmaw", "Reedlash", "Brinecrab Sentinel", "Gullrake", "Tidepot"]
+const SPIRE := &"drowned_spire"
+
+
+static func kill_key(kind: String) -> StringName:
+	return StringName("kill:" + kind)
+
+
+static func secret_key(mark: String) -> StringName:
+	return StringName("secret:" + mark)
+
+
+static func _g(id: String, title: String, desc: String, kind: String, key, need: int, reward: Dictionary,
+		hidden := false) -> Dictionary:
+	return {"id": StringName(id), "title": title, "desc": desc, "kind": kind, "key": key, "need": need,
+		"hidden": hidden, "reward": reward}
+
+
+static func all() -> Array:
+	var out: Array = []
+	for k in ENEMY_KINDS:
+		out.append(_g("kill_" + k.to_snake_case().replace(" ", "_"), "Hunt: %s" % k,
+			"Defeat 10 %s." % k, "count", kill_key(k), 10, {"shards": 60}))
+	out.append_array([
+		_g("elite_5", "Pick on someone your size", "Defeat 5 Elites.", "count", &"elite", 5, {"shards": 120}),
+		_g("super_elite", "Something Worse", "Defeat a Super Elite.", "count", &"super_elite", 1,
+			{"shards": 200}, true),
+		_g("sluiceguard", "Open the Gate", "Defeat the Sluiceguard.", "count", &"sluiceguard", 1, {"shards": 150}),
+		_g("leviathan", "Spire Leviathan", "Defeat the Spire Leviathan.", "count", &"spire_leviathan", 1,
+			{"shards": 300}),
+		_g("crown", "Crowned No More", "Shatter the Leviathan's crown.", "count", &"crown_broken", 1,
+			{"shards": 200}, true),
+		_g("no_disk", "Bare Hands", "Beat the Leviathan without using a disk.", "count", &"leviathan_no_disk", 1,
+			{"shards": 400, "disk": &"hp_disk_a", "count": 3}, true),
+		_g("spire_clear", "Through the Spire", "Clear the Drowned Spire.", "clear_mode", SPIRE, 1, {"shards": 250}),
+		_g("spire_hard", "The Spire, Harder", "Clear the Drowned Spire on Hard.", "clear_mode", SPIRE, 2,
+			{"shards": 600, "disk": &"hp_disk_a", "count": 3}, true),
+		_g("spire_fast", "Quick Tide", "Clear the Drowned Spire in 12 minutes.", "clear_under", SPIRE, 720,
+			{"shards": 300}),
+		_g("parry_10", "Steady Shield", "Parry 10 hits.", "count", &"parry", 10, {"shards": 80}),
+		_g("parry_50", "Wall of Aether", "Parry 50 hits.", "count", &"parry", 50,
+			{"shards": 250, "disk": &"hp_disk_a", "count": 2}),
+		_g("secret_1", "A Crack in the Wall", "Find a secret.", "prefix", &"secret:", 1, {"shards": 100}),
+		_g("secret_all", "Nothing Hidden", "Find every secret in the Spire.", "prefix", &"secret:", 4,
+			{"shards": 400}, true),
+		_g("chests_10", "Treasure Hunter", "Open 10 chests.", "count", &"chest", 10, {"shards": 120}),
+		_g("waystone", "Lit the Way", "Attune the waystone at the Spire's gate.", "flag",
+			&"waystone_spire_gate", 1, {"shards": 50}),
+		_g("disks_10", "Spent Aether", "Use 10 disks.", "count", &"disk_used", 10, {"shards": 100}),
+		_g("level_10", "Seasoned", "Reach level 10.", "level", &"", 10, {"shards": 150}),
+		_g("level_20", "Veteran", "Reach level 20.", "level", &"", 20, {"shards": 300}),
+	])
+	return out
+
+
+static func find(id: StringName) -> Dictionary:
+	for g in all():
+		if g.id == id:
+			return g
+	return {}
+
+
+## How far along: current value (not clamped).
+static func value(p: PlayerProgress, g: Dictionary) -> int:
+	match g.kind:
+		"count":
+			return int(p.kills.get(g.key, 0))
+		"prefix":
+			var n := 0
+			for k in p.kills:
+				if String(k).begins_with(String(g.key)) and int(p.kills[k]) > 0:
+					n += 1
+			return n
+		"level":
+			return p.level
+		"clear_mode":
+			var r: Dictionary = p.dungeon_records.get(g.key, {})
+			return 0 if r.is_empty() else int(r.best_mode) + 1
+		"clear_under":
+			var r: Dictionary = p.dungeon_records.get(g.key, {})
+			return 1 if not r.is_empty() and float(r.best_time) <= float(g.need) else 0
+		"flag":
+			return 1 if p.quests_done.has(g.key) else 0
+	return 0
+
+
+static func need(g: Dictionary) -> int:
+	return 1 if g.kind == "clear_under" else int(g.need)
+
+
+static func is_done(p: PlayerProgress, g: Dictionary) -> bool:
+	return value(p, g) >= need(g)
+
+
+static func is_claimed(p: PlayerProgress, g: Dictionary) -> bool:
+	return p.goals_claimed.has(g.id)
+
+
+## Hidden goals stay hidden until they are met.
+static func is_visible(p: PlayerProgress, g: Dictionary) -> bool:
+	return not g.hidden or is_done(p, g) or is_claimed(p, g)
+
+
+static func claimable(p: PlayerProgress) -> Array:
+	return all().filter(func(g): return is_done(p, g) and not is_claimed(p, g))
+
+
+## Pays the reward once. Returns false if it isn't met or is already claimed.
+static func claim(p: PlayerProgress, id: StringName) -> bool:
+	var g := find(id)
+	if g.is_empty() or is_claimed(p, g) or not is_done(p, g):
+		return false
+	var r: Dictionary = g.reward
+	p.shards_banked += int(r.get("shards", 0))
+	if r.has("disk"):
+		p.inventory.add_disk(SliceContent.disk(r.disk), int(r.get("count", 1)))
+	p.goals_claimed[id] = true
+	return true
+
+
+static func reward_text(g: Dictionary) -> String:
+	var r: Dictionary = g.reward
+	var s := "%d shards" % int(r.get("shards", 0))
+	if r.has("disk"):
+		s += " + %d× %s" % [int(r.get("count", 1)), SliceContent.disk(r.disk).display_name]
+	return s

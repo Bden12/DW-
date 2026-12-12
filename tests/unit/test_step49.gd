@@ -13,7 +13,7 @@ func _camp() -> FrontierCamp:
 
 
 func _labels(n: Node) -> int:
-	var k := 1 if n is Label3D else 0
+	var k := 1 if n is Label3D and n.name != &"RecordsPlaque" else 0
 	for c in n.get_children():
 		k += _labels(c)
 	return k
