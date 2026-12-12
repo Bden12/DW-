@@ -4,7 +4,8 @@ extends SceneTree
 ## weapon in Pyrefang's hand from the game camera. Families wrap COLS to a band of three rows.
 ##   xvfb-run godot --path . --rendering-driver vulkan --script res://tools/weapon_sheet.gd -- <out.png> [family ...]
 
-const PANEL := Vector2i(220, 240)
+## PANEL_SCALE=2 (environment) draws bigger panels, to judge a model rather than a lineup.
+var PANEL := Vector2i(220, 240) * maxi(1, int(OS.get_environment("PANEL_SCALE"))) if true else Vector2i(220, 240)
 const BG := Color(0.86, 0.87, 0.89)
 const COLS := 6
 ## [camera direction, ortho size, show the creature]

@@ -199,8 +199,8 @@ func test_every_family_has_its_own_model() -> void:
 	# Families are tinted apart; something unknown still gets a shape by its type.
 	var la := ModelLibrary.weapon_shape(SliceContent.weapon("Double-Head Axe"))
 	var lb := ModelLibrary.weapon_shape(SliceContent.weapon("Thin Axe"))
-	var ca: Color = (la.get_child(2) as MeshInstance3D).material_override.albedo_color
-	var cb: Color = (lb.get_child(2) as MeshInstance3D).material_override.albedo_color
+	var ca := _metal_colour(la)
+	var cb := _metal_colour(lb)
 	check(not ca.is_equal_approx(cb), "axe metals differ")
 	la.free()
 	lb.free()
@@ -210,6 +210,27 @@ func test_every_family_has_its_own_model() -> void:
 	var o := ModelLibrary.weapon_shape(odd)
 	check(o.get_child_count() > 0, "an unknown family still gets a stand-in")
 	o.free()
+
+
+## The colour of a weapon's steel (its "metal" slot).
+func _metal_colour(w: Node3D) -> Color:
+	var m := ModelLibrary.weapon_slot_material(w, "metal") as StandardMaterial3D
+	check(m != null, "the weapon has a metal slot")
+	return m.albedo_color if m else Color.BLACK
+
+
+func test_every_family_has_a_modelled_weapon() -> void:
+	# Step 64: each family is a Blender model (tools/blender/build_weapons.py), not the primitive stand-in.
+	for fam in SliceContent.FAMILIES:
+		var mesh := ModelLibrary._weapon_mesh(fam)
+		check(mesh != null, "%s has art/weapons/<family>.glb" % fam)
+		if mesh == null:
+			continue
+		var tris := 0
+		for i in mesh.get_surface_count():
+			tris += (mesh.surface_get_arrays(i)[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
+		check(tris >= 300 and tris <= 3000, "%s: %d triangles is a held weapon's size" % [fam, tris])
+		check(mesh.get_surface_count() >= 3, "%s wears at least three materials" % fam)
 
 
 func test_big_forms_hold_bigger_weapons() -> void:

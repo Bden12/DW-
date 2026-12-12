@@ -306,35 +306,64 @@ comes up), `spin` (the whole body turns; a full turn ends at 360°) and `air` (t
 leaves the ground). The Twinblades put a blade in each hand (`hold_off`, the `hand_l` marker).
 
 ### Weapon models
-Each family has its own stand-in model (`ModelLibrary.weapon_shape`), built from the same
-primitives as the creatures, so the weapon in the hand says which family it is even from the
-game camera. Swords are flat across (their edges lead a sweep); axe blades stand off the haft
-below it (their edge leads a chop). Each family has its own metal tint, edges are a brighter
-steel, guards, sockets and barrels dark.
+Every family is its own Blender model (step 64: `tools/blender/build_weapons.py` →
+`art/weapons/<family>.glb`, 460–1,900 triangles each), loaded by `ModelLibrary.weapon_shape`. The
+first stand-ins were stacks of boxes and cones; they read as sticks from the game camera and had
+no edges to catch the sun. The weapons are now built like the camp props: bevelled hard surface
+with real blade sections, swept guards, lathed pommels and bores, curved claws and chain links.
+`ModelLibrary.use_art = false` (and any unknown family) still gives the primitive stand-ins.
+
+**Design rules** (what the games taught, kept original):
+- **One silhouette hook per family**, readable at the game camera's steep angle: from above you see
+  the outline, so the shape is carried by the plan view (a swept guard, a bearded blade, a cup
+  hilt, a bell vamplate, a pennon), not by a thin edge. Skyrim and Soulcalibur do this with a
+  distinct crossguard and blade outline per sword; Diablo with an oversized head or blade;
+  Monster Hunter with proportions pushed far past real (the greatblade is a slab, the lance a
+  tilting-yard bell). WoW's exaggerated, chunky proportions are the model for our thicker blades
+  and heavier heads.
+- **Three values**: bright honed edge, mid steel flat, dark trim and a warm grip/wrap. A weapon is
+  never one colour; the edge bevels are what the low sun picks out.
+- **Materials as language**: leather or wood grips (`grip`), cloth cords, tassels and pennons in the
+  weapon's own colour (`cloth`), horn or tusk on the greatblade's guard (`bone`, the Monster Hunter
+  idea of parts from the hunt), and **aether in `glow`** only where the weapon is aether-fed (a
+  fuller channel, a rune, a lens, vents): glow stays for aether (CLAUDE.md, the approved look).
+- **No borrowed designs**: shapes come from real arms history (arming sword, kukri, cup-hilt
+  rapier, bearded and double-bit axes, flanged mace, tourney lance, revolver, longrifle,
+  drum launcher) with our own details, never a recognisable game weapon.
+
+**How they are built.** `build_weapons.py` extends the props kit (`build_props.Prop`) with:
+`blade` (a loft along the blade with real sections: bevel/flat/fuller/spine/ridge, taper, curve and a
+glowing or dark fuller), `plate` (a 2D outline made a bevelled slab: axe heads, guards, stocks,
+pennons), `lathe` (revolved shapes with optional twist: pommels, bells, barrels, fluted lances),
+`tube` (a bar swept along a path: claws, chain links, hoses, quillons) and `ball`/`gem`/`spike`.
+Slots (`metal edge dark grip cloth glow bone`) are swapped for the game's materials by name in
+`ModelLibrary._weapon_from_art`, so the family tint, the grade's trim (`dark`) and Omega's glowing
+trim work unchanged. Reach and bounds of each family are kept (hits land where the model is,
+GDD 03); the tests pin the orderings.
 
 | Family | Model |
 |---|---|
-| Longblade | straight sword: crossguard, even blade with a fuller, pommel |
-| Twinblades | a pair of short, slightly curved blades, small guards (one in each hand) |
-| Greatblade | long, broad two-hander: long grip, heavy guard, dark gunmetal |
-| Double-Head Axe | mid-length haft, a flared blade either side of the socket, top spike; bronze |
-| Honed Axe | short thick haft, one heavy bearded blade, a hammer poll behind; bright steel |
-| Thin Axe | long slender haft, a small narrow blade near the end, back spike; green-tinged |
-| Handcannon | pistol grip under a short, fat barrel with a muzzle ring |
-| Rifle | stock, slim receiver, scope, long thin barrel |
-| Scattergun | stubby stock, two barrels side by side, a pump underneath |
-| Spear | long haft held two-handed, a leaf-shaped head on a socket, a crossbar |
-| Rapier | a long needle of a blade, a cup guard with a knuckle bow, heavy pommel |
-| Lance | a wide round vamplate over the hand, a shaft tapering to a point; violet-tinged |
-| Warhammer | long haft, a great square head standing across it (flat face below, spike above), iron band; dark iron |
-| Mace | one-handed haft, a round head ringed with six flanges, a top spike; warm steel |
-| Flail | short handle, a drooping chain, a spiked ball |
-| Launcher | a fat olive tube with a flared rear, a sight, a shell's nose at the muzzle |
-| Lobber | a revolving drum of six shells behind a short wide barrel |
-| Burner | a brass fuel tank slung underneath, a long nozzle flaring at the mouth |
-| Gauntlets | worn on both fists: a cuff up the forearm, a plated fist, knuckle plates |
-| Talons | a bracer and three long hooked claws past the knuckles, both hands |
-| Breakers | huge bunker fists on both hands: heavy cuff, piston, a thick striking plate |
+| Longblade | arming sword: tapering fullered blade, swept quillons ending in balls, ribbed leather grip, wheel pommel, small aether stone |
+| Twinblades | a pair of kukri-like skirmishers: forward-curved belly blades, disc guards, ring pommels with cloth cords |
+| Greatblade | cleaver-slab: a broad blade with a stepped back and a clipped point, an aether-lit fuller, horn guard wings, faceted pommel |
+| Double-Head Axe | two crescent bits about a socket, an aether rune on each, a spiked haft end |
+| Honed Axe | bearded battle axe: hooked beard, hammer poll and spike, iron langets, an engraved chevron, a cloth tassel |
+| Thin Axe | glaive-axe: long slender haft, a small hooked crescent, a back beak and a spearpoint, a tassel |
+| Handcannon | heavy revolver: fat steel cylinder with six chambers, ribbed barrel with a lit seam, hammer, wooden grip |
+| Rifle | longrifle: wood stock and fore-end, scope with an aether lens, banded barrel and muzzle brake, a lit receiver seam |
+| Scattergun | double barrel with flared muzzles and a rib, pump fore-end, a hooked stock, lit receiver vents |
+| Spear | leaf head with a midrib and swept lugs, a ringed socket, a swallow-tailed pennon, a butt spike |
+| Rapier | long diamond needle, cup guard, knuckle bow, quillon arms with balls, a faceted pommel stone |
+| Lance | a huge bell vamplate, a twist-fluted tapering shaft, an aether band at its root, a pennon |
+| Warhammer | block head with a collared striking face below and a curved pick above, cheek plates, langets |
+| Mace | ball head ringed with seven swept flanges and a spike, ringed collar, wrapped haft |
+| Flail | wrapped handle with a guard ring, five iron chain links, a studded ball with fourteen spikes |
+| Launcher | fat olive tube with a flared blast bell, bands, aether rings, a shell's nose, a flip sight |
+| Lobber | a six-chamber drum with lit shell caps, a short fat flared barrel, wooden stock, carry handle |
+| Burner | banded brass fuel tank, a looping hose, a long nozzle flaring at the mouth, a pilot flame, a gauge |
+| Gauntlets | stacked flared vambrace bands, a heavy fist block, four spiked knuckle plates, a thumb guard, an aether stone |
+| Talons | ribbed bracer, a knuckle bar and three long curved claws of different lengths plus a thumb hook |
+| Breakers | thick cuff with a hydraulic piston, a block fist plated in layers, lit vents, a studded striking plate |
 
 Thrusts and shots land level: a lean into the blow tips the whole arm down, so the weapon is
 tipped back up in the hand by as much (`blade = arm + lean`); a unit test measures each one's
@@ -352,7 +381,7 @@ up.
 
 Weapons are modelled for a 1.6 m creature; bigger forms hold them scaled to their size
 (`ModelLibrary.WEAPON_SCALE`: Pyrefang 1.15×, Magmaul 1.4×). Anything without a family model
-falls back to a shape by weapon type.
+falls back to a primitive shape by weapon type.
 
 ![Every weapon family: side, top, and in Pyrefang's hand from the game camera](weapons.png)
 

@@ -1181,6 +1181,11 @@ static func weapon_shape(w: WeaponDef) -> Node3D:
 		mi.rotation_degrees = rot
 		mi.scale = Vector3(size.x, size.y * (0.5 if kind == "pill" else 1.0), size.z)
 		root.add_child(mi)
+	if use_art:
+		var art_mesh := _weapon_mesh(family)
+		if art_mesh != null:
+			_weapon_from_art(root, art_mesh, w, c, metal, edge, dark, grip)
+			return root
 	var along := Vector3(-90, 0, 0)       # a cylinder or cone lying along the weapon, tip forward
 	var below := Vector3(0, 90, 0)        # a wedge whose point is at the haft and edge below
 	var above := Vector3(0, 90, 180)      # ... edge above
@@ -1375,6 +1380,68 @@ static func weapon_shape(w: WeaponDef) -> Node3D:
 					add.call("box", Vector3(0.22, 0.04, 0.06), Vector3(0, 0, -0.1), grip)
 					add.call("box", Vector3(0.07, 0.03, 0.85), Vector3(0, 0, -0.55), metal)
 	return root
+
+
+const WEAPON_ART_DIR := "res://art/weapons/"
+static var _weapon_meshes := {}
+
+
+## The glb's mesh of a family (tools/blender/build_weapons.py), or null for the primitive stand-in.
+static func _weapon_mesh(family: String) -> ArrayMesh:
+	if family == "":
+		return null
+	var id := family.to_lower().replace("-", "_").replace(" ", "_")
+	if _weapon_meshes.has(id):
+		return _weapon_meshes[id]
+	var found: ArrayMesh = null
+	var path := WEAPON_ART_DIR + id + ".glb"
+	if ResourceLoader.exists(path):
+		var scene := (load(path) as PackedScene).instantiate()
+		for mi: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
+			if mi.mesh is ArrayMesh:
+				found = mi.mesh
+				break
+		scene.free()
+	_weapon_meshes[id] = found
+	return found
+
+
+## Dresses the glb's surfaces by slot name: metal, edge, dark, grip as the primitives had them;
+## cloth takes the weapon's own colour (dulled), glow is aether in it, bone is horn.
+static func _weapon_from_art(root: Node3D, mesh: ArrayMesh, w: WeaponDef, c: Color, metal: Material,
+		edge: Material, dark: Material, grip: Material) -> void:
+	var wc := w.color if w else Color(0.8, 0.8, 0.8)
+	var mats := {
+		"metal": _weapon_mat(c, 0.55, 0.38, 0.0),                         # steel lit by the sun, not glowing
+		"edge": _weapon_mat(c.lerp(Color.WHITE, 0.45), 0.65, 0.25, 0.12), # the honed bevels
+		"dark": dark, "grip": grip,
+		"cloth": _weapon_mat(Color.from_hsv(wc.h, wc.s * 0.8, wc.v * 0.7), 0.0, 0.9, 0.0),
+		"glow": _weapon_mat(wc.lightened(0.1), 0.0, 0.3, 1.1),
+		"bone": _weapon_mat(Color(0.86, 0.8, 0.66), 0.0, 0.7, 0.0),
+	}
+	var mi := MeshInstance3D.new()
+	mi.name = "Mesh"
+	mi.mesh = mesh
+	for i in mesh.get_surface_count():
+		var slot := mesh.surface_get_name(i)
+		var orig := mesh.surface_get_material(i)
+		if orig != null and orig.resource_name != "":
+			slot = orig.resource_name
+		mi.set_surface_override_material(i, mats.get(slot, metal))
+	root.add_child(mi)
+
+
+## The material a held weapon wears on a slot (metal, edge, dark, grip, cloth, glow, bone), or null.
+static func weapon_slot_material(weapon: Node3D, slot: String) -> Material:
+	for mi in weapon.get_children():
+		if mi is MeshInstance3D and (mi as MeshInstance3D).mesh is ArrayMesh:
+			var m := (mi as MeshInstance3D).mesh as ArrayMesh
+			for i in m.get_surface_count():
+				var orig := m.surface_get_material(i)
+				var name := orig.resource_name if orig != null and orig.resource_name != "" else m.surface_get_name(i)
+				if name == slot:
+					return (mi as MeshInstance3D).get_surface_override_material(i)
+	return null
 
 
 static func _weapon_mat(c: Color, metallic: float, rough: float, glow: float) -> StandardMaterial3D:
