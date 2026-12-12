@@ -1,54 +1,51 @@
 ---
 name: handoff
-description: End a ShardFall session cleanly - write a short note to docs/handoff/<step>.md (what passed, what is left, decisions already made, which skill to start with) and give the user a prompt to paste into a fresh session. Use when a step is done or half done and the next part is self-contained, when the conversation has grown long, or when the user asks to hand off, continue elsewhere or save usage.
+description: Write a short handoff note so the next ShardFall session can start fresh and cheap - branch, step number, what passed with real counts, what is left, which skill to start with, and a ready-to-paste prompt. Use when stopping mid-task, when the session has grown long, before suggesting a fresh session, or when the user says "hand off", "continue in a new session" or "save where we are".
 ---
 
 # Handoff
 
-A fresh session starts cold and re-reads everything. A short note and a short prompt let it skip that.
-Write it once, at the end of the step, after the checks (never before: it records what passed).
+A long conversation is paid for again on every turn. A 10-line note and a fresh session cost much
+less than carrying the history. Write the note **in the repo** (the next container is empty), keep
+it short, and never paste logs or diffs into it.
 
-## 1. Write `docs/handoff/<step>.md`
-`<step>` is the step number from `tools/sh/branches.sh` (e.g. `43`), or `<step>-<part>` for a
-sub-step (`43-field`). Keep the note under about 40 lines; link to the GDD and skills, never copy them.
+## 1. Gather (no exploring)
+- `git status -sb`, `git log --oneline origin/main..HEAD | head`: branch, what is committed.
+- Step number and claim: `git log --grep=Claim -1 --format=%s`.
+- What passed: the last `check.sh` totals you saw (copy the numbers, don't rerun).
+- Anything in `/tmp` worth keeping (a saved Spire entry, a render) is lost with the container:
+  commit it or say it must be regenerated.
 
+## 2. Write `docs/handoff/<branch-or-step>.md`
+Exactly this shape, one line per bullet:
 ```
-# Handoff: step <N> <part> - <one-line title>
-Branch: claude/<topic>   Last commit: <short sha>   Merged to main: yes/no
-
-## Passed
-- <check run> : <result, with the real counts>      (unit tests, which bot run, renders looked at)
-
-## Left
-- [ ] <next piece, concrete: file or function, what it must do>
-- [ ] <known rough spot, with where it shows>
-
-## Decided (do not reopen)
-- <decision> - <why, in a clause>                   (user's choices first, then design choices)
-
+# Handoff: Step NN - <task>
+Branch: claude/<topic> (pushed: yes/no)   Base: main @ <short hash>
+Model/effort suggested: <big|light>, because <reason>
+## Done (verified)
+- <thing> - <unit tests N, 0 failures | smoke PASS n | full PASS n>   (a check not run says "not run")
+## Not done / rough
+- <thing> - <file:function where to continue>
+## Decisions already made (don't reopen)
+- <decision> - <why, a few words>
+## Next
+1. <first action>  2. <second>
 ## Start with
-Skill: <skill name>   Anchors: <the files/functions named in that skill's Anchors table>
-Model: <lighter or bigger, one line why>   GDD: <file and heading>
-Checks needed: <test-scope row for what is left>
+Skills: <lean-session, session-sync, then ...>. Check needed: <test-scope row>.
 ```
+Only list what the next session cannot learn from `git log` and the code. Link the GDD section
+instead of copying it. Keep it under about 40 lines. Write it after the checks, never before: it
+records what passed. "Decided" holds what the next session would otherwise re-ask or undo
+(the user's choices first). If a skill's anchors or advice proved wrong this step, fix the skill
+now, not in the note.
 
-Rules:
-- Only facts: what was run and what it printed. A check that was skipped says "not run".
-- "Decided" holds what the next session would otherwise re-ask or undo. Leave out anything the code
-  or GDD already says.
-- If a skill's anchors or advice turned out wrong this step, fix the skill now, not in the note.
+## 3. Commit, push, give the prompt
+- Commit only the note (`Handoff: Step NN <task>`), push the branch, verify the push
+  (`verify-and-ship` section 4). Do not merge unfinished work to `main`.
+- Reply with the note's path, a one-line model/effort suggestion (`/model`, `/effort`) and a prompt
+  the user can paste in a code block, in this shape and nothing longer:
+  `Continue ShardFall step <N> <part>. Read docs/handoff/<step>.md first, then use the <skill> skill. Branch claude/<topic> (<merged to main / not merged>). Do: <first item under Next>.`
+- Delete the note in the commit that finishes the step (it is a baton, not documentation).
 
-## 2. Commit it
-Commit the note with the step's other work (or alone: `Add handoff for step <N>`), then follow
-`verify-and-ship` for the push; merge to `main` only if the step's checks passed. A half-done step
-stays on its branch, and the note says so (`Merged to main: no`).
-
-## 3. Give the user the prompt
-Print it in a code block, ready to paste, in this shape and nothing longer:
-
-```
-Continue ShardFall step <N> <part>. Read docs/handoff/<step>.md first, then use the <skill> skill.
-Branch claude/<topic> (<merged to main / not merged>). Do: <the first item under Left>.
-```
-
-Add one line saying which model and effort suit it (`/model`, `/effort`).
+## Lessons
+- Put the decisions in the note. A fresh session otherwise re-derives them or asks the user again.

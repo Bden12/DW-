@@ -1,0 +1,560 @@
+{
+	"bought_stats": {
+		"0": 0,
+		"1": 0,
+		"2": 0,
+		"3": 0,
+		"4": 0,
+		"5": 0,
+		"6": 0,
+		"res": [
+			0,
+			0,
+			0,
+			0,
+			0,
+			0
+		]
+	},
+	"chip_defs": {
+
+	},
+	"chips": {
+
+	},
+	"disks": {
+		"cure_disk": 1,
+		"gate_disk": 1,
+		"hp_disk_a": 4
+	},
+	"dungeon_records": {
+
+	},
+	"equipped": {
+		"board": -1,
+		"core": 3,
+		"relic": "echo_edge",
+		"weapon": 1
+	},
+	"form": "cindrel",
+	"gear": [
+		{
+			"affixes": [],
+			"chip_slots": 1,
+			"chips": [
+				{
+
+				}
+			],
+			"family": "Longblade",
+			"grade": 0,
+			"kind": "weapon",
+			"prime": false,
+			"prime_level": 0,
+			"prime_points": 0,
+			"rarity": 0,
+			"stat_roll": 1
+		},
+		{
+			"affixes": [],
+			"chip_slots": 1,
+			"chips": [
+				{
+
+				}
+			],
+			"family": "Double-Head Axe",
+			"grade": 0,
+			"kind": "weapon",
+			"prime": false,
+			"prime_level": 0,
+			"prime_points": 0,
+			"rarity": 0,
+			"stat_roll": 1
+		},
+		{
+			"affixes": [],
+			"chip_slots": 1,
+			"chips": [
+				{
+
+				}
+			],
+			"family": "Handcannon",
+			"grade": 0,
+			"kind": "weapon",
+			"prime": false,
+			"prime_level": 0,
+			"prime_points": 0,
+			"rarity": 0,
+			"stat_roll": 1
+		},
+		{
+			"affixes": [],
+			"chip_slots": 1,
+			"chips": [
+				{
+					"element": 0,
+					"family": 0,
+					"grade": 0
+				}
+			],
+			"family": "Bark Plate",
+			"grade": 0,
+			"kind": "armor",
+			"prime": false,
+			"prime_level": 0,
+			"prime_points": 0,
+			"rarity": 0,
+			"stat_roll": 1
+		},
+		{
+			"affixes": [
+				{
+					"key": 0,
+					"kind": "crit",
+					"value": 0.02
+				}
+			],
+			"chip_slots": 2,
+			"chips": [
+				{
+
+				},
+				{
+
+				}
+			],
+			"family": "Bark Plate",
+			"grade": 0,
+			"kind": "armor",
+			"prime": false,
+			"prime_level": 0,
+			"prime_points": 0,
+			"rarity": 1,
+			"stat_roll": 0.96251392364502
+		},
+		{
+			"affixes": [
+				{
+					"key": 3,
+					"kind": "res",
+					"value": 25
+				}
+			],
+			"chip_slots": 1,
+			"chips": [
+				{
+
+				}
+			],
+			"family": "Bulwark Board",
+			"grade": 0,
+			"kind": "armor",
+			"prime": false,
+			"prime_level": 0,
+			"prime_points": 0,
+			"rarity": 1,
+			"stat_roll": 0.952669084072113
+		},
+		{
+			"affixes": [],
+			"chip_slots": 1,
+			"chips": [
+				{
+
+				}
+			],
+			"family": "Gauntlets",
+			"grade": 0,
+			"kind": "weapon",
+			"prime": false,
+			"prime_level": 0,
+			"prime_points": 0,
+			"rarity": 0,
+			"stat_roll": 0.994739055633545
+		},
+		{
+			"affixes": [
+				{
+					"key": 0,
+					"kind": "stat",
+					"value": 36
+				}
+			],
+			"chip_slots": 1,
+			"chips": [
+				{
+
+				}
+			],
+			"family": "Twinblades",
+			"grade": 0,
+			"kind": "weapon",
+			"prime": false,
+			"prime_level": 0,
+			"prime_points": 0,
+			"rarity": 1,
+			"stat_roll": 1.01474726200104
+		},
+		{
+			"affixes": [
+				{
+					"key": 0,
+					"kind": "stat",
+					"value": 32
+				}
+			],
+			"chip_slots": 2,
+			"chips": [
+				{
+
+				},
+				{
+
+				}
+			],
+			"family": "Tide Mail",
+			"grade": 0,
+			"kind": "armor",
+			"prime": false,
+			"prime_level": 0,
+			"prime_points": 0,
+			"rarity": 1,
+			"stat_roll": 1.03733789920807
+		},
+		{
+			"affixes": [],
+			"chip_slots": 0,
+			"chips": [],
+			"family": "Burner",
+			"grade": 0,
+			"kind": "weapon",
+			"prime": false,
+			"prime_level": 0,
+			"prime_points": 0,
+			"rarity": 0,
+			"stat_roll": 0.996745526790619
+		},
+		{
+			"affixes": [
+				{
+					"key": 1,
+					"kind": "res",
+					"value": 28
+				}
+			],
+			"chip_slots": 1,
+			"chips": [
+				{
+
+				}
+			],
+			"family": "Gauntlets",
+			"grade": 0,
+			"kind": "weapon",
+			"prime": false,
+			"prime_level": 0,
+			"prime_points": 0,
+			"rarity": 1,
+			"stat_roll": 0.992887496948242
+		},
+		{
+			"affixes": [
+				{
+					"key": 6,
+					"kind": "stat",
+					"value": 4
+				},
+				{
+					"key": 0,
+					"kind": "crit",
+					"value": 0.02
+				},
+				{
+					"key": 1,
+					"kind": "res",
+					"value": 24
+				}
+			],
+			"chip_slots": 3,
+			"chips": [
+				{
+
+				},
+				{
+
+				},
+				{
+
+				}
+			],
+			"family": "Launcher",
+			"grade": 0,
+			"kind": "weapon",
+			"prime": false,
+			"prime_level": 0,
+			"prime_points": 0,
+			"rarity": 2,
+			"stat_roll": 1.04580521583557
+		},
+		{
+			"affixes": [
+				{
+					"key": 0,
+					"kind": "crit",
+					"value": 0.02
+				}
+			],
+			"chip_slots": 2,
+			"chips": [
+				{
+
+				},
+				{
+
+				}
+			],
+			"family": "Cinder Coat",
+			"grade": 0,
+			"kind": "armor",
+			"prime": false,
+			"prime_level": 0,
+			"prime_points": 0,
+			"rarity": 1,
+			"stat_roll": 1.01657581329346
+		},
+		{
+			"affixes": [
+				{
+					"key": 0,
+					"kind": "crit",
+					"value": 0.02
+				}
+			],
+			"chip_slots": 2,
+			"chips": [
+				{
+
+				},
+				{
+
+				}
+			],
+			"family": "Bulwark Board",
+			"grade": 0,
+			"kind": "armor",
+			"prime": false,
+			"prime_level": 0,
+			"prime_points": 0,
+			"rarity": 1,
+			"stat_roll": 1.0287412405014
+		},
+		{
+			"affixes": [
+				{
+					"key": 4,
+					"kind": "stat",
+					"value": 5
+				}
+			],
+			"chip_slots": 2,
+			"chips": [
+				{
+
+				},
+				{
+
+				}
+			],
+			"family": "Scattergun",
+			"grade": 0,
+			"kind": "weapon",
+			"prime": false,
+			"prime_level": 0,
+			"prime_points": 0,
+			"rarity": 1,
+			"stat_roll": 1.03877198696136
+		},
+		{
+			"affixes": [
+				{
+					"key": 0,
+					"kind": "crit",
+					"value": 0.02
+				}
+			],
+			"chip_slots": 1,
+			"chips": [
+				{
+
+				}
+			],
+			"family": "Handcannon",
+			"grade": 0,
+			"kind": "weapon",
+			"prime": false,
+			"prime_level": 0,
+			"prime_points": 0,
+			"rarity": 1,
+			"stat_roll": 1.00542318820953
+		},
+		{
+			"affixes": [
+				{
+					"key": 6,
+					"kind": "stat",
+					"value": 4
+				}
+			],
+			"chip_slots": 2,
+			"chips": [
+				{
+
+				},
+				{
+
+				}
+			],
+			"family": "Honed Axe",
+			"grade": 0,
+			"kind": "weapon",
+			"prime": false,
+			"prime_level": 0,
+			"prime_points": 0,
+			"rarity": 1,
+			"stat_roll": 0.988043427467346
+		},
+		{
+			"affixes": [
+				{
+					"key": 2,
+					"kind": "stat",
+					"value": 5
+				}
+			],
+			"chip_slots": 1,
+			"chips": [
+				{
+
+				}
+			],
+			"family": "Bulwark Board",
+			"grade": 0,
+			"kind": "armor",
+			"prime": false,
+			"prime_level": 0,
+			"prime_points": 0,
+			"rarity": 1,
+			"stat_roll": 1.00660169124603
+		},
+		{
+			"affixes": [
+				{
+					"key": 1,
+					"kind": "stat",
+					"value": 26
+				}
+			],
+			"chip_slots": 1,
+			"chips": [
+				{
+
+				}
+			],
+			"family": "Tide Mail",
+			"grade": 0,
+			"kind": "armor",
+			"prime": false,
+			"prime_level": 0,
+			"prime_points": 0,
+			"rarity": 1,
+			"stat_roll": 0.997320890426636
+		},
+		{
+			"affixes": [
+				{
+					"key": 2,
+					"kind": "res",
+					"value": 22
+				},
+				{
+					"key": 3,
+					"kind": "res",
+					"value": 29
+				}
+			],
+			"chip_slots": 3,
+			"chips": [
+				{
+
+				},
+				{
+
+				},
+				{
+
+				}
+			],
+			"family": "Handcannon",
+			"grade": 0,
+			"kind": "weapon",
+			"prime": false,
+			"prime_level": 0,
+			"prime_points": 0,
+			"rarity": 2,
+			"stat_roll": 1.0101865530014
+		}
+	],
+	"goals_claimed": [],
+	"gold": 1949,
+	"items_held": {
+
+	},
+	"kills": {
+		"chest": 4,
+		"elite": 2,
+		"kill:Brinecrab Sentinel": 1,
+		"kill:Gristlehop": 22,
+		"kill:Gullrake": 10,
+		"kill:Hexlantern": 1,
+		"kill:Mirebulb": 6,
+		"kill:Reedlash": 3,
+		"kill:Rustcarapace": 4,
+		"kill:Siltmaw": 4,
+		"kill:Stormwing": 6,
+		"kill:Warcaller": 2
+	},
+	"level": 5,
+	"locked_forms": [],
+	"materials": {
+
+	},
+	"mode": 0,
+	"quests_done": [
+		"waystone_spire_gate"
+	],
+	"quick_slots": [
+		"hp_disk_a",
+		"gate_disk",
+		"cure_disk",
+		""
+	],
+	"shards_banked": 0,
+	"shards_carried": 222,
+	"stat_buys": {
+
+	},
+	"tech": {
+		"0": 348.336132921455,
+		"1": 0,
+		"2": 107.171510888823,
+		"3": 0,
+		"4": 94.9712075422121,
+		"5": 0,
+		"6": 0,
+		"7": 82.6419061263164
+	},
+	"version": 1,
+	"xp": 408
+}

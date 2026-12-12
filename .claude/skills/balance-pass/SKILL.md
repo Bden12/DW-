@@ -1,52 +1,48 @@
 ---
 name: balance-pass
-description: Run a ShardFall balance pass the cheap way - the hits-to-kill table first (seconds), then three Spire-only balance runs, read against the GDD 09 targets, with small tuning changes recorded in the GDD. Meant for a lighter model. Use after a dungeon, boss, enemy-stat or damage change, for "is this too hard/easy", or when a new region's numbers need checking.
+description: Run and read a ShardFall balance pass - hits to kill, Spire-only or full balance runs three at a time, the report, comparing against the GDD 09 targets, proposing a small tuning diff, and recording the result. Mechanical and long, so suited to a lighter model. Use after changing enemy HP, damage, cooldowns, counts, weapons, or room waves, or when asked "is it balanced / too hard / too easy".
 ---
 
 # Balance pass
 
-Mechanical work: measure, compare with the targets, nudge, record. Suits a lighter model and low
-effort. Anything that needs a new design (a room's layout, a boss's phases) is not tuning: stop and
-tell the user. Read `test-scope` for run details, `lean-session` for how to read logs.
+Pick the narrowest run (ladder in `test-scope`) and do not tune from one run: bosses swing a lot.
+Suggest a lighter model and low effort for the run and the reading; use the advisor only if the
+numbers contradict the design, or the change risks saves or the boss/dungeon rules.
 
-## 1. Hits table (seconds)
-`$GODOT --headless --path . --script res://tools/hits_table.gd` (`. tools/sh/env.sh` first). It needs
-`user://bot_spire_entry.json` for the Spire stages: if missing, run `tools/sh/check.sh --full` once.
-- Minimums (GDD 09, step 45 C): weak fodder 2 hits, every other regular kind 3, Elites 8, on the
-  strongest combo swing without a crit. The table prints a count of flagged rows; **fix to 0**
-  before any bot run.
-- Levers, smallest first: `Tuning.KIND_HP`, `Tuning.ROLE_HP`, `VARIANT_MULTS`. Bosses are left alone.
+## 1. Cheap first: the table (seconds)
+`$GODOT --headless --path . --script res://tools/hits_table.gd` works hits to kill out from the
+damage formula. Minimums: weak fodder 2, other regular kinds 3, Elites 8 (strongest combo swing, no
+crit). Tune `Tuning.ROLE_HP` / `KIND_HP` / `VARIANT_MULTS` / `Tuning.REGULAR_DMG` until it prints 0
+below minimum. Enemy HP or defence changes need nothing more than this while iterating.
 
-## 2. Three Spire-only runs
-Only after the table is clean and `check.sh` unit tests pass:
+## 2. Runs (minutes; background; one watcher)
 ```
-for i in 1 2 3; do $GODOT --headless --path . --script res://tools/balance_run.gd -- --spire > run$i.log & done; wait
-python3 tools/balance_report.py run*.log
+. tools/sh/env.sh
+for i in 1 2 3; do $GODOT --headless --path . --script res://tools/balance_run.gd -- --spire > /tmp/run$i.log 2>&1 & done; wait
+python3 tools/balance_report.py /tmp/run*.log
 ```
-Run in the background and wait for the job's own notice; one watcher only. Put logs in the
-scratchpad, not the repo. Normal only: the `--spire` Hard run starts without forge or evolution, so
-ignore its Hard numbers (judge Hard with `-- --full` x3, only when Hard changed). Bosses: use 6 runs
-(two batches of 3), since one run swings on how many blows reach the bot.
+- `--spire` judges **Normal** only (its Hard run has no forge or evolution, so Hard reads far high).
+  `--full` is needed for Hard and field numbers. Bosses: 6 Spire-only runs (two batches of 3).
+- `--spire` needs the saved entry from a previous `--full` run; a fresh container has none.
+- Sanity first: the "Normal run" time must not be -1 and Normal rooms (`N:a`…) must appear.
+- Grep the report; never paste a raw log. `tools/boss_hits.gd` prints each boss blow's size.
 
-Sanity first: "Normal run" time is not -1 and the Normal rooms (`N:a` ...) appear.
+## 3. Read it against the targets (GDD 09: Balance pass, Balance model, Boss balance)
+- Targets are for the **skilled** player (dodges, guards, parries); the plain dodger and the bot
+  (never dodges, immortal in the dungeon) are the floor and ceiling.
+- Normal dodger per room (step 45 C): A 53%, B 40%, C about 110% (target), boss judged "at a
+  person's pace" (`PERSON_PACE`). A run uses 2-4 disks; Hard about twice that.
+- The bot's hits to kill run about twice the table's; use the table for minimums, the bot for feel.
+- A single number off by under ~15% from three runs is noise. Change one lever at a time.
+- Anything needing a new design (a room's layout, a boss's phases) is not tuning: stop and tell the user.
 
-## 3. Read against GDD 09
-Compare the **skilled** player column (not the bot) with the targets in GDD 09 "Balance model" and
-the latest "Balance pass" section (`grep -n "### Balance pass" docs/gdd/09-world-dungeons.md`):
-- damage per room, would-be KOs and disks used (a run should use about 1-4 HP disks);
-- time to kill by rank, hits to kill (bot runs about twice the table);
-- bosses at a person's pace (`PERSON_PACE`); `tools/boss_hits.gd` for blow sizes.
-A room is out of band if it misses its target by more than about 25%; closer is noise.
+## 4. Propose, apply, record
+1. State the finding in one line per room ("Ambush C: dodger 140% vs 110% target").
+2. Make the smallest diff in `Tuning` / the room's wave list (enemy count in a wave +-1, one multiplier, one cooldown; each move at most about 15-20%), not a new mechanic. Changes to saves, the boss rules or Hard's scaling are not tuning: ask first.
+3. Batch the edits, then rerun only the affected check (table, then one batch of 3) and compare to the previous medians. Two reruns that don't converge: stop, report the numbers, ask the user. Before merging, `check.sh --full` once (`test-scope`).
+4. Record the new medians in a short GDD 09 "Balance pass (step N)" subsection (table of before/after medians, the changes with their values, "still open"; under about 20 lines), like the earlier
+   passes, and tell the user what moved. Then `verify-and-ship`.
 
-## 4. Tune small
-- One lever per problem, moved by at most about 15-20% a go: enemy count in a wave (+-1), a
-  `Tuning` multiplier, one cooldown. No new mechanics, no layout changes.
-- Rerun the 3 runs once after the batch of edits (never after each). Two reruns without converging:
-  stop, report the numbers, and ask the user.
-- Changes that touch saves, the boss rules or Hard's scaling are not tuning: ask first.
-- Before merging, the wider check from `test-scope` (`check.sh --full`) once.
-
-## 5. Record
-Add a "Balance pass (step N)" section to `docs/gdd/09-world-dungeons.md` in the style of the earlier
-ones: a short table of medians (before/after), the changes made with their values, what is still
-open. Keep it under about 20 lines. Then follow `verify-and-ship`.
+## Lessons
+- Enemy density up means damage taken up; fix with `REGULAR_DMG` before cutting enemies.
+- Never delete a failing balance assertion to get green; change the target only with a reason in GDD 09.
