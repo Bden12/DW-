@@ -18,8 +18,8 @@ func test_all_slice_families_build_with_right_types() -> void:
 func test_grades_scale_attack_and_requirements() -> void:
 	var a := SliceContent.weapon("Honed Axe", Enums.Grade.ALPHA)
 	var g := SliceContent.weapon("Honed Axe", Enums.Grade.GAMMA)
-	near(a.atk(), 20 * 1.2)
-	near(g.atk(), 85 * 1.2)
+	near(a.atk(), 20 * 1.2 * Tuning.MELEE_ATK_BONUS)
+	near(g.atk(), 85 * 1.2 * Tuning.MELEE_ATK_BONUS)
 	eq(g.tech_required(), 400)
 	eq(g.display_name(), "Honed Axe Gamma")
 

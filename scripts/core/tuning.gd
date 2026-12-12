@@ -92,6 +92,8 @@ const SPECIALTY_MULT := 2.0
 const BLOCKED_TECH_MULT := 0.5
 const GRADE_TECH_REQ := [0, 150, 400, 800, 1300, 1900, 2600]
 const GRADE_BASE_ATK := [20, 45, 85, 140, 210, 300, 420]
+## Melee weapons hit this much harder than ranged ones: they trade blows at arm's length (GDD 04).
+const MELEE_ATK_BONUS := 1.08
 ## [max player level for this band, factor]
 const TECH_LEVEL_BANDS := [[20, 1.0], [40, 0.66], [60, 0.40], [999, 0.25]]
 const TECH_ENEMY_LV_STEP := 0.05

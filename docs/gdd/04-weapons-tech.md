@@ -95,6 +95,8 @@ Each family has its own **crit chance** and **crit multiplier**, and impact weap
 | Zeta | 1900 | 300 | Very Hard |
 | Omega | 2600 | 420 | Very Hard bosses, Overload |
 
+Melee families (everything not ranged) get a flat **+8%** (`Tuning.MELEE_ATK_BONUS`) on top: they fight at arm's length, in reach of every enemy attack, so they should pay back the risk.
+
 The requirement is a **hard gate**. A weapon is greyed out until your tech in its type is high enough.
 
 All seven grades exist for every family. Where they come from (as built):

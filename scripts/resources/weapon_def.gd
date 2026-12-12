@@ -49,7 +49,7 @@ extends Resource
 
 
 func atk() -> float:
-	return Tuning.GRADE_BASE_ATK[grade] * atk_mod
+	return Tuning.GRADE_BASE_ATK[grade] * atk_mod * (1.0 if ranged else Tuning.MELEE_ATK_BONUS)
 
 
 func tech_required() -> int:

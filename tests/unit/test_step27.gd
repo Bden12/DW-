@@ -189,7 +189,7 @@ func test_every_grade_up_to_omega() -> void:
 			check(w.atk() > last, "%s %s hits harder than the grade below" % [fam, Enums.GRADE_NAMES[g]])
 			last = w.atk()
 			eq(w.tech_required(), Tuning.GRADE_TECH_REQ[g])
-		near(SliceContent.weapon(fam, Enums.Grade.OMEGA).atk(), 420.0 * SliceContent.weapon(fam).atk_mod, 0.01)
+		near(SliceContent.weapon(fam, Enums.Grade.OMEGA).atk(), 420.0 * SliceContent.weapon(fam).atk_mod * (1.0 if SliceContent.weapon(fam).ranged else Tuning.MELEE_ATK_BONUS), 0.01)
 	# A tech gate per grade: Omega needs 2600.
 	var t := TechProgress.new()
 	t.values[Enums.WeaponType.CRUSH] = 2599.0
