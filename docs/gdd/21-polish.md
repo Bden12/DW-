@@ -358,6 +358,23 @@ a 4 s release and a 2 s fade; design in `docs/audio/README.md`, "The adaptive sc
 
 Glow on aether only (approved look). Check each in the Vulkan renderer.
 
+### Built (step 58: V1 and V2)
+- `RewardFx` (`scripts/visuals/reward_fx.gd`): additive, unshaded shapes (glow stays on aether):
+  a column, a ground ring, a one-shot spark burst, motes that curve into the player, a pip row.
+- **Level-up**: aether column + two rings + sparks + the M3 stinger + a camera push-in.
+  **Evolution**: the same in gold, bigger, with a second ring. `CameraRig.push_in()` pushes 1.7 m
+  relative to the wanted distance, never closer than 85% of it (Near 11 m holds at 9.35 m); while a
+  room or boss is framed it does nothing, so `max(distance, room x 1.05)` stands; off with Screen
+  shake off.
+- **Evolution in the menu**: `EvolutionSequence` (~2.2 s, input blocked): gold swell behind the old
+  name, a flash that hides the swap, the new name, rings; then the menu closes onto the world effect.
+- **Chests**: lid dip, kick past open, settle; a burst, column and (epic+) ring in the best drop's
+  rarity colour, and pips over the chest.
+- **Loot beams** by rarity: taller and wider (1.6 to 6.2 m), pulsing from epic, plus 1 to 5 floating
+  pips, so rarity is never colour alone (GDD 16). **Shards** lift and shrink as they fly in; a bloom
+  bursts and sends motes to you.
+- Stills: `docs/screenshots/s58-*.png` (`screenshot_camp levelup|chest|evoseq|loot`). Tests: `test_step58`.
+
 ---
 
 ## 6. Onboarding (the first ten minutes)

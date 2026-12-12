@@ -124,20 +124,17 @@ func _process(_delta: float) -> bool:
 			"levelup":   # step 58: the level-up column and ring
 				player.global_position = FrontierCamp.ORIGIN + Vector3(0, 0.1, -8)
 				arena.hud.visible = false
-				RewardFx.level_up(arena, player.global_position)
 			"chest":   # step 58: chests bursting in common, rare, epic and legendary colours
 				player.global_position = FrontierCamp.ORIGIN + Vector3(0, 0.1, -4)
 				arena.hud.visible = false
 				for i in 4:
 					var c := Chest.new()
 					arena.add_child(c)
-					c.global_position = FrontierCamp.ORIGIN + Vector3(-4.5 + i * 3.0, 0, -9)
+					c.global_position = FrontierCamp.ORIGIN + Vector3(-4.5 + i * 3.0, 0, -6.8)
 					c.opened = true
 					c._lid.rotation.x = -1.9
-					var r: int = [0, 1, 2, 4][i]
-					c.burst(r, LootFactory.RARITY_COLORS[r])
 			"evoseq":   # step 58: the evolution sequence in the menu
-				arena.menu.play_evolution("Cindrel", "Pyrefang")
+				pass   # started at frame 52 so the shot catches it mid-way
 			"evolve":
 				p.level = 15
 				p.tech.values[Enums.WeaponType.SLASH] = 312.0
@@ -201,6 +198,18 @@ func _process(_delta: float) -> bool:
 		foe.apply_status(Enums.Status.RALLIED)
 		foe.apply_status(Enums.Status.HASTENED)
 		foe._update_buff_look()
+	if frames == 52 and view == "evoseq":
+		arena.menu.show()
+		arena.menu.play_evolution("Cindrel", "Pyrefang")
+	if frames == 54 and view == "levelup":   # fire late so the shot catches the effect in flight
+		RewardFx.level_up(arena, player.global_position)
+	if frames == 54 and view == "chest":
+		var n := 0
+		for c in arena.get_children():
+			if c is Chest:
+				var r: int = [0, 1, 2, 4][n]
+				c.burst(r, LootFactory.RARITY_COLORS[r])
+				n += 1
 	if frames == 54 and view == "hurt":
 		arena.player.hp = int(arena.player.max_hp * 0.2)
 	if frames == 40 and view == "weapons":

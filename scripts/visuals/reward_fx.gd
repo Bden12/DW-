@@ -64,7 +64,7 @@ static func column(parent: Node, at: Vector3, color: Color, height: float, radiu
 	mi.scale = Vector3(0.2, 0.2, 0.2)
 	var t := mi.create_tween().set_parallel(true)
 	t.tween_property(mi, "scale", Vector3(1, 1, 1), life * 0.25).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
-	t.tween_property(mat, "albedo_color:a", 0.55, life * 0.15)
+	t.tween_property(mat, "albedo_color:a", 0.42, life * 0.15)
 	t.chain().tween_property(mi, "scale", Vector3(0.25, 1.15, 0.25), life * 0.75).set_ease(Tween.EASE_IN)
 	t.parallel().tween_property(mat, "albedo_color:a", 0.0, life * 0.75).set_ease(Tween.EASE_IN)
 	t.chain().tween_callback(mi.queue_free)
