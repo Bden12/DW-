@@ -1,0 +1,490 @@
+class_name GateSiege
+extends Node3D
+## The Gate Siege (GDD 19, step 8, the core): the Rotbloom chokes the Drowned Spire's gate until
+## you hold the Wardheart (the gate's waystone) through every wave.
+##
+## Flow: touch the waystone (the Wardheart) → a build breather → waves. Each wave comes out of
+## the Rotbloom's maws (SpawnStyle "swarm", with its tell) and the rot-touched creatures walk their
+## lane to the Wardheart (Enemy.lane). One that gets there hits it and is gone (a leak). Clear
+## every wave and the Rotbloom withers: `won`; the scene saves FLAG and the gate opens. Lose the
+## Wardheart and it regrows: `lost`; touch the stone to try again at once.
+## Still to come: wards (step 9), the heart wave, rewards and replays (step 10). Sap is
+## collected and counted here but has nothing to buy yet.
+
+signal state_changed(state: State)
+signal wave_started(n: int, total: int)
+signal heart_leaked(amount: float)
+signal won
+signal lost
+signal enemy_spawned(e: Enemy)
+
+## The save flag (progress.quests_done) for Saltmere's siege: set on a win, and on every save that
+## predates the siege (SaveService.from_dict).
+const FLAG := &"siege_saltmere"
+enum State { DORMANT, BREATHER, WAVE, WON, LOST }
+
+const FIRST_BREATHER := 20.0
+const BREATHER := 12.0
+## Lanes pulse red this long before a wave comes out, so every route shows first.
+const PULSE := 3.0
+const HEART_MAX := 100.0
+const START_SAP := 40
+const POD_SAP := 15
+## Share of the Wardheart's HP a walker takes when it leaks, by role (GDD 19: 5-15%).
+const LEAK := {"swarm": 5.0, "skirmisher": 6.0, "emerger": 7.0, "ranged": 8.0, "caster": 8.0,
+	"support": 8.0, "brute": 12.0, "commander": 15.0}
+const SAP := {"swarm": 1, "skirmisher": 2, "emerger": 2, "ranged": 3, "caster": 3, "support": 3,
+	"brute": 5, "commander": 6}
+## Walkers are ground creatures of the region (flyers and rooted kinds come with the wards step).
+## Wave 1 uses one lane only: teach, then combine (hazard rule 4). Lane 0 is the west maw, 1 the
+## north-east one, 2 the south-east one.
+const WAVES := [
+	[{"lane": 0, "kind": "Gristlehop", "count": 4}],
+	[{"lane": 0, "kind": "Gristlehop", "count": 3}, {"lane": 1, "kind": "Gristlehop", "count": 3}],
+	[{"lane": 1, "kind": "Gristlehop", "count": 2}, {"lane": 1, "kind": "Rustcarapace", "count": 1},
+		{"lane": 2, "kind": "Gristlehop", "count": 4}],
+	[{"lane": 0, "kind": "Brinecrab Sentinel", "count": 1}, {"lane": 1, "kind": "Gristlehop", "count": 3},
+		{"lane": 2, "kind": "Gristlehop", "count": 3}],
+	[{"lane": 0, "kind": "Rustcarapace", "count": 1}, {"lane": 0, "kind": "Gristlehop", "count": 3},
+		{"lane": 1, "kind": "Brinecrab Sentinel", "count": 1}, {"lane": 1, "kind": "Gristlehop", "count": 2},
+		{"lane": 2, "kind": "Rustcarapace", "count": 1}, {"lane": 2, "kind": "Gristlehop", "count": 3}],
+]
+## Hard adds a wave (a heavier copy of the last) and walkers 20% faster (GDD 19).
+const HARD_SPEED := 1.2
+const ROT := Color(0.13, 0.19, 0.08)
+const LANE_RED := Color(1.0, 0.25, 0.15)
+
+var mode: Enums.Mode = Enums.Mode.NORMAL
+var zone_min := 1
+var zone_max := 6
+var rng := RandomNumberGenerator.new()
+var layout: TileLayout
+var heart := Vector3.ZERO
+var lanes: Array[SiegeLane] = []
+var maws: Array[Vector3] = []
+var plinths: Array[Vector3] = []
+var state: State = State.DORMANT
+var wave := 0
+var heart_hp := HEART_MAX
+var sap := 0
+var walkers: Array[Enemy] = []
+var leaks := 0
+## Seconds left in the breather (or until the wave comes out).
+var timer := 0.0
+var _launched_t := 0.0
+var _pods: Array[SapPod] = []
+var _lane_pods: Array[SapPod] = []
+var _lane_mats: Array[StandardMaterial3D] = []
+var _maw_nodes: Array[Node3D] = []
+var _decor: Array[Node] = []
+var _aura: MeshInstance3D
+var _flash := 0.0
+var _t := 0.0
+
+
+## Builds the lanes, maws, plinths and pods from the field's map: `M` maws, '1'-'4' lanes, `P`
+## plinths, `S` sap pods; the Wardheart stands at `heart_at`.
+func build(p_layout: TileLayout, heart_at: Vector3) -> void:
+	layout = p_layout
+	heart = heart_at
+	var mcells := layout.find("M")
+	for digit in "1234":
+		var cells := layout.find(digit)
+		if cells.is_empty():
+			continue
+		var maw := mcells[0]
+		var best := 99
+		for m in mcells:
+			for c in cells:
+				var d := maxi(absi(c.x - m.x), absi(c.y - m.y))
+				if d < best:
+					best = d
+					maw = m
+		lanes.append(SiegeLane.build(layout, digit, maw, heart))
+		maws.append(layout.center_v(maw))
+	for c in layout.find("P"):
+		plinths.append(layout.center_v(c))
+	_build_visuals()
+	for c in layout.find("S"):
+		_add_pod(layout.center_v(c), _pods)
+	_build_aura()
+
+
+func total_waves() -> int:
+	return WAVES.size() + (1 if mode >= Enums.Mode.HARD else 0)
+
+
+## The waves as authored: Hard adds one more, the last wave's lineup with an extra of each.
+func wave_entries(n: int) -> Array:
+	var i := clampi(n - 1, 0, WAVES.size() - 1)
+	var out: Array = []
+	for e in WAVES[i]:
+		var c: Dictionary = (e as Dictionary).duplicate()
+		if n > WAVES.size():
+			c.count += 1
+		out.append(c)
+	return out
+
+
+func is_won() -> bool:
+	return state == State.WON
+
+
+func active() -> bool:
+	return state == State.BREATHER or state == State.WAVE
+
+
+## The waystone's `before_attune`: true only once the siege is won. Touching it wakes the Rotbloom
+## (or starts again after a loss).
+func touch(p: PlayerController) -> bool:
+	if state == State.WON:
+		return true
+	if state == State.DORMANT or state == State.LOST:
+		start()
+	return false
+
+
+## What the waystone's prompt says while the siege stands in the way.
+func prompt_text() -> String:
+	match state:
+		State.DORMANT: return "wake the Wardheart"
+		State.LOST: return "wake the Wardheart again"
+	return ""
+
+
+func start() -> void:
+	_clear_walkers()
+	heart_hp = HEART_MAX
+	sap = START_SAP
+	wave = 0
+	leaks = 0
+	timer = FIRST_BREATHER
+	_set_state(State.BREATHER)
+
+
+## Marks it won already (a save that has FLAG): the rot is gone from the first frame.
+func apply_won() -> void:
+	_clear_walkers()
+	_set_state(State.WON)
+	for m in _maw_nodes:
+		m.visible = false
+	for n in _decor:
+		if n is Node3D and n.is_in_group("siege_lane"):
+			n.visible = false
+	for p in _pods:
+		if is_instance_valid(p):
+			p.queue_free()
+	_pods.clear()
+	if _aura:
+		_aura.visible = false
+
+
+func _set_state(s: State) -> void:
+	state = s
+	state_changed.emit(s)
+
+
+func _process(delta: float) -> void:
+	_t += delta
+	_flash = maxf(_flash - delta, 0.0)
+	_animate_lanes()
+	if _aura:
+		_aura.visible = active()
+		var m := _aura.material_override as StandardMaterial3D
+		m.emission_energy_multiplier = 0.8 + 0.3 * sin(_t * 2.0) + _flash * 4.0
+	match state:
+		State.BREATHER:
+			timer -= delta
+			if timer <= 0.0:
+				_launch(wave + 1)
+		State.WAVE:
+			_launched_t += delta
+			walkers = walkers.filter(func(e): return is_instance_valid(e) and not e.is_dead())
+			if _launched_t > 1.0 and walkers.is_empty() and not _emerging():
+				_wave_done()
+
+
+func _emerging() -> bool:
+	for s in get_tree().get_nodes_in_group("emerging"):
+		if s.room == &"siege":
+			return true
+	return false
+
+
+func _wave_done() -> void:
+	if wave >= total_waves():
+		_win()
+		return
+	timer = BREATHER
+	_set_state(State.BREATHER)
+	_grow_lane_pods()
+
+
+func _launch(n: int) -> void:
+	wave = n
+	_launched_t = 0.0
+	var lv := Difficulty.enemy_level(zone_min, zone_max, 1, mode)
+	for entry in wave_entries(n):
+		var lane_i: int = entry.lane
+		if lane_i >= lanes.size():
+			continue
+		var maker := _maker(entry.kind, lanes[lane_i], lv)
+		SpawnStyle.start(self, "swarm", maws[lane_i], maker, entry.count, &"siege")
+	for p in _lane_pods:
+		if is_instance_valid(p):
+			p.queue_free()
+	_lane_pods.clear()
+	_set_state(State.WAVE)
+	wave_started.emit(n, total_waves())
+
+
+func _maker(kind: String, lane: SiegeLane, lv: int) -> Callable:
+	return func(at: Vector3) -> Enemy:
+		var e := SliceContent.make_enemy(kind)
+		e.setup(kind, lv, Enums.Variant.NORMAL, rng.randi() | 1, mode, 0)
+		e.can_leash = false
+		e.lane = lane
+		e.lane_i = 1
+		e.lane_leak = _on_leak
+		if mode >= Enums.Mode.HARD:
+			e.move_speed *= HARD_SPEED
+		add_child(e)
+		e.global_position = Vector3(at.x, maxf(at.y, 0.1), at.z)
+		e.make_rot()
+		e.died.connect(_on_walker_died)
+		walkers.append(e)
+		enemy_spawned.emit(e)
+		return e
+
+
+func _on_walker_died(who: Combatant) -> void:
+	var e := who as Enemy
+	var n: int = SAP.get(Encounter.role(e.kind), 2)
+	Pickup.spawn(self, e.global_position, Pickup.Kind.SAP, n, {}, func(_p) -> bool:
+		add_sap(n)
+		return true, rng)
+
+
+func add_sap(n: int) -> void:
+	sap += n
+
+
+## A walker reached the Wardheart: it hits it and is gone.
+func _on_leak(e: Enemy) -> void:
+	if state != State.WAVE:
+		return
+	var amount: float = LEAK.get(Encounter.role(e.kind), 6.0)
+	heart_hp = maxf(heart_hp - amount, 0.0)
+	leaks += 1
+	_flash = 0.6
+	heart_leaked.emit(amount)
+	if heart_hp <= 0.0:
+		_lose()
+
+
+func _lose() -> void:
+	_clear_walkers()
+	if is_inside_tree():
+		for s in get_tree().get_nodes_in_group("emerging"):
+			if s.room == &"siege":
+				s.remove_from_group("emerging")
+				s.queue_free()
+	_set_state(State.LOST)
+	lost.emit()
+
+
+func _win() -> void:
+	_set_state(State.WON)
+	for p in _pods + _lane_pods:
+		if is_instance_valid(p):
+			p.queue_free()
+	_pods.clear()
+	_lane_pods.clear()
+	for m in _maw_nodes:
+		var tw := create_tween()
+		tw.tween_property(m, "scale", Vector3(1, 0.02, 1), 3.0)
+		tw.tween_callback(m.hide)
+	for n in _decor:
+		if n is Node3D and n.is_in_group("siege_lane"):
+			n.visible = false
+	won.emit()
+
+
+func _clear_walkers() -> void:
+	for e in walkers:
+		if is_instance_valid(e):
+			e.remove_from_group("enemies")
+			e.queue_free()
+	walkers.clear()
+
+
+# --- Visuals -----------------------------------------------------------------------------------
+
+func _build_visuals() -> void:
+	for l in lanes:
+		var mat := EnvMaterials.flat(Color(0.2, 0.08, 0.06), LANE_RED, 0.2)
+		mat = mat.duplicate()
+		_lane_mats.append(mat)
+		for i in range(1, l.points.size()):
+			var a := l.points[i - 1]
+			var b := l.points[i]
+			var seg := MeshInstance3D.new()
+			var bm := BoxMesh.new()
+			var len2 := Vector2(b.x - a.x, b.z - a.z).length()
+			bm.size = Vector3(0.9, 0.04, len2 + 0.4)
+			seg.mesh = bm
+			seg.material_override = mat
+			seg.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			seg.position = (a + b) * 0.5 + Vector3(0, 0.05, 0)
+			seg.rotation.y = atan2(b.x - a.x, b.z - a.z)
+			seg.add_to_group("siege_lane")
+			add_child(seg)
+			_decor.append(seg)
+	for at in maws:
+		_maw_nodes.append(_build_maw(at))
+	for at in plinths:
+		_build_plinth(at)
+
+
+## A Rotbloom maw: a fleshy pod with a glowing throat and writhing roots, low and wide.
+func _build_maw(at: Vector3) -> Node3D:
+	var root := Node3D.new()
+	root.position = at
+	var skin := EnvMaterials.flat(ROT, Color(0.2, 0.3, 0.05), 0.15, 0.7)
+	var body := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 1.7
+	sm.height = 2.2
+	body.mesh = sm
+	body.material_override = skin
+	body.position.y = 0.3
+	root.add_child(body)
+	var mouth := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 1.0
+	cm.bottom_radius = 1.0
+	cm.height = 0.1
+	mouth.mesh = cm
+	mouth.material_override = EnvMaterials.flat(Color(0.5, 0.12, 0.05), Color(1.0, 0.35, 0.1), 2.0)
+	mouth.position.y = 1.15
+	root.add_child(mouth)
+	for i in 5:
+		var a := TAU * i / 5.0 + 0.3
+		var root_m := MeshInstance3D.new()
+		var rm := CylinderMesh.new()
+		rm.top_radius = 0.1
+		rm.bottom_radius = 0.28
+		rm.height = 2.2
+		root_m.mesh = rm
+		root_m.material_override = skin
+		root_m.position = Vector3(cos(a), 0.4, sin(a)) * 1.9
+		root_m.rotation = Vector3(sin(a) * 1.1, 0, -cos(a) * 1.1)
+		root.add_child(root_m)
+	var light := OmniLight3D.new()
+	light.light_color = Color(1.0, 0.4, 0.2)
+	light.light_energy = 1.2
+	light.omni_range = 6.0
+	light.position.y = 1.8
+	root.add_child(light)
+	add_child(root)
+	return root
+
+
+## A ward plinth: a cracked stone circle with a blue rune (blue means friendly, art README §2).
+## Wards stand on them from step 9.
+func _build_plinth(at: Vector3) -> void:
+	var stone := EnvMaterials.flat(Color(0.4, 0.41, 0.44))
+	var disc := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 1.5
+	cm.bottom_radius = 1.6
+	cm.height = 0.3
+	disc.mesh = cm
+	disc.material_override = stone
+	disc.position = at + Vector3(0, 0.1, 0)
+	add_child(disc)
+	var rune := MeshInstance3D.new()
+	var tm := TorusMesh.new()
+	tm.inner_radius = 0.85
+	tm.outer_radius = 1.05
+	rune.mesh = tm
+	rune.material_override = EnvMaterials.flat(Color(0.3, 0.6, 1.0), Color(0.3, 0.65, 1.0), 1.6)
+	rune.position = at + Vector3(0, 0.27, 0)
+	add_child(rune)
+
+
+## A blue ring under the Wardheart while the siege is on; it flares white on a leak.
+func _build_aura() -> void:
+	_aura = MeshInstance3D.new()
+	var tm := TorusMesh.new()
+	tm.inner_radius = 2.6
+	tm.outer_radius = 3.0
+	_aura.mesh = tm
+	_aura.material_override = EnvMaterials.flat(Color(0.3, 0.65, 1.0), Color(0.4, 0.75, 1.0), 1.0).duplicate()
+	_aura.position = heart + Vector3(0, 0.15, 0)
+	_aura.visible = false
+	add_child(_aura)
+
+
+func _animate_lanes() -> void:
+	var up := 0.0
+	if state == State.BREATHER:
+		# Every route of the coming wave shows before anything moves (the last PULSE seconds
+		# pulse fast).
+		up = 1.0 if timer <= PULSE else 0.55
+	elif state == State.WAVE:
+		up = 0.45
+	var shown := up * (0.7 + 0.3 * sin(_t * (9.0 if state == State.BREATHER and timer <= PULSE else 3.0)))
+	for i in _lane_mats.size():
+		var use := state == State.WAVE or state == State.BREATHER
+		var in_next := false
+		for e in wave_entries(wave + 1 if state == State.BREATHER else wave):
+			if e.lane == i:
+				in_next = true
+		_lane_mats[i].emission_energy_multiplier = (shown * 2.2 if in_next and use else 0.15)
+
+
+func _add_pod(at: Vector3, into: Array[SapPod]) -> void:
+	var pod := SapPod.new()
+	pod.amount = POD_SAP
+	pod.position = at
+	pod.on_gather = func(n: int) -> void: add_sap(n)
+	add_child(pod)
+	into.append(pod)
+
+
+## One pod beside each lane, between waves (breaking them pays, GDD 19).
+func _grow_lane_pods() -> void:
+	for l in lanes:
+		var mid := l.point_at(l.length * 0.5)
+		_add_pod(mid + Vector3(2.8, 0, 0), _lane_pods)
+
+
+# --- HUD ---------------------------------------------------------------------------------------
+
+func heart_fraction() -> float:
+	return heart_hp / HEART_MAX
+
+
+## "WAVE 2 / 5", or the breather's count ("NEXT WAVE IN 9 S").
+func status_text() -> String:
+	match state:
+		State.BREATHER:
+			return "WAVE %d / %d  ·  STARTS IN %d S" % [wave + 1, total_waves(), ceili(maxf(timer, 0.0))]
+		State.WAVE:
+			return "WAVE %d / %d" % [wave, total_waves()]
+	return ""
+
+
+## What the next wave brings, by lane: "LANE 1: 4 Gristlehop  ·  LANE 2: ...".
+func next_wave_text() -> String:
+	var n := wave + 1 if state == State.BREATHER else wave + 1
+	if n > total_waves():
+		return ""
+	var by_lane := {}
+	for e in wave_entries(n):
+		by_lane[e.lane] = by_lane.get(e.lane, []) + ["%d %s" % [e.count, e.kind]]
+	var parts: Array[String] = []
+	for k in by_lane:
+		parts.append("LANE %d: %s" % [int(k) + 1, ", ".join(by_lane[k])])
+	return ("NEXT  ·  " if state == State.WAVE else "") + "  ·  ".join(parts)

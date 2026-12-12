@@ -457,6 +457,21 @@ func build_field() -> void:
 	field.waystone.is_attuned = func() -> bool: return progress.quests_done.has(SaltmereFlats.WAYSTONE_ID)
 	field.waystone.plaque = func() -> String: return Records.line(progress, DrownedSpire.ID)
 	field.waystone.refresh()
+	# The Gate Siege (GDD 19): a save that has won it (or that predates it) opens the gate.
+	if progress.quests_done.has(GateSiege.FLAG):
+		field.siege.apply_won()
+	hud.siege = field.siege
+	field.siege.won.connect(_on_siege_won)
+	field.siege.lost.connect(func():
+		hud.message("The Wardheart shatters and the Rotbloom regrows. Touch the stone to try again.", 8.0))
+	field.siege.wave_started.connect(func(n, total):
+		_stinger(&"boss_phase")
+		hud.message("Wave %d of %d: the Rotbloom's maws open." % [n, total], 5.0))
+	field.siege.state_changed.connect(func(s):
+		if s == GateSiege.State.BREATHER and field.siege.wave == 0:
+			hud.message("The Rotbloom wakes. Rot-touched creatures will march down the red lanes to the Wardheart. Keep it alive through every wave.", 9.0)))
+	field.siege.heart_leaked.connect(func(n):
+		hud.message("A walker reached the Wardheart! -%d%%" % roundi(n), 3.0))
 	field.waystone_attuned.connect(func(_s, _p):
 		autosave()
 		hud.message("The waystone wakes with a hum. The Realm Portal in camp can set you down here now.", 6.0))
@@ -515,6 +530,17 @@ func build_dungeon() -> void:
 # --- Going in and out: the dungeon is its own place --------------------------------------------
 
 ## Walking into the gate's door: asks first, and only "yes" takes you in.
+## The Rotbloom withers: the gate opens and the waystone attunes (saved).
+func _on_siege_won() -> void:
+	progress.quests_done[GateSiege.FLAG] = true
+	progress.quests_done[SaltmereFlats.WAYSTONE_ID] = true
+	if is_instance_valid(field) and field.waystone:
+		field.waystone.refresh()
+		_drop_currency(field.waystone.global_position + Vector3(0, 0.5, 2.0), 80, 0)
+	autosave()
+	hud.message("The Rotbloom withers. The gate is open, and the waystone wakes: the Realm Portal can set you down here now.", 9.0)
+
+
 func ask_enter_dungeon(p: PlayerController) -> void:
 	if menu.is_open() or p.is_dead():
 		return

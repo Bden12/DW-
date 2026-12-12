@@ -12,6 +12,11 @@ signal travel(stone: Waystone, player: PlayerController)
 var stone_id: StringName = &""
 var display_name := "Waystone"
 var is_attuned: Callable = func() -> bool: return false
+## The Gate Siege (GDD 19) stands between you and the stone: while this is valid it is asked
+## first, and the stone attunes only when it returns true. `prompt_override` may name the siege's
+## state ("" keeps the usual words).
+var before_attune := Callable()
+var prompt_override := Callable()
 var _glow: StandardMaterial3D
 ## Text for the record plate on the stone (the dungeon's best time and rank); empty hides it.
 var plaque: Callable = Callable()
@@ -66,11 +71,17 @@ func refresh() -> void:
 
 
 func prompt() -> String:
+	if not is_attuned.call() and prompt_override.is_valid():
+		var words := String(prompt_override.call())
+		if words != "":
+			return words
 	return "attune the waystone" if not is_attuned.call() else "travel back to camp"
 
 
 func interact(p: PlayerController) -> void:
 	if not is_attuned.call():
+		if before_attune.is_valid() and not before_attune.call(p):
+			return
 		p.progress.quests_done[stone_id] = true
 		refresh()
 		p.popup_text("Attuned", Color(0.5, 0.85, 1.0))

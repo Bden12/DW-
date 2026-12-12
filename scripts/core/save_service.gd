@@ -28,6 +28,7 @@ static func to_dict(p: PlayerProgress) -> Dictionary:
 	var eq := p.equipment
 	return {
 		"version": VERSION,
+		"siege_aware": 1,
 		"form": String(p.form_id),
 		"level": p.level,
 		"xp": p.xp,
@@ -132,6 +133,9 @@ static func from_dict(d: Dictionary) -> PlayerProgress:
 	p.gold = int(d.get("gold", 0))
 	for q in d.get("quests_done", []):
 		p.quests_done[StringName(q)] = true
+	# A save from before the Gate Siege (GDD 19) counts as won: its gates are already open.
+	if not d.has("siege_aware"):
+		p.quests_done[GateSiege.FLAG] = true
 	p.kills = _int_values(d.get("kills", {}))
 	p.items_held = _int_values(d.get("items_held", {}))
 	for f in d.get("locked_forms", []):

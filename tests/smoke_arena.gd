@@ -107,6 +107,11 @@ var field_events_done := false
 ## Emergences seen (GDD 17 D), as "<zone>:<style>".
 var emergence_seen := {}
 var trip_sprung := false
+var siege_seen := false
+var siege_won := false
+var siege_waves := 0
+var siege_leaks := 0
+var siege_lost := 0
 var dungeon_hazard_hits := 0
 var secrets_found := 0
 var trial_result := ""
@@ -476,6 +481,7 @@ func _field_phase(player: PlayerController) -> void:
 				ev_ok = ev_ok and ev.gifted
 		field_events_done = ev_ok
 		trip_sprung = f.trip_zones.size() == 1 and f.trip_zones[0].is_cleared()
+		print("siege: %d waves, %d leaks, %d lost tries" % [siege_waves, siege_leaks, siege_lost])
 		print("field emergences: %s, trip zone cleared %s" % [emergence_seen.keys(), trip_sprung])
 		print("field events: %s, seen %s" % [f.events.map(func(e): return [e.kind, e.fired, e.get("gifted", null)]), field_events_seen])
 		print("field: packs %d/%d down, chests %d, blooms %d (+%d shards), map %.2f" % [
@@ -512,6 +518,24 @@ func _field_phase(player: PlayerController) -> void:
 				if not b.harvested_already and _flat_dist(b.global_position, wp.at) < 4.0:
 					b.interact(player)
 		"waystone":
+			# The Gate Siege (step 8): wake the Wardheart and hold it, fighting what walks the
+			# lanes, until the Rotbloom withers and the stone attunes.
+			var sg: GateSiege = f.siege
+			if not sg.is_won():
+				siege_seen = true
+				siege_waves = maxi(siege_waves, sg.wave)
+				siege_leaks = maxi(siege_leaks, sg.leaks)
+				if sg.state == GateSiege.State.DORMANT or sg.state == GateSiege.State.LOST:
+					if sg.state == GateSiege.State.LOST:
+						siege_lost += 1
+					f.waystone.interact(player)
+					return
+				for e in sg.walkers:
+					if is_instance_valid(e) and not e.is_dead():
+						_fight(player, e)
+						return
+				return
+			siege_won = true
 			if not arena.progress.quests_done.has(SaltmereFlats.WAYSTONE_ID):
 				f.waystone.interact(player)
 		"event":
@@ -1598,7 +1622,8 @@ func _report() -> void:
 		"17 waves fought in the Spire (11 room waves + 4 in the 3 path ambushes + 2 trial waves)": waves_in_run - field_waves == 17,
 		"field: 6 waves (the pass, the rockslide's two, the burrow ambush's two, the trip zone)": field_waves == 6,
 		"field: all five events met (meteor, Elite pack, rockslide, burrow ambush, colour pack)": field_events_done,
-		"field: the trip zone sprang (Mirebulbs rose, a Gristlehop burrowed) and was cleared": trip_sprung
+		"field: the trip zone sprang (Mirebulbs rose, a Gristlehop burrowed) and was cleared": trip_sprung,
+		"siege: the Rotbloom woke, every wave came down its lanes and the Wardheart held (the gate opened)": siege_seen and siege_won and siege_waves >= 5
 			and emergence_seen.has("field:rise") and emergence_seen.has("field:burrow"),
 		"spire: enemies burrowed, rose, hatched and came out of a vent": ["burrow", "rise", "hatch", "swarm"].all(
 			func(st): return emergence_seen.has("dungeon:" + st)),

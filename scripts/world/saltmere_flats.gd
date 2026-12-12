@@ -25,12 +25,12 @@ const NAME := "Saltmere Flats"
 const WAYSTONE_ID := &"waystone_spire_gate"
 const MAP := [
 	"######################E######################",
-	"####################..,...###################",
-	"##################.r.,,...w..################",
-	"##################.,,,...r...################",
-	"##########.........,........T################",
-	"##########..,,,a,,,,..#######################",
-	"##########..z.........#######################",
+	"####################S.,..S###################",
+	"##################Sr.,,...w.222222222222M####",
+	"##################.,,,.P.r.33....P.......####",
+	"##########..M111111,1111111PT3.....P.....####",
+	"##########..,,,a,,,,..........3333333333M####",
+	"##########..z....P....#######################",
 	"##########..,..#################.......######",
 	"####ssssss.e,..#################....$..######",
 	"####s~~~~s..,T.#######vv########.......######",
@@ -106,6 +106,10 @@ const THEME := {
 var mire: Array[FloorHazard] = []
 ## The doorway between the gate's towers (the scene asks, then sends you into the Spire).
 var gate_door: DungeonDoor
+## The Gate Siege (GDD 19): lanes, maws, the Wardheart (the waystone) and the waves. The gate's
+## door stays shut until it is won.
+var siege: GateSiege
+const GATE_SHUT := "The Rotbloom smothers the gate. Wake the Wardheart at the waystone and hold it."
 
 
 func map_rows() -> Array:
@@ -164,6 +168,7 @@ func _populate() -> void:
 	waystone.travel.connect(func(s, p): waystone_travel.emit(s, p))
 	_gate()
 	_signpost()
+	_build_siege()
 
 
 ## The Spire's gate (GDD 21 §3 E1): the front of a drowned tower from the field kit, a tall pointed
@@ -208,6 +213,24 @@ func _gate() -> void:
 	gate_door.depth = 1.7
 	add_child(gate_door)
 	_keep.append(e)
+
+
+## The siege (step 8): built from the map's lane, maw, plinth and pod cells. The waystone is the
+## Wardheart: touching it wakes the Rotbloom until the siege is won, and the door is shut till then.
+func _build_siege() -> void:
+	siege = GateSiege.new()
+	siege.mode = mode
+	siege.zone_min = zone_min
+	siege.zone_max = zone_max
+	siege.rng.seed = rng.randi()
+	siege.build(layout, waystone.position)
+	add_child(siege)
+	siege.enemy_spawned.connect(func(e): enemy_spawned.emit(e))
+	waystone.before_attune = siege.touch
+	waystone.prompt_override = siege.prompt_text
+	gate_door.set_lock(GATE_SHUT)
+	siege.state_changed.connect(func(s):
+		gate_door.set_lock("" if s == GateSiege.State.WON else GATE_SHUT))
 
 
 func _brazier(at: Vector3) -> void:

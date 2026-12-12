@@ -7,7 +7,8 @@ extends CanvasLayer
 ##                 danger red, with a trailing "damage" chip), MP, XP; under it, what you're
 ##                 holding: weapon (rarity colour) and its tech toward the next grade, spell, relic
 ##   top right     the minimap, gold and shards, the dungeon timer
-##   top centre    the boss bar (only in a boss fight)
+##   top centre    the boss bar (only in a boss fight); the siege panel (wave, Wardheart bar in
+##                 blue with its percent, sap, what comes next) while the Gate Siege is on
 ##   bottom centre the four quick slots (the selected one lit), the use/talk prompt above them
 ##   bottom left   the message log, lines fading as they age
 ##   bottom right  "H Controls": every control in an overlay (kept off the screen otherwise)
@@ -18,6 +19,8 @@ var player: PlayerController
 var prompt_source: Callable
 ## The boss whose bar is shown at the top (mini-boss or boss), if any.
 var boss: Enemy
+## The Gate Siege in the field (GDD 19), shown while it is on.
+var siege: GateSiege
 ## Returns the run timer line ("" = hide).
 var timer_source: Callable
 var minimap: Minimap
@@ -58,6 +61,10 @@ var _boss_bar: Bar
 var _break_bar: Bar
 var _boss_state: Label
 var _center: Label
+var _siege_box: VBoxContainer
+var _siege_title: Label
+var _siege_bar: Bar
+var _siege_next: Label
 var _controls: PanelContainer
 var _help: HBoxContainer
 
@@ -149,6 +156,7 @@ func _ready() -> void:
 	_build_prompt()
 	_build_slots()
 	_build_boss()
+	_build_siege()
 	_center = UiStyle.label(self, "", 44, UiStyle.TEXT, UiStyle.font(0.5, 6), 10)
 	_center.position = Vector2(0, 250)
 	_center.size = Vector2(1600, 70)
@@ -339,6 +347,36 @@ func _build_boss() -> void:
 	_boss_box.visible = false
 
 
+func _build_siege() -> void:
+	_siege_box = VBoxContainer.new()
+	_siege_box.position = Vector2(540, 18)
+	_siege_box.size = Vector2(640, 70)
+	_siege_box.add_theme_constant_override("separation", 4)
+	_siege_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_siege_box)
+	_siege_title = UiStyle.label(_siege_box, "", 18, UiStyle.TEXT, UiStyle.font(0.45, 5), 6)
+	_siege_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	# The Wardheart's bar is blue (friendly, art README §2); its percent is written too.
+	_siege_bar = Bar.new()
+	_siege_bar.fill = Color(0.3, 0.65, 1.0)
+	_siege_bar.custom_minimum_size = Vector2(640, 14)
+	_siege_box.add_child(_siege_bar)
+	_siege_next = UiStyle.label(_siege_box, "", 13, UiStyle.AQUA, UiStyle.font(0.35, 4), 4)
+	_siege_next.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_siege_box.visible = false
+
+
+func _update_siege() -> void:
+	var on := is_instance_valid(siege) and siege.active()
+	_siege_box.visible = on
+	if not on:
+		return
+	_siege_bar.set_value(siege.heart_hp, GateSiege.HEART_MAX)
+	_siege_title.text = "%s   ·   WARDHEART %d%%   ·   SAP %d" % [
+		siege.status_text(), roundi(siege.heart_fraction() * 100.0), siege.sap]
+	_siege_next.text = siege.next_wave_text()
+
+
 func _build_controls() -> void:
 	_controls = PanelContainer.new()
 	_controls.add_theme_stylebox_override("panel", UiStyle.panel(Color(0.03, 0.045, 0.075, 0.94), Color(UiStyle.AQUA, 0.35), Color(0, 0, 0, 0), 10, 22))
@@ -431,6 +469,7 @@ func _process(delta: float) -> void:
 	_timer.text = tt
 	_timer_box.visible = tt != ""
 	_update_boss()
+	_update_siege()
 	if not is_instance_valid(player):
 		return
 	_update_vitals()

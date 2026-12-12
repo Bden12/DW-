@@ -139,6 +139,7 @@ func test_blooms_and_waystones() -> void:
 	# The gate's stone attunes on the first touch (the camp's portal can then set you down
 	# beside it) and carries you home after that.
 	f.waystone.is_attuned = func() -> bool: return pc.progress.quests_done.has(SaltmereFlats.WAYSTONE_ID)
+	f.siege.apply_won()   # the Gate Siege (step 8) stands in the way until it is won
 	var trips := []
 	f.waystone.travel.connect(func(_s, _p): trips.append("home"))
 	f.waystone.interact(pc)
@@ -187,6 +188,7 @@ func test_frontier_camp_is_a_closed_hub_with_a_realm_portal() -> void:
 func test_gate_door_asks_before_the_spire() -> void:
 	var f := _field()
 	var e := f.layout.center_v(f.layout.find("E")[0])
+	f.siege.apply_won()   # shut until the Gate Siege is won (step 8)
 	check(f.gate_door != null and f.gate_door.prompt() != "", "the gate has a door that asks")
 	check(f.gate_door.position.distance_to(e) < 1.0, "standing in the gate's cell")
 	check(f.gate_door.map_icon() == "door", "a door on the map")

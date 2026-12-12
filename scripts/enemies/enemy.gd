@@ -119,6 +119,21 @@ var _bulb_turn := 0               # the Mirebulb's bulb patterns by turns
 var _feinted := false             # a lone Stormwing on Hard feints only its first rear-up
 ## Tests stand in for the physics ray with this: (from, dir, length) -> {position, normal} or {}.
 var wall_probe: Callable
+
+# --- Lane walking (the Gate Siege, GDD 19) ---
+## A rot-touched walker follows its lane's points to the Wardheart; it fights only when you stand
+## in its way or hit it, and goes back to the lane once you are away. `lane_leak` is called with
+## the walker when it reaches the Wardheart (it hits it and is gone).
+var lane: SiegeLane
+var lane_i := 0
+var lane_leak := Callable()
+var rot_touched := false
+var _lane_engaged := false
+var _lane_hp := -1.0
+var _lane_calm := 0.0
+## Close enough in front of it to block its way (m); a fight that has drifted this far is dropped.
+const LANE_BLOCK := 2.4
+const LANE_DROP := 11.0
 ## Rolls that have ricocheted off a wall (the bot run reports it).
 static var ricochets := 0
 ## Step 38: the Siltmaw under the ground (a ripple: no hits reach it, it passes under you).
@@ -634,7 +649,9 @@ func _physics_process(delta: float) -> void:
 	_timer -= delta
 	match _state:
 		State.MOVE:
-			if role == "commander" and _command(dist):
+			if lane != null and _lane_step(to, dist, delta):
+				pass
+			elif role == "commander" and _command(dist):
 				pass
 			elif squad and role != "commander" and squad.order != "" and _follow_order(to, dist, delta):
 				pass
@@ -677,6 +694,81 @@ func _physics_process(delta: float) -> void:
 			if _timer <= 0.0:
 				_state = State.MOVE
 	move_and_slide()
+
+
+## One step of lane walking. True while it keeps to its lane (so nothing else moves it).
+func _lane_step(to: Vector3, dist: float, delta: float) -> bool:
+	if _lane_hp < 0.0:
+		_lane_hp = hp
+	if hp < _lane_hp - 0.001:
+		_lane_engaged = true
+		_lane_calm = 0.0
+	_lane_hp = hp
+	if not _lane_engaged and dist < LANE_BLOCK and to.dot(_lane_heading()) > 0.0:
+		_lane_engaged = true
+		_lane_calm = 0.0
+	if _lane_engaged:
+		_lane_calm += delta
+		if dist > LANE_DROP or (_lane_calm > 4.0 and dist > LANE_BLOCK * 2.0):
+			_lane_engaged = false
+			lane_i = lane.nearest_index(global_position)
+		else:
+			return false
+	var goal := lane.points[lane_i]
+	var d := goal - global_position
+	d.y = 0.0
+	var last := lane_i == lane.points.size() - 1
+	if d.length() < (3.0 if last else 1.4):
+		if last:
+			if lane_leak.is_valid():
+				lane_leak.call(self)
+			remove_from_group("enemies")
+			queue_free()
+		else:
+			lane_i += 1
+		return true
+	face(d, delta, _turn())
+	_move_dir(d.normalized(), 1.0)
+	return true
+
+
+func _lane_heading() -> Vector3:
+	var d := lane.points[mini(lane_i, lane.points.size() - 1)] - global_position
+	d.y = 0.0
+	return d.normalized()
+
+
+## The rot of the Rotbloom (GDD 19): a green-black crust over the creature and drifting spores.
+func make_rot() -> void:
+	rot_touched = true
+	var crust := StandardMaterial3D.new()
+	crust.albedo_color = Color(0.1, 0.17, 0.06, 0.55)
+	crust.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	crust.roughness = 1.0
+	for n in find_children("*", "MeshInstance3D", true, false):
+		(n as MeshInstance3D).material_overlay = crust
+	var spores := CPUParticles3D.new()
+	spores.amount = 10
+	spores.lifetime = 1.8
+	spores.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	spores.emission_sphere_radius = 0.5
+	spores.direction = Vector3.UP
+	spores.spread = 30.0
+	spores.initial_velocity_min = 0.2
+	spores.initial_velocity_max = 0.5
+	spores.gravity = Vector3(0, 0.1, 0)
+	spores.scale_amount_min = 0.05
+	spores.scale_amount_max = 0.09
+	var sm := SphereMesh.new()
+	sm.radius = 0.5
+	sm.height = 1.0
+	spores.mesh = sm
+	var sp := StandardMaterial3D.new()
+	sp.albedo_color = Color(0.38, 0.55, 0.18)
+	sp.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	spores.material_override = sp
+	spores.position.y = body_top * 0.6
+	add_child(spores)
 
 
 func _turn() -> float:

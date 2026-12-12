@@ -20,7 +20,13 @@ extends Interactable
 @export var title := ""
 @export var build_frame := true
 
+## While set, the way is shut (the Gate Siege, GDD 19): the doorway is smothered in rot and
+## using it only says this.
+var lock_text := ""
 var _armed := false
+var _veil: MeshInstance3D
+var _glow: OmniLight3D
+var _rot: MeshInstance3D
 
 
 func _ready() -> void:
@@ -45,18 +51,47 @@ func _build() -> void:
 	veil.material_override = EnvMaterials.void_portal(glow_color, width / height)
 	veil.position = back + Vector3(0, height * 0.5, 0.05)
 	add_child(veil)
+	_veil = veil
 	var light := OmniLight3D.new()
 	light.light_color = glow_color
 	light.light_energy = 1.4
 	light.omni_range = 6.0
 	light.position = back + Vector3(0, height * 0.6, 1.2)
 	add_child(light)
+	_glow = light
+	# The Rotbloom's growth over the opening, shown while the way is shut.
+	_rot = MeshInstance3D.new()
+	var rb := BoxMesh.new()
+	rb.size = Vector3(width + 0.4, height + 0.2, 0.9)
+	_rot.mesh = rb
+	_rot.material_override = EnvMaterials.flat(Color(0.12, 0.17, 0.08))
+	_rot.position = back + Vector3(0, height * 0.5, 0.5)
+	add_child(_rot)
+	set_lock(lock_text)
 	if title != "":
 		Interactable.label(self, title, Color(0.6, 0.85, 1.0), height + 1.6, 56).position.z = back.z
 
 
+## Shuts the way with a reason (or opens it again with "").
+func set_lock(text: String) -> void:
+	lock_text = text
+	if _veil:
+		_veil.visible = text == ""
+	if _glow:
+		_glow.visible = text == ""
+	if _rot:
+		_rot.visible = text != ""
+
+
+func interact(p: PlayerController) -> void:
+	if lock_text != "":
+		p.notify.emit(lock_text)
+		return
+	super.interact(p)
+
+
 func prompt() -> String:
-	return action_text
+	return action_text if lock_text == "" else "" 
 
 
 func map_icon() -> String:
