@@ -93,6 +93,7 @@ func _ready() -> void:
 	_build_camp()
 	add_child(camp)
 	_start_music()
+	_start_ambience()
 	player = PlayerController.new()
 	player.relics = SliceContent.relics()
 	player.setup(progress, SliceContent.form(progress.form_id))
@@ -152,6 +153,7 @@ func _hint_evolution() -> void:
 
 func _on_evolved(p: PlayerController, from_form: CreatureFormDef, to_form: CreatureFormDef) -> void:
 	hud.banner("%s evolved into %s!" % [from_form.display_name, to_form.display_name])
+	_stinger(&"evolution")
 	hud.message("You are %s now. Specialty: %s. Spells: %s." % [to_form.display_name,
 		Enums.WEAPON_TYPE_NAMES[to_form.specialty],
 		", ".join(to_form.spells.map(func(id): return SliceContent.spell(id).display_name))], 8.0)
@@ -187,6 +189,26 @@ func _start_music() -> void:
 	music = MusicPlayer.new()
 	add_child(music)
 	music.play(MusicPlayer.CAMP, 4.0)
+
+
+## The area beds and stingers (AmbiencePlayer). Headless runs keep the log but make no sound.
+var ambience: AmbiencePlayer
+
+
+func _start_ambience() -> void:
+	ambience = AmbiencePlayer.new()
+	ambience.audible = DisplayServer.get_name() != "headless"
+	ambience.listener = func(): return player.global_position if is_instance_valid(player) else Vector3.ZERO
+	ambience.water_probe = func(p: Vector3) -> float:
+		return 1.0 if is_instance_valid(field) and zone == "field" and field.surface_at(p) == "water" else 0.0
+	ambience.portal_at = FrontierCamp.PORTAL_AT
+	add_child(ambience)
+	ambience.set_area(&"camp")
+
+
+func _stinger(nm: StringName) -> void:
+	if ambience:
+		ambience.stinger(nm)
 
 
 # --- Camp ------------------------------------------------------------------------------------
@@ -557,6 +579,7 @@ func _on_room_sealed(r: AmbushRoom) -> void:
 		_:
 			hud.banner("Ambush!")
 			hud.message("The gates slam shut!", 3.0)
+	_stinger(&"ambush")
 	rig.frame_room(r.global_position, r.size)
 	get_tree().create_timer(2.0, false).timeout.connect(func(): hud.banner(""))
 
@@ -571,10 +594,12 @@ func _on_room_cleared(r: AmbushRoom) -> void:
 	if r.seals:
 		rig.clear_frame()
 		hud.message("Room cleared. The gates open.", 4.0)
+		_stinger(&"cleared")
 
 
 func _on_chest_opened(chest: Chest, _p: PlayerController) -> void:
 	hud.message("The chest creaks open.", 3.0)
+	_stinger(&"chest")
 	var in_field := is_instance_valid(field) and chest.get_parent() == field
 	var lvl := Difficulty.enemy_level(field.zone_min, field.zone_max, progress.level, mode) if in_field \
 		else Difficulty.enemy_level(DrownedSpire.ZONE_MIN, DrownedSpire.ZONE_MAX, progress.level, mode)
@@ -632,7 +657,9 @@ func _track_enemy(e: Enemy) -> void:
 	if e.boss_rank != "":
 		hud.boss = e
 		if e is SpireLeviathan:
-			e.phase_changed.connect(func(ph): hud.message(
+			e.phase_changed.connect(func(ph):
+				_stinger(&"boss_phase")
+				hud.message(
 				["", "", "The crown lights and the pylon wakes. When the storm comes, find the blue tiles!",
 					"The water rises along the walls. Keep to the middle!"][ph], 5.0))
 			e.crown_shattered.connect(func(): hud.message("The crown shatters! The storm loses its grip.", 5.0))
@@ -654,6 +681,7 @@ func _on_enemy_died(who: Combatant) -> void:
 		player.recompute_stats(true)
 		hud.message("Level up! Lv %d" % progress.level, 4.0)
 		player.popup_text("LEVEL UP", Color(0.5, 1.0, 0.5))
+		_stinger(&"level_up")
 	if e.variant >= Enums.Variant.ELITE:
 		progress.add_kill(&"elite" if e.variant == Enums.Variant.ELITE else &"super_elite")
 	var table := e.boss_rank if e.boss_rank != "" else VariantRoller.drop_key(e.variant)
@@ -820,6 +848,8 @@ func _update_zone(delta: float) -> void:
 	outdoor = move_toward(outdoor, 0.0 if z == "dungeon" else 1.0, delta * 0.8)
 	apply_look(outdoor)
 	Sfx.set_indoor(1.0 - outdoor)   # footsteps and hits ring off the Spire's stone
+	if ambience:
+		ambience.set_area(AmbiencePlayer.area_of(z))
 
 
 ## Blends the environment between the Spire's look (0) and outdoors (1).

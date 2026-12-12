@@ -474,6 +474,7 @@ func _options_page() -> Array:
 		{"text": "Master volume", "kind": "volume", "key": "master", "desc": "Everything you hear."},
 		{"text": "Music", "kind": "volume", "key": "music", "desc": "The title theme."},
 		{"text": "Effects", "kind": "volume", "key": "effects", "desc": "Hits, footsteps, spells and menu sounds."},
+		{"text": "Ambience", "kind": "volume", "key": "ambience", "desc": "Wind, machinery hum, drips and water in each area."},
 		{"text": "Display", "kind": "choice", "desc": "Play in a window or fill the screen.",
 			"get": func(): return "Fullscreen" if GameSettings.get_value("fullscreen") else "Windowed",
 			"step": func(_d): GameSettings.set_value("fullscreen", not GameSettings.get_value("fullscreen"))},

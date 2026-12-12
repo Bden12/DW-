@@ -1697,6 +1697,11 @@ func _report() -> void:
 				keep[k] = checks[k]
 		checks = keep
 	print("sounds played: ", Sfx.played)
+	var amb: AmbiencePlayer = arena.ambience
+	print("ambience: areas %s, stingers %s" % [amb.log.filter(func(l): return l.kind == "area").map(func(l): return String(l.area)),
+		AmbiencePlayer.played])
+	checks["the ambience followed camp, field and Spire"] = amb.log.filter(func(l): return l.kind == "area").map(
+		func(l): return l.area).slice(0, 3) == [&"camp", &"flats", &"spire"]
 	for k in checks:
 		print(("PASS " if checks[k] else "FAIL ") + k)
 		ok = ok and checks[k]

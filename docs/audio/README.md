@@ -313,6 +313,50 @@ partials) falling through a D-minor pentatonic, and low-passed wind that rises a
 loop. Every layer wraps around the loop point, so the 24 s loop is seamless. 16 kHz mono,
 rendered on a worker thread in about 1.5 s and faded in on the `Music` bus.
 
+## Ambience and stingers (step 53, GDD 21 §4 M1 and M3)
+Still no sample files: `AmbienceSynth` renders every loop, one-shot and stinger at 16 kHz mono in
+GDScript (like `TitleTheme`), on a worker thread when an area is first entered. Playback is
+`AmbiencePlayer` (a child of `TestArena`); it is skipped headless like the music, but keeps a
+`log` of its switches so tests and bots can read it.
+
+**Buses.** `Ambience` (new; beds and their one-shots, volume option "Ambience", default 0.8) and
+`Music` (stingers: they are musical rewards, so the Music option scales them). Both send to
+`Master`. `SFX` stays for hits, steps and menu sounds. Beds duck 4 dB for 1.5 s under a stinger.
+
+**Beds.** Each area has 3–4 seamless loops (each a different length, 9–14 s, so their seams drift
+apart and the sum repeats only after minutes) plus randomised one-shots (a 3–9 s random gap, a
+random variant of 3, a random spot 8–24 m round the listener, pitch ±6 %, volume ±2 dB).
+Loops wrap: filters run twice round and the second pass is kept, tones use whole cycles.
+
+| Area | Loops | One-shots |
+|---|---|---|
+| Frontier Camp (`camp`) | `hum`: machinery, 50 Hz and 100 Hz with a slow beat and a ripple of mid noise · `whine`: aether, two thin tones near 1.4 and 2.1 kHz swelling in and out · `vent`: low airy hiss, breathing · the **Realm Portal hum** (`portal`): a 3D loop at the portal, 110 Hz with a fifth and a shimmer, audible within 22 m | relay click, steam puff, far chime |
+| Saltmere Flats (`flats`) | `wind`: low gusting noise · `grass`: a high rustle that swells with the gusts · `shore`: distant surf, always faint · `river`: moving water, its volume follows how much water is within 12 m (sampled round the player with `surface_at`) | gull cry (two glides), wind whistle, reed clatter |
+| Drowned Spire (`spire`) | `hum`: deep, 38 Hz and 57 Hz, slowly drifting · `water`: distant running water through stone · `air`: dark, close air with a faint tone · `drips`: sparse drops with a ringing tail | drip (3 pitches), far splash, stone groan |
+
+**Switching.** `TestArena._update_zone` calls `AmbiencePlayer.set_area(...)` with `camp`, `flats`
+or `spire` from the zone; the same area is a no-op. The change cross-fades 2 s (old out, new in)
+with a minimum hold of 3 s so walking the Spire door does not thrash. Leaving to the title
+silences it (the player is freed with the scene).
+
+**Stingers** (D minor like the title theme, 1–4 s, played through `AmbiencePlayer.stinger`):
+| Name | When | Shape |
+|---|---|---|
+| `ambush` | a sealing room slams shut | low drum hit, minor second drone, falling pair |
+| `cleared` | the room's gates open | rising bell triad, soft fifth under |
+| `boss_phase` | a boss changes phase | heavy hit, dissonant swell up a tritone, cut |
+| `level_up` | levels gained | quick arpeggio Dmaj7 up an octave, bright tail |
+| `evolution` | evolved | long rising shimmer through three chords, bell crown |
+| `chest` | a chest opens | two-note sparkle, a fifth apart |
+Stingers never overlap themselves (0.4 s gap) and at most 2 play at once.
+
+**Checks.** `tests/unit/test_ambience.gd`: every loop wraps (first and last samples close, no
+click), has energy and no clipping, loops of one bed differ in length, one-shot variants differ,
+stingers fade out, area switching logs one fade with the hold kept, the buses exist and send to
+Master, the river level follows the water. **Not verifiable without ears:** how the beds sit
+against each other and the music, whether the gull and drip shots sound like what they name, the
+stinger tunes, the 4 dB duck.
+
 ## 4. Adding a sound
 1. Add its length to `SfxSynth.SOUNDS` and a recipe in `render()` built from the layer helpers
    (`_transient`, `_thump`, `_noise_band`, `_modal`, `_sweep_noise`, `_grains`, `_chirp`). Use

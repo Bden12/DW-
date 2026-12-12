@@ -9,6 +9,7 @@ const DEFAULTS := {
 	"master": 0.8,       # 0..1, the Master bus
 	"music": 0.7,        # 0..1, the Music bus (the title theme)
 	"effects": 1.0,      # 0..1, the SFX bus (hits, steps, menu sounds)
+	"ambience": 0.8,     # 0..1, the Ambience bus (area beds: wind, hum, drips)
 	"fullscreen": false,
 	"vsync": true,
 	"shake": 1.0,        # camera shake: 1 full, 0.5 reduced, 0 off
@@ -114,6 +115,8 @@ static func apply_key(key: String) -> void:
 			_set_bus(&"Music", values.music)
 		"effects":
 			_set_bus(Sfx.BUS, values.effects)
+		"ambience":
+			_set_bus(&"Ambience", values.ambience)
 		"shake":
 			CameraRig.shake_scale = values.shake
 		"camera":
@@ -156,3 +159,5 @@ static func apply_bus(name: StringName) -> void:
 			apply_key("music")
 		Sfx.BUS:
 			apply_key("effects")
+		&"Ambience":
+			apply_key("ambience")

@@ -25,6 +25,8 @@ Reworking existing sounds with the user's ears (research, forge, listening page,
 - Style target: the Zelda games' approach (natural textured foley, clean readable hits, musical
   rewards), never their actual sounds.
 
+Ambience beds and stingers (step 53) are `AmbienceSynth` / `AmbiencePlayer` (README "Ambience and stingers"): a new area adds a `BEDS` entry and a zone mapping in `AmbiencePlayer.AREAS`; a new stinger adds to `STINGERS` and a `_stinger(...)` call at its event in `TestArena`.
+
 Design and research: `docs/audio/README.md` (§4 Adding a sound). Code: `scripts/audio/sfx_synth.gd` (recipes) and `scripts/audio/sfx.gd` (playback).
 
 ## Adding a sound

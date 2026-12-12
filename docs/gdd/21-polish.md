@@ -241,6 +241,11 @@ All within `docs/perf` budgets (`benchmark` skill), the approved lighting, and t
 
 Extend `docs/audio/README.md` with the score's design before building (`sfx` skill).
 
+**Built (step 53): M1 and M3.** Ambience beds for the camp, Saltmere Flats and the Drowned Spire
+(3–4 synthesised loops each plus random one-shots, a river that follows nearby water, the Realm
+Portal hum) and the six stingers, on new `Ambience` and `Music` buses with an Ambience option;
+design in `docs/audio/README.md`. M2 (adaptive score) and M4 (camp theme) are still to do.
+
 ---
 
 ## 5. VFX

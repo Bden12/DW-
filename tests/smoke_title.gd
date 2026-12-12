@@ -87,7 +87,7 @@ func _process(delta: float) -> bool:
 			_key(KEY_DOWN)
 			_key(KEY_ENTER))
 		2: _at(0.6, func():
-			checks["Options opens"] = ui._heading.text == "OPTIONS" and _texts().size() == 10
+			checks["Options opens"] = ui._heading.text == "OPTIONS" and _texts().size() == 11
 			master_before = GameSettings.get_value("master")
 			_key(KEY_RIGHT))
 		3: _at(0.3, func():
