@@ -212,7 +212,7 @@ Sources: [creature vocal layering](https://violetrecording.com/how-to-design-a-c
 [monster roar design](https://www.teamjunkfish.com/post/audio-blog-01-monster-roar-sound-design),
 [bubbles in big splashes (NASA)](https://svs.gsfc.nasa.gov/20052),
 [glass shatter layers](https://pixflow.net/blog/?p=90147).
-Status: awaiting the user's verdicts on the listening page; not baked or wired yet.
+Verdicts: all seven "New is better" in round 1; baked into `assets/audio/sfx/` and listed in `BAKED`.
 
 ## 2. The sounds
 | Sound | When | Layers |
