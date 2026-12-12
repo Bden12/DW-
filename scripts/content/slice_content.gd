@@ -516,6 +516,10 @@ const ENEMIES := {
 	"Tidepot":      {"role": "ranged", "element": Enums.Element.WATER,
 		"stats": [90, 20, 24, 50, 40, 12, 35], "growth": [12, 1, 2.3, 2.6, 1.8, 0.8, 0.6],
 		"color": Color(0.6, 0.39, 0.27), "speed": 2.6, "radius": 0.45, "hit": 0.48, "height": 1.4, "reward": 1.5},
+	# The Leviathan's brood (GDD 18): a pup rises from an empty well at every 20% of its health.
+	"Spout Pup":    {"role": "ranged", "element": Enums.Element.WATER,
+		"stats": [70, 0, 26, 40, 30, 8, 30], "growth": [9, 0, 2.2, 2.0, 1.5, 0.5, 0.5],
+		"color": Color(0.16, 0.42, 0.42), "speed": 0.0, "radius": 0.55, "hit": 0.55, "height": 2.4, "reward": 0.4},
 }
 
 ## Mini-boss and boss of the Drowned Spire (GDD 08/09). "reward" stacks on the variant reward.
@@ -538,6 +542,7 @@ static func make_enemy(kind: String) -> Enemy:
 	match kind:
 		"Sluiceguard": return Sluiceguard.new()
 		"Spire Leviathan": return SpireLeviathan.new()
+		"Spout Pup": return SpoutPup.new()
 	return Enemy.new()
 
 

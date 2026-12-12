@@ -97,6 +97,20 @@ chamber and drinks its lightning through a crown of aether crystals.*
 | The storm (grid) | Storm+, every 18 s | 3.4 s: the 5×5 grid, safe tiles in blue | STR×4.0, Thunder |
 | Double lunge | Drowning | as Lunge, twice, the second from where the first ended | then a long strand |
 
+### Step 51: harder, with a brood
+- **Bigger zones:** breach circle 3.3 → 4.6 m, snap cone 4.5 m/70° → 6.5 m/90°, tide sweep
+  9 m/120° → 11.5 m/150°, volley circles 2.0 → 2.8 m (five from the Storm on, landing in a ripple),
+  chain lightning 1.8 → 2.6 m (four strikes in the Drowning), lunge line 3.0 → 4.4 m wide.
+  Rears and gaps are quicker (`ATTACK_GAP` 1.7/1.5/1.25; strings of 2/3/3).
+- **Geyser chase (Storm+):** seven vents burst one after another along a line that runs at you
+  and bends toward where you step to (STR×1.7).
+- **Tide cross (Drowning):** two long lines cross over the pylon, one through you, the second a
+  beat later; the four corners are safe (STR×2.3).
+- **The brood (`SpoutPup`):** every 20% of its health gone (80/60/40/20%) a Spout Pup rises from a
+  well the boss is not using and lobs two blasts at where you stand (red circle, 1.15 s, 2.4 m,
+  STR×1.15), every ~3.4 s, until killed. Never more than one per well; the boss avoids a held
+  well when it can, and the pups sink when it dies. Bot: Spire run takes 315% of max HP at the boss.
+
 Step 47 raised every blow but the storm ×1.3 (`SpireLeviathan.BLOWS`; GDD 09 Balance pass, step 47). `tools/boss_hits.gd` prints each as a share of the player's max HP.
 
 ### Phases

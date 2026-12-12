@@ -33,15 +33,15 @@ const LIFT_UP := 1.7           # how high the head rides over its ground point w
 const LIFT_DOWN := -5.0        # under the water
 const PHASE_HP := [1.0, 0.65, 0.3]
 const PHASE_NAMES := ["", "Tide", "Storm", "Drowning"]
-const ATTACK_GAP := [1.9, 1.7, 1.5]   # step 47: was 2.2 / 1.9 / 1.6
+const ATTACK_GAP := [1.7, 1.5, 1.25]   # step 47: was 2.2 / 1.9 / 1.6; step 51: quicker still
 const DIVE_TIME := [2.0, 1.7, 1.3]
-const STRING_LEN := [2, 3, 2]
-const BREACH_TELL := 0.9
-const BREACH_RADIUS := 3.3
-const REAR_TELL := 1.3
+const STRING_LEN := [2, 3, 3]
+const BREACH_TELL := 0.85
+const BREACH_RADIUS := 4.6     # step 51: was 3.3 (the zones were too easy to step out of)
+const REAR_TELL := 1.15
 const LUNGE_TIME := 0.35
 const LUNGE_MAX := 14.0
-const LUNGE_WIDTH := 3.0
+const LUNGE_WIDTH := 4.4
 const STRAND_TIME := [3.0, 3.0, 4.0]
 const RETREAT_TIME := 0.9
 const TOPPLE_TIME := 5.0
@@ -59,11 +59,22 @@ const MIRE_LIFE := 9.0
 const MAX_MIRES := 4
 const FLOOD_DEPTH := 3.0
 const HARD_GAP := 0.85
+## Step 51: a Spout Pup rises from an empty well each time the boss loses another 20% of its health.
+const PUP_STEP := 0.2
+const PUP_MAX := 4
+const SNAP_RADIUS := 6.5
+const SNAP_ANGLE := 90.0
+const SWEEP_RADIUS := 11.5
+const SWEEP_ANGLE := 150.0
+const VOLLEY_RADIUS := 2.8
+const BOLT_RADIUS := 2.6
+const CHASE_VENTS := 7
+const CHASE_RADIUS := 2.4
 ## Each blow's damage on STR (GDD 09 Balance pass, step 47: the regular blows ×1.3 so a skilled
 ## player takes about 140% of max HP at a person's pace; the storm is the arena check and stays).
 ## tools/boss_hits.gd prints them as a share of the player's max HP.
 const BLOWS := {"snap": 2.1, "breach": 1.55, "volley": 1.8, "bolt": 1.95, "sweep": 2.35, "lunge": 2.85,
-	"storm": 4.0}
+	"storm": 4.0, "chase": 1.7, "cross": 2.3}
 
 ## The pylon (the arena's centre).
 var obelisk := Vector3.ZERO
@@ -105,6 +116,8 @@ var _layer_saved := 1
 var _in_group := true
 var _roar_pending := false
 var _body: SerpentBody
+var pups: Array = []          # the living Spout Pups (one per well they hold)
+var _pups_spawned := 0
 
 
 func setup(p_kind: String, p_level: int, p_variant: Enums.Variant, seed_value: int = 0,
@@ -281,6 +294,7 @@ func _physics_process(delta: float) -> void:
 	if not is_instance_valid(target):
 		return
 	_check_phase()
+	_check_pups()
 	_lightning_cd -= delta
 	_stage_t -= delta
 	match stage:
@@ -391,8 +405,11 @@ func _go_down() -> void:
 	var wells := well_centers(obelisk)
 	var order := range(4)
 	order.erase(well)
+	var free := order.filter(func(w): return _well_free(w))
+	if not free.is_empty():
+		order = free
 	order.sort_custom(func(a, b): return wells[a].distance_to(target.global_position) < wells[b].distance_to(target.global_position))
-	well = order[0] if rng.randf() < 0.65 else order[1 + rng.randi() % 2]
+	well = order[0] if (rng.randf() < 0.65 or order.size() < 2) else order[1 + rng.randi() % (order.size() - 1)]
 	get_tree().create_timer(0.5, false).timeout.connect(func():
 		if is_inside_tree() and not is_dead() and stage == Stage.SUBMERGED:
 			_go_under())
@@ -455,6 +472,10 @@ func _next_move() -> void:
 		moves = ["volley"]
 	if phase >= 2 and not crown_broken:
 		moves.append("bolts")
+	if phase >= 2:
+		moves.append("chase")
+	if phase >= 3:
+		moves.append("cross")
 	var move: String = moves[_move_index % moves.size()]
 	_move_index += 1
 	match move:
@@ -462,6 +483,8 @@ func _next_move() -> void:
 		"sweep": _tide_sweep()
 		"volley": _brine_volley()
 		"bolts": _chain_lightning()
+		"chase": _geyser_chase()
+		"cross": _tide_cross()
 
 
 func _check_phase() -> void:
@@ -483,6 +506,39 @@ func _check_phase() -> void:
 		_roar_pending = true   # it roars when it next comes up
 	if phase == 2:
 		_lightning_cd = 3.0
+
+
+## Whether no pup holds well `w`.
+func _well_free(w: int) -> bool:
+	pups = pups.filter(func(p): return is_instance_valid(p) and not p.is_dead())
+	for p in pups:
+		if p.well_index == w:
+			return false
+	return true
+
+
+## Every 20% of its health gone, a Spout Pup rises from a well the boss is not using.
+func _check_pups() -> void:
+	while _pups_spawned < PUP_MAX and hp <= max_hp * (1.0 - PUP_STEP * (_pups_spawned + 1)):
+		var open: Array = []
+		for w in 4:
+			if w != well and _well_free(w):
+				open.append(w)
+		if open.is_empty():
+			return   # every well is taken: the next pup comes when one is freed
+		var w: int = open[rng.randi() % open.size()]
+		var pup := SliceContent.make_enemy("Spout Pup") as SpoutPup
+		pup.setup("Spout Pup", level, Enums.Variant.NORMAL, rng.randi() | 1, mode)
+		pup.dmg_mult *= dmg_mult
+		pup.windup_mult = 1.0 if mode == Enums.Mode.NORMAL else 0.85
+		get_parent().add_child(pup)
+		pup.rise_at(well_centers(obelisk)[w], w)
+		pups.append(pup)
+		_pups_spawned += 1
+		popup_text("A spout rises!", Color(0.6, 0.9, 1.0))
+		Sfx.play("lev_breach", pup.global_position, 0.0, 1.3)
+		_splash(pup.global_position, 1.0)
+		summoned.emit(pup)
 
 
 func _roar() -> void:
@@ -536,7 +592,7 @@ func _snap() -> void:
 	animate("lev_snap", 0.7 / EnemyMoves.CONTACT["lev_snap"])
 	var dir := target.global_position - global_position
 	var apex := global_position
-	var t := AttackTelegraph.cone(get_parent(), apex, dir, 4.5, 70.0, 0.7)
+	var t := AttackTelegraph.cone(get_parent(), apex, dir, SNAP_RADIUS, SNAP_ANGLE, 0.7)
 	var aim = _aim()
 	t.landed.connect(func(a, r):
 		if not is_inside_tree() or is_dead():
@@ -544,10 +600,10 @@ func _snap() -> void:
 		Sfx.play("hit_crush", a, -2.0, 0.8)
 		var bite := func(pc): return DamageCalc.physical(0.0, stats.strength * dmg_mult * BLOWS.snap, 0.0, 1.0,
 			pc.stats.defense, pc.stats.get_res(Enums.Element.WATER))
-		var hit := _players_where(func(p): return AttackTelegraph.point_in_cone(p.global_position, a, dir, r, 70.0, p.telegraph_margin()))
+		var hit := _players_where(func(p): return AttackTelegraph.point_in_cone(p.global_position, a, dir, r, SNAP_ANGLE, p.telegraph_margin()))
 		for pc in hit:
 			_deal(pc, bite.call(pc), true)
-		if aim != null and not hit.has(target) and AttackTelegraph.point_in_cone(aim, a, dir, r, 70.0, 0.0):
+		if aim != null and not hit.has(target) and AttackTelegraph.point_in_cone(aim, a, dir, r, SNAP_ANGLE, 0.0):
 			_report_miss(bite.call(target), false, true))
 
 
@@ -556,43 +612,119 @@ func _tide_sweep() -> void:
 	animate("lev_sweep", 1.2 / EnemyMoves.CONTACT["lev_sweep"])
 	var apex: Vector3 = well_centers(obelisk)[well]
 	var dir := target.global_position - apex
-	var t := AttackTelegraph.cone(get_parent(), apex, dir, 9.0, 120.0, 1.2)
+	var t := AttackTelegraph.cone(get_parent(), apex, dir, SWEEP_RADIUS, SWEEP_ANGLE, 1.1)
 	var aim = _aim()
 	t.landed.connect(func(a, r):
 		Sfx.play("whoosh_heavy", global_position, 2.0, 0.6)
 		_hit_players(
-			func(q, m): return AttackTelegraph.point_in_cone(q, a, dir, r, 120.0, m),
+			func(q, m): return AttackTelegraph.point_in_cone(q, a, dir, r, SWEEP_ANGLE, m),
 			_physical(BLOWS.sweep, Enums.Element.WATER), aim))
 
 
-## Three gobs of brine lobbed at you and either side; each leaves a mire puddle.
+## Gobs of brine lobbed at you and either side (five from the Storm on, landing in a ripple from
+## the middle out); each leaves a mire puddle.
 func _brine_volley() -> void:
 	animate("lev_spit", 1.1 / EnemyMoves.CONTACT["lev_spit"])
 	Sfx.play("water_jet", global_position, 0.0, 0.7)
 	var aim := target.global_position
 	var aim_at = _aim()
 	var side := (aim - global_position).cross(Vector3.UP).normalized()
-	for off in [0.0, 3.2, -3.2]:
+	var offs: Array = [0.0, 3.6, -3.6]
+	if phase >= 2:
+		offs.append_array([7.2, -7.2])
+	var i := 0
+	for off in offs:
 		var at: Vector3 = _clamp_in_arena(aim + side * off, 2.0)
-		var t := AttackTelegraph.circle(get_parent(), at, 2.0, 1.1)
-		t.landed.connect(func(c, r):
+		var delay := 0.28 * (i / 2 if phase >= 2 else 0)
+		i += 1
+		get_tree().create_timer(delay, false).timeout.connect(func():
 			if not is_inside_tree() or is_dead():
 				return
-			Sfx.play("flask_smash", c, -2.0, 0.6)
-			_splash(c, 0.7)
-			_hit_players(func(q, m): return AttackTelegraph.point_in_circle(q, c, r, m),
-				_physical(BLOWS.volley, Enums.Element.WATER), aim_at)
-			_mire(c))
+			var t := AttackTelegraph.circle(get_parent(), at, VOLLEY_RADIUS, 1.0)
+			t.landed.connect(func(c, r):
+				if not is_inside_tree() or is_dead():
+					return
+				Sfx.play("flask_smash", c, -2.0, 0.6)
+				_splash(c, 0.7)
+				_hit_players(func(q, m): return AttackTelegraph.point_in_circle(q, c, r, m),
+					_physical(BLOWS.volley, Enums.Element.WATER), aim_at)
+				_mire(c)))
+
+
+## Geyser chase (Storm+): vents burst one after another along a line that runs at you and
+## then bends toward where you step to, so standing still or running straight both fail.
+func _geyser_chase() -> void:
+	animate("lev_spit", 1.1 / EnemyMoves.CONTACT["lev_spit"])
+	Sfx.play("water_jet", global_position, 2.0, 0.55)
+	var from: Vector3 = well_centers(obelisk)[well]
+	var dir: Vector3 = target.global_position - from
+	dir.y = 0.0
+	dir = dir.normalized()
+	var aim_at = _aim()
+	var st := {"pos": from, "dir": dir}   # lambdas copy locals: the chase's state lives in this
+	var step: float = clampf((target.global_position - from).length() / float(CHASE_VENTS - 2), 2.4, 4.0)
+	for i in CHASE_VENTS:
+		# From the 4th vent it turns toward the player's current position.
+		get_tree().create_timer(0.26 * i, false).timeout.connect(func():
+			if not is_inside_tree() or is_dead() or not is_instance_valid(target):
+				return
+			if i >= 3:
+				var want: Vector3 = target.global_position - st.pos
+				want.y = 0.0
+				if want.length() > 0.1:
+					st.dir = (st.dir as Vector3).slerp(want.normalized(), 0.55).normalized()
+			st.pos = _clamp_in_arena(st.pos + st.dir * step, 1.2)
+			var at: Vector3 = st.pos
+			var t := AttackTelegraph.circle(get_parent(), at, CHASE_RADIUS, 0.85)
+			t.landed.connect(func(c, r):
+				if not is_inside_tree() or is_dead():
+					return
+				Sfx.play("water_jet", c, -2.0, 0.9)
+				_splash(c, 0.9)
+				_hit_players(func(q, m): return AttackTelegraph.point_in_circle(q, c, r, m),
+					_physical(BLOWS.chase, Enums.Element.WATER), aim_at)))
+
+
+## Tide cross (Drowning): two long lines cross over the pylon, one through you; the four
+## corners between the arms are safe. The second arm lands a beat after the first.
+func _tide_cross() -> void:
+	animate("lev_call", 1.6)
+	Sfx.play("burrow_rumble", obelisk, 4.0, 0.6)
+	var a := target.global_position - obelisk
+	a.y = 0.0
+	if a.length() < 0.5:
+		a = Vector3.RIGHT
+	a = a.normalized()
+	var aim_at = _aim()
+	var half := ARENA_HALF * 1.45
+	var width := 4.2
+	var k := 0
+	for dir in [a, a.cross(Vector3.UP).normalized()]:
+		var d: Vector3 = dir
+		var delay := 0.35 * k
+		k += 1
+		get_tree().create_timer(delay, false).timeout.connect(func():
+			if not is_inside_tree() or is_dead():
+				return
+			var start := obelisk - d * half
+			var t := AttackTelegraph.line(get_parent(), start, d, half * 2.0, width, 1.4)
+			t.landed.connect(func(s, l):
+				if not is_inside_tree() or is_dead():
+					return
+				Sfx.play("lev_crash", obelisk, 0.0, 0.8)
+				get_tree().call_group("camera_rig", "add_trauma", 0.3)
+				_hit_players(func(q, m): return AttackTelegraph.point_in_line(q, s, d, l, width, m),
+					_physical(BLOWS.cross, Enums.Element.WATER), aim_at)))
 
 
 ## Three strikes from the crown, one after another where you stand.
 func _chain_lightning() -> void:
 	animate("lev_call", 1.4)
-	for i in 3:
-		get_tree().create_timer(0.45 * i, false).timeout.connect(func():
+	for i in (4 if phase >= 3 else 3):
+		get_tree().create_timer(0.4 * i, false).timeout.connect(func():
 			if not is_inside_tree() or is_dead() or not is_instance_valid(target) or crown_broken:
 				return
-			var t := AttackTelegraph.circle(get_parent(), target.global_position, 1.8, 1.0)
+			var t := AttackTelegraph.circle(get_parent(), target.global_position, BOLT_RADIUS, 0.95)
 			var aim = _aim()
 			t.landed.connect(func(c, r):
 				if not is_inside_tree() or is_dead():
@@ -787,6 +919,10 @@ func head_lift() -> float:
 
 
 func _on_died() -> void:
+	for p in pups:
+		if is_instance_valid(p):
+			p.dismiss()
+	pups.clear()
 	for m in _mires:
 		if is_instance_valid(m[0]):
 			m[0].queue_free()
