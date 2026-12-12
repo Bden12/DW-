@@ -16,7 +16,7 @@ and `DrownedSpire.*` (ZONE_MIN/MAX, ID, NAME, ENTRANCE_Z) and `SaltmereFlats.*` 
 hard-wired in about 20 places (loot level, chest level, records, portal, banners, `_on_portal_used`,
 boss clear). `tests/smoke_arena.gd` also calls `travel_to_region(player, SaltmereFlats.ID)` and
 checks the Spire only. `REGIONS` lists regions but only `SaltmereFlats` exists behind it.
-**So step 0 of region 2 is a refactor, not content:** do it first (step 3, below, "portal entry"),
+**So step 0 of region 2 is a refactor, not content:** do it first (step 4, "portal entry"),
 alone, with Saltmere behaving exactly as before:
 1. Give each region a description object (id, name, field class, dungeon class, zone band, gate
    waystone id, field `TOP_Z`, dungeon `ENTRANCE_Z`, boss/dungeon id) and put it in `REGIONS`
@@ -33,18 +33,20 @@ Make that read the current/best record of any dungeon.
 ## The 8 steps
 | # | Session | Do | Skill | Checks |
 |---|---|---|---|---|
-| 1 | Enemy kinds | the region's 9 or so kinds (GDD 17 "Region 2" table: a commander, a brute, skirmishers, an emerger, a flyer, a caster, a swarm, a mimic, plus returning kinds with the new affinity): profile, moves, model, sounds, one kind per session if big | `enemy-kind`, `creature-model`, `creature-animation`, `sfx` | unit tests, `hitbox_audit` 0, `anim_sheet` |
-| 2 | Hazard set | pick the theme's set from GDD 14 (swamp: spore trap built, add toxic pools, roots); shared `GroundFx`; gallery | CLAUDE.md hazard rules, GDD 14 checklist | `render.sh hazard_gallery` |
-| 3 | Field + portal entry | the field (`field-area`), then the portal entry (below). First do the TestArena refactor above if not yet done | `field-area` | `check.sh --smoke` |
-| 4 | Dungeon | text map, rooms and ambushes, hazards, dressing theme, 2-4 secrets, minimap, bot route | `dungeon` | `check.sh --spire` then `--full` |
-| 5 | Boss | GDD 18: tell, attack, opening, break gauge, breakable part, three phases changing the arena, hazards combined; its own mini-boss | `enemy-kind` (boss), GDD 18 | `boss_hits.gd`, `--spire` |
-| 6 | Balance | cross-region band and numbers | `balance-pass` | table, 3 (boss: 6) runs, then `--full` |
-| 7 | Docs | GDD 09 region section, 13 backlog row, 14, 17 "as built", art README, CLAUDE.md, skills' anchors, screenshots | `verify-and-ship` | unit tests |
+| 1 | Enemy kinds | the region's 9 or so kinds (GDD 17 "Region 2" table): profile, moves, model, sounds; split across sessions if big | `enemy-kind`, `creature-model`, `creature-animation`, `sfx` | unit tests, `hitbox_audit` 0, `anim_sheet` |
+| 2 | Hazard set | the theme's set from GDD 14 (swamp: spore trap built; add toxic pools, roots); shared `GroundFx`; gallery | GDD 14 checklist | `render.sh hazard_gallery` |
+| 3 | Field | the field area from a text map, its gate and waystone | `field-area` | `check.sh --smoke` |
+| 4 | Portal entry | the TestArena refactor above (if not done), then the region's `REGIONS` entry, unlock and arrival | this skill | unit tests, `--full` |
+| 5 | Dungeon | text map, rooms and ambushes, hazards, dressing, 2-4 secrets, minimap, bot route | `dungeon` | `--spire`, then `--full` |
+| 6 | Boss | GDD 18 loop, break gauge, breakable part, three phases changing the arena, hazards combined; the mini-boss | `enemy-kind`, GDD 18 | `boss_hits.gd`, `--spire` |
+| 7 | Balance | the region's numbers and level band | `balance-pass` | table, 3 runs (boss: 6), then `--full` |
+| 8 | Docs | GDD 09 section, 13 backlog row, 14, 17 "as built", art README, CLAUDE.md, skill anchors, screenshots | `verify-and-ship` | unit tests |
 
-(Step numbers 1-7 plus the TestArena refactor make the 8 sessions: refactor, then 1 to 7. The
-refactor can share a session with step 3 only if it fits; otherwise it is its own.)
+The portal entry (4) can't start before the field (3) exists, but the refactor in it does not
+depend on the field: when region 2 is first, do the refactor ahead of step 3 so the field is built
+against the per-region hooks.
 
-## Portal entry details (step 3)
+## Portal entry details (step 4)
 - Add the region's entry to `TestArena.REGIONS`: `{id, name, gate_stone, gate_name, desc}` (the menu
   in `GameMenus._realm_page` lists two lines per region: "by the portal home" and "by <gate_name>
   once its waystone is attuned"; text only needs `name`, `desc`, `gate_name`).
