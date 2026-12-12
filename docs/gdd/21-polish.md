@@ -245,7 +245,24 @@ All within `docs/perf` budgets (`benchmark` skill), the approved lighting, and t
   shrines get blind arches and a pillar pair. Pieces hug the wall faces or stand a metre and a half
   off them, keep clear of `avoid`, and are batched (one MultiMesh per piece). No collision anywhere.
 
-@@IMGS@@
+- **Counts** (llvmpipe, same machine, room themes off vs on): dungeon 1,637 -> 1,672 draw calls and
+  322k -> 330k triangles (+2.2% / +2.4%), boss arena 1,296 -> 1,332 and 296k -> 303k (+2.7% / +2.4%).
+  Timings on llvmpipe are noise (single runs); counts are far under the 2,500 / 1.4M budget.
+- **Check:** `tools/sh/render.sh screenshot out.png <hall|vault|shrine>` (add `_before` for the same
+  view without the kit's pieces).
+- **Rough:** the vault's trim panels and arches are mostly on walls facing away from the steep camera,
+  so they read best from the south side; the pieces are plain shapes (no chips or wear yet). E4 and E5
+  are not started.
+
+Hall (flooded): before / after
+![Hall before](../screenshots/s56-hall_before.png)
+![Hall after](../screenshots/s56-hall.png)
+Shrine: before / after
+![Shrine before](../screenshots/s56-shrine_before.png)
+![Shrine after](../screenshots/s56-shrine.png)
+Vault: before / after
+![Vault before](../screenshots/s56-vault_before.png)
+![Vault after](../screenshots/s56-vault.png)
 
 ---
 
