@@ -59,3 +59,25 @@ func test_bad_entries_and_fixed_movement() -> void:
 
 func test_camera_stick_has_a_dead_zone() -> void:
 	eq(PlayerInput.look_axis(0), 0.0, "no pad, no turn")
+
+
+func test_xbox_and_playstation_profiles() -> void:
+	_fresh()
+	PlayerInput.apply_profile("xbox")
+	eq(PlayerInput.profile, "xbox", "xbox profile applied")
+	check(PlayerInput.describe("block", "pad").contains("LB") and PlayerInput.describe("block", "pad").contains("L2"), "xbox guards with LB/LT")
+	check(PlayerInput.describe("attack", "pad").contains("R2"), "xbox strikes with RT too")
+	eq(PlayerInput.describe("left", "pad"), "Left stick left", "movement stays the stick")
+	# A custom change survives a save and load, and so does the profile.
+	PlayerInput.rebind("disk", "pad", PlayerInput.button_spec(JOY_BUTTON_RIGHT_SHOULDER))
+	check(PlayerInput.save_to(), "saved")
+	PlayerInput.load_from(FILE)
+	eq(PlayerInput.profile, "xbox", "profile kept")
+	eq(PlayerInput.short_name("disk", "pad"), "RB", "custom button kept")
+	PlayerInput.reset()
+	eq(PlayerInput.short_name("disk", "pad"), "B", "reset returns the xbox default")
+	PlayerInput.apply_profile("playstation")
+	check(PlayerInput.describe("block", "pad").contains("RB"), "playstation guards with R1/R2")
+	check(PlayerInput.describe("map", "pad").contains("Touchpad"), "touchpad opens the map on PlayStation")
+	PlayerInput.apply_profile("playstation")
+	PlayerInput.save_to()

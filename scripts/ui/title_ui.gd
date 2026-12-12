@@ -504,6 +504,14 @@ func _controls_page() -> Array:
 			"action": func(): open.call("bind_key", "KEYBOARD AND MOUSE", "key", false)},
 		{"text": "Keyboard: camera, disks, move", "desc": "Camera turns, disk slots 1-4 and the four movement keys.",
 			"action": func(): open.call("bind_key2", "KEYBOARD: MORE", "key", true)},
+		{"text": "Gamepad layout", "kind": "choice",
+			"desc": "PlayStation or Xbox button layout. Picking one replaces your gamepad buttons; rebind any of them afterwards.",
+			"get": func(): return PlayerInput.PROFILE_NAMES[PlayerInput.profile],
+			"step": func(d):
+				var i := PlayerInput.PAD_PROFILES.find(PlayerInput.profile)
+				PlayerInput.apply_profile(PlayerInput.PAD_PROFILES[posmod(i + (1 if d >= 0 else -1), PlayerInput.PAD_PROFILES.size())])
+				PlayerInput.save_to()
+				Sfx.ui("ui_confirm", -4.0)},
 		{"text": "Gamepad: actions", "desc": "Choose an action, then press the button (or pull a trigger, or push the right stick) for it. PlayStation and Xbox pads both work. The left stick moves; the right stick turns the camera.",
 			"action": func(): open.call("bind_pad", "GAMEPAD", "pad", false)},
 		{"text": "Gamepad: camera and disks", "desc": "Camera snap turns and disk slots 1-4 (free by default).",

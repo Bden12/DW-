@@ -7,6 +7,10 @@ class_name PlayerInput
 ## below follow the PlayStation layout (Square attack, Triangle spell, Circle disk, Cross use,
 ## R1/R2 block, L1 swap spell, L2 next weapon, right stick turns the camera); the player rebinds
 ## them on the Options > Controls pages, and the changes are kept in user://controls.cfg.
+##
+## Gamepad layouts: `PAD_PROFILES` holds a PlayStation and an Xbox profile (see `pad_layout`). Picking
+## one on Options > Controls > Gamepad layout writes its buttons into `bindings`; every button can then
+## still be rebound. A first run with no saved file picks the profile that matches the connected pad.
 
 const ACTIONS := ["left", "right", "up", "down", "attack", "spell", "spell_swap", "disk", "interact",
 	"cam_left", "cam_right", "weapon_next", "relic_next", "menu", "disk_next", "disk1", "disk2", "disk3", "disk4", "map", "block", "jump"]
@@ -24,6 +28,8 @@ const PAD_FIXED := ["left", "right", "up", "down"]
 ## The actions on each kind's second page.
 const EXTRA_ACTIONS := ["cam_left", "cam_right", "disk1", "disk2", "disk3", "disk4", "left", "right", "up", "down"]
 const KINDS := ["key", "pad"]
+const PAD_PROFILES := ["playstation", "xbox"]
+const PROFILE_NAMES := {"playstation": "PlayStation (DualSense)", "xbox": "Xbox"}
 const STICK_DEADZONE := 0.25
 const BUTTON_NAMES := {0: "A", 1: "B", 2: "X", 3: "Y", 4: "Select", 5: "Guide", 6: "Start", 7: "L3", 8: "R3",
 	9: "LB", 10: "RB", 11: "D-pad up", 12: "D-pad down", 13: "D-pad left", 14: "D-pad right", 15: "Mute", 20: "Touchpad"}
@@ -35,6 +41,8 @@ const AXIS_NAMES := {"0:-1": "Left stick left", "0:1": "Left stick right", "1:-1
 static var path := "user://controls.cfg"
 static var bindings: Dictionary = {}
 static var _loaded := false
+## The gamepad layout last applied (kept in the cfg): "playstation" or "xbox".
+static var profile := "playstation"
 
 
 static func action(player_id: int, name: String) -> StringName:
@@ -68,35 +76,92 @@ static func axis_spec(axis: int, dir: int) -> String:
 	return "a:%d:%d" % [axis, dir]
 
 
-## The default bindings (a fresh copy each call).
-static func defaults() -> Dictionary:
-	var k := key_spec
+## The gamepad buttons of a profile (action -> specs). Movement is the left stick in both.
+## PlayStation: Square attack, Triangle spell, Circle disk, Cross use; R1/R2 block, L1 swap spell,
+## L2 next weapon (Diablo / Dark Souls style: shoulders for defence, triggers for the heavy actions).
+## Xbox: X attack (and RT), Y spell, B disk, A use; LB/LT block, RB swap spell, D-pad left next weapon
+## (Kingdoms of Amalur / Elden Ring style: left trigger guards, right trigger strikes).
+static func pad_layout(name: String) -> Dictionary:
 	var b := button_spec
 	var a := axis_spec
-	return {
-		"left": {"key": [k.call(KEY_A), k.call(KEY_LEFT)], "pad": [a.call(JOY_AXIS_LEFT_X, -1)]},
-		"right": {"key": [k.call(KEY_D), k.call(KEY_RIGHT)], "pad": [a.call(JOY_AXIS_LEFT_X, 1)]},
-		"up": {"key": [k.call(KEY_W), k.call(KEY_UP)], "pad": [a.call(JOY_AXIS_LEFT_Y, -1)]},
-		"down": {"key": [k.call(KEY_S), k.call(KEY_DOWN)], "pad": [a.call(JOY_AXIS_LEFT_Y, 1)]},
-		"attack": {"key": [k.call(KEY_J), mouse_spec(MOUSE_BUTTON_LEFT)], "pad": [b.call(JOY_BUTTON_X)]},
-		"block": {"key": [k.call(KEY_SHIFT), mouse_spec(MOUSE_BUTTON_RIGHT)], "pad": [b.call(JOY_BUTTON_RIGHT_SHOULDER), a.call(JOY_AXIS_TRIGGER_RIGHT, 1)]},
-		"jump": {"key": [k.call(KEY_SPACE)], "pad": [b.call(JOY_BUTTON_LEFT_STICK)]},
-		"spell": {"key": [k.call(KEY_K)], "pad": [b.call(JOY_BUTTON_Y)]},
-		"spell_swap": {"key": [k.call(KEY_U)], "pad": [b.call(JOY_BUTTON_LEFT_SHOULDER), b.call(JOY_BUTTON_DPAD_RIGHT)]},
-		"disk": {"key": [k.call(KEY_L)], "pad": [b.call(JOY_BUTTON_B)]},
-		"disk_next": {"key": [], "pad": [b.call(JOY_BUTTON_DPAD_DOWN)]},
-		"interact": {"key": [k.call(KEY_F)], "pad": [b.call(JOY_BUTTON_A)]},
-		"weapon_next": {"key": [k.call(KEY_TAB)], "pad": [a.call(JOY_AXIS_TRIGGER_LEFT, 1), b.call(JOY_BUTTON_DPAD_LEFT)]},
-		"relic_next": {"key": [k.call(KEY_G)], "pad": [b.call(JOY_BUTTON_DPAD_UP)]},
-		"map": {"key": [k.call(KEY_M)], "pad": [b.call(JOY_BUTTON_BACK)]},
-		"menu": {"key": [k.call(KEY_I)], "pad": [b.call(JOY_BUTTON_START)]},
-		"cam_left": {"key": [k.call(KEY_Q)], "pad": []},
-		"cam_right": {"key": [k.call(KEY_E)], "pad": []},
-		"disk1": {"key": [k.call(KEY_1)], "pad": []},
-		"disk2": {"key": [k.call(KEY_2)], "pad": []},
-		"disk3": {"key": [k.call(KEY_3)], "pad": []},
-		"disk4": {"key": [k.call(KEY_4)], "pad": []},
+	var move := {"left": [a.call(JOY_AXIS_LEFT_X, -1)], "right": [a.call(JOY_AXIS_LEFT_X, 1)],
+		"up": [a.call(JOY_AXIS_LEFT_Y, -1)], "down": [a.call(JOY_AXIS_LEFT_Y, 1)]}
+	var out: Dictionary
+	if name == "xbox":
+		out = {
+			"attack": [b.call(JOY_BUTTON_X), a.call(JOY_AXIS_TRIGGER_RIGHT, 1)],
+			"block": [b.call(JOY_BUTTON_LEFT_SHOULDER), a.call(JOY_AXIS_TRIGGER_LEFT, 1)],
+			"jump": [b.call(JOY_BUTTON_LEFT_STICK)],
+			"spell": [b.call(JOY_BUTTON_Y)],
+			"spell_swap": [b.call(JOY_BUTTON_RIGHT_SHOULDER), b.call(JOY_BUTTON_DPAD_RIGHT)],
+			"disk": [b.call(JOY_BUTTON_B)],
+			"disk_next": [b.call(JOY_BUTTON_DPAD_DOWN)],
+			"interact": [b.call(JOY_BUTTON_A)],
+			"weapon_next": [b.call(JOY_BUTTON_DPAD_LEFT)],
+			"relic_next": [b.call(JOY_BUTTON_DPAD_UP)],
+			"map": [b.call(JOY_BUTTON_BACK)],
+			"menu": [b.call(JOY_BUTTON_START)],
+		}
+	else:
+		out = {
+			"attack": [b.call(JOY_BUTTON_X)],
+			"block": [b.call(JOY_BUTTON_RIGHT_SHOULDER), a.call(JOY_AXIS_TRIGGER_RIGHT, 1)],
+			"jump": [b.call(JOY_BUTTON_LEFT_STICK)],
+			"spell": [b.call(JOY_BUTTON_Y)],
+			"spell_swap": [b.call(JOY_BUTTON_LEFT_SHOULDER), b.call(JOY_BUTTON_DPAD_RIGHT)],
+			"disk": [b.call(JOY_BUTTON_B)],
+			"disk_next": [b.call(JOY_BUTTON_DPAD_DOWN)],
+			"interact": [b.call(JOY_BUTTON_A)],
+			"weapon_next": [a.call(JOY_AXIS_TRIGGER_LEFT, 1), b.call(JOY_BUTTON_DPAD_LEFT)],
+			"relic_next": [b.call(JOY_BUTTON_DPAD_UP)],
+			"map": [b.call(JOY_BUTTON_BACK), b.call(JOY_BUTTON_TOUCHPAD)],
+			"menu": [b.call(JOY_BUTTON_START)],
+		}
+	for act in ["cam_left", "cam_right", "disk1", "disk2", "disk3", "disk4"]:
+		out[act] = []
+	out.merge(move)
+	return out
+
+
+## The profile that suits the pad plugged in (PlayStation when none is).
+static func detect_profile() -> String:
+	var pads := Input.get_connected_joypads()
+	if pads.is_empty() or is_playstation(pads[0]):
+		return "playstation"
+	return "xbox"
+
+
+## The default bindings for a gamepad profile (a fresh copy each call).
+static func defaults(pad_profile: String = "playstation") -> Dictionary:
+	var k := key_spec
+	var keys := {
+		"left": [k.call(KEY_A), k.call(KEY_LEFT)], "right": [k.call(KEY_D), k.call(KEY_RIGHT)],
+		"up": [k.call(KEY_W), k.call(KEY_UP)], "down": [k.call(KEY_S), k.call(KEY_DOWN)],
+		"attack": [k.call(KEY_J), mouse_spec(MOUSE_BUTTON_LEFT)],
+		"block": [k.call(KEY_SHIFT), mouse_spec(MOUSE_BUTTON_RIGHT)],
+		"jump": [k.call(KEY_SPACE)], "spell": [k.call(KEY_K)], "spell_swap": [k.call(KEY_U)],
+		"disk": [k.call(KEY_L)], "disk_next": [], "interact": [k.call(KEY_F)],
+		"weapon_next": [k.call(KEY_TAB)], "relic_next": [k.call(KEY_G)], "map": [k.call(KEY_M)],
+		"menu": [k.call(KEY_I)], "cam_left": [k.call(KEY_Q)], "cam_right": [k.call(KEY_E)],
+		"disk1": [k.call(KEY_1)], "disk2": [k.call(KEY_2)], "disk3": [k.call(KEY_3)], "disk4": [k.call(KEY_4)],
 	}
+	var pads := pad_layout(pad_profile)
+	var out := {}
+	for act in ACTIONS:
+		out[act] = {"key": keys[act], "pad": pads[act]}
+	return out
+
+
+## Writes a profile's gamepad buttons over the current ones (keyboard bindings are untouched).
+static func apply_profile(name: String) -> void:
+	_load_once()
+	if not name in PAD_PROFILES:
+		return
+	profile = name
+	var pads := pad_layout(name)
+	for act in ACTIONS:
+		bindings[act]["pad"] = pads[act]
+	rebuild()
 
 
 ## The input event a spec stands for, or null if it isn't one.
@@ -185,7 +250,7 @@ static func rebind(act: String, kind: String, spec: String) -> void:
 
 
 static func reset() -> void:
-	bindings = defaults()
+	bindings = defaults(profile)
 	_loaded = true
 	rebuild()
 
@@ -199,10 +264,17 @@ static func rebuild() -> void:
 
 static func load_from(file: String) -> void:
 	_loaded = true
-	bindings = defaults()
+	profile = "playstation"
+	bindings = defaults(profile)
 	var cfg := ConfigFile.new()
 	if cfg.load(file) != OK:
+		# First run: start from the layout that matches the pad in hand.
+		profile = detect_profile()
+		bindings = defaults(profile)
 		return
+	var saved: Variant = cfg.get_value("meta", "pad_profile", "playstation")
+	profile = saved if saved is String and saved in PAD_PROFILES else "playstation"
+	bindings = defaults(profile)
 	for act in ACTIONS:
 		for kind in KINDS:
 			if not cfg.has_section_key(kind, act):
@@ -215,12 +287,13 @@ static func load_from(file: String) -> void:
 						ok.append(s)
 				bindings[act][kind] = ok
 	for act in PAD_FIXED:
-		bindings[act]["pad"] = defaults()[act]["pad"]
+		bindings[act]["pad"] = defaults(profile)[act]["pad"]
 
 
 static func save_to(file: String = "") -> bool:
 	_load_once()
 	var cfg := ConfigFile.new()
+	cfg.set_value("meta", "pad_profile", profile)
 	for act in ACTIONS:
 		for kind in KINDS:
 			cfg.set_value(kind, act, bindings[act][kind])

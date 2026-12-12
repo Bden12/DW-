@@ -87,7 +87,7 @@ Elites roll 1 trait and Super Elites roll 2: Shielded, Volatile, Hasted, Vampiri
 | Full map | M | Select / Create |
 | Reload the last save | R | n/a |
 
-Every binding can be changed: **Options > Controls** on the title screen (keyboard, mouse and gamepad; a button already in use swaps). Choices are kept in `user://controls.cfg`. PlayStation pads show Cross / Circle / Square / Triangle in menus and prompts.
+Every binding can be changed: **Options > Controls** on the title screen (keyboard, mouse and gamepad; a button already in use swaps). Choices are kept in `user://controls.cfg`. PlayStation pads show Cross / Circle / Square / Triangle in menus and prompts. **Options > Controls > Gamepad layout** switches between a PlayStation layout (R1/R2 guard, L1 swap spell) and an Xbox layout (LB/LT guard, RT strike, RB swap spell); a first run picks the one that matches your pad, and every button can still be rebound.
 | Dev: spawn a random enemy as Normal / Rare / Elite / Super Elite | F1 / F2 / F3 / F4 | n/a |
 
 ## Tests
