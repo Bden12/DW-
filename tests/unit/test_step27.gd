@@ -217,7 +217,7 @@ func test_every_grade_up_to_omega() -> void:
 	var trims := {}
 	for gi in Enums.GRADE_NAMES.size():
 		var w := ModelLibrary.weapon_shape(SliceContent.weapon("Warhammer", gi))
-		var trim: StandardMaterial3D = (w.get_child(1) as MeshInstance3D).material_override
+		var trim := ModelLibrary.weapon_slot_material(w, "dark") as StandardMaterial3D
 		check(not trims.has(trim.albedo_color), "%s trim is its own" % Enums.GRADE_NAMES[gi])
 		trims[trim.albedo_color] = true
 		eq(trim.emission_enabled, gi == Enums.Grade.OMEGA, "%s trim glow" % Enums.GRADE_NAMES[gi])
