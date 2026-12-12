@@ -99,7 +99,7 @@ take them in its order: what the player meets first and most often, divided by c
 Onboarding (GDD 21 §6, O1–O3) is step 12, with the story frame.
 
 ### Phase 2: the Gate Siege, [GDD 19](gdd/19-gate-siege.md) (3 steps)
-8. **Siege core** at the Spire's gate: lanes in Saltmere's map, lane walkers, the Wardheart, sap,
+8. **Siege core (built)** at the Spire's gate: lanes in Saltmere's map, lane walkers, the Wardheart, sap,
    waves, HUD, save flag. The Spire's door stays shut until it's won (existing saves count as won).
 9. **Wards:** six wards, three tiers, the tier-3 forks; models and sounds.
 10. **Heart wave, rewards, replays:** the Rotbloom heart (GDD 18), rot caches, sapstones and chip

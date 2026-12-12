@@ -1,4 +1,15 @@
-# 19 · Gate Siege: winning the dungeon's door (design, not built)
+# 19 · Gate Siege: winning the dungeon's door (step 8 built: the core; wards, heart wave and rewards still design)
+
+**Built in step 8 (`GateSiege`, `SiegeLane`, `SapPod`, `Enemy.lane`):**
+- Saltmere's map carries `M` maws, lane digits `1`-`3`, `P` plinths and `S` sap pods; the waystone is the
+  Wardheart (100 HP, leaks take 5-15% by role). Touching it starts a 20 s breather, then 5 waves (6 on Hard,
+  +20% walker speed); the lanes pulse red first, wave 1 uses one lane.
+- Walkers (Gristlehop, Rustcarapace, Brinecrab Sentinel, with a rot crust and spores) walk their lane and fight
+  only when hit or blocked; reaching the Wardheart is a leak. Kills drop sap (counted, nothing to buy until step 9).
+- The Spire's `DungeonDoor` is shut (`set_lock`) until the siege is won; the win saves `siege_saltmere` and
+  attunes the waystone. Saves written before step 8 count as won (`siege_aware` key).
+- HUD panel (wave, Wardheart bar in blue with percent, sap, next wave by lane). Maws and plinths are primitives.
+- Not yet: wards, the heart wave, rot caches, sapstones, replays, map icons, siege sounds and models.
 
 Every dungeon's gate is choked by a **Rotbloom**, a growth of corrupted aether. The first time you reach a
 gate, you have to burn the Rotbloom out before the door will open. The Rotbloom fights back:
