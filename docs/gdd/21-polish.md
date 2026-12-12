@@ -232,6 +232,21 @@ All within `docs/perf` budgets (`benchmark` skill), the approved lighting, and t
 ![Gate after](../screenshots/s55-gate-after.png)
 ![Approach after](../screenshots/s55-approach-after.png)
 
+### Built (step 56: E3)
+- **Kit** (`tools/blender/build_spire_kit.py` -> `art/spire/*.glb`, `.blend` sources in `art/spire/src`,
+  loaded by `SpireKit`, which swaps each material slot for the dungeon's own): a wall section with
+  trim (244 triangles), a broken variant (320), a pillar (196), a blind arch with an aether line
+  (332), rubble (108), a chain (200) and kelp (30). The build fails over budget;
+  `tests/unit/test_spire_kit.gd` holds the same caps.
+- **Room themes** (`DrownedSpire.DRESSING.room_themes` / `signatures`, placed by
+  `DungeonDressing._signatures` on its own random stream, so the old props did not move): the
+  flooded halls (A, B, C) get pillar pairs, kelp curtains and broken wall sections; the vaults
+  (chest room, treasure dead end) get trimmed wall panels, hanging chains and rubble heaps; the
+  shrines get blind arches and a pillar pair. Pieces hug the wall faces or stand a metre and a half
+  off them, keep clear of `avoid`, and are batched (one MultiMesh per piece). No collision anywhere.
+
+@@IMGS@@
+
 ---
 
 ## 4. Music and ambience

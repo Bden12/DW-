@@ -128,6 +128,14 @@ const DRESSING := {
 	## Rooms kept clear of props (the boss arena's floor is its lightning grid).
 	"bare_rooms": "L",
 	"weed_share": 0.2, "sconce_share": 0.1, "rubble_share": 0.1, "ruin_share": 0.09,
+	## GDD 21 E3: room themes and their signature props (piece, how many), from the wall kit.
+	## The flooded halls are the ambush rooms; the chest room and the treasure dead end are vaults.
+	"room_themes": {"A": "hall", "B": "hall", "C": "hall", "c": "vault", "d": "vault", "r": "shrine", "q": "shrine"},
+	"signatures": {
+		"hall": [["pillar", 2], ["kelp", 3], ["wall_broken", 2]],
+		"vault": [["wall_trim", 4], ["chain", 2], ["rubble", 2]],
+		"shrine": [["arch", 3], ["pillar", 1]],
+	},
 }
 
 var mode: Enums.Mode = Enums.Mode.NORMAL

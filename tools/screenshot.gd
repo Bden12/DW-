@@ -13,7 +13,8 @@ extends SceneTree
 ## (step 40) wakes the Tidepot among the chest room's urns and catches it rearing for a jet.
 ##   xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/screenshot.gd -- out.png [ambush|sluice|boss|storm|stranded|wall|hidden|map|maze|shock|poison|secret|sparks|trial|fog|urns]
 
-const ROOM_INDEX := {"ambush": 1, "sluice": 2, "boss": 4, "storm": 4, "stranded": 4, "wall": 0, "hidden": 6, "map": 0, "maze": 0, "shock": 0, "poison": 0, "secret": 0, "sparks": 0, "trial": 0, "fog": 0, "urns": 0}
+const ROOM_INDEX := {"ambush": 1, "sluice": 2, "boss": 4, "storm": 4, "stranded": 4, "wall": 0, "hidden": 6, "map": 0, "maze": 0, "shock": 0, "poison": 0, "secret": 0, "sparks": 0, "trial": 0, "fog": 0, "urns": 0,
+	"hall": 0, "hall_before": 0, "vault": 0, "vault_before": 0, "shrine": 0, "shrine_before": 0}
 
 var arena: Node
 var frames := 0
@@ -92,6 +93,45 @@ func _process(delta: float) -> bool:
 			print("saved ", out_path)
 			return true
 		return false
+	if shot.begins_with("hall") or shot.begins_with("vault") or shot.begins_with("shrine"):
+		# GDD 21 E3: a room theme from the game camera, with ("hall") or without ("hall_before")
+		# the wall kit's pieces; the rooms sit still so nothing seals or spawns.
+		var d: DrownedSpire = arena.dungeon
+		var ch: String = {"hall": "A", "vault": "c", "shrine": "r"}[shot.split("_")[0]]
+		if frames == 1:
+			for r in d.rooms:
+				r.set_physics_process(false)
+		if frames == 3:
+			# Stand a few metres inside from the kit piece with the most neighbours (kit pieces
+			# are in the "kit_*" batches, hidden for the "before" shot after the pick).
+			var c := d.layout.room_center(ch)
+			var pts: Array[Vector3] = []
+			for n in d.dressing.get_children():
+				if n is MultiMeshInstance3D and n.name.begins_with("kit_"):
+					for i in n.multimesh.instance_count:
+						var o: Vector3 = n.multimesh.get_instance_transform(i).origin
+						if absf(o.x - c.x) < 14.0 and absf(o.z - c.z) < 14.0:
+							pts.append(o)
+			var best := c
+			var best_n := -1
+			for a in pts:
+				var k := pts.filter(func(b): return a.distance_to(b) < 9.0).size()
+				if k > best_n:
+					best_n = k
+					best = a
+			var inward := (c - best)
+			inward.y = 0
+			player.global_position = best + inward.normalized() * 3.2 + Vector3(0, 0.1, 0)
+			player.rotation.y = atan2(-inward.x, -inward.z) + PI
+			if shot.ends_with("_before"):
+				for n in d.dressing.get_children():
+					if n.name.begins_with("kit_"):
+						n.visible = false
+		if frames > 40:
+			root.get_viewport().get_texture().get_image().save_png(out_path)
+			print("saved ", out_path)
+			return true
+		return time > 60.0
 	if shot == "urns":
 		var d: DrownedSpire = arena.dungeon
 		if frames == 3:

@@ -8,6 +8,9 @@ extends Node3D
 ##             puddles along the walls, a soft light overhead
 ##   paths   - weed hanging over the walls, crystal sconces (some lit), loose rubble
 ##   outside - ruin stubs and rocks standing in the water around the spire
+##   themes  - (GDD 21 E3) each room theme (theme.room_themes: flooded hall, chest room, shrine)
+##             gets two or three signature props from the Blender wall kit (SpireKit), picked by
+##             theme.signatures; they use their own random stream so the rest stays as it was
 ## It's purely visual: no collision anywhere, so it can't change pathing, spawns or fights. Props
 ## keep clear of `avoid` points (hazards, chests, shrines, levers, gates) so nothing important is
 ## hidden. Repeated pieces are batched into MultiMeshes. Seeded, so a dungeon always looks the same.
@@ -48,6 +51,7 @@ func _dress() -> void:
 	_room_props()
 	_corridors()
 	_outside()
+	_signatures()
 	_flush()
 
 
@@ -151,7 +155,8 @@ func _flush() -> void:
 		var inst := MultiMeshInstance3D.new()
 		inst.name = key
 		inst.multimesh = mm
-		inst.material_override = b.mat
+		if b.mat != null:   # kit pieces carry their own materials, surface by surface
+			inst.material_override = b.mat
 		add_child(inst)
 
 
@@ -409,3 +414,82 @@ func _outside() -> void:
 				_box("ruins_rocks", stone, at + Vector3(0, s * 0.2 - 0.5, 0), Vector3(s, s * 0.8, s * 1.1), rng.randf_range(0, TAU),
 					Vector3(rng.randf_range(-0.3, 0.3), 0, rng.randf_range(-0.3, 0.3)))
 			_count("ruin")
+
+
+# --- Room themes (GDD 21 E3) -----------------------------------------------------------------------
+
+## Signature props per room theme, from the wall kit. Every piece hugs a wall (or stands a metre
+## off it), keeps clear of objectives and hazards (`avoid`), and is batched like the rest.
+func _signatures() -> void:
+	var themes: Dictionary = theme.get("room_themes", {})
+	if themes.is_empty() or not SpireKit.has(&"wall_trim"):
+		return
+	var srng := RandomNumberGenerator.new()
+	srng.seed = rng.seed + 7919
+	for ch in themes:
+		var edges := _edges(true).filter(func(e): return layout.at(e[0].x, e[0].y) == ch)
+		if edges.is_empty():
+			continue
+		var order: Array = range(edges.size())
+		for i in range(order.size() - 1, 0, -1):   # a seeded shuffle
+			var j := srng.randi() % (i + 1)
+			var t = order[i]
+			order[i] = order[j]
+			order[j] = t
+		var used := {}
+		for sig in theme.signatures.get(themes[ch], []):
+			var want := int(sig[1])
+			var placed := 0
+			for oi in order:
+				if placed >= want:
+					break
+				if used.has(oi):
+					continue
+				var e: Array = edges[oi]
+				if _sig_piece(String(sig[0]), e[0], e[1], srng):
+					used[oi] = true
+					placed += 1
+
+
+## One signature piece on wall edge (cell, d). Returns false if something important is in the way.
+func _sig_piece(kind: String, cell: Vector2i, d: Vector2i, srng: RandomNumberGenerator) -> bool:
+	var inward := -_v(d)
+	var mid := layout.center_v(cell) + _v(d) * TileLayout.CELL * 0.5
+	var perp := Vector3(-d.y, 0, d.x)
+	var yaw := atan2(inward.x, inward.z)
+	var reach := 0.3 if kind in ["wall_trim", "wall_broken", "arch", "kelp", "chain"] else 1.3
+	if not _clear(mid + inward * reach, 3.2):
+		return false
+	var at := mid
+	match kind:
+		"wall_trim", "wall_broken", "arch":
+			_kit(kind, at, yaw, Vector3(SpireKit.WALL_FIT, 1.0, 1.0))
+		"pillar":
+			for s in [-1.0, 1.0]:   # a pair flanking the cell, a metre and a half off the wall
+				var pp: Vector3 = mid + inward * 1.5 + perp * s * 1.7
+				if _clear(pp, 2.6):
+					_kit("pillar", pp, yaw, Vector3.ONE)
+					prop_points.append(pp)
+		"kelp":
+			for i in 3:   # a curtain along the wall top
+				var kp: Vector3 = mid + inward * 0.12 + perp * (i - 1) * 1.45 + perp * srng.randf_range(-0.2, 0.2)
+				_kit("kelp", kp, yaw + srng.randf_range(-0.2, 0.2), Vector3(1.0, srng.randf_range(0.85, 1.2), 1.0))
+		"chain":
+			for i in 2:
+				var cp: Vector3 = mid + inward * 0.3 + perp * (i - 0.5) * 2.4
+				_kit("chain", cp, yaw + PI * 0.5 * float(i), Vector3.ONE)
+		"rubble":
+			var rp: Vector3 = mid + inward * 1.0 + perp * srng.randf_range(-1.4, 1.4)
+			_kit("rubble", rp, srng.randf_range(0, TAU), Vector3.ONE * srng.randf_range(0.9, 1.3))
+	prop_points.append(mid + inward * reach)
+	_count("sig_" + kind)
+	return true
+
+
+## A kit piece placed at `at` (the floor), turned about y and scaled.
+func _kit(id: String, at: Vector3, yaw: float, scale: Vector3) -> void:
+	var m := SpireKit.mesh(StringName(id), theme)
+	if m == null:
+		return
+	_add("kit_" + id, m, null, Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(scale), at))
+
