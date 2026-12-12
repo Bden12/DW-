@@ -34,12 +34,13 @@ python3 tools/balance_report.py /tmp/run*.log
   person's pace" (`PERSON_PACE`). A run uses 2-4 disks; Hard about twice that.
 - The bot's hits to kill run about twice the table's; use the table for minimums, the bot for feel.
 - A single number off by under ~15% from three runs is noise. Change one lever at a time.
+- Anything needing a new design (a room's layout, a boss's phases) is not tuning: stop and tell the user.
 
 ## 4. Propose, apply, record
 1. State the finding in one line per room ("Ambush C: dodger 140% vs 110% target").
-2. Make the smallest diff in `Tuning` / the room's wave list, not a new mechanic.
-3. Rerun only the affected check (table, then one batch of 3), compare to the previous medians.
-4. Record the new medians in a short GDD 09 subsection (table + "still open"), like the earlier
+2. Make the smallest diff in `Tuning` / the room's wave list (enemy count in a wave +-1, one multiplier, one cooldown; each move at most about 15-20%), not a new mechanic. Changes to saves, the boss rules or Hard's scaling are not tuning: ask first.
+3. Batch the edits, then rerun only the affected check (table, then one batch of 3) and compare to the previous medians. Two reruns that don't converge: stop, report the numbers, ask the user. Before merging, `check.sh --full` once (`test-scope`).
+4. Record the new medians in a short GDD 09 "Balance pass (step N)" subsection (table of before/after medians, the changes with their values, "still open"; under about 20 lines), like the earlier
    passes, and tell the user what moved. Then `verify-and-ship`.
 
 ## Lessons

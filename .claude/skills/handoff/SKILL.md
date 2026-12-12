@@ -23,7 +23,7 @@ Exactly this shape, one line per bullet:
 Branch: claude/<topic> (pushed: yes/no)   Base: main @ <short hash>
 Model/effort suggested: <big|light>, because <reason>
 ## Done (verified)
-- <thing> - <unit tests N, 0 failures | smoke PASS n | full PASS n>
+- <thing> - <unit tests N, 0 failures | smoke PASS n | full PASS n>   (a check not run says "not run")
 ## Not done / rough
 - <thing> - <file:function where to continue>
 ## Decisions already made (don't reopen)
@@ -34,13 +34,17 @@ Model/effort suggested: <big|light>, because <reason>
 Skills: <lean-session, session-sync, then ...>. Check needed: <test-scope row>.
 ```
 Only list what the next session cannot learn from `git log` and the code. Link the GDD section
-instead of copying it.
+instead of copying it. Keep it under about 40 lines. Write it after the checks, never before: it
+records what passed. "Decided" holds what the next session would otherwise re-ask or undo
+(the user's choices first). If a skill's anchors or advice proved wrong this step, fix the skill
+now, not in the note.
 
 ## 3. Commit, push, give the prompt
 - Commit only the note (`Handoff: Step NN <task>`), push the branch, verify the push
   (`verify-and-ship` section 4). Do not merge unfinished work to `main`.
-- Reply with the note's path and a prompt the user can paste, for example:
-  `Continue Step 63 from docs/handoff/step63.md on branch claude/<topic>. Use lean-session and session-sync first.`
+- Reply with the note's path, a one-line model/effort suggestion (`/model`, `/effort`) and a prompt
+  the user can paste in a code block, in this shape and nothing longer:
+  `Continue ShardFall step <N> <part>. Read docs/handoff/<step>.md first, then use the <skill> skill. Branch claude/<topic> (<merged to main / not merged>). Do: <first item under Next>.`
 - Delete the note in the commit that finishes the step (it is a baton, not documentation).
 
 ## Lessons

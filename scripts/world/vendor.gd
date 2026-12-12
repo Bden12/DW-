@@ -4,16 +4,16 @@ extends Interactable
 ## prop kit (GDD 21 §2 C1, art/props/stall_<id>.glb): a deck, a counter lit in the stall's
 ## colour and a silhouette you know from across the camp (the forge's chimney, the disk racks,
 ## the weapon wall, the shrine's arch...). A holo sign over it faces the camera's way (C2), and a
-## keeper stands at the counter's corner: a small creature that idles and greets you as you come
+## keeper stands at the counter's corner: a person (ModelLibrary.NPC_IDS) who idles and greets you as you come
 ## up (C4).
 
-## Keepers: one creature per stall, small and tinted toward the stall's colour. Ids are models
+## Keepers: one person per stall (ModelLibrary.NPC_IDS), dressed in the stall's colours. Ids are models
 ## the game already has (ModelLibrary); height is how tall it stands, in metres.
 const KEEPERS := {
-	&"disk_shop": [&"gristlehop", 0.9], &"chip_shop": [&"stormwing", 0.9],
-	&"armory": [&"brinecrab_sentinel", 1.0], &"arms_dealer": [&"gullrake", 0.95],
-	&"forge": [&"rustcarapace", 1.0], &"evolution": [&"hexlantern", 1.0],
-	&"modes": [&"mirebulb", 0.9], &"shardkeeper": [&"tidepot", 0.95],
+	&"disk_shop": [&"keeper_disk", 1.55], &"chip_shop": [&"keeper_chip", 1.6],
+	&"armory": [&"keeper_armory", 1.7], &"arms_dealer": [&"keeper_arms", 1.7],
+	&"forge": [&"keeper_forge", 1.7], &"evolution": [&"keeper_shrine", 1.65],
+	&"modes": [&"keeper_modes", 1.6], &"shardkeeper": [&"keeper_shard", 1.6],
 }
 ## The sign's glyph per stall (UiIcon kinds).
 const ICONS := {
