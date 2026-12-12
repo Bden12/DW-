@@ -21,6 +21,19 @@ func _xf(n: Node3D) -> Transform3D:
 	return t
 
 
+func test_npc_people_are_modelled() -> void:
+	for id in ModelLibrary.NPC_IDS:
+		var m := ModelLibrary.build(id, Color(0.5, 0.5, 0.5), Enums.Element.WATER)
+		check(ModelLibrary.has_recipe(id) and ModelLibrary.art_path(id) != "", "%s has a recipe and a glb" % id)
+		check(m.hips != null and m.head != null and m.arms.size() == 2 and m.legs.size() == 2, "%s has the human rig" % id)
+	var n := Npc.new()
+	n.model_id = &"scout"
+	n.display_name = "T"
+	Engine.get_main_loop().root.add_child(n)
+	check(n.person != null, "an Npc with a model id builds its person")
+	n.queue_free()
+
+
 func test_every_recipe_builds() -> void:
 	for id in ModelLibrary.IDS:
 		var m := ModelLibrary.build(id, Color(0.5, 0.5, 0.5), Enums.Element.FIRE)

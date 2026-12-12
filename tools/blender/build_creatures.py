@@ -797,6 +797,83 @@ def warcaller(c: Creature):
             c.sculpt(f"Arm{i}", "pennant", pn, 0.005, 400, max_cell=0.012)
 
 
+def _human(c: Creature, scout: bool):
+    """A person (NPC rig: hips 0.95, head 0.7 above, arms 0.24 out and 0.6 up). The scout is hooded
+    with a staff in the right hand; the traveller wears a cloak and a pack."""
+    for i in range(2):   # legs: ground at y = -0.95
+        g = Sculpt("main")
+        g.add(limb((0, 0.0, 0), (0, -0.48, 0.0), 0.085, 0.062))
+        g.add(limb((0, -0.48, 0.0), (0, -0.88, 0.0), 0.058, 0.045), "dark", k=0.04)    # boot shaft
+        g.add(rbox((0, -0.5, 0.0), (0.07, 0.025, 0.07), 0.01), "dark", k=0.01)          # boot cuff
+        g.add(blob((0, -0.9, -0.06), (0.06, 0.045, 0.13)), "dark", k=0.03)              # boot
+        c.sculpt(f"Leg{i}", "leg", g, 0.006, 700)
+    b = Sculpt("main")
+    b.add(blob((0, 0.0, 0.0), (0.18, 0.12, 0.12)))                                    # hips
+    b.add(limb((0, 0.05, 0), (0, 0.42, -0.01), 0.14, 0.16), k=0.06)                   # torso
+    b.add(blob((0, 0.52, -0.01), (0.22, 0.12, 0.13)), k=0.08)                         # shoulders
+    b.add(limb((0, 0.58, 0), (0, 0.7, -0.01), 0.055, 0.05), "belly", k=0.04)          # neck
+    b.add(rbox((0, 0.06, 0), (0.185, 0.03, 0.135), 0.015), "dark", k=0.008)           # belt
+    b.add(rbox((0, 0.06, -0.135), (0.035, 0.03, 0.01), 0.005), "metal", k=0.004)      # buckle
+    if scout:
+        b.add(rbox((0, -0.14, -0.13), (0.07, 0.15, 0.015), 0.008), "accent", k=0.006)  # tabard flap
+        b.add(blob((0.2, -0.02, 0.0), (0.05, 0.065, 0.045)), "belly", k=0.02)          # pouch
+        b.add(limb((0.2, 0.5, -0.02), (-0.15, 0.06, -0.12), 0.012), "dark", k=0.006)   # satchel strap
+        b.add(blob((0, 0.55, 0.08), (0.2, 0.1, 0.1)), "accent", k=0.04)                # mantle
+    else:
+        b.add(blob((0, 0.52, 0.0), (0.25, 0.07, 0.16)), "accent", k=0.04)              # cloak collar
+        b.add(rbox((0, 0.3, 0.14), (0.22, 0.45, 0.015), 0.01, (8, 0, 0)), "accent", k=0.006)   # cloak
+        b.add(rbox((0, 0.4, 0.27), (0.15, 0.17, 0.09), 0.02), "dark", k=0.01)          # pack
+        b.add(rbox((0, 0.3, 0.27), (0.16, 0.025, 0.1), 0.006), "metal", k=0.004)       # strap
+        for sx in (1, -1):
+            b.add(limb((0.12 * sx, 0.5, -0.02), (0.12 * sx, 0.3, 0.2), 0.013), "dark", k=0.006)
+    c.sculpt("Hips", "body", b, 0.006, 3000)
+    h = Sculpt("belly")   # head: skin
+    h.add(blob((0, 0.13, 0.0), (0.095, 0.115, 0.105)))
+    h.add(blob((0, 0.05, -0.04), (0.07, 0.06, 0.07)), k=0.04)                         # jaw
+    h.add(blob((0, 0.11, -0.105), (0.02, 0.03, 0.03)), k=0.015)                       # nose
+    h.add(blob((0.098, 0.12, 0.0), (0.014, 0.03, 0.018)), k=0.01, sym=True)           # ears
+    h.carve(ball((0.045, 0.14, -0.085), 0.03), k=0.012, sym=True)                     # eye sockets
+    h.carve(limb((-0.025, 0.045, -0.1), (0.025, 0.045, -0.1), 0.006), k=0.005, slot="dark")  # mouth
+    c.sculpt("Head", "head", h, 0.004, 1800)
+    c.eyes("Head", 0.022, (0.045, 0.14, -0.085), (0.2, 0.0, -1.0), iris=0.6, segs=10)
+    r = Sculpt("dark")   # hair / hood
+    if scout:
+        r.add(blob((0, 0.17, 0.02), (0.115, 0.115, 0.12)))
+        r.carve(blob((0, 0.12, -0.1), (0.075, 0.09, 0.07)), k=0.02)                   # opening of the hood
+        r.add(tip((0, 0.2, 0.08), (0, 0.16, 0.25), 0.06), k=0.04)                     # hood point
+        r.paint(blob((0, 0.3, 0.0), (0.2, 0.08, 0.2)), "main")                       # cloth crown
+        r.add(torus((0, 0.11, -0.04), 0.1, 0.012, (90, 0, 0)), "dark", k=0.004)
+    else:
+        r.add(blob((0, 0.19, 0.02), (0.105, 0.09, 0.115)))                            # hair
+        r.add(blob((0, 0.12, 0.09), (0.09, 0.09, 0.06)), k=0.03)
+        r.add(blob((0, 0.24, -0.03), (0.08, 0.025, 0.07)), k=0.03)                    # fringe
+    c.sculpt("Head", "hair", r, 0.005, 1200)
+    for i in range(2):
+        s = _side(c, f"Arm{i}")
+        a = Sculpt("main")
+        a.add(ball((0, 0, 0), 0.06))
+        a.add(limb((0, 0, 0), (0, -0.3, 0.0), 0.058, 0.048), k=0.03)
+        a.add(limb((0, -0.3, 0.0), (0, -0.52, -0.06), 0.046, 0.038), k=0.025)
+        a.add(cyl((0, -0.44, -0.04), (0, -0.52, -0.06), 0.048, 0.01), "accent", k=0.005)   # cuff
+        a.add(blob((0, -0.57, -0.08), (0.04, 0.05, 0.04)), "belly", k=0.02)                # hand
+        c.sculpt(f"Arm{i}", "arm", a, 0.005, 700)
+        if s > 0 and scout:
+            st = Sculpt("dark")
+            st.add(cyl((0, -0.95, -0.1), (0, 0.55, -0.1), 0.022, 0.008))
+            for y in (0.2, -0.3):
+                st.paint(rbox((0, y, -0.1), (0.03, 0.015, 0.03), 0.003), "metal")
+            c.sculpt(f"Arm{i}", "staff", st, 0.005, 500)
+            c.balls(f"Arm{i}", "tip", [((0, 0.6, -0.1), (0.055, 0.055, 0.055), "glow")], segs=12)
+
+
+def scout(c: Creature):
+    _human(c, True)
+
+
+def traveler(c: Creature):
+    _human(c, False)
+
+
 def siltmaw(c: Creature):
     """Ground emerger: a banded sand-worm reared out of a soil collar, back plates, a spade-shaped
     armoured head over a round toothed maw with a glowing throat, two short digging claws."""
@@ -1104,6 +1181,8 @@ def tidepot(c: Creature):
 
 
 BUILDERS = {
+    "scout": scout,
+    "traveler": traveler,
     "cindrel": cindrel,
     "pyrefang": pyrefang,
     "magmaul": magmaul,

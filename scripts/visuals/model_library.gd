@@ -26,6 +26,9 @@ const IDS: Array[StringName] = [&"cindrel", &"pyrefang", &"magmaul", &"gristleho
 	&"rustcarapace", &"stormwing", &"hexlantern", &"sluiceguard", &"spire_leviathan", &"warcaller",
 	&"siltmaw", &"reedlash", &"brinecrab_sentinel", &"gullrake", &"tidepot"]
 
+## People (NPCs): the same rig and art pipeline, but not enemies (no slice-content entry).
+const NPC_IDS: Array[StringName] = [&"scout", &"traveler"]
+
 static var _unit := {}
 
 var model: CreatureModel
@@ -56,7 +59,7 @@ static func id_for(display_name: String) -> StringName:
 
 
 static func has_recipe(id: StringName) -> bool:
-	return IDS.has(id)
+	return IDS.has(id) or NPC_IDS.has(id)
 
 
 static func override_path(id: StringName) -> String:
@@ -960,6 +963,50 @@ func _r_warcaller() -> void:
 			part(p, "box", Vector3(0.4, 0.54, 0.036), Vector3(0.22, 0.36, -0.17), accent)
 			part(p, "box", Vector3(0.12, 0.12, 0.045), Vector3(0.22, 0.42, -0.17), glow, Vector3(0, 0, 45))
 		hand(p, Vector3(0, -0.78, -0.14), s))
+
+
+## NPC people (GDD 09): one human rig, two outfits. The scout is hooded with a walking staff
+## (aether tip) in the right hand; the traveller wears a cloak and a pack. Hips at 0.95 m.
+func _r_scout() -> void:
+	_human(true)
+
+
+func _r_traveler() -> void:
+	_human(false)
+
+
+func _human(scout: bool) -> void:
+	limbs(model, Vector3(0.1, 0.95, 0.0), "legs", func(p: Node3D, _s: float):
+		part(p, "pill", Vector3(0.15, 0.48, 0.16), Vector3(0, -0.24, 0), main)
+		part(p, "pill", Vector3(0.12, 0.46, 0.13), Vector3(0, -0.66, 0.01), dark)
+		foot(p, Vector3(0.13, 0.08, 0.26), Vector3(0, -0.91, -0.05), dark, 0))
+	var h := hips_at(0.95)
+	part(h, "ball", Vector3(0.34, 0.22, 0.24), Vector3(0, 0, 0), main)
+	part(h, "pill", Vector3(0.38, 0.6, 0.26), Vector3(0, 0.34, -0.01), main)
+	part(h, "box", Vector3(0.36, 0.05, 0.27), Vector3(0, 0.06, 0), dark)                      # belt
+	if scout:
+		part(h, "box", Vector3(0.1, 0.26, 0.04), Vector3(0, -0.12, -0.14), accent)           # tabard flap
+		part(h, "ball", Vector3(0.1, 0.12, 0.08), Vector3(0.2, 0.0, 0.02), belly)             # pouch
+	else:
+		part(h, "box", Vector3(0.5, 0.7, 0.04), Vector3(0, 0.2, 0.17), accent, Vector3(8, 0, 0))   # cloak
+		part(h, "box", Vector3(0.3, 0.34, 0.18), Vector3(0, 0.46, 0.3), dark)                 # pack
+	pair(h, "ball", Vector3(0.14, 0.12, 0.16), Vector3(0.22, 0.62, 0), accent)               # shoulders
+	var hd := pivot(h, Vector3(0, 0.7, -0.01), "Head")
+	model.head = hd
+	part(hd, "ball", Vector3(0.2, 0.24, 0.22), Vector3(0, 0.13, 0), belly)
+	part(hd, "ball", Vector3(0.22, 0.17, 0.23), Vector3(0, 0.2, 0.02), dark)                  # hair / hood
+	if scout:
+		part(hd, "tip", Vector3(0.2, 0.18, 0.2), Vector3(0, 0.19, 0.12), accent, Vector3(70, 0, 0))   # hood point
+	eyes(hd, 0.025, Vector3(0.05, 0.14, -0.1), Vector3(0.2, 0.0, -1.0), 0.0)
+	limbs(h, Vector3(0.24, 0.6, 0.0), "arms", func(p: Node3D, s: float):
+		part(p, "pill", Vector3(0.1, 0.3, 0.1), Vector3(0, -0.15, 0), main)
+		part(p, "pill", Vector3(0.09, 0.28, 0.09), Vector3(0, -0.4, -0.04), main, Vector3(15, 0, 0))
+		part(p, "ball", Vector3(0.09, 0.09, 0.09), Vector3(0, -0.57, -0.08), belly)
+		if s > 0.0:
+			part(p, "cyl", Vector3(0.045, 1.7, 0.045), Vector3(0.04, -0.3, -0.1), dark)       # staff
+			part(p, "ball", Vector3(0.12, 0.12, 0.12), Vector3(0.04, 0.58, -0.1), glow)       # aether tip
+		hand(p, Vector3(0, -0.57, -0.08), s))
+
 
 
 ## Spire Leviathan's head (GDD 18): a long eel-dragon skull (Hips) and its jaw (Head, hinged

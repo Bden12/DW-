@@ -83,6 +83,8 @@ static func info(id: StringName) -> Array:
 	if id in [&"cindrel", &"pyrefang", &"magmaul"]:
 		var f := SliceContent.form(id)
 		return [f.body_height, f.color, f.element]
+	if ModelLibrary.NPC_IDS.has(id):
+		return [1.75, Color(0.62, 0.55, 0.4) if id == &"scout" else Color(0.55, 0.5, 0.62), Enums.Element.WATER]
 	var name := String(id).capitalize()
 	var d: Dictionary = SliceContent.enemy_data(name)
 	var h: float = d.get("height", 1.2 + d.radius)
