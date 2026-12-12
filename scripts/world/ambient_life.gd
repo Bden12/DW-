@@ -26,7 +26,7 @@ static var _meshes := {}
 ## from its anchor, so the culling box can be set.
 static func batch(parent: Node3D, id: String, kind: int, items: Array, color: Color, reach: float,
 		emit: float = 0.0, rng: RandomNumberGenerator = null, range_end: float = 0.0) -> MultiMeshInstance3D:
-	if items.is_empty():
+	if items.is_empty() or OS.has_environment("SHARDFALL_NO_AMBIENT"):   # the env var is for A/B benchmarks
 		return null
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -175,7 +175,8 @@ static func field(f: FieldArea, seed_value: int) -> Dictionary:
 	batch(f, "Gulls", GULL, gulls, Color(0.86, 0.87, 0.85), 24.0, 0.0, rng, 230.0)
 	batch(f, "Dragonflies", DRAGONFLY, flies, Color(0.12, 0.45, 0.5), 3.0, 0.0, rng, 70.0)
 	batch(f, "FishShadows", FISH, fish, Color(0.01, 0.05, 0.06, 0.5), 30.0, 0.0, rng, 120.0)
-	return {"gulls": gulls.size(), "dragonflies": flies.size(), "fish": fish.size()}
+	return {"gulls": gulls.size(), "dragonflies": flies.size(), "fish": fish.size(),
+		"fish_at": fish.map(func(x): return x.at)}
 
 
 static func _beside_water(f: FieldArea, c: int, r: int) -> bool:

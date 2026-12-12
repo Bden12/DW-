@@ -32,9 +32,8 @@ func test_field_has_gulls_dragonflies_and_fish() -> void:
 func test_fish_shadows_lie_on_the_river() -> void:
 	var f := SaltmereFlats.new()
 	f.build()
-	var n := f.get_node("FishShadows") as MultiMeshInstance3D
-	for i in n.multimesh.instance_count:
-		var at := n.multimesh.get_instance_transform(i).origin
+	for i in f.ambient.fish_at.size():
+		var at: Vector3 = f.ambient.fish_at[i]
 		var c := f.layout.cell_of(at)
 		check(f.layout.at(c.x, c.y) == "~", "fish %d starts over water" % i)
 		check(at.y < 0.0, "fish %d is below ground level" % i)
