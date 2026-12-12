@@ -73,15 +73,15 @@ Elites roll 1 trait and Super Elites roll 2: Shielded, Volatile, Hasted, Vampiri
 | Action | Keyboard / mouse | Gamepad |
 |---|---|---|
 | Move | WASD / arrows | Left stick |
-| Attack (hold 0.6 s, release = charge attack) | J, left click | X / □ |
-| Jump | Space | A / ✕ |
-| Block (hold: shield; press as a hit lands: parry) | Shift, right click | L1 / LB or L2 / LT |
-| Cast spell | K | R2 / RT |
-| Swap spell | U | R1 / RB or D-pad right |
+| Attack (hold 0.6 s, release = charge attack) | J, left click | Square / X |
+| Jump | Space | Cross / A |
+| Block (hold: shield; press as a hit lands: parry) | Shift, right click | Circle / B or L2 / LT |
+| Cast spell | K | Triangle / Y |
+| Swap spell | U | L1 / LB or D-pad right |
 | Next relic | G | D-pad up |
-| Use a disk | 1 / 2 / 3 / 4 (quick slots) | B (D-pad down picks the slot) |
+| Use a disk | 1 / 2 / 3 / 4 (quick slots) | R2 / RT (D-pad down picks the slot) |
 | Bag & equipment (equip, chips, quick slots, stats) | I | Start |
-| Talk / open chest / use shrine or key door | F | Y / △ |
+| Talk / open chest / use shrine or key door | F | R1 / RB |
 | Turn camera | Q / E (45° steps) | Right stick (smooth) |
 | Full map | M | Select / Create |
 | Reload the last save | R | n/a |

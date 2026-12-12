@@ -4,8 +4,8 @@ class_name PlayerInput
 ##
 ## Every binding is a spec string kept in `bindings` (action → {"key": [...], "pad": [...]}):
 ## "k:<physical keycode>", "m:<mouse button>", "b:<pad button>", "a:<pad axis>:<±1>". The defaults
-## below follow the PlayStation layout (Square attack, Triangle spell, Circle disk, Cross use,
-## R1/R2 block, L1 swap spell, L2 next weapon, right stick turns the camera); the player rebinds
+## below follow the PlayStation layout (Square attack, Cross jump, Circle guard, Triangle spell,
+## L1 swap spell, R1 use, R2 disk, right stick turns the camera); the player rebinds
 ## them on the Options > Controls pages, and the changes are kept in user://controls.cfg.
 ##
 ## Gamepad layouts: `PAD_PROFILES` holds a PlayStation and an Xbox profile (see `pad_layout`). Picking
@@ -77,7 +77,7 @@ static func axis_spec(axis: int, dir: int) -> String:
 
 
 ## The gamepad buttons of a profile (action -> specs). Movement is the left stick in both.
-## Square/X attack, Cross/A jump, Triangle/Y use, Circle/B disk, L1/L2 guard, R2 spell, R1 swap spell.
+## Square/X attack, Cross/A jump, Circle/B guard (and L2/LT), Triangle/Y spell; L1/LB swap spell, R1/RB use, R2/RT disk.
 ## Weapons are changed in the equipment screen, so no button cycles them.
 static func pad_layout(name: String) -> Dictionary:
 	var b := button_spec
@@ -85,17 +85,17 @@ static func pad_layout(name: String) -> Dictionary:
 	var move := {"left": [a.call(JOY_AXIS_LEFT_X, -1)], "right": [a.call(JOY_AXIS_LEFT_X, 1)],
 		"up": [a.call(JOY_AXIS_LEFT_Y, -1)], "down": [a.call(JOY_AXIS_LEFT_Y, 1)]}
 	# Same buttons on both: the pads share a physical layout (only the labels differ), so the
-	# profiles differ in extras only (the DualSense touchpad). Jump is Cross / A, the button every
-	# action game uses; "use" sits on Triangle / Y, spells on the right trigger, guard on the left side.
+	# profiles differ in extras only (the DualSense touchpad). The four face buttons are the player's
+	# choice: attack Square/X, jump Cross/A, guard Circle/B, spell Triangle/Y.
 	var out := {
 		"attack": [b.call(JOY_BUTTON_X)],
-		"block": [b.call(JOY_BUTTON_LEFT_SHOULDER), a.call(JOY_AXIS_TRIGGER_LEFT, 1)],
+		"block": [b.call(JOY_BUTTON_B), a.call(JOY_AXIS_TRIGGER_LEFT, 1)],
 		"jump": [b.call(JOY_BUTTON_A)],
-		"spell": [a.call(JOY_AXIS_TRIGGER_RIGHT, 1)],
-		"spell_swap": [b.call(JOY_BUTTON_RIGHT_SHOULDER), b.call(JOY_BUTTON_DPAD_RIGHT)],
-		"disk": [b.call(JOY_BUTTON_B)],
+		"spell": [b.call(JOY_BUTTON_Y)],
+		"spell_swap": [b.call(JOY_BUTTON_LEFT_SHOULDER), b.call(JOY_BUTTON_DPAD_RIGHT)],
+		"disk": [a.call(JOY_AXIS_TRIGGER_RIGHT, 1)],
 		"disk_next": [b.call(JOY_BUTTON_DPAD_DOWN)],
-		"interact": [b.call(JOY_BUTTON_Y)],
+		"interact": [b.call(JOY_BUTTON_RIGHT_SHOULDER)],
 		"relic_next": [b.call(JOY_BUTTON_DPAD_UP)],
 		"map": [b.call(JOY_BUTTON_BACK)],
 		"menu": [b.call(JOY_BUTTON_START)],
