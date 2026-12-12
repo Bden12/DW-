@@ -1,0 +1,318 @@
+"""Builds Saltmere's environment kit in Blender: art/field/<id>.glb for the game and
+art/field/src/<id>.blend to open and edit by hand (GDD 21 §3 E1 and E2, art README §6 Field areas).
+
+    python build_field_props.py [id ...]     # with Blender's Python module (pip install bpy)
+
+Pieces (modelled in Godot coordinates: x right, y up, +z toward the front, the side the camera and
+the open ground are on; ground at y = 0):
+    boulder_s / boulder_m / boulder_l   faceted boulders in three sizes (about 0.7, 1.3 and 2.4 m
+                                        across), flat at the foot so they sit in the grass
+    cliff_a / cliff_b / cliff_c         cliff faces, 10 m wide and 9 m tall, 0..2 m deep, with a
+                                        back that goes into the rock: columns, ledges, a fallen block
+    spire_gate                          the Drowned Spire's gate front (E1): a drowned tower with a
+                                        tall arched doorway, flanking arches, a broken stair, a
+                                        crumbled top and kelp, 31 m wide and 24 m tall
+Material slots are names only; the game swaps each for its own material by name (`FieldKit`):
+    rock   the field's cliff shader (grass on the gentle ground, strata on the steep)
+    stone  the old kingdom's dark stone (`EnvMaterials.stone_wall`, veins in aether blue)
+    kelp   dark green fronds    glow  aether blue light    dark  the doorway's recess
+Every piece has a triangle budget (BUDGET); the build fails if one goes over.
+"""
+import math
+import os
+import random
+import sys
+
+import bpy  # noqa: I001 (bpy first: it makes bmesh importable)
+import bmesh
+from mathutils import Vector, noise
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import build_props as bp  # noqa: E402  (the camp's Prop class: bevelled boxes, cylinders, rings, wedges)
+
+REPO = os.path.dirname(os.path.dirname(HERE))
+OUT = os.path.join(REPO, "art", "field")
+SRC = os.path.join(OUT, "src")
+
+SLOTS = ["rock", "stone", "kelp", "glow", "dark"]
+COLORS = {"rock": (0.48, 0.46, 0.42, 1), "stone": (0.4, 0.41, 0.43, 1), "kelp": (0.12, 0.26, 0.14, 1),
+          "glow": (0.3, 0.65, 1.0, 1), "dark": (0.03, 0.04, 0.05, 1)}
+# Triangle budgets (docs/perf): boulders and faces are drawn many times through MultiMesh, the gate
+# once.
+BUDGET = {"boulder_s": 120, "boulder_m": 340, "boulder_l": 340,
+          "cliff_a": 1100, "cliff_b": 1100, "cliff_c": 1100, "spire_gate": 9000}
+
+# The camp's Prop class reads these module lists: point them at this kit's slots.
+bp.SLOTS[:] = SLOTS
+bp.COLORS.update(COLORS)
+
+
+# --- Rock ------------------------------------------------------------------------------------
+
+def _ridged(p, seed, freq):
+    """Ridged noise 0..1: sharp creases where the noise crosses zero (cracked, faceted stone)."""
+    q = Vector((p.x * freq + seed, p.y * freq + seed * 0.7, p.z * freq - seed))
+    return 1.0 - abs(noise.noise(q))
+
+
+def boulder(p, subdiv, radii, seed, flat=0.55):
+    """A faceted boulder: an icosphere stretched to radii, pushed in and out by ridged noise, its
+    underside flattened (and sunk a little) so it sits in the ground."""
+    res = bmesh.ops.create_icosphere(p.bm, subdivisions=subdiv, radius=1.0)
+    rx, ry, rz = radii
+    for v in res["verts"]:
+        n = v.co.normalized()
+        k = 0.78 + 0.34 * _ridged(n * 1.3, seed, 1.4) + 0.12 * noise.noise(n * 3.1 + Vector((seed, 0, 0)))
+        v.co = Vector((n.x * rx * k, n.y * ry * k, n.z * rz * k))
+        if v.co.y < -ry * flat:
+            v.co.y = -ry * flat
+        v.co.y += ry * flat * 0.7    # sits with the flat on the ground, its foot a little in
+    p._finish(res["verts"], "rock", 0.0, smooth=False)
+
+
+def boulder_s(p):
+    boulder(p, 2, (0.45, 0.32, 0.4), 3.1)
+
+
+def boulder_m(p):
+    boulder(p, 3, (0.85, 0.6, 0.75), 7.7)
+
+
+def boulder_l(p):
+    boulder(p, 3, (1.7, 1.15, 1.45), 12.3)
+
+
+def cliff(p, seed, cols, ledges, block):
+    """A cliff face: a grid patch 10 m wide and 9 m tall (x -5..5, y 0..9; the back plane at z = 0,
+    the front pushed out to 2 m) with vertical columns, horizontal ledges and creases, tapering to
+    nothing at its sides and top so it grows out of the heightfield; its back and a thick foot go
+    into the rock. Optionally a fallen block at its foot."""
+    nx, ny = 22, 14
+    W, H = 10.0, 9.0
+    rng = random.Random(seed)
+    grid = []
+    for j in range(ny + 1):
+        row = []
+        for i in range(nx + 1):
+            x = -W / 2 + W * i / nx
+            y = -0.8 + (H + 0.8) * j / ny
+            u = (x + W / 2) / W
+            v = y / H
+            # Fade to nothing at the sides and the top, and a little at the foot.
+            edge = min(1.0, 4.0 * min(u, 1.0 - u)) * min(1.0, 5.0 * (1.0 - max(v, 0.0)))
+            edge = max(edge, 0.0) ** 0.8
+            colm = _ridged(Vector((x, 0, seed)), seed, cols)            # vertical columns
+            ledge = (math.floor(y * ledges + seed) % 3) / 3.0           # stepped bands
+            crease = _ridged(Vector((x * 0.7, y * 0.5, 0)), seed * 1.7, 0.9)
+            d = 0.35 + 1.1 * colm * (0.6 + 0.4 * crease) + 0.45 * ledge + 0.25 * noise.noise(Vector((x * 0.6, y * 0.6, seed)))
+            z = max(d, 0.0) * edge * 1.15
+            if j == 0:
+                z = max(z, 0.9)
+            row.append(p.bm.verts.new((x, y, z)))
+        grid.append(row)
+    back = [p.bm.verts.new((-W / 2, -0.8, -1.2)), p.bm.verts.new((W / 2, -0.8, -1.2)),
+            p.bm.verts.new((W / 2, H, -1.2)), p.bm.verts.new((-W / 2, H, -1.2))]
+    faces = []
+    for j in range(ny):
+        for i in range(nx):
+            a, b, c, d2 = grid[j][i], grid[j][i + 1], grid[j + 1][i + 1], grid[j + 1][i]
+            faces.append(p.bm.faces.new((a, b, c, d2)))
+    # Close it: sides, top and bottom down to the back plane (as n-gons; they are buried in rock).
+    left = [grid[j][0] for j in range(ny + 1)]
+    right = [grid[j][nx] for j in range(ny + 1)]
+    top = grid[ny]
+    bottom = grid[0]
+    p.bm.faces.new([back[0]] + left + [back[3]])
+    p.bm.faces.new([back[1]] + right + [back[2]])
+    p.bm.faces.new([back[3], back[2]] + [top[i] for i in range(nx, -1, -1)])
+    p.bm.faces.new([back[0]] + bottom + [back[1]])
+    p.bm.faces.new((back[0], back[1], back[2], back[3]))
+    allv = [v for row in grid for v in row] + back
+    p._finish(allv, "rock", 0.0, smooth=False)
+    if block:
+        # A fallen block and its smaller neighbour at the foot, in front of the face.
+        for k, (bx, br) in enumerate(block):
+            res = bmesh.ops.create_icosphere(p.bm, subdivisions=1, radius=1.0)
+            for v in res["verts"]:
+                n = v.co.normalized()
+                f = 0.8 + 0.4 * _ridged(n, seed + k * 3.3, 1.6)
+                v.co = Vector((n.x * br * 1.2 * f, max(n.y, -0.35) * br * 0.85 * f, n.z * br * f))
+                v.co += Vector((bx, br * 0.5, 1.6 + rng.uniform(0, 0.6)))
+            p._finish(res["verts"], "rock", 0.0, smooth=False)
+
+
+def cliff_a(p):
+    cliff(p, 2.3, 0.55, 0.9, [(-2.6, 0.9)])
+
+
+def cliff_b(p):
+    cliff(p, 9.1, 0.38, 1.3, [(2.9, 0.8), (3.9, 0.5)])
+
+
+def cliff_c(p):
+    cliff(p, 15.7, 0.8, 0.7, [])
+
+
+# --- The Spire's gate ------------------------------------------------------------------------
+
+def _arch(p, cx, base_y, half_w, rise_h, depth, z, slot="stone", seg=9, thick=0.9):
+    """A pointed-arch ring of voussoirs (boxes along a half circle), springing at base_y."""
+    for i in range(seg):
+        a0 = math.pi * i / seg
+        a1 = math.pi * (i + 1) / seg
+        am = (a0 + a1) / 2
+        r = half_w
+        cxp = cx + math.cos(am) * r
+        cyp = base_y + math.sin(am) * r * (rise_h / half_w)
+        chord = 2 * r * math.sin(math.pi / (2 * seg)) * 1.05
+        p.box((cxp, cyp, z), (thick, chord, depth), slot, 0.05, rot=(0, 0, math.degrees(am) - 90 + 90))
+
+
+def _kelp(p, x, y_top, length, z, rng, n=3):
+    """Hanging kelp: a few long flat blades, slightly curled, dark green."""
+    for k in range(n):
+        xo = x + (k - (n - 1) / 2) * 0.28 + rng.uniform(-0.08, 0.08)
+        ln = length * rng.uniform(0.7, 1.15)
+        sway = rng.uniform(-0.4, 0.4)
+        prev = None
+        steps = 3
+        for s in range(steps + 1):
+            t = s / steps
+            w = 0.16 * (1.0 - 0.5 * t)
+            pos = (xo + sway * t * t, y_top - ln * t, z + 0.08 * math.sin(t * 3.0 + k))
+            v0 = p.bm.verts.new((pos[0] - w, pos[1], pos[2]))
+            v1 = p.bm.verts.new((pos[0] + w, pos[1], pos[2]))
+            if prev:
+                f = p.bm.faces.new((prev[0], prev[1], v1, v0))
+                f.material_index = SLOTS.index("kelp")
+            prev = (v0, v1)
+
+
+def spire_gate(p):
+    """The Drowned Spire's gate front. A sunken tower's face, 31 m wide and 24 m tall, standing
+    against the cliff: a central tower with a tall pointed doorway (the DungeonDoor stands inside
+    it), two side wings with blind arches and drowned windows, the left one crumbled to a stump, a
+    broken stair climbing the right wing to a landing that ends in air, fallen blocks, glow strips
+    following the arch, an aether crystal crowning the tower and kelp hanging from every sill.
+    z = 0 is the plane the wings' fronts stand on (the cliff edge); the face goes 3 m back into
+    the rock, and the ground is y = 0."""
+    rng = random.Random(7)
+    S = "stone"
+    # Plinth along the whole front: two courses of big blocks, the lower one wider.
+    p.box((0, 0.5, -0.4), (30.0, 1.0, 3.4), S, 0.12)
+    p.box((0, 1.2, -0.3), (28.0, 0.5, 3.0), S, 0.1)
+    door_w = 7.4          # doorway clear width; the DungeonDoor frame is 6.4 m wide with its posts
+    # Central tower: two piers either side of the doorway with proud courses, a crown above.
+    for s in (-1, 1):
+        x = s * (door_w / 2 + 2.3)
+        p.box((x, 10.0, -0.6), (4.6, 17.0, 3.0), S, 0.15)
+        for k in range(5):
+            p.box((x, 3.0 + k * 3.4, 0.05), (4.9, 0.35, 3.2), S, 0.06)
+    # The pointed arch over the doorway (two rings of voussoirs, the outer one bigger).
+    _arch(p, 0, 8.0, door_w / 2 + 0.3, 4.6, 3.0, -0.4, S, 11, 1.0)
+    _arch(p, 0, 8.2, door_w / 2 + 1.9, 5.6, 3.4, -0.5, S, 13, 1.0)
+    # Above the arch the tower goes on: a block with a round drowned window, a ledge, the crown.
+    p.box((0, 16.6, -0.9), (11.6, 4.0, 2.6), S, 0.15)
+    p.cyl((0, 16.4, 0.45), (0, 16.4, 0.7), 1.5, "dark", 14)
+    p.cyl((0, 16.4, 0.69), (0, 16.4, 0.76), 1.7, S, 14, r2=1.95)
+    p.box((0, 19.0, -0.9), (12.4, 0.9, 3.0), S, 0.1)
+    for x in (-5.2, -1.8, 1.8, 5.2):     # crenels, one gone, one leaning
+        if x == 1.8:
+            p.box((x + 0.2, 19.8, -0.9), (1.2, 0.6, 1.8), S, 0.08, rot=(0, 20, 8))
+            continue
+        p.box((x, 20.2, -0.9), (2.0, 1.6, 2.2), S, 0.08)
+    # The crown: an aether crystal on a stone socket, the landmark's beacon.
+    p.cyl((0, 19.4, -0.9), (0, 20.2, -0.9), 1.1, S, 8, r2=0.8)
+    p.cyl((0, 20.2, -0.9), (0, 22.8, -0.9), 0.75, "glow", 6, r2=0.12)
+    # Aether glow strips following the doorway (blue: it's a way in), plus the keystone.
+    for s in (-1, 1):
+        p.box((s * (door_w / 2 + 0.05), 4.0, 0.62), (0.12, 7.4, 0.1), "glow", 0.0)
+    p.box((0, 13.6, 1.1), (0.6, 0.6, 0.35), "glow", 0.03, rot=(0, 0, 45))
+    # A dark panel behind the doorway (the DungeonDoor stands inside it, in front of the rock).
+    p.box((0, 6.0, -3.2), (door_w + 0.6, 12.0, 0.3), "dark", 0.0)
+    # Side wings: walls with a blind arch each; the right one whole, the left crumbled.
+    for s in (-1, 1):
+        cx = s * 11.2
+        h = 9.0 if s > 0 else 5.2
+        p.box((cx, h / 2 + 0.9, -0.7), (8.6, h, 2.8), S, 0.12)
+        _arch(p, cx, 4.2 if s > 0 else 3.2, 2.2, 2.4, 1.6, 0.8, S, 7, 0.55)
+        p.box((cx, 2.9 if s > 0 else 1.9, 0.72), (3.4, 4.6 if s > 0 else 2.6, 0.2), "dark", 0.0)
+        p.box((cx, h + 1.15, -0.7), (9.0, 0.5, 3.0), S, 0.08)
+        if s > 0:
+            for k in range(2):
+                p.box((cx + (k * 2 - 1) * 2.6, 6.8, 0.7), (0.9, 1.6, 0.25), "dark", 0.0)
+    # The left wing's crumbled edge: broken tops, and a spill of blocks in front of it.
+    for k in range(6):
+        p.box((-8.4 - k * 1.4, 6.6 - k * 0.55 + rng.uniform(-0.2, 0.2), -0.7), (1.5, 1.4 + rng.uniform(0, 1.0), 2.6),
+              S, 0.1, rot=(rng.uniform(-6, 6), rng.uniform(-10, 10), rng.uniform(-14, 14)))
+    for k in range(9):
+        p.box((rng.uniform(-14.5, -7.0), 0.5 + rng.uniform(0, 0.5), rng.uniform(1.5, 4.5)),
+              (rng.uniform(0.8, 1.7), rng.uniform(0.6, 1.1), rng.uniform(0.8, 1.5)), S, 0.08,
+              rot=(rng.uniform(-15, 15), rng.uniform(0, 90), rng.uniform(-15, 15)))
+    # The broken stair: climbs the right wing's face from the pocket's edge to a landing at 8 m
+    # that stops short of the tower (its last flight is gone), on a solid core.
+    steps = 17
+    for i in range(steps):
+        t = i / steps
+        x = 17.0 - t * 8.2
+        y = 0.35 + t * 7.2
+        p.box((x, y, 1.9), (0.95, 0.4, 2.2), S, 0.04)
+        p.box((x, y / 2 - 0.2, 1.7), (0.6, y, 1.6), S, 0.03)
+    p.box((7.7, 7.9, 1.6), (3.0, 0.5, 2.6), S, 0.06)               # landing, ends in air
+    p.box((5.4, 7.2, 2.2), (1.2, 0.5, 1.0), S, 0.06, rot=(0, 25, 12))    # a fallen step beyond it
+    p.box((7.7, 8.8, 0.5), (0.4, 1.4, 0.4), S, 0.04)               # a rail post, snapped
+    # Broken pillar stumps either side of the way in, a blue cap on the near one.
+    for x, h in ((-5.8, 2.6), (5.6, 1.4)):
+        p.cyl((x, 1.0, 4.0), (x, 1.0 + h, 4.0), 0.7, S, 10, r2=0.62)
+    p.cyl((-5.8, 3.6, 4.0), (-5.8, 3.62, 4.0), 0.5, "glow", 10)
+    # Kelp: from the lintel, the sills, the landing and the wings.
+    for x, y, ln in ((-3.2, 13.0, 5.0), (0.6, 13.2, 6.5), (3.4, 12.8, 4.5), (7.2, 9.0, 4.0), (14.0, 9.4, 6.0),
+                     (-11.8, 7.4, 4.5), (-4.2, 12.6, 5.5), (5.2, 12.4, 5.0), (-14.0, 6.4, 3.5), (9.8, 5.2, 3.0)):
+        _kelp(p, x, y, ln, 1.0, rng, 3)
+    # Kelp creeping up the plinth and over the fallen blocks.
+    for x in (-8.0, -2.4, 3.0, 8.6):
+        _kelp(p, x, 3.4, 2.8, 1.05, rng, 2)
+
+
+BUILDERS = {f.__name__: f for f in (boulder_s, boulder_m, boulder_l, cliff_a, cliff_b, cliff_c, spire_gate)}
+
+
+def tri_count(ob):
+    return sum(len(q.vertices) - 2 for q in ob.data.polygons)
+
+
+def build(pid):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bp._mats.clear()
+    p = bp.Prop(pid)
+    BUILDERS[pid](p)
+    ob = p.build()
+    tris = tri_count(ob)
+    os.makedirs(SRC, exist_ok=True)
+    open(os.path.join(SRC, ".gdignore"), "a").close()   # Godot must not import the .blend files
+    for o in bpy.context.scene.objects:
+        o.select_set(o == ob)
+    bpy.context.view_layer.objects.active = ob
+    bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, pid + ".glb"), export_format="GLB",
+                              export_yup=True, export_apply=True, export_animations=False,
+                              export_cameras=False, export_lights=False, use_selection=True)
+    bpy.context.preferences.filepaths.save_version = 0
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(SRC, pid + ".blend"), compress=True)
+    return tris
+
+
+def main(ids):
+    over = []
+    for pid in ids or list(BUILDERS):
+        tris = build(pid)
+        mark = "" if tris <= BUDGET[pid] else "  OVER BUDGET %d" % BUDGET[pid]
+        print("%s: %d triangles%s" % (pid, tris, mark))
+        if mark:
+            over.append(pid)
+    if over:
+        sys.exit("over budget: " + ", ".join(over))
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

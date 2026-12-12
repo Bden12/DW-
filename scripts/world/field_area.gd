@@ -143,6 +143,7 @@ func build() -> void:
 		_keep.append(home_portal.position)
 	_build_groves()
 	_build_ruins()
+	_build_cliff_faces()
 	_build_cliff_trees()
 	_build_cliff_grass()
 	_build_grass()
@@ -733,6 +734,72 @@ func _terrain_chunk(h: PackedFloat32Array, nx: int, nz: int, x0: float, z0: floa
 	return m
 
 
+const FACE_WIDTH := 6.6
+
+
+## One boulder from the field kit (GDD 21 §3 E2): size 0 small (about 0.8 m across), 1 medium
+## (1.7 m), 2 large (3.4 m); random turn and a little size variation. The old squashed sphere
+## stands in when the kit isn't built.
+func _boulder(at: Vector3, size: int, rock: Material) -> void:
+	var id: StringName = FieldKit.BOULDERS[size]
+	var jitter := rng.randf_range(0.8, 1.25)
+	var basis := Basis(Vector3.UP, rng.randf() * TAU) * Basis.from_scale(Vector3(jitter, jitter * rng.randf_range(0.85, 1.15), jitter))
+	if FieldKit.has(id):
+		_add(String(id), FieldKit.mesh(id, theme), FieldKit.material("rock", theme), Transform3D(basis, at))
+	else:
+		var s: float = [0.5, 1.0, 1.9][size] * jitter
+		_add("boulder", _unit_sphere(), rock, Transform3D(basis * Basis.from_scale(Vector3(s * 1.3, s * 0.8, s)), at + Vector3(0, s * 0.2, 0)))
+	_count("boulder")
+
+
+## A world rectangle (x, z) where no cliff face is placed (the gate's front stands there).
+func face_keep_out() -> Rect2:
+	return Rect2()
+
+
+## Sculpted cliff faces (GDD 21 §3 E2): along the rock the camera sees (the tall back lips and the
+## sides, never the low lips toward the camera) a kit piece stands in front of the heightfield's
+## steep, stepped face: columns, ledges and creases, a fallen block here and there. The heightfield
+## stays the collision and the ground above; each piece's foot is found by walking into the rock
+## until the terrain is 1.5 m up, its height follows the terrain behind it, and it fades into the
+## slope at its sides and top.
+func _build_cliff_faces() -> void:
+	if not FieldKit.has(FieldKit.CLIFFS[0]):
+		return
+	var rock := FieldKit.material("rock", theme)
+	var skip := face_keep_out()
+	var n_faces := 0
+	for k in cliff_tops:
+		var info: Dictionary = cliff_tops[k]
+		if info.depth != 1:
+			continue
+		for dir in [Vector2i(0, 1), Vector2i(1, 0), Vector2i(-1, 0)]:
+			var nb: Vector2i = k + dir
+			if not _open(nb.x, nb.y) or layout.at(nb.x, nb.y) in ["v", "="]:
+				continue
+			var out := Vector3(dir.x, 0, dir.y)
+			var edge := layout.center(k.x, k.y) + out * (TileLayout.CELL * 0.5)
+			if skip.size != Vector2.ZERO and skip.has_point(Vector2(edge.x, edge.z)):
+				continue
+			var along := Vector3(dir.y, 0, dir.x) * rng.randf_range(-0.6, 0.6)
+			edge += along
+			var t := -1.0
+			while t < 4.0 and height_at(edge.x - out.x * t, edge.z - out.z * t) < 1.5:
+				t += 0.25
+			var foot := edge - out * t
+			var behind := foot - out * 2.5
+			var top := height_at(behind.x, behind.z)
+			if top < 3.5:
+				continue
+			var id: StringName = FieldKit.CLIFFS[rng.randi() % FieldKit.CLIFFS.size()]
+			var sy := clampf(top * 0.95 / FieldKit.CLIFF_H, 0.4, 1.05)
+			var basis := Basis(Vector3.UP, atan2(out.x, out.z)) * Basis.from_scale(
+				Vector3(FACE_WIDTH / FieldKit.CLIFF_W * rng.randf_range(0.95, 1.1), sy, rng.randf_range(0.8, 1.05)))
+			_add(String(id), FieldKit.mesh(id, theme), rock, Transform3D(basis, foot - out * 1.3 + Vector3(0, 0.0, 0)))
+			n_faces += 1
+	_count("cliff_face", n_faces)
+
+
 ## A few rounded boulders at a cliff's foot, on the open side.
 func _boulders(c: int, r: int, rock: Material) -> void:
 	for dir in [Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 0), Vector2i(-1, 0)]:
@@ -744,10 +811,7 @@ func _boulders(c: int, r: int, rock: Material) -> void:
 		var at := edge + along * rng.randf_range(-1.8, 1.8) - Vector3(dir.x, 0, dir.y) * 0.3
 		if not _clear(at, 2.5):
 			continue
-		var s := rng.randf_range(0.7, 1.4)
-		_add("boulder", _unit_sphere(), rock, Transform3D(Basis(Vector3.UP, rng.randf() * TAU)
-			* Basis.from_scale(Vector3(s * 1.3, s * 0.8, s)), at + Vector3(0, s * 0.2, 0)))
-		_count("boulder")
+		_boulder(at, [0, 0, 1, 1, 2][rng.randi() % 5], rock)
 
 
 # --- Trees, grass, ruins -------------------------------------------------------------------------
@@ -847,9 +911,7 @@ func _build_cliff_grass() -> void:
 			_add("tuft", _tuft_mesh(), foliage, Transform3D(Basis(Vector3.UP, rng.randf() * TAU)
 				* Basis.from_scale(Vector3(s, s, s)), at), (theme.tuft as Color).lightened(rng.randf_range(-0.15, 0.1)))
 		if rng.randf() < 0.5:
-			var st := rng.randf_range(0.4, 0.9)
-			_add("boulder", _unit_sphere(), rock, Transform3D(Basis(Vector3.UP, rng.randf() * TAU)
-				* Basis.from_scale(Vector3(st * 1.4, st * 0.7, st)), _on_ground(p + Vector3(rng.randf_range(-1.8, 1.8), 0, rng.randf_range(-1.8, 1.8)))))
+			_boulder(_on_ground(p + Vector3(rng.randf_range(-1.8, 1.8), 0, rng.randf_range(-1.8, 1.8))), rng.randi() % 2, rock)
 
 
 ## 'r' cells: a broken column of the old drowned kingdom (collision), and a fallen drum.

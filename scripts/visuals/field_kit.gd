@@ -1,0 +1,107 @@
+class_name FieldKit
+extends RefCounted
+## Saltmere's environment kit (GDD 21 §3 E1, E2): cliff faces, boulders in three sizes and the
+## Drowned Spire's gate front, built in Blender from a script (tools/blender/build_field_props.py
+## -> art/field/<id>.glb). The glb's material slots are names only; each is swapped here for the
+## field's own material from the area's theme, so the rock keeps the cliff shader (grass on the
+## gentle ground, strata on the steep) and the gate's stone the Spire's dark stone with aether veins:
+##   rock  cliff shader   stone  the old kingdom's stone   kelp  dark green fronds (two-sided)
+##   glow  aether blue    dark   the doorway's recess
+## Pieces drawn many times go through FieldArea's `_add` (one MultiMesh per piece and material).
+
+const DIR := "res://art/field/"
+const IDS: Array[StringName] = [&"boulder_s", &"boulder_m", &"boulder_l", &"cliff_a", &"cliff_b",
+	&"cliff_c", &"spire_gate"]
+const BOULDERS: Array[StringName] = [&"boulder_s", &"boulder_m", &"boulder_l"]
+const CLIFFS: Array[StringName] = [&"cliff_a", &"cliff_b", &"cliff_c"]
+## Height and width of a cliff face piece at scale 1 (x -5..5, y 0..9; z = 0 is its back plane).
+const CLIFF_W := 10.0
+const CLIFF_H := 9.0
+const GLOW := Color(0.45, 0.8, 1.0)
+
+static var _sources := {}
+static var _meshes := {}
+static var _mats := {}
+
+
+static func has(id: StringName) -> bool:
+	return ResourceLoader.exists(DIR + String(id) + ".glb")
+
+
+## The piece's mesh with the game's materials on its surfaces (cached per id and theme).
+static func mesh(id: StringName, theme: Dictionary) -> ArrayMesh:
+	var key := "%s%s" % [id, theme.get("rock", "")]
+	if _meshes.has(key):
+		return _meshes[key]
+	var src := _source(id)
+	if src == null:
+		return null
+	var m := src.duplicate() as ArrayMesh
+	for i in m.get_surface_count():
+		var slot := m.surface_get_name(i)
+		var orig := src.surface_get_material(i)
+		if orig != null and orig.resource_name != "":
+			slot = orig.resource_name
+		m.surface_set_material(i, material(slot, theme))
+	_meshes[key] = m
+	return m
+
+
+## The game material for a slot name (cached per theme).
+static func material(slot: String, theme: Dictionary) -> Material:
+	var key := "%s%s%s" % [slot, theme.get("rock", ""), theme.get("ruin", "")]
+	if _mats.has(key):
+		return _mats[key]
+	var m: Material
+	match slot:
+		"rock":
+			m = EnvMaterials.cliff(theme.rock, theme.strata, theme.cliff_grass)
+		"stone":
+			m = EnvMaterials.stone_wall(theme.ruin, theme.cliff_grass, theme.vein, 20.0, 0.1)
+		"kelp":
+			var km := StandardMaterial3D.new()
+			km.albedo_color = Color(0.12, 0.3, 0.15)
+			km.roughness = 0.85
+			km.cull_mode = BaseMaterial3D.CULL_DISABLED
+			m = km
+		"glow":
+			m = EnvMaterials.flat(GLOW, GLOW, 2.4)
+		"dark":
+			m = EnvMaterials.flat(Color(0.03, 0.04, 0.05), Color.BLACK, 0.0, 0.8, 0.0)
+		_:
+			m = EnvMaterials.flat(theme.get("ruin", Color(0.4, 0.4, 0.4)))
+	_mats[key] = m
+	return m
+
+
+## Triangles in a piece (for budgets and tests).
+static func triangles(id: StringName) -> int:
+	var src := _source(id)
+	if src == null:
+		return 0
+	var n := 0
+	for i in src.get_surface_count():
+		var arr := src.surface_get_arrays(i)
+		var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+		n += idx.size() / 3 if idx.size() > 0 else (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3
+	return n
+
+
+static func _source(id: StringName) -> ArrayMesh:
+	if _sources.has(id):
+		return _sources[id]
+	var path := DIR + String(id) + ".glb"
+	if not ResourceLoader.exists(path):
+		push_warning("field kit piece missing: " + path)
+		return null
+	var scene := (load(path) as PackedScene).instantiate()
+	var found: ArrayMesh = null
+	var stack: Array[Node] = [scene]
+	while not stack.is_empty() and found == null:
+		var n: Node = stack.pop_back()
+		if n is MeshInstance3D and (n as MeshInstance3D).mesh is ArrayMesh:
+			found = (n as MeshInstance3D).mesh
+		stack.append_array(n.get_children())
+	scene.free()
+	_sources[id] = found
+	return found

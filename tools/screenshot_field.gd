@@ -58,6 +58,11 @@ func _process(_delta: float) -> bool:
 				at = l.center(23, 1) + Vector3(0, 0, 3)
 				arena.rig.distance = 30.0
 				f.waystone.interact(player)
+			"approach":   # GDD 21 E1: the gate as the track brings you up to it
+				at = l.center(22, 7)
+				arena.rig.distance = 40.0
+				arena.rig.pitch_degrees = 42.0
+				arena.apply_look(1.0)
 			"bloom": at = l.center(3, 27) + Vector3(1.4, 0, 0)
 			"killzone":   # step 41: the marsh's Reedlashes over the mire on the track
 				at = l.center(9, 24) + Vector3(0, 0, 2.0)

@@ -166,28 +166,38 @@ func _populate() -> void:
 	_signpost()
 
 
-## The Spire's gate: two old towers either side of the way in, aether crystals on top, and a
-## pair of braziers.
+## The Spire's gate (GDD 21 §3 E1): the front of a drowned tower from the field kit, a tall pointed
+## doorway in its middle, a crumbled wing, a broken stair, arches and kelp, an aether crystal
+## crowning it as a beacon, and a pair of braziers either side of the way in.
+const GATE_FRONT := 1.2   ## where the kit piece's front plane stands, south of the door cell's centre
+func face_keep_out() -> Rect2:
+	var e := layout.center_v(layout.find("E")[0])
+	return Rect2(e.x - 17.0, e.z - 8.0, 35.0, 11.0)
+
+
 func _gate() -> void:
 	var e := layout.center_v(layout.find("E")[0])
-	var stone := EnvMaterials.stone_wall(THEME.ruin, THEME.cliff_grass, THEME.vein, 11.0, 0.1)
-	for s in [-1.0, 1.0]:
-		var at: Vector3 = e + Vector3(4.6 * s, 0, -0.5)
-		LevelGeometry.box(self, at + Vector3(0, 5.5, 0), Vector3(3.2, 11.0, 3.2), THEME.ruin, stone)
-		LevelGeometry.box(self, at + Vector3(0, 11.3, 0), Vector3(3.8, 0.6, 3.8), THEME.ruin, stone)
-		var crystal := MeshInstance3D.new()
-		var pm := PrismMesh.new()
-		pm.size = Vector3(1.0, 2.2, 1.0)
-		crystal.mesh = pm
-		crystal.material_override = EnvMaterials.flat(Color(0.45, 0.8, 1.0), Color(0.3, 0.7, 1.0), 2.0, 0.3)
-		crystal.position = at + Vector3(0, 12.7, 0)
-		add_child(crystal)
+	if FieldKit.has(&"spire_gate"):
+		var front := MeshInstance3D.new()
+		front.name = "GateFront"
+		front.mesh = FieldKit.mesh(&"spire_gate", THEME)
+		front.position = e + Vector3(0, 0, GATE_FRONT)
+		add_child(front)
+		# The stair is solid to walk into (the wings are rock cells, already walled).
+		_wall(e + Vector3(12.9, 4.0, GATE_FRONT + 1.9), Vector3(9.0, 8.0, 2.4), true)
+		var crown := OmniLight3D.new()
+		crown.light_color = Color(0.45, 0.75, 1.0)
+		crown.light_energy = 3.0
+		crown.omni_range = 18.0
+		crown.position = e + Vector3(0, 22.0, GATE_FRONT + 2.5)
+		add_child(crown)
 		var glow := OmniLight3D.new()
 		glow.light_color = Color(0.45, 0.75, 1.0)
-		glow.light_energy = 2.5
-		glow.omni_range = 12.0
-		glow.position = at + Vector3(0, 12.0, 1.5)
+		glow.light_energy = 2.0
+		glow.omni_range = 10.0
+		glow.position = e + Vector3(0, 6.0, 3.0)
 		add_child(glow)
+	for s in [-1.0, 1.0]:
 		_brazier(e + Vector3(2.0 * s, 0, 2.2))
 	# The way in: a door cut into the cliff between the towers. Walk into it and you're asked.
 	gate_door = DungeonDoor.new()
