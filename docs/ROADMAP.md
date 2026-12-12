@@ -1,4 +1,10 @@
-# ShardFall roadmap (from the review of `main` at step 46, Dec 2026)
+# ShardFall roadmap (from the review of `main` at step 46, Dec 2026; progress updated at step 64)
+
+**Progress, 12 Dec 2026:** Phase 1 is built (steps 47-61), plus sound reworks (50-52), the NPC and
+keeper people (62-63) and modelled weapons (64). Phase 2 has started: the siege core (step 8) is on
+`main`. Next: step 9 (wards). Step numbers above 8 in the plan are roadmap items; the numbered
+steps in `git log` (47-64) are the sessions that built them, so check `tools/sh/branches.sh` for the
+next free number.
 
 ## Where the game stands
 **Built and solid.**
@@ -6,11 +12,16 @@
   hazards, secrets, mini-boss and the rebuilt Spire Leviathan.
 - An 11-kind cast with their own behaviour, attack patterns, emergence, commanders, group
   instincts, statuses and affinities.
-- Seven weapon types with per-family move sets and models.
-- Guard and parry; a title screen; a full HUD and menu pass; Blender-built creature models;
-  synthesised sound; a balance bot; 324 unit tests and a 99-check playthrough bot.
+- 21 weapon families with per-family move sets and Blender hard-surface models (step 64).
+- Guard and parry; a title screen; a full HUD and menu pass; Blender-built creature models, people
+  (scout, traveler, eight camp keepers) and props; synthesised and baked sound; ambience beds and
+  adaptive scores; a balance bot; unit tests and a playthrough bot.
+- Phase 1's polish (below): the camp, Saltmere's cliffs, the Spire wall kit, ambient life, level-up,
+  chest and spell effects, and the goal ledger.
+- The Gate Siege core (step 8): lanes, lane walkers, the Wardheart, sap, waves, HUD; a won siege
+  attunes the waystone.
 
-**What the review found (Vulkan renders of camp, field, a field fight, an ambush and the boss):**
+**What the review found at step 46 (most of it is now fixed; see Phase 1) (Vulkan renders of camp, field, a field fight, an ambush and the boss):**
 
 | Area | State | What it needs |
 |---|---|---|
@@ -47,11 +58,12 @@ work, "lighter model" means mechanical work.
 ### Phase 0: working together (done in this review)
 - `session-sync` skill and `tools/sh/branches.sh`: see what's in flight, claim the task and step
   number, check overlap before merging.
-- **To do, with your OK:** delete the ~30 stale branches on GitHub (every one of them is merged or
-  superseded; `branches.sh` lists the two that still show commits). Then `branches.sh` shows only
-  live work.
+- **To do, with your OK:** delete the stale branches on GitHub. `branches.sh` still lists about 20
+  old `claude/*` branches (steps 41-48 era, "no merge base" with `main`, so they are superseded, not
+  mergeable). Sessions can't delete branches (403); use GitHub's branches page. Then `branches.sh`
+  shows only live work.
 
-### Phase 1: make region 1 look and sound finished (7 steps, [GDD 21](gdd/21-polish.md))
+### Phase 1: make region 1 look and sound finished ✓ (7 steps, [GDD 21](gdd/21-polish.md))
 GDD 21 has the research, the renders and the ranked changes (ids R, C, E, M, V, O, G); the steps
 take them in its order: what the player meets first and most often, divided by cost.
 
@@ -74,14 +86,14 @@ take them in its order: what the player meets first and most often, divided by c
    - C5 has hooks only (`FrontierCamp.HOOKS`, `apply_progress`); still to build: the Spire banner, the Leviathan trophy, the stall line after the siege, the lights that come on as the camp grows.
 
    Skills: `creature-model` (prop kit), GDD 16. Bigger model.
-4. **Music and ambience** (§4; synthesised, no sample files; extend `docs/audio` first):
+4. **Music and ambience** ✓ (steps 53 and 54: M1 beds, M3 stingers, M2 scores for the field and Spire; M4 is the owner's own camp track, so the camp has no synth score; §4; synthesised, no sample files; extend `docs/audio` first):
    - M1: ambience beds per area (camp machinery, moor wind and gulls, Spire drips and hum) with
      random one-shots so they never repeat;
    - M2: an adaptive score per area, explore / combat / boss layers cross-faded with a minimum hold;
    - M3: stingers (ambush, clear, boss phase, level-up, evolution, chest); M4: a camp theme.
 
    Skills: `sfx`. Bigger model.
-5. **Environment kit** (§3):
+5. **Environment kit** ✓ (steps 55 E1/E2, 56 E3, 57 E4; §3):
    - E1: the Spire gate as a landmark (a drowned tower front);
    - E2: sculpted cliff faces and boulders for Saltmere along the back lips;
    - E3: Spire wall, pillar, arch and prop pieces, signature props per room theme;
@@ -89,17 +101,24 @@ take them in its order: what the player meets first and most often, divided by c
 
    Instanced within `docs/perf` budgets. Skills: `creature-model`, `field-area`, `dungeon`,
    `benchmark`. Bigger model.
-6. **VFX moments** (§5): V1 level-up and evolution; V2 chests, loot beams, shards to the player;
+6. **VFX moments** ✓ (steps 58 V1/V2, 59 V3/V4; §5): V1 level-up and evolution; V2 chests, loot beams, shards to the player;
    V3 spell casts and impacts sized to their weight; V4 status effects on bodies. Glow on aether
    only. Skills: `creature-animation`, `sfx`.
-7. **Goals between runs, first pass** (§7): G1 a goal list in camp (20–30 small goals for region
+7. **Goals between runs, first pass** ✓ (step 61: G1, G4; §7): G1 a goal list in camp (20–30 small goals for region
    1, some hidden, rewards claimed in camp); G4 records on show (a plaque, the gate's waystone).
    The bestiary (G2) and cosmetics (G3) follow in Phases 3 and 6. Lighter model.
 
 Onboarding (GDD 21 §6, O1–O3) is step 12, with the story frame.
 
+**Left over from Phase 1:** C5 (the camp changing with progress; hooks exist), and in GDD 21 the
+bestiary (G2) and cosmetics (G3), which wait for Phase 6.
+
+**Also done outside the plan:** sound reworks by ear (steps 50-52: weapon contacts, hazards, the
+Leviathan), the 87 s cinematic trailer (step 60), NPCs and keepers as modelled people (62, 63),
+lean-session and usage-saving skills (63), modelled weapons for all 21 families (64).
+
 ### Phase 2: the Gate Siege, [GDD 19](gdd/19-gate-siege.md) (3 steps)
-8. **Siege core (built)** at the Spire's gate: lanes in Saltmere's map, lane walkers, the Wardheart, sap,
+8. **Siege core ✓ (built, on `main`; win attunes the waystone)** at the Spire's gate: lanes in Saltmere's map, lane walkers, the Wardheart, sap,
    waves, HUD, save flag. The Spire's door stays shut until it's won (existing saves count as won).
 9. **Wards:** six wards, three tiers, the tier-3 forks; models and sounds.
 10. **Heart wave, rewards, replays:** the Rotbloom heart (GDD 18), rot caches, sapstones and chip
