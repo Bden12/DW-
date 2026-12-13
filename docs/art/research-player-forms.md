@@ -24,3 +24,23 @@ Edge-loop and pole rules assume one skinned mesh. Our parts are rigid meshes on 
 
 ## Result
 Rules and the feature table are in `docs/art/README.md` §3 (Player evolution lines). The old line changed species at each stage (salamander, fox, ogre); the new one keeps one skull, belly and core, flame tail, and reshapes the spine plates and head fins per branch.
+
+## Round 3: finishing polished stylized bodies (Wickfox drafts)
+Question: the Wickfox drafts read as stacks of ellipsoids; how do good stylized creature models get their finish, and what can the signed-distance kit do about it?
+
+### Read (opened)
+- BlenderNation, *Behind the Scenes: Kitsune* (blockout, then basemesh with the main folds placed, long sculpt phase, fur by region) and its images: the head is a **wedge with flat cheek planes**, ears are cupped with a thick rim, the tail is one bold teardrop, hands have distinct fingers.
+- BlenderNation, *Behind the Scenes: Fennec Fox* and its reference board: start from a close basemesh and move proportions; the ears, the small low-set eyes and the pointed muzzle carry the species; tail is one curved mass; lighter chest and cheeks against a warmer back.
+- 80.lv Ken C (toon character): sphere, then landmarks only ("less is more"), then eye-socket rims; exaggerate the **peaks** (shoulders, elbows, knuckles, hips) with near-flat planes leading to them; secondary forms take most of the time; gradients warm and light on top, cooler and darker below.
+- 80.lv Glorp (Borisov): stronger primary and secondary forms before any detail; soft rings around the eyes to integrate them with the body; value gradient from the light with a rim.
+- 80.lv Teguh (Riot) and Nielsen (Blizzard), Poche (BioWare): detail only where attention should go, leave limbs as resting areas, avoid straight lines that do not help the shape, palette of 3 to 4 colours, focal point lighter with more contrast, "silhouette is the most important thing", inner silhouette from overlapping layers.
+- 80.lv Pokédex and Cherylynn Lima (Blender shaders): offset small parts slightly so nothing is perfectly aligned; fresnel into a colour ramp for banded shine; paint AO into creases first.
+
+### Could not be read, and why
+Blender Studio blog (Sprite Fright): HTTP 403. CG Cookie Robin Hood fox: 301 to blog.cgcookie.com, then 403. Sketchfab Curious Fox: HTTP 202 with an empty body (bot gate). Creative Bloq stylised ZBrush tutorial: the page loads but the fetcher only returns site menus. Fix: paste the text, open in a real browser, or retry later.
+
+### Looked at (images)
+Kitsune blockout wireframe and sculpt, fennec fox render and reference board, Ken C's head build-up and creature sculpt, Glorp's final lit render.
+
+### What did not fit
+Retopo, UVs, baking, particle or geometry-node fur, cloth sims and inverted-hull outlines (they double triangles, our budget is 12 to 15k per form). Vertex-colour gradients need a pipeline change in `ModelLibrary`.
