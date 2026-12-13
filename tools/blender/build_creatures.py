@@ -96,6 +96,7 @@ def _fox_body(c, kx=1.0, ky=1.0, kz=1.0, kr=1.0, tf=1.0):
         b.add(blob((0, 0.34, -0.02), (0.22, 0.21, 0.2)), k=0.1)                # chest
         b.add(limb((0, 0.4, -0.02), (0, 0.56, -0.05), 0.12, 0.11), k=0.08)     # neck
         b.add(limb((0, 0.47, -0.03), (0.28, 0.39, -0.02), 0.1, 0.085), k=0.07, sym=True)   # trapezius slope into the shoulders
+        b.add(ball((0.3, 0.37, -0.01), 0.115), k=0.07, sym=True)               # shoulder mass belongs to the torso
         b.add(ball((0.14, 0.0, 0.03), 0.12), k=0.06, sym=True)                 # haunches
         b.add(limb((0, 0.05, 0.12), (0, 0.04, 0.3), 0.13, 0.12), k=0.08)       # tail root
         import math as _m
@@ -106,10 +107,8 @@ def _fox_body(c, kx=1.0, ky=1.0, kz=1.0, kr=1.0, tf=1.0):
         for sd in (1.0, -1.0):   # soft fur masses that break the outline: haunch fluff and a mane between the shoulders
             b.add(blob((0.2 * sd, 0.0, 0.14), (0.07, 0.07, 0.11), (-15, 15 * sd, 0)), k=0.05)
         b.add(blob((0, 0.43, 0.08), (0.1, 0.07, 0.09), (-25, 0, 0)), k=0.05)
-        b.paint(blob((0, 0.2, -0.1), (0.15, 0.27, 0.13)), "belly")
-        b.carve(ball((0, 0.3, -0.205), 0.036), k=0.01, slot="dark")             # socket for the ember core
         c.sculpt("Hips", "body", b, 0.0055 * kr, int(3700 * tf))
-        c.balls("Hips", "core", [(P((0, 0.3, -0.19)), (0.04 * kr, 0.04 * kr, 0.028 * kr), "glow")], segs=12)
+        c.balls("Hips", "core", [(P((0, 0.3, -0.2)), (0.045 * kr, 0.045 * kr, 0.03 * kr), "glow")], segs=12)
 
 
 def _fox_head(c, k=1.0, ear_h=1.0, stern=0.0, tf=1.0):
@@ -126,7 +125,6 @@ def _fox_head(c, k=1.0, ear_h=1.0, stern=0.0, tf=1.0):
         h.add(blob((0.0, 0.43, 0.0), (0.06, 0.1, 0.045), (-35, 0, 0)), k=0.04)             # head-top tuft
         h.add(blob((0.05, 0.42, 0.01), (0.04, 0.08, 0.035), (-30, 0, -20)), k=0.04, sym=True)
         h.add(blob((0.3, -0.04, 0.0), (0.13, 0.04, 0.05), (0, -40, 0)), k=0.04, sym=True)   # cheek fringe, swept back
-        h.add(blob((0.135, 0.2, -0.19), (0.095, 0.085, 0.07)), k=0.03, sym=True)          # ring that seats each eye
         h.carve(rbox((0.43, 0.03, -0.2), (0.12, 0.2, 0.3), 0.0, (0, -22, 0)), k=0.07, sym=True)   # flat cheek planes
         h.carve(rbox((0.0, 0.3, -0.52), (0.5, 0.1, 0.22), 0.0, (-24, 0, 0)), k=0.02)      # slope the muzzle top
         h.carve(rbox((0.0, -0.08, -0.4), (0.5, 0.06, 0.4), 0.0, (10, 0, 0)), k=0.02)      # flat under the jaw
@@ -139,8 +137,6 @@ def _fox_head(c, k=1.0, ear_h=1.0, stern=0.0, tf=1.0):
             h.paint(blob((0.205 * sd, 0.5 + 0.06 * ear_h, -0.03), (0.03, 0.07 + 0.1 * ear_h, 0.05), (0, 0, -16 * sd)), "glow")
             for wy, wx in ((0.02, 0.17), (-0.012, 0.19), (-0.04, 0.17)):   # whisker dots
                 h.paint(ball((wx * sd, wy, -0.36), 0.0105), "dark")
-        h.paint(blob((0.27, 0.0, -0.12), (0.19, 0.11, 0.1), (0, -30, 0)), "belly", sym=True)      # pale cheeks
-        h.paint(blob((0.0, 0.12, -0.3), (0.09, 0.05, 0.12)), "belly")                               # pale muzzle bridge
         h.paint(blob((0.14, 0.31, -0.23), (0.022, 0.022, 0.022)), "belly", sym=True)               # pale brow dots
         h.paint(limb((0.15, 0.15, -0.255), (0.11, 0.0, -0.37), 0.014), "accent", sym=True)           # tear marks
         for sd in (1.0, -1.0):   # dark ears: backs and tips
@@ -154,12 +150,12 @@ def _fox_head(c, k=1.0, ear_h=1.0, stern=0.0, tf=1.0):
         c.sculpt("Head", "head", h, 0.0049 * k, int(5000 * tf))
     eyes = []   # fox eyes: wide almond ovals, an amber iris, a vertical slit pupil, a heavy upper lid
     for sd in (1.0, -1.0):
-        ex, ey, ez = 0.135 * sd * k, 0.2 * k, -0.205 * k
+        ex, ey, ez = 0.135 * sd * k, 0.2 * k, -0.185 * k
         eyes += [((ex, ey, ez), (0.068 * k, 0.048 * k, 0.046 * k), "sclera"),
-                 ((ex + 0.006 * sd * k, ey, ez - 0.016 * k), (0.056 * k, 0.042 * k, 0.03 * k), "eye"),
+                 ((ex + 0.004 * sd * k, ey, ez - 0.012 * k), (0.064 * k, 0.047 * k, 0.036 * k), "eye"),
                  ((ex + 0.008 * sd * k, ey, ez - 0.036 * k), (0.013 * k, 0.04 * k, 0.012 * k), "pupil"),
                  ((ex + 0.022 * sd * k, ey + 0.016 * k, ez - 0.044 * k), (0.01 * k, 0.01 * k, 0.008 * k), "glint"),
-                 ((ex, ey + (0.037 - 0.013 * stern) * k, ez + 0.004 * k), (0.076 * k, 0.026 * k, 0.05 * k), "main")]
+                 ]
     c.balls("Head", "eyes", eyes, segs=12)
 
 
@@ -170,7 +166,7 @@ def _fox_arms(c, kx=1.0, ky=1.0, kz=1.0, kr=1.0, tf=1.0):
     with _scaled(kx, ky, kz, kr) as P:
         for i, s in enumerate((1.0, -1.0)):
             a = Sculpt("main")
-            a.add(blob((0.015 * s, -0.015, 0.0), (0.1, 0.105, 0.095)))                          # deltoid cap
+            a.add(blob((0.012 * s, -0.01, 0.0), (0.085, 0.09, 0.085)))                          # deltoid, inside the shoulder mass
             a.add(limb((0.0, -0.01, 0.0), (0.025 * s, -0.17, 0.02), 0.078, 0.054), k=0.04)      # upper arm, tapering
             a.add(tip((0.03 * s, -0.19, 0.03), (0.035 * s, -0.215, 0.1), 0.036), k=0.02)        # elbow point
             a.add(limb((0.03 * s, -0.19, 0.02), (0.04 * s, -0.3, -0.02), 0.058, 0.062), k=0.035)    # forearm swell
@@ -182,12 +178,10 @@ def _fox_arms(c, kx=1.0, ky=1.0, kz=1.0, kr=1.0, tf=1.0):
                 a.add(limb((x, -0.455, -0.085 + fz), (x * 1.04, -0.455 - ln, -0.115 + fz * 1.3), 0.027, 0.021), k=0.012)
                 a.add(tip((x * 1.04, -0.455 - ln, -0.115 + fz * 1.3), (x * 1.06, -0.465 - ln - 0.03, -0.14 + fz * 1.3), 0.015), "claw", k=0.004)
             a.add(limb((0.048 * s - 0.05 * s, -0.43, -0.07), (0.048 * s - 0.075 * s, -0.49, -0.11), 0.028, 0.02), k=0.012)   # thumb
-            a.paint(limb((0.03 * s, -0.22, 0.0), (0.05 * s, -0.5, -0.1), 0.08), "dark")     # dark stockings: elbow to fingertips
+            a.paint(limb((0.046 * s, -0.375, -0.048), (0.05 * s, -0.5, -0.1), 0.075), "dark")     # dark gloves: from the wrist cuff
+            a.paint(blob((0.048 * s, -0.46, -0.09), (0.11, 0.11, 0.12)), "dark")     # the whole paw
             c.sculpt(f"Arm{i}", "arm", a, 0.004 * kr, int(1500 * tf))
-            _tufts(c, f"Arm{i}", "fur", [((0.05 * s, -0.12, 0.03), (0.06 * s, -0.2, 0.12), 0.07),    # elbow fur: one wide soft sweep
-                                          ((0.1 * s, -0.37, -0.045), (0.14 * s, -0.43, -0.06), 0.032),  # cuff fur over the glove
-                                          ((-0.01 * s, -0.37, -0.045), (-0.04 * s, -0.43, -0.06), 0.032),
-                                          ((0.048 * s, -0.37, 0.02), (0.05 * s, -0.43, 0.04), 0.032)], "main", segs=5)
+
 
 
 
@@ -206,12 +200,10 @@ def _fox_legs(c, kx=1.0, ky=1.0, kz=1.0, kr=1.0, tf=1.0):
                 x = (k - 1) * 0.048
                 g.add(ball((x, -0.465, -0.19), 0.036), k=0.02)                  # toe pads
                 g.add(tip((x, -0.468, -0.2), (x * 1.2, -0.49, -0.26), 0.016), "claw", k=0.004)
-            g.paint(blob((-0.1 * _side(c, f"Leg{i}"), -0.12, -0.02), (0.07, 0.17, 0.12)), "belly")   # pale inner thigh
             g.paint(limb((0, -0.34, 0.05), (0, -0.46, -0.04), 0.075), "dark")
             g.paint(blob((0, -0.46, -0.1), (0.1, 0.05, 0.17)), "dark")
             g.carve(rbox((0, -0.6, 0), (0.3, 0.1, 0.4), 0.0), k=0.01)          # flat soles
             c.sculpt(f"Leg{i}", "leg", g, 0.0045 * kr, int(1400 * tf))
-            _tufts(c, f"Leg{i}", "sockfur", [((0.07 * (1 if j == 0 else -1) * 0.6, -0.33, 0.03 + 0.0), (0.08 * (1 if j == 0 else -1) * 0.7, -0.4, 0.0), 0.04) for j in range(2)], "main", segs=5)
 
 
 
@@ -231,8 +223,7 @@ def _fox_tail(c, tongues, kx=1.0, ky=1.0, kz=1.0, kr=1.0, tf=1.0, plume_cell=0.0
         t2.add(blob((0, 0.1, 0.0), (0.11, 0.13, 0.11)))
         t2.paint(blob((0, 0.1, 0.0), (0.2, 0.2, 0.2)), "accent")
         c.sculpt("Tail2", "tail", t2, 0.006 * kr, int(600 * tf))
-        _tufts(c, "Tail2", "collar", [((0.06 * _m.sin(an), 0.08, 0.06 * _m.cos(an)), (0.15 * _m.sin(an), 0.24, 0.15 * _m.cos(an)), 0.06)
-                                          for an in [i * _m.pi / 3 for i in range(6)]], "main", segs=5)
+
     _plume(c, "Tail2", (0, 0.1 * ky, 0.0), tongues, cell=plume_cell, tris=plume_tris)
 
 
