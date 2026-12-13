@@ -48,6 +48,7 @@ Before the first builder edit, settle the design on one page and get it approved
 5. Build one form, look at its sheet, then the rest; finish with the hitbox audit and one filmstrip for gaps at the joints.
 
 ## The loop
+0. **Judge and show close-ups, not sheet thumbnails.** The sheet panels are 360 px: a 3 cm change on a 1.6 m model is a few pixels, so passes look like nothing changed and real faults (lumpy surface, goggle eyes, thorn-like tufts) stay hidden. Use `tools/sh/render.sh model_closeup <dir> <id>` (head, upper body, legs, full at 1100 px) and send before/after from the same camera.
 1. If a recipe's rig changed (new joint, moved pivot), re-export it:
    `$GODOT --headless --path . --script res://tools/export_rig.gd -- res://tools/blender/rig.json`
 2. Edit the builder. Coordinates are **Godot model space, in the joint's local frame** (+Y up, forward is −Z, metres). The kit converts to Blender (x, −z, y). The joint's rest position is in `rig.json`.
