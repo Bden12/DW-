@@ -60,6 +60,7 @@ def cindrel(c: Creature):
     b.add(blob((0, 0.12, 0.0), (0.25, 0.24, 0.22)))                        # belly
     b.add(blob((0, 0.34, -0.02), (0.22, 0.21, 0.2)), k=0.1)                # chest
     b.add(limb((0, 0.4, -0.02), (0, 0.56, -0.05), 0.12, 0.11), k=0.08)     # neck
+    b.add(limb((0, 0.47, -0.03), (0.28, 0.39, -0.02), 0.1, 0.085), k=0.07, sym=True)   # trapezius slope into the shoulders
     b.add(ball((0.14, 0.0, 0.03), 0.12), k=0.06, sym=True)                 # haunches
     b.add(limb((0, 0.05, 0.12), (0, 0.04, 0.3), 0.13, 0.12), k=0.08)       # tail root
     b.paint(blob((0, 0.2, -0.1), (0.15, 0.27, 0.13)), "belly")
@@ -98,19 +99,28 @@ def cindrel(c: Creature):
     c.sculpt("Head", "head", h, 0.006, 3600)
     c.eyes("Head", 0.064, (0.135, 0.2, -0.2), (0.15, 0.0, -1.0), lid=0.0, iris=0.9, segs=12)
 
-    # Arms: slim, with real paws for the weapon; dark gloves.
+    # Arms: a deltoid cap, an upper arm that tapers to a pointed elbow, a forearm that swells then
+    # pinches to a tight wrist, a flared dark cuff with fur over it, a paw with four fingers and a thumb.
     for i, s in enumerate((1.0, -1.0)):
         a = Sculpt("main")
-        a.add(ball((0, 0, 0), 0.075))
-        a.add(limb((0, 0, 0), (0.02 * s, -0.2, 0.0), 0.062, 0.05), k=0.03)
-        a.add(limb((0.02 * s, -0.2, 0.0), (0.03 * s, -0.36, -0.04), 0.05, 0.056), k=0.03)
-        a.add(blob((0.03 * s, -0.42, -0.06), (0.078, 0.07, 0.085)), k=0.03)
-        for k in range(3):
-            x = 0.03 * s + (k - 1) * 0.045
-            a.add(limb((x, -0.45, -0.1), (x + (k - 1) * 0.01, -0.5, -0.15), 0.024, 0.02), k=0.015)
-            a.add(tip((x + (k - 1) * 0.01, -0.5, -0.15), (x + (k - 1) * 0.014, -0.53, -0.2), 0.018), "claw", k=0.005)
-        a.paint(blob((0.03 * s, -0.4, -0.05), (0.1, 0.12, 0.1)), "dark")
-        c.sculpt(f"Arm{i}", "arm", a, 0.005, 650)
+        a.add(blob((0.015 * s, -0.015, 0.0), (0.1, 0.105, 0.095)))                          # deltoid cap
+        a.add(limb((0.0, -0.01, 0.0), (0.025 * s, -0.17, 0.02), 0.078, 0.054), k=0.04)      # upper arm, tapering
+        a.add(tip((0.03 * s, -0.19, 0.03), (0.035 * s, -0.215, 0.1), 0.036), k=0.02)        # elbow point
+        a.add(limb((0.03 * s, -0.19, 0.02), (0.04 * s, -0.3, -0.02), 0.058, 0.062), k=0.035)    # forearm swell
+        a.add(limb((0.04 * s, -0.3, -0.02), (0.045 * s, -0.37, -0.045), 0.062, 0.04), k=0.03)   # pinch to the wrist
+        a.add(limb((0.045 * s, -0.355, -0.04), (0.048 * s, -0.405, -0.055), 0.05, 0.062), k=0.02)   # flared cuff
+        a.add(blob((0.048 * s, -0.435, -0.07), (0.065, 0.045, 0.07)), k=0.03)                # palm
+        for k, (fx, fz, ln) in enumerate(((-0.044, -0.01, 0.07), (-0.015, -0.025, 0.085), (0.015, -0.025, 0.085), (0.044, -0.01, 0.07))):
+            x = 0.048 * s + fx
+            a.add(limb((x, -0.455, -0.085 + fz), (x * 1.04, -0.455 - ln, -0.115 + fz * 1.3), 0.021, 0.017), k=0.012)
+            a.add(tip((x * 1.04, -0.455 - ln, -0.115 + fz * 1.3), (x * 1.06, -0.465 - ln - 0.03, -0.14 + fz * 1.3), 0.015), "claw", k=0.004)
+        a.add(limb((0.048 * s - 0.05 * s, -0.43, -0.07), (0.048 * s - 0.075 * s, -0.49, -0.11), 0.022, 0.017), k=0.012)   # thumb
+        a.paint(limb((0.045 * s, -0.355, -0.04), (0.05 * s, -0.5, -0.1), 0.075), "dark")     # glove: cuff to fingertips
+        c.sculpt(f"Arm{i}", "arm", a, 0.005, 1000)
+        _tufts(c, f"Arm{i}", "fur", [((0.05 * s, -0.12, 0.03), (0.06 * s, -0.2, 0.12), 0.07),    # elbow fur: one wide soft sweep
+                                      ((0.1 * s, -0.37, -0.045), (0.14 * s, -0.43, -0.06), 0.032),  # cuff fur over the glove
+                                      ((-0.01 * s, -0.37, -0.045), (-0.04 * s, -0.43, -0.06), 0.032),
+                                      ((0.048 * s, -0.37, 0.02), (0.05 * s, -0.43, 0.04), 0.032)], "main", segs=5)
 
     # Legs: a fox's hind leg, bent at the hock, dark socks (ground at y = -0.5).
     for i in range(2):
