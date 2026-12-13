@@ -452,6 +452,15 @@ banner forward over its head toward you, while the off hand strikes the drum-gou
 
 ![Rustcarapace filmstrip](anim/enemy_rustcarapace.png)
 
+### Finisher effects (`FinisherFx`)
+Every melee combo finisher and every 3rd gun shot carries an effect built from layers that read
+contact -> spread -> settle (flash, ring/main shape, dust/debris/embers). Player effects use warm
+white, gold, tan or pale blue, never red. Blunt/Crush: `quake` (jagged ground cracks, two rings, dust
+ring and cloud, 12 tumbling rock chunks). Slash: `crescent_wave`. Pierce: `needle`. Force:
+`pressure_cone` (three arcs). Handcannon ricochet: `ricochet_spark` + `streak`. Rifle/Scattergun:
+`muzzle` (+ a tracer for the Rifle). Launcher `bomblet`, Lobber `afterburst`, Burner `ground_fire`.
+Preview one: `tools/sh/render.sh screenshot_finisher <quake|wave|needle|cone|ricochet|rifle|afterburst|fire> out.png`.
+
 ## 8. Regenerating the sheets
 
 ```

@@ -1,0 +1,78 @@
+extends SceneTree
+## Renders one finisher effect (FinisherFx) on the first meadow, a few frames apart:
+##   tools/sh/render.sh screenshot_finisher <quake|wave|needle|cone|ricochet|rifle|afterburst|fire> out.png
+## Saves out_0.png, out_1.png, out_2.png (early, middle, late in the effect).
+
+var arena: Node
+var frames := 0
+var effect := "quake"
+var out_path := "/tmp/fin.png"
+var spawned_at := -1
+
+
+func _initialize() -> void:
+	var args := OS.get_cmdline_user_args()
+	if args.size() > 0:
+		effect = args[0]
+	if args.size() > 1:
+		out_path = args[1]
+	arena = load("res://scenes/test_arena.tscn").instantiate()
+	arena.use_save = false
+	arena.forced_field_events = []
+	arena.forced_field_hunt = 0
+	root.add_child(arena)
+
+
+func _process(_delta: float) -> bool:
+	frames += 1
+	if frames == 1:
+		arena.travel_to_region(arena.player, SaltmereFlats.ID)
+		return false
+	var player: PlayerController = arena.player
+	player.hp = player.max_hp
+	if frames == 3:
+		player.global_position = arena.field.layout.center(20, 22) + Vector3(0, 0.1, 0)
+		arena.rig.global_position = player.global_position
+		arena.rig.distance = 10.0
+		player.rotation.y = 0.0
+	if frames >= 4 and frames < 40:
+		for e in root.get_tree().get_nodes_in_group("enemies"):
+			e.queue_free()
+	if frames == 40:
+		_spawn(player)
+		spawned_at = frames
+	if spawned_at > 0:
+		var n := frames - spawned_at
+		if n in [1, 4, 10]:
+			var i := [1, 4, 10].find(n)
+			root.get_viewport().get_texture().get_image().save_png(out_path.replace(".png", "_%d.png" % i))
+		return n >= 10
+	return false
+
+
+func _spawn(player: PlayerController) -> void:
+	var p := player.get_parent()
+	var fwd := player.forward()
+	var at := player.global_position + fwd * 3.0
+	var eye := player.global_position + Vector3(0, 0.9, 0)
+	match effect:
+		"quake":
+			FinisherFx.quake(p, at, 3.8)
+		"wave":
+			var s := Projectile.fire(p, eye + fwd * 0.6, fwd, 18.0, 7.0, func(_t): pass, Color(1, 0.85, 0.5), true, 0.45)
+			FinisherFx.crescent_wave(s, fwd)
+		"needle":
+			var s := Projectile.fire(p, eye + fwd * 0.6, fwd, 24.0, 9.0, func(_t): pass, Color(0.75, 0.95, 1.0), true, 0.2)
+			FinisherFx.needle(s, fwd)
+		"cone":
+			FinisherFx.pressure_cone(p, player.global_position, fwd, 4.5)
+		"ricochet":
+			FinisherFx.ricochet_spark(p, at + Vector3(0, 0.9, 0), fwd.rotated(Vector3.UP, 0.8))
+			FinisherFx.streak(p, at + Vector3(0, 0.9, 0), at + Vector3(2.5, 0.9, 1.0), Color(1, 0.9, 0.55), 0.07, 0.4)
+		"rifle":
+			FinisherFx.muzzle(p, eye + fwd * 0.6, fwd, FinisherFx.PALE)
+			FinisherFx.streak(p, eye + fwd * 0.6, eye + fwd * 9.0, FinisherFx.PALE, 0.1, 0.5)
+		"afterburst":
+			FinisherFx.afterburst(p, at, 4.0, Color(1.0, 0.7, 0.3))
+		"fire":
+			FinisherFx.ground_fire(p, at, 2.5, 3.0)
