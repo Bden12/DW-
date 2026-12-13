@@ -164,7 +164,11 @@ func _set_view(i: int) -> void:
 	var size := maxf(_cur_h * 1.35, 2.0) * float(v[2])
 	if _cur_id == &"spire_leviathan":
 		size = 4.6
-	_aim(Vector3(0, _cur_h * 0.5, 0), v[1], size)
+	var target := Vector3(0, _cur_h * 0.5, 0)
+	if _cur_id in [&"cindrel", &"pyrefang", &"magmaul"]:   # the plume tail reaches well behind and above
+		size *= 1.22
+		target.z = 0.35
+	_aim(target, v[1], size)
 
 
 ## Everything that isn't background turns black: what the shape reads as from the game camera.

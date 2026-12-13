@@ -25,105 +25,115 @@ SRC = os.path.join(OUT, "src")
 RIG = json.load(open(os.path.join(HERE, "rig.json")))
 
 
+def _tufts(c, joint, what, items, slot="main", segs=5):
+    """Fur tufts as low-poly cones: [(base, tip, radius), ...] in the joint's space."""
+    c._cones(joint, what, [("add", tip(a, b, r), slot, 0) for a, b, r in items], segs=segs)
+
+
+def _ear(h, s, x, y, z, rx, ry, lean, inner=True):
+    """A tall leaf-shaped fox ear with an ember-lit inside."""
+    h.add(blob((x, y, z), (rx, ry, rx * 0.5), (0, 0, -lean)), k=0.03, sym=True)
+    if inner:
+        h.paint(blob((x * 0.99, y - ry * 0.05, z - rx * 0.42), (rx * 0.6, ry * 0.72, rx * 0.3), (0, 0, -lean)),
+                "glow", sym=True)
+
+
+def _plume(c, joint, base, tongues, fur=None, core=True):
+    """A flame plume made of overlapping tongues: each (tip point, radius, base offset x)."""
+    f = Sculpt("glow")
+    for tipp, r, ox in tongues:
+        f.add(tip((base[0] + ox, base[1], base[2]), tipp, r), k=0.02)
+    c.sculpt(joint, "plume", f, 0.009, 700)
+    if core:
+        k = Sculpt("eye")
+        for tipp, r, ox in tongues[:2]:
+            k.add(tip((base[0] + ox * 0.5, base[1] + 0.05, base[2]),
+                      (tipp[0] * 0.8, base[1] + (tipp[1] - base[1]) * 0.62, tipp[2] * 0.9), r * 0.42), k=0.04)
+        c.sculpt(joint, "core", k, 0.009, 200)
+
+
 def cindrel(c: Creature):
-    """Rookie fire salamander: round and soft, big head, cooled-magma spine plates, tail flame."""
-    # Body (Hips space; hips at 0.56).
+    """Wickfox kit: a small ash-cream fox with an oversized head, tall ember-eared, a nimble crouch on
+    digitigrade legs and a flame plume taller than itself."""
+    # Body (Hips space; hips at 0.56). Small and light: the head and the plume are the show.
     b = Sculpt("main")
-    b.add(blob((0, 0.13, 0.01), (0.33, 0.3, 0.29)))                       # pot belly
-    b.add(blob((0, 0.36, -0.01), (0.27, 0.24, 0.24)), k=0.12)              # chest
-    b.add(limb((0, 0.42, -0.02), (0, 0.6, -0.05), 0.15, 0.13), k=0.08)     # neck
-    b.add(limb((0, 0.08, 0.16), (0, 0.02, 0.32), 0.17, 0.15), k=0.1)       # tail root
-    b.add(ball((0.27, 0.38, -0.02), 0.1), k=0.08, sym=True)                # shoulders
-    b.add(blob((0.17, 0.0, 0.02), (0.15, 0.13, 0.15)), k=0.08, sym=True)   # haunches
-    for i in range(5):   # cooled-magma plates down the back, a glowing seam showing between them
-        at = (0, 0.52 - 0.125 * i, 0.19 + 0.05 * i)
-        s = 1.0 - i * 0.1
-        b.add(blob((0.06 * s, at[1], at[2]), (0.055 * s, 0.07 * s, 0.05 * s), (-35 - 8 * i, 0, 0)), "accent", k=0.012, sym=True)
-    b.paint(limb((0, 0.6, 0.15), (0, 0.0, 0.3), 0.03), "glow")
-    b.paint(blob((0, 0.19, -0.16), (0.22, 0.31, 0.17)), "belly")
-    for i in range(4):   # soft scale bands across the belly
-        b.carve(blob((0, 0.04 + 0.1 * i, -0.3 + abs(i - 1.5) * 0.015), (0.2, 0.006, 0.08)), k=0.01)
-    b.carve(ball((0, 0.31, -0.262), 0.045), k=0.01, slot="dark")         # socket for the ember core
-    c.sculpt("Hips", "body", b, 0.008, 2600)
-    c.balls("Hips", "core", [((0, 0.31, -0.245), (0.05, 0.05, 0.035), "glow")], segs=12)
+    b.add(blob((0, 0.12, 0.0), (0.25, 0.24, 0.22)))                        # belly
+    b.add(blob((0, 0.34, -0.02), (0.22, 0.21, 0.2)), k=0.1)                # chest
+    b.add(limb((0, 0.4, -0.02), (0, 0.56, -0.05), 0.12, 0.11), k=0.08)     # neck
+    b.add(ball((0.14, 0.0, 0.03), 0.12), k=0.06, sym=True)                 # haunches
+    b.add(limb((0, 0.05, 0.12), (0, 0.04, 0.3), 0.13, 0.12), k=0.08)       # tail root
+    b.paint(blob((0, 0.2, -0.1), (0.15, 0.27, 0.13)), "belly")
+    b.carve(ball((0, 0.3, -0.205), 0.036), k=0.01, slot="dark")             # socket for the ember core
+    c.sculpt("Hips", "body", b, 0.007, 2300)
+    c.balls("Hips", "core", [((0, 0.3, -0.19), (0.04, 0.04, 0.028), "glow")], segs=12)
+    import math as _m
+    ruff = [((_m.sin(a) * 0.12, 0.47 - 0.02 * abs(_m.cos(a)), -0.05 + _m.cos(a) * 0.1),
+             (_m.sin(a) * 0.2, 0.41 - 0.03 * abs(_m.cos(a)), -0.05 + _m.cos(a) * 0.15), 0.075)
+            for a in [i * _m.pi / 6 + 0.26 for i in range(11)]]
+    _tufts(c, "Hips", "ruff", ruff, "belly")
+    _tufts(c, "Hips", "chest", [((0, 0.36, -0.19), (0, 0.22, -0.25), 0.05),
+                                ((0.06, 0.36, -0.18), (0.08, 0.24, -0.23), 0.04),
+                                ((-0.06, 0.36, -0.18), (-0.08, 0.24, -0.23), 0.04)], "belly")
 
-    # Head.
+    # Head: big, round, a short sharp muzzle, tall ears.
     h = Sculpt("main")
-    h.add(blob((0, 0.14, 0.01), (0.27, 0.24, 0.26)))                     # cranium
-    h.add(blob((0, 0.05, -0.22), (0.2, 0.14, 0.2)), k=0.1)                # muzzle
-    h.add(ball((0.17, 0.03, -0.11), 0.11), k=0.08, sym=True)              # cheeks
-    h.add(blob((0.12, 0.285, -0.15), (0.1, 0.05, 0.075), (0, 0, -14)), k=0.05, sym=True)   # brows, set to a frown
-    h.add(tip((0.17, 0.24, 0.04), (0.34, 0.37, 0.14), 0.065), "accent", k=0.05, sym=True)   # frill, three spikes a side
-    h.add(tip((0.2, 0.15, 0.05), (0.4, 0.2, 0.13), 0.052), "accent", k=0.04, sym=True)
-    h.add(tip((0.2, 0.06, 0.05), (0.37, 0.05, 0.11), 0.042), "accent", k=0.04, sym=True)
-    h.carve(ball((0.055, 0.1, -0.405), 0.02), k=0.012, slot="dark", sym=True)           # nostrils
-    # The mouth: a groove that curls up at the corners, dark inside.
-    h.carve(limb((0, -0.035, -0.375), (0.09, -0.03, -0.345), 0.013), k=0.01, slot="dark", sym=True)
-    h.carve(limb((0.09, -0.03, -0.345), (0.165, 0.0, -0.265), 0.013, 0.01), k=0.01, slot="dark", sym=True)
-    h.carve(ball((0.14, 0.19, -0.18), 0.082), k=0.02, sym=True)          # eye sockets
-    h.paint(blob((0, -0.07, -0.18), (0.19, 0.075, 0.21)), "belly")       # chin
-    c.sculpt("Head", "head", h, 0.006, 3000)
-    c.eyes("Head", 0.08, (0.14, 0.19, -0.18), (0.1, 0.0, -1.0), iris=0.74, segs=12)
-    fl = Sculpt("glow")   # crest of flame
-    fl.add(tip((0, 0.3, 0.0), (0, 0.6, 0.12), 0.08))
-    fl.add(tip((0.07, 0.28, 0.04), (0.15, 0.5, 0.18), 0.055), k=0.03, sym=True)
-    c.sculpt("Head", "crest", fl, 0.008, 300)
+    h.add(blob((0, 0.17, 0.0), (0.3, 0.26, 0.27)))                         # cranium
+    h.add(limb((0, 0.1, -0.17), (0, 0.06, -0.44), 0.14, 0.06), k=0.08)      # muzzle
+    h.add(blob((0.25, 0.04, -0.06), (0.13, 0.07, 0.1), (0, 25, 0)), k=0.06, sym=True)   # cheek ruffs
+    h.add(blob((0.3, -0.03, 0.0), (0.09, 0.05, 0.08), (0, 40, 0)), k=0.05, sym=True)
+    _ear(h, 1, 0.19, 0.47, 0.02, 0.1, 0.21, 16)
+    h.paint(blob((0, 0.0, -0.2), (0.12, 0.08, 0.2)), "belly")              # chin and muzzle underside
+    h.paint(ball((0, 0.075, -0.47), 0.042), "dark")                        # nose
+    h.paint(blob((0.14, 0.31, -0.2), (0.075, 0.016, 0.05), (0, 0, 14)), "dark", sym=True)   # brows
+    h.carve(limb((0, 0.0, -0.4), (0.07, 0.0, -0.36), 0.011), k=0.008, slot="dark", sym=True)
+    h.carve(ball((0.135, 0.2, -0.21), 0.07), k=0.02, sym=True)             # eye sockets
+    c.sculpt("Head", "head", h, 0.006, 3200)
+    c.eyes("Head", 0.064, (0.135, 0.2, -0.2), (0.15, 0.0, -1.0), lid=0.0, iris=0.9, segs=12)
 
-    # Arms (arm joints at the shoulders; hand at about (0.03, -0.42, -0.08)).
+
+    # Arms: slim, with real paws for the weapon; dark gloves.
     for i, s in enumerate((1.0, -1.0)):
         a = Sculpt("main")
-        a.add(ball((0, 0, 0), 0.095))
-        a.add(limb((0, 0, 0), (0.02 * s, -0.2, -0.02), 0.085, 0.066), k=0.04)
-        a.add(limb((0.02 * s, -0.2, -0.02), (0.03 * s, -0.34, -0.06), 0.066, 0.07), k=0.03)
-        a.add(blob((0.03 * s, -0.41, -0.07), (0.08, 0.065, 0.085)), k=0.04)
+        a.add(ball((0, 0, 0), 0.075))
+        a.add(limb((0, 0, 0), (0.02 * s, -0.2, 0.0), 0.062, 0.05), k=0.03)
+        a.add(limb((0.02 * s, -0.2, 0.0), (0.03 * s, -0.36, -0.04), 0.05, 0.056), k=0.03)
+        a.add(blob((0.03 * s, -0.42, -0.06), (0.078, 0.07, 0.085)), k=0.03)
         for k in range(3):
-            x = 0.03 * s + (k - 1) * 0.04
-            a.add(limb((x, -0.42, -0.1), (x + (k - 1) * 0.012, -0.47, -0.15), 0.028, 0.022), k=0.02)
-            a.add(tip((x + (k - 1) * 0.012, -0.47, -0.15), (x + (k - 1) * 0.016, -0.5, -0.19), 0.02),
-                  "claw", k=0.006)
-        a.add(limb((0.03 * s + 0.07 * s, -0.4, -0.06), (0.03 * s + 0.08 * s, -0.45, -0.12), 0.026, 0.02), k=0.02)  # thumb
-        a.paint(blob((0.03 * s, -0.42, -0.08), (0.11, 0.1, 0.12)), "accent")   # cooled-rock gauntlet
-        c.sculpt(f"Arm{i}", "arm", a, 0.006, 650)
+            x = 0.03 * s + (k - 1) * 0.045
+            a.add(limb((x, -0.45, -0.1), (x + (k - 1) * 0.01, -0.5, -0.15), 0.024, 0.02), k=0.015)
+            a.add(tip((x + (k - 1) * 0.01, -0.5, -0.15), (x + (k - 1) * 0.014, -0.53, -0.2), 0.018), "claw", k=0.005)
+        a.paint(blob((0.03 * s, -0.4, -0.05), (0.1, 0.12, 0.1)), "dark")
+        c.sculpt(f"Arm{i}", "arm", a, 0.005, 650)
 
-    # Legs (leg joints at the hips; ground at y = -0.5).
+    # Legs: a fox's hind leg, bent at the hock, dark socks (ground at y = -0.5).
     for i in range(2):
         g = Sculpt("main")
-        g.add(blob((0, -0.08, 0), (0.15, 0.17, 0.16)))                     # thigh
-        g.add(limb((0, -0.16, 0.01), (0, -0.39, 0.03), 0.11, 0.085), k=0.06)
-        g.add(blob((0, -0.45, -0.05), (0.13, 0.07, 0.16)), k=0.05)         # foot
-        g.add(ball((0, -0.44, 0.05), 0.075), k=0.04)                       # heel
+        g.add(blob((0, -0.07, 0.02), (0.13, 0.17, 0.15)))                  # thigh
+        g.add(limb((0, -0.12, 0.0), (0, -0.28, -0.03), 0.1, 0.07), k=0.05)  # knee
+        g.add(limb((0, -0.28, -0.03), (0, -0.36, 0.06), 0.07, 0.055), k=0.04)   # shin to the hock
+        g.add(limb((0, -0.36, 0.06), (0, -0.46, -0.02), 0.055, 0.05), k=0.04)   # long foot bone
+        g.add(blob((0, -0.46, -0.07), (0.075, 0.04, 0.13)), k=0.03)        # paw
         for k in range(3):
-            x = (k - 1) * 0.06
-            g.add(limb((x, -0.46, -0.13), (x * 1.3, -0.47, -0.21), 0.038, 0.032), k=0.02)
-            g.add(tip((x * 1.3, -0.47, -0.21), (x * 1.4, -0.49, -0.26), 0.024), "claw", k=0.006)
+            x = (k - 1) * 0.04
+            g.add(tip((x, -0.47, -0.17), (x * 1.2, -0.49, -0.22), 0.016), "claw", k=0.004)
+        g.paint(limb((0, -0.34, 0.05), (0, -0.46, -0.04), 0.075), "dark")
+        g.paint(blob((0, -0.46, -0.07), (0.09, 0.05, 0.14)), "dark")
         g.carve(rbox((0, -0.6, 0), (0.3, 0.1, 0.4), 0.0), k=0.01)          # flat soles
-        g.paint(blob((0, -0.45, -0.06), (0.17, 0.1, 0.22)), "accent")      # cooled-rock boots
-        c.sculpt(f"Leg{i}", "leg", g, 0.007, 650)
+        c.sculpt(f"Leg{i}", "leg", g, 0.006, 650)
 
-    # Tail: three joints, then the flame.
-    r = "accent"
+    # Tail: a thick fur stem that rises, then the flame plume.
     t0 = Sculpt("main")
-    t0.add(limb((0, 0, -0.06), (0, -0.04, 0.4), 0.15, 0.115))
-    t0.add(tip((0, 0.1, 0.08), (0, 0.16, 0.18), 0.055), r, k=0.025)
-    t0.add(tip((0, 0.07, 0.28), (0, 0.12, 0.37), 0.045), r, k=0.025)
-    t0.paint(blob((0, -0.12, 0.17), (0.12, 0.06, 0.3)), "belly")
-    c.sculpt("Tail0", "tail", t0, 0.008, 900)
+    t0.add(limb((0, 0, -0.06), (0, 0.0, 0.38), 0.085, 0.095))
+    c.sculpt("Tail0", "tail", t0, 0.008, 700)
     t1 = Sculpt("main")
-    t1.add(limb((0, 0, -0.03), (0, -0.03, 0.34), 0.115, 0.075))
-    t1.add(tip((0, 0.07, 0.1), (0, 0.1, 0.18), 0.036), r, k=0.02)
-    t1.paint(blob((0, -0.09, 0.15), (0.09, 0.045, 0.24)), "belly")
-    c.sculpt("Tail1", "tail", t1, 0.007, 450)
+    t1.add(limb((0, 0, -0.03), (0, 0.1, 0.3), 0.095, 0.11))
+    c.sculpt("Tail1", "tail", t1, 0.008, 700)
     t2 = Sculpt("main")
-    t2.add(limb((0, 0, -0.03), (0, 0.01, 0.08), 0.075, 0.06))
-    c.sculpt("Tail2", "tail", t2, 0.006, 150)
-    f = Sculpt("glow")    # three licks of flame...
-    f.add(tip((0, 0.03, 0.08), (0, 0.46, 0.24), 0.11))
-    f.add(tip((0.04, 0.04, 0.1), (0.13, 0.32, 0.3), 0.07), k=0.05)
-    f.add(tip((-0.04, 0.04, 0.1), (-0.11, 0.28, 0.04), 0.065), k=0.05)
-    c.sculpt("Tail2", "flame", f, 0.008, 350)
-    core = Sculpt("eye")  # ...around a hot core
-    core.add(tip((0, 0.05, 0.1), (0, 0.3, 0.18), 0.06))
-    c.sculpt("Tail2", "core", core, 0.008, 120)
+    t2.add(blob((0, 0.1, 0.0), (0.12, 0.14, 0.12)))
+    c.sculpt("Tail2", "tail", t2, 0.008, 400)
+    _plume(c, "Tail2", (0, 0.1, 0.0), [((0, 1.05, 0.3), 0.14, 0.0), ((0.26, 0.78, 0.22), 0.1, 0.06),
+                                        ((-0.26, 0.78, 0.22), 0.1, -0.06), ((0.4, 0.5, 0.16), 0.075, 0.08),
+                                        ((-0.4, 0.5, 0.16), 0.075, -0.08)])
 
 
 def pyrefang(c: Creature):
