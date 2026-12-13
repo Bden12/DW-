@@ -73,7 +73,9 @@ func test_field_contents() -> void:
 	for e in f.pack_enemies:
 		check(e.aggro_range > 0.0 and e.wander_radius > 0.0, "packs amble about until you come close")
 		check(e.level <= f.zone_max, "field enemies stay in the field's level band")
-	eq(f.chests.size(), 4, "four chests")
+	# Step 68: an event (the caged scout) can add its own chest; the map's chests are the four `$`.
+	var map_chests := f.chests.filter(func(c): return not f.events.any(func(ev): return ev.get("chest") == c))
+	eq(map_chests.size(), 4, "four chests")
 	eq(f.blooms.size(), 5, "five aether blooms")
 	eq(f.triggers.size(), 1, "one drop-in ambush, in the pass")
 	check(not f.triggers[0].seals, "it doesn't lock anything")
