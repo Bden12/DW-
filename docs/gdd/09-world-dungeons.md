@@ -347,6 +347,30 @@ max HP for the dodger:
   disks. One of two runs had two would-be KOs in the hidden room. Hard is meant to need about
   twice Normal's disks; the hidden room is now the hardest fight in the game, the boss included.
 
+### Balance pass (step 69): steps 66-69 together
+Three `--full` runs on a clean `main` (steps 66-68) against three on the step 69 branch (pack plays,
+guard-break, affinity odds up); medians, Normal dodger / skilled share of max HP taken:
+
+| Area | Before (main) | After (step 69) | Target |
+|---|---|---|---|
+| Ambush A | dodger 53%, skilled 29% | 46%, 31% | 53% |
+| Ambush B | 40%, 30% | 36%, 24% | 40% |
+| Ambush C | 116%, 66% (raw 164%, runs 164/205/96) | 77%, 52% (raw 109%, runs 153/49/109) | about 110% |
+| Normal run | 260-330 s | 242-305 s | |
+
+- **Room C's 281%** (step 67's report) did not reproduce: three clean runs of `main` read 164% raw,
+  dodger 116%, inside the target, with single runs from 96% to 205%. It was a high outlier of a very
+  noisy room (the bot stands in melee, so untelegraphed damage is most of it); no bug found in the
+  underling or movement changes, so nothing was tuned for it.
+- Step 69 lowered Room C by about a third. The likely cause is the shared tell: nobody starts a blow
+  for 1.2 s after a play's "!", about 15% of a fight. The guard-break and the affinity odds added
+  little in return.
+- One lever tried: `REGULAR_DMG` 0.70 → 0.77 (Spire-only, three runs): Room B rose 36% → 66% and
+  Room C fell to 60% while its raw runs ranged 53-205%. It did not converge, so it was reverted to 0.70.
+- **Still open:** Room C sits about 30% under its target; the Normal boss is far over its "skilled
+  ~140%" target both before (368%) and after (394%), unchanged by this step. Needs more than three
+  runs per change to read either one.
+
 ### Balance model: guard and parry count (user's decision)
 The game should be challenging, and the challenge is meant to come from playing well: moving out of
 telegraphs, guarding blows and shots, and parrying (the skill to master). The old targets measured a
