@@ -604,10 +604,10 @@ func _finisher_effect(mult: float) -> void:
 			var at := impact_point(weapon.reach)
 			var r: float = Tuning.FINISH_QUAKE_RADIUS
 			_shake(0.45)
-			Sfx.play("whoosh_heavy", at + Vector3(0, 0.3, 0), -8.0, 0.6, true)
 			await get_tree().create_timer(Tuning.FINISH_QUAKE_DELAY).timeout
 			if is_dead() or not is_inside_tree():
 				return
+			Sfx.play("finish_quake", at + Vector3(0, 0.2, 0), -3.0, 1.0, true)
 			_show_ring_at(at, r * 0.55, Color(1.0, 0.85, 0.5))
 			_show_ring_at(at, r, Color(1.0, 0.65, 0.25))
 			_shake(0.3)
@@ -621,15 +621,18 @@ func _finisher_effect(mult: float) -> void:
 					weapon_strike(enemy, mult * Tuning.FINISH_QUAKE_POWER, false)
 		Enums.WeaponType.SLASH:
 			var dir := forward()
+			Sfx.play("finish_wave", global_position + Vector3(0, 0.9, 0), -6.0, 1.0, true)
 			Projectile.fire(get_parent(), global_position + Vector3(0, 0.9, 0) + dir * 0.6, dir, 18.0, 7.0,
 				func(t: Combatant): weapon_strike(t, mult * Tuning.FINISH_WAVE_POWER, false),
 				Color(1.0, 0.85, 0.5), true, 0.45)
 		Enums.WeaponType.PIERCE:
 			var dir := forward()
+			Sfx.play("finish_spike", global_position + Vector3(0, 0.9, 0), -6.0, 1.0, true)
 			Projectile.fire(get_parent(), global_position + Vector3(0, 0.9, 0) + dir * 0.6, dir, 24.0,
 				Tuning.FINISH_SPIKE_RANGE, func(t: Combatant): weapon_strike(t, mult * Tuning.FINISH_SPIKE_POWER, false),
 				Color(0.75, 0.95, 1.0), true, 0.2)
 		Enums.WeaponType.FORCE:
+			Sfx.play("finish_palm", global_position + Vector3(0, 0.9, 0), -5.0, 1.0, true)
 			_show_arc(Tuning.FINISH_PALM_RANGE, Color(0.8, 0.9, 1.0), 0.5)
 			for e in get_tree().get_nodes_in_group("enemies"):
 				var enemy := e as Combatant
@@ -789,7 +792,9 @@ func shoot(mult: float = 1.0, force_pierce: bool = false) -> void:
 		if fam == "Scattergun":
 			pellets = maxi(pellets, 1) * Tuning.SCATTER_SPECIAL_PELLETS
 			spread = maxf(spread, 20.0) * 1.4
+			Sfx.play("finish_scatter", global_position + Vector3(0, 0.9, 0), -6.0, 1.0, true)
 		elif fam == "Rifle":
+			Sfx.play("finish_pierce", global_position + Vector3(0, 0.9, 0), -6.0, 1.0, true)
 			force_pierce = true
 			mult *= Tuning.RIFLE_SPECIAL_POWER
 		_shake(0.2)
@@ -844,7 +849,7 @@ func _ricochet(from_enemy: Combatant, mult: float, bounces: int, hit: Array) -> 
 	var start := from_enemy.global_position + Vector3(0, 0.9, 0)
 	var dir := best.global_position - from_enemy.global_position
 	dir.y = 0.0
-	Sfx.play("hit_shot", start, -8.0, 1.3, true)
+	Sfx.play("finish_ricochet", start, -7.0, 1.0, true)
 	Projectile.fire(get_parent(), start, dir.normalized(), weapon.projectile_speed * 1.3, best_d + 2.0,
 		func(t: Combatant):
 			weapon_strike(t, mult, false)
@@ -859,6 +864,7 @@ func _special_blast(at: Vector3, radius: float, mult: float) -> void:
 	match weapon.family:
 		"Launcher":   # cluster: three bomblets burst round the shell
 			await get_tree().create_timer(0.15).timeout
+			Sfx.play("finish_cluster", at + Vector3(0, 0.4, 0), -5.0, 1.0)
 			for i in 3:
 				if not is_inside_tree():
 					return
@@ -868,12 +874,14 @@ func _special_blast(at: Vector3, radius: float, mult: float) -> void:
 			await get_tree().create_timer(Tuning.AFTERBURST_DELAY).timeout
 			if is_inside_tree() and not is_dead():
 				_shake(0.2)
+				Sfx.play("finish_afterburst", at + Vector3(0, 0.4, 0), -4.0, 1.0)
 				_blast(at, radius * 1.4, mult * Tuning.AFTERBURST_POWER)
 		"Burner":     # the ground keeps burning
 			for i in Tuning.FIRE_PULSES:
 				await get_tree().create_timer(0.5).timeout
 				if not is_inside_tree() or is_dead():
 					return
+				Sfx.play("finish_fire", at + Vector3(0, 0.3, 0), -8.0, 1.0 + 0.08 * i)
 				_blast(at, radius * 0.9, mult * Tuning.FIRE_PULSE_POWER)
 
 

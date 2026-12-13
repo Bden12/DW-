@@ -64,6 +64,10 @@ const SOUNDS := {
 	"step_mire": 0.3,
 	# Step 49 (GDD 21 §2 C4): a camp keeper's greeting as you walk up to its stall.
 	"keeper_chirp": 0.5,
+	# Combo finishers and special rounds (melee finisher effects, every 3rd shot of a gun).
+	"finish_quake": 1.0, "finish_wave": 0.5, "finish_spike": 0.3, "finish_palm": 0.45,
+	"finish_ricochet": 0.35, "finish_pierce": 0.5, "finish_scatter": 0.7, "finish_cluster": 0.5,
+	"finish_afterburst": 0.9, "finish_fire": 0.6,
 }
 ## Surfaces footsteps know (step_<surface>).
 const SURFACES := ["grass", "dirt", "stone", "wood", "sand", "water", "metal", "mire"]
@@ -314,6 +318,65 @@ static func render(name: String, variant: int = 0) -> PackedFloat32Array:
 			# An idle spark: a tiny dry tick.
 			_transient(buf, rng, j.call(0.003), 5000.0, 0.7)
 			_chirp(buf, 0.0, j.call(2400.0, 0.2), j.call(1600.0, 0.2), 0.03, 0.2)
+		"finish_quake":
+			# The ground heaving: a crack, a deep thump that falls far, a rolling rumble, debris pattering.
+			_transient(buf, rng, j.call(0.006), 1200.0, 0.9)
+			_thump(buf, j.call(80.0), 28.0, j.call(0.3), 0.35)
+			_thump_at(buf, 0.09, j.call(55.0), 26.0, j.call(0.25), 0.2)
+			_noise_band(buf, rng, 0.0, j.call(0.4), 150.0, 1200.0, 0.9)
+			_grains(buf, rng, 0.1, j.call(0.7), 60, 3500.0, 0.6)
+			_transient_at(buf, rng, 0.0, 0.03, 2500.0, 0.8)
+		"finish_wave":
+			# A crescent of force leaving the blade: a bright rising rush that thins into a shimmer.
+			_sweep_air(buf, rng, 0.0, j.call(0.4), j.call(1200.0), j.call(5200.0), 0.5)
+			_chirp(buf, 0.02, j.call(900.0), j.call(2600.0), 0.3, 0.12)
+			_ring(buf, 0.03, j.call(1760.0), 0.18, 0.12)
+		"finish_spike":
+			# A needle of aether: a sharp tear and a fast high whistle.
+			_transient(buf, rng, j.call(0.003), 4500.0, 0.8)
+			_chirp(buf, 0.0, j.call(3800.0), j.call(1500.0), 0.2, 0.25)
+			_noise_band(buf, rng, 0.0, j.call(0.08), 2500.0, 7000.0, 0.3)
+		"finish_palm":
+			# A pressure cone: a soft deep whump and a short gust.
+			_thump(buf, j.call(110.0), 45.0, j.call(0.14), 0.4)
+			_sweep_air(buf, rng, 0.0, j.call(0.3), j.call(600.0), j.call(2400.0), 0.7)
+			_noise_band(buf, rng, 0.0, j.call(0.18), 0.0, 700.0, 0.3)
+		"finish_ricochet":
+			# A bullet glancing off: a bright ping falling in pitch as it flies away.
+			_transient(buf, rng, j.call(0.003), 3500.0, 0.6)
+			_modal(buf, j.call(2100.0), [1.0, 2.76, 5.4], [0.1, 0.06, 0.03], [0.25, 0.14, 0.08])
+			_chirp(buf, 0.01, j.call(3400.0), j.call(1100.0), 0.22, 0.2)
+		"finish_pierce":
+			# An armour-piercing round: a hard supersonic crack, a thin tearing tail.
+			_transient(buf, rng, j.call(0.004), 3000.0, 1.0)
+			_thump(buf, j.call(240.0), 70.0, j.call(0.08), 0.8)
+			_noise_band(buf, rng, 0.0, j.call(0.22), 1500.0, 6500.0, 0.4)
+			_chirp(buf, 0.02, j.call(3000.0), j.call(700.0), 0.3, 0.12)
+		"finish_scatter":
+			# A double load: two heavy reports a hair apart and a spray of shot.
+			_transient(buf, rng, j.call(0.004), 1800.0, 0.9)
+			_thump(buf, j.call(150.0), 50.0, j.call(0.11), 0.45)
+			_thump_at(buf, 0.05, j.call(130.0), 45.0, j.call(0.12), 0.35)
+			_noise_band(buf, rng, 0.0, j.call(0.3), 200.0, 3500.0, 0.45)
+			_grains(buf, rng, 0.1, j.call(0.4), 18, 4000.0, 0.2)
+		"finish_cluster":
+			# Bomblets going off round the shell: a rapid roll of small pops.
+			for k in 6:
+				var at: float = 0.02 + k * j.call(0.055, 0.3)
+				_transient_at(buf, rng, at, 0.012, 1600.0, 0.7)
+				_thump_at(buf, at, j.call(190.0, 0.2), 70.0, 0.07, 0.35)
+			_noise_band(buf, rng, 0.0, j.call(0.3), 100.0, 1500.0, 0.25)
+		"finish_afterburst":
+			# The second burst: a hollow, deep boom with a long low tail.
+			_transient(buf, rng, j.call(0.005), 1000.0, 0.7)
+			_thump(buf, j.call(70.0), 26.0, j.call(0.35), 0.4)
+			_noise_band(buf, rng, 0.0, j.call(0.5), 120.0, 1400.0, 0.8)
+			_sweep_air(buf, rng, 0.0, j.call(0.6), j.call(2500.0), j.call(500.0), 0.25)
+		"finish_fire":
+			# Ground fire flaring: a soft whoomph and crackle.
+			_thump(buf, j.call(95.0), 45.0, j.call(0.12), 0.3)
+			_sweep_air(buf, rng, 0.0, j.call(0.45), j.call(500.0), j.call(2800.0), 0.7)
+			_grains(buf, rng, 0.05, j.call(0.45), 22, 5000.0, 0.28)
 		"geyser_rumble":
 			# The vent about to blow: a low rumble swelling up, the pool gurgling faster.
 			_swell(buf, 0.0, j.call(1.0, 0.02), 0.8, j.call(38.0), j.call(62.0), 1.0, 0.85)

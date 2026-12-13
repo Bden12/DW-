@@ -280,6 +280,16 @@ Verdicts: all seven "New is better" in round 1; baked into `assets/audio/sfx/` a
 | `shock_hum` | a shock grating going dead | baked: a soft FM hum sliding down in pitch and going pure (power-down = safe) |
 | `geyser_rumble` | a geyser vent's closing ring | baked: big low Minnaert bubbles coming faster over a rising rumble, steam at the end |
 | `geyser_burst` | a geyser vent erupting | baked: the bulge rupturing ("thoom" and a hollow pop), a roaring jet falling away, the column raining back |
+| `finish_quake` | a blunt/crush finisher's ground quake | recipe: crack, falling thump, rolling mid rumble, debris grains |
+| `finish_wave` | a slash finisher's crescent wave | recipe: rising air rush and a shimmer |
+| `finish_spike` | a pierce finisher's aether spike | recipe: sharp tear and fast whistle |
+| `finish_palm` | a force finisher's pressure cone | recipe: soft whump and a gust |
+| `finish_ricochet` | each Handcannon ricochet bounce | recipe: bright ping falling in pitch |
+| `finish_pierce` | Rifle's armour-piercing 3rd shot | recipe: hard crack and thin tearing tail |
+| `finish_scatter` | Scattergun's double-load 3rd shot | recipe: two close reports and a spray |
+| `finish_cluster` | Launcher's bomblets | recipe: a roll of six small pops |
+| `finish_afterburst` | Lobber's second burst | recipe: deep hollow boom, long low tail |
+| `finish_fire` | Burner's ground-fire pulses | recipe: whoomph and crackle (pitch climbs per pulse) |
 | `spore_hiss` | a spore trap stepped on | baked: a stuttering hiss through a rubbery cap gliding up, wet spits, a creak |
 | `spore_burst` | a spore trap bursting into its cloud | baked: a puffball "pmf" (1-3 caps), a dusty puff, the cloud swelling, dust settling |
 | `ui_move` | a menu cursor moves | faint snap + short high glass ring and its fifth |
