@@ -80,7 +80,7 @@ Rules that follow from this:
 | Sluiceguard | mini-boss | 2.4 | 0.9 | blocky, shield as wide as its body |
 | Warcaller | commander | 2.3 (horns 2.8, staff 2.6) | 0.42 | tall, slender, horned; banner-staff and pennant to one side, drum-gourd on the other |
 | Warden | underling (support flyer) | 1.7, hovers | 0.32 | a gilded floating guardian under a halo; a round tower shield on its right arm, a glowing breastplate seam (step 67) |
-| Mender | underling (support flyer) | 1.6, hovers | 0.33 (hit 0.52) | a leaf-green floating healer with a three-leaf hood, a glowing heart-orb and a sprig staff topped with a gold light (step 67) |
+| Mender | underling (support flyer) | 1.6, hovers | 0.5 | a leaf-green floating healer with a three-leaf hood, a glowing heart-orb and a sprig staff topped with a gold light (step 67) |
 | Siltmaw | emerger | 1.7 | 0.55 (hit 0.65) | a banded sand-worm reared out of a soil collar; spade-shaped armoured head over a round toothed maw with a glowing throat; two short digging claws |
 | Brinecrab Sentinel | guard brute | 1.9 (claw fingers 1.95) | 0.9 (hit 1.05) | a wide barnacled crab on six stocky legs, eyes on stalks; a crusher claw as wide as its body held up in front like a shield, a small pincer on the other side |
 | Gullrake | swarm flyer | hovers; 1.0 wingspan | 0.42 (hit 0.55) | a lean pale gull, dark cap and wingtips, hooked bill, three long raking talons per foot; small and cheap (5k triangles), since it comes in flocks |
