@@ -118,7 +118,7 @@ func _process(_delta: float) -> bool:
 				for e in f.pack_enemies + f.event_enemies:
 					if is_instance_valid(e) and e.global_position.distance_to(at) < 45.0:
 						e.queue_free()
-			"guard", "parry":
+			"guard", "parry", "spell_ember", "spell_flare", "spell_mend":
 				at = l.center(20, 21) + Vector3(-2.5, 0, 0.5)
 				arena.rig.distance = 9.0
 			"combat":
@@ -153,6 +153,16 @@ func _process(_delta: float) -> bool:
 		for ev in f.events:
 			if ev.kind == &"traveler":
 				ev.node.interact(player)
+	if view.begins_with("spell_"):   # a spell cast at the south-bank pack (step 54)
+		player.hp = player.max_hp * (0.5 if view == "spell_mend" else 1.0)
+		player.caster.mp = player.caster.max_mp
+		if frames == 60:
+			player.rotation.y = atan2(-1.6, 0.4)
+			var id: StringName = {"spell_ember": &"ember_bolt", "spell_flare": &"flare_burst", "spell_mend": &"minor_mend"}[view]
+			player.cast(SliceContent.spell(id))
+		if frames in [61, 62, 64, 66]:
+			root.get_viewport().get_texture().get_image().save_png(out_path.replace(".png", "_%d.png" % frames))
+		return frames >= 66
 	if view == "combat":
 		return _combat(player, f)
 	if view in ["guard", "parry"]:
