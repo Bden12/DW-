@@ -75,21 +75,28 @@ def cindrel(c: Creature):
                                 ((0.06, 0.36, -0.18), (0.08, 0.24, -0.23), 0.04),
                                 ((-0.06, 0.36, -0.18), (-0.08, 0.24, -0.23), 0.04)], "belly")
 
-    # Head: big, round, a short sharp muzzle, tall ears.
+    # Head: a wedge, not a ball. A broad skull tapering to a short muzzle, flat cheek planes that flare
+    # back into points, a brow shelf over seated eyes, tall cupped ears with a thick rim.
     h = Sculpt("main")
-    h.add(blob((0, 0.17, 0.0), (0.3, 0.26, 0.27)))                         # cranium
-    h.add(limb((0, 0.1, -0.17), (0, 0.06, -0.44), 0.14, 0.06), k=0.08)      # muzzle
-    h.add(blob((0.25, 0.04, -0.06), (0.13, 0.07, 0.1), (0, 25, 0)), k=0.06, sym=True)   # cheek ruffs
-    h.add(blob((0.3, -0.03, 0.0), (0.09, 0.05, 0.08), (0, 40, 0)), k=0.05, sym=True)
-    _ear(h, 1, 0.19, 0.47, 0.02, 0.1, 0.21, 16)
-    h.paint(blob((0, 0.0, -0.2), (0.12, 0.08, 0.2)), "belly")              # chin and muzzle underside
-    h.paint(ball((0, 0.075, -0.47), 0.042), "dark")                        # nose
-    h.paint(blob((0.14, 0.31, -0.2), (0.075, 0.016, 0.05), (0, 0, 14)), "dark", sym=True)   # brows
+    h.add(blob((0, 0.18, 0.0), (0.27, 0.25, 0.25)))                                  # cranium
+    h.add(limb((0, 0.1, -0.12), (0, 0.05, -0.43), 0.15, 0.055), k=0.06)               # muzzle wedge
+    h.add(tip((0.13, 0.02, -0.06), (0.43, -0.02, 0.08), 0.1), k=0.05, sym=True)       # cheek flare, pointing back
+    h.add(tip((0.16, 0.09, -0.04), (0.38, 0.12, 0.1), 0.07), k=0.04, sym=True)
+    h.add(blob((0.13, 0.285, -0.17), (0.11, 0.035, 0.09), (0, 0, 12)), k=0.025, sym=True)   # brow shelf
+    h.add(blob((0.135, 0.2, -0.19), (0.095, 0.085, 0.07)), k=0.03, sym=True)          # ring that seats each eye
+    h.carve(rbox((0.43, 0.03, -0.2), (0.12, 0.2, 0.3), 0.0, (0, -22, 0)), k=0.07, sym=True)   # flat cheek planes
+    h.carve(rbox((0.0, 0.3, -0.52), (0.5, 0.1, 0.22), 0.0, (-24, 0, 0)), k=0.02)      # slope the muzzle top
+    h.carve(rbox((0.0, -0.08, -0.4), (0.5, 0.06, 0.4), 0.0, (10, 0, 0)), k=0.02)      # flat under the jaw
+    for sx in (1.0, -1.0):   # ears: a thick cone, hollowed on the front so the rim stands up
+        h.add(tip((0.17 * sx, 0.36, 0.02), (0.25 * sx, 0.72, 0.08), 0.15), k=0.05)
+        h.carve(blob((0.185 * sx, 0.5, -0.06), (0.085, 0.15, 0.06), (0, 0, -12 * sx)), k=0.015, slot="glow")
+    h.paint(blob((0, 0.0, -0.2), (0.12, 0.08, 0.2)), "belly")                          # chin and muzzle underside
+    h.paint(ball((0, 0.075, -0.47), 0.042), "dark")                                    # nose
+    h.paint(blob((0.14, 0.275, -0.2), (0.085, 0.016, 0.05), (0, 0, 14)), "dark", sym=True)  # brows
     h.carve(limb((0, 0.0, -0.4), (0.07, 0.0, -0.36), 0.011), k=0.008, slot="dark", sym=True)
-    h.carve(ball((0.135, 0.2, -0.21), 0.07), k=0.02, sym=True)             # eye sockets
-    c.sculpt("Head", "head", h, 0.006, 3200)
+    h.carve(ball((0.135, 0.2, -0.215), 0.07), k=0.02, sym=True)                        # eye sockets
+    c.sculpt("Head", "head", h, 0.006, 3600)
     c.eyes("Head", 0.064, (0.135, 0.2, -0.2), (0.15, 0.0, -1.0), lid=0.0, iris=0.9, segs=12)
-
 
     # Arms: slim, with real paws for the weapon; dark gloves.
     for i, s in enumerate((1.0, -1.0)):
