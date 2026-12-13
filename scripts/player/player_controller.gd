@@ -792,6 +792,7 @@ func shoot(mult: float = 1.0, force_pierce: bool = false) -> void:
 	if special:
 		if fam == "Scattergun":
 			pellets = maxi(pellets, 1) * Tuning.SCATTER_SPECIAL_PELLETS
+			mult *= Tuning.SCATTER_SPECIAL_POWER
 			spread = maxf(spread, 20.0) * 1.4
 			Sfx.play("finish_scatter", global_position + Vector3(0, 0.9, 0), -6.0, 1.0, true)
 		elif fam == "Rifle":
@@ -835,7 +836,6 @@ func shoot(mult: float = 1.0, force_pierce: bool = false) -> void:
 				0.12 if pellets > 1 else 0.18)
 
 
-## A Blast round bursts (GDD 04): everything within the radius takes the hit.
 ## Handcannon special: the round jumps from the enemy it hit to the nearest other one in range.
 func _ricochet(from_enemy: Combatant, mult: float, bounces: int, hit: Array) -> void:
 	if bounces <= 0 or not is_inside_tree():
@@ -844,7 +844,7 @@ func _ricochet(from_enemy: Combatant, mult: float, bounces: int, hit: Array) -> 
 	var best_d := Tuning.RICOCHET_RANGE
 	for e in get_tree().get_nodes_in_group("enemies"):
 		var c := e as Combatant
-		if c == null or c.is_dead() or c in hit:
+		if c == null or c.is_dead() or hit.has(c):
 			continue
 		var d := c.global_position.distance_to(from_enemy.global_position)
 		if d < best_d:
@@ -859,13 +859,17 @@ func _ricochet(from_enemy: Combatant, mult: float, bounces: int, hit: Array) -> 
 	var aim_to := best.global_position + Vector3(0, 0.9, 0)
 	FinisherFx.ricochet_spark(get_parent(), start, dir.normalized())
 	FinisherFx.streak(get_parent(), start, aim_to, Color(1.0, 0.9, 0.55), 0.07, 0.22)
-	Projectile.fire(get_parent(), start, dir.normalized(), weapon.projectile_speed * 1.3, best_d + 2.0,
+	var shot := Projectile.fire(get_parent(), start, dir.normalized(), weapon.projectile_speed * 1.3, best_d + 2.0,
 		func(t: Combatant):
 			weapon_strike(t, mult, false)
 			var seen := hit.duplicate()
 			seen.append(t)
 			_ricochet(t, mult, bounces - 1, seen),
 		Color(1.0, 0.95, 0.6), false, 0.14)
+	# It starts inside the enemy it came from: that one is already hit, or the round ends at once.
+	for h in hit:
+		if is_instance_valid(h):   # one it killed may be gone already
+			shot._hit[h.get_instance_id()] = true
 
 
 ## The extra a special blast round does where it burst, by family.
@@ -897,6 +901,7 @@ func _special_blast(at: Vector3, radius: float, mult: float) -> void:
 				_blast(at, radius * 0.9, mult * Tuning.FIRE_PULSE_POWER)
 
 
+## A Blast round bursts (GDD 04): everything within the radius takes the hit.
 func _blast(at: Vector3, radius: float, mult: float) -> void:
 	if not is_inside_tree():
 		return
