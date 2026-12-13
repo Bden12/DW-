@@ -611,28 +611,9 @@ func _pipe_beam(i: int, pp: Dictionary) -> void:
 			_report_miss(_physical(BLOWS.pipe, Enums.Element.WATER).call(target), true, false))
 
 
-## The beam: a bright column of water that thins out over 0.45 s.
+## The beam: a rounded column of streaking water with spray along it (WaterBeam).
 func _beam_fx(s: Vector3, dir: Vector3, l: float) -> void:
-	var m := MeshInstance3D.new()
-	var b := BoxMesh.new()
-	b.size = Vector3(PIPE_WIDTH * 0.8, 1.6, l)
-	m.mesh = b
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.7, 0.92, 1.0, 0.7)
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.emission_enabled = true
-	mat.emission = Color(0.5, 0.85, 1.0)
-	mat.emission_energy_multiplier = 1.5
-	m.material_override = mat
-	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	get_parent().add_child(m)
-	m.global_position = s + dir * l * 0.5 + Vector3(0, 1.0, 0)
-	m.rotation.y = atan2(-dir.x, -dir.z)
-	var tw := m.create_tween()
-	tw.set_parallel(true)
-	tw.tween_property(m, "scale:x", 0.1, 0.45)
-	tw.tween_property(mat, "albedo_color:a", 0.0, 0.45)
-	tw.chain().tween_callback(m.queue_free)
+	WaterBeam.spawn(get_parent(), s, dir, l, PIPE_WIDTH, 0.6)
 
 
 ## After the first topple it calls a water tornado that hunts the nearest player for 20 s.
