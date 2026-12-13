@@ -101,11 +101,11 @@ Cindrel line, feature by form:
 | Feature | Cindrel (1.6 m) | Pyrefang (1.9 m, Slash) | Magmaul (2.2 m, Blunt) |
 |---|---|---|---|
 | Skull | round, short blunt muzzle, cheeks | same skull, narrower, muzzle longer | same skull, widest, jaw heavy, brow ridge |
-| Head fins | small dark pair | swept back along the neck into blades | short and thick, grown into horn slabs |
+| Head frill | three dark spikes a side | the same three, swept back into blades | the same three, short and thick, grown into slabs |
 | Crest flame | small, three tongues | long swept ribbon | short, between the fins |
-| Spine plates | four small dark | six narrow swept blades | five fused rock slabs plus boulder shoulders |
+| Spine plates | five paired cooled-magma plates, a glowing seam between | six narrow swept blades | five fused rock slabs plus boulder shoulders |
 | Chest | pale belly, ember core | same, core smaller | same, core bigger, glowing cracks |
-| Hands | three claws | three long claws, forearm blade | boulder fists with three claws |
+| Hands and feet | three claws, dark cooled-rock gauntlets and boots | longer claws, forearm blade, same gauntlets and boots | boulder fists with three claws, rock feet |
 | Tail | thick root, flame tip | long, thinner, bigger flame | thick rock-plated stub, flame tip |
 
 ### Model detail pass (step 24)

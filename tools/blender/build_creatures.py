@@ -35,10 +35,11 @@ def cindrel(c: Creature):
     b.add(limb((0, 0.08, 0.16), (0, 0.02, 0.32), 0.17, 0.15), k=0.1)       # tail root
     b.add(ball((0.27, 0.38, -0.02), 0.1), k=0.08, sym=True)                # shoulders
     b.add(blob((0.17, 0.0, 0.02), (0.15, 0.13, 0.15)), k=0.08, sym=True)   # haunches
-    for i in range(4):
-        at = (0, 0.5 - 0.135 * i, 0.2 + 0.055 * i)
-        s = 1.0 - i * 0.13
-        b.add(blob(at, (0.038 * s, 0.075 * s, 0.07 * s), (-35 - 8 * i, 0, 0)), "accent", k=0.012)
+    for i in range(5):   # cooled-magma plates down the back, a glowing seam showing between them
+        at = (0, 0.52 - 0.125 * i, 0.19 + 0.05 * i)
+        s = 1.0 - i * 0.1
+        b.add(blob((0.06 * s, at[1], at[2]), (0.055 * s, 0.07 * s, 0.05 * s), (-35 - 8 * i, 0, 0)), "accent", k=0.012, sym=True)
+    b.paint(limb((0, 0.6, 0.15), (0, 0.0, 0.3), 0.03), "glow")
     b.paint(blob((0, 0.19, -0.16), (0.22, 0.31, 0.17)), "belly")
     for i in range(4):   # soft scale bands across the belly
         b.carve(blob((0, 0.04 + 0.1 * i, -0.3 + abs(i - 1.5) * 0.015), (0.2, 0.006, 0.08)), k=0.01)
@@ -51,8 +52,10 @@ def cindrel(c: Creature):
     h.add(blob((0, 0.14, 0.01), (0.27, 0.24, 0.26)))                     # cranium
     h.add(blob((0, 0.05, -0.22), (0.2, 0.14, 0.2)), k=0.1)                # muzzle
     h.add(ball((0.17, 0.03, -0.11), 0.11), k=0.08, sym=True)              # cheeks
-    h.add(blob((0.12, 0.29, -0.15), (0.09, 0.045, 0.07)), k=0.05, sym=True)   # brows
-    h.add(tip((0.17, 0.24, 0.04), (0.34, 0.37, 0.14), 0.065), "accent", k=0.05, sym=True)   # fins
+    h.add(blob((0.12, 0.285, -0.15), (0.1, 0.05, 0.075), (0, 0, -14)), k=0.05, sym=True)   # brows, set to a frown
+    h.add(tip((0.17, 0.24, 0.04), (0.34, 0.37, 0.14), 0.065), "accent", k=0.05, sym=True)   # frill, three spikes a side
+    h.add(tip((0.2, 0.15, 0.05), (0.4, 0.2, 0.13), 0.052), "accent", k=0.04, sym=True)
+    h.add(tip((0.2, 0.06, 0.05), (0.37, 0.05, 0.11), 0.042), "accent", k=0.04, sym=True)
     h.carve(ball((0.055, 0.1, -0.405), 0.02), k=0.012, slot="dark", sym=True)           # nostrils
     # The mouth: a groove that curls up at the corners, dark inside.
     h.carve(limb((0, -0.035, -0.375), (0.09, -0.03, -0.345), 0.013), k=0.01, slot="dark", sym=True)
@@ -79,6 +82,7 @@ def cindrel(c: Creature):
             a.add(tip((x + (k - 1) * 0.012, -0.47, -0.15), (x + (k - 1) * 0.016, -0.5, -0.19), 0.02),
                   "claw", k=0.006)
         a.add(limb((0.03 * s + 0.07 * s, -0.4, -0.06), (0.03 * s + 0.08 * s, -0.45, -0.12), 0.026, 0.02), k=0.02)  # thumb
+        a.paint(blob((0.03 * s, -0.42, -0.08), (0.11, 0.1, 0.12)), "accent")   # cooled-rock gauntlet
         c.sculpt(f"Arm{i}", "arm", a, 0.006, 650)
 
     # Legs (leg joints at the hips; ground at y = -0.5).
@@ -93,6 +97,7 @@ def cindrel(c: Creature):
             g.add(limb((x, -0.46, -0.13), (x * 1.3, -0.47, -0.21), 0.038, 0.032), k=0.02)
             g.add(tip((x * 1.3, -0.47, -0.21), (x * 1.4, -0.49, -0.26), 0.024), "claw", k=0.006)
         g.carve(rbox((0, -0.6, 0), (0.3, 0.1, 0.4), 0.0), k=0.01)          # flat soles
+        g.paint(blob((0, -0.45, -0.06), (0.17, 0.1, 0.22)), "accent")      # cooled-rock boots
         c.sculpt(f"Leg{i}", "leg", g, 0.007, 650)
 
     # Tail: three joints, then the flame.
@@ -137,6 +142,7 @@ def pyrefang(c: Creature):
             g.add(limb((x, -0.81, -0.14), (x * 1.2, -0.82, -0.21), 0.03, 0.025), k=0.015)
             g.add(tip((x * 1.2, -0.82, -0.21), (x * 1.3, -0.84, -0.27), 0.02), "claw", k=0.005)
         g.carve(rbox((0, -0.96, 0), (0.3, 0.1, 0.4), 0.0), k=0.008)
+        g.paint(blob((0, -0.8, -0.06), (0.12, 0.09, 0.17)), "accent")   # cooled-rock boots
         c.sculpt(f"Leg{i}", "leg", g, 0.006, 900)
 
     b = Sculpt("main")   # body (hips at 0.9)
@@ -168,6 +174,7 @@ def pyrefang(c: Creature):
         a.add(limb((0, -0.36, 0.0), (0, -0.6, -0.1), 0.06, 0.052), k=0.025)
         a.add(tip((0.03 * s, -0.42, 0.04), (0.06 * s, -0.58, 0.24), 0.034), "accent", k=0.02)   # forearm blade
         a.add(blob((0, -0.67, -0.11), (0.065, 0.058, 0.068)), k=0.03)
+        a.paint(blob((0, -0.66, -0.1), (0.08, 0.1, 0.09)), "accent")   # cooled-rock gauntlet
         for k in range(3):
             x = (k - 1) * 0.036
             a.add(limb((x, -0.69, -0.13), (x * 1.2, -0.76, -0.17), 0.021, 0.017), k=0.012)
@@ -179,7 +186,9 @@ def pyrefang(c: Creature):
     h.add(blob((0, 0.03, -0.24), (0.15, 0.1, 0.2)), k=0.1)                         # muzzle
     h.add(ball((0.14, 0.0, -0.1), 0.095), k=0.07, sym=True)                        # cheeks
     h.add(blob((0.1, 0.2, -0.15), (0.08, 0.03, 0.07), (0, 0, -12)), k=0.05, sym=True)   # brows
-    h.add(tip((0.13, 0.2, 0.05), (0.3, 0.3, 0.5), 0.085), "accent", k=0.05, sym=True)   # swept head blades
+    h.add(tip((0.13, 0.2, 0.05), (0.3, 0.3, 0.5), 0.085), "accent", k=0.05, sym=True)   # swept head blades (the frill)
+    h.add(tip((0.15, 0.12, 0.06), (0.33, 0.17, 0.4), 0.06), "accent", k=0.04, sym=True)
+    h.add(tip((0.15, 0.04, 0.06), (0.3, 0.05, 0.33), 0.045), "accent", k=0.04, sym=True)
     h.paint(blob((0, -0.06, -0.2), (0.14, 0.065, 0.22)), "belly")                  # chin
     h.carve(ball((0.045, 0.07, -0.425), 0.017), k=0.01, slot="dark", sym=True)    # nostrils
     h.carve(limb((0, -0.045, -0.4), (0.09, -0.04, -0.37), 0.012), k=0.009, slot="dark", sym=True)
@@ -250,7 +259,9 @@ def magmaul(c: Creature):
     h.add(blob((0, -0.03, -0.27), (0.2, 0.12, 0.2)), k=0.1)                        # blunt muzzle
     h.add(ball((0.21, -0.03, -0.13), 0.12), k=0.08, sym=True)                      # cheeks
     h.add(blob((0.13, 0.185, -0.22), (0.13, 0.05, 0.09), (0, 0, 20)), "accent", k=0.03, sym=True)   # brow
-    h.add(tip((0.2, 0.16, 0.0), (0.42, 0.3, 0.14), 0.11), "accent", k=0.05, sym=True)   # head fins grown thick
+    h.add(tip((0.2, 0.16, 0.0), (0.42, 0.3, 0.14), 0.11), "accent", k=0.05, sym=True)   # the frill grown thick
+    h.add(tip((0.24, 0.07, 0.0), (0.45, 0.14, 0.1), 0.085), "accent", k=0.05, sym=True)
+    h.add(tip((0.25, -0.02, 0.0), (0.44, -0.02, 0.07), 0.065), "accent", k=0.05, sym=True)
     h.paint(blob((0, -0.13, -0.22), (0.2, 0.07, 0.2)), "belly")                    # chin
     h.carve(ball((0.06, 0.0, -0.46), 0.022), k=0.012, slot="dark", sym=True)       # nostrils
     h.carve(limb((0.0, -0.1, -0.45), (0.12, -0.09, -0.42), 0.016), k=0.01, slot="dark", sym=True)
