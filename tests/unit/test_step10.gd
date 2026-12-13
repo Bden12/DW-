@@ -50,7 +50,7 @@ func test_every_recipe_builds() -> void:
 				for si in mesh.get_surface_count():
 					var a := mesh.surface_get_arrays(si)
 					tris += (a[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3 if a[Mesh.ARRAY_INDEX] != null else (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3
-			check(meshes.size() >= 3 and tris >= 4000 and tris <= (25000 if id in [&"cindrel", &"pyrefang", &"magmaul"] else 20000), "%s: %d parts, %d triangles inside budget" % [id, meshes.size(), tris])
+			check(meshes.size() >= 3 and tris >= (800 if id == &"cindrel" else 4000) and tris <= (25000 if id in [&"cindrel", &"pyrefang", &"magmaul"] else 20000), "%s: %d parts, %d triangles inside budget" % [id, meshes.size(), tris])
 		m.free()
 
 

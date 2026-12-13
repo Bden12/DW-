@@ -266,7 +266,7 @@ def material(slot, colors):
 def new_object(name, verts, faces, labels, origin, colors, smooth=True, sharp_deg=None):
     """A mesh object from Godot-space verts (joint-local), placed at the joint's origin."""
     me = bpy.data.meshes.new(name)
-    me.from_pydata(to_blender(verts).tolist(), [], np.asarray(faces).tolist())
+    me.from_pydata(to_blender(verts).tolist(), [], [[int(i) for i in f] for f in faces])
     used = sorted(set(int(i) for i in labels))
     for i in used:
         me.materials.append(material(SLOTS[i], colors))

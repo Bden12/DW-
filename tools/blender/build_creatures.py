@@ -1898,6 +1898,11 @@ BUILDERS = {
 }
 
 
+from lp_forms import cindrel_lowpoly  # noqa: E402
+if os.environ.get("LOWPOLY", "1") == "1":
+    BUILDERS["cindrel"] = cindrel_lowpoly
+
+
 def main(ids):
     os.makedirs(SRC, exist_ok=True)
     for cid in ids or BUILDERS:
