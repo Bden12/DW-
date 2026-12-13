@@ -435,6 +435,7 @@ func _on_gate_requested(p: PlayerController) -> void:
 func _place(p: PlayerController, at: Vector3) -> void:
 	p.global_position = at
 	p.velocity = Vector3.ZERO
+	p.snap_visual()
 	rig.clear_frame()
 	rig.global_position = at
 	_snap_zone()

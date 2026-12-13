@@ -45,6 +45,46 @@ const HITSTOP_SCALE := 0.6
 const JUMP_SPEED := 8.0
 const JUMP_AIR_MULT := 1.3
 const JUMP_COYOTE := 0.1             # seconds after leaving a ledge in which a jump still works
+## --- Player feel (step 66) ---------------------------------------------------------------------
+## Walking: m/s^2 toward the wanted velocity. Accel when speeding up, decel when letting go, and
+## TURN_ACCEL when the stick points more than TURN_ANGLE_DEG away from where you are moving.
+const MOVE_ACCEL := 55.0
+const MOVE_DECEL := 70.0
+const TURN_ACCEL := 110.0
+const TURN_ANGLE_DEG := 120.0
+## Facing: turn rate while moving (per second, frame-rate independent), and the angle past which a
+## reversal snaps the body round at once.
+const FACE_TURN_SPEED := 20.0
+const FACE_REVERSE_SNAP_DEG := 150.0
+## Input buffer: a press this long before it is legal still counts (seconds).
+const ATTACK_BUFFER := 0.18
+const JUMP_BUFFER := 0.12
+## Jump arc: letting go early multiplies the upward speed by JUMP_CUT; gravity is scaled by
+## APEX_GRAVITY_MULT while |vy| < APEX_SPEED (a short hang); falling uses FALL_GRAVITY_MULT.
+const JUMP_CUT := 0.5
+const APEX_SPEED := 1.5
+const APEX_GRAVITY_MULT := 0.55
+const FALL_GRAVITY_MULT := 1.6
+## Landing: a fall faster than LAND_MIN_SPEED (m/s) puffs dust and sounds; faster than
+## LAND_DIP_SPEED also dips the camera by up to LAND_DIP_MAX metres (scaled by Screen shake).
+const LAND_MIN_SPEED := 3.5
+const LAND_DIP_SPEED := 9.0
+const LAND_DIP_MAX := 0.28
+const LAND_DIP_RECOVER := 9.0
+## Camera: follow rate (per second, frame-rate independent), look-ahead distance in the move
+## direction (m) and how fast it eases in and out.
+const CAMERA_FOLLOW := 9.0
+const CAMERA_LOOKAHEAD := 1.2
+const CAMERA_LOOKAHEAD_EASE := 4.0
+const CAMERA_LOOKAHEAD_SPEED := 6.0   # walking speed (m/s) at which the look-ahead is full
+## Gamepad stick: radial deadzone, then a response curve (exponent > 1 = finer near the centre).
+const PAD_DEADZONE := 0.18
+const PAD_CURVE := 1.5
+## Hand-made smoothing of the models between 60 Hz physics steps (Godot 4.3 has no 3D physics
+## interpolation; it switches itself off on 4.4+). A jump of more than SNAP_DIST in one step is a
+## teleport and snaps instead of sliding.
+const VISUAL_SNAP_DIST := 3.0
+
 ## Enemies' attack and special cooldowns run down at this share of real time (<1 = more breathing room).
 const ENEMY_CD_RATE := 0.75
 

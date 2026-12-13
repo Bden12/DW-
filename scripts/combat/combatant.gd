@@ -14,6 +14,8 @@ var team: int = 0
 ## Temporary damage absorption (e.g. a Hexlantern ward). Absorbs before HP.
 var barrier: float = 0.0
 var body_mesh: MeshInstance3D
+## Draws the model between 60 Hz physics steps (step 66); off on Godot 4.4+, which does it natively.
+var _smoother: VisualSmoother
 ## The creature's look (stand-in or imported), hung under body_mesh. null = gray-box capsule.
 var model: CreatureModel
 ## How far from its center this body can be hit, in world metres. 0 = its body radius × scale.
@@ -339,6 +341,9 @@ func build_body(color: Color, radius: float, height: float) -> void:
 	body_mesh.material_override = mat
 	body_mesh.position.y = height * 0.5
 	add_child(body_mesh)
+	if _smoother == null:
+		_smoother = VisualSmoother.new()
+		add_child(_smoother)
 	var nose := MeshInstance3D.new()
 	var box := BoxMesh.new()
 	box.size = Vector3(radius * 0.6, radius * 0.4, radius * 0.9)
@@ -385,9 +390,25 @@ func forward() -> Vector3:
 	return -global_transform.basis.z
 
 
+## Where the body is drawn this frame: the smoothed position on Godot 4.3, the engine's own
+## interpolated one on 4.4+. The camera follows this.
+func visual_position() -> Vector3:
+	if _smoother and _smoother.active:
+		return _smoother.visual_position()
+	if is_inside_tree() and has_method("get_global_transform_interpolated"):   # Godot 4.4+
+		return call("get_global_transform_interpolated").origin
+	return global_position
+
+
+## After a teleport (respawn, travel, arriving in a scene): draw the model at the new spot at once.
+func snap_visual() -> void:
+	if _smoother:
+		_smoother.snap()
+
+
 func face(dir: Vector3, delta: float, turn_speed: float = 14.0) -> void:
 	dir.y = 0.0
 	if dir.length_squared() < 0.0001:
 		return
 	var target_yaw := atan2(-dir.x, -dir.z)
-	rotation.y = lerp_angle(rotation.y, target_yaw, clampf(turn_speed * delta, 0.0, 1.0))
+	rotation.y = lerp_angle(rotation.y, target_yaw, MoveFeel.smooth(turn_speed, delta))
