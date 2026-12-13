@@ -9,10 +9,12 @@ extends RefCounted
 ## and up each wave grows by the budgets' ratio (11 → 15): extras are added in turn while the wave
 ## still fits, so a small fight stays small and a big one gets one or two more bodies.
 ## Costs (GDD 17 G): swarm 0.5, skirmisher or emerger 1, ranged, caster or mimic 1.5, brute or
-## support 2, commander 3; an Elite counts three times.
+## support 2, commander 3, underling 1.5 (the Warden or Mender every commander brings, step 67);
+## an Elite counts three times.
 ##
 ## Recipes and where region 1 uses them (SaltmereFlats, DrownedSpire):
-##   warband        Warcaller + 3 Gristlehops + Rustcarapace + 2 Stormwings  last field pack; Ambush C
+##   warband        Warcaller + its underling + 3 Gristlehops + Rustcarapace + Stormwing  last field pack; Ambush C
+##                  (step 67: one Stormwing fewer, to pay for the underling: 11 points)
 ##   burrow_ambush  4 Siltmaws come up under you, then a Gristlehop drops   field event; Spire path 1
 ##   swarm          a Gullrake flock and a Hexlantern warding it            the chasm bridge
 ##   kill_zone      3 Reedlashes and a Mirebulb, mire round them            the marsh crossing
@@ -20,7 +22,8 @@ extends RefCounted
 ##   colour_pack    a whole pack in one affinity (one of three line-ups)    random field event
 ##                  or, 35% of the time, a clash of two colours whose fields react (GDD 17 H)
 ## plus the smaller field fights (skirmish, crossfire, guard), the Elite event, the rockslide, the
-## lake's trip zone and the pass. "commander": "roll" puts a Warcaller at the head of the first
+## lake's trip zone and the pass. "commander": "roll" (also the Elite pack and the colour pack since
+## step 67; swarm, burrow_ambush and treasure_trap stay "never") puts a Warcaller at the head of the first
 ## wave Tuning.COMMANDER_CHANCE of the time (ambush waves and events, GDD 17 C).
 ##
 ## Step 45 (C): every fight about 30% bigger than step 41's (rounded, at least one more body), the
@@ -32,10 +35,11 @@ const ROLES := {
 	"Gristlehop": "skirmisher", "Rustcarapace": "brute", "Mirebulb": "caster", "Stormwing": "ranged",
 	"Hexlantern": "support", "Warcaller": "commander", "Siltmaw": "emerger",
 	"Brinecrab Sentinel": "brute", "Gullrake": "swarm", "Tidepot": "mimic", "Reedlash": "ranged",
+	"Warden": "underling", "Mender": "underling",
 }
 const COST := {
 	"swarm": 0.5, "skirmisher": 1.0, "emerger": 1.0, "ranged": 1.5, "caster": 1.5, "mimic": 1.5,
-	"brute": 2.0, "support": 2.0, "commander": 3.0,
+	"brute": 2.0, "support": 2.0, "commander": 3.0, "underling": 1.5,
 }
 const ELITE_MULT := 3.0
 ## Points a wave may cost, by mode (Normal, Hard, Very Hard).
@@ -45,7 +49,7 @@ const RECIPES := {
 	"warband": {"name": "Warband", "commander": "always",
 		"waves": [[{"kind": "Warcaller", "count": 1, "variant": Enums.Variant.NORMAL},
 			{"kind": "Gristlehop", "count": 3}, {"kind": "Rustcarapace", "count": 1},
-			{"kind": "Stormwing", "count": 2}]],
+			{"kind": "Stormwing", "count": 1}]],
 		"extras": ["Gristlehop", "Mirebulb"]},
 	"burrow_ambush": {"name": "Burrow ambush", "commander": "never",
 		"waves": [[{"kind": "Siltmaw", "count": 4, "style": "burrow"}],
@@ -60,7 +64,7 @@ const RECIPES := {
 	"treasure_trap": {"name": "Treasure trap", "commander": "never", "mimic": "Tidepot",
 		"waves": [[{"kind": "Siltmaw", "count": 2, "style": "burrow"}]],
 		"extras": ["Siltmaw"]},
-	"colour_pack": {"name": "Colour pack", "commander": "never", "affinity": "pack", "clash_chance": 0.35,
+	"colour_pack": {"name": "Colour pack", "commander": "roll", "affinity": "pack", "clash_chance": 0.35,
 		"pools": [
 			[[{"kind": "Gristlehop", "count": 3}, {"kind": "Rustcarapace", "count": 1}, {"kind": "Mirebulb", "count": 1}]],
 			[[{"kind": "Siltmaw", "count": 1}, {"kind": "Gristlehop", "count": 2}, {"kind": "Stormwing", "count": 1},
@@ -79,7 +83,7 @@ const RECIPES := {
 		"waves": [[{"kind": "Brinecrab Sentinel", "count": 1}, {"kind": "Gristlehop", "count": 2},
 			{"kind": "Stormwing", "count": 1}]],
 		"extras": ["Gristlehop", "Stormwing"]},
-	"elite": {"name": "Elite pack", "commander": "never",
+	"elite": {"name": "Elite pack", "commander": "roll",
 		"waves": [[{"kind": "Rustcarapace", "count": 1, "variant": Enums.Variant.ELITE},
 			{"kind": "Gristlehop", "count": 3}]],
 		"extras": ["Gristlehop"]},
@@ -128,8 +132,16 @@ static func waves(id: String, rng: RandomNumberGenerator, mode: int,
 		for entry in w:
 			copy.append((entry as Dictionary).duplicate())
 		out.append(copy)
+	var led: bool = r.get("commander", "never") == "always"
+	var rolled := false
 	if r.get("commander", "never") == "roll" and rng.randf() < Tuning.COMMANDER_CHANCE:
 		out[0].push_front({"kind": "Warcaller", "count": 1, "variant": Enums.Variant.NORMAL})
+		led = true
+		rolled = true
+	if led:   # step 67: every commander comes with one underling, right behind it in the wave
+		add_underling(out[0], rng)
+	if rolled:
+		trim_to_budget(out[0], mode)
 	out = fill(out, mode, r.get("extras", []))
 	if r.get("affinity", "") == "pack":
 		# Now and then a clash (GDD 17 H): two colours whose fields react, taking turns down the
@@ -184,6 +196,50 @@ static func fill(src: Array, mode: int, extras: Array) -> Array:
 	return out
 
 
+## Puts one underling right behind the wave's Warcaller (none if it has no Warcaller or already has one).
+static func add_underling(wave: Array, rng: RandomNumberGenerator) -> void:
+	var at := -1
+	for i in wave.size():
+		if wave[i].kind == "Warcaller":
+			at = i + 1
+		elif role(wave[i].kind) == "underling":
+			return
+	if at >= 0:
+		wave.insert(at, {"kind": underling(rng), "count": 1, "variant": Enums.Variant.NORMAL})
+
+
+## A rolled commander and its underling ride on a recipe authored without them (4.5 points): the
+## filler at the back of the wave gives way until it fits the budget (the Elite pack loses its
+## Gristlehops; Elites and pinned entries stay).
+static func trim_to_budget(wave: Array, mode: int) -> void:
+	while wave_cost(wave) > budget(mode) + 0.5:
+		var at := -1
+		for i in wave.size():
+			var e: Dictionary = wave[i]
+			if e.kind != "Warcaller" and role(e.kind) != "underling" and not e.has("at") \
+					and e.get("variant", Enums.Variant.NORMAL) == Enums.Variant.NORMAL:
+				at = i
+		if at < 0:
+			return
+		if int(wave[at].get("count", 1)) > 1:
+			wave[at].count = int(wave[at].count) - 1
+		else:
+			wave.remove_at(at)
+
+
+## The underling a commander brings: a Warden or a Mender by Tuning.UNDERLING_ODDS.
+static func underling(rng: RandomNumberGenerator) -> String:
+	var total := 0.0
+	for k in Tuning.UNDERLING_ODDS:
+		total += float(Tuning.UNDERLING_ODDS[k])
+	var roll := rng.randf() * total
+	for k in Tuning.UNDERLING_ODDS:
+		roll -= float(Tuning.UNDERLING_ODDS[k])
+		if roll <= 0.0:
+			return k
+	return "Warden"
+
+
 ## A field pack's line-up: the first wave flattened to kind names (the commander, if any, is
 ## left to FieldArea._pack, which stands it off the squad). Returns {kinds, commander, affinity,
 ## variants}.
@@ -193,13 +249,17 @@ static func pack(id: String, rng: RandomNumberGenerator, mode: int,
 	var kinds: Array = []
 	var variants: Array = []
 	var lead := false
+	var under := ""
 	var aff := -1
 	for entry in w:
 		if entry.kind == "Warcaller":
 			lead = true
 			continue
+		if role(entry.kind) == "underling":
+			under = entry.kind
+			continue
 		for _i in int(entry.get("count", 1)):
 			kinds.append(entry.kind)
 			variants.append(entry.get("variant", -1))
 		aff = entry.get("affinity", aff)
-	return {"kinds": kinds, "commander": lead, "affinity": aff, "variants": variants}
+	return {"kinds": kinds, "commander": lead, "underling": under, "affinity": aff, "variants": variants}

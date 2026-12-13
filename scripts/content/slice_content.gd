@@ -492,6 +492,13 @@ const ENEMIES := {
 	"Warcaller":    {"role": "commander", "element": Enums.Element.GROUND,
 		"stats": [150, 40, 26, 55, 45, 30, 40], "growth": [18, 2, 2.4, 2.6, 2.0, 1.5, 0.7],
 		"color": Color(0.52, 0.44, 0.34), "speed": 3.3, "radius": 0.42, "height": 2.3, "reward": 2.0},
+	# Step 67 (GDD 17 C): the commander's underlings. Low HP and damage; each comes with a commander.
+	"Warden":       {"role": "support", "element": Enums.Element.NEUTRAL,
+		"stats": [45, 30, 10, 28, 30, 30, 55], "growth": [6, 3, 1.0, 1.5, 1.5, 1.5, 0.8],
+		"color": Color(0.85, 0.7, 0.3), "speed": 3.2, "radius": 0.32, "height": 1.7, "reward": 1.2},
+	"Mender":       {"role": "support", "element": Enums.Element.WATER,
+		"stats": [50, 40, 8, 28, 40, 40, 45], "growth": [7, 3, 0.8, 1.5, 2.0, 2.0, 0.8],
+		"color": Color(0.45, 0.7, 0.4), "speed": 3.0, "radius": 0.33, "height": 1.6, "reward": 1.2},
 	# Step 38 (GDD 17 F): the emerger travels under the ground as a ripple (it can't be hit
 	# there), bursts up under you, bites and sinks again; speed is its pace under the ground.
 	"Siltmaw":      {"role": "melee", "element": Enums.Element.GROUND,

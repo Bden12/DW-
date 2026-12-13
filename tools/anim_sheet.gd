@@ -83,6 +83,10 @@ static func enemy_clips(id: StringName) -> Array:
 		&"hexlantern":
 			c = [["bolt", [[0.0, "hx_bolt", 0.5]], []], ["ward", [[0.0, "hx_ward", 0.95]], []],
 				["tether", [[0.0, "hx_tether", 1.0]], []], ["blink", [[0.0, "hx_blink", 0.6]], []]]
+		&"warden":
+			c = [["bolt", [[0.0, "wd_bolt", 0.5]], []], ["blink", [[0.0, "hx_blink", 0.6]], []]]
+		&"mender":
+			c = [["pulse", [[0.0, "mn_pulse", 0.6]], []], ["blink", [[0.0, "hx_blink", 0.6]], []]]
 		&"sluiceguard":
 			c = [["swing", [[0.0, "windup", 0.6], [0.6, "strike", 0.4]], []],
 				["charge", [[0.0, "sg_shield", 1.0], [1.0, "sg_charge", 0.8]], [[1.0, 14.0], [1.8, 0.0]]],

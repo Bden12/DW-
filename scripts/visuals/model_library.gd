@@ -24,7 +24,7 @@ const ELEMENT_PALETTE := {
 ## Every creature with a stand-in recipe.
 const IDS: Array[StringName] = [&"cindrel", &"pyrefang", &"magmaul", &"gristlehop", &"mirebulb",
 	&"rustcarapace", &"stormwing", &"hexlantern", &"sluiceguard", &"spire_leviathan", &"warcaller",
-	&"siltmaw", &"reedlash", &"brinecrab_sentinel", &"gullrake", &"tidepot"]
+	&"siltmaw", &"reedlash", &"brinecrab_sentinel", &"gullrake", &"tidepot", &"warden", &"mender"]
 
 ## People (NPCs): the same rig and art pipeline, but not enemies (no slice-content entry).
 const NPC_IDS: Array[StringName] = [&"scout", &"traveler", &"keeper_disk", &"keeper_chip",
@@ -728,6 +728,66 @@ func _r_hexlantern() -> void:
 		part(p, "cone", Vector3(0.2, 0.2, 0.2), Vector3(0.07 * s, -0.34, 0), main, Vector3(0, 0, 15 * s))  # bell sleeve
 		part(p, "ball", Vector3(0.11, 0.11, 0.11), Vector3(0.1 * s, -0.46, 0), glow)
 		hand(p, Vector3(0.1 * s, -0.46, 0), s))
+
+
+## Warden (step 67) — a gilded floating guardian: a robe hanging from a golden breastplate, a
+## faceless mask with one slit of light, a halo, a round tower shield on its left arm.
+func _r_warden() -> void:
+	model.flyer = true
+	var h := hips_at(0.85)
+	part(h, "cone", Vector3(0.62, 0.7, 0.62), Vector3(0, -0.5, 0), main, Vector3(180, 0, 0))
+	part(h, "cyl", Vector3(0.5, 0.07, 0.5), Vector3(0, -0.16, 0), dark)
+	part(h, "pill", Vector3(0.5, 0.5, 0.36), Vector3(0, 0.18, 0), accent)                     # breastplate
+	part(h, "box", Vector3(0.1, 0.34, 0.04), Vector3(0, 0.18, -0.19), glow)                    # its seam
+	pair(h, "ball", Vector3(0.26, 0.18, 0.28), Vector3(0.3, 0.42, 0), accent)                  # pauldrons
+	var hd := pivot(h, Vector3(0, 0.6, 0), "Head")
+	model.head = hd
+	part(hd, "ball", Vector3(0.3, 0.34, 0.3), Vector3(0, 0.14, 0), main)
+	part(hd, "box", Vector3(0.22, 0.04, 0.05), Vector3(0, 0.16, -0.15), eye)                   # the slit
+	part(hd, "tip", Vector3(0.08, 0.26, 0.08), Vector3(0, 0.42, 0), metal)                     # crest
+	part(hd, "cyl", Vector3(0.62, 0.025, 0.62), Vector3(0, 0.5, 0.0), glow)                    # halo
+	limbs(h, Vector3(0.38, 0.4, 0.0), "arms", func(p: Node3D, s: float):
+		part(p, "pill", Vector3(0.13, 0.36, 0.13), Vector3(0.02 * s, -0.16, 0), main)
+		if s > 0.0:
+			# The tower shield: a round gold disc with a boss, held out in front.
+			part(p, "cyl", Vector3(0.62, 0.07, 0.62), Vector3(0.1, -0.3, -0.22), accent, Vector3(90, 0, 0))
+			part(p, "cyl", Vector3(0.5, 0.075, 0.5), Vector3(0.1, -0.3, -0.225), metal, Vector3(90, 0, 0))
+			part(p, "ball", Vector3(0.18, 0.18, 0.1), Vector3(0.1, -0.3, -0.27), glow)
+		hand(p, Vector3(0.04 * s, -0.4, -0.02), s))
+
+
+## Mender (step 67) — a leaf-green floating healer: a layered petal robe, a wide leaf hood, a
+## glowing heart-orb on its chest, a sprig staff in its right hand, a few drifting leaves.
+func _r_mender() -> void:
+	model.flyer = true
+	var h := hips_at(0.8)
+	part(h, "cone", Vector3(0.66, 0.66, 0.66), Vector3(0, -0.5, 0), main, Vector3(180, 0, 0))
+	for i in 5:   # petal skirt
+		var a := TAU * i / 5.0
+		part(h, "tip", Vector3(0.18, 0.4, 0.06), Vector3(sin(a) * 0.3, -0.55, cos(a) * 0.3), accent,
+			Vector3(180, rad_to_deg(a), 0))
+	part(h, "cyl", Vector3(0.5, 0.07, 0.5), Vector3(0, -0.14, 0), dark)
+	part(h, "pill", Vector3(0.42, 0.46, 0.32), Vector3(0, 0.16, 0), main)
+	part(h, "ball", Vector3(0.18, 0.18, 0.1), Vector3(0, 0.18, -0.17), glow)                   # heart-orb
+	part(h, "ball", Vector3(0.09, 0.09, 0.05), Vector3(0, 0.18, -0.21), eye)
+	var hd := pivot(h, Vector3(0, 0.52, 0), "Head")
+	model.head = hd
+	part(hd, "ball", Vector3(0.3, 0.32, 0.3), Vector3(0, 0.12, 0), belly)
+	pair(hd, "ball", Vector3(0.07, 0.05, 0.03), Vector3(0.08, 0.14, -0.14), eye)
+	for k in 3:   # a leaf hood: three broad leaves round the head
+		part(hd, "tip", Vector3(0.3, 0.5, 0.06), Vector3((k - 1) * 0.2, 0.34, 0.06 + abs(k - 1) * 0.02), accent,
+			Vector3(-25, 0, (k - 1) * 28.0))
+	limbs(h, Vector3(0.34, 0.36, 0.0), "arms", func(p: Node3D, s: float):
+		part(p, "pill", Vector3(0.12, 0.34, 0.12), Vector3(0.02 * s, -0.15, 0), main)
+		if s > 0.0:
+			part(p, "cyl", Vector3(0.05, 1.5, 0.05), Vector3(0.12, -0.3, -0.12), dark)           # staff
+			part(p, "ball", Vector3(0.2, 0.2, 0.2), Vector3(0.12, 0.5, -0.12), glow)
+			part(p, "tip", Vector3(0.1, 0.24, 0.04), Vector3(0.12, 0.72, -0.12), accent)
+		hand(p, Vector3(0.04 * s, -0.38, -0.04), s))
+	for k in 3:   # drifting leaves
+		var a := TAU * k / 3.0 + 0.5
+		part(h, "ball", Vector3(0.12, 0.04, 0.08), Vector3(sin(a) * 0.55, 0.3 + k * 0.2, cos(a) * 0.55), accent,
+			Vector3(0, rad_to_deg(a), 20))
 
 
 ## Siltmaw — ground emerger (step 38): a sand-worm reared up out of its hole, a dirt collar round

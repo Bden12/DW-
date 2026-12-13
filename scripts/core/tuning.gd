@@ -210,7 +210,19 @@ const AFFINITY_REWARD := 1.5
 
 # --- Commanders (GDD 17 C) --------------------------------------------------------
 ## Share of enemy groups (field packs) a commander leads, on every mode; one per group at most.
-const COMMANDER_CHANCE := 0.18
+## Step 67: 0.18 -> 0.40.
+const COMMANDER_CHANCE := 0.40
+## Every commander brings one underling (step 67): the odds it is a Warden (the commander takes no
+## damage while it lives); otherwise a Mender (heals enemies nearby).
+const UNDERLING_ODDS := {"Warden": 0.5, "Mender": 0.5}
+## The Warden falls: the commander staggers this long.
+const WARDEN_STAGGER := 1.0
+## The Mender pulses a healing ring this often, over this radius, healing this share of max HP.
+## Hit or jolted, it skips its next pulse. With its commander broken it heals at this fraction.
+const MENDER_PULSE := 3.0
+const MENDER_RADIUS := 6.0
+const MENDER_HEAL := 0.04
+const MENDER_BROKEN_MULT := 0.5
 ## An order lasts this long; the commander waits ORDER_GAP between orders.
 const ORDER_TIME := 8.0
 const ORDER_GAP := [4.0, 6.0]
@@ -237,7 +249,7 @@ const MODE_ENEMY_HP := [1.0, 1.6, 2.2]
 ## Bosses and mini-bosses are left alone.
 ## Checked with tools/hits_table.gd (the damage formula against each kind's HP and defence).
 const ROLE_HP := {"swarm": 2.5, "skirmisher": 2.5, "emerger": 3.0, "ranged": 3.0, "caster": 3.6,
-	"mimic": 3.0, "support": 3.6, "commander": 2.0, "brute": 1.5}
+	"mimic": 3.0, "support": 3.6, "commander": 2.0, "brute": 1.5, "underling": 1.0}
 ## Kinds whose own stats sit lower than their role's (a glass flyer): their HP multiplier instead.
 const KIND_HP := {"Gullrake": 5.5, "Stormwing": 4.5}
 const MODE_ENEMY_DMG := [1.0, 1.6, 2.2]

@@ -18,6 +18,8 @@ const PRIORITY := {"step": 0, "whoosh": 1, "swing": 1, "fire": 2, "hit": 2, "bla
 	"status": 3, "jolt": 3, "field": 2, "cleanse": 2, "buff": 1,
 	# A commander's drum and horn are tells: they must always be heard.
 	"war": 4, "banner": 2, "flask": 3,
+	# Step 67: the Warden's shield turning a blow or shattering, the Mender's pulse.
+	"ward": 3, "mend": 2,
 	# Emergence tells (GDD 17 D): something is about to come out of the world.
 	"burrow": 3, "rise": 3, "hatch": 3, "mimic": 2, "vent": 3,
 	# Field reactions (GDD 17 H): the flashfire's catch is a tell.

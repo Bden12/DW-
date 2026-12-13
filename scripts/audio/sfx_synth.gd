@@ -42,6 +42,8 @@ const SOUNDS := {
 	# A sound of its own for each debuff as a stack takes hold, a cleanse, an enemy buffed.
 	"status_poison": 0.4, "status_chill": 0.45, "status_shock": 0.3, "status_numb": 0.5,
 	"status_weaken": 0.45, "status_exposed": 0.35, "cleanse": 0.6, "buff_on": 0.55,
+	# Step 67: a Warden's shield turns a blow, shatters when it dies; a Mender's healing pulse.
+	"ward_block": 0.3, "ward_shatter": 0.85, "mend_pulse": 0.6,
 	# The commander (GDD 17 C): an order's drum sting, the rally horn, a banner planted and
 	# broken, a thrown sigil or flask smashing.
 	"war_drum": 0.7, "war_horn": 1.5, "banner_plant": 0.5, "banner_break": 0.75, "flask_smash": 0.45,
@@ -424,6 +426,26 @@ static func render(name: String, variant: int = 0) -> PackedFloat32Array:
 			_chirp(buf, 0.0, j.call(300.0, 0.05), j.call(450.0, 0.05), 0.4, 0.35)
 			_chirp(buf, 0.0, j.call(600.0, 0.05), j.call(900.0, 0.05), 0.35, 0.2)
 			_grains(buf, rng, 0.05, j.call(0.4), 14, 5000.0, 0.2)
+		"ward_block":
+			# A blow turned by the Warden's shield: a hard glassy tick, a short bright ring.
+			_transient(buf, rng, j.call(0.003), 3800.0, 0.8)
+			_ring(buf, 0.0, j.call(1180.0, 0.05), 0.12, 0.35)
+			_ring(buf, 0.0, j.call(1770.0, 0.05), 0.09, 0.22)
+			_noise_band(buf, rng, 0.0, j.call(0.05), 2400.0, 6500.0, 0.25)
+		"ward_shatter":
+			# The Warden's shield breaking: a crack, a spray of glass, a falling golden chime.
+			_transient(buf, rng, j.call(0.005), 3000.0, 1.0)
+			_thump(buf, j.call(180.0), 70.0, j.call(0.08), 0.6)
+			for k in 9:
+				_ring(buf, rng.randf_range(0.0, 0.2), rng.randf_range(1600.0, 4800.0), rng.randf_range(0.04, 0.1), 0.22)
+			_chirp(buf, 0.04, j.call(1300.0, 0.05), j.call(520.0, 0.05), 0.5, 0.3)
+			_noise_band(buf, rng, 0.0, j.call(0.18), 1800.0, 7000.0, 0.35)
+		"mend_pulse":
+			# A healing pulse: a soft low swell and a rising, warm chime, a breath of sparkle.
+			_swell(buf, 0.0, j.call(0.45), 0.5, j.call(160.0), j.call(210.0), 0.5, 0.35)
+			_chirp(buf, 0.05, j.call(520.0, 0.05), j.call(780.0, 0.05), 0.35, 0.28)
+			_chirp(buf, 0.12, j.call(780.0, 0.05), j.call(1170.0, 0.05), 0.3, 0.2)
+			_grains(buf, rng, 0.1, j.call(0.35), 10, 6500.0, 0.1)
 		"field_place":
 			# A field set down: a dull thud into the ground and a low whisper as it spreads.
 			_thump(buf, j.call(120.0), 60.0, j.call(0.06), 0.7)

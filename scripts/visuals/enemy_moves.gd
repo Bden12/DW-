@@ -166,6 +166,17 @@ const KEYS := {
 		[0.55, {"vanish": 1.0, "rise": 0.3}, "linear"],
 		[1.0, {}, "out"]],
 
+	# --- Warden (step 67): the shield arm swings the shield out and the free hand throws a slow
+	# bolt; Mender: both arms rise, the staff lifts, and the pulse goes out at the top.
+	"wd_bolt": [
+		[0.3, {"off": -1.5, "lean": -0.12, "head": -0.12, "rise": 0.08}, "io"],
+		[0.5, {"off": -1.0, "lunge": 0.12, "lean": 0.14}, "out"],
+		[1.0, {}, "io"]],
+	"mn_pulse": [
+		[0.45, {"arm": -2.6, "off": -2.6, "rise": 0.3, "sq": 0.14, "head": -0.3}, "io"],
+		[0.55, {"arm": -2.7, "off": -2.7, "rise": 0.34, "sq": 0.16, "head": -0.34}, "out"],
+		[1.0, {}, "io"]],
+
 	# --- Sluiceguard: shield lowered for the charge (held tell), barrelling along it; braced with
 	# both arms out as the jets fire.
 	"sg_shield": [
@@ -402,7 +413,7 @@ const KEYS := {
 }
 
 const CONTACT := {"gh_bite": 0.25, "gh_bite2": 0.22, "rc_stomp": 0.72, "gh_leap": 0.85, "rc_jab": 0.2, "mb_spit": 0.5, "mb_puff": 0.8,
-	"mb_plant": 0.6, "sw_spit": 0.45, "hx_bolt": 0.5, "hx_ward": 0.85, "lev_sweep": 0.55,
+	"mb_plant": 0.6, "sw_spit": 0.45, "hx_bolt": 0.5, "hx_ward": 0.85, "wd_bolt": 0.5, "mn_pulse": 0.5, "lev_sweep": 0.55,
 	"lev_snap": 0.42, "lev_spit": 0.5, "lev_lunge": 0.6,
 	"wc_sweep": 0.3, "wc_sweep2": 0.3, "wc_thrust": 0.35, "wc_throw": 0.55,
 	"sm_bite": 0.25, "sm_snap": 0.45, "rl_lash": 0.7, "rl_throw": 0.55,
@@ -421,6 +432,8 @@ const BASIC := {
 	"Mirebulb": {"shot": "mb_spit"},
 	"Stormwing": {"shot": "sw_spit"},
 	"Hexlantern": {"shot": "hx_bolt"},
+	"Warden": {"shot": "wd_bolt"},
+	"Mender": {"shot": "mn_pulse"},
 	"Sluiceguard": {"windup": "windup", "strike": "strike"},
 	"Warcaller": {"windup": "wc_ready", "strike": "wc_sweep"},
 	"Siltmaw": {"windup": "sm_gape", "strike": "sm_bite", "emerge": "sm_burst"},
