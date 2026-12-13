@@ -55,7 +55,7 @@ Fields are text maps built by `FieldArea` (`scripts/world/field_area.gd`), one s
 | `E` | the dungeon gate |
 
 ### Field events (step 17)
-Each time you set out from camp, the field rolls its events: `EVENTS_PER_TRIP` (3) different kinds onto 3 of its event spots, chosen at random. An event fires when you come within 14 m of its spot, and a message says what's happening.
+Each time you set out from camp, the field rolls its events: `EVENTS_PER_TRIP` (5, step 68) different kinds onto 5 of its nine event spots (five on the track, four in off-track nooks), chosen at random. An event fires when you come within 14 m of its spot, and a message says what's happening.
 
 | Event | What happens |
 |---|---|
@@ -64,6 +64,14 @@ Each time you set out from camp, the field rolls its events: `EVENTS_PER_TRIP` (
 | Elite pack | A pack led by an **Elite** one level up (it wakes from 9 m); the field's `event_pack()` |
 | Rockslide | Rocks crash down and enemies drop in around you in two waves (no gates); the field's `event_ambush()` |
 | Burrow ambush | Step 36: the ground trembles; step onto the spot and diggers burrow up, the first under your feet (a ripple, then a red circle: move); the field's `event_burrow()` |
+| Bloom surge | Step 68: an overgrown aether bloom with a ring (6 m). Stand in the ring 25 s (the clock only runs inside) while 2 Gristlehops boil out every 7 s; the bloom then settles into a 70-shard bloom |
+| Caged scout | A guard pack (`guard`) stands round a cage. Clear it, then 3 melee blows smash the cage: 2 HP Disks + 1 MP Disk, and the map reveals a chest 10–18 m away |
+| Cairn lights | Three cairns within 25 m of the spot; light all three within 30 s of the first (too slow and they go dark) for a `hidden_chest` chest |
+| Wandering trader | A cart with one shop item (disk or chip) at half price (`TRADER_DISCOUNT`); buying completes it |
+| Fallen satchel | A glinting trail of six lights leads 9–15 m off the track to a buried cache: interact to dig (35 shards + 45 gold) |
+| Aether well | Drink once for a 3-minute (`WELL_SECONDS` 180) trip buff, picked from three: Swift Stream (+30% move), Warding Pool (-25% damage taken), Roaring Spring (+25% attack speed, +15% move) |
+
+**Feedback (step 68).** A seen event spot shows an amber "!" on the minimap (a check mark once done; the shapes differ, so colour is never the only signal), and finishing one toasts "Event complete: <name>" with a chime. **Exploration milestones** (`ExploreMilestones`): the share of the field's walkable map cells revealed this trip (`Minimap.trip_share`, from `reveal_around`, nothing is ever revealed early) pays 10/15/20/30 shards and 12/20/30/50 gold at 25/50/75/100%, each with a toast; 100% also puts a chest by the portal home. Knobs: `FieldEventKit` consts, `BloomSurge`, `CairnLights`, `ScoutCage`, `ExploreMilestones`. Tests: `tests/unit/test_field_events.gd`.
 
 **The hunt (step 43).** Separately from the events, a quarter of trips (`FieldArea.HUNT_CHANCE`)
 send a **named Rare** roaming the field: a Gristlehop, Rustcarapace or Brinecrab Sentinel two levels
