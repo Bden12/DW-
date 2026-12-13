@@ -47,7 +47,7 @@ const RANGED_TOKENS := 2
 const SPECIAL_TOKENS := 2
 
 const DATA := {
-	"Gristlehop": {"pattern": "skirmish", "sight": 9.0, "cone": 140.0, "hearing": 5.0, "notice": 0.3,
+	"Gristlehop": {"pack_roles": ["striker", "flanker"], "pattern": "skirmish", "sight": 9.0, "cone": 140.0, "hearing": 5.0, "notice": 0.3,
 		"leash": 18.0, "turn": 12.0, "ring": 3.4,
 		"reach": 1.7, "windup": 0.35, "recover": 0.45, "hop_back": 3.5,
 		# Step 37: a bite → bite string (then the hop back), and a relay pounce: pack mates
@@ -56,7 +56,7 @@ const DATA := {
 		"string_reach": [0.0, 0.3], "string_arc": [70.0, 70.0],
 		"relay_gap": 0.5, "relay_range": 9.0, "relay_max": 2,
 		"special": "pounce", "special_range": [3.0, 8.0], "special_cd": [5.0, 7.0], "tell": 0.9},
-	"Rustcarapace": {"pattern": "brute", "sight": 7.0, "cone": 100.0, "hearing": 7.0, "notice": 0.8,
+	"Rustcarapace": {"pack_roles": ["brute", "flanker"], "pattern": "brute", "sight": 7.0, "cone": 100.0, "hearing": 7.0, "notice": 0.8,
 		"leash": 14.0, "turn": 2.2, "ring": 4.0,
 		"reach": 2.1, "windup": 0.75, "recover": 0.9,
 		"special": "roll", "special_range": [4.0, 11.0], "special_cd": [6.0, 9.0], "tell": 1.0,
@@ -70,7 +70,7 @@ const DATA := {
 		# filling (tell s after settle s), then bursts: share of max HP, cut by Ground resistance.
 		"death": {"effect": "burst", "settle": 0.65, "tell": 1.3, "radius": 3.0, "share": 0.16,
 			"element": Enums.Element.GROUND, "fuse": "rc_fuse", "pop": "rc_burst", "sound": "rust_burst"}},
-	"Mirebulb": {"pattern": "caster", "sight": 10.0, "cone": 160.0, "hearing": 4.0, "notice": 0.5,
+	"Mirebulb": {"pack_roles": ["pinner", "shooter"], "pattern": "caster", "sight": 10.0, "cone": 160.0, "hearing": 4.0, "notice": 0.5,
 		"leash": 12.0, "turn": 6.0, "band": [5.5, 9.0],
 		"bolt_cd": 2.4, "puff_range": 2.8, "puff_cd": 4.0, "puff_tell": 0.6, "puff_radius": 2.6,
 		"special": "bulbs", "special_range": [0.0, 11.0], "special_cd": [7.0, 9.0], "tell": 1.4,
@@ -82,7 +82,7 @@ const DATA := {
 		# trap's poison cloud (FloorHazard.spore_cloud) for the cloud's time.
 		"death": {"effect": "spores", "settle": 0.45, "tell": 0.8, "radius": 2.5,
 			"fuse": "mb_wilt", "pop": "mb_pop", "sound": "spore_pop"}},
-	"Stormwing": {"pattern": "orbit", "sight": 14.0, "cone": 220.0, "hearing": 6.0, "notice": 0.25,
+	"Stormwing": {"pack_roles": ["striker"], "pattern": "orbit", "sight": 14.0, "cone": 220.0, "hearing": 6.0, "notice": 0.25,
 		"leash": 24.0, "turn": 10.0, "orbit": 8.0,
 		"bolt_cd": 1.6,
 		"special": "dive", "special_range": [4.0, 12.0], "special_cd": [6.0, 8.0], "tell": 1.0,
@@ -90,7 +90,7 @@ const DATA := {
 		# Step 37: a second Stormwing within cross_range dives with it, from its own side, so the
 		# lines cross at you (an X); on Hard a lone one feints its first rear-up (feint s longer).
 		"cross_range": 14.0, "feint": 0.6},
-	"Hexlantern": {"pattern": "support", "sight": 11.0, "cone": 360.0, "hearing": 8.0, "notice": 0.6,
+	"Hexlantern": {"pack_roles": ["shooter"], "pattern": "support", "sight": 11.0, "cone": 360.0, "hearing": 8.0, "notice": 0.6,
 		"leash": 16.0, "turn": 6.0, "band": [8.0, 11.5], "call": 14.0,
 		"bolt_cd": 3.0, "blink_range": 3.5, "blink_cd": 6.0,
 		"special": "ward", "special_range": [0.0, 20.0], "special_cd": [7.0, 9.0], "tell": 0.8,
@@ -157,7 +157,7 @@ const DATA := {
 	# slowly. Its basic blow is a snip with the small claw. Its slam lifts the big claw (its front
 	# is open all through the tell, a red circle slam_ahead m in front), brings it down (slam_mult,
 	# blockable, and a parry stuns it), and leaves the claw stuck in the ground for open_time s.
-	"Brinecrab Sentinel": {"pattern": "guard", "sight": 8.0, "cone": 120.0, "hearing": 6.0, "notice": 0.6,
+	"Brinecrab Sentinel": {"pack_roles": ["brute", "flanker"], "pattern": "guard", "sight": 8.0, "cone": 120.0, "hearing": 6.0, "notice": 0.6,
 		"leash": 12.0, "turn": 1.6, "reach": 2.0, "windup": 0.6, "recover": 0.8,
 		"guard_arc": 120.0, "guard_mult": 0.2,
 		"special": "slam", "special_range": [0.0, 3.4], "special_cd": [4.5, 6.5], "tell": 0.95,
@@ -166,7 +166,7 @@ const DATA := {
 	# sweep's reach), keeping apart from its mates. One at a time (flock_range) peels off and
 	# rakes: a red line through you for the tell, a swoop down it (rake_speed, blockable; a parry
 	# stuns it), then it lands for land_time s, the punish, and rejoins the flock.
-	"Gullrake": {"pattern": "flock", "sight": 12.0, "cone": 360.0, "hearing": 6.0, "notice": 0.3,
+	"Gullrake": {"pack_roles": ["striker", "flanker"], "pattern": "flock", "sight": 12.0, "cone": 360.0, "hearing": 6.0, "notice": 0.3,
 		"leash": 20.0, "turn": 9.0, "orbit": 3.4, "weave": 1.1, "space": 1.3, "no_squad": true,
 		"special": "rake", "special_range": [2.0, 9.0], "special_cd": [2.5, 4.0], "tell": 0.7,
 		"flock_range": 14.0, "rake_speed": 13.0, "rake_mult": 0.9, "land_time": 0.8,
@@ -178,7 +178,7 @@ const DATA := {
 	# line) and sags for jet_recover s, the punish. Clam-up: clam_hits blows within clam_window s
 	# and it pulls into its urn for clam_time s (every blow blocked, guard_mult) while a red ring
 	# fills round it, then bursts out in a splash (clam_radius, a shove away); once per clam_cd s.
-	"Tidepot": {"pattern": "mimic", "sight": 9.0, "cone": 360.0, "hearing": 6.0, "notice": 0.3,
+	"Tidepot": {"pack_roles": ["shooter"], "pattern": "mimic", "sight": 9.0, "cone": 360.0, "hearing": 6.0, "notice": 0.3,
 		"leash": 10.0, "turn": 4.0, "reach": 1.5, "windup": 0.5, "recover": 0.7, "keep": [3.0, 6.0],
 		"no_squad": true, "guard_mult": 0.25,
 		"special": "jet", "special_range": [2.0, 7.0], "special_cd": [3.5, 5.0], "tell": 0.85,

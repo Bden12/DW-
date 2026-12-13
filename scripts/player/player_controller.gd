@@ -59,6 +59,8 @@ var _shove := Vector3.ZERO
 ## Guard: whether the shield is up, the parry window left, time since the block press, and
 ## time since the last parry window opened.
 var guarding := false
+## How long the shield has been up (anti-turtle: GroupTactics.wants_guard_break).
+var guard_held := 0.0
 var _parry_t := 0.0
 var _slow_cur := 1.0
 var _coyote := 0.0
@@ -1265,6 +1267,7 @@ func _show_ring_at(center: Vector3, radius: float, color: Color) -> void:
 
 func _update_guard(delta: float) -> void:
 	_parry_t = maxf(_parry_t - delta, 0.0)
+	guard_held = guard_held + delta if guarding else 0.0
 	_press_age += delta
 	_window_age += delta
 	var act := PlayerInput.action(player_id, "block")

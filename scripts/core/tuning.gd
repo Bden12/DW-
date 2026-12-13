@@ -236,7 +236,8 @@ const VARIANT_MULTS := [
 
 # --- Elemental affinities (GDD 17 B) ---------------------------------------------
 ## Chance of an affinity per spawn by Mode; Elites roll at least AFFINITY_ELITE, Super Elites always.
-const AFFINITY_ODDS := [0.08, 0.12, 0.16]
+## Step 69: raised from [0.08, 0.12, 0.16] so resistances and elements matter more.
+const AFFINITY_ODDS := [0.12, 0.16, 0.22]
 const AFFINITY_ELITE := 0.25
 const AFFINITY_SUPER := 1.0
 ## Which affinity, by weight [Venom, Ember, Frost, Shade]; a region leans toward its theme.
@@ -340,3 +341,26 @@ const DROP_KIND_WEIGHTS := {"weapon": 47.0, "armor": 32.0, "chip": 15.0, "disk":
 const PICKUP_MAGNET := 3.5
 const PICKUP_TOUCH := 1.1
 const START_GOLD := 200
+
+# --- Pack plays and the guard-break (step 69, GDD 17 H) ----------------------------------
+## A commanderless pack picks a play every PLAY_CD s (random in the range).
+const PLAY_CD := [6.0, 9.0]
+## The shared tell: nobody starts a blow or special for this long after the "!" (positions only).
+const PLAY_TELL := 1.2
+## How long a play lasts after its tell, and how far apart pack mates may be to join one.
+const PLAY_LEN := 5.0
+const PLAY_RANGE := 14.0
+## Collapse: below this share of the player's HP the pack closes in; rings shrink to this share.
+const PLAY_COLLAPSE_HP := 0.4
+const PLAY_COLLAPSE_RING := 0.6
+## Flank: the two melee units stand this many degrees either side of the player's facing line.
+const PLAY_FLANK_ANGLE := 80.0
+## Colour packs: chance a field trip's events are re-rolled to include one when they lack it.
+const COLOUR_PACK_BOOST := 0.5
+## Anti-turtle: holding guard longer than this lets brutes and guards use a guard-break
+## (unblockable, parryable, a clear tell), then wait GUARD_BREAK_CD before the next.
+const GUARD_HOLD := 1.5
+const GUARD_BREAK_TELL := 0.9
+const GUARD_BREAK_CD := 5.0
+const GUARD_BREAK_DMG := 1.3
+const GUARD_BREAK_RADIUS := 1.8

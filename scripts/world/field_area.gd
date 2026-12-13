@@ -1180,6 +1180,11 @@ func _roll_events() -> void:
 	else:
 		var pool := event_kinds().duplicate()
 		_shuffle(pool)
+		# Step 69: a colour pack is a bit more common (resistances and elements matter).
+		var ci := pool.find(&"colour")
+		if ci >= EVENTS_PER_TRIP and rng.randf() < Tuning.COLOUR_PACK_BOOST:
+			pool[ci] = pool[0]
+			pool[0] = &"colour"
 		var order: Array = range(spots.size())
 		_shuffle(order)
 		kinds.resize(spots.size())

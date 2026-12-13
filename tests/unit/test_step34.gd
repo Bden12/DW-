@@ -44,9 +44,9 @@ func test_frost_is_ice_white_not_friendly_blue() -> void:
 
 
 func test_odds_by_mode_and_rank() -> void:
-	near(Affinity.chance(Enums.Variant.NORMAL, Enums.Mode.NORMAL), 0.08)
-	near(Affinity.chance(Enums.Variant.NORMAL, Enums.Mode.HARD), 0.12)
-	near(Affinity.chance(Enums.Variant.NORMAL, Enums.Mode.VERY_HARD), 0.16)
+	near(Affinity.chance(Enums.Variant.NORMAL, Enums.Mode.NORMAL), 0.12)
+	near(Affinity.chance(Enums.Variant.NORMAL, Enums.Mode.HARD), 0.16)
+	near(Affinity.chance(Enums.Variant.NORMAL, Enums.Mode.VERY_HARD), 0.22)
 	near(Affinity.chance(Enums.Variant.ELITE, Enums.Mode.NORMAL), 0.25, 0.0001, "Elites roll at 25%")
 	near(Affinity.chance(Enums.Variant.SUPER_ELITE, Enums.Mode.NORMAL), 1.0, 0.0001, "Super Elites always have one")
 	var r := rng(34)
@@ -54,7 +54,7 @@ func test_odds_by_mode_and_rank() -> void:
 	for i in 4000:
 		if Affinity.roll(r, Enums.Variant.NORMAL, Enums.Mode.NORMAL) != Affinity.Kind.NONE:
 			hits += 1
-	near(hits / 4000.0, 0.08, 0.015, "about 8% on Normal")
+	near(hits / 4000.0, 0.12, 0.02, "about 12% on Normal")
 	for i in 20:
 		check(Affinity.roll(r, Enums.Variant.SUPER_ELITE, Enums.Mode.NORMAL) != Affinity.Kind.NONE, "never plain")
 

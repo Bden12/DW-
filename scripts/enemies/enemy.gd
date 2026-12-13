@@ -659,6 +659,7 @@ func _physics_process(delta: float) -> void:
 	_special_cd -= cd
 	_banner_cd -= cd
 	_attack_cd -= cd
+	_break_cd -= delta
 	_bolt_cd -= cd
 	_puff_cd -= cd
 	_blink_cd -= cd
@@ -677,6 +678,11 @@ func _physics_process(delta: float) -> void:
 				pass
 			elif squad and role != "commander" and squad.order != "" and _follow_order(to, dist, delta):
 				pass
+			elif _pack_play(to, dist, delta):
+				pass
+			elif _break_cd <= 0.0 and profile.pattern in ["brute", "guard"] and GroupTactics.wants_guard_break(self, dist, _reach()) \
+					and _facing_angle(to) < 40.0 and _token("special"):
+				_start_guard_break()
 			# The telegraph budget: only a couple of specials wind up on one player at once.
 			elif _special_cd <= 0.0 and dist < _special_range() and dist >= profile.special_range[0] \
 					and _special_ready(to) and _token("special"):
@@ -821,8 +827,9 @@ func _reach() -> float:
 func _pattern_skirmish(to: Vector3, dist: float, delta: float) -> void:
 	face(to, delta, _turn())
 	var dir := to.normalized()
-	if dist < float(profile.ring) + 1.0 and not _token("melee"):
-		_circle(to, dist, float(profile.ring), 0.8)
+	var ring := float(profile.ring) * GroupTactics.ring_mult(self, _now())
+	if dist < ring + 1.0 and not _token("melee"):
+		_circle(to, dist, ring, 0.8)
 		return
 	if dist < _reach():
 		_begin_windup()
@@ -839,7 +846,7 @@ func _pattern_brute(to: Vector3, dist: float, delta: float) -> void:
 		if _token("melee"):
 			_begin_windup()
 			return
-	if dist < float(profile.ring) and not _token("melee"):
+	if dist < float(profile.ring) * GroupTactics.ring_mult(self, _now()) and not _token("melee"):
 		_stop()
 		return
 	if dist < _reach() * 0.8:
@@ -991,6 +998,8 @@ func _facing_angle(to: Vector3) -> float:
 func _token(kind: String) -> bool:
 	if boss_rank != "":
 		return true
+	if GroupTactics.holding(self, _now()):   # a pack play's shared tell: no blow starts yet
+		return false
 	var full := EnemyProfiles.holders(target, kind) >= EnemyProfiles.limit(kind) + EnemyProfiles.bonus(target, kind)
 	var had := EnemyProfiles.take_token(target, self, kind)
 	# Seizing an opening (GDD 17 H): it says so, so you learn why one more came in.
@@ -2744,6 +2753,68 @@ func _pulse_ring(radius: float) -> void:
 	tw.tween_property(ring, "scale", Vector3(radius, 1.0, radius), 0.55)
 	tw.tween_property(mat, "albedo_color:a", 0.0, 0.55)
 	tw.chain().tween_callback(ring.queue_free)
+
+
+# --- Pack plays and the guard-break (step 69) ----------------------------------------------
+
+var _break_cd := 0.0
+
+
+func _now() -> float:
+	return Time.get_ticks_msec() / 1000.0
+
+
+## The pack director's say in where it stands while a play's tell runs (blows are gated in _token).
+## True if it used the frame to walk to its spot.
+func _pack_play(to: Vector3, dist: float, delta: float) -> bool:
+	var now := _now()
+	GroupTactics.tick(self, now)
+	var it := GroupTactics.intent(self, now)
+	if it.is_empty() or not it.holding or it.spot == Vector3.INF:
+		return false
+	var d: Vector3 = it.spot - global_position
+	d.y = 0.0
+	if d.length() < 1.2:
+		face(to, delta, _turn())
+		_stop()
+		return true
+	face(to, delta, _turn())
+	_move_dir(d.normalized(), 1.0)
+	return true
+
+
+## A pin: its special is ready the moment the play is called.
+func ready_special() -> void:
+	_special_cd = 0.0
+
+
+## Anti-turtle: you have held guard too long. A telegraphed blow in front of it that guard doesn't
+## stop (unblockable) but a well-timed parry does.
+func _start_guard_break() -> void:
+	_state = State.SPECIAL
+	_break_cd = Tuning.GUARD_BREAK_CD
+	var tell: float = Tuning.GUARD_BREAK_TELL * _tell_mult()
+	var dir := forward()
+	dir.y = 0.0
+	dir = dir.normalized()
+	var center := global_position + dir * 1.2 * scale.x
+	var r := Tuning.GUARD_BREAK_RADIUS * scale.x
+	popup_text("Guard break!", Color(1.0, 0.45, 0.2))
+	animate(EnemyMoves.basic(kind, "windup", "windup"), tell + 0.1)
+	_timer = tell
+	var t := AttackTelegraph.circle(get_parent(), center, r, tell)
+	t.landed.connect(func(c: Vector3, radius: float):
+		if not is_inside_tree() or is_dead() or _state == State.DAZED:
+			return
+		Sfx.play("hit_blunt", c, 0.0, 0.6)
+		for pc in _players_where(func(p): return AttackTelegraph.point_in_circle(p.global_position, c, radius, p.telegraph_margin())):
+			_deal(pc, DamageCalc.physical(0.0, stats.strength * dmg_mult * Tuning.GUARD_BREAK_DMG, 0.0, 1.0,
+				pc.stats.defense, pc.stats.get_res(_elem(Enums.Element.NEUTRAL))), false, false)
+			if _state == State.DAZED:
+				return)
+	_queued = func():
+		_state = State.RECOVER
+		_timer = float(profile.get("recover", 0.7)) * _recover_mult()
 
 
 # --- Commanders and squads (GDD 17 C) -----------------------------------------------------
