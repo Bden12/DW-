@@ -114,6 +114,16 @@ var _order_mark: Sprite3D
 var body_top := 1.7
 ## Step 37 (GDD 17 E): attack patterns.
 var tether: Tether                # a Hexlantern's link to another ally (shared damage)
+var underling: WeakRef            # a commander's Warden or Mender (step 67)
+var leader: WeakRef               # an underling's commander
+var ward_link: Tether             # the gold beam between a Warden and its commander
+var orphaned := false             # its commander has fallen (the Warden flees, the Mender halves)
+var _shield_ping_t := 0.0
+var _shield_mark: Sprite3D
+var _pulse_t := 0.0               # the Mender's clock to its next pulse
+var _skip_pulse := false          # hit or jolted: the next pulse is lost
+var _pulse_cued := false
+var _bind_t := 0.0
 var _hex_turn := 0                # the Hexlantern's special: ward, tether by turns
 var _bulb_turn := 0               # the Mirebulb's bulb patterns by turns
 var _feinted := false             # a lone Stormwing on Hard feints only its first rear-up
@@ -386,7 +396,7 @@ func modify_incoming(damage: float, result: Dictionary) -> float:
 	# Tethered (step 37): a share of it goes down the beam to the other.
 	if tether and is_instance_valid(tether) and not result.get("shared", false) and not result.get("dot", false):
 		var other := tether.other(self)
-		if other:
+		if other and not other.shielded():
 			var passed := damage * tether.share
 			damage -= passed
 			other.receive({"damage": maxi(1, roundi(passed)), "crit": false, "blocked": false, "shared": true})
@@ -551,6 +561,13 @@ func _on_died() -> void:
 	if squad and role == "commander":
 		popup_text("The squad breaks!", Color(1.0, 0.85, 0.4))
 		squad.break_squad(get_parent())
+	if role == "commander":
+		var u: Variant = underling.get_ref() if underling else null
+		if u is Enemy and not (u as Enemy).is_dead():
+			(u as Enemy).orphan()
+	if kind == "Warden":
+		_warden_fell()
+	_clear_underling_fx()
 	if has_trait(EliteTraits.Trait.VOLATILE) and is_inside_tree():
 		_volatile_blast()
 	GroupTactics.on_ally_down(self)
@@ -603,6 +620,9 @@ func _volatile_blast() -> void:
 func _physics_process(delta: float) -> void:
 	_update_buff_look()
 	_stun_guard = maxf(_stun_guard - delta, 0.0)
+	_shield_ping_t = maxf(_shield_ping_t - delta, 0.0)
+	if profile.get("underling", false):
+		_bind_tick(delta)
 	velocity.y = 0.0 if is_on_floor() else velocity.y - GRAVITY * delta
 	_retarget -= delta
 	if _retarget <= 0.0 or not is_instance_valid(target) or target.is_dead():
@@ -642,6 +662,8 @@ func _physics_process(delta: float) -> void:
 	_bolt_cd -= cd
 	_puff_cd -= cd
 	_blink_cd -= cd
+	if kind == "Mender":
+		_mender_tick(delta)
 	_open_t -= delta
 	_clam_t -= delta
 	_clam_cd -= cd
@@ -893,6 +915,9 @@ func _pattern_support(to: Vector3, dist: float, delta: float) -> void:
 	if dist < float(profile.blink_range) and _blink_cd <= 0.0:
 		_blink()
 		return
+	if orphaned and kind == "Warden":   # its commander fell: it runs
+		_move_dir(-to.normalized(), 1.0)
+		return
 	var hide := hide_spot(global_position, target.global_position, _ally_positions())
 	if hide != Vector3.INF:
 		var go := hide - global_position
@@ -909,7 +934,8 @@ func _pattern_support(to: Vector3, dist: float, delta: float) -> void:
 			_move_dir(-to.normalized(), 0.9)
 		else:
 			_stop()
-	_try_bolt(dist)
+	if not profile.get("no_bolt", false):
+		_try_bolt(dist)
 
 
 ## Where a support hides: behind its allies' middle, as seen from the player (INF = no allies).
@@ -929,6 +955,10 @@ static func hide_spot(me: Vector3, player: Vector3, allies: Array) -> Vector3:
 
 
 func _ally_positions() -> Array:
+	if kind == "Warden":
+		var c := leader_enemy()
+		if c:
+			return [c.global_position]   # it keeps behind its commander, not the crowd
 	var out := []
 	for e in get_tree().get_nodes_in_group("enemies"):
 		if e != self and e is Enemy and not e.is_dead() and e.aggro_range <= 0.0 \
@@ -1183,6 +1213,8 @@ func _recover_mult() -> float:
 
 ## Shock at full stacks: it reels briefly (not a boss, and not again straight after a stun).
 func _on_jolt(seconds: float) -> void:
+	if kind == "Mender":
+		_skip_pulse = true
 	if can_be_stunned():
 		stun(seconds)
 
@@ -1353,7 +1385,7 @@ func _fire_bolt() -> void:
 		"support": Color(0.6, 0.3, 0.9)}.get(role, Color.WHITE)
 	var spell_like := role != "ranged"
 	var p := Projectile.fire(get_parent(), global_position + Vector3(0, 1.0 + body_mesh.position.y * 0.5, 0),
-		aim, 16.0 if spell_like else 22.0, 16.0, func(t: Combatant): _bolt_hit(t, spell_like),
+		aim, float(profile.get("bolt_speed", 16.0 if spell_like else 22.0)), 16.0, func(t: Combatant): _bolt_hit(t, spell_like),
 		color, false, 0.2)
 	p.target_group = &"players"
 
@@ -2256,6 +2288,12 @@ func claw_block(result: Dictionary) -> Dictionary:
 
 
 func receive(result: Dictionary, from: Node = null) -> void:
+	if shielded() and not result.get("heal", false):
+		_shield_block(result)
+		return
+	if kind == "Mender" and not result.get("dot", false) and not result.get("heal", false) \
+			and not result.get("hazard", false):
+		_skip_pulse = true   # hit: it loses its next pulse
 	super.receive(result, from)
 	if result.get("guarded", false) and not is_dead() and _state == State.MOVE:
 		animate("bc_block", 0.3)   # the claw jolts back and settles
@@ -2512,6 +2550,200 @@ func _clam() -> void:
 
 func is_clammed() -> bool:
 	return _clam_t > 0.0
+
+
+# --- Underlings (step 67): a commander's Warden or Mender --------------------------------------
+
+const WARD_ICON := "ord_ward"
+
+
+## True while this commander's Warden lives: nothing hurts it (heals still land).
+func shielded() -> bool:
+	if role != "commander" or underling == null:
+		return false
+	var w: Variant = underling.get_ref()
+	return w is Enemy and (w as Enemy).kind == "Warden" and not (w as Enemy).is_dead() \
+		and not (w as Enemy).is_queued_for_deletion()
+
+
+func leader_enemy() -> Enemy:
+	var c: Variant = leader.get_ref() if leader else null
+	return c if c is Enemy and not (c as Enemy).is_dead() else null
+
+
+## Ties an underling to its commander (a commander has one). A Warden also gets the gold link beam
+## and the shield icon over the commander.
+static func bind_underling(commander: Enemy, u: Enemy) -> void:
+	if commander == null or u == null or commander.underling != null and commander.underling.get_ref() != null:
+		return
+	commander.underling = weakref(u)
+	u.leader = weakref(commander)
+	if u.kind == "Warden" and u.is_inside_tree() and commander.is_inside_tree():
+		u.ward_link = Tether.link_ward(u.get_parent(), u, commander)
+		commander.ward_link = u.ward_link
+		commander.set_shield_mark(true)
+
+
+## An unbound underling looks for a commander of its own room (or, in the field, nearby) that has
+## no underling yet; whatever placed it, it ends up bound.
+func _bind_tick(delta: float) -> void:
+	if leader != null or not is_inside_tree():
+		return
+	_bind_t -= delta
+	if _bind_t > 0.0:
+		return
+	_bind_t = 0.5
+	var room := room_group()
+	var best: Enemy = null
+	var best_d := 9.0
+	for n in get_tree().get_nodes_in_group("enemies"):
+		var c := n as Enemy
+		if c == null or c.role != "commander" or c.is_dead() or c.room_group() != room \
+				or (c.underling != null and c.underling.get_ref() != null):
+			continue
+		var d := c.global_position.distance_to(global_position)
+		if room != &"" or d < best_d:
+			if best == null or d < best_d:
+				best = c
+				best_d = d
+	if best:
+		Enemy.bind_underling(best, self)
+
+
+## The shield stops a blow: a "Shielded" ping and a gold dome flash (not on every tick of a DoT).
+func _shield_block(result: Dictionary) -> void:
+	if result.get("dot", false) or result.get("hazard", false):
+		return
+	if _shield_ping_t <= 0.0:
+		_shield_ping_t = 0.3
+		popup_text("Shielded", Color(1.0, 0.82, 0.35))
+		_flicker_shell()
+		if is_inside_tree():
+			Sfx.play("ward_block", global_position + Vector3(0, 1.2, 0), -4.0, size_pitch())
+
+
+## The shield icon over a commander while its Warden lives (colour is not the only signal: it is a
+## shield shape; gold is an enemy buff).
+func set_shield_mark(on: bool) -> void:
+	if _shield_mark and is_instance_valid(_shield_mark):
+		_shield_mark.queue_free()
+		_shield_mark = null
+	if not on or not is_inside_tree() or body_mesh == null:
+		return
+	var vp := SubViewport.new()
+	vp.size = Vector2i(64, 64)
+	vp.transparent_bg = true
+	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+	vp.add_child(UiIcon.make(WARD_ICON, BUFF_GOLD, 64.0, 0, false))
+	var sp := Sprite3D.new()
+	sp.name = "ShieldMark"
+	sp.add_child(vp)
+	sp.texture = vp.get_texture()
+	sp.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	sp.pixel_size = 0.5 / 64.0
+	sp.no_depth_test = true
+	sp.render_priority = 2
+	sp.shaded = false
+	sp.transparent = true
+	sp.position.y = maxf(2.65, body_top + 0.85) + body_mesh.position.y + 0.55   # above the order icon
+	sp.scale = Vector3.ONE / maxf(scale.x, 0.1)
+	add_child(sp)
+	_shield_mark = sp
+
+
+## The Warden fell: a shatter burst and sound, the commander staggers.
+func _warden_fell() -> void:
+	var c := leader_enemy()
+	if is_inside_tree():
+		var at := global_position + Vector3(0, 1.0, 0)
+		ImpactFx.burst(get_parent(), at, Vector3.UP, BUFF_GOLD, 18)
+		Sfx.play("ward_shatter", at, 2.0, size_pitch())
+	if c and not c.is_dead():
+		c.set_shield_mark(false)
+		c.popup_text("Unshielded!", BUFF_GOLD)
+		c.stun(Tuning.WARDEN_STAGGER, "Staggered!")
+		c._stun_guard = Tuning.WARDEN_STAGGER
+
+
+func _clear_underling_fx() -> void:
+	if ward_link and is_instance_valid(ward_link):
+		ward_link.snap()
+	if _shield_mark and is_instance_valid(_shield_mark):
+		_shield_mark.queue_free()
+		_shield_mark = null
+
+
+## The commander is gone: the Warden flees, the Mender heals at half rate until killed.
+func orphan() -> void:
+	orphaned = true
+	if kind == "Warden":
+		popup_text("Flees!", BUFF_GOLD)
+
+
+## The Mender's clock: a ring every MENDER_PULSE s (the model lifts its staff just before).
+func _mender_tick(delta: float) -> void:
+	if _state == State.DAZED:
+		return
+	_pulse_t -= delta
+	if _pulse_t <= 0.3 and not _pulse_cued and _pulse_t > 0.0:
+		_pulse_cued = true
+		animate("mn_pulse", 0.6)
+	if _pulse_t > 0.0:
+		return
+	_pulse_t = Tuning.MENDER_PULSE
+	_pulse_cued = false
+	if _skip_pulse:
+		_skip_pulse = false
+		popup_text("Interrupted", Color(1.0, 0.82, 0.35))
+		return
+	mender_pulse()
+
+
+## One pulse: a gold ring, and every enemy in range (not a boss, not itself) heals a share of max HP.
+## Returns how many it healed.
+func mender_pulse() -> int:
+	var healed := 0
+	var share := Tuning.MENDER_HEAL * (Tuning.MENDER_BROKEN_MULT if orphaned else 1.0)
+	if is_inside_tree():
+		_pulse_ring(Tuning.MENDER_RADIUS)
+		Sfx.play("mend_pulse", global_position + Vector3(0, 1.0, 0), -3.0, size_pitch())
+		for n in get_tree().get_nodes_in_group("enemies"):
+			var e := n as Enemy
+			if e == null or e == self or e.is_dead() or e.boss_rank != "" or e.hp >= e.max_hp:
+				continue
+			var flat := e.global_position - global_position
+			flat.y = 0.0
+			if flat.length() > Tuning.MENDER_RADIUS:
+				continue
+			var amount := minf(e.max_hp * share, e.max_hp - e.hp)
+			e.hp += amount
+			e.popup_text("+" + str(maxi(1, roundi(amount))), Color(0.45, 1.0, 0.5))
+			healed += 1
+	return healed
+
+
+## A flat gold ring that sweeps out to `radius` and fades.
+func _pulse_ring(radius: float) -> void:
+	var ring := MeshInstance3D.new()
+	var t := TorusMesh.new()
+	t.inner_radius = 0.93
+	t.outer_radius = 1.0
+	t.rings = 48
+	t.ring_segments = 6
+	ring.mesh = t
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_color = Color(BUFF_GOLD, 0.85)
+	ring.material_override = mat
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	get_parent().add_child(ring)
+	ring.global_position = global_position + Vector3(0, 0.12, 0)
+	ring.scale = Vector3(0.3, 1.0, 0.3)
+	var tw := ring.create_tween().set_parallel(true)
+	tw.tween_property(ring, "scale", Vector3(radius, 1.0, radius), 0.55)
+	tw.tween_property(mat, "albedo_color:a", 0.0, 0.55)
+	tw.chain().tween_callback(ring.queue_free)
 
 
 # --- Commanders and squads (GDD 17 C) -----------------------------------------------------

@@ -989,23 +989,29 @@ static func _ring_grow(n: int) -> float:
 ## `affinity` forces one colour on the whole pack (a colour pack); `variants` pins a member's
 ## variant (-1 rolls it).
 func _pack(at: Vector3, kinds: Array, commander: String = "roll", affinity: int = -1,
-		variants: Array = []) -> Array[Enemy]:
+		variants: Array = [], underling: String = "") -> Array[Enemy]:
 	var lead := commander == "always" or (commander == "roll" and rng.randf() < Tuning.COMMANDER_CHANCE)
 	var all: Array = kinds.duplicate()
 	if lead:
 		all.append("Warcaller")
+		all.append(underling if underling != "" else Encounter.underling(rng))   # step 67
 	var made: Array[Enemy] = []
 	for i in all.size():
 		var e := Enemy.new()
 		var v: int = variants[i] if i < variants.size() and variants[i] >= 0 else VariantRoller.roll(rng, mode)
-		if all[i] == "Warcaller":
+		var under: bool = all[i] != "Warcaller" and Encounter.role(all[i]) == "underling"
+		if all[i] == "Warcaller" or under:
 			v = Enums.Variant.NORMAL
 		e.setup(all[i], Difficulty.enemy_level(zone_min, zone_max, 1, mode) + (1 if v == Enums.Variant.ELITE else 0),
 			v, 0, mode, affinity if affinity >= 0 else Affinity.roll(rng, v, mode, affinity_weights))
-		e.make_sentry(3.0 if all[i] != "Warcaller" else 1.2)
+		e.make_sentry(3.0 if all[i] != "Warcaller" and not under else 1.2)
 		if all[i] == "Warcaller":
 			var a := rng.randf() * TAU
 			e.position = at + Vector3(cos(a), 0, sin(a)) * 3.6 + Vector3(0, 0.1, 0)
+		elif under:   # beside its commander, a little behind it
+			var cp: Vector3 = made[made.size() - 1].position
+			var out := Vector3(cp.x - at.x, 0, cp.z - at.z).normalized()
+			e.position = cp + out * 1.4 + out.cross(Vector3.UP) * 1.0
 		else:
 			var a := TAU * i / kinds.size()
 			var out := Vector3(cos(a), 0, sin(a))
@@ -1020,6 +1026,8 @@ func _pack(at: Vector3, kinds: Array, commander: String = "roll", affinity: int 
 		pack_enemies.append(e)
 		made.append(e)
 		enemy_spawned.emit.call_deferred(e)
+	if lead and made.size() >= 2:
+		Enemy.bind_underling(made[made.size() - 2], made[made.size() - 1])
 	return made
 
 
@@ -1027,7 +1035,7 @@ func _pack(at: Vector3, kinds: Array, commander: String = "roll", affinity: int 
 ## or always) and its forced colour. Returns the pack's enemies.
 func _pack_recipe(at: Vector3, recipe: String) -> Array[Enemy]:
 	var p := Encounter.pack(recipe, rng, mode, affinity_weights)
-	return _pack(at, p.kinds, "always" if p.commander else "never", p.affinity, p.variants)
+	return _pack(at, p.kinds, "always" if p.commander else "never", p.affinity, p.variants, p.underling)
 
 
 ## A drop-in ambush on the track (no walls): enemies leap down from the cliffs around you.

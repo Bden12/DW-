@@ -16,6 +16,8 @@ var _beam: MeshInstance3D
 var _mat: StandardMaterial3D
 var _t := 0.0
 var _los_t := 0.0
+## A Warden's link (step 67): it never breaks on line of sight, range or time, only when one dies.
+var ward := false
 
 
 ## Links two enemies (replacing any tether either had). Added under `parent`.
@@ -30,6 +32,18 @@ static func link(parent: Node, p_a: Enemy, p_b: Enemy, p_share: float, p_time: f
 	t.time = p_time
 	p_a.tether = t
 	p_b.tether = t
+	parent.add_child(t)
+	t._update_beam()
+	return t
+
+
+## A Warden's link to its commander (replaces nobody's tether; shares no damage).
+static func link_ward(parent: Node, warden: Enemy, commander: Enemy) -> Tether:
+	var t := Tether.new()
+	t.a = warden
+	t.b = commander
+	t.share = 0.0
+	t.ward = true
 	parent.add_child(t)
 	t._update_beam()
 	return t
@@ -71,6 +85,13 @@ func _process(delta: float) -> void:
 ## Advances it (tests call this directly). Returns false once it has broken.
 func tick(delta: float) -> bool:
 	_t += delta
+	if ward:
+		if not holds():
+			snap()
+			return false
+		_update_beam()
+		_mat.albedo_color.a = 0.55 + 0.3 * sin(_t * 9.0)
+		return true
 	if not holds() or _t >= time:
 		snap()
 		return false
@@ -93,8 +114,10 @@ func snap() -> void:
 	for e in [a, b]:
 		if is_instance_valid(e) and e.tether == self:
 			e.tether = null
+		if is_instance_valid(e) and e.ward_link == self:
+			e.ward_link = null
 	if not is_queued_for_deletion():
-		if is_inside_tree() and is_instance_valid(a):
+		if not ward and is_inside_tree() and is_instance_valid(a):
 			Sfx.play("cleanse", a.global_position, -8.0, 1.4)
 		queue_free()
 

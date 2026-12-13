@@ -276,10 +276,43 @@ warband`).*
   chance to flee home afterwards. A commander that leashes takes its squad with it.
 - **Where:** a warband (Warcaller, 2 Gristlehops, a Rustcarapace and a Stormwing) is the last field
   pack before the pass (`SaltmereFlats.WARBAND`) and Ambush C's first wave; every other field pack
-  rolls a commander at `Tuning.COMMANDER_CHANCE` (18%). Ambush waves and events get commanders from
-  the encounter recipes (built in step 41).
+  rolls a commander at `Tuning.COMMANDER_CHANCE` (18%, 40% from step 67). Ambush waves and events get
+  commanders from the encounter recipes (built in step 41).
 - **Sounds:** `war_drum`, `war_horn`, `banner_plant`, `banner_break`, `flask_smash`; the drum and
   horn are tells and never crowded out (`Sfx.PRIORITY` `war` = 4).
+
+#### As built: step 67, commanders and their underlings
+- **More commanders:** `Tuning.COMMANDER_CHANCE` 0.18 → 0.40. The Elite pack and the colour pack now
+  roll one too (`swarm`, `burrow_ambush`, `treasure_trap` never do; kill zone and rising stay as they
+  were). At most one per group. A rolled commander is paid for by trimming the recipe's back-row
+  filler to fit the budget (`Encounter.trim_to_budget`; the Elite pack loses its Gristlehops).
+- **Every commander brings one underling** (`Encounter.add_underling`, role `underling`, cost 1.5),
+  rolled by `Tuning.UNDERLING_ODDS` (50% Warden, 50% Mender): `Encounter.waves` puts it right behind the
+  Warcaller in wave 0 (also the warband's), `FieldArea._pack` stands it beside the commander, Ambush C's
+  warband gets one. The warband lost a Stormwing to stay at 11 points.
+- **Binding:** underlings take no orders (`no_squad`, never mustered). `Enemy.bind_underling` links the
+  pair (`Enemy.underling` / `leader`); an unplaced one binds itself to the nearest commander of its
+  room (or within 9 m) that has none (`_bind_tick`).
+- **Warden** (`support` pattern, keeps 3 m behind its commander as seen from you, blinks when reached;
+  low HP and damage, a slow bolt `bolt_speed` 9; no melee blow, so no melee slot). While it lives
+  `Enemy.shielded()` is true and `Enemy.receive` turns every non-heal blow away: a "Shielded" ping, a gold
+  dome flash (`_flicker_shell`), `ward_block`; DoT and hazard ticks are blocked silently; a Hexlantern
+  tether passes nothing into it. A gold beam (`Tether.link_ward`) joins the pair and never breaks on line
+  of sight, range or time; a shield icon (`ord_ward`, `set_shield_mark`) floats over the commander
+  (gold = an enemy buff, and a shape, not only a colour). The shield is read live from the Warden's
+  state, so a Warden freed any way at all lifts it. When it dies: a gold shatter burst, `ward_shatter`,
+  and the commander staggers `Tuning.WARDEN_STAGGER` (1 s).
+- **Mender** (same behaviour, no attack): every `MENDER_PULSE` (3 s) a gold ring sweeps `MENDER_RADIUS`
+  (6 m) and heals each enemy there, the commander too (not itself, not bosses), `MENDER_HEAL` (4%) of
+  max HP as green `+N` numbers; the staff lifts 0.3 s before (`mn_pulse`). A hit (not a DoT tick) or a
+  jolt skips its next pulse ("Interrupted").
+- **When the commander falls** (`Squad.break_squad` → `Enemy.orphan`): the Warden flees, the Mender
+  heals at `MENDER_BROKEN_MULT` (half rate) until killed. (A Warden's death precedes its commander's,
+  so the flee branch only runs if a commander is removed some other way.)
+- **Files:** `Tuning` Commanders block, `Encounter`, `Enemy` (Underlings section), `Tether.link_ward`,
+  `EnemyProfiles.DATA` Warden/Mender, `EnemyMoves` `wd_bolt` / `mn_pulse`, `SfxSynth` `ward_block`,
+  `ward_shatter`, `mend_pulse`, Blender `warden` / `mender` (about 6.8k triangles each), tests in
+  `test_underlings.gd`.
 
 ## D. Emergence: ambushes that come out of the world
 Today ambushes either start awake in a sealed room or drop off cliffs. Phase 2 adds **spawn
@@ -604,7 +637,7 @@ Hard ≈ 11 (step 45 C: 11 and 15) (swarm 0.5, skirmisher 1, ranged or caster 1.
 
 | Recipe | Example (region 1) | Where |
 |---|---|---|
-| **Warband** | Warcaller + 2 Gristlehops + Rustcarapace + Stormwing | field pack near the gate, Ambush C |
+| **Warband** | Warcaller + its underling + 3 Gristlehops + Rustcarapace + Stormwing (step 67: the underling replaces a Stormwing) | field pack near the gate, Ambush C |
 | **Burrow ambush** | 3 Siltmaws, then a Gristlehop drop-in | field event on the track, Spire corridor |
 | **Swarm** | Gullrake flock + Hexlantern | the chasm bridge |
 | **Kill zone** | 2 Reedlash + Mirebulb in the marsh, mire around them | marsh crossing |

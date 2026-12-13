@@ -9,7 +9,7 @@ const KINDS := ["slash", "blunt", "shot", "cast", "weapon", "core", "board", "re
 	"bank", "new", "controls", "map", "quick", "material", "lock", "none",
 	"st_burn", "st_bleed", "st_poison", "st_chill", "st_numb", "st_shock", "st_weaken", "st_exposed",
 	"st_bind", "st_rallied", "st_fortified", "st_hastened",
-	"ord_surround", "ord_press", "ord_shield_wall", "ord_pincer", "ord_volley", "ord_hold"]
+	"ord_surround", "ord_press", "ord_shield_wall", "ord_pincer", "ord_volley", "ord_hold", "ord_ward"]
 
 var kind := "none"
 var color := UiStyle.AQUA
@@ -286,6 +286,12 @@ func _order_glyph(id: String, c: Vector2, k: float, w: float, col: Color) -> voi
 				draw_line(c + o + Vector2(-k * 0.35, k * 0.55), c + o + Vector2(k * 0.25, -k * 0.55), col, w)
 				draw_colored_polygon(PackedVector2Array([c + o + Vector2(k * 0.3, -k * 0.65), c + o + Vector2(k * 0.05, -k * 0.4),
 					c + o + Vector2(k * 0.33, -k * 0.33)]), col)
+		"ord_ward":
+			# One tall shield (the commander cannot be hurt), a notch cut in its face.
+			draw_colored_polygon(PackedVector2Array([c + Vector2(-k * 0.7, -k * 0.7), c + Vector2(k * 0.7, -k * 0.7),
+				c + Vector2(k * 0.7, k * 0.1), c + Vector2(0, k * 0.85), c + Vector2(-k * 0.7, k * 0.1)]), col)
+			draw_line(c + Vector2(0, -k * 0.4), c + Vector2(0, k * 0.4), Color(0.1, 0.08, 0.04, 0.9), w * 1.3)
+			draw_line(c + Vector2(-k * 0.35, -k * 0.05), c + Vector2(k * 0.35, -k * 0.05), Color(0.1, 0.08, 0.04, 0.9), w * 1.3)
 		"ord_hold":
 			draw_arc(c + Vector2(0, k * 0.05), k * 0.6, -PI * 0.1, PI * 1.1, 16, col, w * 1.4)
 			var e := c + Vector2(0, k * 0.05) + Vector2.from_angle(PI * 1.1) * k * 0.6

@@ -568,6 +568,91 @@ def hexlantern(c: Creature):
         c.balls(f"Arm{i}", "hand", [((0.1 * s, -0.44, 0), (0.055,) * 3, "glow")], segs=10)
 
 
+def warden(c: Creature):
+    """Step 67: the commander's Warden - a gilded floating guardian: a tapering robe, a gold
+    breastplate and pauldrons, a faceless mask (one slit of light) under a halo, a round tower
+    shield on its right arm (it holds the commander's ward)."""
+    r = Sculpt("main")   # robe (hips at 0.85)
+    r.add(tip((0, -0.14, 0), (0, -0.84, 0), 0.31))
+    r.add(blob((0, 0.17, 0), (0.2, 0.27, 0.16)), k=0.05)
+    c.sculpt("Hips", "robe", r, 0.007, 1300)
+    a = Sculpt("accent")
+    a.add(blob((0, 0.2, -0.03), (0.23, 0.25, 0.17)))                                   # breastplate
+    a.add(blob((0.31, 0.42, 0.0), (0.15, 0.09, 0.15)), k=0.03, sym=True)               # pauldrons
+    a.add(torus((0, -0.12, 0), 0.24, 0.032), "dark", k=0.02)                           # belt
+    a.add(tip((0, -0.14, -0.2), (0, -0.55, -0.22), 0.07), k=0.02)                      # tabard
+    c.sculpt("Hips", "plate", a, 0.007, 1500)
+    g = Sculpt("glow")
+    g.add(rbox((0, 0.22, -0.2), (0.025, 0.15, 0.012), 0.008))                          # the seam
+    g.add(rbox((0, 0.22, -0.2), (0.1, 0.022, 0.012), 0.008))
+    c.sculpt("Hips", "seam", g, 0.005, 300)
+    h = Sculpt("main")   # the mask
+    h.add(blob((0, 0.14, 0), (0.15, 0.18, 0.15)))
+    h.add(tip((0, 0.3, 0.0), (0, 0.52, 0.02), 0.05), "metal", k=0.02)                  # crest
+    c.sculpt("Head", "mask", h, 0.006, 1100)
+    e = Sculpt("eye")
+    e.add(rbox((0, 0.17, -0.145), (0.1, 0.014, 0.02), 0.006))
+    c.sculpt("Head", "slit", e, 0.004, 160)
+    ha = Sculpt("glow")
+    ha.add(torus((0, 0.42, 0.0), 0.3, 0.017))                                          # halo
+    c.sculpt("Head", "halo", ha, 0.005, 600)
+    for i in range(2):
+        s = _side(c, f"Arm{i}")
+        m = Sculpt("main")
+        m.add(limb((0, 0, 0), (0.02 * s, -0.3, 0), 0.07, 0.065))
+        m.add(ball((0.04 * s, -0.4, -0.02), 0.07), "accent", k=0.02)
+        if s > 0:   # the tower shield, face forward
+            m.add(cyl((0.1, -0.3, -0.19), (0.1, -0.3, -0.25), 0.31, 0.01), "accent", k=0.01)
+            m.add(torus((0.1, -0.3, -0.22), 0.31, 0.024, (90, 0, 0)), "metal", k=0.01)
+            m.add(blob((0.1, -0.3, -0.27), (0.1, 0.1, 0.045)), "glow", k=0.01)
+        c.sculpt(f"Arm{i}", "arm", m, 0.005, 900 if s > 0 else 500)
+
+
+def mender(c: Creature):
+    """Step 67: the commander's Mender - a leaf-green floating healer: a layered petal robe, a
+    broad three-leaf hood over a pale face, a glowing heart-orb on its chest and a sprig staff
+    topped with a living light."""
+    r = Sculpt("main")   # robe (hips at 0.8)
+    r.add(tip((0, -0.12, 0), (0, -0.8, 0), 0.3))
+    r.add(blob((0, 0.16, 0), (0.17, 0.25, 0.14)), k=0.05)
+    c.sculpt("Hips", "robe", r, 0.007, 1200)
+    a = Sculpt("main")
+    for i in range(5):   # the petal skirt
+        t = 2 * math.pi * i / 5.0
+        a.add(tip((math.sin(t) * 0.17, -0.3, math.cos(t) * 0.17), (math.sin(t) * 0.46, -0.8, math.cos(t) * 0.46), 0.075), k=0.015)
+    a.add(torus((0, -0.12, 0), 0.22, 0.03), "dark", k=0.02)
+    for k, (x, y, z) in enumerate([(0.5, 0.3, 0.1), (-0.45, 0.5, -0.2), (0.1, 0.7, 0.5)]):   # drifting leaves
+        a.add(blob((x, y, z), (0.07, 0.015, 0.045), (0, 40 * k, 20)), k=0.005)
+    c.sculpt("Hips", "petals", a, 0.006, 1500)
+    g = Sculpt("glow")
+    g.add(ball((0, 0.17, -0.15), 0.085))                                              # heart-orb
+    c.sculpt("Hips", "heart", g, 0.006, 350)
+    hf = Sculpt("eye")
+    hf.add(ball((0, 0.17, -0.2), 0.04))
+    c.sculpt("Hips", "heartcore", hf, 0.005, 120)
+    h = Sculpt("belly")   # the pale face
+    h.add(blob((0, 0.12, 0), (0.14, 0.16, 0.14)))
+    c.sculpt("Head", "face", h, 0.006, 800)
+    hd = Sculpt("main")   # a three-leaf hood
+    for k in (-1, 0, 1):
+        hd.add(tip((k * 0.04, 0.2, 0.06), (k * 0.22, 0.52, 0.17), 0.12), k=0.03)
+    hd.add(blob((0, 0.2, 0.08), (0.17, 0.06, 0.15)), k=0.03)
+    c.sculpt("Head", "hood", hd, 0.006, 1100)
+    e = Sculpt("eye")
+    e.add(blob((0.07, 0.14, -0.135), (0.035, 0.022, 0.012)), sym=True)
+    c.sculpt("Head", "eyes", e, 0.004, 200)
+    for i in range(2):
+        s = _side(c, f"Arm{i}")
+        m = Sculpt("main")
+        m.add(limb((0, 0, 0), (0.02 * s, -0.28, 0), 0.062, 0.058))
+        m.add(ball((0.04 * s, -0.38, -0.04), 0.062), "belly", k=0.02)
+        if s > 0:   # the sprig staff
+            m.add(cyl((0.12, -0.7, -0.12), (0.12, 0.7, -0.12), 0.022, 0.006), "dark", k=0.01)
+            m.add(ball((0.12, 0.56, -0.12), 0.1), "glow", k=0.01)
+            m.add(tip((0.12, 0.62, -0.12), (0.12, 0.85, -0.12), 0.05), "main", k=0.02)
+        c.sculpt(f"Arm{i}", "arm", m, 0.005, 800 if s > 0 else 450)
+
+
 def sluiceguard(c: Creature):
     """Water mini-boss: an armoured gate-keeper with a sluice-gate shield and an anchor mace."""
     for i in range(2):   # legs: ground at y = -0.78
@@ -1891,6 +1976,8 @@ BUILDERS = {
     "rustcarapace": rustcarapace,
     "stormwing": stormwing,
     "hexlantern": hexlantern,
+    "warden": warden,
+    "mender": mender,
     "sluiceguard": sluiceguard,
     "spire_leviathan": spire_leviathan,
     "spire_leviathan_coil": leviathan_coil,

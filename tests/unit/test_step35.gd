@@ -51,7 +51,7 @@ func test_warcaller_is_a_complete_kind() -> void:
 	for a in p.string:
 		check(EnemyMoves.CONTACT.has(a), "%s lands on its contact frame" % a)
 	eq(EnemyMoves.basic("Warcaller", "windup", ""), "wc_ready")
-	near(Tuning.COMMANDER_CHANCE, 0.18, 0.0001, "a commander leads 18% of groups")
+	near(Tuning.COMMANDER_CHANCE, 0.40, 0.0001, "a commander leads 40% of groups (step 67)")
 
 
 func test_commander_sounds() -> void:

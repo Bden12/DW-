@@ -800,6 +800,8 @@ func _nearest_enemy(player: Node3D, within: float) -> Node3D:
 	for e in arena.get_tree().get_nodes_in_group("enemies"):
 		if e.is_dead() or (e is Enemy and e.aggro_range > 0.0 and _flat_dist(e.global_position, player.global_position) > 12.0):
 			continue
+		if e is Enemy and e.shielded():
+			continue   # step 67: a commander under its Warden's shield takes nothing; the Warden is the target
 		var dist := _flat_dist(e.global_position, player.global_position)
 		if dist <= within and (best == null or dist < _flat_dist(best.global_position, player.global_position)):
 			best = e
@@ -1640,7 +1642,7 @@ func _report() -> void:
 		"the Trial of Sparks prize opened": sparks_opened,
 		"map started mostly dark": map_at_start < 0.15,
 		"field: scout talked": scout_spoke,
-		"field: all 6 packs beaten (30 enemies + the warband's Warcaller, and any rolled commanders)": _field_packs_down == _field_packs_total and _field_packs_total >= 31,
+		"field: all 6 packs beaten (29 enemies + the warband's Warcaller and its underling, and any rolled commanders)": _field_packs_down == _field_packs_total and _field_packs_total >= 31,
 		"field: all 4 chests opened": field_chests == 4,
 		"field: 5 aether blooms harvested": blooms_harvested == 5 and bloom_shards >= 80,
 		"field: pass ambush dropped in": pass_ambush,
@@ -1796,7 +1798,7 @@ const QUICK_CHECKS := ["shops sold armor, chip and disk", "armor + chip raised D
 	"bag, shop and keeper menus built", "field: 6 waves (the pass, the rockslide's two, the burrow ambush's two, the trip zone)",
 	"field: all six events met (meteor, Elite pack, rockslide, burrow ambush, colour pack, satchel)",
 	"field: the trip zone sprang (Mirebulbs rose, a Gristlehop burrowed) and was cleared", "field: scout talked",
-	"field: all 6 packs beaten (30 enemies + the warband's Warcaller, and any rolled commanders)", "field: all 4 chests opened",
+	"field: all 6 packs beaten (29 enemies + the warband's Warcaller and its underling, and any rolled commanders)", "field: all 4 chests opened",
 	"field: 5 aether blooms harvested", "field: pass ambush dropped in", "field: waystone attuned",
 	"siege: the Rotbloom woke, every wave came down its lanes and the Wardheart held (the gate opened)",
 	"field: map uncovered", "field: outdoor light, spire gloom", "enemies dealt damage"]

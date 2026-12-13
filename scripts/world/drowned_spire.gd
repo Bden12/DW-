@@ -314,13 +314,15 @@ func _build() -> void:
 	door_guard = _patrol("Brinecrab Sentinel", layout.center_v(layout.find("K")[0]) + Vector3(0, 0.1, 4.0))
 	door_guard.rotation.y = PI   # facing the hub, the way you come
 
+	var warband: Array = Encounter.RECIPES.warband.waves[0].duplicate(true)
+	Encounter.add_underling(warband, rng)   # step 67: the Warcaller's Warden or Mender
 	var c3 := _ambush("C", &"c", [
 		# Balance pass (step 9): trimmed from 15 to 12 enemies; it was the run's damage spike.
 		# Step 45 (C): 15 with the bigger crowd (its last wave kept at 3 Gullrakes: C is the spike).
 		# Step 35: the first wave is a warband (GDD 17 G): a Warcaller leads it from the back.
 		# Step 41: the Warband recipe; then a Brinecrab holds the middle while Reedlashes lash from
 		# the pillars; last an Elite Rustcarapace with Gullrakes wheeling over it.
-		Encounter.RECIPES.warband.waves[0].duplicate(true),
+		warband,
 		[{"kind": "Brinecrab Sentinel", "count": 1}, {"kind": "Hexlantern", "count": 1},
 			{"kind": "Reedlash", "count": 2, "style": "rise"}],
 		[{"kind": "Rustcarapace", "count": 1, "variant": Enums.Variant.ELITE},

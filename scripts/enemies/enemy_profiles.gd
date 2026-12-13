@@ -98,6 +98,18 @@ const DATA := {
 		# beam share damage taken (tether_share passes to the other) for tether_time, until the
 		# line of sight between them breaks or one dies.
 		"tether_range": 10.0, "tether_time": 10.0, "tether_share": 0.5},
+	# Step 67 (GDD 17 C): a commander's underlings (Encounter.underling). They take no orders
+	# ("no_squad") and bind themselves to their commander. The Warden keeps behind it, blinks away
+	# when reached, throws a slow low bolt; while it lives the commander takes no damage. The
+	# Mender heals every enemy near it a little every MENDER_PULSE s (Enemy.mender_pulse).
+	"Warden": {"pattern": "support", "sight": 11.0, "cone": 360.0, "hearing": 8.0, "notice": 0.4,
+		"leash": 20.0, "turn": 6.0, "band": [8.0, 11.5], "call": 12.0, "underling": true, "no_squad": true,
+		"bolt_cd": 3.6, "bolt_speed": 9.0, "blink_range": 3.5, "blink_cd": 5.0,
+		"special": "none", "special_range": [0.0, -1.0], "special_cd": [99.0, 99.0], "tell": 0.8},
+	"Mender": {"pattern": "support", "sight": 11.0, "cone": 360.0, "hearing": 8.0, "notice": 0.4,
+		"leash": 20.0, "turn": 6.0, "band": [8.0, 11.5], "call": 12.0, "underling": true, "no_squad": true,
+		"bolt_cd": 99.0, "no_bolt": true, "blink_range": 3.5, "blink_cd": 5.0,
+		"special": "none", "special_range": [0.0, -1.0], "special_cd": [99.0, 99.0], "tell": 0.8},
 	# The first commander (GDD 17 C). behind: metres behind its squad's middle; engage: it steps
 	# in to fight when you're this close. Its basic is a staff string (three blows after one
 	# tell). Its special throws, by turn: a war banner (gold buff field, breakable), a Torpor
