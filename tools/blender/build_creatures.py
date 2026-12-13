@@ -64,16 +64,16 @@ def cindrel(c: Creature):
     b.add(ball((0.14, 0.0, 0.03), 0.12), k=0.06, sym=True)                 # haunches
     b.add(limb((0, 0.05, 0.12), (0, 0.04, 0.3), 0.13, 0.12), k=0.08)       # tail root
     import math as _m
-    for i in range(9):   # a soft scalloped fur collar: overlapping flat tufts round the base of the neck
-        an = -0.3 + i * (_m.pi + 0.6) / 8
-        b.add(blob((_m.sin(an) * 0.17, 0.45 - 0.04 * abs(_m.cos(an)), -0.04 + _m.cos(an) * 0.14),
-                   (0.1, 0.06, 0.07), (-25 * _m.cos(an), _m.degrees(an), 0)), "belly", k=0.025)
+    for i in range(7):   # a soft scalloped fur collar across the front of the neck: overlapping flat tufts
+        an = -1.5 + i * 3.0 / 6
+        b.add(blob((_m.sin(an) * 0.17, 0.45 - 0.04 * _m.cos(an), -0.04 - _m.cos(an) * 0.14),
+                   (0.1, 0.06, 0.07), (25 * _m.cos(an), -_m.degrees(an), 0)), "belly", k=0.025)
     for sd in (1.0, -1.0):   # soft fur masses that break the outline: haunch fluff and a mane between the shoulders
         b.add(blob((0.2 * sd, 0.0, 0.14), (0.07, 0.07, 0.11), (-15, 15 * sd, 0)), k=0.05)
     b.add(blob((0, 0.43, 0.08), (0.1, 0.07, 0.09), (-25, 0, 0)), k=0.05)
     b.paint(blob((0, 0.2, -0.1), (0.15, 0.27, 0.13)), "belly")
     b.carve(ball((0, 0.3, -0.205), 0.036), k=0.01, slot="dark")             # socket for the ember core
-    c.sculpt("Hips", "body", b, 0.0055, 4000)
+    c.sculpt("Hips", "body", b, 0.0055, 3700)
     c.balls("Hips", "core", [((0, 0.3, -0.19), (0.04, 0.04, 0.028), "glow")], segs=12)
     # Head: a wedge, not a ball. A broad skull tapering to a short muzzle, flat cheek planes that flare
     # back into points, a brow shelf over seated eyes, tall cupped ears with a thick rim.
@@ -99,12 +99,19 @@ def cindrel(c: Creature):
         h.add(blob((0.19 * sd, 0.405, -0.06), (0.05, 0.035, 0.025), (0, 0, -16 * sd)), "belly", k=0.02)
         for wy, wx in ((0.02, 0.17), (-0.012, 0.19), (-0.04, 0.17)):   # whisker dots
             h.paint(ball((wx * sd, wy, -0.36), 0.0105), "dark")
+    h.paint(blob((0.27, 0.0, -0.12), (0.19, 0.11, 0.1), (0, -30, 0)), "belly", sym=True)      # pale cheeks
+    h.paint(blob((0.0, 0.12, -0.3), (0.09, 0.05, 0.12)), "belly")                               # pale muzzle bridge
+    h.paint(blob((0.14, 0.31, -0.23), (0.022, 0.022, 0.022)), "belly", sym=True)               # pale brow dots
+    h.paint(limb((0.15, 0.15, -0.255), (0.11, 0.0, -0.37), 0.014), "dark", sym=True)           # tear marks
+    for sd in (1.0, -1.0):   # dark ears: backs and tips
+        h.paint(blob((0.215 * sd, 0.56, 0.13), (0.14, 0.24, 0.08), (0, 0, -12 * sd)), "dark")
+        h.paint(ball((0.3 * sd, 0.73, 0.085), 0.075), "dark")
     h.paint(blob((0, 0.0, -0.2), (0.12, 0.08, 0.2)), "belly")                          # chin and muzzle underside
     h.paint(ball((0, 0.075, -0.47), 0.042), "dark")                                    # nose
     h.paint(blob((0.14, 0.275, -0.2), (0.085, 0.016, 0.05), (0, 0, 14)), "dark", sym=True)  # brows
     h.carve(limb((0, 0.0, -0.4), (0.07, 0.0, -0.36), 0.011), k=0.008, slot="dark", sym=True)
     h.carve(ball((0.135, 0.2, -0.215), 0.07), k=0.02, sym=True)                        # eye sockets
-    c.sculpt("Head", "head", h, 0.0045, 6500)
+    c.sculpt("Head", "head", h, 0.0045, 6000)
     eyes = []   # fox eyes: wide almond ovals, an amber iris, a vertical slit pupil, a heavy upper lid
     for sd in (1.0, -1.0):
         ex, ey, ez = 0.135 * sd, 0.2, -0.205
@@ -131,8 +138,8 @@ def cindrel(c: Creature):
             a.add(limb((x, -0.455, -0.085 + fz), (x * 1.04, -0.455 - ln, -0.115 + fz * 1.3), 0.027, 0.021), k=0.012)
             a.add(tip((x * 1.04, -0.455 - ln, -0.115 + fz * 1.3), (x * 1.06, -0.465 - ln - 0.03, -0.14 + fz * 1.3), 0.015), "claw", k=0.004)
         a.add(limb((0.048 * s - 0.05 * s, -0.43, -0.07), (0.048 * s - 0.075 * s, -0.49, -0.11), 0.028, 0.02), k=0.012)   # thumb
-        a.paint(limb((0.045 * s, -0.355, -0.04), (0.05 * s, -0.5, -0.1), 0.075), "dark")     # glove: cuff to fingertips
-        c.sculpt(f"Arm{i}", "arm", a, 0.004, 1700)
+        a.paint(limb((0.03 * s, -0.22, 0.0), (0.05 * s, -0.5, -0.1), 0.08), "dark")     # dark stockings: elbow to fingertips
+        c.sculpt(f"Arm{i}", "arm", a, 0.004, 1500)
         _tufts(c, f"Arm{i}", "fur", [((0.05 * s, -0.12, 0.03), (0.06 * s, -0.2, 0.12), 0.07),    # elbow fur: one wide soft sweep
                                       ((0.1 * s, -0.37, -0.045), (0.14 * s, -0.43, -0.06), 0.032),  # cuff fur over the glove
                                       ((-0.01 * s, -0.37, -0.045), (-0.04 * s, -0.43, -0.06), 0.032),
@@ -151,6 +158,7 @@ def cindrel(c: Creature):
             x = (k - 1) * 0.048
             g.add(ball((x, -0.465, -0.19), 0.036), k=0.02)                  # toe pads
             g.add(tip((x, -0.468, -0.2), (x * 1.2, -0.49, -0.26), 0.016), "claw", k=0.004)
+        g.paint(blob((-0.1 * _side(c, f"Leg{i}"), -0.12, -0.02), (0.07, 0.17, 0.12)), "belly")   # pale inner thigh
         g.paint(limb((0, -0.34, 0.05), (0, -0.46, -0.04), 0.075), "dark")
         g.paint(blob((0, -0.46, -0.1), (0.1, 0.05, 0.17)), "dark")
         g.carve(rbox((0, -0.6, 0), (0.3, 0.1, 0.4), 0.0), k=0.01)          # flat soles
@@ -160,12 +168,15 @@ def cindrel(c: Creature):
     # Tail: a thick fur stem that rises, then the flame plume.
     t0 = Sculpt("main")
     t0.add(limb((0, 0, -0.06), (0, 0.01, 0.4), 0.105, 0.09), k=0.05)
+    t0.paint(limb((0, -0.07, -0.05), (0, -0.05, 0.4), 0.06), "belly")
     c.sculpt("Tail0", "tail", t0, 0.006, 1100)
     t1 = Sculpt("main")
     t1.add(limb((0, 0, -0.03), (0, 0.1, 0.32), 0.09, 0.078), k=0.04)
+    t1.paint(limb((0, -0.07, -0.03), (0, 0.03, 0.32), 0.06), "belly")
     c.sculpt("Tail1", "tail", t1, 0.006, 1100)
     t2 = Sculpt("main")
     t2.add(blob((0, 0.1, 0.0), (0.11, 0.13, 0.11)))
+    t2.paint(blob((0, 0.1, 0.0), (0.2, 0.2, 0.2)), "dark")
     c.sculpt("Tail2", "tail", t2, 0.006, 600)
     _tufts(c, "Tail2", "collar", [((0.06 * _m.sin(an), 0.08, 0.06 * _m.cos(an)), (0.15 * _m.sin(an), 0.24, 0.15 * _m.cos(an)), 0.06)
                                   for an in [i * _m.pi / 3 for i in range(6)]], "main", segs=5)
@@ -173,7 +184,7 @@ def cindrel(c: Creature):
                                         ((-0.26, 0.78, 0.22), 0.1, -0.06), ((0.4, 0.5, 0.16), 0.075, 0.08),
                                         ((-0.4, 0.5, 0.16), 0.075, -0.08),
                                         ((0.12, 0.9, 0.28), 0.08, 0.03), ((-0.12, 0.9, 0.28), 0.08, -0.03),
-                                        ((0.5, 0.28, 0.12), 0.055, 0.1), ((-0.5, 0.28, 0.12), 0.055, -0.1)], cell=0.007, tris=1200)
+                                        ((0.5, 0.28, 0.12), 0.055, 0.1), ((-0.5, 0.28, 0.12), 0.055, -0.1)], cell=0.007, tris=1000)
 
 
 def pyrefang(c: Creature):
