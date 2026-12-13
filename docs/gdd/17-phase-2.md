@@ -770,6 +770,34 @@ react (Ember + Venom, or Ember + Frost), taking turns down the line-up.
   Shade and Venom pools have no reaction yet; morale could make a skirmisher flee rather than
   falter once leashing no longer heals.
 
+### Pack plays and the guard-break (step 69)
+A pack **without a commander** (no `Squad`, no boss) now acts together every 6-9 s
+(`Tuning.PLAY_CD`). The first member to tick after the timer asks `GroupTactics.choose_play` which
+plays its living kinds can run, shows **"!" over every member** with a war-drum cue, and then nobody
+starts a blow or special for `PLAY_TELL` (1.2 s): they only walk to their places. After that every blow
+goes through the usual attack token, Beat and its own full tell, so a play never shortens a tell or
+adds a slot. Kinds join by `pack_roles` in `EnemyProfiles.DATA` (pinner, striker, brute, shooter,
+flanker); a play row is `{needs: {role: count}, weight, max_hp}` in `GroupTactics.PLAYS`.
+
+| Play | Needs | What the pack does |
+|---|---|---|
+| **Pin and punish** | pinner + striker | the pinner's special is ready at once; the striker waits for the opening it makes |
+| **Flank** | 2 flankers | the two melee units take opposite sides (±80°): a lighter Pincer |
+| **Herd** | shooter + brute | shooters stand on the side you would run to while the brute advances |
+| **Collapse** | 3 members, you below 40% HP | the ring closes to 60% of its radius (slots unchanged) |
+
+The Mirebulb ring + Gristlehop pounce, the Stormwing X-dive and the Gristlehop relay stay in their
+own specials (folding them in would move their timing); they are in the table as `native` rows.
+
+**Anti-turtle:** holding guard for more than `GUARD_HOLD` (1.5 s) lets a brute or guard (not a boss)
+that is in reach and facing you start a **guard-break**: a red circle in front of it for
+`GUARD_BREAK_TELL` (0.9 s), then an unblockable hit (`GUARD_BREAK_DMG`). Guard doesn't stop it;
+a fresh press timed to the hit parries it, and stepping out dodges it. One per `GUARD_BREAK_CD`.
+
+**Build pressure:** `AFFINITY_ODDS` [0.08, 0.12, 0.16] → [0.12, 0.16, 0.22]; a field trip whose
+events lack a colour pack gets one swapped in with chance `COLOUR_PACK_BOOST` (0.5).
+Tests: `tests/unit/test_step69.gd`.
+
 ## Build order
 Each step is sized to one session and ends with the `verify-and-ship` skill. Steps continue the
 phase 1 numbering.
