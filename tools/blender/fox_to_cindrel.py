@@ -231,7 +231,7 @@ def grow(ids, rings):
 
 
 PARTS = ["Hips", "Head", "Arm0", "Arm1", "Leg0", "Leg1", "Tail0", "Tail1", "Tail2"]
-RINGS = {"Hips": 0, "Head": 1, "Arm0": 2, "Arm1": 2, "Leg0": 2, "Leg1": 2, "Tail0": 1, "Tail1": 1, "Tail2": 1}
+RINGS = {"Hips": 0, "Head": 1, "Arm0": 1, "Arm1": 1, "Leg0": 1, "Leg1": 1, "Tail0": 1, "Tail1": 1, "Tail2": 1}
 part_faces = {p: grow(np.where(face_part == p)[0], RINGS[p]) for p in PARTS}
 
 # ---------------------------------------------------------------- 6. build the new scene
