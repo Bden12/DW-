@@ -11,9 +11,9 @@ extends FieldArea
 ##   bank (a pocket with a chest, a bloom, a pack), over a second chasm bridge (a pack), past the
 ##   lake (a bloom) → north and east through a narrow pass where Stormwings drop off the cliffs →
 ##   the Spire's gate: two old towers, ruined columns and the waystone.
-## Five event spots along the way roll something different each trip (a shard meteor, a lost
-## traveller, an Elite-led pack, a rockslide ambush, a burrow ambush, a colour pack; three of the five spots
-## each time). A trip zone on the lake path (z) is always there: step on it and Mirebulbs rise
+## Nine event spots (five on the track, four in off-track nooks) roll something different each trip: a shard
+## meteor, a lost traveller, an Elite-led pack, a rockslide, a burrow ambush, a colour pack, or one of the small
+## ones (bloom surge, caged scout, cairn lights, wandering trader, fallen satchel, aether well); five spots each time. A trip zone on the lake path (z) is always there: step on it and Mirebulbs rise
 ## out of the mire while a Gristlehop burrows up (GDD 17 D).
 ## Packs and chests come back each time you set out from camp. The Spire is through the gate: a
 ## door cut into the cliff between the towers, which asks before it takes you in.
@@ -33,13 +33,13 @@ const MAP := [
 	"##########..z....P....#######################",
 	"##########..,..#################.......######",
 	"####ssssss.e,..#################....$..######",
-	"####s~~~~s..,T.#######vv########.......######",
+	"####s~~~~s..,T.#######vv########.e.....######",
 	"####s~~~~s..,..#######vv########.......######",
-	"####s~~~~s..g.........vv..................###",
+	"####s~~~~s..g.........vv.................e###",
 	"####ssssss..,.........vv...........g....T.###",
 	"####....r...,,p,,,,,,,==,,,,,,,p,,,,......###",
 	"####.T...........e....vv...r.......,,,,,..###",
-	"####..................vv...............,..###",
+	"####e.................vv...............,..###",
 	"####sssssssssssssssss####ssssssssssssss,ss###",
 	"~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~=~~~~~",
 	"~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~=~~~~~",
@@ -56,7 +56,7 @@ const MAP := [
 	"#####....,...vv..........####################",
 	"####..T..g...vv............##################",
 	"####.....,,,,==,,,,p,,,....##################",
-	"####.........vv..r....,....##################",
+	"####.e.......vv..r....,....##################",
 	"#####........vv.......,.T####################",
 	"######......#vv#####..,..####################",
 	"######..$...#vv#####..e..####################",
@@ -273,7 +273,7 @@ func return_point() -> Vector3:
 ## pack, chest), the river's south bank (pack, bloom, event, the pocket's pack and chest), over
 ## the river bridge to the north bank (the pocket's chest, a bloom, a pack), over the chasm
 ## bridge (event, pack, the lake's bloom), the event by the lake path and its trip zone, then
-## the pass, the waystone and the gate (the fifth event spot is by the portal home, first). Walk between them with nav_path(); "event" stops at an event spot.
+## the pass, the waystone and the gate (the first event spot is by the portal home; four more sit in nooks, each a short detour). Walk between them with nav_path(); "event" stops at an event spot.
 func route() -> Array:
 	var l := layout
 	var packs := l.find("p")
@@ -284,23 +284,27 @@ func route() -> Array:
 	var front := Vector3(0, 0, 1.6)
 	return [
 		{"at": l.center_v(l.find("N")[0]) + Vector3(-1.2, 0, 0.6), "action": "talk"},
-		{"at": l.center_v(es[4]), "action": "event"},
+		{"at": l.center_v(es[8]), "action": "event"},
 		{"at": l.center_v(packs[5]), "action": "pack"},
 		{"at": l.center_v(gs[4]) + west, "action": "bloom"},
+		{"at": l.center_v(es[7]), "action": "event"},
 		{"at": l.center_v(cs[3]) + front, "action": "chests"},
-		{"at": l.center_v(es[3]), "action": "event"},
+		{"at": l.center_v(es[6]), "action": "event"},
 		{"at": l.center_v(gs[3]) + Vector3(1.4, 0, 0), "action": "bloom"},
 		{"at": l.center_v(packs[3]), "action": "pack"},
 		{"at": l.center_v(cs[1]) + front, "action": "chests"},
 		{"at": l.center_v(packs[2]), "action": "pack"},
 		{"at": l.center_v(gs[2]) + west, "action": "bloom"},
-		{"at": l.center_v(es[2]), "action": "event"},
+		{"at": l.center_v(es[5]), "action": "event"},
 		{"at": l.center_v(packs[4]), "action": "pack"},
 		{"at": l.center_v(cs[2]) + front, "action": "chests"},
 		{"at": l.center_v(cs[0]) + front, "action": "chests"},
-		{"at": l.center_v(gs[1]) + west, "action": "bloom"},
-		{"at": l.center_v(packs[1]), "action": "pack"},
 		{"at": l.center_v(es[1]), "action": "event"},
+		{"at": l.center_v(gs[1]) + west, "action": "bloom"},
+		{"at": l.center_v(es[2]), "action": "event"},
+		{"at": l.center_v(packs[1]), "action": "pack"},
+		{"at": l.center_v(es[3]), "action": "event"},
+		{"at": l.center_v(es[4]), "action": "event"},
 		{"at": l.center_v(packs[0]), "action": "pack"},
 		{"at": l.center_v(gs[0]) + west, "action": "bloom"},
 		{"at": l.center_v(es[0]), "action": "event"},

@@ -257,7 +257,9 @@ func _initialize() -> void:
 		SaveService.save(entry, SMOKE_SAVE)   # a scratch copy: the run autosaves over it
 	# Every event spot gets an event, in a fixed order, so the bot meets every fighting kind (step
 	# 41: the colour pack takes the traveller's spot; the traveller's gift is a unit test).
-	arena.forced_field_events = [&"meteor", &"elite", &"rockslide", &"colour", &"burrow"]
+	# Step 68: nine spots in reading order; the four nooks stay quiet bar the fallen satchel, which the
+	# bot digs up (the other new kinds are unit-tested; a quiet spot is skipped safely).
+	arena.forced_field_events = [&"meteor", &"", &"", &"elite", &"", &"rockslide", &"colour", &"satchel", &"burrow"]
 	# The hunt is its own unit test; keep the run the same each time. SMOKE_HUNT=1 sends a quarry
 	# roaming the field (a one-off check that it walks the paths and the bot copes).
 	arena.forced_field_hunt = 1 if OS.get_environment("SMOKE_HUNT") == "1" else 0
@@ -470,7 +472,7 @@ func _field_phase(player: PlayerController) -> void:
 		_field_packs_down = f.pack_enemies.filter(func(e): return not is_instance_valid(e) or e.is_dead()).size()
 		_field_packs_total = f.pack_enemies.size()
 		field_waves = arena.wave
-		var ev_ok := f.events.size() == 5
+		var ev_ok := f.events.size() == 6
 		for ev in f.events:
 			ev_ok = ev_ok and ev.fired
 		ev_ok = ev_ok and f.event_enemies.all(func(e): return not is_instance_valid(e) or e.is_dead())
@@ -479,6 +481,8 @@ func _field_phase(player: PlayerController) -> void:
 		for ev in f.events:
 			if ev.kind == &"traveler":
 				ev_ok = ev_ok and ev.gifted
+			if ev.kind == &"satchel":
+				ev_ok = ev_ok and ev.done
 		field_events_done = ev_ok
 		trip_sprung = f.trip_zones.size() == 1 and f.trip_zones[0].is_cleared()
 		print("siege: %d waves, %d leaks, %d lost tries" % [siege_waves, siege_leaks, siege_lost])
@@ -566,6 +570,10 @@ func _field_phase(player: PlayerController) -> void:
 					&"rockslide", &"burrow":
 						if not ev.node.is_cleared():
 							return
+					&"satchel":
+						if not ev.done:
+							player.global_position = ev.cache.global_position + Vector3(-1.2, 0.1, 0)
+							ev.cache.interact(player)
 		"trip":
 			# The trip zone by the lake: stand on it until what came out of the ground is down.
 			for t in f.trip_zones:
@@ -1621,7 +1629,7 @@ func _report() -> void:
 		"all 11 kinds + both bosses met": kinds_seen_ok(),
 		"17 waves fought in the Spire (11 room waves + 4 in the 3 path ambushes + 2 trial waves)": waves_in_run - field_waves == 17,
 		"field: 6 waves (the pass, the rockslide's two, the burrow ambush's two, the trip zone)": field_waves == 6,
-		"field: all five events met (meteor, Elite pack, rockslide, burrow ambush, colour pack)": field_events_done,
+		"field: all six events met (meteor, Elite pack, rockslide, burrow ambush, colour pack, satchel)": field_events_done,
 		"field: the trip zone sprang (Mirebulbs rose, a Gristlehop burrowed) and was cleared": trip_sprung,
 		"siege: the Rotbloom woke, every wave came down its lanes and the Wardheart held (the gate opened)": siege_seen and siege_won and siege_waves >= 5
 			and emergence_seen.has("field:rise") and emergence_seen.has("field:burrow"),
@@ -1786,7 +1794,7 @@ const SPIRE_CHECKS := ["run finished through the portal", "first clear recorded"
 ## The checks a quick run (camp and field) can answer.
 const QUICK_CHECKS := ["shops sold armor, chip and disk", "armor + chip raised DEF and STR",
 	"bag, shop and keeper menus built", "field: 6 waves (the pass, the rockslide's two, the burrow ambush's two, the trip zone)",
-	"field: all five events met (meteor, Elite pack, rockslide, burrow ambush, colour pack)",
+	"field: all six events met (meteor, Elite pack, rockslide, burrow ambush, colour pack, satchel)",
 	"field: the trip zone sprang (Mirebulbs rose, a Gristlehop burrowed) and was cleared", "field: scout talked",
 	"field: all 6 packs beaten (30 enemies + the warband's Warcaller, and any rolled commanders)", "field: all 4 chests opened",
 	"field: 5 aether blooms harvested", "field: pass ambush dropped in", "field: waystone attuned",

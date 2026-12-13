@@ -52,19 +52,19 @@ func test_chasms_need_their_bridges() -> void:
 	_free(f)
 
 
-func test_events_roll_three_different_kinds() -> void:
+func test_events_roll_five_different_kinds() -> void:
 	var seen := {}
 	for sd in [1, 2, 3, 4, 5]:
 		var f := SaltmereFlats.new()
 		f.rng.seed = sd
 		f.build()
-		eq(f.events.size(), FieldArea.EVENTS_PER_TRIP, "three events a trip")
+		eq(f.events.size(), FieldArea.EVENTS_PER_TRIP, "five events a trip")
 		var kinds := {}
 		for ev in f.events:
 			kinds[ev.kind] = true
 			seen[[sd, ev.cell]] = ev.kind
 			check(not ev.fired, "nothing happens until you come near")
-		eq(kinds.size(), 3, "all different")
+		eq(kinds.size(), FieldArea.EVENTS_PER_TRIP, "all different")
 		_free(f)
 	var layouts := {}
 	for k in seen:

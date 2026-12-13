@@ -33,6 +33,14 @@ signal room_sealed(room: AmbushRoom)
 signal room_cleared(room: AmbushRoom)
 ## A random event starts when a player first comes near its spot (see _roll_events).
 signal field_event(kind: StringName, text: String, at: Vector3)
+## Step 68: an event was finished (the HUD toasts "Event complete" and chimes), what an event pays
+## out (shards, gold, where they drop), a minimap reveal around a point (the scout's chest), a
+## choice to put to the player (the aether well: [{text, desc, action}]) and a trade offer.
+signal event_completed(ev: Dictionary)
+signal event_reward(shards: int, gold: int, at: Vector3)
+signal reveal_requested(at: Vector3)
+signal choice_requested(title: String, subtitle: String, options: Array)
+signal trade_requested(ev: Dictionary, player: PlayerController)
 
 const BLOCKED := "#~Tv"
 const CLASS_GRASS := 0
@@ -63,6 +71,7 @@ var triggers: Array[AmbushRoom] = []
 var waystone: Waystone
 ## The Realm Portal at C (you arrive beside it from camp; use it to go back).
 var home_portal: RealmPortal
+var home_chest: Chest
 ## Every enemy placed at build time (packs), for tests.
 var pack_enemies: Array[Enemy] = []
 ## Random events (GDD 09, Field events): each {kind, cell, at, fired, text}. Rolled per build.
@@ -85,7 +94,7 @@ var trip_zones: Array[AmbushRoom] = []
 ## How close a player comes before an event starts.
 const EVENT_RANGE := 14.0
 ## How many spots get an event on a trip (the rest stay quiet).
-const EVENTS_PER_TRIP := 3
+const EVENTS_PER_TRIP := 5
 ## Ground and cliff tops a cell is drawn at (for props); filled by _build_cliffs.
 var cliff_tops := {}
 ## Areas to keep tufts and trees out of (objectives).
@@ -1151,7 +1160,7 @@ func _hunt_down(e: Enemy) -> void:
 
 ## Subclasses: the event kinds this field can roll, and the details of each (see _set_up_event).
 func event_kinds() -> Array:
-	return [&"meteor", &"traveler", &"elite", &"rockslide", &"burrow", &"colour"]
+	return [&"meteor", &"traveler", &"elite", &"rockslide", &"burrow", &"colour"] + FieldEventKit.KINDS
 
 
 ## Picks this trip's events: EVENTS_PER_TRIP of the 'e' spots, each a different kind.
@@ -1173,7 +1182,7 @@ func _roll_events() -> void:
 		var kind: StringName = StringName(kinds[i]) if i < kinds.size() else &""
 		if kind == &"":
 			continue
-		var ev := {"kind": kind, "cell": spots[i], "at": layout.center_v(spots[i]), "fired": false, "text": ""}
+		var ev := {"kind": kind, "cell": spots[i], "at": layout.center_v(spots[i]), "fired": false, "done": false, "text": ""}
 		_set_up_event(ev)
 		events.append(ev)
 
@@ -1205,12 +1214,14 @@ func _set_up_event(ev: Dictionary) -> void:
 		&"elite":
 			var p := Encounter.pack(event_recipe(&"elite"), rng, mode, affinity_weights)
 			var kinds: Array = p.kinds
+			ev["enemies"] = []
 			for i in kinds.size():
 				var e := Enemy.new()
 				var v := Enums.Variant.ELITE if i == 0 else VariantRoller.roll(rng, mode)
 				e.setup(kinds[i], Difficulty.enemy_level(zone_min, zone_max, 1, mode) + (1 if i == 0 else 0), v, 0, mode,
 					Affinity.roll(rng, v, mode, affinity_weights))
 				e.make_sentry(2.5, 1.15)
+				ev["enemies"].append(e)
 				var a := TAU * i / kinds.size()
 				e.position = at + Vector3(cos(a), 0, sin(a)) * (1.8 + _ring_grow(kinds.size())) + Vector3(0, 0.1, 0)
 				add_child(e)
@@ -1225,6 +1236,7 @@ func _set_up_event(ev: Dictionary) -> void:
 				pack_enemies.erase(e)
 				e.make_sentry(2.5, 1.15)
 				event_enemies.append(e)
+			ev["enemies"] = made
 			var k: int = made[0].affinity if not made.is_empty() else 0
 			ev["affinity"] = k
 			ev.text = "A pack steeped in %s prowls here, every one the same colour." % Affinity.name_of(k)
@@ -1243,6 +1255,8 @@ func _set_up_event(ev: Dictionary) -> void:
 			event_triggers.append(r)
 			ev["node"] = r
 			ev.text = "The ground trembles under the track... something is digging."
+		_:
+			FieldEventKit.set_up(self, ev)
 
 
 ## Subclasses: the encounter recipe (Encounter.RECIPES) each fighting event uses.
@@ -1261,11 +1275,14 @@ func _gift(ev: Dictionary, p: PlayerController) -> void:
 	field_event.emit(&"gift", "The traveller gives you 2 HP Disks and an MP Disk.", ev.at)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	tick_well(delta)
 	if events.is_empty():
 		return
 	for ev in events:
 		if ev.fired:
+			if not ev.done and event_done(ev):
+				finish_event(ev, nearest_player(ev.at))
 			continue
 		for pl in get_tree().get_nodes_in_group("players"):
 			var q: Vector3 = (pl as Node3D).global_position
@@ -1281,7 +1298,107 @@ func fire_event(ev: Dictionary) -> void:
 	ev.fired = true
 	if ev.kind == &"meteor":
 		_meteor(ev)
+	FieldEventKit.fire(self, ev)
 	field_event.emit(ev.kind, ev.text, ev.at)
+
+
+## Whether an event's own goal is met (fights: its pack is down; the meteor: harvested; the
+## traveller: gifted; the new kinds finish themselves through finish_event).
+func event_done(ev: Dictionary) -> bool:
+	match ev.kind:
+		&"meteor":
+			return ev.has("node") and ev.node is AetherBloom and ev.node.harvested_already
+		&"traveler":
+			return ev.get("gifted", false)
+		&"elite", &"colour":
+			for e in ev.get("enemies", []):
+				if is_instance_valid(e) and not e.is_dead():
+					return false
+			return true
+		&"rockslide", &"burrow":
+			return ev.has("node") and ev.node.is_cleared()
+	return ev.done
+
+
+## Marks an event complete: once only. Pays its reward (new kinds) and tells the HUD.
+func finish_event(ev: Dictionary, p: PlayerController = null) -> void:
+	if ev.done:
+		return
+	ev.done = true
+	FieldEventKit.pay(self, ev, p)
+	event_completed.emit(ev)
+
+
+## The milestone chest at the portal home (the field's 100% map reward). Once per trip.
+func place_home_chest() -> Chest:
+	if home_chest:
+		return home_chest
+	var at: Vector3 = home_portal.position if home_portal else arrival_point()
+	home_chest = _chest(at + Vector3(3.0, 0.1, -1.0), "chest")
+	return home_chest
+
+
+func nearest_player(at: Vector3) -> PlayerController:
+	var best: PlayerController = null
+	var best_d := INF
+	for pl in get_tree().get_nodes_in_group("players") if is_inside_tree() else []:
+		var d := (pl as Node3D).global_position.distance_to(at)
+		if pl is PlayerController and d < best_d:
+			best = pl
+			best_d = d
+	return best
+
+
+## Whether a point is on the dirt track or a bridge (the new events keep their props off it).
+func on_track(p: Vector3) -> bool:
+	var c := layout.cell_of(p)
+	return layout.at(c.x, c.y) in [",", "="]
+
+
+## The aether well's gift: a status kept up for FieldEventKit.WELL_SECONDS (one per trip).
+var well_left := 0.0
+var well_status: Enums.Status = Enums.Status.HASTENED
+var _well_refresh := 0.0
+
+
+func take_well(ev: Dictionary, p: PlayerController, id: String) -> void:
+	if ev.done:
+		return
+	for c in FieldEventKit.WELL_CHOICES:
+		if c.id == id:
+			well_status = c.status
+			well_left = FieldEventKit.WELL_SECONDS
+			_well_refresh = 0.0
+			ev["choice"] = id
+			(ev.node as EventProp).enabled = false
+			finish_event(ev, p)
+			return
+
+
+func tick_well(delta: float) -> void:
+	if well_left <= 0.0:
+		return
+	well_left = maxf(well_left - delta, 0.0)
+	_well_refresh -= delta
+	if _well_refresh > 0.0:
+		return
+	_well_refresh = FieldEventKit.WELL_REFRESH
+	if not is_inside_tree():
+		return
+	for pl in get_tree().get_nodes_in_group("players"):
+		if pl is PlayerController:
+			pl.statuses.apply(well_status, 0.0, 0.0, false)
+
+
+## The trader's sale (the scene's yes/no calls this). "" on success, else why not.
+func trade_buy(ev: Dictionary, p: PlayerController) -> String:
+	if ev.done:
+		return "The trader has packed up."
+	var why := Shop.buy(p.progress, ev.offer)
+	if why == "":
+		(ev.node as EventProp).enabled = false
+		finish_event(ev, p)
+	return why
 
 
 ## A crystal falls out of the sky in a streak of light and lands as a rich aether bloom.

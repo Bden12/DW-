@@ -274,7 +274,7 @@ func test_field_trip_zone_and_burrow_event() -> void:
 	f.rng.seed = 11
 	f.forced_events = forced
 	f.build()
-	eq(f.layout.find("e").size(), 5, "five event spots")
+	eq(f.layout.find("e").size(), 9, "nine event spots")
 	eq(f.layout.find("z").size(), 1, "a trip zone on the lake path")
 	eq(f.trip_zones.size(), 1)
 	var styles: Array = []

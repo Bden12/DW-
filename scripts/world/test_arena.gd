@@ -117,6 +117,7 @@ func _ready() -> void:
 	add_child(hud)
 	hud.minimap.player = player
 	hud.minimap.rig = rig
+	hud.minimap.milestone_reached.connect(_on_milestone)
 	player.notify.connect(func(t): hud.message(t, 5.0))
 	hud.prompt_source = _prompt
 	hud.timer_source = _timer_text
@@ -461,6 +462,11 @@ func build_field() -> void:
 	field.field_event.connect(func(_k, text, _at): hud.message(text, 6.0))
 	field.bloom_harvested.connect(func(b, _p, n): _drop_currency(b.global_position + Vector3(0, 0.5, 0.8), n, 0))
 	field.npc_spoke.connect(func(_n, text): hud.message(text, 7.0))
+	field.event_completed.connect(_on_event_completed)
+	field.event_reward.connect(func(sh, gold, at): _drop_currency(at, sh, gold))
+	field.reveal_requested.connect(func(at): hud.minimap.reveal_around(Vector2(at.x, at.z)))
+	field.choice_requested.connect(_on_field_choice)
+	field.trade_requested.connect(_on_field_trade)
 	field.gate_door.used.connect(ask_enter_dungeon)
 	field.waystone.is_attuned = func() -> bool: return progress.quests_done.has(SaltmereFlats.WAYSTONE_ID)
 	field.waystone.plaque = func() -> String: return Records.line(progress, DrownedSpire.ID)
@@ -529,6 +535,8 @@ func build_dungeon() -> void:
 	for r in dungeon.rooms + dungeon.triggers + dungeon.secret_rooms:
 		r.wave_started.connect(_on_wave_started)
 	hud.minimap.rects = field.map_rects + dungeon.map_rects
+	hud.minimap.start_trip(field.layout.bounds())
+	hud.minimap.event_marks = field.events
 	_frame_map()
 	hud.boss = null
 
@@ -647,6 +655,49 @@ func _on_room_cleared(r: AmbushRoom) -> void:
 		rig.clear_frame()
 		hud.message("Room cleared. The gates open.", 4.0)
 		_stinger(&"cleared")
+
+
+## Step 68: a field event is done: a check mark on the map (it reads `done`), a toast and a chime.
+func _on_event_completed(ev: Dictionary) -> void:
+	hud.message("Event complete: %s" % FieldEventKit.title_of(ev.kind), 4.0)
+	Sfx.ui("ui_confirm", -2.0)
+
+
+## The aether well's three gifts (and any other choice an event puts to you).
+func _on_field_choice(title: String, subtitle: String, options: Array) -> void:
+	if menu.is_open():
+		return
+	var build := func() -> Array:
+		var items: Array = []
+		for o in options:
+			items.append({"text": o.text, "desc": o.desc, "action": func():
+				menu.close()
+				o.action.call()})
+		items.append({"text": "Not now", "desc": "", "action": func(): menu.close()})
+		return items
+	menu.open(title, build, subtitle)
+
+
+## The wandering trader's one bargain.
+func _on_field_trade(ev: Dictionary, p: PlayerController) -> void:
+	if menu.is_open() or ev.done:
+		return
+	var o: Dictionary = ev.offer
+	menu.ask("Wandering Trader", "%s: %d gold (usually %d). You have %d." % [o.name, o.price, o.was, progress.gold],
+		"Buy", "Leave", func():
+			var why := field.trade_buy(ev, p)
+			hud.message(why if why != "" else "Bought %s." % o.name, 4.0))
+
+
+## Step 68: crossing 25 / 50 / 75 / 100% of the field's map pays a little and says so.
+func _on_milestone(i: int) -> void:
+	if zone != "field" or not is_instance_valid(field):
+		return
+	_drop_currency(player.global_position + Vector3(0, 0.5, 1.2), ExploreMilestones.SHARDS[i], ExploreMilestones.GOLD[i])
+	hud.message(ExploreMilestones.toast(i), 6.0)
+	Sfx.ui("ui_confirm", -3.0)
+	if i == ExploreMilestones.THRESHOLDS.size() - 1:
+		field.place_home_chest()
 
 
 func _on_chest_opened(chest: Chest, _p: PlayerController) -> void:

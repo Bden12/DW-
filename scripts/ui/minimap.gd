@@ -32,6 +32,18 @@ const ICON_COLORS := {"chest": Color(1.0, 0.8, 0.3), "shrine": Color(0.4, 1.0, 1
 	"door": Color(0.6, 0.65, 1.0), "shop": Color(0.6, 0.9, 0.5), "portal": Color(0.5, 1.0, 0.9),
 	"lever": Color(1.0, 0.55, 0.2), "waystone": Color(0.45, 0.7, 1.0), "npc": Color(0.95, 0.9, 0.7)}
 
+signal milestone_reached(index: int)
+
+## Map shapes a player can stand on (FieldArea.MAP_KINDS): the exploration share counts only these.
+const WALK_KINDS := ["field", "track", "shore", "bridge"]
+## Field event spots (FieldArea.events dictionaries: at, fired, done): "!" once the spot is
+## seen, a check mark when it is done. Shapes differ, so colour is never the only signal.
+var event_marks: Array = []
+## Set while a field is the place (its bounds): tracks this trip's exploration milestones.
+var track_rect := Rect2()
+var milestones := ExploreMilestones.new()
+var _milestone_clock := 0.0
+
 var player: Node3D
 var rig: CameraRig
 ## Shared with the level: {"rect": Rect2, "kind": String, "seen": bool, "hidden": bool (optional)}
@@ -157,31 +169,78 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if not is_instance_valid(player):
 		return
 	reveal_around(Vector2(player.global_position.x, player.global_position.z))
+	if track_rect.size != Vector2.ZERO:
+		_milestone_clock -= delta
+		if _milestone_clock <= 0.0:
+			_milestone_clock = 0.5
+			check_milestones()
 	queue_redraw()
 
 
 ## How much of the map has been revealed (0..1, by cells); used by tests. With `within`, only
 ## cells whose centre lies inside it count (e.g. one dungeon's bounds).
-func explored_share(within := Rect2()) -> float:
+func explored_share(within := Rect2(), kinds: Array = []) -> float:
 	if _signature() != _sig:
 		_sig = _signature()
 		_rebuild()
 	if _pieces.is_empty():
 		return 0.0
-	if within.size == Vector2.ZERO:
+	if within.size == Vector2.ZERO and kinds.is_empty():
 		return revealed.size() / float(_pieces.size())
 	var total := 0
 	var seen := 0
 	for k in _pieces:
-		if within.has_point(cell_rect(k).get_center()):
+		if kinds.size() > 0 and not _pieces[k].any(func(pc): return kinds.has(pc[1])):
+			continue
+		if within.size == Vector2.ZERO or within.has_point(cell_rect(k).get_center()):
 			total += 1
 			if revealed.has(k):
 				seen += 1
 	return seen / float(maxi(total, 1))
+
+
+## Step 68: this trip's share of the field's walkable map cells revealed, and the milestones it
+## has crossed (each once; `milestone_reached` fires with its index).
+func trip_share() -> float:
+	return explored_share(track_rect, WALK_KINDS)
+
+
+func check_milestones() -> void:
+	for i in milestones.update(trip_share()):
+		milestone_reached.emit(i)
+
+
+## A new trip: forget what was uncovered of the field (the camp shapes stay revealed).
+func start_trip(field_rect: Rect2) -> void:
+	for k in revealed.keys():
+		if field_rect.has_point(cell_rect(k).get_center()):
+			revealed.erase(k)
+	for r in rects:
+		if field_rect.encloses(r.rect):
+			r.seen = false
+	track_rect = field_rect
+	milestones.reset()
+
+
+func _draw_event_marks(origin: Vector2) -> void:
+	for ev in event_marks:
+		if not _revealed(ev.at):
+			continue
+		var at := Vector2(ev.at.x, ev.at.z) - origin
+		var u := 1.0 if not expanded else 2.2
+		draw_circle(at, 2.6 * u, Color(0.03, 0.05, 0.08, 0.9))
+		if ev.done:
+			var col := Color(0.45, 0.95, 0.6)
+			draw_polyline(PackedVector2Array([at + Vector2(-1.4, 0.1) * u, at + Vector2(-0.4, 1.2) * u,
+				at + Vector2(1.5, -1.3) * u]), col, 0.7 * u)
+		else:
+			var col := Color(1.0, 0.8, 0.3)
+			draw_line(at + Vector2(0, -1.6) * u, at + Vector2(0, 0.4) * u, col, 0.8 * u)
+			draw_circle(at + Vector2(0, 1.3) * u, 0.45 * u, col)
 
 
 func _draw() -> void:
@@ -219,6 +278,7 @@ func _draw() -> void:
 		var at := Vector2(n.global_position.x, n.global_position.z) - origin
 		var half := 1.1 if not expanded else 2.2
 		draw_rect(Rect2(at - Vector2(half, half), Vector2(half, half) * 2.0), ICON_COLORS.get(icon, Color.WHITE))
+	_draw_event_marks(origin)
 	# A hunt's quarry: its trail, wherever you've explored (older prints fainter).
 	for e in get_tree().get_nodes_in_group("enemies"):
 		if not (e is Enemy) or e.is_dead() or e.trail.is_empty():
