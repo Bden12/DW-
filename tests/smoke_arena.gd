@@ -135,6 +135,7 @@ var _last_delta := 0.0
 var _cast_timer := 0.0
 var _stuck_from := Vector3.ZERO
 var _stuck_clock := 0.0
+var _portal_dwell := 0.0   # s spent on the return portal without it firing (it arms only after you were out of range)
 var _detour := 0.0
 ## A fight where no blow has landed for a while: who, at what HP, for how long, and the circling left.
 var _fight_target: Node3D
@@ -710,6 +711,13 @@ func _dungeon_phase(player: PlayerController) -> void:
 				if n is Pickup and n.kind == Pickup.Kind.ITEM:
 					print("left behind at the portal: %s at %s (bot at %s, %.1f m)" % [n.loot.get("name", "?"),
 						n.global_position, player.global_position, _flat_dist(n.global_position, player.global_position)])
+		# The portal arms only once you have been out of its range: standing on it when it opened
+		# (the boss fell beside it) fires nothing, so step out and walk back in.
+		var to_portal := _flat_dist(player.global_position, d.portal.global_position)
+		_portal_dwell = _portal_dwell + _last_delta if to_portal <= d.portal.talk_range else 0.0
+		if _portal_dwell > 1.5:
+			_walk_to(player, d.portal.global_position + Vector3(0, 0, -6.0))   # toward the room centre
+			return
 		_walk_to(player, d.portal.global_position)
 		return
 	if _wp >= _route.size():
