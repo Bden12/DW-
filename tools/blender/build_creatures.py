@@ -63,19 +63,15 @@ def cindrel(c: Creature):
     b.add(limb((0, 0.47, -0.03), (0.28, 0.39, -0.02), 0.1, 0.085), k=0.07, sym=True)   # trapezius slope into the shoulders
     b.add(ball((0.14, 0.0, 0.03), 0.12), k=0.06, sym=True)                 # haunches
     b.add(limb((0, 0.05, 0.12), (0, 0.04, 0.3), 0.13, 0.12), k=0.08)       # tail root
+    import math as _m
+    for i in range(9):   # a soft scalloped fur collar: overlapping flat tufts round the base of the neck
+        an = -0.3 + i * (_m.pi + 0.6) / 8
+        b.add(blob((_m.sin(an) * 0.17, 0.45 - 0.04 * abs(_m.cos(an)), -0.04 + _m.cos(an) * 0.14),
+                   (0.1, 0.06, 0.07), (-25 * _m.cos(an), _m.degrees(an), 0)), "belly", k=0.025)
     b.paint(blob((0, 0.2, -0.1), (0.15, 0.27, 0.13)), "belly")
     b.carve(ball((0, 0.3, -0.205), 0.036), k=0.01, slot="dark")             # socket for the ember core
     c.sculpt("Hips", "body", b, 0.007, 2300)
     c.balls("Hips", "core", [((0, 0.3, -0.19), (0.04, 0.04, 0.028), "glow")], segs=12)
-    import math as _m
-    ruff = [((_m.sin(a) * 0.12, 0.47 - 0.02 * abs(_m.cos(a)), -0.05 + _m.cos(a) * 0.1),
-             (_m.sin(a) * 0.2, 0.41 - 0.03 * abs(_m.cos(a)), -0.05 + _m.cos(a) * 0.15), 0.075)
-            for a in [i * _m.pi / 6 + 0.26 for i in range(11)]]
-    _tufts(c, "Hips", "ruff", ruff, "belly")
-    _tufts(c, "Hips", "chest", [((0, 0.36, -0.19), (0, 0.22, -0.25), 0.05),
-                                ((0.06, 0.36, -0.18), (0.08, 0.24, -0.23), 0.04),
-                                ((-0.06, 0.36, -0.18), (-0.08, 0.24, -0.23), 0.04)], "belly")
-
     # Head: a wedge, not a ball. A broad skull tapering to a short muzzle, flat cheek planes that flare
     # back into points, a brow shelf over seated eyes, tall cupped ears with a thick rim.
     h = Sculpt("main")
@@ -88,9 +84,11 @@ def cindrel(c: Creature):
     h.carve(rbox((0.43, 0.03, -0.2), (0.12, 0.2, 0.3), 0.0, (0, -22, 0)), k=0.07, sym=True)   # flat cheek planes
     h.carve(rbox((0.0, 0.3, -0.52), (0.5, 0.1, 0.22), 0.0, (-24, 0, 0)), k=0.02)      # slope the muzzle top
     h.carve(rbox((0.0, -0.08, -0.4), (0.5, 0.06, 0.4), 0.0, (10, 0, 0)), k=0.02)      # flat under the jaw
-    for sx in (1.0, -1.0):   # ears: a thick cone, hollowed on the front so the rim stands up
-        h.add(tip((0.17 * sx, 0.36, 0.02), (0.25 * sx, 0.72, 0.08), 0.15), k=0.05)
-        h.carve(blob((0.185 * sx, 0.5, -0.06), (0.085, 0.15, 0.06), (0, 0, -12 * sx)), k=0.015, slot="glow")
+    for sx in (1.0, -1.0):   # ears: broad at the base, curling out at the tip, hollowed so the rim stands up
+        h.add(tip((0.16 * sx, 0.34, 0.02), (0.21 * sx, 0.58, 0.04), 0.155), k=0.05)
+        h.add(tip((0.2 * sx, 0.5, 0.035), (0.3 * sx, 0.74, 0.085), 0.1), k=0.05)
+        h.carve(blob((0.2 * sx, 0.5, -0.07), (0.085, 0.15, 0.07), (0, 0, -16 * sx)), k=0.02, slot="glow")
+    h.carve(rbox((0.0, 0.67, 0.23), (0.55, 0.22, 0.1), 0.0), k=0.03)        # flatten the back of the ears
     h.paint(blob((0, 0.0, -0.2), (0.12, 0.08, 0.2)), "belly")                          # chin and muzzle underside
     h.paint(ball((0, 0.075, -0.47), 0.042), "dark")                                    # nose
     h.paint(blob((0.14, 0.275, -0.2), (0.085, 0.016, 0.05), (0, 0, 14)), "dark", sym=True)  # brows
@@ -109,12 +107,12 @@ def cindrel(c: Creature):
         a.add(limb((0.03 * s, -0.19, 0.02), (0.04 * s, -0.3, -0.02), 0.058, 0.062), k=0.035)    # forearm swell
         a.add(limb((0.04 * s, -0.3, -0.02), (0.045 * s, -0.37, -0.045), 0.062, 0.04), k=0.03)   # pinch to the wrist
         a.add(limb((0.045 * s, -0.355, -0.04), (0.048 * s, -0.405, -0.055), 0.05, 0.062), k=0.02)   # flared cuff
-        a.add(blob((0.048 * s, -0.435, -0.07), (0.065, 0.045, 0.07)), k=0.03)                # palm
-        for k, (fx, fz, ln) in enumerate(((-0.044, -0.01, 0.07), (-0.015, -0.025, 0.085), (0.015, -0.025, 0.085), (0.044, -0.01, 0.07))):
+        a.add(blob((0.048 * s, -0.435, -0.07), (0.082, 0.056, 0.085)), k=0.03)                # palm
+        for k, (fx, fz, ln) in enumerate(((-0.055, -0.01, 0.075), (-0.019, -0.027, 0.095), (0.019, -0.027, 0.095), (0.055, -0.01, 0.075))):
             x = 0.048 * s + fx
-            a.add(limb((x, -0.455, -0.085 + fz), (x * 1.04, -0.455 - ln, -0.115 + fz * 1.3), 0.021, 0.017), k=0.012)
+            a.add(limb((x, -0.455, -0.085 + fz), (x * 1.04, -0.455 - ln, -0.115 + fz * 1.3), 0.027, 0.021), k=0.012)
             a.add(tip((x * 1.04, -0.455 - ln, -0.115 + fz * 1.3), (x * 1.06, -0.465 - ln - 0.03, -0.14 + fz * 1.3), 0.015), "claw", k=0.004)
-        a.add(limb((0.048 * s - 0.05 * s, -0.43, -0.07), (0.048 * s - 0.075 * s, -0.49, -0.11), 0.022, 0.017), k=0.012)   # thumb
+        a.add(limb((0.048 * s - 0.05 * s, -0.43, -0.07), (0.048 * s - 0.075 * s, -0.49, -0.11), 0.028, 0.02), k=0.012)   # thumb
         a.paint(limb((0.045 * s, -0.355, -0.04), (0.05 * s, -0.5, -0.1), 0.075), "dark")     # glove: cuff to fingertips
         c.sculpt(f"Arm{i}", "arm", a, 0.005, 1000)
         _tufts(c, f"Arm{i}", "fur", [((0.05 * s, -0.12, 0.03), (0.06 * s, -0.2, 0.12), 0.07),    # elbow fur: one wide soft sweep
@@ -125,29 +123,34 @@ def cindrel(c: Creature):
     # Legs: a fox's hind leg, bent at the hock, dark socks (ground at y = -0.5).
     for i in range(2):
         g = Sculpt("main")
-        g.add(blob((0, -0.07, 0.02), (0.13, 0.17, 0.15)))                  # thigh
-        g.add(limb((0, -0.12, 0.0), (0, -0.28, -0.03), 0.1, 0.07), k=0.05)  # knee
-        g.add(limb((0, -0.28, -0.03), (0, -0.36, 0.06), 0.07, 0.055), k=0.04)   # shin to the hock
-        g.add(limb((0, -0.36, 0.06), (0, -0.46, -0.02), 0.055, 0.05), k=0.04)   # long foot bone
-        g.add(blob((0, -0.46, -0.07), (0.075, 0.04, 0.13)), k=0.03)        # paw
+        g.add(blob((0, -0.07, 0.03), (0.145, 0.19, 0.17)))                 # haunch muscle
+        g.add(limb((0, -0.12, 0.0), (0, -0.28, -0.04), 0.1, 0.062), k=0.05)  # knee, tapering
+        g.add(limb((0, -0.28, -0.04), (0, -0.36, 0.06), 0.062, 0.045), k=0.04)  # shin pinching to the hock
+        g.add(tip((0, -0.35, 0.06), (0, -0.37, 0.15), 0.038), k=0.02)       # hock point
+        g.add(limb((0, -0.36, 0.06), (0, -0.46, -0.03), 0.045, 0.04), k=0.04)   # thin foot bone
+        g.add(blob((0, -0.465, -0.08), (0.088, 0.045, 0.15)), k=0.03)       # paw
         for k in range(3):
-            x = (k - 1) * 0.04
-            g.add(tip((x, -0.47, -0.17), (x * 1.2, -0.49, -0.22), 0.016), "claw", k=0.004)
+            x = (k - 1) * 0.048
+            g.add(ball((x, -0.465, -0.19), 0.036), k=0.02)                  # toe pads
+            g.add(tip((x, -0.468, -0.2), (x * 1.2, -0.49, -0.26), 0.016), "claw", k=0.004)
         g.paint(limb((0, -0.34, 0.05), (0, -0.46, -0.04), 0.075), "dark")
-        g.paint(blob((0, -0.46, -0.07), (0.09, 0.05, 0.14)), "dark")
+        g.paint(blob((0, -0.46, -0.1), (0.1, 0.05, 0.17)), "dark")
         g.carve(rbox((0, -0.6, 0), (0.3, 0.1, 0.4), 0.0), k=0.01)          # flat soles
-        c.sculpt(f"Leg{i}", "leg", g, 0.006, 650)
+        c.sculpt(f"Leg{i}", "leg", g, 0.006, 700)
+        _tufts(c, f"Leg{i}", "sockfur", [((0.07 * (1 if j == 0 else -1) * 0.6, -0.33, 0.03 + 0.0), (0.08 * (1 if j == 0 else -1) * 0.7, -0.4, 0.0), 0.04) for j in range(2)], "main", segs=5)
 
     # Tail: a thick fur stem that rises, then the flame plume.
     t0 = Sculpt("main")
-    t0.add(limb((0, 0, -0.06), (0, 0.0, 0.38), 0.085, 0.095))
+    t0.add(limb((0, 0, -0.06), (0, 0.01, 0.4), 0.105, 0.09), k=0.05)
     c.sculpt("Tail0", "tail", t0, 0.008, 700)
     t1 = Sculpt("main")
-    t1.add(limb((0, 0, -0.03), (0, 0.1, 0.3), 0.095, 0.11))
+    t1.add(limb((0, 0, -0.03), (0, 0.1, 0.32), 0.09, 0.078), k=0.04)
     c.sculpt("Tail1", "tail", t1, 0.008, 700)
     t2 = Sculpt("main")
-    t2.add(blob((0, 0.1, 0.0), (0.12, 0.14, 0.12)))
+    t2.add(blob((0, 0.1, 0.0), (0.11, 0.13, 0.11)))
     c.sculpt("Tail2", "tail", t2, 0.008, 400)
+    _tufts(c, "Tail2", "collar", [((0.06 * _m.sin(an), 0.08, 0.06 * _m.cos(an)), (0.15 * _m.sin(an), 0.24, 0.15 * _m.cos(an)), 0.06)
+                                  for an in [i * _m.pi / 3 for i in range(6)]], "main", segs=5)
     _plume(c, "Tail2", (0, 0.1, 0.0), [((0, 1.05, 0.3), 0.14, 0.0), ((0.26, 0.78, 0.22), 0.1, 0.06),
                                         ((-0.26, 0.78, 0.22), 0.1, -0.06), ((0.4, 0.5, 0.16), 0.075, 0.08),
                                         ((-0.4, 0.5, 0.16), 0.075, -0.08)])
