@@ -41,8 +41,14 @@ def _ear(h, s, x, y, z, rx, ry, lean, inner=True):
 def _plume(c, joint, base, tongues, fur=None, core=True, cell=0.009, tris=700):
     """A flame plume made of overlapping tongues: each (tip point, radius, base offset x)."""
     f = Sculpt("glow")
-    for tipp, r, ox in tongues:
-        f.add(tip((base[0] + ox, base[1], base[2]), tipp, r), k=0.02)
+    for tipp, r, ox in tongues:   # each tongue bows outward and leans back, then narrows to its tip: a flame, not a cone
+        a = np.array([base[0] + ox, base[1], base[2]], float)
+        t = np.array(tipp, float)
+        ln = float(np.linalg.norm(t - a))
+        side = 0.0 if abs(t[0] - a[0]) < 0.05 else math.copysign(1.0, t[0] - a[0])
+        mid = (a + t) / 2 + np.array([side * 0.13 * ln, 0.0, 0.07 * ln])
+        f.add(limb(tuple(a), tuple(mid), r, r * 0.7), k=0.03)
+        f.add(tip(tuple(mid), tipp, r * 0.7), k=0.03)
     c.sculpt(joint, "plume", f, cell, tris)
     if core:
         k = Sculpt("eye")
@@ -127,10 +133,10 @@ def _fox_head(c, k=1.0, ear_h=1.0, stern=0.0, tf=1.0):
         for sx in (1.0, -1.0):   # ears: broad at the base, curling out at the tip, hollowed so the rim stands up
             h.add(tip((0.16 * sx, 0.34, 0.02), (0.21 * sx, 0.34 + 0.24 * ear_h, 0.04), 0.155), k=0.05)
             h.add(tip((0.2 * sx, 0.5, 0.035), (0.3 * sx, 0.5 + 0.24 * ear_h, 0.085), 0.1), k=0.05)
-            h.carve(blob((0.2 * sx, 0.5, -0.07), (0.085, 0.15, 0.07), (0, 0, -16 * sx)), k=0.02, slot="glow")
+            h.carve(blob((0.2 * sx, 0.5, -0.07), (0.085, 0.15, 0.07), (0, 0, -16 * sx)), k=0.02, slot="belly")
         h.carve(rbox((0.0, 0.67, 0.23), (0.55, 0.22, 0.1), 0.0), k=0.03)        # flatten the back of the ears
-        for sd in (1.0, -1.0):   # cream fur at the base of each ear, under the glow
-            h.add(blob((0.19 * sd, 0.405, -0.06), (0.05, 0.035, 0.025), (0, 0, -16 * sd)), "belly", k=0.02)
+        for sd in (1.0, -1.0):   # a slim ember stripe up the middle of each cream-furred ear
+            h.paint(blob((0.205 * sd, 0.5 + 0.06 * ear_h, -0.03), (0.03, 0.07 + 0.1 * ear_h, 0.05), (0, 0, -16 * sd)), "glow")
             for wy, wx in ((0.02, 0.17), (-0.012, 0.19), (-0.04, 0.17)):   # whisker dots
                 h.paint(ball((wx * sd, wy, -0.36), 0.0105), "dark")
         h.paint(blob((0.27, 0.0, -0.12), (0.19, 0.11, 0.1), (0, -30, 0)), "belly", sym=True)      # pale cheeks
@@ -145,7 +151,7 @@ def _fox_head(c, k=1.0, ear_h=1.0, stern=0.0, tf=1.0):
         h.paint(blob((0.14, 0.275, -0.2), (0.085, 0.016, 0.05), (0, 0, 14)), "dark", sym=True)  # brows
         h.carve(limb((0, 0.0, -0.4), (0.07, 0.0, -0.36), 0.011), k=0.008, slot="dark", sym=True)
         h.carve(ball((0.135, 0.2, -0.215), 0.07), k=0.02, sym=True)                        # eye sockets
-        c.sculpt("Head", "head", h, 0.0045 * k, int(6000 * tf))
+        c.sculpt("Head", "head", h, 0.0049 * k, int(5000 * tf))
     eyes = []   # fox eyes: wide almond ovals, an amber iris, a vertical slit pupil, a heavy upper lid
     for sd in (1.0, -1.0):
         ex, ey, ez = 0.135 * sd * k, 0.2 * k, -0.205 * k
@@ -209,7 +215,7 @@ def _fox_legs(c, kx=1.0, ky=1.0, kz=1.0, kr=1.0, tf=1.0):
 
 
 
-def _fox_tail(c, tongues, kx=1.0, ky=1.0, kz=1.0, kr=1.0, tf=1.0, plume_cell=0.007, plume_tris=1000):
+def _fox_tail(c, tongues, kx=1.0, ky=1.0, kz=1.0, kr=1.0, tf=1.0, plume_cell=0.0095, plume_tris=800):
     """A tapered fur stem that rises (three overlapping parts), a dark base with a fur collar, then the plume."""
     import math as _m
     with _scaled(kx, ky, kz, kr) as P:
@@ -253,7 +259,7 @@ def pyrefang(c: Creature):
     _fox_tail(c, [((0, 1.2, 0.34), 0.14, 0.0), ((0.24, 0.85, 0.26), 0.1, 0.05), ((-0.24, 0.85, 0.26), 0.1, -0.05),
                                      ((0.36, 0.5, 0.2), 0.07, 0.07), ((-0.36, 0.5, 0.2), 0.07, -0.07),
                                      ((0.1, 1.0, 0.3), 0.08, 0.03), ((-0.1, 1.0, 0.3), 0.08, -0.03),
-                                     ((0.46, 0.3, 0.14), 0.05, 0.1), ((-0.46, 0.3, 0.14), 0.05, -0.1)], kz=1.1, tf=0.9, plume_cell=0.007, plume_tris=1200)
+                                     ((0.46, 0.3, 0.14), 0.05, 0.1), ((-0.46, 0.3, 0.14), 0.05, -0.1)], kz=1.1, tf=0.9, plume_cell=0.0075, plume_tris=1000)
 
 
 def magmaul(c: Creature):
@@ -282,9 +288,12 @@ def magmaul(c: Creature):
     t.add(blob((0, 0.05, 0.12), (0.16, 0.16, 0.2)))
     t.paint(blob((0, 0.15, 0.15), (0.3, 0.2, 0.25)), "accent")
     c.sculpt("Tail0", "tail", t, 0.01, 600)
-    _plume(c, "Tail0", (0, 0.15, 0.15), [((0, 1.5, 0.45), 0.2, 0.0), ((0.5, 1.4, 0.45), 0.17, 0.06), ((-0.5, 1.4, 0.45), 0.17, -0.06),
-                                     ((1.0, 1.0, 0.4), 0.14, 0.1), ((-1.0, 1.0, 0.4), 0.14, -0.1),
-                                     ((0.25, 1.25, 0.45), 0.13, 0.03), ((-0.25, 1.25, 0.45), 0.13, -0.03)], cell=0.011, tris=1800)
+    fan = []   # seven plumes on an arc, a peacock fan tilted back about 30 degrees so the high camera sees its face
+    for ang, ln, r in ((0, 1.6, 0.22), (26, 1.58, 0.21), (-26, 1.58, 0.21), (52, 1.5, 0.2), (-52, 1.5, 0.2),
+                       (78, 1.35, 0.18), (-78, 1.35, 0.18)):
+        an = _m.radians(ang)
+        fan.append(((_m.sin(an) * ln, 0.15 + _m.cos(an) * ln * 0.87, 0.15 + _m.cos(an) * ln * 0.5), r, _m.sin(an) * 0.04))
+    _plume(c, "Tail0", (0, 0.15, 0.15), fan, cell=0.011, tris=1800)
 
 
 def _side(c, joint):
