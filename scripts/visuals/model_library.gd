@@ -181,6 +181,8 @@ func _skin(mi: MeshInstance3D) -> void:
 		var mat: Variant = get(slot) if slot in SLOTS else null
 		if mat:
 			mi.set_surface_override_material(s, mat)
+		elif src is StandardMaterial3D:
+			mi.set_meta(&"coat", true)   # a painted coat (Cindrel's fox fur) stays as authored; flashes use an overlay
 
 
 const SLOTS := ["main", "belly", "dark", "accent", "glow", "eye", "sclera", "pupil", "glint", "claw", "metal"]

@@ -82,11 +82,7 @@ mouth = grab("fox_mouth_in")
 bones = {bn.name: (np.array(rig.matrix_world @ bn.head_local), np.array(rig.matrix_world @ bn.tail_local))
          for bn in rig.data.bones}
 
-img = bpy.data.images["fox_albedo"]
-w_, h_ = img.size
-px = np.empty(w_ * h_ * 4, np.float32)
-img.pixels.foreach_get(px)
-ALB = px.reshape(h_, w_, 4)[..., :3].mean(-1)
+ALBEDO_PATH = bpy.path.abspath(bpy.data.images["fox_albedo"].filepath)
 
 # ---------------------------------------------------------------- 2. fox -> Cindrel frame
 ZMIN, ZMAX = low["co"][:, 2].min(), low["co"][:, 2].max()
@@ -206,14 +202,7 @@ low["co"][tail_v] = new[ks] + reshape_vec(rel, ks)
 TAIL_K = kidx            # per vertex: nearest tail-curve sample (for normals)
 
 # ---------------------------------------------------------------- 5. faces -> parts and slots
-sample_lo, sample_hi = np.percentile(ALB, [8, 92])
-THR = (sample_lo + sample_hi) / 2
-
-
-def tex(u, v):
-    return ALB[min(int((v % 1.0) * h_), h_ - 1), min(int((u % 1.0) * w_), w_ - 1)]
-
-
+THR = 0.0   # (the fur keeps its painted texture; only the face and flame use slot materials)
 face_part, face_slot = [], []
 for f, (ls, lt) in zip(low["faces"], low["loops"]):
     cnt = Counter(vpart[i] for i in f)
@@ -222,10 +211,7 @@ for f, (ls, lt) in zip(low["faces"], low["loops"]):
         y = low["co"][f][:, 1].mean()
         part = "Tail0" if y > J1[1] else ("Tail1" if y > J2[1] else "Tail2")
     face_part.append(part)
-    uvs = low["uv"][ls:ls + lt]
-    c = uvs.mean(0)
-    lum = np.mean([tex(*c)] + [tex(*(0.5 * (u + c))) for u in uvs])
-    face_slot.append("main" if lum > THR else "accent")
+    face_slot.append("fox_fur")
 face_part = np.array(face_part)
 face_slot = np.array(face_slot)
 
@@ -245,7 +231,7 @@ def grow(ids, rings):
 
 
 PARTS = ["Hips", "Head", "Arm0", "Arm1", "Leg0", "Leg1", "Tail0", "Tail1", "Tail2"]
-RINGS = {"Hips": 1, "Head": 2, "Arm0": 2, "Arm1": 2, "Leg0": 2, "Leg1": 2, "Tail0": 1, "Tail1": 1, "Tail2": 1}
+RINGS = {"Hips": 0, "Head": 1, "Arm0": 2, "Arm1": 2, "Leg0": 2, "Leg1": 2, "Tail0": 1, "Tail1": 1, "Tail2": 1}
 part_faces = {p: grow(np.where(face_part == p)[0], RINGS[p]) for p in PARTS}
 
 # ---------------------------------------------------------------- 6. build the new scene
@@ -261,6 +247,13 @@ def material(slot):
         m.use_nodes = True
         bsdf = m.node_tree.nodes.get("Principled BSDF")
         c = COLORS.get(slot, (0.8, 0.8, 0.8, 1))
+        if slot == "fox_fur":   # the painted coat; not a game slot, so the game keeps it as imported
+            tex = m.node_tree.nodes.new("ShaderNodeTexImage")
+            tex.image = bpy.data.images.load(ALBEDO_PATH)
+            m.node_tree.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+            bsdf.inputs["Roughness"].default_value = 0.8
+            _mats[slot] = m
+            return m
         if bsdf:
             bsdf.inputs["Base Color"].default_value = c
             if slot in ("glow", "eye"):
@@ -274,10 +267,12 @@ def material(slot):
 made = []
 
 
-def make(name, verts, faces, slots, loop_normals=None):
+def make(name, verts, faces, slots, loop_normals=None, uvs=None):
     """verts: Blender-space array; faces: index lists; slots: a slot name per face."""
     me = bpy.data.meshes.new(name)
     me.from_pydata(np.asarray(verts).tolist(), [], faces)
+    if uvs is not None:
+        me.uv_layers.new(name="UVMap").data.foreach_set("uv", np.asarray(uvs, float).ravel())
     used = sorted(set(slots))
     for s in used:
         me.materials.append(material(s))
@@ -301,9 +296,12 @@ def tris(ob):
 
 def extract(d, face_ids, slot_of, normals=True):
     """A compact mesh from a subset of d's faces (vertices copied, loop normals carried over)."""
-    remap, verts, faces, slots, nrm = {}, [], [], [], []
+    remap, verts, faces, slots, nrm, uvs = {}, [], [], [], [], []
     for fi in face_ids:
         f = d["faces"][fi]
+        ls_, lt_ = d["loops"][fi]
+        if "uv" in d:
+            uvs.extend(d["uv"][ls_:ls_ + lt_])
         row = []
         for v in f:
             if v not in remap:
@@ -315,6 +313,7 @@ def extract(d, face_ids, slot_of, normals=True):
         if normals and d["nrm"] is not None:
             ls, lt = d["loops"][fi]
             nrm.extend(d["nrm"][ls:ls + lt])
+    extract.uv = np.array(uvs)   # per loop, in face order (the body parts use it)
     return np.array(verts), faces, slots, (np.array(nrm) if nrm else None)
 
 
@@ -331,14 +330,14 @@ if low_nrm is not None:
 for p in PARTS:
     V, F, SL, NR = extract(low, part_faces[p], lambda fi: face_slot[fi])
     what = {"Hips": "body", "Head": "head"}.get(p, p.rstrip("01").lower() if p.startswith(("Arm", "Leg")) else "tail")
-    ob = make(f"{p}__{what}", V, F, SL, NR)
+    ob = make(f"{p}__{what}", V, F, SL, NR, uvs=extract.uv)
 
 # eyes: sclera / iris (ember) / pupil by the eye texture's latitude bands
 def eye_slot(d):
     def pick(fi):
         ls, lt = d["loops"][fi]
         v = d["uv"][ls:ls + lt][:, 1].mean()
-        return "pupil" if v > 0.875 else ("eye" if v > 0.80 else "sclera")
+        return "pupil" if v > 0.875 else ("dark" if v > 0.80 else "sclera")   # dark = umber iris
     return pick
 
 
@@ -357,9 +356,9 @@ def merged(ds, slot):
     return np.array(V), F, SL
 
 
-V, F, SL = merged(lids, "accent")
+V, F, SL = merged(lids, "pupil")      # near-black, like the mask they sit in
 make("Head__lids", V, F, SL)
-V, F, SL = merged([mouth], "accent")
+V, F, SL = merged([mouth], "pupil")
 make("Head__mouth", V, F, SL)
 
 
@@ -431,6 +430,6 @@ for ob in made:
           f"front {co[:,1].min():+.2f}..{co[:,1].max():+.2f}  up {co[:,2].min():.2f}..{co[:,2].max():.2f}")
 allv = np.concatenate([np.array([v.co[:] for v in ob.data.vertices]) for ob in made])
 print(f"cindrel: {total} triangles, {len(made)} parts, height {allv[:,2].max():.3f}, "
-      f"slots main/accent faces: {(face_slot == 'main').sum()}/{(face_slot == 'accent').sum()}, thr {THR:.3f}")
+      f"fur faces {len(face_slot)}")
 paw = low["co"][(vpart == "Arm0") & (low["co"][:, 2] < 0.68)]
 print("right paw centre (Blender frame):", paw.mean(0).round(3), " Godot:", [round(paw.mean(0)[0], 3), round(paw.mean(0)[2], 3), round(-paw.mean(0)[1], 3)])

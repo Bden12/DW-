@@ -2,6 +2,8 @@
 
 ![Cindrel](../sheets/cindrel.png)
 
+> **Look changed (fox):** Cindrel's model is now the white-and-black fox character (painted coat, black bandit mask and chest patch, real eyes), converted to the rig's rigid parts by `tools/blender/fox_to_cindrel.py` (about 31k triangles; the unit-test cap for her is 36k). The tail keeps its live flame tip and the chest keeps the ember core. The concept and parts text below still describe the old salamander and is due a rewrite, together with the evolution lines.
+
 **Concept:** A young salamander that walks upright like a kid wearing its first armour. It is curious and scrappy. Its body is warm orange skin over a cooled-magma spine, and its tail ends in a live flame, which is the one thing every evolution keeps.
 
 **Silhouette keys (game camera):**
