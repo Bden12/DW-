@@ -17,7 +17,8 @@ const BAKED := ["step_grass", "step_dirt", "step_stone", "step_wood", "step_sand
 	# Step 51: the floor hazards (GDD 14).
 	"shock_hum", "shock_crackle", "shock_zap", "shock_tick", "geyser_rumble", "geyser_burst",
 	"spore_hiss", "spore_burst", "lev_roar", "lev_breach", "lev_crash", "crystal_shatter", "water_jet",
-	"flask_smash", "burrow_rumble", "pipe_charge", "pipe_beam", "pup_spit", "pup_splash"]
+	"flask_smash", "burrow_rumble", "pipe_charge", "pipe_beam", "pup_spit", "pup_splash",
+	"spell_ember_cast", "spell_ember_hit", "spell_flare_cast", "spell_flare_burst", "spell_mend"]
 
 
 func test_every_baked_sound_is_a_known_sound_with_all_variants() -> void:

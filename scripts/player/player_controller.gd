@@ -881,6 +881,7 @@ func cast(s: SpellDef) -> bool:
 		if m != Vector3.ZERO:
 			rotation.y = atan2(-m.x, -m.z)
 	animate("cast")
+	_spell_cast_sound(s)
 	var cast_tech := progress.tech.get_tech(Enums.WeaponType.CAST)
 	var matches := s.element == form.element and s.element != Enums.Element.NEUTRAL
 	match s.shape:
@@ -900,6 +901,7 @@ func cast(s: SpellDef) -> bool:
 			_show_ring_at(center, s.radius, s.color)
 			SpellFx.cast_flash(get_parent(), global_position + Vector3(0, 1.0, 0) + forward() * 0.6, s.element, SpellFx.weight(s))
 			SpellFx.impact(get_parent(), center + Vector3(0, 0.4, 0), s.element, SpellFx.weight(s))
+			Sfx.play("spell_flare_burst", center + Vector3(0, 0.4, 0), -3.0, 1.0, true)
 			for e in get_tree().get_nodes_in_group("enemies"):
 				var enemy := e as Combatant
 				var to := enemy.global_position - center
@@ -909,12 +911,25 @@ func cast(s: SpellDef) -> bool:
 	return true
 
 
+## Each spell has its own cast sound (step 54): the bolt's ignition, the flare's release, the mend's chimes.
+func _spell_cast_sound(s: SpellDef) -> void:
+	var name := ""
+	match s.id:
+		&"ember_bolt": name = "spell_ember_cast"
+		&"flare_burst": name = "spell_flare_cast"
+		&"minor_mend": name = "spell_mend"
+	if name != "":
+		Sfx.play(name, global_position + Vector3(0, 1.0, 0), -4.0, 1.0, true)
+
+
 func spell_strike(enemy: Combatant, s: SpellDef) -> void:
 	var expected := DamageCalc.spell(s.power, stats.wisdom,
 		progress.tech.get_tech(Enums.WeaponType.CAST), enemy.stats.spirit, enemy.stats.get_res(s.element))
 	var result := DamageCalc.roll(rng, expected, false)
 	if s.shape == SpellDef.Shape.PROJECTILE:   # a burst already drew its own impact at the centre
 		SpellFx.impact(get_parent(), enemy.global_position + Vector3(0, 0.9, 0), s.element, SpellFx.weight(s))
+		if s.id == &"ember_bolt":
+			Sfx.play("spell_ember_hit", enemy.global_position + Vector3(0, 0.9, 0), -3.0, 1.0, true)
 	var matches := s.element == form.element and s.element != Enums.Element.NEUTRAL
 	var gained := progress.tech.add_hit(Enums.WeaponType.CAST, matches, progress.level, enemy.level)
 	if s.status != Enums.Status.NONE and rng.randf() < s.status_chance:

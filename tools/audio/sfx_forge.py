@@ -1272,6 +1272,69 @@ def sin_ramp(n, f0, f1):
     return np.sin(2 * np.pi * np.cumsum(f) / SR)
 
 
+
+# ---------------------------------------------------------------- the spells (step 54)
+SPELLS = ["spell_ember_cast", "spell_ember_hit", "spell_flare_cast", "spell_flare_burst", "spell_mend"]
+
+
+def spell(rng, name):
+    """(flare_cast is a quick rising ignition at the hands: the burst lands the same instant.)
+    Each spell has its own signature: Ember Bolt a quick spitting ignition and a small fiery
+    pop; Flare Burst a rising heat-gather then a big low 'fwoom' with a crackling afterglow;
+    Minor Mend a soft tuned chime ladder over airy shimmer (a reward, never a hit)."""
+    j = jit(rng)
+    lead = rng.integers(3)
+    if name == "spell_ember_cast":
+        n = int(SR * j(0.55, 0.05)); t = tt(n)
+        ign = norm(svf(white(rng, n), 700 + 2800 * np.clip(t / 0.12, 0, 1), 1.6, "band")) * env(n, [0.004, 0.012, 0.02][lead], 0.07)
+        whump = norm(hollow(rng, n, j(300, 0.12), 4, 0.05) + 0.3 * thump(n, j(190, 0.12), 110, 0.04, 0.01, 1.4)) * 0.8
+        spit = crackles(rng, n, 0.0, 0.25, int(j(9, 0.3)), front=0.9, bright=3500.0)
+        fly = norm(svf(pink(rng, n), 900 * (2.2 ** np.clip((t - 0.08) / 0.3, 0, 1)), 2.0, "band")) * env(n, 0.05, 0.12) * np.clip((t - 0.06) / 0.05, 0, 1)
+        return 0.9 * ign + 0.6 * whump + 0.35 * spit + 0.4 * fly
+    if name == "spell_ember_hit":
+        n = int(SR * j(0.6, 0.05)); t = tt(n)
+        pop = norm(hollow(rng, n, j(380, 0.15), 5, 0.05) + 0.3 * thump(n, j(200, 0.12), 110, 0.04, 0.008, 1.5))
+        flash = noise_burst(rng, n, 800, 7000, 0.06, [0.0008, 0.004, 0.0015][lead], src=pink(rng, n))
+        cr = crackles(rng, n, 0.02, 0.4, int(j(14, 0.3)), front=1.1, bright=4000.0)
+        sparks = particles(rng, n, 0.04, 0.45, int(j(16, 0.3)), 2500, 7500, 0.0005, 0.002, front=1.2)
+        return 0.9 * pop + 0.7 * flash + 0.45 * cr + 0.2 * sparks
+    if name == "spell_flare_cast":
+        D = j(0.2, 0.06); n = int(SR * (D + 0.25)); t = tt(n); u = np.clip(t / D, 0, 1)
+        gather = norm(svf(pink(rng, n), 250 + 2800 * u ** 1.6, 1.4, "band")) * env(n, D * 0.8, 0.12) * np.clip((D + 0.1 - t) / 0.1, 0, 1)
+        heat = norm(sin_ramp(n, j(90), j(210))) * u ** 2 * np.clip((D + 0.05 - t) / 0.05, 0, 1) * 0.5
+        flutter = (0.6 + 0.4 * np.sin(2 * np.pi * (14 + 26 * u) * t))
+        tick = crackles(rng, n, 0.05, D, int(j(10, 0.3)), front=0.6, bright=3000.0)
+        o = (0.9 * gather * flutter + heat) * 1.0 + 0.3 * tick
+        add(o, 0.6 * click(rng, n, 4500, 0.004), D)   # the release
+        return o
+    if name == "spell_flare_burst":
+        n = int(SR * j(1.7, 0.05)); t = tt(n)
+        boom = norm(thump(n, j(130, 0.1), 60, 0.12, 0.02, 1.8) + 0.9 * hollow(rng, n, j(240, 0.12), 3, 0.14))
+        roar = norm(svf(pink(rng, n), 3200 * np.exp(-t * 3.0) + 500, 1.0, "low")) * env(n, [0.004, 0.012, 0.025][lead], 0.32)
+        flash = noise_burst(rng, n, 1200, 9000, 0.08, 0.0008, src=white(rng, n))
+        cr = crackles(rng, n, 0.08, 1.1, int(j(34, 0.25)), front=1.0, bright=3500.0)
+        embers = particles(rng, n, 0.2, 1.3, int(j(22, 0.3)), 2500, 7000, 0.0006, 0.002, front=0.9)
+        o = 0.35 * boom + 1.0 * roar + 0.7 * flash + 0.6 * cr + 0.2 * embers
+        return o
+    if name == "spell_mend":
+        # Soft tuned chimes climbing a pentatonic ladder, a glassy shimmer bed, a warm swell:
+        # all sine-like, no noise attack, so it reads as help rather than a hit.
+        n = int(SR * j(1.5, 0.05)); t = tt(n)
+        base = j(523.0, 0.04)
+        o = np.zeros(n)
+        steps = [0, 2, 4] if rng.random() < 0.5 else [0, 1, 3]
+        at = [0.0, 0.09, 0.19][lead] if False else 0.0
+        for k, st in enumerate(steps):
+            f = base * SHARD_SCALE[st] * (1.5 if k == 2 else 1.0)
+            ch = modal(rng, n, f, [1.0, 2.01, 3.99], [0.55, 0.3, 0.12], [1.0, 0.35, 0.12], beat=0.002, strike=0.002)
+            add(o, norm(ch), at, 0.85 - 0.12 * k)
+            at += rng.uniform(0.07, 0.12)
+        shim = norm(bp(pink(rng, n), 4000, 9000)) * bell(n, 0.35, 1.6)
+        swell = norm(sin_ramp(n, base / 2, base / 2 * 1.06)) * bell(n, 0.3, 1.8)
+        return o + 0.18 * shim + 0.3 * swell
+    raise KeyError(name)
+
+
 STEPS = ["grass", "dirt", "stone", "wood", "sand", "water", "metal", "mire"]
 MELEE = ["longblade", "twinblades", "greatblade", "spear", "rapier", "lance",
          "warhammer", "mace", "flail", "gauntlets", "talons", "breakers"]
@@ -1283,7 +1346,7 @@ OTHER = ["block", "parry", "crit_ring", "hurt", "kill"]
 HAZARDS = ["shock_hum", "shock_crackle", "shock_zap", "shock_tick", "geyser_rumble", "geyser_burst",
            "spore_hiss", "spore_burst"]
 SOUNDS = (["step_" + s for s in STEPS] + ["whoosh", "whoosh_heavy"] + ["swing_" + f for f in MELEE]
-          + ["fire_" + g for g in GUNS] + ["blast_launcher", "blast_lobber"] + HITS + OTHER + HAZARDS + LEVIATHAN)
+          + ["fire_" + g for g in GUNS] + ["blast_launcher", "blast_lobber"] + HITS + OTHER + HAZARDS + LEVIATHAN + SPELLS)
 
 # Loudness of the old GDScript recipe for each sound (peak 50 ms RMS in dBFS, mean of the
 # variants), so the in-game mix as tuned still holds. Hits and their layers sit HOT dB above it.
@@ -1293,7 +1356,10 @@ OLD_LOUD = {"step_grass": -12.8, "step_dirt": -13.2, "step_stone": -14.9, "step_
             "lev_roar": -7.6, "lev_breach": -8.0, "lev_crash": -8.0, "crystal_shatter": -10.3, "water_jet": -9.2,
             "flask_smash": -11.7, "burrow_rumble": -7.5,
             # step 51: the wall pipes and the Spout Pups (new sounds: matched to their neighbours)
-            "pipe_charge": -11.0, "pipe_beam": -6.5, "pup_spit": -10.5, "pup_splash": -8.5}
+            "pipe_charge": -11.0, "pipe_beam": -6.5, "pup_spit": -10.5, "pup_splash": -8.5,
+            # step 54: the spells (new; sit with the guns and swings)
+            "spell_ember_cast": -10.0, "spell_ember_hit": -9.0, "spell_flare_cast": -10.0,
+            "spell_flare_burst": -6.5, "spell_mend": -12.0}
 HOT = 1.5
 # Sounds the old recipes never had: swings near the old whoosh (light ones a little under),
 # shots and blasts a little over the old blast.
@@ -1330,6 +1396,8 @@ def render(name, variant):
         x = room(rng, sat(norm(blast(rng, name[6:])), 1.5), 0.25, 0.15)
     elif name in LEVIATHAN:
         x = room(rng, sat(norm(leviathan(rng, name)), 1.2), 0.2 if name != "flask_smash" else 0.1, 0.14)
+    elif name in SPELLS:
+        x = room(rng, sat(norm(spell(rng, name)), 1.1 if name == "spell_mend" else 1.25), 0.14, 0.1)
     elif name in HAZARDS:
         x = room(rng, sat(norm(hazard(rng, name)), 1.2), 0.18, 0.12)   # the Spire's stone hall
     else:

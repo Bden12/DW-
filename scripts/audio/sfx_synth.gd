@@ -62,6 +62,8 @@ const SOUNDS := {
 	"shock_hum": 1.8, "shock_crackle": 0.95, "shock_zap": 1.6, "shock_tick": 0.18,
 	"geyser_rumble": 1.2, "geyser_burst": 1.3, "spore_hiss": 0.65, "spore_burst": 0.9,
 	"step_mire": 0.3,
+	# Step 54: each spell has its own cast, hit and burst.
+	"spell_ember_cast": 0.55, "spell_ember_hit": 0.6, "spell_flare_cast": 0.45, "spell_flare_burst": 1.7, "spell_mend": 1.5,
 	# Step 49 (GDD 21 §2 C4): a camp keeper's greeting as you walk up to its stall.
 	"keeper_chirp": 0.5,
 }
@@ -138,6 +140,11 @@ static func _recipe_of(name: String) -> String:
 		"pipe_beam": return "water_jet"
 		"pup_spit": return "water_jet"
 		"pup_splash": return "flask_smash"
+		"spell_ember_cast": return "whoosh"
+		"spell_ember_hit": return "hit_blunt"
+		"spell_flare_cast": return "whoosh_heavy"
+		"spell_flare_burst": return "blast"
+		"spell_mend": return "cleanse"
 	return name
 
 
