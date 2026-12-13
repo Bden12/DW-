@@ -39,6 +39,14 @@ Check in camp: `tools/sh/render.sh screenshot_camp <hub|plaza|street>`.
 - Materials are replaced **by slot name**: `main belly dark accent glow eye sclera pupil glint claw metal`. That keeps variant tints, hit flashes and glows working. Colours in Blender are only a preview.
 - `ModelLibrary.use_art = false` brings the primitives back; `ink` / `toon` are style toggles (also `ink toon` args to `model_sheet` and `screenshot_field`).
 
+## Design sheet first (new creature, new form or a redesign)
+Before the first builder edit, settle the design on one page and get it approved; it is cheaper than a rebuild cycle.
+1. **Feature table**: one row per feature (skull, head fins/crest, back, chest/core, hands, tail, colour), one column per form of the line, as in art README §3 (Player evolution lines). Every change from the base form needs a reason (reshaped, not just added); keep the skull, belly, core and tail tip across a line.
+2. **Size contract from the code, not the docs**: height, `body_radius`/`radius`, hips height and joint positions (`rig.json`, `slice_content.gd`, `ModelLibrary._r_<id>`). The rig does not move in a redraw; a moved joint means re-exporting `rig.json` and re-checking animation.
+3. **Rough silhouettes**: front and game-camera (from above and behind) per form, drawn as simple SVG shapes (an artifact page or a file in the scratchpad), plus the feature table. Each form needs a different silhouette from above. There is no image model here; if the user has reference art, match proportions against it.
+4. **Show it, wait for a yes** (or a redirect), then build. Blockouts in the kit (one rebuild plus a sheet is about 25 s) are the real iteration tool; the sheet is only for agreeing the direction.
+5. Build one form, look at its sheet, then the rest; finish with the hitbox audit and one filmstrip for gaps at the joints.
+
 ## The loop
 1. If a recipe's rig changed (new joint, moved pivot), re-export it:
    `$GODOT --headless --path . --script res://tools/export_rig.gd -- res://tools/blender/rig.json`
