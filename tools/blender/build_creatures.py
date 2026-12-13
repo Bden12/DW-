@@ -251,11 +251,12 @@ def magmaul(c: Creature):
     _ear(h, 1, 0.25, 0.4, 0.02, 0.12, 0.25, 20)
     h.paint(blob((0, -0.1, -0.25), (0.14, 0.08, 0.25)), "belly")
     h.paint(ball((0, 0.0, -0.57), 0.05), "dark")
-    h.paint(blob((0.17, 0.26, -0.26), (0.1, 0.02, 0.06), (0, 0, 8)), "dark", sym=True)
+    h.add(blob((0.16, 0.235, -0.27), (0.13, 0.04, 0.08), (0, 0, 24)), k=0.03, sym=True)       # heavy brow ridge, slanting down to the nose
+    h.paint(blob((0.16, 0.235, -0.3), (0.13, 0.04, 0.06), (0, 0, 24)), "dark", sym=True)
     h.carve(limb((0, -0.08, -0.5), (0.08, -0.08, -0.45), 0.012), k=0.01, slot="dark", sym=True)
-    h.carve(ball((0.16, 0.12, -0.28), 0.07), k=0.02, sym=True)
+    h.carve(ball((0.16, 0.13, -0.28), 0.062), k=0.02, sym=True)
     c.sculpt("Head", "head", h, 0.007, 3000)
-    c.eyes("Head", 0.064, (0.16, 0.12, -0.27), (0.15, 0.0, -1.0), lid=0.4, lid_slot="main", iris=0.85, segs=12)
+    c.eyes("Head", 0.056, (0.16, 0.13, -0.27), (0.15, 0.0, -1.0), lid=0.0, iris=0.8, segs=12)
 
     for i, s in enumerate((1.0, -1.0)):   # heavy arms to the knees, big dark paws
         a = Sculpt("main")
