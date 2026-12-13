@@ -10,9 +10,10 @@ extends RefCounted
 
 const DUST := Color(0.78, 0.66, 0.5)
 const GOLD := Color(1.0, 0.82, 0.45)
-const PALE := Color(0.8, 0.92, 1.0)
+const PALE := Color(0.55, 0.8, 1.0)
 const FLAME := Color(1.0, 0.62, 0.18)
 
+static var _flame_tex: ImageTexture
 static var enabled := not OS.has_environment("SHARDFALL_NO_SPELLFX")
 
 
@@ -464,6 +465,7 @@ static func bomblet(parent: Node, at: Vector3, radius: float) -> void:
 	if not enabled or parent == null:
 		return
 	flash(parent, at + Vector3(0, 0.3, 0), GOLD, radius * 0.9, 0.12)
+	RewardFx.ring(parent, at, GOLD, radius * 1.3, 0.25)
 	RewardFx.burst(parent, at + Vector3(0, 0.2, 0), GOLD, 8, 4.0, 0.5)
 
 
@@ -475,6 +477,28 @@ static func afterburst(parent: Node, at: Vector3, radius: float, color: Color) -
 	RewardFx.column(parent, at, color, 2.6, radius * 0.35, 0.4)
 	RewardFx.ring(parent, at, color.lightened(0.3), radius * 1.15, 0.35)
 	RewardFx.burst(parent, at + Vector3(0, 0.2, 0), color, 14, 5.5, 0.7)
+
+
+## A hard-edged teardrop (tip up) with a lighter core: a stylised flame tongue, not a soft blob.
+static func flame_texture() -> ImageTexture:
+	if _flame_tex == null:
+		var w := 48
+		var h := 72
+		var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+		for y in h:
+			var v := float(y) / (h - 1)            # 0 at the tip, 1 at the base
+			var half := 0.46 * pow(sin(minf(v * 1.15, 1.0) * PI * 0.5), 0.9) * (1.0 - 0.18 * v)
+			if v > 0.88:
+				half *= sqrt(maxf(1.0 - (v - 0.88) / 0.12, 0.0))   # a round base
+			for x in w:
+				var u := (float(x) + 0.5) / w - 0.5
+				var d := absf(u)
+				var a := clampf((half - d) * w * 0.5, 0.0, 1.0)     # about a pixel of edge
+				var core := clampf(1.0 - d / maxf(half, 0.001), 0.0, 1.0)
+				var shade := lerpf(0.55, 1.0, core)                  # darker at the rim, bright at the core
+				img.set_pixel(x, y, Color(shade, shade, shade, a))
+		_flame_tex = ImageTexture.create_from_image(img)
+	return _flame_tex
 
 
 ## Ground fire: a flickering glow on the ground, tongues of flame that rise and curl, embers floating
@@ -493,8 +517,9 @@ static func ground_fire(parent: Node, at: Vector3, radius: float, life: float) -
 		t.tween_property(glow_mat, "albedo_color:a", 0.25 + 0.2 * (k % 2), life / 5.0)
 	t.tween_property(glow_mat, "albedo_color:a", 0.0, life * 0.25)
 	t.tween_callback(glow.queue_free)
-	var flames := GroundFx._particles(int(16 * life), 0.7, 0.45, false)
+	var flames := GroundFx._particles(int(16 * life), 0.65, 0.5, false)
 	flames.local_coords = false
+	((flames.draw_pass_1 as QuadMesh).material as StandardMaterial3D).albedo_texture = flame_texture()
 	var pm: ParticleProcessMaterial = flames.process_material
 	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
 	pm.emission_sphere_radius = radius * 0.7
@@ -503,14 +528,16 @@ static func ground_fire(parent: Node, at: Vector3, radius: float, life: float) -
 	pm.initial_velocity_min = 1.0
 	pm.initial_velocity_max = 2.4
 	pm.gravity = Vector3(0, 1.2, 0)
-	pm.scale_min = 0.6
-	pm.scale_max = 1.2
+	pm.scale_min = 0.5
+	pm.scale_max = 1.3
+	pm.angle_min = -14.0
+	pm.angle_max = 14.0
 	# Posterised: hard colour bands (core yellow, body orange, tip ember) read as stylised fire.
 	var bands := Gradient.new()
 	bands.interpolation_mode = Gradient.GRADIENT_INTERPOLATE_CONSTANT
 	bands.offsets = PackedFloat32Array([0.0, 0.25, 0.55, 0.85])
-	bands.colors = PackedColorArray([Color(1.0, 0.82, 0.25, 1.0), Color(1.0, 0.5, 0.08, 1.0),
-		Color(0.85, 0.28, 0.05, 0.8), Color(0.3, 0.12, 0.05, 0.4)])
+	bands.colors = PackedColorArray([Color(1.0, 0.68, 0.12, 0.95), Color(1.0, 0.4, 0.05, 0.9),
+		Color(0.8, 0.22, 0.04, 0.75), Color(0.3, 0.12, 0.05, 0.4)])
 	var band_tex := GradientTexture1D.new()
 	band_tex.gradient = bands
 	pm.color_ramp = band_tex

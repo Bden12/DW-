@@ -74,5 +74,10 @@ func _spawn(player: PlayerController) -> void:
 			FinisherFx.streak(p, eye + fwd * 0.6, eye + fwd * 9.0, FinisherFx.PALE, 0.1, 0.5)
 		"afterburst":
 			FinisherFx.afterburst(p, at, 4.0, Color(1.0, 0.7, 0.3))
+		"scatter":
+			FinisherFx.muzzle(p, eye + fwd * 0.6, fwd, FinisherFx.GOLD)
+		"bomblet":
+			for i in 3:
+				FinisherFx.bomblet(p, at + Vector3(1.4, 0, 0).rotated(Vector3.UP, TAU * i / 3.0), 1.4)
 		"fire":
 			FinisherFx.ground_fire(p, at, 2.5, 3.0)
