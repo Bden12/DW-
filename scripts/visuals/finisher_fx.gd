@@ -132,6 +132,31 @@ static func quake(parent: Node, at: Vector3, radius: float) -> void:
 	_dust_ring(parent, at, radius)
 	_dust_cloud(parent, at, radius)
 	_debris(parent, at, radius, rng)
+	_remains(parent, at, radius)
+
+
+## The aftermath (Rossell): a few motes that rise, slow to a stop and hang a while, so the spot
+## still says "something big happened here" after the dust has gone.
+static func _remains(parent: Node, at: Vector3, radius: float) -> void:
+	var p := GroundFx._particles(14, 1.6, 0.1, true)
+	p.one_shot = true
+	p.explosiveness = 0.6
+	p.local_coords = false
+	var pm: ParticleProcessMaterial = p.process_material
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+	pm.emission_sphere_radius = radius * 0.5
+	pm.direction = Vector3.UP
+	pm.spread = 25.0
+	pm.initial_velocity_min = 1.5
+	pm.initial_velocity_max = 3.0
+	pm.damping_min = 2.5
+	pm.damping_max = 3.5
+	pm.gravity = Vector3.ZERO
+	pm.color_ramp = GroundFx._ramp([Color(GOLD, 0.0), Color(GOLD, 0.8), Color(GOLD, 0.7), Color(GOLD, 0.0)])
+	parent.add_child(p)
+	p.global_position = at + Vector3(0, 0.2, 0)
+	p.emitting = true
+	p.finished.connect(p.queue_free)
 
 
 ## Jagged cracks running out from the point of impact: each a zig-zag strip that tapers, drawn
@@ -177,7 +202,9 @@ static func _cracks(parent: Node, at: Vector3, radius: float, rng: RandomNumberG
 	# The cracks run out fast: scale from a quarter to full in 0.15 s, hold, then fade.
 	mi.scale = Vector3(0.25, 1, 0.25)
 	var t := mi.create_tween()
-	t.tween_property(mi, "scale", Vector3.ONE, 0.15).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	# An overshoot, then settle (CrocoWarrior: the impact is animated with an overshoot).
+	t.tween_property(mi, "scale", Vector3(1.1, 1, 1.1), 0.12).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	t.tween_property(mi, "scale", Vector3.ONE, 0.08)
 	t.tween_interval(0.7)
 	t.tween_property(mat, "albedo_color:a", 0.0, 0.6)
 	t.tween_callback(mi.queue_free)
@@ -287,6 +314,11 @@ static func crescent_wave(shot: Node3D, dir: Vector3, color: Color = GOLD) -> vo
 	var t := core.create_tween().set_parallel(true)
 	t.tween_property(core, "scale", Vector3(1.5, 1.0, 1.5), 0.45)
 	t.tween_property(halo, "scale", Vector3(1.7, 1.0, 1.7), 0.45)
+	# It thins out toward the end of its range instead of vanishing.
+	for m in [core, halo]:
+		var mat: StandardMaterial3D = m.material_override
+		var a0 := mat.albedo_color.a
+		t.tween_property(mat, "albedo_color:a", 0.0, 0.2).set_delay(0.22).from(a0)
 	_trail_sparks(shot, color, 10)
 
 
@@ -360,20 +392,54 @@ static func pressure_cone(parent: Node, at: Vector3, dir: Vector3, reach: float,
 
 # --- Guns ------------------------------------------------------------------------------------------
 
+## Sparks stretched along their flight (thin bars aligned to velocity): fast and long at first, they
+## shrink to dots as they slow (Rossell: "elongated, then a dot" says speed and power). Bars, not
+## flat quads, so they read from the steep game camera.
+static func _spark_bars(amount: int, life: float, length: float) -> GPUParticles3D:
+	var p := GPUParticles3D.new()
+	p.amount = amount
+	p.lifetime = life
+	p.one_shot = true
+	p.explosiveness = 1.0
+	p.emitting = false
+	p.local_coords = false
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	p.transform_align = GPUParticles3D.TRANSFORM_ALIGN_Y_TO_VELOCITY
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.035, length, 0.035)
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.vertex_color_use_as_albedo = true
+	bm.material = mat
+	p.draw_pass_1 = bm
+	p.process_material = ParticleProcessMaterial.new()
+	var pm: ParticleProcessMaterial = p.process_material
+	var shrink := Curve.new()
+	shrink.add_point(Vector2(0, 1.0))
+	shrink.add_point(Vector2(0.5, 0.55))
+	shrink.add_point(Vector2(1, 0.12))
+	var ct := CurveTexture.new()
+	ct.curve = shrink
+	pm.scale_curve = ct
+	pm.damping_min = 4.0
+	pm.damping_max = 7.0
+	return p
+
+
 ## A muzzle flash: a bright core and a cone of sparks thrown along the shot.
 static func muzzle(parent: Node, at: Vector3, dir: Vector3, color: Color, big: bool = true) -> void:
 	if not enabled or parent == null:
 		return
 	flash(parent, at, color, 0.9 if big else 0.55, 0.1)
-	var p := GroundFx._particles(14 if big else 8, 0.3, 0.1, true)
-	p.one_shot = true
-	p.explosiveness = 1.0
+	var p := _spark_bars(14 if big else 9, 0.32, 0.34 if big else 0.26)
 	var pm: ParticleProcessMaterial = p.process_material
 	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_POINT
 	pm.direction = dir.normalized()
-	pm.spread = 22.0 if big else 12.0
+	pm.spread = (22.0 if big else 30.0) * randf_range(0.8, 1.25)   # a different fan each time
 	pm.initial_velocity_min = 5.0
-	pm.initial_velocity_max = 11.0
+	pm.initial_velocity_max = 12.0 * randf_range(0.85, 1.15)
 	pm.gravity = Vector3(0, -3.0, 0)
 	pm.color_ramp = GroundFx._ramp([Color(1, 1, 0.9, 1), Color(color, 0.8), Color(color, 0.0)])
 	parent.add_child(p)
@@ -427,7 +493,7 @@ static func ground_fire(parent: Node, at: Vector3, radius: float, life: float) -
 		t.tween_property(glow_mat, "albedo_color:a", 0.25 + 0.2 * (k % 2), life / 5.0)
 	t.tween_property(glow_mat, "albedo_color:a", 0.0, life * 0.25)
 	t.tween_callback(glow.queue_free)
-	var flames := GroundFx._particles(int(20 * life), 0.7, 0.5, false)
+	var flames := GroundFx._particles(int(16 * life), 0.7, 0.45, false)
 	flames.local_coords = false
 	var pm: ParticleProcessMaterial = flames.process_material
 	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
@@ -439,10 +505,41 @@ static func ground_fire(parent: Node, at: Vector3, radius: float, life: float) -
 	pm.gravity = Vector3(0, 1.2, 0)
 	pm.scale_min = 0.6
 	pm.scale_max = 1.2
-	pm.color_ramp = GroundFx._ramp([Color(1.0, 0.85, 0.4, 0.0), Color(FLAME, 0.75), Color(0.95, 0.4, 0.1, 0.45), Color(0.25, 0.12, 0.06, 0.0)])
+	# Posterised: hard colour bands (core yellow, body orange, tip ember) read as stylised fire.
+	var bands := Gradient.new()
+	bands.interpolation_mode = Gradient.GRADIENT_INTERPOLATE_CONSTANT
+	bands.offsets = PackedFloat32Array([0.0, 0.25, 0.55, 0.85])
+	bands.colors = PackedColorArray([Color(1.0, 0.82, 0.25, 1.0), Color(1.0, 0.5, 0.08, 1.0),
+		Color(0.85, 0.28, 0.05, 0.8), Color(0.3, 0.12, 0.05, 0.4)])
+	var band_tex := GradientTexture1D.new()
+	band_tex.gradient = bands
+	pm.color_ramp = band_tex
+	var taper := Curve.new()
+	taper.add_point(Vector2(0, 0.8))
+	taper.add_point(Vector2(0.3, 1.0))
+	taper.add_point(Vector2(1, 0.15))
+	var tex := CurveTexture.new()
+	tex.curve = taper
+	pm.scale_curve = tex
 	parent.add_child(flames)
 	flames.global_position = Vector3(at.x, at.y + 0.1, at.z)
 	flames.emitting = true
+	# Smoke: a few dim grey puffs drifting up above the flames.
+	var smoke := GroundFx._particles(int(5 * life), 1.2, 0.8, false)
+	smoke.local_coords = false
+	var sm: ParticleProcessMaterial = smoke.process_material
+	sm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+	sm.emission_sphere_radius = radius * 0.5
+	sm.direction = Vector3.UP
+	sm.spread = 15.0
+	sm.initial_velocity_min = 0.8
+	sm.initial_velocity_max = 1.6
+	sm.scale_min = 0.8
+	sm.scale_max = 1.5
+	sm.color_ramp = GroundFx._ramp([Color(0.25, 0.22, 0.2, 0.0), Color(0.3, 0.27, 0.24, 0.3), Color(0.3, 0.27, 0.24, 0.0)])
+	parent.add_child(smoke)
+	smoke.global_position = Vector3(at.x, at.y + 0.5, at.z)
+	smoke.emitting = true
 	var embers := GroundFx.sparks(Vector3(radius * 0.6, 0.1, radius * 0.6), int(8 * life))
 	embers.local_coords = false
 	parent.add_child(embers)
@@ -454,6 +551,9 @@ static func ground_fire(parent: Node, at: Vector3, radius: float, life: float) -
 		if is_instance_valid(flames):
 			flames.emitting = false
 			flames.get_tree().create_timer(1.0).timeout.connect(flames.queue_free)
+		if is_instance_valid(smoke):
+			smoke.emitting = false
+			smoke.get_tree().create_timer(1.5).timeout.connect(smoke.queue_free)
 		if is_instance_valid(embers):
 			embers.emitting = false
 			embers.get_tree().create_timer(1.0).timeout.connect(embers.queue_free))
