@@ -4,7 +4,7 @@ extends Node3D
 
 @export var pitch_degrees: float = 55.0
 @export var distance: float = 14.0
-@export var follow_speed: float = 6.0
+@export var follow_speed: float = Tuning.CAMERA_FOLLOW
 @export var player_id: int = 0
 
 var target: Node3D
@@ -20,6 +20,8 @@ var _current_distance: float = 14.0
 ## so small knocks barely move it and big ones really do, and it drains away over ~0.6 s. It runs
 ## on real time, so it keeps going through hitstop.
 var trauma: float = 0.0
+var _dip := 0.0     # landing dip (m), eases back
+var _look := Vector3.ZERO   # eased look-ahead offset
 const SHAKE_OFFSET := 0.35     # metres at full trauma
 const SHAKE_ROLL := 0.035      # radians at full trauma
 const STICK_TURN := 2.4        # radians per second with the right stick fully over
@@ -99,14 +101,21 @@ func _ready() -> void:
 ## Where the target is drawn this frame (its physics-interpolated position), so the camera and the
 ## model move together instead of the camera chasing the stepped physics position.
 func _target_position() -> Vector3:
+	if target.has_method("visual_position"):   # Combatant: hand-smoothed on 4.3, native on 4.4+
+		return target.visual_position()
 	if target.is_inside_tree() and target.has_method("get_global_transform_interpolated"):   # Godot 4.4+
 		return target.get_global_transform_interpolated().origin
 	return target.global_position
 
 
+## A short dip of the view on a hard landing; the Screen shake option scales it (off = none).
+func dip(amount: float) -> void:
+	_dip = maxf(_dip, amount * shake_scale)
+
+
 func _place_camera() -> void:
 	var p := deg_to_rad(pitch_degrees)
-	camera.position = Vector3(0, sin(p) * _current_distance, cos(p) * _current_distance)
+	camera.position = Vector3(0, sin(p) * _current_distance - _dip, cos(p) * _current_distance)
 	camera.rotation = Vector3(-p, 0, 0)
 
 
@@ -116,21 +125,30 @@ func _process(delta: float) -> void:
 	if PlayerInput.pressed(player_id, "cam_right"):
 		yaw -= PI / 4.0
 	yaw -= PlayerInput.look_axis(player_id) * STICK_TURN * delta / maxf(Engine.time_scale, 0.01)
-	rotation.y = lerp_angle(rotation.y, yaw, clampf(10.0 * delta, 0.0, 1.0))
+	rotation.y = lerp_angle(rotation.y, yaw, MoveFeel.smooth(10.0, delta))
 	var want_dist := frame_distance if _framing else distance
 	if _push_age >= 0.0:
 		_push_age += delta / maxf(Engine.time_scale, 0.01)
 		if _push_age > PUSH_IN + PUSH_HOLD + PUSH_OUT:
 			_push_age = -1.0
 	want_dist = pushed_distance(want_dist, push_envelope(_push_age), _framing)
-	_current_distance = lerpf(_current_distance, want_dist, clampf(3.0 * delta, 0.0, 1.0))
+	_current_distance = lerpf(_current_distance, want_dist, MoveFeel.smooth(3.0, delta))
+	_dip *= exp(-Tuning.LAND_DIP_RECOVER * delta)
 	_place_camera()
 	_apply_shake(delta / maxf(Engine.time_scale, 0.01))
 	if is_instance_valid(target):
 		var focus := _target_position()
+		# A small eased look-ahead: the view leans toward where you are heading.
+		var want_look := Vector3.ZERO
+		if not _framing and "velocity" in target:
+			var v: Vector3 = target.velocity
+			v.y = 0.0
+			want_look = v.limit_length(Tuning.CAMERA_LOOKAHEAD_SPEED) / Tuning.CAMERA_LOOKAHEAD_SPEED * Tuning.CAMERA_LOOKAHEAD
+		_look = _look.lerp(want_look, MoveFeel.smooth(Tuning.CAMERA_LOOKAHEAD_EASE, delta))
+		focus += _look
 		if _framing:
 			focus = focus.lerp(frame_center, 0.5)
-		global_position = global_position.lerp(focus, clampf(follow_speed * delta, 0.0, 1.0))
+		global_position = global_position.lerp(focus, MoveFeel.smooth(follow_speed, delta))
 
 
 ## Converts a 2D stick/WASD vector into a world direction relative to the camera's yaw.

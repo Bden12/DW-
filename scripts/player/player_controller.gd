@@ -62,6 +62,12 @@ var guarding := false
 var _parry_t := 0.0
 var _slow_cur := 1.0
 var _coyote := 0.0
+var _walk_vel := Vector3.ZERO      # walking velocity (flat), eased by MoveFeel.step_velocity
+var _attack_buf := 0.0             # seconds an early attack press stays queued
+var _jump_buf := 0.0
+var _jump_cut_done := false
+var _was_on_floor := true
+var _fall_speed := 0.0             # fastest downward speed of the current fall (m/s, positive)
 var _airborne := false
 var _mouse_aim := false
 var _press_age := 9.0
@@ -319,8 +325,10 @@ func _physics_process(delta: float) -> void:
 	if _jolt_t > 0.0:
 		slow = 0.0   # staggered by a jolt (you can still raise your guard)
 	var air := Tuning.JUMP_AIR_MULT if not is_on_floor() and _airborne else 1.0
-	velocity.x = dir.x * move_speed() * slow * air + _shove.x
-	velocity.z = dir.z * move_speed() * slow * air + _shove.z
+	# Walking velocity speeds up, stops and turns at set rates (Tuning "Player feel"), not at once.
+	_walk_vel = MoveFeel.step_velocity(_walk_vel, dir * move_speed() * slow * air, delta)
+	velocity.x = _walk_vel.x + _shove.x
+	velocity.z = _walk_vel.z + _shove.z
 	_shove = _shove.move_toward(Vector3.ZERO, 30.0 * delta)
 	_terrain_t -= delta
 	if _terrain_t <= 0.0:
@@ -331,8 +339,11 @@ func _physics_process(delta: float) -> void:
 		if m != Vector3.ZERO:
 			face(m, delta, 22.0)
 	elif dir.length() > 0.1:
-		face(dir, delta)
+		_face_walk(dir, delta)
 	move_and_slide()
+	# Walls and slopes take their share of the walk (so you do not push into a wall at full speed).
+	_walk_vel = Vector3(velocity.x - _shove.x, 0.0, velocity.z - _shove.z)
+	_update_landing()
 
 	_swing_cd = maxf(_swing_cd - delta, 0.0)
 	_combo_idle += delta
@@ -357,14 +368,24 @@ func _physics_process(delta: float) -> void:
 		use_disk(disk_slot)
 
 	var attack := PlayerInput.action(player_id, "attack")
+	var pressed_now := Input.is_action_just_pressed(attack)
 	if guarding:
 		_holding = false
 		_hold = 0.0
-	elif Input.is_action_just_pressed(attack):
+		_attack_buf = 0.0
+	elif pressed_now:
 		_holding = true
 		_hold = 0.0
+		_attack_buf = Tuning.ATTACK_BUFFER   # a press a little early still counts
+	# Fire the (possibly buffered) attack on the first legal frame; the buffer runs out unused.
+	if _attack_buf > 0.0:
 		if _swing_cd <= 0.0 and _cast_lock <= 0.0 and _jolt_t <= 0.0:
+			_attack_buf = 0.0
 			attack_once()
+		else:
+			_attack_buf = maxf(_attack_buf - delta, 0.0)
+	if guarding or pressed_now:
+		pass
 	elif _holding and Input.is_action_pressed(attack):
 		_hold += delta
 		# Holding for a charged blow: draw back into a wind-up and hold it (anticipation).
@@ -380,7 +401,9 @@ func _physics_process(delta: float) -> void:
 	_update_charge_ring()
 
 
-## Jump: a hop with a bit more speed in the air; a short grace after leaving a ledge.
+## Jump: a hop with a bit more speed in the air; a short grace after leaving a ledge, a press just
+## before landing still jumps, letting go early cuts the jump short, a little hang at the top and
+## a heavier fall (Tuning "Player feel").
 func _update_jump(delta: float) -> void:
 	if is_on_floor():
 		_coyote = Tuning.JUMP_COYOTE
@@ -388,12 +411,64 @@ func _update_jump(delta: float) -> void:
 		velocity.y = 0.0
 	else:
 		_coyote = maxf(_coyote - delta, 0.0)
-		velocity.y -= GRAVITY * delta
-	if PlayerInput.pressed(player_id, "jump") and _coyote > 0.0 and not guarding and _jolt_t <= 0.0:
+		velocity.y -= MoveFeel.gravity(GRAVITY, velocity.y, _airborne) * delta
+	var jump_action := PlayerInput.action(player_id, "jump")
+	if Input.is_action_just_pressed(jump_action):
+		_jump_buf = Tuning.JUMP_BUFFER
+	else:
+		_jump_buf = maxf(_jump_buf - delta, 0.0)
+	if _jump_buf > 0.0 and _coyote > 0.0 and not guarding and _jolt_t <= 0.0:
 		velocity.y = Tuning.JUMP_SPEED
 		_coyote = 0.0
+		_jump_buf = 0.0
+		_jump_cut_done = false
 		_airborne = true
 		Sfx.play("whoosh", global_position + Vector3(0, 0.5, 0), -12.0, 1.4, true)
+	elif _airborne and not _jump_cut_done and velocity.y > 0.0 and not Input.is_action_pressed(jump_action):
+		velocity.y *= Tuning.JUMP_CUT   # let go early: a short hop
+		_jump_cut_done = true
+
+
+## The frame you touch down after a real fall: dust, a soft step sound, a dip of the view.
+func _update_landing() -> void:
+	var on_floor := is_on_floor()
+	if not on_floor:
+		_fall_speed = maxf(_fall_speed, -velocity.y)
+	elif not _was_on_floor:
+		if _fall_speed >= Tuning.LAND_MIN_SPEED:
+			_land(_fall_speed)
+		_fall_speed = 0.0
+	else:
+		_fall_speed = 0.0
+	_was_on_floor = on_floor
+
+
+func _land(speed: float) -> void:
+	var at := global_position
+	var puff := GroundFx.dust(0.35)
+	get_parent().add_child(puff)
+	puff.global_position = at + Vector3(0, 0.08, 0)
+	puff.restart()
+	puff.get_tree().create_timer(puff.lifetime + 0.3).timeout.connect(puff.queue_free)
+	var strength := clampf(speed / Tuning.LAND_DIP_SPEED, 0.3, 1.5)
+	_on_stepped(at, 0.8 * strength)   # the surface's own step sound, soft (a synthesised sound)
+	if speed >= Tuning.LAND_DIP_SPEED and camera_rig and camera_rig.has_method("dip"):
+		camera_rig.dip(Tuning.LAND_DIP_MAX * clampf((speed - Tuning.LAND_DIP_SPEED) / 8.0 + 0.5, 0.0, 1.0))
+
+
+## A teleport (respawn, travel, a new scene): no walking momentum or sliding model carries over.
+func snap_visual() -> void:
+	_walk_vel = Vector3.ZERO
+	super.snap_visual()
+
+
+## Walking: turn quickly, and snap round on a reversal (Tuning "Player feel").
+func _face_walk(dir: Vector3, delta: float) -> void:
+	var yaw := atan2(-dir.x, -dir.z)
+	if absf(angle_difference(rotation.y, yaw)) > deg_to_rad(Tuning.FACE_REVERSE_SNAP_DEG):
+		rotation.y = yaw
+	else:
+		face(dir, delta, Tuning.FACE_TURN_SPEED)
 
 
 ## Mouse and keyboard: the cursor decides where you face. Pads, and a keyboard with no mouse
@@ -442,6 +517,10 @@ func attack_once() -> void:
 		var m := _mouse_direction()
 		if m != Vector3.ZERO:
 			rotation.y = atan2(-m.x, -m.z)   # the blow goes where the cursor is, at once
+	elif camera_rig:
+		var s := camera_rig.to_world(PlayerInput.move_vector(player_id))
+		if s.length() > 0.3:
+			rotation.y = atan2(-s.x, -s.z)   # on a pad or keys the blow goes where the stick points
 	if weapon.ranged:
 		shoot()
 	else:
@@ -1353,6 +1432,7 @@ func revive() -> void:
 	if model:
 		model.reset()
 	velocity = Vector3.ZERO
+	snap_visual()
 
 
 func _on_died() -> void:

@@ -358,8 +358,9 @@ static func pad_name(button: String, device: int = 0) -> String:
 
 
 static func move_vector(player_id: int) -> Vector2:
-	return Input.get_vector(action(player_id, "left"), action(player_id, "right"),
-		action(player_id, "up"), action(player_id, "down"))
+	# deadzone 0.0: the pad's own radial deadzone and response curve are MoveFeel.stick.
+	return MoveFeel.stick(Input.get_vector(action(player_id, "left"), action(player_id, "right"),
+		action(player_id, "up"), action(player_id, "down"), 0.0))
 
 
 static func pressed(player_id: int, name: String) -> bool:
