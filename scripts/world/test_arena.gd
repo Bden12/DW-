@@ -102,6 +102,7 @@ func _ready() -> void:
 	player.setup(progress, SliceContent.form(progress.form_id))
 	add_child(player)
 	player.global_position = CAMP_SPAWN
+	player.snap_visual()
 	player.died.connect(_on_player_died)
 	player.menu_requested.connect(_on_menu_requested)
 	player.interact_requested.connect(_on_interact)
@@ -916,6 +917,7 @@ func _respawn(to_shrine: bool) -> void:
 		dungeon.reset_unfinished_rooms()
 		player.global_position = dungeon.checkpoint_position()
 		player.velocity = Vector3.ZERO
+		player.snap_visual()
 		rig.clear_frame()
 		rig.global_position = player.global_position
 		_snap_zone()

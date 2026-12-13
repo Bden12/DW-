@@ -99,6 +99,22 @@ func test_hand_smoothing_switches_off_on_4_4() -> void:
 	check(not MoveFeel.needs_hand_smoothing({"major": 4, "minor": 6}), "off for 4.6")
 
 
+func test_project_runs_native_3d_interpolation_on_4_4() -> void:
+	var v := Engine.get_version_info()
+	check(int(v.major) == 4 and int(v.minor) >= 4, "the project runs on Godot 4.4 or later")
+	check(bool(ProjectSettings.get_setting("physics/common/physics_interpolation")), "native interpolation is on")
+	check(not MoveFeel.needs_hand_smoothing(), "so the hand smoother is not needed")
+	var p := PlayerController.new()
+	TestCase.tree.root.add_child(p)
+	p.build_body(Color.WHITE, 0.4, 1.6)
+	check(p._smoother != null and not p._smoother.active, "the player's hand smoother is inactive")
+	check(not p._smoother.is_processing() and not p._smoother.is_physics_processing(), "and does no work")
+	p.global_position = Vector3(3, 0, 4)
+	p.snap_visual()
+	check(p.visual_position().distance_to(Vector3(3, 0, 4)) < 0.01, "a snap draws the body at the new spot")
+	p.queue_free()
+
+
 func test_buffered_attack_fires_when_legal() -> void:
 	var p := PlayerController.new()
 	TestCase.tree.root.add_child(p)

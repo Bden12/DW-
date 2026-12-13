@@ -404,6 +404,8 @@ func visual_position() -> Vector3:
 func snap_visual() -> void:
 	if _smoother:
 		_smoother.snap()
+	if is_inside_tree():
+		reset_physics_interpolation()   # Godot 4.4+: no native blend from the old spot
 
 
 func face(dir: Vector3, delta: float, turn_speed: float = 14.0) -> void:

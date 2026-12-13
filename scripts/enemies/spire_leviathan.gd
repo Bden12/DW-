@@ -460,6 +460,7 @@ func _breach_tell() -> void:
 func _come_out() -> void:
 	_angle = _well_angle_to(target.global_position)
 	_set_ground(_rim_point(_angle))
+	snap_visual()   # comes out of another well: a jump
 	_face_point(target.global_position)
 	_come_up()
 	_lift_goal = LIFT_UP
@@ -925,6 +926,7 @@ func _lunge() -> void:
 
 func _crash() -> void:
 	_set_ground(_lunge_to)
+	snap_visual()
 	Sfx.play("lev_crash", _lunge_to, 3.0)
 	_splash(_lunge_to, 1.0)
 	get_tree().call_group("camera_rig", "add_trauma", 0.5)

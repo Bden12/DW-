@@ -155,6 +155,7 @@ func rise_at(center: Vector3, index: int) -> void:
 	well_center = center
 	well_index = index
 	global_position = Vector3(center.x, 0.0, center.z)
+	snap_visual()   # a jump between wells, not a glide
 	collision_layer = 0   # not hittable until it has risen
 	_rise = 0.0
 
