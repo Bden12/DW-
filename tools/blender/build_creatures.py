@@ -107,6 +107,7 @@ def _fox_body(c, kx=1.0, ky=1.0, kz=1.0, kr=1.0, tf=1.0):
         for sd in (1.0, -1.0):   # soft fur masses that break the outline: haunch fluff and a mane between the shoulders
             b.add(blob((0.2 * sd, 0.0, 0.14), (0.07, 0.07, 0.11), (-15, 15 * sd, 0)), k=0.05)
         b.add(blob((0, 0.43, 0.08), (0.1, 0.07, 0.09), (-25, 0, 0)), k=0.05)
+        b.paint(blob((0, 0.27, 0.22), (0.075, 0.3, 0.07)), "dark")                  # dorsal stripe: readable from the game camera
         c.sculpt("Hips", "body", b, 0.0055 * kr, int(3700 * tf))
         c.balls("Hips", "core", [(P((0, 0.3, -0.2)), (0.045 * kr, 0.045 * kr, 0.03 * kr), "glow")], segs=12)
 
@@ -147,7 +148,11 @@ def _fox_head(c, k=1.0, ear_h=1.0, stern=0.0, tf=1.0):
         h.paint(blob((0.14, 0.275, -0.2), (0.085, 0.016, 0.05), (0, 0, 14)), "dark", sym=True)  # brows
         h.carve(limb((0, 0.0, -0.4), (0.07, 0.0, -0.36), 0.011), k=0.008, slot="dark", sym=True)
         h.carve(ball((0.135, 0.2, -0.215), 0.07), k=0.02, sym=True)                        # eye sockets
+        h.add(rbox((0, 0.325, -0.205), (0.07, 0.07, 0.02), 0.012, (-40, 0, 45)), "accent", k=0.01)   # forehead gem frame
         c.sculpt("Head", "head", h, 0.0049 * k, int(5000 * tf))
+        gm = Sculpt("glow")   # the forehead gem: a diamond of ember light in a dark frame, the form's focal mark
+        gm.add(rbox((0, 0.328, -0.238), (0.046, 0.046, 0.02), 0.008, (-40, 0, 45)))
+        c.sculpt("Head", "gem", gm, 0.0025 * k, 400)
     eyes = []   # fox eyes: wide almond ovals, an amber iris, a vertical slit pupil, a heavy upper lid
     for sd in (1.0, -1.0):
         ex, ey, ez = 0.135 * sd * k, 0.2 * k, -0.185 * k
@@ -200,7 +205,7 @@ def _fox_legs(c, kx=1.0, ky=1.0, kz=1.0, kr=1.0, tf=1.0):
                 x = (k - 1) * 0.048
                 g.add(ball((x, -0.465, -0.19), 0.036), k=0.02)                  # toe pads
                 g.add(tip((x, -0.468, -0.2), (x * 1.2, -0.49, -0.26), 0.016), "claw", k=0.004)
-            g.paint(limb((0, -0.34, 0.05), (0, -0.46, -0.04), 0.075), "dark")
+            g.paint(limb((0, -0.25, -0.03), (0, -0.46, -0.04), 0.085), "dark")                        # dark stockings to the knee
             g.paint(blob((0, -0.46, -0.1), (0.1, 0.05, 0.17)), "dark")
             g.carve(rbox((0, -0.6, 0), (0.3, 0.1, 0.4), 0.0), k=0.01)          # flat soles
             c.sculpt(f"Leg{i}", "leg", g, 0.0045 * kr, int(1400 * tf))
@@ -214,10 +219,13 @@ def _fox_tail(c, tongues, kx=1.0, ky=1.0, kz=1.0, kr=1.0, tf=1.0, plume_cell=0.0
         t0 = Sculpt("main")
         t0.add(limb((0, 0, -0.06), (0, 0.01, 0.4), 0.105, 0.09), k=0.05)
         t0.paint(limb((0, -0.07, -0.05), (0, -0.05, 0.4), 0.06), "belly")
+        t0.paint(blob((0, 0.01, 0.12), (0.2, 0.2, 0.035)), "dark")
+        t0.paint(blob((0, 0.01, 0.3), (0.2, 0.2, 0.035)), "dark")
         c.sculpt("Tail0", "tail", t0, 0.006 * kr, int(1100 * tf))
         t1 = Sculpt("main")
         t1.add(limb((0, 0, -0.03), (0, 0.1, 0.32), 0.09, 0.078), k=0.04)
         t1.paint(limb((0, -0.07, -0.03), (0, 0.03, 0.32), 0.06), "belly")
+        t1.paint(blob((0, 0.05, 0.14), (0.2, 0.2, 0.035)), "dark")
         c.sculpt("Tail1", "tail", t1, 0.006 * kr, int(1100 * tf))
         t2 = Sculpt("main")
         t2.add(blob((0, 0.1, 0.0), (0.11, 0.13, 0.11)))
