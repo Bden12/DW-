@@ -180,6 +180,7 @@ func tell_time() -> float:
 
 
 func _ready() -> void:
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF   # posed every rendered frame in _process: interpolating would smear it
 	add_to_group("emerging")
 	var r: float = RADIUS[style]
 	match style:

@@ -133,6 +133,7 @@ func end() -> void:
 
 
 func _ready() -> void:
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF   # posed every rendered frame in _process: interpolating would smear it
 	add_to_group(GROUP)
 	_area = _find_area()
 	if _area:

@@ -17,6 +17,7 @@ var _label: Label3D
 
 
 func _ready() -> void:
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF   # posed every rendered frame in _process: interpolating would smear it
 	_label = Interactable.label(self, "", Color(0.7, 0.92, 1.0), 3.0, 40)
 	_label.visible = false
 

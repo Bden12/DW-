@@ -88,6 +88,7 @@ static func show(who: Combatant, result: Dictionary, source: Node) -> void:
 
 static func _spawn(who: Combatant, kind: Kind, source: Node) -> Label3D:
 	var l := Label3D.new()
+	l.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF   # tweened every frame
 	l.modulate = COLOR[kind]
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	l.font_size = SIZE[kind]

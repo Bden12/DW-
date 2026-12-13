@@ -76,6 +76,10 @@ func start(parent: Node, at: Vector3, corpse: Node3D) -> void:
 	global_position = at
 
 
+func _init() -> void:
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF   # posed every rendered frame in _process: interpolating would smear it
+
+
 func _process(delta: float) -> void:
 	# The shared clock moves once a frame, however many effects are running.
 	var f := Engine.get_process_frames()

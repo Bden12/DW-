@@ -29,6 +29,7 @@ static func plant(p_field: FieldEffect, tough: bool = false) -> WarBanner:
 
 
 func _ready() -> void:
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF   # posed every rendered frame in _process: interpolating would smear it
 	add_to_group("breakables")
 	var wood := _mat(Color(0.3, 0.22, 0.14))
 	var gold := _mat(Color(1.0, 0.78, 0.3), 0.6)

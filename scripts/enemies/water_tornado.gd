@@ -23,6 +23,7 @@ var _gone := false
 
 
 func _ready() -> void:
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF   # posed every rendered frame in _process: interpolating would smear it
 	add_to_group("water_tornado")
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = Color(0.55, 0.85, 1.0, 0.38)

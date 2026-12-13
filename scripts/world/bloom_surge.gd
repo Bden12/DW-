@@ -23,6 +23,7 @@ var _label: Label3D
 
 
 func _ready() -> void:
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF   # posed every rendered frame in _process: interpolating would smear it
 	_ring = MeshInstance3D.new()
 	var cm := CylinderMesh.new()
 	cm.top_radius = RADIUS

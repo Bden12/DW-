@@ -62,6 +62,7 @@ var _sink := -1.0
 
 
 func _ready() -> void:
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF   # posed every rendered frame in _process: interpolating would smear it
 	_mi = MeshInstance3D.new()
 	_mi.mesh = _mesh
 	_mat = ShaderMaterial.new()
