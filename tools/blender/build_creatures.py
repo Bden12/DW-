@@ -122,90 +122,97 @@ def cindrel(c: Creature):
 
 
 def pyrefang(c: Creature):
-    """Lean upright fire-wolf (Slash line): long muzzle, flame mane, rock shoulder plates."""
+    """Lean upright fire salamander (Slash line): Cindrel's skull stretched, head fins swept into
+    blades, spine plates narrowed into a row of blades, the ember core and pale belly kept."""
     for i in range(2):   # legs: joint at the hip, ground at y = -0.86
         g = Sculpt("main")
-        g.add(limb((0, 0.02, 0.0), (0, -0.38, -0.03), 0.115, 0.08))               # thigh
-        g.add(limb((0, -0.38, -0.03), (0, -0.72, 0.08), 0.075, 0.055), k=0.04)    # shin
-        g.add(blob((0, -0.36, -0.08), (0.085, 0.08, 0.06)), "dark", k=0.015)       # knee guard
-        g.add(blob((0, -0.81, -0.05), (0.09, 0.05, 0.13)), k=0.04)                 # paw
+        g.add(blob((0, -0.1, 0.0), (0.13, 0.2, 0.14)))                             # haunch
+        g.add(limb((0, -0.08, 0.0), (0, -0.4, -0.03), 0.125, 0.09), k=0.06)       # thigh
+        g.add(limb((0, -0.4, -0.03), (0, -0.74, 0.07), 0.085, 0.065), k=0.05)      # shin
+        g.add(blob((0, -0.38, -0.08), (0.07, 0.06, 0.05)), "accent", k=0.015)     # knee plate
+        g.add(blob((0, -0.8, -0.06), (0.1, 0.055, 0.15)), k=0.04)                  # foot
+        g.add(ball((0, -0.78, 0.06), 0.065), k=0.04)                               # heel
         for k in range(3):
-            x = (k - 1) * 0.045
-            g.add(limb((x, -0.82, -0.1), (x * 1.2, -0.83, -0.18), 0.028, 0.024), k=0.015)
-            g.add(tip((x * 1.2, -0.83, -0.18), (x * 1.3, -0.85, -0.23), 0.018), "claw", k=0.005)
+            x = (k - 1) * 0.05
+            g.add(limb((x, -0.81, -0.14), (x * 1.2, -0.82, -0.21), 0.03, 0.025), k=0.015)
+            g.add(tip((x * 1.2, -0.82, -0.21), (x * 1.3, -0.84, -0.27), 0.02), "claw", k=0.005)
         g.carve(rbox((0, -0.96, 0), (0.3, 0.1, 0.4), 0.0), k=0.008)
         c.sculpt(f"Leg{i}", "leg", g, 0.006, 900)
 
     b = Sculpt("main")   # body (hips at 0.9)
-    b.add(blob((0, 0.0, 0.02), (0.2, 0.15, 0.16)))                                 # pelvis
-    b.add(limb((0, 0.05, 0.01), (0, 0.32, -0.05), 0.14, 0.15), k=0.08)            # waist
-    b.add(blob((0, 0.47, -0.07), (0.23, 0.27, 0.18), (-12, 0, 0)), k=0.1)          # chest
+    b.add(blob((0, 0.0, 0.02), (0.21, 0.16, 0.17)))                                # pelvis
+    b.add(limb((0, 0.05, 0.02), (0, 0.32, -0.04), 0.15, 0.15), k=0.08)            # waist
+    b.add(blob((0, 0.47, -0.07), (0.24, 0.28, 0.19), (-12, 0, 0)), k=0.1)          # chest
     b.add(limb((0.22, 0.66, -0.06), (-0.22, 0.66, -0.06), 0.095), k=0.08)          # shoulders
-    b.add(limb((0, 0.62, -0.08), (0, 0.88, -0.15), 0.09, 0.08), k=0.06)            # neck
-    b.paint(blob((0, 0.44, -0.2), (0.16, 0.25, 0.1)), "belly")
-    b.add(rbox((0, 0.07, -0.0), (0.205, 0.035, 0.17), 0.015), "dark", k=0.006)    # belt
-    b.add(rbox((0, 0.07, -0.17), (0.05, 0.045, 0.02), 0.01), "metal", k=0.004)    # buckle
-    for s in (1.0, -1.0):
-        b.add(blob((0.25 * s, 0.74, -0.06), (0.14, 0.075, 0.16), (0, 0, -22 * s)), "accent", k=0.02)
-        b.paint(limb((0.19 * s, 0.81, -0.21), (0.33 * s, 0.75, -0.2), 0.016), "glow")
+    b.add(limb((0, 0.62, -0.08), (0, 0.88, -0.15), 0.1, 0.09), k=0.06)             # neck
+    b.add(limb((0, 0.05, 0.1), (0, 0.0, 0.3), 0.15, 0.12), k=0.1)                  # tail root
+    b.paint(blob((0, 0.44, -0.2), (0.17, 0.27, 0.1)), "belly")
+    for i in range(4):   # soft scale bands across the belly, as Cindrel's
+        b.carve(blob((0, 0.12 + 0.11 * i, -0.2 - abs(i - 1.5) * 0.004), (0.17, 0.005, 0.07)), k=0.01)
+    for i in range(6):   # the spine plates, narrowed into swept blades
+        y = 0.78 - 0.11 * i
+        z = 0.1 + 0.012 * i if i < 4 else 0.1 + 0.012 * i - 0.0
+        s = 1.0 - i * 0.08
+        b.add(tip((0, y, z - 0.03), (0, y + 0.07 * s, z + 0.2 * s), 0.068 * s), "accent", k=0.012)
+    for s in (1.0, -1.0):   # rock pauldrons, shaped like the plates
+        b.add(blob((0.25 * s, 0.74, -0.06), (0.14, 0.07, 0.16), (0, 0, -22 * s)), "accent", k=0.02)
+        b.paint(limb((0.19 * s, 0.8, -0.21), (0.33 * s, 0.75, -0.2), 0.016), "glow")
     b.carve(ball((0, 0.48, -0.272), 0.04), k=0.01, slot="dark")
     c.sculpt("Hips", "body", b, 0.007, 2600)
     c.balls("Hips", "core", [((0, 0.48, -0.258), (0.045, 0.045, 0.03), "glow")], segs=12)
-    m = Sculpt("glow")   # flame mane
-    for i in range(5):
-        x = -0.16 + 0.08 * i
-        m.add(tip((x, 0.7, 0.08), (x * 1.5, 0.98 - abs(x) * 0.6, 0.3), 0.07), k=0.04)
-    c.sculpt("Hips", "mane", m, 0.008, 500)
 
     for i, s in enumerate((1.0, -1.0)):   # arms
         a = Sculpt("main")
-        a.add(ball((0, 0, 0), 0.08))
-        a.add(limb((0, 0, 0), (0, -0.36, 0.0), 0.072, 0.058), k=0.03)
-        a.add(limb((0, -0.36, 0.0), (0, -0.6, -0.1), 0.058, 0.05), k=0.025)
-        a.add(cyl((0, -0.53, -0.07), (0, -0.62, -0.11), 0.065, 0.012), "dark", k=0.005)   # wrist wrap
-        a.add(blob((0, -0.67, -0.11), (0.06, 0.055, 0.065)), k=0.03)
+        a.add(ball((0, 0, 0), 0.085))
+        a.add(limb((0, 0, 0), (0, -0.36, 0.0), 0.075, 0.06), k=0.03)
+        a.add(limb((0, -0.36, 0.0), (0, -0.6, -0.1), 0.06, 0.052), k=0.025)
+        a.add(tip((0.03 * s, -0.42, 0.04), (0.06 * s, -0.58, 0.24), 0.034), "accent", k=0.02)   # forearm blade
+        a.add(blob((0, -0.67, -0.11), (0.065, 0.058, 0.068)), k=0.03)
         for k in range(3):
-            x = (k - 1) * 0.035
-            a.add(limb((x, -0.69, -0.13), (x * 1.2, -0.75, -0.16), 0.02, 0.017), k=0.012)
-            a.add(tip((x * 1.2, -0.75, -0.16), (x * 1.3, -0.8, -0.19), 0.016), "claw", k=0.004)
+            x = (k - 1) * 0.036
+            a.add(limb((x, -0.69, -0.13), (x * 1.2, -0.76, -0.17), 0.021, 0.017), k=0.012)
+            a.add(tip((x * 1.2, -0.76, -0.17), (x * 1.3, -0.82, -0.21), 0.017), "claw", k=0.004)
         c.sculpt(f"Arm{i}", "arm", a, 0.005, 800)
 
-    h = Sculpt("main")   # head
-    h.add(blob((0, 0.08, 0), (0.19, 0.165, 0.2)))
-    h.add(limb((0, 0.05, -0.1), (0, 0.025, -0.47), 0.115, 0.06), k=0.07)         # muzzle
-    h.add(blob((0, 0.06, -0.52), (0.045, 0.034, 0.035)), "pupil", k=0.012)       # nose
-    h.add(blob((0, -0.05, -0.27), (0.095, 0.05, 0.17)), k=0.04)                   # lower jaw
-    h.paint(blob((0, -0.08, -0.25), (0.11, 0.06, 0.22)), "belly")
-    h.add(tip((0.15, -0.01, -0.1), (0.27, -0.07, 0.02), 0.05), k=0.04, sym=True)  # cheek ruff
-    h.add(tip((0.11, 0.2, 0.03), (0.17, 0.45, 0.12), 0.075), k=0.04, sym=True)    # ears
-    h.paint(blob((0.13, 0.3, -0.0), (0.035, 0.1, 0.03), (0, 0, -12)), "dark", sym=True)
-    h.add(blob((0.09, 0.19, -0.15), (0.075, 0.035, 0.06), (0, 0, -12)), k=0.03, sym=True)  # brows
-    h.carve(limb((0.03, -0.012, -0.49), (0.1, -0.0, -0.26), 0.009), k=0.006, slot="dark", sym=True)
-    h.add(tip((0.045, -0.02, -0.44), (0.05, -0.085, -0.45), 0.015), "claw", k=0.003, sym=True)   # fangs
-    h.carve(ball((0.11, 0.13, -0.16), 0.058), k=0.015, sym=True)
+    h = Sculpt("main")   # head: Cindrel's skull, longer and lower, blunt-snouted with cheeks
+    h.add(blob((0, 0.09, 0.0), (0.21, 0.18, 0.21)))                                # cranium
+    h.add(blob((0, 0.03, -0.24), (0.15, 0.1, 0.2)), k=0.1)                         # muzzle
+    h.add(ball((0.14, 0.0, -0.1), 0.095), k=0.07, sym=True)                        # cheeks
+    h.add(blob((0.1, 0.2, -0.15), (0.08, 0.03, 0.07), (0, 0, -12)), k=0.05, sym=True)   # brows
+    h.add(tip((0.13, 0.2, 0.05), (0.3, 0.3, 0.5), 0.085), "accent", k=0.05, sym=True)   # swept head blades
+    h.paint(blob((0, -0.06, -0.2), (0.14, 0.065, 0.22)), "belly")                  # chin
+    h.carve(ball((0.045, 0.07, -0.425), 0.017), k=0.01, slot="dark", sym=True)    # nostrils
+    h.carve(limb((0, -0.045, -0.4), (0.09, -0.04, -0.37), 0.012), k=0.009, slot="dark", sym=True)
+    h.carve(limb((0.09, -0.04, -0.37), (0.15, -0.01, -0.28), 0.012, 0.009), k=0.009, slot="dark", sym=True)
+    h.carve(ball((0.11, 0.15, -0.17), 0.066), k=0.018, sym=True)                   # eye sockets
     c.sculpt("Head", "head", h, 0.005, 3000)
-    c.eyes("Head", 0.055, (0.11, 0.13, -0.16), (0.3, 0.0, -1.0), lid=0.35, iris=0.7, segs=12)
-    jb = Sculpt("glow")   # flame blades along the jaw
-    jb.add(tip((0.12, -0.05, -0.1), (0.15, -0.1, -0.38), 0.03), sym=True)
-    c.sculpt("Head", "blades", jb, 0.006, 300)
+    c.eyes("Head", 0.062, (0.11, 0.15, -0.17), (0.2, 0.0, -1.0), lid=0.3, iris=0.72, segs=12)
+    fl = Sculpt("glow")   # a long swept crest of flame
+    fl.add(tip((0, 0.24, 0.0), (0, 0.4, 0.4), 0.08))
+    fl.add(tip((0.06, 0.22, 0.04), (0.12, 0.34, 0.32), 0.05), k=0.03, sym=True)
+    c.sculpt("Head", "crest", fl, 0.008, 400)
 
-    t0 = Sculpt("main")
-    t0.add(limb((0, 0, -0.04), (0, -0.12, 0.42), 0.085, 0.075))
-    c.sculpt("Tail0", "tail", t0, 0.007, 500)
+    t0 = Sculpt("main")   # tail: thick at the root like Cindrel's, tapering to a bigger flame
+    t0.add(limb((0, 0, -0.04), (0, -0.12, 0.42), 0.12, 0.095))
+    t0.add(tip((0, 0.08, 0.06), (0, 0.15, 0.2), 0.05), "accent", k=0.025)
+    t0.paint(blob((0, -0.1, 0.2), (0.1, 0.05, 0.3)), "belly")
+    c.sculpt("Tail0", "tail", t0, 0.007, 600)
     t1 = Sculpt("main")
-    t1.add(limb((0, 0, -0.03), (0, -0.04, 0.38), 0.075, 0.06))
-    c.sculpt("Tail1", "tail", t1, 0.007, 400)
+    t1.add(limb((0, 0, -0.03), (0, -0.04, 0.38), 0.095, 0.065))
+    t1.add(tip((0, 0.06, 0.1), (0, 0.1, 0.2), 0.035), "accent", k=0.02)
+    c.sculpt("Tail1", "tail", t1, 0.007, 450)
     f = Sculpt("glow")
-    f.add(tip((0, 0, 0.0), (0, 0.1, 0.52), 0.1))
-    f.add(tip((0.03, 0.02, 0.05), (0.1, 0.18, 0.4), 0.06), k=0.04, sym=True)
-    c.sculpt("Tail2", "flame", f, 0.008, 400)
+    f.add(tip((0, 0, 0.0), (0, 0.14, 0.56), 0.12))
+    f.add(tip((0.04, 0.02, 0.05), (0.12, 0.22, 0.42), 0.07), k=0.04, sym=True)
+    c.sculpt("Tail2", "flame", f, 0.008, 450)
     core = Sculpt("eye")
-    core.add(tip((0, 0.01, 0.04), (0, 0.08, 0.36), 0.055))
+    core.add(tip((0, 0.01, 0.04), (0, 0.1, 0.4), 0.065))
     c.sculpt("Tail2", "core", core, 0.008, 120)
 
 
 def magmaul(c: Creature):
-    """Hulking fire brute (Blunt line): boulder fists and shoulders, glowing cracks, sunken head."""
+    """Hulking fire salamander (Blunt line): Cindrel's skull, broad and heavy; the spine plates fused into
+    slabs, boulder shoulders and fists, glowing cracks, the ember core and flame tail kept."""
     for i in range(2):   # legs: ground at y = -0.56
         g = Sculpt("main")
         g.add(limb((0, 0.05, 0), (0, -0.36, 0), 0.22, 0.19))
@@ -224,26 +231,37 @@ def magmaul(c: Creature):
         b.add(blob((0.55 * s, 1.22, 0.08), (0.28, 0.23, 0.28), (0, 30 * s, 10 * s)), "accent", k=0.06)
         b.add(blob((0.3 * s, 1.36, 0.22), (0.17, 0.14, 0.17), (20, 0, 0)), "accent", k=0.05)
         b.add(blob((0.72 * s, 1.38, -0.06), (0.14, 0.12, 0.14)), "accent", k=0.04)
-    for i in range(3):      # rock plates down the back
-        b.add(blob((0, 1.3 - i * 0.22, 0.36 + i * 0.1), (0.14, 0.15, 0.09), (35, 0, 0)), "accent", k=0.04)
+    for i in range(5):      # the spine plates, fused into rock slabs
+        sc = 1.0 - i * 0.1
+        y = 1.34 - i * 0.2   # sit each slab on the back: the deeper of the two body blobs at this height
+        zs = max(0.46 * math.sqrt(max(0.0, 1 - ((y - 0.92) / 0.43) ** 2)),
+                 0.4 * math.sqrt(max(0.0, 1 - ((y - 0.4) / 0.45) ** 2)))
+        b.add(blob((0, y, zs + 0.02), (0.17 * sc, 0.13 * sc, 0.12 * sc), (35, 0, 0)), "accent", k=0.04)
     # Glowing cracks over the chest and back.
     for a, z in (((0.18, 1.18, -0.42), (0.3, 0.82, -0.5)), ((-0.2, 1.1, -0.43), (-0.33, 0.76, -0.47)),
                  ((0.08, 0.42, -0.43), (0.17, 0.18, -0.38)), ((0.05, 1.15, 0.48), (0.18, 0.75, 0.5))):
         b.paint(limb(a, z, 0.03, 0.015), "glow")
-    b.carve(ball((0, 0.84, -0.52), 0.09), k=0.015, slot="dark")
+    b.carve(ball((0, 0.5, -0.4), 0.09), k=0.015, slot="dark")
     c.sculpt("Hips", "body", b, 0.012, 3200)
-    c.balls("Hips", "core", [((0, 0.84, -0.49), (0.11, 0.11, 0.07), "glow")], segs=14)
+    c.balls("Hips", "core", [((0, 0.5, -0.375), (0.105, 0.105, 0.065), "glow")], segs=14)
 
-    h = Sculpt("main")   # head, sunk between the shoulders
-    h.add(blob((0, 0.06, -0.04), (0.26, 0.22, 0.25)))
-    h.add(blob((0, -0.12, -0.14), (0.25, 0.1, 0.17)), k=0.06)                      # jaw
-    h.add(blob((0.12, 0.185, -0.25), (0.13, 0.05, 0.08), (0, 0, 20)), "accent", k=0.03, sym=True)   # brow
-    h.add(blob((0, 0.04, -0.31), (0.06, 0.045, 0.045)), k=0.03)                      # nose
-    h.add(tip((0.16, -0.1, -0.28), (0.18, 0.05, -0.34), 0.04), "claw", k=0.01, sym=True)   # tusks
-    h.carve(limb((0.0, -0.06, -0.31), (0.17, -0.04, -0.24), 0.014), k=0.008, slot="dark", sym=True)
-    h.carve(ball((0.12, 0.1, -0.25), 0.06), k=0.015, sym=True)
-    c.sculpt("Head", "head", h, 0.007, 2200)
-    c.eyes("Head", 0.055, (0.12, 0.1, -0.25), (0.2, 0.0, -1.0), lid=0.3, lid_slot="main", iris=0.7, segs=12)
+    h = Sculpt("main")   # head: Cindrel's skull, widest of the line, low between the shoulders
+    h.add(blob((0, 0.06, -0.04), (0.29, 0.22, 0.26)))                              # cranium
+    h.add(blob((0, -0.03, -0.27), (0.2, 0.12, 0.2)), k=0.1)                        # blunt muzzle
+    h.add(ball((0.21, -0.03, -0.13), 0.12), k=0.08, sym=True)                      # cheeks
+    h.add(blob((0.13, 0.185, -0.22), (0.13, 0.05, 0.09), (0, 0, 20)), "accent", k=0.03, sym=True)   # brow
+    h.add(tip((0.2, 0.16, 0.0), (0.42, 0.3, 0.14), 0.11), "accent", k=0.05, sym=True)   # head fins grown thick
+    h.paint(blob((0, -0.13, -0.22), (0.2, 0.07, 0.2)), "belly")                    # chin
+    h.carve(ball((0.06, 0.0, -0.46), 0.022), k=0.012, slot="dark", sym=True)       # nostrils
+    h.carve(limb((0.0, -0.1, -0.45), (0.12, -0.09, -0.42), 0.016), k=0.01, slot="dark", sym=True)
+    h.carve(limb((0.12, -0.09, -0.42), (0.21, -0.05, -0.3), 0.016, 0.012), k=0.01, slot="dark", sym=True)
+    h.carve(ball((0.13, 0.1, -0.24), 0.065), k=0.015, sym=True)                    # eye sockets
+    c.sculpt("Head", "head", h, 0.007, 2400)
+    c.eyes("Head", 0.058, (0.13, 0.1, -0.24), (0.2, 0.0, -1.0), lid=0.3, lid_slot="main", iris=0.7, segs=12)
+    fl = Sculpt("glow")   # a short crest of flame between the fins
+    fl.add(tip((0, 0.24, -0.02), (0, 0.46, 0.14), 0.09))
+    fl.add(tip((0.07, 0.22, 0.0), (0.14, 0.4, 0.16), 0.055), k=0.03, sym=True)
+    c.sculpt("Head", "crest", fl, 0.008, 300)
 
     for i, s in enumerate((1.0, -1.0)):   # arms to the knees, boulder fists
         a = Sculpt("main")
@@ -253,12 +271,22 @@ def magmaul(c: Creature):
         a.add(blob((0, -1.0, -0.08), (0.29, 0.25, 0.3), (10, 20 * s, 0)), "accent", k=0.05)
         for k in range(4):
             a.add(ball(((k - 1.5) * 0.13, -0.98, -0.33), 0.09), "accent", k=0.03)
+        for k in range(3):
+            x = (k - 1) * 0.17
+            a.add(tip((x, -0.98, -0.38), (x * 1.1, -0.95, -0.58), 0.06), "claw", k=0.01)
         a.paint(limb((-0.2, -0.9, -0.36), (0.2, -0.9, -0.36), 0.03), "glow")
         c.sculpt(f"Arm{i}", "arm", a, 0.01, 1300)
 
-    t = Sculpt("accent")
-    t.add(tip((0, 0, 0), (0, -0.15, 0.5), 0.17))
-    c.sculpt("Tail0", "tail", t, 0.01, 400)
+    t = Sculpt("main")   # a thick stub, rock-plated, ending in the line's flame
+    t.add(limb((0, 0, -0.05), (0, -0.12, 0.5), 0.2, 0.13))
+    t.add(blob((0, 0.15, 0.1), (0.12, 0.1, 0.12), (35, 0, 0)), "accent", k=0.04)
+    t.add(blob((0, 0.12, 0.34), (0.09, 0.08, 0.1), (35, 0, 0)), "accent", k=0.04)
+    t.paint(blob((0, -0.15, 0.25), (0.14, 0.07, 0.3)), "belly")
+    c.sculpt("Tail0", "tail", t, 0.01, 700)
+    f = Sculpt("glow")
+    f.add(tip((0, -0.1, 0.45), (0, 0.15, 0.9), 0.14))
+    f.add(tip((0.05, -0.1, 0.46), (0.14, 0.08, 0.8), 0.08), k=0.05, sym=True)
+    c.sculpt("Tail0", "flame", f, 0.01, 400)
 
 
 def _side(c, joint):

@@ -71,6 +71,11 @@ Check in camp: `tools/sh/render.sh screenshot_camp <hub|plaza|street>`.
 - Register new builders in `BUILDERS`; `main(ids)` writes the files.
 
 ## Lessons (each cost a rebuild cycle)
+- **Evolution lines** (step 65): reshape the base form's features per branch (same skull, belly, core, tail
+  tip) instead of drawing a new animal; the feature table is in art README §3 and the research in
+  `docs/art/research-player-forms.md`. `peek.py` writes `<name>_peek.png` next to its input: send its output
+  to the scratchpad (`--out`) so the untracked-files hook is not tripped. Edge-loop/pole advice from skinned
+  mesh tutorials does not apply here (rigid parts per joint); check for gaps in one filmstrip instead.
 - **Faceted crystals** (step 44's crown): call `c._cones(joint, what, [("add", tip(a, b, r), "glow", 0), ...], segs=6)`
   directly; a `tip` in a sculpt comes out as a smooth rounded cone. A part you hide in game
   (a breakable crown) needs its own mesh name to find it (`Hips__crown`).

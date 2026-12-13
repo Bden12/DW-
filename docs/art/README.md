@@ -71,7 +71,7 @@ Rules that follow from this:
 |---|---|---|---|---|
 | Cindrel | player rookie | 1.6 | 0.5 | upright, big head |
 | Pyrefang | player, Slash evolution | 1.9 | 0.5 | tall, narrow, leaning forward |
-| Magmaul | player, Blunt evolution | 2.2 | 0.75 | wide, top-heavy, arms to the knees |
+| Magmaul | player, Blunt evolution | 2.2 | 0.85 | wide, top-heavy, arms to the knees |
 | Gristlehop | skirmisher | 1.65 (ears) | 0.45 | crouched spring |
 | Mirebulb | caster | 1.7 | 0.5 | ball on roots, bud on top |
 | Rustcarapace | brute | 1.6 (horn) | 0.7 | low and wide |
@@ -87,6 +87,26 @@ Rules that follow from this:
 | Spire Leviathan | boss | head about 3.4 long, 1.5 wide (crown 1.6 over the skull); body a tube 1.15 → 0.74 m thick from its well to the head | hit size 1.6 | head (step 44: eel-dragon skull, jaw, crown, gill fans, barbels) plus `SerpentBody`: a tube rebuilt each frame from the well to the head, six sail fins |
 
 Variants scale the whole creature by `Tuning.VARIANT_SIZE`, so models must hold up at roughly 1.4× size.
+
+### Player evolution lines (step 65)
+A form is the **same animal grown**, not a new animal. Rules from research (sources in the step 65 commit message and `docs/art/research-player-forms.md`) and what the pipeline needs:
+- **One reason per change** (Masuda, Game Freak: ask "why does that happen?" and avoid adding parts for their own sake): each feature of the base form is *reshaped* by the branch, so the player can say what it became.
+- **Same skull, same belly, same core, same tail tip** on every form. The cheapest thread of resemblance is the head shape, the pale belly with the ember core, and the flame at the end of the tail.
+- **A different silhouette from above at each stage** (the game camera is what counts): a pear with a tail, a narrow blade-crested line, a wide trapezoid of slabs.
+- Rigs, hips heights, heights and radii do not move when a form is redrawn; joints are rigid parts, so "deformation" means no gaps at the shoulders, hips and tail (check one walk/strike filmstrip).
+- Colour: one main colour, a pale belly, dark rock accents; red stays off the body.
+
+Cindrel line, feature by form:
+
+| Feature | Cindrel (1.6 m) | Pyrefang (1.9 m, Slash) | Magmaul (2.2 m, Blunt) |
+|---|---|---|---|
+| Skull | round, short blunt muzzle, cheeks | same skull, narrower, muzzle longer | same skull, widest, jaw heavy, brow ridge |
+| Head fins | small dark pair | swept back along the neck into blades | short and thick, grown into horn slabs |
+| Crest flame | small, three tongues | long swept ribbon | short, between the fins |
+| Spine plates | four small dark | six narrow swept blades | five fused rock slabs plus boulder shoulders |
+| Chest | pale belly, ember core | same, core smaller | same, core bigger, glowing cracks |
+| Hands | three claws | three long claws, forearm blade | boulder fists with three claws |
+| Tail | thick root, flame tip | long, thinner, bigger flame | thick rock-plated stub, flame tip |
 
 ### Model detail pass (step 24)
 All ten stand-ins in `ModelLibrary` were reworked so they read as characters rather than stacks of primitives, without changing their rigs (the pivots `CreatureModel` animates, their heights and gaits are unchanged):
