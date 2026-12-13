@@ -325,6 +325,9 @@ func flash(on: bool) -> void:
 			_base_colors.append(_mats[i].albedo_color)
 	for i in _mats.size():
 		_mats[i].albedo_color = Color.WHITE if on else _base_colors[i]
+	for mi in find_children("*", "MeshInstance3D", true, false):   # painted coats take the overlay
+		if (mi as MeshInstance3D).has_meta(&"coat"):
+			(mi as MeshInstance3D).material_overlay = _flash_overlay() if on else null
 
 
 static var _overlay: StandardMaterial3D

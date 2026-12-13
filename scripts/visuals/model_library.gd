@@ -181,6 +181,8 @@ func _skin(mi: MeshInstance3D) -> void:
 		var mat: Variant = get(slot) if slot in SLOTS else null
 		if mat:
 			mi.set_surface_override_material(s, mat)
+		elif src is StandardMaterial3D:
+			mi.set_meta(&"coat", true)   # a painted coat (Cindrel's fox fur) stays as authored; flashes use an overlay
 
 
 const SLOTS := ["main", "belly", "dark", "accent", "glow", "eye", "sclera", "pupil", "glint", "claw", "metal"]
@@ -419,7 +421,7 @@ func _r_cindrel() -> void:
 		part(p, "ball", Vector3(0.17, 0.15, 0.17), Vector3(0.03 * s, -0.4, -0.05), main)
 		for k in 3:
 			part(p, "tip", Vector3(0.035, 0.08, 0.035), Vector3(0.03 * s + (k - 1) * 0.045, -0.46, -0.1), claw, Vector3(200, 0, 0))
-		hand(p, Vector3(0.03 * s, -0.42, -0.08), s))
+		hand(p, Vector3(-0.10 * s, -0.33, -0.03), s))   # the fox's paw (art/creatures/cindrel.glb)
 	limbs(model, Vector3(0.19, 0.5, 0.02), "legs", func(p: Node3D, _s: float):
 		part(p, "pill", Vector3(0.25, 0.44, 0.27), Vector3(0, -0.2, 0), main)
 		foot(p, Vector3(0.26, 0.12, 0.34), Vector3(0, -0.45, -0.07), main, 3))

@@ -1968,7 +1968,8 @@ BUILDERS = {
     "keeper_shard": _keeper_builder("keeper_shard"),
     "scout": scout,
     "traveler": traveler,
-    "cindrel": cindrel,
+    # "cindrel" is not built here any more: her look is the fox character, converted by
+    # tools/blender/fox_to_cindrel.py (the salamander builder above is kept for reference).
     "pyrefang": pyrefang,
     "magmaul": magmaul,
     "gristlehop": gristlehop,
