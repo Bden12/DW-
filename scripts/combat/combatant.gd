@@ -390,8 +390,8 @@ func forward() -> Vector3:
 	return -global_transform.basis.z
 
 
-## Where the body is drawn this frame: the smoothed position on Godot 4.3, the engine's own
-## interpolated one on 4.4+. The camera follows this.
+## Where the body is drawn this frame (the hand-smoothed position, see VisualSmoother). The camera
+## follows this.
 func visual_position() -> Vector3:
 	if _smoother and _smoother.active:
 		return _smoother.visual_position()

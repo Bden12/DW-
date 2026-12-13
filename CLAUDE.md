@@ -28,7 +28,8 @@ Each rule below is one line; the how-to and the detail live in the skill or GDD 
   `EnemyMoves`; specials are telegraphed; travel uses `Enemy._begin_travel`, never a teleport;
   blows take an attack slot.
 - **Player feel** (GDD 03 Player feel; `MoveFeel`, `Tuning` "Player feel"): no dodge or stamina; models are
-  smoothed by hand between physics steps on 4.3 only (`VisualSmoother`, off on 4.4+); call `snap_visual()` after
+  smoothed by hand between physics steps on every version (`VisualSmoother`; the model opts out of native
+  interpolation, so turning it off makes the character judder/blur); call `snap_visual()` after
   any teleport; smoothing is `MoveFeel.smooth(k, delta)`, never `lerp(.., k * delta)`.
 - **Hitboxes** (GDD 03): hits land where the model is; `tools/hitbox_audit.gd` must print 0 flagged
   after any model or size change. Shots stop at walls; invisible walls over water/chasms carry

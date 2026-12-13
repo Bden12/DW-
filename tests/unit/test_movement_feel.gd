@@ -93,22 +93,20 @@ func test_hang_and_fall_gravity() -> void:
 	near(MoveFeel.gravity(20.0, 5.0, true), 20.0, 0.0001, "normal on the way up")
 
 
-func test_hand_smoothing_switches_off_on_4_4() -> void:
-	check(MoveFeel.needs_hand_smoothing({"major": 4, "minor": 3}), "on for 4.3")
-	check(not MoveFeel.needs_hand_smoothing({"major": 4, "minor": 4}), "off for 4.4")
-	check(not MoveFeel.needs_hand_smoothing({"major": 4, "minor": 6}), "off for 4.6")
-
-
-func test_project_runs_native_3d_interpolation_on_4_4() -> void:
+func test_model_is_hand_smoothed_on_4_4() -> void:
 	var v := Engine.get_version_info()
 	check(int(v.major) == 4 and int(v.minor) >= 4, "the project runs on Godot 4.4 or later")
 	check(bool(ProjectSettings.get_setting("physics/common/physics_interpolation")), "native interpolation is on")
-	check(not MoveFeel.needs_hand_smoothing(), "so the hand smoother is not needed")
 	var p := PlayerController.new()
 	TestCase.tree.root.add_child(p)
 	p.build_body(Color.WHITE, 0.4, 1.6)
-	check(p._smoother != null and not p._smoother.active, "the player's hand smoother is inactive")
-	check(not p._smoother.is_processing() and not p._smoother.is_physics_processing(), "and does no work")
+	# The model opts out of native interpolation, so without the hand smoother it would be drawn at
+	# the stepped physics position and judder against the smoothly following camera.
+	check(p._smoother != null and p._smoother.active, "the player's hand smoother is active")
+	check(p._smoother.is_processing() and p._smoother.is_physics_processing(), "and runs every frame")
+	p._smoother.snap()
+	check(p.body_mesh.physics_interpolation_mode == Node.PHYSICS_INTERPOLATION_MODE_OFF,
+		"the drawn mesh is taken off native interpolation (no double smoothing)")
 	p.global_position = Vector3(3, 0, 4)
 	p.snap_visual()
 	check(p.visual_position().distance_to(Vector3(3, 0, 4)) < 0.01, "a snap draws the body at the new spot")

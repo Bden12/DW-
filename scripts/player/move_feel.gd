@@ -8,10 +8,6 @@ static func smooth(k: float, delta: float) -> float:
 	return 1.0 - exp(-k * delta)
 
 
-## Hand smoothing is only needed where the engine has no 3D physics interpolation (before 4.4).
-static func needs_hand_smoothing(version: Dictionary = Engine.get_version_info()) -> bool:
-	return int(version.major) < 4 or (int(version.major) == 4 and int(version.minor) < 4)
-
 
 ## The next walking velocity (flat plane): `want` is the speed and direction the stick asks for.
 static func step_velocity(cur: Vector3, want: Vector3, delta: float) -> Vector3:

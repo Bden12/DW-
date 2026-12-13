@@ -1,9 +1,12 @@
 class_name VisualSmoother
 extends Node
-## Smooths a Combatant's drawn model between 60 Hz physics steps (step 66). Godot 4.3 interpolates
-## only 2D physics, so on a 144 Hz screen the body would move in 60 Hz steps. This keeps the last
-## two physics poses and draws the model between them by Engine.get_physics_interpolation_fraction().
-## It switches itself off on Godot 4.4+, which interpolates 3D natively.
+## Smooths a Combatant's drawn model between 60 Hz physics steps (step 66). It keeps the last two
+## physics poses and draws the model between them by Engine.get_physics_interpolation_fraction().
+## Needed on every Godot version: CreatureModel opts out of native interpolation (its parts are posed
+## every rendered frame), and on 4.4+ a non-interpolated 3D node is drawn at its raw global transform,
+## i.e. at the body's stepped physics position. Without this the character judders in 60 Hz steps
+## against the smoothly following camera, which reads as blur around it. body_mesh is taken off
+## native interpolation too, so its drawn pose is exactly the body plus this offset.
 
 var body: Combatant
 var _prev := Vector3.ZERO
@@ -13,7 +16,7 @@ var _cur_yaw := 0.0
 var _applied_pos := Vector3.ZERO   # the offset currently added to body_mesh
 var _applied_yaw := 0.0
 var _mesh_ref: MeshInstance3D
-var active := MoveFeel.needs_hand_smoothing()
+var active := true
 
 
 func _init() -> void:
@@ -75,6 +78,7 @@ func _set_offset(pos: Vector3, yaw: float) -> void:
 		return
 	if body.body_mesh != _mesh_ref:   # the body was rebuilt: the old offset went with the old mesh
 		_mesh_ref = body.body_mesh
+		_mesh_ref.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 		_applied_pos = Vector3.ZERO
 		_applied_yaw = 0.0
 	body.body_mesh.position += pos - _applied_pos
