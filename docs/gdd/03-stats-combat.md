@@ -68,6 +68,18 @@ As in the original, a **block button** throws up a big shield around you.
 - **Telegraphs:** enemy and boss special attacks show a ground decal (circle, cone, line, ring) before they land. Telegraphed attacks **cannot be auto-blocked**. You have to move. Overlapping telegraphs show one fill (no stacking into a solid patch), each keeps its own rim, and the rim flashes brighter for the last 0.25 s ([21](21-polish.md) R2).
 - **Status effects** (step 33, [17 A](17-phase-2.md#a-status-and-field-foundation)): Burn and Poison (DoT), Chill (−30% move, 3 stacks → Numb), Numb (−30% attack speed), Shock (3 stacks → a 0.5 s jolt), Weaken (−20% dealt), Exposed (+20% taken), Bind (rooted), Blind (planned). Enemies can be Rallied, Fortified or Hastened. All numbers live in `Tuning.STATUSES`.
 
+## Player feel (step 66)
+Polish only: **no dodge, no dash, no stamina** (positioning stays the skill). Every number is in `Tuning` under "Player feel".
+- **Smooth at any refresh rate.** Godot 4.3 interpolates only 2D physics, so each Combatant's drawn model is smoothed by hand (`VisualSmoother`): it keeps the last two 60 Hz physics poses and draws between them by `Engine.get_physics_interpolation_fraction()`. The camera follows the smoothed position (`Combatant.visual_position()`). Teleports call `snap_visual()`; a move over `VISUAL_SNAP_DIST` in one step snaps by itself. It switches itself off on Godot 4.4+ (`MoveFeel.needs_hand_smoothing`), which interpolates 3D natively. Camera and animation smoothing use `1 - exp(-k * delta)` (`MoveFeel.smooth`), so 30, 60, 144 and 240 Hz feel the same.
+- **Walking** speeds up at `MOVE_ACCEL` (55 m/s²), stops at `MOVE_DECEL` (70) and turns hard (an input more than `TURN_ANGLE_DEG` = 120° off your motion) at `TURN_ACCEL` (110): about 0.11 s to full speed and a stop within about 0.4 m. The swing slow-down easing and shoves are kept.
+- **Facing** turns at `FACE_TURN_SPEED` (20) while walking and snaps on a reversal past `FACE_REVERSE_SNAP_DEG` (150°). An attack snaps to the stick or WASD direction on press (the mouse already did).
+- **Input buffer.** An attack pressed in the last `ATTACK_BUFFER` (0.18 s) of a swing, cast lock or jolt fires on the first legal frame (combo finishers included); a jump pressed `JUMP_BUFFER` (0.12 s) before landing still jumps. Coyote time and the air bonus are unchanged.
+- **Jump arc.** Letting go early multiplies upward speed by `JUMP_CUT` (0.5); gravity is `APEX_GRAVITY_MULT` (0.55) while |vy| < `APEX_SPEED` (1.5) and `FALL_GRAVITY_MULT` (1.6) when falling.
+- **Landing.** A fall faster than `LAND_MIN_SPEED` puffs dust (`GroundFx.dust`) and plays the surface's soft step; faster than `LAND_DIP_SPEED` also dips the camera (`CameraRig.dip`, scaled by the Screen shake option, so Off = none).
+- **Camera.** Follow rate `CAMERA_FOLLOW` (9) and an eased look-ahead of `CAMERA_LOOKAHEAD` (1.2 m) in the move direction; framing, shake and push-in are unchanged.
+- **Pad.** `MoveFeel.stick`: a radial deadzone (`PAD_DEADZONE`) then a response curve (`PAD_CURVE`), applied in `PlayerInput.move_vector`.
+- Tests: `tests/unit/test_movement_feel.gd`.
+
 ## Charge attacks
 Hold attack for **0.6 s** and release to charge-attack: ×2.2 damage. Melee charge attacks get extra reach and a wider arc; with a gun, the charged shot pierces. You move at 60% speed while charging. Some relics trigger on charge attacks (Wind Seam, Quake Brand).
 
