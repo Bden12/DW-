@@ -65,7 +65,7 @@ python3 tools/sh/bench_compare.py /tmp/v_base.json /tmp/v_nossao.json
 4. A bigger scene that's worth its cost can raise a budget. Say so, update the budget and the baseline in `docs/perf/README.md`, and give the reason.
 
 ## 5. Real hardware (the user's machine)
-Give the user this command (nothing to install beyond Godot 4.3):
+Give the user this command (nothing to install beyond Godot 4.4):
 ```
 godot --path . --script res://tools/benchmark.gd -- all out=/full/path/bench.json
 ```

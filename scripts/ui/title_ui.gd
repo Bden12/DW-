@@ -33,7 +33,7 @@ const LOGO_ATTRACT := Vector2(395, 46)
 const LOGO_ATTRACT_SCALE := 0.9
 const LOGO_MENU := Vector2(84, 52)
 const LOGO_MENU_SCALE := 0.56
-const CREDITS := "An original creature action RPG.\n\nWorld, creatures, combat, models, animation, every sound effect and the title theme are made in code: Godot 4.3, Blender scripts, and synthesis (no samples).\n\nThanks for playing."
+const CREDITS := "An original creature action RPG.\n\nWorld, creatures, combat, models, animation, every sound effect and the title theme are made in code: Godot 4.4, Blender scripts, and synthesis (no samples).\n\nThanks for playing."
 
 enum State { ATTRACT, MENU, LEAVING }
 

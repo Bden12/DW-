@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# One-time setup of a fresh Linux container (idempotent): Godot 4.3, the software Vulkan driver
+# One-time setup of a fresh Linux container (idempotent): Godot 4.4.1, the software Vulkan driver
 # and xvfb for real-renderer screenshots, and a Python venv with bpy (Blender as a module),
 # scikit-image and Pillow for the creature models. Usage: tools/sh/setup.sh [--no-blender]
 set -euo pipefail
@@ -8,10 +8,10 @@ cd "$(dirname "$0")/../.."
 mkdir -p "$SHARDFALL_TOOLS"
 
 if [ ! -x "$SHARDFALL_TOOLS/godot" ]; then
-  echo "== Godot 4.3"
+  echo "== Godot 4.4.1"
   curl -sSL -o "$SHARDFALL_TOOLS/godot.zip" \
-    https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip
-  (cd "$SHARDFALL_TOOLS" && unzip -oq godot.zip && mv -f Godot_v4.3-stable_linux.x86_64 godot && rm godot.zip)
+    https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip
+  (cd "$SHARDFALL_TOOLS" && unzip -oq godot.zip && mv -f Godot_v4.4.1-stable_linux.x86_64 godot && rm godot.zip)
 fi
 "$SHARDFALL_TOOLS/godot" --version
 
