@@ -6,7 +6,7 @@ description: Get a fresh container ready to work on ShardFall - Godot 4.4.1, the
 # Setup
 
 1. Run `tools/sh/setup.sh` from the repo root (about 45 s on a fresh container; idempotent, safe to re-run).
-   - Godot 4.4.1 from the official GitHub release zip → `~/.local/shardfall/godot`
+   - Godot 4.4.1 from the official GitHub release zip → `~/.local/shardfall/godot`. A binary already there that reports another version (containers may ship 4.3) is replaced; the pin is `GODOT_PIN` in setup.sh.
    - `mesa-vulkan-drivers libvulkan1 xvfb` via apt (it retries after `apt-get update`)
    - a venv at `~/.local/shardfall/bvenv` with `bpy scikit-image pillow`. bpy 5.x needs **Python 3.13**; the container's `python3` is 3.13. If it isn't, find a 3.13 (`uv python install 3.13`).
    - a first headless import, so `.godot/` exists.

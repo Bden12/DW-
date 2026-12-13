@@ -7,11 +7,17 @@ cd "$(dirname "$0")/../.."
 . tools/sh/env.sh
 mkdir -p "$SHARDFALL_TOOLS"
 
-if [ ! -x "$SHARDFALL_TOOLS/godot" ]; then
-  echo "== Godot 4.4.1"
-  curl -sSL -o "$SHARDFALL_TOOLS/godot.zip" \
-    https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip
-  (cd "$SHARDFALL_TOOLS" && unzip -oq godot.zip && mv -f Godot_v4.4.1-stable_linux.x86_64 godot && rm godot.zip)
+# Reinstall when the binary is missing or is another version (containers may ship an older Godot
+# at this path, e.g. 4.3), so the pin holds without deleting anything by hand first.
+GODOT_PIN=4.4.1
+have=$("$SHARDFALL_TOOLS/godot" --version 2>/dev/null || true)
+if [ "${have#"$GODOT_PIN".}" = "$have" ]; then
+  echo "== Godot $GODOT_PIN (found: ${have:-none})"
+  rm -f "$SHARDFALL_TOOLS/godot" "$SHARDFALL_TOOLS/godot.zip"
+  curl -fsSL --retry 3 -o "$SHARDFALL_TOOLS/godot.zip" \
+    "https://github.com/godotengine/godot/releases/download/$GODOT_PIN-stable/Godot_v$GODOT_PIN-stable_linux.x86_64.zip"
+  (cd "$SHARDFALL_TOOLS" && unzip -oq godot.zip && mv -f "Godot_v$GODOT_PIN-stable_linux.x86_64" godot \
+    && chmod +x godot && rm godot.zip)
 fi
 "$SHARDFALL_TOOLS/godot" --version
 
