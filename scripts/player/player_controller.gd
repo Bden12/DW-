@@ -477,6 +477,8 @@ func swing() -> void:
 	var any_hit := _melee_hits(mult, weapon.reach, weapon.arc_degrees)
 	_hit_pitch = 1.0
 	_prime_melee(mult)
+	if finisher:
+		_finisher_effect(mult)
 	if finisher and _relic_is(RelicDef.Effect.ECHO_FINISHER):
 		_echo(mult * relic.power)
 	if any_hit:
@@ -591,6 +593,48 @@ func _prime_melee(mult: float) -> void:
 				var enemy := e as Combatant
 				if enemy and not enemy.is_dead() and _in_arc(enemy, r, Tuning.PRIME_PALM_ARC):
 					weapon_strike(enemy, mult * Tuning.PRIME_QUAKE_POWER[big], false)
+
+
+## Every family's last combo hit carries an effect of its weapon type: Blunt and Crush heave the
+## ground (a quake that hurts everything round the landing spot), Slash throws a crescent wave,
+## Pierce runs a spike down the line, Force a pressure cone.
+func _finisher_effect(mult: float) -> void:
+	match weapon.type:
+		Enums.WeaponType.BLUNT, Enums.WeaponType.CRUSH:
+			var at := impact_point(weapon.reach)
+			var r: float = Tuning.FINISH_QUAKE_RADIUS
+			_shake(0.45)
+			Sfx.play("whoosh_heavy", at + Vector3(0, 0.3, 0), -8.0, 0.6, true)
+			await get_tree().create_timer(Tuning.FINISH_QUAKE_DELAY).timeout
+			if is_dead() or not is_inside_tree():
+				return
+			_show_ring_at(at, r * 0.55, Color(1.0, 0.85, 0.5))
+			_show_ring_at(at, r, Color(1.0, 0.65, 0.25))
+			_shake(0.3)
+			for e in get_tree().get_nodes_in_group("enemies"):
+				var enemy := e as Combatant
+				if enemy == null or enemy.is_dead():
+					continue
+				var to := enemy.global_position - at
+				to.y = 0.0
+				if to.length() <= r + enemy.hit_radius():
+					weapon_strike(enemy, mult * Tuning.FINISH_QUAKE_POWER, false)
+		Enums.WeaponType.SLASH:
+			var dir := forward()
+			Projectile.fire(get_parent(), global_position + Vector3(0, 0.9, 0) + dir * 0.6, dir, 18.0, 7.0,
+				func(t: Combatant): weapon_strike(t, mult * Tuning.FINISH_WAVE_POWER, false),
+				Color(1.0, 0.85, 0.5), true, 0.45)
+		Enums.WeaponType.PIERCE:
+			var dir := forward()
+			Projectile.fire(get_parent(), global_position + Vector3(0, 0.9, 0) + dir * 0.6, dir, 24.0,
+				Tuning.FINISH_SPIKE_RANGE, func(t: Combatant): weapon_strike(t, mult * Tuning.FINISH_SPIKE_POWER, false),
+				Color(0.75, 0.95, 1.0), true, 0.2)
+		Enums.WeaponType.FORCE:
+			_show_arc(Tuning.FINISH_PALM_RANGE, Color(0.8, 0.9, 1.0), 0.5)
+			for e in get_tree().get_nodes_in_group("enemies"):
+				var enemy := e as Combatant
+				if enemy and not enemy.is_dead() and _in_arc(enemy, Tuning.FINISH_PALM_RANGE, Tuning.PRIME_PALM_ARC * 1.5):
+					weapon_strike(enemy, mult * Tuning.FINISH_PALM_POWER, false)
 
 
 ## Crush Prime: the ground where the head landed heaves a moment later.

@@ -126,6 +126,15 @@ const PRIME_AFTERSHOCK_DELAY := 0.25
 const PRIME_BLAST_GROWTH := 1.6               # Blast: the 4th round bursts 60% wider
 const PRIME_PALM_RANGE := [5.0, 7.5]          # Force palm: a cone thrown ahead
 const PRIME_PALM_ARC := 70.0
+# Combo finishers (every melee family's last hit): an extra effect by weapon type, × the hit's multiplier.
+const FINISH_QUAKE_POWER := 0.5               # Blunt/Crush: ground quake around where the blow lands
+const FINISH_QUAKE_RADIUS := 3.8
+const FINISH_QUAKE_DELAY := 0.12
+const FINISH_WAVE_POWER := 0.6                # Slash: a crescent wave flies on
+const FINISH_SPIKE_POWER := 0.6               # Pierce: a spike runs down the line
+const FINISH_SPIKE_RANGE := 9.0
+const FINISH_PALM_POWER := 0.5                # Force: a pressure cone
+const FINISH_PALM_RANGE := 4.5
 const FODDER_GRADE_VALUE := [10, 20, 40, 80, 160, 320, 640]
 const FODDER_RARITY_VALUE := [1.0, 2.0, 4.0, 8.0, 16.0]
 
