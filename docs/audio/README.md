@@ -436,3 +436,13 @@ listed here.
 | `camp_the_last_chapter.ogg` | Title screen and Frontier Camp (fades out on leaving, back in on return) | "The Last Chapter", instrumental, made by the project owner with Treblo; Treblo states no royalties and no usage restrictions on songs you make, free tier included. Converted from the MP3 to OGG Vorbis (q5). |
 
 The title screen hands its player to the camp, so the song carries on without a restart. Headless runs (tests, bots) skip music.
+
+
+### Step 51: the Leviathan's pipes and brood
+Baked from `sfx_forge.py` (`LEVIATHAN`): `pipe_charge` (1.65 s: iron groan, a hiss tightening upward and
+trembling faster, two valve clanks: the pitch rise is the tell), `pipe_beam` (1.6 s: crack, short punch,
+broadband roaring jet that opens and settles, fine spray, far-wall slap, droplets raining back; played
+at the pipe and again at the far end), `pup_spit` (0.8 s: wet gurgle, pop, rising whoosh) and
+`pup_splash` (1.0 s: hollow bloom, slap, spray, droplets, bubbles settling). Band check on the first
+bake caught the beam and charge 60-85% below 150 Hz; sub was cut until the energy spread (beam 8 /
+11 / 33 / 23 / 24 % across 20-150 / -600 / -2.5k / -6k / -16k Hz). Not yet judged by ear.

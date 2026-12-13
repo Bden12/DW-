@@ -1060,7 +1060,7 @@ def hazard(rng, name):
 # ---------------------------------------------------------------- the Spire Leviathan (step 52)
 
 LEVIATHAN = ["lev_roar", "lev_breach", "lev_crash", "crystal_shatter", "water_jet", "flask_smash",
-             "burrow_rumble"]
+             "burrow_rumble", "pipe_charge", "pipe_beam", "pup_spit", "pup_splash"]
 SHARD_SCALE = [1.0, 9 / 8, 5 / 4, 3 / 2, 5 / 3, 2.0, 9 / 4, 5 / 2, 3.0]   # a pentatonic ladder: shards chime, never clash
 
 
@@ -1173,6 +1173,70 @@ def leviathan(rng, name):
         if lead == 2:     # a second spurt
             s = int(0.12 * SR); o[s:] += 0.5 * o[:n - s]
         return o
+    if name == "pipe_charge":
+        # A wall pipe building pressure (1.6 s): iron groaning as it strains, water surging and
+        # gurgling inside, a hiss that tightens upward and shudders, two hard clanks of the
+        # valve - the rising pitch and tremble say "about to go" so the player can read the tell.
+        L = j(1.55, 0.04); n = int(SR * (L + 0.12)); t = tt(n); u = np.clip(t / L, 0, 1)
+        gain_env = np.clip((L + 0.1 - t) / 0.08, 0, 1)
+        groan_f = j(120, 0.1) * (1.0 + 1.1 * u ** 1.6)
+        groan = np.sin(2 * np.pi * np.cumsum(groan_f) / SR + 0.4 * np.sin(2 * np.pi * 7 * t))
+        groan = norm(sat(groan * (0.5 + 0.5 * u), 2.2)) * (0.25 + 0.75 * u)
+        fc = j(1100, 0.12) * (j(6.0, 0.12)) ** (u ** 1.3)
+        hiss = norm(svf(pink(rng, n) + 0.4 * white(rng, n), fc, j(2.2, 0.2))) * (0.08 + 0.92 * u ** 1.5)
+        hiss *= 0.7 + 0.3 * np.sin(2 * np.pi * (9 + 22 * u) * t)                      # the tremble quickens
+        water = norm(lp(pink(rng, n), 500, 2)) * (0.3 + 0.7 * np.abs(np.sin(2 * np.pi * j(2.2, 0.2) * t * (1 + u))))
+        o = 0.22 * groan + 1.2 * hiss + 0.25 * water
+        for at in (0.06, [0.55, 0.7, 0.45][lead]):                                     # valve clanks
+            m = int(0.3 * SR); k = int(at * SR)
+            if k + m < n:
+                o[k:k + m] += 0.8 * modal(rng, m, j(420, 0.15), [1.0, 2.3, 3.7, 5.4], [0.12, 0.08, 0.05, 0.03], [0.8, 0.5, 0.35, 0.2], beat=0.003)
+                o[k:k + 400] += 0.6 * click(rng, 400, 3500, 0.002)
+        return o * gain_env
+    if name == "pipe_beam":
+        # The blast: a crack as the cap bursts, a punch of sub and low thump for the mass of
+        # water, a roaring broadband jet whose brightness opens then settles (pressure peaks and
+        # relaxes), a sheet of fine spray on top, turbulence shuddering through it, a far-wall
+        # slap where it lands, and droplets raining back.
+        D = j(0.5, 0.06); n = int(SR * (D + 1.1)); t = tt(n)
+        crackb = 0.9 * crack(rng, n, 2200, 9000, 0.005)
+        punchb = 0.3 * thump(n, j(150, 0.1), 60, 0.1, 0.015, 2.0) + 0.12 * sub(n, j(55, 0.08), 0.18)
+        fc = j(1500, 0.1) + j(4200, 0.1) * np.exp(-t / 0.18)
+        jet = norm(hp(svf(white(rng, n) + 0.5 * pink(rng, n), fc, 0.9, "low"), 250)) * env(n, 0.004, D * 0.9, D * 0.35)
+        jet *= 0.8 + 0.2 * np.sin(2 * np.pi * j(38, 0.15) * t + 3 * lp(white(rng, n), 25, 2))   # turbulence
+        spray = norm(bp(white(rng, n), 4500, 13000)) * env(n, 0.006, D * 1.1, D * 0.3)
+        mid = 0.7 * noise_burst(rng, n, 200, 900, 0.09, 0.002, src=pink(rng, n))
+        slap_at = int(j(0.42, 0.1) * SR)
+        slap = np.zeros(n)
+        m = n - slap_at
+        slap[slap_at:] = (0.3 * thump(m, 140, 80, 0.06, 0.01, 1.6) + 0.6 * noise_burst(rng, m, 600, 5000, 0.12, 0.002))
+        rain = droplets(rng, n, D + 0.1, 0.9, int(j(55, 0.2))) * np.clip((t - D) / 0.1, 0, 1)
+        o = 0.8 * crackb + 0.7 * punchb + 1.2 * jet + 0.7 * spray + 0.6 * mid + 0.25 * slap + 0.4 * rain
+        if lead == 1:     # a second, thinner surge riding the first
+            add(o, 0.35 * jet[: int(0.3 * SR)] * np.linspace(1, 0, int(0.3 * SR)), j(0.12, 0.3))
+        return o
+    if name == "pup_spit":
+        # A pup lobbing a gob: a wet gurgle in the throat, a pop as it leaves, a quick rising
+        # whoosh as it flies - small and bubbly next to the pipe, so the two never blur.
+        n = int(SR * j(0.8, 0.05)); t = tt(n)
+        gurgle = bubbles(rng, n, 0.0, 0.22, int(j(9, 0.3)), 260, 900) * np.clip((0.3 - t) / 0.1, 0, 1)
+        pop = 0.9 * hollow(rng, n, j(420, 0.12), 6, 0.05) + 0.6 * click(rng, n, 2800, 0.003)
+        fly = norm(svf(pink(rng, n), 600 * (3.0 ** np.clip((t - 0.2) / 0.5, 0, 1)), 1.8, "band")) * env(n, 0.03, 0.3, 0.1)
+        fly *= np.clip((t - 0.15) / 0.05, 0, 1)
+        o = 0.7 * norm(gurgle) + 0.9 * pop + 0.5 * fly
+        add(o, 0.4 * tinkle(rng, n, 0.0, 0.25, int(j(8, 0.3)), 1500, 6000, scale=False), [0.0, 0.03, 0.06][lead])
+        return o
+    if name == "pup_splash":
+        # A gob landing: a deep hollow "bloom" as the water mass hits, a slap, a burst of spray
+        # that thins quickly, a ring of larger droplets, and bubbles settling.
+        n = int(SR * j(1.0, 0.05)); t = tt(n)
+        bloom = norm(0.8 * thump(n, j(210, 0.1), 70, 0.1, 0.012, 1.8) + hollow(rng, n, j(300, 0.15), 5, 0.1))
+        slap = noise_burst(rng, n, 500, 6000, 0.07, 0.001)
+        spray = norm(bp(white(rng, n), 3000, 11000)) * env(n, 0.004, 0.16, 0.03)
+        rain = droplets(rng, n, 0.08, 0.7, int(j(34, 0.25))) * np.clip((t - 0.06) / 0.08, 0, 1)
+        settle = bubbles(rng, n, 0.2, 0.6, int(j(7, 0.3)), 180, 600)
+        o = 0.55 * bloom + 0.8 * slap + 0.8 * spray + 0.5 * rain + 0.3 * norm(settle)
+        return o
     if name == "flask_smash":
         # A thrown flask: a glass crack, a splash of liquid (wet bloops), a few shards that
         # tinkle on stone, a puff of vapour. Lower, wetter and shorter than the crystal.
@@ -1227,7 +1291,9 @@ OLD_LOUD = {"step_grass": -12.8, "step_dirt": -13.2, "step_stone": -14.9, "step_
             "shock_hum": -6.3, "shock_crackle": -12.8, "shock_zap": -9.4, "shock_tick": -12.9, "geyser_rumble": -6.4,
             "geyser_burst": -8.7, "spore_hiss": -8.8, "spore_burst": -10.0,
             "lev_roar": -7.6, "lev_breach": -8.0, "lev_crash": -8.0, "crystal_shatter": -10.3, "water_jet": -9.2,
-            "flask_smash": -11.7, "burrow_rumble": -7.5}
+            "flask_smash": -11.7, "burrow_rumble": -7.5,
+            # step 51: the wall pipes and the Spout Pups (new sounds: matched to their neighbours)
+            "pipe_charge": -11.0, "pipe_beam": -6.5, "pup_spit": -10.5, "pup_splash": -8.5}
 HOT = 1.5
 # Sounds the old recipes never had: swings near the old whoosh (light ones a little under),
 # shots and blasts a little over the old blast.

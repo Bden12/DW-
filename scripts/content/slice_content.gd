@@ -519,7 +519,7 @@ const ENEMIES := {
 	# The Leviathan's brood (GDD 18): a pup rises from an empty well at every 20% of its health.
 	"Spout Pup":    {"role": "ranged", "element": Enums.Element.WATER,
 		"stats": [70, 0, 26, 40, 30, 8, 30], "growth": [9, 0, 2.2, 2.0, 1.5, 0.5, 0.5],
-		"color": Color(0.16, 0.42, 0.42), "speed": 0.0, "radius": 0.55, "hit": 0.55, "height": 2.4, "reward": 0.4},
+		"color": Color(0.16, 0.42, 0.42), "speed": 0.0, "radius": 1.15, "hit": 1.15, "height": 2.4, "reward": 0.4},
 }
 
 ## Mini-boss and boss of the Drowned Spire (GDD 08/09). "reward" stacks on the variant reward.

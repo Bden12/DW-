@@ -592,14 +592,15 @@ func _pipe_beam(i: int, pp: Dictionary) -> void:
 	var start: Vector3 = pp.pos + dir * 0.6
 	var length := ARENA_HALF * 2.0 - 0.6
 	get_tree().call_group("crown_chamber", "pipe_charge", i, tell)
-	Sfx.play("burrow_rumble", start, 0.0, 0.8)
+	Sfx.play("pipe_charge", start + dir * 2.0, 2.0)
 	var aim_at = _aim()
 	var t := AttackTelegraph.line(get_parent(), start, dir, length, PIPE_WIDTH, tell)
 	t.landed.connect(func(s, l):
 		if not is_inside_tree() or is_dead():
 			return
-		Sfx.play("water_jet", s, 4.0, 0.6)
-		get_tree().call_group("camera_rig", "add_trauma", 0.25)
+		Sfx.play("pipe_beam", s + dir * 2.0, 4.0)
+		Sfx.play("pipe_beam", s + dir * l * 0.8, 0.0, 1.1)   # and the far end, where it lands
+		get_tree().call_group("camera_rig", "add_trauma", 0.3)
 		_beam_fx(s, dir, l)
 		var hit := _players_where(func(q): return AttackTelegraph.point_in_line(q.global_position, s, dir, l, PIPE_WIDTH, q.telegraph_margin()))
 		for pc in hit:

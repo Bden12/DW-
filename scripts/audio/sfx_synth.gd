@@ -54,6 +54,8 @@ const SOUNDS := {
 	"flash_ignite": 0.8, "steam_hiss": 1.1,
 	# Step 44 (GDD 18): the Spire Leviathan's roar, breach and crash, and its crown breaking.
 	"lev_roar": 1.9, "lev_breach": 1.1, "lev_crash": 0.9, "crystal_shatter": 1.0,
+	# Step 51: the wall pipes charge and blast; a Spout Pup spits and its gob splashes down.
+	"pipe_charge": 1.65, "pipe_beam": 1.6, "pup_spit": 0.8, "pup_splash": 1.0,
 	# Step 46 (GDD 08 On-death effects): a Rustcarapace's shell bursting, a Mirebulb popping.
 	"rust_burst": 0.95, "spore_pop": 0.85,
 	# Step E (GDD 14 How hazards look and sound): each hazard state has its own sound.
@@ -131,6 +133,11 @@ static func _recipe_of(name: String) -> String:
 		return "blast" if name in ["fire_launcher", "fire_scattergun"] else "hit_shot"
 	if name.begins_with("blast_"):
 		return "blast"
+	match name:
+		"pipe_charge": return "burrow_rumble"
+		"pipe_beam": return "water_jet"
+		"pup_spit": return "water_jet"
+		"pup_splash": return "flask_smash"
 	return name
 
 

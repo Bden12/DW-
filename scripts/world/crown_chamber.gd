@@ -97,46 +97,53 @@ func _build_pipe(pp: Dictionary) -> void:
 	var pos: Vector3 = pp.pos
 	var iron := StandardMaterial3D.new()
 	iron.albedo_color = Color(0.2, 0.24, 0.27)
-	iron.metallic = 0.7
-	iron.roughness = 0.5
+	iron.metallic = 0.75
+	iron.roughness = 0.45
+	var brass := StandardMaterial3D.new()
+	brass.albedo_color = Color(0.55, 0.42, 0.22)
+	brass.metallic = 0.8
+	brass.roughness = 0.4
 	var glow := StandardMaterial3D.new()
-	glow.albedo_color = Color(0.3, 0.55, 0.7)
+	glow.albedo_color = Color(0.12, 0.2, 0.25)
 	glow.emission_enabled = true
-	glow.emission = Color(1.0, 0.25, 0.12)
+	glow.emission = Color(1.0, 0.25, 0.12)   # red-hot while it charges
 	glow.emission_energy_multiplier = 0.0
 	var yaw := atan2(-dir.x, -dir.z)
-	var barrel := MeshInstance3D.new()
-	var cyl := CylinderMesh.new()
-	cyl.top_radius = 1.0
-	cyl.bottom_radius = 1.0
-	cyl.height = 2.4
-	barrel.mesh = cyl
-	barrel.material_override = iron
-	add_child(barrel)
-	barrel.position = pos + Vector3(0, 1.3, 0) - dir * 0.2
-	barrel.rotation = Vector3(PI * 0.5, yaw, 0)
-	var flange := MeshInstance3D.new()
-	var fc := CylinderMesh.new()
-	fc.top_radius = 1.35
-	fc.bottom_radius = 1.35
-	fc.height = 0.35
-	flange.mesh = fc
-	flange.material_override = iron
-	add_child(flange)
-	flange.position = pos + Vector3(0, 1.3, 0) + dir * 0.85
-	flange.rotation = Vector3(PI * 0.5, yaw, 0)
-	var mouth := MeshInstance3D.new()
-	var mc := CylinderMesh.new()
-	mc.top_radius = 0.7
-	mc.bottom_radius = 0.7
-	mc.height = 0.2
-	mouth.mesh = mc
-	mouth.material_override = glow
-	add_child(mouth)
-	mouth.position = pos + Vector3(0, 1.3, 0) + dir * 1.08
-	mouth.rotation = Vector3(PI * 0.5, yaw, 0)
+	var cy := 2.1                      # the pipe's axis height
+	var side := dir.cross(Vector3.UP).normalized()
+	# A square mounting block in the wall, the barrel, two bands, the flared mouth and a dark bore.
+	var block := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(4.2, 4.2, 1.2)
+	block.mesh = bm
+	block.material_override = iron
+	add_child(block)
+	block.position = pos + Vector3(0, cy, 0) + dir * 0.1
+	block.rotation.y = yaw
+	_pipe_part(CylinderMesh.new(), iron, pos + Vector3(0, cy, 0) + dir * 1.9, yaw, 1.5, 1.5, 3.4)
+	for k in [0.9, 2.4]:
+		_pipe_part(CylinderMesh.new(), brass, pos + Vector3(0, cy, 0) + dir * k, yaw, 1.72, 1.72, 0.32)
+	_pipe_part(CylinderMesh.new(), iron, pos + Vector3(0, cy, 0) + dir * 3.6, yaw, 2.0, 1.55, 0.5)   # flared lip
+	_pipe_part(CylinderMesh.new(), glow, pos + Vector3(0, cy, 0) + dir * 3.82, yaw, 1.25, 1.25, 0.08)   # the bore (glows)
+	# bolts round the mounting block
+	for bx in [-1.7, 1.7]:
+		for by in [-1.7, 1.7]:
+			_pipe_part(CylinderMesh.new(), brass, pos + Vector3(0, cy + by, 0) + side * bx + dir * 0.75, yaw, 0.22, 0.22, 0.2)
 	_pipe_mats.append(glow)
 	_pipe_glow.append(0.0)
+
+
+func _pipe_part(mesh: CylinderMesh, mat: Material, at: Vector3, yaw: float, r_bottom: float, r_top: float, length: float) -> void:
+	mesh.bottom_radius = r_bottom
+	mesh.top_radius = r_top
+	mesh.height = length
+	mesh.radial_segments = 20
+	var m := MeshInstance3D.new()
+	m.mesh = mesh
+	m.material_override = mat
+	add_child(m)
+	m.position = at
+	m.rotation = Vector3(PI * 0.5, yaw, 0)
 
 
 ## Pipe `i`'s mouth glows red-hot for `seconds`, then fades.
