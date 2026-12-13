@@ -782,6 +782,17 @@ func shoot(mult: float = 1.0, force_pierce: bool = false) -> void:
 		spread = maxf(spread, 15.0)
 	if mult > 1.0:
 		radius *= 1.25                                # a charged shell bursts wider too
+	# Every 3rd shot is the family's special round (the ranged answer to a melee finisher).
+	var special := _shots_fired % Tuning.SPECIAL_SHOT_EVERY == 0
+	var fam := weapon.family
+	if special:
+		if fam == "Scattergun":
+			pellets = maxi(pellets, 1) * Tuning.SCATTER_SPECIAL_PELLETS
+			spread = maxf(spread, 20.0) * 1.4
+		elif fam == "Rifle":
+			force_pierce = true
+			mult *= Tuning.RIFLE_SPECIAL_POWER
+		_shake(0.2)
 	var aim := _aim_direction()
 	var from := global_position + Vector3(0, 0.9, 0) + aim * 0.6
 	# The gun's own report (step 50): until now a shot was silent until it landed.
@@ -798,15 +809,74 @@ func shoot(mult: float = 1.0, force_pierce: bool = false) -> void:
 		var dir := aim.rotated(Vector3.UP, ang)
 		if weapon.blast_radius > 0.0:
 			Projectile.fire_blast(get_parent(), from, dir, weapon.projectile_speed, dist,
-				func(at: Vector3): _blast(at, radius, mult), weapon.color, weapon.lob,
-				0.16 if pellets > 1 else 0.24)
+				func(at: Vector3):
+					_blast(at, radius, mult)
+					if special:
+						_special_blast(at, radius, mult),
+				weapon.color, weapon.lob, 0.16 if pellets > 1 else 0.24)
 		else:
 			Projectile.fire(get_parent(), from, dir, weapon.projectile_speed, weapon.reach,
-				func(t: Combatant): weapon_strike(t, mult), weapon.color, weapon.pierce or force_pierce,
+				func(t: Combatant):
+					weapon_strike(t, mult)
+					if special and fam == "Handcannon":
+						_ricochet(t, mult * Tuning.RICOCHET_POWER, Tuning.RICOCHET_BOUNCES, [t]),
+				weapon.color, weapon.pierce or force_pierce,
 				0.12 if pellets > 1 else 0.18)
 
 
 ## A Blast round bursts (GDD 04): everything within the radius takes the hit.
+## Handcannon special: the round jumps from the enemy it hit to the nearest other one in range.
+func _ricochet(from_enemy: Combatant, mult: float, bounces: int, hit: Array) -> void:
+	if bounces <= 0 or not is_inside_tree():
+		return
+	var best: Combatant = null
+	var best_d := Tuning.RICOCHET_RANGE
+	for e in get_tree().get_nodes_in_group("enemies"):
+		var c := e as Combatant
+		if c == null or c.is_dead() or c in hit:
+			continue
+		var d := c.global_position.distance_to(from_enemy.global_position)
+		if d < best_d:
+			best_d = d
+			best = c
+	if best == null:
+		return
+	var start := from_enemy.global_position + Vector3(0, 0.9, 0)
+	var dir := best.global_position - from_enemy.global_position
+	dir.y = 0.0
+	Sfx.play("hit_shot", start, -8.0, 1.3, true)
+	Projectile.fire(get_parent(), start, dir.normalized(), weapon.projectile_speed * 1.3, best_d + 2.0,
+		func(t: Combatant):
+			weapon_strike(t, mult, false)
+			var seen := hit.duplicate()
+			seen.append(t)
+			_ricochet(t, mult, bounces - 1, seen),
+		Color(1.0, 0.95, 0.6), false, 0.14)
+
+
+## The extra a special blast round does where it burst, by family.
+func _special_blast(at: Vector3, radius: float, mult: float) -> void:
+	match weapon.family:
+		"Launcher":   # cluster: three bomblets burst round the shell
+			await get_tree().create_timer(0.15).timeout
+			for i in 3:
+				if not is_inside_tree():
+					return
+				var off := Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 3.0 + randf() * 0.5) * radius * 0.9
+				_blast(at + off, radius * 0.6, mult * Tuning.CLUSTER_POWER)
+		"Lobber":     # a second, wider burst
+			await get_tree().create_timer(Tuning.AFTERBURST_DELAY).timeout
+			if is_inside_tree() and not is_dead():
+				_shake(0.2)
+				_blast(at, radius * 1.4, mult * Tuning.AFTERBURST_POWER)
+		"Burner":     # the ground keeps burning
+			for i in Tuning.FIRE_PULSES:
+				await get_tree().create_timer(0.5).timeout
+				if not is_inside_tree() or is_dead():
+					return
+				_blast(at, radius * 0.9, mult * Tuning.FIRE_PULSE_POWER)
+
+
 func _blast(at: Vector3, radius: float, mult: float) -> void:
 	if not is_inside_tree():
 		return
