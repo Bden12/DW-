@@ -108,3 +108,34 @@ func test_a_pipe_fires_on_its_timer_and_the_first_topple_calls_a_tornado() -> vo
 			n.free()
 	e.free()
 	pc.free()
+
+
+func test_the_boss_dies_in_a_sequence_not_at_once() -> void:
+	var pc := PlayerController.new()
+	pc.setup(PlayerProgress.new(), SliceContent.form(&"cindrel"))
+	_root().add_child(pc)
+	pc.global_position = FAR + Vector3(0, 0, 12)
+	var e := SpireLeviathan.new()
+	e.setup("Spire Leviathan", 8, Enums.Variant.NORMAL, 21)
+	_root().add_child(e)
+	e.global_position = FAR
+	e.target = pc
+	e._physics_process(0.05)
+	e.hp = 0.0
+	e._on_died()
+	check(e._dying and is_instance_valid(e), "it stays in the world while it dies")
+	check(not e.is_in_group("enemies") and e.collision_layer == 0, "but can't be hit or targeted")
+	for i in 200:
+		e._physics_process(0.05)
+	check(e._death_step >= 3, "it crashed and began to sink")
+	check(e.crown_broken, "the crown shattered on the way")
+	for i in 80:
+		if is_instance_valid(e):
+			e._physics_process(0.05)
+	check(e.is_queued_for_deletion() or not is_instance_valid(e), "and it is freed at the end")
+	for n in _root().get_children():
+		if n is SerpentBody or n is AttackTelegraph or n is FloorHazard or n is SpoutPup or n is WaterTornado or n is WaterBeam:
+			n.free()
+	if is_instance_valid(e) and not e.is_queued_for_deletion():
+		e.free()
+	pc.free()

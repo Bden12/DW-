@@ -119,6 +119,12 @@ chamber and drinks its lightning through a crown of aether crystals.*
   after the nearest player at 2.5 m/s (a walk is 6); its red ring (2.6 m) hurts every 0.8 s
   (STR×0.7) and drags you toward its eye. It fades if the boss dies.
 
+- **Death sequence (about 6 s):** it is not removed at once (the loot and portal still come at the
+  killing blow). It rears and thrashes in its well, shuddering, aether arcing off the head, splashes
+  round the well and the pylon flaring; the crown shatters if it still stands; a last low roar; then
+  the head crashes onto the stones (shock ring and splash), it lies still, drags itself down into the
+  well (the storm goes out and the flood drains) and a final plume marks where it went.
+  `SpireLeviathan._tick_death`; screenshot shots `death` and `deathcrash`.
 Step 47 raised every blow but the storm ×1.3 (`SpireLeviathan.BLOWS`; GDD 09 Balance pass, step 47). `tools/boss_hits.gd` prints each as a share of the player's max HP.
 
 ### Phases

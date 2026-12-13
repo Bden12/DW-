@@ -304,6 +304,8 @@ func _physics_process(delta: float) -> void:
 		_enter(Stage.SUBMERGED, 2.2)
 		_build_body()
 	if is_dead():
+		if _dying:
+			_tick_death(delta)
 		return
 	_lift = move_toward(_lift, _lift_goal, delta * (14.0 if _lift_goal < _lift else 9.0))
 	body_mesh.position.y = 1.4 + _lift
@@ -1013,6 +1015,20 @@ func head_lift() -> float:
 	return _lift
 
 
+## The death (step 51): it is not removed at once. It rears and thrashes in its well, aether
+## crackling out of the crown and the pylon flaring, the crown shatters, then it crashes onto the
+## stones, lies still a moment, and drags itself down into the water. About 5.6 s in all; the
+## loot and the portal come at the first blow (the arena's `died` handler), the node is freed last.
+const DEATH_THRASH := 2.8
+const DEATH_CRASH := 3.9
+const DEATH_SINK := 5.0
+const DEATH_END := 6.2
+var _dying := false
+var _death_t := 0.0
+var _death_fx := 0.0
+var _death_step := 0
+
+
 func _on_died() -> void:
 	if is_instance_valid(tornado):
 		tornado.dismiss()
@@ -1024,11 +1040,91 @@ func _on_died() -> void:
 		if is_instance_valid(m[0]):
 			m[0].queue_free()
 	_mires.clear()
-	for h in _flood:
-		if is_instance_valid(h):
-			h.queue_free()
-	_flood.clear()
-	if is_instance_valid(_body):
-		_body.sink()
-	get_tree().call_group("crown_chamber", "calm")
-	super._on_died()
+	EnemyProfiles.drop_token(self)
+	_come_up()   # in case it died under the water
+	if is_submerged():
+		_set_ground(_rim_point(_angle))
+	if _in_group:
+		remove_from_group("enemies")
+		_in_group = false
+	collision_layer = 0
+	_dying = true
+	_death_t = 0.0
+	_lunges_left = 0
+	if stage in [Stage.SURFACED, Stage.REAR, Stage.ROAR, Stage.SUBMERGED, Stage.BREACH]:
+		_set_ground(_rim_point(_angle))
+		_lift_goal = LIFT_UP
+	animate("lev_roar", DEATH_THRASH)
+	Sfx.play("lev_roar", global_position, 6.0, 0.62)
+	get_tree().call_group("camera_rig", "add_trauma", 0.6)
+	popup_text("The Leviathan falls!", Color(0.7, 0.9, 1.0))
+	get_tree().call_group("storm_pylon", "charge", DEATH_THRASH)
+
+
+func _tick_death(delta: float) -> void:
+	_death_t += delta
+	var t := _death_t
+	var head := global_position + Vector3(0, 1.6 + _lift, 0)
+	_lift = move_toward(_lift, _lift_goal, delta * (14.0 if _lift_goal < _lift else 9.0))
+	body_mesh.position.y = 1.4 + _lift
+	var well_c: Vector3 = well_centers(obelisk)[well]
+	if t < DEATH_THRASH:
+		# Thrashing: the head tosses on the end of the neck, the whole body shuddering.
+		var k := t / DEATH_THRASH
+		rotation.z = sin(t * 31.0) * 0.07 * (1.0 - k * 0.5)
+		_lift_goal = LIFT_UP + 0.9 * sin(t * 4.3) + 0.6 * k
+		if stage in [Stage.SURFACED, Stage.REAR, Stage.ROAR, Stage.SUBMERGED, Stage.BREACH]:
+			_angle += sin(t * 5.7) * delta * 2.2
+			_set_ground(_rim_point(_angle))
+		_death_fx -= delta
+		if _death_fx <= 0.0:
+			_death_fx = 0.17
+			var off := Vector3(rng.randf_range(-1.2, 1.2), rng.randf_range(0.0, 1.8), rng.randf_range(-1.2, 1.2))
+			ImpactFx.burst(get_parent(), head + off, off.normalized(), Color(0.6, 0.9, 1.0), 9)
+			Sfx.play("status_shock", head + off, 1.0, rng.randf_range(0.6, 0.9))
+			get_tree().call_group("camera_rig", "add_trauma", 0.18)
+			if rng.randf() < 0.5:
+				_splash(well_c + Vector3(rng.randf_range(-2, 2), 0, rng.randf_range(-2, 2)), 0.8)
+		if t > 1.1 and not crown_broken:
+			_break_crown()
+		if _death_step == 0 and t > 1.5:
+			_death_step = 1
+			Sfx.play("lev_roar", global_position, 4.0, 0.5)   # the last cry
+			animate("lev_roar", 1.2)
+	elif _death_step < 2 and t >= DEATH_THRASH:
+		# The crash: the head comes down on the stones.
+		_death_step = 2
+		rotation.z = 0.0
+		_lift_goal = 0.0
+		animate("lev_topple", 1.8)
+		Sfx.play("lev_crash", global_position, 6.0, 0.8)
+		get_tree().call_group("camera_rig", "add_trauma", 0.8)
+		_splash(global_position, 1.8)
+		WaterSplash.splash(get_parent(), global_position, 4.0)
+		for i in 6:
+			var a := TAU * i / 6.0
+			ImpactFx.burst(get_parent(), global_position + Vector3(cos(a) * 1.6, 0.3, sin(a) * 1.6),
+				Vector3(cos(a), 0.4, sin(a)), Color(0.75, 0.92, 1.0), 8)
+	if _death_step == 2 and t >= DEATH_CRASH:
+		# It drags itself down; the arena's storm goes out as it goes.
+		_death_step = 3
+		_lift_goal = LIFT_DOWN
+		Sfx.play("lev_breach", global_position, 3.0, 0.6)
+		_splash(global_position, 1.4)
+		if is_instance_valid(_body):
+			_body.sink()
+		get_tree().call_group("crown_chamber", "calm")
+	if _death_step == 3 and t >= DEATH_SINK:
+		_death_step = 4
+		if model:
+			model.visible = false
+		WaterSplash.splash(get_parent(), well_c, 3.0)
+		_splash(well_c, 2.0)
+		Sfx.play("lev_crash", well_c, 0.0, 1.3)
+		get_tree().call_group("camera_rig", "add_trauma", 0.4)
+		for h in _flood:
+			if is_instance_valid(h):
+				h.queue_free()
+		_flood.clear()
+	if t >= DEATH_END:
+		queue_free()
