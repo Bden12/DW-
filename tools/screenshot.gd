@@ -13,7 +13,7 @@ extends SceneTree
 ## (step 40) wakes the Tidepot among the chest room's urns and catches it rearing for a jet.
 ##   xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/screenshot.gd -- out.png [ambush|sluice|boss|storm|stranded|wall|hidden|map|maze|shock|poison|secret|sparks|trial|fog|urns]
 
-const ROOM_INDEX := {"ambush": 1, "sluice": 2, "boss": 4, "storm": 4, "stranded": 4, "pipes": 4, "beam": 4, "pups": 4, "wall": 0, "hidden": 6, "map": 0, "maze": 0, "shock": 0, "poison": 0, "secret": 0, "sparks": 0, "trial": 0, "fog": 0, "urns": 0,
+const ROOM_INDEX := {"ambush": 1, "sluice": 2, "boss": 4, "storm": 4, "stranded": 4, "pipes": 4, "beam": 4, "pups": 4, "splash": 4, "blob": 4, "wall": 0, "hidden": 6, "map": 0, "maze": 0, "shock": 0, "poison": 0, "secret": 0, "sparks": 0, "trial": 0, "fog": 0, "urns": 0,
 	"hall": 0, "wildlife": 0, "hall_before": 0, "vault": 0, "vault_before": 0, "shrine": 0, "shrine_before": 0}
 
 var arena: Node
@@ -240,7 +240,7 @@ func _process(delta: float) -> bool:
 			arena.dungeon.hidden_wall.strike()
 	if frames == 3:
 		player.global_position = room.global_position + Vector3(0, 0.1, room.size.y / 2.0 - 3.0)
-		if shot in ["boss", "stranded", "storm", "pipes", "beam", "pups"]:
+		if shot in ["boss", "stranded", "storm", "pipes", "beam", "pups", "splash", "blob"]:
 			player.global_position = room.global_position + Vector3(3.0, 0.1, 5.0)   # in the open, east of the near-left well
 		for g in player.progress.inventory.weapons():
 			if g.weapon.family == "Double-Head Axe":
@@ -271,6 +271,10 @@ func _process(delta: float) -> bool:
 	var ready := specials_done and time - spawned_at > 2.3 and telegraph
 	if shot == "beam":
 		ready = specials_done and time - spawned_at > 1.5 + 1.35 + 0.12
+	if shot == "splash":
+		ready = specials_done and time - spawned_at > 1.5 + 0.35
+	if shot == "blob":
+		ready = specials_done and time - spawned_at > 1.5 + 3.2
 	if shot == "pups":
 		ready = specials_done and time - spawned_at > 1.5 + 3.8
 	if shot == "stranded":
@@ -303,6 +307,14 @@ func _force_specials(player: PlayerController, enemies: Array) -> void:
 				var pts := SpireLeviathan.pipe_points(e.obelisk)
 				e._pipe_beam(1, pts[1])
 				e._pipe_beam(2, pts[2])
+			elif shot == "splash":
+				e._attack_timer = 99.0
+				WaterSplash.splash(arena, player.global_position + Vector3(2.5, 0, -1.5), 2.4)
+				WaterSplash.splash(arena, player.global_position + Vector3(-3.5, 0, 2.5), 2.4)
+			elif shot == "blob":
+				e._attack_timer = 99.0
+				WaterSplash.blob(arena, e.global_position + Vector3(-4, 3.5, -3), player.global_position, 6.0)
+				WaterSplash.blob(arena, e.global_position + Vector3(2, 3.5, -5), player.global_position + Vector3(3, 0, 0), 6.0)
 			elif shot == "pups":
 				e.phase = 2
 				e._attack_timer = 99.0

@@ -216,7 +216,7 @@ func _blast() -> void:
 		if not is_inside_tree() or is_dead():
 			return
 		Sfx.play("pup_splash", c, 0.0)
-		ImpactFx.burst(get_parent(), c + Vector3(0, 0.2, 0), Vector3.UP, Color(0.55, 0.85, 1.0), 8)
+		WaterSplash.splash(get_parent(), c, r)
 		for pc in _players_where(func(p): return AttackTelegraph.point_in_circle(p.global_position, c, r, p.telegraph_margin())):
 			_deal(pc, DamageCalc.unblockable(stats.strength * dmg_mult * BLAST_MULT, pc.stats.spirit,
 				pc.stats.get_res(Enums.Element.WATER)), false))
@@ -227,27 +227,10 @@ func _blast() -> void:
 				_blast())
 
 
-## The visible gob flies over in an arc and arrives with the circle.
+## The visible gob of water flies over in an arc and arrives with the circle.
 func _lob(at: Vector3, time: float) -> void:
-	var gob := MeshInstance3D.new()
-	var s := SphereMesh.new()
-	s.radius = 0.28
-	s.height = 0.56
-	gob.mesh = s
-	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(0.5, 0.85, 1.0)
-	m.emission_enabled = true
-	m.emission = Color(0.4, 0.8, 1.0)
-	gob.material_override = m
-	get_parent().add_child(gob)
 	var from := global_position + Vector3(0, NECK + 0.9, 0)
-	gob.global_position = from
-	var tw := gob.create_tween()
-	tw.tween_method(func(k: float):
-		var p := from.lerp(at, k)
-		p.y = lerpf(from.y, 0.2, k) + sin(k * PI) * 4.5
-		gob.global_position = p, 0.0, 1.0, time)
-	tw.tween_callback(gob.queue_free)
+	WaterSplash.blob(get_parent(), from, at, time)
 
 
 ## The boss is gone: the pup sinks back into its well (no corpse, no reward).
