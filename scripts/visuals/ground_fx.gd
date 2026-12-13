@@ -164,6 +164,29 @@ static func spray(radius: float, height_speed: float = 9.0, amount: int = 36) ->
 	return p
 
 
+## A small ring of dust kicked up by a landing (one shot: call restart()).
+static func dust(radius: float) -> GPUParticles3D:
+	var p := _particles(10, 0.55, 0.5, false)
+	p.one_shot = true
+	p.explosiveness = 0.95
+	p.emitting = false
+	var pm: ParticleProcessMaterial = p.process_material
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+	pm.emission_sphere_radius = radius * 0.4
+	pm.direction = Vector3.UP
+	pm.spread = 80.0
+	pm.initial_velocity_min = 0.8
+	pm.initial_velocity_max = 1.8
+	pm.gravity = Vector3(0, -0.5, 0)
+	pm.damping_min = 1.5
+	pm.damping_max = 2.5
+	pm.scale_min = 0.5
+	pm.scale_max = 1.0
+	pm.scale_curve = _curve(0.6, 1.5)
+	pm.color_ramp = _ramp([Color(0.78, 0.72, 0.62, 0.0), Color(0.78, 0.72, 0.62, 0.35), Color(0.78, 0.72, 0.62, 0.0)])
+	return p
+
+
 ## A low rolling cloud of spores: soft violet puffs that hug the ground up to about `height`.
 static func spores(radius: float, height: float = 1.2, amount: int = 36) -> GPUParticles3D:
 	var p := _particles(amount, 2.2, 1.1, false)
