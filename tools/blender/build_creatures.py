@@ -38,12 +38,12 @@ def _ear(h, s, x, y, z, rx, ry, lean, inner=True):
                 "glow", sym=True)
 
 
-def _plume(c, joint, base, tongues, fur=None, core=True):
+def _plume(c, joint, base, tongues, fur=None, core=True, cell=0.009, tris=700):
     """A flame plume made of overlapping tongues: each (tip point, radius, base offset x)."""
     f = Sculpt("glow")
     for tipp, r, ox in tongues:
         f.add(tip((base[0] + ox, base[1], base[2]), tipp, r), k=0.02)
-    c.sculpt(joint, "plume", f, 0.009, 700)
+    c.sculpt(joint, "plume", f, cell, tris)
     if core:
         k = Sculpt("eye")
         for tipp, r, ox in tongues[:2]:
@@ -73,7 +73,7 @@ def cindrel(c: Creature):
     b.add(blob((0, 0.43, 0.08), (0.1, 0.07, 0.09), (-25, 0, 0)), k=0.05)
     b.paint(blob((0, 0.2, -0.1), (0.15, 0.27, 0.13)), "belly")
     b.carve(ball((0, 0.3, -0.205), 0.036), k=0.01, slot="dark")             # socket for the ember core
-    c.sculpt("Hips", "body", b, 0.007, 2300)
+    c.sculpt("Hips", "body", b, 0.0055, 4000)
     c.balls("Hips", "core", [((0, 0.3, -0.19), (0.04, 0.04, 0.028), "glow")], segs=12)
     # Head: a wedge, not a ball. A broad skull tapering to a short muzzle, flat cheek planes that flare
     # back into points, a brow shelf over seated eyes, tall cupped ears with a thick rim.
@@ -95,12 +95,16 @@ def cindrel(c: Creature):
         h.add(tip((0.2 * sx, 0.5, 0.035), (0.3 * sx, 0.74, 0.085), 0.1), k=0.05)
         h.carve(blob((0.2 * sx, 0.5, -0.07), (0.085, 0.15, 0.07), (0, 0, -16 * sx)), k=0.02, slot="glow")
     h.carve(rbox((0.0, 0.67, 0.23), (0.55, 0.22, 0.1), 0.0), k=0.03)        # flatten the back of the ears
+    for sd in (1.0, -1.0):   # cream fur at the base of each ear, under the glow
+        h.add(blob((0.19 * sd, 0.405, -0.06), (0.05, 0.035, 0.025), (0, 0, -16 * sd)), "belly", k=0.02)
+        for wy, wx in ((0.02, 0.17), (-0.012, 0.19), (-0.04, 0.17)):   # whisker dots
+            h.paint(ball((wx * sd, wy, -0.36), 0.0105), "dark")
     h.paint(blob((0, 0.0, -0.2), (0.12, 0.08, 0.2)), "belly")                          # chin and muzzle underside
     h.paint(ball((0, 0.075, -0.47), 0.042), "dark")                                    # nose
     h.paint(blob((0.14, 0.275, -0.2), (0.085, 0.016, 0.05), (0, 0, 14)), "dark", sym=True)  # brows
     h.carve(limb((0, 0.0, -0.4), (0.07, 0.0, -0.36), 0.011), k=0.008, slot="dark", sym=True)
     h.carve(ball((0.135, 0.2, -0.215), 0.07), k=0.02, sym=True)                        # eye sockets
-    c.sculpt("Head", "head", h, 0.006, 3600)
+    c.sculpt("Head", "head", h, 0.0045, 6500)
     eyes = []   # fox eyes: wide almond ovals, an amber iris, a vertical slit pupil, a heavy upper lid
     for sd in (1.0, -1.0):
         ex, ey, ez = 0.135 * sd, 0.2, -0.205
@@ -128,7 +132,7 @@ def cindrel(c: Creature):
             a.add(tip((x * 1.04, -0.455 - ln, -0.115 + fz * 1.3), (x * 1.06, -0.465 - ln - 0.03, -0.14 + fz * 1.3), 0.015), "claw", k=0.004)
         a.add(limb((0.048 * s - 0.05 * s, -0.43, -0.07), (0.048 * s - 0.075 * s, -0.49, -0.11), 0.028, 0.02), k=0.012)   # thumb
         a.paint(limb((0.045 * s, -0.355, -0.04), (0.05 * s, -0.5, -0.1), 0.075), "dark")     # glove: cuff to fingertips
-        c.sculpt(f"Arm{i}", "arm", a, 0.005, 1000)
+        c.sculpt(f"Arm{i}", "arm", a, 0.004, 1700)
         _tufts(c, f"Arm{i}", "fur", [((0.05 * s, -0.12, 0.03), (0.06 * s, -0.2, 0.12), 0.07),    # elbow fur: one wide soft sweep
                                       ((0.1 * s, -0.37, -0.045), (0.14 * s, -0.43, -0.06), 0.032),  # cuff fur over the glove
                                       ((-0.01 * s, -0.37, -0.045), (-0.04 * s, -0.43, -0.06), 0.032),
@@ -150,24 +154,26 @@ def cindrel(c: Creature):
         g.paint(limb((0, -0.34, 0.05), (0, -0.46, -0.04), 0.075), "dark")
         g.paint(blob((0, -0.46, -0.1), (0.1, 0.05, 0.17)), "dark")
         g.carve(rbox((0, -0.6, 0), (0.3, 0.1, 0.4), 0.0), k=0.01)          # flat soles
-        c.sculpt(f"Leg{i}", "leg", g, 0.006, 700)
+        c.sculpt(f"Leg{i}", "leg", g, 0.0045, 1400)
         _tufts(c, f"Leg{i}", "sockfur", [((0.07 * (1 if j == 0 else -1) * 0.6, -0.33, 0.03 + 0.0), (0.08 * (1 if j == 0 else -1) * 0.7, -0.4, 0.0), 0.04) for j in range(2)], "main", segs=5)
 
     # Tail: a thick fur stem that rises, then the flame plume.
     t0 = Sculpt("main")
     t0.add(limb((0, 0, -0.06), (0, 0.01, 0.4), 0.105, 0.09), k=0.05)
-    c.sculpt("Tail0", "tail", t0, 0.008, 700)
+    c.sculpt("Tail0", "tail", t0, 0.006, 1100)
     t1 = Sculpt("main")
     t1.add(limb((0, 0, -0.03), (0, 0.1, 0.32), 0.09, 0.078), k=0.04)
-    c.sculpt("Tail1", "tail", t1, 0.008, 700)
+    c.sculpt("Tail1", "tail", t1, 0.006, 1100)
     t2 = Sculpt("main")
     t2.add(blob((0, 0.1, 0.0), (0.11, 0.13, 0.11)))
-    c.sculpt("Tail2", "tail", t2, 0.008, 400)
+    c.sculpt("Tail2", "tail", t2, 0.006, 600)
     _tufts(c, "Tail2", "collar", [((0.06 * _m.sin(an), 0.08, 0.06 * _m.cos(an)), (0.15 * _m.sin(an), 0.24, 0.15 * _m.cos(an)), 0.06)
                                   for an in [i * _m.pi / 3 for i in range(6)]], "main", segs=5)
     _plume(c, "Tail2", (0, 0.1, 0.0), [((0, 1.05, 0.3), 0.14, 0.0), ((0.26, 0.78, 0.22), 0.1, 0.06),
                                         ((-0.26, 0.78, 0.22), 0.1, -0.06), ((0.4, 0.5, 0.16), 0.075, 0.08),
-                                        ((-0.4, 0.5, 0.16), 0.075, -0.08)])
+                                        ((-0.4, 0.5, 0.16), 0.075, -0.08),
+                                        ((0.12, 0.9, 0.28), 0.08, 0.03), ((-0.12, 0.9, 0.28), 0.08, -0.03),
+                                        ((0.5, 0.28, 0.12), 0.055, 0.1), ((-0.5, 0.28, 0.12), 0.055, -0.1)], cell=0.007, tris=1200)
 
 
 def pyrefang(c: Creature):
