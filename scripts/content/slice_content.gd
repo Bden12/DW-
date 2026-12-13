@@ -15,7 +15,7 @@ static func cindrel() -> CreatureFormDef:
 	f.growth = StatBlock.make(14, 4, 3, 3, 2, 2, 2)
 	f.spells = [&"ember_bolt", &"minor_mend"]
 	f.color = Color(0.9, 0.8, 0.64)
-	f.blurb = "A small salamander whose back is plates of cooling magma."
+	f.blurb = "A small ash-cream fox with ember-lit ears and a flame plume taller than itself."
 	return f
 
 
@@ -31,9 +31,9 @@ static func pyrefang() -> CreatureFormDef:
 	f.base_stats.resistances = [0.0, 200.0, -50.0, 0.0, 0.0, 50.0]
 	f.growth = StatBlock.make(17, 5, 4, 3, 2, 3, 3)
 	f.spells = [&"ember_bolt", &"flare_burst"]
-	f.color = Color(1.0, 0.42, 0.14)
+	f.color = Color(0.88, 0.78, 0.6)
 	f.body_radius = 0.5
-	f.body_height = 1.9
+	f.body_height = 2.0
 	f.blurb = "A lean fire-wolf with blades of flame along its jaw. Fast and sharp: Slash stays its specialty."
 	return f
 
@@ -50,7 +50,7 @@ static func magmaul() -> CreatureFormDef:
 	f.base_stats.resistances = [0.0, 150.0, -25.0, 0.0, 0.0, 100.0]
 	f.growth = StatBlock.make(21, 4, 4, 4, 3, 2, 1)
 	f.spells = [&"flare_burst", &"minor_mend"]
-	f.color = Color(0.72, 0.32, 0.12)
+	f.color = Color(0.82, 0.7, 0.5)
 	f.body_radius = 0.85   # broad shoulders and arms (tools/hitbox_audit.gd)
 	f.body_height = 2.2
 	f.blurb = "A hulking magma brute with fists like cooling rock. Slow and tough: its specialty becomes Blunt."

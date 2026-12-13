@@ -75,7 +75,8 @@ static func measure(label: String, c: Combatant, print_parts: bool = false) -> D
 			first = false
 		var ctr: Vector3 = xf * a.get_center() * s
 		var ext := (xf.basis * a.size).abs() * s
-		parts.append([Vector2(ctr.x, ctr.z).length() + 0.5 * minf(ext.x, ext.z), ext.x * ext.y * ext.z])
+		if not String(mi.name).ends_with("plume"):   # a flame plume is light, not solid: it never holds a hit
+			parts.append([Vector2(ctr.x, ctr.z).length() + 0.5 * minf(ext.x, ext.z), ext.x * ext.y * ext.z])
 		if print_parts:
 			print("  ", label, " ", mi.name, " centre ", ctr, " size ", ext)
 	var cap: CapsuleShape3D = null
