@@ -68,6 +68,9 @@ def cindrel(c: Creature):
         an = -0.3 + i * (_m.pi + 0.6) / 8
         b.add(blob((_m.sin(an) * 0.17, 0.45 - 0.04 * abs(_m.cos(an)), -0.04 + _m.cos(an) * 0.14),
                    (0.1, 0.06, 0.07), (-25 * _m.cos(an), _m.degrees(an), 0)), "belly", k=0.025)
+    for sd in (1.0, -1.0):   # soft fur masses that break the outline: haunch fluff and a mane between the shoulders
+        b.add(blob((0.2 * sd, 0.0, 0.14), (0.07, 0.07, 0.11), (-15, 15 * sd, 0)), k=0.05)
+    b.add(blob((0, 0.43, 0.08), (0.1, 0.07, 0.09), (-25, 0, 0)), k=0.05)
     b.paint(blob((0, 0.2, -0.1), (0.15, 0.27, 0.13)), "belly")
     b.carve(ball((0, 0.3, -0.205), 0.036), k=0.01, slot="dark")             # socket for the ember core
     c.sculpt("Hips", "body", b, 0.007, 2300)
@@ -80,6 +83,9 @@ def cindrel(c: Creature):
     h.add(tip((0.13, 0.02, -0.06), (0.43, -0.02, 0.08), 0.1), k=0.05, sym=True)       # cheek flare, pointing back
     h.add(tip((0.16, 0.09, -0.04), (0.38, 0.12, 0.1), 0.07), k=0.04, sym=True)
     h.add(blob((0.13, 0.285, -0.17), (0.11, 0.035, 0.09), (0, 0, 12)), k=0.025, sym=True)   # brow shelf
+    h.add(blob((0.0, 0.43, 0.0), (0.06, 0.1, 0.045), (-35, 0, 0)), k=0.04)             # head-top tuft
+    h.add(blob((0.05, 0.42, 0.01), (0.04, 0.08, 0.035), (-30, 0, -20)), k=0.04, sym=True)
+    h.add(blob((0.3, -0.04, 0.0), (0.13, 0.04, 0.05), (0, -40, 0)), k=0.04, sym=True)   # cheek fringe, swept back
     h.add(blob((0.135, 0.2, -0.19), (0.095, 0.085, 0.07)), k=0.03, sym=True)          # ring that seats each eye
     h.carve(rbox((0.43, 0.03, -0.2), (0.12, 0.2, 0.3), 0.0, (0, -22, 0)), k=0.07, sym=True)   # flat cheek planes
     h.carve(rbox((0.0, 0.3, -0.52), (0.5, 0.1, 0.22), 0.0, (-24, 0, 0)), k=0.02)      # slope the muzzle top
@@ -95,7 +101,15 @@ def cindrel(c: Creature):
     h.carve(limb((0, 0.0, -0.4), (0.07, 0.0, -0.36), 0.011), k=0.008, slot="dark", sym=True)
     h.carve(ball((0.135, 0.2, -0.215), 0.07), k=0.02, sym=True)                        # eye sockets
     c.sculpt("Head", "head", h, 0.006, 3600)
-    c.eyes("Head", 0.064, (0.135, 0.2, -0.2), (0.15, 0.0, -1.0), lid=0.0, iris=0.9, segs=12)
+    eyes = []   # fox eyes: wide almond ovals, an amber iris, a vertical slit pupil, a heavy upper lid
+    for sd in (1.0, -1.0):
+        ex, ey, ez = 0.135 * sd, 0.2, -0.205
+        eyes += [((ex, ey, ez), (0.068, 0.048, 0.046), "sclera"),
+                 ((ex + 0.006 * sd, ey, ez - 0.016), (0.056, 0.042, 0.03), "eye"),
+                 ((ex + 0.008 * sd, ey, ez - 0.036), (0.013, 0.04, 0.012), "pupil"),
+                 ((ex + 0.022 * sd, ey + 0.016, ez - 0.044), (0.01, 0.01, 0.008), "glint"),
+                 ((ex, ey + 0.037, ez + 0.004), (0.076, 0.026, 0.05), "main")]
+    c.balls("Head", "eyes", eyes, segs=12)
 
     # Arms: a deltoid cap, an upper arm that tapers to a pointed elbow, a forearm that swells then
     # pinches to a tight wrist, a flared dark cuff with fur over it, a paw with four fingers and a thumb.
