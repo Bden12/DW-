@@ -102,12 +102,12 @@ def cindrel(c: Creature):
     h.paint(blob((0.27, 0.0, -0.12), (0.19, 0.11, 0.1), (0, -30, 0)), "belly", sym=True)      # pale cheeks
     h.paint(blob((0.0, 0.12, -0.3), (0.09, 0.05, 0.12)), "belly")                               # pale muzzle bridge
     h.paint(blob((0.14, 0.31, -0.23), (0.022, 0.022, 0.022)), "belly", sym=True)               # pale brow dots
-    h.paint(limb((0.15, 0.15, -0.255), (0.11, 0.0, -0.37), 0.014), "dark", sym=True)           # tear marks
+    h.paint(limb((0.15, 0.15, -0.255), (0.11, 0.0, -0.37), 0.014), "accent", sym=True)           # tear marks
     for sd in (1.0, -1.0):   # dark ears: backs and tips
         h.paint(blob((0.215 * sd, 0.56, 0.13), (0.14, 0.24, 0.08), (0, 0, -12 * sd)), "dark")
-        h.paint(ball((0.3 * sd, 0.73, 0.085), 0.075), "dark")
+        h.paint(ball((0.3 * sd, 0.73, 0.085), 0.08), "accent")
     h.paint(blob((0, 0.0, -0.2), (0.12, 0.08, 0.2)), "belly")                          # chin and muzzle underside
-    h.paint(ball((0, 0.075, -0.47), 0.042), "dark")                                    # nose
+    h.paint(ball((0, 0.075, -0.47), 0.042), "accent")                                    # nose
     h.paint(blob((0.14, 0.275, -0.2), (0.085, 0.016, 0.05), (0, 0, 14)), "dark", sym=True)  # brows
     h.carve(limb((0, 0.0, -0.4), (0.07, 0.0, -0.36), 0.011), k=0.008, slot="dark", sym=True)
     h.carve(ball((0.135, 0.2, -0.215), 0.07), k=0.02, sym=True)                        # eye sockets
@@ -176,7 +176,7 @@ def cindrel(c: Creature):
     c.sculpt("Tail1", "tail", t1, 0.006, 1100)
     t2 = Sculpt("main")
     t2.add(blob((0, 0.1, 0.0), (0.11, 0.13, 0.11)))
-    t2.paint(blob((0, 0.1, 0.0), (0.2, 0.2, 0.2)), "dark")
+    t2.paint(blob((0, 0.1, 0.0), (0.2, 0.2, 0.2)), "accent")
     c.sculpt("Tail2", "tail", t2, 0.006, 600)
     _tufts(c, "Tail2", "collar", [((0.06 * _m.sin(an), 0.08, 0.06 * _m.cos(an)), (0.15 * _m.sin(an), 0.24, 0.15 * _m.cos(an)), 0.06)
                                   for an in [i * _m.pi / 3 for i in range(6)]], "main", segs=5)

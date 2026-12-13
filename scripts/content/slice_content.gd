@@ -14,7 +14,7 @@ static func cindrel() -> CreatureFormDef:
 	f.base_stats.resistances = [0.0, 150.0, -50.0, 0.0, 0.0, 50.0]
 	f.growth = StatBlock.make(14, 4, 3, 3, 2, 2, 2)
 	f.spells = [&"ember_bolt", &"minor_mend"]
-	f.color = Color(0.86, 0.56, 0.28)
+	f.color = Color(0.9, 0.8, 0.64)
 	f.blurb = "A small ash-cream fox with ember-lit ears and a flame plume taller than itself."
 	return f
 
