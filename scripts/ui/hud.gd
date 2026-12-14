@@ -352,11 +352,11 @@ func _build_boss() -> void:
 func _build_siege() -> void:
 	_siege_box = VBoxContainer.new()
 	# Centred at the top and clear of the minimap (design space is 1600 wide): the box is a fixed
-	# 900 wide, so the long "NEXT · LANE 1: ..." line wraps inside it instead of widening the
-	# box past the screen edge.
+	# 700 wide (between the vitals on the left and the minimap on the right), so the long
+	# "NEXT · LANE 1: ..." line wraps inside it instead of widening the box past the screen edge.
 	_siege_box.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_siege_box.offset_left = -450.0
-	_siege_box.offset_right = 450.0
+	_siege_box.offset_left = -350.0
+	_siege_box.offset_right = 350.0
 	_siege_box.offset_top = 18.0
 	_siege_box.offset_bottom = 114.0
 	_siege_box.grow_vertical = Control.GROW_DIRECTION_END
