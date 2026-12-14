@@ -1114,6 +1114,8 @@ func cast(s: SpellDef) -> bool:
 			var shot := Projectile.fire(get_parent(), global_position + Vector3(0, 1.0, 0) + dir * 0.6, dir,
 				s.projectile_speed, s.range, func(t: Combatant): spell_strike(t, s), s.color, false, 0.25)
 			SpellFx.cast_flash(get_parent(), shot.global_position, s.element, SpellFx.weight(s))
+			if s.element == Enums.Element.FIRE:
+				SpellFx.fire_bolt(shot, dir)
 			SpellFx.trail(shot, s.element)
 		SpellDef.Shape.BURST:
 			var center := global_position + forward() * minf(s.range, 5.0)
