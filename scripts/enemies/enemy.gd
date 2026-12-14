@@ -176,6 +176,8 @@ var _clam_cd := 0.0
 # The Rampager (Rampage): it fights other enemies and learns from each kind it hits.
 var rampager := false
 var rampage_gains := 0
+var rampage_kills := 0
+var rampage_base_scale := 1.0
 var rampage_seen: Array = []             # kinds it has already learned from
 var rampage_abilities: Array = []        # specials it learned (profile slices), after its own
 var _rampage_turn := 0                   # which special it uses next (0 = its own)
@@ -343,6 +345,7 @@ func make_rampager() -> void:
 	profile = profile.duplicate()    # DATA is shared: its borrowed keys stay its own
 	_own_special = Rampage.own_ability(self)
 	rampage_seen.append(kind)
+	rampage_base_scale = scale.x
 	if _plate:
 		_plate.modulate = Rampage.RAGE.lightened(0.2)
 
@@ -362,6 +365,23 @@ func gain_trait(t: int) -> void:
 		EliteTraits.Trait.SHIELDED:
 			shield = max_hp * EliteTraits.SHIELD_HP_SHARE
 			_build_shield_mesh()
+
+
+## Rampager: grows to `size` (a scale), its hit size and nameplate with it.
+func grow_to(size: float) -> void:
+	var from := scale.x
+	if hit_size > 0.0:
+		hit_size *= size / from
+	if not is_inside_tree():
+		scale = Vector3.ONE * size
+		if _plate:
+			_plate.scale = Vector3.ONE / size
+		return
+	var tw := create_tween()
+	tw.tween_method(func(v: float):
+		scale = Vector3.ONE * v
+		if _plate:
+			_plate.scale = Vector3.ONE / v, from, size, 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func refresh_plate() -> void:
@@ -1395,6 +1415,8 @@ func _deal(target_c: Combatant, expected: float, can_block: bool, guardable: boo
 	if rampager and target_c is Enemy:
 		(target_c as Enemy).wake()
 		Rampage.on_hit(self, target_c as Enemy)
+		if target_c.is_dead():
+			Rampage.on_kill(self)
 	if affinity != Affinity.Kind.NONE and Affinity.landed(target_c, result, before):
 		target_c.apply_status(Affinity.data(affinity).status, result.damage * Affinity.ON_HIT_DOT)
 	if has_trait(EliteTraits.Trait.VAMPIRIC) and not is_dead():

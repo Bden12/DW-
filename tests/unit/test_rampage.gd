@@ -151,3 +151,16 @@ func test_it_sleeps_until_a_player_is_near_then_hits_enemies_lightly() -> void:
 	r.free()
 	victim.free()
 	pc.free()
+
+
+func test_it_grows_with_each_kill_up_to_a_cap() -> void:
+	var r := Rampage.make("Rustcarapace", 5, Enums.Mode.NORMAL, 3)
+	r.global_position = FAR
+	var start := r.scale.x
+	Rampage.on_kill(r)
+	check(absf(r.scale.x - start * (1.0 + Rampage.GROW_PER_KILL)) < 0.001, "bigger after one kill (%.2f)" % r.scale.x)
+	for i in 20:
+		Rampage.on_kill(r)
+	eq(r.rampage_kills, Rampage.MAX_GROW_KILLS, "kills counted to the cap")
+	check(absf(r.scale.x - start * (1.0 + Rampage.GROW_PER_KILL * Rampage.MAX_GROW_KILLS)) < 0.001, "and no bigger")
+	r.free()

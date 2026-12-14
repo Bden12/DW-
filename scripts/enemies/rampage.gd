@@ -10,6 +10,8 @@ const PREY_RANGE := 14.0       # it goes for the nearest other enemy within this
 const MAX_GAINS := 3
 const ENEMY_DMG := 0.6         # its blows on other enemies (they are meant to survive a few)
 const LEVEL_BONUS := 1
+const GROW_PER_KILL := 0.09    # each enemy it kills makes it this much bigger (of its starting size)
+const MAX_GROW_KILLS := 8      # growth stops here (+72%)
 ## The specials it can learn, with the profile keys each one reads.
 const SPECIAL_KEYS := {
 	"pounce": ["relay_gap", "relay_range", "relay_max"],
@@ -114,3 +116,12 @@ static func on_hit(host: Enemy, victim: Enemy) -> String:
 	host.popup_text(text, RAGE.lightened(0.3))
 	host.refresh_plate()
 	return text
+
+
+## It killed another enemy: it swells (its hit size, nameplate and reach grow with it).
+static func on_kill(host: Enemy) -> void:
+	if host.rampage_kills >= MAX_GROW_KILLS:
+		return
+	host.rampage_kills += 1
+	host.grow_to(host.rampage_base_scale * (1.0 + GROW_PER_KILL * host.rampage_kills))
+	host.popup_text("Bigger!", RAGE.lightened(0.3))
