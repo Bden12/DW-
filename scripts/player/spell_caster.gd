@@ -52,3 +52,9 @@ func tick(delta: float) -> void:
 ## Heal amount for HEAL spells: power + WIS × 1.2, scaled by cast tech.
 static func heal_amount(s: SpellDef, wisdom: float, cast_tech: float) -> float:
 	return (s.power + wisdom * 1.2) * DamageCalc.tech_mult(cast_tech)
+
+
+## Seconds from pressing the cast to its effect: the cast pose's contact frame (CreatureModel.CONTACT),
+## with the pose stretched over the spell's cast time. Heal, bolt and burst all fire here.
+static func release_delay(s: SpellDef) -> float:
+	return CreatureModel.contact_time("cast", s.cast_time)

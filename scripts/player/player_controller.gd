@@ -1100,7 +1100,18 @@ func cast(s: SpellDef) -> bool:
 		var m := _mouse_direction()
 		if m != Vector3.ZERO:
 			rotation.y = atan2(-m.x, -m.z)
-	animate("cast")
+	animate("cast", s.cast_time)   # the pose runs for the lock, so its contact frame is release_delay
+	var wait := SpellCaster.release_delay(s)
+	if s.shape == SpellDef.Shape.HEAL:
+		SpellFx.mend(self, wait)   # the buildup runs to the contact frame; its release flash lands with the heal
+	get_tree().create_timer(wait, false).timeout.connect(_release_spell.bind(s))   # the effect lands on the pose's contact frame
+	return true
+
+
+## The spell's effect (and its sound), fired on the cast pose's contact frame.
+func _release_spell(s: SpellDef) -> void:
+	if not is_inside_tree() or is_dead():
+		return
 	var cast_tech := progress.tech.get_tech(Enums.WeaponType.CAST)
 	var matches := s.element == form.element and s.element != Enums.Element.NEUTRAL
 	match s.shape:
@@ -1109,7 +1120,6 @@ func cast(s: SpellDef) -> bool:
 			_cleanse_sound(statuses.cleanse_one())   # Minor Mend also takes a stack off each debuff (GDD 17 A)
 			progress.tech.add_hit(Enums.WeaponType.CAST, matches, progress.level, progress.level)
 			_show_ring(1.2, s.color)
-			SpellFx.mend(self, s.cast_time)
 		SpellDef.Shape.PROJECTILE:
 			var dir := _aim_direction()
 			var shot := Projectile.fire(get_parent(), global_position + Vector3(0, 1.0, 0) + dir * 0.6, dir,
@@ -1129,7 +1139,6 @@ func cast(s: SpellDef) -> bool:
 				to.y = 0.0
 				if enemy and not enemy.is_dead() and to.length() <= s.radius + enemy.hit_radius() - 0.5:
 					spell_strike(enemy, s)
-	return true
 
 
 func spell_strike(enemy: Combatant, s: SpellDef) -> void:

@@ -63,6 +63,13 @@ func test_status_refresh_keeps_stronger() -> void:
 	check(not st.has(Enums.Status.NONE), "NONE is ignored")
 
 
+func test_spell_effect_lands_on_the_cast_contact_frame() -> void:
+	for id in [&"ember_bolt", &"flare_burst", &"minor_mend"]:
+		var sp := SliceContent.spell(id)
+		near(SpellCaster.release_delay(sp), sp.cast_time * CreatureModel.CONTACT["cast"], 0.0001, "%s releases at the contact frame" % id)
+		check(SpellCaster.release_delay(sp) > 0.0 and SpellCaster.release_delay(sp) < sp.cast_time, "%s releases inside the cast" % id)
+
+
 func test_spell_caster_mp_and_cooldown() -> void:
 	var c := SpellCaster.new()
 	c.set_max_mp(30, true)
