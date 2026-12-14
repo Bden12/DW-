@@ -535,6 +535,15 @@ func _field_phase(player: PlayerController) -> void:
 						siege_lost += 1
 					f.waystone.interact(player)
 					return
+				# The heart stage (step 10): the heart keeps sending runners until it dies, so go for
+				# its sacs (they open it) and then the heart, before the runners.
+				if sg.state == GateSiege.State.HEART and is_instance_valid(sg.rot_heart) and not sg.rot_heart.is_dead():
+					for sac in sg.rot_heart.sacs:
+						if is_instance_valid(sac) and not sac.is_dead():
+							_fight(player, sac)
+							return
+					_fight(player, sg.rot_heart)
+					return
 				for e in sg.walkers:
 					if is_instance_valid(e) and not e.is_dead():
 						_fight(player, e)
