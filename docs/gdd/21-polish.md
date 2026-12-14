@@ -232,6 +232,34 @@ All within `docs/perf` budgets (`benchmark` skill), the approved lighting, and t
 ![Gate after](../screenshots/s55-gate-after.png)
 ![Approach after](../screenshots/s55-approach-after.png)
 
+### Built (steps 76 and 77: E1 and E2 redone, the Waystone)
+User play-test: the trees collided before the model touched, the grass and ground looked flat, the
+Spire gate had lost its void-hole entrance and the Waystone was a plain slab. Built in Blender
+(`tools/blender/build_field_props.py`, `build_vegetation.py`; `art/field/*.glb`, sources in
+`art/field/src`; the Blender build and `test_field_kit.gd` share the same triangle caps).
+- **Trees and grass (step 76 E1):** `tree_a/b/c` (bent trunk, branches, layered faceted lobes) and
+  `tuft_a/b/c` replace the primitive trunk-and-blobs tree and the 5-triangle tuft. The ground shader
+  has lush/clover patches, a worn track lip, wet-sand ripples and more stones. A grove tree's
+  collider is its own trunk (`FieldArea._solid_cylinder`), no box around the grove. Counts: see
+  `docs/perf/README.md` (inside the 1.2M / 2,000 budget).
+- **The gate (step 76 E2, E2b):** `spire_gate` (cap 11,000 triangles) is two hewn monolith piers
+  (new monolith shader: streaks, cracks, waterline salt, sparse aether seams) with leaning obelisk
+  spires, a crystal keystone, floating shards, runes and barnacles, around a pointed ogive doorway.
+  The doorway is filled by the void (`EnvMaterials.void_portal` cut to the arch by `DungeonDoor.arch_spring`), with an aether rim
+  and open ground in front, and the rot that shuts the gate during the siege follows the arch. Colliders
+  match the stone (`SaltmereFlats._gate`); the doorway stays walkable to the door prompt.
+- **The Waystone (step 77):** a leaning monolith (5 degrees) on a cracked two-tier base, rune bands
+  with glow grooves, a crystal core in a cleft, barnacles, kelp, rubble and roots: `waystone` (1,656
+  triangles, cap 3,200). Its glow surface is its own material (`Waystone._build_stone`): dim while
+  asleep, brighter and slowly pulsing when attuned, pulsing faster during the Gate Siege. A thin blue
+  ring on the ground marks the 3 m interaction range, shown only when attuned or during the siege
+  (blue = friendly). Two cylinder colliders (base and shaft). Interaction, minimap icon and the siege
+  hooks are unchanged. Views: `screenshot_field waystone` and `waystone_asleep`.
+- **Check collisions by eye:** `render.sh screenshot_field <view> out.png collisions` draws every
+  collision shape (the Spire gate, `grove` and `pass` views show the new colliders).
+- **Rough:** the Waystone's kelp reads as plain sticks, and its asleep state and pulse in motion were
+  not looked at on screen when it shipped.
+
 ### Built (step 56: E3)
 - **Kit** (`tools/blender/build_spire_kit.py` -> `art/spire/*.glb`, `.blend` sources in `art/spire/src`,
   loaded by `SpireKit`, which swaps each material slot for the dungeon's own): a wall section with
