@@ -490,6 +490,14 @@ default shape (crescent, needle) and the shape each element swaps in (water: rip
 volley, dark: shard fan); colours come from `SpellFx.LOOK`. Each has a launch burst (`SpellFx.cast_flash`), a trail
 (`SpellFx.trail`) and its own impact (`Projectile.impact_fx`). Look: `SHOT_FX=wind_wave:2,prime_spike:3 tools/sh/render.sh screenshot_field combat out.png`.
 
+### Gun rounds (`RoundFx`)
+The player's six gun families fire their own round, not the plain ball: `RoundFx.LOOKS` gives each a core capsule, additive halo
+and tail (Handcannon fat gold slug, Rifle a long thin tracer longer than one physics step, Scattergun short pellet sparks,
+Launcher a rocket with flame and embers, Lobber a spinning banded canister, Burner a flickering amber flame ball), tinted with the
+weapon's colour (red stays danger, so the Burner is amber). Mesh only per round (no particles per pellet); one small muzzle burst
+per pull (`RoundFx.muzzle`, the Rifle and Scattergun specials keep their bigger one), a flash and sparks on impact, a flash at a
+blast's burst. Enemy shots keep `Projectile`'s ball. Look: `GUN_ROUNDS=Handcannon,Rifle,Scattergun,Launcher,Lobber,Burner tools/sh/render.sh screenshot_field combat out.png`.
+
 ## 8. Regenerating the sheets
 
 ```

@@ -901,6 +901,8 @@ func shoot(mult: float = 1.0, force_pierce: bool = false) -> void:
 	var report := SfxHits.fire_sound(weapon.family)
 	if report != "":
 		Sfx.play(report, from, -6.0, 0.92 if mult > 1.0 else 1.0, true)
+	if not (special and (fam == "Rifle" or fam == "Scattergun")):
+		RoundFx.muzzle(get_parent(), from, aim, weapon.color)   # a small flash on every pull
 	var dist := weapon.reach
 	if weapon.lob:
 		dist = clampf(_aim_distance(aim), 3.0, weapon.reach)
@@ -910,20 +912,22 @@ func shoot(mult: float = 1.0, force_pierce: bool = false) -> void:
 			ang = deg_to_rad(lerpf(-spread * 0.5, spread * 0.5, i / float(pellets - 1)))
 		var dir := aim.rotated(Vector3.UP, ang)
 		if weapon.blast_radius > 0.0:
-			Projectile.fire_blast(get_parent(), from, dir, weapon.projectile_speed, dist,
+			var blast_round := Projectile.fire_blast(get_parent(), from, dir, weapon.projectile_speed, dist,
 				func(at: Vector3):
 					_blast(at, radius, mult)
 					if special:
 						_special_blast(at, radius, mult),
 				weapon.color, weapon.lob, 0.16 if pellets > 1 else 0.24)
+			RoundFx.attach(blast_round, dir, fam)
 		else:
-			Projectile.fire(get_parent(), from, dir, weapon.projectile_speed, weapon.reach,
+			var gun_round := Projectile.fire(get_parent(), from, dir, weapon.projectile_speed, weapon.reach,
 				func(t: Combatant):
 					weapon_strike(t, mult)
 					if special and fam == "Handcannon":
 						_ricochet(t, mult * Tuning.RICOCHET_POWER, Tuning.RICOCHET_BOUNCES, [t]),
 				weapon.color, weapon.pierce or force_pierce,
 				0.12 if pellets > 1 else 0.18)
+			RoundFx.attach(gun_round, dir, fam)
 
 
 ## Handcannon special: the round jumps from the enemy it hit to the nearest other one in range.
@@ -956,6 +960,7 @@ func _ricochet(from_enemy: Combatant, mult: float, bounces: int, hit: Array) -> 
 			seen.append(t)
 			_ricochet(t, mult, bounces - 1, seen),
 		Color(1.0, 0.95, 0.6), false, 0.14)
+	RoundFx.attach(shot, dir.normalized(), "Handcannon")
 	# It starts inside the enemy it came from: that one is already hit, or the round ends at once.
 	for h in hit:
 		if is_instance_valid(h):   # one it killed may be gone already
@@ -996,6 +1001,7 @@ func _blast(at: Vector3, radius: float, mult: float) -> void:
 	if not is_inside_tree():
 		return
 	_show_ring_at(at, radius, weapon.color)
+	FinisherFx.flash(get_parent(), at + Vector3(0, 0.6, 0), weapon.color.lightened(0.4), radius * 0.8, 0.16)
 	Sfx.play(SfxHits.blast_sound(weapon.family), at + Vector3(0, 0.5, 0), -4.0 if radius > 1.5 else -9.0,
 		1.0 if radius > 1.5 else 1.25)
 	_killed = false

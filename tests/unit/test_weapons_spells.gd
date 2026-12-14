@@ -140,3 +140,15 @@ func test_heal_amount() -> void:
 	var mend := SliceContent.spell(&"minor_mend")
 	near(SpellCaster.heal_amount(mend, 50, 0), 40 + 60)
 	near(SpellCaster.heal_amount(mend, 50, 2000), (40 + 60) * 2.0)
+
+
+func test_every_gun_family_has_its_own_round() -> void:
+	for fam in ["Handcannon", "Rifle", "Scattergun", "Launcher", "Lobber", "Burner"]:
+		check(RoundFx.has(fam), "%s has a round look" % fam)
+		var shot := Projectile.new()
+		var before := shot.size
+		RoundFx.attach(shot, Vector3(0, 0, -1), fam)
+		check(shot.size == before, "%s round leaves the hit size alone" % fam)
+		check(shot.get_child_count() >= 1, "%s round adds its body" % fam)
+		shot.free()
+	check(not RoundFx.has("Longblade"), "melee families have none")

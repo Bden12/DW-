@@ -36,3 +36,4 @@ Rules: `docs/art/README.md` §7 Weapon move sets and Weapon models; weapon data 
    - Look at both, then run the unit tests (move sets and weapon models are tested in `tests/unit/test_step20.gd`; add the family to its MELEE/GUNS lists; the type traits and grades are in `test_step27.gd`).
    - Tests run on the first frame (`tests/run_tests.gd`), so a test can add nodes under `TestCase.tree.root` to check hits in a scene.
 7. Update the art README tables, regenerate `docs/art/anim/moves_<family>.png` and `docs/art/weapons.png`, and ship (`verify-and-ship`).
+8. A gun family's round (SHOT and BLAST families) is its own look in `RoundFx.LOOKS` (`scripts/visuals/round_fx.gd`), attached in the player's shot loop (`player_controller.gd`); add the family there and view it with `GUN_ROUNDS=<family> tools/sh/render.sh screenshot_field combat out.png`.
