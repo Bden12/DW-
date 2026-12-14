@@ -35,6 +35,7 @@ extends SceneTree
 ## dungeon, boss, hazard, forge, evolution, save or Hard changes.
 
 const MAX_FRAMES := 90000
+var _time_scale := 0.0
 
 var arena: Node
 ## One scratch save per process, so parallel runs never read each other's saves.
@@ -246,6 +247,11 @@ var _hunt_name := ""
 
 
 func _initialize() -> void:
+	# SMOKE_TIME_SCALE=<n> runs the game n times faster (an experiment; the bot's timers use the
+	# scaled delta, so only the frame count drops, not the work per game second).
+	if OS.get_environment("SMOKE_TIME_SCALE") != "":
+		_time_scale = float(OS.get_environment("SMOKE_TIME_SCALE"))
+		Engine.time_scale = _time_scale
 	# A scratch save file, so the player's own save is never touched.
 	SaveService.erase(SMOKE_SAVE)
 	arena = load("res://scenes/test_arena.tscn").instantiate()
@@ -273,6 +279,8 @@ func _initialize() -> void:
 
 func _process(delta: float) -> bool:
 	frames += 1
+	if _time_scale > 0.0 and Engine.time_scale == 1.0:
+		Engine.time_scale = _time_scale   # hitstop resets it to 1.0 after every hit
 	_watch_hunt()
 	phase_frame += 1
 	phase_time += delta
