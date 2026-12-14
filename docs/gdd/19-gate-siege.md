@@ -1,4 +1,17 @@
-# 19 · Gate Siege: winning the dungeon's door (step 8 built: the core; wards, heart wave and rewards still design)
+# 19 · Gate Siege: winning the dungeon's door (steps 8-9 built: the core and the wards; heart wave and rewards still design)
+
+**Built in step 9 (`WardDef`, `Ward`, `WardPlinth`, `GateSiege` ward API):**
+- Six wards as data (`WardDef.DATA`): Frost Spire, Spark Coil, Ember Brazier, Thorn Snare, Beacon,
+  Sentinel Post. Tiers cost 20 / 30 / 50 sap (the starting 40 builds two); tier 3 forks two ways; selling
+  returns half of what was spent. Damage is a share of the target's max HP.
+- Interact with a plinth during the breather or a wave: the menu lists build / upgrade / fork / sell
+  (`GateSiege.plinth_items`). The range ring shows while you stand at a plinth. A lost siege (or a fresh
+  start) crumbles every ward.
+- Effects go through the status system (Chill, Shock, Burn, Bind). A Beacon lifts the power of wards
+  within its range by 20% (Lens: +25% their range; Rally: they pulse 20% faster).
+- Rough: the Sentinel Post's sentinels are a stand-in (it roots and strikes walkers beside the post, no
+  figures yet); wards have no HP, since no walker shoots them yet; models are primitives and sounds borrow
+  the status sounds; numbers are untuned (balance pass still to do).
 
 **Built in step 8 (`GateSiege`, `SiegeLane`, `SapPod`, `Enemy.lane`):**
 - Saltmere's map carries `M` maws, lane digits `1`-`3`, `P` plinths and `S` sap pods; the waystone is the

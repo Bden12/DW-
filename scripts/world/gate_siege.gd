@@ -8,8 +8,8 @@ extends Node3D
 ## lane to the Wardheart (Enemy.lane). One that gets there hits it and is gone (a leak). Clear
 ## every wave and the Rotbloom withers: `won`; the scene saves FLAG and the gate opens. Lose the
 ## Wardheart and it regrows: `lost`; touch the stone to try again at once.
-## Still to come: wards (step 9), the heart wave, rewards and replays (step 10). Sap is
-## collected and counted here but has nothing to buy yet.
+## Wards (step 9): built on the plinths with sap (`build_ward`, `upgrade_ward`, `sell_ward`); they
+## crumble when the siege is lost. Still to come: the heart wave, rewards and replays (step 10).
 
 signal state_changed(state: State)
 signal wave_started(n: int, total: int)
@@ -17,6 +17,9 @@ signal heart_leaked(amount: float)
 signal won
 signal lost
 signal enemy_spawned(e: Enemy)
+signal ward_built(i: int, w: Ward)
+signal ward_upgraded(i: int, w: Ward)
+signal ward_sold(i: int)
 
 ## The save flag (progress.quests_done) for Saltmere's siege: set on a win, and on every save that
 ## predates the siege (SaveService.from_dict).
@@ -63,6 +66,12 @@ var heart := Vector3.ZERO
 var lanes: Array[SiegeLane] = []
 var maws: Array[Vector3] = []
 var plinths: Array[Vector3] = []
+var plinth_nodes: Array[WardPlinth] = []
+## Plinth index -> the Ward standing on it (step 9).
+var wards := {}
+## The scene supplies these: menu_open(title, items_fn, subtitle) and menu_close().
+var menu_open := Callable()
+var menu_close := Callable()
 var state: State = State.DORMANT
 var wave := 0
 var heart_hp := HEART_MAX
@@ -154,6 +163,7 @@ func prompt_text() -> String:
 
 func start() -> void:
 	_clear_walkers()
+	clear_wards()
 	heart_hp = HEART_MAX
 	sap = START_SAP
 	wave = 0
@@ -188,6 +198,7 @@ func _process(delta: float) -> void:
 	_t += delta
 	_flash = maxf(_flash - delta, 0.0)
 	_animate_lanes()
+	_tick_wards(delta)
 	if _aura:
 		_aura.visible = active()
 		var m := _aura.material_override as StandardMaterial3D
@@ -284,6 +295,7 @@ func _on_leak(e: Enemy) -> void:
 
 func _lose() -> void:
 	_clear_walkers()
+	clear_wards()
 	if is_inside_tree():
 		for s in get_tree().get_nodes_in_group("emerging"):
 			if s.room == &"siege":
@@ -342,8 +354,13 @@ func _build_visuals() -> void:
 			_decor.append(seg)
 	for at in maws:
 		_maw_nodes.append(_build_maw(at))
-	for at in plinths:
-		_build_plinth(at)
+	for i in plinths.size():
+		var pl := WardPlinth.new()
+		pl.siege = self
+		pl.index = i
+		pl.position = plinths[i]
+		add_child(pl)
+		plinth_nodes.append(pl)
 
 
 ## A Rotbloom maw: a fleshy pod with a glowing throat and writhing roots, low and wide.
@@ -390,27 +407,174 @@ func _build_maw(at: Vector3) -> Node3D:
 	return root
 
 
-## A ward plinth: a cracked stone circle with a blue rune (blue means friendly, art README §2).
-## Wards stand on them from step 9.
-func _build_plinth(at: Vector3) -> void:
-	var stone := EnvMaterials.flat(Color(0.4, 0.41, 0.44))
-	var disc := MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.top_radius = 1.5
-	cm.bottom_radius = 1.6
-	cm.height = 0.3
-	disc.mesh = cm
-	disc.material_override = stone
-	disc.position = at + Vector3(0, 0.1, 0)
-	add_child(disc)
-	var rune := MeshInstance3D.new()
-	var tm := TorusMesh.new()
-	tm.inner_radius = 0.85
-	tm.outer_radius = 1.05
-	rune.mesh = tm
-	rune.material_override = EnvMaterials.flat(Color(0.3, 0.6, 1.0), Color(0.3, 0.65, 1.0), 1.6)
-	rune.position = at + Vector3(0, 0.27, 0)
-	add_child(rune)
+# --- Wards (step 9) ----------------------------------------------------------------------------
+
+## The ward on plinth `i`, or null.
+func ward_at(i: int) -> Ward:
+	var w = wards.get(i)
+	return w if is_instance_valid(w) else null
+
+
+func can_build() -> bool:
+	return active()
+
+
+func ward_count() -> int:
+	var n := 0
+	for i in wards:
+		if ward_at(i) != null:
+			n += 1
+	return n
+
+
+## Stands a new tier-1 ward on plinth `i`. Returns "" or why it could not.
+func build_ward(i: int, id: StringName) -> String:
+	if not can_build():
+		return "The Rotbloom is not awake."
+	if i < 0 or i >= plinths.size() or not WardDef.has(id):
+		return "No plinth there."
+	if ward_at(i) != null:
+		return "A ward stands here."
+	var cost := WardDef.cost_to(1)
+	if sap < cost:
+		return "Not enough sap (%d)." % cost
+	sap -= cost
+	var w := Ward.new()
+	w.id = id
+	w.rng.seed = rng.randi()
+	w.position = plinths[i] + Vector3(0, 0.25, 0)
+	add_child(w)
+	wards[i] = w
+	ward_built.emit(i, w)
+	return ""
+
+
+## Takes the ward on plinth `i` up one tier. Tier 3 needs a fork (&"rime" and so on).
+func upgrade_ward(i: int, fork: StringName = &"") -> String:
+	var w := ward_at(i)
+	if w == null:
+		return "Nothing stands here."
+	if w.tier >= 3:
+		return "Fully grown."
+	var next := w.tier + 1
+	if next == 3 and not WardDef.forks(w.id).has(fork):
+		return "Choose a fork."
+	var cost := WardDef.cost_to(next)
+	if sap < cost:
+		return "Not enough sap (%d)." % cost
+	sap -= cost
+	w.set_level(next, fork)
+	ward_upgraded.emit(i, w)
+	return ""
+
+
+## Sells the ward for half of everything spent on it.
+func sell_ward(i: int) -> String:
+	var w := ward_at(i)
+	if w == null:
+		return "Nothing stands here."
+	sap += WardDef.sell_value(w.tier)
+	wards.erase(i)
+	w.queue_free()
+	ward_sold.emit(i)
+	return ""
+
+
+## Every ward crumbles back to its plinth (a lost siege, or a fresh start).
+func clear_wards() -> void:
+	for i in wards.keys():
+		var w := ward_at(i)
+		if w:
+			w.queue_free()
+	wards.clear()
+
+
+func plinth_prompt(i: int) -> String:
+	if not can_build():
+		return "wake the Wardheart to build" if state != State.WON else ""
+	var w := ward_at(i)
+	return "build a ward" if w == null else "%s" % w.ward_name()
+
+
+## The plinth's choices for the menu: {text, desc, action}. `say(text)` reports a result.
+func plinth_items(i: int, say: Callable = Callable()) -> Array:
+	var items: Array = []
+	var w := ward_at(i)
+	var done := func(msg: String) -> void:
+		if menu_close.is_valid():
+			menu_close.call()
+		if say.is_valid():
+			say.call(msg if msg != "" else "")
+	if w == null:
+		for id in WardDef.ORDER:
+			var ward_id: StringName = id
+			var d: Dictionary = WardDef.DATA[ward_id]
+			items.append({"text": "%s  ·  %d sap" % [d.name, WardDef.cost_to(1)], "desc": d.desc,
+				"action": func(): done.call(build_ward(i, ward_id))})
+	else:
+		if w.tier == 2:
+			for fk in WardDef.forks(w.id):
+				var fork_id: StringName = fk
+				var f: Dictionary = WardDef.forks(w.id)[fork_id]
+				items.append({"text": "Tier 3 · %s  ·  %d sap" % [f.name, WardDef.cost_to(3)], "desc": f.desc,
+					"action": func(): done.call(upgrade_ward(i, fork_id))})
+		elif w.tier < 2:
+			items.append({"text": "Upgrade to tier %d  ·  %d sap" % [w.tier + 1, WardDef.cost_to(w.tier + 1)],
+				"desc": WardDef.DATA[w.id].desc, "action": func(): done.call(upgrade_ward(i))})
+		items.append({"text": "Sell  ·  +%d sap" % WardDef.sell_value(w.tier), "desc": "Half of what it cost.",
+			"action": func(): done.call(sell_ward(i))})
+	items.append({"text": "Leave it", "desc": "", "action": func(): done.call("")})
+	return items
+
+
+## Interacting with plinth `i`: opens the choice menu (the scene supplies `menu_open`).
+func open_plinth(i: int, p: PlayerController) -> void:
+	if not can_build():
+		if p:
+			p.popup_text("The Wardheart sleeps", Color(0.62, 0.8, 1.0))
+		return
+	if not menu_open.is_valid():
+		return
+	var w := ward_at(i)
+	var title := "Ward plinth" if w == null else w.ward_name()
+	var say := func(msg: String) -> void:
+		if msg != "" and p:
+			p.popup_text(msg, Color(1.0, 0.82, 0.4))
+	menu_open.call(title, func(): return plinth_items(i, say), "Sap: %d" % sap)
+
+
+## Beacons lift the wards near them; the range ring shows while a player stands at a plinth.
+func _tick_wards(delta: float) -> void:
+	var live: Array[Ward] = []
+	for i in wards.keys():
+		var w := ward_at(i)
+		if w == null:
+			wards.erase(i)
+		else:
+			live.append(w)
+			w.boost = {"power": 1.0, "range": 1.0, "rate": 1.0}
+	for b in live:
+		if b.id != &"beacon":
+			continue
+		var s := b.stats()
+		for w in live:
+			if w == b:
+				continue
+			if Vector2(w.position.x - b.position.x, w.position.z - b.position.z).length() <= float(s.range):
+				w.boost.power = maxf(w.boost.power, float(s.power))
+				w.boost.range = maxf(w.boost.range, float(s.nrange))
+				w.boost.rate = minf(w.boost.rate, float(s.nrate))
+	var targets := walkers.filter(func(e): return is_instance_valid(e) and not e.is_dead())
+	var players: Array = []
+	if is_inside_tree():
+		players = get_tree().get_nodes_in_group("players")
+	for w in live:
+		w.tick(delta, targets)
+		var near := false
+		for p in players:
+			if Vector2(p.global_position.x - w.global_position.x, p.global_position.z - w.global_position.z).length() < 3.2:
+				near = true
+		w.show_range(near)
 
 
 ## A blue ring under the Wardheart while the siege is on; it flares white on a leak.

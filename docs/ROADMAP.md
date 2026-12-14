@@ -120,7 +120,9 @@ lean-session and usage-saving skills (63), modelled weapons for all 21 families 
 ### Phase 2: the Gate Siege, [GDD 19](gdd/19-gate-siege.md) (3 steps)
 8. **Siege core ✓ (built, on `main`; win attunes the waystone)** at the Spire's gate: lanes in Saltmere's map, lane walkers, the Wardheart, sap,
    waves, HUD, save flag. The Spire's door stays shut until it's won (existing saves count as won).
-9. **Wards:** six wards, three tiers, the tier-3 forks; models and sounds.
+9. **Wards (logic built, branch `claude/step-9-wards`, not yet merged):** six wards, three tiers, the tier-3 forks, plinth
+   menu, Beacon boosts, unit tests. Still to do: real models and sounds, ward HP and caster walkers, a bot
+   that builds a layout and wins, the balance pass.
 10. **Heart wave, rewards, replays:** the Rotbloom heart (GDD 18), rot caches, sapstones and chip
    grafting at the Forge, optional harder replays.
 

@@ -477,6 +477,11 @@ func build_field() -> void:
 	if progress.quests_done.has(GateSiege.FLAG):
 		field.siege.apply_won()
 	hud.siege = field.siege
+	field.siege.menu_open = func(title: String, items: Callable, sub: String) -> void:
+		if not menu.is_open():
+			menu.footer = Callable()
+			menu.open(title, items, sub)
+	field.siege.menu_close = func() -> void: menu.close()
 	field.siege.won.connect(_on_siege_won)
 	field.siege.lost.connect(func():
 		hud.message("The Wardheart shatters and the Rotbloom regrows. Touch the stone to try again.", 8.0))
