@@ -19,7 +19,10 @@ change while iterating, and the wider one once, at the end, before merging.
 | Enemy HP, defence, player damage, weapons (hits to kill) | `tools/hits_table.gd` (seconds) | a `--spire` balance pass |
 | Enemy counts, damage, cooldowns (how hard a room is) | `balance_run.gd -- --spire` ×3 | `balance_run.gd -- --full` ×3 |
 
-Unit tests run first in every `check.sh` form; a red unit test stops you before a bot run.
+`check.sh` starts the unit tests, the bot and the title bot together (separate save files), so a
+run takes as long as its slowest part, not the sum. A red unit test no longer stops the bot: read
+the unit line first and discard the bot result if it is red for a reason you are about to fix.
+Never start `--full` while iterating; use the narrowest row of the ladder until the last run.
 
 ## --spire: the dungeon on its own
 - `tests/smoke_arena.gd -- --spire` loads the player as a full run walked into the Spire (level,
