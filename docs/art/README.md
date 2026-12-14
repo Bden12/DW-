@@ -484,6 +484,12 @@ ring and cloud, 12 tumbling rock chunks). Slash: `crescent_wave`. Pierce: `needl
 `muzzle` (+ a tracer for the Rifle). Launcher `bomblet`, Lobber `afterburst`, Burner `ground_fire`.
 Preview one: `tools/sh/render.sh screenshot_finisher <quake|wave|needle|cone|ricochet|rifle|afterburst|fire> out.png`.
 
+### Weapon effect shots (`ShotFx`)
+A relic's wave (Wind Seam, Gale Tip) and a Prime wave or spike are not plain balls: `ShotFx.EFFECTS` names each effect's
+default shape (crescent, needle) and the shape each element swaps in (water: ripple wave, thunder: zig-zag bolt, ground: thorn
+volley, dark: shard fan); colours come from `SpellFx.LOOK`. Each has a launch burst (`SpellFx.cast_flash`), a trail
+(`SpellFx.trail`) and its own impact (`Projectile.impact_fx`). Look: `SHOT_FX=wind_wave:2,prime_spike:3 tools/sh/render.sh screenshot_field combat out.png`.
+
 ## 8. Regenerating the sheets
 
 ```

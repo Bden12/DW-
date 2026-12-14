@@ -80,6 +80,20 @@ func test_rapier_dodge_scales_with_grade_and_others_have_none() -> void:
 	check(SliceContent.weapon("Rapier").reach > SliceContent.weapon("Twinblades").reach * 0.0 + 3.0, "the rapier reaches past 3 m")
 
 
+func test_weapon_effect_shots_have_a_shape_per_element() -> void:
+	for id in ShotFx.EFFECTS:
+		var fx: Dictionary = ShotFx.EFFECTS[id]
+		var shapes: Array = [fx.default] + fx.by_element.values()
+		for sh in shapes:
+			var m := ShotFx.mesh_for(sh, fx.len, fx.width)
+			check(m.get_surface_count() == 1 and m.surface_get_array_len(0) >= 3, "%s/%s builds a mesh" % [id, sh])
+	check(ShotFx.EFFECTS.wind_wave.by_element[Enums.Element.WATER] != ShotFx.EFFECTS.wind_wave.default, "water changes the wave's shape")
+	var shot := Projectile.new()
+	shot.impact_fx = func(at: Vector3): pass
+	check(shot.impact_fx.is_valid(), "a projectile carries its own impact")
+	shot.free()
+
+
 func test_pierce_weapons_only_thrust() -> void:
 	for fam in ["Rapier", "Lance"]:
 		var m := MoveSets.of(fam)

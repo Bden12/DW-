@@ -299,6 +299,13 @@ func _cleanse_sound(removed: int) -> void:
 		Sfx.play("cleanse", global_position + Vector3(0, 1.0, 0), -6.0, 1.0, true)
 
 
+## The element the weapon hits with (a chip overrides it): what a weapon effect's shot looks like.
+func _shot_element() -> int:
+	if weapon_item != null:
+		return int(weapon_item.hit_element()[0])
+	return weapon.element if weapon else Enums.Element.NEUTRAL
+
+
 func _relic_is(effect: RelicDef.Effect) -> bool:
 	return relic != null and relic.effect == effect and relic.active_for(weapon)
 
@@ -648,9 +655,10 @@ func _prime_melee(mult: float) -> void:
 			var angles := [0.0] if tier < 3 else [-20.0, 0.0, 20.0]
 			for a in angles:
 				var dir := forward().rotated(Vector3.UP, deg_to_rad(a))
-				Projectile.fire(get_parent(), global_position + Vector3(0, 0.9, 0) + dir * 0.6, dir, 20.0, 9.0,
+				var wave := Projectile.fire(get_parent(), global_position + Vector3(0, 0.9, 0) + dir * 0.6, dir, 20.0, 9.0,
 					func(t: Combatant): weapon_strike(t, mult * Tuning.PRIME_WAVE_POWER),
 					Color(1.0, 0.85, 0.5), true, 0.45)
+				ShotFx.attach(wave, dir, "wind_wave", _shot_element())
 		Enums.WeaponType.BLUNT:
 			var r: float = Tuning.PRIME_QUAKE_RADIUS[big]
 			_show_ring(r, Color(1.0, 0.75, 0.3))
@@ -661,9 +669,10 @@ func _prime_melee(mult: float) -> void:
 		Enums.WeaponType.PIERCE:
 			# A spike of aether flies straight on down the thrust's line.
 			var dir := forward()
-			Projectile.fire(get_parent(), global_position + Vector3(0, 0.9, 0) + dir * 0.6, dir, 26.0,
+			var spike := Projectile.fire(get_parent(), global_position + Vector3(0, 0.9, 0) + dir * 0.6, dir, 26.0,
 				Tuning.PRIME_SPIKE_RANGE[big], func(t: Combatant): weapon_strike(t, mult * Tuning.PRIME_SPIKE_POWER[big]),
 				Color(0.75, 0.95, 1.0), true, 0.2)
+			ShotFx.attach(spike, dir, "prime_spike", _shot_element())
 		Enums.WeaponType.CRUSH:
 			_aftershock(impact_point(weapon.reach), Tuning.PRIME_AFTERSHOCK_RADIUS[big], mult * Tuning.PRIME_QUAKE_POWER[big])
 		Enums.WeaponType.FORCE:
@@ -1063,9 +1072,10 @@ func charge_attack() -> void:
 				weapon_strike(enemy, mult * relic.power, false)
 				any = true
 	if _relic_is(RelicDef.Effect.WIND_WAVE):
-		Projectile.fire(get_parent(), global_position + Vector3(0, 0.9, 0), forward(), 18.0,
+		var gust := Projectile.fire(get_parent(), global_position + Vector3(0, 0.9, 0), forward(), 18.0,
 			relic.radius, func(t: Combatant): weapon_strike(t, mult * relic.power), Color(0.7, 1.0, 1.0),
 			true, 0.45)
+		ShotFx.attach(gust, forward(), "wind_wave" if weapon.line_width <= 0.0 else "gale_line", _shot_element())
 	if any:
 		_hitstop(weapon.hitstop * 2.0 * (1.4 if _killed else 1.0))
 		_shake(0.3)
