@@ -220,3 +220,27 @@ func test_wards_target_the_heart_even_with_walkers_on_the_field() -> void:
 		check(t.has(sac), "and each sac")
 	e.free()
 	_free(f)
+
+
+func test_runners_do_not_come_up_inside_the_heart() -> void:
+	# Regression: runners spawned at the heart's own maw overlapped its body and were pushed
+	# through the floor (they fell for ever and never died).
+	var f := _field()
+	var s := f.siege
+	s.start()
+	s.wave = s.total_waves()
+	s.state = GateSiege.State.WAVE
+	s._wave_done()
+	var lane := s.heart_maw()
+	s._runner_lane = lane   # the next order goes down the heart's own lane
+	var before := s.get_child_count()
+	s._send_runners(2)
+	var spots := []
+	for c in s.get_children():
+		if c is SpawnStyle:
+			spots.append(c)
+	check(spots.size() >= 1, "a runner spawn was started")
+	for sp in spots:
+		var d := Vector2(sp.position.x - s.rot_heart.position.x, sp.position.z - s.rot_heart.position.z).length()
+		check(d >= 4.0, "it comes up clear of the heart's body (%.1f m)" % d)
+	_free(f)

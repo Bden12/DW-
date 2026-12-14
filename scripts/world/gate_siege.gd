@@ -64,6 +64,8 @@ var zone_min := 1
 var zone_max := 6
 var rng := RandomNumberGenerator.new()
 var layout: TileLayout
+## How far down the heart's own lane its runners come up (the heart's body is about 2 m wide).
+const RUNNER_CLEARANCE := 5.0
 var heart := Vector3.ZERO
 var lanes: Array[SiegeLane] = []
 var maws: Array[Vector3] = []
@@ -341,7 +343,12 @@ func _send_runners(count: int) -> void:
 	_runner_lane += 1
 	var lv := Difficulty.enemy_level(zone_min, zone_max, 1, mode)
 	var maker := _maker("Gristlehop", lanes[lane_i], lv)
-	SpawnStyle.start(self, "swarm", maws[lane_i], maker, count, &"siege")
+	# The heart stands on its lane's maw: runners that came up inside its body were pushed through
+	# the floor and fell for ever. On that lane they come up a few metres down the lane instead.
+	var at := maws[lane_i]
+	if lane_i == heart_maw():
+		at = lanes[lane_i].point_at(RUNNER_CLEARANCE)
+	SpawnStyle.start(self, "swarm", at, maker, count, &"siege")
 
 
 func _on_heart_died(_who: Combatant) -> void:
