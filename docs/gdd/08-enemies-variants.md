@@ -95,6 +95,8 @@ pack, so the brawl pulls the field onto you.
   slam, jet, bulbs; others are ignored) and a random Elite trait it does not have. At most 3 gains;
   it shows "Gained: …" and the nameplate lists the traits. Learned specials rotate with its own one
   and keep their tells.
+- **Grows:** each enemy it kills makes it 9% bigger than its starting size, up to 8 kills (+72%),
+  with a "Bigger!" popup; its hit size and nameplate grow with it. Size only, no extra damage or HP.
 - **Fair:** specials are only used on players (on enemies it uses its basic blow), so what it learns
   is a warning for you, not a reason it cannot be read; tells and recoveries are unchanged.
 - It keeps its own kind's model, moves and special (shooters fire at enemies). Its look is the Elite
