@@ -781,7 +781,7 @@ func _echo(mult: float) -> void:
 ## Resolves one weapon hit on an enemy: damage, crit, block, status, tech.
 func weapon_strike(enemy: Combatant, mult: float, can_block: bool = true) -> Dictionary:
 	var elem: Array = weapon_item.hit_element()
-	var expected := DamageCalc.physical(weapon_item.atk(), stats.strength,
+	var expected := DamageCalc.physical(weapon_item.atk() * Tuning.WEAPON_DAMAGE_MULT, stats.strength,
 		progress.tech.get_tech(weapon.type), mult * (1.0 + elem[1]), enemy.stats.defense,
 		enemy.stats.get_res(elem[0]))
 	var result := DamageCalc.roll(rng, expected, can_block, enemy.stats.speed, stats.speed,

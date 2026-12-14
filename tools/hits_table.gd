@@ -70,7 +70,7 @@ func _stage(label: String, p: PlayerProgress, lv: int, mode: int) -> int:
 			var elv := Difficulty.enemy_level(DrownedSpire.ZONE_MIN, DrownedSpire.ZONE_MAX, lv, mode)
 			e.setup(kind, elv, v, 7, mode)
 			var hit := func(m: float) -> float:
-				return DamageCalc.physical(pc.weapon_item.atk(), pc.stats.strength, tech, m * (1.0 + elem[1]),
+				return DamageCalc.physical(pc.weapon_item.atk() * Tuning.WEAPON_DAMAGE_MULT, pc.stats.strength, tech, m * (1.0 + elem[1]),
 					e.stats.defense, e.stats.get_res(elem[0])) * Tuning.VARIANCE_MAX
 			var hp: float = e.max_hp + e.shield
 			var h_lo := ceili(hp / hit.call(lo))
