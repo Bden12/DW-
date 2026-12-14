@@ -26,16 +26,25 @@ Never start `--full` while iterating; use the narrowest row of the ladder until 
 
 ## SMOKE_TIME_SCALE: a faster bot while iterating
 `SMOKE_TIME_SCALE=3 tools/sh/check.sh --smoke` runs the game 3x faster: the quick run took 2m33s
-against 4m37s at 1x, 20 PASS both. Higher is no faster (6x took 2m31s): physics still ticks 60 times
-per game second, so only the per-frame cost shrinks. The bot re-applies the scale every frame
-because player hitstop resets `Engine.time_scale` to 1.0 after each hit. Larger steps may let the
-bot slip past hazards or telegraphs it would meet at 1x, so use it as a pre-check while iterating
-and run the check that decides a merge at normal speed. Measured at 3x: `--spire` 5m30s -> 2m57s,
-27 PASS both, but its damage-per-room numbers differ a lot, so never use a scaled run for balance.
-`--full` 10m44s -> 5m19s; both runs had failures (61 PASS / 42 FAIL at 1x, which hit the 90000
-frame cap in the `ko` phase; 80 PASS / 23 FAIL at 3x), the same deterministic checks (lightning,
-shock, geyser, mire, ko, ward, guard, statuses) in both, so the failures were there before the scale.
-Check `--full` on `main` before trusting it as a gate.
+against 4m37s at 1x, `--spire` 5m30s -> 2m57s, `--full` 10m32s -> about 6m; all green (`--full`
+103 PASS). Higher is no faster (6x took 2m31s): physics still ticks 60 times per game second, so
+only the per-frame cost shrinks. The bot re-applies the scale every frame because player hitstop
+resets `Engine.time_scale` to 1.0 after each hit. Larger steps may let the bot slip past hazards
+or telegraphs it meets at 1x and the damage-per-room numbers differ a lot, so use it as a pre-check
+while iterating, never for balance, and run the check that decides a merge at normal speed.
+
+## Debugging the bot
+- `SMOKE_DUMP=1` prints the tree state at each phase change (paused, menu open, zone, damage
+  events, time scale, game time). A menu left open pauses the tree, and then every check that needs
+  the world to act on the player fails while the ones that pass when nothing happens still pass:
+  that was the whole post-dungeon cascade once (a waystone's menu, an evolution cinematic).
+- `SMOKE_START=<phase> SMOKE_STOP=<phase> ... -- --full` runs a few phases in seconds. Stop before
+  `ko`: it needs the dungeon and hangs without it.
+- The run's cap is game time (`MAX_GAME_SECONDS`, summed deltas), not frames, so it is the same
+  length on any machine. After a merge that adds a `class_name`, run `tools/sh/import.sh` or
+  nothing parses.
+- One `check.sh --full` (parallel unit, bot and title runs) once hung in the dungeon walking at a
+  loot item for 25 minutes; the same code passed alone. If it recurs, rerun the bot by itself.
 
 ## --spire: the dungeon on its own
 - `tests/smoke_arena.gd -- --spire` loads the player as a full run walked into the Spire (level,
