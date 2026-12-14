@@ -3,18 +3,28 @@
 An original action RPG that pays homage to the classic creature action RPGs of the mid-2000s. You play as a creature, master weapons by using them, evolve permanently, and push through ambush-filled dungeons, with endless difficulty in the endgame.
 
 - **Design doc:** [docs/gdd/](docs/gdd/README.md)
-- **Engine:** Godot 4 (GDScript). The vertical slice (steps 1–15) is playable end to end.
+- **Roadmap:** [docs/ROADMAP.md](docs/ROADMAP.md): what is built and what comes next
+- **Engine:** Godot 4.4.1 (GDScript). Region 1 (the Frontier Camp, Saltmere Flats, the Gate Siege and the Drowned Spire) is playable end to end.
 - **Art direction and creature design sheets:** [docs/art/](docs/art/README.md)
 
 All names, creatures, places and assets in this project are original.
 
+## Where it stands
+- **Region 1 is built and polished:** a built camp (Blender prop kit, holo signs, the Realm Portal, eight stall keepers), Saltmere Flats with sculpted cliffs and ambient life, the Gate Siege, and the Drowned Spire with its own wall kit.
+- **Sound:** baked and synthesised effects, ambience beds per area, stingers and adaptive scores for the field and the Spire.
+- **Combat:** a damage-number hierarchy, stacked telegraphs that stay readable, a camera-distance option, combo finishers on every melee family, special rounds on ranged weapons, pack plays and commanders that bring a Warden or Mender.
+- **Between runs:** a goal ledger at the Shardkeeper, records on a plaque and the waystone, sapstone grafting at the Forge, and siege replays.
+- **Next:** wards and heart polish (models, bots, balance), a story frame and onboarding, the Lantern Deep, region 2. See the roadmap.
+
 ## Running it
 1. Install **Godot 4.4** (4.4.1 or later 4.4.x, standard build, not .NET): https://godotengine.org/download/archive/4.4.1-stable/
 2. Open Godot → **Import** → choose this folder's `project.godot` → **Import & Edit**.
-3. Press **F5** (Run Project). You start in the **Frontier Camp** (Disk Shop, Chip Shop, Armory, Arms Dealer, the Shardkeeper, the **Forge**, the **Evolution Shrine** and the **Mode Stone**). Head north across **Saltmere Flats** (step 15), the open country between camp and the dungeon: a valley of sculpted hills (225 × 200 m) that winds back and forth, so you walk it in order along a dirt track: two chasms crossed on old trestle bridges, a reedy marsh, a river with one bridge at the far east, a lake, and a pass where Stormwings drop off the cliffs. Six packs of enemies roam the meadows (they wake together when you get close), with four chests, five **aether blooms** to harvest for shards and **Scout Tamsin** by the camp gate. **Field events** change every trip (step 17): three of four spots roll a shard meteor, a lost traveller with gifts, an Elite-led pack or a rockslide ambush. At the far end stand the Spire's gate towers and a **waystone**: touch it once, and from then on the waystone in camp takes you straight there (and back). Then go through the gate into the **Drowned Spire**, a flooded labyrinth of about 155 × 195 m:
+3. Press **F5** (Run Project). You start in the **Frontier Camp** (Disk Shop, Chip Shop, Armory, Arms Dealer, the Shardkeeper, the **Forge**, the **Evolution Shrine** and the **Mode Stone**), built from a Blender prop kit with holo signs, the Realm Portal in the plaza and a keeper at each stall. Head north across **Saltmere Flats** (step 15), the open country between camp and the dungeon: a valley of sculpted hills (225 × 200 m) that winds back and forth, so you walk it in order along a dirt track: two chasms crossed on old trestle bridges, a reedy marsh, a river with one bridge at the far east, a lake, and a pass where Stormwings drop off the cliffs. Six packs of enemies roam the meadows (they wake together when you get close), with four chests, five **aether blooms** to harvest for shards and **Scout Tamsin** by the camp gate. **Field events** change every trip (step 17): three of four spots roll a shard meteor, a lost traveller with gifts, an Elite-led pack or a rockslide ambush. Step 68 added more: a surge, a scout, cairns, a trader, a satchel and a well, four nook spots, exploration milestones and map marks. At the far end stands the Spire's gate, a drowned tower front, and a **waystone**: touch it to wake the Rotbloom that smothers the gate (the **Gate Siege**, below). Win it and the waystone attunes: from then on the waystone in camp takes you straight there (and back). Then go through the gate into the **Drowned Spire**, a flooded labyrinth of about 155 × 195 m:
    - a winding entrance path with patrols leads to **Ambush A**, where it branches: west to a **chest room**, east past a path ambush to **Ambush B**, a side ambush room and the **lever room**, and north to the **floodgate**, which stays barred until you pull that lever;
    - past the floodgate is the **shrine hub** (heals you and becomes your checkpoint). West of it the **Sluiceguard** mini-boss drops the **Spire Key**, with a treasure room behind it;
    - the **key door** north of the hub opens a long winding path with two more ambush triggers, then **Ambush C** (3 waves, one forced Elite). A **shortcut lever** there opens a gate straight back down to the hub, and a **second shrine** waits before the **Spire Leviathan**.
+
+   **The Gate Siege.** Touching the waystone starts a 20 s breather, then 5 waves (6 on Hard) of rot-touched creatures marching down root-lanes from the Rotbloom's maws to the **Wardheart**. Build **wards** on the plinths beside the lanes with sap (dropped by kills and sap pods): Frost Spire, Spark Coil, Ember Brazier, Thorn Snare, Beacon and Sentinel Post, each with three tiers and a fork at tier 3. After the last wave the **Rotbloom heart** rises at the largest maw: a stationary mini-boss with a break gauge and three spore sacs. Winning opens the gate, grows a **rot cache** at each maw and turns leftover sap into **sapstones**, which combine three-to-one and graft a small passive onto a chip at the Forge. The waystone then offers harder replays. (Details: [GDD 19](docs/gdd/19-gate-siege.md).)
 
    **Watch the floor.** Shock panels flicker amber, then go live and zap you; cross while they're dark. Geyser vents show a red circle, then erupt and throw you clear. Mire slows you to half speed.
 
@@ -40,9 +50,9 @@ All names, creatures, places and assets in this project are original.
 
 ![Spire Leviathan, phase 1, lightning tiles](docs/screenshots/s7-leviathan.png)
 
-**Evolution.** Cindrel evolves permanently into **Pyrefang** (Lv 15, Slash tech 300, clear the Spire) or **Magmaul** (Lv 15, Blunt tech 300, STR 120, clear the Spire in under 20:00; its specialty becomes Blunt). Choosing one closes the other for good. Level, tech, gear and shards carry over. Evolve at the Evolution Shrine in camp, or at the dungeon shrine once you've rested there.
+**Evolution.** Cindrel (the white and black fox) evolves permanently into **Pyrefang** (Lv 15, Slash tech 300, clear the Spire) or **Magmaul** (Lv 15, Blunt tech 300, STR 120, clear the Spire in under 20:00; its specialty becomes Blunt). Choosing one closes the other for good. Level, tech, gear and shards carry over. Evolve at the Evolution Shrine in camp, or at the dungeon shrine once you've rested there.
 
-**Prime weapons and the Forge.** Prime weapons are rare drops (0.5%). Your first Leviathan clear always gives a Prime Longblade. At the Forge, feed it spare weapons to raise it +1 to +10 (+6% ATK a level; a Spire Core at +3, +6, +8, +10). At +3, +6 and +10 it unlocks effects, e.g. every 4th swing of a Prime Longblade releases a slash wave.
+**Prime weapons and the Forge.** Prime weapons are rare drops (0.5%). Your first Leviathan clear always gives a Prime Longblade. At the Forge, feed it spare weapons to raise it +1 to +10 (+6% ATK a level; a Spire Core at +3, +6, +8, +10). At +3, +6 and +10 it unlocks effects, e.g. every 4th swing of a Prime Longblade releases a slash wave. The Forge also has a Sapstones page (see the Gate Siege).
 
 ![The Evolution Shrine page](docs/screenshots/s8-evolve.png)
 
@@ -52,11 +62,11 @@ All names, creatures, places and assets in this project are original.
 
 ![The hidden Elite room on Hard](docs/screenshots/s9-hidden.png)
 
-**Creature models.** Every creature has a stand-in model built from primitive parts, animated in code: idle and walk, swing, wind-up, cast, flinch and special poses, and a glowing aether core in its element's colour. Your equipped weapon shows in your creature's hand. When a real model is dropped in at `art/models/<id>.glb`, it replaces the stand-in with no code changes; see the import contract in [docs/art](docs/art/README.md#5-import-contract-replacing-a-stand-in-with-a-real-model).
+**Models.** Creatures, the scout and traveler, the camp keepers, the camp props and all 21 weapon families are built in Blender from scripts under `tools/blender/` and loaded as glTF, with procedural animation in code: idle and walk, swing, wind-up, cast, flinch and special poses, and a glowing aether core in its element's colour. Your equipped weapon shows in your creature's hand. Primitive stand-in recipes remain as the fallback; a real model dropped in at `art/models/<id>.glb` replaces a stand-in with no code changes (see the import contract in [docs/art](docs/art/README.md#5-import-contract-replacing-a-stand-in-with-a-real-model)).
 
 ![Every creature at true scale](docs/art/sheets/lineup.png)
 
-**Enemies in the slice**
+**Enemies in the slice** (the full cast is 11 kinds; see GDD 08)
 | Enemy | Role | Special (telegraphed, unblockable) |
 |---|---|---|
 | Gristlehop | melee rusher | ground slam (red circle) |
@@ -65,9 +75,10 @@ All names, creatures, places and assets in this project are original.
 | Stormwing | ranged flyer, thunder bolts | dash strike (red line) |
 | Hexlantern | support, shade bolts | ward (blue ring): gives nearby enemies a barrier |
 | **Sluiceguard** (mini-boss) | melee | rotates a charge (line), floodgate (big circle) and 4 water jets (cross / X) |
-| **Spire Leviathan** (boss) | coiled round the obelisk | P1 tail sweep (cone), water jet (line), 3 slams that follow you · P2 (60%) lightning grid: only the blue tiles are safe · P3 (25%) alternating lane jets and Stormwing adds |
+| **Rotbloom heart** (siege mini-boss) | stationary, at the largest maw | spore burst (circle on you), root lash (line), and on Hard a ring round itself; a break gauge and three spore sacs |
+| **Spire Leviathan** (boss) | coiled round the obelisk | P1 tail sweep (cone), water jet (line), 3 slams that follow you · P2 (60%) lightning grid: only the blue tiles are safe · P3 (25%) alternating lane jets and Stormwing adds. Since the Dec 12-13 overhaul it also has bigger zones, a geyser chase, a tide cross, wall-pipe beams, a water tornado and Spout Pup broods every 20% health (see GDD 09 and 18). |
 
-Elites roll 1 trait and Super Elites roll 2: Shielded, Volatile, Hasted, Vampiric, Frenzied, Warded. Super Elites also call in adds at half HP.
+Elites roll 1 trait and Super Elites roll 2: Shielded, Volatile, Hasted, Vampiric, Frenzied, Warded. Super Elites also call in adds at half HP. Commanders bring a Warden or a Mender.
 
 **Controls**
 | Action | Keyboard / mouse | Gamepad |
@@ -86,7 +97,7 @@ Elites roll 1 trait and Super Elites roll 2: Shielded, Volatile, Hasted, Vampiri
 | Full map | M | Select / Create |
 | Reload the last save | R | n/a |
 
-Every binding can be changed: **Options > Controls** on the title screen (keyboard, mouse and gamepad; a button already in use swaps). Choices are kept in `user://controls.cfg`. PlayStation pads show Cross / Circle / Square / Triangle in menus and prompts. **Options > Controls > Gamepad layout** switches between the PlayStation and Xbox profiles (same positions, plus the touchpad for the map on PlayStation); weapons change in the equipment screen. Every button can still be rebound.
+Every binding can be changed: **Options > Controls** on the title screen (keyboard, mouse and gamepad; a button already in use swaps). Choices are kept in `user://controls.cfg`. PlayStation pads show Cross / Circle / Square / Triangle in menus and prompts. **Options > Controls > Gamepad layout** switches between the PlayStation and Xbox profiles (same positions, plus the touchpad for the map on PlayStation); weapons change in the equipment screen. Every button can still be rebound. **Options** also has Camera distance (Near / Normal / Far), Damage numbers (All / Crits and big hits / Off) and an Ambience volume.
 | Dev: spawn a random enemy as Normal / Rare / Elite / Super Elite | F1 / F2 / F3 / F4 | n/a |
 
 ## Tests
@@ -105,12 +116,17 @@ xvfb-run godot --path . --rendering-driver vulkan --script res://tools/anim_shee
 xvfb-run godot --path . --rendering-driver vulkan --script res://tools/anim_sheet.gd -- res://docs/art/anim moves   # weapon move-set filmstrips
 godot --headless --path . --script res://tools/export_sfx.gd                # sound previews → docs/audio/*.wav
 ```
+Known issue: `test_step69` ("the play ends") depends on the real clock and fails; the rest of the unit suite passes (455 of 456 at step 70).
 
 ## Layout
 - `docs/gdd/`: game design document
+- `docs/ROADMAP.md`: what is built and what is next
 - `docs/art/`: art direction, creature design sheets and their renders
 - `scripts/visuals/`: creature models (stand-in recipes, procedural animation, glTF override)
-- `scripts/audio/`: synthesised sound effects and the voice pool ([docs/audio](docs/audio/README.md))
+- `scripts/audio/`: synthesised sound effects, ambience and scores, and the voice pool ([docs/audio](docs/audio/README.md))
 - `scripts/core/tuning.gd`: every balance number in one place
 - `scripts/`: stats, combat, progression, loot, creature, items, economy, player, enemies, world, ui
+- `tools/blender/`: Blender build scripts for creatures, props, weapons, field and Spire kits
+- `tools/sh/`: render, benchmark, setup and branch helpers
+- `.claude/skills/`: the project's working skills (session-sync, lean-session, sfx, creature-model, and more)
 - `tests/`: unit tests and the gameplay smoke test
