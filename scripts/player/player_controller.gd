@@ -1109,6 +1109,7 @@ func cast(s: SpellDef) -> bool:
 			_cleanse_sound(statuses.cleanse_one())   # Minor Mend also takes a stack off each debuff (GDD 17 A)
 			progress.tech.add_hit(Enums.WeaponType.CAST, matches, progress.level, progress.level)
 			_show_ring(1.2, s.color)
+			SpellFx.mend(self, s.cast_time)
 		SpellDef.Shape.PROJECTILE:
 			var dir := _aim_direction()
 			var shot := Projectile.fire(get_parent(), global_position + Vector3(0, 1.0, 0) + dir * 0.6, dir,

@@ -129,6 +129,65 @@ static func fire_bolt(shot: Node3D, dir: Vector3) -> void:
 		t.tween_property(mi, "scale:y", 2.0 - a, 0.09 + 0.01 * i)
 
 
+## Minor Mend, in phases (realtimevfx heal feedback: activation, buildup, release, aftermath; calm
+## parts and one punchy one). Buildup: soft motes are drawn in to the chest. Release (as the cast
+## ends): a mint ring pulse and a soft glow on the body, the brightest moment. Aftermath: a few motes
+## rise slowly off the body. Calm on purpose: few, soft, round, slow, nothing pure white (Riot's
+## support-spell rule); cool mint with rising round motes, so it never reads as poison's falling
+## bubbles. `body` is the caster; `delay` is the cast time. Visual only.
+static func mend(body: Node3D, delay: float = 0.4) -> void:
+	if not enabled or body == null:
+		return
+	var mint := Color(0.5, 1.0, 0.68)
+	var chest := Vector3(0, 1.0, 0)
+	# Buildup: motes on a sphere around the body, pulled in to the chest.
+	var gather := GroundFx._particles(14, delay, 0.2, true)
+	var gm: ParticleProcessMaterial = gather.process_material
+	gm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE_SURFACE
+	gm.emission_sphere_radius = 1.3
+	gm.direction = Vector3.ZERO
+	gm.spread = 0.0
+	gm.initial_velocity_min = 0.0
+	gm.initial_velocity_max = 0.0
+	gm.radial_accel_min = -9.0
+	gm.radial_accel_max = -9.0
+	gm.scale_min = 0.6
+	gm.scale_max = 1.0
+	gm.color_ramp = GroundFx._ramp([Color(mint, 0.0), Color(mint, 0.65), Color(mint.lightened(0.3), 0.0)])
+	body.add_child(gather)
+	gather.position = chest
+	gather.emitting = true
+	gather.get_tree().create_timer(delay + 0.2, false).timeout.connect(gather.queue_free)
+	body.get_tree().create_timer(delay, false).timeout.connect(mend_release.bind(body))
+
+
+## Minor Mend's release (a mint ring pulse, a soft glow) and aftermath (motes rising off the body).
+static func mend_release(body: Node3D) -> void:
+	if not enabled or not is_instance_valid(body) or not body.is_inside_tree():
+		return
+	var mint := Color(0.5, 1.0, 0.68)
+	RewardFx.ring(body.get_parent(), body.global_position, mint, 2.6, 0.7)
+	FinisherFx.flash(body, body.global_position + Vector3(0, 1.0, 0), mint, 1.25, 0.3)
+	var rise := GroundFx._particles(16, 1.2, 0.22, true)
+	var rm: ParticleProcessMaterial = rise.process_material
+	rm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+	rm.emission_sphere_radius = 0.55
+	rm.direction = Vector3.UP
+	rm.spread = 20.0
+	rm.initial_velocity_min = 0.5
+	rm.initial_velocity_max = 0.9
+	rm.gravity = Vector3.ZERO
+	rm.scale_min = 0.6
+	rm.scale_max = 1.0
+	rm.color_ramp = GroundFx._ramp([Color(mint.lightened(0.25), 0.7), Color(mint, 0.45), Color(mint, 0.0)])
+	rise.one_shot = true
+	rise.explosiveness = 0.35
+	body.add_child(rise)
+	rise.position = Vector3(0, 0.5, 0)
+	rise.emitting = true
+	rise.finished.connect(rise.queue_free)
+
+
 ## The impact, sized to the spell's weight: a bolt pops small, a nova bursts wide with a ring.
 static func impact(parent: Node, at: Vector3, element: int, w: float) -> void:
 	if not enabled or parent == null:
