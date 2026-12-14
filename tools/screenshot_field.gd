@@ -317,6 +317,8 @@ func _combat(player: PlayerController, f: SaltmereFlats) -> bool:
 		return false
 	if OS.get_environment("SHOT_FX") != "":
 		return _shot_fx(player)
+	if OS.get_environment("GUN_ROUNDS") != "":
+		return _gun_rounds(player)
 	var e: Combatant = f.pack_enemies[2]
 	if frames == 40:
 		e.max_hp = 1e6   # keep it standing for the shot
@@ -430,3 +432,21 @@ func _guard(player: PlayerController, f: SaltmereFlats) -> bool:
 	if player.guarding and not player.parry_open() and player.parries == 0:
 		Input.action_release(act)
 	return frames > 1500
+
+
+## GUN_ROUNDS=Handcannon,Rifle,... (RoundFx): one slow round per family side by side in front of the player,
+## each in its weapon's colour, saved a few frames after launch.
+func _gun_rounds(player: PlayerController) -> bool:
+	if frames == 40:
+		var list: PackedStringArray = OS.get_environment("GUN_ROUNDS").split(",")
+		for i in list.size():
+			var dir := Vector3(0, 0, -1)
+			var from := player.global_position + Vector3((i - (list.size() - 1) * 0.5) * 2.4, 0.9, -2.0)
+			var col: Color = SliceContent.weapon(list[i]).color
+			var shot := Projectile.fire(player.get_parent(), from, dir, 2.5, 12.0, func(_t): pass, col, true, 0.18)
+			RoundFx.attach(shot, dir, list[i])
+			RoundFx.muzzle(player.get_parent(), from + dir * 0.5, dir, col)
+	if frames == 52:
+		root.get_viewport().get_texture().get_image().save_png(out_path)
+		return true
+	return false
