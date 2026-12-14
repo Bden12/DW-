@@ -15,6 +15,7 @@ extends SceneTree
 ##   aerial — the whole field from high above (camera pulled far back)
 ##   map    — the full map after walking the first half of the valley
 ##   fullmap — the full map with everything revealed: the field and the Spire
+##   waystone, waystone_asleep — the Waystone close, awake / asleep (step 77)
 ##   grove  — the first grove of trees; add the word "collisions" after the PNG path to draw every
 ##            collision shape (any view): render.sh screenshot_field gate out.png collisions
 ##   xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/screenshot_field.gd -- <view> out.png
@@ -70,6 +71,14 @@ func _process(_delta: float) -> bool:
 				at = l.center(23, 1) + Vector3(0, 0, 3)
 				arena.rig.distance = 30.0
 				f.waystone.interact(player)
+			"waystone", "waystone_asleep":   # step 77: the Waystone close (asleep = before attuning)
+				at = f.waystone.position + Vector3(0, 1.8, 2.0)
+				arena.rig.distance = 9.0
+				arena.rig.pitch_degrees = 24.0
+				arena.apply_look(1.0)
+				player.visible = false
+				if view == "waystone":
+					f.waystone.is_attuned = func() -> bool: return true
 			"gate_open", "gate_side":   # step 76 E2: the way in unlocked (no siege), from the front / the side
 				at = l.center(23, 1) + Vector3(0, 8.0, 7)
 				arena.rig.distance = 58.0

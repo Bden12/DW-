@@ -11,7 +11,7 @@ extends RefCounted
 
 const DIR := "res://art/field/"
 const IDS: Array[StringName] = [&"boulder_s", &"boulder_m", &"boulder_l", &"cliff_a", &"cliff_b",
-	&"cliff_c", &"spire_gate"]
+	&"cliff_c", &"spire_gate", &"waystone"]
 const BOULDERS: Array[StringName] = [&"boulder_s", &"boulder_m", &"boulder_l"]
 const CLIFFS: Array[StringName] = [&"cliff_a", &"cliff_b", &"cliff_c"]
 ## Height and width of a cliff face piece at scale 1 (x -5..5, y 0..9; z = 0 is its back plane).

@@ -41,7 +41,7 @@ COLORS = {"rock": (0.48, 0.46, 0.42, 1), "stone": (0.4, 0.41, 0.43, 1), "kelp": 
 # Triangle budgets (docs/perf): boulders and faces are drawn many times through MultiMesh, the gate
 # once.
 BUDGET = {"boulder_s": 120, "boulder_m": 340, "boulder_l": 340,
-          "cliff_a": 1100, "cliff_b": 1100, "cliff_c": 1100, "spire_gate": 11000}
+          "cliff_a": 1100, "cliff_b": 1100, "cliff_c": 1100, "spire_gate": 11000, "waystone": 3200}
 
 # The camp's Prop class reads these module lists: point them at this kit's slots.
 bp.SLOTS[:] = SLOTS
@@ -386,7 +386,74 @@ def spire_gate(p):
         _kelp(p, x, 3.4, 2.8, 1.05, rng, 2)
 
 
-BUILDERS = {f.__name__: f for f in (boulder_s, boulder_m, boulder_l, cliff_a, cliff_b, cliff_c, spire_gate)}
+def waystone(p):
+    """The field Waystone (step 77): a hewn monolith leaning out of a low cracked, stepped base.
+    Two steps of dark stone ring the foot (rubble and roots where they have slipped), a tapering
+    standing stone leans 5 degrees toward the gate, three carved rune bands each hold a glow groove,
+    an aether crystal core shows through a cleft near the top, barnacles and kelp climb from the
+    old waterline, moss-green kelp at the foot. Glow is its own slot so the game wakes it when
+    attuned. About 2.2 m across at the foot, 4.6 m tall; ground y = 0, standing stone centred."""
+    rng = random.Random(11)
+    S = "stone"
+    # Stepped base, an octagon-ish of boxes: two tiers, cracked (one corner slumped).
+    p.box((0, 0.14, 0), (2.5, 0.28, 2.5), S, 0.07, rot=(0, 8, 0))
+    p.box((0, 0.4, 0), (1.9, 0.26, 1.9), S, 0.06, rot=(0, -6, 0))
+    p.box((1.2, 0.08, 0.9), (0.9, 0.16, 0.7), S, 0.05, rot=(0, 25, 4))     # slipped slab
+    p.box((-1.25, 0.1, -0.8), (0.7, 0.2, 0.9), S, 0.05, rot=(0, -20, -5))
+    # Rubble and roots round the foot.
+    for k in range(7):
+        a = rng.uniform(0, 2 * math.pi)
+        r = rng.uniform(1.35, 1.9)
+        s = rng.uniform(0.18, 0.38)
+        p.box((math.cos(a) * r, s * 0.4, math.sin(a) * r), (s, s * 0.8, s * 1.1), "monolith", 0.04,
+              rot=(rng.uniform(-10, 10), rng.uniform(0, 90), rng.uniform(-10, 10)))
+    for k in range(5):
+        a = rng.uniform(0, 2 * math.pi)
+        p.cyl((math.cos(a) * 1.75, 0.05, math.sin(a) * 1.75), (math.cos(a) * 0.95, 0.5, math.sin(a) * 0.95),
+              0.07, "kelp", 5, r2=0.03)
+    # The standing stone: a rough hewn mass leaning toward +z, tapering up.
+    lean = math.radians(5.0)
+    def at(y, dz=0.0):
+        return Vector((0.0, y, y * math.tan(lean) + dz))
+    base_y = 0.5
+    p.cyl(at(base_y), at(4.2), 0.72, "monolith", 6, r2=0.4, bevel=0.04)
+    p.cyl(at(4.15), at(4.75), 0.42, "monolith", 6, r2=0.1, bevel=0.03)        # the broken-off tip
+    # Hewn lumps to break the cylinder: noise-pushed slabs on the faces.
+    for k in range(6):
+        y = 0.9 + k * 0.6
+        a = rng.uniform(0, 2 * math.pi)
+        c = at(y) + Vector((math.cos(a) * 0.5, 0, math.sin(a) * 0.5))
+        p.box(c, (0.5, 0.45, 0.4), "monolith", 0.05, rot=(rng.uniform(-12, 12), math.degrees(-a), rng.uniform(-12, 12)))
+    # Rune bands: proud rings, a glow groove set in the front of each.
+    for y, w in ((1.2, 0.82), (2.2, 0.68), (3.2, 0.56)):
+        p.cyl(at(y - 0.1), at(y + 0.1), w * 1.0, S, 6, bevel=0.03)
+        p.box(at(y, w * 0.9 - 0.02), (w * 0.9, 0.06, 0.08), "glow", 0.0)
+        for dx in (-0.22, 0.22):
+            p.box(at(y + 0.2, w * 0.82), (0.05, 0.22, 0.06), "glow", 0.0, rot=(0, 0, 18 * (1 if dx > 0 else -1)))
+    # The core: a crystal showing through a cleft near the top, set in a frame of stone lips.
+    cz = at(3.75, 0.36)
+    p.box(cz + Vector((0, 0, 0.0)), (0.3, 0.9, 0.18), "glow", 0.0, rot=(-8, 0, 0))
+    p.box(cz + Vector((-0.22, 0, -0.02)), (0.12, 1.0, 0.2), S, 0.03)
+    p.box(cz + Vector((0.22, 0, -0.02)), (0.12, 1.0, 0.2), S, 0.03)
+    # A vein of glow running down from the core to the first band.
+    p.box(at(2.65, 0.62), (0.06, 1.0, 0.06), "glow", 0.0)
+    # The old waterline: barnacle bumps and hanging kelp low on the stone.
+    for k in range(10):
+        a = rng.uniform(0, 2 * math.pi)
+        y = rng.uniform(0.6, 1.5)
+        rr = 0.7 - (y - 0.5) * 0.08
+        c = at(y) + Vector((math.cos(a) * rr, 0, math.sin(a) * rr))
+        p.cyl(c, c + Vector((math.cos(a), 0, math.sin(a))) * 0.1, rng.uniform(0.05, 0.1), S, 5)
+    for k in range(3):
+        a = k * 2.1 + 0.6
+        x, z = math.cos(a) * 0.72, math.sin(a) * 0.72 + 0.06
+        for j in range(3):
+            xo = x + (j - 1) * 0.1
+            p.box((xo, 1.15 - j * 0.0, z * 1.0 + 0.03), (0.09, 1.0 + 0.2 * j, 0.03), "kelp", 0.0,
+                  rot=(0, math.degrees(-a) + 90, rng.uniform(-8, 8)))
+
+
+BUILDERS = {f.__name__: f for f in (boulder_s, boulder_m, boulder_l, cliff_a, cliff_b, cliff_c, spire_gate, waystone)}
 
 
 def tri_count(ob):

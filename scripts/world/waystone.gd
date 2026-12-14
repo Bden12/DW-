@@ -24,44 +24,105 @@ var _glow: StandardMaterial3D
 ## Text for the record plate on the stone (the dungeon's best time and rank); empty hides it.
 var plaque: Callable = Callable()
 var _plate: Label3D
+var _light: OmniLight3D
+var _ring: MeshInstance3D
+var _t := 0.0
 
 
 func _ready() -> void:
 	talk_range = 3.0
-	var base := EnvMaterials.flat(Color(0.36, 0.37, 0.4))
-	LevelGeometry.box(self, Vector3(0, 0.2, 0), Vector3(2.6, 0.4, 2.6), Color(0.36, 0.37, 0.4), base)
-	LevelGeometry.box(self, Vector3(0, 1.6, 0), Vector3(0.9, 2.8, 0.6), Color(0.4, 0.41, 0.45), base)
 	_glow = StandardMaterial3D.new()
 	_glow.albedo_color = Color(0.4, 0.75, 1.0)
 	_glow.emission_enabled = true
 	_glow.emission = Color(0.3, 0.65, 1.0)
-	add_child(_rune(Vector3(0, 1.9, 0.31)))
-	add_child(_rune(Vector3(0, 1.9, -0.31)))
+	if FieldKit.has(&"waystone"):
+		_build_stone()
+	else:
+		_build_plain()
 	var light := OmniLight3D.new()
 	light.light_color = Color(0.4, 0.75, 1.0)
 	light.light_energy = 1.4
 	light.omni_range = 6.0
-	light.position.y = 2.6
+	light.position.y = 3.2
 	add_child(light)
-	Interactable.label(self, display_name, Color(0.6, 0.85, 1.0), 3.7)
+	_light = light
+	_ring = _attune_ring()
+	add_child(_ring)
+	Interactable.label(self, display_name, Color(0.6, 0.85, 1.0), 5.4)
 	_plate = Label3D.new()
 	_plate.font_size = 28
 	_plate.pixel_size = 0.006
 	_plate.modulate = Color(0.75, 0.92, 1.0)
 	_plate.outline_size = 6
-	_plate.position = Vector3(0, 0.95, 0.32)
+	_plate.position = Vector3(0, 0.5, 1.2 if FieldKit.has(&"waystone") else 0.32)
 	add_child(_plate)
 	refresh()
 
 
-func _rune(at: Vector3) -> MeshInstance3D:
+## The step-77 monolith (tools/blender/build_field_props.py waystone): the glow surface is this
+## stone's own material, so it can wake (brighter, pulsing) when attuned and during the siege.
+func _build_stone() -> void:
+	var mi := MeshInstance3D.new()
+	var m := FieldKit.mesh(&"waystone", SaltmereFlats.THEME)
+	mi.mesh = m
+	for i in m.get_surface_count():
+		if m.surface_get_name(i) == "glow" or (m.surface_get_material(i) != null and m.surface_get_material(i).resource_name == "glow"):
+			mi.set_surface_override_material(i, _glow)
+	add_child(mi)
+	# Colliders match what you see: the stepped base and the standing stone (no invisible walls).
+	_solid(Vector3(0, 0.28, 0), CylinderShape3D.new(), 1.25, 0.56)
+	_solid(Vector3(0, 2.4, 0.2), CylinderShape3D.new(), 0.62, 4.0)
+
+
+func _solid(at: Vector3, shape: CylinderShape3D, r: float, h: float) -> void:
+	shape.radius = r
+	shape.height = h
+	var body := StaticBody3D.new()
+	var cs := CollisionShape3D.new()
+	cs.shape = shape
+	body.position = at
+	body.add_child(cs)
+	add_child(body)
+
+
+func _build_plain() -> void:
+	var base := EnvMaterials.flat(Color(0.36, 0.37, 0.4))
+	LevelGeometry.box(self, Vector3(0, 0.2, 0), Vector3(2.6, 0.4, 2.6), Color(0.36, 0.37, 0.4), base)
+	LevelGeometry.box(self, Vector3(0, 1.6, 0), Vector3(0.9, 2.8, 0.6), Color(0.4, 0.41, 0.45), base)
+
+
+## A thin blue ring on the ground at the interaction range: blue = safe and friendly.
+func _attune_ring() -> MeshInstance3D:
 	var m := MeshInstance3D.new()
-	var b := BoxMesh.new()
-	b.size = Vector3(0.35, 1.2, 0.04)
-	m.mesh = b
-	m.material_override = _glow
-	m.position = at
+	var t := TorusMesh.new()
+	t.inner_radius = talk_range - 0.04
+	t.outer_radius = talk_range
+	t.rings = 48
+	t.ring_segments = 3
+	m.mesh = t
+	m.scale = Vector3(1, 0.05, 1)
+	m.position.y = 0.04
+	var rm := StandardMaterial3D.new()
+	rm.albedo_color = Color(0.25, 0.55, 1.0, 0.7)
+	rm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	rm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.material_override = rm
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return m
+
+
+func _process(delta: float) -> void:
+	_t += delta
+	var on: bool = is_attuned.call()
+	var siege := not on and prompt_override.is_valid() and String(prompt_override.call()) != ""
+	var base := 1.6 if on else (1.0 if siege else 0.25)
+	var speed := 5.0 if siege else 1.6
+	var pulse := 1.0 + (0.3 if on or siege else 0.1) * sin(_t * speed)
+	_glow.emission_energy_multiplier = base * pulse
+	if _light:
+		_light.light_energy = (1.4 if on else 0.5 if not siege else 1.1) * pulse
+	if _ring:
+		_ring.visible = on or siege
 
 
 ## Glows bright once attuned, dim before.
