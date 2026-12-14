@@ -561,7 +561,7 @@ func _show_compare(cmp: Dictionary) -> void:
 		return
 	var s := hero.stats
 	for st in STATS:
-		var v := hero.weapon_item.atk() if st == "ATK" and hero.weapon_item else 0.0
+		var v := hero.weapon_item.shown_atk() if st == "ATK" and hero.weapon_item else 0.0
 		if st != "ATK":
 			v = s.get_stat(GearItem.STAT_SHORT.find(st))
 		var cells: Array = _stat_cells[st]

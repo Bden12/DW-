@@ -37,7 +37,7 @@ func test_gear_entry_compares_with_worn() -> void:
 	var other := GearItem.of_weapon(SliceContent.weapon("Longblade"), Enums.Rarity.RARE, 0, 1.0)
 	var e := GameMenus.gear_entry(pc, other)
 	check(e.has("compare"), "gear you don't wear compares with what you do")
-	near(e.compare.ATK, other.atk() - worn.atk(), 0.001, "the ATK change")
+	near(e.compare.ATK, other.shown_atk() - worn.shown_atk(), 0.001, "the ATK change")
 	eq(e.pips, Enums.Rarity.RARE + 1, "rarity pips, so colour isn't the only signal")
 	eq(e.color, UiStyle.rarity_color(Enums.Rarity.RARE), "rarity colour")
 	var mine := GameMenus.gear_entry(pc, worn)

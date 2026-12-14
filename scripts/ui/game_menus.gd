@@ -26,7 +26,7 @@ static func gear_icon(g: GearItem) -> String:
 static func gear_delta(g: GearItem, worn: GearItem) -> Dictionary:
 	var out := {}
 	if g.is_weapon():
-		out["ATK"] = g.atk() - (worn.atk() if worn else 0.0)
+		out["ATK"] = g.shown_atk() - (worn.shown_atk() if worn else 0.0)
 	var a := g.stat_bonus()
 	var b := worn.stat_bonus() if worn else StatBlock.new()
 	for st in Enums.Stat.values():
@@ -653,7 +653,7 @@ static func _forge_item(menu: MenuScreen, player: PlayerController, g: GearItem,
 	if next <= Tuning.PRIME_MAX_LEVEL:
 		info.append("Fodder %d / %d points (%d carried over, %d selected)." % [roundi(total),
 			PrimeUpgrade.fodder_needed(next), roundi(g.prime_points), picked.size()])
-		info.append("ATK %d → %d." % [roundi(g.atk()), roundi(g.atk() * PrimeUpgrade.atk_mult(next) / PrimeUpgrade.atk_mult(g.prime_level))])
+		info.append("ATK %d → %d." % [roundi(g.shown_atk()), roundi(g.shown_atk() * PrimeUpgrade.atk_mult(next) / PrimeUpgrade.atk_mult(g.prime_level))])
 		if PrimeUpgrade.needs_material(next):
 			info.append("Needs 1 Spire Core (you have %d)." % p.inventory.materials.get(Tuning.PRIME_MATERIAL, 0))
 		var idx: int = Tuning.PRIME_EFFECT_LEVELS.find(next)

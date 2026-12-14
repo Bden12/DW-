@@ -77,6 +77,11 @@ func atk() -> float:
 	return a
 
 
+## The attack the menus show: atk() with the global weapon damage multiplier, i.e. what a hit really uses.
+func shown_atk() -> float:
+	return atk() * Tuning.WEAPON_DAMAGE_MULT
+
+
 ## Everything this item adds to the wearer's stats: armor stats (rolled), affixes, chips.
 func stat_bonus() -> StatBlock:
 	var s := StatBlock.new()
@@ -176,7 +181,7 @@ func full_name() -> String:
 func describe() -> String:
 	var lines: Array[String] = []
 	if is_weapon():
-		lines.append("%s · ATK %d · needs %s tech %d" % [Enums.WEAPON_TYPE_NAMES[weapon.type], roundi(atk()),
+		lines.append("%s · ATK %d · needs %s tech %d" % [Enums.WEAPON_TYPE_NAMES[weapon.type], roundi(shown_atk()),
 			Enums.WEAPON_TYPE_NAMES[weapon.type], weapon.tech_required()])
 		var feel := "Crit %d%% ×%.1f" % [roundi(weapon.crit_chance * 100), weapon.crit_mult]
 		if weapon.stun_chance > 0.0:
