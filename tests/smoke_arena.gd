@@ -34,7 +34,11 @@ extends SceneTree
 ## and stops once it has walked through the gate and the Spire has loaded around it. Use --full for
 ## dungeon, boss, hazard, forge, evolution, save or Hard changes.
 
-const MAX_FRAMES := 90000
+## The run's cap is game time (summed frame deltas), not frames: a frame count is a different length
+## of play on every machine (90000 frames was 10.5 min here but over 25 min at 60 fps).
+const MAX_GAME_SECONDS := 1500.0
+var _time_scale := 0.0
+var _game_time := 0.0   # summed frame deltas: the run's game time, whatever the machine's speed
 
 var arena: Node
 ## One scratch save per process, so parallel runs never read each other's saves.
@@ -211,6 +215,8 @@ var forge_menu_ok := false
 var evo_hinted := false
 var shrine_evo_page := false
 var evolved_ok := false
+var _evo_form_ok := false
+var _evo_t0 := 0.0
 var sibling_closed := false
 var evo_stats_ok := false
 var _prime: GearItem
@@ -246,6 +252,11 @@ var _hunt_name := ""
 
 
 func _initialize() -> void:
+	# SMOKE_TIME_SCALE=<n> runs the game n times faster (an experiment; the bot's timers use the
+	# scaled delta, so only the frame count drops, not the work per game second).
+	if OS.get_environment("SMOKE_TIME_SCALE") != "":
+		_time_scale = float(OS.get_environment("SMOKE_TIME_SCALE"))
+		Engine.time_scale = _time_scale
 	# A scratch save file, so the player's own save is never touched.
 	SaveService.erase(SMOKE_SAVE)
 	arena = load("res://scenes/test_arena.tscn").instantiate()
@@ -273,9 +284,12 @@ func _initialize() -> void:
 
 func _process(delta: float) -> bool:
 	frames += 1
+	if _time_scale > 0.0 and Engine.time_scale == 1.0:
+		Engine.time_scale = _time_scale   # hitstop resets it to 1.0 after every hit
 	_watch_hunt()
 	phase_frame += 1
 	phase_time += delta
+	_game_time += delta
 	_last_delta = delta
 	var player: PlayerController = arena.player
 	if frames == 2:
@@ -315,7 +329,7 @@ func _process(delta: float) -> bool:
 		"done":
 			_report()
 			return true
-	if frames >= MAX_FRAMES:
+	if _game_time >= MAX_GAME_SECONDS:
 		print("timed out in phase %s at waypoint %d, player %s" % [phase, _wp, player.global_position])
 		if phase == "field" and _fwp < _field_route.size():
 			print("  field route %d/%d: %s siege engaged %s" % [_fwp, _field_route.size(), _field_route[_fwp], _siege_engaged])
@@ -355,6 +369,14 @@ func _on_player_damaged(_w, r) -> void:
 
 func next_phase(p: String) -> void:
 	print("phase %s at frame %d (%.0f s)" % [p, frames, Time.get_ticks_msec() / 1000.0])
+	if OS.get_environment("SMOKE_DUMP") == "1" and is_instance_valid(arena):
+		var pl: PlayerController = arena.player
+		print("  state: paused %s, menu open %s, zone %s, player %d (damaged connected %s), immortal %s, damage events %d, time_scale %.2f, game time %.0f s" % [
+			arena.get_tree().paused, arena.menu.is_open(), arena.zone, pl.get_instance_id(),
+			pl.damaged.is_connected(_on_player_damaged), immortal, _damage_events, Engine.time_scale, _game_time])
+	# SMOKE_STOP=<phase> ends the run as soon as that phase would start (a short, isolated run).
+	if OS.get_environment("SMOKE_STOP") == p:
+		p = "done"
 	phase = p
 	phase_frame = 0
 	phase_time = 0.0
@@ -998,6 +1020,10 @@ func _disk_phase(player: PlayerController) -> void:
 			and _flat_dist(player.global_position, arena.field.waystone.global_position) < 4.0 \
 			and arena.zone_at(player.global_position) == "field"
 		arena.field.waystone.interact(player)
+		# An attuned stone opens The Wardheart's menu (step 10): its first item is "Travel back to
+		# camp". Leaving it open would pause the tree for every phase after this one.
+		if arena.menu.is_open():
+			arena.menu._list.get_child(0).pressed.emit()
 		waystone_home = player.global_position.distance_to(arena.CAMP_SPAWN) < 1.0 and not is_instance_valid(arena.field)
 		arena.travel_to_region(player, SaltmereFlats.ID)
 		next_phase("lightning")
@@ -1490,11 +1516,15 @@ func _evolve_phase(player: PlayerController) -> void:
 		for ch in player.get_children():
 			if ch is CollisionShape3D:
 				shapes += 1
-		evolved_ok = player.form.id == &"pyrefang" and p.form_id == &"pyrefang" and not arena.menu.is_open() and shapes == 1
+		# Evolving plays a 2.2 s cinematic over the menu, which closes itself at the end: check the
+		# form now, the closed menu and running tree once it is over.
+		_evo_form_ok = player.form.id == &"pyrefang" and p.form_id == &"pyrefang" and shapes == 1
+		_evo_t0 = phase_time
 		sibling_closed = p.locked_forms.has(&"magmaul")
 		evo_stats_ok = player.max_hp > _evo_hp_before and player.caster.slots[1].id == &"flare_burst" \
 			and player.form.specialty == Enums.WeaponType.SLASH
-	if phase_frame > 3 and phase_time > 1.0:
+	if phase_frame > 3 and phase_time > _evo_t0 + EvolutionSequence.DURATION + 0.5:
+		evolved_ok = _evo_form_ok and not arena.menu.is_open() and not arena.get_tree().paused
 		next_phase("save")
 
 

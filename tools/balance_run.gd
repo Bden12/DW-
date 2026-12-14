@@ -54,7 +54,8 @@ func _process(delta: float) -> bool:
 		_reset_sims()
 	if phase == "hard_run":
 		_hard_frames += 1
-		frames -= 1   # the smoke run's frame cap doesn't count the extra run
+		frames -= 1   # the smoke run's cap doesn't count the extra run (frames or game time)
+		_game_time -= delta
 		if _hard_frames > HARD_MAX_FRAMES:
 			print("BALANCE hard run timed out at waypoint %d" % _wp)
 			_hard_done = true
