@@ -27,8 +27,8 @@ static func shader_material(path: String, params: Dictionary) -> ShaderMaterial:
 
 
 ## A dungeon door's opening: an animated void swirling back into the rock, tinted `glow`.
-static func void_portal(glow: Color, aspect: float) -> ShaderMaterial:
-	return shader_material(VOID, {"glow_color": glow, "aspect": aspect})
+static func void_portal(glow: Color, aspect: float, arch_spring: float = 0.0, intensity: float = 1.0) -> ShaderMaterial:
+	return shader_material(VOID, {"glow_color": glow, "aspect": aspect, "arch_spring": arch_spring, "intensity": intensity})
 
 
 static func flagstone(stone: Color, moss: Color, moss_amount: float = 0.5) -> ShaderMaterial:

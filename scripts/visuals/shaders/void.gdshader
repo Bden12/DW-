@@ -11,9 +11,21 @@ uniform vec4 depth_color : source_color = vec4(0.01, 0.012, 0.03, 1.0);
 // Width / height of the opening, so the tunnel stays round.
 uniform float aspect = 0.82;
 uniform float intensity = 1.0;
+// 0: a rectangle. Above 0: a pointed arch springing at this fraction of the height, its
+// half-width one minus t^1.6 of the full width above that (the gate kit's ogive; the rest is cut away).
+uniform float arch_spring = 0.0;
 
 void fragment() {
 	float t = TIME;
+	float ax = abs(UV.x - 0.5) * 2.0;
+	float yy = 1.0 - UV.y;
+	float arch_w = 1.0;
+	if (arch_spring > 0.0 && yy > arch_spring) {
+		arch_w = 1.0 - pow(min((yy - arch_spring) / (1.0 - arch_spring), 1.0), 1.6);
+		if (ax > arch_w) {
+			discard;
+		}
+	}
 	vec2 p = (UV - 0.5) * vec2(aspect, 1.0);
 	float r = max(length(p), 0.001);
 	float a = atan(p.y, p.x) / TAU + 0.5;   // 0..1 round the centre
@@ -36,7 +48,7 @@ void fragment() {
 	float mote = step(0.9, h) * smoothstep(0.22, 0.0, length(f)) * heart;
 	// Edge glow where the void meets the frame.
 	vec2 e = min(UV, 1.0 - UV);
-	float edge = min(e.x * aspect, e.y);
+	float edge = min((arch_w - ax) * 0.5 * aspect, arch_spring > 0.0 ? UV.y : e.y);
 	float rim = 1.0 - smoothstep(0.0, 0.1, edge);
 	float pulse = 0.85 + 0.15 * sin(t * 1.4);
 	float light = (streaks * 0.6 * heart + mote * 1.4 + rim * 0.35) * pulse * intensity;

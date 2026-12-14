@@ -217,8 +217,19 @@ func _gate() -> void:
 	gate_door.action_text = "enter the Drowned Spire"
 	gate_door.title = "Drowned Spire"
 	gate_door.frame_color = THEME.ruin
-	gate_door.position = e + Vector3(0, 0, -0.6)
-	gate_door.depth = 1.7
+	if FieldKit.has(&"spire_gate"):
+		# The kit's pointed doorway is the frame: the void fills it (7.8 m wide, springing at 8 m,
+		# 12.7 m to the apex), set 1.3 m back inside its jambs so it reads as a hole going in.
+		gate_door.stone_frame = false
+		gate_door.width = 7.8
+		gate_door.height = 12.7
+		gate_door.arch_spring = 8.0 / 12.7
+		gate_door.title_height = 3.2
+		gate_door.position = e + Vector3(0, 0, 0.5)
+		gate_door.depth = 0.75
+	else:
+		gate_door.position = e + Vector3(0, 0, -0.6)
+		gate_door.depth = 1.7
 	add_child(gate_door)
 	_keep.append(e)
 

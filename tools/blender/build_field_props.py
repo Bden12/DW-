@@ -271,8 +271,6 @@ def spire_gate(p):
     # Aether glow strips following the doorway (blue: it's a way in), plus the keystone.
     for s in (-1, 1):
         p.box((s * (door_w / 2 + 0.02), 4.0, 1.0), (0.16, 8.0, 0.12), "glow", 0.0)
-        for k in range(3):   # runes inlaid in the threshold, leading in
-            p.box((s * 2.2, 0.06, 1.2 + k * 0.9), (0.9, 0.04, 0.12), "glow", 0.0)
     p.box((0, 13.6, 1.1), (0.6, 0.6, 0.35), "glow", 0.03, rot=(0, 0, 45))
     # A dark panel behind the doorway (the DungeonDoor stands inside it, in front of the rock).
     p.box((0, 6.0, -3.2), (door_w + 0.6, 12.0, 0.3), "dark", 0.0)
@@ -360,4 +358,4 @@ def main(ids):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1:])
+    main(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:])

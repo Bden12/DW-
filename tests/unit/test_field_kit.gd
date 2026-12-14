@@ -65,3 +65,17 @@ func test_vegetation_pieces_are_built_and_trunk_matches_collider() -> void:
 		check(widest > 0.2 and widest <= 0.31, "%s trunk foot %.2f m matches the 0.28 m collider" % [id, widest])
 	for id in FieldKit.TUFTS:
 		check(FieldKit.part(id, "grass") != null, "%s has blades" % id)
+
+
+func test_gate_void_is_the_kits_pointed_arch() -> void:
+	var f := SaltmereFlats.new()
+	f.build()
+	var d: DungeonDoor = f.gate_door
+	check(d.arch_spring > 0.5 and not d.stone_frame, "the gate door fills the kit's pointed doorway")
+	check(is_equal_approx(d.arch_half_width(2.0), d.width * 0.5), "vertical jambs up to the springing")
+	check(d.arch_half_width(d.height * 0.9) < d.width * 0.25, "the arch narrows toward the apex")
+	check(d.arch_half_width(d.height) <= 0.001, "and meets in a point")
+	check(d.lock_text != "", "the siege still shuts it (rot over the opening)")
+	d.set_lock("")
+	check(d.lock_text == "", "and it opens again")
+	f.free()

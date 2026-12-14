@@ -19,6 +19,14 @@ extends Interactable
 ## Optional sign over the doorway.
 @export var title := ""
 @export var build_frame := true
+## False when the surrounding architecture is modelled elsewhere (the Spire's gate front): only
+## the void, its light and the rot are built.
+@export var stone_frame := true
+## 0 = a rectangular opening. Above 0, the opening is a pointed arch that springs at this fraction
+## of `height` (the kit's gate: 8.0 / 12.7); the void and the rot are cut to that shape.
+@export var arch_spring := 0.0
+## Height of the title over the ground; below 0, over the frame.
+@export var title_height := -1.0
 
 ## While set, the way is shut (the Gate Siege, GDD 19): the doorway is smothered in rot and
 ## using it only says this.
@@ -38,38 +46,92 @@ func _ready() -> void:
 func _build() -> void:
 	var back := Vector3(0, 0, -depth)
 	var stone := EnvMaterials.flat(frame_color)
-	for s in [-1.0, 1.0]:
-		LevelGeometry.box(self, back + Vector3((width * 0.5 + 0.45) * s, height * 0.5, 0), Vector3(0.9, height, 1.2),
-			frame_color, stone)
-	LevelGeometry.box(self, back + Vector3(0, height + 0.4, 0), Vector3(width + 1.8, 0.8, 1.4), frame_color, stone)
+	if stone_frame:
+		for s in [-1.0, 1.0]:
+			LevelGeometry.box(self, back + Vector3((width * 0.5 + 0.45) * s, height * 0.5, 0), Vector3(0.9, height, 1.2),
+				frame_color, stone)
+		LevelGeometry.box(self, back + Vector3(0, height + 0.4, 0), Vector3(width + 1.8, 0.8, 1.4), frame_color, stone)
 	# The opening: an animated void swirling back into the rock (void.gdshader), so it reads as
 	# "a way somewhere else", not a wall or a painted panel.
 	var veil := MeshInstance3D.new()
 	var q := QuadMesh.new()
 	q.size = Vector2(width, height)
 	veil.mesh = q
-	veil.material_override = EnvMaterials.void_portal(glow_color, width / height)
+	veil.material_override = EnvMaterials.void_portal(glow_color, width / height, arch_spring, 0.7 if arch_spring > 0.0 else 1.0)
 	veil.position = back + Vector3(0, height * 0.5, 0.05)
 	add_child(veil)
 	_veil = veil
 	var light := OmniLight3D.new()
 	light.light_color = glow_color
 	light.light_energy = 1.4
-	light.omni_range = 6.0
-	light.position = back + Vector3(0, height * 0.6, 1.2)
+	light.omni_range = maxf(6.0, height * 0.8)
+	light.position = back + Vector3(0, height * (0.35 if arch_spring > 0.0 else 0.6), 1.2)
 	add_child(light)
 	_glow = light
 	# The Rotbloom's growth over the opening, shown while the way is shut.
 	_rot = MeshInstance3D.new()
-	var rb := BoxMesh.new()
-	rb.size = Vector3(width + 0.4, height + 0.2, 0.9)
-	_rot.mesh = rb
-	_rot.material_override = EnvMaterials.flat(Color(0.12, 0.17, 0.08))
-	_rot.position = back + Vector3(0, height * 0.5, 0.5)
+	if arch_spring > 0.0:
+		_build_arch_rot(back)
+	else:
+		var rb := BoxMesh.new()
+		rb.size = Vector3(width + 0.4, height + 0.2, 0.9)
+		_rot.mesh = rb
+		_rot.material_override = EnvMaterials.flat(Color(0.12, 0.17, 0.08))
+		_rot.position = back + Vector3(0, height * 0.5, 0.5)
 	add_child(_rot)
 	set_lock(lock_text)
 	if title != "":
-		Interactable.label(self, title, Color(0.6, 0.85, 1.0), height + 1.6, 56).position.z = back.z
+		Interactable.label(self, title, Color(0.6, 0.85, 1.0), height + 1.6 if title_height < 0.0 else title_height, 56).position.z = back.z
+
+
+## The half-width of the pointed arch at a height above the ground (the kit's curve: one minus
+## t^1.6 of the half-width above the springing), or the plain half-width for a rectangle.
+func arch_half_width(y: float) -> float:
+	if arch_spring <= 0.0 or y <= height * arch_spring:
+		return width * 0.5
+	var t := (y - height * arch_spring) / (height * (1.0 - arch_spring))
+	return width * 0.5 * maxf(0.0, 1.0 - pow(minf(t, 1.0), 1.6))
+
+
+## The rot over an arched opening: an arch-shaped slab of dark growth, lumpy with bulbs, so the
+## whole doorway reads as choked (and shows its shape).
+func _build_arch_rot(back: Vector3) -> void:
+	var pts := PackedVector2Array()
+	var steps := 12
+	for i in steps + 1:
+		var y := lerpf(0.0, height, float(i) / steps)
+		pts.append(Vector2(-(arch_half_width(y) + 0.15), y))
+	for i in range(steps, -1, -1):
+		var y := lerpf(0.0, height, float(i) / steps)
+		pts.append(Vector2(arch_half_width(y) + 0.15, y))
+	var tri := Geometry2D.triangulate_polygon(pts)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in tri:
+		st.set_normal(Vector3(0, 0, 1))
+		st.add_vertex(Vector3(pts[i].x, pts[i].y, 0))
+	_rot.mesh = st.commit()
+	var rot_mat := EnvMaterials.flat(Color(0.12, 0.17, 0.08))
+	_rot.material_override = rot_mat
+	_rot.position = back + Vector3(0, 0, 0.5)
+	# Bulbs and tendrils bulging out of it (fixed positions: no randomness at run time).
+	var bulb := SphereMesh.new()
+	bulb.radius = 0.5
+	bulb.height = 1.0
+	bulb.radial_segments = 8
+	bulb.rings = 5
+	var r := RandomNumberGenerator.new()
+	r.seed = 76
+	for i in 26:
+		var y := r.randf_range(0.4, height - 1.2)
+		var half := arch_half_width(y) - 0.3
+		var m := MeshInstance3D.new()
+		m.mesh = bulb
+		m.material_override = rot_mat
+		var k := r.randf_range(0.7, 1.7)
+		m.scale = Vector3(k, k * r.randf_range(0.7, 1.4), k * 0.7)
+		m.position = Vector3(r.randf_range(-half, half), y, r.randf_range(0.0, 0.3))
+		_rot.add_child(m)
 
 
 ## Shuts the way with a reason (or opens it again with "").
