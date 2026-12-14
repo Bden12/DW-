@@ -85,6 +85,11 @@ var forced_hunt := -1
 var hunt: Enemy
 ## The heart-shard it leaves (a bloom), once it's down.
 var hunt_shard: AetherBloom
+## The Bounty Elite (step 72, scripts/world/bounty.gd): -1 offers the post on trips without a hunt,
+## 0 never, 1 always (a hunt is cleared so the two never overlap).
+var forced_bounty := -1
+var bounty_post: EventProp
+var bounty: Bounty
 ## What the events put in the field (apart from the regular content above).
 var event_enemies: Array[Enemy] = []
 var event_blooms: Array[AetherBloom] = []
@@ -146,6 +151,7 @@ func build() -> void:
 	_populate()
 	_roll_events()
 	_roll_hunt()
+	_place_bounty_post()
 	for n in chests + blooms + npcs:
 		_keep.append(n.position)
 	if waystone:
@@ -1132,12 +1138,65 @@ func _roll_hunt() -> void:
 	var spots := hunt_spots()
 	if spots.size() < 2:
 		return
+	var e := spawn_quarry(Enums.Variant.RARE, HUNT_REWARD, spots)
+	hunt = e
+	e.died.connect(func(_w): _hunt_down(e))
+	field_event.emit.call_deferred(&"hunt",
+		"A hunt! %s roams these parts. Follow its trail on your map and run it down before you leave." % e.display_name(),
+		e.position)
+
+
+## The bounty post (step 72): an opt-in contract by the portal home, on trips with no hunt.
+func _place_bounty_post() -> void:
+	if forced_bounty == 0 or hunt_spots().size() < 2:
+		return
+	if hunt:
+		if forced_bounty < 1:
+			return
+		hunt.queue_free()   # a forced bounty replaces the hunt: the two never overlap
+		hunt = null
+	bounty_post = EventProp.new()
+	bounty_post.style = "post"
+	bounty_post.text = "read the bounty post"
+	bounty_post.position = arrival_point() + Vector3(Bounty.POST_FROM, 0, 0)
+	add_child(bounty_post)
+	bounty_post.used.connect(func(_p): _offer_bounty())
+
+
+func _offer_bounty() -> void:
+	if bounty or not bounty_post.enabled:
+		return
+	var opts: Array = []
+	for t in Bounty.TIERS:
+		opts.append({"text": t.text, "desc": t.desc, "action": func(): take_bounty(t.id)})
+	choice_requested.emit("Bounty post",
+		"A named Elite roams the field. The more traits it has, the more it pays, and it grows over time.", opts)
+
+
+func take_bounty(id: String) -> Enemy:
+	if bounty:
+		return null
+	var b := Bounty.new()
+	if b.accept(self, id) == null:
+		return null
+	bounty = b
+	bounty_post.enabled = false
+	return b.target
+
+
+## A named roamer (the hunt's Rare, the bounty's Elite): HUNT_LEVELS above the zone, never at rest,
+## along the field's paths between `spots`. Null if the field has too few spots to roam.
+func spawn_quarry(variant: Enums.Variant, reward: float, spots: Array[Vector3] = []) -> Enemy:
+	if spots.is_empty():
+		spots = hunt_spots()
+	if spots.size() < 2:
+		return null
 	var kind: String = HUNT_KINDS[rng.randi_range(0, HUNT_KINDS.size() - 1)]
 	var e := Enemy.new()
 	e.title = HUNT_NAMES[rng.randi_range(0, HUNT_NAMES.size() - 1)]
-	e.setup(kind, Difficulty.enemy_level(zone_min, zone_max, 1, mode) + HUNT_LEVELS, Enums.Variant.RARE, 0, mode,
-		Affinity.roll(rng, Enums.Variant.RARE, mode, affinity_weights))
-	e.reward_mult *= HUNT_REWARD
+	e.setup(kind, Difficulty.enemy_level(zone_min, zone_max, 1, mode) + HUNT_LEVELS, variant, 0, mode,
+		Affinity.roll(rng, variant, mode, affinity_weights))
+	e.reward_mult *= reward
 	e.make_sentry(0.0, 1.0)
 	var start := spots[rng.randi_range(0, spots.size() - 1)]
 	e.position = start + Vector3(0, 0.1, 0)
@@ -1145,12 +1204,8 @@ func _roll_hunt() -> void:
 		var to := spots[rng.randi_range(0, spots.size() - 1)]
 		return nav_path(e.global_position if e.is_inside_tree() else e.position, to)
 	add_child(e)
-	hunt = e
 	enemy_spawned.emit.call_deferred(e)
-	e.died.connect(func(_w): _hunt_down(e))
-	field_event.emit.call_deferred(&"hunt",
-		"A hunt! %s roams these parts. Follow its trail on your map and run it down before you leave." % e.display_name(),
-		start)
+	return e
 
 
 ## The quarry is down: its heart-shard grows where it fell.
@@ -1290,6 +1345,8 @@ func _gift(ev: Dictionary, p: PlayerController) -> void:
 
 func _process(delta: float) -> void:
 	tick_well(delta)
+	if bounty:
+		bounty.tick(delta)
 	if events.is_empty():
 		return
 	for ev in events:
