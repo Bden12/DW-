@@ -24,7 +24,7 @@ func test_prop_kit_is_built_and_within_budget() -> void:
 	for id in PropKit.IDS:
 		check(PropKit.has(id), "prop built: %s" % id)
 		var tris := PropKit.triangles(id)
-		var cap := 7000 if id == &"portal_ring" else (4000 if String(id).begins_with("stall_") else 500)
+		var cap := 7000 if id == &"portal_ring" else (4000 if String(id).begins_with("stall_") else (1000 if String(id).begins_with("chest_") else 500))
 		check(tris > 20 and tris <= cap, "%s within budget (%d <= %d)" % [id, tris, cap])
 
 

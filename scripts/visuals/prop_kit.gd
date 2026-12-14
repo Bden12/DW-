@@ -15,7 +15,7 @@ const DIR := "res://art/props/"
 const IDS: Array[StringName] = [&"deck_plate", &"deck_kerb", &"deck_vent", &"crate_small",
 	&"crate_long", &"canister", &"conduit", &"conduit_box", &"holo_frame", &"stall_disk_shop",
 	&"stall_chip_shop", &"stall_armory", &"stall_arms_dealer", &"stall_forge", &"stall_evolution",
-	&"stall_modes", &"stall_shardkeeper", &"portal_ring"]
+	&"stall_modes", &"stall_shardkeeper", &"portal_ring", &"chest_body", &"chest_lid"]
 const GLOW := Color(0.3, 0.75, 1.0)
 const ALLOY := Color(0.56, 0.6, 0.66)
 const ALLOY_DARK := Color(0.36, 0.4, 0.46)
@@ -108,6 +108,9 @@ static func material(slot: String, accent: Color = GLOW) -> Material:
 			cm.roughness = 0.1
 			cm.metallic_specular = 0.9
 			m = cm
+		"meteor":
+			# Scorched meteoric iron: near-black with a warm cast, a little metal in it.
+			m = EnvMaterials.flat(Color(0.12, 0.115, 0.14), Color.BLACK, 0.0, 0.7, 0.5)
 		"dark":
 			m = EnvMaterials.flat(Color(0.05, 0.06, 0.08), Color.BLACK, 0.0, 0.8, 0.0)
 		_:

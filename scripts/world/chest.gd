@@ -6,16 +6,39 @@ var opened := false
 ## Which Tuning.DROP_TABLE entry the scene rolls when it opens.
 var loot_table := "chest"
 var _lid: Node3D
+## The seam colour of the model: deep star gold (amber, so the glow does not bleach to white), never a danger or safe colour.
+const STAR_GOLD := Color(1.0, 0.6, 0.12)
 
 
 func _ready() -> void:
-	LevelGeometry.box(self, Vector3(0, 0.35, 0), Vector3(1.2, 0.7, 0.8), Color(0.5, 0.33, 0.15))
-	_lid = Node3D.new()
-	_lid.position = Vector3(0, 0.7, 0.4)
-	add_child(_lid)
-	var lid := LevelGeometry.box(_lid, Vector3(0, 0.1, -0.4), Vector3(1.25, 0.2, 0.85), Color(0.75, 0.55, 0.2))
-	lid.get_child(1).disabled = true
+	_lid = build_look(self)
+	var body := StaticBody3D.new()
+	var cs := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(1.2, 0.7, 0.8)
+	cs.shape = shape
+	body.add_child(cs)
+	add_child(body)
+	body.position = Vector3(0, 0.35, 0)
 	talk_range = 2.2
+
+
+## The starfall chest (art README: Props): a meteoric-iron shell lit through its seams in star
+## gold, crystal shards and a crystal lock (`PropKit` chest_body / chest_lid, built in Blender).
+## Returns the lid pivot (hinge on the back edge). The Mimic's disguise uses the same look.
+static func build_look(parent: Node3D) -> Node3D:
+	var lid := Node3D.new()
+	lid.position = Vector3(0, 0.7, 0.4)
+	parent.add_child(lid)
+	if PropKit.has(&"chest_body"):
+		var b := PropKit.place(parent, &"chest_body", Transform3D.IDENTITY, STAR_GOLD)
+		b.name = "Body"
+		PropKit.place(lid, &"chest_lid", Transform3D.IDENTITY, STAR_GOLD)
+	else:   # props not built: the old gray-box chest
+		LevelGeometry.box(parent, Vector3(0, 0.35, 0), Vector3(1.2, 0.7, 0.8), Color(0.5, 0.33, 0.15)).name = "Body"
+		var l := LevelGeometry.box(lid, Vector3(0, 0.1, -0.4), Vector3(1.25, 0.2, 0.85), Color(0.75, 0.55, 0.2))
+		l.get_child(1).disabled = true
+	return lid
 
 
 func prompt() -> String:
