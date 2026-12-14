@@ -63,6 +63,11 @@ git push -u origin claude/<topic>
 - A claimed step you abandon: push a commit saying so (`Claim released: Step 47 - <why>`), or delete your own branch if it holds nothing else.
 
 ## Lessons
+- **Local and cloud drift (Dec 2026).** Cloud sessions clone fresh from GitHub; local ones reuse
+  checkouts (`D:\CLAUDESF\DW-`, the `DW-fox` worktree sat 45 commits behind) and the bash start hook
+  never ran on Windows and never fetched. Now `tools/sh/sync.ps1` runs at session start (fetch,
+  fast-forward a clean `main`, warn if behind or dirty). On Windows, if you see a SYNC WARNING, switch
+  to a new branch from `origin/main` before anything else; run `tools/sh/sync.ps1` by hand if unsure.
 - **Clones here are single-branch.** A plain `git fetch` only updates `main` and the branch the
   session started on, so other sessions' branches are invisible. `branches.sh` fetches
   `+refs/heads/*` explicitly. To look at another branch by hand:

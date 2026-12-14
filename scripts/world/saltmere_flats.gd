@@ -190,6 +190,14 @@ func _gate() -> void:
 		add_child(front)
 		# The stair is solid to walk into (the wings are rock cells, already walled).
 		_wall(e + Vector3(12.9, 4.0, GATE_FRONT + 1.9), Vector3(9.0, 8.0, 2.4), true)
+		# The tower's face is solid too: each pier-and-wing block either side of the doorway
+		# (kit x 3.7..15.5, the plinth stands out to z 1.3) and the doorway's back, so you stop at
+		# the stone you see instead of walking through it.
+		for s in [-1.0, 1.0]:
+			_wall(e + Vector3(9.6 * s, 6.0, GATE_FRONT - 0.4), Vector3(11.8, 12.0, 3.4), true)
+			# The broken pillar stump either side of the way in.
+			_solid_cylinder(e + Vector3(5.7 * s, 0, GATE_FRONT + 4.0), 0.65, 2.0)
+		_wall(e + Vector3(0, 6.0, GATE_FRONT - 3.4), Vector3(8.0, 12.0, 0.6), true)
 		var crown := OmniLight3D.new()
 		crown.light_color = Color(0.45, 0.75, 1.0)
 		crown.light_energy = 3.0

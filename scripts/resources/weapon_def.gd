@@ -48,6 +48,16 @@ extends Resource
 @export var lob: bool = false
 
 
+## Passive dodge chance: the share of enemy hits that miss the wielder (0 for most families).
+@export var dodge_base: float = 0.0
+
+
+func dodge_chance() -> float:
+	if dodge_base <= 0.0:
+		return 0.0
+	return dodge_base + Tuning.RAPIER_DODGE_PER_GRADE * int(grade)
+
+
 func atk() -> float:
 	return Tuning.GRADE_BASE_ATK[grade] * atk_mod * (1.0 if ranged else Tuning.MELEE_ATK_BONUS)
 

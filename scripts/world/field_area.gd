@@ -757,6 +757,9 @@ func _boulder(at: Vector3, size: int, rock: Material) -> void:
 	var id: StringName = FieldKit.BOULDERS[size]
 	var jitter := rng.randf_range(0.8, 1.25)
 	var basis := Basis(Vector3.UP, rng.randf() * TAU) * Basis.from_scale(Vector3(jitter, jitter * rng.randf_range(0.85, 1.15), jitter))
+	# Collision: a round collider a little inside the visible rock (about 0.8 / 1.7 / 3.4 m across).
+	var across: float = [0.8, 1.7, 3.4][size] * jitter
+	_solid_cylinder(at - Vector3(0, 0.2, 0), across * 0.42, across * 0.55 + 0.2)
 	if FieldKit.has(id):
 		_add(String(id), FieldKit.mesh(id, theme), FieldKit.material("rock", theme), Transform3D(basis, at))
 	else:
@@ -815,6 +818,11 @@ func _build_cliff_faces() -> void:
 			var basis := Basis(Vector3.UP, atan2(out.x, out.z)) * Basis.from_scale(
 				Vector3(FACE_WIDTH / FieldKit.CLIFF_W * rng.randf_range(0.95, 1.1), sy, rng.randf_range(1.0, 1.3)))
 			_add(String(id), FieldKit.mesh(id, theme), rock, Transform3D(basis, foot - out * 0.5))
+			# The piece juts out past the cell wall: stop the player at its front (its back plane is
+			# z = 0 and it stands about 1.8 m deep; the box is kept a touch inside the visible rock).
+			var face_h := clampf(top, 2.0, 5.0)
+			_solid_box(foot - out * 0.5 + out * 0.8 + Vector3(0, face_h * 0.5, 0),
+				Vector3(FACE_WIDTH * 0.85, face_h, 1.6), atan2(out.x, out.z))
 			n_faces += 1
 	_count("cliff_face", n_faces)
 
@@ -830,13 +838,21 @@ func _boulders(c: int, r: int, rock: Material) -> void:
 		var at := edge + along * rng.randf_range(-1.8, 1.8) - Vector3(dir.x, 0, dir.y) * 0.3
 		if not _clear(at, 2.5):
 			continue
+		# Boulders are solid now: none may stand where the gate's front is (the way to the door).
+		var gate := face_keep_out()
+		if gate.size != Vector2.ZERO and gate.grow(1.0).has_point(Vector2(at.x, at.z)):
+			continue
 		_boulder(at, [0, 0, 1, 1, 2][rng.randi() % 5], rock)
 
 
 # --- Trees, grass, ruins -------------------------------------------------------------------------
 
 ## One tree: a trunk and a few leafy blobs (no collision; groves add their own).
-func _tree(at: Vector3, s: float) -> void:
+func _tree(at: Vector3, s: float, solid: bool = false) -> void:
+	if solid:
+		# The collider is the trunk's own width (trunk radius is about 0.22 * s), so you are
+		# stopped when you touch the bark, not a box away from it.
+		_solid_cylinder(at, 0.3 * s, 3.0 * s)
 	var bark := EnvMaterials.flat(theme.bark)
 	var leaves := EnvMaterials.foliage(Color.WHITE, 0.025)
 	var h := 2.2 * s
@@ -854,11 +870,10 @@ func _tree(at: Vector3, s: float) -> void:
 func _build_groves() -> void:
 	for cell in layout.find("T"):
 		var p := layout.center_v(cell)
-		_tree(p + Vector3(rng.randf_range(-0.6, 0.6), 0, rng.randf_range(-0.6, 0.6)), rng.randf_range(1.15, 1.4))
+		_tree(p + Vector3(rng.randf_range(-0.6, 0.6), 0, rng.randf_range(-0.6, 0.6)), rng.randf_range(1.15, 1.4), true)
 		for i in rng.randi_range(1, 2):
 			var a := rng.randf() * TAU
-			_tree(p + Vector3(cos(a), 0, sin(a)) * 1.6, rng.randf_range(0.75, 0.95))
-		_wall(p + Vector3(0, 1.5, 0), Vector3(3.6, 3.0, 3.6), true)
+			_tree(p + Vector3(cos(a), 0, sin(a)) * 1.6, rng.randf_range(0.75, 0.95), true)
 		_map_rect(p, Vector2(TileLayout.CELL, TileLayout.CELL), "grove")
 
 
@@ -1525,6 +1540,35 @@ func _wall(at: Vector3, size: Vector3, blocks_shots: bool = false) -> void:
 	cs.shape = shape
 	body.add_child(cs)
 	body.position = at
+	add_child(body)
+
+
+## An invisible round collider standing on `foot` (a trunk, a boulder): it hugs what you see, so
+## you touch the object, not an empty box around it. Shots stop at it like at the thing itself.
+func _solid_cylinder(foot: Vector3, radius: float, height: float, blocks_shots: bool = true) -> void:
+	var body := StaticBody3D.new()
+	if not blocks_shots:
+		body.set_meta(Projectile.SHOTS_PASS, true)
+	var cs := CollisionShape3D.new()
+	var shape := CylinderShape3D.new()
+	shape.radius = radius
+	shape.height = height
+	cs.shape = shape
+	body.add_child(cs)
+	body.position = foot + Vector3(0, height * 0.5, 0)
+	add_child(body)
+
+
+## An invisible box turned by `yaw` (a cliff face piece standing out from the rock).
+func _solid_box(center: Vector3, size: Vector3, yaw: float) -> void:
+	var body := StaticBody3D.new()
+	var cs := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = size
+	cs.shape = shape
+	body.add_child(cs)
+	body.position = center
+	body.rotation.y = yaw
 	add_child(body)
 
 

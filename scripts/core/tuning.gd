@@ -45,6 +45,13 @@ const HITSTOP_SCALE := 0.6
 const JUMP_SPEED := 8.0
 const JUMP_AIR_MULT := 1.3
 const JUMP_COYOTE := 0.1             # seconds after leaving a ledge in which a jump still works
+## Rapier passive dodge (no button; GDD 03): a hit has this chance to miss you outright at grade 1
+## (Alpha), plus the per-grade step for each grade above. Set on WeaponDef.dodge_base.
+const RAPIER_DODGE_BASE := 0.20
+const RAPIER_DODGE_PER_GRADE := 0.04
+## Rapier reach: a little longer than the rest of the quick weapons (hit line and swing streak).
+const RAPIER_REACH := 3.1
+
 ## --- Player feel (step 66) ---------------------------------------------------------------------
 ## Walking: m/s^2 toward the wanted velocity. Accel when speeding up, decel when letting go, and
 ## TURN_ACCEL when the stick points more than TURN_ANGLE_DEG away from where you are moving.
@@ -134,6 +141,9 @@ const GRADE_TECH_REQ := [0, 150, 400, 800, 1300, 1900, 2600]
 const GRADE_BASE_ATK := [20, 45, 85, 140, 210, 300, 420]
 ## Melee weapons hit this much harder than ranged ones: they trade blows at arm's length (GDD 04).
 const MELEE_ATK_BONUS := 1.08
+## Every player weapon hit's damage is scaled by this (applied once, in PlayerController.weapon_strike;
+## 0.85 = -15%, user play-test, Dec 2026). Enemy HP/damage, spells, dismantle and Prime are untouched.
+const WEAPON_DAMAGE_MULT := 0.85
 ## [max player level for this band, factor]
 const TECH_LEVEL_BANDS := [[20, 1.0], [40, 0.66], [60, 0.40], [999, 0.25]]
 const TECH_ENEMY_LV_STEP := 0.05
@@ -297,7 +307,7 @@ const MODE_ENEMY_DMG := [1.0, 1.6, 2.2]
 ## Step 45 (C): regular enemies (not bosses or mini-bosses) hit ×0.65 on every mode: 30% more of
 ## them, each taking 2-4+ blows, had doubled the damage taken. Raised to ×0.70 with the skilled-
 ## player targets (GDD 09 Balance model). Elites still hit twice as hard (VARIANT_MULTS).
-const REGULAR_DMG := 0.70
+const REGULAR_DMG := 0.63
 ## Regular enemies' attack and special cooldowns run down this much faster (about 26% shorter),
 ## so the crowd keeps up the pressure a skilled player has to guard, parry and dodge (GDD 09
 ## Balance model). Tells and recoveries are unchanged; bosses and mini-bosses keep their own loop.

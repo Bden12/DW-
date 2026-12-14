@@ -27,6 +27,9 @@ var size: float = 0.18
 ## Blast rounds: called as on_burst.call(where: Vector3) once, where the round bursts.
 var on_burst: Callable
 var lob: bool = false
+## Optional: called as impact_fx.call(where) where the shot lands a hit or meets a wall (a weapon
+## effect's own impact, ShotFx).
+var impact_fx: Callable
 ## Height of a lobbed shell's arc at the top (m).
 var lob_height: float = 2.5
 var _base_y: float = 0.0
@@ -103,6 +106,7 @@ func _physics_process(delta: float) -> void:
 			_burst()
 		return
 	if blocked(get_world_3d(), from, global_position):
+		_impact(Vector3(from.x, from.y - 0.9, from.z))
 		if on_burst.is_valid():
 			global_position = from
 			_burst()
@@ -120,6 +124,7 @@ func _physics_process(delta: float) -> void:
 				_burst()
 				return
 			_hit[c.get_instance_id()] = true
+			_impact(Vector3(c.global_position.x, global_position.y - 0.9, c.global_position.z))
 			# The shooter may have died while this was in flight (a lambda on a freed enemy).
 			if on_hit.is_valid() and (_owner_id == 0 or is_instance_id_valid(_owner_id)):
 				on_hit.call(c)
@@ -131,6 +136,11 @@ func _physics_process(delta: float) -> void:
 			_burst()
 			return
 		queue_free()
+
+
+func _impact(at: Vector3) -> void:
+	if impact_fx.is_valid():
+		impact_fx.call(at)
 
 
 func _burst() -> void:

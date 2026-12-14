@@ -371,6 +371,24 @@ guard-break, affinity odds up); medians, Normal dodger / skilled share of max HP
   ~140%" target both before (368%) and after (394%), unchanged by this step. Needs more than three
   runs per change to read either one.
 
+### Balance pass (weapon damage -15%, Dec 2026)
+User play-test: player weapons hit too hard. `Tuning.WEAPON_DAMAGE_MULT = 0.85` scales every weapon hit once, in
+`PlayerController.weapon_strike` (enemy HP and damage, spells, dismantle and Prime untouched; the ATK shown in menus is the
+item's stat, unscaled). `tools/hits_table.gd` uses it and prints 0 below the minimum hits.
+
+Three `--spire` and three `--full` runs with only the multiplier (Normal dodger share of max HP taken):
+
+| Area | Step 69 | Spire-only | Full | Target |
+|---|---|---|---|---|
+| Ambush A | 46% | 71% | 63% | 53% |
+| Ambush B | 36% | 79% | 118% | 40% |
+| Ambush C | 77% | 93% | 160% | about 110% |
+
+Fights run longer, so the crowd hits more (runs are noisy: Room B 111-388%, Room C 111-739%). Normal run 251-354 s
+(was 242-305). The Normal boss at a person's pace reads 422-467% skilled (target ~140%), as before this change.
+**Lever:** `REGULAR_DMG` 0.70 -> 0.63 (-10%), shipped at the user's go-ahead **without a re-measure**: the Spire-only rerun
+was stopped. **Still open:** re-run three `--spire` to confirm Rooms A and B moved toward target; the boss stays far over.
+
 ### Balance model: guard and parry count (user's decision)
 The game should be challenging, and the challenge is meant to come from playing well: moving out of
 telegraphs, guarding blows and shots, and parrying (the skill to master). The old targets measured a

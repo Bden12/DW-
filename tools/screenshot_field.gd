@@ -15,6 +15,8 @@ extends SceneTree
 ##   aerial — the whole field from high above (camera pulled far back)
 ##   map    — the full map after walking the first half of the valley
 ##   fullmap — the full map with everything revealed: the field and the Spire
+##   grove  — the first grove of trees; add the word "collisions" after the PNG path to draw every
+##            collision shape (any view): render.sh screenshot_field gate out.png collisions
 ##   xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/screenshot_field.gd -- <view> out.png
 
 var arena: Node
@@ -31,6 +33,8 @@ func _initialize() -> void:
 		out_path = args[1]
 	ModelLibrary.ink = "ink" in args      # look prototypes (art README §3)
 	ModelLibrary.toon = "toon" in args
+	# "collisions": draw every collision shape (set before the field is built, or they are skipped).
+	debug_collisions_hint = "collisions" in args
 	arena = load("res://scenes/test_arena.tscn").instantiate()
 	arena.use_save = false   # never touch the player's save
 	arena.forced_field_events = [&"meteor", &"elite", &"rockslide", &"traveler"]
@@ -66,6 +70,10 @@ func _process(_delta: float) -> bool:
 				at = l.center(23, 1) + Vector3(0, 0, 3)
 				arena.rig.distance = 30.0
 				f.waystone.interact(player)
+			"grove":   # the first grove of trees, from above and a little south (use with "collisions")
+				at = l.center_v(l.find("T")[0]) + Vector3(0, 0, 4.0)
+				arena.rig.distance = 16.0
+				arena.rig.pitch_degrees = 55.0
 			"approach":   # GDD 21 E1: the gate as the track brings you up to it
 				at = l.center(21, 4)
 				arena.rig.distance = 40.0
@@ -307,6 +315,8 @@ func _emerge_act(f: SaltmereFlats, player: PlayerController) -> void:
 func _combat(player: PlayerController, f: SaltmereFlats) -> bool:
 	if frames < 40:
 		return false
+	if OS.get_environment("SHOT_FX") != "":
+		return _shot_fx(player)
 	var e: Combatant = f.pack_enemies[2]
 	if frames == 40:
 		e.max_hp = 1e6   # keep it standing for the shot
@@ -342,6 +352,24 @@ func _combat(player: PlayerController, f: SaltmereFlats) -> bool:
 
 
 var _parry_frames := 0
+
+
+## SHOT_FX=wind_wave:1,gale_line:3,prime_spike:5 (effect:element): the weapon-effect shots side by side
+## in front of the player (ShotFx), saved a few frames after launch.
+func _shot_fx(player: PlayerController) -> bool:
+	if frames == 40:
+		var list: PackedStringArray = OS.get_environment("SHOT_FX").split(",")
+		for i in list.size():
+			var parts := list[i].split(":")
+			var dir := Vector3(0, 0, -1)
+			var from := player.global_position + Vector3((i - (list.size() - 1) * 0.5) * 2.2, 0.9, -1.0)
+			var shot := Projectile.fire(player.get_parent(), from, dir, 4.0, 12.0, func(_t): pass, Color.WHITE, true, 0.3)
+			ShotFx.attach(shot, dir, parts[0], int(parts[1]))
+	if frames == 52:
+		root.get_viewport().get_texture().get_image().save_png(out_path)
+		return true
+	return false
+
 
 
 ## DEMO_FX=1: the readability set (GDD 21): three overlapping telegraphs and a charge lane about

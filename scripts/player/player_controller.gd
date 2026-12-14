@@ -299,6 +299,13 @@ func _cleanse_sound(removed: int) -> void:
 		Sfx.play("cleanse", global_position + Vector3(0, 1.0, 0), -6.0, 1.0, true)
 
 
+## The element the weapon hits with (a chip overrides it): what a weapon effect's shot looks like.
+func _shot_element() -> int:
+	if weapon_item != null:
+		return int(weapon_item.hit_element()[0])
+	return weapon.element if weapon else Enums.Element.NEUTRAL
+
+
 func _relic_is(effect: RelicDef.Effect) -> bool:
 	return relic != null and relic.effect == effect and relic.active_for(weapon)
 
@@ -648,9 +655,10 @@ func _prime_melee(mult: float) -> void:
 			var angles := [0.0] if tier < 3 else [-20.0, 0.0, 20.0]
 			for a in angles:
 				var dir := forward().rotated(Vector3.UP, deg_to_rad(a))
-				Projectile.fire(get_parent(), global_position + Vector3(0, 0.9, 0) + dir * 0.6, dir, 20.0, 9.0,
+				var wave := Projectile.fire(get_parent(), global_position + Vector3(0, 0.9, 0) + dir * 0.6, dir, 20.0, 9.0,
 					func(t: Combatant): weapon_strike(t, mult * Tuning.PRIME_WAVE_POWER),
 					Color(1.0, 0.85, 0.5), true, 0.45)
+				ShotFx.attach(wave, dir, "wind_wave", _shot_element())
 		Enums.WeaponType.BLUNT:
 			var r: float = Tuning.PRIME_QUAKE_RADIUS[big]
 			_show_ring(r, Color(1.0, 0.75, 0.3))
@@ -661,9 +669,10 @@ func _prime_melee(mult: float) -> void:
 		Enums.WeaponType.PIERCE:
 			# A spike of aether flies straight on down the thrust's line.
 			var dir := forward()
-			Projectile.fire(get_parent(), global_position + Vector3(0, 0.9, 0) + dir * 0.6, dir, 26.0,
+			var spike := Projectile.fire(get_parent(), global_position + Vector3(0, 0.9, 0) + dir * 0.6, dir, 26.0,
 				Tuning.PRIME_SPIKE_RANGE[big], func(t: Combatant): weapon_strike(t, mult * Tuning.PRIME_SPIKE_POWER[big]),
 				Color(0.75, 0.95, 1.0), true, 0.2)
+			ShotFx.attach(spike, dir, "prime_spike", _shot_element())
 		Enums.WeaponType.CRUSH:
 			_aftershock(impact_point(weapon.reach), Tuning.PRIME_AFTERSHOCK_RADIUS[big], mult * Tuning.PRIME_QUAKE_POWER[big])
 		Enums.WeaponType.FORCE:
@@ -772,7 +781,7 @@ func _echo(mult: float) -> void:
 ## Resolves one weapon hit on an enemy: damage, crit, block, status, tech.
 func weapon_strike(enemy: Combatant, mult: float, can_block: bool = true) -> Dictionary:
 	var elem: Array = weapon_item.hit_element()
-	var expected := DamageCalc.physical(weapon_item.atk(), stats.strength,
+	var expected := DamageCalc.physical(weapon_item.atk() * Tuning.WEAPON_DAMAGE_MULT, stats.strength,
 		progress.tech.get_tech(weapon.type), mult * (1.0 + elem[1]), enemy.stats.defense,
 		enemy.stats.get_res(elem[0]))
 	var result := DamageCalc.roll(rng, expected, can_block, enemy.stats.speed, stats.speed,
@@ -1063,9 +1072,10 @@ func charge_attack() -> void:
 				weapon_strike(enemy, mult * relic.power, false)
 				any = true
 	if _relic_is(RelicDef.Effect.WIND_WAVE):
-		Projectile.fire(get_parent(), global_position + Vector3(0, 0.9, 0), forward(), 18.0,
+		var gust := Projectile.fire(get_parent(), global_position + Vector3(0, 0.9, 0), forward(), 18.0,
 			relic.radius, func(t: Combatant): weapon_strike(t, mult * relic.power), Color(0.7, 1.0, 1.0),
 			true, 0.45)
+		ShotFx.attach(gust, forward(), "wind_wave" if weapon.line_width <= 0.0 else "gale_line", _shot_element())
 	if any:
 		_hitstop(weapon.hitstop * 2.0 * (1.4 if _killed else 1.0))
 		_shake(0.3)
@@ -1100,7 +1110,18 @@ func cast(s: SpellDef) -> bool:
 		var m := _mouse_direction()
 		if m != Vector3.ZERO:
 			rotation.y = atan2(-m.x, -m.z)
-	animate("cast")
+	animate("cast", s.cast_time)   # the pose runs for the lock, so its contact frame is release_delay
+	var wait := SpellCaster.release_delay(s)
+	if s.shape == SpellDef.Shape.HEAL:
+		SpellFx.mend(self, wait)   # the buildup runs to the contact frame; its release flash lands with the heal
+	get_tree().create_timer(wait, false).timeout.connect(_release_spell.bind(s))   # the effect lands on the pose's contact frame
+	return true
+
+
+## The spell's effect (and its sound), fired on the cast pose's contact frame.
+func _release_spell(s: SpellDef) -> void:
+	if not is_inside_tree() or is_dead():
+		return
 	var cast_tech := progress.tech.get_tech(Enums.WeaponType.CAST)
 	var matches := s.element == form.element and s.element != Enums.Element.NEUTRAL
 	match s.shape:
@@ -1109,7 +1130,6 @@ func cast(s: SpellDef) -> bool:
 			_cleanse_sound(statuses.cleanse_one())   # Minor Mend also takes a stack off each debuff (GDD 17 A)
 			progress.tech.add_hit(Enums.WeaponType.CAST, matches, progress.level, progress.level)
 			_show_ring(1.2, s.color)
-			SpellFx.mend(self, s.cast_time)
 		SpellDef.Shape.PROJECTILE:
 			var dir := _aim_direction()
 			var shot := Projectile.fire(get_parent(), global_position + Vector3(0, 1.0, 0) + dir * 0.6, dir,
@@ -1129,7 +1149,6 @@ func cast(s: SpellDef) -> bool:
 				to.y = 0.0
 				if enemy and not enemy.is_dead() and to.length() <= s.radius + enemy.hit_radius() - 0.5:
 					spell_strike(enemy, s)
-	return true
 
 
 func spell_strike(enemy: Combatant, s: SpellDef) -> void:
@@ -1187,6 +1206,9 @@ const ARC_PEAK := 0.55
 static var _arc_meshes := {}
 
 func _show_arc(reach: float, color: Color, alpha: float) -> void:
+	if weapon != null and weapon.line_width > 0.0 and weapon.arc_degrees < 360.0:
+		_show_streak(reach, color, alpha)   # a thrust leaves a streak along its line, not an arc
+		return
 	var deg := 360.0 if weapon == null else weapon.arc_degrees
 	var arc := MeshInstance3D.new()
 	arc.mesh = arc_mesh(reach, deg)
@@ -1206,6 +1228,51 @@ func _show_arc(reach: float, color: Color, alpha: float) -> void:
 	tw.tween_property(arc, "scale", Vector3.ONE, ARC_FADE * 0.6).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 	tw.tween_property(mat, "albedo_color:a", 0.0, ARC_FADE).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 	tw.chain().tween_callback(arc.queue_free)
+
+
+## The thrust's trail: a thin streak from the body out along the blow's line, brightest near the point,
+## that shoots out to full length and fades.
+func _show_streak(reach: float, color: Color, alpha: float) -> void:
+	var st := MeshInstance3D.new()
+	st.mesh = streak_mesh(reach)
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.albedo_color = Color(color.lightened(0.35), minf(alpha + 0.3, 0.9))
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	st.material_override = mat
+	st.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(st)
+	st.position = Vector3(0, 0.95, 0)
+	st.scale = Vector3(1, 1, 0.45)
+	var tw := st.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(st, "scale:z", 1.0, ARC_FADE * 0.35).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	tw.tween_property(mat, "albedo_color:a", 0.0, ARC_FADE).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	tw.chain().tween_callback(st.queue_free)
+
+
+static var _streak_meshes := {}
+
+static func streak_mesh(reach: float) -> ArrayMesh:
+	var key := "%.2f" % reach
+	if _streak_meshes.has(key):
+		return _streak_meshes[key]
+	var rows := [[0.3, 0.03, 0.0], [reach * 0.5, 0.09, 0.35], [reach * 0.88, 0.14, 1.0], [reach, 0.0, 0.0]]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in rows.size() - 1:
+		var a: Array = rows[i]
+		var b: Array = rows[i + 1]
+		var va := [Vector3(-a[1], 0, -a[0]), Vector3(a[1], 0, -a[0])]
+		var vb := [Vector3(-b[1], 0, -b[0]), Vector3(b[1], 0, -b[0])]
+		for v in [[va[0], a[2]], [va[1], a[2]], [vb[1], b[2]], [va[0], a[2]], [vb[1], b[2]], [vb[0], b[2]]]:
+			st.set_color(Color(1, 1, 1, v[1]))
+			st.add_vertex(v[0])
+	var m := st.commit()
+	_streak_meshes[key] = m
+	return m
 
 
 ## A flat sector of `deg` degrees centred on −Z out to `reach`, as rings of vertex-coloured
@@ -1331,6 +1398,9 @@ func receive(result: Dictionary, from: Node = null) -> void:
 	if _parry_t > 0.0:
 		_parry(from as Enemy)
 		return
+	if weapon and weapon.dodge_chance() > 0.0 and result.get("damage", 0) > 0 and rng.randf() < weapon.dodge_chance():
+		_dodged()   # a passive Rapier dodge: the hit does nothing (no button, GDD 03)
+		return
 	if guarding and result.get("guardable", false):
 		result = result.duplicate()
 		if not result.get("blocked", false):
@@ -1339,6 +1409,11 @@ func receive(result: Dictionary, from: Node = null) -> void:
 		result["guarded"] = true
 		_pulse_shield(0.0)
 	super.receive(result, from)
+
+
+func _dodged() -> void:
+	popup_text("Dodged", Color(0.75, 0.9, 1.0))
+	Sfx.play("whoosh", global_position + Vector3(0, 1, 0), -7.0, 1.7, true)
 
 
 ## A parried hit does nothing to you; the attacker reels (or, out of reach or a boss, takes a

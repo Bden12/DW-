@@ -29,3 +29,22 @@ func test_saltmere_places_faces_boulders_and_the_gate() -> void:
 	check(f.get_node_or_null("GateFront") != null, "the gate front stands")
 	check(f.gate_door != null, "the gate still has its door")
 	f.free()
+
+
+func test_boulders_faces_and_gate_are_solid() -> void:
+	var f := SaltmereFlats.new()
+	f.build()
+	var solids := 0
+	var in_doorway := 0
+	var door_at: Vector3 = f.gate_door.position
+	for ch in f.get_children():
+		# Standing bodies only: the door is a body too, and the ground tiles are bodies at y = 0.
+		if ch is StaticBody3D and not ch is Interactable and ch.position.y > 0.3:
+			solids += 1
+			var d := Vector2(ch.position.x - door_at.x, ch.position.z - door_at.z)
+			if absf(d.x) < 1.5 and absf(d.y) < 1.0:
+				in_doorway += 1
+	var wanted: int = f.counts.get("boulder", 0) + f.counts.get("cliff_face", 0)
+	check(solids >= wanted, "every boulder and cliff face has a collider (%d bodies, %d pieces)" % [solids, wanted])
+	check(in_doorway == 0, "nothing solid stands in the doorway you walk through (%d)" % in_doorway)
+	f.free()

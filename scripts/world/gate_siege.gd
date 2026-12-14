@@ -698,19 +698,19 @@ func plinth_items(i: int, say: Callable = Callable()) -> Array:
 		for id in WardDef.ORDER:
 			var ward_id: StringName = id
 			var d: Dictionary = WardDef.DATA[ward_id]
-			items.append({"text": "%s  Â·  %d sap" % [d.name, WardDef.cost_to(1)], "desc": d.desc,
+			items.append({"text": "%s  ·  %d sap" % [d.name, WardDef.cost_to(1)], "desc": d.desc,
 				"action": func(): done.call(build_ward(i, ward_id))})
 	else:
 		if w.tier == 2:
 			for fk in WardDef.forks(w.id):
 				var fork_id: StringName = fk
 				var f: Dictionary = WardDef.forks(w.id)[fork_id]
-				items.append({"text": "Tier 3 Â· %s  Â·  %d sap" % [f.name, WardDef.cost_to(3)], "desc": f.desc,
+				items.append({"text": "Tier 3 · %s  ·  %d sap" % [f.name, WardDef.cost_to(3)], "desc": f.desc,
 					"action": func(): done.call(upgrade_ward(i, fork_id))})
 		elif w.tier < 2:
-			items.append({"text": "Upgrade to tier %d  Â·  %d sap" % [w.tier + 1, WardDef.cost_to(w.tier + 1)],
+			items.append({"text": "Upgrade to tier %d  ·  %d sap" % [w.tier + 1, WardDef.cost_to(w.tier + 1)],
 				"desc": WardDef.DATA[w.id].desc, "action": func(): done.call(upgrade_ward(i))})
-		items.append({"text": "Sell  Â·  +%d sap" % WardDef.sell_value(w.tier), "desc": "Half of what it cost.",
+		items.append({"text": "Sell  ·  +%d sap" % WardDef.sell_value(w.tier), "desc": "Half of what it cost.",
 			"action": func(): done.call(sell_ward(i))})
 	items.append({"text": "Leave it", "desc": "", "action": func(): done.call("")})
 	return items
@@ -843,7 +843,7 @@ func heart_fraction() -> float:
 func status_text() -> String:
 	match state:
 		State.BREATHER:
-			return "WAVE %d / %d  Â·  STARTS IN %d S" % [wave + 1, total_waves(), ceili(maxf(timer, 0.0))]
+			return "WAVE %d / %d  ·  STARTS IN %d S" % [wave + 1, total_waves(), ceili(maxf(timer, 0.0))]
 		State.WAVE:
 			return "WAVE %d / %d%s" % [wave, total_waves(), _replay_tag()]
 		State.HEART:
@@ -852,17 +852,17 @@ func status_text() -> String:
 
 
 func _replay_tag() -> String:
-	return "" if wins_before == 0 else "  Â·  REPLAY %d" % wins_before
+	return "" if wins_before == 0 else "  ·  REPLAY %d" % wins_before
 
 
-## What the next wave brings, by lane: "LANE 1: 4 Gristlehop  Â·  LANE 2: ...".
+## What the next wave brings, by lane: "LANE 1: 4 Gristlehop  ·  LANE 2: ...".
 func next_wave_text() -> String:
 	if state == State.HEART:
 		if not is_instance_valid(rot_heart):
 			return ""
 		if rot_heart.is_open():
-			return "IT IS OPEN  Â·  STRIKE NOW"
-		return "BREAK THE %d SPORE SAC%s  Â·  FILL ITS BREAK GAUGE" % [rot_heart.sacs_left(),
+			return "IT IS OPEN  ·  STRIKE NOW"
+		return "BREAK THE %d SPORE SAC%s  ·  FILL ITS BREAK GAUGE" % [rot_heart.sacs_left(),
 			"" if rot_heart.sacs_left() == 1 else "S"]
 	var n := wave + 1 if state == State.BREATHER else wave + 1
 	if n > total_waves():
@@ -873,4 +873,4 @@ func next_wave_text() -> String:
 	var parts: Array[String] = []
 	for k in by_lane:
 		parts.append("LANE %d: %s" % [int(k) + 1, ", ".join(by_lane[k])])
-	return ("NEXT  Â·  " if state == State.WAVE else "") + "  Â·  ".join(parts)
+	return ("NEXT  ·  " if state == State.WAVE else "") + "  ·  ".join(parts)

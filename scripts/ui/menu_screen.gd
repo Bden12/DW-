@@ -105,6 +105,9 @@ func _ready() -> void:
 	_scroll.custom_minimum_size = Vector2(500, 0)
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	# Pad/keyboard focus moves must scroll the focused row into view (the last visible row
+	# used to stay put when you pressed Down).
+	_scroll.follow_focus = true
 	body.add_child(_scroll)
 	_list = VBoxContainer.new()
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -461,6 +464,7 @@ func _make_row(e: Dictionary, i: int) -> Button:
 		t.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	b.focus_entered.connect(func():
 		_show_detail(i)
+		_scroll_to_row.call_deferred(b)
 		if _ready_for_sound:
 			Sfx.ui("ui_move", -10.0))
 	b.mouse_entered.connect(func(): b.grab_focus())
@@ -575,6 +579,20 @@ func _refresh_hints() -> void:
 		UiStyle.hints(_hints, [["D-PAD", "Move"], ["A", "Select"], ["B", "Back"], ["START", "Close"]], true)
 	else:
 		UiStyle.hints(_hints, [["↑ ↓", "Move"], ["ENTER", "Select"], ["ESC", "Back"], ["I", "Close"]], false)
+
+
+## Keeps the focused row fully inside the scroll view, with a row of margin so the next
+## one is visible too (follow_focus alone leaves the last row flush with the edge).
+func _scroll_to_row(b: Control) -> void:
+	if not is_instance_valid(b) or not b.is_inside_tree() or _scroll == null:
+		return
+	var top := b.position.y - 46.0
+	var bottom := b.position.y + b.size.y + 46.0
+	var view := float(_scroll.size.y)
+	if top < _scroll.scroll_vertical:
+		_scroll.scroll_vertical = maxi(0, int(top))
+	elif bottom > _scroll.scroll_vertical + view:
+		_scroll.scroll_vertical = int(bottom - view)
 
 
 func _focus_later(b: Button) -> void:
