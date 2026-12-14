@@ -341,6 +341,15 @@ func _set_compact(on: bool) -> void:
 	_rule.visible = not on
 	_subtitle.custom_minimum_size = Vector2(560, 0) if on else Vector2(820, 0)
 	_scroll.custom_minimum_size = Vector2(560, 104) if on else Vector2(500, 0)
+	# A container never shrinks on its own: once the hidden children have settled, take the new size
+	# (without this the small box stays as big as the full page on Godot 4.4).
+	_fit_panel.call_deferred()
+
+
+func _fit_panel() -> void:
+	var r := _panel_rect()
+	_panel.custom_minimum_size = r.size
+	_panel.size = r.size
 
 
 ## Where the panel sits (in the 1600 × 900 canvas): the full page, or the small question box.
