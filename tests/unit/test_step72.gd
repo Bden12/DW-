@@ -78,22 +78,39 @@ func test_mythic_pays_a_premium_and_does_not_grow() -> void:
 	f.free()
 
 
-func test_one_bounty_a_trip_and_trait_effects_land_mid_life() -> void:
+func test_one_bounty_a_trip() -> void:
 	var f := _field(1)
 	check(f.take_bounty("patient") != null, "first taken")
 	check(f.take_bounty("mythic") == null, "only one a trip")
 	check(not f.bounty_post.enabled, "the post is spent")
-	var e: Enemy = f.bounty.target
-	var speed := e.move_speed
-	if e.has_trait(EliteTraits.Trait.HASTED):
-		e.traits.erase(EliteTraits.Trait.HASTED)
-		speed = e.move_speed / EliteTraits.HASTE_MULT
-	e.add_trait(EliteTraits.Trait.HASTED)
-	check(absf(e.move_speed - speed * EliteTraits.HASTE_MULT) < 0.001, "Hasted speeds it up when gained")
-	var before := e.traits.size()
-	e.add_trait(EliteTraits.Trait.HASTED)
-	eq(e.traits.size(), before, "a trait is never gained twice")
 	f.free()
+
+
+## The Elite's trait roll is unseeded, so run it many times: both with and without Hasted rolled.
+func test_hasted_applies_when_gained_mid_life() -> void:
+	var with_it := 0
+	for i in 40:
+		var f := _field(1, 0, i)
+		var e := f.take_bounty("patient")
+		var had := e.has_trait(EliteTraits.Trait.HASTED)
+		with_it += 1 if had else 0
+		if had:
+			# Already hasted: gaining it again must do nothing (no stacking, no duplicate).
+			var fast := e.move_speed
+			e.add_trait(EliteTraits.Trait.HASTED)
+			check(absf(e.move_speed - fast) < 0.001, "already Hasted: no stacking (%f vs %f)" % [e.move_speed, fast])
+			f.free()
+			continue
+		var speed := e.move_speed
+		e.add_trait(EliteTraits.Trait.HASTED)
+		check(absf(e.move_speed - speed * EliteTraits.HASTE_MULT) < 0.001,
+			"Hasted speeds it up when gained (%f from %f, traits %s)" % [e.move_speed, speed, e.traits])
+		var n := e.traits.size()
+		e.add_trait(EliteTraits.Trait.HASTED)
+		eq(e.traits.size(), n, "a trait is never gained twice")
+		check(absf(e.move_speed - speed * EliteTraits.HASTE_MULT) < 0.001, "and does not stack")
+		f.free()
+	check(with_it < 40, "some runs gained it mid-life")
 
 
 func test_kill_leaves_a_heart_shard_by_traits() -> void:
