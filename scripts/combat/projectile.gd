@@ -27,6 +27,7 @@ var size: float = 0.18
 ## Blast rounds: called as on_burst.call(where: Vector3) once, where the round bursts.
 var on_burst: Callable
 var lob: bool = false
+var _marker: AttackTelegraph   # the landing circle of a lobbed round
 ## Optional: called as impact_fx.call(where) where the shot lands a hit or meets a wall (a weapon
 ## effect's own impact, ShotFx).
 var impact_fx: Callable
@@ -75,6 +76,22 @@ static func fire_blast(parent: Node, from: Vector3, dir: Vector3, p_speed: float
 	return p
 
 
+## A lobbed round shows where it will land (step 74): a friendly blue circle (never the red of a
+## danger) the size of its real blast, on the ground at the landing spot, filling as the round
+## flies and gone when it lands. For the player's own lobbed shot; `radius` is its blast radius.
+func show_landing(radius: float) -> void:
+	if not lob or not is_inside_tree() or speed <= 0.0:
+		return
+	var spot := global_position + direction * max_distance
+	var flight := maxf(max_distance / speed, 0.05)
+	_marker = AttackTelegraph.circle(get_parent(), spot, radius, flight, AttackTelegraph.BUFF)
+	_marker.global_position.y = _base_y - 0.9 + 0.03
+	_marker.set_process(false)   # the flight drives its fill (see _physics_process), never the clock
+	tree_exiting.connect(func():
+		if is_instance_valid(_marker):
+			_marker.queue_free())
+
+
 func _ready() -> void:
 	var m := MeshInstance3D.new()
 	var s := SphereMesh.new()
@@ -102,6 +119,9 @@ func _physics_process(delta: float) -> void:
 		# A parabola over the flat path: up and over, back down where it lands.
 		var t := clampf(_travelled / maxf(max_distance, 0.01), 0.0, 1.0)
 		global_position.y = _base_y + 4.0 * lob_height * t * (1.0 - t) - 0.8 * t
+		if is_instance_valid(_marker):
+			_marker._t = minf(t, 0.995) * _marker.duration
+			_marker._process(0.0)
 		if _travelled >= max_distance:
 			_burst()
 		return

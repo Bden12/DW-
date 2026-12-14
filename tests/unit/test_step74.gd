@@ -181,3 +181,22 @@ func test_sluiceguard_swing_lands_on_the_contact_frame() -> void:
 	eq(float(EnemyMoves.CONTACT[w]), 0.9, "its contact is at the end of the wind-up (no long hold)")
 	var keys: Array = EnemyMoves.KEYS[w]
 	eq(float(keys[-2][0]), 0.9, "the contact pose is keyed there")
+
+
+func test_lobbed_round_shows_its_landing() -> void:
+	var holder := Node3D.new()
+	_root().add_child(holder)
+	var p := Projectile.fire_blast(holder, Vector3(0, 1.0, 0), Vector3(0, 0, -1), 14.0, 9.0, Callable(), Color.WHITE, true)
+	var before := holder.get_children().filter(func(n): return n is AttackTelegraph)
+	p.show_landing(3.0)
+	var marks := holder.get_children().filter(func(n): return n is AttackTelegraph)
+	eq(marks.size(), before.size() + 1, "one landing circle")
+	var m: AttackTelegraph = marks[-1]
+	eq(m.radius, 3.0, "as big as the real blast")
+	check(m.color != AttackTelegraph.DANGER, "never the danger red")
+	near(m.global_position.z, -9.0, 0.01, "at the landing spot")
+	near(m.duration, 9.0 / 14.0, 0.01, "filling for the flight")
+	var flat := Projectile.fire_blast(holder, Vector3(0, 1.0, 0), Vector3(0, 0, -1), 14.0, 9.0, Callable(), Color.WHITE, false)
+	flat.show_landing(3.0)
+	eq(holder.get_children().filter(func(n): return n is AttackTelegraph).size(), marks.size(), "a flat shot shows none")
+	holder.free()

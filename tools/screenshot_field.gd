@@ -443,7 +443,12 @@ func _gun_rounds(player: PlayerController) -> bool:
 			var dir := Vector3(0, 0, -1)
 			var from := player.global_position + Vector3((i - (list.size() - 1) * 0.5) * 2.4, 0.9, -2.0)
 			var col: Color = SliceContent.weapon(list[i]).color
-			var shot := Projectile.fire(player.get_parent(), from, dir, 2.5, 12.0, func(_t): pass, col, true, 0.18)
+			var shot: Projectile
+			if list[i] == "Lobber":   # a lobbed blast round with its landing circle
+				shot = Projectile.fire_blast(player.get_parent(), from, dir, 2.5, 5.0, Callable(), col, true, 0.24)
+				shot.show_landing(3.0)
+			else:
+				shot = Projectile.fire(player.get_parent(), from, dir, 2.5, 12.0, func(_t): pass, col, true, 0.18)
 			RoundFx.attach(shot, dir, list[i])
 			RoundFx.muzzle(player.get_parent(), from + dir * 0.5, dir, col)
 	if frames == 52:

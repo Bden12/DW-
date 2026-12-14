@@ -919,6 +919,8 @@ func shoot(mult: float = 1.0, force_pierce: bool = false) -> void:
 						_special_blast(at, radius, mult),
 				weapon.color, weapon.lob, 0.16 if pellets > 1 else 0.24)
 			RoundFx.attach(blast_round, dir, fam)
+			if weapon.lob:
+				blast_round.show_landing(radius)
 		else:
 			var gun_round := Projectile.fire(get_parent(), from, dir, weapon.projectile_speed, weapon.reach,
 				func(t: Combatant):
