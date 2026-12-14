@@ -84,6 +84,22 @@ Elite and difficulty multipliers still shorten every tell and recovery (`windup_
 use their kind's senses as they are; an Elite-led event pack sees 15% further, and dungeon
 patrols 10% less far (the corridors are tight).
 
+## The Rampager (rampaging Elite)
+A variant any ordinary kind can take, `Rampage` (`scripts/enemies/rampage.gd`; `can_rampage`
+excludes bosses, commanders, underlings, plants, burrowers and mimics): an Elite of that kind named
+"Rampaging". The field area rolls one from the kinds in its packs, standing by one of them (`FieldArea.RAMPAGER_CHANCE`, 20% a trip). It idles until a
+player is within 34 m, then tears into the nearest other enemy within 14 m (bosses, commanders,
+underlings and other Rampagers are not prey). Its blows on enemies do ×0.6 and wake them and their
+pack, so the brawl pulls the field onto you.
+- **Learns:** the first hit on each *kind* gives one of that kind's telegraphed specials (pounce, roll,
+  slam, jet, bulbs; others are ignored) and a random Elite trait it does not have. At most 3 gains;
+  it shows "Gained: …" and the nameplate lists the traits. Learned specials rotate with its own one
+  and keep their tells.
+- **Fair:** specials are only used on players (on enemies it uses its basic blow), so what it learns
+  is a warning for you, not a reason it cannot be read; tells and recoveries are unchanged.
+- It keeps its own kind's model, moves and special (shooters fire at enemies). Its look is the Elite
+  gold plus a rage-orange nameplate; a dedicated rampage look is still to do.
+
 ## On-death effects (step 46)
 A few kinds change the fight when they die, so you have to move off the body. Only a few: if every
 kind burst on death, every kill would turn into a chore. With step 45's bigger packs, these few
