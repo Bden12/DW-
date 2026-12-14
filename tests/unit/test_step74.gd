@@ -98,3 +98,39 @@ func test_heave_misses_a_sidestep() -> void:
 	_run(s, func(): return not s.buried)
 	check(pc.hp >= hp, "out of the lane: untouched")
 	_free([s, pc])
+
+
+func test_brinecrab_second_special_is_the_scuttle() -> void:
+	var pc := _player(FAR)
+	var c := _enemy("Brinecrab Sentinel", FAR + Vector3(0, 0, -2.5), pc)
+	c.wall_probe = func(_f, _d, _l): return {}
+	c._special_cd = 0.0
+	var before := _telegraphs()
+	c._start_special()
+	var first: Array = _telegraphs().filter(func(t): return not (t in before))
+	eq(first[0].shape, AttackTelegraph.Shape.CIRCLE, "the first special is the slam")
+	for t in _telegraphs():
+		t.free()
+	c._queued = Callable()
+	c._state = Enemy.State.MOVE
+	var before2 := _telegraphs()
+	c._start_special()
+	var lane: Array = _telegraphs().filter(func(t): return not (t in before2))
+	eq(lane.size(), 1)
+	eq(lane[0].shape, AttackTelegraph.Shape.LINE, "then a red lane")
+	check(lane[0].duration >= 0.6, "with a tell")
+	# The lane runs sideways of the line to you.
+	var d: Vector3 = lane[0].direction
+	check(absf(d.dot(Vector3(0, 0, 1))) < 0.1, "round you, not at you")
+	var h0 := Enemy.scuttles
+	for i in 120:
+		if Enemy.scuttles > h0:
+			break
+		c._physics_process(0.05)
+		for t in _telegraphs():
+			t._process(0.05)
+	eq(Enemy.scuttles, h0 + 1, "it ends in the claw sweep")
+	for i in 4:
+		c._physics_process(0.05)
+	check(c._open_t > 0.0 or c._state == Enemy.State.RECOVER, "and is left open")
+	_free([c, pc])

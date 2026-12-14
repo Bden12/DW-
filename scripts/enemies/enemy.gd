@@ -149,6 +149,7 @@ static var ricochets := 0
 ## Step 38: the Siltmaw under the ground (a ripple: no hits reach it, it passes under you).
 var buried := false
 var _surface_t := 0.0             # how long it has been up (it sinks after surface_time)
+var _slam_turn := 0               # specials started: every scuttle_every-th is the scuttle
 var _surface_turn := 0            # specials started: every heave_every-th is the tunnelling heave
 var _sink_after := false          # its bite string is over: it sinks when it can
 var _ripple: Node3D               # mounds of earth running along over it while it's buried
@@ -159,6 +160,7 @@ var _model_rest := Vector3.INF    # the model's resting place (a sink moves it d
 ## Surfacings (the bot run reports them).
 static var surfacings := 0
 static var heaves := 0
+static var scuttles := 0
 ## Step 39: the Brinecrab's claw guard and the Gullrake's flock.
 var _open_t := 0.0                # the claw is stuck in the ground after a slam: its front is open
 var _claw_up := false             # the claw is raised for a slam: its front is open
@@ -1540,7 +1542,12 @@ func _start_special() -> void:
 			else:
 				_surface(tell)
 		"lash": _lash(tell)
-		"slam": _slam(tell)
+		"slam":
+			_slam_turn += 1
+			if int(profile.get("scuttle_every", 0)) > 0 and _slam_turn % int(profile.scuttle_every) == 0:
+				_scuttle(tell)
+			else:
+				_slam(tell)
 		"rake": _rake(tell)
 		"jet": _jet(tell)
 		_:
@@ -2503,6 +2510,80 @@ func _slam(tell: float) -> void:
 		_state = State.RECOVER
 		_timer = _open_t
 		animate("bc_stuck", _open_t)
+
+
+## The Brinecrab's scuttle (step 74): it crouches (the held tell) over a red lane that runs round
+## you, side-steps fast down it (blockable; it hits whoever is in the lane), and ends with a wide
+## claw sweep (a red cone, its front open all through it). The sweep's short second tell is the
+## cue; the long recovery with the claw trailing is the punish.
+func _scuttle(tell: float) -> void:
+	var to := target.global_position - global_position
+	to.y = 0.0
+	var fwd := to.normalized() if to.length() > 0.01 else forward()
+	var side := Vector3(-fwd.z, 0, fwd.x) * (1.0 if rng.randf() < 0.5 else -1.0)
+	var start := global_position
+	var length := float(profile.scuttle_length) * scale.x
+	var wall := _wall_ahead(start, side, length)
+	if not wall.is_empty():
+		side = -side   # a wall that side: the other way
+		wall = _wall_ahead(start, side, length)
+		if not wall.is_empty():
+			var w: Vector3 = wall.position
+			length = maxf(Vector2(w.x - start.x, w.z - start.z).length() - 0.5, 1.5)
+	var width := float(profile.scuttle_width) * scale.x
+	face(fwd, 1.0, 1000.0)
+	animate("bc_crouch", tell)
+	Sfx.play("whoosh", start, -4.0, 1.3)
+	_timer = tell
+	AttackTelegraph.line(get_parent(), start, side, length, width, tell)
+	_queued = func():
+		var speed := length / float(profile.scuttle_time)
+		var on_hit := func(pc: Node):
+			_deal(pc, DamageCalc.physical(0.0, stats.strength * dmg_mult * float(profile.scuttle_mult), 0.0, 1.0,
+				pc.stats.defense, pc.stats.get_res(_elem(Enums.Element.WATER))), true)
+		Sfx.play("whoosh", global_position, 0.0, 0.8)
+		_begin_travel(side, length, speed, "bc_scuttle", width * 0.5, on_hit, State.SPECIAL, 0.0, "",
+			func(): _scuttle_sweep())
+
+
+func _scuttle_sweep() -> void:
+	if not is_inside_tree() or is_dead() or target == null:
+		return
+	var to := target.global_position - global_position
+	to.y = 0.0
+	var dir := to.normalized() if to.length() > 0.01 else forward()
+	face(dir, 1.0, 1000.0)
+	_claw_up = true
+	var t := float(profile.sweep_tell)
+	var r := float(profile.sweep_radius) * scale.x
+	var ang := float(profile.sweep_angle)
+	_state = State.SPECIAL
+	_timer = t
+	animate("bc_sweep", t / EnemyMoves.CONTACT["bc_sweep"])
+	var tg := AttackTelegraph.cone(get_parent(), global_position, dir, r, ang, t)
+	tg.landed.connect(func(apex: Vector3, radius: float):
+		if not is_inside_tree() or is_dead() or _state == State.DAZED:
+			return
+		scuttles += 1
+		get_tree().call_group("camera_rig", "add_trauma", 0.25)
+		Sfx.play("whoosh_heavy", apex + Vector3(0, 0.8, 0), 0.0, 0.8)
+		Sfx.play("hit_blunt", apex + dir * radius * 0.5, -3.0, 0.7)
+		for pc in _players_where(func(p): return AttackTelegraph.point_in_cone(p.global_position, apex, dir, radius, ang, p.telegraph_margin())):
+			_deal(pc, DamageCalc.physical(0.0, stats.strength * dmg_mult * float(profile.sweep_mult), 0.0, 1.0,
+				pc.stats.defense, pc.stats.get_res(_elem(Enums.Element.WATER))), true)
+			if _state == State.DAZED:
+				return
+			var away: Vector3 = pc.global_position - apex
+			away.y = 0.0
+			if pc.has_method("shove"):
+				pc.shove(away.normalized() * 6.0)
+		_affinity_field(apex + dir * radius * 0.5))
+	_queued = func():
+		_claw_up = false
+		_open_t = float(profile.sweep_open) * _recover_mult()
+		_state = State.RECOVER
+		_timer = _open_t
+		animate("bc_swept", _open_t)
 
 
 ## Gullrake. Weaves round you with its flock at orbit ± weave (each on its own beat, so some
