@@ -341,8 +341,7 @@ func make_rampager() -> void:
 	rampager = true
 	can_leash = false
 	profile = profile.duplicate()    # DATA is shared: its borrowed keys stay its own
-	_own_special = Rampage.ability_of(self)
-	_own_special["special"] = profile.special
+	_own_special = Rampage.own_ability(self)
 	rampage_seen.append(kind)
 	if _plate:
 		_plate.modulate = Rampage.RAGE.lightened(0.2)
@@ -1480,7 +1479,8 @@ func _fire_bolt() -> void:
 	var p := Projectile.fire(get_parent(), global_position + Vector3(0, 1.0 + body_mesh.position.y * 0.5, 0),
 		aim, float(profile.get("bolt_speed", 16.0 if spell_like else 22.0)), 16.0, func(t: Combatant): _bolt_hit(t, spell_like),
 		color, false, 0.2)
-	p.target_group = &"players"
+	p.target_group = &"enemies" if target is Enemy else &"players"
+	p._hit[get_instance_id()] = true    # a Rampager's bolt never hits its own shooter
 
 
 func _bolt_hit(t: Combatant, spell_like: bool) -> void:

@@ -25,8 +25,35 @@ func _enemy(kind: String, at: Vector3) -> Enemy:
 	return e
 
 
+func test_any_ordinary_kind_can_rampage() -> void:
+	for k in ["Gristlehop", "Mirebulb", "Stormwing", "Brinecrab Sentinel", "Rustcarapace"]:
+		check(Rampage.can_rampage(k), "%s can" % k)
+		var r := Rampage.make(k, 5, Enums.Mode.NORMAL, 3)
+		_root().add_child(r)
+		eq(r.kind, k, "it is that kind")
+		check(r.rampager and r.variant == Enums.Variant.ELITE, "an Elite rampager")
+		check(r._own_special.has("special"), "%s keeps its own special" % k)
+		r.free()
+	for k in ["Reedlash", "Siltmaw", "Warcaller", "Sluiceguard", "Nothing"]:
+		check(not Rampage.can_rampage(k), "%s cannot" % k)
+
+
+func test_a_shooter_rampager_fires_at_enemies() -> void:
+	var r := Rampage.make("Mirebulb", 5, Enums.Mode.NORMAL, 3)
+	_root().add_child(r)
+	r.global_position = FAR
+	var v := _enemy("Gristlehop", FAR + Vector3(0, 0, -6))
+	r.target = v
+	r._fire_bolt()
+	var shots := _root().get_children().filter(func(n): return n is Projectile)
+	check(shots.size() == 1 and shots[0].target_group == &"enemies", "its bolt flies at enemies")
+	check(shots[0]._hit.has(r.get_instance_id()), "and never hits itself")
+	for n in shots + [r, v]:
+		n.free()
+
+
 func test_make_is_a_named_elite_rustcarapace() -> void:
-	var r := Rampage.make(5, Enums.Mode.NORMAL, 3)
+	var r := Rampage.make("Rustcarapace", 5, Enums.Mode.NORMAL, 3)
 	_root().add_child(r)
 	check(r.rampager, "flagged")
 	eq(r.variant, Enums.Variant.ELITE, "an Elite")
@@ -50,7 +77,7 @@ func test_ability_is_a_known_special_only() -> void:
 
 
 func test_hitting_a_kind_teaches_it_once_up_to_the_cap() -> void:
-	var r := Rampage.make(5, Enums.Mode.NORMAL, 3)
+	var r := Rampage.make("Rustcarapace", 5, Enums.Mode.NORMAL, 3)
 	_root().add_child(r)
 	r.global_position = FAR
 	var crab := _enemy("Brinecrab Sentinel", FAR + Vector3(2, 0, 0))
@@ -72,7 +99,7 @@ func test_hitting_a_kind_teaches_it_once_up_to_the_cap() -> void:
 
 
 func test_rotation_cycles_its_specials() -> void:
-	var r := Rampage.make(5, Enums.Mode.NORMAL, 3)
+	var r := Rampage.make("Rustcarapace", 5, Enums.Mode.NORMAL, 3)
 	_root().add_child(r)
 	var crab := _enemy("Brinecrab Sentinel", FAR)
 	Rampage.on_hit(r, crab)
@@ -88,12 +115,12 @@ func test_rotation_cycles_its_specials() -> void:
 
 
 func test_it_targets_the_nearest_enemy_and_ignores_bosses_and_its_kind() -> void:
-	var r := Rampage.make(5, Enums.Mode.NORMAL, 3)
+	var r := Rampage.make("Rustcarapace", 5, Enums.Mode.NORMAL, 3)
 	_root().add_child(r)
 	r.global_position = FAR
 	var near := _enemy("Gristlehop", FAR + Vector3(5, 0, 0))
 	var far := _enemy("Gristlehop", FAR + Vector3(11, 0, 0))
-	var other := Rampage.make(5, Enums.Mode.NORMAL, 4)
+	var other := Rampage.make("Rustcarapace", 5, Enums.Mode.NORMAL, 4)
 	_root().add_child(other)
 	other.global_position = FAR + Vector3(2, 0, 0)
 	check(Rampage.prey(r) == near, "the nearest ordinary enemy")
@@ -106,7 +133,7 @@ func test_it_targets_the_nearest_enemy_and_ignores_bosses_and_its_kind() -> void
 
 
 func test_it_sleeps_until_a_player_is_near_then_hits_enemies_lightly() -> void:
-	var r := Rampage.make(5, Enums.Mode.NORMAL, 3)
+	var r := Rampage.make("Rustcarapace", 5, Enums.Mode.NORMAL, 3)
 	_root().add_child(r)
 	r.global_position = FAR
 	var pc := _player(FAR + Vector3(Rampage.WAKE_RANGE + 10.0, 0, 0))

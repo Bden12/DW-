@@ -1137,8 +1137,11 @@ var rampager: Enemy
 func _roll_rampager() -> void:
 	if forced_rampager == 0 or (forced_rampager < 0 and rng.randf() >= RAMPAGER_CHANCE) or pack_enemies.is_empty():
 		return
+	var kinds: Array = pack_enemies.filter(func(x): return Rampage.can_rampage(x.kind)).map(func(x): return x.kind)
+	if kinds.is_empty():
+		return
 	var near: Enemy = pack_enemies[rng.randi_range(0, pack_enemies.size() - 1)]
-	var e := Rampage.make(Difficulty.enemy_level(zone_min, zone_max, 1, mode), mode)
+	var e := Rampage.make(kinds[rng.randi_range(0, kinds.size() - 1)], Difficulty.enemy_level(zone_min, zone_max, 1, mode), mode)
 	var a := rng.randf() * TAU
 	e.position = near.position + Vector3(cos(a), 0, sin(a)) * 4.0 + Vector3(0, 0.1, 0)
 	add_child(e)

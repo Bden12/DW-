@@ -4,7 +4,6 @@ class_name Rampage
 ## keeps its own and cycles through them) and a random Elite trait it doesn't have, up to MAX_GAINS.
 ## Its specials are only used on players; on other enemies it fights with its basic blow.
 
-const KIND := "Rustcarapace"
 const TITLE := "Rampaging"
 const WAKE_RANGE := 34.0       # idle until a player is this close, so it doesn't clear the field alone
 const PREY_RANGE := 14.0       # it goes for the nearest other enemy within this
@@ -23,13 +22,33 @@ const BASE_KEYS := ["special", "special_range", "special_cd", "tell"]
 const RAGE := Color(1.0, 0.35, 0.15)
 
 
-## A Rampager at `at` (a free Enemy; the caller adds it to the scene).
-static func make(p_level: int, p_mode: Enums.Mode, seed_value: int = 0) -> Enemy:
+## Any ordinary kind can rampage; bosses, leaders, plants, burrowers and mimics cannot (they
+## cannot go looking for prey).
+static func can_rampage(kind: String) -> bool:
+	if not SliceContent.ENEMIES.has(kind):
+		return false
+	var d: Dictionary = SliceContent.enemy_data(kind)
+	var p: Dictionary = EnemyProfiles.of(kind)
+	return d.get("boss", "") == "" and d.role != "commander" and not p.get("underling", false) \
+		and not p.get("rooted", false) and p.get("pattern", "") not in ["burrow", "mimic", "rooted", "command"]
+
+
+## A Rampager of `kind` (a free Enemy; the caller adds it to the scene).
+static func make(kind: String, p_level: int, p_mode: Enums.Mode, seed_value: int = 0) -> Enemy:
 	var e := Enemy.new()
 	e.title = TITLE
-	e.setup(KIND, p_level + LEVEL_BONUS, Enums.Variant.ELITE, seed_value, p_mode, 0)
+	e.setup(kind, p_level + LEVEL_BONUS, Enums.Variant.ELITE, seed_value, p_mode, 0)
 	e.make_rampager()
 	return e
+
+
+## Its own special's numbers, whatever the kind (kept so the rotation can come back to it).
+static func own_ability(e: Enemy) -> Dictionary:
+	var out := ability_of(e)
+	for k in BASE_KEYS:
+		if e.profile.has(k):
+			out[k] = e.profile[k]
+	return out
 
 
 ## What a victim could teach: its special's keys, or {} if it has none we can use.
