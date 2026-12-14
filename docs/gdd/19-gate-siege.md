@@ -129,7 +129,7 @@ reverse).
 | **Ember Brazier** | Fire / Burn | Lobs fire onto the lane (a field) | **Wildfire**: wider fields · **Kiln**: one heavy burst |
 | **Thorn Snare** | Ground / Bind | Roots the first walker to step in | **Bramble**: roots several · **Spike**: roots and hurts |
 | **Beacon** | Light | Reveals cloaked walkers and lifts nearby wards' power by 20% | **Lens**: +range for neighbours · **Rally**: +speed for neighbours |
-| **Sentinel Post** | Summon | Two shard sentinels block the lane and fight | **Garrison**: three sentinels · **Bulwark**: tougher ones |
+| **Sentinel Post** | Summon | Two shard sentinels block the lane and fight; range 5.2 / 5.5 / 5.75 (+15% since step 75) | **Garrison**: three sentinels · **Bulwark**: tougher ones |
 
 - **Readability.** A ward's range shows as a thin blue ring while you stand at its plinth. Its shots
   are blue-white, so they never read as an enemy threat (red).

@@ -213,3 +213,8 @@ func test_a_sentinel_post_holds_and_strikes() -> void:
 			held += 1
 	eq(held, 3, "Garrison holds and hits three")
 	root.free()
+
+
+func test_sentinel_range_is_fifteen_percent_wider() -> void:
+	near(float(WardDef.stats(&"sentinel", 1).range), 5.2, 0.001, "sentinel tier 1 range 5.2")
+	check(float(WardDef.stats(&"sentinel", 2).range) > 5.2, "tiers keep growing")
