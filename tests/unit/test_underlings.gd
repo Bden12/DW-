@@ -63,7 +63,7 @@ func test_frequency_and_recipes() -> void:
 		var w := Encounter.waves("elite", rng, Enums.Mode.NORMAL)
 		if _kinds(w[0]).has("Warcaller"):
 			led += 1
-	check(led > 120 and led < 200, "about 40% of elite packs have a commander (%d of 400)" % led)
+	check(led > 120 and led < 200, "about 40%% of elite packs have a commander (%d of 400)" % led)
 	for id in ["swarm", "burrow_ambush", "treasure_trap"]:
 		for i in 60:
 			for w in Encounter.waves(id, rng, Enums.Mode.NORMAL):

@@ -76,6 +76,12 @@ func test_strikes_use_the_weapon_numbers() -> void:
 		var pc := _player(fam)
 		pc.rng.seed = 7
 		var e := _enemy("Rustcarapace")
+		# In the tree, far from anything: strikes read world positions, which a loose node can't give.
+		var root := (Engine.get_main_loop() as SceneTree).root
+		root.add_child(pc)
+		root.add_child(e)
+		pc.global_position = Vector3(1300, 0, -1300)
+		e.global_position = Vector3(1301.5, 0, -1300)
 		e.max_hp = 1.0e9
 		e.hp = 1.0e9
 		e.stats.speed = 0.0          # no auto-blocks to muddy the count
