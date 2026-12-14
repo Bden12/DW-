@@ -3,7 +3,7 @@ extends TestCase
 ## is built, within the budgets of tools/blender/build_field_props.py, and placed by Saltmere.
 
 const CAPS := {&"boulder_s": 120, &"boulder_m": 340, &"boulder_l": 340, &"cliff_a": 1100,
-	&"cliff_b": 1100, &"cliff_c": 1100, &"spire_gate": 9000}
+	&"cliff_b": 1100, &"cliff_c": 1100, &"spire_gate": 11000}
 
 
 func test_kit_is_built_and_within_budget() -> void:

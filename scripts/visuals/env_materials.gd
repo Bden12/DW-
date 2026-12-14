@@ -9,6 +9,7 @@ const CLIFF := "res://scripts/visuals/shaders/cliff.gdshader"
 const GROUND := "res://scripts/visuals/shaders/ground.gdshader"
 const FOLIAGE := "res://scripts/visuals/shaders/foliage.gdshader"
 const TECH_PANEL := "res://scripts/visuals/shaders/tech_panel.gdshader"
+const MONOLITH := "res://scripts/visuals/shaders/monolith.gdshader"
 const VOID := "res://scripts/visuals/shaders/void.gdshader"
 
 static var _cache := {}

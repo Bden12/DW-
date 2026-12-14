@@ -71,12 +71,14 @@ func _process(_delta: float) -> bool:
 				arena.rig.distance = 30.0
 				f.waystone.interact(player)
 			"gate_open", "gate_side":   # step 76 E2: the way in unlocked (no siege), from the front / the side
-				at = l.center(23, 1) + Vector3(0, 0, 9)
-				arena.rig.distance = 42.0
-				arena.rig.pitch_degrees = 38.0
+				at = l.center(23, 1) + Vector3(0, 8.0, 7)
+				arena.rig.distance = 58.0
+				arena.rig.pitch_degrees = 30.0
 				arena.apply_look(1.0)
-				if view == "gate_side":
-					arena.rig.yaw = deg_to_rad(55.0)
+				if view == "gate_side":   # from the side and far enough back to see the Spire's tips
+					at += Vector3(0, 8.0, 0)
+					arena.rig.distance = 70.0
+					arena.rig.yaw = deg_to_rad(40.0)
 				f.gate_door.set_lock("")
 			"grove":   # the first grove of trees, from above and a little south (use with "collisions")
 				at = l.center_v(l.find("T")[0]) + Vector3(0, 0, 4.0)

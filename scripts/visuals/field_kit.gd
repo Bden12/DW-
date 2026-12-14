@@ -84,6 +84,9 @@ static func material(slot: String, theme: Dictionary) -> Material:
 			m = EnvMaterials.cliff(theme.rock, theme.strata, theme.cliff_grass)
 		"stone":
 			m = EnvMaterials.stone_wall(theme.ruin, theme.cliff_grass, theme.vein, 20.0, 0.1)
+		"monolith":
+			m = EnvMaterials.shader_material(EnvMaterials.MONOLITH, {"stone_color": theme.get("ruin", Color(0.3, 0.33, 0.38)).darkened(0.1),
+				"moss_color": theme.cliff_grass, "vein_color": theme.vein})
 		"kelp":
 			var km := StandardMaterial3D.new()
 			km.albedo_color = Color(0.12, 0.3, 0.15)
