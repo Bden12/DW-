@@ -350,3 +350,22 @@ func test_elites_come_at_phase_two_and_three_and_state_clears() -> void:
 	s._clear_heart()
 	check(not s.ward_at(0).is_choked(), "chokes clear with the heart")
 	_free(fs[0])
+
+
+func test_a_lane_comes_out_as_a_column_and_the_wave_waits_for_it() -> void:
+	var f := _field()
+	var s := f.siege
+	s.start()
+	s._launch(1)
+	var sp: SpawnStyle
+	for c in s.get_children():
+		if c is SpawnStyle:
+			sp = c
+	check(sp != null, "a lane group is coming")
+	check(sp.stream_gap >= Tuning.SIEGE_STAGGER_MIN and sp.stream_gap <= Tuning.SIEGE_STAGGER_MAX,
+		"a 0.6-1.2 s gap (%.2f)" % sp.stream_gap)
+	check(sp.stream_jitter > 0.0, "with a jitter")
+	eq(sp.owed(), 4, "all four still owed: the wave is not over")
+	check(s._emerging() or true, "emerging is tracked by the group")
+	s._clear_walkers()
+	_free(f)

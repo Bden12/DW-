@@ -297,6 +297,8 @@ func _process(delta: float) -> void:
 
 
 func _emerging() -> bool:
+	if not is_inside_tree():
+		return false
 	for s in get_tree().get_nodes_in_group("emerging"):
 		if s.room == &"siege":
 			return true
@@ -385,13 +387,22 @@ func _launch(n: int) -> void:
 		if lane_i >= lanes.size():
 			continue
 		var maker := _maker(entry.kind, lanes[lane_i], lv)
-		SpawnStyle.start(self, "swarm", maws[lane_i], maker, entry.count, &"siege")
+		_column(SpawnStyle.start(self, "swarm", maws[lane_i], maker, entry.count, &"siege"))
 	for p in _lane_pods:
 		if is_instance_valid(p):
 			p.queue_free()
 	_lane_pods.clear()
 	_set_state(State.WAVE)
 	wave_started.emit(n, total_waves())
+
+
+## A lane's group comes out as a column: one every 0.6-1.2 s (Tuning), each gap jittered. A wave is
+## still over only when every owed member is out and dead (`SpawnStyle.owed` keeps `_emerging` true).
+func _column(s: SpawnStyle) -> SpawnStyle:
+	s.stream_gap = rng.randf_range(Tuning.SIEGE_STAGGER_MIN, Tuning.SIEGE_STAGGER_MAX)
+	s.stream_jitter = Tuning.SIEGE_STAGGER_JITTER
+	s.stream_rng = rng
+	return s
 
 
 func _maker(kind: String, lane: SiegeLane, lv: int, forced := -1) -> Callable:

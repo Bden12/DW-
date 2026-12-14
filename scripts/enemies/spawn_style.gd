@@ -78,6 +78,10 @@ var _phase := Phase.TELL
 var _t := 0.0
 var _left := 0
 var _gap := 0.0
+## A swarm's own pace (0 = the default STREAM_GAP) and the random +/- on each gap (the siege's column).
+var stream_gap := 0.0
+var stream_jitter := 0.0
+var stream_rng: RandomNumberGenerator
 var _sounded := false
 var _breath := 0.0
 var _breath_sound := 1.0
@@ -300,7 +304,10 @@ func _process(delta: float) -> void:
 			if style == "swarm":
 				_glow.albedo_color.a = 0.55 + 0.25 * sin(Time.get_ticks_msec() * 0.03)
 				if _gap <= 0.0 and _left > 0:
-					_gap = STREAM_GAP
+					_gap = STREAM_GAP if stream_gap <= 0.0 else stream_gap
+					if stream_jitter > 0.0:
+						var r := stream_rng if stream_rng else RandomNumberGenerator.new()
+						_gap = maxf(_gap + r.randf_range(-stream_jitter, stream_jitter), 0.1)
 					_come_out(global_position)
 			else:
 				while _left > 0:
