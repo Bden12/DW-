@@ -15,6 +15,8 @@ extends SceneTree
 ##   aerial — the whole field from high above (camera pulled far back)
 ##   map    — the full map after walking the first half of the valley
 ##   fullmap — the full map with everything revealed: the field and the Spire
+##   grove  — the first grove of trees; add the word "collisions" after the PNG path to draw every
+##            collision shape (any view): render.sh screenshot_field gate out.png collisions
 ##   xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/screenshot_field.gd -- <view> out.png
 
 var arena: Node
@@ -31,6 +33,8 @@ func _initialize() -> void:
 		out_path = args[1]
 	ModelLibrary.ink = "ink" in args      # look prototypes (art README §3)
 	ModelLibrary.toon = "toon" in args
+	# "collisions": draw every collision shape (set before the field is built, or they are skipped).
+	debug_collisions_hint = "collisions" in args
 	arena = load("res://scenes/test_arena.tscn").instantiate()
 	arena.use_save = false   # never touch the player's save
 	arena.forced_field_events = [&"meteor", &"elite", &"rockslide", &"traveler"]
@@ -66,6 +70,10 @@ func _process(_delta: float) -> bool:
 				at = l.center(23, 1) + Vector3(0, 0, 3)
 				arena.rig.distance = 30.0
 				f.waystone.interact(player)
+			"grove":   # the first grove of trees, from above and a little south (use with "collisions")
+				at = l.center_v(l.find("T")[0]) + Vector3(0, 0, 4.0)
+				arena.rig.distance = 16.0
+				arena.rig.pitch_degrees = 55.0
 			"approach":   # GDD 21 E1: the gate as the track brings you up to it
 				at = l.center(21, 4)
 				arena.rig.distance = 40.0
