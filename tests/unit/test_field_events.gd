@@ -271,7 +271,7 @@ func test_milestones_follow_the_map_and_the_chest() -> void:
 		if n % 20 == 0:
 			mm.check_milestones()
 	mm.check_milestones()
-	eq(fired, [0, 1, 2, 3], "25, 50, 75 and 100% in order, once each (share %.3f)" % mm.trip_share())
+	eq(fired, [0, 1, 2, 3], "25, 50, 75 and 100%% in order, once each (share %.3f)" % mm.trip_share())
 	check(mm.trip_share() >= 0.999, "every walkable cell can be uncovered")
 	mm.check_milestones()
 	eq(fired.size(), 4, "never again")

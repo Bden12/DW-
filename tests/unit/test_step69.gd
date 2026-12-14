@@ -77,6 +77,7 @@ func test_shared_tell_and_gated_blows() -> void:
 	check(it.holding, "the shared tell is running")
 	check(GroupTactics.holding(b, 100.1), "everyone in the play holds")
 	var st: Dictionary = GroupTactics._packs[pc.get_instance_id()]
+	var called_until: float = st.until   # when the call itself said the play ends
 	var real := Time.get_ticks_msec() / 1000.0
 	st.start = real            # the tell starts now (enemies read the real clock)
 	st.until = real + 20.0
@@ -86,6 +87,10 @@ func test_shared_tell_and_gated_blows() -> void:
 	check(not GroupTactics.holding(a, real), "after the tell, blows are free again")
 	check(a._token("melee"), "it can take a token once the tell is over")
 	check(EnemyProfiles.holders(pc, "melee") <= EnemyProfiles.limit("melee"), "token cap kept")
+	# Back on the play's own clock: the moved `until` above depends on how long the engine has run,
+	# so checking the end against it only passed when this test ran early.
+	st.until = called_until
+	check(is_equal_approx(called_until, 100.0 + Tuning.PLAY_TELL + Tuning.PLAY_LEN), "a play lasts tell + length")
 	check(GroupTactics.intent(a, 100.0 + Tuning.PLAY_TELL + Tuning.PLAY_LEN + 0.1).is_empty(), "the play ends")
 	_free([a, b, pc])
 
