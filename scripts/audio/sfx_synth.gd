@@ -70,6 +70,10 @@ const SOUNDS := {
 	"finish_quake": 1.0, "finish_wave": 0.5, "finish_spike": 0.3, "finish_palm": 0.45,
 	"finish_ricochet": 0.35, "finish_pierce": 0.5, "finish_scatter": 0.7, "finish_cluster": 0.5,
 	"finish_afterburst": 0.9, "finish_fire": 0.6,
+	# Step 10 polish (GDD 19): the Rotbloom heart's tell, burst and lash, its opening and rising, a
+	# spore sac popping, a rot cache growing, and building, upgrading and selling a ward at a plinth.
+	"rot_tell": 1.0, "rot_burst": 0.8, "rot_lash": 0.6, "heart_open": 1.1, "heart_rise": 2.2,
+	"sac_pop": 0.5, "cache_grow": 1.0, "plinth_build": 0.55, "plinth_upgrade": 0.6, "plinth_sell": 0.4,
 }
 ## Surfaces footsteps know (step_<surface>).
 const SURFACES := ["grass", "dirt", "stone", "wood", "sand", "water", "metal", "mire"]
@@ -255,6 +259,62 @@ static func render(name: String, variant: int = 0) -> PackedFloat32Array:
 			_grains(buf, rng, 0.0, j.call(0.12), 22, 6000.0, 0.55)
 			_chirp(buf, 0.0, j.call(180.0), j.call(90.0), 0.22, 0.45)
 			_noise_band(buf, rng, 0.05, j.call(0.25), 2500.0, 7000.0, 0.2)
+		"rot_tell":
+			# The heart gathering itself: a low hum swelling upward, with wet breath through it.
+			_swell(buf, 0.0, 0.9, 0.3, j.call(70.0), j.call(165.0), 0.6, 0.5)
+			_sweep_air(buf, rng, 0.0, 0.8, 250.0, 1400.0, 0.3)
+		"rot_burst":
+			# A spore burst: a wet crack, a low thud, a spray of bubbling blips.
+			_transient(buf, rng, j.call(0.004), 2200.0, 0.8)
+			_thump(buf, j.call(110.0), 45.0, j.call(0.16), 0.9)
+			_noise_band(buf, rng, 0.0, j.call(0.2), 300.0, 2600.0, 0.5)
+			for k in 7:
+				_chirp(buf, rng.randf_range(0.03, 0.35), j.call(220.0, 0.25), j.call(560.0, 0.2), 0.05, 0.18)
+		"rot_lash":
+			# A root lash: air cut by a whip of roots, a crack where it lands.
+			_sweep_noise(buf, rng, j.call(500.0), j.call(3500.0), 0.5)
+			_transient_at(buf, rng, 0.28, 0.006, 3000.0, 0.9)
+			_thump_at(buf, 0.28, j.call(100.0), 48.0, 0.12, 0.6)
+		"heart_open":
+			# Laid bare: a falling groan, a long breath out, then a bright ring (strike now).
+			_chirp(buf, 0.0, j.call(300.0), j.call(90.0), 0.7, 0.45)
+			_sweep_air(buf, rng, 0.0, 0.8, 1500.0, 300.0, 0.25)
+			_ring(buf, 0.35, j.call(660.0, 0.04), 0.3, 0.3)
+			_ring(buf, 0.35, j.call(990.0, 0.04), 0.22, 0.18)
+		"heart_rise":
+			# Something huge coming up through the ground: a deep swell, grit, one heavy beat.
+			_swell(buf, 0.0, 2.1, 0.6, j.call(40.0), j.call(70.0), 1.0, 0.7)
+			_noise_band(buf, rng, 0.0, 0.5, 0.0, 400.0, 0.4)
+			_grains(buf, rng, 0.0, 1.8, 30, 2500.0, 0.35)
+			_thump_at(buf, 1.1, j.call(70.0), 38.0, 0.25, 0.8)
+		"sac_pop":
+			# A spore sac bursting: a wet pop and a little splash.
+			_transient(buf, rng, j.call(0.003), 3000.0, 0.8)
+			_thump(buf, j.call(130.0), 70.0, 0.05, 0.6)
+			_noise_band(buf, rng, 0.0, j.call(0.12), 600.0, 3000.0, 0.4)
+			for k in 3:
+				_chirp(buf, rng.randf_range(0.03, 0.2), j.call(300.0, 0.2), j.call(700.0, 0.2), 0.04, 0.18)
+		"cache_grow":
+			# A cache growing at a maw: a creaking swell, then a sweet chime (the reward).
+			_swell(buf, 0.0, 0.35, 0.5, j.call(120.0), j.call(260.0), 1.0, 0.35)
+			_grains(buf, rng, 0.0, 0.25, 14, 3000.0, 0.3)
+			_ring(buf, 0.18, j.call(784.0, 0.03), 0.18, 0.3)
+			_ring(buf, 0.26, j.call(1175.0, 0.03), 0.14, 0.2)
+		"plinth_build":
+			# A ward set on its plinth: a stone thunk and a blue ring.
+			_transient(buf, rng, j.call(0.004), 1800.0, 0.7)
+			_thump(buf, j.call(150.0), 70.0, 0.08, 0.8)
+			_modal(buf, j.call(1100.0, 0.04), [1.0, 2.3, 3.1], [0.25, 0.18, 0.1], [0.3, 0.2, 0.1])
+		"plinth_upgrade":
+			# A ward growing: three rising chimes.
+			_ring(buf, 0.0, j.call(660.0, 0.03), 0.3, 0.3)
+			_ring(buf, 0.1, j.call(880.0, 0.03), 0.3, 0.3)
+			_ring(buf, 0.2, j.call(1320.0, 0.03), 0.25, 0.25)
+			_thump(buf, j.call(100.0), 60.0, 0.06, 0.4)
+		"plinth_sell":
+			# A ward let go: a small falling tone and a soft ring.
+			_chirp(buf, 0.0, j.call(700.0), j.call(320.0), 0.25, 0.35)
+			_modal(buf, j.call(900.0, 0.04), [1.0, 2.1], [0.18, 0.1], [0.2, 0.12])
 		"status_poison":
 			# A wet, sickly bubbling: a soft splat, then little rising blips that pop.
 			_noise_band(buf, rng, 0.0, j.call(0.06), 300.0, 1400.0, 0.4)

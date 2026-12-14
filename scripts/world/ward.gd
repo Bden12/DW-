@@ -58,6 +58,12 @@ func in_reach(walkers: Array) -> Array:
 	for e in walkers:
 		if is_instance_valid(e) and not e.is_dead():
 			var d := _flat(e.global_position - global_position)
+			if not e is Enemy:
+				# The Rotbloom heart and its sacs are big: reach their edge, not their middle.
+				var hr: float = e.hit_radius()
+				if hr < 0.0:
+					continue   # still rising
+				d = maxf(d - hr, 0.0)
 			if d <= r:
 				out.append([d, e])
 	out.sort_custom(func(a, b): return a[0] < b[0])
@@ -95,7 +101,7 @@ func _frost(s: Dictionary, near: Array) -> void:
 	var hit := 0
 	for e in near:
 		for i in int(s.stacks):
-			e.apply_status(Enums.Status.CHILL, 0.0, true)
+			_status(e, Enums.Status.CHILL)
 		if float(s.dmg) > 0.0 and hit < 3:
 			_hit(e, float(s.dmg))
 		hit += 1
@@ -106,15 +112,15 @@ func _frost(s: Dictionary, near: Array) -> void:
 
 
 func _spark(s: Dictionary, near: Array) -> void:
-	var first: Enemy = near[0]
+	var first: Combatant = near[0]
 	var hit: Array = [first]
 	_zap(global_position + Vector3(0, 1.5, 0), first.global_position + Vector3(0, 0.8, 0))
 	_hit(first, float(s.dmg))
 	for i in int(s.stacks):
-		first.apply_status(Enums.Status.SHOCK, 0.0, true)
-	var from: Enemy = first
+		_status(first, Enums.Status.SHOCK)
+	var from: Combatant = first
 	for j in int(s.jumps):
-		var best: Enemy = null
+		var best: Combatant = null
 		var bd := 5.0
 		for e in near:
 			if hit.has(e):
@@ -127,7 +133,7 @@ func _spark(s: Dictionary, near: Array) -> void:
 			break
 		_zap(from.global_position + Vector3(0, 0.8, 0), best.global_position + Vector3(0, 0.8, 0))
 		_hit(best, float(s.dmg) * 0.8)
-		best.apply_status(Enums.Status.SHOCK, 0.0, true)
+		_status(best, Enums.Status.SHOCK)
 		hit.append(best)
 		from = best
 	_sound("status_shock", -10.0)
@@ -135,7 +141,7 @@ func _spark(s: Dictionary, near: Array) -> void:
 
 func _ember(s: Dictionary, near: Array, all: Array) -> void:
 	# Lob at the walker with the most company, then burst around it.
-	var centre: Enemy = near[0]
+	var centre: Combatant = near[0]
 	var most := -1
 	for e in near:
 		var n := 0
@@ -151,7 +157,7 @@ func _ember(s: Dictionary, near: Array, all: Array) -> void:
 			break
 		if is_instance_valid(o) and not o.is_dead() and _flat(o.global_position - centre.global_position) <= float(s.radius):
 			_hit(o, float(s.dmg))
-			o.apply_status(Enums.Status.BURN, o.max_hp * float(s.dmg) * 3.0)
+			o.apply_status(Enums.Status.BURN, _ref_hp(o) * float(s.dmg) * 3.0)   # a burn is fair to bosses
 			hits += 1
 	_burst(centre.global_position, float(s.radius))
 	_sound("status_on", -8.0)
@@ -160,10 +166,10 @@ func _ember(s: Dictionary, near: Array, all: Array) -> void:
 func _thorn(s: Dictionary, near: Array) -> void:
 	# The walkers furthest along their lane first.
 	var by_lane: Array = near.duplicate()
-	by_lane.sort_custom(func(a, b): return a.lane_i > b.lane_i)
+	by_lane.sort_custom(func(a, b): return _progress_of(a) > _progress_of(b))
 	for i in mini(int(s.targets), by_lane.size()):
-		var e: Enemy = by_lane[i]
-		e.apply_status(Enums.Status.BIND, 0.0, false)
+		var e: Combatant = by_lane[i]
+		_status(e, Enums.Status.BIND, false)
 		if float(s.dmg) > 0.0:
 			_hit(e, float(s.dmg))
 		_vine(e.global_position)
@@ -173,18 +179,35 @@ func _thorn(s: Dictionary, near: Array) -> void:
 func _sentinel(s: Dictionary, near: Array) -> void:
 	# The sentinels hold the walkers beside the post (rooted for a moment) and strike them.
 	for i in mini(int(s.targets), near.size()):
-		var e: Enemy = near[i]
-		e.apply_status(Enums.Status.BIND, 0.0, false)
+		var e: Combatant = near[i]
+		_status(e, Enums.Status.BIND, false)
 		_hit(e, float(s.dmg))
 		_zap(global_position + Vector3(0, 1.0, 0), e.global_position + Vector3(0, 0.8, 0))
 	_sound("hit_blunt", -12.0)
 
 
-func _hit(e: Enemy, share: float) -> void:
+## Crowd control (Chill, Shock, Bind) only works on walkers: the Rotbloom heart and its sacs ignore it.
+func _status(e: Combatant, kind: Enums.Status, stack: bool = true) -> void:
+	if e is Enemy:
+		e.apply_status(kind, 0.0, stack)
+
+
+## What a share of damage is a share of: a walker's max HP; the heart and its sacs answer for a
+## fraction of theirs (`ward_ref_hp`), so wards help against the boss without deciding the fight.
+func _ref_hp(e: Combatant) -> float:
+	return e.ward_ref_hp() if e.has_method("ward_ref_hp") else e.max_hp
+
+
+func _hit(e: Combatant, share: float) -> void:
 	if not is_instance_valid(e) or e.is_dead():
 		return
-	e.receive({"damage": maxi(1, roundi(e.max_hp * share * float(boost.power))), "crit": false,
+	e.receive({"damage": maxi(1, roundi(_ref_hp(e) * share * float(boost.power))), "crit": false,
 		"blocked": false}, null)
+
+
+## How far along its lane a target is (the heart and sacs count as the least: walkers are rooted first).
+static func _progress_of(e: Combatant) -> int:
+	return int(e.lane_i) if e is Enemy else -1
 
 
 static func _flat(v: Vector3) -> float:

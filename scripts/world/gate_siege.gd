@@ -3,7 +3,7 @@ extends Node3D
 ## The Gate Siege (GDD 19, step 8, the core): the Rotbloom chokes the Drowned Spire's gate until
 ## you hold the Wardheart (the gate's waystone) through every wave.
 ##
-## Flow: touch the waystone (the Wardheart) → a build breather → waves. Each wave comes out of
+## Flow: touch the waystone (the Wardheart) â†’ a build breather â†’ waves. Each wave comes out of
 ## the Rotbloom's maws (SpawnStyle "swarm", with its tell) and the rot-touched creatures walk their
 ## lane to the Wardheart (Enemy.lane). One that gets there hits it and is gone (a leak). Clear
 ## every wave and the Rotbloom withers: `won`; the scene saves FLAG and the gate opens. Lose the
@@ -492,6 +492,7 @@ func _pay_out() -> void:
 		add_child(c)
 		caches.append(c)
 		cache_spawned.emit(c)
+		_play("cache_grow", c.position)
 
 
 func _clear_walkers() -> void:
@@ -599,6 +600,12 @@ func ward_count() -> int:
 	return n
 
 
+## A sound at t (siege-local), only when the siege is in the tree.
+func _play(sound: String, at: Vector3) -> void:
+	if is_inside_tree():
+		Sfx.play(sound, to_global(at) + Vector3(0, 1.0, 0), -3.0, 1.0)
+
+
 ## Stands a new tier-1 ward on plinth `i`. Returns "" or why it could not.
 func build_ward(i: int, id: StringName) -> String:
 	if not can_build():
@@ -618,6 +625,7 @@ func build_ward(i: int, id: StringName) -> String:
 	add_child(w)
 	wards[i] = w
 	ward_built.emit(i, w)
+	_play("plinth_build", w.position)
 	return ""
 
 
@@ -637,6 +645,7 @@ func upgrade_ward(i: int, fork: StringName = &"") -> String:
 	sap -= cost
 	w.set_level(next, fork)
 	ward_upgraded.emit(i, w)
+	_play("plinth_upgrade", w.position)
 	return ""
 
 
@@ -647,6 +656,7 @@ func sell_ward(i: int) -> String:
 		return "Nothing stands here."
 	sap += WardDef.sell_value(w.tier)
 	wards.erase(i)
+	_play("plinth_sell", w.position)
 	w.queue_free()
 	ward_sold.emit(i)
 	return ""
@@ -681,19 +691,19 @@ func plinth_items(i: int, say: Callable = Callable()) -> Array:
 		for id in WardDef.ORDER:
 			var ward_id: StringName = id
 			var d: Dictionary = WardDef.DATA[ward_id]
-			items.append({"text": "%s  ·  %d sap" % [d.name, WardDef.cost_to(1)], "desc": d.desc,
+			items.append({"text": "%s  Â·  %d sap" % [d.name, WardDef.cost_to(1)], "desc": d.desc,
 				"action": func(): done.call(build_ward(i, ward_id))})
 	else:
 		if w.tier == 2:
 			for fk in WardDef.forks(w.id):
 				var fork_id: StringName = fk
 				var f: Dictionary = WardDef.forks(w.id)[fork_id]
-				items.append({"text": "Tier 3 · %s  ·  %d sap" % [f.name, WardDef.cost_to(3)], "desc": f.desc,
+				items.append({"text": "Tier 3 Â· %s  Â·  %d sap" % [f.name, WardDef.cost_to(3)], "desc": f.desc,
 					"action": func(): done.call(upgrade_ward(i, fork_id))})
 		elif w.tier < 2:
-			items.append({"text": "Upgrade to tier %d  ·  %d sap" % [w.tier + 1, WardDef.cost_to(w.tier + 1)],
+			items.append({"text": "Upgrade to tier %d  Â·  %d sap" % [w.tier + 1, WardDef.cost_to(w.tier + 1)],
 				"desc": WardDef.DATA[w.id].desc, "action": func(): done.call(upgrade_ward(i))})
-		items.append({"text": "Sell  ·  +%d sap" % WardDef.sell_value(w.tier), "desc": "Half of what it cost.",
+		items.append({"text": "Sell  Â·  +%d sap" % WardDef.sell_value(w.tier), "desc": "Half of what it cost.",
 			"action": func(): done.call(sell_ward(i))})
 	items.append({"text": "Leave it", "desc": "", "action": func(): done.call("")})
 	return items
@@ -736,7 +746,12 @@ func _tick_wards(delta: float) -> void:
 				w.boost.power = maxf(w.boost.power, float(s.power))
 				w.boost.range = maxf(w.boost.range, float(s.nrange))
 				w.boost.rate = minf(w.boost.rate, float(s.nrate))
-	var targets := walkers.filter(func(e): return is_instance_valid(e) and not e.is_dead())
+	var targets: Array = walkers.filter(func(e): return is_instance_valid(e) and not e.is_dead())
+	if state == State.HEART and is_instance_valid(rot_heart) and not rot_heart.is_dead():
+		targets.append(rot_heart)   # wards reach the heart and its sacs too (at a fraction of the damage)
+		for sac in rot_heart.sacs:
+			if is_instance_valid(sac) and not sac.is_dead():
+				targets.append(sac)
 	var players: Array = []
 	if is_inside_tree():
 		players = get_tree().get_nodes_in_group("players")
@@ -809,7 +824,7 @@ func heart_fraction() -> float:
 func status_text() -> String:
 	match state:
 		State.BREATHER:
-			return "WAVE %d / %d  ·  STARTS IN %d S" % [wave + 1, total_waves(), ceili(maxf(timer, 0.0))]
+			return "WAVE %d / %d  Â·  STARTS IN %d S" % [wave + 1, total_waves(), ceili(maxf(timer, 0.0))]
 		State.WAVE:
 			return "WAVE %d / %d%s" % [wave, total_waves(), _replay_tag()]
 		State.HEART:
@@ -818,17 +833,17 @@ func status_text() -> String:
 
 
 func _replay_tag() -> String:
-	return "" if wins_before == 0 else "  ·  REPLAY %d" % wins_before
+	return "" if wins_before == 0 else "  Â·  REPLAY %d" % wins_before
 
 
-## What the next wave brings, by lane: "LANE 1: 4 Gristlehop  ·  LANE 2: ...".
+## What the next wave brings, by lane: "LANE 1: 4 Gristlehop  Â·  LANE 2: ...".
 func next_wave_text() -> String:
 	if state == State.HEART:
 		if not is_instance_valid(rot_heart):
 			return ""
 		if rot_heart.is_open():
-			return "IT IS OPEN  ·  STRIKE NOW"
-		return "BREAK THE %d SPORE SAC%s  ·  FILL ITS BREAK GAUGE" % [rot_heart.sacs_left(),
+			return "IT IS OPEN  Â·  STRIKE NOW"
+		return "BREAK THE %d SPORE SAC%s  Â·  FILL ITS BREAK GAUGE" % [rot_heart.sacs_left(),
 			"" if rot_heart.sacs_left() == 1 else "S"]
 	var n := wave + 1 if state == State.BREATHER else wave + 1
 	if n > total_waves():
@@ -839,4 +854,4 @@ func next_wave_text() -> String:
 	var parts: Array[String] = []
 	for k in by_lane:
 		parts.append("LANE %d: %s" % [int(k) + 1, ", ".join(by_lane[k])])
-	return ("NEXT  ·  " if state == State.WAVE else "") + "  ·  ".join(parts)
+	return ("NEXT  Â·  " if state == State.WAVE else "") + "  Â·  ".join(parts)

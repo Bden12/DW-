@@ -111,6 +111,7 @@ func _ready() -> void:
 	# It rises out of the ground.
 	if body_mesh:
 		create_tween().tween_property(body_mesh, "position:y", 1.6, RISE_TIME).set_ease(Tween.EASE_OUT)
+	Sfx.play("heart_rise", global_position + Vector3(0, 1.0, 0), 0.0, 1.0)
 
 
 func sacs_left() -> int:
@@ -127,6 +128,11 @@ func is_open() -> bool:
 
 func break_fraction() -> float:
 	return clampf(break_gauge / break_max, 0.0, 1.0)
+
+
+## A ward's "share of max HP" is taken of this, not of the heart's whole (huge) pool: wards help.
+func ward_ref_hp() -> float:
+	return max_hp * 0.04
 
 
 func hit_radius() -> float:
@@ -173,6 +179,8 @@ func _open() -> void:
 	break_max *= BREAK_GROWTH
 	_timer = OPEN_TIME
 	popup_text("Open!", Color(1.0, 0.85, 0.35))
+	if is_inside_tree():
+		Sfx.play("heart_open", global_position + Vector3(0, 1.5, 0), 0.0, 1.0)
 	opened.emit()
 
 
@@ -288,6 +296,7 @@ func _attack() -> void:
 				var c := at + (Vector3.ZERO if i == 0 else Vector3(rng.randf_range(-4, 4), 0, rng.randf_range(-4, 4)))
 				var t := AttackTelegraph.circle(get_parent(), c, BURST_RADIUS, BURST_TELL)
 				t.landed.connect(func(ctr: Vector3, r: float):
+					_play("rot_burst", ctr, 1.0)
 					_blast(func(p): return AttackTelegraph.point_in_circle(p.global_position, ctr, r, p.telegraph_margin()), 1.5))
 		"lash":
 			var origin := global_position
@@ -295,15 +304,21 @@ func _attack() -> void:
 			dir.y = 0.0
 			var t := AttackTelegraph.line(get_parent(), origin, dir, LASH_LENGTH, LASH_WIDTH, LASH_TELL)
 			t.landed.connect(func(_s: Vector3, _l: float):
+				_play("rot_lash", origin + dir.normalized() * 6.0, 1.0)
 				_blast(func(p): return AttackTelegraph.point_in_line(p.global_position, origin, dir, LASH_LENGTH,
 					LASH_WIDTH, p.telegraph_margin()), 1.8))
 		"ring":
 			var origin2 := global_position
 			var t := AttackTelegraph.circle(get_parent(), origin2, RING_RADIUS, RING_TELL)
 			t.landed.connect(func(ctr: Vector3, r: float):
+				_play("rot_burst", ctr, 0.7)
 				_blast(func(p): return AttackTelegraph.point_in_circle(p.global_position, ctr, r, p.telegraph_margin()), 1.7))
+	_play("rot_tell", global_position + Vector3(0, 1.5, 0), 1.0)
+
+
+func _play(name: String, at: Vector3, pitch: float) -> void:
 	if is_inside_tree():
-		Sfx.play("status_poison", global_position + Vector3(0, 1.5, 0), -6.0, 0.7)
+		Sfx.play(name, at, -2.0, pitch)
 
 
 func _blast(pred: Callable, mult: float) -> void:

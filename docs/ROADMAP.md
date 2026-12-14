@@ -125,8 +125,8 @@ lean-session and usage-saving skills (63), modelled weapons for all 21 families 
    that builds a layout and wins, the balance pass.
 10. **Heart wave, rewards, replays (built, branch `claude/step-10-heart-wave`, not yet merged):** the
    Rotbloom heart (GDD 18 rules), rot caches, sapstones and chip grafting at the Forge, harder replays
-   from the waystone. Still to do: models and sounds for the heart, sacs and caches, a bot that wins the
-   siege, the balance pass on Normal and Hard.
+   from the waystone. Sounds and ward-vs-heart done (branch `claude/siege-polish`). Still to do: models
+   for the heart, sacs and caches, map icons, a bot that wins the siege, the balance pass on Normal and Hard.
 
 Skills: `field-area`, `enemy-kind`, `creature-model`, `sfx`. Bigger model for 8 and 10.
 

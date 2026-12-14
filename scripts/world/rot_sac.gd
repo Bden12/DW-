@@ -29,9 +29,14 @@ func setup(p_heart: Combatant, p_hp: float, p_level: int) -> void:
 	body_mesh.material_override = EnvMaterials.flat(Color(0.35, 0.5, 0.16), Color(0.5, 0.8, 0.2), 0.6, 0.5).duplicate()
 
 
+func ward_ref_hp() -> float:
+	return max_hp * 0.5
+
+
 func _on_died() -> void:
 	remove_from_group("enemies")
 	broken.emit(self)
 	if is_inside_tree():
+		Sfx.play("sac_pop", global_position + Vector3(0, 1.0, 0), -1.0, 1.0)
 		ImpactFx.burst(get_parent(), global_position + Vector3(0, 1.0, 0), Vector3.UP, Color(0.6, 0.9, 0.25), 12)
 	queue_free()

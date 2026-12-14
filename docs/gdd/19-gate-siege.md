@@ -21,8 +21,12 @@
   siege has been won. Each replay adds a wave (up to +3) and 10% elite odds per win (up to 50%), keeps your
   wards standing, and pays sapstones (a replay always gives at least its number in Rough). The dungeon door
   stays open (`GateSiege.gate_open`), even after a lost replay.
-- Rough: the heart and sacs are primitives with no model or own sounds (borrowed status sounds); wards don't
-  hit the heart; all numbers (heart HP is 16x a Rustcarapace's, blow sizes, gaps, rewards) are untuned.
+- **Polish pass.** Ten sounds of their own (`rot_tell`, `rot_burst`, `rot_lash`, `heart_open`, `heart_rise`,
+  `sac_pop`, `cache_grow`, `plinth_build/upgrade/sell`; synthesised, unheard by the author). Wards now reach the
+  heart and its sacs (edge of the body, not the middle): hits are a share of `ward_ref_hp()` (4% of the heart's
+  HP, half a sac's), burns too; Chill, Shock and Bind skip them.
+- Rough: the heart, sacs and caches are still primitives (no Blender model), no map icons; all numbers (heart HP
+  is 16x a Rustcarapace's, blow sizes, gaps, rewards, ward share) are untuned; no bot can win the siege yet.
 
 **Built in step 9 (`WardDef`, `Ward`, `WardPlinth`, `GateSiege` ward API):**
 - Six wards as data (`WardDef.DATA`): Frost Spire, Spark Coil, Ember Brazier, Thorn Snare, Beacon,
