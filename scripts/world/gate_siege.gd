@@ -725,6 +725,23 @@ func open_plinth(i: int, p: PlayerController) -> void:
 	menu_open.call(title, func(): return plinth_items(i, say), "Sap: %d" % sap)
 
 
+## What the wards can hit: the live walkers and, in the heart stage, the heart and its sacs (at a
+## fraction of the damage).
+func ward_targets() -> Array:
+	# A plain Array on purpose: filter() on the typed walkers keeps its Array[Enemy] type, and the
+	# heart (a Combatant) and its sacs could not then be appended (Godot 4.4 crash at the heart wave).
+	var targets: Array = []
+	for e in walkers:
+		if is_instance_valid(e) and not e.is_dead():
+			targets.append(e)
+	if state == State.HEART and is_instance_valid(rot_heart) and not rot_heart.is_dead():
+		targets.append(rot_heart)
+		for sac in rot_heart.sacs:
+			if is_instance_valid(sac) and not sac.is_dead():
+				targets.append(sac)
+	return targets
+
+
 ## Beacons lift the wards near them; the range ring shows while a player stands at a plinth.
 func _tick_wards(delta: float) -> void:
 	var live: Array[Ward] = []
@@ -746,12 +763,7 @@ func _tick_wards(delta: float) -> void:
 				w.boost.power = maxf(w.boost.power, float(s.power))
 				w.boost.range = maxf(w.boost.range, float(s.nrange))
 				w.boost.rate = minf(w.boost.rate, float(s.nrate))
-	var targets: Array = walkers.filter(func(e): return is_instance_valid(e) and not e.is_dead())
-	if state == State.HEART and is_instance_valid(rot_heart) and not rot_heart.is_dead():
-		targets.append(rot_heart)   # wards reach the heart and its sacs too (at a fraction of the damage)
-		for sac in rot_heart.sacs:
-			if is_instance_valid(sac) and not sac.is_dead():
-				targets.append(sac)
+	var targets := ward_targets()
 	var players: Array = []
 	if is_inside_tree():
 		players = get_tree().get_nodes_in_group("players")

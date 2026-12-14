@@ -198,3 +198,25 @@ func test_its_blows_have_a_telegraph_and_hurt_only_what_stands_in_them() -> void
 	h._attack()
 	check(root.get_child_count() > t0, "an attack puts a ground tell down first")
 	root.free()
+
+
+func test_wards_target_the_heart_even_with_walkers_on_the_field() -> void:
+	# Regression: walkers is an Array[Enemy]; filtering it kept that type and the heart (a Combatant)
+	# could not be appended, crashing the heart wave on Godot 4.4.
+	var f := _field()
+	var s := f.siege
+	s.start()
+	s.wave = s.total_waves()
+	s.state = GateSiege.State.WAVE
+	s._wave_done()
+	var e := SliceContent.make_enemy("Gristlehop")
+	e.setup("Gristlehop", 3, Enums.Variant.NORMAL, 1, Enums.Mode.NORMAL, 0)
+	s.add_child(e)
+	s.walkers.append(e)
+	var t := s.ward_targets()
+	check(t.has(e), "a live walker is a target")
+	check(t.has(s.rot_heart), "so is the heart")
+	for sac in s.rot_heart.sacs:
+		check(t.has(sac), "and each sac")
+	e.free()
+	_free(f)
