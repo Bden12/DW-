@@ -32,6 +32,10 @@ const PARRY_COOLDOWN := 0.6        # between parry windows, so mashing block doe
 const PARRY_STUN := 1.6
 const PARRY_STUN_RANGE := 4.0
 const PARRY_COUNTER := 0.6
+## The Sluiceguard's armour: it takes this share of damage unless you parried it in the last
+## SLUICEGUARD_OPEN seconds (GDD 08).
+const SLUICEGUARD_GUARD_MULT := 0.5
+const SLUICEGUARD_OPEN := 4.0
 
 ## Player feel: how fast you move while swinging / casting, and while winding up a charged blow
 ## (share of full speed), how fast those slowdowns ease in and out, and how much of a blow's

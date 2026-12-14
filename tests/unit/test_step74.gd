@@ -134,3 +134,50 @@ func test_brinecrab_second_special_is_the_scuttle() -> void:
 		c._physics_process(0.05)
 	check(c._open_t > 0.0 or c._state == Enemy.State.RECOVER, "and is left open")
 	_free([c, pc])
+
+
+func _guard(pc: Combatant) -> Sluiceguard:
+	var g := Sluiceguard.new()
+	g.setup("Sluiceguard", 5, Enums.Variant.NORMAL, 11)
+	_root().add_child(g)
+	g.global_position = FAR + Vector3(0, 0, -2)
+	g.target = pc
+	return g
+
+
+func test_sluiceguard_armour_timer() -> void:
+	var pc := _player(FAR)
+	var g := _guard(pc)
+	check(g.guarded(), "armoured to begin with")
+	eq(g.modify_incoming(100.0, {}), 100.0 * Tuning.SLUICEGUARD_GUARD_MULT, "takes 50% while guarded")
+	eq(g.modify_incoming(100.0, {"dot": true}), 100.0, "burning ticks are not halved")
+	g.on_parried()
+	check(not g.guarded(), "a parry opens it")
+	eq(g.modify_incoming(100.0, {}), 100.0, "full damage in the window")
+	for i in 70:
+		g._physics_process(0.05)   # 3.5 s
+	check(not g.guarded(), "still open at 3.5 s")
+	for i in 12:
+		g._physics_process(0.05)   # 4.1 s
+	check(g.guarded(), "closed after 4 s")
+	eq(g.modify_incoming(100.0, {}), 50.0)
+	g.on_parried()
+	g.on_parried()
+	check(not g.guarded(), "a second parry refreshes it, no stacking")
+	_free([g, pc])
+
+
+func test_sluiceguard_parry_calls_it() -> void:
+	var pc := _player(FAR)
+	var g := _guard(pc)
+	pc._parry(g)
+	check(not g.guarded(), "the player's parry opens its guard")
+	_free([g, pc])
+
+
+func test_sluiceguard_swing_lands_on_the_contact_frame() -> void:
+	var w := EnemyMoves.basic("Sluiceguard", "windup", "windup")
+	check(EnemyMoves.KEYS.has(w) and EnemyMoves.CONTACT.has(w), "the wind-up is a keyed move with a contact frame")
+	eq(float(EnemyMoves.CONTACT[w]), 0.9, "its contact is at the end of the wind-up (no long hold)")
+	var keys: Array = EnemyMoves.KEYS[w]
+	eq(float(keys[-2][0]), 0.9, "the contact pose is keyed there")

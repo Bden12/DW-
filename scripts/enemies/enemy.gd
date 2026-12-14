@@ -1443,7 +1443,9 @@ func _begin_windup() -> void:
 	# tell a little longer, so a crowd's blows come one after another.
 	if boss_rank == "":
 		_timer += GroupTactics.book_beat(target, self, Time.get_ticks_msec() / 1000.0, _timer)
-	animate(EnemyMoves.basic(kind, "windup", "windup"), _timer + 0.1)
+	var w := EnemyMoves.basic(kind, "windup", "windup")
+	# A wind-up keyed with its contact frame (the tell inside the action) ends on the blow.
+	animate(w, _timer / float(EnemyMoves.CONTACT[w]) if EnemyMoves.CONTACT.has(w) else _timer + 0.1)
 	_stop()
 
 
@@ -2048,6 +2050,11 @@ func is_emerging() -> bool:
 
 func can_be_stunned() -> bool:
 	return boss_rank == "" and _stun_guard <= 0.0
+
+
+## The player parried this enemy's blow (Sluiceguard opens its guard; everyone else ignores it).
+func on_parried() -> void:
+	pass
 
 
 ## Parried: it reels, open to punishment, and whatever it was about to do is dropped.

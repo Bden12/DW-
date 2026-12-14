@@ -88,7 +88,7 @@ static func enemy_clips(id: StringName) -> Array:
 		&"mender":
 			c = [["pulse", [[0.0, "mn_pulse", 0.6]], []], ["blink", [[0.0, "hx_blink", 0.6]], []]]
 		&"sluiceguard":
-			c = [["swing", [[0.0, "windup", 0.6], [0.6, "strike", 0.4]], []],
+			c = [["swing", [[0.0, "sg_swing", 0.667], [0.6, "sg_follow", 0.4]], []],
 				["charge", [[0.0, "sg_shield", 1.0], [1.0, "sg_charge", 0.8]], [[1.0, 14.0], [1.8, 0.0]]],
 				["jets", [[0.0, "sg_brace", 1.1]], []]]
 		&"warcaller":

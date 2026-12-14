@@ -1433,6 +1433,7 @@ func _parry(e: Enemy) -> void:
 	var to := (e.global_position if e.is_inside_tree() else e.position) - me
 	to.y = 0.0
 	popup_text("Parry!", Color(1.0, 1.0, 1.0))
+	e.on_parried()
 	Sfx.play("parry", at, 0.0, 1.0, true)
 	animate("parry", 0.3)
 	if to.length() > 0.01:
