@@ -67,6 +67,127 @@ static func trail(shot: Node3D, element: int) -> void:
 	p.emitting = true
 
 
+## The Ember Bolt's body (instead of the plain ball): a small hot core at the front (the brightest,
+## sharpest part, so the eye reads the direction), a teardrop flame streaming behind it (crossed flat
+## and upright, so it reads from any camera angle) and a darker red tail behind that. Three alpha
+## shapes at most, the tail lower in value (Riot's "primary vs secondary" rule). The flame flickers in
+## length. Visual only: the hit radius still comes from the shot's size. `dir` is the flight direction.
+static func fire_bolt(shot: Node3D, dir: Vector3) -> void:
+	if not enabled or shot == null:
+		return
+	FinisherFx._hide_orb(shot)
+	var pivot := Node3D.new()
+	pivot.rotation.y = atan2(-dir.x, -dir.z)   # local -Z is the flight direction
+	shot.add_child(pivot)
+	var tex := FinisherFx.flame_texture()
+	var flicker: Array = []
+	# [length, width, colour, additive, crossed]
+	for layer in [
+			[2.3, 0.62, Color(0.62, 0.1, 0.03, 0.5), false, false],   # the dark red tail, behind
+			[1.5, 0.55, Color(1.0, 0.48, 0.1, 0.85), true, true],      # the orange flame
+			[0.7, 0.3, Color(1.0, 0.9, 0.55, 0.95), true, true]]:      # the pale-yellow heart
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD if layer[3] else BaseMaterial3D.BLEND_MODE_MIX
+		mat.albedo_texture = tex
+		mat.albedo_color = layer[2]
+		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		mat.disable_receive_shadows = true
+		for crossed in (2 if layer[4] else 1):
+			var q := QuadMesh.new()
+			q.size = Vector2(layer[1], layer[0])
+			q.center_offset = Vector3(0, layer[0] * 0.5, 0)   # the round base at the head, the tip streaming back
+			var mi := MeshInstance3D.new()
+			mi.mesh = q
+			mi.material_override = mat
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var side := Vector3.RIGHT if crossed == 0 else Vector3.UP
+			var tip := Vector3.BACK                      # the quad's tip points backwards
+			mi.transform.basis = Basis(side, tip, side.cross(tip))
+			mi.position = Vector3(0, 0, 0.12)
+			pivot.add_child(mi)
+			flicker.append(mi)
+	# The hot core: a small bright ball at the front, the sharpest edge of the shape.
+	var core := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 0.15
+	sm.height = 0.3
+	core.mesh = sm
+	var cm := StandardMaterial3D.new()
+	cm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	cm.albedo_color = Color(1.0, 0.93, 0.62)
+	core.material_override = cm
+	core.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	pivot.add_child(core)
+	# Flicker: the flame's length breathes, each shape out of step with the others.
+	for i in flicker.size():
+		var mi: MeshInstance3D = flicker[i]
+		var t := mi.create_tween().set_loops()
+		var a := 1.0 + 0.16 * (1 + i % 3)
+		t.tween_property(mi, "scale:y", a, 0.07 + 0.015 * i)
+		t.tween_property(mi, "scale:y", 2.0 - a, 0.09 + 0.01 * i)
+
+
+## Minor Mend, in phases (realtimevfx heal feedback: activation, buildup, release, aftermath; calm
+## parts and one punchy one). Buildup: soft motes are drawn in to the chest. Release (as the cast
+## ends): a mint ring pulse and a soft glow on the body, the brightest moment. Aftermath: a few motes
+## rise slowly off the body. Calm on purpose: few, soft, round, slow, nothing pure white (Riot's
+## support-spell rule); cool mint with rising round motes, so it never reads as poison's falling
+## bubbles. `body` is the caster; `delay` is the cast time. Visual only.
+static func mend(body: Node3D, delay: float = 0.4) -> void:
+	if not enabled or body == null:
+		return
+	var mint := Color(0.5, 1.0, 0.68)
+	var chest := Vector3(0, 1.0, 0)
+	# Buildup: motes on a sphere around the body, pulled in to the chest.
+	var gather := GroundFx._particles(14, delay, 0.2, true)
+	var gm: ParticleProcessMaterial = gather.process_material
+	gm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE_SURFACE
+	gm.emission_sphere_radius = 1.3
+	gm.direction = Vector3.ZERO
+	gm.spread = 0.0
+	gm.initial_velocity_min = 0.0
+	gm.initial_velocity_max = 0.0
+	gm.radial_accel_min = -9.0
+	gm.radial_accel_max = -9.0
+	gm.scale_min = 0.6
+	gm.scale_max = 1.0
+	gm.color_ramp = GroundFx._ramp([Color(mint, 0.0), Color(mint, 0.65), Color(mint.lightened(0.3), 0.0)])
+	body.add_child(gather)
+	gather.position = chest
+	gather.emitting = true
+	gather.get_tree().create_timer(delay + 0.2, false).timeout.connect(gather.queue_free)
+	body.get_tree().create_timer(delay, false).timeout.connect(mend_release.bind(body))
+
+
+## Minor Mend's release (a mint ring pulse, a soft glow) and aftermath (motes rising off the body).
+static func mend_release(body: Node3D) -> void:
+	if not enabled or not is_instance_valid(body) or not body.is_inside_tree():
+		return
+	var mint := Color(0.5, 1.0, 0.68)
+	RewardFx.ring(body.get_parent(), body.global_position, mint, 2.6, 0.7)
+	FinisherFx.flash(body, body.global_position + Vector3(0, 1.0, 0), mint, 1.25, 0.3)
+	var rise := GroundFx._particles(16, 1.2, 0.22, true)
+	var rm: ParticleProcessMaterial = rise.process_material
+	rm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+	rm.emission_sphere_radius = 0.55
+	rm.direction = Vector3.UP
+	rm.spread = 20.0
+	rm.initial_velocity_min = 0.5
+	rm.initial_velocity_max = 0.9
+	rm.gravity = Vector3.ZERO
+	rm.scale_min = 0.6
+	rm.scale_max = 1.0
+	rm.color_ramp = GroundFx._ramp([Color(mint.lightened(0.25), 0.7), Color(mint, 0.45), Color(mint, 0.0)])
+	rise.one_shot = true
+	rise.explosiveness = 0.35
+	body.add_child(rise)
+	rise.position = Vector3(0, 0.5, 0)
+	rise.emitting = true
+	rise.finished.connect(rise.queue_free)
+
+
 ## The impact, sized to the spell's weight: a bolt pops small, a nova bursts wide with a ring.
 static func impact(parent: Node, at: Vector3, element: int, w: float) -> void:
 	if not enabled or parent == null:

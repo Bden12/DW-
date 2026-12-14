@@ -383,6 +383,11 @@ Glow on aether only (approved look). Check each in the Vulkan renderer.
   element's way (embers climb, water drops, sparks crackle short, dark motes drift), and an
   **impact sized to the weight**: `SpellFx.weight` is ~0.3 for a bolt (a small pop) and 0.6 to 1.0
   for a burst (wide puff plus a ring). Hooked in `PlayerController.cast` and `spell_strike`.
+  **Ember Bolt body:** `SpellFx.fire_bolt` replaces the plain ball with a pale core, a crossed teardrop
+  flame and a darker red tail (visual only; hit radius unchanged). Other elements still fly as balls.
+  **Minor Mend** (`SpellFx.mend`, `mend_release`) plays in phases: motes drawn in to the chest while casting, a mint ring pulse
+  and a soft body glow at the release, then a few motes rising off the body. Few, soft, slow, never pure white. Preview:
+  `tools/sh/render.sh screenshot_camp mend out.png`.
 - **Statuses on bodies**: `Combatant._sync_status_fx` (four checks a second) adds one small looping
   effect per status: sparks for Shock (Jolt), frost for Chill and Numb, bubbles for Poison, embers
   for Burn. 6 to 8 small, low-alpha motes on the body's skin; Weaken, Exposed and the rest keep to

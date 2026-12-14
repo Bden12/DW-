@@ -218,6 +218,11 @@ func _process(_delta: float) -> bool:
 		player._cast_lock = 0.0
 		player.caster.mp = player.caster.max_mp
 		player.cast(SliceContent.spell(&"flare_burst"))
+	if frames == 40 and view == "mend":
+		arena.hud.visible = false
+		player.hp = int(player.max_hp * 0.5)
+	if frames == 58 and view == "mend":   # the release lands a moment later, so the shot catches it
+		SpellFx.mend_release(player)
 	if frames == 58 and view == "spells":
 		player._cast_lock = 0.0
 		player.caster._cooldowns.clear()
