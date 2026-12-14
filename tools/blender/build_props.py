@@ -27,12 +27,13 @@ REPO = os.path.dirname(os.path.dirname(HERE))
 OUT = os.path.join(REPO, "art", "props")
 SRC = os.path.join(OUT, "src")
 
-SLOTS = ["alloy", "alloy_dark", "trim", "glow", "accent", "cloth", "crystal", "dark"]
+SLOTS = ["alloy", "alloy_dark", "trim", "glow", "accent", "cloth", "crystal", "dark", "meteor"]
 # Preview colours only (the game replaces every material by its slot name).
 COLORS = {
     "alloy": (0.56, 0.6, 0.66, 1), "alloy_dark": (0.36, 0.4, 0.46, 1), "trim": (0.2, 0.22, 0.26, 1),
     "glow": (0.3, 0.75, 1.0, 1), "accent": (0.9, 0.6, 0.3, 1), "cloth": (0.5, 0.4, 0.3, 1),
     "crystal": (0.55, 0.85, 1.0, 1), "dark": (0.06, 0.07, 0.09, 1),
+    "meteor": (0.17, 0.14, 0.13, 1),
 }
 # Triangle budgets (art README §6, docs/perf): stalls are landmarks, the portal the centrepiece;
 # small pieces are drawn many times through MultiMesh, so they stay tiny.
@@ -43,6 +44,7 @@ BUDGET = {
     "stall_disk_shop": 3500, "stall_chip_shop": 3500, "stall_armory": 3500,
     "stall_arms_dealer": 3500, "stall_forge": 3500, "stall_evolution": 3500,
     "stall_modes": 3500, "stall_shardkeeper": 4000,
+    "chest_body": 1000, "chest_lid": 800,
     "portal_ring": 7000,
 }
 
@@ -296,6 +298,66 @@ def holo_frame(p):
     p.box((0, 1.48, 0), (1.9, 0.03, 0.08), "glow", 0.0)
 
 
+
+# --- The starfall chest ------------------------------------------------------------------------
+# A treasure chest of fallen-star tech: a scorched meteoric-iron shell (slot "meteor") on four
+# flared feet, lit through its seams in the accent (star gold, RewardFx.GOLD), crystal shards
+# grown out of the corners and a crystal core as the lock. Body 1.2 x 0.7 x 0.8 with the front at
+# -z; the lid is its own piece, hinge at its origin (the back edge), reaching 0.8 m towards -z.
+
+def chest_body(p):
+    # Lower hull: a heavy meteoric block, with a lighter plated belt and four flared feet.
+    p.box((0, 0.3, 0), (1.14, 0.46, 0.76), "meteor", 0.05)
+    p.box((0, 0.5, 0), (1.2, 0.2, 0.8), "trim", 0.04)
+    for x in (-0.54, 0.54):
+        for z in (-0.34, 0.34):
+            p.box((x, 0.09, z), (0.2, 0.18, 0.2), "trim", 0.03, rot=(0, 0, 0))
+    # The mouth: a raised rim round a glowing hollow (the light you see once the lid is up).
+    for z, d in ((-0.35, 0.1), (0.35, 0.1)):
+        p.box((0, 0.68, z), (1.2, 0.08, d), "trim", 0.02)
+    for x in (-0.55, 0.55):
+        p.box((x, 0.68, 0), (0.1, 0.08, 0.6), "trim", 0.02)
+    p.box((0, 0.62, 0), (1.0, 0.04, 0.6), "accent", 0.0)
+    # Star-gold seams: along the belt, down the front corners, and two slits flanking the lock.
+    p.box((0, 0.6, -0.405), (1.22, 0.03, 0.02), "accent", 0.0)
+    p.box((0, 0.6, 0.405), (1.22, 0.03, 0.02), "accent", 0.0)
+    for x in (-0.6, 0.6):
+        p.box((x, 0.4, -0.405), (0.03, 0.4, 0.02), "accent", 0.0)
+    for x in (-0.3, 0.3):
+        p.box((x, 0.3, -0.385), (0.05, 0.26, 0.02), "accent", 0.0)
+        p.box((x * 1.9, 0.3, -0.385), (0.05, 0.16, 0.02), "accent", 0.0)
+    # The lock: a crystal core in a dark socket, with a gold collar.
+    p.ring((0, 0.5, -0.41), 0.1, 0.05, 0.04, "trim", 12)
+    p.ring((0, 0.5, -0.43), 0.06, 0.03, 0.02, "accent", 12)
+    p.cyl((0, 0.5, -0.42), (0, 0.5, -0.5), 0.07, "crystal", 6, r2=0.025)
+    # Crystal shards grown out of the back corners and the front feet (star metal, aimed outwards).
+    p.cyl((-0.52, 0.55, 0.3), (-0.78, 1.15, 0.45), 0.11, "crystal", 5, r2=0.0)
+    p.cyl((0.52, 0.55, 0.3), (0.74, 1.02, 0.48), 0.09, "crystal", 5, r2=0.0)
+    p.cyl((-0.58, 0.2, -0.3), (-0.86, 0.6, -0.46), 0.09, "crystal", 5, r2=0.0)
+    p.cyl((0.58, 0.2, -0.3), (0.84, 0.52, -0.46), 0.08, "crystal", 5, r2=0.0)
+
+
+def chest_lid(p):
+    # A domed lid: a slab, a stepped crown, rounded end caps, all in meteoric iron.
+    p.box((0, 0.07, -0.4), (1.26, 0.14, 0.84), "meteor", 0.05)
+    p.box((0, 0.19, -0.4), (1.1, 0.1, 0.66), "alloy_dark", 0.04)
+    p.box((0, 0.27, -0.4), (0.84, 0.08, 0.44), "trim", 0.03)
+    for x in (-0.64, 0.64):
+        p.box((x, 0.1, -0.4), (0.06, 0.2, 0.7), "trim", 0.02)
+    # A gold seam round the lip, and a ridge line along the crown.
+    p.box((0, 0.015, -0.82), (1.22, 0.03, 0.02), "accent", 0.0)
+    for x in (-0.62, 0.62):
+        p.box((x, 0.015, -0.4), (0.02, 0.03, 0.78), "accent", 0.0)
+    p.box((0, 0.325, -0.4), (0.6, 0.02, 0.1), "accent", 0.0)
+    # Hinge barrels at the back, so the lid has a visible axis to turn on.
+    for x in (-0.42, 0.42):
+        p.cyl((x - 0.1, 0.02, 0.0), (x + 0.1, 0.02, 0.0), 0.06, "trim", 8)
+    # The crown crystal: a tall star shard with two small ones leaning off it.
+    p.cyl((0, 0.3, -0.4), (0, 0.75, -0.4), 0.13, "crystal", 6, r2=0.0)
+    p.cyl((-0.2, 0.3, -0.34), (-0.38, 0.56, -0.3), 0.07, "crystal", 5, r2=0.0)
+    p.cyl((0.2, 0.3, -0.46), (0.36, 0.52, -0.52), 0.065, "crystal", 5, r2=0.0)
+
+
 # --- Stall frames ----------------------------------------------------------------------------
 # Every stall: a deck plate to stand on, a counter facing +z with a light strip in the stall's
 # colour, back posts and an awning; then a silhouette of its own above and behind the counter,
@@ -510,7 +572,7 @@ def portal_ring(p):
 BUILDERS = {f.__name__: f for f in (
     deck_plate, deck_kerb, deck_vent, crate_small, crate_long, canister, conduit, conduit_box,
     holo_frame, stall_disk_shop, stall_chip_shop, stall_armory, stall_arms_dealer, stall_forge,
-    stall_evolution, stall_modes, stall_shardkeeper, portal_ring)}
+    stall_evolution, stall_modes, stall_shardkeeper, portal_ring, chest_body, chest_lid)}
 
 
 def tri_count(ob):

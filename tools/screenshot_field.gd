@@ -5,6 +5,7 @@ extends SceneTree
 ##   pass   — the narrow pass, Stormwings dropping off the cliffs
 ##   gate   — the Spire's gate: the towers, braziers and the waystone
 ##   bloom  — the marsh: an aether bloom among the reed pools
+##   chest / chest_open — the first chest, close up, shut and lid up
 ##   scout  — talking to Scout Tamsin by the portal home
 ##   vista  — a long, low look north-west over the south meadows and the river
 ##   chasm  — the first meadow's trestle bridge over a chasm
@@ -71,6 +72,14 @@ func _process(_delta: float) -> bool:
 				arena.rig.pitch_degrees = 42.0
 				arena.apply_look(1.0)
 			"bloom": at = l.center(3, 27) + Vector3(1.4, 0, 0)
+			"chest", "chest_open":   # step 71: the starfall chest, close (chest_open: lid up)
+				var ch: Chest = f.chests[0]
+				at = ch.global_position + Vector3(0, 0, 0.6)
+				arena.rig.distance = 5.5
+				arena.rig.pitch_degrees = 38.0
+				player.visible = false
+				if view == "chest_open":
+					ch.interact(player)
 			"killzone":   # step 41: the marsh's Reedlashes over the mire on the track
 				at = l.center(9, 24) + Vector3(0, 0, 2.0)
 				arena.rig.distance = 18.0

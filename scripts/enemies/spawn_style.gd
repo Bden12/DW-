@@ -255,12 +255,7 @@ func _ready() -> void:
 			# Looks just like a chest (Chest), but it breathes.
 			_prop = Node3D.new()
 			add_child(_prop)
-			var body := _box(_prop, Vector3(0, 0.35, 0), Vector3(1.2, 0.7, 0.8), Color(0.5, 0.33, 0.15))
-			body.name = "Body"
-			_lid = Node3D.new()
-			_lid.position = Vector3(0, 0.7, 0.4)
-			_prop.add_child(_lid)
-			_box(_lid, Vector3(0, 0.1, -0.4), Vector3(1.25, 0.2, 0.85), Color(0.75, 0.55, 0.2))
+			_lid = Chest.build_look(_prop)
 		"swarm":
 			_glow = _flat(Color(EMBER, 0.0))
 			_disc = _disc_mesh(0.62, Color.WHITE, 0.06, true)

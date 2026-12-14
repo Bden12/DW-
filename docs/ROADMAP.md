@@ -1,25 +1,32 @@
-# ShardFall roadmap (from the review of `main` at step 46, Dec 2026; progress updated at step 64)
+# ShardFall roadmap (from the review of `main` at step 46, Dec 2026; progress updated at step 70)
 
-**Progress, 12 Dec 2026:** Phase 1 is built (steps 47-61), plus sound reworks (50-52), the NPC and
-keeper people (62-63) and modelled weapons (64). Phase 2 has started: the siege core (step 8) is on
-`main`. Next: step 9 (wards). Step numbers above 8 in the plan are roadmap items; the numbered
-steps in `git log` (47-64) are the sessions that built them, so check `tools/sh/branches.sh` for the
-next free number.
+**Progress, 13 Dec 2026:** Phase 1 is built (steps 47-61), plus sound reworks (50-52), the NPC and
+keeper people (62-63), modelled weapons (64), the Cindrel line redesign (65), player feel (66),
+commander underlings (67), field events (68), pack plays and balance (69) and the Godot 4.4.1
+upgrade (70). Phase 2 is mostly built: the siege core (step 8), the wards logic (step 9) and the
+heart wave, rewards and replays (step 10) are on `main`; what is left is models, bots and the balance
+pass (see Phase 2). Step numbers above 8 in the plan are roadmap items; the numbered steps in
+`git log` (47-70) are the sessions that built them, so check `tools/sh/branches.sh` for the next
+free number.
 
 ## Where the game stands
 **Built and solid.**
 - Region 1 is complete as a slice: the Frontier Camp, Saltmere Flats and the Drowned Spire with its
-  hazards, secrets, mini-boss and the rebuilt Spire Leviathan.
-- An 11-kind cast with their own behaviour, attack patterns, emergence, commanders, group
-  instincts, statuses and affinities.
-- 21 weapon families with per-family move sets and Blender hard-surface models (step 64).
+  hazards, secrets, mini-boss and the rebuilt Spire Leviathan (bigger zones, geyser chase, tide cross,
+  Spout Pup broods, wall-pipe beams, a water tornado and a death sequence).
+- An 11-kind cast with their own behaviour, attack patterns, emergence, commanders (each brings a
+  Warden or Mender), group instincts, pack plays, statuses and affinities.
+- 21 weapon families with per-family move sets and Blender hard-surface models (step 64), combo
+  finishers on every melee family and special rounds on ranged ones.
 - Guard and parry; a title screen; a full HUD and menu pass; Blender-built creature models, people
   (scout, traveler, eight camp keepers) and props; synthesised and baked sound; ambience beds and
   adaptive scores; a balance bot; unit tests and a playthrough bot.
+- Player feel (step 66) and field exploration events (step 68).
 - Phase 1's polish (below): the camp, Saltmere's cliffs, the Spire wall kit, ambient life, level-up,
   chest and spell effects, and the goal ledger.
-- The Gate Siege core (step 8): lanes, lane walkers, the Wardheart, sap, waves, HUD; a won siege
-  attunes the waystone.
+- The Gate Siege: core (step 8), wards (step 9) and the Rotbloom heart wave with rewards and replays
+  (step 10) are on `main`.
+- Godot 4.4.1 with native 3D interpolation (step 70).
 
 **What the review found at step 46 (most of it is now fixed; see Phase 1) (Vulkan renders of camp, field, a field fight, an ambush and the boss):**
 
@@ -113,19 +120,48 @@ Onboarding (GDD 21 §6, O1–O3) is step 12, with the story frame.
 **Left over from Phase 1:** C5 (the camp changing with progress; hooks exist), and in GDD 21 the
 bestiary (G2) and cosmetics (G3), which wait for Phase 6.
 
-**Also done outside the plan:** sound reworks by ear (steps 50-52: weapon contacts, hazards, the
-Leviathan), the 87 s cinematic trailer (step 60), NPCs and keepers as modelled people (62, 63),
-lean-session and usage-saving skills (63), modelled weapons for all 21 families (64).
+**Also done outside the plan:**
+- Sound reworks by ear (steps 50-52: weapon contacts, hazards, the Leviathan).
+- The 87 s cinematic trailer (step 60).
+- NPCs and keepers as modelled people (62, 63).
+- Lean-session and usage-saving skills (63).
+- Modelled weapons for all 21 families (64).
+- The Leviathan overhaul: bigger zones, geyser chase, tide cross, a Spout Pup brood at every 20%
+  health, wall-pipe beams, a water tornado after the first topple, new water effects and baked
+  water sounds, and a death sequence (Dec 12-13).
+- Combo finishers on every melee family (quake, wave, spike, pressure cone) and special rounds on
+  every third ranged shot, with their own effects, ten synthesised sounds and a playtest tool
+  (Dec 13).
+- Step 65: the Cindrel line redesign (Pyrefang and Magmaul share Cindrel's skull, belly, core and
+  flame tail), then Cindrel replaced by the white and black fox character; a 30k triangle cap for
+  every creature.
+- Step 66: player feel (hand-smoothed models, acceleration and deceleration, input buffers, jump
+  arc, landing, camera look-ahead, gamepad curve; GDD 03).
+- Step 67: commanders appear more often (40%) and every commander brings a Warden or a Mender
+  (logic, models, sounds).
+- Step 68: field events (surge, scout, cairns, trader, satchel, well), four nook spots,
+  exploration milestones and map marks (GDD 09).
+- Step 69: pack plays, guard-break against turtling, higher affinity odds; a damage increase to
+  0.77 was tried and `REGULAR_DMG` stays 0.70 (GDD 09, GDD 17).
+- Step 70: Godot 4.4.1 pinned (`setup.sh`, `import.sh`), native 3D interpolation, and a fix for
+  character judder.
+- Small additions: Minor Mend heal effect, Ember Bolt flame body, SIEGE WON banner.
 
-### Phase 2: the Gate Siege, [GDD 19](gdd/19-gate-siege.md) (3 steps)
+**Known issue:** `test_step69` ("the play ends") depends on the real clock and fails on the Godot
+4.4 run; the rest of the unit suite passed (455 of 456).
+
+### Phase 2: the Gate Siege, [GDD 19](gdd/19-gate-siege.md) (3 steps; core, wards and heart built, polish open)
 8. **Siege core ✓ (built, on `main`; win attunes the waystone)** at the Spire's gate: lanes in Saltmere's map, lane walkers, the Wardheart, sap,
    waves, HUD, save flag. The Spire's door stays shut until it's won (existing saves count as won).
-9. **Wards (logic built, branch `claude/step-9-wards`, not yet merged):** six wards, three tiers, the tier-3 forks, plinth
-   menu, Beacon boosts, unit tests. Still to do: real models and sounds, ward HP and caster walkers, a bot
+9. **Wards (logic built, on `main`):** six wards, three tiers, the tier-3 forks, plinth
+   menu, Beacon boosts, sap spending, wards crumble on a lost siege, unit tests. Models and sounds are
+   stand-ins. Still to do: real models and sounds, ward HP and caster walkers, a bot
    that builds a layout and wins, the balance pass.
-10. **Heart wave, rewards, replays (built, branch `claude/step-10-heart-wave`, not yet merged):** the
-   Rotbloom heart (GDD 18 rules), rot caches, sapstones and chip grafting at the Forge, harder replays
-   from the waystone. Sounds and ward-vs-heart done (branch `claude/siege-polish`). Still to do: models
+10. **Heart wave, rewards, replays (built, on `main`):** the
+   Rotbloom heart (GDD 18 rules: telegraphed spore bursts, root lashes, a Hard-only ring, a break gauge,
+   three spore sacs), rot caches richer where the lane never leaked, sapstones that combine
+   three-to-one and graft a small passive onto a loose chip at the Forge, harder replays
+   from the attuned waystone. Ten sounds and ward-vs-heart damage are done. Still to do: models
    for the heart, sacs and caches, map icons, a bot that wins the siege, the balance pass on Normal and Hard.
 
 Skills: `field-area`, `enemy-kind`, `creature-model`, `sfx`. Bigger model for 8 and 10.

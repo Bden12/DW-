@@ -145,3 +145,16 @@ func test_leaving_the_area_resets_the_state() -> void:
 	check(p.state == &"explore", "a new area starts calm")
 	p.set_area(&"")
 	check(p.area == &"", "no area: the camp")
+
+
+func test_entries_tolerate_bodies_that_are_not_enemies() -> void:
+	# The siege's RotHeart is a Combatant in the "enemies" group: no aggro_range, no boss_rank.
+	var r := Node3D.new()
+	Engine.get_main_loop().root.add_child(r)
+	var h := RotHeart.new()
+	h.setup(Vector3.ZERO, 3, Enums.Mode.NORMAL, 5)
+	r.add_child(h)
+	var got := ScorePlayer.entries([h], Vector3(4, 0, 0))
+	eq(got.size(), 1, "the heart is read as a live body")
+	check(not got[0].boss, "and is not a ranked boss")
+	r.free()

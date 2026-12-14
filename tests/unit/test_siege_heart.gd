@@ -198,3 +198,49 @@ func test_its_blows_have_a_telegraph_and_hurt_only_what_stands_in_them() -> void
 	h._attack()
 	check(root.get_child_count() > t0, "an attack puts a ground tell down first")
 	root.free()
+
+
+func test_wards_target_the_heart_even_with_walkers_on_the_field() -> void:
+	# Regression: walkers is an Array[Enemy]; filtering it kept that type and the heart (a Combatant)
+	# could not be appended, crashing the heart wave on Godot 4.4.
+	var f := _field()
+	var s := f.siege
+	s.start()
+	s.wave = s.total_waves()
+	s.state = GateSiege.State.WAVE
+	s._wave_done()
+	var e := SliceContent.make_enemy("Gristlehop")
+	e.setup("Gristlehop", 3, Enums.Variant.NORMAL, 1, Enums.Mode.NORMAL, 0)
+	s.add_child(e)
+	s.walkers.append(e)
+	var t := s.ward_targets()
+	check(t.has(e), "a live walker is a target")
+	check(t.has(s.rot_heart), "so is the heart")
+	for sac in s.rot_heart.sacs:
+		check(t.has(sac), "and each sac")
+	e.free()
+	_free(f)
+
+
+func test_runners_do_not_come_up_inside_the_heart() -> void:
+	# Regression: runners spawned at the heart's own maw overlapped its body and were pushed
+	# through the floor (they fell for ever and never died).
+	var f := _field()
+	var s := f.siege
+	s.start()
+	s.wave = s.total_waves()
+	s.state = GateSiege.State.WAVE
+	s._wave_done()
+	var lane := s.heart_maw()
+	s._runner_lane = lane   # the next order goes down the heart's own lane
+	var before := s.get_child_count()
+	s._send_runners(2)
+	var spots := []
+	for c in s.get_children():
+		if c is SpawnStyle:
+			spots.append(c)
+	check(spots.size() >= 1, "a runner spawn was started")
+	for sp in spots:
+		var d := Vector2(sp.position.x - s.rot_heart.position.x, sp.position.z - s.rot_heart.position.z).length()
+		check(d >= 4.0, "it comes up clear of the heart's body (%.1f m)" % d)
+	_free(f)

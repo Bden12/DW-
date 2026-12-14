@@ -64,6 +64,8 @@ var zone_min := 1
 var zone_max := 6
 var rng := RandomNumberGenerator.new()
 var layout: TileLayout
+## How far down the heart's own lane its runners come up (the heart's body is about 2 m wide).
+const RUNNER_CLEARANCE := 5.0
 var heart := Vector3.ZERO
 var lanes: Array[SiegeLane] = []
 var maws: Array[Vector3] = []
@@ -341,7 +343,12 @@ func _send_runners(count: int) -> void:
 	_runner_lane += 1
 	var lv := Difficulty.enemy_level(zone_min, zone_max, 1, mode)
 	var maker := _maker("Gristlehop", lanes[lane_i], lv)
-	SpawnStyle.start(self, "swarm", maws[lane_i], maker, count, &"siege")
+	# The heart stands on its lane's maw: runners that came up inside its body were pushed through
+	# the floor and fell for ever. On that lane they come up a few metres down the lane instead.
+	var at := maws[lane_i]
+	if lane_i == heart_maw():
+		at = lanes[lane_i].point_at(RUNNER_CLEARANCE)
+	SpawnStyle.start(self, "swarm", at, maker, count, &"siege")
 
 
 func _on_heart_died(_who: Combatant) -> void:
@@ -725,6 +732,23 @@ func open_plinth(i: int, p: PlayerController) -> void:
 	menu_open.call(title, func(): return plinth_items(i, say), "Sap: %d" % sap)
 
 
+## What the wards can hit: the live walkers and, in the heart stage, the heart and its sacs (at a
+## fraction of the damage).
+func ward_targets() -> Array:
+	# A plain Array on purpose: filter() on the typed walkers keeps its Array[Enemy] type, and the
+	# heart (a Combatant) and its sacs could not then be appended (Godot 4.4 crash at the heart wave).
+	var targets: Array = []
+	for e in walkers:
+		if is_instance_valid(e) and not e.is_dead():
+			targets.append(e)
+	if state == State.HEART and is_instance_valid(rot_heart) and not rot_heart.is_dead():
+		targets.append(rot_heart)
+		for sac in rot_heart.sacs:
+			if is_instance_valid(sac) and not sac.is_dead():
+				targets.append(sac)
+	return targets
+
+
 ## Beacons lift the wards near them; the range ring shows while a player stands at a plinth.
 func _tick_wards(delta: float) -> void:
 	var live: Array[Ward] = []
@@ -746,12 +770,7 @@ func _tick_wards(delta: float) -> void:
 				w.boost.power = maxf(w.boost.power, float(s.power))
 				w.boost.range = maxf(w.boost.range, float(s.nrange))
 				w.boost.rate = minf(w.boost.rate, float(s.nrate))
-	var targets: Array = walkers.filter(func(e): return is_instance_valid(e) and not e.is_dead())
-	if state == State.HEART and is_instance_valid(rot_heart) and not rot_heart.is_dead():
-		targets.append(rot_heart)   # wards reach the heart and its sacs too (at a fraction of the damage)
-		for sac in rot_heart.sacs:
-			if is_instance_valid(sac) and not sac.is_dead():
-				targets.append(sac)
+	var targets := ward_targets()
 	var players: Array = []
 	if is_inside_tree():
 		players = get_tree().get_nodes_in_group("players")

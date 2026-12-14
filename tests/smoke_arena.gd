@@ -108,6 +108,7 @@ var field_events_done := false
 var emergence_seen := {}
 var trip_sprung := false
 var siege_seen := false
+var _siege_engaged := false
 var siege_won := false
 var siege_waves := 0
 var siege_leaks := 0
@@ -316,6 +317,8 @@ func _process(delta: float) -> bool:
 			return true
 	if frames >= MAX_FRAMES:
 		print("timed out in phase %s at waypoint %d, player %s" % [phase, _wp, player.global_position])
+		if phase == "field" and _fwp < _field_route.size():
+			print("  field route %d/%d: %s siege engaged %s" % [_fwp, _field_route.size(), _field_route[_fwp], _siege_engaged])
 		for e in arena.get_tree().get_nodes_in_group("enemies"):
 			print("  left: ", e.kind, " ", e.global_position, " hp ", e.hp, "/", e.max_hp, " dead ", e.is_dead(),
 				" phys ", e.is_physics_processing())
@@ -500,7 +503,10 @@ func _field_phase(player: PlayerController) -> void:
 		# The gate's door asked, the bot said yes, and here we are inside the Spire.
 		_fwp += 1
 		return
-	if _flat_dist(player.global_position, wp.at) > 0.8:
+	# While it is fighting the siege (the heart stands ~70 m from the waystone) the bot is not pulled
+	# back to its waypoint every frame; it goes back when there is nothing left to fight.
+	var engaged: bool = _siege_engaged and wp.get("action", "") == "waystone"
+	if _flat_dist(player.global_position, wp.at) > 0.8 and not engaged:
 		_walk_to(player, wp.at)
 		return
 	match wp.get("action", ""):
@@ -531,15 +537,30 @@ func _field_phase(player: PlayerController) -> void:
 				siege_waves = maxi(siege_waves, sg.wave)
 				siege_leaks = maxi(siege_leaks, sg.leaks)
 				if sg.state == GateSiege.State.DORMANT or sg.state == GateSiege.State.LOST:
+					_siege_engaged = false
+					if _flat_dist(player.global_position, wp.at) > 0.8:
+						return   # walk back to the stone first (the dispatch above does it)
 					if sg.state == GateSiege.State.LOST:
 						siege_lost += 1
 					f.waystone.interact(player)
+					return
+				_siege_engaged = true
+				# The heart stage (step 10): the heart keeps sending runners until it dies, so go for
+				# its sacs (they open it) and then the heart, before the runners.
+				if sg.state == GateSiege.State.HEART and is_instance_valid(sg.rot_heart) and not sg.rot_heart.is_dead():
+					for sac in sg.rot_heart.sacs:
+						if is_instance_valid(sac) and not sac.is_dead():
+							_fight(player, sac)
+							return
+					_fight(player, sg.rot_heart)
 					return
 				for e in sg.walkers:
 					if is_instance_valid(e) and not e.is_dead():
 						_fight(player, e)
 						return
+				_siege_engaged = false
 				return
+			_siege_engaged = false
 			siege_won = true
 			if not arena.progress.quests_done.has(SaltmereFlats.WAYSTONE_ID):
 				f.waystone.interact(player)

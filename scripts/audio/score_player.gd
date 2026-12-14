@@ -67,10 +67,12 @@ static func state_of(entries: Array) -> StringName:
 static func entries(enemies: Array, at: Vector3) -> Array:
 	var out := []
 	for e in enemies:
-		if not is_instance_valid(e) or e.is_dead() or float(e.aggro_range) > 0.0:
+		# Not every body in the group is an Enemy (the siege's RotHeart is a Combatant), so the
+		# Enemy-only fields are read with get(): missing means 0 / not a ranked boss.
+		if not is_instance_valid(e) or e.is_dead() or float(e.get("aggro_range") if e.get("aggro_range") != null else 0.0) > 0.0:
 			continue
 		var d := Vector2(e.global_position.x - at.x, e.global_position.z - at.z).length()
-		out.append({"dist": d, "boss": e.boss_rank == "boss"})
+		out.append({"dist": d, "boss": e.get("boss_rank") == "boss"})
 	return out
 
 
