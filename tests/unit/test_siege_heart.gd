@@ -146,7 +146,7 @@ func test_second_phase_regrows_the_sacs() -> void:
 	var phases := []
 	h.phase_changed.connect(func(p): phases.append(p))
 	_hit(h, h.hp - h.max_hp * 0.45)
-	eq(phases, [2], "below half it enters phase 2")
+	eq(phases, [2], "below two thirds it enters phase 2")
 	eq(h.phase, 2, "phase 2")
 	eq(h.sacs_left(), 3, "the sacs grew back")
 	root.free()
@@ -244,3 +244,109 @@ func test_runners_do_not_come_up_inside_the_heart() -> void:
 		var d := Vector2(sp.position.x - s.rot_heart.position.x, sp.position.z - s.rot_heart.position.z).length()
 		check(d >= 4.0, "it comes up clear of the heart's body (%.1f m)" % d)
 	_free(f)
+
+
+func _live_siege() -> Array:
+	var f := _field()
+	var s := f.siege
+	s.start()
+	s.wave = s.total_waves()
+	s.state = GateSiege.State.WAVE
+	s._wave_done()
+	s.rot_heart.stage = RotHeart.Stage.GUARDED
+	return [f, s]
+
+
+func test_three_phases_at_two_thirds_and_one_third() -> void:
+	var root := _root()
+	var h := _heart(root)
+	_wake(h)
+	var phases := []
+	h.phase_changed.connect(func(p): phases.append(p))
+	_hit(h, h.hp - h.max_hp * 0.30)
+	eq(phases, [2, 3], "a big hit walks through both phases")
+	eq(h.phase, 3, "phase 3")
+	root.free()
+
+
+func test_a_taproot_roots_it_and_chokes_the_ward_it_ran_to() -> void:
+	var fs := _live_siege()
+	var f: SaltmereFlats = fs[0]
+	var s: GateSiege = fs[1]
+	s.sap = 100
+	eq(s.build_ward(0, &"frost"), "", "a ward")
+	var h := s.rot_heart
+	h._taproot(s.plinths[0])
+	var tl: AttackTelegraph
+	for c in h.get_parent().get_children():
+		if c is AttackTelegraph:
+			tl = c
+	check(tl != null, "a red line showed first")
+	tl.landed.emit(Vector3.ZERO, 1.0)
+	check(s.ward_at(0).is_choked(), "the ward is choked")
+	eq(h.stage, RotHeart.Stage.OPEN, "its own move opened it")
+	check(h.is_rooted, "rooted")
+	var g := h.break_gauge
+	h._add_break(10.0)
+	near(h.break_gauge - g, 20.0, 0.01, "the gauge fills double while rooted")
+	h._timer = 0.0
+	h._physics_process(0.1)
+	eq(h.stage, RotHeart.Stage.GUARDED, "it closes again")
+	check(not h.is_rooted, "no longer rooted")
+	_free(f)
+
+
+func test_a_taproot_with_no_ward_chips_the_wardheart() -> void:
+	var fs := _live_siege()
+	var s: GateSiege = fs[1]
+	var before := s.heart_hp
+	s.rot_heart._taproot(s.heart)
+	for c in s.rot_heart.get_parent().get_children():
+		if c is AttackTelegraph:
+			c.landed.emit(Vector3.ZERO, 1.0)
+	near(s.heart_hp, before - RotHeart.ROOT_CHIP, 0.01, "the Wardheart takes a chip")
+	_free(fs[0])
+
+
+func test_choked_wards_do_nothing_and_recover() -> void:
+	var fs := _live_siege()
+	var s: GateSiege = fs[1]
+	s.sap = 100
+	s.build_ward(0, &"frost")
+	var w := s.ward_at(0)
+	w.choke(2.0)
+	check(not s.lane_held(0) and not s.lane_held(1) and not s.lane_held(2), "a choked ward holds no lane")
+	w.tick(1.0, [])
+	check(w.is_choked(), "still choked")
+	w.tick(1.5, [])
+	check(not w.is_choked(), "it recovers")
+	_free(fs[0])
+
+
+func test_rot_tide_costs_a_lane_with_no_working_ward() -> void:
+	var fs := _live_siege()
+	var s: GateSiege = fs[1]
+	var before := s.heart_hp
+	s.resolve_tide(RotHeart.TIDE_COST)
+	near(s.heart_hp, before - RotHeart.TIDE_COST * s.lanes.size(), 0.01, "every lane unheld hits")
+	_free(fs[0])
+
+
+func test_elites_come_at_phase_two_and_three_and_state_clears() -> void:
+	var fs := _live_siege()
+	var s: GateSiege = fs[1]
+	var h := s.rot_heart
+	s.sap = 100
+	s.build_ward(0, &"frost")
+	h._enter_phase(2)
+	h._seed()
+	eq(h.pods.size(), 1, "a seed pod on the ward's plinth")
+	s.ward_at(0).choke(5.0)
+	var spawns := 0
+	for c in s.get_children():
+		if c is SpawnStyle:
+			spawns += 1
+	eq(spawns, 1, "one elite is on its way (no padding)")
+	s._clear_heart()
+	check(not s.ward_at(0).is_choked(), "chokes clear with the heart")
+	_free(fs[0])

@@ -4,13 +4,25 @@ extends Combatant
 ## the largest maw. GDD 18 rules: every blow has a readable red tell and can be stepped out of; a break
 ## gauge fills as you hurt it and, full, it opens (takes more damage, stops attacking); a part that
 ## breaks (its three spore sacs, which are its attackers); two phases. It keeps sending runners down
-## the lanes (the siege spawns them through `send_runners`) until it dies. Hard gives it one more move.
-## Numbers are untuned: HP_MULT, the gaps and the blow sizes are for the balance pass.
+## the lanes in phase 1 (the siege spawns them through `send_runners`). Hard gives it one more move.
+##
+## Step 75 (batch D) rebuilt the fight around the lanes and the wards: it is three phases (66% and 33%),
+## and it attacks the siege itself, not only the player:
+##   Taproot (every phase): a red line to the nearest ward (or the Wardheart); the ward is choked
+##     (a rot crust, it stops for a while) or the Wardheart takes a chip, and the root stays in the
+##     ground: the heart is ROOTED for a few seconds (the opening its own move creates).
+##   Spore Burst: one burst per standing sac, so every broken sac weakens it.
+##   Seed Pods (phase 2+): red circles on ward plinths; pop the pod before the circle fills or the
+##     ward is choked. Phase 2 also sends an elite down the lane farthest from you.
+##   Rot Tide (phase 3): every lane pulses red, then each lane with no working ward on it hits the
+##     Wardheart; the heart is left WITHERED. Phase 3 sends a second elite.
+## Numbers are for the balance pass.
 
 signal opened
 signal closed
 signal sac_broken(left: int)
 signal phase_changed(phase: int)
+signal rooted
 
 enum Stage { RISING, GUARDED, OPEN }
 
@@ -22,9 +34,25 @@ const BREAK_SHARE := 0.10       # of max HP fills the gauge the first time...
 const BREAK_GROWTH := 1.25      # ...and this much more each time after
 const SAC_BREAK_FILL := 0.35    # a broken sac fills this share of the gauge
 const SAC_HP_SHARE := 0.05      # of the heart's max HP
-const ATTACK_GAP := [3.2, 2.4]  # by phase
-const RUNNER_GAP := [11.0, 8.0]
-const RUNNER_COUNT := [3, 4]
+const PHASE_AT := [0.66, 0.33]  # HP shares where phases 2 and 3 begin
+const ATTACK_GAP := [3.2, 2.8, 2.3]  # by phase
+const RUNNER_GAP := [13.0, 0.0, 0.0]  # a phase-1 trickle only: later phases have the elites instead
+const RUNNER_COUNT := [3, 0, 0]
+const ROOT_TELL := 1.6
+const ROOT_WIDTH := 2.4
+const ROOT_MAX := 40.0
+const ROOT_CHOKE := 7.0         # seconds a ward stays choked by a root
+const ROOT_CHIP := 3.0          # Wardheart HP a root takes when it has no ward to choke
+const ROOT_BLOW := 1.6
+const ROOTED_TIME := 3.5
+const SEED_TELL := 4.0
+const SEED_RADIUS := 3.0
+const SEED_CHOKE := 8.0
+const SEED_HP_SHARE := 0.025    # of the heart's max HP
+const TIDE_TELL := 3.2
+const TIDE_COST := 4.0          # Wardheart HP a lane's tide takes when no working ward holds it
+const WITHER_TIME := 4.0
+const ROOTED_BREAK := 2.0       # break gauge fills this much faster while rooted or withered
 const HARD_GAP := 0.85
 const BURST_TELL := 1.35
 const BURST_RADIUS := 3.4
@@ -46,6 +74,12 @@ var break_max := 1.0
 var opens := 0
 var sacs: Array[RotSac] = []
 var dmg_mult := 1.0
+## True while it is open from its own move (rooted or withered): the same opening, shorter.
+var is_rooted := false
+## The siege it belongs to (null in a bare test): the lanes, wards and Wardheart its moves reach for.
+var siege: GateSiege
+var pods: Array[RotSac] = []
+var _tells: Array = []
 ## The siege supplies this: send_runners(count) sends a pack down the next lane.
 var send_runners := Callable()
 
@@ -152,8 +186,8 @@ func receive(result: Dictionary, from: Node = null) -> void:
 	var taken := before - hp
 	if taken > 0.0 and not is_dead():
 		_add_break(taken)
-		if phase == 1 and hp <= max_hp * 0.5:
-			_enter_phase(2)
+		while phase <= PHASE_AT.size() and hp <= max_hp * float(PHASE_AT[phase - 1]) and not is_dead():
+			_enter_phase(phase + 1)
 
 
 func stun(_seconds: float, _say: String = "Stunned!") -> void:
@@ -165,15 +199,16 @@ func can_be_stunned() -> bool:
 
 
 func _add_break(amount: float) -> void:
-	if stage != Stage.GUARDED:
+	if stage != Stage.GUARDED and not (stage == Stage.OPEN and is_rooted):
 		return
-	break_gauge += amount
+	break_gauge += amount * (ROOTED_BREAK if is_rooted else 1.0)
 	if break_gauge >= break_max:
 		_open()
 
 
 func _open() -> void:
 	stage = Stage.OPEN
+	is_rooted = false
 	opens += 1
 	break_gauge = 0.0
 	break_max *= BREAK_GROWTH
@@ -198,8 +233,14 @@ func _on_sac_broken(_sac: RotSac) -> void:
 func _enter_phase(p: int) -> void:
 	phase = p
 	phase_changed.emit(p)
-	popup_text("It thrashes!", Color(1.0, 0.5, 0.3))
-	# The sacs grow back, for the second half of the fight.
+	popup_text("It thrashes!" if p == 2 else "It rages!", Color(1.0, 0.5, 0.3))
+	_play("heart_rise", global_position + Vector3(0, 1.0, 0), 1.0 + 0.15 * (p - 2))
+	if _glow:
+		_glow.albedo_color = Color(0.28, 0.14, 0.1).lerp(Color(0.6, 0.1, 0.1), 0.4 * (p - 1))
+	# The sacs grow back at every phase, and the siege answers: the arena's lanes burn brighter and
+	# an elite is sent down the lane farthest from you (no padding: one, each phase).
+	if siege:
+		siege.heart_phase(p)
 	for i in sacs.size():
 		if not is_instance_valid(sacs[i]) or sacs[i].is_dead():
 			var a := TAU * i / 3.0 + 0.5
@@ -211,7 +252,20 @@ func _enter_phase(p: int) -> void:
 			sacs[i] = sac
 
 
+func cleanup() -> void:
+	for t in _tells:
+		if is_instance_valid(t):
+			t.queue_free()
+	_tells.clear()
+	for p in pods:
+		if is_instance_valid(p):
+			p.remove_from_group("enemies")
+			p.queue_free()
+	pods.clear()
+
+
 func _on_died() -> void:
+	cleanup()
 	for s in sacs:
 		if is_instance_valid(s) and not s.is_dead():
 			s.hp = 0.0
@@ -241,6 +295,7 @@ func _physics_process(delta: float) -> void:
 			_timer -= delta
 			if _timer <= 0.0:
 				stage = Stage.GUARDED
+				is_rooted = false
 				_gap = 1.5
 				closed.emit()
 		Stage.GUARDED:
@@ -248,7 +303,7 @@ func _physics_process(delta: float) -> void:
 			_runner_cd -= delta
 			if _gap <= 0.0:
 				_attack()
-			if _runner_cd <= 0.0:
+			if _runner_cd <= 0.0 and int(RUNNER_COUNT[phase - 1]) > 0:
 				_runner_cd = float(RUNNER_GAP[phase - 1]) * _hard()
 				if send_runners.is_valid():
 					send_runners.call(int(RUNNER_COUNT[phase - 1]))
@@ -259,7 +314,9 @@ func _hard() -> float:
 
 
 func _moves() -> Array:
-	var m := ["burst", "lash"]
+	var m: Array = ["burst", "taproot"]
+	if phase >= 2:
+		m = ["burst", "taproot", "seed", "taproot"] if phase == 2 else ["tide", "burst", "seed", "taproot"]
 	if mode >= Enums.Mode.HARD:
 		m.append("ring")   # Hard: one more move (GDD 19)
 	return m
@@ -282,38 +339,139 @@ func _nearest_player() -> Combatant:
 func _attack() -> void:
 	var target := _nearest_player()
 	_gap = float(ATTACK_GAP[phase - 1]) * _hard()
-	if target == null:
-		return
+	_tells = _tells.filter(func(t): return is_instance_valid(t))
 	var moves := _moves()
 	var m: String = moves[_move % moves.size()]
 	_move += 1
-	var at := target.global_position
+	# Nobody near: it turns on the lanes instead (the player holding the Wardheart is not safe).
+	if target == null:
+		if siege == null:
+			return
+		if m == "burst" or m == "ring":
+			m = "taproot"
+	# A burst is thrown by a sac still standing: with none left, the heart roots instead.
+	if m == "burst" and sacs_left() == 0:
+		m = "taproot"
+	if (m == "seed" or m == "tide") and siege == null:
+		m = "burst" if sacs_left() > 0 else "taproot"
+	var at := target.global_position if target else global_position
 	match m:
 		"burst":
-			# A spore burst on where you stand; thrown by a sac still standing (two in phase 2).
-			var n := 1 if phase == 1 else 2
+			# One spore burst per sac still standing (at most one in phase 1, two in 2, three in 3).
+			var n := mini(sacs_left(), phase)
 			for i in n:
 				var c := at + (Vector3.ZERO if i == 0 else Vector3(rng.randf_range(-4, 4), 0, rng.randf_range(-4, 4)))
 				var t := AttackTelegraph.circle(get_parent(), c, BURST_RADIUS, BURST_TELL)
+				_tells.append(t)
 				t.landed.connect(func(ctr: Vector3, r: float):
 					_play("rot_burst", ctr, 1.0)
 					_blast(func(p): return AttackTelegraph.point_in_circle(p.global_position, ctr, r, p.telegraph_margin()), 1.5))
-		"lash":
-			var origin := global_position
-			var dir := at - origin
-			dir.y = 0.0
-			var t := AttackTelegraph.line(get_parent(), origin, dir, LASH_LENGTH, LASH_WIDTH, LASH_TELL)
-			t.landed.connect(func(_s: Vector3, _l: float):
-				_play("rot_lash", origin + dir.normalized() * 6.0, 1.0)
-				_blast(func(p): return AttackTelegraph.point_in_line(p.global_position, origin, dir, LASH_LENGTH,
-					LASH_WIDTH, p.telegraph_margin()), 1.8))
+		"taproot":
+			_taproot(at)
+		"seed":
+			if not _seed():
+				_taproot(at)
+		"tide":
+			_tide()
 		"ring":
 			var origin2 := global_position
 			var t := AttackTelegraph.circle(get_parent(), origin2, RING_RADIUS, RING_TELL)
+			_tells.append(t)
 			t.landed.connect(func(ctr: Vector3, r: float):
 				_play("rot_burst", ctr, 0.7)
 				_blast(func(p): return AttackTelegraph.point_in_circle(p.global_position, ctr, r, p.telegraph_margin()), 1.7))
 	_play("rot_tell", global_position + Vector3(0, 1.5, 0), 1.0)
+
+
+## Taproot: a root runs from the heart to the ward nearest `near` (or the Wardheart when none is
+## built). Where it lands the ward is choked, or the Wardheart is chipped; the root stays in the
+## ground, and the heart is rooted with it.
+func _taproot(near: Vector3) -> void:
+	var origin := global_position
+	var aim := near
+	var is_heart := false
+	if siege:
+		var w = siege.nearest_ward_pos(near)
+		if w != null:
+			aim = w
+		else:
+			aim = siege.heart
+			is_heart = true
+	var dir := aim - origin
+	dir.y = 0.0
+	if dir.length() < 1.0:
+		dir = Vector3(0, 0, 1)
+	var length := minf(dir.length() + 1.5, ROOT_MAX)
+	var t := AttackTelegraph.line(get_parent(), origin, dir, length, ROOT_WIDTH, ROOT_TELL)
+	_tells.append(t)
+	t.landed.connect(func(_s: Vector3, _l: float):
+		_play("rot_lash", origin + dir.normalized() * minf(length, 8.0), 0.8)
+		_blast(func(p): return AttackTelegraph.point_in_line(p.global_position, origin, dir, length,
+			ROOT_WIDTH, p.telegraph_margin()), ROOT_BLOW)
+		if siege:
+			if is_heart:
+				siege.strike_wardheart(ROOT_CHIP)
+			else:
+				siege.choke_wards_near(aim, 3.0, ROOT_CHOKE)
+		_root(ROOTED_TIME, "Rooted!"))
+
+
+## The opening its own move creates: still, takes more, and the break gauge fills faster.
+func _root(seconds: float, say: String) -> void:
+	if is_dead() or stage != Stage.GUARDED:
+		return
+	stage = Stage.OPEN
+	is_rooted = true
+	_timer = seconds
+	popup_text(say, Color(0.55, 0.85, 1.0))
+	_play("heart_open", global_position + Vector3(0, 1.5, 0), 1.25)
+	rooted.emit()
+
+
+## Seed Pods: a pod on up to `phase - 1` built wards' plinths. Pop it (it is a sac) before the red
+## circle fills, or the ward is choked. Returns false when there is no ward to seed.
+func _seed() -> bool:
+	if siege == null:
+		return false
+	var spots: Array = siege.ward_spots()
+	if spots.is_empty():
+		return false
+	for i in mini(phase - 1, spots.size()):
+		var j := rng.randi() % spots.size()
+		var at: Vector3 = spots[j]
+		spots.remove_at(j)
+		var pod := RotSac.new()
+		pod.setup(self, max_hp * SEED_HP_SHARE, level)
+		pod.kind = "Seed Pod"
+		get_parent().add_child(pod)
+		pod.global_position = Vector3(at.x, at.y, at.z + 1.3)
+		pods.append(pod)
+		var t := AttackTelegraph.circle(get_parent(), at, SEED_RADIUS, SEED_TELL)
+		_tells.append(t)
+		t.landed.connect(func(ctr: Vector3, r: float):
+			if is_instance_valid(pod) and not pod.is_dead():
+				pod.remove_from_group("enemies")
+				pod.queue_free()
+				_play("rot_burst", ctr, 0.9)
+				_blast(func(p): return AttackTelegraph.point_in_circle(p.global_position, ctr, r, p.telegraph_margin()), 1.2)
+				siege.choke_wards_near(ctr, r, SEED_CHOKE)
+			else:
+				popup_text("Pod popped!", Color(0.55, 0.85, 1.0)))
+	_play("rot_tell", global_position + Vector3(0, 1.5, 0), 0.8)
+	return true
+
+
+## Rot Tide: every lane pulses red; when the circle at the Wardheart fills, each lane with no working
+## ward on it hits the Wardheart. The heart is left withered.
+func _tide() -> void:
+	siege.pulse_lanes(TIDE_TELL)
+	var t := AttackTelegraph.circle(get_parent(), siege.heart, 4.0, TIDE_TELL)
+	_tells.append(t)
+	t.landed.connect(func(_c: Vector3, _r: float):
+		_play("rot_burst", siege.heart, 0.6)
+		siege.resolve_tide(TIDE_COST)
+		_root(WITHER_TIME, "Withered!"))
+	_play("heart_rise", global_position + Vector3(0, 1.0, 0), 1.3)
 
 
 func _play(name: String, at: Vector3, pitch: float) -> void:
