@@ -70,6 +70,29 @@ func test_spell_effect_lands_on_the_cast_contact_frame() -> void:
 		check(SpellCaster.release_delay(sp) > 0.0 and SpellCaster.release_delay(sp) < sp.cast_time, "%s releases inside the cast" % id)
 
 
+func test_rapier_dodge_scales_with_grade_and_others_have_none() -> void:
+	var r := SliceContent.weapon("Rapier")
+	near(r.dodge_chance(), 0.20, 0.0001, "Alpha rapier dodges 20%")
+	r.grade = Enums.Grade.GAMMA
+	near(r.dodge_chance(), 0.28, 0.0001, "+4% per grade")
+	for fam in ["Spear", "Lance", "Longblade"]:
+		near(SliceContent.weapon(fam).dodge_chance(), 0.0, 0.0001, "%s has no dodge" % fam)
+	check(SliceContent.weapon("Rapier").reach > SliceContent.weapon("Twinblades").reach * 0.0 + 3.0, "the rapier reaches past 3 m")
+
+
+func test_pierce_weapons_only_thrust() -> void:
+	for fam in ["Rapier", "Lance"]:
+		var m := MoveSets.of(fam)
+		for a in m.combo + [m.finisher]:
+			check(str(a).begins_with("rp_") or str(a).begins_with("ln_"), "%s: %s is its own move" % [fam, a])
+			var keys := CreatureModel.keys_of(a)
+			var lunge_peak := 0.0
+			for k in keys:
+				lunge_peak = maxf(lunge_peak, float(k[1].get("lunge", 0.0)))
+				check(not k[1].has("arm_yaw"), "%s: %s never swings sideways (a thrust, not a slash)" % [fam, a])
+			check(lunge_peak >= 0.3, "%s: %s drives forward (%.2f)" % [fam, a, lunge_peak])
+
+
 func test_spell_caster_mp_and_cooldown() -> void:
 	var c := SpellCaster.new()
 	c.set_max_mp(30, true)

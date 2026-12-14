@@ -1196,6 +1196,9 @@ const ARC_PEAK := 0.55
 static var _arc_meshes := {}
 
 func _show_arc(reach: float, color: Color, alpha: float) -> void:
+	if weapon != null and weapon.line_width > 0.0 and weapon.arc_degrees < 360.0:
+		_show_streak(reach, color, alpha)   # a thrust leaves a streak along its line, not an arc
+		return
 	var deg := 360.0 if weapon == null else weapon.arc_degrees
 	var arc := MeshInstance3D.new()
 	arc.mesh = arc_mesh(reach, deg)
@@ -1215,6 +1218,51 @@ func _show_arc(reach: float, color: Color, alpha: float) -> void:
 	tw.tween_property(arc, "scale", Vector3.ONE, ARC_FADE * 0.6).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 	tw.tween_property(mat, "albedo_color:a", 0.0, ARC_FADE).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 	tw.chain().tween_callback(arc.queue_free)
+
+
+## The thrust's trail: a thin streak from the body out along the blow's line, brightest near the point,
+## that shoots out to full length and fades.
+func _show_streak(reach: float, color: Color, alpha: float) -> void:
+	var st := MeshInstance3D.new()
+	st.mesh = streak_mesh(reach)
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.albedo_color = Color(color.lightened(0.35), minf(alpha + 0.3, 0.9))
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	st.material_override = mat
+	st.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(st)
+	st.position = Vector3(0, 0.95, 0)
+	st.scale = Vector3(1, 1, 0.45)
+	var tw := st.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(st, "scale:z", 1.0, ARC_FADE * 0.35).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	tw.tween_property(mat, "albedo_color:a", 0.0, ARC_FADE).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	tw.chain().tween_callback(st.queue_free)
+
+
+static var _streak_meshes := {}
+
+static func streak_mesh(reach: float) -> ArrayMesh:
+	var key := "%.2f" % reach
+	if _streak_meshes.has(key):
+		return _streak_meshes[key]
+	var rows := [[0.3, 0.03, 0.0], [reach * 0.5, 0.09, 0.35], [reach * 0.88, 0.14, 1.0], [reach, 0.0, 0.0]]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in rows.size() - 1:
+		var a: Array = rows[i]
+		var b: Array = rows[i + 1]
+		var va := [Vector3(-a[1], 0, -a[0]), Vector3(a[1], 0, -a[0])]
+		var vb := [Vector3(-b[1], 0, -b[0]), Vector3(b[1], 0, -b[0])]
+		for v in [[va[0], a[2]], [va[1], a[2]], [vb[1], b[2]], [va[0], a[2]], [vb[1], b[2]], [vb[0], b[2]]]:
+			st.set_color(Color(1, 1, 1, v[1]))
+			st.add_vertex(v[0])
+	var m := st.commit()
+	_streak_meshes[key] = m
+	return m
 
 
 ## A flat sector of `deg` degrees centred on −Z out to `reach`, as rings of vertex-coloured
@@ -1340,6 +1388,9 @@ func receive(result: Dictionary, from: Node = null) -> void:
 	if _parry_t > 0.0:
 		_parry(from as Enemy)
 		return
+	if weapon and weapon.dodge_chance() > 0.0 and result.get("damage", 0) > 0 and rng.randf() < weapon.dodge_chance():
+		_dodged()   # a passive Rapier dodge: the hit does nothing (no button, GDD 03)
+		return
 	if guarding and result.get("guardable", false):
 		result = result.duplicate()
 		if not result.get("blocked", false):
@@ -1348,6 +1399,11 @@ func receive(result: Dictionary, from: Node = null) -> void:
 		result["guarded"] = true
 		_pulse_shield(0.0)
 	super.receive(result, from)
+
+
+func _dodged() -> void:
+	popup_text("Dodged", Color(0.75, 0.9, 1.0))
+	Sfx.play("whoosh", global_position + Vector3(0, 1, 0), -7.0, 1.7, true)
 
 
 ## A parried hit does nothing to you; the attacker reels (or, out of reach or a boss, takes a

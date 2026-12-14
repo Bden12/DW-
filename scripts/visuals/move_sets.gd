@@ -33,9 +33,9 @@ const FAMILIES := {
 	"Scattergun": {"shot": "sg_shot", "windup": "gun_windup"},
 	"Spear": {"combo": ["sp_thrust", "sp_high", "sp_sweep"], "finisher": "sp_drive",
 		"windup": "sp_windup", "charge": "sp_drive"},
-	"Rapier": {"combo": ["rp_jab", "rp_lunge", "rp_jab", "rp_cut"], "finisher": "rp_fleche",
+	"Rapier": {"combo": ["rp_jab", "rp_lunge", "rp_jab", "rp_stab"], "finisher": "rp_fleche",
 		"windup": "rp_windup", "charge": "rp_fleche"},
-	"Lance": {"combo": ["ln_thrust", "ln_heave"], "finisher": "ln_charge",
+	"Lance": {"combo": ["ln_thrust", "ln_drive"], "finisher": "ln_charge",
 		"windup": "ln_windup", "charge": "ln_charge"},
 	"Warhammer": {"combo": ["wh_side", "wh_over"], "finisher": "wh_quake",
 		"windup": "wh_windup", "charge": "wh_quake"},
@@ -237,8 +237,8 @@ const KEYS := {
 		[0.35, {"arm": 0.5, "blade": 0.35, "off": -0.9, "off_yaw": 0.4, "lunge": -0.3, "twist": -0.6, "lean": -0.15, "sq": -0.15, "stance": 0.45}, "io"],
 		[1.0, {"arm": 0.55, "blade": 0.38, "off": -0.95, "off_yaw": 0.42, "lunge": -0.33, "twist": -0.66, "lean": -0.17, "sq": -0.18, "stance": 0.48}, "io"]],
 
-	# --- Rapier (Pierce): one hand, the other held up behind. Quick jabs and lunges that snap
-	# out and back, a flick cut, and a running fleche.
+	# --- Rapier (Pierce): one hand, the other held up behind. Every blow a thrust: quick jabs and lunges that
+	# snap out and back along one line, and a running fleche.
 	"rp_jab": [
 		[0.12, {"arm": -1.0, "blade": -1.0, "off": 0.6, "twist": -0.2, "sq": -0.05, "stance": 0.3}, "io"],
 		[0.28, {"arm": -1.55, "blade": -1.4, "off": 0.9, "lunge": 0.35, "lean": 0.15, "twist": 0.3, "sq": 0.06, "stance": 0.45}, "out"],
@@ -249,10 +249,10 @@ const KEYS := {
 		[0.3, {"arm": -1.55, "blade": -1.25, "off": 1.2, "lunge": 0.75, "lean": 0.3, "sq": -0.1, "twist": 0.35, "stance": 0.7}, "out"],
 		[0.58, {"arm": -1.5, "blade": -1.24, "off": 1.15, "lunge": 0.72, "lean": 0.26, "sq": -0.06, "twist": 0.3, "stance": 0.7}, "out"],
 		[1.0, {}, "io"]],
-	"rp_cut": [
-		[0.12, {"arm": -1.3, "blade": -1.0, "arm_yaw": -1.1, "off": 0.6, "twist": -0.3, "sq": -0.05, "stance": 0.3}, "io"],
-		[0.28, {"arm": -1.2, "blade": -1.0, "arm_yaw": 0.9, "off": 0.8, "twist": 0.35, "lunge": 0.25, "lean": 0.12, "stance": 0.4}, "out"],
-		[0.55, {"arm": -1.1, "blade": -0.95, "arm_yaw": 1.2, "off": 0.75, "twist": 0.4, "lunge": 0.25, "lean": 0.1, "stance": 0.4}, "out"],
+	"rp_stab": [   # a third quick jab, the point angled up at the throat: pull-back, one straight snap, recover
+		[0.12, {"arm": -0.8, "blade": -0.9, "off": 0.7, "twist": -0.3, "lean": -0.05, "sq": -0.07, "stance": 0.3}, "io"],
+		[0.28, {"arm": -1.7, "blade": -1.5, "off": 1.0, "lunge": 0.45, "lean": 0.2, "twist": 0.3, "sq": 0.05, "stance": 0.5}, "out"],
+		[0.55, {"arm": -1.65, "blade": -1.48, "off": 0.95, "lunge": 0.42, "lean": 0.16, "twist": 0.26, "stance": 0.5}, "out"],
 		[1.0, {}, "io"]],
 	"rp_fleche": [
 		[0.2, {"arm": -1.0, "blade": -0.8, "off": 0.7, "lunge": -0.15, "lean": 0.2, "sq": -0.2, "rise": -0.04, "stance": 0.4}, "io"],
@@ -263,17 +263,17 @@ const KEYS := {
 		[0.35, {"arm": -1.2, "blade": -1.1, "off": 1.0, "lunge": -0.15, "twist": -0.35, "lean": 0.1, "sq": -0.18, "stance": 0.55, "head": 0.05}, "io"],
 		[1.0, {"arm": -1.25, "blade": -1.13, "off": 1.05, "lunge": -0.17, "twist": -0.38, "lean": 0.12, "sq": -0.2, "stance": 0.58, "head": 0.06}, "io"]],
 
-	# --- Lance (Pierce): couched under the arm. Slow, deep-loaded thrusts, a heave that lifts
-	# the point, and a charge that carries the whole body through.
+	# --- Lance (Pierce): couched under the arm. Slow, deep-loaded thrusts, the second one driven with the whole body,
+	# and a charge that carries the whole body through.
 	"ln_thrust": [
 		[0.32, {"arm": -0.8, "blade": -0.9, "off": -1.2, "off_yaw": 0.5, "lunge": -0.28, "twist": -0.45, "lean": -0.1, "sq": -0.16, "stance": 0.45}, "io"],
 		[0.44, {"arm": -1.45, "blade": -1.03, "off": -1.35, "off_yaw": 0.5, "lunge": 0.8, "twist": 0.3, "lean": 0.42, "sq": 0.12, "stance": 0.62}, "out"],
 		[0.8, {"arm": -1.4, "blade": -1.04, "off": -1.3, "off_yaw": 0.5, "lunge": 0.82, "twist": 0.25, "lean": 0.36, "sq": -0.04, "stance": 0.62}, "out"],
 		[1.0, {}, "io"]],
-	"ln_heave": [
-		[0.3, {"arm": -0.6, "blade": -0.4, "off": -0.8, "off_yaw": 0.5, "lunge": -0.1, "rise": -0.08, "lean": 0.3, "sq": -0.2, "stance": 0.45}, "io"],
-		[0.42, {"arm": -2.2, "blade": -2.0, "off": -2.0, "off_yaw": 0.4, "lunge": 0.5, "rise": 0.08, "lean": -0.12, "sq": 0.16, "stance": 0.5, "head": -0.2}, "out"],
-		[0.78, {"arm": -2.3, "blade": -2.1, "off": -2.1, "off_yaw": 0.4, "lunge": 0.52, "rise": 0.04, "lean": -0.1, "stance": 0.5, "head": -0.15}, "out"],
+	"ln_drive": [   # the heavy second thrust: couched deeper, then the whole body drives the point in
+		[0.3, {"arm": -0.7, "blade": -0.8, "off": -1.1, "off_yaw": 0.5, "lunge": -0.38, "twist": -0.55, "lean": -0.18, "sq": -0.22, "stance": 0.5}, "io"],
+		[0.42, {"arm": -1.5, "blade": -1.05, "off": -1.4, "off_yaw": 0.5, "lunge": 1.0, "twist": 0.35, "lean": 0.5, "sq": 0.14, "stance": 0.7}, "out"],
+		[0.78, {"arm": -1.45, "blade": -1.06, "off": -1.35, "off_yaw": 0.5, "lunge": 1.02, "twist": 0.3, "lean": 0.44, "sq": -0.05, "stance": 0.7}, "out"],
 		[1.0, {}, "io"]],
 	"ln_charge": [
 		[0.3, {"arm": -1.2, "blade": -0.85, "off": -1.2, "off_yaw": 0.5, "lunge": -0.35, "lean": 0.35, "sq": -0.24, "rise": -0.06, "stance": 0.55}, "io"],
@@ -478,8 +478,8 @@ const CONTACT := {"lb_thrust": 0.3, "lb_rise": 0.38,
 	"ta_reach": 0.38, "ta_reach2": 0.38, "ta_low": 0.38, "ta_lunge": 0.42,
 	"hc_shot": 0.1, "rf_shot": 0.12, "sg_shot": 0.1,
 	"sp_thrust": 0.32, "sp_high": 0.32, "sp_sweep": 0.36, "sp_drive": 0.44,
-	"rp_jab": 0.28, "rp_lunge": 0.3, "rp_cut": 0.28, "rp_fleche": 0.36,
-	"ln_thrust": 0.44, "ln_heave": 0.42, "ln_charge": 0.46,
+	"rp_jab": 0.28, "rp_lunge": 0.3, "rp_stab": 0.28, "rp_fleche": 0.36,
+	"ln_thrust": 0.44, "ln_drive": 0.42, "ln_charge": 0.46,
 	"wh_side": 0.46, "wh_over": 0.46, "wh_quake": 0.5,
 	"mc_down": 0.4, "mc_back": 0.4, "mc_up": 0.38, "mc_crash": 0.44,
 	"fl_whirl": 0.42, "fl_back": 0.42, "fl_over": 0.44, "fl_orbit": 0.46,
@@ -499,8 +499,8 @@ const TIME := {"attack": [0.28, 0.42], "attack2": [0.28, 0.42], "charge": [0.34,
 	"ta_reach": [0.36, 0.48], "ta_reach2": [0.36, 0.48], "ta_low": [0.36, 0.48], "ta_lunge": [0.45, 0.6],
 	"hc_shot": [0.22, 0.32], "rf_shot": [0.35, 0.55], "sg_shot": [0.3, 0.45],
 	"sp_thrust": [0.32, 0.45], "sp_high": [0.32, 0.45], "sp_sweep": [0.34, 0.46], "sp_drive": [0.5, 0.65],
-	"rp_jab": [0.2, 0.28], "rp_lunge": [0.22, 0.3], "rp_cut": [0.2, 0.28], "rp_fleche": [0.34, 0.44],
-	"ln_thrust": [0.6, 0.8], "ln_heave": [0.6, 0.8], "ln_charge": [0.7, 0.85],
+	"rp_jab": [0.2, 0.28], "rp_lunge": [0.22, 0.3], "rp_stab": [0.2, 0.28], "rp_fleche": [0.34, 0.44],
+	"ln_thrust": [0.6, 0.8], "ln_drive": [0.6, 0.8], "ln_charge": [0.7, 0.85],
 	"wh_side": [0.65, 0.85], "wh_over": [0.65, 0.85], "wh_quake": [0.75, 0.9],
 	"mc_down": [0.45, 0.58], "mc_back": [0.45, 0.58], "mc_up": [0.45, 0.58], "mc_crash": [0.6, 0.75],
 	"fl_whirl": [0.5, 0.65], "fl_back": [0.5, 0.65], "fl_over": [0.5, 0.65], "fl_orbit": [0.7, 0.85],

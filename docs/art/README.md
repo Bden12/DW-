@@ -307,8 +307,8 @@ blow or the enemy's red telegraphs. Crush impact rings use the same mesh as a fu
 | Rifle | shouldered, both hands: aim, a push back through the shoulder | — | aim held |
 | Scattergun | both hands at the waist: a big kick and a step back | — | aim held |
 | Spear | two hands, level: a low thrust, a high thrust angled down, a sweep with the haft | a twirl all the way round that drives the point home | drawn back, point forward → the twirl and drive |
-| Rapier | one hand, the other up behind: jab, lunge, jab, a flick cut | a running fleche, off the ground | en garde, crouched → the fleche |
-| Lance | couched under the arm: a deep-loaded thrust, a heave that lifts the point | a charge that carries the whole body through | crouched behind the couched lance → the charge |
+| Rapier | one hand, the other up behind: jab, lunge, jab, jab (every blow a thrust; passive dodge, 20% +4% a grade) | a running fleche, off the ground | en garde, crouched → the fleche |
+| Lance | couched under the arm: a deep-loaded thrust, then a heavier body-driven thrust (a thrust leaves a streak along its line, not an arc) | a charge that carries the whole body through | crouched behind the couched lance → the charge |
 | Warhammer | two hands: a low, dragging side swing; an overhead that buries the head | a spinning leap that comes down head first | hammer over the back, deep crouch → the leap |
 | Mace | one hand: a diagonal chop, a backhand, an upswing | an overhead crash with the free arm thrown out | mace high, free arm forward → the crash |
 | Flail | wide flat swings right then left, leaning away from the ball; an overhead | two full turns with the arm out | ball raised behind the head → the turns |

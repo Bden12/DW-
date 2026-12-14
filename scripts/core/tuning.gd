@@ -45,6 +45,13 @@ const HITSTOP_SCALE := 0.6
 const JUMP_SPEED := 8.0
 const JUMP_AIR_MULT := 1.3
 const JUMP_COYOTE := 0.1             # seconds after leaving a ledge in which a jump still works
+## Rapier passive dodge (no button; GDD 03): a hit has this chance to miss you outright at grade 1
+## (Alpha), plus the per-grade step for each grade above. Set on WeaponDef.dodge_base.
+const RAPIER_DODGE_BASE := 0.20
+const RAPIER_DODGE_PER_GRADE := 0.04
+## Rapier reach: a little longer than the rest of the quick weapons (hit line and swing streak).
+const RAPIER_REACH := 3.1
+
 ## --- Player feel (step 66) ---------------------------------------------------------------------
 ## Walking: m/s^2 toward the wanted velocity. Accel when speeding up, decel when letting go, and
 ## TURN_ACCEL when the stick points more than TURN_ANGLE_DEG away from where you are moving.

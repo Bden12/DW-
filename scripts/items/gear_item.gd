@@ -181,6 +181,8 @@ func describe() -> String:
 		var feel := "Crit %d%% ×%.1f" % [roundi(weapon.crit_chance * 100), weapon.crit_mult]
 		if weapon.stun_chance > 0.0:
 			feel += " · Stun %d%% (%.1f s)" % [roundi(weapon.stun_chance * 100), weapon.stun_time]
+		if weapon.dodge_chance() > 0.0:
+			feel += " · Dodge %d%%" % roundi(weapon.dodge_chance() * 100)
 		lines.append(feel)
 	else:
 		lines.append("%s · needs Lv %d" % [armor.slot_name(), armor.level_required()])
