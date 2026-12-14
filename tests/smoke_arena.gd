@@ -534,10 +534,6 @@ func _field_phase(player: PlayerController) -> void:
 			var sg: GateSiege = f.siege
 			if not sg.is_won():
 				siege_seen = true
-				if frames % 3000 == 0:
-					print("siege trace: frame %d state %s wave %d engaged %s player %s heart %s target %s" % [frames,
-						sg.state, sg.wave, _siege_engaged, player.global_position,
-						(sg.rot_heart.hp if is_instance_valid(sg.rot_heart) else -1.0), _fight_target])
 				siege_waves = maxi(siege_waves, sg.wave)
 				siege_leaks = maxi(siege_leaks, sg.leaks)
 				if sg.state == GateSiege.State.DORMANT or sg.state == GateSiege.State.LOST:
