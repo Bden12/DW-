@@ -491,6 +491,11 @@ func build_field() -> void:
 	field.siege.state_changed.connect(func(s):
 		if s == GateSiege.State.BREATHER and field.siege.wave == 0:
 			hud.message("The Rotbloom wakes. Rot-touched creatures will march down the red lanes to the Wardheart. Keep it alive through every wave.", 9.0))
+	field.siege.heart_risen.connect(func(_h):
+		_stinger(&"boss_phase")
+		hud.banner("THE ROTBLOOM HEART")
+		get_tree().create_timer(3.0, false).timeout.connect(func(): hud.banner(""))
+		hud.message("The Rotbloom's heart rises at the largest maw. Break its spore sacs to open it, then strike. Runners keep coming.", 9.0))
 	field.siege.heart_leaked.connect(func(n):
 		hud.message("A walker reached the Wardheart! -%d%%" % roundi(n), 3.0))
 	field.waystone_attuned.connect(func(_s, _p):

@@ -65,6 +65,8 @@ var _siege_box: VBoxContainer
 var _siege_title: Label
 var _siege_bar: Bar
 var _siege_next: Label
+var _heart_bar: Bar
+var _heart_break: Bar
 var _controls: PanelContainer
 var _help: HBoxContainer
 
@@ -350,7 +352,7 @@ func _build_boss() -> void:
 func _build_siege() -> void:
 	_siege_box = VBoxContainer.new()
 	_siege_box.position = Vector2(540, 18)
-	_siege_box.size = Vector2(640, 70)
+	_siege_box.size = Vector2(640, 96)
 	_siege_box.add_theme_constant_override("separation", 4)
 	_siege_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_siege_box)
@@ -361,6 +363,17 @@ func _build_siege() -> void:
 	_siege_bar.fill = Color(0.3, 0.65, 1.0)
 	_siege_bar.custom_minimum_size = Vector2(640, 14)
 	_siege_box.add_child(_siege_bar)
+	# The Rotbloom heart's HP (red: an enemy) with its break gauge (gold) under it, while it stands.
+	_heart_bar = Bar.new()
+	_heart_bar.fill = Color(0.86, 0.22, 0.2)
+	_heart_bar.custom_minimum_size = Vector2(640, 14)
+	_heart_bar.visible = false
+	_siege_box.add_child(_heart_bar)
+	_heart_break = Bar.new()
+	_heart_break.fill = Color(0.95, 0.75, 0.25)
+	_heart_break.custom_minimum_size = Vector2(640, 6)
+	_heart_break.visible = false
+	_siege_box.add_child(_heart_break)
 	_siege_next = UiStyle.label(_siege_box, "", 13, UiStyle.AQUA, UiStyle.font(0.35, 4), 4)
 	_siege_next.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_siege_box.visible = false
@@ -375,6 +388,12 @@ func _update_siege() -> void:
 	_siege_title.text = "%s   ·   WARDHEART %d%%   ·   SAP %d" % [
 		siege.status_text(), roundi(siege.heart_fraction() * 100.0), siege.sap]
 	_siege_next.text = siege.next_wave_text()
+	var h := siege.rot_heart if is_instance_valid(siege.rot_heart) else null
+	_heart_bar.visible = h != null
+	_heart_break.visible = h != null
+	if h:
+		_heart_bar.set_value(h.hp, h.max_hp)
+		_heart_break.set_value(h.break_gauge, h.break_max)
 
 
 func _build_controls() -> void:

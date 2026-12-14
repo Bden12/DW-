@@ -1,0 +1,37 @@
+class_name RotSac
+extends Combatant
+## One of the Rotbloom heart's spore sacs (GDD 19, step 10): the part that breaks. A swollen pod on
+## the heart's flank that takes hits like an enemy; breaking it fills the heart's break gauge.
+
+signal broken(sac: RotSac)
+
+var kind := "Spore Sac"
+var heart: Combatant
+
+
+func setup(p_heart: Combatant, p_hp: float, p_level: int) -> void:
+	heart = p_heart
+	team = 1
+	level = p_level
+	add_to_group("enemies")
+	var s := StatBlock.new()
+	s.hp = maxf(p_hp, 1.0)
+	s.defense = p_heart.stats.defense * 0.5
+	s.spirit = p_heart.stats.spirit * 0.5
+	set_stats(s)
+	hit_size = 0.9
+	build_body(Color(0.35, 0.5, 0.16), 0.8, 1.6)
+	var sm := SphereMesh.new()
+	sm.radius = 0.85
+	sm.height = 1.7
+	body_mesh.mesh = sm
+	body_mesh.position.y = 1.0
+	body_mesh.material_override = EnvMaterials.flat(Color(0.35, 0.5, 0.16), Color(0.5, 0.8, 0.2), 0.6, 0.5).duplicate()
+
+
+func _on_died() -> void:
+	remove_from_group("enemies")
+	broken.emit(self)
+	if is_inside_tree():
+		ImpactFx.burst(get_parent(), global_position + Vector3(0, 1.0, 0), Vector3.UP, Color(0.6, 0.9, 0.25), 12)
+	queue_free()

@@ -17,6 +17,7 @@ signal heart_leaked(amount: float)
 signal won
 signal lost
 signal enemy_spawned(e: Enemy)
+signal heart_risen(h: RotHeart)
 signal ward_built(i: int, w: Ward)
 signal ward_upgraded(i: int, w: Ward)
 signal ward_sold(i: int)
@@ -24,7 +25,7 @@ signal ward_sold(i: int)
 ## The save flag (progress.quests_done) for Saltmere's siege: set on a win, and on every save that
 ## predates the siege (SaveService.from_dict).
 const FLAG := &"siege_saltmere"
-enum State { DORMANT, BREATHER, WAVE, WON, LOST }
+enum State { DORMANT, BREATHER, WAVE, HEART, WON, LOST }
 
 const FIRST_BREATHER := 20.0
 const BREATHER := 12.0
@@ -73,6 +74,8 @@ var wards := {}
 var menu_open := Callable()
 var menu_close := Callable()
 var state: State = State.DORMANT
+## The Rotbloom's heart, the last stage (step 10); null before it rises.
+var rot_heart: RotHeart
 var wave := 0
 var heart_hp := HEART_MAX
 var sap := 0
@@ -81,6 +84,7 @@ var leaks := 0
 ## Seconds left in the breather (or until the wave comes out).
 var timer := 0.0
 var _launched_t := 0.0
+var _runner_lane := 0
 var _pods: Array[SapPod] = []
 var _lane_pods: Array[SapPod] = []
 var _lane_mats: Array[StandardMaterial3D] = []
@@ -140,7 +144,7 @@ func is_won() -> bool:
 
 
 func active() -> bool:
-	return state == State.BREATHER or state == State.WAVE
+	return state == State.BREATHER or state == State.WAVE or state == State.HEART
 
 
 ## The waystone's `before_attune`: true only once the siege is won. Touching it wakes the Rotbloom
@@ -163,6 +167,7 @@ func prompt_text() -> String:
 
 func start() -> void:
 	_clear_walkers()
+	_clear_heart()
 	clear_wards()
 	heart_hp = HEART_MAX
 	sap = START_SAP
@@ -213,6 +218,8 @@ func _process(delta: float) -> void:
 			walkers = walkers.filter(func(e): return is_instance_valid(e) and not e.is_dead())
 			if _launched_t > 1.0 and walkers.is_empty() and not _emerging():
 				_wave_done()
+		State.HEART:
+			walkers = walkers.filter(func(e): return is_instance_valid(e) and not e.is_dead())
 
 
 func _emerging() -> bool:
@@ -224,11 +231,62 @@ func _emerging() -> bool:
 
 func _wave_done() -> void:
 	if wave >= total_waves():
-		_win()
+		_start_heart()
 		return
 	timer = BREATHER
 	_set_state(State.BREATHER)
 	_grow_lane_pods()
+
+
+## The last stage (GDD 19, step 10): the heart rises at the largest maw (the one with the longest
+## lane) and keeps sending runners down the lanes until it dies.
+func heart_maw() -> int:
+	var best := 0
+	for i in lanes.size():
+		if lanes[i].length > lanes[best].length:
+			best = i
+	return best
+
+
+func _start_heart() -> void:
+	_set_state(State.HEART)
+	_runner_lane = 0
+	var i := heart_maw()
+	var h := RotHeart.new()
+	var lv := Difficulty.enemy_level(zone_min, zone_max, 1, mode)
+	h.setup(maws[i] + Vector3(0, 0, 0), lv, mode, rng.randi() | 1)
+	h.send_runners = _send_runners
+	h.died.connect(_on_heart_died)
+	add_child(h)
+	rot_heart = h
+	heart_risen.emit(h)
+
+
+## A pack of runners from the next lane (the heart's order).
+func _send_runners(count: int) -> void:
+	if state != State.HEART or lanes.is_empty():
+		return
+	var lane_i := _runner_lane % lanes.size()
+	_runner_lane += 1
+	var lv := Difficulty.enemy_level(zone_min, zone_max, 1, mode)
+	var maker := _maker("Gristlehop", lanes[lane_i], lv)
+	SpawnStyle.start(self, "swarm", maws[lane_i], maker, count, &"siege")
+
+
+func _on_heart_died(_who: Combatant) -> void:
+	if state == State.HEART:
+		_win()
+
+
+func _clear_heart() -> void:
+	if is_instance_valid(rot_heart):
+		for s in rot_heart.sacs:
+			if is_instance_valid(s):
+				s.remove_from_group("enemies")
+				s.queue_free()
+		rot_heart.remove_from_group("enemies")
+		rot_heart.queue_free()
+	rot_heart = null
 
 
 func _launch(n: int) -> void:
@@ -282,7 +340,7 @@ func add_sap(n: int) -> void:
 
 ## A walker reached the Wardheart: it hits it and is gone.
 func _on_leak(e: Enemy) -> void:
-	if state != State.WAVE:
+	if state != State.WAVE and state != State.HEART:
 		return
 	var amount: float = LEAK.get(Encounter.role(e.kind), 6.0)
 	heart_hp = maxf(heart_hp - amount, 0.0)
@@ -295,6 +353,7 @@ func _on_leak(e: Enemy) -> void:
 
 func _lose() -> void:
 	_clear_walkers()
+	_clear_heart()
 	clear_wards()
 	if is_inside_tree():
 		for s in get_tree().get_nodes_in_group("emerging"):
@@ -306,6 +365,12 @@ func _lose() -> void:
 
 
 func _win() -> void:
+	_clear_walkers()
+	if is_inside_tree():
+		for s in get_tree().get_nodes_in_group("emerging"):
+			if s.room == &"siege":
+				s.remove_from_group("emerging")
+				s.queue_free()
 	_set_state(State.WON)
 	for p in _pods + _lane_pods:
 		if is_instance_valid(p):
@@ -313,6 +378,9 @@ func _win() -> void:
 	_pods.clear()
 	_lane_pods.clear()
 	for m in _maw_nodes:
+		if not is_inside_tree():
+			m.hide()
+			continue
 		var tw := create_tween()
 		tw.tween_property(m, "scale", Vector3(1, 0.02, 1), 3.0)
 		tw.tween_callback(m.hide)
@@ -596,12 +664,15 @@ func _animate_lanes() -> void:
 		# Every route of the coming wave shows before anything moves (the last PULSE seconds
 		# pulse fast).
 		up = 1.0 if timer <= PULSE else 0.55
-	elif state == State.WAVE:
+	elif state == State.WAVE or state == State.HEART:
 		up = 0.45
 	var shown := up * (0.7 + 0.3 * sin(_t * (9.0 if state == State.BREATHER and timer <= PULSE else 3.0)))
 	for i in _lane_mats.size():
-		var use := state == State.WAVE or state == State.BREATHER
-		var in_next := false
+		var use := state == State.WAVE or state == State.BREATHER or state == State.HEART
+		var in_next := state == State.HEART
+		if state == State.HEART:
+			_lane_mats[i].emission_energy_multiplier = shown * 2.2
+			continue
 		for e in wave_entries(wave + 1 if state == State.BREATHER else wave):
 			if e.lane == i:
 				in_next = true
@@ -637,11 +708,20 @@ func status_text() -> String:
 			return "WAVE %d / %d  ·  STARTS IN %d S" % [wave + 1, total_waves(), ceili(maxf(timer, 0.0))]
 		State.WAVE:
 			return "WAVE %d / %d" % [wave, total_waves()]
+		State.HEART:
+			return "THE ROTBLOOM HEART"
 	return ""
 
 
 ## What the next wave brings, by lane: "LANE 1: 4 Gristlehop  ·  LANE 2: ...".
 func next_wave_text() -> String:
+	if state == State.HEART:
+		if not is_instance_valid(rot_heart):
+			return ""
+		if rot_heart.is_open():
+			return "IT IS OPEN  ·  STRIKE NOW"
+		return "BREAK THE %d SPORE SAC%s  ·  FILL ITS BREAK GAUGE" % [rot_heart.sacs_left(),
+			"" if rot_heart.sacs_left() == 1 else "S"]
 	var n := wave + 1 if state == State.BREATHER else wave + 1
 	if n > total_waves():
 		return ""

@@ -1,0 +1,200 @@
+extends TestCase
+## Step 10: the Gate Siege's last stage (GDD 19): the Rotbloom heart rises after the last wave, opens
+## when its break gauge fills or its sacs are gone, and the siege is won only when it dies.
+
+
+func _field(mode: Enums.Mode = Enums.Mode.NORMAL) -> SaltmereFlats:
+	var f := SaltmereFlats.new()
+	f.mode = mode
+	f.rng.seed = 7
+	f.build()
+	return f
+
+
+func _free(f: FieldArea) -> void:
+	for e in f.pack_enemies:
+		e.free()
+	f.free()
+
+
+func _root() -> Node3D:
+	var r := Node3D.new()
+	Engine.get_main_loop().root.add_child(r)
+	return r
+
+
+func _heart(root: Node3D, mode: Enums.Mode = Enums.Mode.NORMAL) -> RotHeart:
+	var h := RotHeart.new()
+	h.setup(Vector3.ZERO, 3, mode, 5)
+	root.add_child(h)
+	return h
+
+
+func _wake(h: RotHeart) -> void:
+	h._timer = 0.0
+	h._physics_process(0.1)
+
+
+func _hit(h: Combatant, dmg: float) -> void:
+	h.receive({"damage": dmg, "crit": false, "blocked": false}, null)
+
+
+func test_the_heart_rises_after_the_last_wave_and_only_its_death_wins() -> void:
+	var f := _field()
+	var s := f.siege
+	s.start()
+	s.wave = s.total_waves()
+	s.state = GateSiege.State.WAVE
+	var rose := []
+	s.heart_risen.connect(func(h): rose.append(h))
+	var won := []
+	s.won.connect(func(): won.append(1))
+	s._wave_done()
+	eq(s.state, GateSiege.State.HEART, "the last wave leads to the heart, not to a win")
+	eq(rose.size(), 1, "it rose")
+	check(s.rot_heart != null, "the siege holds it")
+	eq(won.size(), 0, "not won yet")
+	check(s.active(), "the siege is still on")
+	eq(s.rot_heart.position, s.maws[s.heart_maw()], "at the largest maw")
+	for i in s.lanes.size():
+		check(s.lanes[s.heart_maw()].length >= s.lanes[i].length, "no lane is longer than the heart's")
+	check(s.next_wave_text().find("SPORE SAC") >= 0, "the HUD says what to do")
+	s._on_heart_died(null)
+	eq(s.state, GateSiege.State.WON, "its death wins the siege")
+	eq(won.size(), 1, "won signalled")
+	_free(f)
+
+
+func test_a_lost_siege_takes_the_heart_away() -> void:
+	var f := _field()
+	var s := f.siege
+	s.start()
+	s.state = GateSiege.State.WAVE
+	s.wave = s.total_waves()
+	s._wave_done()
+	check(is_instance_valid(s.rot_heart), "it rose")
+	s.heart_hp = 1.0
+	s._on_leak(SliceContent.make_enemy("Gristlehop"))   # a leak during the heart stage still hurts
+	eq(s.state, GateSiege.State.LOST, "the Wardheart shattered")
+	check(s.rot_heart == null, "the heart is gone with the siege")
+	s.start()
+	check(s.rot_heart == null, "a fresh start has none")
+	_free(f)
+
+
+func test_the_heart_rises_then_is_guarded() -> void:
+	var root := _root()
+	var h := _heart(root)
+	eq(h.stage, RotHeart.Stage.RISING, "rising")
+	_hit(h, 50.0)
+	eq(h.hp, h.max_hp, "it can't be hurt while it rises")
+	_wake(h)
+	eq(h.stage, RotHeart.Stage.GUARDED, "guarded")
+	eq(h.sacs.size(), 3, "three spore sacs")
+	eq(h.sacs_left(), 3, "all standing")
+	check(h.max_hp > 500.0, "a mini-boss's health (%.0f)" % h.max_hp)
+	root.free()
+
+
+func test_the_break_gauge_opens_it_and_open_takes_more() -> void:
+	var root := _root()
+	var h := _heart(root)
+	_wake(h)
+	var before := h.hp
+	_hit(h, 10.0)
+	near(before - h.hp, 10.0, 0.6, "guarded: a plain hit")
+	h._add_break(h.break_max)
+	eq(h.stage, RotHeart.Stage.OPEN, "a full gauge opens it")
+	eq(h.opens, 1, "counted")
+	check(h.break_gauge == 0.0, "the gauge resets")
+	var open_max := h.break_max
+	var b2 := h.hp
+	_hit(h, 10.0)
+	near(b2 - h.hp, 15.0, 0.6, "open: 1.5x")
+	h._timer = 0.0
+	h._physics_process(0.1)
+	eq(h.stage, RotHeart.Stage.GUARDED, "it closes again")
+	check(open_max > h.max_hp * RotHeart.BREAK_SHARE, "the next opening is harder (%.0f)" % open_max)
+	root.free()
+
+
+func test_breaking_sacs_fills_the_gauge_and_the_last_one_opens_it() -> void:
+	var root := _root()
+	var h := _heart(root)
+	_wake(h)
+	var gone := []
+	h.sac_broken.connect(func(n): gone.append(n))
+	_hit(h.sacs[0], h.sacs[0].max_hp * 2.0)
+	eq(gone, [2], "one sac down, two left")
+	near(h.break_gauge, h.break_max * RotHeart.SAC_BREAK_FILL, 0.5, "a sac fills a third of the gauge")
+	eq(h.stage, RotHeart.Stage.GUARDED, "still guarded")
+	_hit(h.sacs[1], h.sacs[1].max_hp * 2.0)
+	_hit(h.sacs[2], h.sacs[2].max_hp * 2.0)
+	eq(h.sacs_left(), 0, "all gone")
+	eq(h.stage, RotHeart.Stage.OPEN, "laid bare at once")
+	root.free()
+
+
+func test_second_phase_regrows_the_sacs() -> void:
+	var root := _root()
+	var h := _heart(root)
+	_wake(h)
+	for s in h.sacs.duplicate():
+		_hit(s, s.max_hp * 2.0)
+	h._timer = 0.0
+	h._physics_process(0.1)   # closes
+	var phases := []
+	h.phase_changed.connect(func(p): phases.append(p))
+	_hit(h, h.hp - h.max_hp * 0.45)
+	eq(phases, [2], "below half it enters phase 2")
+	eq(h.phase, 2, "phase 2")
+	eq(h.sacs_left(), 3, "the sacs grew back")
+	root.free()
+
+
+func test_runners_come_on_a_timer_but_not_while_it_is_open() -> void:
+	var root := _root()
+	var h := _heart(root)
+	var sent := []
+	h.send_runners = func(n): sent.append(n)
+	_wake(h)
+	h._runner_cd = 0.0
+	h._physics_process(0.1)
+	eq(sent.size(), 1, "a pack goes out")
+	check(sent[0] >= 3, "of 3+ (%d)" % sent[0])
+	h._add_break(h.break_max)
+	h._runner_cd = 0.0
+	h._physics_process(0.1)
+	eq(sent.size(), 1, "none while it is open")
+	root.free()
+
+
+func test_hard_gives_it_one_more_move_and_a_faster_pace() -> void:
+	var root := _root()
+	var n := _heart(root)
+	var hd := _heart(root, Enums.Mode.HARD)
+	eq(n._moves().size(), 2, "two moves on Normal")
+	eq(hd._moves().size(), 3, "three on Hard")
+	check(hd._hard() < n._hard(), "and it comes quicker")
+	check(hd.max_hp > n.max_hp, "with more health")
+	root.free()
+
+
+func test_its_blows_have_a_telegraph_and_hurt_only_what_stands_in_them() -> void:
+	var root := _root()
+	var h := _heart(root)
+	_wake(h)
+	var pc := PlayerController.new()
+	pc.setup(PlayerProgress.new(), SliceContent.form(&"cindrel"))
+	root.add_child(pc)
+	pc.global_position = Vector3(9, 0, 0)
+	var before := pc.hp
+	h._blast(func(p): return AttackTelegraph.point_in_circle(p.global_position, Vector3(30, 0, 30), 3.0), 1.5)
+	eq(pc.hp, before, "a blast elsewhere misses")
+	h._blast(func(p): return AttackTelegraph.point_in_circle(p.global_position, Vector3(9, 0, 0), 3.0), 1.5)
+	check(pc.hp < before, "a blast where you stand hurts")
+	var t0 := root.get_child_count()
+	h._gap = 0.0
+	h._attack()
+	check(root.get_child_count() > t0, "an attack puts a ground tell down first")
+	root.free()
