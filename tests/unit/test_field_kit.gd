@@ -48,3 +48,20 @@ func test_boulders_faces_and_gate_are_solid() -> void:
 	check(solids >= wanted, "every boulder and cliff face has a collider (%d bodies, %d pieces)" % [solids, wanted])
 	check(in_doorway == 0, "nothing solid stands in the doorway you walk through (%d)" % in_doorway)
 	f.free()
+
+
+func test_vegetation_pieces_are_built_and_trunk_matches_collider() -> void:
+	for id in FieldKit.TREES:
+		var bark := FieldKit.part(id, "bark")
+		var leaf := FieldKit.part(id, "leaf")
+		check(bark != null and leaf != null, "%s has bark and leaf surfaces" % id)
+		if bark == null:
+			continue
+		# FieldArea._tree's collider is 0.28 m radius at scale 1: the trunk's foot must fit it.
+		var widest := 0.0
+		for v in bark.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array:
+			if v.y < 0.4:
+				widest = maxf(widest, Vector2(v.x, v.z).length())
+		check(widest > 0.2 and widest <= 0.31, "%s trunk foot %.2f m matches the 0.28 m collider" % [id, widest])
+	for id in FieldKit.TUFTS:
+		check(FieldKit.part(id, "grass") != null, "%s has blades" % id)

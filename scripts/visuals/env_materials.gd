@@ -68,6 +68,19 @@ static func foliage(tint: Color = Color.WHITE, sway: float = 0.12, up_normal: fl
 	return shader_material(FOLIAGE, {"tint": tint, "sway": sway, "up_normal": up_normal})
 
 
+## Tree bark: a plain lit colour shaded by the mesh's vertex colour (darker at the foot).
+static func bark(color: Color) -> StandardMaterial3D:
+	var key := "bark%s" % color
+	if _cache.has(key):
+		return _cache[key]
+	var m := StandardMaterial3D.new()
+	m.albedo_color = color
+	m.vertex_color_use_as_albedo = true
+	m.roughness = 0.95
+	_cache[key] = m
+	return m
+
+
 ## The Frontier Camp: alloy plating in square panels, with a few glowing aether conduits.
 static func tech_panel(alloy: Color, dark: Color, glow: Color, panel_size: float = 2.0,
 		glow_share: float = 0.12, glow_energy: float = 2.4, dark_share: float = 0.3) -> ShaderMaterial:

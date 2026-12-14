@@ -169,6 +169,44 @@ def _arch(p, cx, base_y, half_w, rise_h, depth, z, slot="stone", seg=9, thick=0.
         p.box((cxp, cyp, z), (thick, chord, depth), slot, 0.05, rot=(0, 0, math.degrees(am) - 90 + 90))
 
 
+def _ogive_pts(cx, base_y, hw, rise, n=10):
+    """Points up the right side of a pointed (ogive) arch: vertical at the springing, meeting the
+    other side at the apex. x = hw * (1 - t^1.6): the same curve as the void shader's mask."""
+    return [(cx + hw * (1.0 - (i / n) ** 1.6), base_y + rise * i / n) for i in range(n + 1)]
+
+
+def _ogive(p, cx, base_y, hw, rise, depth, z, slot="stone", n=10, thick=0.9):
+    """A pointed arch ring of voussoirs along the ogive curve, both sides, springing at base_y."""
+    pts = _ogive_pts(cx, base_y, hw, rise, n)
+    for side in (-1, 1):
+        for i in range(n):
+            (x0, y0), (x1, y1) = pts[i], pts[i + 1]
+            x0 = cx + (x0 - cx) * side
+            x1 = cx + (x1 - cx) * side
+            dx, dy = x1 - x0, y1 - y0
+            ln = math.hypot(dx, dy)
+            ang = math.degrees(math.atan2(dy, dx)) - 90.0
+            p.box(((x0 + x1) / 2, (y0 + y1) / 2, z), (thick, ln * 1.08, depth), slot, 0.05, rot=(0, 0, ang))
+
+
+def _spandrel(p, hw, base_y, rise, top_y, z0, z1, slot="stone"):
+    """The stone between a pointed arch and the square it sits in (the doorway's corners and the
+    wall above the apex up to top_y), as one prism from z0 to z1, so the doorway is the arch's
+    shape and nothing else."""
+    outline = [(-(hw * (1.0 - (i / 10) ** 1.6)), base_y + rise * i / 10) for i in range(10)] + [(0.0, base_y + rise)]
+    outline += [(hw * (1.0 - ((10 - i) / 10) ** 1.6), base_y + rise * (10 - i) / 10) for i in range(1, 11)]
+    outline += [(hw, top_y), (-hw, top_y)]
+    front = [p.bm.verts.new((x, y, z1)) for (x, y) in outline]
+    back = [p.bm.verts.new((x, y, z0)) for (x, y) in outline]
+    faces = [p.bm.faces.new(front), p.bm.faces.new(back[::-1])]
+    n = len(outline)
+    for i in range(n):
+        faces.append(p.bm.faces.new((front[i], back[i], back[(i + 1) % n], front[(i + 1) % n])))
+    idx = SLOTS.index(slot)
+    for f in faces:
+        f.material_index = idx
+
+
 def _kelp(p, x, y_top, length, z, rng, n=3):
     """Hanging kelp: a few long flat blades, slightly curled, dark green."""
     for k in range(n):
@@ -200,9 +238,12 @@ def spire_gate(p):
     rng = random.Random(7)
     S = "stone"
     # Plinth along the whole front: two courses of big blocks, the lower one wider.
-    p.box((0, 0.5, -0.4), (30.0, 1.0, 3.4), S, 0.12)
-    p.box((0, 1.2, -0.3), (28.0, 0.5, 3.0), S, 0.1)
-    door_w = 7.4          # doorway clear width; the DungeonDoor frame is 6.4 m wide with its posts
+    door_w = 7.4          # doorway clear width (the void's arch is this wide at its springing)
+    # Left and right of the doorway only: the way in is open ground, flush with the field.
+    for s in (-1, 1):
+        p.box((s * 9.35, 0.5, -0.4), (11.3, 1.0, 3.4), S, 0.12)
+        p.box((s * 8.85, 1.2, -0.3), (10.3, 0.5, 3.0), S, 0.1)
+    p.box((0, 0.025, 0.4), (door_w, 0.05, 3.6), S, 0.0)   # a threshold paving, flush with the ground
     # Central tower: two piers either side of the doorway with proud courses, a crown above.
     for s in (-1, 1):
         x = s * (door_w / 2 + 2.3)
@@ -210,8 +251,10 @@ def spire_gate(p):
         for k in range(5):
             p.box((x, 3.0 + k * 3.4, 0.05), (4.9, 0.35, 3.2), S, 0.06)
     # The pointed arch over the doorway (two rings of voussoirs, the outer one bigger).
-    _arch(p, 0, 8.0, door_w / 2 + 0.3, 4.6, 3.0, -0.4, S, 11, 1.0)
-    _arch(p, 0, 8.2, door_w / 2 + 1.9, 5.6, 3.4, -0.5, S, 13, 1.0)
+    _spandrel(p, door_w / 2, 8.0, 4.6, 14.7, -1.9, 0.9)
+    _ogive(p, 0, 8.0, door_w / 2 + 0.45, 4.9, 3.0, -0.4, S, 10, 0.9)
+    _ogive(p, 0, 8.2, door_w / 2 + 1.9, 5.6, 3.4, -0.5, S, 12, 1.0)
+    _ogive(p, 0, 8.0, door_w / 2 + 0.02, 4.62, 0.12, 1.0, "glow", 10, 0.16)   # aether rim of the opening
     # Above the arch the tower goes on: a block with a round drowned window, a ledge, the crown.
     p.box((0, 16.6, -0.9), (11.6, 4.0, 2.6), S, 0.15)
     p.cyl((0, 16.4, 0.45), (0, 16.4, 0.7), 1.5, "dark", 14)
@@ -227,7 +270,9 @@ def spire_gate(p):
     p.cyl((0, 20.2, -0.9), (0, 22.8, -0.9), 0.75, "glow", 6, r2=0.12)
     # Aether glow strips following the doorway (blue: it's a way in), plus the keystone.
     for s in (-1, 1):
-        p.box((s * (door_w / 2 + 0.05), 4.0, 0.62), (0.12, 7.4, 0.1), "glow", 0.0)
+        p.box((s * (door_w / 2 + 0.02), 4.0, 1.0), (0.16, 8.0, 0.12), "glow", 0.0)
+        for k in range(3):   # runes inlaid in the threshold, leading in
+            p.box((s * 2.2, 0.06, 1.2 + k * 0.9), (0.9, 0.04, 0.12), "glow", 0.0)
     p.box((0, 13.6, 1.1), (0.6, 0.6, 0.35), "glow", 0.03, rot=(0, 0, 45))
     # A dark panel behind the doorway (the DungeonDoor stands inside it, in front of the rock).
     p.box((0, 6.0, -3.2), (door_w + 0.6, 12.0, 0.3), "dark", 0.0)

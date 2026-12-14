@@ -18,6 +18,10 @@ const CLIFFS: Array[StringName] = [&"cliff_a", &"cliff_b", &"cliff_c"]
 const CLIFF_W := 10.0
 const CLIFF_H := 9.0
 const GLOW := Color(0.45, 0.8, 1.0)
+## Vegetation (tools/blender/build_vegetation.py): trees with a bark and a leaf surface, grass tufts.
+## Not in IDS (those are the Saltmere kit's solid pieces); FieldArea places them through `part`.
+const TREES: Array[StringName] = [&"tree_a", &"tree_b", &"tree_c"]
+const TUFTS: Array[StringName] = [&"tuft_a", &"tuft_b", &"tuft_c"]
 
 static var _sources := {}
 static var _meshes := {}
@@ -45,6 +49,28 @@ static func mesh(id: StringName, theme: Dictionary) -> ArrayMesh:
 		m.surface_set_material(i, material(slot, theme))
 	_meshes[key] = m
 	return m
+
+
+## One surface of a piece as a mesh of its own (a tree's bark or leaves), so each part can be
+## drawn in its own MultiMesh with its own tint. Null if the piece or slot is missing.
+static func part(id: StringName, slot: String) -> ArrayMesh:
+	var key := "%s/%s" % [id, slot]
+	if _meshes.has(key):
+		return _meshes[key]
+	var src := _source(id)
+	var out: ArrayMesh = null
+	if src != null:
+		for i in src.get_surface_count():
+			var mat := src.surface_get_material(i)
+			var name := src.surface_get_name(i)
+			if mat != null and mat.resource_name != "":
+				name = mat.resource_name
+			if name == slot:
+				out = ArrayMesh.new()
+				out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, src.surface_get_arrays(i))
+				break
+	_meshes[key] = out
+	return out
 
 
 ## The game material for a slot name (cached per theme).

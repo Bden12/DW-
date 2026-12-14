@@ -124,3 +124,11 @@ holo signs and eight creature keepers. `camp`: draw calls 1,206 → 1,472 (+22%,
 budget), triangles 851k → 627k (−26%). The extra draw calls are the keepers' parts and each stall's
 material surfaces (drawn again in the shadow pass); if the camp needs room later, keepers without
 shadows or merged stall surfaces are the first savings.
+
+## Step 76 E1: field vegetation (2026-12-14)
+Trees (bent trunk, branches, six faceted leaf lobes; ~640 tris, was ~400) and grass tufts (15-21 tris,
+was 5) are Blender pieces (`tools/blender/build_vegetation.py`), the ground shader gained lush/clover
+patches, a worn track lip, wet-sand ripples and more stones. Real GPU (RTX 3080, 1600x900, 120 frames):
+`meadow` 952k → 1,134k triangles, 1,424 → 1,378 draw calls, 75 → 94 fps; `vista` 893k → 1,153k
+triangles, 1,504 → 1,886 draw calls (varies with the run: enemy counts), 73 → 78 fps. Both inside the
+1.2M / 2,000 budget. A first pass with 800-tri trees and 40-tri tufts hit 1.49M and was cut back.
