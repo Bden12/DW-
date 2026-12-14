@@ -21,6 +21,15 @@ change while iterating, and the wider one once, at the end, before merging.
 
 Unit tests run first in every `check.sh` form; a red unit test stops you before a bot run.
 
+## SMOKE_TIME_SCALE: a faster bot while iterating
+`SMOKE_TIME_SCALE=3 tools/sh/check.sh --smoke` runs the game 3x faster: the quick run took 2m33s
+against 4m37s at 1x, 20 PASS both. Higher is no faster (6x took 2m31s): physics still ticks 60 times
+per game second, so only the per-frame cost shrinks. The bot re-applies the scale every frame
+because player hitstop resets `Engine.time_scale` to 1.0 after each hit. Larger steps may let the
+bot slip past hazards or telegraphs it would meet at 1x, so use it as a pre-check while iterating
+and run the check that decides a merge at normal speed. Measured on the quick run only; `--spire`
+and `--full` at a higher scale are untried.
+
 ## --spire: the dungeon on its own
 - `tests/smoke_arena.gd -- --spire` loads the player as a full run walked into the Spire (level,
   gear, disks, tech): this machine's `user://bot_spire_entry.json` (`SmokeArena.SPIRE_ENTRY`) if a
