@@ -142,7 +142,10 @@ const DATA := {
 		"string_reach": [0.0, 0.5], "string_arc": [60.0, 40.0],
 		"special": "surface", "special_range": [0.0, 2.6], "special_cd": [1.2, 2.2], "tell": 1.0,
 		"under_speed": 5.0, "surface_radius": 1.3, "surface_time": 3.0, "sink_time": 0.75,
-		"burst_punish": 0.6},
+		"burst_punish": 0.6,
+		# Step 74: every 2nd special is the tunnelling heave (a red lane through you; the ground
+		# along it heaves at the end, flinging you sideways; it surfaces at the far end).
+		"heave_every": 2, "heave_length": 8.0, "heave_width": 1.7, "heave_mult": 1.3, "heave_punish": 0.95},
 	# The rooted plant: it never moves and turns slowly (go round it: everything it does is in
 	# front). A thorn fan (thorns shots, thorn_spread degrees apart, so there are gaps to stand
 	# in) at whoever is in its front thorn_arc; up close, a lash sweeps a cone (lash_radius,

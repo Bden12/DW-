@@ -149,6 +149,7 @@ static var ricochets := 0
 ## Step 38: the Siltmaw under the ground (a ripple: no hits reach it, it passes under you).
 var buried := false
 var _surface_t := 0.0             # how long it has been up (it sinks after surface_time)
+var _surface_turn := 0            # specials started: every heave_every-th is the tunnelling heave
 var _sink_after := false          # its bite string is over: it sinks when it can
 var _ripple: Node3D               # mounds of earth running along over it while it's buried
 var _hidden: Array[Node3D] = []   # what burying hid (shown again when it surfaces)
@@ -157,6 +158,7 @@ var _sink_tw: Tween
 var _model_rest := Vector3.INF    # the model's resting place (a sink moves it down)
 ## Surfacings (the bot run reports them).
 static var surfacings := 0
+static var heaves := 0
 ## Step 39: the Brinecrab's claw guard and the Gullrake's flock.
 var _open_t := 0.0                # the claw is stuck in the ground after a slam: its front is open
 var _claw_up := false             # the claw is raised for a slam: its front is open
@@ -1531,7 +1533,12 @@ func _start_special() -> void:
 			else:
 				_ward(tell)
 		"command": _command_special(tell)
-		"surface": _surface(tell)
+		"surface":
+			_surface_turn += 1
+			if int(profile.get("heave_every", 0)) > 0 and _surface_turn % int(profile.heave_every) == 0:
+				_heave(tell * 1.15)
+			else:
+				_surface(tell)
 		"lash": _lash(tell)
 		"slam": _slam(tell)
 		"rake": _rake(tell)
@@ -2181,6 +2188,53 @@ func _burst_up(spot: Vector3, r: float) -> void:
 			pc.shove((away.normalized() if away.length() > 0.05 else forward()) * SpawnStyle.BUMP_SPEED)
 	_affinity_field(spot)
 	emerge("burrow", float(profile.burst_punish) * _recover_mult())
+
+
+## Siltmaw's tunnelling heave (step 74): a red lane runs from it through you and fills for the tell
+## while the ripple tunnels along it; at the end the ground along the whole lane heaves up, hurting
+## and flinging aside whoever is still in it (step out of the lane sideways), and it surfaces at the
+## far end, opening a longer punish window than the surfacing.
+func _heave(tell: float) -> void:
+	var start := global_position
+	var dir := target.global_position - start
+	dir.y = 0.0
+	dir = dir.normalized() if dir.length() > 0.01 else forward()
+	var length := clampf(Vector2(target.global_position.x - start.x, target.global_position.z - start.z).length() + 3.0,
+		float(profile.heave_length) * 0.6, float(profile.heave_length)) * scale.x
+	var wall := _wall_ahead(start, dir, length)
+	if not wall.is_empty():
+		var w: Vector3 = wall.position
+		length = maxf(Vector2(w.x - start.x, w.z - start.z).length() - 0.5, 1.5)
+	var width := float(profile.heave_width) * scale.x
+	AttackTelegraph.line(get_parent(), start, dir, length, width, tell)
+	Sfx.play("burrow_rumble", start, -2.0, 0.9)
+	_queued = func(): _heave_burst(start, dir, length, width)
+	var run := tell * 0.8
+	_begin_travel(dir, length, length / run, "", 0.0, Callable(), State.SPECIAL, tell - run)
+
+
+func _heave_burst(start: Vector3, dir: Vector3, length: float, width: float) -> void:
+	if not is_inside_tree() or is_dead():
+		return
+	heaves += 1
+	Sfx.play("burrow_burst", global_position, 2.0, 0.85)
+	var parent := get_parent()
+	for i in 6:
+		var at: Vector3 = start + dir * (length * (i + 0.5) / 6.0)
+		get_tree().create_timer(0.05 * i).timeout.connect(func():
+			if is_instance_valid(parent):
+				ImpactFx.burst(parent, at + Vector3(0, 0.2, 0), Vector3.UP, SpawnStyle.EARTH.lightened(0.2), 6))
+	get_tree().call_group("camera_rig", "add_trauma", 0.35)
+	var side := Vector3(-dir.z, 0, dir.x)
+	for pc in _players_where(func(p): return AttackTelegraph.point_in_line(p.global_position, start, dir, length, width, p.telegraph_margin())):
+		_deal(pc, DamageCalc.unblockable(stats.strength * dmg_mult * float(profile.heave_mult), pc.stats.spirit,
+			pc.stats.get_res(_elem(Enums.Element.GROUND))), false)
+		var rel: Vector3 = pc.global_position - start
+		var sgn := 1.0 if rel.dot(side) >= 0.0 else -1.0
+		if pc.has_method("shove"):
+			pc.shove(side * sgn * SpawnStyle.BUMP_SPEED)
+	_affinity_field(start + dir * length * 0.5)
+	emerge("burrow", float(profile.heave_punish) * _recover_mult())
 
 
 ## Back under the ground: a gulp and it sinks (sink_time s, and it can be hit all the while).
