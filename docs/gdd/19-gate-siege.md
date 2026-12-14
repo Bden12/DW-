@@ -1,5 +1,22 @@
 # 19 · Gate Siege: winning the dungeon's door (steps 8-10 built; polish, models, sounds and balance still to do)
 
+**Step 75 (batch D): the final fight rebuilt (`RotHeart`, `GateSiege.heart_phase`, `Ward.choke`).** The heart
+now fights the siege, not just the player (GDD 18 rules):
+- **Three phases** (below 66% and 33% HP). Each regrows the sacs, makes the lanes burn brighter, and sends one
+  **elite** (forced Elite variant, so it rolls traits) down the lane farthest from you: a Rustcarapace in phase 2,
+  a Brinecrab Sentinel in phase 3. No padding: the phase 1 runner packs are the only trickle, none later.
+- **Taproot** (every phase): a red line to the ward nearest you (the Wardheart if none is built). The ward is
+  **choked** 7 s (a rot crust; it does nothing); with no ward, the Wardheart loses 3%. The root stays in the ground:
+  the heart is **Rooted** 3.5 s (the opening its own move creates; takes x1.5, break gauge fills x2).
+- **Spore Burst** throws one burst per sac still standing (up to one/two/three by phase): breaking sacs weakens it;
+  with none standing it roots instead.
+- **Seed Pods** (phase 2+): red circles on ward plinths with a pod (a sac): pop it in 4 s or the ward is choked 8 s.
+- **Rot Tide** (phase 3): every lane pulses red; when the circle at the Wardheart fills, each lane with no
+  working ward within reach of it costs the Wardheart 4%. The heart is left **Withered** 4 s (same opening).
+- With nobody in reach it turns on the lanes (Taproot) instead of idling. Hard shortens the gaps and adds the ring.
+- Rough: sounds reuse the heart's existing cues (pitched); the Tide is a lane pulse plus a circle at the Wardheart,
+  not a travelling wave; no new model.
+
 **Built in step 10 (`RotHeart`, `RotSac`, `RotCache`, `Sapstones`, `GateSiege` HEART state):**
 - **Heart wave.** After the last wave the heart rises at the largest maw (longest lane) as a stationary
   mini-boss (`RotHeart`, a `Combatant` in the `enemies` group, so every weapon hits it). GDD 18 rules: red
