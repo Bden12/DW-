@@ -351,8 +351,15 @@ func _build_boss() -> void:
 
 func _build_siege() -> void:
 	_siege_box = VBoxContainer.new()
-	_siege_box.position = Vector2(540, 18)
-	_siege_box.size = Vector2(640, 96)
+	# Centred at the top and clear of the minimap (design space is 1600 wide): the box is a fixed
+	# 900 wide, so the long "NEXT · LANE 1: ..." line wraps inside it instead of widening the
+	# box past the screen edge.
+	_siege_box.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_siege_box.offset_left = -450.0
+	_siege_box.offset_right = 450.0
+	_siege_box.offset_top = 18.0
+	_siege_box.offset_bottom = 114.0
+	_siege_box.grow_vertical = Control.GROW_DIRECTION_END
 	_siege_box.add_theme_constant_override("separation", 4)
 	_siege_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_siege_box)
@@ -361,21 +368,23 @@ func _build_siege() -> void:
 	# The Wardheart's bar is blue (friendly, art README §2); its percent is written too.
 	_siege_bar = Bar.new()
 	_siege_bar.fill = Color(0.3, 0.65, 1.0)
-	_siege_bar.custom_minimum_size = Vector2(640, 14)
+	_siege_bar.custom_minimum_size = Vector2(0, 14)
 	_siege_box.add_child(_siege_bar)
 	# The Rotbloom heart's HP (red: an enemy) with its break gauge (gold) under it, while it stands.
 	_heart_bar = Bar.new()
 	_heart_bar.fill = Color(0.86, 0.22, 0.2)
-	_heart_bar.custom_minimum_size = Vector2(640, 14)
+	_heart_bar.custom_minimum_size = Vector2(0, 14)
 	_heart_bar.visible = false
 	_siege_box.add_child(_heart_bar)
 	_heart_break = Bar.new()
 	_heart_break.fill = Color(0.95, 0.75, 0.25)
-	_heart_break.custom_minimum_size = Vector2(640, 6)
+	_heart_break.custom_minimum_size = Vector2(0, 6)
 	_heart_break.visible = false
 	_siege_box.add_child(_heart_break)
 	_siege_next = UiStyle.label(_siege_box, "", 13, UiStyle.AQUA, UiStyle.font(0.35, 4), 4)
 	_siege_next.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_siege_next.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_siege_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_siege_box.visible = false
 
 
