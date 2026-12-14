@@ -553,6 +553,10 @@ static func open_forge(menu: MenuScreen, player: PlayerController) -> void:
 
 static func _forge_root(menu: MenuScreen, player: PlayerController) -> Array:
 	var out: Array = []
+	var sp := player.progress
+	out.append({"text": "Sapstones", "icon": "upgrade", "tag": "%d held" % Sapstones.total(sp),
+		"desc": "Won from the Gate Siege: combine three into the next grade, or graft one onto a chip.",
+		"action": func(): menu.push("Sapstones", func(): return _forge_sapstones(menu, player))})
 	for g in player.progress.inventory.weapons():
 		if not g.prime:
 			continue
@@ -568,6 +572,70 @@ static func _forge_root(menu: MenuScreen, player: PlayerController) -> Array:
 			"desc": "Prime weapons are rare drops (0.5% of weapons on Normal). The Spire Leviathan gives a Prime Longblade on your first clear.",
 			"disabled": true})
 	out.append({"text": "Leave", "icon": "quit", "desc": "", "action": func(): menu.close()})
+	return out
+
+
+## Sapstones (GDD 19, step 10): combine three of a grade into the next, or graft one onto a chip.
+static func _forge_sapstones(menu: MenuScreen, player: PlayerController) -> Array:
+	var p := player.progress
+	var out: Array = []
+	for g in 3:
+		out.append({"text": "%s  ×%d" % [Sapstones.name_of(g), Sapstones.count(p, g)], "icon": "material",
+			"desc": "Worth %d sap when the siege ended." % Sapstones.SAP_VALUE[g], "disabled": true})
+	for g in 2:
+		var grade: int = g
+		out.append({"text": "Combine 3 %s into 1 %s" % [Sapstones.name_of(grade), Sapstones.name_of(grade + 1)],
+			"icon": "upgrade", "disabled": not Sapstones.can_combine(p, grade),
+			"desc": "Three of a grade make one of the next.",
+			"action": func():
+				if Sapstones.combine(p, grade):
+					menu.flash("Made a %s." % Sapstones.name_of(grade + 1))
+					menu.refresh()})
+	out.append({"text": "Graft a chip…", "icon": "chip",
+		"desc": "One small passive per chip. Uses up a sapstone and a loose chip from the bag.",
+		"action": func(): menu.push("Graft: choose a chip", func(): return _forge_graft_chips(menu, player))})
+	out.append({"text": "Back", "icon": "back", "desc": "", "action": func(): menu.back()})
+	return out
+
+
+static func _forge_graft_chips(menu: MenuScreen, player: PlayerController) -> Array:
+	var inv := player.progress.inventory
+	var out: Array = []
+	for id in inv.chip_ids():
+		var cid: StringName = id
+		var c: ChipDef = inv.chip_defs[cid]
+		if c.graft != &"":
+			continue
+		out.append({"text": c.display_name(), "tag": "×%d" % inv.chip_count(cid), "icon": "chip", "desc": c.describe(),
+			"action": func(): menu.push("Graft onto %s" % c.display_name(), func(): return _forge_graft_pick(menu, player, cid))})
+	if out.is_empty():
+		out.append({"text": "(no plain chips in the bag)", "icon": "lock",
+			"desc": "Unsocket a chip first; a chip that already carries a graft can't take another.", "disabled": true})
+	out.append({"text": "Back", "icon": "back", "desc": "", "action": func(): menu.back()})
+	return out
+
+
+static func _forge_graft_pick(menu: MenuScreen, player: PlayerController, chip_id: StringName) -> Array:
+	var p := player.progress
+	var out: Array = []
+	for g in 3:
+		for gr in Sapstones.ORDER:
+			var grade: int = g
+			var graft: StringName = gr
+			var why := Sapstones.graft_blocker(p, chip_id, graft, grade)
+			out.append({"text": "%s · %s" % [Sapstones.graft_name(graft), Sapstones.name_of(grade)],
+				"tag": why if why != "" else Sapstones.graft_text(graft, grade),
+				"tag_color": UiStyle.LOSS if why != "" else UiStyle.GOLD, "icon": "chip",
+				"disabled": why != "",
+				"desc": "Grafts %s onto the chip." % Sapstones.graft_text(graft, grade),
+				"action": func():
+					var made := Sapstones.graft_chip(p, chip_id, graft, grade)
+					if made:
+						player.recompute_stats()
+						menu.flash("Grafted: %s." % made.display_name())
+						menu.back()
+						menu.refresh()})
+	out.append({"text": "Back", "icon": "back", "desc": "", "action": func(): menu.back()})
 	return out
 
 

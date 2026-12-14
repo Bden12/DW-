@@ -229,8 +229,9 @@ func _build_siege() -> void:
 	waystone.before_attune = siege.touch
 	waystone.prompt_override = siege.prompt_text
 	gate_door.set_lock(GATE_SHUT)
-	siege.state_changed.connect(func(s):
-		gate_door.set_lock("" if s == GateSiege.State.WON else GATE_SHUT))
+	# Once won, the door stays open: a lost replay must not shut it again.
+	siege.state_changed.connect(func(_s):
+		gate_door.set_lock("" if siege.gate_open else GATE_SHUT))
 
 
 func _brazier(at: Vector3) -> void:

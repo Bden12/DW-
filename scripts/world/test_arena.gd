@@ -474,9 +474,13 @@ func build_field() -> void:
 	field.waystone.plaque = func() -> String: return Records.line(progress, DrownedSpire.ID)
 	field.waystone.refresh()
 	# The Gate Siege (GDD 19): a save that has won it (or that predates it) opens the gate.
+	field.siege.wins_before = int(progress.kills.get(&"siege_wins", 0))
 	if progress.quests_done.has(GateSiege.FLAG):
+		field.siege.wins_before = maxi(field.siege.wins_before, 1)   # a save from before counts once
 		field.siege.apply_won()
 	hud.siege = field.siege
+	field.siege.cache_spawned.connect(func(c: RotCache): c.used.connect(func(p): _on_chest_opened(c, p)))
+	field.waystone.attuned_menu = _on_attuned_stone
 	field.siege.menu_open = func(title: String, items: Callable, sub: String) -> void:
 		if not menu.is_open():
 			menu.footer = Callable()
@@ -560,17 +564,69 @@ func build_dungeon() -> void:
 func _on_siege_won() -> void:
 	progress.quests_done[GateSiege.FLAG] = true
 	progress.quests_done[SaltmereFlats.WAYSTONE_ID] = true
+	progress.add_kill(&"siege_wins")
+	var s := field.siege if is_instance_valid(field) else null
+	var rw: Dictionary = {} if s == null else s.reward
+	var first: bool = rw.get("first", true)
+	if s:
+		s.wins_before = int(progress.kills.get(&"siege_wins", 0))   # the next replay is one harder
 	if is_instance_valid(field) and field.waystone:
 		field.waystone.refresh()
-		_drop_currency(field.waystone.global_position + Vector3(0, 0.5, 2.0), 80, 0)
-	var s := field.siege if is_instance_valid(field) else null
+		var at: Vector3 = field.waystone.global_position
+		var lvl := Difficulty.enemy_level(field.zone_min, field.zone_max, progress.level, mode)
+		if first:
+			# The first win (GDD 19): a guaranteed chest's worth of loot, and XP and shards about equal
+			# to one ambush room.
+			_drop_currency(at + Vector3(0, 0.5, 2.0), 80 + 12 * lvl, 0)
+			_award_xp(50 * lvl)
+			for d in loot.roll_drops(rng, "boss", lvl, mode):
+				drop_item(at + Vector3(2.0, 0, 2.0), LootFactory.make(rng, d, mode))
+		else:
+			_drop_currency(at + Vector3(0, 0.5, 2.0), 20 + 6 * lvl, 0)
+	var stones: Array = rw.get("stones", [0, 0, 0])
+	var told: Array[String] = []
+	for g in 3:
+		if int(stones[g]) > 0:
+			Sapstones.add(progress, g, int(stones[g]))
+			told.append("%d %s" % [int(stones[g]), Sapstones.name_of(g)])
+	if not told.is_empty():
+		hud.message("Sapstones: %s. Combine and graft them at the Forge." % ", ".join(told), 9.0)
 	hud.banner("SIEGE WON")
 	_stinger(&"cleared")
 	get_tree().create_timer(5.0, false).timeout.connect(func(): hud.banner(""))
 	hud.message("Siege won: the Rotbloom withers and the gate opens.%s" % (
 		"" if s == null else (" A clean hold: no leaks." if s.leaks == 0 else " The Wardheart took %d leak%s." % [s.leaks, "" if s.leaks == 1 else "s"])), 8.0)
 	if is_instance_valid(field) and field.waystone:
-		field.waystone_attuned.emit(field.waystone, null)   # saves, and says the Portal reaches it
+		if first:
+			field.waystone_attuned.emit(field.waystone, null)   # saves, and says the Portal reaches it
+		else:
+			autosave()
+		hud.message("Rot caches have grown at the maws; the clean lanes hold the richer ones.", 7.0)
+
+
+## Touching an attuned waystone: the way back to camp, and (once the siege has been won) the siege again.
+func _on_attuned_stone(p: PlayerController) -> void:
+	if menu.is_open() or p.is_dead() or not is_instance_valid(field):
+		return
+	var s := field.siege
+	var build := func() -> Array:
+		var items: Array = [{"text": "Travel back to camp", "desc": "The waystone carries you home.",
+			"action": func():
+				menu.close()
+				field.waystone_travel.emit(field.waystone, p)}]
+		if s.can_replay():
+			items.append({"text": "Wake the Rotbloom again (replay %d)" % s.wins_before,
+				"desc": "Harder each time: %d waves, elites among the walkers. Pays sapstones. Your wards stay standing; the dungeon door stays open." %
+					(GateSiege.WAVES.size() + s.replay_waves() + (1 if mode >= Enums.Mode.HARD else 0)),
+				"action": func():
+					menu.close()
+					if s.start_replay():
+						hud.message("The Rotbloom stirs again. Replay %d: build, then hold the Wardheart." % s.wins_before, 8.0)})
+		items.append({"text": "Not now", "desc": "", "action": func(): menu.close()})
+		return items
+	menu.footer = Callable()
+	menu.open("The Wardheart", build,
+		"Siege won %d time%s." % [s.wins_before, "" if s.wins_before == 1 else "s"])
 
 
 func ask_enter_dungeon(p: PlayerController) -> void:
@@ -721,7 +777,7 @@ func _on_chest_opened(chest: Chest, _p: PlayerController) -> void:
 	progress.add_kill(&"chest")
 	hud.message("The chest creaks open.", 3.0)
 	_stinger(&"chest")
-	var in_field := is_instance_valid(field) and chest.get_parent() == field
+	var in_field := is_instance_valid(field) and (chest.get_parent() == field or chest.get_parent() == field.siege)
 	var lvl := Difficulty.enemy_level(field.zone_min, field.zone_max, progress.level, mode) if in_field \
 		else Difficulty.enemy_level(DrownedSpire.ZONE_MIN, DrownedSpire.ZONE_MAX, progress.level, mode)
 	var best := 0
@@ -802,10 +858,7 @@ func _track_enemy(e: Enemy) -> void:
 		hud.message("%s %s appears!%s" % ["An" if n[0] in "AEIOU" else "A", n, traits], 5.0)
 
 
-func _on_enemy_died(who: Combatant) -> void:
-	var e := who as Enemy
-	var xp := roundi(10 * e.level * e.reward_mult)
-	_drop_currency(e.global_position, roundi(4 * e.level * e.reward_mult), roundi(3 * e.level * e.reward_mult))
+func _award_xp(xp: int) -> void:
 	var st := {"level": progress.level, "xp": progress.xp}
 	var ups := Leveling.add_xp(st, xp)
 	progress.level = st.level
@@ -817,6 +870,13 @@ func _on_enemy_died(who: Combatant) -> void:
 		_stinger(&"level_up")
 		RewardFx.level_up(self, player.global_position)
 		rig.push_in()
+
+
+func _on_enemy_died(who: Combatant) -> void:
+	var e := who as Enemy
+	var xp := roundi(10 * e.level * e.reward_mult)
+	_drop_currency(e.global_position, roundi(4 * e.level * e.reward_mult), roundi(3 * e.level * e.reward_mult))
+	_award_xp(xp)
 	progress.add_kill(Goals.kill_key(e.kind))
 	if e.variant >= Enums.Variant.ELITE:
 		progress.add_kill(&"elite" if e.variant == Enums.Variant.ELITE else &"super_elite")

@@ -17,6 +17,9 @@ var is_attuned: Callable = func() -> bool: return false
 ## state ("" keeps the usual words).
 var before_attune := Callable()
 var prompt_override := Callable()
+## Once attuned: if valid, called with the player instead of travelling at once; the scene's page
+## offers the trip back to camp and, after the siege is won, the siege again (a replay).
+var attuned_menu := Callable()
 var _glow: StandardMaterial3D
 ## Text for the record plate on the stone (the dungeon's best time and rank); empty hides it.
 var plaque: Callable = Callable()
@@ -86,6 +89,8 @@ func interact(p: PlayerController) -> void:
 		refresh()
 		p.popup_text("Attuned", Color(0.5, 0.85, 1.0))
 		attuned.emit(self, p)
+	elif attuned_menu.is_valid():
+		attuned_menu.call(p)
 	else:
 		travel.emit(self, p)
 	used.emit(p)

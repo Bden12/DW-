@@ -155,7 +155,7 @@ static func from_dict(d: Dictionary) -> PlayerProgress:
 	for id in d.get("chips", {}):
 		var cd: Dictionary = chip_defs.get(id, {})
 		if not cd.is_empty():
-			inv.add_chip(ChipDef.make(int(cd.family), int(cd.grade), int(cd.element)), int(d.chips[id]))
+			inv.add_chip(_chip_from(cd), int(d.chips[id]))
 	for id in d.get("disks", {}):
 		inv.add_disk(SliceContent.disk(StringName(id)), int(d.disks[id]))
 	inv.materials = _int_values(d.get("materials", {}))
@@ -178,7 +178,7 @@ static func from_dict(d: Dictionary) -> PlayerProgress:
 static func _gear_to(g: GearItem) -> Dictionary:
 	var chips: Array = []
 	for c in g.chips:
-		chips.append({} if c == null else {"family": c.family, "grade": c.grade, "element": c.element})
+		chips.append({} if c == null else _chip_to(c))
 	return {
 		"kind": "weapon" if g.is_weapon() else "armor",
 		"family": g.weapon.family if g.is_weapon() else g.armor.family,
@@ -215,7 +215,7 @@ static func _gear_from(d: Dictionary) -> GearItem:
 	for i in mini(chips.size(), g.chip_slots):
 		var c: Dictionary = chips[i]
 		if not c.is_empty():
-			g.chips[i] = ChipDef.make(int(c.family), int(c.grade), int(c.element))
+			g.chips[i] = _chip_from(c)
 	for a in d.get("affixes", []):
 		g.affixes.append({"kind": a.kind, "key": int(a.key), "value": float(a.value)})
 	return g
@@ -245,8 +245,24 @@ static func _chip_defs_to(inv: Inventory) -> Dictionary:
 		if inv.chip_counts.get(id, 0) <= 0:
 			continue
 		var c: ChipDef = inv.chip_defs[id]
-		out[String(id)] = {"family": c.family, "grade": c.grade, "element": c.element}
+		out[String(id)] = _chip_to(c)
 	return out
+
+
+static func _chip_to(c: ChipDef) -> Dictionary:
+	var d := {"family": c.family, "grade": c.grade, "element": c.element}
+	if c.graft != &"":
+		d["graft"] = String(c.graft)
+		d["graft_grade"] = c.graft_grade
+	return d
+
+
+static func _chip_from(d: Dictionary) -> ChipDef:
+	var c := ChipDef.make(int(d.family), int(d.grade), int(d.element))
+	if d.has("graft") and Sapstones.GRAFTS.has(StringName(d.graft)):
+		c.graft = StringName(d.graft)
+		c.graft_grade = clampi(int(d.get("graft_grade", 0)), 0, 2)
+	return c
 
 
 static func _keys(d: Dictionary) -> Array:

@@ -18,6 +18,7 @@ signal won
 signal lost
 signal enemy_spawned(e: Enemy)
 signal heart_risen(h: RotHeart)
+signal cache_spawned(c: RotCache)
 signal ward_built(i: int, w: Ward)
 signal ward_upgraded(i: int, w: Ward)
 signal ward_sold(i: int)
@@ -76,6 +77,16 @@ var menu_close := Callable()
 var state: State = State.DORMANT
 ## The Rotbloom's heart, the last stage (step 10); null before it rises.
 var rot_heart: RotHeart
+## How many times it has been won before (the scene sets it from the save): replays are harder and
+## pay sapstones. `gate_open` stays true once it has been won, so a lost replay doesn't shut the door.
+var wins_before := 0
+var gate_open := false
+## Leaks by lane this run, the caches grown at the maws on a win, and what the win paid:
+## {stones: [rough, clear, radiant], first: bool, clean: Array[bool], leaks: int}.
+var lane_leaks: Array[int] = []
+var caches: Array[RotCache] = []
+var reward := {}
+var _pod_cells: Array[Vector3] = []
 var wave := 0
 var heart_hp := HEART_MAX
 var sap := 0
@@ -119,22 +130,38 @@ func build(p_layout: TileLayout, heart_at: Vector3) -> void:
 		plinths.append(layout.center_v(c))
 	_build_visuals()
 	for c in layout.find("S"):
+		_pod_cells.append(layout.center_v(c))
 		_add_pod(layout.center_v(c), _pods)
 	_build_aura()
 
 
+## Replays add a wave each time (GDD 19), up to MAX_REPLAY_WAVES, on top of Hard's extra one.
+const MAX_REPLAY_WAVES := 3
+## Elite odds of a walker: 10% a replay, up to 50%.
+const REPLAY_ELITE := 0.10
+
+
+func replay_waves() -> int:
+	return clampi(wins_before, 0, MAX_REPLAY_WAVES)
+
+
 func total_waves() -> int:
-	return WAVES.size() + (1 if mode >= Enums.Mode.HARD else 0)
+	return WAVES.size() + (1 if mode >= Enums.Mode.HARD else 0) + replay_waves()
 
 
-## The waves as authored: Hard adds one more, the last wave's lineup with an extra of each.
+func elite_odds() -> float:
+	return clampf(REPLAY_ELITE * wins_before, 0.0, 0.5)
+
+
+## The waves as authored: the extra ones (Hard's, a replay's) repeat the last wave's lineup with one
+## more of each per extra wave.
 func wave_entries(n: int) -> Array:
 	var i := clampi(n - 1, 0, WAVES.size() - 1)
 	var out: Array = []
 	for e in WAVES[i]:
 		var c: Dictionary = (e as Dictionary).duplicate()
 		if n > WAVES.size():
-			c.count += 1
+			c.count += n - WAVES.size()
 		out.append(c)
 	return out
 
@@ -165,10 +192,53 @@ func prompt_text() -> String:
 	return ""
 
 
-func start() -> void:
+## A replay (GDD 19): the Rotbloom regrows, the maws and lanes and pods come back, the wards you built
+## stay standing, and the siege starts again one notch harder (`wins_before` waves, elites).
+func start_replay() -> bool:
+	if not (gate_open and (state == State.WON or state == State.LOST)):
+		return false
+	_restore_visuals()
+	start(true)
+	return true
+
+
+func can_replay() -> bool:
+	return gate_open and (state == State.WON or state == State.LOST)
+
+
+func _restore_visuals() -> void:
+	for m in _maw_nodes:
+		m.visible = true
+		m.scale = Vector3.ONE
+	for n in _decor:
+		if n is Node3D and n.is_in_group("siege_lane"):
+			n.visible = true
+	for p in _pods + _lane_pods:
+		if is_instance_valid(p):
+			p.queue_free()
+	_pods.clear()
+	_lane_pods.clear()
+	for at in _pod_cells:
+		_add_pod(at, _pods)
+
+
+func _clear_caches() -> void:
+	for c in caches:
+		if is_instance_valid(c):
+			c.queue_free()
+	caches.clear()
+
+
+func start(keep_wards: bool = false) -> void:
 	_clear_walkers()
 	_clear_heart()
-	clear_wards()
+	_clear_caches()
+	if not keep_wards:
+		clear_wards()
+	lane_leaks.clear()
+	for i in lanes.size():
+		lane_leaks.append(0)
+	reward = {}
 	heart_hp = HEART_MAX
 	sap = START_SAP
 	wave = 0
@@ -180,6 +250,7 @@ func start() -> void:
 ## Marks it won already (a save that has FLAG): the rot is gone from the first frame.
 func apply_won() -> void:
 	_clear_walkers()
+	gate_open = true
 	_set_state(State.WON)
 	for m in _maw_nodes:
 		m.visible = false
@@ -310,7 +381,8 @@ func _launch(n: int) -> void:
 func _maker(kind: String, lane: SiegeLane, lv: int) -> Callable:
 	return func(at: Vector3) -> Enemy:
 		var e := SliceContent.make_enemy(kind)
-		e.setup(kind, lv, Enums.Variant.NORMAL, rng.randi() | 1, mode, 0)
+		var variant := Enums.Variant.ELITE if rng.randf() < elite_odds() else Enums.Variant.NORMAL
+		e.setup(kind, lv, variant, rng.randi() | 1, mode, 0)
 		e.can_leash = false
 		e.lane = lane
 		e.lane_i = 1
@@ -345,6 +417,9 @@ func _on_leak(e: Enemy) -> void:
 	var amount: float = LEAK.get(Encounter.role(e.kind), 6.0)
 	heart_hp = maxf(heart_hp - amount, 0.0)
 	leaks += 1
+	var li := lanes.find(e.lane)
+	if li >= 0 and li < lane_leaks.size():
+		lane_leaks[li] += 1
 	_flash = 0.6
 	heart_leaked.emit(amount)
 	if heart_hp <= 0.0:
@@ -371,6 +446,8 @@ func _win() -> void:
 			if s.room == &"siege":
 				s.remove_from_group("emerging")
 				s.queue_free()
+	_pay_out()
+	gate_open = true
 	_set_state(State.WON)
 	for p in _pods + _lane_pods:
 		if is_instance_valid(p):
@@ -388,6 +465,33 @@ func _win() -> void:
 		if n is Node3D and n.is_in_group("siege_lane"):
 			n.visible = false
 	won.emit()
+
+
+## What a win pays (GDD 19): leftover sap as sapstones (the first win always gives one, a replay at
+## least `wins_before` Rough ones), and a rot cache grown at each maw: richer where that lane never
+## leaked. The scene hands the stones out and rolls the caches' loot.
+func _pay_out() -> void:
+	var stones := Sapstones.from_sap(sap)
+	var first := wins_before == 0
+	if first and stones[0] + stones[1] + stones[2] == 0:
+		stones[0] = 1
+	if not first:
+		stones[0] += mini(wins_before, MAX_REPLAY_WAVES)
+	var clean: Array = []
+	for i in lanes.size():
+		clean.append(i < lane_leaks.size() and lane_leaks[i] == 0)
+	reward = {"stones": stones, "first": first, "clean": clean, "leaks": leaks}
+	_clear_caches()
+	for i in lanes.size():
+		var c := RotCache.new()
+		c.lane_i = i
+		c.clean = clean[i]
+		var toward := heart - maws[i]
+		toward.y = 0.0
+		c.position = maws[i] + toward.normalized() * 3.8
+		add_child(c)
+		caches.append(c)
+		cache_spawned.emit(c)
 
 
 func _clear_walkers() -> void:
@@ -707,10 +811,14 @@ func status_text() -> String:
 		State.BREATHER:
 			return "WAVE %d / %d  ·  STARTS IN %d S" % [wave + 1, total_waves(), ceili(maxf(timer, 0.0))]
 		State.WAVE:
-			return "WAVE %d / %d" % [wave, total_waves()]
+			return "WAVE %d / %d%s" % [wave, total_waves(), _replay_tag()]
 		State.HEART:
-			return "THE ROTBLOOM HEART"
+			return "THE ROTBLOOM HEART%s" % _replay_tag()
 	return ""
+
+
+func _replay_tag() -> String:
+	return "" if wins_before == 0 else "  ·  REPLAY %d" % wins_before
 
 
 ## What the next wave brings, by lane: "LANE 1: 4 Gristlehop  ·  LANE 2: ...".

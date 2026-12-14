@@ -1,4 +1,28 @@
-# 19 · Gate Siege: winning the dungeon's door (steps 8-9 built: the core and the wards; heart wave and rewards still design)
+# 19 · Gate Siege: winning the dungeon's door (steps 8-10 built; polish, models, sounds and balance still to do)
+
+**Built in step 10 (`RotHeart`, `RotSac`, `RotCache`, `Sapstones`, `GateSiege` HEART state):**
+- **Heart wave.** After the last wave the heart rises at the largest maw (longest lane) as a stationary
+  mini-boss (`RotHeart`, a `Combatant` in the `enemies` group, so every weapon hits it). GDD 18 rules: red
+  ground tells on every blow (spore burst on you, root lash along a line, and on Hard a ring round itself:
+  Hard's one extra move); a break gauge (10% of its HP, +25% each time) that opens it for 6 s at 1.5x damage
+  with no attacks or runners; three spore sacs (the part that breaks: each fills a third of the gauge, all
+  three gone opens it at once); phase 2 below half HP (faster, double bursts, sacs regrow). It sends runners
+  down the lanes in turn. Its death wins the siege (`GateSiege.State.HEART`; leaks still count). The HUD
+  shows its HP and break gauge under the Wardheart bar.
+- **Rewards.** A win grows a rot cache (`RotCache`, a chest) at each maw: lane that never leaked =
+  `hidden_chest` table, otherwise `chest`. The first win also drops a boss-table loot drop, about an ambush
+  room's XP and shards (50 XP and 80 + 12 shards per enemy level). Leftover sap turns into **sapstones**
+  (`Sapstones`: Rough 15 sap, Clear 45, Radiant 135, biggest first; the first win always gives at least one).
+  Counts live in `items_held` (`sapstone_0..2`); wins in `kills.siege_wins`.
+- **Forge.** "Sapstones" page: combine three of a grade into the next; graft a sapstone onto a loose bag chip
+  (Vital +HP, Warding +SPI, Fleet +SPD, sized by the stone's grade). One graft per chip; a grafted chip is
+  its own stack (`ChipDef.graft`, saved with the chip, in the bag and in gear).
+- **Replays.** An attuned waystone now opens a page: travel back to camp, or wake the Rotbloom again once the
+  siege has been won. Each replay adds a wave (up to +3) and 10% elite odds per win (up to 50%), keeps your
+  wards standing, and pays sapstones (a replay always gives at least its number in Rough). The dungeon door
+  stays open (`GateSiege.gate_open`), even after a lost replay.
+- Rough: the heart and sacs are primitives with no model or own sounds (borrowed status sounds); wards don't
+  hit the heart; all numbers (heart HP is 16x a Rustcarapace's, blow sizes, gaps, rewards) are untuned.
 
 **Built in step 9 (`WardDef`, `Ward`, `WardPlinth`, `GateSiege` ward API):**
 - Six wards as data (`WardDef.DATA`): Frost Spire, Spark Coil, Ember Brazier, Thorn Snare, Beacon,
@@ -22,7 +46,7 @@
 - The Spire's `DungeonDoor` is shut (`set_lock`) until the siege is won; the win saves `siege_saltmere` and
   attunes the waystone. Saves written before step 8 count as won (`siege_aware` key).
 - HUD panel (wave, Wardheart bar in blue with percent, sap, next wave by lane). Maws and plinths are primitives.
-- Not yet: wards, the heart wave, rot caches, sapstones, replays, map icons, siege sounds and models.
+- Not yet (step 8's list; wards came in step 9, the rest in step 10): map icons, siege sounds and models.
 
 Every dungeon's gate is choked by a **Rotbloom**, a growth of corrupted aether. The first time you reach a
 gate, you have to burn the Rotbloom out before the door will open. The Rotbloom fights back:
