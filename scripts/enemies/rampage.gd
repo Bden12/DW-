@@ -1,0 +1,97 @@
+class_name Rampage
+## The Rampager (GDD 08 Rampaging Elite): an Elite brute that goes berserk at every other enemy
+## near it. Each different enemy it hits teaches it one of that enemy's telegraphed specials (it
+## keeps its own and cycles through them) and a random Elite trait it doesn't have, up to MAX_GAINS.
+## Its specials are only used on players; on other enemies it fights with its basic blow.
+
+const KIND := "Rustcarapace"
+const TITLE := "Rampaging"
+const WAKE_RANGE := 34.0       # idle until a player is this close, so it doesn't clear the field alone
+const PREY_RANGE := 14.0       # it goes for the nearest other enemy within this
+const MAX_GAINS := 3
+const ENEMY_DMG := 0.6         # its blows on other enemies (they are meant to survive a few)
+const LEVEL_BONUS := 1
+## The specials it can learn, with the profile keys each one reads.
+const SPECIAL_KEYS := {
+	"pounce": ["relay_gap", "relay_range", "relay_max"],
+	"roll": ["roll_speed", "dazed", "bounce_max", "stomp_range", "stomp_radius", "stomp_tell"],
+	"slam": ["open_time", "slam_ahead", "slam_mult", "slam_radius"],
+	"jet": ["jet_length", "jet_mult", "jet_push", "jet_recover", "jet_width"],
+	"bulbs": ["combo_delay", "patterns", "trail_count", "trail_gap", "trail_tell"],
+}
+const BASE_KEYS := ["special", "special_range", "special_cd", "tell"]
+const RAGE := Color(1.0, 0.35, 0.15)
+
+
+## A Rampager at `at` (a free Enemy; the caller adds it to the scene).
+static func make(p_level: int, p_mode: Enums.Mode, seed_value: int = 0) -> Enemy:
+	var e := Enemy.new()
+	e.title = TITLE
+	e.setup(KIND, p_level + LEVEL_BONUS, Enums.Variant.ELITE, seed_value, p_mode, 0)
+	e.make_rampager()
+	return e
+
+
+## What a victim could teach: its special's keys, or {} if it has none we can use.
+static func ability_of(victim: Enemy) -> Dictionary:
+	var sp: String = str(victim.profile.get("special", ""))
+	if not SPECIAL_KEYS.has(sp):
+		return {}
+	var out := {}
+	for k in BASE_KEYS + SPECIAL_KEYS[sp]:
+		if victim.profile.has(k):
+			out[k] = victim.profile[k]
+	if sp == "pounce":
+		out["relay_max"] = 0   # no relay: it has no pack to lead
+	return out
+
+
+## True if `v` can be attacked (and may teach something).
+static func is_prey(host: Enemy, v: Node) -> bool:
+	var e := v as Enemy
+	return e != null and e != host and not e.is_dead() and not e.rampager and e.boss_rank == "" \
+		and e.hit_radius() > 0.0 and e.role != "commander" and not e.profile.get("underling", false)
+
+
+## The nearest other enemy in reach of its rage, or null.
+static func prey(host: Enemy) -> Enemy:
+	var best: Enemy = null
+	var best_d := PREY_RANGE
+	for n in host.get_tree().get_nodes_in_group("enemies"):
+		if not is_prey(host, n):
+			continue
+		var d := host.global_position.distance_to((n as Node3D).global_position)
+		if d < best_d:
+			best_d = d
+			best = n
+	return best
+
+
+## Traits it could still take.
+static func free_traits(host: Enemy) -> Array:
+	return EliteTraits.Trait.values().filter(func(t): return not host.traits.has(t))
+
+
+## Its blow landed on `victim`: the first time it hits each kind it learns something.
+## Returns what it gained ("" if nothing).
+static func on_hit(host: Enemy, victim: Enemy) -> String:
+	if host.rampage_gains >= MAX_GAINS or host.rampage_seen.has(victim.kind):
+		return ""
+	host.rampage_seen.append(victim.kind)
+	host.rampage_gains += 1
+	var parts: Array = []
+	var ab := ability_of(victim)
+	if not ab.is_empty() and not host.rampage_abilities.any(func(a): return a.special == ab.special):
+		host.rampage_abilities.append(ab)
+		parts.append(str(ab.special).capitalize())
+	var pool := free_traits(host)
+	if not pool.is_empty():
+		var t: int = pool[host.rng.randi() % pool.size()]
+		host.gain_trait(t)
+		parts.append(EliteTraits.NAMES[t])
+	if parts.is_empty():
+		return ""
+	var text := "Gained: " + ", ".join(parts)
+	host.popup_text(text, RAGE.lightened(0.3))
+	host.refresh_plate()
+	return text

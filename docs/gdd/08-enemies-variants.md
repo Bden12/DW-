@@ -84,6 +84,20 @@ Elite and difficulty multipliers still shorten every tell and recovery (`windup_
 use their kind's senses as they are; an Elite-led event pack sees 15% further, and dungeon
 patrols 10% less far (the corridors are tight).
 
+## The Rampager (rampaging Elite)
+A field-area roamer, `Rampage` (`scripts/enemies/rampage.gd`): an Elite Rustcarapace named
+"Rampaging", standing by one of the packs (`FieldArea.RAMPAGER_CHANCE`, 20% a trip). It idles until a
+player is within 34 m, then tears into the nearest other enemy within 14 m (bosses, commanders,
+underlings and other Rampagers are not prey). Its blows on enemies do ×0.6 and wake them and their
+pack, so the brawl pulls the field onto you.
+- **Learns:** the first hit on each *kind* gives one of that kind's telegraphed specials (pounce, roll,
+  slam, jet, bulbs; others are ignored) and a random Elite trait it does not have. At most 3 gains;
+  it shows "Gained: …" and the nameplate lists the traits. Learned specials rotate with its own one
+  and keep their tells.
+- **Fair:** specials are only used on players (on enemies it uses its basic blow), so what it learns
+  is a warning for you, not a reason it cannot be read; tells and recoveries are unchanged.
+- Placeholder: it uses the Rustcarapace model and moves (no model of its own yet).
+
 ## On-death effects (step 46)
 A few kinds change the fight when they die, so you have to move off the body. Only a few: if every
 kind burst on death, every kill would turn into a chore. With step 45's bigger packs, these few

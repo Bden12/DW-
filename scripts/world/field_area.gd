@@ -146,6 +146,7 @@ func build() -> void:
 	_populate()
 	_roll_events()
 	_roll_hunt()
+	_roll_rampager()
 	for n in chests + blooms + npcs:
 		_keep.append(n.position)
 	if waystone:
@@ -1124,6 +1125,25 @@ func hunt_spots() -> Array[Vector3]:
 			if Vector2(v.x - home.x, v.z - home.z).length() >= HUNT_FROM_HOME:
 				out.append(v)
 	return out
+
+
+## The Rampager (GDD 08): now and then an Elite brute stands by one of the packs and tears into
+## whatever enemies are near it once you come close. -1 rolls RAMPAGER_CHANCE, 0 never, 1 always.
+const RAMPAGER_CHANCE := 0.2
+var forced_rampager := -1
+var rampager: Enemy
+
+
+func _roll_rampager() -> void:
+	if forced_rampager == 0 or (forced_rampager < 0 and rng.randf() >= RAMPAGER_CHANCE) or pack_enemies.is_empty():
+		return
+	var near: Enemy = pack_enemies[rng.randi_range(0, pack_enemies.size() - 1)]
+	var e := Rampage.make(Difficulty.enemy_level(zone_min, zone_max, 1, mode), mode)
+	var a := rng.randf() * TAU
+	e.position = near.position + Vector3(cos(a), 0, sin(a)) * 4.0 + Vector3(0, 0.1, 0)
+	add_child(e)
+	rampager = e
+	enemy_spawned.emit.call_deferred(e)
 
 
 func _roll_hunt() -> void:

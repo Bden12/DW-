@@ -173,6 +173,13 @@ var _seized := false              # it took the extra slot a pinned player gives
 var _shooters: Array = []         # other shooters on its target (crossfire), refreshed now and then
 var _shooters_t := 0.0
 var _clam_cd := 0.0
+# The Rampager (Rampage): it fights other enemies and learns from each kind it hits.
+var rampager := false
+var rampage_gains := 0
+var rampage_seen: Array = []             # kinds it has already learned from
+var rampage_abilities: Array = []        # specials it learned (profile slices), after its own
+var _rampage_turn := 0                   # which special it uses next (0 = its own)
+var _own_special := {}
 var _clam_hits := 0
 var _clam_window := 0.0
 ## Jets sprayed and clam-ups (the bot run reports them).
@@ -309,6 +316,11 @@ func _build_markers() -> void:
 		aura.position.y = 1.0
 		add_child(aura)
 	if shield > 0.0:
+		_build_shield_mesh()
+
+
+func _build_shield_mesh() -> void:
+	if _shield_mesh == null:
 		_shield_mesh = MeshInstance3D.new()
 		var sp := SphereMesh.new()
 		sp.radius = 1.0
@@ -322,6 +334,57 @@ func _build_markers() -> void:
 		_shield_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_shield_mesh.position.y = body_mesh.position.y
 		add_child(_shield_mesh)
+
+
+## Rampager: it is a free-roaming Elite that learns as it fights (see Rampage).
+func make_rampager() -> void:
+	rampager = true
+	can_leash = false
+	profile = profile.duplicate()    # DATA is shared: its borrowed keys stay its own
+	_own_special = Rampage.ability_of(self)
+	_own_special["special"] = profile.special
+	rampage_seen.append(kind)
+	if _plate:
+		_plate.modulate = Rampage.RAGE.lightened(0.2)
+
+
+## Takes a trait it didn't roll (a rampage gain): its effect starts at once.
+func gain_trait(t: int) -> void:
+	if traits.has(t):
+		return
+	traits.append(t)
+	match t:
+		EliteTraits.Trait.WARDED:
+			for i in range(1, stats.resistances.size()):
+				stats.resistances[i] += EliteTraits.WARDED_RES
+		EliteTraits.Trait.HASTED:
+			move_speed *= EliteTraits.HASTE_MULT
+			windup_mult = 0.7
+		EliteTraits.Trait.SHIELDED:
+			shield = max_hp * EliteTraits.SHIELD_HP_SHARE
+			_build_shield_mesh()
+
+
+func refresh_plate() -> void:
+	if _plate:
+		_plate.text = display_name()
+		if not traits.is_empty():
+			_plate.text += "\n" + EliteTraits.describe(traits)
+
+
+## Rampager: the next special in its rotation is the one its range and cooldown now describe.
+func _rampage_rotate() -> void:
+	if rampage_abilities.is_empty():
+		return
+	var all: Array = [_own_special] + rampage_abilities
+	_rampage_turn = (_rampage_turn + 1) % all.size()
+	for k in all[_rampage_turn]:
+		profile[k] = all[_rampage_turn][k]
+
+
+## Rampager: the other enemy it is tearing into, if any.
+func _rampage_prey() -> Enemy:
+	return target as Enemy if target is Enemy else null
 
 
 ## The affinity's glyph (its status's icon, in its colour) over the nameplate.
@@ -628,12 +691,18 @@ func _physics_process(delta: float) -> void:
 	if _retarget <= 0.0 or not is_instance_valid(target) or target.is_dead():
 		_retarget = 1.0
 		target = _nearest_player()
+		if rampager:
+			target = Rampage.prey(self) if Rampage.prey(self) != null else target
 	if not is_instance_valid(target):
 		_stop()
 		move_and_slide()
 		return
 	if _home == Vector3.INF:
 		_home = global_position
+	if rampager and not _rampage_awake():
+		_stop()
+		move_and_slide()
+		return
 	if role == "commander" and squad:
 		squad.muster(get_tree(), delta)
 		if not _dormant():
@@ -684,7 +753,7 @@ func _physics_process(delta: float) -> void:
 					and _facing_angle(to) < 40.0 and _token("special"):
 				_start_guard_break()
 			# The telegraph budget: only a couple of specials wind up on one player at once.
-			elif _special_cd <= 0.0 and dist < _special_range() and dist >= profile.special_range[0] \
+			elif _special_cd <= 0.0 and not (target is Enemy) and dist < _special_range() and dist >= profile.special_range[0] \
 					and _special_ready(to) and _token("special"):
 				_start_special()
 			else:
@@ -1205,6 +1274,16 @@ func _nearest_player() -> Combatant:
 	return best
 
 
+## A Rampager idles until a player comes near (so it doesn't clear the field alone).
+func _rampage_awake() -> bool:
+	if _state != State.MOVE or rampage_gains > 0 or target is Enemy:
+		return true
+	for p in get_tree().get_nodes_in_group("players"):
+		if p is Combatant and not p.is_dead() and p.global_position.distance_to(global_position) <= Rampage.WAKE_RANGE:
+			return true
+	return false
+
+
 func _speed() -> float:
 	return move_speed * (EliteTraits.FRENZY_SPEED if _frenzied else 1.0) * statuses.move_mult()
 
@@ -1306,12 +1385,17 @@ func is_shooter() -> bool:
 ## A hit on a player. `guardable`: a raised shield blocks it (blows and shots; the telegraphed
 ## specials go through a guard, and only a parry or stepping out stops them).
 func _deal(target_c: Combatant, expected: float, can_block: bool, guardable: bool = can_block) -> void:
+	if target_c is Enemy:   # a Rampager's blow on another enemy: lighter, and it learns from it
+		expected *= Rampage.ENEMY_DMG
 	var result := DamageCalc.roll(rng, expected, can_block, target_c.stats.speed, stats.speed)
 	# Unblockable hits are the telegraphed specials: a player can step out of them.
 	result["telegraphed"] = not can_block
 	result["guardable"] = guardable
 	var before := target_c.hp
 	target_c.receive(result, self)
+	if rampager and target_c is Enemy:
+		(target_c as Enemy).wake()
+		Rampage.on_hit(self, target_c as Enemy)
 	if affinity != Affinity.Kind.NONE and Affinity.landed(target_c, result, before):
 		target_c.apply_status(Affinity.data(affinity).status, result.damage * Affinity.ON_HIT_DOT)
 	if has_trait(EliteTraits.Trait.VAMPIRIC) and not is_dead():
@@ -1410,6 +1494,7 @@ func _bolt_hit(t: Combatant, spell_like: bool) -> void:
 ## The kind's telegraphed special (GDD 08 roster).
 func _start_special() -> void:
 	_state = State.SPECIAL
+	var learned := rampager and not rampage_abilities.is_empty()
 	_special_cd = rng.randf_range(profile.special_cd[0], profile.special_cd[1])
 	var tell: float = float(profile.tell) * _tell_mult()
 	match profile.special:
@@ -1431,6 +1516,8 @@ func _start_special() -> void:
 		"jet": _jet(tell)
 		_:
 			_timer = 0.5
+	if learned:
+		_rampage_rotate()
 
 
 ## Gristlehop: crouches, then leaps through the air onto the circle as it lands. A leader (`lead`)

@@ -1,0 +1,126 @@
+extends TestCase
+## The Rampager (GDD 08): an Elite brute that fights nearby enemies and learns a special and a
+## trait from each kind it hits.
+
+const FAR := Vector3(-1150, 0, 1150)
+
+
+func _root() -> Node:
+	return (Engine.get_main_loop() as SceneTree).root
+
+
+func _player(at: Vector3) -> PlayerController:
+	var pc := PlayerController.new()
+	pc.setup(PlayerProgress.new(), SliceContent.form(&"cindrel"))
+	_root().add_child(pc)
+	pc.global_position = at
+	return pc
+
+
+func _enemy(kind: String, at: Vector3) -> Enemy:
+	var e := Enemy.new()
+	e.setup(kind, 5, Enums.Variant.NORMAL, 13)
+	_root().add_child(e)
+	e.global_position = at
+	return e
+
+
+func test_make_is_a_named_elite_rustcarapace() -> void:
+	var r := Rampage.make(5, Enums.Mode.NORMAL, 3)
+	_root().add_child(r)
+	check(r.rampager, "flagged")
+	eq(r.variant, Enums.Variant.ELITE, "an Elite")
+	eq(r.traits.size(), 1, "it starts with its own Elite trait")
+	check(r.display_name().begins_with("Rampaging"), "named: %s" % r.display_name())
+	check(not is_same(r.profile, EnemyProfiles.DATA["Rustcarapace"]), "its profile is its own copy")
+	r.free()
+
+
+func test_ability_is_a_known_special_only() -> void:
+	var crab := _enemy("Brinecrab Sentinel", FAR)
+	var ab := Rampage.ability_of(crab)
+	eq(ab.special, "slam", "the slam")
+	check(ab.has("slam_mult") and ab.has("open_time"), "with its numbers")
+	var hop := _enemy("Gristlehop", FAR)
+	eq(Rampage.ability_of(hop).relay_max, 0, "a learned pounce leads no relay")
+	var lant := _enemy("Hexlantern", FAR)
+	check(Rampage.ability_of(lant).is_empty(), "a ward is not borrowed")
+	for e in [crab, hop, lant]:
+		e.free()
+
+
+func test_hitting_a_kind_teaches_it_once_up_to_the_cap() -> void:
+	var r := Rampage.make(5, Enums.Mode.NORMAL, 3)
+	_root().add_child(r)
+	r.global_position = FAR
+	var crab := _enemy("Brinecrab Sentinel", FAR + Vector3(2, 0, 0))
+	var hop := _enemy("Gristlehop", FAR + Vector3(-2, 0, 0))
+	var traits_before := r.traits.size()
+	check(Rampage.on_hit(r, crab) != "", "the first hit teaches")
+	eq(r.rampage_abilities.size(), 1, "one new special")
+	eq(r.traits.size(), traits_before + 1, "and a trait")
+	eq(Rampage.on_hit(r, crab), "", "the same kind teaches nothing twice")
+	check(Rampage.on_hit(r, hop) != "", "a new kind teaches")
+	eq(r.rampage_abilities.size(), 2, "two borrowed specials")
+	var tell: float = r.profile.tell
+	check(tell > 0.0, "its tell stays set")
+	r.rampage_gains = Rampage.MAX_GAINS
+	var spore := _enemy("Mirebulb", FAR + Vector3(0, 0, 3))
+	eq(Rampage.on_hit(r, spore), "", "the cap holds")
+	for n in [r, crab, hop, spore]:
+		n.free()
+
+
+func test_rotation_cycles_its_specials() -> void:
+	var r := Rampage.make(5, Enums.Mode.NORMAL, 3)
+	_root().add_child(r)
+	var crab := _enemy("Brinecrab Sentinel", FAR)
+	Rampage.on_hit(r, crab)
+	eq(r.profile.special, "roll", "own special first")
+	r._rampage_rotate()
+	eq(r.profile.special, "slam", "then the learned one")
+	check(r.profile.has("slam_mult"), "with its keys")
+	r._rampage_rotate()
+	eq(r.profile.special, "roll", "round again")
+	check(not EnemyProfiles.DATA["Rustcarapace"].has("slam_mult"), "the shared profile is untouched")
+	r.free()
+	crab.free()
+
+
+func test_it_targets_the_nearest_enemy_and_ignores_bosses_and_its_kind() -> void:
+	var r := Rampage.make(5, Enums.Mode.NORMAL, 3)
+	_root().add_child(r)
+	r.global_position = FAR
+	var near := _enemy("Gristlehop", FAR + Vector3(5, 0, 0))
+	var far := _enemy("Gristlehop", FAR + Vector3(11, 0, 0))
+	var other := Rampage.make(5, Enums.Mode.NORMAL, 4)
+	_root().add_child(other)
+	other.global_position = FAR + Vector3(2, 0, 0)
+	check(Rampage.prey(r) == near, "the nearest ordinary enemy")
+	near.free()
+	check(Rampage.prey(r) == far, "then the next")
+	far.free()
+	check(Rampage.prey(r) == null, "another Rampager is not prey")
+	r.free()
+	other.free()
+
+
+func test_it_sleeps_until_a_player_is_near_then_hits_enemies_lightly() -> void:
+	var r := Rampage.make(5, Enums.Mode.NORMAL, 3)
+	_root().add_child(r)
+	r.global_position = FAR
+	var pc := _player(FAR + Vector3(Rampage.WAKE_RANGE + 10.0, 0, 0))
+	check(not r._rampage_awake(), "idle with nobody near")
+	pc.global_position = FAR + Vector3(10, 0, 0)
+	check(r._rampage_awake(), "awake with a player in range")
+	pc.global_position = FAR + Vector3(Rampage.WAKE_RANGE + 10.0, 0, 0)
+	var victim := _enemy("Brinecrab Sentinel", FAR + Vector3(1.5, 0, 0))
+	r.target = victim
+	var hp := victim.hp
+	r._deal(victim, 100.0, false)
+	check(victim.hp < hp, "its blow hurts the victim")
+	check(hp - victim.hp < 100.0 * Rampage.ENEMY_DMG + 40.0, "but lightly (%.0f)" % (hp - victim.hp))
+	check(r.rampage_gains == 1, "and it learned from it")
+	r.free()
+	victim.free()
+	pc.free()
