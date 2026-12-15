@@ -49,6 +49,8 @@ var _status: Label
 var _hints: HBoxContainer
 var _status_time := 0.0
 var _pad := false
+var _scroller := MenuScroll.new()
+var _trigger_down := {}   ## trigger axis -> true while past the threshold
 ## Off while a page is being (re)built, so its first focus doesn't tick.
 var _ready_for_sound := false
 
@@ -469,7 +471,7 @@ func _make_row(e: Dictionary, i: int) -> Button:
 	b.focus_entered.connect(func():
 		_show_detail(i)
 		_scroll_to_row.call_deferred(b)
-		if _ready_for_sound:
+		if _ready_for_sound and _scroller.tick_ok(Time.get_ticks_msec()):
 			Sfx.ui("ui_move", -10.0))
 	b.mouse_entered.connect(func(): b.grab_focus())
 	var action: Callable = e.get("action", Callable())
@@ -586,14 +588,14 @@ func _refresh_hints() -> void:
 			sort_label = "Sort: %s" % e.get("sort_name", "")
 			break
 	if _pad:
-		var l: Array = [["D-PAD", "Move"], ["A", "Select"], ["B", "Back"], ["START", "Close"]]
+		var l: Array = [["D-PAD", "Move"], ["LB RB", "Page"], ["A", "Select"], ["B", "Back"], ["START", "Close"]]
 		if lockable:
 			l.insert(2, ["X", "Lock"])
 		if sort_label != "":
 			l.insert(2, ["Y", sort_label])
 		UiStyle.hints(_hints, l, true)
 	else:
-		var l: Array = [["↑ ↓", "Move"], ["ENTER", "Select"], ["ESC", "Back"], ["I", "Close"]]
+		var l: Array = [["↑ ↓", "Move"], ["PGUP PGDN", "Page"], ["ENTER", "Select"], ["ESC", "Back"], ["I", "Close"]]
 		if lockable:
 			l.insert(2, ["X", "Lock"])
 		if sort_label != "":
@@ -647,6 +649,66 @@ func _process(delta: float) -> void:
 		_status.modulate.a = clampf(_status_time / 0.5, 0.0, 1.0)
 		if _status_time <= 0.0:
 			_status.text = ""
+	var dir := 0
+	if not _compact and _list != null and _sequence == null:
+		if Input.is_action_pressed("ui_down"):
+			dir += 1
+		if Input.is_action_pressed("ui_up"):
+			dir -= 1
+	var n := _scroller.update(delta, dir)
+	if n != 0:
+		_move_focus(n)
+
+
+## Moves focus n rows (clamped) and keeps it in view.
+func _move_focus(n: int) -> void:
+	var count := _list.get_child_count()
+	if count == 0:
+		return
+	var cur := _focused_index()
+	var to := clampi((cur if cur >= 0 else 0) + n, 0, count - 1)
+	if to != cur:
+		_list.get_child(to).grab_focus()
+
+
+func _page_rows() -> int:
+	var h := 64.0
+	if _list.get_child_count() > 0:
+		h = maxf(_list.get_child(0).size.y + float(_list.get_theme_constant("separation")), 1.0)
+	return MenuScroll.page_rows(float(_scroll.size.y), h)
+
+
+## Page / top / bottom keys. Returns true when the event was one of them.
+func _nav_event(event: InputEvent) -> bool:
+	var count := _list.get_child_count()
+	if count == 0 or _compact:
+		return false
+	var cur := _focused_index()
+	if cur < 0:
+		cur = 0
+	var to := -1
+	if event is InputEventKey and event.pressed:
+		match event.keycode:
+			KEY_PAGEUP: to = MenuScroll.page_target(cur, count, _page_rows(), -1)
+			KEY_PAGEDOWN: to = MenuScroll.page_target(cur, count, _page_rows(), 1)
+			KEY_HOME: to = 0
+			KEY_END: to = count - 1
+	elif event is InputEventJoypadButton and event.pressed:
+		if event.button_index == JOY_BUTTON_LEFT_SHOULDER:
+			to = MenuScroll.page_target(cur, count, _page_rows(), -1)
+		elif event.button_index == JOY_BUTTON_RIGHT_SHOULDER:
+			to = MenuScroll.page_target(cur, count, _page_rows(), 1)
+	elif event is InputEventJoypadMotion and (event.axis == JOY_AXIS_TRIGGER_LEFT or event.axis == JOY_AXIS_TRIGGER_RIGHT):
+		var down: bool = event.axis_value > 0.6
+		var was: bool = _trigger_down.get(event.axis, false)
+		_trigger_down[event.axis] = down
+		if down and not was:
+			to = 0 if event.axis == JOY_AXIS_TRIGGER_LEFT else count - 1
+	if to < 0:
+		return false
+	if to != cur:
+		_list.get_child(to).grab_focus()
+	return true
 
 
 func _input(event: InputEvent) -> void:
@@ -662,6 +724,19 @@ func _input(event: InputEvent) -> void:
 		_pad = false
 	if was != _pad:
 		_refresh_hints()
+	if _nav_event(event):
+		get_viewport().set_input_as_handled()
+		return
+	# Our own repeat (MenuScroll) replaces the engine's key repeat on the list arrows.
+	if event is InputEventKey and event.echo and (event.is_action("ui_up") or event.is_action("ui_down")) and not _compact:
+		get_viewport().set_input_as_handled()
+		return
+	if event is InputEventMouseButton and event.pressed and not _compact and _scroll != null \
+			and (event.button_index == MOUSE_BUTTON_WHEEL_UP or event.button_index == MOUSE_BUTTON_WHEEL_DOWN):
+		var sgn := -1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1
+		_scroll.scroll_vertical = maxi(0, _scroll.scroll_vertical + sgn * MenuScroll.WHEEL_PX)
+		get_viewport().set_input_as_handled()
+		return
 	if (event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_X) \
 			or (event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_X):
 		var fi := _focused_index()
