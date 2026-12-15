@@ -390,7 +390,8 @@ const CHIP_UPGRADE_SHARDS := [500, 3000]
 const CHIP_UPGRADE_DUPES := 3
 
 # --- Items & equipment (GDD 06) ----------------------------------------------------
-const BAG_SIZE := 60
+const BAG_SIZE := 60   ## the bag on Normal; see PlayerProgress.bag_size
+const BAG_PER_MODE := 15   ## extra slots per difficulty mode unlocked (highest one counts)
 const QUICK_SLOTS := 4
 ## One shared cooldown after any disk (seconds by the disk used); the Gate Disk is the long one.
 const DISK_COOLDOWN := {&"gate_disk": 60.0}

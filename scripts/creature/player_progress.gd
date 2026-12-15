@@ -34,6 +34,22 @@ func record_clear(dungeon_id: StringName, seconds: float, mode: Enums.Mode) -> v
 	rec.best_time = minf(rec.best_time, seconds)
 	rec.best_mode = maxi(rec.best_mode, mode)
 	dungeon_records[dungeon_id] = rec
+	refresh_bag()
+
+
+## Bag slots: BAG_SIZE + BAG_PER_MODE per mode up to the highest unlocked, so switching back to
+## Normal never strands items. Works for any number of modes.
+func bag_size() -> int:
+	var top := 0
+	for m in range(1, Enums.MODE_NAMES.size()):
+		if mode_unlocked(m as Enums.Mode):
+			top = m
+	return Tuning.BAG_SIZE + Tuning.BAG_PER_MODE * top
+
+
+## Re-reads the size into the inventory; call after records change or load.
+func refresh_bag() -> void:
+	inventory.capacity = bag_size()
 
 
 func add_kill(counter: StringName, n: int = 1) -> void:

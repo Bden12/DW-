@@ -104,6 +104,7 @@ func setup(p: PlayerProgress, f: CreatureFormDef) -> void:
 	relic = p.equipment.relic
 	_load_spells(f)
 	recompute_stats(true)
+	PlayerPlate.new().attach(self)
 	damaged.connect(func(_w, r): if not r.get("heal", false): caster.on_damaged())
 	step_volume_db = -9.0
 	# Getting hurt shakes the camera, harder for a bigger share of your HP.

@@ -13,6 +13,10 @@ var materials: Dictionary = {}       # material id -> count
 var quick_slots: Array = []
 
 
+## Gear slots; PlayerProgress.refresh_bag() raises it as modes unlock.
+var capacity: int = Tuning.BAG_SIZE
+
+
 func _init() -> void:
 	quick_slots.resize(Tuning.QUICK_SLOTS)
 	quick_slots.fill(&"")
@@ -21,7 +25,7 @@ func _init() -> void:
 # --- Gear -------------------------------------------------------------------------------
 
 func is_full() -> bool:
-	return gear.size() >= Tuning.BAG_SIZE
+	return gear.size() >= capacity
 
 
 ## A Prime weapon (the first clear's one-time reward) is never turned away by a full bag: it
