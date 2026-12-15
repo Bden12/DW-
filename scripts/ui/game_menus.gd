@@ -11,7 +11,7 @@ static func footer_for(player: PlayerController) -> Callable:
 	return func():
 		var p := player.progress
 		return [["gold", str(p.gold)], ["shard", "%d  ·  %d banked" % [p.shards_carried, p.shards_banked]],
-			["bag", "%d / %d" % [p.inventory.gear.size(), Tuning.BAG_SIZE]]]
+			["bag", "%d / %d" % [p.inventory.gear.size(), p.inventory.capacity]]]
 
 
 ## The icon kind for a piece of gear: its weapon type, or its armor slot.
@@ -105,7 +105,7 @@ static func _bag_root(menu: MenuScreen, player: PlayerController, scene: Node = 
 	out.append({"text": "Stats", "icon": "stats", "desc": _stats_text(player), "rich": true,
 		"subtitle": "Level %d  ·  %s" % [p.level, player.form.display_name],
 		"action": func(): menu.push("Stats: what each number does", func(): return _stats_page(player))})
-	out.append({"text": "Everything in the bag", "icon": "bag", "tag": "%d / %d" % [p.inventory.gear.size(), Tuning.BAG_SIZE],
+	out.append({"text": "Everything in the bag", "icon": "bag", "tag": "%d / %d" % [p.inventory.gear.size(), p.inventory.capacity],
 		"desc": "Look through all your weapons and armor.",
 		"action": func(): menu.push("Bag", func(): return _bag_list(menu, player, scene))})
 	var comps := _component_total(p)
@@ -729,7 +729,7 @@ static func open_forge(menu: MenuScreen, player: PlayerController) -> void:
 	menu.hero = player
 	menu.footer = func():
 		return [["material", "%d Spire Cores" % player.progress.inventory.materials.get(Tuning.PRIME_MATERIAL, 0)],
-			["bag", "%d / %d" % [player.progress.inventory.gear.size(), Tuning.BAG_SIZE]]]
+			["bag", "%d / %d" % [player.progress.inventory.gear.size(), player.progress.inventory.capacity]]]
 	menu.open("Forge", func(): return _forge_root(menu, player),
 		"\"Feed it steel and it remembers every edge.\"  Upgrades never fail.")
 

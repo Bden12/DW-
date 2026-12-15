@@ -243,3 +243,28 @@ func test_bag_is_sixty_and_old_saves_keep_everything() -> void:
 	check(not back.inventory.add_gear(GearItem.of_weapon(SliceContent.weapon("Longblade"))), "the 61st is refused")
 	var back2 := SaveService.from_dict(SaveService.to_dict(back))
 	eq(back2.inventory.gear.size(), 60, "a full 60 bag round-trips")
+
+
+func test_bag_grows_with_highest_unlocked_mode() -> void:
+	var p := PlayerProgress.new()
+	eq(p.bag_size(), 60, "Normal: 60")
+	var want := [60, 75, 90, 105]
+	for m in range(1, Enums.MODE_NAMES.size()):
+		p.record_clear(&"drowned_spire", 100.0, (m - 1) as Enums.Mode)
+		eq(p.bag_size(), want[m], "%s unlocked: %d" % [Enums.MODE_NAMES[m], want[m]])
+		eq(p.inventory.capacity, want[m], "inventory capacity follows")
+	# Switching the current mode back never shrinks it.
+	p.mode = Enums.Mode.NORMAL
+	eq(p.bag_size(), 105, "highest unlocked counts, not the current mode")
+
+
+func test_old_full_bag_gains_room_on_unlock() -> void:
+	var p := PlayerProgress.new()
+	for i in 60:
+		p.inventory.add_gear(GearItem.of_weapon(SliceContent.weapon("Longblade")))
+	check(p.inventory.is_full(), "full at 60")
+	p.record_clear(&"drowned_spire", 100.0, Enums.Mode.NORMAL)
+	check(not p.inventory.is_full(), "Hard unlocked: room again")
+	var back := SaveService.from_dict(SaveService.to_dict(p))
+	eq(back.inventory.capacity, 75, "capacity restored on load")
+	check(back.inventory.add_gear(GearItem.of_weapon(SliceContent.weapon("Longblade"))), "61st fits")
