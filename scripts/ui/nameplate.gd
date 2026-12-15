@@ -63,7 +63,9 @@ static func material() -> ShaderMaterial:
 
 
 ## Adds the bar to `parent` (centred on its origin) and returns it.
-static func build(parent: Node3D, tint: Color = Color(0.9, 0.12, 0.1)) -> MeshInstance3D:
+static func build(parent: Node3D, tint: Color = Color(0, 0, 0, 0)) -> MeshInstance3D:
+	if tint.a == 0.0:
+		tint = SignalPalette.get_color("plate")   # enemy bars are the danger colour
 	var q := QuadMesh.new()
 	q.size = SIZE
 	var mi := MeshInstance3D.new()

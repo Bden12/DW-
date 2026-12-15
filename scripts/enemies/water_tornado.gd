@@ -52,9 +52,9 @@ func _ready() -> void:
 	t.outer_radius = RADIUS
 	_ring.mesh = t
 	var rm := StandardMaterial3D.new()
-	rm.albedo_color = Color(1, 0.08, 0.05)   # red means danger
+	rm.albedo_color = SignalPalette.map_signal(Color(1, 0.08, 0.05))   # red means danger
 	rm.emission_enabled = true
-	rm.emission = Color(1, 0.1, 0.05)
+	rm.emission = SignalPalette.signal_or(Color(1, 0.1, 0.05), "telegraph")
 	rm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_ring.material_override = rm
 	_ring.scale.y = 0.05

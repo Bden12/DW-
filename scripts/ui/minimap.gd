@@ -234,7 +234,7 @@ func _draw_event_marks(origin: Vector2) -> void:
 		var u := 1.0 if not expanded else 2.2
 		draw_circle(at, 2.6 * u, Color(0.03, 0.05, 0.08, 0.9))
 		if ev.done:
-			var col := Color(0.45, 0.95, 0.6)
+			var col := UiStyle.safe()
 			draw_polyline(PackedVector2Array([at + Vector2(-1.4, 0.1) * u, at + Vector2(-0.4, 1.2) * u,
 				at + Vector2(1.5, -1.3) * u]), col, 0.7 * u)
 		else:
@@ -294,7 +294,7 @@ func _draw() -> void:
 			continue
 		var at := Vector2(e.global_position.x, e.global_position.z) - origin
 		var big: bool = e is Enemy and (e.boss_rank != "" or e.title != "")
-		draw_circle(at, 1.9 if big else 0.8, Color(1.0, 0.25, 0.2))
+		draw_circle(at, 1.9 if big else 0.8, UiStyle.danger())
 	# The player: an arrow pointing where the creature faces.
 	var f: Vector3 = -player.global_transform.basis.z
 	var dir := Vector2(f.x, f.z).normalized()
@@ -333,7 +333,7 @@ func _draw_compass(yaw: float) -> void:
 		for key in COMPASS_DIRS:
 			var d := compass_screen_dir(COMPASS_DIRS[key], yaw)
 			var north: bool = key == "N"
-			var col: Color = UiStyle.DANGER if north else UiStyle.DIM
+			var col: Color = UiStyle.north() if north else UiStyle.DIM
 			var fs := 17 if north else 11
 			if north:
 				draw_line(c + d * (r + 3.0), c + d * (r + 11.0), col, 2.5)
@@ -352,11 +352,11 @@ func _draw_compass(yaw: float) -> void:
 		for key in COMPASS_DIRS:
 			var d: Vector2 = COMPASS_DIRS[key]
 			var north: bool = key == "N"
-			draw_line(rc + d * (rr - 8.0), rc + d * (rr + 2.0), UiStyle.DANGER if north else UiStyle.DIM, 2.0)
+			draw_line(rc + d * (rr - 8.0), rc + d * (rr + 2.0), UiStyle.north() if north else UiStyle.DIM, 2.0)
 			var fs := 20 if north else 13
 			var tw := font.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
 			draw_string(font, rc + d * (rr + 14.0) - Vector2(tw.x * 0.5, -fs * 0.35), key,
-				HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UiStyle.DANGER if north else UiStyle.TEXT)
+				HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UiStyle.north() if north else UiStyle.TEXT)
 		var h := heading_from_yaw(rig.rotation.y if is_instance_valid(rig) else 0.0)
 		var hd := Vector2(sin(h), -cos(h))
 		var sd := Vector2(-hd.y, hd.x)

@@ -187,7 +187,7 @@ func _build_hero(body: HBoxContainer) -> void:
 	_viewport.add_child(plate)
 	_hero_name = UiStyle.label(_hero_col, "", 24, UiStyle.TEXT, UiStyle.font(0.45, 1))
 	_hero_line = UiStyle.label(_hero_col, "", 15, UiStyle.DIM)
-	_hp_bar = _bar(_hero_col, UiStyle.HP_OK, 10)
+	_hp_bar = _bar(_hero_col, SignalPalette.get_color("hp_ok"), 10)
 	_mp_bar = _bar(_hero_col, UiStyle.MP, 6)
 	_stat_grid = GridContainer.new()
 	_stat_grid.columns = 6
@@ -198,7 +198,7 @@ func _build_hero(body: HBoxContainer) -> void:
 		UiStyle.label(_stat_grid, st, 14, UiStyle.FAINT, UiStyle.font(0.3, 2))
 		var val := UiStyle.label(_stat_grid, "", 16, UiStyle.TEXT, UiStyle.font(0.3, 0))
 		val.custom_minimum_size = Vector2(38, 0)
-		var ch := UiStyle.label(_stat_grid, "", 14, UiStyle.GAIN, UiStyle.font(0.3, 0))
+		var ch := UiStyle.label(_stat_grid, "", 14, UiStyle.gain(), UiStyle.font(0.3, 0))
 		ch.custom_minimum_size = Vector2(34, 0)
 		_stat_cells[st] = [val, ch]
 
@@ -441,7 +441,7 @@ func _make_row(e: Dictionary, i: int) -> Button:
 	b.custom_minimum_size = Vector2(0, 46)
 	var empty := StyleBoxEmpty.new()
 	var lit := StyleBoxFlat.new()
-	var accent: Color = UiStyle.DANGER if e.get("danger", false) else UiStyle.AQUA
+	var accent: Color = UiStyle.danger() if e.get("danger", false) else UiStyle.AQUA
 	lit.bg_color = Color(accent, 0.13)
 	lit.border_color = accent
 	lit.border_width_left = 3
@@ -463,7 +463,7 @@ func _make_row(e: Dictionary, i: int) -> Button:
 	var disabled: bool = e.get("disabled", false)
 	var col: Color = e.get("color", UiStyle.TEXT)
 	if e.get("danger", false):
-		col = UiStyle.DANGER
+		col = UiStyle.danger()
 	if disabled:
 		col = col.lerp(UiStyle.FAINT, 0.65)
 	var kind: String = e.get("icon", "")
@@ -524,7 +524,7 @@ func _show_detail(i: int) -> void:
 		_show_compare({})
 		return
 	var e: Dictionary = _entries[i]
-	var col: Color = UiStyle.DANGER if e.get("danger", false) else e.get("color", UiStyle.TEXT)
+	var col: Color = UiStyle.danger() if e.get("danger", false) else e.get("color", UiStyle.TEXT)
 	_card_icon.visible = e.get("icon", "") != ""
 	_card_icon.set_look(e.get("icon", "none"), col if e.has("color") or e.get("danger", false) else UiStyle.AQUA, e.get("pips", 0))
 	_card_title.text = e.get("title", String(e.text).strip_edges())
@@ -538,7 +538,7 @@ func _show_detail(i: int) -> void:
 	if not lines.is_empty():
 		var parts: Array[String] = []
 		for r in lines:
-			parts.append("[color=#%s]%s[/color]" % [UiStyle.hex(UiStyle.GAIN if r.good else UiStyle.LOSS), r.text])
+			parts.append("[color=#%s]%s[/color]" % [UiStyle.hex(UiStyle.gain() if r.good else UiStyle.loss()), r.text])
 		bb += "\n\n[color=#%s]COMPARED WITH WHAT YOU WEAR[/color]\n%s" % [UiStyle.hex(UiStyle.AQUA), "\n".join(parts)]
 	elif not cmp.is_empty():
 		var parts: Array[String] = []
@@ -616,7 +616,7 @@ func _show_compare(cmp: Dictionary) -> void:
 		var d: float = cmp.get(st, 0.0)
 		var ch: Label = cells[1]
 		ch.text = "" if roundi(d) == 0 else "%s%d" % ["▲" if d > 0 else "▼", absi(roundi(d))]
-		ch.add_theme_color_override("font_color", UiStyle.GAIN if d > 0 else UiStyle.LOSS)
+		ch.add_theme_color_override("font_color", UiStyle.gain() if d > 0 else UiStyle.loss())
 
 
 # --- Input and the rest ----------------------------------------------------------------------

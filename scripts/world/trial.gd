@@ -61,10 +61,10 @@ func _update_label() -> void:
 			_label.modulate = Color(0.6, 0.85, 1.0)
 		State.RUNNING:
 			_label.text = DungeonRun.format_time(time_left)
-			_label.modulate = Color(1.0, 0.85, 0.3) if time_left > 10.0 else Color(1.0, 0.3, 0.25)
+			_label.modulate = Color(1.0, 0.85, 0.3) if time_left > 10.0 else UiStyle.danger()
 		State.OVERTIME:
 			_label.text = "Time's up"
-			_label.modulate = Color(1.0, 0.3, 0.25)
+			_label.modulate = UiStyle.danger()
 		State.WON:
 			_label.text = "Trial cleared!"
 			_label.modulate = Color(0.5, 1.0, 0.6)

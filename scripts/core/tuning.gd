@@ -390,7 +390,8 @@ const CHIP_UPGRADE_SHARDS := [500, 3000]
 const CHIP_UPGRADE_DUPES := 3
 
 # --- Items & equipment (GDD 06) ----------------------------------------------------
-const BAG_SIZE := 60
+const BAG_SIZE := 60   ## the bag on Normal; see PlayerProgress.bag_size
+const BAG_PER_MODE := 15   ## extra slots per difficulty mode unlocked (highest one counts)
 const QUICK_SLOTS := 4
 const DISK_COOLDOWN := 1.0
 const SELL_RATIO := 0.375   ## selling stays better gold than dismantling (DISMANTLE_GOLD_RATIO of this)

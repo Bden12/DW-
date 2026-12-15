@@ -1,7 +1,7 @@
 extends SceneTree
 ## A gallery of the ground effects on the Drowned Spire's floor, seen from the game camera, frozen
 ## in one state so each look can be judged side by side (GDD 14 "How hazards look and sound").
-##   tools/sh/render.sh hazard_gallery out.png <idle|warn|live> [hazards|ground]
+##   tools/sh/render.sh hazard_gallery out.png <idle|warn|live> [hazards|ground] [colorblind 0-3]
 ## hazards: shock panel, geyser vent, mire, spore trap. ground: attack telegraphs (circle, line,
 ## cone), an enemy field (warning in "warn", armed otherwise) and a spore cloud.
 ## The gameplay clocks are set and frozen; only the looks keep moving. The rooms are switched off
@@ -25,6 +25,9 @@ func _initialize() -> void:
 		state = args[1]
 	if args.size() > 2:
 		set_name = args[2]
+	if args.size() > 3:    # the Colorblind mode, 0-3 (SignalPalette)
+		GameSettings.ensure_loaded()
+		GameSettings.set_value("colorblind", int(args[3]))
 	arena = load("res://scenes/test_arena.tscn").instantiate()
 	arena.use_save = false
 	root.add_child(arena)
