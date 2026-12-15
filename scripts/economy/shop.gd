@@ -67,9 +67,14 @@ static func _new(p_id: StringName, n: String, hello: String) -> Shop:
 
 
 ## Buys an entry. Returns "" on success, or why it failed.
-static func buy(progress: PlayerProgress, entry: Dictionary) -> String:
-	if progress.gold < entry.price:
-		return "Not enough gold (%d / %d)" % [progress.gold, entry.price]
+static func buy(progress: PlayerProgress, entry: Dictionary, qty: int = 1) -> String:
+	if entry.type == "gear":
+		qty = 1   # gear is one at a time
+	qty = maxi(qty, 1)
+	if progress.gold < entry.price * qty:
+		return "Not enough gold (%d / %d)" % [progress.gold, entry.price * qty]
+	if entry.type != "gear" and qty > ShopCompare.max_qty(progress.gold, entry.price, owned(progress, entry)):
+		return "Too many (you can hold %d)" % ShopCompare.STACK_MAX
 	var inv := progress.inventory
 	if entry.type == "gear" and inv.is_full():
 		return "Your bag is full"
@@ -78,10 +83,26 @@ static func buy(progress: PlayerProgress, entry: Dictionary) -> String:
 		"gear":
 			item.bought = true
 			inv.add_gear(item)
-		"chip": inv.add_chip(item)
-		"disk": inv.add_disk(item)
-	progress.gold -= entry.price
+		"chip": inv.add_chip(item, qty)
+		"disk": inv.add_disk(item, qty)
+	progress.gold -= entry.price * qty
 	return ""
+
+
+## How many of a stackable entry you already hold.
+static func owned(progress: PlayerProgress, entry: Dictionary) -> int:
+	var item = entry.make.call()
+	match entry.type:
+		"chip": return progress.inventory.chip_count(item.id())
+		"disk": return progress.inventory.disk_count(item.id)
+	return 0
+
+
+## Most you can buy of `entry` right now (1 for gear).
+static func max_buy(progress: PlayerProgress, entry: Dictionary) -> int:
+	if entry.type == "gear":
+		return 0 if progress.inventory.is_full() or progress.gold < entry.price else 1
+	return ShopCompare.max_qty(progress.gold, entry.price, owned(progress, entry))
 
 
 ## Why `g` can't be sold ("" if it can).

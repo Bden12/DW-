@@ -54,6 +54,7 @@ static func gear_entry(player: PlayerController, g: GearItem, extra: Dictionary 
 		"on_lock": func(): g.locked = not g.locked}
 	if not eq.is_equipped(g):
 		e["compare"] = gear_delta(g, worn)
+		e["compare_lines"] = ShopCompare.changes(g, worn)
 	e.merge(extra, true)
 	# A long blocker ("needs Slash tech 150 (you have 0)") would squeeze the name off the row:
 	# the row says LOCKED and the card spells it out.
@@ -421,6 +422,13 @@ static func _buy_page(menu: MenuScreen, player: PlayerController, shop: Shop, gr
 		var buy := func():
 			var err := Shop.buy(player.progress, e)
 			menu.flash("Bought %s." % e.name if err == "" else err)
+		if e.type != "gear":
+			# Stackable goods ask how many first.
+			buy = func():
+				if Shop.max_buy(player.progress, e) < 1:
+					menu.flash("Not enough gold (%d / %d)" % [player.progress.gold, e.price] if player.progress.gold < e.price else "You hold the most you can.")
+				else:
+					menu.push("Buy %s" % e.name, func(): return _qty_page(menu, player, e), "How many?")
 		var row := {"text": e.name, "desc": e.desc, "tag": "%d gold" % e.price,
 			"tag_color": UiStyle.LOSS if poor else UiStyle.GOLD, "disabled": poor, "action": buy}
 		match e.type:
@@ -430,6 +438,7 @@ static func _buy_page(menu: MenuScreen, player: PlayerController, shop: Shop, gr
 				row.equipped = false
 				row.erase("on_lock")   # a shop sample isn't yours to lock
 				row.compare = gear_delta(sample, worn_for(player, sample))
+				row.compare_lines = ShopCompare.changes(sample, worn_for(player, sample))
 			"disk":
 				row.merge({"icon": "disk", "color": UiStyle.AQUA,
 					"subtitle": "Disk  ·  you have %d" % player.progress.inventory.disk_count(e.make.call().id)})
@@ -438,6 +447,29 @@ static func _buy_page(menu: MenuScreen, player: PlayerController, shop: Shop, gr
 				row.merge({"icon": "chip", "color": UiStyle.AQUA, "pips": c.grade + 1, "subtitle": "Chip"})
 		out.append(row)
 	return out
+
+
+## The quantity picker for a stackable good: left / right is +-1, LB / RB (PgUp / PgDn) is +-10.
+## The count lives in `_qty` per entry so a refresh keeps it.
+static var _qty := {}
+
+
+static func _qty_page(menu: MenuScreen, player: PlayerController, e: Dictionary) -> Array:
+	var mx := Shop.max_buy(player.progress, e)
+	var q := ShopCompare.clamp_qty(_qty.get(e.name, 1), mx)
+	_qty[e.name] = q
+	var total: int = q * e.price
+	return [{"text": "Buy %d for %d gold" % [q, total], "icon": "gold", "color": UiStyle.GOLD,
+		"subtitle": "You have %d  ·  most you can buy %d" % [Shop.owned(player.progress, e), mx],
+		"desc": "%s\n\n◀ ▶ change by 1, LB RB (PgUp PgDn) by 10. %d gold each." % [e.desc, e.price],
+		"tag": "x%d" % q,
+		"on_adjust": func(step: int):
+			_qty[e.name] = ShopCompare.clamp_qty(q + step, mx),
+		"action": func():
+			var err := Shop.buy(player.progress, e, q)
+			_qty.erase(e.name)
+			menu.back()
+			menu.flash("Bought %d %s." % [q, e.name] if err == "" else err)}]
 
 
 static func _sell_page(menu: MenuScreen, player: PlayerController) -> Array:

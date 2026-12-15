@@ -499,7 +499,13 @@ func _show_detail(i: int) -> void:
 	var desc: String = e.get("desc", "")
 	var bb := desc if e.get("rich", false) else desc.replace("[", "[lb]")
 	var cmp: Dictionary = e.get("compare", {})
-	if not cmp.is_empty():
+	var lines: Array = e.get("compare_lines", [])
+	if not lines.is_empty():
+		var parts: Array[String] = []
+		for r in lines:
+			parts.append("[color=#%s]%s[/color]" % [UiStyle.hex(UiStyle.GAIN if r.good else UiStyle.LOSS), r.text])
+		bb += "\n\n[color=#%s]COMPARED WITH WHAT YOU WEAR[/color]\n%s" % [UiStyle.hex(UiStyle.AQUA), "\n".join(parts)]
+	elif not cmp.is_empty():
 		var parts: Array[String] = []
 		for st in STATS:
 			if cmp.has(st) and roundi(cmp[st]) != 0:
@@ -574,7 +580,7 @@ func _show_compare(cmp: Dictionary) -> void:
 		(cells[0] as Label).text = str(roundi(v))
 		var d: float = cmp.get(st, 0.0)
 		var ch: Label = cells[1]
-		ch.text = "" if roundi(d) == 0 else "%+d" % roundi(d)
+		ch.text = "" if roundi(d) == 0 else "%s%d" % ["▲" if d > 0 else "▼", absi(roundi(d))]
 		ch.add_theme_color_override("font_color", UiStyle.GAIN if d > 0 else UiStyle.LOSS)
 
 
@@ -582,6 +588,9 @@ func _show_compare(cmp: Dictionary) -> void:
 
 func _refresh_hints() -> void:
 	var lockable := _entries.any(func(e): return e.has("on_lock"))
+	if _entries.any(func(e): return e.has("on_adjust")):
+		UiStyle.hints(_hints, [["◀ ▶", "±1"], ["LB RB" if _pad else "PGUP PGDN", "±10"], ["A" if _pad else "ENTER", "Buy"], ["B" if _pad else "ESC", "Back"]], _pad)
+		return
 	var sort_label := ""
 	for e in _entries:
 		if e.has("on_sort"):
@@ -678,8 +687,35 @@ func _page_rows() -> int:
 	return MenuScroll.page_rows(float(_scroll.size.y), h)
 
 
+## +-1 (left / right) or +-10 (LB RB, PgUp PgDn) when the focused row is a quantity picker, else 0.
+func _adjust_step(event: InputEvent) -> int:
+	var fe := maxi(_focused_index(), 0)
+	if _entries.is_empty() or fe >= _entries.size() or not _entries[fe].has("on_adjust"):
+		return 0
+	if event is InputEventKey and event.pressed:
+		match event.keycode:
+			KEY_LEFT: return -1
+			KEY_RIGHT: return 1
+			KEY_PAGEUP: return -10
+			KEY_PAGEDOWN: return 10
+	elif event is InputEventJoypadButton and event.pressed:
+		match event.button_index:
+			JOY_BUTTON_DPAD_LEFT: return -1
+			JOY_BUTTON_DPAD_RIGHT: return 1
+			JOY_BUTTON_LEFT_SHOULDER: return -10
+			JOY_BUTTON_RIGHT_SHOULDER: return 10
+	return 0
+
+
 ## Page / top / bottom keys. Returns true when the event was one of them.
 func _nav_event(event: InputEvent) -> bool:
+	var adj := _adjust_step(event)
+	if adj != 0:
+		var fe := _focused_index()
+		_entries[maxi(fe, 0)].on_adjust.call(adj)
+		Sfx.ui("ui_move", -8.0)
+		refresh()
+		return true
 	var count := _list.get_child_count()
 	if count == 0 or _compact:
 		return false
