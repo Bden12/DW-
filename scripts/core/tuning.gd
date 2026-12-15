@@ -73,6 +73,27 @@ const RAPIER_REACH := 3.1
 ## still hit by a blow aimed at them. It only widens what blows reach, never the body itself.
 const MIN_HIT_RADIUS := 0.6
 
+## Archetype SPD (step 91, W6): a built-in speed bonus by weapon weight. Light +10%, medium +5%,
+## heavy +0%. It scales the SPD stat's own two effects: swing / shot / wind-up speed (full bonus)
+## and run speed (ARCHETYPE_MOVE_SHARE of it). It never touches the stat, gear or chips.
+const ARCHETYPE_SPD := {
+	"Twinblades": 0.10, "Rapier": 0.10, "Thin Axe": 0.10, "Gauntlets": 0.10, "Talons": 0.10, "Handcannon": 0.10,
+	"Longblade": 0.05, "Spear": 0.05, "Honed Axe": 0.05, "Mace": 0.05, "Flail": 0.05, "Rifle": 0.05,
+	"Scattergun": 0.05, "Burner": 0.05, "Breakers": 0.05,
+	"Greatblade": 0.0, "Lance": 0.0, "Double-Head Axe": 0.0, "Warhammer": 0.0, "Launcher": 0.0, "Lobber": 0.0,
+}
+const ARCHETYPE_MOVE_SHARE := 0.5
+
+
+static func archetype_spd(family: String) -> float:
+	return float(ARCHETYPE_SPD.get(family, 0.0))
+
+
+static func archetype_label(family: String) -> String:
+	var b := archetype_spd(family)
+	return "Light" if b >= 0.10 else ("Medium" if b >= 0.05 else "Heavy")
+
+
 ## --- Player feel (step 66) ---------------------------------------------------------------------
 ## Walking: m/s^2 toward the wanted velocity. Accel when speeding up, decel when letting go, and
 ## TURN_ACCEL when the stick points more than TURN_ANGLE_DEG away from where you are moving.

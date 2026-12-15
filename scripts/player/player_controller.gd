@@ -176,12 +176,17 @@ func recompute_stats(refill: bool = false) -> void:
 
 
 func move_speed() -> float:
-	return BASE_MOVE_SPEED * (1.0 + stats.speed / 1000.0) * terrain_mult * statuses.move_mult()
+	return BASE_MOVE_SPEED * (1.0 + stats.speed / 1000.0) * (1.0 + _archetype_spd() * Tuning.ARCHETYPE_MOVE_SHARE) * terrain_mult * statuses.move_mult()
 
 
 ## Swings, shots and wind-ups take 1 / this as long (Numb slows them: GDD 17 A).
 func attack_speed() -> float:
-	return statuses.attack_speed_mult()
+	return statuses.attack_speed_mult() * (1.0 + _archetype_spd())
+
+
+## The held weapon's built-in archetype SPD bonus (Tuning.ARCHETYPE_SPD).
+func _archetype_spd() -> float:
+	return Tuning.archetype_spd(weapon.family) if weapon != null else 0.0
 
 
 ## How long attack must be held for a charged blow (a numbed wind-up takes longer).
