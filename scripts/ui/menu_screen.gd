@@ -6,7 +6,7 @@ extends CanvasLayer
 ##   {"text": String, "desc": String, "action": Callable (optional), "disabled": bool,
 ##    "icon": UiIcon kind, "color": Color (rarity / meaning), "pips": rarity pips,
 ##    "tag": short right-hand text (a price, a count, READY), "equipped": bool (an EQUIPPED
-##    badge; "badge": other badge text, e.g. CURRENT),
+##    badge; "badge": other badge text, e.g. CURRENT; "locked": a padlock beside the name),
 ##    "title"/"subtitle": the detail card's header (default: the text),
 ##    "rich": desc is BBCode, "compare": {stat: change} shown green/coral beside your stats,
 ##    "danger": bool (red: it destroys or erases something)}
@@ -443,6 +443,10 @@ func _make_row(e: Dictionary, i: int) -> Button:
 	name_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	name_l.clip_text = true
 	name_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	if e.get("locked", false):   # a padlock beside the name (shape, not colour, says it)
+		var pad := UiIcon.make("lock", UiStyle.GOLD, 22)
+		pad.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		h.add_child(pad)
 	var badge_text: String = e.get("badge", "EQUIPPED" if e.get("equipped", false) else "")
 	if badge_text != "":
 		var badge := PanelContainer.new()

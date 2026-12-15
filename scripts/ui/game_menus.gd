@@ -50,7 +50,7 @@ static func gear_entry(player: PlayerController, g: GearItem, extra: Dictionary 
 		"color": UiStyle.rarity_color(g.rarity), "pips": g.rarity + 1,
 		"subtitle": "%s  ·  %s" % [UiStyle.RARITY_NAMES[g.rarity],
 			(Enums.WEAPON_TYPE_NAMES[g.weapon.type] + " weapon") if g.is_weapon() else g.armor.slot_name()],
-		"equipped": eq.is_equipped(g)}
+		"equipped": eq.is_equipped(g), "locked": g.locked}
 	if not eq.is_equipped(g):
 		e["compare"] = gear_delta(g, worn)
 	e.merge(extra, true)
@@ -205,10 +205,7 @@ static func controls_text() -> String:
 static func _bag_list(menu: MenuScreen, player: PlayerController, scene: Node = null) -> Array:
 	var out: Array = []
 	for g in player.progress.inventory.gear:
-		if g.is_weapon():
-			out.append(gear_entry(player, g, {"action": func(): menu.push(g.full_name(), func(): return _bag_item_page(menu, player, g, scene))}))
-		else:
-			out.append(gear_entry(player, g))
+		out.append(gear_entry(player, g, {"action": func(): menu.push(g.full_name(), func(): return _bag_item_page(menu, player, g, scene))}))
 	return out
 
 
@@ -236,22 +233,44 @@ static func _component_page(player: PlayerController) -> Array:
 	return out
 
 
-## One bag weapon: what dismantling it would give, and the Dismantle button (asks first).
+## One bag item: Lock, Dismantle (weapons; shows what it would give) and Destroy (shop-bought gear). Each asks first.
 static func _bag_item_page(menu: MenuScreen, player: PlayerController, g: GearItem, scene: Node = null) -> Array:
 	var p := player.progress
 	var why := Dismantle.blocker(p, g)
-	var cname := Dismantle.component_name(g)
-	var gain := "%d gold, %d shards, %d %s" % [Dismantle.gold(g), Dismantle.shards(g), Dismantle.components(g), cname]
+	var gain := ""
+	if g.is_weapon():
+		gain = "%d gold, %d shards, %d %s" % [Dismantle.gold(g), Dismantle.shards(g), Dismantle.components(g), Dismantle.component_name(g)]
 	var out: Array = []
 	var d := gear_entry(player, g)
 	d.erase("compare")
 	out.append(d)
-	out.append({"text": "Dismantle", "icon": "upgrade", "tag": why.to_upper() if why != "" else gain, "tag_color": UiStyle.LOSS if why != "" else UiStyle.GOLD,
-		"disabled": why != "",
-		"desc": "Break it down for %s. The weapon is destroyed; chips in it go back to the bag.%s" % [gain,
-			"\n\nThis is a strong weapon: you will be asked twice." if Dismantle.needs_warning(g) else ""],
-		"action": func(): _ask_dismantle(menu, player, g, scene)})
+	out.append({"text": "Unlock" if g.locked else "Lock", "icon": "lock", "tag": "LOCKED" if g.locked else "",
+		"desc": "A locked item can't be sold, dismantled, destroyed or used as forge fodder. Use it to keep a favourite safe.",
+		"action": func():
+			g.locked = not g.locked
+			menu.flash("%s is now %s." % [g.full_name(), "locked" if g.locked else "unlocked"])})
+	if g.is_weapon():
+		var disk_note := " Each dismantle has a %d%% chance to also give 1-2 disks." % roundi(Tuning.DISMANTLE_DISK_CHANCE * 100)
+		out.append({"text": "Dismantle", "icon": "upgrade", "tag": why.to_upper() if why != "" else gain, "tag_color": UiStyle.LOSS if why != "" else UiStyle.GOLD,
+			"disabled": why != "",
+			"desc": "Break it down for %s. The weapon is destroyed; chips in it go back to the bag.%s%s" % [gain, disk_note,
+				"\n\nThis is a strong weapon: you will be asked twice." if Dismantle.needs_warning(g) else ""],
+			"action": func(): _ask_dismantle(menu, player, g, scene)})
+	if g.bought:
+		var dwhy := Dismantle.destroy_blocker(p, g)
+		out.append({"text": "Destroy", "icon": "none", "danger": true, "tag": dwhy.to_upper(), "tag_color": UiStyle.LOSS,
+			"disabled": dwhy != "",
+			"desc": "Shop-bought gear can't be dismantled. Destroy it to clear the slot: you get nothing back, but its chips return to the bag.",
+			"action": func(): _ask_destroy(menu, player, g, scene)})
 	return out
+
+
+static func _ask_destroy(menu: MenuScreen, player: PlayerController, g: GearItem, scene: Node) -> void:
+	var chips := Shop.chips_line(g)
+	menu.ask("Destroy %s?" % g.full_name(), "You get nothing back.%s" % ((" " + chips) if chips != "" else ""), "Yes, destroy it", "No, keep it", func():
+		var ok := Dismantle.destroy(player.progress, g)
+		open_bag(menu, player, scene)
+		menu.flash("Destroyed %s." % g.full_name() if ok else "Can't destroy that."))
 
 
 static func _ask_dismantle(menu: MenuScreen, player: PlayerController, g: GearItem, scene: Node) -> void:
@@ -262,7 +281,10 @@ static func _ask_dismantle(menu: MenuScreen, player: PlayerController, g: GearIt
 		if r.is_empty():
 			menu.flash("Can't dismantle that.")
 		else:
-			menu.flash("Dismantled %s: %d gold, %d shards, %d %s." % [g.full_name(), r.gold, r.shards, r.components, Dismantle.component_name(g)])
+			var disks := ""
+			if not r.disks.is_empty():
+				disks = " Bonus: " + ", ".join(r.disks.map(func(id): return SliceContent.disk(id).display_name)) + "."
+			menu.flash("Dismantled %s: %d gold, %d shards, %d %s.%s" % [g.full_name(), r.gold, r.shards, r.components, Dismantle.component_name(g), disks])
 	var first := func():
 		if Dismantle.needs_warning(g):
 			menu.ask("Really dismantle %s?" % g.full_name(),
@@ -271,7 +293,7 @@ static func _ask_dismantle(menu: MenuScreen, player: PlayerController, g: GearIt
 		else:
 			finish.call()
 	var chips := Shop.chips_line(g)
-	menu.ask("Dismantle %s?" % g.full_name(), "You get %s.%s" % [gain, (" " + chips) if chips != "" else ""], "Yes, dismantle", "No, keep it", first)
+	menu.ask("Dismantle %s?" % g.full_name(), "You get %s (and a %d%% chance of 1-2 disks).%s" % [gain, roundi(Tuning.DISMANTLE_DISK_CHANCE * 100), (" " + chips) if chips != "" else ""], "Yes, dismantle", "No, keep it", first)
 
 
 # --- Chips ------------------------------------------------------------------------------

@@ -191,6 +191,8 @@ static func _gear_to(g: GearItem) -> Dictionary:
 		"chip_slots": g.chip_slots,
 		"chips": chips,
 		"affixes": g.affixes,
+		"bought": g.bought,
+		"locked": g.locked,
 	}
 
 
@@ -211,6 +213,8 @@ static func _gear_from(d: Dictionary) -> GearItem:
 	g.prime = bool(d.get("prime", false)) and g.is_weapon()
 	g.prime_level = int(d.get("prime_level", 0))
 	g.prime_points = float(d.get("prime_points", 0.0))
+	g.bought = bool(d.get("bought", false))
+	g.locked = bool(d.get("locked", false))
 	var chips: Array = d.get("chips", [])
 	for i in mini(chips.size(), g.chip_slots):
 		var c: Dictionary = chips[i]

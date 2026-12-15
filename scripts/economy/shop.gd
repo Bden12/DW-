@@ -75,7 +75,9 @@ static func buy(progress: PlayerProgress, entry: Dictionary) -> String:
 		return "Your bag is full"
 	var item = entry.make.call()
 	match entry.type:
-		"gear": inv.add_gear(item)
+		"gear":
+			item.bought = true
+			inv.add_gear(item)
 		"chip": inv.add_chip(item)
 		"disk": inv.add_disk(item)
 	progress.gold -= entry.price
@@ -88,6 +90,8 @@ static func sell_blocker(progress: PlayerProgress, g: GearItem) -> String:
 		return "Unequip first"
 	if not progress.inventory.gear.has(g):
 		return "not in the bag"
+	if g.locked:
+		return "Locked"
 	return ""
 
 

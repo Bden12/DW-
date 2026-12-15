@@ -129,3 +129,133 @@ func test_components_save_and_old_saves() -> void:
 	var q := PlayerProgress.new()
 	q.inventory.add_material(SliceContent.component_id("Mace"), 99)
 	eq(q.inventory.gear.size(), PlayerProgress.new().inventory.gear.size(), "components add no gear")
+
+
+# --- Step 92: bought flag, destroy, bag dismantle disks, lock ------------------------------
+
+func _shop_item(shop: Shop, p: PlayerProgress) -> GearItem:
+	p.gold = 100000
+	var before := p.inventory.gear.size()
+	eq(Shop.buy(p, shop.entries[0]), "")
+	eq(p.inventory.gear.size(), before + 1)
+	return p.inventory.gear[p.inventory.gear.size() - 1]
+
+
+func test_shop_items_are_bought_and_survive_a_save() -> void:
+	var p := PlayerProgress.new()
+	var w := _shop_item(Shop.arms_dealer(), p)
+	var a := _shop_item(Shop.armory(), p)
+	check(w.bought and a.bought, "shops mark what they sell")
+	var found := GearItem.of_weapon(SliceContent.weapon("Mace"))
+	check(not found.bought and not found.locked, "found gear is neither")
+	w.locked = true
+	p.inventory.add_gear(found)
+	var q := SaveService.from_dict(SaveService.to_dict(p))
+	var qw: GearItem = q.inventory.gear[q.inventory.gear.size() - 3]
+	check(qw.bought and qw.locked, "bought and locked round-trip")
+	check(q.inventory.gear[q.inventory.gear.size() - 2].bought, "armor too")
+	var qf: GearItem = q.inventory.gear[q.inventory.gear.size() - 1]
+	check(not qf.bought and not qf.locked, "found gear stays plain")
+	# An old save has neither key.
+	var d := SaveService.to_dict(p)
+	for gd in d.gear:
+		gd.erase("bought")
+		gd.erase("locked")
+	for g in SaveService.from_dict(d).inventory.gear:
+		check(not g.bought and not g.locked, "old saves load with both false")
+
+
+func test_bought_cannot_be_dismantled_but_sells_and_destroys() -> void:
+	var p := PlayerProgress.new()
+	var w := _shop_item(Shop.arms_dealer(), p)
+	w.set_chip_slots(1)
+	var chip := ChipDef.make(ChipDef.Family.POWER)
+	w.socket(chip, 0)
+	eq(Dismantle.blocker(p, w), "Bought from a shop - destroy or sell it")
+	check(Dismantle.dismantle(p, w).is_empty(), "refused")
+	eq(Shop.sell_blocker(p, w), "")
+	var gold0 := p.gold
+	var sh0 := p.shards_carried
+	check(Dismantle.destroy(p, w), "destroyed")
+	eq(p.gold, gold0, "no gold")
+	eq(p.shards_carried, sh0, "no shards")
+	check(p.inventory.materials.is_empty() or p.inventory.materials.values().all(func(v): return v == 0), "no components")
+	eq(p.inventory.chip_count(chip.id()), 1, "chip came back")
+	check(not p.inventory.gear.has(w), "gone")
+	# Armor can be destroyed too; equipped and locked are refused; sell still works.
+	var a := _shop_item(Shop.armory(), p)
+	a.locked = true
+	eq(Dismantle.destroy_blocker(p, a), "Locked")
+	a.locked = false
+	p.equipment.core = a
+	eq(Dismantle.destroy_blocker(p, a), "Unequip first")
+	p.equipment.core = null
+	check(Dismantle.destroy(p, a), "armor destroyed")
+	var b := _shop_item(Shop.arms_dealer(), p)
+	check(Shop.sell(p, b) > 0, "a bought item still sells")
+
+
+func test_disk_roll_pool_and_chance() -> void:
+	check(not Dismantle.disk_pool().has(&"gate_disk"), "no Gate Disk")
+	check(Dismantle.disk_pool().size() == SliceContent.DISK_IDS.size() - 1, "pool is the disks minus Gate")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 92
+	var hits := 0
+	var n := 4000
+	var seen := {}
+	for i in n:
+		var r := Dismantle.roll_disks(rng)
+		check(r.size() <= 2, "0 to 2 disks")
+		if not r.is_empty():
+			hits += 1
+		for id in r:
+			check(id != &"gate_disk", "never the Gate Disk")
+			seen[id] = true
+	var rate := float(hits) / n
+	check(absf(rate - Tuning.DISMANTLE_DISK_CHANCE) < 0.03, "about the tuned chance (%.3f)" % rate)
+	eq(seen.size(), Dismantle.disk_pool().size(), "every pool disk shows up")
+
+
+func test_dismantle_adds_the_rolled_disks_anywhere() -> void:
+	var p := PlayerProgress.new()
+	var total := 0
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	for i in 40:
+		var g := _w("Spear")
+		p.inventory.add_gear(g)
+		var r := Dismantle.dismantle(p, g, rng)
+		check(not r.is_empty(), "dismantled with no camp station in sight")
+		total += r.disks.size()
+	var held := 0
+	for id in p.inventory.disk_ids():
+		held += p.inventory.disk_count(id)
+	eq(held, total, "every rolled disk is in the bag")
+	check(total > 0, "40 dismantles gave some disks")
+	check(p.inventory.disk_count(&"gate_disk") == 0, "no Gate Disk")
+	# Destroy never rolls disks.
+	var h := _w("Spear")
+	p.inventory.add_gear(h)
+	Dismantle.destroy(p, h)
+	var held2 := 0
+	for id in p.inventory.disk_ids():
+		held2 += p.inventory.disk_count(id)
+	eq(held2, held, "destroy gives no disks")
+
+
+func test_locked_items_are_protected() -> void:
+	var p := PlayerProgress.new()
+	var g := _w("Mace")
+	p.inventory.add_gear(g)
+	g.locked = true
+	eq(Dismantle.blocker(p, g), "Locked")
+	eq(Shop.sell_blocker(p, g), "Locked")
+	check(Dismantle.dismantle(p, g).is_empty() and Shop.sell(p, g) == 0, "neither works")
+	check(not Dismantle.destroy(p, g), "nor destroy")
+	check(p.inventory.gear.has(g), "still there")
+	var target := SliceContent.prime_longblade()
+	p.inventory.add_gear(target)
+	check(not PrimeUpgrade.fodder_candidates(target, p).has(g), "not forge fodder")
+	g.locked = false
+	check(PrimeUpgrade.fodder_candidates(target, p).has(g), "unlocked, it is")
+	check(Dismantle.destroy(p, g), "unlocked can be destroyed")

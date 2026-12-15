@@ -403,6 +403,7 @@ const DISMANTLE_COMPONENTS := [1, 2, 3, 4, 6, 8, 12]
 const DISMANTLE_RARITY_BONUS := [0, 1, 2, 4, 6]
 const DISMANTLE_GOLD_RATIO := 0.5      ## of the sell price: selling stays the better gold deal
 const DISMANTLE_SHARDS := [5, 10, 20, 40, 80, 160, 320]   ## by grade, times the rarity value
+const DISMANTLE_DISK_CHANCE := 0.25     ## every dismantle may also give 1-2 random disks (never the Gate Disk)
 const DISMANTLE_WARN_GRADE := 3        ## Delta and up, Epic and up, or any Prime asks twice
 const DISMANTLE_WARN_RARITY := 2
 ## Components a family's Prime upgrade to level 1..10 costs (about 24 to reach +10).

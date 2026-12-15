@@ -21,6 +21,10 @@ var prime_points: float = 0.0
 var chip_slots: int = 0
 ## Socketed chips; null = empty slot. Always chip_slots long.
 var chips: Array = []
+## Set when a shop sold it to the player: it can be sold or destroyed but never dismantled.
+var bought: bool = false
+## The player locked it: it can't be sold, dismantled, destroyed or used as forge fodder.
+var locked: bool = false
 ## Bonus affixes: {"kind": "stat"|"res"|"crit", "key": int, "value": float}
 var affixes: Array = []
 
