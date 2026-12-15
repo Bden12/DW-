@@ -6,6 +6,7 @@
 | **Normal** | Start | Zone band (e.g. 1–40 across the game) | Base drops. No Mythic |
 | **Hard** | Beat the final boss on Normal | Zone band +40 | Hidden rooms, Beta shops, Mythic drops, Prime 1.5%, new enemy mixes |
 | **Very Hard** | Beat the final boss on Hard | Zone band +80 | More hidden rooms, Gamma chips drop, Prime 3%, Omega grades |
+| **Nightmare** | Beat the final boss on Very Hard | Zone band +120 | Hits ×2.8, Prime 5%, loot grade +3, faster siege and Leviathan, harsher floor traps |
 
 Switching mode happens at the hub. Your progress (level, tech, gear, records) is shared across modes, and the story doesn't need replaying to switch.
 
@@ -16,9 +17,10 @@ Switching mode happens at the hub. Your progress (level, tech, gear, records) is
 - **Unlock:** beating the Spire Leviathan on Normal opens Hard at the **Mode Stone** in camp. Switching rebuilds the Spire for the new mode. Level, tech, gear and records are shared.
 - **Hard changes:** enemies (bosses and summons included) have **×1.6 HP and ×1.6 damage** (step 31, `Tuning.MODE_ENEMY_HP` / `MODE_ENEMY_DMG`; Very Hard ×2.2, provisional; rewards unchanged), variant odds 6% / 1.5% / 0.2%, one extra enemy in every wave (rotating Hexlantern, Stormwing, Rustcarapace, Mirebulb; bosses untouched), Prime 1.5%, Mythic drops possible, loot grade +1, the **hidden Elite room** behind a cracked wall in the chest room, and **harsher floor hazards** (step 26: dead windows −20%, damage +50%, three extra hazard cells in the Spire; [14 rule 7](14-hazards.md#rules-every-hazard-follows)).
 - **Shops** stock one tier higher once Hard is open: Beta chips at the Chip Shop, Gamma weapons and armor at the Arms Dealer and Armory.
-- Very Hard is listed at the Mode Stone but stays closed in the slice.
+- **Very Hard** (P1) opens after the Leviathan falls on Hard: ×2.2 HP and damage, band 31–45, Prime 3%, grade +2, siege walkers ×1.35, a quicker Leviathan with six mires. **Nightmare** (step 106) opens after Very Hard: ×2.8, band 46–60, Prime 5%, grade +3, variants 8%/2.5%/0.5%, affinity 28%, walkers ×1.5, Leviathan gaps ×0.6 with eight mires, trap dead windows ×0.7 and hits ×1.75. Provisional, never balance-run: the Very Hard bot run was already far over (see GDD 09 step 105).
 
 ## Overload (endgame, endless)
+Note: Overload comes after a couple more difficulty options are added (Nightmare is the fourth mode); its unlock is not moved yet.
 Unlocked by clearing Very Hard. You choose **Overload N** (1, 2, 3 … no cap) when you enter a dungeon. Overload stacks on Very Hard:
 
 | Per Overload level N | Formula |

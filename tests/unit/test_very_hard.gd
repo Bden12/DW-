@@ -15,7 +15,7 @@ func test_unlock_chain() -> void:
 
 func test_tables_have_three_entries() -> void:
 	var n := Enums.Mode.size()
-	eq(n, 3)
+	eq(n, 4)
 	eq(Enums.MODE_NAMES.size(), n)
 	eq(Tuning.MODE_ENEMY_HP.size(), n)
 	eq(Tuning.MODE_ENEMY_DMG.size(), n)
@@ -32,3 +32,23 @@ func test_very_hard_steps_up() -> void:
 	check(SpireLeviathan.gap_mult(m) < SpireLeviathan.gap_mult(Enums.Mode.HARD), "Leviathan gaps shorter")
 	check(SpireLeviathan.max_mires(m) > SpireLeviathan.max_mires(Enums.Mode.HARD), "more mire on Very Hard")
 	check(Difficulty.mode_hp_mult(m) > Difficulty.mode_hp_mult(Enums.Mode.HARD), "more HP")
+
+
+func test_nightmare_unlock_and_step_up() -> void:
+	var p := PlayerProgress.new()
+	p.record_clear(&"drowned_spire", 900.0, Enums.Mode.HARD)
+	check(not p.mode_unlocked(Enums.Mode.NIGHTMARE), "Nightmare needs a Very Hard clear")
+	p.record_clear(&"drowned_spire", 900.0, Enums.Mode.VERY_HARD)
+	check(p.mode_unlocked(Enums.Mode.NIGHTMARE), "Nightmare opens after Very Hard")
+	var m := Enums.Mode.NIGHTMARE
+	var vh := Enums.Mode.VERY_HARD
+	check(Difficulty.mode_hp_mult(m) > Difficulty.mode_hp_mult(vh), "more HP")
+	check(Difficulty.mode_dmg_mult(m) > Difficulty.mode_dmg_mult(vh), "more damage")
+	check(GateSiege.walker_speed_mult(m) > GateSiege.walker_speed_mult(vh), "faster walkers")
+	check(SpireLeviathan.gap_mult(m) < SpireLeviathan.gap_mult(vh), "shorter Leviathan gaps")
+	check(SpireLeviathan.max_mires(m) > SpireLeviathan.max_mires(vh), "more mire")
+	check(FloorHazard.dead_mult(m) < FloorHazard.dead_mult(vh), "shorter dead windows")
+	check(FloorHazard.share_mult(m) > FloorHazard.share_mult(vh), "bigger trap hits")
+	eq(Difficulty.enemy_level(1, 15, 20, m), 46, "Nightmare band 46-60")
+	check(VariantRoller.odds(m)[1] > VariantRoller.odds(vh)[1], "more Elites")
+	check(DrownedSpire.sluice_wave(m).size() >= 3, "Sluiceguard room at its fullest")

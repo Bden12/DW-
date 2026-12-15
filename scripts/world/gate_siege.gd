@@ -58,9 +58,12 @@ const WAVES := [
 const HARD_SPEED := 1.2
 ## P1: Very Hard walkers are faster still.
 const VERY_HARD_SPEED := 1.35
+const NIGHTMARE_SPEED := 1.5
 
 
 static func walker_speed_mult(m: Enums.Mode) -> float:
+	if m == Enums.Mode.NIGHTMARE:
+		return NIGHTMARE_SPEED
 	return VERY_HARD_SPEED if m == Enums.Mode.VERY_HARD else (HARD_SPEED if m >= Enums.Mode.HARD else 1.0)
 const ROT := Color(0.13, 0.19, 0.08)
 const LANE_RED := Color(1.0, 0.25, 0.15)

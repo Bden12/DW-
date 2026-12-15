@@ -62,6 +62,9 @@ const HARD_GAP := 0.85
 ## P1: Very Hard combines more of the arena (GDD 18): quicker gaps, two more mire patches at once.
 const VERY_HARD_GAP := 0.72
 const VERY_HARD_MIRES := 6
+## Nightmare: quicker again, eight patches, pups wind up x0.65.
+const NIGHTMARE_GAP := 0.6
+const NIGHTMARE_MIRES := 8
 ## Step 51: a Spout Pup rises from an empty well each time the boss loses another 20% of its health.
 const PUP_STEP := 0.2
 const PUP_MAX := 4
@@ -404,10 +407,14 @@ func _turn_head(delta: float) -> void:
 
 ## The mode's multiplier on every gap, dive and pipe cooldown (1.0 on Normal).
 static func gap_mult(m: Enums.Mode) -> float:
+	if m == Enums.Mode.NIGHTMARE:
+		return NIGHTMARE_GAP
 	return 1.0 if m == Enums.Mode.NORMAL else (VERY_HARD_GAP if m == Enums.Mode.VERY_HARD else HARD_GAP)
 
 
 static func max_mires(m: Enums.Mode) -> int:
+	if m == Enums.Mode.NIGHTMARE:
+		return NIGHTMARE_MIRES
 	return VERY_HARD_MIRES if m == Enums.Mode.VERY_HARD else MAX_MIRES
 
 
@@ -572,7 +579,7 @@ func _check_pups() -> void:
 		var pup := SliceContent.make_enemy("Spout Pup") as SpoutPup
 		pup.setup("Spout Pup", level, Enums.Variant.NORMAL, rng.randi() | 1, mode)
 		pup.dmg_mult *= dmg_mult
-		pup.windup_mult = 1.0 if mode == Enums.Mode.NORMAL else (0.75 if mode == Enums.Mode.VERY_HARD else 0.85)
+		pup.windup_mult = 1.0 if mode == Enums.Mode.NORMAL else (0.65 if mode == Enums.Mode.NIGHTMARE else (0.75 if mode == Enums.Mode.VERY_HARD else 0.85))
 		get_parent().add_child(pup)
 		pup.rise_at(well_centers(obelisk)[w], w)
 		pups.append(pup)

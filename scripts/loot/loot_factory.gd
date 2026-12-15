@@ -84,6 +84,8 @@ static func random_chip(rng: RandomNumberGenerator, mode: Enums.Mode,
 	var grade := 0
 	if mode == Enums.Mode.HARD:
 		grade = 1 if rng.randf() < 0.3 else 0
+	elif mode == Enums.Mode.NIGHTMARE:
+		grade = 2
 	elif mode == Enums.Mode.VERY_HARD:
 		grade = 2 if rng.randf() < 0.3 else 1
 	var f: int = rng.randi() % ChipDef.Family.size()

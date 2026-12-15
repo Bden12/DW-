@@ -812,6 +812,7 @@ func _on_portal_used(p: PlayerController) -> void:
 		hud.message("Bag full: left behind %s." % ", ".join(left), 8.0)
 	var hard_before := progress.mode_unlocked(Enums.Mode.HARD)
 	var vh_before := progress.mode_unlocked(Enums.Mode.VERY_HARD)
+	var nm_before := progress.mode_unlocked(Enums.Mode.NIGHTMARE)
 	last_result = dungeon.run.finish(progress)
 	if is_instance_valid(field) and field.waystone:
 		field.waystone.refresh()
@@ -827,6 +828,11 @@ func _on_portal_used(p: PlayerController) -> void:
 		get_tree().create_timer(4.5, false).timeout.connect(func():
 			hud.banner("Very Hard mode unlocked")
 			hud.message("Very Hard is open at the Mode Stone in camp.", 10.0)
+			get_tree().create_timer(4.0, false).timeout.connect(func(): hud.banner("")))
+	if not nm_before and progress.mode_unlocked(Enums.Mode.NIGHTMARE):
+		get_tree().create_timer(4.5, false).timeout.connect(func():
+			hud.banner("Nightmare mode unlocked")
+			hud.message("Nightmare is open at the Mode Stone in camp.", 10.0)
 			get_tree().create_timer(4.0, false).timeout.connect(func(): hud.banner("")))
 	runs_finished += 1
 	var line :="%s cleared in %s" % [DrownedSpire.NAME, DungeonRun.format_time(last_result.time)]

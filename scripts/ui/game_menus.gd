@@ -889,8 +889,9 @@ static func _modes_page(menu: MenuScreen, player: PlayerController, scene: Node)
 		"Enemies Lv %d–%d. The Spire as you know it.",
 		"Enemies Lv %d–%d, more Rares and Elites, an extra enemy in every wave, better drops (Prime 1.5%%, Mythic possible) and a hidden room behind a cracked wall.",
 		"Enemies Lv %d–%d, the most Rares and Elites, faster siege walkers, a Leviathan that fights quicker with more mire, Gamma chips and Prime 3%%.",
+		"Enemies Lv %d–%d, hits ×2.8, Rares and Elites everywhere, the fastest siege walkers, a Leviathan with eight mires and little rest, harsher floor traps, Gamma chips and Prime 5%%.",
 	]
-	for m in [Enums.Mode.NORMAL, Enums.Mode.HARD, Enums.Mode.VERY_HARD]:
+	for m in Enums.Mode.values():
 		var shift: int = Difficulty.mode_shift(DrownedSpire.ZONE_MIN, DrownedSpire.ZONE_MAX, m)
 		var open: bool = p.mode_unlocked(m)
 		var current: bool = scene.mode == m
@@ -899,8 +900,10 @@ static func _modes_page(menu: MenuScreen, player: PlayerController, scene: Node)
 			why = "beat the Leviathan"
 		elif m == Enums.Mode.VERY_HARD and not p.mode_unlocked(m):
 			why = "beat the Leviathan on Hard"
+		elif m == Enums.Mode.NIGHTMARE and not p.mode_unlocked(m):
+			why = "beat the Leviathan on Very Hard"
 		out.append({"text": Enums.MODE_NAMES[m], "tag": why, "icon": "mode" if open else "lock", "badge": "CURRENT" if current else "",
-			"color": [UiStyle.TEXT, UiStyle.GOLD, UiStyle.LOSS][m],
+			"color": [UiStyle.TEXT, UiStyle.GOLD, UiStyle.LOSS, UiStyle.DANGER][m],
 			"subtitle": "Enemies Lv %d–%d" % [DrownedSpire.ZONE_MIN + shift, DrownedSpire.ZONE_MAX + shift],
 			"desc": notes[m] % [DrownedSpire.ZONE_MIN + shift, DrownedSpire.ZONE_MAX + shift],
 			"disabled": not open,

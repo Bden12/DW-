@@ -204,7 +204,7 @@ const TECH_CURVE_K := 400.0
 const TECH_CURVE_EXP := 1.2
 
 # --- Prime weapons (GDD 04) -------------------------------------------------------
-const PRIME_CHANCE := [0.005, 0.015, 0.03]          # by Mode
+const PRIME_CHANCE := [0.005, 0.015, 0.03, 0.05]          # by Mode
 const PRIME_ATK_BONUS := 0.15
 const PRIME_ATK_PER_LEVEL := 0.06
 const PRIME_MAX_LEVEL := 10
@@ -271,7 +271,7 @@ const FODDER_RARITY_VALUE := [1.0, 2.0, 4.0, 8.0, 16.0]
 const RARITY_WEIGHTS := [70.0, 22.0, 6.5, 1.4, 0.1]
 const PITY_PER_MISS := 0.007
 const GRADE_LEVEL_STEP := 12
-const GRADE_MODE_BONUS := [0, 1, 2]
+const GRADE_MODE_BONUS := [0, 1, 2, 3]
 const GRADE_OVERLOAD_BONUS := 2
 const GRADE_DOWNSHIFT_CHANCE := 0.15
 const CHIP_SLOTS := [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5]]   # by Rarity
@@ -293,7 +293,7 @@ const DROP_TABLE := {
 
 # --- Enemy variants (GDD 08) -----------------------------------------------------
 ## Chance of [Rare, Elite, Super Elite] by Mode.
-const VARIANT_ODDS := [[0.05, 0.01, 0.001], [0.06, 0.015, 0.002], [0.07, 0.02, 0.0035]]
+const VARIANT_ODDS := [[0.05, 0.01, 0.001], [0.06, 0.015, 0.002], [0.07, 0.02, 0.0035], [0.08, 0.025, 0.005]]
 const VARIANT_OVERLOAD_ELITE := 0.001
 const VARIANT_OVERLOAD_SUPER := 0.0002
 const VARIANT_CAP_ELITE := 0.06
@@ -313,7 +313,7 @@ const VARIANT_MULTS := [
 # --- Elemental affinities (GDD 17 B) ---------------------------------------------
 ## Chance of an affinity per spawn by Mode; Elites roll at least AFFINITY_ELITE, Super Elites always.
 ## Step 69: raised from [0.08, 0.12, 0.16] so resistances and elements matter more.
-const AFFINITY_ODDS := [0.12, 0.16, 0.22]
+const AFFINITY_ODDS := [0.12, 0.16, 0.22, 0.28]
 const AFFINITY_ELITE := 0.25
 const AFFINITY_SUPER := 1.0
 ## Which affinity, by weight [Venom, Ember, Frost, Shade]; a region leans toward its theme.
@@ -359,7 +359,7 @@ const COOP_HP_PER_EXTRA_PLAYER := 0.75
 ## Balance pass (step 31): a Hard entrant (evolved, Prime +3, Beta armor) took about 0.75x the
 ## damage of a Normal run and killed the bosses in half the time; GDD 10 asks for about twice
 ## the disk budget. Very Hard is provisional (closed in the slice).
-const MODE_ENEMY_HP := [1.0, 1.6, 2.2]
+const MODE_ENEMY_HP := [1.0, 1.6, 2.2, 2.8]
 ## Step 45 (C): regular enemies' HP by role (Encounter.ROLES), so blows land before a kill: weak
 ## fodder (swarm, skirmisher) takes at least 2 hits, the rest at least 3, Elites at least 8 (the
 ## Elite's VARIANT_MULTS hp sits on top). Measured with the balance bot's hits to kill (GDD 09).
@@ -369,7 +369,7 @@ const ROLE_HP := {"swarm": 2.5, "skirmisher": 2.5, "emerger": 3.0, "ranged": 3.0
 	"mimic": 3.0, "support": 3.6, "commander": 2.0, "brute": 1.5, "underling": 1.0}
 ## Kinds whose own stats sit lower than their role's (a glass flyer): their HP multiplier instead.
 const KIND_HP := {"Gullrake": 5.5, "Stormwing": 4.5}
-const MODE_ENEMY_DMG := [1.0, 1.6, 2.2]
+const MODE_ENEMY_DMG := [1.0, 1.6, 2.2, 2.8]
 ## Step 45 (C): regular enemies (not bosses or mini-bosses) hit ×0.65 on every mode: 30% more of
 ## them, each taking 2-4+ blows, had doubled the damage taken. Raised to ×0.70 with the skilled-
 ## player targets (GDD 09 Balance model). Elites still hit twice as hard (VARIANT_MULTS).
