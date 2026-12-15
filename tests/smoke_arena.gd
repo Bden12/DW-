@@ -190,6 +190,9 @@ var items_picked := 0
 var shards_from_pickups := false
 var disk_healed := false
 var gated_home := false
+var _gate_field_id := 0
+var gate_portal_back := false
+var gate_cooldown_set := false
 var stat_bought := false
 var _gate_frame := -1
 
@@ -1003,7 +1006,7 @@ func _disk_phase(player: PlayerController) -> void:
 		player.use_disk(inv.quick_slots.find(&"hp_disk_a"))
 		disk_healed = player.hp > 400.0
 		immortal = true
-	# Disks share a 1 s cooldown, so wait before the Gate Disk.
+	# Disks share a cooldown (8 s); a bot doesn't wait it out.
 	if phase_frame > 1 and phase_time > 1.2 and _gate_frame < 0:
 		# Out through the portal: a fresh field (packs back), then into the Spire's entrance.
 		arena.travel_to_region(player, SaltmereFlats.ID)
@@ -1011,10 +1014,20 @@ func _disk_phase(player: PlayerController) -> void:
 			and arena.field.pack_enemies.all(func(e): return not e.is_dead()) \
 			and arena.dungeon.run.state == DungeonRun.State.WAITING
 		player.global_position = Vector3(0, 0.1, 8)
+		_gate_field_id = arena.field.get_instance_id()
+		player._disk_cd = 0.0
 		player.use_disk(inv.quick_slots.find(&"gate_disk"))
 		_gate_frame = phase_frame
 	if _gate_frame > 0 and phase_frame == _gate_frame + 2:
 		gated_home = player.global_position.distance_to(arena.CAMP_SPAWN) < 1.0 and inv.disk_count(&"gate_disk") == 0
+		gate_cooldown_set = player.disk_cooldown_left() > 50.0
+		# The blue portal leads back to the same spot in the same field, and closes behind you.
+		gated_home = gated_home and is_instance_valid(arena.gate_portal)
+		arena._return_through_gate(player)
+		gate_portal_back = arena.field.get_instance_id() == _gate_field_id \
+			and _flat_dist(player.global_position, Vector3(0, 0.1, 8)) < 0.5 and arena.progress.gate_return.is_empty() \
+			and not is_instance_valid(arena.gate_portal) and arena.region == SaltmereFlats.ID
+		arena.go_to_hub(player)
 		var p := player.progress
 		var before := p.bought_stats.strength
 		p.shards_carried = maxi(p.shards_carried, 100)
@@ -1750,6 +1763,8 @@ func _report() -> void:
 		"player levelled": p.level > 1,
 		"HP disk healed": disk_healed,
 		"gate disk returned to camp": gated_home,
+		"gate portal leads back, run kept": gate_portal_back,
+		"gate disk cooldown 60 s": gate_cooldown_set,
 		"shardkeeper sold a stat": stat_bought,
 		"lightning hits danger tiles": lightning_hits_danger,
 		"lightning spares safe tiles": lightning_spares_safe,

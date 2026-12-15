@@ -49,6 +49,7 @@ var prime_procs: int = 0
 var _cast_lock: float = 0.0
 var _charge_ring: MeshInstance3D
 var _disk_cd: float = 0.0
+var _disk_cd_total: float = 1.0
 ## Quick slot the pad's disk button uses (keys 1-4 pick a slot directly).
 var disk_slot: int = 0
 ## Floor hazards: a speed multiplier from the ground you're standing on (mire), and a throw
@@ -284,21 +285,34 @@ func set_relic(r: RelicDef) -> void:
 ## Uses the disk in a quick slot. Returns true if one was used.
 func use_disk(slot: int) -> bool:
 	var inv := progress.inventory
-	if slot < 0 or slot >= inv.quick_slots.size() or _disk_cd > 0.0 or is_dead():
+	if slot < 0 or slot >= inv.quick_slots.size() or is_dead():
 		return false
+	if _disk_cd > 0.0:
+		return _disk_not_yet()
 	var id: StringName = inv.quick_slots[slot]
 	if id == &"" or inv.disk_count(id) <= 0:
 		notify.emit("Quick slot %d is empty" % (slot + 1))
 		return false
+	return use_disk_id(id)
+
+
+## Uses a disk by id: the one way in for the quick slots, the bag and the L key, so the shared
+## cooldown holds on every path. A Gate Disk is only asked for here; the scene decides.
+func use_disk_id(id: StringName) -> bool:
+	var inv := progress.inventory
+	if is_dead() or id == &"" or inv.disk_count(id) <= 0:
+		return false
+	if _disk_cd > 0.0:
+		return _disk_not_yet()
 	var d: DiskDef = inv.disk_defs[id]
 	if d.kind == DiskDef.Kind.GATE:
-		# The scene decides whether you can leave; it takes the disk if you do.
+		# The scene decides whether you can leave; it takes the disk and starts the cooldown if you do.
 		gate_requested.emit(self)
 		return false
 	inv.take_disk(id)
 	if progress:
 		progress.add_kill(&"disk_used")
-	_disk_cd = Tuning.DISK_COOLDOWN
+	start_disk_cooldown(id)
 	match d.kind:
 		DiskDef.Kind.HP:
 			heal(d.amount)
@@ -314,6 +328,27 @@ func use_disk(slot: int) -> bool:
 			popup_text("Purged", Color(0.6, 1.0, 0.8))
 	notify.emit("Used %s (%d left)" % [d.display_name, inv.disk_count(id)])
 	return true
+
+
+## Starts the shared disk cooldown, as long as the disk used says.
+func start_disk_cooldown(id: StringName) -> void:
+	_disk_cd_total = Tuning.disk_cooldown(id)
+	_disk_cd = _disk_cd_total
+
+
+## Seconds left on the shared disk cooldown, and the length it started at (for the HUD sweep).
+func disk_cooldown_left() -> float:
+	return _disk_cd
+
+
+func disk_cooldown_total() -> float:
+	return _disk_cd_total
+
+
+## A disk pressed too soon: a soft "not yet" and nothing else.
+func _disk_not_yet() -> bool:
+	Sfx.ui("ui_back", -8.0)
+	return false
 
 
 ## A bright chime when a cleanse took something away.

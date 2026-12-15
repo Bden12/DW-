@@ -641,7 +641,7 @@ static func disk(id: StringName) -> DiskDef:
 			d.display_name = "Gate Disk"
 			d.kind = DiskDef.Kind.GATE
 			d.price = 2000
-			d.description = "Returns you to camp (not while sealed in an ambush)"
+			d.description = "Opens a portal to camp. Step back through it to return to this spot with your run intact (not in an ambush or a boss fight; 60 s before any disk again)"
 	return d
 
 

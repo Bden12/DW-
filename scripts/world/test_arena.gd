@@ -45,6 +45,11 @@ var field: SaltmereFlats
 var camp: FrontierCamp
 ## The region you're in (its id), or &"" in camp.
 var region: StringName = &""
+## The Gate Disk's return point (D1): the field and dungeon parked out of the tree while you're in
+## camp, and the blue portal that leads back. progress.gate_return is the saved record of it.
+var _parked_field: SaltmereFlats
+var _parked_dungeon: DrownedSpire
+var gate_portal: ReturnPortal
 ## Tests and the bot: the field's events, one kind per event spot (empty: roll them each trip).
 var forced_field_events: Array = []
 ## Passed to the field (FieldArea.forced_hunt): -1 rolls, 0 never, 1 always.
@@ -127,6 +132,7 @@ func _ready() -> void:
 	menu.closed.connect(func(): if _in_camp(): autosave())
 	menu.visibility_changed.connect(func(): hud.visible = not menu.visible)
 	hud.minimap.rects = FrontierCamp.map_rects()
+	_refresh_gate_portal()
 	if IntroSequence.pending:
 		IntroSequence.start(self, rig, player, hud, "FRONTIER CAMP", "The last light before the Shardfall")
 	if loaded_from_save:
@@ -275,6 +281,7 @@ func travel_to_region(p: PlayerController, id: StringName, at: StringName = &"po
 	if music:
 		music.stop()
 	_clear_loose()
+	drop_gate_return()   # a new trip out: the old run's return point is gone
 	region = id
 	zone = "field"
 	build_dungeon()
@@ -289,24 +296,32 @@ func travel_to_region(p: PlayerController, id: StringName, at: StringName = &"po
 
 
 ## Home to camp behind the iris cover (real play); headless runs go at once.
-func _home_with_cover(p: PlayerController, line: String, seconds: float) -> void:
+func _home_with_cover(p: PlayerController, line: String, seconds: float, keep_run := false) -> void:
 	ScreenTransition.run(self, p, "Frontier Camp", func():
-		go_to_hub(p)
+		go_to_hub(p, keep_run)
 		hud.message(line, seconds))
 
 
 ## Home to camp: the region (field, dungeon, anything left lying in it) is freed, and a run in
 ## progress is over.
-func go_to_hub(p: PlayerController) -> void:
-	if is_instance_valid(dungeon):
-		dungeon.run.abandon()
-		dungeon.queue_free()
-	if is_instance_valid(field):
-		field.queue_free()
+func go_to_hub(p: PlayerController, keep_run := false) -> void:
+	if keep_run and is_instance_valid(dungeon) and is_instance_valid(field):
+		# The Gate Disk: the place waits, parked, exactly as it is.
+		remove_child(dungeon)
+		remove_child(field)
+		_parked_dungeon = dungeon
+		_parked_field = field
+	else:
+		drop_gate_return()
+		if is_instance_valid(dungeon):
+			dungeon.run.abandon()
+			dungeon.queue_free()
+		if is_instance_valid(field):
+			field.queue_free()
+		for e in get_tree().get_nodes_in_group("enemies"):
+			e.remove_from_group("enemies")
 	dungeon = null
 	field = null
-	for e in get_tree().get_nodes_in_group("enemies"):
-		e.remove_from_group("enemies")
 	_clear_loose()
 	region = &""
 	zone = "camp"
@@ -318,6 +333,7 @@ func go_to_hub(p: PlayerController) -> void:
 	_frame_map()
 	hud.boss = null
 	_place(p, CAMP_SPAWN)
+	_refresh_gate_portal()
 	autosave()
 
 
@@ -349,6 +365,7 @@ func set_mode(m: Enums.Mode) -> bool:
 		return false
 	mode = m
 	progress.mode = m
+	drop_gate_return()   # the parked run was built for the old mode
 	if region != &"":
 		build_dungeon()
 	autosave()
@@ -426,12 +443,97 @@ func _on_gate_requested(p: PlayerController) -> void:
 	if region == &"" or not is_instance_valid(dungeon):
 		hud.message("You're already in camp.", 3.0)
 		return
-	for r in dungeon.rooms:
+	var rooms: Array = dungeon.rooms.duplicate()
+	if is_instance_valid(field):
+		rooms.append_array(field.triggers)
+	for r in rooms:
 		if r.is_sealed():
 			hud.message("The ambush seal blocks the Gate Disk!", 3.0)
 			return
+	if (is_instance_valid(hud.boss) and not hud.boss.is_dead()) or dungeon.in_boss_arena(p.global_position):
+		hud.message("The Gate Disk can't open in a boss fight!", 3.0)
+		return
 	p.progress.inventory.take_disk(&"gate_disk")
-	_home_with_cover(p, "The Gate Disk carries you back to camp. (The run is over; the Spire resets.)", 5.0)
+	p.start_disk_cooldown(&"gate_disk")
+	progress.gate_return = GateReturn.make(region, p.global_position, dungeon.run)
+	_home_with_cover(p, "The Gate Disk opens a way to camp. Step through the blue portal to return to where you left off.", 6.0, true)
+
+
+## (Re)places the blue portal in camp for a stored return point; none when there isn't one.
+func _refresh_gate_portal() -> void:
+	if is_instance_valid(gate_portal):
+		gate_portal.queue_free()
+	gate_portal = null
+	var d := progress.gate_return
+	if d.is_empty() or region_info(GateReturn.region(d)).is_empty() or not is_instance_valid(camp):
+		return
+	gate_portal = ReturnPortal.new()
+	gate_portal.title = "Back to your run"
+	gate_portal.prompt_text = "go back through the Gate"
+	gate_portal.tint = UiStyle.AQUA
+	camp.add_child(gate_portal)
+	gate_portal.position = CAMP_SPAWN + Vector3(4.0, 0.0, 1.5)
+	gate_portal.used.connect(_on_gate_portal_used)
+
+
+## Forgets the return point (and its portal): the run is over for good.
+func drop_gate_return() -> void:
+	progress.gate_return = {}
+	for n in [_parked_field, _parked_dungeon]:
+		if is_instance_valid(n):
+			n.queue_free()
+	_parked_field = null
+	_parked_dungeon = null
+	if is_instance_valid(gate_portal):
+		gate_portal.queue_free()
+	gate_portal = null
+
+
+## Through the blue portal: back to the exact spot, the run as you left it. It closes behind you.
+func _on_gate_portal_used(p: PlayerController) -> void:
+	var d := progress.gate_return
+	if d.is_empty() or region != &"":
+		return
+	ScreenTransition.run(self, p, region_info(GateReturn.region(d)).name, func(): _return_through_gate(p))
+
+
+func _return_through_gate(p: PlayerController) -> void:
+	var d := progress.gate_return
+	if d.is_empty() or region != &"":
+		return
+	if menu.is_open():
+		menu.close()
+	if camp.is_inside_tree():
+		remove_child(camp)
+	if music:
+		music.stop()
+	_clear_loose()
+	region = GateReturn.region(d)
+	if is_instance_valid(_parked_field) and is_instance_valid(_parked_dungeon):
+		field = _parked_field
+		dungeon = _parked_dungeon
+		add_child(field)
+		add_child(dungeon)
+		hud.minimap.rects = field.map_rects + dungeon.map_rects
+		hud.minimap.event_marks = field.events
+		hud.siege = field.siege
+		_frame_map()
+		hud.boss = null
+	else:   # a quit in between: the region is built again and the saved run laid back on it
+		build_dungeon()
+		GateReturn.apply_run(d, dungeon.run)
+	_parked_field = null
+	_parked_dungeon = null
+	progress.gate_return = {}
+	if is_instance_valid(gate_portal):
+		gate_portal.queue_free()
+	gate_portal = null
+	_place(p, GateReturn.position(d))
+	zone = zone_at(p.global_position)
+	_snap_zone()
+	_frame_map()
+	hud.message("The Gate closes behind you.", 4.0)
+	autosave()
 
 
 func _place(p: PlayerController, at: Vector3) -> void:

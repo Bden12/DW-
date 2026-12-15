@@ -2,7 +2,8 @@ class_name SaveService
 ## Save / load (GDD 13): one JSON file per slot holding everything on PlayerProgress.
 ## Items are stored by what they are (family + grade) plus their rolls, and rebuilt from
 ## SliceContent on load, so balance changes to the defs apply to old saves too.
-## A save never holds a dungeon run in progress: loading always starts you in camp.
+## A save never holds a dungeon in progress: loading always starts you in camp. A Gate Disk's
+## return point (GateReturn) is the one exception, and keeps only the run state, not the rooms.
 
 const VERSION := 1
 const DEFAULT_PATH := "user://shardfall_save_0.json"
@@ -51,6 +52,7 @@ static func to_dict(p: PlayerProgress) -> Dictionary:
 		"disks": _string_keys(inv.disk_counts),
 		"materials": _string_keys(inv.materials),
 		"quick_slots": inv.quick_slots.map(func(id): return String(id)),
+		"gate_return": p.gate_return,
 		"equipped": {
 			"weapon": inv.gear.find(eq.weapon),
 			"core": inv.gear.find(eq.core),
@@ -162,6 +164,7 @@ static func from_dict(d: Dictionary) -> PlayerProgress:
 	var qs: Array = d.get("quick_slots", [])
 	for i in mini(qs.size(), Tuning.QUICK_SLOTS):
 		inv.quick_slots[i] = StringName(qs[i])
+	p.gate_return = GateReturn.sanitize(d.get("gate_return", {}))   # an older save has none
 	var eqd: Dictionary = d.get("equipped", {})
 	for slot in ["weapon", "core", "board"]:
 		var i := int(eqd.get(slot, -1))
