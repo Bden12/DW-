@@ -84,7 +84,7 @@ func test_an_affinity_changes_the_enemy() -> void:
 	eq(ember.display_name(), "Ember Gristlehop")
 	check(ember._plate != null and ember._plate.text == "Ember Gristlehop", "a nameplate even when Normal rank")
 	check(ember._plate.get_node_or_null("AffinityIcon") != null, "with the affinity's icon")
-	check(plain._plate == null, "a plain Normal has no plate")
+	check(plain._plate != null and plain._plate.get_node_or_null("AffinityIcon") == null, "a plain Normal has a plate (H1) but no affinity icon")
 	check(ember.find_child("AffinityAura", true, false) != null, "an aura round it")
 	check(ember.find_child("AffinityJoint", true, false) != null, "its striking joint alight")
 	var elite := _enemy("Rustcarapace", Affinity.Kind.FROST, Enums.Variant.ELITE)

@@ -100,6 +100,14 @@ var _after_time := 0.4
 var _queued := Callable()         # what a special does when its tell ends
 var _field_on_arrival := false    # an affinity roll or dive leaves its field where it ends
 var _plate: Label3D
+var _plate_bar: MeshInstance3D        # H1: the thin HP bar under the name (Nameplate)
+var _plate_k := 1.0                   # distance scale, within Nameplate limits
+var _plate_alpha := 0.0
+var _plate_tween: Tween
+var _plate_t := 0.0
+var _plate_hurt_ms := -100000         # when it last lost or gained HP
+var _plate_seen_hp := -1.0
+var _plate_seen_ward := -1.0
 ## The squad it fights in (GDD 17 C): its commander's, or (a commander) its own.
 var squad: Squad
 ## Pincer order: which side of you it takes (+1 / -1; 0 = not in the pincer).
@@ -293,7 +301,7 @@ func display_name() -> String:
 
 
 func _build_markers() -> void:
-	if variant >= Enums.Variant.ELITE or affinity != Affinity.Kind.NONE or role == "commander" or title != "":
+	if boss_rank != "boss":   # bosses keep the HUD boss bar
 		_plate = Label3D.new()
 		_plate.text = display_name()
 		if not traits.is_empty():
@@ -301,17 +309,25 @@ func _build_markers() -> void:
 		_plate.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		_plate.font_size = 44
 		_plate.font = UiStyle.font(0.35, 1)
-		_plate.outline_size = 14
-		_plate.outline_modulate = Color(0.02, 0.04, 0.07, 0.9)
-		_plate.pixel_size = 0.0062   # same modest size as place names (GDD 16)
-		_plate.alpha_cut = Label3D.ALPHA_CUT_DISCARD
+		_plate.outline_size = 22
+		_plate.outline_modulate = Color(0.02, 0.04, 0.07, 1.0)
+		_plate.no_depth_test = true   # never lost in the ground or ground effects
+		_plate.shaded = false
+		_plate.render_priority = 6
+		_plate.outline_render_priority = 5
+		_plate.pixel_size = 0.0050   # modest, so a pack of plates stays readable (GDD 16)
 		_plate.position.y = maxf(2.6, float(SliceContent.enemy_data(kind).get("height", 0.0)) + 0.9) \
 			+ (0.9 if _flyer() else 0.0)
 		add_child(_plate)
-		_plate.scale = Vector3.ONE / scale.x   # constant on-screen size
+		_plate.scale = Vector3.ONE / scale.x   # constant on-screen size (and see _plate_tick)
 		_plate.modulate = VARIANT_COLORS[variant].lightened(0.35) if variant >= Enums.Variant.ELITE \
 			else Affinity.data(affinity).rim.lightened(0.3) if affinity != Affinity.Kind.NONE \
 			else Color(1.0, 0.78, 0.55)
+		_plate_bar = Nameplate.build(_plate)
+		_plate_bar.position.y = -(0.13 * (_plate.text.count("\n") + 1) + 0.12)
+		_plate_refresh_bar()
+		_plate_set_alpha(0.0)
+		damaged.connect(func(_w, _r): _plate_tick())
 		if affinity != Affinity.Kind.NONE:
 			_plate_icon()
 	if affinity != Affinity.Kind.NONE:
@@ -354,6 +370,7 @@ func make_rampager() -> void:
 	rampage_base_scale = scale.x
 	if _plate:
 		_plate.modulate = Rampage.RAGE.lightened(0.2)
+		_plate_set_alpha(_plate_alpha)
 
 
 ## Takes a trait it didn't roll (a rampage gain): its effect starts at once.
@@ -381,13 +398,13 @@ func grow_to(size: float) -> void:
 	if not is_inside_tree():
 		scale = Vector3.ONE * size
 		if _plate:
-			_plate.scale = Vector3.ONE / size
+			_plate.scale = Vector3.ONE / size * _plate_k
 		return
 	var tw := create_tween()
 	tw.tween_method(func(v: float):
 		scale = Vector3.ONE * v
 		if _plate:
-			_plate.scale = Vector3.ONE / v, from, size, 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			_plate.scale = Vector3.ONE / v * _plate_k, from, size, 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func refresh_plate() -> void:
@@ -395,6 +412,62 @@ func refresh_plate() -> void:
 		_plate.text = display_name()
 		if not traits.is_empty():
 			_plate.text += "\n" + EliteTraits.describe(traits)
+
+
+## The bar's fill follows hp / max_hp; the barrier shows as a strip. Only called when they change.
+func _plate_refresh_bar() -> void:
+	_plate_seen_hp = hp
+	_plate_seen_ward = barrier
+	if _plate_bar:
+		Nameplate.set_fill(_plate_bar, hp / maxf(max_hp, 1.0), barrier / maxf(max_hp, 1.0))
+
+
+## The fill the plate shows now (tests).
+func plate_fill() -> float:
+	return Nameplate.fill_of(_plate_bar) if _plate_bar else -1.0
+
+
+func plate_alpha() -> float:
+	return _plate_alpha
+
+
+func _plate_set_alpha(a: float) -> void:
+	_plate_alpha = a
+	if _plate == null:
+		return
+	_plate.visible = a > 0.01
+	_plate.modulate.a = a
+	_plate.outline_modulate.a = a
+	if _plate_bar:
+		Nameplate.set_alpha(_plate_bar, a)
+	var ic := _plate.get_node_or_null("AffinityIcon") as Sprite3D
+	if ic:
+		ic.modulate.a = a
+
+
+## Called on a short tick: notes HP changes, decides if the plate shows, scales it by distance.
+func _plate_tick(force: bool = false) -> void:
+	if _plate == null:
+		return
+	if hp != _plate_seen_hp or barrier != _plate_seen_ward:
+		_plate_refresh_bar()
+		_plate_hurt_ms = Time.get_ticks_msec()
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	var dist := cam.global_position.distance_to(global_position) if cam else 0.0
+	var since := float(Time.get_ticks_msec() - _plate_hurt_ms) / 1000.0
+	var want := not is_dead() and Nameplate.wanted(since, dist)
+	var target_a := 1.0 if want else 0.0
+	if cam:
+		_plate_k = Nameplate.scale_for(dist)
+		_plate.scale = Vector3.ONE / scale.x * _plate_k
+	if target_a != _plate_alpha and (force or _plate_tween == null or not _plate_tween.is_running()):
+		if _plate_tween:
+			_plate_tween.kill()
+		if force or not is_inside_tree():
+			_plate_set_alpha(target_a)
+		else:
+			_plate_tween = create_tween()
+			_plate_tween.tween_method(_plate_set_alpha, _plate_alpha, target_a, 0.5 if want else 0.8)
 
 
 ## Rampager: the next special in its rotation is the one its range and cooldown now describe.
@@ -706,6 +779,10 @@ func _volatile_blast() -> void:
 # --- Brain --------------------------------------------------------------------------
 
 func _physics_process(delta: float) -> void:
+	_plate_t -= delta
+	if _plate_t <= 0.0:
+		_plate_t = 0.25
+		_plate_tick()
 	_update_buff_look()
 	_stun_guard = maxf(_stun_guard - delta, 0.0)
 	_shield_ping_t = maxf(_shield_ping_t - delta, 0.0)
