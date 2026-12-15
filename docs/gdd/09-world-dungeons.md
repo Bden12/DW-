@@ -474,3 +474,14 @@ tile, 56%.
 - **Yaw**: fixed per area by default, with snap rotation in 45° steps on the shoulder buttons. No free-orbit.
 - **Fixes to the original's complaints**: walls and props between the camera and the player **fade out**; a **minimap** (corner; in the slice it rotates with the camera and reveals rooms within 7 m) plus a full map (M / D-pad left) that fills in as you explore; ambush rooms auto-frame so the whole room fits on screen.
 - **Zoom**: two levels (default and pulled back). Boss arenas use a wider fixed framing.
+
+### Balance pass (step 99, P1): Very Hard opens
+Very Hard unlocks once the Leviathan falls on Hard (`PlayerProgress.mode_unlocked`, no new state). Steps up: siege walkers
+x1.35 (Hard 1.2, `GateSiege.VERY_HARD_SPEED`), Leviathan gaps/dives/pipes x0.72 (Hard 0.85), six mire patches at once (four),
+Spout Pups wind up x0.75. HP and damage stay x2.2 (`MODE_ENEMY_*`); `hits_table.gd` prints 0 below the minimum at Very Hard Lv 31.
+`BALANCE_VERY_HARD=1` makes `balance_run.gd`'s Hard run play Very Hard (three `--spire` runs, bot at Lv 30 but with the
+Lv 14 Normal-clear kit, so a gear-starved floor, not a player who cleared Hard). Median share of max HP taken:
+rooms A/B/C/sluice/open 930-1400% (skilled 330-490%), side 620% (230%), trial 550% (185%), boss 2820% (skilled 760%).
+Run time 860-910 s, boss fight 80-120 s. Read: against that kit Very Hard is not survivable (about 2x the Hard report), but
+the kit is the problem, not the multipliers: a real entrant has Gamma+ gear and Lv 30+ stats from the Hard clear. Nothing
+was tuned. **Still open:** rerun with a bot that carries Hard-run loot (a chained Hard-then-Very-Hard run) before touching `MODE_ENEMY_*`.

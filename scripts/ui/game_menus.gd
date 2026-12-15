@@ -888,17 +888,17 @@ static func _modes_page(menu: MenuScreen, player: PlayerController, scene: Node)
 	var notes := [
 		"Enemies Lv %d–%d. The Spire as you know it.",
 		"Enemies Lv %d–%d, more Rares and Elites, an extra enemy in every wave, better drops (Prime 1.5%%, Mythic possible) and a hidden room behind a cracked wall.",
-		"Enemies Lv %d–%d. Not in the slice yet.",
+		"Enemies Lv %d–%d, the most Rares and Elites, faster siege walkers, a Leviathan that fights quicker with more mire, Gamma chips and Prime 3%%.",
 	]
 	for m in [Enums.Mode.NORMAL, Enums.Mode.HARD, Enums.Mode.VERY_HARD]:
 		var shift: int = Difficulty.mode_shift(DrownedSpire.ZONE_MIN, DrownedSpire.ZONE_MAX, m)
-		var open: bool = p.mode_unlocked(m) and m != Enums.Mode.VERY_HARD
+		var open: bool = p.mode_unlocked(m)
 		var current: bool = scene.mode == m
 		var why := ""
 		if m == Enums.Mode.HARD and not p.mode_unlocked(m):
 			why = "beat the Leviathan"
-		elif m == Enums.Mode.VERY_HARD:
-			why = "after the slice"
+		elif m == Enums.Mode.VERY_HARD and not p.mode_unlocked(m):
+			why = "beat the Leviathan on Hard"
 		out.append({"text": Enums.MODE_NAMES[m], "tag": why, "icon": "mode" if open else "lock", "badge": "CURRENT" if current else "",
 			"color": [UiStyle.TEXT, UiStyle.GOLD, UiStyle.LOSS][m],
 			"subtitle": "Enemies Lv %d–%d" % [DrownedSpire.ZONE_MIN + shift, DrownedSpire.ZONE_MAX + shift],

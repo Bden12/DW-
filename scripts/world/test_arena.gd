@@ -345,7 +345,7 @@ func autosave() -> bool:
 ## Switches story mode at the Mode Stone: regions are built for the new mode (one you're
 ## standing in is rebuilt at once).
 func set_mode(m: Enums.Mode) -> bool:
-	if not progress.mode_unlocked(m) or m == Enums.Mode.VERY_HARD:
+	if not progress.mode_unlocked(m):
 		return false
 	mode = m
 	progress.mode = m
@@ -811,6 +811,7 @@ func _on_portal_used(p: PlayerController) -> void:
 	if not left.is_empty():
 		hud.message("Bag full: left behind %s." % ", ".join(left), 8.0)
 	var hard_before := progress.mode_unlocked(Enums.Mode.HARD)
+	var vh_before := progress.mode_unlocked(Enums.Mode.VERY_HARD)
 	last_result = dungeon.run.finish(progress)
 	if is_instance_valid(field) and field.waystone:
 		field.waystone.refresh()
@@ -822,8 +823,13 @@ func _on_portal_used(p: PlayerController) -> void:
 			hud.banner("Hard mode unlocked")
 			hud.message("Hard mode is open at the Mode Stone in camp. The shops now stock Beta chips and Gamma gear.", 10.0)
 			get_tree().create_timer(4.0, false).timeout.connect(func(): hud.banner("")))
+	if not vh_before and progress.mode_unlocked(Enums.Mode.VERY_HARD):
+		get_tree().create_timer(4.5, false).timeout.connect(func():
+			hud.banner("Very Hard mode unlocked")
+			hud.message("Very Hard is open at the Mode Stone in camp.", 10.0)
+			get_tree().create_timer(4.0, false).timeout.connect(func(): hud.banner("")))
 	runs_finished += 1
-	var line := "%s cleared in %s" % [DrownedSpire.NAME, DungeonRun.format_time(last_result.time)]
+	var line :="%s cleared in %s" % [DrownedSpire.NAME, DungeonRun.format_time(last_result.time)]
 	if last_result.first_clear:
 		line += "  ·  first clear!"
 	elif last_result.new_best:

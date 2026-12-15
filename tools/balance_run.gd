@@ -298,6 +298,11 @@ func _hard_run(player: PlayerController) -> void:
 	if phase_frame == 0:
 		return   # switched mid-frame: start on the next one
 	if phase_frame == 1:
+		if OS.get_environment("BALANCE_VERY_HARD") == "1":
+			# P1: play the same run on Very Hard, as a player who has cleared Hard (about Lv 30).
+			arena.progress.record_clear(DrownedSpire.ID, 900.0, Enums.Mode.HARD)
+			arena.progress.level = maxi(arena.progress.level, 30)
+			arena.set_mode(Enums.Mode.VERY_HARD)
 		_clear_enemies()
 		_hard_dungeon = arena.dungeon
 		_route = _hard_dungeon.route()

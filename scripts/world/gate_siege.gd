@@ -56,6 +56,12 @@ const WAVES := [
 ]
 ## Hard adds a wave (a heavier copy of the last) and walkers 20% faster (GDD 19).
 const HARD_SPEED := 1.2
+## P1: Very Hard walkers are faster still.
+const VERY_HARD_SPEED := 1.35
+
+
+static func walker_speed_mult(m: Enums.Mode) -> float:
+	return VERY_HARD_SPEED if m == Enums.Mode.VERY_HARD else (HARD_SPEED if m >= Enums.Mode.HARD else 1.0)
 const ROT := Color(0.13, 0.19, 0.08)
 const LANE_RED := Color(1.0, 0.25, 0.15)
 
@@ -416,8 +422,7 @@ func _maker(kind: String, lane: SiegeLane, lv: int, forced := -1) -> Callable:
 		e.lane = lane
 		e.lane_i = 1
 		e.lane_leak = _on_leak
-		if mode >= Enums.Mode.HARD:
-			e.move_speed *= HARD_SPEED
+		e.move_speed *= walker_speed_mult(mode)
 		add_child(e)
 		e.global_position = Vector3(at.x, maxf(at.y, 0.1), at.z)
 		e.make_rot()
