@@ -65,3 +65,12 @@ func test_cycle_wraps_and_is_remembered() -> void:
 	eq(BagSort.cycle(), "Rank")
 	GameSettings.set_value("bag_sort", 0)
 	GameSettings.path = old
+
+
+func test_type_groups_one_armor_family_together_within_a_slot() -> void:
+	var boards: Array = []
+	for fam in ["Sage Board", "Scout Board", "Sage Board", "Scout Board"]:
+		boards.append(GearItem.of_armor(SliceContent.armor(fam, Enums.Grade.ALPHA), Enums.Rarity.COMMON))
+	var out := BagSort.sorted(boards, BagSort.Mode.TYPE)
+	var fams := out.map(func(g): return g.armor.family)
+	check(fams[0] == fams[1] and fams[2] == fams[3] and fams[1] != fams[2], "families are grouped: %s" % str(fams))

@@ -125,9 +125,9 @@ static func _bag_root(menu: MenuScreen, player: PlayerController, scene: Node = 
 
 static func _weapon_page(player: PlayerController) -> Array:
 	var out: Array = []
-	for g in player.progress.inventory.weapons():
+	for g in BagSort.sorted(player.progress.inventory.weapons()):
 		var why := Equipment.blocker(g, player.progress)
-		out.append(gear_entry(player, g, {"tag": why, "tag_color": UiStyle.LOSS, "disabled": why != "",
+		out.append(gear_entry(player, g, {"on_sort": BagSort.cycle, "sort_name": BagSort.mode_name(), "tag": why, "tag_color": UiStyle.LOSS, "disabled": why != "",
 			"action": func(): if g != player.weapon_item: player.equip_weapon(g)}))
 	return out
 
@@ -135,9 +135,9 @@ static func _weapon_page(player: PlayerController) -> Array:
 static func _armor_page(player: PlayerController, slot: ArmorDef.Slot) -> Array:
 	var out: Array = []
 	var eq := player.progress.equipment
-	for g in player.progress.inventory.armor(slot):
+	for g in BagSort.sorted(player.progress.inventory.armor(slot)):
 		var why := Equipment.blocker(g, player.progress)
-		out.append(gear_entry(player, g, {"tag": why, "tag_color": UiStyle.LOSS,
+		out.append(gear_entry(player, g, {"on_sort": BagSort.cycle, "sort_name": BagSort.mode_name(), "tag": why, "tag_color": UiStyle.LOSS,
 			"desc": g.describe() + ("\n\nSelect again to take it off." if eq.is_equipped(g) else ""),
 			"disabled": why != "", "action": func(): player.toggle_armor(g)}))
 	if out.is_empty():
