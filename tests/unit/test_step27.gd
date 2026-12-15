@@ -35,7 +35,8 @@ func test_every_type_has_three_families() -> void:
 		check(MoveSets.FAMILIES.has(fam), "%s moves its own way" % fam)
 		check(PlayerController.hit_sound(w) in SfxSynth.SOUNDS, "%s has a hit sound" % fam)
 	for t in Enums.WeaponType.CAST:
-		eq(by_type.get(t, 0), 3, "%s families" % Enums.WEAPON_TYPE_NAMES[t])
+		# Thin Axe moved Blunt -> Slash (W3): Slash has 4 families, Blunt 2.
+		eq(by_type.get(t, 0), {Enums.WeaponType.SLASH: 4, Enums.WeaponType.BLUNT: 2}.get(t, 3), "%s families" % Enums.WEAPON_TYPE_NAMES[t])
 	# Each type's trait is in its data.
 	for fam in ["Spear", "Rapier", "Lance"]:
 		check(SliceContent.weapon(fam).line_width > 0.0, "%s thrusts in a line" % fam)
