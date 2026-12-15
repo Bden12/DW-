@@ -154,7 +154,7 @@ func _process(_delta: float) -> bool:
 				for e in f.pack_enemies + f.event_enemies:
 					if is_instance_valid(e) and e.global_position.distance_to(at) < 45.0:
 						e.queue_free()
-			"guard", "parry":
+			"guard", "parry", "aim", "aim_lob", "aim_wall":
 				at = l.center(20, 21) + Vector3(-2.5, 0, 0.5)
 				arena.rig.distance = 9.0
 			"combat":
@@ -193,6 +193,8 @@ func _process(_delta: float) -> bool:
 		return _combat(player, f)
 	if view in ["guard", "parry"]:
 		return _guard(player, f)
+	if view in ["aim", "aim_lob", "aim_wall"]:
+		return _aim(player, f)
 	if view == "warband" and frames == 58:   # late: the software renderer's frames are long
 		_warband_act(player)
 	if view == "emerge" and frames == 60:
@@ -411,6 +413,38 @@ func _demo_fx(player: PlayerController, e: Combatant) -> void:
 		AttackTelegraph.circle(par, at + d, 2.2, 4.0)
 	AttackTelegraph.line(par, at + Vector3(-5, 0, 2.2), Vector3(1, 0, -0.2), 9.0, 1.6, 4.0)
 	AttackTelegraph.circle(par, at + Vector3(0.4, 0, -2.4), 1.8, 0.4)   # about to land: rim flashing
+
+## Gun aim mode (Aim held): "aim" a Rifle's crosshair closing on a Gristlehop, "aim_wall" the same
+## with nothing in the line, "aim_lob" a Lobber's ground ring (the Gristlehop in the blast).
+func _aim(player: PlayerController, f: SaltmereFlats) -> bool:
+	if frames < 40:
+		return false
+	var e: Enemy = f.pack_enemies[0]
+	if frames == 40:
+		player.weapon = SliceContent.weapon("Lobber" if view == "aim_lob" else "Rifle")
+		player.rotation.y = 0.0
+		e.max_hp = 1e6
+		var d := 5.0 if view != "aim_lob" else 8.0
+		e.global_position = player.global_position + Vector3(0, 0, -d)
+		e._home = e.global_position
+		Input.action_press(PlayerInput.action(0, "aim"))
+	e.hp = e.max_hp
+	player._mouse_aim = false   # the real cursor must not aim the shot
+	if frames > 40:
+		player.aim_yaw = 0.0   # nor a real pad's stick
+		if view != "aim_wall":
+			e.global_position = player.global_position + Vector3(0, 0, -(5.0 if view == "aim" else 8.0))
+			e.velocity = Vector3.ZERO
+	if view == "aim_wall" and frames > 40:
+		e.global_position = player.global_position + Vector3(30, 0, 0)
+	if view == "aim_lob" and frames == 41:
+		player.aim_dist = 8.0
+	if frames == 140:
+		print("AIMDBG pads=", Input.get_connected_joypads(), " stick=", PlayerInput.aim_stick(0), " on=", player.is_aiming(), " aim_yaw=", player.aim_yaw, " rig=", arena.rig.rotation.y, " target=", arena.rig.target == player, " rot=", player.rotation.y, " e=", e.global_position, " p=", player.global_position)
+		root.get_viewport().get_texture().get_image().save_png(out_path)
+		return true
+	return false
+
 
 ## The shield up in front of a Gristlehop; for "parry", raised just as its bite comes and saved
 ## during the parry's hitstop.

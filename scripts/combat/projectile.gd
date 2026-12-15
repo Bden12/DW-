@@ -204,6 +204,26 @@ func _burst() -> void:
 	queue_free()
 
 
+## Where the first wall or prop on the line `from` -> `to` stands, or Vector3.INF if none does.
+static func first_wall(world: World3D, from: Vector3, to: Vector3) -> Vector3:
+	if world == null:
+		return Vector3.INF
+	var space := world.direct_space_state
+	var q := PhysicsRayQueryParameters3D.create(from, to)
+	q.collide_with_areas = false
+	var skip: Array[RID] = []
+	for i in 6:
+		q.exclude = skip
+		var hit := space.intersect_ray(q)
+		if hit.is_empty():
+			return Vector3.INF
+		var c: Object = hit.collider
+		if c is StaticBody3D and not c.has_meta(SHOTS_PASS):
+			return hit.position
+		skip.append(hit.rid)
+	return Vector3.INF
+
+
 ## True if a wall or prop stands between `from` and `to` (bodies, combatants and SHOTS_PASS
 ## walls don't count).
 static func blocked(world: World3D, from: Vector3, to: Vector3) -> bool:

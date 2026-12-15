@@ -21,10 +21,13 @@ var _current_distance: float = 14.0
 ## on real time, so it keeps going through hitstop.
 var trauma: float = 0.0
 var _dip := 0.0     # landing dip (m), eases back
+var _aim_lead := Vector3.ZERO   # eased lean toward the aim (gun aim mode)
 var _look := Vector3.ZERO   # eased look-ahead offset
 const SHAKE_OFFSET := 0.35     # metres at full trauma
 const SHAKE_ROLL := 0.035      # radians at full trauma
 const STICK_TURN := 2.4        # radians per second with the right stick fully over
+const AIM_FOLLOW := 5.0          # how quickly the camera swings behind a stick aim (per second)
+const AIM_LEAD := 3.5             # metres the view leans toward a stick aim
 const TRAUMA_DECAY := 1.7      # per second
 ## The player's Screen shake option (GameSettings): 1 full, 0.5 reduced, 0 off.
 static var shake_scale: float = 1.0
@@ -120,12 +123,17 @@ func _place_camera() -> void:
 
 
 func _process(delta: float) -> void:
-	if PlayerInput.pressed(player_id, "cam_left"):
-		yaw += PI / 4.0
-	if PlayerInput.pressed(player_id, "cam_right"):
-		yaw -= PI / 4.0
-	yaw -= PlayerInput.look_axis(player_id) * STICK_TURN * delta / maxf(Engine.time_scale, 0.01)
-	rotation.y = lerp_angle(rotation.y, yaw, MoveFeel.smooth(10.0, delta))
+	var aiming: bool = is_instance_valid(target) and target.has_method("aim_drives_camera") and target.aim_drives_camera()
+	if aiming:
+		# Gun aim mode: the right stick turns the aim, not the camera; the view eases round behind it.
+		yaw = target.aim_yaw
+	else:
+		if PlayerInput.pressed(player_id, "cam_left"):
+			yaw += PI / 4.0
+		if PlayerInput.pressed(player_id, "cam_right"):
+			yaw -= PI / 4.0
+		yaw -= PlayerInput.look_axis(player_id) * STICK_TURN * delta / maxf(Engine.time_scale, 0.01)
+	rotation.y = lerp_angle(rotation.y, yaw, MoveFeel.smooth(AIM_FOLLOW if aiming else 10.0, delta))
 	var want_dist := frame_distance if _framing else distance
 	if _push_age >= 0.0:
 		_push_age += delta / maxf(Engine.time_scale, 0.01)
@@ -145,7 +153,12 @@ func _process(delta: float) -> void:
 			v.y = 0.0
 			want_look = v.limit_length(Tuning.CAMERA_LOOKAHEAD_SPEED) / Tuning.CAMERA_LOOKAHEAD_SPEED * Tuning.CAMERA_LOOKAHEAD
 		_look = _look.lerp(want_look, MoveFeel.smooth(Tuning.CAMERA_LOOKAHEAD_EASE, delta))
-		focus += _look
+		# Gun aim mode with a stick: the view leans toward where the shot goes, so the reticle is in view.
+		var lead := Vector3.ZERO
+		if aiming:
+			lead = Vector3(-sin(target.aim_yaw), 0.0, -cos(target.aim_yaw)) * AIM_LEAD
+		_aim_lead = _aim_lead.lerp(lead, MoveFeel.smooth(AIM_FOLLOW, delta))
+		focus += _look + _aim_lead
 		if _framing:
 			focus = focus.lerp(frame_center, 0.5)
 		global_position = global_position.lerp(focus, MoveFeel.smooth(follow_speed, delta))

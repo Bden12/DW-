@@ -15,12 +15,15 @@ const DEFAULTS := {
 	"shake": 1.0,        # camera shake: 1 full, 0.5 reduced, 0 off
 	"numbers": 0,        # damage numbers: 0 all, 1 crits and big hits, 2 off (DamageNumbers.Mode)
 	"camera": 1,         # camera distance: 0 near, 1 normal, 2 far (CAMERA_METERS)
+	"aim_speed": 1,      # gun aim mode, stick sensitivity: 0 slow, 1 normal, 2 fast (AIM_SPEED_MULT)
 }
 const SHAKE_STEPS := [1.0, 0.5, 0.0]
 const SHAKE_NAMES := ["Full", "Reduced", "Off"]
 const NUMBERS_NAMES := ["All", "Crits and big hits", "Off"]
 const CAMERA_METERS := [11.0, 14.0, 17.0]
 const CAMERA_NAMES := ["Near", "Normal", "Far"]
+const AIM_SPEED_MULT := [0.6, 1.0, 1.5]
+const AIM_SPEED_NAMES := ["Slow", "Normal", "Fast"]
 const VOLUME_STEP := 0.1
 
 ## Where they're kept (tests point this at a scratch file).
@@ -86,6 +89,11 @@ static func shake_index() -> int:
 ## Cycles a three-way choice (numbers, camera) by one step (dir = ±1), wrapping.
 static func step_choice(key: String, dir: int) -> void:
 	set_value(key, posmod(int(get_value(key)) + dir, 3))
+
+
+## How much the right stick's aim turn and landing-point speed is scaled (the Aim speed option).
+static func aim_speed_mult() -> float:
+	return AIM_SPEED_MULT[int(get_value("aim_speed"))]
 
 
 static func camera_distance() -> float:

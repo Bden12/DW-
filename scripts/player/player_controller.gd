@@ -72,6 +72,12 @@ var _was_on_floor := true
 var _fall_speed := 0.0             # fastest downward speed of the current fall (m/s, positive)
 var _airborne := false
 var _mouse_aim := false
+## Gun aim mode (hold Aim, guns only): whether it is on, the aim's yaw (same convention as the
+## body's rotation.y) and how far a lobbed or burst round is sent (m).
+var _aim_on := false
+var aim_yaw := 0.0
+var aim_dist := 8.0
+var _reticle: AimReticle
 var _press_age := 9.0
 var _window_age := 9.0
 var _shield: MeshInstance3D
@@ -322,9 +328,9 @@ func _physics_process(delta: float) -> void:
 	var dir := Vector3.ZERO
 	if camera_rig:
 		dir = camera_rig.to_world(PlayerInput.move_vector(player_id))
+	_update_aim(delta)
 	_update_guard(delta)
-	var strafing := _is_strafing()
-	var slow := Tuning.AIM_STRAFE_SPEED if strafing else 1.0
+	var slow := move_mult()
 	if guarding:
 		slow = Tuning.GUARD_MOVE_MULT
 	_jolt_t = maxf(_jolt_t - delta, 0.0)
@@ -343,12 +349,14 @@ func _physics_process(delta: float) -> void:
 	if _terrain_t <= 0.0:
 		terrain_mult = 1.0
 	_update_jump(delta)
-	if _mouse_aim and _jolt_t <= 0.0:
+	if _aim_on and not _mouse_aim:
+		face(_aim_vector(), delta, 22.0)   # aiming with a stick: face the aim, strafe
+	elif _mouse_aim and _jolt_t <= 0.0:
 		var m := _mouse_direction()
 		if m != Vector3.ZERO:
 			face(m, delta, 22.0)
-	elif dir.length() > 0.1 and not strafing:
-		_face_walk(dir, delta)   # aiming or in a combo keeps the facing (strafe), W7
+	elif dir.length() > 0.1:
+		_face_walk(dir, delta)
 	move_and_slide()
 	# Walls and slopes take their share of the walk (so you do not push into a wall at full speed).
 	_walk_vel = Vector3(velocity.x - _shove.x, 0.0, velocity.z - _shove.z)
@@ -471,9 +479,130 @@ func snap_visual() -> void:
 	super.snap_visual()
 
 
-## Aiming a gun, holding a charge or in a combo: face the aim and strafe (Tuning.AIM_STRAFE_SPEED).
-func _is_strafing() -> bool:
-	return _swing_cd > 0.0 or _cast_lock > 0.0 or _hold > 0.25
+## Share of run speed right now: aiming a gun strafes (Tuning.AIM_STRAFE_SPEED); a swing or cast
+## and a held charge slow the walk (SWING_MOVE_MULT, WINDUP_MOVE_MULT); otherwise 1.
+func move_mult() -> float:
+	if _aim_on:
+		return Tuning.AIM_STRAFE_SPEED
+	if _swing_cd > 0.0 or _cast_lock > 0.0:
+		return Tuning.SWING_MOVE_MULT
+	return Tuning.WINDUP_MOVE_MULT if _hold > 0.25 else 1.0
+
+
+# --- Gun aim mode ------------------------------------------------------------------
+
+## True while the Aim button is held with a gun (the Shot and Blast families); melee ignores it.
+func is_aiming() -> bool:
+	return _aim_on
+
+
+func _aim_vector() -> Vector3:
+	return Vector3(-sin(aim_yaw), 0.0, -cos(aim_yaw))
+
+
+## Holding Aim with a gun: the right stick turns the aim (and, for a lobbed or burst round, moves
+## the landing point nearer or farther); with the mouse the cursor is the aim. The camera follows
+## behind the aim (CameraRig). Releasing goes back to running, eased by the move share.
+func _update_aim(delta: float) -> void:
+	var want := weapon != null and weapon.ranged and PlayerInput.aim_held(player_id) and _jolt_t <= 0.0
+	if want and not _aim_on:
+		aim_yaw = rotation.y
+		aim_dist = clampf(weapon.reach * 0.6, 3.0, weapon.reach)
+		_ensure_reticle()
+	_aim_on = want
+	if not _aim_on:
+		return
+	var mouse_dir := _mouse_direction() if _mouse_aim else Vector3.ZERO
+	if mouse_dir != Vector3.ZERO:
+		aim_yaw = atan2(-mouse_dir.x, -mouse_dir.z)
+		aim_dist = _mouse_distance()
+	else:
+		var st := PlayerInput.aim_stick(player_id) * GameSettings.aim_speed_mult()
+		aim_yaw -= st.x * Tuning.AIM_TURN_SPEED * delta
+		aim_dist -= st.y * Tuning.AIM_DIST_SPEED * delta
+	aim_dist = clampf(aim_dist, 3.0, weapon.reach)
+
+
+func _ensure_reticle() -> void:
+	if is_instance_valid(_reticle) or not is_inside_tree():
+		return
+	var layer := CanvasLayer.new()
+	layer.layer = 4
+	add_child(layer)
+	_reticle = AimReticle.new()
+	_reticle.player = self
+	_reticle.visible = false
+	layer.add_child(_reticle)
+
+
+## True while a stick aim steers the camera (with the mouse the cursor aims, the camera stays).
+func aim_drives_camera() -> bool:
+	return _aim_on and not _mouse_aim
+
+
+## Whether this gun sends a shell to a chosen distance and bursts there (Lobber, Launcher).
+func _ground_aimed() -> bool:
+	return weapon != null and weapon.blast_radius > 0.0 and weapon.pellets <= 1
+
+
+## What the reticle shows: where the shot will reach. {point, ground, from, enemy, ring, radius}.
+## A straight gun: the first body or wall on the line within range. A lobbed or burst round: the
+## landing point, with the blast radius, and the enemy (if any) in reach of it.
+func aim_target() -> Dictionary:
+	var aim := _aim_direction()
+	var from := global_position + Vector3(0, 0.9, 0)
+	var reach := minf(aim_dist, weapon.reach) if _ground_aimed() else weapon.reach
+	var wall := Projectile.first_wall(get_world_3d(), from, from + aim * reach)
+	var stop := reach if wall == Vector3.INF else Vector2(wall.x - from.x, wall.z - from.z).length()
+	var hit_enemy: Combatant = null
+	var best := INF
+	if weapon.lob:
+		stop = reach   # the shell arcs over walls and bodies
+	else:
+		for e in get_tree().get_nodes_in_group("enemies"):
+			var c := e as Combatant
+			if c == null or c.is_dead() or c.hit_radius() < 0.0:
+				continue
+			var to: Vector3 = c.global_position - global_position
+			to.y = 0.0
+			var along := to.dot(aim)
+			var r := c.hit_radius()
+			var perp := (to - aim * along).length()
+			if along < 0.0 or perp > r:
+				continue
+			var t := along - sqrt(maxf(r * r - perp * perp, 0.0))
+			if t <= stop and t < best:
+				best = t
+				hit_enemy = c
+		if hit_enemy != null:
+			stop = best
+	var point := from + aim * stop
+	if _ground_aimed():
+		if weapon.lob:
+			for e in get_tree().get_nodes_in_group("enemies"):
+				var c := e as Combatant
+				if c != null and not c.is_dead() and c.hit_radius() >= 0.0 \
+						and c.global_position.distance_to(Vector3(point.x, c.global_position.y, point.z)) <= weapon.blast_radius + c.hit_radius():
+					hit_enemy = c
+					break
+	return {"point": point, "ground": Vector3(point.x, _ground_y(point), point.z), "from": from,
+		"enemy": hit_enemy, "ring": _ground_aimed(), "radius": weapon.blast_radius}
+
+
+## The ground height under `at` (the player's feet if no floor is found).
+func _ground_y(at: Vector3) -> float:
+	var q := PhysicsRayQueryParameters3D.create(Vector3(at.x, global_position.y + 4.0, at.z), Vector3(at.x, global_position.y - 6.0, at.z))
+	q.collide_with_areas = false
+	var skip: Array[RID] = []
+	for i in 4:
+		q.exclude = skip
+		var hit := get_world_3d().direct_space_state.intersect_ray(q)
+		if hit.is_empty():
+			break
+		if hit.collider is StaticBody3D:
+			return hit.position.y + 0.03
+		skip.append(hit.rid)
+	return global_position.y + 0.03
 
 
 ## Walking: turn quickly, and snap round on a reversal (Tuning "Player feel").
@@ -498,24 +627,35 @@ func _input(event: InputEvent) -> void:
 
 ## The flat direction from you to the ground under the cursor, or ZERO if it can't be found.
 func _mouse_direction() -> Vector3:
+	var d := _mouse_ground() - global_position
+	d.y = 0.0
+	return d.normalized() if d.length() > 0.3 else Vector3.ZERO
+
+
+## How far the cursor's ground point is from you (flat, m).
+func _mouse_distance() -> float:
+	var d := _mouse_ground() - global_position
+	d.y = 0.0
+	return d.length()
+
+
+## The ground point under the cursor (at chest height), or `global_position` if it can't be found.
+func _mouse_ground() -> Vector3:
 	var cam: Camera3D = camera_rig.camera if camera_rig else null
 	if cam == null or not is_inside_tree():
-		return Vector3.ZERO
+		return global_position
 	var vp := get_viewport()
 	var pos := vp.get_mouse_position()
 	if not vp.get_visible_rect().has_point(pos):
-		return Vector3.ZERO
+		return global_position
 	var from := cam.project_ray_origin(pos)
 	var ray := cam.project_ray_normal(pos)
 	if absf(ray.y) < 0.001:
-		return Vector3.ZERO
+		return global_position
 	var t := (global_position.y + 0.9 - from.y) / ray.y
 	if t < 0.0:
-		return Vector3.ZERO
-	var hit := from + ray * t
-	var d := hit - global_position
-	d.y = 0.0
-	return d.normalized() if d.length() > 0.3 else Vector3.ZERO
+		return global_position
+	return from + ray * t
 
 
 func _read_menu_input() -> void:
@@ -527,7 +667,9 @@ func _read_menu_input() -> void:
 
 ## A normal attack: a melee combo hit or a shot, depending on the weapon.
 func attack_once() -> void:
-	if _mouse_aim:
+	if _aim_on and not _mouse_aim:
+		rotation.y = aim_yaw   # aiming with a stick: the shot goes where the aim is
+	elif _mouse_aim:
 		var m := _mouse_direction()
 		if m != Vector3.ZERO:
 			rotation.y = atan2(-m.x, -m.z)   # the blow goes where the cursor is, at once
@@ -909,7 +1051,7 @@ func shoot(mult: float = 1.0, force_pierce: bool = false) -> void:
 	if not (special and (fam == "Rifle" or fam == "Scattergun")):
 		RoundFx.muzzle(get_parent(), from, aim, weapon.color)   # a small flash on every pull
 	var dist := weapon.reach
-	if weapon.lob:
+	if weapon.lob or (_aim_on and _ground_aimed()):
 		dist = clampf(_aim_distance(aim), 3.0, weapon.reach)
 	for i in pellets:
 		var ang := 0.0
@@ -1032,6 +1174,8 @@ func _blast(at: Vector3, radius: float, mult: float) -> void:
 ## any of its body is, so the blast lands on the part of it that is in reach (playtest B6).
 ## Hidden targets (submerged or buried: hit_radius < 0) are never aimed at.
 func _aim_distance(aim: Vector3) -> float:
+	if _aim_on:
+		return clampf(aim_dist, 3.0, weapon.reach)   # the reticle's ring is where it lands
 	var best := weapon.reach
 	for e in get_tree().get_nodes_in_group("enemies"):
 		var c := e as Combatant
@@ -1053,7 +1197,11 @@ func _aim_distance(aim: Vector3) -> float:
 ## reach counts; a hidden one, submerged or buried, is skipped).
 func _aim_direction() -> Vector3:
 	var best: Node3D = null
+	var base := forward()
 	var best_angle := deg_to_rad(25.0)
+	if _aim_on:
+		base = _aim_vector()
+		best_angle = deg_to_rad(Tuning.AIM_ASSIST_DEG)   # aiming: only a light snap
 	for e in get_tree().get_nodes_in_group("enemies"):
 		var c := e as Combatant
 		if c == null or c.hit_radius() < 0.0:
@@ -1062,7 +1210,7 @@ func _aim_direction() -> Vector3:
 		to.y = 0.0
 		if to.length() - c.hit_radius() > weapon.reach:
 			continue
-		var a := forward().angle_to(to.normalized())
+		var a := base.angle_to(to.normalized())
 		if a < best_angle:
 			best_angle = a
 			best = e
@@ -1070,7 +1218,7 @@ func _aim_direction() -> Vector3:
 		var to := best.global_position - global_position
 		to.y = 0.0
 		return to.normalized()
-	return forward()
+	return base
 
 
 # --- Charge attack -------------------------------------------------------------------
@@ -1372,7 +1520,7 @@ func _update_guard(delta: float) -> void:
 	var act := PlayerInput.action(player_id, "block")
 	if Input.is_action_just_pressed(act):
 		_press_age = 0.0
-	var held := Input.is_action_pressed(act)
+	var held := Input.is_action_pressed(act) and not _aim_on   # a gun's Aim wins a shared button
 	if held and not guarding and _cast_lock <= 0.0 and _swing_cd <= Tuning.GUARD_CUT:
 		guard_up()
 	elif not held and guarding:

@@ -13,11 +13,11 @@ class_name PlayerInput
 ## still be rebound. A first run with no saved file picks the profile that matches the connected pad.
 
 const ACTIONS := ["left", "right", "up", "down", "attack", "spell", "spell_swap", "disk", "interact",
-	"cam_left", "cam_right", "relic_next", "menu", "disk_next", "disk1", "disk2", "disk3", "disk4", "map", "block", "jump"]
+	"cam_left", "cam_right", "relic_next", "menu", "disk_next", "disk1", "disk2", "disk3", "disk4", "map", "block", "jump", "aim"]
 
 ## The rebinding pages' rows, in order: [action, name].
 const LABELS := [
-	["attack", "Attack"], ["block", "Block / parry"], ["jump", "Jump"], ["spell", "Cast spell"], ["spell_swap", "Swap spell"],
+	["attack", "Attack"], ["block", "Block / parry"], ["jump", "Jump"], ["aim", "Aim (guns, hold)"], ["spell", "Cast spell"], ["spell_swap", "Swap spell"],
 	["disk", "Use disk"], ["disk_next", "Next disk"], ["interact", "Talk / open / use"],
 	["relic_next", "Next relic"], ["map", "Map"], ["menu", "Bag"],
 	["cam_left", "Turn camera left"], ["cam_right", "Turn camera right"],
@@ -91,6 +91,8 @@ static func pad_layout(name: String) -> Dictionary:
 		"attack": [b.call(JOY_BUTTON_X)],
 		"block": [b.call(JOY_BUTTON_B), a.call(JOY_AXIS_TRIGGER_LEFT, 1)],
 		"jump": [b.call(JOY_BUTTON_A)],
+		# Aim shares L2 with the guard: a gun aims, every other weapon guards (see PlayerController).
+		"aim": [a.call(JOY_AXIS_TRIGGER_LEFT, 1)],
 		"spell": [b.call(JOY_BUTTON_Y)],
 		"spell_swap": [b.call(JOY_BUTTON_LEFT_SHOULDER), b.call(JOY_BUTTON_DPAD_RIGHT)],
 		"disk": [a.call(JOY_AXIS_TRIGGER_RIGHT, 1)],
@@ -124,7 +126,7 @@ static func defaults(pad_profile: String = "playstation") -> Dictionary:
 		"up": [k.call(KEY_W), k.call(KEY_UP)], "down": [k.call(KEY_S), k.call(KEY_DOWN)],
 		"attack": [k.call(KEY_J), mouse_spec(MOUSE_BUTTON_LEFT)],
 		"block": [k.call(KEY_SHIFT), mouse_spec(MOUSE_BUTTON_RIGHT)],
-		"jump": [k.call(KEY_SPACE)], "spell": [k.call(KEY_K)], "spell_swap": [k.call(KEY_U)],
+		"jump": [k.call(KEY_SPACE)], "aim": [mouse_spec(MOUSE_BUTTON_RIGHT), k.call(KEY_CTRL)], "spell": [k.call(KEY_K)], "spell_swap": [k.call(KEY_U)],
 		"disk": [k.call(KEY_L)], "disk_next": [], "interact": [k.call(KEY_F)],
 		"relic_next": [k.call(KEY_G)], "map": [k.call(KEY_M)],
 		"menu": [k.call(KEY_I)], "cam_left": [k.call(KEY_Q)], "cam_right": [k.call(KEY_E)],
@@ -330,6 +332,19 @@ static func _apply(pid: int) -> void:
 			var ev := make_event(s, pid)
 			if ev:
 				InputMap.action_add_event(name, ev)
+
+
+## The right stick as an aim push (x right, y down; each axis -1..1 past the dead zone).
+static func aim_stick(player_id: int) -> Vector2:
+	var v := Vector2(Input.get_joy_axis(player_id, JOY_AXIS_RIGHT_X), Input.get_joy_axis(player_id, JOY_AXIS_RIGHT_Y))
+	if v.length() < STICK_DEADZONE:
+		return Vector2.ZERO
+	return v.normalized() * ((v.length() - STICK_DEADZONE) / (1.0 - STICK_DEADZONE))
+
+
+## True when the Aim button is held.
+static func aim_held(player_id: int) -> bool:
+	return Input.is_action_pressed(action(player_id, "aim"))
 
 
 ## The right stick's sideways push for the camera, -1..1 with a dead zone (0 with no pad).
