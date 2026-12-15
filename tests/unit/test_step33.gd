@@ -122,7 +122,7 @@ func test_numb_slows_your_swings_and_charge() -> void:
 	var plain := pc.charge_needed()
 	pc.apply_status(Enums.Status.NUMB)
 	near(pc.charge_needed(), plain / 0.7, 0.001, "a numbed wind-up takes longer to charge")
-	near(pc.attack_speed(), 0.7, 0.0001)
+	near(pc.attack_speed(), 0.7 * (1.0 + Tuning.archetype_spd(pc.weapon.family)), 0.0001)
 	var speed := pc.move_speed()
 	pc.apply_status(Enums.Status.CHILL)
 	near(pc.move_speed(), speed * 0.7, 0.001, "Chill slows your feet")
