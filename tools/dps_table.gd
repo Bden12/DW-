@@ -31,7 +31,7 @@ func _initialize() -> void:
 				burn = p_lit * hit * float(Tuning.STATUSES[Enums.Status.BURN].share)
 			var special := 0.0
 			if fam == "Burner":
-				special = rate / float(Tuning.SPECIAL_SHOT_EVERY) * pel * Tuning.FIRE_PULSES * Tuning.FIRE_PULSE_POWER * hit * pel
+				special = rate / float(Tuning.SPECIAL_SHOT_EVERY) * pel * Tuning.FIRE_PULSES * Tuning.FIRE_PULSE_POWER * hit
 			elif fam == "Launcher":
 				special = rate / float(Tuning.SPECIAL_SHOT_EVERY) * 3.0 * Tuning.CLUSTER_POWER * hit
 			elif fam == "Lobber":
