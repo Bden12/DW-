@@ -44,7 +44,7 @@ The slice shipped **Slash, Blunt and Shot**; step 27 added **Pierce, Crush, Blas
 | Pierce | **Lance** | Slow 3-hit, 4.2 m line, hits hardest of the type; finisher charges through |
 | Blunt | **Double-Head Axe** | Two-sided swings that hit front and back |
 | Blunt | **Honed Axe** | Higher crit chance, bleeds |
-| Blunt | **Thin Axe** | Fast for an axe, longer reach, less stagger |
+| Slash | **Thin Axe** | Fast for an axe, long wide reaching sweeps, less stagger; pairs with the Slash relics |
 | Crush | **Warhammer** | Very slow 3-hit, narrow arc, big impact (2.2 m) |
 | Crush | **Mace** | One-handed 4-hit, medium impact (1.5 m) |
 | Crush | **Flail** | Wide 4-hit swings (220°), small impact (1.2 m), a two-turn finisher |
