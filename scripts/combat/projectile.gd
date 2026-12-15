@@ -26,6 +26,8 @@ var color: Color = Color(1, 0.9, 0.5)
 var size: float = 0.18
 ## Blast rounds: called as on_burst.call(where: Vector3) once, where the round bursts.
 var on_burst: Callable
+## Player blast rounds break urns within this radius of the burst (set by the shooter).
+var burst_radius: float = 2.0
 var lob: bool = false
 var _marker: AttackTelegraph   # the landing circle of a lobbed round
 ## Optional: called as impact_fx.call(where) where the shot lands a hit or meets a wall (a weapon
@@ -133,6 +135,8 @@ func _physics_process(delta: float) -> void:
 		else:
 			queue_free()
 		return
+	if target_group == &"enemies":
+		_smash_urns_on_path(from, global_position)
 	for n in get_tree().get_nodes_in_group(target_group):
 		var c := n as Combatant
 		if c == null or c.is_dead() or _hit.has(c.get_instance_id()):
@@ -163,7 +167,37 @@ func _impact(at: Vector3) -> void:
 		impact_fx.call(at)
 
 
+## A player round breaks every urn its path passes (an urn is a breakable that has `strike`).
+func _smash_urns_on_path(from: Vector3, to: Vector3) -> void:
+	var seg := Vector2(to.x - from.x, to.z - from.z)
+	for n in get_tree().get_nodes_in_group("urns"):
+		var u := n as Urn
+		if u == null or u.is_broken:
+			continue
+		var rel := Vector2(u.global_position.x - from.x, u.global_position.z - from.z)
+		var t := clampf(rel.dot(seg) / maxf(seg.length_squared(), 0.0001), 0.0, 1.0)
+		if (rel - seg * t).length() <= Urn.RADIUS + size and absf(u.global_position.y + 0.5 - to.y) < 1.6:
+			u.strike()
+			_impact(Vector3(u.global_position.x, to.y - 0.9, u.global_position.z))
+			if on_burst.is_valid():
+				_burst()
+				return
+			if not pierce:
+				queue_free()
+				return
+
+
+## Splash from a player blast breaks the urns in its radius.
+func _smash_urns_near(where: Vector3) -> void:
+	for n in get_tree().get_nodes_in_group("urns"):
+		var u := n as Urn
+		if u != null and not u.is_broken and u.surface_distance(where) <= burst_radius:
+			u.strike()
+
+
 func _burst() -> void:
+	if target_group == &"enemies" and is_inside_tree():
+		_smash_urns_near(Vector3(global_position.x, _base_y - 0.9, global_position.z))
 	if on_burst.is_valid() and (_owner_id == 0 or is_instance_id_valid(_owner_id)):
 		on_burst.call(Vector3(global_position.x, _base_y - 0.9, global_position.z))
 	on_burst = Callable()
