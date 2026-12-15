@@ -475,7 +475,7 @@ tile, 56%.
 - **Fixes to the original's complaints**: walls and props between the camera and the player **fade out**; a **minimap** (corner; in the slice it rotates with the camera and reveals rooms within 7 m) plus a full map (M / D-pad left) that fills in as you explore; ambush rooms auto-frame so the whole room fits on screen.
 - **Zoom**: two levels (default and pulled back). Boss arenas use a wider fixed framing.
 
-### Balance pass (step 99, P1): Very Hard opens
+### Balance pass (step 105, P1): Very Hard opens
 Very Hard unlocks once the Leviathan falls on Hard (`PlayerProgress.mode_unlocked`, no new state). Steps up: siege walkers
 x1.35 (Hard 1.2, `GateSiege.VERY_HARD_SPEED`), Leviathan gaps/dives/pipes x0.72 (Hard 0.85), six mire patches at once (four),
 Spout Pups wind up x0.75. HP and damage stay x2.2 (`MODE_ENEMY_*`); `hits_table.gd` prints 0 below the minimum at Very Hard Lv 31.
