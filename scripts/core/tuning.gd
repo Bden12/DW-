@@ -371,7 +371,10 @@ const PRICE_CHIP := [150, 900, 4000]
 ## Disks were 10 until the step 31 balance pass (6-7 a run on top of the 4 you carry).
 const DROP_KIND_WEIGHTS := {"weapon": 47.0, "armor": 32.0, "chip": 15.0, "disk": 6.0}
 ## Pickups: shards and gold fly to you from this far; items need you to walk over them.
-const PICKUP_MAGNET := 3.5
+const PICKUP_MAGNET := 5.0
+## Fly-in speed (m/s) at the edge of the magnet and how fast it grows per second inside it.
+const PICKUP_PULL_START := 8.0
+const PICKUP_PULL_ACCEL := 50.0
 const PICKUP_TOUCH := 1.1
 const START_GOLD := 200
 
