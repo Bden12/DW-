@@ -291,6 +291,11 @@ func back() -> void:
 	if _stack.is_empty():
 		close()
 	else:
+		# Backing out of a yes / no box returns to the full page it was asked from.
+		if _compact:
+			_set_compact(false)
+			if is_inside_tree():
+				get_viewport().gui_release_focus()
 		refresh()
 
 
@@ -323,9 +328,25 @@ func close() -> void:
 	closed.emit()
 
 
-## A small yes / no question (e.g. "Enter the Drowned Spire?"). The cursor starts on "yes";
-## "no", Esc / B or the menu button just close it.
+## A small yes / no question (e.g. "Enter the Drowned Spire?"). The cursor starts on "yes".
+## Asked from an open page, either answer (or Esc / B) returns to that page; asked with no menu
+## open, "no", Esc / B or the menu button just close it.
 func ask(title: String, subtitle: String, yes_text: String, no_text: String, on_yes: Callable) -> void:
+	# Asked from an open page (bag, shop, sockets...): the question sits on top of that page and
+	# either answer returns to it, rebuilt, with the cursor where it was. Only a question asked with
+	# no menu open (a dungeon door, the trader) closes the menu afterwards.
+	if visible and not _stack.is_empty() and not _compact:
+		var depth := _stack.size()
+		_set_compact(true)
+		push(title, func(): return [
+			{"text": yes_text, "desc": "", "action": func():
+				_end_ask(depth)
+				on_yes.call()
+				if visible and not _compact and not _stack.is_empty():
+					refresh()},
+			{"text": no_text, "desc": "", "action": func(): _end_ask(depth)},
+		], subtitle)
+		return
 	_set_compact(true)
 	open(title, func(): return [
 		{"text": yes_text, "desc": "", "action": func():
@@ -333,6 +354,16 @@ func ask(title: String, subtitle: String, yes_text: String, no_text: String, on_
 			on_yes.call()},
 		{"text": no_text, "desc": "", "action": func(): close()},
 	], subtitle)
+
+
+## Leaves a yes / no box asked from a page: back to that page at `depth`, cursor restored.
+func _end_ask(depth: int) -> void:
+	_set_compact(false)
+	while _stack.size() > depth:
+		_stack.pop_back()
+	if is_inside_tree():
+		get_viewport().gui_release_focus()   # so refresh() uses the page's saved cursor
+	refresh()
 
 
 ## The yes / no question is a small box; every other page uses the full panel.

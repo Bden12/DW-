@@ -276,7 +276,7 @@ static func _ask_destroy(menu: MenuScreen, player: PlayerController, g: GearItem
 	var chips := Shop.chips_line(g)
 	menu.ask("Destroy %s?" % g.full_name(), "You get nothing back.%s" % ((" " + chips) if chips != "" else ""), "Yes, destroy it", "No, keep it", func():
 		var ok := Dismantle.destroy(player.progress, g)
-		open_bag(menu, player, scene)
+		menu.back()   # the item is gone: back from its page to the list, cursor kept
 		menu.flash("Destroyed %s." % g.full_name() if ok else "Can't destroy that."))
 
 
@@ -284,7 +284,8 @@ static func _ask_dismantle(menu: MenuScreen, player: PlayerController, g: GearIt
 	var gain := "%d gold, %d shards, %d %s" % [Dismantle.gold(g), Dismantle.shards(g), Dismantle.components(g), Dismantle.component_name(g)]
 	var finish := func():
 		var r := Dismantle.dismantle(player.progress, g)
-		open_bag(menu, player, scene)
+		if not r.is_empty():
+			menu.back()   # the item is gone: back from its page to the list, cursor kept
 		if r.is_empty():
 			menu.flash("Can't dismantle that.")
 		else:
