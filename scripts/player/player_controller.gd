@@ -818,12 +818,14 @@ func _prime_melee(mult: float) -> void:
 	match weapon.type:
 		Enums.WeaponType.SLASH:
 			var angles := [0.0] if tier < 3 else [-20.0, 0.0, 20.0]
+			var sz: Array = Tuning.PRIME_WAVE_SIZE.get(weapon.family, Tuning.PRIME_WAVE_SIZE_DEFAULT)
 			for a in angles:
 				var dir := forward().rotated(Vector3.UP, deg_to_rad(a))
-				var wave := Projectile.fire(get_parent(), global_position + Vector3(0, 0.9, 0) + dir * 0.6, dir, 20.0, 9.0,
+				var wave := Projectile.fire(get_parent(), global_position + Vector3(0, 0.9, 0) + dir * 0.6, dir, 22.0, sz[0],
 					func(t: Combatant): weapon_strike(t, mult * Tuning.PRIME_WAVE_POWER),
 					Color(1.0, 0.85, 0.5), true, 0.45)
-				ShotFx.attach(wave, dir, "wind_wave", _shot_element())
+				wave.hit_radius = sz[1]
+				ShotFx.attach(wave, dir, "wind_wave", _shot_element(), sz[2])
 		Enums.WeaponType.BLUNT:
 			var r: float = Tuning.PRIME_QUAKE_RADIUS[big]
 			_show_ring(r, Color(1.0, 0.75, 0.3))

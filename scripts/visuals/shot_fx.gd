@@ -26,7 +26,7 @@ const EFFECTS := {
 }
 
 
-static func attach(shot: Projectile, dir: Vector3, effect: String, element: int) -> void:
+static func attach(shot: Projectile, dir: Vector3, effect: String, element: int, size_mult: float = 1.0) -> void:
 	if not SpellFx.enabled or shot == null or not EFFECTS.has(effect):
 		return
 	var fx: Dictionary = EFFECTS[effect]
@@ -37,12 +37,12 @@ static func attach(shot: Projectile, dir: Vector3, effect: String, element: int)
 	pivot.rotation.y = atan2(-dir.x, -dir.z)   # local -Z is the flight direction
 	shot.add_child(pivot)
 	var mi := MeshInstance3D.new()
-	mi.mesh = mesh_for(shape, fx.len, fx.width)
+	mi.mesh = mesh_for(shape, fx.len * size_mult, fx.width * size_mult)
 	mi.material_override = _mat(l.edge, 0.8)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	pivot.add_child(mi)
 	var core := MeshInstance3D.new()   # a pale heart so the head reads as the brightest part
-	core.mesh = mesh_for(shape, fx.len * 0.55, fx.width * 0.55)
+	core.mesh = mesh_for(shape, fx.len * 0.55 * size_mult, fx.width * 0.55 * size_mult)
 	core.material_override = _mat(l.core, 0.9)
 	core.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	core.position.y = 0.01

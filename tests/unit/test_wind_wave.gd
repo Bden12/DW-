@@ -23,3 +23,10 @@ func test_wind_wave_numbers() -> void:
 func test_wave_shapes_exist() -> void:
 	check(ShotFx.EFFECTS.seam_wave.width >= 2.5, "seam wave drawn 2.5 m wide")
 	check(ShotFx.EFFECTS.has("gale_gust"), "gale gust shape")
+
+
+func test_prime_wave_greatblade_bigger() -> void:
+	var l: Array = Tuning.PRIME_WAVE_SIZE["Longblade"]
+	var g: Array = Tuning.PRIME_WAVE_SIZE["Greatblade"]
+	check(l[0] > 9.0 and l[1] > 0.45 + 0.35, "longblade wave bigger than before")
+	check(g[0] > l[0] and g[1] > l[1] and g[2] > l[2], "greatblade wave bigger than longblade")

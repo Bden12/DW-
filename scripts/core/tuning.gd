@@ -215,6 +215,9 @@ const PRIME_EFFECT_LEVELS := [3, 6, 10]
 const PRIME_MATERIAL := &"spire_core"         # the slice's only boss material
 const PRIME_EVERY_N := 4                      # +3 / +10 effects fire on every 4th attack
 const PRIME_WAVE_POWER := 0.8                 # Slash wave, × the hit's multiplier
+## Prime slash wave size by family: [range m, hit half-width m, drawn size x]. Greatblade is the biggest.
+const PRIME_WAVE_SIZE := {"Longblade": [12.0, 0.9, 1.6], "Greatblade": [15.0, 1.4, 2.4]}
+const PRIME_WAVE_SIZE_DEFAULT := [11.0, 0.8, 1.4]
 const PRIME_QUAKE_POWER := [0.6, 1.0]         # Blunt shockwave at +3 / +10
 const PRIME_QUAKE_RADIUS := [3.5, 5.0]
 const PRIME_CRIT_DMG := 0.2                   # +6: +20% crit damage
