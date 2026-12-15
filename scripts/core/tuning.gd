@@ -62,6 +62,10 @@ const RAPIER_DODGE_PER_GRADE := 0.04
 ## Rapier reach: a little longer than the rest of the quick weapons (hit line and swing streak).
 const RAPIER_REACH := 3.1
 
+## The smallest radius a blow, shot or blast can find a body at: tiny enemies (pups, hoppers) are
+## still hit by a blow aimed at them. It only widens what blows reach, never the body itself.
+const MIN_HIT_RADIUS := 0.6
+
 ## --- Player feel (step 66) ---------------------------------------------------------------------
 ## Walking: m/s^2 toward the wanted velocity. Accel when speeding up, decel when letting go, and
 ## TURN_ACCEL when the stick points more than TURN_ANGLE_DEG away from where you are moving.
