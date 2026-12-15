@@ -43,11 +43,10 @@ const SIEGE_STAGGER_MIN := 0.42
 const SIEGE_STAGGER_MAX := 0.84
 const SIEGE_STAGGER_JITTER := 0.15
 
-## Player feel: how fast you move while swinging / casting, and while winding up a charged blow
-## (share of full speed), how fast those slowdowns ease in and out, and how much of a blow's
+## Player feel: how fast the slowdowns ease in and out, and how much of a blow's
 ## hitstop is kept (the freeze on contact read as stutter).
-const SWING_MOVE_MULT := 0.6
-const WINDUP_MOVE_MULT := 0.75
+## Aiming, charging or mid-combo: face the aim and move at this share of run speed (strafe, W7).
+const AIM_STRAFE_SPEED := 0.55
 const MOVE_EASE := 7.0               # change of the movement share per second (1.0 = full)
 const HITSTOP_SCALE := 0.6
 ## Jump: launch speed (m/s) and the speed bonus while airborne (jumps in these games carry a bit
@@ -61,6 +60,10 @@ const RAPIER_DODGE_BASE := 0.20
 const RAPIER_DODGE_PER_GRADE := 0.04
 ## Rapier reach: a little longer than the rest of the quick weapons (hit line and swing streak).
 const RAPIER_REACH := 3.1
+
+## The smallest radius a blow, shot or blast can find a body at: tiny enemies (pups, hoppers) are
+## still hit by a blow aimed at them. It only widens what blows reach, never the body itself.
+const MIN_HIT_RADIUS := 0.6
 
 ## --- Player feel (step 66) ---------------------------------------------------------------------
 ## Walking: m/s^2 toward the wanted velocity. Accel when speeding up, decel when letting go, and

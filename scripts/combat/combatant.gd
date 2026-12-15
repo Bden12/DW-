@@ -41,6 +41,11 @@ func set_stats(s: StatBlock, refill: bool = true) -> void:
 ## How far from its center a blow, shot or blast can reach it: its body (tools/hitbox_audit.gd
 ## checks this against the model's mesh).
 func hit_radius() -> float:
+	return maxf(body_hit_radius(), Tuning.MIN_HIT_RADIUS)
+
+
+## The body's own hit radius, without the floor (what a telegraphed area's margin follows).
+func body_hit_radius() -> float:
 	return hit_size if hit_size > 0.0 else body_radius * scale.x
 
 
@@ -50,7 +55,7 @@ const TELEGRAPH_OVERLAP := 0.2
 
 
 func telegraph_margin() -> float:
-	return maxf(hit_radius() - TELEGRAPH_OVERLAP, 0.0)
+	return maxf(body_hit_radius() - TELEGRAPH_OVERLAP, 0.0)
 
 
 func is_dead() -> bool:
