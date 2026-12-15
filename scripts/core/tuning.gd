@@ -393,7 +393,7 @@ const CHIP_UPGRADE_DUPES := 3
 const BAG_SIZE := 60
 const QUICK_SLOTS := 4
 const DISK_COOLDOWN := 1.0
-const SELL_RATIO := 0.25
+const SELL_RATIO := 0.375   ## selling stays better gold than dismantling (DISMANTLE_GOLD_RATIO of this)
 
 # --- Dismantling and upgrade components (GDD 06 Dismantling, GDD 04) -------------------
 ## Dismantling a bag weapon gives gold, shards and its family's component (stored in

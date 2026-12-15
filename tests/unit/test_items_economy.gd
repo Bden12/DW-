@@ -125,6 +125,42 @@ func test_shop_buy_and_sell() -> void:
 	eq(Shop.chip_shop().entries.size(), 7)
 
 
+func test_sell_ratio_and_equipped_blockers() -> void:
+	near(Tuning.SELL_RATIO, 0.375)
+	var p := _progress()
+	var w := GearItem.of_weapon(SliceContent.weapon("Rifle"))
+	check(Dismantle.gold(w) < w.sell_price(), "selling still beats dismantling")
+	p.inventory.add_gear(w)
+	eq(Shop.sell_blocker(p, w), "")
+	p.equipment.equip(w, p)
+	eq(Shop.sell_blocker(p, w), "Unequip first")
+	eq(Dismantle.blocker(p, w), "Unequip first")
+	eq(Shop.sell(p, w), 0)
+	check(p.inventory.gear.has(w), "still in the bag")
+
+
+func test_chips_return_and_confirm_line() -> void:
+	var p := _progress()
+	var w := GearItem.of_weapon(SliceContent.weapon("Rifle"))
+	w.chip_slots = 2
+	w.chips = [null, null]
+	w.socket(ChipDef.make(ChipDef.Family.POWER), 0)
+	w.socket(ChipDef.make(ChipDef.Family.POWER), 1)
+	eq(Shop.chips_line(w), "2 chips will return to your bag.")
+	p.inventory.add_gear(w)
+	Shop.sell(p, w)
+	eq(p.inventory.chip_count(&"power_0"), 2, "both chips back after a sale")
+	var d := GearItem.of_weapon(SliceContent.weapon("Rifle"))
+	d.chip_slots = 1
+	d.chips = [null]
+	d.socket(ChipDef.make(ChipDef.Family.POWER), 0)
+	eq(Shop.chips_line(d), "1 chip will return to your bag.")
+	p.inventory.add_gear(d)
+	Dismantle.dismantle(p, d)
+	eq(p.inventory.chip_count(&"power_0"), 3, "dismantling returns chips too")
+	eq(Shop.chips_line(GearItem.of_weapon(SliceContent.weapon("Rifle"))), "")
+
+
 func test_shardkeeper_stats_bank_and_spend_order() -> void:
 	var p := _progress()
 	p.shards_carried = 30

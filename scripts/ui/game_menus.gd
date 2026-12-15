@@ -270,7 +270,8 @@ static func _ask_dismantle(menu: MenuScreen, player: PlayerController, g: GearIt
 				"Yes, destroy it", "No, keep it", finish)
 		else:
 			finish.call()
-	menu.ask("Dismantle %s?" % g.full_name(), "You get %s." % gain, "Yes, dismantle", "No, keep it", first)
+	var chips := Shop.chips_line(g)
+	menu.ask("Dismantle %s?" % g.full_name(), "You get %s.%s" % [gain, (" " + chips) if chips != "" else ""], "Yes, dismantle", "No, keep it", first)
 
 
 # --- Chips ------------------------------------------------------------------------------
@@ -418,16 +419,22 @@ static func _sell_page(menu: MenuScreen, player: PlayerController) -> Array:
 	var out: Array = []
 	var p := player.progress
 	for g in p.inventory.gear:
-		if p.equipment.is_equipped(g):
-			continue
-		var e := gear_entry(player, g, {"tag": "%d gold" % g.sell_price(), "tag_color": UiStyle.GOLD})
+		var why := Shop.sell_blocker(p, g)
+		var e := gear_entry(player, g, {"tag": why.to_upper() if why != "" else "%d gold" % g.sell_price(),
+			"tag_color": UiStyle.LOSS if why != "" else UiStyle.GOLD, "disabled": why != ""})
 		e.erase("compare")
-		e["action"] = func():
-				var gold := Shop.sell(p, g)
-				menu.flash("Sold %s for %d gold." % [g.full_name(), gold] if gold > 0 else "Can't sell that.")
+		if why != "":
+			e["desc"] = "Equipped: %s before you can sell it.\n\n%s" % [why.to_lower(), e.desc]
+		var sell := func():
+			var gold := Shop.sell(p, g)
+			menu.flash("Sold %s for %d gold." % [g.full_name(), gold] if gold > 0 else "Can't sell that.")
+		var chips := Shop.chips_line(g)
+		# Gear with chips in it asks first, so the chips coming back is never a surprise.
+		e["action"] = sell if chips == "" else func():
+				menu.ask("Sell %s?" % g.full_name(), "You get %d gold. %s" % [g.sell_price(), chips], "Yes, sell", "No, keep it", sell)
 		out.append(e)
 	if out.is_empty():
-		out.append({"text": "(nothing to sell)", "icon": "lock", "desc": "Equipped gear can't be sold."})
+		out.append({"text": "(nothing to sell)", "icon": "lock", "desc": "Your bag has no gear."})
 	return out
 
 

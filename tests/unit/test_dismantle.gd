@@ -59,7 +59,7 @@ func test_dismantle_pays_and_refuses() -> void:
 	var eq_w := _w("Mace")
 	p.inventory.add_gear(eq_w)
 	p.equipment.weapon = eq_w
-	eq(Dismantle.blocker(p, eq_w), "equipped")
+	eq(Dismantle.blocker(p, eq_w), "Unequip first")
 	check(Dismantle.dismantle(p, eq_w).is_empty(), "equipped is refused")
 	check(p.inventory.gear.has(eq_w), "and stays")
 	eq(Dismantle.blocker(p, null), "only weapons can be dismantled")

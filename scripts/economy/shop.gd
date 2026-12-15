@@ -82,9 +82,33 @@ static func buy(progress: PlayerProgress, entry: Dictionary) -> String:
 	return ""
 
 
+## Why `g` can't be sold ("" if it can).
+static func sell_blocker(progress: PlayerProgress, g: GearItem) -> String:
+	if progress.equipment.is_equipped(g):
+		return "Unequip first"
+	if not progress.inventory.gear.has(g):
+		return "not in the bag"
+	return ""
+
+
+## How many socketed chips go back to the bag when `g` is sold or dismantled.
+static func chips_returned(g: GearItem) -> int:
+	var n := 0
+	for c in g.chips:
+		if c:
+			n += 1
+	return n
+
+
+## "2 chips will return to your bag." ("" with no chips).
+static func chips_line(g: GearItem) -> String:
+	var n := chips_returned(g)
+	return "" if n == 0 else "%d chip%s will return to your bag." % [n, "" if n == 1 else "s"]
+
+
 ## Sells a gear piece. Equipped gear can't be sold. Returns the gold gained (0 = refused).
 static func sell(progress: PlayerProgress, g: GearItem) -> int:
-	if progress.equipment.is_equipped(g) or not progress.inventory.remove_gear(g):
+	if sell_blocker(progress, g) != "":
 		return 0
 	# Socketed chips go back to the bag.
 	for c in g.chips:

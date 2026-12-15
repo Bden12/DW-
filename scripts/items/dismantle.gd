@@ -33,7 +33,7 @@ static func blocker(p: PlayerProgress, g: GearItem) -> String:
 	if g == null or not g.is_weapon():
 		return "only weapons can be dismantled"
 	if p.equipment.is_equipped(g):
-		return "equipped"
+		return "Unequip first"
 	if not p.inventory.gear.has(g):
 		return "not in the bag"
 	return ""
