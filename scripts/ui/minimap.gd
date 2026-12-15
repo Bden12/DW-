@@ -305,6 +305,63 @@ func _draw() -> void:
 		tip - dir * 1.2 * k - side * 1.3 * k]), Color(1.0, 0.75, 0.3))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.3, 0.75, 0.85), false, 2.0)
+	_draw_compass(rig.rotation.y if is_instance_valid(rig) else 0.0)
+
+
+## Compass (step 99, H4). North is world -z (the Spire lies north of the camp). The map turns by the
+## camera yaw (draw_set_transform), so a world direction lands on screen at `d.rotated(yaw)`.
+const COMPASS_DIRS := {"N": Vector2(0, -1), "E": Vector2(1, 0), "S": Vector2(0, 1), "W": Vector2(-1, 0)}
+
+
+## Where a world direction (x, z) points on the map for a camera yaw (unit vector; up is (0, -1)).
+static func compass_screen_dir(world_dir: Vector2, yaw: float) -> Vector2:
+	return world_dir.normalized().rotated(yaw)
+
+
+## The camera's heading as a world angle clockwise from north (0 = north, PI/2 = east).
+static func heading_from_yaw(yaw: float) -> float:
+	var f := Vector2(-sin(yaw), -cos(yaw))
+	return fposmod(atan2(f.x, -f.y), TAU)
+
+
+func _draw_compass(yaw: float) -> void:
+	var font := ThemeDB.fallback_font
+	if not expanded:
+		# A ring on the edge; it turns with the map. N is bigger, bold and has a tick.
+		var c := size * 0.5
+		var r := minf(size.x, size.y) * 0.5 - 12.0
+		for key in COMPASS_DIRS:
+			var d := compass_screen_dir(COMPASS_DIRS[key], yaw)
+			var north: bool = key == "N"
+			var col: Color = UiStyle.DANGER if north else UiStyle.DIM
+			var fs := 17 if north else 11
+			if north:
+				draw_line(c + d * (r + 3.0), c + d * (r + 11.0), col, 2.5)
+			var tw := font.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
+			var at := c + d * (r - 2.0) - Vector2(tw.x * 0.5, -fs * 0.35)
+			draw_string(font, at, key, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0, 0, 0, 0.8))
+			draw_string(font, at + Vector2(-0.6, -0.6), key, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
+			if north:
+				draw_string(font, at + Vector2(0.6, -0.6), key, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
+	else:
+		# Full map is north up: a compass rose in the corner with the camera's facing as an arrow.
+		var rc := Vector2(size.x - 64.0, 72.0)
+		var rr := 34.0
+		draw_circle(rc, rr + 12.0, Color(0.02, 0.04, 0.07, 0.85))
+		draw_arc(rc, rr, 0.0, TAU, 40, Color(UiStyle.AQUA, 0.5), 1.5)
+		for key in COMPASS_DIRS:
+			var d: Vector2 = COMPASS_DIRS[key]
+			var north: bool = key == "N"
+			draw_line(rc + d * (rr - 8.0), rc + d * (rr + 2.0), UiStyle.DANGER if north else UiStyle.DIM, 2.0)
+			var fs := 20 if north else 13
+			var tw := font.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
+			draw_string(font, rc + d * (rr + 14.0) - Vector2(tw.x * 0.5, -fs * 0.35), key,
+				HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UiStyle.DANGER if north else UiStyle.TEXT)
+		var h := heading_from_yaw(rig.rotation.y if is_instance_valid(rig) else 0.0)
+		var hd := Vector2(sin(h), -cos(h))
+		var sd := Vector2(-hd.y, hd.x)
+		draw_colored_polygon(PackedVector2Array([rc + hd * (rr - 6.0), rc - hd * 6.0 + sd * 5.0,
+			rc - hd * 6.0 - sd * 5.0]), UiStyle.GOLD)
 
 
 func _revealed(p: Vector3) -> bool:
