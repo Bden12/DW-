@@ -49,7 +49,11 @@ func test_nine_spots_and_seven_per_trip() -> void:
 	rolled.rng.seed = 5
 	rolled.forced_hunt = 0
 	TestCase.tree.root.add_child(rolled)
+<<<<<<< HEAD
 	eq(rolled.events.size(), FieldArea.EVENTS_PER_TRIP, "an unforced trip rolls its seven")
+=======
+	eq(rolled.events.size(), FieldArea.EVENTS_PER_TRIP, "an unforced trip rolls seven")
+>>>>>>> origin/main
 	var seen := {}
 	for ev in rolled.events:
 		seen[ev.cell] = true
