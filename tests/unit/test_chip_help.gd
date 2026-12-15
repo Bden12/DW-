@@ -36,3 +36,37 @@ func test_remove_all_returns_every_chip() -> void:
 	eq(g.chips.size(), 3)
 	eq(inv.chip_ids().size(), 2)
 	check(g.describe().contains("empty"), "describe lists empty slots")
+
+
+func _pc() -> PlayerController:
+	var pc := PlayerController.new()
+	pc.setup(PlayerProgress.new(), SliceContent.form(&"cindrel"))
+	return pc
+
+
+func test_remove_chips_key_path_from_two_menus() -> void:
+	var pc := _pc()
+	var eq_ := pc.progress.equipment
+	var w := eq_.weapon
+	w.set_chip_slots(2)
+	w.socket(ChipDef.make(ChipDef.Family.POWER, 0), 0)
+	w.socket(ChipDef.make(ChipDef.Family.HASTE, 1), 1)
+	var core := GearItem.of_armor(SliceContent.armor("Bark Plate"), Enums.Rarity.COMMON, 0, 1.0)
+	core.set_chip_slots(1)
+	core.socket(ChipDef.make(ChipDef.Family.WARD, 2), 0)
+	pc.progress.inventory.add_gear(core)
+	pc.progress.inventory.add_gear(w)
+	var rows_w: Array = GameMenus._weapon_page(pc)
+	var rows_a: Array = GameMenus._armor_page(pc, ArmorDef.Slot.CORE)
+	var fw: Dictionary = rows_w.filter(func(r): return r.text == w.full_name())[0]
+	var fa: Dictionary = rows_a.filter(func(r): return r.text == core.full_name())[0]
+	check(fw.has("chips_off") and fa.has("chips_off"), "rows with chips carry the action")
+	check(fw.chips_warn.contains("2 chips"), "the warning counts")
+	fw.chips_off.call()
+	fa.chips_off.call()
+	eq(w.chip_count(), 0)
+	eq(core.chip_count(), 0)
+	eq(pc.progress.inventory.chip_ids().size(), 3, "all three chips are in the bag")
+	var empty: Dictionary = GameMenus.gear_entry(pc, w)
+	check(not empty.has("chips_off"), "no chips, no action")
+	pc.free()

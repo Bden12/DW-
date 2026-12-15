@@ -52,6 +52,10 @@ static func gear_entry(player: PlayerController, g: GearItem, extra: Dictionary 
 			(Enums.WEAPON_TYPE_NAMES[g.weapon.type] + " weapon") if g.is_weapon() else g.armor.slot_name()],
 		"equipped": eq.is_equipped(g), "locked": g.locked,
 		"on_lock": func(): g.locked = not g.locked}
+	# Gear with chips in it: the C key / pad R3 takes them all out (the menu asks first).
+	if g.chip_count() > 0:
+		e["chips_warn"] = ChipHelp.remove_all_warning(g)
+		e["chips_off"] = func(): remove_all_chips(player, g)
 	if not eq.is_equipped(g):
 		e["compare"] = gear_delta(g, worn)
 		e["compare_lines"] = ShopCompare.changes(g, worn)
@@ -453,6 +457,8 @@ static func _buy_page(menu: MenuScreen, player: PlayerController, shop: Shop, gr
 				row = gear_entry(player, sample, row)
 				row.equipped = false
 				row.erase("on_lock")   # a shop sample isn't yours to lock
+				row.erase("chips_off")
+				row.erase("chips_warn")
 				row.compare = gear_delta(sample, worn_for(player, sample))
 				row.compare_lines = ShopCompare.changes(sample, worn_for(player, sample))
 			"disk":

@@ -6,7 +6,7 @@ extends CanvasLayer
 ##   {"text": String, "desc": String, "action": Callable (optional), "disabled": bool,
 ##    "icon": UiIcon kind, "color": Color (rarity / meaning), "pips": rarity pips,
 ##    "tag": short right-hand text (a price, a count, READY), "equipped": bool (an EQUIPPED
-##    badge; "badge": other badge text, e.g. CURRENT; "locked": a padlock beside the name, "on_lock": Callable run by the X key / pad X, shown as a hint; "on_sort" + "sort_name": the O key / pad Y cycles the list order, the hint shows the name),
+##    badge; "badge": other badge text, e.g. CURRENT; "locked": a padlock beside the name, "on_lock": Callable run by the X key / pad X, shown as a hint; "chips_off" + "chips_warn": the C key / pad R3 asks, then takes every chip out of the item; "on_sort" + "sort_name": the O key / pad Y cycles the list order, the hint shows the name),
 ##    "title"/"subtitle": the detail card's header (default: the text),
 ##    "rich": desc is BBCode, "compare": {stat: change} shown green/coral beside your stats,
 ##    "danger": bool (red: it destroys or erases something)}
@@ -480,7 +480,11 @@ func _make_row(e: Dictionary, i: int) -> Button:
 	return b
 
 
+var _hint_focus := -1
+
+
 func _show_detail(i: int) -> void:
+	_refresh_hints(i)
 	if i < 0 or i >= _entries.size():
 		_card_icon.set_look("none", UiStyle.AQUA)
 		_card_title.text = ""
@@ -586,7 +590,10 @@ func _show_compare(cmp: Dictionary) -> void:
 
 # --- Input and the rest ----------------------------------------------------------------------
 
-func _refresh_hints() -> void:
+func _refresh_hints(focus: int = -2) -> void:
+	if focus != -2:
+		_hint_focus = focus
+	var chippy: bool = _hint_focus >= 0 and _hint_focus < _entries.size() and _entries[_hint_focus].has("chips_off")
 	var lockable := _entries.any(func(e): return e.has("on_lock"))
 	if _entries.any(func(e): return e.has("on_adjust")):
 		UiStyle.hints(_hints, [["◀ ▶", "±1"], ["LB RB" if _pad else "PGUP PGDN", "±10"], ["A" if _pad else "ENTER", "Buy"], ["B" if _pad else "ESC", "Back"]], _pad)
@@ -600,6 +607,8 @@ func _refresh_hints() -> void:
 		var l: Array = [["D-PAD", "Move"], ["LB RB", "Page"], ["A", "Select"], ["B", "Back"], ["START", "Close"]]
 		if lockable:
 			l.insert(2, ["X", "Lock"])
+		if chippy:
+			l.insert(2, ["R3", "Remove chips"])
 		if sort_label != "":
 			l.insert(2, ["Y", sort_label])
 		UiStyle.hints(_hints, l, true)
@@ -607,6 +616,8 @@ func _refresh_hints() -> void:
 		var l: Array = [["↑ ↓", "Move"], ["PGUP PGDN", "Page"], ["ENTER", "Select"], ["ESC", "Back"], ["I", "Close"]]
 		if lockable:
 			l.insert(2, ["X", "Lock"])
+		if chippy:
+			l.insert(2, ["C", "Remove chips"])
 		if sort_label != "":
 			l.insert(2, ["O", sort_label])
 		UiStyle.hints(_hints, l, false)
@@ -780,6 +791,17 @@ func _input(event: InputEvent) -> void:
 			Sfx.ui("ui_confirm", -8.0)
 			_entries[fi].on_lock.call()
 			refresh()
+			get_viewport().set_input_as_handled()
+			return
+	if (event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_C) \
+			or (event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_RIGHT_STICK):
+		var ci := _focused_index()
+		if ci >= 0 and ci < _entries.size() and _entries[ci].has("chips_off"):
+			var en: Dictionary = _entries[ci]
+			Sfx.ui("ui_confirm", -8.0)
+			ask("Remove all chips?", en.get("chips_warn", ""), "Yes, remove them", "No, keep them", func():
+				en.chips_off.call()
+				flash("Chips back in your bag."))
 			get_viewport().set_input_as_handled()
 			return
 	if (event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_O) \
