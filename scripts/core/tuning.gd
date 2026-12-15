@@ -219,6 +219,11 @@ const FIRE_PULSE_POWER := 0.15                # Burner: the ground burns, three 
 const FIRE_PULSES := 3
 const FINISH_PALM_POWER := 0.65                # Force: a pressure cone
 const FINISH_PALM_RANGE := 4.5
+# W5: finisher size (effect, hit area, shake, hitstop) = base x (1 + per-grade x grades above Alpha), capped
+# so it never hides an enemy telegraph.
+const FINISH_SCALE_BASE := 1.4
+const FINISH_SCALE_PER_GRADE := 0.10
+const FINISH_SCALE_MAX := 2.2
 const FODDER_GRADE_VALUE := [10, 20, 40, 80, 160, 320, 640]
 const FODDER_RARITY_VALUE := [1.0, 2.0, 4.0, 8.0, 16.0]
 

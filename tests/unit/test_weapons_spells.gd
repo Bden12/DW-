@@ -179,3 +179,14 @@ func test_lobber_lands_on_the_leviathan() -> void:
 	near(pc._aim_distance(pc._aim_direction()), w.reach, 0.001, "a submerged boss is not aimed at")
 	boss.free()
 	pc.free()
+
+
+func test_finisher_scale_grows_with_grade_and_is_capped() -> void:
+	var pc := PlayerController.new()
+	pc.weapon = SliceContent.weapon("Honed Axe", Enums.Grade.ALPHA)
+	near(pc.finisher_scale(), Tuning.FINISH_SCALE_BASE)
+	pc.weapon = SliceContent.weapon("Honed Axe", Enums.Grade.GAMMA)
+	near(pc.finisher_scale(), Tuning.FINISH_SCALE_BASE * 1.2)
+	pc.weapon = SliceContent.weapon("Honed Axe", Enums.Grade.OMEGA)
+	check(pc.finisher_scale() <= Tuning.FINISH_SCALE_MAX, "capped")
+	pc.free()
