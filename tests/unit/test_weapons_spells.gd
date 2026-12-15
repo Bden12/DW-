@@ -10,8 +10,8 @@ func test_all_slice_families_build_with_right_types() -> void:
 		check(w.combo.size() > 0, "%s has a combo" % fam)
 		check(w.mythic_name != "", "%s has a mythic name" % fam)
 		types[w.type] = types.get(w.type, 0) + 1
-	eq(types.get(Enums.WeaponType.SLASH, 0), 3)
-	eq(types.get(Enums.WeaponType.BLUNT, 0), 3)
+	eq(types.get(Enums.WeaponType.SLASH, 0), 4)
+	eq(types.get(Enums.WeaponType.BLUNT, 0), 2)
 	eq(types.get(Enums.WeaponType.SHOT, 0), 3)
 
 
@@ -38,7 +38,7 @@ func test_relics_only_work_with_their_type() -> void:
 	var relics := SliceContent.relics()
 	eq(relics.size(), 8, "a relic per weapon type, two for Slash")
 	var quake: RelicDef = relics.filter(func(r): return r.id == &"quake_brand")[0]
-	check(quake.active_for(SliceContent.weapon("Thin Axe")), "quake brand works with axes")
+	check(quake.active_for(SliceContent.weapon("Honed Axe")), "quake brand works with axes")
 	check(not quake.active_for(SliceContent.weapon("Longblade")), "not with blades")
 	check(not quake.active_for(null), "not with nothing")
 
