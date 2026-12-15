@@ -73,6 +73,27 @@ const RAPIER_REACH := 3.1
 ## still hit by a blow aimed at them. It only widens what blows reach, never the body itself.
 const MIN_HIT_RADIUS := 0.6
 
+## Archetype SPD (step 91, W6): a built-in speed bonus by weapon weight. Light +10%, medium +5%,
+## heavy +0%. It scales the SPD stat's own two effects: swing / shot / wind-up speed (full bonus)
+## and run speed (ARCHETYPE_MOVE_SHARE of it). It never touches the stat, gear or chips.
+const ARCHETYPE_SPD := {
+	"Twinblades": 0.10, "Rapier": 0.10, "Thin Axe": 0.10, "Gauntlets": 0.10, "Talons": 0.10, "Handcannon": 0.10,
+	"Longblade": 0.05, "Spear": 0.05, "Honed Axe": 0.05, "Mace": 0.05, "Flail": 0.05, "Rifle": 0.05,
+	"Scattergun": 0.05, "Burner": 0.05, "Breakers": 0.05,
+	"Greatblade": 0.0, "Lance": 0.0, "Double-Head Axe": 0.0, "Warhammer": 0.0, "Launcher": 0.0, "Lobber": 0.0,
+}
+const ARCHETYPE_MOVE_SHARE := 0.5
+
+
+static func archetype_spd(family: String) -> float:
+	return float(ARCHETYPE_SPD.get(family, 0.0))
+
+
+static func archetype_label(family: String) -> String:
+	var b := archetype_spd(family)
+	return "Light" if b >= 0.10 else ("Medium" if b >= 0.05 else "Heavy")
+
+
 ## --- Player feel (step 66) ---------------------------------------------------------------------
 ## Walking: m/s^2 toward the wanted velocity. Accel when speeding up, decel when letting go, and
 ## TURN_ACCEL when the stick points more than TURN_ANGLE_DEG away from where you are moving.
@@ -219,6 +240,11 @@ const FIRE_PULSE_POWER := 0.15                # Burner: the ground burns, three 
 const FIRE_PULSES := 3
 const FINISH_PALM_POWER := 0.65                # Force: a pressure cone
 const FINISH_PALM_RANGE := 4.5
+# W5: finisher size (effect, hit area, shake, hitstop) = base x (1 + per-grade x grades above Alpha), capped
+# so it never hides an enemy telegraph.
+const FINISH_SCALE_BASE := 1.4
+const FINISH_SCALE_PER_GRADE := 0.10
+const FINISH_SCALE_MAX := 2.2
 const FODDER_GRADE_VALUE := [10, 20, 40, 80, 160, 320, 640]
 const FODDER_RARITY_VALUE := [1.0, 2.0, 4.0, 8.0, 16.0]
 

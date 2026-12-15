@@ -6,6 +6,7 @@ extends SceneTree
 var arena: Node
 var frames := 0
 var effect := "quake"
+var grade := 0   # third argument: weapon grade index, scales like PlayerController.finisher_scale()
 var out_path := "/tmp/fin.png"
 var spawned_at := -1
 
@@ -16,6 +17,8 @@ func _initialize() -> void:
 		effect = args[0]
 	if args.size() > 1:
 		out_path = args[1]
+	if args.size() > 2:
+		grade = int(args[2])
 	arena = load("res://scenes/test_arena.tscn").instantiate()
 	arena.use_save = false
 	arena.forced_field_events = []
@@ -54,18 +57,19 @@ func _spawn(player: PlayerController) -> void:
 	var p := player.get_parent()
 	var fwd := player.forward()
 	var at := player.global_position + fwd * 3.0
+	var fs := minf(Tuning.FINISH_SCALE_BASE * (1.0 + Tuning.FINISH_SCALE_PER_GRADE * grade), Tuning.FINISH_SCALE_MAX)
 	var eye := player.global_position + Vector3(0, 0.9, 0)
 	match effect:
 		"quake":
-			FinisherFx.quake(p, at, 3.8)
+			FinisherFx.quake(p, at, 3.8 * fs)
 		"wave":
-			var s := Projectile.fire(p, eye + fwd * 0.6, fwd, 18.0, 7.0, func(_t): pass, Color(1, 0.85, 0.5), true, 0.45)
-			FinisherFx.crescent_wave(s, fwd)
+			var s := Projectile.fire(p, eye + fwd * 0.6, fwd, 18.0, 7.0, func(_t): pass, Color(1, 0.85, 0.5), true, 0.45 * fs)
+			FinisherFx.crescent_wave(s, fwd, FinisherFx.GOLD, fs)
 		"needle":
-			var s := Projectile.fire(p, eye + fwd * 0.6, fwd, 24.0, 9.0, func(_t): pass, Color(0.75, 0.95, 1.0), true, 0.2)
-			FinisherFx.needle(s, fwd)
+			var s := Projectile.fire(p, eye + fwd * 0.6, fwd, 24.0, 9.0, func(_t): pass, Color(0.75, 0.95, 1.0), true, 0.2 * fs)
+			FinisherFx.needle(s, fwd, FinisherFx.PALE, fs)
 		"cone":
-			FinisherFx.pressure_cone(p, player.global_position, fwd, 4.5)
+			FinisherFx.pressure_cone(p, player.global_position, fwd, 4.5 * fs)
 		"ricochet":
 			FinisherFx.ricochet_spark(p, at + Vector3(0, 0.9, 0), fwd.rotated(Vector3.UP, 0.8))
 			FinisherFx.streak(p, at + Vector3(0, 0.9, 0), at + Vector3(2.5, 0.9, 1.0), Color(1, 0.9, 0.55), 0.07, 0.4)

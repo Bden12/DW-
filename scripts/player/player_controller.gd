@@ -176,12 +176,17 @@ func recompute_stats(refill: bool = false) -> void:
 
 
 func move_speed() -> float:
-	return BASE_MOVE_SPEED * (1.0 + stats.speed / 1000.0) * terrain_mult * statuses.move_mult()
+	return BASE_MOVE_SPEED * (1.0 + stats.speed / 1000.0) * (1.0 + _archetype_spd() * Tuning.ARCHETYPE_MOVE_SHARE) * terrain_mult * statuses.move_mult()
 
 
 ## Swings, shots and wind-ups take 1 / this as long (Numb slows them: GDD 17 A).
 func attack_speed() -> float:
-	return statuses.attack_speed_mult()
+	return statuses.attack_speed_mult() * (1.0 + _archetype_spd())
+
+
+## The held weapon's built-in archetype SPD bonus (Tuning.ARCHETYPE_SPD).
+func _archetype_spd() -> float:
+	return Tuning.archetype_spd(weapon.family) if weapon != null else 0.0
 
 
 ## How long attack must be held for a charged blow (a numbed wind-up takes longer).
@@ -717,8 +722,8 @@ func swing() -> void:
 	if finisher and _relic_is(RelicDef.Effect.ECHO_FINISHER):
 		_echo(mult * relic.power)
 	if any_hit:
-		_hitstop(weapon.hitstop * (1.5 if finisher else 1.0) * (1.6 if _killed else 1.0))
-		_shake(0.22 if finisher else 0.12)
+		_hitstop(weapon.hitstop * (1.5 * finisher_scale() if finisher else 1.0) * (1.6 if _killed else 1.0))
+		_shake(0.22 * finisher_scale() if finisher else 0.12)
 
 
 ## Waits for an action's contact frame. False if the blow no longer happens (knocked out, gone).
@@ -836,6 +841,7 @@ func _prime_melee(mult: float) -> void:
 ## ground (a quake that hurts everything round the landing spot), Slash throws a crescent wave,
 ## Pierce runs a spike down the line, Force a pressure cone.
 func _finisher_effect(mult: float) -> void:
+	var fs := finisher_scale()
 	match weapon.type:
 		Enums.WeaponType.BLUNT, Enums.WeaponType.CRUSH:
 			var at := impact_point(weapon.reach)
@@ -846,7 +852,7 @@ func _finisher_effect(mult: float) -> void:
 				return
 			Sfx.play("finish_quake", at + Vector3(0, 0.2, 0), -3.0, 1.0, true)
 			FinisherFx.quake(get_parent(), Vector3(at.x, global_position.y, at.z), r)
-			_shake(0.3)
+			_shake(0.3 * fs)
 			for e in get_tree().get_nodes_in_group("enemies"):
 				var enemy := e as Combatant
 				if enemy == null or enemy.is_dead():
@@ -866,16 +872,24 @@ func _finisher_effect(mult: float) -> void:
 			var dir := forward()
 			Sfx.play("finish_spike", global_position + Vector3(0, 0.9, 0), -6.0, 1.0, true)
 			var spike := Projectile.fire(get_parent(), global_position + Vector3(0, 0.9, 0) + dir * 0.6, dir, 24.0,
-				Tuning.FINISH_SPIKE_RANGE, func(t: Combatant): weapon_strike(t, mult * Tuning.FINISH_SPIKE_POWER, false),
+				Tuning.FINISH_SPIKE_RANGE * fs, func(t: Combatant): weapon_strike(t, mult * Tuning.FINISH_SPIKE_POWER, false),
 				Color(0.75, 0.95, 1.0), true, 0.2)
 			FinisherFx.needle(spike, dir)
 		Enums.WeaponType.FORCE:
 			Sfx.play("finish_palm", global_position + Vector3(0, 0.9, 0), -5.0, 1.0, true)
-			FinisherFx.pressure_cone(get_parent(), global_position, forward(), Tuning.FINISH_PALM_RANGE)
+			var pr: float = Tuning.FINISH_PALM_RANGE * fs
+			FinisherFx.pressure_cone(get_parent(), global_position, forward(), pr)
 			for e in get_tree().get_nodes_in_group("enemies"):
 				var enemy := e as Combatant
-				if enemy and not enemy.is_dead() and _in_arc(enemy, Tuning.FINISH_PALM_RANGE, Tuning.PRIME_PALM_ARC * 1.5):
+				if enemy and not enemy.is_dead() and _in_arc(enemy, pr, Tuning.PRIME_PALM_ARC * 1.5):
 					weapon_strike(enemy, mult * Tuning.FINISH_PALM_POWER, false)
+
+
+## W5: how big this weapon's combo finisher is (effect, hit area, shake, hitstop): 1.4x at base, +10%
+## per grade above Alpha, capped so it never hides an enemy telegraph.
+func finisher_scale() -> float:
+	var g := int(weapon.grade) if weapon else 0
+	return minf(Tuning.FINISH_SCALE_BASE * (1.0 + Tuning.FINISH_SCALE_PER_GRADE * g), Tuning.FINISH_SCALE_MAX)
 
 
 ## Crush Prime: the ground where the head landed heaves a moment later.
