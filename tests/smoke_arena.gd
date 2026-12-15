@@ -1460,6 +1460,11 @@ func _forge_phase(player: PlayerController) -> void:
 		forge_menu_ok = arena.menu.is_open() and root_page.size() >= 2 and item_page.size() >= 3
 		arena.menu.close()
 		var cores_before: int = inv.materials.get(Tuning.PRIME_MATERIAL, 0)
+		# Components come from dismantling a spare Longblade (the real path); top up to cover +1..+3.
+		var spare := GearItem.of_weapon(SliceContent.weapon("Longblade", Enums.Grade.GAMMA), Enums.Rarity.RARE)
+		inv.add_gear(spare)
+		var got := Dismantle.dismantle(p, spare)
+		inv.add_material(Dismantle.component_id(_prime), 3)
 		for i in 3:
 			PrimeUpgrade.upgrade(_prime, PrimeUpgrade.auto_pick(_prime, p), p)
 		prime_to_3 = _prime.prime_level == 3

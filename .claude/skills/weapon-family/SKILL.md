@@ -8,6 +8,7 @@ description: Add or rework a ShardFall weapon family - its combo swings, finishe
 Rules: `docs/art/README.md` §7 Weapon move sets and Weapon models; weapon data in GDD 04.
 
 ## Checklist
+0. **Component (step 78):** every family needs an entry in `SliceContent.FAMILY_COMPONENT` (its upgrade part, e.g. "Blade Fragments"); `test_dismantle` fails if one is missing or two families share a name.
 1. **Data:** the family in `SliceContent.weapon` and `SliceContent.FAMILIES` (`scripts/content/slice_content.gd`), using `WeaponDef`, with its type and a mythic name (GDD 11). Grades Alpha→Omega come from `Tuning` (attack, tech gate); nothing per grade to add. Each type has its hit shape (GDD 04, How each type hits): Pierce sets `line_width`, Crush `impact_radius`, Blast `blast_radius` (and `lob`), guns `ranged`. A new **type** also needs its Prime effects (`PrimeUpgrade.effect_texts`, `PlayerController._prime_melee`), a relic, and a hit sound (`PlayerController.hit_sound`).
 2. **Moves:** `MoveSets.FAMILIES[family] = {combo, finisher, windup, charge}`, or `shot` for guns and `dual` for a weapon in each hand (blades, fists) (`scripts/visuals/move_sets.gd`).
    - Each action needs `KEYS` (with a family prefix), `CONTACT` and `TIME` [min, max].

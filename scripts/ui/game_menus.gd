@@ -98,7 +98,11 @@ static func _bag_root(menu: MenuScreen, player: PlayerController, scene: Node = 
 		"subtitle": "Level %d  ·  %s" % [p.level, player.form.display_name]})
 	out.append({"text": "Everything in the bag", "icon": "bag", "tag": "%d / %d" % [p.inventory.gear.size(), Tuning.BAG_SIZE],
 		"desc": "Look through all your weapons and armor.",
-		"action": func(): menu.push("Bag", func(): return _bag_list(player))})
+		"action": func(): menu.push("Bag", func(): return _bag_list(menu, player, scene))})
+	var comps := _component_total(p)
+	out.append({"text": "Components", "icon": "material", "tag": "x%d" % comps, "color": UiStyle.AQUA,
+		"desc": "Upgrade parts from dismantled weapons, one kind per weapon family. They take no bag slots and are spent at the Forge.",
+		"action": func(): menu.push("Components", func(): return _component_page(player))})
 	if scene:
 		out.append({"text": "Controls", "icon": "controls", "desc": controls_text(), "rich": true})
 		out.append({"text": "Save game", "icon": "save",
@@ -198,11 +202,75 @@ static func controls_text() -> String:
 	return out + "[/table]"
 
 
-static func _bag_list(player: PlayerController) -> Array:
+static func _bag_list(menu: MenuScreen, player: PlayerController, scene: Node = null) -> Array:
 	var out: Array = []
 	for g in player.progress.inventory.gear:
-		out.append(gear_entry(player, g))
+		if g.is_weapon():
+			out.append(gear_entry(player, g, {"action": func(): menu.push(g.full_name(), func(): return _bag_item_page(menu, player, g, scene))}))
+		else:
+			out.append(gear_entry(player, g))
 	return out
+
+
+static func _component_total(p: PlayerProgress) -> int:
+	var n := 0
+	for fam in SliceContent.FAMILY_COMPONENT:
+		n += Dismantle.count(p, fam)
+	return n
+
+
+## Every component the player holds: icon of the family's weapon type, the name and the count.
+static func _component_page(player: PlayerController) -> Array:
+	var out: Array = []
+	var p := player.progress
+	for fam in SliceContent.FAMILIES:
+		var n := Dismantle.count(p, fam)
+		if n <= 0:
+			continue
+		var w := SliceContent.weapon(fam)
+		out.append({"text": SliceContent.component_name(fam), "tag": "x%d" % n, "icon": ["slash", "slash", "blunt", "blunt", "shot", "shot", "shot", "cast"][clampi(w.type, 0, 7)],
+			"color": UiStyle.AQUA, "subtitle": "%s weapons" % fam,
+			"desc": "Spent at the Forge to raise a %s Prime weapon. Dismantle spare %ss to get more." % [fam, fam]})
+	if out.is_empty():
+		out.append({"text": "(no components yet)", "icon": "lock", "desc": "Dismantle a spare weapon from the bag to get its family's components."})
+	return out
+
+
+## One bag weapon: what dismantling it would give, and the Dismantle button (asks first).
+static func _bag_item_page(menu: MenuScreen, player: PlayerController, g: GearItem, scene: Node = null) -> Array:
+	var p := player.progress
+	var why := Dismantle.blocker(p, g)
+	var cname := Dismantle.component_name(g)
+	var gain := "%d gold, %d shards, %d %s" % [Dismantle.gold(g), Dismantle.shards(g), Dismantle.components(g), cname]
+	var out: Array = []
+	var d := gear_entry(player, g)
+	d.erase("compare")
+	out.append(d)
+	out.append({"text": "Dismantle", "icon": "upgrade", "tag": why.to_upper() if why != "" else gain, "tag_color": UiStyle.LOSS if why != "" else UiStyle.GOLD,
+		"disabled": why != "",
+		"desc": "Break it down for %s. The weapon is destroyed; chips in it go back to the bag.%s" % [gain,
+			"\n\nThis is a strong weapon: you will be asked twice." if Dismantle.needs_warning(g) else ""],
+		"action": func(): _ask_dismantle(menu, player, g, scene)})
+	return out
+
+
+static func _ask_dismantle(menu: MenuScreen, player: PlayerController, g: GearItem, scene: Node) -> void:
+	var gain := "%d gold, %d shards, %d %s" % [Dismantle.gold(g), Dismantle.shards(g), Dismantle.components(g), Dismantle.component_name(g)]
+	var finish := func():
+		var r := Dismantle.dismantle(player.progress, g)
+		open_bag(menu, player, scene)
+		if r.is_empty():
+			menu.flash("Can't dismantle that.")
+		else:
+			menu.flash("Dismantled %s: %d gold, %d shards, %d %s." % [g.full_name(), r.gold, r.shards, r.components, Dismantle.component_name(g)])
+	var first := func():
+		if Dismantle.needs_warning(g):
+			menu.ask("Really dismantle %s?" % g.full_name(),
+				"This is a %s%s weapon. It will be destroyed for good." % [UiStyle.RARITY_NAMES[g.rarity], " Prime" if g.prime else ""],
+				"Yes, destroy it", "No, keep it", finish)
+		else:
+			finish.call()
+	menu.ask("Dismantle %s?" % g.full_name(), "You get %s." % gain, "Yes, dismantle", "No, keep it", first)
 
 
 # --- Chips ------------------------------------------------------------------------------
@@ -656,6 +724,7 @@ static func _forge_item(menu: MenuScreen, player: PlayerController, g: GearItem,
 		info.append("ATK %d → %d." % [roundi(g.shown_atk()), roundi(g.shown_atk() * PrimeUpgrade.atk_mult(next) / PrimeUpgrade.atk_mult(g.prime_level))])
 		if PrimeUpgrade.needs_material(next):
 			info.append("Needs 1 Spire Core (you have %d)." % p.inventory.materials.get(Tuning.PRIME_MATERIAL, 0))
+		info.append("Needs %d %s (you have %d)." % [Dismantle.upgrade_cost(next), SliceContent.component_name(g.weapon.family), Dismantle.count(p, g.weapon.family)])
 		var idx: int = Tuning.PRIME_EFFECT_LEVELS.find(next)
 		if idx >= 0:
 			info.append("Unlocks: %s." % PrimeUpgrade.effect_texts(g.weapon.type)[idx])

@@ -397,6 +397,26 @@ const FAMILIES := ["Longblade", "Twinblades", "Greatblade", "Spear", "Rapier", "
 	"Handcannon", "Rifle", "Scattergun", "Launcher", "Lobber", "Burner",
 	"Gauntlets", "Talons", "Breakers"]
 
+## One upgrade component per weapon family (GDD 04). A new family needs an entry here
+## (a unit test checks every family has one).
+const FAMILY_COMPONENT := {
+	"Longblade": "Blade Fragments", "Twinblades": "Twin Edge Shards", "Greatblade": "Greatsteel Slabs",
+	"Spear": "Spearheads", "Rapier": "Fine Wire", "Lance": "Lance Cores",
+	"Double-Head Axe": "Twin Axe Heads", "Honed Axe": "Honed Edges", "Thin Axe": "Thin Blades",
+	"Warhammer": "Hammer Heads", "Mace": "Mace Flanges", "Flail": "Flail Links",
+	"Handcannon": "Cannon Barrels", "Rifle": "Rifled Barrels", "Scattergun": "Scatter Chokes",
+	"Launcher": "Launch Tubes", "Lobber": "Lobber Mortars", "Burner": "Burner Nozzles",
+	"Gauntlets": "Knuckle Plates", "Talons": "Talon Tips", "Breakers": "Breaker Rings",
+}
+
+
+static func component_id(family: String) -> StringName:
+	return StringName("comp_" + family.to_lower().replace(" ", "_").replace("-", "_"))
+
+
+static func component_name(family: String) -> String:
+	return FAMILY_COMPONENT.get(family, "Components")
+
 
 static func relics() -> Array[RelicDef]:
 	var out: Array[RelicDef] = []

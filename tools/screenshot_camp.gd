@@ -78,7 +78,7 @@ func _process(_delta: float) -> bool:
 				GameMenus.open_bag(m, player)
 				m.push(w.full_name(), func(): return GameMenus._chip_slot_page(m, player, w))
 				m.push("Slot 2 of %s" % w.display_name(), func(): return GameMenus._chip_pick_page(m, player, w, 1))
-			"bag", "weapons":
+			"bag", "weapons", "baglist", "dismantle":
 				var inv := p.inventory
 				p.level = 6
 				var w := GearItem.of_weapon(SliceContent.weapon("Longblade", Enums.Grade.BETA), Enums.Rarity.RARE, 2, 1.04)
@@ -93,6 +93,17 @@ func _process(_delta: float) -> bool:
 				GameMenus.open_bag(m, player, arena)
 				if view == "weapons":
 					m.push("Choose a weapon", func(): return GameMenus._weapon_page(player))
+				if view == "baglist":   # a full 60 bag: the cursor starts on the last row (scrolling)
+					while not inv.is_full():
+						inv.add_gear(GearItem.of_weapon(SliceContent.weapon(SliceContent.FAMILIES[inv.gear.size() % 21], inv.gear.size() % 4), inv.gear.size() % 5, 1))
+					inv.add_material(SliceContent.component_id("Longblade"), 7)
+					m.push("Bag", func(): return GameMenus._bag_list(m, player, arena))
+				if view == "dismantle":
+					var dg: GearItem = inv.gear[2]
+					inv.add_material(SliceContent.component_id("Longblade"), 7)
+					inv.add_material(SliceContent.component_id("Greatblade"), 2)
+					m.push("Bag", func(): return GameMenus._bag_list(m, player, arena))
+					m.push(dg.full_name(), func(): return GameMenus._bag_item_page(m, player, dg, arena))
 			"hurt":
 				player.global_position = Vector3(0, 0.1, 212.0)
 				var b: Enemy = arena.spawn_test_enemy("Rustcarapace", Enums.Variant.ELITE)
@@ -241,6 +252,12 @@ func _process(_delta: float) -> bool:
 	if frames == 40 and view == "weapons":
 		var m: MenuScreen = arena.menu
 		(m._list.get_child(2) as Button).grab_focus()
+	if frames == 40 and view == "baglist":
+		var m: MenuScreen = arena.menu
+		(m._list.get_child(m._list.get_child_count() - 1) as Button).grab_focus()
+	if frames == 40 and view == "dismantle":
+		var m: MenuScreen = arena.menu
+		(m._list.get_child(1) as Button).grab_focus()
 	if frames == 40 and view == "bag":
 		var m: MenuScreen = arena.menu
 		(m._list.get_child(6) as Button).grab_focus()

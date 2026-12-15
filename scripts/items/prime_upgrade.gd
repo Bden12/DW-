@@ -90,6 +90,9 @@ static func blocker(target: GearItem, fodder: Array, p: PlayerProgress) -> Strin
 		total += item_value(g)
 	if total < fodder_needed(next):
 		return "needs %d more fodder points" % ceili(fodder_needed(next) - total)
+	var have := Dismantle.count(p, target.weapon.family)
+	if have < Dismantle.upgrade_cost(next):
+		return "needs %d %s (you have %d)" % [Dismantle.upgrade_cost(next), SliceContent.component_name(target.weapon.family), have]
 	return ""
 
 
@@ -105,6 +108,7 @@ static func upgrade(target: GearItem, fodder: Array, p: PlayerProgress) -> bool:
 		p.inventory.remove_gear(g)
 	if needs_material(next):
 		p.inventory.materials[Tuning.PRIME_MATERIAL] -= 1
+	p.inventory.materials[SliceContent.component_id(target.weapon.family)] -= Dismantle.upgrade_cost(next)
 	target.prime_level = next
 	target.prime_points = total - fodder_needed(next)
 	return true

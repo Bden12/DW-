@@ -338,6 +338,19 @@ const BAG_SIZE := 60
 const QUICK_SLOTS := 4
 const DISK_COOLDOWN := 1.0
 const SELL_RATIO := 0.25
+
+# --- Dismantling and upgrade components (GDD 06 Dismantling, GDD 04) -------------------
+## Dismantling a bag weapon gives gold, shards and its family's component (stored in
+## Inventory.materials, so they take no bag slots). Components are spent on Prime upgrades.
+## Components by weapon grade, plus a rarity bonus and one per Prime level.
+const DISMANTLE_COMPONENTS := [1, 2, 3, 4, 6, 8, 12]
+const DISMANTLE_RARITY_BONUS := [0, 1, 2, 4, 6]
+const DISMANTLE_GOLD_RATIO := 0.5      ## of the sell price: selling stays the better gold deal
+const DISMANTLE_SHARDS := [5, 10, 20, 40, 80, 160, 320]   ## by grade, times the rarity value
+const DISMANTLE_WARN_GRADE := 3        ## Delta and up, Epic and up, or any Prime asks twice
+const DISMANTLE_WARN_RARITY := 2
+## Components a family's Prime upgrade to level 1..10 costs (about 24 to reach +10).
+const PRIME_COMPONENT_COST := [1, 1, 1, 2, 2, 2, 3, 3, 4, 5]
 ## Armor stats scale with grade like weapon attack does.
 const ARMOR_GRADE_MULT := [1.0, 2.0, 3.5, 5.5, 8.0, 11.0, 15.0]
 ## Level needed to wear armor of each grade.

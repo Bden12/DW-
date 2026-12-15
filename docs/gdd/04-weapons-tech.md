@@ -143,6 +143,7 @@ Non-specialty weapons take twice as many hits. The player-level factor also slow
 ### Slice Forge (as built)
 - **Fodder** is any weapon in the bag that isn't equipped and isn't Prime. Grade values are Alpha 10, Beta 20, Gamma 40 (doubling up to Omega 640); rarity multiplies by ×1 Common, ×2 Rare, ×4 Epic, ×8 Legendary, ×16 Mythic.
 - **Points needed:** +1 100, +2 303, +3 580, +4 919, +5 1313 … +10 3981. Points left over from a level carry over to the next, so feeding a big item is never wasted.
+- **Components (step 78):** each Prime upgrade also costs the weapon family's component, on top of fodder and the Spire Core: +1 to +10 cost 1 / 1 / 1 / 2 / 2 / 2 / 3 / 3 / 4 / 5 (24 in all). Get them by dismantling spare weapons of the same family in the bag ([06](06-equipment-items.md)). The curve is untuned: a Gamma Rare spare gives 4, so +10 takes about six mid spares of one family. A blocked upgrade names the missing component and consumes nothing.
 - **Auto-select** picks the cheapest spare weapons first until the next level is covered; you can also tick items by hand.
 - **The guaranteed Prime:** the Spire Leviathan's first clear drops a Rare Prime Longblade, so every player gets to try the Forge. Each boss kill drops one Spire Core.
 - **Prime effects**, by weapon type (each fires on every 4th attack with that weapon):
