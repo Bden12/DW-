@@ -34,12 +34,12 @@ Relics change **how an attack behaves**. Each one belongs to a weapon type and o
 | Type | Relic | Effect |
 |---|---|---|
 | Slash | **Echo Edge** | Combo finishers repeat once at 50% damage |
-| Slash | **Wind Seam** | Charge attack sends a slash wave forward |
+| Slash | **Wind Seam** | Charge attack sends a slash wave forward: 120% damage, pierces every enemy, 2.5 m wide, 11.7 m long, light shove (Quake Brand: 70% in a 4.5 m ring) |
 | Blunt | **Quake Brand** | Charge attack releases a shockwave ring |
 | Blunt | **Grudge Iron** | Each staggered enemy adds +5% damage for 5 s (stacks ×5) |
 | Shot | **Split Chamber** | Every 3rd shot splits into 3 |
 | Shot | **Ricochet Coil** | Shots bounce to 1 extra enemy at 60% damage |
-| Pierce | **Gale Tip** | Charge thrust sends a piercing gust down the line |
+| Pierce | **Gale Tip** | Charge thrust sends a piercing gust down the line: 120% damage, 2.5 m wide, 14.3 m long, light shove |
 | Crush | **Fault Stone** | Charge blow splits the ground in a ring |
 | Blast | **Cluster Cap** | Every 3rd round splits into 3 |
 | Force | **Twin Pulse** | Combo finishers strike again at 50% damage |

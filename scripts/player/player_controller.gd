@@ -1249,13 +1249,31 @@ func charge_attack() -> void:
 				weapon_strike(enemy, mult * relic.power, false)
 				any = true
 	if _relic_is(RelicDef.Effect.WIND_WAVE):
-		var gust := Projectile.fire(get_parent(), global_position + Vector3(0, 0.9, 0), forward(), 18.0,
-			relic.radius, func(t: Combatant): weapon_strike(t, mult * relic.power), Color(0.7, 1.0, 1.0),
+		# W4: a wide wave (half-width WIND_WAVE_HALF_WIDTH) that pierces every enemy in line, shoves each
+		# back a little and gives hitstop per enemy; walls stop it, SHOTS_PASS walls don't.
+		var wave_dir := forward()
+		var gust := Projectile.fire(get_parent(), global_position + Vector3(0, 0.9, 0), wave_dir, 22.0,
+			relic.radius, func(t: Combatant): _wind_wave_hit(t, mult * relic.power, wave_dir), Color(0.7, 1.0, 1.0),
 			true, 0.45)
-		ShotFx.attach(gust, forward(), "wind_wave" if weapon.line_width <= 0.0 else "gale_line", _shot_element())
+		gust.hit_radius = WIND_WAVE_HALF_WIDTH
+		Sfx.play("whoosh_heavy", global_position + Vector3(0, 1, 0), -6.0, 1.3, true)
+		ShotFx.attach(gust, wave_dir, "seam_wave" if weapon.line_width <= 0.0 else "gale_gust", _shot_element())
 	if any:
 		_hitstop(weapon.hitstop * 2.0 * (1.4 if _killed else 1.0))
 		_shake(0.3)
+
+
+const WIND_WAVE_HALF_WIDTH := 1.0   ## + the enemy's own radius: about 2.5 m across
+
+## One enemy caught by the Wind Seam / Gale Tip wave: the blow, a light shove along the wave, hitstop.
+func _wind_wave_hit(t: Combatant, power: float, dir: Vector3) -> void:
+	if t == null or t.is_dead():
+		return
+	weapon_strike(t, power)
+	if not t.is_dead() and t is Enemy and (t as Enemy).boss_rank == "":
+		t.move_and_collide(dir * 0.8)
+	_hitstop(weapon.hitstop * 0.6)
+	_shake(0.12)
 
 
 func _update_charge_ring() -> void:
