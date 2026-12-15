@@ -82,7 +82,9 @@ static func _bag_root(menu: MenuScreen, player: PlayerController, scene: Node = 
 	var p := player.progress
 	var eq := p.equipment
 	var out: Array = []
+	var tline := StatHelp.tech_line(p.tech, eq.weapon.weapon.type)
 	out.append(gear_entry(player, eq.weapon, {"text": eq.weapon.full_name(), "tag": "WEAPON", "equipped": false,
+		"subtitle": tline, "desc": tline + "\n\n" + eq.weapon.describe() + "\n\n" + StatHelp.what("TECH"),
 		"action": func(): menu.push("Choose a weapon", func(): return _weapon_page(player))}))
 	for slot in [ArmorDef.Slot.CORE, ArmorDef.Slot.BOARD]:
 		var worn: GearItem = eq.core if slot == ArmorDef.Slot.CORE else eq.board
@@ -101,7 +103,8 @@ static func _bag_root(menu: MenuScreen, player: PlayerController, scene: Node = 
 	out.append({"text": "Quick slots", "icon": "quick", "desc": "Choose which disks sit on keys 1-4 (D-pad down + B on a pad).",
 		"action": func(): menu.push("Quick slots", func(): return _quick_page(menu, player))})
 	out.append({"text": "Stats", "icon": "stats", "desc": _stats_text(player), "rich": true,
-		"subtitle": "Level %d  ·  %s" % [p.level, player.form.display_name]})
+		"subtitle": "Level %d  ·  %s" % [p.level, player.form.display_name],
+		"action": func(): menu.push("Stats: what each number does", func(): return _stats_page(player))})
 	out.append({"text": "Everything in the bag", "icon": "bag", "tag": "%d / %d" % [p.inventory.gear.size(), Tuning.BAG_SIZE],
 		"desc": "Look through all your weapons and armor.",
 		"action": func(): menu.push("Bag", func(): return _bag_list(menu, player, scene))})
@@ -163,6 +166,31 @@ static func _relic_page(player: PlayerController) -> Array:
 		out.append({"text": r.display_name, "desc": _relic_desc(player, r), "icon": "relic", "color": UiStyle.GOLD,
 			"equipped": r == player.relic, "subtitle": "%s relic" % Enums.WEAPON_TYPE_NAMES[r.weapon_type],
 			"action": func(): player.set_relic(r)})
+	return out
+
+
+## One entry per number, each with its one-line "what it does" (StatHelp) on highlight.
+static func _stats_page(player: PlayerController) -> Array:
+	var s := player.stats
+	var eqp := player.progress.equipment
+	var out: Array = []
+	var add := func(key: String, value: String, icon: String = "stats"):
+		out.append({"text": "%s   %s" % [key, value], "icon": icon, "subtitle": key, "desc": StatHelp.what(key)})
+	add.call("ATK", "%d" % roundi(player.weapon_item.shown_atk()))
+	for st in Enums.Stat.values():
+		add.call(GearItem.STAT_SHORT[st], "%d" % roundi(s.get_stat(st)))
+	add.call("CRIT", "%d%% x%.1f" % [roundi((player.weapon.crit_chance + eqp.crit_bonus()) * 100),
+		player.weapon.crit_mult + PrimeUpgrade.crit_dmg_bonus(player.weapon_item)])
+	add.call("LEECH", "%d%%" % roundi(eqp.leech() * 100))
+	add.call("DODGE", "%d%%" % roundi(player.weapon.dodge_chance() * 100))
+	if player.weapon.stun_chance > 0.0:
+		add.call("STUN", "%d%% (%.1f s)" % [roundi(player.weapon.stun_chance * 100), player.weapon.stun_time])
+	var res: Array[String] = []
+	for e in range(1, s.resistances.size()):
+		res.append("%s %+d" % [ChipDef.ELEMENT_NAMES[e], roundi(s.resistances[e])])
+	add.call("RES", "see card")
+	out[-1]["desc"] = StatHelp.what("RES") + "\n\n" + "   ".join(res)
+	add.call("TECH", StatHelp.tech_line(player.progress.tech, player.weapon.type))
 	return out
 
 

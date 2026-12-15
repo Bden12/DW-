@@ -221,8 +221,8 @@ func equip_weapon(g: GearItem) -> bool:
 	_shots_fired = 0
 	_prime_count = 0
 	recompute_stats()
-	var r := " · relic %s active" % relic.display_name if relic and relic.active_for(weapon) else ""
-	notify.emit("Equipped %s%s" % [g.display_name(), r])
+	var swap := auto_relic()
+	notify.emit("Equipped %s%s" % [g.display_name(), " · " + swap if swap != "" else ""])
 	return true
 
 
@@ -252,14 +252,26 @@ func next_weapon() -> void:
 			return
 
 
+## Cycles through the owned relics that work with the weapon in hand (short notice: it's used mid-fight).
 func next_relic() -> void:
-	if relics.is_empty():
+	var usable := RelicDef.usable(relics, weapon.type)
+	if usable.is_empty():
+		notify.emit(RelicDef.none_text(weapon.type))
 		return
-	var i := relics.find(relic)
-	set_relic(relics[(i + 1) % relics.size()])
-	var state := "active" if relic.active_for(weapon) else "inactive with %s" % Enums.WEAPON_TYPE_NAMES[weapon.type]
-	notify.emit("Relic: %s (%s weapons) - %s [%s]" % [relic.display_name,
-		Enums.WEAPON_TYPE_NAMES[relic.weapon_type], relic.description, state])
+	set_relic(usable[(usable.find(relic) + 1) % usable.size()])   # not in the list: find is -1, so the first
+	notify.emit("Relic: %s" % relic.display_name)
+
+
+## After a weapon change: a relic that already fits stays; otherwise the strongest owned one for
+## this weapon type goes on. Returns a short line to show, or "".
+func auto_relic() -> String:
+	if relic != null and relic.active_for(weapon):
+		return ""
+	var best := RelicDef.best_for(relics, weapon.type)
+	if best == null:
+		return RelicDef.none_text(weapon.type)
+	set_relic(best)
+	return "relic swapped to %s" % best.display_name
 
 
 func set_relic(r: RelicDef) -> void:
