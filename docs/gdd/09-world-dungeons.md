@@ -55,7 +55,7 @@ Fields are text maps built by `FieldArea` (`scripts/world/field_area.gd`), one s
 | `E` | the dungeon gate |
 
 ### Field events (step 17)
-Each time you set out from camp, the field rolls its events: `EVENTS_PER_TRIP` (5, step 68) different kinds onto 5 of its nine event spots (five on the track, four in off-track nooks), chosen at random. An event fires when you come within 14 m of its spot, and a message says what's happening.
+Each time you set out from camp, the field rolls its events: `EVENTS_PER_TRIP` (7 since step 84, was 5; about 78% of spots instead of 55%) different kinds onto 7 of its nine event spots (five on the track, four in off-track nooks), chosen at random. An event fires when you come within 14 m of its spot, and a message says what's happening.
 
 | Event | What happens |
 |---|---|

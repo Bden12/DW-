@@ -28,8 +28,8 @@ signal ward_sold(i: int)
 const FLAG := &"siege_saltmere"
 enum State { DORMANT, BREATHER, WAVE, HEART, WON, LOST }
 
-const FIRST_BREATHER := 20.0
-const BREATHER := 12.0
+const FIRST_BREATHER := 10.0
+const BREATHER := 8.0
 ## Lanes pulse red this long before a wave comes out, so every route shows first.
 const PULSE := 3.0
 const HEART_MAX := 100.0
