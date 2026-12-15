@@ -17,6 +17,7 @@ const DEFAULTS := {
 	"camera": 1,         # camera distance: 0 near, 1 normal, 2 far (CAMERA_METERS)
 	"bag_sort": 0,       # bag and sell page order: 0 rank, 1 type, 2 newest (BagSort.Mode)
 	"cam_follow": false, # camera follow: false Free, true Auto-behind (trails behind your movement)
+	"overhead_hp": 0,    # the bar over your creature: 0 Auto, 1 Always, 2 Off (PlayerPlate.Mode)
 	"aim_speed": 1,      # gun aim mode, stick sensitivity: 0 slow, 1 normal, 2 fast (AIM_SPEED_MULT)
 	"colorblind": 0,     # signal colours: 0 off, 1 protanopia, 2 deuteranopia, 3 tritanopia (SignalPalette)
 }
@@ -25,6 +26,7 @@ const SHAKE_NAMES := ["Full", "Reduced", "Off"]
 const NUMBERS_NAMES := ["All", "Crits and big hits", "Off"]
 const CAMERA_METERS := [11.0, 14.0, 17.0]
 const CAMERA_NAMES := ["Near", "Normal", "Far"]
+const OVERHEAD_NAMES := ["Auto", "Always", "Off"]
 const AIM_SPEED_MULT := [0.6, 1.0, 1.5]
 const AIM_SPEED_NAMES := ["Slow", "Normal", "Fast"]
 const VOLUME_STEP := 0.1

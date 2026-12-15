@@ -813,6 +813,7 @@ func _on_portal_used(p: PlayerController) -> void:
 	var hard_before := progress.mode_unlocked(Enums.Mode.HARD)
 	var vh_before := progress.mode_unlocked(Enums.Mode.VERY_HARD)
 	var nm_before := progress.mode_unlocked(Enums.Mode.NIGHTMARE)
+	var bag_before := progress.inventory.capacity
 	last_result = dungeon.run.finish(progress)
 	if is_instance_valid(field) and field.waystone:
 		field.waystone.refresh()
@@ -834,6 +835,9 @@ func _on_portal_used(p: PlayerController) -> void:
 			hud.banner("Nightmare mode unlocked")
 			hud.message("Nightmare is open at the Mode Stone in camp.", 10.0)
 			get_tree().create_timer(4.0, false).timeout.connect(func(): hud.banner("")))
+	if progress.inventory.capacity > bag_before:
+		var slots := progress.inventory.capacity
+		get_tree().create_timer(9.0, false).timeout.connect(func(): hud.message("Bag expanded to %d slots" % slots, 6.0))
 	runs_finished += 1
 	var line :="%s cleared in %s" % [DrownedSpire.NAME, DungeonRun.format_time(last_result.time)]
 	if last_result.first_clear:
@@ -959,7 +963,7 @@ func _collect_item(p: PlayerController, item: Dictionary) -> bool:
 	match item.type:
 		"gear":
 			if not inv.add_gear(item.item):
-				hud.message("Bag full! (%d / %d) Sell something at camp." % [inv.gear.size(), Tuning.BAG_SIZE], 3.0)
+				hud.message("Bag full! (%d / %d) Sell something at camp." % [inv.gear.size(), inv.capacity], 3.0)
 				return false
 			var g: GearItem = item.item
 			hud.message("Picked up %s  [%d chip slots]" % [g.full_name(), g.chip_slots], 6.0)
