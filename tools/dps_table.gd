@@ -3,7 +3,9 @@ extends SceneTree
 ## (WeaponDef, DamageCalc, Tuning), no bot run: every pellet lands, no crit, no block, no defence.
 ## Columns: direct (shots/s x pellets x hit), burn (status DoT while it stays lit), special (the
 ## every-3rd round's extra, averaged), total. Used by the W1 Burner pass; compare families, not units.
-##   $GODOT --headless --path . --script res://tools/dps_table.gd [-- str=40 spd=0]
+##   $GODOT --headless --path . --script res://tools/dps_table.gd [-- str=40 spd=0 tech=N]
+## tech=N: the player's tech in the weapon's type for every row; without it each grade uses its own
+## requirement (Tuning.GRADE_TECH_REQ), i.e. a player who just meets it. tech=0 turns the multiplier off.
 
 const FAMS := ["Handcannon", "Rifle", "Scattergun", "Launcher", "Lobber", "Burner"]
 
@@ -11,16 +13,20 @@ const FAMS := ["Handcannon", "Rifle", "Scattergun", "Launcher", "Lobber", "Burne
 func _initialize() -> void:
 	var strength := 40.0
 	var spd := 0.0
+	var tech := -1.0
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("str="):
 			strength = float(a.substr(4))
 		if a.begins_with("spd="):
 			spd = float(a.substr(4))
-	print("STR %d SPD %d (grade: family  swing  atk  hit  shots/s  direct  burn  special  TOTAL)" % [strength, spd])
+		if a.begins_with("tech="):
+			tech = float(a.substr(5))
+	print("STR %d SPD %d TECH %s (grade: family  swing  atk  hit  shots/s  direct  burn  special  TOTAL)" % [strength, spd, "by grade" if tech < 0.0 else str(tech)])
 	for g in 3:
 		for fam in FAMS:
 			var w := SliceContent.weapon(fam, g)
-			var hit := DamageCalc.physical(w.atk() * Tuning.WEAPON_DAMAGE_MULT, strength, 0.0, w.damage_scale, 0.0, 0.0)
+			var tc := tech if tech >= 0.0 else float(Tuning.GRADE_TECH_REQ[g])
+			var hit := DamageCalc.physical(w.atk() * Tuning.WEAPON_DAMAGE_MULT, strength, tc, w.damage_scale, 0.0, 0.0)
 			var rate := (1.0 + spd / 2000.0) / w.swing_time
 			var pel := maxi(w.pellets, 1)
 			var direct := rate * pel * hit
