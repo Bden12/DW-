@@ -28,6 +28,8 @@ const SHAKE_ROLL := 0.035      # radians at full trauma
 const STICK_TURN := 2.4        # radians per second with the right stick fully over
 const AIM_FOLLOW := 5.0          # how quickly the camera swings behind a stick aim (per second)
 const AIM_LEAD := 3.5             # metres the view leans toward a stick aim
+const FOLLOW_TURN := 2.2         # how quickly auto-behind swings the view round (per second)
+const FOLLOW_MIN_SPEED := 1.5    # m/s: slower than this is standing still, the view stays put
 const TRAUMA_DECAY := 1.7      # per second
 ## The player's Screen shake option (GameSettings): 1 full, 0.5 reduced, 0 off.
 static var shake_scale: float = 1.0
@@ -74,6 +76,22 @@ static func pushed_distance(want: float, envelope: float, framing: bool) -> floa
 	if framing:
 		return want
 	return maxf(want - PUSH_METRES * envelope, want * PUSH_FLOOR)
+
+
+## The yaw that puts the view behind `facing`, as the turn from `current` that is shortest
+## (so the camera never spins the long way, and `yaw` stays continuous).
+static func behind_yaw(current: float, facing: float) -> float:
+	return current + angle_difference(current, facing)
+
+
+## Swings the view behind the target's facing (the Recenter tap); the eased turn takes ~0.25 s.
+## Skipped while a stick aim steers the camera: the aim already has it.
+func recenter() -> void:
+	if not is_instance_valid(target):
+		return
+	if target.has_method("aim_drives_camera") and target.aim_drives_camera():
+		return
+	yaw = behind_yaw(yaw, target.rotation.y)
 
 
 func add_trauma(amount: float) -> void:
@@ -132,7 +150,17 @@ func _process(delta: float) -> void:
 			yaw += PI / 4.0
 		if PlayerInput.pressed(player_id, "cam_right"):
 			yaw -= PI / 4.0
-		yaw -= PlayerInput.look_axis(player_id) * STICK_TURN * delta / maxf(Engine.time_scale, 0.01)
+		var look := PlayerInput.look_axis(player_id)
+		yaw -= look * STICK_TURN * delta / maxf(Engine.time_scale, 0.01)
+		if PlayerInput.pressed(player_id, "camera_recenter"):
+			recenter()
+		elif look == 0.0 and not _framing and is_instance_valid(target) and "velocity" in target \
+				and (GameSettings.get_value("cam_follow") or PlayerInput.recenter_held(player_id)):
+			# Auto-behind: trail the way you run. The right stick (above) always wins.
+			var v: Vector3 = target.velocity
+			v.y = 0.0
+			if v.length() > FOLLOW_MIN_SPEED:
+				yaw = lerp_angle(yaw, atan2(-v.x, -v.z), MoveFeel.smooth(FOLLOW_TURN, delta))
 	rotation.y = lerp_angle(rotation.y, yaw, MoveFeel.smooth(AIM_FOLLOW if aiming else 10.0, delta))
 	var want_dist := frame_distance if _framing else distance
 	if _push_age >= 0.0:

@@ -16,6 +16,7 @@ const DEFAULTS := {
 	"numbers": 0,        # damage numbers: 0 all, 1 crits and big hits, 2 off (DamageNumbers.Mode)
 	"camera": 1,         # camera distance: 0 near, 1 normal, 2 far (CAMERA_METERS)
 	"bag_sort": 0,       # bag and sell page order: 0 rank, 1 type, 2 newest (BagSort.Mode)
+	"cam_follow": false, # camera follow: false Free, true Auto-behind (trails behind your movement)
 	"aim_speed": 1,      # gun aim mode, stick sensitivity: 0 slow, 1 normal, 2 fast (AIM_SPEED_MULT)
 }
 const SHAKE_STEPS := [1.0, 0.5, 0.0]

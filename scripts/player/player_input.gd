@@ -13,20 +13,20 @@ class_name PlayerInput
 ## still be rebound. A first run with no saved file picks the profile that matches the connected pad.
 
 const ACTIONS := ["left", "right", "up", "down", "attack", "spell", "spell_swap", "disk", "interact",
-	"cam_left", "cam_right", "relic_next", "menu", "disk_next", "disk1", "disk2", "disk3", "disk4", "map", "block", "jump", "aim"]
+	"cam_left", "cam_right", "camera_recenter", "relic_next", "menu", "disk_next", "disk1", "disk2", "disk3", "disk4", "map", "block", "jump", "aim"]
 
 ## The rebinding pages' rows, in order: [action, name].
 const LABELS := [
 	["attack", "Attack"], ["block", "Block / parry"], ["jump", "Jump"], ["aim", "Aim (guns, hold)"], ["spell", "Cast spell"], ["spell_swap", "Swap spell"],
 	["disk", "Use disk"], ["disk_next", "Next disk"], ["interact", "Talk / open / use"],
 	["relic_next", "Next relic"], ["map", "Map"], ["menu", "Bag"],
-	["cam_left", "Turn camera left"], ["cam_right", "Turn camera right"],
+	["cam_left", "Turn camera left"], ["cam_right", "Turn camera right"], ["camera_recenter", "Recenter camera (tap) / follow (hold)"],
 	["disk1", "Disk slot 1"], ["disk2", "Disk slot 2"], ["disk3", "Disk slot 3"], ["disk4", "Disk slot 4"],
 	["left", "Move left"], ["right", "Move right"], ["up", "Move up"], ["down", "Move down"]]
 ## Movement is the left stick on a pad and the camera the right stick: neither is rebound there.
 const PAD_FIXED := ["left", "right", "up", "down"]
 ## The actions on each kind's second page.
-const EXTRA_ACTIONS := ["cam_left", "cam_right", "disk1", "disk2", "disk3", "disk4", "left", "right", "up", "down"]
+const EXTRA_ACTIONS := ["cam_left", "cam_right", "camera_recenter", "disk1", "disk2", "disk3", "disk4", "left", "right", "up", "down"]
 const KINDS := ["key", "pad"]
 const PAD_PROFILES := ["playstation", "xbox"]
 const PROFILE_NAMES := {"playstation": "PlayStation (DualSense)", "xbox": "Xbox"}
@@ -111,6 +111,8 @@ static func pad_layout(name: String) -> Dictionary:
 		"relic_next": [b.call(JOY_BUTTON_DPAD_UP)],
 		"map": [b.call(JOY_BUTTON_BACK)],
 		"menu": [b.call(JOY_BUTTON_START)],
+		# R3 (right stick click): swing the camera behind you. Menus use R3 for chips, play leaves it free.
+		"camera_recenter": [b.call(JOY_BUTTON_RIGHT_STICK)],
 	}
 	if name == "playstation":
 		out["map"].append(b.call(JOY_BUTTON_TOUCHPAD))
@@ -139,7 +141,7 @@ static func defaults(pad_profile: String = "playstation") -> Dictionary:
 		"jump": [k.call(KEY_SPACE)], "aim": [mouse_spec(MOUSE_BUTTON_RIGHT), k.call(KEY_CTRL)], "spell": [k.call(KEY_K)], "spell_swap": [k.call(KEY_U)],
 		"disk": [k.call(KEY_L)], "disk_next": [], "interact": [k.call(KEY_F)],
 		"relic_next": [k.call(KEY_G)], "map": [k.call(KEY_M)],
-		"menu": [k.call(KEY_I)], "cam_left": [k.call(KEY_Q)], "cam_right": [k.call(KEY_E)],
+		"menu": [k.call(KEY_I)], "cam_left": [k.call(KEY_Q)], "cam_right": [k.call(KEY_E)], "camera_recenter": [k.call(KEY_TAB)],
 		"disk1": [k.call(KEY_1)], "disk2": [k.call(KEY_2)], "disk3": [k.call(KEY_3)], "disk4": [k.call(KEY_4)],
 	}
 	var pads := pad_layout(pad_profile)
@@ -357,6 +359,11 @@ static func aim_stick(player_id: int) -> Vector2:
 	if v.length() < STICK_DEADZONE:
 		return Vector2.ZERO
 	return v.normalized() * ((v.length() - STICK_DEADZONE) / (1.0 - STICK_DEADZONE))
+
+
+## True while the Recenter button is held (the camera then trails behind your movement).
+static func recenter_held(player_id: int) -> bool:
+	return Input.is_action_pressed(action(player_id, "camera_recenter"))
 
 
 ## True when the Aim button is held.
