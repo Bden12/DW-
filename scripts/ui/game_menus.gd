@@ -205,8 +205,9 @@ static func controls_text() -> String:
 
 static func _bag_list(menu: MenuScreen, player: PlayerController, scene: Node = null) -> Array:
 	var out: Array = []
-	for g in player.progress.inventory.gear:
-		out.append(gear_entry(player, g, {"action": func(): menu.push(g.full_name(), func(): return _bag_item_page(menu, player, g, scene))}))
+	for g in BagSort.sorted(player.progress.inventory.gear):
+		out.append(gear_entry(player, g, {"on_sort": BagSort.cycle, "sort_name": BagSort.mode_name(),
+			"action": func(): menu.push(g.full_name(), func(): return _bag_item_page(menu, player, g, scene))}))
 	return out
 
 
@@ -442,9 +443,9 @@ static func _buy_page(menu: MenuScreen, player: PlayerController, shop: Shop, gr
 static func _sell_page(menu: MenuScreen, player: PlayerController) -> Array:
 	var out: Array = []
 	var p := player.progress
-	for g in p.inventory.gear:
+	for g in BagSort.sorted(p.inventory.gear):
 		var why := Shop.sell_blocker(p, g)
-		var e := gear_entry(player, g, {"tag": why.to_upper() if why != "" else "%d gold" % g.sell_price(),
+		var e := gear_entry(player, g, {"on_sort": BagSort.cycle, "sort_name": BagSort.mode_name(), "tag": why.to_upper() if why != "" else "%d gold" % g.sell_price(),
 			"tag_color": UiStyle.LOSS if why != "" else UiStyle.GOLD, "disabled": why != ""})
 		e.erase("compare")
 		if why != "":

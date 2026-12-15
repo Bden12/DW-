@@ -6,7 +6,7 @@ extends CanvasLayer
 ##   {"text": String, "desc": String, "action": Callable (optional), "disabled": bool,
 ##    "icon": UiIcon kind, "color": Color (rarity / meaning), "pips": rarity pips,
 ##    "tag": short right-hand text (a price, a count, READY), "equipped": bool (an EQUIPPED
-##    badge; "badge": other badge text, e.g. CURRENT; "locked": a padlock beside the name, "on_lock": Callable run by the X key / pad X, shown as a hint),
+##    badge; "badge": other badge text, e.g. CURRENT; "locked": a padlock beside the name, "on_lock": Callable run by the X key / pad X, shown as a hint; "on_sort" + "sort_name": the O key / pad Y cycles the list order, the hint shows the name),
 ##    "title"/"subtitle": the detail card's header (default: the text),
 ##    "rich": desc is BBCode, "compare": {stat: change} shown green/coral beside your stats,
 ##    "danger": bool (red: it destroys or erases something)}
@@ -580,15 +580,24 @@ func _show_compare(cmp: Dictionary) -> void:
 
 func _refresh_hints() -> void:
 	var lockable := _entries.any(func(e): return e.has("on_lock"))
+	var sort_label := ""
+	for e in _entries:
+		if e.has("on_sort"):
+			sort_label = "Sort: %s" % e.get("sort_name", "")
+			break
 	if _pad:
 		var l: Array = [["D-PAD", "Move"], ["A", "Select"], ["B", "Back"], ["START", "Close"]]
 		if lockable:
 			l.insert(2, ["X", "Lock"])
+		if sort_label != "":
+			l.insert(2, ["Y", sort_label])
 		UiStyle.hints(_hints, l, true)
 	else:
 		var l: Array = [["↑ ↓", "Move"], ["ENTER", "Select"], ["ESC", "Back"], ["I", "Close"]]
 		if lockable:
 			l.insert(2, ["X", "Lock"])
+		if sort_label != "":
+			l.insert(2, ["O", sort_label])
 		UiStyle.hints(_hints, l, false)
 
 
@@ -662,6 +671,16 @@ func _input(event: InputEvent) -> void:
 			refresh()
 			get_viewport().set_input_as_handled()
 			return
+	if (event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_O) \
+			or (event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_Y):
+		for e in _entries:
+			if e.has("on_sort"):
+				Sfx.ui("ui_move", -8.0)
+				e.on_sort.call()
+				refresh()
+				flash("Sorted by %s." % BagSort.mode_name())
+				get_viewport().set_input_as_handled()
+				return
 	if event.is_action_pressed("ui_cancel"):
 		Sfx.ui("ui_back", -6.0)
 		back()
