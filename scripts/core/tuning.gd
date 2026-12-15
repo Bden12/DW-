@@ -43,11 +43,10 @@ const SIEGE_STAGGER_MIN := 0.42
 const SIEGE_STAGGER_MAX := 0.84
 const SIEGE_STAGGER_JITTER := 0.15
 
-## Player feel: how fast you move while swinging / casting, and while winding up a charged blow
-## (share of full speed), how fast those slowdowns ease in and out, and how much of a blow's
+## Player feel: how fast the slowdowns ease in and out, and how much of a blow's
 ## hitstop is kept (the freeze on contact read as stutter).
-const SWING_MOVE_MULT := 0.6
-const WINDUP_MOVE_MULT := 0.75
+## Aiming, charging or mid-combo: face the aim and move at this share of run speed (strafe, W7).
+const AIM_STRAFE_SPEED := 0.55
 const MOVE_EASE := 7.0               # change of the movement share per second (1.0 = full)
 const HITSTOP_SCALE := 0.6
 ## Jump: launch speed (m/s) and the speed bonus while airborne (jumps in these games carry a bit

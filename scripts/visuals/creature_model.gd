@@ -686,12 +686,20 @@ func _animate(delta: float) -> void:
 		var ang: float = leg_angles[i] if i < leg_angles.size() else 0.0
 		var lift: float = leg_lifts[i] if i < leg_lifts.size() else 0.0
 		ang *= (1.0 - 0.6 * acting)
+		# The step follows the direction of travel relative to facing: backwards steps the other
+		# way round, sideways swings the legs out and in (planted feet, W7 strafe).
+		var lat := 0.0
+		if gait == "walk" and _speed > 0.3:
+			var dirv := Vector2(_vel_local.x, -_vel_local.z).normalized()   # x = right, y = forward
+			lat = ang * dirv.x
+			ang *= dirv.y
 		var plant := -asin(clampf(lunge / maxf(_leg_len, 0.1), -0.9, 0.9))
 		ang += plant + _ch("stance") * (1.0 if side > 0 else -1.0) * (1.0 if i < 2 else -1.0)
 		if flyer:
 			ang = 0.35 * moving
 			lift = 0.0
 		legs[i].rotation.x = ang
+		legs[i].rotation.z = lat
 		legs[i].scale = Vector3(1, 1.0 - 0.35 * clampf(lift, 0.0, 1.0), 1)
 	# Arms counter-swing the legs; the weapon arm (and the other one) follow the action.
 	for i in arms.size():
