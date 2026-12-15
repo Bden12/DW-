@@ -44,7 +44,7 @@ func _first(kind: StringName) -> Array:
 func test_nine_spots_and_five_per_trip() -> void:
 	var l := SaltmereFlats.make_layout()
 	eq(l.find("e").size(), 9, "five on the track plus four in nooks")
-	eq(FieldArea.EVENTS_PER_TRIP, 5, "five events a trip")
+	eq(FieldArea.EVENTS_PER_TRIP, 7, "seven events a trip")
 	var rolled := SaltmereFlats.new()
 	rolled.rng.seed = 5
 	rolled.forced_hunt = 0
