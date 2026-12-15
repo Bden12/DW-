@@ -734,11 +734,24 @@ func _melee_hits(mult: float, reach: float, arc: float, can_block: bool = true) 
 	_killed = false
 	var any := false
 	var impact := impact_point(reach)
+	var hits: Array = []
 	for e in get_tree().get_nodes_in_group("enemies"):
 		var enemy := e as Combatant
 		if enemy and not enemy.is_dead() and _in_blow(enemy, reach, arc, impact):
-			weapon_strike(enemy, mult, can_block)
-			any = true
+			hits.append(enemy)
+	if weapon.family == "Lance" and hits.size() > 1:
+		# Skewer: nearest first, each one further down the line takes more.
+		var f := forward()
+		hits.sort_custom(func(a: Combatant, b: Combatant) -> bool:
+			return (a.global_position - global_position).dot(f) < (b.global_position - global_position).dot(f))
+	var n := 0
+	for enemy in hits:
+		var bonus := 0.0
+		if weapon.family == "Lance":
+			bonus = minf(Tuning.LANCE_SKEWER_STEP * n, Tuning.LANCE_SKEWER_MAX)
+		weapon_strike(enemy, mult * (1.0 + bonus), can_block)
+		any = true
+		n += 1
 	if weapon.impact_radius > 0.0:
 		_show_ring_at(impact, weapon.impact_radius, Color(1.0, 0.8, 0.45))
 	return any

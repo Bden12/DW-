@@ -266,13 +266,13 @@ const KEYS := {
 	# --- Lance (Pierce): couched under the arm. Slow, deep-loaded thrusts, the second one driven with the whole body,
 	# and a charge that carries the whole body through.
 	"ln_thrust": [
-		[0.32, {"arm": -0.8, "blade": -0.9, "off": -1.2, "off_yaw": 0.5, "lunge": -0.28, "twist": -0.45, "lean": -0.1, "sq": -0.16, "stance": 0.45}, "io"],
-		[0.44, {"arm": -1.45, "blade": -1.03, "off": -1.35, "off_yaw": 0.5, "lunge": 0.8, "twist": 0.3, "lean": 0.42, "sq": 0.12, "stance": 0.62}, "out"],
+		[0.26, {"arm": -0.8, "blade": -0.9, "off": -1.2, "off_yaw": 0.5, "lunge": -0.28, "twist": -0.45, "lean": -0.1, "sq": -0.16, "stance": 0.45}, "io"],
+		[0.36, {"arm": -1.45, "blade": -1.03, "off": -1.35, "off_yaw": 0.5, "lunge": 0.8, "twist": 0.3, "lean": 0.42, "sq": 0.12, "stance": 0.62}, "out"],
 		[0.8, {"arm": -1.4, "blade": -1.04, "off": -1.3, "off_yaw": 0.5, "lunge": 0.82, "twist": 0.25, "lean": 0.36, "sq": -0.04, "stance": 0.62}, "out"],
 		[1.0, {}, "io"]],
 	"ln_drive": [   # the heavy second thrust: couched deeper, then the whole body drives the point in
-		[0.3, {"arm": -0.7, "blade": -0.8, "off": -1.1, "off_yaw": 0.5, "lunge": -0.38, "twist": -0.55, "lean": -0.18, "sq": -0.22, "stance": 0.5}, "io"],
-		[0.42, {"arm": -1.5, "blade": -1.05, "off": -1.4, "off_yaw": 0.5, "lunge": 1.0, "twist": 0.35, "lean": 0.5, "sq": 0.14, "stance": 0.7}, "out"],
+		[0.26, {"arm": -0.7, "blade": -0.8, "off": -1.1, "off_yaw": 0.5, "lunge": -0.38, "twist": -0.55, "lean": -0.18, "sq": -0.22, "stance": 0.5}, "io"],
+		[0.36, {"arm": -1.5, "blade": -1.05, "off": -1.4, "off_yaw": 0.5, "lunge": 1.0, "twist": 0.35, "lean": 0.5, "sq": 0.14, "stance": 0.7}, "out"],
 		[0.78, {"arm": -1.45, "blade": -1.06, "off": -1.35, "off_yaw": 0.5, "lunge": 1.02, "twist": 0.3, "lean": 0.44, "sq": -0.05, "stance": 0.7}, "out"],
 		[1.0, {}, "io"]],
 	"ln_charge": [
@@ -479,7 +479,7 @@ const CONTACT := {"lb_thrust": 0.3, "lb_rise": 0.38,
 	"hc_shot": 0.1, "rf_shot": 0.12, "sg_shot": 0.1,
 	"sp_thrust": 0.32, "sp_high": 0.32, "sp_sweep": 0.36, "sp_drive": 0.44,
 	"rp_jab": 0.28, "rp_lunge": 0.3, "rp_stab": 0.28, "rp_fleche": 0.36,
-	"ln_thrust": 0.44, "ln_drive": 0.42, "ln_charge": 0.46,
+	"ln_thrust": 0.36, "ln_drive": 0.36, "ln_charge": 0.46,
 	"wh_side": 0.46, "wh_over": 0.46, "wh_quake": 0.5,
 	"mc_down": 0.4, "mc_back": 0.4, "mc_up": 0.38, "mc_crash": 0.44,
 	"fl_whirl": 0.42, "fl_back": 0.42, "fl_over": 0.44, "fl_orbit": 0.46,

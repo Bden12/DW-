@@ -136,8 +136,8 @@ static func weapon(family: String, grade: Enums.Grade = Enums.Grade.ALPHA) -> We
 			w.atk_mod = 1.6
 			w.reach = 2.9
 			w.arc_degrees = 200.0
-			w.combo = [1.0, 1.15, 1.8]
-			w.swing_time = 0.55
+			w.combo = [1.0, 1.2, 1.8]
+			w.swing_time = Tuning.LANCE_SWING_TIME
 			w.hitstop = 0.08
 		"Double-Head Axe":
 			w.crit_chance = 0.05
@@ -242,15 +242,15 @@ static func weapon(family: String, grade: Enums.Grade = Enums.Grade.ALPHA) -> We
 		"Lance":
 			w.crit_chance = 0.06
 			w.crit_mult = 2.0
-			w.stun_chance = 0.12
+			w.stun_chance = Tuning.LANCE_STUN_CHANCE
 			w.stun_time = 0.8
 			w.type = Enums.WeaponType.PIERCE
 			w.mythic_name = "Sunderlance"
 			w.atk_mod = 1.5
 			w.reach = 4.2
 			w.line_width = 1.5
-			w.combo = [1.0, 1.15, 1.8]
-			w.swing_time = 0.55
+			w.combo = [1.0, 1.2, 1.8]
+			w.swing_time = Tuning.LANCE_SWING_TIME
 			w.hitstop = 0.08
 		# --- Crush: slow blows whose head lands with an area impact.
 		"Warhammer":
