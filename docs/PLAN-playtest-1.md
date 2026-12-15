@@ -74,6 +74,7 @@ Already partly in the game (the prompts say so, so sessions won't rebuild them):
 | Sell menu shows equipped / gear sells +50% / chips not sold with gear | M1 |
 | Compendium of stats and resistances | M8 |
 | Item lock | M2 |
+| Shop-bought items not dismantlable; dismantle from bag anywhere with a disk chance (user, after Phase 2) | M2 |
 | More relics from challenges | M9 |
 | Buried chest event more interesting | S3 |
 | Weapon finisher effects scale up | W5 |
@@ -431,12 +432,23 @@ Check (skill test-scope): unit tests, then render tools/sh/render.sh screenshot_
 Finish with the verify-and-ship skill. If you stop part-way, write a handoff note.
 ```
 
-### M2. Item lock
+### M2. Item lock, shop items can't be dismantled, dismantle from the bag anywhere
+
+Added by the user after Phase 2 (2026-12-15). Both item flags (`locked` and `bought`) go in one
+save change. Defaults the user can change: from-bag dismantle has a 25% chance of 1–2 disks, and
+the Gate Disk isn't in that pool.
 
 ```text
-Start with the lean-session and session-sync skills. Then: git fetch origin; git switch -c claude/item-lock origin/main; claim the next free step number (79 or higher). Read CLAUDE.md's standing decisions first. This touches saves: call the advisor once on the save-migration approach before writing it.
+Start with the lean-session and session-sync skills. Then: git fetch origin; git switch -c claude/item-lock origin/main; claim the next free step number. Read CLAUDE.md's standing decisions first. This touches saves: call the advisor once on the save-migration approach before writing it.
 
-Playtest note: "You should be able to lock items so you don't accidentally sell them."
+Part A, dismantle rules (user request, 2026-12-15): "make it so items purchased from shops can't be dismantled for parts so that doesn't get abused. Make sure there is a dismantle option in your inventory so you can clear items when you're not in the home base. Dismantling them like that should have a chance to give you 1-2 random disks."
+Code: scripts/items/dismantle.gd (Dismantle.blocker / dismantle), scripts/economy/shop.gd (where a bought item is created), scripts/items/gear_item.gd, scripts/core/save_service.gd, GameMenus.open_bag and the camp dismantle page (scripts/ui/game_menus.gd), SliceContent.DISK_IDS / disk() and Inventory.add_disk.
+1. Shop items: add `bought: bool` to GearItem, set it when a shop sells the item to the player, and save it (old saves load with false). Dismantle.blocker refuses bought items with the reason "Bought from a shop - sell it instead". Selling a bought item stays allowed.
+2. Dismantle anywhere: add "Dismantle" to the bag's item actions (open_bag), usable in the field and dungeons, not only at the camp station. It uses the same Dismantle.blocker rules (equipped, locked, bought) and the same rewards (gold, shards, the family component). It confirms through MenuScreen.ask and shows the rewards.
+3. Disk chance: a dismantle done from the bag (not at the camp station) has Tuning.FIELD_DISMANTLE_DISK_CHANCE = 0.25 to also give 1–2 random disks (each roll from SliceContent.DISK_IDS except &"gate_disk"; equal odds). Show the disks in the result line. Make the roll use an injectable RNG so tests are deterministic.
+Unit tests: bought flag set by the shop and kept through a save round-trip; a bought item can't be dismantled but can be sold; bag dismantle works away from camp; the disk roll gives 0 or 1–2 non-Gate disks and matches the chance over many seeded rolls; the camp station never rolls disks.
+
+Part B, item lock. Playtest note: "You should be able to lock items so you don't accidentally sell them."
 Code: scripts/items/gear_item.gd (add `locked: bool`), scripts/core/save_service.gd (save and load it; old saves load with locked = false), scripts/ui/game_menus.gd (bag, sell and dismantle pages), scripts/items/dismantle.gd, scripts/economy/shop.gd.
 Do: a lock toggle on any gear item in the bag (a button/key shown in the menu's hint bar; pick a free binding in PlayerInput, e.g. the same key as "favourite" if one exists, or a new "lock" action that can be rebound). A locked item shows a padlock icon (UiIcon) everywhere it's listed, and can't be sold, dismantled or used as forge fodder (disabled, with the reason "Locked"). Mass actions (sell all junk, etc.) skip locked items.
 Add unit tests: the save round-trip keeps lock state; old saves without the field load; selling or dismantling a locked item is refused.
