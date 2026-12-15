@@ -10,7 +10,8 @@ enum Mode { ALL, BIG, OFF }
 
 const MERGE_WINDOW := 0.5          # s between hits that still join the same number
 const BIG_SHARE := 0.12            # a hit this share of max HP counts as big
-const SIZE := {Kind.NORMAL: 34, Kind.CRIT: 84, Kind.BLOCK: 30, Kind.DOT: 28, Kind.HURT: 44}
+const SIZE := {Kind.NORMAL: 48, Kind.CRIT: 110, Kind.BLOCK: 42, Kind.DOT: 40, Kind.HURT: 58}
+const OUTLINE := {Kind.NORMAL: 16, Kind.CRIT: 26, Kind.BLOCK: 16, Kind.DOT: 14, Kind.HURT: 18}
 const LIFE := {Kind.NORMAL: 0.5, Kind.CRIT: 0.95, Kind.BLOCK: 0.5, Kind.DOT: 0.45, Kind.HURT: 0.7}
 const COLOR := {
 	Kind.NORMAL: Color(1, 1, 1), Kind.CRIT: Color(1.0, 0.85, 0.2), Kind.BLOCK: Color(0.62, 0.72, 0.84),
@@ -92,7 +93,10 @@ static func _spawn(who: Combatant, kind: Kind, source: Node) -> Label3D:
 	l.modulate = COLOR[kind]
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	l.font_size = SIZE[kind]
-	l.outline_size = 10 if kind != Kind.CRIT else 16
+	l.outline_size = OUTLINE[kind]
+	l.outline_modulate = Color(0.05, 0.03, 0.08, 1.0)   # a near-black rim, readable on any ground
+	l.no_depth_test = true                               # never hidden behind the enemy or a wall
+	l.render_priority = 10
 	l.pixel_size = 0.01
 	# Opaque (alpha-cut) text renders reliably on every renderer; it shrinks away instead of fading.
 	l.alpha_cut = Label3D.ALPHA_CUT_DISCARD

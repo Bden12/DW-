@@ -12,8 +12,12 @@ const CAGE_CHEST_TO := 18.0
 const TRADER_DISCOUNT := 0.5
 const SATCHEL_FROM := 9.0
 const SATCHEL_TO := 15.0
-const SATCHEL_SHARDS := 35
-const SATCHEL_GOLD := 45
+const SATCHEL_SHARDS := 50
+const SATCHEL_GOLD := 60
+## Two decoy dig spots beside the real cache: one holds a small stash, one wakes an ambush.
+const DECOY_STASH_SHARDS := 10
+const DECOY_STASH_GOLD := 12
+const DECOY_AMBUSH_SIZE := 3
 const WELL_SECONDS := 180.0
 const WELL_REFRESH := 3.0
 ## The well's three gifts: label, what it does, the status it keeps up for WELL_SECONDS.
@@ -175,32 +179,70 @@ static func _trader(f: FieldArea, ev: Dictionary) -> void:
 
 
 static func _satchel(f: FieldArea, ev: Dictionary) -> void:
-	var to := spot_near(f, ev.at, SATCHEL_FROM, SATCHEL_TO)
-	var cache := EventProp.new()
-	cache.style = "cache"
-	cache.text = "dig up the cache"
-	cache.position = to
-	f.add_child(cache)
+	# Three dig spots round the trail's end; the real cache is picked by the field's rng.
+	var spots: Array[Vector3] = []
+	for k in 3:
+		spots.append(spot_near(f, ev.at, SATCHEL_FROM, SATCHEL_TO, k * 5 + (0 if k == 0 else 3)))
+	var real := f.rng.randi() % 3
 	var trail := Node3D.new()
 	f.add_child(trail)
-	for i in 6:
-		var g := MeshInstance3D.new()
-		var sm := SphereMesh.new()
-		sm.radius = 0.12
-		sm.height = 0.24
-		g.mesh = sm
-		g.material_override = EnvMaterials.flat(Color(1.0, 0.9, 0.5), Color(1.0, 0.8, 0.3), 1.6, 0.3)
-		g.position = ev.at.lerp(to, float(i + 1) / 7.0) + Vector3(0, 0.25, 0)
-		trail.add_child(g)
-	ev["node"] = cache
-	ev["cache"] = cache
+	var decoys: Array = []
+	var stash_given := false
+	for k in 3:
+		var prop := EventProp.new()
+		prop.style = "cache"
+		prop.text = "dig here"
+		prop.position = spots[k]
+		f.add_child(prop)
+		# The true trail glints gold; the false ones are paler, a clue for the careful.
+		var gold := k == real
+		for i in 6:
+			var g := MeshInstance3D.new()
+			var sm := SphereMesh.new()
+			sm.radius = 0.12 if gold else 0.09
+			sm.height = sm.radius * 2.0
+			g.mesh = sm
+			g.material_override = EnvMaterials.flat(Color(1.0, 0.9, 0.5), Color(1.0, 0.8, 0.3), 1.8, 0.3) if gold \
+				else EnvMaterials.flat(Color(0.8, 0.85, 0.8), Color(0.7, 0.8, 0.75), 0.7, 0.3)
+			g.position = ev.at.lerp(spots[k], float(i + 1) / 7.0) + Vector3(0, 0.25, 0)
+			trail.add_child(g)
+		if gold:
+			ev["node"] = prop
+			ev["cache"] = prop
+			prop.text = "dig up the cache"
+			prop.used.connect(func(p):
+				for d in decoys:
+					d.enabled = false
+					d.visible = false
+				prop.enabled = false
+				prop.visible = false
+				trail.visible = false
+				f.finish_event(ev, p))
+		else:
+			decoys.append(prop)
+			var ambush := decoys.size() == 2   # the second decoy is the trap
+			prop.used.connect(func(_p):
+				prop.enabled = false
+				prop.visible = false
+				if ambush:
+					_decoy_ambush(f, ev, prop.position)
+				else:
+					f.event_reward.emit(DECOY_STASH_SHARDS, DECOY_STASH_GOLD, prop.global_position + Vector3(0, 0.5, 0)))
 	ev["trail"] = trail
-	cache.used.connect(func(p):
-		cache.enabled = false
-		cache.visible = false
-		trail.visible = false
-		f.finish_event(ev, p))
-	ev.text = "A satchel lies in the grass, a glinting trail leading off the track. Follow it and dig."
+	ev["decoys"] = decoys
+	ev.text = "A satchel lies in the grass, glinting trails leading off the track to three dig spots. Only the golden trail is true; the others may hold a trap."
+
+
+static func _decoy_ambush(f: FieldArea, ev: Dictionary, at: Vector3) -> void:
+	for i in DECOY_AMBUSH_SIZE:
+		var e := SliceContent.make_enemy("Gristlehop")
+		e.setup("Gristlehop", Difficulty.enemy_level(f.zone_min, f.zone_max, 1, f.mode), Enums.Variant.NORMAL,
+			f.rng.randi() | 1, f.mode, Affinity.roll(f.rng, Enums.Variant.NORMAL, f.mode, f.affinity_weights))
+		var a := TAU * i / DECOY_AMBUSH_SIZE
+		f.add_child(e)
+		e.position = at + Vector3(cos(a), 0, sin(a)) * 2.0 + Vector3(0, 0.1, 0)
+		f.event_enemies.append(e)
+		f.enemy_spawned.emit(e)
 
 
 static func _well(f: FieldArea, ev: Dictionary) -> void:
