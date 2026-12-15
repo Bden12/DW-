@@ -304,7 +304,7 @@ static func damage_entries(c: Dictionary) -> Array:
 		["4  Element chip", "× (1 + chip bonus)", B.mult(1.0 + (item.hit_element()[1] as float))],
 		["5  Defense", "× %d / (%d + enemy DEF)" % [int(Tuning.DEF_K), int(Tuning.DEF_K)], "%s (DEF %s)" % [B.mult(DamageCalc.mitigation(e.def)), B.num(e.def)]],
 		["6  Element", "× %d / (%d + enemy RES)" % [int(Tuning.RES_K), int(Tuning.RES_K)], B.mult(DamageCalc.elem_mult(0.0)) + " (no resistance)"],
-		["7  Variance", "× a random %s to %s" % [B.mult(Tuning.VARIANCE_MIN), B.mult(Tuning.VARIANCE_MAX)], "each hit differs a little"],
+		["7  Variance", "× a random %s to %s" % [B.mult(Tuning.VARIANCE_MIN), B.mult(Tuning.VARIANCE_MAX)], "differs per hit"],
 		["8  Block or crit", "blocked ×%s, else crit × weapon multiplier" % B.num(Tuning.BLOCKED_DAMAGE_MULT), "crit %s × %s" % [B.pct(c.crit), B.mult(c.crit_mult)]],
 		["9  Statuses", "Weaken ×%s on you, Exposed ×%s on them, Fortified ×%s" % [B.num(Tuning.STATUSES[Enums.Status.WEAKEN].dealt),
 			B.num(Tuning.STATUSES[Enums.Status.EXPOSED].taken), B.num(Tuning.STATUSES[Enums.Status.FORTIFIED].taken)], "if active"],
