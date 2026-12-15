@@ -54,7 +54,7 @@ The full game has 3–4 relics per weapon type and relic rarity tiers that scale
 | Buff Disk (STR/DEF/SPD) | +15% for 60 s | +25% | +40% |
 | Cure Disk | Remove statuses | n/a | n/a |
 | Purge Disk Alpha | Remove one stack of each debuff (step 33) | n/a | n/a |
-| **Gate Disk** | Return to town from anywhere outside a boss fight | n/a | n/a |
+| **Gate Disk** | Opens a portal to camp from anywhere outside a boss fight or a sealed ambush; a blue portal in camp leads back to the exact spot with the run intact (cleared rooms, doors, keys, checkpoint). Any other way out drops the return point | n/a | n/a |
 
 ## Shards and the Shardkeeper
 - Every enemy drops **aether shards** (more for variants). Shards are vacuumed up within a short radius.
@@ -88,7 +88,7 @@ The full game has 3–4 relics per weapon type and relic rarity tiers that scale
 | Bulwark Board | Board | +40 HP, +5 DEF |
 
 - **Armor level gates:** Beta needs Lv 8, Gamma Lv 18 (then 30, 45, 60, 75).
-- **Disks:** 1 s shared cooldown. Keys 1-4 use quick slots directly; on a pad, D-pad down picks a slot and B uses it. The Gate Disk doesn't work while an ambush room is sealed.
+- **Disks:** one shared cooldown after any disk, on every way of using one (quick slot, bag, menu key): 60 s after a Gate Disk, 8 s after the others. The HUD slots show a sweep and the seconds left; pressing early plays a soft "not yet". A saved Gate return point keeps the spot and run clock, keys and checkpoint, but the region's rooms are rebuilt fresh after a quit. Keys 1-4 use quick slots directly; on a pad, D-pad down picks a slot and B uses it. The Gate Disk doesn't work while an ambush room is sealed.
 - **Pickups:** shards and gold fly to you within 3.5 m. Items stay under a light beam in their rarity color until you walk over them. If your bag is full they stay on the floor.
 - **What an item drop turns into:** weapon 47%, armor 32%, chip 15%, disk 6% (disks were 10% until the step 31 balance pass). Chip drops are Alpha on Normal; Hard and Very Hard add Beta and Gamma.
 - **Starting kit:** Longblade, Double-Head Axe and Handcannon (Alpha, 1 chip slot each), 3 HP Disks, 1 Gate Disk, 200 gold.
