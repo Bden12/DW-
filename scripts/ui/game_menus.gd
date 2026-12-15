@@ -162,10 +162,18 @@ static func _relic_desc(player: PlayerController, r: RelicDef) -> String:
 
 static func _relic_page(player: PlayerController) -> Array:
 	var out: Array = []
+	player.refresh_relics()
 	for r in player.relics:
 		out.append({"text": r.display_name, "desc": _relic_desc(player, r), "icon": "relic", "color": UiStyle.GOLD,
 			"equipped": r == player.relic, "subtitle": "%s relic" % Enums.WEAPON_TYPE_NAMES[r.weapon_type],
 			"action": func(): player.set_relic(r)})
+	# Rewards not won yet: listed with how to get them (a word, not just a grey-out).
+	for r in SliceContent.relics():
+		if not player.relics.has(r):
+			out.append({"text": r.display_name, "icon": "relic", "disabled": true, "tag": "LOCKED",
+				"subtitle": "%s relic" % Enums.WEAPON_TYPE_NAMES[r.weapon_type],
+				"desc": "%s weapons: %s\nTo unlock: %s" % [Enums.WEAPON_TYPE_NAMES[r.weapon_type], r.description,
+					r.unlock_text()]})
 	return out
 
 
