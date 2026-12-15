@@ -435,7 +435,7 @@ Finish with the verify-and-ship skill. If you stop part-way, write a handoff not
 ### M2. Item lock, shop items can't be dismantled, dismantle from the bag anywhere
 
 Added by the user after Phase 2 (2026-12-15). Both item flags (`locked` and `bought`) go in one
-save change. Defaults the user can change: from-bag dismantle has a 25% chance of 1–2 disks, and
+save change. Defaults the user can change: every dismantle (bag or camp station) has a 25% chance of 1–2 disks, and
 the Gate Disk isn't in that pool.
 
 ```text
@@ -445,8 +445,8 @@ Part A, dismantle rules (user request, 2026-12-15): "make it so items purchased 
 Code: scripts/items/dismantle.gd (Dismantle.blocker / dismantle), scripts/economy/shop.gd (where a bought item is created), scripts/items/gear_item.gd, scripts/core/save_service.gd, GameMenus.open_bag and the camp dismantle page (scripts/ui/game_menus.gd), SliceContent.DISK_IDS / disk() and Inventory.add_disk.
 1. Shop items: add `bought: bool` to GearItem, set it when a shop sells the item to the player, and save it (old saves load with false). Dismantle.blocker refuses bought items with the reason "Bought from a shop - destroy or sell it". Instead, bought items get a "Destroy" action (bag and camp dismantle page): it removes the item for no gold, shards, components or disks, returns its socketed chips to the bag first, refuses equipped or locked items, and confirms through MenuScreen.ask ("Destroy X? You get nothing back."). Selling a bought item stays allowed. (User, 2026-12-15: "shop items should be destroyable instead of dismantling.")
 2. Dismantle anywhere: add "Dismantle" to the bag's item actions (open_bag), usable in the field and dungeons, not only at the camp station. It uses the same Dismantle.blocker rules (equipped, locked, bought) and the same rewards (gold, shards, the family component). It confirms through MenuScreen.ask and shows the rewards.
-3. Disk chance: a dismantle done from the bag (not at the camp station) has Tuning.FIELD_DISMANTLE_DISK_CHANCE = 0.25 to also give 1–2 random disks (each roll from SliceContent.DISK_IDS except &"gate_disk"; equal odds). Show the disks in the result line. Make the roll use an injectable RNG so tests are deterministic.
-Unit tests: bought flag set by the shop and kept through a save round-trip; a bought item can't be dismantled but can be sold or destroyed (destroy gives nothing back and returns its chips); bag dismantle works away from camp; the disk roll gives 0 or 1–2 non-Gate disks and matches the chance over many seeded rolls; the camp station never rolls disks.
+3. Disk chance: every dismantle, from the bag anywhere or at the camp station (user, 2026-12-15), has Tuning.DISMANTLE_DISK_CHANCE = 0.25 to also give 1–2 random disks (each roll from SliceContent.DISK_IDS except &"gate_disk"; equal odds). Show the disks in the result line. Make the roll use an injectable RNG so tests are deterministic.
+Unit tests: bought flag set by the shop and kept through a save round-trip; a bought item can't be dismantled but can be sold or destroyed (destroy gives nothing back and returns its chips); bag dismantle works away from camp; the disk roll gives 0 or 1–2 non-Gate disks and matches the chance over many seeded rolls; the camp station rolls disks the same way. Destroy never rolls disks.
 
 Part B, item lock. Playtest note: "You should be able to lock items so you don't accidentally sell them."
 Code: scripts/items/gear_item.gd (add `locked: bool`), scripts/core/save_service.gd (save and load it; old saves load with locked = false), scripts/ui/game_menus.gd (bag, sell and dismantle pages), scripts/items/dismantle.gd, scripts/economy/shop.gd.
