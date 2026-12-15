@@ -976,8 +976,12 @@ func _on_player_died(_who: Combatant) -> void:
 	player.statuses.active.clear()
 	var lost := Shardkeeper.ko_loss(progress.shards_carried)
 	progress.shards_carried -= lost
-	var to_shrine := is_instance_valid(dungeon) and dungeon.run.state == DungeonRun.State.RUNNING \
-		and dungeon.run.checkpoint != &"camp"
+	var to_shrine := false
+	if is_instance_valid(dungeon):
+		var cp := dungeon.run.ko_checkpoint(dungeon.in_boss_arena(player.global_position))
+		to_shrine = cp != &"camp"
+		if to_shrine:
+			dungeon.run.checkpoint = cp
 	hud.banner("Knocked out!  Lost %d shards.\n%s" % [lost,
 		"Back to the shrine..." if to_shrine else "Back to camp."])
 	get_tree().create_timer(RESPAWN_DELAY, false).timeout.connect(func(): _respawn(to_shrine))

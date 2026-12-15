@@ -811,6 +811,14 @@ func open_portal() -> ReturnPortal:
 	return portal
 
 
+## Whether a point is inside the boss arena (the Leviathan's room).
+func in_boss_arena(p: Vector3) -> bool:
+	for r in rooms:
+		if r.room_id == &"boss":
+			return r.contains(p)
+	return false
+
+
 ## After a knock-out: rooms you were fighting in reset; cleared ones stay cleared.
 func reset_unfinished_rooms() -> void:
 	for r in rooms + triggers + secret_rooms:

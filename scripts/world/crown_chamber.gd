@@ -237,6 +237,16 @@ func calm() -> void:
 		tw.tween_property(m, "position:y", -0.6, 3.0)
 
 
+## A retry: the water is gone and the crystals are as they were (a new Leviathan may flood again).
+func reset() -> void:
+	_charge = 0.0
+	_flood_t = -1.0
+	for m in _flood:
+		if is_instance_valid(m):
+			m.queue_free()
+	_flood.clear()
+
+
 func _process(delta: float) -> void:
 	_t += delta
 	for i in _pipe_glow.size():
