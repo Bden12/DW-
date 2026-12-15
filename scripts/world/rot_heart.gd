@@ -95,6 +95,10 @@ var _runner_cd := 6.0
 var _move := 0
 var _t := 0.0
 var _glow: StandardMaterial3D
+var _body_mat: StandardMaterial3D
+var _petals: Array[Node3D] = []
+var _roots: Array[Node3D] = []
+var _petal_open := 0.0
 
 
 ## Builds the heart at `at` for `p_level`. `ref` (a regular kind's profile) sets the stat scale.
@@ -127,7 +131,7 @@ func setup(at: Vector3, p_level: int, p_mode: Enums.Mode, seed_value: int = 1) -
 	cm.height = 1.8
 	core.mesh = cm
 	core.material_override = _glow
-	core.position = Vector3(0, 0, 0)
+	core.position = Vector3(0, 1.5, 0)   # a crown that shows between the petals
 	body_mesh.add_child(core)
 	var light := OmniLight3D.new()
 	light.light_color = Color(1.0, 0.3, 0.2)
@@ -144,7 +148,93 @@ func setup(at: Vector3, p_level: int, p_mode: Enums.Mode, seed_value: int = 1) -
 		add_child(sac)
 		sac.broken.connect(_on_sac_broken)
 		sacs.append(sac)
+	_dress()
 	body_mesh.position.y = -2.6
+
+
+## The look (B5 part 2): a ribbed bulb whose petals close while it guards and splay when it opens,
+## bruise-purple veins, surface roots in the ground, sacs on stalks. Only the core and the sacs glow;
+## red still means danger. Purely visual: the hit sizes above are unchanged.
+func _dress() -> void:
+	_body_mat = EnvMaterials.flat(Color(0.2, 0.3, 0.1), Color(0.0, 0.0, 0.0), 0.0, 0.85).duplicate()
+	body_mesh.material_override = _body_mat
+	var petal_mat := EnvMaterials.flat(Color(0.5, 0.55, 0.3), Color.BLACK, 0.0, 0.8).duplicate()
+	var vein_mat := EnvMaterials.flat(Color(0.3, 0.12, 0.32), Color(0.4, 0.1, 0.4), 0.15, 0.7)
+	for i in 6:
+		var a := TAU * i / 6.0
+		var pivot := Node3D.new()
+		pivot.position = Vector3(cos(a) * 1.5, 0.2, sin(a) * 1.5)
+		pivot.rotation.y = -a
+		body_mesh.add_child(pivot)
+		var petal := MeshInstance3D.new()
+		var pm := CapsuleMesh.new()
+		pm.radius = 0.55
+		pm.height = 3.4
+		petal.mesh = pm
+		petal.material_override = petal_mat
+		petal.scale = Vector3(1.0, 1.0, 0.35)
+		petal.position = Vector3(0, 1.5, 0)
+		pivot.add_child(petal)
+		var vein := MeshInstance3D.new()
+		var vm := CapsuleMesh.new()
+		vm.radius = 0.07
+		vm.height = 2.8
+		vein.mesh = vm
+		vein.material_override = vein_mat
+		vein.position = Vector3(0.0, 1.5, 0.2)
+		pivot.add_child(vein)
+		_petals.append(pivot)
+	# Surface roots: tangled humps radiating over the ground (they thrash before a Taproot).
+	var root_mat := EnvMaterials.flat(Color(0.16, 0.12, 0.08), Color.BLACK, 0.0, 0.95)
+	for i in 8:
+		var a2 := TAU * i / 8.0 + 0.2
+		var pivot2 := Node3D.new()
+		pivot2.position = Vector3(0, 0.1, 0)
+		pivot2.rotation.y = -a2
+		add_child(pivot2)
+		var root := MeshInstance3D.new()
+		var rm := CapsuleMesh.new()
+		rm.radius = 0.28
+		rm.height = 5.0
+		root.mesh = rm
+		root.material_override = root_mat
+		root.rotation.x = deg_to_rad(90.0)
+		root.position = Vector3(0, 0.12, -3.2)
+		pivot2.add_child(root)
+		_roots.append(pivot2)
+	# Sacs hang from stalks.
+	for sac in sacs:
+		var stalk := MeshInstance3D.new()
+		var sm2 := CylinderMesh.new()
+		sm2.top_radius = 0.12
+		sm2.bottom_radius = 0.2
+		sm2.height = 2.0
+		stalk.mesh = sm2
+		stalk.material_override = vein_mat
+		stalk.position = sac.position * 0.5 + Vector3(0, 1.4, 0)
+		stalk.look_at_from_position(stalk.position, Vector3(0, 2.8, 0), Vector3.UP)
+		stalk.rotate_object_local(Vector3.RIGHT, deg_to_rad(90.0))
+		add_child(stalk)
+
+
+## Visual tells: the sacs swell and redden before a burst, the roots thrash before a Taproot.
+func _tell_look(m: String) -> void:
+	if not is_inside_tree():
+		return
+	match m:
+		"burst":
+			for sac in sacs:
+				if is_instance_valid(sac) and sac.body_mesh:
+					var tw := sac.create_tween()
+					tw.tween_property(sac.body_mesh, "scale", Vector3.ONE * 1.35, BURST_TELL * 0.9)
+					tw.tween_property(sac.body_mesh, "scale", Vector3.ONE, 0.3)
+		"taproot":
+			for r in _roots:
+				var tw2 := r.create_tween()
+				tw2.tween_property(r, "scale", Vector3(1.0, 1.0, 1.6), ROOT_TELL * 0.9)
+				tw2.tween_property(r, "scale", Vector3.ONE, 0.3)
+		"ring", "tide":
+			_petal_open = 1.0   # flare outward (eased back in _physics_process)
 
 
 func _ready() -> void:
@@ -292,6 +382,7 @@ func _physics_process(delta: float) -> void:
 	_t += delta
 	if _glow:
 		_glow.emission_energy_multiplier = (2.2 if stage == Stage.OPEN else 0.8) + 0.4 * sin(_t * 3.0)
+	_animate_look(delta)
 	match stage:
 		Stage.RISING:
 			_timer -= delta
@@ -313,6 +404,22 @@ func _physics_process(delta: float) -> void:
 				_runner_cd = float(RUNNER_GAP[phase - 1]) * _hard()
 				if send_runners.is_valid():
 					send_runners.call(int(RUNNER_COUNT[phase - 1]))
+
+
+func _animate_look(delta: float) -> void:
+	if body_mesh == null:
+		return
+	var want := 1.0 if stage == Stage.OPEN else 0.0
+	_petal_open = move_toward(_petal_open, want, delta * 1.5)
+	var open_ang := deg_to_rad(8.0 + 62.0 * _petal_open)
+	for pv in _petals:
+		pv.rotation.z = -open_ang
+	# Heartbeat: quicker each phase, a hard flare while open.
+	var beat := 1.0 + 0.035 * sin(_t * (3.0 + 1.5 * (phase - 1)) * (1.4 if stage == Stage.OPEN else 1.0))
+	body_mesh.scale = Vector3(beat, 1.0 / beat, beat)
+	if _body_mat:
+		var rot := 1.0 - clampf(hp / max_hp, 0.0, 1.0)
+		_body_mat.albedo_color = Color(0.2, 0.3, 0.1).lerp(Color(0.12, 0.08, 0.1), rot * 0.8)
 
 
 func _hard() -> float:
@@ -368,6 +475,7 @@ func _attack() -> void:
 		m = "burst" if sacs_left() > 0 else "taproot"
 	var at := target.global_position if target else global_position
 	moves_thrown[m] = int(moves_thrown.get(m, 0)) + 1
+	_tell_look(m)
 	match m:
 		"burst":
 			# One spore burst per sac still standing (at most one in phase 1, two in 2, three in 3).
