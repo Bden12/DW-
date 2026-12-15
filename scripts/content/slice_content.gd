@@ -619,28 +619,28 @@ static func disk(id: StringName) -> DiskDef:
 			d.display_name = "HP Disk Alpha"
 			d.kind = DiskDef.Kind.HP
 			d.amount = 450.0
-			d.price = 40
+			d.price = 500
 			d.description = "Restores 450 HP"
 		&"mp_disk_a":
 			d.display_name = "MP Disk Alpha"
 			d.kind = DiskDef.Kind.MP
 			d.amount = 400.0
-			d.price = 60
+			d.price = 500
 			d.description = "Restores 400 MP"
 		&"purge_disk_a":
 			d.display_name = "Purge Disk Alpha"
 			d.kind = DiskDef.Kind.PURGE
-			d.price = 20
+			d.price = 500
 			d.description = "Takes one stack off each debuff (Poison, Chill, Shock, Numb, Weaken, Exposed, Bind, Burn)"
 		&"cure_disk":
 			d.display_name = "Cure Disk"
 			d.kind = DiskDef.Kind.CURE
-			d.price = 30
+			d.price = 500
 			d.description = "Removes burn, bleed, poison and other statuses"
 		&"gate_disk":
 			d.display_name = "Gate Disk"
 			d.kind = DiskDef.Kind.GATE
-			d.price = 100
+			d.price = 2000
 			d.description = "Returns you to camp (not while sealed in an ambush)"
 	return d
 

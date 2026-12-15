@@ -102,12 +102,13 @@ func test_equipment_gates_and_totals() -> void:
 
 func test_shop_buy_and_sell() -> void:
 	var p := _progress()
-	p.gold = 100
+	p.gold = 600
 	var disks := Shop.disk_shop()
 	eq(Shop.buy(p, disks.entries[0]), "")
-	eq(p.gold, 60)
+	eq(p.gold, 100)
 	eq(p.inventory.disk_count(&"hp_disk_a"), 1)
 	var arms := Shop.arms_dealer()
+	p.gold = 50
 	check(Shop.buy(p, arms.entries[0]).begins_with("Not enough gold"), "too poor for a weapon")
 	p.gold = 1000
 	eq(Shop.buy(p, arms.entries[0]), "")
