@@ -43,7 +43,8 @@ var _capture_age := 0.0
 ## SaveService.summary() of the save (empty = no save).
 var summary: Dictionary = {}
 ## True when the last input came from a gamepad (the hints show pad buttons).
-var pad := false
+var pad: bool:
+	get: return PlayerInput.using_pad()
 var _root: Control
 var _vig: ShaderMaterial
 var _menu_mix := 0.0
@@ -90,6 +91,7 @@ class Row:
 
 func _ready() -> void:
 	PlayerInput.ensure_ui_pad()
+	PlayerInput.watch_device(_refresh_hints)
 	layer = 5
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_font_title = _font(1.1, 14)
@@ -858,7 +860,7 @@ func _refresh_hints() -> void:
 		h = [["D-PAD", "Select"]]
 		if adjust:
 			h.append(["◀ ▶", "Change"])
-		h += [["A", "Confirm"], ["B", "Back"]]
+		h += [[PlayerInput.pad_text("A"), "Confirm"], [PlayerInput.pad_text("B"), "Back"]]
 	else:
 		h = [["↑ ↓", "Select"]]
 		if adjust:
@@ -950,13 +952,7 @@ func _draw_row(r: Row) -> void:
 # --- Input ------------------------------------------------------------------------------------
 
 func _input(event: InputEvent) -> void:
-	var was_pad := pad
-	if event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.5):
-		pad = true
-	elif event is InputEventKey or (event is InputEventMouseButton and event.pressed):
-		pad = false
-	if pad != was_pad:
-		_refresh_hints()
+	PlayerInput.note_event(event)
 	match state:
 		State.ATTRACT:
 			if _pressed_anything(event) and _logo.position.distance_to(LOGO_ATTRACT) < 1.0:

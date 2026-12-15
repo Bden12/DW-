@@ -25,7 +25,6 @@ var siege: GateSiege
 var timer_source: Callable
 var minimap: Minimap
 var _messages: Array = []   # [text, time_left, total]
-var _pad := false
 var _t := 0.0
 
 var _medal: Medallion
@@ -480,13 +479,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		toggle_controls()
 
 
-func _input(event: InputEvent) -> void:
-	if event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.5):
-		_pad = true
-	elif event is InputEventKey:
-		_pad = false
-
-
 func _process(delta: float) -> void:
 	_t += delta
 	if InputMap.has_action(PlayerInput.action(0, "map")) and Input.is_action_just_pressed(PlayerInput.action(0, "map")):
@@ -666,7 +658,7 @@ func _update_boss() -> void:
 
 ## The use/talk prompt: "F / A: talk to Chip Shop" becomes a keycap and the words.
 func _prompt(text: String) -> void:
-	var key := PlayerInput.short_name("interact", "pad" if _pad else "key") if text.begins_with("F / A: ") else ""
+	var key := PlayerInput.short_name("interact", "pad" if PlayerInput.using_pad() else "key") if text.begins_with("F / A: ") else ""
 	var shown := text.trim_prefix("F / A: ")
 	var sig := key + "|" + shown
 	if sig == _prompt_last:
@@ -679,7 +671,7 @@ func _prompt(text: String) -> void:
 	if shown == "":
 		return
 	if key != "":
-		_prompt_row.add_child(UiStyle.keycap(key, _pad, 16))
+		_prompt_row.add_child(UiStyle.keycap(key, PlayerInput.using_pad(), 16))
 	var l := UiStyle.label(_prompt_row, shown.substr(0, 1).to_upper() + shown.substr(1), 18, UiStyle.TEXT, UiStyle.font(0.3, 1))
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_prompt_box.reset_size()

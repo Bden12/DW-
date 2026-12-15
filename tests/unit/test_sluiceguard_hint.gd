@@ -25,6 +25,7 @@ func _guard(pc: PlayerController) -> Sluiceguard:
 
 
 func test_the_tip_names_the_real_block_button_and_shows_once() -> void:
+	PlayerInput.reset_device()
 	var pc := _player()
 	var e := _guard(pc)
 	var said: Array = []
@@ -33,7 +34,7 @@ func test_the_tip_names_the_real_block_button_and_shows_once() -> void:
 	check(pc.progress.quests_done.has(Sluiceguard.TIP_FLAG), "the flag is saved state")
 	check(not e._meet_tip(), "not again")
 	eq(said.size(), 1, "one message")
-	var kind := "pad" if not Input.get_connected_joypads().is_empty() else "key"
+	var kind := "pad" if PlayerInput.using_pad() else "key"
 	check(said[0].contains("(%s)" % PlayerInput.short_name("block", kind)), "it names the bound button")
 	check(said[0].contains("Parry"), "it says parry")
 	var d := SaveService.to_dict(pc.progress)

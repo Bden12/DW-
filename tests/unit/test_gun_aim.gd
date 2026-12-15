@@ -30,8 +30,8 @@ func test_aim_action_exists_and_rebinds() -> void:
 	check("aim" in PlayerInput.ACTIONS, "aim is an action")
 	check(InputMap.has_action(PlayerInput.action(0, "aim")), "and is registered")
 	check(PlayerInput.describe("aim", "key").contains("Right click"), "right mouse aims by default")
-	eq(PlayerInput.short_name("aim", "pad"), "L2", "the pad aims with L2")
-	check(not PlayerInput.describe("block", "pad").contains("L2"), "and L2 no longer guards")
+	eq(PlayerInput.short_name("aim", "pad"), "LT", "the pad aims with the left trigger (L2 on PlayStation)")
+	check(not PlayerInput.describe("block", "pad").contains("LT"), "and the left trigger no longer guards")
 	var listed := false
 	for r in PlayerInput.LABELS:
 		listed = listed or r[0] == "aim"

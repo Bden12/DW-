@@ -48,7 +48,6 @@ var _detail: RichTextLabel
 var _status: Label
 var _hints: HBoxContainer
 var _status_time := 0.0
-var _pad := false
 var _scroller := MenuScroll.new()
 var _trigger_down := {}   ## trigger axis -> true while past the threshold
 ## Off while a page is being (re)built, so its first focus doesn't tick.
@@ -64,6 +63,7 @@ var _rule: Control
 
 func _ready() -> void:
 	PlayerInput.ensure_ui_pad()
+	PlayerInput.watch_device(_on_device_changed)
 	layer = 10
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_dim = ColorRect.new()
@@ -621,27 +621,33 @@ func _show_compare(cmp: Dictionary) -> void:
 
 # --- Input and the rest ----------------------------------------------------------------------
 
+func _on_device_changed() -> void:
+	if is_inside_tree() and visible:
+		_refresh_hints()
+
+
 func _refresh_hints(focus: int = -2) -> void:
 	if focus != -2:
 		_hint_focus = focus
 	var chippy: bool = _hint_focus >= 0 and _hint_focus < _entries.size() and _entries[_hint_focus].has("chips_off")
 	var lockable := _entries.any(func(e): return e.has("on_lock"))
 	if _entries.any(func(e): return e.has("on_adjust")):
-		UiStyle.hints(_hints, [["◀ ▶", "±1"], ["LB RB" if _pad else "PGUP PGDN", "±10"], ["A" if _pad else "ENTER", "Buy"], ["B" if _pad else "ESC", "Back"]], _pad)
+		UiStyle.hints(_hints, [["◀ ▶", "±1"], [PlayerInput.prompt_text("PGUP PGDN", "LB RB"), "±10"], [PlayerInput.prompt_text("ENTER", "A"), "Buy"], [PlayerInput.prompt_text("ESC", "B"), "Back"]], PlayerInput.using_pad())
 		return
 	var sort_label := ""
 	for e in _entries:
 		if e.has("on_sort"):
 			sort_label = "Sort: %s" % e.get("sort_name", "")
 			break
-	if _pad:
-		var l: Array = [["D-PAD", "Move"], ["LB RB", "Page"], ["A", "Select"], ["B", "Back"], ["START", "Close"]]
+	if PlayerInput.using_pad():
+		var l: Array = [["D-PAD", "Move"], [PlayerInput.pad_text("LB RB"), "Page"], [PlayerInput.pad_text("A"), "Select"],
+			[PlayerInput.pad_text("B"), "Back"], [PlayerInput.pad_text("Start"), "Close"]]
 		if lockable:
-			l.insert(2, ["X", "Lock"])
+			l.insert(2, [PlayerInput.pad_text("X"), "Lock"])
 		if chippy:
-			l.insert(2, ["R3", "Remove chips"])
+			l.insert(2, [PlayerInput.pad_text("R3"), "Remove chips"])
 		if sort_label != "":
-			l.insert(2, ["Y", sort_label])
+			l.insert(2, [PlayerInput.pad_text("Y"), sort_label])
 		UiStyle.hints(_hints, l, true)
 	else:
 		var l: Array = [["↑ ↓", "Move"], ["PGUP PGDN", "Page"], ["ENTER", "Select"], ["ESC", "Back"], ["I", "Close"]]
@@ -795,13 +801,7 @@ func _input(event: InputEvent) -> void:
 	if _sequence != null:   # the evolution sequence plays out; nothing else listens
 		get_viewport().set_input_as_handled()
 		return
-	var was := _pad
-	if event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.5):
-		_pad = true
-	elif event is InputEventKey or event is InputEventMouseButton:
-		_pad = false
-	if was != _pad:
-		_refresh_hints()
+	PlayerInput.note_event(event)
 	if _nav_event(event):
 		get_viewport().set_input_as_handled()
 		return

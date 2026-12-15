@@ -76,7 +76,7 @@ func test_xbox_and_playstation_profiles() -> void:
 	eq(PlayerInput.profile, "xbox", "profile kept")
 	eq(PlayerInput.short_name("disk", "pad"), "LB", "custom button kept")
 	PlayerInput.reset()
-	eq(PlayerInput.short_name("disk", "pad"), "R2", "reset returns the xbox default")
+	eq(PlayerInput.short_name("disk", "pad"), "RT", "reset returns the xbox default")
 	PlayerInput.apply_profile("playstation")
 	check(PlayerInput.describe("map", "pad").contains("Touchpad"), "touchpad opens the map on PlayStation")
 	PlayerInput.apply_profile("playstation")

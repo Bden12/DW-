@@ -53,9 +53,9 @@ func on_parried() -> void:
 		_aegis_alpha = 1.0   # it flashes, then drains away
 
 
-## The tip's words, with the player's real block button (pad if one is plugged in).
+## The tip's words, with the player's real block button (the pad when one was used last).
 static func tip_text() -> String:
-	var kind := "pad" if not Input.get_connected_joypads().is_empty() else "key"
+	var kind := "pad" if PlayerInput.using_pad() else "key"
 	return "Sluiceguard: its shield blocks hits. Parry (%s) its strike to break its guard." % \
 		PlayerInput.short_name("block", kind)
 

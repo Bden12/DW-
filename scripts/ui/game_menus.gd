@@ -100,7 +100,7 @@ static func _bag_root(menu: MenuScreen, player: PlayerController, scene: Node = 
 		"action": func(): menu.push("Choose a relic", func(): return _relic_page(player))})
 	out.append({"text": "Socket chips", "icon": "chip", "desc": "Put chips into the slots of your gear. Taking a chip out is free.",
 		"action": func(): menu.push("Socket chips: choose a piece", func(): return _chip_piece_page(menu, player))})
-	out.append({"text": "Quick slots", "icon": "quick", "desc": "Choose which disks sit on keys 1-4 (D-pad down + B on a pad).",
+	out.append({"text": "Quick slots", "icon": "quick", "desc": "Choose which disks sit on keys 1-4 (D-pad down + %s on a pad)." % PlayerInput.pad_text("B"),
 		"action": func(): menu.push("Quick slots", func(): return _quick_page(menu, player))})
 	out.append({"text": "Stats", "icon": "stats", "desc": _stats_text(player), "rich": true,
 		"subtitle": "Level %d  ·  %s" % [p.level, player.form.display_name],
@@ -512,7 +512,7 @@ static func _qty_page(menu: MenuScreen, player: PlayerController, e: Dictionary)
 	var total: int = q * e.price
 	return [{"text": "Buy %d for %d gold" % [q, total], "icon": "gold", "color": UiStyle.GOLD,
 		"subtitle": "You have %d  ·  most you can buy %d" % [Shop.owned(player.progress, e), mx],
-		"desc": "%s\n\n◀ ▶ change by 1, LB RB (PgUp PgDn) by 10. %d gold each." % [e.desc, e.price],
+		"desc": "%s\n\n◀ ▶ change by 1, %s by 10. %d gold each." % [e.desc, PlayerInput.prompt_text("PgUp PgDn", "LB RB"), e.price],
 		"tag": "x%d" % q,
 		"on_adjust": func(step: int):
 			_qty[e.name] = ShopCompare.clamp_qty(q + step, mx),
