@@ -76,7 +76,7 @@ class Bar:
 	var value := 1.0
 	var max_value := 1.0
 	var lag := 1.0
-	var fill := UiStyle.HP_OK
+	var fill := SignalPalette.get_color("hp_ok")
 	var back := Color(0, 0, 0, 0.45)
 	var edge := Color(1, 1, 1, 0.18)
 
@@ -338,7 +338,7 @@ func _build_boss() -> void:
 	_boss_name = UiStyle.label(_boss_box, "", 18, UiStyle.TEXT, UiStyle.font(0.45, 5), 6)
 	_boss_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_boss_bar = Bar.new()
-	_boss_bar.fill = Color(0.86, 0.22, 0.2)
+	_boss_bar.fill = UiStyle.danger()
 	_boss_bar.custom_minimum_size = Vector2(560, 14)
 	_boss_box.add_child(_boss_bar)
 	# The break gauge (GDD 18): a thin gold bar under the HP; full, the boss is toppled.
@@ -374,7 +374,7 @@ func _build_siege() -> void:
 	_siege_box.add_child(_siege_bar)
 	# The Rotbloom heart's HP (red: an enemy) with its break gauge (gold) under it, while it stands.
 	_heart_bar = Bar.new()
-	_heart_bar.fill = Color(0.86, 0.22, 0.2)
+	_heart_bar.fill = UiStyle.danger()
 	_heart_bar.custom_minimum_size = Vector2(0, 14)
 	_heart_bar.visible = false
 	_siege_box.add_child(_heart_bar)
@@ -541,7 +541,7 @@ func _update_statuses() -> void:
 
 ## Red rims a debuff on you (danger), blue a buff.
 static func status_color(kind: int) -> Color:
-	return UiStyle.AQUA if StatusEffects.is_buff(kind) else UiStyle.DANGER
+	return UiStyle.AQUA if StatusEffects.is_buff(kind) else UiStyle.danger()
 
 
 func _update_vitals() -> void:
@@ -555,7 +555,7 @@ func _update_vitals() -> void:
 	_hp.fill = UiStyle.hp_color(frac)
 	_hp.set_value(player.hp, player.max_hp)
 	_hp_text.text = "%d / %d" % [player.hp, player.max_hp]
-	_hp_text.add_theme_color_override("font_color", UiStyle.DANGER.lightened(0.2) if frac <= 0.25 else UiStyle.TEXT)
+	_hp_text.add_theme_color_override("font_color", UiStyle.danger().lightened(0.2) if frac <= 0.25 else UiStyle.TEXT)
 	_mp.set_value(player.caster.mp, player.caster.max_mp)
 	_mp_text.text = "%d / %d" % [player.caster.mp, player.caster.max_mp]
 	_xp.set_value(p.xp, Leveling.xp_to_next(p.level))
@@ -631,7 +631,7 @@ func _update_slots() -> void:
 		(s[3] as Label).text = "Empty" if id == &"" else inv.disk_defs[id].display_name
 		(s[3] as Label).add_theme_color_override("font_color", UiStyle.TEXT if has else UiStyle.FAINT)
 		(s[4] as Label).text = "" if id == &"" else "x%d" % inv.disk_count(id)
-		(s[4] as Label).add_theme_color_override("font_color", UiStyle.TEXT if has else UiStyle.LOSS)
+		(s[4] as Label).add_theme_color_override("font_color", UiStyle.TEXT if has else UiStyle.loss())
 		# One cooldown is shared by every disk: a sweep and the seconds left, so it never rests on colour.
 		var left := player.disk_cooldown_left()
 		(s[5] as DiskSweep).set_left(left, player.disk_cooldown_total())

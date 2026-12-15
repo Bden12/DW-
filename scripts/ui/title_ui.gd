@@ -19,7 +19,6 @@ const INK := Color(0.03, 0.05, 0.085)
 const AQUA := Color(0.45, 0.9, 1.0)
 const DEEP := Color(0.12, 0.42, 0.62)
 const DIM := Color(0.74, 0.8, 0.88)
-const DANGER := Color(1.0, 0.38, 0.32)
 const MENU_X := 118.0
 const MENU_Y := 412.0
 const ROW_H := 56.0
@@ -502,6 +501,9 @@ func _options_page() -> Array:
 		{"text": "Aim speed", "kind": "choice", "desc": "How fast the right stick moves your aim while you hold Aim with a gun.",
 			"get": func(): return GameSettings.AIM_SPEED_NAMES[int(GameSettings.get_value("aim_speed"))],
 			"step": func(d): GameSettings.step_choice("aim_speed", d)},
+		{"text": "Colorblind", "kind": "choice", "desc": "Swaps the danger and safe colours for ones you can tell apart: Protanopia and Deuteranopia use orange against blue, Tritanopia red against cyan. Warnings also get stripes.",
+			"get": func(): return SignalPalette.MODE_NAMES[int(GameSettings.get_value("colorblind"))],
+			"step": func(d): GameSettings.step_colorblind(d)},
 		{"text": "Controls", "desc": "Rebind the keyboard, mouse and gamepad.",
 			"action": func(): _open_page({"id": "controls", "heading": "CONTROLS", "build": _controls_page, "compact": true})},
 		{"text": "Back", "desc": "Your options are saved.", "action": func(): _back()},
@@ -624,7 +626,7 @@ func _back() -> void:
 func _show_page(delay: float = 0.0) -> void:
 	var page: Dictionary = _stack[-1]
 	_heading.text = page.heading
-	_heading.add_theme_color_override("font_color", DANGER if page.get("danger", false) else AQUA)
+	_heading.add_theme_color_override("font_color", UiStyle.danger() if page.get("danger", false) else AQUA)
 	var tw := create_tween()
 	tw.tween_property(_heading, "modulate:a", 1.0 if page.heading != "" else 0.0, 0.3).set_delay(delay)
 	_clear_rows()
@@ -658,12 +660,12 @@ func _make_row(e: Dictionary, i: int) -> Row:
 	r.size = Vector2(ROW_W, _row_h - 4)
 	r.mouse_filter = Control.MOUSE_FILTER_STOP
 	_rows_box.add_child(r)
-	r.line = _fade_line(330.0, Color(DANGER if e.get("danger", false) else AQUA, 0.9), false)
+	r.line = _fade_line(330.0, Color(UiStyle.danger() if e.get("danger", false) else AQUA, 0.9), false)
 	r.line.position = Vector2(34, _row_h - 12)
 	r.add_child(r.line)
 	r.marker = Polygon2D.new()
 	r.marker.polygon = PackedVector2Array([Vector2(0, -11), Vector2(6, 0), Vector2(0, 11), Vector2(-6, 0)])
-	r.marker.color = DANGER if e.get("danger", false) else AQUA
+	r.marker.color = UiStyle.danger() if e.get("danger", false) else AQUA
 	r.marker.position = Vector2(14, _row_h * 0.5 - 4)
 	if _row_h < ROW_H:
 		r.marker.scale = Vector2.ONE * 0.8
@@ -787,7 +789,7 @@ func _update_card(delay: float = 0.0) -> void:
 		return
 	var e: Dictionary = _rows[_focus].entry
 	var danger: bool = e.get("danger", false) or _stack[-1].get("danger", false)
-	(_card.get_theme_stylebox("panel") as StyleBoxFlat).border_color = Color(DANGER if danger else AQUA, 0.9)
+	(_card.get_theme_stylebox("panel") as StyleBoxFlat).border_color = Color(UiStyle.danger() if danger else AQUA, 0.9)
 	if e.get("id", "") == "continue":
 		var lines := card_lines(summary, Time.get_unix_time_from_system())
 		_label(_card_box, "CONTINUE YOUR JOURNEY", 15, AQUA, _font(0.3, 4))
@@ -803,7 +805,7 @@ func _update_card(delay: float = 0.0) -> void:
 	else:
 		var stack_id: String = _stack[-1].id
 		var head: String = "CREDITS" if stack_id == "credits" else e.get("card_head", String(e.text).to_upper())
-		_label(_card_box, head, 15, DANGER if danger else AQUA, _font(0.3, 4))
+		_label(_card_box, head, 15, UiStyle.danger() if danger else AQUA, _font(0.3, 4))
 		var body := _label(_card_box, e.get("desc", ""), 19, Color(0.92, 0.95, 0.98), _font_small)
 		body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		body.custom_minimum_size = Vector2(CARD_RECT.size.x - 48, 0)
@@ -927,10 +929,10 @@ func _process(delta: float) -> void:
 func _draw_row(r: Row) -> void:
 	var e := r.hl
 	var danger: bool = r.entry.get("danger", false)
-	var lit := DANGER if danger else Color(1, 1, 1)
+	var lit := UiStyle.danger() if danger else Color(1, 1, 1)
 	r.modulate.a = r.appear
 	r.label.position.x = 34.0 + 16.0 * e - 40.0 * (1.0 - r.appear)
-	r.label.add_theme_color_override("font_color", (Color(DANGER, 0.75) if danger else DIM).lerp(lit, e))
+	r.label.add_theme_color_override("font_color", (Color(UiStyle.danger(), 0.75) if danger else DIM).lerp(lit, e))
 	r.marker.scale = Vector2.ONE * e * (0.8 if _row_h < ROW_H else 1.0)
 	r.marker.rotation = sin(_t * 2.0) * 0.25
 	r.line.size.x = 330.0 * ease(e, 0.5)

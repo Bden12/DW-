@@ -19,6 +19,7 @@ const DEFAULTS := {
 	"cam_follow": false, # camera follow: false Free, true Auto-behind (trails behind your movement)
 	"overhead_hp": 0,    # the bar over your creature: 0 Auto, 1 Always, 2 Off (PlayerPlate.Mode)
 	"aim_speed": 1,      # gun aim mode, stick sensitivity: 0 slow, 1 normal, 2 fast (AIM_SPEED_MULT)
+	"colorblind": 0,     # signal colours: 0 off, 1 protanopia, 2 deuteranopia, 3 tritanopia (SignalPalette)
 }
 const SHAKE_STEPS := [1.0, 0.5, 0.0]
 const SHAKE_NAMES := ["Full", "Reduced", "Off"]
@@ -95,6 +96,11 @@ static func step_choice(key: String, dir: int) -> void:
 	set_value(key, posmod(int(get_value(key)) + dir, 3))
 
 
+## Cycles the colourblind mode through all four (dir = ±1), wrapping.
+static func step_colorblind(dir: int) -> void:
+	set_value("colorblind", posmod(int(get_value("colorblind")) + dir, SignalPalette.MODE_NAMES.size()))
+
+
 ## How much the right stick's aim turn and landing-point speed is scaled (the Aim speed option).
 static func aim_speed_mult() -> float:
 	return AIM_SPEED_MULT[int(get_value("aim_speed"))]
@@ -107,6 +113,8 @@ static func camera_distance() -> float:
 static func _clean(key: String, v: Variant) -> Variant:
 	if DEFAULTS[key] is bool:
 		return bool(v)
+	if key == "colorblind":
+		return clampi(int(v), 0, SignalPalette.MODE_NAMES.size() - 1)
 	if DEFAULTS[key] is int:
 		return clampi(int(v), 0, 2)
 	return clampf(float(v), 0.0, 1.0)

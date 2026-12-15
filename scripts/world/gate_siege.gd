@@ -660,7 +660,7 @@ func _clear_walkers() -> void:
 
 func _build_visuals() -> void:
 	for l in lanes:
-		var mat := EnvMaterials.flat(Color(0.2, 0.08, 0.06), LANE_RED, 0.2)
+		var mat := EnvMaterials.flat(Color(0.2, 0.08, 0.06), SignalPalette.get_color("lane"), 0.2)
 		mat = mat.duplicate()
 		_lane_mats.append(mat)
 		for i in range(1, l.points.size()):

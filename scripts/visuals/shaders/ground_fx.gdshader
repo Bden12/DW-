@@ -29,8 +29,14 @@ uniform float speed = 1.0;
 // the last moments before the hit lands.
 uniform int layer = -1;
 uniform float flash : hint_range(0.0, 1.0) = 0.0;
+// 1 when a Colorblind mode is on: diagonal stripes through the fill, a shape cue beside the colour.
+uniform float stripes : hint_range(0.0, 1.0) = 0.0;
 
 varying vec2 local_xz;
+
+float stripe_gain(vec2 p) {
+	return mix(1.0, 0.45 + 0.75 * step(0.5, fract((p.x + p.y) * 1.3)), stripes);
+}
 
 void vertex() {
 	local_xz = VERTEX.xz;
@@ -90,8 +96,9 @@ void fragment() {
 		float rim2 = inside * (1.0 - smoothstep(rim_w - aa, rim_w + aa, edge));
 		vec4 rc = vec4(mix(rim_color.rgb, vec3(1.0, 0.92, 0.8), pulse * 0.75), rim_color.a);
 		if (layer != 1) {
-			c = vec4(fill_color.rgb, fill_color.a * 0.45) * inside;
-			c = mix(c, vec4(fill_color.rgb, fill_color.a * 1.6), filled * inside);
+			float sg = stripe_gain(local_xz);
+			c = vec4(fill_color.rgb, fill_color.a * 0.45 * sg) * inside;
+			c = mix(c, vec4(fill_color.rgb, fill_color.a * 1.6 * sg), filled * inside);
 		}
 		if (layer != 0) {
 			c = mix(c, vec4(rim_color.rgb * 1.15, 0.85), front * inside);
@@ -106,7 +113,7 @@ void fragment() {
 		float band = rim_width / max(size.x, 0.1);
 		float ring = inside * (1.0 - smoothstep(0.0, band, abs(along - r)));
 		float ticks = step(0.5, fract(arc / 0.6)) * rim;
-		c = vec4(fill_color.rgb, fill_color.a * smoothstep(r, 1.0, along)) * inside;
+		c = vec4(fill_color.rgb, fill_color.a * smoothstep(r, 1.0, along) * stripe_gain(local_xz)) * inside;
 		c = mix(c, vec4(rim_color.rgb, rim_color.a), max(ring, rim * (0.55 + 0.45 * ticks)));
 	} else if (mode == 2) {
 		float dash = 0.6 + 0.4 * step(0.5, fract((arc - TIME * 0.4 * speed) / 0.8));

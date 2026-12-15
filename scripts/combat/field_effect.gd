@@ -142,7 +142,7 @@ func _ready() -> void:
 	# onto the ground on uneven terrain (the shader reads the shape from the mesh's local XZ).
 	var mesh: Mesh = _ground_disc(radius, 0.01) if _area else null
 	_fill = GroundFx.decal(GroundFx.Shape.CIRCLE, GroundFx.Mode.FILL, Vector2(radius, radius),
-			RIM, Color(RIM.lightened(0.1), 0.3), 0.12, 0.0 if _area else 0.01, mesh)
+			SignalPalette.signal_or(RIM, "telegraph"), Color(SignalPalette.signal_or(RIM, "telegraph").lightened(0.1), 0.3), 0.12, 0.0 if _area else 0.01, mesh)
 	add_child(_fill)
 	_icon = _make_icon()
 	add_child(_icon)
@@ -266,7 +266,7 @@ func _make_icon() -> Sprite3D:
 	vp.size = Vector2i(96, 96)
 	vp.transparent_bg = true
 	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
-	var col := Color(1.0, 0.82, 0.35) if is_buff() else Color(1.0, 0.4, 0.34)
+	var col := Color(1.0, 0.82, 0.35) if is_buff() else SignalPalette.signal_or(Color(1.0, 0.4, 0.34), "danger")
 	var icon := UiIcon.make(UiIcon.status_kind(kind), col, 96.0, 0, false)
 	vp.add_child(icon)
 	add_child(vp)

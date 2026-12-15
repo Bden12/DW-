@@ -111,6 +111,7 @@ func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF   # posed every rendered frame in _process: interpolating would smear it
 	# One flat shape (GroundFx): a faint base, a fill growing from the centre (a line: from its
 	# start) with a bright front, and a held rim. The hit lands when the fill touches the rim.
+	color = SignalPalette.map_signal(color)   # the Colorblind palette's danger and safe
 	var fill := Color(color.lightened(0.1), 0.32)
 	var gshape := GroundFx.Shape.CIRCLE
 	var size := Vector2(radius, radius)
