@@ -1,16 +1,19 @@
 extends TestCase
 ## Player gun rounds break urns; enemy rounds do not (playtest 1, B4).
 
+## Far from anything other tests leave standing (their colliders block shots).
+const FAR := Vector3(-1150, 0, 1150)
+
 
 func _urn(at: Vector3) -> Urn:
 	var u := Urn.new()
 	TestCase.tree.root.add_child(u)
-	u.global_position = at
+	u.global_position = FAR + at
 	return u
 
 
 func _round(group: StringName, from: Vector3) -> Projectile:
-	var p := Projectile.fire(TestCase.tree.root, from, Vector3.RIGHT, 30.0, 14.0, Callable(), Color.WHITE)
+	var p := Projectile.fire(TestCase.tree.root, FAR + from, Vector3.RIGHT, 30.0, 14.0, Callable(), Color.WHITE)
 	p.target_group = group
 	return p
 
@@ -36,7 +39,7 @@ func test_enemy_round_leaves_urn() -> void:
 func test_blast_splash_breaks_urn_in_radius() -> void:
 	var u := _urn(Vector3(1.5, 0, 0))
 	var far := _urn(Vector3(9, 0, 0))
-	var p := Projectile.fire_blast(TestCase.tree.root, Vector3(0, 1.0, 0), Vector3.RIGHT, 20.0, 1.0,
+	var p := Projectile.fire_blast(TestCase.tree.root, FAR + Vector3(0, 1.0, 0), Vector3.RIGHT, 20.0, 1.0,
 			func(_at): pass, Color.WHITE)
 	p.burst_radius = 2.5
 	p._burst()
