@@ -918,6 +918,7 @@ func shoot(mult: float = 1.0, force_pierce: bool = false) -> void:
 					if special:
 						_special_blast(at, radius, mult),
 				weapon.color, weapon.lob, 0.16 if pellets > 1 else 0.24)
+			blast_round.burst_radius = maxf(radius, 1.0)
 			RoundFx.attach(blast_round, dir, fam)
 			if weapon.lob:
 				blast_round.show_landing(radius)
