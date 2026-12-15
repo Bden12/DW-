@@ -5,7 +5,7 @@ extends TestCase
 func test_burner_slowed_and_lightened() -> void:
 	var b := SliceContent.weapon("Burner")
 	near(b.swing_time, 0.375, 0.0001, "0.3 s / 0.8 between shots")
-	near(b.damage_scale, 0.85, 0.0001, "hits land at 85%")
+	near(b.damage_scale, 0.765, 0.0001, "hits land at 76.5% (0.85, then 10% more)")
 	near(SliceContent.weapon("Scattergun").damage_scale, 1.0, 0.0001, "other families are untouched")
 
 
