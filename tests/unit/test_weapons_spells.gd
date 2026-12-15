@@ -75,8 +75,10 @@ func test_rapier_dodge_scales_with_grade_and_others_have_none() -> void:
 	near(r.dodge_chance(), 0.20, 0.0001, "Alpha rapier dodges 20%")
 	r.grade = Enums.Grade.GAMMA
 	near(r.dodge_chance(), 0.28, 0.0001, "+4% per grade")
-	for fam in ["Spear", "Lance", "Longblade"]:
+	for fam in ["Spear", "Lance", "Longblade", "Rifle", "Greatblade"]:
 		near(SliceContent.weapon(fam).dodge_chance(), 0.0, 0.0001, "%s has no dodge" % fam)
+	for fam in ["Twinblades", "Thin Axe", "Gauntlets", "Talons", "Handcannon"]:
+		near(SliceContent.weapon(fam).dodge_chance(), 0.15, 0.0001, "%s (light) dodges 15%%" % fam)
 	check(SliceContent.weapon("Rapier").reach > SliceContent.weapon("Twinblades").reach * 0.0 + 3.0, "the rapier reaches past 3 m")
 
 

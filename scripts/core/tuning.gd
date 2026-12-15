@@ -83,6 +83,13 @@ const ARCHETYPE_SPD := {
 	"Greatblade": 0.0, "Lance": 0.0, "Double-Head Axe": 0.0, "Warhammer": 0.0, "Launcher": 0.0, "Lobber": 0.0,
 }
 const ARCHETYPE_MOVE_SHARE := 0.5
+## Light weapons also carry a passive dodge chance (WeaponDef.dodge_chance); the Rapier keeps its own,
+## higher one (RAPIER_DODGE_BASE + per grade) instead of this.
+const LIGHT_DODGE := 0.15
+
+
+static func is_light(family: String) -> bool:
+	return archetype_spd(family) >= 0.10
 
 
 static func archetype_spd(family: String) -> float:

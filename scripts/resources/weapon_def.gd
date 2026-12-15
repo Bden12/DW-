@@ -55,9 +55,11 @@ extends Resource
 
 
 func dodge_chance() -> float:
-	if dodge_base <= 0.0:
-		return 0.0
-	return dodge_base + Tuning.RAPIER_DODGE_PER_GRADE * int(grade)
+	var own := 0.0
+	if dodge_base > 0.0:
+		own = dodge_base + Tuning.RAPIER_DODGE_PER_GRADE * int(grade)
+	# Light weapons dodge at least LIGHT_DODGE; the Rapier's own chance is higher and wins.
+	return maxf(own, Tuning.LIGHT_DODGE if Tuning.is_light(family) else 0.0)
 
 
 func atk() -> float:
