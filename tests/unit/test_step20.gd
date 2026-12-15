@@ -265,3 +265,16 @@ func test_swing_arc_fades_at_its_edges() -> void:
 			peak = maxf(peak, cols[i].a)
 		check(peak > 0.9, "arc %d has a bright band" % deg)
 	check(PlayerController.ARC_PEAK <= 0.6, "the arc never goes near opaque")
+
+
+func test_thin_axe_is_slash_and_pairs_with_slash_relics() -> void:
+	var axe := SliceContent.weapon("Thin Axe")
+	eq(axe.type, Enums.WeaponType.SLASH, "the thin axe is a slash weapon")
+	var echo := false
+	for r in SliceContent.relics():
+		if r.weapon_type == Enums.WeaponType.SLASH:
+			check(r.active_for(axe), "%s works on the thin axe" % r.name)
+			echo = true
+		else:
+			check(not r.active_for(axe), "%s is inactive on the thin axe (loads, does nothing)" % r.name)
+	check(echo, "slash relics exist")

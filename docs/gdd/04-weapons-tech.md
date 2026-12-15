@@ -44,7 +44,7 @@ The slice shipped **Slash, Blunt and Shot**; step 27 added **Pierce, Crush, Blas
 | Pierce | **Lance** | Slow 3-hit, 4.2 m line, hits hardest of the type; finisher charges through |
 | Blunt | **Double-Head Axe** | Two-sided swings that hit front and back |
 | Blunt | **Honed Axe** | Higher crit chance, bleeds |
-| Blunt | **Thin Axe** | Fast for an axe, longer reach, less stagger |
+| Slash | **Thin Axe** | Fast for an axe, long wide reaching sweeps, less stagger; pairs with the Slash relics |
 | Crush | **Warhammer** | Very slow 3-hit, narrow arc, big impact (2.2 m) |
 | Crush | **Mace** | One-handed 4-hit, medium impact (1.5 m) |
 | Crush | **Flail** | Wide 4-hit swings (220°), small impact (1.2 m), a two-turn finisher |
@@ -53,7 +53,7 @@ The slice shipped **Slash, Blunt and Shot**; step 27 added **Pierce, Crush, Blas
 | Shot | **Scattergun** | Short-range cone |
 | Blast | **Launcher** | Slow rockets, 16 m, burst 2.5 m |
 | Blast | **Lobber** | Lobbed shells that land on the target, 12 m, burst 3 m |
-| Blast | **Burner** | Fast short-range spray (5.5 m) of three small fire bursts (1.1 m) that burn |
+| Blast | **Burner** | Fast short-range spray (5.5 m) of three small fire bursts (1.1 m) that burn. Step 89: one shot per 0.375 s (was 0.3) and every hit ×0.85 (`WeaponDef.damage_scale`), after playtest: single-target DPS about 30% lower (Gamma, STR 40: 963 → 658, `tools/dps_table.gd`) |
 | Force | **Gauntlets** | A fist in each hand, quick 5-hit boxing combo |
 | Force | **Talons** | Claws, very fast 7-hit combo, bleeds |
 | Force | **Breakers** | Heavy bunker fists, slow 3-hit, each blow bursts out (1.4 m) |
