@@ -225,6 +225,12 @@ const FINISH_QUAKE_DELAY := 0.12
 const FINISH_WAVE_POWER := 0.8                # Slash: a crescent wave flies on
 const FINISH_SPIKE_POWER := 0.8               # Pierce: a spike runs down the line
 const FINISH_SPIKE_RANGE := 9.0
+# Lance (step 91, playtest W2): heavy but no longer sluggish, and its line skewers - every enemy
+# after the first on a thrust's line takes SKEWER_STEP more damage (up to SKEWER_MAX).
+const LANCE_SWING_TIME := 0.44
+const LANCE_STUN_CHANCE := 0.2
+const LANCE_SKEWER_STEP := 0.15
+const LANCE_SKEWER_MAX := 0.45
 # Ranged: every 3rd shot is a special round by family.
 const SPECIAL_SHOT_EVERY := 3
 const RICOCHET_BOUNCES := 2                   # Handcannon: the round jumps on to the nearest other enemies

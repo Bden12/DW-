@@ -44,7 +44,7 @@ The slice shipped **Slash, Blunt and Shot**; step 27 added **Pierce, Crush, Blas
 | Slash | **Greatblade** | Slow 3-hit combo, wide arc |
 | Pierce | **Spear** | Balanced 4-hit thrusts, 3.4 m line; a haft sweep in the combo |
 | Pierce | **Rapier** | Very fast 5-hit jabs and lunges, reach 3.1 m, the highest crit chance, and a **passive dodge**: each hit that lands on you has a 20% chance (+4% per grade above Alpha) to miss entirely ("Dodged", its own sound; `Tuning.RAPIER_DODGE_BASE`, `RAPIER_DODGE_PER_GRADE`). A chance, never a roll or a button, so the no-dodge rule of [03](03-stats-combat.md) stands |
-| Pierce | **Lance** | Slow 3-hit, 4.2 m line, hits hardest of the type; finisher charges through |
+| Pierce | **Lance** | Heavy 3-hit (0.44 s swing), 4.2 m line, hits hardest of the type; **skewers**: each enemy further down the line takes +15% (up to +45%; `Tuning.LANCE_SKEWER_*`); 20% stun; finisher charges through |
 | Blunt | **Double-Head Axe** | Two-sided swings that hit front and back |
 | Blunt | **Honed Axe** | Higher crit chance, bleeds |
 | Slash | **Thin Axe** | Fast for an axe, long wide reaching sweeps, less stagger; pairs with the Slash relics |
@@ -74,7 +74,7 @@ Each family has its own **crit chance** and **crit multiplier**, and impact weap
 | Greatblade | 5% | 2.0 | +5.0% | — | — | 3.35 |
 | Spear | 10% | 1.6 | +6.0% | — | — | 3.38 |
 | Rapier | 18% | 1.5 | +9.0% | — | — | 3.59 |
-| Lance | 6% | 2.0 | +6.0% | 12%, 0.8 s | 10% | 3.17 |
+| Lance | 6% | 2.0 | +6.0% | 20%, 0.8 s | 10% | 3.17 |
 | Double-Head Axe | 5% | 1.7 | +3.5% | 10%, 0.7 s | 8% | 2.91 |
 | Honed Axe | 15% | 1.8 | +12.0% | — | — | 3.29 |
 | Thin Axe | 7% | 1.6 | +4.2% | 5%, 0.5 s | 5% | 2.93 |
