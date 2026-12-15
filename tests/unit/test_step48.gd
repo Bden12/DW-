@@ -28,7 +28,7 @@ func test_kinds() -> void:
 	eq(DamageNumbers.kind_of({"blocked": true, "crit": true}, false), DamageNumbers.Kind.BLOCK, "block wins")
 	eq(DamageNumbers.kind_of({"dot": true}, true), DamageNumbers.Kind.DOT, "a dot")
 	eq(DamageNumbers.kind_of({}, true), DamageNumbers.Kind.HURT, "damage to you")
-	check(DamageNumbers.SIZE[DamageNumbers.Kind.NORMAL] <= 56 * 0.62, "normal hits about 60% of the old size")
+	check(DamageNumbers.SIZE[DamageNumbers.Kind.NORMAL] < DamageNumbers.SIZE[DamageNumbers.Kind.HURT] and DamageNumbers.SIZE[DamageNumbers.Kind.HURT] < DamageNumbers.SIZE[DamageNumbers.Kind.CRIT], "hierarchy: normal < hurt < crit")
 	check(DamageNumbers.SIZE[DamageNumbers.Kind.CRIT] > 56, "crits are big")
 
 
