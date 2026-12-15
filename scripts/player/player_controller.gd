@@ -323,8 +323,8 @@ func _physics_process(delta: float) -> void:
 	if camera_rig:
 		dir = camera_rig.to_world(PlayerInput.move_vector(player_id))
 	_update_guard(delta)
-	var slow := Tuning.SWING_MOVE_MULT if (_swing_cd > 0.0 or _cast_lock > 0.0) \
-		else (Tuning.WINDUP_MOVE_MULT if _hold > 0.25 else 1.0)
+	var strafing := _is_strafing()
+	var slow := Tuning.AIM_STRAFE_SPEED if strafing else 1.0
 	if guarding:
 		slow = Tuning.GUARD_MOVE_MULT
 	_jolt_t = maxf(_jolt_t - delta, 0.0)
@@ -347,8 +347,8 @@ func _physics_process(delta: float) -> void:
 		var m := _mouse_direction()
 		if m != Vector3.ZERO:
 			face(m, delta, 22.0)
-	elif dir.length() > 0.1:
-		_face_walk(dir, delta)
+	elif dir.length() > 0.1 and not strafing:
+		_face_walk(dir, delta)   # aiming or in a combo keeps the facing (strafe), W7
 	move_and_slide()
 	# Walls and slopes take their share of the walk (so you do not push into a wall at full speed).
 	_walk_vel = Vector3(velocity.x - _shove.x, 0.0, velocity.z - _shove.z)
@@ -469,6 +469,11 @@ func _land(speed: float) -> void:
 func snap_visual() -> void:
 	_walk_vel = Vector3.ZERO
 	super.snap_visual()
+
+
+## Aiming a gun, holding a charge or in a combo: face the aim and strafe (Tuning.AIM_STRAFE_SPEED).
+func _is_strafing() -> bool:
+	return _swing_cd > 0.0 or _cast_lock > 0.0 or _hold > 0.25
 
 
 ## Walking: turn quickly, and snap round on a reversal (Tuning "Player feel").
