@@ -39,8 +39,8 @@ const SLUICEGUARD_OPEN := 4.0
 
 ## Gate Siege lanes (step 75 D3): the seconds between members of one lane's group coming out of a
 ## maw, and the +/- jitter on each gap, so a wave arrives as a column and not a bunch.
-const SIEGE_STAGGER_MIN := 0.6
-const SIEGE_STAGGER_MAX := 1.2
+const SIEGE_STAGGER_MIN := 0.42
+const SIEGE_STAGGER_MAX := 0.84
 const SIEGE_STAGGER_JITTER := 0.15
 
 ## Player feel: how fast you move while swinging / casting, and while winding up a charged blow
@@ -369,7 +369,12 @@ const PRICE_ARMOR := [120, 450, 1300, 3200, 7000, 13000, 22000]
 const PRICE_CHIP := [150, 900, 4000]
 ## What a drop turns into: weights for weapon / armor / chip / disk.
 ## Disks were 10 until the step 31 balance pass (6-7 a run on top of the 4 you carry).
-const DROP_KIND_WEIGHTS := {"weapon": 47.0, "armor": 32.0, "chip": 15.0, "disk": 6.0}
+## Playtest 1: chips drop 15% more often (the chip weight is scaled by this).
+const CHIP_DROP_MULT := 1.15
+const DROP_KIND_WEIGHTS := {"weapon": 47.0, "armor": 32.0, "chip": 15.0 * CHIP_DROP_MULT, "disk": 6.0}
+## Playtest 1: the Spire Leviathan has 20% more base HP and 10% more Defense, on every mode.
+const LEVIATHAN_HP_MULT := 1.2
+const LEVIATHAN_DEF_MULT := 1.1
 ## Pickups: shards and gold fly to you from this far; items need you to walk over them.
 const PICKUP_MAGNET := 5.0
 ## Fly-in speed (m/s) at the edge of the magnet and how fast it grows per second inside it.
