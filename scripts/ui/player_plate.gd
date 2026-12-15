@@ -32,7 +32,7 @@ static func should_show(mode: int, hp: float, max_hp: float, since_changed: floa
 func attach(p: PlayerController) -> void:
 	player = p
 	name = "PlayerPlate"
-	_hp_bar = Nameplate.build(self, UiStyle.HP_OK)
+	_hp_bar = Nameplate.build(self, SignalPalette.get_color("hp_ok"))
 	_hp_bar.scale = Vector3(0.75, 0.9, 1.0)
 	_mp_bar = Nameplate.build(self, UiStyle.MP)
 	_mp_bar.scale = Vector3(0.75, 0.5, 1.0)
