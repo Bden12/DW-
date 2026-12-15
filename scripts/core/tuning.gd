@@ -376,7 +376,10 @@ const DROP_KIND_WEIGHTS := {"weapon": 47.0, "armor": 32.0, "chip": 15.0 * CHIP_D
 const LEVIATHAN_HP_MULT := 1.2
 const LEVIATHAN_DEF_MULT := 1.1
 ## Pickups: shards and gold fly to you from this far; items need you to walk over them.
-const PICKUP_MAGNET := 3.5
+const PICKUP_MAGNET := 5.0
+## Fly-in speed (m/s) at the edge of the magnet and how fast it grows per second inside it.
+const PICKUP_PULL_START := 8.0
+const PICKUP_PULL_ACCEL := 50.0
 const PICKUP_TOUCH := 1.1
 const START_GOLD := 200
 
