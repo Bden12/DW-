@@ -82,7 +82,7 @@ func test_touching_the_waystone_wakes_the_rotbloom_not_attunes() -> void:
 	f.waystone.interact(pc)
 	eq(s.state, GateSiege.State.BREATHER, "touching it starts the build breather")
 	check(not pc.progress.quests_done.has(SaltmereFlats.WAYSTONE_ID), "it does not attune yet")
-	check(s.timer > 15.0, "the first breather is about 20 s (%.1f)" % s.timer)
+	check(s.timer > 7.0, "the first breather is about 10 s (%.1f)" % s.timer)
 	eq(s.sap, GateSiege.START_SAP, "starting sap")
 	pc.free()
 	_free(f)
