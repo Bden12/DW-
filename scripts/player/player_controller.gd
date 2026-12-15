@@ -274,6 +274,11 @@ func auto_relic() -> String:
 	return "relic swapped to %s" % best.display_name
 
 
+## Re-reads which relics are owned (a goal may have been completed since): starters plus earned rewards.
+func refresh_relics() -> void:
+	relics = RelicDef.owned_list(SliceContent.relics(), progress)
+
+
 func set_relic(r: RelicDef) -> void:
 	relic = r
 	progress.equipment.relic = r
@@ -972,6 +977,10 @@ func _echo(mult: float) -> void:
 ## Resolves one weapon hit on an enemy: damage, crit, block, status, tech.
 func weapon_strike(enemy: Combatant, mult: float, can_block: bool = true) -> Dictionary:
 	var elem: Array = weapon_item.hit_element()
+	if _relic_is(RelicDef.Effect.EXECUTE) and enemy.hp < enemy.max_hp * RelicDef.EXECUTE_BELOW:
+		mult *= 1.0 + relic.power   # Reaper's Fang / Brand / Lens: the wounded fall harder
+		FinisherFx.ricochet_spark(get_parent(), enemy.global_position + Vector3(0, 1.0, 0), forward())
+		Sfx.play("finish_ricochet", enemy.global_position + Vector3(0, 1, 0), -10.0, 0.7, true)
 	var expected := DamageCalc.physical(weapon_item.shown_atk(), stats.strength,
 		progress.tech.get_tech(weapon.type), mult * weapon.damage_scale * (1.0 + elem[1]), enemy.stats.defense,
 		enemy.stats.get_res(elem[0]))
@@ -1106,6 +1115,8 @@ func shoot(mult: float = 1.0, force_pierce: bool = false) -> void:
 			var blast_round := Projectile.fire_blast(get_parent(), from, dir, weapon.projectile_speed, dist,
 				func(at: Vector3):
 					_blast(at, radius, mult)
+					if _relic_is(RelicDef.Effect.RICOCHET):
+						_burst_hop(at, radius, mult)
 					if special:
 						_special_blast(at, radius, mult),
 				weapon.color, weapon.lob, 0.16 if pellets > 1 else 0.24)
@@ -1117,6 +1128,8 @@ func shoot(mult: float = 1.0, force_pierce: bool = false) -> void:
 			var gun_round := Projectile.fire(get_parent(), from, dir, weapon.projectile_speed, weapon.reach,
 				func(t: Combatant):
 					weapon_strike(t, mult)
+					if _relic_is(RelicDef.Effect.RICOCHET) and not (special and fam == "Handcannon"):
+						_ricochet(t, mult * relic.power, relic.every_n, [t])
 					if special and fam == "Handcannon":
 						_ricochet(t, mult * Tuning.RICOCHET_POWER, Tuning.RICOCHET_BOUNCES, [t]),
 				weapon.color, weapon.pierce or force_pierce,
@@ -1292,6 +1305,10 @@ func charge_attack() -> void:
 			if enemy and not enemy.is_dead() and _in_arc(enemy, relic.radius, 360.0):
 				weapon_strike(enemy, mult * relic.power, false)
 				any = true
+	if _relic_is(RelicDef.Effect.CHAIN_ARC):
+		any = _chain_arc(mult * relic.power) or any
+	if _relic_is(RelicDef.Effect.VORTEX):
+		any = _vortex(mult * relic.power) or any
 	if _relic_is(RelicDef.Effect.WIND_WAVE):
 		# W4: a wide wave (half-width WIND_WAVE_HALF_WIDTH) that pierces every enemy in line, shoves each
 		# back a little and gives hitstop per enemy; walls stop it, SHOTS_PASS walls don't.
@@ -1305,6 +1322,76 @@ func charge_attack() -> void:
 	if any:
 		_hitstop(weapon.hitstop * 2.0 * (1.4 if _killed else 1.0))
 		_shake(0.3)
+
+
+## Stormneedle / Arc Lattice: from the nearest enemy the blow reached, the charge jumps on to the next
+## nearest (within relic.radius of the last), relic.every_n times, striking each for `power`.
+func _chain_arc(power: float) -> bool:
+	var at := impact_point(weapon.reach * 1.15)
+	var hit: Array = []
+	var from := at
+	for i in relic.every_n:
+		var best: Combatant = null
+		var best_d := relic.radius if i > 0 else weapon.reach * 1.15 + relic.radius
+		for e in get_tree().get_nodes_in_group("enemies"):
+			var c := e as Combatant
+			if c == null or c.is_dead() or hit.has(c):
+				continue
+			var d := c.global_position.distance_to(from)
+			if d < best_d:
+				best_d = d
+				best = c
+		if best == null:
+			break
+		var to := best.global_position + Vector3(0, 0.9, 0)
+		FinisherFx.streak(get_parent(), from + Vector3(0, 0.9, 0), to, Color(0.6, 0.85, 1.0), 0.07, 0.25)
+		Sfx.play("finish_ricochet", to, -8.0, 1.2 - 0.08 * i, true)
+		weapon_strike(best, power * (1.0 - 0.1 * i), false)
+		hit.append(best)
+		from = best.global_position
+	return not hit.is_empty()
+
+
+## Undertow Maul / Sinkhole Seal: everything within relic.radius of where the blow lands is dragged in to
+## it (bosses and brutes are not moved), then struck for `power`. The pull sets up the next swing.
+func _vortex(power: float) -> bool:
+	var at := impact_point(weapon.reach * 1.15)
+	_show_ring_at(at, relic.radius, Color(0.6, 0.5, 1.0))
+	Sfx.play("whoosh_heavy", at, -6.0, 0.6, true)
+	var any := false
+	for e in get_tree().get_nodes_in_group("enemies"):
+		var c := e as Combatant
+		if c == null or c.is_dead() or c.global_position.distance_to(at) > relic.radius:
+			continue
+		if c is Enemy and (c as Enemy).boss_rank == "":
+			var to := at - c.global_position
+			to.y = 0.0
+			c.move_and_collide(to.limit_length(2.5))
+		weapon_strike(c, power, false)
+		any = true
+	return any
+
+
+## Bounce Core: a bomblet thrown from a burst to the nearest enemy outside it.
+func _burst_hop(at: Vector3, radius: float, mult: float) -> void:
+	var best: Vector3 = Vector3.ZERO
+	var best_d := relic.radius
+	for e in get_tree().get_nodes_in_group("enemies"):
+		var c := e as Combatant
+		if c == null or c.is_dead():
+			continue
+		var d := c.global_position.distance_to(at)
+		if d > radius and d < best_d:
+			best_d = d
+			best = c.global_position
+	if best_d >= relic.radius or not is_inside_tree():
+		return
+	FinisherFx.streak(get_parent(), at + Vector3(0, 0.6, 0), best + Vector3(0, 0.6, 0), Color(1.0, 0.8, 0.4), 0.08, 0.25)
+	await get_tree().create_timer(0.15).timeout
+	if is_inside_tree() and not is_dead():
+		Sfx.play("finish_cluster", best + Vector3(0, 0.4, 0), -6.0, 1.1, true)
+		FinisherFx.bomblet(get_parent(), best, radius * 0.6)
+		_blast(best, radius * 0.6, mult * relic.power)
 
 
 const WIND_WAVE_HALF_WIDTH := 1.0   ## + the enemy's own radius: about 2.5 m across

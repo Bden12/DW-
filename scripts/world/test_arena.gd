@@ -98,8 +98,8 @@ func _ready() -> void:
 	_start_ambience()
 	_start_score()
 	player = PlayerController.new()
-	player.relics = SliceContent.relics()
 	player.setup(progress, SliceContent.form(progress.form_id))
+	player.refresh_relics()
 	add_child(player)
 	player.global_position = CAMP_SPAWN
 	player.snap_visual()
