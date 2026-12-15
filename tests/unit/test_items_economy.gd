@@ -188,3 +188,21 @@ func test_starter_kit() -> void:
 	eq(p.equipment.weapon, p.inventory.gear[0])
 	eq(p.inventory.disk_count(&"hp_disk_a"), 3)
 	eq(p.gold, Tuning.START_GOLD)
+
+
+func test_bag_is_sixty_and_old_saves_keep_everything() -> void:
+	eq(Tuning.BAG_SIZE, 60, "the bag holds 60")
+	# A save written when the bag held 40 (capacity is not stored, so it simply gains room).
+	var p := _progress()
+	for i in 40:
+		p.inventory.add_gear(GearItem.of_weapon(SliceContent.weapon("Longblade")))
+	var d := SaveService.to_dict(p)
+	var back := SaveService.from_dict(d)
+	eq(back.inventory.gear.size(), 40, "all 40 items survive the load")
+	check(not back.inventory.is_full(), "an old full bag now has room")
+	for i in 20:
+		check(back.inventory.add_gear(GearItem.of_weapon(SliceContent.weapon("Longblade"))), "room for %d more" % i)
+	check(back.inventory.is_full(), "full at 60")
+	check(not back.inventory.add_gear(GearItem.of_weapon(SliceContent.weapon("Longblade"))), "the 61st is refused")
+	var back2 := SaveService.from_dict(SaveService.to_dict(back))
+	eq(back2.inventory.gear.size(), 60, "a full 60 bag round-trips")

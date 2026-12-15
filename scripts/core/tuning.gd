@@ -334,7 +334,7 @@ const CHIP_UPGRADE_SHARDS := [500, 3000]
 const CHIP_UPGRADE_DUPES := 3
 
 # --- Items & equipment (GDD 06) ----------------------------------------------------
-const BAG_SIZE := 40
+const BAG_SIZE := 60
 const QUICK_SLOTS := 4
 const DISK_COOLDOWN := 1.0
 const SELL_RATIO := 0.25
