@@ -992,6 +992,36 @@ func _rise_water() -> void:
 	get_tree().call_group("crown_chamber", "flood", obelisk)
 
 
+## Takes down everything this fight put in the arena (mires, the rising water, pups, the tornado,
+## the pylon's charge) so a retry starts clean. Runs when a knock-out frees a living Leviathan.
+func clear_arena() -> void:
+	for m in _mires:
+		if is_instance_valid(m[0]):
+			m[0].queue_free()
+	_mires.clear()
+	for h in _flood:
+		if is_instance_valid(h):
+			h.queue_free()
+	_flood.clear()
+	flooded = false
+	for p in pups:
+		if is_instance_valid(p):
+			p.remove_from_group("enemies")
+			p.queue_free()
+	pups.clear()
+	if is_instance_valid(tornado):
+		tornado.queue_free()
+	tornado = null
+	safe_tiles.clear()
+	if is_inside_tree():
+		get_tree().call_group("crown_chamber", "reset")
+
+
+func _exit_tree() -> void:
+	if not is_dead() and hp > 0.0:
+		clear_arena()
+
+
 func _splash(at: Vector3, size: float) -> void:
 	if is_instance_valid(_body):
 		_body.splash(at, size)
