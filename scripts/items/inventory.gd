@@ -88,9 +88,13 @@ func chip_ids() -> Array:
 
 # --- Disks ------------------------------------------------------------------------------
 
+## The bag holds at most DISK_MAX of each disk; extras are lost.
+const DISK_MAX := 10
+
+
 func add_disk(d: DiskDef, n: int = 1) -> void:
 	disk_defs[d.id] = d
-	disk_counts[d.id] = disk_counts.get(d.id, 0) + n
+	disk_counts[d.id] = mini(disk_counts.get(d.id, 0) + n, DISK_MAX)
 	if not quick_slots.has(d.id):
 		var free := quick_slots.find(&"")
 		if free >= 0:

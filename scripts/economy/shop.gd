@@ -73,8 +73,8 @@ static func buy(progress: PlayerProgress, entry: Dictionary, qty: int = 1) -> St
 	qty = maxi(qty, 1)
 	if progress.gold < entry.price * qty:
 		return "Not enough gold (%d / %d)" % [progress.gold, entry.price * qty]
-	if entry.type != "gear" and qty > ShopCompare.max_qty(progress.gold, entry.price, owned(progress, entry)):
-		return "Too many (you can hold %d)" % ShopCompare.STACK_MAX
+	if entry.type != "gear" and qty > max_buy(progress, entry):
+		return "Too many (you can hold %d)" % stack_cap(entry)
 	var inv := progress.inventory
 	if entry.type == "gear" and inv.is_full():
 		return "Your bag is full"
@@ -102,7 +102,12 @@ static func owned(progress: PlayerProgress, entry: Dictionary) -> int:
 static func max_buy(progress: PlayerProgress, entry: Dictionary) -> int:
 	if entry.type == "gear":
 		return 0 if progress.inventory.is_full() or progress.gold < entry.price else 1
-	return ShopCompare.max_qty(progress.gold, entry.price, owned(progress, entry))
+	return ShopCompare.max_qty(progress.gold, entry.price, owned(progress, entry), stack_cap(entry))
+
+
+## Most of one kind the bag holds: 10 disks, 99 chips.
+static func stack_cap(entry: Dictionary) -> int:
+	return Inventory.DISK_MAX if entry.type == "disk" else ShopCompare.STACK_MAX
 
 
 ## Why `g` can't be sold ("" if it can).

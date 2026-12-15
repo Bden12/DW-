@@ -46,5 +46,7 @@ func test_buy_many_charges_total_and_caps() -> void:
 	eq(Shop.owned(p, e), 3)
 	check(Shop.buy(p, e, 3) != "", "can't afford 3 more")
 	p.gold = e.price * 500
-	check(Shop.buy(p, e, 99) != "", "over the stack cap")
-	eq(Shop.buy(p, e, 96), "")
+	check(Shop.buy(p, e, 8) != "", "over the 10-disk cap")
+	eq(Shop.buy(p, e, 7), "")
+	eq(Shop.owned(p, e), 10)
+	check(Shop.buy(p, e, 1) != "", "bag full of that disk")
