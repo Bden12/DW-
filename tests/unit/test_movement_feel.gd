@@ -123,3 +123,21 @@ func test_buffered_attack_fires_when_legal() -> void:
 	p._swing_cd = 0.0
 	check(p._swing_cd <= 0.0 and p._cast_lock <= 0.0 and p._jolt_t <= 0.0, "legal once the swing ends")
 	p.queue_free()
+
+
+func test_aim_strafe_state_and_speed() -> void:
+	near(Tuning.AIM_STRAFE_SPEED, 0.55, 0.001, "strafe is about 55% of run speed")
+	var p := PlayerController.new()
+	TestCase.tree.root.add_child(p)
+	check(not p._is_strafing(), "running free is not a strafe")
+	p._swing_cd = 0.2
+	check(p._is_strafing(), "mid combo strafes")
+	p._swing_cd = 0.0
+	p._hold = 0.5
+	check(p._is_strafing(), "holding a charge strafes")
+	p._hold = 0.0
+	p._cast_lock = 0.3
+	check(p._is_strafing(), "casting strafes")
+	p.queue_free()
+	var easing := MoveFeel.smooth(Tuning.MOVE_EASE, 1.0 / 60.0)
+	check(easing > 0.0 and easing < 1.0, "the return to running is eased")

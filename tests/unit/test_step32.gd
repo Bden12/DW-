@@ -19,7 +19,8 @@ func test_every_body_matches_its_model() -> void:
 func test_hit_radius_follows_body_and_size() -> void:
 	var e := Enemy.new()
 	e.setup("Gristlehop", 5, Enums.Variant.NORMAL, 3)
-	near(e.hit_radius(), 0.45, 0.001, "a Gristlehop is hit at its own radius, not a flat 0.5")
+	near(e.body_hit_radius(), 0.45, 0.001, "a Gristlehop is hit at its own radius, not a flat 0.5")
+	near(e.hit_radius(), Tuning.MIN_HIT_RADIUS, 0.001, "blows find it at the minimum hit radius")
 	e.free()
 	for v in Enums.Variant.values():
 		var r := Enemy.new()

@@ -10,8 +10,8 @@ func test_all_slice_families_build_with_right_types() -> void:
 		check(w.combo.size() > 0, "%s has a combo" % fam)
 		check(w.mythic_name != "", "%s has a mythic name" % fam)
 		types[w.type] = types.get(w.type, 0) + 1
-	eq(types.get(Enums.WeaponType.SLASH, 0), 3)
-	eq(types.get(Enums.WeaponType.BLUNT, 0), 3)
+	eq(types.get(Enums.WeaponType.SLASH, 0), 4)
+	eq(types.get(Enums.WeaponType.BLUNT, 0), 2)
 	eq(types.get(Enums.WeaponType.SHOT, 0), 3)
 
 
@@ -38,7 +38,7 @@ func test_relics_only_work_with_their_type() -> void:
 	var relics := SliceContent.relics()
 	eq(relics.size(), 8, "a relic per weapon type, two for Slash")
 	var quake: RelicDef = relics.filter(func(r): return r.id == &"quake_brand")[0]
-	check(quake.active_for(SliceContent.weapon("Thin Axe")), "quake brand works with axes")
+	check(quake.active_for(SliceContent.weapon("Honed Axe")), "quake brand works with axes")
 	check(not quake.active_for(SliceContent.weapon("Longblade")), "not with blades")
 	check(not quake.active_for(null), "not with nothing")
 
@@ -152,3 +152,30 @@ func test_every_gun_family_has_its_own_round() -> void:
 		check(shot.get_child_count() >= 1, "%s round adds its body" % fam)
 		shot.free()
 	check(not RoundFx.has("Longblade"), "melee families have none")
+
+
+## Playtest B6: a Lobber aimed at the Leviathan lands on its near side, so the blast reaches it.
+func test_lobber_lands_on_the_leviathan() -> void:
+	var root := (Engine.get_main_loop() as SceneTree).root
+	var far := Vector3(-900, 0, 900)
+	var pc := PlayerController.new()
+	pc.setup(PlayerProgress.new(), SliceContent.form(&"cindrel"))
+	root.add_child(pc)
+	pc.global_position = far
+	var w := SliceContent.weapon("Lobber")
+	pc.weapon = w
+	var boss := SpireLeviathan.new()
+	boss.setup("Spire Leviathan", 8, Enums.Variant.NORMAL, 21)
+	root.add_child(boss)
+	boss.hold = true
+	boss.global_position = far + Vector3(0, 0, -13.0)   # its centre is past the Lobber's reach, its near side is not
+	boss._enter(SpireLeviathan.Stage.STRANDED, 3.0)
+	var aim := pc._aim_direction()
+	var dist := pc._aim_distance(aim)
+	var land := pc.global_position + aim * dist
+	var gap := (boss.global_position - land).length()
+	check(gap <= w.blast_radius + boss.hit_radius(), "the blast reaches the boss (gap %.2f)" % gap)
+	boss._enter(SpireLeviathan.Stage.SUBMERGED, 3.0)
+	near(pc._aim_distance(pc._aim_direction()), w.reach, 0.001, "a submerged boss is not aimed at")
+	boss.free()
+	pc.free()

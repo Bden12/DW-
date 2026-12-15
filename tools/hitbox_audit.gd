@@ -91,6 +91,9 @@ static func measure(label: String, c: Combatant, print_parts: bool = false) -> D
 		var v: float = r.hit if key == "hit" else r.cap_r
 		if r.core <= 0.0 or absf(v - r.core) <= TOLERANCE * r.core:
 			continue
+		# A hit radius at the floor (Tuning.MIN_HIT_RADIUS) on a body narrower than that is deliberate.
+		if key == "hit" and v <= Tuning.MIN_HIT_RADIUS + 0.001 and r.core < v:
+			continue
 		var why := _known(label, key)
 		var note := "%s %+.0f%%" % [key.to_upper(), 100.0 * (v - r.core) / r.core]
 		if why != "":

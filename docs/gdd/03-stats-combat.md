@@ -73,6 +73,7 @@ Polish only: **no dodge, no dash, no stamina** (positioning stays the skill). Ev
 - **Smooth at any refresh rate.** Each Combatant's drawn model is smoothed by hand (`VisualSmoother`): it keeps the last two 60 Hz physics poses and draws between them by `Engine.get_physics_interpolation_fraction()`. The camera follows the smoothed position (`Combatant.visual_position()`). Teleports call `snap_visual()`; a move over `VISUAL_SNAP_DIST` in one step snaps by itself. It stays on with Godot 4.4+'s native 3D interpolation: `CreatureModel` opts out of that (its parts are posed every rendered frame), and a non-interpolated 3D node is drawn at its raw physics position, so without the hand smoother the character judders in 60 Hz steps against the camera and looks blurred. `body_mesh` is taken off native interpolation so the two never stack. Camera and animation smoothing use `1 - exp(-k * delta)` (`MoveFeel.smooth`), so 30, 60, 144 and 240 Hz feel the same.
 - **Walking** speeds up at `MOVE_ACCEL` (55 m/s²), stops at `MOVE_DECEL` (70) and turns hard (an input more than `TURN_ANGLE_DEG` = 120° off your motion) at `TURN_ACCEL` (110): about 0.11 s to full speed and a stop within about 0.4 m. The swing slow-down easing and shoves are kept.
 - **Facing** turns at `FACE_TURN_SPEED` (20) while walking and snaps on a reversal past `FACE_REVERSE_SNAP_DEG` (150°). An attack snaps to the stick or WASD direction on press (the mouse already did).
+- **Strafe (W7).** Mid-combo, casting or holding a charge you keep your facing (the cursor, or where you were facing on a pad) and move at `AIM_STRAFE_SPEED` (0.55) of run speed, eased in and out at `MOVE_EASE`; the legs step sideways and backwards with planted feet (`CreatureModel` projects the gait onto the travel direction relative to facing).
 - **Input buffer.** An attack pressed in the last `ATTACK_BUFFER` (0.18 s) of a swing, cast lock or jolt fires on the first legal frame (combo finishers included); a jump pressed `JUMP_BUFFER` (0.12 s) before landing still jumps. Coyote time and the air bonus are unchanged.
 - **Jump arc.** Letting go early multiplies upward speed by `JUMP_CUT` (0.5); gravity is `APEX_GRAVITY_MULT` (0.55) while |vy| < `APEX_SPEED` (1.5) and `FALL_GRAVITY_MULT` (1.6) when falling.
 - **Landing.** A fall faster than `LAND_MIN_SPEED` puffs dust (`GroundFx.dust`) and plays the surface's soft step; faster than `LAND_DIP_SPEED` also dips the camera (`CameraRig.dip`, scaled by the Screen shake option, so Off = none).
@@ -81,7 +82,7 @@ Polish only: **no dodge, no dash, no stamina** (positioning stays the skill). Ev
 - Tests: `tests/unit/test_movement_feel.gd`.
 
 ## Charge attacks
-Hold attack for **0.6 s** and release to charge-attack: ×2.2 damage. Melee charge attacks get extra reach and a wider arc; with a gun, the charged shot pierces. You move at 60% speed while charging. Some relics trigger on charge attacks (Wind Seam, Quake Brand).
+Hold attack for **0.6 s** and release to charge-attack: ×2.2 damage. Melee charge attacks get extra reach and a wider arc; with a gun, the charged shot pierces. You strafe at `AIM_STRAFE_SPEED` (55%) while charging. Some relics trigger on charge attacks (Wind Seam, Quake Brand).
 
 ## Damage over time
 | Status | Damage per second | Duration | Sources (slice) |
