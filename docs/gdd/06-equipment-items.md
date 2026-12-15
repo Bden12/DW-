@@ -44,6 +44,23 @@ Relics change **how an attack behaves**. Each one belongs to a weapon type and o
 | Blast | **Cluster Cap** | Every 3rd round splits into 3 |
 | Force | **Twin Pulse** | Combo finishers strike again at 50% damage |
 
+### Reward relics (Step 113, M9)
+The eight relics above are free. Ten more are won by goals in the Shardkeeper's ledger and are owned the moment the goal is done (a save that already did it owns the relic; there is no separate save field). The relic menu lists locked ones greyed with "To unlock: <goal>". A reward ranks above a starter for the same type (`RelicDef.tier`), so a weapon swap picks it automatically.
+New effects: **Execute** (+power damage to enemies under 25% HP), **Chain arc** (a charged blow jumps through up to N more enemies), **Vortex** (a charged blow drags enemies in, bosses resist), **Ricochet** (a shot or burst jumps to the nearest other enemy).
+
+| Relic | Type | Effect | Goal |
+|---|---|---|---|
+| Reaper's Fang | Slash | Execute | The Spire, Harder (Hard clear) |
+| Stormneedle | Pierce | Chain arc | Quick Tide (Spire in 12 min) |
+| Bare Hands Brand | Pierce | Execute | Bare Hands (Leviathan, no disk) |
+| Undertow Maul | Blunt | Vortex | Wall of Aether (50 parries) |
+| Sinkhole Seal | Crush | Vortex | Crowned No More |
+| Ricochet Rig | Shot | Ricochet | Treasure Trove (25 chests) |
+| Bounce Core | Blast | Ricochet | Very Hard clear |
+| Arc Lattice | Force | Chain arc | Nightmare clear |
+| Hex Echo | Cast | Echo finisher | Level 20 |
+| Hunter's Lens | Cast | Execute | Nothing Hidden (all secrets) |
+
 The full game has 3–4 relics per weapon type and relic rarity tiers that scale their numbers.
 
 ## Disks (consumables)
