@@ -191,12 +191,33 @@ func test_fallen_satchel() -> void:
 	var cache: EventProp = ev.cache
 	check(not f.on_track(cache.position), "the cache is off the track")
 	check(cache.position.distance_to(ev.at) >= FieldEventKit.SATCHEL_FROM - 0.1, "away from the spot")
-	eq(ev.trail.get_child_count(), 6, "a glinting trail")
+	eq(ev.trail.get_child_count(), 18, "three glinting trails")
+	eq(ev.decoys.size(), 2, "two decoy dig spots")
 	cache.interact(pc)
 	eq(_rewards, [[FieldEventKit.SATCHEL_SHARDS, FieldEventKit.SATCHEL_GOLD]], "dug up once, paid once")
 	eq(_done_kinds, [&"satchel"], "done once")
 	cache.interact(pc)
 	eq(_rewards.size(), 1, "nothing left to dig")
+	for d in ev.decoys:
+		check(not d.enabled, "decoys are gone once the cache is found")
+	_drop(f, pc)
+
+
+func test_satchel_decoys() -> void:
+	var f := _field([&"satchel"])
+	var pc := _player()
+	var ev: Dictionary = f.events[0]
+	var before: int = f.event_enemies.size()
+	ev.decoys[0].interact(pc)
+	eq(_rewards, [[FieldEventKit.DECOY_STASH_SHARDS, FieldEventKit.DECOY_STASH_GOLD]], "decoy one: a small stash")
+	eq(f.event_enemies.size(), before, "no ambush from the stash")
+	check(not ev.done, "a decoy does not finish the event")
+	ev.decoys[1].interact(pc)
+	eq(f.event_enemies.size(), before + FieldEventKit.DECOY_AMBUSH_SIZE, "decoy two: an ambush")
+	ev.decoys[1].interact(pc)
+	eq(f.event_enemies.size(), before + FieldEventKit.DECOY_AMBUSH_SIZE, "springs once")
+	ev.cache.interact(pc)
+	eq(_done_kinds, [&"satchel"], "the real cache still finishes it")
 	_drop(f, pc)
 
 
