@@ -52,13 +52,13 @@ func test_chasms_need_their_bridges() -> void:
 	_free(f)
 
 
-func test_events_roll_five_different_kinds() -> void:
+func test_events_roll_seven_different_kinds() -> void:
 	var seen := {}
 	for sd in [1, 2, 3, 4, 5]:
 		var f := SaltmereFlats.new()
 		f.rng.seed = sd
 		f.build()
-		eq(f.events.size(), FieldArea.EVENTS_PER_TRIP, "five events a trip")
+		eq(f.events.size(), FieldArea.EVENTS_PER_TRIP, "seven events a trip")
 		var kinds := {}
 		for ev in f.events:
 			kinds[ev.kind] = true

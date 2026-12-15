@@ -94,7 +94,7 @@ var trip_zones: Array[AmbushRoom] = []
 ## How close a player comes before an event starts.
 const EVENT_RANGE := 14.0
 ## How many spots get an event on a trip (the rest stay quiet).
-const EVENTS_PER_TRIP := 5
+const EVENTS_PER_TRIP := 7
 ## Ground and cliff tops a cell is drawn at (for props); filled by _build_cliffs.
 var cliff_tops := {}
 ## Areas to keep tufts and trees out of (objectives).
