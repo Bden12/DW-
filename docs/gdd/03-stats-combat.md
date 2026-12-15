@@ -81,7 +81,7 @@ Polish only: **no dodge, no dash, no stamina** (positioning stays the skill). Ev
 - **Finisher size (W5).** A combo finisher's effect, hit area, shake and hitstop are `FINISH_SCALE_BASE` (1.4) × (1 + `FINISH_SCALE_PER_GRADE` 0.10 per grade above Alpha), capped at `FINISH_SCALE_MAX` 2.2 so it never hides an enemy telegraph. Gun finishers are unchanged.
 - **Jump arc.** Letting go early multiplies upward speed by `JUMP_CUT` (0.5); gravity is `APEX_GRAVITY_MULT` (0.55) while |vy| < `APEX_SPEED` (1.5) and `FALL_GRAVITY_MULT` (1.6) when falling.
 - **Landing.** A fall faster than `LAND_MIN_SPEED` puffs dust (`GroundFx.dust`) and plays the surface's soft step; faster than `LAND_DIP_SPEED` also dips the camera (`CameraRig.dip`, scaled by the Screen shake option, so Off = none).
-- **Camera.** Follow rate `CAMERA_FOLLOW` (9) and an eased look-ahead of `CAMERA_LOOKAHEAD` (1.2 m) in the move direction; framing, shake and push-in are unchanged.
+- **Camera.** Follow rate `CAMERA_FOLLOW` (9) and an eased look-ahead of `CAMERA_LOOKAHEAD` (1.2 m) in the move direction; framing, shake and push-in are unchanged. **Recenter (Step 102).** The rebindable `camera_recenter` action (R3 on the pad, Tab on keys) swings the view behind the facing in about 0.25 s on a tap (`CameraRig.recenter`); held, or with Options > Camera follow set to Auto-behind, the view trails the run direction (`FOLLOW_TURN`). The right stick always wins, and both skip while a stick aim steers the camera. R3 is chip removal in menus only. Test: `tests/unit/test_camera_recenter.gd`.
 - **Pad.** `MoveFeel.stick`: a radial deadzone (`PAD_DEADZONE`) then a response curve (`PAD_CURVE`), applied in `PlayerInput.move_vector`.
 - Tests: `tests/unit/test_movement_feel.gd`.
 
