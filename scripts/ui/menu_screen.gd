@@ -45,6 +45,9 @@ var _card_icon: UiIcon
 var _card_title: Label
 var _card_sub: Label
 var _detail: RichTextLabel
+var _detail_scroll: ScrollContainer
+## False on the title screen, where the world behind keeps running (the Compendium opens there).
+var pauses_tree := true
 var _status: Label
 var _hints: HBoxContainer
 var _status_time := 0.0
@@ -253,7 +256,12 @@ func _build_card(body: HBoxContainer) -> void:
 	_detail.add_theme_color_override("default_color", Color(0.88, 0.91, 0.95))
 	_detail.add_theme_constant_override("line_separation", 4)
 	_detail.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	cv.add_child(_detail)
+	# A long page (the Compendium's tables) scrolls: Q / E, the right stick, or the wheel over the card.
+	_detail_scroll = ScrollContainer.new()
+	_detail_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_detail_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_detail_scroll.add_child(_detail)
+	cv.add_child(_detail_scroll)
 
 
 func is_open() -> bool:
@@ -261,10 +269,10 @@ func is_open() -> bool:
 
 
 ## Opens the menu on a first page.
-func open(title: String, build: Callable, subtitle: String = "") -> void:
+func open(title: String, build: Callable, subtitle: String = "", wide: bool = false) -> void:
 	_stack.clear()
 	show()
-	get_tree().paused = true
+	get_tree().paused = pauses_tree
 	_hero_col.visible = hero != null
 	_panel.modulate.a = 0.0
 	var tw := create_tween().set_parallel(true)
@@ -273,13 +281,14 @@ func open(title: String, build: Callable, subtitle: String = "") -> void:
 		.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tw.tween_property(_dim, "color:a", 0.62, 0.2).from(0.0)
 	Sfx.ui("ui_confirm", -10.0)
-	push(title, build, subtitle)
+	push(title, build, subtitle, wide)
 
 
-func push(title: String, build: Callable, subtitle: String = "") -> void:
+## `wide` pages (the Compendium) hide the character column and give the detail card the room.
+func push(title: String, build: Callable, subtitle: String = "", wide: bool = false) -> void:
 	if not _stack.is_empty():
 		_stack[-1].focus = _focused_index()
-	_stack.append({"title": title, "subtitle": subtitle, "build": build, "focus": 0})
+	_stack.append({"title": title, "subtitle": subtitle, "build": build, "focus": 0, "wide": wide})
 	refresh()
 	if _stack.size() > 1:
 		create_tween().tween_property(_list, "position:x", 0.0, 0.18).from(18.0)\
@@ -324,7 +333,8 @@ func close() -> void:
 	_model_key = ""
 	for c in _model_pivot.get_children():
 		c.queue_free()
-	get_tree().paused = false
+	if pauses_tree:
+		get_tree().paused = false
 	closed.emit()
 
 
@@ -414,6 +424,9 @@ func refresh() -> void:
 		keep = page.focus
 	_crumb.text = "  ›  ".join(_stack.slice(0, _stack.size() - 1).map(func(p): return String(p.title).to_upper()))
 	_crumb.visible = _stack.size() > 1
+	var wide: bool = page.get("wide", false)
+	_hero_col.visible = hero != null and not wide
+	_scroll.custom_minimum_size.x = 400.0 if wide else 500.0
 	_title.text = page.title
 	_subtitle.text = page.subtitle
 	_subtitle.visible = page.subtitle != ""
@@ -548,6 +561,7 @@ func _show_detail(i: int) -> void:
 		bb += "\n\n[color=#%s]COMPARED WITH WHAT YOU WEAR[/color]\n%s" % [UiStyle.hex(UiStyle.AQUA),
 			"  ".join(parts) if not parts.is_empty() else "[color=#%s]no change to your stats[/color]" % UiStyle.hex(UiStyle.FAINT)]
 	_detail.text = bb
+	_detail_scroll.scroll_vertical = 0
 	_show_compare(cmp)
 
 
@@ -573,7 +587,8 @@ func _refresh_money() -> void:
 
 
 func _refresh_hero() -> void:
-	_hero_col.visible = hero != null and is_instance_valid(hero)
+	var wide: bool = not _stack.is_empty() and _stack[-1].get("wide", false)
+	_hero_col.visible = hero != null and is_instance_valid(hero) and not wide
 	if not _hero_col.visible:
 		return
 	var p := hero.progress
@@ -639,9 +654,12 @@ func _refresh_hints(focus: int = -2) -> void:
 		if e.has("on_sort"):
 			sort_label = "Sort: %s" % e.get("sort_name", "")
 			break
+	var reads: bool = not _stack.is_empty() and _stack[-1].get("wide", false)
 	if PlayerInput.using_pad():
 		var l: Array = [["D-PAD", "Move"], [PlayerInput.pad_text("LB RB"), "Page"], [PlayerInput.pad_text("A"), "Select"],
 			[PlayerInput.pad_text("B"), "Back"], [PlayerInput.pad_text("Start"), "Close"]]
+		if reads:
+			l.insert(2, ["R STICK", "Read"])
 		if lockable:
 			l.insert(2, [PlayerInput.pad_text("X"), "Lock"])
 		if chippy:
@@ -651,6 +669,8 @@ func _refresh_hints(focus: int = -2) -> void:
 		UiStyle.hints(_hints, l, true)
 	else:
 		var l: Array = [["↑ ↓", "Move"], ["PGUP PGDN", "Page"], ["ENTER", "Select"], ["ESC", "Back"], ["I", "Close"]]
+		if reads:
+			l.insert(2, ["Q E", "Read"])
 		if lockable:
 			l.insert(2, ["X", "Lock"])
 		if chippy:
@@ -715,6 +735,10 @@ func _process(delta: float) -> void:
 	var n := _scroller.update(delta, dir)
 	if n != 0:
 		_move_focus(n)
+	if not _compact and _detail_scroll != null:
+		var ry := Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y)
+		if absf(ry) > 0.35:
+			_detail_scroll.scroll_vertical += int(ry * 900.0 * delta)
 
 
 ## Moves focus n rows (clamped) and keeps it in view.
@@ -812,7 +836,14 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and not _compact and _scroll != null \
 			and (event.button_index == MOUSE_BUTTON_WHEEL_UP or event.button_index == MOUSE_BUTTON_WHEEL_DOWN):
 		var sgn := -1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1
-		_scroll.scroll_vertical = maxi(0, _scroll.scroll_vertical + sgn * MenuScroll.WHEEL_PX)
+		if _card != null and _card.get_global_rect().has_point(event.position):
+			_detail_scroll.scroll_vertical = maxi(0, _detail_scroll.scroll_vertical + sgn * MenuScroll.WHEEL_PX)
+		else:
+			_scroll.scroll_vertical = maxi(0, _scroll.scroll_vertical + sgn * MenuScroll.WHEEL_PX)
+		get_viewport().set_input_as_handled()
+		return
+	if event is InputEventKey and event.pressed and not _compact and (event.keycode == KEY_Q or event.keycode == KEY_E):
+		_detail_scroll.scroll_vertical += (-1 if event.keycode == KEY_Q else 1) * 240
 		get_viewport().set_input_as_handled()
 		return
 	if (event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_X) \

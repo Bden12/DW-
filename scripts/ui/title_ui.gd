@@ -64,6 +64,7 @@ var _focus := 0
 var _row_h := ROW_H
 var _row_font := 30
 var _card: PanelContainer
+var _compendium: MenuScreen
 var _card_box: VBoxContainer
 var _hints: HBoxContainer
 var _version: Label
@@ -432,7 +433,7 @@ func _back_to_attract() -> void:
 
 ## The main menu's entries, in order (Continue only with a save, and then it comes first).
 static func main_ids(has_save: bool) -> Array:
-	return (["continue"] if has_save else []) + ["new", "options", "credits", "quit"]
+	return (["continue"] if has_save else []) + ["new", "options", "compendium", "credits", "quit"]
 
 
 func _main_page() -> Array:
@@ -454,6 +455,9 @@ func _main_page() -> Array:
 			"options":
 				out.append({"id": id, "text": "Options", "desc": "Sound, display and screen shake.",
 					"action": func(): _open_page({"id": "options", "heading": "OPTIONS", "build": _options_page, "compact": true})})
+			"compendium":
+				out.append({"id": id, "text": "Compendium", "desc": "Every stat, rule, status, modifier, weapon and enemy you have met, with worked examples from your save.",
+					"action": func(): _open_compendium()})
 			"credits":
 				out.append({"id": id, "text": "Credits", "desc": "Who made this, and how.",
 					"action": func(): _open_page({"id": "credits", "heading": "CREDITS", "build": _credits_page})})
@@ -461,6 +465,19 @@ func _main_page() -> Array:
 				out.append({"id": id, "text": "Quit", "desc": "Close ShardFall. Your progress is saved.",
 					"action": func(): _choose(quit_chosen)})
 	return out
+
+
+## The Compendium over the title menu: the same book as the in-game one, from your save (or a fresh start).
+func _open_compendium() -> void:
+	if _compendium == null:
+		_compendium = MenuScreen.new()
+		_compendium.process_mode = Node.PROCESS_MODE_ALWAYS
+		add_child(_compendium)
+		_compendium.closed.connect(func():
+			Sfx.ui("ui_back", -6.0)
+			_refresh_hints())
+	Sfx.ui("ui_confirm", -6.0)
+	Compendium.open_alone(_compendium, Compendium.progress_for_title())
 
 
 func _confirm_page() -> Array:
@@ -955,6 +972,8 @@ func _draw_row(r: Row) -> void:
 # --- Input ------------------------------------------------------------------------------------
 
 func _input(event: InputEvent) -> void:
+	if _compendium != null and _compendium.is_open():
+		return   # the Compendium has the keys
 	PlayerInput.note_event(event)
 	match state:
 		State.ATTRACT:

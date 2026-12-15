@@ -108,6 +108,8 @@ static func _bag_root(menu: MenuScreen, player: PlayerController, scene: Node = 
 	out.append({"text": "Everything in the bag", "icon": "bag", "tag": "%d / %d" % [p.inventory.gear.size(), Tuning.BAG_SIZE],
 		"desc": "Look through all your weapons and armor.",
 		"action": func(): menu.push("Bag", func(): return _bag_list(menu, player, scene))})
+	out.append({"text": "Compendium", "icon": "book", "desc": "A book of every stat, rule, status, modifier, weapon and enemy you have met, with the real formulas and worked examples from your own numbers.",
+		"action": func(): Compendium.push(menu, p)})
 	var comps := _component_total(p)
 	out.append({"text": "Components", "icon": "material", "tag": "x%d" % comps, "color": UiStyle.AQUA,
 		"desc": "Upgrade parts from dismantled weapons, one kind per weapon family. They take no bag slots and are spent at the Forge.",

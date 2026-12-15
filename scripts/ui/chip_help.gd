@@ -6,9 +6,9 @@ extends RefCounted
 ## One line per family on what the stat does.
 const WHAT := {
 	ChipDef.Family.POWER: "STR raises the damage of every melee and ranged hit before Defense.",
-	ChipDef.Family.WARD: "DEF is subtracted from the damage you take.",
-	ChipDef.Family.FOCUS: "WIS raises the power of tech and element effects.",
-	ChipDef.Family.HASTE: "SPD makes you move and swing faster.",
+	ChipDef.Family.WARD: "DEF cuts the damage of blows and shots you take.",
+	ChipDef.Family.FOCUS: "WIS raises spell damage and healing.",
+	ChipDef.Family.HASTE: "SPD makes you run and swing faster, and raises your auto-block chance.",
 	ChipDef.Family.RESIST: "Resistance cuts damage from that element (and its status).",
 	ChipDef.Family.KEEN: "Crit chance is how often a hit lands for extra damage.",
 	ChipDef.Family.LEECH: "Leech heals you by part of the damage your weapon deals.",

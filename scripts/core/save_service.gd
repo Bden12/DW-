@@ -44,6 +44,8 @@ static func to_dict(p: PlayerProgress) -> Dictionary:
 		"items_held": _string_keys(p.items_held),
 		"locked_forms": _keys(p.locked_forms),
 		"goals_claimed": _keys(p.goals_claimed),
+		"met_kinds": p.met_kinds.keys(),
+		"met_hazards": p.met_hazards.keys(),
 		"dungeon_records": records,
 		"gear": gear,
 		"chips": _positive(inv.chip_counts),
@@ -146,6 +148,10 @@ static func from_dict(d: Dictionary) -> PlayerProgress:
 		p.dungeon_records[StringName(id)] = {"best_time": t if t >= 0.0 else INF, "best_mode": int(r.best_mode)}
 	for gid in d.get("goals_claimed", []):
 		p.goals_claimed[StringName(gid)] = true
+	for k in d.get("met_kinds", []):
+		p.met_kinds[String(k)] = true
+	for h in d.get("met_hazards", []):
+		p.met_hazards[int(h)] = true
 	var inv := p.inventory
 	for gd in d.get("gear", []):
 		var g := _gear_from(gd)

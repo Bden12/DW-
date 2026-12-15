@@ -60,6 +60,7 @@ var shops: Dictionary = {}
 ## Stats for tests and the end-of-run summary.
 var wave: int = 0
 var kinds_seen: Dictionary = {}
+var _met_t := 0.0
 ## disk_used counter when the dungeon was entered (for "beat the Leviathan without a disk").
 var _disk_base := -1
 var runs_finished: int = 0
@@ -140,6 +141,10 @@ func _process(delta: float) -> void:
 	if Input.is_physical_key_pressed(KEY_R) and not menu.is_open():
 		get_tree().reload_current_scene()   # back to the last save
 	_update_zone(delta)
+	_met_t += delta
+	if _met_t >= 0.5 and is_instance_valid(player):
+		_met_t = 0.0
+		Records.scan(progress, get_tree(), player.global_position)   # the Compendium's met lists
 	_evo_check += delta
 	if _evo_check >= 1.0:
 		_evo_check = 0.0

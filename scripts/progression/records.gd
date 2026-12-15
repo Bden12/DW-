@@ -12,6 +12,45 @@ const LETTERS := ["S", "A", "B", "C"]
 const MODE_SLACK := 1.25
 
 
+## --- The Compendium's "met" lists (step 107) -------------------------------------------------------
+
+## True once `kind` has been seen or fought (or killed, for older saves).
+static func met(p: PlayerProgress, kind: String) -> bool:
+	return p != null and (p.met_kinds.has(kind) or int(p.kills.get(Goals.kill_key(kind), 0)) > 0)
+
+
+## True once the player has killed `kind` (a boss's phases are spoiled only after this).
+static func beaten(p: PlayerProgress, kind: String) -> bool:
+	return p != null and int(p.kills.get(Goals.kill_key(kind), 0)) > 0
+
+
+## Marks a kind met. Returns true when it is new.
+static func mark_met(p: PlayerProgress, kind: String) -> bool:
+	if p == null or p.met_kinds.has(kind):
+		return false
+	p.met_kinds[kind] = true
+	return true
+
+
+static func mark_hazard(p: PlayerProgress, hazard_kind: int) -> bool:
+	if p == null or p.met_hazards.has(hazard_kind):
+		return false
+	p.met_hazards[hazard_kind] = true
+	return true
+
+
+## Marks every enemy and hazard within `radius` of `at` as met. Called a couple of times a second.
+static func scan(p: PlayerProgress, tree: SceneTree, at: Vector3, radius: float = 14.0) -> void:
+	for n in tree.get_nodes_in_group("enemies"):
+		var e := n as Enemy
+		if e != null and not e.is_dead() and e.global_position.distance_to(at) <= radius:
+			mark_met(p, e.kind)
+	for n in tree.get_nodes_in_group("hazards"):
+		var h := n as FloorHazard
+		if h != null and h.global_position.distance_to(at) <= radius * 0.7:
+			mark_hazard(p, int(h.kind))
+
+
 static func rank(dungeon_id: StringName, seconds: float, mode: int = 0) -> String:
 	if not is_finite(seconds) or not TIMES.has(dungeon_id):
 		return "-"

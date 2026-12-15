@@ -25,6 +25,9 @@ var dungeon_records: Dictionary = {}
 var locked_forms: Dictionary = {}
 ## Goals whose reward was claimed at the Shardkeeper (GDD 21 §7): goal id -> true.
 var goals_claimed: Dictionary = {}
+## What the Compendium has met (step 107): enemy kind -> true, FloorHazard.Kind -> true.
+var met_kinds: Dictionary = {}
+var met_hazards: Dictionary = {}
 
 
 func record_clear(dungeon_id: StringName, seconds: float, mode: Enums.Mode) -> void:

@@ -6,7 +6,7 @@ extends Control
 
 const KINDS := ["slash", "blunt", "shot", "cast", "weapon", "core", "board", "relic", "chip", "disk",
 	"gold", "shard", "stats", "bag", "save", "quit", "back", "evolve", "mode", "spell", "upgrade",
-	"bank", "new", "controls", "map", "quick", "material", "lock", "none",
+	"bank", "new", "controls", "map", "quick", "material", "lock", "none", "book", "enemy", "hazard",
 	"st_burn", "st_bleed", "st_poison", "st_chill", "st_numb", "st_shock", "st_weaken", "st_exposed",
 	"st_bind", "st_rallied", "st_fortified", "st_hastened",
 	"ord_surround", "ord_press", "ord_shield_wall", "ord_pincer", "ord_volley", "ord_hold", "ord_ward"]
@@ -165,6 +165,34 @@ func _draw() -> void:
 				c + Vector2(k, -k * 0.9), c + Vector2(k, k * 0.7), c + Vector2(k * 0.33, k * 0.9), c + Vector2(-k * 0.33, k * 0.7),
 				c + Vector2(-k, k * 0.9), c + Vector2(-k, -k * 0.7)])
 			draw_polyline(fold, col, w)
+		"book":
+			# An open book: two pages meeting at a spine, lines of text on each.
+			var l_page := PackedVector2Array([c + Vector2(0, -k * 0.7), c + Vector2(-k, -k * 0.9), c + Vector2(-k, k * 0.6), c + Vector2(0, k * 0.8)])
+			var r_page := PackedVector2Array([c + Vector2(0, -k * 0.7), c + Vector2(k, -k * 0.9), c + Vector2(k, k * 0.6), c + Vector2(0, k * 0.8)])
+			draw_colored_polygon(l_page, Color(col, 0.3))
+			draw_colored_polygon(r_page, Color(col, 0.3))
+			draw_polyline(l_page + PackedVector2Array([l_page[0]]), col, w)
+			draw_polyline(r_page + PackedVector2Array([r_page[0]]), col, w)
+			for i in 3:
+				var y := -k * 0.3 + i * k * 0.35
+				draw_line(c + Vector2(-k * 0.8, y), c + Vector2(-k * 0.2, y + k * 0.05), col, w * 0.7)
+				draw_line(c + Vector2(k * 0.2, y + k * 0.05), c + Vector2(k * 0.8, y), col, w * 0.7)
+		"enemy":
+			# A horned skull: a round head, two eye slits, two horns.
+			draw_circle(c + Vector2(0, k * 0.1), k * 0.75, Color(col, 0.3))
+			draw_arc(c + Vector2(0, k * 0.1), k * 0.75, 0, TAU, 20, col, w)
+			draw_line(c + Vector2(-k * 0.55, -k * 0.5), c + Vector2(-k * 0.9, -k * 1.0), col, w * 1.2)
+			draw_line(c + Vector2(k * 0.55, -k * 0.5), c + Vector2(k * 0.9, -k * 1.0), col, w * 1.2)
+			draw_line(c + Vector2(-k * 0.45, -k * 0.05), c + Vector2(-k * 0.1, k * 0.15), col, w * 1.3)
+			draw_line(c + Vector2(k * 0.45, -k * 0.05), c + Vector2(k * 0.1, k * 0.15), col, w * 1.3)
+			draw_line(c + Vector2(-k * 0.3, k * 0.6), c + Vector2(k * 0.3, k * 0.6), col, w)
+		"hazard":
+			# A warning triangle with a bang.
+			var tri2 := PackedVector2Array([c + Vector2(0, -k), c + Vector2(k, k * 0.8), c + Vector2(-k, k * 0.8)])
+			draw_colored_polygon(tri2, Color(col, 0.28))
+			draw_polyline(tri2 + PackedVector2Array([tri2[0]]), col, w * 1.2)
+			draw_line(c + Vector2(0, -k * 0.35), c + Vector2(0, k * 0.2), col, w * 1.4)
+			draw_circle(c + Vector2(0, k * 0.52), w * 0.9, col)
 		"lock":
 			draw_rect(Rect2(c + Vector2(-k * 0.7, -k * 0.1), Vector2(k * 1.4, k)), col)
 			draw_arc(c + Vector2(0, -k * 0.1), k * 0.45, PI, TAU, 12, col, w * 1.2)

@@ -1,0 +1,514 @@
+class_name CompendiumPages
+extends RefCounted
+## The later sections of the Compendium (step 107): modifiers and modes, weapons, chips / relics /
+## tech / disks, enemies, hazards and everything else. Built from the same real data as the rest.
+
+const B := preload("res://scripts/ui/compendium_bb.gd")
+const T := preload("res://scripts/ui/compendium_text.gd")
+
+static func _e(title: String, icon: String, body: String, subtitle: String = "", extra: Dictionary = {}) -> Dictionary:
+	return Compendium.entry(title, icon, body, subtitle, extra)
+
+
+# --- Modifiers and modes ----------------------------------------------------------------------------
+
+static func modifier_entries(c: Dictionary) -> Array:
+	var out: Array = []
+	var cur: Enums.Mode = c.mode
+	# Variants.
+	var rows := []
+	var orows := []
+	for v in Enums.Variant.values():
+		var m: Dictionary = Tuning.VARIANT_MULTS[v]
+		var odds: Array = []
+		for md in Enums.Mode.values():
+			var o := VariantRoller.odds(md)
+			odds.append(B.pct(o[v - 1]) if v > 0 else "-")
+		rows.append([Enums.VARIANT_NAMES[v], B.mult(Tuning.VARIANT_SIZE[v]), B.mult(m.hp), B.mult(m.dmg), B.mult(m.def), B.mult(m.reward),
+			B.mult(m.cd), str(m.traits)])
+		orows.append([Enums.VARIANT_NAMES[v]] + odds)
+	var body := B.p("Every enemy that spawns rolls a rank. Higher ranks are bigger, tougher, hit harder, act sooner and pay much more. Their name shows the rank, and so does their size.")
+	body += B.table(["Rank", "Size", "HP", "Dmg", "DEF", "Reward", "Pace", "Traits"], rows)
+	body += B.note("Pace is how fast its attacks come round again. Rewards are XP, shards and gold. Elites and Super Elites also drop better items: see Item rarity and grades.")
+	body += B.h("Chance to roll each rank, per spawn")
+	body += B.table(["Rank"] + Enums.MODE_NAMES.map(func(n): return n), orows)
+	var cm: Dictionary = Tuning.VARIANT_MULTS[Enums.Variant.ELITE]
+	var ref := Compendium.enemy_numbers(Compendium.REF_KIND, c.enemy_level, cur, Enums.Variant.ELITE)
+	var nor := Compendium.enemy_numbers(Compendium.REF_KIND, c.enemy_level, cur)
+	body += B.example(["%s Lv %d on %s: normal %s HP; an Elite has %s HP and its blow is %s." % [Compendium.REF_KIND, c.enemy_level, Enums.MODE_NAMES[cur],
+		B.num(nor.hp), B.num(ref.hp), B.num(ref.blow)],
+		"At your damage that is %d hits for a normal one and %d for an Elite." % [ceili(nor.hp / maxf(Compendium.your_hit(c, nor), 1.0)), ceili(ref.hp / maxf(Compendium.your_hit(c, ref), 1.0))]])
+	out.append(_e("Rare, Elite and Super Elite", "enemy", body, "RANKS"))
+	# Elite traits.
+	var tb := B.p("Elites carry %d trait, Super Elites %d, all different. Super Elites also call %d adds once at half health." % [
+		Tuning.VARIANT_MULTS[Enums.Variant.ELITE].traits, Tuning.VARIANT_MULTS[Enums.Variant.SUPER_ELITE].traits, EliteTraits.SUPER_SUMMON_COUNT])
+	var trows := []
+	for t in EliteTraits.Trait.values():
+		trows.append([EliteTraits.NAMES[t], T.ELITE_TRAIT_TEXT[t]])
+	tb += B.table([], trows)
+	tb += B.table(["Number", "Value"], [
+		["Shield", "%s of max HP, damage ×%s while it holds" % [B.pct(EliteTraits.SHIELD_HP_SHARE), B.num(EliteTraits.SHIELD_DAMAGE_TAKEN)]],
+		["Hasted", "speed %s" % B.mult(EliteTraits.HASTE_MULT)],
+		["Vampiric", "heals %s of damage dealt" % B.pct(EliteTraits.VAMPIRIC_SHARE)],
+		["Frenzied", "below %s HP: damage %s, speed %s" % [B.pct(EliteTraits.FRENZY_HP), B.mult(EliteTraits.FRENZY_DMG), B.mult(EliteTraits.FRENZY_SPEED)]],
+		["Warded", "+%d to every resistance" % int(EliteTraits.WARDED_RES)]])
+	out.append(_e("Elite traits", "evolve", tb, "ELITES"))
+	# Affinity chance.
+	var ab := B.p("Any enemy can be born with an elemental affinity. It is a separate roll from its rank. The chances:")
+	ab += B.table(["Mode", "Normal / Rare", "Elite", "Super Elite"], Enums.Mode.values().map(func(m): return [Enums.MODE_NAMES[m], B.pct(Affinity.chance(Enums.Variant.NORMAL, m)), B.pct(Affinity.chance(Enums.Variant.ELITE, m)), B.pct(Affinity.chance(Enums.Variant.SUPER_ELITE, m))]))
+	ab += B.p("The colours: " + ", ".join(Affinity.DATA.keys().map(func(k): return "%s (%s, %s)" % [Affinity.name_of(k), ChipDef.ELEMENT_NAMES[Affinity.DATA[k].element], Enums.STATUS_NAMES[Affinity.DATA[k].status]])) + ". Swamp regions lean toward Venom. Full rules are in Types, elements and resistances.")
+	ab += B.example(["On %s a normal enemy is born with an affinity %s of the time." % [Enums.MODE_NAMES[cur], B.pct(Affinity.chance(Enums.Variant.NORMAL, cur))]])
+	out.append(_e("Affinity chance", "spell", ab, "COLOURS"))
+	# Prime.
+	var pb := B.p("A Prime weapon is a rare drop with a special look, +%s attack and upgrade levels +0 to +%d at the Forge. Upgrading never fails." % [B.pct(Tuning.PRIME_ATK_BONUS), Tuning.PRIME_MAX_LEVEL])
+	pb += B.table(["Mode"] + Enums.MODE_NAMES.map(func(n): return n), [["Chance per weapon drop"] + Tuning.PRIME_CHANCE.map(func(v): return B.pct(v))])
+	var lvl := []
+	for l in range(0, Tuning.PRIME_MAX_LEVEL + 1):
+		var cost := ""
+		if l > 0:
+			cost = "%d fodder points, %d components%s" % [PrimeUpgrade.fodder_needed(l), Tuning.PRIME_COMPONENT_COST[l - 1], " + a Spire Core" if PrimeUpgrade.needs_material(l) else ""]
+		lvl.append(["+%d" % l, B.mult(PrimeUpgrade.atk_mult(l)), cost, "yes" if l in Tuning.PRIME_EFFECT_LEVELS else ""])
+	pb += B.table(["Level", "ATK", "Cost to reach it", "New effect"], lvl)
+	pb += B.p("Effects: at +%d, +%d and +%d. Every %s attack fires the family's effect: a Slash wave, a Blunt quake, a Pierce spike, a Crush aftershock, a wider Blast, a Force palm. At +%d crit damage rises %s. At +%d the effect grows." % [
+		Tuning.PRIME_EFFECT_LEVELS[0], Tuning.PRIME_EFFECT_LEVELS[1], Tuning.PRIME_EFFECT_LEVELS[2], "4th" if Tuning.PRIME_EVERY_N == 4 else str(Tuning.PRIME_EVERY_N),
+		Tuning.PRIME_EFFECT_LEVELS[1], "+" + B.pct(Tuning.PRIME_CRIT_DMG), Tuning.PRIME_EFFECT_LEVELS[2]])
+	var item: GearItem = c.item
+	pb += B.example(["Your weapon: %s." % ("Prime +%d, ATK ×%.2f" % [item.prime_level, PrimeUpgrade.atk_mult(item.prime_level)] if item.prime else "not Prime. A Prime Longblade is guaranteed on the first Leviathan clear.")])
+	out.append(_e("Prime gear", "upgrade", pb, "RARE UPGRADES"))
+	# Rarity and grades.
+	var rb := B.p("Every drop has a rarity (how special it is) and a grade (how strong its base is). Rarity sets sockets and affixes; grade sets the numbers.")
+	var rrows := []
+	var total := 0.0
+	for wv in Tuning.RARITY_WEIGHTS:
+		total += wv
+	for r in Enums.Rarity.values():
+		rrows.append([Enums.RARITY_NAMES[r], "%.1f%%" % (Tuning.RARITY_WEIGHTS[r] / total * 100.0) if r != Enums.Rarity.MYTHIC else "%.1f%% (not on Normal)" % (Tuning.RARITY_WEIGHTS[r] / total * 100.0),
+			"%d–%d" % [Tuning.CHIP_SLOTS[r][0], Tuning.CHIP_SLOTS[r][1]], str(Tuning.AFFIX_COUNT[r]), "%s – %s" % [B.mult(Tuning.STAT_ROLL[r][0]), B.mult(Tuning.STAT_ROLL[r][1])]])
+	rb += B.table(["Rarity", "Base chance", "Chip slots", "Affixes", "Stat roll"], rrows)
+	var grows := []
+	for g in Enums.Grade.values():
+		grows.append([Enums.GRADE_NAMES[g], str(Tuning.GRADE_BASE_ATK[g]), str(Tuning.GRADE_TECH_REQ[g]), "Lv %d" % Tuning.ARMOR_LEVEL_REQ[g], B.mult(Tuning.ARMOR_GRADE_MULT[g]),
+			"Lv %d+" % (g * Tuning.GRADE_LEVEL_STEP), "%d / %d" % [Tuning.PRICE_WEAPON[g], Tuning.PRICE_ARMOR[g]]])
+	rb += B.table(["Grade", "ATK", "Tech", "Wear at", "Armor", "Drops", "Price"], grows)
+	rb += B.note("ATK is the weapon's base at that grade; Tech is the weapon tech needed to wield it; Wear at is the level for armor; Armor is the stat multiplier; Drops is the enemy level where it starts to drop; Price is weapon / armor in gold.")
+	rb += B.p("A drop's grade is the enemy's level ÷ %d, plus the mode's bonus (%s), and %s of the time one grade lower. Alpha, Beta and Gamma are the first three; Delta, Epsilon, Zeta and Omega follow." % [
+		Tuning.GRADE_LEVEL_STEP, "/".join(Tuning.GRADE_MODE_BONUS.map(func(v): return "+%d" % v)) + " by mode", B.pct(Tuning.GRADE_DOWNSHIFT_CHANCE)])
+	var drows := []
+	for k in Tuning.DROP_TABLE:
+		var d: Dictionary = Tuning.DROP_TABLE[k]
+		drows.append([String(k).replace("_", " ").capitalize(), B.pct(d.chance), str(d.rolls), Enums.RARITY_NAMES[d.floor] + " or better"])
+	rb += B.h("Drops by source") + B.table(["Source", "Item chance", "Rolls", "At least"], drows)
+	rb += B.note("A pity bonus adds %s to the Legendary weight after every drop that is not Legendary or better, and resets when one drops." % B.pct(Tuning.PITY_PER_MISS))
+	out.append(_e("Item rarity and grades", "gold", rb, "LOOT"))
+	# Modes.
+	var mrows := []
+	for md in Enums.Mode.values():
+		var shift := Difficulty.mode_shift(DrownedSpire.ZONE_MIN, DrownedSpire.ZONE_MAX, md)
+		var o := VariantRoller.odds(md)
+		mrows.append([Enums.MODE_NAMES[md], "Lv %d–%d" % [DrownedSpire.ZONE_MIN + shift, DrownedSpire.ZONE_MAX + shift], B.mult(Tuning.MODE_ENEMY_HP[md]), B.mult(Tuning.MODE_ENEMY_DMG[md]),
+			B.pct(o[0]), B.pct(o[1]), B.pct(o[2])])
+	var mb := B.p("A mode moves the enemy level band up by a whole band, multiplies enemy HP and damage, and improves drops. Your level, tech, gear and records carry across modes. The Mode Stone in camp switches modes.")
+	mb += B.table(["Mode", "Enemy level", "HP", "Damage", "Rare", "Elite", "Super"], mrows)
+	mb += B.h("Drops, traps and fights")
+	var drow2 := []
+	for md in Enums.Mode.values():
+		drow2.append([Enums.MODE_NAMES[md], "+%d grade" % Tuning.GRADE_MODE_BONUS[md], B.pct(Tuning.PRIME_CHANCE[md]), _chip_text(md), B.pct(Affinity.chance(Enums.Variant.NORMAL, md)),
+			"%d" % roundi(Encounter.budget(md))])
+	mb += B.table(["Mode", "Grade", "Prime", "Chip drops", "Affinity", "Wave budget"], drow2)
+	var frows := []
+	for md in Enums.Mode.values():
+		frows.append([Enums.MODE_NAMES[md], B.mult(GateSiege.walker_speed_mult(md)), B.mult(SpireLeviathan.gap_mult(md)), str(SpireLeviathan.max_mires(md)),
+			B.mult(FloorHazard.dead_mult(md)), B.mult(FloorHazard.share_mult(md))])
+	mb += B.table(["Mode", "Siege walkers", "Leviathan gaps", "Mire patches", "Hazard rest time", "Hazard damage"], frows)
+	mb += B.note("Hard and up add a hidden room behind a cracked wall in the Spire, and a heavier extra enemy in every wave. Warnings before hazards never get shorter. Rewards (XP, shards, gold) do not change with the mode.")
+	mb += B.example(["You are playing on %s. Enemies are level %d–%d and Hard-or-better drops start at %s." % [Enums.MODE_NAMES[cur],
+		DrownedSpire.ZONE_MIN + Difficulty.mode_shift(DrownedSpire.ZONE_MIN, DrownedSpire.ZONE_MAX, cur), DrownedSpire.ZONE_MAX + Difficulty.mode_shift(DrownedSpire.ZONE_MIN, DrownedSpire.ZONE_MAX, cur),
+		Enums.GRADE_NAMES[mini(Tuning.GRADE_MODE_BONUS[cur], Enums.Grade.OMEGA)]]])
+	out.append(_e("Difficulty modes: compared", "mode", mb, "MODES"))
+	for md in Enums.Mode.values():
+		out.append(_mode_entry(c, md))
+	return out
+
+
+static func _chip_text(md: Enums.Mode) -> String:
+	var better: float = LootFactory.CHIP_BETTER_CHANCE
+	match md:
+		Enums.Mode.NORMAL: return "Alpha"
+		Enums.Mode.HARD: return "Alpha, %s Beta" % B.pct(better)
+		Enums.Mode.VERY_HARD: return "Beta, %s Gamma" % B.pct(better)
+	return "Gamma"
+
+
+static func _mode_entry(c: Dictionary, md: Enums.Mode) -> Dictionary:
+	var p: PlayerProgress = c.p
+	var shift := Difficulty.mode_shift(DrownedSpire.ZONE_MIN, DrownedSpire.ZONE_MAX, md)
+	var o := VariantRoller.odds(md)
+	var open := p.mode_unlocked(md)
+	var unlock := "Open from the start."
+	match md:
+		Enums.Mode.HARD: unlock = "Beat the Spire Leviathan on Normal."
+		Enums.Mode.VERY_HARD: unlock = "Beat the Spire Leviathan on Hard."
+		Enums.Mode.NIGHTMARE: unlock = "Beat the Spire Leviathan on Very Hard."
+	var body := B.table(["", ""], [
+		["Status", ("Unlocked" if open else "Locked: ") + ("" if open else unlock)],
+		["Unlock", unlock],
+		["Enemy level", "%d–%d (the Spire's band plus %d)" % [DrownedSpire.ZONE_MIN + shift, DrownedSpire.ZONE_MAX + shift, shift]],
+		["Enemy HP and damage", "%s HP, %s damage (bosses too)" % [B.mult(Tuning.MODE_ENEMY_HP[md]), B.mult(Tuning.MODE_ENEMY_DMG[md])]],
+		["Rare / Elite / Super", "%s / %s / %s per spawn" % [B.pct(o[0]), B.pct(o[1]), B.pct(o[2])]],
+		["Affinity chance", B.pct(Affinity.chance(Enums.Variant.NORMAL, md))],
+		["Item grade bonus", "+%d grades; Mythic items %s" % [Tuning.GRADE_MODE_BONUS[md], "cannot drop" if md == Enums.Mode.NORMAL else "can drop"]],
+		["Prime weapon chance", B.pct(Tuning.PRIME_CHANCE[md]) + " per weapon drop"],
+		["Chip drops", _chip_text(md)],
+		["Siege walkers", B.mult(GateSiege.walker_speed_mult(md))],
+		["Leviathan", "gaps %s, %d mire patches" % [B.mult(SpireLeviathan.gap_mult(md)), SpireLeviathan.max_mires(md)]],
+		["Floor hazards", "rest time %s, damage %s" % [B.mult(FloorHazard.dead_mult(md)), B.mult(FloorHazard.share_mult(md))]]], true)
+	var e := Compendium.enemy_numbers(Compendium.REF_KIND, Difficulty.enemy_level(DrownedSpire.ZONE_MIN, DrownedSpire.ZONE_MAX, p.level, md), md)
+	body += B.example(["A %s there is Lv %d with %s HP; its blow is %s raw." % [Compendium.REF_KIND, e.level, B.num(e.hp), B.num(e.blow)],
+		"Your hit would be %s: %d hits to kill." % [B.num(Compendium.your_hit(c, e)), ceili(e.hp / maxf(Compendium.your_hit(c, e), 1.0))]], "AT YOUR LEVEL")
+	return _e(Enums.MODE_NAMES[md], "mode" if open else "lock", body, "MODE", {"tag": "CURRENT" if p.mode == md else ("" if open else "LOCKED"),
+		"color": [UiStyle.TEXT, UiStyle.GOLD, UiStyle.LOSS, UiStyle.DANGER][md]})
+
+
+# --- Weapons ---------------------------------------------------------------------------------------
+
+static func weapon_entries(c: Dictionary) -> Array:
+	var out: Array = []
+	var cur: WeaponDef = c.w
+	for f in SliceContent.FAMILIES:
+		var w := SliceContent.weapon(f)
+		var info: Dictionary = T.FAMILY_TEXT.get(f, {})
+		var body := B.p(String(info.get("play", "")))
+		var combo := " → ".join(w.combo.map(func(v): return B.mult(v)))
+		var rows := [
+			["Type", Enums.WEAPON_TYPE_NAMES[w.type] + (" (ranged)" if w.ranged else "")],
+			["Weight", "%s: %s speed bonus" % [Tuning.archetype_label(f), B.pct(Tuning.archetype_spd(f))]],
+			["Base ATK", "grade base × %s%s" % [B.mult(w.atk_mod), "" if w.ranged else " × %s melee" % B.mult(Tuning.MELEE_ATK_BONUS)]],
+			["Combo", "%d hit%s: %s" % [w.combo.size(), "" if w.combo.size() == 1 else "s", combo]],
+			["Swing time", B.secs(w.swing_time) if w.swing_time < 1.0 else "%.2f s" % w.swing_time],
+			["Reach", "%.1f m" % w.reach],
+			["Crit", "%s chance, %s damage" % [B.pct(w.crit_chance), B.mult(w.crit_mult)]],
+			["Finisher", String(info.get("finisher", ""))]]
+		if w.stun_chance > 0.0:
+			rows.append(["Stagger", "%s per hit, %s" % [B.pct(w.stun_chance), B.secs(w.stun_time)]])
+		if w.status != Enums.Status.NONE:
+			rows.append(["Applies", "%s, %s per hit" % [Enums.STATUS_NAMES[w.status], B.pct(w.status_chance)]])
+		if w.dodge_chance() > 0.0:
+			rows.append(["Passive dodge", B.pct(w.dodge_chance()) + (" at Alpha, +%s per grade" % B.pct(Tuning.RAPIER_DODGE_PER_GRADE) if f == "Rapier" else "")])
+		if w.pellets > 1:
+			rows.append(["Pellets", str(w.pellets)])
+		if w.blast_radius > 0.0:
+			rows.append(["Burst radius", "%.1f m" % w.blast_radius])
+		if w.damage_scale != 1.0:
+			rows.append(["Hit scale", B.mult(w.damage_scale)])
+		rows.append(["Component", SliceContent.component_name(f)])
+		body += B.table(["", ""], rows, true)
+		var grows := []
+		for g in Enums.Grade.values():
+			var wg := SliceContent.weapon(f, g)
+			grows.append([Enums.GRADE_NAMES[g], B.num(wg.atk()), str(wg.tech_required()), B.num(Tuning.PRICE_WEAPON[g])])
+		body += B.h("Grades") + B.table(["Grade", "ATK", "Tech needed (%s)" % Enums.WEAPON_TYPE_NAMES[w.type], "Price"], grows)
+		var tech: float = (c.p as PlayerProgress).tech.get_tech(w.type)
+		var unlocked := 0
+		for g in Enums.Grade.values():
+			if tech >= Tuning.GRADE_TECH_REQ[g]:
+				unlocked = g
+		body += B.example(["Your %s tech is %s: you can wield %s grade or lower." % [Enums.WEAPON_TYPE_NAMES[w.type], B.num(tech), Enums.GRADE_NAMES[unlocked]]])
+		out.append(_e(f, weapon_icon(w), body, Enums.WEAPON_TYPE_NAMES[w.type].to_upper(), {"tag": "YOURS" if f == cur.family else ""}))
+	return out
+
+
+static func weapon_icon(w: WeaponDef) -> String:
+	return ["slash", "slash", "blunt", "blunt", "shot", "shot", "blunt", "cast"][clampi(w.type, 0, 7)]
+
+
+# --- Chips, relics, tech, disks -------------------------------------------------------------------------
+
+static func gear_entries(c: Dictionary) -> Array:
+	var out: Array = []
+	var p: PlayerProgress = c.p
+	# Chips.
+	var rows := []
+	var whats := []
+	for f in ChipDef.Family.values():
+		var vals := []
+		for g in 3:
+			var ch := ChipDef.make(f, g, Enums.Element.FIRE)
+			vals.append(ch._describe_base().replace("weapon only: hits deal Fire damage", "element damage"))
+		rows.append([ChipDef.FAMILY_NAMES[f]] + vals)
+		whats.append("[b]%s[/b]: %s" % [ChipDef.FAMILY_NAMES[f], ChipHelp.WHAT[f]])
+	var cb := B.p("Chips are small parts socketed into weapons and armor. Every chip has a family and a grade (Alpha, Beta, Gamma). Rarer gear has more sockets; taking a chip out is free and returns it to your bag.")
+	cb += B.table(["Family", "Alpha", "Beta", "Gamma"], rows)
+	cb += B.h("What each does") + "\n".join(whats) + "\n\n"
+	cb += B.table(["Rule", "Detail"], [
+		["Sockets", ", ".join(Enums.Rarity.values().map(func(r): return "%s %d–%d" % [Enums.RARITY_NAMES[r], Tuning.CHIP_SLOTS[r][0], Tuning.CHIP_SLOTS[r][1]]))],
+		["One element chip", "A weapon holds one Element chip. It cannot go in armor."],
+		["Same chip twice", "Equal chips stack in your bag and can be upgraded."],
+		["Upgrading", "Alpha → Beta: %d shards and %d copies; Beta → Gamma: %d shards and %d copies (Shardkeeper)." % [Tuning.CHIP_UPGRADE_SHARDS[0], Tuning.CHIP_UPGRADE_DUPES, Tuning.CHIP_UPGRADE_SHARDS[1], Tuning.CHIP_UPGRADE_DUPES]],
+		["Prices", "Alpha %d gold, Beta %d, Gamma %d" % [Tuning.PRICE_CHIP[0], Tuning.PRICE_CHIP[1], Tuning.PRICE_CHIP[2]]],
+		["Sapstone grafts", "A sapstone adds a small passive to a loose chip: " + ", ".join(Sapstones.ORDER.map(func(k): return Sapstones.GRAFTS[k].name))]], true)
+	var worn := 0
+	for g in p.equipment.pieces():
+		worn += g.chip_count()
+	cb += B.example(["You have %d chip%s socketed in your gear and %d loose in the bag." % [worn, "" if worn == 1 else "s", p.inventory.chip_counts.values().reduce(func(a, b): return a + b, 0)]])
+	out.append(_e("Chips", "chip", cb, "SOCKETS"))
+	# Relics.
+	var rb := B.p("A relic changes how a weapon type attacks. Only one is worn, and it works only with the weapon type it is made for. When you equip a weapon whose type does not match your relic, the game swaps to the strongest owned relic of the new type. If you own none, it takes the relic off and says so. It never swaps away a relic that already matches.")
+	var rrows := []
+	for r in SliceContent.relics():
+		var is_worn: bool = p.equipment.relic != null and p.equipment.relic.id == r.id
+		rrows.append([r.display_name + (" ◄ worn" if is_worn else ""), Enums.WEAPON_TYPE_NAMES[r.weapon_type], r.description, B.pct(r.power)])
+	rb += B.table(["Relic", "Works with", "Effect", "Power"], rrows)
+	var cr: RelicDef = p.equipment.relic
+	rb += B.example(["You wear: %s." % (cr.display_name if cr else "no relic"),
+		"%s" % (("It works with %s weapons; your %s is %s, so it is %s." % [Enums.WEAPON_TYPE_NAMES[cr.weapon_type], (c.w as WeaponDef).family, Enums.WEAPON_TYPE_NAMES[(c.w as WeaponDef).type],
+			"active" if cr.active_for(c.w) else "idle"]) if cr else RelicDef.none_text((c.w as WeaponDef).type))])
+	out.append(_e("Relics", "relic", rb, "WEAPON EFFECTS"))
+	# Tech.
+	var tb := B.p("Tech is your skill with each weapon type, from 0 to %d. Every hit you land adds some to the type you swung. It raises your hits and opens better weapons." % int(Tuning.TECH_CAP))
+	tb += B.formula("gain per hit = %s × curve × specialty × level band × enemy level" % B.num(Tuning.TECH_PER_HIT))
+	tb += B.table(["Tech", "Curve", "Hit bonus"], [0, 150, 400, 800, 1300, 1900, 2600].map(func(t): return [str(t), B.mult(TechProgress.curve_factor(t)), B.mult(DamageCalc.tech_mult(t))]))
+	tb += B.table(["Factor", "Value"], [
+		["Specialty type", B.mult(Tuning.SPECIALTY_MULT)],
+		["Blocked hit", B.mult(Tuning.BLOCKED_TECH_MULT)],
+		["Enemy level vs yours", "%s per level, %s to %s" % [B.pct(Tuning.TECH_ENEMY_LV_STEP), B.mult(Tuning.TECH_ENEMY_LV_MIN), B.mult(Tuning.TECH_ENEMY_LV_MAX)]],
+		["Your level band", ", ".join(Tuning.TECH_LEVEL_BANDS.map(func(b): return "to Lv %s: %s" % [b[0] if b[0] < 999 else Tuning.LEVEL_CAP, B.mult(b[1])]))]], true)
+	var trows := []
+	for t in Enums.WeaponType.values():
+		trows.append([Enums.WEAPON_TYPE_NAMES[t], StatHelp.tech_line(p.tech, t).trim_prefix(Enums.WEAPON_TYPE_NAMES[t] + " ")])
+	tb += B.h("Your tech") + B.table([], trows)
+	out.append(_e("Tech levels", "upgrade", tb, "SKILL"))
+	# Disks.
+	var dr := []
+	for id in SliceContent.DISK_IDS:
+		var d := SliceContent.disk(id)
+		dr.append([d.display_name, d.description, "%d gold" % d.price, str(p.inventory.disk_count(id))])
+	var db := B.p("Disks are one-use items on quick slots (keys 1–4, D-pad down plus a button on a pad). Choose them in the bag under Quick slots. After using one there is a %s pause before the next." % B.secs(Tuning.DISK_COOLDOWN))
+	db += B.table(["Disk", "Effect", "Price", "You have"], dr)
+	for id in SliceContent.DISK_IDS:
+		db += B.p("%s: %s" % [SliceContent.disk(id).display_name, T.DISK_TEXT.get(id, "")])
+	db += B.note("The bag holds at most %d of each disk; more are lost. There are %d quick slots." % [Inventory.DISK_MAX, Tuning.QUICK_SLOTS])
+	out.append(_e("Disks", "disk", db, "CONSUMABLES"))
+	# Armor.
+	var ar := []
+	for fam in SliceContent.ARMOR_FAMILIES:
+		var a := SliceContent.armor(fam)
+		var res := []
+		for e in range(1, 6):
+			if a.base.resistances[e] != 0.0:
+				res.append("%s %+d" % [ChipDef.ELEMENT_NAMES[e], roundi(a.base.resistances[e])])
+		var stats := []
+		for st in Enums.Stat.values():
+			if a.base.get_stat(st) != 0.0:
+				stats.append("%+d %s" % [roundi(a.base.get_stat(st)), GearItem.STAT_SHORT[st]])
+		ar.append([fam, a.slot_name(), ", ".join(stats), ", ".join(res) if not res.is_empty() else "-"])
+	var arb := B.p("Armor comes in two slots: a Core (body) and a Board (a module). Its stats, at Alpha, multiply with its grade; each grade needs a level to wear.")
+	arb += B.table(["Armor", "Slot", "Stats at Alpha", "Resistance"], ar)
+	arb += B.table(["Grade", "Stats", "Level to wear"], Enums.Grade.values().map(func(g): return [Enums.GRADE_NAMES[g], B.mult(Tuning.ARMOR_GRADE_MULT[g]), "Lv %d" % Tuning.ARMOR_LEVEL_REQ[g]]))
+	out.append(_e("Armor", "core", arb, "CORE AND BOARD"))
+	# Prices and dismantling.
+	var sb := B.p("Selling gives gold: %s of the price. Dismantling gives less gold (%s of that) but also shards, the weapon's upgrade component and sometimes disks. Components take no bag slots and pay for Prime upgrades at the Forge." % [
+		B.pct(Tuning.SELL_RATIO), B.pct(Tuning.DISMANTLE_GOLD_RATIO)])
+	var dd := []
+	for g in Enums.Grade.values():
+		dd.append([Enums.GRADE_NAMES[g], str(Tuning.PRICE_WEAPON[g]), str(roundi(Tuning.PRICE_WEAPON[g] * Tuning.SELL_RATIO)), str(Tuning.DISMANTLE_COMPONENTS[g]), str(Tuning.DISMANTLE_SHARDS[g])])
+	sb += B.table(["Grade", "Weapon price", "Sells for", "Components", "Shards (× rarity)"], dd)
+	sb += B.table(["Rule", "Detail"], [
+		["Disks", "Every dismantle has a %s chance of 1–2 random disks (never the Gate Disk)." % B.pct(Tuning.DISMANTLE_DISK_CHANCE)],
+		["Rarity bonus", "components + %s for Rare … Mythic" % "/".join(Tuning.DISMANTLE_RARITY_BONUS.slice(1).map(func(v): return str(v)))],
+		["Warning", "Delta or better, Epic or better, or any Prime asks twice first."],
+		["Equipped and locked", "Equipped or locked gear cannot be sold or dismantled."]], true)
+	out.append(_e("Prices and dismantling", "gold", sb, "MONEY"))
+	return out
+
+
+# --- Enemies ----------------------------------------------------------------------------------------
+
+static func all_kinds() -> Array:
+	var kinds: Array = SliceContent.ENEMIES.keys()
+	kinds.append_array(SliceContent.BOSSES.keys())
+	return kinds
+
+
+static func kind_count() -> int:
+	return all_kinds().size()
+
+
+static func met_count(p: PlayerProgress) -> int:
+	var n := 0
+	for k in all_kinds():
+		if Records.met(p, k):
+			n += 1
+	return n
+
+
+static func enemy_entries(c: Dictionary) -> Array:
+	var out: Array = []
+	var p: PlayerProgress = c.p
+	var unmet := 0
+	for kind in all_kinds():
+		if not Records.met(p, kind):
+			unmet += 1
+			continue
+		out.append(_enemy_entry(c, kind))
+	if unmet > 0:
+		out.append(_e("? ? ?", "lock", B.p("%d kind%s you have not met yet. Find them in the field and the Spire; each is added here the first time you see it, with its numbers and how to answer it." % [unmet, "" if unmet == 1 else "s"]),
+			"UNKNOWN", {"tag": "× %d" % unmet, "disabled": true}))
+	return out
+
+
+static func _enemy_entry(c: Dictionary, kind: String) -> Dictionary:
+	var p: PlayerProgress = c.p
+	var cur: Enums.Mode = c.mode
+	var info: Dictionary = T.ENEMY_TEXT.get(kind, {})
+	var d: Dictionary = SliceContent.enemy_data(kind)
+	var boss: bool = d.get("boss", "") != ""
+	var beaten := Records.beaten(p, kind)
+	var level := Difficulty.enemy_level(DrownedSpire.ZONE_MIN, DrownedSpire.ZONE_MAX, p.level, cur)
+	var rows := []
+	var variants := [Enums.Variant.NORMAL] if boss else Enums.Variant.values()
+	for v in variants:
+		var e := Compendium.enemy_numbers(kind, level, cur, v)
+		var hit := Compendium.your_hit(c, e)
+		rows.append([Enums.VARIANT_NAMES[v], B.num(e.hp), B.num(e.def), "%s (%s on you)" % [B.num(e.blow), B.num(Compendium.blow_on_you(c, e))], "%d hits" % ceili(e.hp / maxf(hit, 1.0))])
+	var body := B.p(String(info.get("what", "")))
+	var elem: Enums.Element = d.element
+	body += B.table(["", ""], [
+		["Kind", ("Boss" if d.get("boss", "") == "boss" else ("Mini-boss" if boss else Encounter.role(kind).capitalize()))],
+		["Hits with", ChipDef.ELEMENT_NAMES[elem] + (" (your %s RES %+d cuts it)" % [ChipDef.ELEMENT_NAMES[elem], roundi((c.stats as StatBlock).resistances[elem])] if elem != Enums.Element.NEUTRAL else "")],
+		["Its resistances", "none of its own. Affinity variants take ×%s of their own element and ×%s of their weakness." % ["%.2f" % DamageCalc.elem_mult(Affinity.RES_OWN), "%.2f" % DamageCalc.elem_mult(Affinity.RES_WEAK)]],
+		["Speed", "%.1f m/s" % float(d.speed)],
+		["Rewards", "%s × the rank's reward" % B.mult(float(d.get("reward", 1.0)))]], true)
+	body += B.h("At your level on %s (Lv %d)" % [Enums.MODE_NAMES[cur], level])
+	body += B.table(["Rank", "HP", "DEF", "Basic blow", "Your hits to kill"], rows)
+	if boss and not beaten:
+		body += B.h("Its tells")
+		body += B.p("Every move is warned in red before it lands. Learn them by playing; its phases are written here once you have beaten it.")
+		body += B.note("Hidden until you win: its phases, specials and how to answer them.")
+	else:
+		body += B.h("Its special")
+		body += B.p(String(info.get("special", "")))
+		body += B.h("The tell, and the answer")
+		body += B.p("Tell: %s" % String(info.get("tell", "")))
+		body += B.p("Answer: %s" % String(info.get("answer", "")))
+		if boss and T.BOSS_TEXT.has(kind):
+			body += B.h("Phases") + B.p(String(T.BOSS_TEXT[kind].phases))
+	var hit1 := Compendium.your_hit(c, Compendium.enemy_numbers(kind, level, cur))
+	body += B.example(["Your hit: %s. A normal one has %s HP: %d hits." % [B.num(hit1), B.num(rows[0][1].to_float()), ceili(rows[0][1].to_float() / maxf(hit1, 1.0))]])
+	return _e(kind, "enemy", body, "BOSS" if boss else Encounter.role(kind).to_upper(), {"tag": "Lv %d" % level})
+
+
+# --- Hazards ------------------------------------------------------------------------------------------
+
+static func hazard_entries(c: Dictionary) -> Array:
+	var out: Array = []
+	var p: PlayerProgress = c.p
+	var cur: Enums.Mode = c.mode
+	var hp: float = (c.stats as StatBlock).hp
+	var unmet := 0
+	for k in FloorHazard.Kind.values():
+		if not p.met_hazards.has(int(k)):
+			unmet += 1
+			continue
+		var t: Dictionary = T.HAZARD_TEXT[k]
+		var body := B.h("How it warns") + B.p(t.warn) + B.h("What it does") + B.p(t.does)
+		var rows := []
+		var mult := FloorHazard.share_mult(cur)
+		match k:
+			FloorHazard.Kind.SHOCK:
+				rows = [["Cycle", "%s rest, %s warning, %s live" % [B.secs(FloorHazard.SHOCK_OFF * FloorHazard.dead_mult(cur)), B.secs(FloorHazard.SHOCK_WARN), B.secs(FloorHazard.SHOCK_LIVE)]],
+					["Zap", "every %s: %s of max HP (%s)" % [B.secs(FloorHazard.SHOCK_TICK), B.pct(FloorHazard.SHOCK_DAMAGE * mult), B.num(hp * FloorHazard.SHOCK_DAMAGE * mult)]]]
+			FloorHazard.Kind.GEYSER:
+				rows = [["Cycle", "every %s, %s warning" % [B.secs(FloorHazard.GEYSER_PERIOD * FloorHazard.dead_mult(cur)), B.secs(FloorHazard.GEYSER_WARN)]],
+					["Blast", "%.1f m radius: %s of max HP (%s), thrown %s m" % [FloorHazard.GEYSER_RADIUS, B.pct(FloorHazard.GEYSER_DAMAGE * mult), B.num(hp * FloorHazard.GEYSER_DAMAGE * mult), B.num(FloorHazard.GEYSER_THROW)]]]
+			FloorHazard.Kind.MIRE:
+				rows = [["Slow", "you move at %s speed" % B.pct(FloorHazard.MIRE_SLOW)]]
+			FloorHazard.Kind.POISON:
+				rows = [["Trap", "%s hiss, then a %s cloud of %.1f m, re-arms after %s" % [B.secs(FloorHazard.POISON_HISS), B.secs(FloorHazard.POISON_CLOUD), FloorHazard.POISON_RADIUS, B.secs(FloorHazard.POISON_REARM * FloorHazard.dead_mult(cur))]],
+					["Poison", "%s of max HP per second while poisoned" % B.pct(FloorHazard.POISON_DPS * mult)]]
+		body += B.table(["", ""], rows, true)
+		body += B.example(["On %s: damage ×%s, rest time ×%s. The warning never shrinks." % [Enums.MODE_NAMES[cur], "%.2f" % mult, "%.1f" % FloorHazard.dead_mult(cur)],
+			"Your max HP is %s." % B.num(hp)])
+		var hicon: String = ["st_shock", "st_chill", "st_bind", "st_poison"][k]
+		out.append(_e(t.title, hicon, body, String(t.element).to_upper()))
+	if unmet > 0:
+		out.append(_e("? ? ?", "lock", B.p("%d hazard%s you have not met yet. Each is added here the first time you walk near it." % [unmet, "" if unmet == 1 else "s"]), "UNKNOWN", {"tag": "× %d" % unmet, "disabled": true}))
+	return out
+
+
+# --- Everything else ------------------------------------------------------------------------------------
+
+static func more_entries(c: Dictionary) -> Array:
+	var out: Array = []
+	for id in T.MORE_IDS:
+		out.append(_e(T.MORE_TITLES[id][0], T.MORE_TITLES[id][1], more_body(id, c), "GUIDE"))
+	return out
+
+
+static func more_body(id: String, c: Dictionary) -> String:
+	var s: StatBlock = c.stats
+	match id:
+		"guard":
+			var b := B.p("Hold the guard button to raise a shield. Guardable hits (blows and shots, not red-telegraphed specials) are cut to %s. Press it just before a blow lands and you parry: no damage, and the attacker is stunned if it is close (%s), or takes a small counter if it is far off or a boss." % [
+				B.pct(Tuning.GUARD_DAMAGE_MULT), B.secs(Tuning.PARRY_STUN)])
+			b += B.table(["Number", "Value"], [
+				["Guarded hit", "takes %s of its damage" % B.pct(Tuning.GUARD_DAMAGE_MULT)],
+				["Parry window", "%s after the press, %s between windows" % [B.secs(Tuning.PARRY_WINDOW), B.secs(Tuning.PARRY_COOLDOWN)]],
+				["Parry stun", "%s within %s m" % [B.secs(Tuning.PARRY_STUN), B.num(Tuning.PARRY_STUN_RANGE)]],
+				["Parry counter", "%s × STR, unblockable" % B.num(Tuning.PARRY_COUNTER)],
+				["Move while guarding", B.pct(Tuning.GUARD_MOVE_MULT) + " speed"],
+				["Guard-break", "Hold guard past %s and brutes may break it: a clear tell, unblockable, parryable" % B.secs(Tuning.GUARD_HOLD)]], true)
+			b += B.example(["A %s blow of %s on you becomes %s when you guard it, or 0 on a parry." % [Compendium.REF_KIND, B.num(Compendium.blow_on_you(c, c.ref)), B.num(Compendium.blow_on_you(c, c.ref) * Tuning.GUARD_DAMAGE_MULT)]])
+			return b
+		"packs":
+			var b := B.p("Enemies come in packs. Waking one wakes the pack. Each pack member takes a role (striker, flanker, brute, shooter, pinner). Commanderless packs pick a play every few seconds: surround, flank, pin, collapse when you are low. Every play starts with a shared tell (an exclamation) lasting %s, during which nobody starts a blow." % B.secs(Tuning.PLAY_TELL))
+			b += B.table(["Rule", "Value"], [
+				["Commander chance", B.pct(Tuning.COMMANDER_CHANCE) + " of field packs"],
+				["Underlings", "Warden %s / Mender %s" % [B.pct(Tuning.UNDERLING_ODDS.Warden), B.pct(Tuning.UNDERLING_ODDS.Mender)]],
+				["Melee attackers at once", str(EnemyProfiles.MELEE_TOKENS)],
+				["Ranged attackers at once", str(EnemyProfiles.RANGED_TOKENS)],
+				["Telegraphed specials at once", "%d (a third waits its turn)" % EnemyProfiles.SPECIAL_TOKENS],
+				["Orders last", B.secs(Tuning.ORDER_TIME)],
+				["Commander falls", "the squad staggers for %s" % B.secs(Tuning.BROKEN_STAGGER)],
+				["Mender", "heals %s of max HP every %s within %s m" % [B.pct(Tuning.MENDER_HEAL), B.secs(Tuning.MENDER_PULSE), B.num(Tuning.MENDER_RADIUS)]]], true)
+			return b
+		"elites":
+			var b := B.p("See Modifiers and modes, Elite traits. Elites carry %d trait, Super Elites %d." % [Tuning.VARIANT_MULTS[2].traits, Tuning.VARIANT_MULTS[3].traits])
+			var rows := []
+			for t in EliteTraits.Trait.values():
+				rows.append([EliteTraits.NAMES[t], T.ELITE_TRAIT_TEXT[t]])
+			return b + B.table([], rows)
+		"forge":
+			var b := B.p("The Forge raises a Prime weapon from +0 to +%d. Each level costs fodder (weapons from your bag, valued by grade and rarity), components of the family and, at some levels, a Spire Core. It never fails." % Tuning.PRIME_MAX_LEVEL)
+			b += B.table(["Fodder value", "Rarity ×"], [
+				["Grade", ", ".join(Enums.GRADE_NAMES.map(func(g): return g))],
+				["Value", ", ".join(Tuning.FODDER_GRADE_VALUE.map(func(v): return str(v)))],
+				["Rarity", ", ".join(Tuning.FODDER_RARITY_VALUE.map(func(v): return B.mult(v)))]], true)
+			b += B.note("Spire Cores are needed at levels %s." % ", ".join(Tuning.PRIME_MATERIAL_LEVELS.map(func(v): return "+%d" % v)))
+			return b
+		"shardkeeper":
+			var rows := []
+			for st in Enums.Stat.values():
+				rows.append([GearItem.STAT_SHORT[st], "+%s per purchase" % B.num(Tuning.STAT_BUY_AMOUNT[st])])
+			var b := B.p("Shards are the currency of growth. You carry the ones you pick up; a knock-out costs %s of them. Bank them at the Shardkeeper to keep them safe, and spend them there on stats and chip upgrades." % B.pct(Tuning.KO_SHARD_LOSS))
+			b += B.p("A stat purchase costs %s × bought^%s shards, rising with each one." % [B.num(Tuning.STAT_BUY_BASE), B.num(Tuning.STAT_BUY_EXP)])
+			b += B.table(["Stat", "Gain"], rows)
+			b += B.example(["Your next HP purchase costs %d shards." % Shardkeeper.stat_cost(int((c.p as PlayerProgress).stat_buys.get(Enums.Stat.HP, 0)))])
+			return b
+		"levels":
+			var rows := []
+			for lv in [1, 5, 10, 20, 40, 60, 99]:
+				rows.append([str(lv), str(Leveling.xp_to_next(lv)) if lv < Tuning.LEVEL_CAP else "max"])
+			var b := B.p("You gain XP from kills and level up at %d × level^%s XP. The cap is %d. Each level adds growth to every stat." % [int(Tuning.XP_BASE), B.num(Tuning.XP_EXP), Tuning.LEVEL_CAP])
+			b += B.table(["Level", "XP to next"], rows)
+			var f: CreatureFormDef = c.form
+			b += B.table(["Stat per level", "+"], Enums.Stat.values().map(func(st): return [GearItem.STAT_SHORT[st], B.num(f.growth.get_stat(st))]))
+			b += B.example(["%s Lv %d needs %d XP to the next level." % [f.display_name, c.level, Leveling.xp_to_next(c.level)]])
+			return b
+		"siege":
+			return B.p("The gate siege is a defence fight at the field's gate: rot-touched walkers follow their lanes to the Wardheart, and you build wards on plinths to stop them, with sap you earn. Walkers are %s faster on Hard, up to %s on Nightmare. Leftover sap becomes sapstones, which graft passives onto chips at the Forge." % [
+				B.pct(GateSiege.HARD_SPEED - 1.0), B.pct(GateSiege.NIGHTMARE_SPEED - 1.0)])
+		"saving":
+			return B.p("The game saves by itself in camp and at shrines, and from the bag's Save game row. A run in progress is not saved: loading starts you in camp. A knock-out costs %s of the shards you carry (banked ones are safe) and sends you back." % B.pct(Tuning.KO_SHARD_LOSS))
+		"controls":
+			return GameMenus.controls_text()
+	return ""

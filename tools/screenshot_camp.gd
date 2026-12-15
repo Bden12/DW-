@@ -17,6 +17,7 @@ extends SceneTree
 ##   bag    — the bag's first page: the character column, gear with rarity, the Stats card (GDD 16)
 ##   weapons — choosing a weapon: a Legendary greatblade focused, compared with the equipped one
 ##   hurt   — the HUD mid-fight: low HP (danger red), the damage chip, a boss bar, messages
+##   compendium[:<section>[:<row>[:<scroll>]]] — step 107: the Compendium (root, or a section with a row focused and the card scrolled)
 ##   status — step 33: the status row under the HP bar, a Chill field and a gold Rallied banner field
 ##   xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/screenshot_camp.gd -- <view> out.png
 
@@ -41,7 +42,29 @@ func _process(_delta: float) -> bool:
 	frames += 1
 	var player: PlayerController = arena.player
 	var p := player.progress
-	if frames == 3:
+	if frames == 3 and view.begins_with("compendium"):
+		var cp := view.split(":")
+		p.level = 12
+		p.mode = Enums.Mode.HARD
+		p.tech.values[Enums.WeaponType.SLASH] = 210.0
+		var rel := GearItem.of_weapon(SliceContent.weapon("Longblade", Enums.Grade.BETA), Enums.Rarity.RARE, 2, 1.04)
+		rel.socket(ChipDef.make(ChipDef.Family.POWER, 1), 0)
+		p.inventory.add_gear(rel)
+		player.equip_weapon(rel)
+		player.recompute_stats()
+		for k in ["Gristlehop", "Rustcarapace", "Mirebulb", "Spire Leviathan"]:
+			Records.mark_met(p, k)
+		p.add_kill(Goals.kill_key("Gristlehop"), 20)
+		Records.mark_hazard(p, int(FloorHazard.Kind.SHOCK))
+		Records.mark_hazard(p, int(FloorHazard.Kind.MIRE))
+		var m: MenuScreen = arena.menu
+		GameMenus.open_bag(m, player, arena)
+		Compendium.push(m, p)
+		if cp.size() > 1:
+			var c := Compendium.context(p)
+			var sec: Dictionary = CompendiumText.SECTIONS.filter(func(s): return s.id == cp[1])[0]
+			m.push(sec.title, func(): return Compendium.section_entries(cp[1], c), sec.blurb, true)
+	elif frames == 3:
 		match view:
 			"camp":
 				player.global_position = FrontierCamp.ORIGIN + Vector3(-17.0, 0.1, -3.0)
@@ -261,6 +284,15 @@ func _process(_delta: float) -> bool:
 	if frames == 40 and view == "bag":
 		var m: MenuScreen = arena.menu
 		(m._list.get_child(6) as Button).grab_focus()
+	if frames == 40 and view.begins_with("compendium"):
+		var cp := view.split(":")
+		var m: MenuScreen = arena.menu
+		if cp.size() > 2:
+			(m._list.get_child(int(cp[2])) as Button).grab_focus()
+	if frames == 50 and view.begins_with("compendium"):
+		var cp2 := view.split(":")
+		if cp2.size() > 3:
+			arena.menu._detail_scroll.scroll_vertical = int(cp2[3])
 	if frames == 60:
 		var img := root.get_viewport().get_texture().get_image()
 		img.save_png(out_path)

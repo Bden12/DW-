@@ -1,0 +1,387 @@
+class_name CompendiumText
+extends RefCounted
+## All the prose of the Compendium (step 107, playtest M8) in one place. Numbers are never typed
+## here: every figure is read from Tuning, DamageCalc, StatusEffects, Affinity, WeaponDef, ... when
+## the text is built, so a balance change shows up in the book. A new stat, status, weapon family,
+## enemy kind, hazard or mode needs an entry here; tests/unit/test_compendium.gd checks each.
+## Short per-stat lines are shared with the menus (StatHelp, ChipHelp).
+
+const B := preload("res://scripts/ui/compendium_bb.gd")
+
+## In a stat body: everything after this is reference tables, shown after the worked example.
+const REF := "\u0001"
+
+## The sections, in the order of the root page. `icon` is a UiIcon kind.
+const SECTIONS := [
+	{"id": "stats", "title": "Stats", "icon": "stats",
+		"blurb": "Every number on your character sheet: what it does, the rule behind it, and a worked example with your own numbers."},
+	{"id": "damage", "title": "How damage works", "icon": "weapon",
+		"blurb": "One weapon hit from start to finish, step by step, and what hits you back."},
+	{"id": "elements", "title": "Types, elements and resistances", "icon": "shot",
+		"blurb": "Weapon types, the five elements, affinities, and what weak, resist and immune multiply by."},
+	{"id": "status", "title": "Status effects", "icon": "st_burn",
+		"blurb": "Every burn, chill and buff: what it does, how long it lasts and how to get rid of it."},
+	{"id": "modifiers", "title": "Modifiers and modes", "icon": "mode",
+		"blurb": "Rare, Elite and Super Elite enemies, affinities, Prime gear, rarities, grades, and the four difficulty modes."},
+	{"id": "weapons", "title": "Weapons", "icon": "slash",
+		"blurb": "Every weapon family: its type, combo, finisher, and when it unlocks."},
+	{"id": "gear", "title": "Chips, relics, tech and disks", "icon": "chip",
+		"blurb": "Sockets, grades, relics, tech levels, disks, prices and dismantling."},
+	{"id": "enemies", "title": "Enemies", "icon": "enemy",
+		"blurb": "Every kind you have met, with numbers at your current mode, weak points and how to answer its tell."},
+	{"id": "hazards", "title": "Hazards", "icon": "hazard",
+		"blurb": "The floor that fights back: how each hazard warns you and what it does."},
+	{"id": "more", "title": "Everything else", "icon": "book",
+		"blurb": "Guard and parry, packs and commanders, the Shardkeeper, forging, saving and more."},
+]
+
+# --- Stats -------------------------------------------------------------------------------------
+
+## Every stat topic: the id is the short name the menus use (StatHelp), plus the derived ones.
+const STAT_IDS := ["ATK", "HP", "MP", "STR", "DEF", "SPI", "WIS", "SPD", "CRIT", "CRIT DMG", "LEECH", "DODGE", "BLOCK", "STUN", "RES", "TECH"]
+const STAT_TITLES := {
+	"ATK": "ATK: weapon attack", "HP": "HP: hit points", "MP": "MP: magic points", "STR": "STR: strength",
+	"DEF": "DEF: defense", "SPI": "SPI: spirit", "WIS": "WIS: wisdom", "SPD": "SPD: speed",
+	"CRIT": "CRIT: critical chance", "CRIT DMG": "CRIT DMG: critical multiplier", "LEECH": "LEECH: life steal",
+	"DODGE": "DODGE: passive dodge", "BLOCK": "BLOCK: auto-block", "STUN": "STUN: stagger chance",
+	"RES": "RES: resistance", "TECH": "TECH: weapon skill",
+}
+const STAT_ICONS := {"ATK": "weapon", "HP": "core", "MP": "cast", "STR": "blunt", "DEF": "core", "SPI": "relic", "WIS": "cast",
+	"SPD": "quick", "CRIT": "shot", "CRIT DMG": "shot", "LEECH": "st_bleed", "DODGE": "quick", "BLOCK": "core",
+	"STUN": "st_shock", "RES": "relic", "TECH": "upgrade"}
+
+
+## What a stat does and the rule behind it, from the real constants. No worked example here:
+## Compendium adds that from your numbers.
+static func stat_body(id: String) -> String:
+	var out := B.p(StatHelp.what(id if id != "CRIT DMG" else "CRIT"))
+	match id:
+		"ATK":
+			out += B.h("The rule")
+			out += B.formula("ATK = grade base × family × melee bonus × item roll × Prime × %s" % B.pct(Tuning.WEAPON_DAMAGE_MULT))
+			out += B.p("The melee bonus is %s (ranged weapons have none). The item roll comes from rarity. The last factor is the global weapon damage setting. Prime adds %s and then %s per upgrade level." % [
+				B.mult(Tuning.MELEE_ATK_BONUS), "+" + B.pct(Tuning.PRIME_ATK_BONUS), "+" + B.pct(Tuning.PRIME_ATK_PER_LEVEL)])
+			out += REF
+			var rows := []
+			for g in Tuning.GRADE_BASE_ATK.size():
+				rows.append([Enums.GRADE_NAMES[g], str(Tuning.GRADE_BASE_ATK[g]), str(Tuning.GRADE_TECH_REQ[g]),
+					B.mult(Tuning.ARMOR_GRADE_MULT[g])])
+			out += B.h("Grades")
+			out += B.table(["Grade", "Base ATK", "Tech to equip", "Armor stats"], rows)
+			var rr := []
+			for r in Enums.Rarity.values():
+				rr.append([Enums.RARITY_NAMES[r], "%s to %s" % [B.mult(Tuning.STAT_ROLL[r][0]), B.mult(Tuning.STAT_ROLL[r][1])],
+					str(Tuning.CHIP_SLOTS[r][0]) + "–" + str(Tuning.CHIP_SLOTS[r][1]), str(Tuning.AFFIX_COUNT[r])])
+			out += B.h("Rarity")
+			out += B.table(["Rarity", "Item roll", "Chip slots", "Affixes"], rr)
+		"HP":
+			out += B.h("The rule")
+			out += B.p("You fall at 0. A knock-out costs %s of the shards you carry (banked shards are safe) and sends you back to camp." % B.pct(Tuning.KO_SHARD_LOSS))
+			out += B.p("Raise it with levels, armor, and the Shardkeeper (+%d HP per purchase)." % int(Tuning.STAT_BUY_AMOUNT[Enums.Stat.HP]))
+		"MP":
+			out += B.h("The rule")
+			out += B.p("Spells spend MP. It refills by %s of your maximum every second once you have gone %s without being hit, or at once from an MP Disk." % [
+				B.pct(Tuning.MP_REGEN_PER_SEC), B.secs(Tuning.MP_REGEN_DELAY)])
+		"STR":
+			out += B.h("The rule")
+			out += B.formula("hit = (weapon ATK + STR) × tech × move × defense × element")
+			out += B.p("STR is added to the weapon's ATK before everything else, point for point. It is the stat that makes every weapon hit, melee or ranged, stronger. Power chips give it.")
+		"DEF":
+			out += B.h("The rule")
+			out += B.formula("damage taken × %d / (%d + DEF)" % [int(Tuning.DEF_K), int(Tuning.DEF_K)])
+			out += REF
+			var rows := []
+			for d in [0, 50, 100, 200, 400]:
+				rows.append(["DEF %d" % d, "takes " + B.pct(DamageCalc.mitigation(d)), "blocks " + B.pct(1.0 - DamageCalc.mitigation(d))])
+			out += B.table([], rows)
+			out += B.p("Defense works on blows and shots. Telegraphed specials and spells are cut by Spirit instead. Enemies' defense cuts your weapon the same way.")
+		"SPI":
+			out += B.h("The rule")
+			out += B.formula("damage taken × %d / (%d + SPI)" % [int(Tuning.DEF_K), int(Tuning.DEF_K)])
+			out += B.p("Same curve as Defense, but it applies to the red-telegraphed specials and to spells. Boss specials and enemy casters mostly use it, so a high Spirit is how you survive what Defense cannot stop. Spirit does not touch MP.")
+		"WIS":
+			out += B.h("The rule")
+			out += B.formula("spell hit = (spell power + WIS) × cast tech × Spirit × element")
+			out += B.formula("Minor Mend heals (power + WIS × 1.2) × cast tech")
+			out += B.p("Spells ignore Defense and cannot be auto-blocked; they are cut by the target's Spirit and resistance. Focus chips give WIS.")
+		"SPD":
+			out += B.h("The rule")
+			out += B.formula("run speed × (1 + SPD / 1000)")
+			out += B.formula("swing time ÷ (1 + SPD / 2000)")
+			out += B.formula("auto-block = your SPD / (your SPD + 2 × attacker SPD), %s to %s" % [B.pct(Tuning.BLOCK_MIN), B.pct(Tuning.BLOCK_MAX)])
+			out += B.p("Weapons also carry a built-in speed bonus by weight: light %s, medium %s, heavy %s. It speeds swings fully and running by %s of that. It never changes the SPD number." % [
+				"+" + B.pct(Tuning.archetype_spd("Rapier")), "+" + B.pct(Tuning.archetype_spd("Longblade")), "+" + B.pct(Tuning.archetype_spd("Greatblade")), B.pct(Tuning.ARCHETYPE_MOVE_SHARE)])
+		"CRIT":
+			out += B.h("The rule")
+			out += B.formula("crit chance = weapon's own chance + Keen chips + affixes")
+			out += B.p("The base for a weapon with none of its own is %s. A critical hit multiplies the damage once (see CRIT DMG). A blocked hit cannot crit." % B.pct(Tuning.CRIT_CHANCE_BASE))
+		"CRIT DMG":
+			out += B.h("The rule")
+			out += B.formula("crit damage = hit × weapon multiplier")
+			out += B.p("Each weapon family has its own multiplier (%s on the quickest up to %s on the heaviest; the Weapons pages list each). A Prime weapon at +6 adds %s." % [
+				B.mult(SliceContent.weapon("Talons").crit_mult), B.mult(SliceContent.weapon("Warhammer").crit_mult), "+" + B.pct(Tuning.PRIME_CRIT_DMG)])
+		"LEECH":
+			out += B.h("The rule")
+			out += B.formula("heal = damage dealt × leech share")
+			out += B.p("Leech chips give %s / %s / %s of the damage your weapon deals back to you. It heals on every landing hit, including crits." % [
+				B.pct(Tuning.CHIP_VALUES.leech[0]), B.pct(Tuning.CHIP_VALUES.leech[1]), B.pct(Tuning.CHIP_VALUES.leech[2])])
+		"DODGE":
+			out += B.h("The rule")
+			out += B.p("There is no dodge button. Some weapons give you a passive chance for a hit to miss you outright:")
+			out += B.table(["Weapon", "Chance"], [
+				["Light weapons (Twinblades, Thin Axe, Handcannon, Gauntlets, Talons)", B.pct(Tuning.LIGHT_DODGE)],
+				["Rapier", "%s at Alpha, +%s per grade" % [B.pct(Tuning.RAPIER_DODGE_BASE), B.pct(Tuning.RAPIER_DODGE_PER_GRADE)]]])
+			out += B.p("The weapon in your hand sets it; swapping weapons changes it at once.")
+		"BLOCK":
+			out += B.h("The rule")
+			out += B.formula("block chance = your SPD / (your SPD + 2 × attacker SPD)")
+			out += B.p("Clamped between %s and %s. A blocked hit does only %s of its damage, cannot crit, and still teaches you a little tech (half as much). Spells and telegraphed specials cannot be auto-blocked." % [
+				B.pct(Tuning.BLOCK_MIN), B.pct(Tuning.BLOCK_MAX), B.pct(Tuning.BLOCKED_DAMAGE_MULT)])
+			out += B.p("Holding the guard button is different: see Everything else, Guard and parry.")
+		"STUN":
+			out += B.h("The rule")
+			out += B.p("Some weapons (see Weapons) have a chance per unblocked hit to stagger the enemy for a moment. Finishers and charged blows stun more often (the chance scales with the blow's multiplier, up to ×2). Elites and Super Elites are stunned %s as often, bosses never, and nothing can be stunned again for %s after a stun wears off." % [
+				B.pct(Tuning.STUN_ELITE_MULT), B.secs(Tuning.STUN_GUARD)])
+		"RES":
+			out += B.h("The rule")
+			out += B.formula("damage × %d / (%d + RES)" % [int(Tuning.RES_K), int(Tuning.RES_K)])
+			out += REF
+			var rows := []
+			for r in [-200, -100, 0, 100, 200, 400]:
+				rows.append(["RES %+d" % r, B.res_word(r)])
+			out += B.table(["Resistance", "Damage"], rows)
+			out += B.p("Resistance is per element: Fire, Water, Thunder, Dark and Ground. It cuts the damage of that element and shortens the matching status (Fire: Burn, Water: Chill and Numb, Thunder: Shock, Dark: Poison, Ground: Bind) the same way, within %s and %s of its normal time. It never drops below %d (double damage)." % [
+				B.mult(Tuning.STATUS_RES_MIN), B.mult(Tuning.STATUS_RES_MAX), int(Tuning.RES_FLOOR)])
+		"TECH":
+			out += B.h("The rule")
+			out += B.formula("hit × (1 + TECH / %d)" % int(Tuning.TECH_DIVISOR))
+			out += B.p("Tech is a separate number for each weapon type. It grows by %s per hit you land, times: %s for your creature's specialty type, a falling curve as the number rises, your level band, and the enemy's level against yours. Blocked hits teach half. It stops at %d." % [
+				B.num(Tuning.TECH_PER_HIT), B.mult(Tuning.SPECIALTY_MULT), int(Tuning.TECH_CAP)])
+			out += B.p("Tech also unlocks weapons: each grade needs a minimum tech in its type (see ATK, Grades).")
+			out += REF
+			var lv := []
+			var prev := 1
+			for b in Tuning.TECH_LEVEL_BANDS:
+				lv.append(["Level %d–%s" % [prev, str(b[0]) if b[0] < 999 else str(Tuning.LEVEL_CAP)], B.mult(b[1])])
+				prev = int(b[0]) + 1
+			out += B.table(["Your level", "Tech gain"], lv)
+	return out
+
+
+# --- Statuses ----------------------------------------------------------------------------------
+
+## What each status does in words, where it comes from and how to end it. Durations, stacks and
+## strengths are read from Tuning.STATUSES by Compendium.
+const STATUS_TEXT := {
+	Enums.Status.BURN: {"what": "Fire eats at you: a share of the hit that lit it is dealt again every second.",
+		"from": "Ember Bolt and Flare Burst, the Burner, Ember-affinity enemies and their fields, steam.",
+		"cure": "Cure Disk, Purge Disk or Minor Mend. A high Fire resistance shortens it."},
+	Enums.Status.BLEED: {"what": "A wound that keeps costing blood: a share of the hit, every second.",
+		"from": "Honed Axe and Talons hits; some enemy bites.",
+		"cure": "Cure Disk, Purge Disk or Minor Mend. No resistance helps."},
+	Enums.Status.POISON: {"what": "Venom ticks every second. Each stack has its own timer, so stacking keeps it going.",
+		"from": "Venom-affinity enemies, spore traps, Mirebulb clouds.",
+		"cure": "Cure Disk removes all stacks; Purge Disk or Minor Mend one stack. Dark resistance shortens it."},
+	Enums.Status.CHILL: {"what": "Cold slows your run. At full stacks it turns into Numb.",
+		"from": "Frost-affinity enemies and their fields, Torpor sigils, frost wards.",
+		"cure": "Cure Disk or Purge Disk. Water resistance shortens it. Moving out of the field stops new stacks."},
+	Enums.Status.NUMB: {"what": "Numbness slows every swing, shot and wind-up.",
+		"from": "Full Chill, Torpor sigils.",
+		"cure": "Cure Disk or Purge Disk. Water resistance shortens it."},
+	Enums.Status.SHOCK: {"what": "Charge builds with each stack. At full stacks you are jolted: a short stagger, and the stacks reset.",
+		"from": "Thunder wards in the gate siege and other Thunder effects.",
+		"cure": "Cure Disk or Purge Disk. Thunder resistance shortens it. Keep out of reach before the third stack."},
+	Enums.Status.WEAKEN: {"what": "Your blows (or its blows, on an enemy) deal less.",
+		"from": "Shade-affinity enemies and their fields, a commander's blight flask.",
+		"cure": "Cure Disk or Purge Disk. No resistance helps; it also wears off by itself."},
+	Enums.Status.EXPOSED: {"what": "You take extra damage from everything while it lasts.",
+		"from": "Wards and some special effects. While it lasts, the target takes more damage from everything.",
+		"cure": "Cure Disk or Purge Disk. No resistance helps; avoid blows until it ends."},
+	Enums.Status.BIND: {"what": "You cannot move, though you can still swing and cast.",
+		"from": "A pack's pinning play (Mirebulb and friends).",
+		"cure": "It is short. Ground resistance shortens it, and disks end it."},
+	Enums.Status.RALLIED: {"what": "An enemy buff: faster swings and faster movement.",
+		"from": "A commander's rally horn and war banner.",
+		"cure": "Cannot be cured. Break the banner (hit it) to end the field, or kill the commander."},
+	Enums.Status.FORTIFIED: {"what": "An enemy buff: it takes less damage.",
+		"from": "A commander's war banner field.",
+		"cure": "Cannot be cured. Break the banner to end it."},
+	Enums.Status.HASTENED: {"what": "A buff: faster movement.",
+		"from": "The Swift Stream in the field; Hasted elite traits.",
+		"cure": "It wears off by itself. Disks never remove a buff."},
+}
+
+# --- Elements, weapon types ----------------------------------------------------------------------
+
+const ELEMENT_TEXT := {
+	Enums.Element.NEUTRAL: "No element. Nothing resists it, nothing is weak to it. Most weapons hit with this.",
+	Enums.Element.FIRE: "Burns. The Burner and Ember Bolt are Fire; Cindrel resists it strongly. Its status is Burn.",
+	Enums.Element.WATER: "Cold and wet. Frost-affinity enemies hit with it. Its statuses are Chill and Numb.",
+	Enums.Element.THUNDER: "Fast and jolting. Stormwings dive with it. Its status is Shock.",
+	Enums.Element.DARK: "Rot and shadow. Venom and Shade enemies hit with it. Its status is Poison.",
+	Enums.Element.GROUND: "Rock and weight. Rustcarapace bursts and Mender pulses are Ground. Its status is Bind.",
+}
+
+const TYPE_TEXT := {
+	Enums.WeaponType.SLASH: "Edged weapons. Long reach arcs, quick strings. The finisher sends a crescent wave.",
+	Enums.WeaponType.PIERCE: "Thrusting weapons. Hit a straight line, longest reach. The finisher runs a spike down the line.",
+	Enums.WeaponType.BLUNT: "Axes. Heavy and with a chance to stagger. The finisher quakes the ground.",
+	Enums.WeaponType.CRUSH: "Hammers and maces. The head lands ahead of you and everything around it is hit. The finisher quakes the ground.",
+	Enums.WeaponType.SHOT: "Guns. Every third shot is a special round by family. Hold the aim button to strafe and aim.",
+	Enums.WeaponType.BLAST: "Shells and flame. Round bursts on contact, hitting everything in its radius.",
+	Enums.WeaponType.FORCE: "Fists and claws. Fastest combos, short reach. The finisher is a pressure cone.",
+	Enums.WeaponType.CAST: "Spells. Use WIS and cast tech, ignore Defense, cost MP.",
+}
+
+# --- Weapon families ---------------------------------------------------------------------------
+
+## Per family: how it plays, its finisher in words, and the special every third shot (guns).
+const FAMILY_TEXT := {
+	"Longblade": {"play": "The all-rounder sword. A four-hit string that ends in a crescent wave.", "finisher": "Crescent wave"},
+	"Twinblades": {"play": "Two fast blades and a six-hit string. Low damage per hit, high crit chance, light enough to dodge.", "finisher": "Crescent wave"},
+	"Greatblade": {"play": "A slow three-hit blow that sweeps a wide arc. The biggest crit multiplier of the blades.", "finisher": "A larger crescent wave"},
+	"Spear": {"play": "Long reach, hits everything in a line.", "finisher": "A spike down the line"},
+	"Rapier": {"play": "Quick lunges, high crit chance. Passive dodge that grows with its grade.", "finisher": "A spike down the line"},
+	"Lance": {"play": "A heavy thrust that skewers: each enemy past the first on the line takes more. Staggers sometimes.", "finisher": "A spike down the line"},
+	"Double-Head Axe": {"play": "A three-hit chop that staggers.", "finisher": "A ground quake"},
+	"Honed Axe": {"play": "A sharp axe with a high crit chance that makes enemies bleed.", "finisher": "A ground quake"},
+	"Thin Axe": {"play": "A light, quick axe with extra reach. A small chance to stagger.", "finisher": "Crescent wave"},
+	"Warhammer": {"play": "The slowest, heaviest swing and the best stagger. The head lands ahead of you.", "finisher": "A ground quake and an aftershock where the head fell"},
+	"Mace": {"play": "A medium hammer: a four-hit string, a steady stagger.", "finisher": "A ground quake"},
+	"Flail": {"play": "A hammer with long reach.", "finisher": "A ground quake"},
+	"Handcannon": {"play": "A quick pistol, light enough to dodge.", "finisher": "Every 3rd shot ricochets to the nearest other enemies"},
+	"Rifle": {"play": "Slow, long range, high crit. Rounds run through everything in the line.", "finisher": "Every 3rd shot is an armour-piercing round"},
+	"Scattergun": {"play": "Five pellets at short range.", "finisher": "Every 3rd shot is a double load, spread wider"},
+	"Launcher": {"play": "A shell that bursts on contact.", "finisher": "Every 3rd shell bursts, then throws three bomblets"},
+	"Lobber": {"play": "A lobbed shell that lands on the point you aim at.", "finisher": "Every 3rd shell leaves a second, wider burst"},
+	"Burner": {"play": "A short-range flame that burns what it hits. Its hits are scaled down to balance the burn.", "finisher": "Every 3rd shot leaves burning ground"},
+	"Gauntlets": {"play": "A five-hit flurry of punches. Light and quick.", "finisher": "A pressure cone"},
+	"Talons": {"play": "The fastest string of all, seven quick hits that make enemies bleed.", "finisher": "A pressure cone"},
+	"Breakers": {"play": "Heavy knuckle plates with a strong stagger.", "finisher": "A pressure cone"},
+}
+
+# --- Enemies ------------------------------------------------------------------------------------
+
+## Per kind: what it is, its special in words, the tell to watch, and how to answer it. Weak or
+## strong elements are read from the kind's element and the affinity table, not written here.
+const ENEMY_TEXT := {
+	"Gristlehop": {"what": "A hopping skirmisher: darts in, bites twice, hops back and circles.",
+		"special": "Pounce: a relayed leap, pack mates follow one after another.",
+		"tell": "It crouches and a red mark shows where it will land.",
+		"answer": "Step out of the mark. Kill one before the relay starts."},
+	"Rustcarapace": {"what": "A shelled brute that plods straight at you and turns slowly.",
+		"special": "Roll: it curls up and rolls down a line, ricochets off a wall once and may end in a stomp ring. Its shell bursts when it dies.",
+		"tell": "It rears and a red line shows the roll. After death the shell swells with a red ring.",
+		"answer": "Sidestep the line. Get round its flank. Step away from the corpse before the ring fills."},
+	"Mirebulb": {"what": "A caster that roots itself at mid range and lobs bolts; it puffs you away when you close in.",
+		"special": "Bulbs: a line, a ring with one gap, or a trail chasing you.",
+		"tell": "The bulbs glow red where they will burst.",
+		"answer": "Walk the gap in the ring; keep moving on the trail. Close in to hit it."},
+	"Stormwing": {"what": "A flyer that circles you and dives.",
+		"special": "Dive: it rears and dives down a line. Two together dive from different sides and cross.",
+		"tell": "It rears up with a red line toward you.",
+		"answer": "Move off the line as it rears. It is fragile: one clean hit finishes most."},
+	"Hexlantern": {"what": "A support that hides behind its allies and blinks away when you reach it.",
+		"special": "Ward: a barrier on an ally, or a tether that shares damage between two.",
+		"tell": "A purple glow and a beam.",
+		"answer": "Cut the tether's line of sight, or kill one of the pair. Break the barrier fast."},
+	"Warden": {"what": "A commander's bodyguard: while it lives the commander takes no damage.",
+		"special": "None. It keeps behind its commander and blinks away.",
+		"tell": "A gold beam links it to the commander.",
+		"answer": "Kill it first; the commander staggers."},
+	"Mender": {"what": "A healer that pulses a healing ring over nearby enemies.",
+		"special": "None, but its pulse heals every few seconds. Hitting it makes it skip its next pulse.",
+		"tell": "A green ring at its feet.",
+		"answer": "Kill it first, or keep hitting it."},
+	"Warcaller": {"what": "A commander: it leads a squad, calls orders and plants banners.",
+		"special": "Banner, Torpor sigil or blight flask, by turns. When hurt it blows a rally horn once.",
+		"tell": "A gold flash, then a banner or sigil lands.",
+		"answer": "Break the banner with melee hits. Kill the Warden underling, then the commander: the whole squad staggers."},
+	"Siltmaw": {"what": "An emerger: it travels underground as a ripple, bursts up under you and sinks again.",
+		"special": "Surface: a red circle fills under you and it bursts up.",
+		"tell": "A ripple closes on you; then the circle fills.",
+		"answer": "Leave the circle. It cannot be hit while under the ground: punish it when it climbs out."},
+	"Reedlash": {"what": "A rooted reed that never moves.",
+		"special": "Lash: a cone in front of it, and thorn fans.",
+		"tell": "The reeds draw back and a red cone shows.",
+		"answer": "Stay out of its front cone. Approach from the side."},
+	"Brinecrab Sentinel": {"what": "A guard brute. Its big front claw blocks blows from the front.",
+		"special": "Slam: a heavy claw that can be parried and leaves the claw stuck.",
+		"tell": "The claw rises with a red circle.",
+		"answer": "Go round its flank; blows to the front are blocked. Parry the slam, then hit it."},
+	"Gullrake": {"what": "A swarm flyer in flocks that rake down one at a time.",
+		"special": "Rake: one peels off and strikes down a line.",
+		"tell": "One bird folds its wings with a red line.",
+		"answer": "Step off the line; the flock is weak. Hit what comes down."},
+	"Tidepot": {"what": "A hermit in an urn that waits among real urns. It drops what a chest would.",
+		"special": "Jet: a water jet down a line. It clams up when pressed.",
+		"tell": "The lid snaps open and a red line shows the jet.",
+		"answer": "Sidestep the line. When it clams up, wait: it bursts out in a splash ring."},
+	"Spout Pup": {"what": "A small Leviathan that rises from an empty well and lobs brine. It never moves.",
+		"special": "Blast: a red circle on you, then a second blast.",
+		"tell": "The pup glows and a red circle fills.",
+		"answer": "Leave the circle; kill the pup to free its well."},
+	"Sluiceguard": {"what": "The Spire's mini-boss: an armoured gate-keeper that walks you down.",
+		"special": "Shield Charge, Floodgate and Sluice Jets, by turns.",
+		"tell": "Each move shows a red line, circle or cross before it lands.",
+		"answer": "Parry it to open its armour, then hit it: it takes half damage while armoured."},
+	"Spire Leviathan": {"what": "The boss of the Drowned Spire: a storm-serpent in four wells round a pylon.",
+		"special": "Breach, lunge, storm grid, rising water.",
+		"tell": "Foam boils where it will breach; a red line shows every lunge.",
+		"answer": "Where you stand is the answer. Hit it when it is stranded."},
+}
+
+## Boss entries in tiers: what you read before and after beating them. `spoiler` is the notice
+## shown until it falls; `phases` is the detail shown after.
+const BOSS_TEXT := {
+	"Sluiceguard": {"phases": "It rotates three telegraphed specials: Shield Charge (a long line, then it barrels down it), Floodgate (a wide circle round itself) and Sluice Jets (four jets in a cross or an X). Its armour takes half damage unless you parried it in the last few seconds, and it drops the Spire Key."},
+	"Spire Leviathan": {"phases": "A loop, not a timer: it dives, breaches at a well (red circle), rises, throws a string of moves, lunges, and is then stranded: that is your opening (more damage, the break gauge fills faster, the crown can be hit). A full break gauge topples it. Tide (100–65% HP), Storm (65–30%: the crown lights, chain lightning, the storm grid every 18 s, find the safe tiles), Drowning (below 30%: water rises along the walls, shorter dives, a double lunge). A Spout Pup rises at every 20% of its health. Breaking the crown pays a second Spire Core."},
+}
+
+# --- Hazards -------------------------------------------------------------------------------------
+
+const HAZARD_TEXT := {
+	FloorHazard.Kind.SHOCK: {"title": "Shock grating", "element": "Thunder",
+		"warn": "The panel lights red for a moment before it is live; live panels crackle with arcs. Neighbouring panels are out of step, so a charge rolls down a corridor.",
+		"does": "Zaps anything standing on it every half second while live. Cut by Thunder resistance."},
+	FloorHazard.Kind.GEYSER: {"title": "Geyser vent", "element": "Water",
+		"warn": "A red circle fills over the vent before it erupts.",
+		"does": "Damages and throws you clear of the vent. Step aside, or wait it out. Cut by Water resistance."},
+	FloorHazard.Kind.MIRE: {"title": "Mire", "element": "none",
+		"warn": "Sludge on the floor is always safe to look at: it never changes.",
+		"does": "Harmless, but you wade at about half speed. It matters most when an ambush drops in while you stand in it."},
+	FloorHazard.Kind.POISON: {"title": "Spore trap", "element": "Dark",
+		"warn": "A mound of puffballs. Step on it and it hisses, with a red ring at the cloud's reach, before it bursts.",
+		"does": "The cloud poisons everyone in it, and Poison keeps ticking after you leave. Then it re-arms. Cut by Dark resistance."},
+}
+
+# --- Disks ---------------------------------------------------------------------------------------
+
+const DISK_TEXT := {
+	&"hp_disk_a": "Restores HP at once. The quick way back to health, bought at the Chip Shop.",
+	&"mp_disk_a": "Restores MP at once for spells.",
+	&"purge_disk_a": "Takes one stack off each debuff, the one closest to running out. Buffs stay.",
+	&"cure_disk": "Removes every debuff at once. Buffs stay.",
+	&"gate_disk": "Opens a way back to camp (not while sealed in an ambush). Used up.",
+}
+
+# --- Everything else ----------------------------------------------------------------------------
+
+## "More" topics: id -> {title, icon}. The body is built by Compendium.more_body(id).
+const MORE_IDS := ["guard", "packs", "elites", "forge", "shardkeeper", "levels", "siege", "saving", "controls"]
+const MORE_TITLES := {
+	"guard": ["Guard and parry", "core"], "packs": ["Packs, commanders and plays", "enemy"],
+	"elites": ["Elite traits", "enemy"], "forge": ["The Forge: Prime upgrades", "upgrade"],
+	"shardkeeper": ["Shards and the Shardkeeper", "shard"], "levels": ["Levels and experience", "stats"],
+	"siege": ["The gate siege", "mode"], "saving": ["Saving and knock-outs", "save"],
+	"controls": ["Controls", "controls"],
+}
+
+const ELITE_TRAIT_TEXT := {
+	EliteTraits.Trait.SHIELDED: "A shield that halves damage while it holds.",
+	EliteTraits.Trait.VOLATILE: "Bursts shortly after it dies, with a warning ring first.",
+	EliteTraits.Trait.HASTED: "Moves faster and winds up its blows faster.",
+	EliteTraits.Trait.VAMPIRIC: "Heals itself by a share of the damage it deals.",
+	EliteTraits.Trait.FRENZIED: "Late in its life it hits harder and moves faster.",
+	EliteTraits.Trait.WARDED: "Resists every element strongly: elements barely help against it.",
+}
