@@ -53,7 +53,7 @@ func _draw() -> void:
 	if not _t.ring:
 		# A far crosshair stays on screen (the line still points the way).
 		at = (at as Vector2).clamp(Vector2(EDGE, EDGE), size - Vector2(EDGE, EDGE))
-	var col := LOCKED if locked else AETHER
+	var col := LOCKED if locked else (UiStyle.safe() if SignalPalette.active() else AETHER)
 	var muzzle: Variant = _screen(_t.from)
 	if muzzle != null:
 		_dotted(muzzle, at, Color(col, 0.4))

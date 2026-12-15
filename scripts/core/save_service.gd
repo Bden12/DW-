@@ -146,6 +146,7 @@ static func from_dict(d: Dictionary) -> PlayerProgress:
 		var r: Dictionary = d.dungeon_records[id]
 		var t := float(r.best_time)
 		p.dungeon_records[StringName(id)] = {"best_time": t if t >= 0.0 else INF, "best_mode": int(r.best_mode)}
+	p.refresh_bag()
 	for gid in d.get("goals_claimed", []):
 		p.goals_claimed[StringName(gid)] = true
 	for k in d.get("met_kinds", []):

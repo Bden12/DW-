@@ -428,6 +428,7 @@ func _surface(look: int, half: Vector2, plane: Vector2, y: float) -> MeshInstanc
 	var mat := ShaderMaterial.new()
 	mat.shader = SURFACE
 	mat.set_shader_parameter("kind", look)
+	mat.set_shader_parameter("danger", SignalPalette.map_signal(Color(1.0, 0.08, 0.05)))
 	mat.set_shader_parameter("size", half)
 	m.material_override = mat
 	m.position.y = y
