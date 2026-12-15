@@ -1022,25 +1022,40 @@ func _blast(at: Vector3, radius: float, mult: float) -> void:
 		_shake(0.18)
 
 
-## How far off the soft-aim target is along `aim` (full range if there's none).
+## How far a lobbed round should fly along `aim` (full range if nothing is there). A big body
+## (the Leviathan) is aimed at by its near side, not its centre, and an enemy is in the cone if
+## any of its body is, so the blast lands on the part of it that is in reach (playtest B6).
+## Hidden targets (submerged or buried: hit_radius < 0) are never aimed at.
 func _aim_distance(aim: Vector3) -> float:
 	var best := weapon.reach
 	for e in get_tree().get_nodes_in_group("enemies"):
-		var to: Vector3 = e.global_position - global_position
+		var c := e as Combatant
+		if c == null or c.is_dead() or c.hit_radius() < 0.0:
+			continue
+		var to: Vector3 = c.global_position - global_position
 		to.y = 0.0
-		if to.length() <= weapon.reach and aim.angle_to(to.normalized()) < deg_to_rad(10.0):
-			best = minf(best, to.length())
+		var d := to.length()
+		var r := c.hit_radius()
+		if d - r > weapon.reach:
+			continue
+		var tol := maxf(deg_to_rad(10.0), asin(clampf(r / maxf(d, 0.1), 0.0, 0.9)))
+		if d < 0.1 or aim.angle_to(to / d) < tol:
+			best = minf(best, maxf(d - r * 0.5, 0.0))
 	return best
 
 
-## Soft aim: snap to the nearest enemy within 25° of facing and in range.
+## Soft aim: snap to the nearest enemy within 25° of facing and in range (any part of its body in
+## reach counts; a hidden one, submerged or buried, is skipped).
 func _aim_direction() -> Vector3:
 	var best: Node3D = null
 	var best_angle := deg_to_rad(25.0)
 	for e in get_tree().get_nodes_in_group("enemies"):
+		var c := e as Combatant
+		if c == null or c.hit_radius() < 0.0:
+			continue
 		var to: Vector3 = e.global_position - global_position
 		to.y = 0.0
-		if to.length() > weapon.reach:
+		if to.length() - c.hit_radius() > weapon.reach:
 			continue
 		var a := forward().angle_to(to.normalized())
 		if a < best_angle:
