@@ -50,7 +50,8 @@ static func gear_entry(player: PlayerController, g: GearItem, extra: Dictionary 
 		"color": UiStyle.rarity_color(g.rarity), "pips": g.rarity + 1,
 		"subtitle": "%s  ·  %s" % [UiStyle.RARITY_NAMES[g.rarity],
 			(Enums.WEAPON_TYPE_NAMES[g.weapon.type] + " weapon") if g.is_weapon() else g.armor.slot_name()],
-		"equipped": eq.is_equipped(g), "locked": g.locked}
+		"equipped": eq.is_equipped(g), "locked": g.locked,
+		"on_lock": func(): g.locked = not g.locked}
 	if not eq.is_equipped(g):
 		e["compare"] = gear_delta(g, worn)
 	e.merge(extra, true)
@@ -426,6 +427,7 @@ static func _buy_page(menu: MenuScreen, player: PlayerController, shop: Shop, gr
 				var sample: GearItem = e.make.call()
 				row = gear_entry(player, sample, row)
 				row.equipped = false
+				row.erase("on_lock")   # a shop sample isn't yours to lock
 				row.compare = gear_delta(sample, worn_for(player, sample))
 			"disk":
 				row.merge({"icon": "disk", "color": UiStyle.AQUA,

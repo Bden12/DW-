@@ -6,7 +6,7 @@ extends CanvasLayer
 ##   {"text": String, "desc": String, "action": Callable (optional), "disabled": bool,
 ##    "icon": UiIcon kind, "color": Color (rarity / meaning), "pips": rarity pips,
 ##    "tag": short right-hand text (a price, a count, READY), "equipped": bool (an EQUIPPED
-##    badge; "badge": other badge text, e.g. CURRENT; "locked": a padlock beside the name),
+##    badge; "badge": other badge text, e.g. CURRENT; "locked": a padlock beside the name, "on_lock": Callable run by the X key / pad X, shown as a hint),
 ##    "title"/"subtitle": the detail card's header (default: the text),
 ##    "rich": desc is BBCode, "compare": {stat: change} shown green/coral beside your stats,
 ##    "danger": bool (red: it destroys or erases something)}
@@ -579,10 +579,17 @@ func _show_compare(cmp: Dictionary) -> void:
 # --- Input and the rest ----------------------------------------------------------------------
 
 func _refresh_hints() -> void:
+	var lockable := _entries.any(func(e): return e.has("on_lock"))
 	if _pad:
-		UiStyle.hints(_hints, [["D-PAD", "Move"], ["A", "Select"], ["B", "Back"], ["START", "Close"]], true)
+		var l: Array = [["D-PAD", "Move"], ["A", "Select"], ["B", "Back"], ["START", "Close"]]
+		if lockable:
+			l.insert(2, ["X", "Lock"])
+		UiStyle.hints(_hints, l, true)
 	else:
-		UiStyle.hints(_hints, [["↑ ↓", "Move"], ["ENTER", "Select"], ["ESC", "Back"], ["I", "Close"]], false)
+		var l: Array = [["↑ ↓", "Move"], ["ENTER", "Select"], ["ESC", "Back"], ["I", "Close"]]
+		if lockable:
+			l.insert(2, ["X", "Lock"])
+		UiStyle.hints(_hints, l, false)
 
 
 ## Keeps the focused row fully inside the scroll view, with a row of margin so the next
@@ -646,6 +653,15 @@ func _input(event: InputEvent) -> void:
 		_pad = false
 	if was != _pad:
 		_refresh_hints()
+	if (event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_X) \
+			or (event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_X):
+		var fi := _focused_index()
+		if fi >= 0 and fi < _entries.size() and _entries[fi].has("on_lock"):
+			Sfx.ui("ui_confirm", -8.0)
+			_entries[fi].on_lock.call()
+			refresh()
+			get_viewport().set_input_as_handled()
+			return
 	if event.is_action_pressed("ui_cancel"):
 		Sfx.ui("ui_back", -6.0)
 		back()
