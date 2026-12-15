@@ -782,7 +782,7 @@ func _echo(mult: float) -> void:
 func weapon_strike(enemy: Combatant, mult: float, can_block: bool = true) -> Dictionary:
 	var elem: Array = weapon_item.hit_element()
 	var expected := DamageCalc.physical(weapon_item.shown_atk(), stats.strength,
-		progress.tech.get_tech(weapon.type), mult * (1.0 + elem[1]), enemy.stats.defense,
+		progress.tech.get_tech(weapon.type), mult * weapon.damage_scale * (1.0 + elem[1]), enemy.stats.defense,
 		enemy.stats.get_res(elem[0]))
 	var result := DamageCalc.roll(rng, expected, can_block, enemy.stats.speed, stats.speed,
 		weapon.crit_chance + progress.equipment.crit_bonus(),
