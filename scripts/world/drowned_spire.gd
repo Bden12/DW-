@@ -281,9 +281,7 @@ func _build() -> void:
 	_plain("r")
 
 	# West of the hub: the Sluiceguard, and a treasure dead end behind it.
-	var mini := _ambush("S", &"sluice", [
-		[{"kind": "Sluiceguard", "count": 1, "at": Vector3(0, 0, -5), "variant": Enums.Variant.NORMAL}],
-	])
+	var mini := _ambush("S", &"sluice", [sluice_wave(mode)])
 	mini.level_bonus = 2
 	var treasure := _plain("d")
 	_chest(treasure + Vector3(-4.5, 0, -3.5), "chest")
@@ -666,6 +664,18 @@ func _hard_mix(waves: Array) -> Array:
 
 
 var _extra_index := 0
+
+## Sluiceguard spawn points in room S (offsets from its centre; the room is 5 cells = 25 m wide).
+const SLUICE_SPOTS := [Vector3(0, 0, -5), Vector3(-6, 0, -5), Vector3(6, 0, -5)]
+
+
+## E2: the Sluiceguard room's wave: 1 + int(mode) Sluiceguards together (Normal 1, Hard 2, Very Hard 3).
+## They take attack slots, so they take turns rather than all swinging at once.
+static func sluice_wave(p_mode: int) -> Array:
+	var wave: Array = []
+	for i in clampi(1 + p_mode, 1, SLUICE_SPOTS.size()):
+		wave.append({"kind": "Sluiceguard", "count": 1, "at": SLUICE_SPOTS[i], "variant": Enums.Variant.NORMAL})
+	return wave
 
 
 ## A sealing ambush room on the map's room letter `ch` (its walls come from the map).
