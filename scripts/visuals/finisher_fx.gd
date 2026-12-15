@@ -300,7 +300,7 @@ static func _debris(parent: Node, at: Vector3, radius: float, rng: RandomNumberG
 
 ## The look of a thrown wave: a bright crescent with a soft halo, tilted flat, riding the shot, and
 ## a thin stream of sparks left behind it. `shot` is the Projectile; its orb is hidden.
-static func crescent_wave(shot: Node3D, dir: Vector3, color: Color = GOLD) -> void:
+static func crescent_wave(shot: Node3D, dir: Vector3, color: Color = GOLD, s: float = 1.0) -> void:
 	if not enabled or shot == null:
 		return
 	_hide_orb(shot)
@@ -310,11 +310,11 @@ static func crescent_wave(shot: Node3D, dir: Vector3, color: Color = GOLD) -> vo
 	for m in [halo, core]:
 		m.global_position = shot.global_position
 		m.rotation = Vector3(0, yaw, 0)
-		m.scale = Vector3(1.0, 1.0, 1.0) * 0.9
+		m.scale = Vector3(1.0, 1.0, 1.0) * 0.9 * s
 	# The wave stretches as it flies and thins out toward the end.
 	var t := core.create_tween().set_parallel(true)
-	t.tween_property(core, "scale", Vector3(1.5, 1.0, 1.5), 0.45)
-	t.tween_property(halo, "scale", Vector3(1.7, 1.0, 1.7), 0.45)
+	t.tween_property(core, "scale", Vector3(1.5, 1.0, 1.5) * s, 0.45)
+	t.tween_property(halo, "scale", Vector3(1.7, 1.0, 1.7) * s, 0.45)
 	# It thins out toward the end of its range instead of vanishing.
 	for m in [core, halo]:
 		var mat: StandardMaterial3D = m.material_override
@@ -348,7 +348,7 @@ static func _hide_orb(shot: Node3D) -> void:
 # --- Pierce: the aether needle ----------------------------------------------------------------------
 
 ## A long, thin needle pointing along its flight with a bright tip and a fine spark trail.
-static func needle(shot: Node3D, dir: Vector3, color: Color = PALE) -> void:
+static func needle(shot: Node3D, dir: Vector3, color: Color = PALE, s: float = 1.0) -> void:
 	if not enabled or shot == null:
 		return
 	_hide_orb(shot)
@@ -367,8 +367,8 @@ static func needle(shot: Node3D, dir: Vector3, color: Color = PALE) -> void:
 	# A cylinder's axis is +Y with the point at +Y: turn it to lie along the flight, point forward.
 	var orient := Basis.looking_at(dir.normalized(), Vector3.UP) * Basis(Vector3.RIGHT, -PI * 0.5)
 	for m in [core, halo]:
-		m.global_basis = orient
-		m.global_position = shot.global_position - dir.normalized() * 0.7
+		m.global_basis = orient.scaled(Vector3.ONE * s)
+		m.global_position = shot.global_position - dir.normalized() * 0.7 * s
 	_trail_sparks(shot, color, 8)
 
 

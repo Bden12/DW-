@@ -189,6 +189,7 @@ func describe() -> String:
 		if weapon.dodge_chance() > 0.0:
 			feel += " · Dodge %d%%" % roundi(weapon.dodge_chance() * 100)
 		lines.append(feel)
+		lines.append("Archetype: %s, +%d%% SPD" % [Tuning.archetype_label(weapon.family), roundi(Tuning.archetype_spd(weapon.family) * 100)])
 	else:
 		lines.append("%s · needs Lv %d" % [armor.slot_name(), armor.level_required()])
 	var s := stat_bonus()
