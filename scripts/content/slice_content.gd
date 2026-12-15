@@ -424,13 +424,13 @@ static func relics() -> Array[RelicDef]:
 	out.append(_relic(&"echo_edge", "Echo Edge", Enums.WeaponType.SLASH, RelicDef.Effect.ECHO_FINISHER,
 		"Combo finishers repeat once at 50% damage", 0.5))
 	out.append(_relic(&"wind_seam", "Wind Seam", Enums.WeaponType.SLASH, RelicDef.Effect.WIND_WAVE,
-		"Charge attack sends a slash wave forward", 0.6, 9.0))
+		"Charge attack sends a slash wave 11.7 m forward, 2.5 m wide, hitting every enemy for 120% damage and shoving them back", 1.2, 11.7))
 	out.append(_relic(&"quake_brand", "Quake Brand", Enums.WeaponType.BLUNT, RelicDef.Effect.QUAKE_RING,
 		"Charge attack releases a shockwave ring", 0.7, 4.5))
 	out.append(_relic(&"split_chamber", "Split Chamber", Enums.WeaponType.SHOT, RelicDef.Effect.SPLIT_SHOT,
 		"Every 3rd shot splits into 3", 1.0))
 	out.append(_relic(&"gale_tip", "Gale Tip", Enums.WeaponType.PIERCE, RelicDef.Effect.WIND_WAVE,
-		"Charge thrust sends a piercing gust down the line", 0.6, 11.0))
+		"Charge thrust sends a gust 14.3 m down the line, 2.5 m wide, hitting every enemy for 120% damage and shoving them back", 1.2, 14.3))
 	out.append(_relic(&"fault_stone", "Fault Stone", Enums.WeaponType.CRUSH, RelicDef.Effect.QUAKE_RING,
 		"Charge blow splits the ground in a ring", 0.7, 5.0))
 	out.append(_relic(&"cluster_cap", "Cluster Cap", Enums.WeaponType.BLAST, RelicDef.Effect.SPLIT_SHOT,
