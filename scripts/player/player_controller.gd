@@ -879,10 +879,13 @@ func _finisher_effect(mult: float) -> void:
 		Enums.WeaponType.SLASH:
 			var dir := forward()
 			Sfx.play("finish_wave", global_position + Vector3(0, 0.9, 0), -6.0, 1.0, true)
-			var wave := Projectile.fire(get_parent(), global_position + Vector3(0, 0.9, 0) + dir * 0.6, dir, 18.0, 7.0,
+			var sz: Array = Tuning.FINISH_WAVE_SIZE.get(weapon.family, Tuning.FINISH_WAVE_SIZE_DEFAULT)
+			var half: float = sz[1] * fs
+			var wave := Projectile.fire(get_parent(), global_position + Vector3(0, 0.9, 0) + dir * 0.6, dir, 22.0, sz[0] * fs,
 				func(t: Combatant): weapon_strike(t, mult * Tuning.FINISH_WAVE_POWER, false),
 				Color(1.0, 0.85, 0.5), true, 0.45)
-			FinisherFx.crescent_wave(wave, dir)
+			wave.hit_radius = half   # the hit area is the drawn crescent (about 1.9 m wide at scale 1)
+			FinisherFx.crescent_wave(wave, dir, FinisherFx.GOLD, (2.0 * (half + 0.4)) / 1.9)
 		Enums.WeaponType.PIERCE:
 			var dir := forward()
 			Sfx.play("finish_spike", global_position + Vector3(0, 0.9, 0), -6.0, 1.0, true)

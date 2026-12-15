@@ -233,6 +233,9 @@ const FINISH_QUAKE_POWER := 0.7               # Blunt/Crush: ground quake around
 const FINISH_QUAKE_RADIUS := 3.8
 const FINISH_QUAKE_DELAY := 0.12
 const FINISH_WAVE_POWER := 0.8                # Slash: a crescent wave flies on
+## Slash finisher wave by family at scale 1.0 (the W5 finisher scale multiplies it): [range m, hit half-width m].
+const FINISH_WAVE_SIZE := {"Longblade": [9.0, 0.7], "Greatblade": [12.0, 1.1]}
+const FINISH_WAVE_SIZE_DEFAULT := [8.0, 0.6]
 const FINISH_SPIKE_POWER := 0.8               # Pierce: a spike runs down the line
 const FINISH_SPIKE_RANGE := 9.0
 # Lance (step 91, playtest W2): heavy but no longer sluggish, and its line skewers - every enemy

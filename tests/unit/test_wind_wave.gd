@@ -30,3 +30,10 @@ func test_prime_wave_greatblade_bigger() -> void:
 	var g: Array = Tuning.PRIME_WAVE_SIZE["Greatblade"]
 	check(l[0] > 9.0 and l[1] > 0.45 + 0.35, "longblade wave bigger than before")
 	check(g[0] > l[0] and g[1] > l[1] and g[2] > l[2], "greatblade wave bigger than longblade")
+
+
+func test_finisher_wave_greatblade_bigger() -> void:
+	var l: Array = Tuning.FINISH_WAVE_SIZE["Longblade"]
+	var g: Array = Tuning.FINISH_WAVE_SIZE["Greatblade"]
+	check(l[0] > 7.0 and l[1] > 0.5, "longblade finisher wave larger than the old 7 m")
+	check(g[0] > l[0] and g[1] > l[1], "greatblade finisher wave bigger than longblade")
