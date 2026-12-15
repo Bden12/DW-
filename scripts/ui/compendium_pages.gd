@@ -282,7 +282,7 @@ static func gear_entries(c: Dictionary) -> Array:
 	for id in SliceContent.DISK_IDS:
 		var d := SliceContent.disk(id)
 		dr.append([d.display_name, d.description, "%d gold" % d.price, str(p.inventory.disk_count(id))])
-	var db := B.p("Disks are one-use items on quick slots (keys 1–4, D-pad down plus a button on a pad). Choose them in the bag under Quick slots. After using one there is a %s pause before the next." % B.secs(Tuning.DISK_COOLDOWN))
+	var db := B.p("Disks are one-use items on quick slots (keys 1–4, D-pad down plus a button on a pad). Choose them in the bag under Quick slots. After using one there is a %s pause before the next (the Gate Disk waits %s)." % [B.secs(Tuning.DISK_COOLDOWN_DEFAULT), B.secs(Tuning.disk_cooldown(&"gate_disk"))])
 	db += B.table(["Disk", "Effect", "Price", "You have"], dr)
 	for id in SliceContent.DISK_IDS:
 		db += B.p("%s: %s" % [SliceContent.disk(id).display_name, T.DISK_TEXT.get(id, "")])
