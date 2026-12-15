@@ -165,6 +165,25 @@ func unsocket(slot: int) -> ChipDef:
 	return old
 
 
+## How many chips are socketed.
+func chip_count() -> int:
+	var n := 0
+	for c in chips:
+		if c:
+			n += 1
+	return n
+
+
+## Takes every chip out (free) and returns them, so the caller can put them in the bag.
+func unsocket_all() -> Array:
+	var out: Array = []
+	for i in chip_slots:
+		var c := unsocket(i)
+		if c:
+			out.append(c)
+	return out
+
+
 # --- Text ---------------------------------------------------------------------------
 
 func base_name() -> String:
@@ -215,10 +234,9 @@ func describe() -> String:
 		for i in texts.size():
 			var at: int = Tuning.PRIME_EFFECT_LEVELS[i]
 			lines.append("%s +%d: %s" % ["Prime" if prime_level >= at else "(locked)", at, texts[i]])
-	var sockets: Array[String] = []
+	lines.append("Chip slots %d" % chip_slots)
 	for c in chips:
-		sockets.append("[%s]" % (c.display_name() if c else "empty"))
-	lines.append("Chip slots %d %s" % [chip_slots, " ".join(sockets)])
+		lines.append("  [%s]" % (ChipHelp.effect_line(c) if c else "empty"))
 	lines.append("Roll %d%% · sells for %d gold" % [roundi(stat_roll * 100), sell_price()])
 	return "\n".join(lines)
 

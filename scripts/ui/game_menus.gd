@@ -322,17 +322,33 @@ static func _chip_slot_page(menu: MenuScreen, player: PlayerController, g: GearI
 	for i in g.chip_slots:
 		var c: ChipDef = g.chips[i]
 		out.append({"text": c.display_name() if c else "(empty)", "tag": "SLOT %d" % (i + 1), "icon": "chip",
-			"color": UiStyle.AQUA if c else UiStyle.FAINT, "desc": c.describe() if c else "Empty slot.",
+			"color": UiStyle.AQUA if c else UiStyle.FAINT, "desc": ChipHelp.tooltip(c) if c else "Empty slot.",
 			"action": func(): menu.push("Slot %d of %s" % [i + 1, g.display_name()],
 				func(): return _chip_pick_page(menu, player, g, i))})
+	var n := g.chip_count()
+	out.append({"text": "Remove all chips", "icon": "back", "tag": "%d" % n, "disabled": n == 0,
+		"desc": ChipHelp.remove_all_warning(g),
+		"action": func(): menu.ask("Remove all chips from %s?" % g.full_name(), ChipHelp.remove_all_warning(g),
+			"Yes, remove them", "No, keep them", func():
+				remove_all_chips(player, g)
+				menu.flash("Chips back in your bag."))})
 	return out
+
+
+## Takes every chip out of a piece and into the bag. Returns how many moved.
+static func remove_all_chips(player: PlayerController, g: GearItem) -> int:
+	var chips := g.unsocket_all()
+	for c in chips:
+		player.progress.inventory.add_chip(c)
+	player.recompute_stats()
+	return chips.size()
 
 
 static func _chip_pick_page(menu: MenuScreen, player: PlayerController, g: GearItem, slot: int) -> Array:
 	var inv := player.progress.inventory
 	var out: Array = []
 	if g.chips[slot]:
-		out.append({"text": "Take out %s" % g.chips[slot].display_name(), "icon": "back", "desc": "Back into the bag, free.",
+		out.append({"text": "Take out %s" % g.chips[slot].display_name(), "icon": "back", "desc": "%s\nBack into the bag, free." % ChipHelp.effect_line(g.chips[slot]),
 			"action": func():
 				inv.add_chip(g.unsocket(slot))
 				player.recompute_stats()
@@ -341,7 +357,7 @@ static func _chip_pick_page(menu: MenuScreen, player: PlayerController, g: GearI
 		var c: ChipDef = inv.chip_defs[id]
 		var ok := g.can_socket(c, slot)
 		out.append({"text": c.display_name(), "tag": "x%d" % inv.chip_count(id) if ok else "weapons only", "icon": "chip",
-			"color": UiStyle.AQUA, "pips": c.grade + 1, "desc": c.describe(), "disabled": not ok,
+			"color": UiStyle.AQUA, "pips": c.grade + 1, "desc": ChipHelp.tooltip(c), "disabled": not ok,
 			"action": func():
 				if not g.can_socket(c, slot):
 					menu.flash("That chip can't go here.")
@@ -444,7 +460,7 @@ static func _buy_page(menu: MenuScreen, player: PlayerController, shop: Shop, gr
 					"subtitle": "Disk  ·  you have %d" % player.progress.inventory.disk_count(e.make.call().id)})
 			"chip":
 				var c: ChipDef = e.make.call()
-				row.merge({"icon": "chip", "color": UiStyle.AQUA, "pips": c.grade + 1, "subtitle": "Chip"})
+				row.merge({"icon": "chip", "color": UiStyle.AQUA, "pips": c.grade + 1, "subtitle": "Chip", "desc": ChipHelp.tooltip(c)})
 		out.append(row)
 	return out
 
@@ -579,12 +595,12 @@ static func _chip_upgrade_page(menu: MenuScreen, player: PlayerController) -> Ar
 		var cost := Shardkeeper.chip_upgrade_cost(c)
 		if cost.is_empty():
 			out.append({"text": c.display_name(), "tag": "x%d · top grade" % inv.chip_count(id), "icon": "chip", "pips": c.grade + 1,
-				"color": UiStyle.AQUA, "desc": c.describe(), "disabled": true})
+				"color": UiStyle.AQUA, "desc": ChipHelp.tooltip(c), "disabled": true})
 			continue
 		var ok: bool = inv.chip_count(id) >= cost[1] and Shardkeeper.total(p) >= cost[0]
 		out.append({"text": "%s  →  %s" % [c.display_name(), Enums.GRADE_NAMES[c.grade + 1]], "icon": "chip", "pips": c.grade + 1,
 			"color": UiStyle.AQUA, "tag": "%d/%d · %d shards" % [inv.chip_count(id), cost[1], cost[0]],
-			"desc": "%s now: %s\nNext grade: %s" % [c.display_name(), c.describe(), ChipDef.make(c.family, c.grade + 1, c.element).describe()],
+			"desc": ChipHelp.tooltip(c),
 			"disabled": not ok,
 			"action": func():
 				var up := Shardkeeper.upgrade_chip(p, id)
@@ -738,7 +754,7 @@ static func _forge_graft_chips(menu: MenuScreen, player: PlayerController) -> Ar
 		var c: ChipDef = inv.chip_defs[cid]
 		if c.graft != &"":
 			continue
-		out.append({"text": c.display_name(), "tag": "×%d" % inv.chip_count(cid), "icon": "chip", "desc": c.describe(),
+		out.append({"text": c.display_name(), "tag": "×%d" % inv.chip_count(cid), "icon": "chip", "desc": ChipHelp.tooltip(c),
 			"action": func(): menu.push("Graft onto %s" % c.display_name(), func(): return _forge_graft_pick(menu, player, cid))})
 	if out.is_empty():
 		out.append({"text": "(no plain chips in the bag)", "icon": "lock",
