@@ -123,17 +123,40 @@ static func fade_line(width: float, c: Color, flip: bool = false, height: float 
 	return r
 
 
+## The signal colours, by the player's Colorblind setting (SignalPalette). The constants above are
+## the Off values; read these wherever the colour means something.
+static func danger() -> Color:
+	return SignalPalette.get_color("danger")
+
+
+static func safe() -> Color:
+	return SignalPalette.get_color("safe")
+
+
+static func gain() -> Color:
+	return SignalPalette.get_color("gain")
+
+
+static func loss() -> Color:
+	return SignalPalette.get_color("loss")
+
+
+## The compass's N: a bold gold, never the danger colour, in every mode.
+static func north() -> Color:
+	return SignalPalette.get_color("north")
+
+
 static func rarity_color(r: int) -> Color:
-	return LootFactory.RARITY_COLORS[clampi(r, 0, LootFactory.RARITY_COLORS.size() - 1)]
+	return SignalPalette.rarity(r)
 
 
 ## HP colour by how full the bar is: green, amber under half, danger red under a quarter.
 static func hp_color(frac: float) -> Color:
 	if frac <= 0.25:
-		return DANGER
+		return danger()
 	if frac <= 0.5:
-		return HP_LOW
-	return HP_OK
+		return SignalPalette.get_color("hp_low")
+	return SignalPalette.get_color("hp_ok")
 
 
 ## BBCode for a signed change: green gains, coral losses (with the sign, so it never relies on
@@ -143,7 +166,7 @@ static func delta_bb(v: float, lower_better: bool = false, suffix: String = "") 
 	if r == 0:
 		return "[color=#%s]±0%s[/color]" % [FAINT.to_html(false), suffix]
 	var good := (r > 0) != lower_better
-	return "[color=#%s]%+d%s[/color]" % [(GAIN if good else LOSS).to_html(false), r, suffix]
+	return "[color=#%s]%+d%s[/color]" % [(gain() if good else loss()).to_html(false), r, suffix]
 
 
 static func hex(c: Color) -> String:

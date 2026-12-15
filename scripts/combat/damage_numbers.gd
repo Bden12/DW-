@@ -24,6 +24,16 @@ static var _shield: ImageTexture
 static var _burst: ImageTexture
 
 
+## A number's colour: damage over time and damage to you follow the colourblind palette.
+static func color_of(kind: Kind) -> Color:
+	match kind:
+		Kind.DOT:
+			return SignalPalette.get_color("dot")
+		Kind.HURT:
+			return SignalPalette.get_color("hurt")
+	return COLOR[kind]
+
+
 static func kind_of(result: Dictionary, to_player: bool) -> Kind:
 	if result.get("dot", false):
 		return Kind.DOT
@@ -90,7 +100,7 @@ static func show(who: Combatant, result: Dictionary, source: Node) -> void:
 static func _spawn(who: Combatant, kind: Kind, source: Node) -> Label3D:
 	var l := Label3D.new()
 	l.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF   # tweened every frame
-	l.modulate = COLOR[kind]
+	l.modulate = color_of(kind)
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	l.font_size = SIZE[kind]
 	l.outline_size = OUTLINE[kind]
@@ -114,9 +124,9 @@ static func _spawn(who: Combatant, kind: Kind, source: Node) -> Label3D:
 	l.global_position = at
 	var cam := who.get_viewport().get_camera_3d() if who.get_viewport() else null
 	if kind == Kind.CRIT:
-		_decorate(l, cam, _burst_texture(), COLOR[kind], 1.6, 0.0)
+		_decorate(l, cam, _burst_texture(), color_of(kind), 1.6, 0.0)
 	elif kind == Kind.BLOCK:
-		_decorate(l, cam, _shield_texture(), COLOR[kind], 0.5, -1.0)
+		_decorate(l, cam, _shield_texture(), color_of(kind), 0.5, -1.0)
 	return l
 
 
