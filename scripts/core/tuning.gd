@@ -39,8 +39,8 @@ const SLUICEGUARD_OPEN := 4.0
 
 ## Gate Siege lanes (step 75 D3): the seconds between members of one lane's group coming out of a
 ## maw, and the +/- jitter on each gap, so a wave arrives as a column and not a bunch.
-const SIEGE_STAGGER_MIN := 0.6
-const SIEGE_STAGGER_MAX := 1.2
+const SIEGE_STAGGER_MIN := 0.42
+const SIEGE_STAGGER_MAX := 0.84
 const SIEGE_STAGGER_JITTER := 0.15
 
 ## Player feel: how fast you move while swinging / casting, and while winding up a charged blow
