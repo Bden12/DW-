@@ -5,6 +5,10 @@ extends Interactable
 ## mid-loot just because it opened under your feet.
 
 var _armed := false
+## Look and wording; set before it enters the tree. The Gate Disk's camp portal is aether blue.
+var title := "Return to camp"
+var prompt_text := "return to camp"
+var tint := Color(0.5, 1.0, 0.9)
 
 
 func _ready() -> void:
@@ -16,25 +20,25 @@ func _ready() -> void:
 	ring.rotation.x = PI / 2.0
 	ring.position.y = 1.5
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.5, 1.0, 0.9)
+	mat.albedo_color = tint
 	mat.emission_enabled = true
-	mat.emission = Color(0.4, 1.0, 0.9)
+	mat.emission = tint
 	mat.emission_energy_multiplier = 1.5
 	ring.material_override = mat
 	add_child(ring)
 	ring.create_tween().set_loops().tween_property(ring, "rotation:y", TAU, 3.0).from(0.0)
 	var light := OmniLight3D.new()
-	light.light_color = Color(0.4, 1.0, 0.9)
+	light.light_color = tint
 	light.light_energy = 2.5
 	light.omni_range = 7.0
 	light.position.y = 1.5
 	add_child(light)
-	Interactable.label(self, "Return to camp", Color(0.6, 1.0, 0.9), 3.3, 40)
+	Interactable.label(self, title, tint.lightened(0.2), 3.3, 40)
 	talk_range = 1.6
 
 
 func prompt() -> String:
-	return "return to camp"
+	return prompt_text
 
 
 func _physics_process(_delta: float) -> void:

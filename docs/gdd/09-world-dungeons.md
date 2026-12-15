@@ -8,7 +8,7 @@ Hub Town (safe) ── Overworld region ── Dungeon entrances
      │                  │                  └─ Hidden dungeon (unlocked on Hard via key item)
      └─ Shops, Shardkeeper, Forge, Evolution Shrine, Quest Board
 ```
-- **Hub town**: shops, the Shardkeeper, the Forge, the Evolution Shrine, quest givers, mode select (once unlocked) and a training yard (no tech gain). In the slice it's the **Frontier Camp** (`FrontierCamp`), a **standalone area**: walled all round and never loaded together with a region (the scene holds either the camp or one region's field and dungeons). Its way out is the **Realm Portal**, which opens a menu of regions: pick one and you arrive at that region's field area, built fresh for the trip. **Dungeons are never on the portal**: you reach them on foot from their region's field. Going home (the field's portal, a gate waystone, the Gate Disk, a boss's return portal, a knock-out outside a run) frees the region.
+- **Hub town**: shops, the Shardkeeper, the Forge, the Evolution Shrine, quest givers, mode select (once unlocked) and a training yard (no tech gain). In the slice it's the **Frontier Camp** (`FrontierCamp`), a **standalone area**: walled all round and never loaded together with a region (the scene holds either the camp or one region's field and dungeons). Its way out is the **Realm Portal**, which opens a menu of regions: pick one and you arrive at that region's field area, built fresh for the trip. **Dungeons are never on the portal**: you reach them on foot from their region's field. Going home (the field's portal, a gate waystone, a boss's return portal, a knock-out outside a run) frees the region.
 - **Overworld**: open regions with light enemy patrols, gathering spots, side-quest NPCs and dungeon entrances. Each region has a level band. In the homage, a region's open country is a **field area** (a canyon pass, a desert, a valley) that you walk through to reach its dungeons; ours work the same way (below).
 - **Dungeons** are where the game lives (below).
 - **Unlocks**: dungeons open through story clears, keys from bosses, side quests and mode progression. New regions open when a region's last dungeon is cleared.
@@ -141,7 +141,7 @@ A dungeon is a **chain of paths and rooms**:
 3. **Key doors**: need a key from a mini-boss or a hidden switch.
 4. **Mini-boss** at roughly the midpoint, then a **boss arena**.
 5. **Checkpoint shrines**: heal, save, and use the Evolution Shrine. One mid-dungeon. (Saving stores your progress, not the run: loading always starts you in camp.)
-6. **Exit**: clearing the boss opens a return portal. A Gate Disk works anywhere except boss arenas.
+6. **Exit**: clearing the boss opens a return portal. A Gate Disk works anywhere except boss arenas and sealed rooms: it parks the region and opens a way to camp, and a blue portal there returns you to the same spot (the Realm Portal or any other way out ends the run).
 
 **Every dungeon has secrets** (step 14): secret walls that crumble under melee hits and lead to hidden rooms (treasure) or challenges (trials). Aim for 2–4 per dungeon on Normal. The first should be near the start to teach the idea. **Hard and Very Hard** add more (Elite rooms, switch puzzles) with Elite packs and extra chests.
 

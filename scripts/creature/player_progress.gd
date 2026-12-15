@@ -19,6 +19,8 @@ var kills: Dictionary = {}                       # counter id -> int
 var items_held: Dictionary = {}                  # item id -> count
 var inventory := Inventory.new()
 var equipment := Equipment.new()
+## Where a Gate Disk was used and the run left there (GateReturn); empty when none.
+var gate_return: Dictionary = {}
 ## dungeon id -> {"best_time": float seconds, "best_mode": int}
 var dungeon_records: Dictionary = {}
 ## Forms permanently closed because a sibling branch was chosen.

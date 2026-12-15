@@ -323,7 +323,10 @@ func _build_slots() -> void:
 		name_l.custom_minimum_size = Vector2(80, 0)
 		name_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		var cnt := UiStyle.label(v, "", 16, UiStyle.TEXT, UiStyle.font(0.45, 1))
-		_slots.append([p, icon, key, name_l, cnt])
+		var sweep := DiskSweep.new()
+		sweep.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		p.add_child(sweep)
+		_slots.append([p, icon, key, name_l, cnt, sweep])
 
 
 func _build_boss() -> void:
@@ -629,6 +632,9 @@ func _update_slots() -> void:
 		(s[3] as Label).add_theme_color_override("font_color", UiStyle.TEXT if has else UiStyle.FAINT)
 		(s[4] as Label).text = "" if id == &"" else "x%d" % inv.disk_count(id)
 		(s[4] as Label).add_theme_color_override("font_color", UiStyle.TEXT if has else UiStyle.loss())
+		# One cooldown is shared by every disk: a sweep and the seconds left, so it never rests on colour.
+		var left := player.disk_cooldown_left()
+		(s[5] as DiskSweep).set_left(left, player.disk_cooldown_total())
 
 
 func _update_boss() -> void:
@@ -692,3 +698,38 @@ static func tech_line(t: TechProgress, holding: Enums.WeaponType) -> String:
 		if i == Enums.WeaponType.CAST or t.display(i) > 0 or i == holding:
 			parts.append("%s %d" % [Enums.WEAPON_TYPE_NAMES[i], t.display(i)])
 	return " · ".join(parts)
+
+
+## The shared disk cooldown over a quick slot: a dark wedge that unwinds clockwise from the top,
+## with the seconds left written in the middle.
+class DiskSweep extends Control:
+	var frac := 0.0
+	var seconds := 0
+
+	func set_left(left: float, total: float) -> void:
+		var f := clampf(left / maxf(total, 0.01), 0.0, 1.0) if left > 0.0 else 0.0
+		var s := ceili(left) if left > 0.0 else 0
+		if f != frac or s != seconds:
+			frac = f
+			seconds = s
+			queue_redraw()
+
+	func _draw() -> void:
+		if frac <= 0.0:
+			return
+		var c := size * 0.5
+		var r := size.length()
+		var pts := PackedVector2Array([c])
+		var steps := 40
+		var a0 := -PI / 2.0 + TAU * (1.0 - frac)
+		for i in steps + 1:
+			var a := a0 + (TAU - (a0 + PI / 2.0)) * float(i) / steps
+			pts.append(c + Vector2(cos(a), sin(a)) * r)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		var clip := PackedVector2Array([Vector2.ZERO, Vector2(size.x, 0), size, Vector2(0, size.y)])
+		for poly in Geometry2D.intersect_polygons(pts, clip):
+			draw_colored_polygon(poly, Color(UiStyle.INK, 0.62))
+		var font := ThemeDB.fallback_font
+		var txt := str(seconds)
+		var w := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
+		draw_string(font, Vector2(c.x - w * 0.5, c.y + 6.0), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, UiStyle.TEXT)

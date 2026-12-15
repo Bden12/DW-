@@ -44,6 +44,23 @@ Relics change **how an attack behaves**. Each one belongs to a weapon type and o
 | Blast | **Cluster Cap** | Every 3rd round splits into 3 |
 | Force | **Twin Pulse** | Combo finishers strike again at 50% damage |
 
+### Reward relics (Step 113, M9)
+The eight relics above are free. Ten more are won by goals in the Shardkeeper's ledger and are owned the moment the goal is done (a save that already did it owns the relic; there is no separate save field). The relic menu lists locked ones greyed with "To unlock: <goal>". A reward ranks above a starter for the same type (`RelicDef.tier`), so a weapon swap picks it automatically.
+New effects: **Execute** (+power damage to enemies under 25% HP), **Chain arc** (a charged blow jumps through up to N more enemies), **Vortex** (a charged blow drags enemies in, bosses resist), **Ricochet** (a shot or burst jumps to the nearest other enemy).
+
+| Relic | Type | Effect | Goal |
+|---|---|---|---|
+| Reaper's Fang | Slash | Execute | The Spire, Harder (Hard clear) |
+| Stormneedle | Pierce | Chain arc | Quick Tide (Spire in 12 min) |
+| Bare Hands Brand | Pierce | Execute | Bare Hands (Leviathan, no disk) |
+| Undertow Maul | Blunt | Vortex | Wall of Aether (50 parries) |
+| Sinkhole Seal | Crush | Vortex | Crowned No More |
+| Ricochet Rig | Shot | Ricochet | Treasure Trove (25 chests) |
+| Bounce Core | Blast | Ricochet | Very Hard clear |
+| Arc Lattice | Force | Chain arc | Nightmare clear |
+| Hex Echo | Cast | Echo finisher | Level 20 |
+| Hunter's Lens | Cast | Execute | Nothing Hidden (all secrets) |
+
 The full game has 3–4 relics per weapon type and relic rarity tiers that scale their numbers.
 
 ## Disks (consumables)
@@ -54,7 +71,7 @@ The full game has 3–4 relics per weapon type and relic rarity tiers that scale
 | Buff Disk (STR/DEF/SPD) | +15% for 60 s | +25% | +40% |
 | Cure Disk | Remove statuses | n/a | n/a |
 | Purge Disk Alpha | Remove one stack of each debuff (step 33) | n/a | n/a |
-| **Gate Disk** | Return to town from anywhere outside a boss fight | n/a | n/a |
+| **Gate Disk** | Opens a portal to camp from anywhere outside a boss fight or a sealed ambush; a blue portal in camp leads back to the exact spot with the run intact (cleared rooms, doors, keys, checkpoint). Any other way out drops the return point | n/a | n/a |
 
 ## Shards and the Shardkeeper
 - Every enemy drops **aether shards** (more for variants). Shards are vacuumed up within a short radius.
@@ -88,7 +105,7 @@ The full game has 3–4 relics per weapon type and relic rarity tiers that scale
 | Bulwark Board | Board | +40 HP, +5 DEF |
 
 - **Armor level gates:** Beta needs Lv 8, Gamma Lv 18 (then 30, 45, 60, 75).
-- **Disks:** 1 s shared cooldown. Keys 1-4 use quick slots directly; on a pad, D-pad down picks a slot and B uses it. The Gate Disk doesn't work while an ambush room is sealed.
+- **Disks:** one shared cooldown after any disk, on every way of using one (quick slot, bag, menu key): 60 s after a Gate Disk, 8 s after the others. The HUD slots show a sweep and the seconds left; pressing early plays a soft "not yet". A saved Gate return point keeps the spot and run clock, keys and checkpoint, but the region's rooms are rebuilt fresh after a quit. Keys 1-4 use quick slots directly; on a pad, D-pad down picks a slot and B uses it. The Gate Disk doesn't work while an ambush room is sealed.
 - **Pickups:** shards and gold fly to you within 3.5 m. Items stay under a light beam in their rarity color until you walk over them. If your bag is full they stay on the floor.
 - **What an item drop turns into:** weapon 47%, armor 32%, chip 15%, disk 6% (disks were 10% until the step 31 balance pass). Chip drops are Alpha on Normal; Hard and Very Hard add Beta and Gamma.
 - **Starting kit:** Longblade, Double-Head Axe and Handcannon (Alpha, 1 chip slot each), 3 HP Disks, 1 Gate Disk, 200 gold.

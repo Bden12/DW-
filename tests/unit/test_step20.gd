@@ -273,8 +273,8 @@ func test_thin_axe_is_slash_and_pairs_with_slash_relics() -> void:
 	var echo := false
 	for r in SliceContent.relics():
 		if r.weapon_type == Enums.WeaponType.SLASH:
-			check(r.active_for(axe), "%s works on the thin axe" % r.name)
+			check(r.active_for(axe), "%s works on the thin axe" % r.display_name)
 			echo = true
 		else:
-			check(not r.active_for(axe), "%s is inactive on the thin axe (loads, does nothing)" % r.name)
+			check(not r.active_for(axe), "%s is inactive on the thin axe (loads, does nothing)" % r.display_name)
 	check(echo, "slash relics exist")

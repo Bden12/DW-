@@ -393,7 +393,15 @@ const CHIP_UPGRADE_DUPES := 3
 const BAG_SIZE := 60   ## the bag on Normal; see PlayerProgress.bag_size
 const BAG_PER_MODE := 15   ## extra slots per difficulty mode unlocked (highest one counts)
 const QUICK_SLOTS := 4
-const DISK_COOLDOWN := 1.0
+## One shared cooldown after any disk (seconds by the disk used); the Gate Disk is the long one.
+const DISK_COOLDOWN := {&"gate_disk": 60.0}
+const DISK_COOLDOWN_DEFAULT := 8.0
+
+
+static func disk_cooldown(id: StringName) -> float:
+	return float(DISK_COOLDOWN.get(id, DISK_COOLDOWN_DEFAULT))
+
+
 const SELL_RATIO := 0.375   ## selling stays better gold than dismantling (DISMANTLE_GOLD_RATIO of this)
 
 # --- Dismantling and upgrade components (GDD 06 Dismantling, GDD 04) -------------------
