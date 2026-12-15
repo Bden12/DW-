@@ -62,6 +62,7 @@ const LASH_WIDTH := 2.6
 const RING_TELL := 1.8
 const RING_RADIUS := 6.5
 const REACH := 24.0             # it only attacks what is this close
+const LOB_REACH := 80.0         # a Spore Burst is lobbed this far at a player out of REACH (the one holding the Wardheart)
 const NAME := "Rotbloom Heart"
 
 var kind := NAME
@@ -80,6 +81,11 @@ var is_rooted := false
 var siege: GateSiege
 var pods: Array[RotSac] = []
 var _tells: Array = []
+## Per move: how many times it was thrown / hurt a player (the siege bot and tests read these).
+var moves_thrown := {}
+var player_hits := {}
+var attack_calls := 0
+var no_target := 0
 ## The siege supplies this: send_runners(count) sends a pack down the next lane.
 var send_runners := Callable()
 
@@ -322,9 +328,9 @@ func _moves() -> Array:
 	return m
 
 
-func _nearest_player() -> Combatant:
+func _nearest_player(reach: float = REACH) -> Combatant:
 	var best: Combatant = null
-	var bd := REACH
+	var bd := reach
 	var players: Array = get_tree().get_nodes_in_group("players") if is_inside_tree() else []
 	for p in players:
 		var c := p as Combatant
@@ -338,12 +344,18 @@ func _nearest_player() -> Combatant:
 
 func _attack() -> void:
 	var target := _nearest_player()
+	attack_calls += 1
+	if target == null:
+		no_target += 1
 	_gap = float(ATTACK_GAP[phase - 1]) * _hard()
 	_tells = _tells.filter(func(t): return is_instance_valid(t))
 	var moves := _moves()
 	var m: String = moves[_move % moves.size()]
 	_move += 1
-	# Nobody near: it turns on the lanes instead (the player holding the Wardheart is not safe).
+	# Nobody near: a burst is lobbed at a player holding the Wardheart (far away, so the tell is the
+	# same red circle and can be stepped out of); otherwise it turns on the lanes instead.
+	if target == null and m == "burst" and sacs_left() > 0:
+		target = _nearest_player(LOB_REACH)
 	if target == null:
 		if siege == null:
 			return
@@ -355,6 +367,7 @@ func _attack() -> void:
 	if (m == "seed" or m == "tide") and siege == null:
 		m = "burst" if sacs_left() > 0 else "taproot"
 	var at := target.global_position if target else global_position
+	moves_thrown[m] = int(moves_thrown.get(m, 0)) + 1
 	match m:
 		"burst":
 			# One spore burst per sac still standing (at most one in phase 1, two in 2, three in 3).
@@ -365,7 +378,7 @@ func _attack() -> void:
 				_tells.append(t)
 				t.landed.connect(func(ctr: Vector3, r: float):
 					_play("rot_burst", ctr, 1.0)
-					_blast(func(p): return AttackTelegraph.point_in_circle(p.global_position, ctr, r, p.telegraph_margin()), 1.5))
+					_blast(func(p): return AttackTelegraph.point_in_circle(p.global_position, ctr, r, p.telegraph_margin()), 1.5, "burst"))
 		"taproot":
 			_taproot(at)
 		"seed":
@@ -379,7 +392,7 @@ func _attack() -> void:
 			_tells.append(t)
 			t.landed.connect(func(ctr: Vector3, r: float):
 				_play("rot_burst", ctr, 0.7)
-				_blast(func(p): return AttackTelegraph.point_in_circle(p.global_position, ctr, r, p.telegraph_margin()), 1.7))
+				_blast(func(p): return AttackTelegraph.point_in_circle(p.global_position, ctr, r, p.telegraph_margin()), 1.7, "ring"))
 	_play("rot_tell", global_position + Vector3(0, 1.5, 0), 1.0)
 
 
@@ -407,7 +420,7 @@ func _taproot(near: Vector3) -> void:
 	t.landed.connect(func(_s: Vector3, _l: float):
 		_play("rot_lash", origin + dir.normalized() * minf(length, 8.0), 0.8)
 		_blast(func(p): return AttackTelegraph.point_in_line(p.global_position, origin, dir, length,
-			ROOT_WIDTH, p.telegraph_margin()), ROOT_BLOW)
+			ROOT_WIDTH, p.telegraph_margin()), ROOT_BLOW, "taproot")
 		if siege:
 			if is_heart:
 				siege.strike_wardheart(ROOT_CHIP)
@@ -453,7 +466,7 @@ func _seed() -> bool:
 				pod.remove_from_group("enemies")
 				pod.queue_free()
 				_play("rot_burst", ctr, 0.9)
-				_blast(func(p): return AttackTelegraph.point_in_circle(p.global_position, ctr, r, p.telegraph_margin()), 1.2)
+				_blast(func(p): return AttackTelegraph.point_in_circle(p.global_position, ctr, r, p.telegraph_margin()), 1.2, "seed")
 				siege.choke_wards_near(ctr, r, SEED_CHOKE)
 			else:
 				popup_text("Pod popped!", Color(0.55, 0.85, 1.0)))
@@ -479,7 +492,7 @@ func _play(name: String, at: Vector3, pitch: float) -> void:
 		Sfx.play(name, at, -2.0, pitch)
 
 
-func _blast(pred: Callable, mult: float) -> void:
+func _blast(pred: Callable, mult: float, move: String = "") -> void:
 	if not is_inside_tree() or is_dead():
 		return
 	for p in get_tree().get_nodes_in_group("players"):
@@ -491,3 +504,4 @@ func _blast(pred: Callable, mult: float) -> void:
 		var result := DamageCalc.roll(rng, expected, false, pc.stats.speed, stats.speed)
 		result["telegraphed"] = true
 		pc.receive(result, self)
+		player_hits[move] = int(player_hits.get(move, 0)) + 1

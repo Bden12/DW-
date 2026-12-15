@@ -117,6 +117,9 @@ var siege_won := false
 var siege_waves := 0
 var siege_leaks := 0
 var siege_lost := 0
+var heart_thrown := {}
+var heart_hits := {}
+var heart_info := []
 var dungeon_hazard_hits := 0
 var secrets_found := 0
 var trial_result := ""
@@ -512,6 +515,7 @@ func _field_phase(player: PlayerController) -> void:
 		field_events_done = ev_ok
 		trip_sprung = f.trip_zones.size() == 1 and f.trip_zones[0].is_cleared()
 		print("siege: %d waves, %d leaks, %d lost tries" % [siege_waves, siege_leaks, siege_lost])
+		print("  heart moves thrown %s, hurt the player %s; [time, phase, attack calls, no target, opens, hp] %s" % [heart_thrown, heart_hits, heart_info])
 		print("field emergences: %s, trip zone cleared %s" % [emergence_seen.keys(), trip_sprung])
 		print("field events: %s, seen %s" % [f.events.map(func(e): return [e.kind, e.fired, e.get("gifted", null)]), field_events_seen])
 		print("field: packs %d/%d down, chests %d, blooms %d (+%d shards), map %.2f" % [
@@ -570,6 +574,9 @@ func _field_phase(player: PlayerController) -> void:
 				# The heart stage (step 10): the heart keeps sending runners until it dies, so go for
 				# its sacs (they open it) and then the heart, before the runners.
 				if sg.state == GateSiege.State.HEART and is_instance_valid(sg.rot_heart) and not sg.rot_heart.is_dead():
+					heart_thrown = sg.rot_heart.moves_thrown
+					heart_hits = sg.rot_heart.player_hits
+					heart_info = [snappedf(sg.rot_heart._t, 0.1), sg.rot_heart.phase, sg.rot_heart.attack_calls, sg.rot_heart.no_target, sg.rot_heart.opens, snappedf(sg.rot_heart.hp / sg.rot_heart.max_hp, 0.01)]
 					for sac in sg.rot_heart.sacs:
 						if is_instance_valid(sac) and not sac.is_dead():
 							_fight(player, sac)
