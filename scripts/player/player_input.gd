@@ -77,7 +77,7 @@ static func axis_spec(axis: int, dir: int) -> String:
 
 
 ## The gamepad buttons of a profile (action -> specs). Movement is the left stick in both.
-## Square/X attack, Cross/A jump, Circle/B guard (and L2/LT), Triangle/Y spell; L1/LB swap spell, R1/RB use, R2/RT disk.
+## Square/X attack, Cross/A jump, Circle/B guard, Triangle/Y spell; L1/LB swap spell, R1/RB use, R2/RT disk.
 ## Weapons are changed in the equipment screen, so no button cycles them.
 static func pad_layout(name: String) -> Dictionary:
 	var b := button_spec
@@ -89,9 +89,9 @@ static func pad_layout(name: String) -> Dictionary:
 	# choice: attack Square/X, jump Cross/A, guard Circle/B, spell Triangle/Y.
 	var out := {
 		"attack": [b.call(JOY_BUTTON_X)],
-		"block": [b.call(JOY_BUTTON_B), a.call(JOY_AXIS_TRIGGER_LEFT, 1)],
+		"block": [b.call(JOY_BUTTON_B)],
 		"jump": [b.call(JOY_BUTTON_A)],
-		# Aim shares L2 with the guard: a gun aims, every other weapon guards (see PlayerController).
+		# Aim is L2 (hold, guns only); guard is Circle/B.
 		"aim": [a.call(JOY_AXIS_TRIGGER_LEFT, 1)],
 		"spell": [b.call(JOY_BUTTON_Y)],
 		"spell_swap": [b.call(JOY_BUTTON_LEFT_SHOULDER), b.call(JOY_BUTTON_DPAD_RIGHT)],
@@ -276,6 +276,12 @@ static func load_from(file: String) -> void:
 				bindings[act][kind] = ok
 	for act in PAD_FIXED:
 		bindings[act]["pad"] = defaults(profile)[act]["pad"]
+	# Older files kept L2 on guard; L2 now aims, so guard keeps its other buttons.
+	if not cfg.has_section_key("pad", "aim"):
+		var l2 := axis_spec(JOY_AXIS_TRIGGER_LEFT, 1)
+		bindings["block"]["pad"].erase(l2)
+		if bindings["block"]["pad"].is_empty():
+			bindings["block"]["pad"] = defaults(profile)["block"]["pad"]
 
 
 static func save_to(file: String = "") -> bool:
