@@ -41,20 +41,20 @@ func _first(kind: StringName) -> Array:
 	return kinds
 
 
-func test_nine_spots_and_five_per_trip() -> void:
+func test_nine_spots_and_seven_per_trip() -> void:
 	var l := SaltmereFlats.make_layout()
 	eq(l.find("e").size(), 9, "five on the track plus four in nooks")
-	eq(FieldArea.EVENTS_PER_TRIP, 5, "five events a trip")
+	eq(FieldArea.EVENTS_PER_TRIP, 7, "seven events a trip")
 	var rolled := SaltmereFlats.new()
 	rolled.rng.seed = 5
 	rolled.forced_hunt = 0
 	TestCase.tree.root.add_child(rolled)
-	eq(rolled.events.size(), 5, "an unforced trip rolls five")
+	eq(rolled.events.size(), FieldArea.EVENTS_PER_TRIP, "an unforced trip rolls seven")
 	var seen := {}
 	for ev in rolled.events:
 		seen[ev.cell] = true
 		check(FieldEventKit.KINDS.has(ev.kind) or ev.kind in [&"meteor", &"traveler", &"elite", &"rockslide", &"burrow", &"colour"], "a known kind")
-	eq(seen.size(), 5, "on five different spots")
+	eq(seen.size(), FieldArea.EVENTS_PER_TRIP, "on seven different spots")
 	var all: Array = rolled.event_kinds()
 	_drop(rolled)
 	for k in FieldEventKit.KINDS:

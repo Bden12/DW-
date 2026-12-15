@@ -3,7 +3,7 @@
 ## What drops
 - **Aether shards** always drop.
 - **Gold** from most enemies.
-- **Items** (a chance per enemy): weapons, armor cores, boards, chips, disks, relics (rare), boss materials (bosses and Elite+ only).
+- **Items** (a chance per enemy): weapons, armor cores, boards, chips, disks, relics (rare), boss materials (bosses and Elite+ only). Chips drop 15% more often than the base weight (`Tuning.CHIP_DROP_MULT`).
 
 ## Item rarity
 Rarity sits **on top of** grade. A Beta Longblade can be Common or Legendary. Rarity controls chip slots, bonus affixes and stat rolls.

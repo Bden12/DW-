@@ -156,6 +156,8 @@ var _ripple: Node3D               # mounds of earth running along over it while 
 var _hidden: Array[Node3D] = []   # what burying hid (shown again when it surfaces)
 var _layer := 1                   # its collision layer while it's up
 var _sink_tw: Tween
+var _emerge_tw: Tween             # the climb out of the ground (killed when anything cuts it short)
+var _model_rest_scale := Vector3.ONE
 var _model_rest := Vector3.INF    # the model's resting place (a sink moves it down)
 ## Surfacings (the bot run reports them).
 static var surfacings := 0
@@ -2027,7 +2029,10 @@ func emerge(how: String, seconds: float) -> void:
 	if n == null or not is_inside_tree():
 		return
 	var rest := n.position
+	_model_rest = rest   # whatever cuts the climb short (a stun, a sink) puts it back here
+	_model_rest_scale = n.scale
 	var tw := create_tween()
+	_emerge_tw = tw
 	match how:
 		"burrow":
 			n.position.y = rest.y - body_top
@@ -2277,6 +2282,13 @@ func _settle_model() -> void:
 		_sink_tw.kill()
 	_sink_tw = null
 	var n: Node3D = model if model else body_mesh
+	if _emerge_tw and _emerge_tw.is_valid():
+		# B2: a climb cut short (stunned or sunk mid-emerge) used to leave the model under the
+		# ground or small, and the next sink took that spot as its resting place.
+		_emerge_tw.kill()
+		if n:
+			n.scale = _model_rest_scale
+	_emerge_tw = null
 	if n and _model_rest != Vector3.INF:
 		n.position = _model_rest
 

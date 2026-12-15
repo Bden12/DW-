@@ -17,6 +17,9 @@ var _retry := 0.0
 var _mesh: MeshInstance3D
 var _beam: MeshInstance3D
 var _beam_pulse := 0.0
+var _pull := 0.0          # seconds spent inside the magnet: the fly-in speeds up with it
+var _popping := true      # still in the pop-out arc; once landed the magnet may lift it freely
+var _collected := false   # a pickup gives its value once, then is gone this frame
 
 
 static func spawn(parent: Node, at: Vector3, p_kind: Kind, p_amount: int, p_loot: Dictionary,
@@ -112,14 +115,31 @@ func _add_beam() -> void:
 		add_child(l)
 
 
+## Gives the pickup to `player` once. True when it was taken (the node is hidden and freed).
+func try_collect(player: Node3D) -> bool:
+	if _collected or is_queued_for_deletion():
+		return false
+	if not (on_collect.is_valid() and on_collect.call(player)):
+		return false
+	_collected = true
+	visible = false
+	set_physics_process(false)
+	queue_free()
+	return true
+
+
 func _physics_process(delta: float) -> void:
+	if _collected:
+		return
 	_age += delta
 	_retry = maxf(_retry - delta, 0.0)
 	_mesh.rotation.y += delta * 2.5
 	if _beam and _beam_pulse > 0.0:
 		(_beam.material_override as StandardMaterial3D).albedo_color.a = 0.35 + 0.15 * sin(_age * _beam_pulse * 2.0)
 	# Pop out, then settle on the floor.
-	if global_position.y > 0.25 or _velocity.y > 0.0:
+	# (The magnet lifts a pickup above the floor; that must not restart the fall, which used to drop
+	# it back every other frame and make the pull slow and unreliable.)
+	if _popping and (global_position.y > 0.25 or _velocity.y > 0.0):
 		_velocity.y -= 14.0 * delta
 		var step := _velocity * delta
 		# Don't let a drop arc through a wall (it could land outside the room, out of reach).
@@ -137,7 +157,9 @@ func _physics_process(delta: float) -> void:
 		if global_position.y <= 0.25:
 			global_position.y = 0.25
 			_velocity = Vector3.ZERO
+			_popping = false
 		return
+	_popping = false
 	if _age < 0.4:
 		return
 	var player := _nearest_player()
@@ -147,14 +169,17 @@ func _physics_process(delta: float) -> void:
 	to.y = 0.0
 	var d := to.length()
 	if kind != Kind.ITEM and d < Tuning.PICKUP_MAGNET:
-		global_position += to.normalized() * minf(d, (4.0 + 18.0 * (1.0 - d / Tuning.PICKUP_MAGNET)) * delta)
+		# Accelerating fly-in: from the edge of the range it reaches you in about a third of a second.
+		_pull += delta
+		var speed := Tuning.PICKUP_PULL_START + Tuning.PICKUP_PULL_ACCEL * _pull
+		global_position += to.normalized() * minf(d, speed * delta)
 		# Shards and gold lift toward you and shrink as they arrive.
-		global_position.y = lerpf(global_position.y, 0.95, clampf(8.0 * delta, 0.0, 1.0))
+		global_position.y = lerpf(global_position.y, 0.95, MoveFeel.smooth(14.0, delta))
 		_mesh.scale = Vector3.ONE * clampf(d / Tuning.PICKUP_MAGNET + 0.35, 0.35, 1.0)
+	elif kind != Kind.ITEM:
+		_pull = 0.0
 	if d < Tuning.PICKUP_TOUCH and _retry <= 0.0:
-		if on_collect.is_valid() and on_collect.call(player):
-			queue_free()
-		else:
+		if not try_collect(player):
 			_retry = 2.0
 
 
@@ -164,13 +189,13 @@ func _physics_process(delta: float) -> void:
 static func sweep(pickups: Array, p: PlayerController, area: Rect2) -> Array[String]:
 	var left: Array[String] = []
 	for n in pickups:
-		if not (n is Pickup) or n.is_queued_for_deletion():
+		if not (n is Pickup) or n.is_queued_for_deletion() or n._collected:
 			continue
 		var at: Vector3 = n.global_position if n.is_inside_tree() else n.position
 		if not area.has_point(Vector2(at.x, at.z)):
 			continue
-		if n.on_collect.is_valid() and n.on_collect.call(p):
-			n.queue_free()
+		if n.try_collect(p):
+			pass
 		elif n.kind == Kind.ITEM:
 			left.append(n.loot.get("name", "?"))
 	return left

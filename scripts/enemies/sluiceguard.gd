@@ -15,6 +15,14 @@ var _aegis: MeshInstance3D
 var _aegis_alpha: float = 0.0
 var _guard_say_t: float = 0.0
 var _jets_diagonal: bool = false
+var _cue_shown: bool = false       # the parry cue has fired for this wind-up
+var _cue_node: Node3D
+
+## The saved flag (progress.quests_done) for the first-meeting tip: once per save.
+const TIP_FLAG := &"tip_sluiceguard"
+## The parry cue appears this long before the blow lands: the player's window (Tuning.PARRY_WINDOW)
+## plus a reaction beat, so pressing block on the cue parries it.
+const CUE_LEAD := 0.12
 
 
 ## Armoured: it takes Tuning.SLUICEGUARD_GUARD_MULT of every hit unless it was parried in the
@@ -45,8 +53,65 @@ func on_parried() -> void:
 		_aegis_alpha = 1.0   # it flashes, then drains away
 
 
+## The tip's words, with the player's real block button (pad if one is plugged in).
+static func tip_text() -> String:
+	var kind := "pad" if not Input.get_connected_joypads().is_empty() else "key"
+	return "Sluiceguard: its shield blocks hits. Parry (%s) its strike to break its guard." % \
+		PlayerInput.short_name("block", kind)
+
+
+## First meeting: tell the player once per save. Returns whether the tip was given.
+func _meet_tip() -> bool:
+	var pc := target as PlayerController
+	if pc == null or pc.progress == null or pc.progress.quests_done.has(TIP_FLAG):
+		return false
+	pc.progress.quests_done[TIP_FLAG] = true
+	pc.notify.emit(tip_text())
+	return true
+
+
+## True while the parry window of its strike is open or about to be (the cue is up).
+func parry_cue_active() -> bool:
+	return _cue_shown and _state == State.WINDUP
+
+
+func _begin_windup() -> void:
+	super()
+	_cue_shown = false
+	_meet_tip()
+
+
+## A bright flash and a shield-and-bang icon over the mace (a shape, not only colour), with a
+## chime, at the moment pressing block parries the blow.
+func _parry_cue() -> void:
+	_cue_shown = true
+	Sfx.play("guard_up", global_position + Vector3(0, 1.6, 0), -2.0, 1.8)
+	if not is_inside_tree():
+		return
+	ImpactFx.burst(get_parent(), global_position + Vector3(0, 1.8, 0), Vector3.UP, Color(1.0, 1.0, 0.85), 10)
+	if _cue_node == null:
+		var l := Label3D.new()
+		l.text = "◆ PARRY ◆"
+		l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		l.no_depth_test = true
+		l.fixed_size = false
+		l.pixel_size = 0.012
+		l.font_size = 56
+		l.outline_size = 16
+		l.modulate = Color(1.0, 1.0, 0.8)
+		l.outline_modulate = Color(0.1, 0.12, 0.2)
+		l.position = Vector3(0, 2.9, 0)
+		add_child(l)
+		_cue_node = l
+	_cue_node.visible = true
+
+
 func _physics_process(delta: float) -> void:
 	super(delta)
+	if _state == State.WINDUP and not _cue_shown and _timer <= Tuning.PARRY_WINDOW + CUE_LEAD:
+		_parry_cue()
+	if _cue_node != null and _state != State.WINDUP:
+		_cue_node.visible = false
 	_parried_t = maxf(_parried_t - delta, 0.0)
 	_guard_say_t = maxf(_guard_say_t - delta, 0.0)
 	_update_aegis(delta)

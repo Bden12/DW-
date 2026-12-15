@@ -40,7 +40,7 @@ func test_disk_drops_trimmed() -> void:
 	var total := 0.0
 	for k in Tuning.DROP_KIND_WEIGHTS:
 		total += Tuning.DROP_KIND_WEIGHTS[k]
-	near(total, 100.0, 0.001, "drop kinds still add up to 100%")
+	near(total, 100.0 + 15.0 * (Tuning.CHIP_DROP_MULT - 1.0), 0.001, "drop kinds: 100 plus the chip bonus")
 	check(Tuning.DROP_KIND_WEIGHTS["disk"] / total <= 0.06 + 0.0001, "disks are at most 6% of item drops")
 	# Over many drops, disks land near their share.
 	var rng := RandomNumberGenerator.new()
