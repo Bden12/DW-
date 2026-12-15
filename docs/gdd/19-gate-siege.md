@@ -17,6 +17,8 @@ now fights the siege, not just the player (GDD 18 rules):
 - Rough: sounds reuse the heart's existing cues (pitched); the Tide is a lane pulse plus a circle at the Wardheart,
   not a travelling wave; no new model.
 
+**Lanes and towers (step 75, D1, D3).** A lane's group comes out as a **column**, each walker 0.6 to 1.2 s after the last (jittered, `Tuning.SIEGE_STAGGER_MIN/MAX/JITTER`), not all in one frame. Sentinel Post range is +15% (5.2 / 5.5 / 5.75 by tier; the Bulwark 6.9). Not yet seen on screen: the new telegraphs, the pods, the column spacing, and whether the longer range reaches a second lane; the bot builds no wards, and `balance_run.gd` has no siege mode, so no pass rates exist.
+
 **Built in step 10 (`RotHeart`, `RotSac`, `RotCache`, `Sapstones`, `GateSiege` HEART state):**
 - **Heart wave.** After the last wave the heart rises at the largest maw (longest lane) as a stationary
   mini-boss (`RotHeart`, a `Combatant` in the `enemies` group, so every weapon hits it). GDD 18 rules: red

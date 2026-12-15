@@ -146,9 +146,24 @@ bestiary (G2) and cosmetics (G3), which wait for Phase 6.
 - Step 70: Godot 4.4.1 pinned (`setup.sh`, `import.sh`), native 3D interpolation, and a fix for
   character judder.
 - Small additions: Minor Mend heal effect, Ember Bolt flame body, SIEGE WON banner.
+- Step 71: the starfall treasure chest (GDD 21).
+- Batch A (Dec 14, from the play-test): spells fire on the cast contact frame; Rapier and Lance
+  thrust, Rapier reach 3.1 and a passive 20% dodge; element shapes for relic and Prime effect shots
+  (`ShotFx`); all weapon damage x0.85 with `REGULAR_DMG` 0.63 (not re-measured; GDD 04, 09).
+- Step 73: a look for each gun round (`RoundFx`).
+- Step 74: Siltmaw tunnelling heave, Brinecrab scuttle, the Lobber's landing circle, Sluiceguard
+  armour (50% unless parried in the last 4 s) with its swing retimed (GDD 08, 04).
+- Step 75: the Rotbloom heart rebuilt in three phases with Taproot, Spore Burst, Seed Pods and
+  Rot Tide; lane groups come out as a column; Sentinel Post range +15% (GDD 19). Not yet seen on screen.
+- Steps 76 and 77: Blender trees and grass, a richer ground shader, the Spire gate and Waystone
+  rebuilt, solid boulders, cliffs, trunks and gate tower (GDD 21, art README 6); menu lists scroll
+  with the focused row and the siege box is centred (GDD 16).
+- Step 78: the bag holds 60; weapons can be dismantled for gold, shards and a per-family component
+  that Prime upgrades now cost (GDD 04, 06, 16). Yields and costs are first guesses.
+- Windows works as a dev machine: Git Bash, `env.sh` and `render.sh` detect it (skill `setup`).
 
-**Known issue:** `test_step69` ("the play ends") depends on the real clock and fails on the Godot
-4.4 run; the rest of the unit suite passed (455 of 456).
+**Known issues:** the Normal boss is far over its balance target and the Spire-only ambush rooms are
+off target after the batch A damage change (GDD 09); `balance_run.gd` has no siege mode.
 
 ### Phase 2: the Gate Siege, [GDD 19](gdd/19-gate-siege.md) (3 steps; core, wards and heart built, polish open)
 8. **Siege core ✓ (built, on `main`; win attunes the waystone)** at the Spire's gate: lanes in Saltmere's map, lane walkers, the Wardheart, sap,

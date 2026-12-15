@@ -31,5 +31,8 @@ Each step up hits harder, costs more MP and changes shape (single target → are
 | Frost Shard | 38 | 12 | 3-shard spread, chill chance 25% | 0.5 s |
 | Shade Needle | 36 | 11 | Homing projectile, blind chance 15% | 0.4 s |
 
+## Release timing
+A spell's effect (the bolt, the heal, the burst) is released on the **contact frame of the cast pose** (`CreatureModel.CONTACT['cast']`), not when the button is pressed, so the animation and the effect agree (Ember Bolt, Flare Burst and Minor Mend were fixed this way).
+
 ## Cast tech
 Casting any spell trains **Cast tech**, using the same formula as weapon tech ([04](04-weapons-tech.md)) with 2× gain if the spell's element matches your form's element. Cast tech multiplies spell power (see [03](03-stats-combat.md)) and is used in evolution requirements.

@@ -21,10 +21,17 @@ The slice shipped **Slash, Blunt and Shot**; step 27 added **Pierce, Crush, Blas
 
 ### How each type hits
 - **Slash, Blunt, Force:** a blow hits everything in an arc in front, out to the weapon's reach.
-- **Pierce:** a thrust hits a straight **line** ahead (`line_width`, about 1–1.5 m wide) out to a long reach: further than any blade, but nothing off to the side. A full-circle blow still hits all round.
+- **Pierce:** a thrust hits a straight **line** ahead (`line_width`, about 1–1.5 m wide) out to a long reach: further than any blade, but nothing off to the side. A full-circle blow still hits all round. Every Rapier and Lance swing is animated as a thrust (`rp_stab`, `ln_drive`), never a slash: the body drives forward and the line is where the point goes.
 - **Crush:** the head **lands** `reach × 0.8` ahead and hits everything within its `impact_radius` of that spot as well as the arc (a ring shows where). The Breakers' fists do the same on a small scale.
 - **Shot:** rounds hit the first thing they touch (the Rifle's pierce).
 - **Blast:** rounds **burst**: on the first thing they touch, or at the end of their range, hitting everything within `blast_radius`. Lobbed shells (the Lobber) arc over everything and land on the soft-aimed target (or at full range). A charged round bursts 25% wider.
+
+### Damage, effect shots and rounds (batch A, step 73)
+- **All weapon damage is x0.85** (`Tuning.WEAPON_DAMAGE_MULT`), applied once in `PlayerController.weapon_strike`; menus show a weapon's ATK with it (`GearItem.shown_atk`). `Tuning.REGULAR_DMG` went 0.70 to 0.63 with it ([09](09-world-dungeons.md) balance note); that number has not been re-measured.
+- **Spells and shots leave on the cast pose's contact frame** (`CreatureModel.CONTACT['cast']`), so the effect lands with the gesture (Minor Mend's heal came 0.2 s before its release).
+- **Relic and Prime effect shots** (Wind Seam, Gale Tip, Prime wave and spike) have a shape per effect and element, a launch burst, a trail and their own impact (`ShotFx`, art README section 7).
+- **Gun rounds** each have their own look (`RoundFx`, art README section 7); enemy shots keep the plain ball.
+- **The Lobber shows where it lands:** a blue circle (never red) at the real blast radius, filling with the flight and gone on landing (`Projectile.show_landing`).
 
 ### Families
 | Type | Family | Moveset notes |
@@ -33,7 +40,7 @@ The slice shipped **Slash, Blunt and Shot**; step 27 added **Pierce, Crush, Blas
 | Slash | **Twinblades** | Very fast 6-hit combo, short reach, low per-hit damage |
 | Slash | **Greatblade** | Slow 3-hit combo, wide arc |
 | Pierce | **Spear** | Balanced 4-hit thrusts, 3.4 m line; a haft sweep in the combo |
-| Pierce | **Rapier** | Very fast 5-hit jabs and lunges, shorter line, the highest crit chance |
+| Pierce | **Rapier** | Very fast 5-hit jabs and lunges, reach 3.1 m, the highest crit chance, and a **passive dodge**: each hit that lands on you has a 20% chance (+4% per grade above Alpha) to miss entirely ("Dodged", its own sound; `Tuning.RAPIER_DODGE_BASE`, `RAPIER_DODGE_PER_GRADE`). A chance, never a roll or a button, so the no-dodge rule of [03](03-stats-combat.md) stands |
 | Pierce | **Lance** | Slow 3-hit, 4.2 m line, hits hardest of the type; finisher charges through |
 | Blunt | **Double-Head Axe** | Two-sided swings that hit front and back |
 | Blunt | **Honed Axe** | Higher crit chance, bleeds |

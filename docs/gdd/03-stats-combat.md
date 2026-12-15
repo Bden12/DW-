@@ -62,7 +62,7 @@ As in the original, a **block button** throws up a big shield around you.
 - `tools/hitbox_audit.gd` measures every form and every enemy at every size against its model (`test_step28` runs it too).
 
 ## Combat feel
-- Real-time. **There is no dodge roll and no stamina.** Positioning is the skill: step out of telegraphs, avoid being surrounded, and pick off the enemies at the edge of a pack. Hold **block** to raise a shield, and time it to **parry** (below).
+- Real-time. **There is no dodge roll and no stamina.** Positioning is the skill: step out of telegraphs, avoid being surrounded, and pick off the enemies at the edge of a pack. Hold **block** to raise a shield, and time it to **parry** (below). The one exception is the Rapier's passive dodge ([04](04-weapons-tech.md)): a chance on being hit, never an input.
 - **Inputs:** move, attack (tap for a combo of 3–4 hits per weapon family), charge attack (hold), spell (with 2 spell slots and a quick-swap), use disk (quick slot), interact, lock-on (optional soft-target).
 - **Hit-stop** on hits (40–80 ms by weapon weight), knockback on heavy hits, and enemy stagger thresholds.
 - **Telegraphs:** enemy and boss special attacks show a ground decal (circle, cone, line, ring) before they land. Telegraphed attacks **cannot be auto-blocked**. You have to move. Overlapping telegraphs show one fill (no stacking into a solid patch), each keeps its own rim, and the rim flashes brighter for the last 0.25 s ([21](21-polish.md) R2).
