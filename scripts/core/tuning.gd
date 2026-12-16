@@ -318,11 +318,12 @@ const DROP_TABLE := {
 
 # --- Enemy variants (GDD 08) -----------------------------------------------------
 ## Chance of [Rare, Elite, Super Elite] by Mode.
-const VARIANT_ODDS := [[0.05, 0.01, 0.001], [0.06, 0.015, 0.002], [0.07, 0.02, 0.0035], [0.08, 0.025, 0.005]]
-const VARIANT_OVERLOAD_ELITE := 0.001
-const VARIANT_OVERLOAD_SUPER := 0.0002
-const VARIANT_CAP_ELITE := 0.06
-const VARIANT_CAP_SUPER := 0.015
+## Step 139: Elites a little more common (about x1.25), Super Elites much more (about x4).
+const VARIANT_ODDS := [[0.05, 0.0125, 0.004], [0.06, 0.019, 0.007], [0.07, 0.025, 0.011], [0.08, 0.031, 0.015]]
+const VARIANT_OVERLOAD_ELITE := 0.00125
+const VARIANT_OVERLOAD_SUPER := 0.0008
+const VARIANT_CAP_ELITE := 0.075
+const VARIANT_CAP_SUPER := 0.05
 ## Body size by Variant. Bigger variants also reach further and slam wider.
 const VARIANT_SIZE := [1.0, 1.15, 1.45, 1.8]
 ## By Variant: hp, dmg, defense (DEF/SPI), rewards (XP / shards / gold), elite traits, and "cd":

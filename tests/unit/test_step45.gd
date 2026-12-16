@@ -39,7 +39,7 @@ func test_elite_pack_grew_and_odds_held() -> void:
 	eq(p.kinds.size(), 4, "the Elite leads three now")
 	eq(p.variants[0], Enums.Variant.ELITE, "the Elite still leads")
 	# Variant odds stay per spawn: more spawns means more Rares and Elites, at the same rate.
-	eq(Tuning.VARIANT_ODDS[Enums.Mode.NORMAL], [0.05, 0.01, 0.001], "Normal variant odds unchanged")
+	eq(Tuning.VARIANT_ODDS[Enums.Mode.NORMAL], [0.05, 0.0125, 0.004], "Normal variant odds as tuned (step 139)")
 
 
 func test_a_crowd_still_gets_capped_slots() -> void:
