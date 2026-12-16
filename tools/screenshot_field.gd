@@ -344,11 +344,14 @@ func _combat(player: PlayerController, f: SaltmereFlats) -> bool:
 	if frames == 40:
 		e.max_hp = 1e6   # keep it standing for the shot
 		# WEAPON=<family> fights with that family, FORM=<id> as that form (default: the kit's
-		# Longblade, Cindrel).
+		# Longblade, Cindrel). GRADE=<0-6> at that grade (6 = Omega; step 138).
 		if OS.get_environment("FORM") != "":
 			player.become(SliceContent.form(StringName(OS.get_environment("FORM"))))
 		if OS.get_environment("WEAPON") != "":
-			player.equip_weapon(GearItem.of_weapon(SliceContent.weapon(OS.get_environment("WEAPON"))))
+			for t in player.progress.tech.values:
+				player.progress.tech.values[t] = 99999.0   # any grade may be worn for the shot
+			player.equip_weapon(GearItem.of_weapon(SliceContent.weapon(OS.get_environment("WEAPON"),
+				int(OS.get_environment("GRADE")) as Enums.Grade)))
 			player.weapon_hit.connect(func(_t, _r, _g): if _shot_at < 0: _shot_at = frames + 2)
 	e.hp = e.max_hp
 	if frames == 40 and OS.get_environment("DEMO_FX") != "":
