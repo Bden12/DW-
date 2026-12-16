@@ -1,2 +1,6 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# Scripts run by bash and the hooks keep LF on every machine
+*.sh text eol=lf
+*.py text eol=lf
