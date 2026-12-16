@@ -47,6 +47,7 @@ static func to_dict(p: PlayerProgress) -> Dictionary:
 		"goals_claimed": _keys(p.goals_claimed),
 		"met_kinds": p.met_kinds.keys(),
 		"met_hazards": p.met_hazards.keys(),
+		"puzzles_solved": p.puzzles_solved.keys(),
 		"dungeon_records": records,
 		"gear": gear,
 		"chips": _positive(inv.chip_counts),
@@ -156,6 +157,8 @@ static func from_dict(d: Dictionary) -> PlayerProgress:
 		p.met_kinds[String(k)] = true
 	for h in d.get("met_hazards", []):
 		p.met_hazards[int(h)] = true
+	for k in d.get("puzzles_solved", []):
+		p.puzzles_solved[String(k)] = true
 	var inv := p.inventory
 	for gd in d.get("gear", []):
 		var g := _gear_from(gd)

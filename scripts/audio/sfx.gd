@@ -27,7 +27,9 @@ const PRIORITY := {"step": 0, "whoosh": 1, "swing": 1, "fire": 2, "hit": 2, "bla
 	# The boss's roar, breach and crash (GDD 18) are tells and openings: always heard.
 	"lev": 4, "crystal": 4,
 	# On-death blasts (GDD 08): a hit you must have dodged; always heard.
-	"rust": 3, "spore": 3}
+	"rust": 3, "spore": 3,
+	# Step 132: a rot bulb swelling and bursting is a tell: always heard.
+	"bulb": 3}
 const BUS := &"SFX"
 ## Sounds further than this from the camera aren't started (they'd be inaudible anyway).
 const HEAR := 60.0

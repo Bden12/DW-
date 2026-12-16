@@ -534,3 +534,18 @@ const GUARD_BREAK_TELL := 0.9
 const GUARD_BREAK_CD := 5.0
 const GUARD_BREAK_DMG := 1.3
 const GUARD_BREAK_RADIUS := 1.8
+
+## --- Puzzle kit (step 132; GDD 14 "Puzzles") ----------------------------------------------------
+## A valve takes this long to turn (you stay in reach; walking away stops the turn).
+const VALVE_TURN_SECONDS := 0.7
+## Bloom plates: seconds to step on every plate, per Enums.Mode (Normal 10 s; harder modes are tighter).
+const BLOOM_PLATE_SECONDS := [10.0, 9.0, 8.0, 7.0]
+const BLOOM_PLATE_RADIUS := 1.1
+## Rot bulbs: the fuse after a hit (the red ring), the burst's reach and share of max HP, how far
+## its rot reaches to a vine wall, how long the wall takes to decay and the bulb to regrow.
+const ROT_BULB_FUSE := 1.0
+const ROT_BULB_BURST_RADIUS := 2.4
+const ROT_BULB_SHARE := 0.08
+const ROT_BULB_REACH := 3.6
+const VINE_DECAY_SECONDS := 1.6
+const ROT_BULB_REGROW := 20.0

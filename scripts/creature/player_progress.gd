@@ -23,6 +23,8 @@ var equipment := Equipment.new()
 var gate_return: Dictionary = {}
 ## dungeon id -> {"best_time": float seconds, "best_mode": int}
 var dungeon_records: Dictionary = {}
+## Solved puzzle pieces (step 132; PuzzleSave): "<dungeon>/<piece id>" -> true.
+var puzzles_solved: Dictionary = {}
 ## Forms permanently closed because a sibling branch was chosen.
 var locked_forms: Dictionary = {}
 ## Goals whose reward was claimed at the Shardkeeper (GDD 21 §7): goal id -> true.

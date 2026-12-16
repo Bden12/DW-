@@ -54,6 +54,10 @@ const SOUNDS := {
 	"water_jet": 0.9, "urn_smash": 0.6, "pot_gurgle": 0.9,
 	# Step 42 (GDD 17 H): field reactions: poison catching fire, frost boiled off as steam.
 	"flash_ignite": 0.8, "steam_hiss": 1.1,
+	# Step 132 (puzzle kit): a valve turning, a bloom plate stepped, a group solved or reset, a rot bulb
+	# swelling and bursting, a vine wall rotting away.
+	"valve_turn": 0.8, "plate_step": 0.35, "plate_solved": 0.9, "plate_reset": 0.6,
+	"bulb_swell": 1.0, "bulb_burst": 0.9, "vine_rot": 1.2,
 	# Step 44 (GDD 18): the Spire Leviathan's roar, breach and crash, and its crown breaking.
 	"lev_roar": 1.9, "lev_breach": 1.1, "lev_crash": 0.9, "crystal_shatter": 1.0,
 	# Step 51: the wall pipes charge and blast; a Spout Pup spits and its gob splashes down.
@@ -477,6 +481,44 @@ static func render(name: String, variant: int = 0) -> PackedFloat32Array:
 			_thump(buf, j.call(120.0), 55.0, j.call(0.12), 0.7)
 			_noise_band(buf, rng, 0.0, j.call(0.35), 200.0, 1600.0, 0.5)
 			_sweep_air(buf, rng, 0.03, j.call(0.8), j.call(2500.0), j.call(800.0), 0.3)
+		"valve_turn":
+			# A wheel grinding round: a rasping iron groan with a few clanks, ending in a heavy clunk.
+			_swell(buf, 0.0, j.call(0.6, 0.03), 0.5, j.call(90.0), j.call(140.0), 0.8, 0.6)
+			_noise_band(buf, rng, 0.0, j.call(0.6), 300.0, 1800.0, 0.3)
+			for k in 4:
+				_transient_at(buf, rng, 0.08 + k * 0.13 + rng.randf() * 0.04, 0.01, 1800.0, 0.35)
+			_thump(buf, j.call(80.0), 40.0, j.call(0.15), 0.7)
+		"plate_step":
+			# A stone plate sinking: a soft thud and a short wet squelch.
+			_thump(buf, j.call(130.0), 70.0, j.call(0.08), 0.6)
+			_noise_band(buf, rng, 0.0, j.call(0.12), 200.0, 1200.0, 0.3)
+		"plate_solved":
+			# Every plate down: a rising chime of three blips and a low unlatching thump.
+			for k in 3:
+				_chirp(buf, k * 0.1, j.call(520.0 * (1.0 + 0.25 * k), 0.03), j.call(700.0 * (1.0 + 0.25 * k)), j.call(0.2), 0.35)
+			_thump(buf, j.call(70.0), 45.0, j.call(0.2), 0.6)
+		"plate_reset":
+			# Time ran out: the plates pop back up, a falling blip and a dry rattle.
+			_chirp(buf, 0.0, j.call(480.0, 0.03), j.call(200.0), j.call(0.3), 0.4)
+			_noise_band(buf, rng, 0.0, j.call(0.25), 400.0, 2400.0, 0.25)
+		"bulb_swell":
+			# The bulb swelling before it bursts: a rising wet creak and bubbling.
+			_swell(buf, 0.0, j.call(0.9, 0.03), 0.8, j.call(60.0), j.call(160.0), 0.8, 0.5)
+			for k in 8:
+				var at := rng.randf() * 0.8
+				_chirp(buf, at, j.call(200.0, 0.3) * (1.0 + at), j.call(420.0, 0.3), j.call(0.05, 0.3), 0.25)
+		"bulb_burst":
+			# The burst: a wet crack, a dull whump and a spray of spores.
+			_transient(buf, rng, 0.006, 2000.0, 0.8)
+			_thump(buf, j.call(100.0), 45.0, j.call(0.18), 0.9)
+			_noise_band(buf, rng, 0.0, j.call(0.5), 300.0, 2500.0, 0.5)
+			_grains(buf, rng, 0.05, j.call(0.5), 22, 3200.0, 0.2)
+		"vine_rot":
+			# A vine wall decaying: a long soft crumbling hiss with slow creaks.
+			_noise_band(buf, rng, 0.0, j.call(1.1), 120.0, 900.0, 0.45)
+			_sweep_air(buf, rng, 0.1, j.call(0.9), j.call(2200.0), j.call(500.0), 0.3)
+			for k in 5:
+				_transient_at(buf, rng, 0.1 + rng.randf() * 0.9, 0.015, 1500.0, 0.3)
 		"toxic_bubble":
 			# A toxic pool churning as you wade in: a thick gurgle and a run of wet pops, rising.
 			_noise_band(buf, rng, 0.0, j.call(0.5), 90.0, 500.0, 0.35)

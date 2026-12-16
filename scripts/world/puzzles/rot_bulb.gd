@@ -1,0 +1,131 @@
+class_name RotBulb
+extends Node3D
+## A rot bulb (GDD 14 Puzzles). A melee blow sets it off: it swells with a red ring (the fuse,
+## Tuning.ROT_BULB_FUSE), then bursts. Anyone inside the ring when it bursts takes a share of max
+## HP; every VineWall within Tuning.ROT_BULB_REACH of the bulb (and only those) starts to rot. It
+## regrows after Tuning.ROT_BULB_REGROW seconds, ready for the next blow.
+signal burst_done(bulb: RotBulb)
+
+enum State { READY, FUSE, SPENT }
+
+var state := State.READY
+var mode: Enums.Mode = Enums.Mode.NORMAL
+var fuse_left := 0.0
+var regrow_left := 0.0
+var hits_taken := 0
+var walls_rotted := 0
+var _ring: MeshInstance3D
+var _bulb: MeshInstance3D
+var _who
+
+
+func _ready() -> void:
+	add_to_group("breakables")   # a melee swing reaches it (PlayerController._hit_breakables)
+	_bulb = MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 0.55
+	sm.height = 1.1
+	_bulb.mesh = sm
+	_bulb.position.y = 0.7
+	add_child(_bulb)
+	_ring = MeshInstance3D.new()
+	var tm := TorusMesh.new()
+	tm.inner_radius = Tuning.ROT_BULB_BURST_RADIUS - 0.08
+	tm.outer_radius = Tuning.ROT_BULB_BURST_RADIUS
+	_ring.mesh = tm
+	_ring.position.y = 0.05
+	var rm := StandardMaterial3D.new()
+	rm.albedo_color = Color(1.0, 0.2, 0.15)
+	rm.emission_enabled = true
+	rm.emission = Color(1.0, 0.2, 0.15)
+	_ring.material_override = rm
+	_ring.visible = false
+	add_child(_ring)
+	_paint()
+
+
+func _pos() -> Vector3:
+	return global_position if is_inside_tree() else position
+
+
+func surface_distance(p: Vector3) -> float:
+	var d := p - _pos()
+	return maxf(Vector2(d.x, d.z).length() - 0.55, 0.0)
+
+
+## A melee blow (the player's `_hit_breakables`). Returns false (it is never "broken" by the blow).
+func strike() -> bool:
+	if state != State.READY:
+		return false
+	hits_taken += 1
+	state = State.FUSE
+	fuse_left = Tuning.ROT_BULB_FUSE
+	_ring.visible = true
+	Sfx.play("bulb_swell", _pos(), -2.0)
+	_paint()
+	return false
+
+
+func _physics_process(delta: float) -> void:
+	advance(delta)
+
+
+func advance(delta: float, players = null) -> void:
+	match state:
+		State.FUSE:
+			fuse_left -= delta
+			_bulb.scale = Vector3.ONE * (1.0 + 0.4 * (1.0 - clampf(fuse_left / Tuning.ROT_BULB_FUSE, 0.0, 1.0)))
+			if fuse_left <= 0.0:
+				burst(players)
+		State.SPENT:
+			regrow_left -= delta
+			if regrow_left <= 0.0:
+				state = State.READY
+				_paint()
+
+
+## The burst: hurts whoever stands in the ring, rots the walls it reaches (only those).
+func burst(players = null) -> void:
+	state = State.SPENT
+	regrow_left = Tuning.ROT_BULB_REGROW
+	_ring.visible = false
+	_bulb.scale = Vector3.ONE
+	Sfx.play("bulb_burst", _pos(), 0.0)
+	var pool: Array = players if players != null else \
+		(get_tree().get_nodes_in_group("players") if is_inside_tree() else [])
+	for p in pool:
+		if p is PlayerController and not p.is_dead() and _flat(_p_pos(p) - _pos()) <= Tuning.ROT_BULB_BURST_RADIUS:
+			var dmg := FloorHazard.damage_for(p, Tuning.ROT_BULB_SHARE * FloorHazard.share_mult(mode), Enums.Element.DARK)
+			p.receive({"damage": dmg, "crit": false, "blocked": false, "dot": false,
+				"telegraphed": true, "hazard": true})
+	walls_rotted = 0
+	if is_inside_tree():
+		for w in get_tree().get_nodes_in_group("vine_walls"):
+			if w is VineWall and _flat(w.global_position - _pos()) <= Tuning.ROT_BULB_REACH:
+				w.rot()
+				walls_rotted += 1
+	_paint()
+	burst_done.emit(self)
+
+
+static func _p_pos(p: Node3D) -> Vector3:
+	return p.global_position if p.is_inside_tree() else p.position
+
+
+static func _flat(v: Vector3) -> float:
+	return Vector2(v.x, v.z).length()
+
+
+func _paint() -> void:
+	var m := StandardMaterial3D.new()
+	match state:
+		State.READY:
+			m.albedo_color = Color(0.5, 0.2, 0.45)
+		State.FUSE:
+			m.albedo_color = Color(0.85, 0.3, 0.3)
+			m.emission_enabled = true
+			m.emission = Color(1.0, 0.25, 0.2)
+		State.SPENT:
+			m.albedo_color = Color(0.25, 0.2, 0.22)
+	_bulb.material_override = m
+	_bulb.scale = Vector3.ONE * (0.55 if state == State.SPENT else 1.0)

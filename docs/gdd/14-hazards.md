@@ -122,6 +122,21 @@ Each set is a signature hazard plus supporting ones. Items marked **(new status)
 - **Wind gust**: a zone that pushes you sideways along a lane, toward edges (or a long fall, which counts as a knock-out with a short respawn).
 - **Shock panels** (shared from the Spire).
 
+## Puzzle kit (step 132; `scripts/world/puzzles/`)
+Dungeon puzzles that act on hazards and gates. Numbers live in `Tuning` ("Puzzle kit"); each piece
+takes an optional `save_id` and stores `"<dungeon>/<id>"` in `PlayerProgress.puzzles_solved`
+(`PuzzleSave`); a solved piece is restored silently by `apply_solved()`, called after the dungeon is built.
+- **Valve** (`Valve`): interact, then a short turn (0.7 s; walking out of reach stops it). Switches off every
+  `FloorHazard` whose `tag` is in `hazard_tags`, opens its `opens` gates and closes its `closes` gates.
+  `Valve.progress(tree, group)` returns (turned, total), for the boss arena's four valves (one quarter tag each).
+  Minimap: a green tile with a dark cross.
+- **Bloom plates** (`BloomPlates`): step on every plate within the time (Normal 10 s, then 9, 8, 7 s). Plates sink
+  and show a check mark (a ring while waiting), a number counts the seconds down; time out and they all pop back up.
+- **Rot bulb + vine wall** (`RotBulb`, `VineWall`): a melee blow lights a 1 s fuse with a red ring; the burst hurts
+  whoever is still in the ring (8% max HP, Dark) and rots only vine walls within 3.6 m, which decay and stay gone.
+  The bulb regrows after 20 s.
+- Gates for puzzles are `PuzzleGate` (a `LeverGate` that can also `close()`); the Spire's gates are unchanged.
+
 ## Checklist for a new dungeon
 1. Pick the theme and its set above (or design a new set using the building blocks and rules).
 2. Add marker characters to the dungeon's `MAP` for corridor hazards. They must be corridor floor, not room letters.
