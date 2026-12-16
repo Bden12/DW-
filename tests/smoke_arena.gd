@@ -40,7 +40,7 @@ extends SceneTree
 const MAX_GAME_SECONDS := 1500.0
 ## A --region run's own cap (game seconds) by start point: the route is short, so a run that is still
 ## going well past it is stuck. Raise a point's cap when its route grows.
-const REGION_CAPS := {"field": 480.0}
+const REGION_CAPS := {"field": 1800.0, "siege": 900.0}
 ## No progress for this long (game seconds) fails the run (see _progress_watch).
 const STALL_LIMIT := 60.0
 var _time_scale := 0.0
@@ -59,10 +59,11 @@ var quick := not OS.get_cmdline_user_args().has("--full") and not spire_only and
 ## default run; a later region adds its own entry save and route here. An unknown key fails.
 var region_key := _flag_value("--region")
 ## --at <point> (with --region): where in that region the bot starts. `field` only today (the
-## region's field entrance, the player as the fixture has them); the siege, dungeon and boss rows
+## region's field entrance, the player as the fixture has them; `siege`: Gloamfen's three idols lit,
+## the causeway up and the player at its end, to hold the Blight Siege alone); the dungeon and boss rows
 ## each add theirs (REGION_STARTS). An unknown point fails the run loudly.
 var region_at := _flag_value("--at") if _flag_value("--at") != "" else "field"
-const REGION_STARTS := ["field"]
+const REGION_STARTS := ["field", "siege"]
 ## The player as a full run walks into the Spire, for --spire runs (outside the repo, per machine).
 const SPIRE_ENTRY := "user://bot_spire_entry.json"
 ## Committed copy of a full run's entry: a --spire run on a machine with no full run of its own starts
@@ -134,6 +135,15 @@ var siege_won := false
 var siege_waves := 0
 var siege_leaks := 0
 var siege_lost := 0
+var siege_floods := {}      # wave -> the lane that flooded in it (region 2)
+var siege_burrowed := false
+var _siege_sig := ""
+var _heart_print := -1
+var _siege_warded := false
+var heart_tethers := [0, 0]   # [cut, drained]
+var siege_total := 0         # the siege waves, read before a win raises its replay count
+var heart_phase_max := 0
+var heart_fell := false
 var heart_thrown := {}
 var heart_hits := {}
 var heart_info := []
@@ -329,8 +339,8 @@ func _initialize() -> void:
 	# Step 68: nine spots in reading order; the four nooks stay quiet bar the fallen satchel, which the
 	# bot digs up (the other new kinds are unit-tested; a quiet spot is skipped safely).
 	arena.forced_field_events = [&"meteor", &"", &"", &"elite", &"", &"rockslide", &"colour", &"satchel", &"burrow"]
-	if _region_run():   # Gloamfen's eight event spots, reading order (the first is behind the causeway)
-		arena.forced_field_events = [&"", &"elite", &"burrow", &"meteor", &"", &"rockslide", &"colour", &"satchel"]
+	if _region_run():   # Gloamfen's seven event spots, reading order
+		arena.forced_field_events = [&"elite", &"burrow", &"meteor", &"", &"rockslide", &"colour", &"satchel"]
 	# The hunt is its own unit test; keep the run the same each time. SMOKE_HUNT=1 sends a quarry
 	# roaming the field (a one-off check that it walks the paths and the bot copes).
 	arena.forced_field_hunt = 1 if OS.get_environment("SMOKE_HUNT") == "1" else 0
@@ -455,6 +465,17 @@ func _camp_phase(player: PlayerController) -> void:
 		region_spawn_ok = region_spawn_ok and is_instance_valid(arena.field) and arena.zone == "field" \
 			and arena.field.contains(player.global_position) and arena.region == RegionDef.by_key(region_key).id
 		_hook_region()
+		if region_at == "siege" and region_spawn_ok:
+			# Straight to the Blight Siege: idols lit, causeway up, the player at its end, the route's last steps.
+			var gl := arena.field as GloamfenField
+			gl.skip_to_siege()
+			player.global_position = gl.siege_arrival()
+			player.snap_visual()
+			var first := 0
+			for i in _field_route.size():
+				if _field_route[i].get("action", "") == "waystone":
+					first = maxi(i - 1, 0)
+			_field_route = _field_route.slice(first)
 		next_phase("field")
 		return
 	if spire_only:
@@ -515,6 +536,15 @@ func _hook_region() -> void:
 			bloom_shards += n)
 	_field.field_event.connect(func(k, _t, _at): field_events_seen.append(k))
 	_field.waystone_attuned.connect(func(_s, _p): waystone_attuned = true)
+	if _field.siege != null:
+		_field.siege.heart_risen.connect(func(h: RotHeart):
+			h.phase_changed.connect(func(p): heart_phase_max = maxi(heart_phase_max, p))
+			h.died.connect(func(_w):
+				heart_fell = true
+				heart_tethers = [h.tethers_cut, h.tethers_drained]
+				heart_thrown = h.moves_thrown.duplicate()
+				heart_hits = h.player_hits.duplicate()
+				heart_info = [snappedf(h._t, 0.1), h.phase, h.attack_calls, h.no_target, h.opens, 0.0]))
 	for t in _field.triggers:
 		t.sealed.connect(func(_r): pass_ambush = true)
 	_first_dungeon = arena.dungeon
@@ -564,6 +594,9 @@ func _field_phase(player: PlayerController) -> void:
 	if item:
 		_item_chase[item.get_instance_id()] = _item_chase.get(item.get_instance_id(), 0.0) + _last_delta
 		_walk_to(player, item.global_position)
+		return
+	if _fwp >= _field_route.size() and _region_run() and region_at == "siege":
+		next_phase("done")
 		return
 	if _fwp >= _field_route.size() and _region_run():
 		# A straggler left behind (a leashed or wandering pack member): go and finish it first.
@@ -655,6 +688,24 @@ func _field_phase(player: PlayerController) -> void:
 				waystone_attuned = true
 			elif not sg.is_won():
 				siege_seen = true
+				var sig := "%d/%d" % [sg.state, sg.wave]
+				if sig != _siege_sig:
+					_siege_sig = sig
+					print("  siege t=%d s: state %s wave %d, Wardheart %d%%, sap %d, walkers %d, wards %d" % [roundi(_game_time),
+						GateSiege.State.keys()[sg.state], sg.wave, roundi(sg.heart_hp), sg.sap, sg.walkers.size(), sg.wards.size()])
+				siege_total = sg.total_waves()
+				if sg.blight() and sg.state == GateSiege.State.BREATHER and sg.wards.is_empty() and not _siege_warded:
+					_siege_warded = true   # region 2: two wards by the rush lane, so the leeches have something to latch onto
+					var east: Array = []
+					for i in sg.plinths.size():
+						east.append([sg.plinths[i].x, i])
+					east.sort()
+					east.reverse()
+					print("  siege wards: %s %s" % [sg.build_ward(east[0][1], &"frost"), sg.build_ward(east[1][1], &"thorn")])
+				if sg.flooded_lane() >= 0:
+					siege_floods[sg.wave] = sg.flooded_lane()
+				if not sg._burrows.is_empty():
+					siege_burrowed = true
 				siege_waves = maxi(siege_waves, sg.wave)
 				siege_leaks = maxi(siege_leaks, sg.leaks)
 				if sg.state == GateSiege.State.DORMANT or sg.state == GateSiege.State.LOST:
@@ -671,6 +722,11 @@ func _field_phase(player: PlayerController) -> void:
 				if sg.state == GateSiege.State.HEART and is_instance_valid(sg.rot_heart) and not sg.rot_heart.is_dead():
 					heart_thrown = sg.rot_heart.moves_thrown
 					heart_hits = sg.rot_heart.player_hits
+					if roundi(_game_time) != _heart_print:
+						_heart_print = roundi(_game_time)
+						print("  heart t=%d s: %s hp %d/%d phase %d stage %d sacs %d gauge %.2f moves %s" % [_heart_print, sg.rot_heart.kind,
+							roundi(sg.rot_heart.hp), roundi(sg.rot_heart.max_hp), sg.rot_heart.phase, sg.rot_heart.stage,
+							sg.rot_heart.sacs_left(), sg.rot_heart.break_fraction(), sg.rot_heart.moves_thrown])
 					heart_info = [snappedf(sg.rot_heart._t, 0.1), sg.rot_heart.phase, sg.rot_heart.attack_calls, sg.rot_heart.no_target, sg.rot_heart.opens, snappedf(sg.rot_heart.hp / sg.rot_heart.max_hp, 0.01)]
 					for sac in sg.rot_heart.sacs:
 						if is_instance_valid(sac) and not sac.is_dead():
@@ -686,7 +742,7 @@ func _field_phase(player: PlayerController) -> void:
 				return
 			_siege_engaged = false
 			siege_won = true
-			if not arena.progress.quests_done.has(SaltmereFlats.WAYSTONE_ID):
+			if not arena.progress.quests_done.has(arena.current_def().gate_stone):
 				f.waystone.interact(player)
 		"event":
 			# Whatever this trip rolled here: talk to the traveller, harvest the meteor once it has
@@ -2084,6 +2140,32 @@ func _report_region() -> void:
 		links += c.links.size()
 	var kinds_ok: bool = ["Gloomtoad", "Leechling", "Rootstalker", "Sporewing", "Bogmarshal"].all(
 		func(k): return arena.kinds_seen.has(k))
+	var sg := f.siege
+	var siege_checks := {}
+	if sg != null:
+		var floods_ok := true
+		for w in range(GateSiege.FLOOD_FIRST_WAVE, siege_total + 1):
+			floods_ok = floods_ok and siege_floods.has(w)
+		var seen_kinds: bool = ["Sporewing", "Leechling", "Bogmarshal", "Gloomtoad"].all(func(k): return arena.kinds_seen.has(k))
+		siege_checks = {
+			"%s siege: the Blight woke, all %d waves came down 4 lanes and the Wardheart held (the gate opened)" % [region_key, siege_total]:
+				siege_seen and siege_won and sg.is_won() and siege_waves >= siege_total and siege_total >= 6 and sg.lanes.size() == 4,
+			"%s siege: no lane flooded before wave 3, one did in each wave from it (%s)" % [region_key, siege_floods]:
+				floods_ok and not siege_floods.has(1) and not siege_floods.has(2),
+			"%s siege: the Bogmarshal's column sank and surfaced" % region_key: siege_burrowed,
+			"%s siege: Sporewings, Leechlings, Bogmarshals and the elite Gloomtoad came down the lanes" % region_key: seen_kinds,
+			"%s siege: the Blightheart rose, reached phase 3 and fell (moves %s)" % [region_key, heart_thrown]:
+				heart_fell and heart_phase_max >= 3,
+			"%s siege: the gate door is open, the waystone attuned and the flag saved" % region_key:
+				f.gate_door != null and f.gate_door.lock_text == "" and arena.progress.quests_done.has(d.siege_flag)
+				and arena.progress.quests_done.has(d.gate_stone),
+			"%s siege: four rot caches grew at the maws" % region_key: sg.caches.size() == 4,
+			"%s siege: Leechlings latched onto the wards (%d latches); the Blightheart's tethers cut/drained %s" % [region_key, Enemy.latches, heart_tethers]:
+				Enemy.latches > 0,
+		}
+	print("siege: %d waves (of %d, mode %d), %d leaks, %d lost tries; floods by wave %s; heart moves %s, hurt the player %s, %s" % [
+		siege_waves, siege_total, arena.mode,
+		siege_leaks, siege_lost, siege_floods, heart_thrown, heart_hits, heart_info])
 	var checks := {
 		"%s: started in the field from its entry fixture (%s, start '%s')" % [region_key, d.name, region_at]: region_spawn_ok,
 		"%s: the saved player arrived (Lv >= 11, Spire cleared)" % region_key:
@@ -2101,14 +2183,16 @@ func _report_region() -> void:
 			waystone_attuned and arena.progress.quests_done.has(GloamfenField.STILTHOME_STONE_ID),
 		"%s: every rolled event fired" % region_key: f.events.all(func(e): return e.fired),
 		"%s: region 2's kinds were met (Gloomtoad, Leechling, Rootstalker, Sporewing, Bogmarshal)" % region_key: kinds_ok,
-		"%s: the gate door stands and is shut until its siege is won" % region_key:
-			f.gate_door != null and f.gate_door.lock_text != "",
 		"%s: enemies in the region's level band" % region_key: f.pack_enemies.all(
 			func(e): return not is_instance_valid(e) or e.level >= d.field_band.x),
 	}
-	for e in f.pack_enemies:
-		if is_instance_valid(e) and not e.is_dead():
-			print("  left alive: %s at %s buried %s hp %d/%d" % [e.kind, e.global_position.snappedf(0.1), e.buried, e.hp, e.max_hp])
+	if region_at == "siege":   # the siege alone: only its checks (and the start)
+		checks = {"%s: started at the siege (idols lit, causeway up) from its entry fixture" % region_key: region_spawn_ok and g.causeway_up}
+	checks.merge(siege_checks)
+	if region_at != "siege":
+		for e in f.pack_enemies:
+			if is_instance_valid(e) and not e.is_dead():
+				print("  left alive: %s at %s buried %s hp %d/%d" % [e.kind, e.global_position.snappedf(0.1), e.buried, e.hp, e.max_hp])
 	var ok := true
 	for k in checks:
 		print(("PASS " if checks[k] else "FAIL ") + k)
