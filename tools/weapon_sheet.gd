@@ -3,11 +3,12 @@ extends SceneTree
 ## a column per family; rows: side view (axe blades), top view (sword flats, barrels), and the
 ## weapon in Pyrefang's hand from the game camera. Families wrap COLS to a band of three rows.
 ##   xvfb-run godot --path . --rendering-driver vulkan --script res://tools/weapon_sheet.gd -- <out.png> [family ...]
+## GRADES=1 (environment): the grade ladder instead, one band per family, Alpha → Omega across (step 138).
 
 ## PANEL_SCALE=2 (environment) draws bigger panels, to judge a model rather than a lineup.
 var PANEL := Vector2i(220, 240) * maxi(1, int(OS.get_environment("PANEL_SCALE"))) if true else Vector2i(220, 240)
 const BG := Color(0.86, 0.87, 0.89)
-const COLS := 6
+var COLS := 7 if OS.get_environment("GRADES") != "" else 6
 ## [camera direction, ortho size, show the creature]
 const ROWS := [[Vector3(1, 0.05, 0), 1.9, false], [Vector3(0.001, 1, 0), 1.9, false], [Vector3(0.35, 1.2, 0.8), 2.9, true]]
 
@@ -22,6 +23,8 @@ var _sheet: Image
 var _job: Array
 ## The families on the sheet (all of them unless named on the command line).
 var families: Array = []
+## One [family, grade] per column slot (every family at Alpha, or with GRADES each family's ladder).
+var entries: Array = []
 
 
 func _initialize() -> void:
@@ -29,6 +32,12 @@ func _initialize() -> void:
 	if args.size() > 0:
 		out = args[0]
 	families = args.slice(1) if args.size() > 1 else SliceContent.FAMILIES.duplicate()
+	for f in families:
+		if OS.get_environment("GRADES") != "":
+			for g in Enums.GRADE_NAMES.size():
+				entries.append([f, g])
+		else:
+			entries.append([f, 0])
 	vp = SubViewport.new()
 	vp.size = PANEL
 	vp.own_world_3d = true
@@ -54,12 +63,12 @@ func _initialize() -> void:
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 	stage.add_child(cam)
 	cam.current = true
-	var cols := mini(families.size(), COLS)
-	var bands := ceili(families.size() / float(COLS))
+	var cols := mini(entries.size(), COLS)
+	var bands := ceili(entries.size() / float(COLS))
 	_sheet = Image.create(PANEL.x * cols, PANEL.y * ROWS.size() * bands, false, Image.FORMAT_RGB8)
 	_sheet.fill(BG)
 	for r in ROWS.size():
-		for c in families.size():
+		for c in entries.size():
 			_jobs.append([r, c])
 
 
@@ -67,7 +76,7 @@ func _show(job: Array) -> void:
 	if _cur:
 		_cur.queue_free()
 	var row: Array = ROWS[job[0]]
-	var w := SliceContent.weapon(families[job[1]])
+	var w := SliceContent.weapon(entries[job[1]][0], entries[job[1]][1])
 	var at := Vector3.ZERO
 	var size: float = row[1]
 	if row[2]:

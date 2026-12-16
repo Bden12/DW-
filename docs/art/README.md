@@ -375,7 +375,7 @@ pennons), `lathe` (revolved shapes with optional twist: pommels, bells, barrels,
 `tube` (a bar swept along a path: claws, chain links, hoses, quillons) and `ball`/`gem`/`spike`.
 Slots (`metal edge dark grip cloth glow bone`) are swapped for the game's materials by name in
 `ModelLibrary._weapon_from_art`, so the family tint, the grade's trim (`dark`) and Omega's glowing
-trim work unchanged. Reach and bounds of each family are kept (hits land where the model is,
+trim work unchanged; tier parts (`w.tier(n)`) show from their grade up. Reach and bounds of each family are kept (hits land where the model is,
 GDD 03); the tests pin the orderings.
 
 | Family | Model |
@@ -410,11 +410,20 @@ Fist weapons are worn, not held: along the arm is the weapon's −Y (the fist le
 their moves need no `blade` tilt. Blast launchers keep their own metal (`FAMILY_METAL`) instead
 of being tinted from the colour of their rounds.
 
-**The grade is in the trim.** Every family's guards, sockets, bands, barrels and cuffs take the
-grade's metal (`ModelLibrary.GRADE_TRIM`): iron (Alpha), bronze, silver, gold, blued steel, black
-steel, and aether-forged at Omega, the only trim that glows (glow is for aether). The family's
-shape and metal don't change, so a Gamma Spear and an Omega Spear are the same spear, dressed
-up.
+**The grade is in the trim, the finish and one small part (step 138).** Each family has its own trim
+ladder (`ModelLibrary.FAMILY_GRADE_TRIM`, Alpha → Zeta; e.g. the Rapier goes steel, brass, rose gold,
+silver, pearl, black; the Warhammer iron, copper, bronze, steel, slate, blackened). Omega is the shared
+aether trim (`GRADE_TRIM`), the only one that glows, so the top grade reads the same on every family.
+No saturated red (danger), and gold only where it fits. Steel gets smoother and edges brighter with
+each grade (`grade_polish`). Each grade also adds one small part, stacking, with the same meaning in
+every family: **Beta** bands on the grip or haft, **Gamma** a bright collar, **Delta** studs,
+**Epsilon** a dark plate or inlay, **Zeta** spurs, **Omega** aether lines. They are built in
+`build_weapons.py` inside `with w.tier(n):` (slots named `dark_g3` and so on, one glb per family) and
+`ModelLibrary._weapon_mesh_at` leaves out the parts above the weapon's grade. The silhouette and reach
+never change (a test checks Omega reaches no further than Alpha). View a ladder with
+`GRADES=1 tools/sh/render.sh weapon_sheet out.png <family ...>`.
+
+![Five families from Alpha to Omega: side, top, in hand](weapon_grades.png)
 
 Weapons are modelled for a 1.6 m creature; bigger forms hold them scaled to their size
 (`ModelLibrary.WEAPON_SCALE`: Pyrefang 1.15×, Magmaul 1.4×). Anything without a family model
