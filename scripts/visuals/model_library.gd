@@ -1334,11 +1334,51 @@ const FAMILY_TINT := {
 const FAMILY_METAL := {"Launcher": Color(0.42, 0.48, 0.36), "Lobber": Color(0.55, 0.6, 0.52),
 	"Burner": Color(0.8, 0.62, 0.32)}
 
-## The trim (guards, sockets, bands, cuffs) of each grade, Alpha → Omega: iron, bronze, silver, gold,
-## blued steel, black steel, and aether-forged at Omega (the one grade whose trim glows, because
-## it's aether). The family's own shape and metal are unchanged, so a grade reads as dress.
+## The trim (guards, sockets, bands, cuffs) of each grade, Alpha → Omega, for a family with no
+## palette of its own: iron, bronze, silver, gold, blued steel, black steel, and aether-forged at
+## Omega (the one grade whose trim glows, because it's aether).
 const GRADE_TRIM := [Color(0.22, 0.22, 0.25), Color(0.5, 0.32, 0.16), Color(0.62, 0.64, 0.68),
 	Color(0.78, 0.6, 0.2), Color(0.2, 0.3, 0.55), Color(0.12, 0.1, 0.14), Color(0.45, 0.85, 1.0)]
+
+## Each family's own trim ladder, Alpha → Zeta (step 138, art README §7 The grade): a plain metal
+## first, rarer and stranger ones after. Omega is GRADE_TRIM's aether for every family, so the top
+## grade reads the same everywhere. No saturated red (danger), and gold only where it fits.
+const FAMILY_GRADE_TRIM := {
+	"Longblade": [Color(0.22, 0.22, 0.25), Color(0.52, 0.34, 0.17), Color(0.66, 0.68, 0.72), Color(0.8, 0.62, 0.22), Color(0.2, 0.3, 0.58), Color(0.1, 0.09, 0.13)],
+	"Twinblades": [Color(0.2, 0.2, 0.22), Color(0.66, 0.52, 0.24), Color(0.24, 0.52, 0.4), Color(0.72, 0.46, 0.4), Color(0.4, 0.28, 0.6), Color(0.08, 0.08, 0.1)],
+	"Greatblade": [Color(0.25, 0.23, 0.22), Color(0.6, 0.36, 0.22), Color(0.36, 0.38, 0.42), Color(0.7, 0.56, 0.26), Color(0.16, 0.24, 0.52), Color(0.16, 0.08, 0.14)],
+	"Double-Head Axe": [Color(0.23, 0.22, 0.22), Color(0.52, 0.36, 0.18), Color(0.3, 0.52, 0.46), Color(0.68, 0.7, 0.74), Color(0.26, 0.36, 0.54), Color(0.1, 0.1, 0.12)],
+	"Honed Axe": [Color(0.24, 0.22, 0.2), Color(0.6, 0.36, 0.22), Color(0.5, 0.36, 0.18), Color(0.62, 0.64, 0.66), Color(0.7, 0.48, 0.16), Color(0.14, 0.1, 0.08)],
+	"Thin Axe": [Color(0.22, 0.22, 0.24), Color(0.64, 0.52, 0.26), Color(0.2, 0.46, 0.5), Color(0.66, 0.68, 0.72), Color(0.26, 0.22, 0.52), Color(0.08, 0.1, 0.12)],
+	"Spear": [Color(0.22, 0.22, 0.24), Color(0.5, 0.33, 0.16), Color(0.64, 0.66, 0.7), Color(0.78, 0.6, 0.22), Color(0.2, 0.46, 0.56), Color(0.1, 0.09, 0.12)],
+	"Rapier": [Color(0.4, 0.42, 0.45), Color(0.68, 0.54, 0.26), Color(0.76, 0.5, 0.44), Color(0.74, 0.76, 0.8), Color(0.84, 0.82, 0.9), Color(0.12, 0.1, 0.16)],
+	"Lance": [Color(0.22, 0.22, 0.25), Color(0.5, 0.34, 0.17), Color(0.66, 0.68, 0.72), Color(0.8, 0.62, 0.24), Color(0.16, 0.22, 0.6), Color(0.1, 0.09, 0.12)],
+	"Warhammer": [Color(0.24, 0.23, 0.22), Color(0.6, 0.36, 0.22), Color(0.52, 0.36, 0.18), Color(0.4, 0.42, 0.46), Color(0.3, 0.36, 0.5), Color(0.12, 0.11, 0.1)],
+	"Mace": [Color(0.23, 0.22, 0.22), Color(0.52, 0.36, 0.18), Color(0.62, 0.48, 0.2), Color(0.66, 0.68, 0.72), Color(0.38, 0.26, 0.56), Color(0.09, 0.08, 0.11)],
+	"Flail": [Color(0.32, 0.24, 0.18), Color(0.6, 0.36, 0.22), Color(0.52, 0.36, 0.18), Color(0.36, 0.38, 0.42), Color(0.34, 0.22, 0.48), Color(0.1, 0.08, 0.1)],
+	"Handcannon": [Color(0.28, 0.29, 0.31), Color(0.66, 0.52, 0.24), Color(0.68, 0.7, 0.72), Color(0.76, 0.52, 0.44), Color(0.18, 0.28, 0.62), Color(0.08, 0.08, 0.1)],
+	"Rifle": [Color(0.2, 0.22, 0.26), Color(0.66, 0.52, 0.24), Color(0.46, 0.32, 0.2), Color(0.68, 0.7, 0.74), Color(0.2, 0.46, 0.46), Color(0.08, 0.09, 0.1)],
+	"Scattergun": [Color(0.36, 0.25, 0.17), Color(0.66, 0.52, 0.24), Color(0.6, 0.36, 0.22), Color(0.68, 0.7, 0.72), Color(0.18, 0.28, 0.6), Color(0.09, 0.08, 0.08)],
+	"Launcher": [Color(0.24, 0.24, 0.22), Color(0.56, 0.5, 0.28), Color(0.52, 0.36, 0.18), Color(0.62, 0.64, 0.66), Color(0.2, 0.44, 0.44), Color(0.1, 0.1, 0.09)],
+	"Lobber": [Color(0.24, 0.23, 0.22), Color(0.66, 0.52, 0.24), Color(0.6, 0.36, 0.22), Color(0.66, 0.68, 0.7), Color(0.22, 0.48, 0.4), Color(0.08, 0.09, 0.09)],
+	"Burner": [Color(0.18, 0.17, 0.17), Color(0.6, 0.36, 0.22), Color(0.66, 0.52, 0.24), Color(0.62, 0.64, 0.66), Color(0.18, 0.28, 0.6), Color(0.08, 0.08, 0.09)],
+	"Gauntlets": [Color(0.22, 0.22, 0.25), Color(0.52, 0.34, 0.17), Color(0.66, 0.68, 0.72), Color(0.8, 0.62, 0.22), Color(0.5, 0.7, 0.82), Color(0.1, 0.09, 0.12)],
+	"Talons": [Color(0.2, 0.2, 0.22), Color(0.62, 0.54, 0.38), Color(0.24, 0.5, 0.38), Color(0.66, 0.68, 0.72), Color(0.4, 0.26, 0.58), Color(0.08, 0.07, 0.09)],
+	"Breakers": [Color(0.24, 0.24, 0.25), Color(0.6, 0.36, 0.22), Color(0.66, 0.52, 0.24), Color(0.76, 0.78, 0.8), Color(0.18, 0.28, 0.6), Color(0.09, 0.09, 0.1)],
+}
+
+
+## The trim colour of a family's grade (FAMILY_GRADE_TRIM, else GRADE_TRIM; Omega is aether for all).
+static func grade_trim(family: String, grade: int) -> Color:
+	grade = clampi(grade, 0, GRADE_TRIM.size() - 1)
+	if grade == Enums.Grade.OMEGA or not FAMILY_GRADE_TRIM.has(family):
+		return GRADE_TRIM[grade]
+	return FAMILY_GRADE_TRIM[family][grade]
+
+
+## How finished a grade's steel is, 0 (Alpha: plain, a little rough) → 1 (Omega: polished, bright edges).
+static func grade_polish(grade: int) -> float:
+	return clampf(float(grade) / float(Enums.Grade.OMEGA), 0.0, 1.0)
 
 
 ## A held weapon at the hand_r marker: a stand-in shape for each family (docs/art/README.md
@@ -1357,7 +1397,7 @@ static func weapon_shape(w: WeaponDef) -> Node3D:
 	var metal := _weapon_mat(c, 0.6, 0.35, 0.4)
 	var edge := _weapon_mat(c.lerp(Color.WHITE, 0.45), 0.7, 0.2, 0.55)   # bright cutting edges
 	var grade := int(w.grade) if w else 0
-	var dark := _weapon_mat(GRADE_TRIM[grade], 0.5 if grade == 0 else 0.75, 0.45 if grade == 0 else 0.3,
+	var dark := _weapon_mat(grade_trim(family, grade), 0.5 if grade == 0 else 0.75, 0.45 if grade == 0 else 0.3,
 		0.8 if grade == Enums.Grade.OMEGA else 0.0)                         # guards, barrels, sockets: the grade
 	var grip := _weapon_mat(Color(0.25, 0.18, 0.12), 0.0, 0.8, 0.0)
 	var add := func(kind: String, size: Vector3, pos: Vector3, mat: Material, rot: Vector3 = Vector3.ZERO):
@@ -1369,7 +1409,7 @@ static func weapon_shape(w: WeaponDef) -> Node3D:
 		mi.scale = Vector3(size.x, size.y * (0.5 if kind == "pill" else 1.0), size.z)
 		root.add_child(mi)
 	if use_art:
-		var art_mesh := _weapon_mesh(family)
+		var art_mesh := _weapon_mesh_at(family, grade)
 		if art_mesh != null:
 			_weapon_from_art(root, art_mesh, w, c, metal, edge, dark, grip)
 			return root
@@ -1593,14 +1633,60 @@ static func _weapon_mesh(family: String) -> ArrayMesh:
 	return found
 
 
+## A family's mesh as one grade shows it: tier parts (slots named "<slot>_g<n>", shown from grade n
+## up; build_weapons.py `w.tier(n)`) above the grade are left out. Cached per family and grade.
+static func _weapon_mesh_at(family: String, grade: int) -> ArrayMesh:
+	var full := _weapon_mesh(family)
+	if full == null:
+		return null
+	var key := "%s@%d" % [family, grade]
+	if _weapon_meshes.has(key):
+		return _weapon_meshes[key]
+	var keep: Array[int] = []
+	for i in full.get_surface_count():
+		if _slot_grade(_surface_slot(full, i)) <= grade:
+			keep.append(i)
+	var out := full
+	if keep.size() < full.get_surface_count():
+		out = ArrayMesh.new()
+		for i in keep:
+			out.add_surface_from_arrays(full.surface_get_primitive_type(i), full.surface_get_arrays(i))
+			var at := out.get_surface_count() - 1
+			out.surface_set_material(at, full.surface_get_material(i))
+			out.surface_set_name(at, _surface_slot(full, i))
+	_weapon_meshes[key] = out
+	return out
+
+
+## A surface's slot name: its material's name, else the surface's.
+static func _surface_slot(mesh: ArrayMesh, i: int) -> String:
+	var orig := mesh.surface_get_material(i)
+	if orig != null and orig.resource_name != "":
+		return orig.resource_name
+	return mesh.surface_get_name(i)
+
+
+## "dark_g3" → "dark"; a slot without a grade tag is itself.
+static func _slot_base(slot: String) -> String:
+	var at := slot.rfind("_g")
+	return slot.substr(0, at) if at > 0 and slot.substr(at + 2).is_valid_int() else slot
+
+
+## "dark_g3" → 3 (shown from Delta up); an untagged slot is 0 (every grade).
+static func _slot_grade(slot: String) -> int:
+	var at := slot.rfind("_g")
+	return int(slot.substr(at + 2)) if at > 0 and slot.substr(at + 2).is_valid_int() else 0
+
+
 ## Dresses the glb's surfaces by slot name: metal, edge, dark, grip as the primitives had them;
 ## cloth takes the weapon's own colour (dulled), glow is aether in it, bone is horn.
 static func _weapon_from_art(root: Node3D, mesh: ArrayMesh, w: WeaponDef, c: Color, metal: Material,
 		edge: Material, dark: Material, grip: Material) -> void:
 	var wc := w.color if w else Color(0.8, 0.8, 0.8)
+	var p := grade_polish(int(w.grade) if w else 0)   # higher grades: smoother steel, brighter edges
 	var mats := {
-		"metal": _weapon_mat(c, 0.55, 0.38, 0.0),                         # steel lit by the sun, not glowing
-		"edge": _weapon_mat(c.lerp(Color.WHITE, 0.45), 0.65, 0.25, 0.12), # the honed bevels
+		"metal": _weapon_mat(c, lerpf(0.5, 0.66, p), lerpf(0.42, 0.24, p), 0.0),        # steel lit by the sun, not glowing
+		"edge": _weapon_mat(c.lerp(Color.WHITE, lerpf(0.38, 0.6, p)), 0.65, lerpf(0.3, 0.16, p), lerpf(0.08, 0.2, p)),
 		"dark": dark, "grip": grip,
 		"cloth": _weapon_mat(Color.from_hsv(wc.h, wc.s * 0.8, wc.v * 0.7), 0.0, 0.9, 0.0),
 		"glow": _weapon_mat(wc.lightened(0.1), 0.0, 0.3, 1.1),
@@ -1610,11 +1696,7 @@ static func _weapon_from_art(root: Node3D, mesh: ArrayMesh, w: WeaponDef, c: Col
 	mi.name = "Mesh"
 	mi.mesh = mesh
 	for i in mesh.get_surface_count():
-		var slot := mesh.surface_get_name(i)
-		var orig := mesh.surface_get_material(i)
-		if orig != null and orig.resource_name != "":
-			slot = orig.resource_name
-		mi.set_surface_override_material(i, mats.get(slot, metal))
+		mi.set_surface_override_material(i, mats.get(_slot_base(_surface_slot(mesh, i)), metal))
 	root.add_child(mi)
 
 
@@ -1624,9 +1706,7 @@ static func weapon_slot_material(weapon: Node3D, slot: String) -> Material:
 		if mi is MeshInstance3D and (mi as MeshInstance3D).mesh is ArrayMesh:
 			var m := (mi as MeshInstance3D).mesh as ArrayMesh
 			for i in m.get_surface_count():
-				var orig := m.surface_get_material(i)
-				var name := orig.resource_name if orig != null and orig.resource_name != "" else m.surface_get_name(i)
-				if name == slot:
+				if _slot_base(_surface_slot(m, i)) == slot:
 					return (mi as MeshInstance3D).get_surface_override_material(i)
 	return null
 

@@ -28,6 +28,7 @@ Rules: `docs/art/README.md` §7 Weapon move sets and Weapon models; weapon data 
    - Give it **one silhouette hook** that shows in the plan view (the game camera is steep), three values (edge, steel, dark/leather), keep the family's reach (tests pin the size orderings).
    - Grip at the origin, −Z along the blade, +Y up at rest; fist weapons lie along −Y. Modelled for a 1.6 m creature (`WEAPON_SCALE` for bigger forms).
    - Ranged families whose round colour would tint the metal oddly get a `FAMILY_METAL`.
+   - **Grades (step 138):** give the family a trim ladder in `ModelLibrary.FAMILY_GRADE_TRIM` (6 colours, Alpha → Zeta; no saturated red) and a `t_<id>(w)` in `TIERS` with one part per `with w.tier(n):` (1 Beta grip bands, 2 Gamma bright collar, 3 Delta studs, 4 Epsilon dark plate/inlay, 5 Zeta spurs, 6 Omega glow lines), all within the family's reach. Check with `GRADES=1 PANEL_SCALE=2 tools/sh/render.sh weapon_sheet out.png <family>`.
    - Old primitive stand-ins in `ModelLibrary.weapon_shape` remain as the fallback for unknown families.
 5. **Sound:** swings play `whoosh` / `whoosh_heavy` at the swing; hits pick `hit_slash` / `hit_blunt` / `hit_shot` by type (the `sfx` skill).
 6. **Check:**

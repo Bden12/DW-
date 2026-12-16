@@ -14,8 +14,12 @@ the family's metal tint, the grade's trim and the elements' glow still come from
 Primitives beyond build_props': `blade` (a lofted blade with real bevels, a fuller, curve and taper),
 `plate` (a 2D outline made into a bevelled slab: axe heads, guards, stocks), `lathe` (pommels,
 shafts, barrels, bells), `tube` (claws, hoses, chain links, swept bars) and `ball`.
-Every weapon has a triangle budget (BUDGET); the build fails if one goes over.
+Every weapon has a triangle budget (BUDGET, counted with every tier part on); the build fails if one goes over.
+Tier parts (step 138, art README §7 The grade): geometry built inside `with w.tier(n):` gets slots named
+"<slot>_g<n>" and shows only from grade n up (1 Beta ... 6 Omega); `ModelLibrary._weapon_mesh_at` drops
+the rest. One small addition per grade, stacking; never past the family's reach or bounds.
 """
+import contextlib
 import math
 import os
 import sys
@@ -32,12 +36,15 @@ REPO = os.path.dirname(os.path.dirname(HERE))
 OUT = os.path.join(REPO, "art", "weapons")
 SRC = os.path.join(OUT, "src")
 
-SLOTS = ["metal", "edge", "dark", "grip", "cloth", "glow", "bone"]
+BASE_SLOTS = ["metal", "edge", "dark", "grip", "cloth", "glow", "bone"]
+# Base slots, then each slot tagged with the grade its tier part first shows at (dark_g3: Delta up).
+SLOTS = BASE_SLOTS + ["%s_g%d" % (s, g) for g in range(1, 7) for s in BASE_SLOTS]
 COLORS = {
     "metal": (0.62, 0.66, 0.72, 1), "edge": (0.9, 0.93, 0.98, 1), "dark": (0.22, 0.22, 0.25, 1),
     "grip": (0.3, 0.2, 0.12, 1), "cloth": (0.6, 0.25, 0.2, 1), "glow": (0.3, 0.85, 1.0, 1),
     "bone": (0.85, 0.8, 0.66, 1),
 }
+COLORS.update({s: COLORS[s.split("_g")[0]] for s in SLOTS if "_g" in s})
 # build_props' Prop (bevelled boxes, cylinders, rings, wedges) is reused with the weapon slots.
 bp.SLOTS[:] = SLOTS
 bp.COLORS.update(COLORS)
@@ -46,7 +53,7 @@ bp.COLORS.update(COLORS)
 DEFAULT_BUDGET = 2200
 # Per-weapon size trim applied about the model origin at build time (playtest 1: Breakers read too big).
 SCALE = {"breakers": 0.85}
-BUDGET = {"greatblade": 2800, "lance": 2800, "double_head_axe": 2600, "gauntlets": 2600, "breakers": 2600}
+BUDGET = {"greatblade": 2800, "lance": 2800, "double_head_axe": 2600, "gauntlets": 2600, "breakers": 2600, "flail": 2400}
 
 # --- Blade cross-sections: normalised (u across, v up) points and the slot of each segment ---
 # e = the bright bevel, f = the flat, g = the groove of a fuller.
@@ -118,6 +125,16 @@ class Weapon(bp.Prop):
         f.material_index = SLOTS.index(slot)
         f.smooth = smooth
         return f
+
+    @contextlib.contextmanager
+    def tier(self, grade):
+        """Everything built in the block is a tier part: shown only from `grade` up (1 Beta .. 6 Omega)."""
+        before = set(self.bm.faces)
+        yield
+        for f in self.bm.faces:
+            if f not in before:
+                base = SLOTS[f.material_index].split("_g")[0]
+                f.material_index = SLOTS.index("%s_g%d" % (base, grade))
 
     # --- blades ------------------------------------------------------------------------------
     def blade(self, stations, kind="fuller", flat="metal", edge="edge", groove="dark", caps=True):
@@ -742,6 +759,423 @@ def breakers(w):
     w.box((0.24, -0.1, -0.06), (0.1, 0.22, 0.16), "dark", 0.03)
 
 
+# --- Tier parts (step 138, art README §7 The grade) ---------------------------------------------
+# One small addition per grade, stacking, with the same meaning in every family so the ladder reads
+# anywhere: Beta bands on the grip or haft, Gamma a bright collar, Delta studs, Epsilon a dark plate
+# or inlay, Zeta spurs, Omega aether lines. Nothing passes the family's reach (tests pin it).
+
+def band(w, at, r, d=(0, 0, -1), wd=0.012, slot="dark", segs=10):
+    w.lathe([(0.0, r), (wd, r)], slot, segs=segs, at=at, d=d)
+
+
+def studs(w, pts, r=0.012, slot="dark"):
+    for p in pts:
+        w.ball(p, r, slot, segs=6)
+
+
+def radial(w, c, r0, r1, n, rad, off=0.0, dz=0.0, slot="edge"):
+    """n spurs about the z axis through c, from radius r0 out to r1 (tips dz along z)."""
+    for k in range(n):
+        a = math.radians(off + k * 360.0 / n)
+        ca, sa = math.cos(a), math.sin(a)
+        w.spike((c[0] + ca * r0, c[1] + sa * r0, c[2]), (c[0] + ca * r1, c[1] + sa * r1, c[2] + dz), rad, slot, 5, 0.002)
+
+
+def ring_pts(c, r, n, off=0.0, axis="z"):
+    out = []
+    for k in range(n):
+        a = math.radians(off + k * 360.0 / n)
+        u, v = math.cos(a) * r, math.sin(a) * r
+        out.append((c[0] + u, c[1] + v, c[2]) if axis == "z" else (c[0] + u, c[1], c[2] + v))
+    return out
+
+
+def _stock_bands(w, rows):
+    for z, yc, h in rows:
+        w.box((0, yc, z), (0.038, h, 0.014), "dark", 0.003)
+
+
+def t_longblade(w):
+    with w.tier(1):
+        for z in (0.05, -0.05):
+            band(w, (0, 0, z), 0.033)
+    with w.tier(2):
+        band(w, (0, 0, 0.095), 0.036, d=(0, 0, 1), wd=0.01, slot="edge")
+    with w.tier(3):
+        studs(w, [(s, 0, -0.128) for s in (-0.12, 0.12)], 0.02)
+    with w.tier(4):
+        for s in (-1, 1):
+            w.plate([(s * 0.05, -0.16), (s * 0.085, -0.19), (s * 0.05, -0.23)], 0.014, "xz", slot="dark", k=0.004)
+    with w.tier(5):
+        radial(w, (0, 0, 0.15), 0.04, 0.066, 4, 0.008, off=45)
+    with w.tier(6):
+        for y in (-0.0118, 0.0118):
+            w.box((0, y, -0.45), (0.008, 0.002, 0.5), "glow", 0.0)
+
+
+def t_twinblades(w):
+    with w.tier(1):
+        for z in (0.06, -0.02):
+            band(w, (0, 0, z), 0.032)
+    with w.tier(2):
+        band(w, (0, 0, -0.09), 0.03, wd=0.012, slot="edge")
+    with w.tier(3):
+        studs(w, ring_pts((0, 0, -0.082), 0.04, 4, 45), 0.011)
+    with w.tier(4):
+        for y in (-0.014, 0.014):
+            w.plate([(-0.01, -0.15), (0.015, -0.15), (0.03, -0.3), (-0.002, -0.3)], 0.004, "xz", at=(0, y, 0),
+                    slot="dark", edge="dark", k=0.0)
+    with w.tier(5):
+        w.spike((-0.04, 0, -0.08), (-0.09, 0, -0.05), 0.01, "edge", 5, 0.002)
+    with w.tier(6):
+        for y in (-0.0145, 0.0145):
+            w.plate([(0.0, -0.33), (0.012, -0.33), (0.03, -0.5), (0.018, -0.5)], 0.003, "xz", at=(0, y, 0),
+                    slot="glow", edge="glow", k=0.0)
+
+
+def t_greatblade(w):
+    with w.tier(1):
+        for z in (0.1, -0.05):
+            band(w, (0, 0, z), 0.036)
+    with w.tier(2):
+        band(w, (0, 0, 0.29), 0.068, d=(0, 0, 1), wd=0.012, slot="edge")
+    with w.tier(3):
+        studs(w, [(x, y, -0.22) for x in (-0.07, 0.07) for y in (-0.026, 0.026)], 0.014)
+    with w.tier(4):
+        w.plate([(-0.13, -0.19), (0.13, -0.19), (0.1, -0.3), (-0.1, -0.3)], 0.03, "xz", slot="dark", k=0.006)
+    with w.tier(5):
+        for y in (-1, 1):
+            w.spike((0, y * 0.025, -0.15), (0, y * 0.07, -0.15), 0.016, "edge", 5, 0.002)
+    with w.tier(6):
+        studs(w, [(s, 0, -0.13) for s in (-0.22, 0.22)], 0.023, "glow")
+
+
+def t_double_head_axe(w):
+    zc = -0.74
+    with w.tier(1):
+        for z in (-0.25, -0.4):
+            band(w, (0, 0, z), 0.033)
+    with w.tier(2):
+        band(w, (0, 0, zc - 0.115), 0.046, wd=0.014, slot="edge")
+    with w.tier(3):
+        studs(w, [(x, y, zc) for x in (-0.052, 0.052) for y in (-0.05, 0.05)])
+    with w.tier(4):
+        for sg in (-1, 1):
+            w.plate([(zc - 0.06, sg * 0.07), (zc + 0.06, sg * 0.07), (zc + 0.05, sg * 0.11), (zc - 0.05, sg * 0.11)],
+                    0.036, "zy", slot="dark", k=0.004)
+    with w.tier(5):
+        for s in (-1, 1):
+            w.spike((s * 0.05, 0, zc), (s * 0.11, 0, zc), 0.02, "edge", 5, 0.003)
+    with w.tier(6):
+        for z in (-0.5, -0.56):
+            band(w, (0, 0, z), 0.031, wd=0.008, slot="glow")
+
+
+def t_honed_axe(w):
+    with w.tier(1):
+        for z in (-0.25, -0.3):
+            band(w, (0, 0, z), 0.034)
+    with w.tier(2):
+        band(w, (0, 0, 0.165), 0.05, d=(0, 0, 1), wd=0.012, slot="edge")
+    with w.tier(3):
+        studs(w, [(x, 0.03, z) for x in (-0.044, 0.044) for z in (-0.6, -0.68)])
+    with w.tier(4):
+        w.plate([(-0.78, -0.2), (-0.84, -0.28), (-0.72, -0.28)], 0.03, "zy", slot="dark", k=0.0)
+    with w.tier(5):
+        for s in (-1, 1):
+            w.spike((s * 0.04, 0.1, -0.6), (s * 0.085, 0.1, -0.6), 0.015, "edge", 5, 0.002)
+    with w.tier(6):
+        w.plate([(-0.52, -0.3), (-0.55, -0.33), (-0.52, -0.36), (-0.49, -0.33)], 0.03, "zy", slot="glow",
+                edge="glow", k=0.0)
+
+
+def t_thin_axe(w):
+    with w.tier(1):
+        for z in (-0.3, -0.6):
+            band(w, (0, 0, z), 0.024)
+    with w.tier(2):
+        band(w, (0, 0, -0.95), 0.03, wd=0.015, slot="edge")
+    with w.tier(3):
+        studs(w, [(s, 0, -1.08) for s in (-0.037, 0.037)])
+    with w.tier(4):
+        w.plate([(-1.1, -0.08), (-1.18, -0.12), (-1.15, -0.15), (-1.08, -0.11)], 0.02, "zy", slot="dark", k=0.0)
+    with w.tier(5):
+        for s in (-1, 1):
+            w.spike((s * 0.03, 0, -1.15), (s * 0.08, 0, -1.19), 0.012, "edge", 5, 0.002)
+    with w.tier(6):
+        for y in (-0.0135, 0.0135):
+            w.box((0, y, -1.36), (0.008, 0.003, 0.12), "glow", 0.0)
+
+
+def t_spear(w):
+    with w.tier(1):
+        for z in (-0.3, -0.6):
+            band(w, (0, 0, z), 0.024)
+    with w.tier(2):
+        band(w, (0, 0, -1.25), 0.036, wd=0.015, slot="edge")
+    with w.tier(3):
+        studs(w, ring_pts((0, 0, -1.38), 0.038, 4), 0.011)
+    with w.tier(4):
+        for y in (-0.02, 0.02):
+            w.plate([(0, -1.6), (0.03, -1.66), (0, -1.74), (-0.03, -1.66)], 0.004, "xz", at=(0, y, 0),
+                    slot="dark", edge="dark", k=0.0)
+    with w.tier(5):
+        for s in (-1, 1):
+            w.plate([(s * 0.035, -1.33), (s * 0.08, -1.28), (s * 0.12, -1.22), (s * 0.07, -1.25), (s * 0.035, -1.29)],
+                    0.01, "xz", slot="edge", k=0.0)
+    with w.tier(6):
+        band(w, (0, 0, -1.44), 0.036, wd=0.008, slot="glow")
+
+
+def t_rapier(w):
+    with w.tier(1):
+        for z in (0.04, 0.1):
+            band(w, (0, 0, z), 0.023)
+    with w.tier(2):
+        band(w, (0, 0, -0.005), 0.088, wd=0.01, slot="edge", segs=14)
+    with w.tier(3):
+        studs(w, [(s, 0, -0.13) for s in (-0.13, 0.13)], 0.016)
+    with w.tier(4):
+        for s in (-1, 1):
+            w.tube([(s * 0.03, 0, -0.11), (s * 0.065, 0, -0.16), (s * 0.03, 0, -0.205)], [0.007] * 3, "dark", segs=5)
+    with w.tier(5):
+        for s in (-1, 1):
+            w.spike((s * 0.2, 0, -0.035), (s * 0.2, 0, 0.01), 0.01, "edge", 5, 0.002)
+    with w.tier(6):
+        for y in (-0.0115, 0.0115):
+            w.box((0, y, -0.45), (0.004, 0.002, 0.5), "glow", 0.0)
+
+
+def t_lance(w):
+    with w.tier(1):
+        for z in (0.12, 0.24):
+            band(w, (0, 0, z), 0.037)
+    with w.tier(2):
+        band(w, (0, 0, -0.6), 0.064, wd=0.02, slot="edge")
+    with w.tier(3):
+        studs(w, ring_pts((0, 0, -0.1), 0.13, 6), 0.014)
+    with w.tier(4):
+        band(w, (0, 0, -1.0), 0.052, wd=0.03)
+    with w.tier(5):
+        radial(w, (0, 0, -2.0), 0.02, 0.05, 3, 0.008, dz=-0.06)
+    with w.tier(6):
+        band(w, (0, 0, -1.3), 0.042, wd=0.015, slot="glow")
+
+
+def t_warhammer(w):
+    zc = -1.04
+    with w.tier(1):
+        for z in (-0.25, -0.4):
+            band(w, (0, 0, z), 0.036)
+    with w.tier(2):
+        band(w, (0, 0, -0.9), 0.042, wd=0.015, slot="edge")
+    with w.tier(3):
+        studs(w, [(x, -0.06, z) for x in (-0.14, 0.14) for z in (zc + 0.04, zc - 0.04)], 0.016)
+    with w.tier(4):
+        w.box((0, 0.12, zc - 0.01), (0.11, 0.04, 0.11), "dark", 0.008)
+    with w.tier(5):
+        for s in (-1, 1):
+            w.spike((s * 0.138, -0.06, zc), (s * 0.2, -0.06, zc), 0.02, "edge", 5, 0.003)
+    with w.tier(6):
+        w.box((0, 0.101, zc), (0.02, 0.006, 0.18), "glow", 0.0)
+
+
+def t_mace(w):
+    zc = -0.68
+    with w.tier(1):
+        for z in (-0.2, -0.3):
+            band(w, (0, 0, z), 0.029)
+    with w.tier(2):
+        band(w, (0, 0, -0.45), 0.032, wd=0.02, slot="edge")
+    with w.tier(3):
+        studs(w, ring_pts((0, 0, zc + 0.085), 0.058, 6))
+    with w.tier(4):
+        band(w, (0, 0, -0.52), 0.035, wd=0.03)
+    with w.tier(5):
+        radial(w, (0, 0, zc), 0.07, 0.135, 7, 0.014, off=360.0 / 14)
+    with w.tier(6):
+        band(w, (0, 0, zc - 0.085), 0.05, wd=0.008, slot="glow")
+
+
+def t_flail(w):
+    bz, by = -0.9, -0.1
+    with w.tier(1):
+        for z in (0.05, -0.1):
+            band(w, (0, 0, z), 0.032)
+    with w.tier(2):
+        band(w, (0, 0, -0.225), 0.063, wd=0.01, slot="edge", segs=12)
+    with w.tier(3):
+        studs(w, ring_pts((0, 0, -0.21), 0.06, 4, 45))
+    with w.tier(4):
+        band(w, (-0.01, by, bz), 0.123, d=(1, 0, 0), wd=0.02, segs=14)
+    with w.tier(5):
+        for sx in (-1, 1):
+            for sy in (-1, 1):
+                v = Vector((sx, sy, 0)).normalized()
+                c = Vector((0, by, bz))
+                w.spike(c + v * 0.1, c + v * 0.19, 0.025, "edge", 5, 0.004)
+    with w.tier(6):
+        band(w, (0, by, bz + 0.006), 0.124, wd=0.012, slot="glow", segs=14)
+
+
+def t_handcannon(w):
+    with w.tier(1):
+        for y in (-0.05, -0.13):
+            w.box((0, y, 0.05 + 0.25 * (y + 0.09)), (0.076, 0.018, 0.106), "dark", 0.004, rot=(-14, 0, 0))
+    with w.tier(2):
+        band(w, (0, 0.085, -0.37), 0.07, wd=0.02, slot="edge", segs=12)
+    with w.tier(3):
+        studs(w, [(x, 0.06, z) for x in (-0.062, 0.062) for z in (0.05, -0.05)], 0.011)
+    with w.tier(4):
+        w.box((0, 0.2, -0.11), (0.04, 0.012, 0.16), "dark", 0.004)
+    with w.tier(5):
+        for s in (-1, 1):
+            w.spike((s * 0.085, 0.085, -0.52), (s * 0.12, 0.085, -0.5), 0.015, "edge", 5, 0.003)
+    with w.tier(6):
+        band(w, (0, 0.085, -0.25), 0.069, wd=0.01, slot="glow", segs=12)
+
+
+def t_rifle(w):
+    with w.tier(1):
+        _stock_bands(w, [(0.2, -0.004, 0.135), (0.3, -0.015, 0.16)])
+    with w.tier(2):
+        band(w, (0, 0.145, -0.15), 0.033, wd=0.012, slot="edge", segs=12)
+    with w.tier(3):
+        studs(w, [(x, 0.06, z) for x in (-0.037, 0.037) for z in (-0.02, -0.18)], 0.01)
+    with w.tier(4):
+        w.box((0, 0.07, 0.25), (0.036, 0.02, 0.16), "dark", 0.005)
+    with w.tier(5):
+        w.spike((0, 0.02, -0.72), (0, 0.02, -0.9), 0.01, "edge", 5, 0.002)
+    with w.tier(6):
+        for z in (-0.55, -0.73):
+            band(w, (0, 0.045, z), 0.024, wd=0.01, slot="glow")
+
+
+def t_scattergun(w):
+    with w.tier(1):
+        _stock_bands(w, [(0.15, -0.003, 0.125), (0.25, -0.017, 0.165)])
+    with w.tier(2):
+        for sx in (-1, 1):
+            band(w, (sx * 0.04, 0.075, -0.5), 0.037, wd=0.012, slot="edge")
+    with w.tier(3):
+        studs(w, [(x, 0.0, z) for x in (-0.067, 0.067) for z in (-0.02, -0.12)], 0.01)
+    with w.tier(4):
+        w.box((0, 0.075, -0.27), (0.16, 0.08, 0.03), "dark", 0.006)
+    with w.tier(5):
+        w.spike((0, 0.122, -0.58), (0, 0.122, -0.66), 0.01, "edge", 5, 0.002)
+    with w.tier(6):
+        w.box((0, 0.122, -0.42), (0.008, 0.004, 0.36), "glow", 0.0)
+
+
+def t_launcher(w):
+    with w.tier(1):
+        for z in (0.2, 0.25):
+            band(w, (0, 0.1, z), 0.118, wd=0.012, segs=14)
+    with w.tier(2):
+        band(w, (0, 0.1, 0.455), 0.195, d=(0, 0, 1), wd=0.015, slot="edge", segs=14)
+    with w.tier(3):
+        studs(w, [(0, 0.212, z) for z in (0.0, -0.15, -0.45)])
+    with w.tier(4):
+        for s in (-1, 1):
+            w.box((s * 0.112, 0.1, -0.15), (0.012, 0.1, 0.22), "dark", 0.004)
+    with w.tier(5):
+        radial(w, (0, 0.1, 0.4), 0.18, 0.23, 4, 0.015, off=45)
+    with w.tier(6):
+        for s in (-1, 1):
+            w.box((s * 0.119, 0.1, -0.15), (0.003, 0.02, 0.2), "glow", 0.0)
+
+
+def t_lobber(w):
+    with w.tier(1):
+        _stock_bands(w, [(0.2, -0.018, 0.135), (0.28, -0.028, 0.165)])
+    with w.tier(2):
+        band(w, (0, 0.08, -0.21), 0.153, wd=0.015, slot="edge", segs=12)
+    with w.tier(3):
+        studs(w, ring_pts((0, 0.08, -0.13), 0.15, 6, 30), 0.013)
+    with w.tier(4):
+        band(w, (0, 0.08, -0.35), 0.097, wd=0.03, segs=12)
+    with w.tier(5):
+        radial(w, (0, 0.08, -0.52), 0.112, 0.15, 4, 0.014, off=45)
+    with w.tier(6):
+        band(w, (0, 0.08, -0.42), 0.095, wd=0.01, slot="glow", segs=12)
+
+
+def t_burner(w):
+    with w.tier(1):
+        for z in (0.09, -0.07):
+            band(w, (0, -0.13, z), 0.106, wd=0.015, segs=12)
+    with w.tier(2):
+        band(w, (0, 0.06, -0.6), 0.034, wd=0.02, slot="edge")
+    with w.tier(3):
+        studs(w, [(x, 0.05, z) for x in (-0.052, 0.052) for z in (-0.02, -0.18)])
+    with w.tier(4):
+        w.box((0, 0.1, -0.5), (0.05, 0.012, 0.18), "dark", 0.004)
+    with w.tier(5):
+        radial(w, (0, 0.06, -0.84), 0.055, 0.1, 4, 0.012, off=45)
+    with w.tier(6):
+        for s in (-1, 1):
+            w.box((s * 0.103, -0.13, 0.09), (0.004, 0.03, 0.25), "glow", 0.0)
+
+
+def t_gauntlets(w):
+    with w.tier(1):
+        for y in (0.1, 0.07):
+            band(w, (0, y, 0), 0.106, d=(0, -1, 0), wd=0.015, segs=12)
+    with w.tier(2):
+        band(w, (0, 0.245, 0), 0.141, d=(0, -1, 0), wd=0.012, slot="edge", segs=12)
+    with w.tier(3):
+        studs(w, [(x, y, 0.132) for x in (-0.06, 0.06) for y in (0.0, -0.05)], 0.013)
+    with w.tier(4):
+        w.box((0, 0.29, 0.14), (0.05, 0.1, 0.03), "dark", 0.008)
+    with w.tier(5):
+        for s in (-1, 1):
+            w.spike((s * 0.13, 0.29, 0), (s * 0.19, 0.29, 0), 0.02, "edge", 5, 0.003)
+    with w.tier(6):
+        for s in (-1, 1):
+            w.box((s * 0.095, -0.01, 0.131), (0.008, 0.15, 0.003), "glow", 0.0)
+
+
+def t_talons(w):
+    with w.tier(1):
+        for y in (0.08, 0.05):
+            band(w, (0, y, 0), 0.094, d=(0, -1, 0), wd=0.015, segs=12)
+    with w.tier(2):
+        band(w, (0, 0.205, 0), 0.102, d=(0, -1, 0), wd=0.01, slot="edge", segs=12)
+    with w.tier(3):
+        studs(w, [(x, -0.14, 0.065) for x in (-0.075, 0.0, 0.075)], 0.013)
+    with w.tier(4):
+        w.box((0, -0.05, 0.1), (0.16, 0.12, 0.02), "dark", 0.005)
+    with w.tier(5):
+        for s in (-1, 1):
+            w.spike((s * 0.05, 0.27, 0.08), (s * 0.07, 0.3, 0.15), 0.018, "edge", 5, 0.003)
+    with w.tier(6):
+        w.box((0, -0.05, 0.112), (0.1, 0.008, 0.004), "glow", 0.0)
+        studs(w, [(x, -0.17, 0.05) for x in (-0.075, 0.0, 0.075)], 0.012, "glow")
+
+
+def t_breakers(w):
+    with w.tier(1):
+        for y in (0.12, 0.08):
+            band(w, (0, y, 0), 0.142, d=(0, -1, 0), wd=0.015, segs=12)
+    with w.tier(2):
+        band(w, (0, 0.16, 0), 0.182, d=(0, -1, 0), wd=0.012, slot="edge", segs=12)
+    with w.tier(3):
+        studs(w, ring_pts((0, 0.3, 0), 0.165, 4, 45, axis="y"), 0.016)
+    with w.tier(4):
+        w.box((0, 0.03, 0.23), (0.26, 0.16, 0.02), "dark", 0.006)
+    with w.tier(5):
+        for s in (-1, 1):
+            w.spike((s * 0.1, -0.02, 0.24), (s * 0.1, -0.02, 0.3), 0.02, "edge", 5, 0.003)
+    with w.tier(6):
+        w.box((0, -0.28, 0.181), (0.3, 0.02, 0.004), "glow", 0.0)
+
+
+TIERS = {f.__name__[2:]: f for f in (
+    t_longblade, t_twinblades, t_greatblade, t_spear, t_rapier, t_lance, t_double_head_axe, t_honed_axe,
+    t_thin_axe, t_warhammer, t_mace, t_flail, t_handcannon, t_rifle, t_scattergun, t_launcher, t_lobber,
+    t_burner, t_gauntlets, t_talons, t_breakers)}
+
+
 BUILDERS = {f.__name__: f for f in (
     longblade, twinblades, greatblade, spear, rapier, lance, double_head_axe, honed_axe, thin_axe,
     warhammer, mace, flail, handcannon, rifle, scattergun, launcher, lobber, burner, gauntlets,
@@ -753,6 +1187,8 @@ def build(wid):
     bp._mats.clear()
     w = Weapon(wid)
     BUILDERS[wid](w)
+    if wid in TIERS:
+        TIERS[wid](w)
     ob = w.build()
     tris = bp.tri_count(ob)
     os.makedirs(SRC, exist_ok=True)
