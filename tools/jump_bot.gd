@@ -26,17 +26,23 @@ static func _flat(a: Vector3, b: Vector3) -> float:
 
 ## After a fall: the index in `wps` of the jump that starts on the pad the course put `player`
 ## back on (the first jump waypoint of that course when it knows of none).
-static func resume_index(wps: Array, course: JumpCourse, player: PlayerController) -> int:
+## `cur` (the waypoint that was running) picks, among links leaving that pad, the one nearest to it:
+## an out-and-back course has two (out and return); without `cur` the first wins.
+static func resume_index(wps: Array, course: JumpCourse, player: PlayerController, cur: int = -1) -> int:
 	var from: int = course.safe.get(player.get_instance_id(), 0)
 	var first := -1
+	var best := -1
 	for i in wps.size():
 		if wps[i].get("action", "") != "jump" or wps[i].course != course:
 			continue
 		if first < 0:
 			first = i
 		if course.links[wps[i].link].from == from:
-			return i
-	return first
+			if cur < 0:
+				return i
+			if best < 0 or absi(i - cur) < absi(best - cur):
+				best = i
+	return best if best >= 0 else first
 
 
 ## One physics frame of waypoint `wp`. `walk` is the bot's own walker: Callable(player, point).

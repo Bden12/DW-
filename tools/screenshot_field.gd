@@ -48,11 +48,11 @@ func _process(_delta: float) -> bool:
 	if frames == 1:
 		# The camp is its own area: go through the Realm Portal so the region (field + Spire) is
 		# loaded. On the first frame, once the arena's _ready has built its menus.
-		arena.travel_to_region(arena.player, SaltmereFlats.ID)
+		arena.travel_to_region(arena.player, GloamfenField.ID if view == "gloamfen" else SaltmereFlats.ID)
 		return false
 	var player: PlayerController = arena.player
 	player.hp = player.max_hp
-	var f: SaltmereFlats = arena.field
+	var f = arena.field
 	var l := f.layout
 	if frames == 3:
 		var at := Vector3.ZERO
@@ -164,6 +164,12 @@ func _process(_delta: float) -> bool:
 			"traveler":
 				at = l.center(6, 29) + Vector3(1.2, 0, 0)
 				player.rotation.y = PI / 2
+			"gloamfen":
+				at = l.center(24, 30)
+				arena.rig.distance = 48.0
+				arena.rig.pitch_degrees = 38.0
+				arena.rig.yaw = deg_to_rad(25.0)
+				arena.apply_look(1.0)
 			"vista":
 				at = l.center(30, 21)
 				arena.rig.distance = 48.0

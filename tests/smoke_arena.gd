@@ -1093,7 +1093,7 @@ func _jump_step(player: PlayerController, route: Array, i: int) -> int:
 		return i + 1
 	if _jump_bot.rewind:
 		_jump_bot.rewind = false
-		return maxi(JumpBot.resume_index(route, route[i].course, player), 0)
+		return maxi(JumpBot.resume_index(route, route[i].course, player, i), 0)
 	return i
 
 

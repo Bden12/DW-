@@ -328,6 +328,16 @@ gallery and is exempt. Gallery: `tools/sh/render.sh jump_gallery out.png shaped`
 
 ![The kinds mid-move: sinking pad, log, cracking cap, vent](../screenshots/s124-jump-states.png)
 
+### Gloamfen field (step 136)
+Region 2's field (`scripts/world/gloamfen_field.gd`, map from `tools/gloamfen_map.py`, 47x47). Stilthome hub (Scout Wren,
+cleansing shrine, a stone that only travels home), a loop with spokes to three Bloom Idols, each behind a jump course
+(`GloamfenCourses`: lily, roots, caps; the dead-tree hops are optional). Lighting all three idols reveals the causeway
+planks to the Hollow gate (locked until row 130's siege). The Leechling nest holds three egg clusters that arm within 9 m.
+Packs sit by cell (`PACK_AT`), idol guards by `GUARD_AT`; toxic pools, spore traps and bind roots are the hazards; 8 events,
+5 blooms, 5 chests, hunt kinds from `hunt_kinds()`. Deviations from the sketch: Cap Run has no fork (straight caps, then a
+vent); Stilthome's stone only travels home; the idol return is a root wall that withers, so a spoke cannot be skipped.
+Check: `tools/sh/check.sh --region gloamfen`.
+
 ### Dungeon events (step 134)
 The dungeon twin of the field events: `e` event spots in a `TileLayout` map (a room of at least 3x3 cells, so a
 ring of props fits), 6 spots a dungeon, **4 events a run**, never on a spot the route doubles back through
