@@ -28,12 +28,12 @@ func test_add_xp_levels_up_and_caps() -> void:
 
 
 func test_tech_gain_formula() -> void:
-	near(TechProgress.gain_per_hit(true, 1, 1, false), 6.0, 0.0001, "specialty doubles")
-	near(TechProgress.gain_per_hit(false, 30, 30, false), 3.0 * 0.66, 0.0001)
-	near(TechProgress.gain_per_hit(false, 61, 61, false), 0.75, 0.0001)
-	near(TechProgress.gain_per_hit(false, 30, 10, false), 3.0 * 0.66 * 0.25, 0.0001, "weak enemies floor at 0.25")
-	near(TechProgress.gain_per_hit(false, 10, 40, false), 3.0 * 1.5, 0.0001, "strong enemies cap at 1.5")
-	near(TechProgress.gain_per_hit(false, 1, 1, true), 1.5, 0.0001, "blocked = half")
+	near(TechProgress.gain_per_hit(true, 1, 1, false), Tuning.TECH_PER_HIT * 2.0, 0.0001, "specialty doubles")
+	near(TechProgress.gain_per_hit(false, 30, 30, false), Tuning.TECH_PER_HIT * 0.66, 0.0001)
+	near(TechProgress.gain_per_hit(false, 61, 61, false), Tuning.TECH_PER_HIT * 0.25, 0.0001)
+	near(TechProgress.gain_per_hit(false, 30, 10, false), Tuning.TECH_PER_HIT * 0.66 * 0.25, 0.0001, "weak enemies floor at 0.25")
+	near(TechProgress.gain_per_hit(false, 10, 40, false), Tuning.TECH_PER_HIT * 1.5, 0.0001, "strong enemies cap at 1.5")
+	near(TechProgress.gain_per_hit(false, 1, 1, true), Tuning.TECH_PER_HIT * 0.5, 0.0001, "blocked = half")
 
 
 func test_tech_cap_and_gating() -> void:
@@ -44,7 +44,7 @@ func test_tech_cap_and_gating() -> void:
 	while t.get_tech(Enums.WeaponType.SLASH) < 150.0:
 		t.add_hit(Enums.WeaponType.SLASH, true, 1, 1)
 		hits += 1
-	eq(hits, TechProgress.hits_between(0, 150, 6.0), "add_hit follows the curve")
+	eq(hits, TechProgress.hits_between(0, 150, Tuning.TECH_PER_HIT * 2.0), "add_hit follows the curve")
 	check(t.can_equip(Enums.WeaponType.SLASH, Enums.Grade.BETA), "150 unlocks Beta")
 	check(not t.can_equip(Enums.WeaponType.BLUNT, Enums.Grade.BETA), "tech is per type")
 	for i in 10000:
@@ -57,11 +57,11 @@ func test_tech_curve_slows_as_tech_rises() -> void:
 	near(TechProgress.curve_factor(0), 1.0)
 	near(TechProgress.curve_factor(400), pow(2.0, -1.2), 0.0001)
 	check(TechProgress.curve_factor(2600) < 0.1, "late tech gains under 10% per hit")
-	near(TechProgress.gain_per_hit(true, 1, 1, false, 400), 6.0 * pow(2.0, -1.2), 0.0001)
+	near(TechProgress.gain_per_hit(true, 1, 1, false, 400), Tuning.TECH_PER_HIT * 2.0 * pow(2.0, -1.2), 0.0001)
 	# Each grade takes longer to reach than the one before, counting from the previous grade.
 	var prev_span := 0
 	for g in range(1, Tuning.GRADE_TECH_REQ.size()):
-		var span := TechProgress.hits_between(Tuning.GRADE_TECH_REQ[g - 1], Tuning.GRADE_TECH_REQ[g], 6.0)
+		var span := TechProgress.hits_between(Tuning.GRADE_TECH_REQ[g - 1], Tuning.GRADE_TECH_REQ[g], Tuning.TECH_PER_HIT * 2.0)
 		check(span > prev_span, "grade %d span %d should exceed %d" % [g, span, prev_span])
 		prev_span = span
 
@@ -71,7 +71,7 @@ func test_tech_roundtrip() -> void:
 	t.add_hit(Enums.WeaponType.SHOT, false, 1, 1)
 	var t2 := TechProgress.new()
 	t2.from_dict(t.to_dict())
-	near(t2.get_tech(Enums.WeaponType.SHOT), 3.0)
+	near(t2.get_tech(Enums.WeaponType.SHOT), Tuning.TECH_PER_HIT)
 
 
 func test_difficulty_scaling() -> void:

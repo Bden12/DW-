@@ -134,7 +134,8 @@ const XP_EXP := 1.6
 
 # --- Weapons & tech (GDD 04) -----------------------------------------------------
 const TECH_CAP := 3000.0
-const TECH_PER_HIT := 3.0
+## 2.25 = 25% slower than the old 3.0 (user play-test, Dec 2026: players skipped the early grades).
+const TECH_PER_HIT := 2.25
 const SPECIALTY_MULT := 2.0
 const BLOCKED_TECH_MULT := 0.5
 const GRADE_TECH_REQ := [0, 150, 400, 800, 1300, 1900, 2600]

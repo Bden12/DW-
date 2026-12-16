@@ -86,7 +86,9 @@ func test_shared_tell_and_gated_blows() -> void:
 	check(not GroupTactics.holding(a, real), "after the tell, blows are free again")
 	check(a._token("melee"), "it can take a token once the tell is over")
 	check(EnemyProfiles.holders(pc, "melee") <= EnemyProfiles.limit("melee"), "token cap kept")
-	check(GroupTactics.intent(a, 100.0 + Tuning.PLAY_TELL + Tuning.PLAY_LEN + 0.1).is_empty(), "the play ends")
+	# The play's end was moved onto the real clock above, so check just past that, not a fixed time
+	# (a fixed time failed whenever the suite had been running for more than ~87 s).
+	check(GroupTactics.intent(a, float(st.until) + 0.1).is_empty(), "the play ends")
 	_free([a, b, pc])
 
 
