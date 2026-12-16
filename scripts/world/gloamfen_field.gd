@@ -469,6 +469,8 @@ func _build_dressing() -> void:
 				if _clear(at, 1.2):
 					var k := rng.randf_range(0.8, 1.2)
 					_add("stump", FieldKit.mesh(&"stump", THEME), null, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(k, k, k)), at))
+					_solid_cylinder(at, 0.42 * k, 0.6 * k, false)   # knee-high: shots pass over it
+					_keep.append(at)
 					_count("stump")
 	# The jump courses' ramps and the idols' approaches: glowcaps guide the eye in.
 	if cap_top:
