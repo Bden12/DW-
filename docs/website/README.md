@@ -16,7 +16,7 @@ importing it.
    Never link a store, list a platform or give a date that is not real.
 4. **One page, not ten.** Trailer, the loop, features, screenshots, press kit, footer.
 5. **A press kit on the page:** fact sheet, short and long descriptions, screenshots at 1920x1080
-   with no interface, the trailer as a file, the logo as SVG and transparent PNG. Developer name and
+   (the HUD hidden; nameplates and damage numbers stay, as in play), the trailer as a file, the logo as SVG and transparent PNG. Developer name and
    press contact are empty in `LINKS` until the owner fills them in; their rows stay hidden until then.
 6. **Share previews:** `og:image` 1200x630 and `twitter:card` `summary_large_image`.
 7. **Only current footage.** Every picture and clip is captured from the current build (Vulkan).

@@ -30,7 +30,7 @@ for c in "${CLIPS[@]}"; do
 done
 
 # Hero loop: short pieces crossfaded into one muted loop, 1600 wide; the poster is its first frame.
-HERO=(vista:1:4 camp:3:4 fight:1:4 storm:4:4 crown:5:4)
+HERO=(vista:1:4 chasm:0:4 camp:3:4 gate:0.5:4 storm:5:4)   # calm, little red: it sits behind the logo
 args=(); n=0; for h in "${HERO[@]}"; do IFS=: read -r id st len <<< "$h"; have "$id" || continue
   args+=(-ss "$st" -t "$len" -i "$SHOTS/$id.mp4"); n=$((n + 1)); done
 if [ "$n" -gt 0 ]; then
@@ -41,7 +41,7 @@ if [ "$n" -gt 0 ]; then
     off=$(python3 -c "print(4*$i - $X*$i)")
     f+="${prev}[v$i]xfade=transition=fade:duration=$X:offset=$off[x$i];"; prev="[x$i]"
   done
-  ff "${args[@]}" -filter_complex "${f%;}" -map "$prev" -an -c:v libx264 -crf 28 -preset slow -pix_fmt yuv420p \
+  ff "${args[@]}" -filter_complex "${f%;}" -map "$prev" -an -c:v libx264 -crf 30 -preset slow -pix_fmt yuv420p \
     -movflags +faststart "$OUT/hero.mp4" 2>/dev/null || \
   ff "${args[@]:0:6}" -an -vf "scale=1600:-2" -c:v libx264 -crf 28 -preset slow -movflags +faststart "$OUT/hero.mp4"
   ff -i "$OUT/hero.mp4" -frames:v 1 -q:v 4 "$OUT/hero.jpg"
@@ -62,7 +62,13 @@ fi
 # the mp4 inside whatever the name). Its poster is the storm still.
 if [ -z "${NO_TRAILER:-}" ]; then
   T=$(mktemp -d)
-  for f in "$SHOTS"/*.mp4; do b=$(basename "$f" .mp4); ln -s "$f" "$T/$b.avi"; echo 0 > "$T/$b.rec"; done
+  for f in "$SHOTS"/*.mp4; do b=$(basename "$f" .mp4); echo 0 > "$T/$b.rec"
+    if ffprobe -v error -select_streams a -show_entries stream=index -of csv=p=0 "$f" | grep -q .; then
+      ln -s "$f" "$T/$b.avi"
+    else   # a shot recorded without sound gets a silent track (the cutter mixes shot sound under the music)
+      ff -i "$f" -f lavfi -i anullsrc=r=48000:cl=stereo -c:v copy -c:a aac -shortest -f mp4 "$T/$b.avi"
+    fi
+  done
   python3 tools/trailer_cut.py "$T" "$OUT/trailer.mp4" && rm -rf "$T"
   [ -f "$OUT/storm.jpg" ] && cp "$OUT/storm.jpg" "$OUT/trailer.jpg"
 fi

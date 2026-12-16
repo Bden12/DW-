@@ -16,7 +16,8 @@ for s in "$@"; do
     --script res://tools/trailer.gd -- "$name" "$secs" > "$D/$name.log" 2>&1
   rec=$(grep -a "^REC " "$D/$name.log" | tail -1 | awk '{print $2}')
   grep -aE "SCRIPT ERROR|Parse Error" -A3 "$D/$name.log" | head -6
-  ffmpeg -v error -y -i "$D/$name.avi" -vf "select=gte(n\,${rec:-0}),setpts=N/30/TB" -an -c:v libx264 \
-    -crf 14 -preset fast "$D/$name.mp4" && rm -f "$D/$name.avi"
+  # Keep the game's sound: the trailer cutter mixes it under the music.
+  ffmpeg -v error -y -ss "$(python3 -c "print(${rec:-0} / 30)")" -i "$D/$name.avi" -c:v libx264 -crf 14 -preset fast \
+    -c:a aac -b:a 192k "$D/$name.mp4" && rm -f "$D/$name.avi"
   echo "shot $name done $(date +%T)"
 done
