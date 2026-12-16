@@ -50,7 +50,6 @@ const SHOTS = [
   ["camp", "The Frontier Camp and its Realm Portal"],
   ["gate", "The gate of the Drowned Spire"],
   ["chasm", "Old trestle bridges over the chasms"],
-  ["meteor", "A field event: a shard meteor comes down"],
   ["fight", "An Elite-led pack on the meadow"],
   ["reward", "Loot beams from a burst chest"],
   ["ambush", "An ambush room in the Drowned Spire"],
