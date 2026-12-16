@@ -278,7 +278,7 @@ func _paint_mask(b: Rect2) -> ImageTexture:
 		for c in layout.width:
 			var ch := layout.at(c, r)
 			var p := layout.center(c, r)
-			if ch == "~":
+			if ch == "~" or ch == "k":
 				water.append(Vector2(p.x, p.z))
 			if not _on_track(c, r):
 				continue
@@ -331,7 +331,7 @@ func _on_track(c: int, r: int) -> bool:
 ## Cells that get ground: everything but rock, water and bridges (groves stand on meadow).
 func _grounded(c: int, r: int) -> bool:
 	var ch := layout.at(c, r)
-	return ch != "#" and ch != "~" and ch != "=" and ch != "v"
+	return ch != "#" and ch != "~" and ch != "=" and ch != "v" and ch != "k"
 
 
 ## Walkable ground: one box per horizontal run of one kind (meadow, track, shore), each with
@@ -365,11 +365,12 @@ func _build_water() -> void:
 	for r in layout.height:
 		var c := 0
 		while c < layout.width:
-			if layout.at(c, r) != "~":
+			var kind := layout.at(c, r)
+			if kind != "~" and kind != "k":
 				c += 1
 				continue
 			var start := c
-			while c < layout.width and layout.at(c, r) == "~":
+			while c < layout.width and layout.at(c, r) == kind:
 				c += 1
 			var a := layout.center(start, r)
 			var b := layout.center(c - 1, r)
@@ -401,7 +402,8 @@ func _build_water() -> void:
 			bedm.material_override = bed
 			bedm.position = mid + Vector3(0, -1.6, 0)
 			add_child(bedm)
-			_wall(mid + Vector3(0, WALL_H * 0.5 - 1.0, 0), Vector3(x1 - x0, WALL_H, TileLayout.CELL))
+			if kind == "~":   # a causeway cell (k) is water with no wall: the subclass walls it until it rises
+				_wall(mid + Vector3(0, WALL_H * 0.5 - 1.0, 0), Vector3(x1 - x0, WALL_H, TileLayout.CELL))
 			_map_rect(Vector3((a.x + b.x) * 0.5, 0, a.z), Vector2((c - start) * TileLayout.CELL, TileLayout.CELL), "water")
 			_count("water")
 
@@ -1163,6 +1165,14 @@ func _npc(at: Vector3, who: String, color: Color, lines: Array[String], model_id
 ## before you leave for a heart-shard (a rich aether bloom where it falls) and its double rewards.
 const HUNT_CHANCE := 0.25
 const HUNT_KINDS := ["Gristlehop", "Rustcarapace", "Brinecrab Sentinel"]
+
+
+## The kinds this field's quarry can be (a region overrides: Gloamfen's are Gloomtoad, Bogmarshal, Brinecrab).
+func hunt_kinds() -> Array:
+	return HUNT_KINDS
+
+
+
 const HUNT_NAMES := ["Scarback", "Old Mossjaw", "Grimtooth", "Saltfang", "Gray Widow", "Tidebreaker",
 	"Rimeclaw", "Hollowhorn"]
 const HUNT_LEVELS := 2
@@ -1265,7 +1275,8 @@ func spawn_quarry(variant: Enums.Variant, reward: float, spots: Array[Vector3] =
 		spots = hunt_spots()
 	if spots.size() < 2:
 		return null
-	var kind: String = HUNT_KINDS[rng.randi_range(0, HUNT_KINDS.size() - 1)]
+	var kinds := hunt_kinds()
+	var kind: String = kinds[rng.randi_range(0, kinds.size() - 1)]
 	var e := Enemy.new()
 	e.title = HUNT_NAMES[rng.randi_range(0, HUNT_NAMES.size() - 1)]
 	e.setup(kind, Difficulty.enemy_level(zone_min, zone_max, 1, mode) + HUNT_LEVELS, variant, 0, mode,
