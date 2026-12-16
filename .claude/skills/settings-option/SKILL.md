@@ -1,0 +1,34 @@
+---
+name: settings-option
+description: Add or change a ShardFall player option (the title screen's Options page) - the GameSettings default and value names, the Options row in TitleUI, applying it live, the title bot's row count, a unit test and GDD 15/16. Use for any new toggle or choice (camera, HUD, accessibility, aim, audio, display) or "add an option for X".
+---
+
+# Player options
+
+Options are kept in `user://settings.cfg`, apart from the save, so starting over never resets them.
+
+## Checklist
+1. **Default:** add the key to `GameSettings.DEFAULTS` (`scripts/core/game_settings.gd`) with a comment naming
+   its values. A choice gets a `*_NAMES` array (and a values array if it maps to numbers, like `CAMERA_METERS`).
+   Read it with `GameSettings.get_value(key)`; never cache it at `_ready` if it can change while playing.
+2. **Clamp:** `_clean()` keeps a bad value from an old or hand-edited file in range. Bools and floats (0..1) are
+   handled, but **every int is clamped to 0..2**: a choice with four or more values needs its own line there
+   (as `colorblind` has), or its top values silently snap back to 2.
+3. **Apply live:** if changing it must do something now (a bus volume, the window, the palette), add the key to
+   `apply_key()`. Otherwise the reader just reads it each time.
+4. **Row:** add the entry to `TitleUI._options_page()` (`scripts/ui/title_ui.gd`):
+   `{"text", "kind": "choice"|"volume", "desc", "get": func(), "step": func(d)}`. Use
+   `GameSettings.step_choice(key, d)` for a plain choice. Keep related rows together.
+5. **Title bot:** update the row count in `tests/smoke_title.gd` ("Options opens": `_texts().size() == N`).
+6. **Test:** in a unit test, set the value, check the reader follows it, and check an out-of-range value is clamped.
+   Save with `GameSettings.save_to(<temp path>)`, never the real `user://settings.cfg`.
+7. **Docs:** GDD 15 (the Options list) and the GDD page of the feature. Then the unit tests, plus
+   `tools/sh/check.sh --smoke` because the title bot changed (the `guard_bash` hook asks; say yes).
+8. Ship (`verify-and-ship`).
+
+## Notes
+- Remembered UI choices that aren't on the Options page (e.g. `bag_sort`) also live in `GameSettings.DEFAULTS`,
+  with no row.
+- Colorblind has its own stepper (`step_colorblind`) because it repaints every palette user; copy that pattern
+  for an option that has to refresh nodes already on screen.
+- Controls and rebinding are not here: they live in `PlayerInput` (`scripts/player/player_input.gd`, its own file).

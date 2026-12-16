@@ -1,0 +1,56 @@
+---
+name: item-economy
+description: Add or change ShardFall gear, chips, relics, disks, materials and the economy - shop entries and prices, sell and dismantle rules, item lock and favourites, bag capacity, loot rolls by mode, challenge relics and goal rewards, Prime upgrades, keeping old saves loading, and the Compendium entry. Use for a new item, relic, disk or chip family, a price or drop-rate change, a new menu action on an item, or "the economy feels off".
+---
+
+# Items and economy
+
+Rules: GDD 06 (equipment and items), GDD 07 (loot), GDD 11 (endgame); numbers in `Tuning`.
+
+## Anchors
+| What | Where |
+|---|---|
+| Item data: weapons, armor, chips, disks, relics, families' components | `scripts/content/slice_content.gd` (`relics()`, `FAMILY_COMPONENT`), `scripts/resources/*_def.gd` |
+| A gear instance (grade, rarity, chips, lock, bought flag, shown ATK) | `scripts/items/gear_item.gd` |
+| The bag (gear capped, chips and disks stacked, materials, quick slots) | `scripts/items/inventory.gd` (`DISK_MAX`, `capacity`) |
+| Bag size per unlocked mode | `PlayerProgress.bag_size()`, `Tuning.BAG_SIZE`, `BAG_PER_MODE` |
+| Sell, buy, stack caps, chips returned | `scripts/economy/shop.gd` |
+| Dismantle, Destroy, disk chance, component costs | `scripts/items/dismantle.gd` |
+| Shop compare arrows | `scripts/economy/shop_compare.gd` |
+| Sorting, favourites, Prime upgrades, sapstones | `bag_sort.gd`, `weapon_favourites.gd`, `prime_upgrade.gd`, `sapstones.gd` (all in `scripts/items/`) |
+| Drops and rolls by mode | `scripts/loot/loot_factory.gd`, `loot_roller.gd`; `Tuning.PRIME_CHANCE`, `GRADE_MODE_BONUS` |
+| Goals that award relics, disks, shards | `scripts/progression/goals.gd` (`Goals.all()`) |
+| Saving and loading | `scripts/core/save_service.gd` (`to_dict`, `from_dict`, `_gear_to/_gear_from`) |
+| Menu pages for all of this | `scripts/ui/game_menus.gd` (bag, sell, buy, quantity, chips, forge) |
+
+## Checklist
+1. **Data first:** a new item or relic gets its def in `SliceContent` (relics need `display_name`, a weapon type
+   and an effect; a new effect also needs code where relics fire in `PlayerController`). A new disk has a price
+   and counts against `Inventory.DISK_MAX`.
+2. **Numbers in `Tuning`** with a comment naming the GDD line, never in the menu code. Prices and drop chances
+   change in one place.
+3. **Rules that block an action** (equipped gear can't be sold, bought gear can't be dismantled, locked gear is
+   protected) live in a `*_blocker()` function that returns the reason text. Menus show that text; don't
+   re-check the rule in the menu.
+4. **Saves:** a new field on `GearItem` or `PlayerProgress` must be written in `to_dict`/`_gear_to` and read with
+   a default in `from_dict`/`_gear_from` (`d.get("key", default)`), so a save from before your step still loads.
+   If an old save needs a one-time fix, add a marker key like `siege_aware`. Never change `SaveService.VERSION`
+   without the advisor (CLAUDE.md: saves are a "big decision").
+5. **Menus:** a new item action goes on the item page in `GameMenus._bag_item_page` and asks first if it's
+   destructive (use the `ui-feature` skill for the page).
+6. **The Compendium:** chips, relics, disks and modifiers have entries (`compendium_pages.gd`,
+   `compendium_text.gd`); `test_compendium.gd` checks they're all there.
+7. **Tests:** cover the rule and its blocker, plus a save round-trip (`SaveService.to_dict` then `from_dict`) for
+   any new field. Related suites: `test_items_economy`, `test_dismantle`, `test_shop_compare`, `test_challenge_relics`,
+   `test_relic_swap`, `test_bag_sort`, `test_weapon_favourites`, `test_loot`.
+8. **Checks:** unit tests; `--smoke` if the camp shops or bag in play changed; drop-rate or loot changes that move
+   power need the `balance-pass` skill.
+9. GDD 06/07 (your own lines), then ship (`verify-and-ship`).
+
+## Lessons
+- `RelicDef` has `display_name`, not `name` (a test broke on that at step 113).
+- Shop-bought items get Destroy instead of Dismantle, and the disk chance applies to every dismantle, the camp
+  station included (playtest M2). Keep those two rules together when you touch either.
+- Bag size depends on the highest unlocked mode, not the current one, so switching back to Normal never strands
+  items. Call `progress.refresh_bag()` after records change or a load.
+- Weapon ATK in menus is `GearItem.shown_atk` (it includes `Tuning.WEAPON_DAMAGE_MULT`); don't print the raw base.

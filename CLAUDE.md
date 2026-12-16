@@ -39,9 +39,11 @@ Each rule below is one line; the how-to and the detail live in the skill or GDD 
 - **Sound** is synthesised, never recorded (skills `sfx`, `sfx-rework`): layered, 5 variants, played
   through `Sfx.play` from the animation moment it belongs to, never on a timer.
 - **Title screen** is the main scene (`scenes/title.tscn`, GDD 15); new options go in `GameSettings`
-  and `Sfx.ui`. Tools and tests that need the game load `scenes/test_arena.tscn`.
-- **UI** follows GDD 16 (`UiStyle`, `UiIcon`, `GameMenus.gear_entry`): edge-ranked HUD, colour never
-  the only signal. Check with `tools/sh/render.sh screenshot_camp <camp|hurt|bag|weapons|shop>`.
+  and `Sfx.ui` (skill `settings-option`).
+- **Items, economy and modes** (skills `item-economy`, `difficulty-mode`; GDD 06, 07, 10): numbers in `Tuning`,
+  every new save field read with a default, every per-mode array as long as `Enums.Mode`. Tools and tests that need the game load `scenes/test_arena.tscn`.
+- **UI** follows GDD 16 (skill `ui-feature`; `UiStyle`, `SignalPalette`, `UiIcon`, `GameMenus.gear_entry`):
+  edge-ranked HUD, colour never the only signal, prompts from `PlayerInput.short_name`. Check with `tools/sh/render.sh screenshot_camp <camp|hurt|bag|weapons|shop>`.
 
 ## Using the model and the user's usage
 - Default model is Sonnet 5.5; Opus is the `advisor`. **Call it only for big or tough decisions**
@@ -67,7 +69,8 @@ Each rule below is one line; the how-to and the detail live in the skill or GDD 
 ## Skills (`.claude/skills/`; helper scripts in `tools/sh/`)
 `setup`, `creature-model`, `creature-animation`, `enemy-kind`, `weapon-family`, `dungeon`,
 `field-area`, `region`, `sfx`, `sfx-rework`, `benchmark`, `trailer`, `verify-and-ship`, `lean-session`,
-`test-scope`, `session-sync`, `balance-pass`, `handoff`, `research`. Scripts: `setup.sh`, `env.sh` (source it:
+`test-scope`, `session-sync`, `balance-pass`, `handoff`, `research`, `ui-feature`, `settings-option`,
+`item-economy`, `difficulty-mode`, `playtest-round`, `docs-sync`. Scripts: `setup.sh`, `env.sh` (source it:
 `$GODOT`, `$BPY`), `check.sh`, `render.sh`, `branches.sh`, `peek.py`, `bench.sh`, `trailer.sh`,
 `import.sh`, `rebuild_models.sh`, `glb_tris.py`, `shrink_pngs.py`. When a process changes or teaches a
 lesson, update its skill.
