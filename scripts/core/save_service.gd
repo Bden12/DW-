@@ -55,6 +55,7 @@ static func to_dict(p: PlayerProgress) -> Dictionary:
 		"materials": _string_keys(inv.materials),
 		"quick_slots": inv.quick_slots.map(func(id): return String(id)),
 		"gate_return": p.gate_return,
+		"fav_weapons": WeaponFavourites.slots(p).map(func(g): return -1 if g == null else inv.gear.find(g)),
 		"equipped": {
 			"weapon": inv.gear.find(eq.weapon),
 			"core": inv.gear.find(eq.core),
@@ -177,6 +178,15 @@ static func from_dict(d: Dictionary) -> PlayerProgress:
 		var i := int(eqd.get(slot, -1))
 		if i >= 0 and i < inv.gear.size():
 			p.equipment.equip(inv.gear[i], p)
+	# Favourite weapons (C2). A save without the key is an old one: WeaponFavourites.seed puts the
+	# weapon in hand in slot 1.
+	if d.has("fav_weapons"):
+		p.fav_seeded = true
+		var fav: Array = d.fav_weapons
+		for s in mini(fav.size(), WeaponFavourites.SLOTS):
+			var gi := int(fav[s])
+			if gi >= 0 and gi < inv.gear.size() and inv.gear[gi].is_weapon() and not p.fav_weapons.has(inv.gear[gi]):
+				p.fav_weapons[s] = inv.gear[gi]
 	for r in SliceContent.relics():
 		if String(r.id) == eqd.get("relic", ""):
 			p.equipment.relic = r

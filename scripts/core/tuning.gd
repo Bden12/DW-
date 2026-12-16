@@ -27,6 +27,7 @@ const GUARD_DAMAGE_MULT := 0.3   # your guard takes 70% off
 const ENEMY_GUARD_MULT := 0.2
 const GUARD_MOVE_MULT := 0.4       # a slow guarded step while blocking (was planted: too stiff)
 const GUARD_CUT := 0.12            # a swing's last 0.12 s can be cut short by raising the guard
+const WEAPON_DRAW_TIME := 0.3         # drawing a favourite weapon (C2): no swing for this long
 const PARRY_WINDOW := 0.28         # seconds after the press in which a hit is parried
 const PARRY_COOLDOWN := 0.6        # between parry windows, so mashing block doesn't parry
 const PARRY_STUN := 1.6

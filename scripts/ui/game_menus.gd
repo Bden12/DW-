@@ -137,9 +137,25 @@ static func _weapon_page(player: PlayerController) -> Array:
 	var out: Array = []
 	for g in BagSort.sorted(player.progress.inventory.weapons()):
 		var why := Equipment.blocker(g, player.progress)
-		out.append(gear_entry(player, g, {"on_sort": BagSort.cycle, "sort_name": BagSort.mode_name(), "tag": why, "tag_color": UiStyle.loss(), "disabled": why != "",
-			"action": func(): if g != player.weapon_item: player.equip_weapon(g)}))
+		var slot := WeaponFavourites.slot_of(player.progress, g)
+		var extra := {"on_sort": BagSort.cycle, "sort_name": BagSort.mode_name(), "tag": why, "tag_color": UiStyle.loss(), "disabled": why != "",
+			"action": func(): if g != player.weapon_item: player.equip_weapon(g),
+			"on_fav": func(): toggle_favourite(player, g)}
+		if slot >= 0:   # the number is the slot the swap key cycles in (text, not just colour)
+			extra["badge"] = ("EQUIPPED  ·  " if g == player.weapon_item else "") + "FAV %d" % (slot + 1)
+		out.append(gear_entry(player, g, extra))
 	return out
+
+
+## Marks or clears a favourite weapon slot and says what happened (C2).
+static func toggle_favourite(player: PlayerController, g: GearItem) -> void:
+	var r := WeaponFavourites.toggle(player.progress, g)
+	if r == -2:
+		player.notify.emit("All four favourite slots are taken: clear one first (F)")
+	elif r == -1:
+		player.notify.emit("%s removed from favourites" % g.display_name())
+	else:
+		player.notify.emit("%s is favourite %d" % [g.display_name(), r + 1])
 
 
 static func _armor_page(player: PlayerController, slot: ArmorDef.Slot) -> Array:
@@ -236,6 +252,7 @@ static func controls_text() -> String:
 		rows.append([r[1], PlayerInput.describe(r[0], "key"), PlayerInput.describe(r[0], "pad")])
 	rows.insert(0, ["Move", "WASD / arrows", "Left stick"])
 	rows.insert(rows.size() - 2, ["Turn camera (smooth)", "-", "Right stick"])
+	rows.append(["Mark favourite weapon (weapons page)", "F", PlayerInput.pad_text("L3")])
 	rows.append(["Pick disk slot", ", ".join(["disk1", "disk2", "disk3", "disk4"].map(func(a): return PlayerInput.describe(a, "key"))), "-"])
 	rows.append(["Controls", "H", "-"])
 	rows.append(["Change any of these", "Title screen: Options > Controls", ""])

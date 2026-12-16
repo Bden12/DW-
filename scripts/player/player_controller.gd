@@ -98,6 +98,7 @@ func setup(p: PlayerProgress, f: CreatureFormDef) -> void:
 		var w := GearItem.of_weapon(SliceContent.weapon("Longblade"))
 		p.inventory.add_gear(w)
 		p.equipment.equip(w, p)
+	WeaponFavourites.seed(p)
 	weapon_item = p.equipment.weapon
 	weapon = weapon_item.weapon
 	_dress(f)
@@ -252,6 +253,26 @@ func next_weapon() -> void:
 			if g != weapon_item:
 				equip_weapon(g)
 			return
+
+
+## Draws the next favourite weapon (C2). Blocked mid-swing, mid-cast, mid-guard or while jolted; allowed
+## between blows. The draw takes a short beat, so it cannot be spammed into a free swing cancel.
+## Returns true when a weapon was drawn.
+func swap_favourite() -> bool:
+	if _swing_cd > 0.0 or _cast_lock > 0.0 or _jolt_t > 0.0 or guarding:
+		return false
+	var g := WeaponFavourites.next(progress, weapon_item)
+	if g == null:
+		notify.emit("No other favourite weapon (mark them on the weapons page)")
+		return false
+	if Equipment.blocker(g, progress) != "":
+		notify.emit("%s %s" % [g.display_name(), Equipment.blocker(g, progress)])
+		return false
+	if not equip_weapon(g):
+		return false
+	_swing_cd = Tuning.WEAPON_DRAW_TIME
+	Sfx.play("whoosh", global_position + Vector3(0, 1.0, 0), -10.0, 1.25, true)   # the draw
+	return true
 
 
 ## Cycles through the owned relics that work with the weapon in hand (short notice: it's used mid-fight).
@@ -427,6 +448,8 @@ func _physics_process(delta: float) -> void:
 
 	if PlayerInput.pressed(player_id, "relic_next"):
 		next_relic()
+	if PlayerInput.pressed(player_id, "weapon_swap"):
+		swap_favourite()
 	if PlayerInput.pressed(player_id, "spell_swap"):
 		caster.swap()
 		notify.emit("Spell: %s" % caster.active().display_name)

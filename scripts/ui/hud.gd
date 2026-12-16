@@ -45,6 +45,7 @@ var _spell_icon: UiIcon
 var _spell: Label
 var _relic_icon: UiIcon
 var _relic: Label
+var _favs: FavStrip
 var _gold: Label
 var _shards: Label
 var _timer_box: PanelContainer
@@ -241,6 +242,12 @@ func _build_loadout() -> void:
 	add_child(_relic_icon)
 	_relic = UiStyle.label(self, "", 15, UiStyle.TEXT, UiStyle.font(0.2, 0), 5)
 	_relic.position = Vector2(56, y + 73)
+	# The four favourite weapons (C2): a numbered cell each, the one in hand lit and outlined.
+	_favs = FavStrip.new()
+	_favs.position = Vector2(20, y + 102)
+	_favs.size = Vector2(FavStrip.CELL * 4 + FavStrip.GAP * 3, FavStrip.CELL)
+	_favs.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_favs)
 
 
 func _build_right() -> void:
@@ -569,6 +576,7 @@ func _update_loadout() -> void:
 		_weapon_icon.set_look(GameMenus.gear_icon(g), col, g.rarity + 1)
 		_weapon.text = g.full_name()
 	_weapon.add_theme_color_override("font_color", col)
+	_favs.set_slots(WeaponFavourites.slots(p), g)
 	var wt := player.weapon.type
 	var tech := p.tech.get_tech(wt)
 	var lo := 0.0
@@ -698,6 +706,38 @@ static func tech_line(t: TechProgress, holding: Enums.WeaponType) -> String:
 		if i == Enums.WeaponType.CAST or t.display(i) > 0 or i == holding:
 			parts.append("%s %d" % [Enums.WEAPON_TYPE_NAMES[i], t.display(i)])
 	return " · ".join(parts)
+
+
+## Four favourite-weapon cells (C2). Each shows its slot number, so the active slot reads by an
+## outline and a filled cell as well as by colour; an empty slot shows a dash.
+class FavStrip extends Control:
+	const CELL := 28.0
+	const GAP := 6.0
+	var _slots: Array = [null, null, null, null]
+	var _active := -1
+
+	func set_slots(slots: Array, current: GearItem) -> void:
+		var a := slots.find(current)
+		if a != _active or slots != _slots:
+			_slots = slots.duplicate()
+			_active = a
+			queue_redraw()
+
+	func _draw() -> void:
+		var font := ThemeDB.fallback_font
+		for i in 4:
+			var r := Rect2(Vector2(i * (CELL + GAP), 0), Vector2(CELL, CELL))
+			var g: GearItem = _slots[i]
+			var on := i == _active
+			var base := UiStyle.rarity_color(g.rarity) if g != null else UiStyle.FAINT
+			draw_rect(r, Color(UiStyle.INK, 0.55))
+			if g != null:
+				draw_rect(r.grow(-3.0), Color(base, 0.9 if on else 0.35))
+			draw_rect(r, UiStyle.TEXT if on else Color(base, 0.7), false, 3.0 if on else 1.5)
+			var txt := str(i + 1) if g != null else "-"
+			var w := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+			draw_string(font, Vector2(r.position.x + (CELL - w) * 0.5, r.position.y + 19.0), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16,
+				UiStyle.INK if on else (UiStyle.TEXT if g != null else UiStyle.FAINT))
 
 
 ## The shared disk cooldown over a quick slot: a dark wedge that unwinds clockwise from the top,

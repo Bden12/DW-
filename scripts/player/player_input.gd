@@ -13,11 +13,11 @@ class_name PlayerInput
 ## still be rebound. A first run with no saved file picks the profile that matches the connected pad.
 
 const ACTIONS := ["left", "right", "up", "down", "attack", "spell", "spell_swap", "disk", "interact",
-	"cam_left", "cam_right", "camera_recenter", "relic_next", "menu", "disk_next", "disk1", "disk2", "disk3", "disk4", "map", "block", "jump", "aim"]
+	"cam_left", "cam_right", "camera_recenter", "relic_next", "menu", "disk_next", "disk1", "disk2", "disk3", "disk4", "map", "block", "jump", "aim", "weapon_swap"]
 
 ## The rebinding pages' rows, in order: [action, name].
 const LABELS := [
-	["attack", "Attack"], ["block", "Block / parry"], ["jump", "Jump"], ["aim", "Aim (guns, hold)"], ["spell", "Cast spell"], ["spell_swap", "Swap spell"],
+	["attack", "Attack"], ["block", "Block / parry"], ["jump", "Jump"], ["aim", "Aim (guns, hold)"], ["spell", "Cast spell"], ["spell_swap", "Swap spell"], ["weapon_swap", "Swap weapon (favourites)"],
 	["disk", "Use disk"], ["disk_next", "Next disk"], ["interact", "Talk / open / use"],
 	["relic_next", "Next relic"], ["map", "Map"], ["menu", "Bag"],
 	["cam_left", "Turn camera left"], ["cam_right", "Turn camera right"], ["camera_recenter", "Recenter camera (tap) / follow (hold)"],
@@ -88,7 +88,7 @@ static func axis_spec(axis: int, dir: int) -> String:
 
 ## The gamepad buttons of a profile (action -> specs). Movement is the left stick in both.
 ## Square/X attack, Cross/A jump, Circle/B guard, Triangle/Y spell; L1/LB swap spell, R1/RB use, R2/RT disk.
-## Weapons are changed in the equipment screen, so no button cycles them.
+## D-pad left swaps to the next favourite weapon (C2); the weapons page picks the favourites.
 static func pad_layout(name: String) -> Dictionary:
 	var b := button_spec
 	var a := axis_spec
@@ -109,6 +109,7 @@ static func pad_layout(name: String) -> Dictionary:
 		"disk_next": [b.call(JOY_BUTTON_DPAD_DOWN)],
 		"interact": [b.call(JOY_BUTTON_RIGHT_SHOULDER)],
 		"relic_next": [b.call(JOY_BUTTON_DPAD_UP)],
+		"weapon_swap": [b.call(JOY_BUTTON_DPAD_LEFT)],
 		"map": [b.call(JOY_BUTTON_BACK)],
 		"menu": [b.call(JOY_BUTTON_START)],
 		# R3 (right stick click): swing the camera behind you. Menus use R3 for chips, play leaves it free.
@@ -138,7 +139,7 @@ static func defaults(pad_profile: String = "playstation") -> Dictionary:
 		"up": [k.call(KEY_W), k.call(KEY_UP)], "down": [k.call(KEY_S), k.call(KEY_DOWN)],
 		"attack": [k.call(KEY_J), mouse_spec(MOUSE_BUTTON_LEFT)],
 		"block": [k.call(KEY_SHIFT), mouse_spec(MOUSE_BUTTON_RIGHT)],
-		"jump": [k.call(KEY_SPACE)], "aim": [mouse_spec(MOUSE_BUTTON_RIGHT), k.call(KEY_CTRL)], "spell": [k.call(KEY_K)], "spell_swap": [k.call(KEY_U)],
+		"jump": [k.call(KEY_SPACE)], "aim": [mouse_spec(MOUSE_BUTTON_RIGHT), k.call(KEY_CTRL)], "spell": [k.call(KEY_K)], "spell_swap": [k.call(KEY_U)], "weapon_swap": [k.call(KEY_Z)],
 		"disk": [k.call(KEY_L)], "disk_next": [], "interact": [k.call(KEY_F)],
 		"relic_next": [k.call(KEY_G)], "map": [k.call(KEY_M)],
 		"menu": [k.call(KEY_I)], "cam_left": [k.call(KEY_Q)], "cam_right": [k.call(KEY_E)], "camera_recenter": [k.call(KEY_TAB)],

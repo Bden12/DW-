@@ -30,6 +30,10 @@ var goals_claimed: Dictionary = {}
 ## What the Compendium has met (step 107): enemy kind -> true, FloorHazard.Kind -> true.
 var met_kinds: Dictionary = {}
 var met_hazards: Dictionary = {}
+## Four favourite weapon slots (C2; WeaponFavourites): GearItems or null. `fav_seeded` is false only
+## for a save made before they existed, which starts with the weapon in hand in slot 1.
+var fav_weapons: Array = [null, null, null, null]
+var fav_seeded := false
 
 
 func record_clear(dungeon_id: StringName, seconds: float, mode: Enums.Mode) -> void:

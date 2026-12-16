@@ -6,7 +6,7 @@ extends CanvasLayer
 ##   {"text": String, "desc": String, "action": Callable (optional), "disabled": bool,
 ##    "icon": UiIcon kind, "color": Color (rarity / meaning), "pips": rarity pips,
 ##    "tag": short right-hand text (a price, a count, READY), "equipped": bool (an EQUIPPED
-##    badge; "badge": other badge text, e.g. CURRENT; "locked": a padlock beside the name, "on_lock": Callable run by the X key / pad X, shown as a hint; "chips_off" + "chips_warn": the C key / pad R3 asks, then takes every chip out of the item; "on_sort" + "sort_name": the O key / pad Y cycles the list order, the hint shows the name),
+##    badge; "badge": other badge text, e.g. CURRENT; "locked": a padlock beside the name, "on_lock": Callable run by the X key / pad X, shown as a hint; "on_fav": the F key / pad L3 (favourite weapon slot, C2), shown as a hint; "chips_off" + "chips_warn": the C key / pad R3 asks, then takes every chip out of the item; "on_sort" + "sort_name": the O key / pad Y cycles the list order, the hint shows the name),
 ##    "title"/"subtitle": the detail card's header (default: the text),
 ##    "rich": desc is BBCode, "compare": {stat: change} shown green/coral beside your stats,
 ##    "danger": bool (red: it destroys or erases something)}
@@ -646,6 +646,7 @@ func _refresh_hints(focus: int = -2) -> void:
 		_hint_focus = focus
 	var chippy: bool = _hint_focus >= 0 and _hint_focus < _entries.size() and _entries[_hint_focus].has("chips_off")
 	var lockable := _entries.any(func(e): return e.has("on_lock"))
+	var favable := _entries.any(func(e): return e.has("on_fav"))
 	if _entries.any(func(e): return e.has("on_adjust")):
 		UiStyle.hints(_hints, [["◀ ▶", "±1"], [PlayerInput.prompt_text("PGUP PGDN", "LB RB"), "±10"], [PlayerInput.prompt_text("ENTER", "A"), "Buy"], [PlayerInput.prompt_text("ESC", "B"), "Back"]], PlayerInput.using_pad())
 		return
@@ -662,6 +663,8 @@ func _refresh_hints(focus: int = -2) -> void:
 			l.insert(2, ["R STICK", "Read"])
 		if lockable:
 			l.insert(2, [PlayerInput.pad_text("X"), "Lock"])
+		if favable:
+			l.insert(2, [PlayerInput.pad_text("L3"), "Favourite"])
 		if chippy:
 			l.insert(2, [PlayerInput.pad_text("R3"), "Remove chips"])
 		if sort_label != "":
@@ -673,6 +676,8 @@ func _refresh_hints(focus: int = -2) -> void:
 			l.insert(2, ["Q E", "Read"])
 		if lockable:
 			l.insert(2, ["X", "Lock"])
+		if favable:
+			l.insert(2, ["F", "Favourite"])
 		if chippy:
 			l.insert(2, ["C", "Remove chips"])
 		if sort_label != "":
@@ -852,6 +857,15 @@ func _input(event: InputEvent) -> void:
 		if fi >= 0 and fi < _entries.size() and _entries[fi].has("on_lock"):
 			Sfx.ui("ui_confirm", -8.0)
 			_entries[fi].on_lock.call()
+			refresh()
+			get_viewport().set_input_as_handled()
+			return
+	if (event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F) \
+			or (event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_LEFT_STICK):
+		var vi := _focused_index()
+		if vi >= 0 and vi < _entries.size() and _entries[vi].has("on_fav"):
+			Sfx.ui("ui_confirm", -8.0)
+			_entries[vi].on_fav.call()
 			refresh()
 			get_viewport().set_input_as_handled()
 			return
