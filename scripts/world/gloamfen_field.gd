@@ -88,7 +88,7 @@ const KILL_ZONE_POOLS := [Vector2i(23, 9), Vector2i(22, 10), Vector2i(20, 8), Ve
 ## Step 142 (docs/PLAN-region2.md "Gloamfen look"): murk from fog, value and saturation, never a
 ## darker sun. Grey-teal fog with only a hint of green, height mist over the mere and low ground.
 const LOOK := {
-	"background": Color(0.4, 0.46, 0.44), "fog_color": Color(0.42, 0.5, 0.46), "fog_density": 0.005,
+	"background": Color(0.4, 0.46, 0.44), "fog_color": Color(0.42, 0.5, 0.46), "fog_density": 0.006,
 	"fog_sun_scatter": 0.08, "fog_height": 0.2, "fog_height_density": 0.3,
 }
 ## Olive and peat, low saturation; purple-black water with olive shallows; no white or red flowers.
@@ -99,11 +99,17 @@ const THEME := {
 	"water_deep": Color(0.08, 0.05, 0.1), "water_shallow": Color(0.2, 0.21, 0.12), "riverbed": Color(0.06, 0.05, 0.05),
 	"wood": Color(0.27, 0.23, 0.17), "bark": Color(0.17, 0.15, 0.12),
 	"leaves": [Color(0.2, 0.24, 0.13), Color(0.27, 0.27, 0.15), Color(0.22, 0.22, 0.12), Color(0.36, 0.4, 0.14)],
-	"tuft": Color(0.25, 0.29, 0.15), "reeds": Color(0.33, 0.32, 0.19),
+	"tuft": Color(0.22, 0.25, 0.13), "reeds": Color(0.33, 0.32, 0.19),
 	"flowers": [Color(0.75, 0.85, 0.45), Color(0.55, 0.42, 0.7), Color(0.62, 0.5, 0.78)],
 	"ruin": Color(0.28, 0.29, 0.28), "vein": Color(0.3, 0.65, 1.0),
-	"cliff_tree_share": 0.3,
+	"cliff_tree_share": 0.3, "trees": FieldKit.SWAMP_TREES,
 }
+## Dressing keep-outs (step 142): nothing within these of a pack/event/nest cell (the arenas),
+## a hazard cell, or a jump course's pool; nothing at all on track cells.
+const ARENA_KEEP := 9.0
+const HAZARD_KEEP := 4.5
+const PATH_CHARS := ",CE=kN"
+const WATER_Y := -0.45
 
 signal causeway_risen
 signal idol_lit(idol: BloomIdol, lit: int)
@@ -382,16 +388,164 @@ func _raise_causeway() -> void:
 	causeway_risen.emit()
 
 
-## Stilthome's ruined stilt huts: posts and floors round the waystone, for a look of a drowned village.
+## Stilthome's stilt huts (art/field/stilt_hut*.glb): crooked stilts, plank walls, thatch roofs and
+## ladders round the waystone; the one nearest the cleansing shrine carries an aether-blue lantern
+## (safe light). A cylinder under each floor stops you walking under it.
 func _stilts() -> void:
 	var c := layout.center_v(layout.find("h")[0])
-	for off in [Vector3(-7, 0, -5), Vector3(8, 0, 5), Vector3(-8, 0, 7)]:
-		var at: Vector3 = c + off
-		for dx in [-1.4, 1.4]:
-			for dz in [-1.4, 1.4]:
-				_mesh_box("post", EnvMaterials.flat(THEME.bark), at + Vector3(dx, 1.2, dz), Vector3(0.25, 2.4, 0.25))
-		_mesh_box("floor", EnvMaterials.flat(THEME.wood), at + Vector3(0, 2.4, 0), Vector3(3.6, 0.2, 3.6))
+	var offs := [Vector3(-7, 0, -5), Vector3(8, 0, 5), Vector3(-8, 0, 7)]
+	var yaws := [0.25, -0.4, 0.6]
+	for i in offs.size():
+		var at: Vector3 = c + offs[i]
+		var id := &"stilt_hut_lamp" if i == 1 else &"stilt_hut"
+		var mesh := FieldKit.mesh(id, THEME) if FieldKit.has(id) else null
+		if mesh:
+			var m := MeshInstance3D.new()
+			m.mesh = mesh
+			m.position = at
+			m.rotation.y = yaws[i]
+			add_child(m)
+		else:
+			for dx in [-1.4, 1.4]:
+				for dz in [-1.4, 1.4]:
+					_mesh_box("post", EnvMaterials.flat(THEME.bark), at + Vector3(dx, 1.2, dz), Vector3(0.25, 2.4, 0.25))
+			_mesh_box("floor", EnvMaterials.flat(THEME.wood), at + Vector3(0, 2.4, 0), Vector3(3.6, 0.2, 3.6))
 		_solid_cylinder(at, 2.0, 2.4)
+		_keep.append(at)
+
+
+# --- Swamp dressing (step 142, docs/PLAN-region2.md "Gloamfen look") ------------------------------
+
+var _arena_pts: Array[Vector3] = []
+var _hazard_pts: Array[Vector3] = []
+
+
+## Reeds and cattails with mud along every shore, lily pads, scum and sunk logs on the still water
+## by the banks, dead moss-hung trees against the rock, stumps, and glowcaps lining the track, the
+## course ramps and the idol approaches. Nothing on the track, the pools or within the pack arenas.
+func _build_dressing() -> void:
+	_arena_pts.clear()
+	_hazard_pts.clear()
+	for ch in ["p", "q", "e", "n"]:
+		for cell in layout.find(ch):
+			_arena_pts.append(layout.center_v(cell))
+	for ch in ["x", "t", "o", "f", "y"]:
+		for cell in layout.find(ch):
+			_hazard_pts.append(layout.center_v(cell))
+	var foliage := EnvMaterials.foliage(Color.WHITE, 0.1, 0.6)
+	var pad_mat := EnvMaterials.foliage(Color.WHITE, 0.02, 0.9)
+	var head_mat := EnvMaterials.flat(Color(0.24, 0.15, 0.09))
+	var bud_mat := EnvMaterials.flat(Color(0.62, 0.5, 0.78))
+	var mud := EnvMaterials.flat(Color(0.2, 0.16, 0.11), Color.BLACK, 0.0, 0.6)
+	var scum := EnvMaterials.flat(Color(0.45, 0.5, 0.2), Color.BLACK, 0.0, 0.95)
+	var cap_stem := FieldKit.part(&"glowcap", "grass")
+	var cap_top := FieldKit.part(&"glowcap", "cap")
+	var cap_mat := FieldKit.material("cap", THEME)
+	var dirs := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+	for r in layout.height:
+		for c in layout.width:
+			if layout.at(c, r) != ".":
+				continue
+			var p := layout.center(c, r)
+			var in_arena := not _dress_ok(p, ARENA_KEEP, 0.0)
+			var near_hazard := not _dress_ok(p, 0.0, HAZARD_KEEP)
+			for d in dirs:
+				var n: Vector2i = Vector2i(c, r) + d
+				var nch := layout.at(n.x, n.y)
+				var edge := p + Vector3(d.x, 0, d.y) * 2.1
+				var side := Vector3(-d.y, 0, d.x)
+				if nch == "~" and not in_arena and not near_hazard:
+					_shore(edge, side, Vector3(d.x, 0, d.y), foliage, head_mat, pad_mat, bud_mat, mud, scum)
+				elif PATH_CHARS.contains(nch) and nch != "k" and cap_top and not in_arena and not near_hazard \
+						and rng.randf() < 0.45:
+					_glowcaps(p + Vector3(d.x, 0, d.y) * 1.7 + side * rng.randf_range(-1.6, 1.6), cap_stem, cap_top, foliage, cap_mat)
+				elif nch == "#" and not in_arena and not near_hazard and rng.randf() < 0.3:
+					var at := p + Vector3(d.x, 0, d.y) * 1.6 + side * rng.randf_range(-1.5, 1.5)
+					if _clear(at, 2.0):
+						_tree(at, rng.randf_range(0.85, 1.15), true)
+						_keep.append(at)
+			if not in_arena and not near_hazard and rng.randf() < 0.07 and FieldKit.has(&"stump"):
+				var at := p + Vector3(rng.randf_range(-1.8, 1.8), 0, rng.randf_range(-1.8, 1.8))
+				if _clear(at, 1.2):
+					var k := rng.randf_range(0.8, 1.2)
+					_add("stump", FieldKit.mesh(&"stump", THEME), null, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(k, k, k)), at))
+					_count("stump")
+	# The jump courses' ramps and the idols' approaches: glowcaps guide the eye in.
+	if cap_top:
+		for key in GloamfenCourses.SITES:
+			var a := course_approach(key)
+			for sgn in [-1.0, 1.0]:
+				_glowcaps(a + Vector3(2.2 * sgn, 0, 0.6), cap_stem, cap_top, foliage, cap_mat)
+		for cell in layout.find("i"):
+			var idol := layout.center_v(cell)
+			var placed := 0
+			for k in 8:
+				var a := TAU * k / 8.0
+				var at := idol + Vector3(cos(a), 0, sin(a)) * 4.0
+				var cl := layout.cell_of(at)
+				if placed < 3 and layout.at(cl.x, cl.y) == "." and _dress_ok(at, 6.0, 3.0) and _clear(at, 0.6):
+					_glowcaps(at, cap_stem, cap_top, foliage, cap_mat)
+					placed += 1
+
+
+## Outside every pack arena (`arena` m) and hazard/pool cell (`hazard` m).
+func _dress_ok(p: Vector3, arena: float, hazard: float) -> bool:
+	for a in _arena_pts:
+		if Vector2(a.x - p.x, a.z - p.z).length() < arena:
+			return false
+	for h in _hazard_pts:
+		if Vector2(h.x - p.x, h.z - p.z).length() < hazard:
+			return false
+	return true
+
+
+## One stretch of bank: a mud strip, cattails along it, and on the water beyond lily pads, scum or
+## a half-sunk log.
+func _shore(edge: Vector3, side: Vector3, out: Vector3, foliage: Material, head_mat: Material, pad_mat: Material,
+		bud_mat: Material, mud: Material, scum: Material) -> void:
+	var yaw := atan2(side.x, side.z)
+	_add("mud", _unit_cylinder(), mud, Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3(4.4, 0.03, 1.3)),
+		edge - out * 0.5 + Vector3(0, 0.01, 0)))
+	var reeds := FieldKit.part(&"cattail", "grass")
+	var heads := FieldKit.part(&"cattail", "bark")
+	if reeds:
+		for i in rng.randi_range(2, 3):
+			var at := edge + side * rng.randf_range(-2.2, 2.2) + out * rng.randf_range(-0.2, 0.4)
+			if not _clear(at, 0.8):
+				continue
+			var k := rng.randf_range(0.8, 1.25)
+			var xf := Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(k, k, k)), at)
+			_add("cattail", reeds, foliage, xf, (THEME.reeds as Color).lightened(rng.randf_range(-0.12, 0.1)))
+			_add("cattail_head", heads, head_mat, xf)
+			_count("cattail")
+	var w := edge + out * rng.randf_range(2.4, 3.6) + side * rng.randf_range(-1.6, 1.6)
+	w.y = WATER_Y + 0.02
+	var roll := rng.randf()
+	if roll < 0.4 and FieldKit.has(&"lily_pad"):
+		var xf := Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.9, 1.4)), w)
+		_add("lily", FieldKit.part(&"lily_pad", "pad"), pad_mat, xf, Color(0.24, 0.3, 0.14).lightened(rng.randf_range(-0.1, 0.1)))
+		if rng.randf() < 0.4:
+			_add("lily_bud", FieldKit.part(&"lily_pad", "cap"), bud_mat, xf)
+		_count("lily")
+	elif roll < 0.72:
+		_add("scum", _unit_cylinder(), scum, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(
+			Vector3(rng.randf_range(1.6, 3.0), 0.01, rng.randf_range(1.0, 2.0))), w))
+		_count("scum")
+	elif roll < 0.82 and FieldKit.has(&"sunk_log"):
+		_add("sunk_log", FieldKit.mesh(&"sunk_log", THEME), null, Transform3D(Basis(Vector3.UP, yaw + rng.randf_range(-0.5, 0.5)), w))
+		_count("sunk_log")
+
+
+## A glowcap cluster (no collision), turned and sized at random.
+func _glowcaps(at: Vector3, stem: Mesh, top: Mesh, foliage: Material, cap_mat: Material) -> void:
+	if not _clear(at, 0.6):
+		return
+	var k := rng.randf_range(0.8, 1.3)
+	var xf := Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(k, k, k)), _on_ground(at) - Vector3(0, 0.05, 0))
+	if stem:
+		_add("glowcap_stem", stem, foliage, xf, Color(0.62, 0.6, 0.48))
+	_add("glowcap", top, cap_mat, xf)
+	_count("glowcap")
 
 
 ## The Hollow's gate: a dead giant tree. Its door is shut until the Blight Siege (row 130) is won.

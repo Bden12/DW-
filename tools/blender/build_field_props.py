@@ -35,13 +35,16 @@ REPO = os.path.dirname(os.path.dirname(HERE))
 OUT = os.path.join(REPO, "art", "field")
 SRC = os.path.join(OUT, "src")
 
-SLOTS = ["rock", "stone", "kelp", "glow", "dark", "monolith"]
+SLOTS = ["rock", "stone", "kelp", "glow", "dark", "monolith", "wood", "bark", "thatch", "moss"]
 COLORS = {"rock": (0.48, 0.46, 0.42, 1), "stone": (0.4, 0.41, 0.43, 1), "kelp": (0.12, 0.26, 0.14, 1),
-          "glow": (0.3, 0.65, 1.0, 1), "dark": (0.03, 0.04, 0.05, 1), "monolith": (0.3, 0.33, 0.38, 1)}
+          "glow": (0.3, 0.65, 1.0, 1), "dark": (0.03, 0.04, 0.05, 1), "monolith": (0.3, 0.33, 0.38, 1),
+          "wood": (0.27, 0.23, 0.17, 1), "bark": (0.17, 0.15, 0.12, 1), "thatch": (0.33, 0.3, 0.18, 1),
+          "moss": (0.2, 0.24, 0.12, 1)}
 # Triangle budgets (docs/perf): boulders and faces are drawn many times through MultiMesh, the gate
 # once.
 BUDGET = {"boulder_s": 120, "boulder_m": 340, "boulder_l": 340,
-          "cliff_a": 1100, "cliff_b": 1100, "cliff_c": 1100, "spire_gate": 11000, "waystone": 3200}
+          "cliff_a": 1100, "cliff_b": 1100, "cliff_c": 1100, "spire_gate": 11000, "waystone": 3200,
+          "stilt_hut": 900, "stilt_hut_lamp": 1000, "sunk_log": 160, "stump": 140}
 
 # The camp's Prop class reads these module lists: point them at this kit's slots.
 bp.SLOTS[:] = SLOTS
@@ -453,7 +456,84 @@ def waystone(p):
                   rot=(0, math.degrees(-a) + 90, rng.uniform(-8, 8)))
 
 
-BUILDERS = {f.__name__: f for f in (boulder_s, boulder_m, boulder_l, cliff_a, cliff_b, cliff_c, spire_gate, waystone)}
+# --- Gloamfen (step 142, docs/PLAN-region2.md "Gloamfen look") ----------------------------------
+
+def stilt_hut(p, lamp=False):
+    """Stilthome's stilt hut: four crooked stilts with cross bracing, a plank floor 3.6 m square at
+    2.4 m (the field's collider stops you under it), plank walls with gaps and a door, a hipped
+    reed-thatch roof, a ladder down the front (+z) and a broken porch board. `lamp`: one aether-blue
+    lantern by the door (safe light; the shrine hut)."""
+    rng = random.Random(61)
+    F = 2.4
+    for dx in (-1.4, 1.4):
+        for dz in (-1.4, 1.4):
+            foot = (dx * 1.12 + rng.uniform(-0.1, 0.1), -0.3, dz * 1.12 + rng.uniform(-0.1, 0.1))
+            p.cyl(foot, (dx, F, dz), 0.13, "bark", segs=6, r2=0.1)
+    for dz in (-1.4, 1.4):   # X braces on the two long sides
+        p.cyl((-1.5, 0.4, dz), (1.5, F - 0.25, dz), 0.05, "wood", segs=4)
+        p.cyl((1.5, 0.5, dz), (-1.5, F - 0.3, dz), 0.05, "wood", segs=4)
+    p.cyl((-1.45, 1.0, -1.45), (-1.45, 1.1, 1.45), 0.05, "wood", segs=4)
+    for i in range(5):   # floor planks with gaps
+        x = -1.44 + i * 0.72
+        p.box((x, F, rng.uniform(-0.05, 0.05)), (0.68, 0.14, 3.7 + rng.uniform(-0.1, 0.15)), "wood", bevel=0.0)
+    H = 1.75
+    for side in range(4):   # plank walls, a door gap in the front
+        for i in range(7):
+            t = -1.5 + i * 0.5
+            if side == 0 and abs(t) < 0.4:
+                continue
+            h = H + rng.uniform(-0.15, 0.1)
+            if side < 2:
+                z = 1.65 if side == 0 else -1.65
+                p.box((t, F + h * 0.5, z), (0.46, h, 0.07), "wood", bevel=0.0, rot=(0, 0, rng.uniform(-3, 3)))
+            else:
+                x = 1.65 if side == 2 else -1.65
+                p.box((x, F + h * 0.5, t), (0.07, h, 0.46), "wood", bevel=0.0, rot=(rng.uniform(-3, 3), 0, 0))
+    # Hipped thatch roof: a low square pyramid with a ragged second layer.
+    p.cyl((0, F + H - 0.1, 0), (0, F + H + 1.5, 0), 2.75, "thatch", segs=4, r2=0.12)
+    p.cyl((0, F + H + 0.15, 0), (0, F + H + 1.2, 0), 2.35, "thatch", segs=4, r2=0.3)
+    # Ladder down the front, and a broken porch board.
+    for x in (-0.3, 0.3):
+        p.cyl((x, -0.1, 2.6), (x, F + 0.1, 1.85), 0.04, "wood", segs=4)
+    for k in range(5):
+        y = 0.35 + k * 0.45
+        z = 2.6 - (y + 0.1) / (F + 0.2) * 0.75
+        p.box((0, y, z), (0.7, 0.05, 0.07), "wood", bevel=0.0)
+    p.box((1.05, F - 0.25, 2.25), (0.55, 0.08, 1.2), "wood", bevel=0.0, rot=(-22, 0, 0))
+    if lamp:
+        p.cyl((-0.75, F + 1.6, 1.75), (-0.75, F + 1.9, 1.75), 0.02, "dark", segs=4)
+        p.box((-0.75, F + 1.42, 1.75), (0.22, 0.3, 0.22), "dark", bevel=0.0)
+        p.box((-0.75, F + 1.42, 1.75), (0.16, 0.24, 0.26), "glow", bevel=0.0)
+        p.box((-0.75, F + 1.42, 1.75), (0.26, 0.24, 0.16), "glow", bevel=0.0)
+
+
+def stilt_hut_lamp(p):
+    stilt_hut(p, lamp=True)
+
+
+def sunk_log(p):
+    """A half-sunk log, 3.2 m along x with its middle at the water line: bark, two snapped branch
+    stubs, a strip of moss along the top."""
+    p.cyl((-1.6, -0.12, 0), (1.6, -0.05, 0.08), 0.3, "bark", segs=7, r2=0.26)
+    p.cyl((-0.4, 0.05, 0.05), (-0.2, 0.45, 0.35), 0.07, "bark", segs=4, r2=0.04)
+    p.cyl((0.8, 0.05, -0.05), (1.05, 0.35, -0.35), 0.06, "bark", segs=4, r2=0.03)
+    p.box((0.1, 0.18, 0.02), (2.2, 0.06, 0.3), "moss", bevel=0.02)
+
+
+def stump(p):
+    """A rotted stump about 0.5 m tall: a flared bark ring, a jagged broken top and a moss cap."""
+    rng = random.Random(29)
+    p.cyl((0, -0.1, 0), (0, 0.42, 0), 0.5, "bark", segs=8, r2=0.36)
+    for k in range(5):
+        a = math.tau * k / 5 + rng.uniform(-0.2, 0.2)
+        h = rng.uniform(0.12, 0.32)
+        p.box((math.cos(a) * 0.27, 0.42 + h * 0.5, math.sin(a) * 0.27), (0.14, h, 0.1), "bark", bevel=0.0,
+              rot=(0, -math.degrees(a), rng.uniform(-8, 8)))
+    p.cyl((0.05, 0.4, -0.02), (0.05, 0.45, -0.02), 0.26, "moss", segs=7)
+
+
+BUILDERS = {f.__name__: f for f in (boulder_s, boulder_m, boulder_l, cliff_a, cliff_b, cliff_c, spire_gate, waystone,
+                                    stilt_hut, stilt_hut_lamp, sunk_log, stump)}
 
 
 def tri_count(ob):

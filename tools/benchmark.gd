@@ -18,7 +18,7 @@ extends SceneTree
 ## triangle counts depend only on the scene, not the GPU; the timings only mean something on
 ## real hardware (the software Vulkan driver here is ~100x slower than a GPU).
 
-const SCENARIOS := ["camp", "meadow", "vista", "crowd", "flock", "dungeon", "boss"]
+const SCENARIOS := ["camp", "meadow", "vista", "crowd", "flock", "dungeon", "boss", "gloamfen"]
 const CROWD := ["Gristlehop", "Rustcarapace", "Mirebulb", "Stormwing", "Hexlantern", "Gristlehop",
 	"Rustcarapace", "Mirebulb", "Stormwing", "Gristlehop", "Hexlantern", "Rustcarapace",
 	"Gristlehop", "Mirebulb", "Stormwing", "Gristlehop"]   # step 45 C: 12 → 16 (+30% density)
@@ -135,7 +135,9 @@ func _enter(name: String, player: PlayerController) -> void:
 	# The camp is a hub of its own: the other scenarios go through the Realm Portal first, so the
 	# region (field and Spire) is loaded.
 	if name != "camp" and arena.region == &"":
-		arena.travel_to_region(player, SaltmereFlats.ID)
+		arena.travel_to_region(player, GloamfenField.ID if name == "gloamfen" else SaltmereFlats.ID)
+	elif name == "gloamfen" and arena.region != GloamfenField.ID:
+		arena.travel_to_region(player, GloamfenField.ID)
 	var l: TileLayout = arena.field.layout if is_instance_valid(arena.field) else null
 	var at: Vector3 = arena.CAMP_SPAWN
 	match name:
@@ -145,6 +147,10 @@ func _enter(name: String, player: PlayerController) -> void:
 			at = l.center(20, 22)
 		"vista":
 			at = l.center(30, 21)
+			rig.distance = 48.0
+			rig.pitch_degrees = 38.0
+		"gloamfen":   # Gloamfen's widest view (step 142): the swamp dressing over the mere and Stilthome
+			at = l.center(24, 33)
 			rig.distance = 48.0
 			rig.pitch_degrees = 38.0
 		"dungeon":

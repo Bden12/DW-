@@ -22,6 +22,14 @@ const GLOW := Color(0.45, 0.8, 1.0)
 ## Not in IDS (those are the Saltmere kit's solid pieces); FieldArea places them through `part`.
 const TREES: Array[StringName] = [&"tree_a", &"tree_b", &"tree_c"]
 const TUFTS: Array[StringName] = [&"tuft_a", &"tuft_b", &"tuft_c"]
+## Gloamfen's swamp kit (step 142): dead cypress-like trees with hanging moss (a theme's `trees`
+## replaces TREES), glowcaps (stem in `grass`, light in `cap`), lily pads, cattails (vegetation), and
+## the stilt huts, half-sunk logs and stumps (solid pieces: wood, bark, thatch, moss slots).
+const SWAMP_TREES: Array[StringName] = [&"swamp_tree_a", &"swamp_tree_b"]
+## Glowcaps: sickly yellow-green light whose lit pixel stays under the glow threshold (1.4), so they
+## read bright but never bloom; bloom stays on aether.
+const GLOWCAP := Color(0.75, 0.95, 0.35)
+const GLOWCAP_ENERGY := 0.55
 
 static var _sources := {}
 static var _meshes := {}
@@ -95,6 +103,16 @@ static func material(slot: String, theme: Dictionary) -> Material:
 			m = km
 		"glow":
 			m = EnvMaterials.flat(GLOW, GLOW, 2.4)
+		"wood":
+			m = EnvMaterials.flat(theme.get("wood", Color(0.4, 0.3, 0.2)))
+		"bark":
+			m = EnvMaterials.bark(theme.get("bark", Color(0.25, 0.2, 0.15)))
+		"thatch":
+			m = EnvMaterials.flat((theme.get("reeds", Color(0.4, 0.4, 0.25)) as Color).darkened(0.3))
+		"moss":
+			m = EnvMaterials.flat(theme.get("cliff_grass", Color(0.2, 0.3, 0.15)))
+		"cap":
+			m = EnvMaterials.flat(GLOWCAP.darkened(0.55), GLOWCAP, GLOWCAP_ENERGY)
 		"dark":
 			m = EnvMaterials.flat(Color(0.03, 0.04, 0.05), Color.BLACK, 0.0, 0.8, 0.0)
 		_:

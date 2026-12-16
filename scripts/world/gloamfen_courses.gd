@@ -43,6 +43,7 @@ static func build(key: String) -> JumpCourse:
 		_: c = dead_tree()
 	var sz := size_of(key)
 	c.set_pool(Rect2(0.0, -sz.y, sz.x, sz.y), 0.0)
+	c.set_skin("fen")
 	return c
 
 

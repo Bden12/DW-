@@ -28,13 +28,15 @@ REPO = os.path.dirname(os.path.dirname(HERE))
 OUT = os.path.join(REPO, "art", "field")
 SRC = os.path.join(OUT, "src")
 
-SLOTS = ["bark", "leaf", "grass"]
-BUDGET = {"tree_a": 700, "tree_b": 700, "tree_c": 700, "tuft_a": 25, "tuft_b": 25, "tuft_c": 25}
+SLOTS = ["bark", "leaf", "grass", "cap", "pad"]
+BUDGET = {"tree_a": 700, "tree_b": 700, "tree_c": 700, "tuft_a": 25, "tuft_b": 25, "tuft_c": 25,
+          "swamp_tree_a": 700, "swamp_tree_b": 700, "glowcap": 160, "lily_pad": 90, "cattail": 90}
 
 
 def _mats():
     out = []
-    for name, col in (("bark", (0.32, 0.24, 0.17, 1)), ("leaf", (0.3, 0.5, 0.2, 1)), ("grass", (0.4, 0.6, 0.25, 1))):
+    for name, col in (("bark", (0.32, 0.24, 0.17, 1)), ("leaf", (0.3, 0.5, 0.2, 1)), ("grass", (0.4, 0.6, 0.25, 1)),
+                      ("cap", (0.75, 0.95, 0.35, 1)), ("pad", (0.2, 0.3, 0.15, 1))):
         m = bpy.data.materials.get(name) or bpy.data.materials.new(name)
         m.diffuse_color = col
         out.append(m)
@@ -124,6 +126,45 @@ class Piece:
         h = height
         self.shade(faces, lambda p: 0.42 + 0.58 * min(1.0, p.y / h), "grass", smooth=False)
         # Blades are seen from both sides: the shader draws two-sided, so no back faces are needed.
+
+    def strand(self, top, length, width, seed, slot="leaf"):
+        """Hanging moss: a ribbon that falls from top, narrowing and drifting a little (two-sided
+        shader, no back faces); dark at the root, paler at the tip."""
+        rng = random.Random(seed)
+        a = rng.uniform(0, math.tau)
+        side = Vector((math.cos(a), 0, math.sin(a)))
+        drift = Vector((-side.z, 0, side.x)) * rng.uniform(-0.12, 0.12)
+        rows = []
+        for i in range(4):
+            t = i / 3
+            c = Vector(top) + Vector((0, -length * t, 0)) + drift * t * t
+            w = width * (1.0 - 0.75 * t) * 0.5
+            rows.append([self.bm.verts.new(c - side * w), self.bm.verts.new(c + side * w)])
+        faces = [self.bm.faces.new((rows[i][0], rows[i][1], rows[i + 1][1], rows[i + 1][0])) for i in range(3)]
+        ty = top[1]
+        self.shade(faces, lambda p: 0.45 + 0.4 * min(1.0, (ty - p.y) / length), slot, smooth=False)
+
+    def dome(self, c, r, h, sides, slot, shade=lambda p: 1.0, notch=0.0, under=0.6):
+        """A flat dome or disc (h ~ 0): a rim ring and a raised centre, closed underneath. With
+        `notch`, a wedge of that many radians is cut from the rim (a lily pad's slit)."""
+        c = Vector(c)
+        rim = []
+        for k in range(sides):
+            ang = notch * 0.5 + (math.tau - notch) * k / (sides - 1 if notch else sides)
+            rim.append(self.bm.verts.new(c + Vector((math.cos(ang) * r, 0, math.sin(ang) * r))))
+        top = self.bm.verts.new(c + Vector((0, h, 0)))
+        bot = self.bm.verts.new(c + Vector((0, -h * under, 0)))
+        faces = []
+        n = len(rim)
+        for k in range(n if not notch else n - 1):
+            k2 = (k + 1) % n
+            faces.append(self.bm.faces.new((rim[k2], rim[k], top)))
+            faces.append(self.bm.faces.new((rim[k], rim[k2], bot)))
+        if notch:
+            faces.append(self.bm.faces.new((rim[0], top, rim[-1])))
+            faces.append(self.bm.faces.new((rim[-1], bot, rim[0])))
+        self.shade(faces, shade, slot, smooth=True)
+        return faces
 
     def build(self):
         bmesh.ops.recalc_face_normals(self.bm, faces=self.bm.faces)
@@ -230,7 +271,100 @@ def tuft_c(p):
     tuft(p, 14, 7, 0.42, 0.45)
 
 
-BUILDERS = {f.__name__: f for f in (tree_a, tree_b, tree_c, tuft_a, tuft_b, tuft_c)}
+# --- Gloamfen (step 142, docs/PLAN-region2.md "Gloamfen look") ----------------------------------
+
+def swamp_tree(p, seed, height, lean, limbs, moss, crown=0):
+    """A dead, cypress-like swamp tree: a buttressed foot (root flare sunk into the mud), a trunk
+    that leans and narrows fast, a few bare crooked limbs, hanging moss strands off the limbs
+    (leaf slot: tinted olive/khaki by the theme), shelf fungus on the trunk and, with `crown`, a
+    thin ragged crown. The trunk is 0.28 m radius at 0.4 m up (FieldArea's collider)."""
+    rng = random.Random(seed)
+    pts, dirx = _trunk_path(rng, height, lean)
+    pts[0].y = -0.15
+    radii = [0.62, 0.3, 0.2, 0.15, 0.1, 0.05]
+    p.tube(pts, radii, 7, shade=lambda q: 0.55 + 0.45 * min(1.0, max(0.0, q.y / height)))
+    # Buttress roots: short tubes flaring out and down into the mud.
+    for k in range(4):
+        a = dirx + math.tau * k / 4 + rng.uniform(-0.3, 0.3)
+        d = Vector((math.cos(a), 0, math.sin(a)))
+        p.tube([Vector((0, 0.7, 0)) + d * 0.1, d * 0.6 + Vector((0, 0.15, 0)), d * 1.0 + Vector((0, -0.12, 0))],
+               [0.14, 0.1, 0.04], 4, shade=lambda q: 0.5)
+    anchors = []
+    for b in range(limbs):
+        t = 0.5 + 0.45 * (b + 0.5) / limbs
+        i = min(4, int(t * 5))
+        start = pts[i].lerp(pts[i + 1], t * 5 - i)
+        a = dirx + math.tau * b / limbs + rng.uniform(-0.5, 0.5)
+        reach = rng.uniform(1.0, 1.8)
+        d = Vector((math.cos(a), 0, math.sin(a)))
+        mid = start + d * reach * 0.5 + Vector((0, rng.uniform(0.1, 0.5), 0))
+        end = start + d * reach + Vector((0, rng.uniform(-0.3, 0.4), 0))
+        p.tube([start, mid, end], [0.08, 0.05, 0.02], 4, shade=lambda q: 0.7, cap_end=False)
+        anchors += [mid, end]
+    for j in range(moss):
+        a = anchors[j % len(anchors)]
+        b = anchors[(j * 3 + 1) % len(anchors)]
+        top = a.lerp(b, rng.uniform(0.0, 0.3)) if j % 2 else a
+        p.strand(top, rng.uniform(0.7, 1.7), rng.uniform(0.18, 0.3), seed * 13 + j)
+    # Shelf fungus: flat half-domes on the trunk's sunny side.
+    for j in range(3):
+        y = height * (0.18 + 0.12 * j)
+        a = dirx + math.pi + rng.uniform(-0.8, 0.8)
+        d = Vector((math.cos(a), 0, math.sin(a)))
+        r = 0.32 if y < 0.6 else 0.25
+        p.dome(pts[0].lerp(pts[-1], y / height) + d * r * 0.9 + Vector((0, y - pts[0].lerp(pts[-1], y / height).y, 0)),
+               0.22 - 0.03 * j, 0.05, 6, "leaf", shade=lambda q: 0.9)
+    for j in range(crown):
+        c = pts[-1] + Vector((rng.uniform(-0.6, 0.6), 0.2 + 0.3 * j, rng.uniform(-0.6, 0.6)))
+        p.lobe(c, (0.9, 0.45, 0.9), seed * 5 + j, lump=0.45, base=0.35)
+
+
+def swamp_tree_a(p):
+    swamp_tree(p, 41, 4.2, 0.4, 4, 9)
+
+
+def swamp_tree_b(p):
+    swamp_tree(p, 53, 5.0, 0.7, 3, 7, crown=2)
+
+
+def glowcap(p):
+    """A cluster of glowcaps: pale stems (grass slot) under round caps (cap slot: sickly yellow-green
+    light below the glow threshold), one big, two middling, two buttons; about 0.6 m across."""
+    rng = random.Random(7)
+    for i, (h, r) in enumerate(((0.42, 0.17), (0.3, 0.12), (0.26, 0.11), (0.14, 0.07), (0.12, 0.06))):
+        a = i * 2.4
+        base = Vector((math.cos(a), 0, math.sin(a))) * (0.0 if i == 0 else rng.uniform(0.16, 0.3))
+        tip = base + Vector((rng.uniform(-0.04, 0.04), h, rng.uniform(-0.04, 0.04)))
+        p.tube([base + Vector((0, -0.02, 0)), tip], [r * 0.32, r * 0.22], 5, slot="grass",
+               shade=lambda q: 0.7, cap_end=False)
+        p.dome(tip - Vector((0, r * 0.15, 0)), r, r * 0.75, 8, "cap",
+               shade=lambda q, ty=tip.y: 0.6 + 0.4 * min(1.0, max(0.0, (q.y - ty) / (r * 0.6) + 0.5)), under=0.3)
+
+
+def lily_pad(p):
+    """Floating lily pads: three notched discs at the water line, one bud."""
+    rng = random.Random(3)
+    for i, (x, z, r) in enumerate(((0.0, 0.0, 0.42), (0.62, 0.3, 0.3), (-0.4, 0.55, 0.24))):
+        p.dome((x, 0.0, z), r, 0.025, 10, "pad", shade=lambda q: 0.75 + 0.25 * rng.random(), notch=0.45, under=0.4)
+    p.dome((0.25, 0.0, -0.4), 0.08, 0.12, 5, "cap", shade=lambda q: 0.8, under=0.1)
+
+
+def cattail(p):
+    """Cattails: reed blades (grass slot, dark at the root) round three stalks with brown heads (bark)."""
+    rng = random.Random(19)
+    tuft(p, 23, 6, 1.1, 0.3)
+    for i in range(3):
+        a = i * 2.1 + rng.uniform(-0.3, 0.3)
+        base = Vector((math.cos(a), 0, math.sin(a))) * 0.12
+        h = rng.uniform(1.2, 1.55)
+        top = base + Vector((rng.uniform(-0.08, 0.08), h, rng.uniform(-0.08, 0.08)))
+        p.tube([base, top], [0.015, 0.012], 3, slot="grass", shade=lambda q: 0.6, cap_end=False)
+        p.tube([top - Vector((0, 0.28, 0)), top - Vector((0, 0.02, 0))], [0.045, 0.04], 5, slot="bark",
+               shade=lambda q: 1.0)
+
+
+BUILDERS = {f.__name__: f for f in (tree_a, tree_b, tree_c, tuft_a, tuft_b, tuft_c, swamp_tree_a, swamp_tree_b,
+                                    glowcap, lily_pad, cattail)}
 
 
 def tri_count(ob):

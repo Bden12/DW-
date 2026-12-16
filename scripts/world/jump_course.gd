@@ -30,8 +30,33 @@ var _returning := {}                        # player instance id -> seconds of f
 var _who = null                             # tests: the bodies to check instead of "players"
 
 
+var _ramps: Array[MeshInstance3D] = []
+
+
 func _ready() -> void:
 	add_to_group("jump_courses")
+
+
+## A region's look for the course (JumpPlatform.skin): "fen" makes the pads lily pads and each ramp
+## a mossy log laid up the slope. Collision is unchanged. Call before the course enters the tree.
+func set_skin(s: String) -> void:
+	for p in platforms:
+		p.skin = s
+	if s != "fen":
+		return
+	for m in _ramps:
+		var len := (m.mesh as BoxMesh).size.z
+		var w := (m.mesh as BoxMesh).size.x
+		var log := CylinderMesh.new()
+		log.top_radius = w * 0.5
+		log.bottom_radius = w * 0.5
+		log.height = len
+		log.radial_segments = 9
+		m.mesh = log
+		m.material_override = EnvMaterials.bark(JumpPlatform.WOOD.darkened(0.2))
+		m.rotation.x = PI / 2
+		m.scale = Vector3(1.0, 1.0, 0.32)   # squashed so the top reads flat enough to walk
+		m.position.y = -w * 0.5 * 0.32 + 0.15
 
 
 ## Adds a platform (positions are local to the course) and returns its index.
@@ -61,6 +86,7 @@ func add_ramp(low: Vector3, high: Vector3, width: float = 2.4) -> void:
 	mesh.mesh = bm
 	mesh.material_override = EnvMaterials.flat(JumpPlatform.STONE.darkened(0.1))
 	body.add_child(mesh)
+	_ramps.append(mesh)
 	add_child(body)
 	body.position = (low + high) * 0.5 + Vector3(0, -0.15, 0)
 	body.look_at_from_position(body.position, body.position + run, Vector3.UP)

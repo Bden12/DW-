@@ -173,6 +173,7 @@ func build() -> void:
 	_build_cliff_trees()
 	_build_cliff_grass()
 	_build_grass()
+	_build_dressing()
 	ambient = AmbientLife.field(self, hash(name) + 57)
 	_flush()
 
@@ -870,7 +871,8 @@ func _tree(at: Vector3, s: float, solid: bool = false) -> void:
 	if solid:
 		# Stopped when you touch the bark, not a box away from it.
 		_solid_cylinder(at, 0.28 * s, 3.0 * s)
-	var id: StringName = FieldKit.TREES[rng.randi() % FieldKit.TREES.size()]
+	var kinds: Array = theme.get("trees", FieldKit.TREES)
+	var id: StringName = kinds[rng.randi() % kinds.size()]
 	var trunk := FieldKit.part(id, "bark")
 	var crown := FieldKit.part(id, "leaf")
 	var tint: Color = theme.leaves[rng.randi() % theme.leaves.size()]
@@ -967,6 +969,11 @@ func _build_grass() -> void:
 					if _clear(at, 1.4):
 						_add("flower", _unit_sphere(), flower_mat, Transform3D(Basis.IDENTITY.scaled(Vector3(0.12, 0.08, 0.12)), at), fc)
 						_count("flower")
+
+
+## A region's own dressing after the shared pass (Gloamfen's swamp kit); none by default.
+func _build_dressing() -> void:
+	pass
 
 
 ## Tufts and the odd stone on the cliff tops nearest the ground (the low lips especially, which

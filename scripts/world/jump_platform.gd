@@ -40,6 +40,10 @@ const SPORE := Color(0.7, 0.95, 0.4)
 var kind: Kind = Kind.STATIC
 var size := Vector3(2.4, 0.5, 2.4)     # footprint x, z and the visible depth below the top
 var pillar := 1.0                      # how far the pillar runs down under the top (into the pool)
+## "" (default): stone slabs. "fen" (Gloamfen, step 142): static and sinking platforms are lily pads
+## on a root stalk (sinking ones wilted and torn at the edge: a shape cue, not only colour). The
+## collision box is the same either way.
+var skin := ""
 var end_b := Vector3.ZERO              # LOG: the second end (the node starts at the first)
 var state := "idle"
 var lifts := 0                         # VENT: times it threw someone (tests, the gallery bot)
@@ -277,6 +281,9 @@ func _build() -> void:
 	add_child(_shape)
 	_mesh_root = Node3D.new()
 	add_child(_mesh_root)
+	if skin == "fen" and kind in [Kind.STATIC, Kind.SINKING]:
+		_build_pad(depth)
+		return
 	var body_col := STONE
 	var top_col := MOSS
 	match kind:
@@ -332,6 +339,90 @@ func _build() -> void:
 		_puff = _part(puff, pm)
 		_puff.position.y = 1.2
 		_puff.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## A lily pad (fen skin): a rounded-square pad (a superellipse, so it covers the collider's square
+## footprint to within a hand at the corners) with a notch, a raised pale rim and a dark underside,
+## on a bark stalk down into the pool; a bud on some. Sinking pads are wilted: yellowed, torn edge,
+## drooping rim.
+const PAD := Color(0.26, 0.36, 0.16)
+const PAD_RIM := Color(0.46, 0.54, 0.26)
+const PAD_WILT := Color(0.44, 0.38, 0.18)
+const PAD_WILT_RIM := Color(0.56, 0.46, 0.22)
+static var _pad_mat: StandardMaterial3D
+
+
+func _build_pad(depth: float) -> void:
+	var wilted := kind == Kind.SINKING
+	var stalk := CylinderMesh.new()
+	var s := minf(size.x, size.z)
+	stalk.top_radius = s * (0.16 if pillar <= 1.0 else 0.36)
+	stalk.bottom_radius = s * (0.2 if pillar <= 1.0 else 0.44)
+	stalk.height = depth
+	stalk.radial_segments = 7
+	_part(stalk, EnvMaterials.bark(Color(0.2, 0.18, 0.12))).position.y = -depth * 0.5 - 0.05
+	_part(_pad_mesh(wilted, hash(Vector2i(int(position.x * 10), int(position.z * 10)))), _pad_material())
+	if not wilted and hash(Vector2i(int(position.x), int(position.z))) % 3 == 0:
+		var bud := SphereMesh.new()
+		bud.radius = 0.13
+		bud.height = 0.34
+		_part(bud, EnvMaterials.flat(Color(0.62, 0.5, 0.78))).position = Vector3(size.x * 0.28, 0.12, -size.z * 0.22)
+
+
+func _pad_mesh(wilted: bool, seed: int) -> ArrayMesh:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed
+	var n := 28
+	var hx := size.x * 0.5 * 1.04
+	var hz := size.z * 0.5 * 1.04
+	var notch_at := rng.randi() % n
+	var top := PAD_WILT if wilted else PAD
+	var rim := PAD_WILT_RIM if wilted else PAD_RIM
+	var under := top.darkened(0.55)
+	var outer: Array[Vector3] = []
+	var inner: Array[Vector3] = []
+	for i in n:
+		var a := TAU * i / n
+		var ca := cos(a)
+		var sa := sin(a)
+		var k := 1.0 / pow(pow(absf(ca), 4.0) + pow(absf(sa), 4.0), 0.25)   # superellipse, n = 4
+		var r := 1.0
+		if i == notch_at or i == (notch_at + 1) % n:
+			r = 0.72   # the slit
+		elif wilted and i % 3 != 0:
+			r = rng.randf_range(0.86, 0.97)   # torn edge
+		var drop := -0.07 if wilted else 0.05
+		outer.append(Vector3(ca * k * hx * r, drop, sa * k * hz * r))
+		inner.append(Vector3(ca * k * hx * r * 0.86, 0.0, sa * k * hz * r * 0.86))
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var centre := Vector3(0, -0.01, 0)
+	for i in n:
+		var j := (i + 1) % n
+		for v in [[centre, top], [inner[j], top], [inner[i], top]]:   # top face
+			st.set_color(v[1])
+			st.add_vertex(v[0])
+		for v in [[inner[i], top], [inner[j], top], [outer[j], rim], [inner[i], top], [outer[j], rim], [outer[i], rim]]:
+			st.set_color(v[1])
+			st.add_vertex(v[0])
+		var b := Vector3(0, -0.12, 0)
+		for v in [[b, under], [outer[i] - Vector3(0, 0.1, 0), under], [outer[j] - Vector3(0, 0.1, 0), under],
+				[outer[i] - Vector3(0, 0.1, 0), under], [outer[i], rim.darkened(0.3)], [outer[j], rim.darkened(0.3)],
+				[outer[i] - Vector3(0, 0.1, 0), under], [outer[j], rim.darkened(0.3)], [outer[j] - Vector3(0, 0.1, 0), under]]:
+			st.set_color(v[1])
+			st.add_vertex(v[0])
+	st.generate_normals()
+	return st.commit()
+
+
+static func _pad_material() -> StandardMaterial3D:
+	if _pad_mat == null:
+		_pad_mat = StandardMaterial3D.new()
+		_pad_mat.vertex_color_use_as_albedo = true
+		_pad_mat.vertex_color_is_srgb = true
+		_pad_mat.roughness = 0.75
+		_pad_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return _pad_mat
 
 
 func _part(mesh: Mesh, mat: Material) -> MeshInstance3D:
