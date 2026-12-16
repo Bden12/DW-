@@ -38,6 +38,11 @@ extends SceneTree
 ## The run's cap is game time (summed frame deltas), not frames: a frame count is a different length
 ## of play on every machine (90000 frames was 10.5 min here but over 25 min at 60 fps).
 const MAX_GAME_SECONDS := 1500.0
+## A --region run's own cap (game seconds) by start point: the route is short, so a run that is still
+## going well past it is stuck. Raise a point's cap when its route grows.
+const REGION_CAPS := {"field": 480.0}
+## No progress for this long (game seconds) fails the run (see _progress_watch).
+const STALL_LIMIT := 60.0
 var _time_scale := 0.0
 var _game_time := 0.0   # summed frame deltas: the run's game time, whatever the machine's speed
 
@@ -381,7 +386,9 @@ func _process(delta: float) -> bool:
 		"done":
 			_report()
 			return true
-	if _game_time >= MAX_GAME_SECONDS:
+	if _progress_watch(player):
+		return true
+	if _game_time >= _max_seconds():
 		print("timed out in phase %s at waypoint %d, player %s" % [phase, _wp, player.global_position])
 		if phase == "field" and _fwp < _field_route.size():
 			print("  field route %d/%d: %s siege engaged %s" % [_fwp, _field_route.size(), _field_route[_fwp], _siege_engaged])
@@ -900,6 +907,58 @@ func _dungeon_phase(player: PlayerController) -> void:
 			if not _boss_seen or not _boss_seen.is_dead():
 				return
 	_wp += 1
+
+
+func _max_seconds() -> float:
+	return REGION_CAPS.get(region_at, MAX_GAME_SECONDS) if _region_run() else MAX_GAME_SECONDS
+
+
+var _prog_pos := Vector3.INF
+var _prog_t := 0.0
+var _prog_sig := ""
+var _prog_best := INF
+
+
+## Fails the run when nothing has happened for STALL_LIMIT game seconds: the phase and waypoints are
+## unchanged, the bot has not moved 2 m, no enemy near it lost HP or died, no menu or pause is up.
+## Long legitimate waits (a boss fight, a siege wave, a log's pause) all show one of those, so they
+## count as progress. Returns true after it has quit the run.
+func _progress_watch(player: PlayerController) -> bool:
+	var hp := 0.0
+	var n := 0
+	for e in arena.get_tree().get_nodes_in_group("enemies"):
+		if is_instance_valid(e) and not e.is_dead() and _flat_dist(e.global_position, player.global_position) < 40.0:
+			hp += e.hp
+			n += 1
+	var sig := "%s|%d|%d|%d|%d|%s|%s" % [phase, _wp, _fwp, roundi(hp), n, arena.menu.is_open(), arena.get_tree().paused]
+	var pos := player.global_position
+	# With a waypoint to reach, progress is getting 1 m closer to it (pacing along a wall is not);
+	# without one (forge, menus, shots), moving 2 m is.
+	var goal := Vector3.INF
+	if phase == "field" and _fwp < _field_route.size():
+		goal = _field_route[_fwp].at
+	elif phase == "dungeon" and _wp < _route.size():
+		goal = _route[_wp].at
+	var moved := false
+	if goal != Vector3.INF:
+		var d := _flat_dist(pos, goal)
+		moved = sig == _prog_sig and d < _prog_best - 1.0
+		_prog_best = minf(_prog_best, d) if sig == _prog_sig else d
+	else:
+		moved = _prog_pos != Vector3.INF and _flat_dist(pos, _prog_pos) >= 2.0
+	if sig != _prog_sig or _prog_pos == Vector3.INF or moved:
+		if sig != _prog_sig or goal == Vector3.INF:
+			_prog_best = _flat_dist(pos, goal) if goal != Vector3.INF else INF
+		_prog_sig = sig
+		_prog_pos = pos
+		_prog_t = _game_time
+		return false
+	if _game_time - _prog_t < STALL_LIMIT:
+		return false
+	print("FAIL stalled in %s at waypoint %d (%s): %s; nav %s" % [phase, _fwp if phase == "field" else _wp, pos, _chasing, _nav])
+	SaveService.erase(SMOKE_SAVE)
+	quit(1)
+	return true
 
 
 ## Prints what the bot is after when it has barely moved for 20 s while still short of it
