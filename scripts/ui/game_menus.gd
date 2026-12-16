@@ -947,7 +947,7 @@ static func _modes_page(menu: MenuScreen, player: PlayerController, scene: Node)
 
 # --- Realm Portal (camp) ----------------------------------------------------------------
 
-## The camp's portal: pick a region's field to travel to. `scene` needs REGIONS,
+## The camp's portal: pick a region's field to travel to. `scene` needs regions(),
 ## gate_attuned(id) and travel_to_region(player, id, at). Dungeons aren't listed: you reach
 ## them on foot through their field.
 static func open_realm_portal(menu: MenuScreen, player: PlayerController, scene: Node) -> void:
@@ -958,7 +958,7 @@ static func open_realm_portal(menu: MenuScreen, player: PlayerController, scene:
 
 static func _realm_page(menu: MenuScreen, player: PlayerController, scene: Node) -> Array:
 	var out: Array = []
-	for r in scene.REGIONS:
+	for r in scene.regions():
 		var id: StringName = r.id
 		out.append({"text": r.name, "desc": r.desc + " You arrive by the portal home at the valley's south end.",
 			"action": func():

@@ -13,7 +13,7 @@ This file is read by every agent (Claude Code through `CLAUDE.md`, Codex, others
   part, three phases that change the arena, the dungeon's hazards combined, no padding adds
   (the Spire Leviathan is the template).
 - **Regions** (skills `region`, `field-area`): the Frontier Camp is a standalone hub, never loaded with
-  a region; its Realm Portal lists `TestArena.REGIONS` (regions only, dungeons are reached on foot).
+  a region; its Realm Portal lists the `RegionDef`s (`TestArena.regions()`; regions only, dungeons are reached on foot).
   Every region has a `FieldArea` between camp and dungeon (GDD 09 Field areas).
 - The map uncovers cell by cell (`Minimap.reveal_around`); never reveal areas early.
 - **Look**: the camp is an aether-tech outpost (alloy, holo signs, aether-blue light); fields and
@@ -86,7 +86,7 @@ lesson, update its skill.
 ## Checks
 - Fresh container: `tools/sh/setup.sh`, then `. tools/sh/env.sh`.
 - Unit tests: `tools/sh/check.sh`. Bot runs only when the change needs them ("Parameter m is null"
-  is noise): `--smoke` for gameplay/menus (camp, field); `--spire` while iterating on Spire rooms,
+  is noise): `--smoke` for gameplay/menus (camp, field); `--region <key>` (`saltmere`) runs a region's route (a skeleton until later regions add theirs); `--spire` while iterating on Spire rooms,
   waves, hazards, bosses, enemy stats; `--full` for dungeon, boss, hazard, forge, evolution, save or
   Hard changes; docs/text/tests/tools: unit tests alone. Ladder: skill `test-scope`.
 - Balance pass: skill `balance-pass` (`tools/balance_run.gd`, `tools/balance_report.py`; targets in
