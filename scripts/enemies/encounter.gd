@@ -40,6 +40,10 @@ const ROLES := {
 	"Rootstalker": "emerger",   # step 128: new kind 2 (region 2)
 	"Sporewing": "ranged", "Hollowstump": "mimic", "Bogmarshal": "commander",   # step 125: evolved kinds (region 2)
 }
+## Region 2's own kinds (steps 125-128): met in Gloamfen and Blightroot Hollow, not in Saltmere or
+## the Spire. The region 1 bot (`--full`, `--spire`) does not expect to meet them; a new region 2 kind
+## goes here as well as in ROLES (a unit test holds the list inside ROLES).
+const REGION2_KINDS := ["Gloomtoad", "Leechling", "Rootstalker", "Sporewing", "Hollowstump", "Bogmarshal"]
 const COST := {
 	"swarm": 0.5, "skirmisher": 1.0, "emerger": 1.0, "ranged": 1.5, "caster": 1.5, "mimic": 1.5,
 	"brute": 2.0, "support": 2.0, "commander": 3.0, "underling": 1.5,

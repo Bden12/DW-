@@ -2000,7 +2000,10 @@ const QUICK_CHECKS := ["shops sold armor, chip and disk", "armor + chip raised D
 
 
 func kinds_seen_ok() -> bool:
+	# Region 1's kinds only: region 2's are placed in Gloamfen (the `--region gloamfen` run).
 	for k in Encounter.ROLES.keys() + ["Sluiceguard", "Spire Leviathan"]:
+		if k in Encounter.REGION2_KINDS:
+			continue
 		if not arena.kinds_seen.has(k):
 			return false
 	return true

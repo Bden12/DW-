@@ -30,3 +30,10 @@ func test_field_only_region_has_no_dungeon_and_a_shut_gate() -> void:
 	check(f.map_rows().size() > 0 and GloamfenField.make_layout().find("C").size() == 1, "the field has a map with its portal home")
 	f.free()
 	eq(d.field_band, Vector2i(16, 21), "the plan's field band")
+
+
+func test_region2_kind_list_stays_inside_roles() -> void:
+	for k in Encounter.REGION2_KINDS:
+		check(Encounter.ROLES.has(k), "%s is a known kind" % k)
+	for k in ["Gristlehop", "Warcaller", "Siltmaw", "Brinecrab Sentinel"]:
+		check(not k in Encounter.REGION2_KINDS, "%s is a region 1 kind the full bot must meet" % k)
