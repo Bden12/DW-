@@ -90,8 +90,9 @@ func shown_atk() -> float:
 func stat_bonus() -> StatBlock:
 	var s := StatBlock.new()
 	if not is_weapon():
-		s = armor.stats().scaled(stat_roll)
-		s.resistances = armor.base.resistances.duplicate()
+		var own := armor.stats()
+		s = own.scaled(stat_roll)
+		s.resistances = own.resistances.duplicate()
 	for a in affixes:
 		match a.kind:
 			"stat":
@@ -215,6 +216,8 @@ func describe() -> String:
 		lines.append("Archetype: %s, +%d%% SPD" % [Tuning.archetype_label(weapon.family), roundi(Tuning.archetype_spd(weapon.family) * 100)])
 	else:
 		lines.append("%s · needs Lv %d" % [armor.slot_name(), armor.level_required()])
+		if armor.haste:
+			lines.append("Haste +%d%% swing and run speed" % roundi(armor.haste_bonus() * 100))
 	var s := stat_bonus()
 	var parts: Array[String] = []
 	for st in Enums.Stat.values():

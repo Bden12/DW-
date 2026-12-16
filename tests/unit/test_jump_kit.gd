@@ -60,6 +60,37 @@ func test_teaching_course_passes_validator() -> void:
 	c.free()
 
 
+
+## GDD 09 "Course shape": the model course passes both checks, and the shape check catches a
+## straight line, a run with no rest pad, a flat course and even gaps.
+func test_shaped_course_passes_both_checks() -> void:
+	var c := JumpCourse.shaped()
+	check(c.validate().is_empty(), "sizing: %s" % [c.validate()])
+	check(c.shape_issues().is_empty(), "shape: %s" % [c.shape_issues()])
+	check(c.bot_waypoints().size() == c.links.size(), "a waypoint per link")
+	c.free()
+
+
+func test_shape_check_catches_a_straight_line() -> void:
+	var t := JumpCourse.teaching()
+	var issues := " ".join(t.shape_issues())
+	check("in a straight line" in issues, "the teaching line is flagged: " + issues)
+	t.free()
+	var c := JumpCourse.new()
+	var prev := c.add(JumpPlatform.make(JumpPlatform.Kind.STATIC, Vector3(0, 1, 0)))
+	for i in 5:
+		var kind := JumpPlatform.Kind.SINKING if i < 4 else JumpPlatform.Kind.STATIC
+		var n := c.add(JumpPlatform.make(kind, Vector3(5.4 * (i + 1), 1, 0)))
+		c.link(prev, n)
+		prev = n
+	var all := " ".join(c.shape_issues())
+	check("5 jumps in a straight line" in all, "straight: " + all)
+	check("no rest pad" in all, "rest: " + all)
+	check("turns 0 times" in all, "turns: " + all)
+	check("never climbs" in all, "height: " + all)
+	check("vary them" in all, "gaps: " + all)
+	c.free()
+
 func test_validator_catches_bad_courses() -> void:
 	var c := JumpCourse.new()
 	var a := c.add(JumpPlatform.make(JumpPlatform.Kind.STATIC, Vector3(0, 1, 0)))

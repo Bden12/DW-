@@ -66,7 +66,7 @@ func add_ramp(low: Vector3, high: Vector3, width: float = 2.4) -> void:
 	body.look_at_from_position(body.position, body.position + run, Vector3.UP)
 
 
-## The teaching course (the gallery's, and the shape the Gloamfen's first course copies): every
+## The teaching course (the gallery's catalogue; placed courses copy `shaped()` instead): every
 ## platform kind in the taught order along +X, over one pool. Start ledge -> static pad ->
 ## sinking pad -> moving log -> crumbling cap -> rest pad -> spore vent -> high ledge (drop off
 ## its far side to leave). The ramp up to the start ledge is on the -X side.
@@ -92,6 +92,102 @@ static func teaching() -> JumpCourse:
 	c.add_ramp(Vector3(-6.5, 0, 0), Vector3(-2.0, D, 0))
 	return c
 
+
+
+## A model course for the shape rules (GDD 09 "Course shape"; the gallery's `shaped` mode): one
+## idea, sinking pads, in four beats, along a path that turns and climbs. Introduce: an easy
+## 1.6 m hop to a static pad. Develop: two sinking pads heading off to the side (keep moving),
+## then a step up to a rest pad. Twist: a crumbling cap, then the longest gap of the course,
+## dropping onto a sinking pad. Conclude: an easy turn onto the goal ledge. An optional 4.2 m
+## jump off the rest pad leads to a side pad (a chest's spot, seen from the start) and back.
+static func shaped() -> JumpCourse:
+	var c := JumpCourse.new()
+	const D := 0.9
+	const UP := D + 0.8
+	var start := c.add(JumpPlatform.make(JumpPlatform.Kind.STATIC, Vector3(0, D, 0), Vector2(4, 4), D))
+	var pad := c.add(JumpPlatform.make(JumpPlatform.Kind.STATIC, Vector3(4.8, D, 0)))
+	var sink_a := c.add(JumpPlatform.make(JumpPlatform.Kind.SINKING, Vector3(5.4, D, -4.6)))
+	var sink_b := c.add(JumpPlatform.make(JumpPlatform.Kind.SINKING, Vector3(4.6, D, -9.6)))
+	var rest := c.add(JumpPlatform.make(JumpPlatform.Kind.STATIC, Vector3(9.3, UP, -10.6), Vector2(3, 3), UP))
+	var side := c.add(JumpPlatform.make(JumpPlatform.Kind.STATIC, Vector3(9.3, UP, -17.5), Vector2(2.4, 2.4), UP))
+	var cap := c.add(JumpPlatform.make(JumpPlatform.Kind.CRUMBLE, Vector3(14.4, UP, -9.8)))
+	var sink_c := c.add(JumpPlatform.make(JumpPlatform.Kind.SINKING, Vector3(19.6, 0.7, -10.6)))
+	var goal := c.add(JumpPlatform.make(JumpPlatform.Kind.STATIC, Vector3(20.0, D, -5.0), Vector2(4, 4), D))
+	c.link(start, pad)
+	c.link(pad, sink_a)
+	c.link(sink_a, sink_b)
+	c.link(sink_b, rest)
+	c.link(rest, side, "jump", true)    # the branch: out to the side pad and back, in route order
+	c.link(side, rest, "jump", true)    # so the bot (which walks links in order) takes it too
+	c.link(rest, cap)
+	c.link(cap, sink_c)
+	c.link(sink_c, goal)
+	c.set_pool(Rect2(2.0, -19.2, 20.0, 22.7))
+	c.add_ramp(Vector3(-6.5, 0, 0), Vector3(-2.0, D, 0))
+	return c
+
+
+## Every way the course reads as a straight line or never lets you rest (empty when it passes;
+## GDD 09 "Course shape", numbers in Tuning). Separate from `validate()`: that one says a course
+## can be crossed, this one says it is worth crossing. Placed courses pass both; the teaching
+## course is a catalogue of kinds in a line and is exempt.
+func shape_issues() -> Array[String]:
+	var out: Array[String] = []
+	var route: Array[int] = []
+	for k in links.size():
+		if not links[k].optional:
+			route.append(k)
+	var headings := []      # per route link: a flat direction, or null for a lift
+	var gaps: Array[float] = []
+	var climbs := false
+	for k in route:
+		var l := links[k]
+		var a := platforms[l.from]._home
+		var b := platforms[l.to]._home
+		if l.kind == "lift":
+			headings.append(null)
+			climbs = true
+			continue
+		headings.append(Vector2(b.x - a.x, b.z - a.z).normalized())
+		gaps.append(measure(k).gap)
+		if absf(b.y - a.y) >= Tuning.JUMP_HEIGHT_CHANGE - 0.001:
+			climbs = true
+	# Straight runs: links in a row within the turn angle of the run's first heading.
+	var run := 0
+	var first = null
+	var turns := 0
+	for i in headings.size() + 1:
+		var h = headings[i] if i < headings.size() else null
+		if h != null and first != null and rad_to_deg(absf((first as Vector2).angle_to(h))) < Tuning.JUMP_TURN_DEG:
+			run += 1
+			continue
+		if run > Tuning.JUMP_STRAIGHT_RUN:
+			out.append("links %d-%d: %d jumps in a straight line (max %d)" % [route[i - run], route[i - 1],
+					run, Tuning.JUMP_STRAIGHT_RUN])
+		if h != null and first != null:
+			turns += 1
+		first = h
+		run = 1 if h != null else 0
+	# Rest: landings in a row on platforms that move, sink or break.
+	var unsteady := 0
+	for k in route:
+		if platforms[links[k].to].kind == JumpPlatform.Kind.STATIC:
+			unsteady = 0
+			continue
+		unsteady += 1
+		if unsteady == Tuning.JUMP_REST_EVERY + 1:
+			out.append("link %d: %d landings in a row with no rest pad (max %d)" % [k, unsteady, Tuning.JUMP_REST_EVERY])
+	if route.size() >= Tuning.JUMP_SHAPE_MIN_LINKS:
+		if turns < 2:
+			out.append("the route turns %d times (min 2)" % turns)
+		if not climbs:
+			out.append("the route never climbs or drops %.1f m (or rides a vent)" % Tuning.JUMP_HEIGHT_CHANGE)
+		if gaps.size() >= 2:
+			var lo: float = gaps.min()
+			var hi: float = gaps.max()
+			if hi - lo < Tuning.JUMP_GAP_SPREAD - 0.001:
+				out.append("gaps all %.1f-%.1f m: vary them by %.1f m or more" % [lo, hi, Tuning.JUMP_GAP_SPREAD])
+	return out
 
 ## The pool under the course: a local XZ rect and the bed's local height. Builds a bed you can stand
 ## in (so the course works on any ground) and the murky water over it.

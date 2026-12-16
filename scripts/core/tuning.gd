@@ -74,6 +74,18 @@ const JUMP_LAND_DEPTH := 2.0
 const VENT_LIFT := 3.0
 const FALL_HP_SHARE := 0.06
 const FALL_POISON_FLOOR := 0.3
+## Course shape (step 124b; GDD 09 "Course shape"): `JumpCourse.shape_issues()` flags a placed course
+## that reads as a straight line. On the route (optional links aside): no more than
+## JUMP_STRAIGHT_RUN links in a row within JUMP_TURN_DEG of one heading; at most JUMP_REST_EVERY
+## landings in a row on moving or breaking platforms before a static rest pad. A course of
+## JUMP_SHAPE_MIN_LINKS or more route links also needs two turns, one change of height of at least
+## JUMP_HEIGHT_CHANGE (or a vent lift), and gaps that differ by at least JUMP_GAP_SPREAD.
+const JUMP_STRAIGHT_RUN := 3
+const JUMP_TURN_DEG := 25.0
+const JUMP_REST_EVERY := 3
+const JUMP_SHAPE_MIN_LINKS := 4
+const JUMP_HEIGHT_CHANGE := 0.5
+const JUMP_GAP_SPREAD := 1.0
 ## Rapier passive dodge (no button; GDD 03): a hit has this chance to miss you outright at grade 1
 ## (Alpha), plus the per-grade step for each grade above. Set on WeaponDef.dodge_base.
 const RAPIER_DODGE_BASE := 0.20
@@ -432,6 +444,16 @@ const DISMANTLE_WARN_RARITY := 2
 const PRIME_COMPONENT_COST := [1, 1, 1, 2, 2, 2, 3, 3, 4, 5]
 ## Armor stats scale with grade like weapon attack does.
 const ARMOR_GRADE_MULT := [1.0, 2.0, 3.5, 5.5, 8.0, 11.0, 15.0]
+## Step 128: an armor family's own resistance grows with grade too, more gently than its stats, so
+## a high-grade Tide Mail stays "the water armor" instead of losing to a random resistance affix.
+const ARMOR_RES_MULT := [1.0, 1.4, 1.9, 2.5, 3.2, 4.0, 5.0]
+## Step 128: the Scout Board's haste, by grade: a direct share added to swing / shot / wind-up speed
+## and run speed (flat SPD was divided by 1000-2000 and could not be felt). Stacks with the weapon's
+## archetype bonus (ARCHETYPE_SPD).
+const ARMOR_HASTE := [0.05, 0.06, 0.07, 0.08, 0.09, 0.10, 0.12]
+## Step 128: chance that an armor piece's bonus affix leans to its family (a stat affix rolls one of
+## the family's lean stats, a resistance affix its own element), so rolls sharpen the archetype.
+const AFFIX_FAMILY_LEAN := 0.5
 ## Level needed to wear armor of each grade.
 const ARMOR_LEVEL_REQ := [1, 8, 18, 30, 45, 60, 75]
 ## Chip values by grade (Alpha, Beta, Gamma).

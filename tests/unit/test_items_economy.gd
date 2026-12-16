@@ -31,9 +31,9 @@ func test_gear_stat_bonus_includes_roll_affixes_and_chips() -> void:
 	g.affixes.append({"kind": "stat", "key": Enums.Stat.STR, "value": 5.0})
 	g.socket(ChipDef.make(ChipDef.Family.WARD), 0)
 	var s := g.stat_bonus()
-	near(s.defense, 18.0 * 1.1 + 10.0, 0.001)
+	near(s.defense, 26.0 * 1.1 + 10.0, 0.001)
 	near(s.strength, 5.0)
-	near(s.resistances[Enums.Element.GROUND], 40.0, 0.001, "resistances are not rolled")
+	near(s.resistances[Enums.Element.GROUND], 50.0, 0.001, "resistances are not rolled")
 
 
 func test_weapon_atk_roll_and_prime() -> void:
@@ -94,10 +94,12 @@ func test_equipment_gates_and_totals() -> void:
 	board.socket(ChipDef.make(ChipDef.Family.HASTE), 0)
 	p.equipment.equip(board, p)
 	var s := p.equipment.stat_bonus()
-	near(s.defense, 36.0)
+	near(s.defense, 52.0)
 	near(s.speed, 8.0 + 6.0)
+	near(p.equipment.haste(), Tuning.ARMOR_HASTE[0])
 	p.equipment.unequip(board)
 	near(p.equipment.stat_bonus().speed, 0.0)
+	near(p.equipment.haste(), 0.0)
 
 
 func test_shop_buy_and_sell() -> void:

@@ -65,9 +65,9 @@ static func stat_body(id: String) -> String:
 			var rows := []
 			for g in Tuning.GRADE_BASE_ATK.size():
 				rows.append([Enums.GRADE_NAMES[g], str(Tuning.GRADE_BASE_ATK[g]), str(Tuning.GRADE_TECH_REQ[g]),
-					B.mult(Tuning.ARMOR_GRADE_MULT[g])])
+					B.mult(Tuning.ARMOR_GRADE_MULT[g]), B.mult(Tuning.ARMOR_RES_MULT[g]), "+" + B.pct(Tuning.ARMOR_HASTE[g])])
 			out += B.h("Grades")
-			out += B.table(["Grade", "Base ATK", "Tech to equip", "Armor stats"], rows)
+			out += B.table(["Grade", "Base ATK", "Tech to equip", "Armor stats", "Armor res", "Scout haste"], rows)
 			var rr := []
 			for r in Enums.Rarity.values():
 				rr.append([Enums.RARITY_NAMES[r], "%s to %s" % [B.mult(Tuning.STAT_ROLL[r][0]), B.mult(Tuning.STAT_ROLL[r][1])],
