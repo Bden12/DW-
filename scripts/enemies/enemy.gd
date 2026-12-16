@@ -224,6 +224,12 @@ var _latch_mask := 1
 var _tongue_owed := false         # the Gloomtoad's next special is its tongue
 var _pull := {}                   # a tongue-pull in progress: who, left
 var _pools: Array = []            # its toxic pools still lying
+## Step 126: the Bogmarshal. Burrow orders given and members surfaced (the bot run reports them).
+static var burrow_orders := 0
+static var burrow_surfaces := 0
+var _burrow_turn := 0             # commander specials started: every burrow_every-th is the Burrow order
+var _burrow_punish := 0.55        # the punish window a surfaced member gets
+var _burrow_gen := 0              # a member's current burrow trip (a watchdog checks it)
 
 
 ## kind is a key in SliceContent.ENEMIES. seed 0 = random.
@@ -1736,7 +1742,13 @@ func _start_special() -> void:
 				_tether(tell)
 			else:
 				_ward(tell)
-		"command": _command_special(tell)
+		"command":
+			_burrow_turn += 1
+			if int(profile.get("burrow_every", 0)) > 0 and _burrow_turn % int(profile.burrow_every) == 0 \
+					and _burrow_order():
+				pass
+			else:
+				_command_special(tell)
 		"surface":
 			_surface_turn += 1
 			if int(profile.get("heave_every", 0)) > 0 and _surface_turn % int(profile.heave_every) == 0:
@@ -3784,6 +3796,178 @@ func _throw_off() -> void:
 	_stun_guard = 0.0
 	_begin_travel(away, 2.2, 8.0, "lt_fling", 0.0, Callable(), State.DAZED, float(profile.shaken_stun), "stunned")
 	snap_visual()
+# --- Step 126: the Bogmarshal (evolved Warcaller) ----------------------------------------------
+
+## Its spore field: spore_count red circles round `at` (the first on it), each blooming into a
+## poison cloud after spore_bloom s. The warning (the circle filling) always comes first.
+func _spore_field(at: Vector3) -> void:
+	var parent := get_parent()
+	var n := int(profile.spore_count)
+	var a0 := rng.randf() * TAU
+	for i in n:
+		var spot := at
+		if i > 0:
+			var a := a0 + TAU * (i - 1) / float(maxi(n - 1, 1))
+			spot = at + Vector3(cos(a), 0, sin(a)) * float(profile.spore_spread)
+		if parent.has_method("open_at") and not parent.open_at(spot):
+			continue
+		_spore_bomb(spot, float(profile.spore_bloom) * maxf(_tell_mult(), 1.0))
+
+
+## Its second special (every burrow_every-th): the Burrow order. It slams its staff down (the held
+## tell) while up to burrow_max free squad members sink into the mud and run under it to a ring
+## round where you stand (burrow_ring m; the arc facing where you look stays open). A mud ripple
+## and a red circle show every spot from the first moment; each member surfaces as its circle
+## fills, burrow_gap s after the one before, with a punish window. Spots are fixed at the start,
+## the trip is `_begin_travel` (never a teleport), and each member surfaces by its own callback,
+## so the order outlives its commander. False (nothing started) when it can't be done fairly.
+func _burrow_order() -> bool:
+	if squad == null or squad.broken or squad.order != "" or not is_instance_valid(target):
+		return false
+	var parent := get_parent()
+	var centre := target.global_position
+	var free: Array = []
+	for m in squad.members():
+		var e := m as Enemy
+		if e == self or e.profile.get("underling", false) or e.profile.get("commander", false) or e._flyer() \
+				or e.buried or e._state != State.MOVE or e.boss_rank != "" \
+				or e.global_position.distance_to(global_position) > float(profile.burrow_range):
+			continue
+		free.append(e)
+	if free.size() < 2:
+		return false
+	free.sort_custom(func(a, b): return a.global_position.distance_to(centre) < b.global_position.distance_to(centre))
+	var n := mini(free.size(), int(profile.burrow_max))
+	var fwd := -target.global_transform.basis.z
+	fwd.y = 0.0
+	var back := atan2(-fwd.z, -fwd.x) if fwd.length() > 0.01 else 0.0
+	var span := deg_to_rad(float(profile.burrow_arc)) * float(n - 1) / 3.0
+	var hold := maxf(float(profile.burrow_tell) * _tell_mult(), float(profile.burrow_tell))
+	var sink := float(profile.burrow_sink)
+	var gap := float(profile.burrow_gap)
+	var plan: Array = []   # [member, spot, fill time]
+	var pool := free.slice(0, n)
+	for i in n:
+		var a := back + span * (float(i) / float(n - 1) - 0.5)
+		var dir := Vector3(cos(a), 0, sin(a))
+		var spot := centre + dir * float(profile.burrow_ring)
+		if parent.has_method("open_at") and not parent.open_at(spot):
+			spot = centre + dir * float(profile.burrow_ring) * 0.7
+			if not parent.open_at(spot):
+				continue
+		pool.sort_custom(func(x, y): return x.global_position.distance_to(spot) < y.global_position.distance_to(spot))
+		var found: Enemy = null
+		var fill := hold + 0.9 + plan.size() * gap
+		for cand in pool:
+			var off: Vector3 = spot - cand.global_position
+			off.y = 0.0
+			var flat := off.length()
+			if flat / maxf(fill - sink, 0.1) > float(profile.burrow_speed):
+				continue   # too far to arrive before the circle fills
+			if flat > 0.5 and not cand._wall_ahead(cand.global_position, off, flat).is_empty():
+				continue   # the way is blocked: it would stop short, away from its circle
+			found = cand
+			break
+		if found == null:
+			continue
+		pool.erase(found)
+		plan.append([found, spot, fill])
+	if plan.size() < 2:
+		return false
+	burrow_orders += 1
+	_state = State.SPECIAL
+	_timer = hold
+	_stop()
+	animate("wc_burrow", hold + 0.2)
+	popup_text("Burrow!", Color(1.0, 0.6, 0.4))
+	Sfx.play("mud_surge", global_position + Vector3(0, 0.5, 0), 0.0)
+	var total := 0.0
+	for entry in plan:
+		total = maxf(total, float(entry[2]))
+		var m: Enemy = entry[0]
+		var spot: Vector3 = entry[1]
+		var fill: float = entry[2]
+		var ground := Vector3(spot.x, centre.y, spot.z)
+		var t := AttackTelegraph.circle(parent, ground, float(profile.burrow_radius), fill)
+		t.landed.connect(func(at: Vector3, r: float): _burrow_bump(m, at, r))
+		for k in 3:   # mud ripples at the spot, from the first moment until it comes up
+			get_tree().create_timer(0.45 * k, false).timeout.connect(func():
+				if is_instance_valid(parent):
+					ImpactFx.burst(parent, ground + Vector3(0, 0.1, 0), Vector3.UP, SpawnStyle.EARTH.lightened(0.1), 4)
+					Sfx.play("burrow_rumble", ground, -10.0, 1.2))
+		m._burrow_go(spot, fill, sink, float(profile.burrow_punish))
+	squad.gap = maxf(squad.gap, total + 1.5)
+	_queued = func():
+		animate("wc_slam", 0.6)
+		Sfx.play("mud_surge", global_position + Vector3(0, 0.2, 0), 2.0, 0.8)
+		_state = State.RECOVER
+		_timer = 0.8 * _recover_mult()
+	return true
+
+
+## A squad member's trip: it sinks (sink s, can be hit meanwhile), runs under the ground to `spot`
+## and comes up as its circle fills (`fill` s from now). A watchdog brings it up if anything cut the
+## trip short.
+func _burrow_go(spot: Vector3, fill: float, sink: float, punish: float) -> void:
+	_burrow_gen += 1
+	var gen := _burrow_gen
+	_burrow_punish = punish
+	var travel := maxf(fill - sink, 0.1)
+	EnemyProfiles.drop_token(self, "melee")
+	_blow_gen += 1
+	_string.clear()
+	_state = State.SPECIAL
+	_timer = sink
+	_stop()
+	Sfx.play("burrow_rumble", global_position, -8.0, 1.3)
+	var n: Node3D = model if model else body_mesh
+	if n and is_inside_tree():
+		_settle_model()
+		_model_rest = n.position
+		_sink_tw = create_tween()
+		_sink_tw.tween_property(n, "position:y", n.position.y - body_top, sink).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_queued = func():
+		if gen != _burrow_gen or is_dead():
+			return
+		_set_buried(true)
+		var off := spot - global_position
+		off.y = 0.0
+		var flat := off.length()
+		if flat < 0.3:
+			_burrow_up(gen)
+			return
+		_begin_travel(off, flat, flat / travel, "", 0.0, Callable(), State.SPECIAL, 0.0, "", func(): _burrow_up(gen))
+	get_tree().create_timer(fill + 1.5, false).timeout.connect(func():
+		if gen == _burrow_gen and buried and is_instance_valid(self) and not is_dead():
+			_burrow_up(gen))
+
+
+## Comes up (its circle has filled): a punish window, never an instant blow.
+func _burrow_up(gen: int) -> void:
+	if gen != _burrow_gen or is_dead() or not is_inside_tree():
+		return
+	_burrow_gen += 1   # this trip is over (the watchdog ignores it)
+	_travel = {}
+	_stop()
+	burrow_surfaces += 1
+	Sfx.play("mud_surface", global_position + Vector3(0, 0.3, 0), 0.0)
+	ImpactFx.burst(get_parent(), global_position + Vector3(0, 0.2, 0), Vector3.UP, SpawnStyle.EARTH.lightened(0.15), 8)
+	emerge("burrow", _burrow_punish * _recover_mult())
+
+
+## The circle landed: whoever stands in it is bumped aside for a small blow, if the member behind
+## it holds a melee attack slot (surfacing blows take tokens like any other).
+func _burrow_bump(m: Enemy, at: Vector3, radius: float) -> void:
+	if not is_instance_valid(m) or m.is_dead() or m.target == null or not m._token("melee"):
+		return
+	for pc in m._players_where(func(p): return AttackTelegraph.point_in_circle(p.global_position, at, radius, p.telegraph_margin())):
+		var d: Vector3 = pc.global_position - at
+		d.y = 0.0
+		d = d.normalized() if d.length() > 0.05 else Vector3.RIGHT
+		if pc.has_method("shove"):
+			pc.shove(d * SpawnStyle.BUMP_SPEED)
+		pc.receive({"damage": maxi(1, roundi(pc.max_hp * SpawnStyle.BUMP_SHARE)), "crit": false, "blocked": false, "hazard": true})
+	EnemyProfiles.drop_token(m, "melee")
 
 
 # --- Commanders and squads (GDD 17 C) -----------------------------------------------------
@@ -3883,7 +4067,7 @@ func _give_order() -> void:
 		if squad == null or squad.broken:
 			_state = State.MOVE
 			return
-		Sfx.play("war_drum", global_position + Vector3(0, 1.0, 0), 0.0)
+		Sfx.play(_snd("war_drum"), global_position + Vector3(0, 1.0, 0), 0.0)
 		popup_text(Squad.SAY[name], Color(1.0, 0.6, 0.4))
 		squad.start_order(name, target)
 		set_order_mark(name)
@@ -3970,6 +4154,16 @@ func _reinforcement_maker(what: String, parent: Node, group: StringName, room: A
 func _command_special(_tell: float) -> void:
 	var standing: Variant = squad.banner.get_ref() if squad else null
 	var mid := squad.middle() if squad else Vector3.INF
+	if profile.get("field_style", "") == "spores" and _banner_cd <= 0.0 and mid != Vector3.INF:
+		# Step 126: the Bogmarshal sows a spore field between its squad and you, not a banner.
+		_banner_cd = float(profile.banner_cd)
+		var lead := (target.global_position - mid)
+		lead.y = 0.0
+		var at := mid + (lead.normalized() * float(profile.spore_lead) if lead.length() > 0.1 else Vector3.ZERO)
+		if at.distance_to(global_position) > 8.0:
+			at = global_position + (at - global_position).normalized() * 8.0
+		_throw(at, "field")
+		return
 	if _banner_cd <= 0.0 and mid != Vector3.INF and (standing == null or not is_instance_valid(standing) or standing.is_broken):
 		_banner_cd = float(profile.banner_cd)
 		var at := mid
@@ -4019,6 +4213,8 @@ func _thrown_look(what: String) -> MeshInstance3D:
 	m.mesh = sp
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = Color(1.0, 0.78, 0.3) if what == "banner" else Color(0.85, 0.18, 0.12)
+	if what == "field":
+		mat.albedo_color = Color(0.55, 0.7, 0.25)
 	mat.emission_enabled = true
 	mat.emission = mat.albedo_color
 	mat.emission_energy_multiplier = 1.2
@@ -4040,14 +4236,17 @@ func _thrown_landed(at: Vector3, what: String) -> void:
 				var b := WarBanner.plant(f, variant >= Enums.Variant.ELITE)
 				if squad:
 					squad.banner = weakref(b)
+		"field":
+			Sfx.play(_snd("flask_smash"), at + Vector3(0, 0.3, 0), -4.0, 0.8)
+			_spore_field(at)
 		"sigil":
-			Sfx.play("flask_smash", at + Vector3(0, 0.3, 0), -4.0, 0.8)
+			Sfx.play(_snd("flask_smash"), at + Vector3(0, 0.3, 0), -4.0, 0.8)
 			var f := FieldEffect.place(parent, self, at, Enums.Status.NUMB, float(profile.sigil_radius) * scale.x,
 				1.0, float(profile.sigil_time))
 			if f:
 				f.also = [Enums.Status.CHILL]
 		"flask":
-			Sfx.play("flask_smash", at + Vector3(0, 0.3, 0), -4.0)
+			Sfx.play(_snd("flask_smash"), at + Vector3(0, 0.3, 0), -4.0)
 			var kind := Enums.Status.WEAKEN
 			if affinity != Affinity.Kind.NONE:
 				kind = Affinity.data(affinity).field

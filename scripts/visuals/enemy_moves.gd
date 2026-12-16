@@ -269,6 +269,47 @@ const KEYS := {
 		[0.35, {"off": -1.75, "off_yaw": -0.9, "head": -0.45, "lean": -0.3, "rise": 0.08, "sq": 0.14, "arm": 0.3}, "io"],
 		[1.0, {"off": -1.8, "off_yaw": -0.95, "head": -0.5, "lean": -0.34, "rise": 0.1, "sq": 0.17, "arm": 0.35}, "io"]],
 
+	# --- Bogmarshal (step 126, evolved Warcaller): the same tall biped, but mud-heavy: it sits
+	# lower, leans harder into every blow and its staff drags. Burrow order: the staff raised and
+	# held, shaking (the tell), then driven into the ground (the slam, contact on the strike).
+	"bm_ready": [
+		[0.35, {"twist": -0.55, "arm": -0.9, "arm_yaw": -1.1, "lean": -0.144, "sq": -0.11, "stance": 0.35, "head": -0.1}, "io"],
+		[1.0, {"twist": -0.6, "arm": -0.95, "arm_yaw": -1.2, "lean": -0.168, "sq": -0.13, "stance": 0.37, "head": -0.12}, "io"]],
+	"bm_sweep": [
+		[0.3, {"twist": 0.75, "arm": -0.7, "arm_yaw": 1.1, "lean": 0.216, "lunge": 0.18, "sq": 0.15, "stance": 0.4}, "out"],
+		[0.6, {"twist": 0.9, "arm": -0.6, "arm_yaw": 1.4, "lean": 0.168, "lunge": 0.15, "stance": 0.35}, "out"],
+		[1.0, {"twist": 0.45, "arm": -0.7, "arm_yaw": 1.0, "lean": 0.072, "stance": 0.3}, "io"]],
+	"bm_sweep2": [
+		[0.3, {"twist": -0.75, "arm": -0.7, "arm_yaw": -1.1, "lean": 0.216, "lunge": 0.2, "sq": 0.15, "stance": 0.4}, "out"],
+		[0.6, {"twist": -0.9, "arm": -0.6, "arm_yaw": -1.3, "lean": 0.168, "lunge": 0.16, "stance": 0.35}, "out"],
+		[1.0, {"twist": -0.2, "arm": -0.7, "lean": -0.096, "lunge": -0.06, "sq": -0.09, "stance": 0.35}, "io"]],
+	"bm_thrust": [
+		[0.2, {"lean": -0.216, "lunge": -0.12, "arm": -0.6, "sq": -0.12, "twist": 0.2}, "in"],
+		[0.35, {"lean": 0.336, "lunge": 0.32, "arm": -1.45, "sq": 0.21, "twist": -0.1, "stance": 0.45}, "out"],
+		[0.6, {"lean": 0.288, "lunge": 0.3, "arm": -1.4, "sq": 0.11, "stance": 0.45}, "out"],
+		[1.0, {}, "io"]],
+	"bm_order": [
+		[0.35, {"arm": 0.55, "rise": 0.1, "head": -0.32, "lean": -0.192, "sq": 0.17, "off": 0.35, "stance": 0.3, "twist": 0.12}, "io"],
+		[1.0, {"arm": 0.6, "rise": 0.12, "head": -0.36, "lean": -0.216, "sq": 0.19, "off": 0.4, "stance": 0.32, "twist": 0.14}, "io"]],
+	"bm_throw": [
+		[0.4, {"off": 0.9, "off_yaw": 0.6, "twist": 0.5, "lean": -0.264, "sq": -0.09, "stance": 0.35}, "in"],
+		[0.55, {"off": -2.2, "off_yaw": -0.3, "twist": -0.45, "lean": 0.288, "lunge": 0.18, "sq": 0.15, "stance": 0.4}, "out"],
+		[0.75, {"off": -1.6, "twist": -0.5, "lean": 0.24, "lunge": 0.15, "stance": 0.35}, "out"],
+		[1.0, {}, "io"]],
+	"bm_horn": [
+		[0.35, {"off": -1.75, "off_yaw": -0.9, "head": -0.45, "lean": -0.36, "rise": 0.08, "sq": 0.17, "arm": 0.3}, "io"],
+		[1.0, {"off": -1.8, "off_yaw": -0.95, "head": -0.5, "lean": -0.408, "rise": 0.1, "sq": 0.2, "arm": 0.35}, "io"]],
+
+	"bm_burrow": [
+		[0.35, {"arm": 0.7, "rise": 0.14, "head": -0.3, "lean": -0.22, "sq": 0.1, "off": 0.45, "stance": 0.32, "twist": 0.1}, "io"],
+		[0.55, {"arm": 0.75, "rise": 0.16, "head": -0.34, "lean": -0.26, "sq": 0.12, "off": 0.5, "stance": 0.34, "twist": -0.1}, "io"],
+		[0.75, {"arm": 0.72, "rise": 0.16, "head": -0.34, "lean": -0.26, "sq": 0.12, "off": 0.5, "stance": 0.34, "twist": 0.1}, "io"],
+		[1.0, {"arm": 0.78, "rise": 0.18, "head": -0.36, "lean": -0.28, "sq": 0.14, "off": 0.52, "stance": 0.36, "twist": -0.08}, "io"]],
+	"bm_slam": [
+		[0.3, {"arm": -1.5, "rise": -0.06, "head": 0.3, "lean": 0.4, "lunge": 0.25, "sq": 0.25, "off": -0.6, "stance": 0.4}, "out"],
+		[0.6, {"arm": -1.45, "head": 0.2, "lean": 0.34, "lunge": 0.2, "sq": 0.2, "stance": 0.38}, "io"],
+		[1.0, {}, "io"]],
+
 	# --- Siltmaw (step 38): a worm out of its hole. It rears back with its maw open (the held
 	# tell), lunges down in a bite, then a deeper, twisting snap further out; its long recovery
 	# is the punish (the body barely leans: its soil collar stays on the ground; the head does the
@@ -586,13 +627,14 @@ const CONTACT := {"gh_bite": 0.25, "gh_bite2": 0.22, "rc_stomp": 0.72, "gh_leap"
 	"mb_plant": 0.6, "sw_spit": 0.45, "hx_bolt": 0.5, "hx_ward": 0.85, "wd_bolt": 0.5, "mn_pulse": 0.5, "lev_sweep": 0.55,
 	"lev_snap": 0.42, "lev_spit": 0.5, "lev_lunge": 0.6,
 	"wc_sweep": 0.3, "wc_sweep2": 0.3, "wc_thrust": 0.35, "wc_throw": 0.55,
+	"bm_sweep": 0.3, "bm_sweep2": 0.3, "bm_thrust": 0.35, "bm_throw": 0.55, "bm_slam": 0.3,
 	"sm_bite": 0.25, "sm_snap": 0.45, "rl_lash": 0.7, "rl_throw": 0.55,
 	"bc_snip": 0.3, "bc_slam": 0.7, "bc_sweep": 0.55, "sg_swing": 0.9, "gr_rake": 0.15, "tp_snap": 0.3, "tp_jet": 0.12, "tp_burst": 0.12,
 	"rc_burst": 0.25, "mb_pop": 0.3,
 	"sp_spit": 0.45, "hs_snap": 0.3, "hs_spit": 0.12, "hs_burst": 0.12,
 	"gt_swipe": 0.25, "gt_slam": 0.7}
 
-const HOLDS := ["gh_coil", "rc_lower", "rc_curl", "sw_rear", "mb_root", "hx_tether", "sg_shield", "sg_brace", "wc_ready", "wc_order", "wc_horn", "sm_gape", "bc_ready", "bc_crouch", "gr_rear", "tp_ready", "tp_aim", "lev_call", "lev_rear", "rc_fuse", "mb_wilt", "sp_rear", "hs_ready", "hs_aim", "hs_dig", "gt_ready", "gt_crouch", "gt_aim", "lt_coil", "lt_cling"]
+const HOLDS := ["gh_coil", "rc_lower", "rc_curl", "sw_rear", "mb_root", "hx_tether", "sg_shield", "sg_brace", "wc_ready", "wc_order", "wc_horn", "sm_gape", "bc_ready", "bc_crouch", "gr_rear", "tp_ready", "tp_aim", "lev_call", "lev_rear", "rc_fuse", "mb_wilt", "sp_rear", "hs_ready", "hs_aim", "hs_dig", "bm_ready", "bm_order", "bm_horn", "bm_burrow", "gt_ready", "gt_crouch", "gt_aim", "lt_coil", "lt_cling"]
 
 ## On-death moves: the only ones a corpse plays after "die" (see DeathEffects).
 const DEATH := ["rc_fuse", "rc_burst", "mb_wilt", "mb_pop"]
@@ -608,6 +650,7 @@ const BASIC := {
 	"Mender": {"shot": "mn_pulse"},
 	"Sluiceguard": {"windup": "sg_swing", "strike": "sg_follow"},
 	"Warcaller": {"windup": "wc_ready", "strike": "wc_sweep"},
+	"Bogmarshal": {"windup": "bm_ready", "strike": "bm_sweep"},
 	"Siltmaw": {"windup": "sm_gape", "strike": "sm_bite", "emerge": "sm_burst"},
 	"Reedlash": {"shot": "rl_throw", "emerge": "rl_sprout"},
 	"Brinecrab Sentinel": {"windup": "bc_ready", "strike": "bc_snip"},

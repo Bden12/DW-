@@ -67,6 +67,9 @@ const SOUNDS := {
 	# and shake-off; an egg cluster's throb, smash and hatch.
 	"toad_croak": 0.9, "toad_flop": 0.9, "toad_tongue": 0.55, "leech_chitter": 0.3, "leech_latch": 0.4,
 	"leech_drain": 0.3, "leech_shake": 0.35, "egg_pulse": 0.7, "egg_smash": 0.6, "egg_hatch": 0.85,
+	# Step 126: the Bogmarshal. Its muddy order drum, the spore pod it throws, the squad sinking
+	# into the mud (a surge) and coming up out of it.
+	"bog_drum": 0.8, "spore_pod": 0.55, "mud_surge": 1.4, "mud_surface": 0.7,
 	# Step E (GDD 14 How hazards look and sound): each hazard state has its own sound.
 	"shock_hum": 1.8, "shock_crackle": 0.95, "shock_zap": 1.6, "shock_tick": 0.18,
 	"geyser_rumble": 1.2, "geyser_burst": 1.3, "spore_hiss": 0.95, "spore_burst": 0.9,
@@ -810,6 +813,39 @@ static func render(name: String, variant: int = 0) -> PackedFloat32Array:
 			for k in 4:
 				var at: float = 0.25 + 0.1 * k
 				_chirp(buf, at, rng.randf_range(1100.0, 1700.0), rng.randf_range(1800.0, 2600.0), 0.07, 0.22)
+		"bog_drum":
+			# The order drum, waterlogged: a soft low boom through wet skin, a slap, a second
+			# duller beat, and a squelch of mud under it.
+			var second: float = j.call(0.24, 0.1)
+			_transient(buf, rng, j.call(0.005), 900.0, 0.55)
+			_thump_at(buf, 0.0, j.call(70.0), j.call(40.0), j.call(0.26), 1.0)
+			_noise_band(buf, rng, 0.0, j.call(0.08), 150.0, 800.0, 0.3)
+			_thump_at(buf, second, j.call(82.0), j.call(46.0), j.call(0.2), 0.65)
+			_noise_band(buf, rng, second + 0.02, j.call(0.18), 120.0, 600.0, 0.22)
+			_grains(buf, rng, second + 0.06, j.call(0.3), 14, j.call(900.0), 0.14)
+		"spore_pod":
+			# A spore pod bursting on the ground: a dull wet crack, a puff, a soft hiss of spores.
+			_transient(buf, rng, j.call(0.004), 1100.0, 0.7)
+			_thump(buf, j.call(150.0), 70.0, j.call(0.08), 0.5)
+			_chirp(buf, 0.0, j.call(380.0), j.call(160.0), j.call(0.05), 0.35)
+			_sweep_air(buf, rng, 0.02, j.call(0.38), j.call(2600.0), j.call(800.0), 0.35)
+			_grains(buf, rng, 0.05, j.call(0.3), 12, j.call(1200.0), 0.15)
+		"mud_surge":
+			# The ground softening under a squad: a low gurgling swell, a sucking slurp, bubbles
+			# rising, then a heavy slump as the mud closes.
+			_swell(buf, 0.0, j.call(0.7), 0.5, j.call(70.0), j.call(110.0), 1.0, 0.25)
+			_noise_band(buf, rng, 0.05, j.call(0.6), 100.0, 700.0, 0.35)
+			for k in 8:
+				_chirp(buf, rng.randf_range(0.1, 0.8), rng.randf_range(160.0, 300.0), rng.randf_range(420.0, 700.0), 0.04, 0.16)
+			_thump_at(buf, j.call(0.8, 0.08), j.call(80.0), 40.0, 0.18, 0.7)
+			_grains(buf, rng, 0.85, j.call(0.25), 12, 600.0, 0.13)
+		"mud_surface":
+			# A body heaving up out of mud: a wet burst, a slurp, clods and splatter landing.
+			_transient(buf, rng, j.call(0.005), 1000.0, 0.7)
+			_thump(buf, j.call(100.0), j.call(46.0), j.call(0.16), 0.8)
+			_chirp(buf, 0.02, j.call(180.0), j.call(520.0), j.call(0.09), 0.3)
+			_noise_band(buf, rng, 0.0, j.call(0.25), 80.0, 800.0, 0.4)
+			_grains(buf, rng, 0.08, j.call(0.45), 20, j.call(1400.0), 0.22)
 		"urn_smash":
 			# A clay urn breaking: a bright crack, ringing shards, a slosh of water, grit settling.
 			_transient(buf, rng, j.call(0.005), 2500.0, 0.9)

@@ -595,6 +595,10 @@ const ENEMIES := {
 	"Hollowstump":  {"role": "ranged", "element": Enums.Element.DARK,
 		"stats": [108, 20, 28, 58, 44, 14, 35], "growth": [14.5, 1, 2.7, 3.0, 2.1, 0.9, 0.6],
 		"color": Color(0.45, 0.34, 0.24), "speed": 2.6, "radius": 0.45, "hit": 0.5, "height": 1.4, "reward": 1.7},
+	# Bogmarshal (evolved Warcaller): a mud-caked commander that sinks its squad and sows spores.
+	"Bogmarshal":   {"role": "commander", "element": Enums.Element.DARK,
+		"stats": [180, 40, 31, 66, 54, 36, 42], "growth": [21.5, 2, 2.9, 3.1, 2.4, 1.8, 0.7],
+		"color": Color(0.36, 0.38, 0.26), "speed": 3.3, "radius": 0.40, "height": 2.4, "reward": 2.6},
 	# The Leviathan's brood (GDD 18): a pup rises from an empty well at every 20% of its health.
 	"Spout Pup":    {"role": "ranged", "element": Enums.Element.WATER,
 		"stats": [70, 0, 26, 40, 30, 8, 30], "growth": [9, 0, 2.2, 2.0, 1.5, 0.5, 0.5],

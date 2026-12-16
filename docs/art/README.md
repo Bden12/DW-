@@ -89,6 +89,7 @@ Rules that follow from this:
 | Hollowstump | mimic (evolved Tidepot) | 1.4 | 0.45 (hit 0.5) | the Tidepot's rig and pincers in a hollow rotten stump (bark grooves, a jagged broken rim, a fungus shelf, moss, glowing poison pocks) on four gnarled root legs; a pale ringed grub with a mossy hood peers out of the hollow (`hollowstump` wraps the `tidepot` builder) |
 | Gloomtoad | brute (new, step 127) | 1.7 | 0.85 (hit 1.0) | a squat warty swamp toad: broad head, wide mouth, bulging eyes, pale throat sac, thick forelegs, folded hind legs, glowing toxin warts (13.6k tris) |
 | Leechling | swarm (new, step 127) | 0.95 | 0.45 | a small ribbed leech-slug, toothed round sucker, two-part tail (5.6k tris) |
+| Bogmarshal | commander (evolved Warcaller) | 2.4 | 0.40 | the Warcaller's tall biped, staff and drum-gourd, mud-caked and hunched: a bracket-fungus cap with glowing pocks and antler-spurs for the horns, a tattered reed cloak, mud crusting shoulders and shins, a spore sac on its back and glowing spore pods hung on the staff (`bogmarshal` wraps the `warcaller` builder with `horns` / `pennant` off; 16.5k triangles) |
 | Reedlash | rooted ranged plant | 1.9 | 0.5 | a root mound in a ring of reeds; a stalk carrying a cattail seed head (slit mouth, thorns all round); two thorned whip-reeds arcing out |
 | Spire Leviathan | boss | head about 3.4 long, 1.5 wide (crown 1.6 over the skull); body a tube 1.15 → 0.74 m thick from its well to the head | hit size 1.6 | head (step 44: eel-dragon skull, jaw, crown, gill fans, barbels) plus `SerpentBody`: a tube rebuilt each frame from the well to the head, six sail fins |
 
@@ -461,6 +462,8 @@ Filmstrips, one per kind, a row per move at its in-game timing and speed:
 [Gullrake](anim/enemy_gullrake.png) (rear → rake; land),
 [Tidepot](anim/enemy_tidepot.png) (unfold; ready → snap; aim → jet; clam → burst),
 [Sporewing](anim/enemy_sporewing.png) (spit; rear → dive; shake), [Hollowstump](anim/enemy_hollowstump.png) (unfold; ready → snap; aim → spit; dig → pull; root → burst), [Gloomtoad](anim/enemy_gloomtoad.png) (swipe; leap; tongue → slam; flop), [Leechling](anim/enemy_leechling.png) (hop; cling → drain → jolt; fling).
+[Sporewing](anim/enemy_sporewing.png) (spit; rear → dive; shake), [Hollowstump](anim/enemy_hollowstump.png) (unfold; ready → snap; aim → spit; dig → pull; root → burst),
+[Bogmarshal](anim/enemy_bogmarshal.png) (string; order; throw; horn; burrow → slam).
 
 The Brinecrab Sentinel (step 39, `bc_`) holds its claw pointing up at rest, so "arm" pitch rocks
 it: a raise of about −0.9 rad rears it back (more lays it flat over the shell), and +0.85 brings it
@@ -477,7 +480,10 @@ swaps the names): the Sporewing (`sp_`) is heavier than the Stormwing, so its re
 while the sacs swell, its dive rolls side to side as it shakes bombs loose, and its spore rain is a
 climb and a shiver (`sp_shake`). The Hollowstump (`hs_`) is a stiff stump: it creaks over in `lean`
 and `roll` where the urn bobbed, its spit tips the whole stump back then throws the head forward,
-and its root lane digs in (`hs_dig`, a wide `stance` squat) and heaves up (`hs_pull`).
+and its root lane digs in (`hs_dig`, a wide `stance` squat) and heaves up (`hs_pull`). The Bogmarshal
+(`bm_`) is the Warcaller sitting lower and leaning harder into every blow (more `lean`, `stance` and `sq`);
+its Burrow order is a held, shaking raised staff (`bm_burrow`, the tell) then the staff driven into the
+ground (`bm_slam`, contact on the strike).
 
 The Siltmaw and the Reedlash (step 38, `sm_`, `rl_`) carry their ground with them (a soil collar,
 a root mound) in the body, and every body lean tilts it: their moves keep `lean` and `lunge` small

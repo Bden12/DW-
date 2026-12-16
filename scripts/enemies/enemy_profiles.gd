@@ -257,6 +257,27 @@ const DATA := {
 		"moves": {"tp_ready": "hs_ready", "tp_snap": "hs_snap", "tp_aim": "hs_aim", "tp_jet": "hs_spit",
 			"tp_clam": "hs_root", "tp_burst": "hs_burst", "tp_unfold": "hs_unfold"},
 		"sounds": {"pot_gurgle": "stump_creak", "water_jet": "poison_spit"}},
+	# Bogmarshal: the Warcaller's brain (a commander: it keeps behind its squad, gives orders, leaves
+	# the Torpor sigil and the rally horn) with a heavier staff string and two changes.
+	# field_style "spores": the banner turn plants a spore field instead: spore_count red circles
+	# (spore_bloom s) laid between its squad and you, each blooming into a poison cloud.
+	# Every burrow_every-th special (with 2+ squad members free and no order standing) is the
+	# Burrow order: burrow_tell s held tell while up to burrow_max of its squad sink into the mud
+	# and run under it to a ring (burrow_ring m, open arc facing where you look) round where you
+	# stood; a mud ripple and a red circle show every spot from the first moment, and each
+	# surfaces burrow_gap s after the last, as the circle fills (punish window burrow_punish).
+	"Bogmarshal": {"base": "Warcaller", "sight": 12.0, "turn": 4.5, "behind": 7.0, "engage": 3.8,
+		"reach": 2.4, "windup": 0.55, "recover": 1.0,
+		"string_time": [0.46, 0.46, 0.6], "string_mult": [1.0, 1.0, 1.35],
+		"special_cd": [5.0, 6.5], "tell": 1.0,
+		"banner_cd": 14.0, "field_style": "spores", "spore_count": 3, "spore_radius": 1.7, "spore_bloom": 1.0,
+		"spore_spread": 2.3, "spore_lead": 4.0,
+		"burrow_every": 3, "burrow_max": 4, "burrow_tell": 1.1, "burrow_sink": 0.5, "burrow_ring": 3.4,
+		"burrow_gap": 0.25, "burrow_punish": 0.55, "burrow_range": 14.0, "burrow_speed": 12.0,
+		"burrow_arc": 270.0, "burrow_radius": 1.0,
+		"moves": {"wc_ready": "bm_ready", "wc_sweep": "bm_sweep", "wc_sweep2": "bm_sweep2", "wc_thrust": "bm_thrust",
+			"wc_order": "bm_order", "wc_burrow": "bm_burrow", "wc_slam": "bm_slam", "wc_throw": "bm_throw", "wc_horn": "bm_horn"},
+		"sounds": {"war_drum": "bog_drum", "flask_smash": "spore_pod"}},
 	"Sluiceguard": {"pattern": "brute", "sight": 10.0, "cone": 140.0, "hearing": 8.0, "notice": 0.5,
 		"leash": 0.0, "turn": 3.0, "ring": 4.0,
 		"reach": 2.4, "windup": 0.6, "recover": 0.8,

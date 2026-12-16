@@ -92,6 +92,7 @@ Part of the `enemy-kind` skill; `SKILL.md` says when to read this.
 - Its own moves: copy the parent's keys under a new prefix, retimed and reshaped, and map them in `moves` (parent name → own); add `BASIC`, `HOLDS`, `CONTACT` rows. Its own sounds via `sounds` (parent name → own), and the parent's brain calls `_snd(...)`.
 - A parent special that hard-codes its element, colour, sound or partner kind must read it from the profile or `kind` (`_special_elem`, `_free_allies(kind, ...)`): otherwise the evolved kind silently plays the parent's.
 - The change is a profile flag the parent's code branches on (`dive_spores`, `jet_status`, `clam_style`) plus a second special by `<move>_every` (`rain_every`, `roots_every`).
+- A commander kind (step 126, Bogmarshal): the parent's squad code is shared, so a squad move that sinks or sends members must work through each member's own callbacks (`_burrow_go` / `_burrow_up`: `_begin_travel` with a `then`, a watchdog timer, `_burrow_gen`) so it survives the commander; `_set_buried` drops the melee token, so ask for it again when surfacing. Check commanders through `EnemyProfiles.is_commander`, never `"Warcaller"`.
 - Model: `_r_<id>()` calls the parent's rig, the Blender builder calls the parent's with switches off for what it replaces (`stormwing(c, crest=False, edge=False)`); re-export `rig.json`. A flyer copies the parent's `hitbox_audit` `KNOWN` note.
 
 ## Latch and egg clusters (step 127)
