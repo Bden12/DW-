@@ -64,3 +64,6 @@ Model to copy: `scripts/world/drowned_spire.gd`. Design: GDD 09 (Dungeon design,
   - `tools/sh/render.sh screenshot /tmp/x.png <view>` for each new view (add views to `tools/screenshot.gd` as needed);
   - `tools/sh/render.sh dungeon_overview /tmp/o.png [normal|hard]` for a top-down overview.
 - Docs: the dungeon's section in GDD 09 with its route, hazard table and screenshots. Then `verify-and-ship`.
+
+## Dungeon events (step 134)
+Event spots are `e` cells in the text map (a room of at least 3x3 cells; mark spots the route doubles back through as `backtrack_cells`). Add a `DungeonEvents` node as a child (in the tree first), set `layout`, `rng`, `mode`, zone levels, call `build()`; wire `event_reward`, `shop_requested`, `enemy_spawned`, `chest_spawned` and `hud.minimap.event_marks = host.events`. Kinds, tuning and gallery: GDD 09 "Dungeon events", `scripts/world/dungeon_event_kit.gd`, `tools/event_gallery.gd`.

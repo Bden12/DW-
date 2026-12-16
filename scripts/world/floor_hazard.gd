@@ -125,6 +125,8 @@ var one_shot := false
 var cloud_radius := POISON_RADIUS
 ## A pool that dries up (toxic_pool: a Gloomtoad's belly-flop): seconds it lasts, 0 = for good.
 var lifetime := 0.0
+## Rot tide (step 134): anyone standing higher than this (on the crates) is out of the pool's reach.
+var safe_above := INF
 var _life := 0.0
 ## How long a dying pool takes to sink away, and how long a fresh one takes to spread.
 const POOL_SPREAD := 0.3
@@ -325,6 +327,8 @@ static func _pos(n: Node3D) -> Vector3:
 
 
 func covers(p: Vector3) -> bool:
+	if p.y > safe_above:
+		return false
 	var me := _pos(self)
 	var local := Vector2(p.x - me.x, p.z - me.z)
 	if kind == Kind.GEYSER:
