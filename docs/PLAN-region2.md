@@ -122,6 +122,12 @@ Chill (×0.7) cuts it to about 4.5 m; mire (×0.5) to about 3.2 m.
   - Tanglewood, **the Root Bridges**: step-ups onto root arches over a sinkhole, a moving log across.
   - Sporefields, **the Cap Run**: crumbling fungus caps between spore traps, a spore-vent lift to the idol ledge.
   - An optional course off the loop to a chest on a dead tree (4-4.5 m gaps).
+  - **Shapes** (GDD 09 "Course shape"; each passes `shape_issues()`, copy `JumpCourse.shaped()`):
+    Lily Steps, a wide zigzag across the mere: static pads, then sinking pads you can't stop on, the twist a
+    sinking pad that turns you back toward the idol. Root Bridges, up over root arches then a drop onto the log,
+    which carries you round a corner of the sinkhole. Cap Run, a fork: a short line of crumbling caps or a
+    longer line between spore traps, rejoining at the vent lift. Rot Shaft (dungeon), a spiral down the vat
+    wall, and a different way back once the valve stops the vents.
 - Each spoke ends at a **Bloom Idol**: clear its guard pack and touch it to light it. With all three lit, the
   mere's north-east moat drains and a **causeway rises** to the dungeon gate, a dead giant tree on the far shore.
   The idols are stored in the run (per trip), and the map shows which are lit.

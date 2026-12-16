@@ -6,7 +6,8 @@ description: Build or change a ShardFall jump course (platforms over a fall pool
 # Jump courses
 
 Design: GDD 09 "Jump courses (step 124)"; plan rules in `docs/PLAN-region2.md` "Jump puzzles".
-Template: `JumpCourse.teaching()` (every kind in the taught order).
+Template: `JumpCourse.shaped()` (a placed course's model: one idea in four beats, a path that turns and climbs).
+`JumpCourse.teaching()` is only the gallery's straight catalogue of kinds; never copy its line.
 
 ## Anchors
 | What | Where |
@@ -15,6 +16,7 @@ Template: `JumpCourse.teaching()` (every kind in the taught order).
 | The real jump arc, vent launch speed | `MoveFeel.jump_arc`, `apex_of`, `launch_speed_for` |
 | Platform kinds, clocks, looks | `scripts/world/jump_platform.gd` (`advance`, `_advance_*`, `_build`, `_animate`) |
 | Course: platforms, links, pool, ramps, validator, fall return, bot marks | `scripts/world/jump_course.gd` (`add`, `link`, `set_pool`, `add_ramp`, `validate`, `return_player`, `bot_waypoints`, `ready_for`, `drift`) |
+| Shape rules (straight runs, rest pads, turns, height, gap spread) | `JumpCourse.shape_issues`; `Tuning` "Course shape"; GDD 09 "Course shape" |
 | Vent launch into the player | `PlayerController.launch` (applied in `_update_jump`, never cut by letting go) |
 | Landing marker | `scripts/world/landing_marker.gd` (made by `PlayerController._update_landing`) |
 | Bot jump waypoint | `tools/jump_bot.gd`; `smoke_arena._jump_step` (balance_run inherits it) |
@@ -27,10 +29,13 @@ Template: `JumpCourse.teaching()` (every kind in the taught order).
 2. `set_pool(rect, bed_y)` under every gap; `add_ramp` where the start ledge is higher than the ground.
 3. **Taught then combined**: static, sinking, log, crumbling, vent, then under fire (Hard only; never on
    Normal's first course). Rest pads (static) between hard links: a fall returns you to the last static pad.
-4. `validate(hazard_rects)` must return nothing (add a unit test per placed course). Never mire, roots,
-   a spore trap or a Bind source on a takeoff or landing.
-5. Bot: append `course.bot_waypoints()` to the route (field or dungeon `route()`); enemies never cross a course.
-6. Check: a gallery-style render of the course from the game camera (Vulkan), then the bot crossing
+4. **Shape it** (GDD 09 "Course shape"): sketch it first as one idea in four beats (introduce, develop,
+   twist, conclude) on a path that turns, climbs or drops, in runs of 2-4 hops split by rest pads, gaps of
+   different lengths, the goal visible from the start, an optional branch with a way back.
+5. `validate(hazard_rects)` and `shape_issues()` must both return nothing (a unit test per placed course).
+   Never mire, roots, a spore trap or a Bind source on a takeoff or landing.
+6. Bot: append `course.bot_waypoints()` to the route (field or dungeon `route()`); enemies never cross a course.
+7. Check: a gallery-style render of the course from the game camera (Vulkan), then the bot crossing
    (`jump_gallery.gd -- - cross`, or the region's bot run once it is on the route).
 
 ## Lessons (step 124)
@@ -41,5 +46,7 @@ Template: `JumpCourse.teaching()` (every kind in the taught order).
 - Pool water must be dark and far from grass green, or the drop doesn't read from the high camera; the
   marker over the pool sits on the water surface (`surface_y`), not the bed.
 - Moving platforms need no hand smoothing: the project's physics interpolation covers AnimatableBody3D meshes.
+- The bot walks links in list order: an optional branch is linked out *and back* in route order
+  (`shaped()`), or the bot walks across the pool to it and falls forever (step 124b).
 - A test that adds a course to the tree must `free()` it (not `queue_free`): later tests in the same
   frame hit its bodies (step 27's blast test did).
