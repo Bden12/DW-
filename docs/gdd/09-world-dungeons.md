@@ -556,3 +556,20 @@ rooms A/B/C/sluice/open 930-1400% (skilled 330-490%), side 620% (230%), trial 55
 Run time 860-910 s, boss fight 80-120 s. Read: against that kit Very Hard is not survivable (about 2x the Hard report), but
 the kit is the problem, not the multipliers: a real entrant has Gamma+ gear and Lv 30+ stats from the Hard clear. Nothing
 was tuned. **Still open:** rerun with a bot that carries Hard-run loot (a chained Hard-then-Very-Hard run) before touching `MODE_ENEMY_*`.
+
+### Balance check (step 128): armor archetypes
+Three `--spire` runs before (main at the step 128 claim) and three after the armor archetype pass
+(GDD 06: Bark Alpha DEF 18 → 26, Tide 10 → 6, Cinder 14 → 10; own resists scale; Scout haste).
+Normal medians, share of max HP taken, skilled / dodger:
+
+| | A | B | C | Side | Trial | Sluiceguard | Paths |
+|---|---|---|---|---|---|---|---|
+| Before | 21 / 33% | 31 / 50% | 43 / 64% | 17 / 19% | 13 / 22% | 34 / 61% | 53 / 71% |
+| After | 17 / 32% | 15 / 25% | 35 / 77% | 23 / 31% | 14 / 26% | 29 / 51% | 60 / 76% |
+
+- Every room moved inside the run-to-run spread (B's "after" runs were 181 / 30 / 41%), and the
+  direction is a few percent less damage, as the formula predicts for Bark's +8 DEF (about 3-4%).
+  Nothing was tuned.
+- The bot wears the highest-DEF pieces, so this checks only the Bark build: Scout haste and the
+  Tide/Cinder trade-offs are not exercised. Hard figures from `--spire` aren't usable (no forge or
+  evolution) and were not compared.
