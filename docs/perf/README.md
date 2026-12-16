@@ -132,3 +132,83 @@ patches, a worn track lip, wet-sand ripples and more stones. Real GPU (RTX 3080,
 `meadow` 952k → 1,134k triangles, 1,424 → 1,378 draw calls, 75 → 94 fps; `vista` 893k → 1,153k
 triangles, 1,504 → 1,886 draw calls (varies with the run: enemy counts), 73 → 78 fps. Both inside the
 1.2M / 2,000 budget. A first pass with 800-tri trees and 40-tri tufts hit 1.49M and was cut back.
+
+## Step 115 X1: frame pacing and performance pass (2026-12-15)
+Playtesters reported "frameyness". Measured on the real GPU (RTX 3080, Vulkan Forward+, 1600x900,
+600 frames after a 120 frame warm-up, vsync off, two runs each; reports saved as
+`baseline_rtx3080_before_step115.json` and `rtx3080_after_step115.json`; command:
+`godot --path . --rendering-driver vulkan --script res://tools/benchmark.gd -- all frames=600 warmup=120 out=...`).
+Run-to-run noise is about ±10% fps (different enemy rolls); every number below is the median of two runs.
+
+### Finding: the game is CPU-bound, and vsync turns 45-55 fps into judder
+GPU time is only 1-8 ms in every scenario, but frames take 10-21 ms, so the CPU (enemy scripts,
+physics, model posing) sets the pace. The game ships with vsync on (`GameSettings` `vsync`), so any
+scene that runs at 45-58 fps misses the 16.7 ms refresh and alternates between 60 and 30 fps: that is
+the choppy motion. Before: `crowd`, `flock`, `dungeon` and `boss` all sat at 45-58 fps with 1% lows of
+29-36 fps.
+
+The cause is that **every enemy in the world is simulated all the time**. The camp, the field and the
+Spire are all loaded at once, so even deep in a dungeon the 40-50 dormant field sentries (and all
+other rooms' enemies) run AI, `move_and_slide`, procedural model posing and plate ticks. With
+all enemies disabled, `meadow` went 97 → 188 fps; enemy upkeep is about half the frame there.
+Per-frame script cost in `crowd` (instrumented): enemy `_physics_process` about 3.6 ms,
+`CreatureModel._process` about 3.0 ms, `VisualSmoother` 0.3 ms, `Combatant._process` 0.1 ms, floor
+hazards 0.2 ms, player 0.2 ms, projectiles 0.1 ms. The rest of the 6-8 ms "physics" time is the engine's
+step with 30-60 active bodies.
+
+### Before / after (median of two runs; fps avg / 1% low; frame p50 / p99 ms; GPU ms)
+| Scenario | Before fps / 1% low | After fps / 1% low | Before p50 / p99 | After p50 / p99 | GPU ms before / after |
+|---|---|---|---|---|---|
+| camp | 235 / 169 | 243 / 168 | 4.2 / 5.7 | 4.1 / 5.3 | 1.0 / 1.0 |
+| meadow | 97 / 52 | 126 / 63 | 10.9 / 16.1 | 7.8 / 12.3 | 3.0 / 2.7 |
+| vista | 88 / 56 | 122 / 75 | 11.9 / 16.1 | 8.3 / 11.9 | 3.6 / 2.7 |
+| crowd | 58 / 40 | 76 / 54 | 16.9 / 24.4 | 13.4 / 17.6 | 5.6 / 4.3 |
+| flock | 46 / 30 | 58 / 39 | 20.4 / 30.5 | 17.0 / 24.3 | 7.2 / 5.9 |
+| dungeon | 53 / 35 | 95 / 56 | 18.0 / 28.1 | 10.3 / 16.7 | 5.7 / 3.3 |
+| boss | 57 / 33 | 129 / 59 | 17.2 / 26.0 | 7.5 / 11.3 | 5.5 / 2.4 |
+
+Draw calls, objects and triangles are unchanged within noise (sleeping enemies are still drawn when in
+view; they stop thinking, not rendering). Camp has no enemies in range, so it is the control.
+
+### What changed (does not touch the approved lighting look)
+**Distance sleeping** (`Enemy._sleep_check`, `SLEEP_DIST` 65 m / `SLEEP_WAKE_DIST` 55 m): a calm,
+untouched dormant sentry (not a boss, quarry, commander or rampager; full HP; not noticing you) more
+than 65 m from every living player has its processing switched off, and a half-second timer (which
+keeps running) wakes it when someone comes within 55 m, when it is hurt, or when `wake()` is called.
+The farthest the camera can look is about 50 m (room framing, `vista` benchmark), so nothing sleeping is
+ever the focus of the screen. Test: `tests/unit/test_enemy_sleep.gd`.
+
+### Smoothing audit (judder at good fps)
+- `VisualSmoother` is on every `Combatant`: the player and all enemies (and the Leviathan, pups) call
+  `snap_visual()` after jumps. The camera follows `visual_position()`, so rig and model move together.
+- `CameraRig` is processed every rendered frame with native interpolation off; yaw, follow, look-ahead,
+  aim lead, zoom, C1 recenter and auto-behind all use `MoveFeel.smooth(k, delta)`.
+- Pickups and projectiles are plain `Node3D`s moved in `_physics_process`; they use Godot's native
+  physics interpolation (`physics/common/physics_interpolation=true`), which is correct for them.
+- Effects that pose themselves in `_process` opt out of native interpolation by design.
+- No `lerp(.., k * delta)` remains. The matches are `move_toward(.., rate * delta)` (rates, not
+  smoothing), the `exp(-k * delta)` decays, and a `lerpf(..clampf(k * delta..))` in
+  `CreatureModel._read_mover` for `_air`, which is frame-rate dependent (small, an air blend; left alone).
+- So judder at good fps is not a smoothing gap; the visible stutter is the vsync cliff above.
+
+### The new playtest features (H1, H2, H3, H5, M8, D1, RoundFx, reticle)
+Not a measurable cost: with all enemies disabled `meadow` still has GPU 1.8 ms and the plates, bars,
+damage numbers and reticle live in that remainder. Plate and bar updates run on the 0.25 s tick
+inside the enemy's own physics step (included in the 1.4-3.6 ms above). No feature stands out; the cost
+is the number of simulated enemies.
+
+### Top 3 fixes
+1. **Distance sleeping (done, above).** `dungeon` 53 → 95 fps, `boss` 57 → 129, `meadow`/`vista` +30%,
+   `crowd` +30%.
+2. **Pose only what is on screen.** `CreatureModel._process` is about 3 ms a frame in `crowd`. Skip or
+   halve the rate of posing for models outside the camera frustum or beyond about 40 m (cull by
+   `Camera3D.is_position_in_frustum` on the 0.5 s timer, not `VisibleOnScreenNotifier3D`, which is
+   unreliable headless). Expected gain: 1-2 ms a frame in fights, `crowd`/`flock` to about 70 / 65 fps.
+3. **Fewer draw calls per enemy** (about 105 each, shadow pass included): merge each creature's
+   material slots into one vertex-coloured material, or cast enemy shadows only within about 25 m.
+   Expected gain: `flock` and `crowd` render CPU 2.2-2.7 → about 1.5 ms and back under the draw call
+   budget. This is the pending "next performance step" from step 45 C. The shadow option changes
+   the look slightly (distant enemies lose their shadow), so ask before doing it.
+
+Also worth offering: a frame-rate cap option (for example 60 / 90 / 120 / off) or adaptive vsync, so
+the rare dip below 60 fps drops to 45 rather than 30 fps.

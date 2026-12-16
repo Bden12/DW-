@@ -276,6 +276,7 @@ func setup(p_kind: String, p_level: int, p_variant: Enums.Variant, seed_value: i
 		squad = Squad.new(self)
 		_banner_cd = 2.0
 	_build_markers()
+	_build_sleeper()
 
 
 ## A flyer hovers above its shadow (a ranged kind that circles you in the air, not a rooted plant).
@@ -298,6 +299,58 @@ func display_name() -> String:
 		parts.append(Enums.VARIANT_NAMES[variant])
 	parts.append(kind)
 	return " ".join(parts)
+
+
+## Distance sleeping (step 115, X1): a dormant sentry far from every player is frozen outright
+## (its AI, animation and plate stop; nothing of it can be on screen) and picked up again as
+## someone comes back. The whole world is loaded at once, so this is most of the enemies in any
+## scene. Checked twice a second by a timer that keeps running while the enemy is disabled.
+const SLEEP_DIST := 65.0
+const SLEEP_WAKE_DIST := 55.0   # hysteresis: back in this range and it stirs again
+var _asleep := false
+
+
+func _build_sleeper() -> void:
+	var t := Timer.new()
+	t.process_mode = Node.PROCESS_MODE_ALWAYS
+	t.wait_time = rng.randf_range(0.4, 0.6)   # staggered: never every enemy on the same frame
+	t.autostart = true
+	t.timeout.connect(_sleep_check)
+	add_child(t)
+
+
+## Only a calm, untouched, ordinary sentry may sleep (never a boss, quarry, commander, rampager).
+func _can_sleep() -> bool:
+	return aggro_range > 0.0 and boss_rank == "" and title == "" and not rampager and role != "commander" \
+		and not _returning and _notice_t < 0.0 and hp >= max_hp and not is_dead()
+
+
+func is_asleep() -> bool:
+	return _asleep
+
+
+func _sleep_check() -> void:
+	if not is_inside_tree():
+		return
+	var d := INF
+	for p in get_tree().get_nodes_in_group("players"):
+		var pc := p as Combatant
+		if pc and not pc.is_dead():
+			d = minf(d, pc.global_position.distance_to(global_position))
+	if d == INF:
+		_set_asleep(false)   # nobody to sleep for
+	elif _asleep:
+		if d < SLEEP_WAKE_DIST or not _can_sleep():
+			_set_asleep(false)
+	elif d > SLEEP_DIST and _can_sleep():
+		_set_asleep(true)
+
+
+func _set_asleep(on: bool) -> void:
+	if on == _asleep:
+		return
+	_asleep = on
+	process_mode = Node.PROCESS_MODE_DISABLED if on else Node.PROCESS_MODE_INHERIT
 
 
 func _build_markers() -> void:
@@ -1335,6 +1388,7 @@ func wake() -> void:
 		_sentry_range = aggro_range
 	aggro_range = 0.0
 	_notice_t = -1.0
+	_set_asleep(false)
 	if profile.has("first_rake"):
 		# A flock comes at you at once: the first peels off moments after it wakes (one at a
 		# time all the same: the rest wait for it).
