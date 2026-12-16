@@ -138,7 +138,7 @@ Playtesters reported "frameyness". Measured on the real GPU (RTX 3080, Vulkan Fo
 600 frames after a 120 frame warm-up, vsync off, two runs each; reports saved as
 `baseline_rtx3080_before_step115.json` and `rtx3080_after_step115.json`; command:
 `godot --path . --rendering-driver vulkan --script res://tools/benchmark.gd -- all frames=600 warmup=120 out=...`).
-Run-to-run noise is about ±10% fps (different enemy rolls); every number below is the median of two runs.
+Run-to-run noise is about ±10% fps (different enemy rolls); every number below is the mean of two runs.
 
 ### Finding: the game is CPU-bound, and vsync turns 45-55 fps into judder
 GPU time is only 1-8 ms in every scenario, but frames take 10-21 ms, so the CPU (enemy scripts,
