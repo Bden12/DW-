@@ -37,3 +37,19 @@ func test_region2_kind_list_stays_inside_roles() -> void:
 		check(Encounter.ROLES.has(k), "%s is a known kind" % k)
 	for k in ["Gristlehop", "Warcaller", "Siltmaw", "Brinecrab Sentinel"]:
 		check(not k in Encounter.REGION2_KINDS, "%s is a region 1 kind the full bot must meet" % k)
+
+
+## The other direction: a kind in ROLES that no region 1 recipe or siege wave can place must be on
+## the region 2 list, or the `--full` bot would wait for it forever.
+func test_every_role_is_region1_placed_or_listed_for_region2() -> void:
+	var placed := {}
+	for id in Encounter.RECIPES:
+		if not String(id).begins_with("fen_"):
+			for k in Encounter.kinds_of(id):
+				placed[k] = true
+	for w in GateSiege.WAVES:
+		for en in w:
+			placed[en.kind] = true
+	for k in Encounter.ROLES:
+		check(placed.has(k) or k in Encounter.REGION2_KINDS,
+			"%s is placed by region 1 or listed in Encounter.REGION2_KINDS" % k)
