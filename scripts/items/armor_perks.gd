@@ -31,8 +31,16 @@ const INFO := {
 	&"slipstream": ["Slipstream", "A kill makes you Hastened for a moment (faster on your feet)."],
 	&"arcane_echo": ["Arcane Echo", "Every third spell costs no MP."],
 	&"leyline": ["Leyline", "Spells cast with your MP over 80% hit harder."],
+	&"quickcast": ["Quickcast", "Your spells come back faster (shorter cooldowns)."],
+	&"mana_shield": ["Mana Shield", "While your MP is over half, part of each hit drains MP instead of HP."],
+	&"spellweave": ["Spellweave", "A spell that hits makes your next weapon blow stronger."],
+	&"wellspring": ["Wellspring", "A kill restores some MP."],
 	&"second_wind": ["Second Wind", "A hit that would knock you out leaves you on 1 HP instead (then a long wait)."],
 	&"bloodwell": ["Bloodwell", "Healing from disks and spells is stronger."],
+	&"lifebloom": ["Lifebloom", "After a few seconds unhit, your HP slowly comes back."],
+	&"overflow": ["Overflow", "Healing past full HP becomes a ward."],
+	&"heartguard": ["Heartguard", "An HP disk also makes you Fortified (takes less damage)."],
+	&"endurance": ["Endurance", "You take less damage while your HP is high."],
 }
 
 ## What each family can roll (only perks whose effect is built).
@@ -41,8 +49,8 @@ const POOLS := {
 	"Tide Mail": [&"ebb", &"undertow", &"tidewall", &"still_water", &"riptide", &"cleansing_flow"],
 	"Cinder Coat": [&"kindle", &"stoke", &"flashpoint", &"ember_trail", &"overheat", &"firebrand"],
 	"Scout Board": [&"slipstream"],
-	"Sage Board": [&"arcane_echo", &"leyline"],
-	"Bulwark Board": [&"second_wind", &"bloodwell"],
+	"Sage Board": [&"arcane_echo", &"leyline", &"quickcast", &"mana_shield", &"spellweave", &"wellspring"],
+	"Bulwark Board": [&"second_wind", &"bloodwell", &"lifebloom", &"overflow", &"heartguard", &"endurance"],
 }
 
 
