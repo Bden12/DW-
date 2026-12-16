@@ -220,6 +220,9 @@ Skills: `field-area`, `enemy-kind`, `creature-model`, `sfx`. Bigger model for 8 
     door until region 2's field exists).
 
 ### Phase 5: region 2, the swamp ([GDD 17 F](gdd/17-phase-2.md#region-2-a-swamp-dark-venom-the-next-dungeon-in-the-backlog))
+**Now planned in [PLAN-region2.md](PLAN-region2.md) (step 121), ahead of Phase 4:** region 2 opens through the
+Realm Portal; three Bloom Idols replace its siege; the Deep and a second starter stay for later. Items 17-20
+below are the original outline.
 17. **The second field area** (`field-area`), reached on foot from the Deep, and its camp entry.
 18. **The swamp cast:** 10–12 kinds (`enemy-kind`, `creature-model`), a step or two.
 19. **The swamp dungeon** with the spore trap set (`dungeon`), its **own siege** (rot-themed lanes
@@ -246,6 +249,7 @@ Skills: `field-area`, `enemy-kind`, `creature-model`, `sfx`. Bigger model for 8 
 - The story frame comes between them, so both events have a reason in the world.
 - Region 2 comes last in this plan because the Deep leads there. Building the Deep with a sealed
   far door keeps the two independent.
+  (Step 121: region 2 is now built first, through the portal; the Deep can end at a sealed door into it later.)
 
 ## Sources (engagement research)
 - [Roblox Creator Docs, core loops](https://create.roblox.com/docs/production/game-design/core-loops):

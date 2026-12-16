@@ -611,8 +611,12 @@ it** and **2–3 returning** from earlier regions in the region's affinity colou
 - Filmstrip: [`enemy_tidepot.png`](../art/anim/enemy_tidepot.png). Tests: `tests/unit/test_step40.gd`.
 
 ### Region 2: a swamp (Dark, Venom), the next dungeon in the backlog
-Sketch only; it's designed in full with the dungeon. Returning: **Mirebulb** and **Hexlantern**,
-mostly as Venom.
+**Decided at step 121: see [PLAN-region2.md](../PLAN-region2.md)** (Gloamfen field, Blightroot Hollow, a cast
+of 6 reused + 3 evolved + 3 new, band 16-30). That plan replaces the sketch below. From the sketch it keeps
+Bogmarshal (evolved from the Warcaller), Sporewing (from the Stormwing), Hollowstump (from the Tidepot),
+Gloomtoad, Leechling and Rootstalker; Fenhound, Vinelash and Fenwisp wait for later regions.
+
+Original sketch: Returning **Mirebulb** and **Hexlantern**, mostly as Venom.
 
 | Kind | Role | Idea |
 |---|---|---|

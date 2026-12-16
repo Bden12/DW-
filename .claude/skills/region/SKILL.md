@@ -9,7 +9,7 @@ A region is too big for one session. Plan it as **steps**, one self-contained ta
 order below, each merged to `main` when verified. Each step: fresh session, `lean-session` and
 `session-sync` first, claim the next free step number, then the task skill. Write a `handoff`
 note when a step is left half done. Design lives in GDD 09 (Field areas, Dungeon design), 08
-(cast), 14 (hazards), 17 (encounters), 18 (bosses); region 2 is outlined in GDD 20.
+(cast), 14 (hazards), 17 (encounters), 18 (bosses); region 2 is planned in `docs/PLAN-region2.md` (outline in GDD 17 F; GDD 20 is the Lantern Deep).
 
 ## 0. Design (one session, light on code)
 - Write the region's page or section first: id, name, level band, theme, tint palette, the
