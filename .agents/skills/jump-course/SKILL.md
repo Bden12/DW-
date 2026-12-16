@@ -1,0 +1,45 @@
+---
+name: jump-course
+description: Build or change a ShardFall jump course (platforms over a fall pool, sizing rules, landing marker, fall return, bot jump waypoints). Use for a jump puzzle or a new platform kind.
+---
+
+# Jump courses
+
+Design: GDD 09 "Jump courses (step 124)"; plan rules in `docs/PLAN-region2.md` "Jump puzzles".
+Template: `JumpCourse.teaching()` (every kind in the taught order).
+
+## Anchors
+| What | Where |
+|---|---|
+| Sizing rules (gap, rise, landing depth, vent lift, fall cost) | `Tuning` "Jump courses" (after `JUMP_COYOTE`) |
+| The real jump arc, vent launch speed | `MoveFeel.jump_arc`, `apex_of`, `launch_speed_for` |
+| Platform kinds, clocks, looks | `scripts/world/jump_platform.gd` (`advance`, `_advance_*`, `_build`, `_animate`) |
+| Course: platforms, links, pool, ramps, validator, fall return, bot marks | `scripts/world/jump_course.gd` (`add`, `link`, `set_pool`, `add_ramp`, `validate`, `return_player`, `bot_waypoints`, `ready_for`, `drift`) |
+| Vent launch into the player | `PlayerController.launch` (applied in `_update_jump`, never cut by letting go) |
+| Landing marker | `scripts/world/landing_marker.gd` (made by `PlayerController._update_landing`) |
+| Bot jump waypoint | `tools/jump_bot.gd`; `smoke_arena._jump_step` (balance_run inherits it) |
+| Tests | `tests/unit/test_jump_kit.gd` |
+| Gallery, bot crossing | `tools/jump_gallery.gd` |
+
+## Build a course
+1. Build it in the course's local space (the node stays unrotated): `add(JumpPlatform.make(kind, at, size, pillar))`,
+   `make_log(a, b)` for logs; `link(a, b)` in route order (`"lift"` from a vent; `optional` for secret or chest branches).
+2. `set_pool(rect, bed_y)` under every gap; `add_ramp` where the start ledge is higher than the ground.
+3. **Taught then combined**: static, sinking, log, crumbling, vent, then under fire (Hard only; never on
+   Normal's first course). Rest pads (static) between hard links: a fall returns you to the last static pad.
+4. `validate(hazard_rects)` must return nothing (add a unit test per placed course). Never mire, roots,
+   a spore trap or a Bind source on a takeoff or landing.
+5. Bot: append `course.bot_waypoints()` to the route (field or dungeon `route()`); enemies never cross a course.
+6. Check: a gallery-style render of the course from the game camera (Vulkan), then the bot crossing
+   (`jump_gallery.gd -- - cross`, or the region's bot run once it is on the route).
+
+## Lessons (step 124)
+- Platforms move in **local** space (`position`, `_home`, `end_b`); mixing in `global_position` put a sunk
+  pad's body at the world origin and the bot fell through the risen pad.
+- The bot needs the log's pause to fit landing + run-up + flight: `LOG_PAUSE` 2 s with 1.2 s left at takeoff;
+  a sinking pad before a log is jumped only when the log is 0.5-0.9 s from arriving.
+- Pool water must be dark and far from grass green, or the drop doesn't read from the high camera; the
+  marker over the pool sits on the water surface (`surface_y`), not the bed.
+- Moving platforms need no hand smoothing: the project's physics interpolation covers AnimatableBody3D meshes.
+- A test that adds a course to the tree must `free()` it (not `queue_free`): later tests in the same
+  frame hit its bodies (step 27's blast test did).

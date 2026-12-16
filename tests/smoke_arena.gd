@@ -168,6 +168,7 @@ var _field: SaltmereFlats
 var _field_id := 0
 var _field_route: Array = []
 var _fwp := 0
+var _jump_bot := JumpBot.new()   # "jump" waypoints on jump courses (step 124)
 var scout_spoke := false
 var field_chests := 0
 var blooms_harvested := 0
@@ -549,6 +550,9 @@ func _field_phase(player: PlayerController) -> void:
 		return
 	# While it is fighting the siege (the heart stands ~70 m from the waystone) the bot is not pulled
 	# back to its waypoint every frame; it goes back when there is nothing left to fight.
+	if wp.get("action", "") == "jump":
+		_fwp = _jump_step(player, _field_route, _fwp)
+		return
 	var engaged: bool = _siege_engaged and wp.get("action", "") == "waystone"
 	if _flat_dist(player.global_position, wp.at) > 0.8 and not engaged:
 		_walk_to(player, wp.at)
@@ -793,6 +797,9 @@ func _dungeon_phase(player: PlayerController) -> void:
 	var wp: Dictionary = _route[_wp]
 	_chasing = "waypoint %d %s" % [_wp, wp]
 	_chasing_at = wp.at
+	if wp.get("action", "") == "jump":
+		_wp = _jump_step(player, _route, _wp)
+		return
 	if _flat_dist(player.global_position, wp.at) > 0.8:
 		_walk_to(player, wp.at)
 		return
@@ -920,6 +927,17 @@ func _flat_dist(a: Vector3, b: Vector3) -> float:
 
 ## Walking: inside the Spire it follows DrownedSpire.nav_path (grid pathfinding round walls and
 ## shut gates, refreshed twice a second), in Saltmere Flats the field's nav_path; in camp straight.
+## A "jump" waypoint (a jump course's link; JumpBot): returns the route index to carry on from
+## (the next one once landed, the jump off the safe pad after a fall).
+func _jump_step(player: PlayerController, route: Array, i: int) -> int:
+	if _jump_bot.step(player, route[i], _last_delta, _walk_to):
+		return i + 1
+	if _jump_bot.rewind:
+		_jump_bot.rewind = false
+		return maxi(JumpBot.resume_index(route, route[i].course, player), 0)
+	return i
+
+
 func _walk_to(player: Node3D, p: Vector3) -> void:
 	var pos := player.global_position
 	var target := p

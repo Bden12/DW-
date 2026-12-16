@@ -224,6 +224,49 @@ The text map marks each passage (`Y`, `X`, `V`, `W`) and its room. `DrownedSpire
 
 ![The full map partway through a run: only what you've walked is revealed](../screenshots/s14-fog.png)
 
+### Jump courses (step 124)
+Region 2 adds jump puzzles to the route (plan: `docs/PLAN-region2.md` "Jump puzzles"). Step 124 built the kit:
+`JumpPlatform` (`scripts/world/jump_platform.gd`), `JumpCourse` (`jump_course.gd`) and `LandingMarker`
+(`landing_marker.gd`). No course is placed in a field or dungeon yet: the Gloamfen and the Hollow add theirs.
+
+**Sizing rules** (`Tuning` "Jump courses"; `test_jump_kit` runs them against `MoveFeel.jump_arc`, the real arc):
+route gaps at most **3.5 m** edge to edge (optional sections 4.5 m), rises at most **1.1 m**, landings at
+least **2 m** deep, a vent's ledge at most 2.6 m above it and 1.5 m away. The slowest form with a heavy
+weapon reaches about 6.4 m, so a route gap is about 55% of it; Chilled you still clear 4.5 m; mired you
+don't (3.2 m), so mire, roots, spore traps and Bind sources never sit on a takeoff or landing.
+`JumpCourse.validate()` checks every link against these rules and against nearby hazard footprints.
+
+**Platform kinds** (built in code; `advance(delta)` drives each, so tests and the gallery can step it):
+
+| Kind | Look | Behaviour |
+|---|---|---|
+| Static pad / ledge | mossy grey stone, a pale rim | stands still; the only kind a fall returns you to |
+| Sinking pad | lilac fungus | wobbles and bubbles when you land, dips under the water 1.2 s later, rises 3 s after it went under |
+| Moving log | a floating log | drifts between two ends (1.5 m/s), resting 2 s at each; carries you |
+| Crumbling cap | a tan fungus cap | cracks and shakes when you land, gives way 0.8 s later, grows back 4 s after, never into a body |
+| Spore-vent lift | a stone pad round a glowing vent | stand on it: a 0.7 s hiss (the warning), then a puff throws you 3 m straight up onto a higher ledge |
+
+**Falling in.** Every course sits over a pool (the fall volume: dark murky water, far from any grass
+green). A fall is a height test (inside the pool, feet within 0.3 m of its bed), not a trigger area, so a
+fast fall can't pass through it. After a 0.3 s fade you are back on the last static pad you stood on,
+with no speed carried over: 6% of max HP (never below 1 HP) and one Poison stack. The stack is skipped
+under 30% HP, because Poison ticks can kill and a fall never does.
+
+**Landing marker.** While airborne more than 0.4 m up, a ring sits on the ground straight below you (the
+low sun throws the real shadow to one side). A **closed ring** in the safe colour means solid ground; a
+**broken ring with a cross** in the danger colour means the pool or nothing at all. The shape carries the
+signal; colour only backs it up (GDD 16). It is straight down, not a predicted arc, because air control
+changes where you land.
+
+**The bot.** `JumpCourse.bot_waypoints()` gives one `"action": "jump"` waypoint per link (takeoff and
+landing marks). `JumpBot` (`tools/jump_bot.gd`, used by the smoke and balance bots) waits for the course
+to be ready (a log resting at the near end, a sinking pad only when the log after it is about to arrive),
+runs up 1.5 m at the player's real speed, holds jump and steers at the real air speed. After a fall it
+carries on from the jump off the pad it was returned to.
+Gallery: `tools/sh/render.sh jump_gallery out.png <pad|pool|states>`. Bot check:
+`godot --headless --path . --script res://tools/jump_gallery.gd -- - cross` crosses the teaching course
+(`JumpCourse.teaching()`, every kind in the taught order). At step 124 it landed 7 of 7 links with 0 falls.
+
 ### The look (step 13)
 The Spire is dressed rather than grey boxes, by `DungeonDressing` (`scripts/world/dungeon_dressing.gd`). It reads the same text map, so any future dungeon gets the same treatment by passing its own theme: a dictionary of colours and prop choices (`DrownedSpire.DRESSING`).
 

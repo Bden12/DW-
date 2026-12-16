@@ -354,6 +354,9 @@ func _hard_run(player: PlayerController) -> void:
 	if _wp >= _route.size():
 		return
 	var wp: Dictionary = _route[_wp]
+	if wp.get("action", "") == "jump":
+		_wp = _jump_step(player, _route, _wp)   # smoke_arena's, shared with the jump gallery's JumpBot
+		return
 	if _flat_dist(player.global_position, wp.at) > 0.8:
 		_walk_to(player, wp.at)
 		return

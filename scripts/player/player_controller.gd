@@ -72,6 +72,8 @@ var _jump_cut_done := false
 var _was_on_floor := true
 var _fall_speed := 0.0             # fastest downward speed of the current fall (m/s, positive)
 var _airborne := false
+var _launch := 0.0               # an upward launch waiting for the next jump update (vent lifts)
+var _marker: LandingMarker         # the airborne landing marker (step 124)
 var _mouse_aim := false
 ## Gun aim mode (hold Aim, guns only): whether it is on, the aim's yaw (same convention as the
 ## body's rotation.y) and how far a lobbed or burst round is sent (m).
@@ -510,6 +512,16 @@ func _update_jump(delta: float) -> void:
 	else:
 		_coyote = maxf(_coyote - delta, 0.0)
 		velocity.y -= MoveFeel.gravity(GRAVITY, velocity.y, _airborne) * delta
+	if _launch > 0.0:
+		# Thrown up (a spore vent): applied here, after the floor zeroes the fall speed, and never
+		# cut short by letting go of jump.
+		velocity.y = _launch
+		_launch = 0.0
+		_coyote = 0.0
+		_jump_buf = 0.0
+		_airborne = true
+		_jump_cut_done = true
+		return
 	var jump_action := PlayerInput.action(player_id, "jump")
 	if Input.is_action_just_pressed(jump_action):
 		_jump_buf = Tuning.JUMP_BUFFER
@@ -527,9 +539,25 @@ func _update_jump(delta: float) -> void:
 		_jump_cut_done = true
 
 
+## Thrown straight up at `vy` m/s (a spore-vent lift; step 124). Applied on the next jump update.
+func launch(vy: float) -> void:
+	_launch = vy
+
+
+## Vertical speed waiting to be applied by launch() (tests read it).
+func pending_launch() -> float:
+	return _launch
+
+
 ## The frame you touch down after a real fall: dust, a soft step sound, a dip of the view.
 func _update_landing() -> void:
 	var on_floor := is_on_floor()
+	if not on_floor and _marker == null and is_inside_tree():
+		_marker = LandingMarker.new()
+		_marker.player = self
+		add_child(_marker)
+	if _marker:
+		_marker.track()
 	if not on_floor:
 		_fall_speed = maxf(_fall_speed, -velocity.y)
 	elif not _was_on_floor:
