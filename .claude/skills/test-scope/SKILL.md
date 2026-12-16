@@ -60,6 +60,12 @@ Read `more.md` when a bot run fails in a way its log doesn't explain, or before 
 - `--at <point>` picks the start (`REGION_STARTS` in the bot; today only `field`). A row that adds a
   part (siege, dungeon, boss) adds its point there plus what the bot does from it; an unknown point
   fails loudly. An unfinished region has `RegionDef.listed = false` (off the Realm Portal).
+- **Fail fast (step 137):** every bot run now fails with `FAIL stalled in <phase> at waypoint <n> (<pos>):
+  <chasing>; nav <nav>` after 60 game seconds with no progress (`_progress_watch`: no 1 m closer to the
+  waypoint, no enemy near it losing HP or dying, no phase or waypoint change, no menu or pause).
+  Boss fights, siege waves and a log's pause all show one of those, so they don't trip it. A
+  `--region` run also has its own cap by start point (`REGION_CAPS`, field 480 game s; raise it when a
+  route grows) and `check.sh` kills it after 600 s. A deliberate unreachable waypoint failed in about 2 min.
 - `--region saltmere` is still region 1's normal run (no fixture).
 - Refresh `gloamfen_entry.json` the way the Spire one is (below) when the player's growth changes.
 
