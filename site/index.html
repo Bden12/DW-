@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ShardFall</title>
+<meta name="claude:search" content="The official website of ShardFall, an action RPG in development where you play a small creature on the Aether Frontier. It opens on a full-screen gameplay loop with the game's shard logo, then shows the trailer, the hub-to-boss loop, features, a screenshot gallery and a press kit. A dark, aether-blue game landing page in the style of an upcoming indie game's site.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="ShardFall is an action RPG in development. Play a small creature on the Aether Frontier, master any weapon by using it, dive into dungeons that seal shut around you, and evolve, for good.">
+<meta name="theme-color" content="#070d16">
+<meta property="og:type" content="website">
+<meta property="og:title" content="ShardFall: an action RPG of creatures, weapons and evolution">
+<meta property="og:description" content="Master any weapon by using it, survive dungeons that seal shut around you, and evolve, for good.">
+<meta property="og:image" content="media/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The ShardFall logo over the Saltmere Flats at golden hour">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="artifact-thumbnail" href="media/og.jpg">
+<link rel="icon" href="media/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/archivo-expanded-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="media/hero.jpg" as="image">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="nav" id="top">
+  <a class="brand" href="#top" aria-label="ShardFall, back to top">
+    <svg class="mark" viewBox="-60 -160 120 240" aria-hidden="true"><use href="#shard"/></svg>
+    <span>ShardFall</span>
+  </a>
+  <nav class="links" aria-label="Sections">
+    <a href="#trailer">Trailer</a>
+    <a href="#loop">The loop</a>
+    <a href="#features">Features</a>
+    <a href="#media">Media</a>
+    <a href="#press">Press</a>
+  </nav>
+  <a class="btn small cta-main" href="#trailer">Watch the trailer</a>
+</header>
+
+<main>
+
+<section class="hero" aria-label="ShardFall">
+  <video class="hero-video" id="hero-video" autoplay muted loop playsinline preload="auto"
+         poster="media/hero.jpg" aria-hidden="true" tabindex="-1">
+    <source src="media/hero.mp4" type="video/mp4">
+  </video>
+  <div class="hero-shade"></div>
+  <div class="hero-in">
+    <div class="logo" role="img" aria-label="ShardFall">
+      <svg class="emblem" viewBox="-60 -160 120 240" aria-hidden="true"><use href="#shard"/></svg>
+      <span class="word" aria-hidden="true">ShardFall</span>
+    </div>
+    <p class="lede">You are a small creature on the Aether Frontier. Pick up any weapon and get better with every swing. Survive dungeons that slam shut around you. Then evolve, for good.</p>
+    <div class="ctas">
+      <a class="btn cta-main" href="#trailer">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+        <span>Watch the trailer</span>
+      </a>
+      <a class="btn ghost" href="#press">Press kit</a>
+    </div>
+    <p class="status">Action RPG · In development · PC first: Windows, Linux, macOS</p>
+  </div>
+  <a class="scroll-cue" href="#trailer" aria-label="Scroll to the trailer"><span></span></a>
+</section>
+
+<section class="band trailer" id="trailer">
+  <div class="wrap">
+    <h2>Gameplay trailer</h2>
+    <p class="sub">Recorded in the game, on the current build. Sound on.</p>
+    <div class="player">
+      <video id="trailer-video" controls preload="none" playsinline poster="media/trailer.jpg">
+        <source src="media/trailer.mp4" type="video/mp4">
+      </video>
+    </div>
+  </div>
+</section>
+
+<section class="band pitch">
+  <div class="wrap pitch-in">
+    <p class="big">Living things crystallize out of raw aether on the Frontier, and you are one of them. When a creature falls it bursts into <em>aether shards</em>: your currency, your strength, and the name of the game.</p>
+    <ul class="facts">
+      <li><b>21</b><span>weapon families, each with its own moves</span></li>
+      <li><b>4</b><span>difficulty modes, Normal to Nightmare</span></li>
+      <li><b>2</b><span>evolutions to choose between, for keeps</span></li>
+    </ul>
+  </div>
+</section>
+
+<section class="band loop" id="loop">
+  <div class="wrap">
+    <h2>One run, start to finish</h2>
+    <p class="sub">Every trip out follows the same rhythm: gear up, cross the wilds, delve and fight, then bring it all home.</p>
+    <ol class="steps" id="steps"></ol>
+  </div>
+</section>
+
+<section class="band features" id="features">
+  <div class="wrap" id="feature-list"></div>
+</section>
+
+<section class="band media" id="media">
+  <div class="wrap">
+    <div class="media-head">
+      <h2>Screenshots</h2>
+      <div class="arrows">
+        <button class="arrow" id="prev" aria-label="Previous screenshot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <button class="arrow" id="next" aria-label="Next screenshot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      </div>
+    </div>
+    <p class="sub">Captured in the game on the current build. Select one to see it full size.</p>
+  </div>
+  <div class="rail" id="rail" tabindex="0" aria-label="Screenshots, scroll sideways"></div>
+</section>
+
+<section class="band press" id="press">
+  <div class="wrap press-in">
+    <div>
+      <h2>Press kit</h2>
+      <p class="sub">Everything you need to write about ShardFall. Screenshots and the trailer are captures from the game, with no interface on screen.</p>
+      <table class="sheet">
+        <tbody>
+          <tr><th>Title</th><td>ShardFall</td></tr>
+          <tr><th>Genre</th><td>Action RPG</td></tr>
+          <tr><th>Platforms</th><td>PC first (Windows, Linux, macOS)</td></tr>
+          <tr><th>Release</th><td>To be announced</td></tr>
+          <tr><th>Status</th><td>In development; the first region is playable end to end</td></tr>
+          <tr><th>Engine</th><td>Godot 4</td></tr>
+          <tr><th>Players</th><td>Single player</td></tr>
+          <tr id="dev-row" hidden><th>Developer</th><td id="dev-name"></td></tr>
+          <tr id="contact-row" hidden><th>Contact</th><td id="contact"></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div>
+      <h3>Short description</h3>
+      <p>An action RPG where you play a small creature on the Aether Frontier: master any weapon by using it, survive dungeons that seal shut around you, and evolve, permanently, into whatever your choices have made you.</p>
+      <h3>About the game</h3>
+      <p>On the Aether Frontier, living things crystallize out of raw aether. You are one of them. Grab whatever weapon you find and get better with every swing: there are no skill points, only use. Cross open country where every trip rolls new events, then dive into dungeons where the doors slam shut and a pack pours in, the floor itself turns against you, and the boss at the bottom changes its arena as it breaks. Come back to the Frontier Camp with a bag full of shards and new gear, then evolve, permanently, into whatever your habits have shaped you into. Clear a mode to open the next, from Normal to Nightmare.</p>
+      <h3>Downloads</h3>
+      <ul class="dl">
+        <li><a href="media/shardfall-screenshots.zip" download>Screenshots <span>1920 × 1080 JPG, zip</span></a></li>
+        <li><a href="media/trailer.mp4" download>Trailer <span>MP4</span></a></li>
+        <li><a href="media/shardfall-logo.svg" download>Logo <span>SVG, for dark backgrounds</span></a></li>
+        <li><a href="media/shardfall-logo.png" download>Logo <span>PNG, transparent</span></a></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <a class="brand" href="#top" aria-label="ShardFall, back to top">
+      <svg class="mark" viewBox="-60 -160 120 240" aria-hidden="true"><use href="#shard"/></svg>
+      <span>ShardFall</span>
+    </a>
+    <p>An original game: every name, creature, place and sound in it was made for ShardFall. Made with Godot.</p>
+    <p class="copy">© 2026 ShardFall</p>
+  </div>
+</footer>
+
+<dialog id="viewer" aria-label="Screenshot">
+  <img id="viewer-img" alt="">
+  <p id="viewer-cap"></p>
+  <button class="arrow close" id="viewer-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+</dialog>
+
+<!-- The emblem from the title screen (TitleUI._build_emblem): an aether shard falling at a slant,
+     lit and shadow facets, a bright edge, three splinters trailing. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="fa" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ebffff"/><stop offset="1" stop-color="#8cdbff"/></linearGradient>
+    <linearGradient id="fb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#73d9ff"/><stop offset="1" stop-color="#1f73bf"/></linearGradient>
+    <linearGradient id="fc" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b3ebff"/><stop offset="1" stop-color="#3880cc"/></linearGradient>
+    <linearGradient id="fd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2966b3"/><stop offset="1" stop-color="#0d336b"/></linearGradient>
+    <g id="shard" transform="rotate(-18)">
+      <polygon points="0,-70 24,-16 2,-4" fill="url(#fa)"/>
+      <polygon points="24,-16 3,72 2,-4" fill="url(#fb)"/>
+      <polygon points="0,-70 2,-4 -22,-8" fill="url(#fc)"/>
+      <polygon points="-22,-8 2,-4 3,72" fill="url(#fd)"/>
+      <polyline points="0,-70 2,-4 3,72" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="1.6"/>
+      <polygon points="0,-70 24,-16 3,72 -22,-8" fill="none" stroke="#d9faff" stroke-opacity=".9" stroke-width="2" stroke-linejoin="round"/>
+      <polygon points="0,-14.4 6.3,0 0,14.4 -6.3,0" transform="translate(-14,-100) rotate(180)" fill="#b3f2ff" fill-opacity=".8"/>
+      <polygon points="0,-9.6 4.2,0 0,9.6 -4.2,0" transform="translate(18,-122) rotate(120)" fill="#b3f2ff" fill-opacity=".55"/>
+      <polygon points="0,-6.4 2.8,0 0,6.4 -2.8,0" transform="translate(-4,-142) rotate(80)" fill="#b3f2ff" fill-opacity=".35"/>
+    </g>
+  </defs>
+</svg>
+
+<script src="main.js"></script>
+</body>
+</html>

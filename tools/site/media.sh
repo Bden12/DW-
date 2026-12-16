@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+# Builds the website's media (site/media/) from raw 1920x1080 shots of tools/trailer.gd.
+# 1. Record: tools/site/record.sh <shot:seconds ...>  (Movie Maker, Vulkan; about 50 s of render per
+#    second of footage in a container), giving $SHOTS/<shot>.mp4 trimmed to the shot's first frame.
+# 2. Build:  tools/site/media.sh  → stills (1920 and 960 wide), the hero loop and its poster,
+#    feature clips, the share image, the screenshot zip, and a fresh trailer cut with music.
+# Shots missing from $SHOTS are skipped. Change the picked moments in STILLS / CLIPS / HERO below.
+set -uo pipefail
+cd "$(dirname "$0")/../.."
+SHOTS="${SHOTS:-/tmp/site_shots}"
+OUT=site/media
+mkdir -p "$OUT"
+ff() { ffmpeg -v error -y "$@"; }
+have() { [ -f "$SHOTS/$1.mp4" ]; }
+
+# Stills: id:seconds into the shot.
+STILLS=(vista:5 camp:7.5 gate:3.5 chasm:2.5 meteor:3.5 fight:4 reward:3 ambush:4.5 shock:2.5 storm:6 crown:7 evolve:3.5 weapons:2 parry:2.5 geyser:2)
+for s in "${STILLS[@]}"; do
+  id=${s%%:*}; t=${s##*:}; have "$id" || continue
+  ff -ss "$t" -i "$SHOTS/$id.mp4" -frames:v 1 -q:v 3 "$OUT/$id.jpg"
+  ff -i "$OUT/$id.jpg" -vf scale=960:-2 -q:v 4 "$OUT/$id-960.jpg"
+done
+
+# Feature clips: id:start:length, 960 wide, no sound.
+CLIPS=(weapons:0:8 ambush:0.5:6 storm:0.5:9 fight:0.5:7)
+for c in "${CLIPS[@]}"; do
+  IFS=: read -r id st len <<< "$c"; have "$id" || continue
+  ff -ss "$st" -t "$len" -i "$SHOTS/$id.mp4" -an -vf "scale=960:-2,fps=30" -c:v libx264 -crf 27 -preset slow \
+    -pix_fmt yuv420p -movflags +faststart "$OUT/$id.mp4"
+done
+
+# Hero loop: short pieces crossfaded into one muted loop, 1600 wide; the poster is its first frame.
+HERO=(vista:1:4 camp:3:4 fight:1:4 storm:4:4 crown:5:4)
+args=(); n=0; for h in "${HERO[@]}"; do IFS=: read -r id st len <<< "$h"; have "$id" || continue
+  args+=(-ss "$st" -t "$len" -i "$SHOTS/$id.mp4"); n=$((n + 1)); done
+if [ "$n" -gt 0 ]; then
+  X=0.6; f=""; prev="[0:v]"; off=0
+  for ((i = 0; i < n; i++)); do f+="[$i:v]scale=1600:-2,fps=30,format=yuv420p,setpts=PTS-STARTPTS[v$i];"; done
+  prev="[v0]"
+  for ((i = 1; i < n; i++)); do
+    off=$(python3 -c "print(4*$i - $X*$i)")
+    f+="${prev}[v$i]xfade=transition=fade:duration=$X:offset=$off[x$i];"; prev="[x$i]"
+  done
+  ff "${args[@]}" -filter_complex "${f%;}" -map "$prev" -an -c:v libx264 -crf 28 -preset slow -pix_fmt yuv420p \
+    -movflags +faststart "$OUT/hero.mp4" 2>/dev/null || \
+  ff "${args[@]:0:6}" -an -vf "scale=1600:-2" -c:v libx264 -crf 28 -preset slow -movflags +faststart "$OUT/hero.mp4"
+  ff -i "$OUT/hero.mp4" -frames:v 1 -q:v 4 "$OUT/hero.jpg"
+fi
+
+# Share image: 1200x630 still with the logo.
+if [ -f "$OUT/vista.jpg" ] && [ -f "$OUT/shardfall-logo.png" ]; then
+  ff -i "$OUT/vista.jpg" -i "$OUT/shardfall-logo.png" -filter_complex \
+    "[0]scale=1200:-2,crop=1200:630,eq=brightness=-0.06[b];[1]scale=760:-2[l];[b][l]overlay=(W-w)/2:(H-h)/2-20" \
+    -frames:v 1 -q:v 3 "$OUT/og.jpg"
+fi
+
+# Screenshot zip for the press kit (the 1920 stills).
+(cd "$OUT" && rm -f shardfall-screenshots.zip && ls *.jpg | grep -vE -- '-960|^og|^hero|^trailer' | \
+  xargs zip -q -0 shardfall-screenshots.zip)
+
+# Trailer: the trailer cutter over the fresh shots (it reads <shot>.avi + <shot>.rec; ffmpeg reads
+# the mp4 inside whatever the name). Its poster is the storm still.
+if [ -z "${NO_TRAILER:-}" ]; then
+  T=$(mktemp -d)
+  for f in "$SHOTS"/*.mp4; do b=$(basename "$f" .mp4); ln -s "$f" "$T/$b.avi"; echo 0 > "$T/$b.rec"; done
+  python3 tools/trailer_cut.py "$T" "$OUT/trailer.mp4" && rm -rf "$T"
+  [ -f "$OUT/storm.jpg" ] && cp "$OUT/storm.jpg" "$OUT/trailer.jpg"
+fi
+du -sh "$OUT"; ls -la "$OUT"
