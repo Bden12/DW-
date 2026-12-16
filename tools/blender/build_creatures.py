@@ -515,6 +515,15 @@ def stormwing(c: Creature, crest=True, edge=True):
             e.add(limb((0.02 * s, 0.03, -0.15), (0.48 * s, 0.03, -0.12), 0.022, 0.012))
             c.sculpt(f"Wing{i}", "edge", e, 0.005, 200)
 
+    t = Sculpt("accent")   # tail streamers
+    t.add(blob((0.07, 0, 0.24), (0.035, 0.25, 0.013), (90, 10, 0)), sym=True)
+    t.add(limb((0, 0.0, -0.02), (0, 0.0, 0.08), 0.05), "main", k=0.03)
+    c.sculpt("Tail0", "tail", t, 0.004, 600, max_cell=0.007)
+    g = Sculpt("glow")
+    g.add(limb((0, 0.02, 0.0), (0, 0.02, 0.5), 0.015))
+    g.add(tip((0, 0.02, 0.48), (0, 0.02, 0.62), 0.045), k=0.02)
+    c.sculpt("Tail0", "streak", g, 0.005, 200)
+
 
 def sporewing(c: Creature):
     """Evolved Stormwing (step 125): the same body, beak, wings and tail, gone fungal. Puffball
@@ -546,15 +555,6 @@ def sporewing(c: Creature):
             x = (0.04 + 0.08 * k) * s
             f.add(blob((x, 0.02, -0.15 + 0.005 * k), (0.045, 0.012, 0.035 + 0.01 * (k % 2)), (0, 0, 15 * (1 if k % 2 else -1))), k=0.02)
         c.sculpt(f"Wing{i}", "frill", f, 0.004, 500, max_cell=0.007)
-
-    t = Sculpt("accent")   # tail streamers
-    t.add(blob((0.07, 0, 0.24), (0.035, 0.25, 0.013), (90, 10, 0)), sym=True)
-    t.add(limb((0, 0.0, -0.02), (0, 0.0, 0.08), 0.05), "main", k=0.03)
-    c.sculpt("Tail0", "tail", t, 0.004, 600, max_cell=0.007)
-    g = Sculpt("glow")
-    g.add(limb((0, 0.02, 0.0), (0, 0.02, 0.5), 0.015))
-    g.add(tip((0, 0.02, 0.48), (0, 0.02, 0.62), 0.045), k=0.02)
-    c.sculpt("Tail0", "streak", g, 0.005, 200)
 
 
 def hexlantern(c: Creature):

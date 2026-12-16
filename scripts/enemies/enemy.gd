@@ -2908,11 +2908,12 @@ func _jet(tell: float) -> void:
 		Sfx.play(_snd("water_jet"), start + Vector3(0, 1.0, 0))
 		_spray(start, dir, length, width)
 		for pc in _players_where(func(p): return AttackTelegraph.point_in_line(p.global_position, start, dir, length, width, p.telegraph_margin())):
-			var amount := stats.strength * dmg_mult * float(profile.jet_mult)
-			_deal(pc, DamageCalc.unblockable(amount, pc.stats.spirit,
+			var before: float = pc.hp
+			_deal(pc, DamageCalc.unblockable(stats.strength * dmg_mult * float(profile.jet_mult), pc.stats.spirit,
 				pc.stats.get_res(_special_elem(Enums.Element.WATER))), false)
-			if profile.has("jet_status"):
-				pc.apply_status(int(profile.jet_status), amount)
+			if profile.has("jet_status") and pc.hp < before:
+				# Sized from what landed (after Spirit and resistance), like an affinity's DoT.
+				pc.apply_status(int(profile.jet_status), before - pc.hp)
 			if pc.has_method("shove"):
 				pc.shove(dir * float(profile.jet_push))
 		_affinity_field(start + dir * length * 0.5))

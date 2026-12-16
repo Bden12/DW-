@@ -30,3 +30,4 @@ Part of the `creature-model` skill; `SKILL.md` says when to read this.
 - Every creature gets a mouth and readable eyes. Keep element colours and the red-danger / blue-safe language (art README §2).
 - Rebuilding changes the glb's bytes even when the shape is the same. Commit only the creatures you meant to change (`git checkout` the others).
 - `art/creatures/src/.gdignore` keeps Godot from importing the .blend files. `*.blend1` backups are off and gitignored.
+- **An evolved form that wraps its parent's builder** (step 125): give the parent switches (`stormwing(c, crest=False, edge=False)`) and insert the new `def` *after the parent's last line*. Inserting it after a loop inside the parent moved the Stormwing's tail into the Sporewing's builder; the evolved model looked right, but the parent would have lost its tail on its next rebuild. Afterwards rebuild the parent and check its triangle count matches the committed glb, then `git checkout` its files.

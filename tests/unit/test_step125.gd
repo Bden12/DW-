@@ -186,6 +186,9 @@ func test_the_spit_poisons() -> void:
 	t[0].landed.emit(t[0].global_position, 0.0)
 	check(pc.hp < hp, "the spit hits")
 	check(pc.statuses.has(Enums.Status.POISON), "and poisons")
+	var share: float = Tuning.STATUSES[Enums.Status.POISON].share
+	near(float(pc.statuses.active[Enums.Status.POISON].dps[0]), (hp - pc.hp) * share, 0.01,
+		"the poison follows the damage dealt, not raw strength")
 	_free([e, pc])
 
 
