@@ -93,10 +93,14 @@ func _show(job: Array) -> void:
 		_cur = wp
 		# Framed on the weapon itself, zoomed out for the long ones (spear, lance).
 		var box := AABB()
-		for i in wp.get_child_count():
-			var mi := wp.get_child(i) as MeshInstance3D
+		var first := true
+		for n in wp.get_children():
+			var mi := n as MeshInstance3D
+			if mi == null:
+				continue   # Omega's aura
 			var b: AABB = mi.transform * mi.mesh.get_aabb()
-			box = b if i == 0 else box.merge(b)
+			box = b if first else box.merge(b)
+			first = false
 		at = box.get_center()
 		size = maxf(size, box.size.z * 1.12)
 	var dir: Vector3 = (row[0] as Vector3).normalized()

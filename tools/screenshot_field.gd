@@ -170,6 +170,11 @@ func _process(_delta: float) -> bool:
 				arena.rig.pitch_degrees = 38.0
 				arena.rig.yaw = deg_to_rad(25.0)
 				arena.apply_look(1.0)
+
+			"armory":   # the held weapon close up at the game camera's angle (WEAPON=, GRADE=; step 138)
+				at = l.center(12, 5)   # the pass: quiet (the traveler wanders by camp's spot)
+				player.rotation.y = -PI / 2
+				arena.rig.distance = 4.2
 			"vista":
 				at = l.center(30, 21)
 				arena.rig.distance = 48.0
@@ -189,6 +194,11 @@ func _process(_delta: float) -> bool:
 				arena.hud.minimap.set_expanded(true)
 		player.global_position = at + Vector3(0, 0.1, 0)
 		arena.rig.global_position = player.global_position
+		if view == "armory" and OS.get_environment("WEAPON") != "":
+			for t in player.progress.tech.values:
+				player.progress.tech.values[t] = 99999.0
+			player.equip_weapon(GearItem.of_weapon(SliceContent.weapon(OS.get_environment("WEAPON"),
+				int(OS.get_environment("GRADE")) as Enums.Grade)))
 	if view == "pass" and frames == 20:
 		player.global_position = f.triggers[0].global_position + Vector3(0, 0.1, 0)
 	if view == "traveler" and frames == 30:
@@ -350,11 +360,14 @@ func _combat(player: PlayerController, f: SaltmereFlats) -> bool:
 	if frames == 40:
 		e.max_hp = 1e6   # keep it standing for the shot
 		# WEAPON=<family> fights with that family, FORM=<id> as that form (default: the kit's
-		# Longblade, Cindrel).
+		# Longblade, Cindrel). GRADE=<0-6> at that grade (6 = Omega; step 138).
 		if OS.get_environment("FORM") != "":
 			player.become(SliceContent.form(StringName(OS.get_environment("FORM"))))
 		if OS.get_environment("WEAPON") != "":
-			player.equip_weapon(GearItem.of_weapon(SliceContent.weapon(OS.get_environment("WEAPON"))))
+			for t in player.progress.tech.values:
+				player.progress.tech.values[t] = 99999.0   # any grade may be worn for the shot
+			player.equip_weapon(GearItem.of_weapon(SliceContent.weapon(OS.get_environment("WEAPON"),
+				int(OS.get_environment("GRADE")) as Enums.Grade)))
 			player.weapon_hit.connect(func(_t, _r, _g): if _shot_at < 0: _shot_at = frames + 2)
 	e.hp = e.max_hp
 	if frames == 40 and OS.get_environment("DEMO_FX") != "":
