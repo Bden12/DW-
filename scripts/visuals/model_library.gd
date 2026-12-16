@@ -1642,24 +1642,26 @@ static func omega_aura(box: AABB) -> Node3D:
 	aura.name = "OmegaAura"
 	var col: Color = GRADE_TRIM[Enums.Grade.OMEGA]
 	var ext := (box.size * 0.5).max(Vector3.ONE * 0.04)
-	var haze := GroundFx._particles(16, 1.4, 0.36, true)
-	haze.name = "Haze"
-	var hm: ParticleProcessMaterial = haze.process_material
-	hm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-	hm.emission_box_extents = ext * 0.8
-	hm.gravity = Vector3.ZERO
-	hm.scale_min = 0.7
-	hm.scale_max = 1.3
-	hm.color_ramp = GroundFx._ramp([Color(col, 0.0), Color(col, 0.42), Color(col, 0.0)])
-	haze.position = box.get_center()
-	haze.visibility_aabb = AABB(-ext * 2.0, ext * 4.0)
-	aura.add_child(haze)
+	# The glow falls off with distance: a bright core tight on the weapon, a faint haze around it.
+	for layer in [["Core", 18, 1.0, 0.2, 0.45, 0.62], ["Haze", 12, 1.6, 0.46, 0.95, 0.16]]:
+		var haze := GroundFx._particles(layer[1], layer[2], layer[3], true)
+		haze.name = layer[0]
+		var hm: ParticleProcessMaterial = haze.process_material
+		hm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+		hm.emission_box_extents = ext * float(layer[4])
+		hm.gravity = Vector3.ZERO
+		hm.scale_min = 0.7
+		hm.scale_max = 1.3
+		hm.color_ramp = GroundFx._ramp([Color(col, 0.0), Color(col, layer[5]), Color(col, 0.0)])
+		haze.position = box.get_center()
+		haze.visibility_aabb = AABB(-ext * 2.0, ext * 4.0)
+		aura.add_child(haze)
 	var motes := GroundFx._particles(48, 1.2, 0.05, true)
 	motes.name = "Motes"
 	motes.local_coords = false
 	var mm: ParticleProcessMaterial = motes.process_material
 	mm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-	mm.emission_box_extents = ext
+	mm.emission_box_extents = ext * 0.7   # born on the weapon
 	mm.direction = Vector3.UP
 	mm.spread = 35.0
 	mm.initial_velocity_min = 0.15
@@ -1667,7 +1669,8 @@ static func omega_aura(box: AABB) -> Node3D:
 	mm.gravity = Vector3(0, 0.5, 0)
 	mm.scale_min = 0.35   # specks to beads: motes of every size
 	mm.scale_max = 2.2
-	mm.color_ramp = GroundFx._ramp([Color(1, 1, 1, 0.0), Color(col.lightened(0.08), 1.0), Color(col, 0.0)])
+	mm.color_ramp = GroundFx._ramp([Color(col.lightened(0.08), 0.6), Color(col.lightened(0.08), 1.0),
+		Color(col, 0.45), Color(col, 0.15), Color(col, 0.0)])   # bright off the weapon, dimmer as they drift
 	motes.position = box.get_center()
 	motes.visibility_aabb = AABB(-ext * 3.0, ext * 6.0 + Vector3(0, 1.0, 0))
 	aura.add_child(motes)
@@ -1677,7 +1680,7 @@ static func omega_aura(box: AABB) -> Node3D:
 	orbs.local_coords = false
 	var om: ParticleProcessMaterial = orbs.process_material
 	om.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-	om.emission_box_extents = ext
+	om.emission_box_extents = ext * 0.7
 	om.direction = Vector3.UP
 	om.spread = 25.0
 	om.initial_velocity_min = 0.08
@@ -1685,7 +1688,8 @@ static func omega_aura(box: AABB) -> Node3D:
 	om.gravity = Vector3(0, 0.15, 0)
 	om.scale_min = 0.7
 	om.scale_max = 1.3
-	om.color_ramp = GroundFx._ramp([Color(col, 0.0), Color(col.lightened(0.2), 0.75), Color(col, 0.0)])
+	om.color_ramp = GroundFx._ramp([Color(col, 0.3), Color(col.lightened(0.2), 0.75), Color(col, 0.3),
+		Color(col, 0.08), Color(col, 0.0)])
 	orbs.position = box.get_center()
 	orbs.visibility_aabb = AABB(-ext * 3.0, ext * 6.0 + Vector3(0, 1.0, 0))
 	aura.add_child(orbs)
