@@ -65,6 +65,8 @@ Each rule below is one line; the how-to and the detail live in the skill or GDD 
 - **Check every branch before reviewing or planning**: work sits on other branches not yet in
   `main` (`tools/sh/branches.sh`, or `git fetch origin` then `git log HEAD..origin/<branch>`).
 - Hooks in `.claude/settings.json` keep the cheap defaults (see `.claude/hooks/`); don't work around them.
+- **Agents run by other people** follow `CONTRIBUTING-AGENTS.md`: same rules and the same permission to merge
+  verified steps to `main`; branch claims are how both sides see each other.
 
 ## Skills (`.claude/skills/`; helper scripts in `tools/sh/`)
 `setup`, `creature-model`, `creature-animation`, `enemy-kind`, `weapon-family`, `dungeon`,

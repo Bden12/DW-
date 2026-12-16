@@ -6,3 +6,6 @@ export_presets.cfg
 *.translation
 *.blend1
 __pycache__/
+
+# Claude Code worktrees and their scratch logs
+.claude/worktrees/

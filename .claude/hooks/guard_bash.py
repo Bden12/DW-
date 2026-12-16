@@ -80,7 +80,7 @@ def main():
         return ask("Nothing has changed since origin/main, and the last commit already passed its checks (skill "
                    "test-scope). Run a bot anyway?")
     infra = sorted(f for f in files if f.startswith(INFRA))
-    if all(f.startswith(CHEAP) for f in files):
+    if all(f.startswith(CHEAP) or f.endswith(".md") for f in files):
         if infra:
             return ask("Only docs, tools and tests changed, but this includes the check or bot scripts (%s): a bot "
                        "run could be needed to confirm they still work. Run it?" % ", ".join(infra[:4]))
