@@ -97,3 +97,11 @@ Part of the `enemy-kind` skill; `SKILL.md` says when to read this.
 
 ## Latch and egg clusters (step 127)
 A kind that clings (Leechling): `Latch` (`scripts/enemies/latch.gd`) holds seats, drain share and shake rules; the host needs `latch_drain`. Player attacks call `Latch.shake` (`swing`, `shoot`, charged). Hatching kinds come from `EggCluster` (`scripts/world/egg_cluster.gd`; GDD 08 New kinds 1).
+
+## A grappler that springs a hazard (step 128)
+The Rootstalker's grab reuses a hazard rather than a telegraph: `FloorHazard.root_snare` is the grasping roots,
+one-shot and sprung on creation, so its ring, sounds, Bind and refresh rule are the dungeon's. Gate any Bind source
+that can repeat (`Enemy.grab_free`: not while Bound, a grace after), or two of them chain it. A region's recipes
+(`fen_*`) name their commander with `commander_kind`; never write `"Warcaller"` in recipe or test code, use
+`EnemyProfiles.is_commander`. Unit tests move no bodies: check a travel's end (`_travel` dir × speed × left), not
+the position.

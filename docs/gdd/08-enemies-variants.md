@@ -183,3 +183,37 @@ at any point before smashes it and nothing hatches. API for later steps: `place`
 The Bogmarshal (step 126) is placed by region 2's siege and field steps (128-130), like the others.
 Its Burrow order is run by each member's own callbacks (`Enemy._burrow_go`, `_burrow_up`), so it
 finishes even if the commander falls, and a watchdog surfaces anyone a stun or leash cut short.
+
+## New kind 2 (step 128, [PLAN-region2](../PLAN-region2.md))
+Region 2's emerger and grappler. Own profile, moves (`rs_`), model and sounds. Not placed yet.
+
+**Rootstalker** (emerger, Ground; pattern `stalk`; `pack_roles` pinner; cost 1):
+- **Under the ground** it is a **root ridge** (three humps of arched roots, not a Siltmaw's earth mounds), out of
+  reach of every blow and shot, circling at 5 m until its grab is ready.
+- **Grab** (from 1.5-8 m): a **root snare** springs where you stand (`FloorHazard.root_snare`: the dungeon's
+  grasping roots, one-shot, no mound). Its red ring closes for 0.8 s, then it snaps and **Binds** whoever is still
+  in it for 1.5 s (a refresh, never a stack). Meanwhile the ridge runs in to 1.7 m beside the snare on its own side
+  (short of a wall), and it tears up out of the ground as the roots snap: **0.8 s open** (`grab_punish`).
+- **Then the pack piles in:** a Bound player is an opening (`GroupTactics.PINNING`), so the crowd gets one more
+  melee slot, and as a pinner it starts the pack's `pin_punish` play. Up top it rakes (a held ready, a rake, a
+  lower drag: blockable) and sinks again after its string or 3.2 s.
+- **No chained Bind:** no Rootstalker grabs a Bound player, nor for 1.5 s after any Rootstalker's snare let go
+  (`Enemy.grab_free`); two of them take turns, they never lock you down.
+- **Bind rule** (placement): on Normal no Rootstalker shares a room with grasping roots (`Encounter.roots_allowed`).
+
+**Region 2's recipe set** (`Encounter`, ids `fen_*`; `Encounter.SETS.gloamfen`, read by step 129's `RegionDef`):
+the same questions region 1's recipes ask, asked by region 2's cast only, and a rolled or standing commander is a
+**Bogmarshal** (`commander_kind`; `Encounter.pack` reports it and `FieldArea._pack` places it). Colours lean
+Venom (`Tuning.AFFINITY_WEIGHTS.swamp`).
+
+| Recipe | Line-up (Normal) | Where (plan) |
+|---|---|---|
+| `fen_skirmish` | 2 Gristlehops, 2 Leechlings, a Mirebulb | Stilthome |
+| `fen_kill_zone` | 3 Reedlashes and a Mirebulb, toxic pools round them | the Lilyreach |
+| `fen_crossfire` | a Gloomtoad, 2 Sporewings, a Mirebulb | the Sporefields |
+| `fen_guard` | a Brinecrab Sentinel, 2 Rootstalkers, a Sporewing | the Tanglewood |
+| `fen_burrow_ambush` | 3 Rootstalkers come up under you, then 2 Gristlehops | the Tanglewood; field event |
+| `fen_swarm` | 7 Leechlings hatch, a Hexlantern wards them | the nest on the loop |
+| `fen_warband` | Bogmarshal + underling, 2 Gristlehops, a Rootstalker, a Gloomtoad, a Sporewing (11) | the causeway |
+| `fen_elite`, `fen_rockslide`, `fen_colour_pack` | an Elite Gloomtoad pack; Gristlehops and a Sporewing, then Rootstalkers and Leechlings; three colour line-ups | field events |
+| `fen_treasure_trap`, `fen_rise`, `fen_pass`, `fen_cocoon` | a Hollowstump among stumps with 2 Siltmaws; Mirebulbs rise and Rootstalkers come up; Sporewings and Leechlings; a Rootstalker pack (the Cocooned delver) | the Hollow and its events |
