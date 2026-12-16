@@ -37,6 +37,10 @@ func begin_cast(s: SpellDef) -> bool:
 	return true
 
 
+## Step 129: MP regeneration multiplier (Still Water sets it each frame).
+var regen_mult := 1.0
+
+
 func on_damaged() -> void:
 	since_hit = 0.0
 
@@ -46,7 +50,7 @@ func tick(delta: float) -> void:
 	for k in _cooldowns:
 		_cooldowns[k] = maxf(_cooldowns[k] - delta, 0.0)
 	if since_hit >= Tuning.MP_REGEN_DELAY:
-		mp = minf(mp + max_mp * Tuning.MP_REGEN_PER_SEC * delta, max_mp)
+		mp = minf(mp + max_mp * Tuning.MP_REGEN_PER_SEC * regen_mult * delta, max_mp)
 
 
 ## Heal amount for HEAL spells: power + WIS × 1.2, scaled by cast tech.

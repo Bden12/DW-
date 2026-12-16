@@ -63,6 +63,12 @@ var guarding := false
 ## How long the shield has been up (anti-turtle: GroupTactics.wants_guard_break).
 var guard_held := 0.0
 var _parry_t := 0.0
+## Step 129: armor perk state (ArmorPerks): cooldowns left by perk id, Riptide's charged blow
+## window, the finisher being resolved (Kindle), and Arcane Echo's spell count.
+var _perk_cd := {}
+var _riptide_t := 0.0
+var _finishing := false
+var _spells_cast := 0
 var _slow_cur := 1.0
 var _coyote := 0.0
 var _walk_vel := Vector3.ZERO      # walking velocity (flat), eased by MoveFeel.step_velocity
@@ -212,6 +218,8 @@ func apply_terrain(mult: float) -> void:
 
 ## Thrown by something (a geyser): this velocity is added to your walking and fades out.
 func shove(v: Vector3) -> void:
+	if _perk(&"rooted"):
+		v *= ArmorPerks.value(&"rooted", "shove")
 	_shove = Vector3(v.x, 0, v.z)
 
 
@@ -350,8 +358,12 @@ func use_disk_id(id: StringName) -> bool:
 	match d.kind:
 		DiskDef.Kind.HP:
 			heal(d.amount)
+			if _perk(&"cleansing_flow"):
+				_cleanse_sound(statuses.cleanse_one())
 		DiskDef.Kind.MP:
 			caster.mp = minf(caster.mp + d.amount, caster.max_mp)
+			if _perk(&"cleansing_flow"):
+				_cleanse_sound(statuses.cleanse_one())
 			popup_text("+%d MP" % roundi(d.amount), Color(0.4, 0.7, 1.0))
 		DiskDef.Kind.CURE:
 			_cleanse_sound(statuses.entries().filter(func(e): return not StatusEffects.is_buff(e.kind)).size())
@@ -407,7 +419,9 @@ func _relic_is(effect: RelicDef.Effect) -> bool:
 func _physics_process(delta: float) -> void:
 	if is_dead():
 		return
+	caster.regen_mult = ArmorPerks.value(&"still_water") if _perk(&"still_water") else 1.0
 	caster.tick(delta)
+	_tick_perks(delta)
 	_cast_lock = maxf(_cast_lock - delta, 0.0)
 	_disk_cd = maxf(_disk_cd - delta, 0.0)
 	_read_menu_input()
@@ -824,7 +838,9 @@ func swing() -> void:
 	_show_arc(weapon.reach, weapon.color, 0.55 if finisher else 0.35)
 	Latch.shake(self, 2 if finisher else 1)   # leeches on you lose their grip (step 127)
 	_hit_pitch = pitch
+	_finishing = finisher
 	var any_hit := _melee_hits(mult, weapon.reach, weapon.arc_degrees)
+	_finishing = false
 	_hit_pitch = 1.0
 	_prime_melee(mult)
 	if finisher:
@@ -1074,6 +1090,14 @@ func weapon_strike(enemy: Combatant, mult: float, can_block: bool = true) -> Dic
 		mult *= 1.0 + relic.power   # Reaper's Fang / Brand / Lens: the wounded fall harder
 		FinisherFx.ricochet_spark(get_parent(), enemy.global_position + Vector3(0, 1.0, 0), forward())
 		Sfx.play("finish_ricochet", enemy.global_position + Vector3(0, 1, 0), -10.0, 0.7, true)
+	var riptide := _riptide_t > 0.0
+	if riptide:
+		_riptide_t = 0.0
+		can_block = false
+		mult *= 1.0 + ArmorPerks.value(&"riptide")
+		Sfx.play("finish_ricochet", enemy.global_position + Vector3(0, 1, 0), -8.0, 0.8, true)
+		popup_text("Riptide", Color(0.6, 0.85, 1.0))
+	mult *= _perk_damage_mult(enemy, mult)
 	var expected := DamageCalc.physical(weapon_item.shown_atk(), stats.strength,
 		progress.tech.get_tech(weapon.type), mult * weapon.damage_scale * (1.0 + elem[1]), enemy.stats.defense,
 		enemy.stats.get_res(elem[0]))
@@ -1091,7 +1115,10 @@ func weapon_strike(enemy: Combatant, mult: float, can_block: bool = true) -> Dic
 	result["sfx"] = hit_sound(weapon)
 	result["heavy"] = mult >= 1.5   # a charged blow or a finisher: a sub-thump under it
 	result["sfx_pitch"] = _hit_pitch
+	if _finishing and _perk(&"kindle") and not result.blocked and rng.randf() < ArmorPerks.value(&"kindle"):
+		enemy.apply_status(Enums.Status.BURN, result.damage)
 	enemy.receive(result, self)
+	_perk_after_hit(enemy, result)
 	if not result.blocked and enemy is Enemy and rng.randf() < stun_chance_on(enemy as Enemy, mult):
 		(enemy as Enemy).stun(weapon.stun_time)
 	if not weapon.ranged:
@@ -1527,6 +1554,13 @@ func cast(s: SpellDef) -> bool:
 			notify.emit("Not enough MP for %s" % s.display_name)
 		return false
 	_cast_lock = s.cast_time
+	_spells_cast += 1
+	if _perk(&"arcane_echo") and _spells_cast % int(ArmorPerks.value(&"arcane_echo")) == 0:
+		caster.mp = minf(caster.mp + s.mp_cost, caster.max_mp)   # Arcane Echo: this one was free
+		popup_text("Echo", Color(0.6, 0.75, 1.0))
+	var boost := 1.0
+	if _perk(&"leyline") and caster.mp + s.mp_cost >= caster.max_mp * ArmorPerks.value(&"leyline", "above"):
+		boost += ArmorPerks.value(&"leyline")
 	if _mouse_aim:
 		var m := _mouse_direction()
 		if m != Vector3.ZERO:
@@ -1535,12 +1569,12 @@ func cast(s: SpellDef) -> bool:
 	var wait := SpellCaster.release_delay(s)
 	if s.shape == SpellDef.Shape.HEAL:
 		SpellFx.mend(self, wait)   # the buildup runs to the contact frame; its release flash lands with the heal
-	get_tree().create_timer(wait, false).timeout.connect(_release_spell.bind(s))   # the effect lands on the pose's contact frame
+	get_tree().create_timer(wait, false).timeout.connect(_release_spell.bind(s, boost))   # the effect lands on the pose's contact frame
 	return true
 
 
 ## The spell's effect (and its sound), fired on the cast pose's contact frame.
-func _release_spell(s: SpellDef) -> void:
+func _release_spell(s: SpellDef, boost: float = 1.0) -> void:
 	if not is_inside_tree() or is_dead():
 		return
 	var cast_tech := progress.tech.get_tech(Enums.WeaponType.CAST)
@@ -1554,7 +1588,7 @@ func _release_spell(s: SpellDef) -> void:
 		SpellDef.Shape.PROJECTILE:
 			var dir := _aim_direction()
 			var shot := Projectile.fire(get_parent(), global_position + Vector3(0, 1.0, 0) + dir * 0.6, dir,
-				s.projectile_speed, s.range, func(t: Combatant): spell_strike(t, s), s.color, false, 0.25)
+				s.projectile_speed, s.range, func(t: Combatant): spell_strike(t, s, boost), s.color, false, 0.25)
 			SpellFx.cast_flash(get_parent(), shot.global_position, s.element, SpellFx.weight(s))
 			if s.element == Enums.Element.FIRE:
 				SpellFx.fire_bolt(shot, dir)
@@ -1569,12 +1603,12 @@ func _release_spell(s: SpellDef) -> void:
 				var to := enemy.global_position - center
 				to.y = 0.0
 				if enemy and not enemy.is_dead() and to.length() <= s.radius + enemy.hit_radius() - 0.5:
-					spell_strike(enemy, s)
+					spell_strike(enemy, s, boost)
 
 
-func spell_strike(enemy: Combatant, s: SpellDef) -> void:
+func spell_strike(enemy: Combatant, s: SpellDef, boost: float = 1.0) -> void:
 	var expected := DamageCalc.spell(s.power, stats.wisdom,
-		progress.tech.get_tech(Enums.WeaponType.CAST), enemy.stats.spirit, enemy.stats.get_res(s.element))
+		progress.tech.get_tech(Enums.WeaponType.CAST), enemy.stats.spirit, enemy.stats.get_res(s.element)) * boost
 	var result := DamageCalc.roll(rng, expected, false)
 	if s.shape == SpellDef.Shape.PROJECTILE:   # a burst already drew its own impact at the centre
 		SpellFx.impact(get_parent(), enemy.global_position + Vector3(0, 0.9, 0), s.element, SpellFx.weight(s))
@@ -1583,6 +1617,7 @@ func spell_strike(enemy: Combatant, s: SpellDef) -> void:
 	if s.status != Enums.Status.NONE and rng.randf() < s.status_chance:
 		enemy.statuses.apply_from_hit(s.status, result.damage)
 	enemy.receive(result, self)
+	_perk_after_hit(enemy, result)
 	weapon_hit.emit(enemy, result, gained)
 
 
@@ -1788,6 +1823,8 @@ func guard_up() -> void:
 
 ## A jolt (Shock at 3 stacks): a short stagger that cuts your swing short; you can still block.
 func _on_jolt(seconds: float) -> void:
+	if _perk(&"rooted"):
+		seconds *= ArmorPerks.value(&"rooted", "jolt")
 	_jolt_t = seconds
 	_swing_serial += 1
 	_holding = false
@@ -1824,12 +1861,19 @@ func receive(result: Dictionary, from: Node = null) -> void:
 		return
 	if guarding and result.get("guardable", false):
 		result = result.duplicate()
+		var raw: int = result.damage
+		var through := ArmorPerks.value(&"rooted") if _perk(&"rooted") else Tuning.GUARD_DAMAGE_MULT
 		if not result.get("blocked", false):
-			result.damage = maxi(1, roundi(result.damage * Tuning.GUARD_DAMAGE_MULT))
+			result.damage = maxi(1, roundi(result.damage * through))
 		result.blocked = true
 		result["guarded"] = true
 		_pulse_shield(0.0)
+		if _perk(&"thornbark"):
+			_thornbark(from as Enemy, raw)
+	var telegraphed: bool = result.get("telegraphed", false)
 	super.receive(result, from)
+	if not is_dead():
+		_perk_after_taken(telegraphed)
 
 
 func _dodged() -> void:
@@ -1841,6 +1885,10 @@ func _dodged() -> void:
 ## small counter).
 func _parry(e: Enemy) -> void:
 	parries += 1
+	if _perk(&"ebb"):
+		heal(max_hp * ArmorPerks.value(&"ebb"))
+	if _perk(&"riptide"):
+		_riptide_t = ArmorPerks.value(&"riptide", "secs")
 	if progress:
 		progress.add_kill(&"parry")
 	var me := global_position if is_inside_tree() else position
@@ -1919,6 +1967,99 @@ func _pulse_shield(flash: float) -> void:
 	tw.set_parallel(true)
 	tw.tween_property(_shield, "scale", Vector3.ONE, 0.15)
 	tw.tween_method(func(v): mat.set_shader_parameter("flash", v), maxf(flash, 0.35), 0.0, 0.25)
+
+
+# --- Armor perks (step 129, ArmorPerks) -----------------------------------------------
+
+func _perk(id: StringName) -> bool:
+	return progress != null and progress.equipment != null and progress.equipment.has_perk(id)
+
+
+func _perk_ready(id: StringName) -> bool:
+	return _perk(id) and float(_perk_cd.get(id, 0.0)) <= 0.0
+
+
+func _perk_used(id: StringName) -> void:
+	_perk_cd[id] = ArmorPerks.value(id, "cd")
+
+
+func _tick_perks(delta: float) -> void:
+	for k in _perk_cd:
+		_perk_cd[k] = maxf(_perk_cd[k] - delta, 0.0)
+	_riptide_t = maxf(_riptide_t - delta, 0.0)
+
+
+## Damage multiplier the perks add to a weapon blow on `enemy` (its own multiplier `mult` says
+## whether it's a heavy blow: a finisher or a charged blow).
+func _perk_damage_mult(enemy: Combatant, mult: float) -> float:
+	var m := 1.0
+	if _perk(&"overheat") and enemy is Enemy and (enemy as Enemy).boss_rank != "":
+		m += ArmorPerks.value(&"overheat")
+	if _perk(&"flashpoint") and (mult >= 1.5 or _finishing) and enemy.statuses.has(Enums.Status.BURN):
+		m += ArmorPerks.value(&"flashpoint")
+	return m
+
+
+## After one of your hits lands: Firebrand on a crit, Slipstream on a kill.
+func _perk_after_hit(enemy: Combatant, result: Dictionary) -> void:
+	if result.get("crit", false) and _perk(&"firebrand") and not enemy.is_dead() and rng.randf() < ArmorPerks.value(&"firebrand"):
+		enemy.apply_status(Enums.Status.WEAKEN)
+	if enemy.is_dead() and _perk(&"slipstream"):
+		apply_status(Enums.Status.HASTENED, 0.0, false, ArmorPerks.value(&"slipstream"))
+
+
+## After a hit on you that you lived through: Last Stand under a third of your HP, Tidewall after
+## a telegraphed special.
+func _perk_after_taken(telegraphed: bool) -> void:
+	if hp < max_hp * ArmorPerks.value(&"last_stand") and _perk_ready(&"last_stand"):
+		_perk_used(&"last_stand")
+		apply_status(Enums.Status.FORTIFIED, 0.0, false, ArmorPerks.value(&"last_stand", "secs"))
+	if telegraphed and _perk_ready(&"tidewall"):
+		_perk_used(&"tidewall")
+		barrier = maxf(barrier, max_hp * ArmorPerks.value(&"tidewall"))
+		popup_text("Tidewall", Color(0.6, 0.85, 1.0))
+		_pulse_shield(1.0)
+
+
+## Thornbark: a guarded blow from close by hurts the attacker back (unblockable, by its Spirit).
+func _thornbark(e: Enemy, raw: int) -> void:
+	if e == null or e.is_dead():
+		return
+	var me := global_position if is_inside_tree() else position
+	var at := e.global_position if e.is_inside_tree() else e.position
+	if me.distance_to(at) > ArmorPerks.value(&"thornbark", "range") + e.hit_radius():
+		return
+	var r := DamageCalc.roll(rng, DamageCalc.unblockable(raw * ArmorPerks.value(&"thornbark"), e.stats.spirit, 0.0), false)
+	r["sfx"] = "hit_blunt"
+	e.receive(r, self)
+
+
+## Second Wind: a hit that would knock you out leaves 1 HP (then a long cooldown).
+func modify_incoming(damage: float, result: Dictionary) -> float:
+	damage = super.modify_incoming(damage, result)
+	if damage * statuses.taken_mult() >= hp + barrier and hp > 1.0 and not result.get("heal", false) \
+			and not result.get("dot", false) and _perk_ready(&"second_wind"):
+		_perk_used(&"second_wind")
+		popup_text("Second Wind", Color(0.55, 0.75, 1.0))
+		Sfx.play("parry", global_position + Vector3(0, 1, 0), -6.0, 0.7, true)
+		return (hp - 1.0) / maxf(statuses.taken_mult(), 0.01)
+	return damage
+
+
+## Bloodwell: disks and spells heal more.
+func heal(amount: float) -> void:
+	if _perk(&"bloodwell"):
+		amount *= 1.0 + ArmorPerks.value(&"bloodwell")
+	super.heal(amount)
+
+
+## Cleansing Flow: debuffs on you last half as long.
+func apply_status(kind: Enums.Status, hit_damage: float = 0.0, add_stack: bool = true, seconds: float = -1.0) -> String:
+	if _perk(&"cleansing_flow") and not StatusEffects.is_buff(kind):
+		var base: float = seconds if seconds > 0.0 else float(StatusEffects.cfg(kind).get("duration", 0.0))
+		if base > 0.0:
+			seconds = base * ArmorPerks.value(&"cleansing_flow")
+	return super.apply_status(kind, hit_damage, add_stack, seconds)
 
 
 ## Back on your feet after a knock-out: full HP and MP, no statuses.

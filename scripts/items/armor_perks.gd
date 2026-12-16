@@ -1,0 +1,67 @@
+class_name ArmorPerks
+## Rolled armor perks (step 129, GDD 06 Armor perks): every dropped armor piece rolls one perk from
+## its family's pool. The perk is saved on the item by its string id (GearItem.perk); the numbers
+## live in Tuning.PERK; the effects fire in PlayerController where the moment happens.
+## Shop armor has no perk, so drops are worth chasing.
+
+## id -> [display name, what it does (for the item page and the Compendium)]
+const INFO := {
+	# Bark Plate: the wall
+	&"rooted": ["Rooted", "Your guard blocks more of a hit; shoves and the Shock jolt are halved."],
+	&"thornbark": ["Thornbark", "A blow you guard hurts the attacker back (if it's close)."],
+	&"last_stand": ["Last Stand", "Falling under a third of your HP makes you Fortified (takes less damage)."],
+	# Tide Mail: the ward
+	&"ebb": ["Ebb", "A parry heals you."],
+	&"tidewall": ["Tidewall", "Living through a telegraphed special puts up a short ward."],
+	&"still_water": ["Still Water", "MP comes back twice as fast once you've gone unhit a moment."],
+	&"riptide": ["Riptide", "After a parry, your next blow can't be blocked and hits harder."],
+	&"cleansing_flow": ["Cleansing Flow", "Debuffs on you last half as long; a disk also cures one."],
+	# Cinder Coat: the striker
+	&"kindle": ["Kindle", "Your combo finisher sets what it hits burning."],
+	&"flashpoint": ["Flashpoint", "Finishers and charged blows hit burning enemies harder."],
+	&"overheat": ["Overheat", "You hit bosses and mini-bosses harder (their break gauges fill faster)."],
+	&"firebrand": ["Firebrand", "A critical hit Weakens the enemy (it hits softer)."],
+	# Boards
+	&"slipstream": ["Slipstream", "A kill makes you Hastened for a moment (faster on your feet)."],
+	&"arcane_echo": ["Arcane Echo", "Every third spell costs no MP."],
+	&"leyline": ["Leyline", "Spells cast with your MP over 80% hit harder."],
+	&"second_wind": ["Second Wind", "A hit that would knock you out leaves you on 1 HP instead (then a long wait)."],
+	&"bloodwell": ["Bloodwell", "Healing from disks and spells is stronger."],
+}
+
+## What each family can roll (only perks whose effect is built).
+const POOLS := {
+	"Bark Plate": [&"rooted", &"thornbark", &"last_stand"],
+	"Tide Mail": [&"ebb", &"tidewall", &"still_water", &"riptide", &"cleansing_flow"],
+	"Cinder Coat": [&"kindle", &"flashpoint", &"overheat", &"firebrand"],
+	"Scout Board": [&"slipstream"],
+	"Sage Board": [&"arcane_echo", &"leyline"],
+	"Bulwark Board": [&"second_wind", &"bloodwell"],
+}
+
+
+static func pool(family: String) -> Array:
+	return POOLS.get(family, [])
+
+
+static func roll(rng: RandomNumberGenerator, family: String) -> StringName:
+	var p := pool(family)
+	return &"" if p.is_empty() else p[rng.randi() % p.size()]
+
+
+## A saved id that this family can roll (an unknown or removed one loads as no perk).
+static func valid(family: String, id: StringName) -> bool:
+	return id != &"" and pool(family).has(id)
+
+
+static func display_name(id: StringName) -> String:
+	return INFO[id][0] if INFO.has(id) else ""
+
+
+static func describe(id: StringName) -> String:
+	return INFO[id][1] if INFO.has(id) else ""
+
+
+## A perk's number (Tuning.PERK).
+static func value(id: StringName, key: String = "v") -> float:
+	return float(Tuning.PERK.get(id, {}).get(key, 0.0))

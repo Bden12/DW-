@@ -263,6 +263,15 @@ static func gear_entries(c: Dictionary) -> Array:
 		"%s" % (("It works with %s weapons; your %s is %s, so it is %s." % [Enums.WEAPON_TYPE_NAMES[cr.weapon_type], (c.w as WeaponDef).family, Enums.WEAPON_TYPE_NAMES[(c.w as WeaponDef).type],
 			"active" if cr.active_for(c.w) else "idle"]) if cr else RelicDef.none_text((c.w as WeaponDef).type))])
 	out.append(_e("Relics", "relic", rb, "WEAPON EFFECTS"))
+	# Armor perks (step 129).
+	var pb := B.p("Every armor piece that drops rolls one perk from its family's list. A perk changes how the piece plays, not just its numbers; the item's name and page say which it has. Shop armor has none. Perks on your core and your board both work.")
+	var prows := []
+	for fam in SliceContent.ARMOR_FAMILIES:
+		for id in ArmorPerks.pool(fam):
+			var on: bool = p.equipment.has_perk(id)
+			prows.append([ArmorPerks.display_name(id) + (" ◄ worn" if on else ""), fam, ArmorPerks.describe(id)])
+	pb += B.table(["Perk", "Rolls on", "Effect"], prows)
+	out.append(_e("Armor perks", "core", pb, "ARMOR EFFECTS"))
 	# Tech.
 	var tb := B.p("Tech is your skill with each weapon type, from 0 to %d. Every hit you land adds some to the type you swung. It raises your hits and opens better weapons." % int(Tuning.TECH_CAP))
 	tb += B.formula("gain per hit = %s × curve × specialty × level band × enemy level" % B.num(Tuning.TECH_PER_HIT))

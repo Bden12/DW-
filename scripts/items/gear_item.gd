@@ -27,6 +27,8 @@ var bought: bool = false
 var locked: bool = false
 ## Bonus affixes: {"kind": "stat"|"res"|"crit", "key": int, "value": float}
 var affixes: Array = []
+## Step 129: a rolled armor perk (ArmorPerks id; "" = none). Drops roll one; shop armor has none.
+var perk: StringName = &""
 
 
 func _init() -> void:
@@ -195,6 +197,8 @@ func display_name() -> String:
 	var n := base_name()
 	if prime:
 		n = "Prime " + n + ("" if prime_level == 0 else " +%d" % prime_level)
+	if perk != &"":
+		n += " · " + ArmorPerks.display_name(perk)
 	return n
 
 
@@ -218,6 +222,8 @@ func describe() -> String:
 		lines.append("%s · needs Lv %d" % [armor.slot_name(), armor.level_required()])
 		if armor.haste:
 			lines.append("Haste +%d%% swing and run speed" % roundi(armor.haste_bonus() * 100))
+		if perk != &"":
+			lines.append("Perk: %s - %s" % [ArmorPerks.display_name(perk), ArmorPerks.describe(perk)])
 	var s := stat_bonus()
 	var parts: Array[String] = []
 	for st in Enums.Stat.values():

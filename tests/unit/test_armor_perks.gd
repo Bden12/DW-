@@ -1,0 +1,200 @@
+extends TestCase
+## Step 129: rolled armor perks (ArmorPerks, GDD 06 Armor perks).
+
+const FAR := Vector3(900, 0, 900)
+
+
+func _root() -> Node:
+	return (Engine.get_main_loop() as SceneTree).root
+
+
+func _drop() -> Dictionary:
+	return {"rarity": Enums.Rarity.COMMON, "stat_roll": 1.0, "prime": false, "chip_slots": 0, "affixes": 0}
+
+
+func _armor(family: String, perk: StringName) -> GearItem:
+	var g := GearItem.of_armor(SliceContent.armor(family))
+	g.perk = perk
+	return g
+
+
+## A Cindrel wearing `perk` on the right slot.
+func _player(family: String, perk: StringName) -> PlayerController:
+	var pc := PlayerController.new()
+	pc.setup(PlayerProgress.new(), SliceContent.form(&"cindrel"))
+	var g := _armor(family, perk)
+	pc.progress.inventory.add_gear(g)
+	pc.progress.equipment.equip(g, pc.progress)
+	_root().add_child(pc)
+	pc.global_position = FAR
+	return pc
+
+
+func _enemy(at: Vector3) -> Enemy:
+	var e := Enemy.new()
+	e.setup("Gristlehop", 5, Enums.Variant.NORMAL, 11)
+	_root().add_child(e)
+	e.global_position = at
+	return e
+
+
+func _hit(dmg: int, guardable: bool = true, telegraphed: bool = false) -> Dictionary:
+	return {"damage": dmg, "crit": false, "blocked": false, "guardable": guardable, "telegraphed": telegraphed}
+
+
+# --- Data, rolls, saves -------------------------------------------------------------
+
+func test_every_pool_perk_has_text_and_numbers() -> void:
+	for fam in SliceContent.ARMOR_FAMILIES:
+		check(not ArmorPerks.pool(fam).is_empty(), fam + " has a pool")
+		for id in ArmorPerks.pool(fam):
+			check(ArmorPerks.INFO.has(id), "%s has text" % id)
+			check(Tuning.PERK.has(id), "%s has numbers" % id)
+
+
+func test_drops_roll_a_perk_from_their_family() -> void:
+	var r := rng(129)
+	for fam in SliceContent.ARMOR_FAMILIES:
+		for i in 20:
+			var d: Dictionary = LootFactory._gear(r, GearItem.of_armor(SliceContent.armor(fam)), _drop())
+			check(ArmorPerks.pool(fam).has((d.item as GearItem).perk), fam + " rolls from its pool")
+	var w: Dictionary = LootFactory._gear(r, GearItem.of_weapon(SliceContent.weapon("Longblade")), _drop())
+	eq((w.item as GearItem).perk, &"", "weapons have no perk")
+
+
+func test_shop_armor_has_no_perk() -> void:
+	eq(GearItem.of_armor(SliceContent.armor("Bark Plate")).perk, &"")
+
+
+func test_perk_saves_and_old_saves_load() -> void:
+	var g := _armor("Tide Mail", &"ebb")
+	var d := SaveService._gear_to(g)
+	eq(SaveService._gear_from(d).perk, &"ebb", "round trip")
+	d["perk"] = "no_such_perk"
+	eq(SaveService._gear_from(d).perk, &"", "an unknown id loads as none")
+	d["perk"] = "kindle"
+	eq(SaveService._gear_from(d).perk, &"", "a perk from another family loads as none")
+	d.erase("perk")
+	check(ArmorPerks.pool("Tide Mail").has(SaveService._gear_from(d).perk), "an old dropped piece rolls one")
+	d["bought"] = true
+	eq(SaveService._gear_from(d).perk, &"", "an old bought piece stays plain")
+
+
+func test_name_and_page_show_the_perk() -> void:
+	var g := _armor("Bark Plate", &"thornbark")
+	check(g.display_name().contains("Thornbark"), "name")
+	check(g.describe().contains("Perk: Thornbark"), "page")
+
+
+# --- Effects ------------------------------------------------------------------------
+
+func test_rooted_guards_more_and_halves_jolts() -> void:
+	var pc := _player("Bark Plate", &"rooted")
+	var e := _enemy(FAR + Vector3(1, 0, 0))
+	pc.guarding = true
+	var before := pc.hp
+	pc.receive(_hit(100), e)
+	near(before - pc.hp, 20.0, 0.6, "80% blocked")
+	pc._on_jolt(1.0)
+	near(pc._jolt_t, 0.5)
+	pc.free()
+	e.free()
+
+
+func test_thornbark_hurts_a_close_attacker() -> void:
+	var pc := _player("Bark Plate", &"thornbark")
+	var e := _enemy(FAR + Vector3(1, 0, 0))
+	pc.guarding = true
+	var hp := e.hp
+	pc.receive(_hit(100), e)
+	check(e.hp < hp, "the attacker took damage back")
+	pc.free()
+	e.free()
+
+
+func test_last_stand_fortifies_low() -> void:
+	var pc := _player("Bark Plate", &"last_stand")
+	var e := _enemy(FAR + Vector3(1, 0, 0))
+	pc.receive(_hit(roundi(pc.max_hp * 0.8), false), e)
+	check(pc.statuses.has(Enums.Status.FORTIFIED), "Fortified under a third")
+	pc.free()
+	e.free()
+
+
+func test_ebb_and_riptide_on_parry() -> void:
+	var pc := _player("Tide Mail", &"ebb")
+	var e := _enemy(FAR + Vector3(30, 0, 0))
+	pc.hp = 10.0
+	pc._parry(e)
+	check(pc.hp > 10.0, "a parry heals")
+	pc.free()
+	var pr := _player("Tide Mail", &"riptide")
+	pr._parry(e)
+	check(pr._riptide_t > 0.0, "the next blow is primed")
+	pr.weapon_strike(e, 1.0)
+	near(pr._riptide_t, 0.0, 0.0001, "spent on the blow")
+	pr.free()
+	e.free()
+
+
+func test_tidewall_wards_after_a_special() -> void:
+	var pc := _player("Tide Mail", &"tidewall")
+	var e := _enemy(FAR + Vector3(1, 0, 0))
+	pc.receive(_hit(5, false, true), e)
+	check(pc.barrier > 0.0, "a ward goes up")
+	pc.free()
+	e.free()
+
+
+func test_still_water_and_cleansing_flow() -> void:
+	var pc := _player("Tide Mail", &"still_water")
+	pc._physics_process(0.01)
+	near(pc.caster.regen_mult, 2.0)
+	pc.free()
+	var pf := _player("Tide Mail", &"cleansing_flow")
+	pf.apply_status(Enums.Status.WEAKEN)
+	near(pf.statuses.time_left(Enums.Status.WEAKEN), 3.0, 0.05, "half of 6 s")
+	pf.free()
+
+
+func test_cinder_perks_on_blows() -> void:
+	var pk := _player("Cinder Coat", &"kindle")
+	var e := _enemy(FAR + Vector3(1, 0, 0))
+	pk._finishing = true
+	pk.weapon_strike(e, 1.0, false)
+	check(e.statuses.has(Enums.Status.BURN), "a finisher burns")
+	pk.free()
+	var pf := _player("Cinder Coat", &"flashpoint")
+	near(pf._perk_damage_mult(e, 2.0), 1.3, 0.0001, "heavy blow vs burning")
+	near(pf._perk_damage_mult(e, 1.0), 1.0, 0.0001, "a light blow gets nothing")
+	pf.free()
+	var po := _player("Cinder Coat", &"overheat")
+	near(po._perk_damage_mult(e, 1.0), 1.0, 0.0001, "not a boss")
+	e.boss_rank = "boss"
+	near(po._perk_damage_mult(e, 1.0), 1.15, 0.0001, "a boss")
+	po.free()
+	var pb := _player("Cinder Coat", &"firebrand")
+	pb._perk_after_hit(e, {"crit": true})
+	check(e.statuses.has(Enums.Status.WEAKEN), "a crit Weakens")
+	pb.free()
+	e.free()
+
+
+func test_board_perks() -> void:
+	var ps := _player("Scout Board", &"slipstream")
+	var e := _enemy(FAR + Vector3(1, 0, 0))
+	e.hp = 0.0
+	ps._perk_after_hit(e, {})
+	check(ps.statuses.has(Enums.Status.HASTENED), "a kill hastens")
+	ps.free()
+	var pw := _player("Bulwark Board", &"second_wind")
+	var hp := pw.hp
+	near(pw.modify_incoming(hp * 5.0, {}), hp - 1.0, 0.01, "lethal leaves 1 HP")
+	check(pw.modify_incoming(hp * 5.0, {}) >= hp * 5.0, "then waits out its cooldown")
+	pw.free()
+	var pb := _player("Bulwark Board", &"bloodwell")
+	pb.hp = 1.0
+	pb.heal(10.0)
+	near(pb.hp, 14.0, 0.01, "+30% healing")
+	pb.free()
+	e.free()

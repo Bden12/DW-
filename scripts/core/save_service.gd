@@ -213,7 +213,21 @@ static func _gear_to(g: GearItem) -> Dictionary:
 		"affixes": g.affixes,
 		"bought": g.bought,
 		"locked": g.locked,
+		"perk": String(g.perk),
 	}
+
+
+## Step 129: an armor piece's perk. An unknown id loads as none; a dropped piece from a save made
+## before perks (no "perk" key) rolls one once, and the next save keeps it.
+static func _perk_from(d: Dictionary, g: GearItem) -> StringName:
+	if d.has("perk"):
+		var id := StringName(str(d.perk))
+		return id if ArmorPerks.valid(g.armor.family, id) else &""
+	if g.bought:
+		return &""
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	return ArmorPerks.roll(rng, g.armor.family)
 
 
 static func _gear_from(d: Dictionary) -> GearItem:
@@ -235,6 +249,8 @@ static func _gear_from(d: Dictionary) -> GearItem:
 	g.prime_points = float(d.get("prime_points", 0.0))
 	g.bought = bool(d.get("bought", false))
 	g.locked = bool(d.get("locked", false))
+	if not g.is_weapon():
+		g.perk = _perk_from(d, g)
 	var chips: Array = d.get("chips", [])
 	for i in mini(chips.size(), g.chip_slots):
 		var c: Dictionary = chips[i]

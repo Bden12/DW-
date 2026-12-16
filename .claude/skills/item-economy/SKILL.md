@@ -12,6 +12,7 @@ Rules: GDD 06 (equipment and items), GDD 07 (loot), GDD 11 (endgame); numbers in
 |---|---|
 | Item data: weapons, armor, chips, disks, relics, families' components | `scripts/content/slice_content.gd` (`relics()`, `FAMILY_COMPONENT`), `scripts/resources/*_def.gd` |
 | A gear instance (grade, rarity, chips, lock, bought flag, shown ATK) | `scripts/items/gear_item.gd` |
+| Armor archetypes and rolled perks (pools, text; numbers in `Tuning.PERK`; effects in `PlayerController` "Armor perks") | `scripts/items/armor_perks.gd`, `SliceContent.ARMOR_LEAN` |
 | The bag (gear capped, chips and disks stacked, materials, quick slots) | `scripts/items/inventory.gd` (`DISK_MAX`, `capacity`) |
 | Bag size per unlocked mode | `PlayerProgress.bag_size()`, `Tuning.BAG_SIZE`, `BAG_PER_MODE` |
 | Sell, buy, stack caps, chips returned | `scripts/economy/shop.gd` |

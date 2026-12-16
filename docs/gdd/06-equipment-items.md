@@ -105,6 +105,18 @@ The full game has 3–4 relics per weapon type and relic rarity tiers that scale
 | Bulwark Board | Board | +40 HP, +5 DEF | Health |
 
 - **Armor archetypes (step 128).** Picking a core is a trade, not a straight upgrade: at the same grade Bark takes about 15-25% less from blows than Tide, and Tide about as much less from specials than Bark (measured against a form's own DEF/SPI at the level that grade is worn). A family's bonus affixes lean to it: a stat affix rolls one of its lean stats half the time (`SliceContent.ARMOR_LEAN`: Bark HP/DEF, Tide MP/SPI, Cinder STR, Scout SPD, Sage MP/WIS, Bulwark HP/DEF) and a resistance affix its own element half the time (`Tuning.AFFIX_FAMILY_LEAN`), so rare pieces sharpen the archetype instead of blurring it.
+- **Armor perks (step 129).** Every armor piece that **drops** rolls one perk from its family's list (`ArmorPerks.POOLS`, numbers in `Tuning.PERK`); shop armor has none, so drops are worth chasing. Core and board perks both work. The perk shows after the item's name ("Bark Plate Beta · Thornbark"), on its page and in the Compendium (Armor perks). Saved by id on the item (`perk`); an unknown id loads as none, and a dropped piece from a save made before perks rolls one once on load (bought pieces stay plain).
+
+| Family | Perks it can roll |
+|---|---|
+| Bark Plate | **Rooted** (guard lets 20% through, not 30%; shoves and the Shock jolt halved) · **Thornbark** (a guarded blow from within 3.5 m hurts the attacker back for 35% of it, unblockable) · **Last Stand** (under a third of your HP: Fortified 6 s; 20 s cooldown) |
+| Tide Mail | **Ebb** (a parry heals 6% of max HP) · **Tidewall** (living through a telegraphed special puts up a ward of 12% of max HP; 8 s cooldown) · **Still Water** (MP regen ×2) · **Riptide** (after a parry, the next blow within 4 s is unblockable and +30%) · **Cleansing Flow** (debuffs on you last half as long; an HP or MP disk also takes off one stack) |
+| Cinder Coat | **Kindle** (combo finisher hits burn) · **Flashpoint** (finishers and charged blows +30% on burning enemies) · **Overheat** (+15% to bosses and mini-bosses, so break gauges fill faster) · **Firebrand** (a crit Weakens) |
+| Scout Board | **Slipstream** (a kill: Hastened 3 s). Haste stays built in on every Scout Board |
+| Sage Board | **Arcane Echo** (every third spell costs no MP) · **Leyline** (spells cast with MP over 80% hit +25%) |
+| Bulwark Board | **Second Wind** (a hit that would knock you out leaves 1 HP; 120 s cooldown) · **Bloodwell** (healing from disks and spells +30%) |
+
+  Still to build (step 130), then added to the pools: Bark **Bulwark Stance** and **Deep Roots**, **Groundbreaker**; Tide **Undertow**; Cinder **Stoke** and **Ember Trail** (Stoke and Deep Roots need a stack cue on the body, not only an icon). Steadfast was dropped: there is no player knockdown to resist (Rooted covers shoves and jolts).
 - **Armor level gates:** Beta needs Lv 8, Gamma Lv 18 (then 30, 45, 60, 75).
 - **Disks:** one shared cooldown after any disk, on every way of using one (quick slot, bag, menu key): 60 s after a Gate Disk, 8 s after the others. The HUD slots show a sweep and the seconds left; pressing early plays a soft "not yet". A saved Gate return point keeps the spot and run clock, keys and checkpoint, but the region's rooms are rebuilt fresh after a quit. Keys 1-4 use quick slots directly; on a pad, D-pad down picks a slot and B uses it. The Gate Disk doesn't work while an ambush room is sealed.
 - **Pickups:** shards and gold fly to you within 3.5 m. Items stay under a light beam in their rarity color until you walk over them. If your bag is full they stay on the floor.

@@ -454,6 +454,27 @@ const ARMOR_HASTE := [0.05, 0.06, 0.07, 0.08, 0.09, 0.10, 0.12]
 ## Step 128: chance that an armor piece's bonus affix leans to its family (a stat affix rolls one of
 ## the family's lean stats, a resistance affix its own element), so rolls sharpen the archetype.
 const AFFIX_FAMILY_LEAN := 0.5
+## Step 129: rolled armor perks (ArmorPerks, GDD 06 Armor perks). "v" is the main number; "cd" an
+## internal cooldown in seconds.
+const PERK := {
+	&"rooted": {"v": 0.2, "shove": 0.5, "jolt": 0.5},       # guard lets 20% through (not 30%)
+	&"thornbark": {"v": 0.35, "range": 3.5},                 # share of the blow's raw damage, back
+	&"last_stand": {"v": 0.33, "secs": 6.0, "cd": 20.0},     # under 33% HP: Fortified for 6 s
+	&"ebb": {"v": 0.06},                                     # a parry heals 6% of max HP
+	&"tidewall": {"v": 0.12, "cd": 8.0},                     # ward of 12% of max HP
+	&"still_water": {"v": 2.0},                              # MP regen multiplier
+	&"riptide": {"v": 0.3, "secs": 4.0},                     # next blow +30%, unblockable, within 4 s
+	&"cleansing_flow": {"v": 0.5},                           # debuff duration multiplier
+	&"kindle": {"v": 1.0},                                   # chance a finisher hit burns
+	&"flashpoint": {"v": 0.3},                               # +30% on heavy blows vs burning enemies
+	&"overheat": {"v": 0.15},                                # +15% to bosses and mini-bosses
+	&"firebrand": {"v": 1.0},                                # chance a crit Weakens
+	&"slipstream": {"v": 3.0},                               # seconds of Hastened after a kill
+	&"arcane_echo": {"v": 3.0},                              # every Nth spell is free
+	&"leyline": {"v": 0.25, "above": 0.8},                   # +25% spell damage cast above 80% MP
+	&"second_wind": {"v": 1.0, "cd": 120.0},                 # once every 120 s
+	&"bloodwell": {"v": 0.3},                                # +30% healing from disks and spells
+}
 ## Level needed to wear armor of each grade.
 const ARMOR_LEVEL_REQ := [1, 8, 18, 30, 45, 60, 75]
 ## Chip values by grade (Alpha, Beta, Gamma).
