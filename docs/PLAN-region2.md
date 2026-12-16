@@ -229,6 +229,139 @@ in three stages opens the way down; the boss lies at the bottom.
 - **Brood:** while the sac is whole, a Leechling clutch drops every 20% of HP lost (a reason to break it, as the Spout Pups give a reason to act).
 - All three dungeon hazards and the valve puzzle are combined in the arena.
 
+## Draft layouts (sketch, 16 Dec 2026)
+First sketches of both maps, drawn so the shapes can be checked before steps 129 and 134. They are **not final**:
+those steps redraw them to `FieldArea`/`TileLayout` rules (rooms, markers, bot route) and may change sizes. One
+cell is 5 m; north is up.
+Pictures with a key: [Gloamfen](region2/gloamfen_draft.png), [Blightroot Hollow](region2/blightroot_draft.png). Grids and pictures come from
+`tools/region2_draft_maps.py` (edit the map there, run it, paste the printed grids here).
+
+### Gloamfen (47×46)
+```
+##################..I...####...################
+##############~~~~......====.$.~~~...GG..######
+##############~~~~~~~1~~~~~~...~~~......Q######
+##############~~~~~~~11~~~~~~~~~~~.e.....######
+##############~~~~~~~~1~~~~~~~~~~~.......######
+##############~~~~~~~~~1~~~~~~~~~~~~~%~~~######
+##############~~~~~~~~~1~~~~~~~~~~~~~%~~~######
+##############~~~~~~.......~~~~~~~~~~%~~~######
+##############~~~~~~.P.....~~~~~~~~~~%~~~######
+##############~~~~~~.....e.~~~~~~~~~~%~~~######
+##############~~~~~~~~~,~~~~~~~~~~~~~%~~~.....#
+##############~~~~~~~~~,~~~~~~~~~~~~~%~~~...I.#
+#####.....#,,,,,,,,,,,,,,,,,,,,,,,,,,P###.....#
+#####..I..#,.xx........e.......xx..,##vvvv3v3v#
+#####.....#,x.~~~~~~~~~~~~~~~~~~~.x,##vv33vv3v#
+#vvvvvv22v#,.~~~~~~~~~~~~~~~~~~~~~.,##v3vvvv3v#
+#v222222vv#,.~~~~~~~~~~~~~~~~~~~~~.,##........#
+#v2vvvvvvv#,.~~~~~~~~~~~~~~~~~~~~~.,##........#
+#v2vvvvvvv#,.~~~~~~~~~~~~~~~~~~~~~.,##..s.....#
+#.......###,.~~~~~~~~~~~~~~~~~~~~~.,##......e.#
+#..#..e.###,.~~~~~~~~~~~~~~~~~~~~~.,##.....s..#
+#..#....,,,,x~~~~~~~~~~~~~~~~~~~~~x,,,........#
+#..#..#.###,x~~~~~~~~~~~~~~~~~~~~~.,##.s......#
+#.r.....###,.~~~~~~~~~~~~~~~~~~~~~.,##...P....#
+#....#..###,.~~~~~~~~~~~~~~~~~~~~~.,##....s...#
+#...r#..###e.~~~~~~~~~~~~~~~~~~~~~.,##........#
+#.#..#..###,.~~~~~~~~~~~~~~~~~~~~~.,##..s.....#
+#.#.P...###,.~~~~~~~~~~~~~~~~~~~~~.,##$.....s.#
+#.....r.###,..~~~~~~~~~~~~~~~~~~~..,##........#
+#$......###,........xxx..........xx,###########
+##########,,,,,,,,,,,,,,,,,,,,,,,,,,###########
+###vvvvvvv4,#####......,......#......##########
+###vvvvvv4v######......,......#.....e##########
+###vvvvv4vv######..W...,...S..#...n..##########
+###vvvv4vvv######......P......#......##########
+###vvv4vvvv######...e..,......#################
+###...vvvvv######......,......#################
+###.$.vvvvv############,#######################
+#######################,....###################
+#######################,..$.###################
+#######################,....###################
+#######################,#######################
+######################N,#######################
+#######################,#######################
+#######################,#######################
+#######################C#######################
+```
+`C` portal home · `,` boardwalk · `.` ground · `~` the toxic mere (no crossing) · `x` toxic pool at the mere's edge ·
+`N` Scout · `W` Stilthome waystone · `S` cleansing shrine · `P` pack · `n` Leechling nest · `e` event spot (8) ·
+`$` chest · `I` Bloom Idol · `v` sinkhole/pit (fall pool) · `1` Lily Steps pads · `=` rope bridge ·
+`2` Root Bridges (root arches, then the moving log) · `3` Cap Run caps and the spore-vent lift · `4` the optional course
+to the dead-tree chest · `s` spore trap · `r` roots · `%` the causeway that rises once all three idols are lit ·
+`G` the Hollow's gate (the dead giant tree) · `Q` gate waystone; the ground round it is the Blight Siege's arena.
+- **Route:** portal → Stilthome (skirmish) → the loop → the three spokes in any order → back to the loop's north-east
+  corner (warband at the causeway's foot) → the causeway → the siege at the gate.
+- **Spokes:** north, the Lilyreach (kill zone on the first island, then the Lily Steps to the idol; a rope bridge to a
+  chest isle); west, the Tanglewood (root-wall maze with the guard pack, the Root Bridges over the sinkhole);
+  east, the Sporefields (crossfire among spore traps, the Cap Run up to the idol ledge). The Leechling nest
+  (swarm) sits off the loop's south-east corner; the optional course leaves the loop's south-west corner.
+
+### Blightroot Hollow (39×47)
+```
+#######################################
+###############################.......#
+###############################.MMMMM.#
+###############################.MMMMM.#
+##############NNNNNNNNNNN######.MMMMM.#
+##############NNNNNNNNNNN######.MMMMM.#
+##############NNNNNNNNNNN######.MMMMM.#
+##############NNNNNNNNNNN######.......#
+##############NNNNNNNNNNN#########.####
+###################.##############.zzz#
+###################e######ttttt###<zzz#
+###################......Yttttt########
+######lll##########x######ttttt########
+######lll##########x###################
+######lll##########.###################
+#######Y###########.###################
+#######.########.......################
+#######.######e..........##############
+######ow######.111111111.##############
+#WWWWW#P######.122222221.####BBBBBBB###
+#WWWWW#.######r123333321.####BBBBBBB###
+#WWWWW#.##o###r123333321.##b#BBBBBBB###
+#WWWWW....w....1233>3321..b.gBBBBBBB###
+#WWWWW###.####.123333321.##b#BBBBBBB###
+#WWWWW###.####.123333321..###BBBBBBB###
+#WWWWW###.####.122222221..###BBBBBBB###
+#########.####.111111111..#############
+########uuu###..........e.K.###########
+########uuu#####.......####jfffffffff##
+########uuu########.#######jjjfffffff##
+###################.#######ffjfffffff##
+###################e#######ffjjj..fff##
+###################.#######ffffjfffffhh
+###################P#######ffffjjjjjYhh
+###################.#qqq###ffffjjffffhh
+###################..qqq###fffffjffff##
+###################.#qqq###fffffjjfff##
+###################.#######ffffffHHHH##
+###################.#######ffffffHHHH##
+###############AAAAAAAAA###ffffffHHHH##
+###############AAAAAAAAA#nn############
+###############AAAAAAAAAYnn############
+###############AAAAAAAAA#nn############
+###############AAAAAAAAA###############
+###################.###################
+###################.###################
+###################E###################
+```
+`E` entrance · `A` entrance hall (spore traps alone, patrols) · `q` `u` `z` the three shrines · the Ring (the `.` loop
+round the vat) · `1` `2` `3` the vat's three drain stages (rot until its valve turns; drained floor is the shortcut
+across the ring) · `>` the stair down, bared by stage 3 · `<` where it lands, by shrine 3 · `M` the Gloam
+Matriarch's arena · `W` valve chamber 1 · `N` valve chamber 2, the combination room · `B` the Thornwarden (Rot Key) ·
+`K` the key door · `j` the Rot Shaft's shelves, pads and lifts · `f` the vat's edge pool (falls land here) ·
+`H` valve chamber 3 · `x` the toxic pool valve 1 drains · `o` rot bulb · `w` vine wall · `b` bloom plate ·
+`g` the gate the plates open · `r` roots · `P` patrol · `e` event spot (6) · `Y` secret wall (4), hiding `n` (treasure nook),
+`l` (a nook), `t` (a trial room) and `h` (the hard course's chest ledge).
+- **Order:** hall → ring → west (rot bulb opens the vine wall) → valve 1 drains stage 1 and the north gallery's pool
+  (backtrack 1) → north, the combination room, valve 2 → east, the bloom plates, the Thornwarden's Rot Key → back
+  to the key door at the ring's south-east (backtrack 2) → down the Rot Shaft (valve ledge halfway) → valve 3 →
+  across the drained vat to the stair → shrine 3 → the Matriarch.
+- **Size:** about 445 walkable cells, not counting the vat (81) or the edge pool, close to the plan's 440.
+
 ## Status board
 | # | Step | Skill(s) | Depends on | Check | Model | Status |
 |---|---|---|---|---|---|---|
