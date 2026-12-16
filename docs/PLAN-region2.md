@@ -218,6 +218,19 @@ against `docs/perf/README.md` (dressing adds instances; use MultiMesh like the t
 **Order inside the step:** look hook + fog + water + THEME first (one render), then dressing and glowcaps, then
 the pad and hut models, then the label. Try the fog on one render before touching props.
 
+**Built (step 142, 16 Dec 2026):** `RegionDef.look` + `WorldLook.apply(env, sun, t, look)` (fog colour
+0.42/0.5/0.46, density 0.006, sun scatter 0.08, height fog at 0.2 m density 0.3; background greyer); Saltmere and
+the camp pass `{}` (vista pixel-diff: only animated grass, water and creatures differ). `GloamfenField.THEME` olive/peat,
+purple-black water with olive shallows, no white or red flowers, `trees` = `FieldKit.SWAMP_TREES`. Blender: `swamp_tree_a/b`
+(moss strands, shelf fungus), `glowcap` (emission 0.55, under the glow threshold), `lily_pad`, `cattail`
+(`build_vegetation.py`); `stilt_hut`, `stilt_hut_lamp` (aether lantern), `sunk_log`, `stump` (`build_field_props.py`).
+`GloamfenField._build_dressing` (FieldArea hook): shores, rock-edge trees, stumps, glowcaps on track edges, course ramps
+and idol approaches, 9 m clear of pack/event/nest cells and 4.5 m of hazards and pools. `JumpPlatform.skin = "fen"`
+(`JumpCourse.set_skin`): superellipse lily pads, wilted torn sinking pads, log ramps; collision unchanged. HUD label via
+`TestArena.dungeon_title()` / `dungeon_records_id()`. Bench `gloamfen`: 1,489 draw calls, 1.22M triangles (Saltmere
+vista 1,771 / 1.24M on the same run). **Not done:** mist cards, mangrove root shapes on the Tanglewood root walls, rope
+walkway/nets at Stilthome, a moss-by-normal pass on rocks, the Hollowstump sharing the stump model.
+
 **Sources:**
 [80.lv Elden Ring-style swamp](https://80.lv/articles/creating-an-elden-ring-inspired-swamp-in-maya-unreal-engine-5) ✓,
 [80.lv swampy shack](https://80.lv/articles/making-a-swampy-shack-environment-in-blender-substance-3d/) ✓,
@@ -474,7 +487,7 @@ Matriarch's arena · `W` valve chamber 1 · `N` valve chamber 2, the combination
 | 127 | **New kinds 1:** Gloomtoad + Leechling (egg clusters, latch) | same | 122, 123 | same | big | ✅ done (GDD 08 New kinds 1; `Latch` + `EggCluster` APIs for the nest, Hatching clutch, Brood and siege columns; unplaced) |
 | 128 | **New kind 2:** Rootstalker; **region 2 recipe set** in `Encounter` | same | 123, 127 | same | big | ✅ done (GDD 08 New kind 2; Rootstalker: a root ridge under the ground, its grab springs a one-shot `FloorHazard.root_snare` (0.8 s ring, Bind 1.5 s) and it climbs out beside it 0.8 s open; the pack piles in through the Bind opening; no chained Bind (`Enemy.grab_free`); `fen_*` recipes + `Encounter.SETS.gloamfen`, Bogmarshal as `commander_kind`, `Encounter.roots_allowed` for the Bind rule; unplaced) |
 | 129 | **Gloamfen field:** map, Stilthome, spokes, the three jump courses, Bloom Idols, causeway, packs, events, hunt kinds, gate, waystone | `field-area` | 122-128 | `--smoke` + `--region gloamfen` | big | ☑ Step 136: see GDD 09 "Gloamfen field"; pools/dead-tree pool rows 32-36; Cap Run has no fork |
-| 141 | **Gloamfen look:** region fog + height mist, murky water, fen ground/foliage tints, swamp dressing, sub-bloom glowcaps, lily-pad and stilt-hut models, region-aware dungeon label (see "Gloamfen look") | `field-area`, `creature-model` (props via `build_field_props.py`), `ui-feature` (label) | 129 | unit + `--smoke` + `--region gloamfen`; Vulkan renders `screenshot_field gloamfen` (+ `vista`, to check Saltmere is unchanged) via `peek.py`; `bench.sh` field counts | medium | ☐ (before or alongside 130) |
+| 141 | **Gloamfen look:** region fog + height mist, murky water, fen ground/foliage tints, swamp dressing, sub-bloom glowcaps, lily-pad and stilt-hut models, region-aware dungeon label (see "Gloamfen look") | `field-area`, `creature-model` (props via `build_field_props.py`), `ui-feature` (label) | 129 | unit + `--smoke` + `--region gloamfen`; Vulkan renders `screenshot_field gloamfen` (+ `vista`, to check Saltmere is unchanged) via `peek.py`; `bench.sh` field counts | medium | ✅ step 142 (see "Gloamfen look", Built) |
 | 130 | **Blight Siege:** `GateSiege` reads region 2's waves, 4 lanes, flooding lane, Sporewing/Bogmarshal/Leechling walkers, the Blightheart's Leech Tether; replays, caches | `region`, GDD 19 | 122, 125-129 | `--region gloamfen` (siege phase) + `--full` | big | ☐ |
 | 131 | **Portal entry:** `REGIONS` entry, unlocked after the Leviathan; camp board lines; saves with defaults | `region` (portal-entry.md) | 130 | `--smoke` + save test | light | ☐ |
 | 132 | **Puzzle kit:** Valve, BloomPlates, RotBulb + VineWall, with unit tests | `dungeon` | 123 | unit | medium | ✅ done (Step 132: `scripts/world/puzzles/`, GDD 14 Puzzle kit; no gallery scene yet, rows 134-135 place the pieces) |

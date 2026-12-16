@@ -59,6 +59,12 @@ Model to copy: `scripts/world/saltmere_flats.gd` (a subclass of `scripts/world/f
 - Trees, tufts, the gate and the Waystone are field-kit pieces too (`tree_a/b/c`, `tuft_a/b/c`, `spire_gate`, `waystone` in `art/field`; caps in `build_field_props.py` BUDGET and `test_field_kit.gd`); rebuild with `$BPY` as below.
 - Rocks and the gate come from the field kit (`FieldKit`, `tools/blender/build_field_props.py`, `$BPY ... [id]` then `tools/sh/import.sh`): `_boulder(at, size, rock)`, `_build_cliff_faces` (override `face_keep_out()` for a landmark), the gate as one `FieldKit.mesh` placed in `_gate()`. A face piece must stay buried: its height follows the lowest terrain along its back plane. View with `screenshot_field approach` (pick an open cell: an open-cell check saves a blank-sky render).
 - Implement `_populate()` (what stands on the markers) and `_gate()`, plus the theme colours.
+- A region's own look (step 142, Gloamfen the model): `RegionDef.look` (fog and background only, read by
+  `WorldLook.apply`; never the sun, ambient, contrast or glow), the theme's colours and `trees` (kit ids),
+  and `_build_dressing()` (FieldArea hook, after the grass: `GloamfenField` dresses shores, rock edges and
+  path edges, keeping clear of pack/event cells, hazards and pools). Jump courses take a region skin with
+  `JumpCourse.set_skin` (`"fen"`: lily pads, log ramps). Views `gf_*` in `tools/screenshot_field.gd`, bench
+  scenario `gloamfen`.
 - Tints on instanced foliage go through `srgb_to_linear`; small foliage casts no shadow.
 - Use `OUTDOOR_LOOK` (approved lighting: low warm sun, sky ambient, light haze).
 - Ground surfaces must return the right `surface_at` for footstep sounds.

@@ -241,3 +241,15 @@ Same machine and command as step 115 (RTX 3080, 1600x900, 600 frames, two runs, 
   decision and Blender (not installed on this machine). Remaining per-enemy cost: about 25 surfaces times
   about 4 passes.
 - Tests: `tests/unit/test_model_lod.gd`. Hitbox audit 0 flagged (no model changed).
+
+## Step 142: Gloamfen look (2026-12-16)
+New `gloamfen` scenario (Gloamfen's widest view, camera 48 m back over the mere and Stilthome). llvmpipe,
+1600x900, 120 frames. The swamp dressing adds about 30k triangles (213 cattails, 57 glowcaps, 33 lily pads,
+21 stumps, 7 sunk logs; MultiMesh like the tufts); most of the count is the shared tufts and cliffs.
+
+| Scenario | Draw calls avg | Objects | Triangles avg |
+|---|---|---|---|
+| vista (Saltmere) | 1,771 | 1,991 | 1,237k |
+| gloamfen | 1,489 | 1,715 | 1,221k |
+
+Both sit at the field budget's triangle line (1.2M, already reached by Saltmere's vista before this step).

@@ -69,3 +69,33 @@ func test_dungeon_label_follows_the_region() -> void:
 	eq(arena.dungeon_title(), "Blightroot Hollow", "Gloamfen: the Hollow, never the Spire")
 	eq(arena.dungeon_records_id(), &"blightroot_hollow", "Gloamfen: the Hollow's records")
 	arena.free()
+
+
+func test_swamp_kit_exists_within_budget() -> void:
+	var budget := {&"swamp_tree_a": 700, &"swamp_tree_b": 700, &"glowcap": 160, &"lily_pad": 90, &"cattail": 90,
+		&"stilt_hut": 900, &"stilt_hut_lamp": 1000, &"sunk_log": 160, &"stump": 140}
+	for id in budget:
+		check(FieldKit.has(id), "%s is built" % id)
+		var n := FieldKit.triangles(id)
+		check(n > 0 and n <= budget[id], "%s: %d triangles (budget %d)" % [id, n, budget[id]])
+
+
+func test_glowcaps_stay_under_the_glow_threshold() -> void:
+	# Emission plus the albedo lit by the full outdoor sun must stay under the glow threshold (1.4).
+	var albedo := FieldKit.GLOWCAP.darkened(0.55)
+	var lit := FieldKit.GLOWCAP.v * FieldKit.GLOWCAP_ENERGY + albedo.v * float(WorldLook.OUTDOOR_LOOK[6])
+	check(lit < 1.4, "glowcap peak %.2f < 1.4: bright but no bloom" % lit)
+
+
+func test_fen_pads_keep_the_collision_box() -> void:
+	for kind in [JumpPlatform.Kind.STATIC, JumpPlatform.Kind.SINKING]:
+		var a := JumpPlatform.make(kind, Vector3.ZERO, Vector2(2.4, 3.0), 1.0)
+		var b := JumpPlatform.make(kind, Vector3.ZERO, Vector2(2.4, 3.0), 1.0)
+		b.skin = "fen"
+		a._build()
+		b._build()
+		eq((b._shape.shape as BoxShape3D).size, (a._shape.shape as BoxShape3D).size, "same collider, kind %d" % kind)
+		eq(b._shape.position, a._shape.position, "same collider position")
+		check(b._mesh_root.get_child_count() >= 2, "a pad and its stalk")
+		a.free()
+		b.free()
