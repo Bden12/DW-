@@ -1642,7 +1642,7 @@ static func omega_aura(box: AABB) -> Node3D:
 	aura.name = "OmegaAura"
 	var col: Color = GRADE_TRIM[Enums.Grade.OMEGA]
 	var ext := (box.size * 0.5).max(Vector3.ONE * 0.04)
-	var haze := GroundFx._particles(10, 1.4, 0.3, true)
+	var haze := GroundFx._particles(16, 1.4, 0.36, true)
 	haze.name = "Haze"
 	var hm: ParticleProcessMaterial = haze.process_material
 	hm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
@@ -1650,11 +1650,11 @@ static func omega_aura(box: AABB) -> Node3D:
 	hm.gravity = Vector3.ZERO
 	hm.scale_min = 0.7
 	hm.scale_max = 1.3
-	hm.color_ramp = GroundFx._ramp([Color(col, 0.0), Color(col, 0.22), Color(col, 0.0)])
+	hm.color_ramp = GroundFx._ramp([Color(col, 0.0), Color(col, 0.42), Color(col, 0.0)])
 	haze.position = box.get_center()
 	haze.visibility_aabb = AABB(-ext * 2.0, ext * 4.0)
 	aura.add_child(haze)
-	var motes := GroundFx._particles(22, 1.1, 0.055, true)
+	var motes := GroundFx._particles(48, 1.2, 0.05, true)
 	motes.name = "Motes"
 	motes.local_coords = false
 	var mm: ParticleProcessMaterial = motes.process_material
@@ -1665,12 +1665,30 @@ static func omega_aura(box: AABB) -> Node3D:
 	mm.initial_velocity_min = 0.15
 	mm.initial_velocity_max = 0.45
 	mm.gravity = Vector3(0, 0.5, 0)
-	mm.scale_min = 0.6
-	mm.scale_max = 1.4
-	mm.color_ramp = GroundFx._ramp([Color(1, 1, 1, 0.0), Color(col.lightened(0.3), 0.95), Color(col, 0.0)])
+	mm.scale_min = 0.35   # specks to beads: motes of every size
+	mm.scale_max = 2.2
+	mm.color_ramp = GroundFx._ramp([Color(1, 1, 1, 0.0), Color(col.lightened(0.08), 1.0), Color(col, 0.0)])
 	motes.position = box.get_center()
-	motes.visibility_aabb = AABB(-ext * 3.0 - Vector3(0, 0, 0), ext * 6.0 + Vector3(0, 1.0, 0))
+	motes.visibility_aabb = AABB(-ext * 3.0, ext * 6.0 + Vector3(0, 1.0, 0))
 	aura.add_child(motes)
+	# A few big, slow glowing motes drifting up among the small ones.
+	var orbs := GroundFx._particles(7, 2.0, 0.13, true)
+	orbs.name = "Orbs"
+	orbs.local_coords = false
+	var om: ParticleProcessMaterial = orbs.process_material
+	om.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	om.emission_box_extents = ext
+	om.direction = Vector3.UP
+	om.spread = 25.0
+	om.initial_velocity_min = 0.08
+	om.initial_velocity_max = 0.22
+	om.gravity = Vector3(0, 0.15, 0)
+	om.scale_min = 0.7
+	om.scale_max = 1.3
+	om.color_ramp = GroundFx._ramp([Color(col, 0.0), Color(col.lightened(0.2), 0.75), Color(col, 0.0)])
+	orbs.position = box.get_center()
+	orbs.visibility_aabb = AABB(-ext * 3.0, ext * 6.0 + Vector3(0, 1.0, 0))
+	aura.add_child(orbs)
 	return aura
 
 
