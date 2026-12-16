@@ -332,13 +332,39 @@ gallery and is exempt. Gallery: `tools/sh/render.sh jump_gallery out.png shaped`
 Region 2's field (`scripts/world/gloamfen_field.gd`, map from `tools/gloamfen_map.py`, 47x47). Stilthome hub (Scout Wren,
 cleansing shrine, a stone that only travels home), a loop with spokes to three Bloom Idols, each behind a jump course
 (`GloamfenCourses`: lily, roots, caps; the dead-tree hops are optional). Lighting all three idols reveals the causeway
-planks to the Hollow gate (locked until row 130's siege). The Leechling nest holds three egg clusters that arm within 9 m.
+planks to the Hollow gate (locked until the Blight Siege is won, step 130, below). The Leechling nest holds three egg clusters that arm within 9 m.
 Packs sit by cell (`PACK_AT`), idol guards by `GUARD_AT`; toxic pools, spore traps and bind roots are the hazards; 8 events,
-5 blooms, 5 chests, hunt kinds from `hunt_kinds()`. Deviations from the sketch: Cap Run has no fork (straight caps, then a
+5 blooms, 5 chests, hunt kinds from `hunt_kinds()` (7 event spots since step 130: the eighth became a ward plinth). Deviations from the sketch: Cap Run has no fork (straight caps, then a
 vent); Stilthome's stone only travels home; the idol return is a root wall that withers, so a spoke cannot be skipped.
 ![Stilthome and the south fen](../screenshots/s136-gloamfen.png)
 
 Check: `tools/sh/check.sh --region gloamfen`; look: `render.sh screenshot_field gloamfen out.png`. The fen still uses Saltmere's ground palette; a boggier tint is a later art pass.
+
+### The Blight Siege (step 130)
+Region 2's Gate Siege (GDD 19's loop; `GateSiege` configured from `RegionDef.gloamfen().siege`, region 1's numbers
+untouched). The arena is the field's north-east corner, rows 1-5, cols 28-45 of the map (`tools/gloamfen_map.py`
+`_arena()`): the mere's corner and the rock east of the gate were opened up. Maws `M`, lanes `1`-`4`, plinths `P`,
+sap pods `S`; the gate waystone `w` is the Wardheart.
+- **Lanes:** 4 (lanes 1 and 2 long, from the west maws; lane 3 round the east wall; lane 4 the short rush lane, about 20 m).
+- **Waves:** 6 (Hard 7) in `GloamfenField.SIEGE_WAVES`, 43 walkers against Saltmere's 36; wave 1 is one lane; +10% start sap (44).
+- **The flooding lane:** from wave 3 each breather marks one lane (purple discs, "LANE n FLOODS" in the HUD, never the
+  same lane twice running); when the wave comes a toxic pool runs along the middle of it (25-85% of its length) and
+  sinks when the wave ends. The player takes the pool's Poison; a walker that wades it turns Venom (leaks 1.5x).
+- **Sporewings** fly their lane: Thorn Snares and Sentinel posts ignore them (`Enemy.flies()`), the other wards still hit.
+- **The Bogmarshal column** (`"burrow": true` on a wave entry): it sinks at its maw, runs under the mud at 4.5 m/s and
+  comes up halfway down its lane; mud-coloured ripples show 1.5 s before (`GateSiege._sink_column`, `_tick_burrows`).
+- **Leechling columns:** a Leechling within 10 m of a ward leaves its lane and latches onto it (`Enemy.latch_onto`; `Ward`
+  is a `Latch` host): while a leech clings the ward is choked. Hit the leech to knock it off.
+- **The Blightheart** (`RotHeart.blight`; 1.5x the Rotbloom heart's HP, venom sacs): the same GDD 19 loop, its sac bursts
+  and seed pods leave Poison, and from phase 2 the **Leech Tether**: a red line to the nearest ward chokes it at once;
+  its knot (a one-hit sac on the line) cuts it, which frees the ward and stuns the heart 3 s; left alone the ward
+  stays choked 8 s after 4 s. With no ward to drain the move is a Taproot. Phase elites: Gloomtoad (2), Brinecrab Sentinel (3).
+- **Rewards and replays** are GDD 19's: four rot caches (loot at the field's level), sapstones, the attuned waystone, replays
+  (wins counted under `kills.siege_wins_gloamfen`, flag `siege_gloamfen`). The gate door opens; the dungeon behind it
+  comes with rows 134-138, until then the door says the way down is not dug yet.
+- Rough: the Blightheart dies in 20-25 s to the bot (numbers are the balance pass, row 139); no new model or sounds (the flood and
+  the ripples are primitives); the HUD still says "Wardheart", "sap" as in region 1.
+Check: `tools/sh/check.sh --region gloamfen --at siege` (3 min), the whole route is `--region gloamfen` (8 min).
 
 ### Dungeon events (step 134)
 The dungeon twin of the field events: `e` event spots in a `TileLayout` map (a room of at least 3x3 cells, so a

@@ -1,5 +1,9 @@
 # 19 · Gate Siege: winning the dungeon's door (steps 8-10 built; polish, models, sounds and balance still to do)
 
+**Step 130: region 2's Blight Siege** reuses all of this through the `RegionDef` siege slot (waves, lanes, phase elites, heart,
+start sap, flood) and adds the flooding lane, burrowing columns, Leechlings that latch onto wards, flyers that Thorn Snares and
+Sentinels ignore and the Blightheart's Leech Tether; see [09](09-world-dungeons.md) "The Blight Siege".
+
 **Step 75 (batch D): the final fight rebuilt (`RotHeart`, `GateSiege.heart_phase`, `Ward.choke`).** The heart
 now fights the siege, not just the player (GDD 18 rules):
 - **Three phases** (below 66% and 33% HP). Each regrows the sacs, makes the lanes burn brighter, and sends one

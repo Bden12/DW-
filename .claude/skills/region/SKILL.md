@@ -33,6 +33,12 @@ note when a step is left half done. Design lives in GDD 09 (Field areas, Dungeon
 Steps 1-3 can run in parallel sessions (different folders); 5-6 need 3-4; 7 needs everything.
 The table's # and the plan's rows are **not** git step numbers. A prompt for a new session says "take the next free step number from `tools/sh/branches.sh`; name the plan row", never a fixed number.
 
+## Anchors (step 130: the siege slot)
+- `RegionDef.siege` also takes `start_sap` and `flood` (region 2); `GateSiege` reads them (`start_sap`, `flood_lanes`, `flag`);
+  a wave entry may carry `"burrow": true`. `GloamfenField._build_siege` builds it (`SIEGE_WAVES`, arena cells in the map,
+  `tools/gloamfen_map.py _arena()`); `TestArena` takes the flag, stone and wins counter from `current_def()`.
+- `RotHeart.blight` / `BLIGHT_NAME` (the Blightheart, Leech Tether); `Ward.latch_drain`; `Enemy.flies()`.
+
 ## Anchors (step 122)
 - `scripts/world/region_def.gd`: `RegionDef` (`all`, `by_id`, `by_key`, `saltmere()`): field/dungeon scripts, `field_band` / `dungeon_band`, `records_id` / `mode_key`, `siege_flag`, `recipes` (packs, events, affinity), `siege` slot (`waves`, `lanes`, `phase_elites`, `heart`). New region: a new static builder + an entry in `all()`.
 - `TestArena.regions()`, `current_def()`, `zone_band()`; `FieldArea.def` (event recipes); `GateSiege.waves` / `phase_elites` / `heart_kind` / `expected_lanes` (set by `SaltmereFlats._build_siege` from the def).
