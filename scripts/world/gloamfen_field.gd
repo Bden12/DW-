@@ -130,8 +130,8 @@ const THEME := {
 	"ruin": Color(0.28, 0.29, 0.28), "vein": Color(0.3, 0.65, 1.0),
 	"cliff_tree_share": 0.3, "trees": FieldKit.SWAMP_TREES,
 }
-## Dressing keep-outs (step 142): nothing within these of a pack/event/nest cell (the arenas),
-## a hazard cell, or a jump course's pool; nothing at all on track cells.
+## Dressing keep-outs (step 142): nothing within these of a pack/event/nest/siege cell (the arenas),
+## a hazard cell, a siege lane or a jump course's pool; nothing at all on track cells.
 const ARENA_KEEP := 9.0
 const HAZARD_KEEP := 4.5
 const PATH_CHARS := ",CE=kN"
@@ -453,10 +453,10 @@ var _hazard_pts: Array[Vector3] = []
 func _build_dressing() -> void:
 	_arena_pts.clear()
 	_hazard_pts.clear()
-	for ch in ["p", "q", "e", "n"]:
+	for ch in ["p", "q", "e", "n", "M", "P", "S", "w"]:   # packs, events, the nest, the Blight Siege arena
 		for cell in layout.find(ch):
 			_arena_pts.append(layout.center_v(cell))
-	for ch in ["x", "t", "o", "f", "y"]:
+	for ch in ["x", "t", "o", "f", "y", "1", "2", "3", "4"]:   # hazards, pools, root walls, siege lanes
 		for cell in layout.find(ch):
 			_hazard_pts.append(layout.center_v(cell))
 	var foliage := EnvMaterials.foliage(Color.WHITE, 0.1, 0.6)
