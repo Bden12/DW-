@@ -111,8 +111,9 @@ const RECIPES := {
 			{"kind": "Gloomtoad", "count": 1}, {"kind": "Sporewing", "count": 1}]],
 		"extras": ["Gristlehop", "Leechling"]},
 	"fen_burrow_ambush": {"name": "Root ambush", "commander": "never",
-		"waves": [[{"kind": "Rootstalker", "count": 3, "style": "burrow"}],
-			[{"kind": "Gristlehop", "count": 2}]],
+		# Wave 0 carries its own pilers-in: a field pack is wave 0 alone (Encounter.pack).
+		"waves": [[{"kind": "Rootstalker", "count": 2, "style": "burrow"}, {"kind": "Gristlehop", "count": 2}],
+			[{"kind": "Rootstalker", "count": 1, "style": "burrow"}, {"kind": "Leechling", "count": 2}]],
 		"extras": ["Rootstalker", "Gristlehop"]},
 	"fen_swarm": {"name": "Leechling nest", "commander": "never",
 		"waves": [[{"kind": "Leechling", "count": 7, "style": "hatch"}, {"kind": "Hexlantern", "count": 1}]],

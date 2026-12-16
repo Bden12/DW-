@@ -298,3 +298,14 @@ func test_the_set_has_the_regions_shape() -> void:
 	eq(st.affinity, Tuning.AFFINITY_WEIGHTS.swamp, "colours lean Venom")
 	var nest: Array = Encounter.RECIPES.fen_swarm.waves[0]
 	eq(nest[0].get("style", ""), "hatch", "the nest's Leechlings hatch")
+
+
+func test_a_rootstalker_never_comes_without_a_pack_to_pile_in() -> void:
+	# A field pack is a recipe's first wave alone: wherever Rootstalkers come, someone else comes too.
+	for id in Encounter.set_ids("gloamfen"):
+		var r: Dictionary = Encounter.RECIPES[id]
+		var lineups: Array = [r.waves] if r.has("waves") else r.pools
+		for waves in lineups:
+			for w in waves:
+				if w.any(func(e): return e.kind == "Rootstalker"):
+					check(w.any(func(e): return e.kind != "Rootstalker"), "%s: Rootstalkers come with a pack" % id)

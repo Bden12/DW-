@@ -212,7 +212,7 @@ Venom (`Tuning.AFFINITY_WEIGHTS.swamp`).
 | `fen_kill_zone` | 3 Reedlashes and a Mirebulb, toxic pools round them | the Lilyreach |
 | `fen_crossfire` | a Gloomtoad, 2 Sporewings, a Mirebulb | the Sporefields |
 | `fen_guard` | a Brinecrab Sentinel, 2 Rootstalkers, a Sporewing | the Tanglewood |
-| `fen_burrow_ambush` | 3 Rootstalkers come up under you, then 2 Gristlehops | the Tanglewood; field event |
+| `fen_burrow_ambush` | 2 Rootstalkers come up under you with 2 Gristlehops, then a Rootstalker and 2 Leechlings (a Rootstalker never comes without a pack) | the Tanglewood; field event |
 | `fen_swarm` | 7 Leechlings hatch, a Hexlantern wards them | the nest on the loop |
 | `fen_warband` | Bogmarshal + underling, 2 Gristlehops, a Rootstalker, a Gloomtoad, a Sporewing (11) | the causeway |
 | `fen_elite`, `fen_rockslide`, `fen_colour_pack` | an Elite Gloomtoad pack; Gristlehops and a Sporewing, then Rootstalkers and Leechlings; three colour line-ups | field events |
