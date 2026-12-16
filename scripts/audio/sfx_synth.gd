@@ -60,10 +60,15 @@ const SOUNDS := {
 	"pipe_charge": 1.65, "pipe_beam": 1.6, "pup_spit": 0.8, "pup_splash": 1.0,
 	# Step 46 (GDD 08 On-death effects): a Rustcarapace's shell bursting, a Mirebulb popping.
 	"rust_burst": 0.95, "spore_pop": 0.85,
+	# Step 125: the evolved kinds. A Sporewing's bomb shaken loose; a Hollowstump's creak, poison
+	# spit and its roots tearing up.
+	"spore_drop": 0.6, "stump_creak": 0.9, "poison_spit": 0.8, "root_burst": 0.9,
 	# Step E (GDD 14 How hazards look and sound): each hazard state has its own sound.
 	"shock_hum": 1.8, "shock_crackle": 0.95, "shock_zap": 1.6, "shock_tick": 0.18,
-	"geyser_rumble": 1.2, "geyser_burst": 1.3, "spore_hiss": 0.65, "spore_burst": 0.9,
+	"geyser_rumble": 1.2, "geyser_burst": 1.3, "spore_hiss": 0.95, "spore_burst": 0.9,
 	"step_mire": 0.3,
+	# Step 123 (GDD 14 swamp set): a toxic pool's bubbling, grasping roots creaking and snapping shut.
+	"toxic_bubble": 0.8, "roots_creak": 0.9, "roots_snap": 0.5,
 	# Step 49 (GDD 21 §2 C4): a camp keeper's greeting as you walk up to its stall.
 	"keeper_chirp": 0.5,
 	# Combo finishers and special rounds (melee finisher effects, every 3rd shot of a gun).
@@ -455,13 +460,33 @@ static func render(name: String, variant: int = 0) -> PackedFloat32Array:
 			_grains(buf, rng, 0.45, j.call(0.7), 40, 3000.0, 0.3)
 		"spore_hiss":
 			# The spore trap swelling: a rising, spitting hiss.
-			_sweep_air(buf, rng, 0.0, j.call(0.6, 0.03), j.call(1500.0), j.call(6500.0), 0.5)
-			_grains(buf, rng, 0.1, j.call(0.5), 14, 4000.0, 0.2)
+			_sweep_air(buf, rng, 0.0, j.call(0.8, 0.03), j.call(1500.0), j.call(6500.0), 0.5)
+			_grains(buf, rng, 0.1, j.call(0.7), 18, 4000.0, 0.2)
 		"spore_burst":
 			# The caps bursting: a soft whump and a dusty puff that spreads.
 			_thump(buf, j.call(120.0), 55.0, j.call(0.12), 0.7)
 			_noise_band(buf, rng, 0.0, j.call(0.35), 200.0, 1600.0, 0.5)
 			_sweep_air(buf, rng, 0.03, j.call(0.8), j.call(2500.0), j.call(800.0), 0.3)
+		"toxic_bubble":
+			# A toxic pool churning as you wade in: a thick gurgle and a run of wet pops, rising.
+			_noise_band(buf, rng, 0.0, j.call(0.5), 90.0, 500.0, 0.35)
+			for k in 9:
+				var at := rng.randf() * 0.6
+				var f: float = j.call(220.0, 0.35) * (1.0 + at)
+				_chirp(buf, at, f, f * 1.9, j.call(0.05, 0.3), 0.3)
+			_grains(buf, rng, 0.1, j.call(0.5), 12, 1800.0, 0.14)
+		"roots_creak":
+			# Roots straining under the floor: a low wooden groan that wavers, with dry crackles.
+			_swell(buf, 0.0, j.call(0.8, 0.03), 0.55, j.call(70.0), j.call(110.0), 0.9, 0.7)
+			_noise_band(buf, rng, 0.0, j.call(0.7), 150.0, 700.0, 0.2)
+			for k in 7:
+				_transient_at(buf, rng, 0.1 + rng.randf() * 0.65, 0.012, 2600.0, 0.35)
+		"roots_snap":
+			# The roots clamping shut: a sharp crack, a dull wooden thud and a rustle.
+			_transient(buf, rng, 0.008, 2200.0, 0.9)
+			_thump(buf, j.call(95.0), 45.0, j.call(0.12), 0.8)
+			_noise_band(buf, rng, 0.02, j.call(0.3), 600.0, 3500.0, 0.3)
+			_grains(buf, rng, 0.05, j.call(0.3), 14, 3000.0, 0.2)
 		"step_mire":
 			# Wading through peat: a heavy wet squelch, then the suck of the foot pulling out.
 			_noise_band(buf, rng, 0.0, j.call(0.12), 150.0, 900.0, 0.6)
@@ -681,6 +706,37 @@ static func render(name: String, variant: int = 0) -> PackedFloat32Array:
 			_sweep_air(buf, rng, 0.03, j.call(0.7), j.call(3200.0), j.call(900.0), 0.4)
 			_noise_band(buf, rng, 0.05, j.call(0.45), 300.0, 1600.0, 0.22)
 			_grains(buf, rng, 0.08, j.call(0.5), 10, 700.0, 0.18)
+		"spore_drop":
+			# A spore bomb shaken off a wing: a soft papery flap, a puff, a falling wobble.
+			_noise_band(buf, rng, 0.0, j.call(0.05), 600.0, 2600.0, 0.35)
+			_chirp(buf, 0.01, j.call(260.0), j.call(120.0), j.call(0.08), 0.4)
+			_sweep_air(buf, rng, 0.04, j.call(0.4), j.call(1400.0), j.call(500.0), 0.3)
+			_swell(buf, 0.06, j.call(0.35), 0.3, j.call(420.0), j.call(260.0), 1.0, 0.12)
+		"stump_creak":
+			# Old wood straining as something shifts inside it: a slow creak (a scraped resonance),
+			# a hollow knock, a wet squelch of rot.
+			var f: float = j.call(180.0, 0.12)
+			for k in 14:
+				var at: float = 0.05 + 0.5 * float(k) / 14.0
+				_ring(buf, at, f * (1.0 + 0.25 * float(k) / 14.0), 0.03, 0.16)
+			_thump_at(buf, j.call(0.55, 0.1), j.call(150.0), 80.0, 0.12, 0.35)
+			_noise_band(buf, rng, 0.6, j.call(0.15), 200.0, 900.0, 0.15)
+		"poison_spit":
+			# A thick gob forced out: a wet hawk, a sputtering stream, a sizzle as it lands.
+			_transient(buf, rng, j.call(0.005), 1200.0, 0.5)
+			_chirp(buf, 0.0, j.call(320.0), j.call(140.0), j.call(0.1), 0.5)
+			_noise_band(buf, rng, 0.02, j.call(0.35, 0.1), j.call(400.0), j.call(2400.0), 0.45)
+			for k in 6:
+				_chirp(buf, rng.randf_range(0.05, 0.4), rng.randf_range(200.0, 400.0), rng.randf_range(600.0, 900.0), 0.03, 0.15)
+			_noise_band(buf, rng, 0.35, j.call(0.35), 2500.0, 7000.0, 0.18)
+		"root_burst":
+			# Roots tearing up out of the ground: a cracking snap of wood, earth heaving, clods
+			# and splinters falling back.
+			_transient(buf, rng, j.call(0.006), 1600.0, 0.9)
+			_modal(buf, j.call(240.0, 0.12), [1.0, 1.9, 3.1], [0.06, 0.04, 0.025], [0.35, 0.2, 0.12])
+			_thump(buf, j.call(95.0), j.call(40.0), j.call(0.2), 0.9)
+			_noise_band(buf, rng, 0.0, j.call(0.3), 0.0, 500.0, 0.45)
+			_grains(buf, rng, 0.1, j.call(0.55), 24, j.call(1500.0), 0.3)
 		"urn_smash":
 			# A clay urn breaking: a bright crack, ringing shards, a slosh of water, grit settling.
 			_transient(buf, rng, j.call(0.005), 2500.0, 0.9)

@@ -36,6 +36,7 @@ const ROLES := {
 	"Hexlantern": "support", "Warcaller": "commander", "Siltmaw": "emerger",
 	"Brinecrab Sentinel": "brute", "Gullrake": "swarm", "Tidepot": "mimic", "Reedlash": "ranged",
 	"Warden": "underling", "Mender": "underling",
+	"Sporewing": "ranged", "Hollowstump": "mimic",   # step 125: evolved kinds (region 2)
 }
 const COST := {
 	"swarm": 0.5, "skirmisher": 1.0, "emerger": 1.0, "ranged": 1.5, "caster": 1.5, "mimic": 1.5,
@@ -200,7 +201,7 @@ static func fill(src: Array, mode: int, extras: Array) -> Array:
 static func add_underling(wave: Array, rng: RandomNumberGenerator) -> void:
 	var at := -1
 	for i in wave.size():
-		if wave[i].kind == "Warcaller":
+		if EnemyProfiles.is_commander(wave[i].kind):
 			at = i + 1
 		elif role(wave[i].kind) == "underling":
 			return
@@ -252,7 +253,7 @@ static func pack(id: String, rng: RandomNumberGenerator, mode: int,
 	var under := ""
 	var aff := -1
 	for entry in w:
-		if entry.kind == "Warcaller":
+		if EnemyProfiles.is_commander(entry.kind):
 			lead = true
 			continue
 		if role(entry.kind) == "underling":

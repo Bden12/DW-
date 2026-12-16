@@ -241,6 +241,11 @@ func _build_siege() -> void:
 	siege.mode = mode
 	siege.zone_min = zone_min
 	siege.zone_max = zone_max
+	if def != null:
+		siege.waves = def.siege.waves
+		siege.phase_elites = def.siege.phase_elites
+		siege.heart_kind = def.siege.heart
+		siege.expected_lanes = def.siege.lanes
 	siege.rng.seed = rng.randi()
 	siege.build(layout, waystone.position)
 	add_child(siege)

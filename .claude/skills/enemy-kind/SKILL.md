@@ -14,7 +14,8 @@ The template is the step 39 commit (Brinecrab Sentinel and Gullrake): `git log -
 | What | File | Where |
 |---|---|---|
 | Data | `scripts/content/slice_content.gd` | `ENEMIES{}`: role, element, stats, growth, color, speed, radius, hit, height, reward |
-| Profile | `scripts/enemies/enemy_profiles.gd` | `DATA{}` (and the pattern list in the header comment) |
+| Profile | `scripts/enemies/enemy_profiles.gd` | `DATA{}` (and the pattern list in the header comment); read through `of`/`lookup`, never `DATA` (evolved kinds) |
+| Evolved kind (a `base`) | `enemy_profiles.gd` `base` + `moves` + `sounds`; `enemy.gd` `animate` / `_snd` / `_special_elem`; builders wrap the parent's | `kinds.md` "Evolved kinds"; template step 125 (Sporewing, Hollowstump) |
 | Brain | `scripts/enemies/enemy.gd` | `_pattern()` match → `_pattern_<name>()`; `_special_ready()`; `_start_special()` match → `_<special>(tell)`; reset wind-up flags in `stun()`; per-frame timers next to `_blink_cd -= delta` in `_physics_process`; new code goes above `# --- Commanders and squads` |
 | Group instincts | `scripts/enemies/group_tactics.gd` | beat, opening, crossfire, morale, field reactions (GDD 17 H) |
 | Hover | `enemy.gd` | `_flyer()`: patterns that hover |

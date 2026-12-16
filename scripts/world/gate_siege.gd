@@ -71,6 +71,12 @@ const LANE_RED := Color(1.0, 0.25, 0.15)
 var mode: Enums.Mode = Enums.Mode.NORMAL
 var zone_min := 1
 var zone_max := 6
+## The siege slot of the region's RegionDef (step 122): the scene that builds the siege assigns
+## these; the defaults are region 1's own constants. Lane counts are checked in `build`.
+var waves: Array = WAVES
+var phase_elites: Dictionary = PHASE_ELITE
+var heart_kind: StringName = &"rotbloom"
+var expected_lanes := 0
 var rng := RandomNumberGenerator.new()
 var layout: TileLayout
 ## How far down the heart's own lane its runners come up (the heart's body is about 2 m wide).
@@ -137,6 +143,8 @@ func build(p_layout: TileLayout, heart_at: Vector3) -> void:
 					maw = m
 		lanes.append(SiegeLane.build(layout, digit, maw, heart))
 		maws.append(layout.center_v(maw))
+	if expected_lanes > 0 and lanes.size() != expected_lanes:
+		push_error("GateSiege: the map has %d lanes, the region expects %d" % [lanes.size(), expected_lanes])
 	for c in layout.find("P"):
 		plinths.append(layout.center_v(c))
 	_build_visuals()
@@ -157,7 +165,7 @@ func replay_waves() -> int:
 
 
 func total_waves() -> int:
-	return WAVES.size() + (1 if mode >= Enums.Mode.HARD else 0) + replay_waves()
+	return waves.size() + (1 if mode >= Enums.Mode.HARD else 0) + replay_waves()
 
 
 func elite_odds() -> float:
@@ -167,12 +175,12 @@ func elite_odds() -> float:
 ## The waves as authored: the extra ones (Hard's, a replay's) repeat the last wave's lineup with one
 ## more of each per extra wave.
 func wave_entries(n: int) -> Array:
-	var i := clampi(n - 1, 0, WAVES.size() - 1)
+	var i := clampi(n - 1, 0, waves.size() - 1)
 	var out: Array = []
-	for e in WAVES[i]:
+	for e in waves[i]:
 		var c: Dictionary = (e as Dictionary).duplicate()
-		if n > WAVES.size():
-			c.count += n - WAVES.size()
+		if n > waves.size():
+			c.count += n - waves.size()
 		out.append(c)
 	return out
 
@@ -485,7 +493,7 @@ func strike_wardheart(amount: float) -> void:
 ## from the player.
 func heart_phase(p: int) -> void:
 	_heart_phase = p
-	var kind: String = PHASE_ELITE.get(p, "")
+	var kind: String = phase_elites.get(p, "")
 	if kind == "" or lanes.is_empty() or state != State.HEART:
 		return
 	var from := Vector3.ZERO

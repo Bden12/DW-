@@ -86,3 +86,10 @@ Part of the `enemy-kind` skill; `SKILL.md` says when to read this.
 - Ask `_wall_ahead` before drawing a lane and shorten it (or flip the side) so the telegraph shows what really happens; keep `is_inside_tree()` / `is_dead()` guards in queued callbacks.
 - Keyed moves need `KEYS`, `CONTACT` and, for a held tell, `HOLDS` entries in `EnemyMoves`; the blow lands on the contact frame (the Sluiceguard's `sg_swing` is 0.9).
 - A guarded/armoured kind overrides `modify_incoming` (see `sluiceguard.gd`): numbers in `Tuning`, a visible state (the steel-blue bubble: blue is never a danger colour) and a text cue when it matters.
+
+## Evolved kinds (step 125)
+- A kind with `base: "<Parent>"` in `EnemyProfiles.DATA` gets the parent's profile with its own keys on top (`of` resolves and caches). Give it its own `SliceContent.ENEMIES` row (stats and growth above the parent's), an `Encounter.ROLES` entry and, if the parent has one, a `Tuning.KIND_HP` entry: without them HP falls far below the parent's.
+- Its own moves: copy the parent's keys under a new prefix, retimed and reshaped, and map them in `moves` (parent name → own); add `BASIC`, `HOLDS`, `CONTACT` rows. Its own sounds via `sounds` (parent name → own), and the parent's brain calls `_snd(...)`.
+- A parent special that hard-codes its element, colour, sound or partner kind must read it from the profile or `kind` (`_special_elem`, `_free_allies(kind, ...)`): otherwise the evolved kind silently plays the parent's.
+- The change is a profile flag the parent's code branches on (`dive_spores`, `jet_status`, `clam_style`) plus a second special by `<move>_every` (`rain_every`, `roots_every`).
+- Model: `_r_<id>()` calls the parent's rig, the Blender builder calls the parent's with switches off for what it replaces (`stormwing(c, crest=False, edge=False)`); re-export `rig.json`. A flyer copies the parent's `hitbox_audit` `KNOWN` note.

@@ -1,8 +1,9 @@
 extends SceneTree
 ## A gallery of the ground effects on the Drowned Spire's floor, seen from the game camera, frozen
 ## in one state so each look can be judged side by side (GDD 14 "How hazards look and sound").
-##   tools/sh/render.sh hazard_gallery out.png <idle|warn|live> [hazards|ground] [colorblind 0-3]
-## hazards: shock panel, geyser vent, mire, spore trap. ground: attack telegraphs (circle, line,
+##   tools/sh/render.sh hazard_gallery out.png <idle|warn|live> [hazards|swamp|ground] [colorblind 0-3]
+## hazards: shock panel, geyser vent, mire, spore trap. swamp (step 123): toxic pool, grasping roots,
+## spore trap, mire. ground: attack telegraphs (circle, line,
 ## cone), an enemy field (warning in "warn", armed otherwise) and a spore cloud.
 ## The gameplay clocks are set and frozen; only the looks keep moving. The rooms are switched off
 ## so nothing drops in.
@@ -72,11 +73,19 @@ func _process(delta: float) -> bool:
 func _place_hazards(d: Node, c: Vector3) -> void:
 	var spots := [c + Vector3(-3.2, 0, 0.6), c + Vector3(3.2, 0, 0.6), c + Vector3(-3.2, 0, 8.0), c + Vector3(3.2, 0, 8.0)]
 	var kinds := [FloorHazard.Kind.SHOCK, FloorHazard.Kind.GEYSER, FloorHazard.Kind.MIRE, FloorHazard.Kind.POISON]
+	if set_name == "swamp":
+		kinds = [FloorHazard.Kind.TOXIC, FloorHazard.Kind.ROOTS, FloorHazard.Kind.MIRE, FloorHazard.Kind.POISON]
 	for i in 4:
-		var h := FloorHazard.make(kinds[i], spots[i], Vector2(5, 5) if i != 2 else Vector2(5, 4))
+		var sz := Vector2(5, 5) if i != 2 else Vector2(5, 4)
+		if kinds[i] == FloorHazard.Kind.ROOTS:
+			sz = Vector2(3, 3)
+		var h := FloorHazard.make(kinds[i], spots[i], sz)
 		d.add_child(h)
 		h.set_physics_process(false)
 		items.append(h)
+	if set_name == "swamp":
+		_pose_swamp()
+		return
 	var shock: FloorHazard = items[0]
 	var vent: FloorHazard = items[1]
 	var trap: FloorHazard = items[3]
@@ -93,6 +102,29 @@ func _place_hazards(d: Node, c: Vector3) -> void:
 			shock._t = shock.shock_off() + FloorHazard.SHOCK_WARN + 0.4
 			trap._set_trap(FloorHazard.Trap.CLOUD)
 			trap._trap_t = 1.0
+
+
+## The swamp set: toxic pool (0), roots (1), mire (2), spore trap (3).
+func _pose_swamp() -> void:
+	var toxic: FloorHazard = items[0]
+	var roots: FloorHazard = items[1]
+	var trap: FloorHazard = items[3]
+	match state:
+		"warn":
+			toxic._grace = FloorHazard.TOXIC_WARN * 0.6
+			roots._set_trap(FloorHazard.Trap.HISSING)
+			roots._trap_t = FloorHazard.ROOTS_WARN * 0.6
+			trap._set_trap(FloorHazard.Trap.HISSING)
+			trap._trap_t = FloorHazard.POISON_HISS * 0.55
+		"live":
+			toxic._grace = FloorHazard.TOXIC_WARN + 1.0
+			roots._set_trap(FloorHazard.Trap.CLOUD)
+			roots._trap_t = 0.1
+			trap._set_trap(FloorHazard.Trap.CLOUD)
+			trap._trap_t = 1.0
+		"off":
+			for h in items:
+				h.set_active(false)
 
 
 func _hold() -> void:

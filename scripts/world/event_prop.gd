@@ -43,6 +43,12 @@ func _ready() -> void:
 			LevelGeometry.box(self, Vector3(0, 1.1, -0.2), Vector3(2.0, 0.12, 1.5), Color(0.28, 0.5, 0.62))
 			_glow = _orb(Vector3(0, 1.45, 0), 0.14)
 			lit = true
+		"post":
+			var wood := Color(0.36, 0.26, 0.17)
+			LevelGeometry.box(self, Vector3(0, 1.0, 0), Vector3(0.2, 2.0, 0.2), wood)
+			LevelGeometry.box(self, Vector3(0, 1.65, 0), Vector3(1.4, 0.8, 0.1), wood.lightened(0.08))
+			_glow = _orb(Vector3(0, 2.3, 0), 0.14)
+			lit = true
 	_light = OmniLight3D.new()
 	_light.light_color = Color(0.5, 0.85, 1.0)
 	_light.omni_range = 5.0

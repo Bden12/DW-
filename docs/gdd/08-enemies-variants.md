@@ -125,3 +125,25 @@ it never blocks you or the blast. The Elite **Volatile** trait is separate and s
 never shorter), one player is hurt by death blasts at most once per 0.4 s, and Sfx voice limits
 cap the sounds. Other kinds have no death effect.
 
+## Evolved kinds (step 125, [PLAN-region2](../PLAN-region2.md))
+An evolved kind is its own kind with a `base` in `EnemyProfiles.DATA`: its profile is the parent's
+(resolved up the chain, cached) with its own keys on top, so it runs the parent's pattern and
+specials with its own numbers. Always read profiles through `EnemyProfiles.of` / `lookup` (DATA
+holds only a kind's own keys); `base_of` and `lineage` name the line. Its own parts:
+- `moves`: the parent's move names → its own (`Enemy.animate` swaps them, so the parent's brain
+  plays the evolved kind's keys; every kind still has its own moves). Its `BASIC` row is its own.
+- `sounds`: the parent's sound names → its own (`Enemy._snd`).
+- its data element: the parent's specials hit with it (`Enemy._special_elem`), so a Sporewing's dive
+  is Dark, not Thunder. An affinity still wins.
+- its model: the Blender builder and the rig wrap the parent's (same joints), reshaped, never a recolour.
+- higher stats and growth than its parent (about +20%), the parent's pack role, and a second special
+  through `<move>_every` (or a changed reaction).
+
+| Kind | Base | Element | What changes |
+|---|---|---|---|
+| **Sporewing** | Stormwing | Dark | Every dive drops 4 spore bombs along its line (each a red circle for 0.8 s, then the spore trap's poison cloud, 1.5 m); two Sporewings cross into an X of clouds (it pairs only with its own kind). Every 3rd special is a **spore rain**: it climbs and shivers while 3 red circles fill round you (one on you, 1.1 s), then they bloom. A stagger mid-dive stops the drops. |
+| **Hollowstump** | Tidepot | Dark | Its jet is a **poison spit** (Poison on a hit, green, walls stop it). Every 3rd special is a **root lane**: it digs in while a red lane fills toward you (1.1 s, walls stop it), then roots tear up along it: a blow and Bind. Pressed (3 blows in 1.6 s) it doesn't clam up: a red ring fills round it for 1.1 s and roots **burst** (a blow and Bind inside); it is not guarded meanwhile. |
+
+Bind from roots is 1.2 s (`bind_time`; `Combatant.apply_status(..., seconds)` overrides Tuning's
+1.5 s), a refresh, never a stack. Placement comes with region 2's field and dungeon steps; the
+Hollowstump's stump disguise (`SpawnStyle` `disguise "stump"`) comes with the step that places it.

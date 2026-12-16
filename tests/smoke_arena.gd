@@ -30,6 +30,7 @@ extends SceneTree
 ##   godot --headless --path . --script res://tests/smoke_arena.gd -- --spire (the Spire only, then Hard
 ##        on its own when the balance driver runs it): starts at the gate from SPIRE_ENTRY, the player as
 ##        the last full run walked in (level, gear, disks). A full run writes it; run one first.
+##   ... -- --region saltmere   (region 1's route: today's default run; later regions add their own)
 ## The quick run is the default: it plays camp and the whole field, fighting everything on the way,
 ## and stops once it has walked through the gate and the Spire has loaded around it. Use --full for
 ## dungeon, boss, hazard, forge, evolution, save or Hard changes.
@@ -49,6 +50,9 @@ var phase := "camp"
 ## the dungeon only (its checks alone are reported).
 var spire_only := OS.get_cmdline_user_args().has("--spire")
 var quick := not OS.get_cmdline_user_args().has("--full") and not spire_only
+## --region <key>: run that region's route (RegionDef key). `saltmere` is region 1's route, exactly the
+## default run; a later region adds its own entry save and route here. An unknown key fails.
+var region_key := _flag_value("--region")
 ## The player as a full run walks into the Spire, for --spire runs (outside the repo, per machine).
 const SPIRE_ENTRY := "user://bot_spire_entry.json"
 ## Committed copy of a full run's entry: a --spire run on a machine with no full run of its own starts
@@ -257,7 +261,18 @@ var _hunt_far := 0.0
 var _hunt_name := ""
 
 
+## The value after a `--flag` on the command line ("" if the flag is absent or last).
+func _flag_value(flag: String) -> String:
+	var a := OS.get_cmdline_user_args()
+	var i := a.find(flag)
+	return String(a[i + 1]) if i >= 0 and i + 1 < a.size() else ""
+
+
 func _initialize() -> void:
+	if OS.get_cmdline_user_args().has("--region") and RegionDef.by_key(region_key) == null:
+		print("FAIL --region: unknown region '%s'" % region_key)
+		quit(1)
+		return
 	# SMOKE_TIME_SCALE=<n> runs the game n times faster (an experiment; the bot's timers use the
 	# scaled delta, so only the frame count drops, not the work per game second).
 	if OS.get_environment("SMOKE_TIME_SCALE") != "":

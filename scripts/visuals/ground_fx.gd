@@ -11,6 +11,7 @@ const SHADER := preload("res://scripts/visuals/shaders/ground_fx.gdshader")
 const DANGER := Color(1.0, 0.08, 0.05)
 const STORM := Color(1.0, 0.92, 0.3)    # Thunder's glow (art README §2)
 const SPORE := Color(0.62, 0.3, 0.85)   # Dark's violet, a little greyed
+const TOXIC := Color(0.5, 0.82, 0.42)   # a toxic pool's green-violet glow: Dark poison, never red
 
 static var _soft: GradientTexture2D
 static var _fill_shader: Shader
@@ -235,6 +236,29 @@ static func spore_jets(radius: float) -> GPUParticles3D:
 	pm.initial_velocity_min = 2.5
 	pm.initial_velocity_max = 4.0
 	pm.color_ramp = _ramp([Color(SPORE.lightened(0.3), 0.8), Color(SPORE, 0.0)])
+	return p
+
+
+## Bubbles rising off a toxic pool and bursting at the top: small green glints, `rate` scales the count.
+static func bubbles(radius: float, amount: int = 14) -> GPUParticles3D:
+	var p := _particles(amount, 1.1, 0.22, true)
+	p.preprocess = 1.0
+	var pm: ParticleProcessMaterial = p.process_material
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_RING
+	pm.emission_ring_axis = Vector3.UP
+	pm.emission_ring_radius = radius
+	pm.emission_ring_inner_radius = 0.0
+	pm.emission_ring_height = 0.05
+	pm.direction = Vector3.UP
+	pm.spread = 12.0
+	pm.initial_velocity_min = 0.3
+	pm.initial_velocity_max = 0.8
+	pm.gravity = Vector3(0, -0.4, 0)
+	pm.scale_min = 0.5
+	pm.scale_max = 1.2
+	pm.color_ramp = _ramp([Color(TOXIC, 0.0), Color(TOXIC.lightened(0.2), 0.7), Color(TOXIC, 0.0)])
+	p.position.y = 0.08
+	p.visibility_aabb = AABB(Vector3(-radius - 1, -1, -radius - 1), Vector3(radius * 2 + 2, 3, radius * 2 + 2))
 	return p
 
 

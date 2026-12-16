@@ -317,6 +317,14 @@ const ENEMY_TEXT := {
 		"special": "Jet: a water jet down a line. It clams up when pressed.",
 		"tell": "The lid snaps open and a red line shows the jet.",
 		"answer": "Sidestep the line. When it clams up, wait: it bursts out in a splash ring."},
+	"Sporewing": {"what": "A fungal flyer, evolved from the Stormwing. It circles you and sows spores.",
+		"special": "Spore dive: its dive drops a row of spore bombs that bloom into poison clouds. Now and then it shakes a spore rain round you.",
+		"tell": "It rears with a red line; each bomb lands as a red circle before it blooms.",
+		"answer": "Leave the line, then the circles. Two crossing make an X of clouds: step out of the middle."},
+	"Hollowstump": {"what": "A grub in a rotten stump, evolved from the Tidepot. It waits among real stumps.",
+		"special": "Poison spit down a line; a root lane that binds. Pressed, roots burst round it.",
+		"tell": "A red line for the spit or the lane; a red ring round it before the roots burst.",
+		"answer": "Sidestep the lines. When the ring fills, step out or finish it first: the roots hold you."},
 	"Spout Pup": {"what": "A small Leviathan that rises from an empty well and lobs brine. It never moves.",
 		"special": "Blast: a red circle on you, then a second blast.",
 		"tell": "The pup glows and a red circle fills.",
@@ -353,6 +361,12 @@ const HAZARD_TEXT := {
 	FloorHazard.Kind.POISON: {"title": "Spore trap", "element": "Dark",
 		"warn": "A mound of puffballs. Step on it and it hisses, with a red ring at the cloud's reach, before it bursts.",
 		"does": "The cloud poisons everyone in it, and Poison keeps ticking after you leave. Then it re-arms. Cut by Dark resistance."},
+	FloorHazard.Kind.TOXIC: {"title": "Toxic pool", "element": "Dark",
+		"warn": "Green-violet sludge that always bubbles. Wade in and it froths up with a thin red outline before the poison starts.",
+		"does": "Slows you to half speed and keeps a weaker Poison refreshed while you stand in it; the poison keeps ticking after you leave. Cut by Dark resistance."},
+	FloorHazard.Kind.ROOTS: {"title": "Grasping roots", "element": "Ground",
+		"warn": "A tangle of roots on a low mound. Step on it and they rustle, with a red ring closing in for under a second.",
+		"does": "Snap shut and Bind you for 1.5 seconds: you cannot move, though you can still swing and cast. Then they re-arm. Cut by Ground resistance."},
 }
 
 # --- Disks ---------------------------------------------------------------------------------------

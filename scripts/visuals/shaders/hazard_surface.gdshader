@@ -8,6 +8,9 @@ shader_type spatial;
 //  1 POOL (geyser vent): a dark round pool. `warn` makes it bubble and churn; `live` foams it.
 //  2 MIRE: glossy peat water with scum and slow gas bubbles, an uneven edge, and ripples from
 //    `ripples` (local x, z, age in seconds, strength).
+//  3 TOXIC (toxic pool): sludge in green-violet with glowing bubbles that never stop. `warn` froths
+//    it up and draws a thin red outline at the lip; `live` (0/1) keeps it boiling with a violet sheen.
+// `off` (0-1, every kind): the hazard is switched off: darker, duller, no glow, no bubbles.
 // Local XZ comes from the mesh (a plane centred on the hazard); `size` is its half extents.
 render_mode cull_back, depth_draw_opaque;
 
@@ -19,6 +22,7 @@ uniform float live = 0.0;
 uniform vec4 danger : source_color = vec4(1.0, 0.08, 0.05, 1.0);
 uniform vec4 storm : source_color = vec4(1.0, 0.92, 0.3, 1.0);
 uniform vec4 ripples[4];
+uniform float off = 0.0;
 
 varying vec2 p;
 
@@ -145,6 +149,39 @@ void mire(float t, out vec3 alb, out float met, out float rough, out vec3 nmap, 
 	
 }
 
+void toxic(float t, out vec3 alb, out float met, out float rough, out vec3 nmap, out vec3 em, out float alpha) {
+	met = 0.0;
+	vec2 d = size - abs(p);
+	float edge = min(d.x, d.y) + (fbm(p * 0.9) - 0.5) * 0.9;
+	float n = fbm(p * 1.4 + vec2(t * 0.05, -t * 0.03));
+	float film = smoothstep(0.5, 0.7, fbm(p * 0.9 + 5.0 + t * 0.02));   // an oily skin
+	vec3 sludge = mix(vec3(0.02, 0.11, 0.05), vec3(0.06, 0.28, 0.12), n);
+	vec3 col = mix(sludge, vec3(0.24, 0.1, 0.42), film * 0.8);          // violet in the skin
+	float lip = 1.0 - smoothstep(0.0, 0.45, edge);
+	col = mix(col, vec3(0.05, 0.1, 0.06), lip * 0.5);
+	// Bubbles rise, swell and pop; warn and live make more of them, faster.
+	float speed = 0.35 + 0.8 * warn + 0.5 * live;
+	float crowd = 0.78 - 0.25 * max(warn, live);
+	vec2 c = p / 0.5;
+	vec2 id = floor(c);
+	float h = hash(id);
+	float bt = fract(t * speed + h);
+	float ring = 1.0 - smoothstep(0.0, 0.06, abs(length(fract(c) - 0.5) - 0.32 * bt));
+	float bub = step(crowd, h) * ring * (1.0 - bt);
+	vec3 glow = vec3(0.5, 0.82, 0.42);
+	em = glow * bub * 0.9 * (1.0 - off);                                // below the glow threshold (1.4)
+	em += vec3(0.35, 0.2, 0.55) * live * film * 0.5 * (1.0 - off);
+	// The red outline at the lip while it is warning (a thin line: the hazard's own outline).
+	float outline = (1.0 - smoothstep(0.0, 0.06, abs(edge - 0.18))) * warn;
+	em = mix(em, danger.rgb * 1.5, clamp(outline, 0.0, 1.0));
+	col += vec3(0.05, 0.08, 0.04) * bub;
+	alb = col * 0.5;
+	rough = mix(0.05, 0.8, lip);
+	vec2 nrm = vec2(vnoise(p * 6.0 + t * 0.4) - 0.5, vnoise(p * 6.0 + 9.0 - t * 0.4) - 0.5) * (0.2 + 0.5 * warn + 0.3 * live);
+	nmap = vec3(0.5 + nrm.x, 0.5 - nrm.y, 1.0);
+	alpha = smoothstep(0.0, 0.05, edge);
+}
+
 void fragment() {
 	vec3 alb, nmap, em;
 	float met, rough, alpha;
@@ -152,9 +189,14 @@ void fragment() {
 		grate(TIME, alb, met, rough, nmap, em, alpha);
 	} else if (kind == 1) {
 		pool(TIME, alb, met, rough, nmap, em, alpha);
+	} else if (kind == 3) {
+		toxic(TIME, alb, met, rough, nmap, em, alpha);
 	} else {
 		mire(TIME, alb, met, rough, nmap, em, alpha);
 	}
+	// Switched off: drained and dull.
+	alb = mix(alb, vec3(dot(alb, vec3(0.33))) * 0.55, off);
+	em *= 1.0 - off;
 	ALBEDO = alb;
 	METALLIC = met;
 	ROUGHNESS = clamp(rough, 0.0, 1.0);

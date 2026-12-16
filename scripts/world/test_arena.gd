@@ -24,11 +24,6 @@ const CAMP_RECT := FrontierCamp.RECT
 ## The regions the Realm Portal can take you to: each a field area (and the dungeons reached
 ## through it). "gate_stone" is the attunement that lets you arrive at its dungeon gate's
 ## waystone instead of the portal home.
-const REGIONS := [
-	{"id": SaltmereFlats.ID, "name": SaltmereFlats.NAME, "gate_stone": SaltmereFlats.WAYSTONE_ID,
-		"gate_name": "the Spire's gate",
-		"desc": "A windswept coastal moor. The Drowned Spire stands at the valley's far north end."},
-]
 const RESPAWN_DELAY := 2.5
 
 var mode: Enums.Mode = Enums.Mode.NORMAL
@@ -54,6 +49,8 @@ var gate_portal: ReturnPortal
 var forced_field_events: Array = []
 ## Passed to the field (FieldArea.forced_hunt): -1 rolls, 0 never, 1 always.
 var forced_field_hunt := -1
+## Passed to the field (FieldArea.forced_bounty): -1 offers the post on trips without a hunt, 0 never, 1 always.
+var forced_field_bounty := -1
 ## Where the player is: "camp", "field" or "dungeon" (drives the lighting and area banners).
 var zone := "camp"
 ## 1 = outdoor light (camp, field), 0 = the Spire's gloom; eased toward the zone's value.
@@ -191,7 +188,7 @@ func _unhandled_input(event: InputEvent) -> void:
 ## Dev helper: drops one enemy of a given rank near the player.
 func spawn_test_enemy(kind: String, v: int) -> Enemy:
 	var e := Enemy.new()
-	e.setup(kind, Difficulty.enemy_level(DrownedSpire.ZONE_MIN, DrownedSpire.ZONE_MAX, progress.level, mode), v, 0, mode)
+	e.setup(kind, Difficulty.enemy_level(zone_band().x, zone_band().y, progress.level, mode), v, 0, mode)
 	add_child(e)
 	var ang := rng.randf() * TAU
 	e.global_position = player.global_position + Vector3(cos(ang), 0, sin(ang)) * 5.0
@@ -262,11 +259,28 @@ func _in_camp() -> bool:
 	return region == &""
 
 
+## The Realm Portal's list: one entry per RegionDef (regions only; dungeons are reached on foot).
+func regions() -> Array:
+	var out: Array = []
+	for d in RegionDef.all():
+		out.append(d.portal_entry())
+	return out
+
+
 func region_info(id: StringName) -> Dictionary:
-	for r in REGIONS:
-		if r.id == id:
-			return r
-	return {}
+	var d := RegionDef.by_id(id)
+	return d.portal_entry() if d != null else {}
+
+
+## The def of the region you're in; in camp (no region) the first one, never null.
+func current_def() -> RegionDef:
+	var d := RegionDef.by_id(region)
+	return d if d != null else RegionDef.all()[0]
+
+
+## The enemy level band of the dungeon of the region you're in (camp: the first region's).
+func zone_band() -> Vector2i:
+	return current_def().dungeon_band
 
 
 ## Whether the Realm Portal can set you down at a region's gate waystone.
@@ -375,8 +389,8 @@ func set_mode(m: Enums.Mode) -> bool:
 		build_dungeon()
 	autosave()
 	hud.message("The Drowned Spire shifts. %s mode: enemies Lv %d–%d.%s" % [Enums.MODE_NAMES[m],
-		DrownedSpire.ZONE_MIN + Difficulty.mode_shift(DrownedSpire.ZONE_MIN, DrownedSpire.ZONE_MAX, m),
-		DrownedSpire.ZONE_MAX + Difficulty.mode_shift(DrownedSpire.ZONE_MIN, DrownedSpire.ZONE_MAX, m),
+		zone_band().x + Difficulty.mode_shift(zone_band().x, zone_band().y, m),
+		zone_band().y + Difficulty.mode_shift(zone_band().x, zone_band().y, m),
 		"  Rumor says a cracked wall hides something." if m == Enums.Mode.HARD else ""], 8.0)
 	return true
 
@@ -556,11 +570,15 @@ func _place(p: PlayerController, at: Vector3) -> void:
 func build_field() -> void:
 	if is_instance_valid(field):
 		field.queue_free()
-	field = SaltmereFlats.new()
+	field = current_def().field_script.new()
 	field.mode = mode
+	field.def = current_def()
+	field.zone_min = current_def().field_band.x
+	field.zone_max = current_def().field_band.y
 	field.rng.seed = rng.randi()
 	field.forced_events = forced_field_events
 	field.forced_hunt = forced_field_hunt
+	field.forced_bounty = forced_field_bounty
 	add_child(field)
 	field.enemy_spawned.connect(_track_enemy)
 	field.chest_opened.connect(_on_chest_opened)
@@ -626,7 +644,7 @@ func build_dungeon() -> void:
 		for e in get_tree().get_nodes_in_group("enemies"):
 			e.remove_from_group("enemies")
 	build_field()
-	dungeon = DrownedSpire.new()
+	dungeon = current_def().dungeon_script.new()
 	dungeon.mode = mode
 	dungeon.rng.seed = rng.randi()
 	add_child(dungeon)
@@ -724,7 +742,7 @@ func _on_attuned_stone(p: PlayerController) -> void:
 		if s.can_replay():
 			items.append({"text": "Wake the Rotbloom again (replay %d)" % s.wins_before,
 				"desc": "Harder each time: %d waves, elites among the walkers. Pays sapstones. Your wards stay standing; the dungeon door stays open." %
-					(GateSiege.WAVES.size() + s.replay_waves() + (1 if mode >= Enums.Mode.HARD else 0)),
+					s.total_waves(),
 				"action": func():
 					menu.close()
 					if s.start_replay():
@@ -740,7 +758,7 @@ func ask_enter_dungeon(p: PlayerController) -> void:
 	if menu.is_open() or p.is_dead():
 		return
 	var rec: Dictionary = progress.dungeon_records.get(DrownedSpire.ID, {})
-	var lo := Difficulty.enemy_level(DrownedSpire.ZONE_MIN, DrownedSpire.ZONE_MAX, progress.level, mode)
+	var lo := Difficulty.enemy_level(zone_band().x, zone_band().y, progress.level, mode)
 	var sub := "%s mode · enemies from Lv %d. The clock starts as you step in." % [Enums.MODE_NAMES[mode], lo]
 	if rec.has("best"):
 		sub += " Best time: %s." % DungeonRun.format_time(rec.best)
@@ -886,7 +904,7 @@ func _on_chest_opened(chest: Chest, _p: PlayerController) -> void:
 	_stinger(&"chest")
 	var in_field := is_instance_valid(field) and (chest.get_parent() == field or chest.get_parent() == field.siege)
 	var lvl := Difficulty.enemy_level(field.zone_min, field.zone_max, progress.level, mode) if in_field \
-		else Difficulty.enemy_level(DrownedSpire.ZONE_MIN, DrownedSpire.ZONE_MAX, progress.level, mode)
+		else Difficulty.enemy_level(zone_band().x, zone_band().y, progress.level, mode)
 	var best := 0
 	var best_color: Color = LootFactory.RARITY_COLORS[0]
 	for d in loot.roll_drops(rng, chest.loot_table, lvl, mode):
@@ -901,7 +919,7 @@ func _on_chest_opened(chest: Chest, _p: PlayerController) -> void:
 
 ## A smashed urn's coins (and now and then an item), or what a Tidepot hid instead of a chest.
 func _on_treasure_dropped(at: Vector3, table: String) -> void:
-	var lvl := Difficulty.enemy_level(DrownedSpire.ZONE_MIN, DrownedSpire.ZONE_MAX, progress.level, mode)
+	var lvl := Difficulty.enemy_level(zone_band().x, zone_band().y, progress.level, mode)
 	if table == "urn":
 		var gold := rng.randi_range(2, 6) + lvl
 		Pickup.spawn(self, at, Pickup.Kind.GOLD, gold, {}, func(p): return _collect_gold(p, gold), rng)
