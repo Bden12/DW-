@@ -25,6 +25,7 @@ Your own sessions follow exactly the same rules; this just collects what you can
    lists your own account's), so branch **claims** are the only way the two sides see each other:
    - `tools/sh/branches.sh` shows unmerged branches, their claims and the next free step number;
    - push `Claim: Step N - <task> | touches: <folders>` on your branch before you start;
+   - the start hook prints open work and the next free step; check yours with `branches.sh --check <n>`, claim it and name the plan row;
    - run `tools/sh/branches.sh --overlap` again before merging.
 4. Work on `claude/<topic>` branches. Commit messages start with `Step N:` (see `verify-and-ship`).
 

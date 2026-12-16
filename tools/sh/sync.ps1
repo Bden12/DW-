@@ -17,5 +17,8 @@ if ($branch -eq 'main' -and $behind -gt 0 -and $dirty -eq 0) {
 Write-Output "ShardFall: branch $branch, $behind commits behind origin/main, $dirty uncommitted files."
 if ($behind -gt 0) { Write-Output "SYNC WARNING: this checkout is $behind commits behind origin/main. Before any work: git switch -c claude/<topic> origin/main (commit or stash local edits first). Do not plan or review from this state." }
 if ($dirty -gt 0 -and $branch -eq 'main') { Write-Output "SYNC WARNING: uncommitted edits on main ($dirty files). Ask the user whether to commit, stash or discard them before starting." }
+$bash = (Get-Command bash -ErrorAction SilentlyContinue).Source
+if (-not $bash) { $bash = Get-ChildItem "$env:ProgramFiles\Git\bin\bash.exe" | Select-Object -First 1 -ExpandProperty FullName }
+if ($bash) { $env:BRANCHES_NO_FETCH = '1'; & $bash tools/sh/branches.sh --brief 2>$null | Select-Object -First 14 } else { Write-Output "SYNC WARNING: bash not found; run tools/sh/branches.sh by hand to see open work and the next free step." }
 Write-Output "Start with the lean-session and session-sync skills. Run by someone other than the owner? Read CONTRIBUTING-AGENTS.md first."
 exit 0

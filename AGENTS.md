@@ -50,7 +50,7 @@ This file is read by every agent (Claude Code through `CLAUDE.md`, Codex, others
 - **Start every task with the `lean-session` skill** (anchors instead of exploring, `peek.py` for
   renders, `check.sh` for checks) and **`session-sync`** (`tools/sh/branches.sh`: see other sessions'
   work, claim your step, recheck before merging). No start hook ran? Run `tools/sh/sync.ps1` (Windows)
-  or `.claude/hooks/session_start.sh` yourself first.
+  or `.claude/hooks/session_start.sh` yourself first. The hook shows open work and the next free step: claim that number, name the plan row.
 - **Fresh session when cheaper**: before a new, self-contained task say so in one line and give a
   short prompt naming the skill; write the `handoff` note when stopping mid-task. Stay only for
   follow-ups that need this conversation's context, or if the user says to.
