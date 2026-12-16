@@ -122,6 +122,12 @@ Chill (×0.7) cuts it to about 4.5 m; mire (×0.5) to about 3.2 m.
   - Tanglewood, **the Root Bridges**: step-ups onto root arches over a sinkhole, a moving log across.
   - Sporefields, **the Cap Run**: crumbling fungus caps between spore traps, a spore-vent lift to the idol ledge.
   - An optional course off the loop to a chest on a dead tree (4-4.5 m gaps).
+  - **Shapes** (GDD 09 "Course shape"; each passes `shape_issues()`, copy `JumpCourse.shaped()`):
+    Lily Steps, a wide zigzag across the mere: static pads, then sinking pads you can't stop on, the twist a
+    sinking pad that turns you back toward the idol. Root Bridges, up over root arches then a drop onto the log,
+    which carries you round a corner of the sinkhole. Cap Run, a fork: a short line of crumbling caps or a
+    longer line between spore traps, rejoining at the vent lift. Rot Shaft (dungeon), a spiral down the vat
+    wall, and a different way back once the valve stops the vents.
 - Each spoke ends at a **Bloom Idol**: clear its guard pack and touch it to light it. With all three lit, the
   mere's north-east moat drains and a **causeway rises** to the dungeon gate, a dead giant tree on the far shore.
   The idols are stored in the run (per trip), and the map shows which are lit.
@@ -372,7 +378,7 @@ Matriarch's arena · `W` valve chamber 1 · `N` valve chamber 2, the combination
 | 125 | **Evolved kinds 1:** `base` inheritance in profiles + Sporewing + Hollowstump (models wrap the parent builder; moves; sounds) | `enemy-kind`, `creature-model`, `creature-animation`, `sfx` | 122 | unit + `anim_sheet` + `hitbox_audit` 0 | big | ✅ done (GDD 08 Evolved kinds; Sporewing: spore bombs on every dive + a spore rain every 3rd special; Hollowstump: poison spit, a root lane every 3rd, a root burst instead of the clam-up; Bind 1.2 s via an optional status duration; the stump disguise waits for the step that places it) |
 | 126 | **Evolved kinds 2:** Bogmarshal (Burrow order, spore field, underlings) | same | 122, 125 | same | big | ✅ done (GDD 08 Evolved kinds; Bogmarshal: spore field instead of the banner, Torpor sigil kept, every 3rd special a Burrow order: up to 4 squad members sink, run under with `_begin_travel` and surface in a ring round you with a 90° gap, circles and mud ripples shown from the first moment; commander checks via the profile flag, `Encounter.trim_to_budget` fixed; not placed yet) |
 | 127 | **New kinds 1:** Gloomtoad + Leechling (egg clusters, latch) | same | 122, 123 | same | big | ✅ done (GDD 08 New kinds 1; `Latch` + `EggCluster` APIs for the nest, Hatching clutch, Brood and siege columns; unplaced) |
-| 128 | **New kind 2:** Rootstalker; **region 2 recipe set** in `Encounter` | same | 123, 127 | same | big | ☐ |
+| 128 | **New kind 2:** Rootstalker; **region 2 recipe set** in `Encounter` | same | 123, 127 | same | big | ✅ done (GDD 08 New kind 2; Rootstalker: a root ridge under the ground, its grab springs a one-shot `FloorHazard.root_snare` (0.8 s ring, Bind 1.5 s) and it climbs out beside it 0.8 s open; the pack piles in through the Bind opening; no chained Bind (`Enemy.grab_free`); `fen_*` recipes + `Encounter.SETS.gloamfen`, Bogmarshal as `commander_kind`, `Encounter.roots_allowed` for the Bind rule; unplaced) |
 | 129 | **Gloamfen field:** map, Stilthome, spokes, the three jump courses, Bloom Idols, causeway, packs, events, hunt kinds, gate, waystone | `field-area` | 122-128 | `--smoke` + `--region gloamfen` | big | ☐ |
 | 130 | **Blight Siege:** `GateSiege` reads region 2's waves, 4 lanes, flooding lane, Sporewing/Bogmarshal/Leechling walkers, the Blightheart's Leech Tether; replays, caches | `region`, GDD 19 | 122, 125-129 | `--region gloamfen` (siege phase) + `--full` | big | ☐ |
 | 131 | **Portal entry:** `REGIONS` entry, unlocked after the Leviathan; camp board lines; saves with defaults | `region` (portal-entry.md) | 130 | `--smoke` + save test | light | ☐ |

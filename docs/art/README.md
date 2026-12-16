@@ -89,6 +89,7 @@ Rules that follow from this:
 | Hollowstump | mimic (evolved Tidepot) | 1.4 | 0.45 (hit 0.5) | the Tidepot's rig and pincers in a hollow rotten stump (bark grooves, a jagged broken rim, a fungus shelf, moss, glowing poison pocks) on four gnarled root legs; a pale ringed grub with a mossy hood peers out of the hollow (`hollowstump` wraps the `tidepot` builder) |
 | Gloomtoad | brute (new, step 127) | 1.7 | 0.85 (hit 1.0) | a squat warty swamp toad: broad head, wide mouth, bulging eyes, pale throat sac, thick forelegs, folded hind legs, glowing toxin warts (13.6k tris) |
 | Leechling | swarm (new, step 127) | 0.95 | 0.45 | a small ribbed leech-slug, toothed round sucker, two-part tail (5.6k tris) |
+| Rootstalker | emerger (new, step 128) | 1.5 | 0.55 | a hunched root golem: braided-root trunk, long raking root arms, pale bark skull with a mossy brow and split jaw, root tendrils off the back (14.1k tris) |
 | Bogmarshal | commander (evolved Warcaller) | 2.4 | 0.40 | the Warcaller's tall biped, staff and drum-gourd, mud-caked and hunched: a bracket-fungus cap with glowing pocks and antler-spurs for the horns, a tattered reed cloak, mud crusting shoulders and shins, a spore sac on its back and glowing spore pods hung on the staff (`bogmarshal` wraps the `warcaller` builder with `horns` / `pennant` off; 16.5k triangles) |
 | Reedlash | rooted ranged plant | 1.9 | 0.5 | a root mound in a ring of reeds; a stalk carrying a cattail seed head (slit mouth, thorns all round); two thorned whip-reeds arcing out |
 | Spire Leviathan | boss | head about 3.4 long, 1.5 wide (crown 1.6 over the skull); body a tube 1.15 → 0.74 m thick from its well to the head | hit size 1.6 | head (step 44: eel-dragon skull, jaw, crown, gill fans, barbels) plus `SerpentBody`: a tube rebuilt each frame from the well to the head, six sail fins |
@@ -461,7 +462,7 @@ Filmstrips, one per kind, a row per move at its in-game timing and speed:
 [Brinecrab Sentinel](anim/enemy_brinecrab_sentinel.png) (ready → snip; block; slam; stuck),
 [Gullrake](anim/enemy_gullrake.png) (rear → rake; land),
 [Tidepot](anim/enemy_tidepot.png) (unfold; ready → snap; aim → jet; clam → burst),
-[Sporewing](anim/enemy_sporewing.png) (spit; rear → dive; shake), [Hollowstump](anim/enemy_hollowstump.png) (unfold; ready → snap; aim → spit; dig → pull; root → burst), [Gloomtoad](anim/enemy_gloomtoad.png) (swipe; leap; tongue → slam; flop), [Leechling](anim/enemy_leechling.png) (hop; cling → drain → jolt; fling).
+[Sporewing](anim/enemy_sporewing.png) (spit; rear → dive; shake), [Hollowstump](anim/enemy_hollowstump.png) (unfold; ready → snap; aim → spit; dig → pull; root → burst), [Gloomtoad](anim/enemy_gloomtoad.png) (swipe; leap; tongue → slam; flop), [Leechling](anim/enemy_leechling.png) (hop; cling → drain → jolt; fling), [Rootstalker](anim/enemy_rootstalker.png) (ready → rake → drag; burst; sink).
 [Sporewing](anim/enemy_sporewing.png) (spit; rear → dive; shake), [Hollowstump](anim/enemy_hollowstump.png) (unfold; ready → snap; aim → spit; dig → pull; root → burst),
 [Bogmarshal](anim/enemy_bogmarshal.png) (string; order; throw; horn; burrow → slam).
 

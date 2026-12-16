@@ -289,6 +289,39 @@ Gallery: `tools/sh/render.sh jump_gallery out.png <pad|pool|states>`. Bot check:
 `godot --headless --path . --script res://tools/jump_gallery.gd -- - cross` crosses the teaching course
 (`JumpCourse.teaching()`, every kind in the taught order). At step 124 it landed 7 of 7 links with 0 falls.
 
+**Course shape (step 124b).** The sizing rules say a course *can* be crossed; these say it is *worth*
+crossing, so no course is a straight line of equal hops. From the step 124b research (Nintendo's
+kishōtenketsu as used in Super Mario 3D Land/World and the Suzy Cube breakdown; Smith and Whitehead's
+rhythm groups; 3D platformer layout guides; the Celeste "too long, not new" critique):
+- **One idea, four beats.** Each course is built round one platform kind (its lesson), used four ways:
+  *introduce* it where a fall is cheap or impossible, *develop* it (a harder use, over the pool), *twist* it
+  (a new direction, a second kind, a drop, the longest gap or fire from an enemy), *conclude* with an easy
+  last hop so the player lands feeling good. Cakewalk Flip (3D World) goes across, then over a drop, then
+  *up* a passage, then adds a shockwave: a change of direction counts as a beat.
+- **Rhythm, not spacing.** Group jumps into short runs (two to four hops) split by a static rest pad; vary
+  the beat inside a run (quick short hops, a wait for a log, a long leap). Gaps of one length read as a line
+  even when the path bends.
+- **A path with a shape.** Zigzags and switchbacks, an S-bend, a climb or a drop (drops of any height are
+  free and feel different from climbs), a spiral round a pillar (the Rot Shaft), a fork that rejoins (a
+  short risky line and a long safe one). Suzy Cube's S-bridge punishes the player who assumes the next block
+  is straight ahead; ours do the same, without hiding anything (every pad is visible before you jump).
+- **A goal you see first.** The idol ledge, a chest on a side pad or the next landmark is visible from the
+  start ledge; off-route rewards sit one optional jump (4-4.5 m) off a rest pad, with a way back.
+- **Short, then over.** A course ends once its idea has been used up; difficulty comes from the twist, not
+  from more of the same.
+- **Read from the high camera.** The landing ring, pale rims and dark pool carry depth; keep the hardest
+  jump onto a wide pad, and never ask for a precise jump straight at the camera's blind side.
+
+`JumpCourse.shape_issues()` checks the measurable part (numbers in `Tuning` "Course shape"), on route links
+(optional ones aside): no more than **3 jumps in a straight line** (within 25°); no more than **3 landings in a
+row** on sinking, moving or crumbling platforms before a static rest pad; and a course of 4+ route links
+**turns at least twice**, **climbs or drops 0.5 m** somewhere (or rides a vent) and has **gaps that differ by
+1 m or more**. Every placed course passes `validate()` and `shape_issues()` in a unit test.
+`JumpCourse.shaped()` is the model to copy (sinking pads in four beats, a Z-shaped path with a step up and a
+drop, a 4.2 m branch to a side pad and back); the teaching course stays a straight catalogue of kinds for the
+gallery and is exempt. Gallery: `tools/sh/render.sh jump_gallery out.png shaped`; bot crossing:
+`-- - cross shaped` (9 of 9 links, 0 falls at step 124b).
+
 ![In the air over a pad: the closed safe ring](../screenshots/s124-jump-safe.png)
 
 ![Over the pool: the broken ring with a cross](../screenshots/s124-jump-pool.png)

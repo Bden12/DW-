@@ -1038,13 +1038,14 @@ static func _ring_grow(n: int) -> float:
 ## time, GDD 17 C), "always" (a warband) or "never". The commander stands a few metres off its
 ## squad and musters it when it first looks round (Squad.muster).
 ## `affinity` forces one colour on the whole pack (a colour pack); `variants` pins a member's
-## variant (-1 rolls it).
+## variant (-1 rolls it). `lead_kind`: the commander that leads it (step 128: region 2's recipes
+## name the Bogmarshal).
 func _pack(at: Vector3, kinds: Array, commander: String = "roll", affinity: int = -1,
-		variants: Array = [], underling: String = "") -> Array[Enemy]:
+		variants: Array = [], underling: String = "", lead_kind: String = "Warcaller") -> Array[Enemy]:
 	var lead := commander == "always" or (commander == "roll" and rng.randf() < Tuning.COMMANDER_CHANCE)
 	var all: Array = kinds.duplicate()
 	if lead:
-		all.append("Warcaller")
+		all.append(lead_kind)
 		all.append(underling if underling != "" else Encounter.underling(rng))   # step 67
 	var made: Array[Enemy] = []
 	for i in all.size():
@@ -1087,7 +1088,8 @@ func _pack(at: Vector3, kinds: Array, commander: String = "roll", affinity: int 
 ## or always) and its forced colour. Returns the pack's enemies.
 func _pack_recipe(at: Vector3, recipe: String) -> Array[Enemy]:
 	var p := Encounter.pack(recipe, rng, mode, affinity_weights)
-	return _pack(at, p.kinds, "always" if p.commander else "never", p.affinity, p.variants, p.underling)
+	return _pack(at, p.kinds, "always" if p.commander else "never", p.affinity, p.variants, p.underling,
+		p.commander_kind)
 
 
 ## A drop-in ambush on the track (no walls): enemies leap down from the cliffs around you.

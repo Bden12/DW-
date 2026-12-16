@@ -216,6 +216,11 @@ static var shake_offs := 0
 var drained := 0.0                # what this leech has drained, in all
 var latch_goal: Node3D            # a host it was sent to latch onto (a ward), else it hunts its target
 var _latch_host: Node3D
+## Step 128: the Rootstalker (a root ridge under the ground; the grab springs a root snare).
+static var root_grabs := 0        # snares sprung
+static var root_binds := 0        # players a Rootstalker's snare caught
+## target instance id → _now() before which no Rootstalker may grab it again (no chained Bind)
+static var _grab_free_at := {}
 var _latch_shake := 0             # points left before it is shaken off
 var _drain_t := 0.0
 var _relatch_cd := 0.0
@@ -1106,6 +1111,7 @@ func _pattern(to: Vector3, dist: float, delta: float) -> void:
 		"flock": _pattern_flock(to, dist, delta)
 		"mimic": _pattern_mimic(to, dist, delta)
 		"leech": _pattern_leech(to, dist, delta)
+		"stalk": _pattern_stalk(to, dist, delta)
 
 
 ## How close it has to be to start a blow (bigger variants reach further).
@@ -1530,7 +1536,7 @@ func _on_jolt(seconds: float) -> void:
 
 
 func _move_dir(dir: Vector3, mult: float) -> void:
-	if profile.get("rooted", false) or (profile.get("pattern", "") == "burrow" and not buried):
+	if profile.get("rooted", false) or (profile.get("pattern", "") in ["burrow", "stalk"] and not buried):
 		_stop()   # a plant never moves; a burrower only moves under the ground
 		return
 	velocity.x = dir.x * _speed() * mult
@@ -1588,6 +1594,8 @@ func _special_ready(to: Vector3) -> bool:
 		return not flock_busy()
 	if profile.special == "jet":
 		return _facing_angle(to) < 35.0 and _clear_line(target)
+	if profile.special == "grab":
+		return buried and grab_free(target, _now())
 	if profile.special == "latch":
 		return _relatch_cd <= 0.0 and Latch.has_room(target) and _clear_line(target)
 	return true
@@ -1765,6 +1773,7 @@ func _start_special() -> void:
 		"rake": _rake(tell)
 		"leap": _toad_special(tell)
 		"latch": _latch_hop(tell)
+		"grab": _root_grab(tell)
 		"jet":
 			_roots_turn += 1
 			if int(profile.get("roots_every", 0)) > 0 and _roots_turn % int(profile.roots_every) == 0:
@@ -2490,8 +2499,8 @@ func _sink() -> void:
 	EnemyProfiles.drop_token(self, "melee")
 	var t := float(profile.sink_time)
 	_timer = t
-	animate("sm_sink", t)
-	Sfx.play("burrow_rumble", global_position, -8.0, 1.3)
+	animate(EnemyMoves.basic(kind, "sink", "sm_sink"), t)
+	Sfx.play(_snd("burrow_rumble"), global_position, -8.0, 1.3)
 	var n: Node3D = model if model else body_mesh
 	if n and is_inside_tree():
 		_settle_model()
@@ -2563,6 +2572,10 @@ func _show_ripple(on: bool) -> void:
 		_ripple = Node3D.new()
 		_ripple.name = "Ripple"
 		add_child(_ripple)
+		if profile.get("pattern", "") == "stalk":
+			_build_ridge()
+			_ripple.visible = on
+			return
 		var mat := StandardMaterial3D.new()
 		mat.albedo_color = SpawnStyle.EARTH
 		mat.roughness = 0.95
@@ -2578,6 +2591,45 @@ func _show_ripple(on: bool) -> void:
 			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			_ripple.add_child(m)
 	_ripple.visible = on
+
+
+## A Rootstalker's ridge: three humps of dark root breaking the soil in a row, each a pair of arched
+## roots, the first the biggest (step 128). Not earth mounds: you can tell it from a Siltmaw.
+func _build_ridge() -> void:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.2, 0.14, 0.08)
+	mat.roughness = 0.9
+	var soil := StandardMaterial3D.new()
+	soil.albedo_color = SpawnStyle.EARTH.darkened(0.25)
+	soil.roughness = 1.0
+	for i in 3:
+		var hump := Node3D.new()
+		var k := 1.0 - i * 0.22
+		for j in 2:
+			var arch := MeshInstance3D.new()
+			var tm := TorusMesh.new()
+			tm.inner_radius = 0.2 * k
+			tm.outer_radius = 0.29 * k
+			tm.rings = 10
+			tm.ring_segments = 6
+			arch.mesh = tm
+			arch.material_override = mat
+			arch.rotation = Vector3(0.0, 0.0, PI * 0.5)   # stood on edge, half under the ground
+			arch.rotation.y = 0.5 if j == 0 else -0.4
+			arch.position = Vector3(0.09 * (1 if j == 0 else -1), -0.04, 0.06 * j)
+			arch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			hump.add_child(arch)
+		var crumb := MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = 0.3 * k
+		sm.height = 0.12 * k
+		sm.radial_segments = 10
+		sm.rings = 4
+		crumb.mesh = sm
+		crumb.material_override = soil
+		crumb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		hump.add_child(crumb)
+		_ripple.add_child(hump)
 
 
 func _ripple_step(_delta: float) -> void:
@@ -3970,6 +4022,84 @@ func _burrow_bump(m: Enemy, at: Vector3, radius: float) -> void:
 	EnemyProfiles.drop_token(m, "melee")
 
 
+# --- The Rootstalker (step 128) -------------------------------------------------------------
+
+## Like a burrower's: under the ground it runs as a root ridge and circles at `ring` until its grab
+## is ready, then closes in; up top it stays put, rakes whoever is in reach and sinks again after
+## its string or surface_time s.
+func _pattern_stalk(to: Vector3, dist: float, delta: float) -> void:
+	if buried:
+		_ripple_step(delta)
+		face(to, delta, _turn())
+		var mult := float(profile.under_speed) / maxf(move_speed, 0.1)
+		if _special_cd > 0.0 or not grab_free(target, _now()) or dist < float(profile.special_range[0]) + 1.0:
+			_circle(to, dist, float(profile.ring), mult)
+		else:
+			_move_dir(to.normalized(), mult)
+		return
+	_stop()
+	face(to, delta, _turn())
+	_surface_t += delta
+	if _sink_after or _surface_t > float(profile.surface_time):
+		_sink()
+		return
+	if dist < _reach() and _facing_angle(to) < 45.0 and _token("melee"):
+		_surface_t = 0.0
+		_begin_windup()
+
+
+## Whether a Rootstalker may grab `who` now: not while it is Bound, nor for grab_grace s after a
+## snare let it go, so two of them can't keep it Bound by turns.
+static func grab_free(who: Node, now: float) -> bool:
+	if who == null or not is_instance_valid(who):
+		return false
+	if who is Combatant and (who as Combatant).statuses.has(Enums.Status.BIND):
+		return false
+	return now >= float(_grab_free_at.get(who.get_instance_id(), -1.0))
+
+
+## The grab: a root snare springs where you stand (its red ring closes for FloorHazard.ROOTS_WARN,
+## then it snaps and Binds whoever is still in it) while the ridge runs in beside it; it tears up
+## out of the ground as the snare snaps and stands there grab_punish s, open.
+func _root_grab(tell: float) -> void:
+	var spot := target.global_position
+	spot.y = global_position.y
+	var warn := FloorHazard.ROOTS_WARN
+	tell = maxf(tell, warn)
+	_grab_free_at[target.get_instance_id()] = _now() + warn + FloorHazard.ROOTS_BIND + float(profile.grab_grace)
+	root_grabs += 1
+	var snare := FloorHazard.root_snare(spot, mode)
+	snare.hurt.connect(func(_p, _a): root_binds += 1)
+	get_parent().add_child(snare)
+	snare.global_position = Vector3(spot.x, snare.global_position.y, spot.z)
+	Sfx.play(_snd("burrow_rumble"), global_position, -3.0, 1.0)
+	# It comes up beside the snare on its own side, so the snare's ring stays the only red under you.
+	var from := global_position - spot
+	from.y = 0.0
+	var side := from.normalized() if from.length() > 0.1 else -forward()
+	var beside := spot + side * float(profile.grab_beside) * scale.x
+	var wall := _wall_ahead(spot, side, float(profile.grab_beside) * scale.x + 0.4)
+	if not wall.is_empty():
+		beside = spot + side * maxf(Vector2(wall.position.x - spot.x, wall.position.z - spot.z).length() - 0.6, 0.9)
+	_queued = func(): _grab_up()
+	var to := beside - global_position
+	to.y = 0.0
+	var run := tell * 0.7
+	if to.length() > 0.2:
+		_begin_travel(to.normalized(), to.length(), to.length() / run, "", 0.0, Callable(), State.SPECIAL, tell - run)
+	else:
+		_timer = tell
+
+
+## Tears up out of the ground beside its snare: a spray of earth and splinters, then grab_punish s open.
+func _grab_up() -> void:
+	if not is_inside_tree() or is_dead():
+		return
+	Sfx.play("stalk_burst", global_position)
+	ImpactFx.burst(get_parent(), global_position + Vector3(0, 0.2, 0), Vector3.UP, SpawnStyle.EARTH.darkened(0.2), 9)
+	emerge("burrow", float(profile.grab_punish) * _recover_mult())
+
+
 # --- Commanders and squads (GDD 17 C) -----------------------------------------------------
 
 ## A staff string's next blow: it plays, lands on its contact frame (unless a parry cut the
@@ -3998,7 +4128,7 @@ func _next_blow() -> void:
 		get_tree().create_timer(delay, false).timeout.connect(hit)
 	else:
 		hit.call()
-	if _string.is_empty() and profile.pattern == "burrow":
+	if _string.is_empty() and profile.pattern in ["burrow", "stalk"]:
 		_sink_after = true   # bitten: it goes back under once it has recovered
 	# A skirmisher's string ends with its hop back out.
 	if _string.is_empty() and profile.pattern == "skirmish" and profile.has("hop_back"):

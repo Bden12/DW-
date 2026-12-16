@@ -292,6 +292,8 @@ Verdicts: all seven "New is better" in round 1; baked into `assets/audio/sfx/` a
 | `spore_pod` | a Bogmarshal's spore pod or flask bursting on the ground (its `flask_smash`) (step 126) | a dull wet crack, a puff, a soft hiss of spores |
 | `mud_surge` | the Burrow order: the tell, and the staff striking the ground (step 126) | a low gurgling swell, a sucking slurp, bubbles rising, a heavy slump |
 | `mud_surface` | a squad member coming up out of the mud at its circle (step 126) | a wet burst, a slurp, clods and splatter landing |
+| `stalk_creep` | a Rootstalker's grab (the ridge runs in) and its sink (its `burrow_rumble`) (step 128) | a low rumble that grows, woody creaks and root fibres snapping one by one, soil hissing |
+| `stalk_burst` | a Rootstalker tearing up beside its snare (step 128) | a deep thud from below, a fast run of splintering cracks, clods and grit falling back |
 | `shock_tick` | a dead shock grating's idle spark (step E, GDD 14) | baked: one crisp crackle cluster and a tiny high "tsing", very quiet |
 | `shock_crackle` | a shock grating starting its red warning | baked: FM buzz pulses coming faster (~5 -> 25/s) and higher until they hold, crackles thickening, a rising whine |
 | `shock_zap` | a shock grating going live | baked: a crisp crack and a falling FM "zing", a throbbing FM buzz with crackles, a falling "tsew" as it switches off |

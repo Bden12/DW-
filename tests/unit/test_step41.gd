@@ -39,7 +39,7 @@ func test_recipes_fit_the_budget() -> void:
 		for s in 20:
 			for w in Encounter.waves(id, _rng(s), Enums.Mode.HARD):
 				# A rolled commander and its underling (+4.5) ride on top of the budget.
-				var lead := 4.5 if w.any(func(e): return e.kind == "Warcaller") and r.commander == "roll" else 0.0
+				var lead := 4.5 if w.any(func(e): return EnemyProfiles.is_commander(e.kind)) and r.commander == "roll" else 0.0
 				check(Encounter.wave_cost(w) - lead <= Encounter.budget(Enums.Mode.HARD) + 0.75,
 					"%s: within the Hard budget" % id)
 
@@ -57,12 +57,12 @@ func test_commanders_roll_for_ambushes_and_events() -> void:
 	var led := 0
 	for i in 500:
 		var w: Array = Encounter.waves("rockslide", r, Enums.Mode.NORMAL)[0]
-		if w.any(func(e): return e.kind == "Warcaller"):
+		if w.any(func(e): return EnemyProfiles.is_commander(e.kind)):
 			led += 1
 	check(led > 160 and led < 240, "a rockslide is led about 40%% of the time (%d of 500)" % led)
 	for i in 50:
 		var w: Array = Encounter.waves("burrow_ambush", r, Enums.Mode.NORMAL)[0]
-		check(not w.any(func(e): return e.kind == "Warcaller"), "diggers never come with a commander")
+		check(not w.any(func(e): return EnemyProfiles.is_commander(e.kind)), "diggers never come with a commander")
 	check(Encounter.waves("warband", r, Enums.Mode.NORMAL)[0].any(func(e): return e.kind == "Warcaller"),
 		"a warband always has its Warcaller")
 

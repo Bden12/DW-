@@ -74,6 +74,18 @@ const JUMP_LAND_DEPTH := 2.0
 const VENT_LIFT := 3.0
 const FALL_HP_SHARE := 0.06
 const FALL_POISON_FLOOR := 0.3
+## Course shape (step 124b; GDD 09 "Course shape"): `JumpCourse.shape_issues()` flags a placed course
+## that reads as a straight line. On the route (optional links aside): no more than
+## JUMP_STRAIGHT_RUN links in a row within JUMP_TURN_DEG of one heading; at most JUMP_REST_EVERY
+## landings in a row on moving or breaking platforms before a static rest pad. A course of
+## JUMP_SHAPE_MIN_LINKS or more route links also needs two turns, one change of height of at least
+## JUMP_HEIGHT_CHANGE (or a vent lift), and gaps that differ by at least JUMP_GAP_SPREAD.
+const JUMP_STRAIGHT_RUN := 3
+const JUMP_TURN_DEG := 25.0
+const JUMP_REST_EVERY := 3
+const JUMP_SHAPE_MIN_LINKS := 4
+const JUMP_HEIGHT_CHANGE := 0.5
+const JUMP_GAP_SPREAD := 1.0
 ## Rapier passive dodge (no button; GDD 03): a hit has this chance to miss you outright at grade 1
 ## (Alpha), plus the per-grade step for each grade above. Set on WeaponDef.dodge_base.
 const RAPIER_DODGE_BASE := 0.20
