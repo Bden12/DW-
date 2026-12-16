@@ -1,0 +1,75 @@
+---
+name: field-area
+description: Build a ShardFall field area (a region's outdoor valley between camp and dungeon) with FieldArea from a text map: route, crossings, packs, events, chests, NPC, dungeon gate, waystone. Use for a new region's field or changes to Saltmere Flats.
+---
+
+# Field areas
+
+Model to copy: `scripts/world/saltmere_flats.gd` (a subclass of `scripts/world/field_area.gd`). Design: GDD 09 "Field areas" and the AGENTS.md standing rule.
+
+## The map (5 m cells)
+- Terrain:
+  - `#` rock (cliffs: low lip toward the camera, tall behind)
+  - `.` meadow
+  - `,` dirt track (painted smoothly)
+  - `s` shore
+  - `~` deep water
+  - `=` bridge
+  - `T` trees (blocked)
+  - `v` chasm
+- Markers:
+  - `r` ruin column
+  - `p` roaming pack
+  - `a` drop-in ambush
+  - `$` chest
+  - `g` aether bloom
+  - `w` waystone
+  - `N` NPC
+  - `e` event spot
+  - `z` trip zone (step 36): step on it and the subclass's waves come out of the ground (`_trip`,
+    wave entries with a spawn `"style"`, GDD 17 D); keep it on the track
+  - `M` Rotbloom maw, `1`-`4` lane cells (nearest-first from the maw, one-cell gaps allowed), `P` ward plinth, `S` sap pod: the Gate Siege (GDD 19, `GateSiege.build`); the `w` waystone is the Wardheart and the gate door stays locked until the siege is won
+  - `C` the portal home: FieldArea puts a `RealmPortal` (home) there and `arrival_point()` just north of it; the south edge is closed. The camp is a separate area (`FrontierCamp`), never loaded with the field
+  - add the region to `TestArena.REGIONS` so the camp's Realm Portal lists it (regions only: dungeons are reached on foot from the field)
+  - `E` the dungeon gate: rock closes the north edge; `_gate()` puts a `DungeonDoor` in the cliff
+    there (`gate_door`), which asks before sending you to the dungeon (the dungeon is built far
+    away, never touching the field), plus `return_point()` for coming back out
+
+## Must have (the homage's field style)
+- **A valley between sculpted hills.** One smooth heightfield, never blocks; rounded shores.
+- **A winding route**, walked in order: each leg is a meadow with its own pack, bloom and side pocket, and ridges stop shortcuts. Expect 110+ cells from the portal home to the gate.
+- **A track** from the portal home to the dungeon gate, with branches to chests, blooms and packs.
+- **Something to cross:** a river and/or chasms on trestle bridges, with no other way over.
+- **Random field events** at `e` spots (step 68: nine spots, five events a trip; the new kinds live in `FieldEventKit`, `BloomSurge`, `CairnLights`, `ScoutCage`, `EventProp`; a new kind = a `FieldEventKit.KINDS` entry with `_set_up`, `pay`, and `finish_event`; add the spot to `route()`) (`_roll_events`; each trip rolls what happens), including a
+  burrow ambush (`event_burrow()`), and at least one trip zone (`z`) where something emerges.
+  Emergence spots use `open_at` so nothing comes out of rock or water.
+- **The hunt** comes free with `FieldArea` (`_roll_hunt`, step 43): the quarry roams between the
+  field's `e`, `p`, `g` and `$` spots at least `HUNT_FROM_HOME` from the portal, so a new field
+  needs a few of those far from `C`. Tests and bot runs pin it with `forced_hunt`.
+- **Packs that wake together**, each an encounter recipe (`PACKS` holds recipe ids, placed with
+  `_pack_recipe`; `Encounter.RECIPES`, GDD 17 G). Walked in order, no two in a row ask the same
+  question (skirmish, kill zone, guard, swarm, warband…). Event fights come from `event_recipe()`;
+  the region's kill zone puts its hazard (mire) on the track the rooted kinds cover.
+- **A drop-in ambush** in a narrow pass.
+- **Chests** (`_chest`), **aether blooms** (`_bloom`, 15–20 shards) and **an NPC** (`_npc`) near the start.
+- **The dungeon's gate** as a landmark, with a waystone for fast travel once attuned (`WAYSTONE_ID`, saved).
+
+## Theme and look
+- Everything solid in a field must carry a collider that matches what you see (the user's playtest caught rocks, trees and the gate wall with none): boulders and face pieces get one in `_boulder` / `_build_cliff_faces` (`_solid_cylinder`, `_solid_box`), a grove tree gets its trunk (`_tree(at, s, true)`), the gate and the Waystone add their own in `SaltmereFlats._gate` / `Waystone._build_stone`. Check by eye with `render.sh screenshot_field <view> out.png collisions` (views `gate`, `grove`, `pass`; `waystone`, `waystone_asleep`), and keep the doorway to the dungeon walkable. Add `T`-grove or kit pieces without a collider and `test_field_kit.gd`'s solidity test fails.
+- Trees, tufts, the gate and the Waystone are field-kit pieces too (`tree_a/b/c`, `tuft_a/b/c`, `spire_gate`, `waystone` in `art/field`; caps in `build_field_props.py` BUDGET and `test_field_kit.gd`); rebuild with `$BPY` as below.
+- Rocks and the gate come from the field kit (`FieldKit`, `tools/blender/build_field_props.py`, `$BPY ... [id]` then `tools/sh/import.sh`): `_boulder(at, size, rock)`, `_build_cliff_faces` (override `face_keep_out()` for a landmark), the gate as one `FieldKit.mesh` placed in `_gate()`. A face piece must stay buried: its height follows the lowest terrain along its back plane. View with `screenshot_field approach` (pick an open cell: an open-cell check saves a blank-sky render).
+- Implement `_populate()` (what stands on the markers) and `_gate()`, plus the theme colours.
+- Tints on instanced foliage go through `srgb_to_linear`; small foliage casts no shadow.
+- Use `OUTDOOR_LOOK` (approved lighting: low warm sun, sky ambient, light haze).
+- Ground surfaces must return the right `surface_at` for footstep sounds.
+- The map uncovers cell by cell. Arriving from camp shows the field's name.
+
+## Verify
+- Unit tests:
+  - the map parses;
+  - the route from `C` to `E` is walkable (grid path) and only crosses water or chasm on bridges;
+  - packs, chests, blooms and events are placed;
+  - the waystone saves.
+- Bot: the smoke run walks the field, wakes and clears a pack, opens a chest, harvests a bloom, attunes the waystone and travels by it.
+- Look, with Vulkan, one or two at a time: `tools/sh/render.sh screenshot_field <view> /tmp/v.png` for `vista`, `aerial` (the whole valley), `bridge`, `pass`, `gate`, `meadow`, `chasm` and `bloom`. Add views for the new field in `tools/screenshot_field.gd`.
+- Then GDD 09 and `verify-and-ship`.

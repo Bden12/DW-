@@ -20,7 +20,7 @@ Your own sessions follow exactly the same rules; this just collects what you can
 ## 2. Every session
 1. The start hook prints your branch and how far behind `main` it is. If it warns, switch to a fresh branch
    from `origin/main` before anything else.
-2. Read `CLAUDE.md` (one screen). It names the skill for each kind of work; read that skill, not the code at large.
+2. Read `AGENTS.md` (one screen; Claude Code loads it through `CLAUDE.md`). It names the skill for each kind of work; read that skill, not the code at large.
 3. **`session-sync` is mandatory for you.** You can't see the owner's running sessions (`list_sessions` only
    lists your own account's), so branch **claims** are the only way the two sides see each other:
    - `tools/sh/branches.sh` shows unmerged branches, their claims and the next free step number;
@@ -41,9 +41,20 @@ step stays on its branch. Never force-push `main`; never delete other people's b
 ## 5. Things only the owner decides
 Ask your person to check with the owner (or call the `advisor` once, with the choice narrowed) before:
 a new system, a change to save format, balance rules or the boss/dungeon rules, or anything in
-`CLAUDE.md`'s "Standing design decisions". New content that follows those rules needs no sign-off.
+`AGENTS.md`'s "Standing design decisions". New content that follows those rules needs no sign-off.
 
-## 6. Known differences between machines
+## 6. Codex and ChatGPT
+The same rules and skills work outside Claude Code (skill `skill-authoring` has the detail):
+- **Codex** (CLI, IDE or app) reads `AGENTS.md` and the skills in `.agents/skills/`, a copy of `.claude/skills/`
+  kept in step by `python tools/sh/sync_skills.py`. Call a skill with `$name` or `/skills`; Codex also picks one
+  by its description. Codex runs no hooks, so start with `tools/sh/sync.ps1` (Windows) or
+  `.claude/hooks/session_start.sh`, then `session-sync` as above.
+- **ChatGPT** (the chat app, Business/Enterprise/Edu plans) can't run the game's tools. `python tools/sh/sync_skills.py
+  --chatgpt <folder>` writes one zip per skill plus `shardfall-project.zip` (the rules from `AGENTS.md`); upload
+  them under Plugins > Skills > Add > Upload from your computer. Use it to plan, review and draft, then apply the
+  work in a Claude Code or Codex session.
+
+## 7. Known differences between machines
 - Hooks run through `bash` (Git Bash on Windows). `.claude/hooks/py.sh` picks a working Python and finds git.
 - Renders must use Vulkan (`tools/sh/render.sh`). Cloud containers use the software Vulkan driver: slow, and
   only counts (not fps) are meaningful in benchmarks.

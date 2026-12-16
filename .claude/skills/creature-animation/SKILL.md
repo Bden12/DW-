@@ -1,6 +1,6 @@
 ---
 name: creature-animation
-description: Animate a ShardFall creature with the procedural animation system (CreatureModel) - gaits, keyed actions (anticipation, contact, follow-through, recovery), hitstop/contact frames, held tells, and filmstrip review. Use when adding or retiming an action, giving a new creature a gait, fixing foot sliding or popping, or reviewing how anything moves.
+description: Animate a ShardFall creature (CreatureModel): gaits, keyed actions, hitstop/contact frames, held tells, filmstrip review. Use when adding or retiming an action, giving a creature a gait, fixing foot sliding or popping, or reviewing how anything moves.
 ---
 
 # Creature animation

@@ -1,6 +1,6 @@
 ---
 name: benchmark
-description: Measure ShardFall's performance with the benchmark tool (tools/benchmark.gd) - frame times, 1% lows, GPU time, draw calls, objects and triangles per scenario (camp, meadow, vista, crowd, flock, dungeon, boss), feature cost toggles (SSAO, MSAA, glow, fog, shadows, 3D scale), comparing reports, and the budgets in docs/perf. Use for "how does it run", before/after a change that adds geometry, enemies, lights, foliage, shaders or post effects, or to find what makes a scene slow.
+description: Measure ShardFall performance with tools/benchmark.gd: frame times, draw calls, triangles per scenario, feature cost toggles, budgets in docs/perf. Use for "how does it run", before/after adding geometry, enemies, lights, foliage or effects, or to find what is slow.
 ---
 
 # Performance benchmark
@@ -40,7 +40,7 @@ tools/sh/bench.sh vista scale=0.5 out=/tmp/v_half.json    # pixel-bound if this 
 python3 tools/sh/bench_compare.py /tmp/v_base.json /tmp/v_nossao.json
 ```
 - `off=` takes `ssao,msaa,glow,fog,shadows,ink`. `scale=` sets the 3D render scale. `ink` turns on the ink outlines.
-- The toggles exist to measure. Don't change the approved lighting look (CLAUDE.md) because of a number. Instead, propose a graphics-quality option and ask the user.
+- The toggles exist to measure. Don't change the approved lighting look (AGENTS.md) because of a number. Instead, propose a graphics-quality option and ask the user.
 
 ## 4. Check a change against the budgets
 1. Benchmark before the change (or compare against `docs/perf/baseline_llvmpipe.json`) and after it, using the same scenarios.

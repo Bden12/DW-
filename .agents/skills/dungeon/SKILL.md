@@ -1,0 +1,65 @@
+---
+name: dungeon
+description: Build or extend a ShardFall dungeon: TileLayout text map, rooms, ambushes, floor hazards, dressing, 2-4 secret walls, levers/gates/keys, boss arenas, minimap, bot route and tests. Use for a new dungeon, floor or wing, or changes to a dungeon's layout, hazards or secrets.
+---
+
+# Dungeons
+
+Model to copy: `scripts/world/drowned_spire.gd`. Design: GDD 09 (Dungeon design, Secrets) and GDD 14 (hazards). The standing rules are in AGENTS.md.
+
+## Build order
+1. **Map.** `MAP` is text, one char per 5 m cell (`TileLayout`, `scripts/world/tile_layout.gd`):
+   - `#` rock;
+   - room letters (listed in `ROOM_CHARS`; each must be one filled rectangle);
+   - anything else is corridor, with marker characters given meaning by the dungeon (entrance, key door, floodgate, levers, hazards, secret passages).
+   - Row 0 is far north (−Z). Set `ORIGIN_COL` and `BOTTOM_Z`.
+   - The route is long paths opening into ambush rooms, with branches for chests, levers and a shortcut loop back, then a shrine before the boss.
+2. **Rooms.** `AmbushRoom`s seal until their waves are cleared (enemy kinds suit the theme and level band `ZONE_MIN..ZONE_MAX`). Then add path ambushes and patrols, a mini-boss that drops the key, and the boss arena with its own script and arena node (GDD 18: the boss loop, its hazards combined; see `CrownChamber` for the Spire).
+   - **Budget** (GDD 17 G, step 41): each wave costs at most 11 points on Normal (8 before step 45 C) (`Encounter.cost_of`:
+     swarm 0.5, skirmisher 1, ranged/caster/mimic 1.5, brute/support 2, commander 3, Elite ×3); use a
+     recipe where one fits (`Encounter.waves("burrow_ambush", …)`, the warband); Hard grows the waves
+     through `_hard_mix` → `Encounter.fill` with the dungeon's `HARD_EXTRAS`. Cast every regular kind
+     of the region somewhere; a commander guards nothing alone; a guard brute can stand on a door.
+   - **Emergence** (GDD 17 D, step 36): give wave entries a `"style"` that fits the kind and the place
+     (burrow, rise, swarm out of a vent at `"at"`, hatch from pods at `"at"`); give at least one room
+     mid-fight `reinforcements` (timer or share beaten). Pods and vents go in corners, clear of
+     doors and hazards; `emergence_spots()` keeps dressing off them. A mimic never stands in for the
+     only key or lever, and drops what the chest would have.
+3. **Hazards** (always): pick a themed set in GDD 14 and follow its rules and **Checklist for a new dungeon**:
+   - every hazard warns before it hurts;
+   - damage is a share of max HP, cut by the matching resistance;
+   - players only;
+   - teach the hazard on a quiet corridor first, then combine it with fights;
+   - 3–4 hazard kinds;
+   - corridor markers in the MAP, in-room hazards placed from code away from doors and spawns;
+   - map colours in `Minimap.KIND_COLORS` / `HAZARD_KINDS`.
+   - Reuse the patterns: cycling tile, erupting point, pressure trap, zone.
+   - Looks and sounds (step E, GDD 14 "How hazards look and sound"): idle has no red, the warning is the hazard's own outline in red, live is the element's motion. Build flat shapes with `GroundFx.decal` (`ground_fx.gdshader`), lit floors with `hazard_surface.gdshader`, particles with the `GroundFx` presets; animate in `FloorHazard._process`, never in `advance`; play a sound at each state change. Check with `tools/sh/render.sh hazard_gallery out.png <idle|warn|live> [hazards|ground]`.
+4. **Dressing** (always): `DungeonDressing` with the dungeon's own `DRESSING` theme dictionary (copy `DrownedSpire.DRESSING`'s keys). No collision. Pass the keep-clear points (`_keep_clear`: hazards, chests, shrines, levers, gates) so props never hide objectives.
+   - **Treasure spots** (step 40): urn clusters (`Urn`, `URNS` by room) with a mimic among them
+     (`MIMICS`, a Tidepot), in branches and dead ends; real urns in a secret room are its reward.
+     Smashed urns and mimics drop through `treasure_dropped(at, table)`; add them to `_keep_clear`
+     and give the bot an `urns` route action.
+5. **Secrets** (always, 2–4): put a passage letter and a room letter on the map, paired in `SECRETS` (and listed in `SECRET_MARKS`). The first one goes near the start.
+   - They lead to hidden treasure or a challenge (a hazard run or a timed `Trial`).
+   - They are roofed over and kept off the map until found; `secret_found` reports the count.
+6. **Map reveal:** cells uncover as you explore (`Minimap.reveal_around`); never reveal early.
+7. **Lighting:** `DUNGEON_LOOK` (the approved look, AGENTS.md); glow only on aether.
+8. **Hook-up:** the dungeon is its own place, built far from its field (never edge to edge):
+   its mouth is walled (`layout.open_south = ""`) with a `DungeonDoor` way out (`exit_door`,
+   `arrival_point()`), and the field gate's `DungeonDoor` asks "Enter …?" (`MenuScreen.ask`)
+   before the scene moves you in (`enter_dungeon` / `leave_dungeon`); the waystone, the run timer (`DungeonRun`), records, and Hard-only content (hidden rooms, cracked walls).
+
+## Verify
+- Unit tests:
+  - the layout parses;
+  - rooms are rectangles;
+  - every room is reachable (grid paths);
+  - hazards place and cycle;
+  - dressing keeps clear of objectives;
+  - secrets are paired.
+- Bot: extend `tests/smoke_arena.gd` so it walks the new route, clears the rooms, finds the secrets and checks each hazard does its thing. All phases PASS with `tools/sh/check.sh --full` (the quick `--smoke` stops at the Spire gate).
+- Look:
+  - `tools/sh/render.sh screenshot /tmp/x.png <view>` for each new view (add views to `tools/screenshot.gd` as needed);
+  - `tools/sh/render.sh dungeon_overview /tmp/o.png [normal|hard]` for a top-down overview.
+- Docs: the dungeon's section in GDD 09 with its route, hazard table and screenshots. Then `verify-and-ship`.

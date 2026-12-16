@@ -1,0 +1,88 @@
+# Enemy kinds: special types
+
+Part of the `enemy-kind` skill; `SKILL.md` says when to read this.
+
+## Commanders (step 35)
+- A commander has role `commander`, pattern `command` and a `Squad` (`scripts/enemies/squad.gd`); it musters its room (or the pack within `Squad.MUSTER_RANGE`). Members read `squad.order` in `Enemy._follow_order`. A new order needs a `choose_order` rule, a branch in `_follow_order`, an `ord_<name>` glyph in `UiIcon` and a test.
+- A field with two statuses sets `FieldEffect.also`. Fields follow the field area's ground (`height_at`); never move one after `place()`.
+- A taller-than-usual kind sets `"height"` in its data, so its capsule, nameplate and marks sit right.
+- Staged screenshots under the software renderer run at a few fps: set timed things up close to the shot frame, or they will have run out.
+
+## Emergence (step 36)
+- How a kind arrives is a wave entry's `"style"` (`SpawnStyle`): burrow for diggers, rise for
+  swamp/crypt kinds, hatch or swarm for small swarmers, unfold for mimics. A new style needs a tell
+  of at least 0.6 s, its own sound (sfx skill), a 0.5–0.8 s punish window and a case in
+  `Enemy.emerge`; test it in the style of `tests/unit/test_step36.gd` (drive `_process` by hand).
+- A kind that calls help mid-fight (like the horn's `horn_call`) builds its adds with a maker that
+  doesn't need the caller to survive, emits `summoned` so the scene tracks them, and sets `by` so the
+  call fizzles if the caller dies during the tell.
+
+## Attack patterns (step 37, GDD 17 E)
+- Give a kind rhythm, not just one swing: a `string` (with `string_time` and per-blow
+  `string_mult` / `string_reach` / `string_arc`), a follow-up (a travel's `then` callable chains a
+  second leg or a stomp), shaped volleys with a way out, or a delay (`delay_chance`, the tell held).
+- Pack moves call free allies with `_free_allies(kind, range, count)` (awake, moving, same target)
+  and take one special token between them; both tells must be visible at once.
+- Unit tests run no physics steps: anything that ray-casts takes a stand-in (`wall_probe`).
+
+## Burrowers and rooted kinds (step 38)
+- A kind that goes under the ground (`pattern` burrow, the Siltmaw) uses `Enemy._set_buried`:
+  hidden but for its ripple, no collision layer (it passes under players), and `hit_radius()`
+  far below zero, so every blow, shot and blast misses it without touching the player code. It
+  only surfaces through a telegraphed special and leaves a punish window coming up and going down.
+- A rooted kind (`"rooted": true`, leash 0) never moves (`_move_dir` stops it); make everything it
+  does face one way and give it a slow `turn`, so going round it is the answer. A `ranged` kind
+  that isn't a flyer must not hover: `Enemy._flyer()` is the orbit pattern only.
+- Kinds that can't follow orders carry `"no_squad": true`; `Squad.muster` skips them.
+- A base that is part of the body (a soil collar, a root mound) tilts with every body `lean`:
+  keep lean and lunge small in their moves and put the motion in the head and arms.
+- The kind's own emerge action goes in `BASIC[kind].emerge` (`Enemy.emerge` plays it).
+
+## Guards and swarms (step 39)
+- A kind that blocks from one side sets `guard_arc` (and `guard_mult`) in its profile:
+  `Enemy.claw_guards(from)` decides, and `PlayerController.weapon_strike` turns the hit into a
+  blocked one (`claw_block`). Open the guard during its big tell and for a while after (`_claw_up`,
+  `_open_t`), and when it's stunned, so there is always a way in besides going round.
+- A special the player should parry is dealt blockable (`_deal(..., true)`): a parry window stuns
+  any blow from an Enemy; unblockable specials can only be stepped out of.
+- A swarm kind (pattern `flock`) takes turns: `flock_busy()` keeps its mates from starting while one
+  is `raking`; `first_rake` makes a woken flock open quickly. Keep its model small (about 5k
+  triangles) and check the `flock` benchmark scenario: a hovering flyer costs about twice a
+  walker's draw calls.
+- A swarm the bot kills in one sweep never attacks: check the bot report's counters
+  (`smoke_arena._report`), not just that the pack went down.
+
+## Mimics (step 40)
+- A mimic waits as a `SpawnStyle.lurk(parent, "unfold", at, maker, 1, &"", disguise)`; the
+  disguise ("chest", "urn") must be set before it enters the tree (`lurk` does). Give it a tell a
+  sharp eye can learn (breath, drips, a faint sound) and put it among real props that look the
+  same (`Urn.build_look`). It joins `breakables`, so striking it first wakes it with a longer
+  punish (`STRUCK_PUNISH`). Its `loot` drops what the prop would hold (the scene rolls it via the
+  dungeon's `treasure_dropped`).
+- Keep it more than `WAKE` + 0.5 m from any chest, or opening the chest springs it by accident.
+- A reaction (the Tidepot's clam-up) starts from `receive()`: count only blows that weren't guarded,
+  only while it moves or winds up (never in a punish window), and give it a cooldown.
+- An all-round guard reuses `claw_guards` (a flag checked before the `guard_arc` test).
+- GDScript 4.3 has no `when` guards in `match`: branch with `if` inside the case.
+
+## Group instincts (step 42, GDD 17 H)
+- Every kind takes part through its pattern and role, with nothing to add: basic wind-ups keep the
+  beat (`GroupTactics.book_beat`), melee slots open on a pinned player, shooters (`is_shooter`)
+  spread into a crossfire, brute/guard patterns enrage and skirmish/flock patterns falter on morale.
+  A new pattern that should join the crossfire calls `_crossfire()`; one that should enrage or
+  falter goes in `GroupTactics.morale`.
+- A new field kind that should react: a pair in `GroupTactics.REACTIONS` and a branch in `react`;
+  a reaction's damage must wait for a red circle (`REACT_WARN`).
+- A new class_name in a fresh container: run `tools/sh/import.sh` before `check.sh`, or every
+  script fails to parse.
+- **A boss method can shadow an `Enemy` one** (step 44: `_dive` and `_surface` already exist in
+  `enemy.gd` with other signatures: a parse error that breaks every script). Check names first:
+  `for n in $(grep -oE "^(func|var|const) [a-zA-Z_]+" <file> | awk '{print $2}'); do grep -qE "^(func|var|const|static func) $n\b" scripts/enemies/enemy.gd scripts/combat/combatant.gd && echo CLASH $n; done`.
+- **A boss that leaves the `enemies` group** (submerged, burrowed) is still in its room's group:
+  tools that wait for it (`screenshot.gd`) must look in `room.group_name()`.
+
+## A second special that alternates (step 74)
+- Profile keys `<move>_every` (every Nth special swaps in the new move), plus its own lengths, widths, times and `<move>_mult`; `_start_special` branches on the counter. Templates: Siltmaw `_heave` (a red lane that fills over the tell, the body tunnels along it with `_begin_travel`, the burst is queued) and Brinecrab `_scuttle` (crouch tell over a red lane, a fast side-step, then `_scuttle_sweep`).
+- Ask `_wall_ahead` before drawing a lane and shorten it (or flip the side) so the telegraph shows what really happens; keep `is_inside_tree()` / `is_dead()` guards in queued callbacks.
+- Keyed moves need `KEYS`, `CONTACT` and, for a held tell, `HOLDS` entries in `EnemyMoves`; the blow lands on the contact frame (the Sluiceguard's `sg_swing` is 0.9).
+- A guarded/armoured kind overrides `modify_incoming` (see `sluiceguard.gd`): numbers in `Tuning`, a visible state (the steel-blue bubble: blue is never a danger colour) and a text cue when it matters.

@@ -1,6 +1,6 @@
 ---
 name: docs-sync
-description: Bring ShardFall's overview docs up to date with main - the README, docs/ROADMAP.md progress, the GDD index and glossary, finished plans, skill counts and stale facts in CLAUDE.md and the skills - from git log since each doc's last update, in one cheap pass. Use when docs have fallen behind ("the README says step 70"), after a batch of steps or a playtest round, before handing the project to someone new, or when the user asks to update the documentation.
+description: Bring ShardFall's overview docs up to date with main (README, ROADMAP progress, GDD index and glossary, finished plans, stale facts in AGENTS.md and skills) from git log, in one cheap pass. Use when docs lag, after a batch of steps or a playtest round, or when asked to update the docs.
 ---
 
 # Docs sync
@@ -10,7 +10,7 @@ no single step owns, which fall behind.
 
 ## 1. Find what's behind (one command per doc, no reading yet)
 ```
-for f in README.md docs/ROADMAP.md docs/gdd/README.md CLAUDE.md docs/PLAN-*.md; do
+for f in README.md docs/ROADMAP.md docs/gdd/README.md AGENTS.md docs/PLAN-*.md; do
   echo "$f: $(git log -1 --format='%ad %h' --date=short -- $f)"; done
 git log --format=%s <oldest hash above>..origin/main | grep -v '^Merge\|^Claim'
 ```
@@ -23,7 +23,7 @@ The subject lines are the source. Open a file only when a subject line isn't eno
 | `docs/ROADMAP.md` | the **Progress** paragraph at the top (date, latest step, what landed, grouped); move finished items to "Built"; leave the plan text below alone |
 | `docs/gdd/README.md` | the section table (every `docs/gdd/NN-*.md` listed) and the **Glossary** (modes, currencies, new terms) |
 | `docs/PLAN-*.md` | a status line at the top: `Status: done (steps A-B)`, or the open items. Don't delete plans; they are history |
-| `CLAUDE.md` | the skills list matches `ls .claude/skills`; standing decisions still true |
+| `AGENTS.md` | the skills list matches `ls .claude/skills`; standing decisions still true; `python tools/sh/sync_skills.py --check` passes |
 | skill `setup` | the test count (`tools/sh/check.sh` prints it) |
 
 ## 3. Write

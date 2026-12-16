@@ -1,6 +1,6 @@
 ---
 name: verify-and-ship
-description: Verify a ShardFall change and ship it - unit tests, full bot run, Vulkan screenshots/sheets, shrinking committed PNGs, docs, the commit format, pushing and checking the push. Use when finishing any step of work on this repo, before reporting it done.
+description: Verify and ship a ShardFall change: unit tests, the bot run it needs, Vulkan screenshots, shrinking PNGs, docs, commit format, merge to main, push and check the push. Use when finishing any step of work, before reporting it done.
 ---
 
 # Verify and ship
@@ -28,13 +28,14 @@ description: Verify a ShardFall change and ship it - unit tests, full bot run, V
 - Field views: `tools/sh/render.sh screenshot_field <view> out.png [ink toon]`. Views: vista, meadow, bridge, pass, gate, bloom, scout, aerial, chasm, meteor, traveler, elite, combat, guard, parry, flock, killzone, map, fullmap.
 - Dungeon views: `tools/sh/render.sh screenshot out.png <ambush|sluice|boss|wall|hidden|map|maze|shock|poison|secret|sparks|trial|fog>`.
 - Model sheets: `tools/sh/render.sh model_sheet <dir> [ids]`. Filmstrips: `tools/sh/render.sh anim_sheet <dir> [ids | moves <family> | enemies <id>]`.
-- **Open every image you produce and look at it** before saying it works. Look through `python3 tools/sh/peek.py <png>` (a small crop) unless judging the model itself. Check the approved lighting (CLAUDE.md), colours (red danger, blue safe), and that nothing important is hidden.
+- **Open every image you produce and look at it** before saying it works. Look through `python3 tools/sh/peek.py <png>` (a small crop) unless judging the model itself. Check the approved lighting (AGENTS.md), colours (red danger, blue safe), and that nothing important is hidden.
 
 ## 3. Docs
 - Update what changed:
   - the GDD section (`docs/gdd/`) and the step row in `docs/gdd/13-slice-backlog.md`;
   - `docs/art/README.md` / `docs/audio/README.md` for visual or sound changes;
-  - `CLAUDE.md` if it is a new standing rule.
+  - `AGENTS.md` if it is a new standing rule.
+  - a skill changed or was added: `python tools/sh/sync_skills.py` (copies it to `.agents/skills/` for Codex; commit both), and `--check` must print nothing.
 - Regenerate the committed sheets/filmstrips that changed (`docs/art/sheets`, `docs/art/anim`), then shrink them: `$BPY tools/sh/shrink_pngs.py <files>` (any Python with Pillow).
 
 ## 4. Commit and push
@@ -43,7 +44,7 @@ description: Verify a ShardFall change and ship it - unit tests, full bot run, V
 - Branch: `claude/gdd-and-slice` (unless told otherwise). Message: `Step NN: <what>`, then a short body of bullets. End with the attribution trailer the session gives. No model names in commits or code. No pull request unless asked.
 - Step numbers: before taking `Step NN`, check every remote branch (`git fetch origin`, then `git log --format=%s HEAD..origin/<b>`) and `docs/gdd/13-slice-backlog.md` for the next free number. Parallel sessions once all took steps 27 and 28 and had to be renumbered (29 title screen, 30 UI, 31 balance, 32 hitboxes).
 - Merging session branches: merge the clean ones first, run the unit tests after each merge, and the full bot run once at the end. When keeping both sides of a conflict, check the lines the two sides share: a dictionary or table row they both carried ends up twice (a duplicated key is a parse error). Recount anything totalled in the docs (e.g. the audio README's stream count = sounds × 5).
-- **Then merge to `main`** (standing rule, CLAUDE.md): once every check above has passed, `git fetch origin main`;
+- **Then merge to `main`** (standing rule, AGENTS.md): once every check above has passed, `git fetch origin main`;
   if `main` hasn't moved, fast-forward it (`git push origin HEAD:main`); if it has, merge `origin/main` into the
   branch, rerun the unit tests (and the bot run the change needs), then push the branch and `HEAD:main`.
   Verify with `git fetch origin main; git rev-parse FETCH_HEAD HEAD`. Never push to `main` with a failing check.

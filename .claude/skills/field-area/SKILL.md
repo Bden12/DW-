@@ -1,11 +1,11 @@
 ---
 name: field-area
-description: Build a ShardFall field area (a region's outdoor area, reached from camp by the Realm Portal, that leads to its dungeons) with FieldArea from a text map - sculpted heightfield valley, winding route, track, river/chasm crossings with bridges, packs, events, drop-in ambush, chests, blooms, NPC, dungeon gate and waystone. Use for a new region's field or changes to Saltmere Flats.
+description: Build a ShardFall field area (a region's outdoor valley between camp and dungeon) with FieldArea from a text map: route, crossings, packs, events, chests, NPC, dungeon gate, waystone. Use for a new region's field or changes to Saltmere Flats.
 ---
 
 # Field areas
 
-Model to copy: `scripts/world/saltmere_flats.gd` (a subclass of `scripts/world/field_area.gd`). Design: GDD 09 "Field areas" and the CLAUDE.md standing rule.
+Model to copy: `scripts/world/saltmere_flats.gd` (a subclass of `scripts/world/field_area.gd`). Design: GDD 09 "Field areas" and the AGENTS.md standing rule.
 
 ## The map (5 m cells)
 - Terrain:

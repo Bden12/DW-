@@ -1,6 +1,6 @@
 ---
 name: balance-pass
-description: Run and read a ShardFall balance pass - hits to kill, Spire-only or full balance runs three at a time, the report, comparing against the GDD 09 targets, proposing a small tuning diff, and recording the result. Mechanical and long, so suited to a lighter model. Use after changing enemy HP, damage, cooldowns, counts, weapons, or room waves, or when asked "is it balanced / too hard / too easy".
+description: Run and read a ShardFall balance pass (hits to kill, Spire-only or full runs, report vs GDD 09 targets, a small tuning diff). Use after changing enemy HP, damage, cooldowns, counts, weapons or waves, or for "is it balanced / too hard / too easy".
 ---
 
 # Balance pass

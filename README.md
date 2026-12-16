@@ -6,7 +6,7 @@ An original action RPG that pays homage to the classic creature action RPGs of t
 - **Roadmap:** [docs/ROADMAP.md](docs/ROADMAP.md): what is built and what comes next
 - **Engine:** Godot 4.4.1 (GDScript). Region 1 (the Frontier Camp, Saltmere Flats, the Gate Siege and the Drowned Spire) is playable end to end.
 - **Art direction and creature design sheets:** [docs/art/](docs/art/README.md)
-- **Working on it with Claude Code:** [CLAUDE.md](CLAUDE.md); agents run by someone other than the owner start at [CONTRIBUTING-AGENTS.md](CONTRIBUTING-AGENTS.md)
+- **Working on it with an agent:** [AGENTS.md](AGENTS.md) (Claude Code reads it through [CLAUDE.md](CLAUDE.md); Codex reads it directly; ChatGPT gets it as a skill); agents run by someone other than the owner start at [CONTRIBUTING-AGENTS.md](CONTRIBUTING-AGENTS.md)
 
 All names, creatures, places and assets in this project are original.
 
@@ -138,5 +138,5 @@ The unit suite passes in full (692 tests at step 118).
 - `scripts/`: stats, combat, progression, loot, creature, items, economy, player, enemies, world, ui
 - `tools/blender/`: Blender build scripts for creatures, props, weapons, field and Spire kits
 - `tools/sh/`: render, benchmark, setup and branch helpers
-- `.claude/skills/`: the project's working skills (session-sync, lean-session, ui-feature, item-economy, creature-model, and more; listed in `CLAUDE.md`)
+- `.claude/skills/`: the project's working skills (session-sync, lean-session, ui-feature, item-economy, creature-model, and more; listed in `AGENTS.md`; mirrored to `.agents/skills/` for Codex by `tools/sh/sync_skills.py`)
 - `tests/`: unit tests and the gameplay smoke test

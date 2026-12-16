@@ -1,6 +1,6 @@
 ---
 name: settings-option
-description: Add or change a ShardFall player option (the title screen's Options page) - the GameSettings default and value names, the Options row in TitleUI, applying it live, the title bot's row count, a unit test and GDD 15/16. Use for any new toggle or choice (camera, HUD, accessibility, aim, audio, display) or "add an option for X".
+description: Add or change a ShardFall player option on the title screen's Options page: GameSettings default, TitleUI row, applying it live, the title bot's row count, a test, GDD 15/16. Use for any new toggle or choice (camera, HUD, accessibility, audio, display).
 ---
 
 # Player options

@@ -1,6 +1,6 @@
 ---
 name: sfx
-description: Add or change a synthesised ShardFall sound effect (SfxSynth) - layered transient/body/tail recipes with 5 variants, played through Sfx.play from the animation moment it belongs to, footstep surfaces, voice limits, and listening checks. Use for any new sound, footstep surface, or "it sounds wrong/too repetitive".
+description: Add or change a synthesised ShardFall sound (SfxSynth): layered recipes with 5 variants, played via Sfx.play from its animation moment, footstep surfaces, voice limits. Use for any new sound, footstep surface, or "it sounds wrong / too repetitive".
 ---
 
 # Sound effects (synthesised, no sample files)

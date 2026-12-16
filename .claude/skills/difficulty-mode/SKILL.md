@@ -1,6 +1,6 @@
 ---
 name: difficulty-mode
-description: Add, retune or unlock a ShardFall difficulty mode (Normal, Hard, Very Hard, Nightmare) or the Overload ladder - the per-mode tables in Tuning, how modes scale enemies, variants, loot, the Gate Siege and the Spire Leviathan, unlock rules and the Mode Stone, bag growth per mode, the Compendium's modes page, tests and the balance readout. Use for "add a fifth mode", "Very Hard is too easy", a new mode-specific boss behaviour, or any change that should differ by mode.
+description: Add, retune or unlock a ShardFall difficulty mode (Normal to Nightmare) or the Overload ladder: per-mode Tuning tables, enemy/loot/boss scaling, unlock rules, bag growth. Use for a new mode, "Very Hard is too easy", or anything that should differ by mode.
 ---
 
 # Difficulty modes
@@ -34,7 +34,7 @@ Rules: GDD 10 (`docs/gdd/10-difficulty.md`); balance targets in GDD 09 Balance p
 6. **Tests:** copy `tests/unit/test_very_hard.gd` (unlock, tables, siege, Leviathan, bag size).
 7. **Checks:** unit tests, then `tools/sh/check.sh --full` (the hook classes difficulty files as needing it), and
    a `balance-pass` in Spire-only form at the new mode to compare with GDD 09's targets.
-8. Retuning an existing mode is steps 2–3, 6–7 only. Per CLAUDE.md, a change to balance rules or to which
+8. Retuning an existing mode is steps 2–3, 6–7 only. Per AGENTS.md, a change to balance rules or to which
    mode unlocks what is a "big decision": ask the advisor once with the choice narrowed down.
 9. Ship (`verify-and-ship`).
 

@@ -17,7 +17,7 @@ import re
 import subprocess
 import sys
 
-CHEAP = ("docs/", "tests/unit/", "tools/", ".claude/", "README", "CLAUDE.md", ".gitignore")
+CHEAP = ("docs/", "tests/unit/", "tools/", ".claude/", ".agents/", "README", "CLAUDE.md", "AGENTS.md", ".gitignore")
 # Cheap-looking paths that are themselves part of a bot run: changing them may need one.
 INFRA = ("tests/smoke_", "tests/run_tests", "tests/test_case", "tools/balance_", "tools/sh/check.sh",
          "tools/hits_table", "tools/boss_hits", "tools/simulate")

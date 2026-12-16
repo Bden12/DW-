@@ -1,6 +1,6 @@
 ---
 name: lean-session
-description: Work a ShardFall step using as little of the user's usage as possible - read the skill anchors instead of exploring code or old commits, look at small crops of renders (tools/sh/peek.py), run checks through tools/sh/check.sh only when they can tell you something, avoid repeat runs and dead ends, and know when to suggest a fresh session or a lighter model. Use at the start of every step or task, and whenever the user asks to save usage, tokens or cost.
+description: Work a ShardFall step on as little usage as possible: skill anchors instead of exploring, small render crops (peek.py), only the checks that can tell you something, when to start fresh. Use at the start of every task, and whenever asked to save usage, tokens or cost.
 ---
 
 # Lean sessions
@@ -39,7 +39,7 @@ early costs the most. Spend on deciding and making, not on finding things out ag
 ## Checks
 - **Use `tools/sh/check.sh`**, never Godot directly for tests: it prints only failures, totals and
   the bot's counters (raw output is thousands of noise lines). Logs: `/tmp/unit.log`, `/tmp/smoke.log`.
-- Run what the change needs, once (CLAUDE.md Checks; the `test-scope` skill: `--spire` for dungeon work): unit tests while iterating on logic; the
+- Run what the change needs, once (AGENTS.md Checks; the `test-scope` skill: `--spire` for dungeon work): unit tests while iterating on logic; the
   bot run at the end only, the quick one unless the dungeon, bosses, forge, evolution, saves or Hard
   changed. Start it in the background, do the docs meanwhile, and wait for its own notice.
 - Tests after each tiny edit are wasted: batch edits, then test.

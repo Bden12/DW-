@@ -1,6 +1,6 @@
 ---
 name: item-economy
-description: Add or change ShardFall gear, chips, relics, disks, materials and the economy - shop entries and prices, sell and dismantle rules, item lock and favourites, bag capacity, loot rolls by mode, challenge relics and goal rewards, Prime upgrades, keeping old saves loading, and the Compendium entry. Use for a new item, relic, disk or chip family, a price or drop-rate change, a new menu action on an item, or "the economy feels off".
+description: Add or change ShardFall gear, chips, relics, disks, materials and the economy: shop prices, sell/dismantle, item lock, bag size, loot by mode, rewards, old saves still loading, Compendium entry. Use for a new item, a price or drop-rate change, or "the economy feels off".
 ---
 
 # Items and economy
@@ -35,7 +35,7 @@ Rules: GDD 06 (equipment and items), GDD 07 (loot), GDD 11 (endgame); numbers in
 4. **Saves:** a new field on `GearItem` or `PlayerProgress` must be written in `to_dict`/`_gear_to` and read with
    a default in `from_dict`/`_gear_from` (`d.get("key", default)`), so a save from before your step still loads.
    If an old save needs a one-time fix, add a marker key like `siege_aware`. Never change `SaveService.VERSION`
-   without the advisor (CLAUDE.md: saves are a "big decision").
+   without the advisor (AGENTS.md: saves are a "big decision").
 5. **Menus:** a new item action goes on the item page in `GameMenus._bag_item_page` and asks first if it's
    destructive (use the `ui-feature` skill for the page).
 6. **The Compendium:** chips, relics, disks and modifiers have entries (`compendium_pages.gd`,

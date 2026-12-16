@@ -1,6 +1,6 @@
 ---
 name: ui-feature
-description: Add or change a ShardFall HUD element or menu page to GDD 16 - UiStyle colours and UiIcon glyphs, SignalPalette for every colour that means something (colorblind mode), a second cue besides colour, button prompts that follow the last device (keyboard, Xbox, PlayStation), MenuScreen pages and asks, GameMenus.gear_entry rows, the Compendium entry, unit tests and the screenshot_camp check. Use for nameplates, bars, damage numbers, the minimap/compass, the bag/shop/sell/forge pages, tooltips, hints, or "the UI is hard to read".
+description: Add or change a ShardFall HUD element or menu page to GDD 16: UiStyle, UiIcon, SignalPalette (colorblind), a cue besides colour, device prompts, MenuScreen pages, gear rows, tests, screenshot_camp. Use for bars, nameplates, numbers, minimap, menus, tooltips, or "the UI is hard to read".
 ---
 
 # UI features (HUD and menus)

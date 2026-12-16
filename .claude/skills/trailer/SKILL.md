@@ -1,6 +1,6 @@
 ---
 name: trailer
-description: Record, extend or recut the ShardFall gameplay trailer - Movie Maker shots on the Vulkan renderer driven by an autopilot (tools/trailer.gd), the recorder (tools/sh/trailer.sh) and the cutter with captions, fades and the music bed (tools/trailer_cut.py). Covers staging a new shot (field, camp, Spire, boss phases, events, the hunt), re-recording one shot, changing the order, captions or music, and checking the result. Use for "make a trailer", "update the trailer", a new shot or a recut.
+description: Record, extend or recut the ShardFall gameplay trailer: autopilot shots in Movie Maker (tools/trailer.gd, tools/sh/trailer.sh), the cutter with captions and music (tools/trailer_cut.py). Use for "make / update the trailer", a new shot, or a recut.
 ---
 
 # Gameplay trailer
@@ -58,43 +58,14 @@ REC frame N is N/30 s into the clip. Check 2–3 frames per new shot (start, the
 - **Never touch the player's save** (`use_save = false`; the title uses `trailer_no_save.json`).
 - **No KOs**: `player.hp = player.max_hp` every frame; for bosses raise `max_hp` too.
 - **HUD off** (`arena.hud.visible = false`) unless the shot is about the HUD; captions carry the words.
-- **The look is approved** (CLAUDE.md lighting): don't change the environment for a shot beyond
+- **The look is approved** (AGENTS.md lighting): don't change the environment for a shot beyond
   `arena.apply_look()`. Judge on Vulkan only.
 - Montage cuts of 2 s are fine when they land on beats (the weapons shot); otherwise 3–8 s; the whole cut 60–90 s. Lead with the world, end on the logo.
 - Colours mean what they mean in game (red danger, blue friendly); no caption in red.
 - Boss room: keep the player out of the middle (the Leviathan's pool; the player drops through).
 
-## What is filmed, and what is not (step 60 cut, 87 s)
-Filmed: vista, Spire gate front, camp + portal, chasm jump, meteor event, Elite pack fight, parry (slow
-motion), four weapon families, chest burst + level-up, evolution sequence, ambush, shock, geyser, Leviathan
-storm + topple, crown break + flood, title. Not yet filmed, candidates for the next cut:
-the hunt (`arena.forced_field_hunt = 1`, `field.hunt`), the other events (`traveler`, `rockslide`,
-`burrow`, `colour`), the Gate Siege and the Lantern Deep (when built), the Spire secrets, the camp's other
-stalls, wildlife (gulls, dragonflies: faint on camera, enlarge first), the new region when it exists.
-
-## Making it cinematic (what step 60 learned)
-- **Music first.** Cut to the track's beat grid: `BPM`, `BEAT`, `MUSIC_OFFSET` in `trailer_cut.py`; every
-  shot is a whole number of beats (`CUT` has beats per shot), so each hard cut lands on a beat. Find a new
-  track's grid with numpy onset peaks (spacing = beat), then line the shots up with its sections (the quiet
-  intro, the drop, the big section, any silent break: the logo hit goes on a silent break).
-- **Director's camera** (`_cam` in `trailer.gd`): keyframes `[time, offset, yaw°, pitch°, distance, fov]`,
-  Catmull-Rom between them, anchored on a point or the player. `rig.distance` and `_current_distance` are
-  both set so the move is exact. For a camera that stays beside a running player, pass `yaw_deg` computed
-  from the heading (see `chasm`).
-- **Slow motion** is `Engine.time_scale` (0.28-0.35) for ~20-80 frames: parry, meteor fall, topple, crown.
-  Reset it to 1.0 when the shot ends.
-- **Camera angles.** Low angles are blocked by dungeon walls: in the Spire keep pitch 33-40 and distance
-  15-19. Close cameras make name plates and loot labels huge and they overlap: keep distance >= 8.
-- **Game options are fair play**: `GameSettings.values["numbers"] = 1` (crits and big hits only; in memory,
-  never saved) keeps the frame readable. The `Music` bus is muted so the game's own music never fights the bed.
-- **Walking into a gate asks "Enter?"** (`DungeonDoor`): keep the player well clear and aim the camera at it.
-- **Menus bring the HUD back**: `arena.hud.visible = false` every frame, not once.
-- **Finish**: leave the approved lighting alone: contrast +5%, a soft bloom, a gentle vignette, grain and the
-  2.39:1 bars only. A colour grade (cool shadows / warm lights) made it look purple and muddy; rejected.
-- **Audio**: the game's effects are cut shot by shot (`sfx.wav`) and mixed under the track with risers into
-  each drop, booms on the drops, the crown break and the logo. Loudness: -15 LUFS, peak -1.1 dB.
-- A full recording is ~40 min; record in batches in the background and look at 3-4 frames per shot with a
-  contact sheet (`ffmpeg ... xstack`), not at the whole clip.
+## Cinematic rules (in `cinematic.md`)
+What the current cut films and what step 60 learned about camera, pacing and framing. Read it before staging a new shot or a recut.
 
 ## Adding a shot (steps)
 1. Add `name:secs` to `SHOTS` in `trailer.sh` and a `"name":` branch to `_setup()` (position,
@@ -113,7 +84,7 @@ stalls, wildlife (gulls, dragonflies: faint on camera, enlarge first), the new r
   a shot, run the unit tests.
 - The mp4 is committed: the 87 s cut is 17 MB at `-crf 27` (`trailer_cut.py`).
   Shrink any committed stills with `tools/sh/shrink_pngs.py`.
-- Commit `Trailer: <what>` with the session's attribution; merge to `main` per CLAUDE.md.
+- Commit `Trailer: <what>` with the session's attribution; merge to `main` per AGENTS.md.
 
 ## Lessons
 - The boss shot used to show the room overview; framing the point between player and boss from a

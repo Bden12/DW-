@@ -1,6 +1,6 @@
 ---
 name: setup
-description: Get a fresh container ready to work on ShardFall - Godot 4.4.1, the software Vulkan driver and xvfb for real-renderer screenshots, and Blender's Python (bpy) for creature models. Use at the start of any session that will run tests, render screenshots/sheets/filmstrips, or build models, or when `godot` / `$GODOT` / `$BPY` is missing.
+description: Get a machine ready for ShardFall: Godot 4.4.1, Vulkan for screenshots, Blender's bpy for models; Linux containers and Windows. Use at the start of any session that runs tests, renders or builds models, or when godot, $GODOT or $BPY is missing.
 ---
 
 # Setup

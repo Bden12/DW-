@@ -1,6 +1,6 @@
 ---
 name: handoff
-description: Write a short handoff note so the next ShardFall session can start fresh and cheap - branch, step number, what passed with real counts, what is left, which skill to start with, and a ready-to-paste prompt. Use when stopping mid-task, when the session has grown long, before suggesting a fresh session, or when the user says "hand off", "continue in a new session" or "save where we are".
+description: Write a short ShardFall handoff note (branch, step, what passed, what is left, which skill, a ready-to-paste prompt) so a fresh session can continue cheaply. Use when stopping mid-task, when a session grows long, or for "hand off" / "save where we are".
 ---
 
 # Handoff

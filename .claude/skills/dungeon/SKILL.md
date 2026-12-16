@@ -1,11 +1,11 @@
 ---
 name: dungeon
-description: Build or extend a ShardFall dungeon - text map with TileLayout, rooms and ambushes, themed floor hazards, dressing theme, 2-4 secret walls, levers/gates/keys, mini-boss and boss arenas, minimap reveal, bot route and tests. Use for any new dungeon, a new floor or wing, or changes to a dungeon's layout, hazards, dressing or secrets.
+description: Build or extend a ShardFall dungeon: TileLayout text map, rooms, ambushes, floor hazards, dressing, 2-4 secret walls, levers/gates/keys, boss arenas, minimap, bot route and tests. Use for a new dungeon, floor or wing, or changes to a dungeon's layout, hazards or secrets.
 ---
 
 # Dungeons
 
-Model to copy: `scripts/world/drowned_spire.gd`. Design: GDD 09 (Dungeon design, Secrets) and GDD 14 (hazards). The standing rules are in CLAUDE.md.
+Model to copy: `scripts/world/drowned_spire.gd`. Design: GDD 09 (Dungeon design, Secrets) and GDD 14 (hazards). The standing rules are in AGENTS.md.
 
 ## Build order
 1. **Map.** `MAP` is text, one char per 5 m cell (`TileLayout`, `scripts/world/tile_layout.gd`):
@@ -44,7 +44,7 @@ Model to copy: `scripts/world/drowned_spire.gd`. Design: GDD 09 (Dungeon design,
    - They lead to hidden treasure or a challenge (a hazard run or a timed `Trial`).
    - They are roofed over and kept off the map until found; `secret_found` reports the count.
 6. **Map reveal:** cells uncover as you explore (`Minimap.reveal_around`); never reveal early.
-7. **Lighting:** `DUNGEON_LOOK` (the approved look, CLAUDE.md); glow only on aether.
+7. **Lighting:** `DUNGEON_LOOK` (the approved look, AGENTS.md); glow only on aether.
 8. **Hook-up:** the dungeon is its own place, built far from its field (never edge to edge):
    its mouth is walled (`layout.open_south = ""`) with a `DungeonDoor` way out (`exit_door`,
    `arrival_point()`), and the field gate's `DungeonDoor` asks "Enter …?" (`MenuScreen.ask`)

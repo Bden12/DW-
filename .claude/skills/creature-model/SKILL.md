@@ -1,6 +1,6 @@
 ---
 name: creature-model
-description: Build, edit or add a ShardFall creature model in Blender (scripted with bpy) - sculpting with signed-distance shapes, rebuilding the .glb, importing into Godot, reviewing model sheets, keeping triangle budgets. Use for any change to how a creature or boss looks, a new creature or evolution form, or "make the models look better".
+description: Build or edit a ShardFall creature model in Blender (scripted bpy, signed-distance shapes): rebuild the .glb, import, model sheets, triangle budgets. Use for how a creature or boss looks, a new creature or evolution form, or "make the models look better".
 ---
 
 # Creature models (Blender, scripted)
@@ -78,31 +78,5 @@ Before the first builder edit, settle the design on one page and get it approved
 - `tip(...)` added in the `"claw"` slot becomes a separate **low-poly cone** (claws, teeth, spikes, horns). Other claw-slot shapes go to a fine `_teeth` mesh.
 - Register new builders in `BUILDERS`; `main(ids)` writes the files.
 
-## Lessons (each cost a rebuild cycle)
-- **Evolution lines** (step 65): reshape the base form's features per branch (same skull, belly, core, tail
-  tip) instead of drawing a new animal; the feature table is in art README §3 and the research in
-  `docs/art/research-player-forms.md`. `peek.py` writes `<name>_peek.png` next to its input: send its output
-  to the scratchpad (`--out`) so the untracked-files hook is not tripped. Edge-loop/pole advice from skinned
-  mesh tutorials does not apply here (rigid parts per joint); check for gaps in one filmstrip instead.
-- **Faceted crystals** (step 44's crown): call `c._cones(joint, what, [("add", tip(a, b, r), "glow", 0), ...], segs=6)`
-  directly; a `tip` in a sculpt comes out as a smooth rounded cone. A part you hide in game
-  (a breakable crown) needs its own mesh name to find it (`Hips__crown`).
-- **A boss body that bends** (the Leviathan) is not a glb: it is `SerpentBody`, a tube rebuilt
-  each frame with a shader for scales and belly; only its fins are modelled.
-- **The budget asks for the whole creature, but each part overshoots its own `tris` by up to half**
-  at its `cell` floor (step 39: 17.2k from parts summing to 12k). Set part budgets about a third
-  under the target, and lower `segs` on eyes (10, or 8 on small kinds) before cutting the silhouette.
-- **Fanned feathers need to point out and back** (yaw from about 95° down to 35°). Aimed along the
-  wing they merge into one rod.
-- **A paint the slot of the body around it adds nothing.** Pick a slot that differs (a dark mantle on
-  a pale gull read as cow spots; leave it plain).
-- **Thin grooves and seams: `paint`, not `carve`.** A carve narrower than about 2 grid cells breaks into dashes at the budget's grid. Paint a stripe instead (or carve wider and shallower).
-- **A stripe on a curved body: paint a thin slab** (`rbox` with half-width about 0.02–0.026 through the centre), not a torus. A torus only meets the surface where its radius matches, so the line comes out broken.
-- **Thin sheets** (wings, fins, leaves, petals, streamers) need their own sculpt with a small `max_cell` (0.007–0.016). Otherwise they vanish or turn to holes. The default cap is 0.06.
-- **Claws and spikes as cones**, never on the fine grid (about 500 triangles each there).
-- **Openings:** to show something inside a shell (Hexlantern's lantern), carve a flat `rbox` through the shell, not a ball.
-- **Budgets:** players 12–15k triangles, regular enemies 7–15k, the mini-boss and boss up to 20k, a coil segment about 2k. Spend triangles on the silhouette and face first. Raise a single part's `tris` rather than lowering `cell` everywhere.
-- Don't decimate with border protection (it folded meshes). The kit already snaps vertices to the surface, splits material borders and sets normals from the surface gradient. If a part looks faceted, raise its `tris`.
-- Every creature gets a mouth and readable eyes. Keep element colours and the red-danger / blue-safe language (art README §2).
-- Rebuilding changes the glb's bytes even when the shape is the same. Commit only the creatures you meant to change (`git checkout` the others).
-- `art/creatures/src/.gdignore` keeps Godot from importing the .blend files. `*.blend1` backups are off and gitignored.
+## Lessons (in `LESSONS.md`)
+Read `LESSONS.md` once before your first rebuild in a session: each lesson there cost a rebuild cycle.

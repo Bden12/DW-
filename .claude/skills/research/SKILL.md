@@ -1,6 +1,6 @@
 ---
 name: research
-description: Do web research the user asked for ("research X", "compare with games like...", "look at how other games do it") properly - read the repo first, split the question into one narrow search per subject, use sources that fit the medium (3D game art, not 2D illustration tutorials), open and read the best pages, reject weak results, and finish with a sourced comparison and a recommendation before any building. Use whenever the user says research, compare, survey, look at other games, or "consider all options".
+description: Do web research properly for ShardFall: read the repo first, one narrow search per subject, sources that fit 3D games, read the best pages, finish with a sourced comparison and recommendation before building. Use for research, compare, survey, "look at other games".
 ---
 
 # Research

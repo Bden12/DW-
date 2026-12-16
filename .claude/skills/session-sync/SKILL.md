@@ -1,13 +1,13 @@
 ---
 name: session-sync
-description: Coordinate with other ShardFall sessions working at the same time - see what is in flight (unmerged branches, their claims, the files they touch, running sessions), claim your own task and step number before starting, and check for overlap again before merging to main. Use at the start of every session that will change the repo, before planning or reviewing, and before every merge to main.
+description: Coordinate with other ShardFall sessions: see unmerged branches and their claims (tools/sh/branches.sh), claim a step number before starting, recheck overlap before merging. Use at the start of every session that changes the repo, before planning or reviewing, and before every merge.
 ---
 
 # Session sync (several sessions at once)
 
 Several sessions often work on this repo in parallel and merge verified steps to `main`. Collisions so far:
 - two sessions picking the same step number;
-- both editing the same GDD section or `CLAUDE.md`;
+- both editing the same GDD section or `AGENTS.md`;
 - a review or plan that missed work still sitting on another branch;
 - a session starting from a stale branch far behind `main`.
 
@@ -41,7 +41,7 @@ git push -u origin claude/<topic>
 - Planning or review sessions that change no code claim too (e.g. `Claim: plan - roadmap docs`).
 
 ## 3. While working
-- **Shared files** (`CLAUDE.md`, `docs/gdd/13-slice-backlog.md`, the skills, `tests/smoke_arena.gd`, `scripts/world/test_arena.gd`):
+- **Shared files** (`AGENTS.md`, `docs/gdd/13-slice-backlog.md`, the skills, `tests/smoke_arena.gd`, `scripts/world/test_arena.gd`):
   - edit only your own lines or rows, and add rather than reorder;
   - never reformat or rewrap someone else's text;
   - do them last, in one pass, just before merging.
@@ -56,7 +56,7 @@ git push -u origin claude/<topic>
    - Resolve conflicts by keeping both sides' intent. For numbers (balance values), keep `main`'s newer value unless your step is the one changing it, and say so in the commit.
    - In shared docs, keep both rows or sections.
 3. Re-run the checks the change needs (the `test-scope` skill) **after** the merge. A green run before merging `main` in doesn't count.
-4. Merge to `main` per CLAUDE.md (verified steps only), push, and verify with `git fetch origin main; git rev-parse origin/main HEAD`.
+4. Merge to `main` per AGENTS.md (verified steps only), push, and verify with `git fetch origin main; git rev-parse origin/main HEAD`.
 5. If the push is rejected because `main` moved, fetch and go back to step 2. Never force-push `main`.
 
 ## 5. Tidying

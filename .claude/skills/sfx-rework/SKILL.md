@@ -1,6 +1,6 @@
 ---
 name: sfx-rework
-description: Rework ShardFall sound effects by ear with the user, the step-50 way - research what the sound should be, rebuild it in the offline forge (tools/audio/sfx_forge.py, 48 kHz, baked .ogg), measure it, publish an old-vs-new listening page, take the user's verdicts, iterate only on what failed, then wire it in and merge. Use for "these sounds are bad / samey / not satisfying", reworking a batch of the remaining GDScript-recipe sounds (hazards, statuses, the Leviathan, UI, emergence, commanders), or giving a new weapon, enemy or surface its sounds.
+description: Rework ShardFall sounds by ear with the user: research, rebuild in the offline forge (tools/audio/sfx_forge.py), measure, old-vs-new listening page, verdicts, iterate, wire in. Use for "these sounds are bad / samey", a batch of old recipe sounds, or a new weapon's, enemy's or surface's sounds.
 ---
 
 # Reworking sounds by ear (the step-50 loop)
@@ -29,7 +29,7 @@ The method is below; the background is in `docs/audio/README.md` §1b-1d. For a 
 | Docs | `docs/audio/README.md` (§1 rounds of research, §2 the sound table, §4 adding a sound) |
 
 ## The loop
-1. **Claim and pick a batch** (`session-sync`). Take one group from *What's left* below: 4-10 sounds that are heard together.
+1. **Claim and pick a batch** (`session-sync`). Take one group from `backlog.md`: 4-10 sounds that are heard together.
 2. **Find each sound's moment before designing it.** Run `grep -rn 'Sfx.play("<name>"' scripts`. Note:
    - who makes it;
    - when it plays (a tell, a contact frame, a loop);
@@ -89,19 +89,10 @@ The method is below; the background is in `docs/audio/README.md` §1b-1d. For a 
     - for a brand-new name: add it to `SfxSynth.SOUNDS` with a `_recipe_of` fallback, a `Sfx.PRIORITY` prefix and the hook that plays it;
     - add the names to `BAKED` in `test_step50.gd`;
     - unit tests, then the bot run the moment needs (`test-scope`: `--smoke` for field and camp sounds, `--spire` for dungeon, hazard and boss ones); check `/tmp/smoke.log` has no `unknown sound`.
-11. **Ship when the user's verdicts are in.** Update the README sound table and §1 round, this skill's *What's left*, and the `sfx` skill if a rule changed. Then merge per `verify-and-ship`.
+11. **Ship when the user's verdicts are in.** Update the README sound table and §1 round, `backlog.md`, and the `sfx` skill if a rule changed. Then merge per `verify-and-ship`.
 
-## What's left (GDScript recipes, not yet baked)
-| Batch | Sounds | Played from |
-|---|---|---|
-| Statuses and buffs | `status_on` `status_poison` `status_chill` `status_shock` `status_numb` `status_weaken` `status_exposed` `cleanse` `buff_on` `jolt` `guard_up` | `combatant.gd` `STATUS_SFX`, `status_effects.gd`, `player_controller.gd`, `tether.gd` |
-| Commanders and fields (GDD 17 C, H) | `war_drum` `war_horn` `banner_plant` `banner_break` `field_place` `field_arm` `flash_ignite` `steam_hiss` `blast` | `enemy.gd`, `war_banner.gd`, `field_effect.gd`, `group_tactics.gd` |
-| Emergence and on-death (GDD 17 D, 08) | `burrow_burst` `rise_crack` `hatch_crack` `mimic_breath` `vent_rattle` `pot_gurgle` `urn_smash` `rust_burst` `spore_pop` | `spawn_style.gd`, `urn.gd`, `enemy_profiles.gd` |
-| UI and places (GDD 15, 16) | `ui_move` `ui_confirm` `ui_back` `ui_start` `void_pass` `keeper_chirp` | `menu_screen.gd`, `title_ui.gd`, `test_arena.gd`, `vendor.gd` (UI plays via `Sfx.ui`, not 3D) |
-
-Done in step 50: every `step_*`, `whoosh*`, `swing_*`, `fire_*`, `blast_*`, `hit_*`, `impact_*`, plus `block`, `parry`, `crit_ring`, `hurt` and `kill`.
-Done in step 52: the Spire Leviathan batch (`lev_*`, `crystal_shatter`, `water_jet`, `flask_smash`, `burrow_rumble`; README §1f), all passed in round 1.
-Done in step 51: the hazards (`shock_*`, `geyser_*`, `spore_hiss`, `spore_burst`; README §1e).
+## What's left (in `backlog.md`)
+The GDScript-recipe sounds not yet baked, by group. Read it when choosing the next batch.
 
 ## Costs
 - A full bake is about 15 s; one page is 2-6 MB of MP3 for 15-30 rows. Keep a round to one batch.

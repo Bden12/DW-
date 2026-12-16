@@ -1,0 +1,65 @@
+---
+name: enemy-kind
+description: Add or rework a ShardFall enemy kind: behaviour profile (perception, pattern, leash, special), keyed moves with telegraphed tells, travel, attack tokens, variants, model and sounds. Use for any new enemy, boss or mini-boss, or how an enemy notices, moves or attacks.
+---
+
+# Enemy kinds
+
+Design rules: GDD 08 (Behaviour), and `docs/art/README.md` §7 Enemy moves. Every kind has its **own behaviour and its own moves**; no kind reuses another's.
+
+## Anchors: where a new kind plugs in
+Read this instead of the code or an old commit (lean-session skill); open only the spots you edit.
+The template is the step 39 commit (Brinecrab Sentinel and Gullrake): `git log --grep "Step 39:"`; for a mimic, step 40 (Tidepot).
+
+| What | File | Where |
+|---|---|---|
+| Data | `scripts/content/slice_content.gd` | `ENEMIES{}`: role, element, stats, growth, color, speed, radius, hit, height, reward |
+| Profile | `scripts/enemies/enemy_profiles.gd` | `DATA{}` (and the pattern list in the header comment) |
+| Brain | `scripts/enemies/enemy.gd` | `_pattern()` match → `_pattern_<name>()`; `_special_ready()`; `_start_special()` match → `_<special>(tell)`; reset wind-up flags in `stun()`; per-frame timers next to `_blink_cd -= delta` in `_physics_process`; new code goes above `# --- Commanders and squads` |
+| Group instincts | `scripts/enemies/group_tactics.gd` | beat, opening, crossfire, morale, field reactions (GDD 17 H) |
+| Hover | `enemy.gd` | `_flyer()`: patterns that hover |
+| On your hits | `scripts/player/player_controller.gd` | `weapon_strike()`, before `progress.tech.add_hit` (the claw guard hook) |
+| Moves | `scripts/visuals/enemy_moves.gd` | `KEYS` (prefix `xx_`), `CONTACT`, `HOLDS`, `BASIC` |
+| On-death effect (optional) | `enemy_profiles.gd` `death{}`; `scripts/enemies/death_effect.gd` (`effect` match in `blast()`); moves in `EnemyMoves.DEATH` (held fuse + pop with a CONTACT); filmstrip `_death_row(kind)` in `anim_sheet.gd`; test_step46 | Few kinds only (GDD 08 On-death effects) |
+| Rig | `scripts/visuals/model_library.gd` | `IDS` + `_r_<id>()`; id is the name lower-cased, spaces → `_` |
+| Model | `tools/blender/build_creatures.py` | `def <id>(c)` + `BUILDERS` (creature-model skill) |
+| Filmstrip | `tools/anim_sheet.gd` | `enemy_clips()`: a row per move `[name, [[t, action, length]...], [[t, m/s]...]]` |
+| Placement | `scripts/world/saltmere_flats.gd` `PACKS` / events; `scripts/world/drowned_spire.gd` `PATROLS` / room waves / `URNS`+`MIMICS` (mimics) | |
+| In-game view | `tools/screenshot_field.gd` | a view like `flock` (`_flock`, `_flock_act`) |
+| Tests | `tests/unit/test_stepNN.gd` | copy test_step39's helpers (`_player`, `_enemy`, `_run`, `_telegraphs`) |
+| Counts to bump | `tests/unit/test_enemies_rooms.gd` roster size; `tests/unit/test_step15.gd` field pack total; `tests/smoke_arena.gd` "N enemies" pack line and its `>=` | |
+| Bot counter | `tests/smoke_arena.gd` `_report()` (`check.sh` prints it) | |
+| Docs | GDD 17 as-built + step row ✓; `13-slice-backlog.md` row; art README size table + filmstrip list; this skill if a process changed | |
+
+When a step moves one of these spots, fix its line here.
+
+## Checklist
+1. **Data:** the enemy's stats and drops in `scripts/content/slice_content.gd`, alongside the others. Variants (Rare, Elite, Super Elite) come from `variant_roller.gd` / `elite_traits.gd` automatically.
+   - `radius` is its collision capsule; add `hit` where the model is wider than that (a shell, wings), so blows and shots land on the model. Both grow with the variant's size. Once the model exists, `$GODOT --headless --path . --script res://tools/hitbox_audit.gd` must print 0 flagged (a deliberate difference goes in its `KNOWN`, with the reason); `test_step28` runs the same audit.
+2. **Profile:** `EnemyProfiles.DATA[kind]` (`scripts/enemies/enemy_profiles.gd`):
+   - perception: `sight`, `cone`, `hearing`, `notice`
+   - `leash`, `turn`
+   - `pattern`: one of `skirmish`, `brute`, `caster`, `orbit` or `support`, or a new `_pattern_<name>` in `enemy.gd`
+   - basic attack: `reach`, `windup`, `recover`
+   - `special` with `special_range`, `special_cd` and `tell`
+3. **Special:** add a branch in `Enemy._start_special` (`scripts/enemies/enemy.gd`).
+   - It must be **telegraphed**: a held tell pose and an `AttackTelegraph` circle or line in red, for the `tell` time, before any damage.
+   - Anything that crosses the ground uses `_begin_travel(dir, length, speed, action, radius, ...)`; never set the position directly.
+   - Blows take an attack token (`MELEE_TOKENS` / `RANGED_TOKENS`), so a crowd doesn't all swing at once.
+4. **Moves:** in `EnemyMoves` (`scripts/visuals/enemy_moves.gd`), with KEYS prefixed by kind (`gh_`, `rc_`, `mb_`, `sw_`, `hx_`, `sg_`, `lev_`, …).
+   - Add the held tells to `HOLDS` and each blow's `CONTACT`.
+   - Map its basic wind-up, strike and shot in `BASIC`.
+   - Follow the four beats (`creature-animation` skill). Enemy tells are long and readable; recoveries leave a punish window.
+5. **Model:** a recipe and rig in `ModelLibrary` (add the id to `IDS`), then a Blender builder (`creature-model` skill). Pick a gait.
+6. **Sound:** the blow plays the hit sounds at its contact frame; a special can add its own sound (`sfx` skill).
+7. **Where it lives:** field packs (`_pack` in the field area), patrols, ambush rooms (`AmbushRoom` waves), or a dungeon's boss arena. Bosses get their own script (see `sluiceguard.gd`, `spire_leviathan.gd`) and follow GDD 18's rules: a loop with an opening its own move creates (2.5–5 s, ×1.5 damage), a break gauge that topples it, a breakable part that weakens a move and pays loot, three phases that each change the arena, the dungeon's hazards combined, no padding adds. The template is the step 44 commit (`git log --grep "Step 44:"`): a `Stage` state machine in `_physics_process` (not timers, so a topple can cut in), `modify_incoming`/`receive` for the opening, gauge and part, `hit_radius() < 0` and out of the `enemies` group while it is out of reach, a `hold` flag for tests and tools, `drop_point()` for loot.
+8. **Tests:** unit-test the profile values and special (pattern after `tests/unit/test_step22.gd`). The bot run must still clear every room.
+9. **Check:** `tools/sh/render.sh anim_sheet /tmp/a enemies <id>` (a row per move at in-game timing), plus an in-game shot (`screenshot_field combat`, `flock`, or a dungeon view). Then `verify-and-ship`, regenerating `docs/art/anim/enemy_<id>.png`.
+
+## Special types (in `kinds.md`)
+Read only the section for the type you are building: commanders, emergence, attack patterns, burrowers and rooted kinds, guards and swarms, mimics, group instincts, a second special that alternates.
+
+## Rules worth repeating
+- Red means danger: tells and telegraph shapes are red. Blue is safe or friendly.
+- A hit wakes a sentry at once; waking one wakes its pack. Leash resets it home (it heals), but hitting it on the way turns it back.
+- Hazards ignore enemies (players only).

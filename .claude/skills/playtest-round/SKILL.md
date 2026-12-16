@@ -1,6 +1,6 @@
 ---
 name: playtest-round
-description: Turn a batch of ShardFall playtest notes into shipped fixes and patch notes, the playtest-1 way - sort every note into a category, write one self-contained session prompt per item with hot files and phase order, list the user's decisions with defaults, track each item to its step and merge, then write player-facing patch notes from what actually shipped. Use when the user pastes playtest feedback, says "playtest 2", "here are notes from X", "write the patch notes", or asks what is left from a playtest.
+description: Turn ShardFall playtest notes into shipped fixes and patch notes: sort notes, one self-contained prompt per item with hot files and phase order, decisions with defaults, tracking, player-facing patch notes. Use when the user pastes playtest feedback or asks for patch notes.
 ---
 
 # Playtest rounds
