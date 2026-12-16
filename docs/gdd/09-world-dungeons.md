@@ -328,6 +328,37 @@ gallery and is exempt. Gallery: `tools/sh/render.sh jump_gallery out.png shaped`
 
 ![The kinds mid-move: sinking pad, log, cracking cap, vent](../screenshots/s124-jump-states.png)
 
+### Dungeon events (step 134)
+The dungeon twin of the field events: `e` event spots in a `TileLayout` map (a room of at least 3x3 cells, so a
+ring of props fits), 6 spots a dungeon, **4 events a run**, never on a spot the route doubles back through
+(`backtrack_cells`), so clear times stay comparable. Built by `DungeonEventKit` (the six kinds, all static, like
+`FieldEventKit`) and hosted by `DungeonEvents` (a node a dungeon adds as a child: `build(layout)` rolls, `advance(delta)`
+starts, ticks and pays; `forced_events` picks the kinds one per spot in reading order for tests and the bot;
+`hud.minimap.event_marks = host.events` shows "!" then a check mark). Each event's `set_up`, `fire` and `pay` run once
+(`ev.calls`); every clock runs through `advance`. The Spire has no event spots; adding the node and some `e` cells is all it
+needs. Fights draw from `Encounter.SETS.gloamfen`; Hard and up add an Elite Gloomtoad to the fight events;
+rewards scale by mode (`Tuning.DEVENT_REWARD_MULT`, one entry per `Enums.Mode`). Numbers: `Tuning` "Dungeon events".
+
+| Event | What happens (telegraph) | Reward |
+|---|---|---|
+| **Hatching clutch** | 3 egg clusters pulse (`EggCluster`); smash all within 20 s or the Leechlings hatch as a swarm | shards; a chest if none hatched |
+| **Rot bloom** | a giant fungus opens; hold its blue ring 25 s: red discs mark each spore pulse 1.6 s before it bursts, two waves (`fen_pass`, `fen_skirmish`) | shards and a Bog Spore material |
+| **Cocooned delver** | a Rootstalker pack (`fen_cocoon`) guards a cocoon; clear them, then cut it open | 2 Cure disks, gold, a line of lore |
+| **Rot tide** | the vat surges: a red flood plane for 2.5 s, then a toxic pool for 30 s and a wave (`fen_crossfire`); three crates (jump course, rises 0.9 m, `validate()` clean) put you above the pool (`FloorHazard.safe_above`) | a chest on the top crate |
+| **Stump circle** | three stumps: fresh-turned earth and a gold glint (cache), a rotten rim weeping green spores (Hollowstump, unfolds with a tell), plain moss (empty) | the cache; the Hollowstump fight comes first if you wake it |
+| **Mycel hermit** | a hooded fungus trader (blue lantern = friendly): Cure disks and Dark/venom chips at `DEVENT_HERMIT_DISCOUNT` (half) | the shop; the first purchase marks the event done |
+
+Gallery: `tools/sh/render.sh event_gallery out.png <clutch|bloom|cocoon|tide|stumps|hermit> [start|live]` (an event in
+the Spire's room C, nothing added to its map). Unit tests: `tests/unit/test_dungeon_events.gd`. Nothing is saved: events
+are rolled per run, so old saves are unaffected. Blightroot Hollow's spots, the shop window and the camera hookups come with
+rows 134-135 (the scene wiring of `shop_requested`, `event_reward` and the minimap marks is not done yet).
+
+![The rot tide: the pool is up, the player stands on the high crate](../screenshots/s134-event-tide.png)
+
+![Rot bloom: the blue hold ring and a red spore-pulse disc](../screenshots/s134-event-bloom.png)
+
+![Stump circle: gold glint, green wisps, plain moss](../screenshots/s134-event-stumps.png)
+
 ### The look (step 13)
 The Spire is dressed rather than grey boxes, by `DungeonDressing` (`scripts/world/dungeon_dressing.gd`). It reads the same text map, so any future dungeon gets the same treatment by passing its own theme: a dictionary of colours and prop choices (`DrownedSpire.DRESSING`).
 

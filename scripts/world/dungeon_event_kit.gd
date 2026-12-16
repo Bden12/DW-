@@ -254,12 +254,12 @@ static func _glow(color: Color, energy := 1.6) -> StandardMaterial3D:
 	return EnvMaterials.flat(color, color, energy, 0.3)
 
 
-static func _disc(parent: Node3D, at: Vector3, radius: float, color: Color) -> MeshInstance3D:
+static func _disc(parent: Node3D, at: Vector3, radius: float, color: Color, alpha := 0.28) -> MeshInstance3D:
 	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(color.r, color.g, color.b, 0.28)
+	m.albedo_color = Color(color.r, color.g, color.b, alpha)
 	m.emission_enabled = true
 	m.emission = color
-	m.emission_energy_multiplier = 0.7
+	m.emission_energy_multiplier = alpha * 2.0
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	return _mesh(parent, _cyl(radius, radius, 0.04), at, m)
@@ -291,7 +291,7 @@ static func _bloom(h: DungeonEvents, ev: Dictionary) -> void:
 	h.add_child(root)
 	_mesh(root, _cyl(0.35, 0.5, 1.6), Vector3(0, 0.8, 0), EnvMaterials.flat(Color(0.55, 0.48, 0.6)))
 	_mesh(root, _ball(1.6, 0.45), Vector3(0, 1.8, 0), EnvMaterials.flat(Color(0.42, 0.3, 0.5), Color(0.6, 0.9, 0.3), 0.5, 0.6))
-	_disc(root, Vector3(0, 0.06, 0), Tuning.DEVENT_BLOOM_RADIUS, Color(0.3, 0.7, 1.0))   # blue: safe to hold
+	_disc(root, Vector3(0, 0.06, 0), Tuning.DEVENT_BLOOM_RADIUS, Color(0.3, 0.7, 1.0), 0.14)   # blue: safe to hold
 	ev["root"] = root
 	ev["label"] = Interactable.label(root, "", Color(0.7, 0.92, 1.0), 3.4, 44)
 	ev.label.visible = false
@@ -317,7 +317,7 @@ static func _bloom_tick(h: DungeonEvents, ev: Dictionary, delta: float) -> void:
 		ev.pulse_t = 0.0
 		var a: float = h.rng.randf() * TAU
 		var at: Vector3 = ev.at + Vector3(cos(a), 0, sin(a)) * h.rng.randf_range(1.5, Tuning.DEVENT_BLOOM_RADIUS - 1.0)
-		var warn := _disc(h, at + Vector3(0, 0.08, 0), FloorHazard.POISON_RADIUS, Color(1.0, 0.2, 0.15))
+		var warn := _disc(h, at + Vector3(0, 0.08, 0), FloorHazard.POISON_RADIUS, Color(1.0, 0.2, 0.15), 0.4)
 		ev.pulses.append({"at": at, "t": 0.0, "node": warn})
 	for pu in ev.pulses.duplicate():
 		pu.t += delta
