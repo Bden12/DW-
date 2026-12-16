@@ -64,8 +64,21 @@ const RING_RADIUS := 6.5
 const REACH := 24.0             # it only attacks what is this close
 const LOB_REACH := 80.0         # a Spore Burst is lobbed this far at a player out of REACH (the one holding the Wardheart)
 const NAME := "Rotbloom Heart"
+## The Blightheart (step 130, region 2's heart): the same loop with venom sacs (their bursts and seed pods
+## leave Poison) and the Leech Tether from phase 2 on. Cutting the tether (hitting its knot) opens the heart.
+const BLIGHT_NAME := "Blightheart"
+const TETHER_TIME := 4.0        # seconds before the drained ward is choked
+const TETHER_CHOKE := 8.0
+const TETHER_STUN := 3.0
+const TETHER_HP_SHARE := 0.02   # of the heart's max HP: the knot (one real hit's worth)
+const VENOM_POWER := 0.2        # Poison from a venom burst, as a share of the heart's strength
 
 var kind := NAME
+## Set by the siege before `setup`: the region 2 heart.
+var blight := false
+var tethers_cut := 0
+var tethers_drained := 0
+var _tethers: Array = []        # [{t, knot, line, at}]
 var mode: Enums.Mode = Enums.Mode.NORMAL
 var rng := RandomNumberGenerator.new()
 var stage: Stage = Stage.RISING
@@ -116,6 +129,8 @@ func setup(at: Vector3, p_level: int, p_mode: Enums.Mode, seed_value: int = 1) -
 	dmg_mult = Difficulty.mode_dmg_mult(mode)
 	set_stats(at_lv)
 	position = at
+	if blight:
+		kind = BLIGHT_NAME
 	hit_size = 2.3
 	break_max = max_hp * BREAK_SHARE
 	build_body(Color(0.2, 0.28, 0.1), 1.6, 3.2)
@@ -143,6 +158,7 @@ func setup(at: Vector3, p_level: int, p_mode: Enums.Mode, seed_value: int = 1) -
 	for i in 3:
 		var a := TAU * i / 3.0 + 0.5
 		var sac := RotSac.new()
+		sac.venom = blight
 		sac.setup(self, max_hp * SAC_HP_SHARE, level)
 		sac.position = Vector3(cos(a), 0, sin(a)) * 2.9
 		add_child(sac)
@@ -341,6 +357,7 @@ func _enter_phase(p: int) -> void:
 		if not is_instance_valid(sacs[i]) or sacs[i].is_dead():
 			var a := TAU * i / 3.0 + 0.5
 			var sac := RotSac.new()
+			sac.venom = blight
 			sac.setup(self, max_hp * SAC_HP_SHARE, level)
 			sac.position = Vector3(cos(a), 0, sin(a)) * 2.9
 			add_child(sac)
@@ -349,6 +366,9 @@ func _enter_phase(p: int) -> void:
 
 
 func cleanup() -> void:
+	for t in _tethers:
+		_free_tether(t)
+	_tethers.clear()
 	for t in _tells:
 		if is_instance_valid(t):
 			t.queue_free()
@@ -383,6 +403,7 @@ func _physics_process(delta: float) -> void:
 	if _glow:
 		_glow.emission_energy_multiplier = (2.2 if stage == Stage.OPEN else 0.8) + 0.4 * sin(_t * 3.0)
 	_animate_look(delta)
+	_tick_tethers(delta)
 	match stage:
 		Stage.RISING:
 			_timer -= delta
@@ -430,6 +451,8 @@ func _moves() -> Array:
 	var m: Array = ["burst", "taproot"]
 	if phase >= 2:
 		m = ["burst", "taproot", "seed", "taproot"] if phase == 2 else ["tide", "burst", "seed", "taproot"]
+		if blight:   # the Leech Tether takes the place of a taproot
+			m = ["burst", "taproot", "seed", "tether"] if phase == 2 else ["tide", "burst", "tether", "seed", "taproot"]
 	if mode >= Enums.Mode.HARD:
 		m.append("ring")   # Hard: one more move (GDD 19)
 	return m
@@ -471,6 +494,8 @@ func _attack() -> void:
 	# A burst is thrown by a sac still standing: with none left, the heart roots instead.
 	if m == "burst" and sacs_left() == 0:
 		m = "taproot"
+	if m == "tether" and (siege == null or siege.ward_spots().is_empty()):
+		m = "taproot"
 	if (m == "seed" or m == "tide") and siege == null:
 		m = "burst" if sacs_left() > 0 else "taproot"
 	var at := target.global_position if target else global_position
@@ -491,6 +516,9 @@ func _attack() -> void:
 			_taproot(at)
 		"seed":
 			if not _seed():
+				_taproot(at)
+		"tether":
+			if not _leech_tether(at):
 				_taproot(at)
 		"tide":
 			_tide()
@@ -582,6 +610,77 @@ func _seed() -> bool:
 	return true
 
 
+## Leech Tether (the Blightheart, phase 2+): a red line runs to the ward nearest `near` and drains it:
+## the ward stops at once, and if the line is still there after TETHER_TIME it stays choked TETHER_CHOKE s.
+## Its knot is a one-hit sac on the line: hit it to cut the line, which frees the ward and leaves the heart
+## stunned TETHER_STUN s (the opening its own move creates). Returns false when there is no ward to drain.
+func _leech_tether(near: Vector3) -> bool:
+	if siege == null:
+		return false
+	var w = siege.nearest_ward_pos(near)
+	if w == null:
+		return false
+	var origin := global_position + Vector3(0, 1.6, 0)
+	var at: Vector3 = w
+	var line := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	var flat := Vector3(at.x - origin.x, 0.0, at.z - origin.z)
+	bm.size = Vector3(0.22, 0.22, maxf(flat.length(), 0.5))
+	line.mesh = bm
+	line.material_override = EnvMaterials.flat(Color(0.45, 0.1, 0.12), Color(1.0, 0.25, 0.15), 1.4)
+	line.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	get_parent().add_child(line)
+	line.global_position = (Vector3(origin.x, 1.4, origin.z) + Vector3(at.x, 1.0, at.z)) * 0.5
+	line.rotation.y = atan2(flat.x, flat.z)
+	var knot := RotSac.new()
+	knot.venom = true
+	knot.setup(self, max_hp * TETHER_HP_SHARE, level)
+	knot.kind = "Leech Tether"
+	get_parent().add_child(knot)
+	knot.global_position = Vector3(origin.x + flat.x * 0.5, global_position.y, origin.z + flat.z * 0.5)
+	siege.choke_wards_near(at, 1.5, TETHER_TIME + 0.5)
+	_tethers.append({"t": TETHER_TIME, "knot": knot, "line": line, "at": at})
+	_play("rot_tell", origin, 0.7)
+	popup_text("Leech Tether!", Color(1.0, 0.45, 0.4))
+	return true
+
+
+func _tick_tethers(delta: float) -> void:
+	for t in _tethers.duplicate():
+		var knot: RotSac = t.knot
+		if not is_instance_valid(knot) or knot.is_dead():
+			_tethers.erase(t)
+			_free_tether(t)
+			tethers_cut += 1
+			if siege:
+				siege.free_wards_near(t.at, 1.5)
+			_open_for(TETHER_STUN, "Tether cut!")
+			continue
+		t.t -= delta
+		if t.t <= 0.0:
+			_tethers.erase(t)
+			_free_tether(t)
+			tethers_drained += 1
+			if siege:
+				siege.choke_wards_near(t.at, 1.5, TETHER_CHOKE)
+
+
+func _free_tether(t: Dictionary) -> void:
+	if is_instance_valid(t.line):
+		t.line.queue_free()
+	if is_instance_valid(t.knot):
+		t.knot.remove_from_group("enemies")
+		t.knot.queue_free()
+
+
+## The opening a move creates, from wherever the heart is: stunned if guarded, longer if already open.
+func _open_for(seconds: float, say: String) -> void:
+	if stage == Stage.GUARDED:
+		_root(seconds, say)
+	elif stage == Stage.OPEN:
+		_timer = maxf(_timer, seconds)
+
+
 ## Rot Tide: every lane pulses red; when the circle at the Wardheart fills, each lane with no working
 ## ward on it hits the Wardheart. The heart is left withered.
 func _tide() -> void:
@@ -612,4 +711,6 @@ func _blast(pred: Callable, mult: float, move: String = "") -> void:
 		var result := DamageCalc.roll(rng, expected, false, pc.stats.speed, stats.speed)
 		result["telegraphed"] = true
 		pc.receive(result, self)
+		if blight and (move == "burst" or move == "seed") and not pc.is_dead():
+			pc.apply_status(Enums.Status.POISON, stats.strength * dmg_mult * VENOM_POWER)
 		player_hits[move] = int(player_hits.get(move, 0)) + 1

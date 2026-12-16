@@ -6,7 +6,8 @@ extends FieldArea
 ##   north, the Lilyreach (Lily Steps), west, the Tanglewood (Root Bridges), east, the Sporefields
 ##   (Cap Run), plus an optional dead-tree course off the loop's south-west corner.
 ## Light all three idols and the causeway rises from the loop's north-east corner to the Hollow's
-## gate (the dead giant tree). The Blight Siege that opens the gate is row 130: the door stays shut.
+## gate (the dead giant tree). The Blight Siege (row 130) at the gate opens it: the arena is the NE
+## corner (M maws, lanes 1-4, P plinths, S sap pods, the Wardheart on w).
 ## The map comes from tools/gloamfen_map.py (glyphs are listed there). The south edge is closed.
 
 const ID := &"gloamfen"
@@ -15,11 +16,11 @@ const WAYSTONE_ID := &"waystone_hollow_gate"
 const STILTHOME_STONE_ID := &"waystone_stilthome"
 const MAP := [
 	"###############################################",
-	"##################..i...####...################",
-	"##############...y...q..====.$.~~~...E...######",
-	"##############.~~~~ffffffff~...~~~......w######",
-	"##############.~~~~ffffffff~~~~~~~.e.....######",
-	"##############.~~~~ffffffff~~~~~~~.......######",
+	"##################..i...####..S..########3333M#",
+	"##############...y...q..====.$..S....E...3.P..#",
+	"##############.~~~~ffffffff~M11111111111w3...S#",
+	"##############.~~~~ffffffff~...P.S.P..P..444M.#",
+	"##############.~~~~ffffffff~M22222222222..P.S.#",
 	"##############.~~~~ffffffff~~~~~~~~~~k~~~######",
 	"##############.~~~~ffffffff~~~~~~~~~~k~~~######",
 	"##############.~~~~~.......~~~~~~~~~~k~~~######",
@@ -64,7 +65,32 @@ const MAP := [
 ]
 const ORIGIN_COL := 23
 const TOP_Z := 315.0
-const GATE_SHUT := "The Hollow's gate is smothered in blight. The Blight Siege that breaks it comes next."
+const GATE_SHUT := "The Hollow's gate is smothered in blight. Wake the Wardheart at the waystone and hold it."
+## The Blight Siege (row 130, GDD 09): 4 lanes (0 and 1 long from the west, 2 round the east wall, 3 the
+## short rush lane), 6 waves (Hard adds one) about 20% bigger than Saltmere's, +10% starting sap.
+## Wave 1 teaches one lane; no flood before wave 3; Sporewings (air) from 3, the Bogmarshal's burrowing
+## column in 4 and 6, Leechling columns from 3 (they latch onto wards).
+const SIEGE_START_SAP := 44
+const SIEGE_ELITES := {2: "Gloomtoad", 3: "Brinecrab Sentinel"}
+const SIEGE_WAVES := [
+	[{"lane": 0, "kind": "Gristlehop", "count": 5}],
+	[{"lane": 0, "kind": "Gristlehop", "count": 3}, {"lane": 1, "kind": "Gristlehop", "count": 3},
+		{"lane": 3, "kind": "Gristlehop", "count": 2}],
+	[{"lane": 0, "kind": "Gristlehop", "count": 4}, {"lane": 2, "kind": "Sporewing", "count": 2},
+		{"lane": 3, "kind": "Leechling", "count": 4}],
+	[{"lane": 1, "kind": "Bogmarshal", "count": 1, "burrow": true},
+		{"lane": 1, "kind": "Gristlehop", "count": 3, "burrow": true},
+		{"lane": 0, "kind": "Gloomtoad", "count": 1}, {"lane": 3, "kind": "Leechling", "count": 4}],
+	[{"lane": 0, "kind": "Gloomtoad", "count": 1}, {"lane": 0, "kind": "Gristlehop", "count": 3},
+		{"lane": 1, "kind": "Sporewing", "count": 2}, {"lane": 1, "kind": "Gristlehop", "count": 3},
+		{"lane": 2, "kind": "Brinecrab Sentinel", "count": 1}, {"lane": 2, "kind": "Leechling", "count": 4},
+		{"lane": 3, "kind": "Gristlehop", "count": 3}],
+	[{"lane": 0, "kind": "Bogmarshal", "count": 1, "burrow": true},
+		{"lane": 0, "kind": "Gristlehop", "count": 3, "burrow": true},
+		{"lane": 1, "kind": "Gloomtoad", "count": 1}, {"lane": 1, "kind": "Sporewing", "count": 2},
+		{"lane": 2, "kind": "Gristlehop", "count": 3}, {"lane": 2, "kind": "Leechling", "count": 4},
+		{"lane": 3, "kind": "Brinecrab Sentinel", "count": 1}, {"lane": 3, "kind": "Gristlehop", "count": 2}],
+]
 const SCOUT_LINES: Array[String] = [
 	"Scout Wren: Stilthome is what the fen left of a village. The mere is toxic: don't wade it, and mind the bubbling pools along its edge.",
 	"Scout Wren: Three spokes leave the boardwalk loop: north to the lilies, west into the Tanglewood, east to the spore flats. Each ends at a Bloom Idol.",
@@ -189,6 +215,7 @@ func _populate() -> void:
 	_stilts()
 	_gate()
 	_signpost()
+	_build_siege()
 
 
 ## On Normal no Rootstalker shares a room with grasping roots (the Bind rule): roots only where no pack
@@ -411,6 +438,43 @@ func _gate() -> void:
 	glow.position = e + Vector3(0, 5.0, 3.0)
 	add_child(glow)
 	_keep.append(e)
+
+
+## The Blight Siege (row 130): built from the arena's cells, the waystone is its Wardheart.
+func _build_siege() -> void:
+	siege = GateSiege.new()
+	siege.mode = mode
+	siege.zone_min = zone_min
+	siege.zone_max = zone_max
+	var slot: Dictionary = (def if def != null else RegionDef.gloamfen()).siege
+	siege.waves = slot.waves
+	siege.phase_elites = slot.phase_elites
+	siege.heart_kind = slot.heart
+	siege.expected_lanes = slot.lanes
+	siege.start_sap = slot.get("start_sap", GateSiege.START_SAP)
+	siege.flood_lanes = slot.get("flood", false)
+	siege.flag = (def if def != null else RegionDef.gloamfen()).siege_flag
+	siege.rng.seed = rng.randi()
+	siege.build(layout, waystone.position)
+	add_child(siege)
+	siege.enemy_spawned.connect(func(e): enemy_spawned.emit(e))
+	waystone.before_attune = siege.touch
+	waystone.prompt_override = siege.prompt_text
+	gate_door.set_lock(GATE_SHUT)
+	siege.state_changed.connect(func(_s):
+		gate_door.set_lock("" if siege.gate_open else GATE_SHUT))
+
+
+## Bot and test shortcut (`--at siege`): the three idols lit and the causeway up, the player at its end.
+func skip_to_siege() -> void:
+	for idol in idols:
+		if not idol.lit:
+			idol.lit = true
+			_on_idol_lit(idol)
+
+
+func siege_arrival() -> Vector3:
+	return layout.center_v(Vector2i(37, 5))
 
 
 func face_keep_out() -> Rect2:

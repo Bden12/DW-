@@ -613,8 +613,8 @@ func build_field() -> void:
 		field.portal_home.connect(func(p): _home_with_cover(p, "The portal carries you back to the Frontier Camp.", 4.0))
 		return
 	# The Gate Siege (GDD 19): a save that has won it (or that predates it) opens the gate.
-	field.siege.wins_before = int(progress.kills.get(&"siege_wins", 0))
-	if progress.quests_done.has(GateSiege.FLAG):
+	field.siege.wins_before = int(progress.kills.get(_siege_wins_key(), 0))
+	if progress.quests_done.has(field.siege.flag):
 		field.siege.wins_before = maxi(field.siege.wins_before, 1)   # a save from before counts once
 		field.siege.apply_won()
 	hud.siege = field.siege
@@ -627,18 +627,20 @@ func build_field() -> void:
 	field.siege.menu_close = func() -> void: menu.close()
 	field.siege.won.connect(_on_siege_won)
 	field.siege.lost.connect(func():
-		hud.message("The Wardheart shatters and the Rotbloom regrows. Touch the stone to try again.", 8.0))
+		hud.message("The Wardheart shatters and the %s regrows. Touch the stone to try again." % _rot_name(), 8.0))
 	field.siege.wave_started.connect(func(n, total):
 		_stinger(&"boss_phase")
-		hud.message("Wave %d of %d: the Rotbloom's maws open." % [n, total], 5.0))
+		hud.message("Wave %d of %d: the %s's maws open." % [n, total, _rot_name()], 5.0))
 	field.siege.state_changed.connect(func(s):
 		if s == GateSiege.State.BREATHER and field.siege.wave == 0:
-			hud.message("The Rotbloom wakes. Rot-touched creatures will march down the red lanes to the Wardheart. Keep it alive through every wave.", 9.0))
+			hud.message("The %s wakes. Rot-touched creatures will march down the red lanes to the Wardheart. Keep it alive through every wave.%s" % [
+				_rot_name(), " One lane floods each wave from the third: venom walkers leak harder." if field.siege.flood_lanes else ""], 9.0))
 	field.siege.heart_risen.connect(func(_h):
 		_stinger(&"boss_phase")
-		hud.banner("THE ROTBLOOM HEART")
+		hud.banner(field.siege.heart_name())
 		get_tree().create_timer(3.0, false).timeout.connect(func(): hud.banner(""))
-		hud.message("The Rotbloom's heart rises at the largest maw. Break its spore sacs to open it, then strike. Runners keep coming.", 9.0))
+		hud.message("The %s's heart rises at the largest maw. Break its spore sacs to open it, then strike.%s" % [
+			_rot_name(), " From phase 2 it tethers a ward: hit the knot on the red line to cut it." if field.siege.blight() else " Runners keep coming."], 9.0))
 	field.siege.heart_leaked.connect(func(n):
 		hud.message("A walker reached the Wardheart! -%d%%" % roundi(n), 3.0))
 	field.waystone_attuned.connect(func(_s, _p):
@@ -709,14 +711,15 @@ func build_dungeon() -> void:
 ## Walking into the gate's door: asks first, and only "yes" takes you in.
 ## The Rotbloom withers: the gate opens and the waystone attunes (saved).
 func _on_siege_won() -> void:
-	progress.quests_done[GateSiege.FLAG] = true
-	progress.quests_done[SaltmereFlats.WAYSTONE_ID] = true
-	progress.add_kill(&"siege_wins")
+	var def := current_def()
+	progress.quests_done[def.siege_flag] = true
+	progress.quests_done[def.gate_stone] = true
+	progress.add_kill(_siege_wins_key())
 	var s := field.siege if is_instance_valid(field) else null
 	var rw: Dictionary = {} if s == null else s.reward
 	var first: bool = rw.get("first", true)
 	if s:
-		s.wins_before = int(progress.kills.get(&"siege_wins", 0))   # the next replay is one harder
+		s.wins_before = int(progress.kills.get(_siege_wins_key(), 0))   # the next replay is one harder
 	if is_instance_valid(field) and field.waystone:
 		field.waystone.refresh()
 		var at: Vector3 = field.waystone.global_position
@@ -741,14 +744,25 @@ func _on_siege_won() -> void:
 	hud.banner("SIEGE WON")
 	_stinger(&"cleared")
 	get_tree().create_timer(5.0, false).timeout.connect(func(): hud.banner(""))
-	hud.message("Siege won: the Rotbloom withers and the gate opens.%s" % (
-		"" if s == null else (" A clean hold: no leaks." if s.leaks == 0 else " The Wardheart took %d leak%s." % [s.leaks, "" if s.leaks == 1 else "s"])), 8.0)
+	hud.message("Siege won: the %s withers and the gate opens.%s" % [_rot_name(), (
+		"" if s == null else (" A clean hold: no leaks." if s.leaks == 0 else " The Wardheart took %d leak%s." % [s.leaks, "" if s.leaks == 1 else "s"]))], 8.0)
 	if is_instance_valid(field) and field.waystone:
 		if first:
 			field.waystone_attuned.emit(field.waystone, null)   # saves, and says the Portal reaches it
 		else:
 			autosave()
 		hud.message("Rot caches have grown at the maws; the clean lanes hold the richer ones.", 7.0)
+
+
+## The save counter of a region's siege wins: region 1 keeps its old key.
+func _siege_wins_key() -> StringName:
+	var d := current_def()
+	return &"siege_wins" if d.id == SaltmereFlats.ID else StringName("siege_wins_" + d.key)
+
+
+## What the region's siege calls its growth: the Rotbloom (region 1) or the Blight (region 2).
+func _rot_name() -> String:
+	return "Blight" if is_instance_valid(field) and field.siege != null and field.siege.blight() else "Rotbloom"
 
 
 ## Touching an attuned waystone: the way back to camp, and (once the siege has been won) the siege again.
@@ -762,13 +776,13 @@ func _on_attuned_stone(p: PlayerController) -> void:
 				menu.close()
 				field.waystone_travel.emit(field.waystone, p)}]
 		if s.can_replay():
-			items.append({"text": "Wake the Rotbloom again (replay %d)" % s.wins_before,
+			items.append({"text": "Wake the %s again (replay %d)" % [_rot_name(), s.wins_before],
 				"desc": "Harder each time: %d waves, elites among the walkers. Pays sapstones. Your wards stay standing; the dungeon door stays open." %
 					s.total_waves(),
 				"action": func():
 					menu.close()
 					if s.start_replay():
-						hud.message("The Rotbloom stirs again. Replay %d: build, then hold the Wardheart." % s.wins_before, 8.0)})
+						hud.message("The %s stirs again. Replay %d: build, then hold the Wardheart." % [_rot_name(), s.wins_before], 8.0)})
 		items.append({"text": "Not now", "desc": "", "action": func(): menu.close()})
 		return items
 	menu.footer = Callable()
@@ -778,6 +792,9 @@ func _on_attuned_stone(p: PlayerController) -> void:
 
 func ask_enter_dungeon(p: PlayerController) -> void:
 	if menu.is_open() or p.is_dead():
+		return
+	if current_def().dungeon_script == null:   # the region's dungeon is not built yet (PLAN-region2 rows 134-138)
+		hud.message("The way down is open, but the dungeon below is not dug yet.", 5.0)
 		return
 	var rec: Dictionary = progress.dungeon_records.get(DrownedSpire.ID, {})
 	var lo := Difficulty.enemy_level(zone_band().x, zone_band().y, progress.level, mode)

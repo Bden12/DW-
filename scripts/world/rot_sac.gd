@@ -7,6 +7,8 @@ signal broken(sac: RotSac)
 
 var kind := "Spore Sac"
 var heart: Combatant
+## The Blightheart's sacs: a bruised violet-green, not the Rotbloom's yellow-green.
+var venom := false
 
 
 func setup(p_heart: Combatant, p_hp: float, p_level: int) -> void:
@@ -20,13 +22,18 @@ func setup(p_heart: Combatant, p_hp: float, p_level: int) -> void:
 	s.spirit = p_heart.stats.spirit * 0.5
 	set_stats(s)
 	hit_size = 0.9
-	build_body(Color(0.35, 0.5, 0.16), 0.8, 1.6)
+	var tint := Color(0.35, 0.5, 0.16)
+	var glow := Color(0.5, 0.8, 0.2)
+	if venom:
+		tint = Color(0.38, 0.22, 0.46)
+		glow = Color(0.55, 0.85, 0.35)
+	build_body(tint, 0.8, 1.6)
 	var sm := SphereMesh.new()
 	sm.radius = 0.85
 	sm.height = 1.7
 	body_mesh.mesh = sm
 	body_mesh.position.y = 1.0
-	body_mesh.material_override = EnvMaterials.flat(Color(0.35, 0.5, 0.16), Color(0.5, 0.8, 0.2), 0.6, 0.5).duplicate()
+	body_mesh.material_override = EnvMaterials.flat(tint, glow, 0.6, 0.5).duplicate()
 
 
 func ward_ref_hp() -> float:

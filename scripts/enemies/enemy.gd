@@ -319,6 +319,11 @@ func _flyer() -> bool:
 	return role == "ranged" and profile.get("pattern", "") in ["orbit", "flock"]
 
 
+## True for a creature that flies its lane over what roots and blocks (Thorn Snares, Sentinel posts).
+func flies() -> bool:
+	return _flyer()
+
+
 func has_trait(t: EliteTraits.Trait) -> bool:
 	return traits.has(t)
 

@@ -63,6 +63,38 @@ rows.insert(0, list("#" * W))
 H += 1
 out = ["".join(r) for r in rows]
 
+# The Blight Siege's arena (row 130): rows 1-5, cols 28-45, round the gate (E) and the Wardheart (w).
+# M a maw, 1-4 a lane (1, 2 long from the west, 3 along the east wall, 4 the short rush lane),
+# P a ward plinth, S a sap pod. The mere's north-east corner and the rock east of the gate are opened up.
+def _arena():
+    g = {r: list(out[r]) for r in range(1, 6)}
+    for r in range(1, 6):
+        for c in range(28, 46):
+            if out[r][c] not in "E$=w":
+                g[r][c] = "."
+    for c in range(34, 41):
+        g[1][c] = "#"                        # the dead tree's backdrop above the gate
+    g[1][33] = "#"; g[1][41] = "."
+    for c in range(29, 40):
+        g[3][c] = "1"                        # lane 1: west maw along row 3
+        g[5][c] = "2"                        # lane 2: west maw along row 5
+    g[3][28] = "M"; g[5][28] = "M"
+    for c in (44, 43, 42, 41):
+        g[1][c] = "3"                        # lane 3: north-east maw round the east side
+    g[1][45] = "M"
+    g[2][41] = "3"; g[2][42] = "." ; g[3][41] = "3"
+    g[4][44] = "M"
+    for c in (43, 42, 41):
+        g[4][c] = "4"                        # lane 4: the rush lane
+    g[5][37] = "2"
+    for rc in ((4, 31), (4, 35), (4, 38), (2, 43), (5, 42)):
+        g[rc[0]][rc[1]] = "P"
+    for rc in ((1, 30), (2, 32), (3, 45), (5, 44), (4, 33)):
+        g[rc[0]][rc[1]] = "S"
+    for r in range(1, 6):
+        out[r] = "".join(g[r])
+_arena()
+
 WALK_BLOCK = set("#~fk")
 
 
@@ -90,6 +122,6 @@ if __name__ == "__main__":
     c0 = find("C")[0]
     reach = flood(c0, WALK_BLOCK | {"y"})
     print("rows", H, "cols", W, "| from C on foot (idol walls shut, courses uncrossed):")
-    for ch in "Nhuwpqne$gixyEk":
+    for ch in "Nhuwpqne$gixyEkMPS1234":
         cells = find(ch)
         print("  %s %d cells, %d reachable" % (ch, len(cells), sum(1 for x in cells if x in reach)))

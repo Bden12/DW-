@@ -65,6 +65,23 @@ static func walker_speed_mult(m: Enums.Mode) -> float:
 	if m == Enums.Mode.NIGHTMARE:
 		return NIGHTMARE_SPEED
 	return VERY_HARD_SPEED if m == Enums.Mode.VERY_HARD else (HARD_SPEED if m >= Enums.Mode.HARD else 1.0)
+## The Blight Siege (step 130, GDD 09 "The Blight Siege"): region 2's rules, all switched on by its RegionDef
+## slot, so region 1's siege is untouched. The flooding lane: from this wave on, at each breather one lane is
+## marked and floods (a toxic pool along the middle of it) while the wave lasts; no flood before it (teach, then combine).
+const FLOOD_FIRST_WAVE := 3
+const FLOOD_FROM := 0.25
+const FLOOD_TO := 0.85
+const FLOOD_SPACING := 5.5
+const FLOOD_RADIUS := 3.0
+## A walker that wades the flood is Venom: its leak costs this much more.
+const VENOM_LEAK := 1.5
+## The Bogmarshal wave: a burrowing column sinks at its maw, runs under the mud and surfaces this far down
+## its lane (a share of its length), the ripples showing RIPPLE_WARN seconds before.
+const BURROW_AT := 0.5
+const BURROW_SPEED := 4.5
+const RIPPLE_WARN := 1.5
+## A Leechling column goes for a ward this close to it, instead of walking on.
+const LEECH_REACH := 10.0
 const ROT := Color(0.13, 0.19, 0.08)
 const LANE_RED := Color(1.0, 0.25, 0.15)
 
@@ -77,6 +94,15 @@ var waves: Array = WAVES
 var phase_elites: Dictionary = PHASE_ELITE
 var heart_kind: StringName = &"rotbloom"
 var expected_lanes := 0
+## Region 2 extras from the slot (step 130): the sap you start with, the flooding lane, the save flag.
+var start_sap := START_SAP
+var flood_lanes := false
+var flag: StringName = FLAG
+var _flood_lane := -1          # the lane marked for (or flooded in) the coming wave
+var _flood_pools: Array[FloorHazard] = []
+var _flood_marks: Array[Node3D] = []
+var _flooding := false
+var _burrows: Array = []       # [{t, at, lane, kind, count, warned, ring}]
 var rng := RandomNumberGenerator.new()
 var layout: TileLayout
 ## How far down the heart's own lane its runners come up (the heart's body is about 2 m wide).
@@ -250,6 +276,7 @@ func _clear_caches() -> void:
 
 func start(keep_wards: bool = false) -> void:
 	_clear_walkers()
+	_clear_flood()
 	_clear_heart()
 	_clear_caches()
 	if not keep_wards:
@@ -259,7 +286,7 @@ func start(keep_wards: bool = false) -> void:
 		lane_leaks.append(0)
 	reward = {}
 	heart_hp = HEART_MAX
-	sap = START_SAP
+	sap = start_sap
 	wave = 0
 	leaks = 0
 	timer = FIRST_BREATHER
@@ -307,13 +334,18 @@ func _process(delta: float) -> void:
 		State.WAVE:
 			_launched_t += delta
 			walkers = walkers.filter(func(e): return is_instance_valid(e) and not e.is_dead())
+			_tick_burrows(delta)
+			_tick_walkers()
 			if _launched_t > 1.0 and walkers.is_empty() and not _emerging():
 				_wave_done()
 		State.HEART:
 			walkers = walkers.filter(func(e): return is_instance_valid(e) and not e.is_dead())
+			_tick_walkers()
 
 
 func _emerging() -> bool:
+	if not _burrows.is_empty():
+		return true
 	if not is_inside_tree():
 		return false
 	for s in get_tree().get_nodes_in_group("emerging"):
@@ -327,12 +359,23 @@ func _wave_done() -> void:
 		_start_heart()
 		return
 	timer = BREATHER
+	_drain_flood()
+	_mark_flood(wave + 1)
 	_set_state(State.BREATHER)
 	_grow_lane_pods()
 
 
 ## The last stage (GDD 19, step 10): the heart rises at the largest maw (the one with the longest
 ## lane) and keeps sending runners down the lanes until it dies.
+func blight() -> bool:
+	return heart_kind == &"blightheart"
+
+
+## "The Blightheart" or "The Rotbloom heart", for the HUD and the messages.
+func heart_name() -> String:
+	return "THE BLIGHTHEART" if blight() else "THE ROTBLOOM HEART"
+
+
 func heart_maw() -> int:
 	var best := 0
 	for i in lanes.size():
@@ -346,6 +389,7 @@ func _start_heart() -> void:
 	_runner_lane = 0
 	var i := heart_maw()
 	var h := RotHeart.new()
+	h.blight = blight()
 	var lv := Difficulty.enemy_level(zone_min, zone_max, 1, mode)
 	h.setup(maws[i] + Vector3(0, 0, 0), lv, mode, rng.randi() | 1)
 	h.send_runners = _send_runners
@@ -403,8 +447,12 @@ func _launch(n: int) -> void:
 		var lane_i: int = entry.lane
 		if lane_i >= lanes.size():
 			continue
+		if entry.get("burrow", false):
+			_sink_column(lane_i, entry)
+			continue
 		var maker := _maker(entry.kind, lanes[lane_i], lv)
 		_column(SpawnStyle.start(self, "swarm", maws[lane_i], maker, entry.count, &"siege"))
+	_start_flood()
 	for p in _lane_pods:
 		if is_instance_valid(p):
 			p.queue_free()
@@ -422,7 +470,7 @@ func _column(s: SpawnStyle) -> SpawnStyle:
 	return s
 
 
-func _maker(kind: String, lane: SiegeLane, lv: int, forced := -1) -> Callable:
+func _maker(kind: String, lane: SiegeLane, lv: int, forced := -1, from_at := Vector3.INF) -> Callable:
 	return func(at: Vector3) -> Enemy:
 		var e := SliceContent.make_enemy(kind)
 		var variant := Enums.Variant.ELITE if rng.randf() < elite_odds() else Enums.Variant.NORMAL
@@ -432,6 +480,8 @@ func _maker(kind: String, lane: SiegeLane, lv: int, forced := -1) -> Callable:
 		e.can_leash = false
 		e.lane = lane
 		e.lane_i = 1
+		if from_at != Vector3.INF:   # surfaced mid-lane: on to the next point down
+			e.lane_i = mini(lane.nearest_index(from_at) + 1, lane.points.size() - 1)
 		e.lane_leak = _on_leak
 		e.move_speed *= walker_speed_mult(mode)
 		add_child(e)
@@ -460,6 +510,8 @@ func _on_leak(e: Enemy) -> void:
 	if state != State.WAVE and state != State.HEART:
 		return
 	var amount: float = LEAK.get(Encounter.role(e.kind), 6.0)
+	if e.has_meta(&"venom"):
+		amount *= VENOM_LEAK
 	leaks += 1
 	var li := lanes.find(e.lane)
 	if li >= 0 and li < lane_leaks.size():
@@ -551,6 +603,14 @@ func choke_wards_near(p: Vector3, radius: float, seconds: float) -> int:
 	return n
 
 
+## A cut Leech Tether lets the ward it was draining go.
+func free_wards_near(p: Vector3, radius: float) -> void:
+	for i in wards.keys():
+		var w := ward_at(i)
+		if w and Vector2(w.global_position.x - p.x, w.global_position.z - p.z).length() <= radius:
+			w.clear_choke()
+
+
 ## True when a working (unchoked, attacking) ward reaches some point of lane `i`.
 func lane_held(i: int) -> bool:
 	if i < 0 or i >= lanes.size():
@@ -589,6 +649,7 @@ func pulse_lanes(seconds: float) -> void:
 
 func _lose() -> void:
 	_clear_walkers()
+	_clear_flood()
 	_clear_heart()
 	clear_wards()
 	if is_inside_tree():
@@ -602,6 +663,7 @@ func _lose() -> void:
 
 func _win() -> void:
 	_clear_walkers()
+	_clear_flood()
 	if is_inside_tree():
 		for s in get_tree().get_nodes_in_group("emerging"):
 			if s.room == &"siege":
@@ -657,11 +719,186 @@ func _pay_out() -> void:
 
 
 func _clear_walkers() -> void:
+	_clear_burrows()
 	for e in walkers:
 		if is_instance_valid(e):
 			e.remove_from_group("enemies")
 			e.queue_free()
 	walkers.clear()
+
+
+
+# --- Region 2: the flooding lane, burrowing columns, leeches (step 130) --------------------------------
+
+## At a breather, marks the lane that will flood in wave `n` (never the same one twice running; none
+## before FLOOD_FIRST_WAVE or when the region has no flood).
+func _mark_flood(n: int) -> void:
+	_clear_marks()
+	if not flood_lanes or n < FLOOD_FIRST_WAVE or n > total_waves() or lanes.is_empty():
+		_flood_lane = -1
+		return
+	var pick := rng.randi() % lanes.size()
+	if pick == _flood_lane:
+		pick = (pick + 1) % lanes.size()
+	_flood_lane = pick
+	for at in flood_points(pick):
+		var m := MeshInstance3D.new()
+		var bm := CylinderMesh.new()
+		bm.top_radius = FLOOD_RADIUS
+		bm.bottom_radius = FLOOD_RADIUS
+		bm.height = 0.04
+		m.mesh = bm
+		m.material_override = EnvMaterials.flat(Color(0.16, 0.12, 0.2, 1.0), Color(0.55, 0.3, 0.85), 0.9)
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		m.position = at + Vector3(0, 0.07, 0)
+		add_child(m)
+		_flood_marks.append(m)
+
+
+## Where lane `i` floods: a pool every FLOOD_SPACING m along the middle of it.
+func flood_points(i: int) -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	var l := lanes[i]
+	var d := l.length * FLOOD_FROM
+	while d <= l.length * FLOOD_TO:
+		out.append(l.point_at(d))
+		d += FLOOD_SPACING
+	return out
+
+
+func flooded_lane() -> int:
+	return _flood_lane if _flooding else -1
+
+
+func _start_flood() -> void:
+	if _flood_lane < 0 or _flooding:
+		return
+	_clear_marks()
+	_flooding = true
+	for at in flood_points(_flood_lane):
+		var h := FloorHazard.toxic_pool(at, FLOOD_RADIUS, 0.0, mode)
+		h.position.y = 0.0
+		add_child(h)
+		_flood_pools.append(h)
+
+
+## The wave is over: the flood sinks away.
+func _drain_flood() -> void:
+	_flooding = false
+	for h in _flood_pools:
+		if is_instance_valid(h):
+			h.set_active(false)
+			if is_inside_tree():
+				var tw := create_tween()
+				tw.tween_property(h, "scale", Vector3(0.05, 1.0, 0.05), 0.8)
+				tw.tween_callback(h.queue_free)
+			else:
+				h.queue_free()
+	_flood_pools.clear()
+
+
+func _clear_marks() -> void:
+	for m in _flood_marks:
+		if is_instance_valid(m):
+			m.queue_free()
+	_flood_marks.clear()
+
+
+func _clear_flood() -> void:
+	for h in _flood_pools:
+		if is_instance_valid(h):
+			h.queue_free()
+	_flood_pools.clear()
+	_clear_marks()
+	_flooding = false
+	_flood_lane = -1
+
+
+## The Bogmarshal wave: this entry's column sinks at its maw, runs under the mud and comes up halfway
+## down its lane, ripples marking the spot RIPPLE_WARN s before.
+func _sink_column(lane_i: int, entry: Dictionary) -> void:
+	var l := lanes[lane_i]
+	var at := l.point_at(l.length * BURROW_AT)
+	var run := l.length * BURROW_AT / (BURROW_SPEED * walker_speed_mult(mode))
+	_burrows.append({"t": maxf(run, RIPPLE_WARN + 0.5), "at": at, "lane": lane_i, "kind": entry.kind,
+		"count": entry.count, "warned": false, "ring": null})
+
+
+func _tick_burrows(delta: float) -> void:
+	var lv := Difficulty.enemy_level(zone_min, zone_max, 1, mode)
+	for b in _burrows.duplicate():
+		b.t -= delta
+		if not b.warned and b.t <= RIPPLE_WARN:
+			b.warned = true
+			b.ring = _ripple(b.at)
+		if b.t <= 0.0:
+			_burrows.erase(b)
+			if is_instance_valid(b.ring):
+				b.ring.queue_free()
+			var maker := _maker(b.kind, lanes[b.lane], lv, -1, b.at)
+			_column(SpawnStyle.start(self, "swarm", b.at, maker, b.count, &"siege"))
+
+
+## Mud ripples on the lane where a burrowing column will surface (not a hit zone: mud-coloured rings).
+func _ripple(at: Vector3) -> Node3D:
+	var n := Node3D.new()
+	n.position = at + Vector3(0, 0.08, 0)
+	for k in 3:
+		var m := MeshInstance3D.new()
+		var tm := TorusMesh.new()
+		tm.inner_radius = 0.9 + 0.8 * k
+		tm.outer_radius = 1.05 + 0.8 * k
+		m.mesh = tm
+		m.material_override = EnvMaterials.flat(Color(0.26, 0.22, 0.12), Color(0.5, 0.42, 0.18), 0.6)
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		n.add_child(m)
+	add_child(n)
+	if is_inside_tree():
+		var tw := n.create_tween().set_loops(3)
+		tw.tween_property(n, "scale", Vector3(1.4, 1.0, 1.4), 0.5)
+		tw.tween_property(n, "scale", Vector3.ONE, 0.5)
+	return n
+
+
+func _clear_burrows() -> void:
+	for b in _burrows:
+		if is_instance_valid(b.ring):
+			b.ring.queue_free()
+	_burrows.clear()
+
+
+## Every frame of a wave: walkers on the flooded lane that wade it turn Venom; Leechlings in reach of a
+## ward leave their lane to latch onto it (the player shakes them off by hitting them).
+func _tick_walkers() -> void:
+	for e in walkers:
+		if not is_instance_valid(e) or e.is_dead():
+			continue
+		if _flooding and _flood_lane >= 0 and e.lane == lanes[_flood_lane] and not e.has_meta(&"venom"):
+			for at in flood_points(_flood_lane):
+				if Vector2(at.x - e.global_position.x, at.z - e.global_position.z).length() <= FLOOD_RADIUS:
+					e.set_meta(&"venom", true)
+					e.apply_status(Enums.Status.POISON, 0.0, false)
+					break
+		if e.kind == "Leechling" and e.lane != null and not e.is_latched() and e.latch_goal == null:
+			var w := _ward_near(e.global_position, LEECH_REACH)
+			if w != null:
+				e.lane = null
+				e.latch_onto(w)
+
+
+## The built ward nearest `p` within `reach` that a leech can still sit on, or null.
+func _ward_near(p: Vector3, reach: float) -> Ward:
+	var best: Ward = null
+	var bd := reach
+	for i in wards.keys():
+		var w := ward_at(i)
+		if w == null or not Latch.has_room(w):
+			continue
+		var d := Vector2(w.global_position.x - p.x, w.global_position.z - p.z).length()
+		if d < bd:
+			bd = d
+			best = w
+	return best
 
 
 # --- Visuals -----------------------------------------------------------------------------------
@@ -1002,7 +1239,7 @@ func status_text() -> String:
 		State.WAVE:
 			return "WAVE %d / %d%s" % [wave, total_waves(), _replay_tag()]
 		State.HEART:
-			return "THE ROTBLOOM HEART%s" % _replay_tag()
+			return "%s%s" % [heart_name(), _replay_tag()]
 	return ""
 
 
@@ -1028,4 +1265,7 @@ func next_wave_text() -> String:
 	var parts: Array[String] = []
 	for k in by_lane:
 		parts.append("LANE %d: %s" % [int(k) + 1, ", ".join(by_lane[k])])
-	return ("NEXT  ·  " if state == State.WAVE else "") + "  ·  ".join(parts)
+	var flood := ""
+	if flood_lanes and _flood_lane >= 0 and state == State.BREATHER:
+		flood = "  ·  LANE %d FLOODS" % (_flood_lane + 1)
+	return ("NEXT  ·  " if state == State.WAVE else "") + "  ·  ".join(parts) + flood
