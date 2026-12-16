@@ -138,6 +138,10 @@ static func enemy_clips(id: StringName) -> Array:
 			c = [["hop", [[0.0, "lt_coil", 0.3], [0.3, "lt_hop", 0.25]], [[0.3, 20.0], [0.55, 0.0]]],
 				["cling", [[0.0, "lt_cling", 0.5], [0.5, "lt_drain", 0.4], [0.9, "lt_jolt", 0.3]], []],
 				["fling", [[0.0, "lt_fling", 0.5]], []]]
+		&"rootstalker":
+			var rt: Array = EnemyProfiles.DATA["Rootstalker"].string_time
+			c = [["rake", [[0.0, "rs_ready", 0.6], [0.6, "rs_rake", rt[0]], [0.6 + rt[0], "rs_drag", rt[1]]], []],
+				["burst", [[0.0, "rs_burst", 0.8]], []], ["sink", [[0.0, "rs_sink", 0.8]], []]]
 		&"spire_leviathan":
 			# GDD 18: rise, snap, spit, the lunge (held rear → lunge → stranded), topple, roar.
 			c = [["rise", [[0.0, "lev_rise", 0.9]], []],

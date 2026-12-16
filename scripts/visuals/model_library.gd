@@ -25,7 +25,7 @@ const ELEMENT_PALETTE := {
 const IDS: Array[StringName] = [&"cindrel", &"pyrefang", &"magmaul", &"gristlehop", &"mirebulb",
 	&"rustcarapace", &"stormwing", &"hexlantern", &"sluiceguard", &"spire_leviathan", &"warcaller",
 	&"siltmaw", &"reedlash", &"brinecrab_sentinel", &"gullrake", &"tidepot", &"warden", &"mender",
-	&"sporewing", &"hollowstump", &"bogmarshal", &"gloomtoad", &"leechling"]
+	&"sporewing", &"hollowstump", &"bogmarshal", &"gloomtoad", &"leechling", &"rootstalker"]
 
 ## People (NPCs): the same rig and art pipeline, but not enemies (no slice-content entry).
 const NPC_IDS: Array[StringName] = [&"scout", &"traveler", &"keeper_disk", &"keeper_chip",
@@ -1029,6 +1029,40 @@ func _r_leechling() -> void:
 	var t1 := pivot(t0, Vector3(0, 0, 0.26))
 	part(t1, "ball", Vector3(0.1, 0.1, 0.22), Vector3(0, 0, 0.1), dark)
 	model.tail.assign([t0, t1])
+
+
+## Rootstalker (step 128) — region 2's emerger: a hunched tangle of roots on two thick root legs,
+## long raking root arms that nearly drag on the ground, a bark skull with a split jaw and two
+## sickly glowing eye hollows, root tendrils trailing off its back. About 1.5 m.
+func _r_rootstalker() -> void:
+	model.gait = "walk"
+	limbs(model, Vector3(0.24, 0.62, 0.06), "legs", func(p: Node3D, s: float):
+		part(p, "pill", Vector3(0.24, 0.6, 0.24), Vector3(0.02 * s, -0.28, 0), main)
+		for k in 3:   # splayed root toes
+			var a := deg_to_rad(-40.0 + 40.0 * k)
+			part(p, "pill", Vector3(0.08, 0.3, 0.08), Vector3(sin(a) * 0.12 * s, -0.58, -cos(a) * 0.12), dark,
+				Vector3(-75, rad_to_deg(a) * s, 0)))
+	var h := hips_at(0.66)
+	part(h, "ball", Vector3(0.78, 0.82, 0.66), Vector3(0, 0.3, -0.05), main, Vector3(-28, 0, 0))   # hunched trunk
+	part(h, "ball", Vector3(0.12, 0.12, 0.08), Vector3(0, 0.3, -0.31), glow)                      # heart knot
+	for i in 4:   # tendrils trailing off the back
+		var x := (i - 1.5) * 0.14
+		part(h, "tip", Vector3(0.07, 0.5, 0.07), Vector3(x, 0.62, 0.3), dark, Vector3(55 + i * 6, 0, x * 60))
+	var hd := pivot(h, Vector3(0, 0.6, -0.36), "Head")
+	model.head = hd
+	part(hd, "ball", Vector3(0.44, 0.36, 0.5), Vector3(0, 0.04, -0.1), belly)                    # bark skull
+	part(hd, "ball", Vector3(0.4, 0.12, 0.26), Vector3(0, 0.15, -0.2), accent)                   # mossy brow
+	part(hd, "box", Vector3(0.3, 0.06, 0.2), Vector3(0, -0.12, -0.28), dark)                     # split jaw
+	pair(hd, "tip", Vector3(0.04, 0.1, 0.04), Vector3(0.1, -0.1, -0.36), claw, Vector3(180, 0, 0))   # fangs
+	eyes(hd, 0.045, Vector3(0.11, 0.08, -0.3), Vector3(0.3, -0.1, -1.0), 0.5, dark)
+	limbs(h, Vector3(0.4, 0.42, -0.18), "arms", func(p: Node3D, s: float):
+		part(p, "pill", Vector3(0.16, 0.5, 0.16), Vector3(0.04 * s, -0.22, -0.06), main, Vector3(-20, 0, 10 * s))
+		part(p, "pill", Vector3(0.12, 0.46, 0.12), Vector3(0.08 * s, -0.6, -0.18), main, Vector3(-30, 0, 0))
+		for k in 3:   # root claws
+			part(p, "tip", Vector3(0.04, 0.18, 0.04), Vector3(0.08 * s + (k - 1) * 0.05, -0.86, -0.3), claw, Vector3(-120, 0, 0))
+		hand(p, Vector3(0.08 * s, -0.82, -0.26), s))
+
+
 ## Bogmarshal (step 126) — evolved Warcaller: the same rig (legs, arms, head, staff), a hunched,
 ## mud-caked commander with a reed cloak and a spore cap. The Blender model wraps the Warcaller's.
 func _r_bogmarshal() -> void:

@@ -37,6 +37,7 @@ const ROLES := {
 	"Brinecrab Sentinel": "brute", "Gullrake": "swarm", "Tidepot": "mimic", "Reedlash": "ranged",
 	"Warden": "underling", "Mender": "underling",
 	"Gloomtoad": "brute", "Leechling": "swarm",   # step 127: new kinds (region 2)
+	"Rootstalker": "emerger",   # step 128: new kind 2 (region 2)
 	"Sporewing": "ranged", "Hollowstump": "mimic", "Bogmarshal": "commander",   # step 125: evolved kinds (region 2)
 }
 const COST := {
@@ -99,6 +100,82 @@ const RECIPES := {
 	"pass": {"name": "Pass ambush", "commander": "roll",
 		"waves": [[{"kind": "Stormwing", "count": 2}, {"kind": "Gristlehop", "count": 2}]],
 		"extras": ["Gristlehop", "Gullrake"]},
+
+	# --- Region 2 (step 128, PLAN-region2): the Gloamfen and Blightroot Hollow set ---------------
+	# The same questions as region 1's, asked by region 2's cast (no Warcaller, Tidepot,
+	# Rustcarapace, Gullrake or plain Stormwing); the rolled commander is a Bogmarshal. Rootstalkers
+	# never come with "hazard": "roots" (the Bind rule; roots_allowed). Ids start "fen_".
+	"fen_warband": {"name": "Warband", "commander": "always", "commander_kind": "Bogmarshal",
+		"waves": [[{"kind": "Bogmarshal", "count": 1, "variant": Enums.Variant.NORMAL},
+			{"kind": "Gristlehop", "count": 2}, {"kind": "Rootstalker", "count": 1},
+			{"kind": "Gloomtoad", "count": 1}, {"kind": "Sporewing", "count": 1}]],
+		"extras": ["Gristlehop", "Leechling"]},
+	"fen_burrow_ambush": {"name": "Root ambush", "commander": "never",
+		"waves": [[{"kind": "Rootstalker", "count": 3, "style": "burrow"}],
+			[{"kind": "Gristlehop", "count": 2}]],
+		"extras": ["Rootstalker", "Gristlehop"]},
+	"fen_swarm": {"name": "Leechling nest", "commander": "never",
+		"waves": [[{"kind": "Leechling", "count": 7, "style": "hatch"}, {"kind": "Hexlantern", "count": 1}]],
+		"extras": ["Leechling", "Leechling", "Sporewing"]},
+	"fen_kill_zone": {"name": "Kill zone", "commander": "never", "hazard": "toxic",
+		"waves": [[{"kind": "Reedlash", "count": 3}, {"kind": "Mirebulb", "count": 1}]],
+		"extras": ["Mirebulb", "Reedlash"]},
+	"fen_treasure_trap": {"name": "Treasure trap", "commander": "never", "mimic": "Hollowstump",
+		"waves": [[{"kind": "Siltmaw", "count": 2, "style": "burrow"}]],
+		"extras": ["Siltmaw"]},
+	"fen_colour_pack": {"name": "Colour pack", "commander": "roll", "commander_kind": "Bogmarshal",
+		"affinity": "pack", "clash_chance": 0.35,
+		"pools": [
+			[[{"kind": "Gristlehop", "count": 2}, {"kind": "Gloomtoad", "count": 1}, {"kind": "Mirebulb", "count": 1}]],
+			[[{"kind": "Rootstalker", "count": 1}, {"kind": "Gristlehop", "count": 2}, {"kind": "Sporewing", "count": 1},
+				{"kind": "Hexlantern", "count": 1}]],
+			[[{"kind": "Brinecrab Sentinel", "count": 1}, {"kind": "Sporewing", "count": 1}, {"kind": "Leechling", "count": 4}]],
+		],
+		"extras": ["Gristlehop", "Mirebulb"]},
+	"fen_skirmish": {"name": "Skirmish", "commander": "roll", "commander_kind": "Bogmarshal",
+		"waves": [[{"kind": "Gristlehop", "count": 2}, {"kind": "Leechling", "count": 2}, {"kind": "Mirebulb", "count": 1}]],
+		"extras": ["Gristlehop", "Leechling"]},
+	"fen_crossfire": {"name": "Crossfire", "commander": "roll", "commander_kind": "Bogmarshal",
+		"waves": [[{"kind": "Gloomtoad", "count": 1}, {"kind": "Sporewing", "count": 2}, {"kind": "Mirebulb", "count": 1}]],
+		"extras": ["Sporewing", "Gristlehop"]},
+	"fen_guard": {"name": "Guard", "commander": "roll", "commander_kind": "Bogmarshal",
+		"waves": [[{"kind": "Brinecrab Sentinel", "count": 1}, {"kind": "Rootstalker", "count": 2},
+			{"kind": "Sporewing", "count": 1}]],
+		"extras": ["Gristlehop", "Rootstalker"]},
+	"fen_elite": {"name": "Elite pack", "commander": "roll", "commander_kind": "Bogmarshal",
+		"waves": [[{"kind": "Gloomtoad", "count": 1, "variant": Enums.Variant.ELITE},
+			{"kind": "Gristlehop", "count": 3}]],
+		"extras": ["Gristlehop"]},
+	"fen_rockslide": {"name": "Rockslide", "commander": "roll", "commander_kind": "Bogmarshal",
+		"waves": [[{"kind": "Gristlehop", "count": 2}, {"kind": "Sporewing", "count": 1}],
+			[{"kind": "Rootstalker", "count": 2, "style": "burrow"}, {"kind": "Leechling", "count": 3}]],
+		"extras": ["Gristlehop", "Sporewing"]},
+	"fen_rise": {"name": "Rising", "commander": "never",
+		"waves": [[{"kind": "Mirebulb", "count": 2, "style": "rise"}, {"kind": "Rootstalker", "count": 2, "style": "burrow"}]],
+		"extras": ["Siltmaw"]},
+	"fen_pass": {"name": "Pass ambush", "commander": "roll", "commander_kind": "Bogmarshal",
+		"waves": [[{"kind": "Sporewing", "count": 2}, {"kind": "Leechling", "count": 3}]],
+		"extras": ["Gristlehop", "Leechling"]},
+	# The Cocooned delver (a dungeon event, step 133): a Rootstalker pack guards the cocoon.
+	"fen_cocoon": {"name": "Rootstalker pack", "commander": "never",
+		"waves": [[{"kind": "Rootstalker", "count": 3}, {"kind": "Gristlehop", "count": 1}]],
+		"extras": ["Rootstalker", "Leechling"]},
+}
+
+## Recipe sets by region key (step 128). Region 1's is RegionDef.saltmere's (kept there, unchanged);
+## region 2's is read by its RegionDef when the Gloamfen is built (step 129). `packs` in the order
+## a typical route meets them (PLAN-region2 Gloamfen: Stilthome, Lilyreach, Sporefields,
+## Tanglewood, the nest on the loop, the causeway); `more` lists the recipes the dungeon and
+## events use. Affinities lean Venom (Tuning.AFFINITY_WEIGHTS.swamp).
+const SETS := {
+	"gloamfen": {
+		"packs": ["fen_skirmish", "fen_kill_zone", "fen_crossfire", "fen_guard", "fen_burrow_ambush",
+			"fen_swarm", "fen_warband"],
+		"events": {&"elite": "fen_elite", &"rockslide": "fen_rockslide", &"burrow": "fen_burrow_ambush",
+			&"colour": "fen_colour_pack"},
+		"more": ["fen_treasure_trap", "fen_rise", "fen_pass", "fen_cocoon"],
+		"affinity": Tuning.AFFINITY_WEIGHTS.swamp,
+	},
 }
 
 
@@ -137,7 +214,7 @@ static func waves(id: String, rng: RandomNumberGenerator, mode: int,
 	var led: bool = r.get("commander", "never") == "always"
 	var rolled := false
 	if r.get("commander", "never") == "roll" and rng.randf() < Tuning.COMMANDER_CHANCE:
-		out[0].push_front({"kind": "Warcaller", "count": 1, "variant": Enums.Variant.NORMAL})
+		out[0].push_front({"kind": commander_kind(id), "count": 1, "variant": Enums.Variant.NORMAL})
 		led = true
 		rolled = true
 	if led:   # step 67: every commander comes with one underling, right behind it in the wave
@@ -264,4 +341,63 @@ static func pack(id: String, rng: RandomNumberGenerator, mode: int,
 			kinds.append(entry.kind)
 			variants.append(entry.get("variant", -1))
 		aff = entry.get("affinity", aff)
-	return {"kinds": kinds, "commander": lead, "underling": under, "affinity": aff, "variants": variants}
+	return {"kinds": kinds, "commander": lead, "commander_kind": commander_kind(id), "underling": under,
+		"affinity": aff, "variants": variants}
+
+
+## The commander a recipe rolls or brings (step 128: region 2's recipes name the Bogmarshal).
+static func commander_kind(id: String) -> String:
+	return String(RECIPES[id].get("commander_kind", "Warcaller"))
+
+
+## A region's recipe set (step 128): {packs: recipe ids in reading order, events: {event kind: recipe
+## id}, affinity: weights}, the shape RegionDef.recipes takes. Region 1's lives in RegionDef.saltmere.
+static func recipe_set(key: String) -> Dictionary:
+	return SETS[key].duplicate(true)
+
+
+## Every recipe id a set uses (its packs, events and extras), for the tests.
+static func set_ids(key: String) -> Array:
+	var out: Array = []
+	for id in SETS[key].packs + SETS[key].events.values() + SETS[key].get("more", []):
+		if not id in out:
+			out.append(id)
+	return out
+
+
+## Every kind a recipe can put in a fight: its waves or pools, its extras, its commander (and the
+## underlings that come with one) and its mimic.
+static func kinds_of(id: String) -> Array:
+	var r: Dictionary = RECIPES[id]
+	var out: Array = []
+	var waves_all: Array = []
+	if r.has("waves"):
+		waves_all.append_array(r.waves)
+	for p in r.get("pools", []):
+		waves_all.append_array(p)
+	for w in waves_all:
+		for e in w:
+			if not e.kind in out:
+				out.append(e.kind)
+	for k in r.get("extras", []):
+		if not k in out:
+			out.append(k)
+	if r.get("commander", "never") != "never":
+		for k in [commander_kind(id)] + Tuning.UNDERLING_ODDS.keys():
+			if not k in out:
+				out.append(k)
+	if r.has("mimic") and not r.mimic in out:
+		out.append(r.mimic)
+	return out
+
+
+## The Bind rule (PLAN-region2): on Normal no Rootstalker shares a room with grasping roots, so
+## Bind comes from one source at a time. False when `waves` hold a Rootstalker and it's Normal.
+static func roots_allowed(waves_in: Array, mode: int) -> bool:
+	if mode > Enums.Mode.NORMAL:
+		return true
+	for w in waves_in:
+		for e in w:
+			if e.kind == "Rootstalker":
+				return false
+	return true

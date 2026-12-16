@@ -70,6 +70,9 @@ const SOUNDS := {
 	# Step 126: the Bogmarshal. Its muddy order drum, the spore pod it throws, the squad sinking
 	# into the mud (a surge) and coming up out of it.
 	"bog_drum": 0.8, "spore_pod": 0.55, "mud_surge": 1.4, "mud_surface": 0.7,
+	# Step 128: the Rootstalker. Its ridge creeping under the soil (woody creaks over a low
+	# rumble) and its tearing up out of the ground (splintering wood, a thud from below).
+	"stalk_creep": 1.2, "stalk_burst": 0.75,
 	# Step E (GDD 14 How hazards look and sound): each hazard state has its own sound.
 	"shock_hum": 1.8, "shock_crackle": 0.95, "shock_zap": 1.6, "shock_tick": 0.18,
 	"geyser_rumble": 1.2, "geyser_burst": 1.3, "spore_hiss": 0.95, "spore_burst": 0.9,
@@ -744,6 +747,29 @@ static func render(name: String, variant: int = 0) -> PackedFloat32Array:
 			_thump(buf, j.call(95.0), j.call(40.0), j.call(0.2), 0.9)
 			_noise_band(buf, rng, 0.0, j.call(0.3), 0.0, 500.0, 0.45)
 			_grains(buf, rng, 0.1, j.call(0.55), 24, j.call(1500.0), 0.3)
+		"stalk_creep":
+			# Roots worming under the soil toward you: a low rumble that grows, woody creaks and
+			# root fibres snapping one by one above it, soil hissing as the ridge pushes through.
+			_swell(buf, 0.0, j.call(0.9, 0.05), 0.5, j.call(50.0), j.call(66.0), 1.0, 0.7)
+			_noise_band(buf, rng, 0.0, j.call(0.7), 0.0, 320.0, 0.25)
+			for k in 6:
+				var at: float = 0.08 + 0.16 * k + rng.randf_range(-0.03, 0.03)
+				_chirp(buf, at, rng.randf_range(300.0, 420.0), rng.randf_range(160.0, 230.0), rng.randf_range(0.06, 0.1), 0.18)
+				_ring(buf, at, rng.randf_range(700.0, 1100.0), 0.02, 0.08)
+			_grains(buf, rng, 0.05, j.call(1.0), 30, j.call(1800.0), 0.16)
+			_noise_band(buf, rng, 0.2, j.call(0.6), 1500.0, 4200.0, 0.08)
+		"stalk_burst":
+			# It tears up out of the ground: a deep thud from below, wood splintering in a fast
+			# run of cracks, clods and grit falling back.
+			_transient(buf, rng, j.call(0.005), 1400.0, 0.8)
+			_thump(buf, j.call(105.0), j.call(38.0), j.call(0.2), 0.9)
+			for k in 5:
+				var at: float = 0.01 + 0.035 * k
+				_transient_at(buf, rng, at, 0.004, 2200.0, 0.35)
+				_ring(buf, at, rng.randf_range(520.0, 900.0), 0.03, 0.12)
+			_modal(buf, j.call(210.0, 0.12), [1.0, 2.3, 3.7], [0.07, 0.04, 0.02], [0.3, 0.16, 0.08])
+			_noise_band(buf, rng, 0.0, j.call(0.25), 0.0, 600.0, 0.4)
+			_grains(buf, rng, 0.12, j.call(0.5), 22, j.call(1400.0), 0.26)
 		"toad_croak":
 			# A deep throat-sac croak: a low pulsed buzz that swells, a hollow gulp under it.
 			var f: float = j.call(78.0, 0.1)

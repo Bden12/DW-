@@ -2178,6 +2178,63 @@ def leechling(c: Creature):
     c.sculpt("Tail1", "tail", t1, 0.005, 250)
 
 
+def rootstalker(c: Creature):
+    """Region 2's emerger: a hunched tangle of roots on two thick root legs, long raking root arms
+    with claw tips, a bark skull with a split jaw and two sickly glowing eye hollows under a heavy
+    brow, root tendrils trailing off its back and a glowing heart knot in the chest."""
+    for i in range(2):   # root legs: ground at y = -0.62
+        s = _side(c, f"Leg{i}")
+        g = Sculpt("main")
+        g.add(limb((0.0, 0.05, 0.0), (0.02 * s, -0.5, 0.0), 0.13, 0.1))
+        g.add(limb((0.0, -0.1, 0.06), (0.05 * s, -0.45, 0.08), 0.06, 0.04), "dark", k=0.04)   # twisting root
+        for k in range(3):   # splayed root toes
+            a = math.radians(-40.0 + 40.0 * k)
+            g.add(limb((0.02 * s, -0.52, 0.0), (math.sin(a) * 0.24 * s, -0.6, -math.cos(a) * 0.24), 0.06, 0.03),
+                  "dark", k=0.04)
+        g.carve(rbox((0, -0.72, 0), (0.6, 0.1, 0.6), 0.0), k=0.006)
+        c.sculpt(f"Leg{i}", "leg", g, 0.01, 1300)
+
+    b = Sculpt("main")   # hunched trunk (hips at 0.66): a core wrapped in braided roots
+    b.add(blob((0, 0.3, -0.02), (0.31, 0.37, 0.28), (-28, 0, 0)))
+    for i in range(9):   # braided roots winding up round the core, standing proud of it
+        a0 = math.tau * i / 9.0
+        a1 = a0 + 0.9
+        p0 = (math.sin(a0) * 0.3, -0.06, math.cos(a0) * 0.26 + 0.04)
+        p1 = (math.sin(a1) * 0.27, 0.62, math.cos(a1) * 0.22 - 0.12)
+        b.add(limb(p0, p1, 0.075, 0.05), "dark" if i % 3 == 0 else None, k=0.03)
+    b.add(ball((0, 0.3, -0.29), 0.045), "glow", k=0.01)                                       # heart knot
+    b.add(blob((0, 0.56, 0.02), (0.3, 0.13, 0.19)), k=0.06)                                   # shoulders
+    c.sculpt("Hips", "body", b, 0.011, 2500)
+    t = Sculpt("dark")   # root tendrils trailing off the back
+    for i in range(4):
+        x = (i - 1.5) * 0.13
+        t.add(limb((x, 0.55, 0.12), (x * 1.5, 0.82, 0.42), 0.04, 0.025), k=0.02)
+        t.add(limb((x * 1.5, 0.82, 0.42), (x * 1.8, 0.78, 0.66), 0.025, 0.01), k=0.02)
+    c.sculpt("Hips", "tendrils", t, 0.009, 600, max_cell=0.016)
+
+    h = Sculpt("belly")   # pale bark skull, a mossy brow
+    h.add(blob((0, 0.04, -0.1), (0.21, 0.17, 0.25)))
+    h.add(blob((0, 0.15, -0.2), (0.2, 0.06, 0.13)), "accent", k=0.05)                         # heavy mossy brow
+    h.carve(ball((0.1, 0.08, -0.33), 0.07), k=0.02, slot="dark", sym=True)                    # eye hollows
+    h.carve(rbox((0, -0.11, -0.3), (0.15, 0.03, 0.12), 0.01), k=0.02, slot="dark")            # split jaw
+    for x in (-0.1, 0.0, 0.1):
+        h.paint(rbox((x, 0.12, 0.06), (0.012, 0.12, 0.1), 0.0), "main")                        # bark grain, behind the brow
+    for x, z in ((0.07, -0.36), (-0.07, -0.36), (0.12, -0.3), (-0.12, -0.3)):
+        h.add(tip((x, -0.1, z), (x, -0.2, z - 0.02), 0.022), "claw", k=0.005)                 # fangs
+    c.sculpt("Head", "head", h, 0.008, 2200)
+    c.eyes("Head", 0.04, (0.1, 0.08, -0.31), (0.3, -0.1, -1.0), lid=0.5, iris=0.8, segs=10)
+
+    for i in range(2):   # long raking root arms
+        s = _side(c, f"Arm{i}")
+        a = Sculpt("main")
+        a.add(limb((0, 0, 0), (0.08 * s, -0.42, -0.1), 0.09, 0.07))
+        a.add(limb((0.08 * s, -0.42, -0.1), (0.08 * s, -0.78, -0.26), 0.07, 0.05), k=0.04)
+        a.add(limb((0.0, -0.05, 0.04), (0.1 * s, -0.5, -0.04), 0.035, 0.025), "dark", k=0.03)   # sinew root
+        for k in range(3):   # root claws
+            a.add(tip((0.08 * s + (k - 1) * 0.05, -0.78, -0.26), (0.08 * s + (k - 1) * 0.07, -0.94, -0.4), 0.03), "claw")
+        c.sculpt(f"Arm{i}", "arm", a, 0.009, 1500)
+
+
 BUILDERS = {
     "keeper_disk": _keeper_builder("keeper_disk"),
     "keeper_chip": _keeper_builder("keeper_chip"),
@@ -2213,6 +2270,7 @@ BUILDERS = {
     "hollowstump": hollowstump,
     "gloomtoad": gloomtoad,
     "leechling": leechling,
+    "rootstalker": rootstalker,
     "bogmarshal": bogmarshal,
 }
 

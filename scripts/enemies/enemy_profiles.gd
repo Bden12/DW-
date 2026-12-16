@@ -233,6 +233,25 @@ const DATA := {
 		"special": "latch", "special_range": [0.0, 6.5], "special_cd": [1.8, 3.0], "tell": 0.55,
 		"latch_range": 5.5, "latch_flight": 0.25, "latch_radius": 0.9, "latch_mult": 0.5, "latch_recover": 0.7,
 		"drain_tick": 0.8, "drain_mult": 0.3, "drain_heal": 0.5, "shake_hits": 3, "shaken_stun": 0.9, "relatch": 3.0},
+	# Step 128 (PLAN-region2): the Rootstalker, region 2's emerger and grappler (pattern stalk). It
+	# runs under the ground as a root ridge (under_speed m/s; it can't be hit), circling at `ring`
+	# until its grab is ready. The grab: a root snare (FloorHazard.root_snare) springs where you
+	# stand, its red ring closing for 0.8 s, then it snaps and Binds whoever is still in it (1.5 s,
+	# a refresh, never a stack); meanwhile the ridge runs in to grab_beside m from the snare and it
+	# tears up out of the ground as it snaps (grab_punish s it can be hit and can't act). Up top it
+	# rakes whoever is in reach (a two-blow string), then sinks after the string or surface_time s.
+	# A pinner: a Bound player gives the pack one more melee slot (GroupTactics opening), so the
+	# pack piles in. No grab while you're Bound or for grab_grace s after any Rootstalker's snare
+	# lets go, so two of them can't chain Bind.
+	"Rootstalker": {"pack_roles": ["pinner"], "pattern": "stalk", "sight": 9.0, "cone": 360.0, "hearing": 8.0, "notice": 0.45,
+		"leash": 18.0, "turn": 8.0, "ring": 5.0, "no_squad": true,
+		"reach": 2.0, "windup": 0.6, "recover": 0.9,
+		"string": ["rs_rake", "rs_drag"], "string_time": [0.45, 0.6], "string_mult": [0.75, 1.1],
+		"string_reach": [0.0, 0.4], "string_arc": [70.0, 50.0],
+		"special": "grab", "special_range": [1.5, 8.0], "special_cd": [2.5, 4.0], "tell": 0.8,
+		"under_speed": 5.5, "surface_time": 3.2, "sink_time": 0.8,
+		"grab_beside": 1.7, "grab_punish": 0.8, "grab_grace": 1.5,
+		"sounds": {"burrow_rumble": "stalk_creep"}},
 	# Step 125 (PLAN-region2): evolved kinds. Each runs its parent's brain with its own numbers,
 	# moves, sounds and model, and changes the question its parent asks.
 	# Sporewing: Stormwing's orbit and dive, but the dive drops spore_count spore bombs along its

@@ -81,14 +81,15 @@ func test_every_commander_has_exactly_one_underling() -> void:
 				for wi in Encounter.waves(id, rng, mode).size():
 					var wave: Array = Encounter.waves(id, rng, mode)[wi]
 					var ks := _kinds(wave)
-					var cmd := ks.count("Warcaller")
+					var cmd := ks.filter(func(k): return EnemyProfiles.is_commander(k)).size()   # step 128: a Bogmarshal too
 					check(cmd <= 1, "%s: at most one commander per group" % id)
 					var under := ks.filter(func(k): return Encounter.role(k) == "underling")
 					if cmd == 1:
 						commanders += 1
 						eq(under.size(), 1, "%s: a commander comes with one underling" % id)
 						kinds[under[0]] += 1
-						eq(wave[ks.find("Warcaller") + 1].kind, under[0], "it stands right behind its commander")
+						var at := ks.find(ks.filter(func(k): return EnemyProfiles.is_commander(k))[0])
+						eq(wave[at + 1].kind, under[0], "it stands right behind its commander")
 					else:
 						eq(under.size(), 0, "%s: no underling without a commander" % id)
 	check(commanders > 100, "enough commanders rolled to judge the odds (%d)" % commanders)

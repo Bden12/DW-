@@ -621,6 +621,31 @@ const KEYS := {
 		[0.15, {"sq": 0.3, "lean": 0.4, "air": 0.9, "roll": 0.5, "head": 0.3}, "out"],
 		[0.8, {"sq": -0.1, "air": 0.2, "roll": 1.2, "tumble": TAU}, "linear"],
 		[1.0, {"sq": -0.3, "air": 0.0, "roll": 0.2}, "in"]],
+
+	# --- Rootstalker (step 128): a hunched root golem. The ready (held) draws both root arms back
+	# and up; the rake swings the right arm down and across, the drag hauls both arms in low and
+	# further out (the long recovery is the punish). It tears up out of the ground (its emerge,
+	# arms flung up) and pulls itself back under (the sink: it folds forward and down).
+	"rs_ready": [
+		[0.4, {"arm": -2.0, "off": -1.4, "lean": -0.2, "head": -0.25, "sq": 0.08, "rise": 0.04, "twist": -0.25, "stance": 0.3}, "io"],
+		[1.0, {"arm": -2.2, "off": -1.55, "lean": -0.24, "head": -0.3, "sq": 0.1, "rise": 0.05, "twist": -0.3, "stance": 0.32}, "io"]],
+	"rs_rake": [
+		[0.25, {"arm": 0.5, "off": -1.0, "lean": 0.4, "lunge": 0.3, "head": 0.25, "sq": -0.1, "twist": 0.4, "stance": 0.4}, "out"],
+		[0.6, {"arm": 0.7, "off": -0.8, "lean": 0.35, "lunge": 0.28, "head": 0.2, "twist": 0.45, "stance": 0.38}, "out"],
+		[1.0, {"arm": -0.6, "off": -0.6, "lean": 0.05, "head": -0.05, "twist": 0.1}, "io"]],
+	"rs_drag": [
+		[0.2, {"arm": -2.3, "off": -2.3, "lean": -0.25, "head": -0.3, "sq": 0.14, "rise": 0.06, "stance": 0.3}, "in"],
+		[0.45, {"arm": 0.6, "off": 0.6, "lean": 0.55, "lunge": 0.45, "head": 0.35, "sq": -0.16, "stance": 0.5}, "out"],
+		[0.75, {"arm": 0.4, "off": 0.4, "lean": 0.5, "lunge": 0.4, "head": 0.3, "sq": -0.12, "stance": 0.48}, "out"],
+		[1.0, {}, "io"]],
+	"rs_burst": [
+		[0.25, {"sq": 0.28, "rise": 0.14, "lean": -0.3, "head": -0.45, "arm": -2.6, "off": -2.6, "stance": 0.3}, "out"],
+		[0.6, {"sq": -0.1, "lean": 0.15, "head": 0.2, "arm": -0.8, "off": -0.8, "stance": 0.4}, "io"],
+		[0.85, {"sq": 0.04, "lean": 0.05, "roll": 0.08}, "io"],
+		[1.0, {}, "io"]],
+	"rs_sink": [
+		[0.3, {"sq": 0.1, "rise": 0.04, "lean": -0.15, "head": -0.25, "arm": -1.2, "off": -1.2}, "io"],
+		[1.0, {"sq": -0.3, "lean": 0.5, "head": 0.5, "arm": 0.6, "off": 0.6, "stance": 0.4}, "in"]],
 }
 
 const CONTACT := {"gh_bite": 0.25, "gh_bite2": 0.22, "rc_stomp": 0.72, "gh_leap": 0.85, "rc_jab": 0.2, "mb_spit": 0.5, "mb_puff": 0.8,
@@ -632,9 +657,10 @@ const CONTACT := {"gh_bite": 0.25, "gh_bite2": 0.22, "rc_stomp": 0.72, "gh_leap"
 	"bc_snip": 0.3, "bc_slam": 0.7, "bc_sweep": 0.55, "sg_swing": 0.9, "gr_rake": 0.15, "tp_snap": 0.3, "tp_jet": 0.12, "tp_burst": 0.12,
 	"rc_burst": 0.25, "mb_pop": 0.3,
 	"sp_spit": 0.45, "hs_snap": 0.3, "hs_spit": 0.12, "hs_burst": 0.12,
-	"gt_swipe": 0.25, "gt_slam": 0.7}
+	"gt_swipe": 0.25, "gt_slam": 0.7,
+	"rs_rake": 0.25, "rs_drag": 0.45}
 
-const HOLDS := ["gh_coil", "rc_lower", "rc_curl", "sw_rear", "mb_root", "hx_tether", "sg_shield", "sg_brace", "wc_ready", "wc_order", "wc_horn", "sm_gape", "bc_ready", "bc_crouch", "gr_rear", "tp_ready", "tp_aim", "lev_call", "lev_rear", "rc_fuse", "mb_wilt", "sp_rear", "hs_ready", "hs_aim", "hs_dig", "bm_ready", "bm_order", "bm_horn", "bm_burrow", "gt_ready", "gt_crouch", "gt_aim", "lt_coil", "lt_cling"]
+const HOLDS := ["gh_coil", "rc_lower", "rc_curl", "sw_rear", "mb_root", "hx_tether", "sg_shield", "sg_brace", "wc_ready", "wc_order", "wc_horn", "sm_gape", "bc_ready", "bc_crouch", "gr_rear", "tp_ready", "tp_aim", "lev_call", "lev_rear", "rc_fuse", "mb_wilt", "sp_rear", "hs_ready", "hs_aim", "hs_dig", "bm_ready", "bm_order", "bm_horn", "bm_burrow", "gt_ready", "gt_crouch", "gt_aim", "lt_coil", "lt_cling", "rs_ready"]
 
 ## On-death moves: the only ones a corpse plays after "die" (see DeathEffects).
 const DEATH := ["rc_fuse", "rc_burst", "mb_wilt", "mb_pop"]
@@ -659,6 +685,7 @@ const BASIC := {
 	"Hollowstump": {"windup": "hs_ready", "strike": "hs_snap", "emerge": "hs_unfold"},
 	"Gloomtoad": {"windup": "gt_ready", "strike": "gt_swipe"},
 	"Leechling": {"windup": "lt_coil", "strike": "lt_hop"},
+	"Rootstalker": {"windup": "rs_ready", "strike": "rs_rake", "emerge": "rs_burst", "sink": "rs_sink"},
 }
 
 

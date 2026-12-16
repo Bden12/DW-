@@ -584,6 +584,11 @@ const ENEMIES := {
 	"Leechling":    {"role": "melee", "element": Enums.Element.DARK,
 		"stats": [28, 0, 14, 14, 14, 4, 78], "growth": [4, 0, 1.4, 0.8, 0.8, 0.2, 1.2],
 		"color": Color(0.3, 0.2, 0.28), "speed": 4.2, "radius": 0.45, "height": 0.95, "reward": 0.35},
+	# Step 128 (PLAN-region2): the Rootstalker, region 2's emerger: a stalking tangle of roots that
+	# runs under the ground as a ridge and snares your feet (Bind) so its pack can pile in.
+	"Rootstalker":  {"role": "melee", "element": Enums.Element.GROUND,
+		"stats": [95, 0, 27, 48, 32, 10, 48], "growth": [13, 0, 2.5, 2.3, 1.6, 0.5, 0.8],
+		"color": Color(0.36, 0.27, 0.17), "speed": 5.5, "radius": 0.55, "height": 1.5, "reward": 1.1},
 	# Step 125 (PLAN-region2): evolved kinds (EnemyProfiles `base`), region 2's. Each sits above
 	# its parent: about +20% stats and growth, its own element, colour and model.
 	# Sporewing (evolved Stormwing): a fungal flyer whose dive sows spore bombs.

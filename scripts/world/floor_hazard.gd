@@ -152,6 +152,16 @@ static func spore_cloud(at: Vector3, radius: float = POISON_RADIUS,
 	return h
 
 
+## A one-shot root snare at `at` (a Rootstalker's grab, step 128): the grasping roots without the
+## mound, sprung at once: the red ring closes over ROOTS_WARN, then they snap and Bind whoever is
+## still in it (ROOTS_BIND, a refresh, never a stack); gone once they slump.
+static func root_snare(at: Vector3, p_mode: Enums.Mode = Enums.Mode.NORMAL, p_overload: int = 0) -> FloorHazard:
+	var h := make(Kind.ROOTS, at, Vector2(ROOTS_RADIUS, ROOTS_RADIUS) * 2.0, 0.0, p_mode, p_overload)
+	h.one_shot = true
+	h.trap = Trap.HISSING
+	return h
+
+
 static func make(p_kind: Kind, at: Vector3, p_size: Vector2 = Vector2(5, 5), offset: float = 0.0,
 		p_mode: Enums.Mode = Enums.Mode.NORMAL, p_overload: int = 0) -> FloorHazard:
 	var h := FloorHazard.new()
@@ -167,6 +177,8 @@ static func make(p_kind: Kind, at: Vector3, p_size: Vector2 = Vector2(5, 5), off
 func _ready() -> void:
 	add_to_group("hazards")
 	_build_visual()
+	if kind == Kind.ROOTS and one_shot and trap == Trap.HISSING:
+		_sound("roots_creak", -2.0)   # a root snare is sprung as it appears
 
 
 func _physics_process(delta: float) -> void:
@@ -553,7 +565,10 @@ func _update_roots(delta: float) -> void:
 			if _trap_t >= ROOTS_HOLD:
 				_set_trap(Trap.SPENT)
 		Trap.SPENT:
-			if _trap_t >= roots_rearm():
+			if one_shot:   # a Rootstalker's snare: gone once the roots slump
+				if is_inside_tree() and _trap_t >= ROOTS_HOLD:
+					queue_free()
+			elif _trap_t >= roots_rearm():
 				_set_trap(Trap.ARMED)
 
 
@@ -852,6 +867,9 @@ func _animate_toxic() -> void:
 ## the warning is a rustle (they rise and shake) with a red ring closing in; live they snap shut
 ## upright; then they slump and creep out again as they re-arm.
 func _build_roots() -> void:
+	if one_shot:   # a Rootstalker's snare: the roots tear up out of bare ground
+		_build_root_fingers()
+		return
 	var mound := MeshInstance3D.new()
 	var sph := SphereMesh.new()
 	sph.radius = 1.0
@@ -864,6 +882,10 @@ func _build_roots() -> void:
 	mound.position.y = 0.02
 	add_child(mound)
 	_panel = mound
+	_build_root_fingers()
+
+
+func _build_root_fingers() -> void:
 	_roots = MeshInstance3D.new()
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
