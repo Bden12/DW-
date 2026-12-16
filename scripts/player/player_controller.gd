@@ -181,12 +181,17 @@ func recompute_stats(refill: bool = false) -> void:
 
 
 func move_speed() -> float:
-	return BASE_MOVE_SPEED * (1.0 + stats.speed / 1000.0) * (1.0 + _archetype_spd() * Tuning.ARCHETYPE_MOVE_SHARE) * terrain_mult * statuses.move_mult()
+	return BASE_MOVE_SPEED * (1.0 + stats.speed / 1000.0) * (1.0 + _archetype_spd() * Tuning.ARCHETYPE_MOVE_SHARE + _gear_haste()) * terrain_mult * statuses.move_mult()
 
 
 ## Swings, shots and wind-ups take 1 / this as long (Numb slows them: GDD 17 A).
 func attack_speed() -> float:
-	return statuses.attack_speed_mult() * (1.0 + _archetype_spd())
+	return statuses.attack_speed_mult() * (1.0 + _archetype_spd() + _gear_haste())
+
+
+## The Scout Board's haste (Tuning.ARMOR_HASTE, step 128).
+func _gear_haste() -> float:
+	return progress.equipment.haste() if progress != null and progress.equipment != null else 0.0
 
 
 ## The held weapon's built-in archetype SPD bonus (Tuning.ARCHETYPE_SPD).

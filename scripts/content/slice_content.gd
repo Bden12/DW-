@@ -632,25 +632,34 @@ static func make_enemy(kind: String) -> Enemy:
 # --- Armor (GDD 06): 3 cores + 3 boards, stats at Alpha ------------------------------
 
 const ARMOR_FAMILIES := ["Bark Plate", "Tide Mail", "Cinder Coat", "Scout Board", "Sage Board", "Bulwark Board"]
+## Step 128: each family's lean (the stats its bonus affixes favour, Tuning.AFFIX_FAMILY_LEAN).
+const ARMOR_LEAN := {
+	"Bark Plate": [Enums.Stat.HP, Enums.Stat.DEF], "Tide Mail": [Enums.Stat.MP, Enums.Stat.SPI],
+	"Cinder Coat": [Enums.Stat.STR], "Scout Board": [Enums.Stat.SPD],
+	"Sage Board": [Enums.Stat.MP, Enums.Stat.WIS], "Bulwark Board": [Enums.Stat.HP, Enums.Stat.DEF],
+}
 
 
+## Step 128: the cores lean hard and trade off (GDD 06): Bark is the wall (DEF, almost no SPI), Tide
+## the ward (SPI, little DEF), Cinder the striker (STR, middling guard).
 static func armor(family: String, grade: Enums.Grade = Enums.Grade.ALPHA) -> ArmorDef:
 	var a := ArmorDef.new()
 	a.family = family
 	a.grade = grade
 	match family:
 		"Bark Plate":
-			a.base = StatBlock.make(20, 0, 0, 18, 6, 0, 0)
-			a.base.resistances[Enums.Element.GROUND] = 40.0
+			a.base = StatBlock.make(30, 0, 0, 26, 2, 0, 0)
+			a.base.resistances[Enums.Element.GROUND] = 50.0
 		"Tide Mail":
-			a.base = StatBlock.make(0, 10, 0, 10, 16, 0, 0)
+			a.base = StatBlock.make(0, 15, 0, 6, 24, 0, 0)
 			a.base.resistances[Enums.Element.WATER] = 60.0
 		"Cinder Coat":
-			a.base = StatBlock.make(0, 0, 4, 14, 10, 0, 0)
+			a.base = StatBlock.make(0, 0, 10, 10, 6, 0, 0)
 			a.base.resistances[Enums.Element.FIRE] = 60.0
 		"Scout Board":
 			a.slot = ArmorDef.Slot.BOARD
 			a.base = StatBlock.make(0, 0, 0, 0, 0, 0, 8)
+			a.haste = true
 		"Sage Board":
 			a.slot = ArmorDef.Slot.BOARD
 			a.base = StatBlock.make(0, 15, 0, 0, 0, 8, 0)
