@@ -244,9 +244,15 @@ func setup(p_kind: String, p_level: int, p_variant: Enums.Variant, seed_value: i
 	move_speed = d.speed
 	profile = EnemyProfiles.of(kind)
 	traits = EliteTraits.roll(rng, variant)
+	if has_trait(EliteTraits.Trait.WARDED):
+		for i in range(1, at.resistances.size()):
+			at.resistances[i] += EliteTraits.WARDED_RES
+	if has_trait(EliteTraits.Trait.HASTED):
+		move_speed *= EliteTraits.HASTE_MULT
+		windup_mult = 0.7
 	set_stats(at)
-	for t in traits:
-		_apply_trait(t)
+	if has_trait(EliteTraits.Trait.SHIELDED):
+		shield = max_hp * EliteTraits.SHIELD_HP_SHARE
 	var col: Color = d.color if variant == Enums.Variant.NORMAL else d.color.lerp(VARIANT_COLORS[variant], 0.65)
 	col = Affinity.tint(affinity, col)
 	var tall: float = d.get("height", 1.2 + d.radius)
@@ -280,46 +286,6 @@ func _flyer() -> bool:
 
 func has_trait(t: EliteTraits.Trait) -> bool:
 	return traits.has(t)
-
-
-## The stat side of a trait (Warded, Hasted, Shielded change numbers; the rest are read where they act).
-func _apply_trait(t: int) -> void:
-	match t:
-		EliteTraits.Trait.WARDED:
-			for i in range(1, stats.resistances.size()):
-				stats.resistances[i] += EliteTraits.WARDED_RES
-		EliteTraits.Trait.HASTED:
-			move_speed *= EliteTraits.HASTE_MULT
-			windup_mult = 0.7
-		EliteTraits.Trait.SHIELDED:
-			shield = max_hp * EliteTraits.SHIELD_HP_SHARE
-
-
-## A trait gained mid-life (the Bounty Elite, GDD 09): takes effect now and the name plate shows it.
-func add_trait(t: int) -> void:
-	if traits.has(t):
-		return
-	traits.append(t)
-	_apply_trait(t)
-	refresh_plate()
-
-
-## Extra plate line (the bounty's "Next: Vampiric in 0:45").
-var plate_note := ""
-
-
-func plate_text() -> String:
-	var txt := display_name()
-	if not traits.is_empty():
-		txt += "\n" + EliteTraits.describe(traits)
-	if plate_note != "":
-		txt += "\n" + plate_note
-	return txt
-
-
-func refresh_plate() -> void:
-	if _plate:
-		_plate.text = plate_text()
 
 
 ## Its name as the nameplate and messages give it: "Ember Elite Rustcarapace".
@@ -494,9 +460,20 @@ func grow_to(size: float) -> void:
 
 func refresh_plate() -> void:
 	if _plate:
-		_plate.text = display_name()
-		if not traits.is_empty():
-			_plate.text += "\n" + EliteTraits.describe(traits)
+		_plate.text = plate_text()
+
+
+## Extra plate line (the bounty's "Next: Vampiric in 0:45").
+var plate_note := ""
+
+
+func plate_text() -> String:
+	var txt := display_name()
+	if not traits.is_empty():
+		txt += "\n" + EliteTraits.describe(traits)
+	if plate_note != "":
+		txt += "\n" + plate_note
+	return txt
 
 
 ## The bar's fill follows hp / max_hp; the barrier shows as a strip. Only called when they change.

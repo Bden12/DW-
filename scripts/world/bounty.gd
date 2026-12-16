@@ -71,7 +71,8 @@ func accept(f: FieldArea, id: String) -> Enemy:
 	base_reward = target.reward_mult
 	bonus = MYTHIC_BONUS if id == "mythic" else 1.0
 	for i in range(1, def.start):
-		target.add_trait(order[i])
+		target.gain_trait(order[i])
+		target.refresh_plate()
 	queue = order.slice(def.start, MAX_TRAITS)
 	next_in = GROW_EVERY
 	_pay()
@@ -109,7 +110,8 @@ func tick(delta: float) -> void:
 			EliteTraits.NAMES[queue[0]]], target.position)
 	if next_in <= 0.0:
 		var t: int = queue.pop_front()
-		target.add_trait(t)
+		target.gain_trait(t)
+		target.refresh_plate()
 		_pay()
 		next_in = GROW_EVERY
 		warned = false

@@ -97,16 +97,16 @@ func test_hasted_applies_when_gained_mid_life() -> void:
 		if had:
 			# Already hasted: gaining it again must do nothing (no stacking, no duplicate).
 			var fast := e.move_speed
-			e.add_trait(EliteTraits.Trait.HASTED)
+			e.gain_trait(EliteTraits.Trait.HASTED)
 			check(absf(e.move_speed - fast) < 0.001, "already Hasted: no stacking (%f vs %f)" % [e.move_speed, fast])
 			f.free()
 			continue
 		var speed := e.move_speed
-		e.add_trait(EliteTraits.Trait.HASTED)
+		e.gain_trait(EliteTraits.Trait.HASTED)
 		check(absf(e.move_speed - speed * EliteTraits.HASTE_MULT) < 0.001,
 			"Hasted speeds it up when gained (%f from %f, traits %s)" % [e.move_speed, speed, e.traits])
 		var n := e.traits.size()
-		e.add_trait(EliteTraits.Trait.HASTED)
+		e.gain_trait(EliteTraits.Trait.HASTED)
 		eq(e.traits.size(), n, "a trait is never gained twice")
 		check(absf(e.move_speed - speed * EliteTraits.HASTE_MULT) < 0.001, "and does not stack")
 		f.free()
