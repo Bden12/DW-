@@ -233,6 +233,7 @@ in three stages opens the way down; the boss lies at the bottom.
 First sketches of both maps, drawn so the shapes can be checked before steps 129 and 134. They are **not final**:
 those steps redraw them to `FieldArea`/`TileLayout` rules (rooms, markers, bot route) and may change sizes. One
 cell is 5 m; north is up.
+Pictures with a key: [Gloamfen](region2/gloamfen_draft.png), [Blightroot Hollow](region2/blightroot_draft.png).
 
 ### Gloamfen (47×46)
 ```
