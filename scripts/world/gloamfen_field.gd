@@ -85,16 +85,23 @@ const PACK_AT := {
 const GUARD_AT := {Vector2i(21, 2): "fen_skirmish", Vector2i(8, 14): "fen_burrow_ambush", Vector2i(43, 12): "fen_guard"}
 ## Toxic pools round the Lilyreach island pack (its kill zone).
 const KILL_ZONE_POOLS := [Vector2i(23, 9), Vector2i(22, 10), Vector2i(20, 8), Vector2i(25, 10)]
+## Step 142 (docs/PLAN-region2.md "Gloamfen look"): murk from fog, value and saturation, never a
+## darker sun. Grey-teal fog with only a hint of green, height mist over the mere and low ground.
+const LOOK := {
+	"background": Color(0.4, 0.46, 0.44), "fog_color": Color(0.42, 0.5, 0.46), "fog_density": 0.005,
+	"fog_sun_scatter": 0.08, "fog_height": 0.2, "fog_height_density": 0.3,
+}
+## Olive and peat, low saturation; purple-black water with olive shallows; no white or red flowers.
 const THEME := {
-	"grass": Color(0.2, 0.3, 0.16), "dry": Color(0.34, 0.36, 0.2), "earth": Color(0.28, 0.24, 0.19),
-	"sand": Color(0.36, 0.38, 0.28), "shore_grass": Color(0.24, 0.33, 0.2),
-	"rock": Color(0.3, 0.3, 0.3), "strata": Color(0.24, 0.25, 0.26), "cliff_grass": Color(0.18, 0.28, 0.15),
-	"water_deep": Color(0.05, 0.06, 0.1), "water_shallow": Color(0.1, 0.18, 0.17), "riverbed": Color(0.06, 0.07, 0.07),
-	"wood": Color(0.3, 0.25, 0.18), "bark": Color(0.2, 0.17, 0.13),
-	"leaves": [Color(0.17, 0.28, 0.17), Color(0.24, 0.32, 0.17), Color(0.28, 0.3, 0.15), Color(0.16, 0.24, 0.2)],
-	"tuft": Color(0.28, 0.4, 0.2), "reeds": Color(0.4, 0.44, 0.24),
-	"flowers": [Color(0.9, 0.9, 0.8), Color(0.75, 0.85, 0.4), Color(0.7, 0.6, 0.9)],
-	"ruin": Color(0.32, 0.34, 0.33), "vein": Color(0.3, 0.65, 1.0),
+	"grass": Color(0.21, 0.25, 0.14), "dry": Color(0.26, 0.24, 0.17), "earth": Color(0.2, 0.16, 0.12),
+	"sand": Color(0.3, 0.3, 0.24), "shore_grass": Color(0.2, 0.23, 0.14),
+	"rock": Color(0.27, 0.27, 0.25), "strata": Color(0.21, 0.21, 0.2), "cliff_grass": Color(0.18, 0.22, 0.12),
+	"water_deep": Color(0.08, 0.05, 0.1), "water_shallow": Color(0.2, 0.21, 0.12), "riverbed": Color(0.06, 0.05, 0.05),
+	"wood": Color(0.27, 0.23, 0.17), "bark": Color(0.17, 0.15, 0.12),
+	"leaves": [Color(0.2, 0.24, 0.13), Color(0.27, 0.27, 0.15), Color(0.22, 0.22, 0.12), Color(0.36, 0.4, 0.14)],
+	"tuft": Color(0.25, 0.29, 0.15), "reeds": Color(0.33, 0.32, 0.19),
+	"flowers": [Color(0.75, 0.85, 0.45), Color(0.55, 0.42, 0.7), Color(0.62, 0.5, 0.78)],
+	"ruin": Color(0.28, 0.29, 0.28), "vein": Color(0.3, 0.65, 1.0),
 	"cliff_tree_share": 0.3,
 }
 

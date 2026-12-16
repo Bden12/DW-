@@ -21,6 +21,8 @@ var dungeon_script: Script
 ## Enemy level bands (zone_min, zone_max): the field's and the dungeon's.
 var field_band := Vector2i(1, 6)
 var dungeon_band := Vector2i(1, 15)
+## The dungeon's name for the HUD's timer panel and the enter/leave/cleared lines.
+var dungeon_name := ""
 ## Dungeon records / goals id; also the `PlayerProgress.mode_unlocked` key.
 var records_id: StringName
 var mode_key: StringName
@@ -31,6 +33,9 @@ var recipes := {}
 ## The Gate Siege slot: {waves: [[{lane, kind, count}]], lanes: int, phase_elites: {phase: kind},
 ## heart: StringName}. GateSiege reads it instead of its constants.
 var siege := {}
+## The field's tint over the approved outdoor light (WorldLook.apply): fog and background only.
+## Empty for Saltmere, so region 1 looks exactly as approved.
+var look := {}
 ## Whether the Realm Portal offers it. A region still being built is reachable by the bot's direct
 ## start (`check.sh --region <key>`) but not by players until its last step turns this on.
 var listed := true
@@ -76,6 +81,7 @@ static func saltmere() -> RegionDef:
 	d.field_script = SaltmereFlats
 	d.dungeon_script = DrownedSpire
 	d.dungeon_band = Vector2i(DrownedSpire.ZONE_MIN, DrownedSpire.ZONE_MAX)
+	d.dungeon_name = DrownedSpire.NAME
 	d.records_id = DrownedSpire.ID
 	d.mode_key = DrownedSpire.ID
 	d.siege_flag = GateSiege.FLAG
@@ -111,9 +117,11 @@ static func gloamfen() -> RegionDef:
 	d.dungeon_script = null   # step 134
 	d.field_band = Vector2i(16, 21)
 	d.dungeon_band = Vector2i(16, 30)
+	d.dungeon_name = "Blightroot Hollow"
 	d.records_id = &"blightroot_hollow"
 	d.mode_key = &"blightroot_hollow"
 	d.siege_flag = &"siege_gloamfen"
 	d.recipes = Encounter.recipe_set("gloamfen")
+	d.look = GloamfenField.LOOK
 	d.listed = false
 	return d

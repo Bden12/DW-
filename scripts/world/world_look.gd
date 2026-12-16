@@ -78,13 +78,22 @@ const DUNGEON_LOOK := [Color(0.05, 0.08, 0.11), Color(0.55, 0.6, 0.7), 0.6, Colo
 	Color(1.0, 1.0, 1.0), 1.1, 0.0, 1.06]
 
 
-## Blends the environment between the Spire's look (0) and outdoors (1).
-static func apply(env: Environment, sun: DirectionalLight3D, t: float) -> void:
+## Blends the environment between the Spire's look (0) and outdoors (1). `look` is the region's
+## tint over OUTDOOR_LOOK (`RegionDef.look`, empty for Saltmere and the camp): only the fog and the
+## background may change (keys `background`, `fog_color`, `fog_density`, `fog_sun_scatter`,
+## `fog_height`, `fog_height_density`); the sun, ambient, sky share and contrast never do.
+static func apply(env: Environment, sun: DirectionalLight3D, t: float, look: Dictionary = {}) -> void:
 	if env == null or sun == null:
 		return
 	var a := DUNGEON_LOOK
-	var b := OUTDOOR_LOOK
+	var b := OUTDOOR_LOOK.duplicate()
+	b[0] = look.get("background", b[0])
+	b[3] = look.get("fog_color", b[3])
+	b[4] = look.get("fog_density", b[4])
 	var k := smoothstep(0.0, 1.0, t)
+	env.fog_sun_scatter = lerpf(0.0, look.get("fog_sun_scatter", 0.0), k)
+	env.fog_height = look.get("fog_height", 0.0)
+	env.fog_height_density = lerpf(0.0, look.get("fog_height_density", 0.0), k)
 	env.background_color = (a[0] as Color).lerp(b[0], k)
 	env.ambient_light_color = (a[1] as Color).lerp(b[1], k)
 	env.ambient_light_energy = lerpf(a[2], b[2], k)

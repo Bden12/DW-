@@ -692,7 +692,7 @@ func build_dungeon() -> void:
 			hud.message("Somewhere to the west, the floodgate grinds open.", 5.0)
 		else:
 			hud.message("The shortcut gate rises. The shrine is just below.", 5.0))
-	dungeon.run_started.connect(func(): hud.message("You enter the %s. The clock is running." % DrownedSpire.NAME, 4.0))
+	dungeon.run_started.connect(func(): hud.message("You enter the %s. The clock is running." % dungeon_title(), 4.0))
 	dungeon.portal_used.connect(_on_portal_used)
 	dungeon.exit_requested.connect(ask_leave_dungeon)
 	for r in dungeon.rooms + dungeon.triggers + dungeon.secret_rooms:
@@ -779,13 +779,13 @@ func _on_attuned_stone(p: PlayerController) -> void:
 func ask_enter_dungeon(p: PlayerController) -> void:
 	if menu.is_open() or p.is_dead():
 		return
-	var rec: Dictionary = progress.dungeon_records.get(DrownedSpire.ID, {})
+	var rec: Dictionary = progress.dungeon_records.get(dungeon_records_id(), {})
 	var lo := Difficulty.enemy_level(zone_band().x, zone_band().y, progress.level, mode)
 	var sub := "%s mode · enemies from Lv %d. The clock starts as you step in." % [Enums.MODE_NAMES[mode], lo]
 	if rec.has("best"):
 		sub += " Best time: %s." % DungeonRun.format_time(rec.best)
 	menu.footer = Callable()
-	menu.ask("Enter the %s?" % DrownedSpire.NAME, sub, "Yes, go in", "No, not yet",
+	menu.ask("Enter the %s?" % dungeon_title(), sub, "Yes, go in", "No, not yet",
 		func(): enter_dungeon(p))
 
 
@@ -798,7 +798,7 @@ func ask_leave_dungeon(p: PlayerController) -> void:
 		if r.is_sealed():
 			return
 	menu.footer = Callable()
-	menu.ask("Leave the %s?" % DrownedSpire.NAME,
+	menu.ask("Leave the %s?" % dungeon_title(),
 		"Back out to %s. The Spire stays as you left it, and the clock keeps running." % SaltmereFlats.NAME,
 		"Yes, leave", "No, stay", func(): leave_dungeon(p))
 
@@ -838,10 +838,22 @@ func _frame_map() -> void:
 		hud.minimap.area = field.layout.bounds().grow(30.0)
 
 
+## The current region's dungeon name and records id (the camp and region 1: the Drowned Spire).
+func dungeon_title() -> String:
+	var def := RegionDef.by_id(region) if region != &"" else null
+	return def.dungeon_name if def and def.dungeon_name != "" else DrownedSpire.NAME
+
+
+func dungeon_records_id() -> StringName:
+	var def := RegionDef.by_id(region) if region != &"" else null
+	return def.records_id if def else DrownedSpire.ID
+
+
 func _timer_text() -> String:
-	var rec: Dictionary = progress.dungeon_records.get(DrownedSpire.ID, {})
+	var rec: Dictionary = progress.dungeon_records.get(dungeon_records_id(), {})
 	var best := DungeonRun.format_time(rec.get("best_time", INF))
-	var name := DrownedSpire.NAME if mode == Enums.Mode.NORMAL else "%s (%s)" % [DrownedSpire.NAME, Enums.MODE_NAMES[mode]]
+	var title := dungeon_title()
+	var name := title if mode == Enums.Mode.NORMAL else "%s (%s)" % [title, Enums.MODE_NAMES[mode]]
 	if is_instance_valid(dungeon) and dungeon.run.state == DungeonRun.State.RUNNING:
 		return "%s  %s\nBest %s" % [name, DungeonRun.format_time(dungeon.run.elapsed), best]
 	return "%s  ·  best %s" % [name, best]
@@ -986,7 +998,7 @@ func _on_portal_used(p: PlayerController) -> void:
 		var slots := progress.inventory.capacity
 		get_tree().create_timer(9.0, false).timeout.connect(func(): hud.message("Bag expanded to %d slots" % slots, 6.0))
 	runs_finished += 1
-	var line :="%s cleared in %s" % [DrownedSpire.NAME, DungeonRun.format_time(last_result.time)]
+	var line :="%s cleared in %s" % [dungeon_title(), DungeonRun.format_time(last_result.time)]
 	if last_result.first_clear:
 		line += "  ·  first clear!"
 	elif last_result.new_best:
@@ -1228,4 +1240,5 @@ func _update_zone(delta: float) -> void:
 
 ## Blends the environment between the Spire's look (0) and outdoors (1).
 func apply_look(t: float) -> void:
-	WorldLook.apply(_env, _sun, t)
+	var def := RegionDef.by_id(region) if region != &"" else null
+	WorldLook.apply(_env, _sun, t, def.look if def else {})
