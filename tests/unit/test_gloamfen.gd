@@ -12,7 +12,7 @@ func test_map_has_the_markers_the_field_needs() -> void:
 	eq(l.find("q").size(), 3, "an idol guard pack each")
 	eq(l.find("y").size(), 3, "a root wall each")
 	eq(l.find("k").size(), 7, "the causeway")
-	eq(l.find("e").size(), 8, "eight event spots")
+	eq(l.find("e").size(), 7, "seven event spots (the eighth became a ward plinth in the siege arena)")
 	eq(l.find("n").size(), 1, "the Leechling nest")
 	for c in l.find("p"):
 		check(GloamfenField.PACK_AT.has(c), "pack %s has a recipe" % str(c))
@@ -22,11 +22,27 @@ func test_map_has_the_markers_the_field_needs() -> void:
 		check(Encounter.RECIPES.has(id), "%s is a recipe" % id)
 
 
-func test_map_never_uses_the_sieges_or_chasm_glyphs() -> void:
-	# M, 1-4, P, S are row 130's siege; v is FieldArea's walled chasm (it would wall every jump).
+func test_map_never_uses_the_chasm_or_region_one_glyphs() -> void:
+	# v is FieldArea's walled chasm (it would wall every jump); G, Q, W, I, %, s, r are the draft's letters.
 	for row in GloamfenField.MAP:
-		for ch in ["M", "1", "2", "3", "4", "P", "S", "v", "G", "Q", "W", "I", "%", "s", "r"]:
+		for ch in ["v", "G", "Q", "W", "I", "%", "s", "r"]:
 			check(not String(row).contains(ch), "glyph %s is not used" % ch)
+
+
+func test_siege_arena_cells() -> void:
+	var l := GloamfenField.make_layout()
+	eq(l.find("M").size(), 4, "four maws")
+	eq(l.find("P").size(), 5, "five plinths")
+	eq(l.find("S").size(), 5, "five sap pods")
+	for d in "1234":
+		check(l.find(d).size() >= 3, "lane %s has cells" % d)
+	# Every arena cell is ground you can stand on (not water, rock or a course pool).
+	var f := GloamfenField.new()
+	add_child_free(f)
+	f.layout = l
+	for ch in "MPS1234":
+		for c in l.find(ch):
+			check(f.walkable(c.x, c.y), "%s cell %s is walkable" % [ch, str(c)])
 
 
 func test_courses_fill_their_f_cells() -> void:

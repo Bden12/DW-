@@ -74,7 +74,7 @@ func in_reach(walkers: Array) -> Array:
 
 
 ## The heart's rot chokes the ward for `seconds` (it keeps the longer of two chokes).
-func choke(seconds: float) -> void:
+func choke(seconds: float, quiet: bool = false) -> void:
 	choked = maxf(choked, seconds)
 	if _crust == null:
 		_crust = MeshInstance3D.new()
@@ -86,7 +86,27 @@ func choke(seconds: float) -> void:
 		_crust.position.y = 1.2
 		add_child(_crust)
 	_crust.visible = true
-	_sound("sac_pop", -6.0)
+	if not quiet:
+		_sound("sac_pop", -6.0)
+
+
+## A latched Leechling's drain (Latch, step 127; the Blight Siege's columns, GDD 19): a ward has no HP,
+## so each drain tick keeps it choked a moment longer, and it works again once the leeches are gone.
+const LEECH_CHOKE := 1.6
+
+
+func latch_drain(_amount: float, _source: Node = null) -> float:
+	choke(LEECH_CHOKE, true)
+	return 0.0
+
+
+func latch_alive() -> bool:
+	return not is_queued_for_deletion()
+
+
+func latch_anchor(slot: int) -> Vector3:
+	var a := TAU * (slot + 0.5) / float(Latch.MAX)
+	return global_position + Vector3(cos(a) * 0.55, 0.9 + 0.15 * slot, sin(a) * 0.55)
 
 
 func is_choked() -> bool:
@@ -114,6 +134,9 @@ func tick(delta: float, walkers: Array) -> void:
 	if _cd > 0.0:
 		return
 	var near := in_reach(walkers)
+	if id == &"thorn" or id == &"sentinel":
+		# Roots and sentinels work on the ground: a Sporewing flies over them (GDD 09, the Blight Siege).
+		near = near.filter(func(e): return not (e is Enemy and e.flies()))
 	if near.is_empty():
 		return
 	var s := stats()

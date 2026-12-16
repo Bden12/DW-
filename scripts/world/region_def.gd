@@ -31,7 +31,7 @@ var siege_flag: StringName
 ## {packs: Array of recipe ids in reading order, events: {event kind: recipe id}, affinity: weights}.
 var recipes := {}
 ## The Gate Siege slot: {waves: [[{lane, kind, count}]], lanes: int, phase_elites: {phase: kind},
-## heart: StringName}. GateSiege reads it instead of its constants.
+## heart: StringName, optional start_sap: int, flood: bool}. GateSiege reads it instead of its constants.
 var siege := {}
 ## The field's tint over the approved outdoor light (WorldLook.apply): fog and background only.
 ## Empty for Saltmere, so region 1 looks exactly as approved.
@@ -122,6 +122,8 @@ static func gloamfen() -> RegionDef:
 	d.mode_key = &"blightroot_hollow"
 	d.siege_flag = &"siege_gloamfen"
 	d.recipes = Encounter.recipe_set("gloamfen")
+	d.siege = {"waves": GloamfenField.SIEGE_WAVES, "lanes": 4, "phase_elites": GloamfenField.SIEGE_ELITES,
+		"heart": &"blightheart", "start_sap": GloamfenField.SIEGE_START_SAP, "flood": true}
 	d.look = GloamfenField.LOOK
 	d.listed = false
 	return d
