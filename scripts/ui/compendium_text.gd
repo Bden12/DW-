@@ -252,7 +252,7 @@ const FAMILY_TEXT := {
 	"Handcannon": {"play": "A quick pistol, light enough to dodge.", "finisher": "Every 3rd shot ricochets to the nearest other enemies"},
 	"Rifle": {"play": "Slow, long range, high crit. Rounds run through everything in the line.", "finisher": "Every 3rd shot is an armour-piercing round"},
 	"Scattergun": {"play": "Five pellets at short range.", "finisher": "Every 3rd shot is a double load, spread wider"},
-	"Launcher": {"play": "A shell that bursts on contact.", "finisher": "Every 3rd shell bursts, then throws three bomblets"},
+	"Launcher": {"play": "A rocket that bursts wide on contact; a foe it kills may blow apart in shrapnel.", "finisher": "Every 3rd shell bursts, then throws three bomblets"},
 	"Lobber": {"play": "A lobbed shell that lands on the point you aim at.", "finisher": "Every 3rd shell leaves a second, wider burst"},
 	"Burner": {"play": "A short-range flame that burns what it hits. Its hits are scaled down to balance the burn.", "finisher": "Every 3rd shot leaves burning ground"},
 	"Gauntlets": {"play": "A five-hit flurry of punches. Light and quick.", "finisher": "A pressure cone"},

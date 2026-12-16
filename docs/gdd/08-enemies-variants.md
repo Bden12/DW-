@@ -8,16 +8,16 @@
 ## Variants
 Any enemy type can spawn as a stronger rank. The roll happens per spawn.
 
-| Rank | Chance (Normal) | Hard | Very Hard | Marker |
-|---|---|---|---|---|
-| Normal | remainder | | | none |
-| **Rare** | 5% | 6% | 7% | Blue tint, small aura, **+15% size** |
-| **Elite** | 1% | 1.5% | 2% | Gold tint, **+45% size**, name plate |
-| **Super Elite** | 0.1% | 0.2% | 0.35% | Red-black aura, **+80% size**, unique name, sound sting on spawn |
+| Rank | Chance (Normal) | Hard | Very Hard | Nightmare | Marker |
+|---|---|---|---|---|---|
+| Normal | remainder | | | | none |
+| **Rare** | 5% | 6% | 7% | 8% | Blue tint, small aura, **+15% size** |
+| **Elite** | 1.25% | 1.9% | 2.5% | 3.1% | Gold tint, **+45% size**, name plate |
+| **Super Elite** | 0.4% | 0.7% | 1.1% | 1.5% | Red-black aura, **+80% size**, unique name, sound sting on spawn |
 
 Each rank up is **physically bigger**, so you can read the threat at a glance. Bigger bodies also reach further with melee and slam over a wider area.
 
-Overload adds +0.1% to Elite and +0.02% to Super Elite odds per level, capped at Elite 6% and Super Elite 1.5%.
+Overload adds +0.125% to Elite and +0.08% to Super Elite odds per level, capped at Elite 7.5% and Super Elite 5% (step 139: Elites a little more common, Super Elites about four times as common).
 
 | Rank | HP | Damage | DEF/SPI | XP | Shards | Gold | Extra |
 |---|---|---|---|---|---|---|---|

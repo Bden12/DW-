@@ -57,7 +57,7 @@ The slice shipped **Slash, Blunt and Shot**; step 27 added **Pierce, Crush, Blas
 | Shot | **Handcannon** | Medium fire rate, small knockback |
 | Shot | **Rifle** | Slow, piercing shots, long range |
 | Shot | **Scattergun** | Short-range cone |
-| Blast | **Launcher** | Slow rockets, 16 m, burst 2.5 m |
+| Blast | **Launcher** | Slow rockets, 16 m, burst 3.4 m; a kill has a 40% chance to throw shrapnel (5 m, 0.6× the shot) |
 | Blast | **Lobber** | Lobbed shells that land on the target, 12 m, burst 3 m |
 | Blast | **Burner** | Fast short-range spray (5.5 m) of three small fire bursts (1.1 m) that burn. Step 89: one shot per 0.375 s (was 0.3) and every hit ×0.765 (`WeaponDef.damage_scale`; 0.85, then a further 10% off), after playtest: single-target DPS about 38% lower (Gamma, STR 40, tech 400: 920 → 566, `tools/dps_table.gd`) |
 | Force | **Gauntlets** | A fist in each hand, quick 5-hit boxing combo |
@@ -115,7 +115,7 @@ The requirement is a **hard gate**. A weapon is greyed out until your tech in it
 All seven grades exist for every family. Where they come from (as built):
 - **Shops** stock Alpha–Beta, and Gamma once Hard is unlocked (GDD 10). The Arms Dealer groups its stock by weapon type.
 - **Drops** follow the enemy level and mode ([07](07-loot.md#grade-of-a-drop)): the slice's Normal band tops out at Beta, Hard at Gamma or Delta; Epsilon to Omega need the higher levels and Very Hard / Overload of the full game.
-- **The grade shows on the weapon:** its trim (guards, sockets, bands, cuffs) is iron, bronze, silver, gold, blued steel and black steel from Alpha to Zeta, and aether-forged at Omega, the only trim that glows ([art README §7](../art/README.md#weapon-models)).
+- **The grade shows on the weapon** (step 138): each family has its own trim ladder for its guards, sockets, bands and cuffs, from a plain metal at Alpha to rarer ones at Zeta. Omega is aether-forged for every family, the only trim that glows. Higher grades have smoother steel and brighter edges, and every grade adds one small part, stacking: Beta grip bands, Gamma a bright collar, Delta studs, Epsilon a dark plate or inlay, Zeta spurs, Omega aether lines. The silhouette and reach never change ([art README §7](../art/README.md#weapon-models)).
 
 ## Gaining tech
 ```
