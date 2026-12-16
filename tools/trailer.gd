@@ -179,7 +179,7 @@ func _setup(player: PlayerController) -> void:
 			_axe(player)
 		"storm", "crown":
 			var room: AmbushRoom = arena.dungeon.rooms[4]
-			at = room.global_position + Vector3(0, 0, room.size.y / 2.0 - 5.0)
+			at = room.global_position + Vector3(0, 0, 2.5)   # in close: the south door is behind the arena's big pipes
 			_axe(player)
 			player.max_hp = 1e6   # the boss shots are about the boss, not a level-1 KO
 		"shock":
@@ -399,7 +399,8 @@ func _act(player: PlayerController, t: float, tc: float, delta: float) -> void:
 			_act_boss(player, t, tc, delta)
 
 
-## Both boss shots frame the player and the Leviathan together from a low side angle.
+## Both boss shots frame the player and the Leviathan together from a high angle, from
+## inside the arena (its wall pipes blocked the old low angle from the south door).
 func _act_boss(player: PlayerController, t: float, tc: float, delta: float) -> void:
 	var rig: CameraRig = arena.rig
 	var lev := _leviathan()
@@ -418,7 +419,7 @@ func _act_boss(player: PlayerController, t: float, tc: float, delta: float) -> v
 				lev._topple()
 			if _did.has("top_f") and frames - _did["top_f"] < 28:
 				slow = 0.3
-			_cam_boss(focus, tc, [[0.0, -32.0, 40.0, 19.0, 42.0], [5.0, -20.0, 37.0, 17.0, 40.0], [10.0, -6.0, 33.0, 15.0, 38.0]])
+			_cam_boss(focus, tc, [[0.0, -14.0, 58.0, 16.5, 42.0], [5.0, -4.0, 54.0, 15.5, 40.0], [10.0, 6.0, 50.0, 14.5, 38.0]])
 		else:
 			if tc > 0.3 and not _did.has("phase"):
 				_did["phase"] = true
@@ -433,7 +434,7 @@ func _act_boss(player: PlayerController, t: float, tc: float, delta: float) -> v
 				lev._break_crown()
 			if _did.has("crown_f") and frames - _did["crown_f"] < 30:
 				slow = 0.3
-			_cam_boss(focus, tc, [[0.0, -30.0, 40.0, 19.0, 44.0], [5.0, -18.0, 36.0, 16.0, 40.0], [10.0, 4.0, 32.0, 14.0, 38.0]])
+			_cam_boss(focus, tc, [[0.0, -12.0, 58.0, 16.5, 44.0], [5.0, -2.0, 54.0, 15.5, 40.0], [10.0, 8.0, 50.0, 14.5, 38.0]])
 		_autopilot(player)
 	Engine.time_scale = slow
 	if OS.get_environment("TRAILER_DEBUG") != "" and frames % 30 == 0:
