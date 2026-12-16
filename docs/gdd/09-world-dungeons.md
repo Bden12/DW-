@@ -267,6 +267,12 @@ Gallery: `tools/sh/render.sh jump_gallery out.png <pad|pool|states>`. Bot check:
 `godot --headless --path . --script res://tools/jump_gallery.gd -- - cross` crosses the teaching course
 (`JumpCourse.teaching()`, every kind in the taught order). At step 124 it landed 7 of 7 links with 0 falls.
 
+![In the air over a pad: the closed safe ring](../screenshots/s124-jump-safe.png)
+
+![Over the pool: the broken ring with a cross](../screenshots/s124-jump-pool.png)
+
+![The kinds mid-move: sinking pad, log, cracking cap, vent](../screenshots/s124-jump-states.png)
+
 ### The look (step 13)
 The Spire is dressed rather than grey boxes, by `DungeonDressing` (`scripts/world/dungeon_dressing.gd`). It reads the same text map, so any future dungeon gets the same treatment by passing its own theme: a dictionary of colours and prop choices (`DrownedSpire.DRESSING`).
 

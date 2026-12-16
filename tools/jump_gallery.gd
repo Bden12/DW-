@@ -40,7 +40,9 @@ func _physics_process(delta: float) -> bool:
 		if arena.player and frames == 0:
 			arena.travel_to_region(arena.player, SaltmereFlats.ID)
 			frames = 1
-		return time > 60.0
+		if time > 60.0:
+			quit(1)
+		return false
 	frames += 1
 	var player: PlayerController = arena.player
 	player.hp = player.max_hp
@@ -174,5 +176,7 @@ func _pose(player: PlayerController) -> bool:
 	if frames == 100:
 		root.get_viewport().get_texture().get_image().save_png(out_path)
 		print("saved ", out_path)
-		return true
-	return time > 90.0
+		quit()   # returning true from _physics_process does not end a SceneTree script
+	elif time > 90.0:
+		quit(1)
+	return false
