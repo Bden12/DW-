@@ -11,6 +11,7 @@ the skill named. Merge each verified step to `main` before the next one that dep
 - Dungeon themed on poison, with **its own small puzzles**.
 - **Jump puzzles on the route** (jumping exists since step 66), in the field and in the dungeon.
 - **Real dungeon events**, and a dungeon **a bit longer** than the Spire.
+- **A siege unlocks the dungeon**, a bit harder than the Gate Siege.
 
 ## Region 1's formula (what we copy)
 From the step 121 research (`saltmere_flats.gd`, `drowned_spire.gd`, `spire_leviathan.gd`; GDD 09, 14, 18):
@@ -27,7 +28,7 @@ From the step 121 research (`saltmere_flats.gd`, `drowned_spire.gd`, `spire_levi
 | | Region 1 | Region 2 |
 |---|---|---|
 | Field shape | one switchback, no loops, no hub | **a hub with three spokes and a boardwalk loop** round a toxic mere |
-| What opens the dungeon | the Gate Siege | **three Bloom Idols** at the spoke ends drain the moat to the gate |
+| What opens the dungeon | the Gate Siege | **three Bloom Idols** raise the causeway, then **the Blight Siege** at the Hollow's gate (harder; see below) |
 | Field crossings | chasm and river bridges | boardwalks, lily-pad hops, a causeway that rises |
 | Dungeon shape | shrine hub, lock-and-key branches | **a ring round a central vat that drains in three stages**; the boss lies under the vat |
 | Dungeon puzzles | lever → gate, key door, trials | **valves, timed bloom plates, rot bulbs vs vine walls** (+ one key door) |
@@ -44,7 +45,7 @@ From the step 121 research (`saltmere_flats.gd`, `drowned_spire.gd`, `spire_levi
   (`StatBlock.at_level`), so a Lv 16 Gristlehop has about **+30% HP** (150 → 195) and **+25% STR** (44 → 55) against
   a Lv 11 one. Field packs spawn at the band floor (they pass player level 1), so the first fights are all
   Lv 16, and the gap closes as the player levels in the field.
-- **Balance target (step 135):** a fresh Normal-clear player (about Lv 11) crosses Gloamfen without dying more
+- **Balance target (step 139):** a fresh Normal-clear player (about Lv 11) crosses Gloamfen without dying more
   than once and reaches the Hollow at about Lv 16. If that fails, the fixes in order: more field XP, cheaper
   antidotes, a lower field floor (14). Lowering the band is the owner's call, not a tuning default.
 
@@ -123,6 +124,7 @@ Chill (×0.7) cuts it to about 4.5 m; mire (×0.5) to about 3.2 m.
 - Each spoke ends at a **Bloom Idol**: clear its guard pack and touch it to light it. With all three lit, the
   mere's north-east moat drains and a **causeway rises** to the dungeon gate, a dead giant tree on the far shore.
   The idols are stored in the run (per trip), and the map shows which are lit.
+- **At the gate, the Blight Siege** (below): win it once to open the Hollow and attune its waystone.
 - **Packs** in recipe order along a typical route (any spoke order works, so each spoke holds a complete
   question): skirmish at Stilthome, kill zone in the Lilyreach, crossfire in the Sporefields, guard and burrow in the
   Tanglewood, swarm at a Leechling nest on the loop, warband (Bogmarshal) at the causeway.
@@ -130,6 +132,39 @@ Chill (×0.7) cuts it to about 4.5 m; mire (×0.5) to about 3.2 m.
 - Field hazards: toxic pools at the mere's edge (they warn by bubbling), spore traps in the Sporefields, roots
   in the Tanglewood (none in pack arenas on Normal).
 - **Look:** mythic-natural; murky green-teal fog, sickly yellow-green bioluminescence, purple-black water. The approved lighting stays as it is; the region tint goes through `srgb_to_linear`. Poison reads green-violet, red still means danger.
+
+## The Blight Siege (unlocks the Hollow)
+The Gate Siege's loop (GDD 19: maws, root lanes, ward plinths, sap, the Wardheart, waves, a heart that fights
+back, rot caches, replays), rebuilt for the swamp and **a bit harder**. It uses the same wards and sapstones, so
+nothing new to learn at the forge; what changes is what walks the lanes.
+
+| | Gate Siege (region 1) | Blight Siege (region 2) |
+|---|---|---|
+| Lanes | 3 lanes from 4 maws | **4 lanes**, one of them short (a rush lane that leaks fast) |
+| Waves | 5 (Hard 6) + the heart | **6 (Hard 7)** + the heart; about **+20% walkers** a wave |
+| Walkers | ground kinds only | ground kinds, plus three that ask new questions (below) |
+| Lane twist | none | **the flooding lane** (below) |
+| Heart | the Rotbloom heart | **the Blightheart**: the same loop, plus **Leech Tether** |
+| Start sap | – | +10%, so there's room to plan the fourth lane |
+
+- **Sporewings fly their lane:** Thorn Snares can't root them and Sentinels can't block them; Frost Spires and
+  Spark Coils still hit them, so the build has to cover the air.
+- **The Bogmarshal wave:** the commander sinks its column into the mud and it surfaces halfway down the lane
+  (warned by ripples along the lane 1.5 s ahead), skipping the first wards.
+- **Leechling columns** latch onto a ward and choke it while they drain (shake them off by attacking them);
+  the player, not the wards, is the answer.
+- **The flooding lane:** at each breather one lane is marked; during the wave it floods with a toxic pool.
+  Walkers in it are Venom (their leak costs 50% more), and the player takes Poison standing in it. Teach then
+  combine: no flood in waves 1-2.
+- **The Blightheart:** the Rotbloom heart's GDD 18 loop (Taproot, Spore Burst, Seed Pods, Rot Tide, break gauge,
+  three sacs), with venom sacs, plus **Leech Tether** (phase 2+): a red line to a ward that drains it over 4 s.
+  Cutting the tether (hit it) stuns the heart for 3 s, the opening its own move creates. Phase elites are a
+  Gloomtoad (2) and a Brinecrab (3).
+- **Rewards:** rot caches with region 2 loot, sapstones, the waystone attunes; replays as in GDD 19.
+- **Code:** `GateSiege` gets its waves, lanes, phase elites and heart kind from the region descriptor (step 122
+  adds the slot; region 1's siege keeps its numbers); `RotHeart` gains an optional move list.
+- **Balance target (step 139):** a player who won the Gate Siege at its level wins the Blight Siege in one or two
+  tries on Normal.
 
 ## Blightroot Hollow (dungeon)
 Under the dead giant tree: root-wrapped galleries round **the Vat**, a great pit of rot. Draining the vat
@@ -156,7 +191,7 @@ in three stages opens the way down; the boss lies at the bottom.
 - **Combination room** (north valve chamber): valve + bloom plates + spore traps + one sinking-pad crossing.
 - **Hazards:** spore traps first alone (the entrance hall), toxic pools with the first valve, roots in the
   west gallery; then all three combined in the north valve chamber and the boss arena.
-- **Dungeon events (new, step 132): `DungeonEventKit`**, the same pattern as `FieldEventKit` (event spots `e` in
+- **Dungeon events (new, step 133): `DungeonEventKit`**, the same pattern as `FieldEventKit` (event spots `e` in
   the map, rolled each run, `set_up` / `fire` / `pay` once, the minimap "!" then a check mark, `forced_events` for
   tests). 6 spots, 4 events a run, never on a forced backtrack (so clear times stay comparable). The kinds:
   | Event | What happens | Reward |
@@ -197,7 +232,7 @@ in three stages opens the way down; the boss lies at the bottom.
 | # | Step | Skill(s) | Depends on | Check | Model | Status |
 |---|---|---|---|---|---|---|
 | 121 | Research region 1, this plan, GDD 17 F | `region`, `research` | – | unit | big | ✅ done |
-| 122 | **Region framework:** a small `RegionDef` descriptor (field and dungeon class, band, records/goals id, recipe set, unlock key); route only the entry points through it; `EnemyProfiles.of` errors on an unknown kind; commander/underling checks via a profile flag instead of literal names; bot `--region <id>` skeleton. Saltmere unchanged. | `region` | – | `--full`, same smoke counters as before | big | ☐ |
+| 122 | **Region framework:** a small `RegionDef` descriptor (field and dungeon class, band, records/goals id, recipe set, siege slot: waves, lanes, phase elites, heart kind; unlock key); route only the entry points through it; `EnemyProfiles.of` errors on an unknown kind; commander/underling checks via a profile flag instead of literal names; bot `--region <id>` skeleton. Saltmere unchanged. | `region` | – | `--full`, same smoke counters as before | big | ☐ |
 | 123 | **Poison hazard set:** toxic pool (`FloorHazard.Kind`), grasping roots (Bind the player, warned), `FloorHazard` enable/disable API for valves; spore trap hiss 0.8 s; map colours | `dungeon` (step 3), GDD 14 | – | unit + `hazard_gallery` | medium | ☐ |
 | 124 | **Jump kit:** platform kinds (static, sinking, moving log, crumbling cap, spore-vent lift), fall volumes and the return to the last safe ledge, the airborne landing marker, the bot's `"jump"` waypoint, the reach unit test, a gallery course | new (then a `jump-course` skill) | 122 | unit + gallery render + `--smoke` | big | ☐ |
 | 125 | **Evolved kinds 1:** `base` inheritance in profiles + Sporewing + Hollowstump (models wrap the parent builder; moves; sounds) | `enemy-kind`, `creature-model`, `creature-animation`, `sfx` | 122 | unit + `anim_sheet` + `hitbox_audit` 0 | big | ☐ |
@@ -205,22 +240,22 @@ in three stages opens the way down; the boss lies at the bottom.
 | 127 | **New kinds 1:** Gloomtoad + Leechling (egg clusters, latch) | same | 122, 123 | same | big | ☐ |
 | 128 | **New kind 2:** Rootstalker; **region 2 recipe set** in `Encounter` | same | 123, 127 | same | big | ☐ |
 | 129 | **Gloamfen field:** map, Stilthome, spokes, the three jump courses, Bloom Idols, causeway, packs, events, hunt kinds, gate, waystone | `field-area` | 122-128 | `--smoke` + `--region gloamfen` | big | ☐ |
-| 130 | **Portal entry:** `REGIONS` entry, unlocked after the Leviathan; camp board lines; saves with defaults | `region` (portal-entry.md) | 129 | `--smoke` + save test | light | ☐ |
-| 131 | **Puzzle kit:** Valve, BloomPlates, RotBulb + VineWall, with unit tests | `dungeon` | 123 | unit | medium | ☐ |
-| 132 | **Dungeon events:** `DungeonEventKit` and its 6 kinds, event spots, minimap marks, `forced_events`, tests | `dungeon` | 127, 128 | unit + event screenshots | big | ☐ |
-| 133 | **Blightroot Hollow 1:** map (about 440 cells), the ring, vat stages, rooms, hazards, puzzles, key door, 3 shrines, 4 secrets, minimap | `dungeon` | 129-132 | `--region` dungeon | big | ☐ |
-| 134 | **Blightroot Hollow 2:** the Rot Shaft and the combination room, event spots wired, dressing, bot route, bench scenario | `dungeon`, `benchmark` | 124, 133 | `--full` once + bench | big | ☐ |
-| 135 | **Thornwarden** mini-boss | `enemy-kind`, `dungeon` | 133 | bot boss run | medium | ☐ |
-| 136 | **Gloam Matriarch 1:** loop, opening, break gauge, venom sac, phases 1-2 | `enemy-kind`, `creature-model` | 134 | boss runs | big | ☐ |
-| 137 | **Gloam Matriarch 2:** phase 3, arena valves, brood, rewards, records, goals, evolution reqs | same | 136 | `--full` | big | ☐ |
-| 138 | **Balance pass**, Normal + Hard, incl. the arrival-level target and the jump courses on every form | `balance-pass` | all | table + 3 runs | light | ☐ |
-| 139 | **Docs and polish:** GDD 09/17 route, hazard and event tables, Compendium, trailer shot, `bench.sh` scenarios | `verify-and-ship`, `docs-sync`, `benchmark` | all | unit + bench counts | light | ☐ |
-Parallel: 123, 124 and 125 touch different folders; 127 can follow 123 while 126 runs; 131 can run beside 129.
+| 130 | **Blight Siege:** `GateSiege` reads region 2's waves, 4 lanes, flooding lane, Sporewing/Bogmarshal/Leechling walkers, the Blightheart's Leech Tether; replays, caches | `region`, GDD 19 | 122, 125-129 | `--region gloamfen` (siege phase) + `--full` | big | ☐ |
+| 131 | **Portal entry:** `REGIONS` entry, unlocked after the Leviathan; camp board lines; saves with defaults | `region` (portal-entry.md) | 130 | `--smoke` + save test | light | ☐ |
+| 132 | **Puzzle kit:** Valve, BloomPlates, RotBulb + VineWall, with unit tests | `dungeon` | 123 | unit | medium | ☐ |
+| 133 | **Dungeon events:** `DungeonEventKit` and its 6 kinds, event spots, minimap marks, `forced_events`, tests | `dungeon` | 127, 128 | unit + event screenshots | big | ☐ |
+| 134 | **Blightroot Hollow 1:** map (about 440 cells), the ring, vat stages, rooms, hazards, puzzles, key door, 3 shrines, 4 secrets, minimap | `dungeon` | 129-133 | `--region` dungeon | big | ☐ |
+| 135 | **Blightroot Hollow 2:** the Rot Shaft and the combination room, event spots wired, dressing, bot route, bench scenario | `dungeon`, `benchmark` | 124, 134 | `--full` once + bench | big | ☐ |
+| 136 | **Thornwarden** mini-boss | `enemy-kind`, `dungeon` | 134 | bot boss run | medium | ☐ |
+| 137 | **Gloam Matriarch 1:** loop, opening, break gauge, venom sac, phases 1-2 | `enemy-kind`, `creature-model` | 135 | boss runs | big | ☐ |
+| 138 | **Gloam Matriarch 2:** phase 3, arena valves, brood, rewards, records, goals, evolution reqs | same | 137 | `--full` | big | ☐ |
+| 139 | **Balance pass**, Normal + Hard, incl. the arrival-level target and the jump courses on every form | `balance-pass` | all | table + 3 runs | light | ☐ |
+| 140 | **Docs and polish:** GDD 09/17 route, hazard and event tables, Compendium, trailer shot, `bench.sh` scenarios | `verify-and-ship`, `docs-sync`, `benchmark` | all | unit + bench counts | light | ☐ |
+Parallel: 123, 124 and 125 touch different folders; 127 can follow 123 while 126 runs; 132 (puzzle kit) can run beside 129-130.
 
 ## Out of scope (decided at step 121)
 - **The Lantern Deep** (ROADMAP Phase 4) stays unbuilt. Region 2 opens through the Realm Portal first; the
   Deep can later end at a sealed door into Gloamfen (ROADMAP already allows this).
-- **A region 2 siege** (ROADMAP Phase 5 item 19): replaced by the Bloom Idols. `GateSiege` stays region 1's.
 - **A second starter** (ROADMAP Phase 5 item 20): later.
 
 ## Risks
@@ -233,4 +268,4 @@ Parallel: 123, 124 and 125 touch different folders; 127 can follow 123 while 126
   a render of each course before building the next; if a course still reads badly, widen pads before adding more.
 - **The bot on courses:** crossings are scripted from each course's marks; a course change must keep its marks.
 - **Template commits** for kinds and the boss (step 39 `70a060d`, step 44 `9dd170e`) exist only on old remote
-  branches; keep those branches until step 137 is merged.
+  branches; keep those branches until step 138 is merged.

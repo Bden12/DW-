@@ -221,7 +221,7 @@ Skills: `field-area`, `enemy-kind`, `creature-model`, `sfx`. Bigger model for 8 
 
 ### Phase 5: region 2, the swamp ([GDD 17 F](gdd/17-phase-2.md#region-2-a-swamp-dark-venom-the-next-dungeon-in-the-backlog))
 **Now planned in [PLAN-region2.md](PLAN-region2.md) (step 121), ahead of Phase 4:** region 2 opens through the
-Realm Portal; three Bloom Idols replace its siege; the Deep and a second starter stay for later. Items 17-20
+Realm Portal; three Bloom Idols raise the causeway and the harder Blight Siege opens the dungeon; the Deep and a second starter stay for later. Items 17-20
 below are the original outline.
 17. **The second field area** (`field-area`), reached on foot from the Deep, and its camp entry.
 18. **The swamp cast:** 10–12 kinds (`enemy-kind`, `creature-model`), a step or two.
