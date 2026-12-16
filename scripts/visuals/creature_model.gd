@@ -376,11 +376,49 @@ func _process(delta: float) -> void:
 		if _action_t >= _action_len and not _dead:
 			_action = ""
 			_from = {}
-	_pose = _evaluate()
 	if imported:
+		_pose = _evaluate()
 		_drive_imported()
 		return
+	# Step 116 (X1): a model the camera can't see is posed at about 10 Hz with the time it
+	# gathered (its phase, springs and footsteps carry on, nothing pops when it comes back).
+	_lod_t -= delta
+	if _lod_t <= 0.0:
+		_lod_t = 0.2 + 0.1 * float(get_instance_id() % 7) / 7.0   # staggered between models
+		_off_screen = _check_off_screen()
+	if _off_screen:
+		_lod_acc += delta
+		if _lod_acc < OFFSCREEN_STEP:
+			return
+		delta = _lod_acc
+	_lod_acc = 0.0
+	_pose = _evaluate()
 	_animate(delta)
+
+
+const OFFSCREEN_STEP := 0.1       # seconds between poses of a model that is off screen
+const NEAR_FULL_RATE := 14.0      # metres from the camera inside which a model is always posed fully
+var _lod_t := 0.0
+var _lod_acc := 0.0
+var _off_screen := false
+
+
+## True when the camera can't see this model: far from it, and none of a few points around its
+## body is inside the view (margin for large bodies). No camera (headless tests): never.
+func _check_off_screen() -> bool:
+	if not is_inside_tree():
+		return false
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return false
+	var c := global_position
+	if c.distance_to(cam.global_position) < NEAR_FULL_RATE:
+		return false
+	var r := 3.0 + 2.0 * global_transform.basis.get_scale().y
+	for o in [Vector3(0, r * 0.5, 0), Vector3(r, 0, 0), Vector3(-r, 0, 0), Vector3(0, 0, r), Vector3(0, 0, -r), Vector3(0, r, 0)]:
+		if cam.is_position_in_frustum(c + o):
+			return false
+	return true
 
 
 func _read_mover(delta: float) -> void:

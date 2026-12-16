@@ -212,3 +212,32 @@ is the number of simulated enemies.
 
 Also worth offering: a frame-rate cap option (for example 60 / 90 / 120 / off) or adaptive vsync, so
 the rare dip below 60 fps drops to 45 rather than 30 fps.
+
+## Step 116 X1 part 2: off-screen posing and eye shadows (2026-12-15)
+Same machine and command as step 115 (RTX 3080, 1600x900, 600 frames, two runs, mean shown; report
+`rtx3080_after_step116.json`). "Before" is step 115's result.
+
+| Scenario | Step 115 fps / 1% low | Step 116 fps / 1% low | Draw calls 115 → 116 |
+|---|---|---|---|
+| camp | 243 / 168 | 265 / 185 | 1,131 → 1,077 |
+| meadow | 126 / 63 | 146 / 65 | 1,430 → 1,380 |
+| vista | 122 / 75 | 130 / 76 | 1,674 → 1,644 |
+| crowd | 76 / 54 | 83 / 55 | 3,184 → 3,021 |
+| flock | 58 / 39 | 67 / 45 | 4,166 → 3,730 |
+| dungeon | 95 / 56 | 104 / 54 | 1,494 → 1,354 |
+| boss | 129 / 59 | 143 / 62 | 1,193 → 1,154 |
+
+- **Off-screen posing** (`CreatureModel._process`): a model further than 14 m from the camera with none of
+  six points around its body in the view frustum (checked about every 0.2 s per model) is posed at 10 Hz with
+  the time it gathered; the clock, action timing, footsteps, phase and springs keep going, so nothing pops
+  when it comes back. No camera (headless) means full rate.
+- **Eyes out of the shadow passes** (`ModelLibrary._skin`): meshes made only of eye, sclera, pupil and glint
+  surfaces cast no shadow (4 surfaces times the sun's cascades per creature; the shadow of an eye is not visible).
+- **Merging material slots: not done.** Each creature's meshes hang under different animated joints, and
+  per joint the slot materials are already one surface each (25 surfaces for 25 joint/slot pairs on a
+  Gristlehop), so there is nothing to merge at runtime without changing materials. A true merge means
+  one vertex-coloured material per creature (Blender rebuild of every model, and the per-slot sheen, glows,
+  tints and hit flashes would have to move into shaders). That changes the look, so it needs the user's
+  decision and Blender (not installed on this machine). Remaining per-enemy cost: about 25 surfaces times
+  about 4 passes.
+- Tests: `tests/unit/test_model_lod.gd`. Hitbox audit 0 flagged (no model changed).
