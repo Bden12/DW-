@@ -1,8 +1,9 @@
 # Region 2 plan: Gloamfen + Blightroot Hollow (swamp, poison)
 
 **Status (16 Dec 2026): planned (step 121; jump puzzles, dungeon events and a longer dungeon added at the owner's request).** Region 1's formula, rebuilt as a swamp. Names are working titles.
-Each step below is one session: `lean-session` + `session-sync` first, claim the next free step number, then
-the skill named. Merge each verified step to `main` before the next one that depends on it. Update the status column as steps merge.
+Each step below is one fresh session: `lean-session` + `session-sync` first, claim the next free step number, then
+the skill named. **Claude Code sessions run on Sonnet with Opus as the `advisor`** (CLAUDE.md); the Model column
+says how much design the step holds (**big**: one advisor call on the design; **light/medium**: none needed). Merge each verified step to `main` before the next one that depends on it. Update the status column as steps merge.
 
 ## The brief (from the owner)
 - Second zone, **swamplands and poison**; field map laid out differently from Saltmere Flats.
