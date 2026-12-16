@@ -444,6 +444,16 @@ const DISMANTLE_WARN_RARITY := 2
 const PRIME_COMPONENT_COST := [1, 1, 1, 2, 2, 2, 3, 3, 4, 5]
 ## Armor stats scale with grade like weapon attack does.
 const ARMOR_GRADE_MULT := [1.0, 2.0, 3.5, 5.5, 8.0, 11.0, 15.0]
+## Step 128: an armor family's own resistance grows with grade too, more gently than its stats, so
+## a high-grade Tide Mail stays "the water armor" instead of losing to a random resistance affix.
+const ARMOR_RES_MULT := [1.0, 1.4, 1.9, 2.5, 3.2, 4.0, 5.0]
+## Step 128: the Scout Board's haste, by grade: a direct share added to swing / shot / wind-up speed
+## and run speed (flat SPD was divided by 1000-2000 and could not be felt). Stacks with the weapon's
+## archetype bonus (ARCHETYPE_SPD).
+const ARMOR_HASTE := [0.05, 0.06, 0.07, 0.08, 0.09, 0.10, 0.12]
+## Step 128: chance that an armor piece's bonus affix leans to its family (a stat affix rolls one of
+## the family's lean stats, a resistance affix its own element), so rolls sharpen the archetype.
+const AFFIX_FAMILY_LEAN := 0.5
 ## Level needed to wear armor of each grade.
 const ARMOR_LEVEL_REQ := [1, 8, 18, 30, 45, 60, 75]
 ## Chip values by grade (Alpha, Beta, Gamma).

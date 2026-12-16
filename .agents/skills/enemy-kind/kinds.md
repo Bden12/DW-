@@ -94,3 +94,6 @@ Part of the `enemy-kind` skill; `SKILL.md` says when to read this.
 - The change is a profile flag the parent's code branches on (`dive_spores`, `jet_status`, `clam_style`) plus a second special by `<move>_every` (`rain_every`, `roots_every`).
 - A commander kind (step 126, Bogmarshal): the parent's squad code is shared, so a squad move that sinks or sends members must work through each member's own callbacks (`_burrow_go` / `_burrow_up`: `_begin_travel` with a `then`, a watchdog timer, `_burrow_gen`) so it survives the commander; `_set_buried` drops the melee token, so ask for it again when surfacing. Check commanders through `EnemyProfiles.is_commander`, never `"Warcaller"`.
 - Model: `_r_<id>()` calls the parent's rig, the Blender builder calls the parent's with switches off for what it replaces (`stormwing(c, crest=False, edge=False)`); re-export `rig.json`. A flyer copies the parent's `hitbox_audit` `KNOWN` note.
+
+## Latch and egg clusters (step 127)
+A kind that clings (Leechling): `Latch` (`scripts/enemies/latch.gd`) holds seats, drain share and shake rules; the host needs `latch_drain`. Player attacks call `Latch.shake` (`swing`, `shoot`, charged). Hatching kinds come from `EggCluster` (`scripts/world/egg_cluster.gd`; GDD 08 New kinds 1).

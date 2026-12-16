@@ -129,6 +129,15 @@ static func enemy_clips(id: StringName) -> Array:
 				["spit", [[0.0, "hs_aim", 0.85], [0.85, "hs_spit", 1.0]], []],
 				["roots", [[0.0, "hs_dig", 1.1], [1.1, "hs_pull", 0.8]], []],
 				["burst", [[0.0, "hs_root", 1.1], [1.1, "hs_burst", 0.6]], []]]
+		&"gloomtoad":
+			c = [["swipe", [[0.0, "gt_ready", 0.65], [0.65, "gt_swipe", 0.45]], []],
+				["leap", [[0.0, "gt_crouch", 0.6], [0.6, "gt_leap", 0.4], [1.0, "gt_flop", 1.2]], [[0.6, 20.0], [1.0, 0.0]]],
+				["tongue", [[0.0, "gt_aim", 0.95], [0.95, "gt_tongue", 0.55], [1.5, "gt_slam", 0.75 / EnemyMoves.CONTACT["gt_slam"]]], []],
+				["flop", [[0.0, "gt_flop", 1.3]], []]]
+		&"leechling":
+			c = [["hop", [[0.0, "lt_coil", 0.3], [0.3, "lt_hop", 0.25]], [[0.3, 20.0], [0.55, 0.0]]],
+				["cling", [[0.0, "lt_cling", 0.5], [0.5, "lt_drain", 0.4], [0.9, "lt_jolt", 0.3]], []],
+				["fling", [[0.0, "lt_fling", 0.5]], []]]
 		&"spire_leviathan":
 			# GDD 18: rise, snap, spit, the lunge (held rear → lunge → stranded), topple, roar.
 			c = [["rise", [[0.0, "lev_rise", 0.9]], []],

@@ -181,12 +181,17 @@ func recompute_stats(refill: bool = false) -> void:
 
 
 func move_speed() -> float:
-	return BASE_MOVE_SPEED * (1.0 + stats.speed / 1000.0) * (1.0 + _archetype_spd() * Tuning.ARCHETYPE_MOVE_SHARE) * terrain_mult * statuses.move_mult()
+	return BASE_MOVE_SPEED * (1.0 + stats.speed / 1000.0) * (1.0 + _archetype_spd() * Tuning.ARCHETYPE_MOVE_SHARE + _gear_haste()) * terrain_mult * statuses.move_mult()
 
 
 ## Swings, shots and wind-ups take 1 / this as long (Numb slows them: GDD 17 A).
 func attack_speed() -> float:
-	return statuses.attack_speed_mult() * (1.0 + _archetype_spd())
+	return statuses.attack_speed_mult() * (1.0 + _archetype_spd() + _gear_haste())
+
+
+## The Scout Board's haste (Tuning.ARMOR_HASTE, step 128).
+func _gear_haste() -> float:
+	return progress.equipment.haste() if progress != null and progress.equipment != null else 0.0
 
 
 ## The held weapon's built-in archetype SPD bonus (Tuning.ARCHETYPE_SPD).
@@ -817,6 +822,7 @@ func swing() -> void:
 	if not await _until_contact(action, length) or serial != _swing_serial:
 		return   # gone, or a jolt cut the swing short
 	_show_arc(weapon.reach, weapon.color, 0.55 if finisher else 0.35)
+	Latch.shake(self, 2 if finisher else 1)   # leeches on you lose their grip (step 127)
 	_hit_pitch = pitch
 	var any_hit := _melee_hits(mult, weapon.reach, weapon.arc_degrees)
 	_hit_pitch = 1.0
@@ -1142,6 +1148,7 @@ func _in_arc(target: Node3D, reach: float, arc: float) -> bool:
 # --- Ranged ------------------------------------------------------------------------
 
 func shoot(mult: float = 1.0, force_pierce: bool = false) -> void:
+	Latch.shake(self, 2 if mult > 1.0 else 1)   # leeches on you lose their grip (step 127)
 	_swing_cd = weapon.swing_time / (1.0 + stats.speed / 2000.0) / attack_speed()
 	_combo_idle = 0.0
 	_shots_fired += 1
@@ -1384,6 +1391,7 @@ func charge_attack() -> void:
 	if not await _until_contact(action, length) or serial != _swing_serial:
 		return
 	_show_arc(weapon.reach * 1.15, Color(1.0, 0.95, 0.6), 0.7)
+	Latch.shake(self, 2)
 	var any := _melee_hits(mult, weapon.reach * 1.15, minf(weapon.arc_degrees + 60.0, 360.0))
 	if _relic_is(RelicDef.Effect.QUAKE_RING):
 		_show_ring(relic.radius, Color(0.9, 0.7, 0.3))

@@ -65,9 +65,9 @@ static func stat_body(id: String) -> String:
 			var rows := []
 			for g in Tuning.GRADE_BASE_ATK.size():
 				rows.append([Enums.GRADE_NAMES[g], str(Tuning.GRADE_BASE_ATK[g]), str(Tuning.GRADE_TECH_REQ[g]),
-					B.mult(Tuning.ARMOR_GRADE_MULT[g])])
+					B.mult(Tuning.ARMOR_GRADE_MULT[g]), B.mult(Tuning.ARMOR_RES_MULT[g]), "+" + B.pct(Tuning.ARMOR_HASTE[g])])
 			out += B.h("Grades")
-			out += B.table(["Grade", "Base ATK", "Tech to equip", "Armor stats"], rows)
+			out += B.table(["Grade", "Base ATK", "Tech to equip", "Armor stats", "Armor res", "Scout haste"], rows)
 			var rr := []
 			for r in Enums.Rarity.values():
 				rr.append([Enums.RARITY_NAMES[r], "%s to %s" % [B.mult(Tuning.STAT_ROLL[r][0]), B.mult(Tuning.STAT_ROLL[r][1])],
@@ -325,6 +325,14 @@ const ENEMY_TEXT := {
 		"special": "Poison spit down a line; a root lane that binds. Pressed, roots burst round it.",
 		"tell": "A red line for the spit or the lane; a red ring round it before the roots burst.",
 		"answer": "Sidestep the lines. When the ring fills, step out or finish it first: the roots hold you."},
+	"Gloomtoad": {"what": "A warty swamp toad the size of a boulder. It leaps, flops and drags you in.",
+		"special": "Leap: it flops onto a marked shadow and leaves a toxic pool. Tongue: it drags you in from range, then slams.",
+		"tell": "A red shadow fills where it will land; a red lane for the tongue, then a red circle at its feet.",
+		"answer": "Leave the shadow, stay out of the pool. Step out of the lane; if you are dragged in, parry the slam."},
+	"Leechling": {"what": "A small swamp leech that hatches from egg clusters. It hops onto you and drains.",
+		"special": "Latch: it hops at the circle where you stand and clings on, draining, until you attack.",
+		"tell": "A small red circle and a coil before the hop.",
+		"answer": "Step out of the circle or guard. Latched ones fall off after about three of your attacks. Smash egg clusters before they hatch."},
 	"Bogmarshal": {"what": "A mud-caked commander, evolved from the Warcaller. It leads a squad and sows spores.",
 		"special": "Spore field instead of a banner; Torpor sigil; now and then a Burrow order: its squad sinks into the mud and surfaces in a ring round you.",
 		"tell": "It slams its staff into the ground; mud ripples and red circles mark every spot where someone will come up.",

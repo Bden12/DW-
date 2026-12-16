@@ -575,6 +575,15 @@ const ENEMIES := {
 	"Tidepot":      {"role": "ranged", "element": Enums.Element.WATER,
 		"stats": [90, 20, 24, 50, 40, 12, 35], "growth": [12, 1, 2.3, 2.6, 1.8, 0.8, 0.6],
 		"color": Color(0.6, 0.39, 0.27), "speed": 2.6, "radius": 0.45, "hit": 0.48, "height": 1.4, "reward": 1.5},
+	# Step 127 (PLAN-region2): new kinds, region 2's. The Gloomtoad is its brute (a swamp toad that
+	# leaps onto a marked shadow, leaves toxic pools and drags you in with its tongue); the
+	# Leechling its swarm (a small leech that hatches from egg clusters and latches on).
+	"Gloomtoad":    {"role": "melee", "element": Enums.Element.DARK,
+		"stats": [175, 0, 32, 66, 40, 12, 26], "growth": [20, 0, 2.9, 3.6, 2.1, 0.6, 0.5],
+		"color": Color(0.32, 0.38, 0.2), "speed": 2.4, "radius": 0.85, "hit": 1.0, "height": 1.7, "reward": 1.5},
+	"Leechling":    {"role": "melee", "element": Enums.Element.DARK,
+		"stats": [28, 0, 14, 14, 14, 4, 78], "growth": [4, 0, 1.4, 0.8, 0.8, 0.2, 1.2],
+		"color": Color(0.3, 0.2, 0.28), "speed": 4.2, "radius": 0.45, "height": 0.95, "reward": 0.35},
 	# Step 125 (PLAN-region2): evolved kinds (EnemyProfiles `base`), region 2's. Each sits above
 	# its parent: about +20% stats and growth, its own element, colour and model.
 	# Sporewing (evolved Stormwing): a fungal flyer whose dive sows spore bombs.
@@ -623,25 +632,34 @@ static func make_enemy(kind: String) -> Enemy:
 # --- Armor (GDD 06): 3 cores + 3 boards, stats at Alpha ------------------------------
 
 const ARMOR_FAMILIES := ["Bark Plate", "Tide Mail", "Cinder Coat", "Scout Board", "Sage Board", "Bulwark Board"]
+## Step 128: each family's lean (the stats its bonus affixes favour, Tuning.AFFIX_FAMILY_LEAN).
+const ARMOR_LEAN := {
+	"Bark Plate": [Enums.Stat.HP, Enums.Stat.DEF], "Tide Mail": [Enums.Stat.MP, Enums.Stat.SPI],
+	"Cinder Coat": [Enums.Stat.STR], "Scout Board": [Enums.Stat.SPD],
+	"Sage Board": [Enums.Stat.MP, Enums.Stat.WIS], "Bulwark Board": [Enums.Stat.HP, Enums.Stat.DEF],
+}
 
 
+## Step 128: the cores lean hard and trade off (GDD 06): Bark is the wall (DEF, almost no SPI), Tide
+## the ward (SPI, little DEF), Cinder the striker (STR, middling guard).
 static func armor(family: String, grade: Enums.Grade = Enums.Grade.ALPHA) -> ArmorDef:
 	var a := ArmorDef.new()
 	a.family = family
 	a.grade = grade
 	match family:
 		"Bark Plate":
-			a.base = StatBlock.make(20, 0, 0, 18, 6, 0, 0)
-			a.base.resistances[Enums.Element.GROUND] = 40.0
+			a.base = StatBlock.make(30, 0, 0, 26, 2, 0, 0)
+			a.base.resistances[Enums.Element.GROUND] = 50.0
 		"Tide Mail":
-			a.base = StatBlock.make(0, 10, 0, 10, 16, 0, 0)
+			a.base = StatBlock.make(0, 15, 0, 6, 24, 0, 0)
 			a.base.resistances[Enums.Element.WATER] = 60.0
 		"Cinder Coat":
-			a.base = StatBlock.make(0, 0, 4, 14, 10, 0, 0)
+			a.base = StatBlock.make(0, 0, 10, 10, 6, 0, 0)
 			a.base.resistances[Enums.Element.FIRE] = 60.0
 		"Scout Board":
 			a.slot = ArmorDef.Slot.BOARD
 			a.base = StatBlock.make(0, 0, 0, 0, 0, 0, 8)
+			a.haste = true
 		"Sage Board":
 			a.slot = ArmorDef.Slot.BOARD
 			a.base = StatBlock.make(0, 15, 0, 0, 0, 8, 0)

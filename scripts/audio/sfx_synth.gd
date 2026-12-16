@@ -63,6 +63,10 @@ const SOUNDS := {
 	# Step 125: the evolved kinds. A Sporewing's bomb shaken loose; a Hollowstump's creak, poison
 	# spit and its roots tearing up.
 	"spore_drop": 0.6, "stump_creak": 0.9, "poison_spit": 0.8, "root_burst": 0.9,
+	# Step 127: the Gloomtoad's croak, belly-flop and tongue; the Leechling's chitter, latch, drain
+	# and shake-off; an egg cluster's throb, smash and hatch.
+	"toad_croak": 0.9, "toad_flop": 0.9, "toad_tongue": 0.55, "leech_chitter": 0.3, "leech_latch": 0.4,
+	"leech_drain": 0.3, "leech_shake": 0.35, "egg_pulse": 0.7, "egg_smash": 0.6, "egg_hatch": 0.85,
 	# Step 126: the Bogmarshal. Its muddy order drum, the spore pod it throws, the squad sinking
 	# into the mud (a surge) and coming up out of it.
 	"bog_drum": 0.8, "spore_pod": 0.55, "mud_surge": 1.4, "mud_surface": 0.7,
@@ -740,6 +744,75 @@ static func render(name: String, variant: int = 0) -> PackedFloat32Array:
 			_thump(buf, j.call(95.0), j.call(40.0), j.call(0.2), 0.9)
 			_noise_band(buf, rng, 0.0, j.call(0.3), 0.0, 500.0, 0.45)
 			_grains(buf, rng, 0.1, j.call(0.55), 24, j.call(1500.0), 0.3)
+		"toad_croak":
+			# A deep throat-sac croak: a low pulsed buzz that swells, a hollow gulp under it.
+			var f: float = j.call(78.0, 0.1)
+			for k in 7:
+				var at: float = 0.04 + 0.075 * k
+				_swell(buf, at, 0.07, 0.4, f * 1.05, f * 0.9, 1.0, 0.35 + 0.05 * k)
+				_ring(buf, at, f * 2.1, 0.03, 0.12)
+			_noise_band(buf, rng, 0.0, j.call(0.5), 80.0, 500.0, 0.2)
+			_thump_at(buf, j.call(0.5), j.call(110.0), 55.0, 0.12, 0.4)
+		"toad_flop":
+			# A heavy wet belly-flop: a slap, a deep thump, mud and slime splashing outward.
+			_transient(buf, rng, j.call(0.006), 1200.0, 0.9)
+			_thump(buf, j.call(80.0), 30.0, j.call(0.22), 1.0)
+			_noise_band(buf, rng, 0.0, j.call(0.18), 0.0, 700.0, 0.6)
+			_noise_band(buf, rng, 0.02, j.call(0.35), 300.0, 2200.0, 0.4)
+			_grains(buf, rng, 0.1, j.call(0.5), 22, j.call(1200.0), 0.22)
+			_chirp(buf, 0.12, j.call(420.0), j.call(150.0), 0.1, 0.18)
+		"toad_tongue":
+			# A wet whip-crack: a fast rising lash, a sticky snap, a slurp as it reels in.
+			_sweep_noise(buf, rng, 600.0, 4500.0, 0.4)
+			_transient(buf, rng, j.call(0.09), 2600.0, 0.8)
+			_chirp(buf, 0.1, j.call(900.0), j.call(220.0), j.call(0.12), 0.3)
+			_noise_band(buf, rng, 0.16, j.call(0.3), 500.0, 3200.0, 0.3)
+			_chirp(buf, 0.3, j.call(260.0), j.call(700.0), 0.14, 0.18)
+		"leech_chitter":
+			# A tiny wet chitter: three quick bright ticks and a squeak.
+			for k in 3:
+				_transient(buf, rng, 0.0, 3200.0, 0.45)
+				_chirp(buf, 0.03 * k, j.call(1800.0) + 150.0 * k, j.call(2600.0), 0.03, 0.3)
+			_chirp(buf, 0.1, j.call(900.0), j.call(1500.0), 0.12, 0.2)
+		"leech_latch":
+			# A wet suck-on: a squelch that sucks inward, a small thump, a slimy hold.
+			_noise_band(buf, rng, 0.0, j.call(0.1), 400.0, 2200.0, 0.5)
+			_chirp(buf, 0.0, j.call(700.0), j.call(180.0), 0.12, 0.4)
+			_thump(buf, j.call(130.0), 70.0, j.call(0.08), 0.5)
+			_swell(buf, 0.1, 0.25, 0.4, j.call(220.0), j.call(160.0), 1.0, 0.18)
+		"leech_drain":
+			# A slurp: a short rising gurgle with wet clicks.
+			_chirp(buf, 0.0, j.call(240.0), j.call(520.0), 0.18, 0.35)
+			_noise_band(buf, rng, 0.02, j.call(0.12), 500.0, 1800.0, 0.3)
+			_grains(buf, rng, 0.0, 0.2, 6, 900.0, 0.2)
+		"leech_shake":
+			# Shaken loose: a squeaky pop, a rubbery bounce, a tiny splat.
+			_chirp(buf, 0.0, j.call(1500.0), j.call(500.0), j.call(0.1), 0.45)
+			_transient(buf, rng, j.call(0.004), 2400.0, 0.7)
+			_thump_at(buf, 0.12, j.call(200.0), 90.0, 0.06, 0.4)
+			_noise_band(buf, rng, 0.14, j.call(0.1), 600.0, 2600.0, 0.3)
+		"egg_pulse":
+			# A slow wet throb from inside: two soft thumps, a faint fluttering hum.
+			_thump_at(buf, 0.02, j.call(70.0), 45.0, 0.14, 0.8)
+			_thump_at(buf, j.call(0.3), j.call(85.0), 50.0, 0.12, 0.65)
+			_swell(buf, 0.05, 0.6, 0.5, j.call(140.0), j.call(190.0), 1.0, 0.14)
+			_noise_band(buf, rng, 0.0, j.call(0.5), 100.0, 700.0, 0.12)
+		"egg_smash":
+			# A soft shell crushed: a crack, a wet burst, slime dripping.
+			_transient(buf, rng, j.call(0.005), 2000.0, 0.8)
+			_modal(buf, j.call(520.0, 0.12), [1.0, 1.7], [0.04, 0.025], [0.3, 0.15])
+			_noise_band(buf, rng, 0.0, j.call(0.12), 300.0, 2400.0, 0.5)
+			_thump(buf, j.call(90.0), 45.0, j.call(0.1), 0.5)
+			_grains(buf, rng, 0.1, j.call(0.3), 10, 800.0, 0.2)
+		"egg_hatch":
+			# Eggs cracking and the brood tumbling out: cracks, squelching, high squeaks.
+			for k in 5:
+				_transient(buf, rng, rng.randf_range(0.0, 0.35), 2200.0, 0.4)
+			_noise_band(buf, rng, 0.05, j.call(0.5), 300.0, 2000.0, 0.35)
+			_thump(buf, j.call(80.0), 40.0, j.call(0.18), 0.6)
+			for k in 4:
+				var at: float = 0.25 + 0.1 * k
+				_chirp(buf, at, rng.randf_range(1100.0, 1700.0), rng.randf_range(1800.0, 2600.0), 0.07, 0.22)
 		"bog_drum":
 			# The order drum, waterlogged: a soft low boom through wet skin, a slap, a second
 			# duller beat, and a squelch of mud under it.

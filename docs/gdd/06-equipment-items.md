@@ -93,17 +93,18 @@ The full game has 3–4 relics per weapon type and relic rarity tiers that scale
 - **Dismantling (step 78):** in the bag, open any weapon and choose Dismantle. It is destroyed for gold (half its sell price), shards (by grade and rarity: 5 / 10 / 20 / 40 / 80 / 160 / 320 for Alpha to Omega, times the rarity value) and its family's **component** (grade 1 / 2 / 3 / 4 / 6 / 8 / 12, +0 / 1 / 2 / 4 / 6 by rarity, plus a Prime's level). Always asks first; Delta or better, Epic or better, or any Prime asks twice. Never the equipped weapon, never armor; chips socketed in it go back to the bag. Components are one kind per family (Blade Fragments for Longblade, Rifled Barrels for Rifle, ...: `SliceContent.FAMILY_COMPONENT`), stack in `Inventory.materials` (saved as `materials`, so old saves just start at zero), take no bag slots, and are listed under Bag > Components. Every number is in `Tuning` (`DISMANTLE_*`, `PRIME_COMPONENT_COST`).
 - **Selling:** any shop buys gear for 25% of its price. Chips socketed in it go back to your bag.
 - **Prices (gold):** weapons 100 / 400 / 1200 by grade (Alpha / Beta / Gamma); armor 120 / 450 / 1300; chips 150 / 900 / 4000; every disk 500, Gate Disk 2000 (the bag holds 10 of each). Drops are worth more by rarity (×1, ×2, ×4, ×8, ×16) and Prime triples the price.
-- **Armor in the slice** (stats at Alpha; ×2 at Beta, ×3.5 at Gamma; resistances don't scale):
+- **Armor in the slice** (stats at Alpha; ×2 at Beta, ×3.5 at Gamma, then ×5.5 / 8 / 11 / 15; a family's own resistance grows more gently: ×1.4 at Beta, ×1.9 at Gamma, then ×2.5 / 3.2 / 4 / 5, `Tuning.ARMOR_RES_MULT`):
 
-| Piece | Slot | Alpha stats |
-|---|---|---|
-| Bark Plate | Core | +20 HP, +18 DEF, +6 SPI, +40 Ground res |
-| Tide Mail | Core | +10 MP, +10 DEF, +16 SPI, +60 Water res |
-| Cinder Coat | Core | +4 STR, +14 DEF, +10 SPI, +60 Fire res |
-| Scout Board | Board | +8 SPD |
-| Sage Board | Board | +15 MP, +8 WIS |
-| Bulwark Board | Board | +40 HP, +5 DEF |
+| Piece | Slot | Alpha stats | Archetype |
+|---|---|---|---|
+| Bark Plate | Core | +30 HP, +26 DEF, +2 SPI, +50 Ground res | The wall: blows hurt far less, specials don't |
+| Tide Mail | Core | +15 MP, +6 DEF, +24 SPI, +60 Water res | The ward: specials and spells hurt far less, blows don't |
+| Cinder Coat | Core | +10 STR, +10 DEF, +6 SPI, +60 Fire res | The striker: hits harder, guards middling |
+| Scout Board | Board | +8 SPD, **Haste +5%** swing and run speed (6 / 7 / 8 / 9 / 10 / 12% by grade, `Tuning.ARMOR_HASTE`; stacks with the weapon's archetype bonus) | Speed |
+| Sage Board | Board | +15 MP, +8 WIS | Spells |
+| Bulwark Board | Board | +40 HP, +5 DEF | Health |
 
+- **Armor archetypes (step 128).** Picking a core is a trade, not a straight upgrade: at the same grade Bark takes about 15-25% less from blows than Tide, and Tide about as much less from specials than Bark (measured against a form's own DEF/SPI at the level that grade is worn). A family's bonus affixes lean to it: a stat affix rolls one of its lean stats half the time (`SliceContent.ARMOR_LEAN`: Bark HP/DEF, Tide MP/SPI, Cinder STR, Scout SPD, Sage MP/WIS, Bulwark HP/DEF) and a resistance affix its own element half the time (`Tuning.AFFIX_FAMILY_LEAN`), so rare pieces sharpen the archetype instead of blurring it.
 - **Armor level gates:** Beta needs Lv 8, Gamma Lv 18 (then 30, 45, 60, 75).
 - **Disks:** one shared cooldown after any disk, on every way of using one (quick slot, bag, menu key): 60 s after a Gate Disk, 8 s after the others. The HUD slots show a sweep and the seconds left; pressing early plays a soft "not yet". A saved Gate return point keeps the spot and run clock, keys and checkpoint, but the region's rooms are rebuilt fresh after a quit. Keys 1-4 use quick slots directly; on a pad, D-pad down picks a slot and B uses it. The Gate Disk doesn't work while an ambush room is sealed.
 - **Pickups:** shards and gold fly to you within 3.5 m. Items stay under a light beam in their rarity color until you walk over them. If your bag is full they stay on the floor.

@@ -47,22 +47,43 @@ static func _gear(rng: RandomNumberGenerator, g: GearItem, drop: Dictionary,
 	g.prime = drop.prime and g.is_weapon()
 	g.set_chip_slots(drop.chip_slots)
 	for i in drop.affixes:
-		g.affixes.append(roll_affix(rng, g.grade()))
+		g.affixes.append(roll_affix(rng, g.grade(), _lean_stats(g), _lean_res(g)))
 	if lean != Enums.Element.NEUTRAL and rng.randf() < Affinity.LEAN_GEAR:
 		lean_affix(rng, g, lean)
 	return {"type": "gear", "item": g, "name": g.full_name(), "color": RARITY_COLORS[g.rarity]}
 
 
-## One bonus affix: a stat (60%), a resistance (30%) or crit (10%), scaled by grade.
-static func roll_affix(rng: RandomNumberGenerator, grade: int) -> Dictionary:
+## Step 128: the stats an armor family's affixes lean to (none for weapons).
+static func _lean_stats(g: GearItem) -> Array:
+	return [] if g.is_weapon() else SliceContent.ARMOR_LEAN.get(g.armor.family, [])
+
+
+## Step 128: the element an armor family resists (NEUTRAL, 0, when it has none).
+static func _lean_res(g: GearItem) -> int:
+	if g.is_weapon():
+		return 0
+	for e in range(1, g.armor.base.resistances.size()):
+		if g.armor.base.resistances[e] > 0.0:
+			return e
+	return 0
+
+
+## One bonus affix: a stat (60%), a resistance (30%) or crit (10%), scaled by grade. Armor passes
+## its family's lean: a stat or resistance affix then favours it (Tuning.AFFIX_FAMILY_LEAN).
+static func roll_affix(rng: RandomNumberGenerator, grade: int, lean_stats: Array = [], lean_res: int = 0) -> Dictionary:
 	var scale: float = Tuning.ARMOR_GRADE_MULT[grade] * rng.randf_range(0.8, 1.2)
 	var r := rng.randf()
 	if r < 0.6:
 		var stat: int = rng.randi() % Enums.Stat.size()
+		if not lean_stats.is_empty() and rng.randf() < Tuning.AFFIX_FAMILY_LEAN:
+			stat = lean_stats[rng.randi() % lean_stats.size()]
 		var base: float = Tuning.AFFIX_STAT_BASE.hp if stat <= Enums.Stat.MP else Tuning.AFFIX_STAT_BASE.stat
 		return {"kind": "stat", "key": stat, "value": roundf(base * scale)}
 	if r < 0.9:
-		return {"kind": "res", "key": 1 + rng.randi() % 5, "value": roundf(Tuning.AFFIX_STAT_BASE.res * scale)}
+		var key := 1 + rng.randi() % 5
+		if lean_res > 0 and rng.randf() < Tuning.AFFIX_FAMILY_LEAN:
+			key = lean_res
+		return {"kind": "res", "key": key, "value": roundf(Tuning.AFFIX_STAT_BASE.res * scale)}
 	return {"kind": "crit", "key": 0, "value": Tuning.AFFIX_STAT_BASE.crit * (1.0 + grade * 0.25)}
 
 

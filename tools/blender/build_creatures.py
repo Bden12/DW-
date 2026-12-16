@@ -2105,6 +2105,79 @@ def hollowstump(c: Creature):
     c.eyes("Head", 0.04, (0.08, 0.1, -0.15), (0.5, 0.0, -1.0), lid=0.45, lid_slot="accent", iris=0.7, segs=8)
 
 
+def gloomtoad(c: Creature):
+    """Region 2's brute: a squat, warty swamp toad. Broad flat head with a wide mouth and bulging
+    eyes on top, a pale throat sac, thick forelegs with splayed hands, big folded hind legs with
+    webbed feet, and a few glowing toxin warts along the back."""
+    for i in range(2):   # hind legs: ground at y = -0.5
+        s = _side(c, f"Leg{i}")
+        g = Sculpt("main")
+        g.add(blob((0.04 * s, 0.0, 0.0), (0.26, 0.3, 0.36)))                                  # haunch
+        g.add(limb((0.1 * s, -0.08, -0.04), (0.16 * s, -0.36, -0.3), 0.12, 0.075), k=0.07)    # folded shin
+        g.add(blob((0.16 * s, -0.45, -0.38), (0.15, 0.05, 0.26)), k=0.04)                      # foot
+        g.paint(blob((0.16 * s, -0.48, -0.38), (0.12, 0.03, 0.22)), "belly")
+        for k in range(3):
+            g.add(ball(((0.16 + (k - 1) * 0.1) * s, -0.46, -0.62), 0.045), "dark", k=0.02)     # toe pads
+        g.carve(rbox((0, -0.6, 0), (0.6, 0.1, 0.9), 0.0), k=0.008)
+        c.sculpt(f"Leg{i}", "leg", g, 0.01, 1500)
+
+    b = Sculpt("main")   # body (hips at 0.62)
+    b.add(blob((0, 0.18, 0), (0.7, 0.47, 0.64)))
+    b.paint(blob((0, -0.06, -0.16), (0.5, 0.3, 0.45)), "belly")
+    for at, r in (((0.4, 0.55, 0.05), 0.075), ((-0.34, 0.52, 0.3), 0.07), ((0.08, 0.62, 0.32), 0.08), ((-0.12, 0.58, -0.16), 0.065)):
+        b.add(ball(at, r), "glow", k=0.025)                                                   # toxin warts
+    for at in ((0.5, 0.4, -0.2), (-0.46, 0.44, 0.15), (0.3, 0.5, 0.42), (-0.28, 0.5, -0.3), (0.52, 0.2, 0.3)):
+        b.add(ball(at, 0.05), "dark", k=0.02)
+    c.sculpt("Hips", "body", b, 0.012, 2600)
+
+    h = Sculpt("main")   # head
+    h.add(blob((0, 0.0, -0.05), (0.48, 0.25, 0.36)))
+    h.paint(blob((0, -0.2, -0.06), (0.4, 0.1, 0.3)), "belly")                                  # throat sac
+    h.add(ball((0.28, 0.3, -0.05), 0.12), k=0.05, sym=True)                                    # eye bulges
+    h.carve(limb((-0.4, -0.06, -0.36), (0.4, -0.06, -0.36), 0.016), k=0.008, slot="dark")      # the wide mouth
+    h.add(ball((0.07, 0.05, -0.38), 0.025), "dark", k=0.01, sym=True)                          # nostrils
+    c.sculpt("Head", "head", h, 0.01, 2200)
+    c.eyes("Head", 0.085, (0.28, 0.34, -0.12), (0.3, 0.2, -1.0), lid=0.0, iris=0.72, segs=12)
+
+    for i in range(2):   # thick forelegs, splayed hands
+        s = _side(c, f"Arm{i}")
+        a = Sculpt("main")
+        a.add(limb((0, 0, 0), (0, -0.52, -0.14), 0.14, 0.1))
+        a.add(blob((0, -0.62, -0.2), (0.17, 0.06, 0.22)), k=0.05)
+        for k in range(3):
+            a.add(ball(((k - 1) * 0.12, -0.63, -0.42), 0.045), "dark", k=0.02)
+        c.sculpt(f"Arm{i}", "arm", a, 0.01, 1300)
+
+
+def leechling(c: Creature):
+    """Region 2's swarm: a small leech-slug, dark and ribbed, pale underneath, a round toothed
+    sucker for a mouth and a wriggling two-part tail."""
+    b = Sculpt("main")   # body (hips at 0.2)
+    b.add(blob((0, 0, 0), (0.15, 0.13, 0.29)))
+    b.paint(blob((0, -0.07, -0.02), (0.11, 0.07, 0.22)), "belly")
+    for z in (-0.12, 0.0, 0.12):
+        b.paint(rbox((0, 0.0, z), (0.16, 0.14, 0.014), 0.0), "dark")                          # ribs
+    b.add(ball((0, 0.12, 0.05), 0.04), "glow", k=0.015)
+    c.sculpt("Hips", "body", b, 0.006, 1700)
+
+    h = Sculpt("main")   # head and sucker
+    h.add(blob((0, 0, -0.04), (0.12, 0.11, 0.1)))
+    h.add(torus((0, -0.01, -0.14), 0.065, 0.028, (90, 0, 0)), "dark", k=0.012)
+    for k in range(6):
+        a = math.tau * k / 6.0
+        h.add(tip((math.cos(a) * 0.06, math.sin(a) * 0.06 - 0.01, -0.145),
+                  (math.cos(a) * 0.035, math.sin(a) * 0.035 - 0.01, -0.2), 0.014), "claw", k=0.004)
+    c.sculpt("Head", "head", h, 0.005, 1100)
+    c.eyes("Head", 0.025, (0.07, 0.07, -0.1), (0.6, 0.2, -1.0), iris=0.72, segs=8)
+
+    t = Sculpt("main")   # tail
+    t.add(blob((0, 0, 0.12), (0.09, 0.08, 0.15)))
+    c.sculpt("Tail0", "tail", t, 0.005, 400)
+    t1 = Sculpt("dark")
+    t1.add(blob((0, 0, 0.1), (0.05, 0.05, 0.11)))
+    c.sculpt("Tail1", "tail", t1, 0.005, 250)
+
+
 BUILDERS = {
     "keeper_disk": _keeper_builder("keeper_disk"),
     "keeper_chip": _keeper_builder("keeper_chip"),
@@ -2138,6 +2211,8 @@ BUILDERS = {
     "tidepot": tidepot,
     "sporewing": sporewing,
     "hollowstump": hollowstump,
+    "gloomtoad": gloomtoad,
+    "leechling": leechling,
     "bogmarshal": bogmarshal,
 }
 

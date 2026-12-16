@@ -36,6 +36,7 @@ const ROLES := {
 	"Hexlantern": "support", "Warcaller": "commander", "Siltmaw": "emerger",
 	"Brinecrab Sentinel": "brute", "Gullrake": "swarm", "Tidepot": "mimic", "Reedlash": "ranged",
 	"Warden": "underling", "Mender": "underling",
+	"Gloomtoad": "brute", "Leechling": "swarm",   # step 127: new kinds (region 2)
 	"Sporewing": "ranged", "Hollowstump": "mimic", "Bogmarshal": "commander",   # step 125: evolved kinds (region 2)
 }
 const COST := {

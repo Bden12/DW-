@@ -182,6 +182,16 @@ func heal(amount: float) -> void:
 	popup_text("+%d" % roundi(hp - before), Color(0.4, 1.0, 0.5))
 
 
+## A latched Leechling's drain (Latch, step 127): damage over time that nothing blocks, so a
+## guard or a barrier doesn't stop it (attacking shakes it off instead). Returns what it cost.
+func latch_drain(amount: float, source: Node = null) -> float:
+	if is_dead():
+		return 0.0
+	var before := hp
+	receive({"damage": maxi(1, roundi(amount)), "crit": false, "blocked": false, "dot": true, "drain": true}, source)
+	return before - hp
+
+
 func _on_barrier_broken() -> void:
 	pass
 

@@ -27,6 +27,7 @@ extends RefCounted
 ##   mimic     a hermit in an urn (Tidepot): scuttles sideways to keep you at jet range, snaps its
 ##             lid when you're close, sprays a water jet down a line, and clams up in its urn when
 ##             a run of blows lands (blocked all round) before it bursts out in a splash ring
+##   leech     a swarm biter (Leechling): darts about you, hops to latch on and drains until shaken off
 ##   command   a commander (GDD 17 C): keeps behind its squad's middle, gives orders (Squad),
 ##             plants banners and throws sigils; steps in to fight when you reach it
 ## Attacks: the basic attack and the special, each with its wind-up (the readable tell), its
@@ -200,6 +201,38 @@ const DATA := {
 		"jet_length": 8.0, "jet_width": 1.0, "jet_mult": 1.4, "jet_push": 8.0, "jet_recover": 1.0,
 		"clam_hits": 3, "clam_window": 1.6, "clam_time": 1.3, "clam_cd": 7.0, "clam_radius": 2.2,
 		"clam_mult": 1.0},
+	# Step 127 (PLAN-region2): new kinds. The Gloomtoad, region 2's brute: a slow plodder (the
+	# brute pattern, a heavy swipe) whose specials alternate. The leap: it crouches while a red
+	# shadow (flop_radius) fills where you stand, at most leap_range m away and short of a wall,
+	# leaps (leap_flight s of travel) and belly-flops on it (flop_mult, unblockable) leaving a toxic
+	# pool (pool_radius, pool_time s, pool_max at once), then lies there flop_recover s. The tongue
+	# (from tongue_min m out, owed after each leap): a red lane (tongue_length x tongue_width,
+	# stopped by walls) fills for tongue_tell s, then everyone in it takes a light hit and is
+	# dragged in for pull_time s at pull_speed (walls stop you), then a slam on a red circle at its
+	# feet (slam_tell s, blockable: parry it) and slam_open s of recovery. A missed tongue only
+	# costs it tongue_recover s.
+	"Gloomtoad": {"pack_roles": ["brute"], "pattern": "brute", "sight": 9.0, "cone": 140.0, "hearing": 6.0, "notice": 0.6,
+		"leash": 14.0, "turn": 2.2, "ring": 3.4, "reach": 2.2, "windup": 0.65, "recover": 0.95,
+		"special": "leap", "special_range": [3.0, 11.0], "special_cd": [4.0, 6.0], "tell": 1.0,
+		"leap_range": 8.5, "leap_flight": 0.4, "flop_radius": 2.2, "flop_mult": 1.7, "flop_recover": 1.2,
+		"pool_radius": 1.9, "pool_time": 7.0, "pool_max": 2,
+		"tongue_min": 4.5, "tongue_length": 11.0, "tongue_width": 1.0, "tongue_tell": 0.95,
+		"tongue_mult": 0.45, "tongue_recover": 1.1, "pull_time": 0.55, "pull_speed": 12.0, "pull_stop": 2.0,
+		"slam_tell": 0.75, "slam_ahead": 1.9, "slam_radius": 1.8, "slam_mult": 1.6, "slam_open": 1.3},
+	# The Leechling, region 2's swarm: small, cheap, weak. It darts about you at `ring` m, and when
+	# its turn comes (a special token: two at a time at most) hops at the red circle where you
+	# stand (latch_range, latch_flight s; a missed hop leaves it lying latch_recover s). A hop that
+	# lands bites (latch_mult, blockable: a parry stuns it) and clamps on unless your guard is up.
+	# Latched (Latch: three at most per host) it drains every drain_tick s for drain_mult of a blow
+	# (halved, then quartered for the 2nd and 3rd) and heals itself drain_heal of that; it holds no
+	# attack slot. Each of your attacks takes 1 off shake_hits (2 for a finisher or a charged
+	# blow), so three swings (or two when one is a finisher) throw it off; it lies shaken_stun s
+	# stunned and cannot latch again for `relatch` s.
+	"Leechling": {"pack_roles": ["striker", "flanker"], "pattern": "leech", "sight": 10.0, "cone": 360.0, "hearing": 6.0, "notice": 0.3,
+		"leash": 18.0, "turn": 10.0, "ring": 3.2, "no_squad": true,
+		"special": "latch", "special_range": [0.0, 6.5], "special_cd": [1.8, 3.0], "tell": 0.55,
+		"latch_range": 5.5, "latch_flight": 0.25, "latch_radius": 0.9, "latch_mult": 0.5, "latch_recover": 0.7,
+		"drain_tick": 0.8, "drain_mult": 0.3, "drain_heal": 0.5, "shake_hits": 3, "shaken_stun": 0.9, "relatch": 3.0},
 	# Step 125 (PLAN-region2): evolved kinds. Each runs its parent's brain with its own numbers,
 	# moves, sounds and model, and changes the question its parent asks.
 	# Sporewing: Stormwing's orbit and dive, but the dive drops spore_count spore bombs along its

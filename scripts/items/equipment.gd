@@ -29,6 +29,11 @@ func stat_bonus() -> StatBlock:
 	return s
 
 
+## Step 128: swing and run speed share from a haste board (the Scout Board).
+func haste() -> float:
+	return board.armor.haste_bonus() if board != null and board.armor != null else 0.0
+
+
 func crit_bonus() -> float:
 	var v := 0.0
 	for g in pieces():
