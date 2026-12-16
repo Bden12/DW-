@@ -147,3 +147,35 @@ holds only a kind's own keys); `base_of` and `lineage` name the line. Its own pa
 Bind from roots is 1.2 s (`bind_time`; `Combatant.apply_status(..., seconds)` overrides Tuning's
 1.5 s), a refresh, never a stack. Placement comes with region 2's field and dungeon steps; the
 Hollowstump's stump disguise (`SpawnStyle` `disguise "stump"`) comes with the step that places it.
+
+## New kinds 1 (step 127, [PLAN-region2](../PLAN-region2.md))
+Region 2's brute and swarm. Each has its own profile, moves, model and sounds. Neither is placed yet.
+
+**Gloomtoad** (brute, Dark; pattern `brute`, heavy swipe). Specials alternate leap, tongue:
+- **Leap**: it crouches while a red shadow fills where you stand (at most 8.5 m, short of walls, 1.0 s),
+  leaps (`_begin_travel`) and belly-flops on it: an unblockable blow and a **toxic pool**
+  (`FloorHazard.toxic_pool`: the swamp pool, half speed and poison, 7 s then it dries; at most 2 per toad).
+  It lies flat 1.2 s afterwards.
+- **Tongue** (from 4.5 m out, owed after each leap): a red lane (11 m, stopped by walls) fills for 0.95 s,
+  then everyone in it takes a light hit and is **dragged in** (0.55 s of `shove`, so walls stop you), then a
+  slam on a red circle at its feet (0.75 s, blockable: a parry stuns it) and 1.3 s of recovery. A sidestep
+  or a wall makes it whiff (1.1 s punish).
+
+**Leechling** (swarm, Dark; pattern `leech`; small, cheap, weak). Its special is the **latch**:
+- A small red circle where you stand, a coil, a hop (`_begin_travel`). A hop that lands bites (blockable; a
+  parry stuns it) and clamps on, unless your guard is up. It takes a special token for the hop only; latched, it holds none.
+- **Latched** (`Latch`, `scripts/enemies/latch.gd`): at most 3 per host; it rides a seat on the back or shoulder,
+  drains every 0.8 s (seat 1 pays 1.0, seat 2 half, seat 3 a quarter: three cost 1.75 x one) and heals itself
+  half of that. A light drag on your walking (floor 0.75: never rooted).
+- **Shake-off**: each of your attacks, hit or miss, takes 1 point off every latched leech (2 for a finisher or a
+  charged blow); it has 3, so **three swings, or two when one is a finisher or charged**, throw it off however many are
+  on you. It lies stunned 0.9 s (a free hit) and cannot latch again for 3 s. Hitting a latched leech directly also
+  knocks it off. Why 3: about one combo opener; counting attacks, not hits on it, because it sits on your back.
+- The host is anything with `latch_drain(amount, source)`; `Enemy.latch_onto(host)` sends a leech to latch onto it
+  (the siege's wards, later).
+
+**Egg clusters** (`EggCluster`, `scripts/world/egg_cluster.gd`): a smashable (`breakables`) clutch. `arm(pulse)`
+makes the shells throb (2 s, never shortened), then `SpawnStyle` "hatch" brings out `count` hatchlings; one blow
+at any point before smashes it and nothing hatches. API for later steps: `place`, `arm`, `hatch_now`, `smash`,
+`phase`, `pulse_left`, `tag` with `in_tag` / `arm_all` / `all_smashed` / `smash_all` (the Hatching clutch event),
+`latch_target` (the siege's columns), `make` (a boss's Brood), signals `pulsing`, `hatched`, `smashed`.

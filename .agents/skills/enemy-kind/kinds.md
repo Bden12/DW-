@@ -93,3 +93,6 @@ Part of the `enemy-kind` skill; `SKILL.md` says when to read this.
 - A parent special that hard-codes its element, colour, sound or partner kind must read it from the profile or `kind` (`_special_elem`, `_free_allies(kind, ...)`): otherwise the evolved kind silently plays the parent's.
 - The change is a profile flag the parent's code branches on (`dive_spores`, `jet_status`, `clam_style`) plus a second special by `<move>_every` (`rain_every`, `roots_every`).
 - Model: `_r_<id>()` calls the parent's rig, the Blender builder calls the parent's with switches off for what it replaces (`stormwing(c, crest=False, edge=False)`); re-export `rig.json`. A flyer copies the parent's `hitbox_audit` `KNOWN` note.
+
+## Latch and egg clusters (step 127)
+A kind that clings (Leechling): `Latch` (`scripts/enemies/latch.gd`) holds seats, drain share and shake rules; the host needs `latch_drain`. Player attacks call `Latch.shake` (`swing`, `shoot`, charged). Hatching kinds come from `EggCluster` (`scripts/world/egg_cluster.gd`; GDD 08 New kinds 1).

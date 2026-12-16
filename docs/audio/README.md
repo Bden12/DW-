@@ -278,6 +278,16 @@ Verdicts: all seven "New is better" in round 1; baked into `assets/audio/sfx/` a
 | `stump_creak` | a Hollowstump's spit, root-lane and root-burst tells (its `pot_gurgle`) (step 125) | old wood straining: a slow scraped creak, a hollow knock, a wet squelch of rot |
 | `poison_spit` | a Hollowstump's spit leaving (its `water_jet`) (step 125) | a wet hawk, a sputtering stream, a sizzle as it lands |
 | `root_burst` | a Hollowstump's roots tearing up (the root burst and the root lane landing) (step 125) | a cracking snap of wood, earth heaving, clods and splinters falling back |
+| `toad_croak` | a Gloomtoad's leap and tongue tells (step 127) | a deep pulsed throat-sac croak |
+| `toad_flop` | the belly-flop landing (step 127) | a wet slap, deep thump, mud splash |
+| `toad_tongue` | the tongue lashing (step 127) | a rising lash, sticky snap, slurp |
+| `leech_chitter` | a Leechling's hop tell (step 127) | quick wet ticks and a squeak |
+| `leech_latch` | a Leechling clamping on (step 127) | a squelch sucking inward, a small thump |
+| `leech_drain` | each drain tick (step 127) | a short rising slurp |
+| `leech_shake` | a shake and the fling (step 127) | a squeaky pop, rubbery bounce |
+| `egg_pulse` | an egg cluster arming (step 127) | two slow wet throbs |
+| `egg_smash` | a cluster smashed (step 127) | a soft shell crack and burst |
+| `egg_hatch` | a cluster hatching (step 127) | cracks, squelching, high squeaks |
 | `shock_tick` | a dead shock grating's idle spark (step E, GDD 14) | baked: one crisp crackle cluster and a tiny high "tsing", very quiet |
 | `shock_crackle` | a shock grating starting its red warning | baked: FM buzz pulses coming faster (~5 -> 25/s) and higher until they hold, crackles thickening, a rising whine |
 | `shock_zap` | a shock grating going live | baked: a crisp crack and a falling FM "zing", a throbbing FM buzz with crackles, a falling "tsew" as it switches off |
