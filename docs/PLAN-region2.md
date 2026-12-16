@@ -1,6 +1,6 @@
 # Region 2 plan: Gloamfen + Blightroot Hollow (swamp, poison)
 
-**Status (16 Dec 2026): planned (step 121).** Region 1's formula, rebuilt as a swamp. Names are working titles.
+**Status (16 Dec 2026): planned (step 121; jump puzzles, dungeon events and a longer dungeon added at the owner's request).** Region 1's formula, rebuilt as a swamp. Names are working titles.
 Each step below is one session: `lean-session` + `session-sync` first, claim the next free step number, then
 the skill named. Merge each verified step to `main` before the next one that depends on it. Update the status column as steps merge.
 
@@ -9,6 +9,8 @@ the skill named. Merge each verified step to `main` before the next one that dep
 - Monsters start **above region 1's levels**.
 - Cast of 12: **6 reused** region 1 kinds, **3 evolved** (harder, different versions of region 1 kinds), **3 new**.
 - Dungeon themed on poison, with **its own small puzzles**.
+- **Jump puzzles on the route** (jumping exists since step 66), in the field and in the dungeon.
+- **Real dungeon events**, and a dungeon **a bit longer** than the Spire.
 
 ## Region 1's formula (what we copy)
 From the step 121 research (`saltmere_flats.gd`, `drowned_spire.gd`, `spire_leviathan.gd`; GDD 09, 14, 18):
@@ -31,6 +33,9 @@ From the step 121 research (`saltmere_flats.gd`, `drowned_spire.gd`, `spire_levi
 | Dungeon puzzles | lever → gate, key door, trials | **valves, timed bloom plates, rot bulbs vs vine walls** (+ one key door) |
 | Hazards | shock, geyser, mire | **spore trap, toxic pool, grasping roots** (GDD 14 swamp set) |
 | Status pressure | little | **Poison** everywhere (cleansed at shrines, Cure disk); **Bind** from roots and Rootstalkers |
+| Jumping | never needed | **jump courses on the route**: lily pads, root bridges, the Rot Shaft (see Jump puzzles) |
+| Dungeon variety per run | fixed rooms | **dungeon events** roll at 6 spots each run (see Dungeon events) |
+| Dungeon size | 31×39, 342 open cells, 22 bot waypoints, 20-30 min | **about 1.3×**: about 440 open cells, about 28 waypoints, 25-35 min |
 
 ## Level band (decision, default 16)
 - **Default:** Blightroot Hollow `ZONE_MIN 16` / `ZONE_MAX 30` (Spire is 1-15); Gloamfen field 16-21; boss +3,
@@ -70,6 +75,39 @@ commander all present). Region 2 gets its own recipe set keyed by region.
   ambush rooms" stands. Bind never stacks past 1.5 s.
 - Dropped from the GDD 17 F sketch: Fenhound, Vinelash, Fenwisp (Blind needs a new status). Kept for later regions.
 
+## Jump puzzles (new, step 124)
+The jump today: 8 m/s up, gravity 20 (×0.55 near the apex, ×1.6 falling), so about **1.6 m apex and
+0.77 s airborne**. Simulated from a 1.5 m run-up with the real acceleration (55 m/s²) and air speed
+(×1.3): the slowest form with a heavy weapon (speed 6.36) reaches about **6.4 m** (5.8 from standstill);
+Chill (×0.7) cuts it to about 4.5 m; mire (×0.5) to about 3.2 m.
+
+**Sizing rules** (a unit test runs `MoveFeel.gravity` and `step_velocity` so they can't drift):
+- Gaps on the route at most **3.5 m** edge to edge (about 55% of the slowest reach; still easy under Chill).
+  Gaps up to 4.5 m only in optional sections (secrets, chests, Hard).
+- Rises at most **1.1 m** (apex 1.62 minus the capsule's margin); drops of any height are fine.
+- Landing platforms at least 2 m deep. Never mire, roots, a spore trap or a Bind source on a takeoff or landing platform.
+- **Taught then combined**, like the hazards: static pads → sinking pads → moving logs → crumbling caps →
+  spore-vent lifts → a course under fire (Hard: a Sporewing; never on Normal's first course).
+
+**Missing a jump** (new code; nothing catches a fall today):
+- Every course sits over a **fall volume** (toxic water, a sinkhole, the vat). Falling in returns you to the
+  **last safe ledge** after a short fade: 6% of max HP and 1 Poison stack; it never kills (it leaves you at 1 HP
+  at worst). `snap_visual()` after the move.
+- Chasm walls at a course are opened and replaced by the fall volume; walls stay `Projectile.SHOTS_PASS`.
+- **Landing marker:** while airborne, a soft ring under the player shows where they'll land (the low sun puts
+  the real shadow off to one side). Its shape, not only its colour, says whether the ground below is safe.
+
+**Platform kinds** (built in code like the hazards; `TileLayout` is flat): static pad, **sinking pad**
+(dips into the pool 1.2 s after you land, rises after 3 s), **moving log** (carries you; an
+`AnimatableBody3D` path), **crumbling cap** (breaks 0.8 s after landing, regrows in 4 s), **spore-vent lift**
+(a warned puff launches you up 3 m onto a ledge).
+
+**AI and the bot:**
+- Enemies never jump. The hunt and the Rampager legs never cross a course; packs on islands leash to their island.
+  Field enemies cross through walkable bypasses the player can't use (thick roots the player can't fit through).
+- `route()` gets a **jump waypoint** (`"action": "jump"`, run to the takeoff mark, press jump); each course lists
+  its takeoff and landing marks, so `--smoke`, `--full` and `--region` runs cross on their own.
+
 ## Gloamfen (field)
 - **Shape:** the portal pad at the south edge; a boardwalk north to **Stilthome**, a ruined stilt village at
   the centre (Scout NPC, waystone, the shrine that cleanses Poison). A boardwalk loop rings the **Gloam Mere**,
@@ -77,6 +115,11 @@ commander all present). Region 2 gets its own recipe set keyed by region.
   - **West, the Tanglewood:** a mangrove maze of root walls, with Rootstalkers and a Hollowstump among stumps.
   - **East, the Sporefields:** open spore flats with spore traps, Sporewings and Mirebulbs.
   - **North, the Lilyreach:** lily-pad islands joined by short hops and a rope bridge, with Reedlash kill zones.
+- **Jump courses on the route** (one per spoke, each a different lesson; the first teaches jumping alone):
+  - Lilyreach, **the Lily Steps**: static pads, then sinking pads over the mere (the first course; no enemies).
+  - Tanglewood, **the Root Bridges**: step-ups onto root arches over a sinkhole, a moving log across.
+  - Sporefields, **the Cap Run**: crumbling fungus caps between spore traps, a spore-vent lift to the idol ledge.
+  - An optional course off the loop to a chest on a dead tree (4-4.5 m gaps).
 - Each spoke ends at a **Bloom Idol**: clear its guard pack and touch it to light it. With all three lit, the
   mere's north-east moat drains and a **causeway rises** to the dungeon gate, a dead giant tree on the far shore.
   The idols are stored in the run (per trip), and the map shows which are lit.
@@ -91,6 +134,9 @@ commander all present). Region 2 gets its own recipe set keyed by region.
 ## Blightroot Hollow (dungeon)
 Under the dead giant tree: root-wrapped galleries round **the Vat**, a great pit of rot. Draining the vat
 in three stages opens the way down; the boss lies at the bottom.
+- **Size:** about 1.3× the Spire (about 440 open cells, about 28 bot waypoints, 25-35 min on a first run, 3 shrines
+  instead of 2). The extra length is rooms that ask new questions (the Rot Shaft, event spots, a combination
+  room), never empty corridor. A `bench.sh` scenario checks the bigger map.
 - **Route:** the entrance hall with patrols, then the **Ring**, a loop of galleries round the vat with three
   **valve chambers** (west, north, east), each behind its own puzzle and an ambush. Each valve drops the vat a
   stage and opens a new ring of floor inside it. Stage 3 bares the stair down to the boss arena.
@@ -103,8 +149,25 @@ in three stages opens the way down; the boss lies at the bottom.
      between the plates in later rooms.
   3. **Rot bulbs and vine walls:** vine walls block side paths; strike a rot bulb next to one and its burst rots
      the vines away (bulbs regrow). In later rooms, the bulb sits across a toxic pool you drain first.
+  4. **The Rot Shaft (jump puzzle, on the route to valve 3):** a climb down the vat wall on fungus shelves,
+     sinking root pads and spore-vent lifts, with a valve halfway that stops the spore vents you rode up, so the way back is a
+     different course. Falls land in the vat's edge pool (the fall rule above). A secret ledge off it holds the
+     optional hard course (4.5 m gaps) to a chest.
+- **Combination room** (north valve chamber): valve + bloom plates + spore traps + one sinking-pad crossing.
 - **Hazards:** spore traps first alone (the entrance hall), toxic pools with the first valve, roots in the
   west gallery; then all three combined in the north valve chamber and the boss arena.
+- **Dungeon events (new, step 132): `DungeonEventKit`**, the same pattern as `FieldEventKit` (event spots `e` in
+  the map, rolled each run, `set_up` / `fire` / `pay` once, the minimap "!" then a check mark, `forced_events` for
+  tests). 6 spots, 4 events a run, never on a forced backtrack (so clear times stay comparable). The kinds:
+  | Event | What happens | Reward |
+  |---|---|---|
+  | **Hatching clutch** | egg clusters pulse; smash all of them within 20 s or the Leechlings hatch as a swarm | shards, a chest if none hatched |
+  | **Rot bloom** | a giant fungus opens; hold its ring for 25 s while spore pulses and two waves come | a bloom of shards, a material |
+  | **Cocooned delver** | a lost delver wrapped in roots, guarded by a Rootstalker pack; cut them free | Cure disks, gold, a line of lore |
+  | **Rot tide** | the vat surges and floods the gallery with a toxic pool for 30 s; get to the high crates (a jump) and fight from there | a chest on the crates |
+  | **Stump circle** | three stumps, one a Hollowstump, one a real cache, one empty; read the tells | the cache (or a fight, then the cache) |
+  | **Mycel hermit** | a hooded fungus trader with antidotes and venom gear at half price | the shop |
+  Hard adds an Elite to the fight events. The kit is generic, so the Spire can take event spots later (not in this plan).
 - **Secrets (4):** a nook near the entrance (teaches it); the **Trial of Rot** (bloom plates under spore traps,
   timed); the **Trial of the Swarm** (smash the egg clusters before the hatch); the Hard-only Elite room.
 - Dressing themes: root-hall, vat gallery, rot shrine; signature props (fungus shelves, egg clusters, hanging roots).
@@ -136,21 +199,23 @@ in three stages opens the way down; the boss lies at the bottom.
 | 121 | Research region 1, this plan, GDD 17 F | `region`, `research` | – | unit | big | ✅ done |
 | 122 | **Region framework:** a small `RegionDef` descriptor (field and dungeon class, band, records/goals id, recipe set, unlock key); route only the entry points through it; `EnemyProfiles.of` errors on an unknown kind; commander/underling checks via a profile flag instead of literal names; bot `--region <id>` skeleton. Saltmere unchanged. | `region` | – | `--full`, same smoke counters as before | big | ☐ |
 | 123 | **Poison hazard set:** toxic pool (`FloorHazard.Kind`), grasping roots (Bind the player, warned), `FloorHazard` enable/disable API for valves; spore trap hiss 0.8 s; map colours | `dungeon` (step 3), GDD 14 | – | unit + `hazard_gallery` | medium | ☐ |
-| 124 | **Evolved kinds 1:** `base` inheritance in profiles + Sporewing + Hollowstump (models wrap the parent builder; moves; sounds) | `enemy-kind`, `creature-model`, `creature-animation`, `sfx` | 122 | unit + `anim_sheet` + `hitbox_audit` 0 | big | ☐ |
-| 125 | **Evolved kinds 2:** Bogmarshal (Burrow order, spore field, underlings) | same | 122, 124 | same | big | ☐ |
-| 126 | **New kinds 1:** Gloomtoad + Leechling (egg clusters, latch) | same | 122, 123 | same | big | ☐ |
-| 127 | **New kind 2:** Rootstalker; **region 2 recipe set** in `Encounter` | same | 123, 126 | same | big | ☐ |
-| 128 | **Gloamfen field:** map, Stilthome, spokes, Bloom Idols, causeway, packs, events, hunt kinds, gate, waystone | `field-area` | 122-127 | `--smoke` + `--region gloamfen` | big | ☐ |
-| 129 | **Portal entry:** `REGIONS` entry, unlocked after the Leviathan; camp board lines; saves with defaults | `region` (portal-entry.md) | 128 | `--smoke` + save test | light | ☐ |
-| 130 | **Puzzle kit:** Valve, BloomPlates, RotBulb + VineWall, with unit tests | `dungeon` | 123 | unit | medium | ☐ |
-| 131 | **Blightroot Hollow:** map, ring, vat stages, rooms, hazards, puzzles, dressing, 4 secrets, minimap, bot route | `dungeon` | 128-130 | `--region` dungeon, `--full` once | big | ☐ |
-| 132 | **Thornwarden** mini-boss | `enemy-kind`, `dungeon` | 131 | bot boss run | medium | ☐ |
-| 133 | **Gloam Matriarch 1:** loop, opening, break gauge, venom sac, phases 1-2 | `enemy-kind`, `creature-model` | 131 | boss runs | big | ☐ |
-| 134 | **Gloam Matriarch 2:** phase 3, arena valves, brood, rewards, records, goals, evolution reqs | same | 133 | `--full` | big | ☐ |
-| 135 | **Balance pass**, Normal + Hard, incl. the arrival-level target | `balance-pass` | all | table + 3 runs | light | ☐ |
-| 136 | **Docs and polish:** GDD 09/17 route and hazard tables, Compendium, trailer shot, `bench.sh` scenarios | `verify-and-ship`, `docs-sync`, `benchmark` | all | unit + bench counts | light | ☐ |
-
-Parallel: 123 and 124 touch different folders; 126 can follow 123 while 125 runs; 130 can run beside 128.
+| 124 | **Jump kit:** platform kinds (static, sinking, moving log, crumbling cap, spore-vent lift), fall volumes and the return to the last safe ledge, the airborne landing marker, the bot's `"jump"` waypoint, the reach unit test, a gallery course | new (then a `jump-course` skill) | 122 | unit + gallery render + `--smoke` | big | ☐ |
+| 125 | **Evolved kinds 1:** `base` inheritance in profiles + Sporewing + Hollowstump (models wrap the parent builder; moves; sounds) | `enemy-kind`, `creature-model`, `creature-animation`, `sfx` | 122 | unit + `anim_sheet` + `hitbox_audit` 0 | big | ☐ |
+| 126 | **Evolved kinds 2:** Bogmarshal (Burrow order, spore field, underlings) | same | 122, 125 | same | big | ☐ |
+| 127 | **New kinds 1:** Gloomtoad + Leechling (egg clusters, latch) | same | 122, 123 | same | big | ☐ |
+| 128 | **New kind 2:** Rootstalker; **region 2 recipe set** in `Encounter` | same | 123, 127 | same | big | ☐ |
+| 129 | **Gloamfen field:** map, Stilthome, spokes, the three jump courses, Bloom Idols, causeway, packs, events, hunt kinds, gate, waystone | `field-area` | 122-128 | `--smoke` + `--region gloamfen` | big | ☐ |
+| 130 | **Portal entry:** `REGIONS` entry, unlocked after the Leviathan; camp board lines; saves with defaults | `region` (portal-entry.md) | 129 | `--smoke` + save test | light | ☐ |
+| 131 | **Puzzle kit:** Valve, BloomPlates, RotBulb + VineWall, with unit tests | `dungeon` | 123 | unit | medium | ☐ |
+| 132 | **Dungeon events:** `DungeonEventKit` and its 6 kinds, event spots, minimap marks, `forced_events`, tests | `dungeon` | 127, 128 | unit + event screenshots | big | ☐ |
+| 133 | **Blightroot Hollow 1:** map (about 440 cells), the ring, vat stages, rooms, hazards, puzzles, key door, 3 shrines, 4 secrets, minimap | `dungeon` | 129-132 | `--region` dungeon | big | ☐ |
+| 134 | **Blightroot Hollow 2:** the Rot Shaft and the combination room, event spots wired, dressing, bot route, bench scenario | `dungeon`, `benchmark` | 124, 133 | `--full` once + bench | big | ☐ |
+| 135 | **Thornwarden** mini-boss | `enemy-kind`, `dungeon` | 133 | bot boss run | medium | ☐ |
+| 136 | **Gloam Matriarch 1:** loop, opening, break gauge, venom sac, phases 1-2 | `enemy-kind`, `creature-model` | 134 | boss runs | big | ☐ |
+| 137 | **Gloam Matriarch 2:** phase 3, arena valves, brood, rewards, records, goals, evolution reqs | same | 136 | `--full` | big | ☐ |
+| 138 | **Balance pass**, Normal + Hard, incl. the arrival-level target and the jump courses on every form | `balance-pass` | all | table + 3 runs | light | ☐ |
+| 139 | **Docs and polish:** GDD 09/17 route, hazard and event tables, Compendium, trailer shot, `bench.sh` scenarios | `verify-and-ship`, `docs-sync`, `benchmark` | all | unit + bench counts | light | ☐ |
+Parallel: 123, 124 and 125 touch different folders; 127 can follow 123 while 126 runs; 131 can run beside 129.
 
 ## Out of scope (decided at step 121)
 - **The Lantern Deep** (ROADMAP Phase 4) stays unbuilt. Region 2 opens through the Realm Portal first; the
@@ -163,6 +228,9 @@ Parallel: 123 and 124 touch different folders; 126 can follow 123 while 125 runs
   the entry points; the rest stays until a step needs it. Gate: `--full` green with unchanged counters.
 - **Silent fallbacks:** `EnemyProfiles.of` falls back to Gristlehop, and some checks name `"Warcaller"` /
   `"Warden"` / `"Mender"` literally; both fixed in 122, before any evolved kind exists.
-- **Perf:** a Sporewing pack plus spore clouds; add a `bench.sh` scenario in 128.
+- **Perf:** a Sporewing pack plus spore clouds; add a `bench.sh` scenario in 129, and one for the bigger dungeon in 134.
+- **Jumps from a high camera:** depth is hard to judge; the landing marker and platform rims carry it. Check with
+  a render of each course before building the next; if a course still reads badly, widen pads before adding more.
+- **The bot on courses:** crossings are scripted from each course's marks; a course change must keep its marks.
 - **Template commits** for kinds and the boss (step 39 `70a060d`, step 44 `9dd170e`) exist only on old remote
-  branches; keep those branches until step 134 is merged.
+  branches; keep those branches until step 137 is merged.
