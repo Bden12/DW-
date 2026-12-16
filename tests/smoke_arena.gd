@@ -117,6 +117,9 @@ var siege_won := false
 var siege_waves := 0
 var siege_leaks := 0
 var siege_lost := 0
+var heart_thrown := {}
+var heart_hits := {}
+var heart_info := []
 var dungeon_hazard_hits := 0
 var secrets_found := 0
 var trial_result := ""
@@ -187,6 +190,9 @@ var items_picked := 0
 var shards_from_pickups := false
 var disk_healed := false
 var gated_home := false
+var _gate_field_id := 0
+var gate_portal_back := false
+var gate_cooldown_set := false
 var stat_bought := false
 var _gate_frame := -1
 
@@ -512,6 +518,7 @@ func _field_phase(player: PlayerController) -> void:
 		field_events_done = ev_ok
 		trip_sprung = f.trip_zones.size() == 1 and f.trip_zones[0].is_cleared()
 		print("siege: %d waves, %d leaks, %d lost tries" % [siege_waves, siege_leaks, siege_lost])
+		print("  heart moves thrown %s, hurt the player %s; [time, phase, attack calls, no target, opens, hp] %s" % [heart_thrown, heart_hits, heart_info])
 		print("field emergences: %s, trip zone cleared %s" % [emergence_seen.keys(), trip_sprung])
 		print("field events: %s, seen %s" % [f.events.map(func(e): return [e.kind, e.fired, e.get("gifted", null)]), field_events_seen])
 		print("field: packs %d/%d down, chests %d, blooms %d (+%d shards), map %.2f" % [
@@ -570,6 +577,9 @@ func _field_phase(player: PlayerController) -> void:
 				# The heart stage (step 10): the heart keeps sending runners until it dies, so go for
 				# its sacs (they open it) and then the heart, before the runners.
 				if sg.state == GateSiege.State.HEART and is_instance_valid(sg.rot_heart) and not sg.rot_heart.is_dead():
+					heart_thrown = sg.rot_heart.moves_thrown
+					heart_hits = sg.rot_heart.player_hits
+					heart_info = [snappedf(sg.rot_heart._t, 0.1), sg.rot_heart.phase, sg.rot_heart.attack_calls, sg.rot_heart.no_target, sg.rot_heart.opens, snappedf(sg.rot_heart.hp / sg.rot_heart.max_hp, 0.01)]
 					for sac in sg.rot_heart.sacs:
 						if is_instance_valid(sac) and not sac.is_dead():
 							_fight(player, sac)
@@ -996,7 +1006,7 @@ func _disk_phase(player: PlayerController) -> void:
 		player.use_disk(inv.quick_slots.find(&"hp_disk_a"))
 		disk_healed = player.hp > 400.0
 		immortal = true
-	# Disks share a 1 s cooldown, so wait before the Gate Disk.
+	# Disks share a cooldown (8 s); a bot doesn't wait it out.
 	if phase_frame > 1 and phase_time > 1.2 and _gate_frame < 0:
 		# Out through the portal: a fresh field (packs back), then into the Spire's entrance.
 		arena.travel_to_region(player, SaltmereFlats.ID)
@@ -1004,10 +1014,20 @@ func _disk_phase(player: PlayerController) -> void:
 			and arena.field.pack_enemies.all(func(e): return not e.is_dead()) \
 			and arena.dungeon.run.state == DungeonRun.State.WAITING
 		player.global_position = Vector3(0, 0.1, 8)
+		_gate_field_id = arena.field.get_instance_id()
+		player._disk_cd = 0.0
 		player.use_disk(inv.quick_slots.find(&"gate_disk"))
 		_gate_frame = phase_frame
 	if _gate_frame > 0 and phase_frame == _gate_frame + 2:
 		gated_home = player.global_position.distance_to(arena.CAMP_SPAWN) < 1.0 and inv.disk_count(&"gate_disk") == 0
+		gate_cooldown_set = player.disk_cooldown_left() > 50.0
+		# The blue portal leads back to the same spot in the same field, and closes behind you.
+		gated_home = gated_home and is_instance_valid(arena.gate_portal)
+		arena._return_through_gate(player)
+		gate_portal_back = arena.field.get_instance_id() == _gate_field_id \
+			and _flat_dist(player.global_position, Vector3(0, 0.1, 8)) < 0.5 and arena.progress.gate_return.is_empty() \
+			and not is_instance_valid(arena.gate_portal) and arena.region == SaltmereFlats.ID
+		arena.go_to_hub(player)
 		var p := player.progress
 		var before := p.bought_stats.strength
 		p.shards_carried = maxi(p.shards_carried, 100)
@@ -1460,6 +1480,11 @@ func _forge_phase(player: PlayerController) -> void:
 		forge_menu_ok = arena.menu.is_open() and root_page.size() >= 2 and item_page.size() >= 3
 		arena.menu.close()
 		var cores_before: int = inv.materials.get(Tuning.PRIME_MATERIAL, 0)
+		# Components come from dismantling a spare Longblade (the real path); top up to cover +1..+3.
+		var spare := GearItem.of_weapon(SliceContent.weapon("Longblade", Enums.Grade.GAMMA), Enums.Rarity.RARE)
+		inv.add_gear(spare)
+		var got := Dismantle.dismantle(p, spare)
+		inv.add_material(Dismantle.component_id(_prime), 3)
 		for i in 3:
 			PrimeUpgrade.upgrade(_prime, PrimeUpgrade.auto_pick(_prime, p), p)
 		prime_to_3 = _prime.prime_level == 3
@@ -1738,6 +1763,8 @@ func _report() -> void:
 		"player levelled": p.level > 1,
 		"HP disk healed": disk_healed,
 		"gate disk returned to camp": gated_home,
+		"gate portal leads back, run kept": gate_portal_back,
+		"gate disk cooldown 60 s": gate_cooldown_set,
 		"shardkeeper sold a stat": stat_bought,
 		"lightning hits danger tiles": lightning_hits_danger,
 		"lightning spares safe tiles": lightning_spares_safe,
@@ -1759,7 +1786,7 @@ func _report() -> void:
 		"sounds: field arming, chill, jolt and cleanse heard": _heard("field_arm") and _heard("status_chill") and _heard("jolt") and _heard("cleanse"),
 		"arsenal: spear, warhammer, launcher, lobber and gauntlets hit as their types do (%s)" % str(arsenal_results):
 			arsenal_results.size() == ARSENAL.size() and arsenal_results.values().all(func(v): return v == "ok"),
-		"sounds: stab, crunch, punch and blast heard": _heard_any(["hit_pierce", "hit_spear", "hit_lance", "hit_rapier"]) and _heard("hit_crush") \
+		"sounds: stab, crunch, punch and blast heard": _heard_any(["hit_pierce", "hit_spear", "hit_lance", "hit_rapier"]) and _heard_any(["hit_crush", "hit_warhammer", "hit_mace", "hit_flail"]) \
 			and _heard_any(["hit_force", "hit_gauntlets", "hit_talons", "hit_breakers"]) \
 			and _heard_any(["blast", "blast_launcher", "blast_lobber"]),   # step 50: a blast per gun family
 		"shots: a wall stops a shot, a shots-pass wall doesn't": shots_ok,

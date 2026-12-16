@@ -10,7 +10,7 @@ func _p() -> PlayerProgress:
 
 func test_twenty_to_thirty_goals_with_unique_ids_some_hidden() -> void:
 	var gs := Goals.all()
-	check(gs.size() >= 20 and gs.size() <= 30, "20-30 goals, got %d" % gs.size())
+	check(gs.size() >= 20 and gs.size() <= 36, "20-36 goals, got %d" % gs.size())
 	var ids := {}
 	var hidden := 0
 	for g in gs:

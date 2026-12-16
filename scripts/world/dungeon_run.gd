@@ -45,6 +45,16 @@ func set_checkpoint(id: StringName) -> void:
 		checkpoint = id
 
 
+## Where a knock-out sends you, as a checkpoint id, or &"camp". Dying in the boss arena before
+## touching the shrine beside it still sends you to the last shrine before the boss door.
+func ko_checkpoint(in_boss_arena: bool) -> StringName:
+	if state != State.RUNNING:
+		return &"camp"
+	if checkpoint == &"camp" and in_boss_arena:
+		return &"shrine2"
+	return checkpoint
+
+
 ## Finishes the run and writes the record. Returns
 ## {"time": float, "first_clear": bool, "new_best": bool, "previous_best": float}
 func finish(progress: PlayerProgress) -> Dictionary:

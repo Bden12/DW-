@@ -9,6 +9,7 @@ const CLIFF := "res://scripts/visuals/shaders/cliff.gdshader"
 const GROUND := "res://scripts/visuals/shaders/ground.gdshader"
 const FOLIAGE := "res://scripts/visuals/shaders/foliage.gdshader"
 const TECH_PANEL := "res://scripts/visuals/shaders/tech_panel.gdshader"
+const MONOLITH := "res://scripts/visuals/shaders/monolith.gdshader"
 const VOID := "res://scripts/visuals/shaders/void.gdshader"
 
 static var _cache := {}
@@ -27,8 +28,8 @@ static func shader_material(path: String, params: Dictionary) -> ShaderMaterial:
 
 
 ## A dungeon door's opening: an animated void swirling back into the rock, tinted `glow`.
-static func void_portal(glow: Color, aspect: float) -> ShaderMaterial:
-	return shader_material(VOID, {"glow_color": glow, "aspect": aspect})
+static func void_portal(glow: Color, aspect: float, arch_spring: float = 0.0, intensity: float = 1.0) -> ShaderMaterial:
+	return shader_material(VOID, {"glow_color": glow, "aspect": aspect, "arch_spring": arch_spring, "intensity": intensity})
 
 
 static func flagstone(stone: Color, moss: Color, moss_amount: float = 0.5) -> ShaderMaterial:
@@ -66,6 +67,19 @@ static func ground(grass: Color, dry: Color, earth: Color, sand: Color, mask: Te
 ## blades are lit like the ground they stand in, not dark from the side).
 static func foliage(tint: Color = Color.WHITE, sway: float = 0.12, up_normal: float = 0.0) -> ShaderMaterial:
 	return shader_material(FOLIAGE, {"tint": tint, "sway": sway, "up_normal": up_normal})
+
+
+## Tree bark: a plain lit colour shaded by the mesh's vertex colour (darker at the foot).
+static func bark(color: Color) -> StandardMaterial3D:
+	var key := "bark%s" % color
+	if _cache.has(key):
+		return _cache[key]
+	var m := StandardMaterial3D.new()
+	m.albedo_color = color
+	m.vertex_color_use_as_albedo = true
+	m.roughness = 0.95
+	_cache[key] = m
+	return m
 
 
 ## The Frontier Camp: alloy plating in square panels, with a few glowing aether conduits.

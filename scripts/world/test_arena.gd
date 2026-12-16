@@ -45,6 +45,11 @@ var field: SaltmereFlats
 var camp: FrontierCamp
 ## The region you're in (its id), or &"" in camp.
 var region: StringName = &""
+## The Gate Disk's return point (D1): the field and dungeon parked out of the tree while you're in
+## camp, and the blue portal that leads back. progress.gate_return is the saved record of it.
+var _parked_field: SaltmereFlats
+var _parked_dungeon: DrownedSpire
+var gate_portal: ReturnPortal
 ## Tests and the bot: the field's events, one kind per event spot (empty: roll them each trip).
 var forced_field_events: Array = []
 ## Passed to the field (FieldArea.forced_hunt): -1 rolls, 0 never, 1 always.
@@ -60,6 +65,7 @@ var shops: Dictionary = {}
 ## Stats for tests and the end-of-run summary.
 var wave: int = 0
 var kinds_seen: Dictionary = {}
+var _met_t := 0.0
 ## disk_used counter when the dungeon was entered (for "beat the Leviathan without a disk").
 var _disk_base := -1
 var runs_finished: int = 0
@@ -98,8 +104,8 @@ func _ready() -> void:
 	_start_ambience()
 	_start_score()
 	player = PlayerController.new()
-	player.relics = SliceContent.relics()
 	player.setup(progress, SliceContent.form(progress.form_id))
+	player.refresh_relics()
 	add_child(player)
 	player.global_position = CAMP_SPAWN
 	player.snap_visual()
@@ -127,6 +133,7 @@ func _ready() -> void:
 	menu.closed.connect(func(): if _in_camp(): autosave())
 	menu.visibility_changed.connect(func(): hud.visible = not menu.visible)
 	hud.minimap.rects = FrontierCamp.map_rects()
+	_refresh_gate_portal()
 	if IntroSequence.pending:
 		IntroSequence.start(self, rig, player, hud, "FRONTIER CAMP", "The last light before the Shardfall")
 	if loaded_from_save:
@@ -140,6 +147,10 @@ func _process(delta: float) -> void:
 	if Input.is_physical_key_pressed(KEY_R) and not menu.is_open():
 		get_tree().reload_current_scene()   # back to the last save
 	_update_zone(delta)
+	_met_t += delta
+	if _met_t >= 0.5 and is_instance_valid(player):
+		_met_t = 0.0
+		Records.scan(progress, get_tree(), player.global_position)   # the Compendium's met lists
 	_evo_check += delta
 	if _evo_check >= 1.0:
 		_evo_check = 0.0
@@ -275,6 +286,7 @@ func travel_to_region(p: PlayerController, id: StringName, at: StringName = &"po
 	if music:
 		music.stop()
 	_clear_loose()
+	drop_gate_return()   # a new trip out: the old run's return point is gone
 	region = id
 	zone = "field"
 	build_dungeon()
@@ -289,24 +301,32 @@ func travel_to_region(p: PlayerController, id: StringName, at: StringName = &"po
 
 
 ## Home to camp behind the iris cover (real play); headless runs go at once.
-func _home_with_cover(p: PlayerController, line: String, seconds: float) -> void:
+func _home_with_cover(p: PlayerController, line: String, seconds: float, keep_run := false) -> void:
 	ScreenTransition.run(self, p, "Frontier Camp", func():
-		go_to_hub(p)
+		go_to_hub(p, keep_run)
 		hud.message(line, seconds))
 
 
 ## Home to camp: the region (field, dungeon, anything left lying in it) is freed, and a run in
 ## progress is over.
-func go_to_hub(p: PlayerController) -> void:
-	if is_instance_valid(dungeon):
-		dungeon.run.abandon()
-		dungeon.queue_free()
-	if is_instance_valid(field):
-		field.queue_free()
+func go_to_hub(p: PlayerController, keep_run := false) -> void:
+	if keep_run and is_instance_valid(dungeon) and is_instance_valid(field):
+		# The Gate Disk: the place waits, parked, exactly as it is.
+		remove_child(dungeon)
+		remove_child(field)
+		_parked_dungeon = dungeon
+		_parked_field = field
+	else:
+		drop_gate_return()
+		if is_instance_valid(dungeon):
+			dungeon.run.abandon()
+			dungeon.queue_free()
+		if is_instance_valid(field):
+			field.queue_free()
+		for e in get_tree().get_nodes_in_group("enemies"):
+			e.remove_from_group("enemies")
 	dungeon = null
 	field = null
-	for e in get_tree().get_nodes_in_group("enemies"):
-		e.remove_from_group("enemies")
 	_clear_loose()
 	region = &""
 	zone = "camp"
@@ -318,6 +338,7 @@ func go_to_hub(p: PlayerController) -> void:
 	_frame_map()
 	hud.boss = null
 	_place(p, CAMP_SPAWN)
+	_refresh_gate_portal()
 	autosave()
 
 
@@ -345,10 +366,11 @@ func autosave() -> bool:
 ## Switches story mode at the Mode Stone: regions are built for the new mode (one you're
 ## standing in is rebuilt at once).
 func set_mode(m: Enums.Mode) -> bool:
-	if not progress.mode_unlocked(m) or m == Enums.Mode.VERY_HARD:
+	if not progress.mode_unlocked(m):
 		return false
 	mode = m
 	progress.mode = m
+	drop_gate_return()   # the parked run was built for the old mode
 	if region != &"":
 		build_dungeon()
 	autosave()
@@ -426,12 +448,97 @@ func _on_gate_requested(p: PlayerController) -> void:
 	if region == &"" or not is_instance_valid(dungeon):
 		hud.message("You're already in camp.", 3.0)
 		return
-	for r in dungeon.rooms:
+	var rooms: Array = dungeon.rooms.duplicate()
+	if is_instance_valid(field):
+		rooms.append_array(field.triggers)
+	for r in rooms:
 		if r.is_sealed():
 			hud.message("The ambush seal blocks the Gate Disk!", 3.0)
 			return
+	if (is_instance_valid(hud.boss) and not hud.boss.is_dead()) or dungeon.in_boss_arena(p.global_position):
+		hud.message("The Gate Disk can't open in a boss fight!", 3.0)
+		return
 	p.progress.inventory.take_disk(&"gate_disk")
-	_home_with_cover(p, "The Gate Disk carries you back to camp. (The run is over; the Spire resets.)", 5.0)
+	p.start_disk_cooldown(&"gate_disk")
+	progress.gate_return = GateReturn.make(region, p.global_position, dungeon.run)
+	_home_with_cover(p, "The Gate Disk opens a way to camp. Step through the blue portal to return to where you left off.", 6.0, true)
+
+
+## (Re)places the blue portal in camp for a stored return point; none when there isn't one.
+func _refresh_gate_portal() -> void:
+	if is_instance_valid(gate_portal):
+		gate_portal.queue_free()
+	gate_portal = null
+	var d := progress.gate_return
+	if d.is_empty() or region_info(GateReturn.region(d)).is_empty() or not is_instance_valid(camp):
+		return
+	gate_portal = ReturnPortal.new()
+	gate_portal.title = "Back to your run"
+	gate_portal.prompt_text = "go back through the Gate"
+	gate_portal.tint = UiStyle.AQUA
+	camp.add_child(gate_portal)
+	gate_portal.position = CAMP_SPAWN + Vector3(4.0, 0.0, 1.5)
+	gate_portal.used.connect(_on_gate_portal_used)
+
+
+## Forgets the return point (and its portal): the run is over for good.
+func drop_gate_return() -> void:
+	progress.gate_return = {}
+	for n in [_parked_field, _parked_dungeon]:
+		if is_instance_valid(n):
+			n.queue_free()
+	_parked_field = null
+	_parked_dungeon = null
+	if is_instance_valid(gate_portal):
+		gate_portal.queue_free()
+	gate_portal = null
+
+
+## Through the blue portal: back to the exact spot, the run as you left it. It closes behind you.
+func _on_gate_portal_used(p: PlayerController) -> void:
+	var d := progress.gate_return
+	if d.is_empty() or region != &"":
+		return
+	ScreenTransition.run(self, p, region_info(GateReturn.region(d)).name, func(): _return_through_gate(p))
+
+
+func _return_through_gate(p: PlayerController) -> void:
+	var d := progress.gate_return
+	if d.is_empty() or region != &"":
+		return
+	if menu.is_open():
+		menu.close()
+	if camp.is_inside_tree():
+		remove_child(camp)
+	if music:
+		music.stop()
+	_clear_loose()
+	region = GateReturn.region(d)
+	if is_instance_valid(_parked_field) and is_instance_valid(_parked_dungeon):
+		field = _parked_field
+		dungeon = _parked_dungeon
+		add_child(field)
+		add_child(dungeon)
+		hud.minimap.rects = field.map_rects + dungeon.map_rects
+		hud.minimap.event_marks = field.events
+		hud.siege = field.siege
+		_frame_map()
+		hud.boss = null
+	else:   # a quit in between: the region is built again and the saved run laid back on it
+		build_dungeon()
+		GateReturn.apply_run(d, dungeon.run)
+	_parked_field = null
+	_parked_dungeon = null
+	progress.gate_return = {}
+	if is_instance_valid(gate_portal):
+		gate_portal.queue_free()
+	gate_portal = null
+	_place(p, GateReturn.position(d))
+	zone = zone_at(p.global_position)
+	_snap_zone()
+	_frame_map()
+	hud.message("The Gate closes behind you.", 4.0)
+	autosave()
 
 
 func _place(p: PlayerController, at: Vector3) -> void:
@@ -811,6 +918,9 @@ func _on_portal_used(p: PlayerController) -> void:
 	if not left.is_empty():
 		hud.message("Bag full: left behind %s." % ", ".join(left), 8.0)
 	var hard_before := progress.mode_unlocked(Enums.Mode.HARD)
+	var vh_before := progress.mode_unlocked(Enums.Mode.VERY_HARD)
+	var nm_before := progress.mode_unlocked(Enums.Mode.NIGHTMARE)
+	var bag_before := progress.inventory.capacity
 	last_result = dungeon.run.finish(progress)
 	if is_instance_valid(field) and field.waystone:
 		field.waystone.refresh()
@@ -822,8 +932,21 @@ func _on_portal_used(p: PlayerController) -> void:
 			hud.banner("Hard mode unlocked")
 			hud.message("Hard mode is open at the Mode Stone in camp. The shops now stock Beta chips and Gamma gear.", 10.0)
 			get_tree().create_timer(4.0, false).timeout.connect(func(): hud.banner("")))
+	if not vh_before and progress.mode_unlocked(Enums.Mode.VERY_HARD):
+		get_tree().create_timer(4.5, false).timeout.connect(func():
+			hud.banner("Very Hard mode unlocked")
+			hud.message("Very Hard is open at the Mode Stone in camp.", 10.0)
+			get_tree().create_timer(4.0, false).timeout.connect(func(): hud.banner("")))
+	if not nm_before and progress.mode_unlocked(Enums.Mode.NIGHTMARE):
+		get_tree().create_timer(4.5, false).timeout.connect(func():
+			hud.banner("Nightmare mode unlocked")
+			hud.message("Nightmare is open at the Mode Stone in camp.", 10.0)
+			get_tree().create_timer(4.0, false).timeout.connect(func(): hud.banner("")))
+	if progress.inventory.capacity > bag_before:
+		var slots := progress.inventory.capacity
+		get_tree().create_timer(9.0, false).timeout.connect(func(): hud.message("Bag expanded to %d slots" % slots, 6.0))
 	runs_finished += 1
-	var line := "%s cleared in %s" % [DrownedSpire.NAME, DungeonRun.format_time(last_result.time)]
+	var line :="%s cleared in %s" % [DrownedSpire.NAME, DungeonRun.format_time(last_result.time)]
 	if last_result.first_clear:
 		line += "  ·  first clear!"
 	elif last_result.new_best:
@@ -947,7 +1070,7 @@ func _collect_item(p: PlayerController, item: Dictionary) -> bool:
 	match item.type:
 		"gear":
 			if not inv.add_gear(item.item):
-				hud.message("Bag full! (%d / %d) Sell something at camp." % [inv.gear.size(), Tuning.BAG_SIZE], 3.0)
+				hud.message("Bag full! (%d / %d) Sell something at camp." % [inv.gear.size(), inv.capacity], 3.0)
 				return false
 			var g: GearItem = item.item
 			hud.message("Picked up %s  [%d chip slots]" % [g.full_name(), g.chip_slots], 6.0)
@@ -976,8 +1099,12 @@ func _on_player_died(_who: Combatant) -> void:
 	player.statuses.active.clear()
 	var lost := Shardkeeper.ko_loss(progress.shards_carried)
 	progress.shards_carried -= lost
-	var to_shrine := is_instance_valid(dungeon) and dungeon.run.state == DungeonRun.State.RUNNING \
-		and dungeon.run.checkpoint != &"camp"
+	var to_shrine := false
+	if is_instance_valid(dungeon):
+		var cp := dungeon.run.ko_checkpoint(dungeon.in_boss_arena(player.global_position))
+		to_shrine = cp != &"camp"
+		if to_shrine:
+			dungeon.run.checkpoint = cp
 	hud.banner("Knocked out!  Lost %d shards.\n%s" % [lost,
 		"Back to the shrine..." if to_shrine else "Back to camp."])
 	get_tree().create_timer(RESPAWN_DELAY, false).timeout.connect(func(): _respawn(to_shrine))

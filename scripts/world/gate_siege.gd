@@ -28,8 +28,8 @@ signal ward_sold(i: int)
 const FLAG := &"siege_saltmere"
 enum State { DORMANT, BREATHER, WAVE, HEART, WON, LOST }
 
-const FIRST_BREATHER := 20.0
-const BREATHER := 12.0
+const FIRST_BREATHER := 10.0
+const BREATHER := 8.0
 ## Lanes pulse red this long before a wave comes out, so every route shows first.
 const PULSE := 3.0
 const HEART_MAX := 100.0
@@ -56,6 +56,15 @@ const WAVES := [
 ]
 ## Hard adds a wave (a heavier copy of the last) and walkers 20% faster (GDD 19).
 const HARD_SPEED := 1.2
+## P1: Very Hard walkers are faster still.
+const VERY_HARD_SPEED := 1.35
+const NIGHTMARE_SPEED := 1.5
+
+
+static func walker_speed_mult(m: Enums.Mode) -> float:
+	if m == Enums.Mode.NIGHTMARE:
+		return NIGHTMARE_SPEED
+	return VERY_HARD_SPEED if m == Enums.Mode.VERY_HARD else (HARD_SPEED if m >= Enums.Mode.HARD else 1.0)
 const ROT := Color(0.13, 0.19, 0.08)
 const LANE_RED := Color(1.0, 0.25, 0.15)
 
@@ -275,6 +284,7 @@ func _set_state(s: State) -> void:
 func _process(delta: float) -> void:
 	_t += delta
 	_flash = maxf(_flash - delta, 0.0)
+	_lane_pulse = maxf(_lane_pulse - delta, 0.0)
 	_animate_lanes()
 	_tick_wards(delta)
 	if _aura:
@@ -296,6 +306,8 @@ func _process(delta: float) -> void:
 
 
 func _emerging() -> bool:
+	if not is_inside_tree():
+		return false
 	for s in get_tree().get_nodes_in_group("emerging"):
 		if s.room == &"siege":
 			return true
@@ -329,6 +341,8 @@ func _start_heart() -> void:
 	var lv := Difficulty.enemy_level(zone_min, zone_max, 1, mode)
 	h.setup(maws[i] + Vector3(0, 0, 0), lv, mode, rng.randi() | 1)
 	h.send_runners = _send_runners
+	h.siege = self
+	_heart_phase = 1
 	h.died.connect(_on_heart_died)
 	add_child(h)
 	rot_heart = h
@@ -357,7 +371,13 @@ func _on_heart_died(_who: Combatant) -> void:
 
 
 func _clear_heart() -> void:
+	_heart_phase = 1
+	_lane_pulse = 0.0
+	for w in wards.values():
+		if is_instance_valid(w):
+			w.clear_choke()
 	if is_instance_valid(rot_heart):
+		rot_heart.cleanup()
 		for s in rot_heart.sacs:
 			if is_instance_valid(s):
 				s.remove_from_group("enemies")
@@ -376,7 +396,7 @@ func _launch(n: int) -> void:
 		if lane_i >= lanes.size():
 			continue
 		var maker := _maker(entry.kind, lanes[lane_i], lv)
-		SpawnStyle.start(self, "swarm", maws[lane_i], maker, entry.count, &"siege")
+		_column(SpawnStyle.start(self, "swarm", maws[lane_i], maker, entry.count, &"siege"))
 	for p in _lane_pods:
 		if is_instance_valid(p):
 			p.queue_free()
@@ -385,17 +405,27 @@ func _launch(n: int) -> void:
 	wave_started.emit(n, total_waves())
 
 
-func _maker(kind: String, lane: SiegeLane, lv: int) -> Callable:
+## A lane's group comes out as a column: one every 0.6-1.2 s (Tuning), each gap jittered. A wave is
+## still over only when every owed member is out and dead (`SpawnStyle.owed` keeps `_emerging` true).
+func _column(s: SpawnStyle) -> SpawnStyle:
+	s.stream_gap = rng.randf_range(Tuning.SIEGE_STAGGER_MIN, Tuning.SIEGE_STAGGER_MAX)
+	s.stream_jitter = Tuning.SIEGE_STAGGER_JITTER
+	s.stream_rng = rng
+	return s
+
+
+func _maker(kind: String, lane: SiegeLane, lv: int, forced := -1) -> Callable:
 	return func(at: Vector3) -> Enemy:
 		var e := SliceContent.make_enemy(kind)
 		var variant := Enums.Variant.ELITE if rng.randf() < elite_odds() else Enums.Variant.NORMAL
+		if forced >= 0:
+			variant = forced as Enums.Variant
 		e.setup(kind, lv, variant, rng.randi() | 1, mode, 0)
 		e.can_leash = false
 		e.lane = lane
 		e.lane_i = 1
 		e.lane_leak = _on_leak
-		if mode >= Enums.Mode.HARD:
-			e.move_speed *= HARD_SPEED
+		e.move_speed *= walker_speed_mult(mode)
 		add_child(e)
 		e.global_position = Vector3(at.x, maxf(at.y, 0.1), at.z)
 		e.make_rot()
@@ -422,15 +452,131 @@ func _on_leak(e: Enemy) -> void:
 	if state != State.WAVE and state != State.HEART:
 		return
 	var amount: float = LEAK.get(Encounter.role(e.kind), 6.0)
-	heart_hp = maxf(heart_hp - amount, 0.0)
 	leaks += 1
 	var li := lanes.find(e.lane)
 	if li >= 0 and li < lane_leaks.size():
 		lane_leaks[li] += 1
+	_damage_heart(amount)
+
+
+func _damage_heart(amount: float) -> void:
+	heart_hp = maxf(heart_hp - amount, 0.0)
 	_flash = 0.6
 	heart_leaked.emit(amount)
-	if heart_hp <= 0.0:
+	if heart_hp <= 0.0 and state != State.LOST:
 		_lose()
+
+
+# --- The final heart's reach into the siege (step 75) ---------------------------------------------
+
+## The elites the heart sends at each phase change (phase -> kind), down the lane farthest from you.
+const PHASE_ELITE := {2: "Rustcarapace", 3: "Brinecrab Sentinel"}
+var _heart_phase := 1
+var _lane_pulse := 0.0
+
+
+## The heart took a root on the Wardheart itself (not a walker's leak: no lane is blamed).
+func strike_wardheart(amount: float) -> void:
+	if state == State.HEART:
+		_damage_heart(amount)
+
+
+## The heart entered phase `p`: the lanes burn brighter and an elite comes down the lane farthest
+## from the player.
+func heart_phase(p: int) -> void:
+	_heart_phase = p
+	var kind: String = PHASE_ELITE.get(p, "")
+	if kind == "" or lanes.is_empty() or state != State.HEART:
+		return
+	var from := Vector3.ZERO
+	if is_inside_tree():
+		for pl in get_tree().get_nodes_in_group("players"):
+			from = (pl as Node3D).global_position
+			break
+	var best := 0
+	var bd := -1.0
+	for i in lanes.size():
+		var d := Vector2(maws[i].x - from.x, maws[i].z - from.z).length()
+		if d > bd:
+			bd = d
+			best = i
+	var lv := Difficulty.enemy_level(zone_min, zone_max, 1, mode)
+	var at := maws[best]
+	if best == heart_maw():
+		at = lanes[best].point_at(RUNNER_CLEARANCE)
+	SpawnStyle.start(self, "swarm", at, _maker(kind, lanes[best], lv, Enums.Variant.ELITE), 1, &"siege")
+
+
+## The built ward nearest `p`, or null.
+func nearest_ward_pos(p: Vector3) -> Variant:
+	var best: Variant = null
+	var bd := INF
+	for i in wards.keys():
+		var w := ward_at(i)
+		if w == null:
+			continue
+		var d := Vector2(w.global_position.x - p.x, w.global_position.z - p.z).length()
+		if d < bd:
+			bd = d
+			best = w.global_position
+	return best
+
+
+## Where the built wards stand (the places a seed pod can be sown).
+func ward_spots() -> Array:
+	var out: Array = []
+	for i in wards.keys():
+		var w := ward_at(i)
+		if w:
+			out.append(w.global_position)
+	return out
+
+
+## Chokes every ward within `radius` of `p`; returns how many.
+func choke_wards_near(p: Vector3, radius: float, seconds: float) -> int:
+	var n := 0
+	for i in wards.keys():
+		var w := ward_at(i)
+		if w and Vector2(w.global_position.x - p.x, w.global_position.z - p.z).length() <= radius:
+			w.choke(seconds)
+			n += 1
+	return n
+
+
+## True when a working (unchoked, attacking) ward reaches some point of lane `i`.
+func lane_held(i: int) -> bool:
+	if i < 0 or i >= lanes.size():
+		return false
+	for k in wards.keys():
+		var w := ward_at(k)
+		if w == null or w.is_choked() or not WardDef.attacks(w.id):
+			continue
+		var d := 0.0
+		while d <= lanes[i].length:
+			var q := lanes[i].point_at(d)
+			if Vector2(q.x - w.global_position.x, q.z - w.global_position.z).length() <= w.reach():
+				return true
+			d += 2.0
+	return false
+
+
+## The Rot Tide lands: each lane no working ward holds hits the Wardheart for `cost`.
+func resolve_tide(cost: float) -> void:
+	if state != State.HEART:
+		return
+	for i in lanes.size():
+		if lane_held(i):
+			ImpactFx.burst(self, lanes[i].point_at(maxf(lanes[i].length - 3.0, 0.0)) + Vector3(0, 0.8, 0),
+				Vector3.UP, Color(0.6, 0.85, 1.0), 10)
+		else:
+			_damage_heart(cost)
+			if state != State.HEART:
+				return
+
+
+## Every lane glows red for `seconds` (the Rot Tide's tell).
+func pulse_lanes(seconds: float) -> void:
+	_lane_pulse = seconds
 
 
 func _lose() -> void:
@@ -514,7 +660,7 @@ func _clear_walkers() -> void:
 
 func _build_visuals() -> void:
 	for l in lanes:
-		var mat := EnvMaterials.flat(Color(0.2, 0.08, 0.06), LANE_RED, 0.2)
+		var mat := EnvMaterials.flat(Color(0.2, 0.08, 0.06), SignalPalette.get_color("lane"), 0.2)
 		mat = mat.duplicate()
 		_lane_mats.append(mat)
 		for i in range(1, l.points.size()):
@@ -809,7 +955,8 @@ func _animate_lanes() -> void:
 		var use := state == State.WAVE or state == State.BREATHER or state == State.HEART
 		var in_next := state == State.HEART
 		if state == State.HEART:
-			_lane_mats[i].emission_energy_multiplier = shown * 2.2
+			var tide := 1.6 + 1.5 * sin(_t * 12.0) if _lane_pulse > 0.0 else 1.0
+			_lane_mats[i].emission_energy_multiplier = shown * 2.2 * (1.0 + 0.3 * (_heart_phase - 1)) * maxf(tide, 1.0)
 			continue
 		for e in wave_entries(wave + 1 if state == State.BREATHER else wave):
 			if e.lane == i:
@@ -861,9 +1008,9 @@ func next_wave_text() -> String:
 		if not is_instance_valid(rot_heart):
 			return ""
 		if rot_heart.is_open():
-			return "IT IS OPEN  ·  STRIKE NOW"
-		return "BREAK THE %d SPORE SAC%s  ·  FILL ITS BREAK GAUGE" % [rot_heart.sacs_left(),
-			"" if rot_heart.sacs_left() == 1 else "S"]
+			return ("IT IS ROOTED  ·  STRIKE NOW" if rot_heart.is_rooted else "IT IS OPEN  ·  STRIKE NOW")
+		return "PHASE %d  ·  BREAK THE %d SPORE SAC%s  ·  FILL ITS BREAK GAUGE" % [rot_heart.phase,
+			rot_heart.sacs_left(), "" if rot_heart.sacs_left() == 1 else "S"]
 	var n := wave + 1 if state == State.BREATHER else wave + 1
 	if n > total_waves():
 		return ""

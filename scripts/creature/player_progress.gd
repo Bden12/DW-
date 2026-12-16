@@ -19,12 +19,21 @@ var kills: Dictionary = {}                       # counter id -> int
 var items_held: Dictionary = {}                  # item id -> count
 var inventory := Inventory.new()
 var equipment := Equipment.new()
+## Where a Gate Disk was used and the run left there (GateReturn); empty when none.
+var gate_return: Dictionary = {}
 ## dungeon id -> {"best_time": float seconds, "best_mode": int}
 var dungeon_records: Dictionary = {}
 ## Forms permanently closed because a sibling branch was chosen.
 var locked_forms: Dictionary = {}
 ## Goals whose reward was claimed at the Shardkeeper (GDD 21 §7): goal id -> true.
 var goals_claimed: Dictionary = {}
+## What the Compendium has met (step 107): enemy kind -> true, FloorHazard.Kind -> true.
+var met_kinds: Dictionary = {}
+var met_hazards: Dictionary = {}
+## Four favourite weapon slots (C2; WeaponFavourites): GearItems or null. `fav_seeded` is false only
+## for a save made before they existed, which starts with the weapon in hand in slot 1.
+var fav_weapons: Array = [null, null, null, null]
+var fav_seeded := false
 
 
 func record_clear(dungeon_id: StringName, seconds: float, mode: Enums.Mode) -> void:
@@ -32,6 +41,22 @@ func record_clear(dungeon_id: StringName, seconds: float, mode: Enums.Mode) -> v
 	rec.best_time = minf(rec.best_time, seconds)
 	rec.best_mode = maxi(rec.best_mode, mode)
 	dungeon_records[dungeon_id] = rec
+	refresh_bag()
+
+
+## Bag slots: BAG_SIZE + BAG_PER_MODE per mode up to the highest unlocked, so switching back to
+## Normal never strands items. Works for any number of modes.
+func bag_size() -> int:
+	var top := 0
+	for m in range(1, Enums.MODE_NAMES.size()):
+		if mode_unlocked(m as Enums.Mode):
+			top = m
+	return Tuning.BAG_SIZE + Tuning.BAG_PER_MODE * top
+
+
+## Re-reads the size into the inventory; call after records change or load.
+func refresh_bag() -> void:
+	inventory.capacity = bag_size()
 
 
 func add_kill(counter: StringName, n: int = 1) -> void:

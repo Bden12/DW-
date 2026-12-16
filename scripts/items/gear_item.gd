@@ -21,6 +21,10 @@ var prime_points: float = 0.0
 var chip_slots: int = 0
 ## Socketed chips; null = empty slot. Always chip_slots long.
 var chips: Array = []
+## Set when a shop sold it to the player: it can be sold or destroyed but never dismantled.
+var bought: bool = false
+## The player locked it: it can't be sold, dismantled, destroyed or used as forge fodder.
+var locked: bool = false
 ## Bonus affixes: {"kind": "stat"|"res"|"crit", "key": int, "value": float}
 var affixes: Array = []
 
@@ -161,6 +165,25 @@ func unsocket(slot: int) -> ChipDef:
 	return old
 
 
+## How many chips are socketed.
+func chip_count() -> int:
+	var n := 0
+	for c in chips:
+		if c:
+			n += 1
+	return n
+
+
+## Takes every chip out (free) and returns them, so the caller can put them in the bag.
+func unsocket_all() -> Array:
+	var out: Array = []
+	for i in chip_slots:
+		var c := unsocket(i)
+		if c:
+			out.append(c)
+	return out
+
+
 # --- Text ---------------------------------------------------------------------------
 
 func base_name() -> String:
@@ -189,6 +212,7 @@ func describe() -> String:
 		if weapon.dodge_chance() > 0.0:
 			feel += " · Dodge %d%%" % roundi(weapon.dodge_chance() * 100)
 		lines.append(feel)
+		lines.append("Archetype: %s, +%d%% SPD" % [Tuning.archetype_label(weapon.family), roundi(Tuning.archetype_spd(weapon.family) * 100)])
 	else:
 		lines.append("%s · needs Lv %d" % [armor.slot_name(), armor.level_required()])
 	var s := stat_bonus()
@@ -210,10 +234,9 @@ func describe() -> String:
 		for i in texts.size():
 			var at: int = Tuning.PRIME_EFFECT_LEVELS[i]
 			lines.append("%s +%d: %s" % ["Prime" if prime_level >= at else "(locked)", at, texts[i]])
-	var sockets: Array[String] = []
+	lines.append("Chip slots %d" % chip_slots)
 	for c in chips:
-		sockets.append("[%s]" % (c.display_name() if c else "empty"))
-	lines.append("Chip slots %d %s" % [chip_slots, " ".join(sockets)])
+		lines.append("  [%s]" % (ChipHelp.effect_line(c) if c else "empty"))
 	lines.append("Roll %d%% · sells for %d gold" % [roundi(stat_roll * 100), sell_price()])
 	return "\n".join(lines)
 

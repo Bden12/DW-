@@ -11,6 +11,8 @@ extends Resource
 @export var atk_mod: float = 1.0
 @export var reach: float = 2.4
 @export var arc_degrees: float = 140.0
+## Family-wide scale on every hit this weapon lands (1.0 = none; the Burner is 0.765, Step 89 W1).
+@export var damage_scale: float = 1.0
 ## Damage multiplier per combo hit; its length is the combo length.
 @export var combo: Array[float] = [1.0, 1.0, 1.1, 1.6]
 ## Seconds between combo hits; combo resets after `combo_reset` idle seconds.
@@ -53,9 +55,11 @@ extends Resource
 
 
 func dodge_chance() -> float:
-	if dodge_base <= 0.0:
-		return 0.0
-	return dodge_base + Tuning.RAPIER_DODGE_PER_GRADE * int(grade)
+	var own := 0.0
+	if dodge_base > 0.0:
+		own = dodge_base + Tuning.RAPIER_DODGE_PER_GRADE * int(grade)
+	# Light weapons dodge at least LIGHT_DODGE; the Rapier's own chance is higher and wins.
+	return maxf(own, Tuning.LIGHT_DODGE if Tuning.is_light(family) else 0.0)
 
 
 func atk() -> float:

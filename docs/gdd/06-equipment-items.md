@@ -34,15 +34,32 @@ Relics change **how an attack behaves**. Each one belongs to a weapon type and o
 | Type | Relic | Effect |
 |---|---|---|
 | Slash | **Echo Edge** | Combo finishers repeat once at 50% damage |
-| Slash | **Wind Seam** | Charge attack sends a slash wave forward |
+| Slash | **Wind Seam** | Charge attack sends a slash wave forward: 120% damage, pierces every enemy, 2.5 m wide, 11.7 m long, light shove (Quake Brand: 70% in a 4.5 m ring) |
 | Blunt | **Quake Brand** | Charge attack releases a shockwave ring |
 | Blunt | **Grudge Iron** | Each staggered enemy adds +5% damage for 5 s (stacks ×5) |
 | Shot | **Split Chamber** | Every 3rd shot splits into 3 |
 | Shot | **Ricochet Coil** | Shots bounce to 1 extra enemy at 60% damage |
-| Pierce | **Gale Tip** | Charge thrust sends a piercing gust down the line |
+| Pierce | **Gale Tip** | Charge thrust sends a piercing gust down the line: 120% damage, 2.5 m wide, 14.3 m long, light shove |
 | Crush | **Fault Stone** | Charge blow splits the ground in a ring |
 | Blast | **Cluster Cap** | Every 3rd round splits into 3 |
 | Force | **Twin Pulse** | Combo finishers strike again at 50% damage |
+
+### Reward relics (Step 113, M9)
+The eight relics above are free. Ten more are won by goals in the Shardkeeper's ledger and are owned the moment the goal is done (a save that already did it owns the relic; there is no separate save field). The relic menu lists locked ones greyed with "To unlock: <goal>". A reward ranks above a starter for the same type (`RelicDef.tier`), so a weapon swap picks it automatically.
+New effects: **Execute** (+power damage to enemies under 25% HP), **Chain arc** (a charged blow jumps through up to N more enemies), **Vortex** (a charged blow drags enemies in, bosses resist), **Ricochet** (a shot or burst jumps to the nearest other enemy).
+
+| Relic | Type | Effect | Goal |
+|---|---|---|---|
+| Reaper's Fang | Slash | Execute | The Spire, Harder (Hard clear) |
+| Stormneedle | Pierce | Chain arc | Quick Tide (Spire in 12 min) |
+| Bare Hands Brand | Pierce | Execute | Bare Hands (Leviathan, no disk) |
+| Undertow Maul | Blunt | Vortex | Wall of Aether (50 parries) |
+| Sinkhole Seal | Crush | Vortex | Crowned No More |
+| Ricochet Rig | Shot | Ricochet | Treasure Trove (25 chests) |
+| Bounce Core | Blast | Ricochet | Very Hard clear |
+| Arc Lattice | Force | Chain arc | Nightmare clear |
+| Hex Echo | Cast | Echo finisher | Level 20 |
+| Hunter's Lens | Cast | Execute | Nothing Hidden (all secrets) |
 
 The full game has 3–4 relics per weapon type and relic rarity tiers that scale their numbers.
 
@@ -54,7 +71,7 @@ The full game has 3–4 relics per weapon type and relic rarity tiers that scale
 | Buff Disk (STR/DEF/SPD) | +15% for 60 s | +25% | +40% |
 | Cure Disk | Remove statuses | n/a | n/a |
 | Purge Disk Alpha | Remove one stack of each debuff (step 33) | n/a | n/a |
-| **Gate Disk** | Return to town from anywhere outside a boss fight | n/a | n/a |
+| **Gate Disk** | Opens a portal to camp from anywhere outside a boss fight or a sealed ambush; a blue portal in camp leads back to the exact spot with the run intact (cleared rooms, doors, keys, checkpoint). Any other way out drops the return point | n/a | n/a |
 
 ## Shards and the Shardkeeper
 - Every enemy drops **aether shards** (more for variants). Shards are vacuumed up within a short radius.
@@ -72,9 +89,10 @@ The full game has 3–4 relics per weapon type and relic rarity tiers that scale
 - **Arms Dealer**: Alpha and Beta weapons of every slice family.
 
 ## Slice numbers (step 6)
-- **Bag:** 40 weapons and armor pieces. Chips and disks stack and don't count toward the cap. Equipped gear stays in the bag and can't be sold. A Prime weapon (the first clear's one-time reward) goes in even over the cap, so it is never left behind.
+- **Bag:** 60 weapons and armor pieces, +15 for each difficulty mode unlocked (60 / 75 / 90 / 105; the highest unlocked counts, never the current mode; `PlayerProgress.bag_size`, `Tuning.BAG_PER_MODE`). A one-time HUD line announces the new size. Chips and disks stack and don't count toward the cap. Equipped gear stays in the bag and can't be sold. A Prime weapon (the first clear's one-time reward) goes in even over the cap, so it is never left behind.
+- **Dismantling (step 78):** in the bag, open any weapon and choose Dismantle. It is destroyed for gold (half its sell price), shards (by grade and rarity: 5 / 10 / 20 / 40 / 80 / 160 / 320 for Alpha to Omega, times the rarity value) and its family's **component** (grade 1 / 2 / 3 / 4 / 6 / 8 / 12, +0 / 1 / 2 / 4 / 6 by rarity, plus a Prime's level). Always asks first; Delta or better, Epic or better, or any Prime asks twice. Never the equipped weapon, never armor; chips socketed in it go back to the bag. Components are one kind per family (Blade Fragments for Longblade, Rifled Barrels for Rifle, ...: `SliceContent.FAMILY_COMPONENT`), stack in `Inventory.materials` (saved as `materials`, so old saves just start at zero), take no bag slots, and are listed under Bag > Components. Every number is in `Tuning` (`DISMANTLE_*`, `PRIME_COMPONENT_COST`).
 - **Selling:** any shop buys gear for 25% of its price. Chips socketed in it go back to your bag.
-- **Prices (gold):** weapons 100 / 400 / 1200 by grade (Alpha / Beta / Gamma); armor 120 / 450 / 1300; chips 150 / 900 / 4000; HP Disk 40, MP Disk 60, Cure Disk 30, Purge Disk 20, Gate Disk 100. Drops are worth more by rarity (×1, ×2, ×4, ×8, ×16) and Prime triples the price.
+- **Prices (gold):** weapons 100 / 400 / 1200 by grade (Alpha / Beta / Gamma); armor 120 / 450 / 1300; chips 150 / 900 / 4000; every disk 500, Gate Disk 2000 (the bag holds 10 of each). Drops are worth more by rarity (×1, ×2, ×4, ×8, ×16) and Prime triples the price.
 - **Armor in the slice** (stats at Alpha; ×2 at Beta, ×3.5 at Gamma; resistances don't scale):
 
 | Piece | Slot | Alpha stats |
@@ -87,7 +105,7 @@ The full game has 3–4 relics per weapon type and relic rarity tiers that scale
 | Bulwark Board | Board | +40 HP, +5 DEF |
 
 - **Armor level gates:** Beta needs Lv 8, Gamma Lv 18 (then 30, 45, 60, 75).
-- **Disks:** 1 s shared cooldown. Keys 1-4 use quick slots directly; on a pad, D-pad down picks a slot and B uses it. The Gate Disk doesn't work while an ambush room is sealed.
+- **Disks:** one shared cooldown after any disk, on every way of using one (quick slot, bag, menu key): 60 s after a Gate Disk, 8 s after the others. The HUD slots show a sweep and the seconds left; pressing early plays a soft "not yet". A saved Gate return point keeps the spot and run clock, keys and checkpoint, but the region's rooms are rebuilt fresh after a quit. Keys 1-4 use quick slots directly; on a pad, D-pad down picks a slot and B uses it. The Gate Disk doesn't work while an ambush room is sealed.
 - **Pickups:** shards and gold fly to you within 3.5 m. Items stay under a light beam in their rarity color until you walk over them. If your bag is full they stay on the floor.
 - **What an item drop turns into:** weapon 47%, armor 32%, chip 15%, disk 6% (disks were 10% until the step 31 balance pass). Chip drops are Alpha on Normal; Hard and Very Hard add Beta and Gamma.
 - **Starting kit:** Longblade, Double-Head Axe and Handcannon (Alpha, 1 chip slot each), 3 HP Disks, 1 Gate Disk, 200 gold.

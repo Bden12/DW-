@@ -79,13 +79,19 @@ static func lean_affix(rng: RandomNumberGenerator, g: GearItem, elem: Enums.Elem
 
 ## Chip drops: Alpha on Normal; Hard and Very Hard can drop Beta and Gamma. `lean`: resistance and
 ## element chips pick that element more often (an affinity enemy's drops).
+## Hard and Very Hard: the chance a chip drops one grade better than the mode's base grade.
+const CHIP_BETTER_CHANCE := 0.3
+
+
 static func random_chip(rng: RandomNumberGenerator, mode: Enums.Mode,
 		lean: Enums.Element = Enums.Element.NEUTRAL) -> ChipDef:
 	var grade := 0
 	if mode == Enums.Mode.HARD:
-		grade = 1 if rng.randf() < 0.3 else 0
+		grade = 1 if rng.randf() < CHIP_BETTER_CHANCE else 0
+	elif mode == Enums.Mode.NIGHTMARE:
+		grade = 2
 	elif mode == Enums.Mode.VERY_HARD:
-		grade = 2 if rng.randf() < 0.3 else 1
+		grade = 2 if rng.randf() < CHIP_BETTER_CHANCE else 1
 	var f: int = rng.randi() % ChipDef.Family.size()
 	var e := Enums.Element.NEUTRAL
 	if f == ChipDef.Family.RESIST or f == ChipDef.Family.ELEMENT:

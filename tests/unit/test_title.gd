@@ -6,8 +6,8 @@ const CFG := "user://test_title_settings.cfg"
 
 
 func test_main_menu_order() -> void:
-	eq(TitleUI.main_ids(true), ["continue", "new", "options", "credits", "quit"], "with a save, Continue comes first")
-	eq(TitleUI.main_ids(false), ["new", "options", "credits", "quit"], "without one there's no Continue")
+	eq(TitleUI.main_ids(true), ["continue", "new", "options", "compendium", "credits", "quit"], "with a save, Continue comes first")
+	eq(TitleUI.main_ids(false), ["new", "options", "compendium", "credits", "quit"], "without one there's no Continue")
 
 
 func test_save_summary() -> void:

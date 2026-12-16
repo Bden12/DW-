@@ -26,7 +26,10 @@ var color: Color = Color(1, 0.9, 0.5)
 var size: float = 0.18
 ## Blast rounds: called as on_burst.call(where: Vector3) once, where the round bursts.
 var on_burst: Callable
+## Player blast rounds break urns within this radius of the burst (set by the shooter).
+var burst_radius: float = 2.0
 var lob: bool = false
+var _marker: AttackTelegraph   # the landing circle of a lobbed round
 ## Optional: called as impact_fx.call(where) where the shot lands a hit or meets a wall (a weapon
 ## effect's own impact, ShotFx).
 var impact_fx: Callable
@@ -75,6 +78,22 @@ static func fire_blast(parent: Node, from: Vector3, dir: Vector3, p_speed: float
 	return p
 
 
+## A lobbed round shows where it will land (step 74): a friendly blue circle (never the red of a
+## danger) the size of its real blast, on the ground at the landing spot, filling as the round
+## flies and gone when it lands. For the player's own lobbed shot; `radius` is its blast radius.
+func show_landing(radius: float) -> void:
+	if not lob or not is_inside_tree() or speed <= 0.0:
+		return
+	var spot := global_position + direction * max_distance
+	var flight := maxf(max_distance / speed, 0.05)
+	_marker = AttackTelegraph.circle(get_parent(), spot, radius, flight, AttackTelegraph.BUFF)
+	_marker.global_position.y = _base_y - 0.9 + 0.03
+	_marker.set_process(false)   # the flight drives its fill (see _physics_process), never the clock
+	tree_exiting.connect(func():
+		if is_instance_valid(_marker):
+			_marker.queue_free())
+
+
 func _ready() -> void:
 	var m := MeshInstance3D.new()
 	var s := SphereMesh.new()
@@ -102,6 +121,9 @@ func _physics_process(delta: float) -> void:
 		# A parabola over the flat path: up and over, back down where it lands.
 		var t := clampf(_travelled / maxf(max_distance, 0.01), 0.0, 1.0)
 		global_position.y = _base_y + 4.0 * lob_height * t * (1.0 - t) - 0.8 * t
+		if is_instance_valid(_marker):
+			_marker._t = minf(t, 0.995) * _marker.duration
+			_marker._process(0.0)
 		if _travelled >= max_distance:
 			_burst()
 		return
@@ -113,6 +135,8 @@ func _physics_process(delta: float) -> void:
 		else:
 			queue_free()
 		return
+	if target_group == &"enemies":
+		_smash_urns_on_path(from, global_position)
 	for n in get_tree().get_nodes_in_group(target_group):
 		var c := n as Combatant
 		if c == null or c.is_dead() or _hit.has(c.get_instance_id()):
@@ -143,11 +167,61 @@ func _impact(at: Vector3) -> void:
 		impact_fx.call(at)
 
 
+## A player round breaks every urn its path passes (an urn is a breakable that has `strike`).
+func _smash_urns_on_path(from: Vector3, to: Vector3) -> void:
+	var seg := Vector2(to.x - from.x, to.z - from.z)
+	for n in get_tree().get_nodes_in_group("urns"):
+		var u := n as Urn
+		if u == null or u.is_broken:
+			continue
+		var rel := Vector2(u.global_position.x - from.x, u.global_position.z - from.z)
+		var t := clampf(rel.dot(seg) / maxf(seg.length_squared(), 0.0001), 0.0, 1.0)
+		if (rel - seg * t).length() <= Urn.RADIUS + size and absf(u.global_position.y + 0.5 - to.y) < 1.6:
+			u.strike()
+			_impact(Vector3(u.global_position.x, to.y - 0.9, u.global_position.z))
+			if on_burst.is_valid():
+				_burst()
+				return
+			if not pierce:
+				queue_free()
+				return
+
+
+## Splash from a player blast breaks the urns in its radius.
+func _smash_urns_near(where: Vector3) -> void:
+	for n in get_tree().get_nodes_in_group("urns"):
+		var u := n as Urn
+		if u != null and not u.is_broken and u.surface_distance(where) <= burst_radius:
+			u.strike()
+
+
 func _burst() -> void:
+	if target_group == &"enemies" and is_inside_tree():
+		_smash_urns_near(Vector3(global_position.x, _base_y - 0.9, global_position.z))
 	if on_burst.is_valid() and (_owner_id == 0 or is_instance_id_valid(_owner_id)):
 		on_burst.call(Vector3(global_position.x, _base_y - 0.9, global_position.z))
 	on_burst = Callable()
 	queue_free()
+
+
+## Where the first wall or prop on the line `from` -> `to` stands, or Vector3.INF if none does.
+static func first_wall(world: World3D, from: Vector3, to: Vector3) -> Vector3:
+	if world == null:
+		return Vector3.INF
+	var space := world.direct_space_state
+	var q := PhysicsRayQueryParameters3D.create(from, to)
+	q.collide_with_areas = false
+	var skip: Array[RID] = []
+	for i in 6:
+		q.exclude = skip
+		var hit := space.intersect_ray(q)
+		if hit.is_empty():
+			return Vector3.INF
+		var c: Object = hit.collider
+		if c is StaticBody3D and not c.has_meta(SHOTS_PASS):
+			return hit.position
+		skip.append(hit.rid)
+	return Vector3.INF
 
 
 ## True if a wall or prop stands between `from` and `to` (bodies, combatants and SHOTS_PASS

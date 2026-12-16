@@ -41,8 +41,11 @@ static func decal(p_shape: Shape, p_mode: Mode, size: Vector2, rim: Color, fill:
 				pm.size = Vector2.ONE * (size.x * 2.0 + 0.1)
 		mesh = pm
 	m.mesh = mesh
+	rim = SignalPalette.map_signal(rim)
+	fill = SignalPalette.map_signal(fill)
 	var mat := ShaderMaterial.new()
 	mat.shader = SHADER
+	mat.set_shader_parameter("stripes", SignalPalette.stripes())
 	mat.set_shader_parameter("shape", int(p_shape))
 	mat.set_shader_parameter("mode", int(p_mode))
 	mat.set_shader_parameter("size", size)

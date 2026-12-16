@@ -136,8 +136,8 @@ static func weapon(family: String, grade: Enums.Grade = Enums.Grade.ALPHA) -> We
 			w.atk_mod = 1.6
 			w.reach = 2.9
 			w.arc_degrees = 200.0
-			w.combo = [1.0, 1.15, 1.8]
-			w.swing_time = 0.55
+			w.combo = [1.0, 1.2, 1.8]
+			w.swing_time = Tuning.LANCE_SWING_TIME
 			w.hitstop = 0.08
 		"Double-Head Axe":
 			w.crit_chance = 0.05
@@ -167,7 +167,7 @@ static func weapon(family: String, grade: Enums.Grade = Enums.Grade.ALPHA) -> We
 			w.crit_mult = 1.6
 			w.stun_chance = 0.05
 			w.stun_time = 0.5
-			w.type = Enums.WeaponType.BLUNT
+			w.type = Enums.WeaponType.SLASH
 			w.mythic_name = "Reedreaper"
 			w.atk_mod = 1.0
 			w.reach = 2.8
@@ -242,15 +242,15 @@ static func weapon(family: String, grade: Enums.Grade = Enums.Grade.ALPHA) -> We
 		"Lance":
 			w.crit_chance = 0.06
 			w.crit_mult = 2.0
-			w.stun_chance = 0.12
+			w.stun_chance = Tuning.LANCE_STUN_CHANCE
 			w.stun_time = 0.8
 			w.type = Enums.WeaponType.PIERCE
 			w.mythic_name = "Sunderlance"
 			w.atk_mod = 1.5
 			w.reach = 4.2
 			w.line_width = 1.5
-			w.combo = [1.0, 1.15, 1.8]
-			w.swing_time = 0.55
+			w.combo = [1.0, 1.2, 1.8]
+			w.swing_time = Tuning.LANCE_SWING_TIME
 			w.hitstop = 0.08
 		# --- Crush: slow blows whose head lands with an area impact.
 		"Warhammer":
@@ -336,9 +336,10 @@ static func weapon(family: String, grade: Enums.Grade = Enums.Grade.ALPHA) -> We
 			w.mythic_name = "Pyre Breath"
 			w.ranged = true
 			w.atk_mod = 0.35
+			w.damage_scale = 0.765  # W1: -15%, then a further -10% (0.85 x 0.9); flat STR is added before this, so it cuts Gamma fully
 			w.reach = 5.5
 			w.combo = [1.0]
-			w.swing_time = 0.3
+			w.swing_time = 0.375    # W1: -20% attack speed (was 0.3)
 			w.projectile_speed = 16.0
 			w.pellets = 3
 			w.spread_degrees = 30.0
@@ -397,26 +398,76 @@ const FAMILIES := ["Longblade", "Twinblades", "Greatblade", "Spear", "Rapier", "
 	"Handcannon", "Rifle", "Scattergun", "Launcher", "Lobber", "Burner",
 	"Gauntlets", "Talons", "Breakers"]
 
+## One upgrade component per weapon family (GDD 04). A new family needs an entry here
+## (a unit test checks every family has one).
+const FAMILY_COMPONENT := {
+	"Longblade": "Blade Fragments", "Twinblades": "Twin Edge Shards", "Greatblade": "Greatsteel Slabs",
+	"Spear": "Spearheads", "Rapier": "Fine Wire", "Lance": "Lance Cores",
+	"Double-Head Axe": "Twin Axe Heads", "Honed Axe": "Honed Edges", "Thin Axe": "Thin Blades",
+	"Warhammer": "Hammer Heads", "Mace": "Mace Flanges", "Flail": "Flail Links",
+	"Handcannon": "Cannon Barrels", "Rifle": "Rifled Barrels", "Scattergun": "Scatter Chokes",
+	"Launcher": "Launch Tubes", "Lobber": "Lobber Mortars", "Burner": "Burner Nozzles",
+	"Gauntlets": "Knuckle Plates", "Talons": "Talon Tips", "Breakers": "Breaker Rings",
+}
+
+
+static func component_id(family: String) -> StringName:
+	return StringName("comp_" + family.to_lower().replace(" ", "_").replace("-", "_"))
+
+
+static func component_name(family: String) -> String:
+	return FAMILY_COMPONENT.get(family, "Components")
+
 
 static func relics() -> Array[RelicDef]:
 	var out: Array[RelicDef] = []
 	out.append(_relic(&"echo_edge", "Echo Edge", Enums.WeaponType.SLASH, RelicDef.Effect.ECHO_FINISHER,
 		"Combo finishers repeat once at 50% damage", 0.5))
 	out.append(_relic(&"wind_seam", "Wind Seam", Enums.WeaponType.SLASH, RelicDef.Effect.WIND_WAVE,
-		"Charge attack sends a slash wave forward", 0.6, 9.0))
+		"Charge attack sends a slash wave 11.7 m forward, 2.5 m wide, hitting every enemy for 120% damage and shoving them back", 1.2, 11.7))
 	out.append(_relic(&"quake_brand", "Quake Brand", Enums.WeaponType.BLUNT, RelicDef.Effect.QUAKE_RING,
 		"Charge attack releases a shockwave ring", 0.7, 4.5))
 	out.append(_relic(&"split_chamber", "Split Chamber", Enums.WeaponType.SHOT, RelicDef.Effect.SPLIT_SHOT,
 		"Every 3rd shot splits into 3", 1.0))
 	out.append(_relic(&"gale_tip", "Gale Tip", Enums.WeaponType.PIERCE, RelicDef.Effect.WIND_WAVE,
-		"Charge thrust sends a piercing gust down the line", 0.6, 11.0))
+		"Charge thrust sends a gust 14.3 m down the line, 2.5 m wide, hitting every enemy for 120% damage and shoving them back", 1.2, 14.3))
 	out.append(_relic(&"fault_stone", "Fault Stone", Enums.WeaponType.CRUSH, RelicDef.Effect.QUAKE_RING,
 		"Charge blow splits the ground in a ring", 0.7, 5.0))
 	out.append(_relic(&"cluster_cap", "Cluster Cap", Enums.WeaponType.BLAST, RelicDef.Effect.SPLIT_SHOT,
 		"Every 3rd round splits into 3", 1.0))
 	out.append(_relic(&"twin_pulse", "Twin Pulse", Enums.WeaponType.FORCE, RelicDef.Effect.ECHO_FINISHER,
 		"Combo finishers strike again at 50% damage", 0.5))
+	# Rewards (M9): each is unlocked by the goal named last (Goals.all()).
+	out.append(_reward(&"reapers_fang", "Reaper's Fang", Enums.WeaponType.SLASH, RelicDef.Effect.EXECUTE,
+		"Hits on enemies under 25% HP deal +60% damage", 0.6, 4.0, 3, &"spire_hard"))
+	out.append(_reward(&"stormneedle", "Stormneedle", Enums.WeaponType.PIERCE, RelicDef.Effect.CHAIN_ARC,
+		"Charge thrust arcs on through up to 3 more enemies within 5 m, 70% damage each", 0.7, 5.0, 3, &"spire_fast"))
+	out.append(_reward(&"bare_hands_brand", "Bare Hands Brand", Enums.WeaponType.PIERCE, RelicDef.Effect.EXECUTE,
+		"Hits on enemies under 25% HP deal +90% damage", 0.9, 4.0, 3, &"no_disk"))
+	out.append(_reward(&"undertow_maul", "Undertow Maul", Enums.WeaponType.BLUNT, RelicDef.Effect.VORTEX,
+		"Charge attack drags enemies within 5 m in to the blow, striking for 50% damage (bosses resist the pull)", 0.5, 5.0, 3, &"parry_50"))
+	out.append(_reward(&"sinkhole_seal", "Sinkhole Seal", Enums.WeaponType.CRUSH, RelicDef.Effect.VORTEX,
+		"Charge blow drags enemies within 6 m into the crater, striking for 60% damage (bosses resist the pull)", 0.6, 6.0, 3, &"crown"))
+	out.append(_reward(&"ricochet_rig", "Ricochet Rig", Enums.WeaponType.SHOT, RelicDef.Effect.RICOCHET,
+		"Every shot jumps on to the nearest other enemy within 8 m, twice, for 60% damage", 0.6, 8.0, 2, &"chests_25"))
+	out.append(_reward(&"bounce_core", "Bounce Core", Enums.WeaponType.BLAST, RelicDef.Effect.RICOCHET,
+		"Every burst throws a bomblet to the nearest enemy outside it, for 60% damage", 0.6, 8.0, 1, &"spire_very_hard"))
+	out.append(_reward(&"arc_lattice", "Arc Lattice", Enums.WeaponType.FORCE, RelicDef.Effect.CHAIN_ARC,
+		"Charge blow arcs on through up to 4 more enemies within 5 m, 60% damage each", 0.6, 5.0, 4, &"spire_nightmare"))
+	out.append(_reward(&"hex_echo", "Hex Echo", Enums.WeaponType.CAST, RelicDef.Effect.ECHO_FINISHER,
+		"Combo finishers strike again at 60% damage", 0.6, 4.0, 3, &"level_20"))
+	out.append(_reward(&"hunters_lens", "Hunter's Lens", Enums.WeaponType.CAST, RelicDef.Effect.EXECUTE,
+		"Hits on enemies under 25% HP deal +50% damage", 0.5, 4.0, 3, &"secret_all"))
 	return out
+
+
+static func _reward(id: StringName, n: String, t: Enums.WeaponType, e: RelicDef.Effect, desc: String,
+		power: float, radius: float, every_n: int, goal: StringName) -> RelicDef:
+	var r := _relic(id, n, t, e, desc, power, radius)
+	r.tier = 1
+	r.goal = goal
+	r.every_n = every_n
+	return r
 
 
 static func _relic(id: StringName, n: String, t: Enums.WeaponType, e: RelicDef.Effect, desc: String,
@@ -598,29 +649,29 @@ static func disk(id: StringName) -> DiskDef:
 			d.display_name = "HP Disk Alpha"
 			d.kind = DiskDef.Kind.HP
 			d.amount = 450.0
-			d.price = 40
+			d.price = 500
 			d.description = "Restores 450 HP"
 		&"mp_disk_a":
 			d.display_name = "MP Disk Alpha"
 			d.kind = DiskDef.Kind.MP
 			d.amount = 400.0
-			d.price = 60
+			d.price = 500
 			d.description = "Restores 400 MP"
 		&"purge_disk_a":
 			d.display_name = "Purge Disk Alpha"
 			d.kind = DiskDef.Kind.PURGE
-			d.price = 20
+			d.price = 500
 			d.description = "Takes one stack off each debuff (Poison, Chill, Shock, Numb, Weaken, Exposed, Bind, Burn)"
 		&"cure_disk":
 			d.display_name = "Cure Disk"
 			d.kind = DiskDef.Kind.CURE
-			d.price = 30
+			d.price = 500
 			d.description = "Removes burn, bleed, poison and other statuses"
 		&"gate_disk":
 			d.display_name = "Gate Disk"
 			d.kind = DiskDef.Kind.GATE
-			d.price = 100
-			d.description = "Returns you to camp (not while sealed in an ambush)"
+			d.price = 2000
+			d.description = "Opens a portal to camp. Step back through it to return to this spot with your run intact (not in an ambush or a boss fight; 60 s before any disk again)"
 	return d
 
 

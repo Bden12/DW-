@@ -25,7 +25,7 @@ import sys
 
 import bpy  # noqa: I001 (bpy first: it makes bmesh importable)
 import bmesh
-from mathutils import Vector, noise
+from mathutils import Matrix, Vector, noise
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -35,13 +35,13 @@ REPO = os.path.dirname(os.path.dirname(HERE))
 OUT = os.path.join(REPO, "art", "field")
 SRC = os.path.join(OUT, "src")
 
-SLOTS = ["rock", "stone", "kelp", "glow", "dark"]
+SLOTS = ["rock", "stone", "kelp", "glow", "dark", "monolith"]
 COLORS = {"rock": (0.48, 0.46, 0.42, 1), "stone": (0.4, 0.41, 0.43, 1), "kelp": (0.12, 0.26, 0.14, 1),
-          "glow": (0.3, 0.65, 1.0, 1), "dark": (0.03, 0.04, 0.05, 1)}
+          "glow": (0.3, 0.65, 1.0, 1), "dark": (0.03, 0.04, 0.05, 1), "monolith": (0.3, 0.33, 0.38, 1)}
 # Triangle budgets (docs/perf): boulders and faces are drawn many times through MultiMesh, the gate
 # once.
 BUDGET = {"boulder_s": 120, "boulder_m": 340, "boulder_l": 340,
-          "cliff_a": 1100, "cliff_b": 1100, "cliff_c": 1100, "spire_gate": 9000}
+          "cliff_a": 1100, "cliff_b": 1100, "cliff_c": 1100, "spire_gate": 11000, "waystone": 3200}
 
 # The camp's Prop class reads these module lists: point them at this kit's slots.
 bp.SLOTS[:] = SLOTS
@@ -68,7 +68,7 @@ def boulder(p, subdiv, radii, seed, flat=0.55):
         if v.co.y < -ry * flat:
             v.co.y = -ry * flat
         v.co.y += ry * flat * 0.7    # sits with the flat on the ground, its foot a little in
-    p._finish(res["verts"], "rock", 0.0, smooth=False)
+    p._finish(res["verts"], "monolith", 0.0, smooth=False)
 
 
 def boulder_s(p):
@@ -139,7 +139,7 @@ def cliff(p, seed, cols, ledges, block):
                 f = 0.8 + 0.4 * _ridged(n, seed + k * 3.3, 1.6)
                 v.co = Vector((n.x * br * 1.2 * f, max(n.y, -0.35) * br * 0.85 * f, n.z * br * f))
                 v.co += Vector((bx, br * 0.5, 1.6 + rng.uniform(0, 0.6)))
-            p._finish(res["verts"], "rock", 0.0, smooth=False)
+            p._finish(res["verts"], "monolith", 0.0, smooth=False)
 
 
 def cliff_a(p):
@@ -169,6 +169,44 @@ def _arch(p, cx, base_y, half_w, rise_h, depth, z, slot="stone", seg=9, thick=0.
         p.box((cxp, cyp, z), (thick, chord, depth), slot, 0.05, rot=(0, 0, math.degrees(am) - 90 + 90))
 
 
+def _ogive_pts(cx, base_y, hw, rise, n=10):
+    """Points up the right side of a pointed (ogive) arch: vertical at the springing, meeting the
+    other side at the apex. x = hw * (1 - t^1.6): the same curve as the void shader's mask."""
+    return [(cx + hw * (1.0 - (i / n) ** 1.6), base_y + rise * i / n) for i in range(n + 1)]
+
+
+def _ogive(p, cx, base_y, hw, rise, depth, z, slot="stone", n=10, thick=0.9):
+    """A pointed arch ring of voussoirs along the ogive curve, both sides, springing at base_y."""
+    pts = _ogive_pts(cx, base_y, hw, rise, n)
+    for side in (-1, 1):
+        for i in range(n):
+            (x0, y0), (x1, y1) = pts[i], pts[i + 1]
+            x0 = cx + (x0 - cx) * side
+            x1 = cx + (x1 - cx) * side
+            dx, dy = x1 - x0, y1 - y0
+            ln = math.hypot(dx, dy)
+            ang = math.degrees(math.atan2(dy, dx)) - 90.0
+            p.box(((x0 + x1) / 2, (y0 + y1) / 2, z), (thick, ln * 1.08, depth), slot, 0.05, rot=(0, 0, ang))
+
+
+def _spandrel(p, hw, base_y, rise, top_y, z0, z1, slot="monolith"):
+    """The stone between a pointed arch and the square it sits in (the doorway's corners and the
+    wall above the apex up to top_y), as one prism from z0 to z1, so the doorway is the arch's
+    shape and nothing else."""
+    outline = [(-(hw * (1.0 - (i / 10) ** 1.6)), base_y + rise * i / 10) for i in range(10)] + [(0.0, base_y + rise)]
+    outline += [(hw * (1.0 - ((10 - i) / 10) ** 1.6), base_y + rise * (10 - i) / 10) for i in range(1, 11)]
+    outline += [(hw, top_y), (-hw, top_y)]
+    front = [p.bm.verts.new((x, y, z1)) for (x, y) in outline]
+    back = [p.bm.verts.new((x, y, z0)) for (x, y) in outline]
+    faces = [p.bm.faces.new(front), p.bm.faces.new(back[::-1])]
+    n = len(outline)
+    for i in range(n):
+        faces.append(p.bm.faces.new((front[i], back[i], back[(i + 1) % n], front[(i + 1) % n])))
+    idx = SLOTS.index(slot)
+    for f in faces:
+        f.material_index = idx
+
+
 def _kelp(p, x, y_top, length, z, rng, n=3):
     """Hanging kelp: a few long flat blades, slightly curled, dark green."""
     for k in range(n):
@@ -189,60 +227,124 @@ def _kelp(p, x, y_top, length, z, rng, n=3):
             prev = (v0, v1)
 
 
+def _rock_mass(p, c, size, seed, amp=0.22, keep_x=0.0, cuts=3):
+    """A rough-hewn mass of rock: a box cut into a grid and pushed in and out by ridged noise, so
+    it reads as a hewn cliff, not a brick wall. Vertices nearer the doorway than keep_x (the
+    jambs) and the foot stay put, so the opening and the ground line stay clean."""
+    before = set(p.bm.verts)
+    m = Matrix.Translation(Vector(c)) @ Matrix.Diagonal((*size, 1.0))
+    res = bmesh.ops.create_cube(p.bm, size=1.0, matrix=m)
+    edges = {e for v in res["verts"] for e in v.link_edges}
+    bmesh.ops.subdivide_edges(p.bm, edges=list(edges), cuts=cuts, use_grid_fill=True)
+    p.bm.normal_update()
+    verts = [v for v in p.bm.verts if v not in before]
+    for v in verts:
+        if abs(v.co.x) < keep_x or v.co.y < 0.4:
+            continue
+        k = (_ridged(v.co, seed, 0.55) - 0.55) * 2.0 + noise.noise(v.co * 1.7 + Vector((seed, 0, 0))) * 0.5
+        v.co += v.normal * amp * k
+    p._finish(verts, "monolith", 0.0, smooth=False)
+
+
+def _obelisk(p, base, top, r, seed):
+    """A tall, tapering shard of carved stone leaning from base to top, a glow vein up its face and
+    an aether point on the tip."""
+    base, top = Vector(base), Vector(top)
+    p.cyl(base, top, r, "monolith", 5, r2=r * 0.28, bevel=0.03)
+    d = (top - base)
+    for k, t in enumerate((0.2, 0.42, 0.64)):
+        a = base + d * t
+        b = base + d * (t + 0.12)
+        off = Vector((0.0, 0.0, r * (1.0 - 0.6 * t) * 0.92))
+        p.cyl(a + off, b + off, 0.07, "glow", 4)
+    p.cyl(top, top + d.normalized() * 1.6, r * 0.28, "glow", 5, r2=0.0)
+
+
+def _shard(p, c, size, rot):
+    """A floating aether shard: a double point, tilted."""
+    c = Vector(c)
+    q = Euler_axis(rot)
+    up = q @ Vector((0, size, 0))
+    p.cyl(c - up * 0.5, c + up * 0.5, size * 0.28, "glow", 4, r2=0.0)
+    p.cyl(c - up * 0.5, c - up * 1.0, size * 0.28, "glow", 4, r2=0.0)
+
+
+def Euler_axis(rot):
+    from mathutils import Euler
+    return Euler(tuple(math.radians(a) for a in rot)).to_matrix()
+
+
 def spire_gate(p):
-    """The Drowned Spire's gate front. A sunken tower's face, 31 m wide and 24 m tall, standing
-    against the cliff: a central tower with a tall pointed doorway (the DungeonDoor stands inside
-    it), two side wings with blind arches and drowned windows, the left one crumbled to a stump, a
-    broken stair climbing the right wing to a landing that ends in air, fallen blocks, glow strips
-    following the arch, an aether crystal crowning the tower and kelp hanging from every sill.
-    z = 0 is the plane the wings' fronts stand on (the cliff edge); the face goes 3 m back into
-    the rock, and the ground is y = 0."""
+    """The Drowned Spire's gate front (redesigned, step 76 E2): the drowned kingdom's waystone
+    gate, grown out of the cliff. Two hewn rock piers carry a pointed doorway ringed in carved
+    stone and aether runes; a leaning obelisk spire crowns each pier (the Spire itself), shards of
+    aether hang round the apex over a crystal keystone, barnacled stone and kelp climb from the
+    old waterline, a wing on each side (the left broken), and a broken stair up the right one.
+    31 m wide, 26 m to the tallest tip. z = 0 is the plane the wings' fronts stand on; ground y = 0.
+    The pointed doorway (7.4 m wide, springing at 8 m, 4.6 m rise) matches DungeonDoor's void."""
     rng = random.Random(7)
     S = "stone"
-    # Plinth along the whole front: two courses of big blocks, the lower one wider.
-    p.box((0, 0.5, -0.4), (30.0, 1.0, 3.4), S, 0.12)
-    p.box((0, 1.2, -0.3), (28.0, 0.5, 3.0), S, 0.1)
-    door_w = 7.4          # doorway clear width; the DungeonDoor frame is 6.4 m wide with its posts
-    # Central tower: two piers either side of the doorway with proud courses, a crown above.
+    door_w = 7.4
+    hw = door_w / 2
+    # Plinth left and right of the doorway only: the way in is open ground, flush with the field.
     for s in (-1, 1):
-        x = s * (door_w / 2 + 2.3)
-        p.box((x, 10.0, -0.6), (4.6, 17.0, 3.0), S, 0.15)
-        for k in range(5):
-            p.box((x, 3.0 + k * 3.4, 0.05), (4.9, 0.35, 3.2), S, 0.06)
-    # The pointed arch over the doorway (two rings of voussoirs, the outer one bigger).
-    _arch(p, 0, 8.0, door_w / 2 + 0.3, 4.6, 3.0, -0.4, S, 11, 1.0)
-    _arch(p, 0, 8.2, door_w / 2 + 1.9, 5.6, 3.4, -0.5, S, 13, 1.0)
-    # Above the arch the tower goes on: a block with a round drowned window, a ledge, the crown.
-    p.box((0, 16.6, -0.9), (11.6, 4.0, 2.6), S, 0.15)
-    p.cyl((0, 16.4, 0.45), (0, 16.4, 0.7), 1.5, "dark", 14)
-    p.cyl((0, 16.4, 0.69), (0, 16.4, 0.76), 1.7, S, 14, r2=1.95)
-    p.box((0, 19.0, -0.9), (12.4, 0.9, 3.0), S, 0.1)
-    for x in (-5.2, -1.8, 1.8, 5.2):     # crenels, one gone, one leaning
-        if x == 1.8:
-            p.box((x + 0.2, 19.8, -0.9), (1.2, 0.6, 1.8), S, 0.08, rot=(0, 20, 8))
-            continue
-        p.box((x, 20.2, -0.9), (2.0, 1.6, 2.2), S, 0.08)
-    # The crown: an aether crystal on a stone socket, the landmark's beacon.
-    p.cyl((0, 19.4, -0.9), (0, 20.2, -0.9), 1.1, S, 8, r2=0.8)
-    p.cyl((0, 20.2, -0.9), (0, 22.8, -0.9), 0.75, "glow", 6, r2=0.12)
-    # Aether glow strips following the doorway (blue: it's a way in), plus the keystone.
+        p.box((s * 9.35, 0.5, -0.4), (11.3, 1.0, 3.4), S, 0.12)
+        p.box((s * 8.85, 1.2, -0.3), (10.3, 0.5, 3.0), S, 0.1)
+    p.box((0, 0.025, 0.4), (door_w, 0.05, 3.6), S, 0.0)    # a threshold paving, flush with the ground
+    # The piers: hewn rock, the inner faces (the doorway's jambs) kept flat.
     for s in (-1, 1):
-        p.box((s * (door_w / 2 + 0.05), 4.0, 0.62), (0.12, 7.4, 0.1), "glow", 0.0)
-    p.box((0, 13.6, 1.1), (0.6, 0.6, 0.35), "glow", 0.03, rot=(0, 0, 45))
-    # A dark panel behind the doorway (the DungeonDoor stands inside it, in front of the rock).
+        _rock_mass(p, (s * 6.0, 8.2, -0.6), (4.6, 16.4, 3.0), 3 + s, 0.22, keep_x=hw + 0.1)
+        # Carved bands round the pier: wave-scrolls cut into proud stone, glow set in the groove.
+        for k, y in enumerate((3.0, 6.4, 9.8)):
+            p.box((s * 6.0, y, 1.0), (4.9, 0.55, 0.3), S, 0.08)
+            p.box((s * 6.0, y, 1.17), (4.2, 0.06, 0.05), "glow", 0.0)
+        # A column of runes down the face, short and long cuts, in aether blue.
+        y = 2.0
+        for k in range(8):
+            ln = rng.choice((0.5, 0.9, 0.5, 1.3))
+            p.box((s * 6.0 + (0.7 if k % 2 else -0.7), y + ln / 2 + 0.6, 1.25), (0.1, ln, 0.06), "glow", 0.0)
+            y += ln + 0.55
+    # The lintel: a hewn block that joins the piers over the arch.
+    _rock_mass(p, (0, 16.9, -0.6), (13.4, 3.6, 3.0), 9, 0.2, keep_x=0.0)
+    # The doorway: the stone between arch and corners, then the carved rings, the aether rim.
+    _spandrel(p, hw, 8.0, 4.6, 14.7, -1.9, 0.9)
+    _ogive(p, 0, 8.0, hw + 0.55, 4.9, 3.0, -0.4, S, 10, 1.1)
+    _ogive(p, 0, 8.2, hw + 2.0, 5.7, 3.4, -0.5, S, 12, 1.1)
+    _ogive(p, 0, 8.0, hw + 0.02, 4.62, 0.12, 1.0, "glow", 10, 0.16)
+    # Runes along the outer ring: little glow cuts at even steps.
+    pts = _ogive_pts(0, 8.2, hw + 2.0, 5.7, 12)
+    for side in (-1, 1):
+        for i in range(1, 12, 2):
+            x, y = pts[i]
+            p.box((side * x, y, 1.12), (0.12, 0.5, 0.06), "glow", 0.0, rot=(0, 0, side * (20 + 6 * i)))
+    # The keystone: a crystal cluster, bigger than the arch it crowns.
+    p.cyl((0, 13.4, 1.2), (0, 16.4, 1.5), 0.55, "glow", 6, r2=0.0)
+    p.cyl((-0.5, 13.5, 1.1), (-1.5, 15.2, 1.3), 0.32, "glow", 5, r2=0.0)
+    p.cyl((0.5, 13.5, 1.1), (1.5, 15.0, 1.3), 0.32, "glow", 5, r2=0.0)
+    # Aether glow strips down the jambs.
+    for s in (-1, 1):
+        p.box((s * (hw + 0.02), 4.0, 1.0), (0.16, 8.0, 0.12), "glow", 0.0)
+    # The Spire: a leaning obelisk off each pier, the left tall and a little broken, the right shorter.
+    _obelisk(p, (-6.0, 15.5, -0.6), (-7.0, 25.2, -0.9), 1.5, 1)
+    _obelisk(p, (6.0, 15.5, -0.6), (5.2, 22.0, -0.7), 1.3, 2)
+    p.box((-8.6, 15.8, -0.6), (1.6, 1.0, 1.4), S, 0.1, rot=(10, 20, 18))   # a fallen cap
+    # Shards of aether hanging round the apex.
+    for x, y, z, sz, rot in ((-2.6, 15.2, 1.6, 0.9, (15, 0, 20)), (2.9, 16.2, 1.8, 0.7, (-10, 0, -25)),
+                             (-4.4, 13.8, 2.1, 0.55, (20, 0, 35)), (4.7, 14.4, 2.2, 0.6, (5, 0, -40)),
+                             (0.6, 18.9, 1.9, 0.5, (0, 0, 10))):
+        _shard(p, (x, y, z), sz, rot)
+    # A dark recess behind the void and the doorway.
     p.box((0, 6.0, -3.2), (door_w + 0.6, 12.0, 0.3), "dark", 0.0)
-    # Side wings: walls with a blind arch each; the right one whole, the left crumbled.
+    # Side wings: hewn outcrops with a carved niche each; the right one whole, the left broken.
     for s in (-1, 1):
         cx = s * 11.2
         h = 9.0 if s > 0 else 5.2
-        p.box((cx, h / 2 + 0.9, -0.7), (8.6, h, 2.8), S, 0.12)
-        _arch(p, cx, 4.2 if s > 0 else 3.2, 2.2, 2.4, 1.6, 0.8, S, 7, 0.55)
-        p.box((cx, 2.9 if s > 0 else 1.9, 0.72), (3.4, 4.6 if s > 0 else 2.6, 0.2), "dark", 0.0)
-        p.box((cx, h + 1.15, -0.7), (9.0, 0.5, 3.0), S, 0.08)
+        _rock_mass(p, (cx, h / 2 + 0.9, -0.7), (8.6, h, 2.8), 20 + s, 0.25)
+        _ogive(p, cx, 3.6 if s > 0 else 2.6, 1.9, 2.2, 1.6, 0.8, S, 6, 0.6)
+        p.box((cx, 2.6 if s > 0 else 1.9, 0.76), (3.2, 4.2 if s > 0 else 2.6, 0.2), "dark", 0.0)
         if s > 0:
-            for k in range(2):
-                p.box((cx + (k * 2 - 1) * 2.6, 6.8, 0.7), (0.9, 1.6, 0.25), "dark", 0.0)
-    # The left wing's crumbled edge: broken tops, and a spill of blocks in front of it.
+            p.box((cx + 0.2, h + 0.4, -0.7), (3.0, 0.5, 2.0), S, 0.08, rot=(0, 10, 0))
+    # The left wing's broken edge, and the spill of fallen blocks in front of it.
     for k in range(6):
         p.box((-8.4 - k * 1.4, 6.6 - k * 0.55 + rng.uniform(-0.2, 0.2), -0.7), (1.5, 1.4 + rng.uniform(0, 1.0), 2.6),
               S, 0.1, rot=(rng.uniform(-6, 6), rng.uniform(-10, 10), rng.uniform(-14, 14)))
@@ -250,6 +352,15 @@ def spire_gate(p):
         p.box((rng.uniform(-14.5, -7.0), 0.5 + rng.uniform(0, 0.5), rng.uniform(1.5, 4.5)),
               (rng.uniform(0.8, 1.7), rng.uniform(0.6, 1.1), rng.uniform(0.8, 1.5)), S, 0.08,
               rot=(rng.uniform(-15, 15), rng.uniform(0, 90), rng.uniform(-15, 15)))
+    # Barnacles and coral-crust: low lumps on the plinth and the pier feet, where the sea stood.
+    for k in range(34):
+        side = rng.choice((-1, 1))
+        x = side * rng.uniform(3.9, 15.0)
+        y = rng.uniform(0.2, 2.6) if rng.random() < 0.6 else rng.uniform(1.0, 4.0)
+        r = rng.uniform(0.12, 0.34)
+        res = bmesh.ops.create_icosphere(p.bm, subdivisions=1, radius=r,
+                                         matrix=Matrix.Translation((x, y, 1.45 + rng.uniform(0, 0.25))))
+        p._finish(res["verts"], "monolith", 0.0, smooth=False)
     # The broken stair: climbs the right wing's face from the pocket's edge to a landing at 8 m
     # that stops short of the tower (its last flight is gone), on a solid core.
     steps = 17
@@ -275,7 +386,74 @@ def spire_gate(p):
         _kelp(p, x, 3.4, 2.8, 1.05, rng, 2)
 
 
-BUILDERS = {f.__name__: f for f in (boulder_s, boulder_m, boulder_l, cliff_a, cliff_b, cliff_c, spire_gate)}
+def waystone(p):
+    """The field Waystone (step 77): a hewn monolith leaning out of a low cracked, stepped base.
+    Two steps of dark stone ring the foot (rubble and roots where they have slipped), a tapering
+    standing stone leans 5 degrees toward the gate, three carved rune bands each hold a glow groove,
+    an aether crystal core shows through a cleft near the top, barnacles and kelp climb from the
+    old waterline, moss-green kelp at the foot. Glow is its own slot so the game wakes it when
+    attuned. About 2.2 m across at the foot, 4.6 m tall; ground y = 0, standing stone centred."""
+    rng = random.Random(11)
+    S = "stone"
+    # Stepped base, an octagon-ish of boxes: two tiers, cracked (one corner slumped).
+    p.box((0, 0.14, 0), (2.5, 0.28, 2.5), S, 0.07, rot=(0, 8, 0))
+    p.box((0, 0.4, 0), (1.9, 0.26, 1.9), S, 0.06, rot=(0, -6, 0))
+    p.box((1.2, 0.08, 0.9), (0.9, 0.16, 0.7), S, 0.05, rot=(0, 25, 4))     # slipped slab
+    p.box((-1.25, 0.1, -0.8), (0.7, 0.2, 0.9), S, 0.05, rot=(0, -20, -5))
+    # Rubble and roots round the foot.
+    for k in range(7):
+        a = rng.uniform(0, 2 * math.pi)
+        r = rng.uniform(1.35, 1.9)
+        s = rng.uniform(0.18, 0.38)
+        p.box((math.cos(a) * r, s * 0.4, math.sin(a) * r), (s, s * 0.8, s * 1.1), "monolith", 0.04,
+              rot=(rng.uniform(-10, 10), rng.uniform(0, 90), rng.uniform(-10, 10)))
+    for k in range(5):
+        a = rng.uniform(0, 2 * math.pi)
+        p.cyl((math.cos(a) * 1.75, 0.05, math.sin(a) * 1.75), (math.cos(a) * 0.95, 0.5, math.sin(a) * 0.95),
+              0.07, "kelp", 5, r2=0.03)
+    # The standing stone: a rough hewn mass leaning toward +z, tapering up.
+    lean = math.radians(5.0)
+    def at(y, dz=0.0):
+        return Vector((0.0, y, y * math.tan(lean) + dz))
+    base_y = 0.5
+    p.cyl(at(base_y), at(4.2), 0.72, "monolith", 6, r2=0.4, bevel=0.04)
+    p.cyl(at(4.15), at(4.75), 0.42, "monolith", 6, r2=0.1, bevel=0.03)        # the broken-off tip
+    # Hewn lumps to break the cylinder: noise-pushed slabs on the faces.
+    for k in range(6):
+        y = 0.9 + k * 0.6
+        a = rng.uniform(0, 2 * math.pi)
+        c = at(y) + Vector((math.cos(a) * 0.5, 0, math.sin(a) * 0.5))
+        p.box(c, (0.5, 0.45, 0.4), "monolith", 0.05, rot=(rng.uniform(-12, 12), math.degrees(-a), rng.uniform(-12, 12)))
+    # Rune bands: proud rings, a glow groove set in the front of each.
+    for y, w in ((1.2, 0.82), (2.2, 0.68), (3.2, 0.56)):
+        p.cyl(at(y - 0.1), at(y + 0.1), w * 1.0, S, 6, bevel=0.03)
+        p.box(at(y, w * 0.9 - 0.02), (w * 0.9, 0.06, 0.08), "glow", 0.0)
+        for dx in (-0.22, 0.22):
+            p.box(at(y + 0.2, w * 0.82), (0.05, 0.22, 0.06), "glow", 0.0, rot=(0, 0, 18 * (1 if dx > 0 else -1)))
+    # The core: a crystal showing through a cleft near the top, set in a frame of stone lips.
+    cz = at(3.75, 0.36)
+    p.box(cz + Vector((0, 0, 0.0)), (0.3, 0.9, 0.18), "glow", 0.0, rot=(-8, 0, 0))
+    p.box(cz + Vector((-0.22, 0, -0.02)), (0.12, 1.0, 0.2), S, 0.03)
+    p.box(cz + Vector((0.22, 0, -0.02)), (0.12, 1.0, 0.2), S, 0.03)
+    # A vein of glow running down from the core to the first band.
+    p.box(at(2.65, 0.62), (0.06, 1.0, 0.06), "glow", 0.0)
+    # The old waterline: barnacle bumps and hanging kelp low on the stone.
+    for k in range(10):
+        a = rng.uniform(0, 2 * math.pi)
+        y = rng.uniform(0.6, 1.5)
+        rr = 0.7 - (y - 0.5) * 0.08
+        c = at(y) + Vector((math.cos(a) * rr, 0, math.sin(a) * rr))
+        p.cyl(c, c + Vector((math.cos(a), 0, math.sin(a))) * 0.1, rng.uniform(0.05, 0.1), S, 5)
+    for k in range(3):
+        a = k * 2.1 + 0.6
+        x, z = math.cos(a) * 0.72, math.sin(a) * 0.72 + 0.06
+        for j in range(3):
+            xo = x + (j - 1) * 0.1
+            p.box((xo, 1.15 - j * 0.0, z * 1.0 + 0.03), (0.09, 1.0 + 0.2 * j, 0.03), "kelp", 0.0,
+                  rot=(0, math.degrees(-a) + 90, rng.uniform(-8, 8)))
+
+
+BUILDERS = {f.__name__: f for f in (boulder_s, boulder_m, boulder_l, cliff_a, cliff_b, cliff_c, spire_gate, waystone)}
 
 
 def tri_count(ob):
@@ -315,4 +493,4 @@ def main(ids):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1:])
+    main(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:])

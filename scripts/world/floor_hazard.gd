@@ -49,6 +49,9 @@ const POISON_DPS := 0.025
 const HARD_DEAD_MULT := 0.8
 ## Hard and up: damage share × this.
 const HARD_SHARE_MULT := 1.5
+## Nightmare: shorter dead windows and bigger hits still (the warnings never shrink).
+const NIGHTMARE_DEAD_MULT := 0.7
+const NIGHTMARE_SHARE_MULT := 1.75
 
 var kind: Kind = Kind.SHOCK
 ## Footprint (x, z) in metres; a geyser uses GEYSER_RADIUS instead.
@@ -155,11 +158,15 @@ func advance(delta: float, players = null) -> void:
 
 ## How much the dead windows shrink on `m` (1.0 on Normal).
 static func dead_mult(m: Enums.Mode) -> float:
+	if m >= Enums.Mode.NIGHTMARE:
+		return NIGHTMARE_DEAD_MULT
 	return HARD_DEAD_MULT if m >= Enums.Mode.HARD else 1.0
 
 
 ## How much bigger each hit's share of max HP is on `m` at Overload `n` (1.0 on Normal).
 static func share_mult(m: Enums.Mode, n: int = 0) -> float:
+	if m >= Enums.Mode.NIGHTMARE:
+		return NIGHTMARE_SHARE_MULT * Difficulty.overload_dmg_mult(n)
 	return (HARD_SHARE_MULT if m >= Enums.Mode.HARD else 1.0) * Difficulty.overload_dmg_mult(n)
 
 
@@ -421,6 +428,7 @@ func _surface(look: int, half: Vector2, plane: Vector2, y: float) -> MeshInstanc
 	var mat := ShaderMaterial.new()
 	mat.shader = SURFACE
 	mat.set_shader_parameter("kind", look)
+	mat.set_shader_parameter("danger", SignalPalette.map_signal(Color(1.0, 0.08, 0.05)))
 	mat.set_shader_parameter("size", half)
 	m.material_override = mat
 	m.position.y = y

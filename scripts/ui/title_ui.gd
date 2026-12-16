@@ -19,7 +19,6 @@ const INK := Color(0.03, 0.05, 0.085)
 const AQUA := Color(0.45, 0.9, 1.0)
 const DEEP := Color(0.12, 0.42, 0.62)
 const DIM := Color(0.74, 0.8, 0.88)
-const DANGER := Color(1.0, 0.38, 0.32)
 const MENU_X := 118.0
 const MENU_Y := 412.0
 const ROW_H := 56.0
@@ -43,7 +42,8 @@ var _capture_age := 0.0
 ## SaveService.summary() of the save (empty = no save).
 var summary: Dictionary = {}
 ## True when the last input came from a gamepad (the hints show pad buttons).
-var pad := false
+var pad: bool:
+	get: return PlayerInput.using_pad()
 var _root: Control
 var _vig: ShaderMaterial
 var _menu_mix := 0.0
@@ -63,6 +63,7 @@ var _focus := 0
 var _row_h := ROW_H
 var _row_font := 30
 var _card: PanelContainer
+var _compendium: MenuScreen
 var _card_box: VBoxContainer
 var _hints: HBoxContainer
 var _version: Label
@@ -90,6 +91,7 @@ class Row:
 
 func _ready() -> void:
 	PlayerInput.ensure_ui_pad()
+	PlayerInput.watch_device(_refresh_hints)
 	layer = 5
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_font_title = _font(1.1, 14)
@@ -430,7 +432,7 @@ func _back_to_attract() -> void:
 
 ## The main menu's entries, in order (Continue only with a save, and then it comes first).
 static func main_ids(has_save: bool) -> Array:
-	return (["continue"] if has_save else []) + ["new", "options", "credits", "quit"]
+	return (["continue"] if has_save else []) + ["new", "options", "compendium", "credits", "quit"]
 
 
 func _main_page() -> Array:
@@ -452,6 +454,9 @@ func _main_page() -> Array:
 			"options":
 				out.append({"id": id, "text": "Options", "desc": "Sound, display and screen shake.",
 					"action": func(): _open_page({"id": "options", "heading": "OPTIONS", "build": _options_page, "compact": true})})
+			"compendium":
+				out.append({"id": id, "text": "Compendium", "desc": "Every stat, rule, status, modifier, weapon and enemy you have met, with worked examples from your save.",
+					"action": func(): _open_compendium()})
 			"credits":
 				out.append({"id": id, "text": "Credits", "desc": "Who made this, and how.",
 					"action": func(): _open_page({"id": "credits", "heading": "CREDITS", "build": _credits_page})})
@@ -459,6 +464,19 @@ func _main_page() -> Array:
 				out.append({"id": id, "text": "Quit", "desc": "Close ShardFall. Your progress is saved.",
 					"action": func(): _choose(quit_chosen)})
 	return out
+
+
+## The Compendium over the title menu: the same book as the in-game one, from your save (or a fresh start).
+func _open_compendium() -> void:
+	if _compendium == null:
+		_compendium = MenuScreen.new()
+		_compendium.process_mode = Node.PROCESS_MODE_ALWAYS
+		add_child(_compendium)
+		_compendium.closed.connect(func():
+			Sfx.ui("ui_back", -6.0)
+			_refresh_hints())
+	Sfx.ui("ui_confirm", -6.0)
+	Compendium.open_alone(_compendium, Compendium.progress_for_title())
 
 
 func _confirm_page() -> Array:
@@ -491,6 +509,18 @@ func _options_page() -> Array:
 		{"text": "Camera distance", "kind": "choice", "desc": "Near for drama (11 m), Far to see more of a fight (17 m).",
 			"get": func(): return GameSettings.CAMERA_NAMES[int(GameSettings.get_value("camera"))],
 			"step": func(d): GameSettings.step_choice("camera", d)},
+		{"text": "Camera follow", "kind": "choice", "desc": "Free keeps the view where you put it; Auto-behind swings it behind the way you run. The right stick always wins. Tap or hold the Recenter button for either.",
+			"get": func(): return "Auto-behind" if GameSettings.get_value("cam_follow") else "Free",
+			"step": func(_d): GameSettings.set_value("cam_follow", not GameSettings.get_value("cam_follow"))},
+		{"text": "Overhead HP", "kind": "choice", "desc": "A small HP and MP bar over your creature. Auto shows it when hurt or below half; Always keeps it up; Off hides it.",
+			"get": func(): return GameSettings.OVERHEAD_NAMES[int(GameSettings.get_value("overhead_hp"))],
+			"step": func(d): GameSettings.step_choice("overhead_hp", d)},
+		{"text": "Aim speed", "kind": "choice", "desc": "How fast the right stick moves your aim while you hold Aim with a gun.",
+			"get": func(): return GameSettings.AIM_SPEED_NAMES[int(GameSettings.get_value("aim_speed"))],
+			"step": func(d): GameSettings.step_choice("aim_speed", d)},
+		{"text": "Colorblind", "kind": "choice", "desc": "Swaps the danger and safe colours for ones you can tell apart: Protanopia and Deuteranopia use orange against blue, Tritanopia red against cyan. Warnings also get stripes.",
+			"get": func(): return SignalPalette.MODE_NAMES[int(GameSettings.get_value("colorblind"))],
+			"step": func(d): GameSettings.step_colorblind(d)},
 		{"text": "Controls", "desc": "Rebind the keyboard, mouse and gamepad.",
 			"action": func(): _open_page({"id": "controls", "heading": "CONTROLS", "build": _controls_page, "compact": true})},
 		{"text": "Back", "desc": "Your options are saved.", "action": func(): _back()},
@@ -613,7 +643,7 @@ func _back() -> void:
 func _show_page(delay: float = 0.0) -> void:
 	var page: Dictionary = _stack[-1]
 	_heading.text = page.heading
-	_heading.add_theme_color_override("font_color", DANGER if page.get("danger", false) else AQUA)
+	_heading.add_theme_color_override("font_color", UiStyle.danger() if page.get("danger", false) else AQUA)
 	var tw := create_tween()
 	tw.tween_property(_heading, "modulate:a", 1.0 if page.heading != "" else 0.0, 0.3).set_delay(delay)
 	_clear_rows()
@@ -647,12 +677,12 @@ func _make_row(e: Dictionary, i: int) -> Row:
 	r.size = Vector2(ROW_W, _row_h - 4)
 	r.mouse_filter = Control.MOUSE_FILTER_STOP
 	_rows_box.add_child(r)
-	r.line = _fade_line(330.0, Color(DANGER if e.get("danger", false) else AQUA, 0.9), false)
+	r.line = _fade_line(330.0, Color(UiStyle.danger() if e.get("danger", false) else AQUA, 0.9), false)
 	r.line.position = Vector2(34, _row_h - 12)
 	r.add_child(r.line)
 	r.marker = Polygon2D.new()
 	r.marker.polygon = PackedVector2Array([Vector2(0, -11), Vector2(6, 0), Vector2(0, 11), Vector2(-6, 0)])
-	r.marker.color = DANGER if e.get("danger", false) else AQUA
+	r.marker.color = UiStyle.danger() if e.get("danger", false) else AQUA
 	r.marker.position = Vector2(14, _row_h * 0.5 - 4)
 	if _row_h < ROW_H:
 		r.marker.scale = Vector2.ONE * 0.8
@@ -776,7 +806,7 @@ func _update_card(delay: float = 0.0) -> void:
 		return
 	var e: Dictionary = _rows[_focus].entry
 	var danger: bool = e.get("danger", false) or _stack[-1].get("danger", false)
-	(_card.get_theme_stylebox("panel") as StyleBoxFlat).border_color = Color(DANGER if danger else AQUA, 0.9)
+	(_card.get_theme_stylebox("panel") as StyleBoxFlat).border_color = Color(UiStyle.danger() if danger else AQUA, 0.9)
 	if e.get("id", "") == "continue":
 		var lines := card_lines(summary, Time.get_unix_time_from_system())
 		_label(_card_box, "CONTINUE YOUR JOURNEY", 15, AQUA, _font(0.3, 4))
@@ -792,7 +822,7 @@ func _update_card(delay: float = 0.0) -> void:
 	else:
 		var stack_id: String = _stack[-1].id
 		var head: String = "CREDITS" if stack_id == "credits" else e.get("card_head", String(e.text).to_upper())
-		_label(_card_box, head, 15, DANGER if danger else AQUA, _font(0.3, 4))
+		_label(_card_box, head, 15, UiStyle.danger() if danger else AQUA, _font(0.3, 4))
 		var body := _label(_card_box, e.get("desc", ""), 19, Color(0.92, 0.95, 0.98), _font_small)
 		body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		body.custom_minimum_size = Vector2(CARD_RECT.size.x - 48, 0)
@@ -855,7 +885,7 @@ func _refresh_hints() -> void:
 		h = [["D-PAD", "Select"]]
 		if adjust:
 			h.append(["◀ ▶", "Change"])
-		h += [["A", "Confirm"], ["B", "Back"]]
+		h += [[PlayerInput.pad_text("A"), "Confirm"], [PlayerInput.pad_text("B"), "Back"]]
 	else:
 		h = [["↑ ↓", "Select"]]
 		if adjust:
@@ -916,10 +946,10 @@ func _process(delta: float) -> void:
 func _draw_row(r: Row) -> void:
 	var e := r.hl
 	var danger: bool = r.entry.get("danger", false)
-	var lit := DANGER if danger else Color(1, 1, 1)
+	var lit := UiStyle.danger() if danger else Color(1, 1, 1)
 	r.modulate.a = r.appear
 	r.label.position.x = 34.0 + 16.0 * e - 40.0 * (1.0 - r.appear)
-	r.label.add_theme_color_override("font_color", (Color(DANGER, 0.75) if danger else DIM).lerp(lit, e))
+	r.label.add_theme_color_override("font_color", (Color(UiStyle.danger(), 0.75) if danger else DIM).lerp(lit, e))
 	r.marker.scale = Vector2.ONE * e * (0.8 if _row_h < ROW_H else 1.0)
 	r.marker.rotation = sin(_t * 2.0) * 0.25
 	r.line.size.x = 330.0 * ease(e, 0.5)
@@ -947,13 +977,9 @@ func _draw_row(r: Row) -> void:
 # --- Input ------------------------------------------------------------------------------------
 
 func _input(event: InputEvent) -> void:
-	var was_pad := pad
-	if event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.5):
-		pad = true
-	elif event is InputEventKey or (event is InputEventMouseButton and event.pressed):
-		pad = false
-	if pad != was_pad:
-		_refresh_hints()
+	if _compendium != null and _compendium.is_open():
+		return   # the Compendium has the keys
+	PlayerInput.note_event(event)
 	match state:
 		State.ATTRACT:
 			if _pressed_anything(event) and _logo.position.distance_to(LOGO_ATTRACT) < 1.0:

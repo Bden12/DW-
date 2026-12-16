@@ -175,16 +175,23 @@ func _dress(scene: PackedScene) -> void:
 
 ## Gives a Blender mesh this creature's materials, matched by slot name.
 func _skin(mi: MeshInstance3D) -> void:
+	var only_eyes := mi.mesh.get_surface_count() > 0
 	for s in mi.mesh.get_surface_count():
 		var src := mi.mesh.surface_get_material(s)
 		var slot := src.resource_name if src else ""
+		only_eyes = only_eyes and slot in EYE_SLOTS
 		var mat: Variant = get(slot) if slot in SLOTS else null
 		if mat:
 			mi.set_surface_override_material(s, mat)
 		elif src is StandardMaterial3D:
 			mi.set_meta(&"coat", true)   # a painted coat (Cindrel's fox fur) stays as authored; flashes use an overlay
+	if only_eyes:
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
+## Eyes are too small to cast a shadow anyone can see: leaving them out of the shadow passes saves
+## their surfaces' draw calls (about 4 each, times the sun's cascades) on every creature (step 116).
+const EYE_SLOTS := ["eye", "sclera", "pupil", "glint"]
 const SLOTS := ["main", "belly", "dark", "accent", "glow", "eye", "sclera", "pupil", "glint", "claw", "metal"]
 
 

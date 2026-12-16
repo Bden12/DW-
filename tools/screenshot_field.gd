@@ -15,6 +15,7 @@ extends SceneTree
 ##   aerial — the whole field from high above (camera pulled far back)
 ##   map    — the full map after walking the first half of the valley
 ##   fullmap — the full map with everything revealed: the field and the Spire
+##   waystone, waystone_asleep — the Waystone close, awake / asleep (step 77)
 ##   grove  — the first grove of trees; add the word "collisions" after the PNG path to draw every
 ##            collision shape (any view): render.sh screenshot_field gate out.png collisions
 ##   xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/screenshot_field.gd -- <view> out.png
@@ -70,6 +71,24 @@ func _process(_delta: float) -> bool:
 				at = l.center(23, 1) + Vector3(0, 0, 3)
 				arena.rig.distance = 30.0
 				f.waystone.interact(player)
+			"waystone", "waystone_asleep":   # step 77: the Waystone close (asleep = before attuning)
+				at = f.waystone.position + Vector3(0, 1.8, 2.0)
+				arena.rig.distance = 9.0
+				arena.rig.pitch_degrees = 24.0
+				arena.apply_look(1.0)
+				player.visible = false
+				if view == "waystone":
+					f.waystone.is_attuned = func() -> bool: return true
+			"gate_open", "gate_side":   # step 76 E2: the way in unlocked (no siege), from the front / the side
+				at = l.center(23, 1) + Vector3(0, 8.0, 7)
+				arena.rig.distance = 58.0
+				arena.rig.pitch_degrees = 30.0
+				arena.apply_look(1.0)
+				if view == "gate_side":   # from the side and far enough back to see the Spire's tips
+					at += Vector3(0, 8.0, 0)
+					arena.rig.distance = 70.0
+					arena.rig.yaw = deg_to_rad(40.0)
+				f.gate_door.set_lock("")
 			"grove":   # the first grove of trees, from above and a little south (use with "collisions")
 				at = l.center_v(l.find("T")[0]) + Vector3(0, 0, 4.0)
 				arena.rig.distance = 16.0
@@ -135,7 +154,7 @@ func _process(_delta: float) -> bool:
 				for e in f.pack_enemies + f.event_enemies:
 					if is_instance_valid(e) and e.global_position.distance_to(at) < 45.0:
 						e.queue_free()
-			"guard", "parry":
+			"guard", "parry", "aim", "aim_lob", "aim_wall":
 				at = l.center(20, 21) + Vector3(-2.5, 0, 0.5)
 				arena.rig.distance = 9.0
 			"combat":
@@ -174,6 +193,8 @@ func _process(_delta: float) -> bool:
 		return _combat(player, f)
 	if view in ["guard", "parry"]:
 		return _guard(player, f)
+	if view in ["aim", "aim_lob", "aim_wall"]:
+		return _aim(player, f)
 	if view == "warband" and frames == 58:   # late: the software renderer's frames are long
 		_warband_act(player)
 	if view == "emerge" and frames == 60:
@@ -393,6 +414,38 @@ func _demo_fx(player: PlayerController, e: Combatant) -> void:
 	AttackTelegraph.line(par, at + Vector3(-5, 0, 2.2), Vector3(1, 0, -0.2), 9.0, 1.6, 4.0)
 	AttackTelegraph.circle(par, at + Vector3(0.4, 0, -2.4), 1.8, 0.4)   # about to land: rim flashing
 
+## Gun aim mode (Aim held): "aim" a Rifle's crosshair closing on a Gristlehop, "aim_wall" the same
+## with nothing in the line, "aim_lob" a Lobber's ground ring (the Gristlehop in the blast).
+func _aim(player: PlayerController, f: SaltmereFlats) -> bool:
+	if frames < 40:
+		return false
+	var e: Enemy = f.pack_enemies[0]
+	if frames == 40:
+		player.weapon = SliceContent.weapon("Lobber" if view == "aim_lob" else "Rifle")
+		player.rotation.y = 0.0
+		e.max_hp = 1e6
+		var d := 5.0 if view != "aim_lob" else 8.0
+		e.global_position = player.global_position + Vector3(0, 0, -d)
+		e._home = e.global_position
+		Input.action_press(PlayerInput.action(0, "aim"))
+	e.hp = e.max_hp
+	player._mouse_aim = false   # the real cursor must not aim the shot
+	if frames > 40:
+		player.aim_yaw = 0.0   # nor a real pad's stick
+		if view != "aim_wall":
+			e.global_position = player.global_position + Vector3(0, 0, -(5.0 if view == "aim" else 8.0))
+			e.velocity = Vector3.ZERO
+	if view == "aim_wall" and frames > 40:
+		e.global_position = player.global_position + Vector3(30, 0, 0)
+	if view == "aim_lob" and frames == 41:
+		player.aim_dist = 8.0
+	if frames == 140:
+		print("AIMDBG pads=", Input.get_connected_joypads(), " stick=", PlayerInput.aim_stick(0), " on=", player.is_aiming(), " aim_yaw=", player.aim_yaw, " rig=", arena.rig.rotation.y, " target=", arena.rig.target == player, " rot=", player.rotation.y, " e=", e.global_position, " p=", player.global_position)
+		root.get_viewport().get_texture().get_image().save_png(out_path)
+		return true
+	return false
+
+
 ## The shield up in front of a Gristlehop; for "parry", raised just as its bite comes and saved
 ## during the parry's hitstop.
 func _guard(player: PlayerController, f: SaltmereFlats) -> bool:
@@ -443,7 +496,12 @@ func _gun_rounds(player: PlayerController) -> bool:
 			var dir := Vector3(0, 0, -1)
 			var from := player.global_position + Vector3((i - (list.size() - 1) * 0.5) * 2.4, 0.9, -2.0)
 			var col: Color = SliceContent.weapon(list[i]).color
-			var shot := Projectile.fire(player.get_parent(), from, dir, 2.5, 12.0, func(_t): pass, col, true, 0.18)
+			var shot: Projectile
+			if list[i] == "Lobber":   # a lobbed blast round with its landing circle
+				shot = Projectile.fire_blast(player.get_parent(), from, dir, 2.5, 5.0, Callable(), col, true, 0.24)
+				shot.show_landing(3.0)
+			else:
+				shot = Projectile.fire(player.get_parent(), from, dir, 2.5, 12.0, func(_t): pass, col, true, 0.18)
 			RoundFx.attach(shot, dir, list[i])
 			RoundFx.muzzle(player.get_parent(), from + dir * 0.5, dir, col)
 	if frames == 52:

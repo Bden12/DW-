@@ -13,20 +13,20 @@ class_name PlayerInput
 ## still be rebound. A first run with no saved file picks the profile that matches the connected pad.
 
 const ACTIONS := ["left", "right", "up", "down", "attack", "spell", "spell_swap", "disk", "interact",
-	"cam_left", "cam_right", "relic_next", "menu", "disk_next", "disk1", "disk2", "disk3", "disk4", "map", "block", "jump"]
+	"cam_left", "cam_right", "camera_recenter", "relic_next", "menu", "disk_next", "disk1", "disk2", "disk3", "disk4", "map", "block", "jump", "aim", "weapon_swap"]
 
 ## The rebinding pages' rows, in order: [action, name].
 const LABELS := [
-	["attack", "Attack"], ["block", "Block / parry"], ["jump", "Jump"], ["spell", "Cast spell"], ["spell_swap", "Swap spell"],
+	["attack", "Attack"], ["block", "Block / parry"], ["jump", "Jump"], ["aim", "Aim (guns, hold)"], ["spell", "Cast spell"], ["spell_swap", "Swap spell"], ["weapon_swap", "Swap weapon (favourites)"],
 	["disk", "Use disk"], ["disk_next", "Next disk"], ["interact", "Talk / open / use"],
 	["relic_next", "Next relic"], ["map", "Map"], ["menu", "Bag"],
-	["cam_left", "Turn camera left"], ["cam_right", "Turn camera right"],
+	["cam_left", "Turn camera left"], ["cam_right", "Turn camera right"], ["camera_recenter", "Recenter camera (tap) / follow (hold)"],
 	["disk1", "Disk slot 1"], ["disk2", "Disk slot 2"], ["disk3", "Disk slot 3"], ["disk4", "Disk slot 4"],
 	["left", "Move left"], ["right", "Move right"], ["up", "Move up"], ["down", "Move down"]]
 ## Movement is the left stick on a pad and the camera the right stick: neither is rebound there.
 const PAD_FIXED := ["left", "right", "up", "down"]
 ## The actions on each kind's second page.
-const EXTRA_ACTIONS := ["cam_left", "cam_right", "disk1", "disk2", "disk3", "disk4", "left", "right", "up", "down"]
+const EXTRA_ACTIONS := ["cam_left", "cam_right", "camera_recenter", "disk1", "disk2", "disk3", "disk4", "left", "right", "up", "down"]
 const KINDS := ["key", "pad"]
 const PAD_PROFILES := ["playstation", "xbox"]
 const PROFILE_NAMES := {"playstation": "PlayStation (DualSense)", "xbox": "Xbox"}
@@ -35,7 +35,16 @@ const BUTTON_NAMES := {0: "A", 1: "B", 2: "X", 3: "Y", 4: "Select", 5: "Guide", 
 	9: "LB", 10: "RB", 11: "D-pad up", 12: "D-pad down", 13: "D-pad left", 14: "D-pad right", 15: "Mute", 20: "Touchpad"}
 const AXIS_NAMES := {"0:-1": "Left stick left", "0:1": "Left stick right", "1:-1": "Left stick up", "1:1": "Left stick down",
 	"2:-1": "Right stick left", "2:1": "Right stick right", "3:-1": "Right stick up", "3:1": "Right stick down",
-	"4:1": "L2", "5:1": "R2"}
+	"4:1": "LT", "5:1": "RT"}
+## One table for every pad button name. Logical tokens (the Xbox names) map to what each family
+## prints. Nintendo and other pads fall back to the Xbox labels.
+const PAD_LABELS := {
+	"xbox": {"A": "A", "B": "B", "X": "X", "Y": "Y", "LB": "LB", "RB": "RB", "LT": "LT", "RT": "RT",
+		"L3": "LS", "R3": "RS", "Select": "View", "Start": "Menu", "Guide": "Guide", "Mute": "Mute", "Touchpad": "Touchpad"},
+	"playstation": {"A": "Cross", "B": "Circle", "X": "Square", "Y": "Triangle", "LB": "L1", "RB": "R1", "LT": "L2", "RT": "R2",
+		"L3": "L3", "R3": "R3", "Select": "Create", "Start": "Options", "Guide": "PS", "Mute": "Mute", "Touchpad": "Touchpad"},
+}
+const _TOKEN_ALIASES := {"START": "Start", "SELECT": "Select", "VIEW": "Select", "MENU": "Start"}
 
 ## Where the bindings are kept (tests point this at a scratch file).
 static var path := "user://controls.cfg"
@@ -51,6 +60,7 @@ static func action(player_id: int, name: String) -> StringName:
 
 static func ensure(player_id: int) -> void:
 	_load_once()
+	ensure_watch()
 	if InputMap.has_action(action(player_id, "attack")):
 		return
 	for a in ACTIONS:
@@ -77,8 +87,8 @@ static func axis_spec(axis: int, dir: int) -> String:
 
 
 ## The gamepad buttons of a profile (action -> specs). Movement is the left stick in both.
-## Square/X attack, Cross/A jump, Circle/B guard (and L2/LT), Triangle/Y spell; L1/LB swap spell, R1/RB use, R2/RT disk.
-## Weapons are changed in the equipment screen, so no button cycles them.
+## Square/X attack, Cross/A jump, Circle/B guard, Triangle/Y spell; L1/LB swap spell, R1/RB use, R2/RT disk.
+## D-pad left swaps to the next favourite weapon (C2); the weapons page picks the favourites.
 static func pad_layout(name: String) -> Dictionary:
 	var b := button_spec
 	var a := axis_spec
@@ -89,16 +99,21 @@ static func pad_layout(name: String) -> Dictionary:
 	# choice: attack Square/X, jump Cross/A, guard Circle/B, spell Triangle/Y.
 	var out := {
 		"attack": [b.call(JOY_BUTTON_X)],
-		"block": [b.call(JOY_BUTTON_B), a.call(JOY_AXIS_TRIGGER_LEFT, 1)],
+		"block": [b.call(JOY_BUTTON_B)],
 		"jump": [b.call(JOY_BUTTON_A)],
+		# Aim is L2 (hold, guns only); guard is Circle/B.
+		"aim": [a.call(JOY_AXIS_TRIGGER_LEFT, 1)],
 		"spell": [b.call(JOY_BUTTON_Y)],
 		"spell_swap": [b.call(JOY_BUTTON_LEFT_SHOULDER), b.call(JOY_BUTTON_DPAD_RIGHT)],
 		"disk": [a.call(JOY_AXIS_TRIGGER_RIGHT, 1)],
 		"disk_next": [b.call(JOY_BUTTON_DPAD_DOWN)],
 		"interact": [b.call(JOY_BUTTON_RIGHT_SHOULDER)],
 		"relic_next": [b.call(JOY_BUTTON_DPAD_UP)],
+		"weapon_swap": [b.call(JOY_BUTTON_DPAD_LEFT)],
 		"map": [b.call(JOY_BUTTON_BACK)],
 		"menu": [b.call(JOY_BUTTON_START)],
+		# R3 (right stick click): swing the camera behind you. Menus use R3 for chips, play leaves it free.
+		"camera_recenter": [b.call(JOY_BUTTON_RIGHT_STICK)],
 	}
 	if name == "playstation":
 		out["map"].append(b.call(JOY_BUTTON_TOUCHPAD))
@@ -124,10 +139,10 @@ static func defaults(pad_profile: String = "playstation") -> Dictionary:
 		"up": [k.call(KEY_W), k.call(KEY_UP)], "down": [k.call(KEY_S), k.call(KEY_DOWN)],
 		"attack": [k.call(KEY_J), mouse_spec(MOUSE_BUTTON_LEFT)],
 		"block": [k.call(KEY_SHIFT), mouse_spec(MOUSE_BUTTON_RIGHT)],
-		"jump": [k.call(KEY_SPACE)], "spell": [k.call(KEY_K)], "spell_swap": [k.call(KEY_U)],
+		"jump": [k.call(KEY_SPACE)], "aim": [mouse_spec(MOUSE_BUTTON_RIGHT), k.call(KEY_CTRL)], "spell": [k.call(KEY_K)], "spell_swap": [k.call(KEY_U)], "weapon_swap": [k.call(KEY_Z)],
 		"disk": [k.call(KEY_L)], "disk_next": [], "interact": [k.call(KEY_F)],
 		"relic_next": [k.call(KEY_G)], "map": [k.call(KEY_M)],
-		"menu": [k.call(KEY_I)], "cam_left": [k.call(KEY_Q)], "cam_right": [k.call(KEY_E)],
+		"menu": [k.call(KEY_I)], "cam_left": [k.call(KEY_Q)], "cam_right": [k.call(KEY_E)], "camera_recenter": [k.call(KEY_TAB)],
 		"disk1": [k.call(KEY_1)], "disk2": [k.call(KEY_2)], "disk3": [k.call(KEY_3)], "disk4": [k.call(KEY_4)],
 	}
 	var pads := pad_layout(pad_profile)
@@ -181,7 +196,7 @@ static func make_event(spec: String, device: int) -> InputEvent:
 
 
 ## What a spec is called on screen ("J", "Right click", "Square", "L2").
-static func spec_name(spec: String, device: int = 0) -> String:
+static func spec_name(spec: String, device: int = -1) -> String:
 	var p := spec.split(":")
 	if p.size() < 2:
 		return "?"
@@ -200,7 +215,7 @@ static func spec_name(spec: String, device: int = 0) -> String:
 
 
 ## An action's bindings of one kind ("key" or "pad"), named and joined: "J / Space / Left click".
-static func describe(act: String, kind: String, device: int = 0) -> String:
+static func describe(act: String, kind: String, device: int = -1) -> String:
 	_load_once()
 	var list: Array = bindings.get(act, {}).get(kind, [])
 	if list.is_empty():
@@ -209,7 +224,7 @@ static func describe(act: String, kind: String, device: int = 0) -> String:
 
 
 ## The first binding's name only (the prompt keycap): "F", "Cross".
-static func short_name(act: String, kind: String, device: int = 0) -> String:
+static func short_name(act: String, kind: String, device: int = -1) -> String:
 	_load_once()
 	var list: Array = bindings.get(act, {}).get(kind, [])
 	return spec_name(list[0], device) if not list.is_empty() else "-"
@@ -274,6 +289,12 @@ static func load_from(file: String) -> void:
 				bindings[act][kind] = ok
 	for act in PAD_FIXED:
 		bindings[act]["pad"] = defaults(profile)[act]["pad"]
+	# Older files kept L2 on guard; L2 now aims, so guard keeps its other buttons.
+	if not cfg.has_section_key("pad", "aim"):
+		var l2 := axis_spec(JOY_AXIS_TRIGGER_LEFT, 1)
+		bindings["block"]["pad"].erase(l2)
+		if bindings["block"]["pad"].is_empty():
+			bindings["block"]["pad"] = defaults(profile)["block"]["pad"]
 
 
 static func save_to(file: String = "") -> bool:
@@ -289,6 +310,7 @@ static func save_to(file: String = "") -> bool:
 ## Menus (focus, title screen) listen to the ui_* actions, which ship without gamepad buttons for
 ## accept and back: Cross/A selects, Circle/B goes back, the d-pad and left stick already move.
 static func ensure_ui_pad() -> void:
+	ensure_watch()
 	for pair in [["ui_accept", JOY_BUTTON_A], ["ui_cancel", JOY_BUTTON_B]]:
 		var has := false
 		for e in InputMap.action_get_events(pair[0]):
@@ -332,6 +354,24 @@ static func _apply(pid: int) -> void:
 				InputMap.action_add_event(name, ev)
 
 
+## The right stick as an aim push (x right, y down; each axis -1..1 past the dead zone).
+static func aim_stick(player_id: int) -> Vector2:
+	var v := Vector2(Input.get_joy_axis(player_id, JOY_AXIS_RIGHT_X), Input.get_joy_axis(player_id, JOY_AXIS_RIGHT_Y))
+	if v.length() < STICK_DEADZONE:
+		return Vector2.ZERO
+	return v.normalized() * ((v.length() - STICK_DEADZONE) / (1.0 - STICK_DEADZONE))
+
+
+## True while the Recenter button is held (the camera then trails behind your movement).
+static func recenter_held(player_id: int) -> bool:
+	return Input.is_action_pressed(action(player_id, "camera_recenter"))
+
+
+## True when the Aim button is held.
+static func aim_held(player_id: int) -> bool:
+	return Input.is_action_pressed(action(player_id, "aim"))
+
+
 ## The right stick's sideways push for the camera, -1..1 with a dead zone (0 with no pad).
 static func look_axis(player_id: int) -> float:
 	var v := Input.get_joy_axis(player_id, JOY_AXIS_RIGHT_X)
@@ -340,21 +380,124 @@ static func look_axis(player_id: int) -> float:
 	return signf(v) * (absf(v) - STICK_DEADZONE) / (1.0 - STICK_DEADZONE)
 
 
-## True when pad `device` is a PlayStation pad (DualSense, DualShock): Godot's SDL mapping already
-## gives it the same button indices as an Xbox pad (Cross = A, Circle = B, Square = X, Triangle = Y,
-## Create/Share = Back, Options = Start), so only the labels shown to the player differ.
-static func is_playstation(device: int = 0) -> bool:
-	var n := Input.get_joy_name(device).to_lower()
-	return n.contains("ps5") or n.contains("ps4") or n.contains("ps3") or n.contains("dualsense") \
-		or n.contains("dualshock") or n.contains("playstation") or n.contains("sony")
+## The pad family a joystick name belongs to: "playstation" or "xbox". Godot's SDL mapping gives every
+## pad the Xbox button indices (Cross = A, Circle = B, Square = X, Triangle = Y), so only the labels
+## differ. Nintendo and unknown pads show the Xbox labels.
+static func family_of(joy_name: String) -> String:
+	var n := joy_name.to_lower()
+	for w in ["ps5", "ps4", "ps3", "dualsense", "dualshock", "playstation", "sony", "wireless controller"]:
+		if n.contains(w):
+			return "playstation"
+	return "xbox"
 
 
-## Face-button and trigger names for the pad in use: {"A": "Cross", ...} on PlayStation pads.
-static func pad_name(button: String, device: int = 0) -> String:
-	if not is_playstation(device):
-		return button
-	return {"A": "Cross", "B": "Circle", "X": "Square", "Y": "Triangle", "Start": "Options",
-		"Select": "Create", "LB": "L1", "RB": "R1", "Guide": "PS", "Mute": "Mute"}.get(button, button)
+# --- The device in use (one source of truth for every on-screen prompt) -----------------------
+
+static var _using_pad := false
+static var _pad_family := ""
+## Bumped whenever the device (key / xbox / playstation) changes.
+static var device_version := 0
+static var _listeners: Array = []
+
+
+## "key", "xbox" or "playstation": the device the last real input came from.
+static func last_device() -> String:
+	return pad_family() if _using_pad else "key"
+
+
+static func using_pad() -> bool:
+	return _using_pad
+
+
+## The family of the pad last used, else the first pad plugged in, else "xbox".
+static func pad_family() -> String:
+	if _pad_family != "":
+		return _pad_family
+	var pads := Input.get_connected_joypads()
+	return family_of(Input.get_joy_name(pads[0])) if not pads.is_empty() else "xbox"
+
+
+## Feed every input event here. A pad button, or a stick / trigger past 0.5, switches to the pad;
+## a key or mouse click switches to the keyboard. Mouse motion alone changes nothing.
+## `joy_name` is for tests; "" asks the engine.
+static func note_event(event: InputEvent, joy_name: String = "") -> void:
+	var pad := false
+	var key := false
+	if event is InputEventJoypadButton and event.pressed:
+		pad = true
+	elif event is InputEventJoypadMotion and absf(event.axis_value) > 0.5:
+		pad = true
+	elif event is InputEventKey and event.pressed:
+		key = true
+	elif event is InputEventMouseButton and event.pressed:
+		key = true
+	if not pad and not key:
+		return
+	var before := last_device()
+	_using_pad = pad
+	if pad:
+		_pad_family = family_of(joy_name if joy_name != "" else Input.get_joy_name(event.device))
+	if last_device() != before:
+		device_version += 1
+		_notify_listeners()
+
+
+static func reset_device() -> void:
+	_using_pad = false
+	_pad_family = ""
+	device_version += 1
+
+
+## Calls `cb` whenever the device changes (a freed owner drops out by itself).
+static func watch_device(cb: Callable) -> void:
+	if not _listeners.has(cb):
+		_listeners.append(cb)
+
+
+static func _notify_listeners() -> void:
+	_listeners = _listeners.filter(func(c): return c.is_valid())
+	for c in _listeners.duplicate():
+		c.call()
+
+
+## Puts an always-running node in the tree that feeds note_event, so the device is tracked in play,
+## in menus, on the title screen and while paused.
+static func ensure_watch() -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree == null or tree.root == null or tree.root.get_node_or_null("InputWatch") != null:
+		return
+	var w := InputWatch.new()
+	w.name = "InputWatch"
+	tree.root.add_child.call_deferred(w)
+
+
+## The label of one logical button ("A", "LB", "Start") in a family (default: the last pad's).
+static func button_label(token: String, family: String = "") -> String:
+	var fam := family if family != "" else pad_family()
+	var t: String = _TOKEN_ALIASES.get(token.to_upper(), token) if token.length() > 2 else token
+	return PAD_LABELS.get(fam, PAD_LABELS["xbox"]).get(t, token)
+
+
+## A hint's pad words in the pad's labels: "LB RB" becomes "L1 R1" on PlayStation.
+static func pad_text(tokens: String) -> String:
+	return " ".join(Array(tokens.split(" ")).map(func(t): return button_label(t)))
+
+
+## One prompt: the keyboard text, or the pad words when a pad was used last.
+static func prompt_text(key_text: String, pad_tokens: String) -> String:
+	return pad_text(pad_tokens) if _using_pad else key_text
+
+
+## True when pad `device` is a PlayStation pad. (-1: the pad in use.)
+static func is_playstation(device: int = -1) -> bool:
+	if device < 0:
+		return pad_family() == "playstation"
+	return family_of(Input.get_joy_name(device)) == "playstation"
+
+
+## Face-button and trigger names for a pad: "A" becomes "Cross" on PlayStation pads.
+static func pad_name(button: String, device: int = -1) -> String:
+	return button_label(button, "playstation" if is_playstation(device) else "xbox")
 
 
 static func move_vector(player_id: int) -> Vector2:

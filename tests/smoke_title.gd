@@ -79,7 +79,7 @@ func _process(delta: float) -> bool:
 			_key(KEY_SPACE))
 		1: _at(1.5, func():
 			checks["any key opens the menu"] = ui.state == TitleUI.State.MENU
-			checks["Continue first and focused"] = _texts() == ["Continue", "New Game", "Options", "Credits", "Quit"] \
+			checks["Continue first and focused"] = _texts() == ["Continue", "New Game", "Options", "Compendium", "Credits", "Quit"] \
 				and _focused() == "Continue"
 			checks["the card shows the save"] = ui._card_box.get_children().any(
 				func(c): return c is Label and c.text == "Pyrefang")
@@ -87,7 +87,7 @@ func _process(delta: float) -> bool:
 			_key(KEY_DOWN)
 			_key(KEY_ENTER))
 		2: _at(0.6, func():
-			checks["Options opens"] = ui._heading.text == "OPTIONS" and _texts().size() == 11
+			checks["Options opens"] = ui._heading.text == "OPTIONS" and _texts().size() == 15
 			master_before = GameSettings.get_value("master")
 			_key(KEY_RIGHT))
 		3: _at(0.3, func():
@@ -99,7 +99,7 @@ func _process(delta: float) -> bool:
 			var cfg := ConfigFile.new()
 			checks["leaving Options saves them"] = cfg.load(CFG) == OK \
 				and absf(float(cfg.get_value("options", "master", -1.0)) - (master_before - 0.1)) < 0.001
-			checks["back on the main menu, on Options"] = _texts().size() == 5 and _focused() == "Options"
+			checks["back on the main menu, on Options"] = _texts().size() == 6 and _focused() == "Options"
 			_key(KEY_UP)
 			_key(KEY_ENTER))
 		5: _at(0.6, func():
@@ -107,7 +107,7 @@ func _process(delta: float) -> bool:
 				and _focused() == "Keep my save" and not new_chosen
 			_key(KEY_ENTER))
 		6: _at(0.6, func():
-			checks["Keep my save goes back and keeps it"] = _texts().size() == 5 and SaveService.exists(SAVE)
+			checks["Keep my save goes back and keeps it"] = _texts().size() == 6 and SaveService.exists(SAVE)
 			_key(KEY_ENTER)
 			_key(KEY_DOWN))
 		7: _at(0.5, func():
@@ -121,7 +121,7 @@ func _process(delta: float) -> bool:
 		9: _at(1.0, func():
 			_key(KEY_ENTER))
 		10: _at(1.5, func():
-			checks["without a save New Game comes first"] = _texts() == ["New Game", "Options", "Credits", "Quit"]
+			checks["without a save New Game comes first"] = _texts() == ["New Game", "Options", "Compendium", "Credits", "Quit"]
 			_key(KEY_ESCAPE))
 		11: _at(1.2, func():
 			checks["Esc on the main menu goes back to the attract screen"] = ui.state == TitleUI.State.ATTRACT

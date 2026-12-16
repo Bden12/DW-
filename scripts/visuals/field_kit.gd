@@ -11,13 +11,17 @@ extends RefCounted
 
 const DIR := "res://art/field/"
 const IDS: Array[StringName] = [&"boulder_s", &"boulder_m", &"boulder_l", &"cliff_a", &"cliff_b",
-	&"cliff_c", &"spire_gate"]
+	&"cliff_c", &"spire_gate", &"waystone"]
 const BOULDERS: Array[StringName] = [&"boulder_s", &"boulder_m", &"boulder_l"]
 const CLIFFS: Array[StringName] = [&"cliff_a", &"cliff_b", &"cliff_c"]
 ## Height and width of a cliff face piece at scale 1 (x -5..5, y 0..9; z = 0 is its back plane).
 const CLIFF_W := 10.0
 const CLIFF_H := 9.0
 const GLOW := Color(0.45, 0.8, 1.0)
+## Vegetation (tools/blender/build_vegetation.py): trees with a bark and a leaf surface, grass tufts.
+## Not in IDS (those are the Saltmere kit's solid pieces); FieldArea places them through `part`.
+const TREES: Array[StringName] = [&"tree_a", &"tree_b", &"tree_c"]
+const TUFTS: Array[StringName] = [&"tuft_a", &"tuft_b", &"tuft_c"]
 
 static var _sources := {}
 static var _meshes := {}
@@ -47,6 +51,28 @@ static func mesh(id: StringName, theme: Dictionary) -> ArrayMesh:
 	return m
 
 
+## One surface of a piece as a mesh of its own (a tree's bark or leaves), so each part can be
+## drawn in its own MultiMesh with its own tint. Null if the piece or slot is missing.
+static func part(id: StringName, slot: String) -> ArrayMesh:
+	var key := "%s/%s" % [id, slot]
+	if _meshes.has(key):
+		return _meshes[key]
+	var src := _source(id)
+	var out: ArrayMesh = null
+	if src != null:
+		for i in src.get_surface_count():
+			var mat := src.surface_get_material(i)
+			var name := src.surface_get_name(i)
+			if mat != null and mat.resource_name != "":
+				name = mat.resource_name
+			if name == slot:
+				out = ArrayMesh.new()
+				out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, src.surface_get_arrays(i))
+				break
+	_meshes[key] = out
+	return out
+
+
 ## The game material for a slot name (cached per theme).
 static func material(slot: String, theme: Dictionary) -> Material:
 	var key := "%s%s%s" % [slot, theme.get("rock", ""), theme.get("ruin", "")]
@@ -58,6 +84,9 @@ static func material(slot: String, theme: Dictionary) -> Material:
 			m = EnvMaterials.cliff(theme.rock, theme.strata, theme.cliff_grass)
 		"stone":
 			m = EnvMaterials.stone_wall(theme.ruin, theme.cliff_grass, theme.vein, 20.0, 0.1)
+		"monolith":
+			m = EnvMaterials.shader_material(EnvMaterials.MONOLITH, {"stone_color": theme.get("ruin", Color(0.3, 0.33, 0.38)).darkened(0.1),
+				"moss_color": theme.cliff_grass, "vein_color": theme.vein})
 		"kelp":
 			var km := StandardMaterial3D.new()
 			km.albedo_color = Color(0.12, 0.3, 0.15)

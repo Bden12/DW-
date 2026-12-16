@@ -25,7 +25,6 @@ var siege: GateSiege
 var timer_source: Callable
 var minimap: Minimap
 var _messages: Array = []   # [text, time_left, total]
-var _pad := false
 var _t := 0.0
 
 var _medal: Medallion
@@ -46,6 +45,7 @@ var _spell_icon: UiIcon
 var _spell: Label
 var _relic_icon: UiIcon
 var _relic: Label
+var _favs: FavStrip
 var _gold: Label
 var _shards: Label
 var _timer_box: PanelContainer
@@ -77,7 +77,7 @@ class Bar:
 	var value := 1.0
 	var max_value := 1.0
 	var lag := 1.0
-	var fill := UiStyle.HP_OK
+	var fill := SignalPalette.get_color("hp_ok")
 	var back := Color(0, 0, 0, 0.45)
 	var edge := Color(1, 1, 1, 0.18)
 
@@ -242,6 +242,12 @@ func _build_loadout() -> void:
 	add_child(_relic_icon)
 	_relic = UiStyle.label(self, "", 15, UiStyle.TEXT, UiStyle.font(0.2, 0), 5)
 	_relic.position = Vector2(56, y + 73)
+	# The four favourite weapons (C2): a numbered cell each, the one in hand lit and outlined.
+	_favs = FavStrip.new()
+	_favs.position = Vector2(20, y + 102)
+	_favs.size = Vector2(FavStrip.CELL * 4 + FavStrip.GAP * 3, FavStrip.CELL)
+	_favs.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_favs)
 
 
 func _build_right() -> void:
@@ -324,7 +330,10 @@ func _build_slots() -> void:
 		name_l.custom_minimum_size = Vector2(80, 0)
 		name_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		var cnt := UiStyle.label(v, "", 16, UiStyle.TEXT, UiStyle.font(0.45, 1))
-		_slots.append([p, icon, key, name_l, cnt])
+		var sweep := DiskSweep.new()
+		sweep.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		p.add_child(sweep)
+		_slots.append([p, icon, key, name_l, cnt, sweep])
 
 
 func _build_boss() -> void:
@@ -336,7 +345,7 @@ func _build_boss() -> void:
 	_boss_name = UiStyle.label(_boss_box, "", 18, UiStyle.TEXT, UiStyle.font(0.45, 5), 6)
 	_boss_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_boss_bar = Bar.new()
-	_boss_bar.fill = Color(0.86, 0.22, 0.2)
+	_boss_bar.fill = UiStyle.danger()
 	_boss_bar.custom_minimum_size = Vector2(560, 14)
 	_boss_box.add_child(_boss_bar)
 	# The break gauge (GDD 18): a thin gold bar under the HP; full, the boss is toppled.
@@ -372,7 +381,7 @@ func _build_siege() -> void:
 	_siege_box.add_child(_siege_bar)
 	# The Rotbloom heart's HP (red: an enemy) with its break gauge (gold) under it, while it stands.
 	_heart_bar = Bar.new()
-	_heart_bar.fill = Color(0.86, 0.22, 0.2)
+	_heart_bar.fill = UiStyle.danger()
 	_heart_bar.custom_minimum_size = Vector2(0, 14)
 	_heart_bar.visible = false
 	_siege_box.add_child(_heart_bar)
@@ -480,13 +489,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		toggle_controls()
 
 
-func _input(event: InputEvent) -> void:
-	if event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.5):
-		_pad = true
-	elif event is InputEventKey:
-		_pad = false
-
-
 func _process(delta: float) -> void:
 	_t += delta
 	if InputMap.has_action(PlayerInput.action(0, "map")) and Input.is_action_just_pressed(PlayerInput.action(0, "map")):
@@ -546,7 +548,7 @@ func _update_statuses() -> void:
 
 ## Red rims a debuff on you (danger), blue a buff.
 static func status_color(kind: int) -> Color:
-	return UiStyle.AQUA if StatusEffects.is_buff(kind) else UiStyle.DANGER
+	return UiStyle.AQUA if StatusEffects.is_buff(kind) else UiStyle.danger()
 
 
 func _update_vitals() -> void:
@@ -560,7 +562,7 @@ func _update_vitals() -> void:
 	_hp.fill = UiStyle.hp_color(frac)
 	_hp.set_value(player.hp, player.max_hp)
 	_hp_text.text = "%d / %d" % [player.hp, player.max_hp]
-	_hp_text.add_theme_color_override("font_color", UiStyle.DANGER.lightened(0.2) if frac <= 0.25 else UiStyle.TEXT)
+	_hp_text.add_theme_color_override("font_color", UiStyle.danger().lightened(0.2) if frac <= 0.25 else UiStyle.TEXT)
 	_mp.set_value(player.caster.mp, player.caster.max_mp)
 	_mp_text.text = "%d / %d" % [player.caster.mp, player.caster.max_mp]
 	_xp.set_value(p.xp, Leveling.xp_to_next(p.level))
@@ -574,6 +576,7 @@ func _update_loadout() -> void:
 		_weapon_icon.set_look(GameMenus.gear_icon(g), col, g.rarity + 1)
 		_weapon.text = g.full_name()
 	_weapon.add_theme_color_override("font_color", col)
+	_favs.set_slots(WeaponFavourites.slots(p), g)
 	var wt := player.weapon.type
 	var tech := p.tech.get_tech(wt)
 	var lo := 0.0
@@ -636,7 +639,10 @@ func _update_slots() -> void:
 		(s[3] as Label).text = "Empty" if id == &"" else inv.disk_defs[id].display_name
 		(s[3] as Label).add_theme_color_override("font_color", UiStyle.TEXT if has else UiStyle.FAINT)
 		(s[4] as Label).text = "" if id == &"" else "x%d" % inv.disk_count(id)
-		(s[4] as Label).add_theme_color_override("font_color", UiStyle.TEXT if has else UiStyle.LOSS)
+		(s[4] as Label).add_theme_color_override("font_color", UiStyle.TEXT if has else UiStyle.loss())
+		# One cooldown is shared by every disk: a sweep and the seconds left, so it never rests on colour.
+		var left := player.disk_cooldown_left()
+		(s[5] as DiskSweep).set_left(left, player.disk_cooldown_total())
 
 
 func _update_boss() -> void:
@@ -666,7 +672,7 @@ func _update_boss() -> void:
 
 ## The use/talk prompt: "F / A: talk to Chip Shop" becomes a keycap and the words.
 func _prompt(text: String) -> void:
-	var key := PlayerInput.short_name("interact", "pad" if _pad else "key") if text.begins_with("F / A: ") else ""
+	var key := PlayerInput.short_name("interact", "pad" if PlayerInput.using_pad() else "key") if text.begins_with("F / A: ") else ""
 	var shown := text.trim_prefix("F / A: ")
 	var sig := key + "|" + shown
 	if sig == _prompt_last:
@@ -679,7 +685,7 @@ func _prompt(text: String) -> void:
 	if shown == "":
 		return
 	if key != "":
-		_prompt_row.add_child(UiStyle.keycap(key, _pad, 16))
+		_prompt_row.add_child(UiStyle.keycap(key, PlayerInput.using_pad(), 16))
 	var l := UiStyle.label(_prompt_row, shown.substr(0, 1).to_upper() + shown.substr(1), 18, UiStyle.TEXT, UiStyle.font(0.3, 1))
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_prompt_box.reset_size()
@@ -700,3 +706,70 @@ static func tech_line(t: TechProgress, holding: Enums.WeaponType) -> String:
 		if i == Enums.WeaponType.CAST or t.display(i) > 0 or i == holding:
 			parts.append("%s %d" % [Enums.WEAPON_TYPE_NAMES[i], t.display(i)])
 	return " · ".join(parts)
+
+
+## Four favourite-weapon cells (C2). Each shows its slot number, so the active slot reads by an
+## outline and a filled cell as well as by colour; an empty slot shows a dash.
+class FavStrip extends Control:
+	const CELL := 28.0
+	const GAP := 6.0
+	var _slots: Array = [null, null, null, null]
+	var _active := -1
+
+	func set_slots(slots: Array, current: GearItem) -> void:
+		var a := slots.find(current)
+		if a != _active or slots != _slots:
+			_slots = slots.duplicate()
+			_active = a
+			queue_redraw()
+
+	func _draw() -> void:
+		var font := ThemeDB.fallback_font
+		for i in 4:
+			var r := Rect2(Vector2(i * (CELL + GAP), 0), Vector2(CELL, CELL))
+			var g: GearItem = _slots[i]
+			var on := i == _active
+			var base := UiStyle.rarity_color(g.rarity) if g != null else UiStyle.FAINT
+			draw_rect(r, Color(UiStyle.INK, 0.55))
+			if g != null:
+				draw_rect(r.grow(-3.0), Color(base, 0.9 if on else 0.35))
+			draw_rect(r, UiStyle.TEXT if on else Color(base, 0.7), false, 3.0 if on else 1.5)
+			var txt := str(i + 1) if g != null else "-"
+			var w := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+			draw_string(font, Vector2(r.position.x + (CELL - w) * 0.5, r.position.y + 19.0), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16,
+				UiStyle.INK if on else (UiStyle.TEXT if g != null else UiStyle.FAINT))
+
+
+## The shared disk cooldown over a quick slot: a dark wedge that unwinds clockwise from the top,
+## with the seconds left written in the middle.
+class DiskSweep extends Control:
+	var frac := 0.0
+	var seconds := 0
+
+	func set_left(left: float, total: float) -> void:
+		var f := clampf(left / maxf(total, 0.01), 0.0, 1.0) if left > 0.0 else 0.0
+		var s := ceili(left) if left > 0.0 else 0
+		if f != frac or s != seconds:
+			frac = f
+			seconds = s
+			queue_redraw()
+
+	func _draw() -> void:
+		if frac <= 0.0:
+			return
+		var c := size * 0.5
+		var r := size.length()
+		var pts := PackedVector2Array([c])
+		var steps := 40
+		var a0 := -PI / 2.0 + TAU * (1.0 - frac)
+		for i in steps + 1:
+			var a := a0 + (TAU - (a0 + PI / 2.0)) * float(i) / steps
+			pts.append(c + Vector2(cos(a), sin(a)) * r)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		var clip := PackedVector2Array([Vector2.ZERO, Vector2(size.x, 0), size, Vector2(0, size.y)])
+		for poly in Geometry2D.intersect_polygons(pts, clip):
+			draw_colored_polygon(poly, Color(UiStyle.INK, 0.62))
+		var font := ThemeDB.fallback_font
+		var txt := str(seconds)
+		var w := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
+		draw_string(font, Vector2(c.x - w * 0.5, c.y + 6.0), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, UiStyle.TEXT)

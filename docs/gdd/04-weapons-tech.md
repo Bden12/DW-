@@ -21,10 +21,23 @@ The slice shipped **Slash, Blunt and Shot**; step 27 added **Pierce, Crush, Blas
 
 ### How each type hits
 - **Slash, Blunt, Force:** a blow hits everything in an arc in front, out to the weapon's reach.
-- **Pierce:** a thrust hits a straight **line** ahead (`line_width`, about 1–1.5 m wide) out to a long reach: further than any blade, but nothing off to the side. A full-circle blow still hits all round.
+- **Pierce:** a thrust hits a straight **line** ahead (`line_width`, about 1–1.5 m wide) out to a long reach: further than any blade, but nothing off to the side. A full-circle blow still hits all round. Every Rapier and Lance swing is animated as a thrust (`rp_stab`, `ln_drive`), never a slash: the body drives forward and the line is where the point goes.
 - **Crush:** the head **lands** `reach × 0.8` ahead and hits everything within its `impact_radius` of that spot as well as the arc (a ring shows where). The Breakers' fists do the same on a small scale.
 - **Shot:** rounds hit the first thing they touch (the Rifle's pierce).
+- **Light dodge:** every light family also has a passive 15% dodge (`Tuning.LIGHT_DODGE`); the Rapier keeps its own higher 20% (+4% per grade), which replaces the 15%, not adds to it.
+- **Slash finisher wave size (the combo's last hit):** was 7 m / 1.6 m wide for every Slash weapon; now by family at finisher scale 1.0 (x1.4 and more with grade, W5): Longblade 9 m and 0.7 m half-width, Greatblade 12 m and 1.1 m, others 8 m and 0.6 m; the hit area matches the drawn crescent. `Tuning.FINISH_WAVE_SIZE`.
+- **Prime slash wave size:** Longblade 12 m long, ~2.6 m wide; Greatblade 15 m, ~3.6 m (other Slash 11 m, ~2.4 m); `Tuning.PRIME_WAVE_SIZE`.
+- **Wind Wave relics (Step 91, W4):** Wind Seam (Slash, now also the Thin Axe) and Gale Tip (Pierce) send a wave on the charged blow: 120% damage (was 60%; Quake Brand/Fault Stone ring is 70% over 4.5/5 m), pierces every enemy in line, about 2.5 m wide, 11.7 / 14.3 m long (+30%), stops at walls but not `SHOTS_PASS` ones, hitstop and a light shove per enemy (not bosses). Own shapes in `ShotFx` (`seam_wave`, `gale_gust`). Test: `tests/unit/test_wind_wave.gd`.
+- **Archetype SPD (Step 91):** light families (Twinblades, Rapier, Thin Axe, Gauntlets, Talons, Handcannon) +10% attack speed, medium (Longblade, Spear, Honed Axe, Mace, Flail, Rifle, Scattergun, Burner, Breakers) +5%, heavy (Greatblade, Lance, Double-Head Axe, Warhammer, Launcher, Lobber) +0%; run speed gets half. See GDD 03.
+- **Aiming guns (Step 90):** every Shot and Blast family can be aimed: hold **Aim** (L2 / right mouse) to strafe at 55% speed, steer the aim with the right stick or the mouse, and see where the round goes (a crosshair on the first body or wall; a blast-radius ground ring for the Lobber and Launcher, whose landing point the stick or mouse moves nearer or farther up to the weapon's range). Without Aim, shots keep the 25° soft auto-aim; with it only a 6° snap. Melee families ignore the button. See GDD 03 Player feel.
 - **Blast:** rounds **burst**: on the first thing they touch, or at the end of their range, hitting everything within `blast_radius`. Lobbed shells (the Lobber) arc over everything and land on the soft-aimed target (or at full range). A charged round bursts 25% wider.
+
+### Damage, effect shots and rounds (batch A, step 73)
+- **All weapon damage is x0.85** (`Tuning.WEAPON_DAMAGE_MULT`), applied once in `PlayerController.weapon_strike`; menus show a weapon's ATK with it (`GearItem.shown_atk`). `Tuning.REGULAR_DMG` went 0.70 to 0.63 with it ([09](09-world-dungeons.md) balance note); that number has not been re-measured.
+- **Spells and shots leave on the cast pose's contact frame** (`CreatureModel.CONTACT['cast']`), so the effect lands with the gesture (Minor Mend's heal came 0.2 s before its release).
+- **Relic and Prime effect shots** (Wind Seam, Gale Tip, Prime wave and spike) have a shape per effect and element, a launch burst, a trail and their own impact (`ShotFx`, art README section 7).
+- **Gun rounds** each have their own look (`RoundFx`, art README section 7); enemy shots keep the plain ball.
+- **The Lobber shows where it lands:** a blue circle (never red) at the real blast radius, filling with the flight and gone on landing (`Projectile.show_landing`).
 
 ### Families
 | Type | Family | Moveset notes |
@@ -33,11 +46,11 @@ The slice shipped **Slash, Blunt and Shot**; step 27 added **Pierce, Crush, Blas
 | Slash | **Twinblades** | Very fast 6-hit combo, short reach, low per-hit damage |
 | Slash | **Greatblade** | Slow 3-hit combo, wide arc |
 | Pierce | **Spear** | Balanced 4-hit thrusts, 3.4 m line; a haft sweep in the combo |
-| Pierce | **Rapier** | Very fast 5-hit jabs and lunges, shorter line, the highest crit chance |
-| Pierce | **Lance** | Slow 3-hit, 4.2 m line, hits hardest of the type; finisher charges through |
+| Pierce | **Rapier** | Very fast 5-hit jabs and lunges, reach 3.1 m, the highest crit chance, and a **passive dodge**: each hit that lands on you has a 20% chance (+4% per grade above Alpha) to miss entirely ("Dodged", its own sound; `Tuning.RAPIER_DODGE_BASE`, `RAPIER_DODGE_PER_GRADE`). A chance, never a roll or a button, so the no-dodge rule of [03](03-stats-combat.md) stands |
+| Pierce | **Lance** | Heavy 3-hit (0.44 s swing), 4.2 m line, hits hardest of the type; **skewers**: each enemy further down the line takes +15% (up to +45%; `Tuning.LANCE_SKEWER_*`); 20% stun; finisher charges through |
 | Blunt | **Double-Head Axe** | Two-sided swings that hit front and back |
 | Blunt | **Honed Axe** | Higher crit chance, bleeds |
-| Blunt | **Thin Axe** | Fast for an axe, longer reach, less stagger |
+| Slash | **Thin Axe** | Fast for an axe, long wide reaching sweeps, less stagger; pairs with the Slash relics |
 | Crush | **Warhammer** | Very slow 3-hit, narrow arc, big impact (2.2 m) |
 | Crush | **Mace** | One-handed 4-hit, medium impact (1.5 m) |
 | Crush | **Flail** | Wide 4-hit swings (220°), small impact (1.2 m), a two-turn finisher |
@@ -46,7 +59,7 @@ The slice shipped **Slash, Blunt and Shot**; step 27 added **Pierce, Crush, Blas
 | Shot | **Scattergun** | Short-range cone |
 | Blast | **Launcher** | Slow rockets, 16 m, burst 2.5 m |
 | Blast | **Lobber** | Lobbed shells that land on the target, 12 m, burst 3 m |
-| Blast | **Burner** | Fast short-range spray (5.5 m) of three small fire bursts (1.1 m) that burn |
+| Blast | **Burner** | Fast short-range spray (5.5 m) of three small fire bursts (1.1 m) that burn. Step 89: one shot per 0.375 s (was 0.3) and every hit ×0.765 (`WeaponDef.damage_scale`; 0.85, then a further 10% off), after playtest: single-target DPS about 38% lower (Gamma, STR 40, tech 400: 920 → 566, `tools/dps_table.gd`) |
 | Force | **Gauntlets** | A fist in each hand, quick 5-hit boxing combo |
 | Force | **Talons** | Claws, very fast 7-hit combo, bleeds |
 | Force | **Breakers** | Heavy bunker fists, slow 3-hit, each blow bursts out (1.4 m) |
@@ -64,7 +77,7 @@ Each family has its own **crit chance** and **crit multiplier**, and impact weap
 | Greatblade | 5% | 2.0 | +5.0% | — | — | 3.35 |
 | Spear | 10% | 1.6 | +6.0% | — | — | 3.38 |
 | Rapier | 18% | 1.5 | +9.0% | — | — | 3.59 |
-| Lance | 6% | 2.0 | +6.0% | 12%, 0.8 s | 10% | 3.17 |
+| Lance | 6% | 2.0 | +6.0% | 20%, 0.8 s | 10% | 3.17 |
 | Double-Head Axe | 5% | 1.7 | +3.5% | 10%, 0.7 s | 8% | 2.91 |
 | Honed Axe | 15% | 1.8 | +12.0% | — | — | 3.29 |
 | Thin Axe | 7% | 1.6 | +4.2% | 5%, 0.5 s | 5% | 2.93 |
@@ -143,6 +156,7 @@ Non-specialty weapons take twice as many hits. The player-level factor also slow
 ### Slice Forge (as built)
 - **Fodder** is any weapon in the bag that isn't equipped and isn't Prime. Grade values are Alpha 10, Beta 20, Gamma 40 (doubling up to Omega 640); rarity multiplies by ×1 Common, ×2 Rare, ×4 Epic, ×8 Legendary, ×16 Mythic.
 - **Points needed:** +1 100, +2 303, +3 580, +4 919, +5 1313 … +10 3981. Points left over from a level carry over to the next, so feeding a big item is never wasted.
+- **Components (step 78):** each Prime upgrade also costs the weapon family's component, on top of fodder and the Spire Core: +1 to +10 cost 1 / 1 / 1 / 2 / 2 / 2 / 3 / 3 / 4 / 5 (24 in all). Get them by dismantling spare weapons of the same family in the bag ([06](06-equipment-items.md)). The curve is untuned: a Gamma Rare spare gives 4, so +10 takes about six mid spares of one family. A blocked upgrade names the missing component and consumes nothing.
 - **Auto-select** picks the cheapest spare weapons first until the next level is covered; you can also tick items by hand.
 - **The guaranteed Prime:** the Spire Leviathan's first clear drops a Rare Prime Longblade, so every player gets to try the Forge. Each boss kill drops one Spire Core.
 - **Prime effects**, by weapon type (each fires on every 4th attack with that weapon):

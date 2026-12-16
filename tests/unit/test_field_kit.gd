@@ -3,7 +3,7 @@ extends TestCase
 ## is built, within the budgets of tools/blender/build_field_props.py, and placed by Saltmere.
 
 const CAPS := {&"boulder_s": 120, &"boulder_m": 340, &"boulder_l": 340, &"cliff_a": 1100,
-	&"cliff_b": 1100, &"cliff_c": 1100, &"spire_gate": 9000}
+	&"cliff_b": 1100, &"cliff_c": 1100, &"spire_gate": 11000, &"waystone": 3200}
 
 
 func test_kit_is_built_and_within_budget() -> void:
@@ -47,4 +47,35 @@ func test_boulders_faces_and_gate_are_solid() -> void:
 	var wanted: int = f.counts.get("boulder", 0) + f.counts.get("cliff_face", 0)
 	check(solids >= wanted, "every boulder and cliff face has a collider (%d bodies, %d pieces)" % [solids, wanted])
 	check(in_doorway == 0, "nothing solid stands in the doorway you walk through (%d)" % in_doorway)
+	f.free()
+
+
+func test_vegetation_pieces_are_built_and_trunk_matches_collider() -> void:
+	for id in FieldKit.TREES:
+		var bark := FieldKit.part(id, "bark")
+		var leaf := FieldKit.part(id, "leaf")
+		check(bark != null and leaf != null, "%s has bark and leaf surfaces" % id)
+		if bark == null:
+			continue
+		# FieldArea._tree's collider is 0.28 m radius at scale 1: the trunk's foot must fit it.
+		var widest := 0.0
+		for v in bark.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array:
+			if v.y < 0.4:
+				widest = maxf(widest, Vector2(v.x, v.z).length())
+		check(widest > 0.2 and widest <= 0.31, "%s trunk foot %.2f m matches the 0.28 m collider" % [id, widest])
+	for id in FieldKit.TUFTS:
+		check(FieldKit.part(id, "grass") != null, "%s has blades" % id)
+
+
+func test_gate_void_is_the_kits_pointed_arch() -> void:
+	var f := SaltmereFlats.new()
+	f.build()
+	var d: DungeonDoor = f.gate_door
+	check(d.arch_spring > 0.5 and not d.stone_frame, "the gate door fills the kit's pointed doorway")
+	check(is_equal_approx(d.arch_half_width(2.0), d.width * 0.5), "vertical jambs up to the springing")
+	check(d.arch_half_width(d.height * 0.9) < d.width * 0.25, "the arch narrows toward the apex")
+	check(d.arch_half_width(d.height) <= 0.001, "and meets in a point")
+	check(d.lock_text != "", "the siege still shuts it (rot over the opening)")
+	d.set_lock("")
+	check(d.lock_text == "", "and it opens again")
 	f.free()

@@ -100,6 +100,14 @@ var _after_time := 0.4
 var _queued := Callable()         # what a special does when its tell ends
 var _field_on_arrival := false    # an affinity roll or dive leaves its field where it ends
 var _plate: Label3D
+var _plate_bar: MeshInstance3D        # H1: the thin HP bar under the name (Nameplate)
+var _plate_k := 1.0                   # distance scale, within Nameplate limits
+var _plate_alpha := 0.0
+var _plate_tween: Tween
+var _plate_t := 0.0
+var _plate_hurt_ms := -100000         # when it last lost or gained HP
+var _plate_seen_hp := -1.0
+var _plate_seen_ward := -1.0
 ## The squad it fights in (GDD 17 C): its commander's, or (a commander) its own.
 var squad: Squad
 ## Pincer order: which side of you it takes (+1 / -1; 0 = not in the pincer).
@@ -149,16 +157,20 @@ static var ricochets := 0
 ## Step 38: the Siltmaw under the ground (a ripple: no hits reach it, it passes under you).
 var buried := false
 var _surface_t := 0.0             # how long it has been up (it sinks after surface_time)
+var _slam_turn := 0               # specials started: every scuttle_every-th is the scuttle
 var _surface_turn := 0            # specials started: every heave_every-th is the tunnelling heave
 var _sink_after := false          # its bite string is over: it sinks when it can
 var _ripple: Node3D               # mounds of earth running along over it while it's buried
 var _hidden: Array[Node3D] = []   # what burying hid (shown again when it surfaces)
 var _layer := 1                   # its collision layer while it's up
 var _sink_tw: Tween
+var _emerge_tw: Tween             # the climb out of the ground (killed when anything cuts it short)
+var _model_rest_scale := Vector3.ONE
 var _model_rest := Vector3.INF    # the model's resting place (a sink moves it down)
 ## Surfacings (the bot run reports them).
 static var surfacings := 0
 static var heaves := 0
+static var scuttles := 0
 ## Step 39: the Brinecrab's claw guard and the Gullrake's flock.
 var _open_t := 0.0                # the claw is stuck in the ground after a slam: its front is open
 var _claw_up := false             # the claw is raised for a slam: its front is open
@@ -264,6 +276,7 @@ func setup(p_kind: String, p_level: int, p_variant: Enums.Variant, seed_value: i
 		squad = Squad.new(self)
 		_banner_cd = 2.0
 	_build_markers()
+	_build_sleeper()
 
 
 ## A flyer hovers above its shadow (a ranged kind that circles you in the air, not a rooted plant).
@@ -288,8 +301,60 @@ func display_name() -> String:
 	return " ".join(parts)
 
 
+## Distance sleeping (step 115, X1): a dormant sentry far from every player is frozen outright
+## (its AI, animation and plate stop; nothing of it can be on screen) and picked up again as
+## someone comes back. The whole world is loaded at once, so this is most of the enemies in any
+## scene. Checked twice a second by a timer that keeps running while the enemy is disabled.
+const SLEEP_DIST := 65.0
+const SLEEP_WAKE_DIST := 55.0   # hysteresis: back in this range and it stirs again
+var _asleep := false
+
+
+func _build_sleeper() -> void:
+	var t := Timer.new()
+	t.process_mode = Node.PROCESS_MODE_ALWAYS
+	t.wait_time = rng.randf_range(0.4, 0.6)   # staggered: never every enemy on the same frame
+	t.autostart = true
+	t.timeout.connect(_sleep_check)
+	add_child(t)
+
+
+## Only a calm, untouched, ordinary sentry may sleep (never a boss, quarry, commander, rampager).
+func _can_sleep() -> bool:
+	return aggro_range > 0.0 and boss_rank == "" and title == "" and not rampager and role != "commander" \
+		and not _returning and _notice_t < 0.0 and hp >= max_hp and not is_dead()
+
+
+func is_asleep() -> bool:
+	return _asleep
+
+
+func _sleep_check() -> void:
+	if not is_inside_tree():
+		return
+	var d := INF
+	for p in get_tree().get_nodes_in_group("players"):
+		var pc := p as Combatant
+		if pc and not pc.is_dead():
+			d = minf(d, pc.global_position.distance_to(global_position))
+	if d == INF:
+		_set_asleep(false)   # nobody to sleep for
+	elif _asleep:
+		if d < SLEEP_WAKE_DIST or not _can_sleep():
+			_set_asleep(false)
+	elif d > SLEEP_DIST and _can_sleep():
+		_set_asleep(true)
+
+
+func _set_asleep(on: bool) -> void:
+	if on == _asleep:
+		return
+	_asleep = on
+	process_mode = Node.PROCESS_MODE_DISABLED if on else Node.PROCESS_MODE_INHERIT
+
+
 func _build_markers() -> void:
-	if variant >= Enums.Variant.ELITE or affinity != Affinity.Kind.NONE or role == "commander" or title != "":
+	if boss_rank != "boss":   # bosses keep the HUD boss bar
 		_plate = Label3D.new()
 		_plate.text = display_name()
 		if not traits.is_empty():
@@ -297,17 +362,25 @@ func _build_markers() -> void:
 		_plate.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		_plate.font_size = 44
 		_plate.font = UiStyle.font(0.35, 1)
-		_plate.outline_size = 14
-		_plate.outline_modulate = Color(0.02, 0.04, 0.07, 0.9)
-		_plate.pixel_size = 0.0062   # same modest size as place names (GDD 16)
-		_plate.alpha_cut = Label3D.ALPHA_CUT_DISCARD
+		_plate.outline_size = 22
+		_plate.outline_modulate = Color(0.02, 0.04, 0.07, 1.0)
+		_plate.no_depth_test = true   # never lost in the ground or ground effects
+		_plate.shaded = false
+		_plate.render_priority = 6
+		_plate.outline_render_priority = 5
+		_plate.pixel_size = 0.0050   # modest, so a pack of plates stays readable (GDD 16)
 		_plate.position.y = maxf(2.6, float(SliceContent.enemy_data(kind).get("height", 0.0)) + 0.9) \
 			+ (0.9 if _flyer() else 0.0)
 		add_child(_plate)
-		_plate.scale = Vector3.ONE / scale.x   # constant on-screen size
+		_plate.scale = Vector3.ONE / scale.x   # constant on-screen size (and see _plate_tick)
 		_plate.modulate = VARIANT_COLORS[variant].lightened(0.35) if variant >= Enums.Variant.ELITE \
 			else Affinity.data(affinity).rim.lightened(0.3) if affinity != Affinity.Kind.NONE \
 			else Color(1.0, 0.78, 0.55)
+		_plate_bar = Nameplate.build(_plate)
+		_plate_bar.position.y = -(0.13 * (_plate.text.count("\n") + 1) + 0.12)
+		_plate_refresh_bar()
+		_plate_set_alpha(0.0)
+		damaged.connect(func(_w, _r): _plate_tick())
 		if affinity != Affinity.Kind.NONE:
 			_plate_icon()
 	if affinity != Affinity.Kind.NONE:
@@ -350,6 +423,7 @@ func make_rampager() -> void:
 	rampage_base_scale = scale.x
 	if _plate:
 		_plate.modulate = Rampage.RAGE.lightened(0.2)
+		_plate_set_alpha(_plate_alpha)
 
 
 ## Takes a trait it didn't roll (a rampage gain): its effect starts at once.
@@ -377,13 +451,13 @@ func grow_to(size: float) -> void:
 	if not is_inside_tree():
 		scale = Vector3.ONE * size
 		if _plate:
-			_plate.scale = Vector3.ONE / size
+			_plate.scale = Vector3.ONE / size * _plate_k
 		return
 	var tw := create_tween()
 	tw.tween_method(func(v: float):
 		scale = Vector3.ONE * v
 		if _plate:
-			_plate.scale = Vector3.ONE / v, from, size, 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			_plate.scale = Vector3.ONE / v * _plate_k, from, size, 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func refresh_plate() -> void:
@@ -391,6 +465,62 @@ func refresh_plate() -> void:
 		_plate.text = display_name()
 		if not traits.is_empty():
 			_plate.text += "\n" + EliteTraits.describe(traits)
+
+
+## The bar's fill follows hp / max_hp; the barrier shows as a strip. Only called when they change.
+func _plate_refresh_bar() -> void:
+	_plate_seen_hp = hp
+	_plate_seen_ward = barrier
+	if _plate_bar:
+		Nameplate.set_fill(_plate_bar, hp / maxf(max_hp, 1.0), barrier / maxf(max_hp, 1.0))
+
+
+## The fill the plate shows now (tests).
+func plate_fill() -> float:
+	return Nameplate.fill_of(_plate_bar) if _plate_bar else -1.0
+
+
+func plate_alpha() -> float:
+	return _plate_alpha
+
+
+func _plate_set_alpha(a: float) -> void:
+	_plate_alpha = a
+	if _plate == null:
+		return
+	_plate.visible = a > 0.01
+	_plate.modulate.a = a
+	_plate.outline_modulate.a = a
+	if _plate_bar:
+		Nameplate.set_alpha(_plate_bar, a)
+	var ic := _plate.get_node_or_null("AffinityIcon") as Sprite3D
+	if ic:
+		ic.modulate.a = a
+
+
+## Called on a short tick: notes HP changes, decides if the plate shows, scales it by distance.
+func _plate_tick(force: bool = false) -> void:
+	if _plate == null:
+		return
+	if hp != _plate_seen_hp or barrier != _plate_seen_ward:
+		_plate_refresh_bar()
+		_plate_hurt_ms = Time.get_ticks_msec()
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	var dist := cam.global_position.distance_to(global_position) if cam else 0.0
+	var since := float(Time.get_ticks_msec() - _plate_hurt_ms) / 1000.0
+	var want := not is_dead() and Nameplate.wanted(since, dist)
+	var target_a := 1.0 if want else 0.0
+	if cam:
+		_plate_k = Nameplate.scale_for(dist)
+		_plate.scale = Vector3.ONE / scale.x * _plate_k
+	if target_a != _plate_alpha and (force or _plate_tween == null or not _plate_tween.is_running()):
+		if _plate_tween:
+			_plate_tween.kill()
+		if force or not is_inside_tree():
+			_plate_set_alpha(target_a)
+		else:
+			_plate_tween = create_tween()
+			_plate_tween.tween_method(_plate_set_alpha, _plate_alpha, target_a, 0.5 if want else 0.8)
 
 
 ## Rampager: the next special in its rotation is the one its range and cooldown now describe.
@@ -702,6 +832,10 @@ func _volatile_blast() -> void:
 # --- Brain --------------------------------------------------------------------------
 
 func _physics_process(delta: float) -> void:
+	_plate_t -= delta
+	if _plate_t <= 0.0:
+		_plate_t = 0.25
+		_plate_tick()
 	_update_buff_look()
 	_stun_guard = maxf(_stun_guard - delta, 0.0)
 	_shield_ping_t = maxf(_shield_ping_t - delta, 0.0)
@@ -1254,6 +1388,7 @@ func wake() -> void:
 		_sentry_range = aggro_range
 	aggro_range = 0.0
 	_notice_t = -1.0
+	_set_asleep(false)
 	if profile.has("first_rake"):
 		# A flock comes at you at once: the first peels off moments after it wakes (one at a
 		# time all the same: the rest wait for it).
@@ -1441,7 +1576,9 @@ func _begin_windup() -> void:
 	# tell a little longer, so a crowd's blows come one after another.
 	if boss_rank == "":
 		_timer += GroupTactics.book_beat(target, self, Time.get_ticks_msec() / 1000.0, _timer)
-	animate(EnemyMoves.basic(kind, "windup", "windup"), _timer + 0.1)
+	var w := EnemyMoves.basic(kind, "windup", "windup")
+	# A wind-up keyed with its contact frame (the tell inside the action) ends on the blow.
+	animate(w, _timer / float(EnemyMoves.CONTACT[w]) if EnemyMoves.CONTACT.has(w) else _timer + 0.1)
 	_stop()
 
 
@@ -1540,7 +1677,12 @@ func _start_special() -> void:
 			else:
 				_surface(tell)
 		"lash": _lash(tell)
-		"slam": _slam(tell)
+		"slam":
+			_slam_turn += 1
+			if int(profile.get("scuttle_every", 0)) > 0 and _slam_turn % int(profile.scuttle_every) == 0:
+				_scuttle(tell)
+			else:
+				_slam(tell)
 		"rake": _rake(tell)
 		"jet": _jet(tell)
 		_:
@@ -2018,7 +2160,10 @@ func emerge(how: String, seconds: float) -> void:
 	if n == null or not is_inside_tree():
 		return
 	var rest := n.position
+	_model_rest = rest   # whatever cuts the climb short (a stun, a sink) puts it back here
+	_model_rest_scale = n.scale
 	var tw := create_tween()
+	_emerge_tw = tw
 	match how:
 		"burrow":
 			n.position.y = rest.y - body_top
@@ -2041,6 +2186,11 @@ func is_emerging() -> bool:
 
 func can_be_stunned() -> bool:
 	return boss_rank == "" and _stun_guard <= 0.0
+
+
+## The player parried this enemy's blow (Sluiceguard opens its guard; everyone else ignores it).
+func on_parried() -> void:
+	pass
 
 
 ## Parried: it reels, open to punishment, and whatever it was about to do is dropped.
@@ -2263,6 +2413,13 @@ func _settle_model() -> void:
 		_sink_tw.kill()
 	_sink_tw = null
 	var n: Node3D = model if model else body_mesh
+	if _emerge_tw and _emerge_tw.is_valid():
+		# B2: a climb cut short (stunned or sunk mid-emerge) used to leave the model under the
+		# ground or small, and the next sink took that spot as its resting place.
+		_emerge_tw.kill()
+		if n:
+			n.scale = _model_rest_scale
+	_emerge_tw = null
 	if n and _model_rest != Vector3.INF:
 		n.position = _model_rest
 
@@ -2503,6 +2660,80 @@ func _slam(tell: float) -> void:
 		_state = State.RECOVER
 		_timer = _open_t
 		animate("bc_stuck", _open_t)
+
+
+## The Brinecrab's scuttle (step 74): it crouches (the held tell) over a red lane that runs round
+## you, side-steps fast down it (blockable; it hits whoever is in the lane), and ends with a wide
+## claw sweep (a red cone, its front open all through it). The sweep's short second tell is the
+## cue; the long recovery with the claw trailing is the punish.
+func _scuttle(tell: float) -> void:
+	var to := target.global_position - global_position
+	to.y = 0.0
+	var fwd := to.normalized() if to.length() > 0.01 else forward()
+	var side := Vector3(-fwd.z, 0, fwd.x) * (1.0 if rng.randf() < 0.5 else -1.0)
+	var start := global_position
+	var length := float(profile.scuttle_length) * scale.x
+	var wall := _wall_ahead(start, side, length)
+	if not wall.is_empty():
+		side = -side   # a wall that side: the other way
+		wall = _wall_ahead(start, side, length)
+		if not wall.is_empty():
+			var w: Vector3 = wall.position
+			length = maxf(Vector2(w.x - start.x, w.z - start.z).length() - 0.5, 1.5)
+	var width := float(profile.scuttle_width) * scale.x
+	face(fwd, 1.0, 1000.0)
+	animate("bc_crouch", tell)
+	Sfx.play("whoosh", start, -4.0, 1.3)
+	_timer = tell
+	AttackTelegraph.line(get_parent(), start, side, length, width, tell)
+	_queued = func():
+		var speed := length / float(profile.scuttle_time)
+		var on_hit := func(pc: Node):
+			_deal(pc, DamageCalc.physical(0.0, stats.strength * dmg_mult * float(profile.scuttle_mult), 0.0, 1.0,
+				pc.stats.defense, pc.stats.get_res(_elem(Enums.Element.WATER))), true)
+		Sfx.play("whoosh", global_position, 0.0, 0.8)
+		_begin_travel(side, length, speed, "bc_scuttle", width * 0.5, on_hit, State.SPECIAL, 0.0, "",
+			func(): _scuttle_sweep())
+
+
+func _scuttle_sweep() -> void:
+	if not is_inside_tree() or is_dead() or target == null:
+		return
+	var to := target.global_position - global_position
+	to.y = 0.0
+	var dir := to.normalized() if to.length() > 0.01 else forward()
+	face(dir, 1.0, 1000.0)
+	_claw_up = true
+	var t := float(profile.sweep_tell)
+	var r := float(profile.sweep_radius) * scale.x
+	var ang := float(profile.sweep_angle)
+	_state = State.SPECIAL
+	_timer = t
+	animate("bc_sweep", t / EnemyMoves.CONTACT["bc_sweep"])
+	var tg := AttackTelegraph.cone(get_parent(), global_position, dir, r, ang, t)
+	tg.landed.connect(func(apex: Vector3, radius: float):
+		if not is_inside_tree() or is_dead() or _state == State.DAZED:
+			return
+		scuttles += 1
+		get_tree().call_group("camera_rig", "add_trauma", 0.25)
+		Sfx.play("whoosh_heavy", apex + Vector3(0, 0.8, 0), 0.0, 0.8)
+		Sfx.play("hit_blunt", apex + dir * radius * 0.5, -3.0, 0.7)
+		for pc in _players_where(func(p): return AttackTelegraph.point_in_cone(p.global_position, apex, dir, radius, ang, p.telegraph_margin())):
+			_deal(pc, DamageCalc.physical(0.0, stats.strength * dmg_mult * float(profile.sweep_mult), 0.0, 1.0,
+				pc.stats.defense, pc.stats.get_res(_elem(Enums.Element.WATER))), true)
+			if _state == State.DAZED:
+				return
+			var away: Vector3 = pc.global_position - apex
+			away.y = 0.0
+			if pc.has_method("shove"):
+				pc.shove(away.normalized() * 6.0)
+		_affinity_field(apex + dir * radius * 0.5))
+	_queued = func():
+		_claw_up = false
+		_open_t = float(profile.sweep_open) * _recover_mult()
+		_state = State.RECOVER
+		_timer = _open_t
+		animate("bc_swept", _open_t)
 
 
 ## Gullrake. Weaves round you with its flock at orbit ± weave (each on its own beat, so some

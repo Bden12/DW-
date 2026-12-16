@@ -27,7 +27,8 @@ Each rule below is one line; the how-to and the detail live in the skill or GDD 
 - **Enemies** (skill `enemy-kind`; GDD 08): every kind has an `EnemyProfiles.DATA` profile and its own
   `EnemyMoves`; specials are telegraphed; travel uses `Enemy._begin_travel`, never a teleport;
   blows take an attack slot.
-- **Player feel** (GDD 03 Player feel; `MoveFeel`, `Tuning` "Player feel"): no dodge or stamina; models are
+- **Player feel** (GDD 03 Player feel; `MoveFeel`, `Tuning` "Player feel"): no dodge move or stamina (a passive dodge chance on some
+  weapons is intended flavor, e.g. light weapons and the Rapier); models are
   smoothed by hand between physics steps on every version (`VisualSmoother`; the model opts out of native
   interpolation, so turning it off makes the character judder/blur); call `snap_visual()` after
   any teleport; smoothing is `MoveFeel.smooth(k, delta)`, never `lerp(.., k * delta)`.

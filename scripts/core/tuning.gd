@@ -27,17 +27,35 @@ const GUARD_DAMAGE_MULT := 0.3   # your guard takes 70% off
 const ENEMY_GUARD_MULT := 0.2
 const GUARD_MOVE_MULT := 0.4       # a slow guarded step while blocking (was planted: too stiff)
 const GUARD_CUT := 0.12            # a swing's last 0.12 s can be cut short by raising the guard
+const WEAPON_DRAW_TIME := 0.3         # drawing a favourite weapon (C2): no swing for this long
 const PARRY_WINDOW := 0.28         # seconds after the press in which a hit is parried
 const PARRY_COOLDOWN := 0.6        # between parry windows, so mashing block doesn't parry
 const PARRY_STUN := 1.6
 const PARRY_STUN_RANGE := 4.0
 const PARRY_COUNTER := 0.6
+## The Sluiceguard's armour: it takes this share of damage unless you parried it in the last
+## SLUICEGUARD_OPEN seconds (GDD 08).
+const SLUICEGUARD_GUARD_MULT := 0.5
+const SLUICEGUARD_OPEN := 4.0
+
+## Gate Siege lanes (step 75 D3): the seconds between members of one lane's group coming out of a
+## maw, and the +/- jitter on each gap, so a wave arrives as a column and not a bunch.
+const SIEGE_STAGGER_MIN := 0.42
+const SIEGE_STAGGER_MAX := 0.84
+const SIEGE_STAGGER_JITTER := 0.15
 
 ## Player feel: how fast you move while swinging / casting, and while winding up a charged blow
 ## (share of full speed), how fast those slowdowns ease in and out, and how much of a blow's
 ## hitstop is kept (the freeze on contact read as stutter).
 const SWING_MOVE_MULT := 0.6
 const WINDUP_MOVE_MULT := 0.75
+## Gun aim mode (hold the Aim button, guns only): strafe at this share of run speed, facing the aim.
+const AIM_STRAFE_SPEED := 0.55
+## Aim mode: the right stick turns the aim this fast at full push (rad/s), moves a lobbed round's
+## landing point this fast (m/s), and a shot snaps to a body within this cone (degrees; light assist).
+const AIM_TURN_SPEED := 2.6
+const AIM_DIST_SPEED := 9.0
+const AIM_ASSIST_DEG := 6.0
 const MOVE_EASE := 7.0               # change of the movement share per second (1.0 = full)
 const HITSTOP_SCALE := 0.6
 ## Jump: launch speed (m/s) and the speed bonus while airborne (jumps in these games carry a bit
@@ -51,6 +69,38 @@ const RAPIER_DODGE_BASE := 0.20
 const RAPIER_DODGE_PER_GRADE := 0.04
 ## Rapier reach: a little longer than the rest of the quick weapons (hit line and swing streak).
 const RAPIER_REACH := 3.1
+
+## The smallest radius a blow, shot or blast can find a body at: tiny enemies (pups, hoppers) are
+## still hit by a blow aimed at them. It only widens what blows reach, never the body itself.
+const MIN_HIT_RADIUS := 0.6
+
+## Archetype SPD (step 91, W6): a built-in speed bonus by weapon weight. Light +10%, medium +5%,
+## heavy +0%. It scales the SPD stat's own two effects: swing / shot / wind-up speed (full bonus)
+## and run speed (ARCHETYPE_MOVE_SHARE of it). It never touches the stat, gear or chips.
+const ARCHETYPE_SPD := {
+	"Twinblades": 0.10, "Rapier": 0.10, "Thin Axe": 0.10, "Gauntlets": 0.10, "Talons": 0.10, "Handcannon": 0.10,
+	"Longblade": 0.05, "Spear": 0.05, "Honed Axe": 0.05, "Mace": 0.05, "Flail": 0.05, "Rifle": 0.05,
+	"Scattergun": 0.05, "Burner": 0.05, "Breakers": 0.05,
+	"Greatblade": 0.0, "Lance": 0.0, "Double-Head Axe": 0.0, "Warhammer": 0.0, "Launcher": 0.0, "Lobber": 0.0,
+}
+const ARCHETYPE_MOVE_SHARE := 0.5
+## Light weapons also carry a passive dodge chance (WeaponDef.dodge_chance); the Rapier keeps its own,
+## higher one (RAPIER_DODGE_BASE + per grade) instead of this.
+const LIGHT_DODGE := 0.15
+
+
+static func is_light(family: String) -> bool:
+	return archetype_spd(family) >= 0.10
+
+
+static func archetype_spd(family: String) -> float:
+	return float(ARCHETYPE_SPD.get(family, 0.0))
+
+
+static func archetype_label(family: String) -> String:
+	var b := archetype_spd(family)
+	return "Light" if b >= 0.10 else ("Medium" if b >= 0.05 else "Heavy")
+
 
 ## --- Player feel (step 66) ---------------------------------------------------------------------
 ## Walking: m/s^2 toward the wanted velocity. Accel when speeding up, decel when letting go, and
@@ -156,7 +206,7 @@ const TECH_CURVE_K := 400.0
 const TECH_CURVE_EXP := 1.2
 
 # --- Prime weapons (GDD 04) -------------------------------------------------------
-const PRIME_CHANCE := [0.005, 0.015, 0.03]          # by Mode
+const PRIME_CHANCE := [0.005, 0.015, 0.03, 0.05]          # by Mode
 const PRIME_ATK_BONUS := 0.15
 const PRIME_ATK_PER_LEVEL := 0.06
 const PRIME_MAX_LEVEL := 10
@@ -167,6 +217,9 @@ const PRIME_EFFECT_LEVELS := [3, 6, 10]
 const PRIME_MATERIAL := &"spire_core"         # the slice's only boss material
 const PRIME_EVERY_N := 4                      # +3 / +10 effects fire on every 4th attack
 const PRIME_WAVE_POWER := 0.8                 # Slash wave, × the hit's multiplier
+## Prime slash wave size by family: [range m, hit half-width m, drawn size x]. Greatblade is the biggest.
+const PRIME_WAVE_SIZE := {"Longblade": [12.0, 0.9, 1.6], "Greatblade": [15.0, 1.4, 2.4]}
+const PRIME_WAVE_SIZE_DEFAULT := [11.0, 0.8, 1.4]
 const PRIME_QUAKE_POWER := [0.6, 1.0]         # Blunt shockwave at +3 / +10
 const PRIME_QUAKE_RADIUS := [3.5, 5.0]
 const PRIME_CRIT_DMG := 0.2                   # +6: +20% crit damage
@@ -182,8 +235,17 @@ const FINISH_QUAKE_POWER := 0.7               # Blunt/Crush: ground quake around
 const FINISH_QUAKE_RADIUS := 3.8
 const FINISH_QUAKE_DELAY := 0.12
 const FINISH_WAVE_POWER := 0.8                # Slash: a crescent wave flies on
+## Slash finisher wave by family at scale 1.0 (the W5 finisher scale multiplies it): [range m, hit half-width m].
+const FINISH_WAVE_SIZE := {"Longblade": [9.0, 0.7], "Greatblade": [12.0, 1.1]}
+const FINISH_WAVE_SIZE_DEFAULT := [8.0, 0.6]
 const FINISH_SPIKE_POWER := 0.8               # Pierce: a spike runs down the line
 const FINISH_SPIKE_RANGE := 9.0
+# Lance (step 91, playtest W2): heavy but no longer sluggish, and its line skewers - every enemy
+# after the first on a thrust's line takes SKEWER_STEP more damage (up to SKEWER_MAX).
+const LANCE_SWING_TIME := 0.44
+const LANCE_STUN_CHANCE := 0.2
+const LANCE_SKEWER_STEP := 0.15
+const LANCE_SKEWER_MAX := 0.45
 # Ranged: every 3rd shot is a special round by family.
 const SPECIAL_SHOT_EVERY := 3
 const RICOCHET_BOUNCES := 2                   # Handcannon: the round jumps on to the nearest other enemies
@@ -199,6 +261,11 @@ const FIRE_PULSE_POWER := 0.15                # Burner: the ground burns, three 
 const FIRE_PULSES := 3
 const FINISH_PALM_POWER := 0.65                # Force: a pressure cone
 const FINISH_PALM_RANGE := 4.5
+# W5: finisher size (effect, hit area, shake, hitstop) = base x (1 + per-grade x grades above Alpha), capped
+# so it never hides an enemy telegraph.
+const FINISH_SCALE_BASE := 1.4
+const FINISH_SCALE_PER_GRADE := 0.10
+const FINISH_SCALE_MAX := 2.2
 const FODDER_GRADE_VALUE := [10, 20, 40, 80, 160, 320, 640]
 const FODDER_RARITY_VALUE := [1.0, 2.0, 4.0, 8.0, 16.0]
 
@@ -206,7 +273,7 @@ const FODDER_RARITY_VALUE := [1.0, 2.0, 4.0, 8.0, 16.0]
 const RARITY_WEIGHTS := [70.0, 22.0, 6.5, 1.4, 0.1]
 const PITY_PER_MISS := 0.007
 const GRADE_LEVEL_STEP := 12
-const GRADE_MODE_BONUS := [0, 1, 2]
+const GRADE_MODE_BONUS := [0, 1, 2, 3]
 const GRADE_OVERLOAD_BONUS := 2
 const GRADE_DOWNSHIFT_CHANCE := 0.15
 const CHIP_SLOTS := [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5]]   # by Rarity
@@ -228,7 +295,7 @@ const DROP_TABLE := {
 
 # --- Enemy variants (GDD 08) -----------------------------------------------------
 ## Chance of [Rare, Elite, Super Elite] by Mode.
-const VARIANT_ODDS := [[0.05, 0.01, 0.001], [0.06, 0.015, 0.002], [0.07, 0.02, 0.0035]]
+const VARIANT_ODDS := [[0.05, 0.01, 0.001], [0.06, 0.015, 0.002], [0.07, 0.02, 0.0035], [0.08, 0.025, 0.005]]
 const VARIANT_OVERLOAD_ELITE := 0.001
 const VARIANT_OVERLOAD_SUPER := 0.0002
 const VARIANT_CAP_ELITE := 0.06
@@ -248,7 +315,7 @@ const VARIANT_MULTS := [
 # --- Elemental affinities (GDD 17 B) ---------------------------------------------
 ## Chance of an affinity per spawn by Mode; Elites roll at least AFFINITY_ELITE, Super Elites always.
 ## Step 69: raised from [0.08, 0.12, 0.16] so resistances and elements matter more.
-const AFFINITY_ODDS := [0.12, 0.16, 0.22]
+const AFFINITY_ODDS := [0.12, 0.16, 0.22, 0.28]
 const AFFINITY_ELITE := 0.25
 const AFFINITY_SUPER := 1.0
 ## Which affinity, by weight [Venom, Ember, Frost, Shade]; a region leans toward its theme.
@@ -294,7 +361,7 @@ const COOP_HP_PER_EXTRA_PLAYER := 0.75
 ## Balance pass (step 31): a Hard entrant (evolved, Prime +3, Beta armor) took about 0.75x the
 ## damage of a Normal run and killed the bosses in half the time; GDD 10 asks for about twice
 ## the disk budget. Very Hard is provisional (closed in the slice).
-const MODE_ENEMY_HP := [1.0, 1.6, 2.2]
+const MODE_ENEMY_HP := [1.0, 1.6, 2.2, 2.8]
 ## Step 45 (C): regular enemies' HP by role (Encounter.ROLES), so blows land before a kill: weak
 ## fodder (swarm, skirmisher) takes at least 2 hits, the rest at least 3, Elites at least 8 (the
 ## Elite's VARIANT_MULTS hp sits on top). Measured with the balance bot's hits to kill (GDD 09).
@@ -304,7 +371,7 @@ const ROLE_HP := {"swarm": 2.5, "skirmisher": 2.5, "emerger": 3.0, "ranged": 3.0
 	"mimic": 3.0, "support": 3.6, "commander": 2.0, "brute": 1.5, "underling": 1.0}
 ## Kinds whose own stats sit lower than their role's (a glass flyer): their HP multiplier instead.
 const KIND_HP := {"Gullrake": 5.5, "Stormwing": 4.5}
-const MODE_ENEMY_DMG := [1.0, 1.6, 2.2]
+const MODE_ENEMY_DMG := [1.0, 1.6, 2.2, 2.8]
 ## Step 45 (C): regular enemies (not bosses or mini-bosses) hit ×0.65 on every mode: 30% more of
 ## them, each taking 2-4+ blows, had doubled the damage taken. Raised to ×0.70 with the skilled-
 ## player targets (GDD 09 Balance model). Elites still hit twice as hard (VARIANT_MULTS).
@@ -325,10 +392,33 @@ const CHIP_UPGRADE_SHARDS := [500, 3000]
 const CHIP_UPGRADE_DUPES := 3
 
 # --- Items & equipment (GDD 06) ----------------------------------------------------
-const BAG_SIZE := 40
+const BAG_SIZE := 60   ## the bag on Normal; see PlayerProgress.bag_size
+const BAG_PER_MODE := 15   ## extra slots per difficulty mode unlocked (highest one counts)
 const QUICK_SLOTS := 4
-const DISK_COOLDOWN := 1.0
-const SELL_RATIO := 0.25
+## One shared cooldown after any disk (seconds by the disk used); the Gate Disk is the long one.
+const DISK_COOLDOWN := {&"gate_disk": 60.0}
+const DISK_COOLDOWN_DEFAULT := 8.0
+
+
+static func disk_cooldown(id: StringName) -> float:
+	return float(DISK_COOLDOWN.get(id, DISK_COOLDOWN_DEFAULT))
+
+
+const SELL_RATIO := 0.375   ## selling stays better gold than dismantling (DISMANTLE_GOLD_RATIO of this)
+
+# --- Dismantling and upgrade components (GDD 06 Dismantling, GDD 04) -------------------
+## Dismantling a bag weapon gives gold, shards and its family's component (stored in
+## Inventory.materials, so they take no bag slots). Components are spent on Prime upgrades.
+## Components by weapon grade, plus a rarity bonus and one per Prime level.
+const DISMANTLE_COMPONENTS := [1, 2, 3, 4, 6, 8, 12]
+const DISMANTLE_RARITY_BONUS := [0, 1, 2, 4, 6]
+const DISMANTLE_GOLD_RATIO := 0.5      ## of the sell price: selling stays the better gold deal
+const DISMANTLE_SHARDS := [5, 10, 20, 40, 80, 160, 320]   ## by grade, times the rarity value
+const DISMANTLE_DISK_CHANCE := 0.25     ## every dismantle may also give 1-2 random disks (never the Gate Disk)
+const DISMANTLE_WARN_GRADE := 3        ## Delta and up, Epic and up, or any Prime asks twice
+const DISMANTLE_WARN_RARITY := 2
+## Components a family's Prime upgrade to level 1..10 costs (about 24 to reach +10).
+const PRIME_COMPONENT_COST := [1, 1, 1, 2, 2, 2, 3, 3, 4, 5]
 ## Armor stats scale with grade like weapon attack does.
 const ARMOR_GRADE_MULT := [1.0, 2.0, 3.5, 5.5, 8.0, 11.0, 15.0]
 ## Level needed to wear armor of each grade.
@@ -347,9 +437,17 @@ const PRICE_ARMOR := [120, 450, 1300, 3200, 7000, 13000, 22000]
 const PRICE_CHIP := [150, 900, 4000]
 ## What a drop turns into: weights for weapon / armor / chip / disk.
 ## Disks were 10 until the step 31 balance pass (6-7 a run on top of the 4 you carry).
-const DROP_KIND_WEIGHTS := {"weapon": 47.0, "armor": 32.0, "chip": 15.0, "disk": 6.0}
+## Playtest 1: chips drop 15% more often (the chip weight is scaled by this).
+const CHIP_DROP_MULT := 1.15
+const DROP_KIND_WEIGHTS := {"weapon": 47.0, "armor": 32.0, "chip": 15.0 * CHIP_DROP_MULT, "disk": 6.0}
+## Playtest 1: the Spire Leviathan has 20% more base HP and 10% more Defense, on every mode.
+const LEVIATHAN_HP_MULT := 1.2
+const LEVIATHAN_DEF_MULT := 1.1
 ## Pickups: shards and gold fly to you from this far; items need you to walk over them.
-const PICKUP_MAGNET := 3.5
+const PICKUP_MAGNET := 5.0
+## Fly-in speed (m/s) at the edge of the magnet and how fast it grows per second inside it.
+const PICKUP_PULL_START := 8.0
+const PICKUP_PULL_ACCEL := 50.0
 const PICKUP_TOUCH := 1.1
 const START_GOLD := 200
 

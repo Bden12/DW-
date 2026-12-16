@@ -4,7 +4,7 @@ extends RefCounted
 ## Data-driven: each goal reads one existing counter (PlayerProgress.kills, the records, the
 ## attuned stones) and the claimed ones are saved (PlayerProgress.goals_claimed).
 ##
-## A goal: id, title, desc, kind, key, need, hidden, reward {shards, disk, count}.
+## A goal: id, title, desc, kind, key, need, hidden, reward {shards, disk, count, relic}; a relic reward is owned the moment the goal is done (RelicDef.owned_by).
 ## kinds: "count" (progress.kills[key]), "prefix" (how many kills keys start with key),
 ## "level", "clear_mode" (best mode cleared + 1), "clear_under" (1 if the best time <= need s),
 ## "flag" (progress.quests_done has key).
@@ -41,26 +41,32 @@ static func all() -> Array:
 		_g("leviathan", "Spire Leviathan", "Defeat the Spire Leviathan.", "count", &"spire_leviathan", 1,
 			{"shards": 300}),
 		_g("crown", "Crowned No More", "Shatter the Leviathan's crown.", "count", &"crown_broken", 1,
-			{"shards": 200}, true),
+			{"shards": 200, "relic": &"sinkhole_seal"}, true),
 		_g("no_disk", "Bare Hands", "Beat the Leviathan without using a disk.", "count", &"leviathan_no_disk", 1,
-			{"shards": 400, "disk": &"hp_disk_a", "count": 3}, true),
+			{"shards": 400, "disk": &"hp_disk_a", "count": 3, "relic": &"bare_hands_brand"}, true),
 		_g("spire_clear", "Through the Spire", "Clear the Drowned Spire.", "clear_mode", SPIRE, 1, {"shards": 250}),
 		_g("spire_hard", "The Spire, Harder", "Clear the Drowned Spire on Hard.", "clear_mode", SPIRE, 2,
-			{"shards": 600, "disk": &"hp_disk_a", "count": 3}, true),
+			{"shards": 600, "disk": &"hp_disk_a", "count": 3, "relic": &"reapers_fang"}, true),
 		_g("spire_fast", "Quick Tide", "Clear the Drowned Spire in 12 minutes.", "clear_under", SPIRE, 720,
-			{"shards": 300}),
+			{"shards": 300, "relic": &"stormneedle"}),
+		_g("spire_very_hard", "The Spire, Harder Still", "Clear the Drowned Spire on Very Hard.", "clear_mode", SPIRE, 3,
+			{"shards": 800, "relic": &"bounce_core"}, true),
+		_g("spire_nightmare", "The Spire, Nightmare", "Clear the Drowned Spire on Nightmare.", "clear_mode", SPIRE, 4,
+			{"shards": 1200, "relic": &"arc_lattice"}, true),
+		_g("chests_25", "Treasure Trove", "Open 25 chests.", "count", &"chest", 25,
+			{"shards": 250, "relic": &"ricochet_rig"}),
 		_g("parry_10", "Steady Shield", "Parry 10 hits.", "count", &"parry", 10, {"shards": 80}),
 		_g("parry_50", "Wall of Aether", "Parry 50 hits.", "count", &"parry", 50,
-			{"shards": 250, "disk": &"hp_disk_a", "count": 2}),
+			{"shards": 250, "disk": &"hp_disk_a", "count": 2, "relic": &"undertow_maul"}),
 		_g("secret_1", "A Crack in the Wall", "Find a secret.", "prefix", &"secret:", 1, {"shards": 100}),
 		_g("secret_all", "Nothing Hidden", "Find every secret in the Spire.", "prefix", &"secret:", 4,
-			{"shards": 400}, true),
+			{"shards": 400, "relic": &"hunters_lens"}, true),
 		_g("chests_10", "Treasure Hunter", "Open 10 chests.", "count", &"chest", 10, {"shards": 120}),
 		_g("waystone", "Lit the Way", "Attune the waystone at the Spire's gate.", "flag",
 			&"waystone_spire_gate", 1, {"shards": 50}),
 		_g("disks_10", "Spent Aether", "Use 10 disks.", "count", &"disk_used", 10, {"shards": 100}),
 		_g("level_10", "Seasoned", "Reach level 10.", "level", &"", 10, {"shards": 150}),
-		_g("level_20", "Veteran", "Reach level 20.", "level", &"", 20, {"shards": 300}),
+		_g("level_20", "Veteran", "Reach level 20.", "level", &"", 20, {"shards": 300, "relic": &"hex_echo"}),
 	])
 	return out
 
@@ -135,4 +141,8 @@ static func reward_text(g: Dictionary) -> String:
 	var s := "%d shards" % int(r.get("shards", 0))
 	if r.has("disk"):
 		s += " + %d× %s" % [int(r.get("count", 1)), SliceContent.disk(r.disk).display_name]
+	if r.has("relic"):
+		for rl in SliceContent.relics():
+			if rl.id == r.relic:
+				s += " + the relic %s" % rl.display_name
 	return s

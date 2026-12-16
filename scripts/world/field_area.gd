@@ -94,7 +94,7 @@ var trip_zones: Array[AmbushRoom] = []
 ## How close a player comes before an event starts.
 const EVENT_RANGE := 14.0
 ## How many spots get an event on a trip (the rest stay quiet).
-const EVENTS_PER_TRIP := 5
+const EVENTS_PER_TRIP := 7
 ## Ground and cliff tops a cell is drawn at (for props); filled by _build_cliffs.
 var cliff_tops := {}
 ## Areas to keep tufts and trees out of (objectives).
@@ -847,17 +847,34 @@ func _boulders(c: int, r: int, rock: Material) -> void:
 
 # --- Trees, grass, ruins -------------------------------------------------------------------------
 
-## One tree: a trunk and a few leafy blobs (no collision; groves add their own).
+## One tree (art/field/tree_*.glb, built in Blender): a bent trunk with root flare, branches and
+## layered leaf lobes, in one of three shapes, turned at random. No collision unless `solid`; the
+## collider is a cylinder the trunk's own width (0.28 m radius at scale 1: the trunk's foot).
 func _tree(at: Vector3, s: float, solid: bool = false) -> void:
 	if solid:
-		# The collider is the trunk's own width (trunk radius is about 0.22 * s), so you are
-		# stopped when you touch the bark, not a box away from it.
-		_solid_cylinder(at, 0.3 * s, 3.0 * s)
+		# Stopped when you touch the bark, not a box away from it.
+		_solid_cylinder(at, 0.28 * s, 3.0 * s)
+	var id: StringName = FieldKit.TREES[rng.randi() % FieldKit.TREES.size()]
+	var trunk := FieldKit.part(id, "bark")
+	var crown := FieldKit.part(id, "leaf")
+	var tint: Color = theme.leaves[rng.randi() % theme.leaves.size()]
+	if trunk == null or crown == null:
+		_tree_blobs(at, s, tint)
+		return
+	var bark := EnvMaterials.bark(theme.bark)
+	var leaves := EnvMaterials.foliage(Color.WHITE, 0.03)
+	var xf := Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * rng.randf_range(0.92, 1.1), s)), at)
+	_add("trunk", trunk, bark, xf)
+	_add("canopy", crown, leaves, xf, tint.lightened(rng.randf_range(-0.1, 0.12)))
+	_count("tree")
+
+
+## The old tree (a cylinder and three blobs), used only if the Blender pieces are missing.
+func _tree_blobs(at: Vector3, s: float, tint: Color) -> void:
 	var bark := EnvMaterials.flat(theme.bark)
 	var leaves := EnvMaterials.foliage(Color.WHITE, 0.025)
 	var h := 2.2 * s
 	_add("trunk", _unit_cylinder(), bark, Transform3D(Basis.IDENTITY.scaled(Vector3(0.45 * s, h, 0.45 * s)), at + Vector3(0, h * 0.5, 0)))
-	var tint: Color = theme.leaves[rng.randi() % theme.leaves.size()]
 	for i in 3:
 		var off := Vector3(rng.randf_range(-0.7, 0.7), 0, rng.randf_range(-0.7, 0.7)) * s
 		var rs := rng.randf_range(1.1, 1.6) * s
@@ -912,9 +929,19 @@ func _build_grass() -> void:
 				var tall := 2.6 if cls == CLASS_SHORE else 1.0
 				var s := rng.randf_range(0.7, 1.2)
 				var col: Color = theme.reeds if cls == CLASS_SHORE else theme.tuft
-				_add("tuft", _tuft_mesh(), foliage, Transform3D(Basis(Vector3.UP, rng.randf() * TAU)
+				_add("tuft", _tuft_for(rng.randi()), foliage, Transform3D(Basis(Vector3.UP, rng.randf() * TAU)
 					* Basis.from_scale(Vector3(s, s * tall, s)), at), col.lightened(rng.randf_range(-0.12, 0.15)))
 				_count("tuft")
+			if (cls == CLASS_GRASS or cls == CLASS_TRACK) and rng.randf() < 0.12 and FieldKit.has(&"boulder_s"):
+				# Detail: a few small stones lying about (no collision; too small to trip on).
+				var sc := p + Vector3(rng.randf_range(-2.0, 2.0), 0, rng.randf_range(-2.0, 2.0))
+				if _clear(sc, 1.4):
+					for i in rng.randi_range(1, 3):
+						var at := sc + Vector3(rng.randf_range(-0.5, 0.5), 0, rng.randf_range(-0.5, 0.5))
+						var k := rng.randf_range(0.22, 0.5)
+						_add("pebble", FieldKit.mesh(&"boulder_s", theme), FieldKit.material("rock", theme),
+							Transform3D(Basis(Vector3.UP, rng.randf() * TAU) * Basis.from_scale(Vector3(k, k * 0.8, k)), at))
+						_count("pebble")
 			if cls == CLASS_GRASS and rng.randf() < 0.3:
 				# A little clump of one colour.
 				var fc: Color = theme.flowers[rng.randi() % theme.flowers.size()]
@@ -942,7 +969,7 @@ func _build_cliff_grass() -> void:
 				continue
 			at.y = height_at(at.x, at.z) - 0.03
 			var s := rng.randf_range(0.8, 1.4)
-			_add("tuft", _tuft_mesh(), foliage, Transform3D(Basis(Vector3.UP, rng.randf() * TAU)
+			_add("tuft", _tuft_for(rng.randi()), foliage, Transform3D(Basis(Vector3.UP, rng.randf() * TAU)
 				* Basis.from_scale(Vector3(s, s, s)), at), (theme.tuft as Color).lightened(rng.randf_range(-0.15, 0.1)))
 		if rng.randf() < 0.5:
 			_boulder(_on_ground(p + Vector3(rng.randf_range(-1.8, 1.8), 0, rng.randf_range(-1.8, 1.8))), rng.randi() % 2, rock)
@@ -1589,7 +1616,7 @@ func _clear(p: Vector3, radius: float) -> bool:
 
 ## Batches instances per (key, material) into one MultiMesh each (see _flush).
 func _add(key: String, mesh: Mesh, mat: Material, xf: Transform3D, color: Color = Color.WHITE) -> void:
-	var k := "%s|%d" % [key, mat.get_instance_id()]
+	var k := "%s|%d" % [key, mat.get_instance_id() if mat != null else mesh.get_instance_id()]
 	if not _mm.has(k):
 		_mm[k] = {"mesh": mesh, "mat": mat, "xf": [], "col": []}
 	_mm[k].xf.append(xf)
@@ -1672,6 +1699,12 @@ static func _unit_cylinder() -> Mesh:
 		c.radial_segments = 8
 		_meshes["cyl"] = _white(c)
 	return _meshes["cyl"]
+
+
+## One of the Blender grass tufts (three shapes), or the plain five-blade one if they are missing.
+static func _tuft_for(n: int) -> Mesh:
+	var m := FieldKit.part(FieldKit.TUFTS[n % FieldKit.TUFTS.size()], "grass")
+	return m if m != null else _tuft_mesh()
 
 
 ## A grass tuft: five thin blades fanning out from the root, dark at the root and light at the tip.

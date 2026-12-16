@@ -44,6 +44,8 @@ bp.COLORS.update(COLORS)
 
 # Triangle budgets: a weapon is held, drawn once or twice, but seen large in menus and the hand.
 DEFAULT_BUDGET = 2200
+# Per-weapon size trim applied about the model origin at build time (playtest 1: Breakers read too big).
+SCALE = {"breakers": 0.85}
 BUDGET = {"greatblade": 2800, "lance": 2800, "double_head_axe": 2600, "gauntlets": 2600, "breakers": 2600}
 
 # --- Blade cross-sections: normalised (u across, v up) points and the slot of each segment ---
@@ -274,6 +276,9 @@ class Weapon(bp.Prop):
     def build(self):
         bmesh.ops.recalc_face_normals(self.bm, faces=self.bm.faces)
         bmesh.ops.remove_doubles(self.bm, verts=self.bm.verts, dist=1e-5)
+        k = SCALE.get(self.name, 1.0)
+        if k != 1.0:
+            bmesh.ops.scale(self.bm, vec=(k, k, k), space=Matrix.Identity(4), verts=self.bm.verts)
         bmesh.ops.transform(self.bm, matrix=bp.TO_BLENDER, verts=self.bm.verts)
         me = bpy.data.meshes.new(self.name)
         self.bm.to_mesh(me)

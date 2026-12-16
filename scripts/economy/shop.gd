@@ -67,24 +67,78 @@ static func _new(p_id: StringName, n: String, hello: String) -> Shop:
 
 
 ## Buys an entry. Returns "" on success, or why it failed.
-static func buy(progress: PlayerProgress, entry: Dictionary) -> String:
-	if progress.gold < entry.price:
-		return "Not enough gold (%d / %d)" % [progress.gold, entry.price]
+static func buy(progress: PlayerProgress, entry: Dictionary, qty: int = 1) -> String:
+	if entry.type == "gear":
+		qty = 1   # gear is one at a time
+	qty = maxi(qty, 1)
+	if progress.gold < entry.price * qty:
+		return "Not enough gold (%d / %d)" % [progress.gold, entry.price * qty]
+	if entry.type != "gear" and qty > max_buy(progress, entry):
+		return "Too many (you can hold %d)" % stack_cap(entry)
 	var inv := progress.inventory
 	if entry.type == "gear" and inv.is_full():
 		return "Your bag is full"
 	var item = entry.make.call()
 	match entry.type:
-		"gear": inv.add_gear(item)
-		"chip": inv.add_chip(item)
-		"disk": inv.add_disk(item)
-	progress.gold -= entry.price
+		"gear":
+			item.bought = true
+			inv.add_gear(item)
+		"chip": inv.add_chip(item, qty)
+		"disk": inv.add_disk(item, qty)
+	progress.gold -= entry.price * qty
 	return ""
+
+
+## How many of a stackable entry you already hold.
+static func owned(progress: PlayerProgress, entry: Dictionary) -> int:
+	var item = entry.make.call()
+	match entry.type:
+		"chip": return progress.inventory.chip_count(item.id())
+		"disk": return progress.inventory.disk_count(item.id)
+	return 0
+
+
+## Most you can buy of `entry` right now (1 for gear).
+static func max_buy(progress: PlayerProgress, entry: Dictionary) -> int:
+	if entry.type == "gear":
+		return 0 if progress.inventory.is_full() or progress.gold < entry.price else 1
+	return ShopCompare.max_qty(progress.gold, entry.price, owned(progress, entry), stack_cap(entry))
+
+
+## Most of one kind the bag holds: 10 disks, 99 chips.
+static func stack_cap(entry: Dictionary) -> int:
+	return Inventory.DISK_MAX if entry.type == "disk" else ShopCompare.STACK_MAX
+
+
+## Why `g` can't be sold ("" if it can).
+static func sell_blocker(progress: PlayerProgress, g: GearItem) -> String:
+	if progress.equipment.is_equipped(g):
+		return "Unequip first"
+	if not progress.inventory.gear.has(g):
+		return "not in the bag"
+	if g.locked:
+		return "Locked"
+	return ""
+
+
+## How many socketed chips go back to the bag when `g` is sold or dismantled.
+static func chips_returned(g: GearItem) -> int:
+	var n := 0
+	for c in g.chips:
+		if c:
+			n += 1
+	return n
+
+
+## "2 chips will return to your bag." ("" with no chips).
+static func chips_line(g: GearItem) -> String:
+	var n := chips_returned(g)
+	return "" if n == 0 else "%d chip%s will return to your bag." % [n, "" if n == 1 else "s"]
 
 
 ## Sells a gear piece. Equipped gear can't be sold. Returns the gold gained (0 = refused).
 static func sell(progress: PlayerProgress, g: GearItem) -> int:
-	if progress.equipment.is_equipped(g) or not progress.inventory.remove_gear(g):
+	if sell_blocker(progress, g) != "":
 		return 0
 	# Socketed chips go back to the bag.
 	for c in g.chips:

@@ -15,6 +15,9 @@ var boost := {"power": 1.0, "range": 1.0, "rate": 1.0}
 var pulses := 0
 var rng := RandomNumberGenerator.new()
 
+## Seconds the Rotbloom keeps this ward choked (GDD 19, step 75): a rot crust, and it does nothing.
+var choked := 0.0
+var _crust: MeshInstance3D
 var _cd := 0.0
 var _t := 0.0
 var _head: Node3D
@@ -70,10 +73,41 @@ func in_reach(walkers: Array) -> Array:
 	return out.map(func(p): return p[1])
 
 
+## The heart's rot chokes the ward for `seconds` (it keeps the longer of two chokes).
+func choke(seconds: float) -> void:
+	choked = maxf(choked, seconds)
+	if _crust == null:
+		_crust = MeshInstance3D.new()
+		var cm := SphereMesh.new()
+		cm.radius = 0.8
+		cm.height = 1.0
+		_crust.mesh = cm
+		_crust.material_override = EnvMaterials.flat(Color(0.13, 0.19, 0.08), Color(1.0, 0.25, 0.15), 0.5)
+		_crust.position.y = 1.2
+		add_child(_crust)
+	_crust.visible = true
+	_sound("sac_pop", -6.0)
+
+
+func is_choked() -> bool:
+	return choked > 0.0
+
+
+func clear_choke() -> void:
+	choked = 0.0
+	if _crust:
+		_crust.visible = false
+
+
 func tick(delta: float, walkers: Array) -> void:
 	_t += delta
 	_flash = maxf(_flash - delta, 0.0)
 	_animate()
+	if choked > 0.0:
+		choked -= delta
+		if choked <= 0.0:
+			clear_choke()
+		return
 	if not WardDef.attacks(id):
 		return
 	_cd -= delta

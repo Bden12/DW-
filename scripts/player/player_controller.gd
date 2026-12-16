@@ -49,6 +49,7 @@ var prime_procs: int = 0
 var _cast_lock: float = 0.0
 var _charge_ring: MeshInstance3D
 var _disk_cd: float = 0.0
+var _disk_cd_total: float = 1.0
 ## Quick slot the pad's disk button uses (keys 1-4 pick a slot directly).
 var disk_slot: int = 0
 ## Floor hazards: a speed multiplier from the ground you're standing on (mire), and a throw
@@ -72,6 +73,12 @@ var _was_on_floor := true
 var _fall_speed := 0.0             # fastest downward speed of the current fall (m/s, positive)
 var _airborne := false
 var _mouse_aim := false
+## Gun aim mode (hold Aim, guns only): whether it is on, the aim's yaw (same convention as the
+## body's rotation.y) and how far a lobbed or burst round is sent (m).
+var _aim_on := false
+var aim_yaw := 0.0
+var aim_dist := 8.0
+var _reticle: AimReticle
 var _press_age := 9.0
 var _window_age := 9.0
 var _shield: MeshInstance3D
@@ -91,12 +98,14 @@ func setup(p: PlayerProgress, f: CreatureFormDef) -> void:
 		var w := GearItem.of_weapon(SliceContent.weapon("Longblade"))
 		p.inventory.add_gear(w)
 		p.equipment.equip(w, p)
+	WeaponFavourites.seed(p)
 	weapon_item = p.equipment.weapon
 	weapon = weapon_item.weapon
 	_dress(f)
 	relic = p.equipment.relic
 	_load_spells(f)
 	recompute_stats(true)
+	PlayerPlate.new().attach(self)
 	damaged.connect(func(_w, r): if not r.get("heal", false): caster.on_damaged())
 	step_volume_db = -9.0
 	# Getting hurt shakes the camera, harder for a bigger share of your HP.
@@ -170,12 +179,17 @@ func recompute_stats(refill: bool = false) -> void:
 
 
 func move_speed() -> float:
-	return BASE_MOVE_SPEED * (1.0 + stats.speed / 1000.0) * terrain_mult * statuses.move_mult()
+	return BASE_MOVE_SPEED * (1.0 + stats.speed / 1000.0) * (1.0 + _archetype_spd() * Tuning.ARCHETYPE_MOVE_SHARE) * terrain_mult * statuses.move_mult()
 
 
 ## Swings, shots and wind-ups take 1 / this as long (Numb slows them: GDD 17 A).
 func attack_speed() -> float:
-	return statuses.attack_speed_mult()
+	return statuses.attack_speed_mult() * (1.0 + _archetype_spd())
+
+
+## The held weapon's built-in archetype SPD bonus (Tuning.ARCHETYPE_SPD).
+func _archetype_spd() -> float:
+	return Tuning.archetype_spd(weapon.family) if weapon != null else 0.0
 
 
 ## How long attack must be held for a charged blow (a numbed wind-up takes longer).
@@ -210,8 +224,8 @@ func equip_weapon(g: GearItem) -> bool:
 	_shots_fired = 0
 	_prime_count = 0
 	recompute_stats()
-	var r := " · relic %s active" % relic.display_name if relic and relic.active_for(weapon) else ""
-	notify.emit("Equipped %s%s" % [g.display_name(), r])
+	var swap := auto_relic()
+	notify.emit("Equipped %s%s" % [g.display_name(), " · " + swap if swap != "" else ""])
 	return true
 
 
@@ -241,14 +255,51 @@ func next_weapon() -> void:
 			return
 
 
+## Draws the next favourite weapon (C2). Blocked mid-swing, mid-cast, mid-guard or while jolted; allowed
+## between blows. The draw takes a short beat, so it cannot be spammed into a free swing cancel.
+## Returns true when a weapon was drawn.
+func swap_favourite() -> bool:
+	if _swing_cd > 0.0 or _cast_lock > 0.0 or _jolt_t > 0.0 or guarding:
+		return false
+	var g := WeaponFavourites.next(progress, weapon_item)
+	if g == null:
+		notify.emit("No other favourite weapon (mark them on the weapons page)")
+		return false
+	if Equipment.blocker(g, progress) != "":
+		notify.emit("%s %s" % [g.display_name(), Equipment.blocker(g, progress)])
+		return false
+	if not equip_weapon(g):
+		return false
+	_swing_cd = Tuning.WEAPON_DRAW_TIME
+	Sfx.play("whoosh", global_position + Vector3(0, 1.0, 0), -10.0, 1.25, true)   # the draw
+	return true
+
+
+## Cycles through the owned relics that work with the weapon in hand (short notice: it's used mid-fight).
 func next_relic() -> void:
-	if relics.is_empty():
+	var usable := RelicDef.usable(relics, weapon.type)
+	if usable.is_empty():
+		notify.emit(RelicDef.none_text(weapon.type))
 		return
-	var i := relics.find(relic)
-	set_relic(relics[(i + 1) % relics.size()])
-	var state := "active" if relic.active_for(weapon) else "inactive with %s" % Enums.WEAPON_TYPE_NAMES[weapon.type]
-	notify.emit("Relic: %s (%s weapons) - %s [%s]" % [relic.display_name,
-		Enums.WEAPON_TYPE_NAMES[relic.weapon_type], relic.description, state])
+	set_relic(usable[(usable.find(relic) + 1) % usable.size()])   # not in the list: find is -1, so the first
+	notify.emit("Relic: %s" % relic.display_name)
+
+
+## After a weapon change: a relic that already fits stays; otherwise the strongest owned one for
+## this weapon type goes on. Returns a short line to show, or "".
+func auto_relic() -> String:
+	if relic != null and relic.active_for(weapon):
+		return ""
+	var best := RelicDef.best_for(relics, weapon.type)
+	if best == null:
+		return RelicDef.none_text(weapon.type)
+	set_relic(best)
+	return "relic swapped to %s" % best.display_name
+
+
+## Re-reads which relics are owned (a goal may have been completed since): starters plus earned rewards.
+func refresh_relics() -> void:
+	relics = RelicDef.owned_list(SliceContent.relics(), progress)
 
 
 func set_relic(r: RelicDef) -> void:
@@ -261,21 +312,34 @@ func set_relic(r: RelicDef) -> void:
 ## Uses the disk in a quick slot. Returns true if one was used.
 func use_disk(slot: int) -> bool:
 	var inv := progress.inventory
-	if slot < 0 or slot >= inv.quick_slots.size() or _disk_cd > 0.0 or is_dead():
+	if slot < 0 or slot >= inv.quick_slots.size() or is_dead():
 		return false
+	if _disk_cd > 0.0:
+		return _disk_not_yet()
 	var id: StringName = inv.quick_slots[slot]
 	if id == &"" or inv.disk_count(id) <= 0:
 		notify.emit("Quick slot %d is empty" % (slot + 1))
 		return false
+	return use_disk_id(id)
+
+
+## Uses a disk by id: the one way in for the quick slots, the bag and the L key, so the shared
+## cooldown holds on every path. A Gate Disk is only asked for here; the scene decides.
+func use_disk_id(id: StringName) -> bool:
+	var inv := progress.inventory
+	if is_dead() or id == &"" or inv.disk_count(id) <= 0:
+		return false
+	if _disk_cd > 0.0:
+		return _disk_not_yet()
 	var d: DiskDef = inv.disk_defs[id]
 	if d.kind == DiskDef.Kind.GATE:
-		# The scene decides whether you can leave; it takes the disk if you do.
+		# The scene decides whether you can leave; it takes the disk and starts the cooldown if you do.
 		gate_requested.emit(self)
 		return false
 	inv.take_disk(id)
 	if progress:
 		progress.add_kill(&"disk_used")
-	_disk_cd = Tuning.DISK_COOLDOWN
+	start_disk_cooldown(id)
 	match d.kind:
 		DiskDef.Kind.HP:
 			heal(d.amount)
@@ -291,6 +355,27 @@ func use_disk(slot: int) -> bool:
 			popup_text("Purged", Color(0.6, 1.0, 0.8))
 	notify.emit("Used %s (%d left)" % [d.display_name, inv.disk_count(id)])
 	return true
+
+
+## Starts the shared disk cooldown, as long as the disk used says.
+func start_disk_cooldown(id: StringName) -> void:
+	_disk_cd_total = Tuning.disk_cooldown(id)
+	_disk_cd = _disk_cd_total
+
+
+## Seconds left on the shared disk cooldown, and the length it started at (for the HUD sweep).
+func disk_cooldown_left() -> float:
+	return _disk_cd
+
+
+func disk_cooldown_total() -> float:
+	return _disk_cd_total
+
+
+## A disk pressed too soon: a soft "not yet" and nothing else.
+func _disk_not_yet() -> bool:
+	Sfx.ui("ui_back", -8.0)
+	return false
 
 
 ## A bright chime when a cleanse took something away.
@@ -322,9 +407,9 @@ func _physics_process(delta: float) -> void:
 	var dir := Vector3.ZERO
 	if camera_rig:
 		dir = camera_rig.to_world(PlayerInput.move_vector(player_id))
+	_update_aim(delta)
 	_update_guard(delta)
-	var slow := Tuning.SWING_MOVE_MULT if (_swing_cd > 0.0 or _cast_lock > 0.0) \
-		else (Tuning.WINDUP_MOVE_MULT if _hold > 0.25 else 1.0)
+	var slow := move_mult()
 	if guarding:
 		slow = Tuning.GUARD_MOVE_MULT
 	_jolt_t = maxf(_jolt_t - delta, 0.0)
@@ -343,7 +428,9 @@ func _physics_process(delta: float) -> void:
 	if _terrain_t <= 0.0:
 		terrain_mult = 1.0
 	_update_jump(delta)
-	if _mouse_aim and _jolt_t <= 0.0:
+	if _aim_on and not _mouse_aim:
+		face(_aim_vector(), delta, 22.0)   # aiming with a stick: face the aim, strafe
+	elif _mouse_aim and _jolt_t <= 0.0:
 		var m := _mouse_direction()
 		if m != Vector3.ZERO:
 			face(m, delta, 22.0)
@@ -361,6 +448,8 @@ func _physics_process(delta: float) -> void:
 
 	if PlayerInput.pressed(player_id, "relic_next"):
 		next_relic()
+	if PlayerInput.pressed(player_id, "weapon_swap"):
+		swap_favourite()
 	if PlayerInput.pressed(player_id, "spell_swap"):
 		caster.swap()
 		notify.emit("Spell: %s" % caster.active().display_name)
@@ -471,6 +560,132 @@ func snap_visual() -> void:
 	super.snap_visual()
 
 
+## Share of run speed right now: aiming a gun strafes (Tuning.AIM_STRAFE_SPEED); a swing or cast
+## and a held charge slow the walk (SWING_MOVE_MULT, WINDUP_MOVE_MULT); otherwise 1.
+func move_mult() -> float:
+	if _aim_on:
+		return Tuning.AIM_STRAFE_SPEED
+	if _swing_cd > 0.0 or _cast_lock > 0.0:
+		return Tuning.SWING_MOVE_MULT
+	return Tuning.WINDUP_MOVE_MULT if _hold > 0.25 else 1.0
+
+
+# --- Gun aim mode ------------------------------------------------------------------
+
+## True while the Aim button is held with a gun (the Shot and Blast families); melee ignores it.
+func is_aiming() -> bool:
+	return _aim_on
+
+
+func _aim_vector() -> Vector3:
+	return Vector3(-sin(aim_yaw), 0.0, -cos(aim_yaw))
+
+
+## Holding Aim with a gun: the right stick turns the aim (and, for a lobbed or burst round, moves
+## the landing point nearer or farther); with the mouse the cursor is the aim. The camera follows
+## behind the aim (CameraRig). Releasing goes back to running, eased by the move share.
+func _update_aim(delta: float) -> void:
+	var want := weapon != null and weapon.ranged and PlayerInput.aim_held(player_id) and _jolt_t <= 0.0
+	if want and not _aim_on:
+		aim_yaw = rotation.y
+		aim_dist = clampf(weapon.reach * 0.6, 3.0, weapon.reach)
+		_ensure_reticle()
+	_aim_on = want
+	if not _aim_on:
+		return
+	var mouse_dir := _mouse_direction() if _mouse_aim else Vector3.ZERO
+	if mouse_dir != Vector3.ZERO:
+		aim_yaw = atan2(-mouse_dir.x, -mouse_dir.z)
+		aim_dist = _mouse_distance()
+	else:
+		var st := PlayerInput.aim_stick(player_id) * GameSettings.aim_speed_mult()
+		aim_yaw -= st.x * Tuning.AIM_TURN_SPEED * delta
+		aim_dist -= st.y * Tuning.AIM_DIST_SPEED * delta
+	aim_dist = clampf(aim_dist, 3.0, weapon.reach)
+
+
+func _ensure_reticle() -> void:
+	if is_instance_valid(_reticle) or not is_inside_tree():
+		return
+	var layer := CanvasLayer.new()
+	layer.layer = 4
+	add_child(layer)
+	_reticle = AimReticle.new()
+	_reticle.player = self
+	_reticle.visible = false
+	layer.add_child(_reticle)
+
+
+## True while a stick aim steers the camera (with the mouse the cursor aims, the camera stays).
+func aim_drives_camera() -> bool:
+	return _aim_on and not _mouse_aim
+
+
+## Whether this gun sends a shell to a chosen distance and bursts there (Lobber, Launcher).
+func _ground_aimed() -> bool:
+	return weapon != null and weapon.blast_radius > 0.0 and weapon.pellets <= 1
+
+
+## What the reticle shows: where the shot will reach. {point, ground, from, enemy, ring, radius}.
+## A straight gun: the first body or wall on the line within range. A lobbed or burst round: the
+## landing point, with the blast radius, and the enemy (if any) in reach of it.
+func aim_target() -> Dictionary:
+	var aim := _aim_direction()
+	var from := global_position + Vector3(0, 0.9, 0)
+	var reach := minf(aim_dist, weapon.reach) if _ground_aimed() else weapon.reach
+	var wall := Projectile.first_wall(get_world_3d(), from, from + aim * reach)
+	var stop := reach if wall == Vector3.INF else Vector2(wall.x - from.x, wall.z - from.z).length()
+	var hit_enemy: Combatant = null
+	var best := INF
+	if weapon.lob:
+		stop = reach   # the shell arcs over walls and bodies
+	else:
+		for e in get_tree().get_nodes_in_group("enemies"):
+			var c := e as Combatant
+			if c == null or c.is_dead() or c.hit_radius() < 0.0:
+				continue
+			var to: Vector3 = c.global_position - global_position
+			to.y = 0.0
+			var along := to.dot(aim)
+			var r := c.hit_radius()
+			var perp := (to - aim * along).length()
+			if along < 0.0 or perp > r:
+				continue
+			var t := along - sqrt(maxf(r * r - perp * perp, 0.0))
+			if t <= stop and t < best:
+				best = t
+				hit_enemy = c
+		if hit_enemy != null:
+			stop = best
+	var point := from + aim * stop
+	if _ground_aimed():
+		if weapon.lob:
+			for e in get_tree().get_nodes_in_group("enemies"):
+				var c := e as Combatant
+				if c != null and not c.is_dead() and c.hit_radius() >= 0.0 \
+						and c.global_position.distance_to(Vector3(point.x, c.global_position.y, point.z)) <= weapon.blast_radius + c.hit_radius():
+					hit_enemy = c
+					break
+	return {"point": point, "ground": Vector3(point.x, _ground_y(point), point.z), "from": from,
+		"enemy": hit_enemy, "ring": _ground_aimed(), "radius": weapon.blast_radius}
+
+
+## The ground height under `at` (the player's feet if no floor is found).
+func _ground_y(at: Vector3) -> float:
+	var q := PhysicsRayQueryParameters3D.create(Vector3(at.x, global_position.y + 4.0, at.z), Vector3(at.x, global_position.y - 6.0, at.z))
+	q.collide_with_areas = false
+	var skip: Array[RID] = []
+	for i in 4:
+		q.exclude = skip
+		var hit := get_world_3d().direct_space_state.intersect_ray(q)
+		if hit.is_empty():
+			break
+		if hit.collider is StaticBody3D:
+			return hit.position.y + 0.03
+		skip.append(hit.rid)
+	return global_position.y + 0.03
+
+
 ## Walking: turn quickly, and snap round on a reversal (Tuning "Player feel").
 func _face_walk(dir: Vector3, delta: float) -> void:
 	var yaw := atan2(-dir.x, -dir.z)
@@ -493,24 +708,35 @@ func _input(event: InputEvent) -> void:
 
 ## The flat direction from you to the ground under the cursor, or ZERO if it can't be found.
 func _mouse_direction() -> Vector3:
+	var d := _mouse_ground() - global_position
+	d.y = 0.0
+	return d.normalized() if d.length() > 0.3 else Vector3.ZERO
+
+
+## How far the cursor's ground point is from you (flat, m).
+func _mouse_distance() -> float:
+	var d := _mouse_ground() - global_position
+	d.y = 0.0
+	return d.length()
+
+
+## The ground point under the cursor (at chest height), or `global_position` if it can't be found.
+func _mouse_ground() -> Vector3:
 	var cam: Camera3D = camera_rig.camera if camera_rig else null
 	if cam == null or not is_inside_tree():
-		return Vector3.ZERO
+		return global_position
 	var vp := get_viewport()
 	var pos := vp.get_mouse_position()
 	if not vp.get_visible_rect().has_point(pos):
-		return Vector3.ZERO
+		return global_position
 	var from := cam.project_ray_origin(pos)
 	var ray := cam.project_ray_normal(pos)
 	if absf(ray.y) < 0.001:
-		return Vector3.ZERO
+		return global_position
 	var t := (global_position.y + 0.9 - from.y) / ray.y
 	if t < 0.0:
-		return Vector3.ZERO
-	var hit := from + ray * t
-	var d := hit - global_position
-	d.y = 0.0
-	return d.normalized() if d.length() > 0.3 else Vector3.ZERO
+		return global_position
+	return from + ray * t
 
 
 func _read_menu_input() -> void:
@@ -522,7 +748,9 @@ func _read_menu_input() -> void:
 
 ## A normal attack: a melee combo hit or a shot, depending on the weapon.
 func attack_once() -> void:
-	if _mouse_aim:
+	if _aim_on and not _mouse_aim:
+		rotation.y = aim_yaw   # aiming with a stick: the shot goes where the aim is
+	elif _mouse_aim:
 		var m := _mouse_direction()
 		if m != Vector3.ZERO:
 			rotation.y = atan2(-m.x, -m.z)   # the blow goes where the cursor is, at once
@@ -570,8 +798,8 @@ func swing() -> void:
 	if finisher and _relic_is(RelicDef.Effect.ECHO_FINISHER):
 		_echo(mult * relic.power)
 	if any_hit:
-		_hitstop(weapon.hitstop * (1.5 if finisher else 1.0) * (1.6 if _killed else 1.0))
-		_shake(0.22 if finisher else 0.12)
+		_hitstop(weapon.hitstop * (1.5 * finisher_scale() if finisher else 1.0) * (1.6 if _killed else 1.0))
+		_shake(0.22 * finisher_scale() if finisher else 0.12)
 
 
 ## Waits for an action's contact frame. False if the blow no longer happens (knocked out, gone).
@@ -587,11 +815,24 @@ func _melee_hits(mult: float, reach: float, arc: float, can_block: bool = true) 
 	_killed = false
 	var any := false
 	var impact := impact_point(reach)
+	var hits: Array = []
 	for e in get_tree().get_nodes_in_group("enemies"):
 		var enemy := e as Combatant
 		if enemy and not enemy.is_dead() and _in_blow(enemy, reach, arc, impact):
-			weapon_strike(enemy, mult, can_block)
-			any = true
+			hits.append(enemy)
+	if weapon.family == "Lance" and hits.size() > 1:
+		# Skewer: nearest first, each one further down the line takes more.
+		var f := forward()
+		hits.sort_custom(func(a: Combatant, b: Combatant) -> bool:
+			return (a.global_position - global_position).dot(f) < (b.global_position - global_position).dot(f))
+	var n := 0
+	for enemy in hits:
+		var bonus := 0.0
+		if weapon.family == "Lance":
+			bonus = minf(Tuning.LANCE_SKEWER_STEP * n, Tuning.LANCE_SKEWER_MAX)
+		weapon_strike(enemy, mult * (1.0 + bonus), can_block)
+		any = true
+		n += 1
 	if weapon.impact_radius > 0.0:
 		_show_ring_at(impact, weapon.impact_radius, Color(1.0, 0.8, 0.45))
 	return any
@@ -653,12 +894,14 @@ func _prime_melee(mult: float) -> void:
 	match weapon.type:
 		Enums.WeaponType.SLASH:
 			var angles := [0.0] if tier < 3 else [-20.0, 0.0, 20.0]
+			var sz: Array = Tuning.PRIME_WAVE_SIZE.get(weapon.family, Tuning.PRIME_WAVE_SIZE_DEFAULT)
 			for a in angles:
 				var dir := forward().rotated(Vector3.UP, deg_to_rad(a))
-				var wave := Projectile.fire(get_parent(), global_position + Vector3(0, 0.9, 0) + dir * 0.6, dir, 20.0, 9.0,
+				var wave := Projectile.fire(get_parent(), global_position + Vector3(0, 0.9, 0) + dir * 0.6, dir, 22.0, sz[0],
 					func(t: Combatant): weapon_strike(t, mult * Tuning.PRIME_WAVE_POWER),
 					Color(1.0, 0.85, 0.5), true, 0.45)
-				ShotFx.attach(wave, dir, "wind_wave", _shot_element())
+				wave.hit_radius = sz[1]
+				ShotFx.attach(wave, dir, "wind_wave", _shot_element(), sz[2])
 		Enums.WeaponType.BLUNT:
 			var r: float = Tuning.PRIME_QUAKE_RADIUS[big]
 			_show_ring(r, Color(1.0, 0.75, 0.3))
@@ -689,6 +932,7 @@ func _prime_melee(mult: float) -> void:
 ## ground (a quake that hurts everything round the landing spot), Slash throws a crescent wave,
 ## Pierce runs a spike down the line, Force a pressure cone.
 func _finisher_effect(mult: float) -> void:
+	var fs := finisher_scale()
 	match weapon.type:
 		Enums.WeaponType.BLUNT, Enums.WeaponType.CRUSH:
 			var at := impact_point(weapon.reach)
@@ -699,7 +943,7 @@ func _finisher_effect(mult: float) -> void:
 				return
 			Sfx.play("finish_quake", at + Vector3(0, 0.2, 0), -3.0, 1.0, true)
 			FinisherFx.quake(get_parent(), Vector3(at.x, global_position.y, at.z), r)
-			_shake(0.3)
+			_shake(0.3 * fs)
 			for e in get_tree().get_nodes_in_group("enemies"):
 				var enemy := e as Combatant
 				if enemy == null or enemy.is_dead():
@@ -711,24 +955,35 @@ func _finisher_effect(mult: float) -> void:
 		Enums.WeaponType.SLASH:
 			var dir := forward()
 			Sfx.play("finish_wave", global_position + Vector3(0, 0.9, 0), -6.0, 1.0, true)
-			var wave := Projectile.fire(get_parent(), global_position + Vector3(0, 0.9, 0) + dir * 0.6, dir, 18.0, 7.0,
+			var sz: Array = Tuning.FINISH_WAVE_SIZE.get(weapon.family, Tuning.FINISH_WAVE_SIZE_DEFAULT)
+			var half: float = sz[1] * fs
+			var wave := Projectile.fire(get_parent(), global_position + Vector3(0, 0.9, 0) + dir * 0.6, dir, 22.0, sz[0] * fs,
 				func(t: Combatant): weapon_strike(t, mult * Tuning.FINISH_WAVE_POWER, false),
 				Color(1.0, 0.85, 0.5), true, 0.45)
-			FinisherFx.crescent_wave(wave, dir)
+			wave.hit_radius = half   # the hit area is the drawn crescent (about 1.9 m wide at scale 1)
+			FinisherFx.crescent_wave(wave, dir, FinisherFx.GOLD, (2.0 * (half + 0.4)) / 1.9)
 		Enums.WeaponType.PIERCE:
 			var dir := forward()
 			Sfx.play("finish_spike", global_position + Vector3(0, 0.9, 0), -6.0, 1.0, true)
 			var spike := Projectile.fire(get_parent(), global_position + Vector3(0, 0.9, 0) + dir * 0.6, dir, 24.0,
-				Tuning.FINISH_SPIKE_RANGE, func(t: Combatant): weapon_strike(t, mult * Tuning.FINISH_SPIKE_POWER, false),
+				Tuning.FINISH_SPIKE_RANGE * fs, func(t: Combatant): weapon_strike(t, mult * Tuning.FINISH_SPIKE_POWER, false),
 				Color(0.75, 0.95, 1.0), true, 0.2)
 			FinisherFx.needle(spike, dir)
 		Enums.WeaponType.FORCE:
 			Sfx.play("finish_palm", global_position + Vector3(0, 0.9, 0), -5.0, 1.0, true)
-			FinisherFx.pressure_cone(get_parent(), global_position, forward(), Tuning.FINISH_PALM_RANGE)
+			var pr: float = Tuning.FINISH_PALM_RANGE * fs
+			FinisherFx.pressure_cone(get_parent(), global_position, forward(), pr)
 			for e in get_tree().get_nodes_in_group("enemies"):
 				var enemy := e as Combatant
-				if enemy and not enemy.is_dead() and _in_arc(enemy, Tuning.FINISH_PALM_RANGE, Tuning.PRIME_PALM_ARC * 1.5):
+				if enemy and not enemy.is_dead() and _in_arc(enemy, pr, Tuning.PRIME_PALM_ARC * 1.5):
 					weapon_strike(enemy, mult * Tuning.FINISH_PALM_POWER, false)
+
+
+## W5: how big this weapon's combo finisher is (effect, hit area, shake, hitstop): 1.4x at base, +10%
+## per grade above Alpha, capped so it never hides an enemy telegraph.
+func finisher_scale() -> float:
+	var g := int(weapon.grade) if weapon else 0
+	return minf(Tuning.FINISH_SCALE_BASE * (1.0 + Tuning.FINISH_SCALE_PER_GRADE * g), Tuning.FINISH_SCALE_MAX)
 
 
 ## Crush Prime: the ground where the head landed heaves a moment later.
@@ -781,8 +1036,12 @@ func _echo(mult: float) -> void:
 ## Resolves one weapon hit on an enemy: damage, crit, block, status, tech.
 func weapon_strike(enemy: Combatant, mult: float, can_block: bool = true) -> Dictionary:
 	var elem: Array = weapon_item.hit_element()
+	if _relic_is(RelicDef.Effect.EXECUTE) and enemy.hp < enemy.max_hp * RelicDef.EXECUTE_BELOW:
+		mult *= 1.0 + relic.power   # Reaper's Fang / Brand / Lens: the wounded fall harder
+		FinisherFx.ricochet_spark(get_parent(), enemy.global_position + Vector3(0, 1.0, 0), forward())
+		Sfx.play("finish_ricochet", enemy.global_position + Vector3(0, 1, 0), -10.0, 0.7, true)
 	var expected := DamageCalc.physical(weapon_item.shown_atk(), stats.strength,
-		progress.tech.get_tech(weapon.type), mult * (1.0 + elem[1]), enemy.stats.defense,
+		progress.tech.get_tech(weapon.type), mult * weapon.damage_scale * (1.0 + elem[1]), enemy.stats.defense,
 		enemy.stats.get_res(elem[0]))
 	var result := DamageCalc.roll(rng, expected, can_block, enemy.stats.speed, stats.speed,
 		weapon.crit_chance + progress.equipment.crit_bonus(),
@@ -904,7 +1163,7 @@ func shoot(mult: float = 1.0, force_pierce: bool = false) -> void:
 	if not (special and (fam == "Rifle" or fam == "Scattergun")):
 		RoundFx.muzzle(get_parent(), from, aim, weapon.color)   # a small flash on every pull
 	var dist := weapon.reach
-	if weapon.lob:
+	if weapon.lob or (_aim_on and _ground_aimed()):
 		dist = clampf(_aim_distance(aim), 3.0, weapon.reach)
 	for i in pellets:
 		var ang := 0.0
@@ -915,14 +1174,21 @@ func shoot(mult: float = 1.0, force_pierce: bool = false) -> void:
 			var blast_round := Projectile.fire_blast(get_parent(), from, dir, weapon.projectile_speed, dist,
 				func(at: Vector3):
 					_blast(at, radius, mult)
+					if _relic_is(RelicDef.Effect.RICOCHET):
+						_burst_hop(at, radius, mult)
 					if special:
 						_special_blast(at, radius, mult),
 				weapon.color, weapon.lob, 0.16 if pellets > 1 else 0.24)
+			blast_round.burst_radius = maxf(radius, 1.0)
 			RoundFx.attach(blast_round, dir, fam)
+			if weapon.lob:
+				blast_round.show_landing(radius)
 		else:
 			var gun_round := Projectile.fire(get_parent(), from, dir, weapon.projectile_speed, weapon.reach,
 				func(t: Combatant):
 					weapon_strike(t, mult)
+					if _relic_is(RelicDef.Effect.RICOCHET) and not (special and fam == "Handcannon"):
+						_ricochet(t, mult * relic.power, relic.every_n, [t])
 					if special and fam == "Handcannon":
 						_ricochet(t, mult * Tuning.RICOCHET_POWER, Tuning.RICOCHET_BOUNCES, [t]),
 				weapon.color, weapon.pierce or force_pierce,
@@ -1019,27 +1285,48 @@ func _blast(at: Vector3, radius: float, mult: float) -> void:
 		_shake(0.18)
 
 
-## How far off the soft-aim target is along `aim` (full range if there's none).
+## How far a lobbed round should fly along `aim` (full range if nothing is there). A big body
+## (the Leviathan) is aimed at by its near side, not its centre, and an enemy is in the cone if
+## any of its body is, so the blast lands on the part of it that is in reach (playtest B6).
+## Hidden targets (submerged or buried: hit_radius < 0) are never aimed at.
 func _aim_distance(aim: Vector3) -> float:
+	if _aim_on:
+		return clampf(aim_dist, 3.0, weapon.reach)   # the reticle's ring is where it lands
 	var best := weapon.reach
 	for e in get_tree().get_nodes_in_group("enemies"):
-		var to: Vector3 = e.global_position - global_position
+		var c := e as Combatant
+		if c == null or c.is_dead() or c.hit_radius() < 0.0:
+			continue
+		var to: Vector3 = c.global_position - global_position
 		to.y = 0.0
-		if to.length() <= weapon.reach and aim.angle_to(to.normalized()) < deg_to_rad(10.0):
-			best = minf(best, to.length())
+		var d := to.length()
+		var r := c.hit_radius()
+		if d - r > weapon.reach:
+			continue
+		var tol := maxf(deg_to_rad(10.0), asin(clampf(r / maxf(d, 0.1), 0.0, 0.9)))
+		if d < 0.1 or aim.angle_to(to / d) < tol:
+			best = minf(best, maxf(d - r * 0.5, 0.0))
 	return best
 
 
-## Soft aim: snap to the nearest enemy within 25° of facing and in range.
+## Soft aim: snap to the nearest enemy within 25° of facing and in range (any part of its body in
+## reach counts; a hidden one, submerged or buried, is skipped).
 func _aim_direction() -> Vector3:
 	var best: Node3D = null
+	var base := forward()
 	var best_angle := deg_to_rad(25.0)
+	if _aim_on:
+		base = _aim_vector()
+		best_angle = deg_to_rad(Tuning.AIM_ASSIST_DEG)   # aiming: only a light snap
 	for e in get_tree().get_nodes_in_group("enemies"):
+		var c := e as Combatant
+		if c == null or c.hit_radius() < 0.0:
+			continue
 		var to: Vector3 = e.global_position - global_position
 		to.y = 0.0
-		if to.length() > weapon.reach:
+		if to.length() - c.hit_radius() > weapon.reach:
 			continue
-		var a := forward().angle_to(to.normalized())
+		var a := base.angle_to(to.normalized())
 		if a < best_angle:
 			best_angle = a
 			best = e
@@ -1047,7 +1334,7 @@ func _aim_direction() -> Vector3:
 		var to := best.global_position - global_position
 		to.y = 0.0
 		return to.normalized()
-	return forward()
+	return base
 
 
 # --- Charge attack -------------------------------------------------------------------
@@ -1077,14 +1364,106 @@ func charge_attack() -> void:
 			if enemy and not enemy.is_dead() and _in_arc(enemy, relic.radius, 360.0):
 				weapon_strike(enemy, mult * relic.power, false)
 				any = true
+	if _relic_is(RelicDef.Effect.CHAIN_ARC):
+		any = _chain_arc(mult * relic.power) or any
+	if _relic_is(RelicDef.Effect.VORTEX):
+		any = _vortex(mult * relic.power) or any
 	if _relic_is(RelicDef.Effect.WIND_WAVE):
-		var gust := Projectile.fire(get_parent(), global_position + Vector3(0, 0.9, 0), forward(), 18.0,
-			relic.radius, func(t: Combatant): weapon_strike(t, mult * relic.power), Color(0.7, 1.0, 1.0),
+		# W4: a wide wave (half-width WIND_WAVE_HALF_WIDTH) that pierces every enemy in line, shoves each
+		# back a little and gives hitstop per enemy; walls stop it, SHOTS_PASS walls don't.
+		var wave_dir := forward()
+		var gust := Projectile.fire(get_parent(), global_position + Vector3(0, 0.9, 0), wave_dir, 22.0,
+			relic.radius, func(t: Combatant): _wind_wave_hit(t, mult * relic.power, wave_dir), Color(0.7, 1.0, 1.0),
 			true, 0.45)
-		ShotFx.attach(gust, forward(), "wind_wave" if weapon.line_width <= 0.0 else "gale_line", _shot_element())
+		gust.hit_radius = WIND_WAVE_HALF_WIDTH
+		Sfx.play("whoosh_heavy", global_position + Vector3(0, 1, 0), -6.0, 1.3, true)
+		ShotFx.attach(gust, wave_dir, "seam_wave" if weapon.line_width <= 0.0 else "gale_gust", _shot_element())
 	if any:
 		_hitstop(weapon.hitstop * 2.0 * (1.4 if _killed else 1.0))
 		_shake(0.3)
+
+
+## Stormneedle / Arc Lattice: from the nearest enemy the blow reached, the charge jumps on to the next
+## nearest (within relic.radius of the last), relic.every_n times, striking each for `power`.
+func _chain_arc(power: float) -> bool:
+	var at := impact_point(weapon.reach * 1.15)
+	var hit: Array = []
+	var from := at
+	for i in relic.every_n:
+		var best: Combatant = null
+		var best_d := relic.radius if i > 0 else weapon.reach * 1.15 + relic.radius
+		for e in get_tree().get_nodes_in_group("enemies"):
+			var c := e as Combatant
+			if c == null or c.is_dead() or hit.has(c):
+				continue
+			var d := c.global_position.distance_to(from)
+			if d < best_d:
+				best_d = d
+				best = c
+		if best == null:
+			break
+		var to := best.global_position + Vector3(0, 0.9, 0)
+		FinisherFx.streak(get_parent(), from + Vector3(0, 0.9, 0), to, Color(0.6, 0.85, 1.0), 0.07, 0.25)
+		Sfx.play("finish_ricochet", to, -8.0, 1.2 - 0.08 * i, true)
+		weapon_strike(best, power * (1.0 - 0.1 * i), false)
+		hit.append(best)
+		from = best.global_position
+	return not hit.is_empty()
+
+
+## Undertow Maul / Sinkhole Seal: everything within relic.radius of where the blow lands is dragged in to
+## it (bosses and brutes are not moved), then struck for `power`. The pull sets up the next swing.
+func _vortex(power: float) -> bool:
+	var at := impact_point(weapon.reach * 1.15)
+	_show_ring_at(at, relic.radius, Color(0.6, 0.5, 1.0))
+	Sfx.play("whoosh_heavy", at, -6.0, 0.6, true)
+	var any := false
+	for e in get_tree().get_nodes_in_group("enemies"):
+		var c := e as Combatant
+		if c == null or c.is_dead() or c.global_position.distance_to(at) > relic.radius:
+			continue
+		if c is Enemy and (c as Enemy).boss_rank == "":
+			var to := at - c.global_position
+			to.y = 0.0
+			c.move_and_collide(to.limit_length(2.5))
+		weapon_strike(c, power, false)
+		any = true
+	return any
+
+
+## Bounce Core: a bomblet thrown from a burst to the nearest enemy outside it.
+func _burst_hop(at: Vector3, radius: float, mult: float) -> void:
+	var best: Vector3 = Vector3.ZERO
+	var best_d := relic.radius
+	for e in get_tree().get_nodes_in_group("enemies"):
+		var c := e as Combatant
+		if c == null or c.is_dead():
+			continue
+		var d := c.global_position.distance_to(at)
+		if d > radius and d < best_d:
+			best_d = d
+			best = c.global_position
+	if best_d >= relic.radius or not is_inside_tree():
+		return
+	FinisherFx.streak(get_parent(), at + Vector3(0, 0.6, 0), best + Vector3(0, 0.6, 0), Color(1.0, 0.8, 0.4), 0.08, 0.25)
+	await get_tree().create_timer(0.15).timeout
+	if is_inside_tree() and not is_dead():
+		Sfx.play("finish_cluster", best + Vector3(0, 0.4, 0), -6.0, 1.1, true)
+		FinisherFx.bomblet(get_parent(), best, radius * 0.6)
+		_blast(best, radius * 0.6, mult * relic.power)
+
+
+const WIND_WAVE_HALF_WIDTH := 1.0   ## + the enemy's own radius: about 2.5 m across
+
+## One enemy caught by the Wind Seam / Gale Tip wave: the blow, a light shove along the wave, hitstop.
+func _wind_wave_hit(t: Combatant, power: float, dir: Vector3) -> void:
+	if t == null or t.is_dead():
+		return
+	weapon_strike(t, power)
+	if not t.is_dead() and t is Enemy and (t as Enemy).boss_rank == "":
+		t.move_and_collide(dir * 0.8)
+	_hitstop(weapon.hitstop * 0.6)
+	_shake(0.12)
 
 
 func _update_charge_ring() -> void:
@@ -1349,7 +1728,7 @@ func _update_guard(delta: float) -> void:
 	var act := PlayerInput.action(player_id, "block")
 	if Input.is_action_just_pressed(act):
 		_press_age = 0.0
-	var held := Input.is_action_pressed(act)
+	var held := Input.is_action_pressed(act) and not _aim_on   # a gun's Aim wins a shared button
 	if held and not guarding and _cast_lock <= 0.0 and _swing_cd <= Tuning.GUARD_CUT:
 		guard_up()
 	elif not held and guarding:
@@ -1433,6 +1812,7 @@ func _parry(e: Enemy) -> void:
 	var to := (e.global_position if e.is_inside_tree() else e.position) - me
 	to.y = 0.0
 	popup_text("Parry!", Color(1.0, 1.0, 1.0))
+	e.on_parried()
 	Sfx.play("parry", at, 0.0, 1.0, true)
 	animate("parry", 0.3)
 	if to.length() > 0.01:

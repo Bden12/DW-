@@ -15,12 +15,20 @@ const DEFAULTS := {
 	"shake": 1.0,        # camera shake: 1 full, 0.5 reduced, 0 off
 	"numbers": 0,        # damage numbers: 0 all, 1 crits and big hits, 2 off (DamageNumbers.Mode)
 	"camera": 1,         # camera distance: 0 near, 1 normal, 2 far (CAMERA_METERS)
+	"bag_sort": 0,       # bag and sell page order: 0 rank, 1 type, 2 newest (BagSort.Mode)
+	"cam_follow": false, # camera follow: false Free, true Auto-behind (trails behind your movement)
+	"overhead_hp": 0,    # the bar over your creature: 0 Auto, 1 Always, 2 Off (PlayerPlate.Mode)
+	"aim_speed": 1,      # gun aim mode, stick sensitivity: 0 slow, 1 normal, 2 fast (AIM_SPEED_MULT)
+	"colorblind": 0,     # signal colours: 0 off, 1 protanopia, 2 deuteranopia, 3 tritanopia (SignalPalette)
 }
 const SHAKE_STEPS := [1.0, 0.5, 0.0]
 const SHAKE_NAMES := ["Full", "Reduced", "Off"]
 const NUMBERS_NAMES := ["All", "Crits and big hits", "Off"]
 const CAMERA_METERS := [11.0, 14.0, 17.0]
 const CAMERA_NAMES := ["Near", "Normal", "Far"]
+const OVERHEAD_NAMES := ["Auto", "Always", "Off"]
+const AIM_SPEED_MULT := [0.6, 1.0, 1.5]
+const AIM_SPEED_NAMES := ["Slow", "Normal", "Fast"]
 const VOLUME_STEP := 0.1
 
 ## Where they're kept (tests point this at a scratch file).
@@ -88,6 +96,16 @@ static func step_choice(key: String, dir: int) -> void:
 	set_value(key, posmod(int(get_value(key)) + dir, 3))
 
 
+## Cycles the colourblind mode through all four (dir = ±1), wrapping.
+static func step_colorblind(dir: int) -> void:
+	set_value("colorblind", posmod(int(get_value("colorblind")) + dir, SignalPalette.MODE_NAMES.size()))
+
+
+## How much the right stick's aim turn and landing-point speed is scaled (the Aim speed option).
+static func aim_speed_mult() -> float:
+	return AIM_SPEED_MULT[int(get_value("aim_speed"))]
+
+
 static func camera_distance() -> float:
 	return CAMERA_METERS[int(get_value("camera"))]
 
@@ -95,6 +113,8 @@ static func camera_distance() -> float:
 static func _clean(key: String, v: Variant) -> Variant:
 	if DEFAULTS[key] is bool:
 		return bool(v)
+	if key == "colorblind":
+		return clampi(int(v), 0, SignalPalette.MODE_NAMES.size() - 1)
 	if DEFAULTS[key] is int:
 		return clampi(int(v), 0, 2)
 	return clampf(float(v), 0.0, 1.0)

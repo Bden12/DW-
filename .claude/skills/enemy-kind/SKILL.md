@@ -135,6 +135,12 @@ When a step moves one of these spots, fix its line here.
 - **A boss that leaves the `enemies` group** (submerged, burrowed) is still in its room's group:
   tools that wait for it (`screenshot.gd`) must look in `room.group_name()`.
 
+## A second special that alternates (step 74)
+- Profile keys `<move>_every` (every Nth special swaps in the new move), plus its own lengths, widths, times and `<move>_mult`; `_start_special` branches on the counter. Templates: Siltmaw `_heave` (a red lane that fills over the tell, the body tunnels along it with `_begin_travel`, the burst is queued) and Brinecrab `_scuttle` (crouch tell over a red lane, a fast side-step, then `_scuttle_sweep`).
+- Ask `_wall_ahead` before drawing a lane and shorten it (or flip the side) so the telegraph shows what really happens; keep `is_inside_tree()` / `is_dead()` guards in queued callbacks.
+- Keyed moves need `KEYS`, `CONTACT` and, for a held tell, `HOLDS` entries in `EnemyMoves`; the blow lands on the contact frame (the Sluiceguard's `sg_swing` is 0.9).
+- A guarded/armoured kind overrides `modify_incoming` (see `sluiceguard.gd`): numbers in `Tuning`, a visible state (the steel-blue bubble: blue is never a danger colour) and a text cue when it matters.
+
 ## Rules worth repeating
 - Red means danger: tells and telegraph shapes are red. Blue is safe or friendly.
 - A hit wakes a sentry at once; waking one wakes its pack. Leash resets it home (it heals), but hitting it on the way turns it back.

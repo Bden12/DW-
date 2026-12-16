@@ -10,7 +10,143 @@ extends Enemy
 const MOVES := ["charge", "floodgate", "jets"]
 
 var _move_index: int = 0
+var _parried_t: float = 0.0        # seconds its armour stays open after a parry
+var _aegis: MeshInstance3D
+var _aegis_alpha: float = 0.0
+var _guard_say_t: float = 0.0
 var _jets_diagonal: bool = false
+var _cue_shown: bool = false       # the parry cue has fired for this wind-up
+var _cue_node: Node3D
+
+## The saved flag (progress.quests_done) for the first-meeting tip: once per save.
+const TIP_FLAG := &"tip_sluiceguard"
+## The parry cue appears this long before the blow lands: the player's window (Tuning.PARRY_WINDOW)
+## plus a reaction beat, so pressing block on the cue parries it.
+const CUE_LEAD := 0.12
+
+
+## Armoured: it takes Tuning.SLUICEGUARD_GUARD_MULT of every hit unless it was parried in the
+## last Tuning.SLUICEGUARD_OPEN seconds. A guarded hit says so (at most every 1.5 s) and ripples
+## the aegis; a parry cracks the aegis open.
+func guarded() -> bool:
+	return _parried_t <= 0.0
+
+
+func modify_incoming(damage: float, result: Dictionary) -> float:
+	damage = super(damage, result)
+	if result.get("dot", false) or result.get("heal", false) or not guarded():
+		return damage
+	if _guard_say_t <= 0.0 and is_inside_tree():
+		_guard_say_t = 1.5
+		popup_text("Guarded", Color(0.62, 0.72, 0.84))
+	_aegis_alpha = 0.5
+	return damage * Tuning.SLUICEGUARD_GUARD_MULT
+
+
+func on_parried() -> void:
+	var was := guarded()
+	_parried_t = Tuning.SLUICEGUARD_OPEN
+	if was and is_inside_tree():
+		popup_text("Guard broken!", Color(1.0, 0.95, 0.6))
+		Sfx.play("hit_blunt", global_position + Vector3(0, 1.0, 0), -2.0, 1.4)
+		ImpactFx.burst(get_parent(), global_position + Vector3(0, 1.1, 0), Vector3.UP, Color(0.75, 0.88, 1.0), 14)
+		_aegis_alpha = 1.0   # it flashes, then drains away
+
+
+## The tip's words, with the player's real block button (the pad when one was used last).
+static func tip_text() -> String:
+	var kind := "pad" if PlayerInput.using_pad() else "key"
+	return "Sluiceguard: its shield blocks hits. Parry (%s) its strike to break its guard." % \
+		PlayerInput.short_name("block", kind)
+
+
+## First meeting: tell the player once per save. Returns whether the tip was given.
+func _meet_tip() -> bool:
+	var pc := target as PlayerController
+	if pc == null or pc.progress == null or pc.progress.quests_done.has(TIP_FLAG):
+		return false
+	pc.progress.quests_done[TIP_FLAG] = true
+	pc.notify.emit(tip_text())
+	return true
+
+
+## True while the parry window of its strike is open or about to be (the cue is up).
+func parry_cue_active() -> bool:
+	return _cue_shown and _state == State.WINDUP
+
+
+func _begin_windup() -> void:
+	super()
+	_cue_shown = false
+	_meet_tip()
+
+
+## A bright flash and a shield-and-bang icon over the mace (a shape, not only colour), with a
+## chime, at the moment pressing block parries the blow.
+func _parry_cue() -> void:
+	_cue_shown = true
+	Sfx.play("guard_up", global_position + Vector3(0, 1.6, 0), -2.0, 1.8)
+	if not is_inside_tree():
+		return
+	ImpactFx.burst(get_parent(), global_position + Vector3(0, 1.8, 0), Vector3.UP, Color(1.0, 1.0, 0.85), 10)
+	if _cue_node == null:
+		var l := Label3D.new()
+		l.text = "◆ PARRY ◆"
+		l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		l.no_depth_test = true
+		l.fixed_size = false
+		l.pixel_size = 0.012
+		l.font_size = 56
+		l.outline_size = 16
+		l.modulate = Color(1.0, 1.0, 0.8)
+		l.outline_modulate = Color(0.1, 0.12, 0.2)
+		l.position = Vector3(0, 2.9, 0)
+		add_child(l)
+		_cue_node = l
+	_cue_node.visible = true
+
+
+func _physics_process(delta: float) -> void:
+	super(delta)
+	if _state == State.WINDUP and not _cue_shown and _timer <= Tuning.PARRY_WINDOW + CUE_LEAD:
+		_parry_cue()
+	if _cue_node != null and _state != State.WINDUP:
+		_cue_node.visible = false
+	_parried_t = maxf(_parried_t - delta, 0.0)
+	_guard_say_t = maxf(_guard_say_t - delta, 0.0)
+	_update_aegis(delta)
+
+
+## The armour you see: a thin steel-blue bubble while it is guarded (blue = safe for it, not a
+## danger mark), cracked away by a parry; it flickers back for the last second of the window.
+func _update_aegis(delta: float) -> void:
+	if not is_inside_tree():
+		return
+	var rest := 0.0
+	if guarded():
+		rest = 0.16
+	elif _parried_t < 1.0:
+		rest = 0.1 * (1.0 - _parried_t) * (0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.03))   # re-forming
+	_aegis_alpha = move_toward(_aegis_alpha, rest, delta * (1.6 if _aegis_alpha > rest else 0.6))
+	if _aegis == null:
+		if _aegis_alpha <= 0.001:
+			return
+		_aegis = MeshInstance3D.new()
+		var sp := SphereMesh.new()
+		sp.radius = 1.25
+		sp.height = 2.5
+		_aegis.mesh = sp
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.albedo_color = Color(0.55, 0.75, 0.95, 0.0)
+		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_aegis.material_override = mat
+		_aegis.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_aegis.position.y = 1.1
+		add_child(_aegis)
+	(_aegis.material_override as StandardMaterial3D).albedo_color.a = _aegis_alpha
+	_aegis.visible = _aegis_alpha > 0.005
 
 
 func _special_range() -> float:

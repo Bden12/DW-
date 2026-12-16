@@ -117,6 +117,7 @@ func test_forge_auto_pick_and_upgrade() -> void:
 	eq(PrimeUpgrade.blocker(prime, [], p), "needs 100 more fodder points")
 	var atk0 := prime.atk()
 	var bag0 := p.inventory.gear.size()
+	p.inventory.add_material(Dismantle.component_id(prime), 1)   # +1 costs 1 Blade Fragment
 	check(PrimeUpgrade.upgrade(prime, pick, p), "upgrades")
 	eq(prime.prime_level, 1)
 	near(prime.prime_points, total - 100.0, 0.001, "overflow carries over")
@@ -139,6 +140,8 @@ func test_forge_material_gate_and_effects() -> void:
 	check(not PrimeUpgrade.upgrade(prime, fodder, p), "blocked")
 	eq(p.inventory.gear.size(), 4, "nothing consumed when blocked")
 	p.inventory.add_material(Tuning.PRIME_MATERIAL)
+	eq(PrimeUpgrade.blocker(prime, fodder, p).substr(0, 7), "needs 1", "components are checked too")
+	p.inventory.add_material(Dismantle.component_id(prime), 1)
 	check(PrimeUpgrade.upgrade(prime, fodder, p), "+3 with a core")
 	eq(p.inventory.materials[Tuning.PRIME_MATERIAL], 0, "core used")
 	eq(PrimeUpgrade.effects_unlocked(prime.prime_level), 1)

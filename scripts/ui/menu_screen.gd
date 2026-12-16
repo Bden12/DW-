@@ -6,7 +6,7 @@ extends CanvasLayer
 ##   {"text": String, "desc": String, "action": Callable (optional), "disabled": bool,
 ##    "icon": UiIcon kind, "color": Color (rarity / meaning), "pips": rarity pips,
 ##    "tag": short right-hand text (a price, a count, READY), "equipped": bool (an EQUIPPED
-##    badge; "badge": other badge text, e.g. CURRENT),
+##    badge; "badge": other badge text, e.g. CURRENT; "locked": a padlock beside the name, "on_lock": Callable run by the X key / pad X, shown as a hint; "on_fav": the F key / pad L3 (favourite weapon slot, C2), shown as a hint; "chips_off" + "chips_warn": the C key / pad R3 asks, then takes every chip out of the item; "on_sort" + "sort_name": the O key / pad Y cycles the list order, the hint shows the name),
 ##    "title"/"subtitle": the detail card's header (default: the text),
 ##    "rich": desc is BBCode, "compare": {stat: change} shown green/coral beside your stats,
 ##    "danger": bool (red: it destroys or erases something)}
@@ -45,10 +45,14 @@ var _card_icon: UiIcon
 var _card_title: Label
 var _card_sub: Label
 var _detail: RichTextLabel
+var _detail_scroll: ScrollContainer
+## False on the title screen, where the world behind keeps running (the Compendium opens there).
+var pauses_tree := true
 var _status: Label
 var _hints: HBoxContainer
 var _status_time := 0.0
-var _pad := false
+var _scroller := MenuScroll.new()
+var _trigger_down := {}   ## trigger axis -> true while past the threshold
 ## Off while a page is being (re)built, so its first focus doesn't tick.
 var _ready_for_sound := false
 
@@ -62,6 +66,7 @@ var _rule: Control
 
 func _ready() -> void:
 	PlayerInput.ensure_ui_pad()
+	PlayerInput.watch_device(_on_device_changed)
 	layer = 10
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_dim = ColorRect.new()
@@ -185,7 +190,7 @@ func _build_hero(body: HBoxContainer) -> void:
 	_viewport.add_child(plate)
 	_hero_name = UiStyle.label(_hero_col, "", 24, UiStyle.TEXT, UiStyle.font(0.45, 1))
 	_hero_line = UiStyle.label(_hero_col, "", 15, UiStyle.DIM)
-	_hp_bar = _bar(_hero_col, UiStyle.HP_OK, 10)
+	_hp_bar = _bar(_hero_col, SignalPalette.get_color("hp_ok"), 10)
 	_mp_bar = _bar(_hero_col, UiStyle.MP, 6)
 	_stat_grid = GridContainer.new()
 	_stat_grid.columns = 6
@@ -196,7 +201,7 @@ func _build_hero(body: HBoxContainer) -> void:
 		UiStyle.label(_stat_grid, st, 14, UiStyle.FAINT, UiStyle.font(0.3, 2))
 		var val := UiStyle.label(_stat_grid, "", 16, UiStyle.TEXT, UiStyle.font(0.3, 0))
 		val.custom_minimum_size = Vector2(38, 0)
-		var ch := UiStyle.label(_stat_grid, "", 14, UiStyle.GAIN, UiStyle.font(0.3, 0))
+		var ch := UiStyle.label(_stat_grid, "", 14, UiStyle.gain(), UiStyle.font(0.3, 0))
 		ch.custom_minimum_size = Vector2(34, 0)
 		_stat_cells[st] = [val, ch]
 
@@ -251,7 +256,12 @@ func _build_card(body: HBoxContainer) -> void:
 	_detail.add_theme_color_override("default_color", Color(0.88, 0.91, 0.95))
 	_detail.add_theme_constant_override("line_separation", 4)
 	_detail.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	cv.add_child(_detail)
+	# A long page (the Compendium's tables) scrolls: Q / E, the right stick, or the wheel over the card.
+	_detail_scroll = ScrollContainer.new()
+	_detail_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_detail_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_detail_scroll.add_child(_detail)
+	cv.add_child(_detail_scroll)
 
 
 func is_open() -> bool:
@@ -259,10 +269,10 @@ func is_open() -> bool:
 
 
 ## Opens the menu on a first page.
-func open(title: String, build: Callable, subtitle: String = "") -> void:
+func open(title: String, build: Callable, subtitle: String = "", wide: bool = false) -> void:
 	_stack.clear()
 	show()
-	get_tree().paused = true
+	get_tree().paused = pauses_tree
 	_hero_col.visible = hero != null
 	_panel.modulate.a = 0.0
 	var tw := create_tween().set_parallel(true)
@@ -271,13 +281,14 @@ func open(title: String, build: Callable, subtitle: String = "") -> void:
 		.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tw.tween_property(_dim, "color:a", 0.62, 0.2).from(0.0)
 	Sfx.ui("ui_confirm", -10.0)
-	push(title, build, subtitle)
+	push(title, build, subtitle, wide)
 
 
-func push(title: String, build: Callable, subtitle: String = "") -> void:
+## `wide` pages (the Compendium) hide the character column and give the detail card the room.
+func push(title: String, build: Callable, subtitle: String = "", wide: bool = false) -> void:
 	if not _stack.is_empty():
 		_stack[-1].focus = _focused_index()
-	_stack.append({"title": title, "subtitle": subtitle, "build": build, "focus": 0})
+	_stack.append({"title": title, "subtitle": subtitle, "build": build, "focus": 0, "wide": wide})
 	refresh()
 	if _stack.size() > 1:
 		create_tween().tween_property(_list, "position:x", 0.0, 0.18).from(18.0)\
@@ -289,6 +300,11 @@ func back() -> void:
 	if _stack.is_empty():
 		close()
 	else:
+		# Backing out of a yes / no box returns to the full page it was asked from.
+		if _compact:
+			_set_compact(false)
+			if is_inside_tree():
+				get_viewport().gui_release_focus()
 		refresh()
 
 
@@ -317,13 +333,30 @@ func close() -> void:
 	_model_key = ""
 	for c in _model_pivot.get_children():
 		c.queue_free()
-	get_tree().paused = false
+	if pauses_tree:
+		get_tree().paused = false
 	closed.emit()
 
 
-## A small yes / no question (e.g. "Enter the Drowned Spire?"). The cursor starts on "yes";
-## "no", Esc / B or the menu button just close it.
+## A small yes / no question (e.g. "Enter the Drowned Spire?"). The cursor starts on "yes".
+## Asked from an open page, either answer (or Esc / B) returns to that page; asked with no menu
+## open, "no", Esc / B or the menu button just close it.
 func ask(title: String, subtitle: String, yes_text: String, no_text: String, on_yes: Callable) -> void:
+	# Asked from an open page (bag, shop, sockets...): the question sits on top of that page and
+	# either answer returns to it, rebuilt, with the cursor where it was. Only a question asked with
+	# no menu open (a dungeon door, the trader) closes the menu afterwards.
+	if visible and not _stack.is_empty() and not _compact:
+		var depth := _stack.size()
+		_set_compact(true)
+		push(title, func(): return [
+			{"text": yes_text, "desc": "", "action": func():
+				_end_ask(depth)
+				on_yes.call()
+				if visible and not _compact and not _stack.is_empty():
+					refresh()},
+			{"text": no_text, "desc": "", "action": func(): _end_ask(depth)},
+		], subtitle)
+		return
 	_set_compact(true)
 	open(title, func(): return [
 		{"text": yes_text, "desc": "", "action": func():
@@ -331,6 +364,16 @@ func ask(title: String, subtitle: String, yes_text: String, no_text: String, on_
 			on_yes.call()},
 		{"text": no_text, "desc": "", "action": func(): close()},
 	], subtitle)
+
+
+## Leaves a yes / no box asked from a page: back to that page at `depth`, cursor restored.
+func _end_ask(depth: int) -> void:
+	_set_compact(false)
+	while _stack.size() > depth:
+		_stack.pop_back()
+	if is_inside_tree():
+		get_viewport().gui_release_focus()   # so refresh() uses the page's saved cursor
+	refresh()
 
 
 ## The yes / no question is a small box; every other page uses the full panel.
@@ -381,6 +424,9 @@ func refresh() -> void:
 		keep = page.focus
 	_crumb.text = "  ›  ".join(_stack.slice(0, _stack.size() - 1).map(func(p): return String(p.title).to_upper()))
 	_crumb.visible = _stack.size() > 1
+	var wide: bool = page.get("wide", false)
+	_hero_col.visible = hero != null and not wide
+	_scroll.custom_minimum_size.x = 400.0 if wide else 500.0
 	_title.text = page.title
 	_subtitle.text = page.subtitle
 	_subtitle.visible = page.subtitle != ""
@@ -408,7 +454,7 @@ func _make_row(e: Dictionary, i: int) -> Button:
 	b.custom_minimum_size = Vector2(0, 46)
 	var empty := StyleBoxEmpty.new()
 	var lit := StyleBoxFlat.new()
-	var accent: Color = UiStyle.DANGER if e.get("danger", false) else UiStyle.AQUA
+	var accent: Color = UiStyle.danger() if e.get("danger", false) else UiStyle.AQUA
 	lit.bg_color = Color(accent, 0.13)
 	lit.border_color = accent
 	lit.border_width_left = 3
@@ -430,7 +476,7 @@ func _make_row(e: Dictionary, i: int) -> Button:
 	var disabled: bool = e.get("disabled", false)
 	var col: Color = e.get("color", UiStyle.TEXT)
 	if e.get("danger", false):
-		col = UiStyle.DANGER
+		col = UiStyle.danger()
 	if disabled:
 		col = col.lerp(UiStyle.FAINT, 0.65)
 	var kind: String = e.get("icon", "")
@@ -443,6 +489,10 @@ func _make_row(e: Dictionary, i: int) -> Button:
 	name_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	name_l.clip_text = true
 	name_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	if e.get("locked", false):   # a padlock beside the name (shape, not colour, says it)
+		var pad := UiIcon.make("lock", UiStyle.GOLD, 22)
+		pad.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		h.add_child(pad)
 	var badge_text: String = e.get("badge", "EQUIPPED" if e.get("equipped", false) else "")
 	if badge_text != "":
 		var badge := PanelContainer.new()
@@ -465,7 +515,7 @@ func _make_row(e: Dictionary, i: int) -> Button:
 	b.focus_entered.connect(func():
 		_show_detail(i)
 		_scroll_to_row.call_deferred(b)
-		if _ready_for_sound:
+		if _ready_for_sound and _scroller.tick_ok(Time.get_ticks_msec()):
 			Sfx.ui("ui_move", -10.0))
 	b.mouse_entered.connect(func(): b.grab_focus())
 	var action: Callable = e.get("action", Callable())
@@ -474,7 +524,11 @@ func _make_row(e: Dictionary, i: int) -> Button:
 	return b
 
 
+var _hint_focus := -1
+
+
 func _show_detail(i: int) -> void:
+	_refresh_hints(i)
 	if i < 0 or i >= _entries.size():
 		_card_icon.set_look("none", UiStyle.AQUA)
 		_card_title.text = ""
@@ -483,7 +537,7 @@ func _show_detail(i: int) -> void:
 		_show_compare({})
 		return
 	var e: Dictionary = _entries[i]
-	var col: Color = UiStyle.DANGER if e.get("danger", false) else e.get("color", UiStyle.TEXT)
+	var col: Color = UiStyle.danger() if e.get("danger", false) else e.get("color", UiStyle.TEXT)
 	_card_icon.visible = e.get("icon", "") != ""
 	_card_icon.set_look(e.get("icon", "none"), col if e.has("color") or e.get("danger", false) else UiStyle.AQUA, e.get("pips", 0))
 	_card_title.text = e.get("title", String(e.text).strip_edges())
@@ -493,7 +547,13 @@ func _show_detail(i: int) -> void:
 	var desc: String = e.get("desc", "")
 	var bb := desc if e.get("rich", false) else desc.replace("[", "[lb]")
 	var cmp: Dictionary = e.get("compare", {})
-	if not cmp.is_empty():
+	var lines: Array = e.get("compare_lines", [])
+	if not lines.is_empty():
+		var parts: Array[String] = []
+		for r in lines:
+			parts.append("[color=#%s]%s[/color]" % [UiStyle.hex(UiStyle.gain() if r.good else UiStyle.loss()), r.text])
+		bb += "\n\n[color=#%s]COMPARED WITH WHAT YOU WEAR[/color]\n%s" % [UiStyle.hex(UiStyle.AQUA), "\n".join(parts)]
+	elif not cmp.is_empty():
 		var parts: Array[String] = []
 		for st in STATS:
 			if cmp.has(st) and roundi(cmp[st]) != 0:
@@ -501,6 +561,7 @@ func _show_detail(i: int) -> void:
 		bb += "\n\n[color=#%s]COMPARED WITH WHAT YOU WEAR[/color]\n%s" % [UiStyle.hex(UiStyle.AQUA),
 			"  ".join(parts) if not parts.is_empty() else "[color=#%s]no change to your stats[/color]" % UiStyle.hex(UiStyle.FAINT)]
 	_detail.text = bb
+	_detail_scroll.scroll_vertical = 0
 	_show_compare(cmp)
 
 
@@ -526,7 +587,8 @@ func _refresh_money() -> void:
 
 
 func _refresh_hero() -> void:
-	_hero_col.visible = hero != null and is_instance_valid(hero)
+	var wide: bool = not _stack.is_empty() and _stack[-1].get("wide", false)
+	_hero_col.visible = hero != null and is_instance_valid(hero) and not wide
 	if not _hero_col.visible:
 		return
 	var p := hero.progress
@@ -568,17 +630,59 @@ func _show_compare(cmp: Dictionary) -> void:
 		(cells[0] as Label).text = str(roundi(v))
 		var d: float = cmp.get(st, 0.0)
 		var ch: Label = cells[1]
-		ch.text = "" if roundi(d) == 0 else "%+d" % roundi(d)
-		ch.add_theme_color_override("font_color", UiStyle.GAIN if d > 0 else UiStyle.LOSS)
+		ch.text = "" if roundi(d) == 0 else "%s%d" % ["▲" if d > 0 else "▼", absi(roundi(d))]
+		ch.add_theme_color_override("font_color", UiStyle.gain() if d > 0 else UiStyle.loss())
 
 
 # --- Input and the rest ----------------------------------------------------------------------
 
-func _refresh_hints() -> void:
-	if _pad:
-		UiStyle.hints(_hints, [["D-PAD", "Move"], ["A", "Select"], ["B", "Back"], ["START", "Close"]], true)
+func _on_device_changed() -> void:
+	if is_inside_tree() and visible:
+		_refresh_hints()
+
+
+func _refresh_hints(focus: int = -2) -> void:
+	if focus != -2:
+		_hint_focus = focus
+	var chippy: bool = _hint_focus >= 0 and _hint_focus < _entries.size() and _entries[_hint_focus].has("chips_off")
+	var lockable := _entries.any(func(e): return e.has("on_lock"))
+	var favable := _entries.any(func(e): return e.has("on_fav"))
+	if _entries.any(func(e): return e.has("on_adjust")):
+		UiStyle.hints(_hints, [["◀ ▶", "±1"], [PlayerInput.prompt_text("PGUP PGDN", "LB RB"), "±10"], [PlayerInput.prompt_text("ENTER", "A"), "Buy"], [PlayerInput.prompt_text("ESC", "B"), "Back"]], PlayerInput.using_pad())
+		return
+	var sort_label := ""
+	for e in _entries:
+		if e.has("on_sort"):
+			sort_label = "Sort: %s" % e.get("sort_name", "")
+			break
+	var reads: bool = not _stack.is_empty() and _stack[-1].get("wide", false)
+	if PlayerInput.using_pad():
+		var l: Array = [["D-PAD", "Move"], [PlayerInput.pad_text("LB RB"), "Page"], [PlayerInput.pad_text("A"), "Select"],
+			[PlayerInput.pad_text("B"), "Back"], [PlayerInput.pad_text("Start"), "Close"]]
+		if reads:
+			l.insert(2, ["R STICK", "Read"])
+		if lockable:
+			l.insert(2, [PlayerInput.pad_text("X"), "Lock"])
+		if favable:
+			l.insert(2, [PlayerInput.pad_text("L3"), "Favourite"])
+		if chippy:
+			l.insert(2, [PlayerInput.pad_text("R3"), "Remove chips"])
+		if sort_label != "":
+			l.insert(2, [PlayerInput.pad_text("Y"), sort_label])
+		UiStyle.hints(_hints, l, true)
 	else:
-		UiStyle.hints(_hints, [["↑ ↓", "Move"], ["ENTER", "Select"], ["ESC", "Back"], ["I", "Close"]], false)
+		var l: Array = [["↑ ↓", "Move"], ["PGUP PGDN", "Page"], ["ENTER", "Select"], ["ESC", "Back"], ["I", "Close"]]
+		if reads:
+			l.insert(2, ["Q E", "Read"])
+		if lockable:
+			l.insert(2, ["X", "Lock"])
+		if favable:
+			l.insert(2, ["F", "Favourite"])
+		if chippy:
+			l.insert(2, ["C", "Remove chips"])
+		if sort_label != "":
+			l.insert(2, ["O", sort_label])
+		UiStyle.hints(_hints, l, false)
 
 
 ## Keeps the focused row fully inside the scroll view, with a row of margin so the next
@@ -627,6 +731,97 @@ func _process(delta: float) -> void:
 		_status.modulate.a = clampf(_status_time / 0.5, 0.0, 1.0)
 		if _status_time <= 0.0:
 			_status.text = ""
+	var dir := 0
+	if not _compact and _list != null and _sequence == null:
+		if Input.is_action_pressed("ui_down"):
+			dir += 1
+		if Input.is_action_pressed("ui_up"):
+			dir -= 1
+	var n := _scroller.update(delta, dir)
+	if n != 0:
+		_move_focus(n)
+	if not _compact and _detail_scroll != null:
+		var ry := Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y)
+		if absf(ry) > 0.35:
+			_detail_scroll.scroll_vertical += int(ry * 900.0 * delta)
+
+
+## Moves focus n rows (clamped) and keeps it in view.
+func _move_focus(n: int) -> void:
+	var count := _list.get_child_count()
+	if count == 0:
+		return
+	var cur := _focused_index()
+	var to := clampi((cur if cur >= 0 else 0) + n, 0, count - 1)
+	if to != cur:
+		_list.get_child(to).grab_focus()
+
+
+func _page_rows() -> int:
+	var h := 64.0
+	if _list.get_child_count() > 0:
+		h = maxf(_list.get_child(0).size.y + float(_list.get_theme_constant("separation")), 1.0)
+	return MenuScroll.page_rows(float(_scroll.size.y), h)
+
+
+## +-1 (left / right) or +-10 (LB RB, PgUp PgDn) when the focused row is a quantity picker, else 0.
+func _adjust_step(event: InputEvent) -> int:
+	var fe := maxi(_focused_index(), 0)
+	if _entries.is_empty() or fe >= _entries.size() or not _entries[fe].has("on_adjust"):
+		return 0
+	if event is InputEventKey and event.pressed:
+		match event.keycode:
+			KEY_LEFT: return -1
+			KEY_RIGHT: return 1
+			KEY_PAGEUP: return -10
+			KEY_PAGEDOWN: return 10
+	elif event is InputEventJoypadButton and event.pressed:
+		match event.button_index:
+			JOY_BUTTON_DPAD_LEFT: return -1
+			JOY_BUTTON_DPAD_RIGHT: return 1
+			JOY_BUTTON_LEFT_SHOULDER: return -10
+			JOY_BUTTON_RIGHT_SHOULDER: return 10
+	return 0
+
+
+## Page / top / bottom keys. Returns true when the event was one of them.
+func _nav_event(event: InputEvent) -> bool:
+	var adj := _adjust_step(event)
+	if adj != 0:
+		var fe := _focused_index()
+		_entries[maxi(fe, 0)].on_adjust.call(adj)
+		Sfx.ui("ui_move", -8.0)
+		refresh()
+		return true
+	var count := _list.get_child_count()
+	if count == 0 or _compact:
+		return false
+	var cur := _focused_index()
+	if cur < 0:
+		cur = 0
+	var to := -1
+	if event is InputEventKey and event.pressed:
+		match event.keycode:
+			KEY_PAGEUP: to = MenuScroll.page_target(cur, count, _page_rows(), -1)
+			KEY_PAGEDOWN: to = MenuScroll.page_target(cur, count, _page_rows(), 1)
+			KEY_HOME: to = 0
+			KEY_END: to = count - 1
+	elif event is InputEventJoypadButton and event.pressed:
+		if event.button_index == JOY_BUTTON_LEFT_SHOULDER:
+			to = MenuScroll.page_target(cur, count, _page_rows(), -1)
+		elif event.button_index == JOY_BUTTON_RIGHT_SHOULDER:
+			to = MenuScroll.page_target(cur, count, _page_rows(), 1)
+	elif event is InputEventJoypadMotion and (event.axis == JOY_AXIS_TRIGGER_LEFT or event.axis == JOY_AXIS_TRIGGER_RIGHT):
+		var down: bool = event.axis_value > 0.6
+		var was: bool = _trigger_down.get(event.axis, false)
+		_trigger_down[event.axis] = down
+		if down and not was:
+			to = 0 if event.axis == JOY_AXIS_TRIGGER_LEFT else count - 1
+	if to < 0:
+		return false
+	if to != cur:
+		_list.get_child(to).grab_focus()
+	return true
 
 
 func _input(event: InputEvent) -> void:
@@ -635,13 +830,66 @@ func _input(event: InputEvent) -> void:
 	if _sequence != null:   # the evolution sequence plays out; nothing else listens
 		get_viewport().set_input_as_handled()
 		return
-	var was := _pad
-	if event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.5):
-		_pad = true
-	elif event is InputEventKey or event is InputEventMouseButton:
-		_pad = false
-	if was != _pad:
-		_refresh_hints()
+	PlayerInput.note_event(event)
+	if _nav_event(event):
+		get_viewport().set_input_as_handled()
+		return
+	# Our own repeat (MenuScroll) replaces the engine's key repeat on the list arrows.
+	if event is InputEventKey and event.echo and (event.is_action("ui_up") or event.is_action("ui_down")) and not _compact:
+		get_viewport().set_input_as_handled()
+		return
+	if event is InputEventMouseButton and event.pressed and not _compact and _scroll != null \
+			and (event.button_index == MOUSE_BUTTON_WHEEL_UP or event.button_index == MOUSE_BUTTON_WHEEL_DOWN):
+		var sgn := -1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1
+		if _card != null and _card.get_global_rect().has_point(event.position):
+			_detail_scroll.scroll_vertical = maxi(0, _detail_scroll.scroll_vertical + sgn * MenuScroll.WHEEL_PX)
+		else:
+			_scroll.scroll_vertical = maxi(0, _scroll.scroll_vertical + sgn * MenuScroll.WHEEL_PX)
+		get_viewport().set_input_as_handled()
+		return
+	if event is InputEventKey and event.pressed and not _compact and (event.keycode == KEY_Q or event.keycode == KEY_E):
+		_detail_scroll.scroll_vertical += (-1 if event.keycode == KEY_Q else 1) * 240
+		get_viewport().set_input_as_handled()
+		return
+	if (event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_X) \
+			or (event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_X):
+		var fi := _focused_index()
+		if fi >= 0 and fi < _entries.size() and _entries[fi].has("on_lock"):
+			Sfx.ui("ui_confirm", -8.0)
+			_entries[fi].on_lock.call()
+			refresh()
+			get_viewport().set_input_as_handled()
+			return
+	if (event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F) \
+			or (event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_LEFT_STICK):
+		var vi := _focused_index()
+		if vi >= 0 and vi < _entries.size() and _entries[vi].has("on_fav"):
+			Sfx.ui("ui_confirm", -8.0)
+			_entries[vi].on_fav.call()
+			refresh()
+			get_viewport().set_input_as_handled()
+			return
+	if (event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_C) \
+			or (event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_RIGHT_STICK):
+		var ci := _focused_index()
+		if ci >= 0 and ci < _entries.size() and _entries[ci].has("chips_off"):
+			var en: Dictionary = _entries[ci]
+			Sfx.ui("ui_confirm", -8.0)
+			ask("Remove all chips?", en.get("chips_warn", ""), "Yes, remove them", "No, keep them", func():
+				en.chips_off.call()
+				flash("Chips back in your bag."))
+			get_viewport().set_input_as_handled()
+			return
+	if (event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_O) \
+			or (event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_Y):
+		for e in _entries:
+			if e.has("on_sort"):
+				Sfx.ui("ui_move", -8.0)
+				e.on_sort.call()
+				refresh()
+				flash("Sorted by %s." % BagSort.mode_name())
+				get_viewport().set_input_as_handled()
+				return
 	if event.is_action_pressed("ui_cancel"):
 		Sfx.ui("ui_back", -6.0)
 		back()

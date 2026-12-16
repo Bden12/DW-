@@ -190,6 +190,20 @@ const KEYS := {
 		[0.35, {"arm": -1.5, "off": -1.5, "arm_yaw": -1.3, "sq": -0.15, "stance": 0.45, "lean": 0.1, "head": -0.1}, "io"],
 		[1.0, {"arm": -1.55, "off": -1.55, "arm_yaw": -1.35, "sq": -0.17, "stance": 0.47, "lean": 0.12, "head": -0.12}, "io"]],
 
+	# --- Sluiceguard's melee (step 74): the tell is INSIDE the action, so the contact frame is the
+	# end of the wind-up (CONTACT 1.0) and the parry window lines up with the visible blow: the
+	# mace is hauled up (the readable cock, no long hold), settles deeper for a beat, then drops
+	# fast. `sg_follow` carries on from the contact pose.
+	"sg_swing": [
+		[0.32, {"arm": -2.5, "arm_yaw": -0.6, "off": -2.0, "lean": -0.22, "sq": -0.14, "lunge": -0.12, "twist": -0.3, "head": 0.1, "stance": 0.25}, "out"],
+		[0.66, {"arm": -2.7, "arm_yaw": -0.7, "off": -2.1, "lean": -0.28, "sq": -0.18, "lunge": -0.14, "twist": -0.36, "head": 0.12, "stance": 0.28}, "io"],
+		[0.9, {"arm": -1.5, "arm_yaw": 0.5, "off": -1.2, "lean": 0.45, "sq": 0.14, "lunge": 0.4, "twist": 0.3, "head": 0.1, "stance": 0.35}, "in"],
+		[1.0, {"arm": -1.4, "arm_yaw": 0.55, "off": -1.1, "lean": 0.4, "lunge": 0.4, "stance": 0.35}, "out"]],
+	"sg_follow": [
+		[0.0, {"arm": -1.5, "arm_yaw": 0.5, "off": -1.2, "lean": 0.45, "sq": 0.14, "lunge": 0.4, "twist": 0.3, "head": 0.1, "stance": 0.35}, "io"],
+		[0.5, {"arm": -1.1, "arm_yaw": 0.7, "off": -0.9, "lean": 0.35, "lunge": 0.4, "twist": 0.3, "stance": 0.35}, "out"],
+		[1.0, {}, "io"]],
+
 	# --- Warcaller: staff drawn back across the body (the string's one tell), a sweep, a sweep
 	# back and a driving thrust; the staff thrust high to give an order (held); a wind-up throw
 	# with the off hand; the drum-gourd horn raised to the lips, head thrown back (held).
@@ -295,6 +309,26 @@ const KEYS := {
 		[0.45, {"arm": 0.72, "lean": 0.27, "rise": -0.06, "sq": -0.13, "lunge": 0.28, "roll": -0.04, "stance": 0.35}, "io"],
 		[0.65, {"arm": 0.58, "lean": 0.15, "rise": -0.03, "sq": -0.05, "lunge": 0.2, "roll": -0.1, "stance": 0.35}, "io"],
 		[0.82, {"arm": -0.5, "lean": -0.15, "rise": 0.04, "sq": 0.1, "lunge": -0.05, "stance": 0.25}, "out"],
+		[1.0, {}, "io"]],
+
+	# --- Brinecrab scuttle (step 74): it hunkers low with both claws drawn in (the held tell), runs
+	# sideways with its body tilted into the run, whips the big claw round in a wide sweep (the
+	# contact at 0.55 of its 0.5 s tell-plus-swing; the front is open all through it) and is left
+	# with the claw trailing out wide while it drags it back (the punish).
+	"bc_crouch": [
+		[0.4, {"sq": 0.2, "rise": -0.08, "arm": -0.6, "arm_yaw": -0.3, "off": -1.0, "lean": -0.1, "stance": 0.3}, "io"],
+		[1.0, {"sq": 0.26, "rise": -0.1, "arm": -0.7, "arm_yaw": -0.35, "off": -1.1, "lean": -0.12, "stance": 0.34}, "io"]],
+	"bc_scuttle": [
+		[0.3, {"roll": 0.2, "sq": 0.1, "stance": 0.35, "arm": -0.4, "off": -0.6}, "out"],
+		[1.0, {"roll": 0.2, "sq": 0.1, "stance": 0.35, "arm": -0.4, "off": -0.6}, "io"]],
+	"bc_sweep": [
+		[0.3, {"arm": -0.9, "arm_yaw": -0.9, "twist": -0.45, "lean": -0.15, "sq": 0.12, "stance": 0.3}, "io"],
+		[0.55, {"arm": 0.2, "arm_yaw": 1.0, "twist": 0.5, "lean": 0.22, "lunge": 0.2, "sq": -0.1, "stance": 0.35}, "out"],
+		[1.0, {"arm": 0.15, "arm_yaw": 0.9, "twist": 0.45, "lean": 0.18, "lunge": 0.18, "stance": 0.35}, "out"]],
+	"bc_swept": [
+		[0.0, {"arm": 0.15, "arm_yaw": 0.9, "twist": 0.45, "lean": 0.18, "lunge": 0.18, "stance": 0.35}, "io"],
+		[0.5, {"arm": 0.1, "arm_yaw": 0.8, "twist": 0.4, "lean": 0.15, "lunge": 0.15, "roll": 0.06, "stance": 0.33}, "io"],
+		[0.85, {"arm": -0.3, "arm_yaw": 0.2, "twist": 0.1, "lean": -0.05, "stance": 0.25}, "out"],
 		[1.0, {}, "io"]],
 
 	# --- Gullrake (step 39): a raptor-gull in a flock. Peeling off, it rears up with its rake
@@ -417,10 +451,10 @@ const CONTACT := {"gh_bite": 0.25, "gh_bite2": 0.22, "rc_stomp": 0.72, "gh_leap"
 	"lev_snap": 0.42, "lev_spit": 0.5, "lev_lunge": 0.6,
 	"wc_sweep": 0.3, "wc_sweep2": 0.3, "wc_thrust": 0.35, "wc_throw": 0.55,
 	"sm_bite": 0.25, "sm_snap": 0.45, "rl_lash": 0.7, "rl_throw": 0.55,
-	"bc_snip": 0.3, "bc_slam": 0.7, "gr_rake": 0.15, "tp_snap": 0.3, "tp_jet": 0.12, "tp_burst": 0.12,
+	"bc_snip": 0.3, "bc_slam": 0.7, "bc_sweep": 0.55, "sg_swing": 0.9, "gr_rake": 0.15, "tp_snap": 0.3, "tp_jet": 0.12, "tp_burst": 0.12,
 	"rc_burst": 0.25, "mb_pop": 0.3}
 
-const HOLDS := ["gh_coil", "rc_lower", "rc_curl", "sw_rear", "mb_root", "hx_tether", "sg_shield", "sg_brace", "wc_ready", "wc_order", "wc_horn", "sm_gape", "bc_ready", "gr_rear", "tp_ready", "tp_aim", "lev_call", "lev_rear", "rc_fuse", "mb_wilt"]
+const HOLDS := ["gh_coil", "rc_lower", "rc_curl", "sw_rear", "mb_root", "hx_tether", "sg_shield", "sg_brace", "wc_ready", "wc_order", "wc_horn", "sm_gape", "bc_ready", "bc_crouch", "gr_rear", "tp_ready", "tp_aim", "lev_call", "lev_rear", "rc_fuse", "mb_wilt"]
 
 ## On-death moves: the only ones a corpse plays after "die" (see DeathEffects).
 const DEATH := ["rc_fuse", "rc_burst", "mb_wilt", "mb_pop"]
@@ -434,7 +468,7 @@ const BASIC := {
 	"Hexlantern": {"shot": "hx_bolt"},
 	"Warden": {"shot": "wd_bolt"},
 	"Mender": {"shot": "mn_pulse"},
-	"Sluiceguard": {"windup": "windup", "strike": "strike"},
+	"Sluiceguard": {"windup": "sg_swing", "strike": "sg_follow"},
 	"Warcaller": {"windup": "wc_ready", "strike": "wc_sweep"},
 	"Siltmaw": {"windup": "sm_gape", "strike": "sm_bite", "emerge": "sm_burst"},
 	"Reedlash": {"shot": "rl_throw", "emerge": "rl_sprout"},

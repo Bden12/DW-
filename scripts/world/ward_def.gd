@@ -88,14 +88,14 @@ const DATA := {
 		"name": "Sentinel Post", "tint": Color(0.6, 0.85, 1.0), "attacks": true,
 		"desc": "Shard sentinels block the lane beside it and strike what they hold.",
 		"tiers": [
-			{"range": 4.5, "interval": 1.4, "dmg": 0.035, "targets": 2, "guards": 2},
-			{"range": 4.8, "interval": 1.3, "dmg": 0.05, "targets": 2, "guards": 2},
-			{"range": 5.0, "interval": 1.2, "dmg": 0.055, "targets": 2, "guards": 2},
+			{"range": 5.2, "interval": 1.4, "dmg": 0.035, "targets": 2, "guards": 2},
+			{"range": 5.5, "interval": 1.3, "dmg": 0.05, "targets": 2, "guards": 2},
+			{"range": 5.75, "interval": 1.2, "dmg": 0.055, "targets": 2, "guards": 2},
 		],
 		"forks": {
 			&"garrison": {"name": "Garrison", "desc": "Three sentinels.", "over": {"targets": 3, "guards": 3}},
 			&"bulwark": {"name": "Bulwark", "desc": "Tougher sentinels: heavier blows, a wider hold.",
-				"over": {"dmg": 0.09, "range": 6.0}},
+				"over": {"dmg": 0.09, "range": 6.9}},
 		},
 	},
 }

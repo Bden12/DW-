@@ -1,5 +1,24 @@
 # 19 · Gate Siege: winning the dungeon's door (steps 8-10 built; polish, models, sounds and balance still to do)
 
+**Step 75 (batch D): the final fight rebuilt (`RotHeart`, `GateSiege.heart_phase`, `Ward.choke`).** The heart
+now fights the siege, not just the player (GDD 18 rules):
+- **Three phases** (below 66% and 33% HP). Each regrows the sacs, makes the lanes burn brighter, and sends one
+  **elite** (forced Elite variant, so it rolls traits) down the lane farthest from you: a Rustcarapace in phase 2,
+  a Brinecrab Sentinel in phase 3. No padding: the phase 1 runner packs are the only trickle, none later.
+- **Taproot** (every phase): a red line to the ward nearest you (the Wardheart if none is built). The ward is
+  **choked** 7 s (a rot crust; it does nothing); with no ward, the Wardheart loses 3%. The root stays in the ground:
+  the heart is **Rooted** 3.5 s (the opening its own move creates; takes x1.5, break gauge fills x2).
+- **Spore Burst** throws one burst per sac still standing (up to one/two/three by phase): breaking sacs weakens it;
+  with none standing it roots instead.
+- **Seed Pods** (phase 2+): red circles on ward plinths with a pod (a sac): pop it in 4 s or the ward is choked 8 s.
+- **Rot Tide** (phase 3): every lane pulses red; when the circle at the Wardheart fills, each lane with no
+  working ward within reach of it costs the Wardheart 4%. The heart is left **Withered** 4 s (same opening).
+- With nobody in reach it turns on the lanes (Taproot) instead of idling. Hard shortens the gaps and adds the ring.
+- Rough: sounds reuse the heart's existing cues (pitched); the Tide is a lane pulse plus a circle at the Wardheart,
+  not a travelling wave; no new model.
+
+**Lanes and towers (step 75, D1, D3).** A lane's group comes out as a **column**, each walker 0.42 to 0.84 s after the last (30% tighter after playtest 1) (jittered, `Tuning.SIEGE_STAGGER_MIN/MAX/JITTER`), not all in one frame. Sentinel Post range is +15% (5.2 / 5.5 / 5.75 by tier; the Bulwark 6.9). Not yet seen on screen: the new telegraphs, the pods, the column spacing, and whether the longer range reaches a second lane; the bot builds no wards, and `balance_run.gd` has no siege mode, so no pass rates exist.
+
 **Built in step 10 (`RotHeart`, `RotSac`, `RotCache`, `Sapstones`, `GateSiege` HEART state):**
 - **Heart wave.** After the last wave the heart rises at the largest maw (longest lane) as a stationary
   mini-boss (`RotHeart`, a `Combatant` in the `enemies` group, so every weapon hits it). GDD 18 rules: red
@@ -43,7 +62,7 @@
 
 **Built in step 8 (`GateSiege`, `SiegeLane`, `SapPod`, `Enemy.lane`):**
 - Saltmere's map carries `M` maws, lane digits `1`-`3`, `P` plinths and `S` sap pods; the waystone is the
-  Wardheart (100 HP, leaks take 5-15% by role). Touching it starts a 20 s breather, then 5 waves (6 on Hard,
+  Wardheart (100 HP, leaks take 5-15% by role). Touching it starts a 10 s breather, then 5 waves (6 on Hard,
   +20% walker speed); the lanes pulse red first, wave 1 uses one lane.
 - Walkers (Gristlehop, Rustcarapace, Brinecrab Sentinel, with a rot crust and spores) walk their lane and fight
   only when hit or blocked; reaching the Wardheart is a leak. Kills drop sap (counted, nothing to buy until step 9).
@@ -86,12 +105,12 @@ rewards are ours, and they are built from systems this game already has.
    - A **sap pod** cluster near the gate gives the starting sap.
    - The ward **plinths** stand empty. They are cracked stone circles with a blue rune: blue means
      friendly or safe (art README §2).
-2. **Wake it.** Touching the waystone starts a **build breather** of 20 s. A banner gives the wave
+2. **Wake it.** Touching the waystone starts a **build breather** of 10 s. A banner gives the wave
    count, and the lanes pulse red toward the Wardheart so you see every route before anything moves.
 3. **Waves** (5 on Normal, 6 on Hard, plus the heart wave):
    - each wave spawns from its maws with their emergence tell;
    - rot-touched creatures walk their lane at a steady pace;
-   - a short breather between waves (12 s) lets you build or upgrade;
+   - a short breather between waves (8 s) lets you build or upgrade;
    - the HUD shows: wave n / N, the Wardheart's HP bar (blue), the sap count, and the next wave's maws
      and kinds as icons.
 4. **Heart wave.** The Rotbloom's **heart** rises at the largest maw. It's a stationary mini-boss with
@@ -129,7 +148,7 @@ reverse).
 | **Ember Brazier** | Fire / Burn | Lobs fire onto the lane (a field) | **Wildfire**: wider fields · **Kiln**: one heavy burst |
 | **Thorn Snare** | Ground / Bind | Roots the first walker to step in | **Bramble**: roots several · **Spike**: roots and hurts |
 | **Beacon** | Light | Reveals cloaked walkers and lifts nearby wards' power by 20% | **Lens**: +range for neighbours · **Rally**: +speed for neighbours |
-| **Sentinel Post** | Summon | Two shard sentinels block the lane and fight | **Garrison**: three sentinels · **Bulwark**: tougher ones |
+| **Sentinel Post** | Summon | Two shard sentinels block the lane and fight; range 5.2 / 5.5 / 5.75 (+15% since step 75) | **Garrison**: three sentinels · **Bulwark**: tougher ones |
 
 - **Readability.** A ward's range shows as a thin blue ring while you stand at its plinth. Its shots
   are blue-white, so they never read as an enemy threat (red).

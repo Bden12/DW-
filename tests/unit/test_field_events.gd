@@ -41,20 +41,20 @@ func _first(kind: StringName) -> Array:
 	return kinds
 
 
-func test_nine_spots_and_five_per_trip() -> void:
+func test_nine_spots_and_seven_per_trip() -> void:
 	var l := SaltmereFlats.make_layout()
 	eq(l.find("e").size(), 9, "five on the track plus four in nooks")
-	eq(FieldArea.EVENTS_PER_TRIP, 5, "five events a trip")
+	eq(FieldArea.EVENTS_PER_TRIP, 7, "seven events a trip")
 	var rolled := SaltmereFlats.new()
 	rolled.rng.seed = 5
 	rolled.forced_hunt = 0
 	TestCase.tree.root.add_child(rolled)
-	eq(rolled.events.size(), 5, "an unforced trip rolls five")
+	eq(rolled.events.size(), FieldArea.EVENTS_PER_TRIP, "an unforced trip rolls seven")
 	var seen := {}
 	for ev in rolled.events:
 		seen[ev.cell] = true
 		check(FieldEventKit.KINDS.has(ev.kind) or ev.kind in [&"meteor", &"traveler", &"elite", &"rockslide", &"burrow", &"colour"], "a known kind")
-	eq(seen.size(), 5, "on five different spots")
+	eq(seen.size(), FieldArea.EVENTS_PER_TRIP, "on seven different spots")
 	var all: Array = rolled.event_kinds()
 	_drop(rolled)
 	for k in FieldEventKit.KINDS:
@@ -191,12 +191,33 @@ func test_fallen_satchel() -> void:
 	var cache: EventProp = ev.cache
 	check(not f.on_track(cache.position), "the cache is off the track")
 	check(cache.position.distance_to(ev.at) >= FieldEventKit.SATCHEL_FROM - 0.1, "away from the spot")
-	eq(ev.trail.get_child_count(), 6, "a glinting trail")
+	eq(ev.trail.get_child_count(), 18, "three glinting trails")
+	eq(ev.decoys.size(), 2, "two decoy dig spots")
 	cache.interact(pc)
 	eq(_rewards, [[FieldEventKit.SATCHEL_SHARDS, FieldEventKit.SATCHEL_GOLD]], "dug up once, paid once")
 	eq(_done_kinds, [&"satchel"], "done once")
 	cache.interact(pc)
 	eq(_rewards.size(), 1, "nothing left to dig")
+	for d in ev.decoys:
+		check(not d.enabled, "decoys are gone once the cache is found")
+	_drop(f, pc)
+
+
+func test_satchel_decoys() -> void:
+	var f := _field([&"satchel"])
+	var pc := _player()
+	var ev: Dictionary = f.events[0]
+	var before: int = f.event_enemies.size()
+	ev.decoys[0].interact(pc)
+	eq(_rewards, [[FieldEventKit.DECOY_STASH_SHARDS, FieldEventKit.DECOY_STASH_GOLD]], "decoy one: a small stash")
+	eq(f.event_enemies.size(), before, "no ambush from the stash")
+	check(not ev.done, "a decoy does not finish the event")
+	ev.decoys[1].interact(pc)
+	eq(f.event_enemies.size(), before + FieldEventKit.DECOY_AMBUSH_SIZE, "decoy two: an ambush")
+	ev.decoys[1].interact(pc)
+	eq(f.event_enemies.size(), before + FieldEventKit.DECOY_AMBUSH_SIZE, "springs once")
+	ev.cache.interact(pc)
+	eq(_done_kinds, [&"satchel"], "the real cache still finishes it")
 	_drop(f, pc)
 
 
@@ -271,7 +292,7 @@ func test_milestones_follow_the_map_and_the_chest() -> void:
 		if n % 20 == 0:
 			mm.check_milestones()
 	mm.check_milestones()
-	eq(fired, [0, 1, 2, 3], "25, 50, 75 and 100% in order, once each (share %.3f)" % mm.trip_share())
+	eq(fired, [0, 1, 2, 3], "25, 50, 75 and 100%% in order, once each (share %.3f)" % mm.trip_share())
 	check(mm.trip_share() >= 0.999, "every walkable cell can be uncovered")
 	mm.check_milestones()
 	eq(fired.size(), 4, "never again")

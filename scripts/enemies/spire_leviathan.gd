@@ -59,6 +59,12 @@ const MIRE_LIFE := 9.0
 const MAX_MIRES := 4
 const FLOOD_DEPTH := 3.0
 const HARD_GAP := 0.85
+## P1: Very Hard combines more of the arena (GDD 18): quicker gaps, two more mire patches at once.
+const VERY_HARD_GAP := 0.72
+const VERY_HARD_MIRES := 6
+## Nightmare: quicker again, eight patches, pups wind up x0.65.
+const NIGHTMARE_GAP := 0.6
+const NIGHTMARE_MIRES := 8
 ## Step 51: a Spout Pup rises from an empty well each time the boss loses another 20% of its health.
 const PUP_STEP := 0.2
 const PUP_MAX := 4
@@ -133,6 +139,9 @@ var tornado: WaterTornado
 func setup(p_kind: String, p_level: int, p_variant: Enums.Variant, seed_value: int = 0,
 		p_mode: Enums.Mode = Enums.Mode.NORMAL, _p_affinity: int = 0) -> void:
 	super.setup(p_kind, p_level, Enums.Variant.NORMAL, seed_value, p_mode)
+	stats.hp *= Tuning.LEVIATHAN_HP_MULT
+	stats.defense *= Tuning.LEVIATHAN_DEF_MULT
+	set_stats(stats)
 	hit_size = 1.6   # the head reaches past the capsule (tools/hitbox_audit.gd)
 	if model:
 		# The head model's origin is on the ground under the head.
@@ -396,8 +405,21 @@ func _turn_head(delta: float) -> void:
 	_face_point(target.global_position)
 
 
+## The mode's multiplier on every gap, dive and pipe cooldown (1.0 on Normal).
+static func gap_mult(m: Enums.Mode) -> float:
+	if m == Enums.Mode.NIGHTMARE:
+		return NIGHTMARE_GAP
+	return 1.0 if m == Enums.Mode.NORMAL else (VERY_HARD_GAP if m == Enums.Mode.VERY_HARD else HARD_GAP)
+
+
+static func max_mires(m: Enums.Mode) -> int:
+	if m == Enums.Mode.NIGHTMARE:
+		return NIGHTMARE_MIRES
+	return VERY_HARD_MIRES if m == Enums.Mode.VERY_HARD else MAX_MIRES
+
+
 func _gap() -> float:
-	return ATTACK_GAP[phase - 1] * (HARD_GAP if mode != Enums.Mode.NORMAL else 1.0)
+	return ATTACK_GAP[phase - 1] * gap_mult(mode)
 
 
 # --- Under the water and back up ----------------------------------------------------------
@@ -439,7 +461,7 @@ func _go_down() -> void:
 	get_tree().create_timer(0.5, false).timeout.connect(func():
 		if is_inside_tree() and not is_dead() and stage == Stage.SUBMERGED:
 			_go_under())
-	_enter(Stage.SUBMERGED, DIVE_TIME[phase - 1] * (HARD_GAP if mode != Enums.Mode.NORMAL else 1.0))
+	_enter(Stage.SUBMERGED, DIVE_TIME[phase - 1] * gap_mult(mode))
 	if is_instance_valid(_body):
 		_body.foam_at(wells[well], true)
 
@@ -557,7 +579,7 @@ func _check_pups() -> void:
 		var pup := SliceContent.make_enemy("Spout Pup") as SpoutPup
 		pup.setup("Spout Pup", level, Enums.Variant.NORMAL, rng.randi() | 1, mode)
 		pup.dmg_mult *= dmg_mult
-		pup.windup_mult = 1.0 if mode == Enums.Mode.NORMAL else 0.85
+		pup.windup_mult = 1.0 if mode == Enums.Mode.NORMAL else (0.65 if mode == Enums.Mode.NIGHTMARE else (0.75 if mode == Enums.Mode.VERY_HARD else 0.85))
 		get_parent().add_child(pup)
 		pup.rise_at(well_centers(obelisk)[w], w)
 		pups.append(pup)
@@ -573,7 +595,7 @@ func _tick_pipes(delta: float) -> void:
 	_pipe_t -= delta
 	if _pipe_t > 0.0:
 		return
-	_pipe_t = PIPE_CD[phase - 1] * (HARD_GAP if mode != Enums.Mode.NORMAL else 1.0)
+	_pipe_t = PIPE_CD[phase - 1] * gap_mult(mode)
 	var pts := pipe_points(obelisk)
 	var picks: Array = []
 	var first := rng.randi() % pts.size()
@@ -957,7 +979,7 @@ func _clamp_in_arena(p: Vector3, margin: float) -> Vector3:
 
 
 func _mire(at: Vector3) -> void:
-	if _mires.size() >= MAX_MIRES:
+	if _mires.size() >= max_mires(mode):
 		var old = _mires.pop_front()
 		if is_instance_valid(old[0]):
 			old[0].queue_free()
@@ -990,6 +1012,36 @@ func _rise_water() -> void:
 		get_parent().add_child(h)
 		_flood.append(h)
 	get_tree().call_group("crown_chamber", "flood", obelisk)
+
+
+## Takes down everything this fight put in the arena (mires, the rising water, pups, the tornado,
+## the pylon's charge) so a retry starts clean. Runs when a knock-out frees a living Leviathan.
+func clear_arena() -> void:
+	for m in _mires:
+		if is_instance_valid(m[0]):
+			m[0].queue_free()
+	_mires.clear()
+	for h in _flood:
+		if is_instance_valid(h):
+			h.queue_free()
+	_flood.clear()
+	flooded = false
+	for p in pups:
+		if is_instance_valid(p):
+			p.remove_from_group("enemies")
+			p.queue_free()
+	pups.clear()
+	if is_instance_valid(tornado):
+		tornado.queue_free()
+	tornado = null
+	safe_tiles.clear()
+	if is_inside_tree():
+		get_tree().call_group("crown_chamber", "reset")
+
+
+func _exit_tree() -> void:
+	if not is_dead() and hp > 0.0:
+		clear_arena()
 
 
 func _splash(at: Vector3, size: float) -> void:

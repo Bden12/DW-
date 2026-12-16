@@ -28,7 +28,14 @@ void fragment() {
 	float mid = fbm(p * 0.45 + 4.0);
 	float fine = vnoise(p * 6.0);
 	vec3 grass = mix(grass_color, dry_color, smoothstep(0.45, 0.8, big) * 0.6);
+	// Lush patches (lighter, bluer-green) and thinner worn ones, so the meadow isn't one green.
+	float lush = smoothstep(0.5, 0.75, fbm(p * 0.17 + 21.0));
+	grass = mix(grass, grass_color * vec3(0.86, 1.1, 0.92) * 1.06, lush * 0.55);
+	float clover = smoothstep(0.62, 0.7, fbm(p * 1.3 + 31.0)) * (1.0 - lush);
+	grass = mix(grass, grass_color * vec3(1.05, 1.08, 0.78), clover * 0.35);
 	grass *= 0.86 + 0.24 * mid + 0.08 * fine;
+	// Fine mottling: short streaks along one way, like blades laid by the wind.
+	grass *= 0.95 + 0.1 * vnoise(p * vec2(5.0, 11.0) + 3.0);
 	float bare = smoothstep(0.7, 0.82, fbm(p * 0.3 + 11.0));
 	vec3 c = mix(grass, earth_color * (0.88 + 0.2 * mid), bare * 0.6);
 	vec2 warp = vec2(fbm(p * 0.35), fbm(p * 0.35 + 7.0)) - 0.5;
@@ -40,15 +47,24 @@ void fragment() {
 	}
 	// Sand along the water.
 	float sand = smoothstep(0.35, 0.6, m.g + (fbm(p * 0.7) - 0.5) * 0.35);
-	c = mix(c, sand_color * (0.88 + 0.22 * mid) * (0.95 + 0.08 * fine), sand);
+	vec3 sand_c = sand_color * (0.88 + 0.22 * mid) * (0.95 + 0.08 * fine);
+	// Wet sand darkens toward the water, with faint ripples along the shore.
+	sand_c *= 1.0 - smoothstep(0.55, 0.95, m.g) * 0.14;
+	sand_c *= 0.97 + 0.05 * sin((m.g + fbm(p * 0.8) * 0.3) * 38.0);
+	c = mix(c, sand_c, sand);
 	// The track: earth with faint ruts, edges broken up by grass.
 	vec3 dirt = earth_color * (0.86 + 0.26 * mid) * (0.94 + 0.1 * fine);
 	dirt *= 1.0 - smoothstep(0.45, 0.52, vnoise(p * vec2(1.4, 0.3))) * 0.08;
 	float track = smoothstep(0.42, 0.62, m.r + (fbm(p * 0.9 + 2.0) - 0.5) * 0.3);
+	// Worn edge: a darker, trampled lip and bits of grass crowding in along the track's sides.
+	float lip = smoothstep(0.3, 0.45, m.r) * (1.0 - smoothstep(0.5, 0.7, m.r));
+	c = mix(c, c * vec3(0.88, 0.86, 0.8), lip * 0.5);
 	c = mix(c, dirt, track);
-	// A few small stones on the track.
+	// Cracked, drier dirt in the centre of the track, mud-dark patches where it's wet.
+	c *= 1.0 - smoothstep(0.55, 0.8, fbm(p * 0.7 + 41.0)) * track * 0.1;
+	// A few small stones on the track and the sand.
 	vec2 g = floor(p * 2.2);
-	float peb = step(0.985, hash12(g)) * smoothstep(0.3, 0.18, length(fract(p * 2.2) - 0.5)) * track;
+	float peb = step(0.975, hash12(g)) * smoothstep(0.3, 0.18, length(fract(p * 2.2) - 0.5)) * max(track, sand * 0.6);
 	c = mix(c, vec3(0.5, 0.48, 0.45) * (0.8 + 0.3 * hash12(g + 1.0)), peb * 0.7);
 	ALBEDO = c * cloud_shade(p, TIME);
 	ROUGHNESS = 0.95;

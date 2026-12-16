@@ -38,6 +38,8 @@ func _initialize() -> void:
 		stages.append(["Spire entry Lv %d" % saved.level, saved, saved.level, Enums.Mode.NORMAL])
 		stages.append(["Spire, Normal clear Lv 13", saved, 13, Enums.Mode.NORMAL])
 		stages.append(["Hard start Lv 16", saved, 16, Enums.Mode.HARD])
+		stages.append(["Very Hard start Lv 31", saved, 31, Enums.Mode.VERY_HARD])
+		stages.append(["Nightmare start Lv 46", saved, 46, Enums.Mode.NIGHTMARE])
 	else:
 		print("(no %s: run a full bot run for the Spire stages)" % path)
 	var flagged := 0

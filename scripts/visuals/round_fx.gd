@@ -28,7 +28,7 @@ static func attach(shot: Projectile, dir: Vector3, family: String) -> void:
 	if not SpellFx.enabled or not FinisherFx.enabled or shot == null or not LOOKS.has(family):
 		return
 	var l: Dictionary = LOOKS[family]
-	var c := shot.color
+	var c := SignalPalette.shot(shot.color)
 	FinisherFx._hide_orb(shot)
 	var pivot := Node3D.new()
 	pivot.rotation.y = atan2(-dir.x, -dir.z)    # local -Z is the flight direction

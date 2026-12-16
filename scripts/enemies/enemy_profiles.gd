@@ -164,7 +164,12 @@ const DATA := {
 		"leash": 12.0, "turn": 1.6, "reach": 2.0, "windup": 0.6, "recover": 0.8,
 		"guard_arc": 120.0, "guard_mult": 0.2,
 		"special": "slam", "special_range": [0.0, 3.4], "special_cd": [4.5, 6.5], "tell": 0.95,
-		"slam_ahead": 1.9, "slam_radius": 1.7, "slam_mult": 1.7, "open_time": 1.5},
+		"slam_ahead": 1.9, "slam_radius": 1.7, "slam_mult": 1.7, "open_time": 1.5,
+		# Step 74: every 2nd special is the scuttle: a red lane round you, a fast side-step down it
+		# (scuttle_mult), then a claw sweep (red cone, sweep_tell s) and sweep_open s of open front.
+		"scuttle_every": 2, "scuttle_length": 4.0, "scuttle_width": 1.6, "scuttle_time": 0.45,
+		"scuttle_mult": 0.9, "sweep_tell": 0.5, "sweep_radius": 2.7, "sweep_angle": 120.0,
+		"sweep_mult": 1.3, "sweep_open": 1.3},
 	# The swarm flyer: a flock weaves round you at `orbit` (± weave m, so some are always in a
 	# sweep's reach), keeping apart from its mates. One at a time (flock_range) peels off and
 	# rakes: a red line through you for the tell, a swoop down it (rake_speed, blockable; a parry

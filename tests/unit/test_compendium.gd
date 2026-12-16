@@ -1,0 +1,228 @@
+extends TestCase
+## The Compendium (step 107, playtest M8): every stat, status, enemy kind, weapon family, mode,
+## element, hazard and disk has an entry, so a future addition cannot be forgotten; the worked
+## numbers match the real code; the pages parse; "met" tracking and bosses' spoilers work.
+
+
+func _progress() -> PlayerProgress:
+	return Compendium.sample_progress()
+
+
+func _titles(entries: Array) -> Array:
+	return entries.map(func(e): return String(e.text))
+
+
+func test_every_statblock_stat_has_a_topic() -> void:
+	var ids: Array = CompendiumText.STAT_IDS
+	check("ATK" in ids, "ATK")
+	for st in Enums.Stat.values():
+		check(GearItem.STAT_SHORT[st] in ids, "stat topic for " + GearItem.STAT_SHORT[st])
+	for k in StatHelp.WHAT:
+		check(k in ids, "StatHelp key %s has a topic" % k)
+	for id in ids:
+		check(CompendiumText.STAT_TITLES.has(id) and CompendiumText.STAT_ICONS.has(id), id + " has a title and icon")
+		check(CompendiumText.stat_body(id).length() > 40, id + " has a body")
+
+
+func test_every_status_has_text_and_an_entry() -> void:
+	var titles := _titles(Compendium.status_entries(Compendium.context(_progress())))
+	for st in Tuning.STATUSES:
+		check(CompendiumText.STATUS_TEXT.has(st), "text for " + Enums.STATUS_NAMES[st])
+		var t: Dictionary = CompendiumText.STATUS_TEXT.get(st, {})
+		check(t.has("what") and t.has("from") and t.has("cure"), "what / from / cure for " + Enums.STATUS_NAMES[st])
+		check(Enums.STATUS_NAMES[st] in titles, "entry for " + Enums.STATUS_NAMES[st])
+
+
+func test_every_enemy_kind_has_text() -> void:
+	var kinds: Array = CompendiumPages.all_kinds()
+	for k in EnemyProfiles.DATA:
+		check(k in kinds, "%s is in the roster" % k)
+	for k in kinds:
+		var t: Dictionary = CompendiumText.ENEMY_TEXT.get(k, {})
+		for key in ["what", "special", "tell", "answer"]:
+			check(t.has(key) and String(t[key]) != "", "%s has %s" % [k, key])
+	for b in SliceContent.BOSSES:
+		check(CompendiumText.BOSS_TEXT.has(b), "boss text for " + b)
+
+
+func test_every_weapon_family_type_element_hazard_disk_has_text() -> void:
+	for f in SliceContent.FAMILIES:
+		check(CompendiumText.FAMILY_TEXT.has(f), "family text for " + f)
+	var titles := _titles(CompendiumPages.weapon_entries(Compendium.context(_progress())))
+	for f in SliceContent.FAMILIES:
+		check(f in titles, "weapon entry " + f)
+	for t in Enums.WeaponType.values():
+		check(CompendiumText.TYPE_TEXT.has(t), "type text " + Enums.WEAPON_TYPE_NAMES[t])
+	for e in Enums.Element.values():
+		check(CompendiumText.ELEMENT_TEXT.has(e), "element text %d" % e)
+	for k in FloorHazard.Kind.values():
+		check(CompendiumText.HAZARD_TEXT.has(k), "hazard text %d" % k)
+	for id in SliceContent.DISK_IDS:
+		check(CompendiumText.DISK_TEXT.has(id), "disk text " + id)
+	for t in EliteTraits.Trait.values():
+		check(CompendiumText.ELITE_TRAIT_TEXT.has(t), "elite trait text")
+	for id in CompendiumText.MORE_IDS:
+		check(CompendiumText.MORE_TITLES.has(id), "more title " + id)
+
+
+func test_every_mode_has_an_entry() -> void:
+	var titles := _titles(CompendiumPages.modifier_entries(Compendium.context(_progress())))
+	for m in Enums.Mode.values():
+		check(Enums.MODE_NAMES[m] in titles, "mode entry " + Enums.MODE_NAMES[m])
+	for needle in ["Rare, Elite and Super Elite", "Prime gear", "Item rarity and grades", "Affinity chance", "Elite traits"]:
+		check(needle in titles, "modifier topic " + needle)
+
+
+func test_every_section_builds_and_every_page_parses() -> void:
+	var p := _progress()
+	var c := Compendium.context(p)
+	var label := RichTextLabel.new()
+	label.bbcode_enabled = true
+	for s in CompendiumText.SECTIONS:
+		var entries := Compendium.section_entries(s.id, c)
+		check(not entries.is_empty(), "section %s has entries" % s.id)
+		check(UiIcon.KINDS.has(s.icon) or s.icon.begins_with("st_"), "section icon %s exists" % s.icon)
+		for e in entries:
+			check(String(e.get("desc", "")) != "", "%s / %s has text" % [s.id, e.text])
+			check(e.get("icon", "") == "" or UiIcon.KINDS.has(e.icon), "%s icon %s exists" % [e.text, e.get("icon", "")])
+			label.text = e.desc
+			var parsed := label.get_parsed_text()
+			check(parsed.length() > 10, "%s parses" % e.text)
+			for bad in ["[cell", "[color", "[table", "[b]", "[bgcolor"]:
+				check(not parsed.contains(bad), "%s has a stray %s" % [e.text, bad])
+	label.free()
+
+
+func test_section_list_matches_the_sections() -> void:
+	var ids: Array = CompendiumText.SECTIONS.map(func(s): return s.id)
+	for id in ["stats", "damage", "elements", "status", "modifiers", "weapons", "gear", "enemies", "hazards", "more"]:
+		check(id in ids, "section " + id)
+	eq(ids.size(), 10, "ten sections")
+
+
+func test_enemy_numbers_match_the_real_enemy() -> void:
+	for kind in ["Gristlehop", "Rustcarapace", "Gullrake", "Mirebulb", "Warcaller"]:
+		for mode in [Enums.Mode.NORMAL, Enums.Mode.HARD, Enums.Mode.NIGHTMARE]:
+			for variant in [Enums.Variant.NORMAL, Enums.Variant.ELITE]:
+				var e := Enemy.new()
+				e.setup(kind, 9, variant, 5, mode)
+				var n := Compendium.enemy_numbers(kind, 9, mode, variant)
+				near(n.hp, e.max_hp, 0.01, "%s hp (%d, %d)" % [kind, mode, variant])
+				near(n.def, e.stats.defense, 0.01, "%s def" % kind)
+				near(n.blow, e.stats.strength * e.dmg_mult, 0.01, "%s blow" % kind)
+				e.free()
+
+
+func test_affinity_resistances_in_enemy_numbers() -> void:
+	var n := Compendium.enemy_numbers("Gristlehop", 5, Enums.Mode.NORMAL, Enums.Variant.NORMAL, Affinity.Kind.EMBER)
+	near(n.res[Enums.Element.FIRE], Affinity.RES_OWN, 0.001, "its own element")
+	near(n.res[Enums.Element.WATER], Affinity.RES_WEAK, 0.001, "its weakness")
+
+
+func test_worked_example_uses_the_players_numbers() -> void:
+	var p := _progress()
+	var c := Compendium.context(p)
+	var s: StatBlock = c.stats
+	check(Compendium.stat_example("STR", c).contains(str(roundi(s.strength))), "STR example shows your STR")
+	check(Compendium.stat_example("DEF", c).contains(str(roundi(s.defense))), "DEF example shows your DEF")
+	check(Compendium.stat_example("ATK", c).contains("%.1f" % c.atk), "ATK example shows your ATK")
+	for id in CompendiumText.STAT_IDS:
+		check(Compendium.stat_example(id, c).contains("►"), id + " has the highlighted example")
+	# The expected hit in the damage page equals DamageCalc with the same inputs.
+	var hit := Compendium.your_hit(c, c.ref)
+	near(hit, DamageCalc.physical(c.atk, s.strength, c.tech, c.w.damage_scale, c.ref.def, 0.0), 0.001, "your hit")
+
+
+func test_dodge_and_light_weapons_are_in_the_text() -> void:
+	var body := CompendiumText.stat_body("DODGE")
+	check(body.contains("%d%%" % roundi(Tuning.LIGHT_DODGE * 100)), "light weapons' dodge")
+	check(body.contains("%d%%" % roundi(Tuning.RAPIER_DODGE_BASE * 100)), "the Rapier's dodge")
+	check(body.contains("%d%%" % roundi(Tuning.RAPIER_DODGE_PER_GRADE * 100)), "the Rapier's per-grade step")
+
+
+func test_mode_numbers_are_from_tuning() -> void:
+	var c := Compendium.context(_progress())
+	var hard := _titles(CompendiumPages.modifier_entries(c))
+	check("Nightmare" in hard, "Nightmare is listed")
+	var entry: Dictionary = CompendiumPages.modifier_entries(c).filter(func(e): return e.text == "Nightmare")[0]
+	check(entry.desc.contains("×%.1f" % Tuning.MODE_ENEMY_HP[Enums.Mode.NIGHTMARE]), "Nightmare HP multiplier")
+	check(entry.desc.contains("Beat the Spire Leviathan on Very Hard"), "Nightmare unlock condition")
+
+
+func test_met_enemies_and_unmet_count() -> void:
+	var p := _progress()
+	check(not Records.met(p, "Gristlehop"), "nothing met on a new game")
+	var c := Compendium.context(p)
+	var rows := CompendiumPages.enemy_entries(c)
+	eq(rows.size(), 1, "only the unknown row")
+	eq(rows[0].text, "? ? ?", "unknown row")
+	eq(rows[0].tag, "× %d" % CompendiumPages.kind_count(), "with a count")
+	check(Records.mark_met(p, "Gristlehop"), "new")
+	check(not Records.mark_met(p, "Gristlehop"), "marked once")
+	rows = CompendiumPages.enemy_entries(c)
+	eq(rows.size(), 2, "one met kind and the unknown row")
+	eq(rows[0].text, "Gristlehop", "the met kind")
+	eq(rows[1].tag, "× %d" % (CompendiumPages.kind_count() - 1), "the count drops")
+	# A kill also counts as met (older saves).
+	var q := _progress()
+	q.add_kill(Goals.kill_key("Mirebulb"))
+	check(Records.met(q, "Mirebulb"), "killed counts as met")
+
+
+func test_boss_phases_stay_hidden_until_beaten() -> void:
+	var p := _progress()
+	Records.mark_met(p, "Spire Leviathan")
+	var c := Compendium.context(p)
+	var e: Dictionary = CompendiumPages.enemy_entries(c)[0]
+	check(not e.desc.contains("Drowning"), "phases hidden before the kill")
+	check(not e.desc.contains("breach"), "no specials before the kill")
+	p.add_kill(Goals.kill_key("Spire Leviathan"))
+	c = Compendium.context(p)
+	e = CompendiumPages.enemy_entries(c)[0]
+	check(e.desc.contains("Drowning"), "phases shown after the kill")
+
+
+func test_hazards_only_once_met() -> void:
+	var p := _progress()
+	var c := Compendium.context(p)
+	var rows := CompendiumPages.hazard_entries(c)
+	eq(rows.size(), 1, "just the unknown row")
+	Records.mark_hazard(p, int(FloorHazard.Kind.GEYSER))
+	rows = CompendiumPages.hazard_entries(c)
+	eq(rows[0].text, "Geyser vent", "the met hazard")
+	eq(rows[1].tag, "× %d" % (FloorHazard.Kind.size() - 1), "the rest counted")
+
+
+func test_met_lists_are_saved() -> void:
+	var p := _progress()
+	Records.mark_met(p, "Tidepot")
+	Records.mark_hazard(p, int(FloorHazard.Kind.POISON))
+	var path := "user://test_compendium_save.json"
+	SaveService.save(p, path)
+	var q := SaveService.load_progress(path)
+	check(q.met_kinds.has("Tidepot"), "kind kept")
+	check(q.met_hazards.has(int(FloorHazard.Kind.POISON)), "hazard kept")
+	SaveService.erase(path)
+
+
+func test_relics_are_listed_from_the_data() -> void:
+	var c := Compendium.context(_progress())
+	var gear: Array = Compendium.section_entries("gear", c)
+	var relics: Dictionary = gear.filter(func(e): return e.text == "Relics")[0]
+	for r in SliceContent.relics():
+		check(relics.desc.contains(r.display_name), "relic " + r.display_name)
+
+
+func test_title_and_menu_wiring() -> void:
+	check("compendium" in TitleUI.main_ids(false), "title entry")
+	var sc := (Engine.get_main_loop() as SceneTree)
+	var m := MenuScreen.new()
+	sc.root.add_child(m)
+	m.pauses_tree = false
+	Compendium.open_alone(m, _progress())
+	check(m.is_open(), "opens on its own")
+	check(not m._hero_col.visible, "no hero column on the wide pages")
+	check(m._list.get_child_count() == 10, "ten sections")
+	m.close()
+	check(not m.is_open(), "closes")
+	m.free()

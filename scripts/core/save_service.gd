@@ -2,7 +2,8 @@ class_name SaveService
 ## Save / load (GDD 13): one JSON file per slot holding everything on PlayerProgress.
 ## Items are stored by what they are (family + grade) plus their rolls, and rebuilt from
 ## SliceContent on load, so balance changes to the defs apply to old saves too.
-## A save never holds a dungeon run in progress: loading always starts you in camp.
+## A save never holds a dungeon in progress: loading always starts you in camp. A Gate Disk's
+## return point (GateReturn) is the one exception, and keeps only the run state, not the rooms.
 
 const VERSION := 1
 const DEFAULT_PATH := "user://shardfall_save_0.json"
@@ -44,6 +45,8 @@ static func to_dict(p: PlayerProgress) -> Dictionary:
 		"items_held": _string_keys(p.items_held),
 		"locked_forms": _keys(p.locked_forms),
 		"goals_claimed": _keys(p.goals_claimed),
+		"met_kinds": p.met_kinds.keys(),
+		"met_hazards": p.met_hazards.keys(),
 		"dungeon_records": records,
 		"gear": gear,
 		"chips": _positive(inv.chip_counts),
@@ -51,6 +54,8 @@ static func to_dict(p: PlayerProgress) -> Dictionary:
 		"disks": _string_keys(inv.disk_counts),
 		"materials": _string_keys(inv.materials),
 		"quick_slots": inv.quick_slots.map(func(id): return String(id)),
+		"gate_return": p.gate_return,
+		"fav_weapons": WeaponFavourites.slots(p).map(func(g): return -1 if g == null else inv.gear.find(g)),
 		"equipped": {
 			"weapon": inv.gear.find(eq.weapon),
 			"core": inv.gear.find(eq.core),
@@ -144,8 +149,13 @@ static func from_dict(d: Dictionary) -> PlayerProgress:
 		var r: Dictionary = d.dungeon_records[id]
 		var t := float(r.best_time)
 		p.dungeon_records[StringName(id)] = {"best_time": t if t >= 0.0 else INF, "best_mode": int(r.best_mode)}
+	p.refresh_bag()
 	for gid in d.get("goals_claimed", []):
 		p.goals_claimed[StringName(gid)] = true
+	for k in d.get("met_kinds", []):
+		p.met_kinds[String(k)] = true
+	for h in d.get("met_hazards", []):
+		p.met_hazards[int(h)] = true
 	var inv := p.inventory
 	for gd in d.get("gear", []):
 		var g := _gear_from(gd)
@@ -162,11 +172,21 @@ static func from_dict(d: Dictionary) -> PlayerProgress:
 	var qs: Array = d.get("quick_slots", [])
 	for i in mini(qs.size(), Tuning.QUICK_SLOTS):
 		inv.quick_slots[i] = StringName(qs[i])
+	p.gate_return = GateReturn.sanitize(d.get("gate_return", {}))   # an older save has none
 	var eqd: Dictionary = d.get("equipped", {})
 	for slot in ["weapon", "core", "board"]:
 		var i := int(eqd.get(slot, -1))
 		if i >= 0 and i < inv.gear.size():
 			p.equipment.equip(inv.gear[i], p)
+	# Favourite weapons (C2). A save without the key is an old one: WeaponFavourites.seed puts the
+	# weapon in hand in slot 1.
+	if d.has("fav_weapons"):
+		p.fav_seeded = true
+		var fav: Array = d.fav_weapons
+		for s in mini(fav.size(), WeaponFavourites.SLOTS):
+			var gi := int(fav[s])
+			if gi >= 0 and gi < inv.gear.size() and inv.gear[gi].is_weapon() and not p.fav_weapons.has(inv.gear[gi]):
+				p.fav_weapons[s] = inv.gear[gi]
 	for r in SliceContent.relics():
 		if String(r.id) == eqd.get("relic", ""):
 			p.equipment.relic = r
@@ -191,6 +211,8 @@ static func _gear_to(g: GearItem) -> Dictionary:
 		"chip_slots": g.chip_slots,
 		"chips": chips,
 		"affixes": g.affixes,
+		"bought": g.bought,
+		"locked": g.locked,
 	}
 
 
@@ -211,6 +233,8 @@ static func _gear_from(d: Dictionary) -> GearItem:
 	g.prime = bool(d.get("prime", false)) and g.is_weapon()
 	g.prime_level = int(d.get("prime_level", 0))
 	g.prime_points = float(d.get("prime_points", 0.0))
+	g.bought = bool(d.get("bought", false))
+	g.locked = bool(d.get("locked", false))
 	var chips: Array = d.get("chips", [])
 	for i in mini(chips.size(), g.chip_slots):
 		var c: Dictionary = chips[i]

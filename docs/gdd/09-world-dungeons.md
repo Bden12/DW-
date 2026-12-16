@@ -8,7 +8,7 @@ Hub Town (safe) ── Overworld region ── Dungeon entrances
      │                  │                  └─ Hidden dungeon (unlocked on Hard via key item)
      └─ Shops, Shardkeeper, Forge, Evolution Shrine, Quest Board
 ```
-- **Hub town**: shops, the Shardkeeper, the Forge, the Evolution Shrine, quest givers, mode select (once unlocked) and a training yard (no tech gain). In the slice it's the **Frontier Camp** (`FrontierCamp`), a **standalone area**: walled all round and never loaded together with a region (the scene holds either the camp or one region's field and dungeons). Its way out is the **Realm Portal**, which opens a menu of regions: pick one and you arrive at that region's field area, built fresh for the trip. **Dungeons are never on the portal**: you reach them on foot from their region's field. Going home (the field's portal, a gate waystone, the Gate Disk, a boss's return portal, a knock-out outside a run) frees the region.
+- **Hub town**: shops, the Shardkeeper, the Forge, the Evolution Shrine, quest givers, mode select (once unlocked) and a training yard (no tech gain). In the slice it's the **Frontier Camp** (`FrontierCamp`), a **standalone area**: walled all round and never loaded together with a region (the scene holds either the camp or one region's field and dungeons). Its way out is the **Realm Portal**, which opens a menu of regions: pick one and you arrive at that region's field area, built fresh for the trip. **Dungeons are never on the portal**: you reach them on foot from their region's field. Going home (the field's portal, a gate waystone, a boss's return portal, a knock-out outside a run) frees the region.
 - **Overworld**: open regions with light enemy patrols, gathering spots, side-quest NPCs and dungeon entrances. Each region has a level band. In the homage, a region's open country is a **field area** (a canyon pass, a desert, a valley) that you walk through to reach its dungeons; ours work the same way (below).
 - **Dungeons** are where the game lives (below).
 - **Unlocks**: dungeons open through story clears, keys from bosses, side quests and mode progression. New regions open when a region's last dungeon is cleared.
@@ -26,7 +26,7 @@ The homage splits each region into an outdoor **field area** and the dungeons it
 - **Aether blooms** (gathering spots): blue crystal clusters you harvest once per trip for 15–20 shards.
 - **A portal home.** The field's `C` cell holds its Realm Portal, at the map's south end (the south edge is closed rock). You arrive just north of it from camp, and use it (interact) to go back; stepping onto it does nothing, so arriving never bounces you home.
 - **Someone to talk to.** A scout by the portal home gives directions and tips; side quests will hang off NPCs like this later. NPCs are modelled people: `ModelLibrary.NPC_IDS` (`scout`, `traveler`) share one human rig (hips 0.95 m), are built in Blender like creatures (`tools/blender/build_creatures.py`, `_human`), idle in place and turn to face whoever is near. A new NPC outfit is a new id in `NPC_IDS`, a `_r_<id>` recipe and a builder; pass its id as `model_id` to `FieldArea._npc`. The eight camp keepers (`keeper_*`, one per stall, `Vendor.KEEPERS`) are people too: clothes in `ModelLibrary.KEEPER_LOOKS`, builders in `build_creatures.py` (`KEEPERS`: body, head, legs, sleeves, held item).
-- **The dungeon's gate** is a landmark at the far end: two old towers topped with aether crystals, braziers, and a **waystone**. Touch it once to attune it (saved). After that the camp's Realm Portal offers the gate as a second place to arrive in that region (outside the dungeon: you still walk in through the gate), and the gate's stone carries you home. It's the homage's quick hop from town to a dungeon you've already reached, without skipping the field the first time.
+- **The dungeon's gate** is a landmark at the far end: two hewn monolith piers with leaning spires and a crystal keystone around a pointed doorway filled with a dark, swirling void (blue rim: a way in), braziers, and a **waystone** (a leaning monolith on a cracked base that glows once attuned; GDD 21 steps 76-77). Touch it once to attune it (saved). After that the camp's Realm Portal offers the gate as a second place to arrive in that region (outside the dungeon: you still walk in through the gate), and the gate's stone carries you home. It's the homage's quick hop from town to a dungeon you've already reached, without skipping the field the first time.
 - **The map** uncovers cell by cell, as in the dungeons. Arriving in a field from camp shows the field's name.
 - **The dungeon is its own place, not the field's far end.** The gate is a door cut into the cliff between the towers; walking into it (or pressing F / A by it) pauses and asks "Enter the Drowned Spire?" (mode, level and best time underneath). Only "yes" takes you in, landing just inside its walled mouth; "no" leaves you at the gate, and it asks again only once you've stepped out and back in. Inside, a door in the walled mouth asks the same before taking you back out to the gate (the run and its clock carry on). In the world the dungeon sits far from its field (the Spire 300 m north of Saltmere Flats), so neither shows from the other and the full map frames only the place you're in. (`DungeonDoor`, `MenuScreen.ask`.)
 - **The light changes.** Camp and fields are under open sky (bright, warm sun, pale haze, cloud shadows drifting over the ground). Going through a dungeon's door switches to its gloom at once, and back.
@@ -55,7 +55,7 @@ Fields are text maps built by `FieldArea` (`scripts/world/field_area.gd`), one s
 | `E` | the dungeon gate |
 
 ### Field events (step 17)
-Each time you set out from camp, the field rolls its events: `EVENTS_PER_TRIP` (5, step 68) different kinds onto 5 of its nine event spots (five on the track, four in off-track nooks), chosen at random. An event fires when you come within 14 m of its spot, and a message says what's happening.
+Each time you set out from camp, the field rolls its events: `EVENTS_PER_TRIP` (7 since step 84, was 5; about 78% of spots instead of 55%) different kinds onto 7 of its nine event spots (five on the track, four in off-track nooks), chosen at random. An event fires when you come within 14 m of its spot, and a message says what's happening.
 
 | Event | What happens |
 |---|---|
@@ -141,7 +141,7 @@ A dungeon is a **chain of paths and rooms**:
 3. **Key doors**: need a key from a mini-boss or a hidden switch.
 4. **Mini-boss** at roughly the midpoint, then a **boss arena**.
 5. **Checkpoint shrines**: heal, save, and use the Evolution Shrine. One mid-dungeon. (Saving stores your progress, not the run: loading always starts you in camp.)
-6. **Exit**: clearing the boss opens a return portal. A Gate Disk works anywhere except boss arenas.
+6. **Exit**: clearing the boss opens a return portal. A Gate Disk works anywhere except boss arenas and sealed rooms: it parks the region and opens a way to camp, and a blue portal there returns you to the same spot (the Realm Portal or any other way out ends the run).
 
 **Every dungeon has secrets** (step 14): secret walls that crumble under melee hits and lead to hidden rooms (treasure) or challenges (trials). Aim for 2–4 per dungeon on Normal. The first should be near the start to teach the idea. **Hard and Very Hard** add more (Elite rooms, switch puzzles) with Elite packs and extra chests.
 
@@ -474,3 +474,14 @@ tile, 56%.
 - **Yaw**: fixed per area by default, with snap rotation in 45° steps on the shoulder buttons. No free-orbit.
 - **Fixes to the original's complaints**: walls and props between the camera and the player **fade out**; a **minimap** (corner; in the slice it rotates with the camera and reveals rooms within 7 m) plus a full map (M / D-pad left) that fills in as you explore; ambush rooms auto-frame so the whole room fits on screen.
 - **Zoom**: two levels (default and pulled back). Boss arenas use a wider fixed framing.
+
+### Balance pass (step 105, P1): Very Hard opens
+Very Hard unlocks once the Leviathan falls on Hard (`PlayerProgress.mode_unlocked`, no new state). Steps up: siege walkers
+x1.35 (Hard 1.2, `GateSiege.VERY_HARD_SPEED`), Leviathan gaps/dives/pipes x0.72 (Hard 0.85), six mire patches at once (four),
+Spout Pups wind up x0.75. HP and damage stay x2.2 (`MODE_ENEMY_*`); `hits_table.gd` prints 0 below the minimum at Very Hard Lv 31.
+`BALANCE_VERY_HARD=1` makes `balance_run.gd`'s Hard run play Very Hard (three `--spire` runs, bot at Lv 30 but with the
+Lv 14 Normal-clear kit, so a gear-starved floor, not a player who cleared Hard). Median share of max HP taken:
+rooms A/B/C/sluice/open 930-1400% (skilled 330-490%), side 620% (230%), trial 550% (185%), boss 2820% (skilled 760%).
+Run time 860-910 s, boss fight 80-120 s. Read: against that kit Very Hard is not survivable (about 2x the Hard report), but
+the kit is the problem, not the multipliers: a real entrant has Gamma+ gear and Lv 30+ stats from the Hard clear. Nothing
+was tuned. **Still open:** rerun with a bot that carries Hard-run loot (a chained Hard-then-Very-Hard run) before touching `MODE_ENEMY_*`.

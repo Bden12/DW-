@@ -102,12 +102,13 @@ func test_equipment_gates_and_totals() -> void:
 
 func test_shop_buy_and_sell() -> void:
 	var p := _progress()
-	p.gold = 100
+	p.gold = 600
 	var disks := Shop.disk_shop()
 	eq(Shop.buy(p, disks.entries[0]), "")
-	eq(p.gold, 60)
+	eq(p.gold, 100)
 	eq(p.inventory.disk_count(&"hp_disk_a"), 1)
 	var arms := Shop.arms_dealer()
+	p.gold = 50
 	check(Shop.buy(p, arms.entries[0]).begins_with("Not enough gold"), "too poor for a weapon")
 	p.gold = 1000
 	eq(Shop.buy(p, arms.entries[0]), "")
@@ -123,6 +124,42 @@ func test_shop_buy_and_sell() -> void:
 	eq(Shop.sell(p, kept), 0, "equipped gear can't be sold")
 	eq(Shop.armory().entries.size(), 12)
 	eq(Shop.chip_shop().entries.size(), 7)
+
+
+func test_sell_ratio_and_equipped_blockers() -> void:
+	near(Tuning.SELL_RATIO, 0.375)
+	var p := _progress()
+	var w := GearItem.of_weapon(SliceContent.weapon("Rifle"))
+	check(Dismantle.gold(w) < w.sell_price(), "selling still beats dismantling")
+	p.inventory.add_gear(w)
+	eq(Shop.sell_blocker(p, w), "")
+	p.equipment.equip(w, p)
+	eq(Shop.sell_blocker(p, w), "Unequip first")
+	eq(Dismantle.blocker(p, w), "Unequip first")
+	eq(Shop.sell(p, w), 0)
+	check(p.inventory.gear.has(w), "still in the bag")
+
+
+func test_chips_return_and_confirm_line() -> void:
+	var p := _progress()
+	var w := GearItem.of_weapon(SliceContent.weapon("Rifle"))
+	w.chip_slots = 2
+	w.chips = [null, null]
+	w.socket(ChipDef.make(ChipDef.Family.POWER), 0)
+	w.socket(ChipDef.make(ChipDef.Family.POWER), 1)
+	eq(Shop.chips_line(w), "2 chips will return to your bag.")
+	p.inventory.add_gear(w)
+	Shop.sell(p, w)
+	eq(p.inventory.chip_count(&"power_0"), 2, "both chips back after a sale")
+	var d := GearItem.of_weapon(SliceContent.weapon("Rifle"))
+	d.chip_slots = 1
+	d.chips = [null]
+	d.socket(ChipDef.make(ChipDef.Family.POWER), 0)
+	eq(Shop.chips_line(d), "1 chip will return to your bag.")
+	p.inventory.add_gear(d)
+	Dismantle.dismantle(p, d)
+	eq(p.inventory.chip_count(&"power_0"), 3, "dismantling returns chips too")
+	eq(Shop.chips_line(GearItem.of_weapon(SliceContent.weapon("Rifle"))), "")
 
 
 func test_shardkeeper_stats_bank_and_spend_order() -> void:
@@ -188,3 +225,46 @@ func test_starter_kit() -> void:
 	eq(p.equipment.weapon, p.inventory.gear[0])
 	eq(p.inventory.disk_count(&"hp_disk_a"), 3)
 	eq(p.gold, Tuning.START_GOLD)
+
+
+func test_bag_is_sixty_and_old_saves_keep_everything() -> void:
+	eq(Tuning.BAG_SIZE, 60, "the bag holds 60")
+	# A save written when the bag held 40 (capacity is not stored, so it simply gains room).
+	var p := _progress()
+	for i in 40:
+		p.inventory.add_gear(GearItem.of_weapon(SliceContent.weapon("Longblade")))
+	var d := SaveService.to_dict(p)
+	var back := SaveService.from_dict(d)
+	eq(back.inventory.gear.size(), 40, "all 40 items survive the load")
+	check(not back.inventory.is_full(), "an old full bag now has room")
+	for i in 20:
+		check(back.inventory.add_gear(GearItem.of_weapon(SliceContent.weapon("Longblade"))), "room for %d more" % i)
+	check(back.inventory.is_full(), "full at 60")
+	check(not back.inventory.add_gear(GearItem.of_weapon(SliceContent.weapon("Longblade"))), "the 61st is refused")
+	var back2 := SaveService.from_dict(SaveService.to_dict(back))
+	eq(back2.inventory.gear.size(), 60, "a full 60 bag round-trips")
+
+
+func test_bag_grows_with_highest_unlocked_mode() -> void:
+	var p := PlayerProgress.new()
+	eq(p.bag_size(), 60, "Normal: 60")
+	var want := [60, 75, 90, 105]
+	for m in range(1, Enums.MODE_NAMES.size()):
+		p.record_clear(&"drowned_spire", 100.0, (m - 1) as Enums.Mode)
+		eq(p.bag_size(), want[m], "%s unlocked: %d" % [Enums.MODE_NAMES[m], want[m]])
+		eq(p.inventory.capacity, want[m], "inventory capacity follows")
+	# Switching the current mode back never shrinks it.
+	p.mode = Enums.Mode.NORMAL
+	eq(p.bag_size(), 105, "highest unlocked counts, not the current mode")
+
+
+func test_old_full_bag_gains_room_on_unlock() -> void:
+	var p := PlayerProgress.new()
+	for i in 60:
+		p.inventory.add_gear(GearItem.of_weapon(SliceContent.weapon("Longblade")))
+	check(p.inventory.is_full(), "full at 60")
+	p.record_clear(&"drowned_spire", 100.0, Enums.Mode.NORMAL)
+	check(not p.inventory.is_full(), "Hard unlocked: room again")
+	var back := SaveService.from_dict(SaveService.to_dict(p))
+	eq(back.inventory.capacity, 75, "capacity restored on load")
+	check(back.inventory.add_gear(GearItem.of_weapon(SliceContent.weapon("Longblade"))), "61st fits")

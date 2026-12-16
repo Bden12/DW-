@@ -88,7 +88,7 @@ static func enemy_clips(id: StringName) -> Array:
 		&"mender":
 			c = [["pulse", [[0.0, "mn_pulse", 0.6]], []], ["blink", [[0.0, "hx_blink", 0.6]], []]]
 		&"sluiceguard":
-			c = [["swing", [[0.0, "windup", 0.6], [0.6, "strike", 0.4]], []],
+			c = [["swing", [[0.0, "sg_swing", 0.667], [0.6, "sg_follow", 0.4]], []],
 				["charge", [[0.0, "sg_shield", 1.0], [1.0, "sg_charge", 0.8]], [[1.0, 14.0], [1.8, 0.0]]],
 				["jets", [[0.0, "sg_brace", 1.1]], []]]
 		&"warcaller":
@@ -170,6 +170,10 @@ static func clips(id: StringName) -> Array:
 	return [
 		{"name": "walk", "speed": 1.2, "warm": 1.0, "step": 0.06},
 		{"name": "run", "speed": maxf(top, 2.0), "warm": 1.0, "step": 0.035},
+		# W7 strafe: the model keeps facing -Z while it travels left, right and backwards at 0.55 x top.
+		{"name": "strafe_left", "speed": 0.0, "vel": Vector3(-0.55 * top, 0, 0), "warm": 1.0, "step": 0.05},
+		{"name": "strafe_right", "speed": 0.0, "vel": Vector3(0.55 * top, 0, 0), "warm": 1.0, "step": 0.05},
+		{"name": "strafe_back", "speed": 0.0, "vel": Vector3(0, 0, 0.55 * top), "warm": 1.0, "step": 0.05},
 		{"name": "combo", "speed": 0.0, "warm": 0.4, "step": 0.08,
 			"actions": [[0.0, "attack", 0.3], [0.3, "attack2", 0.3], [0.6, "charge", 0.5]]},
 		{"name": "cast", "speed": 0.0, "warm": 0.4, "step": 0.045, "actions": [[0.0, "cast", 0.45]]},
@@ -320,7 +324,7 @@ func _start(id: StringName, clip: Dictionary, family: String, rows: int) -> void
 		_model.hold(ModelLibrary.weapon_shape(SliceContent.weapon("Double-Head Axe")))
 	if _model.flyer:
 		_model.position.y = 0.9
-	_mover.velocity = Vector3(0, 0, -float(clip.speed))
+	_mover.velocity = clip.get("vel", Vector3(0, 0, -float(clip.speed)))
 	_sim_t = 0.0
 	_col = 0
 	_advance(float(clip.warm))
