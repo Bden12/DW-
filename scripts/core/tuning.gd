@@ -481,6 +481,15 @@ const PERK := {
 	&"undertow": {"radius": 5.0, "pull": 2.5},               # a parry drags enemies in and Chills them
 	&"stoke": {"v": 0.05, "stacks": 5},                      # +5% damage per landed blow, lost when hit
 	&"ember_trail": {"secs": 4.0, "every": 0.35, "life": 2.0, "radius": 1.1},   # after a kill, embers burn
+	# Step 133: Sage (spells) and Bulwark (health) boards
+	&"quickcast": {"v": 0.75},                               # spell cooldown multiplier
+	&"mana_shield": {"v": 0.25, "above": 0.5, "hp_per_mp": 2.0},   # 25% of a hit goes to MP while over half
+	&"spellweave": {"v": 0.3, "secs": 4.0},                  # a spell hit: next blow within 4 s +30%
+	&"wellspring": {"v": 0.06},                              # a kill restores 6% of max MP
+	&"lifebloom": {"v": 0.01, "after": 5.0},                 # 1% of max HP a second after 5 s unhit
+	&"overflow": {"v": 0.15},                                # overhealing becomes a ward, up to 15% of max HP
+	&"heartguard": {"v": 5.0},                               # an HP disk: Fortified for 5 s
+	&"endurance": {"v": 0.15, "above": 0.75},                # -15% damage taken while over 75% HP
 }
 ## Level needed to wear armor of each grade.
 const ARMOR_LEVEL_REQ := [1, 8, 18, 30, 45, 60, 75]

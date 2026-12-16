@@ -275,3 +275,64 @@ func test_ember_trail_burns_after_a_kill() -> void:
 	pc.free()
 	dead.free()
 	e.free()
+
+
+# --- Step 133: Sage and Bulwark ------------------------------------------------------
+
+func test_sage_perks() -> void:
+	var pq := _player("Sage Board", &"quickcast")
+	pq._physics_process(0.01)
+	near(pq.caster.cooldown_mult, 0.75)
+	pq.free()
+	var pm := _player("Sage Board", &"mana_shield")
+	pm.caster.mp = pm.caster.max_mp
+	var mp0 := pm.caster.mp
+	near(pm.modify_incoming(40.0, {}), 30.0, 0.01, "a quarter goes to MP")
+	near(pm.caster.mp, mp0 - 5.0, 0.01, "2 HP per MP")
+	pm.caster.mp = pm.caster.max_mp * 0.5
+	near(pm.modify_incoming(40.0, {}), 40.0, 0.01, "never below half MP")
+	pm.free()
+	var e := _enemy(FAR + Vector3(1, 0, 0))
+	var pw := _player("Sage Board", &"spellweave")
+	pw.spell_strike(e, SliceContent.spell(SliceContent.form(&"cindrel").spells[0]))
+	check(pw._weave_t > 0.0, "a spell hit weaves the next blow")
+	pw.weapon_strike(e, 1.0)
+	near(pw._weave_t, 0.0, 0.0001, "spent on the blow")
+	pw.free()
+	var ps := _player("Sage Board", &"wellspring")
+	ps.caster.mp = 0.0
+	e.hp = 0.0
+	ps._perk_after_hit(e, {})
+	near(ps.caster.mp, ps.caster.max_mp * 0.06, 0.01, "a kill restores MP")
+	ps.free()
+	e.free()
+
+
+func test_bulwark_perks() -> void:
+	var pl := _player("Bulwark Board", &"lifebloom")
+	pl.hp = 10.0
+	pl.caster.since_hit = 10.0
+	pl._tick_perks(1.0)
+	near(pl.hp, 10.0 + pl.max_hp * 0.01, 0.01, "regrows when unhit")
+	pl.caster.since_hit = 1.0
+	var h := pl.hp
+	pl._tick_perks(1.0)
+	near(pl.hp, h, 0.0001, "not while just hit")
+	pl.free()
+	var po := _player("Bulwark Board", &"overflow")
+	po.hp = po.max_hp - 5.0
+	po.heal(25.0)
+	near(po.barrier, 20.0, 0.01, "the spare 20 becomes a ward")
+	po.heal(po.max_hp)
+	near(po.barrier, po.max_hp * 0.15, 0.01, "capped")
+	po.free()
+	var pe := _player("Bulwark Board", &"endurance")
+	near(pe.modify_incoming(100.0, {}), 85.0, 0.01, "high HP: -15%")
+	pe.hp = pe.max_hp * 0.5
+	near(pe.modify_incoming(100.0, {}), 100.0, 0.01, "not when hurt")
+	pe.free()
+	var pg := _player("Bulwark Board", &"heartguard")
+	pg.progress.inventory.add_disk(SliceContent.disk(&"hp_disk_a"))
+	pg.use_disk_id(&"hp_disk_a")
+	check(pg.statuses.has(Enums.Status.FORTIFIED), "an HP disk Fortifies")
+	pg.free()

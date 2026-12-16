@@ -35,14 +35,14 @@ var rig: CameraRig
 var hud: Hud
 var menu: MenuScreen
 var dungeon: DrownedSpire
-var field: SaltmereFlats
+var field: FieldArea
 ## The hub, built once; out of the tree while you're in a region.
 var camp: FrontierCamp
 ## The region you're in (its id), or &"" in camp.
 var region: StringName = &""
 ## The Gate Disk's return point (D1): the field and dungeon parked out of the tree while you're in
 ## camp, and the blue portal that leads back. progress.gate_return is the saved record of it.
-var _parked_field: SaltmereFlats
+var _parked_field: FieldArea
 var _parked_dungeon: DrownedSpire
 var gate_portal: ReturnPortal
 ## Tests and the bot: the field's events, one kind per event spot (empty: roll them each trip).
@@ -263,7 +263,8 @@ func _in_camp() -> bool:
 func regions() -> Array:
 	var out: Array = []
 	for d in RegionDef.all():
-		out.append(d.portal_entry())
+		if d.listed:
+			out.append(d.portal_entry())
 	return out
 
 
@@ -595,9 +596,18 @@ func build_field() -> void:
 	field.choice_requested.connect(_on_field_choice)
 	field.trade_requested.connect(_on_field_trade)
 	field.gate_door.used.connect(ask_enter_dungeon)
-	field.waystone.is_attuned = func() -> bool: return progress.quests_done.has(SaltmereFlats.WAYSTONE_ID)
-	field.waystone.plaque = func() -> String: return Records.line(progress, DrownedSpire.ID)
+	var gate_stone := current_def().gate_stone
+	field.waystone.is_attuned = func() -> bool: return progress.quests_done.has(gate_stone)
+	var records_id := current_def().records_id
+	field.waystone.plaque = func() -> String: return Records.line(progress, records_id)
 	field.waystone.refresh()
+	if field.siege == null:   # a region whose siege is not built yet: its gate stays shut
+		hud.siege = null
+		field.waystone.attuned_menu = _on_attuned_stone
+		field.waystone_attuned.connect(func(_s, _p): autosave())
+		field.waystone_travel.connect(func(_s, p): _home_with_cover(p, "The waystone carries you back to camp.", 4.0))
+		field.portal_home.connect(func(p): _home_with_cover(p, "The portal carries you back to the Frontier Camp.", 4.0))
+		return
 	# The Gate Siege (GDD 19): a save that has won it (or that predates it) opens the gate.
 	field.siege.wins_before = int(progress.kills.get(&"siege_wins", 0))
 	if progress.quests_done.has(GateSiege.FLAG):
@@ -644,6 +654,14 @@ func build_dungeon() -> void:
 		for e in get_tree().get_nodes_in_group("enemies"):
 			e.remove_from_group("enemies")
 	build_field()
+	if current_def().dungeon_script == null:   # a region whose dungeon is not built yet (field only)
+		dungeon = null
+		hud.minimap.rects = field.map_rects
+		hud.minimap.start_trip(field.layout.bounds())
+		hud.minimap.event_marks = field.events
+		_frame_map()
+		hud.boss = null
+		return
 	dungeon = current_def().dungeon_script.new()
 	dungeon.mode = mode
 	dungeon.rng.seed = rng.randi()

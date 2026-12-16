@@ -15,6 +15,7 @@ change while iterating, and the wider one once, at the end, before merging.
 | Docs, text, tests, tools | `tools/sh/check.sh` (unit tests) | same |
 | Camp, menus, HUD, field, field packs | `check.sh --smoke` (camp + field, stops at the Spire gate, ~2 min) | same |
 | Spire rooms, waves, hazards, secrets, bosses, enemy stats | `check.sh --spire` (the Spire alone, ~4 min) | `check.sh --full` |
+| Region 2 work (Gloamfen field now; siege, dungeon, boss as their rows land) | `check.sh --region gloamfen [--at field]` (unit tests + the bot starting straight in the region, ~1-3 min) | `--smoke` once (region 1 unchanged), and `--full` before a region-wide merge |
 | Forge, evolution, saves, Hard, anything spanning areas | `check.sh --full` | same |
 | Enemy HP, defence, player damage, weapons (hits to kill) | `tools/hits_table.gd` (seconds) | a `--spire` balance pass |
 | Enemy counts, damage, cooldowns (how hard a room is) | `balance_run.gd -- --spire` ×3 | `balance_run.gd -- --full` ×3 |
@@ -50,6 +51,17 @@ Read `more.md` when a bot run fails in a way its log doesn't explain, or before 
   and commit it. (A stale machine entry shadows the fixture: delete it to test from the fixture.)
 - A field change can't be checked with `--spire`; a Spire change can't be signed off with
   `--smoke` (it stops at the gate).
+
+## --region <key>: a later region on its own
+- `check.sh --region gloamfen` runs `tests/smoke_arena.gd -- --region gloamfen`: the bot loads
+  `RegionDef.entry_fixture()` (`tests/fixtures/<key>_entry.json`, a player as they arrive after the
+  previous region's boss: Lv 11, Spire cleared, region 1's stone and siege done), travels straight
+  into the region (no camp, no region 1) and reports only that region's checks (`_report_region`).
+- `--at <point>` picks the start (`REGION_STARTS` in the bot; today only `field`). A row that adds a
+  part (siege, dungeon, boss) adds its point there plus what the bot does from it; an unknown point
+  fails loudly. An unfinished region has `RegionDef.listed = false` (off the Realm Portal).
+- `--region saltmere` is still region 1's normal run (no fixture).
+- Refresh `gloamfen_entry.json` the way the Spire one is (below) when the player's growth changes.
 
 ## Hits to kill: work it out, don't count it
 `$GODOT --headless --path . --script res://tools/hits_table.gd` puts the player's weapon hit

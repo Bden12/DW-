@@ -105,10 +105,8 @@ const THEME := {
 ## The kill zone's mire patches (harmless, but you wade at half speed under the Reedlashes' lashes).
 var mire: Array[FloorHazard] = []
 ## The doorway between the gate's towers (the scene asks, then sends you into the Spire).
-var gate_door: DungeonDoor
 ## The Gate Siege (GDD 19): lanes, maws, the Wardheart (the waystone) and the waves. The gate's
 ## door stays shut until it is won.
-var siege: GateSiege
 const GATE_SHUT := "The Rotbloom smothers the gate. Wake the Wardheart at the waystone and hold it."
 
 

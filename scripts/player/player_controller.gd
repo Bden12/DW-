@@ -77,6 +77,8 @@ var _stoke := 0
 var _ember_t := 0.0
 var _ember_next := 0.0
 var _embers: Array = []
+## Step 133: Spellweave's window for the next blow.
+var _weave_t := 0.0
 var _slow_cur := 1.0
 var _coyote := 0.0
 var _walk_vel := Vector3.ZERO      # walking velocity (flat), eased by MoveFeel.step_velocity
@@ -366,6 +368,8 @@ func use_disk_id(id: StringName) -> bool:
 	match d.kind:
 		DiskDef.Kind.HP:
 			heal(d.amount)
+			if _perk(&"heartguard"):
+				apply_status(Enums.Status.FORTIFIED, 0.0, false, ArmorPerks.value(&"heartguard"))
 			if _perk(&"cleansing_flow"):
 				_cleanse_sound(statuses.cleanse_one())
 		DiskDef.Kind.MP:
@@ -428,6 +432,7 @@ func _physics_process(delta: float) -> void:
 	if is_dead():
 		return
 	caster.regen_mult = ArmorPerks.value(&"still_water") if _perk(&"still_water") else 1.0
+	caster.cooldown_mult = ArmorPerks.value(&"quickcast") if _perk(&"quickcast") else 1.0
 	caster.tick(delta)
 	_tick_perks(delta)
 	_cast_lock = maxf(_cast_lock - delta, 0.0)
@@ -1105,6 +1110,10 @@ func weapon_strike(enemy: Combatant, mult: float, can_block: bool = true) -> Dic
 		mult *= 1.0 + ArmorPerks.value(&"riptide")
 		Sfx.play("finish_ricochet", enemy.global_position + Vector3(0, 1, 0), -8.0, 0.8, true)
 		popup_text("Riptide", Color(0.6, 0.85, 1.0))
+	if _weave_t > 0.0:
+		_weave_t = 0.0
+		mult *= 1.0 + ArmorPerks.value(&"spellweave")
+		popup_text("Spellweave", Color(0.6, 0.75, 1.0))
 	mult *= _perk_damage_mult(enemy, mult)
 	var expected := DamageCalc.physical(weapon_item.shown_atk(), stats.strength,
 		progress.tech.get_tech(weapon.type), mult * weapon.damage_scale * (1.0 + elem[1]), enemy.stats.defense,
@@ -1628,6 +1637,8 @@ func spell_strike(enemy: Combatant, s: SpellDef, boost: float = 1.0) -> void:
 		enemy.statuses.apply_from_hit(s.status, result.damage)
 	enemy.receive(result, self)
 	_perk_after_hit(enemy, result)
+	if _perk(&"spellweave"):
+		_weave_t = ArmorPerks.value(&"spellweave", "secs")
 	weapon_hit.emit(enemy, result, gained)
 
 
@@ -2010,6 +2021,9 @@ func _tick_perks(delta: float) -> void:
 	for k in _perk_cd:
 		_perk_cd[k] = maxf(_perk_cd[k] - delta, 0.0)
 	_riptide_t = maxf(_riptide_t - delta, 0.0)
+	_weave_t = maxf(_weave_t - delta, 0.0)
+	if _perk(&"lifebloom") and caster.since_hit >= ArmorPerks.value(&"lifebloom", "after") and hp < max_hp and not is_dead():
+		hp = minf(hp + max_hp * ArmorPerks.value(&"lifebloom") * delta, max_hp)   # quiet: no number every frame
 	_tick_roots(delta)
 	_tick_embers(delta)
 
@@ -2033,6 +2047,8 @@ func _perk_after_hit(enemy: Combatant, result: Dictionary) -> void:
 		enemy.apply_status(Enums.Status.WEAKEN)
 	if enemy.is_dead() and _perk(&"slipstream"):
 		apply_status(Enums.Status.HASTENED, 0.0, false, ArmorPerks.value(&"slipstream"))
+	if enemy.is_dead() and _perk(&"wellspring"):
+		caster.mp = minf(caster.mp + caster.max_mp * ArmorPerks.value(&"wellspring"), caster.max_mp)
 	if enemy.is_dead() and _perk(&"ember_trail"):
 		_ember_t = ArmorPerks.value(&"ember_trail", "secs")
 	if _perk(&"stoke") and not result.get("blocked", false) and _stoke < int(ArmorPerks.value(&"stoke", "stacks")):
@@ -2066,6 +2082,19 @@ func _thornbark(e: Enemy, raw: int) -> void:
 	var r := DamageCalc.roll(rng, DamageCalc.unblockable(raw * ArmorPerks.value(&"thornbark"), e.stats.spirit, 0.0), false)
 	r["sfx"] = "hit_blunt"
 	e.receive(r, self)
+
+
+## Mana Shield: while MP is over half, a share of the hit is paid in MP (hp_per_mp HP per MP), never
+## taking MP below half. Returns the damage left for HP.
+func _mana_shield(damage: float) -> float:
+	var floor_mp := caster.max_mp * ArmorPerks.value(&"mana_shield", "above")
+	var spare_mp := caster.mp - floor_mp
+	if spare_mp <= 0.0:
+		return damage
+	var ratio := ArmorPerks.value(&"mana_shield", "hp_per_mp")
+	var soaked := minf(damage * ArmorPerks.value(&"mana_shield"), spare_mp * ratio)
+	caster.mp -= soaked / ratio
+	return damage - soaked
 
 
 ## Bulwark Stance: the guard has been up long enough and the perk is ready.
@@ -2162,6 +2191,10 @@ func modify_incoming(damage: float, result: Dictionary) -> float:
 	damage = super.modify_incoming(damage, result)
 	if _roots > 0 and not result.get("dot", false):
 		damage *= 1.0 - ArmorPerks.value(&"deep_roots") * _roots
+	if _perk(&"endurance") and hp >= max_hp * ArmorPerks.value(&"endurance", "above") and not result.get("heal", false):
+		damage *= 1.0 - ArmorPerks.value(&"endurance")
+	if _perk(&"mana_shield") and not result.get("heal", false) and not result.get("dot", false):
+		damage = _mana_shield(damage)
 	if damage * statuses.taken_mult() >= hp + barrier and hp > 1.0 and not result.get("heal", false) \
 			and not result.get("dot", false) and _perk_ready(&"second_wind"):
 		_perk_used(&"second_wind")
@@ -2175,7 +2208,13 @@ func modify_incoming(damage: float, result: Dictionary) -> float:
 func heal(amount: float) -> void:
 	if _perk(&"bloodwell"):
 		amount *= 1.0 + ArmorPerks.value(&"bloodwell")
+	var spare := hp + amount - max_hp
 	super.heal(amount)
+	if spare > 0.0 and _perk(&"overflow") and not is_dead():
+		var cap := max_hp * ArmorPerks.value(&"overflow")
+		if barrier < cap:
+			barrier = minf(barrier + spare, cap)
+			popup_text("Overflow", Color(0.6, 0.85, 1.0))
 
 
 ## Cleansing Flow: debuffs on you last half as long.

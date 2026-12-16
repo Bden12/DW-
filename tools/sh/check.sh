@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Unit tests and (with a flag) the bot runs, all started together: they use separate save files and
 # headless Godot needs little memory, so wall time is the longest one, not the sum. Prints failures and the totals.
-# Usage: tools/sh/check.sh [--smoke | --spire | --full]
+# Usage: tools/sh/check.sh [--smoke | --spire | --full | --region <key> [--at <point>]]
 #   --smoke  quick bot: camp, the whole field, stops once the Spire has loaded; then the title bot.
 #            For gameplay or menu changes.
 #   --spire  the Spire alone, from the gate, as the last full run walked in (no camp, field or
@@ -9,6 +9,9 @@
 #            has passed in this container; finish with --full before merging a dungeon change.
 #   --full   the whole playthrough (dungeon, boss, forge, evolution, save, Hard); then the title bot.
 #            For dungeon, boss, hazard, forge, evolution, save or difficulty changes.
+#   --region <key> [--at <point>]  a later region on its own: the bot loads that region's entry fixture
+#            (tests/fixtures/<key>_entry.json) and starts at the point (default `field`), skipping camp and
+#            region 1; only that region's checks. For region 2 work: `--region gloamfen`.
 # Text- or docs-only changes need only the unit tests (no flag).
 # Prints only failures, totals and the bot's counters: use it rather than running Godot directly
 # (its raw output is thousands of noise lines). Full logs: /tmp/unit.log, /tmp/smoke.log.
@@ -18,11 +21,20 @@ set -uo pipefail
 cd "$(dirname "$0")/../.."
 . tools/sh/env.sh
 mode="${1:-}"
+region=""; at=()
+if [ "$mode" = "--region" ]; then
+  region="${2:-}"; shift 2
+  [ -z "$region" ] && { echo "usage: check.sh --region <key> [--at <point>]"; exit 2; }
+  if [ "${1:-}" = "--at" ]; then at=(--at "${2:-}"); fi
+fi
 timeout 600 "$GODOT" --headless --path . --script res://tests/run_tests.gd > /tmp/unit.log 2>&1 &
 unit_pid=$!
 bot_pid=""; title_pid=""
 if [ "$mode" = "--spire" ]; then
   timeout 1200 "$GODOT" --headless --path . --script res://tests/smoke_arena.gd -- --spire > /tmp/smoke.log 2>&1 &
+  bot_pid=$!
+elif [ "$mode" = "--region" ]; then
+  timeout 1200 "$GODOT" --headless --path . --script res://tests/smoke_arena.gd -- --region "$region" "${at[@]}" > /tmp/smoke.log 2>&1 &
   bot_pid=$!
 elif [ "$mode" = "--smoke" ] || [ "$mode" = "--full" ]; then
   extra=()
@@ -37,7 +49,10 @@ grep -aE "FAIL|tests,|SCRIPT ERROR" /tmp/unit.log
 if [ -n "$bot_pid" ]; then
   wait "$bot_pid"
   grep -aE "^FAIL|SCRIPT ERROR" -A2 /tmp/smoke.log | head -20
-  if [ "$mode" = "--spire" ]; then
+  if [ "$mode" = "--region" ]; then
+    echo "region $region: $(grep -ac '^PASS' /tmp/smoke.log) PASS, $(grep -ac '^FAIL' /tmp/smoke.log) FAIL"
+    grep -aE "^FAIL" /tmp/smoke.log
+  elif [ "$mode" = "--spire" ]; then
     echo "spire: $(grep -ac '^PASS' /tmp/smoke.log) PASS, $(grep -ac '^FAIL' /tmp/smoke.log) FAIL"
     grep -aE "^(damage taken per room|fight time|attack patterns|guards and swarms)" /tmp/smoke.log
   else

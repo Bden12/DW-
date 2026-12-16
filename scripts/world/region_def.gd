@@ -31,6 +31,12 @@ var recipes := {}
 ## The Gate Siege slot: {waves: [[{lane, kind, count}]], lanes: int, phase_elites: {phase: kind},
 ## heart: StringName}. GateSiege reads it instead of its constants.
 var siege := {}
+## Whether the Realm Portal offers it. A region still being built is reachable by the bot's direct
+## start (`check.sh --region <key>`) but not by players until its last step turns this on.
+var listed := true
+## The bot's saved player for a direct start in this region (`tests/fixtures/<key>_entry.json`).
+func entry_fixture() -> String:
+	return "res://tests/fixtures/%s_entry.json" % key
 
 
 static var _all: Array[RegionDef] = []
@@ -39,6 +45,7 @@ static var _all: Array[RegionDef] = []
 static func all() -> Array[RegionDef]:
 	if _all.is_empty():
 		_all.append(saltmere())
+		_all.append(gloamfen())
 	return _all
 
 
@@ -88,3 +95,25 @@ func portal_entry() -> Dictionary:
 
 func event_recipe(kind: StringName) -> String:
 	return recipes.get("events", {})[kind]
+
+
+## Region 2: Gloamfen and, later, Blightroot Hollow (docs/PLAN-region2.md). Unlisted in the Realm
+## Portal until the region is complete; the bot reaches it with `--region gloamfen`.
+static func gloamfen() -> RegionDef:
+	var d := RegionDef.new()
+	d.id = GloamfenField.ID
+	d.key = "gloamfen"
+	d.name = GloamfenField.NAME
+	d.desc = "A drowned swamp of stilt villages and toxic water. The Blightroot Hollow lies under a dead giant tree."
+	d.gate_stone = GloamfenField.WAYSTONE_ID
+	d.gate_name = "the Hollow's gate"
+	d.field_script = GloamfenField
+	d.dungeon_script = null   # step 134
+	d.field_band = Vector2i(16, 21)
+	d.dungeon_band = Vector2i(16, 30)
+	d.records_id = &"blightroot_hollow"
+	d.mode_key = &"blightroot_hollow"
+	d.siege_flag = &"siege_gloamfen"
+	d.recipes = Encounter.recipe_set("gloamfen")
+	d.listed = false
+	return d
