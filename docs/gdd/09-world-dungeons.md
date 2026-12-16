@@ -336,7 +336,9 @@ planks to the Hollow gate (locked until row 130's siege). The Leechling nest hol
 Packs sit by cell (`PACK_AT`), idol guards by `GUARD_AT`; toxic pools, spore traps and bind roots are the hazards; 8 events,
 5 blooms, 5 chests, hunt kinds from `hunt_kinds()`. Deviations from the sketch: Cap Run has no fork (straight caps, then a
 vent); Stilthome's stone only travels home; the idol return is a root wall that withers, so a spoke cannot be skipped.
-Check: `tools/sh/check.sh --region gloamfen`.
+![Stilthome and the south fen](../screenshots/s136-gloamfen.png)
+
+Check: `tools/sh/check.sh --region gloamfen`; look: `render.sh screenshot_field gloamfen out.png`. The fen still uses Saltmere's ground palette; a boggier tint is a later art pass.
 
 ### Dungeon events (step 134)
 The dungeon twin of the field events: `e` event spots in a `TileLayout` map (a room of at least 3x3 cells, so a

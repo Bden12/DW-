@@ -53,7 +53,7 @@ func _process(_delta: float) -> bool:
 	var player: PlayerController = arena.player
 	player.hp = player.max_hp
 	var f = arena.field
-	var l := f.layout
+	var l: TileLayout = f.layout
 	if frames == 3:
 		var at := Vector3.ZERO
 		match view:
@@ -61,7 +61,7 @@ func _process(_delta: float) -> bool:
 			"bridge": at = l.center(39, 19) + Vector3(0, 0, 1.0)
 			"wildlife":   # GDD 21 E4: the river from above its longest run, gulls overhead
 				var fp: Vector3 = f.ambient.fish_at[0]
-				var rc := f._nearest_walk(fp)
+				var rc: Vector2i = f._nearest_walk(fp)
 				at = l.center(rc.x, rc.y)
 				arena.rig.distance = 34.0
 				arena.rig.pitch_degrees = 48.0
@@ -165,8 +165,8 @@ func _process(_delta: float) -> bool:
 				at = l.center(6, 29) + Vector3(1.2, 0, 0)
 				player.rotation.y = PI / 2
 			"gloamfen":
-				at = l.center(24, 30)
-				arena.rig.distance = 48.0
+				at = l.center(24, 36)
+				arena.rig.distance = 42.0
 				arena.rig.pitch_degrees = 38.0
 				arena.rig.yaw = deg_to_rad(25.0)
 				arena.apply_look(1.0)
