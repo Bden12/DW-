@@ -113,6 +113,15 @@ static func enemy_clips(id: StringName) -> Array:
 			c = [["unfold", [[0.0, "tp_unfold", 0.7]], []], ["snap", [[0.0, "tp_ready", 0.5], [0.5, "tp_snap", 0.4]], []],
 				["jet", [[0.0, "tp_aim", 0.85], [0.85, "tp_jet", 1.0]], []],
 				["clam", [[0.0, "tp_clam", 1.3], [1.3, "tp_burst", 0.5]], []]]
+		&"sporewing":
+			c = [["spit", [[0.0, "sp_spit", 0.5]], []],
+				["dive", [[0.0, "sp_rear", 1.05], [1.05, "sp_dive", 0.65]], [[1.05, 17.0], [1.7, 0.0]]],
+				["rain", [[0.0, "sp_shake", 1.1]], []]]
+		&"hollowstump":
+			c = [["unfold", [[0.0, "hs_unfold", 0.7]], []], ["snap", [[0.0, "hs_ready", 0.5], [0.5, "hs_snap", 0.4]], []],
+				["spit", [[0.0, "hs_aim", 0.85], [0.85, "hs_spit", 1.0]], []],
+				["roots", [[0.0, "hs_dig", 1.1], [1.1, "hs_pull", 0.8]], []],
+				["burst", [[0.0, "hs_root", 1.1], [1.1, "hs_burst", 0.6]], []]]
 		&"spire_leviathan":
 			# GDD 18: rise, snap, spit, the lunge (held rear → lunge → stranded), topple, roar.
 			c = [["rise", [[0.0, "lev_rise", 0.9]], []],

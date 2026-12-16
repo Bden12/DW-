@@ -35,6 +35,13 @@ extends RefCounted
 ## while a red ring fills (tell s, never shortened), then plays `pop`, whose contact frame is the
 ## blast: `burst` hits players in radius for share of max HP (cut by element's resistance),
 ## `spores` leaves the spore trap's poison cloud. Players only; the warning always comes first.
+##
+## Evolved kinds (step 125, PLAN-region2): `base` names the parent kind. The profile is the
+## parent's (resolved up the chain) with the kind's own keys on top, so it runs the parent's
+## pattern and specials with its own numbers. `moves` maps the parent's move names to its own
+## (Enemy.animate swaps them), `sounds` maps the parent's sound names to its own (Enemy._snd), and
+## `element` is the element its specials hit with (default: its data's element). Read profiles
+## through `of` / `lookup`, never DATA directly: DATA holds only the kind's own keys.
 
 ## Below this speed (m/s) a player makes no noise.
 const HEAR_SPEED := 1.5
@@ -193,6 +200,30 @@ const DATA := {
 		"jet_length": 8.0, "jet_width": 1.0, "jet_mult": 1.4, "jet_push": 8.0, "jet_recover": 1.0,
 		"clam_hits": 3, "clam_window": 1.6, "clam_time": 1.3, "clam_cd": 7.0, "clam_radius": 2.2,
 		"clam_mult": 1.0},
+	# Step 125 (PLAN-region2): evolved kinds. Each runs its parent's brain with its own numbers,
+	# moves, sounds and model, and changes the question its parent asks.
+	# Sporewing: Stormwing's orbit and dive, but the dive drops spore_count spore bombs along its
+	# line; each lands as a red circle that blooms into a poison cloud (spore_radius) spore_bloom s
+	# later, so two crossing make an X of clouds. Every rain_every-th special is a spore rain:
+	# rain_count red circles round you (one on you), bombs fall and bloom the same way.
+	"Sporewing": {"base": "Stormwing", "sight": 15.0, "orbit": 8.5, "bolt_cd": 1.8,
+		"special_cd": [6.5, 8.5], "tell": 1.05, "dive_speed": 17.0,
+		"dive_spores": true, "spore_count": 4, "spore_bloom": 0.8, "spore_radius": 1.5,
+		"rain_every": 3, "rain_count": 3, "rain_spread": 2.6, "rain_tell": 1.1,
+		"moves": {"sw_spit": "sp_spit", "sw_rear": "sp_rear", "sw_feint": "sp_feint", "sw_dive": "sp_dive"}},
+	# Hollowstump: Tidepot's sidle and spout, but it spits poison (Poison on a hit, a green
+	# spray) and pressed it doesn't clam up: roots burst round it (clam_style "roots": a red ring
+	# fills over clam_time, then Bind bind_time s inside it; it is not guarded meanwhile). Every
+	# roots_every-th special is a root lane: a red lane fills toward you, then roots tear up
+	# along it (Bind bind_time s).
+	"Hollowstump": {"base": "Tidepot", "sight": 9.5, "leash": 11.0, "keep": [3.0, 6.5],
+		"special_cd": [3.5, 5.0], "tell": 0.85,
+		"jet_length": 8.5, "jet_mult": 1.3, "jet_push": 5.0, "jet_status": Enums.Status.POISON,
+		"clam_style": "roots", "clam_time": 1.1, "clam_radius": 2.6, "clam_mult": 0.6, "bind_time": 1.2,
+		"roots_every": 3, "roots_length": 9.0, "roots_width": 1.4, "roots_tell": 1.1, "roots_mult": 0.8,
+		"moves": {"tp_ready": "hs_ready", "tp_snap": "hs_snap", "tp_aim": "hs_aim", "tp_jet": "hs_spit",
+			"tp_clam": "hs_root", "tp_burst": "hs_burst", "tp_unfold": "hs_unfold"},
+		"sounds": {"pot_gurgle": "stump_creak", "water_jet": "poison_spit"}},
 	"Sluiceguard": {"pattern": "brute", "sight": 10.0, "cone": 140.0, "hearing": 8.0, "notice": 0.5,
 		"leash": 0.0, "turn": 3.0, "ring": 4.0,
 		"reach": 2.4, "windup": 0.6, "recover": 0.8,
@@ -208,13 +239,50 @@ const DEFAULT_PROFILE_KINDS := ["Spire Leviathan", "Spout Pup"]
 
 ## The profile of `kind`, or {} if the kind has none.
 static func lookup(kind: String) -> Dictionary:
-	return DATA.get(kind, {})
+	return _resolved(kind)
+
+
+## Resolved evolved profiles (`base` merged in), built once.
+static var _merged := {}
+
+
+## The kind it evolved from (`base`), or "" for a kind of its own.
+static func base_of(kind: String) -> String:
+	return String(DATA.get(kind, {}).get("base", ""))
+
+
+## Its line from the root down: ["Stormwing", "Sporewing"]. A loop in `base` is a data bug.
+static func lineage(kind: String) -> Array:
+	var out: Array = [kind]
+	var k := base_of(kind)
+	while k != "":
+		if k in out or not DATA.has(k):
+			push_error("EnemyProfiles: bad base chain for '%s'" % kind)
+			break
+		out.push_front(k)
+		k = base_of(k)
+	return out
+
+
+static func _resolved(kind: String) -> Dictionary:
+	if not DATA.has(kind):
+		return {}
+	if base_of(kind) == "":
+		return DATA[kind]
+	if not _merged.has(kind):
+		var p := {}
+		for k in lineage(kind):
+			var own: Dictionary = DATA[k]
+			for key in own:
+				p[key] = own[key]
+		_merged[kind] = p
+	return _merged[kind]
 
 
 ## The profile of `kind`. An unknown kind is a data bug: it errors loudly (push_error) and then
 ## still returns Gristlehop's profile so the game keeps running.
 static func of(kind: String) -> Dictionary:
-	var p: Dictionary = DATA.get(kind, {})
+	var p: Dictionary = _resolved(kind)
 	if p.is_empty():
 		if kind in DEFAULT_PROFILE_KINDS:
 			return DATA["Gristlehop"]

@@ -145,6 +145,37 @@ const KEYS := {
 		[0.85, {"lean": 0.85, "sq": 0.22, "rise": -0.3, "head": 0.2}, "linear"],
 		[1.0, {}, "io"]],
 
+	# --- Sporewing (step 125, evolved Stormwing): heavier and lazier than its parent. It spits
+	# with a sideways head-shake (a gob, not a bolt); rears with a rolling sway as its sacs swell
+	# (the tell); dives rolling side to side, shaking bombs loose; for the spore rain it climbs and
+	# shivers, every sac shaking, then droops.
+	"sp_spit": [
+		[0.3, {"lean": -0.25, "head": -0.4, "rise": 0.06, "twist": 0.25, "sq": 0.08}, "io"],
+		[0.45, {"lean": 0.25, "head": 0.38, "lunge": 0.15, "twist": -0.2, "sq": -0.06}, "out"],
+		[1.0, {}, "io"]],
+	"sp_rear": [
+		[0.4, {"lean": -0.45, "rise": 0.26, "head": -0.25, "sq": 0.16, "roll": 0.08}, "io"],
+		[0.7, {"lean": -0.48, "rise": 0.28, "head": -0.28, "sq": 0.18, "roll": -0.08}, "io"],
+		[1.0, {"lean": -0.5, "rise": 0.3, "head": -0.3, "sq": 0.2, "roll": 0.0}, "io"]],
+	"sp_feint": [
+		[0.2, {"lean": -0.45, "rise": 0.26, "head": -0.25, "sq": 0.16, "roll": 0.08}, "io"],
+		[0.42, {"lean": -0.1, "rise": 0.08, "head": -0.05, "sq": -0.06, "roll": -0.05}, "io"],
+		[0.62, {"lean": -0.48, "rise": 0.28, "head": -0.28, "sq": 0.18, "roll": 0.08}, "io"],
+		[1.0, {"lean": -0.52, "rise": 0.31, "head": -0.31, "sq": 0.2, "roll": -0.04}, "io"]],
+	"sp_dive": [
+		[0.15, {"lean": 0.8, "sq": 0.18, "rise": -0.26, "head": 0.2, "roll": 0.18}, "out"],
+		[0.4, {"lean": 0.78, "sq": 0.16, "rise": -0.28, "head": 0.18, "roll": -0.18}, "io"],
+		[0.65, {"lean": 0.78, "sq": 0.16, "rise": -0.28, "head": 0.18, "roll": 0.18}, "io"],
+		[0.88, {"lean": 0.75, "sq": 0.15, "rise": -0.27, "head": 0.18, "roll": -0.12}, "io"],
+		[1.0, {}, "io"]],
+	"sp_shake": [
+		[0.25, {"rise": 0.4, "lean": -0.2, "sq": 0.2, "head": -0.2}, "io"],
+		[0.4, {"rise": 0.42, "lean": -0.15, "sq": 0.24, "roll": 0.2, "head": -0.1}, "io"],
+		[0.55, {"rise": 0.42, "lean": -0.15, "sq": 0.24, "roll": -0.2, "head": -0.1}, "io"],
+		[0.7, {"rise": 0.42, "lean": -0.15, "sq": 0.24, "roll": 0.2, "head": -0.1}, "io"],
+		[0.85, {"rise": 0.3, "lean": 0.2, "sq": -0.12, "roll": 0.0, "head": 0.3}, "out"],
+		[1.0, {}, "io"]],
+
 	# --- Hexlantern: swings its lantern arm to loose a bolt; lifts both arms for the ward; folds
 	# away to nothing and back to blink.
 	"hx_bolt": [
@@ -385,6 +416,52 @@ const KEYS := {
 		[0.75, {"sq": -0.06, "head": 0.05, "arm": -0.3, "off": -0.3}, "io"],
 		[1.0, {}, "io"]],
 
+	# --- Hollowstump (step 125, evolved Tidepot): a grub in a rotten stump on root legs. Stiffer
+	# than the hermit: the stump creaks over (lean and roll) where the urn bobbed. Its snap is a
+	# low swipe; the spit tips the whole stump back (the tell), then throws the head forward; the
+	# root burst sinks it, shuddering; the root lane digs its roots in (the tell), and it heaves
+	# them up and back out.
+	"hs_ready": [
+		[0.35, {"arm": -1.2, "off": -1.2, "arm_yaw": 0.2, "off_yaw": 0.2, "lean": -0.18, "roll": 0.08, "head": -0.1, "stance": 0.2}, "io"],
+		[1.0, {"arm": -1.35, "off": -1.35, "arm_yaw": 0.25, "off_yaw": 0.25, "lean": -0.22, "roll": 0.1, "head": -0.14, "stance": 0.22}, "io"]],
+	"hs_snap": [
+		[0.3, {"arm": 0.2, "off": 0.2, "arm_yaw": -0.45, "off_yaw": -0.45, "lean": 0.3, "lunge": 0.22, "roll": -0.1, "head": 0.2, "stance": 0.25}, "out"],
+		[0.6, {"arm": 0.1, "off": 0.1, "lean": 0.18, "lunge": 0.16, "roll": -0.05, "head": 0.12, "stance": 0.2}, "out"],
+		[1.0, {}, "io"]],
+	"hs_aim": [
+		[0.4, {"lean": -0.42, "rise": 0.06, "sq": 0.1, "head": -0.45, "arm": -0.4, "off": -0.4, "roll": 0.06, "stance": 0.32}, "io"],
+		[1.0, {"lean": -0.48, "rise": 0.07, "sq": 0.13, "head": -0.52, "arm": -0.45, "off": -0.45, "roll": -0.04, "stance": 0.34}, "io"]],
+	"hs_spit": [
+		[0.0, {"lean": -0.48, "rise": 0.07, "sq": 0.13, "head": -0.52, "arm": -0.45, "off": -0.45, "stance": 0.34}, "io"],
+		[0.12, {"lean": 0.35, "lunge": 0.18, "rise": -0.04, "sq": -0.12, "head": 0.6, "arm": 0.3, "off": 0.3, "stance": 0.36}, "out"],
+		[0.4, {"lean": 0.28, "lunge": 0.1, "rise": -0.08, "sq": -0.16, "head": 0.5, "arm": 0.4, "off": 0.4, "stance": 0.3}, "io"],
+		[0.85, {"lean": 0.3, "rise": -0.1, "sq": -0.18, "head": 0.55, "arm": 0.45, "off": 0.45, "roll": -0.06, "stance": 0.3}, "io"],
+		[1.0, {}, "io"]],
+	"hs_root": [
+		[0.15, {"sq": -0.28, "rise": -0.24, "head": 0.6, "arm": 0.8, "off": 0.8, "stance": 0.45}, "out"],
+		[0.35, {"sq": -0.3, "rise": -0.25, "head": 0.62, "arm": 0.8, "off": 0.8, "roll": 0.07, "stance": 0.45}, "io"],
+		[0.55, {"sq": -0.3, "rise": -0.25, "head": 0.62, "arm": 0.8, "off": 0.8, "roll": -0.07, "stance": 0.45}, "io"],
+		[0.75, {"sq": -0.32, "rise": -0.26, "head": 0.64, "arm": 0.82, "off": 0.82, "roll": 0.08, "stance": 0.46}, "io"],
+		[1.0, {"sq": -0.34, "rise": -0.27, "head": 0.66, "arm": 0.85, "off": 0.85, "roll": 0.0, "stance": 0.48}, "io"]],
+	"hs_burst": [
+		[0.0, {"sq": -0.34, "rise": -0.27, "head": 0.66, "arm": 0.85, "off": 0.85, "stance": 0.48}, "io"],
+		[0.12, {"sq": 0.2, "rise": 0.08, "head": -0.3, "arm": -1.2, "off": -1.2, "arm_yaw": -0.6, "off_yaw": -0.6, "stance": 0.5}, "out"],
+		[0.55, {"sq": -0.06, "head": -0.05, "arm": -0.35, "off": -0.35, "stance": 0.3}, "in"],
+		[1.0, {}, "io"]],
+	"hs_unfold": [
+		[0.0, {"sq": -0.34, "rise": -0.3, "head": 0.7, "arm": 0.85, "off": 0.85, "stance": 0.48}, "io"],
+		[0.35, {"sq": -0.1, "rise": -0.1, "head": 0.3, "roll": 0.12, "stance": 0.4}, "io"],
+		[0.6, {"sq": 0.15, "rise": 0.08, "head": -0.3, "arm": -1.0, "off": -1.0, "roll": -0.1, "stance": 0.3}, "out"],
+		[1.0, {}, "io"]],
+	"hs_dig": [
+		[0.4, {"sq": -0.2, "rise": -0.14, "lean": 0.2, "head": 0.3, "arm": 0.5, "off": 0.5, "stance": 0.55}, "io"],
+		[1.0, {"sq": -0.24, "rise": -0.17, "lean": 0.24, "head": 0.34, "arm": 0.55, "off": 0.55, "stance": 0.6}, "io"]],
+	"hs_pull": [
+		[0.0, {"sq": -0.24, "rise": -0.17, "lean": 0.24, "head": 0.34, "arm": 0.55, "off": 0.55, "stance": 0.6}, "io"],
+		[0.15, {"sq": 0.18, "rise": 0.06, "lean": -0.3, "head": -0.3, "arm": -0.8, "off": -0.8, "stance": 0.3}, "out"],
+		[0.6, {"sq": -0.05, "lean": -0.08, "head": -0.05, "stance": 0.15}, "in"],
+		[1.0, {}, "io"]],
+
 	# --- Spire Leviathan (GDD 18). The rig is a skull (Hips) and a jaw (Head): "head" opens the
 	# jaw (it also steadies against lean, so each key adds 0.55 × lean back). The body's height
 	# over the water is the brain's (SpireLeviathan._lift); these are the head's own motions.
@@ -452,9 +529,10 @@ const CONTACT := {"gh_bite": 0.25, "gh_bite2": 0.22, "rc_stomp": 0.72, "gh_leap"
 	"wc_sweep": 0.3, "wc_sweep2": 0.3, "wc_thrust": 0.35, "wc_throw": 0.55,
 	"sm_bite": 0.25, "sm_snap": 0.45, "rl_lash": 0.7, "rl_throw": 0.55,
 	"bc_snip": 0.3, "bc_slam": 0.7, "bc_sweep": 0.55, "sg_swing": 0.9, "gr_rake": 0.15, "tp_snap": 0.3, "tp_jet": 0.12, "tp_burst": 0.12,
-	"rc_burst": 0.25, "mb_pop": 0.3}
+	"rc_burst": 0.25, "mb_pop": 0.3,
+	"sp_spit": 0.45, "hs_snap": 0.3, "hs_spit": 0.12, "hs_burst": 0.12}
 
-const HOLDS := ["gh_coil", "rc_lower", "rc_curl", "sw_rear", "mb_root", "hx_tether", "sg_shield", "sg_brace", "wc_ready", "wc_order", "wc_horn", "sm_gape", "bc_ready", "bc_crouch", "gr_rear", "tp_ready", "tp_aim", "lev_call", "lev_rear", "rc_fuse", "mb_wilt"]
+const HOLDS := ["gh_coil", "rc_lower", "rc_curl", "sw_rear", "mb_root", "hx_tether", "sg_shield", "sg_brace", "wc_ready", "wc_order", "wc_horn", "sm_gape", "bc_ready", "bc_crouch", "gr_rear", "tp_ready", "tp_aim", "lev_call", "lev_rear", "rc_fuse", "mb_wilt", "sp_rear", "hs_ready", "hs_aim", "hs_dig"]
 
 ## On-death moves: the only ones a corpse plays after "die" (see DeathEffects).
 const DEATH := ["rc_fuse", "rc_burst", "mb_wilt", "mb_pop"]
@@ -474,6 +552,8 @@ const BASIC := {
 	"Reedlash": {"shot": "rl_throw", "emerge": "rl_sprout"},
 	"Brinecrab Sentinel": {"windup": "bc_ready", "strike": "bc_snip"},
 	"Tidepot": {"windup": "tp_ready", "strike": "tp_snap", "emerge": "tp_unfold"},
+	"Sporewing": {"shot": "sp_spit"},
+	"Hollowstump": {"windup": "hs_ready", "strike": "hs_snap", "emerge": "hs_unfold"},
 }
 
 

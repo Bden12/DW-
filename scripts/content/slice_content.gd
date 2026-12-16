@@ -575,6 +575,17 @@ const ENEMIES := {
 	"Tidepot":      {"role": "ranged", "element": Enums.Element.WATER,
 		"stats": [90, 20, 24, 50, 40, 12, 35], "growth": [12, 1, 2.3, 2.6, 1.8, 0.8, 0.6],
 		"color": Color(0.6, 0.39, 0.27), "speed": 2.6, "radius": 0.45, "hit": 0.48, "height": 1.4, "reward": 1.5},
+	# Step 125 (PLAN-region2): evolved kinds (EnemyProfiles `base`), region 2's. Each sits above
+	# its parent: about +20% stats and growth, its own element, colour and model.
+	# Sporewing (evolved Stormwing): a fungal flyer whose dive sows spore bombs.
+	"Sporewing":    {"role": "ranged", "element": Enums.Element.DARK,
+		"stats": [66, 0, 28, 34, 34, 12, 82], "growth": [9.5, 0, 2.6, 1.8, 1.8, 0.6, 1.4],
+		"color": Color(0.6, 0.52, 0.66), "speed": 4.6, "radius": 0.4, "hit": 0.7, "reward": 1.2},
+	# Hollowstump (evolved Tidepot): a grub in a rotten stump among real stumps; spits poison and
+	# binds you with roots.
+	"Hollowstump":  {"role": "ranged", "element": Enums.Element.DARK,
+		"stats": [108, 20, 28, 58, 44, 14, 35], "growth": [14.5, 1, 2.7, 3.0, 2.1, 0.9, 0.6],
+		"color": Color(0.45, 0.34, 0.24), "speed": 2.6, "radius": 0.45, "hit": 0.5, "height": 1.4, "reward": 1.7},
 	# The Leviathan's brood (GDD 18): a pup rises from an empty well at every 20% of its health.
 	"Spout Pup":    {"role": "ranged", "element": Enums.Element.WATER,
 		"stats": [70, 0, 26, 40, 30, 8, 30], "growth": [9, 0, 2.2, 2.0, 1.5, 0.5, 0.5],

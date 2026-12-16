@@ -273,7 +273,11 @@ Verdicts: all seven "New is better" in round 1; baked into `assets/audio/sfx/` a
 | `lev_crash` | its lunge landing on the stones, and toppling | a deep body thud, a crack of stone, a slap of water, grit skittering out |
 | `crystal_shatter` | its crown breaking | a glassy crack, bright ringing shards that chime away, a fizz of released charge |
 | `rust_burst` | a dead Rustcarapace's shell bursting (the contact frame of `rc_burst`) | a hard crack, a deep boom, rusty plates ringing as they fly, grit raining down |
-| `spore_pop` | a dead Mirebulb popping into its spore cloud (`mb_pop`'s contact) | a wet pop, a soft gassy whoomp, spores hissing outward |
+| `spore_pop` | a dead Mirebulb popping into its spore cloud (`mb_pop`'s contact); a Sporewing's spore bomb blooming | a wet pop, a soft gassy whoomp, spores hissing outward |
+| `spore_drop` | a Sporewing shaking a spore bomb loose (each drop along its dive, each bomb of its rain) (step 125) | a soft papery flap, a puff, a falling wobble |
+| `stump_creak` | a Hollowstump's spit, root-lane and root-burst tells (its `pot_gurgle`) (step 125) | old wood straining: a slow scraped creak, a hollow knock, a wet squelch of rot |
+| `poison_spit` | a Hollowstump's spit leaving (its `water_jet`) (step 125) | a wet hawk, a sputtering stream, a sizzle as it lands |
+| `root_burst` | a Hollowstump's roots tearing up (the root burst and the root lane landing) (step 125) | a cracking snap of wood, earth heaving, clods and splinters falling back |
 | `shock_tick` | a dead shock grating's idle spark (step E, GDD 14) | baked: one crisp crackle cluster and a tiny high "tsing", very quiet |
 | `shock_crackle` | a shock grating starting its red warning | baked: FM buzz pulses coming faster (~5 -> 25/s) and higher until they hold, crackles thickening, a rising whine |
 | `shock_zap` | a shock grating going live | baked: a crisp crack and a falling FM "zing", a throbbing FM buzz with crackles, a falling "tsew" as it switches off |
@@ -298,7 +302,7 @@ Verdicts: all seven "New is better" in round 1; baked into `assets/audio/sfx/` a
 | `ui_start` | press start, Continue, New Game | low struck swell under an open A chord, a falling arpeggio of glass, airy shimmer |
 | `void_pass` | "yes" at a dungeon door: into the dungeon (pitch 1.0), back out (1.12, a touch quieter) | 1.6 s: rising airy inhale + low swell gliding up to the landing at ~1 s, glassy aether sparkles on top, then a soft deep whump, low rumble and a falling breath of air |
 
-22 050 Hz, 16-bit mono, 0.12–0.75 s each (`ui_start` 2.2 s, `void_pass` 1.6 s); all 265 streams render in under a second when
+22 050 Hz, 16-bit mono, 0.12–0.75 s each (`ui_start` 2.2 s, `void_pass` 1.6 s); all 285 streams render in under a second when
 the arena loads (`SfxSynth.prewarm`).
 
 ## 3. Playing them
