@@ -164,6 +164,10 @@ func _process(_delta: float) -> bool:
 			"traveler":
 				at = l.center(6, 29) + Vector3(1.2, 0, 0)
 				player.rotation.y = PI / 2
+			"armory":   # the held weapon close up at the game camera's angle (WEAPON=, GRADE=; step 138)
+				at = l.center(6, 29) + Vector3(-1.5, 0, 0)
+				player.rotation.y = -PI / 2
+				arena.rig.distance = 4.2
 			"vista":
 				at = l.center(30, 21)
 				arena.rig.distance = 48.0
@@ -183,6 +187,11 @@ func _process(_delta: float) -> bool:
 				arena.hud.minimap.set_expanded(true)
 		player.global_position = at + Vector3(0, 0.1, 0)
 		arena.rig.global_position = player.global_position
+		if view == "armory" and OS.get_environment("WEAPON") != "":
+			for t in player.progress.tech.values:
+				player.progress.tech.values[t] = 99999.0
+			player.equip_weapon(GearItem.of_weapon(SliceContent.weapon(OS.get_environment("WEAPON"),
+				int(OS.get_environment("GRADE")) as Enums.Grade)))
 	if view == "pass" and frames == 20:
 		player.global_position = f.triggers[0].global_position + Vector3(0, 0.1, 0)
 	if view == "traveler" and frames == 30:
