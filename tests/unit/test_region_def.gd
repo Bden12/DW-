@@ -61,10 +61,10 @@ func test_every_authored_kind_has_a_profile() -> void:
 		for k in r.get("extras", []):
 			kinds[k] = true
 	for d in RegionDef.all():
-		for w in d.siege.waves:
+		for w in d.siege.get("waves", []):
 			for en in w:
 				kinds[en.kind] = true
-		for k in d.siege.phase_elites.values():
+		for k in d.siege.get("phase_elites", {}).values():
 			kinds[k] = true
 	for k in kinds:
 		check(not EnemyProfiles.lookup(k).is_empty(), "%s has a profile" % k)

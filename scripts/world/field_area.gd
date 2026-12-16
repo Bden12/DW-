@@ -71,6 +71,10 @@ var blooms: Array[AetherBloom] = []
 var npcs: Array[Npc] = []
 var triggers: Array[AmbushRoom] = []
 var waystone: Waystone
+## The doorway to the region's dungeon (the scene asks, then sends you in), and the Gate Siege that
+## shuts it (null in a field whose siege is not built yet).
+var gate_door: DungeonDoor
+var siege: GateSiege
 ## The Realm Portal at C (you arrive beside it from camp; use it to go back).
 var home_portal: RealmPortal
 var home_chest: Chest

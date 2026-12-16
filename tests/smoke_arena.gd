@@ -49,10 +49,15 @@ var phase := "camp"
 ## --spire: skip camp and field; load the player as the last full run entered the Spire and play
 ## the dungeon only (its checks alone are reported).
 var spire_only := OS.get_cmdline_user_args().has("--spire")
-var quick := not OS.get_cmdline_user_args().has("--full") and not spire_only
+var quick := not OS.get_cmdline_user_args().has("--full") and not spire_only and not _region_run()
 ## --region <key>: run that region's route (RegionDef key). `saltmere` is region 1's route, exactly the
 ## default run; a later region adds its own entry save and route here. An unknown key fails.
 var region_key := _flag_value("--region")
+## --at <point> (with --region): where in that region the bot starts. `field` only today (the
+## region's field entrance, the player as the fixture has them); the siege, dungeon and boss rows
+## each add theirs (REGION_STARTS). An unknown point fails the run loudly.
+var region_at := _flag_value("--at") if _flag_value("--at") != "" else "field"
+const REGION_STARTS := ["field"]
 ## The player as a full run walks into the Spire, for --spire runs (outside the repo, per machine).
 const SPIRE_ENTRY := "user://bot_spire_entry.json"
 ## Committed copy of a full run's entry: a --spire run on a machine with no full run of its own starts
@@ -64,6 +69,9 @@ const SPIRE_ENTRY_FIXTURE := "res://tests/fixtures/spire_entry.json"
 static func spire_entry_path() -> String:
 	return SPIRE_ENTRY if SaveService.exists(SPIRE_ENTRY) else SPIRE_ENTRY_FIXTURE
 var reached_spire := false
+## A --region run: the player stood in the region's field after the direct start.
+var region_spawn_ok := false
+var field_packs_note := ""
 var phase_frame := 0
 var phase_time := 0.0
 var immortal := true
@@ -164,7 +172,7 @@ var _chasing := ""
 var _chasing_at := Vector3.ZERO
 
 # Saltmere Flats (step 15)
-var _field: SaltmereFlats
+var _field: FieldArea
 var _field_id := 0
 var _field_route: Array = []
 var _fwp := 0
@@ -262,6 +270,14 @@ var _hunt_far := 0.0
 var _hunt_name := ""
 
 
+## `--region <key>` for a region after the first: the bot skips camp and region 1 and starts in that
+## region from its entry fixture (RegionDef.entry_fixture).
+static func _region_run() -> bool:
+	var a := OS.get_cmdline_user_args()
+	var i := a.find("--region")
+	return i >= 0 and i + 1 < a.size() and String(a[i + 1]) != "saltmere"
+
+
 ## The value after a `--flag` on the command line ("" if the flag is absent or last).
 func _flag_value(flag: String) -> String:
 	var a := OS.get_cmdline_user_args()
@@ -272,6 +288,10 @@ func _flag_value(flag: String) -> String:
 func _initialize() -> void:
 	if OS.get_cmdline_user_args().has("--region") and RegionDef.by_key(region_key) == null:
 		print("FAIL --region: unknown region '%s'" % region_key)
+		quit(1)
+		return
+	if _region_run() and not region_at in REGION_STARTS:
+		print("FAIL --at: unknown start point '%s' for --region %s (known: %s)" % [region_at, region_key, REGION_STARTS])
 		quit(1)
 		return
 	# SMOKE_TIME_SCALE=<n> runs the game n times faster (an experiment; the bot's timers use the
@@ -290,6 +310,14 @@ func _initialize() -> void:
 			quit(1)
 			return
 		SaveService.save(entry, SMOKE_SAVE)   # a scratch copy: the run autosaves over it
+	if _region_run():
+		var fx := RegionDef.by_key(region_key).entry_fixture()
+		var entry := SaveService.load_progress(fx)
+		if entry == null:
+			print("FAIL --region %s: no entry fixture %s" % [region_key, fx])
+			quit(1)
+			return
+		SaveService.save(entry, SMOKE_SAVE)
 	# Every event spot gets an event, in a fixed order, so the bot meets every fighting kind (step
 	# 41: the colour pack takes the traveller's spot; the traveller's gift is a unit test).
 	# Step 68: nine spots in reading order; the four nooks stay quiet bar the fallen satchel, which the
@@ -305,6 +333,8 @@ func _initialize() -> void:
 
 
 func _process(delta: float) -> bool:
+	if arena == null:   # a flag failed in _initialize (it quit): nothing to run
+		return true
 	frames += 1
 	if _time_scale > 0.0 and Engine.time_scale == 1.0:
 		Engine.time_scale = _time_scale   # hitstop resets it to 1.0 after every hit
@@ -409,6 +439,14 @@ func next_phase(p: String) -> void:
 func _camp_phase(player: PlayerController) -> void:
 	if phase_frame != 2:
 		return
+	if _region_run():
+		# Straight into the region's field from its entry fixture: no camp, no region 1.
+		region_spawn_ok = arena.travel_to_region(player, RegionDef.by_key(region_key).id)
+		region_spawn_ok = region_spawn_ok and is_instance_valid(arena.field) and arena.zone == "field" \
+			and arena.field.contains(player.global_position) and arena.region == RegionDef.by_key(region_key).id
+		_hook_region()
+		next_phase("field")
+		return
 	if spire_only:
 		# Straight to the gate: the region loads, then through the door into the Spire.
 		arena.travel_to_region(player, SaltmereFlats.ID)
@@ -470,6 +508,8 @@ func _hook_region() -> void:
 	for t in _field.triggers:
 		t.sealed.connect(func(_r): pass_ambush = true)
 	_first_dungeon = arena.dungeon
+	if _first_dungeon == null:
+		return   # a region with no dungeon yet: the field's checks only
 	_route = _first_dungeon.route()
 	_first_dungeon.chest_opened.connect(func(_c, _p): chests_opened += 1)
 	for mimic in _first_dungeon.mimics:
@@ -514,6 +554,11 @@ func _field_phase(player: PlayerController) -> void:
 	if item:
 		_item_chase[item.get_instance_id()] = _item_chase.get(item.get_instance_id(), 0.0) + _last_delta
 		_walk_to(player, item.global_position)
+		return
+	if _fwp >= _field_route.size() and _region_run():
+		field_map_share = arena.hud.minimap.explored_share(f.bounds())
+		field_packs_note = "%d/%d" % [f.pack_enemies.filter(func(e): return not is_instance_valid(e) or e.is_dead()).size(), f.pack_enemies.size()]
+		next_phase("done")
 		return
 	if _fwp >= _field_route.size():
 		field_map_share = arena.hud.minimap.explored_share(f.bounds())
@@ -580,7 +625,10 @@ func _field_phase(player: PlayerController) -> void:
 			# The Gate Siege (step 8): wake the Wardheart and hold it, fighting what walks the
 			# lanes, until the Rotbloom withers and the stone attunes.
 			var sg: GateSiege = f.siege
-			if not sg.is_won():
+			if sg == null:   # a field whose siege is not built yet: the stone attunes at a touch
+				f.waystone.interact(player)
+				waystone_attuned = true
+			elif not sg.is_won():
 				siege_seen = true
 				siege_waves = maxi(siege_waves, sg.wave)
 				siege_leaks = maxi(siege_leaks, sg.leaks)
@@ -953,7 +1001,7 @@ func _walk_to(player: Node3D, p: Vector3) -> void:
 		if not _nav.is_empty():
 			target = _nav[0]
 	elif is_instance_valid(arena.field) and arena.field.contains(pos):
-		var f: SaltmereFlats = arena.field
+		var f: FieldArea = arena.field
 		var goal := p
 		if d and d.layout and d.layout.bounds().has_point(Vector2(p.x, p.z)):
 			# Heading into the Spire: walk into the gate's door (it asks; the bot says yes).
@@ -1734,6 +1782,9 @@ func _report() -> void:
 	print("hunt: %s" % hunt_note)
 	print("mimics: %d urns smashed, %d Tidepots out, %d beaten, %d jets, %d clam-ups" % [arena.urns_smashed,
 		tidepots_out, tidepots_beaten, Enemy.jets, Enemy.clams])
+	if _region_run():
+		_report_region()
+		return
 	var p: PlayerProgress = arena.progress
 	var t := p.tech
 	var ok := true
@@ -1896,6 +1947,31 @@ func _report() -> void:
 	print("tech Slash %d / Blunt %d / Shot %d / Cast %d, shards %d" % [
 		t.display(Enums.WeaponType.SLASH), t.display(Enums.WeaponType.BLUNT),
 		t.display(Enums.WeaponType.SHOT), t.display(Enums.WeaponType.CAST), p.shards_carried])
+	quit(0 if ok else 1)
+
+
+## A --region run (a region after the first): only that region's checks, from its direct start.
+func _report_region() -> void:
+	var f: FieldArea = _field
+	var d := RegionDef.by_key(region_key)
+	var all_down: bool = f.pack_enemies.all(func(e): return not is_instance_valid(e) or e.is_dead())
+	var checks := {
+		"%s: started in the field from its entry fixture (%s, start '%s')" % [region_key, d.name, region_at]: region_spawn_ok,
+		"%s: the saved player arrived (Lv >= 11, Spire cleared)" % region_key:
+			arena.progress.level >= 11 and arena.progress.dungeon_records.has(&"drowned_spire"),
+		"%s: scout talked" % region_key: scout_spoke,
+		"%s: every pack beaten (%s)" % [region_key, field_packs_note]: all_down and f.pack_enemies.size() > 0,
+		"%s: waystone attuned" % region_key: waystone_attuned,
+		"%s: the gate door stands and is shut until its siege is won" % region_key:
+			f.gate_door != null and f.gate_door.lock_text != "",
+		"%s: enemies in the region's level band" % region_key: f.pack_enemies.all(
+			func(e): return not is_instance_valid(e) or e.level >= d.field_band.x),
+	}
+	var ok := true
+	for k in checks:
+		print(("PASS " if checks[k] else "FAIL ") + k)
+		ok = ok and checks[k]
+	print("region %s: Lv %d, frames %d, map %.2f" % [region_key, arena.progress.level, frames, field_map_share])
 	quit(0 if ok else 1)
 
 
