@@ -118,13 +118,14 @@ func receive(result: Dictionary, _from: Node = null) -> void:
 ## Puts a status on this body (GDD 17 A), its duration cut by the matching resistance.
 ## `hit_damage` sets a damage over time; `add_stack` = false only refreshes it (a hazard or field
 ## you stand in every frame). Returns what happened (StatusEffects.apply).
-func apply_status(kind: Enums.Status, hit_damage: float = 0.0, add_stack: bool = true) -> String:
+## `seconds` > 0 gives it that base length instead of Tuning's (a Hollowstump's 1.2 s Bind).
+func apply_status(kind: Enums.Status, hit_damage: float = 0.0, add_stack: bool = true, seconds: float = -1.0) -> String:
 	if is_dead():
 		return ""
 	var c := StatusEffects.cfg(kind)
 	var res := stats.get_res(c.get("res", Enums.Element.NEUTRAL))
 	var before := statuses.stacks(kind)
-	var ev := statuses.apply(kind, hit_damage, res, add_stack)
+	var ev := statuses.apply(kind, hit_damage, res, add_stack, seconds)
 	var buff := StatusEffects.is_buff(kind)
 	# Red: a debuff (danger). A buff: blue on a player, gold on an enemy.
 	var col := Color(1.0, 0.45, 0.4)

@@ -201,6 +201,12 @@ var _clam_window := 0.0
 ## Jets sprayed and clam-ups (the bot run reports them).
 static var jets := 0
 static var clams := 0
+## Step 125: evolved kinds. Spore bombs bloomed (Sporewing), root bursts and lanes (Hollowstump).
+static var spore_bombs := 0
+static var root_bursts := 0
+var _base_element: Enums.Element = Enums.Element.NEUTRAL   # its data element, before an affinity
+var _rain_turn := 0               # specials started: every rain_every-th is the spore rain
+var _roots_turn := 0              # specials started: every roots_every-th is the root lane
 
 
 ## kind is a key in SliceContent.ENEMIES. seed 0 = random.
@@ -237,6 +243,7 @@ func setup(p_kind: String, p_level: int, p_variant: Enums.Variant, seed_value: i
 	reward_mult = m.reward * d.get("reward", 1.0)
 	boss_rank = d.get("boss", "")
 	affinity = p_affinity if boss_rank == "" else Affinity.Kind.NONE
+	_base_element = element
 	if affinity != Affinity.Kind.NONE:
 		element = Affinity.data(affinity).element
 		reward_mult *= Tuning.AFFINITY_REWARD
@@ -356,9 +363,7 @@ func _set_asleep(on: bool) -> void:
 func _build_markers() -> void:
 	if boss_rank != "boss":   # bosses keep the HUD boss bar
 		_plate = Label3D.new()
-		_plate.text = display_name()
-		if not traits.is_empty():
-			_plate.text += "\n" + EliteTraits.describe(traits)
+		_plate.text = plate_text()
 		_plate.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		_plate.font_size = 44
 		_plate.font = UiStyle.font(0.35, 1)
@@ -462,9 +467,20 @@ func grow_to(size: float) -> void:
 
 func refresh_plate() -> void:
 	if _plate:
-		_plate.text = display_name()
-		if not traits.is_empty():
-			_plate.text += "\n" + EliteTraits.describe(traits)
+		_plate.text = plate_text()
+
+
+## Extra plate line (the bounty's "Next: Vampiric in 0:45").
+var plate_note := ""
+
+
+func plate_text() -> String:
+	var txt := display_name()
+	if not traits.is_empty():
+		txt += "\n" + EliteTraits.describe(traits)
+	if plate_note != "":
+		txt += "\n" + plate_note
+	return txt
 
 
 ## The bar's fill follows hp / max_hp; the barrier shows as a strip. Only called when they change.
@@ -593,6 +609,25 @@ func _affinity_fx() -> void:
 ## Elements for its blows: an affinity turns every blow and special to its own element.
 func _elem(default: Enums.Element) -> Enums.Element:
 	return Affinity.data(affinity).element if affinity != Affinity.Kind.NONE else default
+
+
+## An evolved kind (EnemyProfiles `base`) plays its own moves where its parent's brain names the
+## parent's: `moves` maps one to the other.
+func animate(action: String, duration: float = -1.0) -> void:
+	if profile.has("moves"):
+		action = String(profile.moves.get(action, action))
+	super.animate(action, duration)
+
+
+## The sound its parent's brain names, or its own (`sounds` in an evolved kind's profile).
+func _snd(sound: String) -> String:
+	return String(profile.get("sounds", {}).get(sound, sound))
+
+
+## The element a special hits with: the parent's (`parent`), or its own data element when it is
+## an evolved kind (Sporewing's dive is Dark, not Thunder); an affinity still wins.
+func _special_elem(parent: Enums.Element) -> Enums.Element:
+	return _elem(_base_element if profile.has("base") else parent)
 
 
 ## An affinity special leaves its field where it lands (warned like every field, GDD 17 A).
@@ -1662,7 +1697,12 @@ func _start_special() -> void:
 		"pounce": _pounce(tell, Vector3.INF, true)
 		"roll": _roll(tell)
 		"bulbs": _bulbs(tell)
-		"dive": _dive(tell)
+		"dive":
+			_rain_turn += 1
+			if int(profile.get("rain_every", 0)) > 0 and _rain_turn % int(profile.rain_every) == 0:
+				_spore_rain(float(profile.rain_tell) * _tell_mult())
+			else:
+				_dive(tell)
 		"ward":
 			_hex_turn += 1
 			if _hex_turn % 2 == 0 and _tether_pair().size() == 2:
@@ -1684,7 +1724,12 @@ func _start_special() -> void:
 			else:
 				_slam(tell)
 		"rake": _rake(tell)
-		"jet": _jet(tell)
+		"jet":
+			_roots_turn += 1
+			if int(profile.get("roots_every", 0)) > 0 and _roots_turn % int(profile.roots_every) == 0:
+				_root_lane(float(profile.roots_tell) * _tell_mult())
+			else:
+				_jet(tell)
 		_:
 			_timer = 0.5
 	if learned:
@@ -1957,7 +2002,7 @@ func _puff() -> void:
 func _dive(tell: float, lead: bool = true) -> void:
 	var feint := false
 	if lead:
-		var partners := _free_allies("Stormwing", float(profile.get("cross_range", 14.0)), 1)
+		var partners := _free_allies(kind, float(profile.get("cross_range", 14.0)), 1)
 		if not partners.is_empty():
 			partners[0].cross_dive(tell)
 		elif mode >= Enums.Mode.HARD and not _feinted:
@@ -1976,8 +2021,10 @@ func _dive(tell: float, lead: bool = true) -> void:
 		_field_on_arrival = true
 		_begin_travel(dir, length, float(profile.dive_speed), "sw_dive", width * 0.5 + 0.3,
 			func(pc: Combatant): _deal(pc, DamageCalc.unblockable(stats.strength * dmg_mult * 1.6,
-				pc.stats.spirit, pc.stats.get_res(_elem(Enums.Element.THUNDER))), false),
+				pc.stats.spirit, pc.stats.get_res(_special_elem(Enums.Element.THUNDER))), false),
 			State.RECOVER, 0.5 * _recover_mult())
+		if profile.get("dive_spores", false):
+			_drop_along(length / float(profile.dive_speed), int(profile.spore_count))
 
 
 ## Hexlantern's tether: arms flung out to two allies (the tell), then a beam links them and they
@@ -2123,6 +2170,10 @@ func _travel_step(delta: float) -> void:
 				if _state != State.TRAVEL:   # parried mid-run
 					return
 	_travel.left -= delta
+	var drops: Array = _travel.get("drops", [])
+	while not drops.is_empty() and _travel.left <= float(drops[0]):
+		drops.pop_front()
+		_travel.on_drop.call(global_position)
 	if _travel.left <= 0.0:
 		_stop()
 		if _travel.get("then", Callable()).is_valid():
@@ -2847,18 +2898,22 @@ func _jet(tell: float) -> void:
 		length = maxf(Vector2(w.x - start.x, w.z - start.z).length(), 1.0)
 	var width := float(profile.jet_width) * scale.x
 	animate("tp_aim", tell)
-	Sfx.play("pot_gurgle", start + Vector3(0, 1.0, 0), -6.0, 1.3)
+	Sfx.play(_snd("pot_gurgle"), start + Vector3(0, 1.0, 0), -6.0, 1.3)
 	_timer = tell
 	var t := AttackTelegraph.line(get_parent(), start, dir, length, width, tell)
 	t.landed.connect(func(_c: Vector3, _r: float):
 		if not is_inside_tree() or is_dead() or _state == State.DAZED:
 			return
 		jets += 1
-		Sfx.play("water_jet", start + Vector3(0, 1.0, 0))
+		Sfx.play(_snd("water_jet"), start + Vector3(0, 1.0, 0))
 		_spray(start, dir, length, width)
 		for pc in _players_where(func(p): return AttackTelegraph.point_in_line(p.global_position, start, dir, length, width, p.telegraph_margin())):
+			var before: float = pc.hp
 			_deal(pc, DamageCalc.unblockable(stats.strength * dmg_mult * float(profile.jet_mult), pc.stats.spirit,
-				pc.stats.get_res(_elem(Enums.Element.WATER))), false)
+				pc.stats.get_res(_special_elem(Enums.Element.WATER))), false)
+			if profile.has("jet_status") and pc.hp < before:
+				# Sized from what landed (after Spirit and resistance), like an affinity's DoT.
+				pc.apply_status(int(profile.jet_status), before - pc.hp)
 			if pc.has_method("shove"):
 				pc.shove(dir * float(profile.jet_push))
 		_affinity_field(start + dir * length * 0.5))
@@ -2883,7 +2938,7 @@ func _spray(start: Vector3, dir: Vector3, length: float, width: float) -> void:
 	cm.rings = 1
 	m.mesh = cm
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.8, 0.93, 1.0, 0.75)
+	mat.albedo_color = Color(0.8, 0.93, 1.0, 0.75) if not profile.has("jet_status") else Color(0.55, 0.8, 0.25, 0.8)
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.material_override = mat
@@ -2896,7 +2951,8 @@ func _spray(start: Vector3, dir: Vector3, length: float, width: float) -> void:
 	tw.tween_property(m, "scale", Vector3(0.2, 1.0, 0.2), 0.4).set_ease(Tween.EASE_IN)
 	tw.tween_property(mat, "albedo_color:a", 0.0, 0.4)
 	tw.chain().tween_callback(m.queue_free)
-	ImpactFx.burst(p, start + dir * length + Vector3(0, 0.4, 0), Vector3.UP, Color(0.75, 0.9, 1.0), 10)
+	ImpactFx.burst(p, start + dir * length + Vector3(0, 0.4, 0), Vector3.UP,
+		Color(0.75, 0.9, 1.0) if not profile.has("jet_status") else Color(0.5, 0.75, 0.2), 10)
 
 
 ## A run of clam_hits blows within clam_window s (blows its urn didn't block) and it clams up,
@@ -2916,6 +2972,9 @@ func _count_clam_hit(result: Dictionary) -> void:
 ## Clam-up: it pulls into its urn (every blow blocked) while a red ring fills round it, then
 ## bursts out in a splash that shoves you away (unblockable: step out of the ring).
 func _clam() -> void:
+	if profile.get("clam_style", "") == "roots":
+		_root_burst()
+		return
 	clams += 1
 	_blow_gen += 1
 	_string.clear()
@@ -2953,6 +3012,135 @@ func _clam() -> void:
 
 func is_clammed() -> bool:
 	return _clam_t > 0.0
+
+
+# --- Evolved kinds (step 125, PLAN-region2) ---------------------------------------------------
+
+## Sporewing: `count` spore bombs shaken loose along the dive (it is `run` s long), evenly spaced;
+## each drops where it is at that moment. A stagger mid-dive ends the travel and the drops.
+func _drop_along(run: float, count: int) -> void:
+	if _travel.is_empty() or count <= 0:
+		return
+	var drops: Array = []
+	for i in count:
+		drops.append(run * (1.0 - (i + 0.5) / float(count)))
+	_travel["drops"] = drops
+	_travel["on_drop"] = func(at: Vector3): _spore_bomb(at, float(profile.spore_bloom) * _tell_mult())
+
+
+## One spore bomb: it lands as a red circle that fills over `bloom` s, then bursts into a poison
+## cloud (FloorHazard.spore_cloud: players only). The warning always comes first.
+func _spore_bomb(at: Vector3, bloom: float) -> void:
+	var p := get_parent()
+	if p == null or not is_inside_tree():
+		return
+	var ground := Vector3(at.x, target.global_position.y if is_instance_valid(target) else at.y, at.z)
+	Sfx.play("spore_drop", at + Vector3(0, 1.0, 0), -6.0, rng.randf_range(0.9, 1.15))
+	var radius := float(profile.spore_radius) * scale.x
+	var t := AttackTelegraph.circle(p, ground, radius, bloom)
+	t.landed.connect(func(center: Vector3, r: float):
+		if not is_instance_valid(p) or not p.is_inside_tree():
+			return
+		spore_bombs += 1
+		Sfx.play("spore_pop", center + Vector3(0, 0.4, 0), -4.0, 1.2)
+		p.add_child(FloorHazard.spore_cloud(center, r, mode)))
+
+
+## Sporewing's second special (every rain_every-th): it climbs and shakes itself (the tell) while
+## rain_count red circles fill round you, one on you; bombs fall and bloom into clouds.
+func _spore_rain(tell: float) -> void:
+	var c := target.global_position
+	animate("sp_shake", tell)
+	_timer = tell
+	_stop()
+	var spots: Array = [c]
+	var n := int(profile.rain_count)
+	var a0 := rng.randf() * TAU
+	for i in n - 1:
+		var a := a0 + TAU * i / float(maxi(n - 1, 1))
+		spots.append(c + Vector3(cos(a), 0, sin(a)) * float(profile.rain_spread))
+	for at in spots:
+		_spore_bomb(at, tell)
+	_queued = func():
+		_state = State.RECOVER
+		_timer = 0.6 * _recover_mult()
+
+
+## Hollowstump pressed: roots burst round it instead of a clam-up. A red ring fills over
+## clam_time (it is not guarded meanwhile: hit it or step out), then the roots snap up: damage
+## and Bind (bind_time s) inside the ring.
+func _root_burst() -> void:
+	root_bursts += 1
+	_blow_gen += 1
+	_string.clear()
+	_queued = Callable()
+	_travel = {}
+	EnemyProfiles.drop_token(self)
+	var time := float(profile.clam_time) * _tell_mult()
+	_state = State.SPECIAL
+	_clam_cd = float(profile.clam_cd)
+	_timer = time
+	_stop()
+	animate("tp_clam", time)
+	Sfx.play(_snd("pot_gurgle"), global_position + Vector3(0, 0.8, 0), -4.0, 0.8)
+	var t := AttackTelegraph.circle(get_parent(), global_position, float(profile.clam_radius) * scale.x, time)
+	t.landed.connect(func(center: Vector3, radius: float):
+		if not is_inside_tree() or is_dead() or _state == State.DAZED:
+			return
+		Sfx.play("root_burst", center + Vector3(0, 0.4, 0))
+		for i in 6:
+			var a := TAU * i / 6.0
+			ImpactFx.burst(get_parent(), center + Vector3(cos(a), 0.2, sin(a)) * radius * 0.7, Vector3.UP, SpawnStyle.EARTH.lightened(0.15), 5)
+		for pc in _players_where(func(p): return AttackTelegraph.point_in_circle(p.global_position, center, radius, p.telegraph_margin())):
+			_root_hit(pc, float(profile.clam_mult)))
+	_queued = func():
+		_state = State.RECOVER
+		_timer = 0.6 * _recover_mult()
+		animate("tp_burst", 0.6)
+
+
+## Hollowstump's second special (every roots_every-th): it digs its roots in (the tell) while a
+## red lane fills toward you (stopped by the first wall), then roots tear up along it.
+func _root_lane(tell: float) -> void:
+	var start := global_position
+	var dir := target.global_position - start
+	dir.y = 0.0
+	dir = dir.normalized() if dir.length() > 0.01 else forward()
+	face(dir, 1.0, 1000.0)
+	var length := float(profile.roots_length) * scale.x
+	var wall := _wall_ahead(start, dir, length)
+	if not wall.is_empty():
+		var w: Vector3 = wall.position
+		length = maxf(Vector2(w.x - start.x, w.z - start.z).length() - 0.3, 1.5)
+	var width := float(profile.roots_width) * scale.x
+	animate("hs_dig", tell)
+	Sfx.play(_snd("pot_gurgle"), start + Vector3(0, 0.6, 0), -4.0, 0.7)
+	_timer = tell
+	_stop()
+	var t := AttackTelegraph.line(get_parent(), start, dir, length, width, tell)
+	t.landed.connect(func(_c: Vector3, _r: float):
+		if not is_inside_tree() or is_dead() or _state == State.DAZED:
+			return
+		root_bursts += 1
+		Sfx.play("root_burst", start + dir * length * 0.5 + Vector3(0, 0.4, 0))
+		for i in 6:
+			ImpactFx.burst(get_parent(), start + dir * (length * (i + 0.5) / 6.0) + Vector3(0, 0.2, 0), Vector3.UP,
+				SpawnStyle.EARTH.lightened(0.15), 5)
+		for pc in _players_where(func(p): return AttackTelegraph.point_in_line(p.global_position, start, dir, length, width, p.telegraph_margin())):
+			_root_hit(pc, float(profile.roots_mult)))
+	_queued = func():
+		_state = State.RECOVER
+		_timer = 0.8 * _recover_mult()
+		animate("hs_pull", _timer)
+
+
+## Roots catching a player: an unblockable blow and Bind for bind_time s (a refresh, never a
+## stack, so it never runs past Tuning's 1.5 s).
+func _root_hit(pc: Combatant, mult: float) -> void:
+	_deal(pc, DamageCalc.unblockable(stats.strength * dmg_mult * mult, pc.stats.spirit,
+		pc.stats.get_res(_elem(Enums.Element.GROUND))), false)
+	if not pc.is_dead():
+		pc.apply_status(Enums.Status.BIND, 0.0, false, float(profile.get("bind_time", -1.0)))
 
 
 # --- Underlings (step 67): a commander's Warden or Mender --------------------------------------

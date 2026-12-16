@@ -381,7 +381,7 @@ const MODE_ENEMY_HP := [1.0, 1.6, 2.2, 2.8]
 const ROLE_HP := {"swarm": 2.5, "skirmisher": 2.5, "emerger": 3.0, "ranged": 3.0, "caster": 3.6,
 	"mimic": 3.0, "support": 3.6, "commander": 2.0, "brute": 1.5, "underling": 1.0}
 ## Kinds whose own stats sit lower than their role's (a glass flyer): their HP multiplier instead.
-const KIND_HP := {"Gullrake": 5.5, "Stormwing": 4.5}
+const KIND_HP := {"Gullrake": 5.5, "Stormwing": 4.5, "Sporewing": 4.5}
 const MODE_ENEMY_DMG := [1.0, 1.6, 2.2, 2.8]
 ## Step 45 (C): regular enemies (not bosses or mini-bosses) hit ×0.65 on every mode: 30% more of
 ## them, each taking 2-4+ blows, had doubled the damage taken. Raised to ×0.70 with the skilled-

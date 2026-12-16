@@ -26,13 +26,15 @@ static func duration_mult(res: float) -> float:
 
 ## Applies a status. `hit_damage` sets a damage over time (its share per second); `res` is the
 ## matching resistance. `add_stack` = false only refreshes (a hazard you stand in every frame).
+## `seconds` > 0 replaces Tuning's base duration (resistance still stretches or cuts it).
 ## Returns what happened: "" (nothing), "applied", "stacked", or the threshold it crossed:
 ## "numb" (Chill at full stacks became Numb) or "jolt" (Shock at full stacks: stagger, reset).
-func apply(kind: Enums.Status, hit_damage: float = 0.0, res: float = 0.0, add_stack: bool = true) -> String:
+func apply(kind: Enums.Status, hit_damage: float = 0.0, res: float = 0.0, add_stack: bool = true,
+		seconds: float = -1.0) -> String:
 	var c := cfg(kind)
 	if c.is_empty():
 		return ""
-	var dur: float = float(c.duration) * duration_mult(res)
+	var dur: float = (seconds if seconds > 0.0 else float(c.duration)) * duration_mult(res)
 	var dps: float = hit_damage * float(c.get("share", 0.0))
 	var max_stacks: int = int(c.get("stacks", 1))
 	var fresh := not active.has(kind)

@@ -85,6 +85,8 @@ Rules that follow from this:
 | Brinecrab Sentinel | guard brute | 1.9 (claw fingers 1.95) | 0.9 (hit 1.05) | a wide barnacled crab on six stocky legs, eyes on stalks; a crusher claw as wide as its body held up in front like a shield, a small pincer on the other side |
 | Gullrake | swarm flyer | hovers; 1.0 wingspan | 0.42 (hit 0.55) | a lean pale gull, dark cap and wingtips, hooked bill, three long raking talons per foot; small and cheap (5k triangles), since it comes in flocks |
 | Tidepot | mimic | 1.4 (eyestalks 1.5) | 0.45 (hit 0.48) | a hermit in a barnacled clay amphora (terracotta, sea-green patina, painted bands) on four thin crab legs; two pincers over the lip; stalked eyes, a siphon spout and a barnacled lid peering out of the mouth. Folded up it is an urn like the ones it hides among (`Urn.build_look`) |
+| Sporewing | ranged flyer (evolved Stormwing) | as Stormwing | 0.4 (hit 0.7) | the Stormwing's body, beak, wings and tail gone fungal: puffball spore sacs with glowing pores along the back, a gilled mushroom cap for a crest, frilled gill edges on the wings (`sporewing` wraps the `stormwing` builder) |
+| Hollowstump | mimic (evolved Tidepot) | 1.4 | 0.45 (hit 0.5) | the Tidepot's rig and pincers in a hollow rotten stump (bark grooves, a jagged broken rim, a fungus shelf, moss, glowing poison pocks) on four gnarled root legs; a pale ringed grub with a mossy hood peers out of the hollow (`hollowstump` wraps the `tidepot` builder) |
 | Reedlash | rooted ranged plant | 1.9 | 0.5 | a root mound in a ring of reeds; a stalk carrying a cattail seed head (slit mouth, thorns all round); two thorned whip-reeds arcing out |
 | Spire Leviathan | boss | head about 3.4 long, 1.5 wide (crown 1.6 over the skull); body a tube 1.15 → 0.74 m thick from its well to the head | hit size 1.6 | head (step 44: eel-dragon skull, jaw, crown, gill fans, barbels) plus `SerpentBody`: a tube rebuilt each frame from the well to the head, six sail fins |
 
@@ -455,7 +457,8 @@ Filmstrips, one per kind, a row per move at its in-game timing and speed:
 [Reedlash](anim/enemy_reedlash.png) (lash; thorn fan; sprout),
 [Brinecrab Sentinel](anim/enemy_brinecrab_sentinel.png) (ready → snip; block; slam; stuck),
 [Gullrake](anim/enemy_gullrake.png) (rear → rake; land),
-[Tidepot](anim/enemy_tidepot.png) (unfold; ready → snap; aim → jet; clam → burst).
+[Tidepot](anim/enemy_tidepot.png) (unfold; ready → snap; aim → jet; clam → burst),
+[Sporewing](anim/enemy_sporewing.png) (spit; rear → dive; shake), [Hollowstump](anim/enemy_hollowstump.png) (unfold; ready → snap; aim → spit; dig → pull; root → burst).
 
 The Brinecrab Sentinel (step 39, `bc_`) holds its claw pointing up at rest, so "arm" pitch rocks
 it: a raise of about −0.9 rad rears it back (more lays it flat over the shell), and +0.85 brings it
@@ -467,6 +470,12 @@ rears it back on its legs (`lean` −0.4, `rise`, `head` up) with the spout on y
 recoils it before it sags forward; clamming up is a deep squash (`sq` −0.35, `rise` −0.2) with the
 head and pincers pulled in, held with a small tremble (`roll`), then a burst up. Its unfold (emerge)
 starts from that squat.
+The evolved kinds (step 125) run their parent's brain with their own keys (`moves` in the profile
+swaps the names): the Sporewing (`sp_`) is heavier than the Stormwing, so its rear sways in `roll`
+while the sacs swell, its dive rolls side to side as it shakes bombs loose, and its spore rain is a
+climb and a shiver (`sp_shake`). The Hollowstump (`hs_`) is a stiff stump: it creaks over in `lean`
+and `roll` where the urn bobbed, its spit tips the whole stump back then throws the head forward,
+and its root lane digs in (`hs_dig`, a wide `stance` squat) and heaves up (`hs_pull`).
 
 The Siltmaw and the Reedlash (step 38, `sm_`, `rl_`) carry their ground with them (a soil collar,
 a root mound) in the body, and every body lean tilts it: their moves keep `lean` and `lunge` small

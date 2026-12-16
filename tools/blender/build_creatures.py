@@ -468,8 +468,9 @@ def rustcarapace(c: Creature):
         c.sculpt(f"Arm{i}", "pincer", a, 0.007, 700)
 
 
-def stormwing(c: Creature):
-    """Thunder flyer: hooked slate beak, fanned flight feathers with a glowing leading edge."""
+def stormwing(c: Creature, crest=True, edge=True):
+    """Thunder flyer: hooked slate beak, fanned flight feathers with a glowing leading edge.
+    `crest` / `edge` off: an evolved form (Sporewing) puts its own there."""
     b = Sculpt("main")   # body (hips at 0.75)
     b.add(blob((0, 0, 0), (0.25, 0.22, 0.4)))
     b.add(limb((0, 0.04, -0.25), (0, 0.11, -0.42), 0.15, 0.14), k=0.08)            # neck
@@ -491,11 +492,12 @@ def stormwing(c: Creature):
     h.carve(ball((0.115, 0.04, -0.15), 0.045), k=0.01, sym=True)
     c.sculpt("Head", "head", h, 0.005, 1300)
     c.eyes("Head", 0.042, (0.115, 0.04, -0.15), (0.7, 0.05, -0.7), lid=0.35, lid_slot="main", iris=0.72, segs=10)
-    cr = Sculpt("glow")   # crest
-    for i in range(3):
-        x = -0.07 + 0.07 * i
-        cr.add(tip((x, 0.11, 0.0), (x * 1.6, 0.3 - abs(i - 1) * 0.05, 0.2), 0.035), k=0.02)
-    c.sculpt("Head", "crest", cr, 0.006, 300)
+    if crest:
+        cr = Sculpt("glow")   # crest
+        for i in range(3):
+            x = -0.07 + 0.07 * i
+            cr.add(tip((x, 0.11, 0.0), (x * 1.6, 0.3 - abs(i - 1) * 0.05, 0.2), 0.035), k=0.02)
+        c.sculpt("Head", "crest", cr, 0.006, 300)
 
     for i in range(2):   # wings
         s = _side(c, f"Wing{i}")
@@ -508,9 +510,10 @@ def stormwing(c: Creature):
             at = np.array((0.38 * s, -0.004 * k, 0.02 * k)) + d * ln * 0.45
             w.add(blob(tuple(at), (0.055, ln / 2, 0.014), (90, yaw, 0)), "accent" if k % 2 == 0 else "main", k=0.012)
         c.sculpt(f"Wing{i}", "wing", w, 0.004, 1600, max_cell=0.007)
-        e = Sculpt("glow")   # lightning leading edge
-        e.add(limb((0.02 * s, 0.03, -0.15), (0.48 * s, 0.03, -0.12), 0.022, 0.012))
-        c.sculpt(f"Wing{i}", "edge", e, 0.005, 200)
+        if edge:
+            e = Sculpt("glow")   # lightning leading edge
+            e.add(limb((0.02 * s, 0.03, -0.15), (0.48 * s, 0.03, -0.12), 0.022, 0.012))
+            c.sculpt(f"Wing{i}", "edge", e, 0.005, 200)
 
     t = Sculpt("accent")   # tail streamers
     t.add(blob((0.07, 0, 0.24), (0.035, 0.25, 0.013), (90, 10, 0)), sym=True)
@@ -520,6 +523,38 @@ def stormwing(c: Creature):
     g.add(limb((0, 0.02, 0.0), (0, 0.02, 0.5), 0.015))
     g.add(tip((0, 0.02, 0.48), (0, 0.02, 0.62), 0.045), k=0.02)
     c.sculpt("Tail0", "streak", g, 0.005, 200)
+
+
+def sporewing(c: Creature):
+    """Evolved Stormwing (step 125): the same body, beak, wings and tail, gone fungal. Puffball
+    spore sacs swell along its back (the bombs it sows), a mushroom cap with gills replaces the
+    lightning crest, and frilled gill edges replace the glowing leading edge."""
+    stormwing(c, crest=False, edge=False)
+    sc = Sculpt("accent")   # spore sacs: a cluster of puffballs over the back, glowing pores
+    for (x, y, z, r) in ((0.0, 0.2, 0.02, 0.11), (0.1, 0.17, 0.14, 0.085), (-0.1, 0.17, 0.14, 0.085),
+                         (0.0, 0.16, 0.24, 0.07), (0.07, 0.2, -0.1, 0.06), (-0.07, 0.2, -0.1, 0.06)):
+        sc.add(ball((x, y, z), r), k=0.03)
+        sc.paint(ball((x, y + r * 0.85, z), r * 0.35), "glow")
+    sc.add(blob((0, 0.1, 0.06), (0.18, 0.06, 0.26)), "main", k=0.05)          # where they grow out
+    c.sculpt("Hips", "sacs", sc, 0.006, 1500)
+
+    cap = Sculpt("accent")   # the cap: a domed mushroom over the skull, gills under its rim
+    cap.add(blob((0, 0.13, 0.02), (0.22, 0.09, 0.22)))
+    cap.carve(blob((0, 0.06, 0.02), (0.2, 0.05, 0.2)), k=0.02, slot="dark")    # the gill hollow
+    for k in range(10):   # gills: thin slabs fanning under the rim
+        a = math.radians(k * 36)
+        cap.paint(rbox((0.13 * math.sin(a), 0.07, 0.02 + 0.13 * math.cos(a)), (0.012, 0.03, 0.08), 0.0, (0, k * 36, 0)), "belly")
+    for (x, z) in ((0.08, -0.06), (-0.1, 0.02), (0.02, 0.12), (0.12, 0.1), (-0.06, -0.1)):   # spots
+        cap.paint(ball((x, 0.21, z), 0.035), "glow")
+    c.sculpt("Head", "cap", cap, 0.005, 1100)
+
+    for i in range(2):   # gill frills along each wing's front: a wavy sheet
+        s = _side(c, f"Wing{i}")
+        f = Sculpt("belly")
+        for k in range(6):
+            x = (0.04 + 0.08 * k) * s
+            f.add(blob((x, 0.02, -0.15 + 0.005 * k), (0.045, 0.012, 0.035 + 0.01 * (k % 2)), (0, 0, 15 * (1 if k % 2 else -1))), k=0.02)
+        c.sculpt(f"Wing{i}", "frill", f, 0.004, 500, max_cell=0.007)
 
 
 def hexlantern(c: Creature):
@@ -1882,11 +1917,12 @@ def gullrake(c: Creature):
     c.sculpt("Tail0", "tail", t, 0.004, 300, max_cell=0.007)
 
 
-def tidepot(c: Creature):
+def tidepot(c: Creature, urn=True, legs=True, head=True):
     """The mimic: a hermit living in a barnacled amphora. Four jointed crab legs come out of holes
     at the urn's base, two small pincers hang over its lip, and a soft head with stalked eyes, a
-    siphon spout and a barnacled lid on top peers out of the urn's mouth."""
-    for i in range(4):   # legs: ground at y = -0.46 from the joint
+    siphon spout and a barnacled lid on top peers out of the urn's mouth.
+    `urn` / `legs` / `head` off: an evolved form (Hollowstump) puts its own there."""
+    for i in (range(4) if legs else ()):   # legs: ground at y = -0.46 from the joint
         jn = f"Leg{i}"
         s = _side(c, jn)
         g = Sculpt("dark")
@@ -1897,6 +1933,22 @@ def tidepot(c: Creature):
         g.add(tip((0.34 * s, -0.38, 0), (0.355 * s, -0.47, 0), 0.026), "claw", k=0.005)
         c.sculpt(jn, "leg", g, 0.006, 300)
 
+    if urn:
+        _tidepot_urn(c)
+    if head:
+        _tidepot_head(c)
+    for i in range(2):   # the pincers over the lip
+        s = _side(c, f"Arm{i}")
+        p = Sculpt("main")
+        p.add(limb((0, 0, 0), (0.02 * s, -0.15, -0.17), 0.04, 0.034))
+        p.add(blob((0.02 * s, -0.18, -0.22), (0.07, 0.06, 0.1)), "accent", k=0.03)
+        p.add(limb((0.04 * s, -0.15, -0.3), (0.04 * s, -0.15, -0.38), 0.03, 0.012), "accent", k=0.015)
+        p.add(tip((0.04 * s, -0.15, -0.38), (0.04 * s, -0.17, -0.42), 0.012), "accent", k=0.006)
+        p.add(limb((0.0, -0.21, -0.3), (0.0, -0.21, -0.36), 0.022, 0.01), "accent", k=0.012)
+        c.sculpt(f"Arm{i}", "pincer", p, 0.005, 420)
+
+
+def _tidepot_urn(c: Creature):
     b = Sculpt("main")   # the urn (hips at 0.5)
     b.add(blob((0, 0.3, 0), (0.4, 0.39, 0.4)))                                       # belly
     b.add(blob((0, 0.58, 0), (0.27, 0.12, 0.27)), k=0.08)                            # shoulder
@@ -1932,6 +1984,8 @@ def tidepot(c: Creature):
         w.add(limb(tuple(mid), tuple(low), 0.02, 0.008), k=0.01)
     c.sculpt("Hips", "weed", w, 0.005, 500, max_cell=0.008)
 
+
+def _tidepot_head(c: Creature):
     h = Sculpt("belly")   # the hermit's head in the urn's mouth
     h.add(blob((0, 0.05, -0.06), (0.14, 0.11, 0.13)))
     h.add(blob((0, 0.19, 0.02), (0.19, 0.035, 0.19), (-15, 0, 0)), "accent", k=0.03)   # lid
@@ -1946,15 +2000,57 @@ def tidepot(c: Creature):
     c.sculpt("Head", "head", h, 0.005, 1000)
     c.eyes("Head", 0.045, (0.1, 0.3, -0.14), (0.5, 0.0, -1.0), lid=0.3, lid_slot="accent", iris=0.7, segs=8)
 
-    for i in range(2):   # the pincers over the lip
-        s = _side(c, f"Arm{i}")
-        p = Sculpt("main")
-        p.add(limb((0, 0, 0), (0.02 * s, -0.15, -0.17), 0.04, 0.034))
-        p.add(blob((0.02 * s, -0.18, -0.22), (0.07, 0.06, 0.1)), "accent", k=0.03)
-        p.add(limb((0.04 * s, -0.15, -0.3), (0.04 * s, -0.15, -0.38), 0.03, 0.012), "accent", k=0.015)
-        p.add(tip((0.04 * s, -0.15, -0.38), (0.04 * s, -0.17, -0.42), 0.012), "accent", k=0.006)
-        p.add(limb((0.0, -0.21, -0.3), (0.0, -0.21, -0.36), 0.022, 0.01), "accent", k=0.012)
-        c.sculpt(f"Arm{i}", "pincer", p, 0.005, 420)
+
+def hollowstump(c: Creature):
+    """Evolved Tidepot (step 125): the same hermit's rig and pincers, but the urn is a hollow,
+    rotten stump (bark grooves, a ring-cut rim, a fungus shelf, moss), the crab legs are twisted
+    roots, and a pale grub with a hooded brow and a wide spitting mouth peers out of the hollow."""
+    tidepot(c, urn=False, legs=False, head=False)
+    for i in range(4):   # root legs: gnarled, knotted, splaying to root tips (ground y = -0.46)
+        jn = f"Leg{i}"
+        s = _side(c, jn)
+        g = Sculpt("main")
+        g.add(limb((0, 0, 0), (0.18 * s, 0.06, 0), 0.07, 0.055))
+        g.add(ball((0.19 * s, 0.05, 0), 0.06), "dark", k=0.03)                          # knot
+        g.add(limb((0.19 * s, 0.05, 0), (0.3 * s, -0.25, 0.03), 0.05, 0.035), k=0.03)
+        g.add(limb((0.3 * s, -0.25, 0.03), (0.38 * s, -0.42, -0.02), 0.035, 0.02), k=0.02)
+        g.add(limb((0.3 * s, -0.25, 0.03), (0.22 * s, -0.42, 0.08), 0.022, 0.012), "dark", k=0.015)   # a side root
+        g.add(tip((0.38 * s, -0.42, -0.02), (0.4 * s, -0.47, -0.03), 0.02), "claw", k=0.005)
+        c.sculpt(jn, "root", g, 0.006, 420)
+
+    b = Sculpt("main")   # the stump (hips at 0.5): a flared trunk, broken and hollow on top
+    b.add(cyl((0, -0.1, 0), (0, 0.72, 0), 0.36, 0.06))
+    b.add(cyl((0, -0.14, 0), (0, 0.12, 0), 0.44, 0.08), k=0.12)                    # flared base
+    for k in range(5):   # buttress roots running down into the ground
+        a = math.radians(k * 72 + 20)
+        n = np.array((math.sin(a), 0.0, math.cos(a)))
+        b.add(limb(tuple(n * 0.3 + np.array((0, 0.25, 0))), tuple(n * 0.52 + np.array((0, -0.12, 0))), 0.08, 0.04), k=0.06)
+    for (yaw, h) in ((0, 0.86), (70, 0.78), (150, 0.9), (220, 0.8), (300, 0.84)):  # a jagged broken rim
+        a = math.radians(yaw)
+        b.add(tip((0.3 * math.sin(a), 0.68, 0.3 * math.cos(a)), (0.3 * math.sin(a), h, 0.3 * math.cos(a)), 0.07), k=0.04)
+    b.carve(cyl((0, 0.45, 0), (0, 1.0, 0), 0.24, 0.04), k=0.03, slot="dark")       # the hollow
+    b.paint(cyl((0, 0.66, 0), (0, 0.74, 0), 0.29, 0.0), "belly")                    # pale heartwood ring
+    for k in range(12):   # bark grooves: thin dark slabs down the trunk
+        a = math.radians(k * 30 + 8)
+        b.paint(rbox((0.37 * math.sin(a), 0.3, 0.37 * math.cos(a)), (0.022, 0.36, 0.022), 0.0, (0, k * 30 + 8, 0)), "dark")
+    b.add(blob((0.3, 0.42, 0.12), (0.17, 0.035, 0.12), (0, -20, 8)), "accent", k=0.03)   # fungus shelf
+    b.add(blob((0.26, 0.3, 0.2), (0.11, 0.03, 0.08), (0, -30, 5)), "accent", k=0.03)
+    b.paint(blob((-0.2, 0.55, 0.2), (0.22, 0.12, 0.2)), "accent")                       # moss
+    for (yaw, y) in ((200, 0.2), (250, 0.45), (110, 0.15)):   # glowing poison pocks
+        a = math.radians(yaw)
+        b.paint(ball((0.37 * math.sin(a), y, 0.37 * math.cos(a)), 0.04), "glow")
+    c.sculpt("Hips", "stump", b, 0.008, 3000)
+
+    h = Sculpt("belly")   # the grub in the hollow: soft, ringed, a hooded brow, a wide mouth
+    h.add(blob((0, 0.05, -0.04), (0.15, 0.13, 0.14)))
+    for y in (-0.03, 0.05):
+        h.paint(rbox((0, y, -0.04), (0.17, 0.012, 0.17), 0.0), "main")                # rings
+    h.add(blob((0, 0.15, -0.06), (0.17, 0.06, 0.13), (-12, 0, 0)), "accent", k=0.03)   # mossy hood
+    h.add(blob((0, -0.01, -0.17), (0.08, 0.05, 0.06)), k=0.03)                          # snout
+    h.carve(blob((0, -0.02, -0.23), (0.06, 0.025, 0.04)), k=0.01, slot="pupil")         # the mouth
+    h.carve(ball((0.08, 0.1, -0.15), 0.04), k=0.01, sym=True)
+    c.sculpt("Head", "grub", h, 0.005, 1100)
+    c.eyes("Head", 0.04, (0.08, 0.1, -0.15), (0.5, 0.0, -1.0), lid=0.45, lid_slot="accent", iris=0.7, segs=8)
 
 
 BUILDERS = {
@@ -1988,6 +2084,8 @@ BUILDERS = {
     "brinecrab_sentinel": brinecrab_sentinel,
     "gullrake": gullrake,
     "tidepot": tidepot,
+    "sporewing": sporewing,
+    "hollowstump": hollowstump,
 }
 
 

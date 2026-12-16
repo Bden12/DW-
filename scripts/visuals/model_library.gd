@@ -24,7 +24,8 @@ const ELEMENT_PALETTE := {
 ## Every creature with a stand-in recipe.
 const IDS: Array[StringName] = [&"cindrel", &"pyrefang", &"magmaul", &"gristlehop", &"mirebulb",
 	&"rustcarapace", &"stormwing", &"hexlantern", &"sluiceguard", &"spire_leviathan", &"warcaller",
-	&"siltmaw", &"reedlash", &"brinecrab_sentinel", &"gullrake", &"tidepot", &"warden", &"mender"]
+	&"siltmaw", &"reedlash", &"brinecrab_sentinel", &"gullrake", &"tidepot", &"warden", &"mender",
+	&"sporewing", &"hollowstump"]
 
 ## People (NPCs): the same rig and art pipeline, but not enemies (no slice-content entry).
 const NPC_IDS: Array[StringName] = [&"scout", &"traveler", &"keeper_disk", &"keeper_chip",
@@ -952,6 +953,23 @@ func _r_tidepot() -> void:
 		part(p, "ball", Vector3(0.16, 0.12, 0.2), Vector3(0.02 * s, -0.18, -0.2), accent)
 		part(p, "tip", Vector3(0.05, 0.14, 0.05), Vector3(0.03 * s, -0.16, -0.32), claw, Vector3(-95, 0, 0))
 		hand(p, Vector3(0.02 * s, -0.18, -0.2), s))
+
+
+## Sporewing (step 125) — evolved Stormwing: the same rig (joints, flight), with spore sacs on
+## its back and a fungal cap for a crest. The Blender model wraps the Stormwing's builder too.
+func _r_sporewing() -> void:
+	_r_stormwing()
+	for v in [Vector3(0, 0.22, 0.05), Vector3(0.14, 0.18, 0.15), Vector3(-0.14, 0.18, 0.15)]:
+		part(model.hips, "ball", Vector3(0.2, 0.18, 0.2), v, glow)                         # spore sacs
+	part(model.head, "ball", Vector3(0.36, 0.12, 0.34), Vector3(0, 0.18, 0.04), accent)   # cap
+
+
+## Hollowstump (step 125) — evolved Tidepot: the same rig (root legs, pincers, head in the
+## mouth); the urn becomes a rotten stump. The Blender model wraps the Tidepot's builder.
+func _r_hollowstump() -> void:
+	_r_tidepot()
+	part(model.hips, "cyl", Vector3(0.86, 0.5, 0.86), Vector3(0, 0.35, 0), dark)          # bark
+	part(model.hips, "box", Vector3(0.36, 0.06, 0.2), Vector3(0.3, 0.6, 0.0), accent)     # fungus shelf
 
 
 ## Sluiceguard — water mini-boss: an armoured gate-keeper with a sluice-gate shield and anchor mace.

@@ -87,6 +87,28 @@ falls. Leave the field and it's gone. Tests: `tests/unit/test_step43.gd`; the bo
 Rustcarapace roamed 43 m before the bot caught it; a Rare Gristlehop was met and run down near
 where it started; quick run 16 PASS.
 
+**The Bounty Elite (step 72, `Bounty`).** An opt-in contract. On trips without a hunt (never both; the
+tests and tools force it with `FieldArea.forced_bounty`) a **bounty post** stands `Bounty.POST_FROM` (4.5 m)
+east of the arrival point. Reading it asks for a tier (once a trip, shown with its odds before you commit):
+
+| Tier | Starts with | Growth | Pay |
+|---|---|---|---|
+| Patient | 1 trait | +1 every 60 s, to 3 | by traits carried |
+| Hardened | 2 traits | third after 60 s | by traits carried |
+| Mythic | 3 traits | none | by traits carried, +25% for committing |
+
+The quarry is a named **Elite** (the hunt's roaming, map trail and kinds), levels above the zone. Pay is the Elite's
+own rewards times `Bounty.PAY` (1 / 1.5 / 2 / 3 for 0-3 traits), re-set every time it gains a trait; its
+heart-shard bloom holds 40 + 25 per trait shards. **Waiting is a choice, not a tax**: the plate always names the
+next trait and its countdown ("Bounty · next: Vampiric in 0:45"), a message warns 10 s before it lands, and the
+trait order is fixed when you take the contract, so you can read what you will face and strike before the trait
+you're weak to, or let it grow for the larger pay. It stops at 3. Traits gained mid-life apply at once
+(`Enemy.add_trait`: Warded, Hasted and Shielded change numbers, the rest are read where they act). Leave the field
+and it's gone; nothing persists between trips (a persistent nemesis would be a save change, kept for later).
+Design sources: Hades' Pact of Punishment (the player picks the risk, shown before they commit, pay at every
+tier; RPG Site) and Monster Hunter World's tempered monsters (reward tier follows threat tier; RPG Site).
+Tests: `tests/unit/test_step72.gd`.
+
 Trip zones (`z` on the field's map, step 36) are always there: step on one and its `trip_waves` come
 out of the ground (spawn styles, GDD 17 D). Saltmere's is on the lake path.
 
