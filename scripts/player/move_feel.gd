@@ -32,6 +32,60 @@ static func gravity(base: float, vy: float, jumping: bool) -> float:
 	return base
 
 
+## A jump simulated with the real arc and air control (step 124; GDD 09 Jump courses): a run-up of
+## `run_up` metres at `run_speed`, then a jump launched at `vy0` (jump held, so no cut) until the
+## body comes back down to `land_y`. Returns {"reach": metres from takeoff to landing, "apex": the
+## highest point, "time": seconds airborne, "ok": false if the arc never gets up to `land_y`}.
+static func jump_arc(run_speed: float, run_up: float = 1.5, land_y: float = 0.0,
+		vy0: float = Tuning.JUMP_SPEED, dt: float = 1.0 / 120.0) -> Dictionary:
+	var v := Vector3.ZERO
+	var want := Vector3(0, 0, -run_speed)
+	var ran := 0.0
+	while ran < run_up:
+		v = step_velocity(v, want, dt)
+		ran += v.length() * dt
+	var air := want * Tuning.JUMP_AIR_MULT
+	var y := 0.0
+	var vy := vy0
+	var reach := 0.0
+	var apex := 0.0
+	var t := 0.0
+	while t < 6.0:
+		v = step_velocity(v, air, dt)
+		vy -= gravity(PlayerController.GRAVITY, vy, true) * dt
+		y += vy * dt
+		reach += v.length() * dt
+		t += dt
+		apex = maxf(apex, y)
+		if vy < 0.0 and y <= land_y:
+			break
+	return {"reach": reach, "apex": apex, "time": t, "ok": apex >= land_y}
+
+
+## The highest point of a straight-up launch at `vy0` (the apex hang included).
+static func apex_of(vy0: float, dt: float = 1.0 / 240.0) -> float:
+	var y := 0.0
+	var vy := vy0
+	while vy > 0.0:
+		vy -= gravity(PlayerController.GRAVITY, vy, true) * dt
+		y += vy * dt
+	return y
+
+
+## The launch speed whose apex is `height` metres up (spore-vent lifts). Bisects apex_of, because
+## the apex hang makes sqrt(2gh) wrong.
+static func launch_speed_for(height: float) -> float:
+	var lo := 0.0
+	var hi := 40.0
+	for i in 40:
+		var mid := (lo + hi) * 0.5
+		if apex_of(mid) < height:
+			lo = mid
+		else:
+			hi = mid
+	return hi
+
+
 ## Gamepad stick: radial deadzone, rescaled so the edge of the dead zone is 0, then a curve.
 static func stick(v: Vector2) -> Vector2:
 	var len := v.length()

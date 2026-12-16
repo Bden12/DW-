@@ -63,6 +63,17 @@ const HITSTOP_SCALE := 0.6
 const JUMP_SPEED := 8.0
 const JUMP_AIR_MULT := 1.3
 const JUMP_COYOTE := 0.1             # seconds after leaving a ledge in which a jump still works
+## Jump courses (step 124; GDD 09 Jump courses): route gaps at most JUMP_GAP_MAX m edge to edge
+## (optional sections up to JUMP_GAP_OPTIONAL), rises at most JUMP_RISE_MAX, landings at least
+## JUMP_LAND_DEPTH deep; a spore vent throws you VENT_LIFT m up. A fall costs FALL_HP_SHARE of max
+## HP (never below 1 HP) and a Poison stack, unless that would leave you under FALL_POISON_FLOOR.
+const JUMP_GAP_MAX := 3.5
+const JUMP_GAP_OPTIONAL := 4.5
+const JUMP_RISE_MAX := 1.1
+const JUMP_LAND_DEPTH := 2.0
+const VENT_LIFT := 3.0
+const FALL_HP_SHARE := 0.06
+const FALL_POISON_FLOOR := 0.3
 ## Rapier passive dodge (no button; GDD 03): a hit has this chance to miss you outright at grade 1
 ## (Alpha), plus the per-grade step for each grade above. Set on WeaponDef.dodge_base.
 const RAPIER_DODGE_BASE := 0.20

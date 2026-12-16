@@ -1,0 +1,354 @@
+class_name JumpCourse
+extends Node3D
+## A jump course (step 124; GDD 09 Jump courses): platforms (JumpPlatform) over a pool that is the
+## fall volume, the links between them (the jumps the course asks for), the takeoff and landing
+## marks the bot uses, and a validator that holds every link to the sizing rules (Tuning "Jump
+## courses"). Falling in costs Tuning.FALL_HP_SHARE of max HP (never below 1) and, above
+## FALL_POISON_FLOOR, a Poison stack; after a short fade you are back on the last safe pad you
+## stood on (a STATIC platform: never a cap that may be gone or a pad that may be under).
+## Falls are a height test (inside the pool, feet below pool_y + FALL_MARGIN), not an Area3D, so a
+## fast fall cannot tunnel through and a sunk pad needs nothing extra.
+## The course node is placed unrotated; platforms are its children, in its local space.
+
+const FALL_MARGIN := 0.3
+const FALL_FADE := 0.3
+const WATER_LEVEL := 0.28
+## A vent link's ledge may stand at most this far under the lift (the capsule needs to clear it).
+const LIFT_MARGIN := 0.4
+const LIFT_REACH := 1.5
+## Dark murky water, far from any grass green, so the drop reads from the high camera.
+const WATER := Color(0.05, 0.07, 0.06)
+const WATER_SHALLOW := Color(0.13, 0.15, 0.09)
+
+var platforms: Array[JumpPlatform] = []
+var links: Array[Dictionary] = []          # {from, to, kind: "jump" | "lift", optional}
+var pool := Rect2()                         # local XZ
+var pool_y := 0.0                           # local height of the pool bed
+var falls := 0
+var safe := {}                              # player instance id -> index of the last safe platform
+var _returning := {}                        # player instance id -> seconds of fade left
+var _who = null                             # tests: the bodies to check instead of "players"
+
+
+func _ready() -> void:
+	add_to_group("jump_courses")
+
+
+## Adds a platform (positions are local to the course) and returns its index.
+func add(p: JumpPlatform) -> int:
+	platforms.append(p)
+	add_child(p)
+	return platforms.size() - 1
+
+
+func link(a: int, b: int, kind: String = "jump", optional: bool = false) -> void:
+	links.append({"from": a, "to": b, "kind": kind, "optional": optional})
+
+
+## A walkable ramp (local): from `low` on the ground up to `high` (a ledge's edge), `width` wide.
+func add_ramp(low: Vector3, high: Vector3, width: float = 2.4) -> void:
+	var body := StaticBody3D.new()
+	var run := high - low
+	var length := run.length()
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(width, 0.3, length)
+	shape.shape = box
+	body.add_child(shape)
+	var mesh := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = box.size
+	mesh.mesh = bm
+	mesh.material_override = EnvMaterials.flat(JumpPlatform.STONE.darkened(0.1))
+	body.add_child(mesh)
+	add_child(body)
+	body.position = (low + high) * 0.5 + Vector3(0, -0.15, 0)
+	body.look_at_from_position(body.position, body.position + run, Vector3.UP)
+
+
+## The teaching course (the gallery's, and the shape the Gloamfen's first course copies): every
+## platform kind in the taught order along +X, over one pool. Start ledge -> static pad ->
+## sinking pad -> moving log -> crumbling cap -> rest pad -> spore vent -> high ledge (drop off
+## its far side to leave). The ramp up to the start ledge is on the -X side.
+static func teaching() -> JumpCourse:
+	var c := JumpCourse.new()
+	const D := 0.9
+	var start := c.add(JumpPlatform.make(JumpPlatform.Kind.STATIC, Vector3(0, D, 0), Vector2(4, 4), D))
+	var pad := c.add(JumpPlatform.make(JumpPlatform.Kind.STATIC, Vector3(5.7, D, 0)))
+	var sink := c.add(JumpPlatform.make(JumpPlatform.Kind.SINKING, Vector3(10.6, D, 0)))
+	var log := c.add(JumpPlatform.make_log(Vector3(15.5, 0.7, -2.0), Vector3(15.5, 0.7, 2.0), Vector2(2.4, 2.4)))
+	var cap := c.add(JumpPlatform.make(JumpPlatform.Kind.CRUMBLE, Vector3(20.4, D, 0)))
+	var rest := c.add(JumpPlatform.make(JumpPlatform.Kind.STATIC, Vector3(25.3, D, 0)))
+	var vent := c.add(JumpPlatform.make(JumpPlatform.Kind.VENT, Vector3(29.7, D, 0)))
+	var high := c.add(JumpPlatform.make(JumpPlatform.Kind.STATIC, Vector3(33.7, D + 2.5, 0), Vector2(4, 4), D + 2.5))
+	c.link(start, pad)
+	c.link(pad, sink)
+	c.link(sink, log)
+	c.link(log, cap)
+	c.link(cap, rest)
+	c.link(rest, vent)
+	c.link(vent, high, "lift")
+	c.set_pool(Rect2(2.0, -4.5, 29.7, 9.0))
+	c.add_ramp(Vector3(-6.5, 0, 0), Vector3(-2.0, D, 0))
+	return c
+
+
+## The pool under the course: a local XZ rect and the bed's local height. Builds a bed you can stand
+## in (so the course works on any ground) and the murky water over it.
+func set_pool(rect: Rect2, bed_y: float = 0.0) -> void:
+	pool = rect
+	pool_y = bed_y
+	var bed := StaticBody3D.new()
+	bed.set_meta(Projectile.SHOTS_PASS, true)
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(rect.size.x, 0.4, rect.size.y)
+	shape.shape = box
+	bed.add_child(shape)
+	bed.position = Vector3(rect.get_center().x, bed_y - 0.2, rect.get_center().y)
+	add_child(bed)
+	var water := MeshInstance3D.new()
+	var plane := PlaneMesh.new()
+	plane.size = rect.size
+	water.mesh = plane
+	water.material_override = EnvMaterials.water(WATER, WATER_SHALLOW)
+	water.position = Vector3(rect.get_center().x, bed_y + WATER_LEVEL, rect.get_center().y)
+	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(water)
+	# A dark lip round the pool, so its edge reads from the high camera.
+	for side in 4:
+		var lip := MeshInstance3D.new()
+		var along_x := side < 2
+		var bm := BoxMesh.new()
+		bm.size = Vector3(rect.size.x + 0.6 if along_x else 0.3, 0.5, 0.3 if along_x else rect.size.y)
+		lip.mesh = bm
+		lip.material_override = EnvMaterials.flat(Color(0.22, 0.2, 0.16))
+		var c := rect.get_center()
+		lip.position = Vector3(c.x if along_x else (rect.position.x if side == 2 else rect.end.x),
+				bed_y + 0.2, (rect.position.y if side == 0 else rect.end.y) if along_x else c.y)
+		add_child(lip)
+
+
+func _origin() -> Vector3:
+	return global_position if is_inside_tree() else position
+
+
+## True if world point `p` is in the pool (inside its rect and below the fall line).
+func over_pool(p: Vector3) -> bool:
+	var o := _origin()
+	return pool.has_point(Vector2(p.x - o.x, p.z - o.z)) and p.y < o.y + pool_y + FALL_MARGIN
+
+
+## True if world point `p` is in the pool of any course in the tree (the landing marker asks).
+static func is_fall_point(tree: SceneTree, p: Vector3) -> bool:
+	return fall_course_at(tree, p) != null
+
+
+## The course whose pool holds world point `p`, or null.
+static func fall_course_at(tree: SceneTree, p: Vector3) -> JumpCourse:
+	if tree == null:
+		return null
+	for c in tree.get_nodes_in_group("jump_courses"):
+		if c.over_pool(p):
+			return c
+	return null
+
+
+## The water's surface height (world), where the landing marker sits over the pool.
+func surface_y() -> float:
+	return _origin().y + pool_y + WATER_LEVEL
+
+
+## The middle of platform `i`'s top (world), where a return puts you.
+func mark(i: int) -> Vector3:
+	return platforms[i]._home + _origin()
+
+
+func _bodies() -> Array:
+	if _who != null:
+		return _who
+	return get_tree().get_nodes_in_group("players") if is_inside_tree() else []
+
+
+func _physics_process(delta: float) -> void:
+	advance(delta)
+
+
+## Watches the players: remembers the last safe pad each stood on, and returns anyone in the pool.
+func advance(delta: float) -> void:
+	for p in _bodies():
+		if not (p is PlayerController) or p.is_dead():
+			continue
+		var id: int = p.get_instance_id()
+		if _returning.has(id):
+			_returning[id] -= delta
+			if _returning[id] <= 0.0:
+				_returning.erase(id)
+				return_player(p)
+			continue
+		if p.is_on_floor():
+			for i in platforms.size():
+				if platforms[i].kind == JumpPlatform.Kind.STATIC and platforms[i].holds(p.global_position):
+					safe[id] = i
+		if over_pool(p.global_position):
+			_returning[id] = FALL_FADE
+			_fade()
+
+
+## Puts `p` back on its last safe pad: the fall's cost, no speed left over, the model snapped.
+func return_player(p: PlayerController) -> void:
+	var i: int = safe.get(p.get_instance_id(), 0)
+	p.global_position = mark(i) + Vector3(0, 0.1, 0)
+	p.velocity = Vector3.ZERO
+	p._walk_vel = Vector3.ZERO
+	p._shove = Vector3.ZERO
+	p._fall_speed = 0.0
+	p.snap_visual()
+	falls += 1
+	var cost := Tuning.FALL_HP_SHARE * p.max_hp
+	p.hp = maxf(p.hp - cost, minf(p.hp, 1.0))
+	# Poison ticks can kill, so the stack comes only while there is room for it.
+	if p.hp > Tuning.FALL_POISON_FLOOR * p.max_hp:
+		p.apply_status(Enums.Status.POISON, cost)
+	if p.is_inside_tree():
+		p.popup_text("Fell", Color(0.7, 0.9, 0.5))
+
+
+func _fade() -> void:
+	if not is_inside_tree() or DisplayServer.get_name() == "headless":
+		return
+	var layer := CanvasLayer.new()
+	layer.layer = 40
+	var rect := ColorRect.new()
+	rect.color = Color(0, 0, 0, 0)
+	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(rect)
+	get_tree().root.add_child(layer)
+	var tw := layer.create_tween()
+	tw.tween_property(rect, "color:a", 1.0, FALL_FADE)
+	tw.tween_property(rect, "color:a", 0.0, 0.35)
+	tw.tween_callback(layer.queue_free)
+
+
+# --- Links, marks and the validator ------------------------------------------------------------
+
+## The platform's footprint (local XZ) at the spot that matters for a jump toward `toward`: a log
+## at the end nearer that point.
+func _rect_toward(i: int, toward: Vector3) -> Rect2:
+	var pl := platforms[i]
+	var c := _end_toward(i, toward)
+	return Rect2(c.x - pl.size.x * 0.5, c.z - pl.size.z * 0.5, pl.size.x, pl.size.z)
+
+
+func _end_toward(i: int, toward: Vector3) -> Vector3:
+	var pl := platforms[i]
+	if pl.kind == JumpPlatform.Kind.LOG and pl.end_b.distance_to(toward) < pl._home.distance_to(toward):
+		return pl.end_b
+	return pl._home
+
+
+func _end_index(i: int, toward: Vector3) -> int:
+	return 1 if _end_toward(i, toward) != platforms[i]._home else 0
+
+
+static func rect_gap(a: Rect2, b: Rect2) -> float:
+	var dx := maxf(0.0, absf(a.get_center().x - b.get_center().x) - (a.size.x + b.size.x) * 0.5)
+	var dz := maxf(0.0, absf(a.get_center().y - b.get_center().y) - (a.size.y + b.size.y) * 0.5)
+	return Vector2(dx, dz).length()
+
+
+## Edge-to-edge gap and rise of link `k` (local metres).
+func measure(k: int) -> Dictionary:
+	var l := links[k]
+	var a: int = l.from
+	var b: int = l.to
+	var ra := _rect_toward(a, platforms[b]._home)
+	var rb := _rect_toward(b, platforms[a]._home)
+	return {"gap": rect_gap(ra, rb), "rise": platforms[b]._home.y - platforms[a]._home.y,
+			"depth": minf(platforms[b].size.x, platforms[b].size.z)}
+
+
+## Every way the course breaks the sizing rules (empty when it passes). `hazard_rects` are the
+## footprints (local XZ) of floor hazards near the course: none may touch a takeoff or landing.
+func validate(hazard_rects: Array = []) -> Array[String]:
+	var out: Array[String] = []
+	for k in links.size():
+		var l := links[k]
+		var m := measure(k)
+		var name := "link %d (%d->%d)" % [k, l.from, l.to]
+		if l.kind == "lift":
+			if platforms[l.from].kind != JumpPlatform.Kind.VENT:
+				out.append("%s: a lift must start on a vent" % name)
+			if m.rise > Tuning.VENT_LIFT - LIFT_MARGIN:
+				out.append("%s: ledge %.2f m above the vent (max %.2f)" % [name, m.rise, Tuning.VENT_LIFT - LIFT_MARGIN])
+			if m.gap > LIFT_REACH:
+				out.append("%s: ledge %.2f m from the vent (max %.2f)" % [name, m.gap, LIFT_REACH])
+			continue
+		var max_gap: float = Tuning.JUMP_GAP_OPTIONAL if l.optional else Tuning.JUMP_GAP_MAX
+		if m.gap > max_gap + 0.001:
+			out.append("%s: gap %.2f m (max %.2f)" % [name, m.gap, max_gap])
+		if m.rise > Tuning.JUMP_RISE_MAX + 0.001:
+			out.append("%s: rise %.2f m (max %.2f)" % [name, m.rise, Tuning.JUMP_RISE_MAX])
+		if m.depth < Tuning.JUMP_LAND_DEPTH - 0.001:
+			out.append("%s: landing %.2f m deep (min %.2f)" % [name, m.depth, Tuning.JUMP_LAND_DEPTH])
+	for k in links.size():
+		for end in [links[k].from, links[k].to]:
+			var r := _rect_toward(end, platforms[links[k].to if end == links[k].from else links[k].from]._home)
+			for h in hazard_rects:
+				if r.intersects(h):
+					out.append("link %d: a hazard touches platform %d" % [k, end])
+	return out
+
+
+## The bot's waypoints for the whole course, in link order: {"action": "jump", "at": the takeoff
+## mark (world), "to": the landing mark (world), "course": self, "link": k}. The takeoff sits
+## 0.3 m inside the edge facing the landing, so a 1.5 m run-up from behind stays on the pad.
+func bot_waypoints() -> Array:
+	var out := []
+	var o := _origin()
+	for k in links.size():
+		var l := links[k]
+		var a := _end_toward(l.from, platforms[l.to]._home)
+		var b := _end_toward(l.to, platforms[l.from]._home)
+		var dir := Vector3(b.x - a.x, 0, b.z - a.z).normalized()
+		var pa := platforms[l.from]
+		var half := absf(dir.x) * pa.size.x * 0.5 + absf(dir.z) * pa.size.z * 0.5
+		var at := a + dir * maxf(half - 0.3, 0.0)
+		if l.kind == "lift":
+			at = a
+		out.append({"action": "jump", "at": at + o, "to": b + o, "course": self, "link": k})
+	return out
+
+
+## How far link `k`'s takeoff (end 0) or landing (end 1) has moved from its mark: a log carries
+## its marks with it. The bot adds this to the waypoint's "at" and "to".
+func drift(k: int, end: int) -> Vector3:
+	var l := links[k]
+	var i: int = l.from if end == 0 else l.to
+	var other: int = l.to if end == 0 else l.from
+	var pl := platforms[i]
+	if pl.kind != JumpPlatform.Kind.LOG:
+		return Vector3.ZERO
+	return pl.position - _end_toward(i, platforms[other]._home)
+
+
+## True when link `k` can be taken now: a log at either end must be resting at the end that
+## faces the jump (the bot waits on the pad until then).
+func ready_for(k: int) -> bool:
+	var l := links[k]
+	var a: int = l.from
+	var b: int = l.to
+	if not platforms[b].solid() and platforms[b].kind != JumpPlatform.Kind.SINKING:
+		return false
+	if platforms[b].kind == JumpPlatform.Kind.SINKING:
+		if platforms[b].state != "idle":
+			return false
+		# A sinking pad gives you SINK_DELAY s: go only when the next platform is about ready.
+		for l2 in links:
+			if l2.from == b and platforms[l2.to].kind == JumpPlatform.Kind.LOG:
+				var e := _end_index(l2.to, platforms[b]._home)
+				if platforms[l2.to].time_to_rest(e) > 0.9 or platforms[l2.to].time_to_rest(e) < 0.5:
+					return false
+	return platforms[a].resting_at(_end_index(a, platforms[b]._home), 0.05) \
+			and platforms[b].resting_at(_end_index(b, platforms[a]._home), 1.2)
