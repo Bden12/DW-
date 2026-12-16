@@ -62,8 +62,10 @@ const SOUNDS := {
 	"rust_burst": 0.95, "spore_pop": 0.85,
 	# Step E (GDD 14 How hazards look and sound): each hazard state has its own sound.
 	"shock_hum": 1.8, "shock_crackle": 0.95, "shock_zap": 1.6, "shock_tick": 0.18,
-	"geyser_rumble": 1.2, "geyser_burst": 1.3, "spore_hiss": 0.65, "spore_burst": 0.9,
+	"geyser_rumble": 1.2, "geyser_burst": 1.3, "spore_hiss": 0.95, "spore_burst": 0.9,
 	"step_mire": 0.3,
+	# Step 123 (GDD 14 swamp set): a toxic pool's bubbling, grasping roots creaking and snapping shut.
+	"toxic_bubble": 0.8, "roots_creak": 0.9, "roots_snap": 0.5,
 	# Step 49 (GDD 21 §2 C4): a camp keeper's greeting as you walk up to its stall.
 	"keeper_chirp": 0.5,
 	# Combo finishers and special rounds (melee finisher effects, every 3rd shot of a gun).
@@ -455,13 +457,33 @@ static func render(name: String, variant: int = 0) -> PackedFloat32Array:
 			_grains(buf, rng, 0.45, j.call(0.7), 40, 3000.0, 0.3)
 		"spore_hiss":
 			# The spore trap swelling: a rising, spitting hiss.
-			_sweep_air(buf, rng, 0.0, j.call(0.6, 0.03), j.call(1500.0), j.call(6500.0), 0.5)
-			_grains(buf, rng, 0.1, j.call(0.5), 14, 4000.0, 0.2)
+			_sweep_air(buf, rng, 0.0, j.call(0.8, 0.03), j.call(1500.0), j.call(6500.0), 0.5)
+			_grains(buf, rng, 0.1, j.call(0.7), 18, 4000.0, 0.2)
 		"spore_burst":
 			# The caps bursting: a soft whump and a dusty puff that spreads.
 			_thump(buf, j.call(120.0), 55.0, j.call(0.12), 0.7)
 			_noise_band(buf, rng, 0.0, j.call(0.35), 200.0, 1600.0, 0.5)
 			_sweep_air(buf, rng, 0.03, j.call(0.8), j.call(2500.0), j.call(800.0), 0.3)
+		"toxic_bubble":
+			# A toxic pool churning as you wade in: a thick gurgle and a run of wet pops, rising.
+			_noise_band(buf, rng, 0.0, j.call(0.5), 90.0, 500.0, 0.35)
+			for k in 9:
+				var at := rng.randf() * 0.6
+				var f: float = j.call(220.0, 0.35) * (1.0 + at)
+				_chirp(buf, at, f, f * 1.9, j.call(0.05, 0.3), 0.3)
+			_grains(buf, rng, 0.1, j.call(0.5), 12, 1800.0, 0.14)
+		"roots_creak":
+			# Roots straining under the floor: a low wooden groan that wavers, with dry crackles.
+			_swell(buf, 0.0, j.call(0.8, 0.03), 0.55, j.call(70.0), j.call(110.0), 0.9, 0.7)
+			_noise_band(buf, rng, 0.0, j.call(0.7), 150.0, 700.0, 0.2)
+			for k in 7:
+				_transient_at(buf, rng, 0.1 + rng.randf() * 0.65, 0.012, 2600.0, 0.35)
+		"roots_snap":
+			# The roots clamping shut: a sharp crack, a dull wooden thud and a rustle.
+			_transient(buf, rng, 0.008, 2200.0, 0.9)
+			_thump(buf, j.call(95.0), 45.0, j.call(0.12), 0.8)
+			_noise_band(buf, rng, 0.02, j.call(0.3), 600.0, 3500.0, 0.3)
+			_grains(buf, rng, 0.05, j.call(0.3), 14, 3000.0, 0.2)
 		"step_mire":
 			# Wading through peat: a heavy wet squelch, then the suck of the foot pulling out.
 			_noise_band(buf, rng, 0.0, j.call(0.12), 150.0, 900.0, 0.6)

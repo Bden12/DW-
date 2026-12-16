@@ -31,7 +31,16 @@ Most hazards are one of a few patterns with a theme painted on. New ones should 
 | **Shock panel** | Flooded ruin · Thunder | cycling tile (2.0 s dead, 0.8 s red warning, 1.6 s live) | 6% max HP every 0.5 s while live | Drowned Spire |
 | **Geyser vent** | Flooded ruin · Water | erupting point (3.2 s cycle, 1.0 s warning, 1.8 m) | 10% max HP and a throw of about 3 m | Drowned Spire |
 | **Mire** | Flooded ruin / swamp | zone | half speed | Drowned Spire |
-| **Spore trap** | Swamp · Dark | pressure trap (0.6 s hiss, 3 s cloud of 2.5 m, re-arms after 4 s) | **Poison**: 2.5% max HP a second for 6 s (15% if you step straight out). Staying in the cloud keeps refreshing it, and it keeps ticking after you leave | built and tested, **not placed yet**: waiting for a swamp dungeon |
+| **Spore trap** | Swamp · Dark | pressure trap (0.8 s hiss since step 123, 3 s cloud of 2.5 m, re-arms after 4 s) | **Poison**: 2.5% max HP a second for 6 s (15% if you step straight out). Staying in the cloud keeps refreshing it, and it keeps ticking after you leave | built and tested, **not placed yet**: waiting for a swamp dungeon |
+| **Toxic pool** | Swamp · Dark | zone (step 123) | half speed; wading in froths it for 0.5 s (the warning, with a thin red outline), then a refreshed **Poison** of 1.5% max HP a second (weaker than the spore cloud's 2.5%) for as long as you stand in it; it keeps ticking after you leave | built and tested, **not placed yet** |
+| **Grasping roots** | Swamp · Ground | pressure trap (step 123: 0.8 s rustle with a red ring at the 1.5 m reach, a 0.4 s snap, re-arms after 4 s) | **Bind** for 1.5 s (refreshed, never stacked past 1.5 s, shortened by Ground resistance): you can't move but you can still swing and cast. No damage. **Never in a Normal ambush room**; never on a jump takeoff or landing platform | built and tested, **not placed yet** |
+
+![The toxic pool and roots warning, and a spore trap hissing](../screenshots/s123-swamp-warn.png)
+![The toxic pool boiling, the roots snapped shut, a spore cloud](../screenshots/s123-swamp-live.png)
+
+**Switching hazards on and off (step 123, for valves).** Every `FloorHazard` has `active`, `set_active(on)` (it cancels a hiss, cloud or warning; off hazards do nothing and look drained: dimmed surface, flat grey roots, shrunken caps, no bubbles or steam), a `toggled(on)` signal, a `tag`, and `FloorHazard.set_group_active(tree, tag, on)` to switch a valve's whole set. `look()` says how a hazard reads: `off`, `idle`, `warn` or `live`.
+
+**Map markers for the swamp (step 123):** `FloorHazard.MARKERS` maps `t` toxic pool, `r` grasping roots, `s` spore trap. The Spire's own letters are `x v m` and its secrets `W X Y V`, so a swamp dungeon's MAP can use these without a clash. On the minimap the toxic pool is a green tile with a ring and the roots a brown tile with a cross, so colour is never the only signal (GDD 16).
 
 ![A spore trap's cloud, just after it burst](../screenshots/s12-poison.png)
 
@@ -76,17 +85,17 @@ Idle hazards carry **no red**: they are drawn in their theme's materials with a 
 
 ![The hazards idle, warning and live, and the telegraphs, a field and a spore cloud, at game-camera distance](../screenshots/stepE-hazards.png)
 
-**Checking the looks:** `tools/sh/render.sh hazard_gallery out.png <idle|warn|live> [hazards|ground]` sets the four hazards (or the telegraphs, a field and a cloud) side by side on the Spire floor at game-camera distance, frozen in one state.
+**Checking the looks:** `tools/sh/render.sh hazard_gallery out.png <idle|warn|live|off> [hazards|swamp|ground]` sets the four hazards (or the telegraphs, a field and a cloud) side by side on the Spire floor at game-camera distance, frozen in one state.
 
-**Gameplay check.** No change to timings, damage or resistances is needed. Two notes: the geyser's reach is only learnable during its warning (fixed by the wet ring, a visual change), and the spore trap's 0.6 s hiss is the shortest warning in the game: at 6 m/s you can step back off the plate's edge but not run out of the cloud from its middle. That's fair for a pressure trap only if the idle mound is clearly visible, which the new look is built for. If it still catches players in the swamp dungeon, lengthen the hiss to 0.8 s.
+**Gameplay check.** No change to timings, damage or resistances is needed. Two notes: the geyser's reach is only learnable during its warning (fixed by the wet ring, a visual change), and the spore trap's 0.6 s hiss is the shortest warning in the game: at 6 m/s you can step back off the plate's edge but not run out of the cloud from its middle. That's fair for a pressure trap only if the idle mound is clearly visible, which the new look is built for. If it still catches players in the swamp dungeon, lengthen the hiss to 0.8 s. (Done in step 123; the baked `spore_hiss` file is still the old 0.65 s one and fades out before the burst: rebake it with the forge when sounds are next reworked.)
 
 ## Planned themed sets (for future dungeons)
 Each set is a signature hazard plus supporting ones. Items marked **(new status)** need a status effect that `Enums.Status` names but the game doesn't apply yet; build the status when the dungeon is built.
 
 ### Swamp / toxic (Dark) — e.g. a rotting mangrove maze
 - **Spore trap** *(signature, built)*: pressure trap that poisons.
-- **Toxic pool**: a zone like mire, but it also poisons while you stand in it (a weaker, refreshing DoT). Slower than walking around, faster than the long way.
-- **Grasping roots** (new status: Bind): a pressure trap that roots you in place for 1.5 s after a warning rustle. Nasty under an ambush, so keep them out of ambush rooms on Normal.
+- **Toxic pool** *(built, step 123)*: a zone like mire, but it also poisons while you stand in it (a weaker, refreshing DoT). Slower than walking around, faster than the long way.
+- **Grasping roots** *(built, step 123; Bind now works on the player)*: a pressure trap that roots you in place for 1.5 s after a warning rustle. Nasty under an ambush, so keep them out of ambush rooms on Normal.
 
 ### Volcanic (Fire) — e.g. a magma foundry
 - **Lava cracks** *(signature)*: a cycling tile that glows orange, then flares. It burns while live and leaves **Burn** (DoT) on you.

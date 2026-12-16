@@ -11,6 +11,13 @@ extends Node3D
 ##   POISON - a spore trap (Dark; for swamp / toxic dungeons, GDD 14). A mound of puffball caps:
 ##            step on it and it hisses (a red ring at the cloud's reach) then bursts into a cloud. Anyone in the cloud is
 ##            Poisoned - damage over time that keeps ticking after you leave. Then it re-arms.
+##   TOXIC  - a toxic pool (Dark; swamp set, GDD 14). A zone like mire (half speed) that bubbles up
+##            when you wade in (a short warning), then keeps a weaker Poison refreshed while you stand in it.
+##   ROOTS  - grasping roots (swamp set). A pressure trap: step on it and the roots rustle (a red ring
+##            closes over 0.8 s), then snap shut and Bind you for 1.5 s (never longer, never stacked).
+##            Then they re-arm. Never placed in Normal ambush rooms (GDD 14).
+## Every hazard can be switched off and on (set_active, set_group_active): a valve in a dungeon drains
+## the pools and stops the spore traps. An off hazard does nothing and looks dim and drained.
 ## Looks (GDD 14 "How hazards look and sound"): idle has no red; the warning is the hazard's own
 ## outline in red; live is the element's motion. Visual animation runs in _process, apart from the
 ## gameplay clock (advance), so it never changes what the hazard does.
@@ -22,8 +29,10 @@ extends Node3D
 ## warnings never get shorter: a hazard stays readable before it hurts on every mode.
 
 signal hurt(player: PlayerController, amount: float)
+## A valve (or a test) switched this hazard on or off.
+signal toggled(on: bool)
 
-enum Kind { SHOCK, GEYSER, MIRE, POISON }
+enum Kind { SHOCK, GEYSER, MIRE, POISON, TOXIC, ROOTS }
 enum Trap { ARMED, HISSING, CLOUD, SPENT }
 enum Phase { OFF, WARN, LIVE }
 
@@ -39,12 +48,26 @@ const GEYSER_RADIUS := 1.8
 const GEYSER_DAMAGE := 0.10
 const GEYSER_THROW := 10.0
 const MIRE_SLOW := 0.5
-const POISON_HISS := 0.6
+## The hiss before the cloud (0.8 s since step 123, the swamp's fix from GDD 14).
+const POISON_HISS := 0.8
 const POISON_CLOUD := 3.0
 const POISON_REARM := 4.0
 const POISON_RADIUS := 2.5
 ## Poison DoT per second while it lasts, as a share of max HP (StatusEffects POISON: 6 s).
 const POISON_DPS := 0.025
+## Toxic pool: wading in bubbles up for this long (the warning) before the poison starts.
+const TOXIC_WARN := 0.5
+## Toxic pool's poison, a share of max HP a second: weaker than the spore cloud's.
+const TOXIC_DPS := 0.015
+## Grasping roots: the warning (a red ring closing), how long they hold the snap, the re-arm, the reach.
+const ROOTS_WARN := 0.8
+const ROOTS_HOLD := 0.4
+const ROOTS_REARM := 4.0
+const ROOTS_RADIUS := 1.5
+## Bind from the roots, in seconds. It is refreshed, never added to, so it never passes this.
+const ROOTS_BIND := 1.5
+## Map characters the swamp dungeon uses for its hazards (GDD 14), for TileLayout.find.
+const MARKERS := {"t": Kind.TOXIC, "r": Kind.ROOTS, "s": Kind.POISON}
 ## Hard and up: dead windows (shock's off time, a vent's quiet time, a spore trap's re-arm) × this.
 const HARD_DEAD_MULT := 0.8
 ## Hard and up: damage share × this.
@@ -62,12 +85,16 @@ var phase_offset: float = 0.0
 var mode: Enums.Mode = Enums.Mode.NORMAL
 var overload: int = 0
 var hits: int = 0
+## Off: no effect and a dim, drained look. Valves switch sets of hazards through `tag`.
+var active := true
+var tag: StringName = &""
 var _t: float = 0.0
 var _hit_cd: Dictionary = {}   # player instance id -> seconds until it can be zapped again
 ## The hazard's floor surface (grating, vent pool, mire, the spore mound); none for a lone cloud.
 var _panel: MeshInstance3D
 var _warned: bool = false
 var _who = null
+var _grace := 0.0   # toxic pool: seconds somebody has been wading in
 var trap: Trap = Trap.ARMED
 var _trap_t: float = 0.0
 ## The spore cloud (particles and its ground ring).
@@ -84,6 +111,9 @@ var _steam: GPUParticles3D
 var _spray: GPUParticles3D
 var _caps: MeshInstance3D
 var _caps_mat: StandardMaterial3D
+var _roots: MeshInstance3D
+var _roots_mat: StandardMaterial3D
+var _bubbles: GPUParticles3D
 var _jets: GPUParticles3D
 var _spores: GPUParticles3D
 var _cloud_ring: MeshInstance3D
@@ -140,6 +170,8 @@ func _process(delta: float) -> void:
 ## or `players` if given (tests, outside the scene tree).
 func advance(delta: float, players = null) -> void:
 	_who = players
+	if not active:
+		return
 	var before := _clock()
 	_t += delta
 	for id in _hit_cd.keys():
@@ -154,6 +186,53 @@ func advance(delta: float, players = null) -> void:
 				p.apply_terrain(MIRE_SLOW)
 		Kind.POISON:
 			_update_poison(delta)
+		Kind.TOXIC:
+			_update_toxic(delta)
+		Kind.ROOTS:
+			_update_roots(delta)
+
+
+## Switches the hazard on or off. Off: whatever it was doing stops (a hiss, a cloud, a warning),
+## nobody is hurt, bound or slowed, and it looks drained. On: it starts again from its idle state.
+func set_active(on: bool) -> void:
+	if on == active:
+		return
+	active = on
+	_grace = 0.0
+	_warned = false
+	_last_phase = Phase.OFF
+	_hit_cd.clear()
+	if kind in [Kind.POISON, Kind.ROOTS] and not one_shot:
+		_set_trap(Trap.ARMED)
+	if is_inside_tree():
+		_animate(0.0)
+	toggled.emit(on)
+
+
+## Switches every hazard in `tree` carrying `tag` (a valve's set). Returns how many it changed.
+static func set_group_active(tree: SceneTree, p_tag: StringName, on: bool) -> int:
+	var n := 0
+	for h in tree.get_nodes_in_group("hazards"):
+		if h is FloorHazard and h.tag == p_tag and h.active != on:
+			h.set_active(on)
+			n += 1
+	return n
+
+
+## How the hazard reads right now: "off", "warn", "live" or "idle" (looks and tests).
+func look() -> String:
+	if not active:
+		return "off"
+	match kind:
+		Kind.SHOCK:
+			return ["idle", "warn", "live"][phase()]
+		Kind.GEYSER:
+			return "warn" if _clock() >= geyser_period() - GEYSER_WARN else "idle"
+		Kind.POISON, Kind.ROOTS:
+			return ["idle", "warn", "live", "idle"][trap]
+		Kind.TOXIC:
+			return "live" if _grace >= TOXIC_WARN else ("warn" if _grace > 0.0 else "idle")
+	return "idle"
 
 
 ## How much the dead windows shrink on `m` (1.0 on Normal).
@@ -183,6 +262,10 @@ func poison_rearm() -> float:
 	return POISON_REARM * dead_mult(mode)
 
 
+func roots_rearm() -> float:
+	return ROOTS_REARM * dead_mult(mode)
+
+
 ## Where the hazard is in its cycle (seconds).
 func _clock() -> float:
 	var period := shock_off() + SHOCK_WARN + SHOCK_LIVE if kind == Kind.SHOCK else geyser_period()
@@ -190,7 +273,7 @@ func _clock() -> float:
 
 
 func phase() -> Phase:
-	if kind != Kind.SHOCK:
+	if kind != Kind.SHOCK or not active:
 		return Phase.OFF
 	var c := _clock()
 	if c < shock_off():
@@ -211,6 +294,8 @@ func covers(p: Vector3) -> bool:
 		return local.length() <= GEYSER_RADIUS
 	if kind == Kind.POISON and trap == Trap.CLOUD:
 		return local.length() <= cloud_radius   # the cloud, not just the plate
+	if kind == Kind.ROOTS:
+		return local.length() <= ROOTS_RADIUS
 	return absf(local.x) <= size.x * 0.5 and absf(local.y) <= size.y * 0.5
 
 
@@ -367,8 +452,8 @@ func _update_poison(delta: float) -> void:
 
 ## Poisons `p` (or refreshes it): POISON_DPS of max HP a second (× share_mult on Hard and up) for
 ## the status's duration, cut by Dark resistance. Counts as a hit once per cloud.
-func poison(p: PlayerController) -> void:
-	var dps := FloorHazard.damage_for(p, POISON_DPS * share_mult(mode, overload), Enums.Element.DARK)
+func poison(p: PlayerController, base_dps: float = POISON_DPS) -> void:
+	var dps := FloorHazard.damage_for(p, base_dps * share_mult(mode, overload), Enums.Element.DARK)
 	var share: float = Tuning.STATUSES[Enums.Status.POISON].share
 	var fresh := not p.statuses.has(Enums.Status.POISON)
 	p.statuses.apply_from_hit(Enums.Status.POISON, dps / share)
@@ -386,6 +471,12 @@ func _set_trap(t: Trap) -> void:
 	_trap_t = 0.0
 	if _jets and t == Trap.HISSING:
 		_jets.restart()
+	if kind == Kind.ROOTS:
+		if t == Trap.HISSING:
+			_sound("roots_creak", -2.0)
+		elif t == Trap.CLOUD:
+			_sound("roots_snap", -1.0)
+		return
 	if t == Trap.HISSING:
 		_sound("spore_hiss", -2.0)
 	elif t == Trap.CLOUD and not one_shot:   # a Mirebulb's cloud has its own pop
@@ -394,6 +485,63 @@ func _set_trap(t: Trap) -> void:
 		_spores.emitting = t == Trap.CLOUD
 	if _cloud_ring:
 		_cloud_ring.visible = t == Trap.CLOUD
+
+
+# --- Toxic pool ------------------------------------------------------------------------------
+
+## A zone: half speed, and bubbling for TOXIC_WARN seconds after you wade in (the warning), then a
+## refreshed Poison (TOXIC_DPS, weaker than the cloud) for as long as you stay. Poison keeps ticking
+## after you leave, as everywhere else. The warning never gets shorter on Hard.
+func _update_toxic(delta: float) -> void:
+	var on := _players_on()
+	if on.is_empty():
+		_grace = maxf(_grace - delta * 2.0, 0.0)
+		return
+	for p in on:
+		p.apply_terrain(MIRE_SLOW)
+	var was := _grace
+	_grace += delta
+	if was == 0.0:
+		_sound("toxic_bubble", -4.0)
+	if _grace < TOXIC_WARN:
+		return
+	for p in on:
+		poison(p, TOXIC_DPS)
+
+
+# --- Grasping roots ---------------------------------------------------------------------------
+# Reuses the trap states: HISSING is the rustle (the red ring closes), CLOUD is the snap (Bind),
+# SPENT is the slump before it re-arms.
+
+func _update_roots(delta: float) -> void:
+	_trap_t += delta
+	match trap:
+		Trap.ARMED:
+			if not _players_on().is_empty():
+				_set_trap(Trap.HISSING)
+		Trap.HISSING:
+			if _trap_t >= ROOTS_WARN:
+				_set_trap(Trap.CLOUD)
+				for p in _players_on():
+					bind(p)
+		Trap.CLOUD:
+			if _trap_t >= ROOTS_HOLD:
+				_set_trap(Trap.SPENT)
+		Trap.SPENT:
+			if _trap_t >= roots_rearm():
+				_set_trap(Trap.ARMED)
+
+
+## Binds `p` for ROOTS_BIND seconds (cut by Ground resistance). A refresh, never a stack: a player
+## already bound has its time topped back up to the same length, not extended past it.
+func bind(p: PlayerController) -> void:
+	var res: float = p.stats.get_res(Enums.Element.GROUND)
+	var fresh := not p.statuses.has(Enums.Status.BIND)
+	p.statuses.apply(Enums.Status.BIND, 0.0, res, false)
+	hits += 1
+	hurt.emit(p, 0.0)
+	if fresh and p.is_inside_tree():
+		p.popup_text("Bound", Color(0.7, 0.55, 0.3))
 
 
 # --- Visuals ---------------------------------------------------------------------------------
@@ -416,6 +564,10 @@ func _build_visual() -> void:
 			_build_mire()
 		Kind.POISON:
 			_build_spores()
+		Kind.TOXIC:
+			_build_toxic()
+		Kind.ROOTS:
+			_build_roots()
 	_animate(0.0)
 
 
@@ -441,7 +593,7 @@ var _surface_vals := {}
 
 
 func _set_surface(param: StringName, value: Variant) -> void:
-	if _panel and _surface_vals.get(param) != value:
+	if _panel and _panel.material_override is ShaderMaterial and _surface_vals.get(param) != value:
 		_surface_vals[param] = value
 		(_panel.material_override as ShaderMaterial).set_shader_parameter(param, value)
 
@@ -643,6 +795,128 @@ func _build_spores() -> void:
 	_set_trap(Trap.CLOUD if one_shot else Trap.ARMED)
 
 
+## Toxic pool: sludge in green-violet with bubbles that never stop; wading in makes it froth (warn).
+func _build_toxic() -> void:
+	var damp := GroundFx.decal(GroundFx.Shape.RECT, GroundFx.Mode.STAIN, size * 0.5 + Vector2(0.5, 0.5),
+			Color.BLACK, Color(0.05, 0.07, 0.04, 0.5), 0.7, 0.01)
+	GroundFx.set_param(damp, &"noise_amount", 0.8)
+	add_child(damp)
+	_panel = _surface(3, size * 0.5, size + Vector2(1.0, 1.0), 0.02)
+	_bubbles = GroundFx.bubbles(minf(size.x, size.y) * 0.4)
+	add_child(_bubbles)
+	_ring = GroundFx.decal(GroundFx.Shape.RECT, GroundFx.Mode.CRAWL, size * 0.5,
+			GroundFx.DANGER, Color(GroundFx.DANGER, 0.0), 0.08, 0.03)
+	_ring.visible = false
+	add_child(_ring)
+
+
+func _animate_toxic() -> void:
+	var warn := clampf(_grace / TOXIC_WARN, 0.0, 1.0) if active else 0.0
+	var live := 1.0 if active and _grace >= TOXIC_WARN else 0.0
+	_set_surface(&"warn", warn * (1.0 - live))
+	_set_surface(&"live", live)
+	if _ring:
+		_ring.visible = warn > 0.0 and live == 0.0
+	if _bubbles:
+		_bubbles.emitting = active
+		_bubbles.speed_scale = 1.0 + 1.5 * warn + 1.0 * live
+		_bubbles.amount_ratio = 0.35 + 0.65 * maxf(warn, live)
+
+
+## Grasping roots: a tangle of dark tendrils round a low mound. Idle they lie low and sway a little;
+## the warning is a rustle (they rise and shake) with a red ring closing in; live they snap shut
+## upright; then they slump and creep out again as they re-arm.
+func _build_roots() -> void:
+	var mound := MeshInstance3D.new()
+	var sph := SphereMesh.new()
+	sph.radius = 1.0
+	sph.height = 0.3
+	mound.mesh = sph
+	var mm := StandardMaterial3D.new()
+	mm.albedo_color = Color(0.13, 0.1, 0.07)
+	mm.roughness = 1.0
+	mound.material_override = mm
+	mound.position.y = 0.02
+	add_child(mound)
+	_panel = mound
+	_roots = MeshInstance3D.new()
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(Vector2i(int(position.x), int(position.z)))
+	for i in 9:
+		var ang := TAU * float(i) / 9.0 + rng.randf_range(-0.2, 0.2)
+		var out := Vector3(cos(ang), 0, sin(ang))
+		var base := out * rng.randf_range(0.5, 1.2)
+		var tip := out * rng.randf_range(0.25, 0.7) + Vector3(0, rng.randf_range(0.8, 1.3), 0)
+		var side := Vector3(-out.z, 0, out.x) * 0.09
+		var mid := base.lerp(tip, 0.5) + out * 0.25 + Vector3(0, 0.1, 0)
+		for seg in [[base, mid, 0.13, 0.085], [mid, tip, 0.085, 0.02]]:
+			var a: Vector3 = seg[0]
+			var b: Vector3 = seg[1]
+			var wa: float = seg[2]
+			var wb: float = seg[3]
+			var sa := side.normalized() * wa
+			var sb := side.normalized() * wb
+			st.set_color(Color(0.09, 0.055, 0.03))
+			st.add_vertex(a - sa)
+			st.add_vertex(a + sa)
+			st.set_color(Color(0.2, 0.13, 0.06))
+			st.add_vertex(b + sb)
+			st.add_vertex(a - sa)
+			st.add_vertex(b + sb)
+			st.add_vertex(b - sb)
+	st.generate_normals()
+	_roots.mesh = st.commit()
+	_roots_mat = StandardMaterial3D.new()
+	_roots_mat.vertex_color_use_as_albedo = true
+	_roots_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_roots_mat.roughness = 0.9
+	_roots.material_override = _roots_mat
+	_roots.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_roots)
+	_ring = GroundFx.decal(GroundFx.Shape.CIRCLE, GroundFx.Mode.CLOSING, Vector2(ROOTS_RADIUS, ROOTS_RADIUS),
+			GroundFx.DANGER, Color(GroundFx.DANGER, 0.12), 0.1, 0.03)
+	_ring.visible = false
+	add_child(_ring)
+
+
+func _animate_roots() -> void:
+	if _roots == null:
+		return
+	var tan := Color(1, 1, 1)
+	if not active:
+		# Withered: grey, flat on the ground.
+		_roots.scale = Vector3(1.0, 0.18, 1.0)
+		_roots_mat.albedo_color = Color(0.45, 0.45, 0.45)
+		_ring.visible = false
+		return
+	match trap:
+		Trap.ARMED:
+			_roots.scale = Vector3(1.0, 0.35 + 0.04 * sin(_vis_t * 1.7), 1.0)
+			_roots_mat.albedo_color = tan
+			_ring.visible = false
+		Trap.HISSING:
+			var k := clampf(_trap_t / ROOTS_WARN, 0.0, 1.0)
+			var shake := 0.05 * sin(_vis_t * 55.0)
+			_roots.scale = Vector3(1.0 + shake, 0.35 + 0.55 * k, 1.0 - shake)
+			_roots.rotation.y = 0.12 * sin(_vis_t * 40.0) * k
+			_roots_mat.albedo_color = tan
+			_ring.visible = true
+			GroundFx.set_param(_ring, &"progress", k)
+		Trap.CLOUD:
+			_roots.scale = Vector3(0.62, 1.5, 0.62)   # snapped shut: upright, drawn in
+			_roots.rotation.y = 0.0
+			_roots_mat.albedo_color = Color(0.85, 0.85, 0.85)
+			_ring.visible = false
+		Trap.SPENT:
+			var k := clampf(_trap_t / roots_rearm(), 0.0, 1.0)
+			_roots.scale = Vector3(1.0, lerpf(0.15, 0.35, k), 1.0)
+			_roots.rotation.y = 0.0
+			_roots_mat.albedo_color = Color(0.6, 0.6, 0.6).lerp(tan, k)
+			_ring.visible = false
+
+
 ## Moves every look on: warnings blink and close, arcs jump, caps breathe, ripples spread.
 func _animate(delta: float) -> void:
 	_vis_t += delta
@@ -655,6 +929,11 @@ func _animate(delta: float) -> void:
 			_animate_mire(delta)
 		Kind.POISON:
 			_animate_spores()
+		Kind.TOXIC:
+			_animate_toxic()
+		Kind.ROOTS:
+			_animate_roots()
+	_set_surface(&"off", 0.0 if active else 1.0)
 
 
 func _animate_shock(delta: float) -> void:
@@ -681,7 +960,7 @@ func _animate_shock(delta: float) -> void:
 		if _arc_t <= 0.0:
 			_arc_t = ARC_EVERY
 			_rebuild_arcs()
-	elif ph == Phase.OFF:
+	elif ph == Phase.OFF and active:
 		# Now and then a tiny harmless spark at one node: it says "electric" without saying "danger".
 		_spark_wait -= delta
 		if _spark_wait <= 0.0:
@@ -696,7 +975,7 @@ func _animate_shock(delta: float) -> void:
 func _animate_geyser() -> void:
 	var c := _clock()
 	var warn_at := geyser_period() - GEYSER_WARN
-	var warn := clampf((c - warn_at) / GEYSER_WARN, 0.0, 1.0) if c >= warn_at else 0.0
+	var warn := clampf((c - warn_at) / GEYSER_WARN, 0.0, 1.0) if c >= warn_at and active else 0.0
 	if _ring:
 		_ring.visible = warn > 0.0
 		GroundFx.set_param(_ring, &"progress", warn)
@@ -706,6 +985,7 @@ func _animate_geyser() -> void:
 		# The pool rises as it warns, drains after the burst.
 		_panel.position.y = 0.07 + 0.08 * warn + 0.1 * randf() * warn * warn
 	if _steam:
+		_steam.emitting = active
 		_steam.speed_scale = 1.0 + 2.0 * warn
 
 
@@ -750,6 +1030,12 @@ func _animate_spores() -> void:
 		return
 	var grey := Color(0.32, 0.31, 0.28)
 	var tan := Color(0.62, 0.53, 0.4)
+	if not active:
+		# Switched off: caps shrunken and grey, no ring, no cloud.
+		_caps.scale = Vector3(1.0, 0.4, 1.0)
+		_caps_mat.albedo_color = grey
+		_ring.visible = false
+		return
 	match trap:
 		Trap.ARMED:
 			_caps.scale = Vector3.ONE * (1.0 + 0.045 * sin(_vis_t * 2.4))
@@ -775,4 +1061,4 @@ func _animate_spores() -> void:
 
 ## Minimap shape kind for this hazard.
 func map_kind() -> String:
-	return ["shock", "vent", "mire", "poison"][kind]
+	return ["shock", "vent", "mire", "poison", "toxic", "roots"][kind]
