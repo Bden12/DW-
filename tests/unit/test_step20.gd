@@ -316,3 +316,14 @@ func test_grades_add_parts_without_reach() -> void:
 	var w := ModelLibrary.weapon_shape(SliceContent.weapon("Longblade", Enums.Grade.DELTA))
 	check(ModelLibrary.weapon_slot_material(w, "dark") != null, "tier slots still dress by their base slot")
 	w.free()
+
+
+func test_omega_weapons_have_an_aura() -> void:
+	# Step 138: Omega weapons carry an aether aura (haze + rising motes); lower grades don't.
+	for fam in ["Longblade", "Rifle", "Gauntlets"]:
+		var o := ModelLibrary.weapon_shape(SliceContent.weapon(fam, Enums.Grade.OMEGA))
+		var z := ModelLibrary.weapon_shape(SliceContent.weapon(fam, Enums.Grade.ZETA))
+		check(o.find_child("OmegaAura", true, false) != null, "%s Omega has an aura" % fam)
+		check(z.find_child("OmegaAura", true, false) == null, "%s Zeta has none" % fam)
+		o.free()
+		z.free()

@@ -417,7 +417,8 @@ aether trim (`GRADE_TRIM`), the only one that glows, so the top grade reads the 
 No saturated red (danger), and gold only where it fits. Steel gets smoother and edges brighter with
 each grade (`grade_polish`). Each grade also adds one small part, stacking, with the same meaning in
 every family: **Beta** bands on the grip or haft, **Gamma** a bright collar, **Delta** studs,
-**Epsilon** a dark plate or inlay, **Zeta** spurs, **Omega** aether lines. They are built in
+**Epsilon** a dark plate or inlay, **Zeta** spurs, **Omega** aether lines plus an aura (`ModelLibrary.omega_aura`: a faint aether haze
+clinging to the weapon and motes rising off it, in world space so a swing leaves a trail of them). They are built in
 `build_weapons.py` inside `with w.tier(n):` (slots named `dark_g3` and so on, one glb per family) and
 `ModelLibrary._weapon_mesh_at` leaves out the parts above the weapon's grade. The silhouette and reach
 never change (a test checks Omega reaches no further than Alpha). View a ladder with

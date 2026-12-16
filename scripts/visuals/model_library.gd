@@ -1412,6 +1412,8 @@ static func weapon_shape(w: WeaponDef) -> Node3D:
 		var art_mesh := _weapon_mesh_at(family, grade)
 		if art_mesh != null:
 			_weapon_from_art(root, art_mesh, w, c, metal, edge, dark, grip)
+			if grade == Enums.Grade.OMEGA:
+				root.add_child(omega_aura(art_mesh.get_aabb()))
 			return root
 	var along := Vector3(-90, 0, 0)       # a cylinder or cone lying along the weapon, tip forward
 	var below := Vector3(0, 90, 0)        # a wedge whose point is at the haft and edge below
@@ -1631,6 +1633,45 @@ static func _weapon_mesh(family: String) -> ArrayMesh:
 		scene.free()
 	_weapon_meshes[id] = found
 	return found
+
+
+## Omega's aura (step 138): an aether haze clinging to the weapon and motes rising off it. The
+## motes live in world space, so a swing leaves a faint trail of them. Aether blue: glow is aether.
+static func omega_aura(box: AABB) -> Node3D:
+	var aura := Node3D.new()
+	aura.name = "OmegaAura"
+	var col: Color = GRADE_TRIM[Enums.Grade.OMEGA]
+	var ext := (box.size * 0.5).max(Vector3.ONE * 0.04)
+	var haze := GroundFx._particles(10, 1.4, 0.3, true)
+	haze.name = "Haze"
+	var hm: ParticleProcessMaterial = haze.process_material
+	hm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	hm.emission_box_extents = ext * 0.8
+	hm.gravity = Vector3.ZERO
+	hm.scale_min = 0.7
+	hm.scale_max = 1.3
+	hm.color_ramp = GroundFx._ramp([Color(col, 0.0), Color(col, 0.22), Color(col, 0.0)])
+	haze.position = box.get_center()
+	haze.visibility_aabb = AABB(-ext * 2.0, ext * 4.0)
+	aura.add_child(haze)
+	var motes := GroundFx._particles(22, 1.1, 0.055, true)
+	motes.name = "Motes"
+	motes.local_coords = false
+	var mm: ParticleProcessMaterial = motes.process_material
+	mm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	mm.emission_box_extents = ext
+	mm.direction = Vector3.UP
+	mm.spread = 35.0
+	mm.initial_velocity_min = 0.15
+	mm.initial_velocity_max = 0.45
+	mm.gravity = Vector3(0, 0.5, 0)
+	mm.scale_min = 0.6
+	mm.scale_max = 1.4
+	mm.color_ramp = GroundFx._ramp([Color(1, 1, 1, 0.0), Color(col.lightened(0.3), 0.95), Color(col, 0.0)])
+	motes.position = box.get_center()
+	motes.visibility_aabb = AABB(-ext * 3.0 - Vector3(0, 0, 0), ext * 6.0 + Vector3(0, 1.0, 0))
+	aura.add_child(motes)
+	return aura
 
 
 ## A family's mesh as one grade shows it: tier parts (slots named "<slot>_g<n>", shown from grade n

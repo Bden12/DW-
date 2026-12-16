@@ -165,7 +165,7 @@ func _process(_delta: float) -> bool:
 				at = l.center(6, 29) + Vector3(1.2, 0, 0)
 				player.rotation.y = PI / 2
 			"armory":   # the held weapon close up at the game camera's angle (WEAPON=, GRADE=; step 138)
-				at = l.center(6, 29) + Vector3(-1.5, 0, 0)
+				at = l.center(12, 5)   # the pass: quiet (the traveler wanders by camp's spot)
 				player.rotation.y = -PI / 2
 				arena.rig.distance = 4.2
 			"vista":
