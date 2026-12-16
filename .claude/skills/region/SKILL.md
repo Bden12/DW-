@@ -31,6 +31,7 @@ note when a step is left half done. Design lives in GDD 09 (Field areas, Dungeon
 | 8 | Docs, trailer shot, perf | `verify-and-ship`, `benchmark` | unit; bench counts |
 
 Steps 1-3 can run in parallel sessions (different folders); 5-6 need 3-4; 7 needs everything.
+The table's # and the plan's rows are **not** git step numbers. A prompt for a new session says "take the next free step number from `tools/sh/branches.sh`; name the plan row", never a fixed number.
 
 ## Anchors (step 122)
 - `scripts/world/region_def.gd`: `RegionDef` (`all`, `by_id`, `by_key`, `saltmere()`): field/dungeon scripts, `field_band` / `dungeon_band`, `records_id` / `mode_key`, `siege_flag`, `recipes` (packs, events, affinity), `siege` slot (`waves`, `lanes`, `phase_elites`, `heart`). New region: a new static builder + an entry in `all()`.
