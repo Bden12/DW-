@@ -1,5 +1,7 @@
 # Playtest 1 fix plan (Jesse, Zeph, general notes; 2026-12-15)
 
+**Status (15 Dec 2026): done.** Every item merged to `main` in steps 79-116 (S3 and E2 merged under their branch names, `claude/s3-buried-chest` and `claude/p2-e2-sluiceguards`). Player-facing summary: `PATCH-NOTES-playtest-1.md`. The next round follows the `playtest-round` skill.
+
 Every note from the playtest is covered below, sorted into categories. Each item is one **self-contained
 prompt for a Sonnet session**: copy the whole fenced block into a fresh session. Some notes share a
 prompt because they touch the same code (the note text is quoted inside the prompt).

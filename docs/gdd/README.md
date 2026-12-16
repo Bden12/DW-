@@ -38,4 +38,9 @@ What comes next and in what order: [the roadmap](../ROADMAP.md).
 - **Rarity**: the loot quality of a drop: Common, Rare, Epic, Legendary, Mythic.
 - **Variant**: an enemy spawn rank: Normal, Rare, Elite, Super Elite.
 - **Aether shards**: currency that drops from every enemy, spent at the Shardkeeper (the keeper NPC).
-- **Mode**: a story difficulty: Normal, Hard or Very Hard. **Overload N** is the endless endgame ladder.
+- **Mode**: a story difficulty: Normal, Hard, Very Hard or Nightmare, each unlocked by clearing the one before (GDD 10). **Overload N** is the endless endgame ladder.
+- **Relic**: a held item tied to a weapon type that adds an effect (a wave, an echo, a chain arc); challenge goals award most of them (GDD 06).
+- **Components**: family parts from dismantling weapons, spent on Prime upgrades (GDD 06).
+- **Sapstones**: leftover siege sap turned into a graft for a chip at the Forge (GDD 19).
+- **Favourites**: up to four weapons marked to cycle with the swap key (GDD 03).
+- **Compendium**: the in-game reference book (GDD 16).

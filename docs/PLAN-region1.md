@@ -1,5 +1,7 @@
 # Region 1 finish plan: Saltmere Flats + the Drowned Spire
 
+**Status (15 Dec 2026): done.** Region 1's polish shipped in steps 47-70; this plan is kept as history. Current progress: `docs/ROADMAP.md`.
+
 Planner and roadmap for taking region 1 from "mechanically complete slice" to "finished, shippable
 first area". It condenses [ROADMAP.md](ROADMAP.md) Phases 1–3 (steps 3–12 there) into one tracker
 with exit criteria. Step numbers continue from `main` (step 48 is the last done); claim the real

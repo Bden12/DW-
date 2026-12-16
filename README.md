@@ -6,6 +6,7 @@ An original action RPG that pays homage to the classic creature action RPGs of t
 - **Roadmap:** [docs/ROADMAP.md](docs/ROADMAP.md): what is built and what comes next
 - **Engine:** Godot 4.4.1 (GDScript). Region 1 (the Frontier Camp, Saltmere Flats, the Gate Siege and the Drowned Spire) is playable end to end.
 - **Art direction and creature design sheets:** [docs/art/](docs/art/README.md)
+- **Working on it with Claude Code:** [CLAUDE.md](CLAUDE.md); agents run by someone other than the owner start at [CONTRIBUTING-AGENTS.md](CONTRIBUTING-AGENTS.md)
 
 All names, creatures, places and assets in this project are original.
 
@@ -13,8 +14,14 @@ All names, creatures, places and assets in this project are original.
 - **Region 1 is built and polished:** a built camp (Blender prop kit, holo signs, the Realm Portal, eight stall keepers), Saltmere Flats with sculpted cliffs and ambient life, the Gate Siege, and the Drowned Spire with its own wall kit.
 - **Sound:** baked and synthesised effects, ambience beds per area, stingers and adaptive scores for the field and the Spire.
 - **Combat:** a damage-number hierarchy, stacked telegraphs that stay readable, a camera-distance option, combo finishers on every melee family, special rounds on ranged weapons, pack plays and commanders that bring a Warden or Mender.
-- **Between runs:** a goal ledger at the Shardkeeper, records on a plaque and the waystone, sapstone grafting at the Forge, and siege replays.
-- **Next:** wards and heart polish (models, bots, balance), a story frame and onboarding, the Lantern Deep, region 2. See the roadmap.
+- **Weapons:** 21 families with their own move sets and models; weight sets speed (light +10%, medium +5%), light weapons and the Rapier carry a passive dodge chance, gun aim mode (hold Aim to strafe with a reticle), four favourite weapons with a swap key.
+- **Between runs:** a goal ledger at the Shardkeeper with challenge relics for every weapon type, records on a plaque and the waystone, sapstone grafting at the Forge, siege replays, and the Gate Disk's return portal.
+- **Items and menus:** sell and dismantle rules (equipped gear can't be sold, shop gear is destroyed rather than dismantled), item lock, sorting, fast scrolling, shop compare and buy-multiple, chip tooltips and mass removal, and a bag that grows 15 slots per unlocked mode.
+- **Modes:** Normal, Hard, Very Hard and Nightmare, each unlocked by clearing the one before.
+- **Readability and accessibility:** enemy nameplates, an overhead HP/MP bar, damage numbers for every source, a minimap compass, colorblind mode (Protanopia, Deuteranopia, Tritanopia, with striped telegraphs), camera recenter and Auto-behind follow, button prompts for keyboard, Xbox and PlayStation.
+- **The Compendium:** an in-game reference (stats with worked examples, the damage formula, elements, statuses, modifiers and modes, weapons, gear, enemies and hazards you have met), from the pause menu or the title screen.
+- **Playtest 1** is done: every note is fixed (steps 79–116); see [the patch notes](PATCH-NOTES-playtest-1.md).
+- **Next:** a story frame and onboarding, the Lantern Deep, region 2. See the roadmap.
 
 ## Running it
 1. Install **Godot 4.4** (4.4.1 or later 4.4.x, standard build, not .NET): https://godotengine.org/download/archive/4.4.1-stable/
@@ -58,6 +65,8 @@ All names, creatures, places and assets in this project are original.
 
 **Hard mode.** Beating the Leviathan on Normal unlocks Hard at the Mode Stone. Enemies move up to Lv 16–30, every wave gets an extra enemy, Elites and Rares are more common, and drops are better. The shops start selling Beta chips and Gamma gear. On Hard, one wall of the chest room is cracked: hit it three times with a melee weapon to open a hidden room of Elites with two rich chests.
 
+**Very Hard and Nightmare.** Beating the Leviathan on Hard opens Very Hard, and clearing Very Hard opens Nightmare. Each mode moves enemies up one level band and raises their HP and damage (×1.6 on Hard, ×2.2 on Very Hard, ×2.8 on Nightmare), with more Rares and Elites, better drops (Nightmare: grade +3, all chips Gamma), faster siege walkers, and a Leviathan that attacks more often and keeps more mire up. Every unlocked mode adds 15 bag slots. Details: [GDD 10](docs/gdd/10-difficulty.md).
+
 **Saving.** The game saves by itself whenever you're back in camp, close a menu in camp, rest at a shrine or change mode, and it loads your save on start. You can also save from the bag (I), or start a new game there. A run in progress isn't saved: loading puts you in camp.
 
 ![The hidden Elite room on Hard](docs/screenshots/s9-hidden.png)
@@ -97,10 +106,11 @@ Elites roll 1 trait and Super Elites roll 2: Shielded, Volatile, Hasted, Vampiri
 | Full map | M | Select / Create |
 | Reload the last save | R | n/a |
 
-Every binding can be changed: **Options > Controls** on the title screen (keyboard, mouse and gamepad; a button already in use swaps). Choices are kept in `user://controls.cfg`. PlayStation pads show Cross / Circle / Square / Triangle in menus and prompts. **Options > Controls > Gamepad layout** switches between the PlayStation and Xbox profiles (same positions, plus the touchpad for the map on PlayStation); weapons change in the equipment screen. Every button can still be rebound. **Options** also has Camera distance (Near / Normal / Far), Damage numbers (All / Crits and big hits / Off) and an Ambience volume.
+Every binding can be changed: **Options > Controls** on the title screen (keyboard, mouse and gamepad; a button already in use swaps). Choices are kept in `user://controls.cfg`. PlayStation pads show Cross / Circle / Square / Triangle in menus and prompts. **Options > Controls > Gamepad layout** switches between the PlayStation and Xbox profiles (same positions, plus the touchpad for the map on PlayStation); weapons change in the equipment screen. Every button can still be rebound. **Options** also has Camera distance (Near / Normal / Far), Camera follow (Free / Auto-behind), Damage numbers (All / Crits and big hits / Off), the overhead bar (Auto / Always / Off), Aim speed, Colorblind mode and an Ambience volume. Prompts follow the last device you touched.
 | Dev: spawn a random enemy as Normal / Rare / Elite / Super Elite | F1 / F2 / F3 / F4 | n/a |
 
 ## Tests
+The quick way (Linux, macOS, or Git Bash on Windows): `tools/sh/setup.sh` once on Linux, then `tools/sh/check.sh` for the unit tests and `tools/sh/check.sh --smoke|--spire|--full` for the bot runs (the `test-scope` skill says which one a change needs). The raw commands:
 ```bash
 GODOT=/path/to/godot tools/run_tests.sh       # unit tests for every formula and system
 GODOT=/path/to/godot tools/simulate.sh        # spawn/drop distributions per mode
@@ -116,7 +126,7 @@ xvfb-run godot --path . --rendering-driver vulkan --script res://tools/anim_shee
 xvfb-run godot --path . --rendering-driver vulkan --script res://tools/anim_sheet.gd -- res://docs/art/anim moves   # weapon move-set filmstrips
 godot --headless --path . --script res://tools/export_sfx.gd                # sound previews → docs/audio/*.wav
 ```
-Known issue: `test_step69` ("the play ends") depends on the real clock and fails; the rest of the unit suite passes (455 of 456 at step 70).
+The unit suite passes in full (692 tests at step 118).
 
 ## Layout
 - `docs/gdd/`: game design document
@@ -128,5 +138,5 @@ Known issue: `test_step69` ("the play ends") depends on the real clock and fails
 - `scripts/`: stats, combat, progression, loot, creature, items, economy, player, enemies, world, ui
 - `tools/blender/`: Blender build scripts for creatures, props, weapons, field and Spire kits
 - `tools/sh/`: render, benchmark, setup and branch helpers
-- `.claude/skills/`: the project's working skills (session-sync, lean-session, sfx, creature-model, and more)
+- `.claude/skills/`: the project's working skills (session-sync, lean-session, ui-feature, item-economy, creature-model, and more; listed in `CLAUDE.md`)
 - `tests/`: unit tests and the gameplay smoke test

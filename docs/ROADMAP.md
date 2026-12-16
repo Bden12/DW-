@@ -1,4 +1,21 @@
-# ShardFall roadmap (from the review of `main` at step 46, Dec 2026; progress updated at step 70)
+# ShardFall roadmap (from the review of `main` at step 46, Dec 2026; progress updated at step 117)
+
+**Progress, 15 Dec 2026 (steps 71-117):** the batches A-F (steps 72-78: weapon feel and damage, second
+enemy specials, siege lanes, the Rotbloom heart rebuild, Blender trees and the Spire gate, dismantling and
+components) and **every item of the first playtest** (`docs/PLAN-playtest-1.md`, steps 79-116; player-facing
+summary in `PATCH-NOTES-playtest-1.md`):
+- combat: Burner, Lance, Thin Axe and Wind Seam retuned, finisher effects that scale with grade, speed by
+  weapon weight, passive dodge on light weapons, gun aim mode, four favourite weapons with a swap key;
+- enemies and bosses: the Sluiceguard parry hint and more Sluiceguards on harder modes, the Rotbloom heart's
+  Spore Burst and new look, the Lobber's aim, tiny enemies hittable, a boss-arena KO back to the shrine;
+- items and menus: sell/dismantle rules, item lock, sorting, fast scroll, shop compare and buy-multiple, chip
+  help, weapon tech lines, the Gate Disk return portal with a disk cooldown, bag +15 per mode, ten challenge relics;
+- modes: Very Hard (after Hard) and Nightmare (after Very Hard);
+- readability: enemy nameplates, the overhead bar, damage numbers for every source, the minimap compass,
+  colorblind mode, camera recenter and follow, the Compendium;
+- performance (X1): far enemies sleep, off-screen models pose at 10 Hz (`docs/perf/README.md`).
+Step 117 added skills for UI, options, items, modes, playtest rounds and docs sync, and
+`CONTRIBUTING-AGENTS.md` for agents run by other people. The Phase 1/2 text below is the plan as written.
 
 **Progress, 13 Dec 2026:** Phase 1 is built (steps 47-61), plus sound reworks (50-52), the NPC and
 keeper people (62-63), modelled weapons (64), the Cindrel line redesign (65), player feel (66),
