@@ -33,12 +33,14 @@ func begin_cast(s: SpellDef) -> bool:
 	if not can_cast(s):
 		return false
 	mp -= s.mp_cost
-	_cooldowns[s.id] = s.cooldown
+	_cooldowns[s.id] = s.cooldown * cooldown_mult
 	return true
 
 
 ## Step 129: MP regeneration multiplier (Still Water sets it each frame).
 var regen_mult := 1.0
+## Step 133: spell cooldown multiplier (Quickcast sets it each frame).
+var cooldown_mult := 1.0
 
 
 func on_damaged() -> void:
