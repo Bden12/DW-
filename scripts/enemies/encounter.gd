@@ -37,6 +37,7 @@ const ROLES := {
 	"Brinecrab Sentinel": "brute", "Gullrake": "swarm", "Tidepot": "mimic", "Reedlash": "ranged",
 	"Warden": "underling", "Mender": "underling",
 	"Sporewing": "ranged", "Hollowstump": "mimic",   # step 125: evolved kinds (region 2)
+	"Gloomtoad": "brute", "Leechling": "swarm",   # step 127: new kinds (region 2)
 }
 const COST := {
 	"swarm": 0.5, "skirmisher": 1.0, "emerger": 1.0, "ranged": 1.5, "caster": 1.5, "mimic": 1.5,

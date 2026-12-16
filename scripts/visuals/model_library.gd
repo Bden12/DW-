@@ -25,7 +25,7 @@ const ELEMENT_PALETTE := {
 const IDS: Array[StringName] = [&"cindrel", &"pyrefang", &"magmaul", &"gristlehop", &"mirebulb",
 	&"rustcarapace", &"stormwing", &"hexlantern", &"sluiceguard", &"spire_leviathan", &"warcaller",
 	&"siltmaw", &"reedlash", &"brinecrab_sentinel", &"gullrake", &"tidepot", &"warden", &"mender",
-	&"sporewing", &"hollowstump"]
+	&"sporewing", &"hollowstump", &"gloomtoad", &"leechling"]
 
 ## People (NPCs): the same rig and art pipeline, but not enemies (no slice-content entry).
 const NPC_IDS: Array[StringName] = [&"scout", &"traveler", &"keeper_disk", &"keeper_chip",
@@ -970,6 +970,65 @@ func _r_hollowstump() -> void:
 	_r_tidepot()
 	part(model.hips, "cyl", Vector3(0.86, 0.5, 0.86), Vector3(0, 0.35, 0), dark)          # bark
 	part(model.hips, "box", Vector3(0.36, 0.06, 0.2), Vector3(0.3, 0.6, 0.0), accent)     # fungus shelf
+
+
+## Gloomtoad (step 127) — region 2's brute: a squat, warty swamp toad the size of a boulder, a
+## wide mouth full of tongue, bulging eyes on top, thick forelegs it slams down with and big folded
+## hind legs it leaps from. Olive and bruise-green, pale belly, a few glowing toxin warts.
+func _r_gloomtoad() -> void:
+	model.gait = "hop"
+	limbs(model, Vector3(0.55, 0.5, 0.3), "legs", func(p: Node3D, s: float):
+		part(p, "ball", Vector3(0.5, 0.6, 0.7), Vector3(0.04 * s, 0.0, 0.0), main)              # haunch
+		part(p, "pill", Vector3(0.2, 0.5, 0.2), Vector3(0.12 * s, -0.28, -0.12), main, Vector3(-50, 0, 0))   # shin
+		part(p, "ball", Vector3(0.34, 0.12, 0.5), Vector3(0.14 * s, -0.46, -0.3), belly)         # webbed foot
+		for k in 3:
+			part(p, "ball", Vector3(0.08, 0.06, 0.12), Vector3((0.14 + (k - 1) * 0.11) * s, -0.46, -0.56), dark))
+	var h := hips_at(0.62)
+	part(h, "ball", Vector3(1.4, 0.95, 1.3), Vector3(0, 0.18, 0), main)                      # body
+	part(h, "ball", Vector3(1.0, 0.6, 0.9), Vector3(0, -0.05, -0.15), belly)
+	for v in [Vector3(0.4, 0.62, 0.1), Vector3(-0.35, 0.58, 0.3), Vector3(0.1, 0.66, 0.35), Vector3(-0.15, 0.6, -0.2)]:
+		part(h, "ball", Vector3(0.16, 0.12, 0.16), v, glow)                                  # toxin warts
+	for v in [Vector3(0.55, 0.45, -0.2), Vector3(-0.5, 0.5, 0.2), Vector3(0.3, 0.55, 0.45)]:
+		part(h, "ball", Vector3(0.12, 0.1, 0.12), v, dark)
+	var hd := pivot(h, Vector3(0, 0.45, -0.58), "Head")
+	model.head = hd
+	part(hd, "ball", Vector3(0.95, 0.5, 0.7), Vector3(0, 0.0, -0.05), main)                  # broad head
+	part(hd, "ball", Vector3(0.85, 0.2, 0.6), Vector3(0, -0.2, -0.06), belly)                # throat sac
+	part(hd, "box", Vector3(0.82, 0.04, 0.05), Vector3(0, -0.06, -0.38), dark)               # the wide mouth line
+	for side in [1.0, -1.0]:                                                                 # bulging eyes on top
+		part(hd, "ball", Vector3(0.22, 0.2, 0.22), Vector3(0.28 * side, 0.3, -0.05), main)
+	eyes(hd, 0.08, Vector3(0.28, 0.34, -0.12), Vector3(0.3, 0.2, -1.0), 0.35, dark)
+	limbs(h, Vector3(0.62, 0.1, -0.35), "arms", func(p: Node3D, s: float):
+		part(p, "pill", Vector3(0.26, 0.6, 0.26), Vector3(0, -0.28, -0.08), main, Vector3(-15, 0, 0))
+		part(p, "ball", Vector3(0.34, 0.14, 0.42), Vector3(0, -0.6, -0.16), belly)           # splayed hand
+		for k in 3:
+			part(p, "ball", Vector3(0.08, 0.06, 0.12), Vector3((k - 1) * 0.12, -0.62, -0.42), dark)
+		hand(p, Vector3(0, -0.58, -0.14), s))
+
+
+## Leechling (step 127) — region 2's swarm: a small leech-slug, ribbed and dark, a round toothed
+## sucker for a mouth, a wriggling tail; pale underneath. About knee-high.
+func _r_leechling() -> void:
+	model.gait = "hop"
+	var h := hips_at(0.2)
+	part(h, "ball", Vector3(0.3, 0.26, 0.58), Vector3(0, 0, 0), main)
+	part(h, "ball", Vector3(0.22, 0.14, 0.44), Vector3(0, -0.07, -0.02), belly)
+	for z in [-0.12, 0.0, 0.12]:
+		part(h, "cyl", Vector3(0.31, 0.03, 0.31), Vector3(0, 0.0, z), dark, Vector3(90, 0, 0))   # ribs
+	part(h, "ball", Vector3(0.08, 0.06, 0.08), Vector3(0, 0.12, 0.05), glow)
+	var hd := pivot(h, Vector3(0, 0.0, -0.3), "Head")
+	model.head = hd
+	part(hd, "ball", Vector3(0.24, 0.22, 0.2), Vector3(0, 0, -0.04), main)
+	part(hd, "cyl", Vector3(0.2, 0.05, 0.2), Vector3(0, -0.01, -0.15), dark, Vector3(90, 0, 0))   # the sucker
+	for k in 6:
+		var a := TAU * k / 6.0
+		part(hd, "tip", Vector3(0.025, 0.06, 0.025), Vector3(cos(a) * 0.07, sin(a) * 0.07 - 0.01, -0.17), claw, Vector3(-90, 0, 0))
+	eyes(hd, 0.025, Vector3(0.08, 0.08, -0.1), Vector3(0.6, 0.2, -1.0))
+	var t0 := pivot(h, Vector3(0, 0.0, 0.28))
+	part(t0, "ball", Vector3(0.18, 0.16, 0.3), Vector3(0, 0, 0.12), main)
+	var t1 := pivot(t0, Vector3(0, 0, 0.26))
+	part(t1, "ball", Vector3(0.1, 0.1, 0.22), Vector3(0, 0, 0.1), dark)
+	model.tail.assign([t0, t1])
 
 
 ## Sluiceguard — water mini-boss: an armoured gate-keeper with a sluice-gate shield and anchor mace.

@@ -123,6 +123,22 @@ var _last_phase: Phase = Phase.OFF
 ## A spore cloud with no plate (spore_cloud: a Mirebulb's death): bursts at once, frees itself after.
 var one_shot := false
 var cloud_radius := POISON_RADIUS
+## A pool that dries up (toxic_pool: a Gloomtoad's belly-flop): seconds it lasts, 0 = for good.
+var lifetime := 0.0
+var _life := 0.0
+## How long a dying pool takes to sink away, and how long a fresh one takes to spread.
+const POOL_SPREAD := 0.3
+const POOL_SINK := 1.0
+
+
+## A toxic pool that dries up after `seconds` (a Gloomtoad's belly-flop, step 127): the swamp
+## dungeon's pool (half speed, bubbling warning, then poison) with a life. It spreads out over
+## POOL_SPREAD s and sinks away over its last POOL_SINK s; the warning on wading in is unchanged.
+static func toxic_pool(at: Vector3, radius: float, seconds: float,
+		p_mode: Enums.Mode = Enums.Mode.NORMAL, p_overload: int = 0) -> FloorHazard:
+	var h := make(Kind.TOXIC, at, Vector2(radius, radius) * 2.0, 0.0, p_mode, p_overload)
+	h.lifetime = seconds
+	return h
 
 
 ## A one-shot spore cloud at `at` (a Mirebulb's death, GDD 08): the trap's cloud and poison
@@ -174,6 +190,15 @@ func advance(delta: float, players = null) -> void:
 		return
 	var before := _clock()
 	_t += delta
+	if lifetime > 0.0:
+		_life += delta
+		if is_inside_tree():
+			scale = Vector3.ONE * clampf(minf(_life / POOL_SPREAD, (lifetime - _life) / POOL_SINK), 0.05, 1.0)
+		if _life >= lifetime:
+			active = false
+			if is_inside_tree():
+				queue_free()
+			return
 	for id in _hit_cd.keys():
 		_hit_cd[id] = _hit_cd[id] - delta
 	match kind:

@@ -521,6 +521,65 @@ const KEYS := {
 		[0.55, {"twist": 1.0, "lean": 0.25, "sq": 0.12, "head": 0.3, "roll": 0.2}, "out"],
 		[0.8, {"twist": 1.1, "lean": 0.2, "head": 0.2, "roll": 0.15}, "out"],
 		[1.0, {}, "io"]],
+
+	# --- Gloomtoad (step 127): a squat swamp brute. Held tells: the ready (fist raised), the
+	# crouch before its leap, the aim (mouth open, tongue ready). The leap arcs onto its circle and
+	# lands flat (the belly-flop); the flop is the long punish. The pulled tongue is a head snap.
+	"gt_ready": [
+		[0.4, {"arm": -2.4, "off": -1.2, "lean": -0.25, "sq": 0.1, "rise": 0.06, "head": -0.2, "stance": 0.25}, "io"],
+		[1.0, {"arm": -2.6, "off": -1.3, "lean": -0.3, "sq": 0.12, "rise": 0.08, "head": -0.25, "stance": 0.28}, "io"]],
+	"gt_swipe": [
+		[0.25, {"arm": -0.6, "off": -0.6, "lean": 0.45, "sq": -0.12, "lunge": 0.4, "head": 0.2, "twist": 0.3, "stance": 0.35}, "out"],
+		[0.6, {"arm": -0.4, "off": -0.5, "lean": 0.35, "lunge": 0.35, "twist": 0.25}, "out"],
+		[1.0, {}, "io"]],
+	"gt_crouch": [
+		[0.4, {"sq": -0.34, "lean": 0.2, "rise": -0.14, "head": 0.25, "stance": 0.45, "arm": -0.5, "off": -0.5}, "io"],
+		[1.0, {"sq": -0.42, "lean": 0.24, "rise": -0.18, "head": 0.3, "stance": 0.5, "arm": -0.55, "off": -0.55}, "io"]],
+	"gt_leap": [
+		[0.15, {"sq": 0.22, "lean": -0.25, "air": 0.8, "head": -0.25, "arm": -1.6, "off": -1.6, "stance": 0.2}, "out"],
+		[0.6, {"sq": 0.12, "lean": 0.1, "air": 1.2, "head": 0.1, "arm": -1.0, "off": -1.0}, "io"],
+		[0.88, {"sq": -0.2, "lean": 0.55, "air": 0.0, "head": 0.3, "arm": -0.4, "off": -0.4, "stance": 0.4}, "in"],
+		[1.0, {"sq": -0.45, "lean": 0.7, "rise": -0.2, "stance": 0.5}, "out"]],
+	"gt_flop": [
+		[0.15, {"sq": -0.5, "lean": 0.75, "rise": -0.22, "head": 0.3, "stance": 0.55, "arm": 0.2, "off": 0.2}, "out"],
+		[0.7, {"sq": -0.46, "lean": 0.7, "rise": -0.2, "head": 0.35, "stance": 0.5, "arm": 0.1, "off": 0.1}, "io"],
+		[1.0, {"sq": -0.1, "lean": 0.2}, "io"]],
+	"gt_aim": [
+		[0.4, {"lean": -0.3, "rise": 0.1, "head": -0.55, "sq": 0.12, "arm": -0.3, "off": -0.3, "stance": 0.3}, "io"],
+		[1.0, {"lean": -0.34, "rise": 0.12, "head": -0.6, "sq": 0.14, "arm": -0.32, "off": -0.32, "stance": 0.32}, "io"]],
+	"gt_tongue": [
+		[0.2, {"lean": 0.5, "lunge": 0.4, "head": 0.55, "sq": -0.12, "stance": 0.4, "arm": -0.4, "off": -0.4}, "out"],
+		[0.8, {"lean": 0.55, "lunge": 0.45, "head": 0.6, "sq": -0.14, "stance": 0.42}, "io"],
+		[1.0, {}, "io"]],
+	"gt_slam": [
+		[0.35, {"arm": -2.8, "off": -2.8, "lean": -0.3, "sq": 0.14, "rise": 0.1, "head": -0.3, "stance": 0.25}, "io"],
+		[0.7, {"arm": 0.2, "off": 0.2, "lean": 0.6, "sq": -0.22, "rise": -0.06, "lunge": 0.4, "head": 0.3, "stance": 0.45}, "out"],
+		[1.0, {"arm": 0.1, "off": 0.1, "lean": 0.45, "lunge": 0.3}, "io"]],
+
+	# --- Leechling (step 127): a small leech-slug. The coil (held) draws it back, the hop throws
+	# it flat and long, clinging squashes it onto the host and drains pulse it; a shake jolts it,
+	# and the fling tumbles it away.
+	"lt_coil": [
+		[0.4, {"sq": -0.3, "lean": -0.35, "rise": -0.06, "head": -0.2, "lunge": -0.15}, "io"],
+		[1.0, {"sq": -0.38, "lean": -0.42, "rise": -0.08, "head": -0.25, "lunge": -0.18}, "io"]],
+	"lt_hop": [
+		[0.2, {"sq": 0.25, "lean": 0.5, "air": 0.55, "lunge": 0.4, "head": 0.3}, "out"],
+		[0.7, {"sq": 0.1, "lean": 0.55, "air": 0.7, "lunge": 0.45, "head": 0.35}, "io"],
+		[1.0, {"sq": -0.3, "lean": 0.3, "air": 0.0}, "in"]],
+	"lt_cling": [
+		[0.3, {"sq": -0.18, "lean": 0.7, "lunge": 0.2, "head": 0.4, "rise": -0.02}, "io"],
+		[0.65, {"sq": -0.22, "lean": 0.72, "lunge": 0.22, "head": 0.45, "rise": -0.02}, "io"],
+		[1.0, {"sq": -0.18, "lean": 0.7, "lunge": 0.2, "head": 0.4}, "io"]],
+	"lt_drain": [
+		[0.3, {"sq": 0.28, "lean": 0.7, "lunge": 0.2, "head": 0.5}, "out"],
+		[1.0, {"sq": -0.18, "lean": 0.7, "lunge": 0.2, "head": 0.4}, "io"]],
+	"lt_jolt": [
+		[0.3, {"sq": 0.2, "lean": 0.4, "roll": 0.5, "head": 0.3, "twist": 0.4}, "out"],
+		[1.0, {"sq": -0.18, "lean": 0.7, "lunge": 0.2, "head": 0.4}, "io"]],
+	"lt_fling": [
+		[0.15, {"sq": 0.3, "lean": 0.4, "air": 0.9, "roll": 0.5, "head": 0.3}, "out"],
+		[0.8, {"sq": -0.1, "air": 0.2, "roll": 1.2, "tumble": TAU}, "linear"],
+		[1.0, {"sq": -0.3, "air": 0.0, "roll": 0.2}, "in"]],
 }
 
 const CONTACT := {"gh_bite": 0.25, "gh_bite2": 0.22, "rc_stomp": 0.72, "gh_leap": 0.85, "rc_jab": 0.2, "mb_spit": 0.5, "mb_puff": 0.8,
@@ -530,9 +589,10 @@ const CONTACT := {"gh_bite": 0.25, "gh_bite2": 0.22, "rc_stomp": 0.72, "gh_leap"
 	"sm_bite": 0.25, "sm_snap": 0.45, "rl_lash": 0.7, "rl_throw": 0.55,
 	"bc_snip": 0.3, "bc_slam": 0.7, "bc_sweep": 0.55, "sg_swing": 0.9, "gr_rake": 0.15, "tp_snap": 0.3, "tp_jet": 0.12, "tp_burst": 0.12,
 	"rc_burst": 0.25, "mb_pop": 0.3,
-	"sp_spit": 0.45, "hs_snap": 0.3, "hs_spit": 0.12, "hs_burst": 0.12}
+	"sp_spit": 0.45, "hs_snap": 0.3, "hs_spit": 0.12, "hs_burst": 0.12,
+	"gt_swipe": 0.25, "gt_slam": 0.7}
 
-const HOLDS := ["gh_coil", "rc_lower", "rc_curl", "sw_rear", "mb_root", "hx_tether", "sg_shield", "sg_brace", "wc_ready", "wc_order", "wc_horn", "sm_gape", "bc_ready", "bc_crouch", "gr_rear", "tp_ready", "tp_aim", "lev_call", "lev_rear", "rc_fuse", "mb_wilt", "sp_rear", "hs_ready", "hs_aim", "hs_dig"]
+const HOLDS := ["gh_coil", "rc_lower", "rc_curl", "sw_rear", "mb_root", "hx_tether", "sg_shield", "sg_brace", "wc_ready", "wc_order", "wc_horn", "sm_gape", "bc_ready", "bc_crouch", "gr_rear", "tp_ready", "tp_aim", "lev_call", "lev_rear", "rc_fuse", "mb_wilt", "sp_rear", "hs_ready", "hs_aim", "hs_dig", "gt_ready", "gt_crouch", "gt_aim", "lt_coil", "lt_cling"]
 
 ## On-death moves: the only ones a corpse plays after "die" (see DeathEffects).
 const DEATH := ["rc_fuse", "rc_burst", "mb_wilt", "mb_pop"]
@@ -554,6 +614,8 @@ const BASIC := {
 	"Tidepot": {"windup": "tp_ready", "strike": "tp_snap", "emerge": "tp_unfold"},
 	"Sporewing": {"shot": "sp_spit"},
 	"Hollowstump": {"windup": "hs_ready", "strike": "hs_snap", "emerge": "hs_unfold"},
+	"Gloomtoad": {"windup": "gt_ready", "strike": "gt_swipe"},
+	"Leechling": {"windup": "lt_coil", "strike": "lt_hop"},
 }
 
 

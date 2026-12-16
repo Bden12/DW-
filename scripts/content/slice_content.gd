@@ -575,6 +575,15 @@ const ENEMIES := {
 	"Tidepot":      {"role": "ranged", "element": Enums.Element.WATER,
 		"stats": [90, 20, 24, 50, 40, 12, 35], "growth": [12, 1, 2.3, 2.6, 1.8, 0.8, 0.6],
 		"color": Color(0.6, 0.39, 0.27), "speed": 2.6, "radius": 0.45, "hit": 0.48, "height": 1.4, "reward": 1.5},
+	# Step 127 (PLAN-region2): new kinds, region 2's. The Gloomtoad is its brute (a swamp toad that
+	# leaps onto a marked shadow, leaves toxic pools and drags you in with its tongue); the
+	# Leechling its swarm (a small leech that hatches from egg clusters and latches on).
+	"Gloomtoad":    {"role": "melee", "element": Enums.Element.DARK,
+		"stats": [175, 0, 32, 66, 40, 12, 26], "growth": [20, 0, 2.9, 3.6, 2.1, 0.6, 0.5],
+		"color": Color(0.32, 0.38, 0.2), "speed": 2.4, "radius": 0.85, "hit": 1.0, "height": 1.7, "reward": 1.5},
+	"Leechling":    {"role": "melee", "element": Enums.Element.DARK,
+		"stats": [28, 0, 14, 14, 14, 4, 78], "growth": [4, 0, 1.4, 0.8, 0.8, 0.2, 1.2],
+		"color": Color(0.3, 0.2, 0.28), "speed": 4.2, "radius": 0.45, "height": 0.95, "reward": 0.35},
 	# Step 125 (PLAN-region2): evolved kinds (EnemyProfiles `base`), region 2's. Each sits above
 	# its parent: about +20% stats and growth, its own element, colour and model.
 	# Sporewing (evolved Stormwing): a fungal flyer whose dive sows spore bombs.

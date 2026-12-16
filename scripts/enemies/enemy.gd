@@ -18,7 +18,7 @@ extends Combatant
 
 signal summoned(add: Enemy)
 
-enum State { MOVE, WINDUP, RECOVER, SPECIAL, TRAVEL, DAZED, EMERGE }
+enum State { MOVE, WINDUP, RECOVER, SPECIAL, TRAVEL, DAZED, EMERGE, LATCHED }
 
 const GRAVITY := 20.0
 const VARIANT_COLORS := [Color(), Color(0.35, 0.55, 1.0), Color(1.0, 0.8, 0.2), Color(0.5, 0.02, 0.1)]
@@ -207,6 +207,23 @@ static var root_bursts := 0
 var _base_element: Enums.Element = Enums.Element.NEUTRAL   # its data element, before an affinity
 var _rain_turn := 0               # specials started: every rain_every-th is the spore rain
 var _roots_turn := 0              # specials started: every roots_every-th is the root lane
+## Step 127: the Gloomtoad (a leap, then a tongue-pull) and the Leechling (the latch).
+static var toad_leaps := 0
+static var toad_flops := 0
+static var tongue_pulls := 0
+static var latches := 0
+static var shake_offs := 0
+var drained := 0.0                # what this leech has drained, in all
+var latch_goal: Node3D            # a host it was sent to latch onto (a ward), else it hunts its target
+var _latch_host: Node3D
+var _latch_shake := 0             # points left before it is shaken off
+var _drain_t := 0.0
+var _relatch_cd := 0.0
+var _latch_layer := 1
+var _latch_mask := 1
+var _tongue_owed := false         # the Gloomtoad's next special is its tongue
+var _pull := {}                   # a tongue-pull in progress: who, left
+var _pools: Array = []            # its toxic pools still lying
 
 
 ## kind is a key in SliceContent.ENEMIES. seed 0 = random.
@@ -806,6 +823,7 @@ func _on_barrier_broken() -> void:
 
 
 func _on_died() -> void:
+	_unlatch()
 	EnemyProfiles.drop_token(self)
 	if squad and role == "commander":
 		popup_text("The squad breaks!", Color(1.0, 0.85, 0.4))
@@ -877,6 +895,9 @@ func _physics_process(delta: float) -> void:
 	if profile.get("underling", false):
 		_bind_tick(delta)
 	velocity.y = 0.0 if is_on_floor() else velocity.y - GRAVITY * delta
+	if _state == State.LATCHED:   # clinging to a host (it needs no target of its own)
+		_latch_step(delta)
+		return
 	_retarget -= delta
 	if _retarget <= 0.0 or not is_instance_valid(target) or target.is_dead():
 		_retarget = 1.0
@@ -922,6 +943,7 @@ func _physics_process(delta: float) -> void:
 	_bolt_cd -= cd
 	_puff_cd -= cd
 	_blink_cd -= cd
+	_relatch_cd -= delta
 	if EnemyProfiles.underling_duty(kind) == &"mend":
 		_mender_tick(delta)
 	_open_t -= delta
@@ -965,6 +987,8 @@ func _physics_process(delta: float) -> void:
 					EnemyProfiles.drop_token(self)
 		State.SPECIAL:
 			_stop()
+			if not _pull.is_empty():
+				_pull_step(delta)
 			if _timer <= 0.0:
 				EnemyProfiles.drop_token(self, "special")   # the tell is over: the next may start
 				if _queued.is_valid():
@@ -1075,6 +1099,7 @@ func _pattern(to: Vector3, dist: float, delta: float) -> void:
 		"guard": _pattern_guard(to, dist, delta)
 		"flock": _pattern_flock(to, dist, delta)
 		"mimic": _pattern_mimic(to, dist, delta)
+		"leech": _pattern_leech(to, dist, delta)
 
 
 ## How close it has to be to start a blow (bigger variants reach further).
@@ -1557,6 +1582,8 @@ func _special_ready(to: Vector3) -> bool:
 		return not flock_busy()
 	if profile.special == "jet":
 		return _facing_angle(to) < 35.0 and _clear_line(target)
+	if profile.special == "latch":
+		return _relatch_cd <= 0.0 and Latch.has_room(target) and _clear_line(target)
 	return true
 
 
@@ -1724,6 +1751,8 @@ func _start_special() -> void:
 			else:
 				_slam(tell)
 		"rake": _rake(tell)
+		"leap": _toad_special(tell)
+		"latch": _latch_hop(tell)
 		"jet":
 			_roots_turn += 1
 			if int(profile.get("roots_every", 0)) > 0 and _roots_turn % int(profile.roots_every) == 0:
@@ -2249,6 +2278,11 @@ func stun(seconds: float, say: String = "Stunned!") -> void:
 	if is_dead():
 		return
 	_stun_guard = seconds + Tuning.STUN_GUARD
+	if _latch_host != null:   # a stunned leech drops off its host
+		_unlatch()
+		global_position.y = target.global_position.y if is_instance_valid(target) else global_position.y
+		snap_visual()
+	_pull = {}        # a tongue cut short lets go
 	_settle_model()   # a sink cut short: it stays up
 	_claw_up = false  # a slam cut short: the claw comes down, its front open while it reels
 	_clam_t = 0.0     # a mimic knocked out of its urn
@@ -2675,6 +2709,11 @@ func receive(result: Dictionary, from: Node = null) -> void:
 			and not result.get("hazard", false):
 		_skip_pulse = true   # hit: it loses its next pulse
 	super.receive(result, from)
+	# A blow that lands on a latched leech knocks it off (and kills it if it can): the way a
+	# ward, which cannot attack, gets rid of one (the siege).
+	if _latch_host != null and not is_dead() and not result.get("dot", false) and not result.get("heal", false):
+		_latch_shake = 0
+		_throw_off()
 	if result.get("guarded", false) and not is_dead() and _state == State.MOVE:
 		animate("bc_block", 0.3)   # the claw jolts back and settles
 	if profile.get("pattern", "") == "mimic":
@@ -3397,6 +3436,354 @@ func _start_guard_break() -> void:
 	_queued = func():
 		_state = State.RECOVER
 		_timer = float(profile.get("recover", 0.7)) * _recover_mult()
+
+
+# --- Step 127: the Gloomtoad and the Leechling (GDD 08, New kinds) --------------------------
+
+## Gloomtoad: its specials alternate, a leap onto a marked shadow and a tongue-pull from range.
+## The tongue waits (stays owed) while you are too close or it has no line to you.
+func _toad_special(tell: float) -> void:
+	var to := target.global_position - global_position
+	to.y = 0.0
+	if _tongue_owed and to.length() >= float(profile.tongue_min) * scale.x and _clear_line(target):
+		_tongue_owed = false
+		_tongue(float(profile.tongue_tell) * _tell_mult())
+		return
+	_tongue_owed = true
+	_toad_leap(tell)
+
+
+## It crouches (the held tell) while a red shadow fills where you stand (stopped short of a wall,
+## at most leap_range m away), then leaps (`_begin_travel`) and lands on it as the circle fills: a
+## belly-flop (unblockable, step out) that leaves a toxic pool, and a long recovery, the punish.
+func _toad_leap(tell: float) -> void:
+	var from := global_position
+	var to := target.global_position - from
+	to.y = 0.0
+	var dir := to.normalized() if to.length() > 0.01 else forward()
+	var reach := minf(to.length(), float(profile.leap_range) * scale.x)
+	var wall := _wall_ahead(from, dir, reach)
+	if not wall.is_empty():
+		var w: Vector3 = wall.position
+		reach = maxf(Vector2(w.x - from.x, w.z - from.z).length() - 0.8, 0.0)
+	var land := from + dir * reach
+	land.y = target.global_position.y
+	var flight := minf(float(profile.leap_flight), tell * 0.5)
+	face(dir, 1.0, 1000.0)
+	var t := AttackTelegraph.circle(get_parent(), land, float(profile.flop_radius) * scale.x, tell)
+	t.landed.connect(_on_flop)
+	animate("gt_crouch", tell - flight)
+	Sfx.play("toad_croak", global_position + Vector3(0, 0.8, 0), -2.0, size_pitch())
+	_timer = maxf(tell - flight, 0.05)
+	_queued = func():
+		toad_leaps += 1
+		_begin_travel(dir, reach, maxf(reach, 0.1) / flight, "gt_leap", 0.0, Callable(), State.RECOVER,
+			float(profile.flop_recover) * _recover_mult(), "gt_flop")
+
+
+## The belly-flop lands (the circle filled): damage in the ring, a shudder, and a toxic pool.
+func _on_flop(center: Vector3, radius: float) -> void:
+	if not is_inside_tree() or is_dead() or _state == State.DAZED:
+		return
+	toad_flops += 1
+	get_tree().call_group("camera_rig", "add_trauma", 0.4)
+	Sfx.play("toad_flop", center + Vector3(0, 0.3, 0))
+	ImpactFx.burst(get_parent(), center + Vector3(0, 0.2, 0), Vector3.UP, Color(0.35, 0.5, 0.15), 10)
+	for pc in _players_where(func(p): return AttackTelegraph.point_in_circle(p.global_position, center, radius, p.telegraph_margin())):
+		_deal(pc, DamageCalc.unblockable(stats.strength * dmg_mult * float(profile.flop_mult),
+			pc.stats.spirit, pc.stats.get_res(_special_elem(Enums.Element.DARK))), false)
+	_make_pool(center)
+	_affinity_field(center)
+
+
+## The flop's pool: the swamp dungeon's toxic pool (FloorHazard.toxic_pool) that dries up. At most
+## pool_max of one toad's lie at once; its oldest dries first, so a long fight is not a flood.
+func _make_pool(at: Vector3) -> void:
+	var p := get_parent()
+	if p == null or not is_inside_tree():
+		return
+	_pools = _pools.filter(func(h): return is_instance_valid(h))
+	while _pools.size() >= int(profile.pool_max):
+		var old: FloorHazard = _pools.pop_front()
+		old.queue_free()
+	var h := FloorHazard.toxic_pool(at, float(profile.pool_radius) * scale.x, float(profile.pool_time), mode)
+	p.add_child(h)
+	_pools.append(h)
+
+
+## How far its tongue reaches toward `dir`: tongue_length, cut short by the first wall.
+func tongue_length(from: Vector3, dir: Vector3) -> float:
+	var length := float(profile.tongue_length) * scale.x
+	var wall := _wall_ahead(from, dir, length)
+	if wall.is_empty():
+		return length
+	var w: Vector3 = wall.position
+	return maxf(Vector2(w.x - from.x, w.z - from.z).length() - 0.3, 0.5)
+
+
+## The tongue: it rears and aims (the held tell) while a red lane fills toward you, stopped by the
+## first wall. When it fills the tongue lashes the whole lane at once: whoever is still in it
+## (and has a clear line) takes a light hit and is dragged in (`shove` each frame, so walls stop
+## you as they stop everything); then it follows with a slam on a red circle at its feet (blockable,
+## a parry stuns it). Step out of the lane and it only whiffs, and a whiff is the punish.
+func _tongue(tell: float) -> void:
+	var start := global_position
+	var dir := target.global_position - start
+	dir.y = 0.0
+	dir = dir.normalized() if dir.length() > 0.01 else forward()
+	face(dir, 1.0, 1000.0)
+	var length := tongue_length(start, dir)
+	var width := float(profile.tongue_width)
+	animate("gt_aim", tell)
+	Sfx.play("toad_croak", start + Vector3(0, 0.8, 0), -2.0, size_pitch() * 0.85)
+	_timer = tell
+	_stop()
+	AttackTelegraph.line(get_parent(), start, dir, length, width, tell)
+	_queued = func():
+		if is_dead() or not is_inside_tree():
+			return
+		Sfx.play("toad_tongue", start + Vector3(0, 0.8, 0))
+		var caught := _players_where(func(p): return AttackTelegraph.point_in_line(p.global_position, start, dir, length, width,
+			p.telegraph_margin()) and _clear_line(p))
+		if caught.is_empty():
+			_state = State.RECOVER
+			_timer = float(profile.tongue_recover) * _recover_mult()
+			animate("gt_flop", _timer)
+			return
+		tongue_pulls += 1
+		for pc in caught:
+			_deal(pc, DamageCalc.unblockable(stats.strength * dmg_mult * float(profile.tongue_mult),
+				pc.stats.spirit, pc.stats.get_res(_special_elem(Enums.Element.DARK))), false)
+		if _state == State.DAZED:
+			return
+		animate("gt_tongue", float(profile.pull_time))
+		_state = State.SPECIAL
+		_timer = float(profile.pull_time)
+		_pull = {"who": caught, "left": float(profile.pull_time)}
+		_queued = func(): _toad_slam(float(profile.slam_tell) * _tell_mult())
+
+
+## One frame of the pull: everyone caught is drawn toward it until they are at its feet.
+func _pull_step(delta: float) -> void:
+	_pull.left -= delta
+	var stop := float(profile.pull_stop) * scale.x
+	for pc in _pull.who:
+		if not is_instance_valid(pc) or pc.is_dead() or not pc.has_method("shove"):
+			continue
+		var d: Vector3 = global_position - pc.global_position
+		d.y = 0.0
+		if d.length() > stop:
+			pc.shove(d.normalized() * float(profile.pull_speed))
+	if _pull.left <= 0.0:
+		_pull = {}
+
+
+## The slam after a pull: a red circle in front of it (where the pull leaves you), then the blow
+## (blockable: a parry stuns it) and a long recovery.
+func _toad_slam(tell: float) -> void:
+	var dir := forward()
+	dir.y = 0.0
+	dir = dir.normalized()
+	var center := global_position + dir * float(profile.slam_ahead) * scale.x
+	var r := float(profile.slam_radius) * scale.x
+	_state = State.SPECIAL
+	_timer = tell
+	_stop()
+	animate("gt_slam", tell / EnemyMoves.CONTACT["gt_slam"])
+	var t := AttackTelegraph.circle(get_parent(), center, r, tell)
+	t.landed.connect(func(c: Vector3, radius: float):
+		if not is_inside_tree() or is_dead() or _state == State.DAZED:
+			return
+		get_tree().call_group("camera_rig", "add_trauma", 0.3)
+		Sfx.play("hit_blunt", c, 0.0, 0.5)
+		ImpactFx.burst(get_parent(), c + Vector3(0, 0.15, 0), Vector3.UP, Color(0.4, 0.5, 0.2), 8)
+		for pc in _players_where(func(p): return AttackTelegraph.point_in_circle(p.global_position, c, radius, p.telegraph_margin())):
+			_deal(pc, DamageCalc.physical(0.0, stats.strength * dmg_mult * float(profile.slam_mult), 0.0, 1.0,
+				pc.stats.defense, pc.stats.get_res(_special_elem(Enums.Element.DARK))), true)
+			if _state == State.DAZED:
+				return
+		_affinity_field(c))
+	_queued = func():
+		_state = State.RECOVER
+		_timer = float(profile.slam_open) * _recover_mult()
+		animate("gt_flop", _timer)
+
+
+## Leechling: darts at you keeping its distance, and hops to latch when its turn comes. Pointed at
+## a host with `latch_onto` (a ward in the siege) it goes for that instead and latches on contact.
+func _pattern_leech(to: Vector3, dist: float, delta: float) -> void:
+	if latch_goal != null and Latch.valid_host(latch_goal):
+		var g := latch_goal.global_position - global_position
+		g.y = 0.0
+		face(g, delta, _turn())
+		if g.length() < 1.3:
+			_attach(latch_goal)
+		else:
+			_move_dir(g.normalized(), 1.0)
+		return
+	face(to, delta, _turn())
+	var ring := float(profile.ring)
+	if dist > ring + 0.6:
+		var zig := to.normalized().rotated(Vector3.UP, 0.5 * sin(Time.get_ticks_msec() * 0.007 + get_instance_id()))
+		_move_dir(zig, 1.0)
+	else:
+		_circle(to, dist, ring, 0.9)
+
+
+## Where the host is its target: it goes for `host` (a ward, in the siege) and latches on contact.
+func latch_onto(host: Node3D) -> void:
+	latch_goal = host
+
+
+func is_latched() -> bool:
+	return _latch_host != null
+
+
+## The hop: a small red circle where you stand, a coil (the tell), then it hops onto the circle
+## (`_begin_travel`). If you are still in it, it bites (blockable; a parry stuns it) and, unless
+## your guard is up or the host is full, clamps on.
+func _latch_hop(tell: float) -> void:
+	var from := global_position
+	var to := target.global_position - from
+	to.y = 0.0
+	var dir := to.normalized() if to.length() > 0.01 else forward()
+	var length := minf(to.length(), float(profile.latch_range) * scale.x)
+	var land := from + dir * length
+	land.y = target.global_position.y
+	var r := float(profile.latch_radius) * scale.x
+	var flight := minf(float(profile.latch_flight), tell * 0.6)
+	face(dir, 1.0, 1000.0)
+	AttackTelegraph.circle(get_parent(), land, r, tell)
+	animate("lt_coil", tell - flight)
+	Sfx.play("leech_chitter", from + Vector3(0, 0.3, 0), -4.0, size_pitch())
+	_timer = maxf(tell - flight, 0.05)
+	_queued = func():
+		_begin_travel(dir, length, maxf(length, 0.1) / flight, "lt_hop", 0.0, Callable(), State.RECOVER, 0.0, "",
+			func(): _latch_land(land, r))
+
+
+func _latch_land(land: Vector3, r: float) -> void:
+	_state = State.RECOVER
+	_timer = float(profile.latch_recover) * _recover_mult()
+	if not is_instance_valid(target) or target.is_dead() \
+			or not AttackTelegraph.point_in_circle(target.global_position, land, r, target.telegraph_margin()):
+		return   # missed: it lies there for latch_recover s
+	var pc := target
+	var before := pc.hp
+	_deal(pc, DamageCalc.physical(0.0, stats.strength * dmg_mult * float(profile.latch_mult), 0.0, 1.0,
+		pc.stats.defense, pc.stats.get_res(_special_elem(Enums.Element.DARK))), true)
+	if _state == State.DAZED or pc.is_dead():
+		return   # parried
+	if pc.get("guarding") == true or pc.hp >= before:
+		popup_text("Bounced!", Color(0.7, 0.85, 1.0))   # your guard (or a barrier) keeps it off
+		return
+	_attach(pc)
+
+
+## Clamps onto `host`: the seat, the quiet (it gives up its attack slots), the first drain a
+## beat later. False if the host is full or cannot be latched.
+func _attach(host: Node3D) -> bool:
+	var slot := Latch.attach(self, host)
+	if slot < 0:
+		return false
+	latches += 1
+	_latch_host = host
+	latch_goal = null
+	_latch_shake = int(profile.shake_hits)
+	_drain_t = float(profile.drain_tick)
+	_state = State.LATCHED
+	_timer = 0.0
+	_queued = Callable()
+	_travel = {}
+	_string.clear()
+	_stop()
+	EnemyProfiles.drop_token(self)
+	_latch_layer = collision_layer
+	_latch_mask = collision_mask
+	collision_layer = 0
+	collision_mask = 0
+	global_position = Latch.anchor(host, slot)
+	face(host.global_position - global_position, 1.0, 1000.0)
+	snap_visual()
+	animate("lt_cling", 3600.0)
+	Sfx.play("leech_latch", global_position, -2.0, size_pitch())
+	popup_text("Latched!", Color(0.8, 0.45, 0.9))
+	return true
+
+
+## Lets go (shaken off, the host fell, it was stunned or killed) and gives the seat back.
+func _unlatch() -> void:
+	if _latch_host == null:
+		return
+	Latch.detach(self, _latch_host)
+	_latch_host = null
+	collision_layer = _latch_layer
+	collision_mask = _latch_mask
+	_relatch_cd = float(profile.relatch)
+
+
+## One frame latched: it rides its seat, pays the drain a tick at a time and drags a little.
+func _latch_step(delta: float) -> void:
+	var host := _latch_host
+	if host == null or not Latch.valid_host(host):
+		_unlatch()
+		_state = State.MOVE
+		snap_visual()
+		return
+	var slot := Latch.slot_of(self, host)
+	if slot < 0:   # lost its seat (the registry was cleared): drop off
+		_unlatch()
+		_state = State.MOVE
+		return
+	global_position = Latch.anchor(host, slot)
+	face(host.global_position - global_position, 1.0, 1000.0)
+	if host.has_method("apply_terrain"):
+		host.apply_terrain(Latch.slow(Latch.count(host)))
+	_drain_t -= delta
+	if _drain_t > 0.0:
+		return
+	_drain_t = float(profile.drain_tick)
+	var res := 0.0
+	var spirit := 0.0
+	if host is Combatant:
+		res = (host as Combatant).stats.get_res(_special_elem(Enums.Element.DARK))
+		spirit = (host as Combatant).stats.spirit
+	var amount := DamageCalc.unblockable(stats.strength * dmg_mult * float(profile.drain_mult), spirit, res) \
+		* Latch.drain_share(slot)
+	var cost: float = host.latch_drain(amount, self)
+	drained += cost
+	hp = minf(hp + cost * float(profile.drain_heal), max_hp)
+	Sfx.play("leech_drain", global_position, -8.0, size_pitch())
+	animate("lt_drain", 0.4)
+
+
+## The host attacked (Latch.shake): `points` off the shake count; at zero it is thrown off,
+## stunned for shaken_stun s and unable to latch again for relatch s. True if it came off.
+func shake(points: int = 1) -> bool:
+	if _latch_host == null or is_dead():
+		return false
+	_latch_shake -= points
+	if _latch_shake > 0:
+		animate("lt_jolt", 0.25)
+		Sfx.play("leech_shake", global_position, -10.0, size_pitch() * 1.1)
+		return false
+	_throw_off()
+	return true
+
+
+func _throw_off() -> void:
+	var host := _latch_host
+	var away := global_position - host.global_position
+	away.y = 0.0
+	away = away.normalized() if away.length() > 0.01 else -forward()
+	away = away.rotated(Vector3.UP, rng.randf_range(-0.6, 0.6))
+	_unlatch()
+	shake_offs += 1
+	popup_text("Shaken off!", Color(0.7, 0.9, 1.0))
+	Sfx.play("leech_shake", global_position, -3.0, size_pitch())
+	_stun_guard = 0.0
+	_begin_travel(away, 2.2, 8.0, "lt_fling", 0.0, Callable(), State.DAZED, float(profile.shaken_stun), "stunned")
+	snap_visual()
 
 
 # --- Commanders and squads (GDD 17 C) -----------------------------------------------------
