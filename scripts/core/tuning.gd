@@ -549,3 +549,24 @@ const ROT_BULB_SHARE := 0.08
 const ROT_BULB_REACH := 3.6
 const VINE_DECAY_SECONDS := 1.6
 const ROT_BULB_REGROW := 20.0
+
+## --- Dungeon events (step 134; GDD 09 "Dungeon events") ------------------------------------------
+## Events a run rolls from the dungeon's event spots (6 spots, 4 events), how near a player starts one,
+## and the reward multiplier per Enums.Mode (one entry per mode).
+const DEVENT_PER_RUN := 4
+const DEVENT_RANGE := 7.0
+const DEVENT_REWARD_MULT := [1.0, 1.25, 1.5, 2.0]
+## Hatching clutch: seconds to smash every cluster before the Leechlings hatch.
+const DEVENT_CLUTCH_SECONDS := 20.0
+## Rot bloom: seconds held inside the ring; the second marks (held) a wave comes, and a spore pulse every few seconds.
+const DEVENT_BLOOM_SECONDS := 25.0
+const DEVENT_BLOOM_RADIUS := 6.0
+const DEVENT_BLOOM_WAVES := [6.0, 15.0]
+const DEVENT_BLOOM_PULSE_EVERY := 5.0
+const DEVENT_PULSE_WARN := 1.6
+## Rot tide: the warning before the pool fills, then how long it stays; players above SAFE_ABOVE are out of it.
+const DEVENT_TIDE_WARN := 2.5
+const DEVENT_TIDE_SECONDS := 30.0
+const DEVENT_TIDE_SAFE_ABOVE := 1.6
+## Mycel hermit: his stock sells at this share of the usual price.
+const DEVENT_HERMIT_DISCOUNT := 0.5
