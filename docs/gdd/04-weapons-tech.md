@@ -57,7 +57,7 @@ The slice shipped **Slash, Blunt and Shot**; step 27 added **Pierce, Crush, Blas
 | Shot | **Handcannon** | Medium fire rate, small knockback |
 | Shot | **Rifle** | Slow, piercing shots, long range |
 | Shot | **Scattergun** | Short-range cone |
-| Blast | **Launcher** | Slow rockets, 16 m, burst 2.5 m |
+| Blast | **Launcher** | Slow rockets, 16 m, burst 3.4 m; a kill has a 40% chance to throw shrapnel (5 m, 0.6× the shot) |
 | Blast | **Lobber** | Lobbed shells that land on the target, 12 m, burst 3 m |
 | Blast | **Burner** | Fast short-range spray (5.5 m) of three small fire bursts (1.1 m) that burn. Step 89: one shot per 0.375 s (was 0.3) and every hit ×0.765 (`WeaponDef.damage_scale`; 0.85, then a further 10% off), after playtest: single-target DPS about 38% lower (Gamma, STR 40, tech 400: 920 → 566, `tools/dps_table.gd`) |
 | Force | **Gauntlets** | A fist in each hand, quick 5-hit boxing combo |

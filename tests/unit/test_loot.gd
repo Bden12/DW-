@@ -4,8 +4,8 @@ extends TestCase
 func test_variant_odds_and_caps() -> void:
 	var o := VariantRoller.odds(Enums.Mode.NORMAL)
 	near(o[0], 0.05)
-	near(o[1], 0.01)
-	near(o[2], 0.001)
+	near(o[1], 0.0125)
+	near(o[2], 0.004)
 	var capped := VariantRoller.odds(Enums.Mode.NORMAL, 1000)
 	near(capped[1], Tuning.VARIANT_CAP_ELITE)
 	near(capped[2], Tuning.VARIANT_CAP_SUPER)
@@ -26,8 +26,8 @@ func test_variant_distribution() -> void:
 	for i in n:
 		counts[VariantRoller.roll(r, Enums.Mode.NORMAL)] += 1
 	near(counts[Enums.Variant.RARE] / float(n), 0.05, 0.003, "rare share")
-	near(counts[Enums.Variant.ELITE] / float(n), 0.01, 0.0015, "elite share")
-	near(counts[Enums.Variant.SUPER_ELITE] / float(n), 0.001, 0.0004, "super elite share")
+	near(counts[Enums.Variant.ELITE] / float(n), 0.0125, 0.0015, "elite share")
+	near(counts[Enums.Variant.SUPER_ELITE] / float(n), 0.004, 0.0008, "super elite share")
 
 
 func test_no_mythic_on_normal() -> void:

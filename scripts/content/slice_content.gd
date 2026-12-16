@@ -304,12 +304,12 @@ static func weapon(family: String, grade: Enums.Grade = Enums.Grade.ALPHA) -> We
 			w.type = Enums.WeaponType.BLAST
 			w.mythic_name = "Dawnbreaker"
 			w.ranged = true
-			w.atk_mod = 1.6
+			w.atk_mod = 1.8
 			w.reach = 16.0
 			w.combo = [1.0]
 			w.swing_time = 0.85
 			w.projectile_speed = 22.0
-			w.blast_radius = 2.5
+			w.blast_radius = 3.4
 			w.hitstop = 0.04
 			w.color = Color(1.0, 0.55, 0.25)
 		"Lobber":

@@ -192,3 +192,32 @@ func test_finisher_scale_grows_with_grade_and_is_capped() -> void:
 	pc.weapon = SliceContent.weapon("Honed Axe", Enums.Grade.OMEGA)
 	check(pc.finisher_scale() <= Tuning.FINISH_SCALE_MAX, "capped")
 	pc.free()
+
+
+## The Launcher's shrapnel: a kill blows apart and hits the enemies near it, not the far ones.
+func test_launcher_shrapnel_hits_only_nearby_enemies() -> void:
+	var root := (Engine.get_main_loop() as SceneTree).root
+	var far := Vector3(-900, 0, -900)
+	var pc := PlayerController.new()
+	pc.setup(PlayerProgress.new(), SliceContent.form(&"cindrel"))
+	root.add_child(pc)
+	pc.global_position = far
+	pc.weapon = SliceContent.weapon("Launcher")
+	var close := Enemy.new()
+	close.setup("Gristlehop", 5, Enums.Variant.NORMAL, 11)
+	root.add_child(close)
+	close.global_position = far + Vector3(Tuning.SHRAPNEL_RADIUS * 0.6, 0, 0)
+	var away := Enemy.new()
+	away.setup("Gristlehop", 5, Enums.Variant.NORMAL, 11)
+	root.add_child(away)
+	away.global_position = far + Vector3(Tuning.SHRAPNEL_RADIUS + 4.0, 0, 0)
+	var hp_close := close.hp
+	var hp_away := away.hp
+	var n := pc.shrapnel_hit(far, Tuning.SHRAPNEL_POWER)
+	check(n == 1, "one enemy in reach (%d)" % n)
+	check(close.hp < hp_close, "the near enemy is hurt")
+	check(away.hp == hp_away, "the far enemy is not")
+	check(pc.weapon.blast_radius >= 3.0, "the rocket bursts wide")
+	close.free()
+	away.free()
+	pc.free()
