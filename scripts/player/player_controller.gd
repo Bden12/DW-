@@ -1349,8 +1349,12 @@ func _blast(at: Vector3, radius: float, mult: float) -> void:
 	FinisherFx.flash(get_parent(), at + Vector3(0, 0.6, 0), weapon.color.lightened(0.4), radius * 0.8, 0.16)
 	Sfx.play(SfxHits.blast_sound(weapon.family), at + Vector3(0, 0.5, 0), -4.0 if radius > 1.5 else -9.0,
 		1.0 if radius > 1.5 else 1.25)
+	var rocket := weapon.family == "Launcher"
+	if rocket and radius >= weapon.blast_radius:   # the rocket's own fireball (not the bomblets'): a column, a wide shock ring, sparks
+		FinisherFx.afterburst(get_parent(), at, radius, weapon.color)
 	_killed = false
 	var any := false
+	var downed: Array = []
 	for e in get_tree().get_nodes_in_group("enemies"):
 		var enemy := e as Combatant
 		if enemy == null or enemy.is_dead():
@@ -1360,8 +1364,49 @@ func _blast(at: Vector3, radius: float, mult: float) -> void:
 		if to.length() <= radius + enemy.hit_radius():
 			weapon_strike(enemy, mult)
 			any = true
+			if enemy.is_dead():
+				downed.append(enemy)
 	if any and radius > 1.5:
-		_shake(0.18)
+		_shake(0.28 if rocket else 0.18)
+	if rocket:
+		for d in downed:
+			if randf() < Tuning.SHRAPNEL_CHANCE:
+				_shrapnel(d.global_position, mult * Tuning.SHRAPNEL_POWER)
+
+
+## Launcher: an enemy the burst killed blows apart, and its shrapnel hits every other enemy near it.
+## Shrapnel kills do not blow apart in turn (no chains).
+func _shrapnel(at: Vector3, mult: float) -> void:
+	await get_tree().create_timer(0.12).timeout
+	if not is_inside_tree() or weapon == null:
+		return
+	var mid := at + Vector3(0, 0.6, 0)
+	Sfx.play("finish_cluster", mid, -5.0, 0.9)
+	FinisherFx.bomblet(get_parent(), at, Tuning.SHRAPNEL_RADIUS * 0.35)
+	for i in 8:   # fragments flying out
+		var dir := Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 8.0 + randf() * 0.4)
+		FinisherFx.streak(get_parent(), mid, mid + dir * Tuning.SHRAPNEL_RADIUS * randf_range(0.6, 1.0),
+			Color(1.0, 0.75, 0.4), 0.05, 0.2)
+	if shrapnel_hit(at, mult) > 0:
+		_shake(0.15)
+
+
+## The shrapnel's hits: every living, visible enemy within SHRAPNEL_RADIUS of `at`. Returns how many.
+func shrapnel_hit(at: Vector3, mult: float) -> int:
+	var mid := at + Vector3(0, 0.6, 0)
+	var n := 0
+	for e in get_tree().get_nodes_in_group("enemies"):
+		var enemy := e as Combatant
+		if enemy == null or enemy.is_dead() or enemy.hit_radius() < 0.0:
+			continue
+		var to := enemy.global_position - at
+		to.y = 0.0
+		if to.length() <= Tuning.SHRAPNEL_RADIUS + enemy.hit_radius():
+			FinisherFx.streak(get_parent(), mid, enemy.global_position + Vector3(0, 0.9, 0),
+				Color(1.0, 0.85, 0.5), 0.07, 0.22)
+			weapon_strike(enemy, mult, false)
+			n += 1
+	return n
 
 
 ## How far a lobbed round should fly along `aim` (full range if nothing is there). A big body
