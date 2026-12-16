@@ -601,6 +601,10 @@ func build_field() -> void:
 	var records_id := current_def().records_id
 	field.waystone.plaque = func() -> String: return Records.line(progress, records_id)
 	field.waystone.refresh()
+	for w in field.extra_waystones:
+		var stone := w
+		stone.is_attuned = func() -> bool: return progress.quests_done.has(stone.stone_id)
+		stone.refresh()
 	if field.siege == null:   # a region whose siege is not built yet: its gate stays shut
 		hud.siege = null
 		field.waystone.attuned_menu = _on_attuned_stone

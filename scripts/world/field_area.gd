@@ -74,6 +74,8 @@ var waystone: Waystone
 ## The doorway to the region's dungeon (the scene asks, then sends you in), and the Gate Siege that
 ## shuts it (null in a field whose siege is not built yet).
 var gate_door: DungeonDoor
+## Further waystones that only carry you home (Gloamfen's Stilthome stone), each with its own saved id.
+var extra_waystones: Array[Waystone] = []
 var siege: GateSiege
 ## The Realm Portal at C (you arrive beside it from camp; use it to go back).
 var home_portal: RealmPortal
@@ -1593,7 +1595,7 @@ func contains(p: Vector3) -> bool:
 
 func _nav_blocked(cell: Vector2i) -> bool:
 	var ch := layout.at(cell.x, cell.y)
-	return is_blocked_char(ch) or ch == "r"
+	return not walkable(cell.x, cell.y) or ch == "r"
 
 
 func _nearest_walk(p: Vector3) -> Vector2i:

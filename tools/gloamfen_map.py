@@ -51,6 +51,9 @@ def place(r, c, ch):
     rows[r][c] = ch
 
 
+# The dead-tree course's pool is rows 32-36 (new numbering); the chest ledge below it is plain ground.
+rect(36, 3, 37, 10, ".")
+put(37, 4, "$")
 # Idol guard packs (q) and aether blooms (g), draft coordinates.
 place(1, 21, "q"); place(13, 8, "q"); place(11, 43, "q")
 for rc in [(8, 24), (20, 2), (17, 43), (36, 27), (13, 26)]:

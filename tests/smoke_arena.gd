@@ -178,6 +178,7 @@ var _chasing_at := Vector3.ZERO
 
 # Saltmere Flats (step 15)
 var _field: FieldArea
+var _jump_landed := {}   # course:link keys the bot has landed at least once
 var _field_id := 0
 var _field_route: Array = []
 var _fwp := 0
@@ -328,6 +329,8 @@ func _initialize() -> void:
 	# Step 68: nine spots in reading order; the four nooks stay quiet bar the fallen satchel, which the
 	# bot digs up (the other new kinds are unit-tested; a quiet spot is skipped safely).
 	arena.forced_field_events = [&"meteor", &"", &"", &"elite", &"", &"rockslide", &"colour", &"satchel", &"burrow"]
+	if _region_run():   # Gloamfen's eight event spots, reading order (the first is behind the causeway)
+		arena.forced_field_events = [&"", &"elite", &"burrow", &"meteor", &"", &"rockslide", &"colour", &"satchel"]
 	# The hunt is its own unit test; keep the run the same each time. SMOKE_HUNT=1 sends a quarry
 	# roaming the field (a one-off check that it walks the paths and the bot copes).
 	arena.forced_field_hunt = 1 if OS.get_environment("SMOKE_HUNT") == "1" else 0
@@ -563,6 +566,15 @@ func _field_phase(player: PlayerController) -> void:
 		_walk_to(player, item.global_position)
 		return
 	if _fwp >= _field_route.size() and _region_run():
+		# A straggler left behind (a leashed or wandering pack member): go and finish it first.
+		for e in f.pack_enemies:
+			if is_instance_valid(e) and not e.is_dead():
+				if e.buried:
+					if _flat_dist(e.global_position, player.global_position) > 3.0:
+						_walk_to(player, e.global_position)
+				else:
+					_fight(player, e)
+				return
 		field_map_share = arena.hud.minimap.explored_share(f.bounds())
 		field_packs_note = "%d/%d" % [f.pack_enemies.filter(func(e): return not is_instance_valid(e) or e.is_dead()).size(), f.pack_enemies.size()]
 		next_phase("done")
@@ -615,8 +627,14 @@ func _field_phase(player: PlayerController) -> void:
 		"pack":
 			# Wait here until this pack is down (the fight code above does the work).
 			for e in f.pack_enemies:
-				if is_instance_valid(e) and not e.is_dead() and _flat_dist(e.global_position, wp.at) < 14.0:
+				if is_instance_valid(e) and not e.is_dead() and not e.buried and _flat_dist(e.global_position, wp.at) < 14.0:
 					_fight(player, e)
+					return
+			# Only a buried Rootstalker or burrower is left: stand by it, so it notices and comes up to grab.
+			for e in f.pack_enemies:
+				if is_instance_valid(e) and not e.is_dead() and e.buried and _flat_dist(e.global_position, wp.at) < 20.0:
+					if _flat_dist(e.global_position, player.global_position) > 3.0:
+						_walk_to(player, e.global_position)
 					return
 		"chests":
 			for c in f.chests:
@@ -702,6 +720,20 @@ func _field_phase(player: PlayerController) -> void:
 						if not ev.done:
 							player.global_position = ev.cache.global_position + Vector3(-1.2, 0.1, 0)
 							ev.cache.interact(player)
+		"stone":
+			if f.extra_waystones.size() > 0:
+				f.extra_waystones[0].interact(player)
+		"nest":
+			if not (f as GloamfenField).nest_cleared():
+				return
+		"idol":
+			for idol in (f as GloamfenField).idols:
+				if _flat_dist(idol.global_position, wp.at) < 6.0 and not idol.lit:
+					idol.interact(player)
+					return
+		"causeway":
+			if not (f as GloamfenField).causeway_up:
+				return
 		"trip":
 			# The trip zone by the lake: stand on it until what came out of the ground is down.
 			for t in f.trip_zones:
@@ -955,7 +987,24 @@ func _progress_watch(player: PlayerController) -> bool:
 		return false
 	if _game_time - _prog_t < STALL_LIMIT:
 		return false
-	print("FAIL stalled in %s at waypoint %d (%s): %s; nav %s" % [phase, _fwp if phase == "field" else _wp, pos, _chasing, _nav])
+	var target = _field_route[_fwp] if phase == "field" and _fwp < _field_route.size() else (_route[_wp] if phase == "dungeon" and _wp < _route.size() else "")
+	print("FAIL stalled in %s at waypoint %d (%s): %s; heading for %s; nav %s" % [phase, _fwp if phase == "field" else _wp, pos, _chasing, str(target).left(160), _nav])
+	if phase == "field" and _fwp < _field_route.size() and _field_route[_fwp].get("action", "") == "jump":
+		var jc: JumpCourse = _field_route[_fwp].course
+		print("  jump: phase %s, link %d, course falls %d, safe pad %s, landed %d, fell %d, platform states %s" % [_jump_bot.phase,
+			_field_route[_fwp].link, jc.falls, jc.safe.get(player.get_instance_id(), "?"), _jump_bot.landed, _jump_bot.fell,
+			jc.platforms.map(func(pl): return "%s@%s" % [pl.state, pl.global_position.snappedf(0.1)])])
+	if phase == "field" and is_instance_valid(_field):
+		for ev in _field.events:
+			var node = ev.get("node")
+			var pls := _field.get_tree().get_nodes_in_group("players")
+			print("  players %d, nearest %.1f m (range %.0f), field processing %s" % [pls.size(),
+				_flat_dist(pls[0].global_position, ev.at) if pls.size() > 0 else -1.0, FieldArea.EVENT_RANGE, _field.is_processing()])
+			print("  event %s at %s fired %s node %s" % [ev.kind, ev.at, ev.fired, ("state %s alive %d" % [node.logic.state, node.alive()]) if node is AmbushRoom else str(node)])
+	for e in arena.get_tree().get_nodes_in_group("enemies"):
+		if is_instance_valid(e) and not e.is_dead() and _flat_dist(e.global_position, pos) < 40.0:
+			print("  enemy %s at %s hp %d/%d visible %s processing %s" % [e.kind, e.global_position.snappedf(0.1), e.hp, e.max_hp,
+				e.visible, e.is_physics_processing()])
 	SaveService.erase(SMOKE_SAVE)
 	quit(1)
 	return true
@@ -990,6 +1039,8 @@ func _nearest_enemy(player: Node3D, within: float) -> Node3D:
 	for e in arena.get_tree().get_nodes_in_group("enemies"):
 		if e.is_dead() or (e is Enemy and e.aggro_range > 0.0 and _flat_dist(e.global_position, player.global_position) > 12.0):
 			continue
+		if e is Enemy and e.buried:
+			continue   # a Rootstalker's ridge or a burrower under the ground can't be hit: wait for it to surface
 		if e is Enemy and e.shielded():
 			continue   # step 67: a commander under its Warden's shield takes nothing; the Warden is the target
 		var dist := _flat_dist(e.global_position, player.global_position)
@@ -1038,11 +1089,22 @@ func _flat_dist(a: Vector3, b: Vector3) -> float:
 ## (the next one once landed, the jump off the safe pad after a fall).
 func _jump_step(player: PlayerController, route: Array, i: int) -> int:
 	if _jump_bot.step(player, route[i], _last_delta, _walk_to):
+		_jump_landed["%d:%d" % [route[i].course.get_instance_id(), route[i].link]] = true
 		return i + 1
 	if _jump_bot.rewind:
 		_jump_bot.rewind = false
 		return maxi(JumpBot.resume_index(route, route[i].course, player), 0)
 	return i
+
+
+## Whether a point is over a jump course's pool (or within 3 m of it): the grid nav knows nothing of
+## platforms, so the bot walks straight there.
+func _on_course(pos: Vector3) -> bool:
+	for c in arena.get_tree().get_nodes_in_group("jump_courses"):
+		var o: Vector3 = c.global_position
+		if (c.pool as Rect2).grow(3.0).has_point(Vector2(pos.x - o.x, pos.z - o.z)):
+			return true
+	return false
 
 
 func _walk_to(player: Node3D, p: Vector3) -> void:
@@ -1059,6 +1121,8 @@ func _walk_to(player: Node3D, p: Vector3) -> void:
 			_nav.pop_front()
 		if not _nav.is_empty():
 			target = _nav[0]
+	elif is_instance_valid(arena.field) and arena.field.contains(pos) and _on_course(pos):
+		target = p   # on a jump course's pad or ledge: walk straight, the nav would step off it
 	elif is_instance_valid(arena.field) and arena.field.contains(pos):
 		var f: FieldArea = arena.field
 		var goal := p
@@ -2013,19 +2077,38 @@ func _report() -> void:
 func _report_region() -> void:
 	var f: FieldArea = _field
 	var d := RegionDef.by_key(region_key)
+	var g := f as GloamfenField
 	var all_down: bool = f.pack_enemies.all(func(e): return not is_instance_valid(e) or e.is_dead())
+	var links := 0
+	for c in g.courses.values():
+		links += c.links.size()
+	var kinds_ok: bool = ["Gloomtoad", "Leechling", "Rootstalker", "Sporewing", "Bogmarshal"].all(
+		func(k): return arena.kinds_seen.has(k))
 	var checks := {
 		"%s: started in the field from its entry fixture (%s, start '%s')" % [region_key, d.name, region_at]: region_spawn_ok,
 		"%s: the saved player arrived (Lv >= 11, Spire cleared)" % region_key:
 			arena.progress.level >= 11 and arena.progress.dungeon_records.has(&"drowned_spire"),
 		"%s: scout talked" % region_key: scout_spoke,
-		"%s: every pack beaten (%s)" % [region_key, field_packs_note]: all_down and f.pack_enemies.size() > 0,
-		"%s: waystone attuned" % region_key: waystone_attuned,
+		"%s: every pack and idol guard beaten (%s)" % [region_key, field_packs_note]: all_down and f.pack_enemies.size() > 0,
+		"%s: the Leechling nest hatched and was cleared" % region_key: g.nest_cleared(),
+		"%s: all %d jump links crossed (%d distinct, %d landings, %d falls)" % [region_key, links, _jump_landed.size(), _jump_bot.landed, _jump_bot.fell]:
+			_jump_landed.size() >= links,
+		"%s: all three Bloom Idols lit" % region_key: g.lit_count() == 3,
+		"%s: the causeway rose" % region_key: g.causeway_up,
+		"%s: all %d chests opened" % [region_key, f.chests.size()]: field_chests >= f.chests.size(),
+		"%s: all %d blooms harvested" % [region_key, f.blooms.size()]: blooms_harvested >= f.blooms.size(),
+		"%s: the gate waystone and Stilthome's stone attuned" % region_key:
+			waystone_attuned and arena.progress.quests_done.has(GloamfenField.STILTHOME_STONE_ID),
+		"%s: every rolled event fired" % region_key: f.events.all(func(e): return e.fired),
+		"%s: region 2's kinds were met (Gloomtoad, Leechling, Rootstalker, Sporewing, Bogmarshal)" % region_key: kinds_ok,
 		"%s: the gate door stands and is shut until its siege is won" % region_key:
 			f.gate_door != null and f.gate_door.lock_text != "",
 		"%s: enemies in the region's level band" % region_key: f.pack_enemies.all(
 			func(e): return not is_instance_valid(e) or e.level >= d.field_band.x),
 	}
+	for e in f.pack_enemies:
+		if is_instance_valid(e) and not e.is_dead():
+			print("  left alive: %s at %s buried %s hp %d/%d" % [e.kind, e.global_position.snappedf(0.1), e.buried, e.hp, e.max_hp])
 	var ok := true
 	for k in checks:
 		print(("PASS " if checks[k] else "FAIL ") + k)

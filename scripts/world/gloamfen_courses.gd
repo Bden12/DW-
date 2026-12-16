@@ -21,8 +21,12 @@ const SITES := {
 	"lily": {"cols": [19, 26], "rows": [3, 7]},
 	"roots": {"cols": [1, 9], "rows": [16, 19]},
 	"caps": {"cols": [38, 45], "rows": [14, 16]},
-	"dead": {"cols": [3, 10], "rows": [32, 38]},
+	"dead": {"cols": [3, 10], "rows": [32, 36]},
 }
+
+
+## Where a walker stands to take the start ramp straight on (local; the bot's approach point).
+const RAMP_BASE := {"lily": Vector3(18, 0, 9), "roots": Vector3(6, 0, 9), "caps": Vector3(6, 0, 9), "dead": Vector3(44, 0, -22)}
 
 
 static func size_of(key: String) -> Vector2:
@@ -50,18 +54,20 @@ static func lily_steps() -> JumpCourse:
 	var c := JumpCourse.new()
 	var S := JumpPlatform.Kind.STATIC
 	var K := JumpPlatform.Kind.SINKING
-	var start := _p(c, S, 30.0, D, -1.5, 4.0, D)
-	var a := _p(c, S, 26.0, D, -5.5)
-	var b := _p(c, S, 21.5, D, -9.0)
-	var rest := _p(c, S, 16.0, UP, -12.0, 3.0, UP)
-	var s1 := _p(c, K, 21.0, D, -16.0)
-	var s2 := _p(c, K, 26.0, D, -19.8)
-	var s3 := _p(c, K, 21.0, D, -23.0)
-	var goal := _p(c, S, 16.5, D, -26.3, 4.0, D)
+	# Axis-aligned hops (the bot jumps them cleanly): north, west, north (a step up to the rest pad),
+	# west, then three sinking pads you cannot stop on - north, east - and a last hop north to the idol's ledge.
+	var start := _p(c, S, 18.0, D, -1.5, 4.0, D)
+	var a := _p(c, S, 18.0, D, -6.5)
+	var b := _p(c, S, 13.6, D, -6.5)
+	var rest := _p(c, S, 13.6, UP, -11.2, 3.0, UP)
+	var s1 := _p(c, K, 8.6, D, -11.2, 3.0)
+	var s2 := _p(c, K, 8.6, D, -17.2, 3.0)
+	var s3 := _p(c, K, 14.2, D, -17.2, 3.0)
+	var goal := _p(c, S, 14.2, D, -23.2, 4.0, D)
 	for pair in [[start, a], [a, b], [b, rest], [rest, s1], [s1, s2], [s2, s3], [s3, goal]]:
 		c.link(pair[0], pair[1])
-	c.add_ramp(Vector3(30, 0, 5), Vector3(30, D, 0.5))
-	c.add_ramp(Vector3(16.5, 0, -32.5), Vector3(16.5, D, -28.3))
+	c.add_ramp(Vector3(18, 0, 5), Vector3(18, D, 0.5))
+	c.add_ramp(Vector3(14.2, 0, -30), Vector3(14.2, D, -25.2))
 	return c
 
 
@@ -69,16 +75,16 @@ static func root_bridges() -> JumpCourse:
 	var c := JumpCourse.new()
 	var S := JumpPlatform.Kind.STATIC
 	var start := _p(c, S, 6.0, D, -1.5, 4.0, D)
-	var a1 := _p(c, S, 10.5, UP, -5.0, 2.4, UP)
-	var a2 := _p(c, S, 14.5, UP + 0.8, -9.0, 2.4, UP + 0.8)
-	var a3 := _p(c, S, 19.0, UP + 0.8, -12.5, 3.0, UP + 0.8)
-	var log := c.add(JumpPlatform.make_log(Vector3(24.5, 0.7, -13.0), Vector3(32.5, 0.7, -13.0), Vector2(2.4, 2.4)))
-	var pad := _p(c, S, 35.0, D, -17.0)
-	var goal := _p(c, S, 36.0, D, -22.5, 4.0, D)
+	var a1 := _p(c, S, 6.0, UP, -5.7, 2.4, UP)
+	var a2 := _p(c, S, 6.0, UP + 0.8, -9.6, 2.4, UP + 0.8)
+	var a3 := _p(c, S, 11.5, UP + 0.8, -9.6, 3.0, UP + 0.8)
+	var log := c.add(JumpPlatform.make_log(Vector3(16.0, 0.7, -9.6), Vector3(24.0, 0.7, -9.6), Vector2(2.4, 2.4)))
+	var pad := _p(c, S, 24.0, D, -14.4, 3.0)
+	var goal := _p(c, S, 24.0, D, -20.5, 4.0, D)
 	for pair in [[start, a1], [a1, a2], [a2, a3], [a3, log], [log, pad], [pad, goal]]:
 		c.link(pair[0], pair[1])
 	c.add_ramp(Vector3(6, 0, 5), Vector3(6, D, 0.5))
-	c.add_ramp(Vector3(36, 0, -29), Vector3(36, D, -24.5))
+	c.add_ramp(Vector3(24, 0, -26), Vector3(24, D, -22.5))
 	return c
 
 
@@ -106,8 +112,8 @@ static func cap_run() -> JumpCourse:
 static func dead_tree() -> JumpCourse:
 	var c := JumpCourse.new()
 	var S := JumpPlatform.Kind.STATIC
-	var pts := [Vector2(38.0, -32.0), Vector2(30.6, -32.0), Vector2(30.6, -25.4), Vector2(24.0, -25.4),
-		Vector2(24.0, -18.8), Vector2(17.4, -18.8), Vector2(17.4, -12.2), Vector2(12.0, -6.5)]
+	var pts := [Vector2(38.0, -22.0), Vector2(30.6, -22.0), Vector2(30.6, -15.4), Vector2(24.0, -15.4),
+		Vector2(24.0, -8.8), Vector2(17.4, -8.8), Vector2(17.4, -2.2), Vector2(12.0, 3.5)]
 	var ids: Array[int] = []
 	for i in pts.size():
 		var big := i == 0 or i == pts.size() - 1
@@ -116,6 +122,6 @@ static func dead_tree() -> JumpCourse:
 		c.link(ids[i], ids[i + 1], "jump", true)
 	for i in range(ids.size() - 1, 0, -1):
 		c.link(ids[i], ids[i - 1], "jump", true)
-	c.add_ramp(Vector3(46, 0, -32), Vector3(40, D, -32))
-	c.add_ramp(Vector3(12, 0, -1), Vector3(12, D, -4.5))
+	c.add_ramp(Vector3(44.5, 0, -22), Vector3(40, D, -22))
+	c.add_ramp(Vector3(12, 0, 9), Vector3(12, D, 5.5))
 	return c
