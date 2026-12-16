@@ -278,3 +278,41 @@ func test_thin_axe_is_slash_and_pairs_with_slash_relics() -> void:
 		else:
 			check(not r.active_for(axe), "%s is inactive on the thin axe (loads, does nothing)" % r.display_name)
 	check(echo, "slash relics exist")
+
+
+func test_grades_dress_each_family_differently() -> void:
+	# Step 138: each family has its own trim ladder; Omega's aether is shared; no two grades alike.
+	for fam in SliceContent.FAMILIES:
+		check(ModelLibrary.FAMILY_GRADE_TRIM.has(fam), "%s has a trim ladder" % fam)
+		var seen := []
+		for g in Enums.GRADE_NAMES.size():
+			var c := ModelLibrary.grade_trim(fam, g)
+			check(not seen.has(c), "%s: grade %d has its own trim" % [fam, g])
+			seen.append(c)
+		check(ModelLibrary.grade_trim(fam, Enums.Grade.OMEGA) == ModelLibrary.GRADE_TRIM[Enums.Grade.OMEGA],
+			"%s: Omega is the shared aether" % fam)
+	check(ModelLibrary.grade_trim("Rapier", 2) != ModelLibrary.grade_trim("Warhammer", 2), "families' ladders differ")
+
+
+func test_grades_add_parts_without_reach() -> void:
+	# Step 138: every grade adds a small part (build_weapons.py tier()), none past the family's reach.
+	for fam in SliceContent.FAMILIES:
+		var last := -1
+		var alpha := ModelLibrary._weapon_mesh_at(fam, 0)
+		if alpha == null:
+			continue
+		for g in Enums.GRADE_NAMES.size():
+			var m := ModelLibrary._weapon_mesh_at(fam, g)
+			var tris := 0
+			for i in m.get_surface_count():
+				tris += (m.surface_get_arrays(i)[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
+			check(tris > last, "%s: grade %d adds a part (%d triangles)" % [fam, g, tris])
+			last = tris
+		var a := alpha.get_aabb()
+		var o := ModelLibrary._weapon_mesh_at(fam, Enums.Grade.OMEGA).get_aabb()
+		var worn: bool = fam in ["Gauntlets", "Talons", "Breakers"]   # fist weapons reach along -y
+		check(o.position.z >= a.position.z - 0.005 and (not worn or o.position.y >= a.position.y - 0.005),
+			"%s: Omega reaches no further than Alpha" % fam)
+	var w := ModelLibrary.weapon_shape(SliceContent.weapon("Longblade", Enums.Grade.DELTA))
+	check(ModelLibrary.weapon_slot_material(w, "dark") != null, "tier slots still dress by their base slot")
+	w.free()

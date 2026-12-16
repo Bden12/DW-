@@ -115,7 +115,7 @@ The requirement is a **hard gate**. A weapon is greyed out until your tech in it
 All seven grades exist for every family. Where they come from (as built):
 - **Shops** stock Alpha–Beta, and Gamma once Hard is unlocked (GDD 10). The Arms Dealer groups its stock by weapon type.
 - **Drops** follow the enemy level and mode ([07](07-loot.md#grade-of-a-drop)): the slice's Normal band tops out at Beta, Hard at Gamma or Delta; Epsilon to Omega need the higher levels and Very Hard / Overload of the full game.
-- **The grade shows on the weapon:** its trim (guards, sockets, bands, cuffs) is iron, bronze, silver, gold, blued steel and black steel from Alpha to Zeta, and aether-forged at Omega, the only trim that glows ([art README §7](../art/README.md#weapon-models)).
+- **The grade shows on the weapon** (step 138): each family has its own trim ladder for its guards, sockets, bands and cuffs, from a plain metal at Alpha to rarer ones at Zeta. Omega is aether-forged for every family, the only trim that glows. Higher grades have smoother steel and brighter edges, and every grade adds one small part, stacking: Beta grip bands, Gamma a bright collar, Delta studs, Epsilon a dark plate or inlay, Zeta spurs, Omega aether lines. The silhouette and reach never change ([art README §7](../art/README.md#weapon-models)).
 
 ## Gaining tech
 ```
