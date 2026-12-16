@@ -14,7 +14,7 @@ ff() { ffmpeg -v error -y "$@"; }
 have() { [ -f "$SHOTS/$1.mp4" ]; }
 
 # Stills: id:seconds into the shot.
-STILLS=(vista:5 camp:7.5 gate:1.5 chasm:2.5 meteor:3.5 fight:5.4 reward:1.2 ambush:1.5 shock:2.5 storm:2.5 crown:9.6 evolve:1.6 weapons:1.2 parry:2.5 geyser:2)
+STILLS=(vista:5 camp:7.5 gate:1.5 chasm:1.2 meteor:3.5 fight:5.4 reward:1.2 ambush:1.5 shock:2.5 storm:2.5 crown:9.6 evolve:1.6 weapons:1.2 parry:2.5 geyser:2)
 for s in "${STILLS[@]}"; do
   id=${s%%:*}; t=${s##*:}; have "$id" || continue
   ff -ss "$t" -i "$SHOTS/$id.mp4" -frames:v 1 -q:v 3 "$OUT/$id.jpg"
