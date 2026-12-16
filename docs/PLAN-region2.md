@@ -138,7 +138,101 @@ Chill (×0.7) cuts it to about 4.5 m; mire (×0.5) to about 3.2 m.
 - The hunt, the Rampager and the events come from `FieldArea`. Region 2 hunt kinds: Gloomtoad, Bogmarshal, Brinecrab.
 - Field hazards: toxic pools at the mere's edge (they warn by bubbling), spore traps in the Sporefields, roots
   in the Tanglewood (none in pack arenas on Normal).
-- **Look:** mythic-natural; murky green-teal fog, sickly yellow-green bioluminescence, purple-black water. The approved lighting stays as it is; the region tint goes through `srgb_to_linear`. Poison reads green-violet, red still means danger.
+- **Look:** mythic-natural; murky green-teal fog, sickly yellow-green bioluminescence, purple-black water. The approved lighting stays as it is; the region tint goes through `srgb_to_linear`. Poison reads green-violet, red still means danger. Targets and the step: "Gloamfen look" below (step 141).
+
+## Gloamfen look (step 141; researched 16 Dec 2026)
+**Now (renders of main @ a624ead):** Gloamfen reads as a sunny meadow. `GloamfenField.THEME` is only a darker
+copy of Saltmere's (same hues), the fog is `OUTDOOR_LOOK`'s light haze, the water is dark blue, the lily-pool
+platforms are flat speckled slabs (the ramp a grey block), Stilthome's huts are brown boxes on posts, and the HUD
+panel under the minimap says "Drowned Spire" (`TestArena._timer_text` reads `DrownedSpire.NAME`/`ID`).
+
+**Rule:** a tint inside the approved light, never a new lighting setup. The sun, ambient, sky share, ACES,
+SSAO, contrast and the glow threshold stay exactly as `OUTDOOR_LOOK` / `WorldLook.build` set them. Gloamfen changes
+only: fog colour, fog density, height fog, water, ground/foliage colours (through `srgb_to_linear`), dressing
+and emissive props. Murk comes from fog, value and saturation, not from a darker sun. The camp and Saltmere stay
+as they are.
+
+**What the research says** (sources at the end; ✓ = page opened and read, ~ = search summary only, the page was
+blocked from this container):
+| Subject | Finding | Source | What we take |
+|---|---|---|---|
+| Fog colour | A thick saturated green fog read as "toxic waste", not swamp; the artist backed off | ~ Fenvaile | grey-teal fog with only a hint of green; poison colour goes on props and hazards, not the whole air |
+| Fog use | Height fog and fog cards placed for contrast at a focal point, added last; "gloomy but not too dark, still a lot of colour" | ✓ 80.lv Elden Ring swamp | height mist over the mere and low ground, not a blanket; keep the path and idols in clear air |
+| Grading | Swamp night pass: cooler shadows, low saturation, minimal bloom, thin horizontal fog | ~ EmaceArt devlog | low saturation in the palette; no extra bloom |
+| Albedo | Desaturated, flat albedo so the engine's light does the mood | ✓ 80.lv swampy shack | drop saturation and value in `THEME`, leave the light alone |
+| Foliage | Dark gradient from base to tip so plants sink into the scene | ✓ 80.lv Elden Ring swamp | darker roots, olive/khaki tips on tufts and reeds |
+| Props | Bald cypress + Spanish moss on big branches; few trees, bushes, aquatic plants | ✓ 80.lv swampy shack | dead/cypress trees with hanging moss strips, reeds, lily pads |
+| Moss/grime | Moss on up-facing surfaces (by normal Z), dirt masks | ✓ 80.lv swamp ZBrush | moss tops on stumps, posts and rocks (vertex colour in Blender) |
+| Water | Depth drives colour shallow→deep; murky water reads opaque and fairly pale near the surface, not see-through | ~ Ameye water notes, Polycount | opaque olive-brown shallows; purple-black only in the toxic mere's deep; scum patches on top |
+| Low-poly water | DREDGE: low-poly look, water blurs and fades detail below a depth | ~ Unity DREDGE case study | opaque murk hides the bed; no refraction needed |
+| Poison colour | West: green (Paris/Scheele's green); Japan: purple (wolfsbane); both are learned codes | ~ Automaton | green-violet together reads as poison to both; red stays the danger tell |
+| Glow | Glowing fungi help navigation in the dark without removing tension | ~ Minecraft feedback post | glowcaps line the path and jump landings |
+| Engine | Godot 4.4 `Environment` has `fog_height`, `fog_height_density`, `fog_sun_scatter`, `fog_depth_*` (checked in the engine); volumetric fog is Forward+ only and moving volumes ghost | engine + ~ Godot docs | depth/height fog and static mist cards; no volumetric fog |
+
+**Targets** (starting values; tune by render, judge in Vulkan):
+1. **Region look hook.** `RegionDef.look` (a small dict, empty for Saltmere) read by `WorldLook.apply` on top of
+   `OUTDOOR_LOOK` while in that region's field; camp and dungeon untouched; the blend in and out of the field as now.
+   - fog colour about `Color(0.42, 0.5, 0.46)` (grey-teal, green only a hint; not above 0.55 green), density
+     0.004-0.006 (Saltmere 0.0016), `fog_sun_scatter` 0.05-0.1 so the low sun warms the mist a little;
+   - height fog: `fog_height` 0.5-1.5 m above the water line, `fog_height_density` 0.15-0.3, so the mere and
+     the low spokes sit in mist and the boardwalk height stays clear;
+   - background colour may follow the fog (a little greyer); sun, ambient, contrast, SSAO, glow: no change.
+2. **Water** (`THEME.water_deep` / `water_shallow`, `EnvMaterials.water`): the Gloam Mere and toxic water deep
+   about `Color(0.08, 0.05, 0.1)` (purple-black) with a faint violet-green sheen; ordinary fen shallows opaque olive-brown
+   about `Color(0.2, 0.21, 0.12)`; riverbed hidden. Scum/duckweed patches (flat yellow-green decals, `Color(0.45, 0.5, 0.2)`)
+   on still water by the shores, never on the course pads' landing spots.
+3. **Ground and foliage** (`THEME`, all through `srgb_to_linear` as now): lower saturation and value, hues toward
+   olive and peat. Grass about `Color(0.21, 0.25, 0.14)`, dry → peat `Color(0.26, 0.24, 0.17)`, earth → mud
+   `Color(0.2, 0.16, 0.12)`, sand → silt `Color(0.3, 0.3, 0.24)`; leaves olive/khaki with one sickly yellow-green;
+   tufts and reeds darker at the base; flowers: no whites, a few pale yellow-green and dusk violet (never red).
+   Mud patches at every water edge.
+4. **Swamp dressing** (Blender, `build_field_props.py`, low triangle budgets; scattered by `DungeonDressing`-style
+   rules or the field's prop pass; nothing on paths, pads or pack arenas):
+   - dead and cypress-like trees with **hanging moss** strips (alpha-free, ribbon strips) on the Loop and Tanglewood;
+   - **mangrove root clusters** and arching roots in the Tanglewood (the root walls get root shapes, not plain walls);
+   - **reeds and cattails** along every shore; **lily pads** (small, decorative) on still water;
+   - **half-sunk logs**, **stumps** (shared with the Hollowstump's disguise, so it can hide among real ones), rotted posts;
+   - **shelf fungus** on trunks; **mist cards** (static, depth-faded quads) over the mere and the Lilyreach;
+   - Stilthome: rope lines, nets, broken boardwalk ends, a reed-thatch pile.
+5. **Bioluminescence** (sickly yellow-green `Color(0.75, 0.95, 0.35)`, a few dusk-violet): glowcaps and spore
+   puffballs at path edges, jump-course landings and idol approaches, so they guide the eye. **Emission below the
+   glow threshold (1.4)** so they read bright but do not bloom: bloom stays on aether only (the Bloom Idols, the
+   waystone). No glow on enemies; no glowing prop within a pack arena's centre, so tells stay the brightest thing there.
+6. **Readability:** red warning rings and enemy tells must stay the highest-contrast thing on screen against
+   green-violet ground; spore traps and toxic pools keep their warn-before-hurt cue (not colour alone). The Stilthome
+   shrine and waystone keep aether blue (safe). One render with a pack in view checks this.
+7. **Lily-pad pads** (`JumpCourse` platform models): round pads with a notch (10-12 sided disc), a raised rim, a
+   darker underside and a bud on some; **sinking pads** wilted and torn at the edge (shape cue, not only colour);
+   the grey ramp becomes a root or log ramp. Sizes and collision unchanged (`shape_issues()` still passes).
+8. **Stilt huts** (Stilthome): crooked stilts with cross bracing, plank walls with gaps, reed-thatch hipped roofs,
+   ladders, a rope walkway between two huts, one aether-blue lantern on the shrine hut (safe light).
+9. **HUD label:** `TestArena._timer_text` (and the enter/leave/cleared lines that use `DrownedSpire.NAME`) read the
+   current region's dungeon name and records id from `RegionDef`; in Gloamfen it shows Blightroot Hollow (or the
+   region name until the Hollow exists), never "Drowned Spire". A unit test for the text by region.
+
+**Check:** `tools/sh/render.sh screenshot_field gloamfen out.png` before and after, plus `vista` to prove Saltmere
+is unchanged, looked at with `tools/sh/peek.py --width 800` (Vulkan only, one or two renders at a time); a crop on
+Stilthome and one on the Lily Steps; unit tests, `check.sh --smoke` and `--region gloamfen`; `bench.sh` field counts
+against `docs/perf/README.md` (dressing adds instances; use MultiMesh like the tufts).
+
+**Order inside the step:** look hook + fog + water + THEME first (one render), then dressing and glowcaps, then
+the pad and hut models, then the label. Try the fog on one render before touching props.
+
+**Sources:**
+[80.lv Elden Ring-style swamp](https://80.lv/articles/creating-an-elden-ring-inspired-swamp-in-maya-unreal-engine-5) ✓,
+[80.lv swampy shack](https://80.lv/articles/making-a-swampy-shack-environment-in-blender-substance-3d/) ✓,
+[80.lv detailed swamp](https://80.lv/articles/making-a-detailed-3d-swamp-environment-from-scratch-with-zbrush-ue5) ✓,
+[80.lv Witcher-like marshland](https://80.lv/articles/the-witcher-like-3d-marshland-scene-that-looks-like-a-real-life-oil-painting) ✓ (overcast look; we keep our sun),
+[Fenvaile swamp](https://fenvaile.artstation.com/projects/4N9NP2) ~,
+[EmaceArt swamp devlog 2](https://emaceart.itch.io/swamp-builder/devlog/1084272/devlog-2-night-pass-grading-lighting-post-fx-bigger-demo-comming) ~,
+[Ameye stylized water](https://alexanderameye.github.io/notes/stylized-water-shader) ~,
+[Polycount murky water](https://polycount.com/discussion/comment/1525846/) ~,
+[DREDGE case study](https://unity.com/resources/crafting-dredge-cozy-atmospheric-horror) ~,
+[Automaton on poison colours](https://automaton-media.com/en/news/20240227-27732/) ~,
+[Minecraft glowing mushrooms post](https://feedback.minecraft.net/hc/en-us/community/posts/43215993842829--Add-Bioluminescent-Mushrooms) ~,
+[Godot volumetric fog docs](https://docs.godotengine.org/en/4.4/tutorials/3d/volumetric_fog.html) ~.
+Not found: a breakdown of a shipped stylized action game's swamp with numbers; the fog and colour values above
+are our own starting points.
 
 ## The Blight Siege (unlocks the Hollow)
 The Gate Siege's loop (GDD 19: maws, root lanes, ward plinths, sap, the Wardheart, waves, a heart that fights
@@ -380,6 +474,7 @@ Matriarch's arena · `W` valve chamber 1 · `N` valve chamber 2, the combination
 | 127 | **New kinds 1:** Gloomtoad + Leechling (egg clusters, latch) | same | 122, 123 | same | big | ✅ done (GDD 08 New kinds 1; `Latch` + `EggCluster` APIs for the nest, Hatching clutch, Brood and siege columns; unplaced) |
 | 128 | **New kind 2:** Rootstalker; **region 2 recipe set** in `Encounter` | same | 123, 127 | same | big | ✅ done (GDD 08 New kind 2; Rootstalker: a root ridge under the ground, its grab springs a one-shot `FloorHazard.root_snare` (0.8 s ring, Bind 1.5 s) and it climbs out beside it 0.8 s open; the pack piles in through the Bind opening; no chained Bind (`Enemy.grab_free`); `fen_*` recipes + `Encounter.SETS.gloamfen`, Bogmarshal as `commander_kind`, `Encounter.roots_allowed` for the Bind rule; unplaced) |
 | 129 | **Gloamfen field:** map, Stilthome, spokes, the three jump courses, Bloom Idols, causeway, packs, events, hunt kinds, gate, waystone | `field-area` | 122-128 | `--smoke` + `--region gloamfen` | big | ☑ Step 136: see GDD 09 "Gloamfen field"; pools/dead-tree pool rows 32-36; Cap Run has no fork |
+| 141 | **Gloamfen look:** region fog + height mist, murky water, fen ground/foliage tints, swamp dressing, sub-bloom glowcaps, lily-pad and stilt-hut models, region-aware dungeon label (see "Gloamfen look") | `field-area`, `creature-model` (props via `build_field_props.py`), `ui-feature` (label) | 129 | unit + `--smoke` + `--region gloamfen`; Vulkan renders `screenshot_field gloamfen` (+ `vista`, to check Saltmere is unchanged) via `peek.py`; `bench.sh` field counts | medium | ☐ (before or alongside 130) |
 | 130 | **Blight Siege:** `GateSiege` reads region 2's waves, 4 lanes, flooding lane, Sporewing/Bogmarshal/Leechling walkers, the Blightheart's Leech Tether; replays, caches | `region`, GDD 19 | 122, 125-129 | `--region gloamfen` (siege phase) + `--full` | big | ☐ |
 | 131 | **Portal entry:** `REGIONS` entry, unlocked after the Leviathan; camp board lines; saves with defaults | `region` (portal-entry.md) | 130 | `--smoke` + save test | light | ☐ |
 | 132 | **Puzzle kit:** Valve, BloomPlates, RotBulb + VineWall, with unit tests | `dungeon` | 123 | unit | medium | ✅ done (Step 132: `scripts/world/puzzles/`, GDD 14 Puzzle kit; no gallery scene yet, rows 134-135 place the pieces) |
