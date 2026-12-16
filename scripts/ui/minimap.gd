@@ -33,7 +33,8 @@ const HAZARD_KINDS := ["shock", "vent", "mire", "poison", "toxic", "roots"]
 const HAZARD_MARKS := {"toxic": "ring", "roots": "cross"}
 const ICON_COLORS := {"chest": Color(1.0, 0.8, 0.3), "shrine": Color(0.4, 1.0, 1.0),
 	"door": Color(0.6, 0.65, 1.0), "shop": Color(0.6, 0.9, 0.5), "portal": Color(0.5, 1.0, 0.9),
-	"lever": Color(1.0, 0.55, 0.2), "waystone": Color(0.45, 0.7, 1.0), "npc": Color(0.95, 0.9, 0.7)}
+	"lever": Color(1.0, 0.55, 0.2), "waystone": Color(0.45, 0.7, 1.0), "npc": Color(0.95, 0.9, 0.7),
+	"valve": Color(0.55, 0.9, 0.45)}
 
 signal milestone_reached(index: int)
 
@@ -296,6 +297,9 @@ func _draw() -> void:
 		var at := Vector2(n.global_position.x, n.global_position.z) - origin
 		var half := 1.1 if not expanded else 2.2
 		draw_rect(Rect2(at - Vector2(half, half), Vector2(half, half) * 2.0), ICON_COLORS.get(icon, Color.WHITE))
+		if icon == "valve":   # a dark cross on the tile: a valve reads by shape, not only green (GDD 16)
+			draw_rect(Rect2(at - Vector2(half, 0.3), Vector2(half * 2.0, 0.6)), Color(0.05, 0.1, 0.05))
+			draw_rect(Rect2(at - Vector2(0.3, half), Vector2(0.6, half * 2.0)), Color(0.05, 0.1, 0.05))
 	_draw_event_marks(origin)
 	# A hunt's quarry: its trail, wherever you've explored (older prints fainter).
 	for e in get_tree().get_nodes_in_group("enemies"):
