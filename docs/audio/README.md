@@ -278,6 +278,10 @@ Verdicts: all seven "New is better" in round 1; baked into `assets/audio/sfx/` a
 | `stump_creak` | a Hollowstump's spit, root-lane and root-burst tells (its `pot_gurgle`) (step 125) | old wood straining: a slow scraped creak, a hollow knock, a wet squelch of rot |
 | `poison_spit` | a Hollowstump's spit leaving (its `water_jet`) (step 125) | a wet hawk, a sputtering stream, a sizzle as it lands |
 | `root_burst` | a Hollowstump's roots tearing up (the root burst and the root lane landing) (step 125) | a cracking snap of wood, earth heaving, clods and splinters falling back |
+| `bog_drum` | a Bogmarshal's orders (its `war_drum`) (step 126) | a waterlogged drum: a soft low boom through wet skin, a slap, a duller second beat, a squelch |
+| `spore_pod` | a Bogmarshal's spore pod or flask bursting on the ground (its `flask_smash`) (step 126) | a dull wet crack, a puff, a soft hiss of spores |
+| `mud_surge` | the Burrow order: the tell, and the staff striking the ground (step 126) | a low gurgling swell, a sucking slurp, bubbles rising, a heavy slump |
+| `mud_surface` | a squad member coming up out of the mud at its circle (step 126) | a wet burst, a slurp, clods and splatter landing |
 | `shock_tick` | a dead shock grating's idle spark (step E, GDD 14) | baked: one crisp crackle cluster and a tiny high "tsing", very quiet |
 | `shock_crackle` | a shock grating starting its red warning | baked: FM buzz pulses coming faster (~5 -> 25/s) and higher until they hold, crackles thickening, a rising whine |
 | `shock_zap` | a shock grating going live | baked: a crisp crack and a falling FM "zing", a throbbing FM buzz with crackles, a falling "tsew" as it switches off |
@@ -302,7 +306,7 @@ Verdicts: all seven "New is better" in round 1; baked into `assets/audio/sfx/` a
 | `ui_start` | press start, Continue, New Game | low struck swell under an open A chord, a falling arpeggio of glass, airy shimmer |
 | `void_pass` | "yes" at a dungeon door: into the dungeon (pitch 1.0), back out (1.12, a touch quieter) | 1.6 s: rising airy inhale + low swell gliding up to the landing at ~1 s, glassy aether sparkles on top, then a soft deep whump, low rumble and a falling breath of air |
 
-22 050 Hz, 16-bit mono, 0.12–0.75 s each (`ui_start` 2.2 s, `void_pass` 1.6 s); all 285 streams render in under a second when
+22 050 Hz, 16-bit mono, 0.12–0.75 s each (`ui_start` 2.2 s, `void_pass` 1.6 s); all 305 streams render in under a second when
 the arena loads (`SfxSynth.prewarm`).
 
 ## 3. Playing them

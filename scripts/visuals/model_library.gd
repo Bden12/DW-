@@ -25,7 +25,7 @@ const ELEMENT_PALETTE := {
 const IDS: Array[StringName] = [&"cindrel", &"pyrefang", &"magmaul", &"gristlehop", &"mirebulb",
 	&"rustcarapace", &"stormwing", &"hexlantern", &"sluiceguard", &"spire_leviathan", &"warcaller",
 	&"siltmaw", &"reedlash", &"brinecrab_sentinel", &"gullrake", &"tidepot", &"warden", &"mender",
-	&"sporewing", &"hollowstump"]
+	&"sporewing", &"hollowstump", &"bogmarshal"]
 
 ## People (NPCs): the same rig and art pipeline, but not enemies (no slice-content entry).
 const NPC_IDS: Array[StringName] = [&"scout", &"traveler", &"keeper_disk", &"keeper_chip",
@@ -970,6 +970,15 @@ func _r_hollowstump() -> void:
 	_r_tidepot()
 	part(model.hips, "cyl", Vector3(0.86, 0.5, 0.86), Vector3(0, 0.35, 0), dark)          # bark
 	part(model.hips, "box", Vector3(0.36, 0.06, 0.2), Vector3(0.3, 0.6, 0.0), accent)     # fungus shelf
+
+
+## Bogmarshal (step 126) — evolved Warcaller: the same rig (legs, arms, head, staff), a hunched,
+## mud-caked commander with a reed cloak and a spore cap. The Blender model wraps the Warcaller's.
+func _r_bogmarshal() -> void:
+	_r_warcaller()
+	part(model.hips, "ball", Vector3(0.62, 0.3, 0.46), Vector3(0, 0.82, 0.12), dark)      # reed cloak
+	part(model.hips, "ball", Vector3(0.2, 0.14, 0.2), Vector3(0.0, 1.0, 0.0), glow)       # spore sac
+	part(model.head, "ball", Vector3(0.4, 0.12, 0.38), Vector3(0, 0.3, 0.0), accent)      # cap
 
 
 ## Sluiceguard — water mini-boss: an armoured gate-keeper with a sluice-gate shield and anchor mace.

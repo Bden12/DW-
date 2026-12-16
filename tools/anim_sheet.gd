@@ -117,6 +117,13 @@ static func enemy_clips(id: StringName) -> Array:
 			c = [["spit", [[0.0, "sp_spit", 0.5]], []],
 				["dive", [[0.0, "sp_rear", 1.05], [1.05, "sp_dive", 0.65]], [[1.05, 17.0], [1.7, 0.0]]],
 				["rain", [[0.0, "sp_shake", 1.1]], []]]
+		&"bogmarshal":
+			var bs: Array = EnemyProfiles.of("Bogmarshal").string_time
+			c = [["string", [[0.0, "bm_ready", 0.55], [0.55, "bm_sweep", bs[0]], [0.55 + bs[0], "bm_sweep2", bs[1]],
+					[0.55 + bs[0] + bs[1], "bm_thrust", bs[2]]], []],
+				["order", [[0.0, "bm_order", 1.0]], []], ["throw", [[0.0, "bm_throw", 0.6]], []],
+				["horn", [[0.0, "bm_horn", 1.45]], []],
+				["burrow", [[0.0, "bm_burrow", 1.1], [1.1, "bm_slam", 0.6]], []]]
 		&"hollowstump":
 			c = [["unfold", [[0.0, "hs_unfold", 0.7]], []], ["snap", [[0.0, "hs_ready", 0.5], [0.5, "hs_snap", 0.4]], []],
 				["spit", [[0.0, "hs_aim", 0.85], [0.85, "hs_spit", 1.0]], []],

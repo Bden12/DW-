@@ -854,9 +854,10 @@ def leviathan_coil(c: Creature):
         ob.name = "Spine__crystal" if ob.name.endswith("spine") else "Segment__body"
 
 
-def warcaller(c: Creature):
+def warcaller(c: Creature, horns=True, pennant=True):
     """Ground commander: a tall, horned biped in a hide tabard, a banner-staff in its right hand
-    and a drum-gourd slung on its left hip (GDD 17 C)."""
+    and a drum-gourd slung on its left hip (GDD 17 C).
+    `horns` / `pennant` off: an evolved form (Bogmarshal) puts its own cap and spore pods there."""
     for i in range(2):   # legs: joint at the hip, ground at y = -1.02
         g = Sculpt("main")
         g.add(limb((0, 0.02, 0.0), (0, -0.48, -0.04), 0.125, 0.09))               # thigh
@@ -917,14 +918,15 @@ def warcaller(c: Creature):
     c.sculpt("Head", "head", h, 0.005, 2000)
     c.eyes("Head", 0.045, (0.085, 0.15, -0.13), (0.35, 0.0, -1.0), lid=0.45, iris=0.7, segs=10)
     hn = Sculpt("claw")   # great horns sweeping out, back and up
-    for s in (1.0, -1.0):
+    for s in ((1.0, -1.0) if horns else ()):
         pts = [(0.1 * s, 0.24, 0.0), (0.24 * s, 0.34, 0.06), (0.36 * s, 0.32, 0.17), (0.42 * s, 0.42, 0.27), (0.44 * s, 0.56, 0.3)]
         rs = [0.05, 0.042, 0.033, 0.022, 0.008]
         for a in range(4):
             hn.add(limb(pts[a], pts[a + 1], rs[a], rs[a + 1]), k=0.02)
         for a in (1, 2):
             hn.paint(torus(pts[a], rs[a] * 1.05, 0.006), "dark")
-    c.sculpt("Head", "horns", hn, 0.005, 1000)
+    if horns:
+        c.sculpt("Head", "horns", hn, 0.005, 1000)
 
     for i in range(2):
         s = _side(c, f"Arm{i}")
@@ -948,6 +950,8 @@ def warcaller(c: Creature):
             for z in (-1.0, 1.0):
                 st.add(tip((0, 0.74, -0.17 + 0.03 * z), (0, 0.92, -0.17 + 0.14 * z), 0.022), "claw", k=0.004)
             c.sculpt(f"Arm{i}", "staff", st, 0.005, 800)
+            if not pennant:
+                continue
             pn = Sculpt("accent")   # the pennant hung from the crossbar, swallow-tailed
             pn.add(rbox((0.22, 0.36, -0.17), (0.2, 0.27, 0.018), 0.01))
             pn.carve(rbox((0.22, 0.06, -0.17), (0.12, 0.12, 0.05), 0.0, (0, 0, 45)), k=0.004)
@@ -2001,6 +2005,54 @@ def _tidepot_head(c: Creature):
     c.eyes("Head", 0.045, (0.1, 0.3, -0.14), (0.5, 0.0, -1.0), lid=0.3, lid_slot="accent", iris=0.7, segs=8)
 
 
+def bogmarshal(c: Creature):
+    """Evolved Warcaller (step 126): the same tall commander's rig, staff and gourd-drum, but
+    mud-caked and hunched: a wide bracket-fungus cap with antler-spurs instead of horns, a tattered
+    reed cloak hanging down its back, mud crusting its shins and shoulders, a bundle of glowing
+    spore pods on the staff instead of the pennant and a spore sac swelling on its back."""
+    warcaller(c, horns=False, pennant=False)
+    cap = Sculpt("accent")   # a bracket-fungus cap over the head (head origin at the neck pivot)
+    cap.add(blob((0, 0.3, 0.0), (0.27, 0.07, 0.25), (-6, 0, 0)))
+    cap.add(blob((0, 0.34, 0.02), (0.16, 0.06, 0.14)), k=0.03)
+    cap.add(cyl((0, 0.2, 0.0), (0, 0.3, 0.0), 0.1, 0.05), "dark", k=0.02)
+    for s in (1.0, -1.0):   # short antler-spurs under the cap's rim
+        cap.add(limb((0.14 * s, 0.26, 0.04), (0.3 * s, 0.34, 0.12), 0.03, 0.012), "claw", k=0.015)
+        cap.add(tip((0.3 * s, 0.34, 0.12), (0.36 * s, 0.46, 0.14), 0.014), "claw", k=0.005)
+    for k in range(5):
+        a = math.radians(k * 72 + 10)
+        cap.paint(ball((0.17 * math.sin(a), 0.345, 0.15 * math.cos(a)), 0.02), "glow")   # glowing pocks
+    c.sculpt("Head", "cap", cap, 0.006, 650)
+    cl = Sculpt("dark")   # the tattered reed cloak: long slabs hanging from the shoulders (hips at 1.06)
+    for k, x in enumerate((-0.3, -0.15, 0.0, 0.15, 0.3)):
+        ln = 0.78 - 0.1 * abs(k - 2) + 0.05 * (k % 2)
+        cl.add(limb((x, 0.8, 0.2), (x * 1.15, 0.8 - ln, 0.3), 0.045, 0.012), k=0.02)
+        cl.add(tip((x * 1.15, 0.8 - ln, 0.3), (x * 1.2, 0.8 - ln - 0.12, 0.31), 0.012), "accent", k=0.005)
+    cl.add(limb((0.34, 0.84, 0.1), (-0.34, 0.84, 0.1), 0.06), k=0.04)
+    c.sculpt("Hips", "cloak", cl, 0.006, 650, max_cell=0.012)
+    sac = Sculpt("glow")   # a swelling spore sac on the shoulder blades
+    sac.add(blob((0.08, 0.66, 0.26), (0.1, 0.12, 0.09)))
+    sac.add(blob((-0.1, 0.56, 0.25), (0.07, 0.08, 0.07)))
+    c.sculpt("Hips", "sac", sac, 0.006, 250)
+    mud = Sculpt("belly")   # mud crusting the shoulders and ribs
+    for s in (1.0, -1.0):
+        mud.add(blob((0.3 * s, 0.9, 0.0), (0.14, 0.05, 0.16), (0, 0, -20 * s)), k=0.04)
+    mud.add(blob((0, 0.3, -0.19), (0.15, 0.1, 0.05)), k=0.04)
+    c.sculpt("Hips", "mud", mud, 0.007, 350)
+    for i in range(2):   # mud up the shins
+        m = Sculpt("belly")
+        m.add(limb((0, -0.62, 0.0), (0, -0.96, 0.02), 0.095, 0.1), k=0.05)
+        m.add(blob((0, -0.98, -0.06), (0.12, 0.05, 0.17)), k=0.04)
+        c.sculpt(f"Leg{i}", "mud", m, 0.007, 200)
+    for i in range(2):
+        s = _side(c, f"Arm{i}")
+        if s > 0:   # spore pods hung on the staff where the pennant was
+            pd = Sculpt("glow")
+            for j, (x, y) in enumerate(((0.12, 0.6), (0.2, 0.46), (0.08, 0.38))):
+                pd.add(blob((x, y, -0.17), (0.07, 0.085, 0.07)))
+                pd.add(limb((0.0, 0.64, -0.17), (x, y + 0.08, -0.17), 0.01, 0.008), "dark", k=0.006)
+            c.sculpt(f"Arm{i}", "pods", pd, 0.006, 300)
+
+
 def hollowstump(c: Creature):
     """Evolved Tidepot (step 125): the same hermit's rig and pincers, but the urn is a hollow,
     rotten stump (bark grooves, a ring-cut rim, a fungus shelf, moss), the crab legs are twisted
@@ -2086,6 +2138,7 @@ BUILDERS = {
     "tidepot": tidepot,
     "sporewing": sporewing,
     "hollowstump": hollowstump,
+    "bogmarshal": bogmarshal,
 }
 
 

@@ -36,7 +36,7 @@ const ROLES := {
 	"Hexlantern": "support", "Warcaller": "commander", "Siltmaw": "emerger",
 	"Brinecrab Sentinel": "brute", "Gullrake": "swarm", "Tidepot": "mimic", "Reedlash": "ranged",
 	"Warden": "underling", "Mender": "underling",
-	"Sporewing": "ranged", "Hollowstump": "mimic",   # step 125: evolved kinds (region 2)
+	"Sporewing": "ranged", "Hollowstump": "mimic", "Bogmarshal": "commander",   # step 125: evolved kinds (region 2)
 }
 const COST := {
 	"swarm": 0.5, "skirmisher": 1.0, "emerger": 1.0, "ranged": 1.5, "caster": 1.5, "mimic": 1.5,
@@ -217,7 +217,7 @@ static func trim_to_budget(wave: Array, mode: int) -> void:
 		var at := -1
 		for i in wave.size():
 			var e: Dictionary = wave[i]
-			if e.kind != "Warcaller" and role(e.kind) != "underling" and not e.has("at") \
+			if not EnemyProfiles.is_commander(e.kind) and role(e.kind) != "underling" and not e.has("at") \
 					and e.get("variant", Enums.Variant.NORMAL) == Enums.Variant.NORMAL:
 				at = i
 		if at < 0:
