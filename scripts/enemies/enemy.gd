@@ -363,9 +363,7 @@ func _set_asleep(on: bool) -> void:
 func _build_markers() -> void:
 	if boss_rank != "boss":   # bosses keep the HUD boss bar
 		_plate = Label3D.new()
-		_plate.text = display_name()
-		if not traits.is_empty():
-			_plate.text += "\n" + EliteTraits.describe(traits)
+		_plate.text = plate_text()
 		_plate.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		_plate.font_size = 44
 		_plate.font = UiStyle.font(0.35, 1)
@@ -469,9 +467,20 @@ func grow_to(size: float) -> void:
 
 func refresh_plate() -> void:
 	if _plate:
-		_plate.text = display_name()
-		if not traits.is_empty():
-			_plate.text += "\n" + EliteTraits.describe(traits)
+		_plate.text = plate_text()
+
+
+## Extra plate line (the bounty's "Next: Vampiric in 0:45").
+var plate_note := ""
+
+
+func plate_text() -> String:
+	var txt := display_name()
+	if not traits.is_empty():
+		txt += "\n" + EliteTraits.describe(traits)
+	if plate_note != "":
+		txt += "\n" + plate_note
+	return txt
 
 
 ## The bar's fill follows hp / max_hp; the barrier shows as a strip. Only called when they change.
