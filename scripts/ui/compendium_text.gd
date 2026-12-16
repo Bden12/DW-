@@ -353,6 +353,12 @@ const HAZARD_TEXT := {
 	FloorHazard.Kind.POISON: {"title": "Spore trap", "element": "Dark",
 		"warn": "A mound of puffballs. Step on it and it hisses, with a red ring at the cloud's reach, before it bursts.",
 		"does": "The cloud poisons everyone in it, and Poison keeps ticking after you leave. Then it re-arms. Cut by Dark resistance."},
+	FloorHazard.Kind.TOXIC: {"title": "Toxic pool", "element": "Dark",
+		"warn": "Green-violet sludge that always bubbles. Wade in and it froths up with a thin red outline before the poison starts.",
+		"does": "Slows you to half speed and keeps a weaker Poison refreshed while you stand in it; the poison keeps ticking after you leave. Cut by Dark resistance."},
+	FloorHazard.Kind.ROOTS: {"title": "Grasping roots", "element": "Ground",
+		"warn": "A tangle of roots on a low mound. Step on it and they rustle, with a red ring closing in for under a second.",
+		"does": "Snap shut and Bind you for 1.5 seconds: you cannot move, though you can still swing and cast. Then they re-arm. Cut by Ground resistance."},
 }
 
 # --- Disks ---------------------------------------------------------------------------------------

@@ -22,12 +22,15 @@ const AREA_KINDS := ["room", "boss", "hidden", "camp"]
 const KIND_COLORS := {"camp": Color(0.45, 0.55, 0.4), "path": Color(0.42, 0.44, 0.5),
 	"room": Color(0.5, 0.52, 0.6), "boss": Color(0.6, 0.38, 0.42), "hidden": Color(0.55, 0.45, 0.25),
 	"shock": Color(0.95, 0.8, 0.2), "vent": Color(0.35, 0.65, 0.95), "mire": Color(0.55, 0.65, 0.2),
-	"poison": Color(0.6, 0.3, 0.85),
+	"poison": Color(0.6, 0.3, 0.85), "toxic": Color(0.5, 0.82, 0.42), "roots": Color(0.62, 0.45, 0.22),
 	# Field areas (step 15): open ground, the track, shore, water, bridges and groves.
 	"field": Color(0.36, 0.46, 0.3), "track": Color(0.55, 0.5, 0.36), "shore": Color(0.55, 0.53, 0.4),
 	"water": Color(0.16, 0.32, 0.48), "bridge": Color(0.6, 0.46, 0.3), "grove": Color(0.2, 0.32, 0.18),
 	"chasm": Color(0.08, 0.08, 0.1)}
-const HAZARD_KINDS := ["shock", "vent", "mire", "poison"]
+const HAZARD_KINDS := ["shock", "vent", "mire", "poison", "toxic", "roots"]
+## Hazards that carry a mark on their tile besides their colour (GDD 16: colour is never the only
+## signal): a ring for the toxic pool's bubbles, a cross for grasping roots.
+const HAZARD_MARKS := {"toxic": "ring", "roots": "cross"}
 const ICON_COLORS := {"chest": Color(1.0, 0.8, 0.3), "shrine": Color(0.4, 1.0, 1.0),
 	"door": Color(0.6, 0.65, 1.0), "shop": Color(0.6, 0.9, 0.5), "portal": Color(0.5, 1.0, 0.9),
 	"lever": Color(1.0, 0.55, 0.2), "waystone": Color(0.45, 0.7, 1.0), "npc": Color(0.95, 0.9, 0.7)}
@@ -226,6 +229,20 @@ func start_trip(field_rect: Rect2) -> void:
 	milestones.reset()
 
 
+## The extra mark on a hazard tile (HAZARD_MARKS), in the tile's middle.
+func _draw_hazard_mark(kind: String, whole: Rect2, col: Color) -> void:
+	var mark: String = HAZARD_MARKS.get(kind, "")
+	if mark == "":
+		return
+	var c := whole.get_center()
+	var r := minf(minf(whole.size.x, whole.size.y) * 0.22, 1.6)
+	if mark == "ring":
+		draw_arc(c, r, 0.0, TAU, 14, col, 0.7)
+	else:
+		draw_line(c - Vector2(r, r), c + Vector2(r, r), col, 0.7)
+		draw_line(c - Vector2(r, -r), c + Vector2(r, -r), col, 0.7)
+
+
 func _draw_event_marks(origin: Vector2) -> void:
 	for ev in event_marks:
 		if not _revealed(ev.at):
@@ -268,6 +285,7 @@ func _draw() -> void:
 				var whole: Rect2 = piece[2].rect
 				draw_rect(Rect2(rr.position - origin, rr.size), Color(col, 0.4))
 				draw_rect(Rect2(whole.position - origin, whole.size).grow(-0.4), col, false, 0.8)
+				_draw_hazard_mark(piece[1], Rect2(whole.position - origin, whole.size), col)
 			else:
 				# A hair larger, so neighbouring pieces don't leave seams.
 				draw_rect(Rect2(rr.position - origin, rr.size).grow(0.05), col)
