@@ -10,8 +10,12 @@ const INFO := {
 	&"rooted": ["Rooted", "Your guard blocks more of a hit; shoves and the Shock jolt are halved."],
 	&"thornbark": ["Thornbark", "A blow you guard hurts the attacker back (if it's close)."],
 	&"last_stand": ["Last Stand", "Falling under a third of your HP makes you Fortified (takes less damage)."],
+	&"bulwark_stance": ["Bulwark Stance", "Guard held a second: the next blow can't break it, and the attacker is Exposed."],
+	&"deep_roots": ["Deep Roots", "Standing still builds up to 3 roots, each cutting damage you take; moving drops them."],
+	&"groundbreaker": ["Groundbreaker", "Your charged blow sends out a shockwave that knocks enemies down."],
 	# Tide Mail: the ward
 	&"ebb": ["Ebb", "A parry heals you."],
+	&"undertow": ["Undertow", "A parry drags nearby enemies in and Chills them."],
 	&"tidewall": ["Tidewall", "Living through a telegraphed special puts up a short ward."],
 	&"still_water": ["Still Water", "MP comes back twice as fast once you've gone unhit a moment."],
 	&"riptide": ["Riptide", "After a parry, your next blow can't be blocked and hits harder."],
@@ -21,6 +25,8 @@ const INFO := {
 	&"flashpoint": ["Flashpoint", "Finishers and charged blows hit burning enemies harder."],
 	&"overheat": ["Overheat", "You hit bosses and mini-bosses harder (their break gauges fill faster)."],
 	&"firebrand": ["Firebrand", "A critical hit Weakens the enemy (it hits softer)."],
+	&"stoke": ["Stoke", "Each blow you land stokes you (up to 5) to hit harder; getting hit puts it out."],
+	&"ember_trail": ["Ember Trail", "After a kill your steps leave embers that burn enemies for a few seconds."],
 	# Boards
 	&"slipstream": ["Slipstream", "A kill makes you Hastened for a moment (faster on your feet)."],
 	&"arcane_echo": ["Arcane Echo", "Every third spell costs no MP."],
@@ -31,9 +37,9 @@ const INFO := {
 
 ## What each family can roll (only perks whose effect is built).
 const POOLS := {
-	"Bark Plate": [&"rooted", &"thornbark", &"last_stand"],
-	"Tide Mail": [&"ebb", &"tidewall", &"still_water", &"riptide", &"cleansing_flow"],
-	"Cinder Coat": [&"kindle", &"flashpoint", &"overheat", &"firebrand"],
+	"Bark Plate": [&"rooted", &"bulwark_stance", &"thornbark", &"last_stand", &"deep_roots", &"groundbreaker"],
+	"Tide Mail": [&"ebb", &"undertow", &"tidewall", &"still_water", &"riptide", &"cleansing_flow"],
+	"Cinder Coat": [&"kindle", &"stoke", &"flashpoint", &"ember_trail", &"overheat", &"firebrand"],
 	"Scout Board": [&"slipstream"],
 	"Sage Board": [&"arcane_echo", &"leyline"],
 	"Bulwark Board": [&"second_wind", &"bloodwell"],

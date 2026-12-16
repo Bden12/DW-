@@ -69,6 +69,14 @@ var _perk_cd := {}
 var _riptide_t := 0.0
 var _finishing := false
 var _spells_cast := 0
+## Step 130: Deep Roots and Stoke stacks, how long you've stood still, Ember Trail's time left,
+## its next drop and the live ember spots ([position, seconds left]).
+var _roots := 0
+var _still_t := 0.0
+var _stoke := 0
+var _ember_t := 0.0
+var _ember_next := 0.0
+var _embers: Array = []
 var _slow_cur := 1.0
 var _coyote := 0.0
 var _walk_vel := Vector3.ZERO      # walking velocity (flat), eased by MoveFeel.step_velocity
@@ -1420,6 +1428,8 @@ func charge_attack() -> void:
 	_show_arc(weapon.reach * 1.15, Color(1.0, 0.95, 0.6), 0.7)
 	Latch.shake(self, 2)
 	var any := _melee_hits(mult, weapon.reach * 1.15, minf(weapon.arc_degrees + 60.0, 360.0))
+	if _perk(&"groundbreaker"):
+		_groundbreaker()
 	if _relic_is(RelicDef.Effect.QUAKE_RING):
 		_show_ring(relic.radius, Color(0.9, 0.7, 0.3))
 		for e in get_tree().get_nodes_in_group("enemies"):
@@ -1859,9 +1869,17 @@ func receive(result: Dictionary, from: Node = null) -> void:
 	if weapon and weapon.dodge_chance() > 0.0 and result.get("damage", 0) > 0 and rng.randf() < weapon.dodge_chance():
 		_dodged()   # a passive Rapier dodge: the hit does nothing (no button, GDD 03)
 		return
+	if guarding and result.get("guard_break", false) and _stance_up():
+		result = result.duplicate()
+		result["guardable"] = true   # Bulwark Stance holds a guard break like any blow
 	if guarding and result.get("guardable", false):
 		result = result.duplicate()
 		var raw: int = result.damage
+		if _stance_up():
+			_perk_used(&"bulwark_stance")
+			(from as Enemy).apply_status(Enums.Status.EXPOSED)
+			popup_text("Stance", Color(0.6, 0.85, 1.0))
+			_pulse_shield(1.0)
 		var through := ArmorPerks.value(&"rooted") if _perk(&"rooted") else Tuning.GUARD_DAMAGE_MULT
 		if not result.get("blocked", false):
 			result.damage = maxi(1, roundi(result.damage * through))
@@ -1871,6 +1889,9 @@ func receive(result: Dictionary, from: Node = null) -> void:
 		if _perk(&"thornbark"):
 			_thornbark(from as Enemy, raw)
 	var telegraphed: bool = result.get("telegraphed", false)
+	if _stoke > 0 and result.get("damage", 0) > 0 and not result.get("guarded", false):
+		_stoke = 0
+		popup_text("Stoke out", Color(0.8, 0.8, 0.8))
 	super.receive(result, from)
 	if not is_dead():
 		_perk_after_taken(telegraphed)
@@ -1889,6 +1910,8 @@ func _parry(e: Enemy) -> void:
 		heal(max_hp * ArmorPerks.value(&"ebb"))
 	if _perk(&"riptide"):
 		_riptide_t = ArmorPerks.value(&"riptide", "secs")
+	if _perk(&"undertow"):
+		_undertow()
 	if progress:
 		progress.add_kill(&"parry")
 	var me := global_position if is_inside_tree() else position
@@ -1987,6 +2010,8 @@ func _tick_perks(delta: float) -> void:
 	for k in _perk_cd:
 		_perk_cd[k] = maxf(_perk_cd[k] - delta, 0.0)
 	_riptide_t = maxf(_riptide_t - delta, 0.0)
+	_tick_roots(delta)
+	_tick_embers(delta)
 
 
 ## Damage multiplier the perks add to a weapon blow on `enemy` (its own multiplier `mult` says
@@ -1997,6 +2022,8 @@ func _perk_damage_mult(enemy: Combatant, mult: float) -> float:
 		m += ArmorPerks.value(&"overheat")
 	if _perk(&"flashpoint") and (mult >= 1.5 or _finishing) and enemy.statuses.has(Enums.Status.BURN):
 		m += ArmorPerks.value(&"flashpoint")
+	if _perk(&"stoke"):
+		m += ArmorPerks.value(&"stoke") * _stoke
 	return m
 
 
@@ -2006,6 +2033,13 @@ func _perk_after_hit(enemy: Combatant, result: Dictionary) -> void:
 		enemy.apply_status(Enums.Status.WEAKEN)
 	if enemy.is_dead() and _perk(&"slipstream"):
 		apply_status(Enums.Status.HASTENED, 0.0, false, ArmorPerks.value(&"slipstream"))
+	if enemy.is_dead() and _perk(&"ember_trail"):
+		_ember_t = ArmorPerks.value(&"ember_trail", "secs")
+	if _perk(&"stoke") and not result.get("blocked", false) and _stoke < int(ArmorPerks.value(&"stoke", "stacks")):
+		_stoke += 1
+		popup_text("Stoke %d" % _stoke, Color(1.0, 0.6, 0.25))   # the count is the cue, not the colour
+		if is_inside_tree():
+			ImpactFx.burst(get_parent(), global_position + Vector3(0, 1.0, 0), Vector3.UP, Color(1.0, 0.55, 0.2), 3 + _stoke)
 
 
 ## After a hit on you that you lived through: Last Stand under a third of your HP, Tidewall after
@@ -2034,9 +2068,100 @@ func _thornbark(e: Enemy, raw: int) -> void:
 	e.receive(r, self)
 
 
+## Bulwark Stance: the guard has been up long enough and the perk is ready.
+func _stance_up() -> bool:
+	return guard_held >= ArmorPerks.value(&"bulwark_stance", "held") and _perk_ready(&"bulwark_stance")
+
+
+## Deep Roots: standing still (no blow, no cast) grows a root every `every` s, up to `stacks`;
+## moving drops them. Each new root shows its count and a ring at your feet.
+func _tick_roots(delta: float) -> void:
+	if not _perk(&"deep_roots"):
+		_roots = 0
+		return
+	var still := Vector2(velocity.x, velocity.z).length() < 0.3 and _swing_cd <= 0.0 and _cast_lock <= 0.0
+	if not still:
+		if _roots > 0:
+			popup_text("Uprooted", Color(0.8, 0.8, 0.8))
+		_roots = 0
+		_still_t = 0.0
+		return
+	_still_t += delta
+	if _still_t >= ArmorPerks.value(&"deep_roots", "every") and _roots < int(ArmorPerks.value(&"deep_roots", "stacks")):
+		_still_t = 0.0
+		_roots += 1
+		popup_text("Roots %d" % _roots, Color(0.55, 0.85, 0.6))
+		if is_inside_tree():
+			_show_ring(0.6 + 0.25 * _roots, Color(0.55, 0.85, 0.6))
+			Sfx.play("guard_up", global_position + Vector3(0, 0.3, 0), -12.0, 0.6 + 0.1 * _roots, true)
+
+
+## Groundbreaker: a charged blow's shockwave knocks down every regular enemy around you.
+func _groundbreaker() -> void:
+	if not is_inside_tree():
+		return
+	var r := ArmorPerks.value(&"groundbreaker", "radius")
+	Sfx.play("finish_quake", global_position + Vector3(0, 0.2, 0), -6.0, 1.1, true)
+	FinisherFx.quake(get_parent(), global_position, r)
+	_shake(0.25)
+	for e in get_tree().get_nodes_in_group("enemies"):
+		var c := e as Enemy
+		if c and not c.is_dead() and c.boss_rank == "" and c.global_position.distance_to(global_position) <= r + c.hit_radius():
+			c.stun(ArmorPerks.value(&"groundbreaker", "stun"), "Knocked down!")
+
+
+## Undertow: a parry drags regular enemies within reach in towards you and Chills them.
+func _undertow() -> void:
+	if not is_inside_tree():
+		return
+	var r := ArmorPerks.value(&"undertow", "radius")
+	_show_ring(r, Color(0.5, 0.75, 1.0))
+	Sfx.play("whoosh_heavy", global_position + Vector3(0, 1, 0), -8.0, 0.7, true)
+	for e in get_tree().get_nodes_in_group("enemies"):
+		var c := e as Enemy
+		if c == null or c.is_dead() or c.global_position.distance_to(global_position) > r + c.hit_radius():
+			continue
+		if c.boss_rank == "":
+			var to := global_position - c.global_position
+			to.y = 0.0
+			var room := maxf(to.length() - 1.2 - c.hit_radius(), 0.0)
+			c.move_and_collide(to.normalized() * minf(room, ArmorPerks.value(&"undertow", "pull")))
+		c.apply_status(Enums.Status.CHILL)
+
+
+## Ember Trail: for a few seconds after a kill, your steps drop embers; an enemy on one burns.
+func _tick_embers(delta: float) -> void:
+	for i in range(_embers.size() - 1, -1, -1):
+		_embers[i][1] -= delta
+		if _embers[i][1] <= 0.0:
+			_embers.remove_at(i)
+	if _ember_t > 0.0:
+		_ember_t -= delta
+		_ember_next -= delta
+		if _ember_next <= 0.0:
+			_ember_next = ArmorPerks.value(&"ember_trail", "every")
+			var at := global_position if is_inside_tree() else position
+			_embers.append([at, ArmorPerks.value(&"ember_trail", "life")])
+			if is_inside_tree():
+				ImpactFx.burst(get_parent(), at + Vector3(0, 0.15, 0), Vector3.UP, Color(1.0, 0.5, 0.15), 4)
+	if _embers.is_empty() or not is_inside_tree():
+		return
+	var r := ArmorPerks.value(&"ember_trail", "radius")
+	for e in get_tree().get_nodes_in_group("enemies"):
+		var c := e as Combatant
+		if c == null or c.is_dead() or c.statuses.has(Enums.Status.BURN):
+			continue
+		for spot in _embers:
+			if (spot[0] as Vector3).distance_to(c.global_position) <= r + c.hit_radius():
+				c.apply_status(Enums.Status.BURN, stats.strength)
+				break
+
+
 ## Second Wind: a hit that would knock you out leaves 1 HP (then a long cooldown).
 func modify_incoming(damage: float, result: Dictionary) -> float:
 	damage = super.modify_incoming(damage, result)
+	if _roots > 0 and not result.get("dot", false):
+		damage *= 1.0 - ArmorPerks.value(&"deep_roots") * _roots
 	if damage * statuses.taken_mult() >= hp + barrier and hp > 1.0 and not result.get("heal", false) \
 			and not result.get("dot", false) and _perk_ready(&"second_wind"):
 		_perk_used(&"second_wind")

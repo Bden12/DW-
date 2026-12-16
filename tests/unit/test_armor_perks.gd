@@ -198,3 +198,80 @@ func test_board_perks() -> void:
 	near(pb.hp, 14.0, 0.01, "+30% healing")
 	pb.free()
 	e.free()
+
+
+# --- Step 130 -----------------------------------------------------------------------
+
+func test_bulwark_stance_holds_a_guard_break() -> void:
+	var pc := _player("Bark Plate", &"bulwark_stance")
+	var e := _enemy(FAR + Vector3(1, 0, 0))
+	pc.guarding = true
+	pc.guard_held = 1.2
+	var before := pc.hp
+	var r := _hit(100, false, true)
+	r["guard_break"] = true
+	pc.receive(r, e)
+	near(before - pc.hp, 30.0, 0.6, "held like a guarded blow")
+	check(e.statuses.has(Enums.Status.EXPOSED), "the attacker is Exposed")
+	pc.guard_held = 0.2
+	pc._perk_cd.clear()
+	check(not pc._stance_up(), "needs the guard held a second")
+	pc.free()
+	e.free()
+
+
+func test_deep_roots_grow_while_still_and_drop_on_moving() -> void:
+	var pc := _player("Bark Plate", &"deep_roots")
+	pc.velocity = Vector3.ZERO
+	for i in 40:
+		pc._tick_roots(0.25)   # 10 s
+	eq(pc._roots, 3, "capped at 3")
+	near(pc.modify_incoming(100.0, {}), 76.0, 0.01, "-24%")
+	pc.velocity = Vector3(3, 0, 0)
+	pc._tick_roots(0.1)
+	eq(pc._roots, 0, "moving drops them")
+	pc.free()
+
+
+func test_groundbreaker_and_undertow() -> void:
+	var pg := _player("Bark Plate", &"groundbreaker")
+	var e := _enemy(FAR + Vector3(2, 0, 0))
+	pg._groundbreaker()
+	check(e._stun_guard > 0.0, "knocked down")
+	pg.free()
+	var pu := _player("Tide Mail", &"undertow")
+	var far := _enemy(FAR + Vector3(4.5, 0, 0))
+	var d0 := far.global_position.distance_to(pu.global_position)
+	pu._parry(far)
+	check(far.global_position.distance_to(pu.global_position) < d0, "dragged in")
+	check(far.statuses.has(Enums.Status.CHILL), "Chilled")
+	pu.free()
+	e.free()
+	far.free()
+
+
+func test_stoke_builds_and_goes_out() -> void:
+	var pc := _player("Cinder Coat", &"stoke")
+	var e := _enemy(FAR + Vector3(1, 0, 0))
+	for i in 7:
+		pc._perk_after_hit(e, {})
+	eq(pc._stoke, 5, "capped at 5")
+	near(pc._perk_damage_mult(e, 1.0), 1.25, 0.0001)
+	pc.receive(_hit(10, false), e)
+	eq(pc._stoke, 0, "a hit puts it out")
+	pc.free()
+	e.free()
+
+
+func test_ember_trail_burns_after_a_kill() -> void:
+	var pc := _player("Cinder Coat", &"ember_trail")
+	var dead := _enemy(FAR + Vector3(30, 0, 0))
+	dead.hp = 0.0
+	pc._perk_after_hit(dead, {})
+	check(pc._ember_t > 0.0, "a kill lights the trail")
+	var e := _enemy(FAR + Vector3(0.5, 0, 0))
+	pc._tick_embers(0.05)
+	check(e.statuses.has(Enums.Status.BURN), "an enemy on an ember burns")
+	pc.free()
+	dead.free()
+	e.free()

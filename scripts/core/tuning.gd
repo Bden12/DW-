@@ -474,6 +474,13 @@ const PERK := {
 	&"leyline": {"v": 0.25, "above": 0.8},                   # +25% spell damage cast above 80% MP
 	&"second_wind": {"v": 1.0, "cd": 120.0},                 # once every 120 s
 	&"bloodwell": {"v": 0.3},                                # +30% healing from disks and spells
+	# Step 130
+	&"bulwark_stance": {"held": 1.0, "cd": 3.0},             # guard up 1 s: a blow (or a guard break) is held, attacker Exposed
+	&"deep_roots": {"v": 0.08, "stacks": 3, "every": 1.5},   # still 1.5 s per stack: -8% damage each
+	&"groundbreaker": {"radius": 3.5, "stun": 0.8},          # a charged blow's shockwave knocks down
+	&"undertow": {"radius": 5.0, "pull": 2.5},               # a parry drags enemies in and Chills them
+	&"stoke": {"v": 0.05, "stacks": 5},                      # +5% damage per landed blow, lost when hit
+	&"ember_trail": {"secs": 4.0, "every": 0.35, "life": 2.0, "radius": 1.1},   # after a kill, embers burn
 }
 ## Level needed to wear armor of each grade.
 const ARMOR_LEVEL_REQ := [1, 8, 18, 30, 45, 60, 75]

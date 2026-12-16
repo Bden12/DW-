@@ -1616,13 +1616,15 @@ func is_shooter() -> bool:
 
 ## A hit on a player. `guardable`: a raised shield blocks it (blows and shots; the telegraphed
 ## specials go through a guard, and only a parry or stepping out stops them).
-func _deal(target_c: Combatant, expected: float, can_block: bool, guardable: bool = can_block) -> void:
+func _deal(target_c: Combatant, expected: float, can_block: bool, guardable: bool = can_block, tag: String = "") -> void:
 	if target_c is Enemy:   # a Rampager's blow on another enemy: lighter, and it learns from it
 		expected *= Rampage.ENEMY_DMG
 	var result := DamageCalc.roll(rng, expected, can_block, target_c.stats.speed, stats.speed)
 	# Unblockable hits are the telegraphed specials: a player can step out of them.
 	result["telegraphed"] = not can_block
 	result["guardable"] = guardable
+	if tag != "":
+		result[tag] = true   # e.g. "guard_break" (a Bulwark Stance holds it, step 130)
 	var before := target_c.hp
 	target_c.receive(result, self)
 	if rampager and target_c is Enemy:
@@ -3494,7 +3496,7 @@ func _start_guard_break() -> void:
 		Sfx.play("hit_blunt", c, 0.0, 0.6)
 		for pc in _players_where(func(p): return AttackTelegraph.point_in_circle(p.global_position, c, radius, p.telegraph_margin())):
 			_deal(pc, DamageCalc.physical(0.0, stats.strength * dmg_mult * Tuning.GUARD_BREAK_DMG, 0.0, 1.0,
-				pc.stats.defense, pc.stats.get_res(_elem(Enums.Element.NEUTRAL))), false, false)
+				pc.stats.defense, pc.stats.get_res(_elem(Enums.Element.NEUTRAL))), false, false, "guard_break")
 			if _state == State.DAZED:
 				return)
 	_queued = func():
