@@ -67,6 +67,7 @@ const NAME := "Rotbloom Heart"
 ## The Blightheart (step 130, region 2's heart): the same loop with venom sacs (their bursts and seed pods
 ## leave Poison) and the Leech Tether from phase 2 on. Cutting the tether (hitting its knot) opens the heart.
 const BLIGHT_NAME := "Blightheart"
+const BLIGHT_HP_MULT := 1.5     # a bit harder than the Rotbloom heart (the balance pass, row 139, tunes it)
 const TETHER_TIME := 4.0        # seconds before the drained ward is choked
 const TETHER_CHOKE := 8.0
 const TETHER_STUN := 3.0
@@ -125,7 +126,7 @@ func setup(at: Vector3, p_level: int, p_mode: Enums.Mode, seed_value: int = 1) -
 	var s := StatBlock.make(d.stats[0], d.stats[1], d.stats[2], d.stats[3], d.stats[4], d.stats[5], d.stats[6])
 	var g := StatBlock.make(d.growth[0], d.growth[1], d.growth[2], d.growth[3], d.growth[4], d.growth[5], d.growth[6])
 	var at_lv := StatBlock.at_level(s, g, level)
-	at_lv.hp *= HP_MULT * Difficulty.mode_hp_mult(mode)
+	at_lv.hp *= HP_MULT * Difficulty.mode_hp_mult(mode) * (BLIGHT_HP_MULT if blight else 1.0)
 	dmg_mult = Difficulty.mode_dmg_mult(mode)
 	set_stats(at_lv)
 	position = at
