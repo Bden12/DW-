@@ -102,11 +102,11 @@ const DATA := {
 	# ("no_squad") and bind themselves to their commander. The Warden keeps behind it, blinks away
 	# when reached, throws a slow low bolt; while it lives the commander takes no damage. The
 	# Mender heals every enemy near it a little every MENDER_PULSE s (Enemy.mender_pulse).
-	"Warden": {"pattern": "support", "sight": 11.0, "cone": 360.0, "hearing": 8.0, "notice": 0.4,
+	"Warden": {"duty": "ward", "pattern": "support", "sight": 11.0, "cone": 360.0, "hearing": 8.0, "notice": 0.4,
 		"leash": 20.0, "turn": 6.0, "band": [8.0, 11.5], "call": 12.0, "underling": true, "no_squad": true,
 		"bolt_cd": 3.6, "bolt_speed": 9.0, "blink_range": 3.5, "blink_cd": 5.0,
 		"special": "none", "special_range": [0.0, -1.0], "special_cd": [99.0, 99.0], "tell": 0.8},
-	"Mender": {"pattern": "support", "sight": 11.0, "cone": 360.0, "hearing": 8.0, "notice": 0.4,
+	"Mender": {"duty": "mend", "pattern": "support", "sight": 11.0, "cone": 360.0, "hearing": 8.0, "notice": 0.4,
 		"leash": 20.0, "turn": 6.0, "band": [8.0, 11.5], "call": 12.0, "underling": true, "no_squad": true,
 		"bolt_cd": 99.0, "no_bolt": true, "blink_range": 3.5, "blink_cd": 5.0,
 		"special": "none", "special_range": [0.0, -1.0], "special_cd": [99.0, 99.0], "tell": 0.8},
@@ -115,7 +115,7 @@ const DATA := {
 	# tell). Its special throws, by turn: a war banner (gold buff field, breakable), a Torpor
 	# sigil (Numb and Chill) or a blight flask (its affinity's field, or Weaken dust). Below
 	# horn_hp it blows the rally horn once.
-	"Warcaller": {"pattern": "command", "sight": 11.0, "cone": 180.0, "hearing": 8.0, "notice": 0.5,
+	"Warcaller": {"commander": true, "pattern": "command", "sight": 11.0, "cone": 180.0, "hearing": 8.0, "notice": 0.5,
 		"leash": 20.0, "turn": 5.0, "behind": 6.5, "engage": 3.5, "call": 10.0,
 		"reach": 2.2, "windup": 0.5, "recover": 0.9,
 		"string": ["wc_sweep", "wc_sweep2", "wc_thrust"], "string_time": [0.42, 0.42, 0.55],
@@ -201,8 +201,37 @@ const DATA := {
 }
 
 
+## Kinds that deliberately run on Gristlehop's profile (the boss and its adds drive themselves).
+## Anything else without a DATA entry is a data bug and errors in `of`.
+const DEFAULT_PROFILE_KINDS := ["Spire Leviathan", "Spout Pup"]
+
+
+## The profile of `kind`, or {} if the kind has none.
+static func lookup(kind: String) -> Dictionary:
+	return DATA.get(kind, {})
+
+
+## The profile of `kind`. An unknown kind is a data bug: it errors loudly (push_error) and then
+## still returns Gristlehop's profile so the game keeps running.
 static func of(kind: String) -> Dictionary:
-	return DATA.get(kind, DATA["Gristlehop"])
+	var p: Dictionary = DATA.get(kind, {})
+	if p.is_empty():
+		if kind in DEFAULT_PROFILE_KINDS:
+			return DATA["Gristlehop"]
+		push_error("EnemyProfiles: no profile for kind '%s' (falling back to Gristlehop)" % kind)
+		return DATA["Gristlehop"]
+	return p
+
+
+## A commander (GDD 17 C): leads a squad, calls orders. Profile flag `commander`.
+static func is_commander(kind: String) -> bool:
+	return bool(lookup(kind).get("commander", false))
+
+
+## An underling's duty (profile key `duty`; every underling also carries `underling: true`): &"ward" (a bodyguard that shields its commander,
+## flees when it falls) or &"mend" (a healer); &"" for any other kind.
+static func underling_duty(kind: String) -> StringName:
+	return StringName(lookup(kind).get("duty", ""))
 
 
 ## Whether a sentry at `at` facing `facing` perceives a player at `target` moving at `speed`:

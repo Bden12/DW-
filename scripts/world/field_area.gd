@@ -62,6 +62,8 @@ var layout: TileLayout
 var theme: Dictionary = {}
 var zone_min := 1
 var zone_max := 6
+## The region's descriptor (set by TestArena); null when a field is built bare (tests, title).
+var def: RegionDef
 ## Minimap shapes, in the same format as a dungeon's.
 var map_rects: Array = []
 var chests: Array[Chest] = []
@@ -1048,13 +1050,14 @@ func _pack(at: Vector3, kinds: Array, commander: String = "roll", affinity: int 
 	for i in all.size():
 		var e := Enemy.new()
 		var v: int = variants[i] if i < variants.size() and variants[i] >= 0 else VariantRoller.roll(rng, mode)
-		var under: bool = all[i] != "Warcaller" and Encounter.role(all[i]) == "underling"
-		if all[i] == "Warcaller" or under:
+		var is_cmd := EnemyProfiles.is_commander(all[i])
+		var under: bool = not is_cmd and Encounter.role(all[i]) == "underling"
+		if is_cmd or under:
 			v = Enums.Variant.NORMAL
 		e.setup(all[i], Difficulty.enemy_level(zone_min, zone_max, 1, mode) + (1 if v == Enums.Variant.ELITE else 0),
 			v, 0, mode, affinity if affinity >= 0 else Affinity.roll(rng, v, mode, affinity_weights))
-		e.make_sentry(3.0 if all[i] != "Warcaller" and not under else 1.2)
-		if all[i] == "Warcaller":
+		e.make_sentry(3.0 if not is_cmd and not under else 1.2)
+		if is_cmd:
 			var a := rng.randf() * TAU
 			e.position = at + Vector3(cos(a), 0, sin(a)) * 3.6 + Vector3(0, 0.1, 0)
 		elif under:   # beside its commander, a little behind it
@@ -1394,6 +1397,8 @@ func _set_up_event(ev: Dictionary) -> void:
 
 ## Subclasses: the encounter recipe (Encounter.RECIPES) each fighting event uses.
 func event_recipe(kind: StringName) -> String:
+	if def != null:
+		return def.event_recipe(kind)
 	return {&"elite": "elite", &"rockslide": "rockslide", &"burrow": "burrow_ambush",
 		&"colour": "colour_pack"}[kind]
 

@@ -788,7 +788,7 @@ func _on_died() -> void:
 		var u: Variant = underling.get_ref() if underling else null
 		if u is Enemy and not (u as Enemy).is_dead():
 			(u as Enemy).orphan()
-	if kind == "Warden":
+	if EnemyProfiles.underling_duty(kind) == &"ward":
 		_warden_fell()
 	_clear_underling_fx()
 	if has_trait(EliteTraits.Trait.VOLATILE) and is_inside_tree():
@@ -896,7 +896,7 @@ func _physics_process(delta: float) -> void:
 	_bolt_cd -= cd
 	_puff_cd -= cd
 	_blink_cd -= cd
-	if kind == "Mender":
+	if EnemyProfiles.underling_duty(kind) == &"mend":
 		_mender_tick(delta)
 	_open_t -= delta
 	_clam_t -= delta
@@ -1155,7 +1155,7 @@ func _pattern_support(to: Vector3, dist: float, delta: float) -> void:
 	if dist < float(profile.blink_range) and _blink_cd <= 0.0:
 		_blink()
 		return
-	if orphaned and kind == "Warden":   # its commander fell: it runs
+	if orphaned and EnemyProfiles.underling_duty(kind) == &"ward":   # its commander fell: it runs
 		_move_dir(-to.normalized(), 1.0)
 		return
 	var hide := hide_spot(global_position, target.global_position, _ally_positions())
@@ -1195,7 +1195,7 @@ static func hide_spot(me: Vector3, player: Vector3, allies: Array) -> Vector3:
 
 
 func _ally_positions() -> Array:
-	if kind == "Warden":
+	if EnemyProfiles.underling_duty(kind) == &"ward":
 		var c := leader_enemy()
 		if c:
 			return [c.global_position]   # it keeps behind its commander, not the crowd
@@ -1466,7 +1466,7 @@ func _recover_mult() -> float:
 
 ## Shock at full stacks: it reels briefly (not a boss, and not again straight after a stun).
 func _on_jolt(seconds: float) -> void:
-	if kind == "Mender":
+	if EnemyProfiles.underling_duty(kind) == &"mend":
 		_skip_pulse = true
 	if can_be_stunned():
 		stun(seconds)
@@ -2629,7 +2629,7 @@ func receive(result: Dictionary, from: Node = null) -> void:
 	if shielded() and not result.get("heal", false):
 		_shield_block(result)
 		return
-	if kind == "Mender" and not result.get("dot", false) and not result.get("heal", false) \
+	if EnemyProfiles.underling_duty(kind) == &"mend" and not result.get("dot", false) and not result.get("heal", false) \
 			and not result.get("hazard", false):
 		_skip_pulse = true   # hit: it loses its next pulse
 	super.receive(result, from)
@@ -2974,7 +2974,7 @@ func shielded() -> bool:
 	if role != "commander" or underling == null:
 		return false
 	var w: Variant = underling.get_ref()
-	return w is Enemy and (w as Enemy).kind == "Warden" and not (w as Enemy).is_dead() \
+	return w is Enemy and EnemyProfiles.underling_duty((w as Enemy).kind) == &"ward" and not (w as Enemy).is_dead() \
 		and not (w as Enemy).is_queued_for_deletion()
 
 
@@ -2990,7 +2990,7 @@ static func bind_underling(commander: Enemy, u: Enemy) -> void:
 		return
 	commander.underling = weakref(u)
 	u.leader = weakref(commander)
-	if u.kind == "Warden" and u.is_inside_tree() and commander.is_inside_tree():
+	if EnemyProfiles.underling_duty(u.kind) == &"ward" and u.is_inside_tree() and commander.is_inside_tree():
 		u.ward_link = Tether.link_ward(u.get_parent(), u, commander)
 		commander.ward_link = u.ward_link
 		commander.set_shield_mark(true)
@@ -3088,7 +3088,7 @@ func _clear_underling_fx() -> void:
 ## The commander is gone: the Warden flees, the Mender heals at half rate until killed.
 func orphan() -> void:
 	orphaned = true
-	if kind == "Warden":
+	if EnemyProfiles.underling_duty(kind) == &"ward":
 		popup_text("Flees!", BUFF_GOLD)
 
 

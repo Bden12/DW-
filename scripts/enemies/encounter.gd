@@ -200,7 +200,7 @@ static func fill(src: Array, mode: int, extras: Array) -> Array:
 static func add_underling(wave: Array, rng: RandomNumberGenerator) -> void:
 	var at := -1
 	for i in wave.size():
-		if wave[i].kind == "Warcaller":
+		if EnemyProfiles.is_commander(wave[i].kind):
 			at = i + 1
 		elif role(wave[i].kind) == "underling":
 			return
@@ -252,7 +252,7 @@ static func pack(id: String, rng: RandomNumberGenerator, mode: int,
 	var under := ""
 	var aff := -1
 	for entry in w:
-		if entry.kind == "Warcaller":
+		if EnemyProfiles.is_commander(entry.kind):
 			lead = true
 			continue
 		if role(entry.kind) == "underling":

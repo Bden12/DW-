@@ -1,0 +1,90 @@
+class_name RegionDef
+extends RefCounted
+## One region's descriptor (docs/PLAN-region2.md step 122): plain data the entry points read, not a
+## scene system. A region is a field area (between camp and dungeon), a dungeon, a level band, a
+## records/goals id, an encounter recipe set and a Gate Siege slot.
+##
+## `id` is the id saved in `region` / gate_return (SaltmereFlats.ID), never renamed; `key` is the
+## short name the bot flag uses (`--region saltmere`). The field and dungeon classes are Script
+## vars set in the static constructor (not consts) so the classes can reach a def without a cycle.
+## Encounter.RECIPES stays global: `recipes` only selects which recipe ids a region uses.
+
+var id: StringName
+var key := ""
+var name := ""
+var desc := ""
+## The waystone attunement that lets the Realm Portal arrive at the dungeon gate, and what to call it.
+var gate_stone: StringName
+var gate_name := ""
+var field_script: Script
+var dungeon_script: Script
+## Enemy level bands (zone_min, zone_max): the field's and the dungeon's.
+var field_band := Vector2i(1, 6)
+var dungeon_band := Vector2i(1, 15)
+## Dungeon records / goals id; also the `PlayerProgress.mode_unlocked` key.
+var records_id: StringName
+var mode_key: StringName
+## The save flag (progress.quests_done) the Gate Siege sets on a win.
+var siege_flag: StringName
+## {packs: Array of recipe ids in reading order, events: {event kind: recipe id}, affinity: weights}.
+var recipes := {}
+## The Gate Siege slot: {waves: [[{lane, kind, count}]], lanes: int, phase_elites: {phase: kind},
+## heart: StringName}. GateSiege reads it instead of its constants.
+var siege := {}
+
+
+static var _all: Array[RegionDef] = []
+
+
+static func all() -> Array[RegionDef]:
+	if _all.is_empty():
+		_all.append(saltmere())
+	return _all
+
+
+static func by_id(rid: StringName) -> RegionDef:
+	for d in all():
+		if d.id == rid:
+			return d
+	return null
+
+
+## By the bot flag's short key (`--region saltmere`); null if unknown.
+static func by_key(k: String) -> RegionDef:
+	for d in all():
+		if d.key == k:
+			return d
+	return null
+
+
+## Region 1: Saltmere Flats and the Drowned Spire, exactly the numbers it always had.
+static func saltmere() -> RegionDef:
+	var d := RegionDef.new()
+	d.id = SaltmereFlats.ID
+	d.key = "saltmere"
+	d.name = SaltmereFlats.NAME
+	d.desc = "A windswept coastal moor. The Drowned Spire stands at the valley's far north end."
+	d.gate_stone = SaltmereFlats.WAYSTONE_ID
+	d.gate_name = "the Spire's gate"
+	d.field_script = SaltmereFlats
+	d.dungeon_script = DrownedSpire
+	d.dungeon_band = Vector2i(DrownedSpire.ZONE_MIN, DrownedSpire.ZONE_MAX)
+	d.records_id = DrownedSpire.ID
+	d.mode_key = DrownedSpire.ID
+	d.siege_flag = GateSiege.FLAG
+	d.recipes = {"packs": SaltmereFlats.PACKS,
+		"events": {&"elite": "elite", &"rockslide": "rockslide", &"burrow": "burrow_ambush",
+			&"colour": "colour_pack"},
+		"affinity": Tuning.AFFINITY_WEIGHTS.saltmere}
+	d.siege = {"waves": GateSiege.WAVES, "lanes": 3, "phase_elites": GateSiege.PHASE_ELITE,
+		"heart": &"rotbloom"}
+	return d
+
+
+## What the Realm Portal lists (the dictionary TestArena.REGIONS always held).
+func portal_entry() -> Dictionary:
+	return {"id": id, "name": name, "gate_stone": gate_stone, "gate_name": gate_name, "desc": desc}
+
+
+func event_recipe(kind: StringName) -> String:
+	return recipes.get("events", {})[kind]

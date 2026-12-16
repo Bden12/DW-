@@ -4,7 +4,7 @@ Part of the `region` skill; `SKILL.md` says when to read this.
 
 ## 2. Portal entry (step 4: small, exact)
 - A region id/name/waystone constant on the field class (`SaltmereFlats.ID`, `NAME`, `WAYSTONE_ID`).
-- Add a dict to `TestArena.REGIONS` (`id`, `name`, `gate_stone`, `gate_name`, `desc`). The camp
+- Add a `RegionDef` (`scripts/world/region_def.gd`: a static builder like `RegionDef.saltmere()`, listed in `RegionDef.all()`). `TestArena.regions()` turns each into the portal entry (`id`, `name`, `gate_stone`, `gate_name`, `desc`) and the camp
   menu (`GameMenus`, portal page) lists it from there. Regions only: **dungeons never go on the portal.**
 - Entering a region drops you at the field's `C` portal home, or at the gate waystone once its
   `gate_stone` quest id is attuned (`gate_attuned` checks `progress.quests_done`; touching the
@@ -21,8 +21,7 @@ Part of the `region` skill; `SKILL.md` says when to read this.
   constants (ZONE_MIN/MAX, ID, NAME, ENTRANCE_Z, TOP_Z, WAYSTONE_ID) used in about 20 places
   (`grep -n "DrownedSpire\.\|SaltmereFlats\." -r scripts tests tools`): loot and chest level, records,
   banners, `_on_portal_used`, boss clear.
-  1. Put in each `REGIONS` entry the field class, dungeon class, zone band, gate waystone id, field
-     `TOP_Z`, dungeon `ENTRANCE_Z` and dungeon id; build with `.new()` from them.
+  1. Step 122 did this for the entry points: the `RegionDef` holds the field and dungeon scripts, both bands, records/mode key, recipe set and siege slot; `TestArena.current_def()` / `zone_band()` read it and `build_field` / `build_dungeon` build with `.new()` from it. Add the rest (field `TOP_Z`, dungeon `ENTRANCE_Z`) to the def when a step needs it.
   2. Type `field` / `dungeon` to base classes (`FieldArea`, a small dungeon base with the signals
      TestArena uses) and replace the hard-wired constants with the current region's values.
   3. `tests/smoke_arena.gd` calls `travel_to_region(player, SaltmereFlats.ID)` and checks only the
