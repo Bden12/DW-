@@ -48,7 +48,7 @@ func _process(_delta: float) -> bool:
 	if frames == 1:
 		# The camp is its own area: go through the Realm Portal so the region (field + Spire) is
 		# loaded. On the first frame, once the arena's _ready has built its menus.
-		arena.travel_to_region(arena.player, GloamfenField.ID if view == "gloamfen" else SaltmereFlats.ID)
+		arena.travel_to_region(arena.player, GloamfenField.ID if view == "gloamfen" or view.begins_with("gf_") else SaltmereFlats.ID)
 		return false
 	var player: PlayerController = arena.player
 	player.hp = player.max_hp
@@ -171,6 +171,16 @@ func _process(_delta: float) -> bool:
 				arena.rig.yaw = deg_to_rad(25.0)
 				arena.apply_look(1.0)
 
+			"gf_stilthome", "gf_mere", "gf_lily", "gf_tangle", "gf_caps":
+				# Step 142 Gloamfen look views: [col, row, distance, pitch, yaw].
+				var v: Array = {"gf_stilthome": [20, 35, 15.0, 32.0, 25.0], "gf_mere": [23, 30, 26.0, 30.0, 10.0],
+					"gf_lily": [23, 9, 24.0, 40.0, 15.0], "gf_tangle": [4, 26, 20.0, 38.0, 25.0],
+					"gf_caps": [41, 18, 22.0, 38.0, 15.0]}[view]
+				at = l.center(v[0], v[1])
+				arena.rig.distance = v[2]
+				arena.rig.pitch_degrees = v[3]
+				arena.rig.yaw = deg_to_rad(v[4])
+				arena.apply_look(1.0)
 			"armory":   # the held weapon close up at the game camera's angle (WEAPON=, GRADE=; step 138)
 				at = l.center(12, 5)   # the pass: quiet (the traveler wanders by camp's spot)
 				player.rotation.y = -PI / 2
