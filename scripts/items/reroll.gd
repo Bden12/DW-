@@ -116,6 +116,14 @@ static func result_text(g: GearItem, result: Dictionary) -> String:
 	return affix_text(result.affix)
 
 
+## Just the name: the perk's name, or the affix line (short enough for a list row).
+static func result_name(g: GearItem, result: Dictionary) -> String:
+	if result.has("perk"):
+		var id: StringName = result.perk
+		return WeaponPerks.display_name(id) if g.is_weapon() else ArmorPerks.display_name(id)
+	return affix_text(result.affix)
+
+
 ## What `t` holds now, in the same words as result_text.
 static func current(g: GearItem, t: Dictionary) -> Dictionary:
 	return {"perk": g.perk} if t.kind == "perk" else {"affix": g.affixes[int(t.index)].duplicate()}
