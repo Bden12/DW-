@@ -347,7 +347,13 @@ const SPECIAL_SHOT_EVERY := 3
 const RICOCHET_BOUNCES := 2                   # Handcannon: the round jumps on to the nearest other enemies
 const RICOCHET_RANGE := 9.0
 const RICOCHET_POWER := 0.75                  # each bounce, × the shot's multiplier
-const RIFLE_SPECIAL_POWER := 1.45              # Rifle: an armour-piercing round that runs through everything
+const RIFLE_SPECIAL_POWER := 1.45              # Rifle: a heavier round (every Rifle round already pierces)
+# Step 163: the Handcannon pushes, the Rifle punishes tells.
+const HANDCANNON_KNOCKBACK := 0.5              # metres a hit pushes a normal enemy (bosses never move)
+const KNOCKBACK_HEAVY_MULT := 1.8              # a special or charged Handcannon round pushes this much further
+const KNOCKBACK_ELITE_MULT := 0.5              # Elites and Super Elites are pushed half as far
+const KNOCKBACK_RATE := 18.0                   # how fast the push plays out (MoveFeel.smooth rate)
+const RIFLE_CRIT_CHANCE := 0.08                # was 0.12: a Rifle hit on an enemy mid wind-up always crits
 const SCATTER_SPECIAL_PELLETS := 2            # Scattergun: a double load, spread wider
 const SCATTER_SPECIAL_POWER := 0.95           # each pellet of the double load
 const CLUSTER_POWER := 0.5                    # Launcher: the shell bursts, then three bomblets

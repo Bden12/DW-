@@ -1261,7 +1261,7 @@ func _echo(mult: float) -> void:
 
 
 ## Resolves one weapon hit on an enemy: damage, crit, block, status, tech.
-func weapon_strike(enemy: Combatant, mult: float, can_block: bool = true) -> Dictionary:
+func weapon_strike(enemy: Combatant, mult: float, can_block: bool = true, sure_crit: bool = false) -> Dictionary:
 	var elem: Array = weapon_item.hit_element()
 	if _relic_is(RelicDef.Effect.EXECUTE) and enemy.hp < enemy.max_hp * RelicDef.EXECUTE_BELOW:
 		mult *= 1.0 + relic.power   # Reaper's Fang / Brand / Lens: the wounded fall harder
@@ -1284,7 +1284,7 @@ func weapon_strike(enemy: Combatant, mult: float, can_block: bool = true) -> Dic
 		progress.tech.get_tech(weapon.type), mult * weapon.damage_scale * (1.0 + elem[1]), enemy.stats.defense,
 		enemy.stats.get_res(elem[0]))
 	var result := DamageCalc.roll(rng, expected, can_block, enemy.stats.speed, stats.speed,
-		weapon.crit_chance + progress.equipment.crit_bonus(),
+		1.0 if sure_crit else weapon.crit_chance + progress.equipment.crit_bonus(),
 		weapon.crit_mult + PrimeUpgrade.crit_dmg_bonus(weapon_item))
 	# A guard brute's claw (step 39) catches blows and shots from its front, as your shield does.
 	if enemy is Enemy and (enemy as Enemy).claw_guards(global_position):
@@ -1439,7 +1439,7 @@ func shoot(mult: float = 1.0, force_pierce: bool = false) -> void:
 		else:
 			var gun_round := Projectile.fire(get_parent(), from, dir, weapon.projectile_speed, weapon.reach,
 				func(t: Combatant):
-					weapon_strike(t, mult)
+					_gun_hit(t, mult, dir, special)
 					if _relic_is(RelicDef.Effect.RICOCHET) and not (special and fam == "Handcannon"):
 						_ricochet(t, mult * relic.power, relic.every_n, [t])
 					if special and fam == "Handcannon":
@@ -1447,6 +1447,23 @@ func shoot(mult: float = 1.0, force_pierce: bool = false) -> void:
 				weapon.color, weapon.pierce or force_pierce,
 				0.12 if pellets > 1 else 0.18)
 			RoundFx.attach(gun_round, dir, fam)
+
+
+## A straight round's hit (step 163): a Rifle round on an enemy mid wind-up is a sure crit (the
+## tell is its opening); a Handcannon round pushes a normal enemy back, further on a special or
+## charged shot, half as far on Elites.
+func _gun_hit(t: Combatant, mult: float, dir: Vector3, special: bool) -> void:
+	var e := t as Enemy
+	var tell_shot := weapon.family == "Rifle" and e != null and e.is_telling()
+	var result := weapon_strike(t, mult, true, tell_shot)
+	if tell_shot and result.get("crit", false):
+		t.popup_text("Tell shot", Color(0.6, 1.0, 0.9))
+		Sfx.play("finish_pierce", t.global_position + Vector3(0, 1, 0), -9.0, 1.3, true)
+	if weapon.knockback > 0.0 and e != null and not e.is_dead():
+		var dist := weapon.knockback * (Tuning.KNOCKBACK_HEAVY_MULT if special or mult > 1.0 else 1.0)
+		if e.variant >= Enums.Variant.ELITE:
+			dist *= Tuning.KNOCKBACK_ELITE_MULT
+		e.knock(dir, dist)
 
 
 ## Handcannon special: the round jumps from the enemy it hit to the nearest other one in range.
@@ -1643,7 +1660,7 @@ func charge_attack() -> void:
 	var mult := Tuning.CHARGE_MULT
 	_charged_blow = true
 	if weapon.ranged:
-		shoot(mult, true)
+		shoot(mult)   # step 163: only the Rifle pierces (its own rounds); the Handcannon pushes harder
 		return
 	# The family's charged blow, straight out of the held wind-up.
 	var action: String = moves().charge
@@ -1763,8 +1780,8 @@ func _wind_wave_hit(t: Combatant, power: float, dir: Vector3) -> void:
 	if t == null or t.is_dead():
 		return
 	weapon_strike(t, power)
-	if not t.is_dead() and t is Enemy and (t as Enemy).boss_rank == "":
-		t.move_and_collide(dir * 0.8)
+	if not t.is_dead() and t is Enemy:
+		(t as Enemy).knock(dir, 0.8)
 	_hitstop(weapon.hitstop * 0.6)
 	_shake(0.12)
 
