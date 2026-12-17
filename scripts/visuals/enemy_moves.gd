@@ -640,6 +640,13 @@ const KEYS := {
 		[0.15, {"sq": -0.3, "lean": -0.2, "roll": 1.1, "rise": -0.2, "head": 0.4, "arm": -1.2, "off": 0.6, "stance": 0.5}, "out"],
 		[0.85, {"sq": -0.28, "lean": -0.15, "roll": 1.15, "rise": -0.22, "head": 0.45, "arm": -1.4, "off": 0.8, "stance": 0.5}, "io"],
 		[1.0, {}, "io"]],
+	# Rot Tide root slam (step 157): rears high (anticipation), slams both forefeet into the mud
+	# (contact: the root line starts there), shudders (follow-through) and settles (recovery).
+	"gm_stomp": [
+		[0.4, {"lean": -0.5, "rise": 0.2, "head": -0.55, "sq": 0.22, "arm": -1.5, "off": -1.5, "stance": 0.35}, "io"],
+		[0.55, {"lean": 0.55, "rise": -0.2, "head": 0.35, "sq": -0.35, "arm": 0.45, "off": 0.45, "stance": 0.55}, "in"],
+		[0.8, {"lean": 0.45, "rise": -0.16, "head": 0.25, "sq": -0.28, "arm": 0.35, "off": 0.35, "stance": 0.5}, "io"],
+		[1.0, {}, "io"]],
 	"gm_roar": [
 		[0.25, {"lean": -0.45, "rise": 0.16, "head": -0.75, "sq": 0.25, "arm": -0.6, "off": -0.6, "stance": 0.4}, "out"],
 		[0.8, {"lean": -0.4, "rise": 0.14, "head": -0.7, "sq": 0.22, "arm": -0.5, "off": -0.5, "stance": 0.4}, "io"],
@@ -740,7 +747,7 @@ const CONTACT := {"gh_bite": 0.25, "gh_bite2": 0.22, "rc_stomp": 0.72, "gh_leap"
 	"rc_burst": 0.25, "mb_pop": 0.3,
 	"sp_spit": 0.45, "hs_snap": 0.3, "hs_spit": 0.12, "hs_burst": 0.12,
 	"gt_swipe": 0.25, "gt_slam": 0.7, "tw_smash": 0.3, "tw_rip": 0.25,
-	"rs_rake": 0.25, "rs_drag": 0.45, "gm_flop": 0.15, "gm_lash": 0.25}
+	"rs_rake": 0.25, "rs_drag": 0.45, "gm_flop": 0.15, "gm_lash": 0.25, "gm_stomp": 0.55}
 
 const HOLDS := ["gh_coil", "rc_lower", "rc_curl", "sw_rear", "mb_root", "hx_tether", "sg_shield", "sg_brace", "wc_ready", "wc_order", "wc_horn", "sm_gape", "bc_ready", "bc_crouch", "gr_rear", "tp_ready", "tp_aim", "lev_call", "lev_rear", "rc_fuse", "mb_wilt", "sp_rear", "hs_ready", "hs_aim", "hs_dig", "bm_ready", "bm_order", "bm_horn", "bm_burrow", "gt_ready", "gt_crouch", "gt_aim", "lt_coil", "lt_cling", "rs_ready", "tw_ready", "tw_root", "tw_stamp", "tw_heave", "tw_stuck", "gm_swell", "gm_aim", "gm_lodged", "gm_rain", "gm_sunk"]
 

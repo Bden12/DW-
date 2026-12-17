@@ -1162,8 +1162,8 @@ func _track_enemy(e: Enemy) -> void:
 			e.phase_changed.connect(func(ph):
 				_stinger(&"boss_phase")
 				hud.message(["", "", "The mere rises and the islands bloom. Watch for red circles on the lilies!",
-					""][ph], 5.0))
-			e.sac_burst.connect(func(): hud.message("The venom sac bursts! No more poison rain.", 5.0))
+					"The rot tide rises on every side! Turn a side's valve to drain it."][ph], 5.0))
+			e.sac_burst.connect(func(): hud.message("The venom sac bursts! No more poison rain, no more brood.", 5.0))
 	elif e.variant != Enums.Variant.NORMAL or e.affinity != Affinity.Kind.NONE:
 		var traits := "" if e.traits.is_empty() else " (%s)" % EliteTraits.describe(e.traits)
 		var n := e.display_name()
@@ -1193,7 +1193,8 @@ func _on_enemy_died(who: Combatant) -> void:
 	if e.variant >= Enums.Variant.ELITE:
 		progress.add_kill(&"elite" if e.variant == Enums.Variant.ELITE else &"super_elite")
 	var table := e.boss_rank if e.boss_rank != "" else VariantRoller.drop_key(e.variant)
-	var drops := loot.roll_drops(rng, table, e.level, _run_mode())
+	# Adds that pay nothing (the Matriarch's brood) drop nothing either: no farming a boss's clutches.
+	var drops: Array = [] if e.reward_mult <= 0.0 else loot.roll_drops(rng, table, e.level, _run_mode())
 	# The Leviathan may die over its well: its drops land on the floor in front of it.
 	var at: Vector3 = (e as SpireLeviathan).drop_point() if e is SpireLeviathan else (
 		(e as GloamMatriarch).drop_point() if e is GloamMatriarch else e.global_position)
@@ -1206,7 +1207,20 @@ func _on_enemy_died(who: Combatant) -> void:
 				"color": Color(0.6, 0.7, 1.0)})
 			hud.message("The Sluiceguard falls. Something glints where it stood.", 5.0)
 		"Gloam Matriarch":
-			# Step 156: the kill opens the way home; her cores, records and goals are row 138.
+			# Step 157 (GDD 18), as the Leviathan: her kill and sac counters, an Epic or better on the
+			# first clear, a Gloam Core, and a second core and one more roll for a burst sac.
+			var gm := e as GloamMatriarch
+			progress.add_kill(&"gloam_matriarch")
+			if gm.sac_broken:
+				progress.add_kill(&"sac_burst")
+			if DungeonRun.is_first_clear(progress, BlightrootHollow.ID) and not drops.is_empty():
+				drops[0] = LootRoller.bump(rng, drops[0], Enums.Rarity.EPIC)
+			drop_item(at, {"type": "material", "item": Tuning.GLOAM_CORE, "name": "Gloam Core",
+				"color": Color(0.55, 0.9, 0.35)})
+			if gm.sac_broken:
+				drop_item(at, {"type": "material", "item": Tuning.GLOAM_CORE, "name": "Gloam Core",
+					"color": Color(0.55, 0.9, 0.35)})
+				drops.append_array(loot.roll_drops(rng, "chest", e.level, _run_mode()).slice(0, 1))
 			dungeon.open_portal()
 			hud.boss = null
 			hud.message("The Gloam Matriarch sinks into the mud. A portal opens.", 6.0)

@@ -11,10 +11,14 @@ extends Enemy
 ## Break gauge: damage fills it (x2 while sunk or lodged), full at BREAK_SHARE of max HP and
 ## BREAK_GROWTH more each time; full, she is TOPPLED for TOPPLE_TIME s (x1.5 damage, no attacks).
 ## Venom sac: Tuning.MATRIARCH_SAC_SHARE of max HP, damaged by hits from behind her or while she is
-## open. Broken: no poison rain, her pools shrink (row 138 adds: the brood stops, a second core).
+## open. Broken: no poison rain, her pools shrink, the brood stops (TestArena pays a second core).
+## Brood (step 157): while the sac is whole, a clutch is owed for every 20% of HP lost; she drops it
+## as she heaves out of a sink: an egg clutch that pulses (smash it) and hatches Leechlings.
 ## Phases (PHASE_HP): Lily (learn leap, flop, tongue); Bloom (a roar, the mere rises a ring along
-## the walls, spore blooms across the islands in waves, poison rain from the sac). Phase 3, the
-## Rot Tide, the arena valves and the brood are row 138: `phase` stops at MAX_PHASE until then.
+## the walls, spore blooms across the islands in waves, poison rain from the sac); Rot Tide (step
+## 157: a toxic tide rises on all four sides to the outer islands, a valve on each side's dry edge
+## drains that side back to mire; she slams root lines out across the mud, and her leap comes
+## twice, the first flop without a sink).
 ## The leap is her own stage (as the Leviathan's lunge), an arc from her spot to the telegraphed
 ## shadow: never a teleport, she is in the air the whole way.
 
@@ -24,17 +28,17 @@ signal sac_burst
 ## A telegraphed blow landed and missed the player it was aimed at (the balance run, GDD 09).
 signal aimed_miss(player: Node, hit: Dictionary)
 
-enum Stage { IDLE, CROAK, LEAP, SUNK, RISE, AIM, LASH, LODGED, RAIN, TOPPLED, ROAR }
+enum Stage { IDLE, CROAK, LEAP, SUNK, RISE, AIM, LASH, LODGED, RAIN, TOPPLED, ROAR, ROOTS }
 
 const ARENA_HALF := 17.5        # room M: 7 x 7 cells of 5 m
 const WALL_MARGIN := 4.0        # she lands at least this far from a wall
 const PILLAR_OFFSET := 8.0      # four root pillars at (±8, ±8) round the middle
 const PILLAR_SIZE := Vector3(2.4, 5.0, 2.4)
-const MODEL_SCALE := 2.3        # the Gloomtoad's frame, colossal
+const MODEL_SCALE := 3.0        # the Gloomtoad's rig, colossal (step 158: 2.3 -> 3.0)
 const START := Vector3(0, 0, -6)   # where she waits, from the arena's centre (north, facing the way in)
 const PHASE_HP := [1.0, 0.65, 0.3]
 const PHASE_NAMES := ["", "Lily", "Bloom", "Rot Tide"]
-const MAX_PHASE := 2            # row 138 adds the Rot Tide
+const MAX_PHASE := 3
 const ATTACK_GAP := [1.8, 1.8, 1.5, 1.3]
 const CROAK_TELL := 1.2
 const LEAP_TIME := 0.8
@@ -77,7 +81,24 @@ const SPORE_RADIUS := 2.6
 const BLOWS := {"flop": 2.7, "lash": 1.5, "rain": 1.3}
 ## The move rotation by phase; "rain" is skipped once the sac is broken.
 const ROTATION := [[], ["leap", "tongue", "leap", "leap", "tongue"],
-	["leap", "rain", "tongue", "leap", "tongue", "rain"], ["leap", "rain", "tongue"]]
+	["leap", "rain", "tongue", "leap", "tongue", "rain"],
+	["leap", "roots", "rain", "tongue", "leap", "roots", "tongue"]]
+## The Rot Tide (step 157): a toxic band TIDE_DEPTH m deep along each wall (it swallows the outer
+## islands; the middle, the pillars and the inner islands stay dry). Each side has its own tag and
+## a valve VALVE_INSET m inside the tide's edge; turning it drains that side to the Bloom's mire.
+const TIDE_DEPTH := 8.0
+const VALVE_INSET := 1.3
+const TIDE_SIDES := ["north", "south", "west", "east"]
+## Root lines: she slams (gm_stomp, ROOTS_TIME) and on the contact frame a line of ROOT_COUNT
+## snares runs from her toward you, ROOT_STEP m apart, one every ROOT_STAGGER s (each with its own
+## 0.8 s closing ring: FloorHazard.root_snare).
+const ROOTS_TIME := 1.4
+const ROOT_COUNT := 7
+const ROOT_STEP := 2.2
+const ROOT_STAGGER := 0.12
+## The double leap: after the first flop she heaves up for CHAIN_PAUSE s and croaks again (the
+## full tell), and only the second flop sinks her.
+const CHAIN_PAUSE := 0.45
 
 var center := Vector3.ZERO
 var phase: int = 1
@@ -99,6 +120,16 @@ var lashes := 0
 var lodges := 0
 var rains := 0
 var spore_waves := 0
+var root_lines := 0
+var double_leaps := 0
+var clutches_dropped := 0
+var tide_drained := 0
+## The Rot Tide's pieces (step 157): its four toxic bands, the side valves, the brood's clutches
+## and hatchlings. All freed by clear_arena (a retry starts with the tide down).
+var tide: Array = []
+var arena_valves: Array = []
+var clutches: Array = []
+var brood: Array = []
 ## Where the current leap lands and the lane of the current tongue.
 var land_point := Vector3.ZERO
 var tongue_dir := Vector3.FORWARD
@@ -120,6 +151,11 @@ var _spore_set := 0
 var _drag := {}
 var _aim_at = null
 var _sunk_len := 3.0
+var _chain := false        # the double leap's first flop landed: croak again after the pause
+var _brood_counted := 0    # brood steps crossed (clutches owed or dropped)
+var _brood_due := 0        # clutches owed, dropped at the next rise
+var _roots_fired := false
+var _chain_done := false   # the last flop was a double leap's first (so the next one sinks)
 
 
 func setup(p_kind: String, p_level: int, p_variant: Enums.Variant, seed_value: int = 0,
@@ -142,11 +178,15 @@ var sac_tinted := 0   # tests: surfaces the venom tint took
 
 func _tint_sac() -> void:
 	var venom := StandardMaterial3D.new()
-	venom.albedo_color = Color(0.45, 0.75, 0.18)
+	# A wet, lit-from-within bladder: low enough emission that its lobes, blisters and veins still
+	# shade (step 162: at 1.2 the glow washed it into one flat blob).
+	venom.albedo_color = Color(0.3, 0.55, 0.1)
 	venom.emission_enabled = true
 	venom.emission = Color(0.4, 0.85, 0.15)
-	venom.emission_energy_multiplier = 1.2
-	venom.roughness = 0.35
+	venom.emission_energy_multiplier = 0.4
+	venom.roughness = 0.22
+	venom.rim_enabled = true
+	venom.rim = 0.6
 	for n in model.find_children("*sac*", "", true, false):
 		for mi in [n] + n.find_children("*", "MeshInstance3D", true, false):
 			if not (mi is MeshInstance3D) or (mi as MeshInstance3D).mesh == null:
@@ -234,6 +274,7 @@ func receive(result: Dictionary, from: Node = null) -> void:
 		sac_hp -= taken
 		if sac_hp <= 0.0:
 			_burst_sac()
+	_count_brood()
 	if stage != Stage.TOPPLED and stage != Stage.ROAR:
 		break_gauge += taken * (2.0 if stage == Stage.SUNK or stage == Stage.LODGED else 1.0)
 		if break_gauge >= break_max:
@@ -254,6 +295,7 @@ func _topple() -> void:
 	break_gauge = 0.0
 	break_max *= BREAK_GROWTH
 	_drag = {}
+	_chain = false
 	_enter(Stage.TOPPLED, TOPPLE_TIME)
 	animate("gm_topple", TOPPLE_TIME)
 	if is_inside_tree():
@@ -276,6 +318,7 @@ func _burst_sac() -> void:
 		Sfx.play("toxic_bubble", top, 4.0, 0.5)
 		get_tree().call_group("camera_rig", "add_trauma", 0.35)
 		popup_text("The venom sac bursts!", Color(0.55, 0.9, 1.0))
+	_wither_brood()
 	sac_burst.emit()
 
 
@@ -323,7 +366,25 @@ func _physics_process(delta: float) -> void:
 			if _stage_t <= 0.0:
 				_enter(Stage.RISE, RISE_TIME)
 				animate("gm_rise", RISE_TIME)
-		Stage.RISE, Stage.LODGED, Stage.TOPPLED, Stage.ROAR, Stage.RAIN:
+				_drop_clutch()
+		Stage.RISE:
+			if _stage_t <= 0.0:
+				if _chain:
+					_chain = false
+					_croak()   # the double leap: the second croak keeps its full tell
+				else:
+					_idle(1.0)
+		Stage.TOPPLED:
+			if _stage_t <= 0.0:
+				_drop_clutch()
+				_idle(1.0)
+		Stage.ROOTS:
+			if not _roots_fired and _stage_t <= ROOTS_TIME * (1.0 - EnemyMoves.CONTACT["gm_stomp"]):
+				_roots_fired = true
+				_root_line()
+			if _stage_t <= 0.0:
+				_idle(1.0)
+		Stage.LODGED, Stage.ROAR, Stage.RAIN:
 			if _stage_t <= 0.0:
 				_idle(RAIN_BEAT if stage == Stage.RAIN else 1.0)
 		Stage.AIM:
@@ -395,6 +456,7 @@ func _next_move() -> void:
 		"leap": _croak()
 		"tongue": _aim_tongue()
 		"rain": _rain()
+		"roots": _root_slam()
 
 
 func _check_phase() -> void:
@@ -406,7 +468,11 @@ func _check_phase() -> void:
 		return   # finish the move in hand, then roar
 	phase += 1
 	_move_index = 0
-	_set_mere(phase)
+	_chain = false
+	if phase <= 2:
+		_set_mere(phase)
+	else:
+		_raise_tide()
 	_spore_t = SPORE_FIRST
 	_roar()
 	phase_changed.emit(phase)
@@ -468,11 +534,20 @@ func _flop() -> void:
 	if not _in_group:
 		add_to_group("enemies")
 		_in_group = true
-	var sunk: float = Tuning.MATRIARCH_SUNK[phase]
-	_sunk_len = sunk
-	_enter(Stage.SUNK, sunk)
-	sinks += 1
-	animate("gm_flop", FLOP_ANIM)
+	# The Rot Tide's double leap: the first flop heaves straight back up and she croaks again.
+	var chained := phase >= 3 and not _chain_done
+	_chain_done = chained
+	if chained:
+		_chain = true
+		double_leaps += 1
+		_enter(Stage.RISE, CHAIN_PAUSE)
+		animate("gm_flop", CHAIN_PAUSE)
+	else:
+		var sunk: float = Tuning.MATRIARCH_SUNK[phase]
+		_sunk_len = sunk
+		_enter(Stage.SUNK, sunk)
+		sinks += 1
+		animate("gm_flop", FLOP_ANIM)
 	if not is_inside_tree():
 		return
 	var c := land_point
@@ -488,7 +563,8 @@ func _flop() -> void:
 	Sfx.play("toad_flop", c + Vector3(0, 0.3, 0), 4.0, 0.6)
 	ImpactFx.burst(get_parent(), c + Vector3(0, 0.2, 0), Vector3.UP, Color(0.35, 0.5, 0.15), 18)
 	_gm_pool(c, POOL_RADIUS_BROKEN if sac_broken else POOL_RADIUS)
-	popup_text("Sunk!", Color(0.55, 0.75, 1.0))
+	if not chained:
+		popup_text("Sunk!", Color(0.55, 0.75, 1.0))
 
 
 func _gm_pool(at: Vector3, radius: float) -> void:
@@ -645,6 +721,179 @@ func _set_mere(p: int) -> void:
 		popup_text("The mere rises!", Color(0.6, 0.85, 1.0))
 
 
+# --- The Rot Tide: the tide, its valves and the root lines (step 157) ----------------------------
+
+## The rect (centre offset, size) of one side's tide band: north/south run the full width, west/east
+## fit between them.
+static func tide_rect(side: int) -> Array:
+	var span := ARENA_HALF * 2.0
+	var edge := ARENA_HALF - TIDE_DEPTH * 0.5
+	match side:
+		0: return [Vector3(0, 0, -edge), Vector2(span, TIDE_DEPTH)]
+		1: return [Vector3(0, 0, edge), Vector2(span, TIDE_DEPTH)]
+		2: return [Vector3(-edge, 0, 0), Vector2(TIDE_DEPTH, span - TIDE_DEPTH * 2.0)]
+	return [Vector3(edge, 0, 0), Vector2(TIDE_DEPTH, span - TIDE_DEPTH * 2.0)]
+
+
+## Where side `side`'s valve stands: mid-side, on the dry floor just inside the tide's edge (reached
+## without wading; between two pillars).
+static func valve_point(c: Vector3, side: int) -> Vector3:
+	var d := ARENA_HALF - TIDE_DEPTH - VALVE_INSET
+	return c + [Vector3(0, 0, -d), Vector3(0, 0, d), Vector3(-d, 0, 0), Vector3(d, 0, 0)][side]
+
+
+static func tide_tag(side: int) -> StringName:
+	return StringName("gm_tide_%s" % TIDE_SIDES[side])
+
+
+## The tide rises: a toxic band on each side (it bubbles up as you wade in, the warning, then
+## poisons while you stand in it) over the Bloom's mire, and a valve on each side's dry edge.
+func _raise_tide() -> void:
+	if get_parent() == null:
+		return
+	for side in 4:
+		var r := tide_rect(side)
+		var h := FloorHazard.make(FloorHazard.Kind.TOXIC, center + r[0], r[1], 0.0, mode)
+		h.tag = tide_tag(side)
+		_add_piece(h)
+		tide.append(h)
+		var v := Valve.new()
+		v.valve_name = "%s tide valve" % TIDE_SIDES[side]
+		v.group = &"gm_tide"
+		var tags: Array[StringName] = [tide_tag(side)]
+		v.hazard_tags = tags
+		v.position = valve_point(center, side)
+		_add_piece(v)
+		v.turned.connect(_on_valve_turned.bind(side))
+		arena_valves.append(v)
+	if is_inside_tree():
+		popup_text("The rot tide rises!", Color(0.6, 0.85, 1.0))
+
+
+## Adds an arena piece: deferred inside a physics step (the tree is flushing queries), at once
+## otherwise (tests, tools).
+func _add_piece(n: Node) -> void:
+	if Engine.is_in_physics_frame():
+		get_parent().add_child.call_deferred(n)
+	else:
+		get_parent().add_child(n)
+
+
+func _on_valve_turned(_v: Valve, side: int) -> void:
+	tide_drained += 1
+	if is_inside_tree() and not is_dead():
+		popup_text("The %s tide drains!" % TIDE_SIDES[side], Color(0.6, 0.85, 1.0))
+
+
+## True when `p` stands in a side's tide that no valve has drained yet.
+func in_tide(p: Vector3) -> bool:
+	for h in tide:
+		if is_instance_valid(h) and h.active and h.covers(p):
+			return true
+	return false
+
+
+## She rears and slams both forefeet (gm_stomp): the line starts on the contact frame.
+func _root_slam() -> void:
+	var d := target.global_position - global_position
+	d.y = 0.0
+	if d.length() > 0.1:
+		face(d.normalized(), 1.0, 1000.0)
+	_roots_fired = false
+	_enter(Stage.ROOTS, ROOTS_TIME)
+	animate("gm_stomp", ROOTS_TIME)
+	if is_inside_tree():
+		Sfx.play("toad_croak", global_position + Vector3(0, 2.0, 0), 1.0, 0.55)
+
+
+## A line of root snares from her toward where you stand, one after another (each warns 0.8 s).
+func _root_line() -> void:
+	root_lines += 1
+	if not is_inside_tree() or not is_instance_valid(target):
+		return
+	get_tree().call_group("camera_rig", "add_trauma", 0.3)
+	Sfx.play("toad_flop", global_position, 1.0, 0.7)
+	var d := target.global_position - global_position
+	d.y = 0.0
+	var dir := d.normalized() if d.length() > 0.1 else forward()
+	var start := global_position + dir * 2.4
+	for i in ROOT_COUNT:
+		var at := _clamp_in_arena(start + dir * ROOT_STEP * i, 1.2)
+		if i == 0:
+			_root_at(at)
+		else:
+			get_tree().create_timer(ROOT_STAGGER * i, false).timeout.connect(_root_at.bind(at))
+
+
+func _root_at(at: Vector3) -> void:
+	if not is_inside_tree() or is_dead():
+		return
+	var h := FloorHazard.root_snare(at, mode)
+	get_parent().add_child(h)
+	_venom.append(h)
+
+
+# --- The brood (step 157) ------------------------------------------------------------------
+
+## Counts the brood steps crossed: a clutch is owed for each, while the sac is whole.
+func _count_brood() -> void:
+	while not sac_broken and _brood_counted < Tuning.MATRIARCH_BROOD_MAX \
+			and hp <= max_hp * (1.0 - Tuning.MATRIARCH_BROOD_STEP * (_brood_counted + 1)):
+		_brood_counted += 1
+		_brood_due += 1
+
+
+func brood_alive() -> int:
+	brood = brood.filter(func(e): return is_instance_valid(e) and not e.is_dead())
+	return brood.size()
+
+
+## As she heaves up (or out of a topple), an owed clutch drops behind her: it pulses (smash it
+## before it hatches), then Leechlings climb out.
+func _drop_clutch() -> void:
+	if _brood_due <= 0 or sac_broken or not is_inside_tree():
+		return
+	if brood_alive() + Tuning.MATRIARCH_BROOD_COUNT > Tuning.MATRIARCH_BROOD_ALIVE:
+		return   # enough of them about: it stays owed
+	_brood_due -= 1
+	clutches_dropped += 1
+	var at := _clamp_in_arena(global_position - forward() * 4.0, 2.0)
+	var c := EggCluster.place(get_parent(), at, "Leechling", Tuning.MATRIARCH_BROOD_COUNT, level, mode, &"gm_brood")
+	c.make = _hatch_one
+	c.arm()
+	clutches.append(c)
+	popup_text("A clutch drops!", Color(0.6, 0.85, 1.0))
+
+
+func _hatch_one(at: Vector3) -> Enemy:
+	var e := SliceContent.make_enemy("Leechling")
+	e.setup("Leechling", level, Enums.Variant.NORMAL, rng.randi() | 1, mode)
+	e.dmg_mult *= dmg_mult
+	e.reward_mult = 0.0
+	get_parent().add_child(e)
+	e.global_position = Vector3(at.x, maxf(at.y, 0.1), at.z)
+	brood.append(e)
+	summoned.emit(e)
+	return e
+
+
+## The sac bursts: no more clutches, the live ones are smashed and the brood withers.
+func _wither_brood() -> void:
+	_brood_due = 0
+	for c in clutches:
+		if is_instance_valid(c) and c.is_live():
+			c.smash()
+	_free_brood()
+
+
+func _free_brood() -> void:
+	for e in brood:
+		if is_instance_valid(e) and not e.is_dead():
+			e.remove_from_group("enemies")
+			e.queue_free()
+	brood.clear()
+
+
 # --- Shared helpers -------------------------------------------------------------------------
 
 ## pred(position, margin) says whether a point is inside the blow. aim: where the target stood when
@@ -678,11 +927,15 @@ func _physical(mult: float) -> Callable:
 
 ## Takes down everything this fight put in the arena so a retry starts clean.
 func clear_arena() -> void:
-	for h in _venom + _mere:
+	for h in _venom + _mere + tide + arena_valves + clutches:
 		if is_instance_valid(h):
 			h.queue_free()
 	_venom.clear()
 	_mere.clear()
+	tide.clear()
+	arena_valves.clear()
+	clutches.clear()
+	_free_brood()
 
 
 func _exit_tree() -> void:
