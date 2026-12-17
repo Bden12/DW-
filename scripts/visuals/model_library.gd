@@ -243,6 +243,66 @@ func _begin(m: CreatureModel, color: Color, element: Enums.Element) -> void:
 			(get(slot) as StandardMaterial3D).next_pass = line
 
 
+## Skin textures (step 162), made once and shared: a cellular bump map (warts and pores), a soft
+## mottle for the albedo (near white, so it only shades the slot's own colour) and patchy roughness
+## (wet and dry). Triplanar in the model's own space, so it sticks to her as she moves.
+static var _skin_tex := {}
+
+
+static func _skin_noise(kind: String) -> NoiseTexture2D:
+	if _skin_tex.has(kind):
+		return _skin_tex[kind]
+	var n := FastNoiseLite.new()
+	var t := NoiseTexture2D.new()
+	t.width = 512
+	t.height = 512
+	t.seamless = true
+	match kind:
+		"bump":
+			n.noise_type = FastNoiseLite.TYPE_CELLULAR
+			n.frequency = 0.045
+			n.cellular_return_type = FastNoiseLite.RETURN_DISTANCE
+			n.fractal_type = FastNoiseLite.FRACTAL_FBM
+			n.fractal_octaves = 3
+			t.as_normal_map = true
+			t.bump_strength = 6.0
+		"mottle":
+			n.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+			n.frequency = 0.012
+			n.fractal_octaves = 4
+			var g := Gradient.new()
+			g.set_color(0, Color(0.62, 0.62, 0.58))
+			g.set_color(1, Color(1.0, 1.0, 0.96))
+			t.color_ramp = g
+		_:   # "rough": wet and dry patches
+			n.noise_type = FastNoiseLite.TYPE_SIMPLEX
+			n.frequency = 0.02
+			n.fractal_octaves = 3
+			var g := Gradient.new()
+			g.set_color(0, Color(0.45, 0.45, 0.45))
+			g.set_color(1, Color(1.0, 1.0, 1.0))
+			t.color_ramp = g
+	t.noise = n
+	_skin_tex[kind] = t
+	return t
+
+
+## Gives a slot material a rough hide: `scale` tiles per model metre, `bump` the normal strength,
+## `rough` the roughness the patches vary under.
+static func rough_skin(m: StandardMaterial3D, scale: float = 3.0, bump: float = 1.0, rough: float = 0.8) -> void:
+	if m == null:
+		return
+	m.uv1_triplanar = true
+	m.uv1_triplanar_sharpness = 2.0
+	m.uv1_scale = Vector3.ONE * scale
+	m.normal_enabled = true
+	m.normal_texture = _skin_noise("bump")
+	m.normal_scale = bump
+	m.albedo_texture = _skin_noise("mottle")
+	m.roughness = rough
+	m.roughness_texture = _skin_noise("rough")
+
+
 func _mat(c: Color, emission: float = 0.0, rough: float = 0.75, rim: float = 0.0) -> StandardMaterial3D:
 	var mt := StandardMaterial3D.new()
 	mt.albedo_color = c
@@ -1012,6 +1072,12 @@ func _r_gloomtoad() -> void:
 ## plates on the shoulders.
 func _r_gloam_matriarch() -> void:
 	_r_gloomtoad()
+	# Step 162: a rough, warty hide instead of smooth plastic (the slot materials stay
+	# StandardMaterial3D, so variant tints and hit flashes still work through albedo_color).
+	rough_skin(main, 3.0, 1.0, 0.8)
+	rough_skin(belly, 2.4, 0.5, 0.65)
+	rough_skin(dark, 4.0, 0.8, 0.85)
+	rough_skin(accent, 3.5, 1.2, 0.9)
 	var h := model.hips
 	var sac := Node3D.new()
 	sac.name = "sac"
