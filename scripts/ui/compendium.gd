@@ -140,6 +140,7 @@ static func section_entries(id: String, c: Dictionary) -> Array:
 		"modifiers": return CompendiumPages.modifier_entries(c)
 		"weapons": return CompendiumPages.weapon_entries(c)
 		"gear": return CompendiumPages.gear_entries(c)
+		"builds": return CompendiumPages.build_entries(c)
 		"enemies": return CompendiumPages.enemy_entries(c)
 		"hazards": return CompendiumPages.hazard_entries(c)
 		"more": return CompendiumPages.more_entries(c)
@@ -314,7 +315,7 @@ static func damage_entries(c: Dictionary) -> Array:
 			B.mult(DamageCalc.mitigation(e.def)), B.num(hit), vs],
 		"Range %s to %s with variance; a crit lands for about %s." % [B.num(hit * Tuning.VARIANCE_MIN), B.num(hit * Tuning.VARIANCE_MAX), B.num(hit * c.crit_mult)],
 		"It takes %d hits to kill (%s HP)." % [ceili(e.hp / maxf(hit, 1.0)), B.num(e.hp)]])
-	body += B.note("Where each thing comes from: ATK from the weapon (grade, rarity, Prime), STR from level, armor, chips and the Shardkeeper, tech from hitting things with that weapon type, and the enemy's DEF and RES from its kind, variant, affinity and mode.")
+	body += B.note("Where each thing comes from: ATK from the weapon (grade, rarity, Prime), STR from level, armor, affixes and the trees, tech from hitting things with that weapon type, and the enemy's DEF and RES from its kind, variant, affinity and mode.")
 	out.append(entry("One weapon hit, step by step", "weapon", body, "THE CHAIN"))
 	# 2: combos.
 	var combo := []
@@ -336,17 +337,21 @@ static func damage_entries(c: Dictionary) -> Array:
 	gb += B.table(["Source", "What it changes", "Where it enters"], [
 		["Weapon grade and rarity", "ATK", "Step 1"],
 		["Prime weapon", "ATK ×%s, then +%s per level; crit damage +%s at +6" % ["%.2f" % (1.0 + Tuning.PRIME_ATK_BONUS), B.pct(Tuning.PRIME_ATK_PER_LEVEL), B.pct(Tuning.PRIME_CRIT_DMG)], "Steps 1 and 8"],
-		["Power chip, armor, Shardkeeper", "STR", "Step 1"],
-		["Focus chip", "WIS (spells only)", "Spell damage"],
-		["Keen chip, affixes", "crit chance", "Step 8"],
+		["Armor, affixes, passive and element trees", "STR, HP, DEF and the rest: flat stats first, then every % share added together on top", "Step 1"],
+		["Power chip, Glass Edge, trigger-chip buffs", "weapon damage × (1 + their shares added together)", "Step 3"],
+		["Focus chip, Glass Mind", "spell damage and healing × (1 + share)", "Spell damage"],
+		["Keen chip, crit affixes, Glass Fury", "crit chance", "Step 8"],
 		["Element chip", "hit element, and +%s to +%s damage" % [B.pct(Tuning.CHIP_VALUES.element[1]), B.pct(Tuning.CHIP_VALUES.element[2])], "Steps 4 and 6"],
 		["Leech chip", "heals you after the hit", "After step 8"],
+		["Weapon and armor perks, trigger chips, tree notables", "an effect when their moment comes (a hit, a crit, a kill, a parry...)", "After the hit"],
 		["Relic", "an extra effect from your attacks (wave, ring, echo, split) at a share of the hit", "After the hit"],
+		["Glass gear", "its upside above, and you take more damage from everything", "What hits you"],
 		["Weapon tech", "× 1 + tech / %d" % int(Tuning.TECH_DIVISOR), "Step 2"],
 		["Enemy affinity", "its own element +%d RES, its weakness %d RES" % [int(Affinity.RES_OWN), int(Affinity.RES_WEAK)], "Step 6"]])
-	gb += B.example(["Your current relic effects and Prime state are on the Weapons and Gear pages.",
+	var pp: PlayerProgress = c.p
+	gb += B.example(["Gear adds %s weapon damage and %s spell power right now; your STR carries +%s from shares." % [B.pct(pp.equipment.power()), B.pct(pp.equipment.focus()), B.pct(pp.equipment.stat_pct().strength + PassiveTree.stat_pct(pp).strength)],
 		"Your hit now: %s expected, with %s chip damage." % [B.num(hit), "no element" if item.hit_element()[1] == 0.0 else B.pct(item.hit_element()[1])]])
-	out.append(entry("Chips, relic and Prime in the formula", "chip", gb, "WHERE GEAR ENTERS"))
+	out.append(entry("Gear, perks and trees in the formula", "chip", gb, "WHERE GEAR ENTERS"))
 	# 4: enemy to you.
 	var eb := B.p("Enemies use the same pieces, aimed at you.")
 	eb += B.formula("blow = enemy STR × mode × variant × regular share, then × %d / (%d + your DEF)" % [int(Tuning.DEF_K), int(Tuning.DEF_K)])
@@ -356,7 +361,8 @@ static func damage_entries(c: Dictionary) -> Array:
 		["Normal / Hard / Very Hard / Nightmare", " / ".join(Tuning.MODE_ENEMY_DMG.map(func(v): return B.mult(v)))],
 		["Rare / Elite / Super Elite", " / ".join(range(1, 4).map(func(i): return B.mult(Tuning.VARIANT_MULTS[i].dmg)))],
 		["Guard (you hold block)", "takes %s" % B.pct(Tuning.GUARD_DAMAGE_MULT)],
-		["Auto-block", "takes %s" % B.pct(Tuning.BLOCKED_DAMAGE_MULT)]])
+		["Auto-block", "takes %s" % B.pct(Tuning.BLOCKED_DAMAGE_MULT)],
+		["Glass chips and perks you wear", "× (1 + their downsides added together); yours: %s" % B.mult(1.0 + (c.p as PlayerProgress).equipment.glass_taken())]])
 	eb += B.example(["%s's basic blow: STR %s × %s = %s raw, %s after your DEF %s." % [REF_KIND, B.num(e.str), B.num(e.dmg), B.num(e.blow), B.num(blow_on_you(c, e)), B.num(s.defense)],
 		"Your passive dodge (%s) can make it miss outright first." % B.pct(c.dodge)])
 	out.append(entry("What hits you", "core", eb, "INCOMING"))
