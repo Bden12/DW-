@@ -73,6 +73,7 @@ static func upgrade_chip(progress: PlayerProgress, id: StringName) -> ChipDef:
 	spend(progress, cost[0])
 	inv.take_chip(id, cost[1])
 	var up := ChipDef.make(c.family, c.grade + 1, c.element, c.trig)
+	up.glass = c.glass   # step 169: a glass chip stays glass
 	inv.add_chip(up)
 	return up
 
@@ -85,6 +86,8 @@ static func upgrade_chip(progress: PlayerProgress, id: StringName) -> ChipDef:
 static func fusion_result(a: ChipDef, b: ChipDef) -> ChipDef:
 	if a == null or b == null or a.family == ChipDef.Family.TRIGGER or b.family == ChipDef.Family.TRIGGER:
 		return null
+	if a.glass or b.glass:
+		return null   # step 169: glass chips are not fusion material
 	for r in Tuning.CHIP_RECIPES:
 		var fa: String = ChipDef.FAMILY_KEYS[a.family]
 		var fb: String = ChipDef.FAMILY_KEYS[b.family]

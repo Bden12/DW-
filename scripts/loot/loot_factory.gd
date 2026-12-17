@@ -14,10 +14,10 @@ static func make(rng: RandomNumberGenerator, drop: Dictionary, mode: Enums.Mode,
 	match _pick_kind(rng):
 		"weapon":
 			var fam: String = SliceContent.FAMILIES[rng.randi() % SliceContent.FAMILIES.size()]
-			return _gear(rng, GearItem.of_weapon(SliceContent.weapon(fam, drop.grade)), drop, lean)
+			return _gear(rng, GearItem.of_weapon(SliceContent.weapon(fam, drop.grade)), drop, lean, mode)
 		"armor":
 			var fam: String = SliceContent.ARMOR_FAMILIES[rng.randi() % SliceContent.ARMOR_FAMILIES.size()]
-			return _gear(rng, GearItem.of_armor(SliceContent.armor(fam, drop.grade)), drop, lean)
+			return _gear(rng, GearItem.of_armor(SliceContent.armor(fam, drop.grade)), drop, lean, mode)
 		"chip":
 			var c := random_chip(rng, mode, lean)
 			return {"type": "chip", "item": c, "name": c.display_name(), "color": Color(0.4, 1.0, 0.8)}
@@ -41,7 +41,7 @@ static func _pick_kind(rng: RandomNumberGenerator) -> String:
 
 
 static func _gear(rng: RandomNumberGenerator, g: GearItem, drop: Dictionary,
-		lean: Enums.Element = Enums.Element.NEUTRAL) -> Dictionary:
+		lean: Enums.Element = Enums.Element.NEUTRAL, mode: Enums.Mode = Enums.Mode.NORMAL) -> Dictionary:
 	g.rarity = drop.rarity
 	g.stat_roll = drop.stat_roll
 	g.prime = drop.prime and g.is_weapon()
@@ -55,6 +55,8 @@ static func _gear(rng: RandomNumberGenerator, g: GearItem, drop: Dictionary,
 		g.perk = WeaponPerks.roll(rng, g.weapon.family)   # step 154: so does every dropped weapon
 		if g.rarity >= Enums.Rarity.EPIC and rng.randf() < Tuning.MASTERY_SECOND_CHANCE:
 			g.mastery.append(&"")   # rarely a second mastery slot
+	if rng.randf() < Tuning.GLASS_PERK_CHANCE[mode]:   # step 169 (B11): Hard and up, a glass perk instead
+		g.perk = GlassPerks.roll(rng, g.is_weapon())
 	if lean != Enums.Element.NEUTRAL and rng.randf() < Affinity.LEAN_GEAR:
 		lean_affix(rng, g, lean)
 	return {"type": "gear", "item": g, "name": g.full_name(), "color": RARITY_COLORS[g.rarity]}
@@ -142,6 +144,11 @@ static func random_chip(rng: RandomNumberGenerator, mode: Enums.Mode,
 			if Tuning.TRIGGER_CHIPS[k].drop:
 				ids.append(k)
 		return ChipDef.make(ChipDef.Family.TRIGGER, grade, Enums.Element.NEUTRAL, ids[rng.randi() % ids.size()])
+	if rng.randf() < Tuning.GLASS_CHIP_CHANCE[mode]:   # step 169 (B11): glass, Hard and up only
+		var keys: Array = Tuning.GLASS_CHIP_VALUES.keys()
+		var gc := ChipDef.make(ChipDef.FAMILY_KEYS.find(keys[rng.randi() % keys.size()]), grade)
+		gc.glass = true
+		return gc
 	var f: int = rng.randi() % (ChipDef.Family.size() - 1)
 	var e := Enums.Element.NEUTRAL
 	if f == ChipDef.Family.RESIST or f == ChipDef.Family.ELEMENT:

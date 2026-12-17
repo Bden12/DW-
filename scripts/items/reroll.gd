@@ -111,6 +111,8 @@ static func apply(g: GearItem, t: Dictionary, result: Dictionary) -> void:
 static func result_text(g: GearItem, result: Dictionary) -> String:
 	if result.has("perk"):
 		var id: StringName = result.perk
+		if GlassPerks.has(id):
+			return "%s - %s" % [GlassPerks.display_name(id), GlassPerks.describe(id)]
 		return "%s - %s" % [WeaponPerks.display_name(id) if g.is_weapon() else ArmorPerks.display_name(id),
 			WeaponPerks.describe(id) if g.is_weapon() else ArmorPerks.describe(id)]
 	return affix_text(result.affix)
