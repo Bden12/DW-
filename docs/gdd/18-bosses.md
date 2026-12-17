@@ -166,9 +166,10 @@ Drowning's rising water is what changes the fight.
 
 - **Playtest 1 tuning:** the Spire Leviathan has +20% base HP and +10% Defense on every mode (`Tuning.LEVIATHAN_HP_MULT`, `LEVIATHAN_DEF_MULT`); the break gauge and crown scale with its HP. Chip drops are 15% more likely (`Tuning.CHIP_DROP_MULT`, GDD 07).
 
-## The Gloam Matriarch (step 156, plan row 137; row 138 finishes her)
+## The Gloam Matriarch (steps 156-157, plan rows 137-138)
 
-*A colossal toad queen in Blightroot Hollow's flooded arena (`M`), a venom sac swollen on her back.*
+*A colossal toad queen in Blightroot Hollow's flooded arena (`M`), a venom sac swollen on her back. About 5 m tall (step 162:
+×3.0 the toad rig, radius 2.7): a thorn crown, a fanged maw, a moss mantle hung with roots (art README §5).*
 `GloamMatriarch` (`scripts/enemies/gloam_matriarch.gd`) is the Leviathan's skeleton: a `Stage` machine in
 `_physics_process`, `modify_incoming`/`receive` for the opening, gauge and sac, a `hold` flag, `drop_point()`,
 `clear_arena()` on a knock-out. She never walks.
@@ -185,13 +186,14 @@ in the Bloom ("the mere rises").
   the walls and clear of the pillars.
 - **Belly-flop:** unblockable in the shadow; anyone under her is pushed clear; a toxic pool (r 3.2, 10 s, three at
   most) spreads.
-- **Sunk** to the hips for 3 s (`Tuning.MATRIARCH_SUNK`; 2.5 s in the Rot Tide, row 138): **the opening** (×1.5
+- **Sunk** to the hips for 3 s (`Tuning.MATRIARCH_SUNK`; 2.5 s in the Rot Tide): **the opening** (×1.5
   damage, break gauge ×2, the sac in reach from every side). "SUNK · STRIKE NOW" under her bar.
 - **Tongue lash** (second string, 5 m or more away): a red lane (16 m × 1.6, cut short by the first pillar or wall,
   1.0 s), then whoever is in it is hit and dragged in. A miss **lodges** the tongue for 2 s (`MATRIARCH_LODGED`): a
   short opening, the same multipliers. A pillar between you cuts the lane short, so it lodges (unit-tested in the
   open; the bot fights up close, where she leaps instead, so it has not seen the tongue yet).
-- Rotation: Lily `leap, tongue, leap, leap, tongue`; Bloom `leap, rain, tongue, leap, tongue, rain`. Too close for
+- Rotation: Lily `leap, tongue, leap, leap, tongue`; Bloom `leap, rain, tongue, leap, tongue, rain`; Rot Tide
+  `leap, roots, rain, tongue, leap, roots, tongue` (rain becomes a leap once the sac is burst). Too close for
   the tongue, she leaps. Gaps 1.8 / 1.5 s (Lily / Bloom; 0.4 of that after a rain); Hard and up scale them by
   the Leviathan's gap scale (`SpireLeviathan.gap_mult`); the warnings never change.
 
@@ -199,15 +201,48 @@ in the Bloom ("the mere rises").
 - **Break gauge:** 10% of max HP, ×1.25 each time; ×2 while sunk or lodged. Full: **Toppled** 5 s (×1.5, no attacks).
 - **Venom sac:** 12% of max HP (`MATRIARCH_SAC_SHARE`), damaged by hits from her back 120° at any time, or from
   anywhere while she is open. Burst: the sac mesh goes (`Hips__sac`), "The venom sac bursts!", **no poison rain**, and
-  her flop pools shrink to r 2.0. Row 138 adds: the brood stops, a second core and an extra roll.
+  her flop pools shrink to r 2.0, the brood stops (live clutches are smashed, the living brood withers), and
+  the kill pays a second Gloam Core and one more `chest` roll.
+
+### The brood (step 157; "no padding adds")
+The brood is the price of a whole sac, as the Spout Pups are the Leviathan's: a clutch is owed for every 20% of
+her max HP lost while the sac is whole (`MATRIARCH_BROOD_STEP`, 4 at most). She drops it **as she heaves out of
+a sink** (or gets up from a topple), never in the middle of the opening: an `EggCluster` 4 m behind her that pulses
+2 s (smash it first and nothing hatches), then 2 Leechlings (`MATRIARCH_BROOD_COUNT`; no more than 4 alive, an owed
+clutch waits). They take attack slots like any Leechling and **pay nothing** (no XP, shards or loot: TestArena skips
+drops for `reward_mult` 0). Her death or a knock-out retry frees them.
 
 ### Phases (1 / 0.65 / 0.3)
 1. **Lily:** leap, flop, tongue. Learn the loop.
 2. **Bloom** (65%): a roar (pushes you back), the mere rises, **spore blooms** open on four lily islands at a time
    (red circle 1.6 s, then a spore cloud; the sets alternate every 11 s), and **poison rain** joins: the sac pumps
    (held, 1.0 s), five red circles fall round you over 1.3 s, each leaving a small pool.
-3. **Rot Tide** (30%): row 138 (with the four arena valves and the Leechling brood). Until then she stays in the Bloom.
+3. **Rot Tide** (30%, step 157): a roar, and the **rot tide** rises on all four sides: a `TOXIC` band 8 m deep
+   along each wall (`TIDE_DEPTH`; it swallows the outer lily islands, the middle with the pillars and the inner
+   islands stays dry). Wading in, it bubbles up first (the warning), then poisons while you stand in it.
+   **Four valves**, one mid-side on the dry floor just inside the tide's edge (`valve_point`, reached without
+   wading): turning one (`VALVE_TURN_SECONDS`, standing still) drains that side's tide (tag `gm_tide_<side>`) back
+   to the Bloom's mire: slow, but harmless. That is the dungeon's valve puzzle in the fight: spend an opening on a
+   valve or on damage; a drained side is where you punish her safely. "TIDE DRAINED n/4" under her bar. The valves
+   reset with the fight (no save id). **Root lines** (`roots`): she rears and slams both forefeet (`gm_stomp`); on
+   the contact frame a line of 7 root snares runs from her toward you, 2.2 m apart, one every 0.12 s, each with its
+   own 0.8 s closing ring. **Double leap:** the first flop heaves straight back up (0.45 s) and she croaks again
+   with the full tell; only the second flop sinks her (2.5 s). Spore blooms keep coming, so the tide (toxic pools),
+   the spores and the roots, all three of the Hollow's hazards, and its valve puzzle are in the arena at once.
 
 ### Numbers
 Base 3900 HP (+250/level), STR 36; flop 2.7×STR, lash 1.5×, rain 1.3× (row 139 balances them). The kill opens a
-return portal in the arena; her cores, records, goals and evolution requirements are row 138.
+return portal in the arena.
+
+### Rewards, records, goals (step 157, as the Leviathan)
+- **Drops:** her `boss` table, bumped to Epic or better on the Hollow's first clear; a **Gloam Core**
+  (`Tuning.GLOAM_CORE`, a boss material held for evolutions); a burst sac adds a second core and one `chest` roll.
+- **Counters:** `gloam_matriarch` (the kill), `sac_burst`. **Records:** the Hollow's clear time and mode
+  (`records_id` blightroot_hollow, as every dungeon); ranks in `Records.TIMES` (S 10:00, A 14:00, B 19:00, C 26:00,
+  provisional until row 139).
+- **Goals** (hidden until met): Queen of the Mere (kill), Drained Dry (burst the sac), Through the Hollow (clear),
+  The Hollow, Harder (Hard), Quick Rot (clear in 15:00).
+- **Evolution requirements:** no form past Advanced exists yet, so nothing new asks for her. The requirement kinds
+  are ready for the Apex forms: `ITEM gloam_core` now reads the bag's boss materials too (it read only
+  `items_held`), and `KILLS gloam_matriarch`, `DUNGEON_MODE` / `DUNGEON_TIME blightroot_hollow` read the counters and
+  records above (unit-tested).

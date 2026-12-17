@@ -2486,6 +2486,8 @@ func _tick_embers(delta: float) -> void:
 ## Second Wind: a hit that would knock you out leaves 1 HP (then a long cooldown).
 func modify_incoming(damage: float, result: Dictionary) -> float:
 	damage = super.modify_incoming(damage, result)
+	if not result.get("heal", false):
+		damage *= 1.0 + progress.equipment.glass_taken()   # step 169: glass chips and perks cost damage taken
 	if _roots > 0 and not result.get("dot", false):
 		damage *= 1.0 - ArmorPerks.value(&"deep_roots") * _roots
 	if _perk(&"endurance") and hp >= max_hp * ArmorPerks.value(&"endurance", "above") and not result.get("heal", false):

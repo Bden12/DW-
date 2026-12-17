@@ -19,6 +19,9 @@ const FAMILY_NAMES := ["Power", "Ward", "Focus", "Haste", "Resist", "Keen", "Lee
 @export var graft_grade: int = 0
 ## TRIGGER chips: the key into Tuning.TRIGGER_CHIPS (an unknown key is a chip that does nothing).
 @export var trig: StringName = &""
+## Step 169 (B11): a GLASS chip: a bigger upside (Tuning.GLASS_CHIP_VALUES) and extra damage taken. Only
+## Power, Focus, Haste and Keen come in glass; it stacks apart from the plain chip.
+@export var glass := false
 
 
 static func make(f: Family, g: int = 0, e: Enums.Element = Enums.Element.NEUTRAL, t: StringName = &"") -> ChipDef:
@@ -42,6 +45,8 @@ func id() -> StringName:
 	# A grafted chip is its own stack (it is no longer like the others).
 	if graft != &"":
 		base += "+%s%d" % [graft, graft_grade]
+	if glass:
+		base += "+glass"
 	return StringName(base)
 
 
@@ -50,12 +55,26 @@ const ELEMENT_NAMES := ["Neutral", "Fire", "Water", "Thunder", "Dark", "Ground"]
 
 
 func value() -> float:
+	if glass and Tuning.GLASS_CHIP_VALUES.has(FAMILY_KEYS[family]):
+		return Tuning.GLASS_CHIP_VALUES[FAMILY_KEYS[family]][grade]
 	return Tuning.CHIP_VALUES[FAMILY_KEYS[family]][grade]
 
 
 ## The Tuning.TRIGGER_CHIPS entry of a trigger chip ({} for other chips and unknown keys).
 func trig_data() -> Dictionary:
 	return Tuning.TRIGGER_CHIPS.get(trig, {}) if family == Family.TRIGGER else {}
+
+
+## Step 169: whether this family comes in glass.
+static func glass_family(f: Family) -> bool:
+	return Tuning.GLASS_CHIP_VALUES.has(FAMILY_KEYS[f])
+
+
+## Step 169: the extra damage taken a glass chip costs (0 for a plain one).
+func glass_taken() -> float:
+	if not glass:
+		return 0.0
+	return value() * float(Tuning.GLASS_DOWN_RATIO.get(FAMILY_KEYS[family], 0.6))
 
 
 ## Which gear takes it: "weapon", "armor", or "any" (stat chips).
@@ -77,6 +96,8 @@ func weapon_only() -> bool:
 
 func display_name() -> String:
 	var g: String = Enums.GRADE_NAMES[grade]
+	if glass:
+		return "Glass %s Chip %s%s" % [FAMILY_NAMES[family], g, "" if graft == &"" else " (%s)" % Sapstones.graft_name(graft)]
 	var tail := "" if graft == &"" else " (%s)" % Sapstones.graft_name(graft)
 	if family == Family.TRIGGER:
 		return "%s Chip %s%s" % [trig_data().get("name", "Trigger"), g, tail]
@@ -96,6 +117,12 @@ func describe() -> String:
 
 func _describe_base() -> String:
 	var v := value()
+	if glass:
+		return "%s; GLASS: you take +%d%% damage" % [_plain_text(v), roundi(glass_taken() * 100)]
+	return _plain_text(v)
+
+
+func _plain_text(v: float) -> String:
 	match family:
 		Family.POWER: return "+%d%% weapon damage" % roundi(v * 100)
 		Family.WARD: return "+%d%% DEF" % roundi(v * 100)
@@ -122,4 +149,4 @@ func add_to(s: StatBlock) -> void:
 
 
 func price() -> int:
-	return Tuning.PRICE_CHIP[grade] * (2 if family == Family.TRIGGER else 1)
+	return Tuning.PRICE_CHIP[grade] * (2 if family == Family.TRIGGER or glass else 1)

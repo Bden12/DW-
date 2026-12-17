@@ -113,7 +113,7 @@ and are not migrated. Kills by DoT do not fire `kill` yet.
 - **Trigger chips**: speak the shared language ("finishers apply Bleed", "on parry +20% damage for 4 s").
   Weapon chips lean offensive, armor chips defensive.
 - **Built (step 152):** the % values (Power 4/8/12, Ward 5/10/16, Focus 5/10/16, Haste 2/4/6 capped at 20%), 12 drop trigger chips + 7 fusion-only ones, three fusion recipe families, affixes as shares, and old-save conversion are in GDD 06. Chips of every old save keep family and grade (they just read as %), flat stat affixes convert to the nearest share. The Shardkeeper stat refund belongs to B6.
-- **Glass chips** (Hard+): a big upside with a real downside ("+30% damage, +20% damage taken").
+- **Glass chips** (Hard+, **settled**, step 169, B11): a big upside with a real downside (damage taken at 50-60% of the upside). Chips and a glass perk on dropped gear; see GDD 06.
 - **Fusion**: fixed recipes at the Shardkeeper (e.g. Keen + Element(Fire) → "crits apply Burn").
 - **Fusing 3 copies to grade up** stays.
 
@@ -139,6 +139,17 @@ notables, two keystones). What is built, all numbers provisional until B15:
 - **Respec stone** (`items_held.respec_stone`): refunds a whole tree in full. Two goals pay one for now (Crowned No More, The Spire Harder); more sources are for B7/B13.
 - **Earlier forms' trees stay active:** every owned node counts after you evolve, and a form's tree stays buyable (`PassiveTrees.lineage`). Pyrefang and Magmaul have no tree until B7.
 - **Shardkeeper stat buying is retired.** An older save (no `tree_aware` key) gets every shard it spent there back, in the bank, on load; its bought stats are dropped. A node a later version removes from a tree is refunded at 70% on load. New field: `passive_trees` (form → {node → shards paid}), read with a default.
+
+**Tree content built (step 164, row B7 part 1).** Cindrel, Pyrefang and Magmaul each have **35 nodes**: the free start,
+four arms (4 small + 1 side small, 2 notables and 1 keystone each) and 2 bridge notables joining neighbouring arms: 20 small,
+10 notables, 4 keystones (`PassiveTrees`). A keystone sits at the end of its arm, so reaching one means buying the whole
+arm. Identities: **Cindrel** (the plain first tree): HP, STR, DEF and WIS arms with the simplest triggers (kill heal,
+Burn on hit, crit Exposed, barriers); **Pyrefang**: speed, crits, bleeding and spells (Predator and Fox fire strike again,
+Hastened from kills and dodges); **Magmaul**: bulk and charged blows (Fortified, guard and parry rewards, Landslide
+strikes again after a charged blow, Numb and Weaken). No notable or keystone name repeats across trees (a test). The old
+test tree's node ids are gone; a save that held them gets 70% back on load (as for any dropped node).
+**Still to build in B7:** the ascendancy sub-trees (points from boss and dungeon feats; Distorted clears already count
+`distorted_<dungeon>`), signature traits and the pick-1-of-3 minor trait at the Evolution Shrine.
 - **Not yet built:** the radial map view. The camp page is a list (Shardkeeper > Passive trees) on the shared menu so keyboard, mouse and pad work; the radial one-screen layout (below) comes with B7's real trees, when there are enough nodes to need it.
 - **One tree per form**, about **35 nodes** (owner, step 148): about 20 small % stat nodes in short clusters,
   about 10 **notables** (effects in the shared trigger/status language) and **3-4 keystones**. A form's tree is
@@ -180,7 +191,7 @@ notables, two keystones). What is built, all numbers provisional until B15:
 
 ### Crafting and targeting
 - **Forge reroll** (**settled**, step 165, B10): reroll one perk or affix on an item (Sapstones or components, plus gold, rising per reroll); the rest locks; pay, see old vs new, keep either. See GDD 06.
-- **Early corruption** (region 1 on): a lighter gamble, reroll or twist, **never shatter**. Full corruption
+- **Early corruption** (**settled**, step 169, B11; GDD 06 `Corruption`): a lighter gamble, once per item: reroll or twist into a glass perk, **never shatter**. Full corruption
   (GDD 11) stays endgame.
 - **Targeted rewards** (**settled**, step 165, B10): goal chests let you pick a status, weapon family or armor family; the Curio Trader restocks on a new theme at every return to camp. See GDD 06. B11's early corruption plugs into the same Forge reroll pages (`Reroll`).
 

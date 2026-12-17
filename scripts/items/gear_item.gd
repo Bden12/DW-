@@ -34,6 +34,8 @@ var affixes: Array = []
 var perk: StringName = &""
 ## Step 165 (B10): how many times the Forge has rerolled a perk or affix on this piece (each costs more).
 var rerolls := 0
+## Step 169 (B11): the Forge's early corruption has been used on this piece (once; it never shatters).
+var warped := false
 ## Step 154 (Builds B4): a weapon's picked mastery perks, one entry per slot (WeaponPerks ids; "" = no pick,
 ## the first unlocked one is used). One slot; an Epic or better drop rarely has two. `perk` is the rolled one.
 var mastery: Array = [&""]
@@ -136,6 +138,22 @@ func chip_sum(f: ChipDef.Family) -> float:
 	return v
 
 
+## Step 169: the upside a glass perk adds to `stat` (power|crit|focus|haste); 0 for other perks.
+func glass_up(stat: String) -> float:
+	if GlassPerks.has(perk) and Tuning.GLASS_PERKS[perk].stat == stat:
+		return GlassPerks.up(perk)
+	return 0.0
+
+
+## Step 169: the extra damage taken from this piece's glass chips and glass perk.
+func glass_taken() -> float:
+	var v := GlassPerks.down(perk)
+	for c in chips:
+		if c:
+			v += (c as ChipDef).glass_taken()
+	return v
+
+
 ## Crit chance added by affixes and Keen chips (the weapon's own chance is WeaponDef.crit_chance).
 func crit_bonus() -> float:
 	var v := 0.0
@@ -145,7 +163,7 @@ func crit_bonus() -> float:
 	for c in chips:
 		if c and c.family == ChipDef.Family.KEEN:
 			v += c.value()
-	return v
+	return v + glass_up("crit")
 
 
 func leech() -> float:
@@ -236,10 +254,14 @@ func display_name() -> String:
 
 ## The rolled perk's name (armor perks and weapon perks share the `perk` field).
 func perk_name() -> String:
+	if GlassPerks.has(perk):
+		return GlassPerks.display_name(perk)
 	return WeaponPerks.display_name(perk) if is_weapon() else ArmorPerks.display_name(perk)
 
 
 func perk_text() -> String:
+	if GlassPerks.has(perk):
+		return GlassPerks.describe(perk)
 	return WeaponPerks.describe(perk) if is_weapon() else ArmorPerks.describe(perk)
 
 

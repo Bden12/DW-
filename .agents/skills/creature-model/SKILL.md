@@ -17,7 +17,7 @@ Read this instead of the code (lean-session skill). Template: the step 39 commit
 | Builder | `tools/blender/build_creatures.py`: `def <id>(c)` + `BUILDERS`; one `c.sculpt(joint, what, sculpt, cell, tris)` per part |
 | Build + sheet | `tools/sh/rebuild_models.sh <dir> <id>` (prints triangles); per mesh: `$BPY tools/sh/glb_tris.py -v art/creatures/<id>.glb` |
 | Look cheaply | `python3 tools/sh/peek.py <dir>/<id>.png` (front + game camera, small); `--panels 4` for the game camera alone |
-| Budgets | regular enemy 7–15k, swarm kind about 5k, player 12–15k, boss up to 20k; `test_step10` holds every glb at 4k–20k |
+| Budgets | regular enemy 7–15k, swarm kind about 5k, player 12–15k, mini-boss up to 20k, boss up to 35k; `test_step10` holds every glb at 4k–30k, bosses 35k |
 | Hitbox | `tools/hitbox_audit.gd` (0 flagged); `radius` / `hit` in `SliceContent.ENEMIES` |
 | Commit | the `.glb`, the `.blend`, `rig.json`, and the sheet in `docs/art/sheets` (shrunk) |
 
@@ -55,7 +55,7 @@ Before the first builder edit, settle the design on one page and get it approved
 4. **Open the sheet and look.** Check from the game camera too (the 5th view): the silhouette must read at that size. Compare against the design sheet notes in art README §3.
 5. In-game check: `tools/sh/render.sh screenshot_field guard /tmp/f.png` (field enemies) or `screenshot /tmp/b.png boss` / `sluice`. Filmstrips: `tools/sh/render.sh anim_sheet /tmp/a enemies <id>` or `anim_sheet /tmp/a <id>`. Moving parts must follow their joints.
 6. Hitboxes: `$GODOT --headless --path . --script res://tools/hitbox_audit.gd` compares the model's size with its capsule and hit radius (0 flagged, or a reason in `KNOWN`). A model that grew or shrank needs its `radius` / `hit` (enemies) or `body_radius` (forms) updated.
-   `$BPY tools/sh/glb_tris.py -v art/creatures/<id>.glb` for per-mesh triangle counts. Then `tools/sh/check.sh`: `test_step10` holds every glb between 4k and 20k triangles.
+   `$BPY tools/sh/glb_tris.py -v art/creatures/<id>.glb` for per-mesh triangle counts. Then `tools/sh/check.sh`: `test_step10` holds every glb between 4k and 30k triangles (bosses 35k).
 7. Ship with the `verify-and-ship` skill: regenerate `docs/art/sheets` (`tools/sh/render.sh model_sheet res://docs/art/sheets`) and shrink the PNGs.
 
 ## Sculpting API (kit.py)

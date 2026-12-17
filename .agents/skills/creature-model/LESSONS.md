@@ -25,10 +25,15 @@ Part of the `creature-model` skill; `SKILL.md` says when to read this.
 - **Thin sheets** (wings, fins, leaves, petals, streamers) need their own sculpt with a small `max_cell` (0.007–0.016). Otherwise they vanish or turn to holes. The default cap is 0.06.
 - **Claws and spikes as cones**, never on the fine grid (about 500 triangles each there).
 - **Openings:** to show something inside a shell (Hexlantern's lantern), carve a flat `rbox` through the shell, not a ball.
-- **Budgets:** players 12–15k triangles, regular enemies 7–15k, the mini-boss and boss up to 20k, a coil segment about 2k. Spend triangles on the silhouette and face first. Raise a single part's `tris` rather than lowering `cell` everywhere.
+- **Budgets:** players 12–15k triangles, regular enemies 7–15k, mini-bosses up to 20k, bosses up to 35k (step 162), a coil segment about 2k. Spend triangles on the silhouette and face first. Raise a single part's `tris` rather than lowering `cell` everywhere.
 - Don't decimate with border protection (it folded meshes). The kit already snaps vertices to the surface, splits material borders and sets normals from the surface gradient. If a part looks faceted, raise its `tris`.
 - Every creature gets a mouth and readable eyes. Keep element colours and the red-danger / blue-safe language (art README §2).
 - Rebuilding changes the glb's bytes even when the shape is the same. Commit only the creatures you meant to change (`git checkout` the others).
 - `art/creatures/src/.gdignore` keeps Godot from importing the .blend files. `*.blend1` backups are off and gitignored.
 - **Wrapping a builder with several sculpts** (step 126, `warcaller(c, horns=True, pennant=True)`): a switch that skips a sculpt inside a per-side loop needs `continue` only at the loop's end; the wrapper's extra sculpts add to the parent's triangle count (14.96k Warcaller → 16.5k Bogmarshal with ~2.5k of additions at tiny budgets); `export_rig.gd` needs `godot --import` first in a fresh container.
 - **An evolved form that wraps its parent's builder** (step 125): give the parent switches (`stormwing(c, crest=False, edge=False)`) and insert the new `def` *after the parent's last line*. Inserting it after a loop inside the parent moved the Stormwing's tail into the Sporewing's builder; the evolved model looked right, but the parent would have lost its tail on its next rebuild. Afterwards rebuild the parent and check its triangle count matches the committed glb, then `git checkout` its files.
+- **Detail on a big glowing part** (step 162, the Matriarch's sac): judge it in game, not on the sheet. An emissive slot at
+  energy 1.2 washed the whole sac into one flat blob (0.4 plus a rim keeps the shading); painted veins vanished at its grid
+  (raise them as `add` limbs, about 0.025 thick: 0.017 broke into dashes, 0.03 read as a watermelon); and a vein drawn as a
+  straight limb between two surface points sinks inside a curved part: place its points on the surface (`on_sac` in the
+  builder). `_jit(i, k)` scatters warts and blisters the same way every rebuild.

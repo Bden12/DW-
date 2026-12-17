@@ -18,6 +18,8 @@ func _tree() -> PassiveTree:
 
 
 func test_data_is_well_formed() -> void:
+	for form in PassiveTrees.lineage(&"pyrefang") + PassiveTrees.lineage(&"magmaul"):
+		_check_shape(PassiveTrees.for_form(form))
 	var t := _tree()
 	eq(t.start_id, &"start")
 	var keys := 0
@@ -45,19 +47,34 @@ func test_data_is_well_formed() -> void:
 	eq(seen.size(), t.nodes.size(), "every node is reachable from the start")
 
 
+## B7: each form's tree is 35 nodes: 20 small, 10 notable, 4 keystones and the start.
+func _check_shape(t: PassiveTree) -> void:
+	var by := {}
+	for id in t.nodes:
+		by[t.nodes[id].kind] = int(by.get(t.nodes[id].kind, 0)) + 1
+	eq(t.nodes.size(), 35, "%s has 35 nodes" % t.form_id)
+	eq(by.get(T.SMALL), 20, "%s small" % t.form_id)
+	eq(by.get(T.NOTABLE), 10, "%s notable" % t.form_id)
+	eq(by.get(T.KEY), 4, "%s keystones" % t.form_id)
+	for id in t.nodes:
+		if t.nodes[id].kind != T.SMALL and t.nodes[id].kind != T.START:
+			check(not t.nodes[id].rule.is_empty(), "%s: %s is a rule" % [t.form_id, id])
+			check(t.nodes[id].rule.get("trigger", &"") in BuildEvents.ALL, "%s: %s has a real trigger" % [t.form_id, id])
+
+
 func test_paths_and_prices() -> void:
 	var t := _tree()
 	var p := _p()
-	check(t.buy_blocker(p, &"hp2") != "", "hp2 is not next to anything you own")
-	eq(t.buy_blocker(p, &"hp1"), "", "hp1 touches the start")
-	eq(t.cost(p, &"hp1"), 120, "base small price")
-	check(t.buy(p, &"hp1"), "t.buy(p, &hp1)")
-	check(t.cost(p, &"hp2") > 120, "the price climbs with the nodes you own")
-	eq(t.buy_blocker(p, &"hp1"), "already yours")
+	check(t.buy_blocker(p, &"ember1") != "", "ember1 is not next to anything you own")
+	eq(t.buy_blocker(p, &"ember0"), "", "ember0 touches the start")
+	eq(t.cost(p, &"ember0"), 120, "base small price")
+	check(t.buy(p, &"ember0"), "t.buy(p, &hp1)")
+	check(t.cost(p, &"ember1") > 120, "the price climbs with the nodes you own")
+	eq(t.buy_blocker(p, &"ember0"), "already yours")
 	eq(p.shards_banked, 100000 - 120)
-	eq(t.owned(p)[&"hp1"], 120, "the price paid is remembered")
+	eq(t.owned(p)[&"ember0"], 120, "the price paid is remembered")
 	var poor := _p(50)
-	check(not t.buy(poor, &"hp1"), "not enough shards")
+	check(not t.buy(poor, &"ember0"), "not enough shards")
 	eq(poor.shards_banked, 50, "nothing spent")
 
 
@@ -66,62 +83,60 @@ func test_shards_are_spent_carried_first() -> void:
 	var p := _p(0)
 	p.shards_carried = 100
 	p.shards_banked = 100
-	check(t.buy(p, &"hp1"), "t.buy(p, &hp1)")
+	check(t.buy(p, &"ember0"), "t.buy(p, &hp1)")
 	eq(p.shards_carried, 0)
 	eq(p.shards_banked, 80)
 
 
 func _buy_ember_road(t: PassiveTree, p: PlayerProgress) -> void:
-	for id in [&"hp1", &"hp2", &"fire_heal"]:
+	for id in [&"ember0", &"ember1", &"ember2"]:
 		check(t.buy(p, id), "buy %s" % id)
 
 
 func test_keystone_needs_the_ring_and_only_one() -> void:
 	var t := _tree()
 	var p := _p()
-	_buy_ember_road(t, p)
-	t.owned(p)[&"hp1"] = 1   # pretend the spend was low: the ring is about shards spent
-	t.owned(p)[&"hp2"] = 1
-	t.owned(p)[&"fire_heal"] = 1
-	check(t.buy_blocker(p, &"key_heart").contains("spend"), "the ring needs shards spent in this tree")
-	t.owned(p)[&"fire_heal"] = Tuning.TREE_RING_SPEND
-	eq(t.buy_blocker(p, &"key_heart"), "")
-	check(t.buy(p, &"key_heart"), "t.buy(p, &key_heart)")
-	# A second keystone is refused even when it is next to an owned node and the ring is met.
-	for id in [&"str1", &"str2", &"claw_mark"]:
-		check(t.buy(p, id), "buy %s" % id)
-	check(t.buy_blocker(p, &"key_fang").contains("one keystone"), "one keystone per tree")
-	var back := t.refund(p, &"key_heart")
-	check(back > 0, "back > 0")
-	check(t.buy(p, &"key_fang"), "after giving the first up, the other can be bought")
+	for i in 6:
+		check(t.buy(p, StringName("ember%d" % i)), "buy ember%d" % i)
+	for id in t.owned(p):
+		t.owned(p)[id] = 1   # pretend the spend was low: the ring is about shards spent
+	check(t.buy_blocker(p, &"ember6").contains("spend"), "the ring needs shards spent in this tree")
+	t.owned(p)[&"ember5"] = Tuning.TREE_RING_SPEND
+	eq(t.buy_blocker(p, &"ember6"), "", "the keystone opens once the ring is spent")
+	check(t.buy(p, &"ember6"), "buy the keystone")
+	for i in 6:
+		check(t.buy(p, StringName("claw%d" % i)), "buy claw%d" % i)
+	check(t.buy_blocker(p, &"claw6").contains("one keystone"), "one keystone per tree")
+	check(t.refund(p, &"ember6") > 0, "the keystone can be given up")
+	check(t.buy(p, &"claw6"), "after giving the first up, the other can be bought")
 
 
 func test_refund_is_70_percent_and_never_strands() -> void:
 	var t := _tree()
 	var p := _p()
 	_buy_ember_road(t, p)
-	var paid: int = t.owned(p)[&"hp1"]
-	check(t.refund_blocker(p, &"hp1") != "", "hp2 hangs off hp1: can't give hp1 up first")
-	eq(t.refund(p, &"hp1"), -1)
+	var paid: int = t.owned(p)[&"ember0"]
+	check(t.refund_blocker(p, &"ember0") != "", "ember1 hangs off hp1: can't give hp1 up first")
+	eq(t.refund(p, &"ember0"), -1)
 	var before := p.shards_banked
-	var fh: int = t.owned(p)[&"fire_heal"]
-	eq(t.refund(p, &"fire_heal"), floori(fh * 0.7), "70% of what you paid")
+	var fh: int = t.owned(p)[&"ember2"]
+	eq(t.refund(p, &"ember2"), floori(fh * 0.7), "70% of what you paid")
 	eq(p.shards_banked, before + floori(fh * 0.7))
-	check(not t.owned(p).has(&"fire_heal"), "not t.owned(p).has(&fire_heal)")
-	eq(t.refund_blocker(p, &"hp2"), "")
+	check(not t.owned(p).has(&"ember2"), "not t.owned(p).has(&fire_heal)")
+	eq(t.refund_blocker(p, &"ember1"), "")
 	check(paid > 0, "paid > 0")
-	eq(t.refund_blocker(p, &"def1"), "you don't own it")
+	eq(t.refund_blocker(p, &"hide0"), "you don't own it")
 
 
 func test_a_refund_can_not_drop_a_keystone_below_its_spend() -> void:
 	var t := _tree()
 	var p := _p()
-	# 710 shards in the tree, 600 of it the keystone: taking the 100-shard leaf would leave 610 < the ring (700).
-	p.tree_nodes[&"cindrel"] = {&"hp1": 5, &"hp2": 5, &"fire_heal": 5, &"key_heart": 600, &"str1": 95}
-	check(t.refund_blocker(p, &"str1") != "", "giving it up would leave the keystone under its spend")
-	# With enough spent elsewhere the same leaf may go.
-	p.tree_nodes[&"cindrel"] = {&"hp1": 5, &"hp2": 5, &"fire_heal": 100, &"key_heart": 600, &"str1": 95}
-	eq(t.refund_blocker(p, &"str1"), "")
+	# 725 shards in the tree, 600 of it the keystone: taking the 95-shard leaf would leave 630 < the ring (700).
+	var set := {&"ember0": 5, &"ember1": 5, &"ember2": 5, &"ember3": 5, &"ember4": 5, &"ember5": 5, &"ember6": 600, &"claw0": 95}
+	p.tree_nodes[&"cindrel"] = set
+	check(t.refund_blocker(p, &"claw0") != "", "giving it up would leave the keystone under its spend")
+	set[&"ember5"] = 100   # with enough spent elsewhere the same leaf may go
+	eq(t.refund_blocker(p, &"claw0"), "", "enough left over")
 
 
 func test_respec_stone_refunds_a_whole_tree_in_full() -> void:
@@ -153,25 +168,25 @@ func test_stats_and_rules_come_from_owned_nodes() -> void:
 	var t := _tree()
 	var p := _p()
 	near(T.stat_pct(p).hp, 0.0)
-	check(t.buy(p, &"hp1"), "t.buy(p, &hp1)")
+	check(t.buy(p, &"ember0"), "t.buy(p, &hp1)")
 	near(T.stat_pct(p).hp, 0.04)
 	check(T.rules(p).is_empty(), "small nodes carry no rule")
 	var base := StatBlock.make(100, 50, 10, 10, 10, 10, 10)
 	near(p.equipment.total_stats(base, T.stat_pct(p)).hp, 104.0)
 	near(p.equipment.total_stats(base).hp, 100.0, 0.001, "no extra % without trees")
-	check(t.buy(p, &"hp2"), "t.buy(p, &hp2)")
-	check(t.buy(p, &"fire_heal"), "t.buy(p, &fire_heal)")
+	check(t.buy(p, &"ember1"), "t.buy(p, &hp2)")
+	check(t.buy(p, &"ember2"), "t.buy(p, &fire_heal)")
 	var rules := T.rules(p)
 	eq(rules.size(), 1)
 	eq(rules[0].source, T.SOURCE)
 	eq(rules[0].trigger, BuildEvents.KILL)
-	check(t.nodes[&"fire_heal"].rule.get("source") == null, "the tree's own data is not edited")
+	check(t.nodes[&"ember2"].rule.get("source") == null, "the tree's own data is not edited")
 
 
 func test_a_tree_rule_fires_through_the_bus() -> void:
 	var t := _tree()
 	var p := _p()
-	for id in [&"hp1", &"hp2", &"fire_heal"]:
+	for id in [&"ember0", &"ember1", &"ember2"]:
 		t.buy(p, id)
 	var bus := BuildEvents.new()
 	for r in T.rules(p):
@@ -186,11 +201,11 @@ func test_earlier_forms_trees_stay_active() -> void:
 	eq(PassiveTrees.lineage(&"pyrefang"), [&"cindrel", &"pyrefang"] as Array[StringName])
 	eq(PassiveTrees.lineage(&"magmaul"), [&"cindrel", &"magmaul"] as Array[StringName])
 	var p := _p()
-	check(_tree().buy(p, &"hp1"), "_tree().buy(p, &hp1)")
+	check(_tree().buy(p, &"ember0"), "_tree().buy(p, &hp1)")
 	p.form_id = &"pyrefang"
 	near(T.stat_pct(p).hp, 0.04, 0.0001, "the Cindrel tree still counts after evolving")
-	eq(PassiveTrees.trees_for(p).size(), 1, "forms without content yet (B7) are left out")
-	check(_tree().buy(p, &"hp2"), "and can still be bought into")
+	eq(PassiveTrees.trees_for(p).size(), 2, "Cindrel's tree and Pyrefang's")
+	check(_tree().buy(p, &"ember1"), "and can still be bought into")
 
 
 func test_save_round_trip_and_defaults() -> void:
@@ -226,9 +241,9 @@ func test_old_stat_purchases_come_back_as_shards() -> void:
 
 func test_a_node_dropped_by_a_later_version_is_refunded() -> void:
 	var d := SaveService.to_dict(PlayerProgress.new())
-	d["passive_trees"] = {"cindrel": {"hp1": 120, "gone_node": 1000}, "lost_form": {"x": 200}}
+	d["passive_trees"] = {"cindrel": {"ember0": 120, "gone_node": 1000}, "lost_form": {"x": 200}}
 	var p := SaveService.from_dict(d)
-	eq(p.tree_nodes[&"cindrel"].keys(), [&"hp1"])
+	eq(p.tree_nodes[&"cindrel"].keys(), [&"ember0"])
 	eq(p.shards_banked, 700 + 140, "70% of the nodes that no longer exist come back")
 
 
@@ -245,3 +260,27 @@ func test_menu_pages_list_and_act() -> void:
 	check(rows.any(func(r): return r.tag == "LOCKED"), "far nodes say LOCKED in words")
 	player.free()
 	menu.free()
+
+
+func test_every_tree_rule_uses_an_effect_the_bus_runs() -> void:
+	var kinds := ["apply_status", "buff_self", "heal", "mp", "damage_buff", "barrier", "extra_strike"]
+	for form in [&"cindrel", &"pyrefang", &"magmaul"]:
+		var t := PassiveTrees.for_form(form)
+		for id in t.nodes:
+			var r: Dictionary = t.nodes[id].rule
+			if not r.is_empty():
+				check(r.effect.kind in kinds, "%s/%s effect %s" % [form, id, r.effect.kind])
+				for c in r.get("conds", []):
+					check(c.k in ["enemy_has", "boss", "elite", "unblocked", "hp_below", "hp_above", "enemy_hp_below", "stacks_on_you"], "%s/%s condition" % [form, id])
+
+
+func test_later_trees_do_not_repeat_earlier_ones() -> void:
+	# GDD 22 research: old trees stay active, so a later tree's notables must not copy an earlier one's.
+	var seen := {}
+	for form in [&"cindrel", &"pyrefang", &"magmaul"]:
+		var t := PassiveTrees.for_form(form)
+		for id in t.nodes:
+			if t.nodes[id].kind in [T.NOTABLE, T.KEY]:
+				var n: String = t.nodes[id].name
+				check(not seen.has(n), "%s is unique" % n)
+				seen[n] = true
