@@ -179,9 +179,11 @@ in the Bloom ("the mere rises").
   damage, break gauge ×2, the sac in reach from every side). "SUNK · STRIKE NOW" under her bar.
 - **Tongue lash** (second string, 5 m or more away): a red lane (16 m × 1.6, cut short by the first pillar or wall,
   1.0 s), then whoever is in it is hit and dragged in. A miss **lodges** the tongue for 2 s (`MATRIARCH_LODGED`): a
-  short opening, the same multipliers. Hide behind a pillar and it always lodges.
+  short opening, the same multipliers. A pillar between you cuts the lane short, so it lodges (unit-tested in the
+  open; the bot fights up close, where she leaps instead, so it has not seen the tongue yet).
 - Rotation: Lily `leap, tongue, leap, leap, tongue`; Bloom `leap, rain, tongue, leap, tongue, rain`. Too close for
-  the tongue, she leaps. Gaps 1.8 s; Hard and up use the Leviathan's gap scale (warnings unchanged).
+  the tongue, she leaps. Gaps 1.8 / 1.5 s (Lily / Bloom; 0.4 of that after a rain); Hard and up scale them by
+  the Leviathan's gap scale (`SpireLeviathan.gap_mult`); the warnings never change.
 
 ### Break gauge and venom sac
 - **Break gauge:** 10% of max HP, ×1.25 each time; ×2 while sunk or lodged. Full: **Toppled** 5 s (×1.5, no attacks).

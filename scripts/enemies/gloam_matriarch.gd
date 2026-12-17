@@ -54,13 +54,13 @@ const TONGUE_WIDTH := 1.6
 const PULL_TIME := 0.45
 const PULL_SPEED := 13.0
 const PULL_STOP := 3.4
-const LASH_RECOVER := 0.7
 const RAIN_TELL := 1.0
 const RAIN_FALL := 1.3
 const RAIN_DROPS := 5
 const RAIN_SPREAD := 6.0
 const RAIN_RADIUS := 2.2
 const RAIN_POOL := 1.6
+const RAIN_BEAT := 0.4          # share of the gap after a rain (its circles are still falling)
 const TOPPLE_TIME := 5.0
 const ROAR_TIME := 1.6
 const ROAR_PUSH := 7.0
@@ -137,6 +137,9 @@ func setup(p_kind: String, p_level: int, p_variant: Enums.Variant, seed_value: i
 
 ## The sac glows venom green, whatever her element's glow (Dark's is violet): its glowing surfaces
 ## take their own emissive material.
+var sac_tinted := 0   # tests: surfaces the venom tint took
+
+
 func _tint_sac() -> void:
 	var venom := StandardMaterial3D.new()
 	venom.albedo_color = Color(0.45, 0.75, 0.18)
@@ -152,6 +155,7 @@ func _tint_sac() -> void:
 				var m := (mi as MeshInstance3D).get_active_material(i) as StandardMaterial3D
 				if m and m.emission_enabled:
 					(mi as MeshInstance3D).set_surface_override_material(i, venom)
+					sac_tinted += 1
 
 
 ## The four root pillars round the arena's middle (they stop her tongue, and shots).
@@ -186,7 +190,7 @@ func phase_name() -> String:
 
 
 ## Hard and above shorten the gaps, never the warnings (the Leviathan's scale).
-func _gap() -> float:
+func gap() -> float:
 	return ATTACK_GAP[phase] * SpireLeviathan.gap_mult(mode)
 
 
@@ -321,14 +325,14 @@ func _physics_process(delta: float) -> void:
 				animate("gm_rise", RISE_TIME)
 		Stage.RISE, Stage.LODGED, Stage.TOPPLED, Stage.ROAR, Stage.RAIN:
 			if _stage_t <= 0.0:
-				_idle(0.5 if stage == Stage.RAIN else 0.8)
+				_idle(RAIN_BEAT if stage == Stage.RAIN else 1.0)
 		Stage.AIM:
 			if _stage_t <= 0.0:
 				_gm_lash()
 		Stage.LASH:
 			_drag_step(delta)
 			if _stage_t <= 0.0:
-				_idle(LASH_RECOVER)
+				_idle(1.0)
 
 
 func _enter(s: Stage, t: float) -> void:
@@ -336,9 +340,10 @@ func _enter(s: Stage, t: float) -> void:
 	_stage_t = t
 
 
-func _idle(gap: float) -> void:
+## Back to waiting: the next move comes after `share` of the phase's gap (Hard and up shorten it).
+func _idle(share: float) -> void:
 	_enter(Stage.IDLE, 0.0)
-	_attack_timer = gap
+	_attack_timer = gap() * share
 	animate("gm_ready", -1.0)
 
 

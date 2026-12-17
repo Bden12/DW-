@@ -205,3 +205,48 @@ func test_rain_only_in_bloom_rotation() -> void:
 	check("rain" in GloamMatriarch.ROTATION[2], "rain in the Bloom")
 	eq(GloamMatriarch.ROTATION[1][0], "leap")   # the opening move comes first
 	eq(GloamMatriarch.ROTATION[2][0], "leap")
+
+
+func test_hard_shortens_gaps_not_tells() -> void:
+	var n := GloamMatriarch.new()
+	n.setup("Gloam Matriarch", 30, Enums.Variant.NORMAL, 1, Enums.Mode.NORMAL)
+	var h := GloamMatriarch.new()
+	h.setup("Gloam Matriarch", 30, Enums.Variant.NORMAL, 1, Enums.Mode.HARD)
+	check(h.gap() < n.gap(), "Hard's gap is shorter (%.2f vs %.2f)" % [h.gap(), n.gap()])
+	n._idle(1.0)
+	h._idle(1.0)
+	check(h._attack_timer < n._attack_timer, "and it is the gap she waits after a move")
+	# The tells are constants: the same on every mode.
+	var pc := _player(Vector3(0, 0, 6))
+	_root().add_child(n)
+	_root().add_child(h)
+	for e in [n, h]:
+		e.target = pc
+		e._croak()
+		near(e._stage_t, GloamMatriarch.CROAK_TELL, 0.001)
+	_free([n, h, pc])
+
+
+func test_poison_rain_falls_and_pools() -> void:
+	var pc := _player(Vector3(0, 0, -4))
+	var e := _boss(Vector3(0, 0, -10), pc)
+	e.phase = 2
+	var hp0 := pc.hp
+	e._rain()
+	eq(e.stage, GloamMatriarch.Stage.RAIN)
+	eq(e.rains, 1)
+	eq(_telegraphs().size(), GloamMatriarch.RAIN_DROPS)
+	e.hold = true   # no next move: only the falling circles
+	_run(e, func(): return _telegraphs().is_empty(), 80, 0.05)
+	check(pc.hp < hp0, "the glob on your spot lands (%.0f -> %.0f)" % [hp0, pc.hp])
+	var pools := _root().get_children().filter(func(n): return n is FloorHazard and n.kind == FloorHazard.Kind.TOXIC)
+	check(pools.size() >= GloamMatriarch.RAIN_DROPS, "each glob leaves a pool (%d)" % pools.size())
+	_free([e, pc])
+
+
+func test_sac_glows_venom_green() -> void:
+	var e := GloamMatriarch.new()
+	e.setup("Gloam Matriarch", 30, Enums.Variant.NORMAL, 1)
+	if e.model and e.model.imported == false and ModelLibrary.use_art and ModelLibrary.art_path(&"gloam_matriarch") != "":
+		check(e.sac_tinted > 0, "the sac's glowing surfaces take the venom tint (%d)" % e.sac_tinted)
+	e.free()
