@@ -1,0 +1,498 @@
+class_name DungeonBase
+extends Node3D
+## What every dungeon shares (step 144): the signals and members the scene (TestArena) and the bot
+## read, the dungeon's settings (level band, secrets, look, mimic, affinities) and the building
+## helpers (rooms, path ambushes, chests, shrines, gates, hazards, secrets, urns, map shapes, paths).
+## A dungeon (DrownedSpire, BlightrootHollow) sets the settings in `_init`, builds itself in
+## `_build` and answers the per-dungeon questions: `is_blocked`, `route`, `checkpoint_position`,
+## `open_portal`. Nothing here names a dungeon.
+
+signal room_sealed(room: AmbushRoom)
+signal room_cleared(room: AmbushRoom)
+signal enemy_spawned(enemy: Enemy)
+signal chest_opened(chest: Chest, player: PlayerController)
+signal shrine_used(player: PlayerController)
+signal evolve_requested(player: PlayerController)
+signal door_opened
+signal lever_pulled(lever: Lever)
+signal run_started
+## The player stepped into the way out (the scene asks whether to leave).
+signal exit_requested(player: PlayerController)
+signal portal_used(player: PlayerController)
+signal wall_broken
+## A secret wall fell: which one, and how many of the dungeon's secrets are found now.
+signal secret_found(mark: String, found: int, total: int)
+signal trial_finished(won: bool)
+signal hazard_hit(hazard: FloorHazard, player: PlayerController, amount: float)
+## Loot to roll at a spot (the scene rolls `table`): a smashed urn ("urn"), or a Tidepot that died
+## in place of a chest ("chest").
+signal treasure_dropped(at: Vector3, table: String)
+## A key fell where `at` is (a mini-boss's): the scene drops the pickup (the run keeps it by `item`).
+signal key_dropped(at: Vector3, item: StringName, key_name: String)
+
+# --- Settings (each dungeon sets them in _init) ----------------------------------------------------
+var dungeon_id: StringName = &""
+var dungeon_name := ""
+var zone_min := 1
+var zone_max := 15
+## Being north of this z (you arrive just inside) starts the run timer.
+var entrance_z := 13.0
+## Secret passage letter -> the room it hides; the passage letters (kept off the plain floor).
+var secrets := {}
+var secret_marks := ""
+var secret_hint := "The stone here sounds hollow..."
+## The look (DungeonDressing theme keys, see DrownedSpire.DRESSING).
+var theme := {}
+var affinity: Array = []
+## What Hard adds to a wave, in turn (Encounter.fill).
+var hard_extras: Array = []
+## Urn clusters by room (offsets from its centre), the mimic among them, rooms whose mimic springs
+## the treasure trap, and that trap's recipe.
+var urn_spots := {}
+var mimic_spots := {}
+var trap_rooms: Array = []
+var mimic_kind := "Tidepot"
+var trap_recipe := "treasure_trap"
+## What the scene says when the key door opens, and the boss's banner.
+var key_line := ""
+var boss_title := ""
+
+var mode: Enums.Mode = Enums.Mode.NORMAL
+var rng := RandomNumberGenerator.new()
+var run: DungeonRun
+var layout: TileLayout
+## The sealing rooms: A, B, mini-boss, C, boss, side room (and the hidden room on Hard).
+var rooms: Array[AmbushRoom] = []
+## Path ambushes on corridors.
+var triggers: Array[AmbushRoom] = []
+var chests: Array[Chest] = []
+## Step 40: the urns, and the Tidepots waiting among them (SpawnStyle, "unfold" as an urn; each
+## frees itself once its Tidepot is out, so check is_instance_valid).
+var urns: Array[Urn] = []
+var mimics: Array[SpawnStyle] = []
+## Diggers the treasure trap has sent up.
+var trap_sprung := 0
+## The hub shrine (first checkpoint); shrine2 waits before the boss.
+var shrine: Shrine
+var shrine2: Shrine
+var key_door: KeyDoor
+## Secrets (step 14): passage letter -> its wall; the trial; the rooms behind secret walls that
+## seal (the trial), the Sparks prize chest, and how many secrets have been found.
+var secret_walls := {}
+var secret_rooms: Array[AmbushRoom] = []
+var trial: Trial
+var secrets_found := 0
+var _secret_rects := {}
+var _roofs := {}
+var portal: ReturnPortal
+var dressing: DungeonDressing
+## Floor hazards (step 12): shock panels, geyser vents and mire, on corridors and in rooms.
+var hazards: Array[FloorHazard] = []
+## Minimap shapes: {"rect": Rect2 (x, z, width, depth), "kind": String, "seen": bool}
+var map_rects: Array = []
+## The door in the walled-up mouth: the way back out to the field.
+var exit_door: DungeonDoor
+var _extra_index := 0
+
+
+func _ready() -> void:
+	run = DungeonRun.new(dungeon_id, mode)
+	_build()
+
+
+func _process(delta: float) -> void:
+	run.tick(delta)
+	if run.state == DungeonRun.State.WAITING:
+		for p in get_tree().get_nodes_in_group("players"):
+			if p.global_position.z < entrance_z:
+				run.start()
+				run_started.emit()
+				break
+
+
+# --- Per dungeon ----------------------------------------------------------------------------------
+
+func _build() -> void:
+	pass
+
+
+## Cells a walker can't pass right now (shut doors and gates, unbroken secret walls).
+func is_blocked(_cell: Vector2i) -> bool:
+	return false
+
+
+## Where the bot (and a curious player) should go, in order.
+func route() -> Array:
+	return []
+
+
+## Where a knock-out sends you.
+func checkpoint_position() -> Vector3:
+	return arrival_point()
+
+
+func open_portal() -> ReturnPortal:
+	return null
+
+
+# --- Building helpers -----------------------------------------------------------------------------
+
+func _hazard(kind: FloorHazard.Kind, at: Vector3, sz: Vector2, offset: float = 0.0) -> FloorHazard:
+	var h := FloorHazard.make(kind, at, sz, offset, mode)
+	add_child(h)
+	h.hurt.connect(func(p, amount): hazard_hit.emit(h, p, amount))
+	hazards.append(h)
+	var foot := sz if kind != FloorHazard.Kind.GEYSER else Vector2.ONE * FloorHazard.GEYSER_RADIUS * 2.0
+	_map_rect(at, foot, h.map_kind())
+	return h
+
+
+## A room that doesn't seal (chests, shrine, lever): only its map rectangle. Returns its center.
+func _plain(ch: String) -> Vector3:
+	var c := layout.room_center(ch)
+	_map_rect(c, layout.room_size(ch), "room")
+	return c
+
+
+func _chest(at: Vector3, table: String) -> Chest:
+	var c := Chest.new()
+	c.loot_table = table
+	c.position = at
+	c.rotation.y = -PI / 2
+	add_child(c)
+	c.used.connect(func(p): chest_opened.emit(c, p))
+	chests.append(c)
+	return c
+
+
+func _shrine(at: Vector3, id: StringName) -> Shrine:
+	var s := Shrine.new()
+	s.position = at
+	add_child(s)
+	s.evolve_requested.connect(func(p): evolve_requested.emit(p))
+	s.used.connect(func(p):
+		run.set_checkpoint(id)
+		shrine_used.emit(p))
+	return s
+
+
+## A door across the corridor at `cell` (turned to fit a north–south or east–west corridor).
+func _place_across(n: Node3D, cell: Vector2i) -> void:
+	n.position = layout.center_v(cell)
+	if not layout.is_floor(cell.x, cell.y - 1) and not layout.is_floor(cell.x, cell.y + 1):
+		n.rotation.y = PI / 2
+
+
+func _gate(ch: String, gate_name: String) -> LeverGate:
+	var g := LeverGate.new()
+	g.width = 5.2
+	g.key_name = gate_name
+	_place_across(g, layout.find(ch)[0])
+	add_child(g)
+	return g
+
+
+func _lever(at: Vector3, lever_name: String, gate: LeverGate) -> Lever:
+	var l := Lever.new()
+	l.lever_name = lever_name
+	l.position = at
+	add_child(l)
+	l.pulled.connect(func(x):
+		gate.open()
+		lever_pulled.emit(x))
+	return l
+
+
+## A secret wall in every passage on the map, a roof over each secret room (so you can't spot
+## it from the camera), and the room kept off the map until its wall falls.
+func _seal_secrets() -> void:
+	for mark in secrets:
+		var found := layout.find(mark)
+		if found.is_empty():
+			continue
+		var cell: Vector2i = found[0]
+		var room_ch: String = secrets[mark]
+		var d := _secret_dir(mark)
+		var w := BreakableWall.new()
+		w.size = Vector3(TileLayout.CELL + 0.2, LevelGeometry.WALL_HEIGHT, LevelGeometry.WALL_THICK)
+		w.wall_material = EnvMaterials.stone_wall(theme.wall, theme.moss, theme.vein, LevelGeometry.WALL_HEIGHT)
+		w.hint = secret_hint
+		w.crack_color = theme.vein
+		w.crack_glow = 0.5
+		w.position = layout.center_v(cell) + Vector3(d.x, 0, d.y) * (TileLayout.CELL - LevelGeometry.WALL_THICK) * 0.5
+		w.rotation.y = PI / 2 if d.x != 0 else 0.0
+		add_child(w)
+		secret_walls[mark] = w
+		var room_area := _area(layout.room_rect(room_ch))
+		var pass_area := _area(Rect2i(cell, Vector2i.ONE))
+		var hidden := []
+		for r in map_rects:
+			if room_area.grow(0.1).encloses(r.rect) or pass_area.grow(0.1).encloses(r.rect):
+				r.hidden = true
+				hidden.append(r)
+		_secret_rects[mark] = hidden
+		var roof := Node3D.new()
+		var t := LevelGeometry.WALL_THICK
+		var mat := EnvMaterials.stone_wall(theme.trim, theme.moss, theme.vein, LevelGeometry.WALL_HEIGHT + 0.4, 0.0)
+		_slab(roof, room_area.grow(t), mat)
+		_slab(roof, pass_area.grow_individual(t * absf(d.y), t * absf(d.x), t * absf(d.y), t * absf(d.x)), mat)
+		add_child(roof)
+		_roofs[mark] = roof
+		w.broken.connect(func(_w): _reveal_secret(mark))
+
+
+## The direction from a secret passage to the corridor (or room) it opens off.
+func _secret_dir(mark: String) -> Vector2i:
+	var cell: Vector2i = layout.find(mark)[0]
+	for d in [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]:
+		var n: Vector2i = cell + d
+		if layout.is_floor(n.x, n.y) and layout.at(n.x, n.y) != secrets[mark]:
+			return d
+	return Vector2i.DOWN
+
+
+## What the floor is at a point, for footsteps (step 19): stone, peat in the mire, iron on a
+## shock grating.
+func surface_at(p: Vector3) -> String:
+	for h in hazards:
+		if is_instance_valid(h) and h.kind in [FloorHazard.Kind.MIRE, FloorHazard.Kind.SHOCK] and h.covers(p):
+			return "mire" if h.kind == FloorHazard.Kind.MIRE else "metal"
+	return "stone"
+
+
+## Where you stand to strike a secret wall (the corridor side, 1.3 m off its face).
+func secret_front(mark: String) -> Vector3:
+	var d := _secret_dir(mark)
+	return layout.center_v(layout.find(mark)[0]) + Vector3(d.x, 0, d.y) * (TileLayout.CELL * 0.5 + 1.3)
+
+
+func secrets_total() -> int:
+	return secret_walls.size()
+
+
+## Cells → a world rectangle (x, z).
+func _area(cells: Rect2i) -> Rect2:
+	var a := layout.center(cells.position.x, cells.position.y) - Vector3(TileLayout.CELL, 0, TileLayout.CELL) * 0.5
+	return Rect2(a.x, a.z, cells.size.x * TileLayout.CELL, cells.size.y * TileLayout.CELL)
+
+
+func _slab(parent: Node3D, area: Rect2, mat: Material) -> void:
+	var m := MeshInstance3D.new()
+	var b := BoxMesh.new()
+	b.size = Vector3(area.size.x, 0.4, area.size.y)
+	m.mesh = b
+	m.material_override = mat
+	m.position = Vector3(area.get_center().x, LevelGeometry.WALL_HEIGHT + 0.2, area.get_center().y)
+	parent.add_child(m)
+
+
+func _reveal_secret(mark: String) -> void:
+	for r in _secret_rects.get(mark, []):
+		r.hidden = false
+	var roof: Node3D = _roofs.get(mark)
+	if roof:
+		_roofs.erase(mark)
+		if roof.is_inside_tree():
+			var tw := roof.create_tween()
+			tw.tween_property(roof, "position:y", 6.0, 0.8).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+			tw.tween_callback(roof.queue_free)
+		else:
+			roof.free()
+	secrets_found += 1
+	secret_found.emit(mark, secrets_found, secrets_total())
+	wall_broken.emit()
+
+
+func _hard_mix(waves: Array) -> Array:
+	if mode < Enums.Mode.HARD:
+		return waves
+	var extras: Array = []
+	for i in hard_extras.size():   # each room starts further round the list
+		extras.append(hard_extras[(i + _extra_index) % hard_extras.size()])
+	_extra_index += 1
+	return Encounter.fill(waves, mode, extras)
+
+
+## A sealing ambush room on the map's room letter `ch` (its walls come from the map).
+func _ambush(ch: String, id: StringName, waves: Array, map_kind: String = "room",
+		reinforcements: Array = []) -> AmbushRoom:
+	var r := AmbushRoom.new()
+	r.reinforcements = reinforcements
+	r.room_id = id
+	r.size = layout.room_size(ch)
+	r.doors = layout.room_doors(ch)
+	r.door_width = TileLayout.CELL
+	r.build_geometry = false
+	r.waves = waves if id == &"hidden" else _hard_mix(waves)
+	r.zone_min = zone_min
+	r.zone_max = zone_max
+	r.mode = mode
+	r.rng.seed = rng.randi()
+	r.position = layout.room_center(ch)
+	add_child(r)
+	_wire(r)
+	_map_rect(r.position, r.size, map_kind)
+	return r
+
+
+## An invisible drop-in ambush on a corridor: no walls, no gates. Covers the corridor's full
+## width and a cell either way along it.
+func _trigger(id: StringName, cell: Vector2i, waves: Array) -> AmbushRoom:
+	var r := AmbushRoom.new()
+	r.room_id = id
+	var along_z := layout.is_floor(cell.x, cell.y - 1) or layout.is_floor(cell.x, cell.y + 1)
+	r.size = Vector2(8, 13) if along_z else Vector2(13, 8)
+	r.waves = _hard_mix(waves)
+	r.seals = false
+	r.build_geometry = false
+	r.zone_min = zone_min
+	r.zone_max = zone_max
+	r.mode = mode
+	r.rng.seed = rng.randi()
+	r.position = layout.center_v(cell)
+	add_child(r)
+	_wire(r)
+	return r
+
+
+func _wire(r: AmbushRoom) -> void:
+	r.sealed.connect(func(x): room_sealed.emit(x))
+	r.cleared.connect(func(x): room_cleared.emit(x))
+	r.enemy_spawned.connect(func(e): enemy_spawned.emit(e))
+
+
+## A room's urns (urn_spots) and the Tidepot among them (mimic_spots). A smashed urn spills a little;
+## the Tidepot drops what a chest would.
+func _urns(room: String) -> void:
+	var center := layout.room_center(room)
+	var offs: Array = urn_spots[room]
+	for i in offs.size():
+		var u := Urn.new()
+		u.look_seed = hash(room) + i * 31
+		u.position = center + offs[i]
+		add_child(u)
+		u.smashed.connect(func(x: Urn): treasure_dropped.emit(x.global_position, "urn"))
+		urns.append(u)
+	if mimic_spots.has(room):
+		var m := SpawnStyle.lurk(self, "unfold", center + mimic_spots[room], _kind_maker(mimic_kind), 1, &"", "urn")
+		m.position = center + mimic_spots[room]   # (the Spire may not be in the tree yet)
+		m.loot = func(at: Vector3): treasure_dropped.emit(at, "chest")
+		mimics.append(m)
+		if room in trap_rooms:
+			# The Treasure trap recipe (GDD 17 G): when the Tidepot unfolds, what the recipe adds
+			# (a Siltmaw) comes up under whoever woke it.
+			m.emerged.connect(func(_e): _spring_trap(room), CONNECT_ONE_SHOT)
+
+
+## The treasure trap's diggers: the recipe's waves, burrowing up round the nearest player.
+func _spring_trap(room: String) -> void:
+	var at := layout.room_center(room)
+	var best := INF
+	for p in get_tree().get_nodes_in_group("players"):
+		if not p.is_dead() and p.global_position.distance_to(at) < best:
+			best = p.global_position.distance_to(at)
+			at = p.global_position
+	for entry in Encounter.waves(trap_recipe, rng, mode)[0]:
+		for i in int(entry.get("count", 1)):
+			var off := Vector3.ZERO if i == 0 else Vector3(cos(i * 2.1), 0, sin(i * 2.1)) * 3.0
+			SpawnStyle.start(self, entry.get("style", "burrow"), Vector3(at.x, 0, at.z) + off,
+				_kind_maker(entry.kind), 1, &"")
+			trap_sprung += 1
+
+
+func _kind_maker(kind: String) -> Callable:
+	return func(at: Vector3) -> Enemy:
+		var e := Enemy.new()
+		var v := VariantRoller.roll(rng, mode)
+		e.setup(kind, Difficulty.enemy_level(zone_min, zone_max, 1, mode), v, 0, mode,
+			Affinity.roll(rng, v, mode, affinity))
+		add_child(e)
+		e.global_position = at
+		enemy_spawned.emit(e)
+		return e
+
+
+func _patrol(kind: String, at: Vector3) -> Enemy:
+	var e := Enemy.new()
+	var v := VariantRoller.roll(rng, mode)
+	e.setup(kind, Difficulty.enemy_level(zone_min, zone_max, 1, mode), v, 0, mode,
+		Affinity.roll(rng, v, mode, affinity))
+	e.make_sentry(0.0, 0.9)
+	add_child(e)
+	e.global_position = at
+	enemy_spawned.emit.call_deferred(e)
+	return e
+
+
+## Dark water under the whole spire, so the level reads as standing in a flooded ruin.
+func _water(center: Vector3, size: Vector2) -> void:
+	var m := MeshInstance3D.new()
+	var plane := PlaneMesh.new()
+	plane.size = size
+	m.mesh = plane
+	m.material_override = EnvMaterials.water(theme.water_deep, theme.water_shallow)
+	m.position = center + Vector3(0, -0.6, 0)
+	add_child(m)
+
+
+func _map_rect(center: Vector3, size: Vector2, kind: String) -> void:
+	map_rects.append({"rect": Rect2(center.x - size.x * 0.5, center.z - size.y * 0.5, size.x, size.y),
+		"kind": kind, "seen": false})
+
+
+## Whether a point is inside the boss arena (the Leviathan's room).
+func in_boss_arena(p: Vector3) -> bool:
+	for r in rooms:
+		if r.room_id == &"boss":
+			return r.contains(p)
+	return false
+
+
+## After a knock-out: rooms you were fighting in reset; cleared ones stay cleared.
+func reset_unfinished_rooms() -> void:
+	for r in rooms + triggers + secret_rooms:
+		r.reset()
+
+
+## The middle of the entrance cell (the mouth of the Spire, against its south wall).
+func entrance_point() -> Vector3:
+	return layout.center_v(layout.find("E")[0])
+
+
+## Where you stand on arriving through the field's gate: a step inside, clear of the way out.
+func arrival_point() -> Vector3:
+	return entrance_point() + Vector3(0, 0.1, -4.5)
+
+
+## Waypoints for walking from `from` to `to` along corridors (cell centers, then `to`).
+## Empty if the way is shut.
+func nav_path(from: Vector3, to: Vector3) -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	var a := layout.nearest_floor(from)
+	var b := layout.nearest_floor(to)
+	if a == b:
+		out.append(to)
+		return out
+	var cells := layout.path(a, b, is_blocked)
+	if cells.is_empty():
+		return out
+	for i in cells.size() - 1:
+		out.append(layout.center_v(cells[i]))
+	out.append(to)
+	return out
+
+
+## Floors, merged walls and corner pillars from the text map. (Its mouth is walled: the way in
+## and out is a door, see exit_door.)
+func _build_geometry() -> void:
+	var room_floor := EnvMaterials.flagstone(theme.room_floor, theme.moss, 0.35)
+	var path_floor := EnvMaterials.flagstone(theme.floor, theme.moss, 0.6)
+	var wall := EnvMaterials.stone_wall(theme.wall, theme.moss, theme.vein, LevelGeometry.WALL_HEIGHT)
+	for f in layout.floor_runs(true):
+		LevelGeometry.floor_rect(self, f[0], f[1], LevelGeometry.FLOOR_COLOR, room_floor)
+	for f in layout.floor_runs(false, secret_marks):
+		LevelGeometry.floor_rect(self, f[0], f[1], LevelGeometry.FLOOR_COLOR, path_floor)
+		_map_rect(f[0], f[1], "path")
+	for w in layout.wall_runs(LevelGeometry.WALL_HEIGHT, LevelGeometry.WALL_THICK) \
+			+ layout.pillars(LevelGeometry.WALL_HEIGHT, LevelGeometry.WALL_THICK):
+		LevelGeometry.box(self, w[0], w[1], LevelGeometry.WALL_COLOR, wall)

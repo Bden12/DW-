@@ -34,7 +34,7 @@ var player: PlayerController
 var rig: CameraRig
 var hud: Hud
 var menu: MenuScreen
-var dungeon: DrownedSpire
+var dungeon: DungeonBase
 var field: FieldArea
 ## The hub, built once; out of the tree while you're in a region.
 var camp: FrontierCamp
@@ -43,7 +43,7 @@ var region: StringName = &""
 ## The Gate Disk's return point (D1): the field and dungeon parked out of the tree while you're in
 ## camp, and the blue portal that leads back. progress.gate_return is the saved record of it.
 var _parked_field: FieldArea
-var _parked_dungeon: DrownedSpire
+var _parked_dungeon: DungeonBase
 var gate_portal: ReturnPortal
 ## Tests and the bot: the field's events, one kind per event spot (empty: roll them each trip).
 var forced_field_events: Array = []
@@ -690,13 +690,17 @@ func build_dungeon() -> void:
 	dungeon.secret_found.connect(func(m, found, total):
 		progress.kills[Goals.secret_key(String(m))] = 1
 		hud.message("The wall crumbles: a hidden passage! Secrets found: %d / %d" % [found, total], 5.0))
-	dungeon.trial.started.connect(func():
-		hud.message("Trial of the Tide: clear every wave in %d seconds!" % int(DrownedSpire.TRIAL_TIME), 4.0))
+	if dungeon.trial:
+		var tr := dungeon.trial
+		tr.started.connect(func():
+			hud.message("%s: clear every wave in %d seconds!" % [tr.title, int(tr.time_limit)], 4.0))
 	dungeon.trial_finished.connect(func(won):
 		hud.message("Trial cleared in time! A rich chest rises." if won else "Too slow. A plain chest is all the tide leaves.", 5.0))
-	dungeon.door_opened.connect(func(): hud.message("The Spire Key turns. The way north is open.", 4.0))
+	dungeon.door_opened.connect(func(): hud.message(dungeon.key_line, 4.0))
+	dungeon.key_dropped.connect(func(at: Vector3, item: StringName, key_name: String):
+		drop_item(at, {"type": "key", "item": item, "name": key_name, "color": Color(0.75, 0.9, 0.45)}))
 	dungeon.lever_pulled.connect(func(l):
-		if l == dungeon.floodgate_lever:
+		if dungeon is DrownedSpire and l == (dungeon as DrownedSpire).floodgate_lever:
 			hud.message("Somewhere to the west, the floodgate grinds open.", 5.0)
 		else:
 			hud.message("The shortcut gate rises. The shrine is just below.", 5.0))
@@ -822,7 +826,7 @@ func ask_leave_dungeon(p: PlayerController) -> void:
 			return
 	menu.footer = Callable()
 	menu.ask("Leave the %s?" % dungeon_title(),
-		"Back out to %s. The Spire stays as you left it, and the clock keeps running." % SaltmereFlats.NAME,
+		"Back out to %s. The %s stays as you left it, and the clock keeps running." % [current_def().name, dungeon_title()],
 		"Yes, leave", "No, stay", func(): leave_dungeon(p))
 
 
@@ -890,7 +894,7 @@ func _on_room_sealed(r: AmbushRoom) -> void:
 		&"sluice":
 			hud.banner("Sluiceguard")
 		&"boss":
-			hud.banner("The Spire Leviathan")
+			hud.banner(dungeon.boss_title)
 		_:
 			hud.banner("Ambush!")
 			hud.message("The gates slam shut!", 3.0)
