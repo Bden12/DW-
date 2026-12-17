@@ -52,3 +52,7 @@ Part of the `creature-model` skill; `SKILL.md` says when to read this.
   meets the surface; a flame is a wide base plus tilted narrow tongues of uneven height, each wrapped in `fur`. A
   single `fur` blob reads as a plain oval (a target). Tufts that stick out of the tail inflate its mesh boxes, which
   `hitbox_audit` counts as volume: give the reason in `KNOWN` rather than shrinking the tail.
+- **An intense face** (step 175): brows and upper lids tilt *down toward the nose* (positive z-roll on the +x side;
+  a negative roll reads sad or calm), brows in the mask's slot (white brow slabs read as blocks), a smaller pupil
+  (0.5) shows more glowing iris, and a snarl is a short dark gap carve plus `claw`-slot fangs and two thin crease
+  limbs on the muzzle. Keep the lip and crease shapes small or the muzzle turns lumpy from the front.

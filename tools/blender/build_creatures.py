@@ -218,7 +218,7 @@ def pyrefang(c: Creature):
     h.add(blob((0, 0.1, 0.02), (0.19, 0.17, 0.19)))                                 # cranium
     h.add(limb((0, 0.05, -0.1), (0, 0.0, -0.42), 0.11, 0.045), k=0.08)              # muzzle
     h.add(blob((0, 0.08, -0.22), (0.08, 0.06, 0.14), (-12, 0, 0)), k=0.06)           # bridge of the nose
-    h.add(blob((0.1, 0.19, -0.12), (0.07, 0.03, 0.07), (0, 0, -14)), k=0.04, sym=True)   # brows
+    h.add(blob((0.095, 0.185, -0.155), (0.075, 0.024, 0.06), (0, -15, 26)), K, k=0.03, sym=True)   # heavy black brows in a V scowl
     for tuft in (((0.12, 0.0, -0.02), (0.31, -0.05, 0.12), 0.065),      # cheek ruff, flame-tipped
                  ((0.11, -0.06, -0.05), (0.26, -0.15, 0.06), 0.05),
                  ((0.13, 0.06, 0.0), (0.29, 0.07, 0.13), 0.05),
@@ -245,14 +245,21 @@ def pyrefang(c: Creature):
     h.paint(fur(limb((0.12, 0.15, -0.12), (0.16, 0.23, 0.03), 0.05), 0.035, 0.022, (0, 0.3, 1), 4), K, sym=True)      # swept up to the ears
     h.paint(limb((0.1, 0.1, -0.18), (0.13, 0.03, -0.12), 0.03, 0.012), K, sym=True)   # a streak under each eye
     h.add(ball((0, 0.035, -0.445), 0.036), K, k=0.02)                               # nose
+    for j in range(2):   # snarl creases wrinkling the top of the muzzle
+        z = -0.3 - 0.045 * j
+        h.add(limb((0.0, 0.08 - 0.01 * j, z), (0.045, 0.06 - 0.01 * j, z + 0.025), 0.009), k=0.01, sym=True)
+    h.add(blob((0.06, -0.01, -0.33), (0.028, 0.016, 0.06), (0, -10, 12)), k=0.015, sym=True)   # upper lip curled up off the fangs
     h.paint(blob((0, -0.05, -0.2), (0.12, 0.05, 0.22)), "belly")                    # chin
     h.carve(limb((0, -0.03, -0.41), (0.06, -0.03, -0.32), 0.011), k=0.008, slot="dark", sym=True)   # mouth
     h.carve(limb((0.06, -0.03, -0.32), (0.11, -0.005, -0.2), 0.011, 0.008), k=0.008, slot="dark", sym=True)
+    h.carve(limb((0.035, -0.035, -0.37), (0.085, -0.03, -0.29), 0.016), k=0.008, slot="dark", sym=True)   # bared gap
+    for x, z, ln in ((0.05, -0.355, 0.07), (0.08, -0.3, 0.045)):   # fangs, the front pair long
+        h.add(tip((x, -0.015, z), (x - 0.006, -0.015 - ln, z - 0.008), 0.014), "claw", k=0.004, sym=True)
     h.carve(ball((0.1, 0.135, -0.16), 0.054), k=0.014, sym=True)                    # eye sockets
-    h.add(blob((0.1, 0.163, -0.17), (0.07, 0.03, 0.056), (0, -22, -16)), K, k=0.012, sym=True)   # upper lids: almond, a little stern
-    h.add(blob((0.1, 0.098, -0.168), (0.064, 0.02, 0.05), (0, -22, 10)), K, k=0.012, sym=True)   # lower lids
-    c.sculpt("Head", "head", h, 0.005, 2850)
-    c.eyes("Head", 0.048, (0.1, 0.135, -0.16), (0.15, 0.0, -1.0), iris=0.72, pupil=0.66, segs=12)   # a big dark pupil, amber iris: calm, not beady
+    h.add(blob((0.1, 0.16, -0.172), (0.072, 0.032, 0.058), (0, -22, 20)), K, k=0.012, sym=True)   # upper lids slanting in: a glare
+    h.add(blob((0.1, 0.097, -0.168), (0.064, 0.02, 0.05), (0, -22, 14)), K, k=0.012, sym=True)   # lower lids
+    c.sculpt("Head", "head", h, 0.005, 2650)
+    c.eyes("Head", 0.048, (0.1, 0.135, -0.16), (0.15, 0.0, -1.0), iris=0.72, pupil=0.5, segs=12)   # more amber round a tighter pupil: a glare, no white ring
 
     t0 = Sculpt(W)   # tail: bushy, widest in the middle, black streaks, a big flame
     t0.add(limb((0, 0, -0.04), (0, -0.1, 0.42), 0.1, 0.17))
