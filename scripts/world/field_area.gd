@@ -269,7 +269,7 @@ func _ground_mat() -> Material:
 	var key := hash(layout.rows)
 	if not _masks.has(key):
 		_masks[key] = _paint_mask(b)
-	return EnvMaterials.ground(theme.grass, theme.dry, theme.earth, theme.sand, _masks[key], b)
+	return EnvMaterials.ground(theme.grass, theme.dry, theme.earth, theme.sand, _masks[key], b, 0.0, theme.get("wet", 0.0))
 
 
 func _paint_mask(b: Rect2) -> ImageTexture:
@@ -926,6 +926,11 @@ func _build_cliff_trees() -> void:
 		_tree(p, rng.randf_range(0.8, 1.3))
 
 
+## A region hook (step 180): false keeps a tuft off a spot (Gloamfen: out of its toxic pools).
+func _grass_ok(_at: Vector3) -> bool:
+	return true
+
+
 ## Grass tufts and flowers on the meadow, reeds on the shore.
 func _build_grass() -> void:
 	var foliage := EnvMaterials.foliage(Color.WHITE, 0.14, 0.85)
@@ -942,7 +947,7 @@ func _build_grass() -> void:
 				var at := p + Vector3(rng.randf_range(-2.4, 2.4), 0, rng.randf_range(-2.4, 2.4))
 				if cls == CLASS_TRACK and absf(at.x - p.x) < 1.6 and absf(at.z - p.z) < 1.6:
 					continue   # keep the middle of the track bare
-				if not _clear(at, 1.4):
+				if not _clear(at, 1.4) or not _grass_ok(at):
 					continue
 				var tall := 2.6 if cls == CLASS_SHORE else 1.0
 				var s := rng.randf_range(0.7, 1.2)

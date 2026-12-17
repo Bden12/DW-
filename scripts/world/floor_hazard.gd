@@ -847,13 +847,30 @@ func _build_toxic() -> void:
 			Color.BLACK, Color(0.05, 0.07, 0.04, 0.5), 0.7, 0.01)
 	GroundFx.set_param(damp, &"noise_amount", 0.8)
 	add_child(damp)
-	_panel = _surface(3, size * 0.5, size + Vector2(1.0, 1.0), 0.02)
+	_panel = _surface(3, size * 0.5, size + Vector2(3.4, 3.4), 0.02)   # room for the bulge and the bank
 	_bubbles = GroundFx.bubbles(minf(size.x, size.y) * 0.4)
 	add_child(_bubbles)
 	_ring = GroundFx.decal(GroundFx.Shape.RECT, GroundFx.Mode.CRAWL, size * 0.5,
 			GroundFx.DANGER, Color(GroundFx.DANGER, 0.0), 0.08, 0.03)
 	_ring.visible = false
 	add_child(_ring)
+
+
+## Toxic pools that touch side by side read as one pond (step 180): each shared side runs on under
+## its neighbour (the shader's `join`), so no bank or edge is drawn between them. Looks only.
+static func join_pools(pools: Array) -> void:
+	for a in pools:
+		var j := Vector4.ZERO
+		for b in pools:
+			if a == b:
+				continue
+			var d: Vector3 = (b as FloorHazard).position - (a as FloorHazard).position
+			var span: Vector2 = ((a as FloorHazard).size + (b as FloorHazard).size) * 0.5
+			if absf(absf(d.x) - span.x) < 0.1 and absf(d.z) < 0.1:
+				j[0 if d.x < 0.0 else 1] = 1.0
+			elif absf(absf(d.z) - span.y) < 0.1 and absf(d.x) < 0.1:
+				j[2 if d.z < 0.0 else 3] = 1.0
+		(a as FloorHazard)._set_surface(&"join", j)
 
 
 func _animate_toxic() -> void:

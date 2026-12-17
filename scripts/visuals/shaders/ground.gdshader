@@ -15,6 +15,9 @@ uniform sampler2D field_mask : filter_linear, repeat_disable;
 uniform vec4 mask_rect = vec4(0.0, 0.0, 1.0, 1.0);
 uniform float use_mask = 1.0;
 uniform float path_amount : hint_range(0.0, 1.0) = 0.0;
+// Step 180, swamps (Gloamfen): 0 draws exactly the old ground. 1: the shore is black wet mud, glossy
+// at the water; puddles stand in hollows of the meadow and in the track's ruts; the peat shows more.
+uniform float wet : hint_range(0.0, 1.0) = 0.0;
 
 varying vec3 wpos;
 
@@ -66,6 +69,31 @@ void fragment() {
 	vec2 g = floor(p * 2.2);
 	float peb = step(0.975, hash12(g)) * smoothstep(0.3, 0.18, length(fract(p * 2.2) - 0.5)) * max(track, sand * 0.6);
 	c = mix(c, vec3(0.5, 0.48, 0.45) * (0.8 + 0.3 * hash12(g + 1.0)), peb * 0.7);
+	float rough = 0.95;
+	if (wet > 0.0) {
+		// Mud along the water: darker and glossier the nearer it gets.
+		float near = smoothstep(0.25, 0.85, m.g + (fbm(p * 0.6 + 17.0) - 0.5) * 0.3);
+		vec3 mud = earth_color * vec3(0.5, 0.48, 0.42) * (0.85 + 0.3 * mid);
+		c = mix(c, mud, near * wet);
+		rough = mix(rough, 0.3, near * near * wet);
+		// Peat breaks through the grass in more places.
+		float peat = smoothstep(0.6, 0.72, fbm(p * 0.21 + 63.0)) * (1.0 - track);
+		c = mix(c, earth_color * vec3(0.72, 0.68, 0.6) * (0.85 + 0.3 * fine), peat * 0.55 * wet);
+		// Standing water: puddles in the meadow's hollows, each
+		// in a ring of dark mud; the water itself is near black so the sky's light makes it shine.
+		float hollow = fbm(p * 0.19 + 51.0) + (vnoise(p * 1.7) - 0.5) * 0.02;
+		float pool = smoothstep(0.735, 0.745, hollow);
+		float ring = smoothstep(0.7, 0.735, hollow) * (1.0 - pool);
+		// The track is trodden mud: darker and a little glossy, more so in its low spots.
+		float tread = track * smoothstep(0.45, 0.7, fbm(p * 0.5 + 23.0));
+		c = mix(c, c * 0.72, tread * wet);
+		rough = mix(rough, 0.55, tread * wet);
+		float lip = max(smoothstep(0.735, 0.745, hollow) * (1.0 - smoothstep(0.745, 0.76, hollow)), 0.0);
+		c = mix(c, mud * 0.8, ring * wet);
+		c = mix(c, vec3(0.04, 0.045, 0.03) + lip * 0.03, pool * wet);   // murky, like the fen's shallows; a faint meniscus
+		rough = mix(rough, 0.45, ring * wet);
+		rough = mix(rough, 0.2, pool * wet);
+	}
 	ALBEDO = c * cloud_shade(p, TIME);
-	ROUGHNESS = 0.95;
+	ROUGHNESS = rough;
 }

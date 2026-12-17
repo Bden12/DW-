@@ -328,6 +328,9 @@ func _build() -> void:
 	if skin == "fen" and kind in [Kind.STATIC, Kind.SINKING]:
 		_build_pad(depth)
 		return
+	if skin == "fen" and kind in [Kind.CRUMBLE, Kind.VENT]:
+		_build_cap(depth)
+		return
 	var body_col := STONE
 	var top_col := MOSS
 	match kind:
@@ -455,6 +458,92 @@ func _pad_mesh(wilted: bool, seed: int) -> ArrayMesh:
 				[outer[i] - Vector3(0, 0.1, 0), under], [outer[j], rim.darkened(0.3)], [outer[j] - Vector3(0, 0.1, 0), under]]:
 			st.set_color(v[1])
 			st.add_vertex(v[0])
+	st.generate_normals()
+	return st.commit()
+
+
+## A fungus cap (fen skin, step 180): CRUMBLE is a dry ochre toadstool with pale spots and a
+## drooping lip over cream gills on a pale stem; VENT a low violet-grey puffball cap with the spore
+## hole in its crown. The crown is nearly flat at the collider's top (y 0) and the superellipse
+## footprint covers the collider's square, as the lily pads do. Cues kept: the crack disc, the hole, the puff.
+const CAP_TOP := Color(0.4, 0.19, 0.09)
+const CAP_RIM := Color(0.66, 0.5, 0.3)
+const CAP_GILL := Color(0.55, 0.48, 0.36)
+const VENT_TOP := Color(0.36, 0.3, 0.38)
+const VENT_RIM := Color(0.5, 0.44, 0.48)
+
+
+func _build_cap(depth: float) -> void:
+	var vent := kind == Kind.VENT
+	var s := minf(size.x, size.z)
+	var stem := CylinderMesh.new()
+	stem.top_radius = s * (0.3 if vent else 0.2)
+	stem.bottom_radius = s * (0.36 if vent else 0.26)
+	stem.height = depth
+	stem.radial_segments = 9
+	_part(stem, EnvMaterials.flat(Color(0.58, 0.54, 0.44) if not vent else Color(0.34, 0.3, 0.32))).position.y = -depth * 0.5 - 0.1
+	_part(_cap_mesh(vent, hash(Vector2i(int(position.x * 10), int(position.z * 10)))), _pad_material())
+	if vent:
+		var hole := _part(_disc(0.45), EnvMaterials.flat(Color(0.12, 0.14, 0.08), SPORE, 0.6))
+		hole.position.y = 0.035
+		var puff := SphereMesh.new()
+		puff.radius = 0.7
+		puff.height = 2.6
+		var pm := StandardMaterial3D.new()
+		pm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		pm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		pm.albedo_color = Color(SPORE, 0.0)
+		_puff = _part(puff, pm)
+		_puff.position.y = 1.2
+		_puff.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	else:
+		_cracks = _part(_disc(s * 0.42), EnvMaterials.flat(Color(0.2, 0.14, 0.1)))
+		_cracks.position.y = 0.04
+		_cracks.visible = false
+
+
+func _cap_mesh(vent: bool, seed: int) -> ArrayMesh:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed
+	var n := 28
+	var hx := size.x * 0.5 * 1.06
+	var hz := size.z * 0.5 * 1.06
+	var top := VENT_TOP if vent else CAP_TOP
+	var rim := VENT_RIM if vent else CAP_RIM
+	# Rings out from the crown: [radius share, height]; the last two fold under (lip, then gills).
+	var rings := [[0.0, 0.035], [0.35, 0.03], [0.65, 0.0], [0.88, -0.06], [1.0, -0.17], [0.95, -0.27], [0.3, -0.33]]
+	var spots := {}
+	if not vent:
+		for i in 7:
+			spots[Vector2i(rng.randi_range(1, 3), rng.randi() % n)] = true
+	var pts := []
+	var cols := []
+	for ri in rings.size():
+		var ring: Array[Vector3] = []
+		var rc: Array[Color] = []
+		for i in n:
+			var a := TAU * i / n
+			var ca := cos(a)
+			var sa := sin(a)
+			var k := 1.0 / pow(pow(absf(ca), 4.0) + pow(absf(sa), 4.0), 0.25)
+			var r: float = rings[ri][0] * (1.0 + (rng.randf_range(-0.03, 0.03) if ri >= 3 else 0.0))
+			ring.append(Vector3(ca * k * hx * r, rings[ri][1], sa * k * hz * r))
+			var c: Color = top.lerp(rim, clampf(float(ri - 1) / 3.0, 0.0, 1.0))
+			if ri >= 5:
+				c = CAP_GILL.darkened(0.25 if ri == 6 else 0.0) if not vent else VENT_TOP.darkened(0.45)
+			if spots.has(Vector2i(ri, i)):
+				c = Color(0.82, 0.76, 0.6)
+			rc.append(c)
+		pts.append(ring)
+		cols.append(rc)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for ri in rings.size() - 1:
+		for i in n:
+			var j := (i + 1) % n
+			for v in [[ri, i], [ri + 1, j], [ri + 1, i], [ri, i], [ri, j], [ri + 1, j]]:
+				st.set_color(cols[v[0]][v[1]])
+				st.add_vertex(pts[v[0]][v[1]])
 	st.generate_normals()
 	return st.commit()
 

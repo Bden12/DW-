@@ -23,11 +23,17 @@ uniform vec4 danger : source_color = vec4(1.0, 0.08, 0.05, 1.0);
 uniform vec4 storm : source_color = vec4(1.0, 0.92, 0.3, 1.0);
 uniform vec4 ripples[4];
 uniform float off = 0.0;
+// TOXIC: sides that join a neighbouring pool (-x, +x, -z, +z: 1 = joined), so a run reads as one pond.
+uniform vec4 join = vec4(0.0);
+// TOXIC: 0 at the surface, more for a deeper stage of the Hollow's vat (darker sludge, fewer bubbles).
+uniform float deep = 0.0;
 
 varying vec2 p;
+varying vec2 wp;
 
 void vertex() {
 	p = VERTEX.xz;
+	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
 }
 
 float hash(vec2 q) {
@@ -150,36 +156,60 @@ void mire(float t, out vec3 alb, out float met, out float rough, out vec3 nmap, 
 }
 
 void toxic(float t, out vec3 alb, out float met, out float rough, out vec3 nmap, out vec3 em, out float alpha) {
+	// Step 180: a sunken pond, not a square sticker. The liquid fills the hurt rect (never less:
+	// a rounded box grown outward by 0.1-0.4 m of wobble), and a wet mud bank rings it; sides that
+	// `join` a neighbouring pool run on to the plane's edge (noise in world space, so they match).
 	met = 0.0;
-	vec2 d = size - abs(p);
-	float edge = min(d.x, d.y) + (fbm(p * 0.9) - 0.5) * 0.9;
-	float n = fbm(p * 1.4 + vec2(t * 0.05, -t * 0.03));
-	float film = smoothstep(0.5, 0.7, fbm(p * 0.9 + 5.0 + t * 0.02));   // an oily skin
-	vec3 sludge = mix(vec3(0.02, 0.11, 0.05), vec3(0.06, 0.28, 0.12), n);
-	vec3 col = mix(sludge, vec3(0.24, 0.1, 0.42), film * 0.8);          // violet in the skin
-	float lip = 1.0 - smoothstep(0.0, 0.45, edge);
-	col = mix(col, vec3(0.05, 0.1, 0.06), lip * 0.5);
-	// Bubbles rise, swell and pop; warn and live make more of them, faster.
-	float speed = 0.35 + 0.8 * warn + 0.5 * live;
-	float crowd = 0.78 - 0.25 * max(warn, live);
-	vec2 c = p / 0.5;
+	vec2 lo = -size - vec2(join.x, join.z) * 2.5;   // past the plane's edge: no bank on a joined side
+	vec2 hi = size + vec2(join.y, join.w) * 2.5;
+	vec2 q = abs(p - (lo + hi) * 0.5) - (hi - lo) * 0.5;
+	float sd = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0);    // < 0 inside the hurt rect
+	float wob = 0.1 + 0.6 * fbm(wp * 0.45);
+	float shore = sd - wob;                                       // < 0 in the liquid
+	if (dot(join, vec4(1.0)) < 0.5) {
+		// A lone pool is a rounded pond: a squircle (n = 3) scaled to just hold the rect's corners
+		// (2^(1/3) = 1.26), so it bulges past the middle of each side and still covers every corner.
+		vec2 u = abs(p) / (size * 1.26);
+		float sq = pow(pow(u.x, 3.0) + pow(u.y, 3.0), 1.0 / 3.0);
+		shore = (sq - 1.0) * min(size.x, size.y) * 1.26 - wob * 0.5;
+	}
+	float bank = 0.2 + 0.35 * fbm(wp * 1.3 + 3.0);               // mud past the shore
+	float n = fbm(wp * 0.9 + vec2(t * 0.04, -t * 0.03));
+	vec3 sludge = mix(vec3(0.004, 0.007, 0.004), vec3(0.012, 0.024, 0.008), n) * (1.0 - 0.3 * deep);
+	// Scum gathers at the shore; a thin oily sheen drifts on the open middle.
+	float scum = (1.0 - smoothstep(0.0, 0.45, -shore)) * smoothstep(0.35, 0.6, fbm(wp * 2.2 + 9.0));
+	float sheen = 1.0 - smoothstep(0.0, 0.05, abs(fbm(wp * 0.6 + 5.0 + t * 0.015) - 0.55));
+	vec3 col = mix(sludge, vec3(0.05, 0.022, 0.065), sheen * 0.3);
+	col = mix(col, vec3(0.07, 0.09, 0.02), scum * 0.85);
+	// Bubbles: filled domes, one per 0.7 m cell at a jittered spot, swelling then popping.
+	float speed = 0.3 + 0.8 * warn + 0.5 * live;
+	float crowd = 0.84 - 0.3 * max(warn, live);
+	vec2 c = wp / 0.7;
 	vec2 id = floor(c);
 	float h = hash(id);
+	vec2 at = vec2(hash(id + 1.7), hash(id + 4.3)) * 0.6 + 0.2;
 	float bt = fract(t * speed + h);
-	float ring = 1.0 - smoothstep(0.0, 0.06, abs(length(fract(c) - 0.5) - 0.32 * bt));
-	float bub = step(crowd, h) * ring * (1.0 - bt);
-	vec3 glow = vec3(0.5, 0.82, 0.42);
-	em = glow * bub * 0.9 * (1.0 - off);                                // below the glow threshold (1.4)
-	em += vec3(0.35, 0.2, 0.55) * live * film * 0.5 * (1.0 - off);
-	// The red outline at the lip while it is warning (a thin line: the hazard's own outline).
-	float outline = (1.0 - smoothstep(0.0, 0.06, abs(edge - 0.18))) * warn;
+	float r = 0.06 + 0.22 * bt;
+	float bub = step(crowd, h) * (1.0 - smoothstep(r - 0.04, r, length(fract(c) - at))) * step(shore, -0.15);
+	float rim = bub * smoothstep(r - 0.1, r - 0.02, length(fract(c) - at));
+	col = mix(col, vec3(0.05, 0.08, 0.02), bub * 0.6);
+	em = vec3(0.5, 0.85, 0.3) * (rim * 0.8 + bub * 0.12) * (1.0 - bt * 0.5);   // under the glow threshold (1.4)
+	em += vec3(0.008, 0.018, 0.004) * n * (1.0 - scum) * step(shore, 0.0);    // a faint sickly depth glow
+	em += vec3(0.3, 0.16, 0.45) * live * sheen * 0.2;
+	// The bank: wet black-brown mud, glossy at the water, drier outward.
+	float out_k = clamp(shore / bank, 0.0, 1.0);
+	vec3 mud = mix(vec3(0.03, 0.025, 0.015), vec3(0.09, 0.075, 0.045), out_k) * (0.8 + 0.4 * fbm(wp * 3.0));
+	float liquid = step(shore, 0.0);
+	col = mix(mud, col, liquid);
+	// The warning: a thin red line on the hurt rect's own edge, with the froth above.
+	float outline = (1.0 - smoothstep(0.0, 0.07, abs(sd + 0.04))) * warn;
 	em = mix(em, danger.rgb * 1.5, clamp(outline, 0.0, 1.0));
-	col += vec3(0.05, 0.08, 0.04) * bub;
-	alb = col * 0.5;
-	rough = mix(0.05, 0.8, lip);
-	vec2 nrm = vec2(vnoise(p * 6.0 + t * 0.4) - 0.5, vnoise(p * 6.0 + 9.0 - t * 0.4) - 0.5) * (0.2 + 0.5 * warn + 0.3 * live);
+	alb = col;
+	rough = mix(mix(0.04, 0.5, scum), mix(0.3, 0.85, out_k), 1.0 - liquid);
+	vec2 nrm = vec2(vnoise(wp * 6.0 + t * 0.4) - 0.5, vnoise(wp * 6.0 + 9.0 - t * 0.4) - 0.5) * (0.12 + 0.5 * warn + 0.3 * live) * liquid;
+	nrm += vec2(bub, -bub) * 0.25;
 	nmap = vec3(0.5 + nrm.x, 0.5 - nrm.y, 1.0);
-	alpha = smoothstep(0.0, 0.05, edge);
+	alpha = 1.0 - step(bank, shore);
 }
 
 void fragment() {

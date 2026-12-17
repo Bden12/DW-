@@ -26,7 +26,7 @@ const GROUP := &"egg_clusters"
 const PULSE_TIME := 2.0
 ## Reach of a blow, from the middle of the clutch.
 const RADIUS := 0.7
-const SHELL := Color(0.62, 0.66, 0.5)
+const SHELL := Color(0.44, 0.52, 0.3)   # step 180: wet, sickly green-grey (was a bread-roll tan)
 const GLOW := Color(0.85, 1.0, 0.35)
 
 var kind := "Leechling"
@@ -217,13 +217,16 @@ func _build_look() -> void:
 	r.seed = look_seed if look_seed != 0 else int(global_position.x * 31.0 + global_position.z * 17.0) + 5
 	_glow = StandardMaterial3D.new()
 	_glow.albedo_color = SHELL
-	_glow.roughness = 0.5
+	_glow.roughness = 0.2   # wet shells: the sun glints on them
+	_glow.rim_enabled = true   # a pale membrane edge, so they read as soft eggs, not stones
+	_glow.rim = 0.7
+	_glow.rim_tint = 0.6
 	_glow.emission_enabled = true
 	_glow.emission = GLOW
 	_glow.emission_energy_multiplier = 0.0
 	var slime := StandardMaterial3D.new()
-	slime.albedo_color = Color(0.18, 0.24, 0.12)
-	slime.roughness = 0.35
+	slime.albedo_color = Color(0.1, 0.13, 0.06)
+	slime.roughness = 0.12
 	var pad := MeshInstance3D.new()
 	var cm := CylinderMesh.new()
 	cm.top_radius = 0.62

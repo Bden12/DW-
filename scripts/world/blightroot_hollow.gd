@@ -113,6 +113,8 @@ const DRESSING := {
 	"bare_rooms": "M",
 	"weed_share": 0.25, "sconce_share": 0.1, "rubble_share": 0.1, "ruin_share": 0.05,
 	"room_themes": {}, "signatures": {},
+	# Step 180: peat floors under a net of roots, root-bound peat walls (no flagstones, no ashlar).
+	"floor_style": "roots", "wall_style": 1, "root": Color(0.23, 0.17, 0.11),
 }
 ## The rot in the vat and the north pool (sickly, never red: red is the warning).
 const ROT_COLOR := Color(0.28, 0.36, 0.12)
@@ -315,7 +317,7 @@ func open_portal() -> ReturnPortal:
 ## The Matriarch's arena: four root pillars (they stop her tongue and shots) and lily islands where
 ## the Bloom's spores open (GloamMatriarch.pillar_points / spore_points).
 func _build_mere(c: Vector3) -> void:
-	var wall_mat := EnvMaterials.stone_wall(DRESSING.wall, DRESSING.moss, DRESSING.vein, GloamMatriarch.PILLAR_SIZE.y, 0.06)
+	var wall_mat := EnvMaterials.stone_wall(DRESSING.wall, DRESSING.moss, DRESSING.vein, GloamMatriarch.PILLAR_SIZE.y, 0.06, 1)
 	for p in GloamMatriarch.pillar_points(c):
 		LevelGeometry.box(self, p + Vector3(0, GloamMatriarch.PILLAR_SIZE.y * 0.5, 0), GloamMatriarch.PILLAR_SIZE,
 			DRESSING.wall, wall_mat)
@@ -462,16 +464,26 @@ func ramp_base(key: String, i: int) -> Vector3:
 
 ## The vat: rot over each stage, and an invisible rim round it (shots pass) until its valve turns.
 func _build_vat() -> void:
-	var rot := EnvMaterials.water(ROT_COLOR.darkened(0.4), ROT_COLOR)
+	# Step 180: the toxic pools' sludge (hazard_surface, never warning), darker a stage deeper, each
+	# stage ringed by a low lip of roots so the vat reads as terraces; the lip drains with its stage.
+	var lip_mat := EnvMaterials.bark(Color(0.15, 0.12, 0.09))
 	for k in STAGES.size():
 		var area := _area(STAGES[k])
 		var surface := MeshInstance3D.new()
 		var plane := PlaneMesh.new()
 		plane.size = area.size
 		surface.mesh = plane
+		var rot := ShaderMaterial.new()
+		rot.shader = FloorHazard.SURFACE
+		rot.set_shader_parameter("kind", 3)
+		rot.set_shader_parameter("size", area.size * 0.5)
+		rot.set_shader_parameter("join", Vector4.ONE)
+		rot.set_shader_parameter("deep", 0.35 * k)
 		surface.material_override = rot
+		surface.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		surface.position = Vector3(area.get_center().x, 0.06 + 0.03 * k, area.get_center().y)
 		add_child(surface)
+		_vat_lip(surface, area.size, lip_mat)
 		_vat_rot.append(surface)
 		_vat_walls.append(_rim(area))
 		_map_rect(Vector3(area.get_center().x, 0, area.get_center().y), area.size, "toxic")
@@ -483,6 +495,27 @@ func _build_vat() -> void:
 	for c in cells:
 		var h := _hazard(FloorHazard.Kind.TOXIC, layout.center_v(c), Vector2.ONE * TileLayout.CELL)
 		h.tag = &"pool_north"
+	FloorHazard.join_pools(hazards.filter(func(h): return h.tag == &"pool_north"))
+
+
+## A low ring of roots just inside a stage's edge (looks only: no collision), under `surface`.
+func _vat_lip(surface: Node3D, sz: Vector2, mat: Material) -> void:
+	var w := 0.45
+	for side in 4:
+		var along_x := side < 2
+		var m := MeshInstance3D.new()
+		var cap := CapsuleMesh.new()
+		cap.radius = w * 0.5
+		cap.height = (sz.x if along_x else sz.y) + w
+		cap.radial_segments = 8
+		cap.rings = 2
+		m.mesh = cap
+		m.material_override = mat
+		m.rotation = Vector3(0, 0, PI / 2) if along_x else Vector3(PI / 2, 0, 0)
+		m.scale = Vector3(0.55, 1, 1) if along_x else Vector3(1, 1, 0.55)   # squashed in height
+		var sgn := 1.0 if side % 2 == 0 else -1.0
+		m.position = Vector3(0, 0.02, sgn * (sz.y - w) * 0.5) if along_x else Vector3(sgn * (sz.x - w) * 0.5, 0.02, 0)
+		surface.add_child(m)
 
 
 ## Four invisible walls round `area` (x, z): a rim nobody walks through and shots fly over.

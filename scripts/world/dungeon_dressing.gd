@@ -61,11 +61,13 @@ func _dress() -> void:
 # --- Helpers -------------------------------------------------------------------------------------
 
 func _wall_mat() -> Material:
-	return EnvMaterials.stone_wall(theme.wall, theme.moss, theme.vein, LevelGeometry.WALL_HEIGHT)
+	return EnvMaterials.stone_wall(theme.wall, theme.moss, theme.vein, LevelGeometry.WALL_HEIGHT, 0.04,
+		theme.get("wall_style", 0))
 
 
 func _trim_mat() -> Material:
-	return EnvMaterials.stone_wall(theme.trim, theme.moss, theme.vein, LevelGeometry.WALL_HEIGHT + 0.6, 0.0)
+	return EnvMaterials.stone_wall(theme.trim, theme.moss, theme.vein, LevelGeometry.WALL_HEIGHT + 0.6, 0.0,
+		theme.get("wall_style", 0))
 
 
 func _add(key: String, mesh: Mesh, mat: Material, xf: Transform3D) -> void:
