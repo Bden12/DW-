@@ -311,6 +311,21 @@ const PRIME_MATERIAL_LEVELS := [3, 6, 8, 10]
 const PRIME_EFFECT_LEVELS := [3, 6, 10]
 const PRIME_MATERIAL := &"spire_core"         # the slice's only boss material
 const PRIME_SWITCH_FEE := [400, 1000, 2500]   # step 160 (B9): gold to switch the +3 / +6 / +10 effect (the first pick is free)
+
+# --- Ways to work toward a build (step 165, Builds B10; GDD 06, GDD 22 Crafting and targeting) ---
+## Forge reroll: ONE perk or ONE affix changes, the rest of the item is locked. Pay one Sapstone of the item's
+## grade tier (Alpha Rough, Beta Clear, Gamma+ Radiant) or the family's components (weapons only), plus gold.
+## Every reroll on the same item costs REROLL_STEP more (a share of the base, so it climbs 1.0x, 1.5x, 2.0x ...).
+const REROLL_GOLD := [150, 300, 600, 1000, 1600, 2400, 3500]     # by grade, the first reroll of an item
+const REROLL_COMPONENTS := [2, 3, 4, 6, 8, 11, 15]               # by grade, when paying with components
+const REROLL_STEP := 0.5
+const REROLL_MAX_MULT := 5.0                                      # the price stops climbing here
+## Targeted goal chest: rolls gear of at least this rarity inside the chosen theme.
+const TARGET_CHEST_MIN_RARITY := Enums.Rarity.RARE
+## Rotating themed vendor (the Curio Trader): stock size, premium over the normal price, Rare+ only.
+const CURIO_STOCK := 4
+const CURIO_PREMIUM := 2.5
+const CURIO_EPIC_CHANCE := 0.25
 const PRIME_EVERY_N := 4                      # +3 / +10 effects fire on every 4th attack
 const PRIME_WAVE_POWER := 0.8                 # Slash wave, × the hit's multiplier
 ## Prime slash wave size by family: [range m, hit half-width m, drawn size x]. Greatblade is the biggest.

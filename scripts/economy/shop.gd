@@ -54,6 +54,19 @@ static func arms_dealer(hard_open: bool = false) -> Shop:
 	return s
 
 
+## Step 165 (B10): the Curio Trader. Each visit to camp is a new theme (a status, a weapon type or an armor
+## family); the stock is Rare+ gear with perks at a premium, one of each (a sold slot stays sold this visit).
+static func curio(p: PlayerProgress) -> Shop:
+	var theme := BuildTargets.curio_theme(p.curio_visit)
+	var s := _new(&"curio", "Curio Trader", "Today's curios: %s. Rare or better, perks and all, at a premium." % theme.name)
+	var stock := BuildTargets.curio_stock(p.curio_visit, BuildTargets.grade_for(p))
+	for i in stock.size():
+		var g: GearItem = stock[i].item
+		s.entries.append({"name": g.full_name(), "price": stock[i].price, "desc": g.describe(), "type": "gear",
+			"slot": i, "make": func(): return g})
+	return s
+
+
 static func _grades(hard_open: bool) -> Array:
 	return [Enums.Grade.ALPHA, Enums.Grade.BETA, Enums.Grade.GAMMA] if hard_open else [Enums.Grade.ALPHA, Enums.Grade.BETA]
 
@@ -71,6 +84,8 @@ static func buy(progress: PlayerProgress, entry: Dictionary, qty: int = 1) -> St
 	if entry.type == "gear":
 		qty = 1   # gear is one at a time
 	qty = maxi(qty, 1)
+	if entry.has("slot") and progress.curio_sold.has(entry.slot):
+		return "Sold"
 	if progress.gold < entry.price * qty:
 		return "Not enough gold (%d / %d)" % [progress.gold, entry.price * qty]
 	if entry.type != "gear" and qty > max_buy(progress, entry):
@@ -86,6 +101,8 @@ static func buy(progress: PlayerProgress, entry: Dictionary, qty: int = 1) -> St
 		"chip": inv.add_chip(item, qty)
 		"disk": inv.add_disk(item, qty)
 	progress.gold -= entry.price * qty
+	if entry.has("slot"):
+		progress.curio_sold.append(entry.slot)
 	return ""
 
 
