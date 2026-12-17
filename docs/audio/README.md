@@ -476,3 +476,9 @@ at the pipe and again at the far end), `pup_spit` (0.8 s: wet gurgle, pop, risin
 `pup_splash` (1.0 s: hollow bloom, slap, spray, droplets, bubbles settling). Band check on the first
 bake caught the beam and charge 60-85% below 150 Hz; sub was cut until the energy spread (beam 8 /
 11 / 33 / 23 / 24 % across 20-150 / -600 / -2.5k / -6k / -16k Hz). Not yet judged by ear.
+
+## Element keystones (step 167, GDD 22)
+Five layered GDScript recipes, 5 variants each, played by `ElementBurst` at the moment the burst goes off (`own` = true):
+`elem_pyre` (breath, whump, climbing flame roar, embers), `elem_tide` (rush, crash, run-off and drips), `elem_storm` (charge hiss,
+lightning crack, rolling thunder), `elem_maw` (falling groan, suction, hollow thud, shimmer), `elem_quake` (deep blow, stone crack, rubble).
+Not yet judged by ear: needs the user's listen (`tools/export_sfx.gd`).
