@@ -141,6 +141,7 @@ Each weapon type's tech gets **progressively harder to raise as it climbs**, lik
 Non-specialty weapons take twice as many hits. The player-level factor also slows gains as you level, while fighting stronger enemies speeds them up (up to ×1.5). The curve is tuned by `TECH_CURVE_K` and `TECH_CURVE_EXP` in `scripts/core/tuning.gd`.
 
 - Tech is capped at **3000** per type.
+- **Catch-up** (plan row B12): a weapon type whose tech is below **half of your best type's** tech gains **×1.5** per hit, until it reaches half. The best type itself never gets it, and Cast is not counted (`CATCHUP_TECH_MULT`, `CATCHUP_FRACTION` in `Tuning`; `TechProgress.add_hit`). It softens the cost of trying a second weapon type without erasing early commitment.
 - Hits on blocked attacks give half tech. Hits on dummies and training objects give none.
 - Because tech grows faster early on, **early use defines your build**, which feeds into evolution requirements ([02](02-creatures-evolution.md)).
 

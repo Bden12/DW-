@@ -74,6 +74,30 @@ func test_tech_roundtrip() -> void:
 	near(t2.get_tech(Enums.WeaponType.SHOT), Tuning.TECH_PER_HIT)
 
 
+func test_catchup_tech() -> void:
+	var t := TechProgress.new()
+	t.values[Enums.WeaponType.SLASH] = 400.0
+	var base := TechProgress.gain_per_hit(false, 1, 1, false, 0.0)
+	near(t.add_hit(Enums.WeaponType.SHOT, false, 1, 1), base * Tuning.CATCHUP_TECH_MULT, 0.0001, "below half of best: x1.5")
+	# the best type itself gets no bonus
+	var before: float = t.get_tech(Enums.WeaponType.SLASH)
+	near(t.add_hit(Enums.WeaponType.SLASH, false, 1, 1), TechProgress.gain_per_hit(false, 1, 1, false, before), 0.0001, "best type: no bonus")
+	# at exactly half of best the bonus is gone
+	t.values[Enums.WeaponType.SLASH] = 400.0
+	t.values[Enums.WeaponType.SHOT] = 400.0 * Tuning.CATCHUP_FRACTION
+	near(t.catchup_mult(Enums.WeaponType.SHOT), 1.0, 0.0001, "at half: no bonus")
+	t.values[Enums.WeaponType.SHOT] = 400.0 * Tuning.CATCHUP_FRACTION - 0.01
+	near(t.catchup_mult(Enums.WeaponType.SHOT), Tuning.CATCHUP_TECH_MULT, 0.0001, "just under half: bonus")
+	# nothing trained yet: nobody gets it; Cast never does
+	var fresh := TechProgress.new()
+	near(fresh.catchup_mult(Enums.WeaponType.SLASH), 1.0, 0.0001, "all zero: no bonus")
+	near(t.catchup_mult(Enums.WeaponType.CAST), 1.0, 0.0001, "Cast excluded")
+	# Cast tech does not raise the bar for weapon types
+	var c := TechProgress.new()
+	c.values[Enums.WeaponType.CAST] = 2000.0
+	near(c.catchup_mult(Enums.WeaponType.SLASH), 1.0, 0.0001, "Cast is not the best type")
+
+
 func test_difficulty_scaling() -> void:
 	eq(Difficulty.enemy_level(1, 15, 20, Enums.Mode.NORMAL), 15, "clamped to band top")
 	eq(Difficulty.enemy_level(5, 15, 1, Enums.Mode.NORMAL), 5, "clamped to band bottom")
