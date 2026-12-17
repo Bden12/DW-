@@ -1,4 +1,4 @@
-# VFX rework: the build-system effects (step 179: plan approved, V5 pilot built)
+# VFX rework: the build-system effects (steps 179, 187: V5–V7 built)
 
 Steps 150–170 (builds plan B2–B14) added reactions, statuses, trigger chips, relics, element
 keystones and Distorted dungeons. Most of their effects are blockouts: primitive boxes and spheres
@@ -108,7 +108,7 @@ sound plays from the effect's own moment (`Sfx.play`).
 Each step: gallery strips plus one Vulkan screenshot, `bench.sh` counts, unit tests, then a
 `--smoke` run.
 
-## Built (step 179: V5 pilot, awaiting the owner's verdict)
+## Built (step 179: V5 pilot, approved by the owner)
 
 - `tools/fx_gallery.gd`: `tools/sh/render.sh fx_gallery out.png reactions [ms,ms,..]` plays each
   reaction on a Gloomtoad with two Gristlehops beside it in Spire room C, seen from the game camera,
@@ -128,3 +128,25 @@ Each step: gallery strips plus one Vulkan screenshot, `bench.sh` counts, unit te
   resized, not shrunk.
 - Not measured: `bench.sh` has no reaction scenario; each reaction is 10 to 25 meshes for under
   a second (the old ones were 8 to 20 boxes).
+
+## Built (step 187: V6 statuses and V7 procs)
+
+- `StatusFx` (`scripts/visuals/status_fx.gd`): looping on-body looks for the eight statuses that had
+  none: Bleed (rose droplets running down to a stain, not red), Bind (two root bands round the legs),
+  Blind (a smoky band and puffs over the eyes), Weaken (grey rings and haze sinking down the body),
+  Exposed (four gold points closing on the body, pulsing), Rallied (a blue spiral rising), Fortified
+  (four blue plates circling), Hastened (teal streaks whipping round the feet). `Combatant._sync_status_fx`
+  draws them beside the SpellFx particles: every buff, and at most two debuffs in `StatusFx.PRIORITY`
+  order (Exposed, Bind, Blind, Shock, Burn, Bleed, Poison, Numb, Chill, Weaken). An ending status
+  fades out (`StatusFx.end`) instead of vanishing.
+- `ProcFx` (`scripts/visuals/proc_fx.gd`), called from `BuildEvents.run_effect`: `surge` (a damage
+  buff starting: amber ribbons whip up the body over a ring), `mend` (heal: a green ring rises with
+  motes; MP: the same in blue), `echo` (a relic's extra strike: a pale ghost crescent and a ring on the
+  enemy, from `PlayerController.relic_extra_strike`). Each plays at most twice a second per body.
+- `BarrierShell` (`scripts/visuals/barrier_shell.gd`, a child of the player from `setup`): watches
+  `PlayerController.barrier`, so every source shows the same: a see-through blue shell grows while a
+  barrier holds, flashes when a blow eats into it and bursts into shards when it breaks.
+- Gallery sets: `tools/sh/render.sh fx_gallery out.png statuses` and `... procs`; frames in
+  `docs/art/fx/statuses.png` and `docs/art/fx/procs.png`. Test: `tests/unit/test_step187.gd`.
+- Next: V8 (ElementFx and the old five status particles onto the shared shader), V9 (Distortion
+  Engine, Aether Cores, a curse sign, the Forge corruption flourish).
