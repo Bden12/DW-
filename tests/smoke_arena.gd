@@ -495,7 +495,7 @@ func _camp_phase(player: PlayerController) -> void:
 	var p := player.progress
 	p.gold = 2000
 	var def_before := player.stats.defense
-		var ok := Shop.buy(p, _entry(arena.shops[&"armory"], "Bark Plate Alpha")) == "" \
+	var ok := Shop.buy(p, _entry(arena.shops[&"armory"], "Bark Plate Alpha")) == "" \
 		and Shop.buy(p, _entry(arena.shops[&"chip_shop"], "Power Chip Alpha")) == "" \
 		and Shop.buy(p, _entry(arena.shops[&"disk_shop"], "HP Disk Alpha")) == ""
 	shopped = ok and p.inventory.disk_count(&"hp_disk_a") == 4
