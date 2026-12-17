@@ -364,6 +364,7 @@ func _process(delta: float) -> bool:
 	var player: PlayerController = arena.player
 	if frames == 2:
 		player.damaged.connect(_on_player_damaged)
+		player.died.connect(func(_w): print("bot knocked out in phase %s at %s (immortal %s)" % [phase, player.global_position, immortal]))
 	for sp in arena.get_tree().get_nodes_in_group("emerging"):
 		if not sp.is_waiting():
 			emergence_seen["%s:%s" % [arena.zone, sp.style]] = true
@@ -824,6 +825,7 @@ func _dungeon_phase(player: PlayerController) -> void:
 		return
 	if not is_instance_valid(d) or d.is_queued_for_deletion():
 		# The portal sent us home, and the region (Spire and field) was unloaded with it.
+		print("left the dungeon phase: zone %s, last result %s, banner '%s'" % [arena.zone, arena.last_result, arena.hud._banner.text if "_banner" in arena.hud else "?"])
 		dungeon_rebuilt = not is_instance_valid(arena.dungeon) and not is_instance_valid(arena.field) \
 			and arena.camp.is_inside_tree() and player.global_position.distance_to(arena.CAMP_SPAWN) < 1.0
 		run_record = arena.last_result
