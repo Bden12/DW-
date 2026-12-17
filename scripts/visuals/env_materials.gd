@@ -4,6 +4,7 @@ class_name EnvMaterials
 
 const FLAGSTONE := "res://scripts/visuals/shaders/flagstone.gdshader"
 const STONE_WALL := "res://scripts/visuals/shaders/stone_wall.gdshader"
+const ROOT_FLOOR := "res://scripts/visuals/shaders/root_floor.gdshader"
 const WATER := "res://scripts/visuals/shaders/water.gdshader"
 const CLIFF := "res://scripts/visuals/shaders/cliff.gdshader"
 const GROUND := "res://scripts/visuals/shaders/ground.gdshader"
@@ -36,9 +37,19 @@ static func flagstone(stone: Color, moss: Color, moss_amount: float = 0.5) -> Sh
 	return shader_material(FLAGSTONE, {"stone_color": stone, "moss_color": moss, "moss_amount": moss_amount})
 
 
-static func stone_wall(stone: Color, moss: Color, vein: Color, wall_top: float, vein_share: float = 0.04) -> ShaderMaterial:
-	return shader_material(STONE_WALL, {"stone_color": stone, "moss_color": moss, "vein_color": vein,
-		"wall_top": wall_top, "vein_share": vein_share})
+static func stone_wall(stone: Color, moss: Color, vein: Color, wall_top: float, vein_share: float = 0.04,
+		style: int = 0) -> ShaderMaterial:
+	var params := {"stone_color": stone, "moss_color": moss, "vein_color": vein,
+		"wall_top": wall_top, "vein_share": vein_share}
+	if style != 0:
+		params["style"] = style   # step 180: 1 = root-bound peat (Blightroot Hollow)
+	return shader_material(STONE_WALL, params)
+
+
+## Blightroot Hollow's floor (step 180): peat under a net of roots, moss and wet hollows; no tiles.
+static func root_floor(earth: Color, moss: Color, root: Color, moss_amount: float = 0.5) -> ShaderMaterial:
+	return shader_material(ROOT_FLOOR, {"earth_color": earth, "moss_color": moss, "root_color": root,
+		"moss_amount": moss_amount})
 
 
 static func water(deep: Color, shallow: Color) -> ShaderMaterial:
@@ -53,9 +64,11 @@ static func cliff(rock: Color, strata: Color, grass: Color) -> ShaderMaterial:
 ## Field areas: meadow with the track and sand painted by `mask` (see FieldArea), or with no
 ## mask, meadow worn to dirt by `path` (0..1) everywhere (the camp floor).
 static func ground(grass: Color, dry: Color, earth: Color, sand: Color, mask: Texture2D = null,
-		mask_rect := Rect2(), path: float = 0.0) -> ShaderMaterial:
+		mask_rect := Rect2(), path: float = 0.0, wet: float = 0.0) -> ShaderMaterial:
 	var params := {"grass_color": grass, "dry_color": dry, "earth_color": earth, "sand_color": sand,
 		"use_mask": 1.0 if mask else 0.0, "path_amount": path}
+	if wet > 0.0:
+		params["wet"] = wet   # step 180: a swamp's mud shores, puddles and wet ruts (0 = as before)
 	if mask:
 		params["field_mask"] = mask
 		params["mask_rect"] = Vector4(mask_rect.position.x, mask_rect.position.y, mask_rect.size.x, mask_rect.size.y)
