@@ -55,6 +55,30 @@ def ball(c, r):
     return Shape(lambda p: np.linalg.norm(p - c, axis=1) - r, c - r, c + r)
 
 
+def fur(shape, amp=0.03, period=0.035, comb=(0, -1, 0), seed=0):
+    """A paint region with a furry edge instead of a clean line (how Cindrel's painted coat reads):
+    the border is pushed out into pointed tufts, `period` apart and up to `amp` long, combed so the
+    tufts run along `comb`. Use for paint() only (gloves, boots, masks, tail tips)."""
+    d = np.array(comb, float)
+    d /= np.linalg.norm(d)
+    a = np.array([1.0, 0.0, 0.0]) if abs(d[0]) < 0.9 else np.array([0.0, 0.0, 1.0])
+    u = np.cross(d, a)
+    u /= np.linalg.norm(u)
+    v = np.cross(d, u)
+    rng = np.random.default_rng(seed)
+    ph = rng.random(4)
+
+    def tri(x):   # a triangle wave in [0, 1], sharpened into points
+        return (1.0 - np.abs((x % 1.0) * 2.0 - 1.0)) ** 3
+
+    def fn(p):
+        x, y = p @ u, p @ v
+        w = 0.6 * tri(x / period + ph[0]) + 0.4 * tri(y / (period * 1.37) + ph[1])
+        w *= 0.75 + 0.25 * np.sin(x / (period * 2.9) * 6.283 + ph[2] * 6.283)   # uneven tuft lengths
+        return shape(p) - amp * (w - 0.15)
+    return Shape(fn, shape.lo - amp, shape.hi + amp)
+
+
 def blob(c, radii, rot=(0, 0, 0)):
     """Ellipsoid with radii (x, y, z), turned by rot (degrees)."""
     c = np.array(c, float)
@@ -561,7 +585,8 @@ class Creature:
         self.objects.append(ob)
         return ob
 
-    def eyes(self, joint, r, pos, look=(0, 0, -1), lid=0.0, lid_slot="main", iris=0.62, segs=16):
+    def eyes(self, joint, r, pos, look=(0, 0, -1), lid=0.0, lid_slot="main", iris=0.62, segs=16,
+             pupil=0.5, iris_slot="eye"):
         """A pair of eyes like ModelLibrary.eyes: white, iris, pupil, glint, optional lid."""
         items = []
         for side in (1.0, -1.0):
@@ -576,8 +601,8 @@ class Creature:
             def put(local):  # local: x right, y up, z back (-z = looking direction)
                 return at + xr * local[0] + yu * local[1] - d * local[2]
             items.append((at, (r, r, r), "sclera"))
-            items.append((put((0, 0, -0.62 * r)), (r * iris, r * iris, r * iris * 0.55), "eye"))
-            items.append((put((0, 0, -0.9 * r)), (r * iris * 0.5, r * iris * 0.5, r * iris * 0.22), "pupil"))
+            items.append((put((0, 0, -0.62 * r)), (r * iris, r * iris, r * iris * 0.55), iris_slot))
+            items.append((put((0, 0, -0.9 * r)), (r * iris * pupil, r * iris * pupil, r * iris * 0.22), "pupil"))
             items.append((put((0.22 * r * side, 0.24 * r, -0.92 * r)), (r * 0.15,) * 3, "glint"))
             if lid > 0.0:
                 items.append((put((0, r * (2.05 - 2.0 * lid), 0)), (r * 1.12, r * 1.12, r * 1.08), lid_slot))

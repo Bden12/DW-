@@ -3,6 +3,7 @@ extends SceneTree
 ##   one PNG per creature with six panels, left to right:
 ##   front · three-quarter · side · back · game camera (high, from behind) · game-camera silhouette
 ## and a lineup of every creature at true scale.
+##   add `face` for close-ups of the head (eyes, ears) instead of the whole body (no lineup).
 ##   xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/model_sheet.gd -- <out_dir> [id ...]
 
 const PANEL := Vector2i(360, 450)
@@ -28,6 +29,7 @@ var _panel_i := 0
 var _current: Node3D
 var _cur_id: StringName
 var _cur_h := 1.0
+var face := false   # close-up of the head
 
 
 func _initialize() -> void:
@@ -37,6 +39,8 @@ func _initialize() -> void:
 	for i in range(1, args.size()):
 		if args[i] == "ink":
 			ModelLibrary.ink = true
+		elif args[i] == "face":
+			face = true
 		elif args[i] == "toon":
 			ModelLibrary.toon = true
 		else:
@@ -75,7 +79,8 @@ func _initialize() -> void:
 	cam.current = true
 	for id in ids:
 		_queue.append(["creature", id])
-	_queue.append(["lineup", null])
+	if not face:
+		_queue.append(["lineup", null])
 
 
 ## [height, color, element] for a model id, from the slice content.
@@ -164,6 +169,10 @@ func _set_view(i: int) -> void:
 	var size := maxf(_cur_h * 1.35, 2.0) * float(v[2])
 	if _cur_id == &"spire_leviathan":
 		size = 4.6
+	var hd: Node3D = _current.find_child("Head", true, false) if face else null
+	if hd:
+		_aim(hd.global_position + Vector3(0, 0.12, 0), v[1], 0.95 * float(v[2]))
+		return
 	_aim(Vector3(0, _cur_h * 0.5, 0), v[1], size)
 
 
