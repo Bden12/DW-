@@ -289,7 +289,12 @@ clusters along room walls). Camera-side (south) walls and corners get only low p
 use the jump courses' lily pad mesh (`JumpPlatform.pad_mesh`, round). Bench `hollow`: 1,083 draws, 716k tris
 (was 1,068 / 294k; budget 2,500 / 1.4M).
 
-**Next (step 189+):** ~~Hollow dressing~~ (done, step 188) (fungus clusters and root clumps instead of coral and columns, hanging
+**Built (step 191, decided; don't reopen):** the Hollow's fog is tinted, colour only: `WorldLook.apply` reads
+`dungeon_fog_color` (0.09, 0.1, 0.08) and `dungeon_background` from the region look at t = 0; density, ambient, sun,
+contrast and sky share stay `DUNGEON_LOOK`'s. Olive-grey, not green (green fog plus green glowcaps reads as toxic
+waste). The Spire passes `{}` and is unchanged (unit test).
+
+**Next (step 189+):** ~~Hollow dressing~~ (done, step 188), ~~a Hollow fog tint~~ (done, step 191) (fungus clusters and root clumps instead of coral and columns, hanging
 roots instead of weed, glowcaps as the room lights; theme keys, seeded draws not reordered), a Hollow fog tint
 (needs the region look hook extended to dungeons: one narrowed decision), Stilthome thatch and rope walkway,
 mist cards over the mere, mangrove root shapes on the Tanglewood root walls.

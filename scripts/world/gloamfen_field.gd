@@ -116,6 +116,9 @@ const KILL_ZONE_POOLS := [Vector2i(23, 9), Vector2i(22, 10), Vector2i(20, 8), Ve
 const LOOK := {
 	"background": Color(0.4, 0.46, 0.44), "fog_color": Color(0.42, 0.5, 0.46), "fog_density": 0.006,
 	"fog_sun_scatter": 0.08, "fog_height": 0.2, "fog_height_density": 0.3,
+	# Step 191: Blightroot Hollow's murk: olive-grey, not green (its glowcaps already light it green),
+	# at the Spire fog's value; only the colour changes, never the dungeon's light or density.
+	"dungeon_fog_color": Color(0.09, 0.1, 0.08), "dungeon_background": Color(0.06, 0.065, 0.05),
 }
 ## Olive and peat, low saturation; purple-black water with olive shallows; no white or red flowers.
 const THEME := {
