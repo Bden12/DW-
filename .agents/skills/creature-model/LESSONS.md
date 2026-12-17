@@ -61,3 +61,7 @@ Part of the `creature-model` skill; `SKILL.md` says when to read this.
   just below the elbow, mark the elbow with its own ball, and slope the body's shoulders down from the neck (two
   limbs, not one bar across) so the arm's shoulder ball can stay small. Spikes off the elbow read as a growth: keep
   forearm tufts short and swept close to the arm.
+- **A torso that reads** (step 181, Pyrefang): one tall pelvis blob under a pinched waist gives an hourglass with a
+  bulge hanging at the crotch. Build ribcage, chest, abdomen, a short pelvis tipped forward and glutes behind as
+  separate blobs; thighs as a tapering limb with a quad in front and a hamstring behind; hip tufts point back,
+  never out (outward ones widen the hips). Fur-edge the belly paint too, or its outline reads as a pot belly.

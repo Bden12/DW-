@@ -229,11 +229,13 @@ below are the original outline.
     fit a swamp), mini-boss and boss (GDD 18).
 20. **A second starter** and its Advanced forms (GDD 02), so region 2 has a reason to replay region 1.
 
-### Builds: making choices matter ([GDD 22](gdd/22-builds.md), [plan](PLAN-builds.md), planned step 147)
+### Builds: making choices matter ([GDD 22](gdd/22-builds.md), [plan](PLAN-builds.md), built, steps 150-172)
 - The owner's build-centric rework, rows B0-B16: a shared trigger and status language with reactions,
   % and trigger chips, weapon perks, two relic slots chosen by hand, a passive tree per form with
   ascendancy, gear spells, Prime choices, rerolls and early corruption, Distorted dungeons and premium
   element trees. Supersedes the second relic slot and early corruption ideas below.
+  **Built:** rows B0-B14 (steps 150-170), prices set in B15 (step 172, GDD 22 Economy targets), docs in B16.
+  **Still open:** B15's build-variety check and the GDD 09 re-measure, which need a bot that buys trees and chips.
 
 ### Phase 6: depth and long-term play (from the backlog)
 - Very Hard, Beta and Gamma chips, ROMs.

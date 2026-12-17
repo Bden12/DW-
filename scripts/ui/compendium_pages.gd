@@ -516,7 +516,9 @@ static func _passive_entry(c: Dictionary) -> Dictionary:
 
 static func _element_entry(c: Dictionary) -> Dictionary:
 	var p: PlayerProgress = c.p
-	var b := B.p("Five element trees, one per element, at the Shardkeeper. Their nodes cost shards AND Aether Cores of that element, and their keystones are big, loud bursts. The first tree you buy into is your PRIMARY and goes all the way; a second tree is SECONDARY and stops at tier %d; a third stays shut. Prices climb like the passive trees, and a keystone needs %d shards spent in its tree." % [Tuning.ETREE_SECONDARY_TIER, Tuning.ETREE_RING_SPEND])
+	var core_kinds: Array = [["small", "small nodes"], ["notable", "notables"], ["key", "keystones"]].filter(func(k): return int(Tuning.ETREE_CORES[StringName(k[0])]) > 0).map(func(k): return k[1])
+	var b := B.p("Five element trees, one per element, at the Shardkeeper. Their nodes cost shards, and %s also cost Aether Cores of that element. The keystones are big, loud bursts. The first tree you buy into is your PRIMARY and goes all the way; a second tree is SECONDARY and stops at tier %d; a third stays shut. Prices climb like the passive trees, and a keystone needs %d shards spent in its tree." % [
+		" and ".join(core_kinds) if core_kinds.size() < 3 else "all of them", Tuning.ETREE_SECONDARY_TIER, Tuning.ETREE_RING_SPEND])
 	b += B.table(["Node", "Shards", "Aether Cores"], [
 		["Small", str(int(Tuning.ETREE_COST[&"small"])), str(Tuning.ETREE_CORES[&"small"])],
 		["Notable", str(int(Tuning.ETREE_COST[&"notable"])), str(Tuning.ETREE_CORES[&"notable"])],

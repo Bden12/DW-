@@ -133,8 +133,9 @@ def pyrefang(c: Creature):
     W, K = "main", "accent"   # white coat, black markings
     for i in range(2):   # legs: joint at the hip, ground at y = -0.86; a fox's springy hock
         g = Sculpt(W)
-        g.add(blob((0, -0.13, 0.01), (0.115, 0.2, 0.14), (10, 0, 0)))                # thigh, slimmer
-        g.add(limb((0, -0.2, 0.0), (0, -0.36, -0.04), 0.1, 0.075), k=0.05)            # down to the knee
+        g.add(limb((0, -0.02, 0.01), (0, -0.36, -0.04), 0.105, 0.072), k=0.05)         # thigh, tapering to the knee
+        g.add(blob((0, -0.16, -0.045), (0.08, 0.13, 0.07), (8, 0, 0)), k=0.05)         # quad in front
+        g.add(blob((0, -0.13, 0.05), (0.075, 0.12, 0.065)), k=0.05)                    # hamstring behind
         g.add(ball((0, -0.37, -0.05), 0.072), k=0.03)                                 # knee
         g.add(tip((0, -0.08, 0.1), (0, -0.27, 0.23), 0.06), k=0.05)                  # fur tufts behind the thigh
         g.add(tip((0.03, -0.14, 0.09), (0.05, -0.3, 0.17), 0.045), k=0.04)
@@ -148,13 +149,16 @@ def pyrefang(c: Creature):
             g.add(tip((x * 1.2, -0.83, -0.22), (x * 1.3, -0.85, -0.27), 0.019), "claw", k=0.005)
         g.carve(rbox((0, -0.96, 0), (0.3, 0.1, 0.4), 0.0), k=0.008)
         g.paint(fur(blob((0, -0.78, 0.0), (0.14, 0.25, 0.22)), 0.09, 0.03, (0, 1, 0), i), K)   # black boots, a furry top edge
-        c.sculpt(f"Leg{i}", "leg", g, 0.0045, 1500)
+        c.sculpt(f"Leg{i}", "leg", g, 0.004, 2000)
 
     b = Sculpt(W)   # body (hips at 0.9)
-    b.add(blob((0, 0.0, 0.03), (0.17, 0.14, 0.14)))                                 # pelvis, narrower
-    b.add(limb((0, 0.06, 0.03), (0, 0.3, 0.0), 0.12, 0.115), k=0.07)              # a lean waist
-    b.add(blob((0, 0.52, -0.07), (0.24, 0.24, 0.2), (-14, 0, 0)), k=0.1)            # a deep chest
-    b.add(blob((0.12, 0.48, -0.05), (0.085, 0.16, 0.11), (0, 0, 12)), k=0.08, sym=True)   # lats: a V down to the waist
+    b.add(blob((0, 0.05, 0.02), (0.155, 0.11, 0.125), (15, 0, 0)))                   # pelvis, tipped forward, not hanging low
+    b.add(blob((0.075, 0.02, 0.085), (0.085, 0.095, 0.085)), k=0.05, sym=True)        # glutes behind
+    b.add(limb((0, 0.1, 0.02), (0, 0.36, -0.02), 0.125, 0.13), k=0.08)             # waist
+    b.add(blob((0, 0.27, -0.065), (0.13, 0.15, 0.11)), k=0.08)                     # abdomen
+    b.add(blob((0, 0.5, -0.05), (0.22, 0.25, 0.19), (-12, 0, 0)), k=0.1)            # ribcage
+    b.add(blob((0, 0.56, -0.13), (0.17, 0.13, 0.1), (-10, 0, 0)), k=0.08)           # chest
+    b.add(blob((0.12, 0.47, -0.03), (0.075, 0.15, 0.1), (0, 0, 12)), k=0.08, sym=True)   # lats
     b.add(limb((0, 0.74, -0.05), (0.24, 0.645, -0.06), 0.085, 0.07), k=0.08, sym=True)   # shoulders sloping down from the neck
     b.add(limb((0, 0.62, -0.08), (0, 0.88, -0.14), 0.11, 0.095), k=0.06)            # neck
     b.add(limb((0, 0.05, 0.1), (0, 0.0, 0.26), 0.1, 0.095), k=0.08)                # tail root, slimmer
@@ -165,7 +169,7 @@ def pyrefang(c: Creature):
     for s in (1.0, -1.0):   # tufts at the sides of the neck and the hips
         b.add(tip((0.1 * s, 0.82, -0.08), (0.23 * s, 0.74, 0.0), 0.05), k=0.03)
         b.add(tip((0.12 * s, 0.86, -0.05), (0.21 * s, 0.86, 0.06), 0.04), k=0.03)
-        b.add(tip((0.15 * s, 0.04, 0.04), (0.25 * s, -0.08, 0.14), 0.05), k=0.04)
+        b.add(tip((0.12 * s, 0.12, 0.07), (0.18 * s, 0.02, 0.18), 0.04), k=0.035)   # flank tuft, swept back
     for s in (1.0, -1.0):   # shoulder fluff, black-tipped
         b.add(tip((0.2 * s, 0.72, -0.04), (0.4 * s, 0.66, 0.06), 0.07), k=0.04)
         b.paint(fur(ball((0.38 * s, 0.665, 0.05), 0.05), 0.025, 0.025, (s, -0.3, 0)), K)
@@ -174,7 +178,7 @@ def pyrefang(c: Creature):
         z = 0.12 + 0.01 * i
         s = 1.0 - i * 0.12
         b.add(tip((0, y, z - 0.04), (0, y + 0.03 * s, z + 0.19 * s), 0.06 * s), K, k=0.015)
-    b.paint(blob((0, 0.42, -0.2), (0.16, 0.3, 0.1)), "belly")
+    b.paint(fur(blob((0, 0.32, -0.16), (0.12, 0.26, 0.1)), 0.03, 0.025, (0, 1, 0), 12), "belly")
     # A black flame of fur on the chest, as Cindrel's: around the core, licking up into the ruff.
     b.paint(fur(blob((0, 0.4, -0.25), (0.11, 0.12, 0.15)), 0.035, 0.025, (0, 1, 0), 8), K)   # the base, round the core
     for j in range(5):   # tongues of the flame, deep in z so they meet the curved chest
@@ -187,7 +191,7 @@ def pyrefang(c: Creature):
         drop = 0.2 + 0.07 * _jit(j, 2) - abs(j - 3) * 0.035
         b.paint(ball((x * 1.3, 0.78 - drop + 0.03, -0.29 - 0.02 * _jit(j, 3)), 0.04), K)
     b.carve(ball((0, 0.43, -0.262), 0.042), k=0.01, slot="dark")                   # socket for the ember core
-    c.sculpt("Hips", "body", b, 0.005, 4600)
+    c.sculpt("Hips", "body", b, 0.0042, 6600)
     c.balls("Hips", "core", [((0, 0.43, -0.25), (0.048, 0.048, 0.032), "glow")], segs=16)
     m = Sculpt("glow")   # the flame mane at the nape
     m.add(tip((0, 0.8, 0.02), (0, 1.02, 0.28), 0.075))
