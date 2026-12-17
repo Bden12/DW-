@@ -262,6 +262,32 @@ func test_build_systems_have_pages() -> void:
 		check(tr.contains(FormTraits.signature(f).name), "signature of " + String(f))
 
 
+## Step 184: the play guide: forms and every evolution requirement, the build guide, each weapon's
+## perks and relics, the regions, and every visible goal.
+func test_play_guide_pages() -> void:
+	var forms := String(_entry("builds", "Forms and evolution").desc)
+	for id in SliceContent.FORM_IDS:
+		check(forms.contains(SliceContent.form(id).display_name), "form " + String(id))
+	for evo in SliceContent.evolutions():
+		for r in evo.requirements:
+			check(forms.contains(r.describe()), "requirement " + r.describe())
+	check(String(_entry("builds", "How to build your character").desc).contains("Prime effects"), "build guide layers")
+	var c := Compendium.context(_progress())
+	for e in Compendium.section_entries("weapons", c):
+		var f := String(e.text)
+		for id in WeaponPerks.mastery(f) + WeaponPerks.pool(f):
+			check(String(e.desc).contains(WeaponPerks.display_name(id)), "%s perk %s" % [f, id])
+	var world := String(_entry("more", "Regions, fields and dungeons").desc)
+	for d in RegionDef.all():
+		if d.listed:
+			check(world.contains(d.name), "region " + d.name)
+	var ledger := String(_entry("more", "The Ledger of goals").desc)
+	for g in Goals.all():
+		if Goals.is_visible(_progress(), g):
+			check(ledger.contains(g.title), "goal " + g.title)
+	check(String(_entry("more", "The Frontier Camp").desc).contains("Curio Trader"), "camp stations")
+
+
 func test_no_dev_step_numbers_in_player_text() -> void:
 	var c := Compendium.context(_progress())
 	var rx := RegEx.create_from_string("\\b[Ss]tep \\d{2,}")
