@@ -603,8 +603,8 @@ func _update_loadout() -> void:
 	else:
 		_spell.text = "No spell"
 	if player.relic:
-		var on := player.relic.active_for(player.weapon)
-		_relic.text = player.relic.display_name + ("" if on else "  ·  inactive with this weapon")
+		var on := player.relic.active_for(player.weapon) or player.relic.works_on_spells()
+		_relic.text = player.relic.display_name + ("  ·  on spells" if player.relic.works_on_spells() else "" if on else "  ·  inactive with this weapon")
 		_relic.add_theme_color_override("font_color", UiStyle.TEXT if on else UiStyle.FAINT)
 		_relic_icon.set_look("relic", UiStyle.GOLD if on else UiStyle.FAINT)
 	else:

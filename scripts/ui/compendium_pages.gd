@@ -252,7 +252,7 @@ static func gear_entries(c: Dictionary) -> Array:
 	cb += B.example(["You have %d chip%s socketed in your gear and %d loose in the bag." % [worn, "" if worn == 1 else "s", p.inventory.chip_counts.values().reduce(func(a, b): return a + b, 0)]])
 	out.append(_e("Chips", "chip", cb, "SOCKETS"))
 	# Relics.
-	var rb := B.p("A relic changes how a weapon type attacks. Only one is worn, and it works only with the weapon type it is made for. When you equip a weapon whose type does not match your relic, the game swaps to the strongest owned relic of the new type. If you own none, it takes the relic off and says so. It never swaps away a relic that already matches. The same rule runs when you draw a favourite weapon: mark up to four on the weapons page (F, or L3 on a pad) and cycle them in play (Z, or D-pad left); you cannot swap mid-swing.")
+	var rb := B.p("A relic changes how a weapon type attacks. Only one is worn, and it works only with the weapon type it is made for. The two Cast relics (Hex Echo, Hunter's Lens) are the exception: no weapon is a Cast weapon, so once earned they work on your spells whichever relic is worn. When you equip a weapon whose type does not match your relic, the game swaps to the strongest owned relic of the new type. If you own none, it takes the relic off and says so. It never swaps away a relic that already matches. The same rule runs when you draw a favourite weapon: mark up to four on the weapons page (F, or L3 on a pad) and cycle them in play (Z, or D-pad left); you cannot swap mid-swing.")
 	var rrows := []
 	for r in SliceContent.relics():
 		var is_worn: bool = p.equipment.relic != null and p.equipment.relic.id == r.id
@@ -261,7 +261,7 @@ static func gear_entries(c: Dictionary) -> Array:
 	var cr: RelicDef = p.equipment.relic
 	rb += B.example(["You wear: %s." % (cr.display_name if cr else "no relic"),
 		"%s" % (("It works with %s weapons; your %s is %s, so it is %s." % [Enums.WEAPON_TYPE_NAMES[cr.weapon_type], (c.w as WeaponDef).family, Enums.WEAPON_TYPE_NAMES[(c.w as WeaponDef).type],
-			"active" if cr.active_for(c.w) else "idle"]) if cr else RelicDef.none_text((c.w as WeaponDef).type))])
+			"active" if cr.active_for(c.w) or cr.works_on_spells() else "idle"]) if cr else RelicDef.none_text((c.w as WeaponDef).type))])
 	out.append(_e("Relics", "relic", rb, "WEAPON EFFECTS"))
 	# Armor perks (step 129).
 	var pb := B.p("Every armor piece that drops rolls one perk from its family's list. A perk changes how the piece plays, not just its numbers; the item's name and page say which it has. Shop armor has none. Perks on your core and your board both work.")
