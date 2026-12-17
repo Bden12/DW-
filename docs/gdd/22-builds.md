@@ -36,13 +36,17 @@ the build decides what happens.
 | Spells | The form keeps its **elemental attack line**; **utility spells come from gear** (Sage boards, relics, drops) |
 | Prime | At +3, +6 and +10, **choose 1 of 2 family-specific effects** |
 | Trade-offs | **Both**: "glass" chips and perks with real downsides drop from Hard; an **early, lighter corruption** at the Forge (reroll / twist, no shatter); full corruption stays endgame (GDD 11) |
-| Weapon lock-in | **Mild catch-up tech** for types below your best (nowhere near ×3; about ×1.25-1.5 is a proposal) |
+| Weapon lock-in | **Mild catch-up tech** for types below your best (see Catch-up tech) |
 | Statuses | **Apply + payoff + reactions**: every family applies something, pieces pay off on statused enemies, some statuses combine |
 | Elements | **Infusing a weapon with an element makes its hits apply that element's status**, plus a premium **element skill tree** |
 | Element trees | Five trees. **One primary** can be completed; **a second** only to its first tier. Costs many shards **and** a rare boss material |
 | Rare material | Dropped by bosses in **Distorted dungeons** (below); harder modifiers raise the chance |
 | Targeting builds | Forge **reroll** of one perk or affix; **targeted** goal chests and a rotating vendor; **chip fusion** |
 | Old saves | **Convert and refund**: old chips and affixes become their nearest new version; shards spent at the Shardkeeper come back |
+| Mastery perks active | **1 per weapon**; an Epic or better drop **rarely** rolls a second mastery slot |
+| Family statuses | **Every family applies one status by default** at a low chance; gear and nodes raise it or add more |
+| Glass gear | **Real but survivable**: downside about half to two-thirds of the upside (e.g. +30% damage, +20% taken) |
+| Catch-up tech | **×1.5** for types below your best, until they reach **half of your best** |
 | Order | **Foundations first** (see the plan) |
 
 ## The shared language
@@ -61,7 +65,7 @@ heal / ward / MP · buff yourself (Fortified, Hastened) · shove / pull · deton
 
 ### Statuses as currency
 - **Every weapon family applies one status by default** at a low chance (Talons and Honed Axe Bleed already;
-  e.g. Warhammer Weaken, Rapier Exposed on crit). (proposal; the exact list is step B2's design).
+  e.g. Warhammer Weaken, Rapier Exposed on crit). (owner: one each at a low chance; which status per family is step B2's design).
 - **Element infusion:** a weapon with an element applies its status: Fire → Burn, Water → Chill,
   Thunder → Shock, Dark → Poison, Ground → Weaken.
 - **Reactions** (proposal; first set, settled in B2): Chill + Burn → **Shatter** (a burst, removes both);
@@ -82,7 +86,7 @@ heal / ward / MP · buff yourself (Fortified, Hastened) · shove / pull · deton
 
 ### Weapon perks
 - **Mastery perks:** each family has 3-4 fixed perks unlocked at tech thresholds of its type (proposal: 150 / 400 /
-  800 / 1300); you pick which one is active on each weapon (perhaps 1, 2 from Epic up; settle in B4).
+  800 / 1300); you pick which one is active on each weapon: **one**, and an Epic or better drop rarely has a second slot (owner).
 - **Rolled perk:** every *dropped* weapon rolls one perk from its family pool, like armor (`ArmorPerks`
   pattern). Shop weapons have none.
 
@@ -126,7 +130,7 @@ heal / ward / MP · buff yourself (Fortified, Hastened) · shove / pull · deton
 - **Targeted rewards:** goal chests and a rotating vendor offer gear with a chosen perk family or status theme.
 
 ### Catch-up tech
-Tech gain for any type below your highest is multiplied (proposal: about ×1.25-1.5) until it reaches about half of your
+Tech gain for any type below your highest is multiplied by ×1.5 (owner) until it reaches about half of your
 best. Specialty ×2 stays. Tune in `Tuning`.
 
 ## Distorted dungeons (challenge system)
@@ -155,5 +159,4 @@ Shardkeeper stats are refunded; relics owned stay owned; new fields read with de
   economy pass sets income and prices so no sink starves the others.
 - Tree sizes, node counts and the camp UI for a tree (research B1, UI GDD 16).
 - Which status each family applies, and the reaction numbers (B2).
-- How many mastery perks are active per weapon (B4).
 - Distorted modifier list and reward curve (research B1, design B13).

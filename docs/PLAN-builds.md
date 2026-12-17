@@ -22,7 +22,7 @@ Order: foundations first (owner's choice): research → shared language → item
 | B9 | | **Prime choices**: two family-specific effects at +3 / +6 / +10, switchable at the Forge for a fee; existing Primes keep their effect as one of the options | `weapon-family`, `item-economy` | medium | unit + `--smoke` | B2 | |
 | B10 | | **Targeting**: Forge reroll of one perk or affix (Sapstones / components), targeted goal chests, a rotating themed vendor | `item-economy` | medium | unit + `--smoke` | B3, B4 | |
 | B11 | | **Trade-offs**: glass chips and perks from Hard; early corruption at the Forge (reroll / twist, never shatter) | `item-economy`, `difficulty-mode` | medium | unit + `--smoke` | B3, B4 | |
-| B12 | | **Catch-up tech**: mild boost (×1.25-1.5) for types below your best until half of it; `Tuning` numbers; GDD 04 | `item-economy` | light | unit | none | |
+| B12 | | **Catch-up tech**: ×1.5 for types below your best until half of it; `Tuning` numbers; GDD 04 | `item-economy` | light | unit | none | |
 | B13 | | **Distorted dungeons**: camp device, Hard+ only, modifiers and player curses from B1, more Super Elites (boss room too), reward scaling, Aether Core drops | `dungeon`, `difficulty-mode`, `enemy-kind` | big | unit + `--full` | B1 | |
 | B14 | | **Element trees**: five trees, one primary (complete) + one secondary (tier 1), shards + Aether Cores, effects with real spectacle (VFX, sound) | `ui-feature`, `sfx`, `creature-animation` | big | unit + `--full` | B2, B6, B13 | |
 | B15 | | **Economy and balance pass**: shard income vs every sink (trees, respec, rerolls, element trees, fusion), build variety check, GDD 09 targets | `balance-pass`, `item-economy` | big (balance) | balance runs | B3-B14 | |
