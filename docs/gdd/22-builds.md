@@ -139,6 +139,17 @@ notables, two keystones). What is built, all numbers provisional until B15:
 - **Respec stone** (`items_held.respec_stone`): refunds a whole tree in full. Two goals pay one for now (Crowned No More, The Spire Harder); more sources are for B7/B13.
 - **Earlier forms' trees stay active:** every owned node counts after you evolve, and a form's tree stays buyable (`PassiveTrees.lineage`). Pyrefang and Magmaul have no tree until B7.
 - **Shardkeeper stat buying is retired.** An older save (no `tree_aware` key) gets every shard it spent there back, in the bank, on load; its bought stats are dropped. A node a later version removes from a tree is refunded at 70% on load. New field: `passive_trees` (form → {node → shards paid}), read with a default.
+
+**Tree content built (step 164, row B7 part 1).** Cindrel, Pyrefang and Magmaul each have **35 nodes**: the free start,
+four arms (4 small + 1 side small, 2 notables and 1 keystone each) and 2 bridge notables joining neighbouring arms: 20 small,
+10 notables, 4 keystones (`PassiveTrees`). A keystone sits at the end of its arm, so reaching one means buying the whole
+arm. Identities: **Cindrel** (the plain first tree): HP, STR, DEF and WIS arms with the simplest triggers (kill heal,
+Burn on hit, crit Exposed, barriers); **Pyrefang**: speed, crits, bleeding and spells (Predator and Fox fire strike again,
+Hastened from kills and dodges); **Magmaul**: bulk and charged blows (Fortified, guard and parry rewards, Landslide
+strikes again after a charged blow, Numb and Weaken). No notable or keystone name repeats across trees (a test). The old
+test tree's node ids are gone; a save that held them gets 70% back on load (as for any dropped node).
+**Still to build in B7:** the ascendancy sub-trees (points from boss and dungeon feats; Distorted clears already count
+`distorted_<dungeon>`), signature traits and the pick-1-of-3 minor trait at the Evolution Shrine.
 - **Not yet built:** the radial map view. The camp page is a list (Shardkeeper > Passive trees) on the shared menu so keyboard, mouse and pad work; the radial one-screen layout (below) comes with B7's real trees, when there are enough nodes to need it.
 - **One tree per form**, about **35 nodes** (owner, step 148): about 20 small % stat nodes in short clusters,
   about 10 **notables** (effects in the shared trigger/status language) and **3-4 keystones**. A form's tree is

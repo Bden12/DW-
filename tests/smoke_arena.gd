@@ -1309,7 +1309,7 @@ func _disk_phase(player: PlayerController) -> void:
 		p.shards_carried = maxi(p.shards_carried, 300)
 		# Step 158: the Shardkeeper sells passive tree nodes now (the Cindrel test tree's STR node).
 		var tree := PassiveTrees.for_form(&"cindrel")
-		stat_bought = tree.buy(p, &"str1")
+		stat_bought = tree.buy(p, &"claw0")
 		player.recompute_stats()
 		stat_bought = stat_bought and player.stats.strength > before
 		# The portal sets you down by the attuned gate waystone (outside the Spire), the stone
