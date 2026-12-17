@@ -114,9 +114,9 @@ static func modifier_entries(c: Dictionary) -> Array:
 	mb += B.h("Drops, traps and fights")
 	var drow2 := []
 	for md in Enums.Mode.values():
-		drow2.append([Enums.MODE_NAMES[md], "+%d grade" % Tuning.GRADE_MODE_BONUS[md], B.pct(Tuning.PRIME_CHANCE[md]), _chip_text(md), B.pct(Affinity.chance(Enums.Variant.NORMAL, md)),
+		drow2.append([Enums.MODE_NAMES[md], "+%d grade" % Tuning.GRADE_MODE_BONUS[md], B.pct(Tuning.PRIME_CHANCE[md]), _chip_text(md), B.pct(Tuning.GLASS_PERK_CHANCE[md]), B.pct(Affinity.chance(Enums.Variant.NORMAL, md)),
 			"%d" % roundi(Encounter.budget(md))])
-	mb += B.table(["Mode", "Grade", "Prime", "Chip drops", "Affinity", "Wave budget"], drow2)
+	mb += B.table(["Mode", "Grade", "Prime", "Chip drops", "Glass", "Affinity", "Wave budget"], drow2)
 	var frows := []
 	for md in Enums.Mode.values():
 		frows.append([Enums.MODE_NAMES[md], B.mult(GateSiege.walker_speed_mult(md)), B.mult(SpireLeviathan.gap_mult(md)), str(SpireLeviathan.max_mires(md)),
@@ -126,10 +126,41 @@ static func modifier_entries(c: Dictionary) -> Array:
 	mb += B.example(["You are playing on %s. Enemies are level %d–%d and Hard-or-better drops start at %s." % [Enums.MODE_NAMES[cur],
 		DrownedSpire.ZONE_MIN + Difficulty.mode_shift(DrownedSpire.ZONE_MIN, DrownedSpire.ZONE_MAX, cur), DrownedSpire.ZONE_MAX + Difficulty.mode_shift(DrownedSpire.ZONE_MIN, DrownedSpire.ZONE_MAX, cur),
 		Enums.GRADE_NAMES[mini(Tuning.GRADE_MODE_BONUS[cur], Enums.Grade.OMEGA)]]])
+	mb += B.note("Glass is the share of gear drops with a glass perk (and of chip drops that are glass). From Hard, the Distortion Engine in camp can bend a dungeon you have cleared: see Distorted dungeons.")
 	out.append(_e("Difficulty modes: compared", "mode", mb, "MODES"))
+	out.append(_distorted_entry(c))
 	for md in Enums.Mode.values():
 		out.append(_mode_entry(c, md))
 	return out
+
+
+## Distorted dungeons (B13, B13b): every modifier and curse from Distortion's own tables.
+static func _distorted_entry(c: Dictionary) -> Dictionary:
+	var cur: Enums.Mode = c.mode
+	var b := B.p("The Distortion Engine in camp bends a dungeon you have already cleared, on Hard or higher. It rolls a few modifiers (at most one of each family) and player curses, and adds their points to the distortion value. You see the whole roll first, may reroll it once for %d carried shards, then arm it and walk to the dungeon through its field as usual. A Distorted run is not saved: quit and reload and the dungeon is normal again. Curses work only inside the dungeon and last the whole run." % Tuning.DISTORT_REROLL_SHARDS)
+	b += B.table(["Mode"] + Enums.MODE_NAMES.map(func(n): return n), [
+		["Modifiers"] + Tuning.DISTORT_MODS.map(func(v): return str(v) if v > 0 else "-"),
+		["Curses"] + Tuning.DISTORT_CURSES.map(func(v): return str(v) if v > 0 else "-"),
+		["Base points"] + Tuning.DISTORT_MODE_VALUE.map(func(v): return str(v) if v > 0 else "-")])
+	b += B.table(["Reward", "Rule"], [
+		["Shards, XP and gold", "+%s per point of distortion, from every enemy in the run" % B.pct(Tuning.DISTORT_REWARD_PER_POINT)],
+		["Elites", "Elite and Super Elite odds %s (Elite surge doubles that)" % B.mult(Tuning.DISTORT_ELITE_BOOST)],
+		["Aether Core", "the boss drops one of its dungeon's element: %s + %s per point, at most %s" % [B.pct(Tuning.DISTORT_CORE_BASE), B.pct(Tuning.DISTORT_CORE_PER_POINT), B.pct(Tuning.DISTORT_CORE_CAP)]],
+		["Feats", "a Distorted clear of each dungeon is an ascendancy feat"]], true)
+	var mrows: Array = []
+	for id in Distortion.MODS:
+		var m: Dictionary = Distortion.MODS[id]
+		mrows.append([m.name, String(m.family).capitalize(), "+%d" % int(m.value), m.line])
+	b += B.h("Modifiers") + B.table(["Modifier", "Family", "Points", "Effect"], mrows)
+	var crows: Array = []
+	for id in Distortion.CURSES:
+		crows.append([Distortion.CURSES[id].name, "+%d" % int(Distortion.CURSES[id].value), Distortion.CURSES[id].line])
+	b += B.h("Curses") + B.table(["Curse", "Points", "Effect"], crows)
+	b += B.note("Hazard modifiers only roll in a dungeon with hazards, and boss twists only where the boss has them. Warnings never get shorter, and every modifier shows itself: a nameplate trait, the boss room's extra foe, or a line on the run panel.")
+	b += B.example([("On %s a roll has %d modifiers and %d curses; at the mode's %d base points alone rewards are %s and the core chance is %s." % [Enums.MODE_NAMES[cur], Tuning.DISTORT_MODS[cur], Tuning.DISTORT_CURSES[cur], Tuning.DISTORT_MODE_VALUE[cur],
+		B.mult(1.0 + Tuning.DISTORT_REWARD_PER_POINT * Tuning.DISTORT_MODE_VALUE[cur]), B.pct(minf(Tuning.DISTORT_CORE_BASE + Tuning.DISTORT_CORE_PER_POINT * Tuning.DISTORT_MODE_VALUE[cur], Tuning.DISTORT_CORE_CAP))]) if Distortion.mode_ok(cur)
+		else "On %s dungeons can't be distorted; switch to Hard or higher at the Mode Stone." % Enums.MODE_NAMES[cur]])
+	return _e("Distorted dungeons", "mode", b, "ENDGAME")
 
 
 static func _chip_text(md: Enums.Mode) -> String:
@@ -451,6 +482,85 @@ static func _chest_entry(c: Dictionary) -> Dictionary:
 	return _e("Targeted chests and the Curio Trader", "gold", b, "TARGETING")
 
 
+# --- Trees, traits and ascendancy (step 176) ---------------------------------------------------------
+
+const _FORMS := [&"cindrel", &"pyrefang", &"magmaul"]
+
+
+static func build_entries(c: Dictionary) -> Array:
+	return [_passive_entry(c), _element_entry(c), _traits_entry(c), _ascendancy_entry(c)]
+
+
+## Notables and keystones of a tree, by name (small nodes are plain stat shares).
+static func _big_nodes(t: PassiveTree) -> Array:
+	var rows: Array = []
+	for n in t.nodes.values():
+		if n.kind == PassiveTree.NOTABLE or n.kind == PassiveTree.KEY:
+			rows.append([n.name, "Keystone" if n.kind == PassiveTree.KEY else "Notable", PassiveTree.effect_text(n)])
+	return rows
+
+
+static func _passive_entry(c: Dictionary) -> Dictionary:
+	var p: PlayerProgress = c.p
+	var b := B.p("Each form has a passive tree, bought at the Shardkeeper with shards. You buy a node next to one you own; every node you own in a tree raises the next price by %s. Small nodes add a share of a stat; notables add an effect; a keystone changes how you play, needs %d shards spent in its tree first, and you may own one per tree. Earlier forms' trees stay active after you evolve." % [B.pct(Tuning.TREE_CLIMB), Tuning.TREE_RING_SPEND])
+	b += B.table(["Node", "Base price"], [
+		["Small", "%d shards" % int(Tuning.TREE_COST[&"small"])], ["Notable", "%d shards" % int(Tuning.TREE_COST[&"notable"])], ["Keystone", "%d shards" % int(Tuning.TREE_COST[&"key"])]])
+	b += B.p("Giving a node up returns %s of what you paid, as long as no other node depends on it. A respec stone (from goals) gives back a whole tree in full." % B.pct(Tuning.TREE_REFUND))
+	for f in _FORMS:
+		var t := PassiveTrees.for_form(f)
+		b += B.h("%s: %s" % [SliceContent.form(f).display_name, t.display_name]) + B.table(["Node", "Kind", "Effect"], _big_nodes(t))
+	var mine: Array = PassiveTrees.lineage(p.form_id).map(func(f): return "%s %d node%s" % [SliceContent.form(f).display_name, PassiveTree.held(p, f).size(), "" if PassiveTree.held(p, f).size() == 1 else "s"])
+	b += B.example(["Your trees: %s. Respec stones: %d." % [", ".join(mine), PassiveTree.respec_stones(p)]])
+	return _e("Passive trees", "stats", b, "SHARDS")
+
+
+static func _element_entry(c: Dictionary) -> Dictionary:
+	var p: PlayerProgress = c.p
+	var b := B.p("Five element trees, one per element, at the Shardkeeper. Their nodes cost shards AND Aether Cores of that element, and their keystones are big, loud bursts. The first tree you buy into is your PRIMARY and goes all the way; a second tree is SECONDARY and stops at tier %d; a third stays shut. Prices climb like the passive trees, and a keystone needs %d shards spent in its tree." % [Tuning.ETREE_SECONDARY_TIER, Tuning.ETREE_RING_SPEND])
+	b += B.table(["Node", "Shards", "Aether Cores"], [
+		["Small", str(int(Tuning.ETREE_COST[&"small"])), str(Tuning.ETREE_CORES[&"small"])],
+		["Notable", str(int(Tuning.ETREE_COST[&"notable"])), str(Tuning.ETREE_CORES[&"notable"])],
+		["Keystone", str(int(Tuning.ETREE_COST[&"key"])), str(Tuning.ETREE_CORES[&"key"])]])
+	var dun: Array = Distortion.DUNGEONS.keys().map(func(d): return ElementTrees.NAMES[Distortion.DUNGEONS[d].element])
+	b += B.p("Aether Cores drop only from the boss of a Distorted dungeon (see Modifiers and modes, Distorted dungeons), each of that dungeon's element: today %s. A refund gives back all the cores and %s of the shards; a respec stone gives back everything." % [" and ".join(dun), B.pct(Tuning.TREE_REFUND)])
+	for el in ElementTrees.ORDER:
+		var t := ElementTrees.tree(el)
+		b += B.h(t.display_name) + B.table(["Node", "Kind", "Effect"], _big_nodes(t))
+	var prim := ElementTree.primary(p)
+	b += B.example(["Your Aether Cores: " + ", ".join(ElementTrees.ORDER.map(func(el): return "%s %d" % [ElementTrees.NAMES[el], ElementTree.cores(p, el)])) + ".",
+		"Primary tree: %s." % ("none yet" if prim == &"" else PassiveTrees.for_form(prim).display_name)])
+	return _e("Element trees and Aether Cores", "spell", b, "CORES")
+
+
+static func _traits_entry(_c: Dictionary) -> Dictionary:
+	var b := B.p("Every form has a signature trait that is always on. Each evolved form also has minor traits: you pick one at the Evolution Shrine, once and for good. Earlier forms' traits stay active after you evolve.")
+	var rows: Array = []
+	for f in _FORMS:
+		var sig := FormTraits.signature(f)
+		rows.append([SliceContent.form(f).display_name, sig.name, sig.text])
+		for m in FormTraits.minors(f):
+			rows.append(["  minor", m.name, m.text])
+	b += B.table(["Form", "Trait", "Effect"], rows)
+	return _e("Form traits", "evolve", b, "FORMS")
+
+
+static func _ascendancy_entry(c: Dictionary) -> Dictionary:
+	var p: PlayerProgress = c.p
+	var b := B.p("Ascendancy is an elite sub-tree for each evolved form, on the Shardkeeper's Passive trees page. Its points come from feats, never from shards: the first %d feats you complete count. Each node is a notable; the capstone joins the three arms. A respec stone gives an ascendancy's points back." % Ascendancy.MAX_POINTS)
+	var feats: Array = []
+	for ft in Ascendancy.FEATS:
+		feats.append([ft.title, ft.desc, "done" if Ascendancy.feat_done(p, ft) else ""])
+	b += B.h("Feats") + B.table(["Feat", "How", ""], feats)
+	for f in [&"pyrefang", &"magmaul"]:
+		var t := Ascendancy.tree_for(f)
+		var rows := _big_nodes(t)
+		if not rows.is_empty():
+			rows[-1][1] = "Capstone"
+		b += B.h("%s: %s" % [SliceContent.form(f).display_name, t.display_name]) + B.table(["Node", "Kind", "Effect"], rows)
+	b += B.example(["You have earned %d of %d ascendancy points." % [Ascendancy.earned(p), Ascendancy.MAX_POINTS]])
+	return _e("Ascendancy", "upgrade", b, "FEATS")
+
+
 # --- Enemies ----------------------------------------------------------------------------------------
 
 static func all_kinds() -> Array:
@@ -589,20 +699,6 @@ static func more_body(id: String, c: Dictionary) -> String:
 				["Guard-break", "Hold guard past %s and brutes may break it: a clear tell, unblockable, parryable" % B.secs(Tuning.GUARD_HOLD)]], true)
 			b += B.example(["A %s blow of %s on you becomes %s when you guard it, or 0 on a parry." % [Compendium.REF_KIND, B.num(Compendium.blow_on_you(c, c.ref)), B.num(Compendium.blow_on_you(c, c.ref) * Tuning.GUARD_DAMAGE_MULT)]])
 			return b
-		"traits":
-			var b := B.p("Every form has a signature trait that is always on, and each evolved form has a minor trait you pick once at the Evolution Shrine (permanent). Earlier forms' traits stay active. Ascendancy is an elite sub-tree for an evolved form: %d points from boss and dungeon feats, never shards." % Ascendancy.MAX_POINTS)
-			var rows: Array = []
-			for f in [&"cindrel", &"pyrefang", &"magmaul"]:
-				var sig := FormTraits.signature(f)
-				rows.append([SliceContent.form(f).display_name, sig.name, sig.text])
-				for m in FormTraits.minors(f):
-					rows.append(["  minor", m.name, m.text])
-			b += B.table(["Form", "Trait", "Effect"], rows)
-			var feats: Array = []
-			for ft in Ascendancy.FEATS:
-				feats.append([ft.title, ft.desc])
-			b += B.h("Ascendancy feats (the first %d count)" % Ascendancy.MAX_POINTS) + B.table(["Feat", "How"], feats)
-			return b
 		"packs":
 			var b := B.p("Enemies come in packs. Waking one wakes the pack. Each pack member takes a role (striker, flanker, brute, shooter, pinner). Commanderless packs pick a play every few seconds: surround, flank, pin, collapse when you are low. Every play starts with a shared tell (an exclamation) lasting %s, during which nobody starts a blow." % B.secs(Tuning.PLAY_TELL))
 			b += B.table(["Rule", "Value"], [
@@ -634,10 +730,8 @@ static func more_body(id: String, c: Dictionary) -> String:
 			var rows := []
 			for k in [&"small", &"notable", &"key"]:
 				rows.append([String(k).capitalize(), "%d shards" % int(Tuning.TREE_COST[k])])
-			var b := B.p("Shards are the currency of growth. You carry the ones you pick up; a knock-out costs %s of them. Bank them at the Shardkeeper to keep them safe, and spend them there on passive tree nodes, chip upgrades and chip fusion." % B.pct(Tuning.KO_SHARD_LOSS))
-			b += B.p("Each form has a passive tree. You buy a node next to one you own; every node you own in a tree raises the next price by %s. A keystone also needs %d shards spent in its tree, and you may own one keystone per tree. Earlier forms' trees stay active." % [B.pct(Tuning.TREE_CLIMB), Tuning.TREE_RING_SPEND])
-			b += B.table(["Node", "Base price"], rows)
-			b += B.p("Giving a node up returns %s of what you paid, as long as no other node depends on it. A respec stone returns a whole tree in full." % B.pct(Tuning.TREE_REFUND))
+			var b := B.p("Shards are the currency of growth. You carry the ones you pick up; a knock-out costs %s of them. Bank them at the Shardkeeper to keep them safe, and spend them there on passive tree nodes, element tree nodes (with Aether Cores), chip upgrades and chip fusion. The Shardkeeper also keeps the Ledger of goals, which pays shards, disks, relics, respec stones and targeted chests." % B.pct(Tuning.KO_SHARD_LOSS))
+			b += B.p("The trees, their prices and refunds are in Trees, traits and ascendancy.")
 			return b
 		"levels":
 			var rows := []

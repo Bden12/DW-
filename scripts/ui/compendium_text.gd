@@ -22,11 +22,13 @@ const SECTIONS := [
 	{"id": "status", "title": "Status effects", "icon": "st_burn",
 		"blurb": "Every burn, chill and buff: what it does, how long it lasts and how to get rid of it."},
 	{"id": "modifiers", "title": "Modifiers and modes", "icon": "mode",
-		"blurb": "Rare, Elite and Super Elite enemies, affinities, Prime gear, rarities, grades, and the four difficulty modes."},
+		"blurb": "Rare, Elite and Super Elite enemies, affinities, Prime gear, rarities, grades, the four difficulty modes and Distorted dungeons."},
 	{"id": "weapons", "title": "Weapons", "icon": "slash",
 		"blurb": "Every weapon family: its type, combo, finisher, and when it unlocks."},
 	{"id": "gear", "title": "Chips, relics, tech and disks", "icon": "chip",
 		"blurb": "Chips and fusion, affixes, relics, weapon and armor perks, glass gear, spells from gear, the Forge, targeted chests, tech, disks, prices and dismantling."},
+	{"id": "builds", "title": "Trees, traits and ascendancy", "icon": "stats",
+		"blurb": "Passive trees, element trees and Aether Cores, form traits and ascendancy: everything you grow besides your gear."},
 	{"id": "enemies", "title": "Enemies", "icon": "enemy",
 		"blurb": "Every kind you have met, with numbers at your current mode, weak points and how to answer its tell."},
 	{"id": "hazards", "title": "Hazards", "icon": "hazard",
@@ -417,13 +419,12 @@ const DISK_TEXT := {
 # --- Everything else ----------------------------------------------------------------------------
 
 ## "More" topics: id -> {title, icon}. The body is built by Compendium.more_body(id).
-const MORE_IDS := ["guard", "packs", "elites", "forge", "shardkeeper", "levels", "siege", "saving", "traits", "controls"]
+const MORE_IDS := ["guard", "packs", "elites", "forge", "shardkeeper", "levels", "siege", "saving", "controls"]
 const MORE_TITLES := {
 	"guard": ["Guard and parry", "core"], "packs": ["Packs, commanders and plays", "enemy"],
 	"elites": ["Elite traits", "enemy"], "forge": ["The Forge", "upgrade"],
 	"shardkeeper": ["Shards and the Shardkeeper", "shard"], "levels": ["Levels and experience", "stats"],
 	"siege": ["The gate siege", "mode"], "saving": ["Saving and knock-outs", "save"],
-	"traits": ["Form traits and ascendancy", "stats"],
 	"controls": ["Controls", "controls"],
 }
 

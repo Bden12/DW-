@@ -95,9 +95,9 @@ func test_every_section_builds_and_every_page_parses() -> void:
 
 func test_section_list_matches_the_sections() -> void:
 	var ids: Array = CompendiumText.SECTIONS.map(func(s): return s.id)
-	for id in ["stats", "damage", "elements", "status", "modifiers", "weapons", "gear", "enemies", "hazards", "more"]:
+	for id in ["stats", "damage", "elements", "status", "modifiers", "weapons", "gear", "builds", "enemies", "hazards", "more"]:
 		check(id in ids, "section " + id)
-	eq(ids.size(), 10, "ten sections")
+	eq(ids.size(), 11, "eleven sections")
 
 
 func test_enemy_numbers_match_the_real_enemy() -> void:
@@ -240,6 +240,28 @@ func test_item_systems_have_pages() -> void:
 			check(chips.contains(Tuning.TRIGGER_CHIPS[r[2]].name), "fusion " + String(r[2]))
 
 
+func test_build_systems_have_pages() -> void:
+	var dist := String(_entry("modifiers", "Distorted dungeons").desc)
+	for id in Distortion.MODS:
+		check(dist.contains(Distortion.MODS[id].name), "modifier " + String(id))
+	for id in Distortion.CURSES:
+		check(dist.contains(Distortion.CURSES[id].name), "curse " + String(id))
+	var el := String(_entry("builds", "Element trees and Aether Cores").desc)
+	for e in ElementTrees.ORDER:
+		var t := ElementTrees.tree(e)
+		check(el.to_lower().contains(t.display_name.to_lower()), "element tree " + t.display_name)
+		check(el.contains(t.nodes[&"key"].name), "keystone of " + t.display_name)
+	var pas := String(_entry("builds", "Passive trees").desc)
+	for f in [&"cindrel", &"pyrefang", &"magmaul"]:
+		check(pas.to_lower().contains(PassiveTrees.for_form(f).display_name.to_lower()), "passive tree " + String(f))
+	var asc := String(_entry("builds", "Ascendancy").desc)
+	for ft in Ascendancy.FEATS:
+		check(asc.contains(ft.title), "feat " + String(ft.id))
+	var tr := String(_entry("builds", "Form traits").desc)
+	for f in [&"cindrel", &"pyrefang", &"magmaul"]:
+		check(tr.contains(FormTraits.signature(f).name), "signature of " + String(f))
+
+
 func test_no_dev_step_numbers_in_player_text() -> void:
 	var c := Compendium.context(_progress())
 	var rx := RegEx.create_from_string("\\b[Ss]tep \\d{2,}")
@@ -257,7 +279,7 @@ func test_title_and_menu_wiring() -> void:
 	Compendium.open_alone(m, _progress())
 	check(m.is_open(), "opens on its own")
 	check(not m._hero_col.visible, "no hero column on the wide pages")
-	check(m._list.get_child_count() == 10, "ten sections")
+	check(m._list.get_child_count() == 11, "eleven sections")
 	m.close()
 	check(not m.is_open(), "closes")
 	m.free()

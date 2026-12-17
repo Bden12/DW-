@@ -140,6 +140,7 @@ static func section_entries(id: String, c: Dictionary) -> Array:
 		"modifiers": return CompendiumPages.modifier_entries(c)
 		"weapons": return CompendiumPages.weapon_entries(c)
 		"gear": return CompendiumPages.gear_entries(c)
+		"builds": return CompendiumPages.build_entries(c)
 		"enemies": return CompendiumPages.enemy_entries(c)
 		"hazards": return CompendiumPages.hazard_entries(c)
 		"more": return CompendiumPages.more_entries(c)
