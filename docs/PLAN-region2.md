@@ -247,6 +247,45 @@ walkway/nets at Stilthome, a moss-by-normal pass on rocks, the Hollowstump shari
 Not found: a breakdown of a shipped stylized action game's swamp with numbers; the fog and colour values above
 are our own starting points.
 
+## Region 2 look overhaul (step 180; researched 17 Dec 2026)
+**Before (renders of main @ b72702c):** toxic pools were square green-violet "carpets" with a polka-dot
+grid of rings; the Cap Run's crumbling and vent pads were beige boxes; the ground was one flat olive
+meadow; Leechling eggs read as bread rolls; Blightroot Hollow was the Drowned Spire recoloured brown
+(2.5 m flagstone grid, ashlar walls) and its vat a flat neon-green slab with no edge.
+
+**Research (pages opened and read ✓):**
+| Source | What it says | What we took |
+|---|---|---|
+| ✓ [80.lv Plague-Master's Crypt](https://80.lv/articles/the-plague-master-s-crypt-creating-a-stylized-environment-in-ue4) | vertex blends + decals hide tiling; focus detail on one or two key areas; fog cards | no grid on the Hollow floor; detail on pools and caps, calm floors |
+| ✓ [80.lv town ruins, decay](https://80.lv/articles/designing-town-ruins-poisoning-and-decay-001agt-004adk) | one root mesh + one mushroom carried a whole decay scene; growth "consuming" surfaces | roots over floors and walls, fungus caps as the course pieces |
+| ✓ [80.lv forest ground](https://80.lv/articles/forest-ground-substance-breakdown/) | build the floor bottom to top: soil, roots, stones, moss | `root_floor`: peat, then two root nets, moss, wet hollows, grit |
+| ✓ [80.lv stylized look](https://80.lv/articles/stylized-look-in-environment-design) | water edge from a depth-fade outline; two variations + vertex blends | ponds with a shore band (scum) and a mud bank instead of a hard cut |
+| ✓ [Game Developer, Sable readability](https://www.gamedeveloper.com/marketing/how-shedworks-refined-the-art-of-sable-in-pursuit-of-readability) | lighting and per-biome fog carry readability and depth | lighting untouched (approved); value contrast kept low on floors so tells read |
+| ✓ [80.lv isometric environments](https://80.lv/articles/how-isometric-environments-are-made/) | at a fixed high camera you know what the player sees; simplify materials | judge everything from the game camera (`screenshot_hollow`, `gf_*` views) |
+| ✓ [80.lv stylized swamp in Blender](https://80.lv/articles/a-beautiful-stylized-swamp-made-in-blender) | little technique detail | nothing new |
+| ~ search summaries: Diablo IV Hawezar (Florida marsh + European swamp references, poisonous flora), depth-driven toxic water packs (colour and foam from depth, foam where liquid meets geometry) | | scum at the shore, darker liquid in the middle |
+
+**Built (step 180):**
+- `hazard_surface` TOXIC: the liquid always covers the hurt rect (a squircle n = 3 scaled 1.26 for a lone pool,
+  a rounded box grown 0.1-0.7 m for joined ones), a wet mud bank past it, shore scum, near-black sludge,
+  jittered filled bubbles (emission under 1.4), a thin violet sheen; the red warn line sits on the hurt rect's
+  edge. `FloorHazard.join_pools` makes touching pools one pond (`join` uniform, noise in world space).
+- The Hollow's vat: the same sludge per stage (`deep` darkens each stage), root lips (`_vat_lip`, no collision)
+  that drain with their stage.
+- `JumpPlatform` fen skin: CRUMBLE = rust toadstool with spots, lip and gills; VENT = violet-grey puffball cap
+  with the spore hole; crack disc and puff kept; collision unchanged.
+- `ground.gdshader` `wet` (theme key `wet`, Gloamfen 1, default 0 = unchanged): mud shores, more peat, murky
+  puddles in mud rings, a trodden darker track. `FieldArea._grass_ok` hook keeps tufts out of toxic pools.
+- Blightroot Hollow theme keys `floor_style: "roots"` (`root_floor.gdshader`), `wall_style: 1` (`stone_wall`
+  style 1: peat strata bound by hanging root cords, fungus specks instead of aether veins).
+- Leechling eggs: wet green-grey shells with a membrane rim.
+- Tool: `tools/sh/render.sh screenshot_hollow out.png <room|vat|shaft|E> [dx dz]` (`DIST=26 PITCH=50` for an overview).
+
+**Next (step 181+):** Hollow dressing (fungus clusters and root clumps instead of coral and columns, hanging
+roots instead of weed, glowcaps as the room lights; theme keys, seeded draws not reordered), a Hollow fog tint
+(needs the region look hook extended to dungeons: one narrowed decision), Stilthome thatch and rope walkway,
+mist cards over the mere, mangrove root shapes on the Tanglewood root walls.
+
 ## The Blight Siege (unlocks the Hollow)
 The Gate Siege's loop (GDD 19: maws, root lanes, ward plinths, sap, the Wardheart, waves, a heart that fights
 back, rot caches, replays), rebuilt for the swamp and **a bit harder**. It uses the same wards and sapstones, so
