@@ -215,7 +215,7 @@ static func weapon_entries(c: Dictionary) -> Array:
 		var rows := [
 			["Type", Enums.WEAPON_TYPE_NAMES[w.type] + (" (ranged)" if w.ranged else "")],
 			["Weight", "%s: %s speed bonus" % [Tuning.archetype_label(f), B.pct(Tuning.archetype_spd(f))]],
-			["Base ATK", "grade base × %s%s" % [B.mult(w.atk_mod), "" if w.ranged else " × %s melee" % B.mult(Tuning.MELEE_ATK_BONUS)]],
+			["Base ATK", "grade base %s%s" % [B.mult(w.atk_mod), "" if w.ranged else ", %s melee" % B.mult(Tuning.MELEE_ATK_BONUS)]],
 			["Combo", "%d hit%s: %s" % [w.combo.size(), "" if w.combo.size() == 1 else "s", combo]],
 			["Swing time", B.secs(w.swing_time) if w.swing_time < 1.0 else "%.2f s" % w.swing_time],
 			["Reach", "%.1f m" % w.reach],
@@ -245,9 +245,47 @@ static func weapon_entries(c: Dictionary) -> Array:
 		for g in Enums.Grade.values():
 			if tech >= Tuning.GRADE_TECH_REQ[g]:
 				unlocked = g
+		body += _weapon_build(c, f, w)
 		body += B.example(["Your %s tech is %s: you can wield %s grade or lower." % [Enums.WEAPON_TYPE_NAMES[w.type], B.num(tech), Enums.GRADE_NAMES[unlocked]]])
 		out.append(_e(f, weapon_icon(w), body, Enums.WEAPON_TYPE_NAMES[w.type].to_upper(), {"tag": "YOURS" if f == cur.family else ""}))
 	return out
+
+
+## Step 184: everything a build can hang on one weapon family, on its own page.
+static func _weapon_build(c: Dictionary, f: String, w: WeaponDef) -> String:
+	var p: PlayerProgress = c.p
+	var b := B.h("Building on it")
+	var rows: Array = []
+	var ms := WeaponPerks.mastery(f)
+	for i in ms.size():
+		rows.append([WeaponPerks.display_name(ms[i]), "Mastery, %s tech %d" % [Enums.WEAPON_TYPE_NAMES[w.type], Tuning.MASTERY_TECH[i]], WeaponPerks.describe(ms[i])])
+	for id in WeaponPerks.pool(f):
+		rows.append([WeaponPerks.display_name(id), "Rolled on drops", WeaponPerks.describe(id)])
+	if not rows.is_empty():
+		b += B.table(["Perk", "How", "Effect"], rows)
+	if PrimeEffects.has_options(w.type):
+		var pr: Array = []
+		for tier in Tuning.PRIME_EFFECT_LEVELS.size():
+			pr.append(["+%d" % Tuning.PRIME_EFFECT_LEVELS[tier], PrimeEffects.text(w.type, tier, 0), PrimeEffects.text(w.type, tier, 1)])
+		b += B.table(["Prime level", "Choice A", "Choice B"], pr)
+	var rel: Array = SliceContent.relics().filter(func(r): return r.slot != 2 and r.weapon_type == w.type)
+	if not rel.is_empty():
+		b += B.table(["Slot 1 relic", "Effect"], rel.map(func(r): return [r.display_name, r.description]))
+	if w.status != Enums.Status.NONE:
+		var partners: Array = []
+		for pair in Reactions.PAIRS:
+			if pair[2] == w.status or pair[3] == w.status:
+				partners.append("%s (with %s)" % [pair[1], Enums.STATUS_NAMES[pair[3] if pair[2] == w.status else pair[2]]])
+		if not partners.is_empty():
+			b += B.p("Its %s sets up these reactions: %s. An Element chip, a tree notable or a second weapon can bring the other half." % [Enums.STATUS_NAMES[w.status], ", ".join(partners)])
+	var tech: float = p.tech.get_tech(w.type)
+	var next := -1
+	for t in Tuning.MASTERY_TECH:
+		if tech < t:
+			next = t
+			break
+	b += B.p("Mastery: %s." % ("all perks open" if next < 0 else "the next perk opens at %s tech %d (you have %s)" % [Enums.WEAPON_TYPE_NAMES[w.type], next, B.num(tech)]))
+	return b
 
 
 static func weapon_icon(w: WeaponDef) -> String:
@@ -488,7 +526,63 @@ const _FORMS := [&"cindrel", &"pyrefang", &"magmaul"]
 
 
 static func build_entries(c: Dictionary) -> Array:
-	return [_passive_entry(c), _element_entry(c), _traits_entry(c), _ascendancy_entry(c)]
+	return [_guide_entry(c), _forms_entry(c), _passive_entry(c), _element_entry(c), _traits_entry(c), _ascendancy_entry(c)]
+
+
+## Step 184: the whole build on one page: every layer, where it is changed, what it costs, how to undo it.
+static func _guide_entry(c: Dictionary) -> Dictionary:
+	var p: PlayerProgress = c.p
+	var w: WeaponDef = c.w
+	var b := B.p("A build is the sum of many small choices, and most of them can be changed later. Start from the weapon family you enjoy: its type is the tech you grow, its status is the start of a reaction, and its perks and relics shape how it plays. Then pick pieces that reward the same moment (a crit, a kill, a parry, a status on the enemy) so they feed each other.")
+	b += B.table(["Layer", "Where", "Costs", "Can you change it?"], [
+		["Form", "Evolution Shrine (camp, or a rested shrine)", "meet its requirements", "No: evolving is for good. Earlier forms' trees and traits stay."],
+		["Minor trait", "Evolution Shrine", "free, once per form", "No"],
+		["Weapon and favourites", "Bag, weapons page (F marks a favourite, Z cycles)", "drops, shops", "Any time outside a swing"],
+		["Mastery perk", "Weapons page (P)", "tech with the type", "Any time"],
+		["Rolled perk, affix", "Comes with the drop", "-", "Forge reroll or corruption"],
+		["Chips", "Bag, gear sockets", "drops, Chip Shop, fusion", "Free to take out"],
+		["Relics", "Gear page, two slots", "goals, drops", "Any time; slot 2 after the first Leviathan clear"],
+		["Spells", "Gear page, Spells row", "form spells, armor grants", "Any time"],
+		["Prime effects", "Forge", "first pick free", "Switch for %d / %d / %d gold" % Tuning.PRIME_SWITCH_FEE],
+		["Passive tree", "Shardkeeper", "shards", "Refund %s, or a respec stone for all" % B.pct(Tuning.TREE_REFUND)],
+		["Element trees", "Shardkeeper", "shards and Aether Cores", "Refund (all cores back), or a respec stone"],
+		["Ascendancy", "Shardkeeper, Passive trees", "feat points", "A respec stone"]])
+	b += B.h("Habits that pay") + B.p("Hit with one weapon type to raise its tech; types far behind your best catch up %s faster. Bank shards at the Shardkeeper before a risky run: a knock-out costs %s of what you carry. Claim the Ledger's goals: they pay relics, respec stones and targeted chests, not just shards. Lock gear you mean to keep so it can't be sold or dismantled by mistake. Raise the mode when fights get easy: the grade of drops and Glass gear climb with it, and Distorted dungeons open from Hard." % [B.mult(Tuning.CATCHUP_TECH_MULT), B.pct(Tuning.KO_SHARD_LOSS)])
+	var item: GearItem = c.item
+	var el: Array = item.hit_element()
+	b += B.example(["%s Lv %d on %s, holding a %s (%s, applies %s)." % [(c.form as CreatureFormDef).display_name, c.level, Enums.MODE_NAMES[c.mode], w.family, Enums.WEAPON_TYPE_NAMES[w.type], Enums.STATUS_NAMES[w.status] if w.status != Enums.Status.NONE else "no status"],
+		"Element on hits: %s. Relics: %s / %s." % ["none" if el[0] == Enums.Element.NEUTRAL else ChipDef.ELEMENT_NAMES[el[0]], p.equipment.relic.display_name if p.equipment.relic else "none", p.equipment.relic2.display_name if p.equipment.relic2 else "none"],
+		"Passive nodes: %d. Ascendancy points: %d of %d. Shards banked: %d." % [PassiveTrees.lineage(p.form_id).reduce(func(a, f): return a + PassiveTree.held(p, f).size(), 0), Ascendancy.earned(p), Ascendancy.MAX_POINTS, p.shards_banked]])
+	return _e("How to build your character", "book", b, "START HERE")
+
+
+## Step 184: the forms, their numbers, and how to reach each.
+static func _forms_entry(c: Dictionary) -> Dictionary:
+	var p: PlayerProgress = c.p
+	var b := B.p("You are a creature, not a class. Each form has its own stats, growth per level, specialty weapon type (its tech grows faster), resistances and spells. Evolving is permanent; the evolution page at the Evolution Shrine shows each requirement and whether you meet it.")
+	var rows: Array = []
+	for id in SliceContent.FORM_IDS:
+		var f := SliceContent.form(id)
+		var st := f.stats_at(1)
+		var res: Array = []
+		for e in range(1, 6):
+			if f.base_stats.resistances[e] != 0.0:
+				res.append("%s %+d" % [ChipDef.ELEMENT_NAMES[e], roundi(f.base_stats.resistances[e])])
+		rows.append([f.display_name + (" ◄ you" if id == p.form_id else ""), Enums.WEAPON_TYPE_NAMES[f.specialty],
+			"HP %s, STR %s, DEF %s, SPD %s" % [B.num(st.hp), B.num(st.strength), B.num(st.defense), B.num(st.speed)],
+			"+%s HP, +%s STR a level" % [B.num(f.growth.hp), B.num(f.growth.strength)], ", ".join(res),
+			", ".join(f.spells.map(func(s): return SliceContent.spell(s).display_name))])
+	b += B.table(["Form", "Specialty", "At Lv 1", "Growth", "Resistance", "Spells"], rows)
+	for id in SliceContent.FORM_IDS:
+		b += B.p("%s: %s" % [SliceContent.form(id).display_name, SliceContent.form(id).blurb])
+	b += B.h("Evolutions")
+	var s: StatBlock = c.stats
+	for evo in SliceContent.evolutions():
+		var req: Array = []
+		for r in evo.requirements:
+			req.append([r.describe(), "met" if EvolutionService.is_met(r, p, s) else ""])
+		b += B.h("%s → %s" % [SliceContent.form(evo.from_form).display_name, SliceContent.form(evo.to_form).display_name]) + B.table(["Requirement", "You"], req)
+	return _e("Forms and evolution", "evolve", b, "FORMS")
 
 
 ## Notables and keystones of a tree, by name (small nodes are plain stat shares).
@@ -750,6 +844,56 @@ static func more_body(id: String, c: Dictionary) -> String:
 				B.pct(GateSiege.HARD_SPEED - 1.0), B.pct(GateSiege.NIGHTMARE_SPEED - 1.0)])
 		"saving":
 			return B.p("The game saves by itself in camp and at shrines, and from the bag's Save game row. A run in progress is not saved: loading starts you in camp. A knock-out costs %s of the shards you carry (banked ones are safe) and sends you back." % B.pct(Tuning.KO_SHARD_LOSS))
+		"camp":
+			var b := B.p("The Frontier Camp is home between trips. It never holds a fight. Everything you build with lives here:")
+			b += B.table(["Station", "What it is for"], [
+				["Realm Portal", "Takes you to a region's field, or to a gate waystone you have touched. Regions open as you clear the last one."],
+				["Shardkeeper", "Bank shards; passive, element and ascendancy trees; chip upgrades and fusion; the Ledger of goals."],
+				["Forge", "Prime upgrades and effect switches, rerolls, corruption, targeted chests."],
+				["Evolution Shrine", "Evolve when you meet a path's requirements; pick a minor trait."],
+				["Mode Stone", "Switch difficulty mode. Harder modes unlock as you clear dungeons."],
+				["Distortion Engine", "From Hard: arm a Distorted run of a dungeon you have cleared."],
+				["Arms Dealer, Armory", "Plain weapons and armor (no perks, no granted spells)."],
+				["Chip Shop, Disk Shop", "Stat chips and disks."],
+				["Curio Trader", "Themed Rare or better gear, a new theme every return to camp."]], true)
+			return b
+		"world":
+			var rows: Array = []
+			for d in RegionDef.all():
+				if not d.listed:
+					continue
+				rows.append([d.name, "Lv %d–%d" % [d.field_band.x, d.field_band.y], "%s, Lv %d–%d" % [d.dungeon_name if d.dungeon_name != "" else DrownedSpire.NAME, d.dungeon_band.x, d.dungeon_band.y],
+					"open" if d.is_open(c.p) else d.unlock_text])
+			var b := B.p("Every region is a field (an outdoor valley) leading to a dungeon at its far end. Your map uncovers cell by cell as you walk.")
+			b += B.table(["Region", "Field", "Dungeon", "Opens"], rows)
+			b += B.h("In the field") + B.table(["Thing", "What it gives"], [
+				["Waystone", "Touch it once: the Realm Portal can then set you down at that gate."],
+				["Aether bloom", "A handful of shards, once a trip."],
+				["Field events", "Bloom surges, caged scouts, cairn lights, a wandering trader, fallen satchels, aether wells: small rewards for a detour."],
+				["Bounty post", "An opt-in Elite that grows a trait every so often while it lives: kill it early and safe, or late for more pay."],
+				["Exploring", "Uncovering more of the map pays shards and gold at milestones; the last places a chest by the portal."],
+				["Gate siege", "Hold the gate with wards; leftover sap becomes Sapstones."]], true)
+			b += B.h("In a dungeon") + B.table(["Thing", "What it gives"], [
+				["Shrines", "Restore HP and MP, cure statuses, and become your return point after a knock-out. Rest, then use it again to open evolution."],
+				["Secret walls", "Faint cracks that glint blue; melee blows break them. Each dungeon hides a few rooms."],
+				["Trials", "A sealed room with a clock: clear every wave in time for a rich chest."],
+				["Urns", "Smash for coins and the odd item. One may be a mimic: it breathes and drips."],
+				["Hazards", "The floor warns in red before it hurts (see Hazards)."],
+				["Levers, keys, gates", "Open the way on; keys drop from guards or sit in side rooms."]], true)
+			return b
+		"ledger":
+			var b := B.p("The Shardkeeper keeps a Ledger of small goals. Claim a finished one there for its reward. Many pay more than shards: relics, respec stones and targeted chests. Some goals stay hidden until you meet them.")
+			var rows: Array = []
+			var hidden := 0
+			for g in Goals.all():
+				if not Goals.is_visible(c.p, g):
+					hidden += 1
+					continue
+				rows.append([g.title + (" ✓" if Goals.is_claimed(c.p, g) else (" (claim it)" if Goals.is_done(c.p, g) else "")), g.desc, Goals.reward_text(g)])
+			b += B.table(["Goal", "How", "Reward"], rows)
+			if hidden > 0:
+				b += B.note("%d more goal%s hidden until you meet them." % [hidden, "" if hidden == 1 else "s"])
+			return b
 		"controls":
 			return GameMenus.controls_text()
 	return ""
