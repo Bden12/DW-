@@ -7,6 +7,7 @@ extends RefCounted
 ## Dungeon id -> seconds to beat for S, A, B, C (slower is D).
 const TIMES := {
 	&"drowned_spire": [420.0, 600.0, 840.0, 1200.0],
+	&"blightroot_hollow": [600.0, 840.0, 1140.0, 1560.0],   # step 157, provisional (row 139 tunes)
 }
 const LETTERS := ["S", "A", "B", "C"]
 const MODE_SLACK := 1.25

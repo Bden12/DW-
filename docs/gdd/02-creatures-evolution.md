@@ -41,7 +41,7 @@ Each form has a **growth row** (stat gained per level). Example for Cindrel's ba
 | Dungeon feat (time) | Cleared Drowned Spire in under 20:00 |
 | Dungeon feat (mode) | Cleared Drowned Spire on Hard |
 | Kill feat | Defeated 3 Super Elites |
-| Item | Holding an "Ember Core" (boss material) |
+| Item | Holding an "Ember Core" (boss material; boss cores count from the bag's materials, e.g. the Gloam Core) |
 
 A form unlocks when **all** of its requirements are met. If several branches are unlocked, you choose one. The others stay closed for this creature from then on, so the choice is part of your build.
 

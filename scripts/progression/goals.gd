@@ -12,6 +12,7 @@ extends RefCounted
 const ENEMY_KINDS := ["Gristlehop", "Rustcarapace", "Mirebulb", "Stormwing", "Hexlantern",
 	"Warcaller", "Siltmaw", "Reedlash", "Brinecrab Sentinel", "Gullrake", "Tidepot"]
 const SPIRE := &"drowned_spire"
+const HOLLOW := &"blightroot_hollow"
 
 
 static func kill_key(kind: String) -> StringName:
@@ -69,6 +70,17 @@ static func all() -> Array:
 			GloamfenField.WAYSTONE_ID, 1, {"shards": 80}, true),
 		_g("gloamfen_siege", "The Blight Lifted", "Win the Blight Siege at the Hollow's gate.", "flag",
 			&"siege_gloamfen", 1, {"shards": 400}, true),
+		# Step 157: the Gloam Matriarch and the Hollow's clears (as the Spire's; hidden until met).
+		_g("matriarch", "Queen of the Mere", "Defeat the Gloam Matriarch.", "count", &"gloam_matriarch", 1,
+			{"shards": 400}, true),
+		_g("sac", "Drained Dry", "Burst the Gloam Matriarch's venom sac.", "count", &"sac_burst", 1,
+			{"shards": 250}, true),
+		_g("hollow_clear", "Through the Hollow", "Clear Blightroot Hollow.", "clear_mode", HOLLOW, 1,
+			{"shards": 350}, true),
+		_g("hollow_hard", "The Hollow, Harder", "Clear Blightroot Hollow on Hard.", "clear_mode", HOLLOW, 2,
+			{"shards": 800, "disk": &"hp_disk_a", "count": 3}, true),
+		_g("hollow_fast", "Quick Rot", "Clear Blightroot Hollow in 15 minutes.", "clear_under", HOLLOW, 900,
+			{"shards": 400}, true),
 		_g("disks_10", "Spent Aether", "Use 10 disks.", "count", &"disk_used", 10, {"shards": 100}),
 		_g("level_10", "Seasoned", "Reach level 10.", "level", &"", 10, {"shards": 150}),
 		_g("level_20", "Veteran", "Reach level 20.", "level", &"", 20, {"shards": 300, "relic": &"hex_echo", "chest": 1}),

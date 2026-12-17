@@ -1,6 +1,6 @@
 class_name PassiveTree
 extends RefCounted
-## Step 158 (Builds B6, GDD 22 Passive trees): one tree per form, bought with shards. The data format and
+## Step 158 (Builds B6, GDD 22 Passive trees; content in step 164): one tree per form, bought with shards. The data format and
 ## every rule live here; the content (which nodes a form has) is `PassiveTrees` (B7 fills it).
 ##
 ## A node is plain data: {"id", "name", "kind": start|small|notable|key, "pos": Vector2 (-1..1, the start in
