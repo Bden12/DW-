@@ -139,6 +139,23 @@ func _process(_delta: float) -> bool:
 				arena.hud.banner("Ambush!")
 			"status":   # step 33: the status row and two enemy fields (set up just before the shot)
 				pass
+			"ascendancy":   # step 170: Pyrefang's ascendancy page with four points earned, two spent
+				p.level = 16
+				p.form_id = &"pyrefang"
+				player.become(SliceContent.pyrefang())
+				p.kills[&"spire_leviathan"] = 1
+				p.kills[&"crown_broken"] = 1
+				p.kills[&"distorted_drowned_spire"] = 1
+				p.dungeon_records[Goals.SPIRE] = {"best_time": 700.0, "best_mode": 2}
+				Ascendancy.buy(p, &"pyrefang", &"pa1")
+				Ascendancy.buy(p, &"pyrefang", &"pa2")
+				p.items_held[PassiveTree.RESPEC_ITEM] = 1
+				player.recompute_stats()
+				var m: MenuScreen = arena.menu
+				GameMenus.open_shardkeeper(m, player)
+				m.push("Passive trees", func(): return GameMenus._trees_page(m, player))
+				var at := Ascendancy.tree_for(&"pyrefang")
+				m.push(at.display_name, func(): return AscendancyPage.page(m, player, &"pyrefang"), "Feat points: %d of %d left" % [Ascendancy.points_left(p, &"pyrefang"), Ascendancy.earned(p)])
 			"shop":
 				var m: MenuScreen = arena.menu
 				GameMenus.open_shop(m, player, arena.shops[&"armory"])

@@ -15,7 +15,7 @@ static func tree_rows(menu: MenuScreen, player: PlayerController) -> Array:
 			"tag": "%d / %d points" % [Ascendancy.points_left(p, f), Ascendancy.earned(p)], "tag_color": UiStyle.GOLD,
 			"desc": "An elite sub-tree for %s. Points come from boss and dungeon feats, never shards, and you can earn %d of %d nodes' worth, so some always stay untaken." % [
 				SliceContent.form(f).display_name, Ascendancy.MAX_POINTS, t.nodes.size() - 1],
-			"action": func(): menu.push(t.display_name, func(): return page(menu, player, f))})
+			"action": func(): menu.push(t.display_name, func(): return page(menu, player, f), "Feat points: %d of %d left" % [Ascendancy.points_left(p, f), Ascendancy.earned(p)])})
 	if not Ascendancy.forms(p).is_empty():
 		out.append({"text": "Ascendancy feats", "icon": "stats", "tag": "%d / %d" % [Ascendancy.feats_done(p), Ascendancy.FEATS.size()],
 			"tag_color": UiStyle.AQUA, "desc": "The feats that earn ascendancy points (at most %d count)." % Ascendancy.MAX_POINTS,
@@ -65,7 +65,7 @@ static func page(menu: MenuScreen, player: PlayerController, form: StringName) -
 					menu.flash("Can't: %s." % Ascendancy.buy_blocker(p, form, id))})
 	rows.sort_custom(func(a, b): return a.order < b.order)
 	var why_not := Ascendancy.respec_blocker(p, form)
-	rows.append({"text": "Respec ascendancy", "icon": "upgrade", "tag": "%d stones" % PassiveTree.respec_stones(p), "tag_color": UiStyle.AQUA,
+	rows.append({"text": "Respec ascendancy", "icon": "upgrade", "tag": "%d respec stone%s" % [PassiveTree.respec_stones(p), "" if PassiveTree.respec_stones(p) == 1 else "s"], "tag_color": UiStyle.AQUA,
 		"desc": "Use a respec stone to take back all %d points spent here. No shards change hands.%s" % [Ascendancy.spent(p, form),
 			"" if why_not == "" else "\n\nCan't: %s." % why_not],
 		"disabled": why_not != "",
