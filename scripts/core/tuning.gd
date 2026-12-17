@@ -282,8 +282,8 @@ const XP_EXP := 1.6
 
 # --- Weapons & tech (GDD 04) -----------------------------------------------------
 const TECH_CAP := 3000.0
-## 2.25 = 25% slower than the old 3.0 (user play-test, Dec 2026: players skipped the early grades).
-const TECH_PER_HIT := 2.25
+## 1.2 (was 3.0, then 2.25): v0.1 play-test, Dec 2026: "0 to 54 tech in two small groups on Easy" was far too fast.
+const TECH_PER_HIT := 1.2
 const SPECIALTY_MULT := 2.0
 const BLOCKED_TECH_MULT := 0.5
 ## Catch-up tech (B12, GDD 04): a weapon type whose tech is below CATCHUP_FRACTION of your best
