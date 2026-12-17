@@ -302,6 +302,14 @@ const DATA := {
 		"reach": 2.4, "windup": 0.6, "recover": 0.8,
 		"special": "boss", "special_range": [0.0, 14.0], "special_cd": [4.0, 6.0], "tell": 1.0,
 		"charge_speed": 14.0},
+	# Step 149: Blightroot Hollow's mini-boss. Rooted: it turns slowly (its back is a place to stand)
+	# and its bark guards the front arc (the claw-guard hook); thorn lines, a root ring, the Uproot charge.
+	"Thornwarden": {"pattern": "brute", "sight": 10.0, "cone": 140.0, "hearing": 8.0, "notice": 0.5,
+		"leash": 0.0, "turn": 1.3, "ring": 4.0,
+		"reach": 2.6, "windup": 0.75, "recover": 0.9,
+		"guard_arc": 140.0, "guard_mult": Tuning.THORNWARDEN_BARK_MULT,
+		"special": "boss", "special_range": [0.0, 14.0], "special_cd": [3.5, 5.0], "tell": 1.0,
+		"charge_speed": 12.0},
 }
 
 

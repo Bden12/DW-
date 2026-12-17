@@ -915,6 +915,8 @@ func _on_room_sealed(r: AmbushRoom) -> void:
 	match r.room_id:
 		&"sluice":
 			hud.banner("Sluiceguard")
+		&"thornwarden":
+			hud.banner("Thornwarden")
 		&"boss":
 			hud.banner(dungeon.boss_title)
 		_:
@@ -1109,6 +1111,8 @@ func _on_enemy_died(who: Combatant) -> void:
 	# The Leviathan may die over its well: its drops land on the floor in front of it.
 	var at: Vector3 = (e as SpireLeviathan).drop_point() if e is SpireLeviathan else e.global_position
 	match e.kind:
+		"Thornwarden":
+			progress.add_kill(&"thornwarden")   # its room's clearing drops the Rot Key (BlightrootHollow)
 		"Sluiceguard":
 			progress.add_kill(&"sluiceguard")
 			drop_item(e.global_position, {"type": "key", "item": &"spire_key", "name": "Spire Key",

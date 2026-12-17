@@ -349,6 +349,10 @@ const ENEMY_TEXT := {
 		"special": "Shield Charge, Floodgate and Sluice Jets, by turns.",
 		"tell": "Each move shows a red line, circle or cross before it lands.",
 		"answer": "Parry it to open its armour, then hit it: it takes half damage while armoured."},
+	"Thornwarden": {"what": "Blightroot Hollow's mini-boss: a hulking root-clad warden that stands rooted and turns slowly.",
+		"special": "Thorn lines, a root ring and the Uproot charge, by turns.",
+		"tell": "Three red lines fan toward you; a ring of red circles fills round it; a long red line before it charges.",
+		"answer": "Hit it from behind, or while it is stuck in the mud after a charge: its bark takes half damage from the front."},
 	"Spire Leviathan": {"what": "The boss of the Drowned Spire: a storm-serpent in four wells round a pylon.",
 		"special": "Breach, lunge, storm grid, rising water.",
 		"tell": "Foam boils where it will breach; a red line shows every lunge.",
@@ -359,6 +363,7 @@ const ENEMY_TEXT := {
 ## shown until it falls; `phases` is the detail shown after.
 const BOSS_TEXT := {
 	"Sluiceguard": {"phases": "It rotates three telegraphed specials: Shield Charge (a long line, then it barrels down it), Floodgate (a wide circle round itself) and Sluice Jets (four jets in a cross or an X). Its armour takes half damage unless you parried it in the last few seconds, and it drops the Spire Key."},
+	"Thornwarden": {"phases": "It rotates three telegraphed specials: a root ring (red circles round it; the roots bind), thorn lines (three red lines fanning toward you) and Uproot (a long red line, then it charges down it and sticks in the mud for 2.5 s: its bark is open and it takes half again as much). Its bark takes half damage from the front; its back is open. Clearing its room drops the Rot Key."},
 	"Spire Leviathan": {"phases": "A loop, not a timer: it dives, breaches at a well (red circle), rises, throws a string of moves, lunges, and is then stranded: that is your opening (more damage, the break gauge fills faster, the crown can be hit). A full break gauge topples it. Tide (100–65% HP), Storm (65–30%: the crown lights, chain lightning, the storm grid every 18 s, find the safe tiles), Drowning (below 30%: water rises along the walls, shorter dives, a double lunge). A Spout Pup rises at every 20% of its health. Breaking the crown pays a second Spire Core."},
 }
 

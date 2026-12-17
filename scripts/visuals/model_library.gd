@@ -25,7 +25,7 @@ const ELEMENT_PALETTE := {
 const IDS: Array[StringName] = [&"cindrel", &"pyrefang", &"magmaul", &"gristlehop", &"mirebulb",
 	&"rustcarapace", &"stormwing", &"hexlantern", &"sluiceguard", &"spire_leviathan", &"warcaller",
 	&"siltmaw", &"reedlash", &"brinecrab_sentinel", &"gullrake", &"tidepot", &"warden", &"mender",
-	&"sporewing", &"hollowstump", &"bogmarshal", &"gloomtoad", &"leechling", &"rootstalker"]
+	&"sporewing", &"hollowstump", &"bogmarshal", &"gloomtoad", &"leechling", &"rootstalker", &"thornwarden"]
 
 ## People (NPCs): the same rig and art pipeline, but not enemies (no slice-content entry).
 const NPC_IDS: Array[StringName] = [&"scout", &"traveler", &"keeper_disk", &"keeper_chip",
@@ -1163,6 +1163,52 @@ func _r_warcaller() -> void:
 			part(p, "box", Vector3(0.4, 0.54, 0.036), Vector3(0.22, 0.36, -0.17), accent)
 			part(p, "box", Vector3(0.12, 0.12, 0.045), Vector3(0.22, 0.42, -0.17), glow, Vector3(0, 0, 45))
 		hand(p, Vector3(0, -0.78, -0.14), s))
+
+
+## Thornwarden (step 149) — Blightroot Hollow's mini-boss: a hulking warden of living root, about
+## 3 m tall: a barrel trunk under overlapping bark plates, a mossy hump with thorns, a small head
+## sunk between the shoulders (two glowing knots for eyes), thick root-bound legs splaying into
+## the ground, a root-knot maul for a right fist and a long-clawed root hand on the left.
+func _r_thornwarden() -> void:
+	model.gait = "walk"
+	limbs(model, Vector3(0.42, 1.12, 0.04), "legs", func(p: Node3D, _s: float):
+		part(p, "pill", Vector3(0.44, 0.66, 0.46), Vector3(0, -0.28, 0), main)                         # thigh
+		part(p, "pill", Vector3(0.36, 0.6, 0.38), Vector3(0, -0.72, 0.04), main)                       # shin
+		part(p, "ball", Vector3(0.36, 0.26, 0.3), Vector3(0, -0.5, -0.14), accent)                     # bark knee
+		part(p, "ball", Vector3(0.5, 0.18, 0.56), Vector3(0, -1.04, -0.06), dark)                      # root foot
+		for k in 3:
+			part(p, "tip", Vector3(0.08, 0.24, 0.08), Vector3((k - 1) * 0.16, -1.08, -0.32), claw, Vector3(-80, 0, 0)))
+	var h := hips_at(1.12)
+	part(h, "ball", Vector3(0.9, 0.5, 0.66), Vector3(0, 0.02, 0), dark)                               # pelvis of roots
+	part(h, "ball", Vector3(1.3, 1.2, 1.0), Vector3(0, 0.72, 0.02), main)                             # barrel trunk
+	for v in [Vector3(-0.2, 0.42, -0.48), Vector3(0.2, 0.42, -0.48), Vector3(-0.3, 0.7, -0.46), Vector3(0.0, 0.7, -0.5),
+			Vector3(0.3, 0.7, -0.46), Vector3(-0.17, 0.98, -0.44), Vector3(0.17, 0.98, -0.44)]:
+		part(h, "ball", Vector3(0.32, 0.26, 0.1), v, accent)                                         # bark plates
+	part(h, "ball", Vector3(1.1, 0.6, 0.8), Vector3(0, 1.18, 0.22), belly)                            # mossy hump
+	for v in [Vector3(0.3, 1.42, 0.3), Vector3(-0.28, 1.4, 0.36), Vector3(0.0, 1.5, 0.12), Vector3(0.42, 1.2, 0.5)]:
+		part(h, "tip", Vector3(0.1, 0.36, 0.1), v, claw, Vector3(-25, 0, 0))                           # thorns
+	part(h, "ball", Vector3(0.16, 0.16, 0.08), Vector3(0, 0.66, -0.54), glow)                         # heart-knot
+	var hd := pivot(h, Vector3(0, 1.22, -0.3), "Head")
+	model.head = hd
+	part(hd, "ball", Vector3(0.46, 0.4, 0.44), Vector3(0, 0.08, -0.04), main)
+	part(hd, "box", Vector3(0.52, 0.12, 0.3), Vector3(0, 0.22, -0.12), accent, Vector3(-10, 0, 0))   # bark brow
+	eyes(hd, 0.06, Vector3(0.12, 0.12, -0.22), Vector3(0.3, 0.0, -1.0), 0.4, accent)
+	pair(hd, "tip", Vector3(0.1, 0.4, 0.1), Vector3(0.18, 0.34, 0.06), claw, Vector3(-35, 0, -35))      # antler roots
+	limbs(h, Vector3(0.78, 1.02, -0.02), "arms", func(p: Node3D, s: float):
+		part(p, "ball", Vector3(0.56, 0.44, 0.56), Vector3(0, 0.0, 0), accent)                         # bark pauldron
+		part(p, "pill", Vector3(0.34, 0.66, 0.34), Vector3(0, -0.36, 0), main)
+		part(p, "pill", Vector3(0.3, 0.62, 0.3), Vector3(0, -0.86, -0.06), main, Vector3(12, 0, 0))
+		if s > 0.0:
+			# The maul: a great knot of root and stone for a fist.
+			part(p, "ball", Vector3(0.62, 0.56, 0.62), Vector3(0, -1.28, -0.12), dark)
+			part(p, "ball", Vector3(0.3, 0.26, 0.3), Vector3(0.18, -1.42, -0.3), accent)
+			pair(p, "tip", Vector3(0.1, 0.28, 0.1), Vector3(0.22, -1.32, -0.18), claw, Vector3(0, 0, -80))
+		else:
+			# The root hand: long clawed fingers.
+			part(p, "ball", Vector3(0.34, 0.26, 0.34), Vector3(0, -1.22, -0.1), dark)
+			for k in 3:
+				part(p, "tip", Vector3(0.07, 0.42, 0.07), Vector3((k - 1) * 0.1, -1.44, -0.16), claw, Vector3(15, 0, 0))
+		hand(p, Vector3(0, -1.24, -0.12), s))
 
 
 ## NPC people (GDD 09): one human rig, two outfits. The scout is hooded with a walking staff

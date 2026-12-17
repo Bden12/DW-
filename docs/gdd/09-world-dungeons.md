@@ -379,7 +379,7 @@ shrine 3, outside the Matriarch's arena.
 | Shrine 1 `q` | north of the hall, before the ring |
 | West | a **rot bulb** rots the vine wall; valve chamber `W` (ambush, Leechling pods, urns with a Hollowstump); valve 1 drains stage 1 **and the north rot pool** (backtrack 1); shrine 2 `u`; a second bulb and wall on a side path to secret `X` |
 | North | past the drained pool: secret `V`, then valve chamber `N`, **the combination room**: a Bogmarshal warband among spore traps and toxic pools; two bloom plates (in time) raise the sinking pads of a crossing over a channel to valve 2's island; valve 2 stops the room's spore traps |
-| East | three **bloom plates** in 10 s open the gate to `B`, the Thornwarden's room (row 136; an Elite Gloomtoad stands in) which drops the **Rot Key** |
+| East | three **bloom plates** in 10 s open the gate to `B`, the **Thornwarden**'s room (step 149: a rooted mini-boss, below) which drops the **Rot Key** |
 | South-east | the key door (backtrack 2) → **the Rot Shaft** (below) → valve chamber `D`, valve 3, and the Elite room `H` behind secret `Z` (Hard) → back up the shaft's return line to the ring |
 | Down | stair → shrine 3 `z` → arena `M` (plain until rows 137-138) |
 

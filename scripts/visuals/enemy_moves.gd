@@ -646,6 +646,40 @@ const KEYS := {
 	"rs_sink": [
 		[0.3, {"sq": 0.1, "rise": 0.04, "lean": -0.15, "head": -0.25, "arm": -1.2, "off": -1.2}, "io"],
 		[1.0, {"sq": -0.3, "lean": 0.5, "head": 0.5, "arm": 0.6, "off": 0.6, "stance": 0.4}, "in"]],
+
+	# --- Thornwarden (step 149): a rooted giant. Its maul-arm hauled up over the shoulder (the
+	# readable cock), a heavy downward smash; both root-hands driven into the floor for the thorn
+	# lines (held) and ripped up as they burst; a stamp that sends the ring; heaving its roots free
+	# (held, leaning back), the bowed charge, and stuck to the knees, arms flailing (held).
+	"tw_ready": [
+		[0.4, {"arm": -2.6, "arm_yaw": -0.4, "off": -0.6, "lean": -0.25, "sq": -0.1, "twist": -0.3, "head": 0.15, "stance": 0.3}, "io"],
+		[1.0, {"arm": -2.75, "arm_yaw": -0.45, "off": -0.7, "lean": -0.3, "sq": -0.13, "twist": -0.34, "head": 0.18, "stance": 0.32}, "io"]],
+	"tw_smash": [
+		[0.3, {"arm": -0.2, "arm_yaw": 0.3, "off": -0.3, "lean": 0.55, "sq": 0.16, "lunge": 0.35, "twist": 0.25, "head": 0.2, "stance": 0.4}, "in"],
+		[0.55, {"arm": -0.1, "arm_yaw": 0.3, "off": -0.2, "lean": 0.5, "sq": 0.1, "lunge": 0.35, "twist": 0.2, "stance": 0.4}, "out"],
+		[1.0, {}, "io"]],
+	"tw_root": [
+		[0.35, {"arm": -0.9, "off": -0.9, "lean": 0.55, "sq": 0.2, "lunge": 0.15, "head": 0.25, "stance": 0.5}, "io"],
+		[1.0, {"arm": -0.8, "off": -0.8, "lean": 0.6, "sq": 0.24, "lunge": 0.17, "head": 0.3, "stance": 0.52}, "io"]],
+	"tw_rip": [
+		[0.25, {"arm": -2.4, "off": -2.4, "lean": -0.3, "sq": -0.15, "rise": 0.06, "head": -0.3, "stance": 0.4}, "out"],
+		[1.0, {}, "io"]],
+	"tw_stamp": [
+		[0.4, {"arm": -1.6, "off": -1.6, "arm_yaw": -1.0, "rise": 0.12, "lean": -0.15, "sq": -0.12, "head": -0.15, "stance": 0.2}, "io"],
+		[1.0, {"arm": -1.7, "off": -1.7, "arm_yaw": -1.1, "rise": 0.14, "lean": -0.18, "sq": -0.14, "head": -0.18, "stance": 0.22}, "io"]],
+	"tw_heave": [
+		[0.35, {"arm": -2.2, "off": -2.2, "lean": -0.4, "sq": -0.18, "rise": 0.08, "head": -0.35, "stance": 0.45, "twist": 0.1}, "io"],
+		[1.0, {"arm": -2.3, "off": -2.3, "lean": -0.45, "sq": -0.2, "rise": 0.1, "head": -0.38, "stance": 0.47, "twist": -0.1}, "io"]],
+	"tw_charge": [
+		[0.1, {"arm": -0.6, "off": -0.6, "lean": 0.6, "lunge": 0.3, "head": 0.3, "stance": 0.35}, "out"],
+		[0.9, {"arm": -0.7, "off": -0.7, "lean": 0.6, "lunge": 0.3, "head": 0.3, "stance": 0.35}, "linear"],
+		[1.0, {"lean": 0.3}, "io"]],
+	"tw_stuck": [
+		[0.2, {"sq": 0.3, "rise": -0.35, "lean": 0.35, "arm": -1.8, "off": -0.4, "head": 0.4, "stance": 0.6}, "out"],
+		[1.0, {"sq": 0.32, "rise": -0.37, "lean": 0.3, "arm": -0.6, "off": -1.9, "head": 0.35, "stance": 0.6}, "io"]],
+	"tw_block": [
+		[0.25, {"lean": -0.08, "sq": -0.04, "twist": 0.12}, "out"],
+		[1.0, {}, "io"]],
 }
 
 const CONTACT := {"gh_bite": 0.25, "gh_bite2": 0.22, "rc_stomp": 0.72, "gh_leap": 0.85, "rc_jab": 0.2, "mb_spit": 0.5, "mb_puff": 0.8,
@@ -657,10 +691,10 @@ const CONTACT := {"gh_bite": 0.25, "gh_bite2": 0.22, "rc_stomp": 0.72, "gh_leap"
 	"bc_snip": 0.3, "bc_slam": 0.7, "bc_sweep": 0.55, "sg_swing": 0.9, "gr_rake": 0.15, "tp_snap": 0.3, "tp_jet": 0.12, "tp_burst": 0.12,
 	"rc_burst": 0.25, "mb_pop": 0.3,
 	"sp_spit": 0.45, "hs_snap": 0.3, "hs_spit": 0.12, "hs_burst": 0.12,
-	"gt_swipe": 0.25, "gt_slam": 0.7,
+	"gt_swipe": 0.25, "gt_slam": 0.7, "tw_smash": 0.3, "tw_rip": 0.25,
 	"rs_rake": 0.25, "rs_drag": 0.45}
 
-const HOLDS := ["gh_coil", "rc_lower", "rc_curl", "sw_rear", "mb_root", "hx_tether", "sg_shield", "sg_brace", "wc_ready", "wc_order", "wc_horn", "sm_gape", "bc_ready", "bc_crouch", "gr_rear", "tp_ready", "tp_aim", "lev_call", "lev_rear", "rc_fuse", "mb_wilt", "sp_rear", "hs_ready", "hs_aim", "hs_dig", "bm_ready", "bm_order", "bm_horn", "bm_burrow", "gt_ready", "gt_crouch", "gt_aim", "lt_coil", "lt_cling", "rs_ready"]
+const HOLDS := ["gh_coil", "rc_lower", "rc_curl", "sw_rear", "mb_root", "hx_tether", "sg_shield", "sg_brace", "wc_ready", "wc_order", "wc_horn", "sm_gape", "bc_ready", "bc_crouch", "gr_rear", "tp_ready", "tp_aim", "lev_call", "lev_rear", "rc_fuse", "mb_wilt", "sp_rear", "hs_ready", "hs_aim", "hs_dig", "bm_ready", "bm_order", "bm_horn", "bm_burrow", "gt_ready", "gt_crouch", "gt_aim", "lt_coil", "lt_cling", "rs_ready", "tw_ready", "tw_root", "tw_stamp", "tw_heave", "tw_stuck"]
 
 ## On-death moves: the only ones a corpse plays after "die" (see DeathEffects).
 const DEATH := ["rc_fuse", "rc_burst", "mb_wilt", "mb_pop"]
@@ -686,6 +720,7 @@ const BASIC := {
 	"Gloomtoad": {"windup": "gt_ready", "strike": "gt_swipe"},
 	"Leechling": {"windup": "lt_coil", "strike": "lt_hop"},
 	"Rootstalker": {"windup": "rs_ready", "strike": "rs_rake", "emerge": "rs_burst", "sink": "rs_sink"},
+	"Thornwarden": {"windup": "tw_ready", "strike": "tw_smash", "block": "tw_block"},
 }
 
 
