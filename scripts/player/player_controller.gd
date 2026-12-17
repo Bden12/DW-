@@ -143,8 +143,82 @@ func setup(p: PlayerProgress, f: CreatureFormDef) -> void:
 func _load_spells(f: CreatureFormDef) -> void:
 	caster.slots.clear()
 	caster.active_slot = 0
-	for id in f.spells:
+	for id in spell_choice():
 		caster.slots.append(SliceContent.spell(id))
+
+
+## Step 155 (Builds B8): everything the player may slot: the form's spells plus what worn gear grants.
+func spell_pool() -> Array[StringName]:
+	var out: Array[StringName] = []
+	for id in form.spells:
+		out.append(id)
+	for id in progress.equipment.granted_spells():
+		if not out.has(id):
+			out.append(id)
+	return out
+
+
+## The two slotted spell ids: the picks that are still on offer, else the form's own.
+func spell_choice() -> Array[StringName]:
+	return SpellGrants.resolve(form.spells, progress.equipment.granted_spells(), progress.spell_picks)
+
+
+## Rebuilds the slots after gear changed (keeps the active slot and cooldowns); a pick whose item came off
+## falls back to a form spell.
+func refresh_spells() -> void:
+	if caster == null or progress == null or form == null:
+		return
+	var ids := spell_choice()
+	var same := ids.size() == caster.slots.size()
+	for i in ids.size() if same else 0:
+		same = same and caster.slots[i].id == ids[i]
+	if same:
+		return
+	var keep := caster.active_slot
+	caster.slots.clear()
+	for id in ids:
+		caster.slots.append(SliceContent.spell(id))
+	caster.active_slot = mini(keep, maxi(caster.slots.size() - 1, 0))
+
+
+## Puts `id` in slot `slot` (0 or 1) if it is on offer; remembered in the save.
+func pick_spell(slot: int, id: StringName) -> bool:
+	if slot < 0 or slot > 1 or not spell_pool().has(id):
+		return false
+	progress.spell_picks[slot] = id
+	var other := 1 - slot
+	if progress.spell_picks[other] == id:
+		progress.spell_picks[other] = &""   # one spell, one slot: the other falls back to its default
+	refresh_spells()
+	return true
+
+
+## Utility spell buffs running on the player: id -> seconds left.
+var _spell_buffs: Dictionary = {}
+
+
+func spell_buff_left(id: StringName) -> float:
+	return float(_spell_buffs.get(id, 0.0))
+
+
+func _buff_amount(id: StringName) -> float:
+	return float(Tuning.SPELL_GUARD_UP if id == &"guard" else Tuning.SPELL_QUICKSTEP) if spell_buff_left(id) > 0.0 else 0.0
+
+
+func _start_spell_buff(s: SpellDef) -> void:
+	_spell_buffs[s.buff] = s.duration
+	if s.buff == &"guard":
+		recompute_stats()   # DEF follows the buff (recompute_stats applies it)
+
+
+func _tick_spell_buffs(delta: float) -> void:
+	for k in _spell_buffs.keys():
+		_spell_buffs[k] -= delta
+		if _spell_buffs[k] <= 0.0:
+			_spell_buffs.erase(k)
+			popup_text("%s ends" % ("Guard Up" if k == &"guard" else "Quickstep"), Color(0.7, 0.75, 0.85))
+			if k == &"guard":
+				recompute_stats()
 
 
 ## Permanent evolution (GDD 02): checks and records it on PlayerProgress, then becomes the
@@ -202,17 +276,19 @@ func become(f: CreatureFormDef) -> void:
 func recompute_stats(refill: bool = false) -> void:
 	level = progress.level
 	set_stats(progress.equipment.total_stats(form.stats_at(progress.level).plus(progress.bought_stats)), refill)
+	stats.defense *= 1.0 + _buff_amount(&"guard")   # Guard Up (step 155)
 	caster.set_max_mp(stats.mp, refill)
+	refresh_spells()
 	_sync_chip_rules()
 
 
 func move_speed() -> float:
-	return BASE_MOVE_SPEED * (1.0 + stats.speed / 1000.0) * (1.0 + _archetype_spd() * Tuning.ARCHETYPE_MOVE_SHARE + _gear_haste()) * terrain_mult * statuses.move_mult()
+	return BASE_MOVE_SPEED * (1.0 + stats.speed / 1000.0) * (1.0 + _archetype_spd() * Tuning.ARCHETYPE_MOVE_SHARE + _gear_haste()) * terrain_mult * statuses.move_mult() * (1.0 + _buff_amount(&"quickstep"))
 
 
 ## Swings, shots and wind-ups take 1 / this as long (Numb slows them: GDD 17 A).
 func attack_speed() -> float:
-	return statuses.attack_speed_mult() * (1.0 + _archetype_spd() + _gear_haste())
+	return statuses.attack_speed_mult() * (1.0 + _archetype_spd() + _gear_haste() + _buff_amount(&"quickstep"))
 
 
 ## The Scout Board's haste (Tuning.ARMOR_HASTE, step 128).
@@ -1675,6 +1751,34 @@ func _release_spell(s: SpellDef, boost: float = 1.0) -> void:
 			_cleanse_sound(statuses.cleanse_one())   # Minor Mend also takes a stack off each debuff (GDD 17 A)
 			progress.tech.add_hit(Enums.WeaponType.CAST, matches, progress.level, progress.level)
 			_show_ring(1.2, s.color)
+		SpellDef.Shape.BUFF:
+			_start_spell_buff(s)
+			_utility_fx(s)
+			popup_text("%s +%d%%" % [s.display_name, roundi(s.amount * 100)], s.color)
+		SpellDef.Shape.PURGE:
+			statuses.clear_debuffs()
+			_utility_fx(s)
+			popup_text("Purged", s.color)
+		SpellDef.Shape.SNARE:
+			var spot := global_position + forward() * minf(s.range, 4.0)
+			_show_ring_at(spot, s.radius, s.color)
+			_utility_fx(s, spot)
+			for e in get_tree().get_nodes_in_group("enemies"):
+				var enemy := e as Combatant
+				if enemy and not enemy.is_dead() and Vector2(enemy.global_position.x - spot.x, enemy.global_position.z - spot.z).length() <= s.radius + enemy.hit_radius() - 0.5:
+					inflict(enemy, s.status, 0.0, false, true, s.duration)
+					enemy.popup_text("Rooted", s.color)
+		SpellDef.Shape.CONE:
+			_utility_fx(s)
+			var f := forward()
+			for e in get_tree().get_nodes_in_group("enemies"):
+				var enemy := e as Combatant
+				if enemy == null or enemy.is_dead():
+					continue
+				var to := enemy.global_position - global_position
+				to.y = 0.0
+				if to.length() <= s.range + enemy.hit_radius() and (to.length() < 0.8 or rad_to_deg(f.angle_to(to)) <= s.radius):
+					spell_strike(enemy, s, boost)
 		SpellDef.Shape.PROJECTILE:
 			var dir := _aim_direction()
 			var shot := Projectile.fire(get_parent(), global_position + Vector3(0, 1.0, 0) + dir * 0.6, dir,
@@ -1694,6 +1798,21 @@ func _release_spell(s: SpellDef, boost: float = 1.0) -> void:
 				to.y = 0.0
 				if enemy and not enemy.is_dead() and to.length() <= s.radius + enemy.hit_radius() - 0.5:
 					spell_strike(enemy, s, boost)
+
+
+## Step 155: a utility spell's cast sound and readable effect (a ring, plus a flash on the body).
+func _utility_fx(s: SpellDef, at: Vector3 = Vector3.INF) -> void:
+	var name: String = {&"guard_up": "spell_guard", &"quickstep": "spell_quick", &"root_snare": "spell_snare",
+		&"purge": "spell_purge", &"frost_breath": "spell_frost"}.get(s.id, "")
+	var pos := global_position if at == Vector3.INF else at
+	if name != "":
+		Sfx.play(name, pos + Vector3(0, 1.0, 0), -3.0, 1.0, true)
+	if s.shape == SpellDef.Shape.CONE:
+		SpellFx.cast_flash(get_parent(), global_position + Vector3(0, 1.0, 0) + forward() * 0.8, s.element, 1.0)
+		SpellFx.impact(get_parent(), global_position + Vector3(0, 0.8, 0) + forward() * s.range * 0.6, s.element, 1.0)
+	elif s.shape != SpellDef.Shape.SNARE:
+		_show_ring(1.6, s.color)
+		RewardFx.ring(get_parent(), global_position, s.color, 2.2, 0.6)
 
 
 ## An owned Cast relic with `effect`, or null. Until builds plan row B5 gives relics a universal slot,
@@ -2119,6 +2238,7 @@ func _tick_perks(delta: float) -> void:
 	for k in _perk_cd:
 		_perk_cd[k] = maxf(_perk_cd[k] - delta, 0.0)
 	_riptide_t = maxf(_riptide_t - delta, 0.0)
+	_tick_spell_buffs(delta)
 	_weave_t = maxf(_weave_t - delta, 0.0)
 	if _perk(&"lifebloom") and caster.since_hit >= ArmorPerks.value(&"lifebloom", "after") and hp < max_hp and not is_dead():
 		hp = minf(hp + max_hp * ArmorPerks.value(&"lifebloom") * delta, max_hp)   # quiet: no number every frame

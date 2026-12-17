@@ -32,6 +32,8 @@ var perk: StringName = &""
 ## Step 154 (Builds B4): a weapon's picked mastery perks, one entry per slot (WeaponPerks ids; "" = no pick,
 ## the first unlocked one is used). One slot; an Epic or better drop rarely has two. `perk` is the rolled one.
 var mastery: Array = [&""]
+## Step 155 (Builds B8): a utility spell this armor grants while worn (SpellGrants id; "" = none).
+var spell: StringName = &""
 
 
 func _init() -> void:
@@ -282,6 +284,8 @@ func describe(tech: float = -1.0) -> String:
 			lines.append("Haste +%d%% swing and run speed" % roundi(armor.haste_bonus() * 100))
 		if perk != &"":
 			lines.append("Perk: %s - %s" % [perk_name(), perk_text()])
+		if spell != &"":
+			lines.append("Grants spell: %s" % SpellGrants.describe(spell))
 	var s := stat_bonus()
 	var parts: Array[String] = []
 	for st in Enums.Stat.values():

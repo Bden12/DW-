@@ -98,6 +98,9 @@ static func _bag_root(menu: MenuScreen, player: PlayerController, scene: Node = 
 	out.append({"text": player.relic.display_name if player.relic else "(no relic)", "tag": "RELIC", "icon": "relic",
 		"color": UiStyle.GOLD, "desc": _relic_desc(player, player.relic),
 		"action": func(): menu.push("Choose a relic", func(): return _relic_page(player))})
+	out.append({"text": "Spells", "icon": "spell", "tag": " / ".join(player.caster.slots.map(func(s): return s.display_name)),
+		"desc": "Pick the spell for each of your 2 slots. Spells worn gear grants show here while it is worn; taking the gear off puts a form spell back.",
+		"action": func(): menu.push("Spells", func(): return _spell_page(menu, player))})
 	out.append({"text": "Socket chips", "icon": "chip", "desc": "Put chips into the slots of your gear. Taking a chip out is free.",
 		"action": func(): menu.push("Socket chips: choose a piece", func(): return _chip_piece_page(menu, player))})
 	out.append({"text": "Quick slots", "icon": "quick", "desc": "Choose which disks sit on keys 1-4 (D-pad down + %s on a pad)." % PlayerInput.pad_text("B"),
@@ -179,6 +182,36 @@ static func _relic_desc(player: PlayerController, r: RelicDef) -> String:
 		return "Spells: %s\n(works on every spell you cast while you own it, whatever weapon you hold)" % r.description
 	var state := "active" if r.active_for(player.weapon) else "inactive with your %s weapon" % Enums.WEAPON_TYPE_NAMES[player.weapon.type]
 	return "%s weapons: %s\n(%s)" % [Enums.WEAPON_TYPE_NAMES[r.weapon_type], r.description, state]
+
+
+## Step 155 (Builds B8): the spell picker. One row per spell on offer; choosing it fills the slot.
+static func _spell_page(menu: MenuScreen, player: PlayerController) -> Array:
+	var out: Array = []
+	var granted := player.progress.equipment.granted_spells()
+	for slot in 2:
+		var cur: SpellDef = player.caster.slots[slot] if slot < player.caster.slots.size() else null
+		out.append({"text": "Slot %d: %s" % [slot + 1, cur.display_name if cur else "(empty)"], "icon": "spell",
+			"desc": "Choose the spell for slot %d." % (slot + 1),
+			"action": func(): menu.push("Slot %d spell" % (slot + 1), func(): return _spell_pick_page(menu, player, slot))})
+	out.append({"text": "Granted by gear: %s" % (", ".join(granted.map(func(id): return SliceContent.spell(id).display_name)) if not granted.is_empty() else "none"),
+		"icon": "spell", "desc": "Sage boards, other drops and some relics grant a spell while worn. Shops never sell them.", "disabled": true})
+	return out
+
+
+static func _spell_pick_page(menu: MenuScreen, player: PlayerController, slot: int) -> Array:
+	var out: Array = []
+	var granted := player.progress.equipment.granted_spells()
+	for id in player.spell_pool():
+		var s := SliceContent.spell(id)
+		var from_gear := granted.has(id) and not player.form.spells.has(id)
+		var line := s.blurb if s.blurb != "" else "%s spell, power %d." % [Enums.Element.keys()[s.element].capitalize(), roundi(s.power)]
+		out.append({"text": s.display_name, "icon": "spell", "tag": "GEAR" if from_gear else "FORM",
+			"subtitle": "%d MP" % roundi(s.mp_cost), "desc": "%s\n%s" % [line, "Granted by your worn gear." if from_gear else "One of your form's spells."],
+			"equipped": slot < player.caster.slots.size() and player.caster.slots[slot].id == id,
+			"action": func():
+				player.pick_spell(slot, id)
+				menu.back()})
+	return out
 
 
 static func _relic_page(player: PlayerController) -> Array:

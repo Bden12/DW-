@@ -154,6 +154,7 @@ and are not migrated. Kills by DoT do not fire `kill` yet.
 
 ### Spells
 - The form's elemental attack line stays (GDD 05).
+- **Settled in step 155 (row B8).** Armor carries the spell (`SpellGrants`), relics via `SpellGrants.RELIC`; details in GDD 05.
 - **Utility spells** (Guard Up, Quickstep, Root Snare, Purge and new ones) come from **Sage boards, relics and
   drops**. An item with a spell grants it while equipped; the 2 spell slots stay.
 

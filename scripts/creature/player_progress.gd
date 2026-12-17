@@ -36,6 +36,8 @@ var met_hazards: Dictionary = {}
 ## for a save made before they existed, which starts with the weapon in hand in slot 1.
 var fav_weapons: Array = [null, null, null, null]
 var fav_seeded := false
+## Step 155: the spell id chosen for each of the 2 spell slots ("" = the form's own default).
+var spell_picks: Array[StringName] = [&"", &""]
 
 
 func record_clear(dungeon_id: StringName, seconds: float, mode: Enums.Mode) -> void:
