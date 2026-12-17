@@ -227,6 +227,10 @@ const FAMILY_STATUS := {
 	"Gauntlets": [Enums.Status.WEAKEN, 0.08, false], "Talons": [Enums.Status.BLEED, 0.15, false],
 	"Breakers": [Enums.Status.EXPOSED, 0.08, false],
 }
+## Step 154 (Builds B4): weapon mastery perks unlock at these tech levels of the weapon's type (GDD 22). An Epic
+## or better drop has this chance to carry a second mastery slot.
+const MASTERY_TECH := [150, 400, 800, 1300]
+const MASTERY_SECOND_CHANCE := 0.12
 ## Element infusion: a weapon's hit element applies this status, at this chance per hit.
 const ELEMENT_STATUS := {
 	Enums.Element.FIRE: Enums.Status.BURN, Enums.Element.WATER: Enums.Status.CHILL,
@@ -274,6 +278,11 @@ const TECH_CAP := 3000.0
 const TECH_PER_HIT := 2.25
 const SPECIALTY_MULT := 2.0
 const BLOCKED_TECH_MULT := 0.5
+## Catch-up tech (B12, GDD 04): a weapon type whose tech is below CATCHUP_FRACTION of your best
+## type's tech gains CATCHUP_TECH_MULT times as much per hit, until it reaches that fraction.
+## The best type itself never gets it, and Cast is not a weapon type for this.
+const CATCHUP_TECH_MULT := 1.5
+const CATCHUP_FRACTION := 0.5
 const GRADE_TECH_REQ := [0, 150, 400, 800, 1300, 1900, 2600]
 const GRADE_BASE_ATK := [20, 45, 85, 140, 210, 300, 420]
 ## Melee weapons hit this much harder than ranged ones: they trade blows at arm's length (GDD 04).

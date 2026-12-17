@@ -2131,7 +2131,7 @@ func receive(result: Dictionary, from: Node = null) -> void:
 		_parry(from as Enemy)
 		return
 	if weapon and weapon.dodge_chance() > 0.0 and result.get("damage", 0) > 0 and rng.randf() < weapon.dodge_chance():
-		_dodged()   # a passive Rapier dodge: the hit does nothing (no button, GDD 03)
+		_dodged(from as Combatant)   # a passive Rapier dodge: the hit does nothing (no button, GDD 03)
 		return
 	if guarding and result.get("guard_break", false) and _stance_up():
 		result = result.duplicate()
@@ -2164,8 +2164,8 @@ func receive(result: Dictionary, from: Node = null) -> void:
 		_perk_after_taken(telegraphed)
 
 
-func _dodged() -> void:
-	build.fire(BuildEvents.DODGE, {})
+func _dodged(attacker: Combatant = null) -> void:
+	build.fire(BuildEvents.DODGE, {"enemy": attacker, "result": {}})
 	popup_text("Dodged", Color(0.75, 0.9, 1.0))
 	Sfx.play("whoosh", global_position + Vector3(0, 1, 0), -7.0, 1.7, true)
 
@@ -2501,6 +2501,26 @@ func _sync_chip_rules() -> void:
 	for r in PassiveTree.rules(progress):
 		build.add_rule(r)
 	_sync_relic2_rules()
+	_perk_key = ""
+	_sync_weapon_perks()
+
+
+## Step 154: the active mastery perks and the rolled perk of the worn weapon, as BuildEvents rules.
+## Rebuilt when the weapon, a pick or the tech that unlocks a perk changes (cheap key check).
+var _perk_key := ""
+
+
+func _sync_weapon_perks() -> void:
+	if build == null or progress == null or weapon_item == null or weapon == null:
+		return
+	var tech := progress.tech.get_tech(weapon.type)
+	var key := "%d|%s|%s" % [weapon_item.uid, weapon_item.perk, str(weapon_item.active_mastery(tech))]
+	if key == _perk_key:
+		return
+	_perk_key = key
+	build.clear_source(WeaponPerks.SOURCE)
+	for r in WeaponPerks.rules_for(weapon_item, tech):
+		build.add_rule(r)
 
 
 ## Rebuilds the weapon's rules (its family's default status and its element's infusion) when the
@@ -2510,6 +2530,7 @@ func _sync_build_rules() -> void:
 		return
 	var elem: Array = weapon_item.hit_element() if weapon_item else [weapon.element, 0.0]
 	var key := "%s|%d|%d|%d|%s" % [weapon.family, weapon.status, int(weapon.status_chance * 1000), elem[0], str(weapon.status_on_crit)]
+	_sync_weapon_perks()
 	if key == _rules_key:
 		return
 	_rules_key = key

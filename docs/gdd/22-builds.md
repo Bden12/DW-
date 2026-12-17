@@ -118,10 +118,9 @@ and are not migrated. Kills by DoT do not fire `kill` yet.
 - **Fusing 3 copies to grade up** stays.
 
 ### Weapon perks
-- **Mastery perks:** each family has 3-4 fixed perks unlocked at tech thresholds of its type (proposal: 150 / 400 /
-  800 / 1300); you pick which one is active on each weapon: **one**, and an Epic or better drop rarely has a second slot (owner).
-- **Rolled perk:** every *dropped* weapon rolls one perk from its family pool, like armor (`ArmorPerks`
-  pattern). Shop weapons have none.
+- **Mastery perks (settled in step 154):** each family has **4** fixed perks unlocked at **150 / 400 / 800 / 1300** tech of its type; you pick which one is active on each weapon: **one**, and an Epic or better drop has a **12%** chance of a second slot (owner). Details in GDD 06.
+- **Rolled perk:** every *dropped* weapon rolls one of its family's **3** perks, like armor (`ArmorPerks`
+  pattern; `WeaponPerks`). Shop weapons have none. **Built in step 154.**
 
 ### Relics (settled, built in step 153, B5; details in GDD 06)
 - **Slot 1 (type-locked):** reshapes the weapon (waves, splits, rings, echoes). 3-4 per type, each a trade-off

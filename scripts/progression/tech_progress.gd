@@ -46,10 +46,24 @@ static func gain_per_hit(is_specialty: bool, player_level: int, enemy_level: int
 	return g
 
 
+## Highest tech among the weapon types (Cast excluded).
+func best_tech() -> float:
+	return values[dominant_type()]
+
+
+## Catch-up (GDD 04): x CATCHUP_TECH_MULT while this type is below CATCHUP_FRACTION of your best
+## type's tech. The best type itself, and Cast, get 1.0.
+func catchup_mult(type: Enums.WeaponType) -> float:
+	if type == Enums.WeaponType.CAST:
+		return 1.0
+	return Tuning.CATCHUP_TECH_MULT if values[type] < best_tech() * Tuning.CATCHUP_FRACTION else 1.0
+
+
 ## Registers one hit with a weapon type. Returns the tech gained.
 func add_hit(type: Enums.WeaponType, is_specialty: bool, player_level: int, enemy_level: int, blocked: bool = false) -> float:
 	var before: float = values[type]
-	values[type] = minf(before + gain_per_hit(is_specialty, player_level, enemy_level, blocked, before), Tuning.TECH_CAP)
+	var gain := gain_per_hit(is_specialty, player_level, enemy_level, blocked, before) * catchup_mult(type)
+	values[type] = minf(before + gain, Tuning.TECH_CAP)
 	return values[type] - before
 
 
