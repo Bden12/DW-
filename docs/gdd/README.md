@@ -29,7 +29,7 @@ All numbers in this doc are **starting values for tuning**. They live in data fi
 | 19 | [Gate Siege: winning the dungeon's door](19-gate-siege.md) (design: a lane-defence event that unlocks each dungeon) |
 | 20 | [The Lantern Deep: delving to the next region](20-the-deep.md) (design: an endless dark mine behind a lantern beetle; depth 12 opens region 2) |
 | 21 | [Polish: region 1 finished](21-polish.md) (design: readability, camp, environment, music, VFX, onboarding and goals, ranked) |
-| 22 | [Builds: making choices matter](22-builds.md) (design: triggers and statuses, % chips, weapon perks, two relic slots, form trees and ascendancy, element trees, Distorted dungeons; plan in [PLAN-builds](../PLAN-builds.md)) |
+| 22 | [Builds: making choices matter](22-builds.md) (built: triggers and statuses, % chips, weapon perks, two relic slots, form trees and ascendancy, element trees, Distorted dungeons; plan in [PLAN-builds](../PLAN-builds.md)) |
 
 What comes next and in what order: [the roadmap](../ROADMAP.md).
 
@@ -45,3 +45,11 @@ What comes next and in what order: [the roadmap](../ROADMAP.md).
 - **Sapstones**: leftover siege sap turned into a graft for a chip at the Forge (GDD 19).
 - **Favourites**: up to four weapons marked to cycle with the swap key (GDD 03).
 - **Compendium**: the in-game reference book (GDD 16).
+- **Keystone / notable**: the big passive-tree nodes. A notable is a strong node on the way; a keystone changes a rule and carries a trade-off (GDD 22).
+- **Ascendancy**: a form's extra sub-tree, filled with points from boss and dungeon feats (GDD 22).
+- **Reaction**: two statuses meeting on a target to make a bigger effect, with a cue on the body (GDD 22).
+- **Distorted / distortion value**: a cleared dungeon rerolled with modifiers and curses from the camp device; the distortion value is the summed difficulty that scales its rewards (GDD 22, GDD 10).
+- **Aether Core**: an element's rare boss drop, the material of the element trees (GDD 22).
+- **Glass gear**: Hard-and-up chips and perks with a bigger upside and extra damage taken (GDD 06).
+- **Trigger chip**: a chip that holds one rule ("on crit, ...") instead of a stat; weapon and armor lists differ (GDD 06, 22).
+- **Mastery perk**: a weapon-family perk, unlocked by tech or rolled on a drop (GDD 06 Weapon perks).

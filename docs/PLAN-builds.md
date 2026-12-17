@@ -1,6 +1,6 @@
 # Builds plan: triggers, statuses, trees, ascendancy, element trees, Distorted dungeons
 
-**Status (17 Dec 2026): planned (step 147).** Design and every decision: [GDD 22](gdd/22-builds.md).
+**Status (17 Dec 2026): built (rows B0-B14, B16 docs step 182); open: B15 build-variety check and GDD 09 re-measure (need a bot with trees and chips).** Design and every decision: [GDD 22](gdd/22-builds.md).
 Each row below is one fresh session: `lean-session` + `session-sync` first, claim the next free step number
 (write "plan row B<n>" in the claim), then the skill named. **Model:** big = one `advisor` call on the design
 (CLAUDE.md); light/medium = none. Merge each verified step to `main` before a row that depends on it.
@@ -27,7 +27,7 @@ Order: foundations first (owner's choice): research → shared language → item
 | B13b | | **Distorted dungeons 2**: boss twists (phase 2 arena from the start, a move from another phase), hazard spread / mixed hazard sets, darkness, reshuffled waves, a roaming Rampager, the lasting Weaken curse; add rows to `Distortion.MODS` | `dungeon`, `enemy-kind` | medium | unit + `--full` | B13, 138 | done, step 166 (GDD 22 "Built"; Matriarch twists included, row 138 merged mid-step) |
 | B14 | step 167 | **Element trees**: five trees, one primary (complete) + one secondary (tier 1), shards + Aether Cores, effects with real spectacle (VFX, sound) | `ui-feature`, `sfx`, `creature-animation` | big | unit + `--full` | B2, B6, B13 |  built, step 167 (GDD 22 "Built", GDD 16); prices provisional until B15 |
 | B15 | step 172 | **Economy and balance pass**: shard income vs every sink (trees, respec, rerolls, element trees, fusion), build variety check, GDD 09 targets | `balance-pass`, `item-economy` | big (balance) | balance runs | B3-B14 | partly done, step 172 (GDD 22 Economy targets): income measured, element cores cut 14 to 5; build-variety and GDD 09 re-measure need a bot with trees (open) |
-| B16 | | **Docs sync**: README, ROADMAP, GDD 03-07 and 11 updated to the new systems | `docs-sync` | light | unit | B15 | |
+| B16 | step 182 | **Docs sync**: README, ROADMAP, GDD 03-07 and 11 updated to the new systems | `docs-sync` | light | unit | B15 | **Done** (step 182) |
 
 ## Notes
 - B0 and B12 are independent and cheap; any session can take them at any time.

@@ -1,6 +1,6 @@
 # 22 · Builds: making choices matter (design, step 147)
 
-**Status: designed (Dec 17 2026). Built so far: B2, the shared language (step 150); B3, chips (step 152); B5, relics (step 153); B9, Prime choices (step 160).** Build order: [PLAN-builds.md](../PLAN-builds.md).
+**Status: built (Dec 17 2026), rows B0-B14; prices set in step 172 (Economy targets below); build-variety check open.** Build order: [PLAN-builds.md](../PLAN-builds.md).
 The Decisions table is the owner's (a planning round). Details marked **(proposal)** were filled in while writing and are open until a build step or the owner settles them.
 
 ## Why

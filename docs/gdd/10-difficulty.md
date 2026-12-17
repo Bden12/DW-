@@ -20,6 +20,9 @@ Switching mode happens at the hub. Your progress (level, tech, gear, records) is
 - **Shops** stock one tier higher once Hard is open: Beta chips at the Chip Shop, Gamma weapons and armor at the Arms Dealer and Armory.
 - **Very Hard** (P1) opens after the Leviathan falls on Hard: ×2.2 HP and damage, band 31–45, Prime 3%, grade +2, siege walkers ×1.35, a quicker Leviathan with six mires. **Nightmare** (step 106) opens after Very Hard: ×2.8, band 46–60, Prime 5%, grade +3, variants 8%/2.5%/0.5%, affinity 28%, walkers ×1.5, Leviathan gaps ×0.6 with eight mires, trap dead windows ×0.7 and hits ×1.75. Provisional, never balance-run: the Very Hard bot run was already far over (see GDD 09 step 105).
 
+## Distorted dungeons (Hard and higher)
+A camp device distorts a cleared dungeon: a shown, rerollable set of modifiers and curses, more Super Elites, boss twists, better rewards and Aether Cores. It sits beside Overload as a second way to raise the stakes, and works on Hard, Very Hard and Nightmare. Rules, modifier list and rewards: [GDD 22](22-builds.md#distorted-dungeons-challenge-system).
+
 ## Overload (endgame, endless)
 Note: Overload comes after a couple more difficulty options are added (Nightmare is the fourth mode); its unlock is not moved yet.
 Unlocked by clearing Very Hard. You choose **Overload N** (1, 2, 3 … no cap) when you enter a dungeon. Overload stacks on Very Hard:
