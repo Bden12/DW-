@@ -56,3 +56,8 @@ Part of the `creature-model` skill; `SKILL.md` says when to read this.
   a negative roll reads sad or calm), brows in the mask's slot (white brow slabs read as blocks), a smaller pupil
   (0.5) shows more glowing iris, and a snarl is a short dark gap carve plus `claw`-slot fangs and two thin crease
   limbs on the muzzle. Keep the lip and crease shapes small or the muzzle turns lumpy from the front.
+- **Arms that read** (step 178, Pyrefang): stacked round blobs on a constant-radius limb give sausage arms. Taper
+  every segment (upper arm 0.072 to 0.052, forearm 0.056 to 0.038), add a small bicep in front and a forearm swell
+  just below the elbow, mark the elbow with its own ball, and slope the body's shoulders down from the neck (two
+  limbs, not one bar across) so the arm's shoulder ball can stay small. Spikes off the elbow read as a growth: keep
+  forearm tufts short and swept close to the arm.
