@@ -11,7 +11,10 @@ extends AnimatableBody3D
 ##   CRUMBLE  - a dry fungus cap that cracks when you land, gives way CRUMBLE_DELAY s later and grows
 ##              back CRUMBLE_REGROW s after that, once nobody stands where it grows.
 ##   VENT     - a stone pad round a spore vent: stand on it and it hisses (the warning, VENT_WARN s)
-##              then puffs you Tuning.VENT_LIFT m straight up, onto a higher ledge.
+##              then puffs you Tuning.VENT_LIFT m straight up, onto a higher ledge. stop_vent() kills it
+##              for good (a valve that shuts the spores off; Blightroot Hollow's Rot Shaft).
+## Any kind can start under the pool (`raised = false` before it enters the tree): not there, not solid,
+## until rise() lifts it (root pads a valve or bloom plates bring up).
 ## Moves happen on physics ticks; the project's physics interpolation smooths the meshes.
 
 enum Kind { STATIC, SINKING, LOG, CRUMBLE, VENT }
@@ -47,6 +50,8 @@ var skin := ""
 var end_b := Vector3.ZERO              # LOG: the second end (the node starts at the first)
 var state := "idle"
 var lifts := 0                         # VENT: times it threw someone (tests, the gallery bot)
+var active := true                     # VENT: false once stop_vent() shut it off
+var raised := true                     # false: under the pool until rise()
 var _t := 0.0                          # time in the current state
 var _home := Vector3.ZERO              # the top's resting position (first end for a log)
 var _log_s := 0.0                      # LOG: 0 at the first end .. 1 at the second
@@ -81,6 +86,8 @@ func _ready() -> void:
 	_home = position
 	add_to_group("jump_platforms")
 	_build()
+	if not raised:
+		_sink_out_of_sight()
 
 
 func _physics_process(delta: float) -> void:
@@ -100,6 +107,8 @@ func top_y() -> float:
 
 ## True while the platform can be stood on (a crumbled cap and a sunk pad cannot).
 func solid() -> bool:
+	if not raised:
+		return false
 	return not (state == "broken" or (kind == Kind.SINKING and state == "under"))
 
 
@@ -140,6 +149,8 @@ func occupied() -> bool:
 
 ## Moves the platform's clock on (and the platform with it).
 func advance(delta: float) -> void:
+	if not raised:
+		return
 	_t += delta
 	match kind:
 		Kind.SINKING:
@@ -233,7 +244,7 @@ func _advance_crumble() -> void:
 func _advance_vent() -> void:
 	match state:
 		"idle":
-			if not _riders().is_empty():
+			if active and not _riders().is_empty():
 				_set_state("hiss")
 				_sound("spore_hiss", -6.0, 0.8)
 		"hiss":
@@ -248,6 +259,39 @@ func _advance_vent() -> void:
 		"puff":
 			if _t >= VENT_REARM:
 				_set_state("idle")
+
+
+## Shuts a vent off for good: it never hisses or lifts again.
+func stop_vent() -> void:
+	active = false
+	if kind == Kind.VENT:
+		_set_state("idle")
+		if _puff:
+			(_puff.material_override as StandardMaterial3D).albedo_color.a = 0.0
+
+
+## Brings a pad up out of the pool (`silent`: at once, for a restored save or a test).
+func rise(silent: bool = false) -> void:
+	if raised:
+		return
+	raised = true
+	_set_state("idle")
+	if not is_inside_tree():
+		position = _home
+		return
+	visible = true
+	_set_solid(true)
+	if silent:
+		position = _home
+		return
+	_sound("toxic_bubble", -4.0, 0.7)
+	create_tween().tween_property(self, "position", _home, 1.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+func _sink_out_of_sight() -> void:
+	position = _home - Vector3(0, size.y + pillar + 0.6, 0)
+	visible = false
+	_set_solid(false)
 
 
 ## Local position (the platform is a child of its course; _home and end_b are local too).

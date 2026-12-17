@@ -1181,7 +1181,9 @@ func _walk_to(player: Node3D, p: Vector3) -> void:
 	var pos := player.global_position
 	var target := p
 	var d: DungeonBase = arena.dungeon if is_instance_valid(arena.dungeon) else null
-	if d and d.layout and d.layout.bounds().has_point(Vector2(pos.x, pos.z)):
+	if d and d.layout and d.layout.bounds().has_point(Vector2(pos.x, pos.z)) and _on_course(pos):
+		target = p   # on a jump course in a dungeon (Blightroot Hollow): straight, as in the field
+	elif d and d.layout and d.layout.bounds().has_point(Vector2(pos.x, pos.z)):
 		_nav_clock -= _last_delta
 		if _nav_clock <= 0.0 or _nav_goal.distance_to(p) > 1.0 or _nav.is_empty():
 			_nav = d.nav_path(pos, p)
@@ -2339,11 +2341,14 @@ func _hollow_phase(player: PlayerController) -> void:
 				else:
 					eg.strike()
 				return
+	if wp.get("action", "") == "jump":
+		_wp = _jump_step(player, _route, _wp)
+		return
 	if wp.get("action", "") == "stair" and d.below(player.global_position):
 		_wp += 1   # the stair carried the bot down to the landing
 		return
 	if wp.get("action", "") == "plates":
-		var bp: BloomPlates = d.plates if wp.plates == "gate" else d.rot_plates
+		var bp: BloomPlates = d.plates if wp.plates == "gate" else (d.crossing_plates if wp.plates == "cross" else d.rot_plates)
 		if not bp.is_solved:
 			for i in bp.plate_points.size():
 				if not bp.pressed[i]:
@@ -2388,7 +2393,7 @@ func _hollow_phase(player: PlayerController) -> void:
 					b.strike()
 				return
 		"valve":
-			var v: Valve = d.valves[wp.valve]
+			var v: Valve = d.shaft_valve if str(wp.valve) == "shaft" else d.valves[wp.valve]
 			if not v.is_turned:
 				if not v.turning:
 					v.interact(player)
@@ -2466,4 +2471,20 @@ func _hollow_checks() -> Dictionary:
 		"gloamfen dungeon: the map filled in as it went (%d distinct samples)" % distinct.size(): distinct.size() >= 5,
 		"gloamfen dungeon: region 2's kinds fought here": kinds_ok,
 		"gloamfen dungeon: enemies in the dungeon band (%d below Lv %d)" % [hollow_low_level, d.zone_min]: hollow_low_level == 0,
+		"gloamfen dungeon: the crossing plates raised the pads and the Rot Shaft valve stopped the vent (%d lifts)" % d.courses.shaft.platforms[d.courses.shaft.get_meta("vent")].lifts:
+			d.crossing_plates.is_solved and d.shaft_open and d.shaft_valve.is_turned
+			and d.courses.shaft.platforms[d.courses.shaft.get_meta("vent")].lifts >= 1,
+		"gloamfen dungeon: every link of both courses crossed, the hard course's chest opened (%d/%d links, %d falls)" % [
+			_hollow_links(d), d.courses.shaft.links.size() + d.courses.crossing.links.size(), _jump_bot.fell]:
+			_hollow_links(d) == d.courses.shaft.links.size() + d.courses.crossing.links.size()
+			and d.chests.any(func(c): return c.opened and _flat_dist(c.global_position, d.courses.shaft.mark(d.courses.shaft.get_meta("chest"))) < 1.0),
 	}
+
+
+func _hollow_links(d: BlightrootHollow) -> int:
+	var n := 0
+	for c in d.courses.values():
+		for k in c.links.size():
+			if _jump_landed.has("%d:%d" % [c.get_instance_id(), k]):
+				n += 1
+	return n

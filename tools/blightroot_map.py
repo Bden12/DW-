@@ -14,8 +14,9 @@ One char per 5 m cell, row 0 far north. Glyphs (BlightrootHollow keeps the same 
   1 2 3  the vat's drain stages (rot until its valve turns)   >  the stair down (stage 3 bares it)
   <  where the stair lands (by shrine 3)   x  the rot pool valve 1 drains (blocks the north gallery)
   o  rot bulb (beside its vine wall)       w  vine wall      b  bloom plate   g  the gate they open
-  K  key door (the Rot Key)                j  the Rot Shaft's walkway (row 135: shelves, pads, lifts)
-  f  the vat's edge pool (rock until row 135 makes it the fall pool)
+  K  key door (the Rot Key)
+  f  a jump course's fall pool (step 145): the Rot Shaft's (south-east) and the combination room's
+     crossing (north). BlightrootCourses.SITES names their cells; BRIDGES below joins their banks.
   t  toxic pool · r  grasping roots · s  spore trap (FloorHazard.MARKERS)
   P  patrol · e  event spot (row 135 wires DungeonEvents)
 """
@@ -96,6 +97,8 @@ hline(20, 24, 11)
 put(25, 11, "V")
 rect(26, 10, 30, 12, "T")             # Trial of Rot
 rect(14, 4, 24, 8, "N")               # valve chamber 2 (combination room)
+rect(25, 5, 27, 7, "f")               # its crossing: sinking pads the bloom plates raise
+rect(28, 5, 29, 7, ".")               # the valve's island
 
 # --- East: bloom plates, the Thornwarden -------------------------------------------------------
 put(25, 22, ".")
@@ -110,16 +113,10 @@ rect(29, 19, 35, 25, "B")             # the Thornwarden (drops the Rot Key)
 put(25, 27, ".")
 put(26, 27, "K")
 put(27, 27, ".")
-rect(27, 28, 36, 36, "f")             # the edge pool (rock until row 135)
-for c, r in [(27, 28), (27, 29), (28, 29), (29, 29), (29, 30), (29, 31), (30, 31), (31, 31),
-             (31, 32), (31, 33), (32, 33), (33, 33), (34, 33), (35, 33), (31, 34), (32, 34),
-             (32, 35), (33, 35), (33, 36)]:
-    put(c, r, "j")
-put(32, 31, ".")                      # the halfway ledge (row 135: the shaft's valve)
-put(33, 31, ".")
+rect(27, 28, 35, 36, "f")             # the Rot Shaft's fall pool (BlightrootCourses.shaft)
 rect(31, 37, 35, 39, "D")             # valve chamber 3
-put(36, 33, "Z")
-rect(37, 32, 39, 34, "H")             # Elite room (Hard only)
+put(36, 38, "Z")
+rect(37, 37, 39, 39, "H")             # Elite room (Hard only)
 
 # --- The way down: landing, shrine 3, the Matriarch --------------------------------------------
 put(34, 12, "<")
@@ -146,14 +143,27 @@ def walkable(ch):
     return ch not in "#f"
 
 
+# Jump courses join the banks of their pools (both ways: the shaft's return line runs back).
+BRIDGES = [((27, 27), (33, 37)), ((24, 6), (28, 6))]
+
+
+def neighbours(c, r):
+    out = [(c + dc, r + dr) for dc, dr in ((1, 0), (-1, 0), (0, 1), (0, -1))]
+    for a, b in BRIDGES:
+        if (c, r) == a:
+            out.append(b)
+        elif (c, r) == b:
+            out.append(a)
+    return out
+
+
 def reach(blocked):
     start = next((c, r) for r in range(H) for c in range(W) if at(c, r) == "E")
     seen = {start}
     q = deque([start])
     while q:
         c, r = q.popleft()
-        for dc, dr in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-            n = (c + dc, r + dr)
+        for n in neighbours(c, r):
             ch = at(*n)
             if n in seen or not walkable(ch) or ch in blocked:
                 continue
@@ -167,8 +177,7 @@ def reach(blocked):
             q.append(land)
             while q:
                 c, r = q.popleft()
-                for dc, dr in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-                    n = (c + dc, r + dr)
+                for n in neighbours(c, r):
                     ch = at(*n)
                     if n in seen or not walkable(ch) or ch in blocked:
                         continue
@@ -205,7 +214,7 @@ gates = {
     "g": "the plates' gate shuts the Thornwarden",
     "123": "the vat shuts the stair",
 }
-expect = {"w": "WulX", "x": "NTV", "K": "DjHZ", "g": "B", "123": ">Mz<"}
+expect = {"w": "WulX", "x": "NTV", "K": "DHZ", "g": "B", "123": ">Mz<"}
 for k, why in gates.items():
     shut = chars(reach(k + "YXVZ" if k != "w" else k))
     leaked = [ch for ch in expect[k] if ch in shut]
@@ -217,6 +226,23 @@ for r in range(H):
         if at(c, r) == "e" and any(not walkable(at(c + dc, r + dr)) or at(c + dc, r + dr) in ROOMS
                                    for dc in (-1, 0, 1) for dr in (-1, 0, 1)):
             problems.append("event spot (%d, %d) has no 3x3 room" % (c, r))
+# Each pool is one rectangle of f (a JumpCourse pool is one Rect2: any other cell in it is a fall).
+seen_f = set()
+for r in range(H):
+    for c in range(W):
+        if at(c, r) == "f" and (c, r) not in seen_f:
+            c1 = c
+            while at(c1 + 1, r) == "f":
+                c1 += 1
+            r1 = r
+            while at(c, r1 + 1) == "f":
+                r1 += 1
+            for rr in range(r, r1 + 1):
+                for cc in range(c, c1 + 1):
+                    if at(cc, rr) != "f":
+                        problems.append("pool at (%d, %d) is not a rectangle: %s at (%d, %d)" % (c, r, at(cc, rr), cc, rr))
+                    seen_f.add((cc, rr))
+            print("pool cols %d-%d rows %d-%d" % (c, c1, r, r1))
 walk = sum(1 for r in range(H) for c in range(W) if walkable(at(c, r)))
 vat = sum(1 for r in range(H) for c in range(W) if at(c, r) in "123>")
 print("const MAP := [")
