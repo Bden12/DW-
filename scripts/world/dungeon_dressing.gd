@@ -300,10 +300,11 @@ func _room_props() -> void:
 					if not _clear(at, 2.6):
 						continue
 					prop_points.append(at)
+					var low := d == Vector2i(0, 1)   # the camera-facing wall: keep it low
 					if rng.randf() < 0.6:
-						_fungi(at, 2 + rng.randi() % 3, 0.8)
+						_fungi(at, 2 + rng.randi() % 3, 0.35 if low else 0.8)
 					else:
-						_root_clump(at, _v(d))
+						_root_clump(at, _v(d), low)
 					_count("wall_prop")
 
 
@@ -328,10 +329,11 @@ func _corner_prop(at: Vector3, out: Vector3) -> void:
 		"column":
 			_broken_column(at, out)
 		"fungi":
-			_fungi(at, 4 + rng.randi() % 4, 1.0)
+			# Camera-side (south) props stay low, like cliffs between the path and the camera.
+			_fungi(at, 4 + rng.randi() % 4, 0.35 if out.z > 0.5 else 1.0)
 			_light(at + Vector3(0, 1.4, 0), theme.vein, 0.7, 6.5)
 		"roots":
-			_root_clump(at, out)
+			_root_clump(at, out, out.z > 0.5)
 		"stump":
 			_stump(at)
 	_count("corner_" + kind)
@@ -365,9 +367,18 @@ func _fungi(at: Vector3, n: int, scale: float) -> void:
 
 ## Roots arching out of the corner into the room and back down: tapered bark limbs, thick at the
 ## wall, with a low mound where they meet.
-func _root_clump(at: Vector3, out: Vector3) -> void:
+func _root_clump(at: Vector3, out: Vector3, low := false) -> void:
 	var mat := _bark_mat()
 	var into := -out.normalized()
+	if low:   # a camera-side wall: only the mound and a root or two lying along the floor
+		_shape("roots", _unit_sphere(), mat, at + out * 0.3 + Vector3(0, 0.1, 0), Vector3(1.6, 0.5, 1.6))
+		for i in 2:
+			var yaw := atan2(out.z, out.x) + PI / 2 + (PI if i == 1 else 0.0) + rng.randf_range(-0.3, 0.3)
+			var dir := Vector3(cos(yaw), 0, sin(yaw))
+			var b := Basis(Quaternion(Vector3.UP, dir)).scaled(Vector3(0.5, rng.randf_range(1.8, 2.8), 0.5))
+			_add("roots", _unit_cylinder(7, 0.35), mat, Transform3D(b, at + dir * 1.0 + Vector3(0, 0.15, 0)))
+		_count("root", 2)
+		return
 	for i in 3 + rng.randi() % 3:
 		var yaw := atan2(into.x, into.z) + rng.randf_range(-0.9, 0.9)
 		var dir := Vector3(sin(yaw), 0, cos(yaw))

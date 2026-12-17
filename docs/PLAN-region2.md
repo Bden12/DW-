@@ -281,7 +281,15 @@ meadow; Leechling eggs read as bread rolls; Blightroot Hollow was the Drowned Sp
 - Leechling eggs: wet green-grey shells with a membrane rim.
 - Tool: `tools/sh/render.sh screenshot_hollow out.png <room|vat|shaft|E> [dx dz]` (`DIST=26 PITCH=50` for an overview).
 
-**Next (step 181+):** Hollow dressing (fungus clusters and root clumps instead of coral and columns, hanging
+**Built (step 188):** Blightroot Hollow dressing from theme keys (the Spire sets none; its seeded dressing was
+checked identical: counts, lights and the sum of prop points): corner props `fungi` (giant glowcap clusters with
+a dim green light), `roots` (bark limbs arching out of the wall), `stump` (the field kit's); `weed_kind: roots`
+(hanging roots), `sconce_kind: fungus` (shelf fungus with glowcaps); `wall_prop_share` 0.6 (fungus and root
+clusters along room walls). Camera-side (south) walls and corners get only low props. The Matriarch's islands
+use the jump courses' lily pad mesh (`JumpPlatform.pad_mesh`, round). Bench `hollow`: 1,083 draws, 716k tris
+(was 1,068 / 294k; budget 2,500 / 1.4M).
+
+**Next (step 189+):** ~~Hollow dressing~~ (done, step 188) (fungus clusters and root clumps instead of coral and columns, hanging
 roots instead of weed, glowcaps as the room lights; theme keys, seeded draws not reordered), a Hollow fog tint
 (needs the region look hook extended to dungeons: one narrowed decision), Stilthome thatch and rope walkway,
 mist cards over the mere, mangrove root shapes on the Tanglewood root walls.

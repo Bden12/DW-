@@ -323,20 +323,16 @@ func _build_mere(c: Vector3) -> void:
 	for p in GloamMatriarch.pillar_points(c):
 		LevelGeometry.box(self, p + Vector3(0, GloamMatriarch.PILLAR_SIZE.y * 0.5, 0), GloamMatriarch.PILLAR_SIZE,
 			DRESSING.wall, wall_mat)
-	var pad := StandardMaterial3D.new()
-	pad.albedo_color = Color(0.22, 0.34, 0.14)
-	pad.roughness = 0.75
+	# The islands are lily pads (step 188: the jump courses' pad mesh, round, not a flat green disc).
+	var i := 0
 	for p in GloamMatriarch.spore_points(c):
 		var mi := MeshInstance3D.new()
-		var cy := CylinderMesh.new()
-		cy.top_radius = 2.6
-		cy.bottom_radius = 2.7
-		cy.height = 0.06
-		cy.radial_segments = 20
-		mi.mesh = cy
-		mi.material_override = pad
-		mi.position = p + Vector3(0, 0.03, 0)
+		mi.mesh = JumpPlatform.pad_mesh(Vector2(5.0, 5.0), false, 1000 + i, 2.0)   # round, as the old 2.6 m disc
+		mi.material_override = JumpPlatform.pad_material()
+		mi.position = p + Vector3(0, 0.04, 0)
+		mi.rotation.y = i * 1.3
 		add_child(mi)
+		i += 1
 
 
 ## Points the dressing keeps props away from: anything you need to see, reach or land on.

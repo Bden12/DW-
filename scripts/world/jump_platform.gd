@@ -408,7 +408,7 @@ func _build_pad(depth: float) -> void:
 	stalk.height = depth
 	stalk.radial_segments = 7
 	_part(stalk, EnvMaterials.bark(Color(0.2, 0.18, 0.12))).position.y = -depth * 0.5 - 0.05
-	_part(_pad_mesh(wilted, hash(Vector2i(int(position.x * 10), int(position.z * 10)))), _pad_material())
+	_part(pad_mesh(Vector2(size.x, size.z), wilted, hash(Vector2i(int(position.x * 10), int(position.z * 10)))), pad_material())
 	if not wilted and hash(Vector2i(int(position.x), int(position.z))) % 3 == 0:
 		var bud := SphereMesh.new()
 		bud.radius = 0.13
@@ -416,12 +416,14 @@ func _build_pad(depth: float) -> void:
 		_part(bud, EnvMaterials.flat(Color(0.62, 0.5, 0.78))).position = Vector3(size.x * 0.28, 0.12, -size.z * 0.22)
 
 
-func _pad_mesh(wilted: bool, seed: int) -> ArrayMesh:
+## A lily pad mesh `sz` across (vertex coloured; draw it with pad_material()). Also the Matriarch's
+## arena islands (step 188).
+static func pad_mesh(sz: Vector2, wilted: bool, seed: int, power := 4.0) -> ArrayMesh:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed
 	var n := 28
-	var hx := size.x * 0.5 * 1.04
-	var hz := size.z * 0.5 * 1.04
+	var hx := sz.x * 0.5 * 1.04
+	var hz := sz.y * 0.5 * 1.04
 	var notch_at := rng.randi() % n
 	var top := PAD_WILT if wilted else PAD
 	var rim := PAD_WILT_RIM if wilted else PAD_RIM
@@ -432,7 +434,7 @@ func _pad_mesh(wilted: bool, seed: int) -> ArrayMesh:
 		var a := TAU * i / n
 		var ca := cos(a)
 		var sa := sin(a)
-		var k := 1.0 / pow(pow(absf(ca), 4.0) + pow(absf(sa), 4.0), 0.25)   # superellipse, n = 4
+		var k := 1.0 / pow(pow(absf(ca), power) + pow(absf(sa), power), 1.0 / power)   # superellipse (n = 4: covers a square)
 		var r := 1.0
 		if i == notch_at or i == (notch_at + 1) % n:
 			r = 0.72   # the slit
@@ -482,7 +484,7 @@ func _build_cap(depth: float) -> void:
 	stem.height = depth
 	stem.radial_segments = 9
 	_part(stem, EnvMaterials.flat(Color(0.58, 0.54, 0.44) if not vent else Color(0.34, 0.3, 0.32))).position.y = -depth * 0.5 - 0.1
-	_part(_cap_mesh(vent, hash(Vector2i(int(position.x * 10), int(position.z * 10)))), _pad_material())
+	_part(_cap_mesh(vent, hash(Vector2i(int(position.x * 10), int(position.z * 10)))), pad_material())
 	if vent:
 		var hole := _part(_disc(0.45), EnvMaterials.flat(Color(0.12, 0.14, 0.08), SPORE, 0.6))
 		hole.position.y = 0.035
@@ -548,7 +550,7 @@ func _cap_mesh(vent: bool, seed: int) -> ArrayMesh:
 	return st.commit()
 
 
-static func _pad_material() -> StandardMaterial3D:
+static func pad_material() -> StandardMaterial3D:
 	if _pad_mat == null:
 		_pad_mat = StandardMaterial3D.new()
 		_pad_mat.vertex_color_use_as_albedo = true
