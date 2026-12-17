@@ -113,7 +113,7 @@ and are not migrated. Kills by DoT do not fire `kill` yet.
 - **Trigger chips**: speak the shared language ("finishers apply Bleed", "on parry +20% damage for 4 s").
   Weapon chips lean offensive, armor chips defensive.
 - **Built (step 152):** the % values (Power 4/8/12, Ward 5/10/16, Focus 5/10/16, Haste 2/4/6 capped at 20%), 12 drop trigger chips + 7 fusion-only ones, three fusion recipe families, affixes as shares, and old-save conversion are in GDD 06. Chips of every old save keep family and grade (they just read as %), flat stat affixes convert to the nearest share. The Shardkeeper stat refund belongs to B6.
-- **Glass chips** (Hard+): a big upside with a real downside ("+30% damage, +20% damage taken").
+- **Glass chips** (Hard+, **settled**, step 169, B11): a big upside with a real downside (damage taken at 50-60% of the upside). Chips and a glass perk on dropped gear; see GDD 06.
 - **Fusion**: fixed recipes at the Shardkeeper (e.g. Keen + Element(Fire) → "crits apply Burn").
 - **Fusing 3 copies to grade up** stays.
 
@@ -180,7 +180,7 @@ notables, two keystones). What is built, all numbers provisional until B15:
 
 ### Crafting and targeting
 - **Forge reroll** (**settled**, step 165, B10): reroll one perk or affix on an item (Sapstones or components, plus gold, rising per reroll); the rest locks; pay, see old vs new, keep either. See GDD 06.
-- **Early corruption** (region 1 on): a lighter gamble, reroll or twist, **never shatter**. Full corruption
+- **Early corruption** (**settled**, step 169, B11; GDD 06 `Corruption`): a lighter gamble, once per item: reroll or twist into a glass perk, **never shatter**. Full corruption
   (GDD 11) stays endgame.
 - **Targeted rewards** (**settled**, step 165, B10): goal chests let you pick a status, weapon family or armor family; the Curio Trader restocks on a new theme at every return to camp. See GDD 06. B11's early corruption plugs into the same Forge reroll pages (`Reroll`).
 

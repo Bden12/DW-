@@ -56,7 +56,7 @@ func total_stats(base: StatBlock, extra_pct: StatBlock = null) -> StatBlock:
 func power() -> float:
 	var v := 0.0
 	for g in pieces():
-		v += g.chip_sum(ChipDef.Family.POWER)
+		v += g.chip_sum(ChipDef.Family.POWER) + g.glass_up("power")
 	return v
 
 
@@ -64,7 +64,7 @@ func power() -> float:
 func focus() -> float:
 	var v := 0.0
 	for g in pieces():
-		v += g.chip_sum(ChipDef.Family.FOCUS)
+		v += g.chip_sum(ChipDef.Family.FOCUS) + g.glass_up("focus")
 	return v
 
 
@@ -93,8 +93,16 @@ func haste() -> float:
 func chip_haste() -> float:
 	var v := 0.0
 	for g in pieces():
-		v += g.chip_sum(ChipDef.Family.HASTE)
+		v += g.chip_sum(ChipDef.Family.HASTE) + g.glass_up("haste")
 	return minf(v, Tuning.CHIP_HASTE_CAP)
+
+
+## Step 169 (B11): the extra damage taken from every worn glass chip and perk (a share, 0.2 = +20%).
+func glass_taken() -> float:
+	var v := 0.0
+	for g in pieces():
+		v += g.glass_taken()
+	return v
 
 
 func crit_bonus() -> float:

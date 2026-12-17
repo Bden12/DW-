@@ -608,6 +608,31 @@ const CHIP_VALUES := {
 	"haste": [0.02, 0.04, 0.06], "resist": [40.0, 100.0, 200.0], "keen": [0.03, 0.06, 0.10],
 	"leech": [0.01, 0.02, 0.04], "element": [0.0, 0.05, 0.10], "trigger": [0.0, 0.0, 0.0],
 }
+## Step 169 (Builds B11, GDD 22 Trade-offs, GDD 06): GLASS chips and perks, from Hard. A big upside and a real
+## downside: every point of upside costs GLASS_DOWN_RATIO of itself as extra damage TAKEN (owner: about half to
+## two-thirds, e.g. +30% damage, +20% taken). Chip upsides by grade (about twice a normal chip of the family).
+const GLASS_CHIP_VALUES := {
+	"power": [0.08, 0.16, 0.24], "focus": [0.10, 0.20, 0.30], "haste": [0.04, 0.08, 0.12], "keen": [0.06, 0.12, 0.20],
+}
+const GLASS_DOWN_RATIO := {"power": 0.6, "focus": 0.5, "haste": 0.6, "keen": 0.5}
+## Per Enums.Mode: the share of chip drops that are glass, and of gear drops that roll a glass perk instead of
+## the family's. Normal never drops glass (use the Forge twist).
+const GLASS_CHIP_CHANCE := [0.0, 0.08, 0.12, 0.16]
+const GLASS_PERK_CHANCE := [0.0, 0.08, 0.12, 0.16]
+## Glass perks: id -> {name, slot (weapon|armor), stat (power|crit|focus|haste), up, text}. `down` is the extra
+## damage taken, always up x GLASS_PERK_RATIO (so crit, a flat share, is still judged like the rest).
+const GLASS_PERK_RATIO := 0.6
+const GLASS_PERKS := {
+	&"glass_edge": {"name": "Glass Edge", "slot": "weapon", "stat": "power", "up": 0.25, "what": "weapon damage"},
+	&"glass_fury": {"name": "Glass Fury", "slot": "weapon", "stat": "crit", "up": 0.10, "what": "crit chance"},
+	&"glass_mind": {"name": "Glass Mind", "slot": "armor", "stat": "focus", "up": 0.25, "what": "spell power and healing"},
+	&"glass_stride": {"name": "Glass Stride", "slot": "armor", "stat": "haste", "up": 0.08, "what": "attack and run speed"},
+}
+## Early corruption at the Forge (GDD 22, step 169): once per item, never shatters. Odds sum to 1.
+## "reroll" changes one random perk or affix, "twist" swaps the perk for a glass one, "none" spends the price
+## and changes nothing (the item stays open to try again). Price by grade: gold plus a Sapstone of its tier.
+const CORRUPT_ODDS := {"reroll": 0.45, "twist": 0.40, "none": 0.15}
+const CORRUPT_GOLD := [200, 400, 800, 1300, 2000, 3000, 4500]
 ## Haste from chips and gear together never passes this (the Scout Board's own haste adds on top of it).
 ## Share of chip drops that are trigger chips.
 const TRIGGER_DROP_SHARE := 0.25

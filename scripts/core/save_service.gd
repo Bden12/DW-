@@ -254,6 +254,7 @@ static func _gear_to(g: GearItem) -> Dictionary:
 		"chips": chips,
 		"affixes": g.affixes,
 		"rerolls": g.rerolls,   # step 165 (B10)
+		"warped": g.warped,   # step 169 (B11)
 		"bought": g.bought,
 		"locked": g.locked,
 		"perk": String(g.perk),
@@ -268,7 +269,7 @@ static func _gear_to(g: GearItem) -> Dictionary:
 static func _perk_from(d: Dictionary, g: GearItem) -> StringName:
 	if d.has("perk"):
 		var id := StringName(str(d.perk))
-		return id if ArmorPerks.valid(g.armor.family, id) else &""
+		return id if ArmorPerks.valid(g.armor.family, id) or GlassPerks.valid(false, id) else &""
 	if g.bought:
 		return &""
 	var rng := RandomNumberGenerator.new()
@@ -281,7 +282,7 @@ static func _perk_from(d: Dictionary, g: GearItem) -> StringName:
 static func _weapon_perk_from(d: Dictionary, g: GearItem) -> StringName:
 	if d.has("wperk"):
 		var id := StringName(str(d.wperk))
-		return id if WeaponPerks.valid_rolled(g.weapon.family, id) else &""
+		return id if WeaponPerks.valid_rolled(g.weapon.family, id) or GlassPerks.valid(true, id) else &""
 	if g.bought:
 		return &""
 	var rng := RandomNumberGenerator.new()
@@ -323,6 +324,7 @@ static func _gear_from(d: Dictionary) -> GearItem:
 	g.relic_id = StringName(d.get("relic", "")) if g.is_weapon() else &""
 	g.locked = bool(d.get("locked", false))
 	g.rerolls = maxi(int(d.get("rerolls", 0)), 0)   # step 165 (B10): older saves have none
+	g.warped = bool(d.get("warped", false))   # step 169 (B11): older saves have none
 	if not g.is_weapon():
 		g.perk = _perk_from(d, g)
 		var sid := StringName(str(d.get("spell", "")))
@@ -382,11 +384,14 @@ static func _chip_to(c: ChipDef) -> Dictionary:
 		d["graft_grade"] = c.graft_grade
 	if c.trig != &"":
 		d["trig"] = String(c.trig)
+	if c.glass:
+		d["glass"] = true   # step 169 (B11)
 	return d
 
 
 static func _chip_from(d: Dictionary) -> ChipDef:
 	var c := ChipDef.make(int(d.family), int(d.grade), int(d.element), StringName(str(d.get("trig", ""))))
+	c.glass = bool(d.get("glass", false)) and ChipDef.glass_family(c.family)   # step 169 (B11)
 	if d.has("graft") and Sapstones.GRAFTS.has(StringName(d.graft)):
 		c.graft = StringName(d.graft)
 		c.graft_grade = clampi(int(d.get("graft_grade", 0)), 0, 2)
