@@ -1,0 +1,194 @@
+class_name StatusFx
+extends RefCounted
+## Step 187 (docs/PLAN-vfx.md V6): the statuses that had no look on the body get one, built from
+## FxKit so they match the reactions. Each is a SHAPE first (colour is never the only signal), sits on
+## and around the body rather than floating beside it, loops quietly and stays see-through so it
+## never hides an enemy's tell. The HUD chip and the nameplate stay as the second channel.
+##   Bleed: rose droplets run down the body to a small stain.   Bind: two root bands round the legs.
+##   Blind: a smoky band round the head.   Weaken: grey rings and haze sinking down the body.
+##   Exposed: four gold points closing on the body, pulsing (a "hit here" read, not red).
+##   Rallied: a blue ribbon spiralling up.   Fortified: four blue plates circling the body.
+##   Hastened: teal streaks whipping round the feet.
+## The older five (Burn, Shock, Chill, Numb, Poison) keep their SpellFx particles.
+
+const LOOK := {
+	Enums.Status.BLEED: [Color(1.0, 0.9, 0.95), Color(0.62, 0.16, 0.5)],
+	Enums.Status.BIND: [Color(0.9, 0.85, 0.6), Color(0.42, 0.33, 0.16)],
+	Enums.Status.BLIND: [Color(0.75, 0.72, 0.85), Color(0.16, 0.14, 0.22)],
+	Enums.Status.WEAKEN: [Color(0.8, 0.8, 0.8), Color(0.35, 0.35, 0.38)],
+	Enums.Status.EXPOSED: [Color(1.0, 0.97, 0.8), Color(1.0, 0.78, 0.25)],
+	Enums.Status.RALLIED: [Color(0.92, 0.97, 1.0), Color(0.35, 0.65, 1.0)],
+	Enums.Status.FORTIFIED: [Color(0.92, 0.97, 1.0), Color(0.45, 0.72, 1.0)],
+	Enums.Status.HASTENED: [Color(0.92, 1.0, 1.0), Color(0.3, 0.9, 0.85)],
+}
+
+## Which statuses an enemy shows first when it has several (at most MAX_DEBUFFS drawn); buffs always show.
+const PRIORITY := [Enums.Status.EXPOSED, Enums.Status.BIND, Enums.Status.BLIND, Enums.Status.SHOCK,
+	Enums.Status.BURN, Enums.Status.BLEED, Enums.Status.POISON, Enums.Status.NUMB, Enums.Status.CHILL,
+	Enums.Status.WEAKEN]
+const MAX_DEBUFFS := 2
+
+
+static func has_look(kind: int) -> bool:
+	return LOOK.has(kind)
+
+
+## The statuses to draw now, from the ones active: buffs, and the MAX_DEBUFFS that matter most.
+static func shown(active: Array) -> Array:
+	var out := []
+	var debuffs := 0
+	for k in PRIORITY:
+		if k in active and debuffs < MAX_DEBUFFS:
+			out.append(k)
+			debuffs += 1
+	for k in [Enums.Status.RALLIED, Enums.Status.FORTIFIED, Enums.Status.HASTENED]:
+		if k in active:
+			out.append(k)
+	return out
+
+
+## A looping effect for a status (a Node3D to hang on the body at its feet), or null.
+static func make(kind: int, height: float, radius: float) -> Node3D:
+	if not FxKit.enabled or not LOOK.has(kind):
+		return null
+	var root := Node3D.new()
+	root.name = "StatusFx"
+	var core: Color = LOOK[kind][0]
+	var edge: Color = LOOK[kind][1]
+	var h := maxf(height, 0.8)
+	var r := maxf(radius, 0.35)
+	root.ready.connect(func(): _build(root, kind, h, r, core, edge), CONNECT_ONE_SHOT)
+	return root
+
+
+## Lets an effect erode away and free itself (a status ending), instead of vanishing.
+static func end(fx: Node3D) -> void:
+	if fx == null or not is_instance_valid(fx):
+		return
+	fx.name = "StatusFxEnding"
+	var tw := fx.create_tween().set_parallel()
+	for g in fx.find_children("*", "GeometryInstance3D", true, false):
+		var gi: GeometryInstance3D = g
+		var a0 = gi.get_instance_shader_parameter(&"alpha")
+		var from: float = a0 if a0 != null else 1.0
+		var set_alpha := func(v: float) -> void:
+			if is_instance_valid(gi):
+				gi.set_instance_shader_parameter(&"alpha", v)
+		tw.tween_method(set_alpha, from, 0.0, 0.3)
+	tw.chain().tween_callback(fx.queue_free)
+
+
+static func _build(root: Node3D, kind: int, h: float, r: float, core: Color, edge: Color) -> void:
+	match kind:
+		Enums.Status.BLEED:
+			for i in 3:
+				var a := TAU * i / 3.0 + 0.4
+				var start := Vector3(cos(a) * r * 0.7, h * 0.62, sin(a) * r * 0.7)
+				var d := FxKit.part(root, FxKit.shard(), FxKit.SOLID, core, edge, start)
+				d.rotation = Vector3(PI * 0.5, 0, 0)   # tip down
+				d.scale = Vector3(2.0, 2.0, 0.6)
+				_drip(d, start, Vector3(start.x * 1.15, 0.05, start.z * 1.15), 0.9, i * 0.3)
+			var stain := FxKit.part(root, FxKit.ring(), FxKit.RIBBON, core, edge, Vector3(0, 0.05, 0))
+			stain.scale = Vector3.ONE * r * 1.1
+			stain.set_instance_shader_parameter(&"alpha", 0.6)
+		Enums.Status.BIND:
+			for i in 2:
+				var y := h * (0.12 + 0.2 * i)
+				var band := FxKit.part(root, FxKit.ribbon(_circle(r * (1.2 - 0.1 * i), y, 0.08 * (1 - 2 * i)), 0.14), FxKit.RIBBON, core, edge)
+				_spin(band, (0.6 if i == 0 else -0.8))
+		Enums.Status.BLIND:
+			var band := FxKit.part(root, FxKit.ribbon(_circle(r * 0.95, h * 0.82, 0.06), 0.3), FxKit.RIBBON, core, edge)
+			band.set_instance_shader_parameter(&"alpha", 0.8)
+			_spin(band, 0.9)
+			for i in 2:
+				var p := FxKit.part(root, FxKit.puff(), FxKit.PUFF, core, edge, Vector3((i * 2 - 1) * r * 0.5, h * 0.85, 0))
+				p.scale = Vector3.ONE * r * 1.1
+				p.set_instance_shader_parameter(&"alpha", 0.45)
+		Enums.Status.WEAKEN:
+			for i in 3:
+				var a := TAU * i / 3.0
+				var start := Vector3(cos(a) * r * 0.6, h * 0.75, sin(a) * r * 0.6)
+				var p := FxKit.part(root, FxKit.puff(), FxKit.PUFF, core, edge, start)
+				p.scale = Vector3.ONE * r * 1.2
+				p.set_instance_shader_parameter(&"alpha", 0.4)
+				_drip(p, start, Vector3(start.x * 1.4, h * 0.1, start.z * 1.4), 1.6, i * 0.5)
+			for i in 2:   # grey rings sinking down the body: strength draining out
+				var ring := FxKit.part(root, FxKit.ring(), FxKit.RIBBON, core, edge, Vector3(0, h * 0.8, 0))
+				ring.scale = Vector3.ONE * r * 1.25
+				ring.set_instance_shader_parameter(&"alpha", 0.7)
+				_drip(ring, Vector3(0, h * 0.85, 0), Vector3(0, 0.08, 0), 1.3, i * 0.65)
+		Enums.Status.EXPOSED:
+			var ring := Node3D.new()
+			root.add_child(ring)
+			ring.position.y = h * 0.5
+			for i in 4:
+				var a := TAU * i / 4.0
+				var d := Vector3(cos(a), 0, sin(a))
+				var s := FxKit.part(ring, FxKit.shard(), FxKit.SOLID, core, edge, d * (r + 0.75))
+				s.look_at(ring.to_global(Vector3.ZERO), Vector3.UP, true)
+				s.scale = Vector3(2.1, 2.1, 0.7)
+			_spin(ring, 0.7)
+			var tw := ring.create_tween().set_loops()
+			tw.tween_property(ring, "scale", Vector3.ONE * 0.82, 0.35).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_SINE)
+			tw.tween_property(ring, "scale", Vector3.ONE, 0.45).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
+		Enums.Status.RALLIED:
+			var pts := []
+			for i in 25:
+				var t := i / 24.0
+				pts.append(Vector3(cos(t * TAU * 1.5) * r * 1.1, h * (0.1 + 0.85 * t), sin(t * TAU * 1.5) * r * 1.1))
+			var sp := FxKit.part(root, FxKit.ribbon(pts, 0.16, 1.0), FxKit.RIBBON, core, edge)
+			sp.set_instance_shader_parameter(&"alpha", 0.8)
+			_spin(sp, 1.4)
+		Enums.Status.FORTIFIED:
+			var ring := Node3D.new()
+			root.add_child(ring)
+			ring.position.y = h * 0.45
+			for i in 4:
+				var a := TAU * i / 4.0
+				var plate := FxKit.part(ring, FxKit.shard(), FxKit.SOLID, core, edge, Vector3(cos(a), 0, sin(a)) * (r + 0.3))
+				plate.rotation.y = -a
+				plate.scale = Vector3(2.6, 3.4, 0.25)   # a tall flat plate facing out
+				plate.set_instance_shader_parameter(&"alpha", 0.6)
+			_spin(ring, 0.5)
+		Enums.Status.HASTENED:
+			for i in 3:
+				var a0 := TAU * i / 3.0
+				var pts := []
+				for k in 7:
+					var a := a0 + k * 0.22
+					pts.append(Vector3(cos(a) * r * 1.15, 0.12 + 0.05 * k, sin(a) * r * 1.15))
+				var st := FxKit.part(root, FxKit.ribbon(pts, 0.12, 1.0), FxKit.RIBBON, core, edge)
+				_spin(st, 4.0)
+
+
+## A closed circle of points at height y, radius r, wobbling `wob` up and down twice round.
+static func _circle(r: float, y: float, wob: float) -> Array:
+	var pts := []
+	for i in 25:
+		var a := TAU * i / 24.0
+		pts.append(Vector3(cos(a) * r, y + sin(a * 2.0) * wob, sin(a) * r))
+	return pts
+
+
+static func _spin(n: Node3D, turns_per_s: float) -> void:
+	var start := n.rotation.y
+	var turn := func(v: float) -> void:
+		if is_instance_valid(n):
+			n.rotation.y = start + v
+	n.create_tween().set_loops().tween_method(turn, 0.0, TAU * signf(turns_per_s), 1.0 / absf(turns_per_s))
+
+
+## A piece that runs from a to b over `secs`, fading in at the start and eroding away at the end, forever.
+static func _drip(g: GeometryInstance3D, a: Vector3, b: Vector3, secs: float, delay: float) -> void:
+	g.set_instance_shader_parameter(&"erode", 1.0)
+	var step := func(t: float) -> void:
+		if not is_instance_valid(g):
+			return
+		g.position = a.lerp(b, t * t)
+		var fade := clampf(t * 6.0, 0.0, 1.0) * clampf((1.0 - t) * 3.0, 0.0, 1.0)
+		g.set_instance_shader_parameter(&"erode", 1.0 - fade * 0.95)
+	var tw := g.create_tween()
+	tw.tween_interval(delay)
+	tw.tween_callback(func():
+		if is_instance_valid(g):
+			g.create_tween().set_loops().tween_method(step, 0.0, 1.0, secs))

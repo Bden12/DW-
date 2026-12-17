@@ -3,11 +3,19 @@ extends SceneTree
 ## frame by frame and old against new. Each effect plays on dummy enemies in a Spire room, seen from
 ## the game camera; a few frames after it starts are cropped and stitched into one row per effect.
 ##   tools/sh/render.sh fx_gallery out.png [reactions] [frame times in ms, comma-separated]
-## Set "reactions": shatter, conduct, blight, sunder, arc_bleed. Enemies are frozen (process off) so
+## Sets: "reactions" (shatter, conduct, blight, sunder, arc_bleed), "statuses" (the eight StatusFx
+## looks on the big dummy) and "procs" (surge, mend, mana, echo on the big dummy; the barrier on the
+## player, breaking at 450 ms). Enemies are frozen (process off) so
 ## only the effect moves. Game time runs at TIME_SCALE while effects play, so the frame times land
 ## close to what was asked even when the software renderer is slow.
 
-const SETS := {"reactions": [&"shatter", &"conduct", &"blight", &"sunder", &"arc_bleed"]}
+const SETS := {"reactions": [&"shatter", &"conduct", &"blight", &"sunder", &"arc_bleed"],
+	"statuses": [Enums.Status.BLEED, Enums.Status.BIND, Enums.Status.BLIND, Enums.Status.WEAKEN,
+		Enums.Status.EXPOSED, Enums.Status.RALLIED, Enums.Status.FORTIFIED, Enums.Status.HASTENED],
+	"procs": [&"surge", &"mend", &"mana", &"echo", &"barrier"]}
+## Frame times per set when none are given (statuses loop, so they are spread wider).
+const DEFAULT_MS := {"reactions": [60, 180, 360, 600], "statuses": [250, 650, 1050, 1450],
+	"procs": [60, 180, 360, 600]}
 const CROP := Rect2i(460, 0, 680, 476)   # the part of the 1600x900 frame around the dummies
 const CELL := Vector2i(400, 280)           # each frame is scaled to this in the strip
 const TIME_SCALE := 0.15
@@ -17,7 +25,8 @@ var frames := 0
 var time := 0.0
 var out_path := "user://fx_gallery.png"
 var set_name := "reactions"
-var shots_ms: Array = [60, 180, 360, 600]
+var shots_ms: Array = []
+var live: Node3D   # the status effect playing (freed before the next)
 var ids: Array = []
 var idx := -1          # the effect playing
 var t_fx := 0.0        # seconds since it started
@@ -38,6 +47,8 @@ func _initialize() -> void:
 	if args.size() > 2:
 		shots_ms = Array(args[2].split(",")).map(func(s): return int(s))
 	ids = SETS[set_name]
+	if shots_ms.is_empty():
+		shots_ms = DEFAULT_MS[set_name]
 	strip = Image.create(CELL.x * shots_ms.size(), CELL.y * ids.size(), false, Image.FORMAT_RGB8)
 	arena = load("res://scenes/test_arena.tscn").instantiate()
 	arena.use_save = false
@@ -79,14 +90,14 @@ func _process(delta: float) -> bool:
 			return true
 		shot = 0
 		t_fx = 0.0
-		var id: StringName = ids[idx]
-		var links := linked if id in [&"conduct", &"arc_bleed", &"shatter", &"blight"] else []
-		ReactionFx.play(d, id, target.global_position, links, target)
+		_start(d, player, ids[idx])
 		return false
 	if shot >= shots_ms.size():
 		wait -= 1   # let the last effect clear before the next one
 		return false
 	t_fx += delta
+	if set_name == "procs" and ids[idx] == &"barrier" and t_fx >= 0.45:
+		player.barrier = 0.0
 	if t_fx * 1000.0 >= float(shots_ms[shot]):
 		_grab(shot, idx)
 		print("%s frame %d at %d ms" % [ids[idx], shot, roundi(t_fx * 1000.0)])
@@ -94,6 +105,27 @@ func _process(delta: float) -> bool:
 		if shot >= shots_ms.size():
 			wait = 70
 	return time > 300.0
+
+
+func _start(d: Node, player: PlayerController, id) -> void:
+	if live != null and is_instance_valid(live):
+		live.queue_free()
+	match set_name:
+		"reactions":
+			var links := linked if id in [&"conduct", &"arc_bleed", &"shatter", &"blight"] else []
+			ReactionFx.play(d, id, target.global_position, links, target)
+		"statuses":
+			var body := FxKit.body_of(target)
+			live = StatusFx.make(id, body.x, body.y)
+			d.add_child(live)
+			live.global_position = target.global_position
+		"procs":
+			match id:
+				&"surge": ProcFx.surge(target)
+				&"mend": ProcFx.mend(target)
+				&"mana": ProcFx.mend(target, true)
+				&"echo": ProcFx.echo(target)
+				&"barrier": player.barrier = player.max_hp * 0.3
 
 
 func _dummy(kind: String, at: Vector3) -> Enemy:
