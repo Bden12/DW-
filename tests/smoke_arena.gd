@@ -2269,7 +2269,8 @@ var hollow_hazards_live := {}
 var hollow_warden := {"stuck": 0, "open_hits": 0, "bark_hits": 0, "dead": false, "t": 0.0}
 ## Step 156: the Gloam Matriarch's fight, kept while she lives (she is freed once dead).
 var hollow_matriarch := {"seen": false, "leaps": 0, "sinks": 0, "open_hits": 0, "lashes": 0, "lodges": 0,
-	"topples": 0, "phase": 0, "rains": 0, "spores": 0, "sac": false, "t": 0.0}
+	"topples": 0, "phase": 0, "rains": 0, "spores": 0, "sac": false, "t": 0.0,
+	"double_leaps": 0, "root_lines": 0, "clutches_dropped": 0, "tide_drained": 0}
 
 
 ## The Hollow's route: rooms and path ambushes, both rot bulbs, three valves, two plate groups, the
@@ -2295,7 +2296,8 @@ func _hollow_phase(player: PlayerController) -> void:
 			if e is GloamMatriarch:
 				var gm := e as GloamMatriarch
 				hollow_matriarch.seen = true
-				for k in ["leaps", "sinks", "open_hits", "lashes", "lodges", "topples", "rains"]:
+				for k in ["leaps", "sinks", "open_hits", "lashes", "lodges", "topples", "rains", "double_leaps",
+						"root_lines", "clutches_dropped", "tide_drained"]:
 					hollow_matriarch[k] = gm.get(k)
 				hollow_matriarch.phase = gm.phase
 				hollow_matriarch.spores = gm.spore_waves
@@ -2317,6 +2319,16 @@ func _hollow_phase(player: PlayerController) -> void:
 			hollow_hazards_live[FloorHazard.Kind.keys()[h.kind]] = true
 	_cycle_weapons(player)
 	_stall_check(player)
+	# Step 157: when the Rot Tide rises, turn the nearest side's valve once (the puzzle in the fight).
+	var tide_valve := _matriarch_valve(player)
+	if tide_valve:
+		_chasing = "tide valve %s" % tide_valve.valve_name
+		_chasing_at = tide_valve.global_position
+		if _flat_dist(player.global_position, tide_valve.global_position) > tide_valve.talk_range - 0.5:
+			_walk_to(player, tide_valve.global_position)
+		elif not tide_valve.turning:
+			tide_valve.interact(player)
+		return
 	var nearest := _nearest_enemy(player, 22.0)
 	if nearest:
 		_chasing = "enemy %s at %s" % [nearest.kind, nearest.global_position]
@@ -2466,6 +2478,19 @@ func _hollow_phase(player: PlayerController) -> void:
 	_wp += 1
 
 
+## The nearest unturned tide valve while the Matriarch's Rot Tide is up and none is turned yet.
+func _matriarch_valve(player: PlayerController) -> Valve:
+	for e in arena.get_tree().get_nodes_in_group("enemies"):
+		if e is GloamMatriarch and not e.is_dead() and e.phase >= 3 and e.tide_drained == 0:
+			var best: Valve = null
+			for v in e.arena_valves:
+				if is_instance_valid(v) and v.is_inside_tree() and not v.is_turned and (best == null
+						or _flat_dist(player.global_position, v.global_position) < _flat_dist(player.global_position, best.global_position)):
+					best = v
+			return best
+	return null
+
+
 func _hollow_checks() -> Dictionary:
 	var d := _first_dungeon as BlightrootHollow
 	if d == null:
@@ -2506,9 +2531,10 @@ func _hollow_checks() -> Dictionary:
 		"gloamfen dungeon: three shrines used (checkpoint %s)" % d.run.checkpoint:
 			hollow_shrines.size() == 3 and d.run.checkpoint == &"shrine3",
 		"gloamfen dungeon: down the stair into the Matriarch's arena": hollow_arena,
-		"gloamfen dungeon: the Gloam Matriarch fought: leapt and sank (%d), hit while sunk or lodged (%d), the Bloom reached (phase %d), and she fell" % [
-			hollow_matriarch.sinks, hollow_matriarch.open_hits, hollow_matriarch.phase]: hollow_matriarch.seen
-			and hollow_matriarch.sinks >= 1 and hollow_matriarch.open_hits >= 1 and hollow_matriarch.phase >= 2
+		"gloamfen dungeon: the Gloam Matriarch fought: leapt and sank (%d), hit while sunk or lodged (%d), the Rot Tide reached (phase %d), a tide valve turned (%d), and she fell" % [
+			hollow_matriarch.sinks, hollow_matriarch.open_hits, hollow_matriarch.phase, hollow_matriarch.tide_drained]: hollow_matriarch.seen
+			and hollow_matriarch.sinks >= 1 and hollow_matriarch.open_hits >= 1 and hollow_matriarch.phase >= 3
+			and hollow_matriarch.tide_drained >= 1 and int(arena.progress.kills.get(&"gloam_matriarch", 0)) >= 1
 			and d.matriarch_room.is_cleared() and d.portal != null,
 		"gloamfen dungeon: the Hollowstump among the urns woke (%d)" % tidepots_out: tidepots_out >= 1,
 		"gloamfen dungeon: spore traps sprang under the bot (%s; %d hits); pools and roots stand live in the scene" % [hollow_hazards_live.keys(), dungeon_hazard_hits]:

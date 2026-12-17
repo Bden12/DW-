@@ -50,6 +50,14 @@ const THORNWARDEN_OPEN_MULT := 1.5
 const MATRIARCH_SUNK := [3.0, 3.0, 3.0, 2.5]
 const MATRIARCH_LODGED := 2.0
 const MATRIARCH_SAC_SHARE := 0.12
+## Her brood (step 157, GDD 18): while the sac is whole, a clutch is owed for every BROOD_STEP of
+## her max HP lost (BROOD_MAX at most). She drops it as she heaves out of a sink (or gets up from a
+## topple): an egg clutch that pulses EggCluster.PULSE_TIME s (smash it first) and hatches
+## BROOD_COUNT Leechlings, never more than BROOD_ALIVE alive. The brood pays nothing (no farming).
+const MATRIARCH_BROOD_STEP := 0.2
+const MATRIARCH_BROOD_MAX := 4
+const MATRIARCH_BROOD_COUNT := 2
+const MATRIARCH_BROOD_ALIVE := 4
 const MATRIARCH_HP_MULT := 1.0
 
 ## Gate Siege lanes (step 75 D3): the seconds between members of one lane's group coming out of a
@@ -310,6 +318,7 @@ const PRIME_FODDER_EXP := 1.6
 const PRIME_MATERIAL_LEVELS := [3, 6, 8, 10]
 const PRIME_EFFECT_LEVELS := [3, 6, 10]
 const PRIME_MATERIAL := &"spire_core"         # the slice's only boss material
+const GLOAM_CORE := &"gloam_core"             # the Gloam Matriarch's (step 157): held for evolutions
 const PRIME_SWITCH_FEE := [400, 1000, 2500]   # step 160 (B9): gold to switch the +3 / +6 / +10 effect (the first pick is free)
 
 # --- Ways to work toward a build (step 165, Builds B10; GDD 06, GDD 22 Crafting and targeting) ---
