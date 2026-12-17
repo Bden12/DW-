@@ -15,6 +15,36 @@
 - Chip slots by rarity: Common 0–1, Rare 1–2, Epic 2–3, Legendary 3–4, Mythic 4–5.
 - Chips can be removed for free and reused.
 
+**Step 152 (Builds B3, GDD 22): stat chips are shares.** They scale with the build instead of a flat number, and Power/Focus apply where damage is dealt (`Equipment.power()`, `focus()`, `stat_pct()`, `total_stats()`), never inside the stat block.
+
+| Chip family | Alpha | Beta | Gamma |
+|---|---|---|---|
+| Power | +4% weapon damage | +8% | +12% |
+| Ward | +5% DEF | +10% | +16% |
+| Focus | +5% spell power and healing | +10% | +16% |
+| Haste | +2% attack and run speed | +4% | +6% (all Haste chips together stop at 20%, `CHIP_HASTE_CAP`; the Scout Board adds on top) |
+| Resist (per element) | +40 res | +100 res | +200 res (stays flat) |
+| Element (weapon only, 1 per weapon) | Hits deal that element (Fire, Water, Thunder, Dark or Ground) | + 5% damage | + 10% damage |
+| Keen | +3% crit | +6% | +10% |
+| Leech | 1% of damage healed | 2% | 4% |
+| **Trigger** (drop; 25% of chip drops) | one rule each, grade sets the chance or size | | |
+
+- **Old Haste** added SPD (a sliver of run speed and block chance); the new one is real attack and run speed, so it is capped. Old chips keep their family and grade, so they simply become the % version.
+- **Gear affixes are shares too:** a stat affix rolls "+x% of that stat" (`Tuning.AFFIX_PCT_BASE` x `AFFIX_PCT_GRADE_MULT`), applied to the total after form, bought stats and flat gear. Resistance and crit affixes are unchanged. **Old saves:** a flat `stat` affix converts on load to the nearest `pct` one, keeping its roll quality (`SaveService._affix_from`); the kind itself is the marker, so nothing converts twice. Sapstone grafts stay flat (open: B10).
+- **Trigger chips** (`Tuning.TRIGGER_CHIPS`, `ChipTriggers`, family `TRIGGER`): each is a BuildEvents rule while socketed. **Weapon chips (offence):** Rend (finishers Bleed), Mark (crits Exposed), Crush (charged blows Weaken), Bloodrush (kills Hasten you), Riposte (parry: +20/30/40% damage for 4 s), Static (every 5th/4th/3rd hit Shocks). **Armor chips (defence):** Brace (taken: Fortified), Bulwark (blocked blow heals), Salvage (kills heal), Aegis (taken: a ward), Last Stand (below 35% HP, taken: heal), Aether Tap (disk: MP). Weapons take only weapon chips, armor only armor chips; stat chips go in either. New effects: `damage_buff`, `barrier`.
+- **Fusion** (Shardkeeper > Fuse chips): two different chips plus shards (400 / 1500 / 4000 by the lower grade) make a **fusion-only** trigger chip of that lower grade. Recipes (`Tuning.CHIP_RECIPES`): Keen + Element(X) = crits apply X's status (Burn, Chill, Shock, Poison, Weaken), Power + Keen = Executioner (crit: +damage for 3 s), Leech + Ward = Lifeguard (taken: heal). Fusing 3 copies to grade up stays, and keeps the trigger.
+- Glass (trade-off) chips are plan row B11.
+
+**ROMs** |
+| **Relic** | Attack modifier | 1 slot at the start, a 2nd slot unlocks in the endgame |
+| **Quick slots ×4** | Disks | Usable in combat |
+
+## Chips
+- Socket into **weapon** or **armor core** chip slots (and boards).
+- Grades: **Alpha → Beta → Gamma** (later: Delta). Alpha is sold in town. Beta and Gamma drop on Hard and Very Hard or come from upgrading at the Shardkeeper.
+- Chip slots by rarity: Common 0–1, Rare 1–2, Epic 2–3, Legendary 3–4, Mythic 4–5.
+- Chips can be removed for free and reused.
+
 | Chip family | Alpha | Beta | Gamma |
 |---|---|---|---|
 | Power | +8 STR | +20 STR | +45 STR |
@@ -79,6 +109,7 @@ The full game has 3–4 relics per weapon type and relic rarity tiers that scale
 - Every enemy drops **aether shards** (more for variants). Shards are vacuumed up within a short radius.
 - At the **Shardkeeper** in town you spend shards to:
   - **Raise base stats**: +10 HP, +5 MP, or +1 of any other stat per purchase. Cost = `20 × (n + 1)^1.5`, where `n` is how many times you've bought that stat. Each stat is tracked separately.
+  - **Fuse chips** (step 152): two different chips make a trigger chip (see Chips).
   - **Upgrade chips**: fuse 3 copies of a chip plus shards into one chip a grade higher. Alpha → Beta costs 500 shards, Beta → Gamma 3000.
   - **Identify** hidden evolution requirements (costs scale with stage).
 - You lose 10% of carried (unbanked) shards if knocked out. Shards spent or **banked** at the Shardkeeper are safe.

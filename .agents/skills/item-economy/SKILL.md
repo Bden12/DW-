@@ -22,6 +22,7 @@ Rules: GDD 06 (equipment and items), GDD 07 (loot), GDD 11 (endgame); numbers in
 | Drops and rolls by mode | `scripts/loot/loot_factory.gd`, `loot_roller.gd`; `Tuning.PRIME_CHANCE`, `GRADE_MODE_BONUS` |
 | Goals that award relics, disks, shards | `scripts/progression/goals.gd` (`Goals.all()`) |
 | Saving and loading | `scripts/core/save_service.gd` (`to_dict`, `from_dict`, `_gear_to/_gear_from`) |
+| Chips (step 152): stat chips are shares (`ChipDef`, `Equipment.power/focus/stat_pct/total_stats`), trigger chips (`Tuning.TRIGGER_CHIPS`, `ChipTriggers`), fusion (`Shardkeeper.fusion_result/fuse_chips`, `Tuning.CHIP_RECIPES`), old affixes (`SaveService._affix_from`) | `chip_def.gd`, `chip_triggers.gd`, `equipment.gd`, `shardkeeper.gd`, `save_service.gd` |
 | Menu pages for all of this | `scripts/ui/game_menus.gd` (bag, sell, buy, quantity, chips, forge) |
 
 ## Checklist

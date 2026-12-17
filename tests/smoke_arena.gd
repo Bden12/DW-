@@ -495,8 +495,7 @@ func _camp_phase(player: PlayerController) -> void:
 	var p := player.progress
 	p.gold = 2000
 	var def_before := player.stats.defense
-	var str_before := player.stats.strength
-	var ok := Shop.buy(p, _entry(arena.shops[&"armory"], "Bark Plate Alpha")) == "" \
+		var ok := Shop.buy(p, _entry(arena.shops[&"armory"], "Bark Plate Alpha")) == "" \
 		and Shop.buy(p, _entry(arena.shops[&"chip_shop"], "Power Chip Alpha")) == "" \
 		and Shop.buy(p, _entry(arena.shops[&"disk_shop"], "HP Disk Alpha")) == ""
 	shopped = ok and p.inventory.disk_count(&"hp_disk_a") == 4
@@ -504,7 +503,8 @@ func _camp_phase(player: PlayerController) -> void:
 	player.toggle_armor(core)
 	core.socket(p.inventory.take_chip(&"power_0"), 0)
 	player.recompute_stats()
-	gear_boost = player.stats.defense >= def_before + 18 and player.stats.strength >= str_before + 8
+	# Step 152: the Power chip is +4% weapon damage now (Equipment.power), not flat STR.
+	gear_boost = player.stats.defense >= def_before + 18 and absf(player.progress.equipment.power() - Tuning.CHIP_VALUES.power[0]) < 0.0001
 	var m: MenuScreen = arena.menu
 	GameMenus.open_bag(m, player)
 	var n := m._list.get_child_count()

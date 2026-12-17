@@ -1,6 +1,6 @@
 # 22 · Builds: making choices matter (design, step 147)
 
-**Status: designed (Dec 17 2026). Built so far: B2, the shared language (step 150).** Build order: [PLAN-builds.md](../PLAN-builds.md).
+**Status: designed (Dec 17 2026). Built so far: B2, the shared language (step 150); B3, chips (step 152).** Build order: [PLAN-builds.md](../PLAN-builds.md).
 The Decisions table is the owner's (a planning round). Details marked **(proposal)** were filled in while writing and are open until a build step or the owner settles them.
 
 ## Why
@@ -107,11 +107,12 @@ and are not migrated. Kills by DoT do not fire `kill` yet.
 - Statuses on the player keep working as now (GDD 03); reactions are player-side only at first.
 
 ## Pieces
-### Chips
+### Chips (settled in step 152, plan row B3; details in GDD 06)
 - **Stat chips go to %**: Power +X% weapon damage, Ward +X% DEF, Focus +X% spell power, Haste +X% attack and
   run speed, Resist (flat resistance stays, it is already a ratio), Keen (crit), Leech.
 - **Trigger chips**: speak the shared language ("finishers apply Bleed", "on parry +20% damage for 4 s").
   Weapon chips lean offensive, armor chips defensive.
+- **Built (step 152):** the % values (Power 4/8/12, Ward 5/10/16, Focus 5/10/16, Haste 2/4/6 capped at 20%), 12 drop trigger chips + 7 fusion-only ones, three fusion recipe families, affixes as shares, and old-save conversion are in GDD 06. Chips of every old save keep family and grade (they just read as %), flat stat affixes convert to the nearest share. The Shardkeeper stat refund belongs to B6.
 - **Glass chips** (Hard+): a big upside with a real downside ("+30% damage, +20% damage taken").
 - **Fusion**: fixed recipes at the Shardkeeper (e.g. Keen + Element(Fire) → "crits apply Burn").
 - **Fusing 3 copies to grade up** stays.
