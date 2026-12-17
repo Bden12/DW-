@@ -2530,7 +2530,7 @@ func _hollow_checks() -> Dictionary:
 		"gloamfen dungeon: the Gloam Matriarch fought: leapt and sank (%d), hit while sunk or lodged (%d), the Rot Tide reached (phase %d), a tide valve turned (%d), and she fell" % [
 			hollow_matriarch.sinks, hollow_matriarch.open_hits, hollow_matriarch.phase, hollow_matriarch.tide_drained]: hollow_matriarch.seen
 			and hollow_matriarch.sinks >= 1 and hollow_matriarch.open_hits >= 1 and hollow_matriarch.phase >= 3
-			and hollow_matriarch.tide_drained >= 1
+			and hollow_matriarch.tide_drained >= 1 and int(arena.progress.kills.get(&"gloam_matriarch", 0)) >= 1
 			and d.matriarch_room.is_cleared() and d.portal != null,
 		"gloamfen dungeon: the Hollowstump among the urns woke (%d)" % tidepots_out: tidepots_out >= 1,
 		"gloamfen dungeon: spore traps sprang under the bot (%s; %d hits); pools and roots stand live in the scene" % [hollow_hazards_live.keys(), dungeon_hazard_hits]:

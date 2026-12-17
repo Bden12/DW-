@@ -337,8 +337,8 @@ in three stages opens the way down; the boss lies at the bottom.
   her pools shrink, Leechling brood stops; pays a second core and an extra roll.
 - **Phases** (1 / 0.65 / 0.3):
   1. **Lily:** learn leap, flop and tongue.
-  2. **Bloom:** spore traps bloom across the islands in waves; the mere rises a ring; **four valves** in the arena drain a quarter each (the dungeon's puzzle in the fight).
-  3. **Rot Tide:** the pool rises to islands; grasping roots erupt in lines; double leap.
+  2. **Bloom:** spore traps bloom across the islands in waves; the mere rises a ring.
+  3. **Rot Tide:** the pool rises to islands; **four valves** in the arena drain a side each (the dungeon's puzzle in the fight; moved here from the Bloom in step 157); grasping roots erupt in lines; double leap.
 - **Brood:** while the sac is whole, a Leechling clutch drops every 20% of HP lost (a reason to break it, as the Spout Pups give a reason to act).
 - All three dungeon hazards and the valve puzzle are combined in the arena.
 
@@ -496,7 +496,7 @@ Matriarch's arena · `W` valve chamber 1 · `N` valve chamber 2, the combination
 | 135 | **Blightroot Hollow 2:** the Rot Shaft and the combination room, event spots wired, dressing, bot route, bench scenario | `dungeon`, `benchmark` | 124, 134 | `--full` once + bench | big | ✅ step 145 (`BlightrootCourses`: the shaft (vent up, the shaft valve kills it and raises the root pads: the way down and a return line that works both ways), an optional 3.9-4.3 m hard course to a chest ledge (not a fifth secret wall), the combination room's plate-raised crossing to valve 2's island; Hard room moved off D; `DungeonEvents` wired through `DungeonBase.event_set`; dressing; bench `hollow`; GDD 09 "Blightroot Hollow") |
 | 136 | **Thornwarden** mini-boss | `enemy-kind`, `dungeon` | 134 | bot boss run | medium | ✅ step 149 (`Thornwarden`; GDD 08 table, GDD 09 "The Thornwarden"; tests `test_thornwarden.gd`; the Hollow bot checks stuck and hit while stuck) |
 | 137 | **Gloam Matriarch 1:** loop, opening, break gauge, venom sac, phases 1-2 | `enemy-kind`, `creature-model` | 135 | boss runs | big | ✅ step 156 (`GloamMatriarch`, GDD 18 "The Gloam Matriarch": leap as her own arc stage, sunk 3 s, tongue lodges on a miss or a pillar, poison rain is the move the sac's burst removes (brood is 138); Bloom = mere rises + spore blooms; phase capped at 2; kill opens a portal. For row 139: the bot's fight is ~47 s with 3 topples and the sac burst in the Lily, so it never sees the rain or the tongue) |
-| 138 | **Gloam Matriarch 2:** phase 3, arena valves, brood, rewards, records, goals, evolution reqs | same | 137 | `--full` | big | ☐ |
+| 138 | **Gloam Matriarch 2:** phase 3, arena valves, brood, rewards, records, goals, evolution reqs | same | 137 | `--full` | big | ✅ step 157 (GDD 18 "The Gloam Matriarch": Rot Tide = a toxic tide 8 m along every wall, a valve per side drains it to mire; root lines (`gm_stomp`); double leap; brood = an `EggCluster` dropped as she rises at each 20% while the sac is whole, pays nothing; Gloam Core (+1 and a roll for the sac), Epic on first clear; goals; `Records.TIMES`; `ITEM` reqs read boss materials (no Apex forms yet). For row 139: the bot's fight is ~60 s, reaches the Rot Tide and turns one valve, but bursts the sac in the Lily, so it never sees the brood or the rain; record times are provisional) |
 | 139 | **Balance pass**, Normal + Hard, incl. the arrival-level target and the jump courses on every form | `balance-pass` | all | table + 3 runs | light | ☐ |
 | 140 | **Docs and polish:** GDD 09/17 route, hazard and event tables, Compendium, trailer shot, `bench.sh` scenarios | `verify-and-ship`, `docs-sync`, `benchmark` | all | unit + bench counts | light | ☐ |
 Parallel: 123, 124 and 125 touch different folders; 127 can follow 123 while 126 runs; 132 (puzzle kit) can run beside 129-130.

@@ -390,3 +390,23 @@ func test_brood_pays_nothing() -> void:
 	check(e.brood.has(add), "kept as her brood (freed with her)")
 	_free_arena(e)
 	_free([e, pc])
+
+
+## Evolution requirements can point at her (step 157): the core in the bag, the kill, the Hollow's records.
+func test_evolution_requirements_read_her_rewards() -> void:
+	var p := PlayerProgress.new()
+	var stats := StatBlock.new()
+	var item := EvolutionRequirement.make(EvolutionRequirement.Kind.ITEM, 0, Tuning.GLOAM_CORE)
+	var kill := EvolutionRequirement.make(EvolutionRequirement.Kind.KILLS, 1, &"gloam_matriarch")
+	var clear := EvolutionRequirement.make(EvolutionRequirement.Kind.DUNGEON_MODE, 0, BlightrootHollow.ID)
+	clear.mode = Enums.Mode.HARD
+	check(not EvolutionService.is_met(item, p, stats), "no core yet")
+	p.inventory.add_material(Tuning.GLOAM_CORE)
+	check(EvolutionService.is_met(item, p, stats), "a Gloam Core in the bag meets an ITEM requirement")
+	p.add_kill(&"gloam_matriarch")
+	check(EvolutionService.is_met(kill, p, stats), "her kill counter meets a KILLS requirement")
+	p.record_clear(BlightrootHollow.ID, 800.0, Enums.Mode.NORMAL)
+	check(not EvolutionService.is_met(clear, p, stats), "a Normal clear is not a Hard one")
+	p.record_clear(BlightrootHollow.ID, 900.0, Enums.Mode.HARD)
+	check(EvolutionService.is_met(clear, p, stats), "the Hollow on Hard")
+	eq(Records.rank(BlightrootHollow.ID, 590.0), "S")
