@@ -18,7 +18,7 @@ Read this instead of the code (lean-session skill). Template: the step 39 commit
 | Build + sheet | `tools/sh/rebuild_models.sh <dir> <id>` (prints triangles); per mesh: `$BPY tools/sh/glb_tris.py -v art/creatures/<id>.glb` |
 | Face close-up | `tools/sh/render.sh model_sheet <dir> <id> face` (head views only; judge eyes and ears here, the sheet is too small) |
 | Look cheaply | `python3 tools/sh/peek.py <dir>/<id>.png` (front + game camera, small); `--panels 4` for the game camera alone |
-| Budgets | regular enemy 7–15k, swarm kind about 5k, player 12–15k, mini-boss up to 20k, boss up to 35k; `test_step10` holds every glb at 4k–30k, bosses 35k |
+| Budgets | regular enemy 7–15k, swarm kind about 5k, player up to 30k, mini-boss up to 20k, boss up to 35k; `test_step10` holds every glb at 4k–30k, bosses 35k |
 | Hitbox | `tools/hitbox_audit.gd` (0 flagged); `radius` / `hit` in `SliceContent.ENEMIES` |
 | Commit | the `.glb`, the `.blend`, `rig.json`, and the sheet in `docs/art/sheets` (shrunk) |
 

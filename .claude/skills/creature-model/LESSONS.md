@@ -25,7 +25,7 @@ Part of the `creature-model` skill; `SKILL.md` says when to read this.
 - **Thin sheets** (wings, fins, leaves, petals, streamers) need their own sculpt with a small `max_cell` (0.007–0.016). Otherwise they vanish or turn to holes. The default cap is 0.06.
 - **Claws and spikes as cones**, never on the fine grid (about 500 triangles each there).
 - **Openings:** to show something inside a shell (Hexlantern's lantern), carve a flat `rbox` through the shell, not a ball.
-- **Budgets:** players 12–15k triangles, regular enemies 7–15k, mini-bosses up to 20k, bosses up to 35k (step 162), a coil segment about 2k. Spend triangles on the silhouette and face first. Raise a single part's `tris` rather than lowering `cell` everywhere.
+- **Budgets:** players up to 30k triangles (step 176), regular enemies 7–15k, mini-bosses up to 20k, bosses up to 35k (step 162), a coil segment about 2k. Spend triangles on the silhouette and face first. Raise a single part's `tris` rather than lowering `cell` everywhere.
 - Don't decimate with border protection (it folded meshes). The kit already snaps vertices to the surface, splits material borders and sets normals from the surface gradient. If a part looks faceted, raise its `tris`.
 - Every creature gets a mouth and readable eyes. Keep element colours and the red-danger / blue-safe language (art README §2).
 - Rebuilding changes the glb's bytes even when the shape is the same. Commit only the creatures you meant to change (`git checkout` the others).
