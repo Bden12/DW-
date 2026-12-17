@@ -76,6 +76,8 @@ var _state: State = State.MOVE
 var _timer: float = 0.0
 ## Seconds until a weapon can stun it again (counts down through the stun, then STUN_GUARD).
 var _stun_guard: float = 0.0
+## A push still to play out (knock, step 163): spent a share per physics step, so it glides.
+var _knock := Vector3.ZERO
 var _attack_cd: float = 1.5
 var _special_cd: float = 4.0
 var _retarget: float = 0.0
@@ -914,6 +916,11 @@ func _physics_process(delta: float) -> void:
 	if _state == State.LATCHED:   # clinging to a host (it needs no target of its own)
 		_latch_step(delta)
 		return
+	if _knock.length_squared() > 0.0001:
+		var step := _knock * MoveFeel.smooth(Tuning.KNOCKBACK_RATE, delta)
+		_knock -= step
+		if move_and_collide(step) != null:
+			_knock = Vector3.ZERO   # a wall stops the push
 	_retarget -= delta
 	if _retarget <= 0.0 or not is_instance_valid(target) or target.is_dead():
 		_retarget = 1.0
@@ -2290,6 +2297,25 @@ func emerge(how: String, seconds: float) -> void:
 
 func is_emerging() -> bool:
 	return _state == State.EMERGE
+
+
+## Push this enemy `dist` metres along `dir` (flat), played out over a few frames. Bosses and
+## mini-bosses never move, nor anything travelling, emerging or latched (it would desync the move).
+## A push never cancels a wind-up: the tell stays fair. Returns whether it was pushed.
+func knock(dir: Vector3, dist: float) -> bool:
+	if dist <= 0.0 or is_dead() or boss_rank != "" \
+			or _state in [State.TRAVEL, State.EMERGE, State.LATCHED]:
+		return false
+	var flat := Vector3(dir.x, 0.0, dir.z)
+	if flat.length_squared() < 0.0001:
+		return false
+	_knock += flat.normalized() * dist
+	return true
+
+
+## True while the enemy holds a basic blow's tell (its wind-up): the Rifle's opening (step 163).
+func is_telling() -> bool:
+	return not is_dead() and _state == State.WINDUP
 
 
 func can_be_stunned() -> bool:
