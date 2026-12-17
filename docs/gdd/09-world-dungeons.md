@@ -366,6 +366,36 @@ sap pods `S`; the gate waystone `w` is the Wardheart.
   the ripples are primitives); the HUD still says "Wardheart", "sap" as in region 1.
 Check: `tools/sh/check.sh --region gloamfen --at siege` (3 min), the whole route is `--region gloamfen` (8 min).
 
+### Blightroot Hollow (step 144, plan row 134)
+Region 2's dungeon (`scripts/world/blightroot_hollow.gd`, map from `tools/blightroot_map.py`, 41x47; 451 open cells
+besides the 81-cell vat, close to the plan's 440). Galleries ring **the Vat**, a 9x9 pit of rot in three nested
+stages; each of three valves drains one stage (an invisible rim round each stage, shots pass, until its valve turns),
+and the drained floor becomes the shortcut across the ring. Stage 3 bares the stair in the middle; it lands by
+shrine 3, outside the Matriarch's arena.
+
+| Where | What it asks |
+|---|---|
+| Entrance corridor, hall `A` | a spore trap alone, then spores in the hall's corners and its two-wave ambush |
+| Shrine 1 `q` | north of the hall, before the ring |
+| West | a **rot bulb** rots the vine wall; valve chamber `W` (ambush, Leechling pods, urns with a Hollowstump); valve 1 drains stage 1 **and the north rot pool** (backtrack 1); shrine 2 `u`; a second bulb and wall on a side path to secret `X` |
+| North | past the drained pool: secret `V`, then valve chamber `N` (the combination room: a Bogmarshal warband, spore traps valve 2 stops, toxic pools; row 135 adds its plates and crossing) |
+| East | three **bloom plates** in 10 s open the gate to `B`, the Thornwarden's room (row 136; an Elite Gloomtoad stands in) which drops the **Rot Key** |
+| South-east | the key door (backtrack 2) → the Rot Shaft walkway `j` (row 135: the jump course over the edge pool `f`) → valve chamber `D`, valve 3 |
+| Down | stair → shrine 3 `z` → arena `M` (plain until rows 137-138) |
+
+Hazards (GDD 14 swamp set): spore traps (taught alone on the entrance corridor), toxic pools (the north pool, `N`,
+`D`), grasping roots in the west gallery only (no roots in a room a Rootstalker fights in on Normal, the Bind rule).
+Secrets (3 on Normal, 4 on Hard): `Y` the nook by the hall (chest and real urns), `X` the **Trial of the Swarm**
+(four clutches pulse as you step in; smash them all before they hatch for the rich chest, else beat the brood for a
+plain one), `V` the **Trial of Rot** (four bloom plates among spore traps in time), `Z` the Elite room off the shaft
+(Hard). Waves stay within 11 points on Normal and cast every regular kind of the region; Hard grows them with
+`HARD_EXTRAS`. Six `e` spots are on the map for row 135 (some sit in corridors: row 135 widens them to 3x3).
+Puzzle state lasts the run (no `save_id`: a new run rebuilds the Hollow, like the Spire's levers).
+
+Both dungeons extend `DungeonBase` (step 144): the scene's signals and members, the settings (band, secrets, look,
+mimic, affinities) and the building helpers; each dungeon answers `is_blocked`, `route`, `checkpoint_position`.
+Check: `tools/sh/check.sh --region gloamfen --at dungeon`.
+
 ### Dungeon events (step 134)
 The dungeon twin of the field events: `e` event spots in a `TileLayout` map (a room of at least 3x3 cells, so a
 ring of props fits), 6 spots a dungeon, **4 events a run**, never on a spot the route doubles back through

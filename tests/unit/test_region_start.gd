@@ -23,9 +23,9 @@ func test_unfinished_region_is_not_in_the_portal() -> void:
 	check(SaltmereFlats.ID in listed and not GloamfenField.ID in listed, "only listed regions reach the portal")
 
 
-func test_field_only_region_has_no_dungeon_and_a_shut_gate() -> void:
+func test_region_two_field_and_dungeon() -> void:
 	var d := RegionDef.by_key("gloamfen")
-	check(d.dungeon_script == null, "no dungeon until step 134")
+	check(d.dungeon_script == BlightrootHollow, "Blightroot Hollow since step 144")
 	var f := GloamfenField.new()
 	check(f.map_rows().size() > 0 and GloamfenField.make_layout().find("C").size() == 1, "the field has a map with its portal home")
 	f.free()

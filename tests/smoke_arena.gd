@@ -40,7 +40,7 @@ extends SceneTree
 const MAX_GAME_SECONDS := 1500.0
 ## A --region run's own cap (game seconds) by start point: the route is short, so a run that is still
 ## going well past it is stuck. Raise a point's cap when its route grows.
-const REGION_CAPS := {"field": 1800.0, "siege": 900.0}
+const REGION_CAPS := {"field": 1800.0, "siege": 900.0, "dungeon": 1500.0}
 ## No progress for this long (game seconds) fails the run (see _progress_watch).
 const STALL_LIMIT := 60.0
 var _time_scale := 0.0
@@ -63,7 +63,7 @@ var region_key := _flag_value("--region")
 ## the causeway up and the player at its end, to hold the Blight Siege alone); the dungeon and boss rows
 ## each add theirs (REGION_STARTS). An unknown point fails the run loudly.
 var region_at := _flag_value("--at") if _flag_value("--at") != "" else "field"
-const REGION_STARTS := ["field", "siege"]
+const REGION_STARTS := ["field", "siege", "dungeon"]
 ## The player as a full run walks into the Spire, for --spire runs (outside the repo, per machine).
 const SPIRE_ENTRY := "user://bot_spire_entry.json"
 ## Committed copy of a full run's entry: a --spire run on a machine with no full run of its own starts
@@ -90,7 +90,7 @@ var _swings := 0
 var _route: Array = []
 var _wp := 0
 var _boss_seen: SpireLeviathan
-var _first_dungeon: DrownedSpire
+var _first_dungeon: DungeonBase
 ## Step 41: the treasure trap's diggers and the key door's guard (read while the Spire is loaded).
 var trap_diggers := 0
 var door_guard_beaten := false
@@ -465,6 +465,12 @@ func _camp_phase(player: PlayerController) -> void:
 		region_spawn_ok = region_spawn_ok and is_instance_valid(arena.field) and arena.zone == "field" \
 			and arena.field.contains(player.global_position) and arena.region == RegionDef.by_key(region_key).id
 		_hook_region()
+		if region_at == "dungeon" and region_spawn_ok:
+			# Straight into Blightroot Hollow through its gate's door (the siege's win is not needed).
+			arena.enter_dungeon(player)
+			region_spawn_ok = arena.zone == "dungeon" and arena.dungeon is BlightrootHollow
+			next_phase("dungeon")
+			return
 		if region_at == "siege" and region_spawn_ok:
 			# Straight to the Blight Siege: idols lit, causeway up, the player at its end, the route's last steps.
 			var gl := arena.field as GloamfenField
@@ -557,11 +563,12 @@ func _hook_region() -> void:
 			tidepots_out += 1
 			e.died.connect(func(_w): tidepots_beaten += 1))
 	_first_dungeon.door_opened.connect(func(): door_opened = true)
-	_first_dungeon.door_guard.died.connect(func(_w): door_guard_beaten = true)
+	if _first_dungeon is DrownedSpire:
+		(_first_dungeon as DrownedSpire).door_guard.died.connect(func(_w): door_guard_beaten = true)
 	_first_dungeon.hazard_hit.connect(func(_h, _p, _a): dungeon_hazard_hits += 1)
 	_first_dungeon.secret_found.connect(func(_m, found, _t): secrets_found = found)
 	_first_dungeon.chest_opened.connect(func(c, _p):
-		if c == _first_dungeon.gauntlet_chest:
+		if _first_dungeon is DrownedSpire and c == (_first_dungeon as DrownedSpire).gauntlet_chest:
 			sparks_opened = true)
 	_first_dungeon.trial_finished.connect(func(won): trial_result = "won" if won else "lost")
 	for t in _first_dungeon.triggers:
@@ -801,7 +808,10 @@ func _field_phase(player: PlayerController) -> void:
 # --- The Drowned Spire ---------------------------------------------------------------------------
 
 func _dungeon_phase(player: PlayerController) -> void:
-	var d: DrownedSpire = _first_dungeon
+	if _first_dungeon is BlightrootHollow:
+		_hollow_phase(player)
+		return
+	var d := _first_dungeon as DrownedSpire
 	if is_instance_valid(d):
 		trap_diggers = maxi(trap_diggers, d.trap_sprung)
 	if quick and arena.zone == "dungeon" and arena.outdoor < 0.02:
@@ -1166,7 +1176,7 @@ func _on_course(pos: Vector3) -> bool:
 func _walk_to(player: Node3D, p: Vector3) -> void:
 	var pos := player.global_position
 	var target := p
-	var d: DrownedSpire = arena.dungeon if is_instance_valid(arena.dungeon) else null
+	var d: DungeonBase = arena.dungeon if is_instance_valid(arena.dungeon) else null
 	if d and d.layout and d.layout.bounds().has_point(Vector2(pos.x, pos.z)):
 		_nav_clock -= _last_delta
 		if _nav_clock <= 0.0 or _nav_goal.distance_to(p) > 1.0 or _nav.is_empty():
@@ -1409,7 +1419,7 @@ func _note_zap(_p: PlayerController, amount: float, i: int) -> void:
 # --- Knock-out: back to the shrine -------------------------------------------------------------------
 
 func _ko_phase(player: PlayerController) -> void:
-	var d: DrownedSpire = arena.dungeon
+	var d := arena.dungeon as DrownedSpire
 	if phase_frame == 1:
 		player.global_position = d.checkpoint_position()   # past the entrance: the run starts
 	if phase_frame == 3:
@@ -1847,7 +1857,7 @@ func _save_phase(player: PlayerController) -> void:
 func _hard_phase(player: PlayerController) -> void:
 	if arena.region == &"":   # SMOKE_START=hard begins in camp: go out to the region first
 		arena.travel_to_region(player, SaltmereFlats.ID)
-	var d: DrownedSpire = arena.dungeon
+	var d := arena.dungeon as DrownedSpire
 	if phase_frame == 1:
 		_clear_enemies()
 		hard_unlocked = player.progress.mode_unlocked(Enums.Mode.HARD)
@@ -2186,10 +2196,13 @@ func _report_region() -> void:
 		"%s: enemies in the region's level band" % region_key: f.pack_enemies.all(
 			func(e): return not is_instance_valid(e) or e.level >= d.field_band.x),
 	}
-	if region_at == "siege":   # the siege alone: only its checks (and the start)
+	if region_at == "dungeon":   # Blightroot Hollow alone: only its checks (and the start)
+		checks = _hollow_checks()
+		siege_checks = {}
+	elif region_at == "siege":   # the siege alone: only its checks (and the start)
 		checks = {"%s: started at the siege (idols lit, causeway up) from its entry fixture" % region_key: region_spawn_ok and g.causeway_up}
 	checks.merge(siege_checks)
-	if region_at != "siege":
+	if region_at == "field":
 		for e in f.pack_enemies:
 			if is_instance_valid(e) and not e.is_dead():
 				print("  left alive: %s at %s buried %s hp %d/%d" % [e.kind, e.global_position.snappedf(0.1), e.buried, e.hp, e.max_hp])
@@ -2233,3 +2246,220 @@ func kinds_seen_ok() -> bool:
 		if not arena.kinds_seen.has(k):
 			return false
 	return true
+
+
+# --- Blightroot Hollow (step 144, --region gloamfen --at dungeon) ---------------------------------
+
+var hollow_shrines := {}
+var hollow_arena := false
+var hollow_key_seen := false
+var hollow_kinds := {}
+var hollow_low_level := 0
+var hollow_hazards_live := {}
+
+
+## The Hollow's route: rooms and path ambushes, both rot bulbs, three valves, two plate groups, the
+## Rot Key and its door, the secrets and the swarm trial, the stair, three shrines, the arena.
+func _hollow_phase(player: PlayerController) -> void:
+	var d := _first_dungeon as BlightrootHollow
+	explored = arena.hud.minimap.explored_share(d.layout.bounds())
+	if phase_frame == 30:
+		map_at_start = explored
+	if phase_frame % 600 == 0:
+		_map_samples.append(explored)
+	for r in d.rooms:
+		if r.is_sealed() and r.gates_closed():
+			saw_sealed_gates = true
+	for e in arena.get_tree().get_nodes_in_group("enemies"):
+		if not e.is_dead() and e.is_inside_tree() and d.layout.bounds().has_point(Vector2(e.global_position.x, e.global_position.z)):
+			hollow_kinds[e.kind] = true
+			if e.level < d.zone_min and not hollow_kinds.has("low:" + str(e.get_instance_id())):
+				hollow_kinds["low:" + str(e.get_instance_id())] = true
+				hollow_low_level += 1
+	hollow_key_seen = hollow_key_seen or d.run.has_key(BlightrootHollow.KEY_ID)
+	# The swamp set is pressure traps (spores, roots) and standing pools: a trap that left ARMED sprang.
+	for h in d.hazards:
+		if is_instance_valid(h) and h.active and h.kind in [FloorHazard.Kind.POISON, FloorHazard.Kind.ROOTS] \
+				and h.trap != FloorHazard.Trap.ARMED:
+			hollow_hazards_live[FloorHazard.Kind.keys()[h.kind]] = true
+	_cycle_weapons(player)
+	_stall_check(player)
+	var nearest := _nearest_enemy(player, 22.0)
+	if nearest:
+		_chasing = "enemy %s at %s" % [nearest.kind, nearest.global_position]
+		_chasing_at = nearest.global_position
+		_fight(player, nearest)
+		return
+	for r in d.rooms + d.triggers:
+		if r.logic.state == AmbushRoomState.State.SEALED and r.alive() > 0 and (r.seals == false or r.contains(player.global_position)):
+			for e in arena.get_tree().get_nodes_in_group(r.group_name()):
+				if not e.is_dead() and e is Enemy and e.buried:
+					# A buried Rootstalker can't be hit: stand a couple of metres off it so it comes up to grab.
+					var gap := _flat_dist(e.global_position, player.global_position)
+					_chasing = "room %s: buried %s at %s" % [r.room_id, e.kind, e.global_position]
+					_chasing_at = e.global_position
+					if gap > 3.0 or gap < 1.5:
+						_walk_to(player, e.global_position + Vector3(2.2, 0, 0))
+					return
+				if not e.is_dead():
+					_chasing = "room %s: %s at %s" % [r.room_id, e.kind, e.global_position]
+					_chasing_at = e.global_position
+					_fight(player, e)
+					return
+	for eg in d.eggs:
+		for h in eg.hatchlings:
+			if is_instance_valid(h) and not h.is_dead():
+				_fight(player, h)
+				return
+	var item := _nearest_item(player, 16.0)
+	if item:
+		var id := item.get_instance_id()
+		_item_chase[id] = _item_chase.get(id, 0.0) + _last_delta
+		if _item_chase[id] < 6.0:
+			_chasing = "item %s at %s" % [item.loot.get("name", "?"), item.global_position]
+			_chasing_at = item.global_position
+			_walk_to(player, item.global_position)
+			return
+	if _wp >= _route.size():
+		next_phase("done")
+		return
+	var wp: Dictionary = _route[_wp]
+	_chasing = "waypoint %d %s" % [_wp, wp]
+	_chasing_at = wp.at
+	if wp.get("action", "") == "eggs" and d.swarm_state == "live":
+		# Smash every clutch before it hatches: walk up to each and strike it.
+		for eg in d.eggs:
+			if eg.is_live():
+				if _flat_dist(player.global_position, eg.global_position) > 1.6:
+					_walk_to(player, eg.global_position)
+				else:
+					eg.strike()
+				return
+	if wp.get("action", "") == "stair" and d.below(player.global_position):
+		_wp += 1   # the stair carried the bot down to the landing
+		return
+	if wp.get("action", "") == "plates":
+		var bp: BloomPlates = d.plates if wp.plates == "gate" else d.rot_plates
+		if not bp.is_solved:
+			for i in bp.plate_points.size():
+				if not bp.pressed[i]:
+					_walk_to(player, bp.global_position + bp.plate_points[i])
+					return
+			return
+	if _flat_dist(player.global_position, wp.at) > 0.8:
+		_walk_to(player, wp.at)
+		return
+	match wp.get("action", ""):
+		"chests":
+			for c in d.chests:
+				if not c.opened and _flat_dist(c.global_position, wp.at) < 12.0:
+					player.global_position = c.global_position + Vector3(1.4, 0.1, 0)
+					c.interact(player)
+					return
+		"urns":
+			for u in d.urns:
+				if not u.is_broken and _flat_dist(u.global_position, wp.at) < 9.5:
+					u.strike()
+					return
+			for m in d.mimics:
+				if is_instance_valid(m) and m.is_waiting() and _flat_dist(m.global_position, wp.at) < 9.5:
+					m.strike()
+					return
+		"secret":
+			var w: BreakableWall = d.secret_walls[wp.mark]
+			if not w.is_broken:
+				w.strike()
+				return
+		"shrine":
+			[d.shrine, d.shrine2, d.shrine3][wp.shrine].interact(player)
+			hollow_shrines[wp.shrine] = true
+		"bulb":
+			var b: RotBulb = d.bulbs[wp.bulb]
+			var wall: VineWall = null
+			for vw in d.vine_walls.values():
+				if _flat_dist(vw.global_position, b.global_position) <= Tuning.ROT_BULB_REACH:
+					wall = vw
+			if wall and not wall.is_rotted:
+				if b.state == RotBulb.State.READY and not wall.rotting:
+					b.strike()
+				return
+		"valve":
+			var v: Valve = d.valves[wp.valve]
+			if not v.is_turned:
+				if not v.turning:
+					v.interact(player)
+				return
+		"eggs":
+			if d.swarm_state == "":
+				return   # it starts once the bot is well inside the nook
+			if d.swarm_chest == null:
+				return   # lost: the brood is fought above, then the plain chest rises
+			if not d.swarm_chest.opened:
+				player.global_position = d.swarm_chest.global_position + Vector3(1.4, 0.1, 0)
+				d.swarm_chest.interact(player)
+				return
+		"plates":
+			if wp.plates == "rot" and d.rot_chest and not d.rot_chest.opened:
+				player.global_position = d.rot_chest.global_position + Vector3(1.4, 0.1, 0)
+				d.rot_chest.interact(player)
+				return
+		"key":
+			if not d.run.has_key(BlightrootHollow.KEY_ID):
+				return   # the room is still fighting, or the key lies close by (picked up above)
+		"door":
+			if not d.key_door.is_open:
+				d.key_door.interact(player)
+				if not d.key_door.is_open:
+					return
+		"stair":
+			if d.stair_down.lock_text != "":
+				return
+			if not d.below(player.global_position):
+				d.stair_down.interact(player)
+				return
+		"end":
+			hollow_arena = d.layout.room_rect("M").has_point(d.layout.cell_of(player.global_position))
+	_wp += 1
+
+
+func _hollow_checks() -> Dictionary:
+	var d := _first_dungeon as BlightrootHollow
+	if d == null:
+		return {"gloamfen: entered Blightroot Hollow": false}
+	var distinct := {}
+	for v in _map_samples:
+		distinct[snappedf(v, 0.01)] = true
+	var kinds_ok: bool = ["Gloomtoad", "Leechling", "Rootstalker", "Sporewing", "Bogmarshal"].all(
+		func(k): return hollow_kinds.has(k))
+	var live_kinds := {}
+	for h in d.hazards:
+		if is_instance_valid(h) and h.active and h.is_physics_processing():
+			live_kinds[h.kind] = true
+	print("hollow: triggers %s" % [d.triggers.map(func(t): return [t.room_id, t.logic.state, t.alive(), t.position])])
+	print("hollow: rooms %s, map samples %s, kinds %s, hazard hits %d, chests %d, mimics out %d" % [
+		d.rooms.map(func(r): return [r.room_id, r.is_cleared()]), _map_samples.map(func(v): return snappedf(v, 0.01)),
+		hollow_kinds.keys().filter(func(k): return not String(k).begins_with("low:")), dungeon_hazard_hits, chests_opened, tidepots_out])
+	return {
+		"gloamfen dungeon: started inside Blightroot Hollow from the entry fixture": region_spawn_ok,
+		"gloamfen dungeon: every sealing room cleared (%d)" % d.rooms.size(): d.rooms.all(func(r): return r.is_cleared()),
+		"gloamfen dungeon: both path ambushes cleared": d.triggers.all(func(t): return t.is_cleared()),
+		"gloamfen dungeon: both rot bulbs rotted their vine walls": d.vine_walls.values().all(func(w): return w.is_rotted),
+		"gloamfen dungeon: three valves turned, three vat stages and the north pool drained":
+			d.valves.all(func(v): return v.is_turned) and d.stages_drained() == 3 and d.pool_drained,
+		"gloamfen dungeon: both bloom plate groups solved (the gate opened)":
+			d.plates.is_solved and d.rot_plates.is_solved and d.plate_gate.is_open,
+		"gloamfen dungeon: the Thornwarden's room dropped the Rot Key and the key door opened":
+			hollow_key_seen and d.key_door.is_open and door_opened,
+		"gloamfen dungeon: the Trial of the Swarm ended (%s) and its chest was opened" % d.swarm_state:
+			d.swarm_state in ["won", "lost"] and d.swarm_chest != null and d.swarm_chest.opened,
+		"gloamfen dungeon: all %d secrets found" % d.secrets_total(): secrets_found == d.secrets_total(),
+		"gloamfen dungeon: three shrines used (checkpoint %s)" % d.run.checkpoint:
+			hollow_shrines.size() == 3 and d.run.checkpoint == &"shrine3",
+		"gloamfen dungeon: down the stair into the Matriarch's arena": hollow_arena,
+		"gloamfen dungeon: the Hollowstump among the urns woke (%d)" % tidepots_out: tidepots_out >= 1,
+		"gloamfen dungeon: spore traps sprang under the bot (%s; %d hits); pools and roots stand live in the scene" % [hollow_hazards_live.keys(), dungeon_hazard_hits]:
+			hollow_hazards_live.has("POISON") and live_kinds.has(FloorHazard.Kind.ROOTS) and live_kinds.has(FloorHazard.Kind.TOXIC),
+		"gloamfen dungeon: the map filled in as it went (%d distinct samples)" % distinct.size(): distinct.size() >= 5,
+		"gloamfen dungeon: region 2's kinds fought here": kinds_ok,
+		"gloamfen dungeon: enemies in the dungeon band (%d below Lv %d)" % [hollow_low_level, d.zone_min]: hollow_low_level == 0,
+	}

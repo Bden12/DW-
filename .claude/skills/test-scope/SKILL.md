@@ -15,7 +15,7 @@ change while iterating, and the wider one once, at the end, before merging.
 | Docs, text, tests, tools | `tools/sh/check.sh` (unit tests) | same |
 | Camp, menus, HUD, field, field packs | `check.sh --smoke` (camp + field, stops at the Spire gate, ~2 min) | same |
 | Spire rooms, waves, hazards, secrets, bosses, enemy stats | `check.sh --spire` (the Spire alone, ~4 min) | `check.sh --full` |
-| Region 2 work (Gloamfen field now; siege, dungeon, boss as their rows land) | `check.sh --region gloamfen [--at field|siege]` (unit tests + the bot starting straight in the region; `--at siege` ~3 min, the whole route ~8 min) | `--smoke` once (region 1 unchanged), and `--full` before a region-wide merge |
+| Region 2 work (Gloamfen field now; siege, dungeon, boss as their rows land) | `check.sh --region gloamfen [--at field|siege|dungeon]` (unit tests + the bot starting straight in the region; `--at siege` ~3 min, `--at dungeon` (Blightroot Hollow) ~5 min, the whole route ~8 min) | `--smoke` once (region 1 unchanged), and `--full` before a region-wide merge |
 | Forge, evolution, saves, Hard, anything spanning areas | `check.sh --full` | same |
 | Enemy HP, defence, player damage, weapons (hits to kill) | `tools/hits_table.gd` (seconds) | a `--spire` balance pass |
 | Enemy counts, damage, cooldowns (how hard a room is) | `balance_run.gd -- --spire` ×3 | `balance_run.gd -- --full` ×3 |
@@ -65,7 +65,7 @@ Read `more.md` when a bot run fails in a way its log doesn't explain, or before 
   <chasing>; nav <nav>` after 60 game seconds with no progress (`_progress_watch`: no 1 m closer to the
   waypoint, no enemy near it losing HP or dying, no phase or waypoint change, no menu or pause).
   Boss fights, siege waves and a log's pause all show one of those, so they don't trip it. A
-  `--region` run also has its own cap by start point (`REGION_CAPS`: field 1800, siege 900 game s; raise it when a
+  `--region` run also has its own cap by start point (`REGION_CAPS`: field 1800, siege 900, dungeon 1500 game s; raise it when a
   route grows) and `check.sh` kills it after 900 s (the whole Gloamfen route takes about 8 min). A deliberate unreachable waypoint failed in about 2 min.
 - `--region saltmere` is still region 1's normal run (no fixture).
 - Refresh `gloamfen_entry.json` the way the Spire one is (below) when the player's growth changes.

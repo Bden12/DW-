@@ -11,7 +11,7 @@
 #            For dungeon, boss, hazard, forge, evolution, save or difficulty changes.
 #   --region <key> [--at <point>]  a later region on its own: the bot loads that region's entry fixture
 #            (tests/fixtures/<key>_entry.json) and starts at the point (default `field`), skipping camp and
-#            region 1; only that region's checks. For region 2 work: `--region gloamfen`.
+#            region 1; only that region's checks. For region 2 work: `--region gloamfen` (`--at siege`, `--at dungeon`).
 # Text- or docs-only changes need only the unit tests (no flag).
 # Prints only failures, totals and the bot's counters: use it rather than running Godot directly
 # (its raw output is thousands of noise lines). Full logs: /tmp/unit.log, /tmp/smoke.log.

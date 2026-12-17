@@ -124,12 +124,12 @@ static func gloamfen() -> RegionDef:
 	d.gate_stone = GloamfenField.WAYSTONE_ID
 	d.gate_name = "the Hollow's gate"
 	d.field_script = GloamfenField
-	d.dungeon_script = null   # step 134
+	d.dungeon_script = BlightrootHollow
 	d.field_band = Vector2i(16, 21)
-	d.dungeon_band = Vector2i(16, 30)
-	d.dungeon_name = "Blightroot Hollow"
-	d.records_id = &"blightroot_hollow"
-	d.mode_key = &"blightroot_hollow"
+	d.dungeon_band = Vector2i(BlightrootHollow.ZONE_MIN, BlightrootHollow.ZONE_MAX)
+	d.dungeon_name = BlightrootHollow.NAME
+	d.records_id = BlightrootHollow.ID
+	d.mode_key = BlightrootHollow.ID
 	d.siege_flag = &"siege_gloamfen"
 	d.recipes = Encounter.recipe_set("gloamfen")
 	d.siege = {"waves": GloamfenField.SIEGE_WAVES, "lanes": 4, "phase_elites": GloamfenField.SIEGE_ELITES,

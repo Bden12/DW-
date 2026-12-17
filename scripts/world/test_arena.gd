@@ -706,6 +706,7 @@ func build_dungeon() -> void:
 			hud.message("The shortcut gate rises. The shrine is just below.", 5.0))
 	dungeon.run_started.connect(func(): hud.message("You enter the %s. The clock is running." % dungeon_title(), 4.0))
 	dungeon.portal_used.connect(_on_portal_used)
+	dungeon.travel_requested.connect(func(p, at): _place(p, at))
 	dungeon.exit_requested.connect(ask_leave_dungeon)
 	for r in dungeon.rooms + dungeon.triggers + dungeon.secret_rooms:
 		r.wave_started.connect(_on_wave_started)

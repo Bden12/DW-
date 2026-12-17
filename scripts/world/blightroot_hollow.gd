@@ -1,0 +1,677 @@
+class_name BlightrootHollow
+extends DungeonBase
+## Region 2's dungeon (PLAN-region2 "Blightroot Hollow", step 144 = plan row 134): root-wrapped
+## galleries round the Vat, a pit of rot that three valves drain a stage at a time; the stair down
+## to the Gloam Matriarch lies at its bottom. Text map: tools/blightroot_map.py (source and checks).
+##   entrance (spore traps alone) → hall A → shrine 1 (q) → the Ring round the vat
+##   Ring ─┬─ west: rot bulb rots the vine wall → valve chamber 1 (W): stage 1 + the north rot pool
+##         │        └ shrine 2 (u); a second wall + secret X: the Trial of the Swarm (l)
+##         ├─ north (pool drained, backtrack 1): secret V, the Trial of Rot (T) → valve chamber 2 (N)
+##         ├─ east: bloom plates open the gate → the Thornwarden's room (B) drops the Rot Key
+##         └─ south-east: the key door (backtrack 2) → the Rot Shaft (j) → valve chamber 3 (D)
+##   stage 3 drained: the vat floor is the shortcut across the ring; the stair (>) in its middle
+##   lands by shrine 3 (z) → the Matriarch's arena (M).
+## Row 135 adds the Rot Shaft's jump course, the combination room's crossing, event spots wired,
+## dressing and the bench scenario; row 136 the Thornwarden (B holds a stand-in fight that drops
+## the key); rows 137-138 the Matriarch (M is a plain room until then).
+
+const ID := &"blightroot_hollow"
+const NAME := "Blightroot Hollow"
+const ZONE_MIN := 16
+const ZONE_MAX := 30
+const ENTRANCE_Z := 13.0
+
+## Glyphs as in tools/blightroot_map.py (its docstring is the key): rooms A W N B D M q u z n l T H;
+## 1 2 3 vat stages, > stair down, < its landing, x the north rot pool, o rot bulb, w vine wall,
+## b bloom plate, g their gate, K key door, j the Rot Shaft walkway, f the edge pool (rock until row
+## 135), t toxic pool, r roots, s spore trap, P patrol, e event spot, E entrance.
+const MAP := [
+	"#########################################",
+	"###############################MMMMMMM###",
+	"###############################MMMMMMM###",
+	"###############################MMMMMMM###",
+	"##############NNNNNNNNNNN######MMMMMMM###",
+	"##############NNNNNNNNNNN######MMMMMMM###",
+	"##############NNNNNNNNNNN######MMMMMMM###",
+	"##############NNNNNNNNNNN######MMMMMMM###",
+	"##############NNNNNNNNNNN#########.######",
+	"###################.#############zzz#####",
+	"###################e######TTTTT##zzz#####",
+	"###################......VTTTTT##zzz#####",
+	"######lll##########x######TTTTT###<######",
+	"######lll##########x#####################",
+	"######lll##########.#####################",
+	"#######X###########.#####################",
+	"#######.########......e##################",
+	"#######.######e..........################",
+	"#######w######.111111111.################",
+	"#WWWWW#o######.122222221.####BBBBBBB#####",
+	"#WWWWW#P######r123333321.####BBBBBBB#####",
+	"#WWWWW#.######r123333321.##b#BBBBBBB#####",
+	"#WWWWW....wo...1233>3321..b.gBBBBBBB#####",
+	"#WWWWW###.####.123333321.##b#BBBBBBB#####",
+	"#WWWWW###.####.123333321..###BBBBBBB#####",
+	"#WWWWW###.####.122222221..###BBBBBBB#####",
+	"#########.####.111111111..###############",
+	"########uuu###..........e.K.#############",
+	"########uuu#####......e####jfffffffff####",
+	"########uuu########.#######jjjfffffff####",
+	"###################.#######ffjfffffff####",
+	"###################e#######ffjjj..fff####",
+	"###################.#######ffffjfffffHHH#",
+	"###################P#######ffffjjjjjZHHH#",
+	"###################.#qqq###ffffjjffffHHH#",
+	"###################..qqq###fffffjjfff####",
+	"###################.#qqq###ffffffjfff####",
+	"###################s###########DDDDD#####",
+	"###################.###########DDDDD#####",
+	"###############AAAAAAAAA#######DDDDD#####",
+	"###############AAAAAAAAA#nn##############",
+	"###############AAAAAAAAAYnn##############",
+	"###############AAAAAAAAA#nn##############",
+	"###############AAAAAAAAA#################",
+	"###################.#####################",
+	"###################s#####################",
+	"###################E#####################",
+]
+const ORIGIN_COL := 19
+const BOTTOM_Z := 10.0
+const ROOM_CHARS := "AWNBDMquznlTH"
+## Secret passage -> the room it hides: the nook by the hall (teaches secrets), the Trial of the
+## Swarm, the Trial of Rot, and the Elite room (Hard and up; rock below).
+const SECRETS := {"Y": "n", "X": "l", "V": "T", "Z": "H"}
+const SECRET_MARKS := "YXVZ"
+## The vat's drain stages, outermost first (cells of the map, inclusive rectangles).
+const STAGES := [Rect2i(15, 18, 9, 9), Rect2i(16, 19, 7, 7), Rect2i(17, 20, 5, 5)]
+const PATROLS := ["Sporewing", "Gloomtoad"]   # in reading order: the west side path, the shrine corridor
+const KEY_ID := &"rot_key"
+const KEY_NAME := "Rot Key"
+## The Trial of the Swarm: smash every egg cluster before they hatch (seconds of pulse, by mode).
+const SWARM_PULSE := [14.0, 12.0, 11.0, 10.0]
+## Urns: the nook's are all real (its reward); valve chamber 1 hides a Hollowstump among its stumps.
+const URNS := {
+	"n": [Vector3(1.8, 0, -5.0), Vector3(-1.6, 0, -5.6), Vector3(1.2, 0, 5.4)],
+	"W": [Vector3(-1.4, 0, -14.0), Vector3(0.2, 0, -14.6), Vector3(1.6, 0, -14.0)],
+}
+const MIMICS := {"W": Vector3(0.9, 0, -12.9)}
+const TRAPS := ["W"]
+## What Hard adds to a wave, in turn (Encounter.fill).
+const HARD_EXTRAS := ["Sporewing", "Leechling", "Gloomtoad", "Rootstalker"]
+## The look: root-dark wood and peat, sickly green rot light (DungeonDressing keys, DrownedSpire.DRESSING).
+## Row 135 builds the dressing itself; the floors and walls read these now.
+const DRESSING := {
+	"floor": Color(0.2, 0.19, 0.15), "room_floor": Color(0.24, 0.22, 0.17),
+	"wall": Color(0.24, 0.21, 0.17), "trim": Color(0.21, 0.19, 0.15),
+	"moss": Color(0.2, 0.28, 0.13), "vein": Color(0.55, 0.85, 0.35),
+	"water_deep": Color(0.05, 0.08, 0.04), "water_shallow": Color(0.12, 0.17, 0.07),
+	"puddle": Color(0.1, 0.13, 0.07), "weed": Color(0.2, 0.3, 0.12),
+	"coral": [Color(0.6, 0.55, 0.35), Color(0.5, 0.6, 0.3), Color(0.7, 0.45, 0.5), Color(0.45, 0.4, 0.3)],
+	"corner_props": ["rubble", "column", "rubble"],
+	"room_light": Color(0.7, 0.85, 0.55), "room_light_energy": 1.0,
+	"room_lights": {"q": Color(1.0, 0.8, 0.55), "u": Color(1.0, 0.8, 0.55), "z": Color(1.0, 0.8, 0.55),
+		"M": Color(0.6, 0.85, 0.45)},
+	"bare_rooms": "M",
+	"weed_share": 0.25, "sconce_share": 0.1, "rubble_share": 0.1, "ruin_share": 0.05,
+	"room_themes": {}, "signatures": {},
+}
+## The rot in the vat and the north pool (sickly, never red: red is the warning).
+const ROT_COLOR := Color(0.28, 0.36, 0.12)
+## Spore trap plates: a whole corridor cell (you can't step round it), a smaller one in a room's corner.
+const SPORE_CELL := Vector2(5.0, 5.0)
+const SPORE_ROOM := Vector2(4.0, 4.0)
+
+## Valves 1-3 (W, N, D) in order; the vat's stages drained so far (one flag per stage).
+var valves: Array[Valve] = []
+var drained: Array[bool] = [false, false, false]
+var pool_drained := false
+var bulbs: Array[RotBulb] = []
+var vine_walls := {}   # cell -> VineWall
+var plates: BloomPlates
+var plate_gate: PuzzleGate
+var rot_plates: BloomPlates
+var rot_chest: Chest
+var eggs: Array[EggCluster] = []
+var swarm_state := ""   # "", "live", "won", "lost"
+var swarm_chest: Chest
+var stair_down: DungeonDoor
+var stair_up: DungeonDoor
+var shrine3: Shrine
+var thornwarden_room: AmbushRoom
+var hidden_room: AmbushRoom
+var hidden_chests: Array[Chest] = []
+var _vat_walls: Array[Node3D] = []
+var _vat_rot: Array[Node3D] = []
+var _pool_wall: Node3D
+var _vat_map: Array = []
+
+
+func _init() -> void:
+	dungeon_id = ID
+	dungeon_name = NAME
+	zone_min = ZONE_MIN
+	zone_max = ZONE_MAX
+	entrance_z = ENTRANCE_Z
+	secrets = SECRETS
+	secret_marks = SECRET_MARKS
+	secret_hint = "The roots here sound hollow..."
+	theme = DRESSING
+	affinity = Tuning.AFFINITY_WEIGHTS.swamp
+	hard_extras = HARD_EXTRAS
+	urn_spots = URNS
+	mimic_spots = MIMICS
+	trap_rooms = TRAPS
+	mimic_kind = "Hollowstump"
+	trap_recipe = "fen_treasure_trap"
+	key_line = "The Rot Key turns. The way down the shaft is open."
+	boss_title = "The Gloam Matriarch"
+
+
+static func make_layout(p_mode: Enums.Mode) -> TileLayout:
+	var l := TileLayout.new(MAP, ORIGIN_COL, BOTTOM_Z, ROOM_CHARS)
+	l.open_south = ""   # a place of its own: the way out is a door in the walled mouth
+	if p_mode < Enums.Mode.HARD:
+		l.fill("HZ")
+	l.swap("f", "#")   # the edge pool: rock until row 135 makes it the Rot Shaft's fall pool
+	return l
+
+
+func _build() -> void:
+	if run == null:
+		run = DungeonRun.new(ID, mode)
+	layout = make_layout(mode)
+	_build_geometry()
+	exit_door = DungeonDoor.new()
+	exit_door.action_text = "leave %s" % NAME
+	exit_door.title = "Way out"
+	exit_door.frame_color = DRESSING.trim
+	exit_door.glow_color = Color(1.0, 0.85, 0.6)
+	exit_door.height = 3.6
+	exit_door.depth = 2.4
+	exit_door.position = entrance_point() + Vector3(0, 0, 0.4)
+	exit_door.rotation.y = PI
+	add_child(exit_door)
+	exit_door.used.connect(func(p): exit_requested.emit(p))
+	var patrol_cells := layout.find("P")
+	for i in patrol_cells.size():
+		_patrol(PATROLS[i % PATROLS.size()], layout.center_v(patrol_cells[i]) + Vector3(0.6, 0.1, 0))
+
+	# Waves within the 11-point Normal budget (Encounter.cost_of: Leechling 0.5, Rootstalker 1,
+	# Sporewing/Hollowstump 1.5, Gloomtoad 2, Bogmarshal 3); every regular kind of the region is cast.
+	var a := _ambush("A", &"hall", [
+		[{"kind": "Leechling", "count": 4}, {"kind": "Gloomtoad", "count": 1}, {"kind": "Sporewing", "count": 1}],
+		[{"kind": "Rootstalker", "count": 2, "style": "burrow"}, {"kind": "Gloomtoad", "count": 1},
+			{"kind": "Leechling", "count": 3, "style": "hatch", "at": Vector3(-17, 0, -7)}],
+	])
+	shrine = _shrine(layout.room_center("q") + Vector3(3.0, 0, 0), &"shrine")
+	_plain("q")
+	# West: valve chamber 1, a nest whose second wave hatches from pods in its corner.
+	var w := _ambush("W", &"valve1", [
+		[{"kind": "Gloomtoad", "count": 1}, {"kind": "Sporewing", "count": 2}, {"kind": "Leechling", "count": 4}],
+		[{"kind": "Rootstalker", "count": 3, "style": "burrow"}, {"kind": "Gloomtoad", "count": 1},
+			{"kind": "Sporewing", "count": 1}],
+	], "room", [{"wave": 1, "down": 0.5, "style": "hatch", "at": Vector3(-7, 0, 12),
+		"entries": [{"kind": "Leechling", "count": 3}]}])
+	shrine2 = _shrine(layout.room_center("u") + Vector3(0, 0, 3.0), &"shrine2")
+	_plain("u")
+	# North: the combination room (row 135 adds its plates and crossing): a Bogmarshal's warband,
+	# then toads and Sporewings with Leechlings hatching.
+	var warband: Array = Encounter.RECIPES.fen_warband.waves[0].duplicate(true)
+	var n := _ambush("N", &"valve2", [
+		warband,
+		[{"kind": "Gloomtoad", "count": 2}, {"kind": "Sporewing", "count": 2},
+			{"kind": "Leechling", "count": 4, "style": "hatch", "at": Vector3(20, 0, -7)}],
+	])
+	# East: the Thornwarden's room. Row 136 puts the Thornwarden here; until then an Elite Gloomtoad
+	# and its brood hold it, and the Rot Key falls when the room is clear.
+	thornwarden_room = _ambush("B", &"thornwarden", [
+		[{"kind": "Gloomtoad", "count": 1, "at": Vector3.ZERO, "variant": Enums.Variant.ELITE},
+			{"kind": "Leechling", "count": 4}],
+	])
+	thornwarden_room.level_bonus = 2
+	thornwarden_room.cleared.connect(func(r: AmbushRoom):
+		key_dropped.emit(r.position + Vector3(0, 0.5, 0), KEY_ID, KEY_NAME), CONNECT_ONE_SHOT)
+	key_door = KeyDoor.new()
+	key_door.width = 5.2
+	key_door.key_id = KEY_ID
+	key_door.key_name = KEY_NAME
+	key_door.door_color = Color(0.3, 0.32, 0.18)
+	_place_across(key_door, layout.find("K")[0])
+	key_door.has_key = func(): return run.has_key(KEY_ID)
+	add_child(key_door)
+	key_door.used.connect(func(_p): door_opened.emit())
+	# South-east: valve chamber 3 at the foot of the shaft.
+	var d := _ambush("D", &"valve3", [
+		[{"kind": "Rootstalker", "count": 3, "style": "burrow"}, {"kind": "Sporewing", "count": 2},
+			{"kind": "Gloomtoad", "count": 1}],
+		[{"kind": "Bogmarshal", "count": 1, "variant": Enums.Variant.NORMAL}, {"kind": "Gloomtoad", "count": 1},
+			{"kind": "Leechling", "count": 4}],
+	])
+	# Path ambushes: a root ambush on the way down to shrine 2, Sporewings over the shaft. (Never
+	# beside the vat: its cells count as floor, so a trigger's spawn box would reach behind the rim.)
+	triggers.append(_trigger(&"path1", Vector2i(9, 24), Encounter.waves("fen_burrow_ambush", rng, Enums.Mode.NORMAL)))
+	triggers.append(_trigger(&"path2", Vector2i(29, 30), [[{"kind": "Sporewing", "count": 2},
+		{"kind": "Leechling", "count": 3, "style": "burrow"}]]))
+	# The way down: shrine 3 by the landing, then the Matriarch's arena (rows 137-138).
+	shrine3 = _shrine(layout.room_center("z") + Vector3(3.0, 0, 0), &"shrine3")
+	_plain("z")
+	_plain("M")
+	_build_valves()
+	_build_vat()
+	_build_puzzles()
+	_build_secret_content()
+	if mode >= Enums.Mode.HARD:
+		_build_hidden_room()
+	for room in URNS:
+		_urns(String(room))
+	_build_hazards()
+	_build_stairs()
+	_seal_secrets()
+	rooms = [a, w, n, thornwarden_room, d]
+	if hidden_room:
+		rooms.append(hidden_room)
+	var bb := layout.bounds().grow(30.0)
+	_water(Vector3(bb.get_center().x, 0, bb.get_center().y), bb.size)
+
+
+# --- Valves and the vat -----------------------------------------------------------------------------
+
+## Valve k drains vat stage k and switches its hazards off: valve 1 (W) the north rot pool too,
+## valve 2 (N) its room's spore traps, valve 3 (D) its room's pool.
+func _build_valves() -> void:
+	var spots := [["W", Vector3(-5.5, 0, 0), [&"pool_north"]], ["N", Vector3(0, 0, -6.0), [&"n_spores"]],
+		["D", Vector3(5.5, 0, 0), [&"d_pool"]]]
+	for i in spots.size():
+		var v := Valve.new()
+		v.valve_name = "vat valve %d" % (i + 1)
+		v.group = &"vat"
+		var tags: Array[StringName] = []
+		for t in spots[i][2]:
+			tags.append(t)
+		v.hazard_tags = tags
+		v.position = layout.room_center(spots[i][0]) + spots[i][1]
+		add_child(v)
+		var k := i
+		v.turned.connect(func(_v): _drain(k))
+		valves.append(v)
+
+
+## The vat: rot over each stage, and an invisible rim round it (shots pass) until its valve turns.
+func _build_vat() -> void:
+	var rot := EnvMaterials.water(ROT_COLOR.darkened(0.4), ROT_COLOR)
+	for k in STAGES.size():
+		var area := _area(STAGES[k])
+		var surface := MeshInstance3D.new()
+		var plane := PlaneMesh.new()
+		plane.size = area.size
+		surface.mesh = plane
+		surface.material_override = rot
+		surface.position = Vector3(area.get_center().x, 0.06 + 0.03 * k, area.get_center().y)
+		add_child(surface)
+		_vat_rot.append(surface)
+		_vat_walls.append(_rim(area))
+		_map_rect(Vector3(area.get_center().x, 0, area.get_center().y), area.size, "toxic")
+		_vat_map.append(map_rects[-1])
+	# The north rot pool: too deep to wade until valve 1 drains it (backtrack 1).
+	var cells := layout.find("x")
+	var pool := Rect2i(cells[0], Vector2i(1, cells.size()))
+	_pool_wall = _rim(_area(pool))
+	for c in cells:
+		var h := _hazard(FloorHazard.Kind.TOXIC, layout.center_v(c), Vector2.ONE * TileLayout.CELL)
+		h.tag = &"pool_north"
+
+
+## Four invisible walls round `area` (x, z): a rim nobody walks through and shots fly over.
+func _rim(area: Rect2) -> Node3D:
+	var rim := Node3D.new()
+	add_child(rim)
+	var h := LevelGeometry.WALL_HEIGHT
+	var t := 0.4
+	var c := Vector3(area.get_center().x, h * 0.5, area.get_center().y)
+	for side in [[Vector3(0, 0, -area.size.y * 0.5), Vector3(area.size.x, h, t)],
+			[Vector3(0, 0, area.size.y * 0.5), Vector3(area.size.x, h, t)],
+			[Vector3(-area.size.x * 0.5, 0, 0), Vector3(t, h, area.size.y)],
+			[Vector3(area.size.x * 0.5, 0, 0), Vector3(t, h, area.size.y)]]:
+		var body := StaticBody3D.new()
+		body.set_meta(Projectile.SHOTS_PASS, true)
+		body.position = c + side[0]
+		var shape := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = side[1]
+		shape.shape = box
+		body.add_child(shape)
+		rim.add_child(body)
+	return rim
+
+
+func _drain(k: int) -> void:
+	if drained[k]:
+		return
+	drained[k] = true
+	_fade_out(_vat_rot[k])
+	_vat_walls[k].queue_free()
+	if k == 0 and not pool_drained:
+		pool_drained = true
+		_pool_wall.queue_free()
+	if k == 2:
+		stair_down.set_lock("")
+	_vat_map[k].kind = "path"
+
+
+func _fade_out(n: Node3D) -> void:
+	if n.is_inside_tree():
+		var tw := n.create_tween()
+		tw.tween_property(n, "position:y", -0.8, 1.6).set_trans(Tween.TRANS_QUAD)
+		tw.tween_callback(n.queue_free)
+	else:
+		n.free()
+
+
+func stages_drained() -> int:
+	return drained.count(true)
+
+
+## The stair down in the drained vat's middle, and the way back up at the landing.
+func _build_stairs() -> void:
+	stair_down = _stair(layout.center_v(layout.find(">")[0]), "go down the stair", "Stair down", 0.0)
+	stair_down.set_lock("The stair lies under the rot. Drain the vat.")
+	stair_down.used.connect(func(p): travel_requested.emit(p, landing_point()))
+	stair_up = _stair(layout.center_v(layout.find("<")[0]) + Vector3(0, 0, 1.0), "climb back up", "Stair up", PI)
+	stair_up.used.connect(func(p): travel_requested.emit(p, stair_top_point()))
+
+
+func _stair(at: Vector3, action: String, title: String, turn: float) -> DungeonDoor:
+	var s := DungeonDoor.new()
+	s.action_text = action
+	s.title = title
+	s.frame_color = DRESSING.trim
+	s.glow_color = Color(0.7, 0.95, 0.5)
+	s.height = 3.2
+	s.depth = 1.6
+	s.position = at
+	s.rotation.y = turn
+	add_child(s)
+	return s
+
+
+## Where the stair down puts you: the landing, a step north of the way back up.
+func landing_point() -> Vector3:
+	return layout.center_v(layout.find("<")[0]) + Vector3(0, 0.1, -3.0)
+
+
+## Where the stair up puts you: on the drained vat floor beside the stair.
+func stair_top_point() -> Vector3:
+	return layout.center_v(layout.find(">")[0]) + Vector3(0, 0.1, 5.0)
+
+
+# --- Puzzles ----------------------------------------------------------------------------------------
+
+func _build_puzzles() -> void:
+	# Rot bulbs beside their vine walls (o next to w): strike one and its burst rots the wall.
+	for cell in layout.find("w"):
+		var vw := VineWall.new()
+		vw.size = Vector3(TileLayout.CELL + 0.2, LevelGeometry.WALL_HEIGHT, 0.8)
+		_place_across(vw, cell)
+		add_child(vw)
+		vine_walls[cell] = vw
+	for cell in layout.find("o"):
+		var to_wall := Vector2i.ZERO
+		for dv in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			if layout.at(cell.x + dv.x, cell.y + dv.y) == "w":
+				to_wall = dv
+		var side := Vector3(-to_wall.y, 0, to_wall.x)   # off the walking line, toward a wall of the corridor
+		var b := RotBulb.new()
+		b.mode = mode
+		b.position = layout.center_v(cell) + Vector3(to_wall.x, 0, to_wall.y) * 2.0 + side * 1.4
+		add_child(b)
+		bulbs.append(b)
+	# The bloom plates before the Thornwarden: step on all three in time and the gate opens.
+	plate_gate = PuzzleGate.new()
+	plate_gate.width = 5.2
+	plate_gate.key_name = "Plate gate"
+	_place_across(plate_gate, layout.find("g")[0])
+	add_child(plate_gate)
+	plates = _plates(layout.find("b"), [plate_gate])
+
+
+func _plates(cells: Array, opens: Array) -> BloomPlates:
+	var bp := BloomPlates.new()
+	bp.mode = mode
+	var mid := Vector3.ZERO
+	for c in cells:
+		mid += layout.center_v(c)
+	mid /= cells.size()
+	bp.position = mid
+	var pts: Array[Vector3] = []
+	for c in cells:
+		pts.append(layout.center_v(c) - mid)
+	bp.plate_points = pts
+	bp.opens = opens
+	add_child(bp)
+	return bp
+
+
+# --- Hazards ----------------------------------------------------------------------------------------
+
+## The set (GDD 14, swamp): spore traps alone on the entrance corridor, then in the hall; toxic
+## pools with the first valve; roots in the west gallery; all three in the combination room (row 135
+## adds its crossing). Roots stay out of any room a Rootstalker fights in on Normal (the Bind rule).
+func _build_hazards() -> void:
+	var i := 0
+	for cell in layout.find("s"):
+		_hazard(FloorHazard.Kind.POISON, layout.center_v(cell), SPORE_CELL, i * 1.3)
+		i += 1
+	for cell in layout.find("t"):
+		_hazard(FloorHazard.Kind.TOXIC, layout.center_v(cell), Vector2.ONE * TileLayout.CELL)
+	for cell in layout.find("r"):
+		_hazard(FloorHazard.Kind.ROOTS, layout.center_v(cell), Vector2.ONE * TileLayout.CELL, i * 0.7)
+		i += 1
+	var ac := layout.room_center("A")
+	for off in [Vector3(-16, 0, -6.5), Vector3(16, 0, 6.5)]:
+		_hazard(FloorHazard.Kind.POISON, ac + off, SPORE_ROOM, i * 1.1)
+		i += 1
+	var nc := layout.room_center("N")
+	for off in [Vector3(-21, 0, -6.5), Vector3(21, 0, -6.5), Vector3(-21, 0, 6.5), Vector3(21, 0, 6.5)]:
+		var sp := _hazard(FloorHazard.Kind.POISON, nc + off, SPORE_ROOM, i * 0.9)
+		sp.tag = &"n_spores"
+		i += 1
+	for off in [Vector3(-12.5, 0, 0), Vector3(12.5, 0, 0)]:
+		_hazard(FloorHazard.Kind.TOXIC, nc + off, Vector2(5, 5))
+	var dc := layout.room_center("D")
+	var dp := _hazard(FloorHazard.Kind.TOXIC, dc + Vector3(-7.5, 0, 2.5), Vector2(5, 5))
+	dp.tag = &"d_pool"
+
+
+# --- Secrets ----------------------------------------------------------------------------------------
+
+func _build_secret_content() -> void:
+	# Y: the nook by the hall (its urns are all real).
+	_plain("n")
+	_chest(layout.room_center("n") + Vector3(0, 0, 0.5), "hidden_chest")
+	# X: the Trial of the Swarm. Step in and the clutches pulse: smash them all before they hatch
+	# for the rich chest; if any hatch, beat the brood for a plain one.
+	_plain("l")
+	var lc := layout.room_center("l")
+	for off in [Vector3(-4.5, 0, -4.5), Vector3(4.5, 0, -4.5), Vector3(4.5, 0, 4.5), Vector3(-4.5, 0, 4.5)]:
+		var e := EggCluster.new()
+		e.mode = mode
+		e.level = Difficulty.enemy_level(zone_min, zone_max, 1, mode) + 1
+		e.tag = &"swarm_trial"
+		e.rng.seed = rng.randi()
+		e.look_seed = eggs.size() * 17
+		e.position = lc + off
+		e.make = _kind_maker("Leechling")
+		add_child(e)
+		e.smashed.connect(func(_c): _swarm_check())
+		e.hatched.connect(func(_c, _en): _swarm_lost())
+		eggs.append(e)
+	var sign := Interactable.label(self, "Trial of the Swarm", Color(1.0, 0.85, 0.3), 3.0, 56)
+	sign.position = lc + Vector3(0, 3.0, 5.0)
+	# V: the Trial of Rot. Bloom plates under spore traps: all four in time and a chest rises.
+	var t := layout.room_rect("T")
+	_plain("T")
+	var cells: Array[Vector2i] = [Vector2i(t.position.x, t.position.y), Vector2i(t.end.x - 1, t.position.y),
+		Vector2i(t.end.x - 1, t.end.y - 1), Vector2i(t.position.x + 2, t.end.y - 1)]
+	rot_plates = _plates(cells, [])
+	rot_plates.solved.connect(func(_p):
+		rot_chest = _chest(layout.room_center("T") + Vector3(0, 0, 0.5), "hidden_chest")
+		trial_finished.emit(true))
+	var k := 0
+	for c in [Vector2i(t.position.x + 1, t.position.y), Vector2i(t.position.x + 3, t.position.y + 1),
+			Vector2i(t.position.x + 1, t.end.y - 1), Vector2i(t.end.x - 2, t.end.y - 1)]:
+		_hazard(FloorHazard.Kind.POISON, layout.center_v(c), SPORE_CELL, k * 0.6)
+		k += 1
+	var sign2 := Interactable.label(self, "Trial of Rot", Color(1.0, 0.85, 0.3), 3.0, 56)
+	sign2.position = layout.room_center("T") + Vector3(0, 3.0, -5.0)
+
+
+## The Trial of the Swarm starts when a player steps into the nook (called from _physics_process).
+func _swarm_start() -> void:
+	swarm_state = "live"
+	var pulse: float = SWARM_PULSE[clampi(int(mode), 0, SWARM_PULSE.size() - 1)]
+	for e in eggs:
+		e.arm(pulse)
+
+
+func _swarm_check() -> void:
+	if swarm_state != "live":
+		return
+	for e in eggs:
+		if e.phase != EggCluster.Phase.SMASHED:
+			return
+	swarm_state = "won"
+	swarm_chest = _chest(layout.room_center("l"), "hidden_chest")
+	trial_finished.emit(true)
+
+
+func _swarm_lost() -> void:
+	if swarm_state != "live":
+		return
+	swarm_state = "lost"
+	trial_finished.emit(false)
+
+
+## The brood beaten after a lost trial: a plain chest.
+func _swarm_consolation() -> void:
+	if swarm_state != "lost" or swarm_chest != null:
+		return
+	for e in eggs:
+		for h in e.hatchlings:
+			if is_instance_valid(h) and not h.is_dead():
+				return
+		if e.phase not in [EggCluster.Phase.SMASHED, EggCluster.Phase.HATCHED]:
+			return
+	swarm_chest = _chest(layout.room_center("l"), "chest")
+
+
+## Hard and up: the Elite room off the Rot Shaft, behind secret wall Z.
+func _build_hidden_room() -> void:
+	hidden_room = _ambush("H", &"hidden", [
+		[{"kind": "Gloomtoad", "count": 1, "variant": Enums.Variant.ELITE},
+			{"kind": "Leechling", "count": 2, "variant": Enums.Variant.ELITE}, {"kind": "Leechling", "count": 2}],
+		[{"kind": "Sporewing", "count": 1, "variant": Enums.Variant.ELITE},
+			{"kind": "Rootstalker", "count": 1, "variant": Enums.Variant.ELITE}, {"kind": "Leechling", "count": 2}],
+	], "hidden")
+	hidden_room.level_bonus = 2
+	var hc := layout.room_center("H")
+	for off in [Vector3(4, 0, -4), Vector3(4, 0, 4)]:
+		hidden_chests.append(_chest(hc + off, "hidden_chest"))
+
+
+func _physics_process(_delta: float) -> void:
+	if swarm_state == "" and secret_walls.has("X") and secret_walls["X"].is_broken:
+		var lr := _area(layout.room_rect("l")).grow(-1.0)
+		for p in get_tree().get_nodes_in_group("players"):
+			if lr.has_point(Vector2(p.global_position.x, p.global_position.z)):
+				_swarm_start()
+	elif swarm_state == "lost":
+		_swarm_consolation()
+
+
+# --- Run --------------------------------------------------------------------------------------------
+
+func is_blocked(cell: Vector2i) -> bool:
+	var ch := layout.at(cell.x, cell.y)
+	match ch:
+		"K": return not key_door.is_open
+		"g": return not plate_gate.is_open
+		"x": return not pool_drained
+		"w":
+			var vw: VineWall = vine_walls.get(cell)
+			return vw != null and is_instance_valid(vw) and not vw.is_rotted
+		"1": return not drained[0]
+		"2": return not drained[1]
+		"3", ">": return not drained[2]
+	if secrets.has(ch):
+		var w: BreakableWall = secret_walls.get(ch)
+		return w == null or not w.is_broken
+	return false
+
+
+## Where a knock-out sends you: the last shrine you rested at.
+func checkpoint_position() -> Vector3:
+	var s := shrine
+	if run and run.checkpoint == &"shrine2":
+		s = shrine2
+	elif run and run.checkpoint == &"shrine3":
+		s = shrine3
+	var at := s.global_position if s.is_inside_tree() else position + s.position
+	return at + Vector3(-2.5, 0.1, 0)
+
+
+## Whether a point is past the stair (the landing, shrine 3, the arena): nav_path can't cross it.
+func below(p: Vector3) -> bool:
+	var c := layout.cell_of(p)
+	return c.y <= 12 and c.x >= 31
+
+
+## Where the bot (and a curious player) should go, in order: the nook, the hall, shrine 1, the west
+## (bulb, valve 1, shrine 2, the swarm trial), the north (the rot trial, valve 2), the east (plates,
+## the key), the shaft (the Hard room, valve 3), the stair, shrine 3, the arena.
+func route() -> Array:
+	var out: Array = [
+		{"at": secret_front("Y"), "action": "secret", "mark": "Y"},
+		{"at": layout.room_center("n"), "action": "chests"},
+		{"at": layout.room_center("n") + Vector3(0, 0, -3.5), "action": "urns"},
+		{"at": layout.room_center("A")},
+		{"at": shrine.position + Vector3(-2.5, 0, 0), "action": "shrine", "shrine": 0},
+		{"at": _bulb_front(1), "action": "bulb", "bulb": 1},   # bulbs in reading order: 1 is the ring's
+		{"at": layout.room_center("W")},
+		{"at": layout.room_center("W") + Vector3(0, 0, -11.5), "action": "urns"},
+		{"at": valves[0].position + Vector3(1.6, 0, 0), "action": "valve", "valve": 0},
+		{"at": shrine2.position + Vector3(-2.5, 0, 0), "action": "shrine", "shrine": 1},
+		{"at": _bulb_front(0), "action": "bulb", "bulb": 0},   # the side path's
+		{"at": secret_front("X"), "action": "secret", "mark": "X"},
+		{"at": layout.room_center("l"), "action": "eggs"},
+		{"at": secret_front("V"), "action": "secret", "mark": "V"},
+		{"at": layout.room_center("T"), "action": "plates", "plates": "rot"},
+		{"at": layout.room_center("N")},
+		{"at": valves[1].position + Vector3(0, 0, 1.6), "action": "valve", "valve": 1},
+		{"at": layout.center_v(layout.find("b")[0]) + Vector3(-1.5, 0, 0), "action": "plates", "plates": "gate"},
+		{"at": layout.room_center("B"), "action": "key"},
+		{"at": layout.center_v(layout.find("K")[0]) + Vector3(-3.0, 0, 0), "action": "door"},
+	]
+	if mode >= Enums.Mode.HARD:
+		out.append({"at": secret_front("Z"), "action": "secret", "mark": "Z"})
+		out.append({"at": layout.room_center("H"), "action": "chests"})
+	out.append_array([
+		{"at": layout.room_center("D")},
+		{"at": valves[2].position + Vector3(-1.6, 0, 0), "action": "valve", "valve": 2},
+		{"at": stair_down.position, "action": "stair"},
+		{"at": shrine3.position + Vector3(-2.5, 0, 0), "action": "shrine", "shrine": 2},
+		{"at": layout.room_center("M"), "action": "end"},
+	])
+	return out
+
+
+## Where to stand to strike bulb `i` (on the corridor beside it, away from the wall).
+func _bulb_front(i: int) -> Vector3:
+	var b := bulbs[i]
+	var cell := layout.cell_of(b.position)
+	return layout.center_v(cell) + (layout.center_v(cell) - b.position).normalized() * 0.5
+
+
+func surface_at(p: Vector3) -> String:
+	var c := layout.cell_of(p) if layout else Vector2i.ZERO
+	if layout and layout.at(c.x, c.y) in ["1", "2", "3"]:
+		return "mire"
+	return super.surface_at(p)

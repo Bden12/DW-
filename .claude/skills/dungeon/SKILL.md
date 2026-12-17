@@ -7,6 +7,14 @@ description: Build or extend a ShardFall dungeon: TileLayout text map, rooms, am
 
 Model to copy: `scripts/world/drowned_spire.gd`. Design: GDD 09 (Dungeon design, Secrets) and GDD 14 (hazards). The standing rules are in AGENTS.md.
 
+**A new dungeon extends `DungeonBase`** (`scripts/world/dungeon_base.gd`, step 144): it sets the settings in `_init`
+(`dungeon_id`, band, `secrets`/`secret_marks`, `theme`, `affinity`, `hard_extras`, urns/mimic, `key_line`), builds in
+`_build()` with the base helpers (`_ambush`, `_trigger`, `_chest`, `_shrine`, `_hazard`, `_seal_secrets`, `_urns`,
+`_build_geometry`), and answers `is_blocked`, `route`, `checkpoint_position`. A mini-boss key: `key_dropped.emit`; a
+stair: `travel_requested.emit(p, at)`. Region 2's is `blightroot_hollow.gd` (vat stages, valves, plates, bulbs; map
+source with a reach check in `tools/blightroot_map.py`); its bot run is `check.sh --region gloamfen --at dungeon`
+(`_hollow_phase` in `tests/smoke_arena.gd`). Keep Spire-only scene hookups behind `dungeon is DrownedSpire`.
+
 ## Build order
 1. **Map.** `MAP` is text, one char per 5 m cell (`TileLayout`, `scripts/world/tile_layout.gd`):
    - `#` rock;
@@ -34,6 +42,7 @@ Model to copy: `scripts/world/drowned_spire.gd`. Design: GDD 09 (Dungeon design,
    - corridor markers in the MAP, in-room hazards placed from code away from doors and spawns;
    - map colours in `Minimap.KIND_COLORS` / `HAZARD_KINDS`.
    - Reuse the patterns: cycling tile, erupting point, pressure trap, zone.
+   - Spore traps and other pressure plates need a real `size` (5x5 on a corridor cell): only geysers use a radius; a `Vector2.ZERO` trap never springs (step 144 cost a bot cycle).
    - Swamp set (step 123): marker letters `FloorHazard.MARKERS` (`t` toxic pool, `r` roots, `s` spore trap); `set_active` / `tag` / `FloorHazard.set_group_active` switch a valve's set; no roots in Normal ambush rooms.
    - Looks and sounds (step E, GDD 14 "How hazards look and sound"): idle has no red, the warning is the hazard's own outline in red, live is the element's motion. Build flat shapes with `GroundFx.decal` (`ground_fx.gdshader`), lit floors with `hazard_surface.gdshader`, particles with the `GroundFx` presets; animate in `FloorHazard._process`, never in `advance`; play a sound at each state change. Check with `tools/sh/render.sh hazard_gallery out.png <idle|warn|live> [hazards|ground]`.
 4. **Dressing** (always): `DungeonDressing` with the dungeon's own `DRESSING` theme dictionary (copy `DrownedSpire.DRESSING`'s keys). No collision. Pass the keep-clear points (`_keep_clear`: hazards, chests, shrines, levers, gates) so props never hide objectives.
