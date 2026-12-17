@@ -122,7 +122,9 @@ Cindrel is now the painted fox (`tools/blender/fox_to_cindrel.py`), so the line 
 Pyrefang is the fox grown into a lean upright fire-fox. Same white coat (`Pyrefang.color` is white; black comes from the
 fire accent) with Cindrel's black mask (one band across both eyes, almond eyes under sculpted black lids), broad triangular ears with black
 backs and tips and ember-orange insides, a white cheek ruff tipped with embers; a fur ruff points down at the ember core; black fur blades run down the spine under a flame mane at
-the nape; the tail is big and bushy with black streaks into a black tip and a bigger flame. Every black mark ends in fur tufts, never a clean line
+the nape; the tail is big and bushy with black streaks into a black tip and a bigger flame. A black flame of fur runs up the chest from the core into the ruff, as on Cindrel; tufts break the
+outline everywhere (cheeks, crown, inside the ears, neck, elbows, hips, hocks, tail), and the body is a lean V (deep chest,
+narrow waist, slim hips, knees). Every black mark ends in fur tufts, never a clean line
 (Cindrel's painted coat does this with brush strokes; sculpted forms use `kit.fur` around the paint). Magmaul still awaits its pass.
 
 ### Model detail pass (step 24)

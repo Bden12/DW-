@@ -133,9 +133,13 @@ def pyrefang(c: Creature):
     W, K = "main", "accent"   # white coat, black markings
     for i in range(2):   # legs: joint at the hip, ground at y = -0.86; a fox's springy hock
         g = Sculpt(W)
-        g.add(blob((0, -0.14, 0.0), (0.135, 0.23, 0.155), (8, 0, 0)))                # thigh
-        g.add(tip((0, -0.08, 0.1), (0, -0.26, 0.24), 0.07), k=0.05)                 # fur tuft behind the thigh
-        g.add(limb((0, -0.34, -0.03), (0, -0.6, 0.1), 0.09, 0.062), k=0.06)          # shin
+        g.add(blob((0, -0.13, 0.01), (0.115, 0.2, 0.14), (10, 0, 0)))                # thigh, slimmer
+        g.add(limb((0, -0.2, 0.0), (0, -0.36, -0.04), 0.1, 0.075), k=0.05)            # down to the knee
+        g.add(ball((0, -0.37, -0.05), 0.072), k=0.03)                                 # knee
+        g.add(tip((0, -0.08, 0.1), (0, -0.27, 0.23), 0.06), k=0.05)                  # fur tufts behind the thigh
+        g.add(tip((0.03, -0.14, 0.09), (0.05, -0.3, 0.17), 0.045), k=0.04)
+        g.add(limb((0, -0.37, -0.04), (0, -0.6, 0.1), 0.068, 0.055), k=0.04)         # shin
+        g.add(tip((0, -0.56, 0.12), (0, -0.62, 0.22), 0.04), k=0.03)                 # tuft at the hock
         g.add(limb((0, -0.6, 0.1), (0, -0.79, 0.0), 0.062, 0.068), k=0.04)           # hock
         g.add(blob((0, -0.81, -0.08), (0.095, 0.055, 0.15)), k=0.04)                 # paw
         for k in range(3):
@@ -147,15 +151,21 @@ def pyrefang(c: Creature):
         c.sculpt(f"Leg{i}", "leg", g, 0.006, 900)
 
     b = Sculpt(W)   # body (hips at 0.9)
-    b.add(blob((0, 0.0, 0.02), (0.2, 0.15, 0.16)))                                  # pelvis
-    b.add(limb((0, 0.05, 0.02), (0, 0.3, -0.03), 0.14, 0.13), k=0.08)              # waist
-    b.add(blob((0, 0.5, -0.06), (0.25, 0.26, 0.19), (-10, 0, 0)), k=0.1)            # chest
+    b.add(blob((0, 0.0, 0.03), (0.17, 0.14, 0.14)))                                 # pelvis, narrower
+    b.add(limb((0, 0.06, 0.03), (0, 0.3, 0.0), 0.12, 0.115), k=0.07)              # a lean waist
+    b.add(blob((0, 0.52, -0.07), (0.24, 0.24, 0.2), (-14, 0, 0)), k=0.1)            # a deep chest
+    b.add(blob((0.12, 0.48, -0.05), (0.085, 0.16, 0.11), (0, 0, 12)), k=0.08, sym=True)   # lats: a V down to the waist
     b.add(limb((0.22, 0.66, -0.06), (-0.22, 0.66, -0.06), 0.09), k=0.08)            # shoulders
     b.add(limb((0, 0.62, -0.08), (0, 0.88, -0.14), 0.11, 0.095), k=0.06)            # neck
-    b.add(limb((0, 0.05, 0.1), (0, 0.0, 0.28), 0.13, 0.12), k=0.1)                 # tail root
-    for j in range(5):   # the ruff: a V of fur over the chest, pointing down at the core
-        x = (j - 2) * 0.065
-        b.add(tip((x, 0.8, -0.16), (x * 1.25, 0.55 + abs(j - 2) * 0.05, -0.29), 0.075), k=0.035)
+    b.add(limb((0, 0.05, 0.1), (0, 0.0, 0.26), 0.1, 0.095), k=0.08)                # tail root, slimmer
+    for j in range(7):   # the ruff: a ragged V of fur over the chest, pointing down at the core
+        x = (j - 3) * 0.05 + (_jit(j, 1) - 0.5) * 0.02
+        drop = 0.2 + 0.07 * _jit(j, 2) - abs(j - 3) * 0.035
+        b.add(tip((x, 0.8, -0.16), (x * 1.3, 0.78 - drop, -0.29 - 0.02 * _jit(j, 3)), 0.06 + 0.015 * _jit(j, 4)), k=0.03)
+    for s in (1.0, -1.0):   # tufts at the sides of the neck and the hips
+        b.add(tip((0.1 * s, 0.82, -0.08), (0.23 * s, 0.74, 0.0), 0.05), k=0.03)
+        b.add(tip((0.12 * s, 0.86, -0.05), (0.21 * s, 0.86, 0.06), 0.04), k=0.03)
+        b.add(tip((0.15 * s, 0.04, 0.04), (0.25 * s, -0.08, 0.14), 0.05), k=0.04)
     for s in (1.0, -1.0):   # shoulder fluff, black-tipped
         b.add(tip((0.2 * s, 0.72, -0.04), (0.4 * s, 0.66, 0.06), 0.07), k=0.04)
         b.paint(fur(ball((0.38 * s, 0.665, 0.05), 0.05), 0.025, 0.025, (s, -0.3, 0)), K)
@@ -165,8 +175,19 @@ def pyrefang(c: Creature):
         s = 1.0 - i * 0.12
         b.add(tip((0, y, z - 0.04), (0, y + 0.03 * s, z + 0.19 * s), 0.06 * s), K, k=0.015)
     b.paint(blob((0, 0.42, -0.2), (0.16, 0.3, 0.1)), "belly")
+    # A black flame of fur on the chest, as Cindrel's: around the core, licking up into the ruff.
+    b.paint(fur(blob((0, 0.4, -0.25), (0.11, 0.12, 0.15)), 0.035, 0.025, (0, 1, 0), 8), K)   # the base, round the core
+    for j in range(5):   # tongues of the flame, deep in z so they meet the curved chest
+        x = (j - 2) * 0.045
+        hgt = 0.24 - abs(j - 2) * 0.05 + 0.04 * _jit(j, 11)
+        b.paint(fur(blob((x, 0.44 + hgt * 0.6, -0.25), (0.028, hgt * 0.7, 0.15), (0, 0, -x * 200)), 0.02, 0.02, (0, 1, 0), 20 + j), K)
+    b.paint(fur(blob((0, 0.25, -0.2), (0.045, 0.13, 0.15)), 0.03, 0.022, (0, -1, 0), 9), K)   # its tail, down the belly
+    for j in (1, 5):   # two ruff tufts tipped black, either side of it
+        x = (j - 3) * 0.05 + (_jit(j, 1) - 0.5) * 0.02
+        drop = 0.2 + 0.07 * _jit(j, 2) - abs(j - 3) * 0.035
+        b.paint(ball((x * 1.3, 0.78 - drop + 0.03, -0.29 - 0.02 * _jit(j, 3)), 0.04), K)
     b.carve(ball((0, 0.43, -0.262), 0.042), k=0.01, slot="dark")                   # socket for the ember core
-    c.sculpt("Hips", "body", b, 0.007, 2500)
+    c.sculpt("Hips", "body", b, 0.007, 2550)
     c.balls("Hips", "core", [((0, 0.43, -0.25), (0.048, 0.048, 0.032), "glow")], segs=12)
     m = Sculpt("glow")   # the flame mane at the nape
     m.add(tip((0, 0.8, 0.02), (0, 1.02, 0.28), 0.075))
@@ -177,8 +198,11 @@ def pyrefang(c: Creature):
         a = Sculpt(W)
         a.add(ball((0, 0, 0), 0.09))
         a.add(limb((0, 0, 0), (0, -0.34, 0.01), 0.08, 0.06), k=0.03)
-        a.add(blob((0.01 * s, -0.12, -0.01), (0.075, 0.12, 0.075)), k=0.04)           # upper arm
-        a.add(limb((0, -0.34, 0.01), (0, -0.6, -0.09), 0.07, 0.058), k=0.025)
+        a.add(blob((0.015 * s, -0.05, -0.01), (0.088, 0.095, 0.082)), k=0.04)               # shoulder muscle
+        a.add(blob((0.01 * s, -0.17, -0.01), (0.08, 0.13, 0.08)), k=0.04)             # upper arm
+        a.add(limb((0, -0.34, 0.01), (0, -0.6, -0.09), 0.072, 0.058), k=0.025)
+        a.add(blob((0, -0.42, -0.02), (0.075, 0.1, 0.075), (-20, 0, 0)), k=0.04)        # forearm
+        a.add(tip((0.02 * s, -0.32, 0.05), (0.06 * s, -0.36, 0.15), 0.04), k=0.03)    # elbow tuft
         a.add(tip((0.03 * s, -0.4, 0.04), (0.07 * s, -0.56, 0.24), 0.036), K, k=0.02)   # forearm blade of black fur
         a.add(blob((0, -0.67, -0.11), (0.066, 0.058, 0.07)), k=0.03)
         glove = blob((0, -0.62, -0.08), (0.11, 0.17, 0.12), (-20, 0, 0))
@@ -188,7 +212,7 @@ def pyrefang(c: Creature):
             x = (k - 1) * 0.036
             a.add(limb((x, -0.69, -0.13), (x * 1.2, -0.76, -0.17), 0.021, 0.017), k=0.012)
             a.add(tip((x * 1.2, -0.76, -0.17), (x * 1.3, -0.82, -0.21), 0.017), "claw", k=0.004)
-        c.sculpt(f"Arm{i}", "arm", a, 0.005, 800)
+        c.sculpt(f"Arm{i}", "arm", a, 0.005, 750)
 
     h = Sculpt(W)   # head: the fox skull, longer muzzle
     h.add(blob((0, 0.1, 0.02), (0.19, 0.17, 0.19)))                                 # cranium
@@ -197,7 +221,8 @@ def pyrefang(c: Creature):
     h.add(blob((0.1, 0.19, -0.12), (0.07, 0.03, 0.07), (0, 0, -14)), k=0.04, sym=True)   # brows
     for tuft in (((0.12, 0.0, -0.02), (0.31, -0.05, 0.12), 0.065),      # cheek ruff, flame-tipped
                  ((0.11, -0.06, -0.05), (0.26, -0.15, 0.06), 0.05),
-                 ((0.13, 0.06, 0.0), (0.29, 0.07, 0.13), 0.05)):
+                 ((0.13, 0.06, 0.0), (0.29, 0.07, 0.13), 0.05),
+                 ((0.13, -0.02, 0.03), (0.27, -0.1, 0.16), 0.045)):
         h.add(tip(*tuft), k=0.05, sym=True)
         h.paint(ball(tuple(np.array(tuft[1]) * 0.93 + np.array(tuft[0]) * 0.07), 0.075), "eye", sym=True)
     ear0, ear1 = np.array((0.1, 0.2, 0.04)), np.array((0.24, 0.57, 0.09))   # broad triangular ears
@@ -207,6 +232,11 @@ def pyrefang(c: Creature):
         h.add(blob(tuple(ear0 + (ear1 - ear0) * u * 0.8), (0.1 * (1 - u) + 0.025, 0.085, 0.045 * (1 - u) + 0.02), tilt),
               k=0.03, sym=True)
     h.add(tip(tuple(ear0 + (ear1 - ear0) * 0.7), tuple(ear1), 0.035), k=0.02, sym=True)
+    for j, (dx, dy) in enumerate(((-0.02, 0.0), (0.015, 0.03))):   # white fluff spilling out of each ear
+        h.add(tip((0.11 + dx, 0.25 + dy, 0.0), (0.09 + dx * 2, 0.36 + dy, -0.03), 0.025), k=0.015, sym=True)
+    for j in range(3):   # a ragged crown between the ears
+        x = (j - 1) * 0.04
+        h.add(tip((x, 0.22, 0.0), (x * 1.6, 0.31 + 0.03 * _jit(j, 5), 0.08), 0.04), k=0.03)
     mid = ear0 + (ear1 - ear0) * 0.45
     h.paint(fur(blob((mid[0], mid[1], mid[2] + 0.06), (0.16, 0.32, 0.035), tilt), 0.035, 0.022, (0.3, -1, 0)), K, sym=True)        # black backs
     h.paint(blob(tuple(ear0 + (ear1 - ear0) * 0.82), (0.07, 0.1, 0.1), tilt), K, sym=True)        # black tips
@@ -221,17 +251,26 @@ def pyrefang(c: Creature):
     h.carve(ball((0.1, 0.135, -0.16), 0.054), k=0.014, sym=True)                    # eye sockets
     h.add(blob((0.1, 0.163, -0.17), (0.07, 0.03, 0.056), (0, -22, -16)), K, k=0.012, sym=True)   # upper lids: almond, a little stern
     h.add(blob((0.1, 0.098, -0.168), (0.064, 0.02, 0.05), (0, -22, 10)), K, k=0.012, sym=True)   # lower lids
-    c.sculpt("Head", "head", h, 0.005, 3100)
+    c.sculpt("Head", "head", h, 0.005, 2850)
     c.eyes("Head", 0.048, (0.1, 0.135, -0.16), (0.15, 0.0, -1.0), iris=0.72, pupil=0.66, segs=12)   # a big dark pupil, amber iris: calm, not beady
 
     t0 = Sculpt(W)   # tail: bushy, widest in the middle, black streaks, a big flame
-    t0.add(limb((0, 0, -0.04), (0, -0.1, 0.42), 0.12, 0.17))
+    t0.add(limb((0, 0, -0.04), (0, -0.1, 0.42), 0.1, 0.17))
+    for j in range(3):   # tufts along the tail break its outline
+        u = 0.3 + 0.25 * j
+        for s in (1.0, -1.0):
+            ang = (0.5 + 0.8 * _jit(j, 6 if s > 0 else 7))
+            r0 = 0.1 + 0.07 * u
+            t0.add(tip((0.6 * r0 * s * math.sin(ang), -0.1 * u + r0 * 0.6 * math.cos(ang), 0.42 * u),
+                       (1.2 * r0 * s * math.sin(ang), -0.1 * u + r0 * 1.1 * math.cos(ang), 0.42 * u + 0.16), 0.045), k=0.04)
     c.sculpt("Tail0", "tail", t0, 0.007, 700)
     t1 = Sculpt(W)
     t1.add(limb((0, 0, -0.06), (0, -0.04, 0.34), 0.175, 0.15))
     t1.add(blob((0, -0.01, 0.17), (0.2, 0.185, 0.2)), k=0.08)                         # the bushy middle
     for s in (1.0, -1.0):
         t1.add(tip((0.12 * s, 0.02, 0.05), (0.24 * s, 0.05, 0.32), 0.07), k=0.06)
+        t1.add(tip((0.08 * s, 0.12, 0.12), (0.17 * s, 0.2, 0.36), 0.055), k=0.05)
+        t1.add(tip((0.1 * s, -0.12, 0.1), (0.16 * s, -0.2, 0.34), 0.05), k=0.05)
         t1.paint(fur(limb((0.17 * s, 0.07, 0.36), (0.19 * s, 0.05, 0.08), 0.06, 0.02), 0.06, 0.03, (0, 0, -1), 5), K)   # streaks running into the black tip
     t1.paint(fur(limb((0, 0.18, 0.36), (0, 0.19, 0.02), 0.065, 0.02), 0.06, 0.03, (0, 0, -1), 6), K)
     t1.paint(fur(blob((0, -0.03, 0.4), (0.2, 0.2, 0.12)), 0.14, 0.035, (0, 0, -1), 7), K)                           # black before the flame

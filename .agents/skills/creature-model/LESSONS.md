@@ -48,3 +48,7 @@ Part of the `creature-model` skill; `SKILL.md` says when to read this.
   gets it from `kit.fur(shape, amp, period, comb, seed)` around a `paint` shape: the border breaks into pointed tufts
   combed along `comb` (towards the white). Sizes that read: face marks amp 0.035–0.04, period 0.022; gloves and boots
   amp 0.09, period 0.026–0.03; a tail tip amp 0.14. Small amps vanish on the body's coarser grid.
+- **A mark on a curved chest** (step 174): build it from blobs that are deep in z (half-depth about 0.15) so every one
+  meets the surface; a flame is a wide base plus tilted narrow tongues of uneven height, each wrapped in `fur`. A
+  single `fur` blob reads as a plain oval (a target). Tufts that stick out of the tail inflate its mesh boxes, which
+  `hitbox_audit` counts as volume: give the reason in `KNOWN` rather than shrinking the tail.
