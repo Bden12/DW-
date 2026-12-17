@@ -788,3 +788,15 @@ const DISTORT_CORE_CAP := 0.6
 const DISTORT_HAZARD_REST := 0.67
 ## The one reroll's price in carried shards.
 const DISTORT_REROLL_SHARDS := 40
+## B13b. Creeping floor: every PERIOD seconds one corridor hazard grows a copy in a neighbouring
+## corridor cell, at most MAX copies a run (the copies warn like any hazard).
+const DISTORT_SPREAD_PERIOD := 14.0
+const DISTORT_SPREAD_MAX := 6
+## Borrowed floor: the second set's hazards dropped on plain corridor cells, by Enums.Mode.
+const DISTORT_MIX_COUNT := [0, 3, 4, 5]
+## Lanternlight: the dungeon's ambient and sun light scale by this; your lantern's reach and glow.
+const DISTORT_DARK_LIGHT := 0.3
+const DISTORT_LANTERN_RANGE := 15.0
+const DISTORT_LANTERN_ENERGY := 2.4
+## Lingering weakness: damage dealt while only the trace of Weaken is on you (a real Weaken is ×0.8).
+const DISTORT_WEAKEN_RESIDUE := 0.92

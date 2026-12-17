@@ -9,6 +9,9 @@ extends RefCounted
 ## "full": the duration it was last given, for the HUD's sweep}
 var active: Dictionary = {}
 var _tick: float = 0.0
+## Lingering weakness (a Distorted curse, GDD 22): a trace of Weaken that no cure, rest or expiry
+## clears. While it holds and no real Weaken is on, damage dealt is scaled by this (1.0 = off).
+var weaken_residue := 1.0
 
 
 static func cfg(kind: Enums.Status) -> Dictionary:
@@ -110,6 +113,8 @@ func entries() -> Array:
 	for k in active:
 		out.append({"kind": k, "stacks": stacks(k), "buff": is_buff(k),
 			"frac": clampf(time_left(k) / maxf(float(active[k].full), 0.01), 0.0, 1.0)})
+	if weaken_residue < 1.0 and not active.has(Enums.Status.WEAKEN):
+		out.append({"kind": Enums.Status.WEAKEN, "stacks": 1, "buff": false, "frac": 1.0, "lasting": true})
 	out.sort_custom(func(a, b): return (not a.buff and b.buff) or (a.buff == b.buff and a.kind < b.kind))
 	return out
 
@@ -136,7 +141,8 @@ func attack_speed_mult() -> float:
 
 ## Damage this combatant deals (Weaken) and takes (Exposed, Fortified).
 func dealt_mult() -> float:
-	return _product("dealt")
+	var m := _product("dealt")
+	return m if active.has(Enums.Status.WEAKEN) else m * weaken_residue
 
 
 func taken_mult() -> float:

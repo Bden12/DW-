@@ -9,8 +9,8 @@ extends RefCounted
 ## Not saved: quitting and reloading gives a normal run. Curses last the whole run (never lifted
 ## mid-run) and only while you are inside the dungeon.
 ##
-## Each modifier is a row in MODS, so later steps (B13b: boss twists, hazard spread, darkness,
-## reshuffled waves) only add rows and a hook. Every modifier has a readable cue: a trait on the
+## Each modifier is a row in MODS, so later steps only add rows and a hook (B13b did: boss twists,
+## hazard spread and mixing, darkness, reshuffled waves, a roaming Rampager, the lasting Weaken). Every modifier has a readable cue: a trait on the
 ## nameplate, the boss room's extra foe, an event at every spot, or the run panel's line.
 
 ## Modifier families: a roll takes at most one of each.
@@ -31,14 +31,28 @@ const MODS := {
 		"line": "Elite and Super Elite odds doubled again."},
 	&"elite_leads": {"family": &"spawns", "name": "Elite vanguard", "value": 2,
 		"line": "An Elite leads every ambush wave."},
+	&"roaming_rampager": {"family": &"spawns", "name": "Roaming Rampager", "value": 3,
+		"line": "A Rampager prowls the dungeon, tearing into whatever it meets."},
 	&"quick_hazards": {"family": &"hazards", "name": "Restless floor", "value": 1, "needs": &"hazards",
 		"line": "Floor hazards rest a third less between pulses. Their warnings stay as long."},
+	&"hazard_spread": {"family": &"hazards", "name": "Creeping floor", "value": 2, "needs": &"hazards",
+		"line": "Corridor hazards grow a copy next door now and then. Every copy warns like the first."},
+	&"hazard_mix": {"family": &"hazards", "name": "Borrowed floor", "value": 2, "needs": &"hazards",
+		"line": "Another dungeon's hazards are mixed into the corridors."},
+	&"darkness": {"family": &"events", "name": "Lanternlight", "value": 2,
+		"line": "The dungeon is dark: you see by your lantern's reach. Warnings still glow red."},
+	&"reshuffle": {"family": &"events", "name": "Shuffled halls", "value": 1,
+		"line": "The rooms' waves are dealt between rooms again: no room is what it was."},
 	&"event_every_spot": {"family": &"events", "name": "Restless halls", "value": 1, "needs": &"events",
 		"line": "Something happens at every event spot."},
 	&"boss_super": {"family": &"boss", "name": "Champion's court", "value": 3,
 		"line": "A Super Elite waits in the boss room."},
 	&"boss_guard": {"family": &"boss", "name": "Honour guard", "value": 2,
 		"line": "Two Elites guard the boss."},
+	&"boss_phase2": {"family": &"boss", "name": "Roused boss", "value": 3, "needs": &"boss_twists",
+		"line": "The boss starts in its second phase, its arena already changed."},
+	&"boss_borrow": {"family": &"boss", "name": "Borrowed fury", "value": 2, "needs": &"boss_twists",
+		"line": "The boss starts with a move from a later phase. Its tell is the same."},
 }
 
 ## Player curses: fixed for the run, priced into the reward. None switches off a build type
@@ -48,17 +62,24 @@ const CURSES := {
 	&"blood_disks": {"name": "Blood price", "value": 1, "line": "Each disk costs 5% of your max HP."},
 	&"thin_guard": {"name": "Thin guard", "value": 2, "line": "Your guard lets 45% through, not 30%."},
 	&"dim_mind": {"name": "Dim mind", "value": 1, "line": "Your MP comes back half as fast."},
+	&"lasting_weaken": {"name": "Lingering weakness", "value": 2,
+		"line": "A trace of Weaken never leaves you: no cure or rest clears it (-8% damage dealt)."},
 }
 ## What each curse does (PlayerController reads these through `curse_value`).
 const HEAL_MULT := 0.75
 const DISK_HP_COST := 0.05
 const GUARD_THROUGH := 0.45
 const MP_REGEN_MULT := 0.5
+## B13b: the Weaken residue's damage multiplier lives in Tuning.
 
-## What each dungeon offers the roll, and its boss's Aether Core element.
+## What each dungeon offers the roll, and its boss's Aether Core element. `boss_twists`: the boss
+## can start in phase 2 or borrow a move (the Spire Leviathan; the Gloam Matriarch is plan row B13c).
+## `mix`: the hazard kinds another dungeon's Borrowed floor drops in (this dungeon's own set).
 const DUNGEONS := {
-	&"drowned_spire": {"hazards": true, "events": false, "element": Enums.Element.WATER},
-	&"blightroot_hollow": {"hazards": true, "events": true, "element": Enums.Element.DARK},
+	&"drowned_spire": {"hazards": true, "events": false, "boss_twists": true, "element": Enums.Element.WATER,
+		"mix": [FloorHazard.Kind.SHOCK, FloorHazard.Kind.GEYSER, FloorHazard.Kind.MIRE]},
+	&"blightroot_hollow": {"hazards": true, "events": true, "boss_twists": false, "element": Enums.Element.DARK,
+		"mix": [FloorHazard.Kind.POISON, FloorHazard.Kind.TOXIC, FloorHazard.Kind.ROOTS]},
 }
 
 var dungeon_id: StringName
@@ -176,6 +197,25 @@ func hazard_rest_mult() -> float:
 	return Tuning.DISTORT_HAZARD_REST if has(&"quick_hazards") else 1.0
 
 
+## The boss twist this run gives the boss: &"phase2", &"borrow" or &"".
+func boss_twist() -> StringName:
+	if has(&"boss_phase2"):
+		return &"phase2"
+	if has(&"boss_borrow"):
+		return &"borrow"
+	return &""
+
+
+## The hazard kinds Borrowed floor mixes in: the *other* known dungeon's set, or [] without it.
+func mix_kinds() -> Array:
+	if not has(&"hazard_mix"):
+		return []
+	for id in DUNGEONS:
+		if id != dungeon_id:
+			return DUNGEONS[id].mix
+	return []
+
+
 ## A curse's number, or `fallback` when the run lacks it.
 func curse_value(id: StringName, fallback: float) -> float:
 	if not curses.has(id):
@@ -189,6 +229,8 @@ func curse_value(id: StringName, fallback: float) -> float:
 			return GUARD_THROUGH
 		&"dim_mind":
 			return MP_REGEN_MULT
+		&"lasting_weaken":
+			return Tuning.DISTORT_WEAKEN_RESIDUE
 	return fallback
 
 
@@ -198,6 +240,8 @@ func empower(e: Enemy) -> void:
 	if e == null:
 		return
 	e.reward_mult *= reward_mult()
+	if e is SpireLeviathan:
+		(e as SpireLeviathan).twist = boss_twist()
 	var t := pack_trait()
 	if t >= 0 and e.boss_rank == "":
 		e.gain_trait(t)

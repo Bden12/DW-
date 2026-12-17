@@ -244,9 +244,24 @@ best. Specialty ×2 stays. Tune in `Tuning`.
 | Boss twists | Champion's court (3): a Super Elite in the boss room; Honour guard (2): two Elites. The guard is a regular kind from the dungeon's own rooms, added to the boss room's first wave (no boss code) | the guard on its nameplate |
 | Curses | Frail mending (2): healing ×0.75; Blood price (1): 5% max HP per disk, never lethal; Thin guard (2): guard lets 45% through (perks scale with it); Dim mind (1): MP regen ×0.5 | run panel line |
 
-**Left for B13b:** the boss starting in its phase 2 arena, a move from another phase, hazards spreading or a
-second dungeon's hazard set, darkness, reshuffled waves, a roaming Rampager, the lasting Weaken curse, the
-reward curve tuned in B15, and a better Engine model.
+**Built (step 166, plan row B13b).** New rows in `Distortion.MODS` / `CURSES`; the hooks are in `DungeonBase`,
+`SpireLeviathan`, `StatusEffects` and the scene.
+
+| Family | Built modifiers (points) | Cue |
+|---|---|---|
+| Spawns | Roaming Rampager (3): an Elite brute of one of the dungeon's own kinds (`Rampage.make`) waits on a corridor cell 30 m or more from the mouth, wakes when a player nears and tears into other enemies | "A Rampaging ..." message, red nameplate |
+| Hazard twists | Creeping floor (2): corridor hazards grow copies (GDD 14); Borrowed floor (2): the other dungeon's hazards on corridor cells (GDD 14) | the hazards themselves, run panel line |
+| Layout and events | Lanternlight (2): the dungeon's ambient and sun light ×0.3 and a warm lantern (15 m) follows you; warnings are unlit decals and stay red and bright; Shuffled halls (1): plain waves dealt between rooms again (GDD 09) | the dark; run panel line |
+| Boss twists | Roused boss (3): the Leviathan starts in its Storm phase; Borrowed fury (2): it adds the tide cross in phases 1-2 (GDD 18). The Spire only: the Matriarch's are B13c | the phase message; run panel line |
+| Curses | Lingering weakness (2): a trace of Weaken (-8% damage dealt) that no cure, Purge, rest or expiry clears; a real Weaken (-20%) replaces it while it lasts. It shows as a Weaken icon that never drains | the status icon |
+
+- A `DUNGEONS` entry has `boss_twists` (the boss can take a twist) and `mix` (that dungeon's own hazard kinds).
+  The Hollow has `boss_twists: false` until B13c, so it never rolls Roused boss or Borrowed fury.
+- Numbers: `Tuning` "Distorted dungeons" (`DISTORT_SPREAD_*`, `DISTORT_MIX_COUNT`, `DISTORT_DARK_LIGHT`,
+  `DISTORT_LANTERN_*`, `DISTORT_WEAKEN_RESIDUE`).
+- **Left:** the Gloam Matriarch's boss twists (plan row **B13c**, once row 138 / step 157 is on `main`), the
+  reward curve tuned in B15, and a better Engine model. A bot route through a Distorted run is not built: the
+  unit tests and `tools/distort_check.gd` cover the hooks.
 
 ## Element trees
 - Five trees (Fire, Water, Thunder, Dark, Ground), each with powerful nodes with **striking effects**

@@ -137,6 +137,16 @@ takes an optional `save_id` and stores `"<dungeon>/<id>"` in `PlayerProgress.puz
   The bulb regrows after 20 s.
 - Gates for puzzles are `PuzzleGate` (a `LeverGate` that can also `close()`); the Spire's gates are unchanged.
 
+## Distorted twists (step 166, plan row B13b; GDD 22)
+Three Distorted modifiers touch hazards. None shortens a warning (rule 7): a copy or a borrowed hazard is a
+normal `FloorHazard` that starts at rest and warns before it hurts.
+- **Restless floor** (B13a): rest windows ×0.67.
+- **Creeping floor:** every 14 s one corridor hazard (not a geyser, not a valve's) grows a copy in a neighbouring
+  plain corridor cell that no player is within 10 m of; at most 6 copies a run.
+- **Borrowed floor:** 3 / 4 / 5 (Hard / Very Hard / Nightmare) hazards of the *other* dungeon's set drop onto plain
+  corridor cells, 9 m or more from the mouth, doors, props and other hazards, and 12 m apart.
+A new dungeon needs an entry in `Distortion.DUNGEONS` (its own `mix` set) for these.
+
 ## Checklist for a new dungeon
 1. Pick the theme and its set above (or design a new set using the building blocks and rules).
 2. Add marker characters to the dungeon's `MAP` for corridor hazards. They must be corridor floor, not room letters.

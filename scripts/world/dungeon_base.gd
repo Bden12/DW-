@@ -103,6 +103,10 @@ var map_rects: Array = []
 ## The door in the walled-up mouth: the way back out to the field.
 var exit_door: DungeonDoor
 var _extra_index := 0
+## Creeping floor (B13b): the hazards that may grow a copy, the copies left, and the clock.
+var _spread_sources: Array = []
+var _spread_left := 0
+var _spread_t := 0.0
 
 
 func _ready() -> void:
@@ -147,6 +151,8 @@ func _build_events() -> void:
 
 func _process(delta: float) -> void:
 	run.tick(delta)
+	if _spread_left > 0:
+		_tick_spread(delta)
 	if run.state == DungeonRun.State.WAITING:
 		for p in get_tree().get_nodes_in_group("players"):
 			if p.global_position.z < entrance_z:
@@ -515,6 +521,15 @@ func _apply_distortion() -> void:
 					kinds.append(k)
 	for h in hazards:
 		h.rest_mult = distortion.hazard_rest_mult()
+	if distortion.has(&"reshuffle"):
+		_reshuffle_waves()
+	if distortion.has(&"hazard_mix"):
+		_mix_hazards()
+	if distortion.has(&"hazard_spread"):
+		_spread_sources = hazards.filter(func(h): return _can_spread(h))
+		_spread_left = Tuning.DISTORT_SPREAD_MAX
+	if distortion.has(&"roaming_rampager"):
+		_place_rampager(kinds)
 	var guard: Array = []
 	if not kinds.is_empty():
 		var k: String = kinds[rng.randi() % kinds.size()]
@@ -529,6 +544,131 @@ func _apply_distortion() -> void:
 			var first: Array = (r.waves[0] as Array).duplicate()
 			first.append_array(guard)
 			r.waves[0] = first
+
+
+## Shuffled halls (B13b): the plain waves (no fixed spots, no boss) are dealt between the rooms again.
+## Each room keeps its wave count, so the budget per wave still holds; the boss, mini-boss, hidden and
+## trial rooms keep their own.
+func _reshuffle_waves() -> void:
+	var slots: Array = []
+	var pool: Array = []
+	for r in rooms:
+		if r.room_id in [&"boss", &"hidden", &"trial"]:
+			continue
+		for i in r.waves.size():
+			var wave: Array = r.waves[i]
+			var fixed := wave.any(func(en): return en.has("at") \
+				or SliceContent.enemy_data(en.get("kind", "")).get("boss", "") != "")
+			if not fixed:
+				slots.append([r, i])
+				pool.append(wave)
+	if pool.size() < 2:
+		return
+	Distortion._shuffle(pool, rng)
+	for k in slots.size():
+		slots[k][0].waves[slots[k][1]] = pool[k]
+
+
+## Plain corridor cells (the map's `.`) at least `gap` metres from every point in `avoid`.
+func _corridor_cells(avoid: Array[Vector3], gap: float) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for r in layout.height:
+		for c in layout.rows[r].length():
+			if layout.at(c, r) != ".":
+				continue
+			var p := layout.center(c, r)
+			var ok := true
+			for dc in [-1, 0, 1]:
+				for dr in [-1, 0, 1]:
+					if layout.is_room(c + dc, r + dr):
+						ok = false   # never at a room's door
+			for a in avoid:
+				if ok and Vector2(p.x - a.x, p.z - a.z).length() < gap:
+					ok = false
+			if ok:
+				out.append(Vector2i(c, r))
+	return out
+
+
+## Borrowed floor (B13b): a few of the other dungeon's hazards on plain corridor cells, far from the
+## mouth, the doors and everything else on the floor. They warn like any hazard (GDD 14).
+func _mix_hazards() -> void:
+	var kinds: Array = distortion.mix_kinds()
+	var avoid: Array[Vector3] = [entrance_point()]
+	if has_method("_keep_clear"):
+		avoid.append_array(call("_keep_clear"))
+	if dressing:
+		avoid.append_array(dressing.prop_points)
+	var cells := _corridor_cells(avoid, 9.0)
+	Distortion._shuffle(cells, rng)
+	var placed: Array[Vector3] = []
+	for cell in cells:
+		if placed.size() >= Tuning.DISTORT_MIX_COUNT[mode] or kinds.is_empty():
+			break
+		var at := layout.center_v(cell)
+		if placed.any(func(q): return Vector2(q.x - at.x, q.z - at.z).length() < 12.0):
+			continue
+		var kind: int = kinds[rng.randi() % kinds.size()]
+		var sz := Vector2.ZERO if kind == FloorHazard.Kind.GEYSER else Vector2.ONE * TileLayout.CELL
+		var h := _hazard(kind, at, sz, rng.randf() * 3.0)
+		h.rest_mult = distortion.hazard_rest_mult()
+		placed.append(at)
+
+
+## A Rampager roams (B13b): an Elite brute of one of the dungeon's own kinds stands on a far corridor
+## cell. It wakes when a player nears and tears into every other enemy it meets (GDD 08).
+func _place_rampager(kinds: Array[String]) -> void:
+	var pool := kinds.filter(func(k): return Rampage.can_rampage(k))
+	if pool.is_empty():
+		return
+	var cells := _corridor_cells([entrance_point()], 30.0)
+	if cells.is_empty():
+		return
+	var e := Rampage.make(pool[rng.randi() % pool.size()], Difficulty.enemy_level(zone_min, zone_max, 1, mode), mode,
+		rng.randi() | 1)
+	add_child(e)
+	e.global_position = layout.center_v(cells[rng.randi() % cells.size()])
+	distortion.empower(e)
+	enemy_spawned.emit.call_deferred(e)
+
+
+## Creeping floor (B13b): a corridor hazard (on a marked corridor cell), not a geyser, a valve's or a room's.
+func _can_spread(h: FloorHazard) -> bool:
+	if h.kind == FloorHazard.Kind.GEYSER or h.tag != &"" or h.one_shot:
+		return false
+	var cell := layout.cell_of(h.position)
+	return layout.is_floor(cell.x, cell.y) and not layout.is_room(cell.x, cell.y)
+
+
+## Every DISTORT_SPREAD_PERIOD one hazard grows a copy in a neighbouring plain corridor cell that no
+## player is near (a new one starts at rest, so it warns before it ever hurts).
+func _tick_spread(delta: float) -> void:
+	_spread_t += delta
+	if _spread_left <= 0 or _spread_t < Tuning.DISTORT_SPREAD_PERIOD or _spread_sources.is_empty():
+		return
+	_spread_t = 0.0
+	var src: FloorHazard = _spread_sources[rng.randi() % _spread_sources.size()]
+	if not is_instance_valid(src):
+		return
+	var cell := layout.cell_of(src.position)
+	var options: Array[Vector2i] = []
+	for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		var n: Vector2i = cell + d
+		var at := layout.center_v(n)
+		if layout.at(n.x, n.y) != "." or layout.is_room(n.x, n.y):
+			continue
+		if hazards.any(func(h): return Vector2(h.position.x - at.x, h.position.z - at.z).length() < 2.5):
+			continue
+		if get_tree().get_nodes_in_group("players").any(func(p): return p.global_position.distance_to(at) < 10.0):
+			continue
+		options.append(n)
+	if options.is_empty():
+		return
+	var to: Vector2i = options[rng.randi() % options.size()]
+	var h := _hazard(src.kind, layout.center_v(to), src.size, src.phase_offset + 1.1)
+	h.rest_mult = src.rest_mult
+	_spread_left -= 1
+	_spread_sources.append(h)
 
 
 ## Whether a point is inside the boss arena (the Leviathan's room).

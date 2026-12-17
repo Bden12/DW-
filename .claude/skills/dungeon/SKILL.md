@@ -82,3 +82,9 @@ A dungeon may be built with a `Distortion` (GDD 22 "Built"): `DungeonBase._apply
 room, hazard and the boss room's first wave. A new spawn path (a maker outside `AmbushRoom` / `_kind_maker`)
 rolls with `VariantRoller.roll(rng, mode, 0, _variant_boost())` and calls `distortion.empower(e)` when set.
 New modifiers are rows in `Distortion.MODS` plus one hook; never a hidden number (each needs a cue).
+
+B13b (step 166): the other hooks. `_apply_distortion` reshuffles plain waves, mixes in the other dungeon's hazards
+(`Distortion.DUNGEONS[...].mix`), seeds Creeping floor (`_spread_sources`, ticked in `_process`) and places the
+roaming Rampager; the scene's `apply_look` dims the light and adds the lantern (Lanternlight). A boss takes a twist
+through a `twist` var set in `Distortion.empower` (`SpireLeviathan`; the Matriarch is plan row B13c): add the var,
+read it at the boss's first frame, and set `boss_twists: true` for the dungeon. Test: `tests/unit/test_distortion_b13b.gd`.

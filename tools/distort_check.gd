@@ -69,6 +69,26 @@ func _run() -> void:
 	arena._distorted_clear(d)
 	_ok(int(arena.progress.kills.get(Distortion.feat_key(DrownedSpire.ID), 0)) == 1, "a clear records the feat")
 	_ok(int(arena.progress.kills.get(Distortion.best_key(DrownedSpire.ID), 0)) == d.value(), "and the best value")
+	# B13b (step 166): Lanternlight, the lingering Weaken and the new dungeon hooks in the real scene.
+	var d2 := Distortion.new()
+	d2.dungeon_id = DrownedSpire.ID
+	d2.mode = Enums.Mode.HARD
+	d2.mods.append_array([&"darkness", &"hazard_mix", &"roaming_rampager", &"boss_phase2"])
+	d2.curses.append(&"lasting_weaken")
+	arena.arm_distortion(d2)
+	arena.build_dungeon()   # the next build of the dungeon takes the armed roll
+	await _frames(3)
+	_ok(arena.dungeon.distortion == d2, "the second roll was taken")
+	arena.enter_dungeon(p)
+	await _frames(60)
+	_ok(is_instance_valid(arena._lantern) and arena._lantern.visible, "the lantern is lit inside the dark dungeon")
+	_ok(arena._env.ambient_light_energy < WorldLook.DUNGEON_LOOK[2], "the dungeon's light is dimmed")
+	_ok(is_equal_approx(p.statuses.weaken_residue, Tuning.DISTORT_WEAKEN_RESIDUE), "the Weaken trace is on you")
+	_ok(arena.dungeon.hazards.size() > 0 and arena.dungeon.get_children().any(func(c): return c is Enemy and c.rampager), "the Rampager roams")
+	arena.leave_dungeon(p)
+	await _frames(90)
+	_ok(not arena._lantern.visible, "the lantern goes out once you leave")
+	_ok(is_equal_approx(p.statuses.weaken_residue, 1.0), "the Weaken trace lifts")
 	print("distort_check: %d failure(s)" % fails)
 	SaveService.erase(SAVE)
 	quit(1 if fails > 0 else 0)

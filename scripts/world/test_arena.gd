@@ -1391,3 +1391,32 @@ func _update_zone(delta: float) -> void:
 func apply_look(t: float) -> void:
 	var def := RegionDef.by_id(region) if region != &"" else null
 	WorldLook.apply(_env, _sun, t, def.look if def else {})
+	# Lanternlight (Distorted, GDD 22): only the Spire-side light dims; the outdoor look is untouched.
+	var dark := (1.0 - t) if _dungeon_dark() and _env and _sun else 0.0
+	if dark > 0.0:
+		var m := lerpf(1.0, Tuning.DISTORT_DARK_LIGHT, dark)
+		_env.ambient_light_energy *= m
+		_sun.light_energy *= m
+	_lantern_set(dark > 0.5)
+
+
+## Whether the armed dungeon run has Lanternlight (darkness with a lantern radius).
+func _dungeon_dark() -> bool:
+	return is_instance_valid(dungeon) and dungeon.distortion != null and dungeon.distortion.has(&"darkness")
+
+
+var _lantern: OmniLight3D
+
+
+## The player's lantern: a warm light that follows them while a dark Distorted run is on.
+func _lantern_set(on: bool) -> void:
+	if on and not is_instance_valid(_lantern) and is_instance_valid(player):
+		_lantern = OmniLight3D.new()
+		_lantern.omni_range = Tuning.DISTORT_LANTERN_RANGE
+		_lantern.light_energy = Tuning.DISTORT_LANTERN_ENERGY
+		_lantern.light_color = Color(1.0, 0.86, 0.62)
+		_lantern.omni_attenuation = 1.2
+		_lantern.position = Vector3(0, 2.4, 0)
+		player.add_child(_lantern)
+	if is_instance_valid(_lantern):
+		_lantern.visible = on

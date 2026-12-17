@@ -697,6 +697,13 @@ tile, 56%.
   skilled at a person's pace, against Hard's aim of about twice Normal. Hard's boss needs its own
   multiplier, or Hard's ×1.6 HP needs raising for bosses.
 
+## Distorted dungeons (step 161 / 166)
+Any dungeon may be built Distorted (GDD 22 "Distorted dungeons"; skill `dungeon`, "Distorted runs"). The dungeon
+reads it in `DungeonBase._apply_distortion`: Elite odds, pack traits, the boss room's guard, hazards that rest less
+(Restless floor), spread or mix (GDD 14), the waves **reshuffled** between rooms (plain waves only: not the boss's,
+mini-boss's, hidden or trial rooms, nor waves with fixed spots), a **roaming Rampager** on a far corridor cell,
+and the boss twists (GDD 18). Darkness (Lanternlight) is the scene's: see GDD 22.
+
 ## Camera
 - **High three-quarter view**: a pitch of about 55° down, a distance of about 14 m, following the player with slight lag. This matches the original's high, overhead feel.
 - **Yaw**: fixed per area by default, with snap rotation in 45° steps on the shoulder buttons. No free-orbit.

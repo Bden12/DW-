@@ -88,6 +88,11 @@ const PIPE_SHOVE := 11.0
 const BLOWS := {"snap": 2.1, "breach": 1.55, "volley": 1.8, "bolt": 1.95, "sweep": 2.35, "lunge": 2.85,
 	"storm": 4.0, "chase": 1.7, "cross": 2.3, "pipe": 1.8, "tornado": 0.7}
 
+## A Distorted run's boss twist (GDD 22, B13b): &"phase2" starts it in the Storm phase (the crown lit,
+## the pylon awake); &"borrow" lets it use the Drowning's tide cross from the first phase. Set by
+## `Distortion.empower` before its first frame.
+var twist: StringName = &""
+
 ## The pylon (the arena's centre).
 var obelisk := Vector3.ZERO
 var phase: int = 1
@@ -312,6 +317,10 @@ func _physics_process(delta: float) -> void:
 		_go_under()
 		_enter(Stage.SUBMERGED, 2.2)
 		_build_body()
+		if twist == &"phase2":
+			phase = 2
+			_lightning_cd = 3.0
+			phase_changed.emit(phase)   # the room's message and stinger: the arena is already changed
 	if is_dead():
 		if _dying:
 			_tick_death(delta)
@@ -523,7 +532,7 @@ func _next_move() -> void:
 		moves.append("bolts")
 	if phase >= 2:
 		moves.append("chase")
-	if phase >= 3:
+	if phase >= 3 or (twist == &"borrow" and phase < 3):
 		moves.append("cross")
 	var move: String = moves[_move_index % moves.size()]
 	_move_index += 1

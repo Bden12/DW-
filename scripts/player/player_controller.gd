@@ -527,7 +527,7 @@ func use_disk_id(id: StringName) -> bool:
 				_cleanse_sound(statuses.cleanse_one())
 			popup_text("+%d MP" % roundi(d.amount), Color(0.4, 0.7, 1.0))
 		DiskDef.Kind.CURE:
-			_cleanse_sound(statuses.entries().filter(func(e): return not StatusEffects.is_buff(e.kind)).size())
+			_cleanse_sound(statuses.entries().filter(func(e): return not StatusEffects.is_buff(e.kind) and not e.has("lasting")).size())
 			statuses.clear_debuffs()
 			popup_text("Cured", Color(0.6, 1.0, 0.8))
 		DiskDef.Kind.PURGE:
@@ -573,7 +573,10 @@ func _shot_element() -> int:
 
 ## The Distorted run you're inside (GDD 22, plan row B13): its curses last while you're in the dungeon.
 ## The scene sets it on the way in and clears it on the way out (leave, portal, camp, a knock-out home).
-var distortion: Distortion
+var distortion: Distortion:
+	set(d):
+		distortion = d
+		statuses.weaken_residue = curse(&"lasting_weaken", 1.0)
 
 
 ## A curse's number while one holds you, else `fallback`.

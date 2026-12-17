@@ -145,6 +145,16 @@ Step 47 raised every blow but the storm ×1.3 (`SpireLeviathan.BLOWS`; GDD 09 Ba
   shards, "The crown shatters!", the crown mesh goes, the storm grid gets 8 safe tiles, chain
   lightning stops, and the kill drops a second Spire Core and one more loot roll.
 
+### Distorted twists (step 166, plan row B13b; GDD 22)
+A Distorted run may twist the Leviathan (`SpireLeviathan.twist`, set by `Distortion.empower`). Both keep the
+tells and the openings: only the order of the fight changes.
+- **Roused boss** (`phase2`): it starts in the Storm. The crown is lit, the pylon storm and chain bolts run
+  from the first breach, the geyser chase and the 6 s pipe cadence apply, and the room says so ("The crown
+  lights and the pylon wakes"). The Drowning's rising water still waits for 30% HP. It does not roar at the start.
+- **Borrowed fury** (`borrow`): in phases 1 and 2 it adds the Drowning's **tide cross** (two lines over the
+  pylon, one through you; the four corners are safe) to its moves. Same tell as in phase 3.
+- The Gloam Matriarch's twists are plan row B13c (after her row 138 merges).
+
 ### Co-op
 It turns to the nearest player, but every lunge goes at the player it didn't lunge at last, so
 two players take turns being the bait while the other gets free hits from the side.
