@@ -148,8 +148,12 @@ Burn on hit, crit Exposed, barriers); **Pyrefang**: speed, crits, bleeding and s
 Hastened from kills and dodges); **Magmaul**: bulk and charged blows (Fortified, guard and parry rewards, Landslide
 strikes again after a charged blow, Numb and Weaken). No notable or keystone name repeats across trees (a test). The old
 test tree's node ids are gone; a save that held them gets 70% back on load (as for any dropped node).
-**Still to build in B7:** the ascendancy sub-trees (points from boss and dungeon feats; Distorted clears already count
-`distorted_<dungeon>`), signature traits and the pick-1-of-3 minor trait at the Evolution Shrine.
+**Ascendancy, signature and minor traits built (step 170, row B7 part 2: B7 done).**
+- **Ascendancy** (`Ascendancy`, `AscendancyPage`): Pyrefang's *Ember Stalker* and Magmaul's *Slag Colossus* each have 10 nodes (three arms of three out from the start, a capstone joined to all three arm ends) in B2's rule format; some are plain % stats. A node costs 1 point and must touch a node you own. Points are **worked out, not stored**: `min(6, feats done)` over nine feats (Spire Leviathan, Crowned No More, Spire Hard, Quick Tide, Bare Hands, Gloam Matriarch, Hollow Hard, a Distorted Spire clear, a Distorted Hollow clear), so old saves have their points on load and three feats always stay spare. Points are per form (the sibling branch is locked, so one save holds one ascendancy). Saved: `ascendancy` (form -> node ids spent), plus `ascendancy_earned` for information; unknown ids are dropped.
+- **Respec:** a respec stone on the ascendancy page empties that sub-tree and gives the points back; shards never change (the form tree's own stone refunds shards, as before). No single-node refund.
+- **Signature traits** (always on, earlier forms' too): Cindrel *Smouldering hide* (every 4th hit Burns), Pyrefang *Fang-fire* (crits add 2 s to a Burn already on the enemy: new effect `extend_status`), Magmaul *Slagbound will* (each stun builds a Fortified stack: new trigger `stun`, fired by **weapon** stuns only, not parries, reactions or bursts; `buff_self` takes `add_stack`).
+- **Minor traits** (`FormTraits`, save `minor_traits`: form -> id): 3 per evolved form, one picked at the shrine, permanent. Pyrefang: Keen nose, Cinder pelt, Hunter's rest. Magmaul: Slag plate, Tremor, Molten calm. Compendium > More > "Form traits and ascendancy".
+- The trigger count is now 14 (`stun`).
 - **Not yet built:** the radial map view. The camp page is a list (Shardkeeper > Passive trees) on the shared menu so keyboard, mouse and pad work; the radial one-screen layout (below) comes with B7's real trees, when there are enough nodes to need it.
 - **One tree per form**, about **35 nodes** (owner, step 148): about 20 small % stat nodes in short clusters,
   about 10 **notables** (effects in the shared trigger/status language) and **3-4 keystones**. A form's tree is

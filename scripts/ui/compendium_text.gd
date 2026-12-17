@@ -417,12 +417,13 @@ const DISK_TEXT := {
 # --- Everything else ----------------------------------------------------------------------------
 
 ## "More" topics: id -> {title, icon}. The body is built by Compendium.more_body(id).
-const MORE_IDS := ["guard", "packs", "elites", "forge", "shardkeeper", "levels", "siege", "saving", "controls"]
+const MORE_IDS := ["guard", "packs", "elites", "forge", "shardkeeper", "levels", "siege", "saving", "traits", "controls"]
 const MORE_TITLES := {
 	"guard": ["Guard and parry", "core"], "packs": ["Packs, commanders and plays", "enemy"],
 	"elites": ["Elite traits", "enemy"], "forge": ["The Forge: Prime upgrades", "upgrade"],
 	"shardkeeper": ["Shards and the Shardkeeper", "shard"], "levels": ["Levels and experience", "stats"],
 	"siege": ["The gate siege", "mode"], "saving": ["Saving and knock-outs", "save"],
+	"traits": ["Form traits and ascendancy", "stats"],
 	"controls": ["Controls", "controls"],
 }
 

@@ -29,6 +29,8 @@ Each form has a **growth row** (stat gained per level). Example for Cindrel's ba
 - **On evolving:** your model, base stats, growth row, specialty, spell line and resistance profile change. **Your level, tech levels, gear and shards all carry over.** Stats are recalculated as the new form's base plus growth × level, so the evolution is felt immediately.
 - At the **Evolution Shrine** in town (or at a shrine checkpoint in a dungeon), you see every form your creature could become, each requirement with a check or a cross, and a progress bar. Some requirements are hidden until you discover them (shown as `???`).
 
+**Traits and ascendancy (step 170, Builds B7; GDD 22).** Every form has a **signature trait** (Cindrel: every 4th hit Burns; Pyrefang: crits add 2 s to a Burn on the enemy; Magmaul: each stun you land builds Fortified). On evolving you **pick 1 of 3 minor traits** for the new form at the Evolution Shrine (a "Choose a minor trait" row; an older evolved save gets the row at its next visit). The pick is permanent, like the branch. Earlier forms' traits stay active. Each evolved form also has an **ascendancy** sub-tree (Shardkeeper > Passive trees) with points from boss and dungeon feats.
+
 ### Requirement types
 | Type | Example |
 |---|---|

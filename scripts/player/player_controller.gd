@@ -1315,6 +1315,7 @@ func weapon_strike(enemy: Combatant, mult: float, can_block: bool = true, sure_c
 		build.fire(BuildEvents.KILL, ctx)
 	if not result.blocked and enemy is Enemy and rng.randf() < stun_chance_on(enemy as Enemy, mult):
 		(enemy as Enemy).stun(weapon.stun_time)
+		build.fire(BuildEvents.STUN, ctx)   # step 170 (B7): Magmaul's signature builds Fortify from it
 	if not weapon.ranged:
 		var to := enemy.global_position - global_position
 		to.y = 0.0
@@ -2540,6 +2541,12 @@ func _sync_chip_rules() -> void:
 		build.add_rule(r)
 	build.clear_source(PassiveTree.SOURCE)   # step 158: the owned tree nodes with an effect
 	for r in PassiveTree.rules(progress):
+		build.add_rule(r)
+	build.clear_source(Ascendancy.SOURCE)   # step 170 (B7): the ascendancy nodes and the form traits
+	for r in Ascendancy.rules(progress):
+		build.add_rule(r)
+	build.clear_source(FormTraits.SOURCE)
+	for r in FormTraits.rules(progress):
 		build.add_rule(r)
 	build.clear_source(PrimeEffects.SOURCE)   # step 160 (B9): the held Prime weapon's chosen rule effects
 	for r in PrimeEffects.rules_for(weapon_item):

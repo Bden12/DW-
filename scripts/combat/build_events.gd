@@ -22,7 +22,8 @@ const TAKEN := &"taken"
 const DISK := &"disk"
 const DODGE := &"dodge"
 const ATTACK := &"attack"
-const ALL := [HIT, CRIT, FINISHER, CHARGED, PARRY, GUARD, KILL, SPELL_CAST, SPELL_HIT, TAKEN, DISK, DODGE, ATTACK]
+const STUN := &"stun"   ## step 170: your weapon blow stunned an enemy (not parries, reactions or bursts)
+const ALL := [HIT, CRIT, FINISHER, CHARGED, PARRY, GUARD, KILL, SPELL_CAST, SPELL_HIT, TAKEN, DISK, DODGE, ATTACK, STUN]
 
 ## Every trigger that fires, for listeners that want them all (the HUD, tests).
 signal fired(trigger: StringName, ctx: Dictionary)
@@ -108,7 +109,7 @@ func conditions_hold(conds: Array, ctx: Dictionary) -> bool:
 
 ## Effects: {"kind": "apply_status", "status": S, "add_stack": false} on the enemy (through the
 ## player's `inflict`, so reactions can fire) · {"kind": "buff_self", "status": S, "secs": n} ·
-## {"kind": "heal", "v": share of max HP} · {"kind": "mp", "v": share of max MP} · step 152: {"kind": "damage_buff", "v", "secs"} · {"kind": "barrier", "v": share of max HP} · step 167: {"kind": "element_burst", "burst": id} (ElementBurst).
+## step 170: {"kind": "extend_status", "status": S, "secs": n} · {"kind": "heal", "v": share of max HP} · {"kind": "mp", "v": share of max MP} · step 152: {"kind": "damage_buff", "v", "secs"} · {"kind": "barrier", "v": share of max HP} · step 167: {"kind": "element_burst", "burst": id} (ElementBurst).
 func run_effect(e: Dictionary, ctx: Dictionary) -> void:
 	var p := _owner as PlayerController
 	match str(e.get("kind", "")):
@@ -117,9 +118,13 @@ func run_effect(e: Dictionary, ctx: Dictionary) -> void:
 			if p != null and enemy != null and not enemy.is_dead():
 				var dmg := float(ctx.get("result", {}).get("damage", 0))
 				p.inflict(enemy, e.status, dmg, bool(e.get("add_stack", false)))
-		"buff_self":
+		"buff_self":   # step 170: "add_stack": true builds a stack (Fortify from stuns)
 			if p != null:
-				p.apply_status(e.status, 0.0, false, float(e.get("secs", -1.0)))
+				p.apply_status(e.status, 0.0, bool(e.get("add_stack", false)), float(e.get("secs", -1.0)))
+		"extend_status":   # step 170: +secs on a status the enemy already has (crits extend Burn)
+			var foe2: Combatant = ctx.get("enemy")
+			if foe2 != null and not foe2.is_dead():
+				foe2.statuses.extend(e.status, float(e.get("secs", 2.0)))
 		"heal":
 			if p != null:
 				p.heal(p.max_hp * float(e.get("v", 0.0)))

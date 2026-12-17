@@ -754,7 +754,8 @@ static func _trees_page(menu: MenuScreen, player: PlayerController) -> Array:
 			"action": func(): menu.push(tree.display_name, func(): return _tree_page(menu, player, tree))})
 	var stones := PassiveTree.respec_stones(p)
 	out.append({"text": "Respec stones", "icon": "lock", "tag": "%d" % stones, "tag_color": UiStyle.AQUA,
-		"desc": "A respec stone gives back a whole tree in full. You earn them from goals; each tree's page spends one.", "disabled": true})
+		"desc": "A respec stone gives back a whole tree in full (or an ascendancy's points). You earn them from goals; each tree's page spends one.", "disabled": true})
+	out.append_array(AscendancyPage.tree_rows(menu, player))   # step 170 (B7)
 	return out
 
 
@@ -900,6 +901,7 @@ static func _evolution_page(menu: MenuScreen, player: PlayerController, all: Arr
 	if opts.is_empty():
 		out.append({"text": "No further evolutions in the slice", "icon": "lock",
 			"desc": "%s's Apex forms come after the slice (GDD 02)." % player.form.display_name, "disabled": true})
+	out.append_array(AscendancyPage.shrine_rows(menu, player))   # step 170 (B7): the minor-trait pick (also for older saves)
 	out.append({"text": "Leave", "icon": "quit", "desc": "", "action": func(): menu.close()})
 	return out
 

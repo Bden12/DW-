@@ -216,6 +216,7 @@ static func stat_pct(p: PlayerProgress) -> StatBlock:
 			if t.nodes.has(id):
 				for st in t.nodes[id].pct:
 					out.set_stat(st, out.get_stat(st) + float(t.nodes[id].pct[st]))
+	Ascendancy.add_pct(p, out)   # step 170 (B7)
 	return out
 
 

@@ -493,6 +493,20 @@ static func more_body(id: String, c: Dictionary) -> String:
 				["Guard-break", "Hold guard past %s and brutes may break it: a clear tell, unblockable, parryable" % B.secs(Tuning.GUARD_HOLD)]], true)
 			b += B.example(["A %s blow of %s on you becomes %s when you guard it, or 0 on a parry." % [Compendium.REF_KIND, B.num(Compendium.blow_on_you(c, c.ref)), B.num(Compendium.blow_on_you(c, c.ref) * Tuning.GUARD_DAMAGE_MULT)]])
 			return b
+		"traits":
+			var b := B.p("Every form has a signature trait that is always on, and each evolved form has a minor trait you pick once at the Evolution Shrine (permanent). Earlier forms' traits stay active. Ascendancy is an elite sub-tree for an evolved form: %d points from boss and dungeon feats, never shards." % Ascendancy.MAX_POINTS)
+			var rows: Array = []
+			for f in [&"cindrel", &"pyrefang", &"magmaul"]:
+				var sig := FormTraits.signature(f)
+				rows.append([SliceContent.form(f).display_name, sig.name, sig.text])
+				for m in FormTraits.minors(f):
+					rows.append(["  minor", m.name, m.text])
+			b += B.table(["Form", "Trait", "Effect"], rows)
+			var feats: Array = []
+			for ft in Ascendancy.FEATS:
+				feats.append([ft.title, ft.desc])
+			b += B.h("Ascendancy feats (the first %d count)" % Ascendancy.MAX_POINTS) + B.table(["Feat", "How"], feats)
+			return b
 		"packs":
 			var b := B.p("Enemies come in packs. Waking one wakes the pack. Each pack member takes a role (striker, flanker, brute, shooter, pinner). Commanderless packs pick a play every few seconds: surround, flank, pin, collapse when you are low. Every play starts with a shared tell (an exclamation) lasting %s, during which nobody starts a blow." % B.secs(Tuning.PLAY_TELL))
 			b += B.table(["Rule", "Value"], [

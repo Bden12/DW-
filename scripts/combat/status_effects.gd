@@ -83,6 +83,18 @@ func apply(kind: Enums.Status, hit_damage: float = 0.0, res: float = 0.0, add_st
 	return "applied" if fresh else "stacked"
 
 
+## Step 170 (B7): adds `secs` to every running stack of `kind` (a trait that extends Burn). Nothing if it isn't on.
+func extend(kind: Enums.Status, secs: float) -> bool:
+	if not active.has(kind):
+		return false
+	var e: Dictionary = active[kind]
+	var timers: Array = e.timers
+	for i in timers.size():
+		timers[i] += secs
+	e.full = float(e.full) + secs
+	return true
+
+
 ## The old entry point (DoT from a hit, no resistance): refreshes, never stacks.
 func apply_from_hit(kind: Enums.Status, hit_damage: float) -> void:
 	apply(kind, hit_damage, 0.0, false)

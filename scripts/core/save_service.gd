@@ -9,6 +9,14 @@ const VERSION := 1
 const DEFAULT_PATH := "user://shardfall_save_0.json"
 
 
+static func _asc_to(p: PlayerProgress) -> Dictionary:
+	var out := {}
+	for form in p.ascendancy:
+		if not p.ascendancy[form].is_empty():
+			out[String(form)] = p.ascendancy[form].map(func(i): return String(i))
+	return out
+
+
 # --- Writing -----------------------------------------------------------------------------
 
 static func to_dict(p: PlayerProgress) -> Dictionary:
@@ -41,6 +49,9 @@ static func to_dict(p: PlayerProgress) -> Dictionary:
 		"tech": tech,
 		"tree_aware": 1,   # step 158: a save without it still holds Shardkeeper stat purchases, refunded on load
 		"passive_trees": trees,
+		"ascendancy": _asc_to(p),   # step 170 (B7): form -> node ids spent; the points earned come from feats
+		"ascendancy_earned": Ascendancy.earned(p),
+		"minor_traits": p.minor_traits.keys().reduce(func(a, k): a[String(k)] = String(p.minor_traits[k]); return a, {}),
 		"element_primary": String(p.element_primary),
 		"shards_carried": p.shards_carried,
 		"shards_banked": p.shards_banked,
@@ -159,6 +170,17 @@ static func from_dict(d: Dictionary) -> PlayerProgress:
 				p.shards_banked += floori(int(d.passive_trees[form][id]) * Tuning.TREE_REFUND)
 		if not owned.is_empty():
 			p.tree_nodes[StringName(form)] = owned
+	for form in d.get("ascendancy", {}):   # step 170: read with defaults; unknown nodes dropped, never more than the cap
+		var at := Ascendancy.tree_for(StringName(form))
+		var ids: Array = []
+		for id in d.ascendancy[form]:
+			if at != null and at.nodes.has(StringName(id)) and not ids.has(StringName(id)) and ids.size() < Ascendancy.MAX_POINTS:
+				ids.append(StringName(id))
+		if not ids.is_empty():
+			p.ascendancy[StringName(form)] = ids
+	for form in d.get("minor_traits", {}):
+		if not FormTraits.minor(StringName(form), StringName(d.minor_traits[form])).is_empty():
+			p.minor_traits[StringName(form)] = StringName(d.minor_traits[form])
 	p.element_primary = StringName(d.get("element_primary", ""))   # step 167 (B14)
 	if p.element_primary != &"" and not ElementTree.held_forms(p).has(p.element_primary):
 		p.element_primary = &""

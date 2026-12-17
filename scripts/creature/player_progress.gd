@@ -14,6 +14,10 @@ var tech := TechProgress.new()
 var bought_stats: StatBlock = StatBlock.new()
 ## Step 158 (B6): the passive trees. form id -> {node id: shards paid} (PassiveTree).
 var tree_nodes: Dictionary = {}
+## Step 170 (B7): form id -> [ascendancy node ids] (points spent = the count; points earned are worked out from feats),
+## and form id -> the minor trait picked at the Evolution Shrine (permanent).
+var ascendancy: Dictionary = {}
+var minor_traits: Dictionary = {}
 ## Step 167 (B14): the primary element tree (a form id like `el_fire`), or &"" before the first purchase.
 var element_primary: StringName = &""
 var shards_carried: int = 0
