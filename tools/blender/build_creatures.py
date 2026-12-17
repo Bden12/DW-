@@ -148,7 +148,7 @@ def pyrefang(c: Creature):
             g.add(tip((x * 1.2, -0.83, -0.22), (x * 1.3, -0.85, -0.27), 0.019), "claw", k=0.005)
         g.carve(rbox((0, -0.96, 0), (0.3, 0.1, 0.4), 0.0), k=0.008)
         g.paint(fur(blob((0, -0.78, 0.0), (0.14, 0.25, 0.22)), 0.09, 0.03, (0, 1, 0), i), K)   # black boots, a furry top edge
-        c.sculpt(f"Leg{i}", "leg", g, 0.006, 900)
+        c.sculpt(f"Leg{i}", "leg", g, 0.0045, 1500)
 
     b = Sculpt(W)   # body (hips at 0.9)
     b.add(blob((0, 0.0, 0.03), (0.17, 0.14, 0.14)))                                 # pelvis, narrower
@@ -187,12 +187,12 @@ def pyrefang(c: Creature):
         drop = 0.2 + 0.07 * _jit(j, 2) - abs(j - 3) * 0.035
         b.paint(ball((x * 1.3, 0.78 - drop + 0.03, -0.29 - 0.02 * _jit(j, 3)), 0.04), K)
     b.carve(ball((0, 0.43, -0.262), 0.042), k=0.01, slot="dark")                   # socket for the ember core
-    c.sculpt("Hips", "body", b, 0.007, 2550)
-    c.balls("Hips", "core", [((0, 0.43, -0.25), (0.048, 0.048, 0.032), "glow")], segs=12)
+    c.sculpt("Hips", "body", b, 0.005, 4600)
+    c.balls("Hips", "core", [((0, 0.43, -0.25), (0.048, 0.048, 0.032), "glow")], segs=16)
     m = Sculpt("glow")   # the flame mane at the nape
     m.add(tip((0, 0.8, 0.02), (0, 1.02, 0.28), 0.075))
     m.add(tip((0.06, 0.76, 0.03), (0.15, 0.9, 0.26), 0.05), k=0.03, sym=True)
-    c.sculpt("Hips", "mane", m, 0.008, 350)
+    c.sculpt("Hips", "mane", m, 0.006, 600)
 
     for i, s in enumerate((1.0, -1.0)):   # arms (hand at about (0, -0.68, -0.1))
         a = Sculpt(W)
@@ -212,7 +212,7 @@ def pyrefang(c: Creature):
             x = (k - 1) * 0.036
             a.add(limb((x, -0.69, -0.13), (x * 1.2, -0.76, -0.17), 0.021, 0.017), k=0.012)
             a.add(tip((x * 1.2, -0.76, -0.17), (x * 1.3, -0.82, -0.21), 0.017), "claw", k=0.004)
-        c.sculpt(f"Arm{i}", "arm", a, 0.005, 750)
+        c.sculpt(f"Arm{i}", "arm", a, 0.004, 1250)
 
     h = Sculpt(W)   # head: the fox skull, longer muzzle
     h.add(blob((0, 0.1, 0.02), (0.19, 0.17, 0.19)))                                 # cranium
@@ -258,8 +258,8 @@ def pyrefang(c: Creature):
     h.carve(ball((0.1, 0.135, -0.16), 0.054), k=0.014, sym=True)                    # eye sockets
     h.add(blob((0.1, 0.16, -0.172), (0.072, 0.032, 0.058), (0, -22, 20)), K, k=0.012, sym=True)   # upper lids slanting in: a glare
     h.add(blob((0.1, 0.097, -0.168), (0.064, 0.02, 0.05), (0, -22, 14)), K, k=0.012, sym=True)   # lower lids
-    c.sculpt("Head", "head", h, 0.005, 2650)
-    c.eyes("Head", 0.048, (0.1, 0.135, -0.16), (0.15, 0.0, -1.0), iris=0.72, pupil=0.5, segs=12)   # more amber round a tighter pupil: a glare, no white ring
+    c.sculpt("Head", "head", h, 0.0038, 4600)
+    c.eyes("Head", 0.048, (0.1, 0.135, -0.16), (0.15, 0.0, -1.0), iris=0.72, pupil=0.5, segs=16)   # more amber round a tighter pupil: a glare, no white ring
 
     t0 = Sculpt(W)   # tail: bushy, widest in the middle, black streaks, a big flame
     t0.add(limb((0, 0, -0.04), (0, -0.1, 0.42), 0.1, 0.17))
@@ -270,7 +270,7 @@ def pyrefang(c: Creature):
             r0 = 0.1 + 0.07 * u
             t0.add(tip((0.6 * r0 * s * math.sin(ang), -0.1 * u + r0 * 0.6 * math.cos(ang), 0.42 * u),
                        (1.2 * r0 * s * math.sin(ang), -0.1 * u + r0 * 1.1 * math.cos(ang), 0.42 * u + 0.16), 0.045), k=0.04)
-    c.sculpt("Tail0", "tail", t0, 0.007, 700)
+    c.sculpt("Tail0", "tail", t0, 0.0055, 1150)
     t1 = Sculpt(W)
     t1.add(limb((0, 0, -0.06), (0, -0.04, 0.34), 0.175, 0.15))
     t1.add(blob((0, -0.01, 0.17), (0.2, 0.185, 0.2)), k=0.08)                         # the bushy middle
@@ -281,18 +281,18 @@ def pyrefang(c: Creature):
         t1.paint(fur(limb((0.17 * s, 0.07, 0.36), (0.19 * s, 0.05, 0.08), 0.06, 0.02), 0.06, 0.03, (0, 0, -1), 5), K)   # streaks running into the black tip
     t1.paint(fur(limb((0, 0.18, 0.36), (0, 0.19, 0.02), 0.065, 0.02), 0.06, 0.03, (0, 0, -1), 6), K)
     t1.paint(fur(blob((0, -0.03, 0.4), (0.2, 0.2, 0.12)), 0.14, 0.035, (0, 0, -1), 7), K)                           # black before the flame
-    c.sculpt("Tail1", "tail", t1, 0.007, 650)
+    c.sculpt("Tail1", "tail", t1, 0.0055, 1100)
     t2 = Sculpt(K)
     t2.add(blob((0, 0.0, 0.06), (0.14, 0.13, 0.12)))
-    c.sculpt("Tail2", "tail", t2, 0.007, 200)
+    c.sculpt("Tail2", "tail", t2, 0.006, 300)
     f = Sculpt("glow")
     f.add(tip((0, 0.0, 0.05), (0, 0.22, 0.74), 0.19))
     f.add(tip((0.05, 0.02, 0.08), (0.2, 0.28, 0.52), 0.1), k=0.05, sym=True)
     f.add(tip((0, 0.06, 0.08), (0, 0.38, 0.42), 0.07), k=0.05)
-    c.sculpt("Tail2", "flame", f, 0.008, 500)
+    c.sculpt("Tail2", "flame", f, 0.006, 850)
     core = Sculpt("eye")
     core.add(tip((0, 0.02, 0.1), (0, 0.13, 0.48), 0.075))
-    c.sculpt("Tail2", "core", core, 0.008, 140)
+    c.sculpt("Tail2", "core", core, 0.007, 200)
 
 
 def magmaul(c: Creature):
