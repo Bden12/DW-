@@ -219,6 +219,10 @@ const FAMILY_STATUS := {
 	"Gauntlets": [Enums.Status.WEAKEN, 0.08, false], "Talons": [Enums.Status.BLEED, 0.15, false],
 	"Breakers": [Enums.Status.EXPOSED, 0.08, false],
 }
+## Step 154 (Builds B4): weapon mastery perks unlock at these tech levels of the weapon's type (GDD 22). An Epic
+## or better drop has this chance to carry a second mastery slot.
+const MASTERY_TECH := [150, 400, 800, 1300]
+const MASTERY_SECOND_CHANCE := 0.12
 ## Element infusion: a weapon's hit element applies this status, at this chance per hit.
 const ELEMENT_STATUS := {
 	Enums.Element.FIRE: Enums.Status.BURN, Enums.Element.WATER: Enums.Status.CHILL,

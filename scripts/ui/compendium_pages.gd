@@ -281,6 +281,19 @@ static func gear_entries(c: Dictionary) -> Array:
 			prows.append([ArmorPerks.display_name(id) + (" ◄ worn" if on else ""), fam, ArmorPerks.describe(id)])
 	pb += B.table(["Perk", "Rolls on", "Effect"], prows)
 	out.append(_e("Armor perks", "core", pb, "ARMOR EFFECTS"))
+	# Weapon perks (step 154).
+	var wb := B.p("Weapons have two kinds of perk. MASTERY perks are fixed per family and unlock as your tech with that weapon type rises (%s). You pick which one is active on each weapon; a weapon has one slot, and an Epic or better drop rarely has a second. A ROLLED perk comes with every weapon that drops (shop weapons have none) and shows after its name. Press P (pad Select) on the weapons page to choose your mastery perk." % " / ".join(Tuning.MASTERY_TECH.map(func(t): return str(t))))
+	var wrows := []
+	for fam in SliceContent.FAMILIES:
+		var tech: float = p.tech.get_tech(SliceContent.weapon(fam).type)
+		var ms := WeaponPerks.mastery(fam)
+		for i in ms.size():
+			wrows.append([WeaponPerks.display_name(ms[i]) + (" ◄ active" if c.w.family == fam and p.equipment.weapon.active_mastery(tech).has(ms[i]) else ""),
+				fam, "Mastery %d" % Tuning.MASTERY_TECH[i], WeaponPerks.describe(ms[i])])
+		for id in WeaponPerks.pool(fam):
+			wrows.append([WeaponPerks.display_name(id) + (" ◄ worn" if p.equipment.weapon.perk == id else ""), fam, "Rolled", WeaponPerks.describe(id)])
+	wb += B.table(["Perk", "Family", "Kind", "Effect"], wrows)
+	out.append(_e("Weapon perks", "slash", wb, "WEAPON EFFECTS"))
 	# Tech.
 	var tb := B.p("Tech is your skill with each weapon type, from 0 to %d. Every hit you land adds some to the type you swung. It raises your hits and opens better weapons." % int(Tuning.TECH_CAP))
 	tb += B.formula("gain per hit = %s × curve × specialty × level band × enemy level" % B.num(Tuning.TECH_PER_HIT))

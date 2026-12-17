@@ -217,6 +217,8 @@ static func _gear_to(g: GearItem) -> Dictionary:
 		"bought": g.bought,
 		"locked": g.locked,
 		"perk": String(g.perk),
+		"wperk": String(g.perk) if g.is_weapon() else "",
+		"mastery": g.mastery.map(func(m): return String(m)),
 	}
 
 
@@ -231,6 +233,31 @@ static func _perk_from(d: Dictionary, g: GearItem) -> StringName:
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
 	return ArmorPerks.roll(rng, g.armor.family)
+
+
+## Step 154: a weapon's rolled perk ("wperk"; an unknown id loads as none; a dropped weapon from a save
+## made before weapon perks rolls one once) and its picked mastery slots (unknown ids load as no pick).
+static func _weapon_perk_from(d: Dictionary, g: GearItem) -> StringName:
+	if d.has("wperk"):
+		var id := StringName(str(d.wperk))
+		return id if WeaponPerks.valid_rolled(g.weapon.family, id) else &""
+	if g.bought:
+		return &""
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	return WeaponPerks.roll(rng, g.weapon.family)
+
+
+static func _mastery_from(d: Dictionary, g: GearItem) -> Array:
+	var out: Array = []
+	for m in d.get("mastery", []):
+		var id := StringName(str(m))
+		out.append(id if WeaponPerks.valid_mastery(g.weapon.family, id) and not out.has(id) else &"")
+		if out.size() >= 2:
+			break
+	if out.is_empty():
+		out.append(&"")
+	return out
 
 
 static func _gear_from(d: Dictionary) -> GearItem:
@@ -254,6 +281,9 @@ static func _gear_from(d: Dictionary) -> GearItem:
 	g.locked = bool(d.get("locked", false))
 	if not g.is_weapon():
 		g.perk = _perk_from(d, g)
+	else:
+		g.perk = _weapon_perk_from(d, g)
+		g.mastery = _mastery_from(d, g)
 	var chips: Array = d.get("chips", [])
 	for i in mini(chips.size(), g.chip_slots):
 		var c: Dictionary = chips[i]

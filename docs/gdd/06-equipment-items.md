@@ -58,6 +58,21 @@
 
 **ROMs** (boards only) are rarer and carry bigger effects, e.g. "+15% XP", "+25% shard pickup", "Auto-use HP Disk at 25% HP".
 
+## Weapon perks (step 154, plan row B4)
+Written in the shared trigger → effect language of GDD 22 (`WeaponPerks`, rules in `BuildEvents` format, source `wperk`).
+- **Rolled perk:** every weapon that *drops* rolls one of its family's 3 perks (`GearItem.perk`, shown after the name, e.g.
+  "Rapier · Needle"); shop weapons have none. Like armor: saved by id, an unknown id loads as none, an old dropped
+  weapon rolls once on load (`wperk` key), an old bought one stays plain.
+- **Mastery perks:** each of the 21 families has 4 fixed perks that unlock at **150 / 400 / 800 / 1300** tech of the
+  weapon's type (`Tuning.MASTERY_TECH`; settled). A weapon has **one** mastery slot; an **Epic or better drop has a 12%
+  chance** (`Tuning.MASTERY_SECOND_CHANCE`) of a second. You pick the active perk per slot (weapons page: **P** / pad
+  Select, or the "Mastery perks" row on a bag weapon); a slot with no pick, or whose pick is not unlocked, uses the first
+  unlocked perk not in use, so a fresh slot is never dead. The same perk can't fill two slots. Picks are saved in `mastery`.
+- Perks express the family: Rapier's Counterpoint (a dodge leaves the attacker Exposed), Lance's Skewer Deep (charged
+  blows Shock), Spear's Skewer (charged blows stack Bleed), Flail's Spin Up (every 4th swing hits harder), and so on.
+  They use only existing effects (statuses, damage buff, ward, heal, Hastened/Fortified) and so react with GDD 22's reactions.
+- The weapon page lists the rolled perk and all four mastery perks with their gate; the Compendium has a "Weapon perks" table.
+
 ## Relics
 Relics change **how an attack behaves**. Each one belongs to a weapon type and only works while you wield that type. There are a few per type.
 
