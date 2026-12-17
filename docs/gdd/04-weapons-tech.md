@@ -119,14 +119,14 @@ All seven grades exist for every family. Where they come from (as built):
 
 ## Gaining tech
 ```
-tech_gain_per_hit = 2.25 × curve_factor × specialty_mult × level_factor × enemy_level_factor
+tech_gain_per_hit = 1.2 × curve_factor × specialty_mult × level_factor × enemy_level_factor
 curve_factor      = (1 + current_tech / 400) ^ −1.2     # the higher your tech, the smaller each gain
 specialty_mult    = 2.0 if the weapon type is your form's specialty, else 1.0
 level_factor      = 1.0 (Lv 1–20), 0.66 (Lv 21–40), 0.40 (Lv 41–60), 0.25 (Lv 61+)
 enemy_level_factor= clamp(1 + (enemy_lv − your_lv) × 0.05, 0.25, 1.5)
 ```
 ### The tech curve
-Each weapon type's tech gets **progressively harder to raise as it climbs**, like an XP curve. Hits needed per grade for a specialty weapon at low level against even-level enemies (4.5 tech per hit before the curve; the base was cut from 3 to 2.25 in Dec 2026 after play-testers skipped the early grades):
+Each weapon type's tech gets **progressively harder to raise as it climbs**, like an XP curve. Hits needed per grade for a specialty weapon at low level against even-level enemies (2.4 tech per hit before the curve; the base was cut from 3 to 2.25, then to 1.2, in Dec 2026 after play-testers skipped the early grades):
 
 | Grade step | Tech range | Gain per hit at the start | Hits for this step | Total hits |
 |---|---|---|---|---|

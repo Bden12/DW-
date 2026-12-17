@@ -162,5 +162,6 @@ static func sell(progress: PlayerProgress, g: GearItem) -> int:
 		if c:
 			progress.inventory.add_chip(c)
 	var gold := g.sell_price()
+	progress.inventory.remove_gear(g)   # the piece leaves the bag (it was never removed: sellable again and again)
 	progress.gold += gold
 	return gold

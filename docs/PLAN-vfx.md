@@ -1,0 +1,130 @@
+# VFX rework: the build-system effects (step 179: plan approved, V5 pilot built)
+
+Steps 150–170 (builds plan B2–B14) added reactions, statuses, trigger chips, relics, element
+keystones and Distorted dungeons. Most of their effects are blockouts: primitive boxes and spheres
+on one flat material that fade out together. This plan ranks what needs work, states the rules
+from research, and sets a pilot to try before the rest is built.
+
+## 1. Audit (ranked by how often the player sees it)
+
+| # | Effect | File | Now | Verdict |
+|---|---|---|---|---|
+| A1 | Statuses on enemies (Bleed, Bind, Blind, Weaken, Exposed) | `SpellFx.STATUS_LOOK` | **nothing**: only 5 of 13 statuses have a body effect (Burn, Shock, Chill, Numb, Poison) | missing |
+| A2 | Proc feedback: `damage_buff`, `barrier`, `heal`, `mp`, relic `extra_strike` echo | `BuildEvents.run_effect`, `PlayerController.relic_extra_strike` | **nothing**: the barrier has no shell, the echo has no visible second strike, the chip buff has no glint | missing (the build payoff is invisible) |
+| A3 | The five reactions (Shatter, Conduct, Blight Flare, Sunder, Arc Bleed) | `ReactionFx` | BoxMesh bars and SphereMesh blobs on one shared unshaded material, one 0.25 s hold + 0.2 s fade, no build-up or dissipation | placeholder |
+| A4 | Player buffs (Rallied, Fortified, Hastened) | `SpellFx.STATUS_LOOK` | nothing on the body | missing |
+| A5 | Existing status loops (Burn, Shock, Chill, Numb, Poison) | `SpellFx.status_effect` | small particle puffs; fine, but they float around the body rather than sitting on it | ok, light polish |
+| A6 | Element keystone bursts (pyre, tide, storm, maw, quake) | `ElementFx` | the most finished: shape per element, one light flash; still flat solids that fade uniformly | ok, polish last |
+| A7 | Distorted runs: the Distortion Engine, Aether Core pickups, curses active | `distortion_engine.gd`, pickups | torus and boxes; curses have no in-world sign | low, a dressing pass |
+| A8 | Forge corruption and reroll result | `GameMenus._forge_corrupt_*` | text only | low, a menu flourish like `EvolutionSequence` |
+
+Palette bug: Arc Bleed is `Color(1.0, 0.35, 0.4)`, which is red. Red is reserved for danger (art
+README §2), so Arc Bleed must move to a different hue (crimson-violet or bone-white with dark
+accents) and keep its curved-slash shape.
+
+## 2. Rules from research
+
+1. **Three phases for every effect**: build-up (fade-in), impact (biggest contrast, highest
+   saturation, most elements), dissipation (low contrast, low opacity, short, so it does not
+   just stop). [80.lv, Jevremović](https://80.lv/articles/vfx-staples-shape-color-and-motion/),
+   [80.lv, Schwartz](https://80.lv/articles/from-realism-to-stylization-game-vfx-production/)
+2. **Grow on an ease-out (log) curve**: fast at first, then slow, so the eye registers the final
+   size, which is the radius that matters for the reaction.
+   [Game Developer, GoW Ragnarök / Halo Infinite](https://www.gamedeveloper.com/design/vfx-as-game-design-tools-the-ludology-of-vfx-in-god-of-war-ragnarok-and-halo-infinite)
+3. **Shape first, then one palette per element or status**: two effects that share a hue are
+   separated by accent colour and silhouette (Bifrost indigo with rainbow accents vs Hex magenta
+   with black accents). (same source)
+4. **Meshes with scrolling or eroding textures beat piles of particles**: a mesh revealed by a
+   gradient mask grows from its source, two layers panning at different speeds give depth, and
+   emitters at mesh junctions add sparkle. (both 80.lv pieces)
+5. **Clarity, then theme, then delight; routine stays quiet, big moments may be noisy**: procs
+   and statuses are small and low-alpha, reactions and keystones get the noise.
+   [Riot VFX style guide](https://nexus.leagueoflegends.com/en-us/2017/10/dev-leagues-vfx-style-guide/),
+   [Clarity in League](https://www.leagueoflegends.com/en-us/news/dev/clarity-in-league/)
+6. **Statuses live on and in the body, never floating beside it**: the monster should look on
+   fire or poisoned, and floating icons are the known failure. Keep the HUD chip as the second
+   channel.
+   [Last Epoch dev update](https://forum.lastepoch.com/t/closed-multiplayer-testing-begins-development-update/48809/1),
+   [Last Epoch feedback](https://forum.lastepoch.com/t/curse-or-debuff-on-enemies-need-better-indications/38701)
+7. **Don't hide boss tells**: bright, opaque effects that cover cues are the most common complaint
+   in the genre.
+   [Last Epoch forum](https://forum.lastepoch.com/t/option-to-tone-down-visual-effects-flashes-headache/65574)
+8. **A core defensive state must read in every environment** (Atreus's shield): the barrier
+   shell must read on wet stone, swamp and the alloy deck. (Game Developer piece)
+
+House rules that still hold: glow on aether only (light flashes allowed, as `ElementFx` does);
+red means danger and blue means friendly; colour is never the only signal; judge in Vulkan; the
+sound plays from the effect's own moment (`Sfx.play`).
+
+## 3. Approach
+
+- **One shared FX shader** (`scripts/visuals/shaders/fx_erode.gdshader`): unshaded, additive or
+  alpha, with a tiled noise in alpha. `erode` 0→1 eats the shape from thin to thick (soft
+  `smoothstep` edge), `reveal` sweeps a gradient along UV.x so slashes and bolts grow from their
+  source, and UVs scroll. It is driven by instance uniforms so one material serves every effect
+  (no per-effect material, which keeps batching).
+- **A few reusable meshes** built once in code and cached: a curved ribbon for slashes and arcs,
+  a cone or shard for spikes, a ground disc and ring with radial UVs, a lightning strip (a ribbon
+  through jittered points), and a soft quad for flipbook-free puffs.
+- **One timing helper** (`FxTime.play(node, build, impact, fade)`): eased tweens for the three
+  phases, so every effect follows rule 1 without rewriting tweens.
+- **Body attachments**: statuses and buffs ride on the creature (`hit_radius()`, body height): a
+  shell, ground decal or skin-hugging emitter per status, capped at the two strongest statuses
+  drawn at once.
+- **Cost**: today each reaction bar is its own draw call. Measure with `tools/sh/bench.sh` before
+  and after (count-based in this container), and keep every effect under ~1 s except loops.
+- **Switch**: `SHARDFALL_NO_BUILDFX`, as `SpellFx` has, for before/after renders.
+
+## 4. Look per effect (first proposal, to be judged in the gallery)
+
+| Effect | Build-up → impact → dissipation |
+|---|---|
+| Shatter | frost creeps over the body (erode in) → 8 ice shards burst out on a log curve, a ground frost ring → shards tumble and erode, frost decal fades |
+| Conduct | a bright pinch on the body → forked ribbon bolts to each linked enemy (reveal sweep, 2 flickers) → afterglow sparks on each target |
+| Blight Flare | the body swells green-black → a toxic cloud of overlapping soft quads expands to the reaction radius, a ground stain ring marks it → cloud thins with scrolling noise |
+| Sunder | two armour plates flash on the body → an X of curved ribbons slams down with hitstop, plates crack off as debris → dust ring |
+| Arc Bleed (new hue) | a dark line traces the body → curved crimson-violet slashes leap target to target (reveal) → ribbons erode from the tail |
+| Bleed | dark droplets drip from the wound point, a small stain under the body |
+| Bind | root or chain bands wrap the legs (rings with eroding texture), a ground ring |
+| Blind | a smoky band over the eyes and head, a slow swirl |
+| Weaken | a dim, downward-drifting grey haze, a desaturated rim |
+| Exposed | cracked plates on the body with a pulsing gap (a target-me read, not red) |
+| Rallied / Fortified / Hastened | blue-family: a rising banner swirl / a hex-panel shell / speed streaks at the feet |
+| Barrier | an aether-blue hex shell that flashes when hit and cracks on break |
+| Chip damage buff | the weapon edge glints with a ribbon trail for the duration |
+| Heal / MP proc | a small rising ring at the feet (green / blue) |
+| Relic echo | a ghost copy of the last swing arc replays at the target, a soft chime |
+
+## 5. Order
+
+1. **V5 pilot**: `tools/fx_gallery.gd` (modelled on `hazard_gallery.gd`) spawns each effect on a
+   dummy and saves a 4-frame strip; `fx_erode.gdshader`, `FxTime`; rebuild **the five
+   reactions** (with Arc Bleed's new hue). Old vs new strips → owner verdict (as `sfx-rework`).
+2. **V6 statuses**: the 8 missing on-body statuses and buffs, plus the cap of 2 drawn at once.
+3. **V7 procs**: barrier shell, echo strike, chip glint, heal or MP ring.
+4. **V8 polish**: `ElementFx` on the shared shader, and the existing 5 status loops moved onto the skin.
+5. **V9**: Distortion Engine, Aether Cores, curse sign, and the Forge corruption flourish.
+
+Each step: gallery strips plus one Vulkan screenshot, `bench.sh` counts, unit tests, then a
+`--smoke` run.
+
+## Built (step 179: V5 pilot, awaiting the owner's verdict)
+
+- `tools/fx_gallery.gd`: `tools/sh/render.sh fx_gallery out.png reactions [ms,ms,..]` plays each
+  reaction on a Gloomtoad with two Gristlehops beside it in Spire room C, seen from the game camera,
+  and stitches frames at 60/180/360/600 ms into one row per reaction (about 5 minutes). Game time
+  runs at 0.15 while effects play, so the frames land on time under the software renderer.
+  `SHARDFALL_NO_BUILDFX=1` turns the new effects off.
+- `fx_erode.gdshader` (ribbon, solid and puff modes; reveal, tail, erode, two colours per
+  instance) and `FxKit` (cached ring, shard, puff and shell meshes, crossed ribbons through points,
+  bolt and arc paths, and `life()` for the three phases).
+- `ReactionFx` rebuilt on them: a see-through frost crust, then shards and a frost ring (Shatter);
+  a pinch, then bolts that flicker twice (Conduct); a swell, then a cloud over a ring at the
+  reaction radius (Blight Flare); crossed crescents that slam down, plates and a dust ring (Sunder);
+  a crescent, then slashes that leap to each target (Arc Bleed, now rose, not red). Each is gone by
+  about 0.6 s (Blight Flare's cloud by 0.75 s) and stays see-through over the body.
+- Old vs new: `docs/art/fx/reactions_old_vs_new.png`; the new strip: `docs/art/fx/reactions_new.png`.
+- Lesson: `shrink_pngs.py` quantises to a palette and washes FX colours out; save FX strips
+  resized, not shrunk.
+- Not measured: `bench.sh` has no reaction scenario; each reaction is 10 to 25 meshes for under
+  a second (the old ones were 8 to 20 boxes).

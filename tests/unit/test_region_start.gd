@@ -15,12 +15,12 @@ func test_gloamfen_fixture_loads_as_a_spire_clear() -> void:
 	check(p.quests_done.has(SaltmereFlats.WAYSTONE_ID) and p.quests_done.has(GateSiege.FLAG), "region 1's stone and siege are done")
 
 
-func test_unfinished_region_is_not_in_the_portal() -> void:
+func test_regions_in_the_portal() -> void:
 	var d := RegionDef.by_key("gloamfen")
-	check(not d.listed, "Gloamfen stays off the Realm Portal until its last step")
+	check(d.listed, "Gloamfen is on the Realm Portal (shut until the Spire's clear)")
 	check(RegionDef.saltmere().listed, "Saltmere is listed")
 	var listed := RegionDef.all().filter(func(r): return r.listed).map(func(r): return r.id)
-	check(SaltmereFlats.ID in listed and not GloamfenField.ID in listed, "only listed regions reach the portal")
+	check(SaltmereFlats.ID in listed and GloamfenField.ID in listed, "both regions reach the portal")
 
 
 func test_region_two_field_and_dungeon() -> void:

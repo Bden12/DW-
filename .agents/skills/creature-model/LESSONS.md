@@ -61,3 +61,11 @@ Part of the `creature-model` skill; `SKILL.md` says when to read this.
   just below the elbow, mark the elbow with its own ball, and slope the body's shoulders down from the neck (two
   limbs, not one bar across) so the arm's shoulder ball can stay small. Spikes off the elbow read as a growth: keep
   forearm tufts short and swept close to the arm.
+- **A torso that reads** (step 181, Pyrefang): one tall pelvis blob under a pinched waist gives an hourglass with a
+  bulge hanging at the crotch. Build ribcage, chest, abdomen, a short pelvis tipped forward and glutes behind as
+  separate blobs; thighs as a tapering limb with a quad in front and a hamstring behind; hip tufts point back,
+  never out (outward ones widen the hips). Fur-edge the belly paint too, or its outline reads as a pot belly.
+- **Put marks on the surface, don't guess it** (step 185, Magmaul): `_hit(sculpt, origin, dir)` in
+  `build_creatures.py` marches the sculpt's field and returns the first surface point. Use it for cores, cracks
+  and spine tufts on a body built from many blobs. Glowing cracks need a width of about 0.03 on a 0.006–0.007
+  grid (0.02 broke into confetti), and ember paint on tuft tips must stay small (0.045) or it reads as extra ears.

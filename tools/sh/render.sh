@@ -6,6 +6,7 @@
 #   tools/sh/render.sh anim_sheet <dir> enemies gristlehop           # filmstrips
 #   tools/sh/render.sh screenshot_field guard out.png [ink toon]     # field views
 #   tools/sh/render.sh screenshot out.png boss                       # dungeon views
+#   tools/sh/render.sh fx_gallery out.png reactions                  # effect filmstrips (docs/PLAN-vfx.md)
 # The log goes to $LOG (default ${TMPDIR:-/tmp}/render_<tool>.log); script errors are printed.
 # Each run takes about a minute and a lot of memory: run one or two at a time.
 # Windows: relative output paths are relative to the repo root (cd'd to below), like on Linux.

@@ -113,8 +113,8 @@ func event_recipe(kind: StringName) -> String:
 	return recipes.get("events", {})[kind]
 
 
-## Region 2: Gloamfen and, later, Blightroot Hollow (docs/PLAN-region2.md). Unlisted in the Realm
-## Portal until the region is complete; the bot reaches it with `--region gloamfen`.
+## Region 2: Gloamfen and Blightroot Hollow (docs/PLAN-region2.md). Listed in the Realm
+## Portal; the bot also reaches it with `--region gloamfen`.
 static func gloamfen() -> RegionDef:
 	var d := RegionDef.new()
 	d.id = GloamfenField.ID
@@ -137,5 +137,5 @@ static func gloamfen() -> RegionDef:
 	d.look = GloamfenField.LOOK
 	d.unlock_after = DrownedSpire.ID
 	d.unlock_text = "Defeat the Spire Leviathan to open the way."
-	d.listed = false
+	d.listed = true
 	return d

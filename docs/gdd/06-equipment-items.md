@@ -46,16 +46,7 @@
 - Chip slots by rarity: Common 0–1, Rare 1–2, Epic 2–3, Legendary 3–4, Mythic 4–5.
 - Chips can be removed for free and reused.
 
-| Chip family | Alpha | Beta | Gamma |
-|---|---|---|---|
-| Power | +8 STR | +20 STR | +45 STR |
-| Ward | +10 DEF | +25 DEF | +55 DEF |
-| Focus | +8 WIS | +20 WIS | +45 WIS |
-| Haste | +6 SPD | +15 SPD | +32 SPD |
-| Resist (per element) | +40 res | +100 res | +200 res |
-| Element (weapon only, 1 per weapon) | Hits deal that element (Fire, Water, Thunder, Dark or Ground) | + 5% damage | + 10% damage |
-| Keen | +3% crit | +6% | +10% |
-| Leech | 1% of damage healed | 2% | 4% |
+Chip numbers are the % table under Step 152 above (one table; the old flat +STR / +DEF values are gone).
 
 **ROMs** (boards only) are rarer and carry bigger effects, e.g. "+15% XP", "+25% shard pickup", "Auto-use HP Disk at 25% HP".
 
