@@ -18,6 +18,8 @@ var prime: bool = false
 var prime_level: int = 0
 ## Forge points past the last level up (fodder overflow carries over).
 var prime_points: float = 0.0
+## A weapon remembers the slot-1 relic it was last used with (step 153); "" = none chosen.
+var relic_id: StringName = &""
 var chip_slots: int = 0
 ## Socketed chips; null = empty slot. Always chip_slots long.
 var chips: Array = []

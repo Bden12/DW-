@@ -2263,6 +2263,9 @@ var hollow_kinds := {}
 var hollow_low_level := 0
 var hollow_hazards_live := {}
 var hollow_warden := {"stuck": 0, "open_hits": 0, "bark_hits": 0, "dead": false, "t": 0.0}
+## Step 156: the Gloam Matriarch's fight, kept while she lives (she is freed once dead).
+var hollow_matriarch := {"seen": false, "leaps": 0, "sinks": 0, "open_hits": 0, "lashes": 0, "lodges": 0,
+	"topples": 0, "phase": 0, "rains": 0, "spores": 0, "sac": false, "t": 0.0}
 
 
 ## The Hollow's route: rooms and path ambushes, both rot bulbs, three valves, two plate groups, the
@@ -2285,10 +2288,24 @@ func _hollow_phase(player: PlayerController) -> void:
 				hollow_warden.open_hits = e.stuck_hits
 				hollow_warden.bark_hits = e.bark_hits
 				hollow_warden.t += 1.0 / 60.0
+			if e is GloamMatriarch:
+				var gm := e as GloamMatriarch
+				hollow_matriarch.seen = true
+				for k in ["leaps", "sinks", "open_hits", "lashes", "lodges", "topples", "rains"]:
+					hollow_matriarch[k] = gm.get(k)
+				hollow_matriarch.phase = gm.phase
+				hollow_matriarch.spores = gm.spore_waves
+				hollow_matriarch.sac = gm.sac_broken
+				hollow_matriarch.t += 1.0 / 60.0
 			if e.level < d.zone_min and not hollow_kinds.has("low:" + str(e.get_instance_id())):
 				hollow_kinds["low:" + str(e.get_instance_id())] = true
 				hollow_low_level += 1
 	hollow_key_seen = hollow_key_seen or d.run.has_key(BlightrootHollow.KEY_ID)
+	# Step 156: the Matriarch fell and her portal opened: the run is done here (stepping in would take
+	# the bot home and free the Hollow its checks read).
+	if d.matriarch_room and d.matriarch_room.is_cleared() and d.portal != null:
+		next_phase("done")
+		return
 	# The swamp set is pressure traps (spores, roots) and standing pools: a trap that left ARMED sprang.
 	for h in d.hazards:
 		if is_instance_valid(h) and h.active and h.kind in [FloorHazard.Kind.POISON, FloorHazard.Kind.ROOTS] \
@@ -2401,6 +2418,11 @@ func _hollow_phase(player: PlayerController) -> void:
 		"valve":
 			var v: Valve = d.shaft_valve if str(wp.valve) == "shaft" else d.valves[wp.valve]
 			if not v.is_turned:
+				# The waypoint's 0.8 m slack can leave the bot just past the valve's reach, where every
+				# turn cancels the next frame (step 156): step well inside it first.
+				if _flat_dist(player.global_position, v.global_position) > v.talk_range - 0.5:
+					_walk_to(player, v.global_position)
+					return
 				if not v.turning:
 					v.interact(player)
 				return
@@ -2433,7 +2455,10 @@ func _hollow_phase(player: PlayerController) -> void:
 				d.stair_down.interact(player)
 				return
 		"end":
-			hollow_arena = d.layout.room_rect("M").has_point(d.layout.cell_of(player.global_position))
+			hollow_arena = hollow_arena or d.layout.room_rect("M").has_point(d.layout.cell_of(player.global_position))
+			# Step 156: the arena seals and the Matriarch comes; the run ends when she falls.
+			if d.matriarch_room and not d.matriarch_room.is_cleared():
+				return
 	_wp += 1
 
 
@@ -2452,6 +2477,7 @@ func _hollow_checks() -> Dictionary:
 			live_kinds[h.kind] = true
 	print("hollow: Thornwarden fight %.1f s, stuck %d, hits while stuck %d, bark hits %d" % [
 		hollow_warden.t, hollow_warden.stuck, hollow_warden.open_hits, hollow_warden.bark_hits])
+	print("hollow: Matriarch fight %.1f s: %s" % [hollow_matriarch.t, hollow_matriarch])
 	print("hollow: triggers %s" % [d.triggers.map(func(t): return [t.room_id, t.logic.state, t.alive(), t.position])])
 	print("hollow: rooms %s, map samples %s, kinds %s, hazard hits %d, chests %d, mimics out %d" % [
 		d.rooms.map(func(r): return [r.room_id, r.is_cleared()]), _map_samples.map(func(v): return snappedf(v, 0.01)),
@@ -2476,6 +2502,10 @@ func _hollow_checks() -> Dictionary:
 		"gloamfen dungeon: three shrines used (checkpoint %s)" % d.run.checkpoint:
 			hollow_shrines.size() == 3 and d.run.checkpoint == &"shrine3",
 		"gloamfen dungeon: down the stair into the Matriarch's arena": hollow_arena,
+		"gloamfen dungeon: the Gloam Matriarch fought: leapt and sank (%d), hit while sunk or lodged (%d), the Bloom reached (phase %d), and she fell" % [
+			hollow_matriarch.sinks, hollow_matriarch.open_hits, hollow_matriarch.phase]: hollow_matriarch.seen
+			and hollow_matriarch.sinks >= 1 and hollow_matriarch.open_hits >= 1 and hollow_matriarch.phase >= 2
+			and d.matriarch_room.is_cleared() and d.portal != null,
 		"gloamfen dungeon: the Hollowstump among the urns woke (%d)" % tidepots_out: tidepots_out >= 1,
 		"gloamfen dungeon: spore traps sprang under the bot (%s; %d hits); pools and roots stand live in the scene" % [hollow_hazards_live.keys(), dungeon_hazard_hits]:
 			hollow_hazards_live.has("POISON") and live_kinds.has(FloorHazard.Kind.ROOTS) and live_kinds.has(FloorHazard.Kind.TOXIC),

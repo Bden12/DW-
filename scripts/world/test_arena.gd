@@ -1078,6 +1078,12 @@ func _track_enemy(e: Enemy) -> void:
 				["", "", "The crown lights and the pylon wakes. When the storm comes, find the blue tiles!",
 					"The water rises along the walls. Keep to the middle!"][ph], 5.0))
 			e.crown_shattered.connect(func(): hud.message("The crown shatters! The storm loses its grip.", 5.0))
+		elif e is GloamMatriarch:
+			e.phase_changed.connect(func(ph):
+				_stinger(&"boss_phase")
+				hud.message(["", "", "The mere rises and the islands bloom. Watch for red circles on the lilies!",
+					""][ph], 5.0))
+			e.sac_burst.connect(func(): hud.message("The venom sac bursts! No more poison rain.", 5.0))
 	elif e.variant != Enums.Variant.NORMAL or e.affinity != Affinity.Kind.NONE:
 		var traits := "" if e.traits.is_empty() else " (%s)" % EliteTraits.describe(e.traits)
 		var n := e.display_name()
@@ -1109,7 +1115,8 @@ func _on_enemy_died(who: Combatant) -> void:
 	var table := e.boss_rank if e.boss_rank != "" else VariantRoller.drop_key(e.variant)
 	var drops := loot.roll_drops(rng, table, e.level, mode)
 	# The Leviathan may die over its well: its drops land on the floor in front of it.
-	var at: Vector3 = (e as SpireLeviathan).drop_point() if e is SpireLeviathan else e.global_position
+	var at: Vector3 = (e as SpireLeviathan).drop_point() if e is SpireLeviathan else (
+		(e as GloamMatriarch).drop_point() if e is GloamMatriarch else e.global_position)
 	match e.kind:
 		"Thornwarden":
 			progress.add_kill(&"thornwarden")   # its room's clearing drops the Rot Key (BlightrootHollow)
@@ -1118,6 +1125,11 @@ func _on_enemy_died(who: Combatant) -> void:
 			drop_item(e.global_position, {"type": "key", "item": &"spire_key", "name": "Spire Key",
 				"color": Color(0.6, 0.7, 1.0)})
 			hud.message("The Sluiceguard falls. Something glints where it stood.", 5.0)
+		"Gloam Matriarch":
+			# Step 156: the kill opens the way home; her cores, records and goals are row 138.
+			dungeon.open_portal()
+			hud.boss = null
+			hud.message("The Gloam Matriarch sinks into the mud. A portal opens.", 6.0)
 		"Spire Leviathan":
 			progress.add_kill(&"spire_leviathan")
 			if (e as SpireLeviathan).crown_broken:

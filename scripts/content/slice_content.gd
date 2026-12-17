@@ -454,17 +454,55 @@ static func relics() -> Array[RelicDef]:
 		"Every burst throws a bomblet to the nearest enemy outside it, for 60% damage", 0.6, 8.0, 1, &"spire_very_hard"))
 	out.append(_reward(&"arc_lattice", "Arc Lattice", Enums.WeaponType.FORCE, RelicDef.Effect.CHAIN_ARC,
 		"Charge blow arcs on through up to 4 more enemies within 5 m, 60% damage each", 0.6, 5.0, 4, &"spire_nightmare"))
-	out.append(_reward(&"hex_echo", "Hex Echo", Enums.WeaponType.CAST, RelicDef.Effect.ECHO_FINISHER,
-		"Each spell hit rings once more at 60% damage", 0.6, 4.0, 3, &"level_20"))
-	out.append(_reward(&"hunters_lens", "Hunter's Lens", Enums.WeaponType.CAST, RelicDef.Effect.EXECUTE,
-		"Hits on enemies under 25% HP deal +50% damage", 0.5, 4.0, 3, &"secret_all"))
+	# New slot-1 relics where a type had fewer than three (trade-offs, not upgrades).
+	out.append(_relic(&"drumroll", "Drumroll", Enums.WeaponType.BLUNT, RelicDef.Effect.ECHO_FINISHER,
+		"Combo finishers hit again at 40% damage", 0.4))
+	out.append(_relic(&"deadeye", "Deadeye", Enums.WeaponType.SHOT, RelicDef.Effect.EXECUTE,
+		"Shots on enemies under 25% HP deal +40% damage", 0.4))
+	out.append(_relic(&"gravestone", "Gravestone", Enums.WeaponType.CRUSH, RelicDef.Effect.EXECUTE,
+		"Blows on enemies under 25% HP deal +45% damage", 0.45))
+	out.append(_relic(&"short_fuse", "Short Fuse", Enums.WeaponType.BLAST, RelicDef.Effect.EXECUTE,
+		"Bursts on enemies under 25% HP deal +40% damage", 0.4))
+	out.append(_relic(&"static_charge", "Static Charge", Enums.WeaponType.FORCE, RelicDef.Effect.WIND_WAVE,
+		"Charge blow sends a pulse 10 m forward, 2.5 m wide, hitting every enemy for 90% damage and shoving them back", 0.9, 10.0))
+	# Slot 2: universal trigger relics, plain BuildEvents rules (GDD 22). Opens after the first Leviathan clear.
+	out.append(_trigger(&"parry_ember", "Parry Ember", "Parrying fires you up: +25% damage for 5 s",
+		{"trigger": "parry", "effect": {"kind": "damage_buff", "v": 0.25, "secs": 5.0}}))
+	out.append(_trigger(&"bloodtithe", "Bloodtithe", "Each kill heals 4% of your HP",
+		{"trigger": "kill", "effect": {"kind": "heal", "v": 0.04}}))
+	out.append(_trigger(&"warding_knot", "Warding Knot", "Taking a hit has a 20% chance to raise a ward of 6% of your HP",
+		{"trigger": "taken", "chance": 0.2, "effect": {"kind": "barrier", "v": 0.06}}))
+	out.append(_trigger(&"disk_surge", "Disk Surge", "Using a disk hastens you for 5 s",
+		{"trigger": "disk", "effect": {"kind": "buff_self", "status": Enums.Status.HASTENED, "secs": 5.0}}))
+	out.append(_trigger(&"charge_siphon", "Charge Siphon", "Charged blows restore 5% of your MP",
+		{"trigger": "charged", "effect": {"kind": "mp", "v": 0.05}}))
+	out.append(_reward_trigger(&"hex_echo", "Hex Echo", "Each spell hit rings once more at 60% damage", &"level_20",
+		{"trigger": "spell_hit", "effect": {"kind": "extra_strike", "v": 0.6, "delay": 0.2}}))
+	out.append(_reward_trigger(&"hunters_lens", "Hunter's Lens", "Hits on enemies under 25% HP deal +50% damage",
+		&"secret_all", {"trigger": ["hit", "spell_hit"], "conds": [{"k": "enemy_hp_below", "v": 0.25}],
+		"effect": {"kind": "extra_strike", "v": 0.5}}))
 	return out
+
+
+static func _trigger(id: StringName, n: String, desc: String, rule: Dictionary) -> RelicDef:
+	var r := _relic(id, n, Enums.WeaponType.SLASH, RelicDef.Effect.ECHO_FINISHER, desc, 0.0)
+	r.slot = 2
+	rule["source"] = &"relic2"
+	if rule.effect.get("kind", "") == "extra_strike":
+		r.power = float(rule.effect.v)
+	r.rule = rule
+	return r
+
+
+static func _reward_trigger(id: StringName, n: String, desc: String, goal: StringName, rule: Dictionary) -> RelicDef:
+	var r := _trigger(id, n, desc, rule)
+	r.goal = goal
+	return r
 
 
 static func _reward(id: StringName, n: String, t: Enums.WeaponType, e: RelicDef.Effect, desc: String,
 		power: float, radius: float, every_n: int, goal: StringName) -> RelicDef:
 	var r := _relic(id, n, t, e, desc, power, radius)
-	r.tier = 1
 	r.goal = goal
 	r.every_n = every_n
 	return r
@@ -683,6 +721,11 @@ const BOSSES := {
 	"Spire Leviathan": {"role": "boss", "element": Enums.Element.WATER, "boss": "boss",
 		"stats": [3400, 100, 34, 80, 70, 40, 30], "growth": [240, 5, 3.2, 3.0, 3.0, 2.0, 0.5],
 		"color": Color(0.14, 0.33, 0.34), "speed": 0.0, "radius": 1.3, "reward": 30.0},
+	# Step 156 (plan row 137): Blightroot Hollow's boss, a colossal toad queen with a venom sac on
+	# her back (GloamMatriarch drives herself; GDD 18). Never walks: she leaps.
+	"Gloam Matriarch": {"role": "boss", "element": Enums.Element.DARK, "boss": "boss",
+		"stats": [3900, 100, 36, 84, 72, 42, 30], "growth": [250, 5, 3.3, 3.1, 3.0, 2.0, 0.5],
+		"color": Color(0.3, 0.36, 0.18), "speed": 0.0, "radius": 2.1, "hit": 2.4, "height": 3.8, "reward": 30.0},
 }
 
 
@@ -696,6 +739,7 @@ static func make_enemy(kind: String) -> Enemy:
 		"Sluiceguard": return Sluiceguard.new()
 		"Thornwarden": return Thornwarden.new()
 		"Spire Leviathan": return SpireLeviathan.new()
+		"Gloam Matriarch": return GloamMatriarch.new()
 		"Spout Pup": return SpoutPup.new()
 	return Enemy.new()
 

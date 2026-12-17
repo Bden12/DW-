@@ -45,6 +45,8 @@ var _spell_icon: UiIcon
 var _spell: Label
 var _relic_icon: UiIcon
 var _relic: Label
+var _relic2_icon: UiIcon
+var _relic2: Label
 var _favs: FavStrip
 var _gold: Label
 var _shards: Label
@@ -242,9 +244,14 @@ func _build_loadout() -> void:
 	add_child(_relic_icon)
 	_relic = UiStyle.label(self, "", 15, UiStyle.TEXT, UiStyle.font(0.2, 0), 5)
 	_relic.position = Vector2(56, y + 73)
+	_relic2_icon = UiIcon.make("relic", UiStyle.GOLD, 24)
+	_relic2_icon.position = Vector2(21, y + 100)
+	add_child(_relic2_icon)
+	_relic2 = UiStyle.label(self, "", 15, UiStyle.TEXT, UiStyle.font(0.2, 0), 5)
+	_relic2.position = Vector2(56, y + 101)
 	# The four favourite weapons (C2): a numbered cell each, the one in hand lit and outlined.
 	_favs = FavStrip.new()
-	_favs.position = Vector2(20, y + 102)
+	_favs.position = Vector2(20, y + 130)
 	_favs.size = Vector2(FavStrip.CELL * 4 + FavStrip.GAP * 3, FavStrip.CELL)
 	_favs.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_favs)
@@ -603,13 +610,25 @@ func _update_loadout() -> void:
 	else:
 		_spell.text = "No spell"
 	if player.relic:
-		var on := player.relic.active_for(player.weapon) or player.relic.works_on_spells()
-		_relic.text = player.relic.display_name + ("  ·  on spells" if player.relic.works_on_spells() else "" if on else "  ·  inactive with this weapon")
-		_relic.add_theme_color_override("font_color", UiStyle.TEXT if on else UiStyle.FAINT)
-		_relic_icon.set_look("relic", UiStyle.GOLD if on else UiStyle.FAINT)
+		_relic.text = player.relic.display_name
+		_relic.add_theme_color_override("font_color", UiStyle.TEXT)
+		_relic_icon.set_look("relic", UiStyle.GOLD)
 	else:
-		_relic.text = "No relic"
+		_relic.text = "No relic (slot 1)"
+		_relic.add_theme_color_override("font_color", UiStyle.FAINT)
 		_relic_icon.set_look("relic", UiStyle.FAINT)
+	if not RelicDef.slot2_open(p):
+		_relic2.text = "Relic 2 locked: Leviathan"
+		_relic2.add_theme_color_override("font_color", UiStyle.FAINT)
+		_relic2_icon.set_look("lock", UiStyle.FAINT)
+	elif player.relic2:
+		_relic2.text = player.relic2.display_name
+		_relic2.add_theme_color_override("font_color", UiStyle.TEXT)
+		_relic2_icon.set_look("relic", UiStyle.GOLD)
+	else:
+		_relic2.text = "No relic (slot 2)"
+		_relic2.add_theme_color_override("font_color", UiStyle.FAINT)
+		_relic2_icon.set_look("relic", UiStyle.FAINT)
 	_gold.text = str(p.gold)
 	_shards.text = str(p.shards_carried) if p.shards_banked == 0 else "%d  (+%d banked)" % [p.shards_carried, p.shards_banked]
 
@@ -653,8 +672,22 @@ func _update_boss() -> void:
 	_boss_bar.set_value(boss.hp, boss.max_hp)
 	var ph := ""
 	var lev := boss as SpireLeviathan
-	_break_bar.visible = lev != null
-	_boss_state.visible = lev != null
+	var gm := boss as GloamMatriarch
+	_break_bar.visible = lev != null or gm != null
+	_boss_state.visible = lev != null or gm != null
+	if gm:
+		ph = "   ·   %s" % gm.phase_name().to_upper()
+		_break_bar.set_value(gm.break_max if gm.stage == GloamMatriarch.Stage.TOPPLED else gm.break_gauge, gm.break_max)
+		# The opening, said in words (colour is never the only signal, GDD 16).
+		var gs := ""
+		match gm.stage:
+			GloamMatriarch.Stage.SUNK: gs = "SUNK  ·  STRIKE NOW"
+			GloamMatriarch.Stage.LODGED: gs = "TONGUE STUCK  ·  STRIKE NOW"
+			GloamMatriarch.Stage.TOPPLED: gs = "TOPPLED  ·  STRIKE NOW"
+			GloamMatriarch.Stage.LEAP: gs = "AIRBORNE"
+		if gm.sac_broken:
+			gs += ("   ·   " if gs != "" else "") + "SAC BURST"
+		_boss_state.text = gs
 	if lev:
 		ph = "   ·   %s" % lev.phase_name().to_upper()
 		_break_bar.set_value(lev.break_max if lev.stage == SpireLeviathan.Stage.TOPPLED else lev.break_gauge, lev.break_max)

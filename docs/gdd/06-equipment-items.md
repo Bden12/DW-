@@ -6,7 +6,7 @@
 | **Weapon** | One weapon | Tech-gated. Carries 0–5 chip slots |
 | **Armor Core** | Main armor | Big DEF/SPI and resistances. Carries 0–5 chip slots |
 | **Armor Board** | Sub-armor | Smaller stat bonus. Boards are the only slot that accepts **ROMs** |
-| **Relic** | Attack modifier | 1 slot at the start, a 2nd slot unlocks in the endgame |
+| **Relic** | Attack modifier | 2 slots: type-locked slot 1; universal slot 2 after the first Leviathan clear |
 | **Quick slots ×4** | Disks | Usable in combat |
 
 ## Chips
@@ -36,7 +36,7 @@
 - Glass (trade-off) chips are plan row B11.
 
 **ROMs** |
-| **Relic** | Attack modifier | 1 slot at the start, a 2nd slot unlocks in the endgame |
+| **Relic** | Attack modifier | 2 slots: type-locked slot 1; universal slot 2 after the first Leviathan clear |
 | **Quick slots ×4** | Disks | Usable in combat |
 
 ## Chips
@@ -74,41 +74,38 @@ Written in the shared trigger → effect language of GDD 22 (`WeaponPerks`, rule
 - The weapon page lists the rolled perk and all four mastery perks with their gate; the Compendium has a "Weapon perks" table.
 
 ## Relics
-Relics change **how an attack behaves**. Each one belongs to a weapon type and only works while you wield that type. There are a few per type.
+**Step 153 (builds plan row B5, GDD 22): chosen by hand, in two slots, no tiers.** The game never picks a relic for you.
+- **Slot 1 (type-locked, weapon-shaping).** Works only with its weapon type. Each weapon remembers the slot-1 relic you gave it (`GearItem.relic_id`, saved with the weapon), so favourites keep their own. A weapon with no memory keeps the relic you already wear if it fits its type, otherwise the slot is empty ("No relic chosen for X weapons"). The relics of a type are trade-offs, not upgrades.
+- **Slot 2 (universal trigger relic).** Any weapon, shared by all of them, a plain `BuildEvents` rule (GDD 22). It opens after the **first Spire Leviathan kill** (`RelicDef.slot2_open`, read from the `leviathan` goal counter, so old saves have it); until then the menu shows "Locked" and the HUD "Relic 2 locked: Leviathan".
+- The gear menu and the HUD show both slots. The relic menu for slot 1 lists only the held weapon's type, plus locked rewards of that type with "To unlock: <goal>".
 
-| Type | Relic | Effect |
+**Slot 1** (starters free; rewards are owned the moment their goal is done: a save that already did it owns the relic, there is no save field):
+
+| Type | Relics |
+|---|---|
+| Slash | **Echo Edge** (finisher repeats at 50%) · **Wind Seam** (charge: 120% slash wave, 11.7 m) · *Reaper's Fang* (+60% under 25% HP; Spire Hard clear) |
+| Blunt | **Quake Brand** (charge: shock ring) · **Drumroll** (finisher hits again at 40%) · *Undertow Maul* (charge drags enemies in; 50 parries) |
+| Shot | **Split Chamber** (every 3rd shot splits in 3) · **Deadeye** (+40% under 25% HP) · *Ricochet Rig* (shots jump on twice; 25 chests) |
+| Pierce | **Gale Tip** (charge: 120% gust, 14.3 m) · *Stormneedle* (charge arcs through 3 more; Spire in 12 min) · *Bare Hands Brand* (+90% under 25% HP; Leviathan, no disk) |
+| Crush | **Fault Stone** (charge: ground ring) · **Gravestone** (+45% under 25% HP) · *Sinkhole Seal* (charge drags enemies in; Crowned No More) |
+| Blast | **Cluster Cap** (every 3rd round splits) · **Short Fuse** (+40% under 25% HP) · *Bounce Core* (a bomblet to the nearest other enemy; Very Hard clear) |
+| Force | **Twin Pulse** (finisher strikes again at 50%) · **Static Charge** (charge: 90% pulse, 10 m) · *Arc Lattice* (charge arcs through 4 more; Nightmare clear) |
+
+(Bold = starter, italic = reward.) Effects: **Execute** (+power damage under 25% HP), **Chain arc**, **Vortex** (bosses resist the pull), **Ricochet**.
+
+**Slot 2** (rules in `SliceContent.relics()`, `RelicDef.rules()`; opens after the first Leviathan kill):
+
+| Relic | Rule | Source |
 |---|---|---|
-| Slash | **Echo Edge** | Combo finishers repeat once at 50% damage |
-| Slash | **Wind Seam** | Charge attack sends a slash wave forward: 120% damage, pierces every enemy, 2.5 m wide, 11.7 m long, light shove (Quake Brand: 70% in a 4.5 m ring) |
-| Blunt | **Quake Brand** | Charge attack releases a shockwave ring |
-| Blunt | **Grudge Iron** | Each staggered enemy adds +5% damage for 5 s (stacks ×5) |
-| Shot | **Split Chamber** | Every 3rd shot splits into 3 |
-| Shot | **Ricochet Coil** | Shots bounce to 1 extra enemy at 60% damage |
-| Pierce | **Gale Tip** | Charge thrust sends a piercing gust down the line: 120% damage, 2.5 m wide, 14.3 m long, light shove |
-| Crush | **Fault Stone** | Charge blow splits the ground in a ring |
-| Blast | **Cluster Cap** | Every 3rd round splits into 3 |
-| Force | **Twin Pulse** | Combo finishers strike again at 50% damage |
+| Parry Ember | on parry: +25% damage for 5 s | starter |
+| Bloodtithe | on kill: heal 4% of max HP | starter |
+| Warding Knot | on taking a hit, 20%: a ward of 6% max HP | starter |
+| Disk Surge | on disk use: Hastened 5 s | starter |
+| Charge Siphon | on charged blow: +5% MP | starter |
+| Hex Echo | on spell hit: rings once more at 60% (never from an echo) | Level 20 |
+| Hunter's Lens | on hit or spell hit, enemy under 25% HP: +50% extra strike | Nothing Hidden (all secrets) |
 
-### Reward relics (Step 113, M9)
-The eight relics above are free. Ten more are won by goals in the Shardkeeper's ledger and are owned the moment the goal is done (a save that already did it owns the relic; there is no separate save field). The relic menu lists locked ones greyed with "To unlock: <goal>". A reward ranks above a starter for the same type (`RelicDef.tier`), so a weapon swap picks it automatically.
-New effects: **Execute** (+power damage to enemies under 25% HP), **Chain arc** (a charged blow jumps through up to N more enemies), **Vortex** (a charged blow drags enemies in, bosses resist), **Ricochet** (a shot or burst jumps to the nearest other enemy).
-
-| Relic | Type | Effect | Goal |
-|---|---|---|---|
-| Reaper's Fang | Slash | Execute | The Spire, Harder (Hard clear) |
-| Stormneedle | Pierce | Chain arc | Quick Tide (Spire in 12 min) |
-| Bare Hands Brand | Pierce | Execute | Bare Hands (Leviathan, no disk) |
-| Undertow Maul | Blunt | Vortex | Wall of Aether (50 parries) |
-| Sinkhole Seal | Crush | Vortex | Crowned No More |
-| Ricochet Rig | Shot | Ricochet | Treasure Trove (25 chests) |
-| Bounce Core | Blast | Ricochet | Very Hard clear |
-| Arc Lattice | Force | Chain arc | Nightmare clear |
-| Hex Echo | Cast | Echo finisher | Level 20 |
-| Hunter's Lens | Cast | Execute | Nothing Hidden (all secrets) |
-
-Cast relics (Hex Echo, Hunter's Lens): no weapon is Cast, so once earned they work on every spell hit, whichever relic is worn (Hex Echo: one echo at 60%; Lens: +50% under 25% HP). The menu and HUD say "on spells". Step 151; they move to the universal relic slot in builds plan row B5 (GDD 22).
-
-The full game has 3–4 relics per weapon type and relic rarity tiers that scale their numbers.
+Saves: `equipped.relic` is slot 1 (the worn weapon's), `equipped.relic2` slot 2, and each weapon's `relic` in its gear entry; all read with defaults. An old save keeps its single relic in slot 1 (the weapon adopts it); an equipped Cast relic from an old save moves to slot 2. Later: relic rarity scaling is dropped for the trade-off design.
 
 ## Disks (consumables)
 | Disk | Alpha | Beta | Gamma |

@@ -97,6 +97,13 @@ static func enemy_clips(id: StringName) -> Array:
 				["roots", [[0.0, "tw_stamp", 1.1]], []],
 				["uproot", [[0.0, "tw_heave", 1.1], [1.1, "tw_charge", 1.2], [2.3, "tw_stuck", 1.0]], [[1.1, 12.0], [2.3, 0.0]]],
 				["block", [[0.0, "tw_block", 0.3]], []]]
+		&"gloam_matriarch":
+			c = [["leap", [[0.0, "gm_swell", 1.2], [1.2, "gm_leap", 0.8], [2.0, "gm_flop", 0.6], [2.6, "gm_sunk", 2.4], [5.0, "gm_rise", 0.8]], []],
+				["tongue", [[0.0, "gm_aim", 1.0], [1.0, "gm_lash", 0.9]], []],
+				["lodged", [[0.0, "gm_aim", 1.0], [1.0, "gm_lodged", 2.0]], []],
+				["rain", [[0.0, "gm_rain", 1.4]], []],
+				["topple", [[0.0, "gm_topple", 2.5]], []],
+				["roar", [[0.0, "gm_roar", 1.6]], []]]
 		&"warcaller":
 			var st: Array = EnemyProfiles.DATA["Warcaller"].string_time
 			c = [["string", [[0.0, "wc_ready", 0.5], [0.5, "wc_sweep", st[0]], [0.5 + st[0], "wc_sweep2", st[1]],

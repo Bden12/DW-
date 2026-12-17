@@ -155,3 +155,49 @@ HP is unchanged (base 3400, +240/level). Attack gaps 1.9 / 1.7 / 1.5 s by phase 
 Drowning's rising water is what changes the fight.
 
 - **Playtest 1 tuning:** the Spire Leviathan has +20% base HP and +10% Defense on every mode (`Tuning.LEVIATHAN_HP_MULT`, `LEVIATHAN_DEF_MULT`); the break gauge and crown scale with its HP. Chip drops are 15% more likely (`Tuning.CHIP_DROP_MULT`, GDD 07).
+
+## The Gloam Matriarch (step 156, plan row 137; row 138 finishes her)
+
+*A colossal toad queen in Blightroot Hollow's flooded arena (`M`), a venom sac swollen on her back.*
+`GloamMatriarch` (`scripts/enemies/gloam_matriarch.gd`) is the Leviathan's skeleton: a `Stage` machine in
+`_physics_process`, `modify_incoming`/`receive` for the opening, gauge and sac, a `hold` flag, `drop_point()`,
+`clear_arena()` on a knock-out. She never walks.
+
+### Arena
+35 × 35 m. Four root pillars at (±8, ±8) round the middle (`pillar_points`; they stop her tongue and shots). Eight
+lily islands (`spore_points`) in two rings. The **mere** is a band of mire along the walls: 2.5 m in the Lily, 5.5 m
+in the Bloom ("the mere rises").
+
+### The loop
+- **Croak and swell** (held tell, 1.2 s) while a red shadow (r 4.4) fills where you stand; it fills as she lands.
+- **Leap** (0.8 s): her own stage, an arc from her spot to the shadow (as the Leviathan's lunge: she is in the air the
+  whole way, never teleported). Out of reach and out of the `enemies` group in the air. The landing keeps 4 m off
+  the walls and clear of the pillars.
+- **Belly-flop:** unblockable in the shadow; anyone under her is pushed clear; a toxic pool (r 3.2, 10 s, three at
+  most) spreads.
+- **Sunk** to the hips for 3 s (`Tuning.MATRIARCH_SUNK`; 2.5 s in the Rot Tide, row 138): **the opening** (×1.5
+  damage, break gauge ×2, the sac in reach from every side). "SUNK · STRIKE NOW" under her bar.
+- **Tongue lash** (second string, 5 m or more away): a red lane (16 m × 1.6, cut short by the first pillar or wall,
+  1.0 s), then whoever is in it is hit and dragged in. A miss **lodges** the tongue for 2 s (`MATRIARCH_LODGED`): a
+  short opening, the same multipliers. A pillar between you cuts the lane short, so it lodges (unit-tested in the
+  open; the bot fights up close, where she leaps instead, so it has not seen the tongue yet).
+- Rotation: Lily `leap, tongue, leap, leap, tongue`; Bloom `leap, rain, tongue, leap, tongue, rain`. Too close for
+  the tongue, she leaps. Gaps 1.8 / 1.5 s (Lily / Bloom; 0.4 of that after a rain); Hard and up scale them by
+  the Leviathan's gap scale (`SpireLeviathan.gap_mult`); the warnings never change.
+
+### Break gauge and venom sac
+- **Break gauge:** 10% of max HP, ×1.25 each time; ×2 while sunk or lodged. Full: **Toppled** 5 s (×1.5, no attacks).
+- **Venom sac:** 12% of max HP (`MATRIARCH_SAC_SHARE`), damaged by hits from her back 120° at any time, or from
+  anywhere while she is open. Burst: the sac mesh goes (`Hips__sac`), "The venom sac bursts!", **no poison rain**, and
+  her flop pools shrink to r 2.0. Row 138 adds: the brood stops, a second core and an extra roll.
+
+### Phases (1 / 0.65 / 0.3)
+1. **Lily:** leap, flop, tongue. Learn the loop.
+2. **Bloom** (65%): a roar (pushes you back), the mere rises, **spore blooms** open on four lily islands at a time
+   (red circle 1.6 s, then a spore cloud; the sets alternate every 11 s), and **poison rain** joins: the sac pumps
+   (held, 1.0 s), five red circles fall round you over 1.3 s, each leaving a small pool.
+3. **Rot Tide** (30%): row 138 (with the four arena valves and the Leechling brood). Until then she stays in the Bloom.
+
+### Numbers
+Base 3900 HP (+250/level), STR 36; flop 2.7×STR, lash 1.5×, rain 1.3× (row 139 balances them). The kill opens a
+return portal in the arena; her cores, records, goals and evolution requirements are row 138.
