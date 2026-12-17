@@ -659,7 +659,7 @@ func _refresh_hints(focus: int = -2) -> void:
 	var reads: bool = not _stack.is_empty() and _stack[-1].get("wide", false)
 	if PlayerInput.using_pad():
 		var l: Array = [["D-PAD", "Move"], [PlayerInput.pad_text("LB RB"), "Page"], [PlayerInput.pad_text("A"), "Select"],
-			[PlayerInput.pad_text("B"), "Back"], [PlayerInput.pad_text("Start"), "Close"]]
+			[PlayerInput.pad_text("B"), "Back"], [PlayerInput.short_name("menu", "pad"), "Close"]]
 		if reads:
 			l.insert(2, ["R STICK", "Read"])
 		if lockable:
@@ -674,13 +674,15 @@ func _refresh_hints(focus: int = -2) -> void:
 			l.insert(2, [PlayerInput.pad_text("Y"), sort_label])
 		UiStyle.hints(_hints, l, true)
 	else:
-		var l: Array = [["↑ ↓", "Move"], ["PGUP PGDN", "Page"], ["ENTER", "Select"], ["ESC", "Back"], ["I", "Close"]]
+		var l: Array = [["↑ ↓", "Move"], ["PGUP PGDN", "Page"], ["ENTER", "Select"], ["ESC", "Back"], [PlayerInput.short_name("menu", "key"), "Close"]]
 		if reads:
 			l.insert(2, ["Q E", "Read"])
 		if lockable:
 			l.insert(2, ["X", "Lock"])
 		if favable:
 			l.insert(2, ["F", "Favourite"])
+		if perkable:
+			l.insert(2, ["P", "Perks"])
 		if chippy:
 			l.insert(2, ["C", "Remove chips"])
 		if sort_label != "":
