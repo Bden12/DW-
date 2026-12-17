@@ -1089,10 +1089,12 @@ func _prime_tick() -> int:
 	var unlocked := PrimeUpgrade.effects_unlocked(weapon_item.prime_level)
 	if unlocked < 1:
 		return 0
+	if PrimeEffects.chosen(weapon_item, 0) == 1:   # step 160: the +3 slot holds the rule option instead
+		return 0
 	_prime_count += 1
 	if _prime_count % Tuning.PRIME_EVERY_N != 0:
 		return 0
-	return 3 if unlocked >= 3 else 1
+	return 3 if unlocked >= 3 and PrimeEffects.chosen(weapon_item, 2) == 0 else 1
 
 
 func _prime_melee(mult: float) -> void:
@@ -2496,6 +2498,9 @@ func _sync_chip_rules() -> void:
 		return
 	build.clear_source(ChipTriggers.SOURCE)
 	for r in ChipTriggers.rules_for(progress.equipment.pieces()):
+		build.add_rule(r)
+	build.clear_source(PrimeEffects.SOURCE)   # step 160 (B9): the held Prime weapon's chosen rule effects
+	for r in PrimeEffects.rules_for(weapon_item):
 		build.add_rule(r)
 	_sync_relic2_rules()
 

@@ -18,6 +18,7 @@ var prime: bool = false
 var prime_level: int = 0
 ## Forge points past the last level up (fodder overflow carries over).
 var prime_points: float = 0.0
+var prime_choice: Array = [-1, -1, -1]   # step 160 (B9): option (0 or 1) at +3 / +6 / +10; -1 = not chosen, acts as 0
 ## A weapon remembers the slot-1 relic it was last used with (step 153); "" = none chosen.
 var relic_id: StringName = &""
 var chip_slots: int = 0
@@ -271,10 +272,10 @@ func describe() -> String:
 	if not parts.is_empty():
 		lines.append(", ".join(parts))
 	if prime and is_weapon():
-		var texts := PrimeUpgrade.effect_texts(weapon.type)
-		for i in texts.size():
+		for i in Tuning.PRIME_EFFECT_LEVELS.size():
 			var at: int = Tuning.PRIME_EFFECT_LEVELS[i]
-			lines.append("%s +%d: %s" % ["Prime" if prime_level >= at else "(locked)", at, texts[i]])
+			var opt := PrimeEffects.chosen(self, i)
+			lines.append("%s +%d: %s" % ["Prime" if prime_level >= at else "(locked)", at, PrimeEffects.text(weapon.type, i, opt)])
 	lines.append("Chip slots %d" % chip_slots)
 	for c in chips:
 		lines.append("  [%s]" % (ChipHelp.effect_line(c) if c else "empty"))
