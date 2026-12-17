@@ -29,7 +29,8 @@ var chip_dmg_v := 0.0
 var chip_dmg_t := 0.0
 var weapon: WeaponDef
 var weapon_item: GearItem
-var relic: RelicDef
+var relic: RelicDef    ## slot 1 (type-locked)
+var relic2: RelicDef   ## slot 2 (universal trigger relic)
 var relics: Array[RelicDef] = []
 var caster := SpellCaster.new()
 var camera_rig: CameraRig
@@ -130,6 +131,9 @@ func setup(p: PlayerProgress, f: CreatureFormDef) -> void:
 	weapon = weapon_item.weapon
 	_dress(f)
 	relic = p.equipment.relic
+	relic2 = p.equipment.relic2 if RelicDef.slot2_open(p) else null
+	refresh_relics()
+	load_weapon_relic()
 	_load_spells(f)
 	recompute_stats(true)
 	PlayerPlate.new().attach(self)
@@ -335,7 +339,7 @@ func equip_weapon(g: GearItem) -> bool:
 	_shots_fired = 0
 	_prime_count = 0
 	recompute_stats()
-	var swap := auto_relic()
+	var swap := load_weapon_relic()
 	notify.emit("Equipped %s%s" % [g.display_name(), " · " + swap if swap != "" else ""])
 	return true
 
@@ -386,7 +390,7 @@ func swap_favourite() -> bool:
 	return true
 
 
-## Cycles through the owned relics that work with the weapon in hand (short notice: it's used mid-fight).
+## Cycles through the owned slot-1 relics for the weapon in hand (short notice: it's used mid-fight).
 func next_relic() -> void:
 	var usable := RelicDef.usable(relics, weapon.type)
 	if usable.is_empty():
@@ -396,16 +400,23 @@ func next_relic() -> void:
 	notify.emit("Relic: %s" % relic.display_name)
 
 
-## After a weapon change: a relic that already fits stays; otherwise the strongest owned one for
-## this weapon type goes on. Returns a short line to show, or "".
-func auto_relic() -> String:
-	if relic != null and relic.active_for(weapon):
-		return ""
-	var best := RelicDef.best_for(relics, weapon.type)
-	if best == null:
+## Step 153 (Builds B5): you choose, the game never picks. Each weapon remembers the slot-1 relic it was
+## last used with (GearItem.relic_id). A weapon with no memory keeps the relic you wear if it fits the
+## weapon's type (and remembers it); otherwise the slot is empty. Returns a short line to show, or "".
+func load_weapon_relic() -> String:
+	var mem: RelicDef = null
+	for r in RelicDef.usable(relics, weapon.type):
+		if r.id == weapon_item.relic_id:
+			mem = r
+	if mem == null and weapon_item.relic_id == &"" and relic != null and relic.slot == 1 and relic.active_for(weapon) \
+			and relics.any(func(r): return r.id == relic.id):
+		mem = relic
+	relic = mem
+	progress.equipment.relic = mem
+	weapon_item.relic_id = mem.id if mem else &""
+	if mem == null:
 		return RelicDef.none_text(weapon.type)
-	set_relic(best)
-	return "relic swapped to %s" % best.display_name
+	return ""
 
 
 ## Re-reads which relics are owned (a goal may have been completed since): starters plus earned rewards.
@@ -413,9 +424,56 @@ func refresh_relics() -> void:
 	relics = RelicDef.owned_list(SliceContent.relics(), progress)
 
 
-func set_relic(r: RelicDef) -> void:
+## Slot 1: only a relic made for the weapon in hand (or null to take it off). The weapon remembers it.
+func set_relic(r: RelicDef) -> bool:
+	if r != null and (r.slot != 1 or not r.active_for(weapon)):
+		return false
 	relic = r
 	progress.equipment.relic = r
+	if weapon_item:
+		weapon_item.relic_id = r.id if r else &""
+	return true
+
+
+## Slot 2 (universal): needs the first Leviathan clear. Its rules replace the previous relic's.
+func set_relic2(r: RelicDef) -> bool:
+	if r != null and r.slot != 2:
+		return false
+	if r != null and not RelicDef.slot2_open(progress):
+		return false
+	relic2 = r
+	progress.equipment.relic2 = r
+	_sync_relic2_rules()
+	return true
+
+
+func _sync_relic2_rules() -> void:
+	if build == null:
+		return
+	build.clear_source(&"relic2")
+	if relic2 != null and RelicDef.slot2_open(progress):
+		for rule in relic2.rules():
+			build.add_rule(rule)
+
+
+## A relic's "extra strike" (Hex Echo, Hunter's Lens): the hit rings once more at `v` x its damage.
+func relic_extra_strike(enemy: Combatant, ctx: Dictionary, v: float, delay: float) -> void:
+	if not is_inside_tree():
+		return
+	var spell: SpellDef = ctx.get("spell")
+	var result: Dictionary = ctx.get("result", {})
+	if spell == null and (result.is_empty() or result.get("blocked", false)):
+		return
+	get_tree().create_timer(delay, false).timeout.connect(func():
+		if not is_instance_valid(enemy) or enemy.is_dead() or is_dead():
+			return
+		if spell != null:
+			spell_strike(enemy, spell, v, true)
+		else:
+			var extra := result.duplicate()
+			extra["damage"] = maxi(1, roundi(float(result.damage) * v))
+			extra["crit"] = false
+			enemy.receive(extra, self))
 
 
 # --- Disks ---------------------------------------------------------------------------
@@ -1815,19 +1873,7 @@ func _utility_fx(s: SpellDef, at: Vector3 = Vector3.INF) -> void:
 		RewardFx.ring(get_parent(), global_position, s.color, 2.2, 0.6)
 
 
-## An owned Cast relic with `effect`, or null. Until builds plan row B5 gives relics a universal slot,
-## Cast relics work on spells whenever they are owned, whatever weapon is in hand (no weapon is CAST).
-func spell_relic(effect: RelicDef.Effect) -> RelicDef:
-	for r in RelicDef.usable(relics, Enums.WeaponType.CAST):
-		if r.effect == effect:
-			return r
-	return null
-
-
 func spell_strike(enemy: Combatant, s: SpellDef, boost: float = 1.0, echo: bool = false) -> void:
-	var lens := spell_relic(RelicDef.Effect.EXECUTE)
-	if lens != null and not echo and enemy.hp < enemy.max_hp * RelicDef.EXECUTE_BELOW:
-		boost *= 1.0 + lens.power   # Hunter's Lens: the wounded fall harder
 	var expected := DamageCalc.spell(s.power, stats.wisdom,
 		progress.tech.get_tech(Enums.WeaponType.CAST), enemy.stats.spirit, enemy.stats.get_res(s.element)) * boost \
 		* (1.0 + progress.equipment.focus())
@@ -1838,7 +1884,7 @@ func spell_strike(enemy: Combatant, s: SpellDef, boost: float = 1.0, echo: bool 
 	var gained := progress.tech.add_hit(Enums.WeaponType.CAST, matches, progress.level, enemy.level)
 	if s.status != Enums.Status.NONE and rng.randf() < s.status_chance:
 		inflict(enemy, s.status, result.damage, false)
-	var sctx := {"enemy": enemy, "result": result, "spell": s}
+	var sctx := {"enemy": enemy, "result": result, "spell": s, "echo": echo}
 	build.fire(BuildEvents.SPELL_HIT, sctx)
 	enemy.receive(result, self)
 	_perk_after_hit(enemy, result)
@@ -1847,11 +1893,6 @@ func spell_strike(enemy: Combatant, s: SpellDef, boost: float = 1.0, echo: bool 
 	if _perk(&"spellweave"):
 		_weave_t = ArmorPerks.value(&"spellweave", "secs")
 	weapon_hit.emit(enemy, result, gained)
-	var hex := spell_relic(RelicDef.Effect.ECHO_FINISHER) if not echo else null
-	if hex != null and is_inside_tree() and not enemy.is_dead():   # Hex Echo: the hit rings once more
-		get_tree().create_timer(0.2, false).timeout.connect(func():
-			if is_instance_valid(enemy) and not enemy.is_dead() and not is_dead():
-				spell_strike(enemy, s, boost * hex.power, true))
 
 
 # --- Feedback ---------------------------------------------------------------------
@@ -2090,7 +2131,7 @@ func receive(result: Dictionary, from: Node = null) -> void:
 		_parry(from as Enemy)
 		return
 	if weapon and weapon.dodge_chance() > 0.0 and result.get("damage", 0) > 0 and rng.randf() < weapon.dodge_chance():
-		_dodged()   # a passive Rapier dodge: the hit does nothing (no button, GDD 03)
+		_dodged(from as Combatant)   # a passive Rapier dodge: the hit does nothing (no button, GDD 03)
 		return
 	if guarding and result.get("guard_break", false) and _stance_up():
 		result = result.duplicate()
@@ -2123,8 +2164,8 @@ func receive(result: Dictionary, from: Node = null) -> void:
 		_perk_after_taken(telegraphed)
 
 
-func _dodged() -> void:
-	build.fire(BuildEvents.DODGE, {})
+func _dodged(attacker: Combatant = null) -> void:
+	build.fire(BuildEvents.DODGE, {"enemy": attacker, "result": {}})
 	popup_text("Dodged", Color(0.75, 0.9, 1.0))
 	Sfx.play("whoosh", global_position + Vector3(0, 1, 0), -7.0, 1.7, true)
 
@@ -2456,6 +2497,27 @@ func _sync_chip_rules() -> void:
 	build.clear_source(ChipTriggers.SOURCE)
 	for r in ChipTriggers.rules_for(progress.equipment.pieces()):
 		build.add_rule(r)
+	_sync_relic2_rules()
+	_perk_key = ""
+	_sync_weapon_perks()
+
+
+## Step 154: the active mastery perks and the rolled perk of the worn weapon, as BuildEvents rules.
+## Rebuilt when the weapon, a pick or the tech that unlocks a perk changes (cheap key check).
+var _perk_key := ""
+
+
+func _sync_weapon_perks() -> void:
+	if build == null or progress == null or weapon_item == null or weapon == null:
+		return
+	var tech := progress.tech.get_tech(weapon.type)
+	var key := "%d|%s|%s" % [weapon_item.uid, weapon_item.perk, str(weapon_item.active_mastery(tech))]
+	if key == _perk_key:
+		return
+	_perk_key = key
+	build.clear_source(WeaponPerks.SOURCE)
+	for r in WeaponPerks.rules_for(weapon_item, tech):
+		build.add_rule(r)
 
 
 ## Rebuilds the weapon's rules (its family's default status and its element's infusion) when the
@@ -2465,6 +2527,7 @@ func _sync_build_rules() -> void:
 		return
 	var elem: Array = weapon_item.hit_element() if weapon_item else [weapon.element, 0.0]
 	var key := "%s|%d|%d|%d|%s" % [weapon.family, weapon.status, int(weapon.status_chance * 1000), elem[0], str(weapon.status_on_crit)]
+	_sync_weapon_perks()
 	if key == _rules_key:
 		return
 	_rules_key = key

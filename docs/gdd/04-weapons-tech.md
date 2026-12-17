@@ -141,6 +141,7 @@ Each weapon type's tech gets **progressively harder to raise as it climbs**, lik
 Non-specialty weapons take twice as many hits. The player-level factor also slows gains as you level, while fighting stronger enemies speeds them up (up to ×1.5). The curve is tuned by `TECH_CURVE_K` and `TECH_CURVE_EXP` in `scripts/core/tuning.gd`.
 
 - Tech is capped at **3000** per type.
+- **Catch-up** (plan row B12): a weapon type whose tech is below **half of your best type's** tech gains **×1.5** per hit, until it reaches half. The best type itself never gets it, and Cast is not counted (`CATCHUP_TECH_MULT`, `CATCHUP_FRACTION` in `Tuning`; `TechProgress.add_hit`). It softens the cost of trying a second weapon type without erasing early commitment.
 - Hits on blocked attacks give half tech. Hits on dummies and training objects give none.
 - Because tech grows faster early on, **early use defines your build**, which feeds into evolution requirements ([02](02-creatures-evolution.md)).
 
@@ -170,6 +171,9 @@ Non-specialty weapons take twice as many hits. The player-level factor also slow
 | Crush | an aftershock where the head landed, 0.25 s later (3 m, 60%, can't be blocked) | +20% crit damage | 4.5 m, 100% |
 | Blast | the round bursts 60% wider | +20% crit damage | the wide round fires three shells |
 | Force | a force palm: a 70° cone ahead (5 m, 60%, can't be blocked) | +20% crit damage | 7.5 m, 100% |
+
+### Mastery perks (step 154)
+Tech also unlocks each family's **mastery perks** at 150 / 400 / 800 / 1300 of that weapon type (GDD 06 Weapon perks).
 
 ## Relics (attack modifiers)
 See [06 · Equipment & items](06-equipment-items.md#relics). There are a few relics per weapon type.

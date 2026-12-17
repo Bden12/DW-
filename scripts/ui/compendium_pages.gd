@@ -261,16 +261,16 @@ static func gear_entries(c: Dictionary) -> Array:
 	cb += B.example(["You have %d chip%s socketed in your gear and %d loose in the bag." % [worn, "" if worn == 1 else "s", p.inventory.chip_counts.values().reduce(func(a, b): return a + b, 0)]])
 	out.append(_e("Chips", "chip", cb, "SOCKETS"))
 	# Relics.
-	var rb := B.p("A relic changes how a weapon type attacks. Only one is worn, and it works only with the weapon type it is made for. The two Cast relics (Hex Echo, Hunter's Lens) are the exception: no weapon is a Cast weapon, so once earned they work on your spells whichever relic is worn. When you equip a weapon whose type does not match your relic, the game swaps to the strongest owned relic of the new type. If you own none, it takes the relic off and says so. It never swaps away a relic that already matches. The same rule runs when you draw a favourite weapon: mark up to four on the weapons page (F, or L3 on a pad) and cycle them in play (Z, or D-pad left); you cannot swap mid-swing.")
+	var rb := B.p("Relics are chosen by hand, in two slots. Slot 1 reshapes one weapon type (waves, rings, splits, echoes) and works only with that type; each weapon remembers the relic you gave it, and the game never swaps it for you. The relics of a type are trade-offs, not upgrades. Slot 2 holds a universal trigger relic (on parry, on kill, on a spell hit...) that works with any weapon; it opens after your first Spire Leviathan clear. Mark up to four favourite weapons on the weapons page (F, or L3 on a pad) and cycle them in play (Z, or D-pad left); you cannot swap mid-swing.")
 	var rrows := []
 	for r in SliceContent.relics():
-		var is_worn: bool = p.equipment.relic != null and p.equipment.relic.id == r.id
-		rrows.append([r.display_name + (" ◄ worn" if is_worn else ""), Enums.WEAPON_TYPE_NAMES[r.weapon_type], r.description, B.pct(r.power)])
-	rb += B.table(["Relic", "Works with", "Effect", "Power"], rrows)
+		var is_worn: bool = (p.equipment.relic != null and p.equipment.relic.id == r.id) or (p.equipment.relic2 != null and p.equipment.relic2.id == r.id)
+		rrows.append([r.display_name + (" ◄ worn" if is_worn else ""), "Any weapon (slot 2)" if r.slot == 2 else Enums.WEAPON_TYPE_NAMES[r.weapon_type] + " (slot 1)", r.description])
+	rb += B.table(["Relic", "Works with", "Effect"], rrows)
 	var cr: RelicDef = p.equipment.relic
-	rb += B.example(["You wear: %s." % (cr.display_name if cr else "no relic"),
-		"%s" % (("It works with %s weapons; your %s is %s, so it is %s." % [Enums.WEAPON_TYPE_NAMES[cr.weapon_type], (c.w as WeaponDef).family, Enums.WEAPON_TYPE_NAMES[(c.w as WeaponDef).type],
-			"active" if cr.active_for(c.w) or cr.works_on_spells() else "idle"]) if cr else RelicDef.none_text((c.w as WeaponDef).type))])
+	rb += B.example(["Slot 1: %s." % (cr.display_name if cr else "no relic"),
+		"Slot 2: %s." % (p.equipment.relic2.display_name if p.equipment.relic2 else ("no relic" if RelicDef.slot2_open(p) else "locked, " + RelicDef.SLOT2_HINT.to_lower())),
+		"Your %s is a %s weapon." % [(c.w as WeaponDef).family, Enums.WEAPON_TYPE_NAMES[(c.w as WeaponDef).type]]])
 	out.append(_e("Relics", "relic", rb, "WEAPON EFFECTS"))
 	# Armor perks (step 129).
 	var pb := B.p("Every armor piece that drops rolls one perk from its family's list. A perk changes how the piece plays, not just its numbers; the item's name and page say which it has. Shop armor has none. Perks on your core and your board both work.")
@@ -281,6 +281,19 @@ static func gear_entries(c: Dictionary) -> Array:
 			prows.append([ArmorPerks.display_name(id) + (" ◄ worn" if on else ""), fam, ArmorPerks.describe(id)])
 	pb += B.table(["Perk", "Rolls on", "Effect"], prows)
 	out.append(_e("Armor perks", "core", pb, "ARMOR EFFECTS"))
+	# Weapon perks (step 154).
+	var wb := B.p("Weapons have two kinds of perk. MASTERY perks are fixed per family and unlock as your tech with that weapon type rises (%s). You pick which one is active on each weapon; a weapon has one slot, and an Epic or better drop rarely has a second. A ROLLED perk comes with every weapon that drops (shop weapons have none) and shows after its name. Press P (pad Select) on the weapons page to choose your mastery perk." % " / ".join(Tuning.MASTERY_TECH.map(func(t): return str(t))))
+	var wrows := []
+	for fam in SliceContent.FAMILIES:
+		var tech: float = p.tech.get_tech(SliceContent.weapon(fam).type)
+		var ms := WeaponPerks.mastery(fam)
+		for i in ms.size():
+			wrows.append([WeaponPerks.display_name(ms[i]) + (" ◄ active" if c.w.family == fam and p.equipment.weapon.active_mastery(tech).has(ms[i]) else ""),
+				fam, "Mastery %d" % Tuning.MASTERY_TECH[i], WeaponPerks.describe(ms[i])])
+		for id in WeaponPerks.pool(fam):
+			wrows.append([WeaponPerks.display_name(id) + (" ◄ worn" if p.equipment.weapon.perk == id else ""), fam, "Rolled", WeaponPerks.describe(id)])
+	wb += B.table(["Perk", "Family", "Kind", "Effect"], wrows)
+	out.append(_e("Weapon perks", "slash", wb, "WEAPON EFFECTS"))
 	# Tech.
 	var tb := B.p("Tech is your skill with each weapon type, from 0 to %d. Every hit you land adds some to the type you swung. It raises your hits and opens better weapons." % int(Tuning.TECH_CAP))
 	tb += B.formula("gain per hit = %s × curve × specialty × level band × enemy level" % B.num(Tuning.TECH_PER_HIT))
@@ -288,6 +301,7 @@ static func gear_entries(c: Dictionary) -> Array:
 	tb += B.table(["Factor", "Value"], [
 		["Specialty type", B.mult(Tuning.SPECIALTY_MULT)],
 		["Blocked hit", B.mult(Tuning.BLOCKED_TECH_MULT)],
+		["Catch-up (type below %s of your best)" % B.pct(Tuning.CATCHUP_FRACTION), B.mult(Tuning.CATCHUP_TECH_MULT)],
 		["Enemy level vs yours", "%s per level, %s to %s" % [B.pct(Tuning.TECH_ENEMY_LV_STEP), B.mult(Tuning.TECH_ENEMY_LV_MIN), B.mult(Tuning.TECH_ENEMY_LV_MAX)]],
 		["Your level band", ", ".join(Tuning.TECH_LEVEL_BANDS.map(func(b): return "to Lv %s: %s" % [b[0] if b[0] < 999 else Tuning.LEVEL_CAP, B.mult(b[1])]))]], true)
 	var trows := []

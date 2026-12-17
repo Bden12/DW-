@@ -1,5 +1,5 @@
 extends TestCase
-## M7: stat help text, the tech line, relic auto-swap on a weapon change, and next_relic cycling
+## M7: stat help text, the tech line, and next_relic cycling
 ## only through relics the weapon in hand can use.
 
 
@@ -31,36 +31,6 @@ func _hold(pc: PlayerController, t: Enums.WeaponType) -> void:
 	check(false, "no weapon of that type")
 
 
-func test_best_for_picks_highest_power_of_the_type() -> void:
-	var a := _relic("a", Enums.WeaponType.SLASH, 0.5)
-	var b := _relic("b", Enums.WeaponType.SLASH, 1.2)
-	var c := _relic("c", Enums.WeaponType.PIERCE, 9.0)
-	same(RelicDef.best_for([a, c, b], Enums.WeaponType.SLASH), b)
-	same(RelicDef.best_for([a, b], Enums.WeaponType.PIERCE), null)
-	eq(RelicDef.none_text(Enums.WeaponType.PIERCE), "No relic for Pierce weapons yet")
-
-
-func test_auto_relic_swaps_only_when_the_worn_one_does_not_fit() -> void:
-	var pc := _pc()
-	var slash1 := _relic("s1", Enums.WeaponType.SLASH, 0.5)
-	var slash2 := _relic("s2", Enums.WeaponType.SLASH, 1.2)
-	var pierce := _relic("p1", Enums.WeaponType.PIERCE, 1.0)
-	pc.relics = [slash1, slash2, pierce]
-	_hold(pc, Enums.WeaponType.SLASH)
-	pc.set_relic(slash1)
-	eq(pc.auto_relic(), "", "matching relic is kept even if a stronger one is owned")
-	same(pc.relic, slash1)
-	_hold(pc, Enums.WeaponType.PIERCE)
-	check(pc.auto_relic().contains("p1"), "swap line names the relic")
-	same(pc.relic, pierce)
-	_hold(pc, Enums.WeaponType.SLASH)
-	pc.auto_relic()
-	same(pc.relic, slash2, "best slash relic")
-	_hold(pc, Enums.WeaponType.BLUNT)
-	eq(pc.auto_relic(), "No relic for Blunt weapons yet")
-	same(pc.relic, slash2, "nothing usable: nothing changes")
-
-
 func test_next_relic_skips_unusable_wraps_and_handles_one_or_none() -> void:
 	var pc := _pc()
 	var s1 := _relic("s1", Enums.WeaponType.SLASH, 0.5)
@@ -76,9 +46,8 @@ func test_next_relic_skips_unusable_wraps_and_handles_one_or_none() -> void:
 	same(pc.relic, s3)
 	pc.next_relic()
 	same(pc.relic, s1, "wraps among usable ones")
-	pc.set_relic(p1)
-	pc.next_relic()
-	same(pc.relic, s1, "from an unusable relic: the first usable")
+	check(not pc.set_relic(p1), "slot 1 is type-locked: a pierce relic cannot go on a slash weapon")
+	same(pc.relic, s1)
 	pc.relics = [p1, s1]
 	var msgs: Array = []
 	pc.notify.connect(func(m): msgs.append(m))
@@ -90,17 +59,17 @@ func test_next_relic_skips_unusable_wraps_and_handles_one_or_none() -> void:
 	msgs.clear()
 	pc.next_relic()
 	same(pc.relic, s1, "none usable: unchanged")
-	eq(msgs[0], "No relic for Slash weapons yet")
+	eq(msgs[0], "No relic chosen for Slash weapons")
 
 
-func test_equip_weapon_triggers_the_swap() -> void:
+func test_equip_weapon_never_picks_a_relic_for_you() -> void:
 	var pc := _pc()
 	var q := _relic("q", Enums.WeaponType.PIERCE, 1.0)
 	pc.relics = [q]
 	var g := GearItem.of_weapon(SliceContent.weapon("Spear", 0), Enums.Rarity.COMMON)
 	pc.progress.inventory.add_gear(g)
-	if pc.equip_weapon(g):
-		same(pc.relic, q)
+	check(pc.equip_weapon(g), "equipped")
+	same(pc.relic, null, "an owned pierce relic is not put on for you")
 
 
 func test_stat_help_covers_every_stat_and_extras() -> void:

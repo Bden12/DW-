@@ -72,7 +72,7 @@ func fire(trigger: StringName, ctx: Dictionary = {}) -> void:
 
 ## Conditions: {"k": "enemy_has", "status": S} · {"k": "boss"} (boss or mini-boss) ·
 ## {"k": "elite"} (Elite or higher) · {"k": "hp_below"/"hp_above", "v": share of your HP) ·
-## {"k": "unblocked"} · {"k": "stacks_on_you", "status": S, "v": n}.
+## {"k": "enemy_hp_below", "v": share} · {"k": "unblocked"} · {"k": "stacks_on_you", "status": S, "v": n}.
 func conditions_hold(conds: Array, ctx: Dictionary) -> bool:
 	var enemy: Combatant = ctx.get("enemy")
 	for c in conds:
@@ -85,6 +85,9 @@ func conditions_hold(conds: Array, ctx: Dictionary) -> bool:
 					return false
 			"elite":
 				if not (enemy is Enemy and (enemy as Enemy).variant >= Enums.Variant.ELITE):
+					return false
+			"enemy_hp_below":   # step 153: the enemy is under v of its HP
+				if enemy == null or enemy.hp >= enemy.max_hp * float(c.get("v", 0.25)):
 					return false
 			"unblocked":
 				if ctx.get("result", {}).get("blocked", false):
@@ -127,6 +130,10 @@ func run_effect(e: Dictionary, ctx: Dictionary) -> void:
 		"barrier":   # step 152: a ward of v x max HP (kept if you already have a bigger one)
 			if p != null:
 				p.barrier = maxf(p.barrier, p.max_hp * float(e.get("v", 0.0)))
+		"extra_strike":   # step 153 (relics): the hit rings once more at v x its damage after `delay` s; never from an echo
+			var foe: Combatant = ctx.get("enemy")
+			if p != null and foe != null and not ctx.get("echo", false):
+				p.relic_extra_strike(foe, ctx, float(e.get("v", 0.5)), float(e.get("delay", 0.1)))
 		"mp":
 			if p != null and p.caster != null:
 				p.caster.mp = minf(p.caster.mp + p.caster.max_mp * float(e.get("v", 0.0)), p.caster.max_mp)
