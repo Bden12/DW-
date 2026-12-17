@@ -287,6 +287,13 @@ func test_courses_pass_the_kit_rules_clear_of_the_hazards() -> void:
 		for i in 2:
 			var cell := d.layout.cell_of(d.ramp_base(key, i))
 			check(d.layout.is_floor(cell.x, cell.y) and not d.is_blocked(cell), "%s: ramp %d's foot is walkable" % [key, i])
+	for key in d.courses:
+		var c: JumpCourse = d.courses[key]
+		for i in c.platforms.size():
+			for ch in d.chests:
+				var m := c.mark(i)
+				check(Vector2(ch.position.x - m.x, ch.position.z - m.z).length() > 1.0,
+					"%s pad %d's landing spot is clear of chests (the bot landed on one)" % [key, i])
 	var hard: Array = BlightrootCourses.legs(d.courses.shaft).hard
 	for k in range(hard[0], hard[1]):
 		var gap: float = d.courses.shaft.measure(k).gap

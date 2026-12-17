@@ -183,6 +183,9 @@ func _init() -> void:
 	trap_recipe = "fen_treasure_trap"
 	key_line = "The Rot Key turns. The way down the shaft is open."
 	boss_title = "The Gloam Matriarch"
+	event_set = "gloamfen"
+	# The alcoves off the south and east galleries: the way back from the shaft passes them again.
+	event_backtrack = [Vector2i(21, 30), Vector2i(26, 17)]
 
 
 static func make_layout(p_mode: Enums.Mode) -> TileLayout:
@@ -290,6 +293,34 @@ func _build() -> void:
 		rooms.append(hidden_room)
 	var bb := layout.bounds().grow(30.0)
 	_water(Vector3(bb.get_center().x, 0, bb.get_center().y), bb.size)
+	dressing = DungeonDressing.build(self, layout, DRESSING, _keep_clear(), hash(ID) + int(mode))
+
+
+## Points the dressing keeps props away from: anything you need to see, reach or land on.
+func _keep_clear() -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for h in hazards:
+		out.append(h.position)
+	var nodes: Array = [shrine, shrine2, shrine3, key_door, plate_gate, shaft_valve, stair_down, stair_up, exit_door]
+	nodes.append_array(chests + valves + bulbs + vine_walls.values() + eggs + secret_walls.values() + urns + mimics + triggers)
+	for n in nodes:
+		if is_instance_valid(n):
+			out.append(n.position)
+	for r in rooms:
+		out.append_array(r.emergence_spots())
+	for bp in [plates, rot_plates, crossing_plates]:
+		for pt in bp.plate_points:
+			out.append(bp.position + pt)
+	for key in courses:
+		var c: JumpCourse = courses[key]
+		for i in c.platforms.size():
+			out.append(c.mark(i))
+		for r in BlightrootCourses.RAMPS[key]:
+			out.append(c.position + r[0])
+			out.append(c.position + r[1])
+	for cell in layout.find("e"):
+		out.append(layout.center_v(cell))
+	return out
 
 
 # --- Valves and the vat -----------------------------------------------------------------------------
@@ -336,7 +367,7 @@ func _build_courses() -> void:
 	_persist(shaft_valve, &"shaft_valve")
 	shaft_valve.turned.connect(func(_v): _open_shaft())
 	var chest: int = shaft.get_meta("chest")
-	_chest(shaft.mark(chest), "hidden_chest")
+	_chest(shaft.mark(chest) + Vector3(0, 0, -1.2), "hidden_chest")   # to the back: the landing stays clear
 	var riser := PadRiser.new()
 	riser.pads = BlightrootCourses.sunk_pads(courses.crossing)
 	var nc := layout.room_center("N")

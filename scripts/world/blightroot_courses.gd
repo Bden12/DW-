@@ -7,7 +7,7 @@ extends RefCounted
 ##             halfway ledge, where the shaft valve shuts the vents and brings the root pads up out
 ##             of the pool: the way down to valve chamber 3, and a return line back to the key door
 ##             (the vent you rode is dead now, so the way back is another course). Off the start pad,
-##             an optional hard course of 4.2 m hops runs along the north wall to a chest ledge.
+##             an optional hard course of 3.9-4.3 m hops runs along the north wall to a chest ledge.
 ##   crossing  the combination room's crossing (north): the bloom plates raise two sinking pads over
 ##             the channel to valve 2's island.
 ## Links are added in legs (LEGS names their ranges): the bot walks a leg at a time, and every leg
@@ -102,12 +102,14 @@ static func shaft() -> JumpCourse:
 	_chain(c, [start, p1, k2, k3, rest, vent], false)
 	c.link(vent, ledge, "lift")
 	_leg(c, "up", up_from)
-	# The hard course (optional, 4.2 m hops): out along the north wall to the chest ledge and back.
+	# The hard course (optional, 3.9-4.3 m hops): out along the north wall to the chest ledge and back.
+	# Solid pads: the long hops are the test (a run-up off a crumbling cap can't be made). The climbs
+	# come on the shorter hops (3.9 m), the flat ones are the longest (4.2-4.3 m).
 	var h1 := _p(c, S, 9.9, D, -43.0)
-	var h2 := _p(c, C, 16.5, UP, -42.0)
-	var h3 := _p(c, S, 23.1, UP, -43.4)
-	var h4 := _p(c, C, 29.7, TOP, -42.0)
-	var chest := _p(c, S, 37.1, TOP, -42.5, 4.0)
+	var h2 := _p(c, S, 16.2, UP, -42.0)
+	var h3 := _p(c, S, 22.9, UP, -43.4)
+	var h4 := _p(c, S, 29.2, TOP, -42.0)
+	var chest := _p(c, S, 36.7, TOP, -42.5, 4.0)
 	var hard_from := c.links.size()
 	var hard := [start, h1, h2, h3, h4, chest]
 	_chain(c, hard, true)

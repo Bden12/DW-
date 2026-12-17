@@ -366,9 +366,9 @@ sap pods `S`; the gate waystone `w` is the Wardheart.
   the ripples are primitives); the HUD still says "Wardheart", "sap" as in region 1.
 Check: `tools/sh/check.sh --region gloamfen --at siege` (3 min), the whole route is `--region gloamfen` (8 min).
 
-### Blightroot Hollow (step 144, plan row 134)
-Region 2's dungeon (`scripts/world/blightroot_hollow.gd`, map from `tools/blightroot_map.py`, 41x47; 504 open cells
-besides the 81-cell vat: the plan's 440 plus six 3x3 event alcoves). Galleries ring **the Vat**, a 9x9 pit of rot in three nested
+### Blightroot Hollow (steps 144-145, plan rows 134-135)
+Region 2's dungeon (`scripts/world/blightroot_hollow.gd`, map from `tools/blightroot_map.py`, 41x47; 489 open cells
+besides the 81-cell vat and two jump-course pools: the plan's 440 plus six 3x3 event alcoves). Galleries ring **the Vat**, a 9x9 pit of rot in three nested
 stages; each of three valves drains one stage (an invisible rim round each stage, shots pass, until its valve turns),
 and the drained floor becomes the shortcut across the ring. Stage 3 bares the stair in the middle; it lands by
 shrine 3, outside the Matriarch's arena.
@@ -378,9 +378,9 @@ shrine 3, outside the Matriarch's arena.
 | Entrance corridor, hall `A` | a spore trap alone, then spores in the hall's corners and its two-wave ambush |
 | Shrine 1 `q` | north of the hall, before the ring |
 | West | a **rot bulb** rots the vine wall; valve chamber `W` (ambush, Leechling pods, urns with a Hollowstump); valve 1 drains stage 1 **and the north rot pool** (backtrack 1); shrine 2 `u`; a second bulb and wall on a side path to secret `X` |
-| North | past the drained pool: secret `V`, then valve chamber `N` (the combination room: a Bogmarshal warband, spore traps valve 2 stops, toxic pools; row 135 adds its plates and crossing) |
+| North | past the drained pool: secret `V`, then valve chamber `N`, **the combination room**: a Bogmarshal warband among spore traps and toxic pools; two bloom plates (in time) raise the sinking pads of a crossing over a channel to valve 2's island; valve 2 stops the room's spore traps |
 | East | three **bloom plates** in 10 s open the gate to `B`, the Thornwarden's room (row 136; an Elite Gloomtoad stands in) which drops the **Rot Key** |
-| South-east | the key door (backtrack 2) → the Rot Shaft walkway `j` (row 135: the jump course over the edge pool `f`) → valve chamber `D`, valve 3 |
+| South-east | the key door (backtrack 2) → **the Rot Shaft** (below) → valve chamber `D`, valve 3, and the Elite room `H` behind secret `Z` (Hard) → back up the shaft's return line to the ring |
 | Down | stair → shrine 3 `z` → arena `M` (plain until rows 137-138) |
 
 Hazards (GDD 14 swamp set): spore traps (taught alone on the entrance corridor), toxic pools (the north pool, `N`,
@@ -389,7 +389,21 @@ Secrets (3 on Normal, 4 on Hard): `Y` the nook by the hall (chest and real urns)
 (four clutches pulse as you step in; smash them all before they hatch for the rich chest, else beat the brood for a
 plain one), `V` the **Trial of Rot** (four bloom plates among spore traps in time), `Z` the Elite room off the shaft
 (Hard). Waves stay within 11 points on Normal and cast every regular kind of the region; Hard grows them with
-`HARD_EXTRAS`. Six `e` spots sit in 3x3 alcoves off the ring and corridors (one by the landing) for row 135 to wire.
+`HARD_EXTRAS`. Six `e` spots sit in 3x3 alcoves off the ring and corridors (one by the landing); `DungeonBase` wires
+`DungeonEvents` over them when `event_set` is set (the Hollow: the `gloamfen` waves; the alcoves at (21,30) and
+(26,17) lie on the way back and are never rolled), and the scene shows rewards, messages, the hermit's shop (a visit
+completes him) and the minimap's marks.
+
+**The Rot Shaft** (`BlightrootCourses.shaft`, one `JumpCourse` over the 45x45 m edge pool; falls land in it and
+return you to your last solid pad). Up: a pad, two sinking pads, a rest pad and a **spore vent** that lifts you onto
+the halfway ledge. There the **shaft valve** stops the vent for good and brings the **root pads** up out of the pool
+(`JumpPlatform.raised`/`rise()`): the way down (a turn, sinking pads, a rest pad, a cap, three steps south to D's
+edge) and a **return line** (west along the south wall, up a step, north up the west wall to the start), which
+works both ways, so a reload after the valve can cross either way. Off the start pad, the optional **hard course**
+(3.9-4.3 m hops on solid pads, two climbs) runs along the north wall to a chest ledge and back; it is a ledge seen across the pool,
+not a fifth secret wall. The combination room's crossing is the same kit (`BlightrootCourses.crossing`). Course
+legs (`up`, `hard`, `hard_back`, `down`, `back`; `over`, `back`) are what the bot walks (`course_leg`). The dressing
+(`DungeonDressing`, the Hollow's theme) keeps clear of pads, ramps, plates, valves, bulbs, clutches and alcoves.
 Puzzle state lasts the run, like the Spire's levers: valves, vine walls and the gate plates mark a run-scoped `PuzzleSave` store and the run's keys, so a Gate Disk's saved run brings them back on a rebuilt Hollow (`restore_run`); a new run starts with the vat full. The stairs ask before they move you (the stair stands on the drained-vat shortcut).
 
 Both dungeons extend `DungeonBase` (step 144): the scene's signals and members, the settings (band, secrets, look,

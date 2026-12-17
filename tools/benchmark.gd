@@ -18,7 +18,7 @@ extends SceneTree
 ## triangle counts depend only on the scene, not the GPU; the timings only mean something on
 ## real hardware (the software Vulkan driver here is ~100x slower than a GPU).
 
-const SCENARIOS := ["camp", "meadow", "vista", "crowd", "flock", "dungeon", "boss", "gloamfen"]
+const SCENARIOS := ["camp", "meadow", "vista", "crowd", "flock", "dungeon", "boss", "gloamfen", "hollow"]
 const CROWD := ["Gristlehop", "Rustcarapace", "Mirebulb", "Stormwing", "Hexlantern", "Gristlehop",
 	"Rustcarapace", "Mirebulb", "Stormwing", "Gristlehop", "Hexlantern", "Rustcarapace",
 	"Gristlehop", "Mirebulb", "Stormwing", "Gristlehop"]   # step 45 C: 12 → 16 (+30% density)
@@ -135,8 +135,8 @@ func _enter(name: String, player: PlayerController) -> void:
 	# The camp is a hub of its own: the other scenarios go through the Realm Portal first, so the
 	# region (field and Spire) is loaded.
 	if name != "camp" and arena.region == &"":
-		arena.travel_to_region(player, GloamfenField.ID if name == "gloamfen" else SaltmereFlats.ID)
-	elif name == "gloamfen" and arena.region != GloamfenField.ID:
+		arena.travel_to_region(player, GloamfenField.ID if name in ["gloamfen", "hollow"] else SaltmereFlats.ID)
+	elif name in ["gloamfen", "hollow"] and arena.region != GloamfenField.ID:
 		arena.travel_to_region(player, GloamfenField.ID)
 	var l: TileLayout = arena.field.layout if is_instance_valid(arena.field) else null
 	var at: Vector3 = arena.CAMP_SPAWN
@@ -156,6 +156,11 @@ func _enter(name: String, player: PlayerController) -> void:
 		"dungeon":
 			var room: AmbushRoom = arena.dungeon.rooms[1]
 			at = room.global_position + Vector3(0, 0, room.size.y / 2.0 - 3.0)
+		"hollow":   # Blightroot Hollow's Rot Shaft (step 145): the pool, both lines of pads, the dressing
+			var shaft: JumpCourse = (arena.dungeon as BlightrootHollow).courses.shaft
+			at = shaft.global_position + Vector3(22.0, 0, 6.0)
+			rig.distance = 40.0
+			rig.pitch_degrees = 45.0
 		"boss":
 			var room: AmbushRoom = arena.dungeon.rooms[4]
 			at = room.global_position + Vector3(0, 0, room.size.y / 2.0 - 3.0)

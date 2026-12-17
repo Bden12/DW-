@@ -713,11 +713,27 @@ func build_dungeon() -> void:
 		menu.footer = Callable()
 		menu.ask(question, "", "Yes", "Not yet", func(): _place(p, at)))
 	dungeon.exit_requested.connect(ask_leave_dungeon)
+	if dungeon.events:
+		var ev_host := dungeon.events
+		ev_host.event_started.connect(func(_k, text, _at): hud.message(text, 6.0))
+		ev_host.message.connect(func(text): hud.message(text, 5.0))
+		ev_host.event_completed.connect(func(ev):
+			hud.message("Event complete: %s" % DungeonEventKit.title_of(ev.kind), 4.0)
+			Sfx.ui("ui_confirm", -2.0))
+		ev_host.event_reward.connect(func(sh, gold, at): _drop_currency(at, sh, gold))
+		ev_host.shop_requested.connect(func(ev, p):
+			if menu.is_open():
+				return
+			ev_host.finish_event(ev, p)   # a visit to the hermit counts; his shop stays open to you
+			GameMenus.open_shop(menu, p, ev.shop))
 	for r in dungeon.rooms + dungeon.triggers + dungeon.secret_rooms:
 		r.wave_started.connect(_on_wave_started)
 	hud.minimap.rects = field.map_rects + dungeon.map_rects
 	hud.minimap.start_trip(field.layout.bounds())
-	hud.minimap.event_marks = field.events
+	var marks: Array = field.events.duplicate()
+	if dungeon.events:
+		marks.append_array(dungeon.events.events)
+	hud.minimap.event_marks = marks
 	_frame_map()
 	hud.boss = null
 

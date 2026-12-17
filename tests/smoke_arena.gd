@@ -2477,7 +2477,7 @@ func _hollow_checks() -> Dictionary:
 		"gloamfen dungeon: every link of both courses crossed, the hard course's chest opened (%d/%d links, %d falls)" % [
 			_hollow_links(d), d.courses.shaft.links.size() + d.courses.crossing.links.size(), _jump_bot.fell]:
 			_hollow_links(d) == d.courses.shaft.links.size() + d.courses.crossing.links.size()
-			and d.chests.any(func(c): return c.opened and _flat_dist(c.global_position, d.courses.shaft.mark(d.courses.shaft.get_meta("chest"))) < 1.0),
+			and d.chests.any(func(c): return c.opened and _flat_dist(c.global_position, d.courses.shaft.mark(d.courses.shaft.get_meta("chest"))) < 2.0),
 	}
 
 
