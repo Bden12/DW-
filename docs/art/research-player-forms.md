@@ -2,7 +2,7 @@
 
 Question: how do creature-collector and creature-action games design the monsters you play as and how they
 change across evolutions, and how should we model ours in Blender at our scale?
-Medium: 3D, scripted Blender (signed-distance sculpt, rigid parts per joint), 12–15k triangles per player form.
+Medium: 3D, scripted Blender (signed-distance sculpt, rigid parts per joint), up to 25k triangles per player form (raised from 12–15k in step 176).
 
 ## What was read (opened and read)
 - Game Developer, *Why Game Freak tries to avoid giving Pokémon too many heads* (Masuda via Game Informer): each evolutionary change needs a reason; adding parts is the shortcut to avoid.
