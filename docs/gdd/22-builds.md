@@ -68,10 +68,23 @@ heal / ward / MP · buff yourself (Fortified, Hastened) · shove / pull · deton
   e.g. Warhammer Weaken, Rapier Exposed on crit). (owner: one each at a low chance; which status per family is step B2's design).
 - **Element infusion:** a weapon with an element applies its status: Fire → Burn, Water → Chill,
   Thunder → Shock, Dark → Poison, Ground → Weaken.
-- **Reactions** (proposal; first set, settled in B2): Chill + Burn → **Shatter** (a burst, removes both);
-  Shock + Bleed → **Arc Bleed** (the bleed jumps); Poison + Burn → **Blight Flare** (a small poison cloud);
-  Weaken + Exposed → **Sunder** (a short break bonus). Each needs its own on-body cue (GDD 16: colour never
-  the only signal).
+- **Reactions: aura + consume** (owner, step 148). The first status on an enemy is its **aura** (one icon over
+  it); landing the matching second status **consumes both** and fires the reaction. Order does not matter.
+  Builds pair an *applier* (a status they put on often) with a *detonator* (the status that cashes it in).
+- **First set** (owner chose all five; numbers are proposals for B2):
+
+| Reaction | Pair | Effect |
+|---|---|---|
+| **Shatter** | Chill + Burn | Ice-and-steam burst: a big hit on the target, half of it to enemies within 2.5 m |
+| **Conduct** | Shock + Chill | The shock arcs through every Chilled enemy within 6 m and Numbs them |
+| **Blight Flare** | Poison + Burn | The poison ignites: a 3 m fire-and-poison cloud that Burns and Poisons whoever stands in it (enemies only) |
+| **Sunder** | Weaken + Exposed | The enemy staggers and takes +30% for 4 s |
+| **Arc Bleed** | Shock + Bleed | The bleed jumps to 2 enemies nearby |
+
+- **Limits** (owner): after a reaction, that enemy can't react again for about 3 s (like the stun guard).
+  **Bosses and mini-bosses** never take a reaction's control part (stagger, Numb); its damage still lands, and
+  it fills the **break gauge** (GDD 18) instead.
+- Each reaction has its own shape on the body and a sound (`Sfx.play` on the contact), never colour alone (GDD 16).
 - Statuses on the player keep working as now (GDD 03); reactions are player-side only at first.
 
 ## Pieces
@@ -140,14 +153,32 @@ Tech gain for any type below your highest is multiplied by ×1.5 (owner) until i
 best. Specialty ×2 stays. Tune in `Tuning`.
 
 ## Distorted dungeons (challenge system)
-- At a device in the camp, **distort** a dungeon you have cleared: choose a mode (**Hard or higher**) and the
-  game rolls **modifiers** that make the run harder and less predictable.
-- **Modifiers** change enemies, hazards and layout events (examples to research: enemies leave hazards on
-  death, hazards pulse faster, elites share auras, rooms shuffle their waves).
-- **Curses on the player** (e.g. healing halved, a status on you that never clears, disks cost HP).
-- **Super Elites are more common** and **can spawn in the boss room**.
-- More modifiers and curses raise rewards: shards, the chance of the rare element material, ascendancy points.
-- The boss drops an **Aether Core** of its element at a rare chance (the element trees' material).
+- At a device in the camp, **distort** a dungeon you have cleared: choose a mode (**Hard or higher**).
+- **Rolled, shown, rerollable** (owner, step 148): the device rolls a set of modifiers and curses and shows
+  them, with their **distortion** value, before you enter. You can reroll once for a few shards. Harder rolls pay
+  more (Last Epoch and Diablo IV: tougher modifiers raise rewards; you see them before you commit).
+- **Curses are fixed for the run** (owner): priced into the reward, never lifted mid-run.
+- **More Elites and Super Elites** on every Distorted run, and **Super Elites can spawn in the boss room**.
+- The boss drops an **Aether Core** of its element at a rare chance (the element trees' material); distortion
+  raises the chance, shards and ascendancy-point feats.
+
+**Modifier pool** (owner chose every family, plus "more Elites and so on"; the lists are proposals for B13):
+
+| Family | Examples |
+|---|---|
+| Enemy empowerment | packs Hastened or Fortified; more Rares and Elites; Elites share one trait with their pack; every enemy has an elemental affinity (GDD 17 B); Volatile deaths; shielded packs |
+| Spawns | Elite and Super Elite odds doubled; an Elite leads every ambush; a Rampager roams the dungeon |
+| Hazard twists | hazards pulse faster; hazards spread a cell each cycle; a second dungeon's hazard set mixes in. **Warnings are never shortened** (GDD 14) |
+| Layout and events | waves reshuffled between rooms; an extra sealed ambush; darkness with a lantern radius; a dungeon event at every spot |
+| Boss twists | the boss starts with its phase 2 arena; it gains a move from another phase; it brings an Elite guard; a Super Elite in the boss room |
+| Curses (player, fixed) | healing −25%; disks cost 5% HP; guard lets 45% through (not 30%); MP regen halved; one status on you never fully clears (Weaken) |
+
+**Rules** (from the research below):
+- **No modifier or curse may switch off a whole build type** (Diablo IV pulled affixes such as resource drain
+  for this; PoE players single out reflect and "no regen" maps). So: no reflect, no "can't leech", no "spells
+  cost double".
+- Every modifier is readable in the room: a sign on the enemies, the floor or the HUD, never a hidden number.
+- Each roll has at most one modifier per family, so a run is varied, not stacked in one direction.
 
 ## Element trees
 - Five trees (Fire, Water, Thunder, Dark, Ground), each with powerful nodes with **striking effects**
@@ -194,9 +225,27 @@ session, so details marked *(search)* are unverified. Re-read them when those ho
 - Old trees stay active, so later trees' small nodes must not just repeat earlier ones' stats: otherwise
   power stacks with no new choices.
 
+## Research: reactions and Distorted modifiers (step 148)
+Plan row B1, part 2. Read in full: [Kotaku on Hades' endgame](https://kotaku.com/everything-you-need-to-know-about-hades-endgame-1845239105),
+[Engadget on Breath of the Wild's GDC talk](https://www.engadget.com/2017/03/12/breath-of-the-wild-gdc-talk/) and
+[a Game Developer round-up of its lessons](https://gamedeveloper.com/design/5-design-lessons-learned-from-i-the-legend-of-zelda-breath-of-the-wild-i-).
+The rest came from search results that agreed with each other (*search*): Genshin's guide sites, the PoE 2 wiki,
+maxroll and Last Epoch support could not be fetched from this session.
+
+| Game | What it does | What we take |
+|---|---|---|
+| Genshin Impact *(search: [Destructoid](https://www.destructoid.com/genshin-impact-elemental-reactions-basics-explained/), [Genshin wiki](https://genshin-impact.fandom.com/wiki/Element_Durability))* | the first element sits on the target as an aura; a second triggers a reaction and consumes it; amplifying reactions multiply the trigger hit, transformative ones make a new effect | aura + consume; one icon per enemy; applier and detonator roles |
+| Breath of the Wild (read) | a "chemistry engine" of rules for state changes, for "multiplicative" play where the player creates solutions | statuses as rules that combine, not one-off effects; world fields left for later |
+| Path of Exile ailments *(search: [PoE wiki](https://pathofexile.fandom.com/wiki/Ailment))* | damaging (ignite, bleed, poison) vs non-damaging (chill, freeze, shock) ailments; most start at 0% chance and gear adds it | a base chance from gear and nodes; keep damage and control apart |
+| Monster Hunter *(search: [Kiranico](https://mhworld.kiranico.com/en/guide/status))* | each time a monster succumbs, its tolerance rises | no chain-locks: a per-enemy reaction cooldown; bosses take break gauge, not control |
+| Hades Pact of Punishment (read) | 15 conditions, each rank adds 1-2 Heat; Heat gates bounties; you must clear Heat N before N+1 pays | a visible difficulty value that sets the reward; climbing it is the endgame |
+| Diablo IV Nightmare Dungeons *(search: [Ginx](https://www.ginx.tv/en/nightmare-dungeon-sigil-affixes-effects), [Dot Esports](https://dotesports.com/?p=919344))* | sigils with affixes you see before entering; more negative affixes at higher tiers; some affixes removed for being unfun | shown before entry; never a build-killer |
+| Last Epoch echoes *(search: [Last Epoch support](https://support.lastepoch.com/hc/en-us/articles/46361853651867-What-are-Echo-Modifiers))* | modifiers make an echo harder and more rewarding; tougher ones pay more | distortion value raises rewards |
+| Dead Cells *(search: [PCGamesN](https://www.pcgamesn.com/dead-cells/update-final))* | its one-hit curse became something you outlast for a reward; Boss Cell difficulty steps were smoothed | curses priced into the reward; small, even steps |
+
 ## Open questions (for the steps that build them)
 - **Shard economy:** shards now fund trees, respecs, rerolls, element trees and chip fusion. Step B15's
   economy pass sets income and prices so no sink starves the others.
 - The camp UI for a tree on pad and mouse (B6, GDD 16), and the node contents per form (B7).
 - Which status each family applies, and the reaction numbers (B2).
-- Distorted modifier list and reward curve (research B1, design B13).
+- Distortion values per modifier and the reward curve (B13); reaction numbers and cues (B2).
