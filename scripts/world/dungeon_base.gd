@@ -88,6 +88,12 @@ var _secret_rects := {}
 var _roofs := {}
 var portal: ReturnPortal
 var dressing: DungeonDressing
+## Random events (DungeonEvents) when `event_set` names an Encounter set; `event_backtrack` are the
+## `e` cells the route doubles back through (never rolled); `forced_events` for tests and the bot.
+var event_set := ""
+var event_backtrack: Array[Vector2i] = []
+var forced_events: Array = []
+var events: DungeonEvents
 ## Floor hazards (step 12): shock panels, geyser vents and mire, on corridors and in rooms.
 var hazards: Array[FloorHazard] = []
 ## Minimap shapes: {"rect": Rect2 (x, z, width, depth), "kind": String, "seen": bool}
@@ -100,6 +106,30 @@ var _extra_index := 0
 func _ready() -> void:
 	run = DungeonRun.new(dungeon_id, mode)
 	_build()
+	if event_set != "":
+		_build_events()
+
+
+## The dungeon's random events (step 134 kit, wired step 145): a DungeonEvents child over the map's
+## `e` spots. Its fights and chests report through the dungeon's own signals; the scene wires the
+## rest (rewards, the hermit's shop, messages, the minimap's marks).
+func _build_events() -> void:
+	events = DungeonEvents.new()
+	events.name = "Events"
+	add_child(events)
+	events.layout = layout
+	events.rng.seed = rng.randi()
+	events.mode = mode
+	events.zone_min = zone_min
+	events.zone_max = zone_max
+	events.set_key = event_set
+	events.backtrack_cells = event_backtrack
+	events.forced_events = forced_events
+	events.enemy_spawned.connect(func(e): enemy_spawned.emit(e))
+	events.chest_spawned.connect(func(c: Chest):
+		chests.append(c)
+		c.used.connect(func(p): chest_opened.emit(c, p)))
+	events.build()
 
 
 func _process(delta: float) -> void:

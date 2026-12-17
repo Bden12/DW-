@@ -1,5 +1,6 @@
 extends TestCase
 ## Step 144 (PLAN-region2 row 134): Blightroot Hollow's map, vat, valves, puzzles, secrets and route.
+## Step 145 (row 135): the Rot Shaft and the combination room's crossing (BlightrootCourses).
 
 
 func _hollow(m: Enums.Mode = Enums.Mode.NORMAL) -> BlightrootHollow:
@@ -20,6 +21,11 @@ func _reach(d: BlightrootHollow, from: Vector2i) -> Dictionary:
 				continue
 			seen[n] = true
 			todo.append(n)
+		for b in d.course_bridges():   # the jump courses join their banks
+			for i in 2:
+				if c == b[i] and not seen.has(b[1 - i]):
+					seen[b[1 - i]] = true
+					todo.append(b[1 - i])
 	return seen
 
 
@@ -39,7 +45,7 @@ func test_layout_parses_with_rectangle_rooms_and_the_plans_size() -> void:
 	var vat := 0
 	for r in BlightrootHollow.MAP.size():
 		for c in String(BlightrootHollow.MAP[0]).length():
-			if l.is_floor(c, r):
+			if l.is_floor(c, r) and l.at(c, r) != "f":
 				walk += 1
 				if l.at(c, r) in ["1", "2", "3", ">"]:
 					vat += 1
@@ -186,12 +192,20 @@ func test_route_visits_every_puzzle_and_shrine() -> void:
 	var actions := {}
 	for wp in d.route():
 		actions[wp.get("action", "")] = actions.get(wp.get("action", ""), 0) + 1
-	eq(actions.get("valve", 0), 3, "three valves")
+	eq(actions.get("valve", 0), 4, "three vat valves and the shaft valve")
 	eq(actions.get("shrine", 0), 3, "three shrines")
 	eq(actions.get("bulb", 0), 2, "both rot bulbs")
-	eq(actions.get("plates", 0), 2, "both plate groups")
+	eq(actions.get("plates", 0), 3, "all three plate groups")
 	eq(actions.get("secret", 0), 3, "three secrets on Normal")
 	check(actions.has("stair") and actions.has("door") and actions.has("key"), "key, door and stair")
+	var links := {}
+	for wp in d.route():
+		if wp.get("action", "") == "jump":
+			links["%s:%d" % [wp.course.get_instance_id(), wp.link]] = true
+	var total := 0
+	for c in d.courses.values():
+		total += c.links.size()
+	eq(links.size(), total, "the route takes every link of both courses (the hard course too)")
 	d.free()
 
 
@@ -238,3 +252,127 @@ func test_a_saved_run_restores_its_puzzles_on_a_rebuilt_hollow() -> void:
 	var fresh := _hollow()
 	eq(fresh.stages_drained(), 0, "a new run starts with the vat full")
 	fresh.free()
+
+
+# --- Step 145: the Rot Shaft and the crossing ------------------------------------------------------
+
+func test_course_pools_are_the_maps_f_cells() -> void:
+	var l := BlightrootHollow.make_layout(Enums.Mode.HARD)
+	var total := 0
+	for key in BlightrootCourses.SITES:
+		var s: Dictionary = BlightrootCourses.SITES[key]
+		for r in range(s.rows[0], s.rows[1] + 1):
+			for c in range(s.cols[0], s.cols[1] + 1):
+				eq(l.at(c, r), "f", "%s cell %d,%d is a pool cell" % [key, c, r])
+				total += 1
+	eq(l.find("f").size(), total, "no stray f cells")
+
+
+func test_courses_pass_the_kit_rules_clear_of_the_hazards() -> void:
+	var d := _hollow()
+	for key in d.courses:
+		var c: JumpCourse = d.courses[key]
+		var near: Array = []
+		for h in d.hazards:
+			var r := Rect2(h.position.x - h.size.x * 0.5 - c.position.x, h.position.z - h.size.y * 0.5 - c.position.z,
+				h.size.x, h.size.y)
+			near.append(r)
+		eq(c.validate(near), [] as Array[String], "%s validates, no hazard on a pad" % key)
+		eq(c.shape_issues(), [] as Array[String], "%s has a good shape" % key)
+		for r in BlightrootCourses.RAMPS[key]:
+			var low: Vector3 = r[0] + c.position
+			check(not c.pool.has_point(Vector2(r[0].x, r[0].z)), "%s: a ramp's foot is off the pool" % key)
+			check(d.layout.is_floor(d.layout.cell_of(low).x, d.layout.cell_of(low).y)
+				and d.layout.at(d.layout.cell_of(low).x, d.layout.cell_of(low).y) != "f", "%s: the ramp lands on floor" % key)
+		for i in 2:
+			var cell := d.layout.cell_of(d.ramp_base(key, i))
+			check(d.layout.is_floor(cell.x, cell.y) and not d.is_blocked(cell), "%s: ramp %d's foot is walkable" % [key, i])
+	for key in d.courses:
+		var c: JumpCourse = d.courses[key]
+		for i in c.platforms.size():
+			for ch in d.chests:
+				var m := c.mark(i)
+				check(Vector2(ch.position.x - m.x, ch.position.z - m.z).length() > 1.0,
+					"%s pad %d's landing spot is clear of chests (the bot landed on one)" % [key, i])
+	var hard: Array = BlightrootCourses.legs(d.courses.shaft).hard
+	for k in range(hard[0], hard[1]):
+		var gap: float = d.courses.shaft.measure(k).gap
+		check(gap >= 3.8 and gap <= Tuning.JUMP_GAP_OPTIONAL, "hard course link %d is a long hop (%.2f m)" % [k, gap])
+	d.free()
+
+
+## Platforms reachable from `from` over the shaft's links as they stand: a jump works both ways when
+## the far side is no more than a rise up, a lift only up and only while its vent lives.
+func _course_reach(c: JumpCourse, from: int) -> Dictionary:
+	var seen := {from: true}
+	var todo: Array[int] = [from]
+	while not todo.is_empty():
+		var i: int = todo.pop_back()
+		for l in c.links:
+			for dir in 2:
+				var a: int = l.from if dir == 0 else l.to
+				var b: int = l.to if dir == 0 else l.from
+				if a != i or seen.has(b) or not c.platforms[b].raised:
+					continue
+				if l.kind == "lift":
+					if dir == 1 or not c.platforms[a].active:
+						continue
+				elif c.platforms[b]._home.y - c.platforms[a]._home.y > Tuning.JUMP_RISE_MAX + 0.001:
+					continue
+				seen[b] = true
+				todo.append(b)
+	return seen
+
+
+func test_the_shaft_valve_kills_the_vent_and_raises_the_way_down_and_back() -> void:
+	var d := _hollow()
+	var c: JumpCourse = d.courses.shaft
+	var ledge: int = c.get_meta("ledge")
+	var goal: int = c.links[BlightrootCourses.legs(c).down[1] - 1].to
+	var before := _course_reach(c, 0)
+	check(before.has(ledge), "the vent lifts you to the ledge")
+	check(not before.has(goal), "no way down to valve chamber 3 before the valve")
+	check(before.has(c.get_meta("chest")), "the hard course's chest ledge is there from the start")
+	d.shaft_valve.finish_turn()
+	check(d.shaft_open and not c.platforms[c.get_meta("vent")].active, "the valve stops the vent")
+	check(BlightrootCourses.sunk_pads(c).is_empty(), "every root pad is up")
+	check(d.run.has_key(StringName(d.shaft_valve.save_key)), "the run remembers the valve")
+	var from_door := _course_reach(c, 0)
+	check(from_door.has(goal), "after the valve the key door side still reaches the goal pad")
+	check(_course_reach(c, goal).has(0), "and the goal pad reaches the start: the way back")
+	check(not _course_reach(c, goal).has(ledge), "the dead vent no longer reaches the ledge")
+	var saved := GateReturn.make(GloamfenField.ID, d.landing_point(), d.run)
+	d.free()
+	var e := _hollow()
+	GateReturn.apply_run(saved, e.run)
+	e.restore_run()
+	check(e.shaft_open and BlightrootCourses.sunk_pads(e.courses.shaft).is_empty(), "a reloaded run keeps the shaft open")
+	e.free()
+
+
+func test_the_crossing_plates_raise_its_pads() -> void:
+	var d := _hollow()
+	var c: JumpCourse = d.courses.crossing
+	eq(BlightrootCourses.sunk_pads(c).size(), 2, "two sinking pads wait under the channel")
+	check(not _course_reach(c, 0).has(c.platforms.size() - 1), "no way over before the plates")
+	d.crossing_plates._solve(false)
+	check(BlightrootCourses.sunk_pads(c).is_empty(), "the plates raise them")
+	check(_course_reach(c, 0).has(c.platforms.size() - 1) and _course_reach(c, c.platforms.size() - 1).has(0),
+		"the crossing goes over and back")
+	var island := d.layout.cell_of(d.valves[1].position)
+	eq(d.layout.at(island.x, island.y), ".", "valve 2 stands on the island")
+	check(not d.layout.room_rect("N").has_point(island), "the island is off the room (its fight stays out of the pool)")
+	d.free()
+
+
+func test_events_roll_on_the_alcoves_never_on_the_way_back() -> void:
+	var d := BlightrootHollow.new()
+	d.rng.seed = 145
+	TestCase.tree.root.add_child(d)   # _ready builds the Hollow, then its events
+	check(d.events != null and d.events.is_inside_tree(), "the Hollow has an event host")
+	eq(d.events.events.size(), Tuning.DEVENT_PER_RUN, "it rolls the usual number of events")
+	for ev in d.events.events:
+		eq(d.layout.at(ev.cell.x, ev.cell.y), "e", "event %s stands on an e spot" % ev.kind)
+		check(not d.event_backtrack.has(ev.cell), "event %s is off the way back" % ev.kind)
+	check(d.dressing != null, "the Hollow is dressed")
+	d.free()

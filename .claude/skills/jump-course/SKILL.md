@@ -50,3 +50,10 @@ Template: `JumpCourse.shaped()` (a placed course's model: one idea in four beats
   (`shaped()`), or the bot walks across the pool to it and falls forever (step 124b).
 - A test that adds a course to the tree must `free()` it (not `queue_free`): later tests in the same
   frame hit its bodies (step 27's blast test did).
+- A long run-up hop never takes off from a CRUMBLE cap: it gives way before the run-up ends and the bot
+  falls forever (repeated falls stack Poison until even the immortal bot dies; step 145).
+- In a dungeon (step 145, `BlightrootCourses`): the pool is one rect of `f` cells (no other cell inside it,
+  or standing there is a fall); `is_blocked` returns true on `f`; ramp feet sit off the pool on floor. Pads can
+  start under the pool (`raised = false`, `rise()`) and a vent can die (`stop_vent()`); split links into legs
+  (`set_meta("legs")`) so the route walks one at a time, and keep a way back both ways after anything that
+  kills a lift.

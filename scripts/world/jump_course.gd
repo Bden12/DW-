@@ -461,6 +461,10 @@ func ready_for(k: int) -> bool:
 	var l := links[k]
 	var a: int = l.from
 	var b: int = l.to
+	if not platforms[b].raised or not platforms[a].raised:
+		return false
+	if l.kind == "lift" and not platforms[a].active:
+		return false
 	if not platforms[b].solid() and platforms[b].kind != JumpPlatform.Kind.SINKING:
 		return false
 	if platforms[b].kind == JumpPlatform.Kind.SINKING:

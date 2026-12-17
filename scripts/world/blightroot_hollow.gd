@@ -31,9 +31,9 @@ const MAP := [
 	"###############################MMMMMMM###",
 	"###############################MMMMMMM###",
 	"##############NNNNNNNNNNN######MMMMMMM###",
-	"##############NNNNNNNNNNN######MMMMMMM###",
-	"##############NNNNNNNNNNN######MMMMMMM###",
-	"##############NNNNNNNNNNN######MMMMMMM###",
+	"##############NNNNNNNNNNNfff..#MMMMMMM###",
+	"##############NNNNNNNNNNNfff..#MMMMMMM###",
+	"##############NNNNNNNNNNNfff..#MMMMMMM###",
 	"##############NNNNNNNNNNN#########.######",
 	"###################.#############zzz#####",
 	"###################.######TTTTT##zzz#####",
@@ -54,18 +54,18 @@ const MAP := [
 	"#WWWWW###.#....122222221..###BBBBBBB#####",
 	"#########.####.111111111..###############",
 	"########uuu###..........#.K.#############",
-	"########uuu#####.......####jfffffffff####",
-	"########uuu########....####jjjfffffff####",
-	"###################..e.####ffjfffffff####",
-	"###################....####ffjjj..fff####",
-	"################....#######ffffjfffffHHH#",
-	"################.e.P#######ffffjjjjjZHHH#",
-	"################....#qqq###ffffjjffffHHH#",
-	"###################..qqq###fffffjjfff####",
-	"###################.#qqq###ffffffjfff####",
-	"###################s###########DDDDD#####",
-	"###################.###########DDDDD#####",
-	"###############AAAAAAAAA#######DDDDD#####",
+	"########uuu#####.......####fffffffff#####",
+	"########uuu########....####fffffffff#####",
+	"###################..e.####fffffffff#####",
+	"###################....####fffffffff#####",
+	"################....#######fffffffff#####",
+	"################.e.P#######fffffffff#####",
+	"################....#qqq###fffffffff#####",
+	"###################..qqq###fffffffff#####",
+	"###################.#qqq###fffffffff#####",
+	"###################s###########DDDDD#HHH#",
+	"###################.###########DDDDDZHHH#",
+	"###############AAAAAAAAA#######DDDDD#HHH#",
 	"###############AAAAAAAAA#nn##############",
 	"###############AAAAAAAAAYnn##############",
 	"###############AAAAAAAAA#nn##############",
@@ -143,6 +143,25 @@ var _vat_walls: Array[Node3D] = []
 var _vat_rot: Array[Node3D] = []
 var _pool_wall: Node3D
 var _vat_map: Array = []
+## The jump courses (BlightrootCourses): "shaft" (the Rot Shaft) and "crossing" (the combination room).
+var courses := {}
+var shaft_valve: Valve
+var shaft_open := false
+var crossing_plates: BloomPlates
+
+
+## What bloom plates (or a valve) open when they bring root pads up out of a pool.
+class PadRiser:
+	extends RefCounted
+	var pads: Array[JumpPlatform] = []
+
+	func open() -> void:
+		for p in pads:
+			p.rise()
+
+	func open_now() -> void:
+		for p in pads:
+			p.rise(true)
 
 
 func _init() -> void:
@@ -164,6 +183,9 @@ func _init() -> void:
 	trap_recipe = "fen_treasure_trap"
 	key_line = "The Rot Key turns. The way down the shaft is open."
 	boss_title = "The Gloam Matriarch"
+	event_set = "gloamfen"
+	# The alcoves off the south and east galleries: the way back from the shaft passes them again.
+	event_backtrack = [Vector2i(21, 30), Vector2i(26, 17)]
 
 
 static func make_layout(p_mode: Enums.Mode) -> TileLayout:
@@ -171,7 +193,6 @@ static func make_layout(p_mode: Enums.Mode) -> TileLayout:
 	l.open_south = ""   # a place of its own: the way out is a door in the walled mouth
 	if p_mode < Enums.Mode.HARD:
 		l.fill("HZ")
-	l.swap("f", "#")   # the edge pool: rock until row 135 makes it the Rot Shaft's fall pool
 	return l
 
 
@@ -246,15 +267,16 @@ func _build() -> void:
 		[{"kind": "Bogmarshal", "count": 1, "variant": Enums.Variant.NORMAL}, {"kind": "Gloomtoad", "count": 1},
 			{"kind": "Leechling", "count": 4}],
 	])
-	# Path ambushes: a root ambush on the way down to shrine 2, Sporewings over the shaft. (Never
+	# Path ambushes: a root ambush on the way down to shrine 2, Sporewings at the shaft's door. (Never
 	# beside the vat: its cells count as floor, so a trigger's spawn box would reach behind the rim.)
 	triggers.append(_trigger(&"path1", Vector2i(9, 24), Encounter.waves("fen_burrow_ambush", rng, Enums.Mode.NORMAL)))
-	triggers.append(_trigger(&"path2", Vector2i(29, 30), [[{"kind": "Sporewing", "count": 2},
+	triggers.append(_trigger(&"path2", Vector2i(25, 25), [[{"kind": "Sporewing", "count": 2},
 		{"kind": "Leechling", "count": 3, "style": "burrow"}]]))
 	# The way down: shrine 3 by the landing, then the Matriarch's arena (rows 137-138).
 	shrine3 = _shrine(layout.room_center("z") + Vector3(3.0, 0, 0), &"shrine3")
 	_plain("z")
 	_plain("M")
+	_build_courses()
 	_build_valves()
 	_build_vat()
 	_build_puzzles()
@@ -271,6 +293,34 @@ func _build() -> void:
 		rooms.append(hidden_room)
 	var bb := layout.bounds().grow(30.0)
 	_water(Vector3(bb.get_center().x, 0, bb.get_center().y), bb.size)
+	dressing = DungeonDressing.build(self, layout, DRESSING, _keep_clear(), hash(ID) + int(mode))
+
+
+## Points the dressing keeps props away from: anything you need to see, reach or land on.
+func _keep_clear() -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for h in hazards:
+		out.append(h.position)
+	var nodes: Array = [shrine, shrine2, shrine3, key_door, plate_gate, shaft_valve, stair_down, stair_up, exit_door]
+	nodes.append_array(chests + valves + bulbs + vine_walls.values() + eggs + secret_walls.values() + urns + mimics + triggers)
+	for n in nodes:
+		if is_instance_valid(n):
+			out.append(n.position)
+	for r in rooms:
+		out.append_array(r.emergence_spots())
+	for bp in [plates, rot_plates, crossing_plates]:
+		for pt in bp.plate_points:
+			out.append(bp.position + pt)
+	for key in courses:
+		var c: JumpCourse = courses[key]
+		for i in c.platforms.size():
+			out.append(c.mark(i))
+		for r in BlightrootCourses.RAMPS[key]:
+			out.append(c.position + r[0])
+			out.append(c.position + r[1])
+	for cell in layout.find("e"):
+		out.append(layout.center_v(cell))
+	return out
 
 
 # --- Valves and the vat -----------------------------------------------------------------------------
@@ -278,22 +328,97 @@ func _build() -> void:
 ## Valve k drains vat stage k and switches its hazards off: valve 1 (W) the north rot pool too,
 ## valve 2 (N) its room's spore traps, valve 3 (D) its room's pool.
 func _build_valves() -> void:
-	var spots := [["W", Vector3(-5.5, 0, 0), [&"pool_north"]], ["N", Vector3(0, 0, -6.0), [&"n_spores"]],
-		["D", Vector3(5.5, 0, 0), [&"d_pool"]]]
+	var spots := [[layout.room_center("W") + Vector3(-5.5, 0, 0), [&"pool_north"]],
+		[course_origin("crossing") + Vector3(21.5, 0, -11.5), [&"n_spores"]],   # on the crossing's island
+		[layout.room_center("D") + Vector3(2.5, 0, 5.0), [&"d_pool"]]]
 	for i in spots.size():
 		var v := Valve.new()
 		v.valve_name = "vat valve %d" % (i + 1)
 		v.group = &"vat"
 		var tags: Array[StringName] = []
-		for t in spots[i][2]:
+		for t in spots[i][1]:
 			tags.append(t)
 		v.hazard_tags = tags
-		v.position = layout.room_center(spots[i][0]) + spots[i][1]
+		v.position = spots[i][0]
 		add_child(v)
 		_persist(v, StringName("valve%d" % (i + 1)))
 		var k := i
 		v.turned.connect(func(_v): _drain(k))
 		valves.append(v)
+
+
+## The two jump courses, their pools on the map, the shaft valve on the halfway ledge and the
+## combination room's bloom plates (they raise the crossing's sinking pads).
+func _build_courses() -> void:
+	for key in BlightrootCourses.SITES:
+		var c := BlightrootCourses.build(key)
+		c.position = course_origin(key)
+		add_child(c)
+		courses[key] = c
+		var sz := BlightrootCourses.size_of(key)
+		_map_rect(c.position + Vector3(sz.x * 0.5, 0, -sz.y * 0.5), sz, "water")
+	var shaft: JumpCourse = courses.shaft
+	var ledge: int = shaft.get_meta("ledge")
+	shaft_valve = Valve.new()
+	shaft_valve.valve_name = "shaft valve"
+	shaft_valve.group = &"shaft"
+	shaft_valve.position = shaft.mark(ledge) + Vector3(1.8, 0, -1.8)
+	add_child(shaft_valve)
+	_persist(shaft_valve, &"shaft_valve")
+	shaft_valve.turned.connect(func(_v): _open_shaft())
+	var chest: int = shaft.get_meta("chest")
+	_chest(shaft.mark(chest) + Vector3(0, 0, -1.2), "hidden_chest")   # to the back: the landing stays clear
+	var riser := PadRiser.new()
+	riser.pads = BlightrootCourses.sunk_pads(courses.crossing)
+	var nc := layout.room_center("N")
+	crossing_plates = BloomPlates.new()
+	crossing_plates.mode = mode
+	crossing_plates.position = nc + Vector3(2.0, 0, 0)
+	var pts: Array[Vector3] = [Vector3(-6.0, 0, -8.0), Vector3(6.0, 0, 8.0)]
+	crossing_plates.plate_points = pts
+	crossing_plates.opens = [riser]
+	add_child(crossing_plates)
+	_persist(crossing_plates, &"crossing_plates")
+	crossing_plates.solved.connect(func(bp): run.add_key(StringName(bp.save_key)))
+
+
+## The south-west corner of course `key`'s pool cells (its local origin).
+func course_origin(key: String) -> Vector3:
+	var s: Dictionary = BlightrootCourses.SITES[key]
+	return layout.center_v(Vector2i(s.cols[0], s.rows[1])) + Vector3(-2.5, 0, 2.5)
+
+
+## The shaft valve turned: the vents die and the root pads rise (the way down and the way back).
+func _open_shaft(silent: bool = false) -> void:
+	if shaft_open:
+		return
+	shaft_open = true
+	var shaft: JumpCourse = courses.shaft
+	shaft.platforms[shaft.get_meta("vent")].stop_vent()
+	for p in BlightrootCourses.sunk_pads(shaft):
+		p.rise(silent)
+	if not silent:
+		run.add_key(StringName(shaft_valve.save_key))
+
+
+## The bot's waypoints for one leg of course `key` (BlightrootCourses.legs).
+func course_leg(key: String, leg: String) -> Array:
+	var c: JumpCourse = courses[key]
+	var r: Array = BlightrootCourses.legs(c)[leg]
+	return c.bot_waypoints().slice(r[0], r[1])
+
+
+## Each course as a pair of bank cells it joins (both ways: the shaft's return line runs back).
+func course_bridges() -> Array:
+	var out := []
+	for key in BlightrootCourses.SITES:
+		out.append([layout.cell_of(ramp_base(key, 0)), layout.cell_of(ramp_base(key, 1))])
+	return out
+
+
+## Where a walker lines up for ramp `i` of course `key` (world).
+func ramp_base(key: String, i: int) -> Vector3:
+	return course_origin(key) + BlightrootCourses.ramp_base(key, i)
 
 
 ## The vat: rot over each stage, and an invisible rim round it (shots pass) until its valve turns.
@@ -393,6 +518,10 @@ func restore_run() -> void:
 	for w in vine_walls.values():
 		w.apply_solved()
 	plates.apply_solved()
+	crossing_plates.apply_solved()
+	shaft_valve.apply_solved()
+	if shaft_valve.is_turned:
+		_open_shaft(true)
 	for i in valves.size():
 		if valves[i].is_turned:
 			_drain(i, true)
@@ -631,6 +760,7 @@ func is_blocked(cell: Vector2i) -> bool:
 	var ch := layout.at(cell.x, cell.y)
 	match ch:
 		"K": return not key_door.is_open
+		"f": return true   # a jump course's pool: the pads cross it
 		"g": return not plate_gate.is_open
 		"x": return not pool_drained
 		"w":
@@ -683,17 +813,39 @@ func route() -> Array:
 		{"at": secret_front("V"), "action": "secret", "mark": "V"},
 		{"at": layout.room_center("T"), "action": "plates", "plates": "rot"},
 		{"at": layout.room_center("N")},
-		{"at": valves[1].position + Vector3(0, 0, 1.6), "action": "valve", "valve": 1},
+		{"at": crossing_plates.position, "action": "plates", "plates": "cross"},
+		{"at": ramp_base("crossing", 0)},
+	]
+	out.append_array(course_leg("crossing", "over"))
+	out.append({"at": valves[1].position + Vector3(0, 0, 1.6), "action": "valve", "valve": 1})
+	out.append({"at": ramp_base("crossing", 1)})
+	out.append_array(course_leg("crossing", "back"))
+	out.append_array([
+		{"at": ramp_base("crossing", 0)},
 		{"at": layout.center_v(layout.find("b")[0]) + Vector3(-1.5, 0, 0), "action": "plates", "plates": "gate"},
 		{"at": layout.room_center("B"), "action": "key"},
 		{"at": layout.center_v(layout.find("K")[0]) + Vector3(-3.0, 0, 0), "action": "door"},
-	]
-	if mode >= Enums.Mode.HARD:
-		out.append({"at": secret_front("Z"), "action": "secret", "mark": "Z"})
-		out.append({"at": layout.room_center("H"), "action": "chests"})
+		{"at": ramp_base("shaft", 0)},
+	])
+	# The shaft: the hard course to its chest ledge and back, up the vent, the valve, down to D.
+	var shaft: JumpCourse = courses.shaft
+	out.append_array(course_leg("shaft", "hard"))
+	out.append({"at": shaft.mark(shaft.get_meta("chest")), "action": "chests"})
+	out.append_array(course_leg("shaft", "hard_back"))
+	out.append_array(course_leg("shaft", "up"))
+	out.append({"at": shaft_valve.position + Vector3(-1.4, 0, 1.4), "action": "valve", "valve": "shaft"})
+	out.append_array(course_leg("shaft", "down"))
 	out.append_array([
 		{"at": layout.room_center("D")},
 		{"at": valves[2].position + Vector3(-1.6, 0, 0), "action": "valve", "valve": 2},
+	])
+	if mode >= Enums.Mode.HARD:
+		out.append({"at": secret_front("Z"), "action": "secret", "mark": "Z"})
+		out.append({"at": layout.room_center("H"), "action": "chests"})
+	out.append({"at": ramp_base("shaft", 1)})
+	out.append_array(course_leg("shaft", "back"))
+	out.append_array([
+		{"at": ramp_base("shaft", 0)},
 		{"at": stair_down.position, "action": "stair"},
 		{"at": shrine3.position + Vector3(-2.5, 0, 0), "action": "shrine", "shrine": 2},
 		{"at": layout.room_center("M"), "action": "end"},

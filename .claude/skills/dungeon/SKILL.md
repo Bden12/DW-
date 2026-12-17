@@ -11,7 +11,7 @@ Model to copy: `scripts/world/drowned_spire.gd`. Design: GDD 09 (Dungeon design,
 (`dungeon_id`, band, `secrets`/`secret_marks`, `theme`, `affinity`, `hard_extras`, urns/mimic, `key_line`), builds in
 `_build()` with the base helpers (`_ambush`, `_trigger`, `_chest`, `_shrine`, `_hazard`, `_seal_secrets`, `_urns`,
 `_build_geometry`), and answers `is_blocked`, `route`, `checkpoint_position`. A mini-boss key: `key_dropped.emit`; a
-stair: `travel_requested.emit(p, at)`. Region 2's is `blightroot_hollow.gd` (vat stages, valves, plates, bulbs; map
+stair: `travel_requested.emit(p, at)`. Random events: set `event_set` (an Encounter set) and `event_backtrack` in `_init`; the base builds `DungeonEvents` over the `e` spots and the scene wires it (step 145). Dressing: `DungeonDressing.build(self, layout, DRESSING, _keep_clear(), seed)` with every pad, ramp, plate and puzzle in `_keep_clear`. Jump courses in a dungeon: skill `jump-course`. Region 2's is `blightroot_hollow.gd` (vat stages, valves, plates, bulbs; map
 source with a reach check in `tools/blightroot_map.py`); its bot run is `check.sh --region gloamfen --at dungeon`
 (`_hollow_phase` in `tests/smoke_arena.gd`). Keep Spire-only scene hookups behind `dungeon is DrownedSpire`.
 
