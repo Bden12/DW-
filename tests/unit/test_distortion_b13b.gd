@@ -38,14 +38,23 @@ func test_new_rows_have_a_cue_and_a_family() -> void:
 	check(Distortion.CURSES.has(&"lasting_weaken"), "the Weaken curse is a row")
 
 
-func test_boss_twists_roll_only_where_the_boss_has_them() -> void:
-	var spire_twist := false
-	for s in 200:
-		var h := Distortion.roll(rng(s), &"blightroot_hollow", Enums.Mode.HARD)
-		check(not h.has(&"boss_phase2") and not h.has(&"boss_borrow"), "the Matriarch's twists are B13c")
-		var d := Distortion.roll(rng(s), &"drowned_spire", Enums.Mode.NIGHTMARE)
-		spire_twist = spire_twist or d.boss_twist() != &""
-	check(spire_twist, "the Spire can roll a boss twist")
+func test_boss_twists_roll_in_both_dungeons() -> void:
+	for id in [&"drowned_spire", &"blightroot_hollow"]:
+		var seen := false
+		for s in 200:
+			seen = seen or Distortion.roll(rng(s), id, Enums.Mode.NIGHTMARE).boss_twist() != &""
+		check(seen, "%s can roll a boss twist" % id)
+
+
+func test_twist_reaches_the_matriarch() -> void:
+	var gm := GloamMatriarch.new()
+	_with(&"blightroot_hollow", [&"boss_phase2"]).empower(gm)
+	eq(gm.twist, &"phase2")
+	var gm2 := GloamMatriarch.new()
+	_with(&"blightroot_hollow", [&"boss_borrow"]).empower(gm2)
+	eq(gm2.twist, &"borrow")
+	gm.free()
+	gm2.free()
 
 
 func test_twist_reaches_the_leviathan_not_other_bosses() -> void:

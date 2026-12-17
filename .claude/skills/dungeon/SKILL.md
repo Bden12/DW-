@@ -86,5 +86,5 @@ New modifiers are rows in `Distortion.MODS` plus one hook; never a hidden number
 B13b (step 166): the other hooks. `_apply_distortion` reshuffles plain waves, mixes in the other dungeon's hazards
 (`Distortion.DUNGEONS[...].mix`), seeds Creeping floor (`_spread_sources`, ticked in `_process`) and places the
 roaming Rampager; the scene's `apply_look` dims the light and adds the lantern (Lanternlight). A boss takes a twist
-through a `twist` var set in `Distortion.empower` (`SpireLeviathan`; the Matriarch is plan row B13c): add the var,
+through a `twist` var set in `Distortion.empower` (`SpireLeviathan`, `GloamMatriarch`): add the var,
 read it at the boss's first frame, and set `boss_twists: true` for the dungeon. Test: `tests/unit/test_distortion_b13b.gd`.

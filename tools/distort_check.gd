@@ -89,6 +89,17 @@ func _run() -> void:
 	await _frames(90)
 	_ok(not arena._lantern.visible, "the lantern goes out once you leave")
 	_ok(is_equal_approx(p.statuses.weaken_residue, 1.0), "the Weaken trace lifts")
+	# Boss twists reach a real boss's first frame (Roused boss: both bosses start in phase 2).
+	for k in ["Spire Leviathan", "Gloam Matriarch"]:
+		var b := SliceContent.make_enemy(k)
+		b.setup(k, 10, Enums.Variant.NORMAL, 1, Enums.Mode.HARD)
+		d2.empower(b)   # no twist yet: phase 1
+		b.twist = &"phase2"
+		arena.add_child(b)
+		b.global_position = Vector3(400, 0, 400)
+		await _frames(4)
+		_ok(b.phase == 2, "%s starts in phase 2 with Roused boss" % k)
+		b.queue_free()
 	print("distort_check: %d failure(s)" % fails)
 	SaveService.erase(SAVE)
 	quit(1 if fails > 0 else 0)

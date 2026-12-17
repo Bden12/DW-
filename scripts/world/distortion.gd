@@ -73,12 +73,12 @@ const MP_REGEN_MULT := 0.5
 ## B13b: the Weaken residue's damage multiplier lives in Tuning.
 
 ## What each dungeon offers the roll, and its boss's Aether Core element. `boss_twists`: the boss
-## can start in phase 2 or borrow a move (the Spire Leviathan; the Gloam Matriarch is plan row B13c).
+## can start in phase 2 or borrow a move (the Spire Leviathan, the Gloam Matriarch).
 ## `mix`: the hazard kinds another dungeon's Borrowed floor drops in (this dungeon's own set).
 const DUNGEONS := {
 	&"drowned_spire": {"hazards": true, "events": false, "boss_twists": true, "element": Enums.Element.WATER,
 		"mix": [FloorHazard.Kind.SHOCK, FloorHazard.Kind.GEYSER, FloorHazard.Kind.MIRE]},
-	&"blightroot_hollow": {"hazards": true, "events": true, "boss_twists": false, "element": Enums.Element.DARK,
+	&"blightroot_hollow": {"hazards": true, "events": true, "boss_twists": true, "element": Enums.Element.DARK,
 		"mix": [FloorHazard.Kind.POISON, FloorHazard.Kind.TOXIC, FloorHazard.Kind.ROOTS]},
 }
 
@@ -242,6 +242,8 @@ func empower(e: Enemy) -> void:
 	e.reward_mult *= reward_mult()
 	if e is SpireLeviathan:
 		(e as SpireLeviathan).twist = boss_twist()
+	elif e is GloamMatriarch:
+		(e as GloamMatriarch).twist = boss_twist()
 	var t := pack_trait()
 	if t >= 0 and e.boss_rank == "":
 		e.gain_trait(t)

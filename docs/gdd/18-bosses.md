@@ -153,7 +153,10 @@ tells and the openings: only the order of the fight changes.
   lights and the pylon wakes"). The Drowning's rising water still waits for 30% HP. It does not roar at the start.
 - **Borrowed fury** (`borrow`): in phases 1 and 2 it adds the Drowning's **tide cross** (two lines over the
   pylon, one through you; the four corners are safe) to its moves. Same tell as in phase 3.
-- The Gloam Matriarch's twists are plan row B13c (after her row 138 merges).
+- **The Gloam Matriarch** takes the same two (`GloamMatriarch.twist`). **Roused boss:** she starts in the Bloom
+  (the mere risen, the islands in bloom, spore blooms from the first seconds, the room's Bloom message); the Rot Tide
+  still waits for 30% HP. **Borrowed fury:** her Lily and Bloom rotations add the Rot Tide's root lines (same
+  stomp tell, same 0.8 s closing rings).
 
 ### Co-op
 It turns to the nearest player, but every lunge goes at the player it didn't lunge at last, so

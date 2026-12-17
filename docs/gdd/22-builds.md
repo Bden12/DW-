@@ -263,15 +263,15 @@ best. Specialty ×2 stays. Tune in `Tuning`.
 | Spawns | Roaming Rampager (3): an Elite brute of one of the dungeon's own kinds (`Rampage.make`) waits on a corridor cell 30 m or more from the mouth, wakes when a player nears and tears into other enemies | "A Rampaging ..." message, red nameplate |
 | Hazard twists | Creeping floor (2): corridor hazards grow copies (GDD 14); Borrowed floor (2): the other dungeon's hazards on corridor cells (GDD 14) | the hazards themselves, run panel line |
 | Layout and events | Lanternlight (2): the dungeon's ambient and sun light ×0.3 and a warm lantern (15 m) follows you; warnings are unlit decals and stay red and bright; Shuffled halls (1): plain waves dealt between rooms again (GDD 09) | the dark; run panel line |
-| Boss twists | Roused boss (3): the Leviathan starts in its Storm phase; Borrowed fury (2): it adds the tide cross in phases 1-2 (GDD 18). The Spire only: the Matriarch's are B13c | the phase message; run panel line |
+| Boss twists | Roused boss (3): the Leviathan starts in its Storm phase, the Matriarch in her Bloom; Borrowed fury (2): the Leviathan adds the tide cross in phases 1-2, the Matriarch the root lines (GDD 18) | the phase message; run panel line |
 | Curses | Lingering weakness (2): a trace of Weaken (-8% damage dealt) that no cure, Purge, rest or expiry clears; a real Weaken (-20%) replaces it while it lasts. It shows as a Weaken icon that never drains | the status icon |
 
 - A `DUNGEONS` entry has `boss_twists` (the boss can take a twist) and `mix` (that dungeon's own hazard kinds).
-  The Hollow has `boss_twists: false` until B13c, so it never rolls Roused boss or Borrowed fury.
+  Both dungeons have `boss_twists: true` (row 138 merged during this step, so the Matriarch's twists were built
+  here and the planned row B13c is not needed).
 - Numbers: `Tuning` "Distorted dungeons" (`DISTORT_SPREAD_*`, `DISTORT_MIX_COUNT`, `DISTORT_DARK_LIGHT`,
   `DISTORT_LANTERN_*`, `DISTORT_WEAKEN_RESIDUE`).
-- **Left:** the Gloam Matriarch's boss twists (plan row **B13c**, once row 138 / step 157 is on `main`), the
-  reward curve tuned in B15, and a better Engine model. A bot route through a Distorted run is not built: the
+- **Left:** the reward curve tuned in B15, and a better Engine model. A bot route through a Distorted run is not built: the
   unit tests and `tools/distort_check.gd` cover the hooks.
 
 ## Element trees

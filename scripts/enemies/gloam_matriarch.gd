@@ -102,6 +102,10 @@ const CHAIN_PAUSE := 0.45
 
 var center := Vector3.ZERO
 var phase: int = 1
+## A Distorted run's boss twist (GDD 22, B13b), set by `Distortion.empower` before her first frame:
+## &"phase2" starts her in the Bloom (the mere risen, the islands in bloom, spore blooms running);
+## &"borrow" adds the Rot Tide's root lines to the Lily's and the Bloom's rotation.
+var twist: StringName = &""
 var stage: Stage = Stage.IDLE
 var break_gauge := 0.0
 var break_max := 1.0
@@ -329,7 +333,13 @@ func _physics_process(delta: float) -> void:
 		_anchored = true
 		center = Vector3(global_position.x, 0.0, global_position.z) - START
 		_body_y = body_mesh.position.y
-		_set_mere(1)
+		if twist == &"phase2":
+			phase = 2
+			_spore_t = SPORE_FIRST
+			_set_mere(2)
+			phase_changed.emit(phase)   # the room says it: the arena is already changed
+		else:
+			_set_mere(1)
 	if is_dead():
 		return
 	_tick_air(delta)
@@ -445,6 +455,8 @@ func leap_target(p: Vector3) -> Vector3:
 
 func _next_move() -> void:
 	var list: Array = ROTATION[phase]
+	if twist == &"borrow" and phase < 3:
+		list = list + ["roots"]   # Borrowed fury: the Rot Tide's root lines, same tell
 	var move: String = list[_move_index % list.size()]
 	_move_index += 1
 	if move == "rain" and sac_broken:
