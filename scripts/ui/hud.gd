@@ -668,6 +668,8 @@ func _update_boss() -> void:
 			GloamMatriarch.Stage.LEAP: gs = "AIRBORNE"
 		if gm.sac_broken:
 			gs += ("   ·   " if gs != "" else "") + "SAC BURST"
+		if gm.phase >= 3 and not gm.arena_valves.is_empty():
+			gs += ("   ·   " if gs != "" else "") + "TIDE DRAINED %d/4" % gm.tide_drained
 		_boss_state.text = gs
 	if lev:
 		ph = "   ·   %s" % lev.phase_name().to_upper()

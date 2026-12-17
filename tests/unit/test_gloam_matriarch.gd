@@ -1,7 +1,8 @@
 extends TestCase
 ## Step 156 (PLAN-region2 row 137): the Gloam Matriarch, Blightroot Hollow's boss (GDD 18). Her loop
 ## (croak → leap → flop → sunk), the tongue (lash or lodged), the break gauge, the venom sac and
-## phases 1-2 (Lily, Bloom).
+## phases 1-2 (Lily, Bloom). Step 157 (row 138): the Rot Tide (tide, valves, root lines, double leap),
+## the brood.
 
 func _root() -> Node:
 	return (Engine.get_main_loop() as SceneTree).root
@@ -192,11 +193,6 @@ func test_phase_two_bloom() -> void:
 	# Spore blooms come in waves on the islands, warned by red circles.
 	_run(e, func(): return e.spore_waves >= 1, 200)
 	check(e.spore_waves >= 1, "a spore wave opened")
-	# Phase 3 is row 138: she stays in the Bloom below 30%.
-	e.hp = e.max_hp * 0.1
-	e._enter(GloamMatriarch.Stage.IDLE, 0.0)
-	e._physics_process(0.05)
-	eq(e.phase, GloamMatriarch.MAX_PHASE)
 	_free([e, pc])
 
 
@@ -250,3 +246,147 @@ func test_sac_glows_venom_green() -> void:
 	if e.model and e.model.imported == false and ModelLibrary.use_art and ModelLibrary.art_path(&"gloam_matriarch") != "":
 		check(e.sac_tinted > 0, "the sac's glowing surfaces take the venom tint (%d)" % e.sac_tinted)
 	e.free()
+
+
+# --- Step 157 (row 138): the Rot Tide and the brood ------------------------------------------
+
+func _free_arena(e: GloamMatriarch) -> void:
+	for n in e.arena_valves + e.clutches + e.brood:
+		if is_instance_valid(n):
+			n.free()
+	for n in _root().get_children():
+		if n is EggCluster or n is Valve or (n is Enemy and n.kind == "Leechling"):
+			n.free()
+
+
+func test_rot_tide_rises_below_thirty() -> void:
+	var pc := _player(Vector3(0, 0, -6))
+	var e := _boss(Vector3.ZERO, pc)
+	var seen := {"phase": 0}
+	e.phase_changed.connect(func(p): seen.phase = p)
+	e.hp = e.max_hp * 0.5
+	e._physics_process(0.05)
+	eq(e.phase, 2)
+	e._enter(GloamMatriarch.Stage.IDLE, 0.0)
+	e.hp = e.max_hp * 0.25
+	e._physics_process(0.05)
+	eq(GloamMatriarch.MAX_PHASE, 3)
+	eq(e.phase, 3)
+	eq(seen.phase, 3)
+	eq(e.phase_name(), "Rot Tide")
+	eq(e.stage, GloamMatriarch.Stage.ROAR)
+	eq(e.tide.size(), 4)
+	eq(e.arena_valves.size(), 4)
+	# The tide swallows the outer islands; the middle, the pillars and the inner islands stay dry.
+	var c := e.center
+	var pts := GloamMatriarch.spore_points(c)
+	for i in pts.size():
+		check(e.in_tide(pts[i]) == (i % 2 == 1), "island %d: outer in the tide, inner dry" % i)
+	check(not e.in_tide(c), "the middle stays dry")
+	for p in GloamMatriarch.pillar_points(c):
+		check(not e.in_tide(p), "the pillars stand on dry ground")
+	for v in e.arena_valves:
+		check(not e.in_tide(v.global_position), "each valve is reached without wading")
+	_free_arena(e)
+	_free([e, pc])
+
+
+func test_valve_drains_only_its_side() -> void:
+	var pc := _player(Vector3(0, 0, -6))
+	var e := _boss(Vector3.ZERO, pc)
+	e.phase = 3
+	e._raise_tide()
+	var north: FloorHazard = e.tide[0]
+	var south: FloorHazard = e.tide[1]
+	eq(north.kind, FloorHazard.Kind.TOXIC)
+	var v: Valve = e.arena_valves[0]
+	v.finish_turn()
+	check(not north.active, "the north valve drains the north tide")
+	check(south.active and e.tide[2].active and e.tide[3].active, "and only the north")
+	eq(e.tide_drained, 1)
+	check(not e.in_tide(north.global_position), "the drained side is safe ground (mire, no poison)")
+	# A retry starts clean: clear_arena takes the tide and the valves down.
+	e.clear_arena()
+	eq(e.tide.size(), 0)
+	eq(e.arena_valves.size(), 0)
+	_free_arena(e)
+	_free([e, pc])
+
+
+func test_double_leap_sinks_only_after_the_second() -> void:
+	var pc := _player(Vector3(0, 0, 8))
+	var e := _boss(Vector3.ZERO, pc)
+	e.phase = 3
+	e._croak()
+	pc.global_position = Vector3(12, 0, 0)   # out of the shadow: the test player is level 1
+	_run(e, func(): return e.stage == GloamMatriarch.Stage.RISE, 80)
+	eq(e.stage, GloamMatriarch.Stage.RISE)
+	eq(e.sinks, 0)
+	eq(e.double_leaps, 1)
+	check(not e.is_open(), "the first flop is no opening")
+	_run(e, func(): return e.stage == GloamMatriarch.Stage.CROAK, 40)
+	eq(e.stage, GloamMatriarch.Stage.CROAK)   # straight into the second croak, its full tell
+	near(e._stage_t, GloamMatriarch.CROAK_TELL, 0.06)
+	_run(e, func(): return e.stage == GloamMatriarch.Stage.SUNK, 80)
+	eq(e.stage, GloamMatriarch.Stage.SUNK)
+	eq(e.sinks, 1)
+	near(e._stage_t, Tuning.MATRIARCH_SUNK[3], 0.06)
+	_free([e, pc])
+
+
+func test_root_line_runs_toward_you() -> void:
+	var pc := _player(Vector3(0, 0, 10))
+	var e := _boss(Vector3.ZERO, pc)
+	e.phase = 3
+	check("roots" in GloamMatriarch.ROTATION[3] and not ("roots" in GloamMatriarch.ROTATION[2]), "roots: Rot Tide only")
+	e._root_slam()
+	eq(e.stage, GloamMatriarch.Stage.ROOTS)
+	_run(e, func(): return e.root_lines >= 1, 60)
+	eq(e.root_lines, 1)
+	var snares := _root().get_children().filter(func(n): return n is FloorHazard and n.kind == FloorHazard.Kind.ROOTS)
+	check(snares.size() >= 1, "the first snare springs on the contact frame")
+	check(snares[0].global_position.z > 1.0, "toward the player")
+	_run(e, func(): return e.stage == GloamMatriarch.Stage.IDLE, 60)
+	eq(e.stage, GloamMatriarch.Stage.IDLE)
+	_free([e, pc])
+
+
+func test_brood_drops_as_she_rises_and_stops_with_the_sac() -> void:
+	var pc := _player(Vector3(0, 0, 8))
+	var e := _boss(Vector3.ZERO, pc)
+	e.hp = e.max_hp * 0.75
+	e.receive({"damage": 1.0, "crit": false}, null)
+	eq(e._brood_due, 1)   # one 20% step crossed
+	e._enter(GloamMatriarch.Stage.SUNK, 0.01)
+	e._sunk_len = 0.01
+	e._physics_process(0.05)
+	eq(e.stage, GloamMatriarch.Stage.RISE)
+	eq(e.clutches_dropped, 1)
+	eq(e._brood_due, 0)
+	var c: EggCluster = e.clutches[0]
+	eq(c.phase, EggCluster.Phase.PULSING)   # the warning: smash it before it hatches
+	c.advance(EggCluster.PULSE_TIME + 0.1)
+	eq(c.phase, EggCluster.Phase.HATCHED)
+	# Two more steps crossed; the sac bursts: nothing more is owed, the brood withers.
+	e.hp = e.max_hp * 0.35
+	e._count_brood()
+	check(e._brood_due >= 1, "more clutches owed")
+	e._burst_sac()
+	eq(e._brood_due, 0)
+	e._enter(GloamMatriarch.Stage.SUNK, 0.01)
+	e._physics_process(0.05)
+	eq(e.clutches_dropped, 1)
+	eq(e.brood_alive(), 0)
+	_free_arena(e)
+	_free([e, pc])
+
+
+func test_brood_pays_nothing() -> void:
+	var pc := _player(Vector3(0, 0, 8))
+	var e := _boss(Vector3.ZERO, pc)
+	var add := e._hatch_one(Vector3(3, 0, 3))
+	eq(add.kind, "Leechling")
+	eq(add.reward_mult, 0.0)
+	check(e.brood.has(add), "kept as her brood (freed with her)")
+	_free_arena(e)
+	_free([e, pc])
