@@ -278,7 +278,7 @@ func _build() -> void:
 	# The Gloam Matriarch (step 156, rows 137-138; GDD 18): a flooded arena of lily islands round
 	# four root pillars; she drives the mere, the pools and the spore blooms herself.
 	matriarch_room = _ambush("M", &"boss", [
-		[{"kind": "Gloam Matriarch", "count": 1, "at": Vector3.ZERO, "variant": Enums.Variant.NORMAL}],
+		[{"kind": "Gloam Matriarch", "count": 1, "at": GloamMatriarch.START, "variant": Enums.Variant.NORMAL}],
 	], "boss")
 	matriarch_room.level_bonus = 3
 	_build_mere(layout.room_center("M"))
@@ -306,7 +306,7 @@ func _build() -> void:
 ## the pillars).
 func open_portal() -> ReturnPortal:
 	portal = ReturnPortal.new()
-	portal.position = layout.room_center("M") + Vector3(0, 0, 4.0)
+	portal.position = layout.room_center("M") + Vector3(0, 0, 9.0)
 	add_child(portal)
 	portal.used.connect(func(p): portal_used.emit(p))
 	return portal

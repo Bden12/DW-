@@ -412,6 +412,11 @@ charge always ends with it stuck in the mud for 2.5 s, open from every side and 
 uproot → roots. Clearing the room drops the **Rot Key** once. The bot fight takes about 34 s (stuck 1, 11 hits while
 stuck; the bot never circles), and the bot checks it was stuck and hit while stuck.
 
+**The Gloam Matriarch** (step 156, `GloamMatriarch`; GDD 18) holds `M`, the boss room (level +3): four root pillars,
+lily islands and a mere along the walls (`_build_mere`). Her kill opens a return portal there (`open_portal`). The
+bot fights her at the end of the route and checks she leapt and sank, was hit while sunk or lodged, reached the
+Bloom and fell. Phase 3, the valves, the brood and the rewards are row 138.
+
 Both dungeons extend `DungeonBase` (step 144): the scene's signals and members, the settings (band, secrets, look,
 mimic, affinities) and the building helpers; each dungeon answers `is_blocked`, `route`, `checkpoint_position`.
 Check: `tools/sh/check.sh --region gloamfen --at dungeon`.

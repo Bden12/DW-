@@ -31,6 +31,7 @@ const WALL_MARGIN := 4.0        # she lands at least this far from a wall
 const PILLAR_OFFSET := 8.0      # four root pillars at (±8, ±8) round the middle
 const PILLAR_SIZE := Vector3(2.4, 5.0, 2.4)
 const MODEL_SCALE := 2.3        # the Gloomtoad's frame, colossal
+const START := Vector3(0, 0, -6)   # where she waits, from the arena's centre (north, facing the way in)
 const PHASE_HP := [1.0, 0.65, 0.3]
 const PHASE_NAMES := ["", "Lily", "Bloom", "Rot Tide"]
 const MAX_PHASE := 2            # row 138 adds the Rot Tide
@@ -128,9 +129,29 @@ func setup(p_kind: String, p_level: int, p_variant: Enums.Variant, seed_value: i
 	set_stats(stats)
 	if model:
 		model.scale = Vector3.ONE * MODEL_SCALE
+		_tint_sac()
 	break_max = max_hp * BREAK_SHARE
 	sac_max = max_hp * Tuning.MATRIARCH_SAC_SHARE
 	sac_hp = sac_max
+
+
+## The sac glows venom green, whatever her element's glow (Dark's is violet): its glowing surfaces
+## take their own emissive material.
+func _tint_sac() -> void:
+	var venom := StandardMaterial3D.new()
+	venom.albedo_color = Color(0.45, 0.75, 0.18)
+	venom.emission_enabled = true
+	venom.emission = Color(0.4, 0.85, 0.15)
+	venom.emission_energy_multiplier = 1.2
+	venom.roughness = 0.35
+	for n in model.find_children("*sac*", "", true, false):
+		for mi in [n] + n.find_children("*", "MeshInstance3D", true, false):
+			if not (mi is MeshInstance3D) or (mi as MeshInstance3D).mesh == null:
+				continue
+			for i in (mi as MeshInstance3D).mesh.get_surface_count():
+				var m := (mi as MeshInstance3D).get_active_material(i) as StandardMaterial3D
+				if m and m.emission_enabled:
+					(mi as MeshInstance3D).set_surface_override_material(i, venom)
 
 
 ## The four root pillars round the arena's middle (they stop her tongue, and shots).
@@ -259,7 +280,7 @@ func _burst_sac() -> void:
 func _physics_process(delta: float) -> void:
 	if not _anchored:
 		_anchored = true
-		center = Vector3(global_position.x, 0.0, global_position.z)
+		center = Vector3(global_position.x, 0.0, global_position.z) - START
 		_body_y = body_mesh.position.y
 		_set_mere(1)
 	if is_dead():
