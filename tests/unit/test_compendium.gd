@@ -213,6 +213,41 @@ func test_relics_are_listed_from_the_data() -> void:
 		check(relics.desc.contains(r.display_name), "relic " + r.display_name)
 
 
+## Step 176: the item systems (affixes, glass, spells from gear, Forge reroll and corruption, targeted
+## chests, the Curio Trader) each have a page built from their data.
+func _entry(section: String, title: String) -> Dictionary:
+	var found: Array = Compendium.section_entries(section, Compendium.context(_progress())).filter(func(e): return e.text == title)
+	check(not found.is_empty(), "%s has %s" % [section, title])
+	return found[0] if not found.is_empty() else {"desc": ""}
+
+
+func test_item_systems_have_pages() -> void:
+	var glass := _entry("gear", "Glass gear")
+	for id in Tuning.GLASS_PERKS:
+		check(String(glass.desc).contains(GlassPerks.display_name(id)), "glass perk " + String(id))
+	var spells := _entry("gear", "Spells from gear")
+	for id in SliceContent.UTILITY_SPELLS:
+		check(String(spells.desc).contains(SliceContent.spell(id).display_name), "granted spell " + String(id))
+	for fam in SpellGrants.POOLS:
+		check(String(spells.desc).contains(fam), "spell pool " + fam)
+	var forge := _entry("gear", "The Forge: reroll and corruption")
+	check(String(forge.desc).contains(str(Tuning.REROLL_GOLD[0])) and String(forge.desc).contains(str(Tuning.CORRUPT_GOLD[0])), "forge prices from Tuning")
+	check(String(_entry("gear", "Targeted chests and the Curio Trader").desc).contains(str(Tuning.CURIO_STOCK)), "curio stock")
+	check(String(_entry("gear", "Affixes").desc).contains("Stat share"), "affix kinds")
+	var chips := String(_entry("gear", "Chips").desc)
+	for r in Tuning.CHIP_RECIPES:
+		if not String(r[2]).ends_with("*"):
+			check(chips.contains(Tuning.TRIGGER_CHIPS[r[2]].name), "fusion " + String(r[2]))
+
+
+func test_no_dev_step_numbers_in_player_text() -> void:
+	var c := Compendium.context(_progress())
+	var rx := RegEx.create_from_string("\\b[Ss]tep \\d{2,}")
+	for s in CompendiumText.SECTIONS:
+		for e in Compendium.section_entries(s.id, c):
+			check(rx.search(String(e.desc)) == null, "%s / %s names a dev step" % [s.id, e.text])
+
+
 func test_title_and_menu_wiring() -> void:
 	check("compendium" in TitleUI.main_ids(false), "title entry")
 	var sc := (Engine.get_main_loop() as SceneTree)

@@ -26,7 +26,7 @@ const SECTIONS := [
 	{"id": "weapons", "title": "Weapons", "icon": "slash",
 		"blurb": "Every weapon family: its type, combo, finisher, and when it unlocks."},
 	{"id": "gear", "title": "Chips, relics, tech and disks", "icon": "chip",
-		"blurb": "Sockets, grades, relics, tech levels, disks, prices and dismantling."},
+		"blurb": "Chips and fusion, affixes, relics, weapon and armor perks, glass gear, spells from gear, the Forge, targeted chests, tech, disks, prices and dismantling."},
 	{"id": "enemies", "title": "Enemies", "icon": "enemy",
 		"blurb": "Every kind you have met, with numbers at your current mode, weak points and how to answer its tell."},
 	{"id": "hazards", "title": "Hazards", "icon": "hazard",
@@ -420,7 +420,7 @@ const DISK_TEXT := {
 const MORE_IDS := ["guard", "packs", "elites", "forge", "shardkeeper", "levels", "siege", "saving", "traits", "controls"]
 const MORE_TITLES := {
 	"guard": ["Guard and parry", "core"], "packs": ["Packs, commanders and plays", "enemy"],
-	"elites": ["Elite traits", "enemy"], "forge": ["The Forge: Prime upgrades", "upgrade"],
+	"elites": ["Elite traits", "enemy"], "forge": ["The Forge", "upgrade"],
 	"shardkeeper": ["Shards and the Shardkeeper", "shard"], "levels": ["Levels and experience", "stats"],
 	"siege": ["The gate siege", "mode"], "saving": ["Saving and knock-outs", "save"],
 	"traits": ["Form traits and ascendancy", "stats"],
