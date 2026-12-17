@@ -224,6 +224,7 @@ static func _gear_to(g: GearItem) -> Dictionary:
 		"prime": g.prime,
 		"prime_level": g.prime_level,
 		"prime_points": g.prime_points,
+		"prime_choice": g.prime_choice.duplicate(),   # step 160 (B9)
 		"chip_slots": g.chip_slots,
 		"relic": String(g.relic_id),   # step 153 (B5): the slot-1 relic this weapon remembers
 		"chips": chips,
@@ -231,6 +232,8 @@ static func _gear_to(g: GearItem) -> Dictionary:
 		"bought": g.bought,
 		"locked": g.locked,
 		"perk": String(g.perk),
+		"wperk": String(g.perk) if g.is_weapon() else "",
+		"mastery": g.mastery.map(func(m): return String(m)),
 		"spell": String(g.spell),
 	}
 
@@ -246,6 +249,31 @@ static func _perk_from(d: Dictionary, g: GearItem) -> StringName:
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
 	return ArmorPerks.roll(rng, g.armor.family)
+
+
+## Step 154: a weapon's rolled perk ("wperk"; an unknown id loads as none; a dropped weapon from a save
+## made before weapon perks rolls one once) and its picked mastery slots (unknown ids load as no pick).
+static func _weapon_perk_from(d: Dictionary, g: GearItem) -> StringName:
+	if d.has("wperk"):
+		var id := StringName(str(d.wperk))
+		return id if WeaponPerks.valid_rolled(g.weapon.family, id) else &""
+	if g.bought:
+		return &""
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	return WeaponPerks.roll(rng, g.weapon.family)
+
+
+static func _mastery_from(d: Dictionary, g: GearItem) -> Array:
+	var out: Array = []
+	for m in d.get("mastery", []):
+		var id := StringName(str(m))
+		out.append(id if WeaponPerks.valid_mastery(g.weapon.family, id) and not out.has(id) else &"")
+		if out.size() >= 2:
+			break
+	if out.is_empty():
+		out.append(&"")
+	return out
 
 
 static func _gear_from(d: Dictionary) -> GearItem:
@@ -265,6 +293,7 @@ static func _gear_from(d: Dictionary) -> GearItem:
 	g.prime = bool(d.get("prime", false)) and g.is_weapon()
 	g.prime_level = int(d.get("prime_level", 0))
 	g.prime_points = float(d.get("prime_points", 0.0))
+	g.prime_choice = _prime_choice_from(d.get("prime_choice", null))
 	g.bought = bool(d.get("bought", false))
 	g.relic_id = StringName(d.get("relic", "")) if g.is_weapon() else &""
 	g.locked = bool(d.get("locked", false))
@@ -272,6 +301,9 @@ static func _gear_from(d: Dictionary) -> GearItem:
 		g.perk = _perk_from(d, g)
 		var sid := StringName(str(d.get("spell", "")))
 		g.spell = sid if SpellGrants.valid_for(g.armor.family, sid) else &""   # unknown ids load as none
+	else:
+		g.perk = _weapon_perk_from(d, g)
+		g.mastery = _mastery_from(d, g)
 	var chips: Array = d.get("chips", [])
 	for i in mini(chips.size(), g.chip_slots):
 		var c: Dictionary = chips[i]
@@ -285,6 +317,16 @@ static func _gear_from(d: Dictionary) -> GearItem:
 ## Step 152 (Builds B3, GDD 22): a flat "stat" affix from an older save becomes the nearest share ("pct"),
 ## keeping its roll quality (how far it sat from the grade's base number, clamped to the roll range). The kind
 ## itself says which is which, so loading twice never converts twice. Resistance and crit affixes are unchanged.
+## Step 160 (B9): a Prime's chosen effects. Missing or malformed (every save before this step) = nothing
+## chosen, which plays as the effect the weapon always had.
+static func _prime_choice_from(v) -> Array:
+	var out := [-1, -1, -1]
+	if v is Array:
+		for i in mini(v.size(), 3):
+			out[i] = clampi(int(v[i]), -1, 1)
+	return out
+
+
 static func _affix_from(a: Dictionary, grade: int) -> Dictionary:
 	var kind := str(a.kind)
 	var key := int(a.key)

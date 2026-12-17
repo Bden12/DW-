@@ -18,6 +18,7 @@ var prime: bool = false
 var prime_level: int = 0
 ## Forge points past the last level up (fodder overflow carries over).
 var prime_points: float = 0.0
+var prime_choice: Array = [-1, -1, -1]   # step 160 (B9): option (0 or 1) at +3 / +6 / +10; -1 = not chosen, acts as 0
 ## A weapon remembers the slot-1 relic it was last used with (step 153); "" = none chosen.
 var relic_id: StringName = &""
 var chip_slots: int = 0
@@ -31,6 +32,9 @@ var locked: bool = false
 var affixes: Array = []
 ## Step 129: a rolled armor perk (ArmorPerks id; "" = none). Drops roll one; shop armor has none.
 var perk: StringName = &""
+## Step 154 (Builds B4): a weapon's picked mastery perks, one entry per slot (WeaponPerks ids; "" = no pick,
+## the first unlocked one is used). One slot; an Epic or better drop rarely has two. `perk` is the rolled one.
+var mastery: Array = [&""]
 ## Step 155 (Builds B8): a utility spell this armor grants while worn (SpellGrants id; "" = none).
 var spell: StringName = &""
 
@@ -224,15 +228,40 @@ func display_name() -> String:
 	if prime:
 		n = "Prime " + n + ("" if prime_level == 0 else " +%d" % prime_level)
 	if perk != &"":
-		n += " · " + ArmorPerks.display_name(perk)
+		n += " · " + perk_name()
 	return n
+
+
+## The rolled perk's name (armor perks and weapon perks share the `perk` field).
+func perk_name() -> String:
+	return WeaponPerks.display_name(perk) if is_weapon() else ArmorPerks.display_name(perk)
+
+
+func perk_text() -> String:
+	return WeaponPerks.describe(perk) if is_weapon() else ArmorPerks.describe(perk)
+
+
+## The mastery perks this weapon has active at `tech` of its type.
+func active_mastery(tech: float) -> Array:
+	return WeaponPerks.active(weapon.family, mastery, tech) if is_weapon() else []
+
+
+## Picks `id` for mastery slot `slot` (it must be unlocked; the same perk can't sit in two slots).
+func pick_mastery(slot: int, id: StringName, tech: float) -> bool:
+	if not is_weapon() or slot < 0 or slot >= mastery.size() or not WeaponPerks.is_unlocked(weapon.family, id, tech):
+		return false
+	for i in mastery.size():
+		if i != slot and mastery[i] == id:
+			mastery[i] = &""
+	mastery[slot] = id
+	return true
 
 
 func full_name() -> String:
 	return "%s %s" % [Enums.RARITY_NAMES[rarity], display_name()]
 
 
-func describe() -> String:
+func describe(tech: float = -1.0) -> String:
 	var lines: Array[String] = []
 	if is_weapon():
 		lines.append("%s · ATK %d · needs %s tech %d" % [Enums.WEAPON_TYPE_NAMES[weapon.type], roundi(shown_atk()),
@@ -244,12 +273,20 @@ func describe() -> String:
 			feel += " · Dodge %d%%" % roundi(weapon.dodge_chance() * 100)
 		lines.append(feel)
 		lines.append("Archetype: %s, +%d%% SPD" % [Tuning.archetype_label(weapon.family), roundi(Tuning.archetype_spd(weapon.family) * 100)])
+		if perk != &"":
+			lines.append("Perk: %s - %s" % [perk_name(), perk_text()])
+		if tech >= 0.0:
+			var act := active_mastery(tech)
+			for i in WeaponPerks.mastery(weapon.family).size():
+				var id: StringName = WeaponPerks.mastery(weapon.family)[i]
+				var state := "ACTIVE" if act.has(id) else ("unlocked" if tech >= WeaponPerks.unlock_tech(i) else "needs %d tech" % WeaponPerks.unlock_tech(i))
+				lines.append("Mastery %s (%s): %s" % [WeaponPerks.display_name(id), state, WeaponPerks.describe(id)])
 	else:
 		lines.append("%s · needs Lv %d" % [armor.slot_name(), armor.level_required()])
 		if armor.haste:
 			lines.append("Haste +%d%% swing and run speed" % roundi(armor.haste_bonus() * 100))
 		if perk != &"":
-			lines.append("Perk: %s - %s" % [ArmorPerks.display_name(perk), ArmorPerks.describe(perk)])
+			lines.append("Perk: %s - %s" % [perk_name(), perk_text()])
 		if spell != &"":
 			lines.append("Grants spell: %s" % SpellGrants.describe(spell))
 	var s := stat_bonus()
@@ -271,10 +308,10 @@ func describe() -> String:
 	if not parts.is_empty():
 		lines.append(", ".join(parts))
 	if prime and is_weapon():
-		var texts := PrimeUpgrade.effect_texts(weapon.type)
-		for i in texts.size():
+		for i in Tuning.PRIME_EFFECT_LEVELS.size():
 			var at: int = Tuning.PRIME_EFFECT_LEVELS[i]
-			lines.append("%s +%d: %s" % ["Prime" if prime_level >= at else "(locked)", at, texts[i]])
+			var opt := PrimeEffects.chosen(self, i)
+			lines.append("%s +%d: %s" % ["Prime" if prime_level >= at else "(locked)", at, PrimeEffects.text(weapon.type, i, opt)])
 	lines.append("Chip slots %d" % chip_slots)
 	for c in chips:
 		lines.append("  [%s]" % (ChipHelp.effect_line(c) if c else "empty"))

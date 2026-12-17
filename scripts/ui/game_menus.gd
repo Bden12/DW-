@@ -46,7 +46,7 @@ static func worn_for(player: PlayerController, g: GearItem) -> GearItem:
 static func gear_entry(player: PlayerController, g: GearItem, extra: Dictionary = {}) -> Dictionary:
 	var eq := player.progress.equipment
 	var worn := worn_for(player, g)
-	var e := {"text": g.full_name(), "desc": g.describe(), "icon": gear_icon(g),
+	var e := {"text": g.full_name(), "desc": g.describe(player.progress.tech.get_tech(g.weapon.type) if g.is_weapon() else -1.0), "icon": gear_icon(g),
 		"color": UiStyle.rarity_color(g.rarity), "pips": g.rarity + 1,
 		"subtitle": "%s  ·  %s" % [UiStyle.RARITY_NAMES[g.rarity],
 			(Enums.WEAPON_TYPE_NAMES[g.weapon.type] + " weapon") if g.is_weapon() else g.armor.slot_name()],
@@ -84,8 +84,8 @@ static func _bag_root(menu: MenuScreen, player: PlayerController, scene: Node = 
 	var out: Array = []
 	var tline := StatHelp.tech_line(p.tech, eq.weapon.weapon.type)
 	out.append(gear_entry(player, eq.weapon, {"text": eq.weapon.full_name(), "tag": "WEAPON", "equipped": false,
-		"subtitle": tline, "desc": tline + "\n\n" + eq.weapon.describe() + "\n\n" + StatHelp.what("TECH"),
-		"action": func(): menu.push("Choose a weapon", func(): return _weapon_page(player))}))
+		"subtitle": tline, "desc": tline + "\n\n" + eq.weapon.describe(p.tech.get_tech(eq.weapon.weapon.type)) + "\n\n" + StatHelp.what("TECH"),
+		"action": func(): menu.push("Choose a weapon", func(): return _weapon_page(player, menu))}))
 	for slot in [ArmorDef.Slot.CORE, ArmorDef.Slot.BOARD]:
 		var worn: GearItem = eq.core if slot == ArmorDef.Slot.CORE else eq.board
 		var label: String = SLOT_NAMES[1 + slot]
@@ -142,14 +142,15 @@ static func _bag_root(menu: MenuScreen, player: PlayerController, scene: Node = 
 	return out
 
 
-static func _weapon_page(player: PlayerController) -> Array:
+static func _weapon_page(player: PlayerController, menu: MenuScreen = null) -> Array:
 	var out: Array = []
 	for g in BagSort.sorted(player.progress.inventory.weapons()):
 		var why := Equipment.blocker(g, player.progress)
 		var slot := WeaponFavourites.slot_of(player.progress, g)
 		var extra := {"on_sort": BagSort.cycle, "sort_name": BagSort.mode_name(), "tag": why, "tag_color": UiStyle.loss(), "disabled": why != "",
 			"action": func(): if g != player.weapon_item: player.equip_weapon(g),
-			"on_fav": func(): toggle_favourite(player, g)}
+			"on_fav": func(): toggle_favourite(player, g),
+			"on_perks": func(): menu.push("%s: mastery" % g.base_name(), func(): return _mastery_page(menu, player, g))}
 		if slot >= 0:   # the number is the slot the swap key cycles in (text, not just colour)
 			extra["badge"] = ("EQUIPPED  ·  " if g == player.weapon_item else "") + "FAV %d" % (slot + 1)
 		out.append(gear_entry(player, g, extra))
@@ -373,6 +374,28 @@ static func _component_page(player: PlayerController) -> Array:
 	return out
 
 
+## Step 154: the mastery picker. One row per perk (per slot when the weapon has two): its tech gate,
+## whether it is active, and the text. Picking one for a slot swaps it out of the other slot.
+static func _mastery_page(menu: MenuScreen, player: PlayerController, g: GearItem) -> Array:
+	var tech := player.progress.tech.get_tech(g.weapon.type)
+	var act := g.active_mastery(tech)
+	var out: Array = []
+	for s in g.mastery.size():
+		for i in WeaponPerks.mastery(g.weapon.family).size():
+			var id: StringName = WeaponPerks.mastery(g.weapon.family)[i]
+			var open := tech >= WeaponPerks.unlock_tech(i)
+			var tag := "ACTIVE" if (act.size() > s and act[s] == id) else ("" if open else "needs %d tech" % WeaponPerks.unlock_tech(i))
+			out.append({"text": ("Slot %d: " % (s + 1) if g.mastery.size() > 1 else "") + WeaponPerks.display_name(id),
+				"icon": "upgrade" if open else "lock", "tag": tag, "tag_color": UiStyle.GOLD if tag == "ACTIVE" else UiStyle.loss(),
+				"disabled": not open, "desc": WeaponPerks.describe(id) + ("" if open else "\n\nUnlocks at %d %s tech (you have %d)." % [WeaponPerks.unlock_tech(i), Enums.WEAPON_TYPE_NAMES[g.weapon.type], floori(tech)]),
+				"action": func():
+					if g.pick_mastery(s, id, tech):
+						player.recompute_stats()
+						menu.flash("%s is active." % WeaponPerks.display_name(id))
+						menu.refresh()})
+	return out
+
+
 ## One bag item: Lock, Dismantle (weapons; shows what it would give) and Destroy (shop-bought gear). Each asks first.
 static func _bag_item_page(menu: MenuScreen, player: PlayerController, g: GearItem, scene: Node = null) -> Array:
 	var p := player.progress
@@ -390,6 +413,9 @@ static func _bag_item_page(menu: MenuScreen, player: PlayerController, g: GearIt
 			g.locked = not g.locked
 			menu.flash("%s is now %s." % [g.full_name(), "locked" if g.locked else "unlocked"])})
 	if g.is_weapon():
+		out.append({"text": "Mastery perks", "icon": "upgrade", "tag": "%d slot%s" % [g.mastery.size(), "" if g.mastery.size() == 1 else "s"],
+			"desc": "Pick which unlocked perk is active on this weapon. Perks unlock as your %s tech rises." % Enums.WEAPON_TYPE_NAMES[g.weapon.type],
+			"action": func(): menu.push("%s: mastery" % g.base_name(), func(): return _mastery_page(menu, player, g))})
 		var disk_note := " Each dismantle has a %d%% chance to also give 1-2 disks." % roundi(Tuning.DISMANTLE_DISK_CHANCE * 100)
 		out.append({"text": "Dismantle", "icon": "upgrade", "tag": why.to_upper() if why != "" else gain, "tag_color": UiStyle.loss() if why != "" else UiStyle.GOLD,
 			"disabled": why != "",
@@ -972,7 +998,7 @@ static func _forge_item(menu: MenuScreen, player: PlayerController, g: GearItem,
 		info.append("Needs %d %s (you have %d)." % [Dismantle.upgrade_cost(next), SliceContent.component_name(g.weapon.family), Dismantle.count(p, g.weapon.family)])
 		var idx: int = Tuning.PRIME_EFFECT_LEVELS.find(next)
 		if idx >= 0:
-			info.append("Unlocks: %s." % PrimeUpgrade.effect_texts(g.weapon.type)[idx])
+			info.append("Unlocks a choice: %s, or %s." % [PrimeEffects.text(g.weapon.type, idx, 0), PrimeEffects.text(g.weapon.type, idx, 1)])
 		info.append("Extra points carry over to the next level.")
 	out.append({"text": head, "tag": why, "tag_color": UiStyle.loss(), "icon": "upgrade", "color": UiStyle.GOLD, "desc": "\n".join(info),
 		"disabled": why != "",
@@ -984,6 +1010,26 @@ static func _forge_item(menu: MenuScreen, player: PlayerController, g: GearItem,
 				menu.flash("%s is now +%d!" % [g.display_name().split(" +")[0], g.prime_level])
 			else:
 				menu.flash("Not yet: %s." % why)})
+	# Step 160 (B9): each unlocked tier offers two effects; the first pick is free, a switch costs gold.
+	for tier in Tuning.PRIME_EFFECT_LEVELS.size():
+		if not PrimeEffects.unlocked(g, tier):
+			continue
+		var cur := PrimeEffects.chosen(g, tier)
+		var other := 1 - cur
+		var why2 := PrimeEffects.blocker(g, tier, other, p)
+		var fee := PrimeEffects.switch_fee(g, tier)
+		var tg := "free" if fee == 0 else "%d gold" % fee
+		out.append({"text": "+%d effect: %s" % [Tuning.PRIME_EFFECT_LEVELS[tier], PrimeEffects.text(g.weapon.type, tier, cur)],
+			"tag": why2 if why2 != "" else tg, "tag_color": UiStyle.loss() if why2 != "" else UiStyle.GOLD, "icon": "stats",
+			"desc": "Switch to: %s\nFee %s (the first pick of a tier is free)." % [PrimeEffects.text(g.weapon.type, tier, other), tg],
+			"disabled": why2 != "",
+			"action": func():
+				if PrimeEffects.choose(g, tier, other, p):
+					player.recompute_stats()
+					menu.flash("+%d effect: %s" % [Tuning.PRIME_EFFECT_LEVELS[tier], PrimeEffects.text(g.weapon.type, tier, other)])
+					menu.refresh()
+				else:
+					menu.flash("Not yet: %s." % why2)})
 	out.append({"text": "Auto-select fodder (cheapest first)", "icon": "stats", "desc": "Picks your least valuable spare weapons until the next level is covered.",
 		"action": func():
 			picked.clear()

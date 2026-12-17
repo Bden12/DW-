@@ -58,6 +58,21 @@
 
 **ROMs** (boards only) are rarer and carry bigger effects, e.g. "+15% XP", "+25% shard pickup", "Auto-use HP Disk at 25% HP".
 
+## Weapon perks (step 154, plan row B4)
+Written in the shared trigger → effect language of GDD 22 (`WeaponPerks`, rules in `BuildEvents` format, source `wperk`).
+- **Rolled perk:** every weapon that *drops* rolls one of its family's 3 perks (`GearItem.perk`, shown after the name, e.g.
+  "Rapier · Needle"); shop weapons have none. Like armor: saved by id, an unknown id loads as none, an old dropped
+  weapon rolls once on load (`wperk` key), an old bought one stays plain.
+- **Mastery perks:** each of the 21 families has 4 fixed perks that unlock at **150 / 400 / 800 / 1300** tech of the
+  weapon's type (`Tuning.MASTERY_TECH`; settled). A weapon has **one** mastery slot; an **Epic or better drop has a 12%
+  chance** (`Tuning.MASTERY_SECOND_CHANCE`) of a second. You pick the active perk per slot (weapons page: **P** / pad
+  Select, or the "Mastery perks" row on a bag weapon); a slot with no pick, or whose pick is not unlocked, uses the first
+  unlocked perk not in use, so a fresh slot is never dead. The same perk can't fill two slots. Picks are saved in `mastery`.
+- Perks express the family: Rapier's Counterpoint (a dodge leaves the attacker Exposed), Lance's Skewer Deep (charged
+  blows Shock), Spear's Skewer (charged blows stack Bleed), Flail's Spin Up (every 4th swing hits harder), and so on.
+  They use only existing effects (statuses, damage buff, ward, heal, Hastened/Fortified) and so react with GDD 22's reactions.
+- The weapon page lists the rolled perk and all four mastery perks with their gate; the Compendium has a "Weapon perks" table.
+
 ## Relics
 **Step 153 (builds plan row B5, GDD 22): chosen by hand, in two slots, no tiers.** The game never picks a relic for you.
 - **Slot 1 (type-locked, weapon-shaping).** Works only with its weapon type. Each weapon remembers the slot-1 relic you gave it (`GearItem.relic_id`, saved with the weapon), so favourites keep their own. A weapon with no memory keeps the relic you already wear if it fits its type, otherwise the slot is empty ("No relic chosen for X weapons"). The relics of a type are trade-offs, not upgrades.
@@ -116,6 +131,7 @@ Saves: `equipped.relic` is slot 1 (the worn weapon's), `equipped.relic2` slot 2,
 - **Armory**: Alpha and Beta armor cores and boards; stock rotates on each return to town.
 - **Chip Shop**: Alpha chips.
 - **Forge**: Prime weapon upgrades, salvage (break items into materials) and, in the endgame, corruption.
+- **Prime choices (step 160, GDD 22):** a Prime's +3 / +6 / +10 effects each have two options for its weapon type (`PrimeEffects`); the Forge page of the weapon lists the unlocked tiers, first pick free, later switches cost 400 / 1000 / 2500 gold. Option 0 is the old effect (every 4th attack, +20% crit damage, the bigger version), option 1 a trigger rule (e.g. Slash +6: crits make you Hastened). Saved as `prime_choice` on the gear (missing = nothing chosen = the old effects).
 - **Arms Dealer**: Alpha and Beta weapons of every slice family.
 
 ## Slice numbers (step 6)
