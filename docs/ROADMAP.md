@@ -229,6 +229,12 @@ below are the original outline.
     fit a swamp), mini-boss and boss (GDD 18).
 20. **A second starter** and its Advanced forms (GDD 02), so region 2 has a reason to replay region 1.
 
+### Builds: making choices matter ([GDD 22](gdd/22-builds.md), [plan](PLAN-builds.md), planned step 147)
+- The owner's build-centric rework, rows B0-B16: a shared trigger and status language with reactions,
+  % and trigger chips, weapon perks, two relic slots chosen by hand, a passive tree per form with
+  ascendancy, gear spells, Prime choices, rerolls and early corruption, Distorted dungeons and premium
+  element trees. Supersedes the second relic slot and early corruption ideas below.
+
 ### Phase 6: depth and long-term play (from the backlog)
 - Very Hard, Beta and Gamma chips, ROMs.
 - Overload, corruption, and a second relic slot. The Deep's endless depth and siege replays plug in

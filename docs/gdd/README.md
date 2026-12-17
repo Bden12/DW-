@@ -29,6 +29,7 @@ All numbers in this doc are **starting values for tuning**. They live in data fi
 | 19 | [Gate Siege: winning the dungeon's door](19-gate-siege.md) (design: a lane-defence event that unlocks each dungeon) |
 | 20 | [The Lantern Deep: delving to the next region](20-the-deep.md) (design: an endless dark mine behind a lantern beetle; depth 12 opens region 2) |
 | 21 | [Polish: region 1 finished](21-polish.md) (design: readability, camp, environment, music, VFX, onboarding and goals, ranked) |
+| 22 | [Builds: making choices matter](22-builds.md) (design: triggers and statuses, % chips, weapon perks, two relic slots, form trees and ascendancy, element trees, Distorted dungeons; plan in [PLAN-builds](../PLAN-builds.md)) |
 
 What comes next and in what order: [the roadmap](../ROADMAP.md).
 
