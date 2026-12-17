@@ -169,3 +169,15 @@ func test_saves_read_new_fields_with_defaults() -> void:
 	eq(old.curio_visit, 0, "an old save has no visits")
 	eq(old.curio_sold, [])
 	eq((old.inventory.gear[0] as GearItem).rerolls, 0)
+
+
+func test_worn_gear_can_be_rerolled() -> void:
+	var rng := _rng(11)
+	var p := PlayerProgress.new()
+	var g := _drop(rng, "Longblade")
+	p.equipment.weapon = g
+	p.gold = 10000
+	Sapstones.add(p, 0, 1)
+	var t := {"kind": "perk"}
+	check(p.equipment.is_equipped(g) and Reroll.blocker(p, g, t, Reroll.STONE) == "", "no unequip needed")
+	check(Reroll.pay(p, g, t, Reroll.STONE), "paid on a worn weapon")
