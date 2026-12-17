@@ -118,6 +118,12 @@ Cindrel line, feature by form:
 | Hands and feet | three claws, dark cooled-rock gauntlets and boots | longer claws, forearm blade, same gauntlets and boots | boulder fists with three claws, rock feet |
 | Tail | thick root, flame tip | long, thinner, bigger flame | thick rock-plated stub, flame tip |
 
+Cindrel is now the painted fox (`tools/blender/fox_to_cindrel.py`), so the line follows the fox (step 171, Pyrefang first):
+Pyrefang is the fox grown into a lean upright fire-fox. Same white coat (`Pyrefang.color` is white; black comes from the
+fire accent) with Cindrel's black mask, ear tips, gloves and boots; the insides of its tall ears and the tufts along its
+jaw are flame blades; a fur ruff points down at the ember core; black fur blades run down the spine under a flame mane at
+the nape; the tail is big and bushy with black streaks into a black tip and a bigger flame. Magmaul still awaits its pass.
+
 ### Model detail pass (step 24)
 All ten stand-ins in `ModelLibrary` were reworked so they read as characters rather than stacks of primitives, without changing their rigs (the pivots `CreatureModel` animates, their heights and gaits are unchanged):
 - **Eyes** come from one helper, `eyes(parent, r, pos, look, lid, lid_mat, iris)`: a white, an iris in the element colour (faint glow), a dark pupil and a glint, aimed along `look`. A lid (0–1) closed over the top gives a scowl (Magmaul, Pyrefang, the Leviathan).

@@ -31,7 +31,7 @@ static func pyrefang() -> CreatureFormDef:
 	f.base_stats.resistances = [0.0, 200.0, -50.0, 0.0, 0.0, 50.0]
 	f.growth = StatBlock.make(17, 5, 4, 3, 2, 3, 3)
 	f.spells = [&"ember_bolt", &"flare_burst"]
-	f.color = Color(1.0, 0.42, 0.14)
+	f.color = Color(0.93, 0.91, 0.88)   # white coat like Cindrel's fox; black markings come from the fire accent
 	f.body_radius = 0.5
 	f.body_height = 1.9
 	f.blurb = "A lean fire-wolf with blades of flame along its jaw. Fast and sharp: Slash stays its specialty."
