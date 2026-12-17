@@ -1,0 +1,252 @@
+extends TestCase
+## Step 156 (PLAN-region2 row 137): the Gloam Matriarch, Blightroot Hollow's boss (GDD 18). Her loop
+## (croak → leap → flop → sunk), the tongue (lash or lodged), the break gauge, the venom sac and
+## phases 1-2 (Lily, Bloom).
+
+func _root() -> Node:
+	return (Engine.get_main_loop() as SceneTree).root
+
+
+func _player(at: Vector3) -> PlayerController:
+	var pc := PlayerController.new()
+	pc.setup(PlayerProgress.new(), SliceContent.form(&"cindrel"))
+	_root().add_child(pc)
+	pc.global_position = at
+	return pc
+
+
+func _boss(at: Vector3, target: Combatant) -> GloamMatriarch:
+	var e := GloamMatriarch.new()
+	e.setup("Gloam Matriarch", 30, Enums.Variant.NORMAL, 7)
+	_root().add_child(e)
+	e.global_position = at
+	e.target = target
+	e._physics_process(0.0)   # anchor: the arena's centre is where she starts
+	e._retarget = 100.0
+	return e
+
+
+func _telegraphs() -> Array:
+	return _root().get_children().filter(func(n): return n is AttackTelegraph)
+
+
+func _free(list: Array) -> void:
+	for n in list:
+		if is_instance_valid(n):
+			n.free()
+	for n in _root().get_children():
+		if n is AttackTelegraph or n is FloorHazard:
+			n.free()
+
+
+func _run(e: Enemy, done: Callable, steps: int = 200, dt: float = 0.05) -> void:
+	for i in steps:
+		if done.call():
+			return
+		e._physics_process(dt)
+		for t in _telegraphs():
+			t._process(dt)
+
+
+func test_data_profile_moves_and_rig() -> void:
+	check(SliceContent.BOSSES.has("Gloam Matriarch"), "she is a boss-table kind")
+	eq(SliceContent.BOSSES["Gloam Matriarch"].boss, "boss")
+	check(SliceContent.make_enemy("Gloam Matriarch") is GloamMatriarch, "she gets her own brain")
+	check(ModelLibrary.has_recipe(ModelLibrary.id_for("Gloam Matriarch")), "she has a rig")
+	check(EnemyProfiles.lookup("Gloam Matriarch") != null, "her profile resolves (she drives herself)")
+	for a in ["gm_ready", "gm_swell", "gm_leap", "gm_flop", "gm_sunk", "gm_rise", "gm_aim", "gm_lash", "gm_lodged", "gm_rain", "gm_topple", "gm_roar"]:
+		check(EnemyMoves.KEYS.has(a), "%s is keyed" % a)
+	for a in ["gm_swell", "gm_aim", "gm_lodged", "gm_rain", "gm_sunk"]:
+		check(a in EnemyMoves.HOLDS, "%s is a held tell" % a)
+	check(EnemyMoves.CONTACT.has("gm_flop") and EnemyMoves.CONTACT.has("gm_lash"), "the flop and the lash have contact frames")
+	var e := SliceContent.make_enemy("Gloam Matriarch") as GloamMatriarch
+	e.setup("Gloam Matriarch", 30, Enums.Variant.NORMAL, 1)
+	check(e.model == null or not e.model.find_children("*sac*", "", true, false).is_empty(), "the sac is a named part")
+	near(e.sac_max, e.max_hp * Tuning.MATRIARCH_SAC_SHARE, 0.5)
+	near(e.break_max, e.max_hp * GloamMatriarch.BREAK_SHARE, 0.5)
+	e.free()
+
+
+func test_leap_flop_and_sunk_opening() -> void:
+	var pc := _player(Vector3(0, 0, 8))
+	var e := _boss(Vector3.ZERO, pc)
+	e._croak()
+	eq(e.stage, GloamMatriarch.Stage.CROAK)
+	check(_telegraphs().size() == 1, "a red shadow fills where you stand")
+	near(e.land_point.distance_to(Vector3(0, 0, 8)), 0.0, 0.5)
+	var hp0 := pc.hp
+	_run(e, func(): return e.stage == GloamMatriarch.Stage.LEAP)
+	eq(e.stage, GloamMatriarch.Stage.LEAP)
+	check(e.hit_radius() < 0.0, "out of reach in the air")
+	check(not e.is_in_group("enemies"), "and out of the enemies group")
+	_run(e, func(): return e.stage != GloamMatriarch.Stage.LEAP, 40, 0.05)
+	eq(e.stage, GloamMatriarch.Stage.SUNK)
+	eq(e.sinks, 1)
+	check(e.is_in_group("enemies") and e.hit_radius() > 0.0, "back in reach once down")
+	check(pc.hp < hp0, "standing in the shadow, the flop hits")
+	check(e.global_position.distance_to(Vector3(0, 0, 8)) < 0.6, "she landed on the shadow (an arc, not a jump cut)")
+	check(e.is_open(), "sunk is the opening")
+	near(e.modify_incoming(100.0, {}), e.modify_incoming(100.0, {}) , 0.01)
+	var open_dmg := e.modify_incoming(100.0, {})
+	e.stage = GloamMatriarch.Stage.IDLE
+	var shut_dmg := e.modify_incoming(100.0, {})
+	near(open_dmg / shut_dmg, GloamMatriarch.OPEN_MULT, 0.01)
+	_free([e, pc])
+
+
+func test_leap_lands_off_the_pillars_and_inside() -> void:
+	var pc := _player(Vector3(8, 0, 8))   # on a pillar
+	var e := _boss(Vector3.ZERO, pc)
+	var land := e.leap_target(Vector3(8, 0, 8))
+	for p in GloamMatriarch.pillar_points(e.center):
+		check(land.distance_to(p) >= GloamMatriarch.PILLAR_SIZE.x * 0.75, "the landing keeps off pillar %s" % p)
+	var far := e.leap_target(Vector3(40, 0, 0))
+	check(far.x <= GloamMatriarch.ARENA_HALF - GloamMatriarch.WALL_MARGIN + 0.01, "and inside the arena")
+	_free([e, pc])
+
+
+func test_gauge_doubles_while_sunk_and_topple_grows() -> void:
+	var pc := _player(Vector3(0, 0, 3))
+	var e := _boss(Vector3.ZERO, pc)
+	e.stage = GloamMatriarch.Stage.IDLE
+	var r := {"damage": 100.0, "crit": false}
+	e.receive(r.duplicate(), pc)
+	var idle_gain := e.break_gauge
+	e.break_gauge = 0.0
+	e.stage = GloamMatriarch.Stage.SUNK
+	e.receive(r.duplicate(), pc)
+	check(e.break_gauge > idle_gain * 2.5, "sunk: x1.5 damage and the gauge x2 (%f vs %f)" % [e.break_gauge, idle_gain])
+	check(e.open_hits >= 1, "hits while sunk are counted")
+	var first := e.break_max
+	e.break_gauge = e.break_max - 1.0
+	e.receive(r.duplicate(), pc)
+	eq(e.stage, GloamMatriarch.Stage.TOPPLED)
+	eq(e.topples, 1)
+	near(e.break_max, first * GloamMatriarch.BREAK_GROWTH, 0.5)
+	_free([e, pc])
+
+
+func test_sac_from_behind_or_open_and_its_burst() -> void:
+	var front := _player(Vector3(0, 0, -3))
+	var e := _boss(Vector3.ZERO, front)
+	e.rotation.y = 0.0   # facing -Z: the front player is ahead
+	var behind := _player(Vector3(0, 0, 3))
+	check(not e.sac_exposed(front), "not from the front while she is up")
+	check(e.sac_exposed(behind), "from behind it is in reach")
+	e.stage = GloamMatriarch.Stage.SUNK
+	check(e.sac_exposed(front), "from anywhere while she is sunk")
+	e.stage = GloamMatriarch.Stage.IDLE
+	var sac0 := e.sac_hp
+	e.receive({"damage": 100.0}, front)
+	near(e.sac_hp, sac0, 0.01)
+	e.receive({"damage": 100.0}, behind)
+	check(e.sac_hp < sac0, "a hit from behind wounds the sac")
+	var seen := {"burst": false}
+	e.sac_burst.connect(func(): seen.burst = true)
+	e.sac_hp = 1.0
+	e.receive({"damage": 100.0}, behind)
+	check(e.sac_broken and seen.burst, "it bursts")
+	# Broken: no poison rain in the Bloom.
+	e.phase = 2
+	e._move_index = 1   # "rain" in the Bloom's rotation
+	e.target = front
+	e._next_move()
+	check(e.stage != GloamMatriarch.Stage.RAIN, "no rain once the sac has burst")
+	eq(e.rains, 0)
+	_free([e, front, behind])
+
+
+func test_tongue_lash_and_lodged() -> void:
+	var pc := _player(Vector3(0, 0, -10))
+	var e := _boss(Vector3.ZERO, pc)
+	e._aim_tongue()
+	eq(e.stage, GloamMatriarch.Stage.AIM)
+	check(_telegraphs().size() == 1, "a red lane fills first")
+	_run(e, func(): return e.stage != GloamMatriarch.Stage.AIM)
+	eq(e.stage, GloamMatriarch.Stage.LASH)
+	eq(e.lashes, 1)
+	_free([e, pc])
+	var pc2 := _player(Vector3(0, 0, -10))
+	var e2 := _boss(Vector3.ZERO, pc2)
+	e2._aim_tongue()
+	pc2.global_position = Vector3(6, 0, -10)   # stepped out of the lane
+	_run(e2, func(): return e2.stage != GloamMatriarch.Stage.AIM)
+	eq(e2.stage, GloamMatriarch.Stage.LODGED)
+	eq(e2.lodges, 1)
+	check(e2.is_open(), "a lodged tongue is a short opening")
+	_free([e2, pc2])
+
+
+func test_phase_two_bloom() -> void:
+	var pc := _player(Vector3(0, 0, -6))
+	var e := _boss(Vector3.ZERO, pc)
+	var seen := {"phase": 0}
+	e.phase_changed.connect(func(p): seen.phase = p)
+	e.hp = e.max_hp * 0.6
+	e._attack_timer = 50.0
+	e._physics_process(0.05)
+	eq(e.phase, 2)
+	eq(seen.phase, 2)
+	eq(e.stage, GloamMatriarch.Stage.ROAR)
+	eq(e.phase_name(), "Bloom")
+	# Spore blooms come in waves on the islands, warned by red circles.
+	_run(e, func(): return e.spore_waves >= 1, 200)
+	check(e.spore_waves >= 1, "a spore wave opened")
+	# Phase 3 is row 138: she stays in the Bloom below 30%.
+	e.hp = e.max_hp * 0.1
+	e._enter(GloamMatriarch.Stage.IDLE, 0.0)
+	e._physics_process(0.05)
+	eq(e.phase, GloamMatriarch.MAX_PHASE)
+	_free([e, pc])
+
+
+func test_rain_only_in_bloom_rotation() -> void:
+	check(not ("rain" in GloamMatriarch.ROTATION[1]), "no rain in the Lily")
+	check("rain" in GloamMatriarch.ROTATION[2], "rain in the Bloom")
+	eq(GloamMatriarch.ROTATION[1][0], "leap")   # the opening move comes first
+	eq(GloamMatriarch.ROTATION[2][0], "leap")
+
+
+func test_hard_shortens_gaps_not_tells() -> void:
+	var n := GloamMatriarch.new()
+	n.setup("Gloam Matriarch", 30, Enums.Variant.NORMAL, 1, Enums.Mode.NORMAL)
+	var h := GloamMatriarch.new()
+	h.setup("Gloam Matriarch", 30, Enums.Variant.NORMAL, 1, Enums.Mode.HARD)
+	check(h.gap() < n.gap(), "Hard's gap is shorter (%.2f vs %.2f)" % [h.gap(), n.gap()])
+	n._idle(1.0)
+	h._idle(1.0)
+	check(h._attack_timer < n._attack_timer, "and it is the gap she waits after a move")
+	# The tells are constants: the same on every mode.
+	var pc := _player(Vector3(0, 0, 6))
+	_root().add_child(n)
+	_root().add_child(h)
+	for e in [n, h]:
+		e.target = pc
+		e._croak()
+		near(e._stage_t, GloamMatriarch.CROAK_TELL, 0.001)
+	_free([n, h, pc])
+
+
+func test_poison_rain_falls_and_pools() -> void:
+	var pc := _player(Vector3(0, 0, -4))
+	var e := _boss(Vector3(0, 0, -10), pc)
+	e.phase = 2
+	var hp0 := pc.hp
+	e._rain()
+	eq(e.stage, GloamMatriarch.Stage.RAIN)
+	eq(e.rains, 1)
+	eq(_telegraphs().size(), GloamMatriarch.RAIN_DROPS)
+	e.hold = true   # no next move: only the falling circles
+	_run(e, func(): return _telegraphs().is_empty(), 80, 0.05)
+	check(pc.hp < hp0, "the glob on your spot lands (%.0f -> %.0f)" % [hp0, pc.hp])
+	var pools := _root().get_children().filter(func(n): return n is FloorHazard and n.kind == FloorHazard.Kind.TOXIC)
+	check(pools.size() >= GloamMatriarch.RAIN_DROPS, "each glob leaves a pool (%d)" % pools.size())
+	_free([e, pc])
+
+
+func test_sac_glows_venom_green() -> void:
+	var e := GloamMatriarch.new()
+	e.setup("Gloam Matriarch", 30, Enums.Variant.NORMAL, 1)
+	if e.model and e.model.imported == false and ModelLibrary.use_art and ModelLibrary.art_path(&"gloam_matriarch") != "":
+		check(e.sac_tinted > 0, "the sac's glowing surfaces take the venom tint (%d)" % e.sac_tinted)
+	e.free()

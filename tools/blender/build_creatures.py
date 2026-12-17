@@ -2149,6 +2149,35 @@ def gloomtoad(c: Creature):
         c.sculpt(f"Arm{i}", "arm", a, 0.01, 1300)
 
 
+def gloam_matriarch(c: Creature):
+    """Blightroot Hollow's boss (step 156): the Gloomtoad's frame (the game scales it x2.3) as a toad
+    queen. A swollen venom sac rides her back (Hips__sac, its own mesh: hidden in game when it
+    bursts), veined and glowing; rot-bark plates on the shoulders; a frill of fungal crests round
+    the head; heavier warts."""
+    gloomtoad(c)
+    v = Sculpt("glow")   # the venom sac: a swollen bladder, veined, a darker cap
+    v.add(blob((0, 0.74, 0.2), (0.48, 0.38, 0.43)))
+    v.add(blob((0, 0.95, 0.26), (0.16, 0.11, 0.14)), k=0.08)                                  # the swollen crown of the sac
+    for a in range(6):
+        t = math.tau * a / 6.0
+        v.paint(limb((math.sin(t) * 0.12, 1.0, 0.25 + math.cos(t) * 0.1),
+                     (math.sin(t) * 0.46, 0.62, 0.2 + math.cos(t) * 0.4), 0.022), "dark")
+    c.sculpt("Hips", "sac", v, 0.012, 2200)
+    b = Sculpt("dark")   # rot-bark plates on the shoulders
+    for sx in (1, -1):
+        b.add(rbox((0.48 * sx, 0.5, -0.3), (0.2, 0.07, 0.24), 0.05, (0, 0, -25 * sx)))
+        b.add(rbox((0.42 * sx, 0.56, -0.05), (0.16, 0.06, 0.18), 0.04, (0, 0, -20 * sx)), k=0.03)
+    c.sculpt("Hips", "bark", b, 0.012, 1200)
+    f = Sculpt("belly")   # the queen's frill: pale fungal crests: fungal crests fanned round the back of the head
+    for k in range(5):
+        a = (k - 2) * 0.42
+        base = (math.sin(a) * 0.34, 0.2, 0.1 + math.cos(a) * 0.06)
+        top = (math.sin(a) * 0.5, 0.62, 0.3 + math.cos(a) * 0.08)
+        f.add(limb(base, top, 0.08, 0.03), k=0.04)
+        f.add(blob(top, (0.09, 0.05, 0.09)), "dark", k=0.02)
+    c.sculpt("Head", "frill", f, 0.01, 1600)
+
+
 def leechling(c: Creature):
     """Region 2's swarm: a small leech-slug, dark and ribbed, pale underneath, a round toothed
     sucker for a mouth and a wriggling two-part tail."""
@@ -2343,6 +2372,7 @@ BUILDERS = {
     "sporewing": sporewing,
     "hollowstump": hollowstump,
     "gloomtoad": gloomtoad,
+    "gloam_matriarch": gloam_matriarch,
     "leechling": leechling,
     "rootstalker": rootstalker,
     "bogmarshal": bogmarshal,

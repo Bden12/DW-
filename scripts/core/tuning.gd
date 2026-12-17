@@ -43,6 +43,14 @@ const SLUICEGUARD_OPEN := 4.0
 const THORNWARDEN_BARK_MULT := 0.5
 const THORNWARDEN_STUCK := 2.5
 const THORNWARDEN_OPEN_MULT := 1.5
+## The Gloam Matriarch (Blightroot Hollow's boss, step 156; GDD 18): after a belly-flop she sinks to
+## the hips in the mud for MATRIARCH_SUNK[phase] s, the opening her own move makes (x OPEN_MULT,
+## break gauge x2, the venom sac in reach from every side); a missed tongue lodges for
+## MATRIARCH_LODGED s. Her venom sac is MATRIARCH_SAC_SHARE of max HP.
+const MATRIARCH_SUNK := [3.0, 3.0, 3.0, 2.5]
+const MATRIARCH_LODGED := 2.0
+const MATRIARCH_SAC_SHARE := 0.12
+const MATRIARCH_HP_MULT := 1.0
 
 ## Gate Siege lanes (step 75 D3): the seconds between members of one lane's group coming out of a
 ## maw, and the +/- jitter on each gap, so a wave arrives as a column and not a bunch.

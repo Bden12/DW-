@@ -25,7 +25,7 @@ const ELEMENT_PALETTE := {
 const IDS: Array[StringName] = [&"cindrel", &"pyrefang", &"magmaul", &"gristlehop", &"mirebulb",
 	&"rustcarapace", &"stormwing", &"hexlantern", &"sluiceguard", &"spire_leviathan", &"warcaller",
 	&"siltmaw", &"reedlash", &"brinecrab_sentinel", &"gullrake", &"tidepot", &"warden", &"mender",
-	&"sporewing", &"hollowstump", &"bogmarshal", &"gloomtoad", &"leechling", &"rootstalker", &"thornwarden"]
+	&"sporewing", &"hollowstump", &"bogmarshal", &"gloomtoad", &"leechling", &"rootstalker", &"thornwarden", &"gloam_matriarch"]
 
 ## People (NPCs): the same rig and art pipeline, but not enemies (no slice-content entry).
 const NPC_IDS: Array[StringName] = [&"scout", &"traveler", &"keeper_disk", &"keeper_chip",
@@ -1004,6 +1004,27 @@ func _r_gloomtoad() -> void:
 		for k in 3:
 			part(p, "ball", Vector3(0.08, 0.06, 0.12), Vector3((k - 1) * 0.12, -0.62, -0.42), dark)
 		hand(p, Vector3(0, -0.58, -0.14), s))
+
+
+## Gloam Matriarch (step 156) — Blightroot Hollow's boss: the Gloomtoad's frame (the game scales
+## it x2.3, GloamMatriarch.MODEL_SCALE) as a toad queen: a swollen, glowing venom sac on her back
+## (nodes named "sac": hidden when it bursts), a frill of fungal crests round the head, rot-bark
+## plates on the shoulders.
+func _r_gloam_matriarch() -> void:
+	_r_gloomtoad()
+	var h := model.hips
+	var sac := Node3D.new()
+	sac.name = "sac"
+	h.add_child(sac)
+	part(sac, "ball", Vector3(0.95, 0.75, 0.85), Vector3(0, 0.72, 0.22), glow)               # the venom sac
+	part(sac, "ball", Vector3(0.5, 0.35, 0.45), Vector3(0, 1.02, 0.3), accent)
+	for side in [1.0, -1.0]:
+		part(h, "ball", Vector3(0.45, 0.22, 0.5), Vector3(0.5 * side, 0.55, -0.3), dark)      # bark plates
+	var hd := model.head
+	for k in 5:
+		var a := (k - 2) * 0.42
+		part(hd, "cone", Vector3(0.16, 0.42, 0.16), Vector3(sin(a) * 0.42, 0.34, 0.12 + cos(a) * 0.08), accent,
+			Vector3(-25, rad_to_deg(a), 0))                                                    # the queen's frill
 
 
 ## Leechling (step 127) — region 2's swarm: a small leech-slug, ribbed and dark, a round toothed
