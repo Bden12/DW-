@@ -1,4 +1,4 @@
-# VFX rework: the build-system effects (step 179, plan; awaiting approval)
+# VFX rework: the build-system effects (step 179: plan approved, V5 pilot built)
 
 Steps 150–170 (builds plan B2–B14) added reactions, statuses, trigger chips, relics, element
 keystones and Distorted dungeons. Most of their effects are blockouts: primitive boxes and spheres
@@ -107,3 +107,24 @@ sound plays from the effect's own moment (`Sfx.play`).
 
 Each step: gallery strips plus one Vulkan screenshot, `bench.sh` counts, unit tests, then a
 `--smoke` run.
+
+## Built (step 179: V5 pilot, awaiting the owner's verdict)
+
+- `tools/fx_gallery.gd`: `tools/sh/render.sh fx_gallery out.png reactions [ms,ms,..]` plays each
+  reaction on a Gloomtoad with two Gristlehops beside it in Spire room C, seen from the game camera,
+  and stitches frames at 60/180/360/600 ms into one row per reaction (about 5 minutes). Game time
+  runs at 0.15 while effects play, so the frames land on time under the software renderer.
+  `SHARDFALL_NO_BUILDFX=1` turns the new effects off.
+- `fx_erode.gdshader` (ribbon, solid and puff modes; reveal, tail, erode, two colours per
+  instance) and `FxKit` (cached ring, shard, puff and shell meshes, crossed ribbons through points,
+  bolt and arc paths, and `life()` for the three phases).
+- `ReactionFx` rebuilt on them: a see-through frost crust, then shards and a frost ring (Shatter);
+  a pinch, then bolts that flicker twice (Conduct); a swell, then a cloud over a ring at the
+  reaction radius (Blight Flare); crossed crescents that slam down, plates and a dust ring (Sunder);
+  a crescent, then slashes that leap to each target (Arc Bleed, now rose, not red). Each is gone by
+  about 0.6 s (Blight Flare's cloud by 0.75 s) and stays see-through over the body.
+- Old vs new: `docs/art/fx/reactions_old_vs_new.png`; the new strip: `docs/art/fx/reactions_new.png`.
+- Lesson: `shrink_pngs.py` quantises to a palette and washes FX colours out; save FX strips
+  resized, not shrunk.
+- Not measured: `bench.sh` has no reaction scenario; each reaction is 10 to 25 meshes for under
+  a second (the old ones were 8 to 20 boxes).

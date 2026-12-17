@@ -386,6 +386,10 @@ a 4 s release and a 2 s fade; design in `docs/audio/README.md`, "The adaptive sc
 
 Glow on aether only (approved look). Check each in the Vulkan renderer.
 
+**V5–V9 (step 179)**: the build-system effects (reactions, missing statuses, procs, keystones,
+Distorted runs) are reworked on one erosion shader and three-phase timing; plan, rules and sources
+in `docs/PLAN-vfx.md`, frames in `docs/art/fx/` (`tools/sh/render.sh fx_gallery`).
+
 ### Built (step 58: V1 and V2)
 - `RewardFx` (`scripts/visuals/reward_fx.gd`): additive, unshaded shapes (glow stays on aether):
   a column, a ground ring, a one-shot spark burst, motes that curve into the player, a pip row.
