@@ -64,6 +64,11 @@ static func all() -> Array:
 		_g("chests_10", "Treasure Hunter", "Open 10 chests.", "count", &"chest", 10, {"shards": 120}),
 		_g("waystone", "Lit the Way", "Attune the waystone at the Spire's gate.", "flag",
 			&"waystone_spire_gate", 1, {"shards": 50}),
+		# Region 2 (Gloamfen): hidden until met, so a player who hasn't reached it sees nothing new.
+		_g("gloamfen_stone", "Lamp in the Fen", "Attune the waystone at the Hollow's gate.", "flag",
+			GloamfenField.WAYSTONE_ID, 1, {"shards": 80}, true),
+		_g("gloamfen_siege", "The Blight Lifted", "Win the Blight Siege at the Hollow's gate.", "flag",
+			&"siege_gloamfen", 1, {"shards": 400}, true),
 		_g("disks_10", "Spent Aether", "Use 10 disks.", "count", &"disk_used", 10, {"shards": 100}),
 		_g("level_10", "Seasoned", "Reach level 10.", "level", &"", 10, {"shards": 150}),
 		_g("level_20", "Veteran", "Reach level 20.", "level", &"", 20, {"shards": 300, "relic": &"hex_echo"}),

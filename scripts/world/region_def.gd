@@ -39,6 +39,10 @@ var look := {}
 ## Whether the Realm Portal offers it. A region still being built is reachable by the bot's direct
 ## start (`check.sh --region <key>`) but not by players until its last step turns this on.
 var listed := true
+## The dungeon records id a player must have cleared before the portal opens this region (empty: open
+## from the start), and the reason the portal shows while it is shut.
+var unlock_after: StringName = &""
+var unlock_text := ""
 ## The bot's saved player for a direct start in this region (`tests/fixtures/<key>_entry.json`).
 func entry_fixture() -> String:
 	return "res://tests/fixtures/%s_entry.json" % key
@@ -94,9 +98,15 @@ static func saltmere() -> RegionDef:
 	return d
 
 
+## Whether the portal opens this region for this progress (old saves: no record, so still shut).
+func is_open(p: PlayerProgress) -> bool:
+	return unlock_after == &"" or (p != null and p.dungeon_records.has(unlock_after))
+
+
 ## What the Realm Portal lists (the dictionary TestArena.REGIONS always held).
 func portal_entry() -> Dictionary:
-	return {"id": id, "name": name, "gate_stone": gate_stone, "gate_name": gate_name, "desc": desc}
+	return {"id": id, "name": name, "gate_stone": gate_stone, "gate_name": gate_name, "desc": desc,
+		"unlock_text": unlock_text}
 
 
 func event_recipe(kind: StringName) -> String:
@@ -125,5 +135,7 @@ static func gloamfen() -> RegionDef:
 	d.siege = {"waves": GloamfenField.SIEGE_WAVES, "lanes": 4, "phase_elites": GloamfenField.SIEGE_ELITES,
 		"heart": &"blightheart", "start_sap": GloamfenField.SIEGE_START_SAP, "flood": true}
 	d.look = GloamfenField.LOOK
+	d.unlock_after = DrownedSpire.ID
+	d.unlock_text = "Defeat the Spire Leviathan to open the way."
 	d.listed = false
 	return d

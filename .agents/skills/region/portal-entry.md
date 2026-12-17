@@ -11,8 +11,10 @@ Part of the `region` skill; `SKILL.md` says when to read this.
   waystone must add it, see `field.waystone.is_attuned` in `build_field`). `travel_to_region` and
   the way home build and free everything fresh each trip. The menu (`GameMenus._realm_page`) lists
   two lines per region: by the portal home, and by `gate_name` once attuned.
-- Decide with the user whether the region is on the portal from the start or after the first clear
-  (`progress.dungeon_records.has(<previous dungeon id>)`); locked shows disabled with its reason.
+- Decide with the user whether the region is on the portal from the start or after the first clear:
+  set `RegionDef.unlock_after` (the previous dungeon's records id) and `unlock_text`; `is_open` / `TestArena.region_open`
+  gate the portal page (one LOCKED line with the reason) and `travel_to_region`. Ledger goals for the region go
+  in `Goals.all()` hidden until met (step 143).
 - **`TestArena` is single-region today, so step 4 is partly a refactor** (do it before step 3 if
   this is region 2, so the field is built against per-region hooks; Saltmere must behave exactly as
   before, proved by unit tests, `check.sh --full` and `hitbox_audit` 0): `var field: SaltmereFlats`,

@@ -284,6 +284,12 @@ func zone_band() -> Vector2i:
 	return current_def().dungeon_band
 
 
+## Whether the Realm Portal opens a region yet (RegionDef.is_open: region 2 after the Spire's clear).
+func region_open(id: StringName) -> bool:
+	var d := RegionDef.by_id(id)
+	return d != null and d.is_open(progress)
+
+
 ## Whether the Realm Portal can set you down at a region's gate waystone.
 func gate_attuned(id: StringName) -> bool:
 	return progress.quests_done.has(region_info(id).get("gate_stone", &"__none"))
@@ -292,7 +298,7 @@ func gate_attuned(id: StringName) -> bool:
 ## The Realm Portal: leaves camp for a region's field, built fresh for this trip. `at` is
 ## &"portal" (the field's portal home) or &"gate" (its gate waystone, once attuned).
 func travel_to_region(p: PlayerController, id: StringName, at: StringName = &"portal") -> bool:
-	if region != &"" or region_info(id).is_empty() or (at == &"gate" and not gate_attuned(id)):
+	if region != &"" or not region_open(id) or (at == &"gate" and not gate_attuned(id)):
 		return false
 	if menu.is_open():
 		menu.close()

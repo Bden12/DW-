@@ -53,3 +53,47 @@ func test_every_role_is_region1_placed_or_listed_for_region2() -> void:
 	for k in Encounter.ROLES:
 		check(placed.has(k) or k in Encounter.REGION2_KINDS,
 			"%s is placed by region 1 or listed in Encounter.REGION2_KINDS" % k)
+
+
+## Step 143 (plan row 131): the portal opens region 2 only after the Spire's clear; old saves keep it shut.
+func test_gloamfen_opens_after_the_spire() -> void:
+	var d := RegionDef.by_key("gloamfen")
+	check(not d.is_open(PlayerProgress.new()), "a new or old save (no Spire record) keeps Gloamfen shut")
+	check(not d.is_open(null), "no progress: shut")
+	check(d.is_open(SaveService.load_progress(d.entry_fixture())), "the Spire cleared: open")
+	check(RegionDef.saltmere().is_open(PlayerProgress.new()), "Saltmere is open from the start")
+	check(d.unlock_text != "" and d.portal_entry().has("unlock_text"), "the portal can say how to open it")
+
+
+class FakePortalScene extends Node:
+	var open := false
+	func regions() -> Array:
+		return [RegionDef.saltmere().portal_entry(), RegionDef.gloamfen().portal_entry()]
+	func region_open(id: StringName) -> bool:
+		return id == SaltmereFlats.ID or open
+	func gate_attuned(_id: StringName) -> bool:
+		return false
+
+
+func test_portal_page_shows_a_shut_region_with_its_reason() -> void:
+	var scene := FakePortalScene.new()
+	var rows: Array = GameMenus._realm_page(null, null, scene)
+	var g: Array = rows.filter(func(r): return String(r.text).begins_with(GloamfenField.NAME))
+	eq(g.size(), 1, "a shut region is one line")
+	check(g[0].disabled and g[0].tag == "LOCKED" and "To unlock" in g[0].desc, "disabled, tagged and says why")
+	scene.open = true
+	rows = GameMenus._realm_page(null, null, scene)
+	eq(rows.filter(func(r): return String(r.text).begins_with(GloamfenField.NAME)).size(), 2,
+		"open: portal home and gate lines")
+	scene.free()
+
+
+func test_gloamfen_goals_stay_hidden_until_met() -> void:
+	var p := PlayerProgress.new()
+	for id in [&"gloamfen_stone", &"gloamfen_siege"]:
+		var g := Goals.find(id)
+		check(not g.is_empty() and not Goals.is_visible(p, g), "%s hidden on a fresh save" % id)
+	p.quests_done[GloamfenField.WAYSTONE_ID] = true
+	check(Goals.is_done(p, Goals.find(&"gloamfen_stone")), "attuning the Hollow's stone meets it")
+	p.quests_done[RegionDef.gloamfen().siege_flag] = true
+	check(Goals.is_done(p, Goals.find(&"gloamfen_siege")), "the siege flag meets it")
