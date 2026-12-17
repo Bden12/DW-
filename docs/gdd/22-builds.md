@@ -201,6 +201,38 @@ best. Specialty ×2 stays. Tune in `Tuning`.
 - Every modifier is readable in the room: a sign on the enemies, the floor or the HUD, never a hidden number.
 - Each roll has at most one modifier per family, so a run is varied, not stacked in one direction.
 
+**Built (step 161, plan row B13a).** `Distortion` (`scripts/world/distortion.gd`) holds the roll; numbers in
+`Tuning` "Distorted dungeons".
+- **The Distortion Engine** (`DistortionEngine`) stands on the camp's stall line, south of the Market. It is an
+  aether-violet device, not a stall. It lists the dungeons you have cleared (listed regions only) and the modes
+  from Hard up that are open for that dungeon. Then it shows the roll: the value, the reward multiplier, the
+  core chance, each modifier and curse with its points. **Reroll** once for 40 carried shards, then **Arm it**.
+- **Arming only readies the roll.** You still walk to the dungeon through its field (dungeons are reached on
+  foot). The next build of that dungeon takes the roll's mode and modifiers; the field keeps story mode. Arming
+  drops a parked Gate Disk run, which was built without the roll. The door's "Enter?" question lists the roll
+  again, and the run panel shows `Distortion N · names` all run.
+- **Not saved.** Quit and reload and the dungeon is a normal run again. Curses hold only while you are inside
+  the dungeon (`PlayerController.distortion`, set from the zone each frame), so every way out lifts them.
+- **Per roll:** Hard 3 modifiers + 1 curse; Very Hard 3 + 2; Nightmare 4 + 2. Value = the mode's base
+  (2 / 4 / 6) + each pick's points. Every enemy's shards, XP and gold ×(1 + 0.04 × value). The boss drops an
+  **Aether Core** of the dungeon's element (Spire: Water; Hollow: Dark) at 15% + 2.5% per point, capped at 60%.
+  It goes into `inventory.materials` as `aether_core_<element>`, so no new save field. A clear counts
+  `distorted_<dungeon>` (the ascendancy feat B7 reads) and keeps `distort_best_<dungeon>`, both in `kills`.
+- **Always:** Elite and Super Elite odds ×1.5 (Elite surge makes it ×3), and the `VARIANT_CAP_*` caps still hold.
+
+| Family | Built modifiers (points) | Cue |
+|---|---|---|
+| Enemy empowerment | Hastened (3), Shielded (2), Volatile (2), Warded (2): every non-boss enemy gains that Elite trait | trait name on the nameplate, shield mesh |
+| Spawns | Elite surge (2); Elite vanguard (2): each ambush wave's first enemy is at least an Elite | Elite nameplates |
+| Hazard twists | Restless floor (1): hazards rest ×0.67; warnings unchanged | run panel line |
+| Layout and events | Restless halls (1, dungeons with event spots): an event at every spot, the backtrack spots included; kinds may repeat | the events themselves |
+| Boss twists | Champion's court (3): a Super Elite in the boss room; Honour guard (2): two Elites. The guard is a regular kind from the dungeon's own rooms, added to the boss room's first wave (no boss code) | the guard on its nameplate |
+| Curses | Frail mending (2): healing ×0.75; Blood price (1): 5% max HP per disk, never lethal; Thin guard (2): guard lets 45% through (perks scale with it); Dim mind (1): MP regen ×0.5 | run panel line |
+
+**Left for B13b:** the boss starting in its phase 2 arena, a move from another phase, hazards spreading or a
+second dungeon's hazard set, darkness, reshuffled waves, a roaming Rampager, the lasting Weaken curse, the
+reward curve tuned in B15, and a better Engine model.
+
 ## Element trees
 - Five trees (Fire, Water, Thunder, Dark, Ground), each with powerful nodes with **striking effects**
   (spectacle is the point: they must look and sound like big moments; art README §7, skill `sfx`).

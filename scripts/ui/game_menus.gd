@@ -1048,6 +1048,84 @@ static func _modes_page(menu: MenuScreen, player: PlayerController, scene: Node)
 	return out
 
 
+# --- Distortion Engine (GDD 22, plan row B13) ------------------------------------------------
+
+## The camp's Distortion Engine: pick a dungeon you have cleared and a mode (Hard or higher), see the
+## roll (modifiers, curses, distortion value), reroll it once for shards, then arm it. Arming only
+## readies it: you still walk to the dungeon through its field. `scene` needs distortable(),
+## arm_distortion(d) and an rng.
+static func open_distorter(menu: MenuScreen, player: PlayerController, scene: Node) -> void:
+	var st := {"dungeon": &"", "mode": -1, "roll": null}
+	menu.footer = footer_for(player)
+	menu.open("Distortion Engine", func(): return _distort_page(menu, player, scene, st),
+		"Distort a dungeon you have cleared: harder rolls pay more. Curses last the whole run.")
+
+
+static func _distort_page(menu: MenuScreen, player: PlayerController, scene: Node, st: Dictionary) -> Array:
+	var p := player.progress
+	var out: Array = []
+	if st.dungeon == &"":
+		var list: Array = scene.distortable()
+		for e in list:
+			var best := int(p.kills.get(Distortion.best_key(e.id), 0))
+			out.append({"text": e.name, "icon": "map", "tag": "best %d" % best if best > 0 else "",
+				"desc": "Choose a mode for the %s." % e.name,
+				"action": func():
+					st.dungeon = e.id
+					menu.refresh()})
+		if list.is_empty():
+			out.append({"text": "Nothing to distort yet", "icon": "lock", "disabled": true,
+				"desc": "Clear a dungeon first: the Engine only bends places you have mastered."})
+	elif st.roll == null:
+		for m in Enums.Mode.values():
+			if not Distortion.mode_ok(m):
+				continue
+			var open: bool = p.mode_unlocked(m, st.dungeon)
+			out.append({"text": Enums.MODE_NAMES[m], "icon": "mode" if open else "lock",
+				"tag": "" if open else "locked", "disabled": not open,
+				"color": [UiStyle.TEXT, UiStyle.GOLD, UiStyle.loss(), UiStyle.danger()][m],
+				"desc": "%d modifiers, %d curse%s." % [Distortion.mod_count(m), Distortion.curse_count(m),
+					"" if Distortion.curse_count(m) == 1 else "s"],
+				"action": func():
+					st.mode = m
+					st.roll = Distortion.roll(scene.rng, st.dungeon, m)
+					menu.refresh()})
+		out.append({"text": "Back", "icon": "quit", "desc": "", "action": func():
+			st.dungeon = &""
+			menu.refresh()})
+	else:
+		var d: Distortion = st.roll
+		out.append({"text": "Distortion %d" % d.value(), "icon": "mode", "badge": Enums.MODE_NAMES[d.mode].to_upper(),
+			"color": UiStyle.GOLD, "disabled": true,
+			"desc": "Enemy shards, XP and gold ×%.2f. The boss drops an Aether Core %d%% of the time." % [
+				d.reward_mult(), roundi(d.core_chance() * 100.0)]})
+		for id in d.mods:
+			out.append({"text": Distortion.MODS[id].name, "icon": "enemy", "disabled": true,
+				"tag": "+%d" % int(Distortion.MODS[id].value), "desc": Distortion.MODS[id].line})
+		for id in d.curses:
+			out.append({"text": "Curse: " + Distortion.CURSES[id].name, "icon": "hazard", "disabled": true,
+				"tag": "+%d" % int(Distortion.CURSES[id].value), "color": UiStyle.loss(), "desc": Distortion.CURSES[id].line})
+		out.append({"text": "Arm it", "icon": "map", "desc": "Ready this roll. Walk to the dungeon through its field to enter.",
+			"action": func():
+				scene.arm_distortion(d)
+				menu.close()})
+		var cost := Tuning.DISTORT_REROLL_SHARDS
+		out.append({"text": "Reroll", "icon": "shard", "tag": "spent" if d.rerolled else "%d shards" % cost,
+			"disabled": d.rerolled, "desc": "Roll again, once, for %d carried shards." % cost,
+			"action": func():
+				if p.shards_carried < cost:
+					menu.flash("Not enough carried shards.")
+				elif d.reroll(scene.rng):
+					p.shards_carried -= cost
+					menu.refresh()})
+		out.append({"text": "Back", "icon": "quit", "desc": "", "action": func():
+			st.roll = null
+			menu.refresh()})
+		return out
+	out.append({"text": "Leave", "icon": "quit", "desc": "", "action": func(): menu.close()})
+	return out
+
+
 # --- Realm Portal (camp) ----------------------------------------------------------------
 
 ## The camp's portal: pick a region's field to travel to. `scene` needs regions(),

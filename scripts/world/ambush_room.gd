@@ -36,6 +36,10 @@ var seals: bool = true
 var build_geometry: bool = true
 ## Extra levels for this room's enemies (mini-boss / boss rooms).
 var level_bonus: int = 0
+## A Distorted run (GDD 22): spawns roll more Elites, gain the pack trait and, with Elite vanguard,
+## each wave's first enemy is at least an Elite. Null on a normal run.
+var distortion: Distortion
+var _lead_pending := false
 ## Mid-fight reinforcements (GDD 17 D), each once per attempt: {"wave": index it joins, then
 ## "after": seconds into that wave, or "down": the share of the wave beaten; "style" (usually
 ## "swarm"), "at" (offset from the center: the vent) and "entries" (like a wave's)}.
@@ -189,6 +193,7 @@ func _spawn_wave(wave: Array, index: int = -1) -> void:
 	var lv := Difficulty.enemy_level(zone_min, zone_max, _player_level(), mode) + level_bonus
 	var burrowed := 0
 	_wave_size = 0
+	_lead_pending = distortion != null and distortion.has(&"elite_leads")
 	for k in wave.size():
 		var entry: Dictionary = wave[k]
 		var style: String = entry.get("style", "drop")
@@ -220,7 +225,11 @@ func _spawn_wave(wave: Array, index: int = -1) -> void:
 ## Builds one of a wave entry's enemies where its emergence says.
 func _maker(entry: Dictionary, lv: int) -> Callable:
 	return func(at: Vector3) -> Enemy:
-		var v: int = entry.get("variant", VariantRoller.roll(rng, mode))
+		var boost := distortion.variant_boost() if distortion else 1.0
+		var v: int = entry.get("variant", VariantRoller.roll(rng, mode, 0, boost))
+		if _lead_pending and not entry.has("variant"):
+			v = maxi(v, Enums.Variant.ELITE)
+			_lead_pending = false
 		var aff: int = entry.get("affinity", Affinity.roll(rng, v, mode, affinity_weights))
 		return _materialize(entry.kind, lv, v, at, aff)
 
@@ -232,6 +241,8 @@ func _materialize(kind: String, lv: int, v: int, at: Vector3, aff: int = 0) -> E
 	e.can_leash = not seals   # shut in with you: no giving up (path ambushes still leash)
 	get_parent().add_child(e)
 	e.global_position = Vector3(at.x, maxf(at.y, 0.1), at.z)
+	if distortion:
+		distortion.empower(e)
 	e.summoned.connect(func(add): enemy_spawned.emit(add))
 	enemy_spawned.emit(e)
 	return e
