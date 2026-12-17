@@ -477,6 +477,14 @@ const STAT_BUY_EXP := 1.5
 const KO_SHARD_LOSS := 0.10
 ## Shardkeeper stat purchase size by Enums.Stat (HP and MP move in bigger steps).
 const STAT_BUY_AMOUNT := [10.0, 5.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+# --- Passive trees (step 158, GDD 22; every price provisional until B15's economy pass) ------
+## Base shard price of a node by kind; it climbs by TREE_CLIMB per node already owned in that tree.
+const TREE_COST := {&"small": 120.0, &"notable": 300.0, &"key": 600.0}
+const TREE_CLIMB := 0.08
+## Shards that must be spent in a tree before one of its keystones can be bought (the outer ring).
+const TREE_RING_SPEND := 700
+## The share of a node's price a refund gives back (a respec stone gives back all of it).
+const TREE_REFUND := 0.70
 ## Chip upgrades: shards and duplicate chips needed to go from grade g to g + 1.
 const CHIP_UPGRADE_SHARDS := [500, 3000]
 const CHIP_UPGRADE_DUPES := 3

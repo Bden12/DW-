@@ -3,7 +3,8 @@ class_name Shardkeeper
 ## Spending takes carried shards first, then banked ones.
 
 
-## Cost of the (times_bought + 1)-th purchase of a stat.
+## Cost of the (times_bought + 1)-th purchase of a stat. RETIRED in step 158: stat buying is gone (the passive
+## trees replaced it); this price only works out the refund an older save gets back (`refund_old_stats`).
 static func stat_cost(times_bought: int) -> int:
 	return roundi(Tuning.STAT_BUY_BASE * pow(times_bought + 1, Tuning.STAT_BUY_EXP))
 
@@ -43,18 +44,13 @@ static func withdraw(progress: PlayerProgress) -> int:
 	return n
 
 
-static func next_stat_cost(progress: PlayerProgress, stat: Enums.Stat) -> int:
-	return stat_cost(progress.stat_buys.get(stat, 0))
-
-
-## Buys one step of a stat (+10 HP, +5 MP, +1 of the rest). Returns false if short of shards.
-static func buy_stat(progress: PlayerProgress, stat: Enums.Stat) -> bool:
-	if not spend(progress, next_stat_cost(progress, stat)):
-		return false
-	progress.stat_buys[stat] = progress.stat_buys.get(stat, 0) + 1
-	var s := progress.bought_stats
-	s.set_stat(stat, s.get_stat(stat) + Tuning.STAT_BUY_AMOUNT[stat])
-	return true
+## Step 158 (B6): what an older save's stat purchases cost, in full. `buys` is Enums.Stat -> times bought.
+static func old_stat_refund(buys: Dictionary) -> int:
+	var total := 0
+	for st in buys:
+		for i in int(buys[st]):
+			total += stat_cost(i)
+	return total
 
 
 ## What upgrading a chip costs: [shards, duplicates]. Empty if it can't go higher.

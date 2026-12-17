@@ -41,12 +41,12 @@ static func all() -> Array:
 		_g("leviathan", "Spire Leviathan", "Defeat the Spire Leviathan.", "count", &"spire_leviathan", 1,
 			{"shards": 300}),
 		_g("crown", "Crowned No More", "Shatter the Leviathan's crown.", "count", &"crown_broken", 1,
-			{"shards": 200, "relic": &"sinkhole_seal"}, true),
+			{"shards": 200, "relic": &"sinkhole_seal", "respec": 1}, true),
 		_g("no_disk", "Bare Hands", "Beat the Leviathan without using a disk.", "count", &"leviathan_no_disk", 1,
 			{"shards": 400, "disk": &"hp_disk_a", "count": 3, "relic": &"bare_hands_brand"}, true),
 		_g("spire_clear", "Through the Spire", "Clear the Drowned Spire.", "clear_mode", SPIRE, 1, {"shards": 250}),
 		_g("spire_hard", "The Spire, Harder", "Clear the Drowned Spire on Hard.", "clear_mode", SPIRE, 2,
-			{"shards": 600, "disk": &"hp_disk_a", "count": 3, "relic": &"reapers_fang"}, true),
+			{"shards": 600, "disk": &"hp_disk_a", "count": 3, "relic": &"reapers_fang", "respec": 1}, true),
 		_g("spire_fast", "Quick Tide", "Clear the Drowned Spire in 12 minutes.", "clear_under", SPIRE, 720,
 			{"shards": 300, "relic": &"stormneedle"}),
 		_g("spire_very_hard", "The Spire, Harder Still", "Clear the Drowned Spire on Very Hard.", "clear_mode", SPIRE, 3,
@@ -135,6 +135,8 @@ static func claim(p: PlayerProgress, id: StringName) -> bool:
 		return false
 	var r: Dictionary = g.reward
 	p.shards_banked += int(r.get("shards", 0))
+	if r.has("respec"):
+		p.items_held[PassiveTree.RESPEC_ITEM] = PassiveTree.respec_stones(p) + int(r.respec)
 	if r.has("disk"):
 		p.inventory.add_disk(SliceContent.disk(r.disk), int(r.get("count", 1)))
 	p.goals_claimed[id] = true
@@ -144,6 +146,8 @@ static func claim(p: PlayerProgress, id: StringName) -> bool:
 static func reward_text(g: Dictionary) -> String:
 	var r: Dictionary = g.reward
 	var s := "%d shards" % int(r.get("shards", 0))
+	if r.has("respec"):
+		s += " + %d× respec stone" % int(r.respec)
 	if r.has("disk"):
 		s += " + %d× %s" % [int(r.get("count", 1)), SliceContent.disk(r.disk).display_name]
 	if r.has("relic"):

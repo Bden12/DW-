@@ -105,7 +105,7 @@ Saves: `equipped.relic` is slot 1 (the worn weapon's), `equipped.relic2` slot 2,
 ## Shards and the Shardkeeper
 - Every enemy drops **aether shards** (more for variants). Shards are vacuumed up within a short radius.
 - At the **Shardkeeper** in town you spend shards to:
-  - **Raise base stats**: +10 HP, +5 MP, or +1 of any other stat per purchase. Cost = `20 × (n + 1)^1.5`, where `n` is how many times you've bought that stat. Each stat is tracked separately.
+  - **Buy passive tree nodes** (step 158, GDD 22): % stat nodes, notables and keystones in one tree per form. This replaced stat buying (+10 HP / +5 MP / +1 per purchase, `20 × (n + 1)^1.5`), which is retired: old saves get the shards back.
   - **Fuse chips** (step 152): two different chips make a trigger chip (see Chips).
   - **Upgrade chips**: fuse 3 copies of a chip plus shards into one chip a grade higher. Alpha → Beta costs 500 shards, Beta → Gamma 3000.
   - **Identify** hidden evolution requirements (costs scale with stage).

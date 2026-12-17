@@ -131,6 +131,16 @@ and are not migrated. Kills by DoT do not fire `kill` yet.
 - Reward relics from goals stay rewards, re-pointed to the new slots. The two Cast relics became universal (slot 2), as rules with a new `extra_strike` effect and an `enemy_hp_below` condition. Each weapon (not only favourites) remembers its slot-1 relic. 3-4 slot-1 relics per type; seven slot-2 relics.
 
 ### Passive trees (per form) and ascendancy
+**Settled in step 158 (row B6): the framework** (`PassiveTree`, `PassiveTrees`, `Tuning` "Passive trees"). Tree
+*content* is row B7; the one tree shipped now is a small **test tree** for Cindrel (11 nodes: stat nodes, two
+notables, two keystones). What is built, all numbers provisional until B15:
+- **Data:** a node is `{id, name, kind (start|small|notable|key), pos (-1..1, start in the middle), links, pct {stat: share}, rule (a BuildEvents rule), text}`. Stat nodes feed `Equipment.total_stats` as a % on top of the gear's; rule nodes join the player's `BuildEvents` bus under the source `tree`.
+- **Buying:** a node next to one you own (the free start counts); the price is `TREE_COST[kind] × (1 + 0.08 × nodes owned in that tree)` (small 120, notable 300, keystone 600); a keystone also needs 700 shards spent in its tree and only one may be owned. Spending takes carried shards first, then banked ones.
+- **Refund:** a node returns 70% of what was actually paid, to the bank. It is allowed only if every node left still joins the start and every keystone still has its spend, so a refund never strands a deeper node (the Last Epoch rule from the research).
+- **Respec stone** (`items_held.respec_stone`): refunds a whole tree in full. Two goals pay one for now (Crowned No More, The Spire Harder); more sources are for B7/B13.
+- **Earlier forms' trees stay active:** every owned node counts after you evolve, and a form's tree stays buyable (`PassiveTrees.lineage`). Pyrefang and Magmaul have no tree until B7.
+- **Shardkeeper stat buying is retired.** An older save (no `tree_aware` key) gets every shard it spent there back, in the bank, on load; its bought stats are dropped. A node a later version removes from a tree is refunded at 70% on load. New field: `passive_trees` (form → {node → shards paid}), read with a default.
+- **Not yet built:** the radial map view. The camp page is a list (Shardkeeper > Passive trees) on the shared menu so keyboard, mouse and pad work; the radial one-screen layout (below) comes with B7's real trees, when there are enough nodes to need it.
 - **One tree per form**, about **35 nodes** (owner, step 148): about 20 small % stat nodes in short clusters,
   about 10 **notables** (effects in the shared trigger/status language) and **3-4 keystones**. A form's tree is
   sized so you can afford about 20-25 nodes by the time you outgrow the form. Bought with **shards**; costs
@@ -209,7 +219,7 @@ best. Specialty ×2 stays. Tune in `Tuning`.
 - They build on element infusion and the status reactions (e.g. a Fire keystone: Burn stacks and detonates).
 
 ## Old saves
-Convert on load, never lose anything: flat chips and affixes map to their nearest new version; shards spent on
+(Passive trees: done in step 158, see above.) Convert on load, never lose anything: flat chips and affixes map to their nearest new version; shards spent on
 Shardkeeper stats are refunded; relics owned stay owned; new fields read with defaults (AGENTS.md).
 
 ## Research: passive trees (step 148)
@@ -267,5 +277,5 @@ maxroll and Last Epoch support could not be fetched from this session.
 ## Open questions (for the steps that build them)
 - **Shard economy:** shards now fund trees, respecs, rerolls, element trees and chip fusion. Step B15's
   economy pass sets income and prices so no sink starves the others.
-- The camp UI for a tree on pad and mouse (B6, GDD 16), and the node contents per form (B7).
+- The camp tree page is a list since step 158 (GDD 16); a drawn radial map and the node contents per form are B7.
 - Distortion values per modifier and the reward curve (B13).

@@ -39,9 +39,12 @@ func stat_pct() -> StatBlock:
 
 
 ## Form + bought stats + flat gear, then the gear's % on top: what the player really has (HP, MP, STR, ...).
-func total_stats(base: StatBlock) -> StatBlock:
+## Step 158: `extra_pct` is the passive trees' share (PassiveTree.stat_pct), added to the gear's.
+func total_stats(base: StatBlock, extra_pct: StatBlock = null) -> StatBlock:
 	var flat := base.plus(stat_bonus())
 	var pct := stat_pct()
+	if extra_pct != null:
+		pct = pct.plus(extra_pct)
 	var out := StatBlock.new()
 	for st in Enums.Stat.values():
 		out.set_stat(st, flat.get_stat(st) * (1.0 + pct.get_stat(st)))
