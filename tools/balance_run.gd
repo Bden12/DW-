@@ -91,12 +91,14 @@ func next_phase(p: String) -> void:
 		arena.progress.xp = _normal_end.xp
 		_last_level = _normal_end.level
 		_equip_best(player)
+		_apply_build(player)
 		player.recompute_stats(true)
 		print("BALANCE Hard starts at Lv %d, %s" % [arena.progress.level, player.weapon_item.full_name()])
 
 
 func _report() -> void:
 	var out := {
+		"build": String(BuildPresets.active),
 		"kills": _kills, "hits": _hits, "area_level": _area_level, "enemy_levels": _enemy_levels,
 		"loot": _loot, "econ": _econ, "sims": _sims, "boss_time": boss_time, "hard_boss_time": _hard_time,
 		"normal_run": run_record.get("time", -1.0), "hard_run": _hard_record.get("time", -1.0),
@@ -311,6 +313,7 @@ func _hard_run(player: PlayerController) -> void:
 		_portal_note = false
 		_nav.clear()
 		_equip_best(player)
+		_apply_build(player)
 		player.recompute_stats(true)
 		arena.enter_dungeon(player)   # the gate leads to a place of its own now
 		print("BALANCE hard run: Lv %d, %s, HP %d" % [arena.progress.level, player.weapon_item.full_name(), player.stats.hp])

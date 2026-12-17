@@ -315,6 +315,14 @@ func _initialize() -> void:
 	if OS.get_environment("SMOKE_TIME_SCALE") != "":
 		_time_scale = float(OS.get_environment("SMOKE_TIME_SCALE"))
 		Engine.time_scale = _time_scale
+	# --build <id>: a named build (BuildPresets) is put on the player at the start (plan row B15 part 2).
+	var build_id := _flag_value("--build")
+	if build_id != "":
+		if not BuildPresets.exists(StringName(build_id)):
+			print("FAIL --build: unknown preset '%s' (known: %s)" % [build_id, BuildPresets.all_ids()])
+			quit(1)
+			return
+		BuildPresets.active = StringName(build_id)
 	# A scratch save file, so the player's own save is never touched.
 	SaveService.erase(SMOKE_SAVE)
 	arena = load("res://scenes/test_arena.tscn").instantiate()
@@ -350,6 +358,18 @@ func _initialize() -> void:
 		phase = OS.get_environment("SMOKE_START")
 
 
+## The `--build` preset onto the player (trees, ascendancy, element tree, chips, perk, relics).
+func _apply_build(player: PlayerController) -> void:
+	if BuildPresets.active == &"" or BuildPresets.active == BuildPresets.NONE:
+		return
+	BuildPresets.apply_progress(player.progress, BuildPresets.active)
+	BuildPresets.apply_gear(player, BuildPresets.active)
+	print("BUILD %s: form %s, %d tree nodes, weapon chips %d, perk %s" % [BuildPresets.active, player.progress.form_id,
+		player.progress.tree_nodes.get(BuildPresets.form_of(BuildPresets.active), {}).size(),
+		player.progress.equipment.weapon.chip_count() if player.progress.equipment.weapon else 0,
+		player.progress.equipment.weapon.perk if player.progress.equipment.weapon else &""])
+
+
 func _process(delta: float) -> bool:
 	if arena == null:   # a flag failed in _initialize (it quit): nothing to run
 		return true
@@ -363,6 +383,7 @@ func _process(delta: float) -> bool:
 	_last_delta = delta
 	var player: PlayerController = arena.player
 	if frames == 2:
+		_apply_build(player)
 		player.damaged.connect(_on_player_damaged)
 		player.died.connect(func(_w): print("bot knocked out in phase %s at %s (immortal %s)" % [phase, player.global_position, immortal]))
 	for sp in arena.get_tree().get_nodes_in_group("emerging"):
