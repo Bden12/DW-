@@ -68,3 +68,35 @@ func test_execute_hits_harder_on_the_wounded() -> void:
 	check(pc._relic_is(RelicDef.Effect.EXECUTE), "the fang is active for a slash weapon")
 	check(not pc._relic_is(RelicDef.Effect.WIND_WAVE), "and is not a wave")
 	pc.free()
+
+
+func _caster(level: int) -> PlayerController:
+	var p := _p()
+	p.level = level
+	var pc := PlayerController.new()
+	pc.setup(p, SliceContent.form(&"cindrel"))
+	pc.refresh_relics()
+	return pc
+
+
+func test_hex_echo_inert_before_level_20_active_on_spells_after() -> void:
+	eq(_caster(1).spell_relic(RelicDef.Effect.ECHO_FINISHER), null, "no Hex Echo before the goal")
+	var pc := _caster(20)
+	var r := pc.spell_relic(RelicDef.Effect.ECHO_FINISHER)
+	check(r != null and r.id == &"hex_echo", "level 20: Hex Echo works on spells, whatever weapon is held")
+	check(r.works_on_spells(), "the menu and HUD say so")
+	eq(pc.spell_relic(RelicDef.Effect.EXECUTE), null, "level 20 alone does not give the Lens")
+
+
+func test_hunters_lens_follows_its_goal() -> void:
+	eq(_caster(20).spell_relic(RelicDef.Effect.EXECUTE), null, "no Lens before Nothing Hidden")
+	var p := _p()
+	var lens: RelicDef
+	for r in SliceContent.relics():
+		if r.id == &"hunters_lens":
+			lens = r
+	check(not lens.owned_by(p), "locked on a fresh save")
+	var pc := PlayerController.new()
+	pc.setup(p, SliceContent.form(&"cindrel"))
+	pc.relics = [lens]   # the goal's own unlock is covered by test_goal_done_unlocks
+	check(pc.spell_relic(RelicDef.Effect.EXECUTE) == lens, "owned: the Lens works on spells")

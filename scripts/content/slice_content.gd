@@ -455,7 +455,7 @@ static func relics() -> Array[RelicDef]:
 	out.append(_reward(&"arc_lattice", "Arc Lattice", Enums.WeaponType.FORCE, RelicDef.Effect.CHAIN_ARC,
 		"Charge blow arcs on through up to 4 more enemies within 5 m, 60% damage each", 0.6, 5.0, 4, &"spire_nightmare"))
 	out.append(_reward(&"hex_echo", "Hex Echo", Enums.WeaponType.CAST, RelicDef.Effect.ECHO_FINISHER,
-		"Combo finishers strike again at 60% damage", 0.6, 4.0, 3, &"level_20"))
+		"Each spell hit rings once more at 60% damage", 0.6, 4.0, 3, &"level_20"))
 	out.append(_reward(&"hunters_lens", "Hunter's Lens", Enums.WeaponType.CAST, RelicDef.Effect.EXECUTE,
 		"Hits on enemies under 25% HP deal +50% damage", 0.5, 4.0, 3, &"secret_all"))
 	return out

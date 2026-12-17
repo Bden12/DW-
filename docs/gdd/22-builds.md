@@ -12,7 +12,7 @@ A review of the systems (step 147) found that power comes almost entirely from *
 - the Shardkeeper's per-stat price makes spreading shards evenly cheapest, so every character converges;
 - three spells, all from the form; statuses mostly hurt the player; elements are reactive (resistances);
 - switching weapon type costs hundreds of hits with no way back;
-- the two Cast relics (Hex Echo, Hunter's Lens) look inert: `RelicDef.active_for` needs the held weapon's
+- the two Cast relics (Hex Echo, Hunter's Lens) were inert (fixed on spells in step 151, plan row B0): `RelicDef.active_for` needs the held weapon's
   type to be CAST, which no weapon is.
 
 Armor perks (GDD 06, steps 129-133) are the model to follow: they change *how* you play.
@@ -68,10 +68,23 @@ heal / ward / MP · buff yourself (Fortified, Hastened) · shove / pull · deton
   e.g. Warhammer Weaken, Rapier Exposed on crit). (owner: one each at a low chance; which status per family is step B2's design).
 - **Element infusion:** a weapon with an element applies its status: Fire → Burn, Water → Chill,
   Thunder → Shock, Dark → Poison, Ground → Weaken.
-- **Reactions** (proposal; first set, settled in B2): Chill + Burn → **Shatter** (a burst, removes both);
-  Shock + Bleed → **Arc Bleed** (the bleed jumps); Poison + Burn → **Blight Flare** (a small poison cloud);
-  Weaken + Exposed → **Sunder** (a short break bonus). Each needs its own on-body cue (GDD 16: colour never
-  the only signal).
+- **Reactions: aura + consume** (owner, step 148). The first status on an enemy is its **aura** (one icon over
+  it); landing the matching second status **consumes both** and fires the reaction. Order does not matter.
+  Builds pair an *applier* (a status they put on often) with a *detonator* (the status that cashes it in).
+- **First set** (owner chose all five; numbers are proposals for B2):
+
+| Reaction | Pair | Effect |
+|---|---|---|
+| **Shatter** | Chill + Burn | Ice-and-steam burst: a big hit on the target, half of it to enemies within 2.5 m |
+| **Conduct** | Shock + Chill | The shock arcs through every Chilled enemy within 6 m and Numbs them |
+| **Blight Flare** | Poison + Burn | The poison ignites: a 3 m fire-and-poison cloud that Burns and Poisons whoever stands in it (enemies only) |
+| **Sunder** | Weaken + Exposed | The enemy staggers and takes +30% for 4 s |
+| **Arc Bleed** | Shock + Bleed | The bleed jumps to 2 enemies nearby |
+
+- **Limits** (owner): after a reaction, that enemy can't react again for about 3 s (like the stun guard).
+  **Bosses and mini-bosses** never take a reaction's control part (stagger, Numb); its damage still lands, and
+  it fills the **break gauge** (GDD 18) instead.
+- Each reaction has its own shape on the body and a sound (`Sfx.play` on the contact), never colour alone (GDD 16).
 - Statuses on the player keep working as now (GDD 03); reactions are player-side only at first.
 
 ## Pieces
@@ -98,13 +111,19 @@ heal / ward / MP · buff yourself (Fortified, Hastened) · shove / pull · deton
 - Reward relics from goals stay rewards, re-pointed to the new slots. The two Cast relics become universal.
 
 ### Passive trees (per form) and ascendancy
-- **One tree per form**: small stat nodes (a few % here and there) between notable nodes and a few
-  build-defining **keystones**. Bought with **shards**; costs climb as the tree fills. Size and layout come from
-  research (step B1: Path of Exile, Last Epoch, Grim Dawn and others).
+- **One tree per form**, about **35 nodes** (owner, step 148): about 20 small % stat nodes in short clusters,
+  about 10 **notables** (effects in the shared trigger/status language) and **3-4 keystones**. A form's tree is
+  sized so you can afford about 20-25 nodes by the time you outgrow the form. Bought with **shards**; costs
+  climb as the tree fills. Layout and research: [Research: passive trees](#research-passive-trees-step-148).
+- **Gating: paths + spend rings.** You buy a node adjacent to one you own (a path from the tree's start), and
+  the outer ring, where the keystones sit, also needs a total shard spend in that tree.
+- **Keystones: pick one per tree.** Each tree has 3-4 build-defining keystones; you may own only one at a time
+  in each tree. No built-in drawback: giving up the others is the trade.
 - **Evolution** opens the new form's tree; every earlier form's tree **stays active and open**, so a late form
   stacks Base + Advanced + Apex (+ Mythic).
-- **Ascendancy:** each evolved form (Advanced and up) has its own elite sub-tree of 8-12 strong nodes.
-  Ascendancy points come from **boss and dungeon feats** (first clears, mode clears, Distorted clears), not shards.
+- **Ascendancy:** each evolved form (Advanced and up) has its own elite sub-tree of **about 10 strong nodes**.
+  You earn **up to 6 ascendancy points per form** from **boss and dungeon feats** (first boss clear, a Hard clear,
+  Distorted clears, a feat goal), never shards, so you always leave some nodes untaken (owner, step 148).
 - **Respec:** refund a node for about 70% (proposal) of its shard cost, or use a **respec item** (rare: goals, bosses) for a
   full refund of a whole tree.
 - **Shardkeeper stat buying is retired**; saves get those shards back.
@@ -134,14 +153,32 @@ Tech gain for any type below your highest is multiplied by ×1.5 (owner) until i
 best. Specialty ×2 stays. Tune in `Tuning`.
 
 ## Distorted dungeons (challenge system)
-- At a device in the camp, **distort** a dungeon you have cleared: choose a mode (**Hard or higher**) and the
-  game rolls **modifiers** that make the run harder and less predictable.
-- **Modifiers** change enemies, hazards and layout events (examples to research: enemies leave hazards on
-  death, hazards pulse faster, elites share auras, rooms shuffle their waves).
-- **Curses on the player** (e.g. healing halved, a status on you that never clears, disks cost HP).
-- **Super Elites are more common** and **can spawn in the boss room**.
-- More modifiers and curses raise rewards: shards, the chance of the rare element material, ascendancy points.
-- The boss drops an **Aether Core** of its element at a rare chance (the element trees' material).
+- At a device in the camp, **distort** a dungeon you have cleared: choose a mode (**Hard or higher**).
+- **Rolled, shown, rerollable** (owner, step 148): the device rolls a set of modifiers and curses and shows
+  them, with their **distortion** value, before you enter. You can reroll once for a few shards. Harder rolls pay
+  more (Last Epoch and Diablo IV: tougher modifiers raise rewards; you see them before you commit).
+- **Curses are fixed for the run** (owner): priced into the reward, never lifted mid-run.
+- **More Elites and Super Elites** on every Distorted run, and **Super Elites can spawn in the boss room**.
+- The boss drops an **Aether Core** of its element at a rare chance (the element trees' material); distortion
+  raises the chance, shards and ascendancy-point feats.
+
+**Modifier pool** (owner chose every family, plus "more Elites and so on"; the lists are proposals for B13):
+
+| Family | Examples |
+|---|---|
+| Enemy empowerment | packs Hastened or Fortified; more Rares and Elites; Elites share one trait with their pack; every enemy has an elemental affinity (GDD 17 B); Volatile deaths; shielded packs |
+| Spawns | Elite and Super Elite odds doubled; an Elite leads every ambush; a Rampager roams the dungeon |
+| Hazard twists | hazards pulse faster; hazards spread a cell each cycle; a second dungeon's hazard set mixes in. **Warnings are never shortened** (GDD 14) |
+| Layout and events | waves reshuffled between rooms; an extra sealed ambush; darkness with a lantern radius; a dungeon event at every spot |
+| Boss twists | the boss starts with its phase 2 arena; it gains a move from another phase; it brings an Elite guard; a Super Elite in the boss room |
+| Curses (player, fixed) | healing −25%; disks cost 5% HP; guard lets 45% through (not 30%); MP regen halved; one status on you never fully clears (Weaken) |
+
+**Rules** (from the research below):
+- **No modifier or curse may switch off a whole build type** (Diablo IV pulled affixes such as resource drain
+  for this; PoE players single out reflect and "no regen" maps). So: no reflect, no "can't leech", no "spells
+  cost double".
+- Every modifier is readable in the room: a sign on the enemies, the floor or the HUD, never a hidden number.
+- Each roll has at most one modifier per family, so a run is varied, not stacked in one direction.
 
 ## Element trees
 - Five trees (Fire, Water, Thunder, Dark, Ground), each with powerful nodes with **striking effects**
@@ -154,9 +191,61 @@ best. Specialty ×2 stays. Tune in `Tuning`.
 Convert on load, never lose anything: flat chips and affixes map to their nearest new version; shards spent on
 Shardkeeper stats are refunded; relics owned stay owned; new fields read with defaults (AGENTS.md).
 
+## Research: passive trees (step 148)
+Plan row B1, part 1. Read in full: the Wikipedia Path of Exile article, Kotaku on FFX's untangled Sphere
+Grid, and three Game Developer articles. Everything else came from search results that agreed with each other.
+The PoE wiki answers bots with 403, and the guide sites (maxroll, grimdawn.com) could not be fetched from this
+session, so details marked *(search)* are unverified. Re-read them when those hosts can be fetched.
+
+| Game | How the tree works | What we take | What we leave |
+|---|---|---|---|
+| Path of Exile | One shared tree, each class starting in its own trunk; 2,268 passives in all; at most 123 points (99 from levels, 24 from quests) ([Wikipedia](https://en.wikipedia.org/wiki/Path_of_Exile)). Notables "guide players to build on a macro level"; keystones change how a character plays, often with a drawback *(search: [official tree page](https://pathofexile.com/passive-skill-tree), [Chris Wilson interview](https://maroonersrock.com/2012/02/interview-chris-wilson-path-of-exile-part-1-of-3))* | notables as the real choices; keystones that change play; a start position per character | the size (players call it "95% passive stats", *search: [Steam thread](https://steamcommunity.com/app/238960/discussions/0/1743353164094403726)*); travel nodes that only connect |
+| PoE ascendancy | 3 per class, chosen after the first Labyrinth; up to 8 points out of a 12-14-node sub-tree ([Wikipedia](https://en.wikipedia.org/wiki/Path_of_Exile)); points from trials, 2 at a time *(search: [PoE2 trials guide](https://maxroll.gg/poe2/getting-started/trials-of-ascendancy))* | a small elite sub-tree with fewer points than nodes; points from feats, not grinding | the Labyrinth itself (we use feats and Distorted clears) |
+| PoE 2 weapon sets | some points apply only while a given weapon set is held; they can't take keystones *(search: [PC Gamer](https://pcgamer.com/games/rpg/path-of-exile-2-weapon-set-skill-points))* | a later idea for favourites | not now: one more layer to learn |
+| Last Epoch | a base class tree, then a mastery tree after 20 points; rows unlock by points spent in the tree; few points, so the devs made each one "impactful and build shaping"; respec at an NPC for gold, never removing points that deeper nodes need *(search: [Last Epoch forum](https://forum.lastepoch.com/t/passive-skill-systems/1270), [progameguides](https://progameguides.com/last-epoch/how-to-respec-passives-and-skill-tree-points-in-last-epoch/))* | spend rings; few points, each one build-shaping; refunds can't strand deeper nodes | multi-rank nodes (they turn into stat sliders) |
+| Grim Dawn devotion | constellations need affinity, which you earn by completing other constellations and never spend; the further out, the stronger and the higher the requirement; the strongest grant no affinity; 55 points in all *(search: [official guide](https://www.grimdawn.com/guide/character/devotion))* | a gate that makes you plan a route through other choices; a model for the element trees (step B14) | the five-colour affinity bookkeeping on top of our trees |
+| Diablo IV paragon | boards of normal, magic, rare and legendary nodes; one legendary node per board; glyph sockets boost the nodes in their radius; rare nodes often beat the legendary *(search: [Maxroll](https://maxroll.gg/d4/resources/paragon-boards), [Fextralife](https://fextralife.com/diablo-4-paragon-system-guide/))* | (none) | radius maths and stat-heavy boards that are hard to read |
+| FFX Sphere Grid | 828 nodes that look branching but are mostly linear; real choice came from 2-3 rare warps ([Kotaku](https://kotaku.com/final-fantasy-x-was-less-complex-than-it-seemed-5766535)) | a warning: a big-looking tree can hide very few real choices | (none) |
+
+**Design rules** (read in full):
+- A choice is interesting when its options are **different, balanced, limited and clear**. A node says its
+  concrete effect, never just "+X to a stat" ([Doucet](https://www.gamedeveloper.com/design/upgrades-equipment-and-skill-trees)).
+- Gating makes diving one branch cost more than dabbling (same source).
+- Check every option for one that is always best or always useless. Sub-optimal is fine; false choice is not.
+  A permanent choice needs a way back ([Bycer](https://www.gamedeveloper.com/design/examining-false-choice-in-game-design)).
+- Respec is good because play preferences change; balance mastery against choice paralysis
+  ([Hedlund](https://www.gamedeveloper.com/design/the-future-of-the-arpg)).
+
+**What this means for ShardFall's trees:**
+- Every few nodes, one changes how you play; no node exists only to connect two others (ours are 35, not 2,000).
+- Small nodes are **%**, written as a concrete effect ("+6% damage on finishers", not "+6 Finesse").
+- Keystones are exclusive within a tree (owner), so no keystone may be best for every build. Each one is
+  tested against the others with the bot (B15).
+- The tree must fit one pad screen: a radial layout, start in the middle, keystones on the outer ring.
+- Old trees stay active, so later trees' small nodes must not just repeat earlier ones' stats: otherwise
+  power stacks with no new choices.
+
+## Research: reactions and Distorted modifiers (step 148)
+Plan row B1, part 2. Read in full: [Kotaku on Hades' endgame](https://kotaku.com/everything-you-need-to-know-about-hades-endgame-1845239105),
+[Engadget on Breath of the Wild's GDC talk](https://www.engadget.com/2017/03/12/breath-of-the-wild-gdc-talk/) and
+[a Game Developer round-up of its lessons](https://gamedeveloper.com/design/5-design-lessons-learned-from-i-the-legend-of-zelda-breath-of-the-wild-i-).
+The rest came from search results that agreed with each other (*search*): Genshin's guide sites, the PoE 2 wiki,
+maxroll and Last Epoch support could not be fetched from this session.
+
+| Game | What it does | What we take |
+|---|---|---|
+| Genshin Impact *(search: [Destructoid](https://www.destructoid.com/genshin-impact-elemental-reactions-basics-explained/), [Genshin wiki](https://genshin-impact.fandom.com/wiki/Element_Durability))* | the first element sits on the target as an aura; a second triggers a reaction and consumes it; amplifying reactions multiply the trigger hit, transformative ones make a new effect | aura + consume; one icon per enemy; applier and detonator roles |
+| Breath of the Wild (read) | a "chemistry engine" of rules for state changes, for "multiplicative" play where the player creates solutions | statuses as rules that combine, not one-off effects; world fields left for later |
+| Path of Exile ailments *(search: [PoE wiki](https://pathofexile.fandom.com/wiki/Ailment))* | damaging (ignite, bleed, poison) vs non-damaging (chill, freeze, shock) ailments; most start at 0% chance and gear adds it | a base chance from gear and nodes; keep damage and control apart |
+| Monster Hunter *(search: [Kiranico](https://mhworld.kiranico.com/en/guide/status))* | each time a monster succumbs, its tolerance rises | no chain-locks: a per-enemy reaction cooldown; bosses take break gauge, not control |
+| Hades Pact of Punishment (read) | 15 conditions, each rank adds 1-2 Heat; Heat gates bounties; you must clear Heat N before N+1 pays | a visible difficulty value that sets the reward; climbing it is the endgame |
+| Diablo IV Nightmare Dungeons *(search: [Ginx](https://www.ginx.tv/en/nightmare-dungeon-sigil-affixes-effects), [Dot Esports](https://dotesports.com/?p=919344))* | sigils with affixes you see before entering; more negative affixes at higher tiers; some affixes removed for being unfun | shown before entry; never a build-killer |
+| Last Epoch echoes *(search: [Last Epoch support](https://support.lastepoch.com/hc/en-us/articles/46361853651867-What-are-Echo-Modifiers))* | modifiers make an echo harder and more rewarding; tougher ones pay more | distortion value raises rewards |
+| Dead Cells *(search: [PCGamesN](https://www.pcgamesn.com/dead-cells/update-final))* | its one-hit curse became something you outlast for a reward; Boss Cell difficulty steps were smoothed | curses priced into the reward; small, even steps |
+
 ## Open questions (for the steps that build them)
 - **Shard economy:** shards now fund trees, respecs, rerolls, element trees and chip fusion. Step B15's
   economy pass sets income and prices so no sink starves the others.
-- Tree sizes, node counts and the camp UI for a tree (research B1, UI GDD 16).
+- The camp UI for a tree on pad and mouse (B6, GDD 16), and the node contents per form (B7).
 - Which status each family applies, and the reaction numbers (B2).
-- Distorted modifier list and reward curve (research B1, design B13).
+- Distortion values per modifier and the reward curve (B13); reaction numbers and cues (B2).
