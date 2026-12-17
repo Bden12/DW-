@@ -155,7 +155,7 @@ def pyrefang(c: Creature):
     b.add(limb((0, 0.06, 0.03), (0, 0.3, 0.0), 0.12, 0.115), k=0.07)              # a lean waist
     b.add(blob((0, 0.52, -0.07), (0.24, 0.24, 0.2), (-14, 0, 0)), k=0.1)            # a deep chest
     b.add(blob((0.12, 0.48, -0.05), (0.085, 0.16, 0.11), (0, 0, 12)), k=0.08, sym=True)   # lats: a V down to the waist
-    b.add(limb((0.22, 0.66, -0.06), (-0.22, 0.66, -0.06), 0.09), k=0.08)            # shoulders
+    b.add(limb((0, 0.74, -0.05), (0.24, 0.645, -0.06), 0.085, 0.07), k=0.08, sym=True)   # shoulders sloping down from the neck
     b.add(limb((0, 0.62, -0.08), (0, 0.88, -0.14), 0.11, 0.095), k=0.06)            # neck
     b.add(limb((0, 0.05, 0.1), (0, 0.0, 0.26), 0.1, 0.095), k=0.08)                # tail root, slimmer
     for j in range(7):   # the ruff: a ragged V of fur over the chest, pointing down at the core
@@ -196,15 +196,16 @@ def pyrefang(c: Creature):
 
     for i, s in enumerate((1.0, -1.0)):   # arms (hand at about (0, -0.68, -0.1))
         a = Sculpt(W)
-        a.add(ball((0, 0, 0), 0.09))
-        a.add(limb((0, 0, 0), (0, -0.34, 0.01), 0.08, 0.06), k=0.03)
-        a.add(blob((0.015 * s, -0.05, -0.01), (0.088, 0.095, 0.082)), k=0.04)               # shoulder muscle
-        a.add(blob((0.01 * s, -0.17, -0.01), (0.08, 0.13, 0.08)), k=0.04)             # upper arm
-        a.add(limb((0, -0.34, 0.01), (0, -0.6, -0.09), 0.072, 0.058), k=0.025)
-        a.add(blob((0, -0.42, -0.02), (0.075, 0.1, 0.075), (-20, 0, 0)), k=0.04)        # forearm
-        a.add(tip((0.02 * s, -0.32, 0.05), (0.06 * s, -0.36, 0.15), 0.04), k=0.03)    # elbow tuft
-        a.add(tip((0.03 * s, -0.4, 0.04), (0.07 * s, -0.56, 0.24), 0.036), K, k=0.02)   # forearm blade of black fur
-        a.add(blob((0, -0.67, -0.11), (0.066, 0.058, 0.07)), k=0.03)
+        a.add(ball((0, -0.01, 0), 0.072))                                             # shoulder
+        a.add(limb((0, -0.02, 0.0), (0, -0.3, 0.02), 0.072, 0.052), k=0.03)           # upper arm, tapering
+        a.add(blob((0.012 * s, -0.07, 0.0), (0.075, 0.075, 0.07)), k=0.04)            # deltoid
+        a.add(blob((0, -0.17, -0.028), (0.05, 0.085, 0.045)), k=0.035)                # bicep, in front
+        a.add(ball((0, -0.31, 0.025), 0.05), k=0.025)                                 # elbow
+        a.add(limb((0, -0.31, 0.02), (0, -0.585, -0.085), 0.056, 0.038), k=0.025)     # forearm down to a slim wrist
+        a.add(blob((0, -0.38, -0.005), (0.06, 0.085, 0.056), (-20, 0, 0)), k=0.035)    # forearm muscle near the elbow
+        a.add(tip((0.01 * s, -0.31, 0.06), (0.025 * s, -0.37, 0.14), 0.032), k=0.025)  # elbow tuft
+        a.add(tip((0.03 * s, -0.42, 0.035), (0.05 * s, -0.5, 0.12), 0.026), K, k=0.02)   # a black tuft swept back off the forearm
+        a.add(blob((0, -0.655, -0.11), (0.058, 0.05, 0.064)), k=0.025)                # palm
         glove = blob((0, -0.62, -0.08), (0.11, 0.17, 0.12), (-20, 0, 0))
         a.paint(fur(glove, 0.09, 0.026, (0, 1, 0.2), i), K)                             # black glove, furry at the top
         a.paint(ball((0, -0.74, -0.15), 0.13), K)                                     # the paw         # black glove
