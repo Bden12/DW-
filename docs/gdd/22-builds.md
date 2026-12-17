@@ -1,7 +1,7 @@
 # 22 · Builds: making choices matter (design, step 147)
 
 **Status: designed (Dec 17 2026), nothing built yet.** Build order: [PLAN-builds.md](../PLAN-builds.md).
-Every decision below was made by the owner in a planning round. Numbers are starting values to tune.
+The Decisions table is the owner's (a planning round). Details marked **(proposal)** were filled in while writing and are open until a build step or the owner settles them.
 
 ## Why
 A review of the systems (step 147) found that power comes almost entirely from **weapon grade and tech**
@@ -36,7 +36,7 @@ the build decides what happens.
 | Spells | The form keeps its **elemental attack line**; **utility spells come from gear** (Sage boards, relics, drops) |
 | Prime | At +3, +6 and +10, **choose 1 of 2 family-specific effects** |
 | Trade-offs | **Both**: "glass" chips and perks with real downsides drop from Hard; an **early, lighter corruption** at the Forge (reroll / twist, no shatter); full corruption stays endgame (GDD 11) |
-| Weapon lock-in | **Mild catch-up tech** for types below your best (about ×1.25-1.5, nowhere near ×3) |
+| Weapon lock-in | **Mild catch-up tech** for types below your best (nowhere near ×3; about ×1.25-1.5 is a proposal) |
 | Statuses | **Apply + payoff + reactions**: every family applies something, pieces pay off on statused enemies, some statuses combine |
 | Elements | **Infusing a weapon with an element makes its hits apply that element's status**, plus a premium **element skill tree** |
 | Element trees | Five trees. **One primary** can be completed; **a second** only to its first tier. Costs many shards **and** a rare boss material |
@@ -61,10 +61,10 @@ heal / ward / MP · buff yourself (Fortified, Hastened) · shove / pull · deton
 
 ### Statuses as currency
 - **Every weapon family applies one status by default** at a low chance (Talons and Honed Axe Bleed already;
-  e.g. Warhammer Weaken, Rapier Exposed on crit). The exact list is step B2's design.
+  e.g. Warhammer Weaken, Rapier Exposed on crit). (proposal; the exact list is step B2's design).
 - **Element infusion:** a weapon with an element applies its status: Fire → Burn, Water → Chill,
   Thunder → Shock, Dark → Poison, Ground → Weaken.
-- **Reactions** (first set; tune in B2): Chill + Burn → **Shatter** (a burst, removes both);
+- **Reactions** (proposal; first set, settled in B2): Chill + Burn → **Shatter** (a burst, removes both);
   Shock + Bleed → **Arc Bleed** (the bleed jumps); Poison + Burn → **Blight Flare** (a small poison cloud);
   Weaken + Exposed → **Sunder** (a short break bonus). Each needs its own on-body cue (GDD 16: colour never
   the only signal).
@@ -81,7 +81,7 @@ heal / ward / MP · buff yourself (Fortified, Hastened) · shove / pull · deton
 - **Fusing 3 copies to grade up** stays.
 
 ### Weapon perks
-- **Mastery perks:** each family has 3-4 fixed perks unlocked at tech thresholds of its type (e.g. 150 / 400 /
+- **Mastery perks:** each family has 3-4 fixed perks unlocked at tech thresholds of its type (proposal: 150 / 400 /
   800 / 1300); you pick which one is active on each weapon (perhaps 1, 2 from Epic up; settle in B4).
 - **Rolled perk:** every *dropped* weapon rolls one perk from its family pool, like armor (`ArmorPerks`
   pattern). Shop weapons have none.
@@ -101,7 +101,7 @@ heal / ward / MP · buff yourself (Fortified, Hastened) · shove / pull · deton
   stacks Base + Advanced + Apex (+ Mythic).
 - **Ascendancy:** each evolved form (Advanced and up) has its own elite sub-tree of 8-12 strong nodes.
   Ascendancy points come from **boss and dungeon feats** (first clears, mode clears, Distorted clears), not shards.
-- **Respec:** refund a node for about 70% of its shard cost, or use a **respec item** (rare: goals, bosses) for a
+- **Respec:** refund a node for about 70% (proposal) of its shard cost, or use a **respec item** (rare: goals, bosses) for a
   full refund of a whole tree.
 - **Shardkeeper stat buying is retired**; saves get those shards back.
 
@@ -116,7 +116,7 @@ heal / ward / MP · buff yourself (Fortified, Hastened) · shove / pull · deton
   drops**. An item with a spell grants it while equipped; the 2 spell slots stay.
 
 ### Prime
-- +3, +6 and +10 each offer **2 family-specific effects**; you choose one (switchable at the Forge for a fee).
+- +3, +6 and +10 each offer **2 family-specific effects**; you choose one (proposal: switchable at the Forge for a fee).
   Every family's six options are distinct, written in the shared language.
 
 ### Crafting and targeting
@@ -126,7 +126,7 @@ heal / ward / MP · buff yourself (Fortified, Hastened) · shove / pull · deton
 - **Targeted rewards:** goal chests and a rotating vendor offer gear with a chosen perk family or status theme.
 
 ### Catch-up tech
-Tech gain for any type below your highest is multiplied (about ×1.25-1.5) until it reaches about half of your
+Tech gain for any type below your highest is multiplied (proposal: about ×1.25-1.5) until it reaches about half of your
 best. Specialty ×2 stays. Tune in `Tuning`.
 
 ## Distorted dungeons (challenge system)
