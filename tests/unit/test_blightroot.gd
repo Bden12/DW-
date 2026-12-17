@@ -363,3 +363,16 @@ func test_the_crossing_plates_raise_its_pads() -> void:
 	eq(d.layout.at(island.x, island.y), ".", "valve 2 stands on the island")
 	check(not d.layout.room_rect("N").has_point(island), "the island is off the room (its fight stays out of the pool)")
 	d.free()
+
+
+func test_events_roll_on_the_alcoves_never_on_the_way_back() -> void:
+	var d := BlightrootHollow.new()
+	d.rng.seed = 145
+	TestCase.tree.root.add_child(d)   # _ready builds the Hollow, then its events
+	check(d.events != null and d.events.is_inside_tree(), "the Hollow has an event host")
+	eq(d.events.events.size(), Tuning.DEVENT_PER_RUN, "it rolls the usual number of events")
+	for ev in d.events.events:
+		eq(d.layout.at(ev.cell.x, ev.cell.y), "e", "event %s stands on an e spot" % ev.kind)
+		check(not d.event_backtrack.has(ev.cell), "event %s is off the way back" % ev.kind)
+	check(d.dressing != null, "the Hollow is dressed")
+	d.free()

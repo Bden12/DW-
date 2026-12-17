@@ -134,6 +134,10 @@ func _enter(name: String, player: PlayerController) -> void:
 	rig.clear_frame()
 	# The camp is a hub of its own: the other scenarios go through the Realm Portal first, so the
 	# region (field and Spire) is loaded.
+	# Region 2 opens after the Spire's clear: give this throwaway profile (no save) that clear first.
+	var fen := RegionDef.by_id(GloamfenField.ID)
+	if name in ["gloamfen", "hollow"] and not arena.region_open(fen.id):
+		arena.progress.record_clear(fen.unlock_after, 900.0, Enums.Mode.NORMAL)
 	if name != "camp" and arena.region == &"":
 		arena.travel_to_region(player, GloamfenField.ID if name in ["gloamfen", "hollow"] else SaltmereFlats.ID)
 	elif name in ["gloamfen", "hollow"] and arena.region != GloamfenField.ID:

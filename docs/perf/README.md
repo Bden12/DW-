@@ -253,3 +253,16 @@ New `gloamfen` scenario (Gloamfen's widest view, camera 48 m back over the mere 
 | gloamfen | 1,489 | 1,715 | 1,221k |
 
 Both sit at the field budget's triangle line (1.2M, already reached by Saltmere's vista before this step).
+
+## Step 145: Blightroot Hollow (2026-12-17)
+New `hollow` scenario: camera 40 m back over the Rot Shaft from valve chamber 3 (the pool, both lines of pads,
+the dressing). The `gloamfen` and `hollow` scenarios now give the bench's throwaway profile the Spire's clear first,
+so region 2 opens even when they run alone (before, `gloamfen` alone stopped with an error). llvmpipe, 1600x900.
+
+| Scenario | Draw calls avg | Objects | Triangles avg |
+|---|---|---|---|
+| hollow | 1,068 | 1,309 | 294k |
+| gloamfen (alone) | 1,461 | 1,689 | 1,031k |
+
+The Hollow sits well under the dungeon budget (2,500 / 1.4M). Run `hollow` and `gloamfen` in separate calls:
+after `hollow`, `gloamfen` measures with the dungeon run's leftovers (2,040 draws in one combined call).
