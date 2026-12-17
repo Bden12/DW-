@@ -95,9 +95,15 @@ static func _bag_root(menu: MenuScreen, player: PlayerController, scene: Node = 
 		else:
 			out.append({"text": "(nothing worn)", "desc": "Nothing worn. Pick one from your bag.", "tag": label.to_upper(),
 				"icon": "core" if slot == ArmorDef.Slot.CORE else "board", "action": go})
-	out.append({"text": player.relic.display_name if player.relic else "(no relic)", "tag": "RELIC", "icon": "relic",
-		"color": UiStyle.GOLD, "desc": _relic_desc(player, player.relic),
-		"action": func(): menu.push("Choose a relic", func(): return _relic_page(player))})
+	out.append({"text": player.relic.display_name if player.relic else "(no relic)", "tag": "RELIC 1", "icon": "relic",
+		"color": UiStyle.GOLD, "desc": _relic_desc(player, player.relic) if player.relic else "Reshapes the %s weapon in hand. You choose; each weapon remembers its own." % Enums.WEAPON_TYPE_NAMES[player.weapon.type],
+		"action": func(): menu.push("Relic 1: %s weapons" % Enums.WEAPON_TYPE_NAMES[player.weapon.type], func(): return _relic_page(player))})
+	var open2 := RelicDef.slot2_open(player.progress)
+	out.append({"text": (player.relic2.display_name if player.relic2 else "(no relic)") if open2 else "Locked", "tag": "RELIC 2",
+		"icon": "relic" if open2 else "lock", "color": UiStyle.GOLD,
+		"desc": _relic_desc(player, player.relic2) if player.relic2 else ("Works with any weapon. Shared by all of them." if open2 else RelicDef.SLOT2_HINT),
+		"disabled": not open2,
+		"action": func(): menu.push("Relic 2: any weapon", func(): return _relic2_page(player))})
 	out.append({"text": "Socket chips", "icon": "chip", "desc": "Put chips into the slots of your gear. Taking a chip out is free.",
 		"action": func(): menu.push("Socket chips: choose a piece", func(): return _chip_piece_page(menu, player))})
 	out.append({"text": "Quick slots", "icon": "quick", "desc": "Choose which disks sit on keys 1-4 (D-pad down + %s on a pad)." % PlayerInput.pad_text("B"),
@@ -174,26 +180,49 @@ static func _armor_page(player: PlayerController, slot: ArmorDef.Slot) -> Array:
 static func _relic_desc(player: PlayerController, r: RelicDef) -> String:
 	if r == null:
 		return ""
-	if r.works_on_spells():
-		return "Spells: %s\n(works on every spell you cast while you own it, whatever weapon you hold)" % r.description
+	if r.slot == 2:
+		return "Any weapon: %s" % r.description
 	var state := "active" if r.active_for(player.weapon) else "inactive with your %s weapon" % Enums.WEAPON_TYPE_NAMES[player.weapon.type]
 	return "%s weapons: %s\n(%s)" % [Enums.WEAPON_TYPE_NAMES[r.weapon_type], r.description, state]
 
 
+## Slot 1: the relics for the weapon in hand (chosen by hand, remembered by the weapon); other types' are not offered.
 static func _relic_page(player: PlayerController) -> Array:
 	var out: Array = []
 	player.refresh_relics()
-	for r in player.relics:
+	var t := player.weapon.type
+	out.append({"text": "No relic", "icon": "relic", "equipped": player.relic == null,
+		"desc": "Leave the slot empty for this weapon.", "action": func(): player.set_relic(null)})
+	for r in RelicDef.usable(player.relics, t):
 		out.append({"text": r.display_name, "desc": _relic_desc(player, r), "icon": "relic", "color": UiStyle.GOLD,
-			"equipped": r == player.relic, "subtitle": "%s relic" % Enums.WEAPON_TYPE_NAMES[r.weapon_type],
+			"equipped": player.relic != null and r.id == player.relic.id, "subtitle": "%s relic" % Enums.WEAPON_TYPE_NAMES[t],
 			"action": func(): player.set_relic(r)})
 	# Rewards not won yet: listed with how to get them (a word, not just a grey-out).
 	for r in SliceContent.relics():
-		if not player.relics.has(r):
+		if r.slot == 1 and r.weapon_type == t and not player.relics.any(func(o): return o.id == r.id):
 			out.append({"text": r.display_name, "icon": "relic", "disabled": true, "tag": "LOCKED",
-				"subtitle": "%s relic" % Enums.WEAPON_TYPE_NAMES[r.weapon_type],
-				"desc": "%s weapons: %s\nTo unlock: %s" % [Enums.WEAPON_TYPE_NAMES[r.weapon_type], r.description,
-					r.unlock_text()]})
+				"subtitle": "%s relic" % Enums.WEAPON_TYPE_NAMES[t],
+				"desc": "%s\nTo unlock: %s" % [r.description, r.unlock_text()]})
+	return out
+
+
+## Slot 2: universal trigger relics; locked until the first Leviathan clear.
+static func _relic2_page(player: PlayerController) -> Array:
+	var out: Array = []
+	player.refresh_relics()
+	if not RelicDef.slot2_open(player.progress):
+		out.append({"text": "Slot locked", "icon": "lock", "disabled": true, "tag": "LOCKED", "desc": RelicDef.SLOT2_HINT})
+		return out
+	out.append({"text": "No relic", "icon": "relic", "equipped": player.relic2 == null,
+		"desc": "Leave the slot empty.", "action": func(): player.set_relic2(null)})
+	for r in RelicDef.universal(player.relics):
+		out.append({"text": r.display_name, "desc": _relic_desc(player, r), "icon": "relic", "color": UiStyle.GOLD,
+			"equipped": player.relic2 != null and r.id == player.relic2.id, "subtitle": "any weapon",
+			"action": func(): player.set_relic2(r)})
+	for r in RelicDef.universal(SliceContent.relics()):
+		if not player.relics.any(func(o): return o.id == r.id):
+			out.append({"text": r.display_name, "icon": "relic", "disabled": true, "tag": "LOCKED", "subtitle": "any weapon",
+				"desc": "%s\nTo unlock: %s" % [r.description, r.unlock_text()]})
 	return out
 
 

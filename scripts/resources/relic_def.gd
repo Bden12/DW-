@@ -1,6 +1,7 @@
 class_name RelicDef
 extends Resource
-## An attack modifier (GDD 06). Only works while wielding its weapon type.
+## A relic (GDD 06, 22). Slot 1 reshapes one weapon type and only works while wielding it; slot 2 is a
+## universal trigger relic written as a BuildEvents rule (any weapon). No tiers: a type's relics are trade-offs.
 
 enum Effect { ECHO_FINISHER, WIND_WAVE, QUAKE_RING, SPLIT_SHOT,
 	EXECUTE,     ## hits on an enemy under EXECUTE_BELOW of its HP deal +power extra
@@ -21,42 +22,59 @@ const EXECUTE_BELOW := 0.25
 @export var every_n: int = 3
 ## QUAKE_RING radius, WIND_WAVE range.
 @export var radius: float = 4.0
-## 0 = a starter (everyone owns it); 1 = a reward. A higher tier outranks any power (auto_relic).
-@export var tier: int = 0
+## 1 = type-locked weapon-shaping relic; 2 = universal trigger relic (opens after the first Leviathan clear).
+@export var slot: int = 1
+## Slot 2: the BuildEvents rule ({trigger, chance, every, conds, effect}); `source` is added on equip.
+@export var rule: Dictionary = {}
 ## For a reward: the Goals id whose completion unlocks it (the unlock hint in the menu comes from it).
 @export var goal: StringName = &""
 
 
+## Slot 1: the held weapon is of this relic's type. Slot 2: any weapon.
 func active_for(w: WeaponDef) -> bool:
-	return w != null and w.type == weapon_type
+	return slot == 2 or (w != null and w.type == weapon_type)
 
 
-## A Cast relic works on spells whenever it is owned (no weapon is CAST), so it never reads as inactive.
-func works_on_spells() -> bool:
-	return weapon_type == Enums.WeaponType.CAST
-
-
-## The owned relics that work with weapon type `t`.
+## The owned slot-1 relics that work with weapon type `t`.
 static func usable(list: Array, t: Enums.WeaponType) -> Array[RelicDef]:
 	var out: Array[RelicDef] = []
 	for r in list:
-		if r != null and r.weapon_type == t:
+		if r != null and r.slot == 1 and r.weapon_type == t:
 			out.append(r)
 	return out
 
 
-## The strongest owned relic for weapon type `t` (ties: the first listed), or null.
-static func best_for(list: Array, t: Enums.WeaponType) -> RelicDef:
-	var best: RelicDef = null
-	for r in usable(list, t):
-		if best == null or r.tier > best.tier or (r.tier == best.tier and r.power > best.power):
-			best = r
-	return best
+## The owned universal (slot 2) relics.
+static func universal(list: Array) -> Array[RelicDef]:
+	var out: Array[RelicDef] = []
+	for r in list:
+		if r != null and r.slot == 2:
+			out.append(r)
+	return out
+
+
+## Slot 2: the BuildEvents rules this relic adds (a rule may name several triggers in an Array).
+func rules() -> Array:
+	var out: Array = []
+	if slot != 2 or rule.is_empty():
+		return out
+	var trig = rule.get("trigger", "")
+	for t in (trig if trig is Array else [trig]):
+		var r := rule.duplicate(true)
+		r["trigger"] = StringName(t)
+		r["source"] = &"relic2"
+		out.append(r)
+	return out
+
+
+## A reward comes from a goal; a starter has none.
+func is_reward() -> bool:
+	return goal != &""
 
 
 ## Owned: a starter, or the goal that awards it is done (so old saves get what they already earned).
 func owned_by(p: PlayerProgress) -> bool:
-	if tier == 0 or goal == &"":
+	if goal == &"":
 		return true
 	var g := Goals.find(goal)
 	return not g.is_empty() and Goals.is_done(p, g)
@@ -78,4 +96,13 @@ static func owned_list(all: Array, p: PlayerProgress) -> Array[RelicDef]:
 
 
 static func none_text(t: Enums.WeaponType) -> String:
-	return "No relic for %s weapons yet" % Enums.WEAPON_TYPE_NAMES[t]
+	return "No relic chosen for %s weapons" % Enums.WEAPON_TYPE_NAMES[t]
+
+
+const SLOT2_HINT := "Opens after your first Spire Leviathan clear."
+
+
+## Slot 2 opens with the first Spire Leviathan kill (the "leviathan" goal's counter, so old saves have it too).
+static func slot2_open(p: PlayerProgress) -> bool:
+	var g := Goals.find(&"leviathan")
+	return not g.is_empty() and Goals.is_done(p, g)

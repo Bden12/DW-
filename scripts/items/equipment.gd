@@ -6,7 +6,8 @@ extends RefCounted
 var weapon: GearItem
 var core: GearItem
 var board: GearItem
-var relic: RelicDef
+var relic: RelicDef    ## slot 1 (type-locked; each weapon remembers its own, GearItem.relic_id)
+var relic2: RelicDef   ## slot 2 (universal trigger relic; shared; needs RelicDef.slot2_open)
 
 
 func pieces() -> Array[GearItem]:

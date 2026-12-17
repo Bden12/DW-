@@ -1,13 +1,13 @@
 # 22 · Builds: making choices matter (design, step 147)
 
-**Status: designed (Dec 17 2026). Built so far: B2, the shared language (step 150); B3, chips (step 152).** Build order: [PLAN-builds.md](../PLAN-builds.md).
+**Status: designed (Dec 17 2026). Built so far: B2, the shared language (step 150); B3, chips (step 152); B5, relics (step 153).** Build order: [PLAN-builds.md](../PLAN-builds.md).
 The Decisions table is the owner's (a planning round). Details marked **(proposal)** were filled in while writing and are open until a build step or the owner settles them.
 
 ## Why
 A review of the systems (step 147) found that power comes almost entirely from **weapon grade and tech**
 (Alpha 20 → Omega 420 attack, ×2.5 from tech), while everything a player *chooses* is a small flat number:
 - weapon affixes roll only stat / resistance / crit; chips and Sapstone grafts are flat stats;
-- the single relic is auto-picked (`PlayerController.auto_relic`) and reward relics strictly outrank starters;
+- the single relic was auto-picked and reward relics strictly outranked starters (fixed in step 153: you choose, no tiers);
 - Prime +6 is "+20% crit damage" for every type, and every Prime effect fires "every 4th attack";
 - the Shardkeeper's per-stat price makes spreading shards evenly cheapest, so every character converges;
 - three spells, all from the form; statuses mostly hurt the player; elements are reactive (resistances);
@@ -123,12 +123,12 @@ and are not migrated. Kills by DoT do not fire `kill` yet.
 - **Rolled perk:** every *dropped* weapon rolls one perk from its family pool, like armor (`ArmorPerks`
   pattern). Shop weapons have none.
 
-### Relics
+### Relics (settled, built in step 153, B5; details in GDD 06)
 - **Slot 1 (type-locked):** reshapes the weapon (waves, splits, rings, echoes). 3-4 per type, each a trade-off
   with the others, not a tier above them. `auto_relic` goes; each favourite weapon remembers its slot-1 relic.
 - **Slot 2 (universal):** trigger relics any weapon can use (on parry, on kill, on spell…). Opens after the
   first Leviathan clear.
-- Reward relics from goals stay rewards, re-pointed to the new slots. The two Cast relics become universal.
+- Reward relics from goals stay rewards, re-pointed to the new slots. The two Cast relics became universal (slot 2), as rules with a new `extra_strike` effect and an `enemy_hp_below` condition. Each weapon (not only favourites) remembers its slot-1 relic. 3-4 slot-1 relics per type; seven slot-2 relics.
 
 ### Passive trees (per form) and ascendancy
 - **One tree per form**, about **35 nodes** (owner, step 148): about 20 small % stat nodes in short clusters,

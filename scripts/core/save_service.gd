@@ -62,6 +62,7 @@ static func to_dict(p: PlayerProgress) -> Dictionary:
 			"core": inv.gear.find(eq.core),
 			"board": inv.gear.find(eq.board),
 			"relic": String(eq.relic.id) if eq.relic else "",
+			"relic2": String(eq.relic2.id) if eq.relic2 else "",   # step 153 (B5)
 		},
 	}
 
@@ -190,9 +191,16 @@ static func from_dict(d: Dictionary) -> PlayerProgress:
 			var gi := int(fav[s])
 			if gi >= 0 and gi < inv.gear.size() and inv.gear[gi].is_weapon() and not p.fav_weapons.has(inv.gear[gi]):
 				p.fav_weapons[s] = inv.gear[gi]
+	# Relics (step 153, B5): slot 1 is the worn weapon's relic (an old save's single relic lands here, and the
+	# weapon adopts it); a Cast relic from an old save moves to slot 2; the field is absent in old saves.
 	for r in SliceContent.relics():
 		if String(r.id) == eqd.get("relic", ""):
-			p.equipment.relic = r
+			if r.slot == 2:
+				p.equipment.relic2 = r
+			else:
+				p.equipment.relic = r
+		if String(r.id) == eqd.get("relic2", "") and r.slot == 2:
+			p.equipment.relic2 = r
 	return p
 
 
@@ -212,6 +220,7 @@ static func _gear_to(g: GearItem) -> Dictionary:
 		"prime_level": g.prime_level,
 		"prime_points": g.prime_points,
 		"chip_slots": g.chip_slots,
+		"relic": String(g.relic_id),   # step 153 (B5): the slot-1 relic this weapon remembers
 		"chips": chips,
 		"affixes": g.affixes,
 		"bought": g.bought,
@@ -251,6 +260,7 @@ static func _gear_from(d: Dictionary) -> GearItem:
 	g.prime_level = int(d.get("prime_level", 0))
 	g.prime_points = float(d.get("prime_points", 0.0))
 	g.bought = bool(d.get("bought", false))
+	g.relic_id = StringName(d.get("relic", "")) if g.is_weapon() else &""
 	g.locked = bool(d.get("locked", false))
 	if not g.is_weapon():
 		g.perk = _perk_from(d, g)
