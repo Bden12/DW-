@@ -194,6 +194,45 @@ const STATUSES := {
 	Enums.Status.HASTENED: {"duration": 8.0, "move": 1.3, "buff": true, "res": Enums.Element.NEUTRAL},
 }
 ## Resistance shortens a status like it cuts damage (DamageCalc.elem_mult), within these bounds.
+## Step 150 (Builds B2, GDD 22): the default status every weapon family applies, as [status, chance per
+## hit, on_crit_only]. Low on purpose: gear, chips and tree nodes raise it later. Read by
+## SliceContent.weapon(); the weapon page and the Compendium show it.
+const FAMILY_STATUS := {
+	"Longblade": [Enums.Status.BLEED, 0.08, false], "Twinblades": [Enums.Status.POISON, 0.06, false],
+	"Greatblade": [Enums.Status.WEAKEN, 0.08, false],
+	"Double-Head Axe": [Enums.Status.WEAKEN, 0.08, false], "Honed Axe": [Enums.Status.BLEED, 0.25, false],
+	"Thin Axe": [Enums.Status.EXPOSED, 0.08, false],
+	"Spear": [Enums.Status.BLEED, 0.08, false], "Rapier": [Enums.Status.EXPOSED, 0.35, true],
+	"Lance": [Enums.Status.SHOCK, 0.06, false],
+	"Warhammer": [Enums.Status.WEAKEN, 0.10, false], "Mace": [Enums.Status.EXPOSED, 0.08, false],
+	"Flail": [Enums.Status.BLEED, 0.08, false],
+	"Handcannon": [Enums.Status.EXPOSED, 0.08, false], "Rifle": [Enums.Status.EXPOSED, 0.25, true],
+	"Scattergun": [Enums.Status.BLEED, 0.05, false],
+	"Launcher": [Enums.Status.WEAKEN, 0.08, false], "Lobber": [Enums.Status.POISON, 0.08, false],
+	"Burner": [Enums.Status.BURN, 0.30, false],
+	"Gauntlets": [Enums.Status.WEAKEN, 0.08, false], "Talons": [Enums.Status.BLEED, 0.15, false],
+	"Breakers": [Enums.Status.EXPOSED, 0.08, false],
+}
+## Element infusion: a weapon's hit element applies this status, at this chance per hit.
+const ELEMENT_STATUS := {
+	Enums.Element.FIRE: Enums.Status.BURN, Enums.Element.WATER: Enums.Status.CHILL,
+	Enums.Element.THUNDER: Enums.Status.SHOCK, Enums.Element.DARK: Enums.Status.POISON,
+	Enums.Element.GROUND: Enums.Status.WEAKEN,
+}
+const ELEMENT_STATUS_CHANCE := 0.20
+## Reactions (GDD 22): the damage is a multiple of the hit that set it off (or of STR when the
+## trigger had no hit). `cd` is the per-enemy seconds before it can react again. Control parts
+## (stagger, Numb) skip bosses and mini-bosses; their damage still lands and fills the break gauge.
+const REACTION_CD := 3.0
+const REACTION_STR_BASIS := 1.5      # damage basis = STR x this when no hit damage came with the status
+const REACTIONS := {
+	&"shatter": {"mult": 2.5, "splash": 0.5, "radius": 2.5},
+	&"conduct": {"mult": 1.2, "radius": 6.0, "numb": 4.0},
+	&"blight": {"mult": 0.8, "radius": 3.0},
+	&"sunder": {"mult": 1.0, "stagger": 1.2, "taken": 1.3, "secs": 4.0},
+	&"arc_bleed": {"mult": 0.8, "jumps": 2, "radius": 5.0},
+}
+
 const STATUS_RES_MIN := 0.35
 const STATUS_RES_MAX := 1.5
 ## MP regen: % of max MP per second once you haven't been hit for this long.

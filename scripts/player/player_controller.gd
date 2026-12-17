@@ -20,6 +20,10 @@ var player_id: int = 0
 var progress: PlayerProgress
 var form: CreatureFormDef
 ## The equipped weapon's def (what it is) and item (its rolls and chips).
+## Step 150 (GDD 22): the trigger bus build pieces speak through (BuildEvents), and the key of the
+## weapon whose family/element rules it holds now.
+var build: BuildEvents
+var _rules_key := ""
 var weapon: WeaponDef
 var weapon_item: GearItem
 var relic: RelicDef
@@ -29,6 +33,7 @@ var camera_rig: CameraRig
 var rng := RandomNumberGenerator.new()
 
 var _combo_index: int = 0
+var _charged_blow := false
 ## Pitch of the next blow's hit sound (step 50: a combo climbs, the finisher drops; SfxHits.combo_pitch).
 var _hit_pitch := 1.0
 var _swing_cd: float = 0.0
@@ -105,6 +110,7 @@ var parries: int = 0
 
 
 func setup(p: PlayerProgress, f: CreatureFormDef) -> void:
+	build = BuildEvents.new(self)
 	progress = p
 	form = f
 	player_id = p.player_id
@@ -362,6 +368,7 @@ func use_disk_id(id: StringName) -> bool:
 		gate_requested.emit(self)
 		return false
 	inv.take_disk(id)
+	build.fire(BuildEvents.DISK, {"disk": id})
 	if progress:
 		progress.add_kill(&"disk_used")
 	start_disk_cooldown(id)
@@ -852,6 +859,7 @@ func swing() -> void:
 	Latch.shake(self, 2 if finisher else 1)   # leeches on you lose their grip (step 127)
 	_hit_pitch = pitch
 	_finishing = finisher
+	build.fire(BuildEvents.ATTACK, {"finisher": finisher})
 	var any_hit := _melee_hits(mult, weapon.reach, weapon.arc_degrees)
 	_finishing = false
 	_hit_pitch = 1.0
@@ -1126,16 +1134,25 @@ func weapon_strike(enemy: Combatant, mult: float, can_block: bool = true) -> Dic
 		result = (enemy as Enemy).claw_block(result)
 	var gained := progress.tech.add_hit(weapon.type, weapon.type == form.specialty,
 		progress.level, enemy.level, result.blocked)
-	if weapon.status != Enums.Status.NONE and not result.blocked and rng.randf() < weapon.status_chance:
-		enemy.statuses.apply_from_hit(weapon.status, result.damage)
+	_sync_build_rules()
+	var ctx := {"enemy": enemy, "result": result}
+	build.fire(BuildEvents.HIT, ctx)   # family and element statuses ride this (rules from _sync_build_rules)
+	if result.crit:
+		build.fire(BuildEvents.CRIT, ctx)
+	if _finishing:
+		build.fire(BuildEvents.FINISHER, ctx)
+	if _charged_blow:
+		build.fire(BuildEvents.CHARGED, ctx)
 	# What the victim hears (Combatant._hit_sound): blades cut, blunt weapons thud, shots pop.
 	result["sfx"] = hit_sound(weapon)
 	result["heavy"] = mult >= 1.5   # a charged blow or a finisher: a sub-thump under it
 	result["sfx_pitch"] = _hit_pitch
 	if _finishing and _perk(&"kindle") and not result.blocked and rng.randf() < ArmorPerks.value(&"kindle"):
-		enemy.apply_status(Enums.Status.BURN, result.damage)
+		inflict(enemy, Enums.Status.BURN, result.damage)
 	enemy.receive(result, self)
 	_perk_after_hit(enemy, result)
+	if enemy.is_dead():
+		build.fire(BuildEvents.KILL, ctx)
 	if not result.blocked and enemy is Enemy and rng.randf() < stun_chance_on(enemy as Enemy, mult):
 		(enemy as Enemy).stun(weapon.stun_time)
 	if not weapon.ranged:
@@ -1467,6 +1484,7 @@ func charge_attack() -> void:
 	_combo_index = 0
 	_swing_cd = weapon.swing_time * 1.8 / attack_speed()
 	var mult := Tuning.CHARGE_MULT
+	_charged_blow = true
 	if weapon.ranged:
 		shoot(mult, true)
 		return
@@ -1481,6 +1499,7 @@ func charge_attack() -> void:
 		return
 	_show_arc(weapon.reach * 1.15, Color(1.0, 0.95, 0.6), 0.7)
 	Latch.shake(self, 2)
+	build.fire(BuildEvents.ATTACK, {"charged": true})
 	var any := _melee_hits(mult, weapon.reach * 1.15, minf(weapon.arc_degrees + 60.0, 360.0))
 	if _perk(&"groundbreaker"):
 		_groundbreaker()
@@ -1619,6 +1638,7 @@ func cast(s: SpellDef) -> bool:
 		return false
 	_cast_lock = s.cast_time
 	_spells_cast += 1
+	build.fire(BuildEvents.SPELL_CAST, {"spell": s})
 	if _perk(&"arcane_echo") and _spells_cast % int(ArmorPerks.value(&"arcane_echo")) == 0:
 		caster.mp = minf(caster.mp + s.mp_cost, caster.max_mp)   # Arcane Echo: this one was free
 		popup_text("Echo", Color(0.6, 0.75, 1.0))
@@ -1679,9 +1699,13 @@ func spell_strike(enemy: Combatant, s: SpellDef, boost: float = 1.0) -> void:
 	var matches := s.element == form.element and s.element != Enums.Element.NEUTRAL
 	var gained := progress.tech.add_hit(Enums.WeaponType.CAST, matches, progress.level, enemy.level)
 	if s.status != Enums.Status.NONE and rng.randf() < s.status_chance:
-		enemy.statuses.apply_from_hit(s.status, result.damage)
+		inflict(enemy, s.status, result.damage, false)
+	var sctx := {"enemy": enemy, "result": result, "spell": s}
+	build.fire(BuildEvents.SPELL_HIT, sctx)
 	enemy.receive(result, self)
 	_perk_after_hit(enemy, result)
+	if enemy.is_dead():
+		build.fire(BuildEvents.KILL, sctx)
 	if _perk(&"spellweave"):
 		_weave_t = ArmorPerks.value(&"spellweave", "secs")
 	weapon_hit.emit(enemy, result, gained)
@@ -1933,7 +1957,7 @@ func receive(result: Dictionary, from: Node = null) -> void:
 		var raw: int = result.damage
 		if _stance_up():
 			_perk_used(&"bulwark_stance")
-			(from as Enemy).apply_status(Enums.Status.EXPOSED)
+			inflict(from as Enemy, Enums.Status.EXPOSED)
 			popup_text("Stance", Color(0.6, 0.85, 1.0))
 			_pulse_shield(1.0)
 		var through := ArmorPerks.value(&"rooted") if _perk(&"rooted") else Tuning.GUARD_DAMAGE_MULT
@@ -1941,6 +1965,7 @@ func receive(result: Dictionary, from: Node = null) -> void:
 			result.damage = maxi(1, roundi(result.damage * through))
 		result.blocked = true
 		result["guarded"] = true
+		build.fire(BuildEvents.GUARD, {"enemy": from, "result": result})
 		_pulse_shield(0.0)
 		if _perk(&"thornbark"):
 			_thornbark(from as Enemy, raw)
@@ -1949,11 +1974,14 @@ func receive(result: Dictionary, from: Node = null) -> void:
 		_stoke = 0
 		popup_text("Stoke out", Color(0.8, 0.8, 0.8))
 	super.receive(result, from)
+	if result.get("damage", 0) > 0:
+		build.fire(BuildEvents.TAKEN, {"enemy": from, "result": result})
 	if not is_dead():
 		_perk_after_taken(telegraphed)
 
 
 func _dodged() -> void:
+	build.fire(BuildEvents.DODGE, {})
 	popup_text("Dodged", Color(0.75, 0.9, 1.0))
 	Sfx.play("whoosh", global_position + Vector3(0, 1, 0), -7.0, 1.7, true)
 
@@ -1962,6 +1990,7 @@ func _dodged() -> void:
 ## small counter).
 func _parry(e: Enemy) -> void:
 	parries += 1
+	build.fire(BuildEvents.PARRY, {"enemy": e})
 	if _perk(&"ebb"):
 		heal(max_hp * ArmorPerks.value(&"ebb"))
 	if _perk(&"riptide"):
@@ -2089,7 +2118,7 @@ func _perk_damage_mult(enemy: Combatant, mult: float) -> float:
 ## After one of your hits lands: Firebrand on a crit, Slipstream on a kill.
 func _perk_after_hit(enemy: Combatant, result: Dictionary) -> void:
 	if result.get("crit", false) and _perk(&"firebrand") and not enemy.is_dead() and rng.randf() < ArmorPerks.value(&"firebrand"):
-		enemy.apply_status(Enums.Status.WEAKEN)
+		inflict(enemy, Enums.Status.WEAKEN)
 	if enemy.is_dead() and _perk(&"slipstream"):
 		apply_status(Enums.Status.HASTENED, 0.0, false, ArmorPerks.value(&"slipstream"))
 	if enemy.is_dead() and _perk(&"wellspring"):
@@ -2200,7 +2229,7 @@ func _undertow() -> void:
 			to.y = 0.0
 			var room := maxf(to.length() - 1.2 - c.hit_radius(), 0.0)
 			c.move_and_collide(to.normalized() * minf(room, ArmorPerks.value(&"undertow", "pull")))
-		c.apply_status(Enums.Status.CHILL)
+		inflict(c, Enums.Status.CHILL)
 
 
 ## Ember Trail: for a few seconds after a kill, your steps drop embers; an enemy on one burns.
@@ -2227,7 +2256,7 @@ func _tick_embers(delta: float) -> void:
 			continue
 		for spot in _embers:
 			if (spot[0] as Vector3).distance_to(c.global_position) <= r + c.hit_radius():
-				c.apply_status(Enums.Status.BURN, stats.strength)
+				inflict(c, Enums.Status.BURN, stats.strength)
 				break
 
 
@@ -2260,6 +2289,43 @@ func heal(amount: float) -> void:
 		if barrier < cap:
 			barrier = minf(barrier + spare, cap)
 			popup_text("Overflow", Color(0.6, 0.85, 1.0))
+
+
+## The one way the player puts a status on an enemy (GDD 22): it completes a reaction if the enemy
+## holds the partner status (Reactions), else it applies normally. `react` = false for statuses a
+## reaction or area makes itself, so reactions never chain. Returns what apply_status did, or
+## "reaction".
+func inflict(enemy: Combatant, kind: Enums.Status, hit_damage: float = 0.0, add_stack: bool = true,
+		react: bool = true, seconds: float = -1.0) -> String:
+	if enemy == null or enemy.is_dead():
+		return ""
+	if react and Reactions.try(self, enemy, kind, hit_damage):
+		return "reaction"
+	return enemy.apply_status(kind, hit_damage, add_stack, seconds)
+
+
+## Rebuilds the weapon's rules (its family's default status and its element's infusion) when the
+## weapon, its crit-only flag or its element changes. Both are plain BuildEvents rules.
+func _sync_build_rules() -> void:
+	if weapon == null:
+		return
+	var elem: Array = weapon_item.hit_element() if weapon_item else [weapon.element, 0.0]
+	var key := "%s|%d|%d|%d|%s" % [weapon.family, weapon.status, int(weapon.status_chance * 1000), elem[0], str(weapon.status_on_crit)]
+	if key == _rules_key:
+		return
+	_rules_key = key
+	build.clear_source(&"family")
+	build.clear_source(&"element")
+	if weapon.status != Enums.Status.NONE and weapon.status_chance > 0.0:
+		build.add_rule({"trigger": BuildEvents.CRIT if weapon.status_on_crit else BuildEvents.HIT,
+			"chance": weapon.status_chance, "conds": [{"k": "unblocked"}], "source": &"family",
+			"effect": {"kind": "apply_status", "status": weapon.status, "add_stack": false}})
+	var es: Enums.Status = Tuning.ELEMENT_STATUS.get(elem[0], Enums.Status.NONE)
+	# One roll, not two, when the infusion gives the status the family already applies.
+	if es != Enums.Status.NONE and not (es == weapon.status and weapon.status_chance >= Tuning.ELEMENT_STATUS_CHANCE):
+		build.add_rule({"trigger": BuildEvents.HIT, "chance": Tuning.ELEMENT_STATUS_CHANCE,
+			"conds": [{"k": "unblocked"}], "source": &"element",
+			"effect": {"kind": "apply_status", "status": es, "add_stack": false}})
 
 
 ## Cleansing Flow: debuffs on you last half as long.

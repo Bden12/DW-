@@ -1,6 +1,6 @@
 # 22 · Builds: making choices matter (design, step 147)
 
-**Status: designed (Dec 17 2026), nothing built yet.** Build order: [PLAN-builds.md](../PLAN-builds.md).
+**Status: designed (Dec 17 2026). Built so far: B2, the shared language (step 150).** Build order: [PLAN-builds.md](../PLAN-builds.md).
 The Decisions table is the owner's (a planning round). Details marked **(proposal)** were filled in while writing and are open until a build step or the owner settles them.
 
 ## Why
@@ -53,7 +53,7 @@ the build decides what happens.
 Every build piece (chip, perk, relic, tree node, trait, Prime effect, element node) is written as
 **trigger → effect** or **condition → bonus**, from one list, so pieces combine.
 
-**Triggers** (fired by one `BuildEvents` bus on the player; names to settle in step B2):
+**Triggers** (fired by one `BuildEvents` bus on the player, `scripts/combat/build_events.gd`; **settled in step 150**):
 on hit · on crit · on finisher · on charged blow · on parry · on guard (blow blocked) · on kill ·
 on spell cast · on spell hit · on taking a hit · on disk use · on dodge (light weapons) · every Nth attack.
 
@@ -63,6 +63,14 @@ standing still · within / beyond N m · after a parry (window) · stacks of X o
 **Effects:** apply status · +% damage (to this hit or for N s) · extra strike (wave, ring, echo, arc) ·
 heal / ward / MP · buff yourself (Fortified, Hastened) · shove / pull · detonate a status.
 
+**Built in B2 (step 150).** `BuildEvents.fire(trigger, ctx)` emits one `fired` signal and runs **rules**, plain
+data: `{trigger, chance, every, conds[], effect{}, source}`. Triggers: `hit crit finisher charged parry guard kill
+spell_cast spell_hit taken disk dodge attack` (per-hit ones carry the enemy and the hit; "every Nth" is the rule's
+`every` against the trigger's counter). Conditions built: `enemy_has`, `boss`, `elite`, `unblocked`, `hp_below/above`,
+`stacks_on_you`. Effects built: `apply_status`, `buff_self`, `heal`, `mp`; the rest (extra strike, detonate, shove) arrive
+with the pieces that need them. Family and element statuses are the first real rules; `ArmorPerks` keep their own code
+and are not migrated. Kills by DoT do not fire `kill` yet.
+
 ### Statuses as currency
 - **Every weapon family applies one status by default** at a low chance (Talons and Honed Axe Bleed already;
   e.g. Warhammer Weaken, Rapier Exposed on crit). (owner: one each at a low chance; which status per family is step B2's design).
@@ -71,19 +79,30 @@ heal / ward / MP · buff yourself (Fortified, Hastened) · shove / pull · deton
 - **Reactions: aura + consume** (owner, step 148). The first status on an enemy is its **aura** (one icon over
   it); landing the matching second status **consumes both** and fires the reaction. Order does not matter.
   Builds pair an *applier* (a status they put on often) with a *detonator* (the status that cashes it in).
-- **First set** (owner chose all five; numbers are proposals for B2):
+- **First set** (owner chose all five; **settled in step 150**, numbers in `Tuning.REACTIONS`, code in `Reactions`):
 
 | Reaction | Pair | Effect |
 |---|---|---|
 | **Shatter** | Chill + Burn | Ice-and-steam burst: a big hit on the target, half of it to enemies within 2.5 m |
 | **Conduct** | Shock + Chill | The shock arcs through every Chilled enemy within 6 m and Numbs them |
-| **Blight Flare** | Poison + Burn | The poison ignites: a 3 m fire-and-poison cloud that Burns and Poisons whoever stands in it (enemies only) |
+| **Blight Flare** | Poison + Burn | The poison ignites: a 3 m fire-and-poison burst that Burns and Poisons every enemy in it (never you; built as an instant burst, not a lingering field) |
 | **Sunder** | Weaken + Exposed | The enemy staggers and takes +30% for 4 s |
 | **Arc Bleed** | Shock + Bleed | The bleed jumps to 2 enemies nearby |
 
 - **Limits** (owner): after a reaction, that enemy can't react again for about 3 s (like the stun guard).
   **Bosses and mini-bosses** never take a reaction's control part (stagger, Numb); its damage still lands, and
   it fills the **break gauge** (GDD 18) instead.
+- **Built details (step 150):** reactions fire only through `PlayerController.inflict`, so enemy fields and hazards never
+  set one off; statuses a reaction makes cannot react (no chains: one Blight Flare in a pack is one reaction). Numb does
+  not count as Chill. Damage is a multiple of the triggering hit (or STR × 1.5 when the status came without a hit) and goes
+  through `receive`, so Exposed, wards and a boss's break gauge all see it. Sunder is +30% taken for 4 s plus a 1.2 s
+  stagger (a boss gets the +30%, not the stagger). Shapes: Shatter ring of ice spikes, Conduct zigzag bolts, Blight
+  Flare swelling cloud, Sunder an X slammed down, Arc Bleed curved slashes (`ReactionFx`); sounds `react_*` (`SfxSynth`).
+- **Family defaults (settled, `Tuning.FAMILY_STATUS`)**: Longblade Bleed 8%, Twinblades Poison 6%, Greatblade Weaken 8%,
+  Double-Head Axe Weaken 8%, Honed Axe Bleed 25%, Thin Axe Exposed 8%, Spear Bleed 8%, Rapier Exposed 35% on crit, Lance
+  Shock 6%, Warhammer Weaken 10%, Mace Exposed 8%, Flail Bleed 8%, Handcannon Exposed 8%, Rifle Exposed 25% on crit,
+  Scattergun Bleed 5% (per pellet), Launcher Weaken 8%, Lobber Poison 8%, Burner Burn 30%, Gauntlets Weaken 8%, Talons
+  Bleed 15%, Breakers Exposed 8%. Element infusion: 20% per hit; if it gives the status the family already applies, one roll.
 - Each reaction has its own shape on the body and a sound (`Sfx.play` on the contact), never colour alone (GDD 16).
 - Statuses on the player keep working as now (GDD 03); reactions are player-side only at first.
 
@@ -247,5 +266,4 @@ maxroll and Last Epoch support could not be fetched from this session.
 - **Shard economy:** shards now fund trees, respecs, rerolls, element trees and chip fusion. Step B15's
   economy pass sets income and prices so no sink starves the others.
 - The camp UI for a tree on pad and mouse (B6, GDD 16), and the node contents per form (B7).
-- Which status each family applies, and the reaction numbers (B2).
-- Distortion values per modifier and the reward curve (B13); reaction numbers and cues (B2).
+- Distortion values per modifier and the reward curve (B13).

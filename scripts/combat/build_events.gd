@@ -1,0 +1,125 @@
+class_name BuildEvents
+extends RefCounted
+## Step 150 (Builds B2, GDD 22): the trigger bus every build piece talks through. The player owns one.
+## Gameplay code calls `fire(trigger, ctx)` at the moment something happens; pieces (family and
+## element statuses now; chips, perks, relics and tree nodes later) are RULES, plain data:
+##   {"trigger": StringName, "chance": 1.0, "every": 0, "conds": [{...}], "effect": {...}, "source": &"x"}
+## `every` > 0 makes it fire on every Nth attack. Conditions (all must hold) and effects are below.
+## ArmorPerks keep their own code for now and are not migrated.
+
+## Triggers. Per hit (ctx has "enemy" and the hit "result"): HIT, CRIT, FINISHER, CHARGED, KILL,
+## SPELL_HIT. Per event (no enemy): PARRY, GUARD, TAKEN, DISK, DODGE, SPELL_CAST, ATTACK.
+const HIT := &"hit"
+const CRIT := &"crit"
+const FINISHER := &"finisher"
+const CHARGED := &"charged"
+const PARRY := &"parry"
+const GUARD := &"guard"
+const KILL := &"kill"
+const SPELL_CAST := &"spell_cast"
+const SPELL_HIT := &"spell_hit"
+const TAKEN := &"taken"
+const DISK := &"disk"
+const DODGE := &"dodge"
+const ATTACK := &"attack"
+const ALL := [HIT, CRIT, FINISHER, CHARGED, PARRY, GUARD, KILL, SPELL_CAST, SPELL_HIT, TAKEN, DISK, DODGE, ATTACK]
+
+## Every trigger that fires, for listeners that want them all (the HUD, tests).
+signal fired(trigger: StringName, ctx: Dictionary)
+
+var rules: Array = []
+var counts := {}          # trigger -> times fired (the "every Nth" counter)
+var _owner: Node
+var rng := RandomNumberGenerator.new()
+
+
+func _init(p_owner: Node = null) -> void:
+	_owner = p_owner
+	rng.randomize()
+
+
+func add_rule(rule: Dictionary) -> void:
+	rules.append(rule)
+
+
+## Drops every rule a source added (a weapon swap, an unequipped chip), keeping the others.
+func clear_source(source: StringName) -> void:
+	rules = rules.filter(func(r): return r.get("source", &"") != source)
+
+
+func count(trigger: StringName) -> int:
+	return int(counts.get(trigger, 0))
+
+
+## Something happened. Counts it, tells listeners, and runs the rules for it.
+func fire(trigger: StringName, ctx: Dictionary = {}) -> void:
+	var n := count(trigger) + 1
+	counts[trigger] = n
+	fired.emit(trigger, ctx)
+	for r in rules:
+		if r.get("trigger", &"") != trigger:
+			continue
+		var every := int(r.get("every", 0))
+		if every > 0 and n % every != 0:
+			continue
+		if not conditions_hold(r.get("conds", []), ctx):
+			continue
+		var chance := float(r.get("chance", 1.0))
+		if chance < 1.0 and rng.randf() >= chance:
+			continue
+		run_effect(r.get("effect", {}), ctx)
+
+
+## Conditions: {"k": "enemy_has", "status": S} · {"k": "boss"} (boss or mini-boss) ·
+## {"k": "elite"} (Elite or higher) · {"k": "hp_below"/"hp_above", "v": share of your HP) ·
+## {"k": "unblocked"} · {"k": "stacks_on_you", "status": S, "v": n}.
+func conditions_hold(conds: Array, ctx: Dictionary) -> bool:
+	var enemy: Combatant = ctx.get("enemy")
+	for c in conds:
+		match str(c.get("k", "")):
+			"enemy_has":
+				if enemy == null or not enemy.statuses.has(c.status):
+					return false
+			"boss":
+				if not (enemy is Enemy and (enemy as Enemy).boss_rank != ""):
+					return false
+			"elite":
+				if not (enemy is Enemy and (enemy as Enemy).variant >= Enums.Variant.ELITE):
+					return false
+			"unblocked":
+				if ctx.get("result", {}).get("blocked", false):
+					return false
+			"hp_below", "hp_above":
+				var p := _owner as Combatant
+				if p == null:
+					return false
+				var share := p.hp / maxf(p.max_hp, 1.0)
+				if (c.k == "hp_below") != (share < float(c.get("v", 0.5))):
+					return false
+			"stacks_on_you":
+				var q := _owner as Combatant
+				if q == null or q.statuses.stacks(c.status) < int(c.get("v", 1)):
+					return false
+	return true
+
+
+## Effects: {"kind": "apply_status", "status": S, "add_stack": false} on the enemy (through the
+## player's `inflict`, so reactions can fire) · {"kind": "buff_self", "status": S, "secs": n} ·
+## {"kind": "heal", "v": share of max HP} · {"kind": "mp", "v": share of max MP}.
+func run_effect(e: Dictionary, ctx: Dictionary) -> void:
+	var p := _owner as PlayerController
+	match str(e.get("kind", "")):
+		"apply_status":
+			var enemy: Combatant = ctx.get("enemy")
+			if p != null and enemy != null and not enemy.is_dead():
+				var dmg := float(ctx.get("result", {}).get("damage", 0))
+				p.inflict(enemy, e.status, dmg, bool(e.get("add_stack", false)))
+		"buff_self":
+			if p != null:
+				p.apply_status(e.status, 0.0, false, float(e.get("secs", -1.0)))
+		"heal":
+			if p != null:
+				p.heal(p.max_hp * float(e.get("v", 0.0)))
+		"mp":
+			if p != null and p.caster != null:
+				p.caster.mp = minf(p.caster.mp + p.caster.max_mp * float(e.get("v", 0.0)), p.caster.max_mp)

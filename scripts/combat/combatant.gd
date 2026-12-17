@@ -83,7 +83,7 @@ func receive(result: Dictionary, _from: Node = null) -> void:
 	var dmg := modify_incoming(float(result.damage), result)
 	# Statuses (GDD 17 A): Exposed and Fortified on this body, Weaken on whoever hit it.
 	if not (result.get("dot", false) or result.get("heal", false) or result.get("hazard", false)):
-		dmg *= statuses.taken_mult()
+		dmg *= statuses.taken_mult() * Reactions.taken_mult(self)
 		if _from is Combatant:
 			dmg *= (_from as Combatant).statuses.dealt_mult()
 	var absorbed := false

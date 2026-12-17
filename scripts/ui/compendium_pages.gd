@@ -191,7 +191,7 @@ static func weapon_entries(c: Dictionary) -> Array:
 		if w.stun_chance > 0.0:
 			rows.append(["Stagger", "%s per hit, %s" % [B.pct(w.stun_chance), B.secs(w.stun_time)]])
 		if w.status != Enums.Status.NONE:
-			rows.append(["Applies", "%s, %s per hit" % [Enums.STATUS_NAMES[w.status], B.pct(w.status_chance)]])
+			rows.append(["Applies", "%s, %s per %s" % [Enums.STATUS_NAMES[w.status], B.pct(w.status_chance), "critical hit" if w.status_on_crit else "hit"]])
 		if w.dodge_chance() > 0.0:
 			rows.append(["Passive dodge", B.pct(w.dodge_chance()) + (" at Alpha, +%s per grade" % B.pct(Tuning.RAPIER_DODGE_PER_GRADE) if f == "Rapier" else "")])
 		if w.pellets > 1:

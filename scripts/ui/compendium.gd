@@ -503,4 +503,22 @@ static func status_entries(c: Dictionary) -> Array:
 		b += B.h("Where it comes from") + B.p(text.get("from", ""))
 		b += B.h("How to cure it") + B.p(text.get("cure", ""))
 		out.append(entry(name, UiIcon.status_kind(st), b, "ENEMY BUFF" if buff else "DEBUFF", {"tag": B.secs(cfg.duration)}))
+	out.append_array(reaction_entries())
+	return out
+
+
+## Step 150 (GDD 22): the five reactions, after the statuses. Numbers come from Tuning.REACTIONS.
+static func reaction_entries() -> Array:
+	var out: Array = []
+	out.append(entry("Reactions", UiIcon.status_kind(Enums.Status.BURN),
+		B.p("The first status on an enemy is its aura. Landing the matching second status consumes both and sets off a reaction. Order does not matter. Each enemy can react once every %s. Bosses and mini-bosses take a reaction's damage (it fills their break gauge) but never its stagger or Numb. Reactions are yours only: hazards and enemy fields never set them off, and a status a reaction creates cannot set off another." % B.secs(Tuning.REACTION_CD))
+		+ B.p("Every weapon family applies one status at a low chance (see its page). An Element chip also makes your hits apply that element's status: Fire Burn, Water Chill, Thunder Shock, Dark Poison, Ground Weaken (%s per hit)." % B.pct(Tuning.ELEMENT_STATUS_CHANCE)),
+		"REACTION"))
+	for p in Reactions.PAIRS:
+		var cfg: Dictionary = Tuning.REACTIONS[p[0]]
+		var rows := [["Pair", "%s + %s" % [Enums.STATUS_NAMES[p[2]], Enums.STATUS_NAMES[p[3]]]],
+			["Damage", "%s of the hit that set it off" % B.mult(cfg.mult)],
+			["Shape", String(T.REACTION_TEXT[p[0]].shape)]]
+		out.append(entry(p[1], UiIcon.status_kind(p[2]),
+			B.p(String(T.REACTION_TEXT[p[0]].what)) + B.table(["", ""], rows, true), "REACTION"))
 	return out

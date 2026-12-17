@@ -1,0 +1,152 @@
+class_name Reactions
+extends RefCounted
+## Step 150 (Builds B2, GDD 22): status reactions, "aura + consume". The first status on an enemy
+## is its aura; landing the matching second status consumes both and fires the reaction. Order does
+## not matter. Player-side only: PlayerController.inflict is the one way in, so enemy fields and
+## hazards never react. Statuses a reaction itself creates never react again (no chains).
+## Bosses and mini-bosses take the damage (which fills their break gauge, GDD 18) but never the
+## control part (stagger, Numb). After a reaction an enemy can't react again for REACTION_CD.
+
+const S := Enums.Status
+## id -> [name, status A, status B]. Checked in this order; Numb does not count as Chill.
+const PAIRS := [
+	[&"shatter", "Shatter", S.CHILL, S.BURN],
+	[&"conduct", "Conduct", S.SHOCK, S.CHILL],
+	[&"blight", "Blight Flare", S.POISON, S.BURN],
+	[&"sunder", "Sunder", S.WEAKEN, S.EXPOSED],
+	[&"arc_bleed", "Arc Bleed", S.SHOCK, S.BLEED],
+]
+## Each reaction's synthesised sound (SfxSynth) and colour (also drawn as a shape, never colour alone).
+const SOUND := {&"shatter": "react_shatter", &"conduct": "react_conduct", &"blight": "react_blight",
+	&"sunder": "react_sunder", &"arc_bleed": "react_arc_bleed"}
+const COLOR := {&"shatter": Color(0.75, 0.95, 1.0), &"conduct": Color(1.0, 0.95, 0.45),
+	&"blight": Color(0.65, 0.9, 0.3), &"sunder": Color(1.0, 0.7, 0.3), &"arc_bleed": Color(1.0, 0.35, 0.4)}
+
+## Tests set this to step time by hand; -1 reads the real clock.
+static var clock_override := -1.0
+
+
+static func now() -> float:
+	return clock_override if clock_override >= 0.0 else Time.get_ticks_msec() / 1000.0
+
+
+static func is_big(c: Combatant) -> bool:
+	return c is Enemy and (c as Enemy).boss_rank != ""
+
+
+static func ready(c: Combatant) -> bool:
+	return now() >= float(c.get_meta(&"react_until", 0.0))
+
+
+## Extra damage taken while Sunder lasts (1.0 normally); read by Combatant.receive.
+static func taken_mult(c: Combatant) -> float:
+	return float(c.get_meta(&"sunder_mult", 1.0)) if now() < float(c.get_meta(&"sunder_until", 0.0)) else 1.0
+
+
+## Which reaction would `kind` set off on `target` right now (the id), or &"".
+static func pending(target: Combatant, kind: Enums.Status) -> StringName:
+	if target == null or target.is_dead() or not ready(target):
+		return &""
+	for p in PAIRS:
+		var other: int = p[3] if kind == p[2] else (p[2] if kind == p[3] else -1)
+		if other >= 0 and target.statuses.has(other as Enums.Status):
+			return p[0]
+	return &""
+
+
+static func title(id: StringName) -> String:
+	for p in PAIRS:
+		if p[0] == id:
+			return p[1]
+	return ""
+
+
+## If `kind` landing on `target` completes a pair, consumes both and fires the reaction; true if so.
+static func try(player: PlayerController, target: Combatant, kind: Enums.Status, hit_damage: float) -> bool:
+	var id := pending(target, kind)
+	if id == &"":
+		return false
+	var pair: Array = []
+	for p in PAIRS:
+		if p[0] == id:
+			pair = p
+	target.statuses.active.erase(pair[2])
+	target.statuses.active.erase(pair[3])
+	target.set_meta(&"react_until", now() + Tuning.REACTION_CD)
+	var base := hit_damage if hit_damage > 0.0 else player.stats.strength * Tuning.REACTION_STR_BASIS
+	run(player, target, id, base)
+	return true
+
+
+## Fires reaction `id` on `target` with damage basis `base` (no checks: tests and `try` call it).
+static func run(player: PlayerController, target: Combatant, id: StringName, base: float) -> void:
+	var cfg: Dictionary = Tuning.REACTIONS[id]
+	var inside := target.is_inside_tree()
+	var at := target.global_position if inside else target.position
+	target.popup_text(title(id), COLOR[id])
+	if inside:
+		Sfx.play(SOUND[id], at + Vector3(0, 1.0, 0), -2.0, 1.0, true)
+	var hit := _hit(player, target, base * float(cfg.mult))
+	var others := _near(target, float(cfg.get("radius", 0.0)))
+	var linked: Array = []
+	match id:
+		&"shatter":
+			for o in others:
+				_hit(player, o, base * float(cfg.mult) * float(cfg.splash))
+				linked.append(o)
+		&"conduct":
+			for o in others:
+				if o.statuses.has(S.CHILL):
+					o.statuses.active.erase(S.CHILL)
+					o.set_meta(&"react_until", now() + Tuning.REACTION_CD)
+					_hit(player, o, base * float(cfg.mult))
+					_numb(o, player)
+					linked.append(o)
+			_numb(target, player)
+		&"blight":
+			for o in others + [target]:
+				player.inflict(o, S.BURN, base, false, false)
+				player.inflict(o, S.POISON, base, false, false)
+				if o != target:
+					linked.append(o)
+		&"sunder":
+			if target is Enemy and not is_big(target) and (target as Enemy).can_be_stunned():
+				(target as Enemy).stun(float(cfg.stagger), "Sundered!")
+			target.set_meta(&"sunder_mult", float(cfg.taken))   # a boss takes the extra damage too
+			target.set_meta(&"sunder_until", now() + float(cfg.secs))
+		&"arc_bleed":
+			others.sort_custom(func(a, b): return a.position.distance_to(target.position) < b.position.distance_to(target.position))
+			for o in others.slice(0, int(cfg.jumps)):
+				player.inflict(o, S.BLEED, base, false, false)
+				linked.append(o)
+	if inside:
+		ReactionFx.play(target.get_parent(), id, at, linked)
+	if hit and player.build != null:
+		player.build.fire(BuildEvents.KILL, {"enemy": target, "result": {}, "reaction": id})
+
+
+## Damage from a reaction: no crit, no tech, no status proc; goes through receive so Exposed, wards
+## and a boss's break gauge all see it. True if it killed.
+static func _hit(player: PlayerController, who: Combatant, dmg: float) -> bool:
+	if who.is_dead():
+		return false
+	who.receive({"damage": maxi(1, roundi(dmg)), "crit": false, "blocked": false, "reaction": true,
+		"sfx": "impact_spirit"}, player)
+	return who.is_dead()
+
+
+static func _numb(who: Combatant, player: PlayerController) -> void:
+	if not is_big(who):
+		player.inflict(who, S.NUMB, 0.0, false, false, float(Tuning.REACTIONS[&"conduct"].numb))
+
+
+## Living enemies within `radius` of `target` (not the target itself).
+static func _near(target: Combatant, radius: float) -> Array:
+	var out: Array = []
+	if radius <= 0.0 or not target.is_inside_tree():
+		return out
+	for e in target.get_tree().get_nodes_in_group("enemies"):
+		var c := e as Combatant
+		if c != null and c != target and not c.is_dead() and c.global_position.distance_to(target.global_position) <= radius:
+			out.append(c)
+	return out

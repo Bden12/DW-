@@ -33,6 +33,8 @@ extends Resource
 ## Status applied on hit, and its chance.
 @export var status: Enums.Status = Enums.Status.NONE
 @export var status_chance: float = 0.0
+## The status only rides critical hits (Rapier, Rifle: GDD 22 family statuses).
+@export var status_on_crit: bool = false
 ## Pierce: blows hit a straight line this wide (m) out to `reach`, instead of an arc.
 @export var line_width: float = 0.0
 ## Crush: the head lands `reach` × 0.8 ahead and also hits everything within this radius of it.

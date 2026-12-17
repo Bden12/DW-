@@ -168,6 +168,15 @@ static func stat_body(id: String) -> String:
 	return out
 
 
+## Step 150 (GDD 22): the reactions in words; the numbers are read from Tuning.REACTIONS.
+const REACTION_TEXT := {
+	&"shatter": {"what": "Chill meets Burn: ice and steam burst. A big hit on the target, and half of it to every enemy within 2.5 m.", "shape": "a ring of eight ice spikes"},
+	&"conduct": {"what": "Shock meets Chill: the shock arcs through every Chilled enemy within 6 m, hitting each and Numbing it (bosses are hit, not Numbed).", "shape": "a zigzag bolt to each enemy it reaches"},
+	&"blight": {"what": "Poison meets Burn: the poison ignites in a 3 m cloud that Burns and Poisons every enemy in it (never you).", "shape": "a swelling cloud of blobs"},
+	&"sunder": {"what": "Weaken meets Exposed: the enemy staggers and takes +30% damage for 4 s (a boss takes the extra damage, not the stagger).", "shape": "an X slammed over the body"},
+	&"arc_bleed": {"what": "Shock meets Bleed: the bleed jumps to 2 enemies within 5 m.", "shape": "a curved slash to each enemy it jumps to"},
+}
+
 # --- Statuses ----------------------------------------------------------------------------------
 
 ## What each status does in words, where it comes from and how to end it. Durations, stacks and

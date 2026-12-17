@@ -157,8 +157,6 @@ static func weapon(family: String, grade: Enums.Grade = Enums.Grade.ALPHA) -> We
 			w.type = Enums.WeaponType.BLUNT
 			w.mythic_name = "Bloodmoon Edge"
 			w.atk_mod = 1.2
-			w.status = Enums.Status.BLEED
-			w.status_chance = 0.25
 			w.combo = [1.0, 1.1, 1.6]
 			w.swing_time = 0.42
 			w.hitstop = 0.07
@@ -345,8 +343,6 @@ static func weapon(family: String, grade: Enums.Grade = Enums.Grade.ALPHA) -> We
 			w.spread_degrees = 30.0
 			w.blast_radius = 1.1
 			w.element = Enums.Element.FIRE
-			w.status = Enums.Status.BURN
-			w.status_chance = 0.3
 			w.hitstop = 0.0
 			w.color = Color(1.0, 0.45, 0.15)
 		# --- Force: fists in both hands, quick close combos.
@@ -371,8 +367,6 @@ static func weapon(family: String, grade: Enums.Grade = Enums.Grade.ALPHA) -> We
 			w.atk_mod = 0.5
 			w.reach = 1.8
 			w.arc_degrees = 120.0
-			w.status = Enums.Status.BLEED
-			w.status_chance = 0.15
 			w.combo = [1.0, 1.0, 1.0, 1.0, 1.0, 1.1, 1.5]
 			w.swing_time = 0.16
 			w.hitstop = 0.03
@@ -390,6 +384,12 @@ static func weapon(family: String, grade: Enums.Grade = Enums.Grade.ALPHA) -> We
 			w.combo = [1.0, 1.15, 1.8]
 			w.swing_time = 0.5
 			w.hitstop = 0.08
+	# Step 150 (GDD 22): every family's default status, one table in Tuning.
+	if Tuning.FAMILY_STATUS.has(family):
+		var fs: Array = Tuning.FAMILY_STATUS[family]
+		w.status = fs[0]
+		w.status_chance = fs[1]
+		w.status_on_crit = fs[2]
 	return w
 
 

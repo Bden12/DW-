@@ -54,6 +54,8 @@ const SOUNDS := {
 	"water_jet": 0.9, "urn_smash": 0.6, "pot_gurgle": 0.9,
 	# Step 42 (GDD 17 H): field reactions: poison catching fire, frost boiled off as steam.
 	"flash_ignite": 0.8, "steam_hiss": 1.1,
+	# Step 150 (GDD 22): the five status reactions.
+	"react_shatter": 0.7, "react_conduct": 0.6, "react_blight": 0.8, "react_sunder": 0.55, "react_arc_bleed": 0.5,
 	# Step 132 (puzzle kit): a valve turning, a bloom plate stepped, a group solved or reset, a rot bulb
 	# swelling and bursting, a vine wall rotting away.
 	"valve_turn": 0.8, "plate_step": 0.35, "plate_solved": 0.9, "plate_reset": 0.6,
@@ -372,6 +374,38 @@ static func render(name: String, variant: int = 0) -> PackedFloat32Array:
 			_sweep_noise(buf, rng, j.call(800.0), j.call(4000.0), 0.18)
 			_chirp(buf, 0.0, j.call(660.0, 0.03), j.call(990.0, 0.03), 0.2, 0.3)
 			_modal(buf, j.call(1320.0, 0.03), [1.0, 2.0, 3.01], [0.45, 0.3, 0.2], [0.4, 0.2, 0.1])
+		"react_shatter":
+			# Ice and steam: a glassy crack, a bright shower of shards, a hiss under it.
+			_transient(buf, rng, 0.004, 5000.0, 1.0)
+			_grains(buf, rng, 0.0, j.call(0.35), 34, 7000.0, 0.5)
+			_modal(buf, j.call(3100.0, 0.05), [1.0, 1.62, 2.7], [0.25, 0.18, 0.12], [0.3, 0.2, 0.12])
+			_sweep_noise(buf, rng, j.call(3000.0), j.call(900.0), 0.25)
+			_thump(buf, j.call(120.0), 60.0, 0.12, 0.4)
+		"react_conduct":
+			# The arc running through the pack: a rising zap that cracks and jumps three times.
+			_chirp(buf, 0.0, j.call(300.0, 0.05), j.call(1400.0, 0.05), 0.12, 0.4)
+			for k in 3:
+				_transient_at(buf, rng, 0.07 + k * 0.08, j.call(0.004), 4200.0, 0.8)
+				_buzz(buf, rng, 0.07 + k * 0.08, j.call(0.07), j.call(110.0 + 40.0 * k), 0.35)
+			_noise_band(buf, rng, 0.0, j.call(0.3), 1500.0, 6000.0, 0.25)
+		"react_blight":
+			# Poison igniting: a heavy whump, a ragged roar of flame and a wet bubbling.
+			_thump(buf, j.call(70.0), 38.0, j.call(0.22), 0.8)
+			_sweep_air(buf, rng, 0.0, j.call(0.6), j.call(150.0), j.call(1400.0), 0.55)
+			_grains(buf, rng, 0.05, j.call(0.6), 30, 1800.0, 0.35)
+			_chirp(buf, 0.0, j.call(260.0, 0.05), j.call(90.0, 0.05), 0.4, 0.25)
+		"react_sunder":
+			# Armour splitting: a dry crack, a falling heavy tone and rattling plates.
+			_transient(buf, rng, 0.005, 2200.0, 1.0)
+			_chirp(buf, 0.0, j.call(420.0, 0.05), j.call(110.0, 0.05), 0.3, 0.5)
+			_grains(buf, rng, 0.02, j.call(0.28), 14, 2800.0, 0.4)
+			_thump(buf, j.call(150.0), 70.0, 0.14, 0.6)
+		"react_arc_bleed":
+			# A jumping slash: a whip-fast sweep, a wet cut and a short buzz as it leaps on.
+			_sweep_noise(buf, rng, j.call(900.0), j.call(5000.0), 0.4)
+			_transient(buf, rng, 0.004, 3000.0, 0.7)
+			_buzz(buf, rng, 0.06, j.call(0.1), j.call(130.0), 0.3)
+			_chirp(buf, 0.08, j.call(700.0, 0.05), j.call(1500.0, 0.05), 0.12, 0.25)
 		"flash_ignite":
 			# Poison catching: a soft "whumpf" of air sucked in, then a rising crackle that builds.
 			_thump(buf, j.call(90.0), 50.0, j.call(0.12), 0.6)
