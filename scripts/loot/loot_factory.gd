@@ -50,6 +50,7 @@ static func _gear(rng: RandomNumberGenerator, g: GearItem, drop: Dictionary,
 		g.affixes.append(roll_affix(rng, g.grade(), _lean_stats(g), _lean_res(g)))
 	if not g.is_weapon():
 		g.perk = ArmorPerks.roll(rng, g.armor.family)   # step 129: every dropped armor piece has a perk
+		g.spell = SpellGrants.roll(rng, g.armor.family)   # step 155: some grant a utility spell
 	if lean != Enums.Element.NEUTRAL and rng.randf() < Affinity.LEAN_GEAR:
 		lean_affix(rng, g, lean)
 	return {"type": "gear", "item": g, "name": g.full_name(), "color": RARITY_COLORS[g.rarity]}
