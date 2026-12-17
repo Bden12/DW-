@@ -406,6 +406,12 @@ legs (`up`, `hard`, `hard_back`, `down`, `back`; `over`, `back`) are what the bo
 (`DungeonDressing`, the Hollow's theme) keeps clear of pads, ramps, plates, valves, bulbs, clutches and alcoves.
 Puzzle state lasts the run, like the Spire's levers: valves, vine walls and the gate plates mark a run-scoped `PuzzleSave` store and the run's keys, so a Gate Disk's saved run brings them back on a rebuilt Hollow (`restore_run`); a new run starts with the vat full. The stairs ask before they move you (the stair stands on the drained-vat shortcut).
 
+**The Thornwarden** (step 149, `Thornwarden`; GDD 08 table) stands alone in `B` (a placed Normal entry, so Hard adds
+no extras), the room's level +2. Its front is bark (half damage); circle it (it turns slowly) or bait **Uproot**: the
+charge always ends with it stuck in the mud for 2.5 s, open from every side and taking +50%. Its moves run thorns →
+uproot → roots. Clearing the room drops the **Rot Key** once. The bot fight takes about 34 s (stuck 1, 11 hits while
+stuck; the bot never circles), and the bot checks it was stuck and hit while stuck.
+
 Both dungeons extend `DungeonBase` (step 144): the scene's signals and members, the settings (band, secrets, look,
 mimic, affinities) and the building helpers; each dungeon answers `is_blocked`, `route`, `checkpoint_position`.
 Check: `tools/sh/check.sh --region gloamfen --at dungeon`.

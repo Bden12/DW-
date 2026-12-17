@@ -677,8 +677,8 @@ const KEYS := {
 	"tw_stuck": [
 		[0.2, {"sq": 0.3, "rise": -0.35, "lean": 0.35, "arm": -1.8, "off": -0.4, "head": 0.4, "stance": 0.6}, "out"],
 		[1.0, {"sq": 0.32, "rise": -0.37, "lean": 0.3, "arm": -0.6, "off": -1.9, "head": 0.35, "stance": 0.6}, "io"]],
-	"tw_block": [
-		[0.25, {"lean": -0.08, "sq": -0.04, "twist": 0.12}, "out"],
+	"tw_block": [   # hunches behind its bark: shoulders in, head down, a half-turn of the plated side
+		[0.25, {"lean": 0.18, "sq": -0.12, "twist": 0.35, "head": -0.3, "arm": -0.5, "off": -0.5, "stance": 0.15}, "out"],
 		[1.0, {}, "io"]],
 }
 

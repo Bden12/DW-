@@ -308,7 +308,7 @@ const DATA := {
 		"leash": 0.0, "turn": 1.3, "ring": 4.0,
 		"reach": 2.6, "windup": 0.75, "recover": 0.9,
 		"guard_arc": 140.0, "guard_mult": Tuning.THORNWARDEN_BARK_MULT,
-		"special": "boss", "special_range": [0.0, 14.0], "special_cd": [3.5, 5.0], "tell": 1.0,
+		"special": "boss", "special_range": [0.0, 14.0], "special_cd": [2.5, 3.5], "tell": 1.0,
 		"charge_speed": 12.0},
 }
 

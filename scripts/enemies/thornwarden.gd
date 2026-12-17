@@ -22,7 +22,7 @@ const RING_RADIUS := 1.5
 const RING_TELL := 1.1
 const UPROOT_TELL := 1.1
 
-var _move_index := 0
+var _move_index := 1           # opens with thorns: thorns → uproot → roots, so a bind never feeds the charge
 var stuck_t := 0.0               # > 0 while it is stuck in the mud after a charge
 var stuck_count := 0             # tests and the bot: charges that ended stuck
 var stuck_hits := 0              # tests and the bot: hits it took while stuck

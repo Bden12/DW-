@@ -2262,6 +2262,7 @@ var hollow_key_seen := false
 var hollow_kinds := {}
 var hollow_low_level := 0
 var hollow_hazards_live := {}
+var hollow_warden := {"stuck": 0, "open_hits": 0, "bark_hits": 0, "dead": false, "t": 0.0}
 
 
 ## The Hollow's route: rooms and path ambushes, both rot bulbs, three valves, two plate groups, the
@@ -2279,6 +2280,11 @@ func _hollow_phase(player: PlayerController) -> void:
 	for e in arena.get_tree().get_nodes_in_group("enemies"):
 		if not e.is_dead() and e.is_inside_tree() and d.layout.bounds().has_point(Vector2(e.global_position.x, e.global_position.z)):
 			hollow_kinds[e.kind] = true
+			if e is Thornwarden:   # step 149: kept while it lives (it is freed once dead)
+				hollow_warden.stuck = e.stuck_count
+				hollow_warden.open_hits = e.stuck_hits
+				hollow_warden.bark_hits = e.bark_hits
+				hollow_warden.t += 1.0 / 60.0
 			if e.level < d.zone_min and not hollow_kinds.has("low:" + str(e.get_instance_id())):
 				hollow_kinds["low:" + str(e.get_instance_id())] = true
 				hollow_low_level += 1
@@ -2444,6 +2450,8 @@ func _hollow_checks() -> Dictionary:
 	for h in d.hazards:
 		if is_instance_valid(h) and h.active and h.is_physics_processing():
 			live_kinds[h.kind] = true
+	print("hollow: Thornwarden fight %.1f s, stuck %d, hits while stuck %d, bark hits %d" % [
+		hollow_warden.t, hollow_warden.stuck, hollow_warden.open_hits, hollow_warden.bark_hits])
 	print("hollow: triggers %s" % [d.triggers.map(func(t): return [t.room_id, t.logic.state, t.alive(), t.position])])
 	print("hollow: rooms %s, map samples %s, kinds %s, hazard hits %d, chests %d, mimics out %d" % [
 		d.rooms.map(func(r): return [r.room_id, r.is_cleared()]), _map_samples.map(func(v): return snappedf(v, 0.01)),
@@ -2457,6 +2465,9 @@ func _hollow_checks() -> Dictionary:
 			d.valves.all(func(v): return v.is_turned) and d.stages_drained() == 3 and d.pool_drained,
 		"gloamfen dungeon: both bloom plate groups solved (the gate opened)":
 			d.plates.is_solved and d.rot_plates.is_solved and d.plate_gate.is_open,
+		"gloamfen dungeon: the Thornwarden fought: uprooted and stuck (%d), hit while stuck (%d)" % [
+			hollow_warden.stuck, hollow_warden.open_hits]: hollow_kinds.has("Thornwarden")
+			and hollow_warden.stuck >= 1 and hollow_warden.open_hits >= 1,
 		"gloamfen dungeon: the Thornwarden's room dropped the Rot Key and the key door opened":
 			hollow_key_seen and d.key_door.is_open and door_opened,
 		"gloamfen dungeon: the Trial of the Swarm ended (%s) and its chest was opened" % d.swarm_state:
