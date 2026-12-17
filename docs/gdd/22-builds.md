@@ -1,6 +1,6 @@
 # 22 · Builds: making choices matter (design, step 147)
 
-**Status: designed (Dec 17 2026). Built so far: B2, the shared language (step 150); B3, chips (step 152); B5, relics (step 153).** Build order: [PLAN-builds.md](../PLAN-builds.md).
+**Status: designed (Dec 17 2026). Built so far: B2, the shared language (step 150); B3, chips (step 152); B5, relics (step 153); B9, Prime choices (step 160).** Build order: [PLAN-builds.md](../PLAN-builds.md).
 The Decisions table is the owner's (a planning round). Details marked **(proposal)** were filled in while writing and are open until a build step or the owner settles them.
 
 ## Why
@@ -169,8 +169,14 @@ notables, two keystones). What is built, all numbers provisional until B15:
   drops**. An item with a spell grants it while equipped; the 2 spell slots stay.
 
 ### Prime
-- +3, +6 and +10 each offer **2 family-specific effects**; you choose one (proposal: switchable at the Forge for a fee).
-  Every family's six options are distinct, written in the shared language.
+- +3, +6 and +10 each offer **2 family-specific effects**; you choose one. **Settled in step 160 (row B9).**
+  Every weapon type's six options are distinct (`PrimeEffects`, scripts/items/prime_effects.gd; "family" = weapon type, as
+  GDD 04 had it). Option 1 of each tier is a B2 rule (`{trigger, every, chance, conds, effect, source: &"prime"}`, registered with
+  the chips' rules in `_sync_chip_rules`); option 0 is the old effect, unchanged: every 4th attack, +20% crit damage, the bigger version.
+  The pick is `GearItem.prime_choice` (−1 / 0 / 1 per tier; saved as `prime_choice`, read with a default, so every Prime that
+  existed before keeps its old effects and nothing is charged). **Forge:** under the weapon, one line per unlocked tier; the
+  first pick of a tier is free, each later switch costs gold (`Tuning.PRIME_SWITCH_FEE` 400 / 1000 / 2500). The +10 "grows
+  the +3 effect" needs that effect, so taking the +3 alternative moves +10 to its alternative too (and blocks picking the old one).
 
 ### Crafting and targeting
 - **Forge reroll:** reroll one perk or affix on an item (Sapstones or components); the rest locks.

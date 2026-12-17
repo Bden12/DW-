@@ -246,7 +246,7 @@ static func stat_example(id: String, c: Dictionary) -> String:
 				roundi(1.0 / maxf(c.crit, 0.001))])
 		"CRIT DMG":
 			lines.append("A normal hit of %s becomes %s on a crit (%s)." % [B.num(hit), B.num(hit * c.crit_mult), B.mult(c.crit_mult)])
-			if item.prime and item.prime_level >= 6:
+			if item.prime and item.prime_level >= 6 and PrimeEffects.chosen(item, 1) == 0:
 				lines.append("Includes your Prime +%s." % B.pct(Tuning.PRIME_CRIT_DMG))
 		"LEECH":
 			if c.leech > 0.0:

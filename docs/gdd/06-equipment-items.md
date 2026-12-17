@@ -131,6 +131,7 @@ Saves: `equipped.relic` is slot 1 (the worn weapon's), `equipped.relic2` slot 2,
 - **Armory**: Alpha and Beta armor cores and boards; stock rotates on each return to town.
 - **Chip Shop**: Alpha chips.
 - **Forge**: Prime weapon upgrades, salvage (break items into materials) and, in the endgame, corruption.
+- **Prime choices (step 160, GDD 22):** a Prime's +3 / +6 / +10 effects each have two options for its weapon type (`PrimeEffects`); the Forge page of the weapon lists the unlocked tiers, first pick free, later switches cost 400 / 1000 / 2500 gold. Option 0 is the old effect (every 4th attack, +20% crit damage, the bigger version), option 1 a trigger rule (e.g. Slash +6: crits make you Hastened). Saved as `prime_choice` on the gear (missing = nothing chosen = the old effects).
 - **Arms Dealer**: Alpha and Beta weapons of every slice family.
 
 ## Slice numbers (step 6)
