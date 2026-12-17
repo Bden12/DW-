@@ -77,5 +77,5 @@ Model to copy: `scripts/world/saltmere_flats.gd` (a subclass of `scripts/world/f
   - packs, chests, blooms and events are placed;
   - the waystone saves.
 - Bot: the smoke run walks the field, wakes and clears a pack, opens a chest, harvests a bloom, attunes the waystone and travels by it.
-- Look, with Vulkan, one or two at a time: `tools/sh/render.sh screenshot_field <view> /tmp/v.png` for `vista`, `aerial` (the whole valley), `bridge`, `pass`, `gate`, `meadow`, `chasm` and `bloom`. Add views for the new field in `tools/screenshot_field.gd`.
+- Look, with Vulkan, one or two at a time: `tools/sh/render.sh screenshot_field <view> /tmp/v.png` for `vista`, `aerial` (the whole valley), `top` (straight-down orthographic map, no fog or HUD; `gf_top` for Gloamfen, `TOP_PITCH`/`TOP_ZOOM` env), `bridge`, `pass`, `gate`, `meadow`, `chasm` and `bloom`. Add views for the new field in `tools/screenshot_field.gd`.
 - Then GDD 09 and `verify-and-ship`.

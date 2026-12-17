@@ -25,7 +25,7 @@ description: Verify and ship a ShardFall change: unit tests, the bot run it need
 - New behaviour gets a unit test (`tests/unit/test_stepNN.gd`; every `test_*` method in `tests/unit/*.gd` runs automatically) and, if it is player-facing, a smoke phase in `tests/smoke_arena.gd`.
 
 ## 2. Look at it (Vulkan only)
-- Field views: `tools/sh/render.sh screenshot_field <view> out.png [ink toon]`. Views: vista, meadow, bridge, pass, gate, bloom, scout, aerial, chasm, meteor, traveler, elite, combat, guard, parry, flock, killzone, map, fullmap.
+- Field views: `tools/sh/render.sh screenshot_field <view> out.png [ink toon]`. Views: vista, meadow, bridge, pass, gate, bloom, scout, aerial, top (straight-down map; `gf_top`/`gf_aerial` for Gloamfen), chasm, meteor, traveler, elite, combat, guard, parry, flock, killzone, map, fullmap.
 - Dungeon views: `tools/sh/render.sh screenshot out.png <ambush|sluice|boss|wall|hidden|map|maze|shock|poison|secret|sparks|trial|fog>`.
 - Model sheets: `tools/sh/render.sh model_sheet <dir> [ids]`. Filmstrips: `tools/sh/render.sh anim_sheet <dir> [ids | moves <family> | enemies <id>]`.
 - **Open every image you produce and look at it** before saying it works. Look through `python3 tools/sh/peek.py <png>` (a small crop) unless judging the model itself. Check the approved lighting (AGENTS.md), colours (red danger, blue safe), and that nothing important is hidden.

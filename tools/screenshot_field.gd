@@ -12,7 +12,9 @@ extends SceneTree
 ##   meteor / elite / traveler — the random events (all four are forced on for screenshots)
 ##   guard / parry — the shield up against a pack Gristlehop; the moment a parry lands
 ##   affinities — the four colour variants in a row on the meadow (GDD 17 B), a plain one on the left
-##   aerial — the whole field from high above (camera pulled far back)
+##   aerial — the whole field from high above (camera pulled far back); gf_aerial for Gloamfen
+##   top    — a straight-down map shot of the whole field (orthographic, no fog/mist, no HUD);
+##            gf_top for Gloamfen. TOP_PITCH=60 tilts it; TOP_ZOOM=2 zooms in on the centre
 ##   map    — the full map after walking the first half of the valley
 ##   fullmap — the full map with everything revealed: the field and the Spire
 ##   waystone, waystone_asleep — the Waystone close, awake / asleep (step 77)
@@ -48,7 +50,14 @@ func _process(_delta: float) -> bool:
 	if frames == 1:
 		# The camp is its own area: go through the Realm Portal so the region (field + Spire) is
 		# loaded. On the first frame, once the arena's _ready has built its menus.
-		arena.travel_to_region(arena.player, GloamfenField.ID if view == "gloamfen" or view.begins_with("gf_") else SaltmereFlats.ID)
+		var id: StringName = GloamfenField.ID if _gloamfen() else SaltmereFlats.ID
+		var def := RegionDef.by_id(id)
+		if def.unlock_after != &"" and not arena.progress.dungeon_records.has(def.unlock_after):
+			arena.progress.dungeon_records[def.unlock_after] = {"best_time": 600.0, "best_mode": 0}   # open the region for the shot (no save)
+		arena.travel_to_region(arena.player, id)
+		return false
+	if not is_instance_valid(arena.field):   # a bigger field may take a few frames to build
+		frames = 2
 		return false
 	var player: PlayerController = arena.player
 	player.hp = player.max_hp
@@ -114,12 +123,26 @@ func _process(_delta: float) -> bool:
 				at = l.center(23, 37) + Vector3(-1.5, 0, 0.5)
 				player.rotation.y = -PI / 2
 				f.npcs[0].interact(player)
-			"aerial":
-				at = l.center(22, 20)
+			"aerial", "gf_aerial":
+				at = l.center(22, 20) if view == "aerial" else _pin_camera(l)
 				arena.rig.distance = 160.0
 				arena.rig.pitch_degrees = 62.0
-				arena.apply_look(1.0)
-				arena._env.fog_enabled = false
+				_clear_sky()
+			"top", "gf_top":
+				at = _pin_camera(l)
+				_clear_sky()
+				arena.hud.visible = false
+				var pitch := float(OS.get_environment("TOP_PITCH")) if OS.get_environment("TOP_PITCH") != "" else 90.0
+				var zoom := maxf(float(OS.get_environment("TOP_ZOOM")), 1.0) if OS.get_environment("TOP_ZOOM") != "" else 1.0
+				var w := l.width * TileLayout.CELL
+				var h := l.height * TileLayout.CELL
+				var vp := Vector2(root.get_viewport().size)
+				arena.rig.pitch_degrees = pitch
+				arena.rig.distance = 600.0   # well above the tallest cliff; orthographic, so it only clips
+				var cam: Camera3D = arena.rig.camera
+				cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+				cam.size = maxf(h, w * vp.y / vp.x) * 1.04 / zoom   # the whole map, a thin margin
+				cam.far = 2000.0
 			"debug":
 				at = Vector3(float(OS.get_environment("DX")), 0, float(OS.get_environment("DZ")))
 				arena.rig.distance = 22.0
@@ -204,6 +227,9 @@ func _process(_delta: float) -> bool:
 				arena.hud.minimap.set_expanded(true)
 		player.global_position = at + Vector3(0, 0.1, 0)
 		arena.rig.global_position = player.global_position
+		arena.rig._current_distance = arena.rig.distance   # no slow ease out: the shot is framed now
+		if is_instance_valid(_pin):
+			arena.rig.global_position = _pin.global_position
 		if view == "armory" and OS.get_environment("WEAPON") != "":
 			for t in player.progress.tech.values:
 				player.progress.tech.values[t] = 99999.0
@@ -246,6 +272,33 @@ func _process(_delta: float) -> bool:
 
 var _hits := 0
 var _shot_at := -1
+
+
+func _gloamfen() -> bool:
+	return view == "gloamfen" or view.begins_with("gf_")
+
+
+var _pin: Node3D
+
+
+## Map shots: the camera holds the middle of the field's map (it may be open water or a chasm, so
+## the player can't stand there: they wait on the nearest floor, or they'd fall and the camera with
+## them). Returns where the player stands.
+func _pin_camera(l: TileLayout) -> Vector3:
+	_pin = Node3D.new()
+	arena.add_child(_pin)
+	_pin.global_position = (l.center(0, 0) + l.center(l.width - 1, l.height - 1)) * 0.5
+	arena.rig.target = _pin
+	return l.center_v(l.nearest_floor(_pin.global_position))
+
+
+## For shots from high up: the outdoor light with no fog and no region mist (Gloamfen's height mist
+## reads as a solid cloud deck from above), and the sun's shadows reaching the whole field.
+func _clear_sky() -> void:
+	arena.apply_look(1.0)
+	arena._env.fog_enabled = false
+	arena._env.volumetric_fog_enabled = false
+	arena._sun.directional_shadow_max_distance = 700.0
 
 
 ## Plain, Venom, Ember, Frost, Shade: dormant, standing still, facing the camera, in front of the player.
