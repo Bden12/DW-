@@ -58,6 +58,8 @@ const SOUNDS := {
 	"flash_ignite": 0.8, "steam_hiss": 1.1,
 	# Step 150 (GDD 22): the five status reactions.
 	"react_shatter": 0.7, "react_conduct": 0.6, "react_blight": 0.8, "react_sunder": 0.55, "react_arc_bleed": 0.5,
+	# Step 167 (GDD 22 Element trees): the five keystone bursts.
+	"elem_pyre": 1.2, "elem_tide": 1.3, "elem_storm": 1.1, "elem_maw": 1.3, "elem_quake": 1.2,
 	# Step 132 (puzzle kit): a valve turning, a bloom plate stepped, a group solved or reset, a rot bulb
 	# swelling and bursting, a vine wall rotting away.
 	"valve_turn": 0.8, "plate_step": 0.35, "plate_solved": 0.9, "plate_reset": 0.6,
@@ -408,6 +410,47 @@ static func render(name: String, variant: int = 0) -> PackedFloat32Array:
 			_transient(buf, rng, 0.004, 3000.0, 0.7)
 			_buzz(buf, rng, 0.06, j.call(0.1), j.call(130.0), 0.3)
 			_chirp(buf, 0.08, j.call(700.0, 0.05), j.call(1500.0, 0.05), 0.12, 0.25)
+		"elem_pyre":
+			# Pyre Heart: a sucked-in breath, a heavy whump, a roar of flame climbing, embers popping after.
+			_sweep_air(buf, rng, 0.0, j.call(0.12), j.call(900.0), j.call(200.0), 0.3)
+			_thump_at(buf, 0.1, j.call(85.0), 38.0, j.call(0.3), 0.95)
+			_transient_at(buf, rng, 0.1, 0.006, 2800.0, 0.8)
+			_sweep_air(buf, rng, 0.1, j.call(0.9), j.call(180.0), j.call(1600.0), 0.6)
+			_grains(buf, rng, 0.25, j.call(0.85), 36, 3200.0, 0.4)
+			_chirp(buf, 0.1, j.call(150.0, 0.05), j.call(480.0, 0.05), 0.5, 0.2)
+		"elem_tide":
+			# Tidal Surge: a building rush, the crash, then water running off and dripping.
+			_sweep_noise(buf, rng, j.call(300.0), j.call(2600.0), 0.5)
+			_thump_at(buf, 0.22, j.call(110.0), 45.0, j.call(0.28), 0.8)
+			_noise_band(buf, rng, 0.2, j.call(0.55), 600.0, 3200.0, 0.55)
+			_grains(buf, rng, 0.35, j.call(0.85), 28, 4200.0, 0.3)
+			_chirp(buf, 0.3, j.call(520.0, 0.05), j.call(260.0, 0.05), 0.25, 0.18)
+			_modal(buf, j.call(1320.0, 0.04), [1.0, 1.5, 2.3], [0.35, 0.25, 0.15], [0.25, 0.15, 0.1])
+		"elem_storm":
+			# Stormcall: a rising charge hiss, a cracking whip of lightning, rolling thunder under it.
+			_sweep_noise(buf, rng, j.call(1500.0), j.call(7000.0), 0.35)
+			_transient_at(buf, rng, 0.14, 0.008, 5200.0, 1.0)
+			_chirp(buf, 0.14, j.call(2400.0), j.call(220.0), 0.12, 0.5)
+			_buzz(buf, rng, 0.14, j.call(0.3), j.call(120.0), 0.45)
+			for k in 3:
+				_transient_at(buf, rng, 0.24 + k * 0.07, j.call(0.004), 4200.0, 0.6)
+			_thump_at(buf, 0.18, j.call(70.0), 32.0, j.call(0.5), 0.85)
+			_noise_band(buf, rng, 0.2, j.call(0.7), 120.0, 700.0, 0.4)
+		"elem_maw":
+			# Void Maw: a low groan that falls, a suction hiss pulling in, a hollow thud and a purple shimmer.
+			_chirp(buf, 0.0, j.call(380.0, 0.05), j.call(55.0, 0.05), 0.7, 0.55)
+			_sweep_air(buf, rng, 0.0, j.call(0.5), j.call(3000.0), j.call(300.0), 0.45)
+			_thump_at(buf, 0.45, j.call(60.0), 28.0, j.call(0.4), 1.0)
+			_modal(buf, j.call(520.0, 0.04), [1.0, 1.41, 2.2], [0.8, 0.6, 0.45], [0.3, 0.22, 0.15])
+			_grains(buf, rng, 0.5, j.call(0.6), 14, 1200.0, 0.2)
+		"elem_quake":
+			# Quake: a deep blow, a crack through stone, rubble thrown up and falling back.
+			_thump(buf, j.call(70.0), 28.0, j.call(0.45), 1.0)
+			_transient(buf, rng, 0.008, 1800.0, 1.0)
+			_noise_band(buf, rng, 0.0, j.call(0.5), 80.0, 600.0, 0.6)
+			_chirp(buf, 0.02, j.call(300.0, 0.05), j.call(70.0, 0.05), 0.3, 0.4)
+			_grains(buf, rng, 0.12, j.call(0.9), 34, 1800.0, 0.5)
+			_modal(buf, j.call(210.0, 0.04), [1.0, 1.9, 3.1], [0.5, 0.35, 0.25], [0.25, 0.15, 0.1])
 		"flash_ignite":
 			# Poison catching: a soft "whumpf" of air sucked in, then a rising crackle that builds.
 			_thump(buf, j.call(90.0), 50.0, j.call(0.12), 0.6)

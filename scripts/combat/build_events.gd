@@ -108,7 +108,7 @@ func conditions_hold(conds: Array, ctx: Dictionary) -> bool:
 
 ## Effects: {"kind": "apply_status", "status": S, "add_stack": false} on the enemy (through the
 ## player's `inflict`, so reactions can fire) · {"kind": "buff_self", "status": S, "secs": n} ·
-## {"kind": "heal", "v": share of max HP} · {"kind": "mp", "v": share of max MP} · step 152: {"kind": "damage_buff", "v", "secs"} · {"kind": "barrier", "v": share of max HP}.
+## {"kind": "heal", "v": share of max HP} · {"kind": "mp", "v": share of max MP} · step 152: {"kind": "damage_buff", "v", "secs"} · {"kind": "barrier", "v": share of max HP} · step 167: {"kind": "element_burst", "burst": id} (ElementBurst).
 func run_effect(e: Dictionary, ctx: Dictionary) -> void:
 	var p := _owner as PlayerController
 	match str(e.get("kind", "")):
@@ -134,6 +134,8 @@ func run_effect(e: Dictionary, ctx: Dictionary) -> void:
 			var foe: Combatant = ctx.get("enemy")
 			if p != null and foe != null and not ctx.get("echo", false):
 				p.relic_extra_strike(foe, ctx, float(e.get("v", 0.5)), float(e.get("delay", 0.1)))
+		"element_burst":   # step 167 (B14): an element tree keystone's area burst (ElementBurst)
+			ElementBurst.run(p, StringName(e.get("burst", "")), ctx)
 		"mp":
 			if p != null and p.caster != null:
 				p.caster.mp = minf(p.caster.mp + p.caster.max_mp * float(e.get("v", 0.0)), p.caster.max_mp)

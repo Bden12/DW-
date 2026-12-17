@@ -281,6 +281,34 @@ best. Specialty ×2 stays. Tune in `Tuning`.
 - Nodes cost **many shards plus Aether Cores** of that element. Premium on purpose.
 - They build on element infusion and the status reactions (e.g. a Fire keystone: Burn stacks and detonates).
 
+**Built (step 167, plan row B14).** `ElementTree` is a `PassiveTree` (same node data, climbing price, 70% refund,
+respec stone and save), so the five trees live in `tree_nodes` under `el_fire`, `el_water`, `el_thunder`, `el_dark`
+and `el_ground`; `ElementTrees` holds the content. Pages: Shardkeeper > **Element trees** (GDD 16).
+- **Shape (all five alike, 9 nodes):** start, three tier-1 nodes (two small stat nodes and a notable that sets up the
+  element's status: half your hits apply Burn / Chill / Shock / Poison / Weaken), four tier-2 nodes (two small, two
+  build-defining notables), and one tier-3 **keystone**, the spectacle. Links: start-a1-a2-NA, start-b1-b2-NB, start-N1; NA and NB both join the keystone.
+- **Price:** shards (small 480 / notable 1200 / key 2400, climbing 8% per node owned in that tree; the keystone also needs
+  3500 spent in the tree) **and** Aether Cores of the element (1 / 2 / 4). A full primary costs 14 cores; the first tier
+  of a secondary 4. Cores come from B13's Distorted-dungeon bosses (`inventory.materials.aether_core_<element>`). All provisional until B15.
+- **Primary and secondary:** the first element tree you buy into becomes your **primary** (`PlayerProgress.element_primary`,
+  the one new save field, read with a default). A second tree is the **secondary** and stops at tier 1; a third stays shut
+  ("only one primary and one secondary"). Give up the primary's last node (or respec it) and it empties; a lone
+  secondary then leads. Element trees never touch the form trees: they are separate lists, both always active, and a tree's
+  `rule` nodes feed the same BuildEvents bus (source `tree`).
+- **Refund:** a node returns 70% of its shards and **all** its cores; a respec stone returns everything.
+- **The five keystones** (`ElementBurst`, effect `element_burst`; numbers in `Tuning.ELEMENT_BURSTS`; each has a
+  per-burst pause; none chain or react; bosses take the damage but never the control part):
+
+| Tree | Keystone | Trigger | What it does | Shape and sound |
+|---|---|---|---|---|
+| Fire | Pyre Heart | each hit on a Burning enemy builds its heat; at 4 | detonates: 3x the hit to everything within 4 m, sets them Burning | pillar of fire, ring, embers; `elem_pyre` |
+| Water | Tidal Surge | every 6th hit | a wave: 1.6x the hit within 5 m, Chills, heals you 4% | ring wave, leaping droplets; `elem_tide` |
+| Thunder | Stormcall | 35% of crits | lightning on the enemy, forks to 3 more: 2.2x, Shock | bolt from the sky, forks, flash; `elem_storm` |
+| Dark | Void Maw | 50% of kills | implosion where it fell: 1.4x within 4.5 m, Weaken, heals you 5% | black core, rim, inward motes; `elem_maw` |
+| Ground | Quake | each finisher | shockwave: 2x within 5.5 m, staggers (not bosses) | two shockwaves, rock slabs; `elem_quake` |
+
+Left for later: B15 retunes prices against shard and core income; a drawn radial map for the trees (with B7's).
+
 ## Old saves
 (Passive trees: done in step 158, see above.) Convert on load, never lose anything: flat chips and affixes map to their nearest new version; shards spent on
 Shardkeeper stats are refunded; relics owned stay owned; new fields read with defaults (AGENTS.md).

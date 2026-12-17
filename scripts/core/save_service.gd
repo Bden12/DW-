@@ -41,6 +41,7 @@ static func to_dict(p: PlayerProgress) -> Dictionary:
 		"tech": tech,
 		"tree_aware": 1,   # step 158: a save without it still holds Shardkeeper stat purchases, refunded on load
 		"passive_trees": trees,
+		"element_primary": String(p.element_primary),
 		"shards_carried": p.shards_carried,
 		"shards_banked": p.shards_banked,
 		"gold": p.gold,
@@ -158,6 +159,9 @@ static func from_dict(d: Dictionary) -> PlayerProgress:
 				p.shards_banked += floori(int(d.passive_trees[form][id]) * Tuning.TREE_REFUND)
 		if not owned.is_empty():
 			p.tree_nodes[StringName(form)] = owned
+	p.element_primary = StringName(d.get("element_primary", ""))   # step 167 (B14)
+	if p.element_primary != &"" and not ElementTree.held_forms(p).has(p.element_primary):
+		p.element_primary = &""
 	p.gold = int(d.get("gold", 0))
 	for q in d.get("quests_done", []):
 		p.quests_done[StringName(q)] = true
