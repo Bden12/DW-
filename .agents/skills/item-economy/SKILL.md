@@ -23,6 +23,7 @@ Rules: GDD 06 (equipment and items), GDD 07 (loot), GDD 11 (endgame); numbers in
 | Goals that award relics, disks, shards | `scripts/progression/goals.gd` (`Goals.all()`) |
 | Saving and loading | `scripts/core/save_service.gd` (`to_dict`, `from_dict`, `_gear_to/_gear_from`) |
 | Chips (step 152): stat chips are shares (`ChipDef`, `Equipment.power/focus/stat_pct/total_stats`), trigger chips (`Tuning.TRIGGER_CHIPS`, `ChipTriggers`), fusion (`Shardkeeper.fusion_result/fuse_chips`, `Tuning.CHIP_RECIPES`), old affixes (`SaveService._affix_from`) | `chip_def.gd`, `chip_triggers.gd`, `equipment.gd`, `shardkeeper.gd`, `save_service.gd` |
+| Passive trees (step 158): data and rules (`PassiveTree`: buy/refund/respec blockers, `stat_pct`, `rules`), the trees (`PassiveTrees`, test tree only until B7), prices in `Tuning` "Passive trees", save field `passive_trees` + `tree_aware` (old stat buys refunded on load), respec stone = `items_held.respec_stone`, camp pages `GameMenus._trees_page/_tree_page` | `scripts/progression/passive_tree.gd`, `passive_trees.gd`, `save_service.gd`, `game_menus.gd` |
 | Menu pages for all of this | `scripts/ui/game_menus.gd` (bag, sell, buy, quantity, chips, forge) |
 
 ## Checklist

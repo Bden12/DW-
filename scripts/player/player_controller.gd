@@ -276,10 +276,10 @@ func become(f: CreatureFormDef) -> void:
 			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
-## Form + level + Shardkeeper purchases + equipped gear and chips.
+## Form + level + equipped gear and chips + the passive trees' % (step 158).
 func recompute_stats(refill: bool = false) -> void:
 	level = progress.level
-	set_stats(progress.equipment.total_stats(form.stats_at(progress.level).plus(progress.bought_stats)), refill)
+	set_stats(progress.equipment.total_stats(form.stats_at(progress.level), PassiveTree.stat_pct(progress)), refill)
 	stats.defense *= 1.0 + _buff_amount(&"guard")   # Guard Up (step 155)
 	caster.set_max_mp(stats.mp, refill)
 	refresh_spells()
@@ -2532,6 +2532,9 @@ func _sync_chip_rules() -> void:
 		return
 	build.clear_source(ChipTriggers.SOURCE)
 	for r in ChipTriggers.rules_for(progress.equipment.pieces()):
+		build.add_rule(r)
+	build.clear_source(PassiveTree.SOURCE)   # step 158: the owned tree nodes with an effect
+	for r in PassiveTree.rules(progress):
 		build.add_rule(r)
 	build.clear_source(PrimeEffects.SOURCE)   # step 160 (B9): the held Prime weapon's chosen rule effects
 	for r in PrimeEffects.rules_for(weapon_item):

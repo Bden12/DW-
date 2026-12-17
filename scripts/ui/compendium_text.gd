@@ -77,7 +77,7 @@ static func stat_body(id: String) -> String:
 		"HP":
 			out += B.h("The rule")
 			out += B.p("You fall at 0. A knock-out costs %s of the shards you carry (banked shards are safe) and sends you back to camp." % B.pct(Tuning.KO_SHARD_LOSS))
-			out += B.p("Raise it with levels, armor, and the Shardkeeper (+%d HP per purchase)." % int(Tuning.STAT_BUY_AMOUNT[Enums.Stat.HP]))
+			out += B.p("Raise it with levels, armor and the passive trees (HP nodes at the Shardkeeper)." )
 		"MP":
 			out += B.h("The rule")
 			out += B.p("Spells spend MP. It refills by %s of your maximum every second once you have gone %s without being hit, or at once from an MP Disk." % [

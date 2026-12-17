@@ -57,7 +57,7 @@ static func context(p: PlayerProgress) -> Dictionary:
 		item = GearItem.of_weapon(SliceContent.weapon("Longblade"), Enums.Rarity.COMMON, 1)
 	var w: WeaponDef = item.weapon
 	var gear := eq.stat_bonus()
-	var stats := eq.total_stats(form.stats_at(p.level).plus(p.bought_stats))
+	var stats := eq.total_stats(form.stats_at(p.level), PassiveTree.stat_pct(p))
 	var level := Difficulty.enemy_level(DrownedSpire.ZONE_MIN, DrownedSpire.ZONE_MAX, p.level, p.mode)
 	var c := {
 		"p": p, "form": form, "level": p.level, "mode": p.mode, "item": item, "w": w, "gear": gear, "stats": stats,
@@ -208,8 +208,8 @@ static func stat_example(id: String, c: Dictionary) -> String:
 			lines.append("= ATK %.1f" % c.atk)
 		"HP":
 			var f: CreatureFormDef = c.form
-			lines.append("%s Lv %d: base %s + growth %s × %d levels + bought %s + gear %s" % [f.display_name, c.level, B.num(f.base_stats.hp),
-				B.num(f.growth.hp), c.level - 1, B.num((c.p as PlayerProgress).bought_stats.hp), B.num((c.gear as StatBlock).hp)])
+			lines.append("%s Lv %d: base %s + growth %s × %d levels + gear %s, then the % from gear and passive trees on top" % [f.display_name, c.level, B.num(f.base_stats.hp),
+				B.num(f.growth.hp), c.level - 1, B.num((c.gear as StatBlock).hp)])
 			lines.append("= %s HP" % B.num(s.hp))
 		"MP":
 			var bolt := SliceContent.spell(&"ember_bolt")

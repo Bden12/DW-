@@ -9,8 +9,11 @@ var level: int = 1
 var mode: Enums.Mode = Enums.Mode.NORMAL
 var xp: int = 0
 var tech := TechProgress.new()
-var bought_stats: StatBlock = StatBlock.new()     # Shardkeeper purchases (+1s)
-var stat_buys: Dictionary = {}                   # Enums.Stat -> times bought
+## Retired in step 158: Shardkeeper stat buying became the passive trees. An old save's purchases are
+## refunded on load (SaveService), so these stay empty; kept so old code and tests still read a StatBlock.
+var bought_stats: StatBlock = StatBlock.new()
+## Step 158 (B6): the passive trees. form id -> {node id: shards paid} (PassiveTree).
+var tree_nodes: Dictionary = {}
 var shards_carried: int = 0
 var shards_banked: int = 0
 var gold: int = 0

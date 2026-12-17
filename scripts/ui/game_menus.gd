@@ -684,8 +684,9 @@ static func open_shardkeeper(menu: MenuScreen, player: PlayerController) -> void
 	menu.footer = footer_for(player)
 	var p := player.progress
 	menu.open("Shardkeeper", func(): return [
-		{"text": "Raise stats", "icon": "stats", "desc": "Trade aether shards for permanent stat points. Each stat gets pricier the more you buy it.",
-			"action": func(): menu.push("Raise stats", func(): return _stat_page(menu, player))},
+		{"text": "Passive trees", "icon": "stats", "tag": "%d shards" % Shardkeeper.total(p), "tag_color": UiStyle.AQUA,
+			"desc": "One tree for each form you have been. Spend shards on nodes next to ones you own; every node you own makes the next one dearer. Earlier forms' trees stay active.",
+			"action": func(): menu.push("Passive trees", func(): return _trees_page(menu, player))},
 		{"text": "Upgrade chips", "icon": "upgrade", "desc": "Fuse %d copies of a chip and some shards into one chip a grade higher." % Tuning.CHIP_UPGRADE_DUPES,
 			"action": func(): menu.push("Upgrade chips", func(): return _chip_upgrade_page(menu, player))},
 		{"text": "Fuse chips", "icon": "upgrade", "tag": "%d recipes" % Shardkeeper.fusions_available(p).size(),
@@ -736,23 +737,83 @@ static func goals_page(menu: MenuScreen, player: PlayerController) -> Array:
 	return rows
 
 
-static func _stat_page(menu: MenuScreen, player: PlayerController) -> Array:
+## Step 158 (B6, GDD 16 Passive trees): the trees you can buy into, oldest form first.
+static func _trees_page(menu: MenuScreen, player: PlayerController) -> Array:
 	var p := player.progress
 	var out: Array = []
-	for st in Enums.Stat.values():
-		var cost := Shardkeeper.next_stat_cost(p, st)
-		var step: float = Tuning.STAT_BUY_AMOUNT[st]
-		out.append({"text": "%s  +%d" % [GearItem.STAT_SHORT[st], step], "icon": "stats", "tag": "%d shards" % cost,
-			"tag_color": UiStyle.AQUA if Shardkeeper.total(p) >= cost else UiStyle.loss(),
-			"desc": "Now %d. Bought %d times." % [roundi(player.stats.get_stat(st)), p.stat_buys.get(st, 0)],
-			"disabled": Shardkeeper.total(p) < cost,
-			"action": func():
-				if Shardkeeper.buy_stat(p, st):
-					player.recompute_stats()
-					menu.flash("%s raised." % GearItem.STAT_SHORT[st])
-				else:
-					menu.flash("Not enough shards.")})
+	for t in PassiveTrees.trees_for(p):
+		var tree: PassiveTree = t
+		var held := tree.owned(p).size()
+		out.append({"text": tree.display_name, "icon": "stats", "tag": "%d owned" % held, "tag_color": UiStyle.AQUA,
+			"desc": "%d shards spent here. A keystone needs %d spent and you may own one." % [tree.spent(p), tree.ring_spend],
+			"action": func(): menu.push(tree.display_name, func(): return _tree_page(menu, player, tree))})
+	var stones := PassiveTree.respec_stones(p)
+	out.append({"text": "Respec stones", "icon": "lock", "tag": "%d" % stones, "tag_color": UiStyle.AQUA,
+		"desc": "A respec stone gives back a whole tree in full. You earn them from goals; each tree's page spends one.", "disabled": true})
 	return out
+
+
+## One tree as a list: nodes you own, then the ones you can buy now, then the rest. Each row's tag says what
+## its action does, never colour alone (GDD 16): OWNED (select to give it up), a price, or the reason it's shut.
+static func _tree_page(menu: MenuScreen, player: PlayerController, tree: PassiveTree) -> Array:
+	var p := player.progress
+	var rows: Array = []
+	for id in tree.nodes:
+		var n: Dictionary = tree.nodes[id]
+		if n.kind == PassiveTree.START:
+			continue
+		var owned := tree.is_owned(p, id)
+		var why := tree.buy_blocker(p, id)
+		var kind_name: String = {PassiveTree.SMALL: "Small", PassiveTree.NOTABLE: "Notable", PassiveTree.KEY: "Keystone"}[n.kind]
+		var buyable := why == ""
+		var tag: String
+		var order := 2
+		if owned:
+			tag = "OWNED"
+			order = 0
+		elif buyable:
+			tag = "%d shards" % tree.cost(p, id)
+			order = 1
+		elif why == "not enough shards":
+			tag = "%d shards" % tree.cost(p, id)
+			order = 1
+		else:
+			tag = "LOCKED"
+		var desc := "%s. %s" % [kind_name, PassiveTree.effect_text(n)]
+		if owned:
+			var rb := tree.refund_blocker(p, id)
+			desc += "\n\nSelect to give it up for %d shards (%d%% of what you paid)." % [tree.refund_value(p, id), roundi(Tuning.TREE_REFUND * 100)] \
+				if rb == "" else "\n\nCan't give it up: %s." % rb
+		elif not buyable:
+			desc += "\n\nCan't buy yet: %s." % why
+		rows.append({"order": order * 100 + rows.size(), "text": ("%s  (%s)" % [n.name, kind_name.to_lower()]),
+			"icon": "new" if n.kind != PassiveTree.SMALL else "stats",
+			"pips": 3 if n.kind == PassiveTree.KEY else (2 if n.kind == PassiveTree.NOTABLE else 1),
+			"tag": tag, "tag_color": UiStyle.AQUA if (owned or buyable) else (UiStyle.loss() if why == "not enough shards" else UiStyle.DIM),
+			"desc": desc, "disabled": (not owned and not buyable) or (owned and tree.refund_blocker(p, id) != ""),
+			"action": func():
+				if owned:
+					var back := tree.refund(p, id)
+					player.recompute_stats()
+					menu.flash("Gave up %s: %d shards back." % [n.name, back])
+				elif tree.buy(p, id):
+					player.recompute_stats()
+					menu.flash("%s bought." % n.name)
+				else:
+					menu.flash("Can't buy that: %s." % tree.buy_blocker(p, id))})
+	rows.sort_custom(func(a, b): return a.order < b.order)   # order * 100 + index keeps ties in the tree's own order
+	var stones := PassiveTree.respec_stones(p)
+	var why_not := tree.respec_blocker(p)
+	rows.append({"text": "Respec this tree", "icon": "upgrade", "tag": "%d stones" % stones, "tag_color": UiStyle.AQUA,
+		"desc": "Use a respec stone to take back every node here, %d shards in full.%s" % [tree.spent(p), "" if why_not == "" else "\n\nCan't: %s." % why_not],
+		"disabled": why_not != "",
+		"action": func():
+			menu.ask("Respec %s?" % tree.display_name, "Uses one respec stone and refunds all %d shards." % tree.spent(p), "Yes, respec", "No, keep it",
+				func():
+					var back := tree.respec(p)
+					player.recompute_stats()
+					menu.flash("Refunded %d shards." % back))})
+	return rows
 
 
 static func _chip_fusion_page(menu: MenuScreen, player: PlayerController) -> Array:

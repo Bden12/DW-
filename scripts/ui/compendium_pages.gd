@@ -521,12 +521,12 @@ static func more_body(id: String, c: Dictionary) -> String:
 			return b
 		"shardkeeper":
 			var rows := []
-			for st in Enums.Stat.values():
-				rows.append([GearItem.STAT_SHORT[st], "+%s per purchase" % B.num(Tuning.STAT_BUY_AMOUNT[st])])
-			var b := B.p("Shards are the currency of growth. You carry the ones you pick up; a knock-out costs %s of them. Bank them at the Shardkeeper to keep them safe, and spend them there on stats and chip upgrades." % B.pct(Tuning.KO_SHARD_LOSS))
-			b += B.p("A stat purchase costs %s × bought^%s shards, rising with each one." % [B.num(Tuning.STAT_BUY_BASE), B.num(Tuning.STAT_BUY_EXP)])
-			b += B.table(["Stat", "Gain"], rows)
-			b += B.example(["Your next HP purchase costs %d shards." % Shardkeeper.stat_cost(int((c.p as PlayerProgress).stat_buys.get(Enums.Stat.HP, 0)))])
+			for k in [&"small", &"notable", &"key"]:
+				rows.append([String(k).capitalize(), "%d shards" % int(Tuning.TREE_COST[k])])
+			var b := B.p("Shards are the currency of growth. You carry the ones you pick up; a knock-out costs %s of them. Bank them at the Shardkeeper to keep them safe, and spend them there on passive tree nodes, chip upgrades and chip fusion." % B.pct(Tuning.KO_SHARD_LOSS))
+			b += B.p("Each form has a passive tree. You buy a node next to one you own; every node you own in a tree raises the next price by %s. A keystone also needs %d shards spent in its tree, and you may own one keystone per tree. Earlier forms' trees stay active." % [B.pct(Tuning.TREE_CLIMB), Tuning.TREE_RING_SPEND])
+			b += B.table(["Node", "Base price"], rows)
+			b += B.p("Giving a node up returns %s of what you paid, as long as no other node depends on it. A respec stone returns a whole tree in full." % B.pct(Tuning.TREE_REFUND))
 			return b
 		"levels":
 			var rows := []
