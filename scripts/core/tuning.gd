@@ -320,6 +320,21 @@ const PRIME_EFFECT_LEVELS := [3, 6, 10]
 const PRIME_MATERIAL := &"spire_core"         # the slice's only boss material
 const GLOAM_CORE := &"gloam_core"             # the Gloam Matriarch's (step 157): held for evolutions
 const PRIME_SWITCH_FEE := [400, 1000, 2500]   # step 160 (B9): gold to switch the +3 / +6 / +10 effect (the first pick is free)
+
+# --- Ways to work toward a build (step 165, Builds B10; GDD 06, GDD 22 Crafting and targeting) ---
+## Forge reroll: ONE perk or ONE affix changes, the rest of the item is locked. Pay one Sapstone of the item's
+## grade tier (Alpha Rough, Beta Clear, Gamma+ Radiant) or the family's components (weapons only), plus gold.
+## Every reroll on the same item costs REROLL_STEP more (a share of the base, so it climbs 1.0x, 1.5x, 2.0x ...).
+const REROLL_GOLD := [150, 300, 600, 1000, 1600, 2400, 3500]     # by grade, the first reroll of an item
+const REROLL_COMPONENTS := [2, 3, 4, 6, 8, 11, 15]               # by grade, when paying with components
+const REROLL_STEP := 0.5
+const REROLL_MAX_MULT := 5.0                                      # the price stops climbing here
+## Targeted goal chest: rolls gear of at least this rarity inside the chosen theme.
+const TARGET_CHEST_MIN_RARITY := Enums.Rarity.RARE
+## Rotating themed vendor (the Curio Trader): stock size, premium over the normal price, Rare+ only.
+const CURIO_STOCK := 4
+const CURIO_PREMIUM := 2.5
+const CURIO_EPIC_CHANCE := 0.25
 const PRIME_EVERY_N := 4                      # +3 / +10 effects fire on every 4th attack
 const PRIME_WAVE_POWER := 0.8                 # Slash wave, × the hit's multiplier
 ## Prime slash wave size by family: [range m, hit half-width m, drawn size x]. Greatblade is the biggest.
@@ -356,7 +371,13 @@ const SPECIAL_SHOT_EVERY := 3
 const RICOCHET_BOUNCES := 2                   # Handcannon: the round jumps on to the nearest other enemies
 const RICOCHET_RANGE := 9.0
 const RICOCHET_POWER := 0.75                  # each bounce, × the shot's multiplier
-const RIFLE_SPECIAL_POWER := 1.45              # Rifle: an armour-piercing round that runs through everything
+const RIFLE_SPECIAL_POWER := 1.45              # Rifle: a heavier round (every Rifle round already pierces)
+# Step 163: the Handcannon pushes, the Rifle punishes tells.
+const HANDCANNON_KNOCKBACK := 0.5              # metres a hit pushes a normal enemy (bosses never move)
+const KNOCKBACK_HEAVY_MULT := 1.8              # a special or charged Handcannon round pushes this much further
+const KNOCKBACK_ELITE_MULT := 0.5              # Elites and Super Elites are pushed half as far
+const KNOCKBACK_RATE := 18.0                   # how fast the push plays out (MoveFeel.smooth rate)
+const RIFLE_CRIT_CHANCE := 0.08                # was 0.12: a Rifle hit on an enemy mid wind-up always crits
 const SCATTER_SPECIAL_PELLETS := 2            # Scattergun: a double load, spread wider
 const SCATTER_SPECIAL_POWER := 0.95           # each pellet of the double load
 const CLUSTER_POWER := 0.5                    # Launcher: the shell bursts, then three bomblets
@@ -496,6 +517,14 @@ const STAT_BUY_EXP := 1.5
 const KO_SHARD_LOSS := 0.10
 ## Shardkeeper stat purchase size by Enums.Stat (HP and MP move in bigger steps).
 const STAT_BUY_AMOUNT := [10.0, 5.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+# --- Passive trees (step 158, GDD 22; every price provisional until B15's economy pass) ------
+## Base shard price of a node by kind; it climbs by TREE_CLIMB per node already owned in that tree.
+const TREE_COST := {&"small": 120.0, &"notable": 300.0, &"key": 600.0}
+const TREE_CLIMB := 0.08
+## Shards that must be spent in a tree before one of its keystones can be bought (the outer ring).
+const TREE_RING_SPEND := 700
+## The share of a node's price a refund gives back (a respec stone gives back all of it).
+const TREE_REFUND := 0.70
 ## Chip upgrades: shards and duplicate chips needed to go from grade g to g + 1.
 const CHIP_UPGRADE_SHARDS := [500, 3000]
 const CHIP_UPGRADE_DUPES := 3
@@ -748,3 +777,23 @@ const DEVENT_TIDE_SECONDS := 30.0
 const DEVENT_TIDE_SAFE_ABOVE := 1.6
 ## Mycel hermit: his stock sells at this share of the usual price.
 const DEVENT_HERMIT_DISCOUNT := 0.5
+
+# --- Distorted dungeons (GDD 22, plan row B13) ------------------------------------------------
+## Modifiers and curses per roll, by Enums.Mode (Normal is never distorted).
+const DISTORT_MODS := [0, 3, 3, 4]
+const DISTORT_CURSES := [0, 1, 2, 2]
+## The mode's share of the distortion value, by Enums.Mode.
+const DISTORT_MODE_VALUE := [0, 2, 4, 6]
+## Every Distorted run has more Elites and Super Elites (×this; Elite surge doubles it); capped by
+## VARIANT_CAP_ELITE / VARIANT_CAP_SUPER.
+const DISTORT_ELITE_BOOST := 1.5
+## Enemy shards, XP and gold: +this per point of distortion.
+const DISTORT_REWARD_PER_POINT := 0.04
+## The boss's Aether Core chance: base + per point, capped.
+const DISTORT_CORE_BASE := 0.15
+const DISTORT_CORE_PER_POINT := 0.025
+const DISTORT_CORE_CAP := 0.6
+## Restless floor: hazards' rest windows scale by this (warnings never shorten).
+const DISTORT_HAZARD_REST := 0.67
+## The one reroll's price in carried shards.
+const DISTORT_REROLL_SHARDS := 40

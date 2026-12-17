@@ -598,6 +598,8 @@ static func _buy_page(menu: MenuScreen, player: PlayerController, shop: Shop, gr
 	for e in shop.entries:
 		if group != "" and e.get("group", "") != group:
 			continue
+		if e.has("slot") and player.progress.curio_sold.has(e.slot):
+			continue   # a Curio Trader piece that's gone
 		var poor: bool = player.progress.gold < e.price
 		var buy := func():
 			var err := Shop.buy(player.progress, e)
@@ -684,8 +686,9 @@ static func open_shardkeeper(menu: MenuScreen, player: PlayerController) -> void
 	menu.footer = footer_for(player)
 	var p := player.progress
 	menu.open("Shardkeeper", func(): return [
-		{"text": "Raise stats", "icon": "stats", "desc": "Trade aether shards for permanent stat points. Each stat gets pricier the more you buy it.",
-			"action": func(): menu.push("Raise stats", func(): return _stat_page(menu, player))},
+		{"text": "Passive trees", "icon": "stats", "tag": "%d shards" % Shardkeeper.total(p), "tag_color": UiStyle.AQUA,
+			"desc": "One tree for each form you have been. Spend shards on nodes next to ones you own; every node you own makes the next one dearer. Earlier forms' trees stay active.",
+			"action": func(): menu.push("Passive trees", func(): return _trees_page(menu, player))},
 		{"text": "Upgrade chips", "icon": "upgrade", "desc": "Fuse %d copies of a chip and some shards into one chip a grade higher." % Tuning.CHIP_UPGRADE_DUPES,
 			"action": func(): menu.push("Upgrade chips", func(): return _chip_upgrade_page(menu, player))},
 		{"text": "Fuse chips", "icon": "upgrade", "tag": "%d recipes" % Shardkeeper.fusions_available(p).size(),
@@ -736,23 +739,83 @@ static func goals_page(menu: MenuScreen, player: PlayerController) -> Array:
 	return rows
 
 
-static func _stat_page(menu: MenuScreen, player: PlayerController) -> Array:
+## Step 158 (B6, GDD 16 Passive trees): the trees you can buy into, oldest form first.
+static func _trees_page(menu: MenuScreen, player: PlayerController) -> Array:
 	var p := player.progress
 	var out: Array = []
-	for st in Enums.Stat.values():
-		var cost := Shardkeeper.next_stat_cost(p, st)
-		var step: float = Tuning.STAT_BUY_AMOUNT[st]
-		out.append({"text": "%s  +%d" % [GearItem.STAT_SHORT[st], step], "icon": "stats", "tag": "%d shards" % cost,
-			"tag_color": UiStyle.AQUA if Shardkeeper.total(p) >= cost else UiStyle.loss(),
-			"desc": "Now %d. Bought %d times." % [roundi(player.stats.get_stat(st)), p.stat_buys.get(st, 0)],
-			"disabled": Shardkeeper.total(p) < cost,
-			"action": func():
-				if Shardkeeper.buy_stat(p, st):
-					player.recompute_stats()
-					menu.flash("%s raised." % GearItem.STAT_SHORT[st])
-				else:
-					menu.flash("Not enough shards.")})
+	for t in PassiveTrees.trees_for(p):
+		var tree: PassiveTree = t
+		var held := tree.owned(p).size()
+		out.append({"text": tree.display_name, "icon": "stats", "tag": "%d owned" % held, "tag_color": UiStyle.AQUA,
+			"desc": "%d shards spent here. A keystone needs %d spent and you may own one." % [tree.spent(p), tree.ring_spend],
+			"action": func(): menu.push(tree.display_name, func(): return _tree_page(menu, player, tree))})
+	var stones := PassiveTree.respec_stones(p)
+	out.append({"text": "Respec stones", "icon": "lock", "tag": "%d" % stones, "tag_color": UiStyle.AQUA,
+		"desc": "A respec stone gives back a whole tree in full. You earn them from goals; each tree's page spends one.", "disabled": true})
 	return out
+
+
+## One tree as a list: nodes you own, then the ones you can buy now, then the rest. Each row's tag says what
+## its action does, never colour alone (GDD 16): OWNED (select to give it up), a price, or the reason it's shut.
+static func _tree_page(menu: MenuScreen, player: PlayerController, tree: PassiveTree) -> Array:
+	var p := player.progress
+	var rows: Array = []
+	for id in tree.nodes:
+		var n: Dictionary = tree.nodes[id]
+		if n.kind == PassiveTree.START:
+			continue
+		var owned := tree.is_owned(p, id)
+		var why := tree.buy_blocker(p, id)
+		var kind_name: String = {PassiveTree.SMALL: "Small", PassiveTree.NOTABLE: "Notable", PassiveTree.KEY: "Keystone"}[n.kind]
+		var buyable := why == ""
+		var tag: String
+		var order := 2
+		if owned:
+			tag = "OWNED"
+			order = 0
+		elif buyable:
+			tag = "%d shards" % tree.cost(p, id)
+			order = 1
+		elif why == "not enough shards":
+			tag = "%d shards" % tree.cost(p, id)
+			order = 1
+		else:
+			tag = "LOCKED"
+		var desc := "%s. %s" % [kind_name, PassiveTree.effect_text(n)]
+		if owned:
+			var rb := tree.refund_blocker(p, id)
+			desc += "\n\nSelect to give it up for %d shards (%d%% of what you paid)." % [tree.refund_value(p, id), roundi(Tuning.TREE_REFUND * 100)] \
+				if rb == "" else "\n\nCan't give it up: %s." % rb
+		elif not buyable:
+			desc += "\n\nCan't buy yet: %s." % why
+		rows.append({"order": order * 100 + rows.size(), "text": ("%s  (%s)" % [n.name, kind_name.to_lower()]),
+			"icon": "new" if n.kind != PassiveTree.SMALL else "stats",
+			"pips": 3 if n.kind == PassiveTree.KEY else (2 if n.kind == PassiveTree.NOTABLE else 1),
+			"tag": tag, "tag_color": UiStyle.AQUA if (owned or buyable) else (UiStyle.loss() if why == "not enough shards" else UiStyle.DIM),
+			"desc": desc, "disabled": (not owned and not buyable) or (owned and tree.refund_blocker(p, id) != ""),
+			"action": func():
+				if owned:
+					var back := tree.refund(p, id)
+					player.recompute_stats()
+					menu.flash("Gave up %s: %d shards back." % [n.name, back])
+				elif tree.buy(p, id):
+					player.recompute_stats()
+					menu.flash("%s bought." % n.name)
+				else:
+					menu.flash("Can't buy that: %s." % tree.buy_blocker(p, id))})
+	rows.sort_custom(func(a, b): return a.order < b.order)   # order * 100 + index keeps ties in the tree's own order
+	var stones := PassiveTree.respec_stones(p)
+	var why_not := tree.respec_blocker(p)
+	rows.append({"text": "Respec this tree", "icon": "upgrade", "tag": "%d stones" % stones, "tag_color": UiStyle.AQUA,
+		"desc": "Use a respec stone to take back every node here, %d shards in full.%s" % [tree.spent(p), "" if why_not == "" else "\n\nCan't: %s." % why_not],
+		"disabled": why_not != "",
+		"action": func():
+			menu.ask("Respec %s?" % tree.display_name, "Uses one respec stone and refunds all %d shards." % tree.spent(p), "Yes, respec", "No, keep it",
+				func():
+					var back := tree.respec(p)
+					player.recompute_stats()
+					menu.flash("Refunded %d shards." % back))})
+	return rows
 
 
 static func _chip_fusion_page(menu: MenuScreen, player: PlayerController) -> Array:
@@ -896,6 +959,14 @@ static func _forge_root(menu: MenuScreen, player: PlayerController) -> Array:
 	out.append({"text": "Sapstones", "icon": "upgrade", "tag": "%d held" % Sapstones.total(sp),
 		"desc": "Won from the Gate Siege: combine three into the next grade, or graft one onto a chip.",
 		"action": func(): menu.push("Sapstones", func(): return _forge_sapstones(menu, player))})
+	# Step 165 (B10): reroll one perk or affix; targeted chests from goals.
+	out.append({"text": "Reroll a perk or affix", "icon": "upgrade",
+		"desc": "Change ONE perk or ONE affix on a worn or bagged item; everything else on it stays. Costs a Sapstone of its tier (or a weapon's components) and gold, more each time.",
+		"action": func(): menu.push("Reroll: choose an item", func(): return _forge_reroll_items(menu, player))})
+	var nchest := BuildTargets.chests(sp)
+	out.append({"text": "Targeted chests", "icon": "bag", "tag": "%d held" % nchest, "disabled": nchest < 1,
+		"desc": "Goal rewards. Open one, pick a theme (a status, a weapon family or an armor family) and it rolls Rare or better gear inside it.",
+		"action": func(): menu.push("Targeted chest: choose a kind", func(): return _forge_chest_kinds(menu, player))})
 	for g in player.progress.inventory.weapons():
 		if not g.prime:
 			continue
@@ -911,6 +982,132 @@ static func _forge_root(menu: MenuScreen, player: PlayerController) -> Array:
 			"desc": "Prime weapons are rare drops (0.5% of weapons on Normal). The Spire Leviathan gives a Prime Longblade on your first clear.",
 			"disabled": true})
 	out.append({"text": "Leave", "icon": "quit", "desc": "", "action": func(): menu.close()})
+	return out
+
+
+## Step 165 (B10): the bag's gear that has a perk or an affix to reroll.
+static func _forge_reroll_items(menu: MenuScreen, player: PlayerController) -> Array:
+	var out: Array = []
+	var pool: Array = player.progress.equipment.pieces()   # worn gear first, then the bag
+	pool.append_array(player.progress.inventory.gear)
+	for g in pool:
+		var item: GearItem = g
+		if Reroll.targets(item).is_empty():
+			continue
+		var worn := player.progress.equipment.is_equipped(item)
+		var tag := ("worn" if worn else "") + (" ×%d" % item.rerolls if item.rerolls > 0 else "")
+		var fe := gear_entry(player, item, {"tag": tag.strip_edges()})
+		fe.erase("compare")
+		fe["action"] = func(): menu.push("Reroll: %s" % item.display_name(), func(): return _forge_reroll_targets(menu, player, item))
+		out.append(fe)
+	if out.is_empty():
+		out.append({"text": "(nothing with a perk or affix in the bag)", "icon": "lock", "disabled": true,
+			"desc": "Dropped gear rolls perks and affixes; shop gear has none. Worn pieces can be rerolled too."})
+	out.append({"text": "Back", "icon": "back", "desc": "", "action": func(): menu.back()})
+	return out
+
+
+static func _forge_reroll_targets(menu: MenuScreen, player: PlayerController, g: GearItem) -> Array:
+	var p := player.progress
+	var out: Array = []
+	for t in Reroll.targets(g):
+		var target: Dictionary = t
+		out.append({"text": Reroll.target_name(g, target), "icon": "stats",
+			"tag": "%d gold" % Reroll.gold_cost(g), "tag_color": UiStyle.GOLD,
+			"desc": "Reroll only this. Everything else on the item is locked.\n%s" % _reroll_cost_text(p, g),
+			"action": func(): menu.push("Reroll", func(): return _forge_reroll_pay(menu, player, g, target, {}))})
+	out.append({"text": "Back", "icon": "back", "desc": "", "action": func(): menu.back()})
+	return out
+
+
+static func _reroll_cost_text(p: PlayerProgress, g: GearItem) -> String:
+	var s := "Cost: %d gold + a %s (you have %d)" % [Reroll.gold_cost(g), Sapstones.name_of(Reroll.stone_grade(g)),
+		Sapstones.count(p, Reroll.stone_grade(g))]
+	if g.is_weapon():
+		s += ", or %d %s (you have %d)" % [Reroll.parts_cost(g), Dismantle.component_name(g), p.inventory.materials.get(Dismantle.component_id(g), 0)]
+	return s + ". Rerolled %d× so far." % g.rerolls
+
+
+## `state` holds the pending roll once paid ({"result": ..., "old": ...}); keeping either one ends the page.
+static func _forge_reroll_pay(menu: MenuScreen, player: PlayerController, g: GearItem, t: Dictionary, state: Dictionary) -> Array:
+	var p := player.progress
+	var out: Array = []
+	if state.has("result"):
+		var old_txt := Reroll.result_text(g, state.old)
+		var new_txt := Reroll.result_text(g, state.result)
+		var both := "Now: %s\nNew: %s" % [old_txt, new_txt]
+		out.append({"text": "Now: " + Reroll.result_name(g, state.old), "icon": "lock", "disabled": true,
+			"desc": "What it has now.\n%s\n\n%s" % [old_txt, "Compare:\n" + both]})
+		out.append({"text": "New: " + Reroll.result_name(g, state.result), "icon": "upgrade", "color": UiStyle.GOLD, "disabled": true,
+			"desc": "What the roll gave.\n%s\n\n%s" % [new_txt, "Compare:\n" + both]})
+		out.append({"text": "Keep the new roll", "icon": "upgrade", "color": UiStyle.GOLD,
+			"desc": "Keep: %s\nGone for good: %s" % [Reroll.result_text(g, state.result), Reroll.result_text(g, state.old)],
+			"action": func():
+				Reroll.apply(g, t, state.result)
+				player.recompute_stats()
+				menu.flash("Kept: %s." % Reroll.result_text(g, state.result))
+				menu.back()
+				menu.back()})
+		out.append({"text": "Keep the old one", "icon": "back",
+			"desc": "Keep: %s\nThe price is spent either way." % Reroll.result_text(g, state.old),
+			"action": func():
+				menu.flash("Kept the old roll.")
+				menu.back()
+				menu.back()})
+		return out
+	for method in [Reroll.STONE, Reroll.PARTS]:
+		var m: String = method
+		if m == Reroll.PARTS and not g.is_weapon():
+			continue
+		var why := Reroll.blocker(p, g, t, m)
+		var label := "Pay a %s + %d gold" % [Sapstones.name_of(Reroll.stone_grade(g)), Reroll.gold_cost(g)] if m == Reroll.STONE \
+			else "Pay %d %s + %d gold" % [Reroll.parts_cost(g), Dismantle.component_name(g), Reroll.gold_cost(g)]
+		out.append({"text": label, "icon": "upgrade", "tag": why, "tag_color": UiStyle.loss(), "disabled": why != "",
+			"desc": "Rolls %s anew. You see the result before you choose." % Reroll.target_name(g, t),
+			"action": func():
+				state.old = Reroll.current(g, t)
+				if Reroll.pay(p, g, t, m):
+					var rng := RandomNumberGenerator.new()
+					rng.randomize()
+					state.result = Reroll.roll_new(rng, g, t)
+					menu.refresh()
+				else:
+					state.erase("old")
+					menu.flash("Not yet: %s." % why)})
+	out.append({"text": "Back", "icon": "back", "desc": "", "action": func(): menu.back()})
+	return out
+
+
+static func _forge_chest_kinds(menu: MenuScreen, player: PlayerController) -> Array:
+	var kinds := [["A status", "status", BuildTargets.statuses()], ["A weapon family", "wfam", BuildTargets.weapon_families()],
+		["An armor family", "afam", BuildTargets.armor_families()]]
+	var out: Array = []
+	for k in kinds:
+		var themes: Array = k[2]
+		out.append({"text": k[0], "icon": "bag", "desc": "Pick %s theme for the chest." % String(k[0]).to_lower(),
+			"action": func(): menu.push(k[0], func(): return _forge_chest_themes(menu, player, themes))})
+	out.append({"text": "Back", "icon": "back", "desc": "", "action": func(): menu.back()})
+	return out
+
+
+static func _forge_chest_themes(menu: MenuScreen, player: PlayerController, themes: Array) -> Array:
+	var p := player.progress
+	var out: Array = []
+	var why := BuildTargets.chest_blocker(p)
+	for t in themes:
+		var theme: Dictionary = t
+		out.append({"text": theme.name, "icon": "bag", "tag": why, "tag_color": UiStyle.loss(), "disabled": why != "",
+			"desc": "Opens one chest: Rare or better gear in this theme, with a perk.",
+			"action": func():
+				var rng := RandomNumberGenerator.new()
+				rng.randomize()
+				var g := BuildTargets.open_chest(p, theme, rng)
+				if g:
+					menu.flash("The chest held %s." % g.full_name())
+					menu.back()
+					menu.back()
+					menu.refresh()})
+	out.append({"text": "Back", "icon": "back", "desc": "", "action": func(): menu.back()})
 	return out
 
 
@@ -1090,6 +1287,84 @@ static func _modes_page(menu: MenuScreen, player: PlayerController, scene: Node)
 					menu.close()
 				else:
 					menu.flash("Not unlocked yet.")})
+	out.append({"text": "Leave", "icon": "quit", "desc": "", "action": func(): menu.close()})
+	return out
+
+
+# --- Distortion Engine (GDD 22, plan row B13) ------------------------------------------------
+
+## The camp's Distortion Engine: pick a dungeon you have cleared and a mode (Hard or higher), see the
+## roll (modifiers, curses, distortion value), reroll it once for shards, then arm it. Arming only
+## readies it: you still walk to the dungeon through its field. `scene` needs distortable(),
+## arm_distortion(d) and an rng.
+static func open_distorter(menu: MenuScreen, player: PlayerController, scene: Node) -> void:
+	var st := {"dungeon": &"", "mode": -1, "roll": null}
+	menu.footer = footer_for(player)
+	menu.open("Distortion Engine", func(): return _distort_page(menu, player, scene, st),
+		"Distort a dungeon you have cleared: harder rolls pay more. Curses last the whole run.")
+
+
+static func _distort_page(menu: MenuScreen, player: PlayerController, scene: Node, st: Dictionary) -> Array:
+	var p := player.progress
+	var out: Array = []
+	if st.dungeon == &"":
+		var list: Array = scene.distortable()
+		for e in list:
+			var best := int(p.kills.get(Distortion.best_key(e.id), 0))
+			out.append({"text": e.name, "icon": "map", "tag": "best %d" % best if best > 0 else "",
+				"desc": "Choose a mode for the %s." % e.name,
+				"action": func():
+					st.dungeon = e.id
+					menu.refresh()})
+		if list.is_empty():
+			out.append({"text": "Nothing to distort yet", "icon": "lock", "disabled": true,
+				"desc": "Clear a dungeon first: the Engine only bends places you have mastered."})
+	elif st.roll == null:
+		for m in Enums.Mode.values():
+			if not Distortion.mode_ok(m):
+				continue
+			var open: bool = p.mode_unlocked(m, st.dungeon)
+			out.append({"text": Enums.MODE_NAMES[m], "icon": "mode" if open else "lock",
+				"tag": "" if open else "locked", "disabled": not open,
+				"color": [UiStyle.TEXT, UiStyle.GOLD, UiStyle.loss(), UiStyle.danger()][m],
+				"desc": "%d modifiers, %d curse%s." % [Distortion.mod_count(m), Distortion.curse_count(m),
+					"" if Distortion.curse_count(m) == 1 else "s"],
+				"action": func():
+					st.mode = m
+					st.roll = Distortion.roll(scene.rng, st.dungeon, m)
+					menu.refresh()})
+		out.append({"text": "Back", "icon": "quit", "desc": "", "action": func():
+			st.dungeon = &""
+			menu.refresh()})
+	else:
+		var d: Distortion = st.roll
+		out.append({"text": "Distortion %d" % d.value(), "icon": "mode", "badge": Enums.MODE_NAMES[d.mode].to_upper(),
+			"color": UiStyle.GOLD, "disabled": true,
+			"desc": "Enemy shards, XP and gold ×%.2f. The boss drops an Aether Core %d%% of the time." % [
+				d.reward_mult(), roundi(d.core_chance() * 100.0)]})
+		for id in d.mods:
+			out.append({"text": Distortion.MODS[id].name, "icon": "enemy", "disabled": true,
+				"tag": "+%d" % int(Distortion.MODS[id].value), "desc": Distortion.MODS[id].line})
+		for id in d.curses:
+			out.append({"text": "Curse: " + Distortion.CURSES[id].name, "icon": "hazard", "disabled": true,
+				"tag": "+%d" % int(Distortion.CURSES[id].value), "color": UiStyle.loss(), "desc": Distortion.CURSES[id].line})
+		out.append({"text": "Arm it", "icon": "map", "desc": "Ready this roll. Walk to the dungeon through its field to enter.",
+			"action": func():
+				scene.arm_distortion(d)
+				menu.close()})
+		var cost := Tuning.DISTORT_REROLL_SHARDS
+		out.append({"text": "Reroll", "icon": "shard", "tag": "spent" if d.rerolled else "%d shards" % cost,
+			"disabled": d.rerolled, "desc": "Roll again, once, for %d carried shards." % cost,
+			"action": func():
+				if p.shards_carried < cost:
+					menu.flash("Not enough carried shards.")
+				elif d.reroll(scene.rng):
+					p.shards_carried -= cost
+					menu.refresh()})
+		out.append({"text": "Back", "icon": "quit", "desc": "", "action": func():
+			st.roll = null
+			menu.refresh()})
+		return out
 	out.append({"text": "Leave", "icon": "quit", "desc": "", "action": func(): menu.close()})
 	return out
 

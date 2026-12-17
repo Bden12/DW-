@@ -9,8 +9,11 @@ var level: int = 1
 var mode: Enums.Mode = Enums.Mode.NORMAL
 var xp: int = 0
 var tech := TechProgress.new()
-var bought_stats: StatBlock = StatBlock.new()     # Shardkeeper purchases (+1s)
-var stat_buys: Dictionary = {}                   # Enums.Stat -> times bought
+## Retired in step 158: Shardkeeper stat buying became the passive trees. An old save's purchases are
+## refunded on load (SaveService), so these stay empty; kept so old code and tests still read a StatBlock.
+var bought_stats: StatBlock = StatBlock.new()
+## Step 158 (B6): the passive trees. form id -> {node id: shards paid} (PassiveTree).
+var tree_nodes: Dictionary = {}
 var shards_carried: int = 0
 var shards_banked: int = 0
 var gold: int = 0
@@ -29,6 +32,10 @@ var puzzles_solved: Dictionary = {}
 var locked_forms: Dictionary = {}
 ## Goals whose reward was claimed at the Shardkeeper (GDD 21 §7): goal id -> true.
 var goals_claimed: Dictionary = {}
+## Step 165 (B10): the Curio Trader's visit counter (a new themed stock each return to camp) and which of the
+## stock's slots (0..) are already sold this visit.
+var curio_visit := 0
+var curio_sold: Array = []
 ## What the Compendium has met (step 107): enemy kind -> true, FloorHazard.Kind -> true.
 var met_kinds: Dictionary = {}
 var met_hazards: Dictionary = {}

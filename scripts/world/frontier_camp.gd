@@ -47,6 +47,8 @@ const THEME := {
 
 var vendors: Array[Vendor] = []
 var portal: RealmPortal
+## Made with the camp (not in _ready) so the scene can wire it before the camp enters the tree.
+var engine := DistortionEngine.new()
 ## The four perimeter walls (collision), for tests.
 var walls: Array[StaticBody3D] = []
 var _deck: ShaderMaterial
@@ -91,6 +93,8 @@ func _ready() -> void:
 		[&"forge", "Forge", Color(0.9, 0.55, 0.25), c + Vector3(23, 0, -6), -PI / 2],
 		[&"evolution", "Evolution Shrine", Color(0.95, 0.8, 0.4), c + Vector3(23, 0, 5), -PI / 2],
 		[&"modes", "Mode Stone", Color(0.75, 0.55, 0.95), c + Vector3(13, 0, -6), PI / 2],
+		# Step 165 (B10): the Curio Trader, a themed stall that restocks on every return to camp. Gold, not red.
+		[&"curio", "Curio Trader", Color(0.95, 0.78, 0.35), c + Vector3(13, 0, 5), PI / 2],
 		[&"shardkeeper", "Shardkeeper", Color(0.3, 0.8, 0.9), c + Vector3(0, 0, 16), 0.0],
 	]
 	for st in stalls:
@@ -102,6 +106,10 @@ func _ready() -> void:
 		v.rotation.y = st[4]
 		add_child(v)
 		vendors.append(v)
+	# The Distortion Engine (GDD 22, plan row B13) on the stall line south of the Market: aether
+	# violet-blue, never red (it is a friendly device; the danger is in the dungeons it bends).
+	engine.position = ORIGIN + HOOKS["stall_line"]
+	add_child(engine)
 	portal = RealmPortal.new()
 	portal.tech = true
 	portal.position = PORTAL_AT
@@ -432,7 +440,7 @@ func _build_greenery() -> void:
 	var planters := [
 		[Vector3(-8, 0, -9), Vector2(5, 3), 2], [Vector3(8, 0, -9), Vector2(5, 3), 2],
 		[Vector3(-8, 0, 9), Vector2(5, 3), 2], [Vector3(8, 0, 9), Vector2(5, 3), 2],
-		[Vector3(13, 0, 5), Vector2(2.5, 4), 1], [Vector3(-8, 0, -16.5), Vector2(6, 2), 2],
+		[Vector3(-8, 0, -16.5), Vector2(6, 2), 2],
 		[Vector3(8, 0, -16.5), Vector2(6, 2), 2], [Vector3(-9, 0, 17.5), Vector2(7, 2), 2],
 		[Vector3(9, 0, 17.5), Vector2(7, 2), 2],
 	]

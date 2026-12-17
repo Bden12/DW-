@@ -84,6 +84,8 @@ var phase_offset: float = 0.0
 ## The dungeon's mode and Overload level (set before it's added to the tree; see make()).
 var mode: Enums.Mode = Enums.Mode.NORMAL
 var overload: int = 0
+## A Distorted run's Restless floor (GDD 22): the rest windows scale by this; warnings never do.
+var rest_mult := 1.0
 var hits: int = 0
 ## Off: no effect and a dim, drained look. Valves switch sets of hazards through `tag`.
 var active := true
@@ -290,19 +292,19 @@ static func share_mult(m: Enums.Mode, n: int = 0) -> float:
 
 ## This hazard's timings: only the dead part of each cycle changes with the mode.
 func shock_off() -> float:
-	return SHOCK_OFF * dead_mult(mode)
+	return SHOCK_OFF * dead_mult(mode) * rest_mult
 
 
 func geyser_period() -> float:
-	return GEYSER_WARN + (GEYSER_PERIOD - GEYSER_WARN) * dead_mult(mode)
+	return GEYSER_WARN + (GEYSER_PERIOD - GEYSER_WARN) * dead_mult(mode) * rest_mult
 
 
 func poison_rearm() -> float:
-	return POISON_REARM * dead_mult(mode)
+	return POISON_REARM * dead_mult(mode) * rest_mult
 
 
 func roots_rearm() -> float:
-	return ROOTS_REARM * dead_mult(mode)
+	return ROOTS_REARM * dead_mult(mode) * rest_mult
 
 
 ## Where the hazard is in its cycle (seconds).

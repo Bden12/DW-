@@ -183,10 +183,11 @@ static func weapon(family: String, grade: Enums.Grade = Enums.Grade.ALPHA) -> We
 			w.combo = [1.0]
 			w.swing_time = 0.35
 			w.projectile_speed = 32.0
+			w.knockback = Tuning.HANDCANNON_KNOCKBACK
 			w.hitstop = 0.02
 			w.color = Color(1.0, 0.85, 0.4)
 		"Rifle":
-			w.crit_chance = 0.12
+			w.crit_chance = Tuning.RIFLE_CRIT_CHANCE
 			w.crit_mult = 2.0
 			w.type = Enums.WeaponType.SHOT
 			w.mythic_name = "Farsight"

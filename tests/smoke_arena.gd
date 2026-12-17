@@ -1305,9 +1305,13 @@ func _disk_phase(player: PlayerController) -> void:
 			and not is_instance_valid(arena.gate_portal) and arena.region == SaltmereFlats.ID
 		arena.go_to_hub(player)
 		var p := player.progress
-		var before := p.bought_stats.strength
-		p.shards_carried = maxi(p.shards_carried, 100)
-		stat_bought = Shardkeeper.buy_stat(p, Enums.Stat.STR) and p.bought_stats.strength == before + 1
+		var before := player.stats.strength
+		p.shards_carried = maxi(p.shards_carried, 300)
+		# Step 158: the Shardkeeper sells passive tree nodes now (the Cindrel test tree's STR node).
+		var tree := PassiveTrees.for_form(&"cindrel")
+		stat_bought = tree.buy(p, &"str1")
+		player.recompute_stats()
+		stat_bought = stat_bought and player.stats.strength > before
 		# The portal sets you down by the attuned gate waystone (outside the Spire), the stone
 		# carries you back; then out again for the checks that need the Spire.
 		var page: Array = GameMenus._realm_page(arena.menu, player, arena)
@@ -2044,7 +2048,7 @@ func _report() -> void:
 		"gate disk returned to camp": gated_home,
 		"gate portal leads back, run kept": gate_portal_back,
 		"gate disk cooldown 60 s": gate_cooldown_set,
-		"shardkeeper sold a stat": stat_bought,
+		"shardkeeper sold a tree node": stat_bought,
 		"lightning hits danger tiles": lightning_hits_danger,
 		"lightning spares safe tiles": lightning_spares_safe,
 		"shock panel zaps when live": shock_hurt,

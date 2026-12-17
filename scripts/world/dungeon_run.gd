@@ -8,6 +8,8 @@ enum State { WAITING, RUNNING, CLEARED, ABANDONED }
 
 var dungeon_id: StringName
 var mode: Enums.Mode = Enums.Mode.NORMAL
+## The run's Distortion (GDD 22), or null on a normal run.
+var distortion: Distortion
 var state: State = State.WAITING
 var elapsed: float = 0.0
 var keys: Dictionary = {}

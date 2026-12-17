@@ -1,0 +1,74 @@
+extends SceneTree
+## Step 161 (Builds B13): the Distortion Engine end to end in the real scene, headless. Arms a roll
+## from camp, travels to Saltmere, checks the Spire was built Distorted while the field kept story
+## mode, walks in (curses on), walks out (curses off), and builds the Engine's menu pages.
+## Run: $GODOT --headless --path . --script res://tools/distort_check.gd
+
+const SAVE := "user://distort_check.json"
+var arena
+var fails := 0
+
+
+func _ok(cond: bool, what: String) -> void:
+	print(("PASS " if cond else "FAIL ") + what)
+	if not cond:
+		fails += 1
+
+
+func _initialize() -> void:
+	SaveService.erase(SAVE)
+	arena = load("res://scenes/test_arena.tscn").instantiate()
+	arena.save_path = SAVE
+	root.add_child(arena)
+	_run.call_deferred()
+
+
+func _frames(n: int) -> void:
+	for i in n:
+		await physics_frame
+
+
+func _run() -> void:
+	await _frames(5)
+	var p: PlayerController = arena.player
+	_ok(arena.distortable().is_empty(), "nothing to distort before a clear")
+	arena.progress.record_clear(DrownedSpire.ID, 600.0, Enums.Mode.NORMAL)
+	var list: Array = arena.distortable()
+	_ok(list.size() == 1 and list[0].id == DrownedSpire.ID, "the cleared Spire is offered")
+	# The menu's three pages build (dungeon, mode, roll).
+	var st := {"dungeon": &"", "mode": -1, "roll": null}
+	_ok(GameMenus._distort_page(arena.menu, p, arena, st).size() >= 2, "dungeon page")
+	st.dungeon = DrownedSpire.ID
+	var modes: Array = GameMenus._distort_page(arena.menu, p, arena, st)
+	_ok(modes.size() == 5 and not modes[0].get("disabled", false) and modes[1].get("disabled", false),
+		"mode page: Hard open, Very Hard locked, Back, Leave")
+	st.roll = Distortion.roll(arena.rng, DrownedSpire.ID, Enums.Mode.HARD)
+	_ok(GameMenus._distort_page(arena.menu, p, arena, st).size() >= 7, "roll page lists value, mods, curse, actions")
+	var d := Distortion.new()
+	d.dungeon_id = DrownedSpire.ID
+	d.mode = Enums.Mode.HARD
+	d.mods.append_array([&"shielded", &"boss_super", &"quick_hazards"])
+	d.curses.append(&"frail_mending")
+	arena.arm_distortion(d)
+	_ok(arena.travel_to_region(p, SaltmereFlats.ID), "travel to Saltmere")
+	await _frames(3)
+	_ok(arena.dungeon.distortion == d, "the Spire was built Distorted")
+	_ok(arena.dungeon.mode == Enums.Mode.HARD and arena.mode == Enums.Mode.NORMAL, "the Spire on Hard, story mode still Normal")
+	_ok(arena.field.mode == Enums.Mode.NORMAL, "the field keeps story mode")
+	_ok(arena.distortion == null, "the armed roll is used up")
+	await _frames(3)
+	_ok(p.distortion == null, "no curses in the field")
+	arena.enter_dungeon(p)
+	await _frames(3)
+	_ok(p.distortion == d, "curses on inside the dungeon")
+	arena.dungeon.run.start()
+	_ok(arena._timer_text().contains("Distortion"), "the run panel names it")
+	arena.leave_dungeon(p)
+	await _frames(3)
+	_ok(p.distortion == null, "curses off once out")
+	arena._distorted_clear(d)
+	_ok(int(arena.progress.kills.get(Distortion.feat_key(DrownedSpire.ID), 0)) == 1, "a clear records the feat")
+	_ok(int(arena.progress.kills.get(Distortion.best_key(DrownedSpire.ID), 0)) == d.value(), "and the best value")
+	print("distort_check: %d failure(s)" % fails)
+	SaveService.erase(SAVE)
+	quit(1 if fails > 0 else 0)

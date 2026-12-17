@@ -120,7 +120,7 @@ Saves: `equipped.relic` is slot 1 (the worn weapon's), `equipped.relic2` slot 2,
 ## Shards and the Shardkeeper
 - Every enemy drops **aether shards** (more for variants). Shards are vacuumed up within a short radius.
 - At the **Shardkeeper** in town you spend shards to:
-  - **Raise base stats**: +10 HP, +5 MP, or +1 of any other stat per purchase. Cost = `20 × (n + 1)^1.5`, where `n` is how many times you've bought that stat. Each stat is tracked separately.
+  - **Buy passive tree nodes** (step 158, GDD 22): % stat nodes, notables and keystones in one tree per form. This replaced stat buying (+10 HP / +5 MP / +1 per purchase, `20 × (n + 1)^1.5`), which is retired: old saves get the shards back.
   - **Fuse chips** (step 152): two different chips make a trigger chip (see Chips).
   - **Upgrade chips**: fuse 3 copies of a chip plus shards into one chip a grade higher. Alpha → Beta costs 500 shards, Beta → Gamma 3000.
   - **Identify** hidden evolution requirements (costs scale with stage).
@@ -132,6 +132,9 @@ Saves: `equipped.relic` is slot 1 (the worn weapon's), `equipped.relic2` slot 2,
 - **Chip Shop**: Alpha chips.
 - **Forge**: Prime weapon upgrades, salvage (break items into materials) and, in the endgame, corruption.
 - **Prime choices (step 160, GDD 22):** a Prime's +3 / +6 / +10 effects each have two options for its weapon type (`PrimeEffects`); the Forge page of the weapon lists the unlocked tiers, first pick free, later switches cost 400 / 1000 / 2500 gold. Option 0 is the old effect (every 4th attack, +20% crit damage, the bigger version), option 1 a trigger rule (e.g. Slash +6: crits make you Hastened). Saved as `prime_choice` on the gear (missing = nothing chosen = the old effects).
+- **Forge reroll (step 165, GDD 22):** reroll ONE rolled perk or ONE affix on a worn or bagged item (stats recompute at once); everything else on it is locked. Pay a Sapstone of the item's tier (Alpha Rough, Beta Clear, Gamma+ Radiant) or, for weapons, the family's components (`Tuning.REROLL_COMPONENTS`), plus gold (`REROLL_GOLD` by grade). Each reroll on the same item costs 0.5x more (cap 5x; `GearItem.rerolls`, saved, default 0). You pay, see old and new side by side, and keep either; the price is spent both ways. A perk never rerolls to the one it has. Shop gear has no perk or affix, so it can't be rerolled. Code: `Reroll`; Forge pages in `GameMenus`.
+- **Targeted goal chests (step 165):** five goals (Through the Spire, The Spire Harder, Treasure Trove, Bare Hands, Veteran) also pay a targeted chest (`items_held[target_chest]`). At the Forge, open one and pick a theme: a status (every weapon family with a perk that applies it), a weapon family, or an armor family. It rolls Rare+ gear (15% Epic) of your highest open grade inside the theme, with a perk. Code: `BuildTargets`.
+- **Curio Trader (step 165):** a camp stall beside the Mode Stone. Every return to camp is a new visit (`PlayerProgress.curio_visit`) with a new theme (a status, a weapon type or an armor family) and four Rare+ pieces with perks at 2.5x the normal price (`Tuning.CURIO_PREMIUM`), one of each. The stock is a pure function of the visit number, so a reload shows the same stall; sold slots are saved (`curio_sold`, both default empty).
 - **Arms Dealer**: Alpha and Beta weapons of every slice family.
 
 ## Slice numbers (step 6)

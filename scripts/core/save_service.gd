@@ -20,9 +20,13 @@ static func to_dict(p: PlayerProgress) -> Dictionary:
 	for id in p.dungeon_records:
 		var r: Dictionary = p.dungeon_records[id]
 		records[String(id)] = {"best_time": r.best_time if is_finite(r.best_time) else -1.0, "best_mode": r.best_mode}
-	var stat_buys := {}
-	for st in p.stat_buys:
-		stat_buys[str(st)] = p.stat_buys[st]
+	var trees := {}   # step 158 (B6): form id -> {node id: shards paid}
+	for form in p.tree_nodes:
+		if not p.tree_nodes[form].is_empty():
+			var nodes := {}
+			for id in p.tree_nodes[form]:
+				nodes[String(id)] = int(p.tree_nodes[form][id])
+			trees[String(form)] = nodes
 	var tech := {}
 	for t in p.tech.values:
 		tech[str(t)] = p.tech.values[t]
@@ -35,8 +39,8 @@ static func to_dict(p: PlayerProgress) -> Dictionary:
 		"xp": p.xp,
 		"mode": p.mode,
 		"tech": tech,
-		"bought_stats": _stats_to(p.bought_stats),
-		"stat_buys": stat_buys,
+		"tree_aware": 1,   # step 158: a save without it still holds Shardkeeper stat purchases, refunded on load
+		"passive_trees": trees,
 		"shards_carried": p.shards_carried,
 		"shards_banked": p.shards_banked,
 		"gold": p.gold,
@@ -45,6 +49,8 @@ static func to_dict(p: PlayerProgress) -> Dictionary:
 		"items_held": _string_keys(p.items_held),
 		"locked_forms": _keys(p.locked_forms),
 		"goals_claimed": _keys(p.goals_claimed),
+		"curio_visit": p.curio_visit,   # step 165 (B10)
+		"curio_sold": p.curio_sold.duplicate(),
 		"met_kinds": p.met_kinds.keys(),
 		"met_hazards": p.met_hazards.keys(),
 		"puzzles_solved": p.puzzles_solved.keys(),
@@ -133,11 +139,25 @@ static func from_dict(d: Dictionary) -> PlayerProgress:
 	p.mode = int(d.get("mode", 0)) as Enums.Mode
 	for k in d.get("tech", {}):
 		p.tech.values[int(k)] = float(d.tech[k])
-	p.bought_stats = _stats_from(d.get("bought_stats", {}))
-	for k in d.get("stat_buys", {}):
-		p.stat_buys[int(k)] = int(d.stat_buys[k])
 	p.shards_carried = int(d.get("shards_carried", 0))
 	p.shards_banked = int(d.get("shards_banked", 0))
+	# Step 158 (B6): Shardkeeper stat buying is retired. A save from before (no "tree_aware") gets every
+	# shard it spent there back in the bank, and the bought stats are dropped (the trees replace them).
+	if not d.has("tree_aware"):
+		var buys := {}
+		for k in d.get("stat_buys", {}):
+			buys[int(k)] = int(d.stat_buys[k])
+		p.shards_banked += Shardkeeper.old_stat_refund(buys)
+	for form in d.get("passive_trees", {}):
+		var owned := {}
+		var t := PassiveTrees.for_form(StringName(form))
+		for id in d.passive_trees[form]:
+			if t != null and t.nodes.has(StringName(id)):   # a node a later version dropped is refunded below
+				owned[StringName(id)] = int(d.passive_trees[form][id])
+			else:
+				p.shards_banked += floori(int(d.passive_trees[form][id]) * Tuning.TREE_REFUND)
+		if not owned.is_empty():
+			p.tree_nodes[StringName(form)] = owned
 	p.gold = int(d.get("gold", 0))
 	for q in d.get("quests_done", []):
 		p.quests_done[StringName(q)] = true
@@ -153,6 +173,10 @@ static func from_dict(d: Dictionary) -> PlayerProgress:
 		var t := float(r.best_time)
 		p.dungeon_records[StringName(id)] = {"best_time": t if t >= 0.0 else INF, "best_mode": int(r.best_mode)}
 	p.refresh_bag()
+	p.curio_visit = maxi(int(d.get("curio_visit", 0)), 0)
+	for i in d.get("curio_sold", []):
+		if not p.curio_sold.has(int(i)):
+			p.curio_sold.append(int(i))
 	for gid in d.get("goals_claimed", []):
 		p.goals_claimed[StringName(gid)] = true
 	for k in d.get("met_kinds", []):
@@ -229,6 +253,7 @@ static func _gear_to(g: GearItem) -> Dictionary:
 		"relic": String(g.relic_id),   # step 153 (B5): the slot-1 relic this weapon remembers
 		"chips": chips,
 		"affixes": g.affixes,
+		"rerolls": g.rerolls,   # step 165 (B10)
 		"bought": g.bought,
 		"locked": g.locked,
 		"perk": String(g.perk),
@@ -297,6 +322,7 @@ static func _gear_from(d: Dictionary) -> GearItem:
 	g.bought = bool(d.get("bought", false))
 	g.relic_id = StringName(d.get("relic", "")) if g.is_weapon() else &""
 	g.locked = bool(d.get("locked", false))
+	g.rerolls = maxi(int(d.get("rerolls", 0)), 0)   # step 165 (B10): older saves have none
 	if not g.is_weapon():
 		g.perk = _perk_from(d, g)
 		var sid := StringName(str(d.get("spell", "")))
@@ -337,24 +363,6 @@ static func _affix_from(a: Dictionary, grade: int) -> Dictionary:
 		var pct_base: float = Tuning.AFFIX_PCT_BASE.hp if key <= Enums.Stat.MP else Tuning.AFFIX_PCT_BASE.stat
 		return {"kind": "pct", "key": key, "value": snappedf(pct_base * Tuning.AFFIX_PCT_GRADE_MULT[grade] * factor, 0.001)}
 	return {"kind": kind, "key": key, "value": value}
-
-
-static func _stats_to(s: StatBlock) -> Dictionary:
-	var out := {}
-	for st in Enums.Stat.values():
-		out[str(st)] = s.get_stat(st)
-	out["res"] = Array(s.resistances)
-	return out
-
-
-static func _stats_from(d: Dictionary) -> StatBlock:
-	var s := StatBlock.new()
-	for st in Enums.Stat.values():
-		s.set_stat(st, float(d.get(str(st), 0.0)))
-	var res: Array = d.get("res", [])
-	for i in mini(res.size(), s.resistances.size()):
-		s.resistances[i] = float(res[i])
-	return s
 
 
 static func _chip_defs_to(inv: Inventory) -> Dictionary:

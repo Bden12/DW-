@@ -77,7 +77,7 @@ static func stat_body(id: String) -> String:
 		"HP":
 			out += B.h("The rule")
 			out += B.p("You fall at 0. A knock-out costs %s of the shards you carry (banked shards are safe) and sends you back to camp." % B.pct(Tuning.KO_SHARD_LOSS))
-			out += B.p("Raise it with levels, armor, and the Shardkeeper (+%d HP per purchase)." % int(Tuning.STAT_BUY_AMOUNT[Enums.Stat.HP]))
+			out += B.p("Raise it with levels, armor and the passive trees (HP nodes at the Shardkeeper)." )
 		"MP":
 			out += B.h("The rule")
 			out += B.p("Spells spend MP. It refills by %s of your maximum every second once you have gone %s without being hit, or at once from an MP Disk." % [
@@ -258,8 +258,8 @@ const FAMILY_TEXT := {
 	"Warhammer": {"play": "The slowest, heaviest swing and the best stagger. The head lands ahead of you.", "finisher": "A ground quake and an aftershock where the head fell"},
 	"Mace": {"play": "A medium hammer: a four-hit string, a steady stagger.", "finisher": "A ground quake"},
 	"Flail": {"play": "A hammer with long reach.", "finisher": "A ground quake"},
-	"Handcannon": {"play": "A quick pistol, light enough to dodge.", "finisher": "Every 3rd shot ricochets to the nearest other enemies"},
-	"Rifle": {"play": "Slow, long range, high crit. Rounds run through everything in the line.", "finisher": "Every 3rd shot is an armour-piercing round"},
+	"Handcannon": {"play": "A quick pistol, light enough to dodge. Its hits push normal enemies back.", "finisher": "Every 3rd shot ricochets to the nearest other enemies"},
+	"Rifle": {"play": "Slow, long range. Rounds run through everything in the line, and a shot on an enemy winding up a blow always crits.", "finisher": "Every 3rd shot is a heavier round"},
 	"Scattergun": {"play": "Five pellets at short range.", "finisher": "Every 3rd shot is a double load, spread wider"},
 	"Launcher": {"play": "A rocket that bursts wide on contact; a foe it kills may blow apart in shrapnel.", "finisher": "Every 3rd shell bursts, then throws three bomblets"},
 	"Lobber": {"play": "A lobbed shell that lands on the point you aim at.", "finisher": "Every 3rd shell leaves a second, wider burst"},

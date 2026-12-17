@@ -166,24 +166,20 @@ func test_chips_return_and_confirm_line() -> void:
 	eq(Shop.chips_line(GearItem.of_weapon(SliceContent.weapon("Rifle"))), "")
 
 
-func test_shardkeeper_stats_bank_and_spend_order() -> void:
+func test_shardkeeper_bank_and_spend_order() -> void:
 	var p := _progress()
 	p.shards_carried = 30
 	p.shards_banked = 100
-	check(Shardkeeper.buy_stat(p, Enums.Stat.STR), "first STR costs 20")
-	eq(p.shards_carried, 10)
-	near(p.bought_stats.strength, 1.0)
-	check(Shardkeeper.buy_stat(p, Enums.Stat.HP), "HP buy")
-	near(p.bought_stats.hp, 10.0, 0.001, "HP moves in steps of 10")
+	check(Shardkeeper.spend(p, 50), "spending works")
 	eq(p.shards_carried, 0, "carried shards are spent first")
-	eq(p.shards_banked, 90)
-	eq(Shardkeeper.next_stat_cost(p, Enums.Stat.STR), Shardkeeper.stat_cost(1))
+	eq(p.shards_banked, 80)
+	check(not Shardkeeper.spend(p, 500), "can't overspend")
 	p.shards_carried = 50
 	eq(Shardkeeper.bank(p), 50)
-	eq(p.shards_banked, 140)
+	eq(p.shards_banked, 130)
 	eq(Shardkeeper.ko_loss(p.shards_carried), 0, "banked shards are safe")
-	eq(Shardkeeper.withdraw(p), 140, "withdraw returns the banked shards to the purse")
-	eq(p.shards_carried, 140)
+	eq(Shardkeeper.withdraw(p), 130, "withdraw returns the banked shards to the purse")
+	eq(p.shards_carried, 130)
 	eq(p.shards_banked, 0)
 
 
