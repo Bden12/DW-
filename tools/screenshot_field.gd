@@ -180,6 +180,9 @@ func _process(_delta: float) -> bool:
 			"guard", "parry", "aim", "aim_lob", "aim_wall":
 				at = l.center(20, 21) + Vector3(-2.5, 0, 0.5)
 				arena.rig.distance = 9.0
+			"element":   # step 167: a keystone burst (BURST=pyre|tide|storm|maw|quake) in the south bank
+				at = l.center(20, 21) + Vector3(-2.5, 0, 0.5)
+				arena.rig.distance = 11.0
 			"combat":
 				# Into the south bank pack; the shot is taken mid-hitstop (step 18).
 				at = l.center(20, 21) + Vector3(-2.5, 0, 0.5)
@@ -251,6 +254,23 @@ func _process(_delta: float) -> bool:
 		_warband_act(player)
 	if view == "emerge" and frames == 60:
 		_emerge_act(f, player)
+	if view == "element":
+		player.hp = player.max_hp
+		if frames == 60:
+			Engine.time_scale = 0.12   # the software renderer's frames are long: slow the effect down to catch it mid-air
+			var id := StringName(OS.get_environment("BURST") if OS.get_environment("BURST") != "" else "pyre")
+			var foes: Array = []
+			for e in get_nodes_in_group("enemies"):
+				if is_instance_valid(e) and (e as Node3D).global_position.distance_to(player.global_position) < 8.0:
+					foes.append(e)
+			var cfg: Dictionary = Tuning.ELEMENT_BURSTS[id]
+			var foe: Combatant = foes[0] if not foes.is_empty() else null   # the real burst: damage, statuses, sound, effect
+			for i in int(cfg.get("heat", 1)):
+				ElementBurst.run(player, id, {"enemy": foe, "result": {"damage": 30}})
+		if frames == 66:
+			root.get_viewport().get_texture().get_image().save_png(out_path)
+			return true
+		return false
 	if view == "flock":
 		player.hp = player.max_hp
 		if frames == 64:   # late and close to the shot: the software renderer's frames are long

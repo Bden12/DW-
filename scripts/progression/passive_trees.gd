@@ -9,6 +9,8 @@ const S := Enums.Stat
 
 
 static func for_form(id: StringName) -> PassiveTree:
+	if ElementTree.is_element_form(id):   # step 167 (B14): the five element trees
+		return ElementTrees.for_form(id)
 	match id:
 		&"cindrel": return _cindrel()
 	return null

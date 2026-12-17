@@ -14,6 +14,8 @@ var tech := TechProgress.new()
 var bought_stats: StatBlock = StatBlock.new()
 ## Step 158 (B6): the passive trees. form id -> {node id: shards paid} (PassiveTree).
 var tree_nodes: Dictionary = {}
+## Step 167 (B14): the primary element tree (a form id like `el_fire`), or &"" before the first purchase.
+var element_primary: StringName = &""
 var shards_carried: int = 0
 var shards_banked: int = 0
 var gold: int = 0

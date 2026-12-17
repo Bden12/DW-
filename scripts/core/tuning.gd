@@ -516,6 +516,22 @@ const TREE_CLIMB := 0.08
 const TREE_RING_SPEND := 700
 ## The share of a node's price a refund gives back (a respec stone gives back all of it).
 const TREE_REFUND := 0.70
+## Step 167 (B14, GDD 22 Element trees): five trees bought with shards AND Aether Cores of that element.
+## A premium on purpose (about 4x the passive prices); provisional until B15.
+const ETREE_COST := {&"small": 480.0, &"notable": 1200.0, &"key": 2400.0}
+const ETREE_CORES := {&"small": 1, &"notable": 2, &"key": 4}
+const ETREE_RING_SPEND := 3500
+## A secondary element tree stops at this tier (the primary goes to tier 3, the keystone).
+const ETREE_SECONDARY_TIER := 1
+## Burst effects (ElementBurst): damage as a share of the triggering hit (or Strength when there is none),
+## the radius, and the pause before the same burst can fire again.
+const ELEMENT_BURSTS := {
+	&"pyre": {"mult": 3.0, "radius": 4.0, "heat": 4, "cd": 1.0},
+	&"tide": {"mult": 1.6, "radius": 5.0, "cd": 3.0, "heal": 0.04},
+	&"storm": {"mult": 2.2, "radius": 6.0, "jumps": 3, "cd": 1.5},
+	&"maw": {"mult": 1.4, "radius": 4.5, "cd": 1.5, "heal": 0.05},
+	&"quake": {"mult": 2.0, "radius": 5.5, "stagger": 1.0, "cd": 2.0},
+}
 ## Chip upgrades: shards and duplicate chips needed to go from grade g to g + 1.
 const CHIP_UPGRADE_SHARDS := [500, 3000]
 const CHIP_UPGRADE_DUPES := 3
