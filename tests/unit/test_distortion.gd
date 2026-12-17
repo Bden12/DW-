@@ -101,7 +101,7 @@ func test_empower_gives_the_pack_trait_but_not_to_bosses() -> void:
 	check(e.has_trait(EliteTraits.Trait.SHIELDED), "the pack trait is on")
 	check(e.plate_text().contains("Shielded"), "and on its nameplate")
 	near(e.reward_mult, before * d.reward_mult(), 0.001)
-	e.queue_free()
+	e.free()   # the runner is one frame: a queued free would leave it in the gun tests' rays
 	var b := SliceContent.make_enemy("Spire Leviathan")
 	b.setup("Spire Leviathan", 10, Enums.Variant.NORMAL, 3)
 	d.empower(b)
