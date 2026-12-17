@@ -50,7 +50,7 @@ static func magmaul() -> CreatureFormDef:
 	f.base_stats.resistances = [0.0, 150.0, -25.0, 0.0, 0.0, 100.0]
 	f.growth = StatBlock.make(21, 4, 4, 4, 3, 2, 1)
 	f.spells = [&"flare_burst", &"minor_mend"]
-	f.color = Color(0.72, 0.32, 0.12)
+	f.color = Color(0.93, 0.91, 0.88)   # white coat like the rest of the fox line; black from the fire accent
 	f.body_radius = 0.85   # broad shoulders and arms (tools/hitbox_audit.gd)
 	f.body_height = 2.2
 	f.blurb = "A hulking magma brute with fists like cooling rock. Slow and tough: its specialty becomes Blunt."

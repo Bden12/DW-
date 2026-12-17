@@ -125,7 +125,10 @@ backs and tips and ember-orange insides, a white cheek ruff tipped with embers; 
 the nape; the tail is big and bushy with black streaks into a black tip and a bigger flame. A black flame of fur runs up the chest from the core into the ruff, as on Cindrel; tufts break the
 outline everywhere (cheeks, crown, inside the ears, neck, elbows, hips, hocks, tail), and the body is a lean V (deep chest,
 narrow waist, slim hips, knees). Every black mark ends in fur tufts, never a clean line
-(Cindrel's painted coat does this with brush strokes; sculpted forms use `kit.fur` around the paint). Magmaul still awaits its pass.
+(Cindrel's painted coat does this with brush strokes; sculpted forms use `kit.fur` around the paint). Magmaul (step 185) is the same fox grown into a brute: white coat (its `color` is white too), the
+line's black mask, ears, gauntlets and boots; the widest skull with a heavy jaw, a V scowl, fangs and tusks; thick ears with
+ember insides; a ragged fur mantle with black cooled-rock slabs on the shoulders and ember seams; arms to the knees ending in
+black boulder fists with glowing cracks; a big ember core with cracks in a black chest flame; a thick bushy tail with the flame.
 
 ### Model detail pass (step 24)
 All ten stand-ins in `ModelLibrary` were reworked so they read as characters rather than stacks of primitives, without changing their rigs (the pivots `CreatureModel` animates, their heights and gaits are unchanged):
