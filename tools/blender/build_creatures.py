@@ -2150,32 +2150,123 @@ def gloomtoad(c: Creature):
 
 
 def gloam_matriarch(c: Creature):
-    """Blightroot Hollow's boss (step 156): the Gloomtoad's frame (the game scales it x2.3) as a toad
-    queen. A swollen venom sac rides her back (Hips__sac, its own mesh: hidden in game when it
-    bursts), veined and glowing; rot-bark plates on the shoulders; a frill of fungal crests round
-    the head; heavier warts."""
-    gloomtoad(c)
-    v = Sculpt("glow")   # the venom sac: a swollen bladder, veined, a darker cap
-    v.add(blob((0, 0.74, 0.2), (0.48, 0.38, 0.43)))
-    v.add(blob((0, 0.95, 0.26), (0.16, 0.11, 0.14)), k=0.08)                                  # the swollen crown of the sac
-    for a in range(6):
-        t = math.tau * a / 6.0
-        v.paint(limb((math.sin(t) * 0.12, 1.0, 0.25 + math.cos(t) * 0.1),
-                     (math.sin(t) * 0.46, 0.62, 0.2 + math.cos(t) * 0.4), 0.022), "dark")
-    c.sculpt("Hips", "sac", v, 0.012, 2200)
-    b = Sculpt("dark")   # rot-bark plates on the shoulders
+    """Blightroot Hollow's boss (steps 156, 158): a colossal toad queen on the Gloomtoad's rig (the
+    game scales it x3.0), her own body now, built to read as a boss from the game camera:
+    - a crown of rot-bark spires round the back of her skull, thorn tips and glowing fungal caps;
+    - a scowling brow over gold-ringed eyes, a wide lipped maw parted on a row of fangs, a pale
+      throat pouch (the croak);
+    - a moss mantle draped over the shoulders with fungus shelves and hanging roots, rot-bark plates;
+    - a warty back with a ridge of thorns, mottled bog skin, a pale belly;
+    - the venom sac (Hips__sac*, hidden in game when it bursts): lobed, veined, a clutch of eggs on
+      top (the brood);
+    - heavy clawed forelegs and haunches."""
+    for i in range(2):   # hind legs: ground at y = -0.5; huge haunches, clawed webbed feet
+        s = _side(c, f"Leg{i}")
+        g = Sculpt("main")
+        g.add(blob((0.05 * s, 0.02, 0.02), (0.3, 0.34, 0.4)))                                  # haunch
+        g.add(limb((0.1 * s, -0.08, -0.04), (0.17 * s, -0.36, -0.3), 0.14, 0.085), k=0.07)    # folded shin
+        g.add(blob((0.17 * s, -0.45, -0.4), (0.17, 0.055, 0.28)), k=0.04)                      # foot
+        g.paint(blob((0.17 * s, -0.49, -0.4), (0.14, 0.03, 0.24)), "belly")
+        for at, r in (((0.2, 0.22, 0.1), 0.06), ((0.08, 0.3, -0.12), 0.05), ((0.28, 0.0, 0.2), 0.05)):
+            g.add(ball((at[0] * s, at[1], at[2]), r), "dark", k=0.02)                           # warts
+        for k in range(3):
+            x = (0.17 + (k - 1) * 0.11) * s
+            g.add(ball((x, -0.46, -0.64), 0.05), "dark", k=0.02)                                # toe pads
+            g.add(tip((x, -0.46, -0.66), (x + (k - 1) * 0.03 * s, -0.48, -0.8), 0.035), "claw")
+        g.carve(rbox((0, -0.6, 0), (0.6, 0.1, 0.9), 0.0), k=0.008)
+        c.sculpt(f"Leg{i}", "leg", g, 0.012, 1100)
+
+    b = Sculpt("main")   # body (hips at 0.62): broader and higher-backed than the Gloomtoad's
+    b.add(blob((0, 0.2, 0.02), (0.76, 0.5, 0.68)))
+    b.add(blob((0, 0.42, -0.28), (0.6, 0.32, 0.4)), k=0.12)                                   # hunched shoulders
+    b.paint(blob((0, -0.08, -0.18), (0.55, 0.3, 0.48)), "belly")
+    for at, r in (((0.36, 0.5, 0.2), 0.14), ((-0.3, 0.46, 0.34), 0.12), ((0.5, 0.18, 0.36), 0.11),
+                  ((-0.52, 0.24, 0.1), 0.13), ((0.12, 0.32, 0.6), 0.1), ((-0.2, 0.08, 0.62), 0.1)):
+        b.paint(ball(at, r), "dark")                                                          # mottling
+    for at, r in (((0.44, 0.52, 0.02), 0.07), ((-0.42, 0.5, 0.18), 0.065), ((0.56, 0.3, 0.2), 0.06),
+                  ((-0.56, 0.32, -0.12), 0.06), ((0.26, 0.4, 0.5), 0.055), ((-0.3, 0.3, 0.52), 0.055)):
+        b.add(ball(at, r), "glow", k=0.025)                                                   # toxin warts
+    for k in range(6):   # a ridge of thorns down the spine, ahead of the sac and behind it
+        z = (-0.42, -0.3, -0.18, 0.62, 0.72, 0.8)[k]
+        y = 0.62 - (0.06 if k < 3 else 0.32) - abs(z) * 0.05
+        b.add(tip((0, y, z), (0, y + 0.2 - k % 3 * 0.03, z + 0.06), 0.055), "claw")
+    c.sculpt("Hips", "body", b, 0.012, 2600)
+
+    m = Sculpt("dark")   # the moss mantle: lumpy moss over the shoulders, bark slabs, fungus shelves
+    m.add(blob((0, 0.6, -0.34), (0.58, 0.11, 0.28)))
     for sx in (1, -1):
-        b.add(rbox((0.48 * sx, 0.5, -0.3), (0.2, 0.07, 0.24), 0.05, (0, 0, -25 * sx)))
-        b.add(rbox((0.42 * sx, 0.56, -0.05), (0.16, 0.06, 0.18), 0.04, (0, 0, -20 * sx)), k=0.03)
-    c.sculpt("Hips", "bark", b, 0.012, 1200)
-    f = Sculpt("belly")   # the queen's frill: pale fungal crests: fungal crests fanned round the back of the head
-    for k in range(5):
-        a = (k - 2) * 0.42
-        base = (math.sin(a) * 0.34, 0.2, 0.1 + math.cos(a) * 0.06)
-        top = (math.sin(a) * 0.5, 0.62, 0.3 + math.cos(a) * 0.08)
-        f.add(limb(base, top, 0.08, 0.03), k=0.04)
-        f.add(blob(top, (0.09, 0.05, 0.09)), "dark", k=0.02)
-    c.sculpt("Head", "frill", f, 0.01, 1600)
+        for at, rr in (((0.5, 0.52, -0.38), (0.2, 0.13, 0.2)), ((0.62, 0.36, -0.2), (0.14, 0.16, 0.18)),
+                       ((0.36, 0.62, -0.18), (0.16, 0.09, 0.16))):
+            m.add(blob((at[0] * sx, at[1], at[2]), rr), k=0.07)                                  # moss lumps
+        m.add(blob((0.46 * sx, 0.66, -0.42), (0.16, 0.045, 0.13), (0, 25, -30 * sx)), "accent", k=0.02)  # bark slab
+        for k in range(3):   # fungus shelves on the flanks
+            m.add(blob(((0.72 - k * 0.04) * sx, 0.14 + k * 0.1, 0.1 + k * 0.16), (0.12, 0.025, 0.09),
+                       (0, 0, 10 * sx)), "belly", k=0.02)
+    c.sculpt("Hips", "mantle", m, 0.014, 1300)
+    r = Sculpt("dark")   # roots hanging off the mantle's edge, down the flanks
+    for k in range(9):
+        a = -1.2 + k * 0.3
+        top = (math.sin(a) * 0.68, 0.42 - abs(math.sin(a)) * 0.1, -0.3 - math.cos(a) * 0.28)
+        r.add(limb(top, (top[0] * 1.06, top[1] - 0.36 - (k % 3) * 0.08, top[2] - 0.04), 0.04, 0.016))
+    c.sculpt("Hips", "roots", r, 0.008, 900, max_cell=0.014)
+
+    v = Sculpt("glow")   # the venom sac: three lobes, dark veins, a darker cap
+    v.add(blob((0, 0.74, 0.22), (0.5, 0.38, 0.44)))
+    v.add(blob((0.26, 0.7, 0.4), (0.24, 0.22, 0.22)), k=0.1)
+    v.add(blob((-0.24, 0.72, 0.42), (0.22, 0.2, 0.22)), k=0.1)
+    v.add(blob((0, 0.96, 0.28), (0.17, 0.12, 0.15)), k=0.08)
+    for a in range(7):
+        t = math.tau * a / 7.0
+        v.paint(limb((math.sin(t) * 0.12, 1.02, 0.27 + math.cos(t) * 0.1),
+                     (math.sin(t) * 0.5, 0.6, 0.22 + math.cos(t) * 0.42), 0.024), "dark")
+    c.sculpt("Hips", "sac", v, 0.012, 2000)
+    c.balls("Hips", "sac_eggs", [((0.1, 1.08, 0.24), (0.08, 0.07, 0.08), "glow"),
+                                 ((-0.08, 1.06, 0.32), (0.07, 0.06, 0.07), "glow"),
+                                 ((0.02, 1.05, 0.12), (0.065, 0.06, 0.065), "glow"),
+                                 ((-0.12, 1.03, 0.16), (0.06, 0.05, 0.06), "glow"),
+                                 ((0.14, 1.03, 0.38), (0.06, 0.05, 0.06), "glow")], segs=8)
+
+    h = Sculpt("main")   # head: a broad skull under a scowling brow, a fanged maw
+    h.add(blob((0, 0.0, -0.06), (0.52, 0.26, 0.4)))
+    h.add(blob((0, -0.24, -0.02), (0.42, 0.14, 0.3)), "belly", k=0.06)                       # throat pouch
+    h.add(ball((0.29, 0.29, -0.06), 0.13), k=0.05, sym=True)                                   # eye bulges
+    h.add(limb((0.12, 0.38, -0.2), (0.42, 0.34, -0.12), 0.07, 0.05), "dark", k=0.04, sym=True) # the scowling brow
+    h.carve(blob((0, -0.07, -0.42), (0.44, 0.05, 0.12)), k=0.02, slot="dark")                 # the maw, parted
+    h.add(limb((-0.42, -0.01, -0.38), (0.42, -0.01, -0.38), 0.035), k=0.03)                    # the upper lip
+    for at, r in (((0.18, 0.18, 0.1), 0.05), ((-0.2, 0.2, 0.06), 0.045), ((0.36, 0.06, 0.06), 0.04)):
+        h.add(ball(at, r), "dark", k=0.02)                                                     # head warts
+    h.add(ball((0.07, 0.06, -0.44), 0.028), "dark", k=0.01, sym=True)                          # nostrils
+    for k in range(9):   # fangs hanging from the upper lip, longest at the corners
+        x = (k - 4) * 0.085
+        n = 0.09 + abs(k - 4) * 0.012
+        h.add(tip((x, -0.04, -0.42 + abs(x) * 0.18), (x * 0.96, -0.04 - n, -0.44 + abs(x) * 0.18), 0.024), "claw")
+    c.sculpt("Head", "head", h, 0.01, 2400)
+    c.eyes("Head", 0.09, (0.29, 0.33, -0.13), (0.3, 0.1, -1.0), lid=0.5, lid_slot="dark", iris=0.68, segs=10)
+
+    k = Sculpt("accent")   # the crown: rot-bark spires fanned round the back of the skull
+    k.add(torus((0, 0.22, 0.06), 0.36, 0.07, (-20, 0, 0)))
+    for i in range(7):
+        a = (i - 3) * 0.36
+        base = (math.sin(a) * 0.36, 0.24, 0.08 + math.cos(a) * 0.04)
+        top = (math.sin(a) * 0.68, 0.98 - abs(i - 3) * 0.1, 0.3 + math.cos(a) * 0.06)
+        k.add(limb(base, top, 0.08, 0.04), k=0.04)
+        k.add(tip(top, (top[0] * 1.12, top[1] + 0.3, top[2] + 0.04), 0.045), "claw")
+        if i % 2 == 0:
+            mid = tuple(base[j] * 0.45 + top[j] * 0.55 for j in range(3))
+            k.add(blob((mid[0] * 1.15, mid[1], mid[2] + 0.02), (0.07, 0.035, 0.06)), "glow", k=0.02)  # fungal caps
+    c.sculpt("Head", "crown", k, 0.01, 1200)
+
+    for i in range(2):   # heavy forelegs, splayed clawed hands
+        s = _side(c, f"Arm{i}")
+        a = Sculpt("main")
+        a.add(limb((0, 0, 0), (0, -0.52, -0.14), 0.17, 0.11))
+        a.add(blob((0, -0.63, -0.2), (0.19, 0.065, 0.24)), k=0.05)
+        a.add(ball((0.06 * s, -0.12, 0.02), 0.06), "dark", k=0.02)
+        for j in range(3):
+            x = (j - 1) * 0.13
+            a.add(ball((x, -0.64, -0.44), 0.05), "dark", k=0.02)
+            a.add(tip((x, -0.64, -0.46), (x * 1.3, -0.66, -0.62), 0.035), "claw")
+        c.sculpt(f"Arm{i}", "arm", a, 0.012, 1000)
 
 
 def leechling(c: Creature):

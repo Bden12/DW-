@@ -1007,7 +1007,7 @@ func _r_gloomtoad() -> void:
 
 
 ## Gloam Matriarch (step 156) — Blightroot Hollow's boss: the Gloomtoad's frame (the game scales
-## it x2.3, GloamMatriarch.MODEL_SCALE) as a toad queen: a swollen, glowing venom sac on her back
+## it x3.0, GloamMatriarch.MODEL_SCALE) as a toad queen: a swollen, glowing venom sac on her back
 ## (nodes named "sac": hidden when it bursts), a frill of fungal crests round the head, rot-bark
 ## plates on the shoulders.
 func _r_gloam_matriarch() -> void:

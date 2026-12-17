@@ -158,7 +158,8 @@ Drowning's rising water is what changes the fight.
 
 ## The Gloam Matriarch (steps 156-157, plan rows 137-138)
 
-*A colossal toad queen in Blightroot Hollow's flooded arena (`M`), a venom sac swollen on her back.*
+*A colossal toad queen in Blightroot Hollow's flooded arena (`M`), a venom sac swollen on her back. About 5 m tall (step 162:
+×3.0 the toad rig, radius 2.7): a thorn crown, a fanged maw, a moss mantle hung with roots (art README §5).*
 `GloamMatriarch` (`scripts/enemies/gloam_matriarch.gd`) is the Leviathan's skeleton: a `Stage` machine in
 `_physics_process`, `modify_incoming`/`receive` for the opening, gauge and sac, a `hold` flag, `drop_point()`,
 `clear_arena()` on a knock-out. She never walks.

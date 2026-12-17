@@ -725,7 +725,7 @@ const BOSSES := {
 	# her back (GloamMatriarch drives herself; GDD 18). Never walks: she leaps.
 	"Gloam Matriarch": {"role": "boss", "element": Enums.Element.DARK, "boss": "boss",
 		"stats": [3900, 100, 36, 84, 72, 42, 30], "growth": [250, 5, 3.3, 3.1, 3.0, 2.0, 0.5],
-		"color": Color(0.3, 0.36, 0.18), "speed": 0.0, "radius": 2.1, "hit": 2.4, "height": 3.8, "reward": 30.0},
+		"color": Color(0.3, 0.36, 0.18), "speed": 0.0, "radius": 2.7, "hit": 3.1, "height": 5.0, "reward": 30.0},
 }
 
 
