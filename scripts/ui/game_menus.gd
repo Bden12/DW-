@@ -1033,17 +1033,23 @@ static func _forge_reroll_pay(menu: MenuScreen, player: PlayerController, g: Gea
 	var p := player.progress
 	var out: Array = []
 	if state.has("result"):
-		out.append({"text": "Now: " + Reroll.result_text(g, state.old), "icon": "lock", "disabled": true, "desc": "What it has."})
-		out.append({"text": "New: " + Reroll.result_text(g, state.result), "icon": "upgrade", "color": UiStyle.GOLD, "disabled": true, "desc": "What the roll gave."})
+		var old_txt := Reroll.result_text(g, state.old)
+		var new_txt := Reroll.result_text(g, state.result)
+		var both := "Now: %s\nNew: %s" % [old_txt, new_txt]
+		out.append({"text": "Now: " + Reroll.result_name(g, state.old), "icon": "lock", "disabled": true,
+			"desc": "What it has now.\n%s\n\n%s" % [old_txt, "Compare:\n" + both]})
+		out.append({"text": "New: " + Reroll.result_name(g, state.result), "icon": "upgrade", "color": UiStyle.GOLD, "disabled": true,
+			"desc": "What the roll gave.\n%s\n\n%s" % [new_txt, "Compare:\n" + both]})
 		out.append({"text": "Keep the new roll", "icon": "upgrade", "color": UiStyle.GOLD,
-			"desc": "The old one is gone for good.",
+			"desc": "Keep: %s\nGone for good: %s" % [Reroll.result_text(g, state.result), Reroll.result_text(g, state.old)],
 			"action": func():
 				Reroll.apply(g, t, state.result)
 				player.recompute_stats()
 				menu.flash("Kept: %s." % Reroll.result_text(g, state.result))
 				menu.back()
 				menu.back()})
-		out.append({"text": "Keep the old one", "icon": "back", "desc": "The price is spent either way.",
+		out.append({"text": "Keep the old one", "icon": "back",
+			"desc": "Keep: %s\nThe price is spent either way." % Reroll.result_text(g, state.old),
 			"action": func():
 				menu.flash("Kept the old roll.")
 				menu.back()

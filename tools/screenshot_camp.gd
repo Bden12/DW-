@@ -7,6 +7,7 @@ extends SceneTree
 ##   levelup / chest / evoseq — the reward effects (step 58)
 ##   spells — step 59: a pack fight: a bolt in flight, a nova bursting, Jolt/Numb/Poison on bodies
 ##   evolve — the Evolution Shrine page (step 8)
+##   reroll — the Forge reroll page: old and new perk side by side (step 165)
 ##   forge  — the Forge upgrade page for the Prime Longblade (step 8)
 ##   forms  — Cindrel, Pyrefang and Magmaul side by side in camp (step 8)
 ##   modes  — the Mode Stone page after a first clear (step 9)
@@ -191,6 +192,20 @@ func _process(_delta: float) -> bool:
 				GameMenus.open_forge(m, player)
 				var picked: Array = PrimeUpgrade.auto_pick(prime, p)
 				m.push("Upgrade %s" % prime.display_name(), func(): return GameMenus._forge_item(m, player, prime, picked))
+			"reroll":   # step 165 (B10): the Forge reroll page with a new roll waiting next to the old one
+				var r := RandomNumberGenerator.new()
+				r.seed = 21
+				var piece := LootFactory.finish_gear(r, GearItem.of_weapon(SliceContent.weapon("Longblade", Enums.Grade.ALPHA)),
+					{"rarity": Enums.Rarity.EPIC, "grade": Enums.Grade.ALPHA, "prime": false, "chip_slots": 2, "stat_roll": 1.0, "affixes": 3})
+				piece.rerolls = 1
+				p.inventory.add_gear(piece)
+				p.gold = 2400
+				Sapstones.add(p, 0, 2)
+				var t := {"kind": "perk"}
+				var state := {"old": Reroll.current(piece, t), "result": Reroll.roll_new(r, piece, t)}
+				var m: MenuScreen = arena.menu
+				GameMenus.open_forge(m, player)
+				m.push("Reroll", func(): return GameMenus._forge_reroll_pay(m, player, piece, t, state))
 			"modes":
 				p.record_clear(DrownedSpire.ID, 655.0, Enums.Mode.NORMAL)
 				arena.refresh_shops()
