@@ -47,6 +47,8 @@ const THEME := {
 
 var vendors: Array[Vendor] = []
 var portal: RealmPortal
+## Made with the camp (not in _ready) so the scene can wire it before the camp enters the tree.
+var engine := DistortionEngine.new()
 ## The four perimeter walls (collision), for tests.
 var walls: Array[StaticBody3D] = []
 var _deck: ShaderMaterial
@@ -102,6 +104,10 @@ func _ready() -> void:
 		v.rotation.y = st[4]
 		add_child(v)
 		vendors.append(v)
+	# The Distortion Engine (GDD 22, plan row B13) on the stall line south of the Market: aether
+	# violet-blue, never red (it is a friendly device; the danger is in the dungeons it bends).
+	engine.position = ORIGIN + HOOKS["stall_line"]
+	add_child(engine)
 	portal = RealmPortal.new()
 	portal.tech = true
 	portal.position = PORTAL_AT

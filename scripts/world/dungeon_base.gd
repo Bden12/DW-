@@ -61,6 +61,8 @@ var boss_title := ""
 
 var mode: Enums.Mode = Enums.Mode.NORMAL
 var rng := RandomNumberGenerator.new()
+## A Distorted run (GDD 22, plan row B13), set before the dungeon enters the tree; null on a normal run.
+var distortion: Distortion
 var run: DungeonRun
 var layout: TileLayout
 ## The sealing rooms: A, B, mini-boss, C, boss, side room (and the hidden room on Hard).
@@ -106,6 +108,9 @@ var _extra_index := 0
 func _ready() -> void:
 	run = DungeonRun.new(dungeon_id, mode)
 	_build()
+	if distortion:
+		run.distortion = distortion
+		_apply_distortion()
 	if event_set != "":
 		_build_events()
 
@@ -125,7 +130,15 @@ func _build_events() -> void:
 	events.set_key = event_set
 	events.backtrack_cells = event_backtrack
 	events.forced_events = forced_events
-	events.enemy_spawned.connect(func(e): enemy_spawned.emit(e))
+	if distortion and distortion.has(&"event_every_spot"):
+		# Restless halls: every spot, the ones the route doubles back through too (a Distorted clear
+		# isn't compared with normal times).
+		events.per_run = 999
+		events.backtrack_cells = []
+	events.enemy_spawned.connect(func(e):
+		if distortion:
+			distortion.empower(e)
+		enemy_spawned.emit(e))
 	events.chest_spawned.connect(func(c: Chest):
 		chests.append(c)
 		c.used.connect(func(p): chest_opened.emit(c, p)))
@@ -441,23 +454,27 @@ func _spring_trap(room: String) -> void:
 func _kind_maker(kind: String) -> Callable:
 	return func(at: Vector3) -> Enemy:
 		var e := Enemy.new()
-		var v := VariantRoller.roll(rng, mode)
+		var v := VariantRoller.roll(rng, mode, 0, _variant_boost())
 		e.setup(kind, Difficulty.enemy_level(zone_min, zone_max, 1, mode), v, 0, mode,
 			Affinity.roll(rng, v, mode, affinity))
 		add_child(e)
 		e.global_position = at
+		if distortion:
+			distortion.empower(e)
 		enemy_spawned.emit(e)
 		return e
 
 
 func _patrol(kind: String, at: Vector3) -> Enemy:
 	var e := Enemy.new()
-	var v := VariantRoller.roll(rng, mode)
+	var v := VariantRoller.roll(rng, mode, 0, _variant_boost())
 	e.setup(kind, Difficulty.enemy_level(zone_min, zone_max, 1, mode), v, 0, mode,
 		Affinity.roll(rng, v, mode, affinity))
 	e.make_sentry(0.0, 0.9)
 	add_child(e)
 	e.global_position = at
+	if distortion:
+		distortion.empower(e)
 	enemy_spawned.emit.call_deferred(e)
 	return e
 
@@ -476,6 +493,42 @@ func _water(center: Vector3, size: Vector2) -> void:
 func _map_rect(center: Vector3, size: Vector2, kind: String) -> void:
 	map_rects.append({"rect": Rect2(center.x - size.x * 0.5, center.z - size.y * 0.5, size.x, size.y),
 		"kind": kind, "seen": false})
+
+
+func _variant_boost() -> float:
+	return distortion.variant_boost() if distortion else 1.0
+
+
+## A Distorted run (GDD 22, plan row B13), after the build: every room rolls with it, the hazards
+## rest less with Restless floor, and the boss room gets its guard (Honour guard: two Elites;
+## Champion's court: a Super Elite) of a kind the dungeon's own rooms use. Generic: no boss code.
+func _apply_distortion() -> void:
+	var kinds: Array[String] = []
+	for r in rooms:
+		r.distortion = distortion
+		if r.room_id == &"boss":
+			continue
+		for wave in r.waves:
+			for entry in wave:
+				var k: String = entry.get("kind", "")
+				if k != "" and not kinds.has(k) and SliceContent.enemy_data(k).get("boss", "") == "":
+					kinds.append(k)
+	for h in hazards:
+		h.rest_mult = distortion.hazard_rest_mult()
+	var guard: Array = []
+	if not kinds.is_empty():
+		var k: String = kinds[rng.randi() % kinds.size()]
+		if distortion.has(&"boss_super"):
+			guard.append({"kind": k, "count": 1, "variant": Enums.Variant.SUPER_ELITE})
+		elif distortion.has(&"boss_guard"):
+			guard.append({"kind": k, "count": 2, "variant": Enums.Variant.ELITE})
+	if guard.is_empty():
+		return
+	for r in rooms:
+		if r.room_id == &"boss" and not r.waves.is_empty():
+			var first: Array = (r.waves[0] as Array).duplicate()
+			first.append_array(guard)
+			r.waves[0] = first
 
 
 ## Whether a point is inside the boss arena (the Leviathan's room).

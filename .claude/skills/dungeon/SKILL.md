@@ -76,3 +76,9 @@ source with a reach check in `tools/blightroot_map.py`); its bot run is `check.s
 
 ## Dungeon events (step 134)
 Event spots are `e` cells in the text map (a room of at least 3x3 cells; mark spots the route doubles back through as `backtrack_cells`). Add a `DungeonEvents` node as a child (in the tree first), set `layout`, `rng`, `mode`, zone levels, call `build()`; wire `event_reward`, `shop_requested`, `enemy_spawned`, `chest_spawned` and `hud.minimap.event_marks = host.events`. Kinds, tuning and gallery: GDD 09 "Dungeon events", `scripts/world/dungeon_event_kit.gd`, `tools/event_gallery.gd`.
+
+## Distorted runs (step 161)
+A dungeon may be built with a `Distortion` (GDD 22 "Built"): `DungeonBase._apply_distortion` hands it to every
+room, hazard and the boss room's first wave. A new spawn path (a maker outside `AmbushRoom` / `_kind_maker`)
+rolls with `VariantRoller.roll(rng, mode, 0, _variant_boost())` and calls `distortion.empower(e)` when set.
+New modifiers are rows in `Distortion.MODS` plus one hook; never a hidden number (each needs a cue).

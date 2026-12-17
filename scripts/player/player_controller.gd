@@ -276,10 +276,10 @@ func become(f: CreatureFormDef) -> void:
 			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
-## Form + level + Shardkeeper purchases + equipped gear and chips.
+## Form + level + equipped gear and chips + the passive trees' % (step 158).
 func recompute_stats(refill: bool = false) -> void:
 	level = progress.level
-	set_stats(progress.equipment.total_stats(form.stats_at(progress.level).plus(progress.bought_stats)), refill)
+	set_stats(progress.equipment.total_stats(form.stats_at(progress.level), PassiveTree.stat_pct(progress)), refill)
 	stats.defense *= 1.0 + _buff_amount(&"guard")   # Guard Up (step 155)
 	caster.set_max_mp(stats.mp, refill)
 	refresh_spells()
@@ -506,6 +506,10 @@ func use_disk_id(id: StringName) -> bool:
 		gate_requested.emit(self)
 		return false
 	inv.take_disk(id)
+	var price := curse(&"blood_disks", 0.0)
+	if price > 0.0:
+		hp = maxf(1.0, hp - max_hp * price)   # Blood price: never the blow that knocks you out
+		popup_text("Blood price", Color(0.85, 0.5, 0.6))
 	build.fire(BuildEvents.DISK, {"disk": id})
 	if progress:
 		progress.add_kill(&"disk_used")
@@ -567,6 +571,16 @@ func _shot_element() -> int:
 	return weapon.element if weapon else Enums.Element.NEUTRAL
 
 
+## The Distorted run you're inside (GDD 22, plan row B13): its curses last while you're in the dungeon.
+## The scene sets it on the way in and clears it on the way out (leave, portal, camp, a knock-out home).
+var distortion: Distortion
+
+
+## A curse's number while one holds you, else `fallback`.
+func curse(id: StringName, fallback: float) -> float:
+	return distortion.curse_value(id, fallback) if distortion else fallback
+
+
 func _relic_is(effect: RelicDef.Effect) -> bool:
 	return relic != null and relic.effect == effect and relic.active_for(weapon)
 
@@ -577,6 +591,7 @@ func _physics_process(delta: float) -> void:
 	if is_dead():
 		return
 	caster.regen_mult = ArmorPerks.value(&"still_water") if _perk(&"still_water") else 1.0
+	caster.regen_mult *= curse(&"dim_mind", 1.0)
 	caster.cooldown_mult = ArmorPerks.value(&"quickcast") if _perk(&"quickcast") else 1.0
 	caster.tick(delta)
 	_tick_perks(delta)
@@ -2147,6 +2162,7 @@ func receive(result: Dictionary, from: Node = null) -> void:
 			popup_text("Stance", Color(0.6, 0.85, 1.0))
 			_pulse_shield(1.0)
 		var through := ArmorPerks.value(&"rooted") if _perk(&"rooted") else Tuning.GUARD_DAMAGE_MULT
+		through *= curse(&"thin_guard", Tuning.GUARD_DAMAGE_MULT) / Tuning.GUARD_DAMAGE_MULT
 		if not result.get("blocked", false):
 			result.damage = maxi(1, roundi(result.damage * through))
 		result.blocked = true
@@ -2469,6 +2485,7 @@ func modify_incoming(damage: float, result: Dictionary) -> float:
 func heal(amount: float) -> void:
 	if _perk(&"bloodwell"):
 		amount *= 1.0 + ArmorPerks.value(&"bloodwell")
+	amount *= curse(&"frail_mending", 1.0)
 	var spare := hp + amount - max_hp
 	super.heal(amount)
 	if spare > 0.0 and _perk(&"overflow") and not is_dead():
@@ -2498,6 +2515,9 @@ func _sync_chip_rules() -> void:
 		return
 	build.clear_source(ChipTriggers.SOURCE)
 	for r in ChipTriggers.rules_for(progress.equipment.pieces()):
+		build.add_rule(r)
+	build.clear_source(PassiveTree.SOURCE)   # step 158: the owned tree nodes with an effect
+	for r in PassiveTree.rules(progress):
 		build.add_rule(r)
 	build.clear_source(PrimeEffects.SOURCE)   # step 160 (B9): the held Prime weapon's chosen rule effects
 	for r in PrimeEffects.rules_for(weapon_item):

@@ -130,6 +130,16 @@ and are not migrated. Kills by DoT do not fire `kill` yet.
 - Reward relics from goals stay rewards, re-pointed to the new slots. The two Cast relics became universal (slot 2), as rules with a new `extra_strike` effect and an `enemy_hp_below` condition. Each weapon (not only favourites) remembers its slot-1 relic. 3-4 slot-1 relics per type; seven slot-2 relics.
 
 ### Passive trees (per form) and ascendancy
+**Settled in step 158 (row B6): the framework** (`PassiveTree`, `PassiveTrees`, `Tuning` "Passive trees"). Tree
+*content* is row B7; the one tree shipped now is a small **test tree** for Cindrel (11 nodes: stat nodes, two
+notables, two keystones). What is built, all numbers provisional until B15:
+- **Data:** a node is `{id, name, kind (start|small|notable|key), pos (-1..1, start in the middle), links, pct {stat: share}, rule (a BuildEvents rule), text}`. Stat nodes feed `Equipment.total_stats` as a % on top of the gear's; rule nodes join the player's `BuildEvents` bus under the source `tree`.
+- **Buying:** a node next to one you own (the free start counts); the price is `TREE_COST[kind] × (1 + 0.08 × nodes owned in that tree)` (small 120, notable 300, keystone 600); a keystone also needs 700 shards spent in its tree and only one may be owned. Spending takes carried shards first, then banked ones.
+- **Refund:** a node returns 70% of what was actually paid, to the bank. It is allowed only if every node left still joins the start and every keystone still has its spend, so a refund never strands a deeper node (the Last Epoch rule from the research).
+- **Respec stone** (`items_held.respec_stone`): refunds a whole tree in full. Two goals pay one for now (Crowned No More, The Spire Harder); more sources are for B7/B13.
+- **Earlier forms' trees stay active:** every owned node counts after you evolve, and a form's tree stays buyable (`PassiveTrees.lineage`). Pyrefang and Magmaul have no tree until B7.
+- **Shardkeeper stat buying is retired.** An older save (no `tree_aware` key) gets every shard it spent there back, in the bank, on load; its bought stats are dropped. A node a later version removes from a tree is refunded at 70% on load. New field: `passive_trees` (form → {node → shards paid}), read with a default.
+- **Not yet built:** the radial map view. The camp page is a list (Shardkeeper > Passive trees) on the shared menu so keyboard, mouse and pad work; the radial one-screen layout (below) comes with B7's real trees, when there are enough nodes to need it.
 - **One tree per form**, about **35 nodes** (owner, step 148): about 20 small % stat nodes in short clusters,
   about 10 **notables** (effects in the shared trigger/status language) and **3-4 keystones**. A form's tree is
   sized so you can afford about 20-25 nodes by the time you outgrow the form. Bought with **shards**; costs
@@ -206,6 +216,38 @@ best. Specialty ×2 stays. Tune in `Tuning`.
 - Every modifier is readable in the room: a sign on the enemies, the floor or the HUD, never a hidden number.
 - Each roll has at most one modifier per family, so a run is varied, not stacked in one direction.
 
+**Built (step 161, plan row B13a).** `Distortion` (`scripts/world/distortion.gd`) holds the roll; numbers in
+`Tuning` "Distorted dungeons".
+- **The Distortion Engine** (`DistortionEngine`) stands on the camp's stall line, south of the Market. It is an
+  aether-violet device, not a stall. It lists the dungeons you have cleared (listed regions only) and the modes
+  from Hard up that are open for that dungeon. Then it shows the roll: the value, the reward multiplier, the
+  core chance, each modifier and curse with its points. **Reroll** once for 40 carried shards, then **Arm it**.
+- **Arming only readies the roll.** You still walk to the dungeon through its field (dungeons are reached on
+  foot). The next build of that dungeon takes the roll's mode and modifiers; the field keeps story mode. Arming
+  drops a parked Gate Disk run, which was built without the roll. The door's "Enter?" question lists the roll
+  again, and the run panel shows `Distortion N · names` all run.
+- **Not saved.** Quit and reload and the dungeon is a normal run again. Curses hold only while you are inside
+  the dungeon (`PlayerController.distortion`, set from the zone each frame), so every way out lifts them.
+- **Per roll:** Hard 3 modifiers + 1 curse; Very Hard 3 + 2; Nightmare 4 + 2. Value = the mode's base
+  (2 / 4 / 6) + each pick's points. Every enemy's shards, XP and gold ×(1 + 0.04 × value). The boss drops an
+  **Aether Core** of the dungeon's element (Spire: Water; Hollow: Dark) at 15% + 2.5% per point, capped at 60%.
+  It goes into `inventory.materials` as `aether_core_<element>`, so no new save field. A clear counts
+  `distorted_<dungeon>` (the ascendancy feat B7 reads) and keeps `distort_best_<dungeon>`, both in `kills`.
+- **Always:** Elite and Super Elite odds ×1.5 (Elite surge makes it ×3), and the `VARIANT_CAP_*` caps still hold.
+
+| Family | Built modifiers (points) | Cue |
+|---|---|---|
+| Enemy empowerment | Hastened (3), Shielded (2), Volatile (2), Warded (2): every non-boss enemy gains that Elite trait | trait name on the nameplate, shield mesh |
+| Spawns | Elite surge (2); Elite vanguard (2): each ambush wave's first enemy is at least an Elite | Elite nameplates |
+| Hazard twists | Restless floor (1): hazards rest ×0.67; warnings unchanged | run panel line |
+| Layout and events | Restless halls (1, dungeons with event spots): an event at every spot, the backtrack spots included; kinds may repeat | the events themselves |
+| Boss twists | Champion's court (3): a Super Elite in the boss room; Honour guard (2): two Elites. The guard is a regular kind from the dungeon's own rooms, added to the boss room's first wave (no boss code) | the guard on its nameplate |
+| Curses | Frail mending (2): healing ×0.75; Blood price (1): 5% max HP per disk, never lethal; Thin guard (2): guard lets 45% through (perks scale with it); Dim mind (1): MP regen ×0.5 | run panel line |
+
+**Left for B13b:** the boss starting in its phase 2 arena, a move from another phase, hazards spreading or a
+second dungeon's hazard set, darkness, reshuffled waves, a roaming Rampager, the lasting Weaken curse, the
+reward curve tuned in B15, and a better Engine model.
+
 ## Element trees
 - Five trees (Fire, Water, Thunder, Dark, Ground), each with powerful nodes with **striking effects**
   (spectacle is the point: they must look and sound like big moments; art README §7, skill `sfx`).
@@ -214,7 +256,7 @@ best. Specialty ×2 stays. Tune in `Tuning`.
 - They build on element infusion and the status reactions (e.g. a Fire keystone: Burn stacks and detonates).
 
 ## Old saves
-Convert on load, never lose anything: flat chips and affixes map to their nearest new version; shards spent on
+(Passive trees: done in step 158, see above.) Convert on load, never lose anything: flat chips and affixes map to their nearest new version; shards spent on
 Shardkeeper stats are refunded; relics owned stay owned; new fields read with defaults (AGENTS.md).
 
 ## Research: passive trees (step 148)
@@ -272,5 +314,5 @@ maxroll and Last Epoch support could not be fetched from this session.
 ## Open questions (for the steps that build them)
 - **Shard economy:** shards now fund trees, respecs, rerolls, element trees and chip fusion. Step B15's
   economy pass sets income and prices so no sink starves the others.
-- The camp UI for a tree on pad and mouse (B6, GDD 16), and the node contents per form (B7).
+- The camp tree page is a list since step 158 (GDD 16); a drawn radial map and the node contents per form are B7.
 - Distortion values per modifier and the reward curve (B13).

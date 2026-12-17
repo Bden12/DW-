@@ -63,8 +63,11 @@ static func roll(spots: Array, backtrack: Array, rng: RandomNumberGenerator, for
 	var pool: Array = KINDS.duplicate()
 	_shuffle(pool, rng)
 	var picked: Array = []
-	for j in mini(per_run, mini(eligible.size(), pool.size())):
-		picked.append([eligible[j], pool[j]])
+	# Distinct kinds, unless more events than kinds are asked for (a Distorted run's Restless halls):
+	# then kinds repeat round the shuffled pool.
+	var n := mini(per_run, eligible.size()) if per_run > pool.size() else mini(per_run, mini(eligible.size(), pool.size()))
+	for j in n:
+		picked.append([eligible[j], pool[j % pool.size()]])
 	picked.sort_custom(func(a, b): return a[0] < b[0])
 	for pr in picked:
 		out.append({"kind": pr[1], "cell": spots[pr[0]]})

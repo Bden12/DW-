@@ -496,6 +496,14 @@ const STAT_BUY_EXP := 1.5
 const KO_SHARD_LOSS := 0.10
 ## Shardkeeper stat purchase size by Enums.Stat (HP and MP move in bigger steps).
 const STAT_BUY_AMOUNT := [10.0, 5.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+# --- Passive trees (step 158, GDD 22; every price provisional until B15's economy pass) ------
+## Base shard price of a node by kind; it climbs by TREE_CLIMB per node already owned in that tree.
+const TREE_COST := {&"small": 120.0, &"notable": 300.0, &"key": 600.0}
+const TREE_CLIMB := 0.08
+## Shards that must be spent in a tree before one of its keystones can be bought (the outer ring).
+const TREE_RING_SPEND := 700
+## The share of a node's price a refund gives back (a respec stone gives back all of it).
+const TREE_REFUND := 0.70
 ## Chip upgrades: shards and duplicate chips needed to go from grade g to g + 1.
 const CHIP_UPGRADE_SHARDS := [500, 3000]
 const CHIP_UPGRADE_DUPES := 3
@@ -748,3 +756,23 @@ const DEVENT_TIDE_SECONDS := 30.0
 const DEVENT_TIDE_SAFE_ABOVE := 1.6
 ## Mycel hermit: his stock sells at this share of the usual price.
 const DEVENT_HERMIT_DISCOUNT := 0.5
+
+# --- Distorted dungeons (GDD 22, plan row B13) ------------------------------------------------
+## Modifiers and curses per roll, by Enums.Mode (Normal is never distorted).
+const DISTORT_MODS := [0, 3, 3, 4]
+const DISTORT_CURSES := [0, 1, 2, 2]
+## The mode's share of the distortion value, by Enums.Mode.
+const DISTORT_MODE_VALUE := [0, 2, 4, 6]
+## Every Distorted run has more Elites and Super Elites (×this; Elite surge doubles it); capped by
+## VARIANT_CAP_ELITE / VARIANT_CAP_SUPER.
+const DISTORT_ELITE_BOOST := 1.5
+## Enemy shards, XP and gold: +this per point of distortion.
+const DISTORT_REWARD_PER_POINT := 0.04
+## The boss's Aether Core chance: base + per point, capped.
+const DISTORT_CORE_BASE := 0.15
+const DISTORT_CORE_PER_POINT := 0.025
+const DISTORT_CORE_CAP := 0.6
+## Restless floor: hazards' rest windows scale by this (warnings never shorten).
+const DISTORT_HAZARD_REST := 0.67
+## The one reroll's price in carried shards.
+const DISTORT_REROLL_SHARDS := 40
