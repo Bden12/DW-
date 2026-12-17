@@ -246,6 +246,9 @@ func _build_camp() -> void:
 	camp = FrontierCamp.new()
 	camp.progress = progress
 	vendors = camp.vendors
+	camp.engine.used.connect(func(p):
+		if not menu.is_open() and not p.is_dead():
+			GameMenus.open_distorter(menu, p, self))
 
 
 ## Shops stock a tier higher once Hard is unlocked (GDD 10).
@@ -677,6 +680,11 @@ func build_dungeon() -> void:
 		return
 	dungeon = current_def().dungeon_script.new()
 	dungeon.mode = mode
+	if distortion and distortion.dungeon_id == dungeon_records_id():
+		# An armed distortion (GDD 22): only the dungeon takes its mode; the field keeps story mode.
+		dungeon.mode = distortion.mode
+		dungeon.distortion = distortion
+		distortion = null
 	dungeon.rng.seed = rng.randi()
 	add_child(dungeon)
 	dungeon.room_sealed.connect(_on_room_sealed)
@@ -829,10 +837,13 @@ func ask_enter_dungeon(p: PlayerController) -> void:
 		hud.message("The way down is open, but the dungeon below is not dug yet.", 5.0)
 		return
 	var rec: Dictionary = progress.dungeon_records.get(dungeon_records_id(), {})
-	var lo := Difficulty.enemy_level(zone_band().x, zone_band().y, progress.level, mode)
-	var sub := "%s mode · enemies from Lv %d. The clock starts as you step in." % [Enums.MODE_NAMES[mode], lo]
+	var m := _run_mode()
+	var lo := Difficulty.enemy_level(zone_band().x, zone_band().y, progress.level, m)
+	var sub := "%s mode · enemies from Lv %d. The clock starts as you step in." % [Enums.MODE_NAMES[m], lo]
 	if rec.has("best"):
 		sub += " Best time: %s." % DungeonRun.format_time(rec.best)
+	if is_instance_valid(dungeon) and dungeon.distortion:
+		sub += "\nDISTORTED (%d): %s" % [dungeon.distortion.value(), "  ·  ".join(dungeon.distortion.lines())]
 	menu.footer = Callable()
 	menu.ask("Enter the %s?" % dungeon_title(), sub, "Yes, go in", "No, not yet",
 		func(): enter_dungeon(p))
@@ -887,6 +898,64 @@ func _frame_map() -> void:
 		hud.minimap.area = field.layout.bounds().grow(30.0)
 
 
+# --- Distorted dungeons (GDD 22, plan row B13) ---------------------------------------------------
+
+## The roll the camp's Distortion Engine armed, waiting for its dungeon to be built (not saved).
+var distortion: Distortion
+
+
+## The mode the dungeon in play runs on: a Distorted one's own, else story mode.
+func _run_mode() -> Enums.Mode:
+	return dungeon.mode if is_instance_valid(dungeon) else mode
+
+
+## Dungeons the engine can distort: ones you have cleared, with their titles.
+func distortable() -> Array:
+	var out: Array = []
+	for def in RegionDef.all():
+		if def.listed and def.dungeon_script != null and progress.dungeon_records.has(def.records_id) \
+				and Distortion.DUNGEONS.has(def.records_id):
+			out.append({"id": def.records_id, "name": def.dungeon_name if def.dungeon_name != "" else DrownedSpire.NAME,
+				"region": def.id})
+	return out
+
+
+## Arms a roll: the next build of its dungeon is Distorted. Any parked run is dropped (it was
+## built without it).
+func arm_distortion(d: Distortion) -> void:
+	distortion = d
+	drop_gate_return()
+	hud.message("The Engine hums. Walk to the %s through its field: it waits Distorted (%s)." % [
+		_dungeon_name_of(d.dungeon_id), Enums.MODE_NAMES[d.mode]], 8.0)
+
+
+func _dungeon_name_of(id: StringName) -> String:
+	for e in distortable():
+		if e.id == id:
+			return e.name
+	return String(id)
+
+
+## A Distorted boss's Aether Core (the element trees' material, GDD 22): a rare chance that the
+## distortion value raises.
+func _distorted_boss_core(d: Distortion, at: Vector3) -> void:
+	if rng.randf() >= d.core_chance():
+		return
+	var el := d.core_element()
+	drop_item(at, {"type": "material", "item": Distortion.core_id(el), "name": Distortion.core_name(el),
+		"color": Color(0.55, 0.8, 1.0)})
+
+
+## A Distorted clear: the ascendancy feat (B7 reads it) and the best value per dungeon.
+func _distorted_clear(d: Distortion) -> void:
+	progress.add_kill(Distortion.feat_key(d.dungeon_id))
+	var best := Distortion.best_key(d.dungeon_id)
+	if d.value() > int(progress.kills.get(best, 0)):
+		progress.kills[best] = d.value()
+	get_tree().create_timer(5.0, false).timeout.connect(func():
+		hud.message("Distortion %d cleared. Best on this dungeon: %d." % [d.value(), int(progress.kills.get(best, 0))], 8.0))
+
+
 ## The current region's dungeon name and records id (the camp and region 1: the Drowned Spire).
 func dungeon_title() -> String:
 	var def := RegionDef.by_id(region) if region != &"" else null
@@ -902,9 +971,13 @@ func _timer_text() -> String:
 	var rec: Dictionary = progress.dungeon_records.get(dungeon_records_id(), {})
 	var best := DungeonRun.format_time(rec.get("best_time", INF))
 	var title := dungeon_title()
-	var name := title if mode == Enums.Mode.NORMAL else "%s (%s)" % [title, Enums.MODE_NAMES[mode]]
+	var m := _run_mode() if is_instance_valid(dungeon) else mode
+	var name := title if m == Enums.Mode.NORMAL else "%s (%s)" % [title, Enums.MODE_NAMES[m]]
 	if is_instance_valid(dungeon) and dungeon.run.state == DungeonRun.State.RUNNING:
-		return "%s  %s\nBest %s" % [name, DungeonRun.format_time(dungeon.run.elapsed), best]
+		var line := "%s  %s\nBest %s" % [name, DungeonRun.format_time(dungeon.run.elapsed), best]
+		if dungeon.distortion:
+			line += "\n" + dungeon.distortion.short_line()
+		return line
 	return "%s  ·  best %s" % [name, best]
 
 
@@ -992,8 +1065,8 @@ func _on_chest_opened(chest: Chest, _p: PlayerController) -> void:
 		else Difficulty.enemy_level(zone_band().x, zone_band().y, progress.level, mode)
 	var best := 0
 	var best_color: Color = LootFactory.RARITY_COLORS[0]
-	for d in loot.roll_drops(rng, chest.loot_table, lvl, mode):
-		var made := LootFactory.make(rng, d, mode)
+	for d in loot.roll_drops(rng, chest.loot_table, lvl, _run_mode()):
+		var made := LootFactory.make(rng, d, _run_mode())
 		var r := RewardFx.loot_rarity(made)
 		if r > best or (r == best and best == 0):
 			best = r
@@ -1011,8 +1084,8 @@ func _on_treasure_dropped(at: Vector3, table: String) -> void:
 		urns_smashed += 1
 	else:
 		hud.message("The Tidepot drops what it was hiding.", 3.0)
-	for d in loot.roll_drops(rng, table, lvl, mode):
-		drop_item(at + Vector3(0.8, 0, 0), LootFactory.make(rng, d, mode))
+	for d in loot.roll_drops(rng, table, lvl, _run_mode()):
+		drop_item(at + Vector3(0.8, 0, 0), LootFactory.make(rng, d, _run_mode()))
 
 
 func _on_portal_used(p: PlayerController) -> void:
@@ -1025,6 +1098,8 @@ func _on_portal_used(p: PlayerController) -> void:
 	var nm_before := progress.mode_unlocked(Enums.Mode.NIGHTMARE)
 	var bag_before := progress.inventory.capacity
 	last_result = dungeon.run.finish(progress)
+	if dungeon.distortion:
+		_distorted_clear(dungeon.distortion)
 	if is_instance_valid(field) and field.waystone:
 		field.waystone.refresh()
 	if is_instance_valid(camp):
@@ -1113,7 +1188,7 @@ func _on_enemy_died(who: Combatant) -> void:
 	if e.variant >= Enums.Variant.ELITE:
 		progress.add_kill(&"elite" if e.variant == Enums.Variant.ELITE else &"super_elite")
 	var table := e.boss_rank if e.boss_rank != "" else VariantRoller.drop_key(e.variant)
-	var drops := loot.roll_drops(rng, table, e.level, mode)
+	var drops := loot.roll_drops(rng, table, e.level, _run_mode())
 	# The Leviathan may die over its well: its drops land on the floor in front of it.
 	var at: Vector3 = (e as SpireLeviathan).drop_point() if e is SpireLeviathan else (
 		(e as GloamMatriarch).drop_point() if e is GloamMatriarch else e.global_position)
@@ -1149,12 +1224,14 @@ func _on_enemy_died(who: Combatant) -> void:
 			if (e as SpireLeviathan).crown_broken:
 				drop_item(at, {"type": "material", "item": &"spire_core", "name": "Spire Core",
 					"color": Color(0.4, 0.9, 1.0)})
-				drops.append_array(loot.roll_drops(rng, "chest", e.level, mode).slice(0, 1))
+				drops.append_array(loot.roll_drops(rng, "chest", e.level, _run_mode()).slice(0, 1))
 			dungeon.open_portal()
 			hud.boss = null
 			hud.message("The Spire Leviathan sinks into the dark water. A portal opens.", 6.0)
+	if e.boss_rank == "boss" and is_instance_valid(dungeon) and dungeon.distortion:
+		_distorted_boss_core(dungeon.distortion, at)
 	for d in drops:
-		drop_item(at, LootFactory.make(rng, d, mode, Affinity.lean_element(e.affinity)))
+		drop_item(at, LootFactory.make(rng, d, _run_mode(), Affinity.lean_element(e.affinity)))
 
 
 ## Shards split into a few crystals; gold is one coin pile.
@@ -1285,6 +1362,8 @@ func _update_zone(delta: float) -> void:
 	if not is_instance_valid(player):
 		return
 	var z := zone_at(player.global_position)
+	# A Distorted run's curses hold only inside its dungeon (GDD 22): every way out lifts them.
+	player.distortion = dungeon.distortion if z == "dungeon" and is_instance_valid(dungeon) else null
 	if z != zone:
 		if z == "field" and zone == "dungeon":
 			hud.message("Back out under the open sky: %s." % SaltmereFlats.NAME, 4.0)

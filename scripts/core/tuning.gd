@@ -747,3 +747,23 @@ const DEVENT_TIDE_SECONDS := 30.0
 const DEVENT_TIDE_SAFE_ABOVE := 1.6
 ## Mycel hermit: his stock sells at this share of the usual price.
 const DEVENT_HERMIT_DISCOUNT := 0.5
+
+# --- Distorted dungeons (GDD 22, plan row B13) ------------------------------------------------
+## Modifiers and curses per roll, by Enums.Mode (Normal is never distorted).
+const DISTORT_MODS := [0, 3, 3, 4]
+const DISTORT_CURSES := [0, 1, 2, 2]
+## The mode's share of the distortion value, by Enums.Mode.
+const DISTORT_MODE_VALUE := [0, 2, 4, 6]
+## Every Distorted run has more Elites and Super Elites (×this; Elite surge doubles it); capped by
+## VARIANT_CAP_ELITE / VARIANT_CAP_SUPER.
+const DISTORT_ELITE_BOOST := 1.5
+## Enemy shards, XP and gold: +this per point of distortion.
+const DISTORT_REWARD_PER_POINT := 0.04
+## The boss's Aether Core chance: base + per point, capped.
+const DISTORT_CORE_BASE := 0.15
+const DISTORT_CORE_PER_POINT := 0.025
+const DISTORT_CORE_CAP := 0.6
+## Restless floor: hazards' rest windows scale by this (warnings never shorten).
+const DISTORT_HAZARD_REST := 0.67
+## The one reroll's price in carried shards.
+const DISTORT_REROLL_SHARDS := 40

@@ -84,3 +84,6 @@ confirm how rooms feel with a balance pass. It needs the Spire entry save for th
   own completion notice; never attach a second watcher.
 - Read the summary lines (`check.sh` prints failures and counters); grep logs, never cat them.
 - The bot is immortal in the dungeon: KOs in the report are simulated from the damage it took.
+- The unit runner calls every test in one frame: a node a test adds to the tree must be `free()`d,
+  never `queue_free()`d, or it stays for the rest of the run (step 161: a leftover enemy at the origin
+  broke `test_gun_aim`'s raycasts). Failures in another file after yours? Suspect a leftover node.
