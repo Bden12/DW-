@@ -218,25 +218,40 @@ func _process(delta: float) -> void:
 				mat.albedo_color = Color.WHITE if _flash_timer > 0.0 else _base_color
 
 
-## Status effects on the body (GDD 21 V4): one small looping effect per status that has one,
-## added while the status is active and removed when it ends (checked four times a second).
+## Status effects on the body (GDD 21 V4; step 187 adds StatusFx for the rest): one looping effect
+## per status that has one, added while the status is active and removed when it ends (checked four
+## times a second). At most StatusFx.MAX_DEBUFFS debuffs are drawn at once (StatusFx.PRIORITY).
 var _status_fx := {}
 var _status_fx_timer := 0.0
 
 
 func _sync_status_fx() -> void:
-	for kind in SpellFx.STATUS_LOOK:
-		var on := statuses.has(kind) and not is_dead()
-		var fx: GPUParticles3D = _status_fx.get(kind)
-		if on and (fx == null or not is_instance_valid(fx)):
-			fx = SpellFx.status_effect(kind, maxf(_body_height, 0.8), hit_radius() * 1.05)
-			if fx:
-				add_child(fx)
-				_status_fx[kind] = fx
-		elif not on and fx != null:
-			if is_instance_valid(fx):
-				fx.queue_free()
+	var active := []
+	if not is_dead():
+		for k in SpellFx.STATUS_LOOK.keys() + StatusFx.LOOK.keys():
+			if statuses.has(k):
+				active.append(k)
+	var want := StatusFx.shown(active)
+	for kind in _status_fx.keys():
+		if not kind in want:
+			var old_fx: Node3D = _status_fx[kind]
+			if is_instance_valid(old_fx):
+				if old_fx is GPUParticles3D:
+					old_fx.queue_free()
+				else:
+					StatusFx.end(old_fx)
 			_status_fx.erase(kind)
+	for kind in want:
+		var fx: Node3D = _status_fx.get(kind)
+		if fx != null and is_instance_valid(fx):
+			continue
+		if StatusFx.has_look(kind):
+			fx = StatusFx.make(kind, maxf(_body_height, 0.8), hit_radius())
+		else:
+			fx = SpellFx.status_effect(kind, maxf(_body_height, 0.8), hit_radius() * 1.05)
+		if fx:
+			add_child(fx)
+			_status_fx[kind] = fx
 
 
 ## Footsteps (step 19): the model says a foot came down; the sound depends on the ground under

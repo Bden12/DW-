@@ -137,6 +137,10 @@ func setup(p: PlayerProgress, f: CreatureFormDef) -> void:
 	_load_spells(f)
 	recompute_stats(true)
 	PlayerPlate.new().attach(self)
+	if not has_node(^"BarrierShell"):   # step 187 (V7): the barrier made visible
+		var shell := BarrierShell.new()
+		shell.name = "BarrierShell"
+		add_child(shell)
 	damaged.connect(func(_w, r): if not r.get("heal", false): caster.on_damaged())
 	step_volume_db = -9.0
 	# Getting hurt shakes the camera, harder for a bigger share of your HP.
@@ -473,7 +477,8 @@ func relic_extra_strike(enemy: Combatant, ctx: Dictionary, v: float, delay: floa
 			var extra := result.duplicate()
 			extra["damage"] = maxi(1, roundi(float(result.damage) * v))
 			extra["crit"] = false
-			enemy.receive(extra, self))
+			enemy.receive(extra, self)
+		ProcFx.echo(enemy))
 
 
 # --- Disks ---------------------------------------------------------------------------

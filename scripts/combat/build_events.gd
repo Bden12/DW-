@@ -128,8 +128,11 @@ func run_effect(e: Dictionary, ctx: Dictionary) -> void:
 		"heal":
 			if p != null:
 				p.heal(p.max_hp * float(e.get("v", 0.0)))
+				ProcFx.mend(p)
 		"damage_buff":   # step 152: +v damage on your weapon hits for secs (does not stack, takes the larger)
 			if p != null:
+				if p.chip_dmg_t <= 0.0:   # step 187: the surge shows when the buff starts, not on each refresh
+					ProcFx.surge(p)
 				p.chip_dmg_v = maxf(p.chip_dmg_v if p.chip_dmg_t > 0.0 else 0.0, float(e.get("v", 0.0)))
 				p.chip_dmg_t = float(e.get("secs", 4.0))
 		"barrier":   # step 152: a ward of v x max HP (kept if you already have a bigger one)
@@ -144,3 +147,4 @@ func run_effect(e: Dictionary, ctx: Dictionary) -> void:
 		"mp":
 			if p != null and p.caster != null:
 				p.caster.mp = minf(p.caster.mp + p.caster.max_mp * float(e.get("v", 0.0)), p.caster.max_mp)
+				ProcFx.mend(p, true)
