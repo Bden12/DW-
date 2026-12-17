@@ -1690,7 +1690,19 @@ func _release_spell(s: SpellDef, boost: float = 1.0) -> void:
 					spell_strike(enemy, s, boost)
 
 
-func spell_strike(enemy: Combatant, s: SpellDef, boost: float = 1.0) -> void:
+## An owned Cast relic with `effect`, or null. Until builds plan row B5 gives relics a universal slot,
+## Cast relics work on spells whenever they are owned, whatever weapon is in hand (no weapon is CAST).
+func spell_relic(effect: RelicDef.Effect) -> RelicDef:
+	for r in RelicDef.usable(relics, Enums.WeaponType.CAST):
+		if r.effect == effect:
+			return r
+	return null
+
+
+func spell_strike(enemy: Combatant, s: SpellDef, boost: float = 1.0, echo: bool = false) -> void:
+	var lens := spell_relic(RelicDef.Effect.EXECUTE)
+	if lens != null and not echo and enemy.hp < enemy.max_hp * RelicDef.EXECUTE_BELOW:
+		boost *= 1.0 + lens.power   # Hunter's Lens: the wounded fall harder
 	var expected := DamageCalc.spell(s.power, stats.wisdom,
 		progress.tech.get_tech(Enums.WeaponType.CAST), enemy.stats.spirit, enemy.stats.get_res(s.element)) * boost
 	var result := DamageCalc.roll(rng, expected, false)
@@ -1709,6 +1721,11 @@ func spell_strike(enemy: Combatant, s: SpellDef, boost: float = 1.0) -> void:
 	if _perk(&"spellweave"):
 		_weave_t = ArmorPerks.value(&"spellweave", "secs")
 	weapon_hit.emit(enemy, result, gained)
+	var hex := spell_relic(RelicDef.Effect.ECHO_FINISHER) if not echo else null
+	if hex != null and is_inside_tree() and not enemy.is_dead():   # Hex Echo: the hit rings once more
+		get_tree().create_timer(0.2, false).timeout.connect(func():
+			if is_instance_valid(enemy) and not enemy.is_dead() and not is_dead():
+				spell_strike(enemy, s, boost * hex.power, true))
 
 
 # --- Feedback ---------------------------------------------------------------------

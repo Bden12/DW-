@@ -174,6 +174,8 @@ static func _armor_page(player: PlayerController, slot: ArmorDef.Slot) -> Array:
 static func _relic_desc(player: PlayerController, r: RelicDef) -> String:
 	if r == null:
 		return ""
+	if r.works_on_spells():
+		return "Spells: %s\n(works on every spell you cast while you own it, whatever weapon you hold)" % r.description
 	var state := "active" if r.active_for(player.weapon) else "inactive with your %s weapon" % Enums.WEAPON_TYPE_NAMES[player.weapon.type]
 	return "%s weapons: %s\n(%s)" % [Enums.WEAPON_TYPE_NAMES[r.weapon_type], r.description, state]
 

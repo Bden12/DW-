@@ -12,8 +12,8 @@ extends DungeonBase
 ##   stage 3 drained: the vat floor is the shortcut across the ring; the stair (>) in its middle
 ##   lands by shrine 3 (z) → the Matriarch's arena (M).
 ## Row 135 adds the Rot Shaft's jump course, the combination room's crossing, event spots wired,
-## dressing and the bench scenario; row 136 the Thornwarden (B holds a stand-in fight that drops
-## the key); rows 137-138 the Matriarch (M is a plain room until then).
+## dressing and the bench scenario; row 136 (step 149) the Thornwarden in B, whose clearing drops
+## the key; rows 137-138 the Matriarch (M is a plain room until then).
 
 const ID := &"blightroot_hollow"
 const NAME := "Blightroot Hollow"
@@ -242,11 +242,10 @@ func _build() -> void:
 		[{"kind": "Gloomtoad", "count": 2}, {"kind": "Sporewing", "count": 2},
 			{"kind": "Leechling", "count": 4, "style": "hatch", "at": Vector3(20, 0, -7)}],
 	])
-	# East: the Thornwarden's room. Row 136 puts the Thornwarden here; until then an Elite Gloomtoad
-	# and its brood hold it, and the Rot Key falls when the room is clear.
+	# East: the Thornwarden (step 149), alone (a placed NORMAL entry: Hard adds no extras, as the
+	# Spire's sluice room); the Rot Key falls when the room is clear.
 	thornwarden_room = _ambush("B", &"thornwarden", [
-		[{"kind": "Gloomtoad", "count": 1, "at": Vector3.ZERO, "variant": Enums.Variant.ELITE},
-			{"kind": "Leechling", "count": 4}],
+		[{"kind": "Thornwarden", "count": 1, "at": Vector3(0, 0, -3.0), "variant": Enums.Variant.NORMAL}],
 	])
 	thornwarden_room.level_bonus = 2
 	thornwarden_room.cleared.connect(func(r: AmbushRoom):

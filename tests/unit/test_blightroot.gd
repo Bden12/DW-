@@ -147,8 +147,6 @@ func test_waves_fit_the_budget_and_cast_every_regular_kind() -> void:
 	var d := _hollow()
 	var cast := {}
 	for r in d.rooms + d.triggers:
-		if r.room_id == &"thornwarden":
-			continue   # the mini-boss's stand-in (row 136 replaces it)
 		for w in r.waves:
 			check(Encounter.wave_cost(w) <= 11.0, "%s wave within 11 points (%.1f)" % [r.room_id, Encounter.wave_cost(w)])
 			for e in w:

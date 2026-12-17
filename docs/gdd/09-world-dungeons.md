@@ -379,7 +379,7 @@ shrine 3, outside the Matriarch's arena.
 | Shrine 1 `q` | north of the hall, before the ring |
 | West | a **rot bulb** rots the vine wall; valve chamber `W` (ambush, Leechling pods, urns with a Hollowstump); valve 1 drains stage 1 **and the north rot pool** (backtrack 1); shrine 2 `u`; a second bulb and wall on a side path to secret `X` |
 | North | past the drained pool: secret `V`, then valve chamber `N`, **the combination room**: a Bogmarshal warband among spore traps and toxic pools; two bloom plates (in time) raise the sinking pads of a crossing over a channel to valve 2's island; valve 2 stops the room's spore traps |
-| East | three **bloom plates** in 10 s open the gate to `B`, the Thornwarden's room (row 136; an Elite Gloomtoad stands in) which drops the **Rot Key** |
+| East | three **bloom plates** in 10 s open the gate to `B`, the **Thornwarden**'s room (step 149: a rooted mini-boss, below) which drops the **Rot Key** |
 | South-east | the key door (backtrack 2) → **the Rot Shaft** (below) → valve chamber `D`, valve 3, and the Elite room `H` behind secret `Z` (Hard) → back up the shaft's return line to the ring |
 | Down | stair → shrine 3 `z` → arena `M` (plain until rows 137-138) |
 
@@ -405,6 +405,12 @@ not a fifth secret wall. The combination room's crossing is the same kit (`Bligh
 legs (`up`, `hard`, `hard_back`, `down`, `back`; `over`, `back`) are what the bot walks (`course_leg`). The dressing
 (`DungeonDressing`, the Hollow's theme) keeps clear of pads, ramps, plates, valves, bulbs, clutches and alcoves.
 Puzzle state lasts the run, like the Spire's levers: valves, vine walls and the gate plates mark a run-scoped `PuzzleSave` store and the run's keys, so a Gate Disk's saved run brings them back on a rebuilt Hollow (`restore_run`); a new run starts with the vat full. The stairs ask before they move you (the stair stands on the drained-vat shortcut).
+
+**The Thornwarden** (step 149, `Thornwarden`; GDD 08 table) stands alone in `B` (a placed Normal entry, so Hard adds
+no extras), the room's level +2. Its front is bark (half damage); circle it (it turns slowly) or bait **Uproot**: the
+charge always ends with it stuck in the mud for 2.5 s, open from every side and taking +50%. Its moves run thorns →
+uproot → roots. Clearing the room drops the **Rot Key** once. The bot fight takes about 34 s (stuck 1, 11 hits while
+stuck; the bot never circles), and the bot checks it was stuck and hit while stuck.
 
 Both dungeons extend `DungeonBase` (step 144): the scene's signals and members, the settings (band, secrets, look,
 mimic, affinities) and the building helpers; each dungeon answers `is_blocked`, `route`, `checkpoint_position`.

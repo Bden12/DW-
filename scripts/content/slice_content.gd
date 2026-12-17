@@ -455,7 +455,7 @@ static func relics() -> Array[RelicDef]:
 	out.append(_reward(&"arc_lattice", "Arc Lattice", Enums.WeaponType.FORCE, RelicDef.Effect.CHAIN_ARC,
 		"Charge blow arcs on through up to 4 more enemies within 5 m, 60% damage each", 0.6, 5.0, 4, &"spire_nightmare"))
 	out.append(_reward(&"hex_echo", "Hex Echo", Enums.WeaponType.CAST, RelicDef.Effect.ECHO_FINISHER,
-		"Combo finishers strike again at 60% damage", 0.6, 4.0, 3, &"level_20"))
+		"Each spell hit rings once more at 60% damage", 0.6, 4.0, 3, &"level_20"))
 	out.append(_reward(&"hunters_lens", "Hunter's Lens", Enums.WeaponType.CAST, RelicDef.Effect.EXECUTE,
 		"Hits on enemies under 25% HP deal +50% damage", 0.5, 4.0, 3, &"secret_all"))
 	return out
@@ -610,8 +610,12 @@ const ENEMIES := {
 		"color": Color(0.16, 0.42, 0.42), "speed": 0.0, "radius": 1.15, "hit": 1.15, "height": 2.4, "reward": 0.4},
 }
 
-## Mini-boss and boss of the Drowned Spire (GDD 08/09). "reward" stacks on the variant reward.
+## Mini-bosses and bosses (GDD 08/09): the Drowned Spire's, then Blightroot Hollow's Thornwarden
+## (step 149). "reward" stacks on the variant reward.
 const BOSSES := {
+	"Thornwarden":     {"role": "melee", "element": Enums.Element.GROUND, "boss": "mini_boss",
+		"stats": [1300, 0, 30, 90, 55, 20, 35], "growth": [110, 0, 2.8, 3.6, 2.4, 1.0, 0.7],
+		"color": Color(0.36, 0.28, 0.18), "speed": 2.4, "radius": 1.0, "hit": 1.05, "height": 3.0, "reward": 10.0},
 	"Sluiceguard":     {"role": "melee", "element": Enums.Element.WATER, "boss": "mini_boss",
 		"stats": [1300, 0, 30, 85, 60, 20, 40], "growth": [110, 0, 2.8, 3.5, 2.5, 1.0, 0.8],
 		"color": Color(0.35, 0.5, 0.65), "speed": 2.8, "radius": 0.9, "hit": 0.95, "reward": 10.0},
@@ -629,6 +633,7 @@ static func enemy_data(kind: String) -> Dictionary:
 static func make_enemy(kind: String) -> Enemy:
 	match kind:
 		"Sluiceguard": return Sluiceguard.new()
+		"Thornwarden": return Thornwarden.new()
 		"Spire Leviathan": return SpireLeviathan.new()
 		"Spout Pup": return SpoutPup.new()
 	return Enemy.new()

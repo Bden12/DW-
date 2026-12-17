@@ -61,6 +61,8 @@ New effects: **Execute** (+power damage to enemies under 25% HP), **Chain arc** 
 | Hex Echo | Cast | Echo finisher | Level 20 |
 | Hunter's Lens | Cast | Execute | Nothing Hidden (all secrets) |
 
+Cast relics (Hex Echo, Hunter's Lens): no weapon is Cast, so once earned they work on every spell hit, whichever relic is worn (Hex Echo: one echo at 60%; Lens: +50% under 25% HP). The menu and HUD say "on spells". Step 151; they move to the universal relic slot in builds plan row B5 (GDD 22).
+
 The full game has 3–4 relics per weapon type and relic rarity tiers that scale their numbers.
 
 ## Disks (consumables)

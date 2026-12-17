@@ -37,6 +37,12 @@ const PARRY_COUNTER := 0.6
 ## SLUICEGUARD_OPEN seconds (GDD 08).
 const SLUICEGUARD_GUARD_MULT := 0.5
 const SLUICEGUARD_OPEN := 4.0
+## The Thornwarden (Blightroot Hollow's mini-boss, step 149): its bark takes THORNWARDEN_BARK_MULT of a
+## blow or shot from its front arc; after an Uproot charge it is stuck THORNWARDEN_STUCK s, bark open,
+## taking THORNWARDEN_OPEN_MULT (the opening its own move makes, GDD 18).
+const THORNWARDEN_BARK_MULT := 0.5
+const THORNWARDEN_STUCK := 2.5
+const THORNWARDEN_OPEN_MULT := 1.5
 
 ## Gate Siege lanes (step 75 D3): the seconds between members of one lane's group coming out of a
 ## maw, and the +/- jitter on each gap, so a wave arrives as a column and not a bunch.

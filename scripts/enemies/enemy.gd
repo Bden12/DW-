@@ -2786,7 +2786,7 @@ func receive(result: Dictionary, from: Node = null) -> void:
 		_latch_shake = 0
 		_throw_off()
 	if result.get("guarded", false) and not is_dead() and _state == State.MOVE:
-		animate("bc_block", 0.3)   # the claw jolts back and settles
+		animate(EnemyMoves.basic(kind, "block", "bc_block"), 0.3)   # the claw (or bark) jolts back and settles
 	if profile.get("pattern", "") == "mimic":
 		_count_clam_hit(result)
 

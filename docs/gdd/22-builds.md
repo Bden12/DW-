@@ -12,7 +12,7 @@ A review of the systems (step 147) found that power comes almost entirely from *
 - the Shardkeeper's per-stat price makes spreading shards evenly cheapest, so every character converges;
 - three spells, all from the form; statuses mostly hurt the player; elements are reactive (resistances);
 - switching weapon type costs hundreds of hits with no way back;
-- the two Cast relics (Hex Echo, Hunter's Lens) look inert: `RelicDef.active_for` needs the held weapon's
+- the two Cast relics (Hex Echo, Hunter's Lens) were inert (fixed on spells in step 151, plan row B0): `RelicDef.active_for` needs the held weapon's
   type to be CAST, which no weapon is.
 
 Armor perks (GDD 06, steps 129-133) are the model to follow: they change *how* you play.

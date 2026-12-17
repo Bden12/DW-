@@ -31,6 +31,11 @@ func active_for(w: WeaponDef) -> bool:
 	return w != null and w.type == weapon_type
 
 
+## A Cast relic works on spells whenever it is owned (no weapon is CAST), so it never reads as inactive.
+func works_on_spells() -> bool:
+	return weapon_type == Enums.WeaponType.CAST
+
+
 ## The owned relics that work with weapon type `t`.
 static func usable(list: Array, t: Enums.WeaponType) -> Array[RelicDef]:
 	var out: Array[RelicDef] = []

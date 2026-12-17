@@ -2235,6 +2235,79 @@ def rootstalker(c: Creature):
         c.sculpt(f"Arm{i}", "arm", a, 0.009, 1500)
 
 
+
+def thornwarden(c: Creature):
+    """Blightroot Hollow's mini-boss (step 149): a hulking warden of living root, about 3 m tall. A
+    barrel trunk braided from roots under overlapping bark plates, a mossy hump bristling with
+    thorns, a small bark head sunk between the shoulders with two glowing knots for eyes and antler
+    roots, thick root-bound legs splaying into the ground, a maul of knotted root and stone for a
+    right fist and a long-clawed root hand on the left. A glowing heart-knot in the chest."""
+    for i in range(2):   # legs: joint at the hip, ground at y = -1.12
+        s = _side(c, f"Leg{i}")
+        g = Sculpt("main")
+        g.add(limb((0, 0.04, 0), (0.02 * s, -0.55, 0.0), 0.22, 0.18))                     # thigh
+        g.add(limb((0.02 * s, -0.55, 0.0), (0.0, -0.98, 0.05), 0.18, 0.16), k=0.06)       # shin
+        g.add(blob((0, -0.5, -0.15), (0.17, 0.13, 0.12)), "accent", k=0.03)                # bark knee
+        for k in range(4):   # roots twisting round the leg
+            a0 = math.tau * k / 4.0
+            g.add(limb((math.sin(a0) * 0.2, -0.1, math.cos(a0) * 0.2),
+                       (math.sin(a0 + 1.2) * 0.17, -0.85, math.cos(a0 + 1.2) * 0.17), 0.04, 0.03), "dark", k=0.03)
+        for k in range(4):   # splayed root toes
+            a = math.radians(-60.0 + 40.0 * k)
+            g.add(limb((0, -1.0, 0.02), (math.sin(a) * 0.36 * s, -1.1, -math.cos(a) * 0.36), 0.08, 0.035), "dark", k=0.05)
+        g.carve(rbox((0, -1.22, 0), (0.8, 0.1, 0.8), 0.0), k=0.006)
+        c.sculpt(f"Leg{i}", "leg", g, 0.012, 1400)
+
+    b = Sculpt("main")   # trunk (hips at 1.12)
+    b.add(blob((0, 0.1, 0.02), (0.4, 0.24, 0.3)), "dark")                                 # pelvis of roots
+    b.add(blob((0, 0.72, 0.02), (0.64, 0.6, 0.5)), k=0.12)                                # barrel trunk
+    for i in range(10):   # braided roots winding up round the trunk
+        a0 = math.tau * i / 10.0
+        a1 = a0 + 0.8
+        p0 = (math.sin(a0) * 0.5, 0.15, math.cos(a0) * 0.4)
+        p1 = (math.sin(a1) * 0.55, 1.05, math.cos(a1) * 0.42)
+        b.add(limb(p0, p1, 0.07, 0.06), "dark" if i % 3 == 0 else None, k=0.04)
+    for (y, xs, tilt) in ((0.42, (-0.2, 0.2), -4), (0.7, (-0.3, 0.0, 0.3), -8), (0.98, (-0.17, 0.17), -16)):
+        for x in xs:   # overlapping bark plates on the chest, like scales
+            b.add(blob((x, y, -0.5 + 0.08 * abs(x)), (0.16, 0.13, 0.05), (tilt, 0, -12 * x)), "accent", k=0.02)
+    b.add(blob((0, 1.2, 0.22), (0.55, 0.3, 0.4)), "belly", k=0.1)                         # mossy hump
+    for (x, y, z) in ((0.3, 1.4, 0.3), (-0.28, 1.38, 0.36), (0.0, 1.48, 0.12), (0.42, 1.2, 0.48), (-0.4, 1.15, 0.45)):
+        b.add(tip((x, y - 0.12, z), (x * 1.1, y + 0.2, z + 0.12), 0.06), "claw", k=0.01)  # thorns
+    b.add(ball((0, 0.66, -0.52), 0.08), "glow", k=0.01)                                   # heart-knot
+    c.sculpt("Hips", "body", b, 0.014, 3600)
+
+    h = Sculpt("main")   # bark head, a heavy brow, antler roots
+    h.add(blob((0, 0.08, -0.04), (0.23, 0.2, 0.22)))
+    h.add(blob((0, 0.22, -0.13), (0.25, 0.06, 0.14), (-10, 0, 0)), "accent", k=0.04)         # bark brow
+    h.carve(ball((0.12, 0.12, -0.24), 0.07), k=0.02, slot="dark", sym=True)                  # eye hollows
+    h.carve(rbox((0, -0.04, -0.24), (0.12, 0.025, 0.06), 0.01), k=0.02, slot="dark")          # mouth split
+    for sx in (1.0, -1.0):
+        h.add(limb((0.12 * sx, 0.24, 0.0), (0.28 * sx, 0.46, 0.1), 0.05, 0.03), "claw", k=0.02)
+        h.add(limb((0.28 * sx, 0.46, 0.1), (0.3 * sx, 0.62, 0.02), 0.03, 0.015), "claw", k=0.01)
+    c.sculpt("Head", "head", h, 0.009, 1800)
+    c.eyes("Head", 0.06, (0.12, 0.12, -0.22), (0.3, 0.0, -1.0), lid=0.4, lid_slot="accent", iris=0.8, segs=10)
+
+    for i in range(2):   # arms: bark pauldron, root arm; the maul (right) or root claws (left)
+        jn = f"Arm{i}"
+        s = _side(c, jn)
+        a = Sculpt("main")
+        a.add(blob((0, 0.02, 0), (0.29, 0.22, 0.29)), "accent")                               # pauldron
+        a.add(limb((0, -0.05, 0), (0, -0.66, -0.02), 0.17, 0.15), k=0.05)
+        a.add(limb((0, -0.66, -0.02), (0, -1.12, -0.12), 0.15, 0.13), k=0.05)
+        a.add(limb((0.06 * s, -0.1, 0.1), (0.08 * s, -1.0, 0.02), 0.035, 0.025), "dark", k=0.03)   # sinew root
+        if s > 0:
+            a.add(blob((0, -1.3, -0.12), (0.31, 0.28, 0.31)), "dark", k=0.06)                   # the maul
+            a.add(blob((0.12, -1.42, -0.3), (0.15, 0.13, 0.15)), "accent", k=0.03)              # stone set in it
+            for (x, z) in ((0.28, -0.1), (-0.25, -0.15), (0.05, -0.42)):
+                a.add(tip((x * 0.8, -1.3, z * 0.8 - 0.12), (x * 1.3, -1.32, z * 1.3 - 0.12), 0.05), "claw", k=0.01)
+        else:
+            a.add(blob((0, -1.2, -0.12), (0.17, 0.13, 0.17)), "dark", k=0.04)
+            for k in range(3):
+                x = (k - 1) * 0.09
+                a.add(limb((x, -1.26, -0.15), (x * 1.3, -1.6, -0.28), 0.04, 0.02), "claw", k=0.02)
+        c.sculpt(jn, "arm", a, 0.011, 2000)
+
+
 BUILDERS = {
     "keeper_disk": _keeper_builder("keeper_disk"),
     "keeper_chip": _keeper_builder("keeper_chip"),
@@ -2258,6 +2331,7 @@ BUILDERS = {
     "warden": warden,
     "mender": mender,
     "sluiceguard": sluiceguard,
+    "thornwarden": thornwarden,
     "spire_leviathan": spire_leviathan,
     "spire_leviathan_coil": leviathan_coil,
     "warcaller": warcaller,
