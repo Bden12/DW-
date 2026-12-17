@@ -961,7 +961,7 @@ static func _forge_root(menu: MenuScreen, player: PlayerController) -> Array:
 		"action": func(): menu.push("Sapstones", func(): return _forge_sapstones(menu, player))})
 	# Step 165 (B10): reroll one perk or affix; targeted chests from goals.
 	out.append({"text": "Reroll a perk or affix", "icon": "upgrade",
-		"desc": "Change ONE perk or ONE affix on a bag item; everything else on it stays. Costs a Sapstone of its tier (or a weapon's components) and gold, more each time.",
+		"desc": "Change ONE perk or ONE affix on a worn or bagged item; everything else on it stays. Costs a Sapstone of its tier (or a weapon's components) and gold, more each time.",
 		"action": func(): menu.push("Reroll: choose an item", func(): return _forge_reroll_items(menu, player))})
 	var nchest := BuildTargets.chests(sp)
 	out.append({"text": "Targeted chests", "icon": "bag", "tag": "%d held" % nchest, "disabled": nchest < 1,
@@ -988,17 +988,21 @@ static func _forge_root(menu: MenuScreen, player: PlayerController) -> Array:
 ## Step 165 (B10): the bag's gear that has a perk or an affix to reroll.
 static func _forge_reroll_items(menu: MenuScreen, player: PlayerController) -> Array:
 	var out: Array = []
-	for g in player.progress.inventory.gear:
+	var pool: Array = player.progress.equipment.pieces()   # worn gear first, then the bag
+	pool.append_array(player.progress.inventory.gear)
+	for g in pool:
 		var item: GearItem = g
 		if Reroll.targets(item).is_empty():
 			continue
-		var fe := gear_entry(player, item, {"tag": "×%d" % item.rerolls if item.rerolls > 0 else ""})
+		var worn := player.progress.equipment.is_equipped(item)
+		var tag := ("worn" if worn else "") + (" ×%d" % item.rerolls if item.rerolls > 0 else "")
+		var fe := gear_entry(player, item, {"tag": tag.strip_edges()})
 		fe.erase("compare")
 		fe["action"] = func(): menu.push("Reroll: %s" % item.display_name(), func(): return _forge_reroll_targets(menu, player, item))
 		out.append(fe)
 	if out.is_empty():
 		out.append({"text": "(nothing with a perk or affix in the bag)", "icon": "lock", "disabled": true,
-			"desc": "Dropped gear rolls perks and affixes; shop gear has none. Unequip a piece to reroll it."})
+			"desc": "Dropped gear rolls perks and affixes; shop gear has none. Worn pieces can be rerolled too."})
 	out.append({"text": "Back", "icon": "back", "desc": "", "action": func(): menu.back()})
 	return out
 
