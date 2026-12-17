@@ -106,15 +106,17 @@ const DRESSING := {
 	"water_deep": Color(0.05, 0.08, 0.04), "water_shallow": Color(0.12, 0.17, 0.07),
 	"puddle": Color(0.1, 0.13, 0.07), "weed": Color(0.2, 0.3, 0.12),
 	"coral": [Color(0.6, 0.55, 0.35), Color(0.5, 0.6, 0.3), Color(0.7, 0.45, 0.5), Color(0.45, 0.4, 0.3)],
-	"corner_props": ["rubble", "column", "rubble"],
+	"corner_props": ["fungi", "roots", "fungi", "stump"],   # step 188: grown, not built
 	"room_light": Color(0.7, 0.85, 0.55), "room_light_energy": 1.0,
 	"room_lights": {"q": Color(1.0, 0.8, 0.55), "u": Color(1.0, 0.8, 0.55), "z": Color(1.0, 0.8, 0.55),
 		"M": Color(0.6, 0.85, 0.45)},
 	"bare_rooms": "M",
-	"weed_share": 0.25, "sconce_share": 0.1, "rubble_share": 0.1, "ruin_share": 0.05,
+	"weed_share": 0.35, "sconce_share": 0.14, "rubble_share": 0.06, "ruin_share": 0.05,
 	"room_themes": {}, "signatures": {},
 	# Step 180: peat floors under a net of roots, root-bound peat walls (no flagstones, no ashlar).
 	"floor_style": "roots", "wall_style": 1, "root": Color(0.23, 0.17, 0.11),
+	# Step 188: hanging roots for weed, shelf fungi with glowcaps for sconces.
+	"weed_kind": "roots", "sconce_kind": "fungus", "wall_prop_share": 0.6,
 }
 ## The rot in the vat and the north pool (sickly, never red: red is the warning).
 const ROT_COLOR := Color(0.28, 0.36, 0.12)
