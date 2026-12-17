@@ -120,9 +120,12 @@ Cindrel line, feature by form:
 
 Cindrel is now the painted fox (`tools/blender/fox_to_cindrel.py`), so the line follows the fox (step 171, Pyrefang first):
 Pyrefang is the fox grown into a lean upright fire-fox. Same white coat (`Pyrefang.color` is white; black comes from the
-fire accent) with Cindrel's black mask, ear tips, gloves and boots; the insides of its tall ears and the tufts along its
-jaw are flame blades; a fur ruff points down at the ember core; black fur blades run down the spine under a flame mane at
-the nape; the tail is big and bushy with black streaks into a black tip and a bigger flame. Magmaul still awaits its pass.
+fire accent) with Cindrel's black mask (one band across both eyes; heavy black brows in a V scowl over amber eyes narrowed into a glare by sculpted lids; a snarl with creased muzzle and bared fangs), broad triangular ears with black
+backs and tips and ember-orange insides, a white cheek ruff tipped with embers; a fur ruff points down at the ember core; black fur blades run down the spine under a flame mane at
+the nape; the tail is big and bushy with black streaks into a black tip and a bigger flame. A black flame of fur runs up the chest from the core into the ruff, as on Cindrel; tufts break the
+outline everywhere (cheeks, crown, inside the ears, neck, elbows, hips, hocks, tail), and the body is a lean V (deep chest,
+narrow waist, slim hips, knees). Every black mark ends in fur tufts, never a clean line
+(Cindrel's painted coat does this with brush strokes; sculpted forms use `kit.fur` around the paint). Magmaul still awaits its pass.
 
 ### Model detail pass (step 24)
 All ten stand-ins in `ModelLibrary` were reworked so they read as characters rather than stacks of primitives, without changing their rigs (the pivots `CreatureModel` animates, their heights and gaits are unchanged):

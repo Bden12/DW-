@@ -156,6 +156,14 @@ func _process(_delta: float) -> bool:
 				m.push("Passive trees", func(): return GameMenus._trees_page(m, player))
 				var at := Ascendancy.tree_for(&"pyrefang")
 				m.push(at.display_name, func(): return AscendancyPage.page(m, player, &"pyrefang"), "Feat points: %d of %d left" % [Ascendancy.points_left(p, &"pyrefang"), Ascendancy.earned(p)])
+			"minortrait":   # step 170: the Evolution Shrine's minor-trait pick for an evolved Pyrefang
+				p.level = 16
+				p.form_id = &"pyrefang"
+				player.become(SliceContent.pyrefang())
+				player.recompute_stats()
+				var m: MenuScreen = arena.menu
+				GameMenus.open_evolution(m, player, arena.evolutions)
+				m.push("Minor trait", func(): return AscendancyPage.pick_page(m, player, &"pyrefang"), "Permanent, like the branch.")
 			"shop":
 				var m: MenuScreen = arena.menu
 				GameMenus.open_shop(m, player, arena.shops[&"armory"])

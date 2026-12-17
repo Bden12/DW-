@@ -37,3 +37,22 @@ Part of the `creature-model` skill; `SKILL.md` says when to read this.
   (raise them as `add` limbs, about 0.025 thick: 0.017 broke into dashes, 0.03 read as a watermelon); and a vein drawn as a
   straight limb between two surface points sinks inside a curved part: place its points on the surface (`on_sac` in the
   builder). `_jit(i, k)` scatters warts and blisters the same way every rebuild.
+- **Eyes and ears** (step 173, Pyrefang): a bare `c.eyes` ball in a round socket reads as googly/buggy. Sculpt the
+  lids into the head after the socket carve (an upper and a lower flattened, tilted `blob` in the mask's slot) for an
+  almond eye; keep `iris` at 0.72 or less (a bigger iris ellipsoid swallows the pupil and leaves a glowing bead) and
+  raise `pupil` (0.66) instead, so no white ring shows. The kit `lid` ball only works in a deep socket (else it pokes
+  out of the skull as bumps). A fox ear is a stack of flattened, tilted blobs narrowing to a `tip`, coloured with
+  offset `paint` slabs (back, tip, inside); a round `tip` cone reads as a horn. Judge both on the `face` close-up.
+- **Black marks must look like fur, not clean lines** (step 173). Cindrel's fox gets this from its hand-painted
+  texture (`fox_to_cindrel.py` keeps the painted coat as the `fox_fur` material; brush-stroke edges). A sculpted model
+  gets it from `kit.fur(shape, amp, period, comb, seed)` around a `paint` shape: the border breaks into pointed tufts
+  combed along `comb` (towards the white). Sizes that read: face marks amp 0.035–0.04, period 0.022; gloves and boots
+  amp 0.09, period 0.026–0.03; a tail tip amp 0.14. Small amps vanish on the body's coarser grid.
+- **A mark on a curved chest** (step 174): build it from blobs that are deep in z (half-depth about 0.15) so every one
+  meets the surface; a flame is a wide base plus tilted narrow tongues of uneven height, each wrapped in `fur`. A
+  single `fur` blob reads as a plain oval (a target). Tufts that stick out of the tail inflate its mesh boxes, which
+  `hitbox_audit` counts as volume: give the reason in `KNOWN` rather than shrinking the tail.
+- **An intense face** (step 175): brows and upper lids tilt *down toward the nose* (positive z-roll on the +x side;
+  a negative roll reads sad or calm), brows in the mask's slot (white brow slabs read as blocks), a smaller pupil
+  (0.5) shows more glowing iris, and a snarl is a short dark gap carve plus `claw`-slot fangs and two thin crease
+  limbs on the muzzle. Keep the lip and crease shapes small or the muzzle turns lumpy from the front.
