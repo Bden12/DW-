@@ -59,7 +59,7 @@ func test_drops_roll_a_perk_from_their_family() -> void:
 			var d: Dictionary = LootFactory._gear(r, GearItem.of_armor(SliceContent.armor(fam)), _drop())
 			check(ArmorPerks.pool(fam).has((d.item as GearItem).perk), fam + " rolls from its pool")
 	var w: Dictionary = LootFactory._gear(r, GearItem.of_weapon(SliceContent.weapon("Longblade")), _drop())
-	eq((w.item as GearItem).perk, &"", "weapons have no perk")
+	check(not ArmorPerks.pool("Bark Plate").has((w.item as GearItem).perk), "a weapon never rolls an armor perk (step 154: it rolls a weapon perk)")
 
 
 func test_shop_armor_has_no_perk() -> void:
