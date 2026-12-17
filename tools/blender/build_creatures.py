@@ -2186,7 +2186,7 @@ def gloam_matriarch(c: Creature):
             g.add(ball((x, -0.46, -0.64), 0.042), "dark", k=0.015)                              # toe pad
             g.add(tip((x, -0.46, -0.66), (x + (k - 1) * 0.03 * s, -0.48, -0.8), 0.033), "claw")
         g.carve(rbox((0, -0.6, 0), (0.6, 0.1, 0.9), 0.0), k=0.008)
-        c.sculpt(f"Leg{i}", "leg", g, 0.008, 2300)
+        c.sculpt(f"Leg{i}", "leg", g, 0.008, 2000)
 
     b = Sculpt("main")   # body (hips at 0.62): hunched, folded, sagging
     b.add(blob((0, 0.2, 0.02), (0.76, 0.5, 0.68)))
@@ -2209,7 +2209,7 @@ def gloam_matriarch(c: Creature):
         z = (-0.42, -0.3, -0.18, 0.62, 0.72, 0.8)[k]
         y = 0.62 - (0.06 if k < 3 else 0.32) - abs(z) * 0.05
         b.add(tip((0, y, z), (0, y + 0.22 - k % 3 * 0.03, z + 0.06), 0.055), "claw")
-    c.sculpt("Hips", "body", b, 0.008, 5200)
+    c.sculpt("Hips", "body", b, 0.008, 4600)
 
     m = Sculpt("dark")   # the moss mantle: lumpy moss over the shoulders, bark slabs, fungus shelves
     m.add(blob((0, 0.6, -0.34), (0.58, 0.11, 0.28)))
@@ -2237,7 +2237,7 @@ def gloam_matriarch(c: Creature):
         r.add(limb(mid, end, 0.026, 0.012), k=0.015)
         if k % 3 == 1:
             r.add(limb(mid, (mid[0] * 1.15, mid[1] - 0.14, mid[2] + 0.06), 0.018, 0.008), k=0.01)
-    c.sculpt("Hips", "roots", r, 0.006, 2000, max_cell=0.012)
+    c.sculpt("Hips", "roots", r, 0.006, 1700, max_cell=0.012)
 
     v = Sculpt("glow")   # the venom sac: three lobes, bumpy, a net of dark veins, a darker cap
     v.add(blob((0, 0.74, 0.22), (0.5, 0.38, 0.44)))
@@ -2248,20 +2248,25 @@ def gloam_matriarch(c: Creature):
         a, h = _jit(j, 31) * math.tau, _jit(j, 32)
         at = (math.cos(a) * 0.42 * (1.0 - h * 0.5), 0.72 + h * 0.3, 0.22 + math.sin(a) * 0.38 * (1.0 - h * 0.5))
         v.add(ball(at, 0.035 + _jit(j, 33) * 0.03), k=0.03)
-    for a in range(7):
-        t = math.tau * a / 7.0
-        top = (math.sin(t) * 0.12, 1.02, 0.27 + math.cos(t) * 0.1)
-        mid = (math.sin(t) * 0.36, 0.88, 0.24 + math.cos(t) * 0.32)
-        v.paint(limb(top, mid, 0.026), "dark")
-        v.paint(limb(mid, (math.sin(t) * 0.5, 0.6, 0.22 + math.cos(t) * 0.42), 0.02), "dark")
-        v.paint(limb(mid, (math.sin(t + 0.4) * 0.48, 0.72, 0.22 + math.cos(t + 0.4) * 0.42), 0.014), "dark")  # branch
-    c.sculpt("Hips", "sac", v, 0.008, 3600)
+    def on_sac(phi, th):   # a point on the main lobe's surface (phi from the top), just proud of it
+        return (math.sin(phi) * math.sin(th) * 0.5 * 1.01, 0.74 + math.cos(phi) * 0.38 * 1.01,
+                0.22 + math.sin(phi) * math.cos(th) * 0.44 * 1.01)
+    for a in range(7):   # thin raised veins wandering down from the crown, each with a fork (on the surface)
+        t = math.tau * a / 7.0 + _jit(a, 51) * 0.4
+        pts = [on_sac(0.32 + j * 0.24, t + math.sin(j * 1.9 + a * 2.3) * 0.22) for j in range(6)]
+        for j in range(5):
+            v.add(limb(pts[j], pts[j + 1], 0.027 - j * 0.002, 0.025 - j * 0.002), "dark", k=0.014)
+        side = 1.0 if a % 2 else -1.0
+        fork = [pts[2], on_sac(1.15, t + 0.3 * side), on_sac(1.42, t + 0.55 * side)]
+        v.add(limb(fork[0], fork[1], 0.02, 0.018), "dark", k=0.012)
+        v.add(limb(fork[1], fork[2], 0.018, 0.016), "dark", k=0.012)
+    c.sculpt("Hips", "sac", v, 0.007, 3400)
     eggs = []
     for j in range(9):
         a = j * 2.4
         rr = 0.05 + (j % 3) * 0.06
         eggs.append(((math.sin(a) * rr, 1.06 - rr * 0.25, 0.26 + math.cos(a) * rr), (0.06, 0.052, 0.06), "glow"))
-    c.balls("Hips", "sac_eggs", eggs, segs=10)
+    c.balls("Hips", "sac_eggs", eggs, segs=8)
 
     h = Sculpt("main")   # head: a broad skull under a scowling brow, cheeks, eardrums, a fanged maw
     h.add(blob((0, 0.0, -0.06), (0.52, 0.26, 0.4)))
@@ -2289,7 +2294,7 @@ def gloam_matriarch(c: Creature):
         h.add(tip((x, -0.04, -0.42 + abs(x) * 0.18), (x * 0.96, -0.04 - n, -0.44 + abs(x) * 0.18), 0.022), "claw")
     for x in (-0.3, -0.12, 0.12, 0.3):
         h.add(tip((x, -0.13, -0.4 + abs(x) * 0.15), (x * 0.95, -0.06, -0.42 + abs(x) * 0.15), 0.02), "claw")
-    c.sculpt("Head", "head", h, 0.007, 4600)
+    c.sculpt("Head", "head", h, 0.007, 4200)
     c.eyes("Head", 0.09, (0.29, 0.33, -0.13), (0.3, 0.1, -1.0), lid=0.5, lid_slot="dark", iris=0.68, segs=14)
 
     k = Sculpt("accent")   # the crown: knotted rot-bark spires fanned round the back of the skull
@@ -2309,7 +2314,7 @@ def gloam_matriarch(c: Creature):
             mid = tuple(base[j] * 0.45 + top[j] * 0.55 for j in range(3))
             k.add(blob((mid[0] * 1.15, mid[1], mid[2] + 0.02), (0.07, 0.035, 0.06)), "glow", k=0.02)  # fungal caps
             k.add(blob((mid[0] * 1.2, mid[1] + 0.1, mid[2] + 0.04), (0.045, 0.025, 0.04)), "glow", k=0.02)
-    c.sculpt("Head", "crown", k, 0.007, 2800)
+    c.sculpt("Head", "crown", k, 0.007, 2500)
 
     for i in range(2):   # heavy forelegs: elbow knob, jointed clawed fingers
         s = _side(c, f"Arm{i}")

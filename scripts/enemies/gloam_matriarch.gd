@@ -178,11 +178,15 @@ var sac_tinted := 0   # tests: surfaces the venom tint took
 
 func _tint_sac() -> void:
 	var venom := StandardMaterial3D.new()
-	venom.albedo_color = Color(0.45, 0.75, 0.18)
+	# A wet, lit-from-within bladder: low enough emission that its lobes, blisters and veins still
+	# shade (step 162: at 1.2 the glow washed it into one flat blob).
+	venom.albedo_color = Color(0.3, 0.55, 0.1)
 	venom.emission_enabled = true
 	venom.emission = Color(0.4, 0.85, 0.15)
-	venom.emission_energy_multiplier = 1.2
-	venom.roughness = 0.35
+	venom.emission_energy_multiplier = 0.4
+	venom.roughness = 0.22
+	venom.rim_enabled = true
+	venom.rim = 0.6
 	for n in model.find_children("*sac*", "", true, false):
 		for mi in [n] + n.find_children("*", "MeshInstance3D", true, false):
 			if not (mi is MeshInstance3D) or (mi as MeshInstance3D).mesh == null:
