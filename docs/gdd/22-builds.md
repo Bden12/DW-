@@ -190,10 +190,10 @@ test tree's node ids are gone; a save that held them gets 70% back on load (as f
   the +3 effect" needs that effect, so taking the +3 alternative moves +10 to its alternative too (and blocks picking the old one).
 
 ### Crafting and targeting
-- **Forge reroll:** reroll one perk or affix on an item (Sapstones or components); the rest locks.
+- **Forge reroll** (**settled**, step 165, B10): reroll one perk or affix on an item (Sapstones or components, plus gold, rising per reroll); the rest locks; pay, see old vs new, keep either. See GDD 06.
 - **Early corruption** (region 1 on): a lighter gamble, reroll or twist, **never shatter**. Full corruption
   (GDD 11) stays endgame.
-- **Targeted rewards:** goal chests and a rotating vendor offer gear with a chosen perk family or status theme.
+- **Targeted rewards** (**settled**, step 165, B10): goal chests let you pick a status, weapon family or armor family; the Curio Trader restocks on a new theme at every return to camp. See GDD 06. B11's early corruption plugs into the same Forge reroll pages (`Reroll`).
 
 ### Catch-up tech
 Tech gain for any type below your highest is multiplied by ×1.5 (owner) until it reaches about half of your

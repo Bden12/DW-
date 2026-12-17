@@ -32,6 +32,10 @@ var puzzles_solved: Dictionary = {}
 var locked_forms: Dictionary = {}
 ## Goals whose reward was claimed at the Shardkeeper (GDD 21 §7): goal id -> true.
 var goals_claimed: Dictionary = {}
+## Step 165 (B10): the Curio Trader's visit counter (a new themed stock each return to camp) and which of the
+## stock's slots (0..) are already sold this visit.
+var curio_visit := 0
+var curio_sold: Array = []
 ## What the Compendium has met (step 107): enemy kind -> true, FloorHazard.Kind -> true.
 var met_kinds: Dictionary = {}
 var met_hazards: Dictionary = {}

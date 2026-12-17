@@ -65,6 +65,20 @@ static func _lean_stats(g: GearItem) -> Array:
 	return [] if g.is_weapon() else SliceContent.ARMOR_LEAN.get(g.armor.family, [])
 
 
+## Public lean helpers (the Forge reroll uses the same family lean as a drop).
+static func lean_stats_for(g: GearItem) -> Array:
+	return _lean_stats(g)
+
+
+static func lean_res_for(g: GearItem) -> int:
+	return _lean_res(g)
+
+
+## Step 165: finishes a bare piece of gear as a drop of `drop` would (perk, affixes, slots).
+static func finish_gear(rng: RandomNumberGenerator, g: GearItem, drop: Dictionary) -> GearItem:
+	return _gear(rng, g, drop)["item"]
+
+
 ## Step 128: the element an armor family resists (NEUTRAL, 0, when it has none).
 static func _lean_res(g: GearItem) -> int:
 	if g.is_weapon():

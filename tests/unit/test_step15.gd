@@ -172,7 +172,7 @@ func test_minimap_share_within_bounds() -> void:
 func test_frontier_camp_is_a_closed_hub_with_a_realm_portal() -> void:
 	var camp := FrontierCamp.new()
 	camp._ready()
-	eq(camp.vendors.size(), 8, "every stall is in camp")
+	eq(camp.vendors.size(), 9, "every stall is in camp")
 	check(camp.portal != null and not camp.portal.home, "the camp's Realm Portal (it opens the region menu)")
 	check(FrontierCamp.RECT.has_point(Vector2(camp.portal.position.x, camp.portal.position.z)), "inside the camp")
 	check(FrontierCamp.RECT.has_point(Vector2(FrontierCamp.SPAWN.x, FrontierCamp.SPAWN.z)), "you start in camp")

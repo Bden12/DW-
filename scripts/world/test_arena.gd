@@ -255,7 +255,8 @@ func _build_camp() -> void:
 func refresh_shops() -> void:
 	var hard := progress.mode_unlocked(Enums.Mode.HARD)
 	shops = {&"disk_shop": Shop.disk_shop(), &"chip_shop": Shop.chip_shop(hard),
-		&"armory": Shop.armory(hard), &"arms_dealer": Shop.arms_dealer(hard)}
+		&"armory": Shop.armory(hard), &"arms_dealer": Shop.arms_dealer(hard),
+		&"curio": Shop.curio(progress)}
 
 
 func _in_camp() -> bool:
@@ -352,6 +353,10 @@ func go_to_hub(p: PlayerController, keep_run := false) -> void:
 	dungeon = null
 	field = null
 	_clear_loose()
+	if region != &"":   # step 165 (B10): every return to camp restocks the Curio Trader on a new theme
+		progress.curio_visit += 1
+		progress.curio_sold.clear()
+		refresh_shops()
 	region = &""
 	zone = "camp"
 	if not camp.is_inside_tree():
