@@ -808,10 +808,12 @@ func _field_phase(player: PlayerController) -> void:
 # --- The Drowned Spire ---------------------------------------------------------------------------
 
 func _dungeon_phase(player: PlayerController) -> void:
-	if _first_dungeon is BlightrootHollow:
-		_hollow_phase(player)
-		return
-	var d := _first_dungeon as DrownedSpire
+	var d: DrownedSpire = null
+	if is_instance_valid(_first_dungeon):
+		if _first_dungeon is BlightrootHollow:
+			_hollow_phase(player)
+			return
+		d = _first_dungeon as DrownedSpire
 	if is_instance_valid(d):
 		trap_diggers = maxi(trap_diggers, d.trap_sprung)
 	if quick and arena.zone == "dungeon" and arena.outdoor < 0.02:

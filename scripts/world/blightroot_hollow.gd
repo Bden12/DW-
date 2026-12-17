@@ -36,31 +36,31 @@ const MAP := [
 	"##############NNNNNNNNNNN######MMMMMMM###",
 	"##############NNNNNNNNNNN#########.######",
 	"###################.#############zzz#####",
-	"###################e######TTTTT##zzz#####",
+	"###################.######TTTTT##zzz#####",
 	"###################......VTTTTT##zzz#####",
 	"######lll##########x######TTTTT###<######",
-	"######lll##########x#####################",
-	"######lll##########.#####################",
-	"#######X###########.#####################",
-	"#######.########......e##################",
-	"#######.######e..........################",
-	"#######w######.111111111.################",
+	"######lll##########x#...#########...#####",
+	"######lll##########.#.e.#########.e.#####",
+	"#######X###########.#...#########...#####",
+	"#######.########.......##...#############",
+	"#######.######............e.#############",
+	"#######w######.111111111....#############",
 	"#WWWWW#o######.122222221.####BBBBBBB#####",
 	"#WWWWW#P######r123333321.####BBBBBBB#####",
 	"#WWWWW#.######r123333321.##b#BBBBBBB#####",
 	"#WWWWW....wo...1233>3321..b.gBBBBBBB#####",
-	"#WWWWW###.####.123333321.##b#BBBBBBB#####",
-	"#WWWWW###.####.123333321..###BBBBBBB#####",
-	"#WWWWW###.####.122222221..###BBBBBBB#####",
+	"#WWWWW###.#....123333321.##b#BBBBBBB#####",
+	"#WWWWW###.#.e..123333321..###BBBBBBB#####",
+	"#WWWWW###.#....122222221..###BBBBBBB#####",
 	"#########.####.111111111..###############",
-	"########uuu###..........e.K.#############",
-	"########uuu#####......e####jfffffffff####",
-	"########uuu########.#######jjjfffffff####",
-	"###################.#######ffjfffffff####",
-	"###################e#######ffjjj..fff####",
-	"###################.#######ffffjfffffHHH#",
-	"###################P#######ffffjjjjjZHHH#",
-	"###################.#qqq###ffffjjffffHHH#",
+	"########uuu###..........#.K.#############",
+	"########uuu#####.......####jfffffffff####",
+	"########uuu########....####jjjfffffff####",
+	"###################..e.####ffjfffffff####",
+	"###################....####ffjjj..fff####",
+	"################....#######ffffjfffffHHH#",
+	"################.e.P#######ffffjjjjjZHHH#",
+	"################....#qqq###ffffjjffffHHH#",
 	"###################..qqq###fffffjjfff####",
 	"###################.#qqq###ffffffjfff####",
 	"###################s###########DDDDD#####",
@@ -290,6 +290,7 @@ func _build_valves() -> void:
 		v.hazard_tags = tags
 		v.position = layout.room_center(spots[i][0]) + spots[i][1]
 		add_child(v)
+		_persist(v, StringName("valve%d" % (i + 1)))
 		var k := i
 		v.turned.connect(func(_v): _drain(k))
 		valves.append(v)
@@ -343,11 +344,15 @@ func _rim(area: Rect2) -> Node3D:
 	return rim
 
 
-func _drain(k: int) -> void:
+func _drain(k: int, silent := false) -> void:
 	if drained[k]:
 		return
 	drained[k] = true
-	_fade_out(_vat_rot[k])
+	run.add_key(StringName(valves[k].save_key))
+	if silent:
+		_vat_rot[k].queue_free()
+	else:
+		_fade_out(_vat_rot[k])
 	_vat_walls[k].queue_free()
 	if k == 0 and not pool_drained:
 		pool_drained = true
@@ -366,6 +371,35 @@ func _fade_out(n: Node3D) -> void:
 		n.free()
 
 
+## Puzzle state lasts the run, not the save: each piece marks `puzzle_store` (PuzzleSave keys) and
+## the run's keys carry the same names, so a Gate Disk's saved run lays them back on a rebuilt Hollow
+## (restore_run). A new run starts with every valve shut, like the Spire's levers.
+var puzzle_store := {}
+
+
+func _persist(piece: Node, id: StringName) -> void:
+	piece.save_id = id
+	piece.save_key = PuzzleSave.key(ID, id)
+	piece.store = puzzle_store
+
+
+## After GateReturn.apply_run: what the saved run had solved comes back, silently.
+func restore_run() -> void:
+	for k in run.keys:
+		if String(k).begins_with(String(ID) + "/"):
+			puzzle_store[String(k)] = true
+	for v in valves:
+		v.apply_solved()
+	for w in vine_walls.values():
+		w.apply_solved()
+	plates.apply_solved()
+	for i in valves.size():
+		if valves[i].is_turned:
+			_drain(i, true)
+	if drained[2]:
+		stair_down.set_lock("")
+
+
 func stages_drained() -> int:
 	return drained.count(true)
 
@@ -374,9 +408,9 @@ func stages_drained() -> int:
 func _build_stairs() -> void:
 	stair_down = _stair(layout.center_v(layout.find(">")[0]), "go down the stair", "Stair down", 0.0)
 	stair_down.set_lock("The stair lies under the rot. Drain the vat.")
-	stair_down.used.connect(func(p): travel_requested.emit(p, landing_point()))
+	stair_down.used.connect(func(p): travel_requested.emit(p, landing_point(), "Go down the stair?"))
 	stair_up = _stair(layout.center_v(layout.find("<")[0]) + Vector3(0, 0, 1.0), "climb back up", "Stair up", PI)
-	stair_up.used.connect(func(p): travel_requested.emit(p, stair_top_point()))
+	stair_up.used.connect(func(p): travel_requested.emit(p, stair_top_point(), "Climb back up to the vat?"))
 
 
 func _stair(at: Vector3, action: String, title: String, turn: float) -> DungeonDoor:
@@ -411,7 +445,9 @@ func _build_puzzles() -> void:
 		var vw := VineWall.new()
 		vw.size = Vector3(TileLayout.CELL + 0.2, LevelGeometry.WALL_HEIGHT, 0.8)
 		_place_across(vw, cell)
+		_persist(vw, StringName("vines_%d_%d" % [cell.x, cell.y]))
 		add_child(vw)
+		vw.rotted.connect(func(w): run.add_key(StringName(w.save_key)))
 		vine_walls[cell] = vw
 	for cell in layout.find("o"):
 		var to_wall := Vector2i.ZERO
@@ -431,6 +467,8 @@ func _build_puzzles() -> void:
 	_place_across(plate_gate, layout.find("g")[0])
 	add_child(plate_gate)
 	plates = _plates(layout.find("b"), [plate_gate])
+	_persist(plates, &"plates")
+	plates.solved.connect(func(bp): run.add_key(StringName(bp.save_key)))
 
 
 func _plates(cells: Array, opens: Array) -> BloomPlates:

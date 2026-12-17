@@ -367,8 +367,8 @@ sap pods `S`; the gate waystone `w` is the Wardheart.
 Check: `tools/sh/check.sh --region gloamfen --at siege` (3 min), the whole route is `--region gloamfen` (8 min).
 
 ### Blightroot Hollow (step 144, plan row 134)
-Region 2's dungeon (`scripts/world/blightroot_hollow.gd`, map from `tools/blightroot_map.py`, 41x47; 451 open cells
-besides the 81-cell vat, close to the plan's 440). Galleries ring **the Vat**, a 9x9 pit of rot in three nested
+Region 2's dungeon (`scripts/world/blightroot_hollow.gd`, map from `tools/blightroot_map.py`, 41x47; 504 open cells
+besides the 81-cell vat: the plan's 440 plus six 3x3 event alcoves). Galleries ring **the Vat**, a 9x9 pit of rot in three nested
 stages; each of three valves drains one stage (an invisible rim round each stage, shots pass, until its valve turns),
 and the drained floor becomes the shortcut across the ring. Stage 3 bares the stair in the middle; it lands by
 shrine 3, outside the Matriarch's arena.
@@ -389,8 +389,8 @@ Secrets (3 on Normal, 4 on Hard): `Y` the nook by the hall (chest and real urns)
 (four clutches pulse as you step in; smash them all before they hatch for the rich chest, else beat the brood for a
 plain one), `V` the **Trial of Rot** (four bloom plates among spore traps in time), `Z` the Elite room off the shaft
 (Hard). Waves stay within 11 points on Normal and cast every regular kind of the region; Hard grows them with
-`HARD_EXTRAS`. Six `e` spots are on the map for row 135 (some sit in corridors: row 135 widens them to 3x3).
-Puzzle state lasts the run (no `save_id`: a new run rebuilds the Hollow, like the Spire's levers).
+`HARD_EXTRAS`. Six `e` spots sit in 3x3 alcoves off the ring and corridors (one by the landing) for row 135 to wire.
+Puzzle state lasts the run, like the Spire's levers: valves, vine walls and the gate plates mark a run-scoped `PuzzleSave` store and the run's keys, so a Gate Disk's saved run brings them back on a rebuilt Hollow (`restore_run`); a new run starts with the vat full. The stairs ask before they move you (the stair stands on the drained-vat shortcut).
 
 Both dungeons extend `DungeonBase` (step 144): the scene's signals and members, the settings (band, secrets, look,
 mimic, affinities) and the building helpers; each dungeon answers `is_blocked`, `route`, `checkpoint_position`.

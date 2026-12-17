@@ -30,7 +30,7 @@ signal treasure_dropped(at: Vector3, table: String)
 ## A key fell where `at` is (a mini-boss's): the scene drops the pickup (the run keeps it by `item`).
 signal key_dropped(at: Vector3, item: StringName, key_name: String)
 ## A stair (or any way within the dungeon) moves a player: the scene places them at `at`.
-signal travel_requested(player: PlayerController, at: Vector3)
+signal travel_requested(player: PlayerController, at: Vector3, question: String)
 
 # --- Settings (each dungeon sets them in _init) ----------------------------------------------------
 var dungeon_id: StringName = &""
@@ -135,6 +135,12 @@ func checkpoint_position() -> Vector3:
 
 func open_portal() -> ReturnPortal:
 	return null
+
+
+## After a Gate Disk's saved run is laid back on a rebuilt dungeon (GateReturn.apply_run): bring back
+## whatever the run had changed that its keys record.
+func restore_run() -> void:
+	pass
 
 
 # --- Building helpers -----------------------------------------------------------------------------

@@ -55,7 +55,6 @@ rect(25, 40, 26, 42, "n")             # secret nook (teaches secrets)
 vline(19, 29, 38)
 put(19, 37, "s")
 put(19, 33, "P")
-put(19, 31, "e")
 put(20, 35, ".")
 rect(21, 34, 23, 36, "q")             # shrine 1
 
@@ -67,10 +66,6 @@ hline(16, 22, 28)
 vline(14, 17, 27)                     # west gallery
 vline(24, 17, 26)                     # east gallery
 rect(25, 24, 25, 26, ".")
-put(14, 17, "e")
-put(22, 16, "e")
-put(22, 28, "e")
-put(24, 27, "e")
 put(14, 20, "r")                      # roots in the west gallery
 put(14, 21, "r")
 # The vat: three rings that drain a stage per valve; the stair in the middle.
@@ -97,7 +92,6 @@ rect(6, 12, 8, 14, "l")               # Trial of the Swarm
 vline(19, 9, 15)
 put(19, 12, "x")
 put(19, 13, "x")
-put(19, 10, "e")
 hline(20, 24, 11)
 put(25, 11, "V")
 rect(26, 10, 30, 12, "T")             # Trial of Rot
@@ -132,6 +126,12 @@ put(34, 12, "<")
 rect(33, 9, 35, 11, "z")              # shrine 3
 put(34, 8, ".")
 rect(31, 1, 37, 7, "M")               # the Gloam Matriarch's arena
+
+# --- Event spots (row 135 wires DungeonEvents): six 3x3 alcoves, e in the middle, off the route's
+# corridors and never touching a room (that would add a door) or a gate (that would make a way round it).
+for c0, r0 in [(16, 32), (20, 29), (21, 13), (25, 16), (11, 23), (33, 13)]:
+    rect(c0, r0, c0 + 2, r0 + 2, ".")
+    put(c0 + 1, r0 + 1, "e")
 
 ROOMS = "AWNBDMquznlTH"
 SECRETS = {"Y": "n", "X": "l", "V": "T", "Z": "H"}
@@ -212,6 +212,11 @@ for k, why in gates.items():
     if leaked:
         problems.append("%s: still reachable %s" % (why, leaked))
 
+for r in range(H):
+    for c in range(W):
+        if at(c, r) == "e" and any(not walkable(at(c + dc, r + dr)) or at(c + dc, r + dr) in ROOMS
+                                   for dc in (-1, 0, 1) for dr in (-1, 0, 1)):
+            problems.append("event spot (%d, %d) has no 3x3 room" % (c, r))
 walk = sum(1 for r in range(H) for c in range(W) if walkable(at(c, r)))
 vat = sum(1 for r in range(H) for c in range(W) if at(c, r) in "123>")
 print("const MAP := [")

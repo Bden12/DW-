@@ -44,7 +44,12 @@ func test_layout_parses_with_rectangle_rooms_and_the_plans_size() -> void:
 				if l.at(c, r) in ["1", "2", "3", ">"]:
 					vat += 1
 	eq(vat, 81, "the vat is 9 x 9")
-	check(walk - vat >= 400 and walk - vat <= 480, "about 440 open cells besides the vat (%d)" % (walk - vat))
+	check(walk - vat >= 400 and walk - vat <= 520, "about 440 open cells besides the vat, plus the event alcoves (%d)" % (walk - vat))
+	for c in l.find("e"):
+		for dr in [-1, 0, 1]:
+			for dc in [-1, 0, 1]:
+				check(l.is_floor(c.x + dc, c.y + dr) and not l.at(c.x + dc, c.y + dr) in BlightrootHollow.ROOM_CHARS,
+					"event spot %s sits in a 3x3 alcove" % str(c))
 	eq(l.find("e").size(), 6, "six event spots for row 135")
 	eq(l.find("q").size() + l.find("u").size() + l.find("z").size(), 27, "three 3x3 shrines")
 
@@ -205,3 +210,31 @@ func test_path_ambushes_stay_off_the_vat() -> void:
 		var box := Rect2(t.position.x - t.size.x * 0.5, t.position.z - t.size.y * 0.5, t.size.x, t.size.y)
 		check(not box.intersects(vat), "%s's spawn box is clear of the vat" % t.room_id)
 	d.free()
+
+
+func test_a_saved_run_restores_its_puzzles_on_a_rebuilt_hollow() -> void:
+	# A Gate Disk saved below the stair: after a quit the Hollow is built fresh and the run laid back on it.
+	var d := _hollow()
+	for v in d.valves:
+		v.finish_turn()
+	for w in d.vine_walls.values():
+		w.rot()
+		w.advance(Tuning.VINE_DECAY_SECONDS + 0.1)
+	d.plates._solve(false)
+	d.run.set_checkpoint(&"shrine3")
+	var saved := GateReturn.make(GloamfenField.ID, d.landing_point(), d.run)
+	d.free()
+	var e := _hollow()
+	GateReturn.apply_run(saved, e.run)
+	e.restore_run()
+	eq(e.stages_drained(), 3, "the vat stays drained")
+	check(e.pool_drained, "the north pool stays drained")
+	check(e.vine_walls.values().all(func(w): return w.is_rotted), "the vine walls stay rotted")
+	check(e.plates.is_solved and e.plate_gate.is_open, "the plates stay solved and their gate open")
+	eq(e.stair_down.lock_text, "", "the stair stays open")
+	var seen := _reach(e, e.layout.find("E")[0])
+	check(seen.has(e.layout.find(">")[0]), "from the entrance the stair is reachable again")
+	e.free()
+	var fresh := _hollow()
+	eq(fresh.stages_drained(), 0, "a new run starts with the vat full")
+	fresh.free()
