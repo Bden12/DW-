@@ -292,8 +292,8 @@ and `el_ground`; `ElementTrees` holds the content. Pages: Shardkeeper > **Elemen
   element's status: half your hits apply Burn / Chill / Shock / Poison / Weaken), four tier-2 nodes (two small, two
   build-defining notables), and one tier-3 **keystone**, the spectacle. Links: start-a1-a2-NA, start-b1-b2-NB, start-N1; NA and NB both join the keystone.
 - **Price:** shards (small 480 / notable 1200 / key 2400, climbing 8% per node owned in that tree; the keystone also needs
-  3500 spent in the tree) **and** Aether Cores of the element (1 / 2 / 4). A full primary costs 14 cores; the first tier
-  of a secondary 4. Cores come from B13's Distorted-dungeon bosses (`inventory.materials.aether_core_<element>`). All provisional until B15.
+  3500 spent in the tree) **and** Aether Cores of the element (1 / 2 / 4). A full primary costs 5 cores (step 172: smalls cost none, notables 1, the keystone 2; was 14); the first tier
+  of a secondary 1. Cores come from B13's Distorted-dungeon bosses (`inventory.materials.aether_core_<element>`). Prices set in step 172 (see Economy targets).
 - **Primary and secondary:** the first element tree you buy into becomes your **primary** (`PlayerProgress.element_primary`,
   the one new save field, read with a default). A second tree is the **secondary** and stops at tier 1; a third stays shut
   ("only one primary and one secondary"). Give up the primary's last node (or respec it) and it empties; a lone
@@ -369,8 +369,45 @@ maxroll and Last Epoch support could not be fetched from this session.
 | Last Epoch echoes *(search: [Last Epoch support](https://support.lastepoch.com/hc/en-us/articles/46361853651867-What-are-Echo-Modifiers))* | modifiers make an echo harder and more rewarding; tougher ones pay more | distortion value raises rewards |
 | Dead Cells *(search: [PCGamesN](https://www.pcgamesn.com/dead-cells/update-final))* | its one-hit curse became something you outlast for a reward; Boss Cell difficulty steps were smoothed | curses priced into the reward; small, even steps |
 
+## Economy targets (step 172, plan row B15)
+**Measured** (3 `--full` bot runs, medians; `balance_run.gd` economy table; pickups and field rewards only, no
+dismantling, no Distorted runs, bot has no tree or chip, so it is a floor):
+
+| Stage | Gold | Shards |
+|---|---|---|
+| Field (Saltmere) trip | 533 | 729 |
+| Normal Spire clear | 4,027 | 5,340 |
+| Hard Spire clear | 14,370 | 17,742 |
+
+Hard pays ~3.3x Normal although mode rewards are unchanged: more enemies per wave (+1), higher enemy levels
+(shards, gold and XP scale with level), variants and grade+1 loot (dismantle value). Very Hard and Overload are not measured.
+Evolution opens at Lv 15 + 300 tech + one Normal Spire clear (`SliceContent.evolutions`), so a player evolves around the
+start of Hard; there is no second evolution yet.
+
+**Full prices** (`tools/tree_cost.gd`, one keystone, 8% climb): a form tree 15,150 shards (base sum only 6,000; the climb
+is the main knob); an element primary 10,935 shards + 5 cores; a secondary's tier 1 about 2,200 + 1 core.
+
+**Targets (kept):**
+| Sink | Target | Check against income |
+|---|---|---|
+| Form tree (15,150) | the whole tree by the end of the first Hard clear (field + Normal + Hard about 23,800 shards), about 64% of that income | leaves ~8,600 shards for the rest |
+| Chip upgrade 500 / 3,000, fusion 400 / 1,500 / 4,000 | one fusion or upgrade per run at any stage, the top one about a quarter of a Hard clear | fine |
+| Element primary (10,935 shards) | shards about 0.6 of a Hard clear; **cores are the gate**: about 14 Distorted clears | see below |
+| Respec / refund | 70% refund, so a rebuild loses about 30%; a stone is the free way | unchanged |
+| Gold sinks (rerolls 150-3,500 climbing to 5x, corruption 200-4,500, Prime switch 400 / 1,000 / 2,500, Curio 2.5x) | a Hard clear (14,370 gold) buys a few rerolls on one top item; a Normal clear covers early rerolls and a first Prime switch | unchanged |
+
+**One change:** `ETREE_CORES` 1/2/4 to 0/1/2 (a primary 14 to 5 cores, a secondary's tier 1 4 to 1). With a boss core chance of
+0.15 + 0.025 x value (about 0.35 at a typical Hard run), 14 cores meant about 40 Distorted clears, far beyond "a late sink";
+5 cores is about 14. Shard prices were left alone: the measured income matches the targets above.
+
+**Build variety and GDD 09 targets (not fully measurable):** the bot carries no tree nodes, chips or perks, so `--full` still
+measures the old baseline. `hits_table.gd` prints 0 below minimum. Rooms against the earlier targets (Normal dodger): A 29%
+(target 53), B 44% (40), C 71% (110); the Normal boss at a person's pace 551% skilled (422-467% in the last pass, target ~140%,
+unchanged in kind). Still open: a bot that buys tree nodes and chips to re-measure with the builds active, a keystone/relic/perk
+comparison table (no outlier was looked for numerically), the Distorted-run income and core drops, WEAPON_DAMAGE_MULT and
+REGULAR_DMG notes (GDD 04/09) not re-measured, and Very Hard / Overload income.
+
 ## Open questions (for the steps that build them)
-- **Shard economy:** shards now fund trees, respecs, rerolls, element trees and chip fusion. Step B15's
-  economy pass sets income and prices so no sink starves the others.
+- **Shard economy:** set in step 172 (see Economy targets); re-measure once a bot buys trees.
 - The camp tree page is a list since step 158 (GDD 16); a drawn radial map and the node contents per form are B7.
 - Distortion values per modifier and the reward curve (B13).

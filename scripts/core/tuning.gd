@@ -526,9 +526,10 @@ const TREE_RING_SPEND := 700
 ## The share of a node's price a refund gives back (a respec stone gives back all of it).
 const TREE_REFUND := 0.70
 ## Step 167 (B14, GDD 22 Element trees): five trees bought with shards AND Aether Cores of that element.
-## A premium on purpose (about 4x the passive prices); provisional until B15.
+## A premium on purpose (about 4x the passive prices). Step 172 (B15): cores gate only notables and the keystone
+## (a primary 5 cores, about 14 Distorted clears at a boss core chance of ~0.35; was 14 cores, ~40 clears).
 const ETREE_COST := {&"small": 480.0, &"notable": 1200.0, &"key": 2400.0}
-const ETREE_CORES := {&"small": 1, &"notable": 2, &"key": 4}
+const ETREE_CORES := {&"small": 0, &"notable": 1, &"key": 2}
 const ETREE_RING_SPEND := 3500
 ## A secondary element tree stops at this tier (the primary goes to tier 3, the keystone).
 const ETREE_SECONDARY_TIER := 1
