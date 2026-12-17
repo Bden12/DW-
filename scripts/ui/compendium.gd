@@ -209,7 +209,7 @@ static func stat_example(id: String, c: Dictionary) -> String:
 			lines.append("= ATK %.1f" % c.atk)
 		"HP":
 			var f: CreatureFormDef = c.form
-			lines.append("%s Lv %d: base %s + growth %s × %d levels + gear %s, then the % from gear and passive trees on top" % [f.display_name, c.level, B.num(f.base_stats.hp),
+			lines.append("%s Lv %d: base %s + growth %s × %d levels + gear %s, then the %% from gear and passive trees on top" % [f.display_name, c.level, B.num(f.base_stats.hp),
 				B.num(f.growth.hp), c.level - 1, B.num((c.gear as StatBlock).hp)])
 			lines.append("= %s HP" % B.num(s.hp))
 		"MP":

@@ -735,6 +735,11 @@ static func _enemy_entry(c: Dictionary, kind: String) -> Dictionary:
 
 # --- Hazards ------------------------------------------------------------------------------------------
 
+## One glyph per FloorHazard.Kind; a kind added later falls back to a safe glyph instead of crashing the book.
+const HAZARD_ICONS := {FloorHazard.Kind.SHOCK: "st_shock", FloorHazard.Kind.GEYSER: "st_chill", FloorHazard.Kind.MIRE: "st_bind",
+	FloorHazard.Kind.POISON: "st_poison", FloorHazard.Kind.TOXIC: "st_poison", FloorHazard.Kind.ROOTS: "st_bind"}
+
+
 static func hazard_entries(c: Dictionary) -> Array:
 	var out: Array = []
 	var p: PlayerProgress = c.p
@@ -758,13 +763,19 @@ static func hazard_entries(c: Dictionary) -> Array:
 					["Blast", "%.1f m radius: %s of max HP (%s), thrown %s m" % [FloorHazard.GEYSER_RADIUS, B.pct(FloorHazard.GEYSER_DAMAGE * mult), B.num(hp * FloorHazard.GEYSER_DAMAGE * mult), B.num(FloorHazard.GEYSER_THROW)]]]
 			FloorHazard.Kind.MIRE:
 				rows = [["Slow", "you move at %s speed" % B.pct(FloorHazard.MIRE_SLOW)]]
+			FloorHazard.Kind.TOXIC:
+				rows = [["Pool", "%s bubbling before the poison starts; you move at %s speed" % [B.secs(FloorHazard.TOXIC_WARN), B.pct(FloorHazard.MIRE_SLOW)]],
+					["Poison", "%s of max HP per second, refreshed while you stand in it" % B.pct(FloorHazard.TOXIC_DPS * mult)]]
+			FloorHazard.Kind.ROOTS:
+				rows = [["Trap", "%s warning ring, then they snap shut; re-arms after %s" % [B.secs(FloorHazard.ROOTS_WARN), B.secs(FloorHazard.ROOTS_REARM * FloorHazard.dead_mult(cur))]],
+					["Bind", "%.1f m radius: you cannot move for %s (cut by Ground resistance)" % [FloorHazard.ROOTS_RADIUS, B.secs(FloorHazard.ROOTS_BIND)]]]
 			FloorHazard.Kind.POISON:
 				rows = [["Trap", "%s hiss, then a %s cloud of %.1f m, re-arms after %s" % [B.secs(FloorHazard.POISON_HISS), B.secs(FloorHazard.POISON_CLOUD), FloorHazard.POISON_RADIUS, B.secs(FloorHazard.POISON_REARM * FloorHazard.dead_mult(cur))]],
 					["Poison", "%s of max HP per second while poisoned" % B.pct(FloorHazard.POISON_DPS * mult)]]
 		body += B.table(["", ""], rows, true)
 		body += B.example(["On %s: damage ×%s, rest time ×%s. The warning never shrinks." % [Enums.MODE_NAMES[cur], "%.2f" % mult, "%.1f" % FloorHazard.dead_mult(cur)],
 			"Your max HP is %s." % B.num(hp)])
-		var hicon: String = ["st_shock", "st_chill", "st_bind", "st_poison"][k]
+		var hicon: String = HAZARD_ICONS.get(k, "st_poison")
 		out.append(_e(t.title, hicon, body, String(t.element).to_upper()))
 	if unmet > 0:
 		out.append(_e("? ? ?", "lock", B.p("%d hazard%s you have not met yet. Each is added here the first time you walk near it." % [unmet, "" if unmet == 1 else "s"]), "UNKNOWN", {"tag": "× %d" % unmet, "disabled": true}))
