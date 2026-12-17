@@ -46,6 +46,8 @@ extends Resource
 @export var pellets: int = 1
 @export var spread_degrees: float = 0.0
 @export var pierce: bool = false
+## Metres a hit pushes a normal enemy back (Handcannon, step 163; Enemy.knock). 0 = none.
+@export var knockback: float = 0.0
 ## Blast: the round bursts on contact (or at the end of its range), hitting all within this radius.
 @export var blast_radius: float = 0.0
 ## Blast: the shell arcs over everything and lands on the aimed point (or at full range).

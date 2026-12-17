@@ -598,6 +598,8 @@ static func _buy_page(menu: MenuScreen, player: PlayerController, shop: Shop, gr
 	for e in shop.entries:
 		if group != "" and e.get("group", "") != group:
 			continue
+		if e.has("slot") and player.progress.curio_sold.has(e.slot):
+			continue   # a Curio Trader piece that's gone
 		var poor: bool = player.progress.gold < e.price
 		var buy := func():
 			var err := Shop.buy(player.progress, e)
@@ -957,6 +959,14 @@ static func _forge_root(menu: MenuScreen, player: PlayerController) -> Array:
 	out.append({"text": "Sapstones", "icon": "upgrade", "tag": "%d held" % Sapstones.total(sp),
 		"desc": "Won from the Gate Siege: combine three into the next grade, or graft one onto a chip.",
 		"action": func(): menu.push("Sapstones", func(): return _forge_sapstones(menu, player))})
+	# Step 165 (B10): reroll one perk or affix; targeted chests from goals.
+	out.append({"text": "Reroll a perk or affix", "icon": "upgrade",
+		"desc": "Change ONE perk or ONE affix on a bag item; everything else on it stays. Costs a Sapstone of its tier (or a weapon's components) and gold, more each time.",
+		"action": func(): menu.push("Reroll: choose an item", func(): return _forge_reroll_items(menu, player))})
+	var nchest := BuildTargets.chests(sp)
+	out.append({"text": "Targeted chests", "icon": "bag", "tag": "%d held" % nchest, "disabled": nchest < 1,
+		"desc": "Goal rewards. Open one, pick a theme (a status, a weapon family or an armor family) and it rolls Rare or better gear inside it.",
+		"action": func(): menu.push("Targeted chest: choose a kind", func(): return _forge_chest_kinds(menu, player))})
 	for g in player.progress.inventory.weapons():
 		if not g.prime:
 			continue
@@ -972,6 +982,122 @@ static func _forge_root(menu: MenuScreen, player: PlayerController) -> Array:
 			"desc": "Prime weapons are rare drops (0.5% of weapons on Normal). The Spire Leviathan gives a Prime Longblade on your first clear.",
 			"disabled": true})
 	out.append({"text": "Leave", "icon": "quit", "desc": "", "action": func(): menu.close()})
+	return out
+
+
+## Step 165 (B10): the bag's gear that has a perk or an affix to reroll.
+static func _forge_reroll_items(menu: MenuScreen, player: PlayerController) -> Array:
+	var out: Array = []
+	for g in player.progress.inventory.gear:
+		var item: GearItem = g
+		if Reroll.targets(item).is_empty():
+			continue
+		var fe := gear_entry(player, item, {"tag": "×%d" % item.rerolls if item.rerolls > 0 else ""})
+		fe.erase("compare")
+		fe["action"] = func(): menu.push("Reroll: %s" % item.display_name(), func(): return _forge_reroll_targets(menu, player, item))
+		out.append(fe)
+	if out.is_empty():
+		out.append({"text": "(nothing with a perk or affix in the bag)", "icon": "lock", "disabled": true,
+			"desc": "Dropped gear rolls perks and affixes; shop gear has none. Unequip a piece to reroll it."})
+	out.append({"text": "Back", "icon": "back", "desc": "", "action": func(): menu.back()})
+	return out
+
+
+static func _forge_reroll_targets(menu: MenuScreen, player: PlayerController, g: GearItem) -> Array:
+	var p := player.progress
+	var out: Array = []
+	for t in Reroll.targets(g):
+		var target: Dictionary = t
+		out.append({"text": Reroll.target_name(g, target), "icon": "stats",
+			"tag": "%d gold" % Reroll.gold_cost(g), "tag_color": UiStyle.GOLD,
+			"desc": "Reroll only this. Everything else on the item is locked.\n%s" % _reroll_cost_text(p, g),
+			"action": func(): menu.push("Reroll", func(): return _forge_reroll_pay(menu, player, g, target, {}))})
+	out.append({"text": "Back", "icon": "back", "desc": "", "action": func(): menu.back()})
+	return out
+
+
+static func _reroll_cost_text(p: PlayerProgress, g: GearItem) -> String:
+	var s := "Cost: %d gold + a %s (you have %d)" % [Reroll.gold_cost(g), Sapstones.name_of(Reroll.stone_grade(g)),
+		Sapstones.count(p, Reroll.stone_grade(g))]
+	if g.is_weapon():
+		s += ", or %d %s (you have %d)" % [Reroll.parts_cost(g), Dismantle.component_name(g), p.inventory.materials.get(Dismantle.component_id(g), 0)]
+	return s + ". Rerolled %d× so far." % g.rerolls
+
+
+## `state` holds the pending roll once paid ({"result": ..., "old": ...}); keeping either one ends the page.
+static func _forge_reroll_pay(menu: MenuScreen, player: PlayerController, g: GearItem, t: Dictionary, state: Dictionary) -> Array:
+	var p := player.progress
+	var out: Array = []
+	if state.has("result"):
+		out.append({"text": "Now: " + Reroll.result_text(g, state.old), "icon": "lock", "disabled": true, "desc": "What it has."})
+		out.append({"text": "New: " + Reroll.result_text(g, state.result), "icon": "upgrade", "color": UiStyle.GOLD, "disabled": true, "desc": "What the roll gave."})
+		out.append({"text": "Keep the new roll", "icon": "upgrade", "color": UiStyle.GOLD,
+			"desc": "The old one is gone for good.",
+			"action": func():
+				Reroll.apply(g, t, state.result)
+				player.recompute_stats()
+				menu.flash("Kept: %s." % Reroll.result_text(g, state.result))
+				menu.back()
+				menu.back()})
+		out.append({"text": "Keep the old one", "icon": "back", "desc": "The price is spent either way.",
+			"action": func():
+				menu.flash("Kept the old roll.")
+				menu.back()
+				menu.back()})
+		return out
+	for method in [Reroll.STONE, Reroll.PARTS]:
+		var m: String = method
+		if m == Reroll.PARTS and not g.is_weapon():
+			continue
+		var why := Reroll.blocker(p, g, t, m)
+		var label := "Pay a %s + %d gold" % [Sapstones.name_of(Reroll.stone_grade(g)), Reroll.gold_cost(g)] if m == Reroll.STONE \
+			else "Pay %d %s + %d gold" % [Reroll.parts_cost(g), Dismantle.component_name(g), Reroll.gold_cost(g)]
+		out.append({"text": label, "icon": "upgrade", "tag": why, "tag_color": UiStyle.loss(), "disabled": why != "",
+			"desc": "Rolls %s anew. You see the result before you choose." % Reroll.target_name(g, t),
+			"action": func():
+				state.old = Reroll.current(g, t)
+				if Reroll.pay(p, g, t, m):
+					var rng := RandomNumberGenerator.new()
+					rng.randomize()
+					state.result = Reroll.roll_new(rng, g, t)
+					menu.refresh()
+				else:
+					state.erase("old")
+					menu.flash("Not yet: %s." % why)})
+	out.append({"text": "Back", "icon": "back", "desc": "", "action": func(): menu.back()})
+	return out
+
+
+static func _forge_chest_kinds(menu: MenuScreen, player: PlayerController) -> Array:
+	var kinds := [["A status", "status", BuildTargets.statuses()], ["A weapon family", "wfam", BuildTargets.weapon_families()],
+		["An armor family", "afam", BuildTargets.armor_families()]]
+	var out: Array = []
+	for k in kinds:
+		var themes: Array = k[2]
+		out.append({"text": k[0], "icon": "bag", "desc": "Pick %s theme for the chest." % String(k[0]).to_lower(),
+			"action": func(): menu.push(k[0], func(): return _forge_chest_themes(menu, player, themes))})
+	out.append({"text": "Back", "icon": "back", "desc": "", "action": func(): menu.back()})
+	return out
+
+
+static func _forge_chest_themes(menu: MenuScreen, player: PlayerController, themes: Array) -> Array:
+	var p := player.progress
+	var out: Array = []
+	var why := BuildTargets.chest_blocker(p)
+	for t in themes:
+		var theme: Dictionary = t
+		out.append({"text": theme.name, "icon": "bag", "tag": why, "tag_color": UiStyle.loss(), "disabled": why != "",
+			"desc": "Opens one chest: Rare or better gear in this theme, with a perk.",
+			"action": func():
+				var rng := RandomNumberGenerator.new()
+				rng.randomize()
+				var g := BuildTargets.open_chest(p, theme, rng)
+				if g:
+					menu.flash("The chest held %s." % g.full_name())
+					menu.back()
+					menu.back()
+					menu.refresh()})
+	out.append({"text": "Back", "icon": "back", "desc": "", "action": func(): menu.back()})
 	return out
 
 

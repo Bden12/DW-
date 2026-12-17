@@ -44,10 +44,10 @@ static func all() -> Array:
 		_g("crown", "Crowned No More", "Shatter the Leviathan's crown.", "count", &"crown_broken", 1,
 			{"shards": 200, "relic": &"sinkhole_seal", "respec": 1}, true),
 		_g("no_disk", "Bare Hands", "Beat the Leviathan without using a disk.", "count", &"leviathan_no_disk", 1,
-			{"shards": 400, "disk": &"hp_disk_a", "count": 3, "relic": &"bare_hands_brand"}, true),
-		_g("spire_clear", "Through the Spire", "Clear the Drowned Spire.", "clear_mode", SPIRE, 1, {"shards": 250}),
+			{"shards": 400, "disk": &"hp_disk_a", "count": 3, "relic": &"bare_hands_brand", "chest": 1}, true),
+		_g("spire_clear", "Through the Spire", "Clear the Drowned Spire.", "clear_mode", SPIRE, 1, {"shards": 250, "chest": 1}),
 		_g("spire_hard", "The Spire, Harder", "Clear the Drowned Spire on Hard.", "clear_mode", SPIRE, 2,
-			{"shards": 600, "disk": &"hp_disk_a", "count": 3, "relic": &"reapers_fang", "respec": 1}, true),
+			{"shards": 600, "disk": &"hp_disk_a", "count": 3, "relic": &"reapers_fang", "respec": 1, "chest": 1}, true),
 		_g("spire_fast", "Quick Tide", "Clear the Drowned Spire in 12 minutes.", "clear_under", SPIRE, 720,
 			{"shards": 300, "relic": &"stormneedle"}),
 		_g("spire_very_hard", "The Spire, Harder Still", "Clear the Drowned Spire on Very Hard.", "clear_mode", SPIRE, 3,
@@ -55,7 +55,7 @@ static func all() -> Array:
 		_g("spire_nightmare", "The Spire, Nightmare", "Clear the Drowned Spire on Nightmare.", "clear_mode", SPIRE, 4,
 			{"shards": 1200, "relic": &"arc_lattice"}, true),
 		_g("chests_25", "Treasure Trove", "Open 25 chests.", "count", &"chest", 25,
-			{"shards": 250, "relic": &"ricochet_rig"}),
+			{"shards": 250, "relic": &"ricochet_rig", "chest": 1}),
 		_g("parry_10", "Steady Shield", "Parry 10 hits.", "count", &"parry", 10, {"shards": 80}),
 		_g("parry_50", "Wall of Aether", "Parry 50 hits.", "count", &"parry", 50,
 			{"shards": 250, "disk": &"hp_disk_a", "count": 2, "relic": &"undertow_maul"}),
@@ -83,7 +83,7 @@ static func all() -> Array:
 			{"shards": 400}, true),
 		_g("disks_10", "Spent Aether", "Use 10 disks.", "count", &"disk_used", 10, {"shards": 100}),
 		_g("level_10", "Seasoned", "Reach level 10.", "level", &"", 10, {"shards": 150}),
-		_g("level_20", "Veteran", "Reach level 20.", "level", &"", 20, {"shards": 300, "relic": &"hex_echo"}),
+		_g("level_20", "Veteran", "Reach level 20.", "level", &"", 20, {"shards": 300, "relic": &"hex_echo", "chest": 1}),
 	])
 	return out
 
@@ -151,6 +151,8 @@ static func claim(p: PlayerProgress, id: StringName) -> bool:
 		p.items_held[PassiveTree.RESPEC_ITEM] = PassiveTree.respec_stones(p) + int(r.respec)
 	if r.has("disk"):
 		p.inventory.add_disk(SliceContent.disk(r.disk), int(r.get("count", 1)))
+	if r.has("chest"):   # step 165 (B10): a targeted chest, opened at the Forge
+		p.items_held[BuildTargets.CHEST_ITEM] = BuildTargets.chests(p) + int(r.chest)
 	p.goals_claimed[id] = true
 	return true
 
@@ -162,6 +164,8 @@ static func reward_text(g: Dictionary) -> String:
 		s += " + %d× respec stone" % int(r.respec)
 	if r.has("disk"):
 		s += " + %d× %s" % [int(r.get("count", 1)), SliceContent.disk(r.disk).display_name]
+	if r.has("chest"):
+		s += " + %d× targeted chest (you choose the theme at the Forge)" % int(r.chest)
 	if r.has("relic"):
 		for rl in SliceContent.relics():
 			if rl.id == r.relic:

@@ -49,6 +49,8 @@ static func to_dict(p: PlayerProgress) -> Dictionary:
 		"items_held": _string_keys(p.items_held),
 		"locked_forms": _keys(p.locked_forms),
 		"goals_claimed": _keys(p.goals_claimed),
+		"curio_visit": p.curio_visit,   # step 165 (B10)
+		"curio_sold": p.curio_sold.duplicate(),
 		"met_kinds": p.met_kinds.keys(),
 		"met_hazards": p.met_hazards.keys(),
 		"puzzles_solved": p.puzzles_solved.keys(),
@@ -171,6 +173,10 @@ static func from_dict(d: Dictionary) -> PlayerProgress:
 		var t := float(r.best_time)
 		p.dungeon_records[StringName(id)] = {"best_time": t if t >= 0.0 else INF, "best_mode": int(r.best_mode)}
 	p.refresh_bag()
+	p.curio_visit = maxi(int(d.get("curio_visit", 0)), 0)
+	for i in d.get("curio_sold", []):
+		if not p.curio_sold.has(int(i)):
+			p.curio_sold.append(int(i))
 	for gid in d.get("goals_claimed", []):
 		p.goals_claimed[StringName(gid)] = true
 	for k in d.get("met_kinds", []):
@@ -247,6 +253,7 @@ static func _gear_to(g: GearItem) -> Dictionary:
 		"relic": String(g.relic_id),   # step 153 (B5): the slot-1 relic this weapon remembers
 		"chips": chips,
 		"affixes": g.affixes,
+		"rerolls": g.rerolls,   # step 165 (B10)
 		"bought": g.bought,
 		"locked": g.locked,
 		"perk": String(g.perk),
@@ -315,6 +322,7 @@ static func _gear_from(d: Dictionary) -> GearItem:
 	g.bought = bool(d.get("bought", false))
 	g.relic_id = StringName(d.get("relic", "")) if g.is_weapon() else &""
 	g.locked = bool(d.get("locked", false))
+	g.rerolls = maxi(int(d.get("rerolls", 0)), 0)   # step 165 (B10): older saves have none
 	if not g.is_weapon():
 		g.perk = _perk_from(d, g)
 		var sid := StringName(str(d.get("spell", "")))

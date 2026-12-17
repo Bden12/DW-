@@ -54,8 +54,8 @@ The slice shipped **Slash, Blunt and Shot**; step 27 added **Pierce, Crush, Blas
 | Crush | **Warhammer** | Very slow 3-hit, narrow arc, big impact (2.2 m) |
 | Crush | **Mace** | One-handed 4-hit, medium impact (1.5 m) |
 | Crush | **Flail** | Wide 4-hit swings (220°), small impact (1.2 m), a two-turn finisher |
-| Shot | **Handcannon** | Medium fire rate, small knockback |
-| Shot | **Rifle** | Slow, piercing shots, long range |
+| Shot | **Handcannon** | Medium fire rate; every hit pushes a normal enemy back 0.5 m (special or charged rounds ×1.8, Elites half, bosses and mini-bosses never, never cancels a tell; `Tuning.HANDCANNON_KNOCKBACK`, `Enemy.knock`, step 163) |
+| Shot | **Rifle** | Slow, piercing shots, long range; **tell shot**: a hit on an enemy mid wind-up (`Enemy.is_telling`) is a sure crit, so read the tell and shoot (step 163). Only the Rifle's charged shot pierces now (it pierces on its own); other guns' charged shots no longer do |
 | Shot | **Scattergun** | Short-range cone |
 | Blast | **Launcher** | Slow rockets, 16 m, burst 3.4 m; a kill has a 40% chance to throw shrapnel (5 m, 0.6× the shot) |
 | Blast | **Lobber** | Lobbed shells that land on the target, 12 m, burst 3 m |
@@ -66,7 +66,7 @@ The slice shipped **Slash, Blunt and Shot**; step 27 added **Pierce, Crush, Blas
 
 ### Crits and stuns
 Each family has its own **crit chance** and **crit multiplier**, and impact weapons a **stun chance** (step 28). The numbers come from three rules:
-- **Crits shape the feel, not the power.** A crit adds `chance × (multiplier − 1)` on average; every family sits between +3% and +12%, so crits never decide which weapon is strongest. Within that, light and precise weapons crit often for a small multiplier (Rapier 18% ×1.5, Talons 14% ×1.4), heavy ones rarely but hard (Warhammer 4% ×2.2, Greatblade 5% ×2.0). This is the usual split in action RPGs (daggers and claws crit often, hammers and two-handers crit big), and it keeps a heavy weapon's crit an event you notice. The **crit weapons** sit at the top of the band: Honed Axe (15% ×1.8, +12%) and Rifle (12% ×2.0, +12%), the aimed shot. Multi-pellet and area weapons crit per pellet or per target, so they sit at the bottom (+3%).
+- **Crits shape the feel, not the power.** A crit adds `chance × (multiplier − 1)` on average; every family sits between +3% and +12%, so crits never decide which weapon is strongest. Within that, light and precise weapons crit often for a small multiplier (Rapier 18% ×1.5, Talons 14% ×1.4), heavy ones rarely but hard (Warhammer 4% ×2.2, Greatblade 5% ×2.0). This is the usual split in action RPGs (daggers and claws crit often, hammers and two-handers crit big), and it keeps a heavy weapon's crit an event you notice. The **crit weapons** sit at the top of the band: Honed Axe (15% ×1.8, +12%) and Rifle (8% ×2.0, +8%, plus a sure crit on any enemy mid wind-up: the aimed shot is the skilled one, not the lucky one; step 163, was 12%). Multi-pellet and area weapons crit per pellet or per target, so they sit at the bottom (+3%).
 - **Stuns belong to impact.** Only weapons that hit with weight stun: the axes (stagger, GDD Blunt), all of Crush, the Lance's momentum, launcher blasts, and fists (Gauntlets lightly, Breakers heavily). Blades, Rapier, Spear, guns, Burner and Talons don't (Talons bleed instead).
 - **No stun-locks.** A stun is rolled per unblocked hit; the chance is scaled by the hit's multiplier (finishers stun more, a charged blow at most doubles it), halved on Elites and Super Elites (`STUN_ELITE_MULT`), and bosses and mini-bosses are never stunned by weapons (only by a parry's counter). After a stun wears off the enemy can't be stunned again for 3 s (`STUN_GUARD`). Under steady attack that keeps a normal enemy stunned at most about a sixth of the time. A stun drops whatever it was winding up, so it is also defence.
 
@@ -85,7 +85,7 @@ Each family has its own **crit chance** and **crit multiplier**, and impact weap
 | Mace | 6% | 1.8 | +4.8% | 16%, 0.9 s | 14% | 3.08 |
 | Flail | 6% | 1.7 | +4.2% | 10%, 0.7 s | 9% | 2.60 |
 | Handcannon | 7% | 1.6 | +4.2% | — | — | 1.67 |
-| Rifle | 12% | 2.0 | +12.0% | — | — | 1.59 |
+| Rifle | 8% (100% on a tell) | 2.0 | +8.0% (more on tells) | — | — | 1.53 + tell shots |
 | Scattergun | 5% | 1.6 | +3.0% | — | — | 2.41 (all pellets) |
 | Launcher | 4% | 1.8 | +3.2% | 8%, 0.6 s | 3% | 1.21 (per target) |
 | Lobber | 4% | 1.8 | +3.2% | 8%, 0.6 s | 3% | 0.97 (per target) |

@@ -13,12 +13,14 @@ const KEEPERS := {
 	&"disk_shop": [&"keeper_disk", 1.55], &"chip_shop": [&"keeper_chip", 1.6],
 	&"armory": [&"keeper_armory", 1.7], &"arms_dealer": [&"keeper_arms", 1.7],
 	&"forge": [&"keeper_forge", 1.7], &"evolution": [&"keeper_shrine", 1.65],
-	&"modes": [&"keeper_modes", 1.6], &"shardkeeper": [&"keeper_shard", 1.6],
+	&"modes": [&"keeper_modes", 1.6], &"shardkeeper": [&"keeper_shard", 1.6], &"curio": [&"keeper_arms", 1.7],
 }
+## Stalls that borrow another stall's prop (the Curio Trader uses the Armory's counter in its own colour).
+const PROP_AS := {&"curio": &"stall_armory"}
 ## The sign's glyph per stall (UiIcon kinds).
 const ICONS := {
 	&"disk_shop": "disk", &"chip_shop": "chip", &"armory": "board", &"arms_dealer": "weapon",
-	&"forge": "upgrade", &"evolution": "evolve", &"modes": "mode", &"shardkeeper": "shard",
+	&"forge": "upgrade", &"evolution": "evolve", &"modes": "mode", &"shardkeeper": "shard", &"curio": "gold",
 }
 const GREET_RANGE := 4.5
 
@@ -34,7 +36,7 @@ var _check := 0.0
 func _ready() -> void:
 	add_to_group("vendors")
 	var w := 3.4 if vendor_id == &"shardkeeper" else 2.6
-	var prop := &"stall_" + String(vendor_id)
+	var prop: StringName = PROP_AS.get(vendor_id, &"stall_" + String(vendor_id))
 	if PropKit.has(prop):
 		PropKit.place(self, prop, Transform3D.IDENTITY, color)
 	# One solid block for the counter and everything behind it.

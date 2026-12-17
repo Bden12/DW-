@@ -87,7 +87,7 @@ Polish only: **no dodge, no dash, no stamina** (positioning stays the skill). Ev
 - Tests: `tests/unit/test_movement_feel.gd`.
 
 ## Charge attacks
-Hold attack for **0.6 s** and release to charge-attack: ×2.2 damage. Melee charge attacks get extra reach and a wider arc; with a gun, the charged shot pierces. You move at 75% speed while charging (`WINDUP_MOVE_MULT`). Some relics trigger on charge attacks (Wind Seam, Quake Brand).
+Hold attack for **0.6 s** and release to charge-attack: ×2.2 damage. Melee charge attacks get extra reach and a wider arc; with a gun, the charged shot hits harder (the Rifle's pierces, as all its rounds do; the Handcannon's pushes further; step 163). You move at 75% speed while charging (`WINDUP_MOVE_MULT`). Some relics trigger on charge attacks (Wind Seam, Quake Brand).
 
 ## Damage over time
 | Status | Damage per second | Duration | Sources (slice) |

@@ -46,7 +46,7 @@ func test_prop_materials_swap_by_slot() -> void:
 func test_every_stall_has_its_own_prop_sign_and_keeper() -> void:
 	var camp := _camp()
 	for v in camp.vendors:
-		check(v.get_node_or_null("stall_" + String(v.vendor_id)) != null, "%s stands in its own stall" % v.vendor_id)
+		check(v.get_node_or_null(String(Vendor.PROP_AS.get(v.vendor_id, "stall_" + String(v.vendor_id)))) != null, "%s stands in its own stall" % v.vendor_id)
 		check(v.sign != null and v.sign.text == v.display_name, "%s has a holo sign" % v.vendor_id)
 		check(v.keeper != null, "%s has a keeper" % v.vendor_id)
 		var g := v.color
