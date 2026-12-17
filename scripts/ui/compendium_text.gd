@@ -366,6 +366,10 @@ const ENEMY_TEXT := {
 		"special": "Breach, lunge, storm grid, rising water.",
 		"tell": "Foam boils where it will breach; a red line shows every lunge.",
 		"answer": "Where you stand is the answer. Hit it when it is stranded."},
+	"Gloam Matriarch": {"what": "The boss of Blightroot Hollow: a colossal toad queen in a flooded arena of lily islands, a venom sac on her back.",
+		"special": "Leap and belly-flop, tongue lash, poison rain, spore blooms.",
+		"tell": "She croaks and swells while a red shadow fills where you stand; a red lane before her tongue.",
+		"answer": "Step out of the shadow, then hit her while she is sunk in the mud. Put a pillar between you and her tongue."},
 }
 
 ## Boss entries in tiers: what you read before and after beating them. `spoiler` is the notice
@@ -373,6 +377,7 @@ const ENEMY_TEXT := {
 const BOSS_TEXT := {
 	"Sluiceguard": {"phases": "It rotates three telegraphed specials: Shield Charge (a long line, then it barrels down it), Floodgate (a wide circle round itself) and Sluice Jets (four jets in a cross or an X). Its armour takes half damage unless you parried it in the last few seconds, and it drops the Spire Key."},
 	"Thornwarden": {"phases": "It rotates three telegraphed specials: a root ring (red circles round it; the roots bind), thorn lines (three red lines fanning toward you) and Uproot (a long red line, then it charges down it and sticks in the mud for 2.5 s: its bark is open and it takes half again as much). Its bark takes half damage from the front; its back is open. Clearing its room drops the Rot Key."},
+	"Gloam Matriarch": {"phases": "A loop, not a timer: she croaks and swells (a red shadow fills where you stand), leaps, belly-flops (a toxic pool is left) and sinks to the hips in the mud: that is your opening (more damage, the break gauge fills twice as fast, the venom sac can be hit from any side; from behind it can be hit at any time). Her tongue lashes down a red lane and drags you in; a pillar stops it, and a miss lodges it for a short opening. A full break gauge topples her. Lily (100–65% HP); Bloom (below 65%: the mere rises along the walls, spore blooms open on the islands in waves, and the sac rains poison). Bursting the sac stops the rain and shrinks her pools."},
 	"Spire Leviathan": {"phases": "A loop, not a timer: it dives, breaches at a well (red circle), rises, throws a string of moves, lunges, and is then stranded: that is your opening (more damage, the break gauge fills faster, the crown can be hit). A full break gauge topples it. Tide (100–65% HP), Storm (65–30%: the crown lights, chain lightning, the storm grid every 18 s, find the safe tiles), Drowning (below 30%: water rises along the walls, shorter dives, a double lunge). A Spout Pup rises at every 20% of its health. Breaking the crown pays a second Spire Core."},
 }
 

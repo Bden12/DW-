@@ -597,6 +597,54 @@ const KEYS := {
 		[0.7, {"arm": 0.2, "off": 0.2, "lean": 0.6, "sq": -0.22, "rise": -0.06, "lunge": 0.4, "head": 0.3, "stance": 0.45}, "out"],
 		[1.0, {"arm": 0.1, "off": 0.1, "lean": 0.45, "lunge": 0.3}, "io"]],
 
+	# --- Gloam Matriarch (step 156; GDD 18): the Gloomtoad's frame, colossal (ModelLibrary scales the
+	# model). Held tells: the swell (throat puffed, crouched to spring), the aim (mouth agape), the
+	# rain (back arched, the sac pumping). The leap arcs (the brain lifts the body; these are the
+	# limbs); the flop lands flat and stays sunk; the lodged tongue strains forward.
+	"gm_ready": [
+		[0.5, {"sq": 0.04, "rise": 0.02, "head": -0.08, "stance": 0.2}, "io"],
+		[1.0, {"sq": 0.0, "rise": 0.0, "head": -0.04, "stance": 0.2}, "io"]],
+	"gm_swell": [
+		[0.35, {"sq": -0.3, "lean": 0.15, "rise": -0.12, "head": -0.35, "stance": 0.45, "arm": -0.4, "off": -0.4}, "io"],
+		[1.0, {"sq": -0.4, "lean": 0.22, "rise": -0.16, "head": -0.45, "stance": 0.5, "arm": -0.5, "off": -0.5}, "io"]],
+	"gm_leap": [
+		[0.15, {"sq": 0.25, "lean": -0.3, "head": -0.3, "arm": -1.7, "off": -1.7, "stance": 0.2}, "out"],
+		[0.6, {"sq": 0.1, "lean": 0.1, "head": 0.1, "arm": -1.0, "off": -1.0}, "io"],
+		[1.0, {"sq": -0.2, "lean": 0.5, "head": 0.3, "arm": -0.3, "off": -0.3, "stance": 0.4}, "in"]],
+	"gm_flop": [
+		[0.15, {"sq": -0.6, "lean": 0.75, "rise": -0.32, "head": 0.35, "stance": 0.62, "arm": 0.35, "off": 0.35}, "out"],
+		[0.6, {"sq": -0.48, "lean": 0.66, "rise": -0.28, "head": 0.3, "stance": 0.56, "arm": 0.2, "off": 0.2}, "io"],
+		[1.0, {"sq": -0.45, "lean": 0.62, "rise": -0.27, "head": 0.32, "stance": 0.55, "arm": 0.15, "off": 0.15}, "io"]],
+	"gm_sunk": [   # held: sunk to the hips, straining (the opening)
+		[0.5, {"sq": -0.42, "lean": 0.6, "rise": -0.3, "head": 0.25, "stance": 0.55, "arm": -0.3, "off": 0.1, "twist": 0.1}, "io"],
+		[1.0, {"sq": -0.45, "lean": 0.62, "rise": -0.3, "head": 0.3, "stance": 0.55, "arm": 0.1, "off": -0.3, "twist": -0.1}, "io"]],
+	"gm_rise": [
+		[0.5, {"sq": 0.12, "lean": -0.2, "rise": 0.04, "head": -0.2, "arm": -0.8, "off": -0.8, "stance": 0.3}, "io"],
+		[1.0, {}, "io"]],
+	"gm_aim": [
+		[0.4, {"lean": -0.32, "rise": 0.1, "head": -0.6, "sq": 0.14, "arm": -0.3, "off": -0.3, "stance": 0.3}, "io"],
+		[1.0, {"lean": -0.36, "rise": 0.12, "head": -0.65, "sq": 0.16, "arm": -0.32, "off": -0.32, "stance": 0.32}, "io"]],
+	"gm_lash": [
+		[0.25, {"lean": 0.55, "lunge": 0.45, "head": 0.6, "sq": -0.14, "stance": 0.42, "arm": -0.4, "off": -0.4}, "out"],
+		[0.8, {"lean": 0.5, "lunge": 0.4, "head": 0.55, "sq": -0.12, "stance": 0.4}, "io"],
+		[1.0, {}, "io"]],
+	"gm_lodged": [
+		[0.2, {"lean": 0.6, "lunge": 0.5, "head": 0.7, "sq": -0.16, "stance": 0.45, "arm": 0.1, "off": 0.1}, "out"],
+		[0.6, {"lean": 0.45, "lunge": 0.3, "head": 0.5, "sq": -0.1, "stance": 0.5, "twist": 0.15}, "io"],
+		[1.0, {"lean": 0.55, "lunge": 0.4, "head": 0.65, "sq": -0.14, "stance": 0.5, "twist": -0.15}, "io"]],
+	"gm_rain": [
+		[0.4, {"lean": -0.4, "rise": 0.12, "head": -0.5, "sq": 0.18, "stance": 0.35, "arm": -0.2, "off": -0.2}, "io"],
+		[0.75, {"lean": -0.45, "rise": 0.14, "head": -0.55, "sq": 0.24, "stance": 0.35}, "out"],
+		[1.0, {"lean": -0.1, "sq": 0.0}, "io"]],
+	"gm_topple": [
+		[0.15, {"sq": -0.3, "lean": -0.2, "roll": 1.1, "rise": -0.2, "head": 0.4, "arm": -1.2, "off": 0.6, "stance": 0.5}, "out"],
+		[0.85, {"sq": -0.28, "lean": -0.15, "roll": 1.15, "rise": -0.22, "head": 0.45, "arm": -1.4, "off": 0.8, "stance": 0.5}, "io"],
+		[1.0, {}, "io"]],
+	"gm_roar": [
+		[0.25, {"lean": -0.45, "rise": 0.16, "head": -0.75, "sq": 0.25, "arm": -0.6, "off": -0.6, "stance": 0.4}, "out"],
+		[0.8, {"lean": -0.4, "rise": 0.14, "head": -0.7, "sq": 0.22, "arm": -0.5, "off": -0.5, "stance": 0.4}, "io"],
+		[1.0, {}, "io"]],
+
 	# --- Leechling (step 127): a small leech-slug. The coil (held) draws it back, the hop throws
 	# it flat and long, clinging squashes it onto the host and drains pulse it; a shake jolts it,
 	# and the fling tumbles it away.
@@ -692,9 +740,9 @@ const CONTACT := {"gh_bite": 0.25, "gh_bite2": 0.22, "rc_stomp": 0.72, "gh_leap"
 	"rc_burst": 0.25, "mb_pop": 0.3,
 	"sp_spit": 0.45, "hs_snap": 0.3, "hs_spit": 0.12, "hs_burst": 0.12,
 	"gt_swipe": 0.25, "gt_slam": 0.7, "tw_smash": 0.3, "tw_rip": 0.25,
-	"rs_rake": 0.25, "rs_drag": 0.45}
+	"rs_rake": 0.25, "rs_drag": 0.45, "gm_flop": 0.15, "gm_lash": 0.25}
 
-const HOLDS := ["gh_coil", "rc_lower", "rc_curl", "sw_rear", "mb_root", "hx_tether", "sg_shield", "sg_brace", "wc_ready", "wc_order", "wc_horn", "sm_gape", "bc_ready", "bc_crouch", "gr_rear", "tp_ready", "tp_aim", "lev_call", "lev_rear", "rc_fuse", "mb_wilt", "sp_rear", "hs_ready", "hs_aim", "hs_dig", "bm_ready", "bm_order", "bm_horn", "bm_burrow", "gt_ready", "gt_crouch", "gt_aim", "lt_coil", "lt_cling", "rs_ready", "tw_ready", "tw_root", "tw_stamp", "tw_heave", "tw_stuck"]
+const HOLDS := ["gh_coil", "rc_lower", "rc_curl", "sw_rear", "mb_root", "hx_tether", "sg_shield", "sg_brace", "wc_ready", "wc_order", "wc_horn", "sm_gape", "bc_ready", "bc_crouch", "gr_rear", "tp_ready", "tp_aim", "lev_call", "lev_rear", "rc_fuse", "mb_wilt", "sp_rear", "hs_ready", "hs_aim", "hs_dig", "bm_ready", "bm_order", "bm_horn", "bm_burrow", "gt_ready", "gt_crouch", "gt_aim", "lt_coil", "lt_cling", "rs_ready", "tw_ready", "tw_root", "tw_stamp", "tw_heave", "tw_stuck", "gm_swell", "gm_aim", "gm_lodged", "gm_rain", "gm_sunk"]
 
 ## On-death moves: the only ones a corpse plays after "die" (see DeathEffects).
 const DEATH := ["rc_fuse", "rc_burst", "mb_wilt", "mb_pop"]

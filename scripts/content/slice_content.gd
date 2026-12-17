@@ -622,6 +622,11 @@ const BOSSES := {
 	"Spire Leviathan": {"role": "boss", "element": Enums.Element.WATER, "boss": "boss",
 		"stats": [3400, 100, 34, 80, 70, 40, 30], "growth": [240, 5, 3.2, 3.0, 3.0, 2.0, 0.5],
 		"color": Color(0.14, 0.33, 0.34), "speed": 0.0, "radius": 1.3, "reward": 30.0},
+	# Step 156 (plan row 137): Blightroot Hollow's boss, a colossal toad queen with a venom sac on
+	# her back (GloamMatriarch drives herself; GDD 18). Never walks: she leaps.
+	"Gloam Matriarch": {"role": "boss", "element": Enums.Element.DARK, "boss": "boss",
+		"stats": [3900, 100, 36, 84, 72, 42, 30], "growth": [250, 5, 3.3, 3.1, 3.0, 2.0, 0.5],
+		"color": Color(0.3, 0.36, 0.18), "speed": 0.0, "radius": 2.1, "hit": 2.4, "height": 3.8, "reward": 30.0},
 }
 
 
@@ -635,6 +640,7 @@ static func make_enemy(kind: String) -> Enemy:
 		"Sluiceguard": return Sluiceguard.new()
 		"Thornwarden": return Thornwarden.new()
 		"Spire Leviathan": return SpireLeviathan.new()
+		"Gloam Matriarch": return GloamMatriarch.new()
 		"Spout Pup": return SpoutPup.new()
 	return Enemy.new()
 

@@ -137,6 +137,7 @@ var stair_down: DungeonDoor
 var stair_up: DungeonDoor
 var shrine3: Shrine
 var thornwarden_room: AmbushRoom
+var matriarch_room: AmbushRoom   # step 156: the Gloam Matriarch's arena (M)
 var hidden_room: AmbushRoom
 var hidden_chests: Array[Chest] = []
 var _vat_walls: Array[Node3D] = []
@@ -274,7 +275,13 @@ func _build() -> void:
 	# The way down: shrine 3 by the landing, then the Matriarch's arena (rows 137-138).
 	shrine3 = _shrine(layout.room_center("z") + Vector3(3.0, 0, 0), &"shrine3")
 	_plain("z")
-	_plain("M")
+	# The Gloam Matriarch (step 156, rows 137-138; GDD 18): a flooded arena of lily islands round
+	# four root pillars; she drives the mere, the pools and the spore blooms herself.
+	matriarch_room = _ambush("M", &"boss", [
+		[{"kind": "Gloam Matriarch", "count": 1, "at": Vector3.ZERO, "variant": Enums.Variant.NORMAL}],
+	], "boss")
+	matriarch_room.level_bonus = 3
+	_build_mere(layout.room_center("M"))
 	_build_courses()
 	_build_valves()
 	_build_vat()
@@ -287,12 +294,45 @@ func _build() -> void:
 	_build_hazards()
 	_build_stairs()
 	_seal_secrets()
-	rooms = [a, w, n, thornwarden_room, d]
+	rooms = [a, w, n, thornwarden_room, d, matriarch_room]
 	if hidden_room:
 		rooms.append(hidden_room)
 	var bb := layout.bounds().grow(30.0)
 	_water(Vector3(bb.get_center().x, 0, bb.get_center().y), bb.size)
 	dressing = DungeonDressing.build(self, layout, DRESSING, _keep_clear(), hash(ID) + int(mode))
+
+
+## The return portal appears in the Matriarch's arena once she falls (south of the middle, clear of
+## the pillars).
+func open_portal() -> ReturnPortal:
+	portal = ReturnPortal.new()
+	portal.position = layout.room_center("M") + Vector3(0, 0, 4.0)
+	add_child(portal)
+	portal.used.connect(func(p): portal_used.emit(p))
+	return portal
+
+
+## The Matriarch's arena: four root pillars (they stop her tongue and shots) and lily islands where
+## the Bloom's spores open (GloamMatriarch.pillar_points / spore_points).
+func _build_mere(c: Vector3) -> void:
+	var wall_mat := EnvMaterials.stone_wall(DRESSING.wall, DRESSING.moss, DRESSING.vein, GloamMatriarch.PILLAR_SIZE.y, 0.06)
+	for p in GloamMatriarch.pillar_points(c):
+		LevelGeometry.box(self, p + Vector3(0, GloamMatriarch.PILLAR_SIZE.y * 0.5, 0), GloamMatriarch.PILLAR_SIZE,
+			DRESSING.wall, wall_mat)
+	var pad := StandardMaterial3D.new()
+	pad.albedo_color = Color(0.22, 0.34, 0.14)
+	pad.roughness = 0.75
+	for p in GloamMatriarch.spore_points(c):
+		var mi := MeshInstance3D.new()
+		var cy := CylinderMesh.new()
+		cy.top_radius = 2.6
+		cy.bottom_radius = 2.7
+		cy.height = 0.06
+		cy.radial_segments = 20
+		mi.mesh = cy
+		mi.material_override = pad
+		mi.position = p + Vector3(0, 0.03, 0)
+		add_child(mi)
 
 
 ## Points the dressing keeps props away from: anything you need to see, reach or land on.

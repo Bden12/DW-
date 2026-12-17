@@ -653,8 +653,22 @@ func _update_boss() -> void:
 	_boss_bar.set_value(boss.hp, boss.max_hp)
 	var ph := ""
 	var lev := boss as SpireLeviathan
-	_break_bar.visible = lev != null
-	_boss_state.visible = lev != null
+	var gm := boss as GloamMatriarch
+	_break_bar.visible = lev != null or gm != null
+	_boss_state.visible = lev != null or gm != null
+	if gm:
+		ph = "   ·   %s" % gm.phase_name().to_upper()
+		_break_bar.set_value(gm.break_max if gm.stage == GloamMatriarch.Stage.TOPPLED else gm.break_gauge, gm.break_max)
+		# The opening, said in words (colour is never the only signal, GDD 16).
+		var gs := ""
+		match gm.stage:
+			GloamMatriarch.Stage.SUNK: gs = "SUNK  ·  STRIKE NOW"
+			GloamMatriarch.Stage.LODGED: gs = "TONGUE STUCK  ·  STRIKE NOW"
+			GloamMatriarch.Stage.TOPPLED: gs = "TOPPLED  ·  STRIKE NOW"
+			GloamMatriarch.Stage.LEAP: gs = "AIRBORNE"
+		if gm.sac_broken:
+			gs += ("   ·   " if gs != "" else "") + "SAC BURST"
+		_boss_state.text = gs
 	if lev:
 		ph = "   ·   %s" % lev.phase_name().to_upper()
 		_break_bar.set_value(lev.break_max if lev.stage == SpireLeviathan.Stage.TOPPLED else lev.break_gauge, lev.break_max)
