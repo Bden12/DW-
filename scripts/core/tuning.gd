@@ -244,6 +244,16 @@ const STATUS_RES_MAX := 1.5
 ## MP regen: % of max MP per second once you haven't been hit for this long.
 const MP_REGEN_PER_SEC := 0.02
 const MP_REGEN_DELAY := 4.0
+## Step 155 (Builds B8): utility spells granted by gear.
+const SPELL_GUARD_UP := 0.25          # +DEF share
+const SPELL_QUICKSTEP := 0.20         # +SPD share (run and swing)
+const SPELL_BUFF_SECS := 20.0
+const SPELL_SNARE_SECS := 2.0
+const SPELL_SNARE_RADIUS := 3.0
+const SPELL_FROST_POWER := 22.0
+## Chance a dropped armor piece rolls a spell, by family (a Sage Board is the home of spells).
+const SPELL_GRANT_CHANCE := {"Sage Board": 0.5, "Bark Plate": 0.12, "Tide Mail": 0.12, "Scout Board": 0.12,
+	"Cinder Coat": 0.08, "Bulwark Board": 0.12}
 
 # --- Levels (GDD 02) -----------------------------------------------------------
 const LEVEL_CAP := 99

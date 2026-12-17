@@ -44,6 +44,8 @@ const SOUNDS := {
 	"status_weaken": 0.45, "status_exposed": 0.35, "cleanse": 0.6, "buff_on": 0.55,
 	# Step 67: a Warden's shield turns a blow, shatters when it dies; a Mender's healing pulse.
 	"ward_block": 0.3, "ward_shatter": 0.85, "mend_pulse": 0.6,
+	# Step 155 (Builds B8): the utility spells' casts.
+	"spell_guard": 0.6, "spell_quick": 0.45, "spell_snare": 0.7, "spell_purge": 0.6, "spell_frost": 0.7,
 	# The commander (GDD 17 C): an order's drum sting, the rally horn, a banner planted and
 	# broken, a thrown sigil or flask smashing.
 	"war_drum": 0.7, "war_horn": 1.5, "banner_plant": 0.5, "banner_break": 0.75, "flask_smash": 0.45,
@@ -617,6 +619,33 @@ static func render(name: String, variant: int = 0) -> PackedFloat32Array:
 			_chirp(buf, 0.05, j.call(520.0, 0.05), j.call(780.0, 0.05), 0.35, 0.28)
 			_chirp(buf, 0.12, j.call(780.0, 0.05), j.call(1170.0, 0.05), 0.3, 0.2)
 			_grains(buf, rng, 0.1, j.call(0.35), 10, 6500.0, 0.1)
+		"spell_guard":
+			# Guard Up: a low shield swell and two stacked bright rings, like armour settling on.
+			_swell(buf, 0.0, j.call(0.3), 0.4, j.call(120.0), j.call(190.0), 0.5, 0.4)
+			_ring(buf, 0.05, j.call(660.0, 0.05), 0.35, 0.3)
+			_ring(buf, 0.09, j.call(990.0, 0.05), 0.3, 0.22)
+			_transient(buf, rng, 0.04, 2200.0, 0.3)
+		"spell_quick":
+			# Quickstep: a fast rising whoosh and a light double tick.
+			_sweep_air(buf, rng, 0.0, j.call(0.3), j.call(500.0), j.call(3200.0), 0.45)
+			_chirp(buf, 0.02, j.call(600.0, 0.05), j.call(1400.0, 0.05), 0.12, 0.3)
+			_chirp(buf, 0.1, j.call(900.0, 0.05), j.call(1900.0, 0.05), 0.1, 0.22)
+		"spell_snare":
+			# Root Snare: a dull thump, then wooden creaks and a rustle as roots lace up.
+			_thump(buf, j.call(110.0), 55.0, j.call(0.1), 0.7)
+			_noise_band(buf, rng, 0.03, j.call(0.4), 200.0, 1500.0, 0.3)
+			for k in 4:
+				_chirp(buf, rng.randf_range(0.05, 0.4), rng.randf_range(180.0, 320.0), rng.randf_range(90.0, 160.0), rng.randf_range(0.06, 0.12), 0.3)
+		"spell_purge":
+			# Purge: a clean falling chime with a breath of sparkle, a stain wiped away.
+			_chirp(buf, 0.0, j.call(1500.0, 0.05), j.call(900.0, 0.05), 0.4, 0.3)
+			_ring(buf, 0.04, j.call(1180.0, 0.05), 0.4, 0.25)
+			_grains(buf, rng, 0.05, j.call(0.4), 14, 7000.0, 0.12)
+		"spell_frost":
+			# Frost Breath: an icy hiss with crackling glass motes riding it.
+			_sweep_air(buf, rng, 0.0, j.call(0.5), j.call(3200.0), j.call(1400.0), 0.5)
+			_grains(buf, rng, 0.05, j.call(0.45), 16, 6000.0, 0.14)
+			_ring(buf, 0.02, j.call(2100.0, 0.05), 0.2, 0.15)
 		"field_place":
 			# A field set down: a dull thud into the ground and a low whisper as it spreads.
 			_thump(buf, j.call(120.0), 60.0, j.call(0.06), 0.7)

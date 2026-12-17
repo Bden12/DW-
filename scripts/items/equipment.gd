@@ -64,6 +64,17 @@ func focus() -> float:
 	return v
 
 
+## Step 155: the utility spells worn gear grants (core, board, relic), no duplicates.
+func granted_spells() -> Array[StringName]:
+	var out: Array[StringName] = []
+	for g in [core, board]:
+		if g != null and g.spell != &"" and not out.has(g.spell):
+			out.append(g.spell)
+	if relic != null and SpellGrants.RELIC.has(relic.id) and not out.has(SpellGrants.RELIC[relic.id]):
+		out.append(SpellGrants.RELIC[relic.id])
+	return out
+
+
 ## Step 129: whether the worn core or board carries this perk (ArmorPerks).
 func has_perk(id: StringName) -> bool:
 	return (core != null and core.perk == id) or (board != null and board.perk == id)

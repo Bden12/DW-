@@ -14,14 +14,22 @@ Each starter has an **elemental attack line** that grows with evolution, plus **
 
 Each step up hits harder, costs more MP and changes shape (single target → area → line → screen-wide).
 
-### Utility spells (examples)
+### Utility spells
+The form keeps its elemental attack line; utility spells **come from gear** (step 155, builds plan row B8; GDD 22):
+armor can carry a granted spell (Sage Boards 50% of drops, other families 8-12%, never in shops), granted while the
+piece is worn. Relics can grant one too (`SpellGrants.RELIC`, filled by the universal relics of row B5).
+Choose the 2 slots in the bag's **Spells** page from the form's spells plus granted ones; taking the item off drops
+its spell from the slot back to a form spell, and the pick returns with the item. Numbers in `Tuning` (`SPELL_*`).
 | Spell | Effect | MP |
 |---|---|---|
 | Minor Mend | Heal (40 + WIS × 1.2) | 25 |
-| Guard Up | +25% DEF for 20 s | 30 |
-| Quickstep | +20% SPD for 20 s | 30 |
-| Root Snare | Bind enemies in a small area for 2 s | 35 |
-| Purge | Remove negative statuses | 20 |
+| Guard Up | +25% DEF for 20 s | 20 |
+| Quickstep | +20% SPD (run and swing) for 20 s | 18 |
+| Root Snare | Bind enemies in a small area (3 m) ahead for 2 s | 24 |
+| Purge | Remove every negative status from you | 16 |
+| Frost Breath (new) | Cone, 6 m: light water damage and a Chill stack (three stacks Numb, GDD 17/22) | 20 |
+Each releases on the cast pose's contact frame with its own sound (`spell_guard`, `spell_quick`, `spell_snare`,
+`spell_purge`, `spell_frost`) and a ring or flash.
 
 ## Numbers (base form attack spells)
 | Spell | Power | MP | Shape | Cast time |

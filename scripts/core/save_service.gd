@@ -54,6 +54,7 @@ static func to_dict(p: PlayerProgress) -> Dictionary:
 		"chip_defs": _chip_defs_to(inv),
 		"disks": _string_keys(inv.disk_counts),
 		"materials": _string_keys(inv.materials),
+		"spell_picks": p.spell_picks.map(func(id): return String(id)),
 		"quick_slots": inv.quick_slots.map(func(id): return String(id)),
 		"gate_return": p.gate_return,
 		"fav_weapons": WeaponFavourites.slots(p).map(func(g): return -1 if g == null else inv.gear.find(g)),
@@ -190,6 +191,10 @@ static func from_dict(d: Dictionary) -> PlayerProgress:
 			var gi := int(fav[s])
 			if gi >= 0 and gi < inv.gear.size() and inv.gear[gi].is_weapon() and not p.fav_weapons.has(inv.gear[gi]):
 				p.fav_weapons[s] = inv.gear[gi]
+	p.spell_picks = [&"", &""]
+	var picks: Array = d.get("spell_picks", [])
+	for i in mini(picks.size(), 2):
+		p.spell_picks[i] = StringName(str(picks[i]))   # judged against the spells on offer when the slots are built
 	for r in SliceContent.relics():
 		if String(r.id) == eqd.get("relic", ""):
 			p.equipment.relic = r
@@ -217,6 +222,7 @@ static func _gear_to(g: GearItem) -> Dictionary:
 		"bought": g.bought,
 		"locked": g.locked,
 		"perk": String(g.perk),
+		"spell": String(g.spell),
 	}
 
 
@@ -254,6 +260,8 @@ static func _gear_from(d: Dictionary) -> GearItem:
 	g.locked = bool(d.get("locked", false))
 	if not g.is_weapon():
 		g.perk = _perk_from(d, g)
+		var sid := StringName(str(d.get("spell", "")))
+		g.spell = sid if SpellGrants.valid_for(g.armor.family, sid) else &""   # unknown ids load as none
 	var chips: Array = d.get("chips", [])
 	for i in mini(chips.size(), g.chip_slots):
 		var c: Dictionary = chips[i]
