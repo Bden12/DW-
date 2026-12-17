@@ -97,7 +97,7 @@ func stat_bonus() -> StatBlock:
 		s.resistances = own.resistances.duplicate()
 	for a in affixes:
 		match a.kind:
-			"stat":
+			"stat":   # legacy flat affix (an old save converts these on load; a hand-made one still works)
 				s.set_stat(a.key, s.get_stat(a.key) + a.value)
 			"res":
 				s.resistances[a.key] += a.value
@@ -105,6 +105,25 @@ func stat_bonus() -> StatBlock:
 		if c:
 			(c as ChipDef).add_to(s)
 	return s
+
+
+## Step 152: the % this piece adds to each stat (fractions): "pct" affixes and Ward chips (DEF).
+func stat_pct() -> StatBlock:
+	var s := StatBlock.new()
+	for a in affixes:
+		if a.kind == "pct":
+			s.set_stat(a.key, s.get_stat(a.key) + a.value)
+	s.defense += chip_sum(ChipDef.Family.WARD)
+	return s
+
+
+## Sum of the values of this piece's chips of one family.
+func chip_sum(f: ChipDef.Family) -> float:
+	var v := 0.0
+	for c in chips:
+		if c and (c as ChipDef).family == f:
+			v += (c as ChipDef).value()
+	return v
 
 
 ## Crit chance added by affixes and Keen chips (the weapon's own chance is WeaponDef.crit_chance).
@@ -142,6 +161,9 @@ func can_socket(c: ChipDef, slot: int) -> bool:
 	if slot < 0 or slot >= chip_slots or c == null:
 		return false
 	if c.weapon_only() and not is_weapon():
+		return false
+	var kind := c.slot_kind()   # trigger chips: offensive ones in weapons, defensive ones in armor
+	if (kind == "weapon" and not is_weapon()) or (kind == "armor" and is_weapon()):
 		return false
 	# One Element chip per weapon.
 	if c.family == ChipDef.Family.ELEMENT:
@@ -233,6 +255,10 @@ func describe() -> String:
 	for e in range(1, s.resistances.size()):
 		if absf(s.resistances[e]) >= 0.5:
 			parts.append("%+d %s res" % [roundi(s.resistances[e]), ChipDef.ELEMENT_NAMES[e]])
+	var sp := stat_pct()
+	for st in Enums.Stat.values():
+		if sp.get_stat(st) >= 0.0005:
+			parts.append("+%s%% %s" % [snappedf(sp.get_stat(st) * 100.0, 0.1), STAT_SHORT[st]])
 	var cb := crit_bonus()
 	if cb > 0.0:
 		parts.append("+%d%% crit" % roundi(cb * 100))

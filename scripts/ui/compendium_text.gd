@@ -85,7 +85,7 @@ static func stat_body(id: String) -> String:
 		"STR":
 			out += B.h("The rule")
 			out += B.formula("hit = (weapon ATK + STR) × tech × move × defense × element")
-			out += B.p("STR is added to the weapon's ATK before everything else, point for point. It is the stat that makes every weapon hit, melee or ranged, stronger. Power chips give it.")
+			out += B.p("STR is added to the weapon's ATK before everything else, point for point. It is the stat that makes every weapon hit, melee or ranged, stronger. Power chips do not add STR: they raise the whole hit by a share (GDD 22).")
 		"DEF":
 			out += B.h("The rule")
 			out += B.formula("damage taken × %d / (%d + DEF)" % [int(Tuning.DEF_K), int(Tuning.DEF_K)])
@@ -103,7 +103,7 @@ static func stat_body(id: String) -> String:
 			out += B.h("The rule")
 			out += B.formula("spell hit = (spell power + WIS) × cast tech × Spirit × element")
 			out += B.formula("Minor Mend heals (power + WIS × 1.2) × cast tech")
-			out += B.p("Spells ignore Defense and cannot be auto-blocked; they are cut by the target's Spirit and resistance. Focus chips give WIS.")
+			out += B.p("Spells ignore Defense and cannot be auto-blocked; they are cut by the target's Spirit and resistance. Focus chips raise spell damage and healing by a share.")
 		"SPD":
 			out += B.h("The rule")
 			out += B.formula("run speed × (1 + SPD / 1000)")

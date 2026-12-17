@@ -25,7 +25,7 @@ func _rich_progress() -> PlayerProgress:
 	prime.prime_level = 4
 	prime.prime_points = 12.5
 	prime.socket(ChipDef.make(ChipDef.Family.POWER, 1), 0)
-	prime.affixes.append({"kind": "stat", "key": Enums.Stat.STR, "value": 6.0})
+	prime.affixes.append({"kind": "pct", "key": Enums.Stat.STR, "value": 0.024})
 	inv.add_gear(prime)
 	var core := GearItem.of_armor(SliceContent.armor("Tide Mail", Enums.Grade.BETA), Enums.Rarity.EPIC, 2, 1.07)
 	core.socket(ChipDef.make(ChipDef.Family.RESIST, 0, Enums.Element.WATER), 1)

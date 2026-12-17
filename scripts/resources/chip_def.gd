@@ -3,9 +3,12 @@ extends Resource
 ## A chip (GDD 06): socketed into gear for a stat, resistance or weapon effect.
 ## Grades Alpha → Beta → Gamma (0..2). Chips can be removed for free.
 
-enum Family { POWER, WARD, FOCUS, HASTE, RESIST, KEEN, LEECH, ELEMENT }
-const FAMILY_KEYS := ["power", "ward", "focus", "haste", "resist", "keen", "leech", "element"]
-const FAMILY_NAMES := ["Power", "Ward", "Focus", "Haste", "Resist", "Keen", "Leech", "Element"]
+## Step 152: stat chips are shares (Power % weapon damage, Ward % DEF, Focus % spell power, Haste % attack and
+## run speed); TRIGGER chips (index 8, saves store the number: only ever append) carry a rule from
+## Tuning.TRIGGER_CHIPS in `trig`, written in BuildEvents' rule format.
+enum Family { POWER, WARD, FOCUS, HASTE, RESIST, KEEN, LEECH, ELEMENT, TRIGGER }
+const FAMILY_KEYS := ["power", "ward", "focus", "haste", "resist", "keen", "leech", "element", "trigger"]
+const FAMILY_NAMES := ["Power", "Ward", "Focus", "Haste", "Resist", "Keen", "Leech", "Element", "Trigger"]
 
 @export var family: Family = Family.POWER
 @export var grade: int = 0
@@ -14,11 +17,14 @@ const FAMILY_NAMES := ["Power", "Ward", "Focus", "Haste", "Resist", "Keen", "Lee
 ## A graft from a sapstone (step 10, Sapstones): one small passive per chip, by sapstone grade.
 @export var graft: StringName = &""
 @export var graft_grade: int = 0
+## TRIGGER chips: the key into Tuning.TRIGGER_CHIPS (an unknown key is a chip that does nothing).
+@export var trig: StringName = &""
 
 
-static func make(f: Family, g: int = 0, e: Enums.Element = Enums.Element.NEUTRAL) -> ChipDef:
+static func make(f: Family, g: int = 0, e: Enums.Element = Enums.Element.NEUTRAL, t: StringName = &"") -> ChipDef:
 	var c := ChipDef.new()
 	c.family = f
+	c.trig = t
 	c.grade = clampi(g, 0, 2)
 	c.element = e
 	return c
@@ -27,7 +33,9 @@ static func make(f: Family, g: int = 0, e: Enums.Element = Enums.Element.NEUTRAL
 ## Stable id, e.g. "power_0", "resist_fire_1". Equal chips share an id (they stack).
 func id() -> StringName:
 	var base: String
-	if family == Family.RESIST or family == Family.ELEMENT:
+	if family == Family.TRIGGER:
+		base = "trigger_%s_%d" % [trig, grade]
+	elif family == Family.RESIST or family == Family.ELEMENT:
 		base = "%s_%s_%d" % [FAMILY_KEYS[family], ELEMENT_KEYS[element], grade]
 	else:
 		base = "%s_%d" % [FAMILY_KEYS[family], grade]
@@ -45,6 +53,23 @@ func value() -> float:
 	return Tuning.CHIP_VALUES[FAMILY_KEYS[family]][grade]
 
 
+## The Tuning.TRIGGER_CHIPS entry of a trigger chip ({} for other chips and unknown keys).
+func trig_data() -> Dictionary:
+	return Tuning.TRIGGER_CHIPS.get(trig, {}) if family == Family.TRIGGER else {}
+
+
+## Which gear takes it: "weapon", "armor", or "any" (stat chips).
+func slot_kind() -> String:
+	if family == Family.ELEMENT:
+		return "weapon"
+	return str(trig_data().get("slot", "any"))
+
+
+## The BuildEvents rule this chip adds while socketed ({} for stat chips).
+func rule() -> Dictionary:
+	return ChipTriggers.rule(self)
+
+
 ## Element chips only work in weapons.
 func weapon_only() -> bool:
 	return family == Family.ELEMENT
@@ -53,6 +78,8 @@ func weapon_only() -> bool:
 func display_name() -> String:
 	var g: String = Enums.GRADE_NAMES[grade]
 	var tail := "" if graft == &"" else " (%s)" % Sapstones.graft_name(graft)
+	if family == Family.TRIGGER:
+		return "%s Chip %s%s" % [trig_data().get("name", "Trigger"), g, tail]
 	if family == Family.RESIST:
 		return "%s Resist Chip %s%s" % [ELEMENT_NAMES[element], g, tail]
 	if family == Family.ELEMENT:
@@ -70,10 +97,11 @@ func describe() -> String:
 func _describe_base() -> String:
 	var v := value()
 	match family:
-		Family.POWER: return "+%d STR" % v
-		Family.WARD: return "+%d DEF" % v
-		Family.FOCUS: return "+%d WIS" % v
-		Family.HASTE: return "+%d SPD" % v
+		Family.POWER: return "+%d%% weapon damage" % roundi(v * 100)
+		Family.WARD: return "+%d%% DEF" % roundi(v * 100)
+		Family.FOCUS: return "+%d%% spell power and healing" % roundi(v * 100)
+		Family.HASTE: return "+%d%% attack and run speed" % roundi(v * 100)
+		Family.TRIGGER: return ChipTriggers.text(self)
 		Family.RESIST: return "+%d %s resistance" % [v, ELEMENT_NAMES[element]]
 		Family.KEEN: return "+%d%% crit chance" % roundi(v * 100)
 		Family.LEECH: return "heal %d%% of weapon damage dealt" % roundi(v * 100)
@@ -83,18 +111,15 @@ func _describe_base() -> String:
 	return ""
 
 
-## Adds this chip's stat bonus to a block (in place).
+## Adds this chip's FLAT bonus to a block (in place): only Resist is flat now; the % chips
+## go through Equipment (power, focus, haste, stat_pct).
 func add_to(s: StatBlock) -> void:
 	var v := value()
 	match family:
-		Family.POWER: s.strength += v
-		Family.WARD: s.defense += v
-		Family.FOCUS: s.wisdom += v
-		Family.HASTE: s.speed += v
 		Family.RESIST: s.resistances[element] += v
 	if graft != &"":
 		Sapstones.apply_graft(self, s)
 
 
 func price() -> int:
-	return Tuning.PRICE_CHIP[grade]
+	return Tuning.PRICE_CHIP[grade] * (2 if family == Family.TRIGGER else 1)

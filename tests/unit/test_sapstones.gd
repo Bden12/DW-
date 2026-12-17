@@ -75,7 +75,8 @@ func test_a_graft_adds_its_stat_and_scales_with_the_stone() -> void:
 	w.graft = &"warding"
 	var sw := StatBlock.new()
 	w.add_to(sw)
-	check(sw.spirit > 0.0 and sw.defense > 0.0, "Warding adds SPI on top of the Ward chip's DEF")
+	check(sw.spirit > 0.0, "Warding still adds its SPI (Ward itself is a share now)")
+	near(w.value(), 0.05, 0.0001, "the Ward chip is a share")
 	var f := ChipDef.make(ChipDef.Family.POWER, 0)
 	f.graft = &"fleet"
 	var sf := StatBlock.new()

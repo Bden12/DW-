@@ -230,6 +230,9 @@ static func gear_entries(c: Dictionary) -> Array:
 	var rows := []
 	var whats := []
 	for f in ChipDef.Family.values():
+		if f == ChipDef.Family.TRIGGER:
+			whats.append("[b]Trigger[/b]: " + ChipHelp.WHAT[f])
+			continue
 		var vals := []
 		for g in 3:
 			var ch := ChipDef.make(f, g, Enums.Element.FIRE)
@@ -239,9 +242,15 @@ static func gear_entries(c: Dictionary) -> Array:
 	var cb := B.p("Chips are small parts socketed into weapons and armor. Every chip has a family and a grade (Alpha, Beta, Gamma). Rarer gear has more sockets; taking a chip out is free and returns it to your bag.")
 	cb += B.table(["Family", "Alpha", "Beta", "Gamma"], rows)
 	cb += B.h("What each does") + "\n".join(whats) + "\n\n"
+	var chiprows := []   # step 152 (GDD 22): the trigger chips, with their Alpha text; fusion-only ones are marked
+	for k in Tuning.TRIGGER_CHIPS:
+		var tc := ChipDef.make(ChipDef.Family.TRIGGER, 0, Enums.Element.NEUTRAL, k)
+		chiprows.append([tc.trig_data().name, tc.slot_kind().capitalize(), tc._describe_base() + ("" if tc.trig_data().drop else " (fusion only)")])
+	cb += B.h("Trigger chips") + B.table(["Chip", "Goes in", "At Alpha"], chiprows)
 	cb += B.table(["Rule", "Detail"], [
 		["Sockets", ", ".join(Enums.Rarity.values().map(func(r): return "%s %d–%d" % [Enums.RARITY_NAMES[r], Tuning.CHIP_SLOTS[r][0], Tuning.CHIP_SLOTS[r][1]]))],
 		["One element chip", "A weapon holds one Element chip. It cannot go in armor."],
+		["Fusion", "Shardkeeper: Keen + an Element chip makes that element's crit chip; Power + Keen, Leech + Ward too. The grade is the lower of the two; %d / %d / %d shards." % Tuning.CHIP_FUSE_SHARDS],
 		["Same chip twice", "Equal chips stack in your bag and can be upgraded."],
 		["Upgrading", "Alpha → Beta: %d shards and %d copies; Beta → Gamma: %d shards and %d copies (Shardkeeper)." % [Tuning.CHIP_UPGRADE_SHARDS[0], Tuning.CHIP_UPGRADE_DUPES, Tuning.CHIP_UPGRADE_SHARDS[1], Tuning.CHIP_UPGRADE_DUPES]],
 		["Prices", "Alpha %d gold, Beta %d, Gamma %d" % [Tuning.PRICE_CHIP[0], Tuning.PRICE_CHIP[1], Tuning.PRICE_CHIP[2]]],

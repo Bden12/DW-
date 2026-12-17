@@ -57,7 +57,7 @@ static func context(p: PlayerProgress) -> Dictionary:
 		item = GearItem.of_weapon(SliceContent.weapon("Longblade"), Enums.Rarity.COMMON, 1)
 	var w: WeaponDef = item.weapon
 	var gear := eq.stat_bonus()
-	var stats := form.stats_at(p.level).plus(p.bought_stats).plus(gear)
+	var stats := eq.total_stats(form.stats_at(p.level).plus(p.bought_stats))
 	var level := Difficulty.enemy_level(DrownedSpire.ZONE_MIN, DrownedSpire.ZONE_MAX, p.level, p.mode)
 	var c := {
 		"p": p, "form": form, "level": p.level, "mode": p.mode, "item": item, "w": w, "gear": gear, "stats": stats,

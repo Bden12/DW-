@@ -105,7 +105,7 @@ func conditions_hold(conds: Array, ctx: Dictionary) -> bool:
 
 ## Effects: {"kind": "apply_status", "status": S, "add_stack": false} on the enemy (through the
 ## player's `inflict`, so reactions can fire) · {"kind": "buff_self", "status": S, "secs": n} ·
-## {"kind": "heal", "v": share of max HP} · {"kind": "mp", "v": share of max MP}.
+## {"kind": "heal", "v": share of max HP} · {"kind": "mp", "v": share of max MP} · step 152: {"kind": "damage_buff", "v", "secs"} · {"kind": "barrier", "v": share of max HP}.
 func run_effect(e: Dictionary, ctx: Dictionary) -> void:
 	var p := _owner as PlayerController
 	match str(e.get("kind", "")):
@@ -120,6 +120,13 @@ func run_effect(e: Dictionary, ctx: Dictionary) -> void:
 		"heal":
 			if p != null:
 				p.heal(p.max_hp * float(e.get("v", 0.0)))
+		"damage_buff":   # step 152: +v damage on your weapon hits for secs (does not stack, takes the larger)
+			if p != null:
+				p.chip_dmg_v = maxf(p.chip_dmg_v if p.chip_dmg_t > 0.0 else 0.0, float(e.get("v", 0.0)))
+				p.chip_dmg_t = float(e.get("secs", 4.0))
+		"barrier":   # step 152: a ward of v x max HP (kept if you already have a bigger one)
+			if p != null:
+				p.barrier = maxf(p.barrier, p.max_hp * float(e.get("v", 0.0)))
 		"mp":
 			if p != null and p.caster != null:
 				p.caster.mp = minf(p.caster.mp + p.caster.max_mp * float(e.get("v", 0.0)), p.caster.max_mp)

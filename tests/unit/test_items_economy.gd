@@ -9,7 +9,7 @@ func _progress() -> PlayerProgress:
 
 func test_chip_values_and_ids() -> void:
 	var c := ChipDef.make(ChipDef.Family.POWER, 1)
-	near(c.value(), 20.0)
+	near(c.value(), 0.08)   # step 152: a share of weapon damage now
 	eq(c.id(), &"power_1")
 	eq(ChipDef.make(ChipDef.Family.RESIST, 0, Enums.Element.FIRE).id(), &"resist_fire_0")
 	eq(c.display_name(), "Power Chip Beta")
@@ -28,11 +28,13 @@ func test_armor_scales_with_grade() -> void:
 
 func test_gear_stat_bonus_includes_roll_affixes_and_chips() -> void:
 	var g := GearItem.of_armor(SliceContent.armor("Bark Plate"), Enums.Rarity.RARE, 2, 1.1)
-	g.affixes.append({"kind": "stat", "key": Enums.Stat.STR, "value": 5.0})
+	g.affixes.append({"kind": "pct", "key": Enums.Stat.STR, "value": 0.05})
 	g.socket(ChipDef.make(ChipDef.Family.WARD), 0)
 	var s := g.stat_bonus()
-	near(s.defense, 26.0 * 1.1 + 10.0, 0.001)
-	near(s.strength, 5.0)
+	near(s.defense, 26.0 * 1.1, 0.001, "Ward is a share now: not in the flat block")
+	near(s.strength, 0.0)
+	near(g.stat_pct().strength, 0.05)
+	near(g.stat_pct().defense, 0.05, 0.0001, "Alpha Ward +5% DEF")
 	near(s.resistances[Enums.Element.GROUND], 50.0, 0.001, "resistances are not rolled")
 
 
@@ -95,8 +97,8 @@ func test_equipment_gates_and_totals() -> void:
 	p.equipment.equip(board, p)
 	var s := p.equipment.stat_bonus()
 	near(s.defense, 52.0)
-	near(s.speed, 8.0 + 6.0)
-	near(p.equipment.haste(), Tuning.ARMOR_HASTE[0])
+	near(s.speed, 8.0, 0.0001, "the Haste chip is a share now, not flat SPD")
+	near(p.equipment.haste(), Tuning.ARMOR_HASTE[0] + Tuning.CHIP_VALUES.haste[0], 0.0001, "board haste + Alpha Haste chip")
 	p.equipment.unequip(board)
 	near(p.equipment.stat_bonus().speed, 0.0)
 	near(p.equipment.haste(), 0.0)

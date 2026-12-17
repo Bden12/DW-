@@ -24,6 +24,9 @@ var form: CreatureFormDef
 ## weapon whose family/element rules it holds now.
 var build: BuildEvents
 var _rules_key := ""
+## Step 152: a trigger chip's "+% damage for N s" (BuildEvents effect damage_buff): share and seconds left.
+var chip_dmg_v := 0.0
+var chip_dmg_t := 0.0
 var weapon: WeaponDef
 var weapon_item: GearItem
 var relic: RelicDef
@@ -198,8 +201,9 @@ func become(f: CreatureFormDef) -> void:
 ## Form + level + Shardkeeper purchases + equipped gear and chips.
 func recompute_stats(refill: bool = false) -> void:
 	level = progress.level
-	set_stats(form.stats_at(progress.level).plus(progress.bought_stats).plus(progress.equipment.stat_bonus()), refill)
+	set_stats(progress.equipment.total_stats(form.stats_at(progress.level).plus(progress.bought_stats)), refill)
 	caster.set_max_mp(stats.mp, refill)
+	_sync_chip_rules()
 
 
 func move_speed() -> float:
@@ -443,6 +447,7 @@ func _physics_process(delta: float) -> void:
 	caster.tick(delta)
 	_tick_perks(delta)
 	_cast_lock = maxf(_cast_lock - delta, 0.0)
+	chip_dmg_t = maxf(chip_dmg_t - delta, 0.0)
 	_disk_cd = maxf(_disk_cd - delta, 0.0)
 	_read_menu_input()
 	var dir := Vector3.ZERO
@@ -1123,6 +1128,7 @@ func weapon_strike(enemy: Combatant, mult: float, can_block: bool = true) -> Dic
 		mult *= 1.0 + ArmorPerks.value(&"spellweave")
 		popup_text("Spellweave", Color(0.6, 0.75, 1.0))
 	mult *= _perk_damage_mult(enemy, mult)
+	mult *= 1.0 + progress.equipment.power() + (chip_dmg_v if chip_dmg_t > 0.0 else 0.0)   # step 152: Power chips, trigger buffs
 	var expected := DamageCalc.physical(weapon_item.shown_atk(), stats.strength,
 		progress.tech.get_tech(weapon.type), mult * weapon.damage_scale * (1.0 + elem[1]), enemy.stats.defense,
 		enemy.stats.get_res(elem[0]))
@@ -1665,7 +1671,7 @@ func _release_spell(s: SpellDef, boost: float = 1.0) -> void:
 	var matches := s.element == form.element and s.element != Enums.Element.NEUTRAL
 	match s.shape:
 		SpellDef.Shape.HEAL:
-			heal(SpellCaster.heal_amount(s, stats.wisdom, cast_tech))
+			heal(SpellCaster.heal_amount(s, stats.wisdom, cast_tech) * (1.0 + progress.equipment.focus()))
 			_cleanse_sound(statuses.cleanse_one())   # Minor Mend also takes a stack off each debuff (GDD 17 A)
 			progress.tech.add_hit(Enums.WeaponType.CAST, matches, progress.level, progress.level)
 			_show_ring(1.2, s.color)
@@ -1704,7 +1710,8 @@ func spell_strike(enemy: Combatant, s: SpellDef, boost: float = 1.0, echo: bool 
 	if lens != null and not echo and enemy.hp < enemy.max_hp * RelicDef.EXECUTE_BELOW:
 		boost *= 1.0 + lens.power   # Hunter's Lens: the wounded fall harder
 	var expected := DamageCalc.spell(s.power, stats.wisdom,
-		progress.tech.get_tech(Enums.WeaponType.CAST), enemy.stats.spirit, enemy.stats.get_res(s.element)) * boost
+		progress.tech.get_tech(Enums.WeaponType.CAST), enemy.stats.spirit, enemy.stats.get_res(s.element)) * boost \
+		* (1.0 + progress.equipment.focus())
 	var result := DamageCalc.roll(rng, expected, false)
 	if s.shape == SpellDef.Shape.PROJECTILE:   # a burst already drew its own impact at the centre
 		SpellFx.impact(get_parent(), enemy.global_position + Vector3(0, 0.9, 0), s.element, SpellFx.weight(s))
@@ -2319,6 +2326,16 @@ func inflict(enemy: Combatant, kind: Enums.Status, hit_damage: float = 0.0, add_
 	if react and Reactions.try(self, enemy, kind, hit_damage):
 		return "reaction"
 	return enemy.apply_status(kind, hit_damage, add_stack, seconds)
+
+
+## Step 152: re-registers the rules of every trigger chip worn (called whenever stats are recomputed,
+## which every equip, socket and unsocket does).
+func _sync_chip_rules() -> void:
+	if build == null or progress == null or progress.equipment == null:
+		return
+	build.clear_source(ChipTriggers.SOURCE)
+	for r in ChipTriggers.rules_for(progress.equipment.pieces()):
+		build.add_rule(r)
 
 
 ## Rebuilds the weapon's rules (its family's default status and its element's infusion) when the

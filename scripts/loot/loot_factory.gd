@@ -70,17 +70,19 @@ static func _lean_res(g: GearItem) -> int:
 	return 0
 
 
-## One bonus affix: a stat (60%), a resistance (30%) or crit (10%), scaled by grade. Armor passes
+## One bonus affix: a stat share (60%), a resistance (30%) or crit (10%), scaled by grade. Armor passes
 ## its family's lean: a stat or resistance affix then favours it (Tuning.AFFIX_FAMILY_LEAN).
 static func roll_affix(rng: RandomNumberGenerator, grade: int, lean_stats: Array = [], lean_res: int = 0) -> Dictionary:
 	var scale: float = Tuning.ARMOR_GRADE_MULT[grade] * rng.randf_range(0.8, 1.2)
+	var pscale: float = Tuning.AFFIX_PCT_GRADE_MULT[grade] * (scale / Tuning.ARMOR_GRADE_MULT[grade])   # same roll quality
 	var r := rng.randf()
 	if r < 0.6:
 		var stat: int = rng.randi() % Enums.Stat.size()
 		if not lean_stats.is_empty() and rng.randf() < Tuning.AFFIX_FAMILY_LEAN:
 			stat = lean_stats[rng.randi() % lean_stats.size()]
-		var base: float = Tuning.AFFIX_STAT_BASE.hp if stat <= Enums.Stat.MP else Tuning.AFFIX_STAT_BASE.stat
-		return {"kind": "stat", "key": stat, "value": roundf(base * scale)}
+		# Step 152 (GDD 22): a share of that stat, not a flat number, so it scales with the build.
+		var base: float = Tuning.AFFIX_PCT_BASE.hp if stat <= Enums.Stat.MP else Tuning.AFFIX_PCT_BASE.stat
+		return {"kind": "pct", "key": stat, "value": snappedf(base * pscale, 0.001)}
 	if r < 0.9:
 		var key := 1 + rng.randi() % 5
 		if lean_res > 0 and rng.randf() < Tuning.AFFIX_FAMILY_LEAN:
@@ -115,7 +117,13 @@ static func random_chip(rng: RandomNumberGenerator, mode: Enums.Mode,
 		grade = 2
 	elif mode == Enums.Mode.VERY_HARD:
 		grade = 2 if rng.randf() < CHIP_BETTER_CHANCE else 1
-	var f: int = rng.randi() % ChipDef.Family.size()
+	if rng.randf() < Tuning.TRIGGER_DROP_SHARE:   # step 152: a trigger chip (never a fusion-only one)
+		var ids: Array = []
+		for k in Tuning.TRIGGER_CHIPS:
+			if Tuning.TRIGGER_CHIPS[k].drop:
+				ids.append(k)
+		return ChipDef.make(ChipDef.Family.TRIGGER, grade, Enums.Element.NEUTRAL, ids[rng.randi() % ids.size()])
+	var f: int = rng.randi() % (ChipDef.Family.size() - 1)
 	var e := Enums.Element.NEUTRAL
 	if f == ChipDef.Family.RESIST or f == ChipDef.Family.ELEMENT:
 		e = 1 + rng.randi() % 5

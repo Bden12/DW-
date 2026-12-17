@@ -233,6 +233,20 @@ static func _stats_text(player: PlayerController) -> String:
 		out += "[cell][color=#%s]%s[/color]   [/cell][cell][b]%d[/b]   [/cell][cell]%s[/cell]" % [dim, GearItem.STAT_SHORT[st],
 			roundi(s.get_stat(st)), "" if absf(g) < 0.5 else "[color=#%s]gear %+d[/color]" % [UiStyle.hex(UiStyle.AQUA), roundi(g)]]
 	out += "[/table]\n"
+	var eqp := player.progress.equipment
+	var shares: Array[String] = []
+	for st in Enums.Stat.values():
+		var sp := eqp.stat_pct().get_stat(st)
+		if sp >= 0.0005:
+			shares.append("%s +%d%%" % [GearItem.STAT_SHORT[st], roundi(sp * 100)])
+	if eqp.power() > 0.0:
+		shares.append("DMG +%d%%" % roundi(eqp.power() * 100))
+	if eqp.focus() > 0.0:
+		shares.append("SPELL +%d%%" % roundi(eqp.focus() * 100))
+	if eqp.haste() > 0.0:
+		shares.append("HASTE +%d%%" % roundi(eqp.haste() * 100))
+	if not shares.is_empty():
+		out += "[color=#%s]GEAR SHARES[/color]  %s\n" % [dim, "   ".join(shares)]
 	var res: Array[String] = []
 	for e in range(1, s.resistances.size()):
 		res.append("%s %s" % [ChipDef.ELEMENT_NAMES[e], UiStyle.delta_bb(s.resistances[e])])
@@ -586,6 +600,9 @@ static func open_shardkeeper(menu: MenuScreen, player: PlayerController) -> void
 			"action": func(): menu.push("Raise stats", func(): return _stat_page(menu, player))},
 		{"text": "Upgrade chips", "icon": "upgrade", "desc": "Fuse %d copies of a chip and some shards into one chip a grade higher." % Tuning.CHIP_UPGRADE_DUPES,
 			"action": func(): menu.push("Upgrade chips", func(): return _chip_upgrade_page(menu, player))},
+		{"text": "Fuse chips", "icon": "upgrade", "tag": "%d recipes" % Shardkeeper.fusions_available(p).size(),
+			"desc": "Two different chips and some shards make one trigger chip (Keen + an Element chip: crits apply that element's status). The result has the lower grade of the two.",
+			"action": func(): menu.push("Fuse chips", func(): return _chip_fusion_page(menu, player))},
 		{"text": "Ledger of goals", "icon": "new", "desc": "Small goals and what the Shardkeeper pays for them. Some stay hidden until you meet them.",
 			"tag": ("%d to claim" % Goals.claimable(p).size()) if not Goals.claimable(p).is_empty() else "",
 			"tag_color": UiStyle.AQUA,
@@ -647,6 +664,28 @@ static func _stat_page(menu: MenuScreen, player: PlayerController) -> Array:
 					menu.flash("%s raised." % GearItem.STAT_SHORT[st])
 				else:
 					menu.flash("Not enough shards.")})
+	return out
+
+
+static func _chip_fusion_page(menu: MenuScreen, player: PlayerController) -> Array:
+	var p := player.progress
+	var inv := p.inventory
+	var out: Array = []
+	for f in Shardkeeper.fusions_available(p):
+		var a: ChipDef = inv.chip_defs[f.a]
+		var b: ChipDef = inv.chip_defs[f.b]
+		var r: ChipDef = f.result
+		out.append({"text": "%s + %s" % [a.display_name(), b.display_name()], "icon": "chip", "pips": r.grade + 1,
+			"color": UiStyle.AQUA, "tag": "%d shards" % f.cost,
+			"tag_color": UiStyle.AQUA if Shardkeeper.total(p) >= f.cost else UiStyle.loss(),
+			"desc": "Makes: " + ChipHelp.tooltip(r),
+			"disabled": Shardkeeper.total(p) < f.cost,
+			"action": func():
+				var res := Shardkeeper.fuse_chips(p, f.a, f.b)
+				menu.flash("Made a %s!" % res.display_name() if res else "Needs the chips and %d shards." % f.cost)})
+	if out.is_empty():
+		out.append({"text": "(no recipes with the chips you hold)", "icon": "lock",
+			"desc": "Recipes: Keen + an Element chip, Power + Keen, Leech + Ward."})
 	return out
 
 

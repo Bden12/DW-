@@ -76,6 +76,68 @@ static func upgrade_chip(progress: PlayerProgress, id: StringName) -> ChipDef:
 		return null
 	spend(progress, cost[0])
 	inv.take_chip(id, cost[1])
-	var up := ChipDef.make(c.family, c.grade + 1, c.element)
+	var up := ChipDef.make(c.family, c.grade + 1, c.element, c.trig)
 	inv.add_chip(up)
 	return up
+
+
+# --- Chip fusion (step 152, GDD 22) ----------------------------------------------------------
+
+## The chip two chips fuse into, or null when there is no recipe. Order does not matter. A recipe is
+## two chip families (Tuning.CHIP_RECIPES); Keen + an Element chip makes that element's crit chip.
+## The result takes the lower grade of the two.
+static func fusion_result(a: ChipDef, b: ChipDef) -> ChipDef:
+	if a == null or b == null or a.family == ChipDef.Family.TRIGGER or b.family == ChipDef.Family.TRIGGER:
+		return null
+	for r in Tuning.CHIP_RECIPES:
+		var fa: String = ChipDef.FAMILY_KEYS[a.family]
+		var fb: String = ChipDef.FAMILY_KEYS[b.family]
+		if not ((fa == r[0] and fb == r[1]) or (fa == r[1] and fb == r[0])):
+			continue
+		var id: StringName = r[2]
+		if String(id).ends_with("*"):
+			var el: ChipDef = a if a.family == ChipDef.Family.ELEMENT else b
+			id = StringName(String(id).trim_suffix("*") + ChipDef.ELEMENT_KEYS[el.element])
+			if not Tuning.TRIGGER_CHIPS.has(id):
+				return null
+		return ChipDef.make(ChipDef.Family.TRIGGER, mini(a.grade, b.grade), Enums.Element.NEUTRAL, id)
+	return null
+
+
+static func fusion_cost(a: ChipDef, b: ChipDef) -> int:
+	return Tuning.CHIP_FUSE_SHARDS[mini(a.grade, b.grade)]
+
+
+## Fuses one chip of each id from the bag into the recipe's chip. Returns it, or null if there is no
+## recipe, a chip is missing or the shards fall short (nothing is spent then).
+static func fuse_chips(progress: PlayerProgress, id_a: StringName, id_b: StringName) -> ChipDef:
+	var inv := progress.inventory
+	var a: ChipDef = inv.chip_defs.get(id_a)
+	var b: ChipDef = inv.chip_defs.get(id_b)
+	var out := fusion_result(a, b)
+	if out == null:
+		return null
+	var need := 2 if id_a == id_b else 1
+	if inv.chip_count(id_a) < need or inv.chip_count(id_b) < (2 if id_a == id_b else 1):
+		return null
+	if not spend(progress, fusion_cost(a, b)):
+		return null
+	inv.take_chip(id_a)
+	inv.take_chip(id_b)
+	inv.add_chip(out)
+	return out
+
+
+## Every recipe the bag can show right now: [{a: id, b: id, result: ChipDef, cost: int}].
+static func fusions_available(progress: PlayerProgress) -> Array:
+	var inv := progress.inventory
+	var ids := inv.chip_ids()
+	var out: Array = []
+	for i in ids.size():
+		for j in range(i, ids.size()):
+			var a: ChipDef = inv.chip_defs[ids[i]]
+			var b: ChipDef = inv.chip_defs[ids[j]]
+			var r := fusion_result(a, b)
+			if r != null and (i != j or inv.chip_count(ids[i]) >= 2):
+				out.append({"a": ids[i], "b": ids[j], "result": r, "cost": fusion_cost(a, b)})
+	return out

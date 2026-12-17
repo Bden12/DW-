@@ -5,13 +5,14 @@ extends RefCounted
 
 ## One line per family on what the stat does.
 const WHAT := {
-	ChipDef.Family.POWER: "STR raises the damage of every melee and ranged hit before Defense.",
-	ChipDef.Family.WARD: "DEF cuts the damage of blows and shots you take.",
-	ChipDef.Family.FOCUS: "WIS raises spell damage and healing.",
-	ChipDef.Family.HASTE: "SPD makes you run and swing faster, and raises your auto-block chance.",
+	ChipDef.Family.POWER: "Raises the damage of every melee and ranged weapon hit by a share, so it grows with your weapon.",
+	ChipDef.Family.WARD: "Raises your DEF by a share, which cuts the damage of blows and shots you take.",
+	ChipDef.Family.FOCUS: "Raises spell damage and healing by a share.",
+	ChipDef.Family.HASTE: "You run and swing faster by a share (all Haste together stops at %d%%)." % roundi(Tuning.CHIP_HASTE_CAP * 100),
 	ChipDef.Family.RESIST: "Resistance cuts damage from that element (and its status).",
 	ChipDef.Family.KEEN: "Crit chance is how often a hit lands for extra damage.",
 	ChipDef.Family.LEECH: "Leech heals you by part of the damage your weapon deals.",
+	ChipDef.Family.TRIGGER: "A trigger chip: it does something when the moment it names happens. Weapons take the offensive ones, armor the defensive ones.",
 	ChipDef.Family.ELEMENT: "Weapon only: your hits deal this element, good against enemies weak to it. One per weapon.",
 }
 
@@ -20,7 +21,7 @@ static func what(c: ChipDef) -> String:
 	return WHAT[c.family]
 
 
-## "Gamma Power Chip: +45 STR"
+## "Gamma Power Chip: +12% weapon damage"
 static func effect_line(c: ChipDef) -> String:
 	return "%s: %s" % [c.display_name(), c.describe()]
 
@@ -29,7 +30,7 @@ static func effect_line(c: ChipDef) -> String:
 static func tooltip(c: ChipDef) -> String:
 	var lines: Array[String] = [effect_line(c), what(c), "Grade: %s (%d of 3)" % [Enums.GRADE_NAMES[c.grade], c.grade + 1]]
 	if c.grade < 2:
-		var nxt := ChipDef.make(c.family, c.grade + 1, c.element)
+		var nxt := ChipDef.make(c.family, c.grade + 1, c.element, c.trig)
 		lines.append("Next grade, %s: %s" % [Enums.GRADE_NAMES[nxt.grade], nxt._describe_base()])
 	else:
 		lines.append("Top grade.")

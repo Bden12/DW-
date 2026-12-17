@@ -542,12 +542,95 @@ const PERK := {
 }
 ## Level needed to wear armor of each grade.
 const ARMOR_LEVEL_REQ := [1, 8, 18, 30, 45, 60, 75]
-## Chip values by grade (Alpha, Beta, Gamma).
+## Chip values by grade (Alpha, Beta, Gamma). Step 152 (Builds B3, GDD 22): power, ward, focus and haste are
+## FRACTIONS now (power: weapon damage, ward: DEF, focus: spell power and healing, haste: attack and run speed);
+## resist stays flat, keen and leech were already shares. Sized so a chip is worth about what the old flat one was
+## at the level its grade drops (old +8/+20/+45 STR was about 3/6/12% of a mid-game hit).
 const CHIP_VALUES := {
-	"power": [8.0, 20.0, 45.0], "ward": [10.0, 25.0, 55.0], "focus": [8.0, 20.0, 45.0],
-	"haste": [6.0, 15.0, 32.0], "resist": [40.0, 100.0, 200.0], "keen": [0.03, 0.06, 0.10],
-	"leech": [0.01, 0.02, 0.04], "element": [0.0, 0.05, 0.10],
+	"power": [0.04, 0.08, 0.12], "ward": [0.05, 0.10, 0.16], "focus": [0.05, 0.10, 0.16],
+	"haste": [0.02, 0.04, 0.06], "resist": [40.0, 100.0, 200.0], "keen": [0.03, 0.06, 0.10],
+	"leech": [0.01, 0.02, 0.04], "element": [0.0, 0.05, 0.10], "trigger": [0.0, 0.0, 0.0],
 }
+## Haste from chips and gear together never passes this (the Scout Board's own haste adds on top of it).
+## Share of chip drops that are trigger chips.
+const TRIGGER_DROP_SHARE := 0.25
+const CHIP_HASTE_CAP := 0.20
+## Affix stats are shares now: the share a stat affix gives at grade 0 (HP and MP, then the other stats),
+## times AFFIX_PCT_GRADE_MULT[grade]. Old flat stat affixes convert to these on load (SaveService).
+const AFFIX_PCT_BASE := {"hp": 0.03, "stat": 0.02}
+const AFFIX_PCT_GRADE_MULT := [1.0, 1.4, 1.9, 2.5, 3.2, 4.0, 5.0]
+## Chip fusion at the Shardkeeper (GDD 22): shards by the lower grade of the two chips.
+const CHIP_FUSE_SHARDS := [400, 1500, 4000]
+## Trigger chips (step 152). id -> {name, slot: weapon|armor, drop: bool (false = fusion only), rule, text}.
+## `rule` is a BuildEvents rule ({trigger, conds, effect}); `chance` and effect numbers come from the
+## per-grade arrays `a` (chance) and `v` (effect size), index = chip grade. `text` is filled by ChipTriggers.
+const TRIGGER_CHIPS := {
+	&"rend": {"name": "Rend", "slot": "weapon", "drop": true, "trigger": "finisher",
+		"effect": {"kind": "apply_status", "status": Enums.Status.BLEED}, "a": [0.5, 0.75, 1.0],
+		"text": "finishers apply Bleed (%a)"},
+	&"mark": {"name": "Mark", "slot": "weapon", "drop": true, "trigger": "crit",
+		"effect": {"kind": "apply_status", "status": Enums.Status.EXPOSED}, "a": [0.5, 0.75, 1.0],
+		"text": "crits apply Exposed (%a)"},
+	&"crush": {"name": "Crush", "slot": "weapon", "drop": true, "trigger": "charged",
+		"effect": {"kind": "apply_status", "status": Enums.Status.WEAKEN}, "a": [0.6, 0.8, 1.0],
+		"text": "charged blows apply Weaken (%a)"},
+	&"bloodrush": {"name": "Bloodrush", "slot": "weapon", "drop": true, "trigger": "kill",
+		"effect": {"kind": "buff_self", "status": Enums.Status.HASTENED, "secs": 4.0}, "a": [0.5, 0.75, 1.0],
+		"text": "kills make you Hastened for 4 s (%a)"},
+	&"riposte": {"name": "Riposte", "slot": "weapon", "drop": true, "trigger": "parry",
+		"effect": {"kind": "damage_buff", "secs": 4.0}, "v": [0.20, 0.30, 0.40],
+		"text": "on parry, +%v damage for 4 s"},
+	&"static": {"name": "Static", "slot": "weapon", "drop": true, "trigger": "hit", "every": [5, 4, 3],
+		"effect": {"kind": "apply_status", "status": Enums.Status.SHOCK}, "conds": [{"k": "unblocked"}],
+		"text": "every %e hit applies Shock"},
+	&"brace": {"name": "Brace", "slot": "armor", "drop": true, "trigger": "taken",
+		"effect": {"kind": "buff_self", "status": Enums.Status.FORTIFIED, "secs": 4.0}, "a": [0.15, 0.2, 0.25],
+		"text": "taking a hit makes you Fortified for 4 s (%a)"},
+	&"bulwark": {"name": "Bulwark", "slot": "armor", "drop": true, "trigger": "guard",
+		"effect": {"kind": "heal"}, "v": [0.02, 0.03, 0.04],
+		"text": "a blocked blow heals %v of your HP"},
+	&"salvage": {"name": "Salvage", "slot": "armor", "drop": true, "trigger": "kill",
+		"effect": {"kind": "heal"}, "v": [0.02, 0.03, 0.05],
+		"text": "kills heal %v of your HP"},
+	&"aegis": {"name": "Aegis", "slot": "armor", "drop": true, "trigger": "taken",
+		"effect": {"kind": "barrier"}, "a": [0.10, 0.15, 0.20], "v": [0.08, 0.08, 0.08],
+		"text": "taking a hit may raise a ward of %v of your HP (%a)"},
+	&"last_stand": {"name": "Last Stand", "slot": "armor", "drop": true, "trigger": "taken",
+		"conds": [{"k": "hp_below", "v": 0.35}], "effect": {"kind": "heal"}, "a": [0.3, 0.3, 0.3], "v": [0.05, 0.08, 0.12],
+		"text": "below 35% HP, a hit may heal %v (%a)"},
+	&"aether_tap": {"name": "Aether Tap", "slot": "armor", "drop": true, "trigger": "disk",
+		"effect": {"kind": "mp"}, "v": [0.05, 0.08, 0.12],
+		"text": "using a disk restores %v of your MP"},
+	# Fusion only (Shardkeeper recipes, GDD 22).
+	&"crit_fire": {"name": "Cinder Crit", "slot": "weapon", "drop": false, "trigger": "crit",
+		"effect": {"kind": "apply_status", "status": Enums.Status.BURN}, "a": [0.6, 0.8, 1.0],
+		"text": "crits apply Burn (%a)"},
+	&"crit_water": {"name": "Rime Crit", "slot": "weapon", "drop": false, "trigger": "crit",
+		"effect": {"kind": "apply_status", "status": Enums.Status.CHILL}, "a": [0.6, 0.8, 1.0],
+		"text": "crits apply Chill (%a)"},
+	&"crit_thunder": {"name": "Storm Crit", "slot": "weapon", "drop": false, "trigger": "crit",
+		"effect": {"kind": "apply_status", "status": Enums.Status.SHOCK}, "a": [0.6, 0.8, 1.0],
+		"text": "crits apply Shock (%a)"},
+	&"crit_dark": {"name": "Blight Crit", "slot": "weapon", "drop": false, "trigger": "crit",
+		"effect": {"kind": "apply_status", "status": Enums.Status.POISON}, "a": [0.6, 0.8, 1.0],
+		"text": "crits apply Poison (%a)"},
+	&"crit_ground": {"name": "Quake Crit", "slot": "weapon", "drop": false, "trigger": "crit",
+		"effect": {"kind": "apply_status", "status": Enums.Status.WEAKEN}, "a": [0.6, 0.8, 1.0],
+		"text": "crits apply Weaken (%a)"},
+	&"executioner": {"name": "Executioner", "slot": "weapon", "drop": false, "trigger": "crit",
+		"effect": {"kind": "damage_buff", "secs": 3.0}, "v": [0.15, 0.22, 0.30],
+		"text": "on crit, +%v damage for 3 s"},
+	&"lifeguard": {"name": "Lifeguard", "slot": "armor", "drop": false, "trigger": "taken",
+		"effect": {"kind": "heal"}, "a": [0.2, 0.25, 0.3], "v": [0.03, 0.04, 0.05],
+		"text": "taking a hit may heal %v of your HP (%a)"},
+}
+## Fusion recipes: [family A, family B, trigger chip id, or "" for the element's crit chip]. Order does not matter.
+## Keen + an Element chip makes that element's crit chip (crit_<element>); the grade is the lower of the two.
+const CHIP_RECIPES := [
+	[&"keen", &"element", &"crit_*"],
+	[&"power", &"keen", &"executioner"],
+	[&"leech", &"ward", &"lifeguard"],
+]
 ## Bonus affix size at Alpha; scaled by ARMOR_GRADE_MULT for higher grades.
 const AFFIX_STAT_BASE := {"hp": 30.0, "stat": 5.0, "res": 25.0, "crit": 0.02}
 ## Gold prices. Weapons and armor by grade; chips by grade; disks by id.

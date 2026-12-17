@@ -29,6 +29,10 @@ static func changes(g: GearItem, worn: GearItem) -> Array:
 	var b := worn.stat_bonus() if worn else StatBlock.new()
 	for st in Enums.Stat.values():
 		add.call(GearItem.STAT_SHORT[st], a.get_stat(st) - b.get_stat(st))
+	var pa := g.stat_pct()
+	var pb := worn.stat_pct() if worn else StatBlock.new()
+	for st in Enums.Stat.values():   # step 152: affixes and Ward chips are shares now
+		add.call(GearItem.STAT_SHORT[st] + " %", snappedf((pa.get_stat(st) - pb.get_stat(st)) * 100.0, 0.1), "%")
 	if g.is_weapon():
 		var wc: float = worn.weapon.crit_chance + worn.crit_bonus() if worn and worn.is_weapon() else 0.0
 		add.call("crit", ((g.weapon.crit_chance + g.crit_bonus()) - wc) * 100.0, "%")

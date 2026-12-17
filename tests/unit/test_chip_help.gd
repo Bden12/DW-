@@ -8,7 +8,7 @@ func test_effect_text_matches_chip_values() -> void:
 			var c := ChipDef.make(f, g, Enums.Element.FIRE)
 			var v: float = Tuning.CHIP_VALUES[ChipDef.FAMILY_KEYS[f]][g]
 			eq(c.value(), v)
-			var shown := roundi(v * 100) if f in [ChipDef.Family.KEEN, ChipDef.Family.LEECH, ChipDef.Family.ELEMENT] else roundi(v)
+			var shown := roundi(v) if f == ChipDef.Family.RESIST else roundi(v * 100)
 			if v > 0.0:
 				check(ChipHelp.effect_line(c).contains(str(shown)), "%s shows %d" % [c.display_name(), shown])
 			check(ChipHelp.effect_line(c).begins_with(c.display_name()), "named")
@@ -18,7 +18,7 @@ func test_effect_text_matches_chip_values() -> void:
 func test_tooltip_names_grade_and_next() -> void:
 	var a := ChipDef.make(ChipDef.Family.POWER, 0)
 	var t := ChipHelp.tooltip(a)
-	check(t.contains("Alpha") and t.contains("Beta") and t.contains("+%d STR" % roundi(Tuning.CHIP_VALUES.power[1])), t)
+	check(t.contains("Alpha") and t.contains("Beta") and t.contains("+%d%% weapon damage" % roundi(Tuning.CHIP_VALUES.power[1] * 100)), t)
 	check(ChipHelp.tooltip(ChipDef.make(ChipDef.Family.POWER, 2)).contains("Top grade"), "top")
 
 

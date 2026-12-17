@@ -29,6 +29,41 @@ func stat_bonus() -> StatBlock:
 	return s
 
 
+## Step 152: the % added to each stat by "pct" affixes and Ward chips, as fractions in a StatBlock.
+func stat_pct() -> StatBlock:
+	var s := StatBlock.new()
+	for g in pieces():
+		s = s.plus(g.stat_pct())
+	return s
+
+
+## Form + bought stats + flat gear, then the gear's % on top: what the player really has (HP, MP, STR, ...).
+func total_stats(base: StatBlock) -> StatBlock:
+	var flat := base.plus(stat_bonus())
+	var pct := stat_pct()
+	var out := StatBlock.new()
+	for st in Enums.Stat.values():
+		out.set_stat(st, flat.get_stat(st) * (1.0 + pct.get_stat(st)))
+	out.resistances = flat.resistances.duplicate()
+	return out
+
+
+## Power chips: the share of weapon damage they add.
+func power() -> float:
+	var v := 0.0
+	for g in pieces():
+		v += g.chip_sum(ChipDef.Family.POWER)
+	return v
+
+
+## Focus chips: the share of spell power (and healing) they add.
+func focus() -> float:
+	var v := 0.0
+	for g in pieces():
+		v += g.chip_sum(ChipDef.Family.FOCUS)
+	return v
+
+
 ## Step 129: whether the worn core or board carries this perk (ArmorPerks).
 func has_perk(id: StringName) -> bool:
 	return (core != null and core.perk == id) or (board != null and board.perk == id)
@@ -36,7 +71,15 @@ func has_perk(id: StringName) -> bool:
 
 ## Step 128: swing and run speed share from a haste board (the Scout Board).
 func haste() -> float:
-	return board.armor.haste_bonus() if board != null and board.armor != null else 0.0
+	return chip_haste() + (board.armor.haste_bonus() if board != null and board.armor != null else 0.0)
+
+
+## Step 152: the Haste chips' share, capped (Tuning.CHIP_HASTE_CAP).
+func chip_haste() -> float:
+	var v := 0.0
+	for g in pieces():
+		v += g.chip_sum(ChipDef.Family.HASTE)
+	return minf(v, Tuning.CHIP_HASTE_CAP)
 
 
 func crit_bonus() -> float:

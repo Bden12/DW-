@@ -113,6 +113,7 @@ func test_crit_taken_guard_and_spell_triggers() -> void:
 	var e := _enemy()
 	var got := {}
 	pc.build.fired.connect(func(t, _c): got[t] = got.get(t, 0) + 1)
+	pc.rng.seed = 150   # step 152: seeded, an unseeded run missed a crit in 80 hits about 1 time in 60
 	for i in 80:
 		pc.weapon_strike(e, 1.0)
 	check(got.has(BuildEvents.CRIT), "a crit shows up in 80 hits")

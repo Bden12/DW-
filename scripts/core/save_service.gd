@@ -260,8 +260,23 @@ static func _gear_from(d: Dictionary) -> GearItem:
 		if not c.is_empty():
 			g.chips[i] = _chip_from(c)
 	for a in d.get("affixes", []):
-		g.affixes.append({"kind": a.kind, "key": int(a.key), "value": float(a.value)})
+		g.affixes.append(_affix_from(a, g.grade()))
 	return g
+
+
+## Step 152 (Builds B3, GDD 22): a flat "stat" affix from an older save becomes the nearest share ("pct"),
+## keeping its roll quality (how far it sat from the grade's base number, clamped to the roll range). The kind
+## itself says which is which, so loading twice never converts twice. Resistance and crit affixes are unchanged.
+static func _affix_from(a: Dictionary, grade: int) -> Dictionary:
+	var kind := str(a.kind)
+	var key := int(a.key)
+	var value := float(a.value)
+	if kind == "stat":
+		var flat: float = Tuning.AFFIX_STAT_BASE.hp if key <= Enums.Stat.MP else Tuning.AFFIX_STAT_BASE.stat
+		var factor := clampf(value / (flat * Tuning.ARMOR_GRADE_MULT[grade]), 0.8, 1.2)
+		var pct_base: float = Tuning.AFFIX_PCT_BASE.hp if key <= Enums.Stat.MP else Tuning.AFFIX_PCT_BASE.stat
+		return {"kind": "pct", "key": key, "value": snappedf(pct_base * Tuning.AFFIX_PCT_GRADE_MULT[grade] * factor, 0.001)}
+	return {"kind": kind, "key": key, "value": value}
 
 
 static func _stats_to(s: StatBlock) -> Dictionary:
@@ -297,11 +312,13 @@ static func _chip_to(c: ChipDef) -> Dictionary:
 	if c.graft != &"":
 		d["graft"] = String(c.graft)
 		d["graft_grade"] = c.graft_grade
+	if c.trig != &"":
+		d["trig"] = String(c.trig)
 	return d
 
 
 static func _chip_from(d: Dictionary) -> ChipDef:
-	var c := ChipDef.make(int(d.family), int(d.grade), int(d.element))
+	var c := ChipDef.make(int(d.family), int(d.grade), int(d.element), StringName(str(d.get("trig", ""))))
 	if d.has("graft") and Sapstones.GRAFTS.has(StringName(d.graft)):
 		c.graft = StringName(d.graft)
 		c.graft_grade = clampi(int(d.get("graft_grade", 0)), 0, 2)

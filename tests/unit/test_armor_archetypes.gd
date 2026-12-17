@@ -36,7 +36,7 @@ func test_affixes_lean_to_family() -> void:
 	var res := 0
 	for i in 2000:
 		var a := LootFactory.roll_affix(rng, 0, SliceContent.ARMOR_LEAN["Bark Plate"], Enums.Element.GROUND)
-		if a.kind == "stat":
+		if a.kind == "pct":
 			stats += 1
 			if a.key == Enums.Stat.HP or a.key == Enums.Stat.DEF:
 				lean += 1
@@ -48,4 +48,4 @@ func test_affixes_lean_to_family() -> void:
 	check(float(lean) / stats > 0.55, "stat affixes lean to HP/DEF")
 	check(float(own_res) / res > 0.5, "res affixes lean to the family's element")
 	var plain := LootFactory.roll_affix(rng, 2)
-	check(plain.kind in ["stat", "res", "crit"], "weapons still roll freely")
+	check(plain.kind in ["pct", "res", "crit"], "weapons still roll freely")
