@@ -555,7 +555,68 @@ static func spell(id: StringName) -> SpellDef:
 			s.cast_time = 0.5
 			s.cooldown = 2.0
 			s.color = Color(0.4, 1.0, 0.5)
+		&"guard_up":
+			s.display_name = "Guard Up"
+			s.shape = SpellDef.Shape.BUFF
+			s.buff = &"guard"
+			s.amount = Tuning.SPELL_GUARD_UP
+			s.duration = Tuning.SPELL_BUFF_SECS
+			s.mp_cost = 20.0
+			s.cast_time = 0.45
+			s.cooldown = 8.0
+			s.color = Color(0.45, 0.7, 1.0)
+			s.blurb = "+%d%% DEF for %d s." % [roundi(s.amount * 100), roundi(s.duration)]
+		&"quickstep":
+			s.display_name = "Quickstep"
+			s.shape = SpellDef.Shape.BUFF
+			s.buff = &"quickstep"
+			s.amount = Tuning.SPELL_QUICKSTEP
+			s.duration = Tuning.SPELL_BUFF_SECS
+			s.mp_cost = 18.0
+			s.cast_time = 0.35
+			s.cooldown = 8.0
+			s.color = Color(0.7, 1.0, 0.85)
+			s.blurb = "+%d%% SPD (run and swing) for %d s." % [roundi(s.amount * 100), roundi(s.duration)]
+		&"root_snare":
+			s.display_name = "Root Snare"
+			s.shape = SpellDef.Shape.SNARE
+			s.element = Enums.Element.GROUND
+			s.status = Enums.Status.BIND
+			s.duration = Tuning.SPELL_SNARE_SECS
+			s.radius = Tuning.SPELL_SNARE_RADIUS
+			s.range = 6.0
+			s.mp_cost = 24.0
+			s.cast_time = 0.5
+			s.cooldown = 6.0
+			s.color = Color(0.55, 0.8, 0.3)
+			s.blurb = "Binds enemies in a small area for %d s (they can still fight, not walk)." % roundi(s.duration)
+		&"purge":
+			s.display_name = "Purge"
+			s.shape = SpellDef.Shape.PURGE
+			s.mp_cost = 16.0
+			s.cast_time = 0.4
+			s.cooldown = 5.0
+			s.color = Color(0.9, 0.95, 1.0)
+			s.blurb = "Removes every negative status from you."
+		&"frost_breath":
+			s.display_name = "Frost Breath"
+			s.shape = SpellDef.Shape.CONE
+			s.element = Enums.Element.WATER
+			s.power = Tuning.SPELL_FROST_POWER
+			s.status = Enums.Status.CHILL
+			s.status_chance = 1.0
+			s.range = 6.0
+			s.radius = 70.0   # the cone's half-angle, degrees
+			s.mp_cost = 20.0
+			s.cast_time = 0.5
+			s.cooldown = 4.0
+			s.color = Color(0.6, 0.85, 1.0)
+			s.blurb = "A cone of cold: light damage and a stack of Chill (three stacks Numb them)."
 	return s
+
+
+## Every spell id that exists (the form's own and the utility ones); unknown ids load as none.
+const UTILITY_SPELLS: Array[StringName] = [&"guard_up", &"quickstep", &"root_snare", &"purge", &"frost_breath"]
 
 
 ## Enemy roster (GDD 08). role: melee / caster / ranged / support. radius: the collision capsule;

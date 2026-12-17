@@ -31,6 +31,8 @@ var locked: bool = false
 var affixes: Array = []
 ## Step 129: a rolled armor perk (ArmorPerks id; "" = none). Drops roll one; shop armor has none.
 var perk: StringName = &""
+## Step 155 (Builds B8): a utility spell this armor grants while worn (SpellGrants id; "" = none).
+var spell: StringName = &""
 
 
 func _init() -> void:
@@ -248,6 +250,8 @@ func describe() -> String:
 			lines.append("Haste +%d%% swing and run speed" % roundi(armor.haste_bonus() * 100))
 		if perk != &"":
 			lines.append("Perk: %s - %s" % [ArmorPerks.display_name(perk), ArmorPerks.describe(perk)])
+		if spell != &"":
+			lines.append("Grants spell: %s" % SpellGrants.describe(spell))
 	var s := stat_bonus()
 	var parts: Array[String] = []
 	for st in Enums.Stat.values():
