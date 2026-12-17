@@ -224,6 +224,7 @@ static func _gear_to(g: GearItem) -> Dictionary:
 		"prime": g.prime,
 		"prime_level": g.prime_level,
 		"prime_points": g.prime_points,
+		"prime_choice": g.prime_choice.duplicate(),   # step 160 (B9)
 		"chip_slots": g.chip_slots,
 		"relic": String(g.relic_id),   # step 153 (B5): the slot-1 relic this weapon remembers
 		"chips": chips,
@@ -292,6 +293,7 @@ static func _gear_from(d: Dictionary) -> GearItem:
 	g.prime = bool(d.get("prime", false)) and g.is_weapon()
 	g.prime_level = int(d.get("prime_level", 0))
 	g.prime_points = float(d.get("prime_points", 0.0))
+	g.prime_choice = _prime_choice_from(d.get("prime_choice", null))
 	g.bought = bool(d.get("bought", false))
 	g.relic_id = StringName(d.get("relic", "")) if g.is_weapon() else &""
 	g.locked = bool(d.get("locked", false))
@@ -315,6 +317,16 @@ static func _gear_from(d: Dictionary) -> GearItem:
 ## Step 152 (Builds B3, GDD 22): a flat "stat" affix from an older save becomes the nearest share ("pct"),
 ## keeping its roll quality (how far it sat from the grade's base number, clamped to the roll range). The kind
 ## itself says which is which, so loading twice never converts twice. Resistance and crit affixes are unchanged.
+## Step 160 (B9): a Prime's chosen effects. Missing or malformed (every save before this step) = nothing
+## chosen, which plays as the effect the weapon always had.
+static func _prime_choice_from(v) -> Array:
+	var out := [-1, -1, -1]
+	if v is Array:
+		for i in mini(v.size(), 3):
+			out[i] = clampi(int(v[i]), -1, 1)
+	return out
+
+
 static func _affix_from(a: Dictionary, grade: int) -> Dictionary:
 	var kind := str(a.kind)
 	var key := int(a.key)

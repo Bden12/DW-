@@ -136,4 +136,4 @@ static func effect_texts(t: Enums.WeaponType) -> Array:
 
 
 static func crit_dmg_bonus(g: GearItem) -> float:
-	return Tuning.PRIME_CRIT_DMG if g and g.prime and effects_unlocked(g.prime_level) >= 2 else 0.0
+	return Tuning.PRIME_CRIT_DMG if g and g.prime and effects_unlocked(g.prime_level) >= 2 and PrimeEffects.chosen(g, 1) == 0 else 0.0

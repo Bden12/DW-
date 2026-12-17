@@ -998,7 +998,7 @@ static func _forge_item(menu: MenuScreen, player: PlayerController, g: GearItem,
 		info.append("Needs %d %s (you have %d)." % [Dismantle.upgrade_cost(next), SliceContent.component_name(g.weapon.family), Dismantle.count(p, g.weapon.family)])
 		var idx: int = Tuning.PRIME_EFFECT_LEVELS.find(next)
 		if idx >= 0:
-			info.append("Unlocks: %s." % PrimeUpgrade.effect_texts(g.weapon.type)[idx])
+			info.append("Unlocks a choice: %s, or %s." % [PrimeEffects.text(g.weapon.type, idx, 0), PrimeEffects.text(g.weapon.type, idx, 1)])
 		info.append("Extra points carry over to the next level.")
 	out.append({"text": head, "tag": why, "tag_color": UiStyle.loss(), "icon": "upgrade", "color": UiStyle.GOLD, "desc": "\n".join(info),
 		"disabled": why != "",
@@ -1010,6 +1010,26 @@ static func _forge_item(menu: MenuScreen, player: PlayerController, g: GearItem,
 				menu.flash("%s is now +%d!" % [g.display_name().split(" +")[0], g.prime_level])
 			else:
 				menu.flash("Not yet: %s." % why)})
+	# Step 160 (B9): each unlocked tier offers two effects; the first pick is free, a switch costs gold.
+	for tier in Tuning.PRIME_EFFECT_LEVELS.size():
+		if not PrimeEffects.unlocked(g, tier):
+			continue
+		var cur := PrimeEffects.chosen(g, tier)
+		var other := 1 - cur
+		var why2 := PrimeEffects.blocker(g, tier, other, p)
+		var fee := PrimeEffects.switch_fee(g, tier)
+		var tg := "free" if fee == 0 else "%d gold" % fee
+		out.append({"text": "+%d effect: %s" % [Tuning.PRIME_EFFECT_LEVELS[tier], PrimeEffects.text(g.weapon.type, tier, cur)],
+			"tag": why2 if why2 != "" else tg, "tag_color": UiStyle.loss() if why2 != "" else UiStyle.GOLD, "icon": "stats",
+			"desc": "Switch to: %s\nFee %s (the first pick of a tier is free)." % [PrimeEffects.text(g.weapon.type, tier, other), tg],
+			"disabled": why2 != "",
+			"action": func():
+				if PrimeEffects.choose(g, tier, other, p):
+					player.recompute_stats()
+					menu.flash("+%d effect: %s" % [Tuning.PRIME_EFFECT_LEVELS[tier], PrimeEffects.text(g.weapon.type, tier, other)])
+					menu.refresh()
+				else:
+					menu.flash("Not yet: %s." % why2)})
 	out.append({"text": "Auto-select fodder (cheapest first)", "icon": "stats", "desc": "Picks your least valuable spare weapons until the next level is covered.",
 		"action": func():
 			picked.clear()
