@@ -13,6 +13,7 @@ B runs M1 then M2 in order (both edit `scripts/ui/game_menus.gd`).
 | B Bag menus | M1 bulk sell/dismantle, M2 drop filter | `game_menus.gd`, `game_settings.gd` | M1 then M2 |
 | C Balance | E1 weapon-tech pace, leech cuts, Bloodtithe, drop -25% | `tuning.gd`, `slice_content.gd`, `passive_trees.gd`, `loot_roller.gd`, `tech_progress.gd` | yes |
 | D Gloamfen | D1 boss lilypad phase, D2 orb walls for every weapon, N1 zone 2 harder | `blightroot_hollow.gd`, `rot_heart.gd`, `dungeon_base.gd`, `gloamfen_field.gd` | D1 and D2 not together; N1 touches `tuning.gd` so merge `main` first |
+| D (also) | D3 dungeon camera zoom | camera script, `dungeon_base.gd` | with D1/D2 only if files apart |
 | E Siege | S1 research then rework | `field_kit.gd`, siege code | yes |
 
 **Your decisions** (defaults used in the prompts):
@@ -38,6 +39,7 @@ B runs M1 then M2 in order (both edit `scripts/ui/game_menus.gd`).
 | "too many drops, reduce by 25%" | E1 | open |
 | "Bloodtithe 4% leech to 2%" | E1 | open |
 | "launching the compendium crashed the game" | B1 | open |
+| "big dungeon rooms: zoom out is a LITTLE too much" | D3 | open |
 
 ## Prompts
 
@@ -98,4 +100,10 @@ Raise Gloamfen's enemy level floor (about +4) and check HP/damage against GDD 09
 Use lean-session, research and session-sync. Claim the next free step.
 Playtest note: "Siege event too slow not interesting enough needs research"
 Read the siege code (grep siege in scripts/world, field_kit.gd, hud.gd, goals.gd) and docs/gdd for it. Research 3 comparable defend-the-point/wave events in 3D action RPGs, then post a short comparison and recommendation (pacing, objectives, mid-event twist, reward). Then build the recommended change in the same session unless it is a big new system, in which case stop and ask. Check: unit tests plus --smoke. verify-and-ship.
+```
+### D3 Dungeon big-room camera zoom (batch D)
+```
+Use lean-session, dungeon and session-sync. Claim the next free step.
+Playtest note: "Also in the big dungeon rooms the zoom out is a LITTLE too much it needs to be a bit less if possible."
+Find where the camera pulls back in large rooms (grep camera/zoom/distance/fov in scripts/player, scripts/world/dungeon_base.gd and the dungeon files). Reduce the pull-back by about 15%, keeping the whole room's threats readable; put the number in Tuning. Check: one screenshot of a big room (Vulkan, render.sh) plus unit tests. verify-and-ship.
 ```
