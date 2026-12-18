@@ -1,5 +1,9 @@
 # ShardFall roadmap (from the review of `main` at step 46, Dec 2026; progress updated at step 117)
 
+**Next, 18 Dec 2026 (step 213): region 3 is planned**: a rogue research lab (the Aetherworks Grounds and the Crucible),
+lasers and jump courses combined, robots and lab-evolved region 2 creatures, bigger packs, builds that matter. 22 plan rows in
+six stages: [PLAN-region3.md](PLAN-region3.md).
+
 **Progress, 18 Dec 2026 (steps 118-211): region 2 is built.** Realm Portal → **Gloamfen** (a swamp field with a hub, three
 jump-course spokes to Bloom Idols, a causeway) → **the Blight Siege** (harder, 66 walkers, flooding lane, burrowing
 columns, latching leeches, the Blightheart's tether) → **Blightroot Hollow** (a ring round a draining vat, valves, bloom

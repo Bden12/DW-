@@ -122,6 +122,12 @@ Each set is a signature hazard plus supporting ones. Items marked **(new status)
 - **Wind gust**: a zone that pushes you sideways along a lane, toward edges (or a long fall, which counts as a knock-out with a short respawn).
 - **Shock panels** (shared from the Spire).
 
+### Lab / security (Thunder, Fire) — region 3's Crucible (planned, step 213; [PLAN-region3.md](../PLAN-region3.md))
+- **Laser gate** *(signature)*: the first *line sweep*: a cycling beam across a corridor (red dashed warn line, a hum). Burn.
+- **Sweeper**: a beam turning like a clock hand, tall (find the gap) or **low** (0.5 m: jump it; sized by a unit test from the jump arc).
+- **Tripwire**: no damage; raises the alarm (three pips, then a lockdown and a drop pod).
+- **Coolant vent**: an erupting point that Chills. **Conveyor**: a zone that carries you (and enemies). **Shock floor** shared from the Spire.
+
 ## Puzzle kit (step 132; `scripts/world/puzzles/`)
 Dungeon puzzles that act on hazards and gates. Numbers live in `Tuning` ("Puzzle kit"); each piece
 takes an optional `save_id` and stores `"<dungeon>/<id>"` in `PlayerProgress.puzzles_solved`

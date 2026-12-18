@@ -17,7 +17,7 @@ This file is read by every agent (Claude Code through `CLAUDE.md`, Codex, others
   Every region has a `FieldArea` between camp and dungeon (GDD 09 Field areas).
 - The map uncovers cell by cell (`Minimap.reveal_around`); never reveal areas early.
 - **Look**: the camp is an aether-tech outpost (alloy, holo signs, aether-blue light); fields and
-  dungeons stay mythic-natural. Red means danger, blue means safe/friendly (`docs/art/README.md`).
+  dungeons stay mythic-natural, except region 3's lab (decayed, overgrown tech; palette in `docs/PLAN-region3.md`). Red means danger, blue means safe/friendly (`docs/art/README.md`).
   **The lighting look is approved; keep it** (`TestArena._build_environment`, `OUTDOOR_LOOK` /
   `DUNGEON_LOOK`, art README §6): low warm sun, soft shadows, cool sky ambient, ACES, SSAO, light
   haze outdoors, glow only on aether; foliage tints through `srgb_to_linear`. Judge visuals with
