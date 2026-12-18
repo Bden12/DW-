@@ -12,7 +12,7 @@ Glyphs (FieldArea's own plus the lab's):
   p pack   q relay guard pack   a drop-in ambush   z trip zone   e event spot   $ chest   g aether bloom
   f a jump course's pool (open ground, not walkable)   y a shortcut shutter (opens from the far side)
   Slots for the next rows (plain ground until then): G power relay (R3-09), K blast-door console (R3-09),
-  l lab terminal (R3-09), 1-4 / M the Lockdown Siege's lanes and drop pods (R3-10; the arena is ARENA below).
+  l lab terminal (R3-09), (R3-10, built) the Lockdown Siege: M maw, 1-4 lanes, P ward plinth, S sap pod, W lane fence switch.
 """
 from collections import deque
 
@@ -93,6 +93,24 @@ put(30, 5, "p")                 # the doors' warband
 # The gate, the Crucible's stone, the siege slot.
 put(25, 1, "E"); put(25, 4, "w"); put(25, 33, "g"); put(22, 34, "$")
 put(18, 4, "e"); put(32, 4, "$")
+# The Lockdown Siege (R3-10): M maws (drop-pod bays), 1-4 lanes to the stone w, P ward plinths, S sap pods,
+# W one fence switch per lane (beside its lane). Lanes 1-2 come from the west, 3 along the east, 4 is the rush lane.
+for c in range(15, 22):
+    put(c, 1, "1")                # lane 1: the long north-west lane, along the top wall then down to the stone
+put(22, 2, "1"); put(23, 3, "1"); put(24, 3, "1"); put(14, 1, "M")
+for c in range(15, 24):
+    put(c, 6, "2")                # lane 2: along the south wall
+put(24, 5, "2"); put(14, 6, "M")
+for c in range(35, 28, -1):
+    put(c, 3, "3")                # lane 3: the east lane
+put(28, 3, "3"); put(27, 3, "3"); put(26, 3, "3"); put(36, 3, "M")
+put(28, 6, "4"); put(27, 5, "4"); put(26, 5, "4"); put(29, 7, "M")      # lane 4: the rush lane (short)
+for c, r in ((19, 4), (22, 4), (28, 4), (31, 4), (34, 5), (21, 7), (35, 6)):
+    put(c, r, "P")
+for c, r in ((16, 2), (18, 5), (34, 2), (33, 7), (20, 7)):
+    put(c, r, "S")
+for c, r in ((17, 2), (17, 5), (33, 4), (28, 7)):
+    put(c, r, "W")
 rect(20, 31, 30, 35)            # the dome's south apron (the Dock's north)
 line(25, 36, 25, 41)
 out = ["".join(r) for r in g]

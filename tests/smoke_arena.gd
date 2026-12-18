@@ -143,6 +143,8 @@ var _siege_warded := false
 var heart_tethers := [0, 0]   # [cut, drained]
 var siege_total := 0         # the siege waves, read before a win raises its replay count
 var heart_phase_max := 0
+var core_stats := {}        # the Door Core at its death (region 3): coils broken, reboots landed, wrecks rebooted
+var fences_raised := 0
 var heart_fell := false
 var heart_thrown := {}
 var heart_hits := {}
@@ -499,7 +501,7 @@ func _camp_phase(player: PlayerController) -> void:
 			return
 		if region_at == "siege" and region_spawn_ok:
 			# Straight to the Blight Siege: idols lit, causeway up, the player at its end, the route's last steps.
-			var gl := arena.field as GloamfenField
+			var gl = arena.field   # Gloamfen or Aetherworks: both have skip_to_siege / siege_arrival
 			gl.skip_to_siege()
 			player.global_position = gl.siege_arrival()
 			player.snap_visual()
@@ -574,6 +576,7 @@ func _hook_region() -> void:
 			h.died.connect(func(_w):
 				heart_fell = true
 				heart_tethers = [h.tethers_cut, h.tethers_drained]
+				core_stats = {"coils": h.coils_broken, "reboots": h.reboots_landed, "wrecks": h.wrecks_rebooted}
 				heart_thrown = h.moves_thrown.duplicate()
 				heart_hits = h.player_hits.duplicate()
 				heart_info = [snappedf(h._t, 0.1), h.phase, h.attack_calls, h.no_target, h.opens, 0.0]))
@@ -727,7 +730,29 @@ func _field_phase(player: PlayerController) -> void:
 					print("  siege t=%d s: state %s wave %d, Wardheart %d%%, sap %d, walkers %d, wards %d" % [roundi(_game_time),
 						GateSiege.State.keys()[sg.state], sg.wave, roundi(sg.heart_hp), sg.sap, sg.walkers.size(), sg.wards.size()])
 				siege_total = sg.total_waves()
-				if sg.blight() and sg.state == GateSiege.State.BREATHER and sg.wards.is_empty() and not _siege_warded:
+				if sg.state == GateSiege.State.WAVE:   # region 3: pull each lane's fence switch once a lane has walkers on it
+					for fence in sg.fences:
+						if fence.ready_to_raise() and sg.walkers.any(func(w): return is_instance_valid(w) and w.lane == sg.lanes[fence.lane_i]):
+							fence.raise()
+							fences_raised += 1
+				if sg.core() and sg.state == GateSiege.State.BREATHER:
+					# Region 3: spend the sap on wards round the stone each breather (nearest plinths first), so the bot's
+					# losses show a tuning problem rather than a bot that never builds.
+					var near: Array = []
+					for i in sg.plinths.size():
+						near.append([Vector2(sg.plinths[i].x - sg.heart.x, sg.plinths[i].z - sg.heart.z).length(), i])
+					near.sort()
+					var picks := [&"spark", &"ember", &"frost", &"spark", &"ember", &"frost", &"thorn"]
+					var built := 0
+					for k in near.size():
+						if sg.ward_at(near[k][1]) == null and sg.sap >= WardDef.cost_to(1) and built < 3:
+							if sg.build_ward(near[k][1], picks[(sg.ward_count()) % picks.size()]) == "":
+								built += 1
+					for i in sg.plinths.size():   # then tier 2 on what stands, while the sap lasts
+						var w := sg.ward_at(i)
+						if w != null and w.tier < 2 and sg.sap >= WardDef.cost_to(2):
+							sg.upgrade_ward(i)
+				elif sg.wants_bot_wards() and sg.state == GateSiege.State.BREATHER and sg.wards.is_empty() and not _siege_warded:
 					_siege_warded = true   # region 2: two wards by the rush lane, so the leeches have something to latch onto
 					var east: Array = []
 					for i in sg.plinths.size():
@@ -761,12 +786,24 @@ func _field_phase(player: PlayerController) -> void:
 							roundi(sg.rot_heart.hp), roundi(sg.rot_heart.max_hp), sg.rot_heart.phase, sg.rot_heart.stage,
 							sg.rot_heart.sacs_left(), sg.rot_heart.break_fraction(), sg.rot_heart.moves_thrown])
 					heart_info = [snappedf(sg.rot_heart._t, 0.1), sg.rot_heart.phase, sg.rot_heart.attack_calls, sg.rot_heart.no_target, sg.rot_heart.opens, snappedf(sg.rot_heart.hp / sg.rot_heart.max_hp, 0.01)]
+					var coil = sg.rot_heart._coil   # the Door Core's relay coil first: it stops the Reboot pulse
+					if is_instance_valid(coil) and not (coil as RotSac).is_dead():
+						_fight(player, coil)
+						return
 					for sac in sg.rot_heart.sacs:
 						if is_instance_valid(sac) and not sac.is_dead():
 							_fight(player, sac)
 							return
 					_fight(player, sg.rot_heart)
 					return
+				if sg.core():   # region 3: the walker closest to the Wardheart first (the others are still on their lanes)
+					var urgent: Enemy = null
+					for e in sg.walkers:
+						if is_instance_valid(e) and not e.is_dead() and (urgent == null or _flat_dist(e.global_position, sg.heart) < _flat_dist(urgent.global_position, sg.heart)):
+							urgent = e
+					if urgent != null:
+						_fight(player, urgent)
+						return
 				for e in sg.walkers:
 					if is_instance_valid(e) and not e.is_dead():
 						_fight(player, e)
@@ -2660,6 +2697,24 @@ func _report_aetherworks() -> void:
 			d.field_band_for(Enums.Mode.NORMAL) == Vector2i(38, 43) and f.zone_min == d.field_band_for(f.mode).x,
 		"%s: the gate stone and door stand" % region_key: f.waystone != null and f.gate_door != null,
 	}
+	if region_at == "siege":   # the Lockdown Siege alone (R3-10): the start and its checks
+		var sg: GateSiege = f.siege
+		checks = {"%s: started at the siege from its entry fixture" % region_key: region_spawn_ok}
+		checks.merge({
+			"%s siege: the Lockdown woke, all %d waves came down 4 lanes and the Wardheart held" % [region_key, siege_total]:
+				siege_seen and siege_won and sg.is_won() and siege_waves >= siege_total and siege_total >= 7 and sg.lanes.size() == 4,
+			"%s siege: drop pods landed walkers mid-lane (%d)" % [region_key, sg.pods_landed]: sg.pods_landed >= 4,
+			"%s siege: the lane fences were raised (%d) and held walkers (%d)" % [region_key, fences_raised, sg.fence_holds]:
+				fences_raised > 0 and sg.fence_holds > 0,
+			"%s siege: the Door Core rose, reached phase 3 and fell (moves %s, %s)" % [region_key, heart_thrown, core_stats]:
+				heart_fell and heart_phase_max >= 3 and heart_thrown.has("sweep"),
+			"%s siege: the Reboot pulse was met (coil broken or pulse landed: %s)" % [region_key, core_stats]:
+				int(core_stats.get("coils", 0)) + int(core_stats.get("reboots", 0)) >= 1,
+			"%s siege: the blast doors are open, the stone attuned and the flag saved" % region_key:
+				f.gate_door != null and f.gate_door.lock_text == "" and arena.progress.quests_done.has(d.siege_flag)
+				and arena.progress.quests_done.has(d.gate_stone),
+			"%s siege: four caches grew at the maws" % region_key: sg.caches.size() == 4,
+		})
 	var ok := true
 	for k in checks:
 		print(("PASS " if checks[k] else "FAIL ") + k)

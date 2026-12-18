@@ -653,13 +653,18 @@ func build_field() -> void:
 	field.siege.bounty_slain.connect(func(lane: int):
 		hud.message("The sap-swollen walker bursts. Lane %d's cache will be richer." % (lane + 1), 4.0))
 	field.siege.state_changed.connect(func(s):
-		if s == GateSiege.State.BREATHER and field.siege.wave == 0:
+		if s == GateSiege.State.BREATHER and field.siege.wave == 0 and field.siege.core():
+			hud.message("The Lockdown wakes. The station's robots march down the amber lanes to the Wardheart, and drop pods land more mid-lane from wave 4. A switch beside each lane raises a fence that holds walkers for %d s." % int(LaneFence.HOLD_TIME), 10.0)
+		elif s == GateSiege.State.BREATHER and field.siege.wave == 0:
 			hud.message("The %s wakes. Rot-touched creatures will march down the red lanes to the Wardheart. Keep it alive through every wave.%s" % [
 				_rot_name(), " One lane floods each wave from the third: venom walkers leak harder." if field.siege.flood_lanes else ""], 9.0))
 	field.siege.heart_risen.connect(func(_h):
 		_stinger(&"boss_phase")
 		hud.banner(field.siege.heart_name())
 		get_tree().create_timer(3.0, false).timeout.connect(func(): hud.banner(""))
+		if field.siege.core():
+			hud.message("The Door Core rises at the largest maw. Break its capacitors to open it, step out of the sweeper beams, and from phase 2 break the relay coil before the Reboot pulse lands.", 10.0)
+			return
 		hud.message("The %s's heart rises at the largest maw. Break its spore sacs to open it, then strike.%s" % [
 			_rot_name(), " From phase 2 it tethers a ward: hit the knot on the red line to cut it." if field.siege.blight() else " Runners keep coming."], 9.0))
 	field.siege.heart_leaked.connect(func(n):
@@ -816,6 +821,8 @@ func _siege_wins_key() -> StringName:
 
 ## What the region's siege calls its growth: the Rotbloom (region 1) or the Blight (region 2).
 func _rot_name() -> String:
+	if is_instance_valid(field) and field.siege != null and field.siege.core():
+		return "Lockdown"
 	return "Blight" if is_instance_valid(field) and field.siege != null and field.siege.blight() else "Rotbloom"
 
 

@@ -183,6 +183,8 @@ static func aetherworks() -> RegionDef:
 	d.mode_key = AetherworksField.CRUCIBLE_ID
 	d.siege_flag = AetherworksField.SIEGE_FLAG
 	d.recipes = Encounter.recipe_set("aetherworks")
+	d.siege = {"waves": AetherworksField.SIEGE_WAVES, "lanes": 4, "phase_elites": AetherworksField.SIEGE_ELITES,
+		"heart": &"doorcore", "start_sap": AetherworksField.SIEGE_START_SAP, "fences": true}
 	d.look = AetherworksField.LOOK
 	d.unlock_after = BlightrootHollow.ID
 	d.unlock_text = "Defeat the Hollow's boss to open the way."
