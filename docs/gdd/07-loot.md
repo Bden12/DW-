@@ -39,8 +39,11 @@ keep a floor; the rest weight Rare and Epic up instead (`Tuning.DROP_TABLE`; the
 Target per Hard clear: about 3–4 Epic gear, a Legendary every second clear (pity on top). Measured (3 `--full` runs) with hidden
 chests still at min Rare: Hard 9 Common, 17 Rare, 6 Epic gear (was 2 / 20 / 12); hidden chests gave half the Epics (~4 a run, 12
 rolls), so they lost the floor (Rare ×3, Epic ×3). **Final (3 more runs, with step 204):** Hard median 17 Common, 12 Rare,
-2 Epic, 1 Legendary gear; Normal 10 / 10 / 1 / 0. Hard and boss times unchanged (the bot fights with the slice's fixed
-Prime Longblade); 2 of 6 Hard runs timed out with the bot stuck (once before the boss, once after it), the known route flake.
+2 Epic, 1 Legendary gear; Normal 10 / 10 / 1 / 0 (was 12 Epic a Hard clear, 6 a Normal one). 2 Epic is the low edge of the
+3–4 target (the per-source tally gives ~2.75 a run; medians of 3 runs are noisy). Hard and boss times and the skilled share of
+HP lost per room are about unchanged (the bot fights with the slice's fixed Prime Longblade; its Hard HP fell from 592 to
+522–568 with less rare armor). **Open, cause unknown:** 2 of 6 Hard runs timed out (baseline 0 of 3): one stuck in Ambush A
+(3,360% HP taken there), one after the boss; one came right after a "previously freed instance" script error.
 `LootRoller.tally` counts every roll by mode, source and rarity; `balance_report.py` prints it.
 
 | Source | Item chance | Item rolls | Rarity |
