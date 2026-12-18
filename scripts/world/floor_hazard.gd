@@ -32,7 +32,7 @@ signal hurt(player: PlayerController, amount: float)
 ## A valve (or a test) switched this hazard on or off.
 signal toggled(on: bool)
 
-enum Kind { SHOCK, GEYSER, MIRE, POISON, TOXIC, ROOTS }
+enum Kind { SHOCK, GEYSER, MIRE, POISON, TOXIC, ROOTS, COOLANT, CONVEYOR }
 enum Trap { ARMED, HISSING, CLOUD, SPENT }
 enum Phase { OFF, WARN, LIVE }
 
@@ -47,6 +47,11 @@ const GEYSER_WARN := 1.0
 const GEYSER_RADIUS := 1.8
 const GEYSER_DAMAGE := 0.10
 const GEYSER_THROW := 10.0
+## The lab set (plan row R3-02): a coolant vent is the vent pattern with Chill instead of a hard throw;
+## a conveyor carries whoever stands on it (enemies too, never hurt).
+const COOLANT_DAMAGE := 0.08
+const COOLANT_THROW := 4.0
+const CONVEYOR_SPEED := 3.0
 const MIRE_SLOW := 0.5
 ## The hiss before the cloud (0.8 s since step 123, the swamp's fix from GDD 14).
 const POISON_HISS := 0.8
@@ -89,6 +94,10 @@ var rest_mult := 1.0
 var hits: int = 0
 ## Off: no effect and a dim, drained look. Valves switch sets of hazards through `tag`.
 var active := true
+## CONVEYOR: the lane's direction (radians, 0 = +x); `reverse_conveyor` flips it (puzzles).
+var heading := 0.0
+## SHOCK: the lab reskin (cracked grating over cable, aether-blue arcs). Same rules.
+var lab := false
 var tag: StringName = &""
 var _t: float = 0.0
 var _hit_cd: Dictionary = {}   # player instance id -> seconds until it can be zapped again
@@ -220,8 +229,10 @@ func advance(delta: float, players = null) -> void:
 	match kind:
 		Kind.SHOCK:
 			_update_shock()
-		Kind.GEYSER:
+		Kind.GEYSER, Kind.COOLANT:
 			_update_geyser(before)
+		Kind.CONVEYOR:
+			_update_conveyor(delta)
 		Kind.MIRE:
 			for p in _players_on():
 				p.apply_terrain(MIRE_SLOW)
@@ -254,7 +265,7 @@ func set_active(on: bool) -> void:
 static func set_group_active(tree: SceneTree, p_tag: StringName, on: bool) -> int:
 	var n := 0
 	for h in tree.get_nodes_in_group("hazards"):
-		if h is FloorHazard and h.tag == p_tag and h.active != on:
+		if (h is FloorHazard or h is LaserHazard) and h.tag == p_tag and h.active != on:
 			h.set_active(on)
 			n += 1
 	return n
@@ -267,7 +278,7 @@ func look() -> String:
 	match kind:
 		Kind.SHOCK:
 			return ["idle", "warn", "live"][phase()]
-		Kind.GEYSER:
+		Kind.GEYSER, Kind.COOLANT:
 			return "warn" if _clock() >= geyser_period() - GEYSER_WARN else "idle"
 		Kind.POISON, Kind.ROOTS:
 			return ["idle", "warn", "live", "idle"][trap]
@@ -333,7 +344,7 @@ func covers(p: Vector3) -> bool:
 		return false
 	var me := _pos(self)
 	var local := Vector2(p.x - me.x, p.z - me.z)
-	if kind == Kind.GEYSER:
+	if kind == Kind.GEYSER or kind == Kind.COOLANT:
 		return local.length() <= GEYSER_RADIUS
 	if kind == Kind.POISON and trap == Trap.CLOUD:
 		return local.length() <= cloud_radius   # the cloud, not just the plate
@@ -410,12 +421,16 @@ func _warn() -> void:
 func _erupt() -> void:
 	_warned = false
 	for p in _players_on():
-		_hit(p, GEYSER_DAMAGE, Enums.Element.WATER)
+		if kind == Kind.COOLANT:
+			_hit(p, COOLANT_DAMAGE, Enums.Element.WATER)
+			p.apply_status(Enums.Status.CHILL)
+		else:
+			_hit(p, GEYSER_DAMAGE, Enums.Element.WATER)
 		var away := _pos(p) - _pos(self)
 		away.y = 0.0
 		if away.length() < 0.1:
 			away = Vector3.BACK
-		p.shove(away.normalized() * GEYSER_THROW)
+		p.shove(away.normalized() * (COOLANT_THROW if kind == Kind.COOLANT else GEYSER_THROW))
 	if is_inside_tree():
 		_sound("geyser_burst", 0.0)
 		_spout()
@@ -606,6 +621,11 @@ func _build_visual() -> void:
 			_build_shock()
 		Kind.GEYSER:
 			_build_geyser()
+		Kind.COOLANT:
+			_build_geyser()
+			_build_frost()
+		Kind.CONVEYOR:
+			_build_conveyor()
 		Kind.MIRE:
 			_build_mire()
 		Kind.POISON:
@@ -648,6 +668,8 @@ func _set_surface(param: StringName, value: Variant) -> void:
 func _build_shock() -> void:
 	var dims := size - Vector2(0.2, 0.2)
 	_panel = _surface(0, dims * 0.5, dims, 0.025)
+	if lab:
+		_build_lab_grate(dims)
 	_arcs = MeshInstance3D.new()
 	var am := StandardMaterial3D.new()
 	am.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -993,8 +1015,10 @@ func _animate(delta: float) -> void:
 	match kind:
 		Kind.SHOCK:
 			_animate_shock(delta)
-		Kind.GEYSER:
+		Kind.GEYSER, Kind.COOLANT:
 			_animate_geyser()
+		Kind.CONVEYOR:
+			_animate_conveyor()
 		Kind.MIRE:
 			_animate_mire(delta)
 		Kind.POISON:
@@ -1131,4 +1155,113 @@ func _animate_spores() -> void:
 
 ## Minimap shape kind for this hazard.
 func map_kind() -> String:
-	return ["shock", "vent", "mire", "poison", "toxic", "roots"][kind]
+	return ["shock", "vent", "mire", "poison", "toxic", "roots", "coolant", "conveyor"][kind]
+
+
+# --- Lab set (plan row R3-02) -------------------------------------------------------------------
+
+## A coolant vent: the vent's pool with a frost ring and pale vapour, so it reads as cold.
+func _build_frost() -> void:
+	var frost := GroundFx.decal(GroundFx.Shape.CIRCLE, GroundFx.Mode.STAIN, Vector2(GEYSER_RADIUS, GEYSER_RADIUS),
+			Color.BLACK, Color(0.7, 0.9, 1.0, 0.35), 0.5, 0.015)
+	GroundFx.set_param(frost, &"noise_amount", 0.6)
+	add_child(frost)
+
+
+## Cracked grating over cable: the shock panel's lab look. Aether-blue arcs, a cable under the slats.
+func _build_lab_grate(dims: Vector2) -> void:
+	_set_surface(&"storm", Color(0.55, 0.85, 1.0))
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.06, 0.07, 0.08)
+	mat.roughness = 0.6
+	for i in 3:
+		var cable := MeshInstance3D.new()
+		var cyl := CylinderMesh.new()
+		cyl.top_radius = 0.07
+		cyl.bottom_radius = 0.07
+		cyl.height = dims.x
+		cable.mesh = cyl
+		cable.material_override = mat
+		cable.rotation = Vector3(0, 0, PI * 0.5)
+		cable.position = Vector3(0, 0.012, (float(i) - 1.0) * dims.y * 0.25)
+		add_child(cable)
+
+
+## The conveyor's direction as a unit vector on the floor (x, z).
+func conveyor_dir() -> Vector2:
+	return Vector2.from_angle(heading)
+
+
+## Flip the lane (a switch in a puzzle).
+func reverse_conveyor() -> void:
+	heading = fposmod(heading + PI, TAU)
+	if is_inside_tree():
+		_animate_conveyor()
+
+
+## Carries everyone on the lane along it at CONVEYOR_SPEED: players are shoved, enemies knocked
+## (nothing is hurt). Bosses and travelling enemies ignore it, as for any push.
+func _update_conveyor(delta: float) -> void:
+	var d := conveyor_dir()
+	var v := Vector3(d.x, 0, d.y)
+	for p in _players_on():
+		p.shove(v * CONVEYOR_SPEED)
+	if not is_inside_tree():
+		return
+	for n in get_tree().get_nodes_in_group("enemies"):
+		var e := n as Enemy
+		if e != null and not e.is_dead() and covers(e.global_position):
+			e.knock(v, CONVEYOR_SPEED * delta)
+
+
+const BELT_SHADER := """
+shader_type spatial;
+render_mode cull_back;
+uniform vec2 half_size = vec2(2.5, 2.5);
+uniform float scroll = 0.0;
+uniform float off = 0.0;
+uniform vec2 dir = vec2(1.0, 0.0);
+varying vec2 lp;
+void vertex() { lp = VERTEX.xz; }
+void fragment() {
+	// Chevrons point along local +x and slide with `scroll`; the shape carries the direction, not colour.
+	float x = dot(lp, dir) * 1.4 - scroll;
+	float side = lp.x * dir.y - lp.y * dir.x;
+	float chev = abs(fract(x) - 0.5) * 2.0;
+	float arrow = step(abs(side) * 0.7, 0.55 - chev * 0.55) * step(0.6, chev) ;
+	vec2 d = half_size - abs(lp);
+	float rail = 1.0 - smoothstep(0.1, 0.16, min(d.x, d.y));
+	vec3 belt = mix(vec3(0.09, 0.1, 0.11), vec3(0.05, 0.05, 0.06), off);
+	ALBEDO = belt + vec3(0.32, 0.34, 0.36) * arrow * (1.0 - off) + vec3(0.2, 0.22, 0.24) * rail;
+	ROUGHNESS = 0.7;
+}
+"""
+var _belt_mat: ShaderMaterial
+var _belt_t := 0.0
+
+
+func _build_conveyor() -> void:
+	var m := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = size - Vector2(0.2, 0.2)
+	m.mesh = pm
+	var sh := Shader.new()
+	sh.code = BELT_SHADER
+	_belt_mat = ShaderMaterial.new()
+	_belt_mat.shader = sh
+	_belt_mat.set_shader_parameter("half_size", (size - Vector2(0.2, 0.2)) * 0.5)
+	m.material_override = _belt_mat
+	m.position.y = 0.03
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(m)
+	_panel = m
+
+
+func _animate_conveyor() -> void:
+	if _belt_mat == null:
+		return
+	if active:
+		_belt_t += 0.016 * CONVEYOR_SPEED * 0.7
+	_belt_mat.set_shader_parameter("scroll", _belt_t)
+	_belt_mat.set_shader_parameter("off", 0.0 if active else 1.0)
+	_belt_mat.set_shader_parameter("dir", conveyor_dir())

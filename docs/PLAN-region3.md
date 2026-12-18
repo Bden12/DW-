@@ -176,7 +176,7 @@ ignore them (rule 3). The room's sweep pattern is a list in the room's data, pic
 - **Cost:** 10% max HP and Burn per hit, once per beam pass (Fire resistance cuts it). It punishes, never kills on its own
   from above 15% HP.
 - **Attacking in the air:** today you can swing while airborne; the sweep rooms rely on that (jump, land, keep the combo).
-  Checked again in R3-02 before rooms are built.
+  Checked in R3-02: no airborne-attack block exists in `PlayerController`, so a swing mid-jump stays allowed.
 - **Where:** 4 of the Crucible's ambush rooms on Normal (5 on Hard), 1 field arena (the Test Range's warband). Never the
   first ambush of the region; the gallery course in R3-03 teaches the scan bar with no enemies first.
 
@@ -357,7 +357,7 @@ Rows are plan rows, **not** step numbers. Stages run in order; rows inside a bat
 |---|---|---|---|---|---|---|---|
 | R3-00 | 0 Design | This plan, GDD 14 set, GDD 17 F stub, ROADMAP, AGENTS look line | `region`, `research` | – | unit | big | ✅ step 213 |
 | R3-01 | **A Foundations** (parallel) | **Region framework:** `RegionDef` for region 3 (field/dungeon/band/records/recipes/siege slot), `AETHERWORKS_LEVEL_BONUS` per mode, `unlock_after` = the Hollow's clear, enemy `family` flag, bot `--region aetherworks` skeleton | `region` | – | unit + `--smoke` | medium | ⬜ |
-| R3-02 | A | **Laser hazard set:** line-sweep pattern; laser gate, sweepers (tall/low with the airborne check), **moving security sweeps for ambush rooms (scan bar, twin, cross, ring, rotor; grace when jolted/Bound)**, tripwire, coolant vent, conveyor, shock-floor reskin; enable/disable groups; minimap shapes; the low-beam sizing unit test; gallery | `dungeon` (step 3), GDD 14 | – | unit + `hazard_gallery` | big | ⬜ |
+| R3-02 | A | **Laser hazard set:** line-sweep pattern; laser gate, sweepers (tall/low with the airborne check), **moving security sweeps for ambush rooms (scan bar, twin, cross, ring, rotor; grace when jolted/Bound)**, tripwire, coolant vent, conveyor, shock-floor reskin; enable/disable groups; minimap shapes; the low-beam sizing unit test; gallery | `dungeon` (step 3), GDD 14 | – | unit + `hazard_gallery` | big | ✅ step 216 |
 | R3-03 | A | **Movement kit 2:** launch pad, rail platform (powered or not), failing grate, grav lift, extending gantry, coolant fall volume; bot `"launch"` waypoint; gallery course | `jump-course` | – | unit + gallery render + `--smoke` | big | ⬜ |
 | R3-04 | A | **Robot rules + Overload:** plates (share of HP, Blunt/Crush ×2, Sunder strips, Exposed ignores), half Poison/Bleed, short-circuit at 3 Shock, wrecks + reboot hook, Burn ×1.5 on experiments, the Overload reaction | `enemy-kind`, `item-economy` (GDD 22) | R3-01 | unit | big | ⬜ |
 | R3-05 | **B Cast** | **Robots 1:** Sentry (sight line, lock, shot, alarm hook) + Bulwark (shield, plates, charge stuck, dormant-rack spawn style) | `enemy-kind`, `creature-model`, `creature-animation`, `sfx` | R3-04 | unit + `anim_sheet` + `hitbox_audit` 0 | big | ⬜ |

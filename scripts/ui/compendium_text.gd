@@ -404,7 +404,17 @@ const HAZARD_TEXT := {
 	FloorHazard.Kind.ROOTS: {"title": "Grasping roots", "element": "Ground",
 		"warn": "A tangle of roots on a low mound. Step on it and they rustle, with a red ring closing in for under a second.",
 		"does": "Snap shut and Bind you for 1.5 seconds: you cannot move, though you can still swing and cast. Then they re-arm. Cut by Ground resistance."},
+	FloorHazard.Kind.COOLANT: {"title": "Coolant vent", "element": "Water",
+		"warn": "A frosted vent with a red circle that fills over a second before it bursts.",
+		"does": "Damages, shoves you back a little and Chills you: Chill shortens your jump, so watch the gap you are about to cross. Cut by Water resistance."},
+	FloorHazard.Kind.CONVEYOR: {"title": "Conveyor lane", "element": "none",
+		"warn": "A dark belt with chevrons that slide the way it carries. It never hurts.",
+		"does": "Carries you, and enemies, along the lane at a walking pace. Fight with it or against it; some switches turn it round."},
 }
+## Region 3's lasers, one codex entry (met once you walk near any beam).
+const LASER_TEXT := {"title": "Security lasers", "element": "Fire",
+	"warn": "Beams ride on lit rails and posts. A dashed red line on the floor shows where a beam will be in under a second, and it hums. A thin amber line is a tripwire: it hurts nobody but raises the alarm.",
+	"does": "A beam costs a share of max HP and Burns you, once per pass; Fire resistance cuts it. Tall beams are walked round; low beams (knee height) are jumped with a held jump. You are skipped while jolted or Bound, since you could not jump."}
 
 # --- Disks ---------------------------------------------------------------------------------------
 

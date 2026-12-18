@@ -2149,6 +2149,11 @@ func guard_up() -> void:
 	_show_shield()
 
 
+## True while a jolt staggers you (you cannot jump): lasers skip you then (GDD 14 lab set).
+func is_jolted() -> bool:
+	return _jolt_t > 0.0
+
+
 ## A jolt (Shock at 3 stacks): a short stagger that cuts your swing short; you can still block.
 func _on_jolt(seconds: float) -> void:
 	if _perk(&"rooted"):

@@ -190,7 +190,7 @@ func test_hazards_only_once_met() -> void:
 	Records.mark_hazard(p, int(FloorHazard.Kind.GEYSER))
 	rows = CompendiumPages.hazard_entries(c)
 	eq(rows[0].text, "Geyser vent", "the met hazard")
-	eq(rows[1].tag, "× %d" % (FloorHazard.Kind.size() - 1), "the rest counted")
+	eq(rows[1].tag, "× %d" % FloorHazard.Kind.size(), "the rest counted (every kind but one, plus the lasers)")
 
 
 func test_met_lists_are_saved() -> void:
