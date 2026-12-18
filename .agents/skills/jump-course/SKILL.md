@@ -57,3 +57,8 @@ Template: `JumpCourse.shaped()` (a placed course's model: one idea in four beats
   start under the pool (`raised = false`, `rise()`) and a vent can die (`stop_vent()`); split links into legs
   (`set_meta("legs")`) so the route walks one at a time, and keep a way back both ways after anything that
   kills a lift.
+- Pads outside a course (step 202, the Matriarch's Bog Flood, `GloamMatriarch._make_flood_pads`): a lone
+  `JumpPlatform.make(STATIC, ...)` with `skin = "fen"`, `raised = false` before it enters the tree, `rise()` to bring it up and
+  `sink(warn)` to take it away (it shakes `warn` s first: a cue besides colour). A floor hazard with `safe_above`
+  below the pad top treats pad and jump as safe. The bot hops by pressing jump within 3.6 m and steering in the air
+  (`smoke_arena._hollow_phase`); never `Input.action_release(jump)` every frame, it cancels the jump bot's courses (step 202 cost a run).

@@ -52,6 +52,7 @@ var state := "idle"
 var lifts := 0                         # VENT: times it threw someone (tests, the gallery bot)
 var active := true                     # VENT: false once stop_vent() shut it off
 var raised := true                     # false: under the pool until rise()
+var sinking := false                   # sink() is shaking the pad before it drops
 var _t := 0.0                          # time in the current state
 var _home := Vector3.ZERO              # the top's resting position (first end for a log)
 var _log_s := 0.0                      # LOG: 0 at the first end .. 1 at the second
@@ -286,6 +287,32 @@ func rise(silent: bool = false) -> void:
 		return
 	_sound("toxic_bubble", -4.0, 0.7)
 	create_tween().tween_property(self, "position", _home, 1.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## Takes a pad back under the pool: it shakes for `warn` s (the cue to hop off, a shape cue and not
+## only colour), then drops out of sight and stops being solid (the Matriarch's flood shifts its pads).
+func sink(warn: float = 1.2) -> void:
+	if not raised or sinking:
+		return
+	sinking = true
+	if not is_inside_tree():
+		raised = false
+		sinking = false
+		return
+	_sound("toxic_bubble", -4.0, 0.9)
+	var tw := create_tween()
+	tw.tween_method(func(t: float):
+		if _mesh_root:
+			_mesh_root.rotation = Vector3(sin(t * 38.0) * 0.07, 0.0, cos(t * 31.0) * 0.07) * minf(t / warn * 2.0, 1.0),
+		0.0, warn, warn)
+	tw.tween_callback(func():
+		raised = false
+		sinking = false
+		_set_solid(false)
+		if _mesh_root:
+			_mesh_root.rotation = Vector3.ZERO)
+	tw.tween_property(self, "position", _home - Vector3(0, size.y + pillar + 0.6, 0), 0.6)
+	tw.tween_callback(func(): visible = false)
 
 
 func _sink_out_of_sight() -> void:
