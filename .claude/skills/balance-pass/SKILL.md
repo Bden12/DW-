@@ -43,6 +43,13 @@ python3 tools/balance_report.py /tmp/run*.log
 4. Record the new medians in a short GDD 09 "Balance pass (step N)" subsection (table of before/after medians, the changes with their values, "still open"; under about 20 lines), like the earlier
    passes, and tell the user what moved. Then `verify-and-ship`.
 
+## 5. Builds (step 183, GDD 22 "Build variety")
+- `--build <id>` on `balance_run.gd` / `smoke_arena.gd` puts a `BuildPresets` kit on the player: `cindrel_crit|parry|burn|tank|caster` (full kit),
+  `..._early` (Normal-entry kit), `..._probe_etree|echip|arm|chips|perk|relic2` (one piece). `none` = old baseline. `--normal-only` ends after Normal.
+  Run **at most 3 bot runs at once** (more distorts the room numbers). Compare: `python3 tools/build_compare.py logs...`.
+- Alone-numbers: `tools/build_table.gd` (damage, sustain, uptime per piece), `tools/tree_cost.gd -- build=<id>` (price), `tools/distort_income.gd`.
+- The bot only plays Cindrel with whatever weapon it picks up; small kits drown in that noise, only full kits show. Judge room/boss targets on `none`.
+
 ## Lessons
 - Enemy density up means damage taken up; fix with `REGULAR_DMG` before cutting enemies.
 - Never delete a failing balance assertion to get green; change the target only with a reason in GDD 09.

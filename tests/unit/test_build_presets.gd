@@ -55,3 +55,11 @@ func test_none_and_unknown() -> void:
 	var p := PlayerProgress.new()
 	BuildPresets.apply_progress(p, BuildPresets.NONE)
 	check(p.tree_nodes.is_empty(), "no build leaves the progress alone")
+
+
+func test_early_and_probe_ids() -> void:
+	for id in [&"cindrel_crit_early", &"pyrefang_tank_early", &"cindrel_probe_etree", &"cindrel_probe_relic2"]:
+		check(BuildPresets.exists(id), "%s exists" % id)
+		check(not BuildPresets.data(id).is_empty(), "%s has data" % id)
+	var early := BuildPresets.data(&"cindrel_burn_early")
+	check(early.primary == &"" and early.tree.size() == 3, "an entry kit has no element tree and three arm nodes")

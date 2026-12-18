@@ -400,14 +400,63 @@ is the main knob); an element primary 10,935 shards + 5 cores; a secondary's tie
 0.15 + 0.025 x value (about 0.35 at a typical Hard run), 14 cores meant about 40 Distorted clears, far beyond "a late sink";
 5 cores is about 14. Shard prices were left alone: the measured income matches the targets above.
 
-**Build variety and GDD 09 targets (not fully measurable):** the bot carries no tree nodes, chips or perks, so `--full` still
-measures the old baseline. `hits_table.gd` prints 0 below minimum. Rooms against the earlier targets (Normal dodger): A 29%
-(target 53), B 44% (40), C 71% (110); the Normal boss at a person's pace 551% skilled (422-467% in the last pass, target ~140%,
-unchanged in kind). Still open: a bot that buys tree nodes and chips to re-measure with the builds active, a keystone/relic/perk
-comparison table (no outlier was looked for numerically), the Distorted-run income and core drops, WEAPON_DAMAGE_MULT and
-REGULAR_DMG notes (GDD 04/09) not re-measured, and Very Hard / Overload income.
+## Build variety and GDD 09 re-measure (step 183, plan row B15 part 2)
+**Tools.** `BuildPresets` (data: tree arm, ascendancy, primary element tree, chips, perk, relics) puts a named build on the
+player at the start of any bot run: `-- --spire --build cindrel_crit` (also `_parry`, `_burn`, `_tank`, `_caster`; `_early` = the
+kit a player has entering the Normal Spire: 3 arm nodes, 2 Beta chips, no element tree; `_probe_etree|echip|arm|chips|perk|relic2` =
+one piece alone). Same 5 builds exist for Pyrefang and Magmaul but the bot only plays Cindrel, so those are judged from
+`build_table.gd` only. `--normal-only` stops a run after the Normal Spire. `build_compare.py` tabulates runs per preset (medians, Hard
+columns from finished Hard runs only, `*` = 25% from the median of the builds), `tree_cost.gd build=<id>` prices a preset (full kit 13,180 shards
++ 5 cores; early kit 600), `build_table.gd` works each piece out alone from the data (damage, sustain, uptime), `distort_income.gd` prices Distorted runs.
+Presets are written straight on the player, relic slot 2 only opens after the Leviathan so it acts in Hard only; the bot never
+guards, parries or dodges, so parry/guard/dodge rules are inert for it (the `parry` build reads as its stats and chips).
+**Run at most 3 bot runs at once** (12 at once on 4 cores gave Normal room numbers 3x off: concurrency is a confounder).
+
+**Clean baseline (`none`, 4 runs, 3 at a time)**, Normal dodger per room against step 172: A 46% (was 29, target 53), B 37% (44, 40),
+C 74% (71, 110); Normal boss at a person's pace 413% skilled (551, target ~140%). Same story as before: A and B on target, C easier,
+the boss far harder than its target; unchanged, a boss design question (not tuned here).
+
+**Builds, full kit (equal size: arm + primary element tree + 4/2/2 Gamma chips + both relics), 2 runs each, medians:**
+| Build | Normal run s | Normal boss s | Hard boss s | N taken % | H taken % | H skilled % |
+|---|---|---|---|---|---|---|
+| none | 286 | 41 | 42 | 806 | 3,963 | 1,386 |
+| crit (Dark) | 230 | 23 | 17 | 241 | 244 | 137 |
+| burn (Fire) | 242 | 19 | 16 | 183 | 319 | 160 |
+| caster (Water) | 239 | 18 | 25 | 225 | 363 | 191 |
+| tank (Ground) | 241 | 36 | 23 | 108 | 233 | 136 |
+| parry (Thunder) | 267 | 26 | 22 | 616 | 1,845 | 772 |
+Every full kit is about 3x faster and takes 3-15x less damage than the bare bot, and four of five sit within 25% of each other; **parry is
+the weak one only because the bot never parries** (its riposte chip, Parry Ember and Counter flare never fire). No build is always best: tank
+takes least, crit/burn kill fastest. Cost of the full kit (13k shards, 5 cores, ~12 Distorted clears) is the late-game sink, so a big gap to
+`none` is intended.
+**Entry kits (`_early`, Normal only, 2 runs):** Normal boss 34-43 s and rooms within the run-to-run noise of `none` (crit 1,164%, burn 662%,
+`none` 806% in room-sum damage taken); one `tank_early` run took ~0 damage because the bot had picked up a Handcannon. **The bot's own weapon pickups
+swing damage taken more than a small build does**, so only large kits are measurable by it.
+**One piece alone (probes, 2 runs):** element tree alone: Normal taken 510% (1 clean run); arm alone, chips alone, perk alone, relic 2 alone: no
+change outside noise (taken 810-1,000% vs 806); the element weapon chip alone: no change. The big gain comes from the primary element tree
+together with the chips.
+
+**Pieces worked out alone (`build_table.gd`, Longblade swing 0.30 s = 3.3 hits/s, crit 15%, 0.3 kills/s, 0.5 hits taken/s):**
+no piece is useless (all do something under the model). Keystones lie between 0 and 30% extra damage or 0.5-1.5% max HP/s sustain: no
+outlier. **Always on:** damage buffs triggered by attacks or hits (Kindled Fang 20%, Winding up 20%, Apex hunter 40%, Run-down 25%,
+Breaker 30%, Fuel on the fire 15%, Live wire 20%, Executioner G2 30%, and about 15 weapon perks) cover 95-100% of the time at a fast weapon's swing rate, so they are
+a permanent stat, not a window; Apex hunter (+40% for 4 s every 5th attack) is the biggest. Shatter reaction 30-60% of damage (cooldown limited) tops the reactions.
+Slot-1 relics: within a type the Shot/Blast family spreads 33% (Split Chamber / Cluster Cap, upper bound: all three rounds hit) to 10% (Deadeye, Short Fuse).
+**No Tuning change was made**: nothing was flagged both by the table and by clean runs (the bot cannot play Pyrefang, so Apex hunter and Winding up
+were not checked in a run; the rule is two signals, not one). Open for the owner: whether attack-triggered buffs should be windows (shorter
+duration or longer period) and whether Split Chamber / Cluster Cap need a cut.
+
+**GDD 09 targets with builds active:** the targets are for the skilled player with a normal kit; a full kit (above) is about 3x easier, which is meant
+for the endgame, so room and boss targets are judged on `none` and the entry kits (no measurable change). `hits_table.gd` still prints 0 below minimum
+(weapon damage unchanged). WEAPON_DAMAGE_MULT / REGULAR_DMG left as they are.
+
+**Distorted runs (`distort_income.gd`, 40 seeded rolls per mode, plain Hard clear 17,800 shards / 13,400 gold):** Hard value 10 (8-11), reward x1.40,
+boss Aether Core chance 0.40 (2.5 clears per core, a primary tree's 5 cores about 12 clears); Very Hard value 13, x1.52, core 0.47; Nightmare value 18, x1.72,
+core 0.60. A Distorted Hard clear pays about 24,900 shards and 18,800 gold, more than the whole primary element tree costs (10,935), so once
+cores are the gate (12 clears) shards are a flood; the shard sinks do not stop that. Not tuned (design call: more shard sinks or lower
+`DISTORT_REWARD_PER_POINT`). Bot Distorted runs, Very Hard and Overload income: still open.
 
 ## Open questions (for the steps that build them)
-- **Shard economy:** set in step 172 (see Economy targets); re-measure once a bot buys trees.
+- **Shard economy:** set in step 172, build variety re-measured in step 183 (above); open: the Distorted shard flood.
 - The camp tree page is a list since step 158 (GDD 16); a drawn radial map and the node contents per form are B7.
 - Distortion values per modifier and the reward curve (B13).
