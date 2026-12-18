@@ -48,6 +48,9 @@ description: Verify and ship a ShardFall change: unit tests, the bot run it need
   if `main` hasn't moved, fast-forward it (`git push origin HEAD:main`); if it has, merge `origin/main` into the
   branch, rerun the unit tests (and the bot run the change needs), then push the branch and `HEAD:main`.
   Verify with `git fetch origin main; git rev-parse FETCH_HEAD HEAD`. Never push to `main` with a failing check.
+  If the merge brought in a new `class_name`, run `tools/sh/import.sh` first (else every test fails with
+  `Identifier "X" not declared`). Read the `N tests, 0 failures` line before pushing: never chain the push after
+  `check.sh | tail` with `&&`, since `tail` always succeeds (step 197 pushed past a failed run that way).
 - Push with `git push origin <branch>`, retrying up to 4 times with backoff (2, 4, 8, 16 s). Then verify: `git fetch origin <branch>; git rev-parse FETCH_HEAD HEAD` must print the same hash twice.
 
 ## 5. Report
