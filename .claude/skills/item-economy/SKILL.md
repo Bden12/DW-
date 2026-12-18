@@ -18,6 +18,7 @@ Rules: GDD 06 (equipment and items), GDD 07 (loot), GDD 11 (endgame); numbers in
 | Bag size per unlocked mode | `PlayerProgress.bag_size()`, `Tuning.BAG_SIZE`, `BAG_PER_MODE` |
 | Sell, buy, stack caps, chips returned | `scripts/economy/shop.gd` |
 | Dismantle, Destroy, disk chance, component costs | `scripts/items/dismantle.gd` |
+| Loot filter: auto-dismantle drops on pickup (`matches`, `salvage`; options `loot_rarity`/`loot_tier`; hooked in `TestArena._collect_item`; payout via `Dismantle.pay`) | `scripts/items/loot_filter.gd` |
 | Shop compare arrows | `scripts/economy/shop_compare.gd` |
 | Sorting, favourites, Prime upgrades, sapstones | `bag_sort.gd`, `weapon_favourites.gd`, `prime_upgrade.gd`, `sapstones.gd` (all in `scripts/items/`) |
 | Drops and rolls by mode | `scripts/loot/loot_factory.gd`, `loot_roller.gd`; `Tuning.PRIME_CHANCE`, `GRADE_MODE_BONUS` |
