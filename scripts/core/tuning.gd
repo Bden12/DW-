@@ -623,6 +623,11 @@ const TREE_CLIMB := 0.30
 const TREE_RING_SPEND := 2500   # step 203: was 700; still about 6 nodes before a keystone
 ## The share of a node's price a refund gives back (a respec stone gives back all of it).
 const TREE_REFUND := 0.70
+## Step 241 (tree rework T2): gold to trade an owned hub notable for its either/or partner at camp.
+const TREE_HUB_SWAP_FEE := 600
+## Step 241: the form trees' layout version. A save with an older one gets every shard it spent in form trees back
+## in full (element trees untouched): T3 bumps it to 2 when the web trees replace the old arms.
+const TREE_VERSION := 1
 ## Step 167 (B14, GDD 22 Element trees): five trees bought with shards AND Aether Cores of that element.
 ## A premium on purpose (about 4x the passive prices). Step 172 (B15): cores gate only notables and the keystone
 ## (a primary 5 cores, about 14 Distorted clears at a boss core chance of ~0.35; was 14 cores, ~40 clears).
