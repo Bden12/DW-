@@ -508,7 +508,7 @@ func _camp_phase(player: PlayerController) -> void:
 			var first := 0
 			for i in _field_route.size():
 				if _field_route[i].get("action", "") == "waystone":
-					first = maxi(i - 1, 0)
+					first = maxi(i - (0 if gl is AetherworksField else 1), 0)   # Aetherworks: the step before the stone is the console, far off
 			_field_route = _field_route.slice(first)
 		next_phase("field")
 		return
