@@ -5,7 +5,7 @@ Usage: python3 tools/build_compare.py /tmp/br/*.log      (logs of  balance_run.g
 One row per preset (the "build" field of the BALANCE line; old logs count as `none`), medians over its runs:
 Normal and Hard run time, the two boss fights, median time to kill and hits to kill over every kill, damage taken
 as a share of max HP (the bot's own: Normal / Hard dungeon rooms and the dodger and skilled readings), would-be
-KOs and disks used. A row more than 25% from `none` on a column is flagged with * (see GDD 22: always best / useless).
+KOs and disks used. A cell more than 25% from the median of the builds (probes and `none` apart) is flagged with *; Hard columns use only the Hard runs that finished (H timeouts counts the rest) (see GDD 22: always best / useless).
 """
 import json
 import statistics
@@ -27,6 +27,11 @@ def load(paths):
     return runs
 
 
+def hard_ok(r):
+    """A Hard run that finished (the run time is -1 when the bot timed out or stalled)."""
+    return r.get("hard_run", -1.0) > 0
+
+
 def row(rs):
     def kills(mode):
         return [k for r in rs for k in r["kills"] if k["area"].startswith(mode)]
@@ -42,22 +47,24 @@ def row(rs):
                     out.append(len(runs[seg]["kos"]))
         return out
     nk, hk = kills("N:"), kills("H:")
+    hs = [r for r in rs if hard_ok(r)]
     return {
         "n": len(rs),
         "N run s": med([r["normal_run"] for r in rs]),
         "N boss s": med([r["boss_time"].get("boss", 0.0) for r in rs]),
-        "H run s": med([r["hard_run"] for r in rs]),
-        "H boss s": med([r["hard_boss_time"].get("boss", 0.0) for r in rs]),
+        "H run s": med([r["hard_run"] for r in hs]),
+        "H boss s": med([r["hard_boss_time"].get("boss", 0.0) for r in hs]),
         "N ttk s": med([k["t"] for k in nk]),
-        "H ttk s": med([k["t"] for k in hk]),
+        "H ttk s": med([k["t"] for r in hs for k in r["kills"] if k["area"].startswith("H:")]),
         "N hits": med([k["hits"] for k in nk if k.get("hits", 0) > 0]),
-        "H hits": med([k["hits"] for k in hk if k.get("hits", 0) > 0]),
+        "H hits": med([k["hits"] for r in hs for k in r["kills"] if k["area"].startswith("H:") and k.get("hits", 0) > 0]),
         "N taken %": med(taken("N:", "all")),
-        "H taken %": med(taken("H:", "all")),
+        "H taken %": med([x for r, x in zip(rs, taken("H:", "all")) if hard_ok(r)]),
         "N skilled %": med(taken("N:", "skilled")),
-        "H skilled %": med(taken("H:", "skilled")),
+        "H skilled %": med([x for r, x in zip(rs, taken("H:", "skilled")) if hard_ok(r)]),
         "N KO dodger": med(sim("dodger", 1)),
         "H KO dodger": med(sim("dodger", 2)),
+        "H timeouts": len(rs) - len(hs),
     }
 
 
@@ -70,7 +77,9 @@ def main():
         return
     rows = {b: row(rs) for b, rs in by.items()}
     cols = [c for c in next(iter(rows.values())) if c != "n"]
-    base = rows.get("none")
+    # flag against the median of the builds (GDD 22: "always best / useless" is among builds), `none` is shown apart
+    builds = [b for b in rows if b != "none" and "probe" not in b]
+    base = {c: med([rows[b][c] for b in builds]) for c in cols} if len(builds) >= 3 else rows.get("none")
     print(f"{'build':18} runs " + " ".join(f"{c:>11}" for c in cols))
     for b in sorted(rows, key=lambda x: (x != "none", x)):
         r = rows[b]
@@ -78,7 +87,7 @@ def main():
         for c in cols:
             v = r[c]
             flag = ""
-            if base and b != "none" and base[c] and v == v and abs(v - base[c]) / abs(base[c]) > 0.25:
+            if base and b != "none" and c != "H timeouts" and base[c] and v == v and abs(v - base[c]) / abs(base[c]) > 0.25:
                 flag = "*"
             cells.append(f"{v:10.1f}{flag or ' '}")
         print(f"{b:18} {r['n']:4} " + " ".join(cells))

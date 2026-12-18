@@ -15,6 +15,8 @@ const ARMS := {
 	&"magmaul": {"crit": "quake", "guard": "wall", "burn": "slag", "tank": "slag", "spell": "fist"},
 }
 const KINDS := [&"crit", &"parry", &"burn", &"tank", &"caster"]
+## Each build's primary element tree and weapon element chip (the themes: crit = Dark, parry = Thunder, burn = Fire, ...).
+const ELEMENT := {&"crit": "dark", &"parry": "thunder", &"burn": "fire", &"tank": "ground", &"caster": "water"}
 ## One-piece builds for ablation (`cindrel_probe_etree`...): what each part is worth alone in the bot's hands.
 const PROBES := [&"probe_etree", &"probe_echip", &"probe_arm", &"probe_chips", &"probe_perk", &"probe_relic2"]
 
@@ -38,7 +40,8 @@ static func exists(id: StringName) -> bool:
 	if id == NONE or all_ids().has(id):
 		return true
 	var f := form_of(id)
-	return f != &"" and PROBES.has(kind_of(id))
+	var k := StringName(String(kind_of(id)).trim_suffix("_early"))
+	return f != &"" and (PROBES.has(k) or KINDS.has(k))
 
 
 ## The form a preset is made for (the arms are that form's).
@@ -68,54 +71,64 @@ static func data(id: StringName) -> Dictionary:
 	if f == &"":
 		return {}
 	var kind := kind_of(id)
+	var early := kind.ends_with("_early")
+	kind = StringName(String(kind).trim_suffix("_early"))
 	if PROBES.has(kind):
 		return _probe(f, kind, ARMS[f].crit)
 	var arm: String = ARMS[f][kind if ARMS[f].has(kind) else (&"spell" if kind == &"caster" else &"guard")]
-	var d := {"tree": [], "asc": [], "element": [], "primary": &"", "weapon": [], "core": [], "board": [],
+	var el: String = ELEMENT[kind]
+	# The same size of kit for every build (GDD 22): a full arm, a full primary element tree, 4 weapon chips,
+	# 2 + 2 armor chips, all Gamma, one relic in each slot.
+	var d := {"tree": _path(arm, 6), "asc": [], "element": ["a1", "b1", "n1", "a2", "b2", "na", "nb", "key"],
+		"primary": StringName("el_" + el), "weapon": [[&"element", 2, el]], "core": [], "board": [],
 		"relic": &"echo_edge", "relic2": &"bloodtithe"}
+	var asc_by_form := {}
 	match kind:
 		&"crit":
-			d.tree = _path(arm, 6)
-			d.weapon = [[&"trigger", 2, "rend"], [&"trigger", 2, "mark"], [&"keen", 2], [&"power", 2], [&"leech", 1]]
+			d.weapon += [[&"trigger", 2, "rend"], [&"trigger", 2, "mark"], [&"keen", 2]]
 			d.core = [[&"ward", 2], [&"trigger", 2, "salvage"]]
-			d.board = [[&"ward", 2]]
+			d.board = [[&"ward", 2], [&"leech", 2]]
 			d.relic2 = &"hunters_lens"
-			d.asc = {&"pyrefang": ["pb1", "pb2", "pb3"], &"magmaul": ["mb1", "mb2", "mb3"]}.get(f, [])
+			asc_by_form = {&"pyrefang": ["pb1", "pb2", "pb3"], &"magmaul": ["mb1", "mb2", "mb3"]}
 		&"parry":
 			d.tree = _path(arm, 5)
-			d.weapon = [[&"trigger", 2, "riposte"], [&"power", 2], [&"haste", 1]]
-			d.core = [[&"trigger", 2, "bulwark"], [&"ward", 2], [&"trigger", 2, "brace"]]
-			d.board = [[&"ward", 2], [&"resist", 1]]
+			d.weapon += [[&"trigger", 2, "riposte"], [&"power", 2], [&"haste", 2]]
+			d.core = [[&"trigger", 2, "bulwark"], [&"ward", 2]]
+			d.board = [[&"trigger", 2, "brace"], [&"ward", 2]]
 			d.relic2 = &"parry_ember"
-			d.asc = {&"pyrefang": ["pc1", "pc2", "pc3"], &"magmaul": ["ma1", "ma2", "ma3"]}.get(f, [])
+			asc_by_form = {&"pyrefang": ["pc1", "pc2", "pc3"], &"magmaul": ["ma1", "ma2", "ma3"]}
 		&"burn":
-			d.tree = _path(arm, 6)
-			d.primary = &"el_fire"
-			d.element = ["a1", "b1", "n1", "a2", "b2", "na", "nb", "key"]
-			d.weapon = [[&"element", 2, "fire"], [&"trigger", 2, "crit_fire"], [&"power", 2], [&"keen", 1]]
-			d.core = [[&"ward", 2]]
-			d.board = [[&"ward", 2]]
-			d.asc = {&"pyrefang": ["pa1", "pa2", "pa3"], &"magmaul": ["mc1", "mc2"]}.get(f, [])
+			d.weapon += [[&"trigger", 2, "crit_fire"], [&"power", 2], [&"keen", 2]]
+			d.core = [[&"ward", 2], [&"ward", 2]]
+			d.board = [[&"ward", 2], [&"resist", 2]]
+			asc_by_form = {&"pyrefang": ["pa1", "pa2", "pa3"], &"magmaul": ["mc1", "mc2"]}
 		&"tank":
-			d.tree = _path(arm, 6)
-			d.weapon = [[&"power", 1], [&"leech", 2]]
-			d.core = [[&"ward", 2], [&"trigger", 2, "aegis"], [&"trigger", 2, "last_stand"]]
-			d.board = [[&"ward", 2], [&"trigger", 2, "lifeguard"], [&"resist", 2]]
+			d.weapon += [[&"power", 2], [&"leech", 2], [&"leech", 2]]
+			d.core = [[&"trigger", 2, "aegis"], [&"trigger", 2, "last_stand"]]
+			d.board = [[&"ward", 2], [&"trigger", 2, "lifeguard"]]
 			d.relic2 = &"warding_knot"
-			d.asc = {&"pyrefang": ["pc1", "pc2", "pc3"], &"magmaul": ["ma1", "ma2", "ma3"]}.get(f, [])
+			asc_by_form = {&"pyrefang": ["pc1", "pc2", "pc3"], &"magmaul": ["ma1", "ma2", "ma3"]}
 		&"caster":
-			d.tree = _path(arm, 6)
-			d.primary = &"el_water"
-			d.element = ["a1", "b1", "n1", "a2", "b2", "na", "nb", "key"]
-			d.weapon = [[&"focus", 2], [&"focus", 2], [&"haste", 2], [&"element", 2, "water"]]
+			d.weapon += [[&"focus", 2], [&"focus", 2], [&"haste", 2]]
 			d.core = [[&"focus", 2], [&"trigger", 2, "aether_tap"]]
-			d.board = [[&"focus", 2], [&"ward", 1]]
+			d.board = [[&"focus", 2], [&"ward", 2]]
 			d.relic2 = &"charge_siphon"
+	d.asc = asc_by_form.get(f, [])
+	if early:   # what a player has when they walk into the Normal Spire: one notable of an arm, a few Beta chips, no element tree
+		d.tree = _path(arm, 2)
+		d.asc = []
+		d.primary = &""
+		d.element = []
+		d.relic2 = &""
+		d.weapon = d.weapon.slice(1, 3).map(func(c): return [c[0], mini(int(c[1]), 1)] + c.slice(2))
+		d.core = d.core.slice(0, 1).map(func(c): return [c[0], mini(int(c[1]), 1)] + c.slice(2))
+		d.board = []
 	return d
 
 
 static func _perk_kind(id: StringName) -> StringName:
-	return &"crit" if PROBES.has(kind_of(id)) else kind_of(id)
+	var k := StringName(String(kind_of(id)).trim_suffix("_early"))
+	return &"crit" if PROBES.has(k) else k
 
 
 ## The perk of a family's list that suits a kind of build (by what its rule does); `keep` when none does.
@@ -140,6 +153,8 @@ static func _perk_for(list: Array, kind: StringName, keep: StringName) -> String
 		if hit:
 			return id
 	return keep
+
+
 
 
 static func _probe(f: StringName, kind: StringName, arm: String) -> Dictionary:

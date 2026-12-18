@@ -12,7 +12,7 @@ extends SceneTree
 ## finisher = rate / 3, charged = 0.12, kill = kills, taken = taken, parry / guard / dodge = 0.15 (a skilled player;
 ## the bot has none), spell cast = 0.25, spell hit = 0.2, disk = 0.01, stun = 0.05.
 
-var rate := 1.4
+var rate := -1.0   ## -1 = the Longblade's own swing rate (the bot's weapon)
 var crit := 0.15
 var kills := 0.3
 var taken := 0.5
@@ -21,6 +21,7 @@ var _rows: Array = []
 
 func _initialize() -> void:
 	var forms: Array = [&"cindrel", &"pyrefang", &"magmaul"]
+	rate = 1.0 / SliceContent.weapon("Longblade").swing_time
 	for a in OS.get_cmdline_user_args():
 		for k in ["rate", "crit", "kills", "taken"]:
 			if a.begins_with(k + "="):
@@ -28,6 +29,7 @@ func _initialize() -> void:
 		if a.begins_with("form="):
 			forms = [StringName(a.substr(5))]
 	print("MODEL rate %.2f crit %.2f kills/s %.2f taken/s %.2f" % [rate, crit, kills, taken])
+	print("Longblade swing %.2f s = %.2f/s (the bot's weapon)" % [SliceContent.weapon("Longblade").swing_time, 1.0 / SliceContent.weapon("Longblade").swing_time])
 	for f in forms:
 		var t := PassiveTrees.for_form(f)
 		for id in t.nodes:
@@ -47,10 +49,14 @@ func _initialize() -> void:
 				_add("element:%s" % ElementTrees.NAMES[el], "%s (%s)" % [n2.name, id], n2.rule)
 	for r in SliceContent.relics():
 		var rule := _relic_rule(r)
-		_add("relic2" if r.slot == 2 else "relic1", "%s (%s)" % [r.display_name, r.id], rule, r)
+		var grp := "relic2" if r.slot == 2 else "relic1:%s" % Enums.WeaponType.keys()[r.weapon_type]
+		_add(grp, "%s (%s)" % [r.display_name, r.id], rule, r)
 	for fam in WeaponPerks.families():
+		var keep := rate
+		rate = 1.0 / SliceContent.weapon(fam).swing_time   # each family's own swing rate (dps_table.gd does the same)
 		for id in WeaponPerks.pool(fam) + WeaponPerks.mastery(fam):
-			_add("perk", "%s: %s" % [fam, WeaponPerks.display_name(id)], WeaponPerks.rule(id))
+			_add("perk:%s" % fam, "%s: %s" % [fam, WeaponPerks.display_name(id)], WeaponPerks.rule(id))
+		rate = keep
 	for tid in Tuning.TRIGGER_CHIPS:
 		for g in 3:
 			var chip := ChipDef.make(ChipDef.Family.TRIGGER, g, Enums.Element.NEUTRAL, tid)
@@ -91,6 +97,7 @@ func _add(group: String, label: String, rule: Dictionary, relic: RelicDef = null
 	var off := 0.0
 	var sus := 0.0
 	var util := ""
+	var always := false
 	if relic != null and relic.slot == 1:
 		match relic.effect:
 			RelicDef.Effect.ECHO_FINISHER:
@@ -126,6 +133,7 @@ func _add(group: String, label: String, rule: Dictionary, relic: RelicDef = null
 		match eff.get("kind", ""):
 			"damage_buff":
 				off += v * minf(1.0, ev * secs) * 100.0
+				always = ev * secs >= 0.95
 			"extra_strike":
 				off += v * ev / rate * 100.0
 			"heal", "barrier":
@@ -150,7 +158,7 @@ func _add(group: String, label: String, rule: Dictionary, relic: RelicDef = null
 					util = "%s %.0f%% up" % [Enums.STATUS_NAMES[st], up * 100.0]
 			_:
 				util = str(eff.get("kind", "?"))
-	_rows.append({"group": group, "name": label, "off": off, "sus": sus, "util": util})
+	_rows.append({"group": group, "name": label, "off": off, "sus": sus, "util": util, "always": always})
 
 
 func _print() -> void:
@@ -175,6 +183,8 @@ func _print() -> void:
 				flag = "TOP"
 			elif r.sus >= 1.5 and r.sus > 2.0 * m_sus:
 				flag = "TOP"
+			if r.get("always", false):
+				flag += " ALWAYS-ON"
 			print("  %-52s off %6.1f%%  sus %5.2f%%/s  %-22s %s" % [r.name, r.off, r.sus, r.util, flag])
 
 

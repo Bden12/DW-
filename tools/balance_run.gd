@@ -72,8 +72,12 @@ func _process(delta: float) -> bool:
 func next_phase(p: String) -> void:
 	if p == "done" and spire_only and _normal_end.is_empty():
 		# --spire: the Normal Spire is over; set Hard up (its own phase), then the Hard run.
+		# --normal-only: report here instead (a run for the Normal rooms and boss alone, half the time).
 		_normal_end = {"level": arena.progress.level, "xp": arena.progress.xp}
-		p = "hard"
+		if OS.get_cmdline_user_args().has("--normal-only"):
+			_hard_done = true
+		else:
+			p = "hard"
 	elif p == "done" and not _hard_done:
 		_hard_done = true
 		p = "hard_run"
