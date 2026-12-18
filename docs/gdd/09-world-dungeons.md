@@ -477,15 +477,22 @@ back is harder than the way in.
 |---|---|
 | Entrance corridor, hall `A` | a shock floor alone, then shock panels in the hall's corners and its two-wave ambush (no sweep: never the region's first ambush) |
 | West: Research Labs | a **laser gate** taught alone, lab `B` (**scan bar** sweep), a **low sweeper** to jump, lab `C` (**twin bars**), generator 1 in `D` (opens the north door `g`: backtrack 1; the way back loops to the hall); shrine 2 `u`; secret `Y` (the vent duct) |
-| North: Specimen Holding | tank hall `H` (coolant vents, hatching Splicerlings, Cablestalkers), a conveyor and coolant corridor, cryo lab `I` (**cross** sweep), the combination room `N` (a warband for now; its puzzle is R3-14), Patient Nine's pen `F` (a Splicerling and Voltoad pack until R3-15; clearing it drops the **Override Key**), generator 2 in `G`; secret `X` the **Trial of the Grid** (four bloom plates under two low sweepers), secret `V` the **Trial of the Swarm** (four cracked tanks) |
+| North: Specimen Holding | tank hall `H` (coolant vents, hatching Splicerlings, Cablestalkers), a conveyor and coolant corridor, cryo lab `I` (**cross** sweep), the combination room `N` (a warband for now; its puzzle is R3-14), Patient Nine's pen `F` (step 246: the mini-boss, six tanks and their pipes; clearing it drops the **Override Key**), generator 2 in `G`; secret `X` the **Trial of the Grid** (four bloom plates under two low sweepers), secret `V` the **Trial of the Swarm** (four cracked tanks) |
 | East: the Reactor | the key door `K` (backtrack 2), the **safe room** `Q` (no spawns, a lab terminal), the reactor lobby `O` (**rotor** sweep), the Climb's pool `f` and the gantry `U` where the Custodian will guard generator 3 (R3-14, R3-15b); secret `Z` the Hard Elite room `h` |
 | Below the lift | `<` shrine 3 `z` then the arena `M` (a plain room until R3-16) |
 
 Security sweeps (GDD 14): one per ambush room, asleep until its doors slam and again once it is cleared (or reset by a knock-out);
 no Voltoad and no Cablestalker fights in a sweep room on Normal. Not built yet: the alarm in wings 1 and 3, the Reactor Climb,
 the combination room's puzzle, the six dungeon events (the six `e` alcoves are drawn), dressing beyond the base look, the full bot
-route (R3-14); Patient Nine (R3-15); the Custodian (R3-15b); Specimen Zero (R3-16).
+route (R3-14); the Custodian (R3-15b); Specimen Zero (R3-16).
 Bot: `tools/sh/check.sh --region aetherworks --at dungeon`.
+
+**Patient Nine** (step 246, R3-15, `PatientNine`; GDD 08 table) waits alone in pen `F` (a placed Normal entry, the room's
+level +2). Six specimen tanks stand on a ring 8.5 m out, each piped up to 4.6 m and in to a hub over the centre
+(`Crucible._build_patient_pen`; tag `pn_tank`, never armed, apart from the Trial of the Swarm's tanks). Its loop: the
+**pipe run** (the opening: a burst that misses leaves it stuck half out of a tank), the **pounce chain** (Shock puddles),
+and below half health the **graft surge** (it drinks an unbroken tank to heal 10%; smash the tanks to deny it), while the
+pen's two coolant vents wake (tag `pn_vents`). Two phases, as fits a mini-boss. Clearing the pen drops the **Override Key**.
 
 ### Dungeon events (step 134)
 The dungeon twin of the field events: `e` event spots in a `TileLayout` map (a room of at least 3x3 cells, so a
