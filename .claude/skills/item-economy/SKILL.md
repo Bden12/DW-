@@ -63,3 +63,6 @@ Rules: GDD 06 (equipment and items), GDD 07 (loot), GDD 11 (endgame); numbers in
 - Selling has its own rarity curve and grade share (`Tuning.SELL_RARITY_VALUE`, `sell_ratio`, step 198); `FODDER_RARITY_VALUE`
   also drives buy prices, the Curio premium, Prime fodder and dismantle shards, so never tune selling through it. The balance
   report's "gear sell value" line measures selling (the bot never sells); targets are in GDD 22 Economy targets.
+- Masterwork (step 205) multiplies the piece's own stats only (`masterwork_mult` in `atk()`/`stat_bonus()`); keep it out of
+  `price()`, `sell_price()` and dismantle so it can never turn a profit. New shop item types need a branch in `Shop.buy`,
+  `owned` and `stack_cap`; `buy` refuses unknown types before taking gold.

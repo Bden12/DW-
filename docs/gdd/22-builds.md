@@ -421,6 +421,12 @@ Hard selling haul fell to about 20,600-24,500 gold a clear (**1.5x** the ~14,000
 today's"; left as is pending the owner (the grind ask and playtest 1's "+50% sell" pull opposite ways).
 Dismantle shards, components and Prime fodder fall with rarity too, on purpose. The `_early` preset (3 arm nodes) now costs ~936.
 
+**Gold sink (step 205).** After step 203 a Normal clear brings ~7,000 gold (pickups + selling) and a Hard clear ~35,000.
+Target: **Mk 10 on one Gamma piece costs about 2-3 Hard clears; the first Mks fit a Normal clear.** Masterwork (GDD 06): +2% own
+stats a Mk (+20% at Mk 10, under one grade step, so grade still sets the size of the numbers), gold 0.6 x grade price x 1.5^Mk:
+Alpha 6,800, Beta 27,000, Gamma 81,600, Delta 204,000 to Mk 10 for a weapon; three worn pieces at Gamma about 250,000 (7 Hard
+clears). The Forge also sells Sapstones and components for gold. The bot never masterworks, so balance runs can't see it.
+
 ## Build variety and GDD 09 re-measure (step 183, plan row B15 part 2)
 **Tools.** `BuildPresets` (data: tree arm, ascendancy, primary element tree, chips, perk, relics) puts a named build on the
 player at the start of any bot run: `-- --spire --build cindrel_crit` (also `_parry`, `_burn`, `_tank`, `_caster`; `_early` = the
