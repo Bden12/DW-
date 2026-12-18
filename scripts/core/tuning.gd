@@ -511,7 +511,7 @@ const ROLE_HP := {"swarm": 2.5, "skirmisher": 2.5, "emerger": 3.0, "ranged": 3.0
 const KIND_HP := {"Gullrake": 5.5, "Stormwing": 4.5, "Sporewing": 4.5}
 const MODE_ENEMY_DMG := [1.0, 1.6, 2.2, 2.8]
 ## Step 201 (playtest: "Normal is barely a challenge in zone 2"): levels added to Gloamfen's band
-## floor (field and Hollow, bosses included) by Mode. Only the floor moves, and the other modes add 0,
+## floor (field packs and events, the Hollow and its bosses; not the Blight Siege) by Mode. Only the floor moves, and the other modes add 0,
 ## so their bands and mode shifts stay exactly as they were. One value per Enums.Mode.
 const GLOAMFEN_FLOOR_BONUS := [4, 0, 0, 0]
 ## Step 45 (C): regular enemies (not bosses or mini-bosses) hit ×0.65 on every mode: 30% more of

@@ -754,7 +754,8 @@ Normal medians, share of max HP taken, skilled / dodger:
 Playtest: "Normal is barely a challenge; make zone 2 quite a bit harder, maybe a higher start level."
 `Tuning.GLOAMFEN_FLOOR_BONUS = [4, 0, 0, 0]` (`RegionDef.floor_bonus`, applied in `TestArena.build_field`
 / `build_dungeon`): on Normal the field is Lv 20–21 and Blightroot Hollow 20–30 (was 16–21 / 16–30); the
-Thornwarden (+2) meets you at 22, the Matriarch (+3) at 23. Only the floor moves, so Hard and up keep
+Thornwarden (+2) meets you at 22, the Matriarch (+3) at 23. The Blight Siege keeps the plain band (Lv 16
+walkers, Blightheart 8640 HP): with +4 the heart had 10176 HP and the bot lost the siege in 1 of 2 full runs. Only the floor moves, so Hard and up keep
 their bands and shifts; region 1 is untouched (`test_gloamfen_floor.gd`).
 
 `tools/hits_table.gd`, the Gloamfen entry fixture (Lv 11, Common Alpha axe), strongest swing, no crit:
@@ -774,4 +775,5 @@ their bands and shifts; region 1 is untouched (`test_gloamfen_floor.gd`).
   level-gap factor goes from 1.25 to 1.45, capped at 1.5). The loot grade is unchanged (Lv 16 and 20 are both Beta).
 - Bot (`--region gloamfen --at dungeon`): Thornwarden 55 s before, 69 and 60 s after. Matriarch 90 and 70 s after.
   One of two runs after left valve 1's room uncleared; the rerun passed. Watch for it.
-- Still open: no region-2 `balance_run` yet (share of HP taken per room); judge the feel in the next playtest.
+- Still open: `balance_run.gd` has no region-2 path, so the hits table is the only Gloamfen balance check (no share of HP
+  taken per room). Whether the siege should take the bump too. Judge the feel in the next playtest.
