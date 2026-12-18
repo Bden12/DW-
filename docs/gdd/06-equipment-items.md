@@ -46,16 +46,7 @@
 - Chip slots by rarity: Common 0–1, Rare 1–2, Epic 2–3, Legendary 3–4, Mythic 4–5.
 - Chips can be removed for free and reused.
 
-| Chip family | Alpha | Beta | Gamma |
-|---|---|---|---|
-| Power | +8 STR | +20 STR | +45 STR |
-| Ward | +10 DEF | +25 DEF | +55 DEF |
-| Focus | +8 WIS | +20 WIS | +45 WIS |
-| Haste | +6 SPD | +15 SPD | +32 SPD |
-| Resist (per element) | +40 res | +100 res | +200 res |
-| Element (weapon only, 1 per weapon) | Hits deal that element (Fire, Water, Thunder, Dark or Ground) | + 5% damage | + 10% damage |
-| Keen | +3% crit | +6% | +10% |
-| Leech | 1% of damage healed | 2% | 4% |
+Chip numbers are the % table under Step 152 above (one table; the old flat +STR / +DEF values are gone).
 
 **ROMs** (boards only) are rarer and carry bigger effects, e.g. "+15% XP", "+25% shard pickup", "Auto-use HP Disk at 25% HP".
 
@@ -140,7 +131,7 @@ Saves: `equipped.relic` is slot 1 (the worn weapon's), `equipped.relic2` slot 2,
 
 ## Slice numbers (step 6)
 - **Bag:** 60 weapons and armor pieces, +15 for each difficulty mode unlocked (60 / 75 / 90 / 105; the highest unlocked counts, never the current mode; `PlayerProgress.bag_size`, `Tuning.BAG_PER_MODE`). A one-time HUD line announces the new size. Chips and disks stack and don't count toward the cap. Equipped gear stays in the bag and can't be sold. A Prime weapon (the first clear's one-time reward) goes in even over the cap, so it is never left behind.
-- **Dismantling (step 78):** in the bag, open any weapon and choose Dismantle. It is destroyed for gold (half its sell price), shards (by grade and rarity: 5 / 10 / 20 / 40 / 80 / 160 / 320 for Alpha to Omega, times the rarity value) and its family's **component** (grade 1 / 2 / 3 / 4 / 6 / 8 / 12, +0 / 1 / 2 / 4 / 6 by rarity, plus a Prime's level). Always asks first; Delta or better, Epic or better, or any Prime asks twice. Never the equipped weapon, never armor; chips socketed in it go back to the bag. Components are one kind per family (Blade Fragments for Longblade, Rifled Barrels for Rifle, ...: `SliceContent.FAMILY_COMPONENT`), stack in `Inventory.materials` (saved as `materials`, so old saves just start at zero), take no bag slots, and are listed under Bag > Components. Every number is in `Tuning` (`DISMANTLE_*`, `PRIME_COMPONENT_COST`).
+- **Dismantling (step 78):** in the bag, open any weapon and choose Dismantle. It is destroyed for gold (half its sell price), shards (by grade and rarity: 5 / 10 / 20 / 40 / 80 / 160 / 320 for Alpha to Omega, times the rarity value) and its family's **component** (grade 1 / 2 / 3 / 4 / 6 / 8 / 12, +0 / 1 / 2 / 4 / 6 by rarity, plus a Prime's level). Always asks first; Delta or better, Epic or better, or any Prime asks twice. Never the equipped weapon, never armor; chips socketed in it go back to the bag. Components are one kind per family (Blade Fragments for Longblade, Rifled Barrels for Rifle, ...: `SliceContent.FAMILY_COMPONENT`), stack in `Inventory.materials` (saved as `materials`, so old saves just start at zero), take no bag slots, and are listed under Bag > Components. Every number is in `Tuning` (`DISMANTLE_*`, `PRIME_COMPONENT_COST`). **Bulk (step 194):** Bag > Mark to sell or dismantle runs the same sell and dismantle rules over every marked item (GDD 16).
 - **Selling:** any shop buys gear for 25% of its price. Chips socketed in it go back to your bag.
 - **Prices (gold):** weapons 100 / 400 / 1200 by grade (Alpha / Beta / Gamma); armor 120 / 450 / 1300; chips 150 / 900 / 4000; every disk 500, Gate Disk 2000 (the bag holds 10 of each). Drops are worth more by rarity (×1, ×2, ×4, ×8, ×16) and Prime triples the price.
 - **Armor in the slice** (stats at Alpha; ×2 at Beta, ×3.5 at Gamma, then ×5.5 / 8 / 11 / 15; a family's own resistance grows more gently: ×1.4 at Beta, ×1.9 at Gamma, then ×2.5 / 3.2 / 4 / 5, `Tuning.ARMOR_RES_MULT`):

@@ -116,6 +116,9 @@ const KILL_ZONE_POOLS := [Vector2i(23, 9), Vector2i(22, 10), Vector2i(20, 8), Ve
 const LOOK := {
 	"background": Color(0.4, 0.46, 0.44), "fog_color": Color(0.42, 0.5, 0.46), "fog_density": 0.006,
 	"fog_sun_scatter": 0.08, "fog_height": 0.2, "fog_height_density": 0.3,
+	# Step 191: Blightroot Hollow's murk: olive-grey, not green (its glowcaps already light it green),
+	# at the Spire fog's value; only the colour changes, never the dungeon's light or density.
+	"dungeon_fog_color": Color(0.09, 0.1, 0.08), "dungeon_background": Color(0.06, 0.065, 0.05),
 }
 ## Olive and peat, low saturation; purple-black water with olive shallows; no white or red flowers.
 const THEME := {
@@ -129,6 +132,7 @@ const THEME := {
 	"flowers": [Color(0.75, 0.85, 0.45), Color(0.55, 0.42, 0.7), Color(0.62, 0.5, 0.78)],
 	"ruin": Color(0.28, 0.29, 0.28), "vein": Color(0.3, 0.65, 1.0),
 	"cliff_tree_share": 0.3, "trees": FieldKit.SWAMP_TREES,
+	"wet": 1.0,   # step 180: mud shores, standing puddles and wet ruts (ground.gdshader `wet`)
 }
 ## Dressing keep-outs (step 142): nothing within these of a pack/event/nest/siege cell (the arenas),
 ## a hazard cell, a siege lane or a jump course's pool; nothing at all on track cells.
@@ -200,6 +204,20 @@ func surface_at(p: Vector3) -> String:
 	return super.surface_at(p)
 
 
+## No grass growing out of a toxic pool (step 180): its cell and the bank round it stay bare.
+var _pool_spots: Array[Vector3] = []
+
+
+func _grass_ok(at: Vector3) -> bool:
+	if _pool_spots.is_empty():
+		for c in KILL_ZONE_POOLS + Array(layout.find("x")):
+			_pool_spots.append(layout.center_v(c))
+	for o in _pool_spots:
+		if absf(at.x - o.x) < 4.0 and absf(at.z - o.z) < 4.0:
+			return false
+	return true
+
+
 func _populate() -> void:
 	for cell in layout.find("p"):
 		_pack_recipe(layout.center_v(cell), PACK_AT[cell])
@@ -207,6 +225,7 @@ func _populate() -> void:
 		_hazard(FloorHazard.Kind.TOXIC, cell)
 	for cell in layout.find("x"):
 		_hazard(FloorHazard.Kind.TOXIC, cell)
+	FloorHazard.join_pools(hazards.filter(func(h): return h.kind == FloorHazard.Kind.TOXIC))
 	for cell in layout.find("t"):
 		_hazard(FloorHazard.Kind.POISON, cell)
 	for cell in layout.find("o"):

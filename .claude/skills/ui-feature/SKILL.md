@@ -14,6 +14,7 @@ section for the area you touch, not the whole page.
 | Look (ink panels, aqua focus, red only for danger, spaced-caps headings) | `scripts/ui/ui_style.gd` (`UiStyle`) |
 | Colours that carry meaning (danger, safe, HP, gain/loss, rarity, compass) | `scripts/ui/signal_palette.gd` (`SignalPalette.get_color(key)`, `.rarity(r)`) |
 | Icons drawn in code, rarity pips | `scripts/ui/ui_icon.gd` (`UiIcon.make(kind, color, size, pips)`) |
+| Build UI (GDD 22): tree pages `scripts/progression/passive_tree.gd` / `passive_trees.gd`, `scripts/ui/element_trees_page.gd`; status and reaction cues `scripts/combat/reactions.gd`; Forge reroll/corrupt pages in `game_menus.gd`; Distorted device `scripts/world/distortion.gd` | see left |
 | HUD (edge-ranked: vitals, quick slots, favourites strip, messages) | `scripts/ui/hud.gd` |
 | List menus (bag, shops, Forge, shrines), `ask()` yes/no | `scripts/ui/menu_screen.gd` (`MenuScreen.open/push/back/ask`) |
 | Menu pages and gear rows | `scripts/ui/game_menus.gd` (`gear_entry`, `_bag_root`, `_buy_page`, `_sell_page`, `open_forge`, Mode Stone) |

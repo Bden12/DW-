@@ -65,5 +65,5 @@ Weapons use their plain family name ("Honed Axe Gamma") until they **ascend thro
 - **Overload pushing**: your highest Overload clear per dungeon, plus a leaderboard later.
 - **Super Elite hunting**: a bestiary tracks Super Elite kills, with rewards per enemy type.
 - **Rare evolutions**: Mythic-stage forms need Overload clears, corrupted relics or Super Elite feats.
-- **Second relic slot**: unlocked by an endgame quest chain.
+- **Second relic slot**: universal, opens after the first Leviathan clear (step 153, GDD 06 Relics; no quest chain). Early corruption (reroll or twist, never destroys) is at the Forge since step 169 (GDD 06); full corruption above stays endgame.
 - **Delta-grade chips**: from the Shardkeeper with Very Hard materials.

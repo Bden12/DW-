@@ -81,11 +81,16 @@ const DUNGEON_LOOK := [Color(0.05, 0.08, 0.11), Color(0.55, 0.6, 0.7), 0.6, Colo
 ## Blends the environment between the Spire's look (0) and outdoors (1). `look` is the region's
 ## tint over OUTDOOR_LOOK (`RegionDef.look`, empty for Saltmere and the camp): only the fog and the
 ## background may change (keys `background`, `fog_color`, `fog_density`, `fog_sun_scatter`,
-## `fog_height`, `fog_height_density`); the sun, ambient, sky share and contrast never do.
+## `fog_height`, `fog_height_density`, and indoors `dungeon_fog_color`, `dungeon_background`); the sun,
+## ambient, sky share and contrast never do.
 static func apply(env: Environment, sun: DirectionalLight3D, t: float, look: Dictionary = {}) -> void:
 	if env == null or sun == null:
 		return
-	var a := DUNGEON_LOOK
+	var a := DUNGEON_LOOK.duplicate()
+	# Step 191: the region's dungeon may tint its fog and background too (Blightroot Hollow's
+	# olive murk); nothing else of the dungeon light changes.
+	a[0] = look.get("dungeon_background", a[0])
+	a[3] = look.get("dungeon_fog_color", a[3])
 	var b := OUTDOOR_LOOK.duplicate()
 	b[0] = look.get("background", b[0])
 	b[3] = look.get("fog_color", b[3])

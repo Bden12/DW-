@@ -61,11 +61,13 @@ func _dress() -> void:
 # --- Helpers -------------------------------------------------------------------------------------
 
 func _wall_mat() -> Material:
-	return EnvMaterials.stone_wall(theme.wall, theme.moss, theme.vein, LevelGeometry.WALL_HEIGHT)
+	return EnvMaterials.stone_wall(theme.wall, theme.moss, theme.vein, LevelGeometry.WALL_HEIGHT, 0.04,
+		theme.get("wall_style", 0))
 
 
 func _trim_mat() -> Material:
-	return EnvMaterials.stone_wall(theme.trim, theme.moss, theme.vein, LevelGeometry.WALL_HEIGHT + 0.6, 0.0)
+	return EnvMaterials.stone_wall(theme.trim, theme.moss, theme.vein, LevelGeometry.WALL_HEIGHT + 0.6, 0.0,
+		theme.get("wall_style", 0))
 
 
 func _add(key: String, mesh: Mesh, mat: Material, xf: Transform3D) -> void:
@@ -285,6 +287,25 @@ func _room_props() -> void:
 				prop_points.append(at)
 				puddle_points.append(at)
 				_count("puddle")
+			# Step 188: grown props hugging the walls between the corners (themes with
+			# `wall_prop_share`; none for the Spire, so its draws are unchanged).
+			var share: float = theme.get("wall_prop_share", 0.0)
+			if share > 0.0:
+				for e in edges:
+					if rng.randf() > share:
+						continue
+					var d: Vector2i = e[1]
+					var at: Vector3 = layout.center_v(e[0]) + _v(d) * 1.4 \
+						+ Vector3(-d.y, 0, d.x) * rng.randf_range(-1.4, 1.4)
+					if not _clear(at, 2.6):
+						continue
+					prop_points.append(at)
+					var low := d == Vector2i(0, 1)   # the camera-facing wall: keep it low
+					if rng.randf() < 0.6:
+						_fungi(at, 2 + rng.randi() % 3, 0.35 if low else 0.8)
+					else:
+						_root_clump(at, _v(d), low)
+					_count("wall_prop")
 
 
 func _doorway(cell: Vector2i, d: Vector2i) -> bool:
@@ -307,7 +328,84 @@ func _corner_prop(at: Vector3, out: Vector3) -> void:
 			_rubble(at, 5 + rng.randi() % 4, 0.7)
 		"column":
 			_broken_column(at, out)
+		"fungi":
+			# Camera-side (south) props stay low, like cliffs between the path and the camera.
+			_fungi(at, 4 + rng.randi() % 4, 0.35 if out.z > 0.5 else 1.0)
+			_light(at + Vector3(0, 1.4, 0), theme.vein, 0.7, 6.5)
+		"roots":
+			_root_clump(at, out, out.z > 0.5)
+		"stump":
+			_stump(at)
 	_count("corner_" + kind)
+
+
+# --- Grown props (step 180-188, Blightroot Hollow): fungus, roots, stumps ------------------------
+
+## The theme's look for grown props: bark in the theme's `root` colour, glowcap stems and caps.
+func _bark_mat() -> Material:
+	return EnvMaterials.bark(theme.get("root", theme.wall))
+
+
+## A cluster of glowcaps, the big ones in the middle; their caps glow under the bloom threshold.
+func _fungi(at: Vector3, n: int, scale: float) -> void:
+	var stem := FieldKit.part(&"glowcap", "grass")
+	var top := FieldKit.part(&"glowcap", "cap")
+	if top == null:
+		return
+	var stem_mat := EnvMaterials.flat(Color(0.62, 0.6, 0.48))
+	var cap_mat := FieldKit.material("cap", {})
+	for i in n:
+		var off := Vector3(rng.randf_range(-1.1, 1.1), 0, rng.randf_range(-1.1, 1.1)) * scale
+		var k := (rng.randf_range(3.2, 4.6) if i == 0 else rng.randf_range(1.4, 2.8)) * scale
+		var xf := Transform3D(Basis(Vector3.UP, rng.randf() * TAU).rotated(Vector3(1, 0, 0), rng.randf_range(-0.15, 0.15))
+			.scaled(Vector3(k, k, k)), at + off - Vector3(0, 0.03, 0))
+		if stem:
+			_add("fungus_stems", stem, stem_mat, xf)
+		_add("fungus_caps", top, cap_mat, xf)
+	_count("fungus", n)
+
+
+## Roots arching out of the corner into the room and back down: tapered bark limbs, thick at the
+## wall, with a low mound where they meet.
+func _root_clump(at: Vector3, out: Vector3, low := false) -> void:
+	var mat := _bark_mat()
+	var into := -out.normalized()
+	if low:   # a camera-side wall: only the mound and a root or two lying along the floor
+		_shape("roots", _unit_sphere(), mat, at + out * 0.3 + Vector3(0, 0.1, 0), Vector3(1.6, 0.5, 1.6))
+		for i in 2:
+			var yaw := atan2(out.z, out.x) + PI / 2 + (PI if i == 1 else 0.0) + rng.randf_range(-0.3, 0.3)
+			var dir := Vector3(cos(yaw), 0, sin(yaw))
+			var b := Basis(Quaternion(Vector3.UP, dir)).scaled(Vector3(0.5, rng.randf_range(1.8, 2.8), 0.5))
+			_add("roots", _unit_cylinder(7, 0.35), mat, Transform3D(b, at + dir * 1.0 + Vector3(0, 0.15, 0)))
+		_count("root", 2)
+		return
+	for i in 3 + rng.randi() % 3:
+		var yaw := atan2(into.x, into.z) + rng.randf_range(-0.9, 0.9)
+		var dir := Vector3(sin(yaw), 0, cos(yaw))
+		var length := rng.randf_range(2.6, 4.2)
+		var r := rng.randf_range(0.25, 0.45)
+		var lean := rng.randf_range(0.9, 1.25)   # radians from upright: low arches over the floor
+		var base := at + out * 0.2 + Vector3(0, rng.randf_range(1.0, 2.0), 0)
+		var axis := (dir * sin(lean) - Vector3.UP * cos(lean)).normalized()
+		var mid := base + axis * length * 0.5
+		var b := Basis(Quaternion(Vector3.UP, axis)).scaled(Vector3(r * 2.0, length, r * 2.0))
+		_add("roots", _unit_cylinder(7, 0.35), mat, Transform3D(b, mid))
+		_count("root")
+	_shape("roots", _unit_sphere(), mat, at + out * 0.3 + Vector3(0, 0.1, 0), Vector3(1.6, 0.5, 1.6))
+
+
+## A rotted stump from the field kit (the Hollowstump's cousins), or a bark drum without it.
+func _stump(at: Vector3) -> void:
+	var k := rng.randf_range(1.0, 1.5)
+	var xf := Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(k, k, k)), at)
+	if FieldKit.has(&"stump"):
+		var kit := {"bark": theme.get("root", theme.wall), "wood": theme.get("root", theme.wall).lightened(0.15),
+			"cliff_grass": theme.moss, "rock": "hollow"}
+		_add("stumps", FieldKit.mesh(&"stump", kit), null, xf)
+	else:
+		_shape("stumps", _unit_cylinder(9, 0.85), _bark_mat(), at + Vector3(0, 0.5 * k, 0), Vector3(1.1, 1.0, 1.1) * k)
+	_fungi(at + Vector3(0.6, 0, 0.4), 2, 0.4)
+	_count("stump")
 
 
 func _crystals(at: Vector3, n: int, scale: float) -> void:
@@ -374,7 +472,18 @@ func _corridors() -> void:
 		var roll := rng.randf()
 		if not _clear(mid + inward, 2.0):
 			continue
-		if roll < theme.weed_share:
+		if roll < theme.weed_share and theme.get("weed_kind", "") == "roots":
+			# Roots hanging down the wall's face from the earth above, thinning to a tip.
+			var rmat := _bark_mat()
+			for i in 2 + rng.randi() % 3:
+				var len := rng.randf_range(1.0, 2.3)
+				var at := mid + inward * 0.08 + perp * rng.randf_range(-2.0, 2.0)
+				var w := rng.randf_range(0.08, 0.16)
+				_shape("hanging_roots", _unit_cylinder(5, 0.2), rmat, Vector3(at.x, h - len * 0.5 + 0.1, at.z),
+					Vector3(w * 2.0, len, w * 2.0), Vector3(PI, 0, rng.randf_range(-0.12, 0.12)))
+				_count("weed")
+			prop_points.append(mid + inward * 0.5)
+		elif roll < theme.weed_share:
 			# Weed draped over the wall top, hanging down its face.
 			for i in 2 + rng.randi() % 3:
 				var len := rng.randf_range(0.8, 1.9)
@@ -386,8 +495,13 @@ func _corridors() -> void:
 		elif roll < theme.weed_share + theme.sconce_share:
 			# A crystal sconce on the wall; every so often it gets a real light.
 			var at := mid + inward * 0.25
-			_box("sconces", bracket, Vector3(at.x, 1.7, at.z), Vector3(0.5, 0.18, 0.5))
-			_crystals(Vector3(at.x, 1.78, at.z), 2, 0.35)
+			if theme.get("sconce_kind", "") == "fungus":
+				# A shelf fungus on the wall with glowcaps sprouting from it.
+				_shape("shelf_fungus", _unit_cylinder(10), _bark_mat(), Vector3(at.x, 1.6, at.z), Vector3(1.1, 0.14, 1.1))
+				_fungi(Vector3(at.x, 1.66, at.z), 3, 0.35)
+			else:
+				_box("sconces", bracket, Vector3(at.x, 1.7, at.z), Vector3(0.5, 0.18, 0.5))
+				_crystals(Vector3(at.x, 1.78, at.z), 2, 0.35)
 			if lights.all(func(l): return l.position.distance_to(at) > 11.0):
 				_light(at + inward * 0.6 + Vector3(0, 0.4, 0), theme.vein, 0.8, 7.0)
 			prop_points.append(at)

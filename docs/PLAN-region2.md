@@ -247,6 +247,58 @@ walkway/nets at Stilthome, a moss-by-normal pass on rocks, the Hollowstump shari
 Not found: a breakdown of a shipped stylized action game's swamp with numbers; the fog and colour values above
 are our own starting points.
 
+## Region 2 look overhaul (step 180; researched 17 Dec 2026)
+**Before (renders of main @ b72702c):** toxic pools were square green-violet "carpets" with a polka-dot
+grid of rings; the Cap Run's crumbling and vent pads were beige boxes; the ground was one flat olive
+meadow; Leechling eggs read as bread rolls; Blightroot Hollow was the Drowned Spire recoloured brown
+(2.5 m flagstone grid, ashlar walls) and its vat a flat neon-green slab with no edge.
+
+**Research (pages opened and read ✓):**
+| Source | What it says | What we took |
+|---|---|---|
+| ✓ [80.lv Plague-Master's Crypt](https://80.lv/articles/the-plague-master-s-crypt-creating-a-stylized-environment-in-ue4) | vertex blends + decals hide tiling; focus detail on one or two key areas; fog cards | no grid on the Hollow floor; detail on pools and caps, calm floors |
+| ✓ [80.lv town ruins, decay](https://80.lv/articles/designing-town-ruins-poisoning-and-decay-001agt-004adk) | one root mesh + one mushroom carried a whole decay scene; growth "consuming" surfaces | roots over floors and walls, fungus caps as the course pieces |
+| ✓ [80.lv forest ground](https://80.lv/articles/forest-ground-substance-breakdown/) | build the floor bottom to top: soil, roots, stones, moss | `root_floor`: peat, then two root nets, moss, wet hollows, grit |
+| ✓ [80.lv stylized look](https://80.lv/articles/stylized-look-in-environment-design) | water edge from a depth-fade outline; two variations + vertex blends | ponds with a shore band (scum) and a mud bank instead of a hard cut |
+| ✓ [Game Developer, Sable readability](https://www.gamedeveloper.com/marketing/how-shedworks-refined-the-art-of-sable-in-pursuit-of-readability) | lighting and per-biome fog carry readability and depth | lighting untouched (approved); value contrast kept low on floors so tells read |
+| ✓ [80.lv isometric environments](https://80.lv/articles/how-isometric-environments-are-made/) | at a fixed high camera you know what the player sees; simplify materials | judge everything from the game camera (`screenshot_hollow`, `gf_*` views) |
+| ✓ [80.lv stylized swamp in Blender](https://80.lv/articles/a-beautiful-stylized-swamp-made-in-blender) | little technique detail | nothing new |
+| ~ search summaries: Diablo IV Hawezar (Florida marsh + European swamp references, poisonous flora), depth-driven toxic water packs (colour and foam from depth, foam where liquid meets geometry) | | scum at the shore, darker liquid in the middle |
+
+**Built (step 180):**
+- `hazard_surface` TOXIC: the liquid always covers the hurt rect (a squircle n = 3 scaled 1.26 for a lone pool,
+  a rounded box grown 0.1-0.7 m for joined ones), a wet mud bank past it, shore scum, near-black sludge,
+  jittered filled bubbles (emission under 1.4), a thin violet sheen; the red warn line sits on the hurt rect's
+  edge. `FloorHazard.join_pools` makes touching pools one pond (`join` uniform, noise in world space).
+- The Hollow's vat: the same sludge per stage (`deep` darkens each stage), root lips (`_vat_lip`, no collision)
+  that drain with their stage.
+- `JumpPlatform` fen skin: CRUMBLE = rust toadstool with spots, lip and gills; VENT = violet-grey puffball cap
+  with the spore hole; crack disc and puff kept; collision unchanged.
+- `ground.gdshader` `wet` (theme key `wet`, Gloamfen 1, default 0 = unchanged): mud shores, more peat, murky
+  puddles in mud rings, a trodden darker track. `FieldArea._grass_ok` hook keeps tufts out of toxic pools.
+- Blightroot Hollow theme keys `floor_style: "roots"` (`root_floor.gdshader`), `wall_style: 1` (`stone_wall`
+  style 1: peat strata bound by hanging root cords, fungus specks instead of aether veins).
+- Leechling eggs: wet green-grey shells with a membrane rim.
+- Tool: `tools/sh/render.sh screenshot_hollow out.png <room|vat|shaft|E> [dx dz]` (`DIST=26 PITCH=50` for an overview).
+
+**Built (step 188):** Blightroot Hollow dressing from theme keys (the Spire sets none; its seeded dressing was
+checked identical: counts, lights and the sum of prop points): corner props `fungi` (giant glowcap clusters with
+a dim green light), `roots` (bark limbs arching out of the wall), `stump` (the field kit's); `weed_kind: roots`
+(hanging roots), `sconce_kind: fungus` (shelf fungus with glowcaps); `wall_prop_share` 0.6 (fungus and root
+clusters along room walls). Camera-side (south) walls and corners get only low props. The Matriarch's islands
+use the jump courses' lily pad mesh (`JumpPlatform.pad_mesh`, round). Bench `hollow`: 1,083 draws, 716k tris
+(was 1,068 / 294k; budget 2,500 / 1.4M).
+
+**Built (step 191, decided; don't reopen):** the Hollow's fog is tinted, colour only: `WorldLook.apply` reads
+`dungeon_fog_color` (0.09, 0.1, 0.08) and `dungeon_background` from the region look at t = 0; density, ambient, sun,
+contrast and sky share stay `DUNGEON_LOOK`'s. Olive-grey, not green (green fog plus green glowcaps reads as toxic
+waste). The Spire passes `{}` and is unchanged (unit test).
+
+**Next (step 189+):** ~~Hollow dressing~~ (done, step 188), ~~a Hollow fog tint~~ (done, step 191) (fungus clusters and root clumps instead of coral and columns, hanging
+roots instead of weed, glowcaps as the room lights; theme keys, seeded draws not reordered), a Hollow fog tint
+(needs the region look hook extended to dungeons: one narrowed decision), Stilthome thatch and rope walkway,
+mist cards over the mere, mangrove root shapes on the Tanglewood root walls.
+
 ## The Blight Siege (unlocks the Hollow)
 The Gate Siege's loop (GDD 19: maws, root lanes, ward plinths, sap, the Wardheart, waves, a heart that fights
 back, rot caches, replays), rebuilt for the swamp and **a bit harder**. It uses the same wards and sapstones, so
@@ -489,7 +541,7 @@ Matriarch's arena · `W` valve chamber 1 · `N` valve chamber 2, the combination
 | 129 | **Gloamfen field:** map, Stilthome, spokes, the three jump courses, Bloom Idols, causeway, packs, events, hunt kinds, gate, waystone | `field-area` | 122-128 | `--smoke` + `--region gloamfen` | big | ☑ Step 136: see GDD 09 "Gloamfen field"; pools/dead-tree pool rows 32-36; Cap Run has no fork |
 | 141 | **Gloamfen look:** region fog + height mist, murky water, fen ground/foliage tints, swamp dressing, sub-bloom glowcaps, lily-pad and stilt-hut models, region-aware dungeon label (see "Gloamfen look") | `field-area`, `creature-model` (props via `build_field_props.py`), `ui-feature` (label) | 129 | unit + `--smoke` + `--region gloamfen`; Vulkan renders `screenshot_field gloamfen` (+ `vista`, to check Saltmere is unchanged) via `peek.py`; `bench.sh` field counts | medium | ✅ step 142 (see "Gloamfen look", Built) |
 | 130 | **Blight Siege:** `GateSiege` reads region 2's waves, 4 lanes, flooding lane, Sporewing/Bogmarshal/Leechling walkers, the Blightheart's Leech Tether; replays, caches | `region`, GDD 19 | 122, 125-129 | `--region gloamfen` (siege phase) + `--full` | big | ☑ Step 130: GDD 09 "The Blight Siege"; arena rows 1-5 of the field map (the draft's NE corner was too small), 7 event spots left; bot `--at siege` |
-| 131 | **Portal entry:** `REGIONS` entry, unlocked after the Leviathan; camp board lines; saves with defaults | `region` (portal-entry.md) | 130 | `--smoke` + save test | light | ☑ Step 143: `RegionDef.unlock_after` (the Spire's clear) / `is_open`, LOCKED portal line with its reason, `travel_to_region` refuses a shut region; ledger goals `gloamfen_stone`, `gloamfen_siege` (hidden until met); no new save field (old saves: shut). Still `listed = false` until row 140 |
+| 131 | **Portal entry:** `REGIONS` entry, unlocked after the Leviathan; camp board lines; saves with defaults | `region` (portal-entry.md) | 130 | `--smoke` + save test | light | ☑ Step 143: `RegionDef.unlock_after` (the Spire's clear) / `is_open`, LOCKED portal line with its reason, `travel_to_region` refuses a shut region; ledger goals `gloamfen_stone`, `gloamfen_siege` (hidden until met); no new save field (old saves: shut). Listed since the portal-listing step (`listed = true`; region still awaits rows 139-140) |
 | 132 | **Puzzle kit:** Valve, BloomPlates, RotBulb + VineWall, with unit tests | `dungeon` | 123 | unit | medium | ✅ done (Step 132: `scripts/world/puzzles/`, GDD 14 Puzzle kit; no gallery scene yet, rows 134-135 place the pieces) |
 | 133 | **Dungeon events:** `DungeonEventKit` and its 6 kinds, event spots, minimap marks, `forced_events`, tests | `dungeon` | 127, 128 | unit + event screenshots | big | ✅ done (Step 134: `DungeonEventKit` + `DungeonEvents`, GDD 09 Dungeon events, `tools/event_gallery.gd`; scene wiring of the shop/minimap/rewards left to rows 134-135) |
 | 134 | **Blightroot Hollow 1:** map (about 440 cells), the ring, vat stages, rooms, hazards, puzzles, key door, 3 shrines, 4 secrets, minimap | `dungeon` | 129-133 | `--region` dungeon | big | ✅ step 144 (`BlightrootHollow` on a new `DungeonBase`; map `tools/blightroot_map.py`, 504 cells (440 + six 3x3 event alcoves) + the vat; `check.sh --region gloamfen --at dungeon`; see GDD 09 "Blightroot Hollow". Left for row 135: events wired (spots are on the map), `f` pool is rock; B holds a stand-in until row 136; secrets 3 Normal / 4 Hard) |

@@ -269,7 +269,7 @@ func _ground_mat() -> Material:
 	var key := hash(layout.rows)
 	if not _masks.has(key):
 		_masks[key] = _paint_mask(b)
-	return EnvMaterials.ground(theme.grass, theme.dry, theme.earth, theme.sand, _masks[key], b)
+	return EnvMaterials.ground(theme.grass, theme.dry, theme.earth, theme.sand, _masks[key], b, 0.0, theme.get("wet", 0.0))
 
 
 func _paint_mask(b: Rect2) -> ImageTexture:
@@ -926,6 +926,11 @@ func _build_cliff_trees() -> void:
 		_tree(p, rng.randf_range(0.8, 1.3))
 
 
+## A region hook (step 180): false keeps a tuft off a spot (Gloamfen: out of its toxic pools).
+func _grass_ok(_at: Vector3) -> bool:
+	return true
+
+
 ## Grass tufts and flowers on the meadow, reeds on the shore.
 func _build_grass() -> void:
 	var foliage := EnvMaterials.foliage(Color.WHITE, 0.14, 0.85)
@@ -942,7 +947,7 @@ func _build_grass() -> void:
 				var at := p + Vector3(rng.randf_range(-2.4, 2.4), 0, rng.randf_range(-2.4, 2.4))
 				if cls == CLASS_TRACK and absf(at.x - p.x) < 1.6 and absf(at.z - p.z) < 1.6:
 					continue   # keep the middle of the track bare
-				if not _clear(at, 1.4):
+				if not _clear(at, 1.4) or not _grass_ok(at):
 					continue
 				var tall := 2.6 if cls == CLASS_SHORE else 1.0
 				var s := rng.randf_range(0.7, 1.2)
@@ -1075,21 +1080,21 @@ func _pack(at: Vector3, kinds: Array, commander: String = "roll", affinity: int 
 		e.make_sentry(3.0 if not is_cmd and not under else 1.2)
 		if is_cmd:
 			var a := rng.randf() * TAU
-			e.position = at + Vector3(cos(a), 0, sin(a)) * 3.6 + Vector3(0, 0.1, 0)
+			e.position = settle(at + Vector3(cos(a), 0, sin(a)) * 3.6 + Vector3(0, 0.1, 0), at)
 		elif under:   # beside its commander, a little behind it
 			var cp: Vector3 = made[made.size() - 1].position
 			var out := Vector3(cp.x - at.x, 0, cp.z - at.z).normalized()
-			e.position = cp + out * 1.4 + out.cross(Vector3.UP) * 1.0
+			e.position = settle(cp + out * 1.4 + out.cross(Vector3.UP) * 1.0, cp)
 		else:
 			var a := TAU * i / kinds.size()
 			var out := Vector3(cos(a), 0, sin(a))
 			if e.profile.get("rooted", false):
 				# A rooted plant stands further out, facing away from the pack: together they
 				# cover every side, so you pick which one to go round.
-				e.position = at + out * (2.6 + _ring_grow(kinds.size())) + Vector3(0, 0.1, 0)
+				e.position = settle(at + out * (2.6 + _ring_grow(kinds.size())) + Vector3(0, 0.1, 0), at)
 				e.rotation.y = atan2(-out.x, -out.z)
 			else:
-				e.position = at + out * (1.6 + _ring_grow(kinds.size())) + Vector3(0, 0.1, 0)
+				e.position = settle(at + out * (1.6 + _ring_grow(kinds.size())) + Vector3(0, 0.1, 0), at)
 		add_child(e)
 		pack_enemies.append(e)
 		made.append(e)
@@ -1135,6 +1140,38 @@ func _trip(id: StringName, cell: Vector2i, waves: Array) -> AmbushRoom:
 	triggers.erase(r)
 	trip_zones.append(r)
 	return r
+
+
+## A spawn spot kept on ground and clear of props (step 192: packs and event rings used to put
+## enemies in pools, water, rock and the middle of a cage or a well beside the pack's cell). `p` if a
+## body standing there is on open ground (`margin` m all round) and touches no static collider, else
+## the same ring turned round `center` in 30 degree steps, then drawn in to 70% of its radius.
+func settle(p: Vector3, center: Vector3, margin: float = 1.4) -> Vector3:
+	var off := Vector3(p.x - center.x, 0, p.z - center.z)
+	for k in [1.0, 0.85, 0.7]:
+		for turn in [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6]:
+			var q: Vector3 = center + off.rotated(Vector3.UP, turn * PI / 6.0) * k
+			q.y = p.y
+			if _stands_ok(q, margin):
+				return q
+	return p
+
+
+func _stands_ok(q: Vector3, margin: float) -> bool:
+	for o in [Vector3.ZERO, Vector3(margin, 0, 0), Vector3(-margin, 0, 0), Vector3(0, 0, margin), Vector3(0, 0, -margin)]:
+		if not open_at(q + o):
+			return false
+	if not is_inside_tree() or get_world_3d() == null:
+		return true
+	var pq := PhysicsShapeQueryParameters3D.new()
+	var sp := SphereShape3D.new()
+	sp.radius = 0.7
+	pq.shape = sp
+	pq.transform = Transform3D(Basis.IDENTITY, global_transform * q + Vector3(0, 1.0, 0))
+	for h in get_world_3d().direct_space_state.intersect_shape(pq, 8):
+		if h.collider is StaticBody3D and not h.collider.has_meta(Projectile.SHOTS_PASS):
+			return false
+	return true
 
 
 ## Whether a point is ground something can stand on (not rock, water or a grove).
@@ -1219,7 +1256,7 @@ func _roll_rampager() -> void:
 	var near: Enemy = pack_enemies[rng.randi_range(0, pack_enemies.size() - 1)]
 	var e := Rampage.make(kinds[rng.randi_range(0, kinds.size() - 1)], Difficulty.enemy_level(zone_min, zone_max, 1, mode), mode)
 	var a := rng.randf() * TAU
-	e.position = near.position + Vector3(cos(a), 0, sin(a)) * 4.0 + Vector3(0, 0.1, 0)
+	e.position = settle(near.position + Vector3(cos(a), 0, sin(a)) * 4.0 + Vector3(0, 0.1, 0), near.position)
 	add_child(e)
 	rampager = e
 	enemy_spawned.emit.call_deferred(e)
@@ -1385,7 +1422,7 @@ func _set_up_event(ev: Dictionary) -> void:
 				e.make_sentry(2.5, 1.15)
 				ev["enemies"].append(e)
 				var a := TAU * i / kinds.size()
-				e.position = at + Vector3(cos(a), 0, sin(a)) * (1.8 + _ring_grow(kinds.size())) + Vector3(0, 0.1, 0)
+				e.position = settle(at + Vector3(cos(a), 0, sin(a)) * (1.8 + _ring_grow(kinds.size())) + Vector3(0, 0.1, 0), at)
 				add_child(e)
 				event_enemies.append(e)
 				enemy_spawned.emit.call_deferred(e)

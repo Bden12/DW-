@@ -3,7 +3,7 @@
 Every form has a short spell list. You equip **2 spell slots** and swap between them with a button.
 
 ## Spell lines
-Each starter has an **elemental attack line** that grows with evolution, plus **utility spells** that come from its form or from items.
+Each starter has an **elemental attack line** that grows with evolution, plus **utility spells** that come from **gear** (armor and relics grant them while worn; see Utility spells below and GDD 22).
 
 | Line | Base form | Advanced | Apex | Mythic |
 |---|---|---|---|---|

@@ -143,8 +143,8 @@ func _place_camera() -> void:
 func _process(delta: float) -> void:
 	var aiming: bool = is_instance_valid(target) and target.has_method("aim_drives_camera") and target.aim_drives_camera()
 	if aiming:
-		# Gun aim mode: the right stick turns the aim, not the camera; the view eases round behind it.
-		yaw = target.aim_yaw
+		# Gun aim mode: the right stick turns the aim only; the camera keeps its heading.
+		pass
 	else:
 		if PlayerInput.pressed(player_id, "cam_left"):
 			yaw += PI / 4.0
@@ -184,7 +184,7 @@ func _process(delta: float) -> void:
 		# Gun aim mode with a stick: the view leans toward where the shot goes, so the reticle is in view.
 		var lead := Vector3.ZERO
 		if aiming:
-			lead = Vector3(-sin(target.aim_yaw), 0.0, -cos(target.aim_yaw)) * AIM_LEAD
+			lead = Vector3(-sin(target.aim_yaw), 0.0, -cos(target.aim_yaw)) * AIM_LEAD   # leans toward the shot; yaw stays put
 		_aim_lead = _aim_lead.lerp(lead, MoveFeel.smooth(AIM_FOLLOW, delta))
 		focus += _look + _aim_lead
 		if _framing:

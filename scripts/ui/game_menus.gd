@@ -117,6 +117,11 @@ static func _bag_root(menu: MenuScreen, player: PlayerController, scene: Node = 
 	out.append({"text": "Everything in the bag", "icon": "bag", "tag": "%d / %d" % [p.inventory.gear.size(), p.inventory.capacity],
 		"desc": "Look through all your weapons and armor.",
 		"action": func(): menu.push("Bag", func(): return _bag_list(menu, player, scene))})
+	out.append({"text": "Mark to sell or dismantle", "icon": "bag", "tag": "BULK",
+		"desc": "Mark many bag items, then sell or dismantle them all with one confirm. Equipped and locked items can't be marked.",
+		"action": func():
+			_marks.clear()
+			menu.push("Mark to sell or dismantle", func(): return _mark_page(menu, player))})
 	out.append({"text": "Compendium", "icon": "book", "desc": "A book of every stat, rule, status, modifier, weapon and enemy you have met, with the real formulas and worked examples from your own numbers.",
 		"action": func(): Compendium.push(menu, p)})
 	var comps := _component_total(p)
@@ -348,6 +353,100 @@ static func _bag_list(menu: MenuScreen, player: PlayerController, scene: Node = 
 		out.append(gear_entry(player, g, {"on_sort": BagSort.cycle, "sort_name": BagSort.mode_name(),
 			"action": func(): menu.push(g.full_name(), func(): return _bag_item_page(menu, player, g, scene))}))
 	return out
+
+
+# --- Mark mode (step 194) ---------------------------------------------------------------
+
+static var _marks := BulkMark.new()
+
+
+## The bag with a mark per item. Select toggles a mark; rows at the top mark a whole rarity, show the
+## payout and run Sell / Dismantle on every marked item behind one confirm. A marked row reads "[X]"
+## and carries a MARKED badge (text, not just colour); equipped and locked rows say why they can't be marked.
+static func _mark_page(menu: MenuScreen, player: PlayerController) -> Array:
+	var p := player.progress
+	var items: Array = BagSort.sorted(p.inventory.gear)
+	var out: Array = []
+	# Drop marks on items that left the bag.
+	_marks.marked = _marks.marked.filter(func(g): return p.inventory.gear.has(g))
+	var n: int = _marks.marked.size()
+	var sell_n: int = _marks.sellable(p).size()
+	var dis_n: int = _marks.dismantlable(p).size()
+	var prev := _marks.dismantle_preview(p)
+	var parts: Array = []
+	for nm in prev.components:
+		parts.append("%d %s" % [prev.components[nm], nm])
+	var dis_text := "%d gold, %d shards%s" % [prev.gold, prev.shards, (", " + ", ".join(parts)) if not parts.is_empty() else ""]
+	var pick := PlayerInput.prompt_text("ENTER", "A")
+	out.append({"text": "%d marked" % n, "icon": "bag", "tag": "%d gold" % _marks.sell_gold(p), "tag_color": UiStyle.GOLD,
+		"desc": "Press %s on an item to mark or unmark it.\n\nSell: %d items for %d gold.\nDismantle: %d weapons for %s." % [pick, sell_n, _marks.sell_gold(p), dis_n, dis_text],
+		"disabled": true})
+	for r in UiStyle.RARITY_NAMES.size():
+		var avail := items.filter(func(g): return g.rarity == r and BulkMark.mark_blocker(p, g) == "" and not _marks.is_marked(g)).size()
+		if avail == 0:
+			continue
+		out.append({"text": "Mark all %s" % UiStyle.RARITY_NAMES[r], "icon": "bag", "color": UiStyle.rarity_color(r), "pips": r + 1, "tag": "+%d" % avail,
+			"desc": "Marks the %d %s item%s here that aren't equipped or locked." % [avail, UiStyle.RARITY_NAMES[r], "" if avail == 1 else "s"],
+			"action": func():
+				_marks.mark_rarity(p, items, r)
+				menu.refresh()})
+	if n > 0:
+		out.append({"text": "Clear marks", "icon": "lock", "desc": "Unmark everything.", "action": func():
+			_marks.clear()
+			menu.refresh()})
+	if sell_n > 0:
+		var chips := _marks.chips_back(p, _marks.sellable(p))
+		out.append({"text": "Sell %d marked" % sell_n, "icon": "bag", "tag": "%d gold" % _marks.sell_gold(p), "tag_color": UiStyle.GOLD,
+			"desc": "Sells every marked item for %d gold.%s" % [_marks.sell_gold(p), (" %d chips return to your bag." % chips) if chips > 0 else ""],
+			"action": func(): _ask_bulk(menu, true, p)})
+	if dis_n > 0:
+		out.append({"text": "Dismantle %d marked" % dis_n, "icon": "material", "tag": "weapons", "tag_color": UiStyle.AQUA,
+			"desc": "Dismantles every marked weapon for %s. Armor and shop-bought gear stay. Each has a %d%% chance of 1-2 bonus disks." % [dis_text, roundi(Tuning.DISMANTLE_DISK_CHANCE * 100)],
+			"action": func(): _ask_bulk(menu, false, p)})
+	for g in items:
+		var why := BulkMark.mark_blocker(p, g)
+		var on := _marks.is_marked(g)
+		var e := gear_entry(player, g, {"text": ("[X] " if on else "[  ] ") + g.full_name(), "tag": why.to_upper() if why != "" else "%d gold" % g.sell_price(),
+			"tag_color": UiStyle.loss() if why != "" else UiStyle.GOLD, "disabled": why != "",
+			"on_sort": BagSort.cycle, "sort_name": BagSort.mode_name()})
+		e.erase("compare")
+		if on:
+			e["badge"] = "MARKED"
+		e["action"] = func():
+			_marks.toggle(p, g)
+			menu.refresh()
+		out.append(e)
+	if items.is_empty():
+		out.append({"text": "(nothing in the bag)", "icon": "lock", "desc": "Your bag has no gear."})
+	return out
+
+
+## One question for the whole mark list. Items equipped or locked since marking are skipped.
+static func _ask_bulk(menu: MenuScreen, sell: bool, p: PlayerProgress) -> void:
+	var list: Array = _marks.sellable(p) if sell else _marks.dismantlable(p)
+	var risky: int = 0 if sell else _marks.risky_count(p)
+	var title := ("Sell %d items?" if sell else "Dismantle %d weapons?") % list.size()
+	var body: String
+	if sell:
+		body = "You get %d gold." % _marks.sell_gold(p)
+	else:
+		var pv := _marks.dismantle_preview(p)
+		var parts: Array = []
+		for nm in pv.components:
+			parts.append("%d %s" % [pv.components[nm], nm])
+		body = "You get %d gold, %d shards%s." % [pv.gold, pv.shards, (", " + ", ".join(parts)) if not parts.is_empty() else ""]
+	var chips := _marks.chips_back(p, list)
+	if chips > 0:
+		body += " %d chips return to your bag." % chips
+	if risky > 0:
+		body += " %d of them %s high grade, high rarity or Prime: they are gone for good." % [risky, "is" if risky == 1 else "are"]
+	menu.ask(title, body, "Yes, sell them" if sell else "Yes, dismantle them", "No, keep them", func():
+		if sell:
+			var r := _marks.sell_all(p)
+			menu.flash("Sold %d items for %d gold.%s" % [r.count, r.gold, " Skipped %d." % r.skipped if r.skipped > 0 else ""])
+		else:
+			var r := _marks.dismantle_all(p)
+			menu.flash("Dismantled %d weapons: %d gold, %d shards, %d components.%s" % [r.count, r.gold, r.shards, r.components, " Skipped %d." % r.skipped if r.skipped > 0 else ""]))
 
 
 static func _component_total(p: PlayerProgress) -> int:

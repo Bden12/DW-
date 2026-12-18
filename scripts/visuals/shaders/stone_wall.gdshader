@@ -10,6 +10,9 @@ uniform vec3 vein_color : source_color = vec3(0.3, 0.65, 1.0);
 uniform float wall_top = 2.5;
 uniform float waterline = 0.45;
 uniform float vein_share : hint_range(0.0, 1.0) = 0.04;
+// 0: ashlar (as before). 1 (step 180, Blightroot Hollow): dug peat in strata bound by hanging root
+// cords; the `vein` glow becomes the odd fungus speck on a root.
+uniform int style = 0;
 
 varying vec3 wpos;
 varying vec3 wnorm;
@@ -36,6 +39,21 @@ void fragment() {
 	if (top) {
 		block = 1.0;
 	}
+	float cord = 0.0;
+	if (style == 1) {
+		// Peat in soft strata, then root cords hanging down the face, each a lit rounded rope.
+		float strata = fbm(vec2(uv.x * 0.15, uv.y * 2.2 + fbm(uv * 0.4) * 1.5));
+		c = stone_color * (0.75 + 0.45 * strata) * (0.9 + 0.2 * grain);
+		float x = uv.x + (fbm(vec2(uv.x * 0.6, uv.y * 0.35)) - 0.5) * 1.4;
+		float lane = fract(x / 0.85);
+		float w = 0.12 + 0.18 * hash12(vec2(floor(x / 0.85), 3.0));
+		float prof = 1.0 - abs(lane - 0.5) / w;
+		cord = smoothstep(0.0, 0.25, prof) * step(0.35, hash12(vec2(floor(x / 0.85), 7.0)));
+		cord *= top ? 0.0 : 1.0;
+		vec3 rc = moss_color * vec3(0.55, 0.42, 0.4) + vec3(0.08, 0.06, 0.04);
+		c = mix(c * (1.0 - 0.35 * smoothstep(-0.4, 0.0, prof) * (1.0 - cord)), rc * (0.6 + 0.6 * clamp(prof, 0.0, 1.0)), cord);
+		block = 1.0;
+	}
 	// Wet, darker stone below the waterline, with a greenish tide stain.
 	float wet = 1.0 - smoothstep(waterline - 0.1, waterline + 0.15 + 0.15 * grain, wpos.y);
 	c = mix(c, c * vec3(0.55, 0.68, 0.62), wet);
@@ -49,5 +67,9 @@ void fragment() {
 	ROUGHNESS = mix(0.45, 0.9, 1.0 - wet * 0.6);
 	// Aether veins: a few blocks' mortar glows.
 	float vein = step(1.0 - vein_share, hash12(cell + 17.0)) * (1.0 - block) * (top ? 0.0 : 1.0);
+	if (style == 1) {   // fungus specks on the cords
+		vec2 sp = uv * 4.0;
+		vein = cord * step(1.0 - vein_share * 0.6, hash12(floor(sp))) * smoothstep(0.35, 0.15, length(fract(sp) - 0.5)) * 0.45;
+	}
 	EMISSION = vein_color * vein * 1.6;
 }

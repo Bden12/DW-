@@ -264,5 +264,6 @@ so region 2 opens even when they run alone (before, `gloamfen` alone stopped wit
 | hollow | 1,068 | 1,309 | 294k |
 | gloamfen (alone) | 1,461 | 1,689 | 1,031k |
 
-The Hollow sits well under the dungeon budget (2,500 / 1.4M). Run `hollow` and `gloamfen` in separate calls:
+The Hollow sits well under the dungeon budget (2,500 / 1.4M). Step 188 (fungus, roots, stumps): hollow 1,083 draws,
+1,418 objects, 716k triangles. Run `hollow` and `gloamfen` in separate calls:
 after `hollow`, `gloamfen` measures with the dungeon run's leftovers (2,040 draws in one combined call).

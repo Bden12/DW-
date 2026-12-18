@@ -22,6 +22,8 @@ const DIM := Color(0.74, 0.8, 0.88)
 const MENU_X := 118.0
 const MENU_Y := 412.0
 const ROW_H := 56.0
+## Height of the rows window: pages with more rows than fit scroll to keep the focused row in view.
+const ROWS_VIEW_H := 420.0
 const ROW_W := 660.0
 ## Where a row's value (volume bar, choice) starts.
 const VALUE_X := 380.0
@@ -59,6 +61,9 @@ var _rows_box: Control
 var _rows: Array = []        # of Row
 var _stack: Array = []       # pages: {"id", "heading", "build": Callable, "focus"}
 var _focus := 0
+var _scroll_off := 0.0
+## "5 MORE" cue above a list that scrolls (the rows window clips what does not fit).
+var _more: Label
 ## The current page's row height and text size (Options is set tighter: it has more rows).
 var _row_h := ROW_H
 var _row_font := 30
@@ -111,9 +116,16 @@ func _ready() -> void:
 	_prompt.add_theme_color_override("font_outline_color", Color(INK, 0.6))
 	_heading = _label(_root, "", 20, AQUA, _font_menu)
 	_heading.position = Vector2(MENU_X + 40, MENU_Y - 52)
+	_more = _label(_root, "", 14, Color(AQUA, 0.8), _font_small)
+	_more.position = Vector2(MENU_X + ROW_W - 260, MENU_Y - 40)
+	_more.size = Vector2(260, 24)
+	_more.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_more.add_theme_constant_override("outline_size", 8)
+	_more.add_theme_color_override("font_outline_color", Color(INK, 0.9))
 	_rows_box = Control.new()
 	_rows_box.position = Vector2(MENU_X, MENU_Y)
-	_rows_box.size = Vector2(ROW_W, ROW_H * 8)
+	_rows_box.size = Vector2(ROW_W, ROWS_VIEW_H)
+	_rows_box.clip_contents = true   # long pages (Options) scroll inside this window
 	_rows_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_rows_box)
 	_build_card()
@@ -660,6 +672,8 @@ func _show_page(delay: float = 0.0) -> void:
 		r.hl = 1.0 if i == _focus else 0.0
 		create_tween().tween_property(r, "appear", 1.0, 0.45).set_delay(delay + 0.055 * i)\
 			.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_scroll_off = 0.0
+	_scroll_to_focus()
 	_update_card(delay)
 	_refresh_hints()
 
@@ -747,9 +761,38 @@ func _set_focus(i: int, sound: bool = true) -> void:
 	if i < 0 or i >= _rows.size() or i == _focus:
 		return
 	_focus = i
+	_scroll_to_focus()
 	if sound:
 		Sfx.ui("ui_move", -8.0)
 	_update_card()
+
+
+## Scrolls the rows window just enough that the focused row is fully visible.
+func _scroll_to_focus() -> void:
+	if _rows.is_empty():
+		_more.text = ""
+		return
+	var top := _focus * _row_h
+	var bottom := top + _row_h
+	if top < _scroll_off:
+		_scroll_off = top
+	elif bottom > _scroll_off + ROWS_VIEW_H:
+		_scroll_off = bottom - ROWS_VIEW_H
+	_scroll_off = maxf(_scroll_off, 0.0)
+	for i in _rows.size():
+		(_rows[i] as Control).position.y = i * _row_h - _scroll_off
+	_update_more()
+
+
+func _update_more() -> void:
+	var below := _rows.size() - int(floor((_scroll_off + ROWS_VIEW_H + 1.0) / _row_h))
+	var above := int(floor(_scroll_off / _row_h + 0.5))
+	var parts: Array = []
+	if above > 0:
+		parts.append("▲ %d" % above)
+	if below > 0:
+		parts.append("▼ %d MORE" % below)
+	_more.text = "   ".join(parts)
 
 
 func _move(dir: int) -> void:

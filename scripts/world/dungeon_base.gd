@@ -272,7 +272,8 @@ func _seal_secrets() -> void:
 		var d := _secret_dir(mark)
 		var w := BreakableWall.new()
 		w.size = Vector3(TileLayout.CELL + 0.2, LevelGeometry.WALL_HEIGHT, LevelGeometry.WALL_THICK)
-		w.wall_material = EnvMaterials.stone_wall(theme.wall, theme.moss, theme.vein, LevelGeometry.WALL_HEIGHT)
+		w.wall_material = EnvMaterials.stone_wall(theme.wall, theme.moss, theme.vein, LevelGeometry.WALL_HEIGHT, 0.04,
+			theme.get("wall_style", 0))
 		w.hint = secret_hint
 		w.crack_color = theme.vein
 		w.crack_glow = 0.5
@@ -290,7 +291,8 @@ func _seal_secrets() -> void:
 		_secret_rects[mark] = hidden
 		var roof := Node3D.new()
 		var t := LevelGeometry.WALL_THICK
-		var mat := EnvMaterials.stone_wall(theme.trim, theme.moss, theme.vein, LevelGeometry.WALL_HEIGHT + 0.4, 0.0)
+		var mat := EnvMaterials.stone_wall(theme.trim, theme.moss, theme.vein, LevelGeometry.WALL_HEIGHT + 0.4, 0.0,
+			theme.get("wall_style", 0))
 		_slab(roof, room_area.grow(t), mat)
 		_slab(roof, pass_area.grow_individual(t * absf(d.y), t * absf(d.x), t * absf(d.y), t * absf(d.x)), mat)
 		add_child(roof)
@@ -718,7 +720,11 @@ func nav_path(from: Vector3, to: Vector3) -> Array[Vector3]:
 func _build_geometry() -> void:
 	var room_floor := EnvMaterials.flagstone(theme.room_floor, theme.moss, 0.35)
 	var path_floor := EnvMaterials.flagstone(theme.floor, theme.moss, 0.6)
-	var wall := EnvMaterials.stone_wall(theme.wall, theme.moss, theme.vein, LevelGeometry.WALL_HEIGHT)
+	if theme.get("floor_style", "") == "roots":   # step 180: the Hollow is dug and grown, not built
+		room_floor = EnvMaterials.root_floor(theme.room_floor, theme.moss, theme.get("root", theme.wall), 0.35)
+		path_floor = EnvMaterials.root_floor(theme.floor, theme.moss, theme.get("root", theme.wall), 0.6)
+	var wall := EnvMaterials.stone_wall(theme.wall, theme.moss, theme.vein, LevelGeometry.WALL_HEIGHT, 0.04,
+		theme.get("wall_style", 0))
 	for f in layout.floor_runs(true):
 		LevelGeometry.floor_rect(self, f[0], f[1], LevelGeometry.FLOOR_COLOR, room_floor)
 	for f in layout.floor_runs(false, secret_marks):

@@ -122,6 +122,8 @@ func test_shop_buy_and_sell() -> void:
 	var gold := Shop.sell(p, bought)
 	eq(gold, roundi(Tuning.PRICE_WEAPON[0] * Tuning.SELL_RATIO))
 	eq(p.inventory.chip_count(&"power_0"), 1, "socketed chips come back on sale")
+	check(not p.inventory.gear.has(bought), "a sold piece leaves the bag")
+	eq(Shop.sell(p, bought), 0, "and can't be sold twice")
 	var kept := GearItem.of_weapon(SliceContent.weapon("Rifle"))
 	p.inventory.add_gear(kept)
 	p.equipment.equip(kept, p)

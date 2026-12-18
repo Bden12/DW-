@@ -13,6 +13,8 @@ const REF := "\u0001"
 
 ## The sections, in the order of the root page. `icon` is a UiIcon kind.
 const SECTIONS := [
+	{"id": "builds", "title": "Trees, traits and ascendancy", "icon": "stats",
+		"blurb": "Start here: how a build fits together, forms and evolution, passive and element trees, traits and ascendancy."},
 	{"id": "stats", "title": "Stats", "icon": "stats",
 		"blurb": "Every number on your character sheet: what it does, the rule behind it, and a worked example with your own numbers."},
 	{"id": "damage", "title": "How damage works", "icon": "weapon",
@@ -24,17 +26,15 @@ const SECTIONS := [
 	{"id": "modifiers", "title": "Modifiers and modes", "icon": "mode",
 		"blurb": "Rare, Elite and Super Elite enemies, affinities, Prime gear, rarities, grades, the four difficulty modes and Distorted dungeons."},
 	{"id": "weapons", "title": "Weapons", "icon": "slash",
-		"blurb": "Every weapon family: its type, combo, finisher, and when it unlocks."},
+		"blurb": "Every weapon family: its type, combo, finisher, grades, and every perk, Prime choice, relic and reaction that builds on it."},
 	{"id": "gear", "title": "Chips, relics, tech and disks", "icon": "chip",
 		"blurb": "Chips and fusion, affixes, relics, weapon and armor perks, glass gear, spells from gear, the Forge, targeted chests, tech, disks, prices and dismantling."},
-	{"id": "builds", "title": "Trees, traits and ascendancy", "icon": "stats",
-		"blurb": "Passive trees, element trees and Aether Cores, form traits and ascendancy: everything you grow besides your gear."},
 	{"id": "enemies", "title": "Enemies", "icon": "enemy",
 		"blurb": "Every kind you have met, with numbers at your current mode, weak points and how to answer its tell."},
 	{"id": "hazards", "title": "Hazards", "icon": "hazard",
 		"blurb": "The floor that fights back: how each hazard warns you and what it does."},
 	{"id": "more", "title": "Everything else", "icon": "book",
-		"blurb": "Guard and parry, packs and commanders, the Shardkeeper, forging, saving and more."},
+		"blurb": "The camp, the regions and what fields and dungeons hold, the Ledger of goals, guard and parry, packs, saving and more."},
 ]
 
 # --- Stats -------------------------------------------------------------------------------------
@@ -419,8 +419,9 @@ const DISK_TEXT := {
 # --- Everything else ----------------------------------------------------------------------------
 
 ## "More" topics: id -> {title, icon}. The body is built by Compendium.more_body(id).
-const MORE_IDS := ["guard", "packs", "elites", "forge", "shardkeeper", "levels", "siege", "saving", "controls"]
+const MORE_IDS := ["camp", "world", "ledger", "guard", "packs", "elites", "forge", "shardkeeper", "levels", "siege", "saving", "controls"]
 const MORE_TITLES := {
+	"camp": ["The Frontier Camp", "map"], "world": ["Regions, fields and dungeons", "map"], "ledger": ["The Ledger of goals", "new"],
 	"guard": ["Guard and parry", "core"], "packs": ["Packs, commanders and plays", "enemy"],
 	"elites": ["Elite traits", "enemy"], "forge": ["The Forge", "upgrade"],
 	"shardkeeper": ["Shards and the Shardkeeper", "shard"], "levels": ["Levels and experience", "stats"],

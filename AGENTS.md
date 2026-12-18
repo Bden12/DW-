@@ -41,6 +41,9 @@ This file is read by every agent (Claude Code through `CLAUDE.md`, Codex, others
   through `Sfx.play` from the animation moment it belongs to, never on a timer.
 - **Title screen** is the main scene (`scenes/title.tscn`, GDD 15); new options go in `GameSettings`
   and `Sfx.ui` (skill `settings-option`).
+- **Builds** (GDD 22; skills `item-economy`, `ui-feature`): every piece (chip, perk, trait, relic, tree node,
+  Prime option, gear spell) speaks the shared trigger/status language of `BuildEvents`; stats are % shares,
+  not flat; prices and rates live in `Tuning` per GDD 22 "Economy targets".
 - **Items, economy and modes** (skills `item-economy`, `difficulty-mode`; GDD 06, 07, 10): numbers in `Tuning`,
   every new save field read with a default, every per-mode array as long as `Enums.Mode`. Tools and tests that need the game load `scenes/test_arena.tscn`.
 - **UI** follows GDD 16 (skill `ui-feature`; `UiStyle`, `SignalPalette`, `UiIcon`, `GameMenus.gear_entry`):

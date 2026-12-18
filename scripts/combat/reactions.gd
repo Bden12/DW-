@@ -20,7 +20,7 @@ const PAIRS := [
 const SOUND := {&"shatter": "react_shatter", &"conduct": "react_conduct", &"blight": "react_blight",
 	&"sunder": "react_sunder", &"arc_bleed": "react_arc_bleed"}
 const COLOR := {&"shatter": Color(0.75, 0.95, 1.0), &"conduct": Color(1.0, 0.95, 0.45),
-	&"blight": Color(0.65, 0.9, 0.3), &"sunder": Color(1.0, 0.7, 0.3), &"arc_bleed": Color(1.0, 0.35, 0.4)}
+	&"blight": Color(0.65, 0.9, 0.3), &"sunder": Color(1.0, 0.7, 0.3), &"arc_bleed": Color(0.95, 0.55, 0.85)}   # rose, not red: red means danger
 
 ## Tests set this to step time by hand; -1 reads the real clock.
 static var clock_override := -1.0
@@ -120,7 +120,7 @@ static func run(player: PlayerController, target: Combatant, id: StringName, bas
 				player.inflict(o, S.BLEED, base, false, false)
 				linked.append(o)
 	if inside:
-		ReactionFx.play(target.get_parent(), id, at, linked)
+		ReactionFx.play(target.get_parent(), id, at, linked, target)
 	if hit and player.build != null:
 		player.build.fire(BuildEvents.KILL, {"enemy": target, "result": {}, "reaction": id})
 
