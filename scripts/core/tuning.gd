@@ -182,8 +182,10 @@ const CAMERA_LOOKAHEAD := 1.2
 const CAMERA_LOOKAHEAD_EASE := 4.0
 const CAMERA_LOOKAHEAD_SPEED := 6.0   # walking speed (m/s) at which the look-ahead is full
 ## Ambush and boss rooms pull the camera back to room size (longest side, m) x this, never closer
-## than the Camera distance option. Was 1.05; playtest said big rooms zoomed out a little too far (Step 200).
-const CAMERA_ROOM_FRAME := 0.9
+## than the Camera distance option. A dungeon can use its own factor (`DungeonBase.room_frame`).
+const CAMERA_ROOM_FRAME := 1.05
+## Blightroot Hollow's big rooms: ~15% less pull-back (playtest: "a LITTLE too much", Step 202).
+const CAMERA_ROOM_FRAME_HOLLOW := 0.9
 ## Gamepad stick: radial deadzone, then a response curve (exponent > 1 = finer near the centre).
 const PAD_DEADZONE := 0.18
 const PAD_CURVE := 1.5
@@ -512,6 +514,10 @@ const ROLE_HP := {"swarm": 2.5, "skirmisher": 2.5, "emerger": 3.0, "ranged": 3.0
 ## Kinds whose own stats sit lower than their role's (a glass flyer): their HP multiplier instead.
 const KIND_HP := {"Gullrake": 5.5, "Stormwing": 4.5, "Sporewing": 4.5}
 const MODE_ENEMY_DMG := [1.0, 1.6, 2.2, 2.8]
+## Step 201 (playtest: "Normal is barely a challenge in zone 2"): levels added to Gloamfen's band
+## floor (field packs and events, the Hollow and its bosses; not the Blight Siege) by Mode. Only the floor moves, and the other modes add 0,
+## so their bands and mode shifts stay exactly as they were. One value per Enums.Mode.
+const GLOAMFEN_FLOOR_BONUS := [4, 0, 0, 0]
 ## Step 45 (C): regular enemies (not bosses or mini-bosses) hit ×0.65 on every mode: 30% more of
 ## them, each taking 2-4+ blows, had doubled the damage taken. Raised to ×0.70 with the skilled-
 ## player targets (GDD 09 Balance model). Elites still hit twice as hard (VARIANT_MULTS).

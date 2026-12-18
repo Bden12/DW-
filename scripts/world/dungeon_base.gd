@@ -58,6 +58,8 @@ var trap_recipe := "treasure_trap"
 ## What the scene says when the key door opens, and the boss's banner.
 var key_line := ""
 var boss_title := ""
+## How far ambush and boss rooms pull the camera back: room size x this (`CameraRig.frame_room`).
+var room_frame: float = Tuning.CAMERA_ROOM_FRAME
 
 var mode: Enums.Mode = Enums.Mode.NORMAL
 var rng := RandomNumberGenerator.new()

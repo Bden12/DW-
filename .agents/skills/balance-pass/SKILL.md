@@ -13,7 +13,8 @@ numbers contradict the design, or the change risks saves or the boss/dungeon rul
 `$GODOT --headless --path . --script res://tools/hits_table.gd` works hits to kill out from the
 damage formula. Minimums: weak fodder 2, other regular kinds 3, Elites 8 (strongest combo swing, no
 crit). Tune `Tuning.ROLE_HP` / `KIND_HP` / `VARIANT_MULTS` / `Tuning.REGULAR_DMG` until it prints 0
-below minimum. Enemy HP or defence changes need nothing more than this while iterating.
+below minimum. Its last two stages are region 2 (the Gloamfen entry fixture vs `Encounter.REGION2_KINDS` at the plain
+and the mode-raised floor). Enemy HP or defence changes need nothing more than this while iterating.
 
 ## 2. Runs (minutes; background; one watcher)
 ```
