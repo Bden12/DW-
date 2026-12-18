@@ -12,7 +12,7 @@ extends Node
 ## Lit relays, the console and puzzle progress are kept per trip (never saved).
 
 const RELAY_CELLS := [Vector2i(5, 24), Vector2i(38, 10), Vector2i(45, 37)]
-const GUARD_CELLS := [Vector2i(6, 26), Vector2i(37, 14), Vector2i(42, 40)]
+const GUARD_CELLS := [Vector2i(7, 28), Vector2i(37, 14), Vector2i(42, 40)]
 const DISTRICTS := ["the Specimen Gardens", "the Test Range", "the Reactor Yard"]
 ## The Sentry posts each relay wakes (cells), and the lasers it starts: [cell, heading (radians, 0 = +x, PI/2 = +z), length m].
 const SECURITY := [
@@ -64,6 +64,7 @@ var tripwires: Array[LaserHazard] = []
 var prism: PrismRelay
 var breakers: BreakerPanel
 var gates: Array[PuzzleGate] = []
+var door_cells: Array[Vector2i] = []   # the D cell of each gate
 var proving: ProvingRange
 var woken := [false, false, false]
 var wall_boxes := 0
@@ -89,6 +90,7 @@ func _c(cell: Vector2i) -> Vector3:
 func _build() -> void:
 	_mat = EnvMaterials.flat(AetherworksField.ALLOY.darkened(0.2))
 	_build_alarm()
+	_build_pockets()
 	_build_relays()
 	_build_console()
 	_build_terminals()
@@ -145,49 +147,43 @@ func _build_security(i: int) -> void:
 		field.add_child(h)
 
 
-## A solid wall between two points (axis aligned), with a mesh.
-func _wall_seg(a: Vector3, b: Vector3) -> void:
-	var mid := (a + b) * 0.5
-	var d := b - a
-	var size := Vector3(maxf(absf(d.x), 0.8), WALL_H, maxf(absf(d.z), 0.8))
-	field._mesh_box("pocket_wall", _mat, mid + Vector3(0, WALL_H * 0.5, 0), size)
-	field._wall(mid + Vector3(0, WALL_H * 0.5, 0), size, true)
-	wall_boxes += 1
+## The pockets are map cells (W walls, D doors; the bot's nav and the tests see them like the shutters): each W is a
+## solid 5 m block, each D a barred PuzzleGate that stays shut until its puzzle is solved.
+func _build_pockets() -> void:
+	for cell in field.layout.find("W"):
+		var at := _c(cell)
+		var size := Vector3(5.0, WALL_H, 5.0)
+		field._mesh_box("pocket_wall", _mat, at + Vector3(0, WALL_H * 0.5, 0), size)
+		field._wall(at + Vector3(0, WALL_H * 0.5, 0), size, true)
+		wall_boxes += 1
+	for cell in field.layout.find("D"):
+		var gt := PuzzleGate.new()
+		gt.width = 5.0
+		gt.key_name = "relay gate"
+		gt.hint = "Barred. Something nearby opens it."
+		gt.position = _c(cell)
+		# The Gardens' door is in an east wall (its width spans z); the Yard's in a north wall (spans x).
+		gt.rotation.y = PI * 0.5 if field.layout.at(cell.x, cell.y - 1) == "W" else 0.0
+		field.add_child(gt)
+		gates.append(gt)
+		door_cells.append(cell)
 
 
-func _gate_at(at: Vector3, across_z: bool) -> PuzzleGate:
-	var gt := PuzzleGate.new()
-	gt.width = 5.0
-	gt.key_name = "relay gate"
-	gt.hint = "Barred. Something nearby opens it."
-	gt.position = at
-	gt.rotation.y = PI * 0.5 if across_z else 0.0
-	field.add_child(gt)
-	gates.append(gt)
-	return gt
+func door_open(cell: Vector2i) -> bool:
+	var i := door_cells.find(cell)
+	return i >= 0 and gates[i].is_open
 
 
-## The Gardens' relay stands in a walled pocket (cols 3-6, rows 22-24), its door on the east wall at row 23, barred
-## until the prism relay's beam reaches its receiver.
+## The Gardens' relay stands in its pocket (west of the track), its east door barred until the prism relay's beam reaches
+## its receiver.
 func _build_gardens_pocket() -> void:
-	var x0 := _c(Vector2i(3, 23)).x - 2.5
-	var x1 := _c(Vector2i(6, 23)).x + 2.5
-	var z0 := _c(Vector2i(3, 22)).z - 2.5
-	var z1 := _c(Vector2i(3, 24)).z + 2.5
-	var zd := _c(Vector2i(6, 23)).z
-	_wall_seg(Vector3(x0, 0, z0), Vector3(x1, 0, z0))
-	_wall_seg(Vector3(x0, 0, z1), Vector3(x1, 0, z1))
-	_wall_seg(Vector3(x0, 0, z0), Vector3(x0, 0, z1))
-	_wall_seg(Vector3(x1, 0, z0), Vector3(x1, 0, zd - 2.5))
-	_wall_seg(Vector3(x1, 0, zd + 2.5), Vector3(x1, 0, z1))
-	var gt := _gate_at(Vector3(x1, 0, zd), true)
 	prism = PrismRelay.new()
 	prism.emitter = _c(PRISM.emitter)
 	prism.emit_dir = 1
 	prism.receiver = _c(PRISM.receiver)
 	prism.prism_at = [_c(PRISM.prism)]
 	prism.facings = [PRISM.facing]
-	prism.opens = [gt]
+	prism.opens = [gates[0]]
 	prism.tag = &"beam1"
 	prism.mode = field.mode
 	prism.position = _c(PRISM.emitter)
@@ -196,29 +192,21 @@ func _build_gardens_pocket() -> void:
 		field._keep.append(v)
 
 
-## The Yard's relay stands in a walled pocket (cols 45-47, rows 36-38), its door in the north wall at col 46, barred until
-## the breakers are set (A up, B up, C down). A laser fence guards the door, and a decoy fence the breakers' other answer.
+## The Yard's relay stands in its pocket, its north door barred until the breakers are set (A up, B up, C down; C starts
+## up). A laser fence guards the door, and a decoy fence the breakers' other answer.
 func _build_yard_pocket() -> void:
-	var x0 := _c(Vector2i(45, 36)).x - 2.5
-	var x1 := _c(Vector2i(47, 36)).x + 2.5
-	var z0 := _c(Vector2i(45, 36)).z - 2.5
-	var z1 := _c(Vector2i(45, 38)).z + 2.5
-	var xd := _c(Vector2i(46, 36)).x
-	_wall_seg(Vector3(x0, 0, z0), Vector3(xd - 2.5, 0, z0))
-	_wall_seg(Vector3(xd + 2.5, 0, z0), Vector3(x1, 0, z0))
-	_wall_seg(Vector3(x0, 0, z1), Vector3(x1, 0, z1))
-	_wall_seg(Vector3(x0, 0, z0), Vector3(x0, 0, z1))
-	var gt := _gate_at(Vector3(xd, 0, z0), false)
+	var gt: PuzzleGate = gates[1]
 	breakers = BreakerPanel.new()
-	breakers.states = [false, false, true]   # C starts up: the answer is all three flipped
+	breakers.states = [false, false, true]
 	breakers.rules = BREAKER_RULES
 	breakers.gate_tag = &"r3_door"
 	breakers.position = _c(BREAKER_AT)
 	field.add_child(breakers)
 	breakers.solved.connect(func(_b): gt.open())
-	# Fences: the door's (just north of the gate) and the decoy's (further north), across the pocket's lane.
+	# Fences across the pocket's lane: the door's (just north of the door) and the decoy's (further north).
+	var x0 := _c(Vector2i(44, 35)).x - 2.5
 	var fence := func(row: int, tag: StringName) -> void:
-		var h := LaserHazard.gate(Vector3(x0, 0, _c(Vector2i(45, row)).z), 0.0, x1 - x0, 0.0, field.mode)
+		var h := LaserHazard.gate(Vector3(x0, 0, _c(Vector2i(44, row)).z), 0.0, 20.0, 0.0, field.mode)
 		h.tag = tag
 		field.add_child(h)
 	fence.call(35, &"r3_door")

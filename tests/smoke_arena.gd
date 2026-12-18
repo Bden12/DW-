@@ -2675,6 +2675,16 @@ func _report_aetherworks() -> void:
 		"%s: the Grounds' band is 38-43 on Normal" % region_key:
 			d.field_band_for(Enums.Mode.NORMAL) == Vector2i(38, 43) and f.zone_min == d.field_band_for(f.mode).x,
 		"%s: the gate stone and door stand" % region_key: f.waystone != null and f.gate_door != null,
+		# Step 227 (R3-09): the bot lit the three relays (the prism and breaker puzzles opened their pockets), powered the
+		# console, read terminals (studies and schematics landed in the progress) and woke every district's security.
+		"%s: three relays lit and the console powered" % region_key:
+			(f as AetherworksField).puzzles.relays_lit() == 3 and (f as AetherworksField).puzzles.console.is_powered,
+		"%s: both pocket puzzles solved, both gates open" % region_key:
+			(f as AetherworksField).puzzles.prism.is_solved and (f as AetherworksField).puzzles.breakers.is_solved,
+		"%s: the districts' security woke (%d Sentry posts)" % [region_key, 6]: (f as AetherworksField).puzzles.woken == [true, true, true],
+		"%s: a terminal's study landed (%s)" % [region_key, ", ".join(arena.progress.studied.keys())]: not arena.progress.studied.is_empty(),
+		"%s: a terminal's schematic landed (%s)" % [region_key, ", ".join(arena.progress.schematics.keys())]: not arena.progress.schematics.is_empty(),
+		"%s: the blast doors know they have power" % region_key: f.gate_door.lock_text == AetherworksField.GATE_POWERED,
 	}
 	var ok := true
 	for k in checks:

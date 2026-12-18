@@ -14,8 +14,9 @@ extends FieldArea
 ## Gardens and the Range) and the cargo rail on the Dock's east road (from the Yard). Each opens when you walk up
 ## to it from its far side and stays open.
 ## The map comes from tools/aetherworks_map.py (its docstring lists every glyph). The south edge is closed.
-## Slots left for the next rows: G relays, K console, l terminals (R3-09); the siege (R3-10); decayed-tech
-## dressing (R3-11, `_build_dressing`). The relays do not wake security yet and the gate stays locked.
+## Step 227 (R3-09): the three relays (two sit in walled pockets, W walls and D doors in the map), the blast-door console, the
+## alarm, twelve lab terminals and the Proving Range live in `puzzles` (GroundsPuzzles, grounds_puzzles.gd). Slots left: the
+## Lockdown Siege (R3-10; the gate stays locked until then) and the decayed-tech dressing (R3-11, `_build_dressing`).
 
 const ID := &"aetherworks"
 const NAME := "Aetherworks Grounds"
@@ -54,13 +55,13 @@ const MAP := [
 	"#########,#######,##################.....,......###",
 	"###......,......#,##################.....,....$.###",
 	"###..g..l,......#,##################.....,......###",
-	"###......,......#,##################.g...,..p...###",
-	"###......,......#,##################.....,......###",
-	"###..G...,.z....#,##################.....,......###",
-	"###......,......#,##################.....,......###",
-	"###...q..,......#,##################.....,.ffff.###",
+	"###WWWW..,......#,##################.g...,..p...###",
+	"###W..D..,......#,##################.....,......###",
+	"###W.GW..,.z....#,##################.....,......###",
+	"###WWWW..,......#,##################.....,......###",
+	"###......,......#,##################.....,.ffff.###",
 	"###......,....e.#,##################.....,.ffff.###",
-	"###.$....,......#,##################.z...,.ffff.###",
+	"###.$..q.,......#,##################.z...,.ffff.###",
 	"###......,......#,##################.....,.ffff.###",
 	"###......,......#y##################.....,.ffff.###",
 	"###......,...$..#,##...........#####.....,...l..###",
@@ -68,10 +69,10 @@ const MAP := [
 	"###......,......#,##...........#####.....,..e...###",
 	"###......,......y,##...........#####...p.,......###",
 	"###......,......#,##...........#####.....,.l....###",
-	"###..g...,..p...#,#######,##########.....,......###",
-	"###......,......#,#######,##########.....,...G..###",
-	"###....l.,......#,#######,##########.....,......###",
-	"###......,......#,#######,##########.....,......###",
+	"###..g...,..p...#,#######,##########.....,..WWDW###",
+	"###......,......#,#######,##########.....,..WG.W###",
+	"###....l.,......#,#######,##########.....,..W..W###",
+	"###......,......#,#######,##########.....,..WWWW###",
 	"###......,......#,#######,##########..l..,q.....###",
 	"#########,##.....,.......,..ffff.......##,#########",
 	"#########,##.............,..ffff.......##,#########",
@@ -109,7 +110,7 @@ const PACK_AT := {
 	Vector2i(30, 5): "aw_warband",        # the blast doors (an Overseer leads)
 }
 ## Each relay's guard pack (R3-09 binds them to the relays), by the guard cell.
-const GUARD_AT := {Vector2i(6, 26): "aw_conduit_ambush", Vector2i(37, 14): "aw_skirmish", Vector2i(42, 40): "aw_overflow"}
+const GUARD_AT := {Vector2i(7, 28): "aw_conduit_ambush", Vector2i(37, 14): "aw_skirmish", Vector2i(42, 40): "aw_overflow"}
 ## Coolant vents round the Gardens' kill zone (cells).
 const KILL_ZONE_VENTS := [Vector2i(11, 35), Vector2i(13, 37), Vector2i(10, 37)]
 ## Cargo containers on the Dock (cells; each a solid 5 x 2.6 x 5 m box).
@@ -177,13 +178,15 @@ func hunt_kinds() -> Array:
 
 ## Cells that stop the player and the nav: rock, the course pools (the jumps cross them) and shut shutters.
 func is_blocked_char(ch: String) -> bool:
-	return "#~Tvfy".contains(ch)
+	return "#~TvfyWD".contains(ch)
 
 
 func walkable(c: int, r: int) -> bool:
 	var ch := layout.at(c, r)
 	if ch == "y":
 		return shutters.has(Vector2i(c, r)) and shutters[Vector2i(c, r)].open
+	if ch == "D":   # a relay pocket's barred door: open once its puzzle is solved (step 227)
+		return puzzles != null and puzzles.door_open(Vector2i(c, r))
 	return not is_blocked_char(ch)
 
 
@@ -487,6 +490,7 @@ func route() -> Array:
 	out.append({"at": l.center_v(l.find("N")[0]) + Vector3(-1.2, 0, 0.6), "action": "talk"})
 	out.append({"at": l.center_v(_nearest(l.find("p"), Vector2i(23, 44))), "action": "pack"})
 	out.append({"at": l.center_v(l.find("h")[0]) + Vector3(0, 0, 2.2), "action": "stone"})
+	out.append({"at": l.center_v(Vector2i(20, 45)) + Vector3(0, 0, 1.6), "action": "terminal"})   # the Office's log studies the Sentry
 	out.append({"at": l.center_v(_nearest(l.find("g"), Vector2i(14, 49))) + west, "action": "bloom"})
 	ev_near.call(Vector2i(16, 44), 4.0)
 	out.append({"at": course_approach("crane"), "action": "walk"})

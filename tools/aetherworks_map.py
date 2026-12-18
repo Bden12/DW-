@@ -10,6 +10,7 @@ Glyphs (FieldArea's own plus the lab's):
   # rock / dome   . ground   , track   C portal home   N Scout (Field Office)   h Field Office stone   u shrine
   E blast door (the Crucible's gate)   w Crucible gate stone (the Door Core's heart, R3-10)
   p pack   q relay guard pack   a drop-in ambush   z trip zone   e event spot   $ chest   g aether bloom
+  W a relay pocket's wall  D its barred door (opened by the prism relay or the breakers, R3-09)
   f a jump course's pool (open ground, not walkable)   y a shortcut shutter (opens from the far side)
   G power relay, K blast-door console, l lab terminal (R3-09, step 227); slots for the next rows: 1-4 / M the Lockdown Siege's lanes and drop pods (R3-10; the arena is ARENA below).
 """
@@ -77,7 +78,7 @@ put(36, 44, "$"); put(14, 49, "g"); put(34, 49, "$"); put(16, 44, "e")
 put(33, 47, "e")
 put(12, 36, "p")                # Gardens kill zone (coolant ponds round it)
 put(5, 36, "g"); put(4, 28, "$"); put(14, 27, "e"); put(11, 24, "z"); put(5, 21, "g")
-put(5, 24, "G"); put(6, 26, "q")      # relay 1 slot + its guard pack
+put(5, 24, "G"); put(7, 28, "q")      # relay 1 slot + its guard pack (clear of its pocket)
 put(13, 31, "$")
 put(14, 12, "p")                # Range crossfire
 put(26, 11, "e"); put(7, 10, "$"); put(38, 14, "g"); put(32, 15, "a"); put(21, 14, "e")
@@ -88,6 +89,14 @@ put(44, 22, "p")                # Yard guard (Bulwarks)
 put(44, 33, "e"); put(47, 32, "$"); put(37, 22, "g"); put(46, 20, "$"); put(37, 28, "z")
 put(45, 37, "G"); put(42, 40, "q")    # relay 3 slot (its guards stand clear of the relay's walled pocket)
 put(39, 34, "p")                # Yard tank row (swarm)
+# Relay pockets (R3-09): a ring of wall cells W round the relay, one door cell D (a barred gate: the Gardens' prism
+# relay opens the east door, the Yard's breaker panel the north door). The relay stands inside.
+for c0, r0, c1, r1, door in ((3, 22, 6, 25, (6, 23)), (44, 36, 47, 39, (46, 36))):
+    for c in range(c0, c1 + 1):
+        for r in range(r0, r1 + 1):
+            if c in (c0, c1) or r in (r0, r1):
+                put(c, r, "W")
+    put(door[0], door[1], "D")
 # Lab terminals (R3-09): the Field Office's first one is above; the studies, schematics and hints (AetherworksField.TERMINALS).
 for tc, tr in ((31, 47), (8, 32), (8, 21), (7, 38), (22, 10), (16, 15), (34, 10), (28, 16), (43, 35), (45, 31), (38, 40)):
     put(tc, tr, "l")
@@ -104,7 +113,7 @@ def find(ch):
     return [(c, r) for r, row in enumerate(out) for c, x in enumerate(row) if x == ch]
 
 
-BLOCK = set("#f")
+BLOCK = set("#fW")
 
 
 def flood(start, extra_open=()):
@@ -116,7 +125,7 @@ def flood(start, extra_open=()):
             n = (c + dc, r + dr)
             if 0 <= n[0] < W and 0 <= n[1] < H and n not in seen:
                 ch = out[n[1]][n[0]]
-                if ch in BLOCK or (ch == "y" and n not in extra_open):
+                if ch in BLOCK or (ch in "yD" and n not in extra_open):
                     continue
                 seen.add(n)
                 q.append(n)
