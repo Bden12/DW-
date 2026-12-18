@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Unit tests and (with a flag) the bot runs, all started together: they use separate save files and
 # headless Godot needs little memory, so wall time is the longest one, not the sum. Prints failures and the totals.
-# Usage: tools/sh/check.sh [--smoke | --spire | --late | --full | --region <key> [--at <point>]]
+# Usage: tools/sh/check.sh [--smoke | --spire | --late | --split | --full | --region <key> [--at <point>]]
 # Which one a change needs: tools/sh/scope.py prints it from the changed files (skill test-scope).
 #   --smoke  quick bot: camp, the whole field, stops once the Spire has loaded; then the title bot.
 #            For gameplay or menu changes.
@@ -11,6 +11,9 @@
 #   --late   the phases after the Spire alone (disks, lightning tiles, floor hazards, KO, elite traits,
 #            guard/parry, statuses, arsenal, shots, forge, evolution, save, Hard), from the Spire entry
 #            fixture; no title bot. For forge, evolution, save, Hard, hazard or trait changes.
+#   --split  --smoke, --spire and --late side by side (+ title bot): region 1 in about 5 minutes. The
+#            default wide run, for changes across field / Spire / late phases. Logs /tmp/smoke.log,
+#            /tmp/spire.log, /tmp/late.log. Misses only FULL_ONLY_CHECKS in tests/smoke_arena.gd.
 #   --full   the whole playthrough (dungeon, boss, forge, evolution, save, Hard); then the title bot.
 #            For dungeon, boss, hazard, forge, evolution, save or difficulty changes.
 #   --region <key> [--at <point>]  a later region on its own: the bot loads that region's entry fixture
@@ -33,8 +36,17 @@ if [ "$mode" = "--region" ]; then
 fi
 timeout 600 "$GODOT" --headless --path . --script res://tests/run_tests.gd > /tmp/unit.log 2>&1 &
 unit_pid=$!
-bot_pid=""; title_pid=""
-if [ "$mode" = "--spire" ] || [ "$mode" = "--late" ]; then
+bot_pid=""; title_pid=""; split_pids=()
+if [ "$mode" = "--split" ]; then
+  # Separate processes, save files (per pid) and logs; wall time is the slowest (--spire), not the sum.
+  for m in smoke spire late; do
+    args=(); [ "$m" != smoke ] && args=(-- "--$m")
+    timeout 1200 "$GODOT" --headless --path . --script res://tests/smoke_arena.gd "${args[@]}" > /tmp/$m.log 2>&1 &
+    split_pids+=($!)
+  done
+  timeout 300 "$GODOT" --headless --path . --script res://tests/smoke_title.gd > /tmp/smoke_title.log 2>&1 &
+  title_pid=$!
+elif [ "$mode" = "--spire" ] || [ "$mode" = "--late" ]; then
   timeout 1200 "$GODOT" --headless --path . --script res://tests/smoke_arena.gd -- "$mode" > /tmp/smoke.log 2>&1 &
   bot_pid=$!
 elif [ "$mode" = "--region" ]; then
@@ -67,6 +79,17 @@ if [ -n "$bot_pid" ]; then
     # What the enemies actually did (a pack that went down without acting shows up here).
     grep -aE "^(field: packs|attack patterns|guards and swarms|hunt:)" /tmp/smoke.log
   fi
+fi
+if [ ${#split_pids[@]} -gt 0 ]; then
+  for i in 0 1 2; do
+    m=(smoke spire late); m=${m[$i]}
+    wait "${split_pids[$i]}"; code=$?
+    grep -aE "^FAIL|SCRIPT ERROR" -A2 /tmp/$m.log | head -20
+    [ $code -eq 124 ] && echo "$m: TIMED OUT (killed after 1200 s; rerun it alone: check.sh --$m)"
+    echo "$m: $(grep -ac '^PASS' /tmp/$m.log) PASS, $(grep -ac '^FAIL' /tmp/$m.log) FAIL"
+    grep -aq '^PASS' /tmp/$m.log || echo "$m: FAIL - no results, the bot never ran (a new class_name? tools/sh/import.sh)"
+  done
+  grep -ahE "^(field: packs|damage taken per room|fight time|attack patterns|guards and swarms)" /tmp/smoke.log /tmp/spire.log
 fi
 if [ -n "$title_pid" ]; then
   wait "$title_pid"

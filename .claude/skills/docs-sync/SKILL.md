@@ -22,7 +22,7 @@ The subject lines are the source. Open a file only when a subject line isn't eno
 | `README.md` | "Where it stands" bullets (one line per system, no step numbers in prose), the "Running it" walkthrough only where the player's route changed, controls |
 | `docs/ROADMAP.md` | the **Progress** paragraph at the top (date, latest step, what landed, grouped); move finished items to "Built"; leave the plan text below alone |
 | `docs/gdd/README.md` | the section table (every `docs/gdd/NN-*.md` listed) and the **Glossary** (modes, currencies, new terms) |
-| `docs/PLAN-*.md` | a status line at the top: `Status: done (steps A-B)`, or the open items. Don't delete plans; they are history |
+| `docs/PLAN-*.md` | row Status cells: `python3 tools/sh/plan_tick.py` (dry run), then `--write` ticks every row whose `Step N: ... (plan row X)` is on `main`; a row it skips as in two plans gets ticked by hand. Then a status line at the top: `Status: done (steps A-B)`, or the open items. Don't delete plans; they are history |
 | `AGENTS.md` | the skills list matches `ls .claude/skills`; standing decisions still true; `python tools/sh/sync_skills.py --check` passes |
 | skill `setup` | the test count (`tools/sh/check.sh` prints it) |
 
