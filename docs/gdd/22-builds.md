@@ -191,7 +191,9 @@ dodge on any weapon (capped at `Tuning.DODGE_CAP`), guard strength, parry window
 crits, status duration, damage and slow), **keystone locks** (no barrier, a held guard that blocks nothing, a combo cap),
 new conditions (enemy at full HP, you have a barrier, enemy stunned, charging, a charged blow, a spell, enemies near
 with a status) and effects (timed mods, a stacking damage buff, reflect, detonate a status, an area nova). With no
-mod rules nothing changes. Content, layout and the radial page are rows T2-T5.
+mod rules nothing changes. **Framework built (step 241, row T2):** hub (either/or) nodes and a 600-gold hub swap, nodes
+with several rules, earlier forms' trees lock on evolving (refunds still work), and saves carry `tree_version` so a
+new layout refunds every form-tree shard. Content, the radial page and balance are rows T3-T5.
 
 ### Form traits
 - Every form has **one signature trait** in the shared language (e.g. Pyrefang: crits extend Burn;

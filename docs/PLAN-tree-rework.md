@@ -100,7 +100,7 @@ Magmaul status: all notables picked.
 |---|---|---|
 | T1 | BuildEvents conditions, modifiers, effects and keystone locks (★ list above), unit tests | unit tests, `--full` — **built, step 241** |
 | T1b | Ember Trail (a friendly fire trail: hazard node, VFX, sound); moved out of T1 | unit + `--smoke` |
-| T2 | `PassiveTree` web layout, either/or hubs, paid hub swap, lock-on-evolve, 100% save migration | `--full` |
+| T2 | `PassiveTree` web layout, either/or hubs, paid hub swap, lock-on-evolve, 100% save migration | `--full` — **built, step 241** |
 | T3 | Content: three trees, themed smalls; name check vs traits, ascendancy, element trees, chips | unit + `--smoke` |
 | T4 | Radial map page (GDD 16, `ui-feature`, `menu-fit`) | `screenshot_camp` + menu-fit |
 | T5 | Balance pass (skill `balance-pass`); GDD 22 updated (`docs-sync`) | balance runs |
@@ -129,3 +129,14 @@ means every hook reads as before. Content (T3) writes, for example:
 - Ashen Grit TAKEN → `dmg_stack 0.03, 4 s, max 5` · Kindled Fang `{no_barrier 1}` (every barrier goes through
   `gain_barrier`) · Comet DODGE → `nova` (mult, BURN) · Quake Step CHARGED → `nova` NUMB
 - Already buildable without new engine: Smoulder Back (TAKEN's ctx enemy is the attacker), stat drawbacks as negative pct.
+
+## T2 built (step 241)
+- A node's `hub` field makes an either/or group: owning one shuts the others; `swap_hub` trades it at camp for
+  `Tuning.TREE_HUB_SWAP_FEE` (600 gold), the shards paid moving with it, only if the tree stays joined.
+- A node's `rule` may be an Array (a keystone and its drawback); `PassiveTree.node_rules`.
+- `is_locked`: an earlier form's tree takes no buys or swaps once you evolve; refunds and respec stones still work;
+  element trees never lock. The camp list marks it LOCKED.
+- Saves carry `tree_version`; an older one gets every form-tree shard back and keeps no nodes. **T3 bumps
+  `Tuning.TREE_VERSION` to 2** in the same commit that swaps the content in.
+- The web layout itself (3 hubs, 6 paths, 3 keystones) is built by T3's content builder, with hub pairs linked to the
+  start and to both of their paths, so a swap never strands a path.

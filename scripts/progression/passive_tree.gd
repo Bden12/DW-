@@ -14,6 +14,12 @@ extends RefCounted
 ##    start and every keystone still has its spend (a refund never strands a deeper node);
 ##  - a respec stone refunds a whole tree in full.
 ## What the player owns is `PlayerProgress.tree_nodes`: form id -> {node id: shards paid}.
+## Step 241 (tree rework T2, docs/PLAN-tree-rework.md):
+##  - a node may carry "hub": a group id. Nodes of one hub are an either/or pair: owning one blocks the others, and
+##    `swap_hub` trades the owned one for its partner at camp for gold (Tuning.TREE_HUB_SWAP_FEE), keeping its price;
+##  - "rule" may be one BuildEvents rule or an Array of them (a keystone with its drawback: a mod and a lock);
+##  - a form's tree LOCKS when you evolve past it: owned nodes keep working, nothing more is bought or swapped there
+##    (refunds and respec stones still work). Element trees never lock.
 
 const START := &"start"
 const SMALL := &"small"
@@ -54,7 +60,7 @@ static func make(p_form: StringName, p_name: String, p_ring_spend: int, list: Ar
 
 
 static func node(id: StringName, label: String, kind: StringName, pos: Vector2, links: Array, text: String,
-		pct: Dictionary = {}, rule: Dictionary = {}) -> Dictionary:
+		pct: Dictionary = {}, rule = {}) -> Dictionary:   # step 241: rule may be an Array of rules
 	return {"id": id, "name": label, "kind": kind, "pos": pos, "links": links, "text": text, "pct": pct, "rule": rule}
 
 
@@ -105,6 +111,11 @@ func buy_blocker(p: PlayerProgress, id: StringName) -> String:
 		return "no such node"
 	if is_owned(p, id):
 		return "already yours"
+	if is_locked(p):
+		return "locked: you evolved past this form"
+	var rival := hub_owned(p, nodes[id].get("hub", &""))
+	if rival != &"":
+		return "either/or: swap %s at camp instead" % nodes[rival].name
 	var near := false
 	for n in neighbours(id):
 		near = near or is_owned(p, n)
@@ -130,6 +141,64 @@ func buy(p: PlayerProgress, id: StringName) -> bool:
 	if not p.tree_nodes.has(form_id):
 		p.tree_nodes[form_id] = {}
 	p.tree_nodes[form_id][id] = c
+	return true
+
+
+# --- Locks and hubs (step 241) --------------------------------------------------------------
+
+## An earlier form's tree once you have evolved: it keeps working, but nothing more is bought there.
+func is_locked(p: PlayerProgress) -> bool:
+	return not ElementTree.is_element_form(form_id) and form_id != p.form_id
+
+
+## The node you own in hub group `hub` (&"" if none, or no hub).
+func hub_owned(p: PlayerProgress, hub) -> StringName:
+	if hub == null or StringName(hub) == &"":
+		return &""
+	for id in owned(p):
+		if nodes.has(id) and StringName(nodes[id].get("hub", &"")) == StringName(hub):
+			return id
+	return &""
+
+
+## The other nodes of `id`'s hub (its either/or partners).
+func hub_partners(id: StringName) -> Array:
+	var out: Array = []
+	var hub := StringName(nodes.get(id, {}).get("hub", &""))
+	if hub == &"":
+		return out
+	for o in nodes:
+		if o != id and StringName(nodes[o].get("hub", &"")) == hub:
+			out.append(o)
+	return out
+
+
+## Why the owned hub node `from` can't be swapped for `to` now ("" = it can).
+func swap_blocker(p: PlayerProgress, from: StringName, to: StringName) -> String:
+	if not owned(p).has(from):
+		return "you don't own it"
+	if not hub_partners(from).has(to):
+		return "not its either/or partner"
+	if is_locked(p):
+		return "locked: you evolved past this form"
+	if p.gold < Tuning.TREE_HUB_SWAP_FEE:
+		return "needs %d gold" % Tuning.TREE_HUB_SWAP_FEE
+	var set := owned(p).duplicate()
+	set[to] = set[from]
+	set.erase(from)
+	if not _legal(set, set, false):
+		return "other nodes depend on it"
+	return ""
+
+
+## Trades the owned hub node for its partner for gold; the shards paid move with it. False if blocked.
+func swap_hub(p: PlayerProgress, from: StringName, to: StringName) -> bool:
+	if swap_blocker(p, from, to) != "":
+		return false
+	p.gold -= Tuning.TREE_HUB_SWAP_FEE
+	var paid := int(owned(p)[from])
+	owned(p).erase(from)
+	owned(p)[to] = paid
 	return true
 
 
@@ -231,10 +300,20 @@ static func rules(p: PlayerProgress) -> Array:
 		if t == null:
 			continue
 		for id in held(p, form):
-			if t.nodes.has(id) and not t.nodes[id].rule.is_empty():
-				var r: Dictionary = t.nodes[id].rule.duplicate(true)
-				r["source"] = SOURCE
-				out.append(r)
+			if t.nodes.has(id):
+				out.append_array(node_rules(t.nodes[id]))
+	return out
+
+
+## Step 241: a node's BuildEvents rules, tagged `tree` ("rule" is one rule, an Array of them, or {}).
+static func node_rules(n: Dictionary) -> Array:
+	var out: Array = []
+	var spec = n.get("rule", {})
+	for one in (spec if spec is Array else [spec]):
+		if one is Dictionary and not (one as Dictionary).is_empty():
+			var r: Dictionary = (one as Dictionary).duplicate(true)
+			r["source"] = SOURCE
+			out.append(r)
 	return out
 
 
