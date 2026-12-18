@@ -82,7 +82,7 @@ const BLOWS := {"flop": 2.7, "lash": 1.5, "rain": 1.3}
 ## The move rotation by phase; "rain" is skipped once the sac is broken.
 const ROTATION := [[], ["leap", "tongue", "leap", "leap", "tongue"],
 	["flood", "leap", "rain", "tongue", "leap", "tongue", "rain"],
-	["leap", "flood", "roots", "rain", "tongue", "leap", "roots", "tongue"]]
+	["flood", "leap", "roots", "rain", "tongue", "leap", "roots", "tongue"]]
 ## The Bog Flood (her own move, Bloom and Rot Tide): she croaks, leaps to the middle and belly-flops,
 ## and the whole floor floods with rot. Six lily pads ring the middle (FLOOD_RING m out) and rise
 ## while she is still in the air (the warning: the pads, her red shadow, then FLOOD_WARN s of a red

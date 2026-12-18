@@ -195,7 +195,7 @@ in the Bloom ("the mere rises").
   1.0 s), then whoever is in it is hit and dragged in. A miss **lodges** the tongue for 2 s (`MATRIARCH_LODGED`): a
   short opening, the same multipliers. A pillar between you cuts the lane short, so it lodges (unit-tested in the
   open; the bot fights up close, where she leaps instead, so it has not seen the tongue yet).
-- **Bog Flood** (step 196, from a playtest note: "the boss room needs more going on; jump on lilypads to stay out
+- **Bog Flood** (step 202, from a playtest note: "the boss room needs more going on; jump on lilypads to stay out
   of the damage"; Bloom and Rot Tide): her own move turns the floor into the puzzle. She croaks (the usual tell
   and red shadow) and **leaps to the middle**; six **lily pads** ring it (`FLOOD_RING` 6.6 m, 3.1 m wide, one
   jump up) and rise while she is still in the air, so they stand ready before anything hurts. She belly-flops
@@ -211,7 +211,8 @@ in the Bloom ("the mere rises").
   is **stranded** (`Tuning.MATRIARCH_BEACHED` 4 s: x1.5 damage, gauge x2, sac in reach: "Stranded!"): the
   opening this move makes, so surviving the pads pays. Hard and up shorten her gaps only, never the flood's times.
 - Rotation: Lily `leap, tongue, leap, leap, tongue`; Bloom `flood, leap, rain, tongue, leap, tongue, rain` (the roar, then the floor floods: the phase's
-  first lesson); Rot Tide `leap, flood, roots, rain, tongue, leap, roots, tongue` (rain becomes a leap once the sac is burst). Too close for
+  first lesson); Rot Tide `flood, leap, roots, rain, tongue, leap, roots, tongue` (every phase after the first opens
+  with the flood; rain becomes a leap once the sac is burst). Too close for
   the tongue, she leaps. Gaps 1.8 / 1.5 s (Lily / Bloom; 0.4 of that after a rain); Hard and up scale them by
   the Leviathan's gap scale (`SpireLeviathan.gap_mult`); the warnings never change.
 
