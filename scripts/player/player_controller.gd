@@ -97,6 +97,9 @@ var _jump_cut_done := false
 var _was_on_floor := true
 var _fall_speed := 0.0             # fastest downward speed of the current fall (m/s, positive)
 var _airborne := false
+var _throw := Vector3.ZERO         # launch pad: flat velocity held until you land (see launch_arc)
+var _throw_t := 0.0
+var _throw_total := 0.0
 var _launch := 0.0               # an upward launch waiting for the next jump update (vent lifts)
 var _marker: LandingMarker         # the airborne landing marker (step 124)
 var _mouse_aim := false
@@ -624,6 +627,11 @@ func _physics_process(delta: float) -> void:
 	var air := Tuning.JUMP_AIR_MULT if not is_on_floor() and _airborne else 1.0
 	# Walking velocity speeds up, stops and turns at set rates (Tuning "Player feel"), not at once.
 	_walk_vel = MoveFeel.step_velocity(_walk_vel, dir * move_speed() * slow * air, delta)
+	if _throw_t > 0.0:
+		_throw_t -= delta
+		_walk_vel = _throw   # thrown along a fixed arc: no steering until you land
+		if _throw_t < 0.0 or (_throw_t < 0.9 * _throw_total and is_on_floor()):
+			_throw_t = 0.0
 	velocity.x = _walk_vel.x + _shove.x
 	velocity.z = _walk_vel.z + _shove.z
 	_shove = _shove.move_toward(Vector3.ZERO, 30.0 * delta)
@@ -743,6 +751,14 @@ func _update_jump(delta: float) -> void:
 ## Thrown straight up at `vy` m/s (a spore-vent lift; step 124). Applied on the next jump update.
 func launch(vy: float) -> void:
 	_launch = vy
+
+
+## Thrown along a fixed arc (a launch pad; step 216): up at `vy`, flat at `flat` m/s for `seconds`.
+func launch_arc(vy: float, flat: Vector3, seconds: float) -> void:
+	_launch = vy
+	_throw = Vector3(flat.x, 0.0, flat.z)
+	_throw_t = seconds + 0.1
+	_throw_total = seconds + 0.1
 
 
 ## Vertical speed waiting to be applied by launch() (tests read it).

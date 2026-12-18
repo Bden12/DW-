@@ -48,7 +48,8 @@ static func resume_index(wps: Array, course: JumpCourse, player: PlayerControlle
 ## One physics frame of waypoint `wp`. `walk` is the bot's own walker: Callable(player, point).
 func step(player: PlayerController, wp: Dictionary, delta: float, walk: Callable) -> bool:
 	var course: JumpCourse = wp.course
-	var lift: bool = course.links[wp.link].kind == "lift"
+	var launch: bool = course.links[wp.link].kind == "launch"   # R3-03: stand on the pad, it throws you
+	var lift: bool = course.links[wp.link].kind == "lift" or launch
 	var act := PlayerInput.action(player.player_id, "jump")
 	if _falls_seen < 0:
 		_falls_seen = course.falls
@@ -93,13 +94,15 @@ func step(player: PlayerController, wp: Dictionary, delta: float, walk: Callable
 				_t = 0.0
 		"air":
 			var air := player.move_speed() * Tuning.JUMP_AIR_MULT
-			var steer := not lift or player.global_position.y > to.y + 0.3
+			var steer := not launch and (not lift or player.global_position.y > to.y + 0.3)
 			if steer and _flat(player.global_position, to) > 0.1:
 				var d := Vector3(to.x - player.global_position.x, 0, to.z - player.global_position.z)
 				player.global_position += d.normalized() * minf(air * delta, d.length())
 				player.velocity.x = d.normalized().x * air
 				player.velocity.z = d.normalized().z * air
 			if _t > 0.15 and player.is_on_floor():
+				if launch and _t < 6.0 and _flat(player.global_position, to) > 1.6:
+					return false   # still on the pad: waiting for the pulse
 				if lift and player.global_position.y < to.y - 0.5:
 					if _t > 4.0:
 						phase = "approach"   # the vent never threw us: walk back onto it

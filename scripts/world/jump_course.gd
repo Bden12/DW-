@@ -19,11 +19,17 @@ const LIFT_REACH := 1.5
 ## Dark murky water, far from any grass green, so the drop reads from the high camera.
 const WATER := Color(0.05, 0.07, 0.06)
 const WATER_SHALLOW := Color(0.13, 0.15, 0.09)
+## Region 3 fall volumes (step 216): coolant is a cold teal sump (Chill instead of Poison), a cargo pit is
+## near black. Neither is aether blue: blue means safe.
+const COOLANT := Color(0.04, 0.17, 0.2)
+const COOLANT_SHALLOW := Color(0.14, 0.34, 0.36)
+const PIT := Color(0.02, 0.02, 0.03)
 
 var platforms: Array[JumpPlatform] = []
 var links: Array[Dictionary] = []          # {from, to, kind: "jump" | "lift", optional}
 var pool := Rect2()                         # local XZ
 var pool_y := 0.0                           # local height of the pool bed
+var fall_kind := "water"                    # "water" (Poison), "coolant" (Chill) or "pit" (nothing): what a fall adds
 var falls := 0
 var safe := {}                              # player instance id -> index of the last safe platform
 var _returning := {}                        # player instance id -> seconds of fade left
@@ -63,10 +69,35 @@ func set_skin(s: String) -> void:
 func add(p: JumpPlatform) -> int:
 	platforms.append(p)
 	add_child(p)
+	if p.kind == JumpPlatform.Kind.RAIL:
+		_add_track(p)
 	return platforms.size() - 1
 
 
+## The rail's track under a RAIL platform's whole run (it stays put while the platform moves).
+func _add_track(p: JumpPlatform) -> void:
+	var run := p.end_b - p._home
+	var len := Vector2(run.x, run.z).length()
+	var beam := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.3, 0.12, len + p.size.z)
+	beam.mesh = bm
+	beam.material_override = EnvMaterials.flat(JumpPlatform.ALLOY_DARK)
+	beam.position = (p._home + p.end_b) * 0.5 + Vector3(0, -0.45, 0)
+	beam.rotation.y = atan2(run.x, run.z)
+	add_child(beam)
+
+
+## A power group on or off (a switch pad, later a relay or breaker): rails and gantries that name it follow.
+func set_power(group: String, on: bool) -> void:
+	for p in platforms:
+		if p.power_group == group:
+			p.set_powered(on)
+
+
 func link(a: int, b: int, kind: String = "jump", optional: bool = false) -> void:
+	if kind == "launch":
+		platforms[a].target = platforms[b]._home
 	links.append({"from": a, "to": b, "kind": kind, "optional": optional})
 
 
@@ -153,6 +184,41 @@ static func shaped() -> JumpCourse:
 	return c
 
 
+## Movement kit 2's model course (R3-03; the gallery's `kit2` mode): the Cargo Dock crane in one idea, "the
+## machine carries you", in four beats. Introduce: a failing grate and a long hop to a rest pad. Develop: a
+## launch pad throws you the 7 m to a high deck. Twist: a cargo rail ferries you to a switch pad, whose
+## landing powers the gantry that slides out across the last gap. Conclude: a grav lift up to the goal. The
+## pool is coolant (a fall costs 6% HP and a Chill stack). Turns at the launch, the rail and the gantry.
+static func kit2() -> JumpCourse:
+	var c := JumpCourse.new()
+	const D := 0.9
+	const HI := D + 2.2
+	var P := JumpPlatform.Kind
+	var start := c.add(JumpPlatform.make(P.STATIC, Vector3(0, D, 0), Vector2(4, 4), D))
+	var grate := c.add(JumpPlatform.make(P.GRATE, Vector3(4.4, D, 0)))
+	var rest := c.add(JumpPlatform.make(P.STATIC, Vector3(7.9, D, 0), Vector2(3, 3), D))
+	var pad := c.add(JumpPlatform.make(P.LAUNCH, Vector3(7.9, D, -4.0), Vector2(2.4, 2.4), D))
+	var deck := c.add(JumpPlatform.make(P.STATIC, Vector3(8.4, HI, -14.0), Vector2(3, 3), HI))
+	var rail := c.add(JumpPlatform.make_rail(Vector3(13.5, HI, -12.5), Vector3(13.5, HI, -16.0)))
+	var sw := c.add(JumpPlatform.make(P.STATIC, Vector3(18.4, HI, -14.2), Vector2(3, 3), HI))
+	c.platforms[sw].powers = "gantry"
+	var gantry := c.add(JumpPlatform.make_gantry(Vector3(18.4, HI, -10.3), Vector3(18.4, HI - 0.2, -15.1), Vector2(2.4, 4.8), "gantry"))
+	var lift := c.add(JumpPlatform.make(P.GRAV, Vector3(18.4, HI, -5.4)))
+	var goal := c.add(JumpPlatform.make(P.STATIC, Vector3(18.4, HI + 2.5, -1.5), Vector2(3, 3), HI + 2.5))
+	c.link(start, grate)
+	c.link(grate, rest)
+	c.link(rest, pad)
+	c.link(pad, deck, "launch")
+	c.link(deck, rail)
+	c.link(rail, sw)
+	c.link(sw, gantry)
+	c.link(gantry, lift)
+	c.link(lift, goal, "lift")
+	c.set_pool(Rect2(2.0, -19.0, 19.5, 19.5), 0.0, "coolant")
+	c.add_ramp(Vector3(-6.5, 0, 0), Vector3(-2.0, D, 0))
+	return c
+
+
 ## Every way the course reads as a straight line or never lets you rest (empty when it passes;
 ## GDD 09 "Course shape", numbers in Tuning). Separate from `validate()`: that one says a course
 ## can be crossed, this one says it is worth crossing. Placed courses pass both; the teaching
@@ -217,7 +283,8 @@ func shape_issues() -> Array[String]:
 
 ## The pool under the course: a local XZ rect and the bed's local height. Builds a bed you can stand
 ## in (so the course works on any ground) and the murky water over it.
-func set_pool(rect: Rect2, bed_y: float = 0.0) -> void:
+func set_pool(rect: Rect2, bed_y: float = 0.0, p_fall_kind: String = "water") -> void:
+	fall_kind = p_fall_kind
 	pool = rect
 	pool_y = bed_y
 	var bed := StaticBody3D.new()
@@ -233,7 +300,13 @@ func set_pool(rect: Rect2, bed_y: float = 0.0) -> void:
 	var plane := PlaneMesh.new()
 	plane.size = rect.size
 	water.mesh = plane
-	water.material_override = EnvMaterials.water(WATER, WATER_SHALLOW)
+	match fall_kind:
+		"coolant":
+			water.material_override = EnvMaterials.water(COOLANT, COOLANT_SHALLOW)
+		"pit":
+			water.material_override = EnvMaterials.flat(PIT)
+		_:
+			water.material_override = EnvMaterials.water(WATER, WATER_SHALLOW)
 	water.position = Vector3(rect.get_center().x, bed_y + WATER_LEVEL, rect.get_center().y)
 	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(water)
@@ -330,8 +403,8 @@ func return_player(p: PlayerController) -> void:
 	var cost := Tuning.FALL_HP_SHARE * p.max_hp
 	p.hp = maxf(p.hp - cost, minf(p.hp, 1.0))
 	# Poison ticks can kill, so the stack comes only while there is room for it.
-	if p.hp > Tuning.FALL_POISON_FLOOR * p.max_hp:
-		p.apply_status(Enums.Status.POISON, cost)
+	if p.hp > Tuning.FALL_POISON_FLOOR * p.max_hp and fall_kind != "pit":
+		p.apply_status(Enums.Status.CHILL if fall_kind == "coolant" else Enums.Status.POISON, cost)
 	if p.is_inside_tree():
 		p.popup_text("Fell", Color(0.7, 0.9, 0.5))
 
@@ -365,7 +438,7 @@ func _rect_toward(i: int, toward: Vector3) -> Rect2:
 
 func _end_toward(i: int, toward: Vector3) -> Vector3:
 	var pl := platforms[i]
-	if pl.kind == JumpPlatform.Kind.LOG and pl.end_b.distance_to(toward) < pl._home.distance_to(toward):
+	if pl.moves() and pl.end_b.distance_to(toward) < pl._home.distance_to(toward):
 		return pl.end_b
 	return pl._home
 
@@ -399,11 +472,26 @@ func validate(hazard_rects: Array = []) -> Array[String]:
 		var l := links[k]
 		var m := measure(k)
 		var name := "link %d (%d->%d)" % [k, l.from, l.to]
+		if l.kind == "launch":
+			if platforms[l.from].kind != JumpPlatform.Kind.LAUNCH:
+				out.append("%s: a launch must start on a launch pad" % name)
+			if m.gap > Tuning.LAUNCH_GAP_MAX + 0.001:
+				out.append("%s: launch gap %.2f m (max %.2f)" % [name, m.gap, Tuning.LAUNCH_GAP_MAX])
+			if m.rise > Tuning.LAUNCH_RISE_MAX + 0.001:
+				out.append("%s: launch rise %.2f m (max %.2f)" % [name, m.rise, Tuning.LAUNCH_RISE_MAX])
+			if m.depth < Tuning.JUMP_LAND_DEPTH - 0.001:
+				out.append("%s: landing %.2f m deep (min %.2f)" % [name, m.depth, Tuning.JUMP_LAND_DEPTH])
+			var aim := platforms[l.to]._home
+			if Vector2(platforms[l.from].target.x - aim.x, platforms[l.from].target.z - aim.z).length() > 0.05:
+				out.append("%s: the pad's mark is not the landing's middle" % name)
+			continue
 		if l.kind == "lift":
-			if platforms[l.from].kind != JumpPlatform.Kind.VENT:
+			var grav := platforms[l.from].kind == JumpPlatform.Kind.GRAV
+			var lift_h := Tuning.GRAV_LIFT if grav else Tuning.VENT_LIFT
+			if platforms[l.from].kind != JumpPlatform.Kind.VENT and not grav:
 				out.append("%s: a lift must start on a vent" % name)
-			if m.rise > Tuning.VENT_LIFT - LIFT_MARGIN:
-				out.append("%s: ledge %.2f m above the vent (max %.2f)" % [name, m.rise, Tuning.VENT_LIFT - LIFT_MARGIN])
+			if m.rise > lift_h - LIFT_MARGIN:
+				out.append("%s: ledge %.2f m above the vent (max %.2f)" % [name, m.rise, lift_h - LIFT_MARGIN])
 			if m.gap > LIFT_REACH:
 				out.append("%s: ledge %.2f m from the vent (max %.2f)" % [name, m.gap, LIFT_REACH])
 			continue
@@ -437,9 +525,12 @@ func bot_waypoints() -> Array:
 		var pa := platforms[l.from]
 		var half := absf(dir.x) * pa.size.x * 0.5 + absf(dir.z) * pa.size.z * 0.5
 		var at := a + dir * maxf(half - 0.3, 0.0)
-		if l.kind == "lift":
-			at = a
-		out.append({"action": "jump", "at": at + o, "to": b + o, "course": self, "link": k})
+		if l.kind == "lift" or l.kind == "launch":
+			at = a    # stand in the middle: the pad does the throwing
+		var wp := {"action": "jump", "at": at + o, "to": b + o, "course": self, "link": k}
+		if l.kind == "launch":
+			wp["kind"] = "launch"   # R3-03: dispatched like a jump (every route already handles "jump"), JumpBot just waits
+		out.append(wp)
 	return out
 
 
@@ -450,7 +541,7 @@ func drift(k: int, end: int) -> Vector3:
 	var i: int = l.from if end == 0 else l.to
 	var other: int = l.to if end == 0 else l.from
 	var pl := platforms[i]
-	if pl.kind != JumpPlatform.Kind.LOG:
+	if not pl.moves():
 		return Vector3.ZERO
 	return pl.position - _end_toward(i, platforms[other]._home)
 
@@ -465,14 +556,20 @@ func ready_for(k: int) -> bool:
 		return false
 	if l.kind == "lift" and not platforms[a].active:
 		return false
-	if not platforms[b].solid() and platforms[b].kind != JumpPlatform.Kind.SINKING:
+	if l.kind == "launch" and (platforms[a].hold_fire or platforms[a].state != "idle"):
+		return false
+	if (platforms[a].kind == JumpPlatform.Kind.GANTRY and platforms[a].state != "out") \
+			or (platforms[b].kind == JumpPlatform.Kind.GANTRY and platforms[b].state != "out"):
+		return false
+	if not platforms[b].solid() and platforms[b].kind != JumpPlatform.Kind.SINKING \
+			and platforms[b].kind != JumpPlatform.Kind.GANTRY:
 		return false
 	if platforms[b].kind == JumpPlatform.Kind.SINKING:
 		if platforms[b].state != "idle":
 			return false
 		# A sinking pad gives you SINK_DELAY s: go only when the next platform is about ready.
 		for l2 in links:
-			if l2.from == b and platforms[l2.to].kind == JumpPlatform.Kind.LOG:
+			if l2.from == b and platforms[l2.to].moves():
 				var e := _end_index(l2.to, platforms[b]._home)
 				if platforms[l2.to].time_to_rest(e) > 0.9 or platforms[l2.to].time_to_rest(e) < 0.5:
 					return false

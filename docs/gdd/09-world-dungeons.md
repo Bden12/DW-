@@ -278,6 +278,24 @@ don't (3.2 m), so mire, roots, spore traps and Bind sources never sit on a takeo
 | Crumbling cap | a tan fungus cap | cracks and shakes when you land, gives way 0.8 s later, grows back 4 s after, never into a body |
 | Spore-vent lift | a stone pad round a glowing vent | stand on it: a 0.7 s hiss (the warning), then a puff throws you 3 m straight up onto a higher ledge |
 
+**Movement kit 2 (step 216; Region 3, plan `docs/PLAN-region3.md` "Movement kit 2"; model course `JumpCourse.kit2()`).**
+Same rules, new kinds (`JumpPlatform.Kind` after `VENT`; sizes in `Tuning` "Movement kit 2"):
+
+| Kind | Look | Behaviour |
+|---|---|---|
+| Launch pad | alloy pad, aether chevrons, a landing ring | stand on it: a 0.6 s pulse (ring swells, aether dots draw the arc and landing), then you are thrown along a fixed arc to the marked landing (`launch` link: at most 9 m flat, 3 m up, landing 2 m deep); no steering until you land; `hold_fire` keeps it quiet (a gate's dead window, R3-02) |
+| Rail platform | alloy cargo deck, pale stripes, a track beam | the log's clock at 1.8 m/s, resting 2 s at each end; `needs_power` rails only run while their group is powered and stop where they are when it goes off |
+| Failing grate | alloy grating, dark slats | the crumbling cap's clock (0.8 s, back in 4 s) |
+| Grav lift | alloy pad, aether rings, a blue column | the vent's clock, lifts 3 m (`lift` link, ledge at most 2.6 m up) |
+| Extending gantry | truss bridge | tucked away, solid only once powered, slides out 3 m/s; links measure it extended |
+
+Power: a STATIC pad with `powers = "group"` is a latching switch (first landing); `JumpCourse.set_power(group, on)` is
+what relays and breakers (R3-09) call. **Fall volumes** (`set_pool(rect, bed, kind)`): `"water"` as above; `"coolant"`
+(cold teal sump) adds one Chill stack instead of Poison; `"pit"` (cargo pit, near black) costs HP only; same 6%, never
+kills, same floor. The bot's launch waypoint is an ordinary `"jump"` one with `"kind": "launch"` (every route already
+dispatches `"jump"`); `JumpBot` stands on the pad and waits for the throw. Gallery: `render.sh jump_gallery out.png kit2`;
+bot: `jump_gallery.gd -- - cross kit2`.
+
 **Falling in.** Every course sits over a pool (the fall volume: dark murky water, far from any grass
 green). A fall is a height test (inside the pool, feet within 0.3 m of its bed), not a trigger area, so a
 fast fall can't pass through it. After a 0.3 s fade you are back on the last static pad you stood on,

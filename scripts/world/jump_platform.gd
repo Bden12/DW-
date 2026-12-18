@@ -13,11 +13,21 @@ extends AnimatableBody3D
 ##   VENT     - a stone pad round a spore vent: stand on it and it hisses (the warning, VENT_WARN s)
 ##              then puffs you Tuning.VENT_LIFT m straight up, onto a higher ledge. stop_vent() kills it
 ##              for good (a valve that shuts the spores off; Blightroot Hollow's Rot Shaft).
+## Movement kit 2 (step 216; Region 3, docs/PLAN-region3.md):
+##   LAUNCH   - an aether pad: stand on it and a ring warns LAUNCH_WARN s, then it throws you along a fixed
+##              arc to `target` (set by JumpCourse.link(.., "launch")); the arc is drawn while you stand on it.
+##              `hold_fire` (a laser gate's dead window, later) keeps it quiet.
+##   RAIL     - a cargo platform on a rail: the log's clock at RAIL_SPEED. `needs_power` rails only run once
+##              set_powered(true) (they stop where they are when it goes off).
+##   GRATE    - the crumbling cap as a lab floor grating (the same clock: 0.8 s, back in 4 s).
+##   GRAV     - the vent as an aether column: warned, lifts you Tuning.GRAV_LIFT m.
+##   GANTRY   - a bridge slid out of the ledge behind it when powered (home = extended, end_b = tucked away).
+## A STATIC pad with `powers` set is a latching switch: the first landing powers that group on its course.
 ## Any kind can start under the pool (`raised = false` before it enters the tree): not there, not solid,
 ## until rise() lifts it (root pads a valve or bloom plates bring up).
 ## Moves happen on physics ticks; the project's physics interpolation smooths the meshes.
 
-enum Kind { STATIC, SINKING, LOG, CRUMBLE, VENT }
+enum Kind { STATIC, SINKING, LOG, CRUMBLE, VENT, LAUNCH, RAIL, GRATE, GRAV, GANTRY }
 
 const SINK_DELAY := 1.2
 const SINK_UNDER := 3.0
@@ -39,6 +49,10 @@ const FUNGUS := Color(0.58, 0.46, 0.62)
 const CAP := Color(0.72, 0.6, 0.42)
 const WOOD := Color(0.36, 0.25, 0.16)
 const SPORE := Color(0.7, 0.95, 0.4)
+const ALLOY := Color(0.34, 0.37, 0.4)
+const ALLOY_DARK := Color(0.16, 0.18, 0.21)
+const AETHER := Color(0.35, 0.78, 1.0)
+const LAUNCH_REARM := 1.6
 
 var kind: Kind = Kind.STATIC
 var size := Vector3(2.4, 0.5, 2.4)     # footprint x, z and the visible depth below the top
@@ -51,6 +65,17 @@ var end_b := Vector3.ZERO              # LOG: the second end (the node starts at
 var state := "idle"
 var lifts := 0                         # VENT: times it threw someone (tests, the gallery bot)
 var active := true                     # VENT: false once stop_vent() shut it off
+var target := Vector3.ZERO             # LAUNCH: the landing's middle (local); set by JumpCourse.link
+var hold_fire := false                 # LAUNCH: true keeps the pad from firing
+var needs_power := false               # RAIL: runs only while powered
+var power_group := ""                  # RAIL / GANTRY: the group that powers it (JumpCourse.set_power)
+var powers := ""                       # STATIC: a switch that powers this group when first landed on
+var powered := false
+var _plated := false
+var _gs := 0.0                         # GANTRY: 0 tucked away .. 1 extended
+var _arc := {}                         # LAUNCH: {vy, time, flat}
+var _ring: MeshInstance3D
+var _dots: Node3D
 var raised := true                     # false: under the pool until rise()
 var sinking := false                   # sink() is shaking the pad before it drops
 var _t := 0.0                          # time in the current state
@@ -75,6 +100,23 @@ static func make(p_kind: Kind, at: Vector3, p_size: Vector2 = Vector2(2.4, 2.4),
 	return j
 
 
+## A powered-or-not cargo platform on a rail from `a` to `b`.
+static func make_rail(a: Vector3, b: Vector3, p_size: Vector2 = Vector2(2.2, 2.4), p_needs_power: bool = false, group: String = "") -> JumpPlatform:
+	var j := make(Kind.RAIL, a, p_size, 0.0)
+	j.end_b = b
+	j.needs_power = p_needs_power
+	j.power_group = group
+	return j
+
+
+## A bridge: `extended` is its middle when out (where links measure it), `tucked` where it hides.
+static func make_gantry(extended: Vector3, tucked: Vector3, p_size: Vector2 = Vector2(2.4, 4.8), group: String = "") -> JumpPlatform:
+	var j := make(Kind.GANTRY, extended, p_size, 0.6)
+	j.end_b = tucked
+	j.power_group = group
+	return j
+
+
 ## A log drifting from `a` to `b` (both are the middle of its top face).
 static func make_log(a: Vector3, b: Vector3, p_size: Vector2 = Vector2(2.2, 2.4)) -> JumpPlatform:
 	var j := make(Kind.LOG, a, p_size, 0.0)
@@ -87,6 +129,11 @@ func _ready() -> void:
 	_home = position
 	add_to_group("jump_platforms")
 	_build()
+	if kind == Kind.GANTRY:
+		state = "in"
+		position = end_b
+		visible = false
+		_set_solid(false)
 	if not raised:
 		_sink_out_of_sight()
 
@@ -101,6 +148,16 @@ func footprint() -> Rect2:
 	return Rect2(p.x - size.x * 0.5, p.z - size.z * 0.5, size.x, size.z)
 
 
+## True for the kinds that drift along a line between `_home` and `end_b` (logs and rails).
+func moves() -> bool:
+	return kind == Kind.LOG or kind == Kind.RAIL
+
+
+## Switches a RAIL or GANTRY on or off.
+func set_powered(on: bool) -> void:
+	powered = on
+
+
 ## The top's height right now.
 func top_y() -> float:
 	return (global_position if is_inside_tree() else position).y
@@ -109,6 +166,8 @@ func top_y() -> float:
 ## True while the platform can be stood on (a crumbled cap and a sunk pad cannot).
 func solid() -> bool:
 	if not raised:
+		return false
+	if kind == Kind.GANTRY and state == "in":
 		return false
 	return not (state == "broken" or (kind == Kind.SINKING and state == "under"))
 
@@ -156,12 +215,22 @@ func advance(delta: float) -> void:
 	match kind:
 		Kind.SINKING:
 			_advance_sinking(delta)
-		Kind.LOG:
+		Kind.LOG, Kind.RAIL:
 			_advance_log(delta)
-		Kind.CRUMBLE:
+		Kind.CRUMBLE, Kind.GRATE:
 			_advance_crumble()
-		Kind.VENT:
+		Kind.VENT, Kind.GRAV:
 			_advance_vent()
+		Kind.LAUNCH:
+			_advance_launch()
+		Kind.GANTRY:
+			_advance_gantry(delta)
+		Kind.STATIC:
+			if powers != "" and not _plated and not _riders().is_empty():
+				_plated = true
+				_sound("toxic_bubble", -6.0, 1.6)
+				if get_parent() is JumpCourse:
+					(get_parent() as JumpCourse).set_power(powers, true)
 	if _mesh_root and is_inside_tree():
 		_animate()
 
@@ -194,35 +263,50 @@ func _advance_sinking(delta: float) -> void:
 
 
 func _advance_log(delta: float) -> void:
+	if needs_power and not powered:
+		state = "dead"
+		return
 	state = "pause" if _log_pause > 0.0 else "drift"
 	if _log_pause > 0.0:
 		_log_pause -= delta
 		return
 	var span := maxf(_home.distance_to(end_b), 0.01)
-	_log_s = clampf(_log_s + _log_dir * LOG_SPEED / span * delta * 1.25, 0.0, 1.0)
+	_log_s = clampf(_log_s + _log_dir * _speed() / span * delta * 1.25, 0.0, 1.0)
 	if _log_s <= 0.0 or _log_s >= 1.0:
 		_log_dir = -_log_dir
-		_log_pause = LOG_PAUSE
+		_log_pause = _pause()
 	_move_to(_home.lerp(end_b, smoothstep(0.0, 1.0, _log_s)))
+
+
+func _speed() -> float:
+	return Tuning.RAIL_SPEED if kind == Kind.RAIL else LOG_SPEED
+
+
+func _pause() -> float:
+	return Tuning.RAIL_PAUSE if kind == Kind.RAIL else LOG_PAUSE
 
 
 ## LOG: true while it rests at end 0 (the first) or 1 (the second), with at least `left` s to go.
 func resting_at(end: int, left: float = 0.4) -> bool:
-	if kind != Kind.LOG:
+	if not moves():
 		return true
+	if state == "dead":
+		return _log_s <= 0.0 if end == 0 else _log_s >= 1.0
 	return _log_pause >= left and (_log_s <= 0.0 if end == 0 else _log_s >= 1.0)
 
 
 ## LOG: about how long until it rests at `end` (0 if it is resting there now; long if it is
 ## heading the other way). The bot times the jump onto a sinking pad before a log with it.
 func time_to_rest(end: int) -> float:
-	if kind != Kind.LOG or resting_at(end, 0.0):
+	if not moves() or resting_at(end, 0.0):
 		return 0.0
+	if state == "dead":
+		return 99.0
 	var toward := _log_dir < 0.0 if end == 0 else _log_dir > 0.0
 	if not toward or _log_pause > 0.0:
 		return 99.0
 	var left := _log_s if end == 0 else 1.0 - _log_s
-	return left * maxf(_home.distance_to(end_b), 0.01) / (LOG_SPEED * 1.25)
+	return left * maxf(_home.distance_to(end_b), 0.01) / (_speed() * 1.25)
 
 
 func _advance_crumble() -> void:
@@ -250,7 +334,7 @@ func _advance_vent() -> void:
 				_sound("spore_hiss", -6.0, 0.8)
 		"hiss":
 			if _t >= VENT_WARN:
-				var vy := MoveFeel.launch_speed_for(Tuning.VENT_LIFT)
+				var vy := MoveFeel.launch_speed_for(Tuning.GRAV_LIFT if kind == Kind.GRAV else Tuning.VENT_LIFT)
 				for p in _riders():
 					if p.has_method("launch"):
 						p.launch(vy)
@@ -262,10 +346,55 @@ func _advance_vent() -> void:
 				_set_state("idle")
 
 
+func _advance_launch() -> void:
+	match state:
+		"idle":
+			if not hold_fire and not _riders().is_empty():
+				_set_state("pulse")
+				_sound("spore_hiss", -6.0, 1.5)
+		"pulse":
+			if _t >= Tuning.LAUNCH_WARN:
+				var a := arc()
+				for p in _riders():
+					if p.has_method("launch_arc"):
+						p.launch_arc(a.vy, a.flat, a.time)
+					lifts += 1
+				_set_state("fire")
+				_sound("geyser_burst", -6.0, 1.6)
+		"fire":
+			if _t >= LAUNCH_REARM:
+				_set_state("idle")
+
+
+## LAUNCH: the fixed arc to `target`: {vy, time, flat: the flat velocity held for the flight}.
+func arc() -> Dictionary:
+	if _arc.is_empty():
+		var d := target - _home
+		var f := MoveFeel.launch_flight(d.y)
+		var flat := Vector3(d.x, 0.0, d.z)
+		_arc = {"vy": f.vy, "time": f.time, "flat": flat / f.time}
+	return _arc
+
+
+func _advance_gantry(delta: float) -> void:
+	var span := maxf(_home.distance_to(end_b), 0.01)
+	var was := state
+	_gs = move_toward(_gs, 1.0 if powered else 0.0, Tuning.GANTRY_SPEED / span * delta)
+	state = "in" if _gs <= 0.0 else ("out" if _gs >= 1.0 else "slide")
+	if state != was and was == "in":
+		visible = true
+		_set_solid(true)
+		_sound("urn_smash", -10.0, 0.5)
+	elif state == "in" and was != "in":
+		visible = false
+		_set_solid(false)
+	_move_to(end_b.lerp(_home, smoothstep(0.0, 1.0, _gs)))
+
+
 ## Shuts a vent off for good: it never hisses or lifts again.
 func stop_vent() -> void:
 	active = false
-	if kind == Kind.VENT:
+	if kind == Kind.VENT or kind == Kind.GRAV:
 		_set_state("idle")
 		if _puff:
 			(_puff.material_override as StandardMaterial3D).albedo_color.a = 0.0
@@ -370,6 +499,9 @@ func _build() -> void:
 		Kind.CRUMBLE:
 			body_col = CAP.darkened(0.4)
 			top_col = CAP
+		Kind.LAUNCH, Kind.GRAV, Kind.GANTRY, Kind.RAIL, Kind.GRATE:
+			body_col = ALLOY_DARK
+			top_col = ALLOY
 	if kind == Kind.LOG:
 		# A log lying along Z (across a course that runs along X), squashed so its top reads flat.
 		var log_mesh := CylinderMesh.new()
@@ -396,23 +528,90 @@ func _build() -> void:
 		var r := _part(rim, EnvMaterials.flat(RIM))
 		r.position = Vector3(0.0 if along_x else (size.x - rim_w) * 0.5 * (1 if side == 2 else -1), 0.01,
 				(size.z - rim_w) * 0.5 * (1 if side == 0 else -1) if along_x else 0.0)
-	if kind == Kind.CRUMBLE:
+	if kind == Kind.CRUMBLE or kind == Kind.GRATE:
 		_cracks = _part(_disc(minf(size.x, size.z) * 0.42), EnvMaterials.flat(Color(0.2, 0.14, 0.1)))
 		_cracks.position.y = 0.012
 		_cracks.visible = false
-	if kind == Kind.VENT:
-		var hole := _part(_disc(0.45), EnvMaterials.flat(Color(0.12, 0.14, 0.08), SPORE, 0.6))
+	if kind == Kind.GRATE:
+		_build_slats()
+	if kind in [Kind.LAUNCH, Kind.RAIL, Kind.GANTRY]:
+		_build_lab()
+	if kind == Kind.VENT or kind == Kind.GRAV:
+		var grav := kind == Kind.GRAV
+		var glow := AETHER if grav else SPORE
+		var hole := _part(_disc(0.45), EnvMaterials.flat(Color(0.06, 0.1, 0.14) if grav else Color(0.12, 0.14, 0.08), glow, 0.6))
 		hole.position.y = 0.015
+		if grav:
+			for r in [0.7, 0.95]:   # rings round the emitter: the shape that says "lift"
+				var ring := _part(_disc(r), EnvMaterials.flat(ALLOY_DARK, glow, 0.35))
+				ring.position.y = 0.012
+				ring.scale = Vector3(1.0, 0.5, 1.0)
 		var puff := SphereMesh.new()
 		puff.radius = 0.7
 		puff.height = 2.6
 		var pm := StandardMaterial3D.new()
 		pm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		pm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		pm.albedo_color = Color(SPORE, 0.0)
+		pm.albedo_color = Color(glow, 0.0)
 		_puff = _part(puff, pm)
 		_puff.position.y = 1.2
 		_puff.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## Lab floor grating: dark slats across the top (a shape cue that this floor gives way).
+func _build_slats() -> void:
+	var n := int(size.x / 0.4)
+	for i in n:
+		var slat := BoxMesh.new()
+		slat.size = Vector3(0.12, 0.05, size.z * 0.9)
+		_part(slat, EnvMaterials.flat(ALLOY_DARK)).position = Vector3(-size.x * 0.45 + i * (size.x * 0.9 / maxf(n - 1, 1)), 0.015, 0.0)
+
+
+## The lab kinds' marks: launch chevrons and the landing ring; the rail's cargo stripes; the gantry's truss.
+func _build_lab() -> void:
+	if kind == Kind.LAUNCH:
+		for i in 3:   # chevrons pointing along the throw
+			var ch := BoxMesh.new()
+			ch.size = Vector3(size.x * 0.5, 0.03, 0.14)
+			var c := _part(ch, EnvMaterials.flat(ALLOY_DARK, AETHER, 0.8))
+			c.position = Vector3(0, 0.02, -0.5 + i * 0.5)
+		_ring = _part(_disc(minf(size.x, size.z) * 0.38), EnvMaterials.flat(ALLOY_DARK, AETHER, 0.3))
+		_ring.position.y = 0.012
+		build_arc_marks()
+	elif kind == Kind.RAIL:
+		for i in 2:   # hazard-free cargo stripes (pale, not red: it is safe to stand on)
+			var st := BoxMesh.new()
+			st.size = Vector3(size.x * 0.9, 0.03, 0.16)
+			_part(st, EnvMaterials.flat(Color(0.8, 0.82, 0.86))).position = Vector3(0, 0.02, -0.5 + i)
+	elif kind == Kind.GANTRY:
+		for i in int(size.z / 0.8):
+			var rib := BoxMesh.new()
+			rib.size = Vector3(size.x * 0.96, 0.05, 0.1)
+			_part(rib, EnvMaterials.flat(ALLOY_DARK, AETHER, 0.25)).position = Vector3(0, 0.02, -size.z * 0.5 + 0.4 + i * 0.8)
+
+
+## The arc dots and landing ring a launch pad draws while someone stands on it (shown by _animate).
+func build_arc_marks() -> void:
+	if _dots != null or kind != Kind.LAUNCH:
+		return
+	_dots = Node3D.new()
+	_mesh_root.add_child(_dots)
+	var d := target - _home
+	var peak := maxf(d.y, 0.0) + Tuning.LAUNCH_APEX
+	var steps := int(maxf(Vector2(d.x, d.z).length() / 0.9, 4.0))
+	for i in range(1, steps):
+		var t := float(i) / steps
+		var dot := MeshInstance3D.new()
+		dot.mesh = _disc(0.11)
+		dot.material_override = EnvMaterials.flat(AETHER, AETHER, 1.2)
+		dot.position = Vector3(d.x * t, 0.03 + d.y * t + (peak - maxf(d.y, 0.0)) * 4.0 * t * (1.0 - t), d.z * t)
+		_dots.add_child(dot)
+	var land := MeshInstance3D.new()
+	land.mesh = _disc(1.0)
+	land.material_override = EnvMaterials.flat(AETHER, AETHER, 1.0)
+	land.position = Vector3(d.x, d.y + 0.03, d.z)
+	_dots.add_child(land)
+	_dots.visible = false
 
 
 ## A lily pad (fen skin): a rounded-square pad (a superellipse, so it covers the collider's square
@@ -608,10 +807,18 @@ func _animate() -> void:
 	_mesh_root.visible = true
 	_mesh_root.scale = Vector3.ONE
 	match kind:
+		Kind.LAUNCH:
+			if _dots:
+				_dots.visible = state == "pulse" or (state == "idle" and not _riders().is_empty())
+			if state == "pulse":
+				_mesh_root.position.y = sin(_t * 50.0) * 0.015
+				_ring.scale = Vector3.ONE * (1.0 + 0.5 * _t / Tuning.LAUNCH_WARN)
+			else:
+				_ring.scale = Vector3.ONE
 		Kind.SINKING:
 			if state == "wobble":
 				_mesh_root.position.y = sin(_t * 26.0) * 0.04
-		Kind.CRUMBLE:
+		Kind.CRUMBLE, Kind.GRATE:
 			_cracks.visible = state == "cracking"
 			if state == "cracking":
 				_mesh_root.position.x = sin(_t * 60.0) * 0.03 * (_t / CRUMBLE_DELAY)
@@ -619,7 +826,7 @@ func _animate() -> void:
 				var grow := clampf((_t - (CRUMBLE_REGROW - 0.6)) / 0.6, 0.0, 1.0)
 				_mesh_root.visible = grow > 0.0
 				_mesh_root.scale = Vector3.ONE * maxf(grow, 0.01)
-		Kind.VENT:
+		Kind.VENT, Kind.GRAV:
 			var a := 0.0
 			if state == "hiss":
 				a = 0.15 + 0.2 * (_t / VENT_WARN)

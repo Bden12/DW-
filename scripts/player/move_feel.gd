@@ -72,6 +72,23 @@ static func apex_of(vy0: float, dt: float = 1.0 / 240.0) -> float:
 	return y
 
 
+## Launch pads (step 216): the launch speed that peaks `apex` m above the higher of the two ends, and
+## the flight time until the body is `dy` m above the takeoff on the way down. The player is held to a
+## constant horizontal speed (dist / time) for that time, so the landing is where the ring says.
+static func launch_flight(dy: float, apex_over: float = Tuning.LAUNCH_APEX, dt: float = 1.0 / 240.0) -> Dictionary:
+	var vy0 := launch_speed_for(maxf(dy, 0.0) + apex_over)
+	var y := 0.0
+	var vy := vy0
+	var t := 0.0
+	while t < 6.0:
+		vy -= gravity(PlayerController.GRAVITY, vy, true) * dt
+		y += vy * dt
+		t += dt
+		if vy < 0.0 and y <= dy:
+			break
+	return {"vy": vy0, "time": t}
+
+
 ## The launch speed whose apex is `height` metres up (spore-vent lifts). Bisects apex_of, because
 ## the apex hang makes sqrt(2gh) wrong.
 static func launch_speed_for(height: float) -> float:

@@ -56,7 +56,12 @@ func test_teaching_course_passes_validator() -> void:
 	var kinds := {}
 	for p in c.platforms:
 		kinds[p.kind] = true
-	check(kinds.size() == JumpPlatform.Kind.size(), "every platform kind is taught")
+	check(kinds.size() == 5, "the region 2 kinds are taught")
+	var k2 := JumpCourse.kit2()
+	for p in k2.platforms:
+		kinds[p.kind] = true
+	check(kinds.size() == JumpPlatform.Kind.size(), "with the kit 2 course, every platform kind is taught")
+	k2.free()
 	c.free()
 
 
@@ -221,5 +226,178 @@ func test_fall_costs_and_returns() -> void:
 	check(p.hp == 0.6, "does not raise HP either")
 	check(not JumpCourse.is_fall_point(TestCase.tree, c.mark(1)), "a pad top is not a fall point")
 	check(JumpCourse.is_fall_point(TestCase.tree, o + Vector3(8, 0, 0)), "the pool is")
+	p.free()
+	c.free()
+
+
+# --- Movement kit 2 (step 216, plan row R3-03) --------------------------------------------------
+
+class Probe extends Node3D:
+	var thrown := []
+	func launch_arc(vy: float, flat: Vector3, seconds: float) -> void:
+		thrown.append([vy, flat, seconds])
+
+
+func test_kit2_course_passes_both_checks() -> void:
+	var c := JumpCourse.kit2()
+	check(c.validate().is_empty(), "sizing: %s" % [c.validate()])
+	check(c.shape_issues().is_empty(), "shape: %s" % [c.shape_issues()])
+	check(c.bot_waypoints().size() == c.links.size(), "a waypoint per link")
+	var launches := 0
+	for wp in c.bot_waypoints():
+		if wp.get("kind", "") == "launch":
+			launches += 1
+			check(wp.action == "jump", "a launch waypoint rides the jump dispatch")
+	check(launches == 1, "one launch waypoint")
+	check(c.fall_kind == "coolant", "a coolant pool")
+	c.free()
+
+
+func test_validator_catches_bad_launches() -> void:
+	var c := JumpCourse.new()
+	var P := JumpPlatform.Kind
+	var pad := c.add(JumpPlatform.make(P.LAUNCH, Vector3(0, 1, 0)))
+	var far := c.add(JumpPlatform.make(P.STATIC, Vector3(0, 1, -14.0)))
+	var high := c.add(JumpPlatform.make(P.STATIC, Vector3(7.0, 4.6, 0.0)))
+	var plain := c.add(JumpPlatform.make(P.STATIC, Vector3(0, 1, 5.0)))
+	c.link(pad, far, "launch")
+	c.link(pad, high, "launch")
+	c.link(plain, far, "launch")
+	var errs := " ".join(c.validate())
+	check("launch gap" in errs, "too far: " + errs)
+	check("launch rise" in errs, "too high")
+	check("must start on a launch pad" in errs, "plain pad")
+	c.free()
+
+
+## The arc is simulated with the player's real gravity: it lands on the mark at every legal gap and rise.
+func test_launch_arc_lands_on_the_mark() -> void:
+	for d in [Vector3(0, 0, -5), Vector3(3, 2.2, -7), Vector3(0, 3.0, -9.0), Vector3(-6, -1.0, 4)]:
+		var pl := JumpPlatform.make(JumpPlatform.Kind.LAUNCH, Vector3(0, 1, 0))
+		pl.target = Vector3(0, 1, 0) + d
+		var a := pl.arc()
+		var y := 0.0
+		var vy: float = a.vy
+		var t := 0.0
+		var dt := 1.0 / 60.0
+		while t < a.time:
+			vy -= MoveFeel.gravity(PlayerController.GRAVITY, vy, true) * dt
+			y += vy * dt
+			t += dt
+		check(absf(y - d.y) < 0.5, "%s: lands %.2f m off the height" % [d, y - d.y])
+		var run: Vector3 = a.flat * a.time
+		check(absf(run.x - d.x) < 0.01 and absf(run.z - d.z) < 0.01, "%s: flat run %s" % [d, run])
+		check(a.flat.length() < 12.0, "%s: throw speed %.1f stays readable" % [d, a.flat.length()])
+		pl.free()
+
+
+func test_launch_pad_warns_then_throws() -> void:
+	var pl := JumpPlatform.make(JumpPlatform.Kind.LAUNCH, Vector3(0, 1, 0))
+	pl.target = Vector3(0, 3, -8)
+	var n := Probe.new()
+	n.position = pl.position + Vector3(0, 0.05, 0)
+	pl._who = [n]
+	pl.advance(0.02)
+	check(pl.state == "pulse", "the pulse starts on landing")
+	pl.advance(Tuning.LAUNCH_WARN * 0.5)
+	check(n.thrown.is_empty(), "nothing thrown during the warning")
+	pl.advance(Tuning.LAUNCH_WARN)
+	check(n.thrown.size() == 1 and pl.state == "fire", "then the throw")
+	pl.advance(JumpPlatform.LAUNCH_REARM + 0.1)
+	pl.hold_fire = true
+	pl.advance(0.02)
+	check(pl.state == "idle", "a held pad stays quiet")
+	n.free()
+	pl.free()
+
+
+func test_grate_and_grav_reuse_the_old_clocks() -> void:
+	var g := JumpPlatform.make(JumpPlatform.Kind.GRATE, Vector3(0, 1, 0))
+	var n := _stand(g)
+	g.advance(0.02)
+	check(g.state == "cracking", "a grate cracks on landing")
+	g.advance(JumpPlatform.CRUMBLE_DELAY)
+	check(g.state == "broken" and not g.solid(), "gives way after 0.8 s")
+	n.position = Vector3(10, 0, 0)
+	g.advance(JumpPlatform.CRUMBLE_REGROW + 0.1)
+	check(g.state == "idle" and g.solid(), "back in 4 s")
+	n.free()
+	g.free()
+	var v := JumpPlatform.make(JumpPlatform.Kind.GRAV, Vector3(0, 1, 0))
+	var m := _stand(v)
+	v.advance(0.02)
+	check(v.state == "hiss", "a grav lift warns first")
+	v.advance(JumpPlatform.VENT_WARN + 0.1)
+	check(v.state == "puff" and v.lifts == 1, "then lifts")
+	m.free()
+	v.free()
+
+
+func test_rail_runs_only_while_powered() -> void:
+	var r := JumpPlatform.make_rail(Vector3(0, 1, 0), Vector3(0, 1, 6), Vector2(2.2, 2.4), true, "g")
+	for i in 120:
+		r.advance(1.0 / 60.0)
+	check(r.position.z == 0.0 and r.resting_at(0, 5.0), "an unpowered rail waits at its first stop")
+	check(not r.resting_at(1, 0.0) and r.time_to_rest(1) >= 99.0, "and is not about to arrive")
+	r.set_powered(true)
+	var moved := false
+	for i in 400:
+		r.advance(1.0 / 60.0)
+		moved = moved or r.position.z > 1.0
+	check(moved, "powered, it runs")
+	r.set_powered(false)
+	var at := r.position.z
+	for i in 60:
+		r.advance(1.0 / 60.0)
+	check(r.position.z == at, "unpowered again, it stops where it is")
+	var free_rail := JumpPlatform.make_rail(Vector3(0, 1, 0), Vector3(0, 1, 6))
+	for i in 200:
+		free_rail.advance(1.0 / 60.0)
+	check(free_rail.position.z > 0.5, "an unpowered-by-design rail always runs")
+	r.free()
+	free_rail.free()
+
+
+func test_switch_pad_powers_the_gantry() -> void:
+	var c := JumpCourse.kit2()
+	var sw: JumpPlatform = c.platforms[6]
+	var g: JumpPlatform = c.platforms[7]
+	c.position = Vector3(600, 0, 600)
+	TestCase.tree.root.add_child(c)
+	check(g.state == "in" and not g.solid(), "the gantry starts tucked away")
+	var n := Node3D.new()
+	n.position = sw.position + c.position + Vector3(0, 0.05, 0)
+	sw._who = [n]
+	sw.advance(0.02)
+	check(g.powered, "landing on the switch powers its group")
+	for i in 200:
+		g.advance(1.0 / 60.0)
+	check(g.state == "out" and g.solid(), "it slides out and takes weight")
+	check(g.position.distance_to(g._home) < 0.01, "to its marked place: %s vs %s" % [g.position, g._home])
+	n.free()
+	c.free()
+
+
+func test_coolant_fall_chills_instead_of_poisoning() -> void:
+	var c := JumpCourse.kit2()
+	c.position = Vector3(700, 0, 700)
+	TestCase.tree.root.add_child(c)
+	var p := PlayerController.new()
+	TestCase.tree.root.add_child(p)
+	p.max_hp = 100.0
+	p.hp = 100.0
+	c.return_player(p)
+	check(absf(p.hp - 94.0) < 0.01, "6%% of max HP: %.1f" % p.hp)
+	check(p.statuses.stacks(Enums.Status.CHILL) == 1, "one Chill stack")
+	check(not p.statuses.has(Enums.Status.POISON), "no Poison")
+	c.fall_kind = "pit"
+	p.statuses.clear_debuffs(true)
+	p.hp = 100.0
+	c.return_player(p)
+	check(absf(p.hp - 94.0) < 0.01 and not p.statuses.has(Enums.Status.CHILL), "a cargo pit costs HP only")
+	p.hp = 3.0
+	c.fall_kind = "coolant"
+	c.return_player(p)
+	check(p.hp == 1.0 and not p.statuses.has(Enums.Status.CHILL), "never kills, no stack at low HP")
 	p.free()
 	c.free()

@@ -8,9 +8,10 @@ extends SceneTree
 ##             the cap crumbling, the vent puffing
 ##     shaped: the shape rules' model course (JumpCourse.shaped) framed whole, the player in the
 ##             air over its rest pad
+##     kit2:   Movement kit 2's model course (JumpCourse.kit2), framed whole mid-throw
 ##   godot --headless --path . --script res://tools/jump_gallery.gd -- - cross [shaped]
 ##     cross:  the bot (JumpBot) crosses every link from the ramp; prints each link's landings and
-##             falls, and exits 1 unless every link was landed. `shaped` crosses the model course.
+##             falls, and exits 1 unless every link was landed. `shaped` crosses the model course (`kit2`: the Region 3 course).
 
 var arena
 var frames := 0
@@ -36,6 +37,8 @@ func _initialize() -> void:
 		which = args[2]
 	if mode == "shaped":
 		which = "shaped"
+	if mode == "kit2":
+		which = "kit2"
 	arena = load("res://scenes/test_arena.tscn").instantiate()
 	arena.use_save = false
 	root.add_child(arena)
@@ -66,7 +69,7 @@ func _place(player: PlayerController) -> void:
 	for e in arena.get_tree().get_nodes_in_group("enemies"):
 		e.process_mode = Node.PROCESS_MODE_DISABLED
 		e.visible = false
-	course = JumpCourse.shaped() if which == "shaped" else JumpCourse.teaching()
+	course = JumpCourse.shaped() if which == "shaped" else (JumpCourse.kit2() if which == "kit2" else JumpCourse.teaching())
 	var base := player.global_position
 	course.position = _open_spot(player, base, _footprint(course))
 	arena.field.add_child(course)
@@ -84,7 +87,7 @@ func _footprint(c: JumpCourse) -> Rect2:
 	var r := c.pool
 	for pl in c.platforms:
 		r = r.merge(Rect2(pl._home.x - pl.size.x * 0.5, pl._home.z - pl.size.z * 0.5, pl.size.x, pl.size.z))
-		if pl.kind == JumpPlatform.Kind.LOG:
+		if pl.moves():
 			r = r.expand(Vector2(pl.end_b.x, pl.end_b.z))
 	return r.expand(Vector2(-7.5, 0)).grow(1.0)
 
@@ -170,6 +173,29 @@ func _pose(player: PlayerController) -> bool:
 			if frames == 4:
 				var fp := _footprint(course)
 				arena.rig.frame_room(c + Vector3(fp.get_center().x, 0, fp.get_center().y), fp.size * 0.8)
+		"kit2":
+			# Mid-throw over the launch arc, the pad pulsing, the gantry half out, the rail mid-run.
+			player.global_position = c + Vector3(8.1, 3.6, -8.5)
+			if frames == 4:
+				var fp := _footprint(course)
+				arena.rig.frame_room(c + Vector3(fp.get_center().x, 0, fp.get_center().y), fp.size * 0.8)
+			if frames == 10:
+				var p := course.platforms
+				p[3].state = "pulse"
+				p[3]._t = 0.3
+				p[5]._log_s = 0.5
+				p[5]._move_to(p[5]._home.lerp(p[5].end_b, 0.5))
+				p[7].powered = true
+				p[7]._gs = 0.55
+				p[7].state = "slide"
+				p[7].visible = true
+				p[7]._move_to(p[7].end_b.lerp(p[7]._home, 0.55))
+				p[1].state = "cracking"
+				p[1]._t = 0.5
+				p[8].state = "hiss"
+				p[8]._t = 0.4
+				for pl in p:
+					pl.set_physics_process(false)
 		"states":
 			player.global_position = c + Vector3(17.0, 3.0, 4.5)
 			if frames == 10:
