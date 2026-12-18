@@ -53,6 +53,8 @@ source with a reach check in `tools/blightroot_map.py`); its bot run is `check.s
 5. **Secrets** (always, 2–4): put a passage letter and a room letter on the map, paired in `SECRETS` (and listed in `SECRET_MARKS`). The first one goes near the start.
    - They lead to hidden treasure or a challenge (a hazard run or a timed `Trial`).
    - They are roofed over and kept off the map until found; `secret_found` reports the count.
+   - Every attack opens them (step 196): a new thing struck by blows joins `ShotBreak.GROUP` with `strike()`,
+     `surface_distance()` and `hit_by_segment()` (copy `BreakableWall` / `RotBulb`), so rounds, spells and relic blasts reach it too.
 6. **Map reveal:** cells uncover as you explore (`Minimap.reveal_around`); never reveal early.
 7. **Lighting:** `DUNGEON_LOOK` (the approved look, AGENTS.md); glow only on aether.
 8. **Hook-up:** the dungeon is its own place, built far from its field (never edge to edge):

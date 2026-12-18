@@ -1248,16 +1248,22 @@ func _hit_breakables(reach: float, arc: float) -> void:
 		to.y = 0.0
 		if arc < 360.0 and to.length() > 0.6 and rad_to_deg(forward().angle_to(to.normalized())) > maxf(arc * 0.5, 60.0):
 			continue
-		var wall := w is BreakableWall
 		# Urns (step 40) smash with a word over them; a Tidepot hiding as one wakes up.
 		var note: String = w.break_note() if w.has_method("break_note") else ""
-		if w.strike():
-			if note != "":
-				popup_text(note, Color(0.85, 0.75, 0.6))
-			else:
-				notify.emit("The wall crumbles! A hidden room..." if wall else "The war banner falls!")
+		ShotBreak.stamp(w)   # a relic ring on the same blow doesn't strike it again (step 196)
+		break_feedback(w, w.strike(), note)
+
+
+## The word over a breakable a blow reached (melee here; rounds, spells and relic blasts through
+## ShotBreak, step 196).
+func break_feedback(w: Node3D, broke: bool, note: String = "") -> void:
+	if broke:
+		if note != "":
+			popup_text(note, Color(0.85, 0.75, 0.6))
 		else:
-			popup_text("crack", Color(0.85, 0.75, 0.6))
+			notify.emit("The wall crumbles! A hidden room..." if w is BreakableWall else "The war banner falls!")
+	else:
+		popup_text("crack", Color(0.85, 0.75, 0.6))
 
 
 func _echo(mult: float) -> void:
@@ -1549,6 +1555,7 @@ func _blast(at: Vector3, radius: float, mult: float) -> void:
 	FinisherFx.flash(get_parent(), at + Vector3(0, 0.6, 0), weapon.color.lightened(0.4), radius * 0.8, 0.16)
 	Sfx.play(SfxHits.blast_sound(weapon.family), at + Vector3(0, 0.5, 0), -4.0 if radius > 1.5 else -9.0,
 		1.0 if radius > 1.5 else 1.25)
+	ShotBreak.in_radius(get_tree(), at, radius)   # secret walls and rot bulbs in the burst (step 196)
 	var rocket := weapon.family == "Launcher"
 	if rocket and radius >= weapon.blast_radius:   # the rocket's own fireball (not the bomblets'): a column, a wide shock ring, sparks
 		FinisherFx.afterburst(get_parent(), at, radius, weapon.color)
@@ -1688,6 +1695,7 @@ func charge_attack() -> void:
 		_groundbreaker()
 	if _relic_is(RelicDef.Effect.QUAKE_RING):
 		_show_ring(relic.radius, Color(0.9, 0.7, 0.3))
+		ShotBreak.in_radius(get_tree(), global_position, relic.radius)
 		for e in get_tree().get_nodes_in_group("enemies"):
 			var enemy := e as Combatant
 			if enemy and not enemy.is_dead() and _in_arc(enemy, relic.radius, 360.0):
@@ -1746,6 +1754,7 @@ func _vortex(power: float) -> bool:
 	var at := impact_point(weapon.reach * 1.15)
 	_show_ring_at(at, relic.radius, Color(0.6, 0.5, 1.0))
 	Sfx.play("whoosh_heavy", at, -6.0, 0.6, true)
+	ShotBreak.in_radius(get_tree(), at, relic.radius)
 	var any := false
 	for e in get_tree().get_nodes_in_group("enemies"):
 		var c := e as Combatant
@@ -1872,6 +1881,7 @@ func _release_spell(s: SpellDef, boost: float = 1.0) -> void:
 		SpellDef.Shape.CONE:
 			_utility_fx(s)
 			var f := forward()
+			ShotBreak.in_cone(get_tree(), global_position, f, s.range, s.radius)
 			for e in get_tree().get_nodes_in_group("enemies"):
 				var enemy := e as Combatant
 				if enemy == null or enemy.is_dead():
@@ -1893,6 +1903,7 @@ func _release_spell(s: SpellDef, boost: float = 1.0) -> void:
 			_show_ring_at(center, s.radius, s.color)
 			SpellFx.cast_flash(get_parent(), global_position + Vector3(0, 1.0, 0) + forward() * 0.6, s.element, SpellFx.weight(s))
 			SpellFx.impact(get_parent(), center + Vector3(0, 0.4, 0), s.element, SpellFx.weight(s))
+			ShotBreak.in_radius(get_tree(), center, s.radius)
 			for e in get_tree().get_nodes_in_group("enemies"):
 				var enemy := e as Combatant
 				var to := enemy.global_position - center
