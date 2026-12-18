@@ -355,8 +355,7 @@ Every piece speaks `BuildEvents` (GDD 22); stats are % shares; prices in `Tuning
 - Check `claude/builds-b10` (targeted chests, rotating vendor) before R3-18 so the pieces land in its systems.
 
 ## Draft layouts
-R3-08 drew the Grounds (`tools/aetherworks_map.py`, step 226: 51 x 54 cells, glyphs in its docstring, slots `G` relays, `K` console, `l` terminals, the siege arena `AetherworksField.ARENA`; R3-09, step 227, filled the relay, console and terminal slots and added `W` pocket walls and `D` barred doors). Not drawn yet: R3-13 (dungeon); it draws it with a generator script like `tools/gloamfen_map.py` /
-`tools/blightroot_map.py`, from the shapes above. Legend to keep: `L` laser gate, `S` sweeper (`s` low), `~` coolant,
+R3-08 drew the Grounds (`tools/aetherworks_map.py`, step 226: 51 x 54 cells, glyphs in its docstring, slots `G` relays, `K` console, `l` terminals, the siege arena `AetherworksField.ARENA`; R3-09, step 227, filled the relay, console and terminal slots and added `W` pocket walls and `D` barred doors). R3-13 drew the Crucible (`tools/crucible_map.py`, step 233: 47 x 51 cells, glyphs in its docstring; GDD 09 "The Crucible"). Legend to keep: `L` laser gate, `S` sweeper (`s` low), `~` coolant,
 `=` conveyor (arrow letters for direction in the script), `T` tripwire, `G` generator / relay, `K` key door, `Y` secret
 wall, `e` event spot, `P` patrol; check every letter against `FloorHazard.MARKERS` and the Spire's letters before use.
 

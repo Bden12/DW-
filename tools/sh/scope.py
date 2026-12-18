@@ -12,6 +12,7 @@ Runs, narrowest first:
                         elite traits, statuses, the Leviathan's lightning tiles
   --full                region 1 end to end: when a change needs two of smoke / spire / late
   --region <key>        a later region's own route (gloamfen, aetherworks); never covered by --full
+  --region <key> --at <siege|dungeon>   only that part of the region (files only it plays)
 The hook (.claude/hooks/guard_bash.py) uses needed_runs() to question a run wider or narrower than this.
 Rules are first match per file; edit RULES when a new area or file family appears.
 """
@@ -27,11 +28,21 @@ INFRA = ("tests/smoke_", "tests/run_tests", "tests/test_case", "tests/fixtures/"
 GAME = ("scripts/", "scenes/", "assets/", "project.godot")
 
 # (pattern on the path, runs it needs, why). First match wins; anything else under GAME is --smoke.
+# A region's part of the route ("region <key> at <start>", the --at start points of smoke_arena.gd)
+# comes before the whole region: a file only one part plays starts the bot there.
 RULES = [
-    (r"aetherworks|crucible|robot_|lockdown_|sentry_line|prototype_module|overseer|drone|/lab_|lab_terminal",
-     ["region aetherworks"], "region 3 (Aetherworks, the Crucible, robots)"),
-    (r"gloamfen|blightroot|blight|gloam_|thornwarden|/rot_",
-     ["region gloamfen"], "region 2 (Gloamfen, Blightroot Hollow)"),
+    (r"lockdown_",
+     ["region aetherworks at siege"], "region 3's Lockdown Siege (starts at the siege)"),
+    (r"gate_siege|siege_lane",
+     ["region gloamfen at siege", "region aetherworks at siege"], "the shared gate siege (both regions' sieges)"),
+    (r"aetherworks|crucible|robot_|sentry_line|prototype_module|overseer|drone|/lab_|lab_terminal",
+     ["region aetherworks"], "region 3 (Aetherworks, the Crucible, robots; the Crucible has no --at start yet)"),
+    (r"blightroot|thornwarden|gloam_matriarch",
+     ["region gloamfen at dungeon"], "region 2's dungeon, Blightroot Hollow and its bosses (starts at its door)"),
+    (r"/rot_",
+     ["region gloamfen at siege"], "region 2's siege (rot caches, sacs, the Blightheart)"),
+    (r"gloamfen|blight|gloam_",
+     ["region gloamfen"], "region 2 (Gloamfen field and everything after it)"),
     (r"spire_leviathan|floor_hazard|hazard_surface|elite_traits",
      ["spire", "late"], "the Leviathan, floor hazards or elite traits: the Spire run and the late phases"),
     (r"forge|masterwork|evolution|evolve|save_service|player_progress|difficulty|status_effects|"
@@ -90,7 +101,16 @@ def needed_runs(files):
         need = {NEUTRAL[f] for f in files if f in NEUTRAL}
     r1 = [r for r in R1 if r in need]
     runs = ["full"] if len(r1) >= 2 else r1
-    runs += sorted(r for r in need if r.startswith("region"))
+    starts = {}   # region key -> start points ("" = the whole route)
+    for r in need:
+        if r.startswith("region"):
+            parts = r.split()
+            starts.setdefault(parts[1], set()).add(parts[3] if len(parts) > 3 else "")
+    for key in sorted(starts):
+        at = starts[key]
+        # Two parts, or a part and the whole: the whole route plays them all.
+        runs.append("region %s --at %s" % (key, next(iter(at))) if len(at) == 1 and "" not in at
+                    else "region " + key)
     return ["--" + r for r in runs]
 
 
@@ -106,8 +126,16 @@ CASES = [
     (["scripts/core/tuning.gd"], ["--spire"]),
     (["scripts/core/tuning.gd", "scripts/economy/shop.gd"], ["--smoke"]),
     (["scripts/core/tuning.gd", "scripts/enemies/robot_rules.gd"], ["--region aetherworks"]),
-    (["scripts/enemies/gloam_matriarch.gd"], ["--region gloamfen"]),
-    (["scripts/world/blightroot_hollow.gd", "scripts/world/floor_hazard.gd"], ["--full", "--region gloamfen"]),
+    (["scripts/enemies/gloam_matriarch.gd"], ["--region gloamfen --at dungeon"]),
+    (["scripts/world/blightroot_hollow.gd", "scripts/world/floor_hazard.gd"], ["--full", "--region gloamfen --at dungeon"]),
+    (["scripts/world/blightroot_courses.gd", "scripts/enemies/thornwarden.gd"], ["--region gloamfen --at dungeon"]),
+    (["scripts/world/rot_heart.gd"], ["--region gloamfen --at siege"]),
+    (["scripts/world/rot_cache.gd", "scripts/world/blightroot_hollow.gd"], ["--region gloamfen"]),
+    (["scripts/world/gloamfen_field.gd"], ["--region gloamfen"]),
+    (["scripts/world/gloamfen_field.gd", "scripts/world/blightroot_hollow.gd"], ["--region gloamfen"]),
+    (["scripts/world/gate_siege.gd"], ["--region aetherworks --at siege", "--region gloamfen --at siege"]),
+    (["scripts/world/lockdown_pods.gd"], ["--region aetherworks --at siege"]),
+    (["scripts/world/crucible.gd"], ["--region aetherworks"]),
     (["scripts/enemies/spire_leviathan.gd"], ["--full"]),
     (["scripts/world/drowned_spire.gd"], ["--spire"]),
     (["scripts/items/masterwork.gd", "scripts/creature/evolution_service.gd"], ["--late"]),
@@ -157,7 +185,7 @@ def main():
     for f in sorted(files):
         r, why = classify(f)
         if r:
-            print("  %-48s %-22s %s" % (f[:48], " ".join("--" + x for x in r), why))
+            print("  %-48s %-30s %s" % (f[:48], " ".join("--" + x.replace(" at ", " --at ") for x in r), why))
 
 
 if __name__ == "__main__":

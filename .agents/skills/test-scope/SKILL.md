@@ -20,8 +20,10 @@ run what scope.py names for the merged files).
 | Spire rooms, waves, secrets, Sluiceguard, boss uniques, the dungeon framework | `check.sh --spire` (the Spire alone, from the entry fixture) | ~5 min |
 | Forge, evolution, saves, Hard / difficulty, elite traits, statuses, KO | `check.sh --late` (only the phases after the Spire, from the entry fixture) | ~3 min |
 | Leviathan, floor hazards, elite traits, shared enemy code (`scripts/enemies/` outside a region) | `--spire` while iterating, then `--full` once | |
-| Region 2 (Gloamfen, Blightroot Hollow, its boss) | `check.sh --region gloamfen [--at field|siege|dungeon]` | 3-8 min |
-| Region 3 (Aetherworks, the Crucible, robots) | `check.sh --region aetherworks` | |
+| Region 2 dungeon (Blightroot Hollow, its courses, its bosses) | `check.sh --region gloamfen --at dungeon` | |
+| Region 2 siege (`rot_*`); the shared `gate_siege`/`siege_lane` (both regions) | `--region gloamfen --at siege` (+ `--region aetherworks --at siege`) | 3 min |
+| Region 2 field, or two of its parts | `check.sh --region gloamfen` (whole route) | 8 min |
+| Region 3 (Aetherworks, the Crucible, robots); its Lockdown Siege alone: `--at siege` | `check.sh --region aetherworks` | |
 | Region 1 across two of field / Spire / late | `check.sh --full` | 10-15 min |
 | Enemy HP, defence, player damage, weapons (hits to kill) | `tools/hits_table.gd` (seconds), then a `--spire` balance pass | |
 | Enemy counts, damage, cooldowns (how hard a room is) | `balance_run.gd -- --spire` ×3 | |
@@ -29,6 +31,8 @@ run what scope.py names for the merged files).
 Shared tables (`Tuning`, `Enums`, `EnemyProfiles`, `Encounter`, `SliceContent`) follow the other files
 changed with them: a region-3 enemy's `Tuning` row needs `--region aetherworks`, not `--full`.
 A region change does not need `--smoke` or `--full` "to be safe" unless scope.py names region-1 files too.
+When scope.py names `--at <part>` (files only that part plays), the hook blocks the whole route; a new
+region's dungeon gets its own `--at dungeon` rule in `scope.py` RULES once the bot can start there.
 When a new area or file family appears, add its rule to `RULES` in `tools/sh/scope.py`. A new bot
 check goes in the list of the mode that computes it (`QUICK_CHECKS`, `SPIRE_CHECKS`, `LATE_CHECKS`,
 or `FULL_ONLY_CHECKS` if it needs two areas in one run): `scope.py --test` (run by `check.sh`) fails
