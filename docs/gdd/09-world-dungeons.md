@@ -770,7 +770,7 @@ their bands and shifts; region 1 is untouched (`test_gloamfen_floor.gd`).
 
 - About +17% HP and +15% damage per regular. 0 rows under the GDD 09 minimums before or after.
 - Bosses: Thornwarden HP 3170 → 3610 and STR 78 → 89. Matriarch HP 8400 → 9400 and STR 95 → 109 (+12–14%). No boss rule changed.
-- Side effects: XP per kill +25% (`10 × level`). Tech gain per hit is higher for an under-level player (the
+- Side effects: XP, shards and gold per kill +25% (`Tuning.ENEMY_*_PER_LEVEL` × level). Tech gain per hit is higher for an under-level player (the
   level-gap factor goes from 1.25 to 1.45, capped at 1.5). The loot grade is unchanged (Lv 16 and 20 are both Beta).
 - Bot (`--region gloamfen --at dungeon`): Thornwarden 55 s before, 69 and 60 s after. Matriarch 90 and 70 s after.
   One of two runs after left valve 1's room uncleared; the rerun passed. Watch for it.
