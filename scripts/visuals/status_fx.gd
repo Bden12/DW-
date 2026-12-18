@@ -143,7 +143,7 @@ static func _build(root: Node3D, kind: int, h: float, r: float, core: Color, edg
 					var s := FxKit.part(ring, FxKit.shard(), FxKit.SOLID, core, edge, d * (r + 0.55))
 					s.look_at(ring.to_global(Vector3.ZERO), Vector3.UP, true)
 					s.rotate_object_local(Vector3.FORWARD, tilt)
-					s.scale = Vector3(0.9, 3.2, 0.6)
+					s.scale = Vector3(0.35, 4.2, 0.5)
 			_spin(ring, 0.5)
 			var tw := ring.create_tween().set_loops()
 			tw.tween_property(ring, "scale", Vector3.ONE * 1.12, 0.18).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
