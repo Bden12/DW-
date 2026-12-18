@@ -7,7 +7,7 @@ plus uncommitted and untracked files). Prints the run(s) to use before merging, 
 Runs, narrowest first:
   unit                  docs, text, skills, tools, unit tests (no bot)
   --smoke               camp, menus, HUD, field, shops, loot, items, the player (+ title bot)
-  --spire               the Spire alone: its rooms, waves, bosses, the dungeon framework, enemy code
+  --spire               the Spire alone: its rooms, waves, bosses, the dungeon framework
   --late                the phases after the Spire: forge, evolution, save, Hard, floor hazards,
                         elite traits, statuses, the Leviathan's lightning tiles
   --full                region 1 end to end: when a change needs two of smoke / spire / late
@@ -32,14 +32,18 @@ RULES = [
      ["region aetherworks"], "region 3 (Aetherworks, the Crucible, robots)"),
     (r"gloamfen|blightroot|blight|gloam_|thornwarden|/rot_",
      ["region gloamfen"], "region 2 (Gloamfen, Blightroot Hollow)"),
-    (r"spire_leviathan|floor_hazard|hazard_surface",
-     ["spire", "late"], "the Leviathan or floor hazards: the Spire run and the late lightning/hazard phases"),
-    (r"forge|masterwork|evolution|evolve|save_service|player_progress|difficulty|elite_traits|status_effects|"
+    (r"spire_leviathan|floor_hazard|hazard_surface|elite_traits",
+     ["spire", "late"], "the Leviathan, floor hazards or elite traits: the Spire run and the late phases"),
+    (r"forge|masterwork|evolution|evolve|save_service|player_progress|difficulty|status_effects|"
      r"knock_?out|respawn",
      ["late"], "forge, evolution, save, Hard, elite traits or statuses (the phases after the Spire)"),
+    (r"dungeon_door",   # the field walks through the door; --spire goes straight in
+     ["smoke"], "the dungeon door (the quick run walks through it)"),
     (r"drowned_spire|spire_kit|sluiceguard|crown_chamber|water_tornado|spout_pup|dungeon_|ambush_room|"
-     r"tile_layout|trial|secret|puzzle|scripts/enemies/",
-     ["spire"], "the Spire, the dungeon framework or enemy code"),
+     r"tile_layout|trial|secret|puzzle|boss_uniques",
+     ["spire"], "the Spire, its bosses or the dungeon framework"),
+    (r"scripts/enemies/",   # shared enemy code: field packs, the Spire and the late trait/guard phases
+     ["smoke", "spire"], "shared enemy code (field and Spire)"),
 ]
 R1 = ("smoke", "spire", "late")
 # Shared number and data tables almost every step touches: they take the run of the other files changed
@@ -109,15 +113,36 @@ CASES = [
     (["scripts/items/masterwork.gd", "scripts/creature/evolution_service.gd"], ["--late"]),
     (["scripts/world/saltmere_flats.gd", "scripts/world/drowned_spire.gd"], ["--full"]),
     (["docs/gdd/09-balance.md", "tools/sh/scope.py"], []),
+    (["scripts/enemies/enemy.gd"], ["--full"]),
+    (["scripts/enemies/elite_traits.gd"], ["--full"]),
+    (["scripts/world/dungeon_door.gd"], ["--smoke"]),
+    (["scripts/items/boss_uniques.gd"], ["--spire"]),
 ]
+SMOKE_BOT = "tests/smoke_arena.gd"
+MODE_LISTS = ("QUICK_CHECKS", "SPIRE_CHECKS", "LATE_CHECKS", "FULL_ONLY_CHECKS")
+
+
+def orphan_checks(path=SMOKE_BOT):
+    """Report keys of the bot's `checks` dict that no mode lists: they would only ever show in --full."""
+    s = open(path, encoding="utf-8").read()
+    listed = set()
+    for name in MODE_LISTS:
+        a = s.index("const %s := [" % name)
+        listed.update(re.findall(r'"([^"]+)"', s[a:s.index("]", a)]))
+    a = s.index("\tvar checks := {")
+    keys = re.findall(r'^\t\t"([^"%]+)"', s[a:s.index("\n\t}\n", a)], re.M)
+    return [k for k in keys if k not in listed and not k.startswith("arsenal:")]
 
 
 def selftest():
     bad = [(f, want, needed_runs(f)) for f, want in CASES if needed_runs(f) != want]
     for f, want, got in bad:
         print("FAIL %s: want %s, got %s" % (f, want, got))
-    print("scope.py: %d cases, %d failures" % (len(CASES), len(bad)))
-    return 1 if bad else 0
+    orphans = orphan_checks()
+    for k in orphans:
+        print("FAIL bot check in no mode's list (add it to one in %s): %s" % (SMOKE_BOT, k))
+    print("scope.py: %d cases, %d failures; %d orphan bot checks" % (len(CASES), len(bad), len(orphans)))
+    return 1 if bad or orphans else 0
 
 
 def main():

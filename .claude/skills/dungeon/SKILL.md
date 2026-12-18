@@ -70,7 +70,7 @@ source with a reach check in `tools/blightroot_map.py`); its bot run is `check.s
   - hazards place and cycle;
   - dressing keeps clear of objectives;
   - secrets are paired.
-- Bot: extend `tests/smoke_arena.gd` so it walks the new route, clears the rooms, finds the secrets and checks each hazard does its thing. All phases PASS with the dungeon's own run: `check.sh --spire` for the Spire, `--region <key> --at dungeon` for a later region's (the quick `--smoke` stops at the gate; `--full` never plays regions 2-3). Floor hazards also need `--late` once (its hazard phase).
+- Bot: extend `tests/smoke_arena.gd` so it walks the new route, clears the rooms, finds the secrets and checks each hazard does its thing. All phases PASS with the dungeon's own run: `check.sh --spire` for the Spire, `--region <key> --at dungeon` for a later region's (the quick `--smoke` stops at the gate; `--full` never plays regions 2-3). A change to `FloorHazard` itself also needs the late hazard phase: `--full` once (`tools/sh/scope.py` says so).
 - Look:
   - `tools/sh/render.sh screenshot /tmp/x.png <view>` for each new view (add views to `tools/screenshot.gd` as needed);
   - `tools/sh/render.sh dungeon_overview /tmp/o.png [normal|hard]` for a top-down overview.

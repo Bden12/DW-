@@ -9,26 +9,30 @@ description: Pick and run the narrowest ShardFall check a change needs (unit tes
 (or pass file paths). The Bash hook uses the same table, so it questions a run wider or narrower than that.
 A full bot run replays camp, the whole field, the Spire and every later phase (10-15 minutes) and
 **never plays region 2 or 3**. Most changes touch one area: run that area's mode. `--full` is only for a
-change that spans two of field / Spire / late phases in region 1 (or a merge of several branches).
+change that spans two of field / Spire / late phases in region 1 (after merging several branches,
+run what scope.py names for the merged files).
 
 ## The ladder (scope.py's table)
 | What changed | Run (while iterating and before merging) | Time |
 |---|---|---|
 | Docs, text, skills, tools, unit tests | `tools/sh/check.sh` (unit tests) | ~3 min |
 | Camp, menus, HUD, field, shops, loot, items, the player, title | `check.sh --smoke` (camp + field, stops at the Spire gate; + title bot) | ~4 min |
-| Spire rooms, waves, secrets, Sluiceguard, the dungeon framework, enemy code | `check.sh --spire` (the Spire alone, from the entry fixture) | ~5 min |
+| Spire rooms, waves, secrets, Sluiceguard, boss uniques, the dungeon framework | `check.sh --spire` (the Spire alone, from the entry fixture) | ~5 min |
 | Forge, evolution, saves, Hard / difficulty, elite traits, statuses, KO | `check.sh --late` (only the phases after the Spire, from the entry fixture) | ~3 min |
-| Leviathan, floor hazards (Spire + the late lightning/hazard phases) | `--spire` while iterating, then `--late` once | |
+| Leviathan, floor hazards, elite traits, shared enemy code (`scripts/enemies/` outside a region) | `--spire` while iterating, then `--full` once | |
 | Region 2 (Gloamfen, Blightroot Hollow, its boss) | `check.sh --region gloamfen [--at field|siege|dungeon]` | 3-8 min |
 | Region 3 (Aetherworks, the Crucible, robots) | `check.sh --region aetherworks` | |
-| Region 1 across two of field / Spire / late, or merging several branches | `check.sh --full` | 10-15 min |
+| Region 1 across two of field / Spire / late | `check.sh --full` | 10-15 min |
 | Enemy HP, defence, player damage, weapons (hits to kill) | `tools/hits_table.gd` (seconds), then a `--spire` balance pass | |
 | Enemy counts, damage, cooldowns (how hard a room is) | `balance_run.gd -- --spire` ×3 | |
 
 Shared tables (`Tuning`, `Enums`, `EnemyProfiles`, `Encounter`, `SliceContent`) follow the other files
 changed with them: a region-3 enemy's `Tuning` row needs `--region aetherworks`, not `--full`.
 A region change does not need `--smoke` or `--full` "to be safe" unless scope.py names region-1 files too.
-When a new area or file family appears, add its rule to `RULES` in `tools/sh/scope.py`.
+When a new area or file family appears, add its rule to `RULES` in `tools/sh/scope.py`. A new bot
+check goes in the list of the mode that computes it (`QUICK_CHECKS`, `SPIRE_CHECKS`, `LATE_CHECKS`,
+or `FULL_ONLY_CHECKS` if it needs two areas in one run): `scope.py --test` (run by `check.sh`) fails
+on a check in no list, which would otherwise only ever be reported by `--full`.
 
 `check.sh` starts the unit tests, the bot and the title bot together (separate save files), so a
 run takes as long as its slowest part, not the sum. A red unit test no longer stops the bot: read
