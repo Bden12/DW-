@@ -626,7 +626,7 @@ func _gate() -> void:
 func _build_siege() -> void:
 	siege = GateSiege.new()
 	siege.mode = mode
-	# Step 201: the siege keeps the plain band (no Normal floor bonus); its own knobs scale it by mode.
+	# Steps 201/209: the siege keeps the plain band (no level bonus); its own knobs scale it by mode.
 	var band: Vector2i = def.field_band if def != null else Vector2i(zone_min, zone_max)
 	siege.zone_min = band.x
 	siege.zone_max = band.y

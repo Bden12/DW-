@@ -914,7 +914,9 @@ static func more_body(id: String, c: Dictionary) -> String:
 			for d in RegionDef.all():
 				if not d.listed:
 					continue
-				rows.append([d.name, "Lv %d–%d" % [d.field_band.x, d.field_band.y], "%s, Lv %d–%d" % [d.dungeon_name if d.dungeon_name != "" else DrownedSpire.NAME, d.dungeon_band.x, d.dungeon_band.y],
+				var fb := d.field_band_for(Enums.Mode.NORMAL)
+				var db := d.dungeon_band_for(Enums.Mode.NORMAL)
+				rows.append([d.name, "Lv %d–%d" % [fb.x, fb.y], "%s, Lv %d–%d" % [d.dungeon_name if d.dungeon_name != "" else DrownedSpire.NAME, db.x, db.y],
 					"open" if d.is_open(c.p) else d.unlock_text])
 			var b := B.p("Every region is a field (an outdoor valley) leading to a dungeon at its far end. Your map uncovers cell by cell as you walk.")
 			b += B.table(["Region", "Field", "Dungeon", "Opens"], rows)

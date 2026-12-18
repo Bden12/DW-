@@ -696,7 +696,7 @@ func build_dungeon() -> void:
 		dungeon.mode = distortion.mode
 		dungeon.distortion = distortion
 		distortion = null
-	# The band as this run's mode meets it (RegionDef.floor_bonus), before the rooms are built.
+	# The band as this run's mode meets it (RegionDef.level_bonus), before the rooms are built.
 	dungeon.zone_min = current_def().dungeon_band_for(dungeon.mode).x
 	dungeon.zone_max = current_def().dungeon_band_for(dungeon.mode).y
 	dungeon.rng.seed = rng.randi()
