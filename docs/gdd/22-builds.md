@@ -409,6 +409,16 @@ selling uses its own rarity curve 1/2/3/4/6 (`SELL_RARITY_VALUE`; Common and Rar
 Field 1,275, Normal 4,534 (-14%), Hard 32,564 (2.1x pickups). Enemy XP, shards and gold per level moved to `Tuning`
 (`ENEMY_*_PER_LEVEL`, unchanged 10 / 4 / 3). Left open: gold sinks that feed builds (Sapstones and components for gold at the Forge).
 
+**Grind pass (step 203).** Owner: "it should feel like a grind". Pace (the agent's default, the owner gave none): **the form
+tree takes about 6–8 Hard clears, not one.** `TREE_COST` x2 (240 / 600 / 1,200) and `TREE_CLIMB` 0.08 to 0.30: a form tree
+15,150 to **80,580** shards (about 64% of field + Normal + 6 Hard clears at ~19,100 shards each); the first nodes stay cheap
+(240, 312, 384, ...: about 10 after the first Normal clear, was about 20) and the late ones cost ~3,000. The climb is shared,
+so an element primary goes 10,935 to **19,225** shards (cores still gate it). Ring spends scale with it (2,500 / 5,000, still
+about six nodes before a keystone); a keystone bought before step 203 under today's ring spend is grandfathered (refunds around
+it only check the path). Refunds return what was paid, so old saves gain nothing. Rarity is scarce again (GDD 07); with it the
+Hard selling haul fell to 24,515 gold a clear (**1.6x** the 15,414 picked up; step 198's 2x target is now met with room).
+Dismantle shards, components and Prime fodder fall with rarity too, on purpose. The `_early` preset (3 arm nodes) now costs ~936.
+
 ## Build variety and GDD 09 re-measure (step 183, plan row B15 part 2)
 **Tools.** `BuildPresets` (data: tree arm, ascendancy, primary element tree, chips, perk, relics) puts a named build on the
 player at the start of any bot run: `-- --spire --build cindrel_crit` (also `_parry`, `_burn`, `_tank`, `_caster`; `_early` = the
