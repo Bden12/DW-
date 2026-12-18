@@ -441,6 +441,10 @@ func _process(delta: float) -> bool:
 
 
 func _on_player_damaged(_w, r) -> void:
+	if immortal and arena.player.hp < 1.0e8:
+		# A stat recompute (weapon cycling) resets HP to the real max until the next frame; `damaged`
+		# fires before the death check, so top up here or a burst can knock out the "immortal" bot.
+		arena.player.hp = 1.0e9
 	if phase == "dungeon" and is_instance_valid(_first_dungeon) and not r.get("heal", false):
 		var dmg := float(r.get("damage", 0))
 		if r.get("hazard", false) or (r.get("dot", false) and dmg > arena.player.stats.hp):
