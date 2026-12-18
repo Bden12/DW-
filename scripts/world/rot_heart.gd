@@ -74,7 +74,7 @@ const TETHER_STUN := 3.0
 const TETHER_HP_SHARE := 0.02   # of the heart's max HP: the knot (one real hit's worth)
 const VENOM_POWER := 0.2        # Poison from a venom burst, as a share of the heart's strength
 
-## Region 3's Door Core (R3-10, step 227): the station's security core, the Lockdown Siege's heart. The same
+## Region 3's Door Core (R3-10, step 230): the station's security core, the Lockdown Siege's heart. The same
 ## fight (sacs = its capacitors, break gauge, phases, taproot = a cable, burst = a spark ball) plus sweeper
 ## beams across the yard and, from phase 2, a Reboot pulse that restarts every wreck within REBOOT_RADIUS
 ## unless the relay coil that appears is broken first (3 s stun: the opening).

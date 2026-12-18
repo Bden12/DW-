@@ -103,7 +103,7 @@ var expected_lanes := 0
 ## Region 2 extras from the slot (step 130): the sap you start with, the flooding lane, the save flag.
 var start_sap := START_SAP
 var flood_lanes := false
-## Step 227 (the Lockdown Siege, region 3): drop pods land walkers mid-lane (a wave entry with "pod": true) and
+## Step 230 (the Lockdown Siege, region 3): drop pods land walkers mid-lane (a wave entry with "pod": true) and
 ## each lane has a switch that raises a security fence across it.
 var fences_on := false
 var fences: Array[LaneFence] = []
@@ -454,7 +454,7 @@ func blight() -> bool:
 	return heart_kind == &"blightheart"
 
 
-## Region 3's Door Core (step 227): the station's security core, `RotHeart.core`.
+## Region 3's Door Core (step 230): the station's security core, `RotHeart.core`.
 func core() -> bool:
 	return heart_kind == &"doorcore"
 
@@ -1442,7 +1442,7 @@ func next_wave_text() -> String:
 	return ("NEXT  ·  " if state == State.WAVE else "") + "  ·  ".join(parts) + flood
 
 
-# --- Region 3: the Lockdown Siege's drop pods and lane fences (step 227) ----------------------------------
+# --- Region 3: the Lockdown Siege's drop pods and lane fences (step 230) ----------------------------------
 
 ## Where on its lane a pod lands (a share of the lane's length), how long the landing is marked, and how long
 ## after the wave comes out it falls.

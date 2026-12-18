@@ -1,6 +1,6 @@
 # 19 · Gate Siege: winning the dungeon's door (steps 8-10 built; polish, models, sounds and balance still to do)
 
-**Step 227: region 3's Lockdown Siege (plan row R3-10, `docs/PLAN-region3.md`).** The Gate Siege again through the `RegionDef.siege` slot
+**Step 230: region 3's Lockdown Siege (plan row R3-10, `docs/PLAN-region3.md`).** The Gate Siege again through the `RegionDef.siege` slot
 (`AetherworksField._build_siege`, arena = the doors' yard, `tools/aetherworks_map.py`: `M` maws, `1`-`4` lanes, `P` plinths, `S` sap pods,
 `W` fence switches), the Crucible's stone `w` as the Wardheart, the blast doors as the gate. What is new in `GateSiege`:
 - **7 waves** (8 on Hard), 91 walkers (the Blight Siege has 66), robots and experiments (`SIEGE_WAVES`; Sentries, Bulwarks, an Overseer on wave 7,

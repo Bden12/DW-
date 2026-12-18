@@ -1,6 +1,6 @@
 class_name FenceSwitch
 extends Interactable
-## A lane's security switch in the Lockdown Siege (R3-10, step 227): a console beside the lane that raises its
+## A lane's security switch in the Lockdown Siege (R3-10, step 230): a console beside the lane that raises its
 ## `LaneFence`. Amber when ready, dim while the fence is up or recharging.
 
 var fence: LaneFence

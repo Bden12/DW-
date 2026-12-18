@@ -1,6 +1,6 @@
 class_name LaneFence
 extends Node3D
-## The Lockdown Siege's security fence (docs/PLAN-region3.md row R3-10, step 227): a laser fence across one
+## The Lockdown Siege's security fence (docs/PLAN-region3.md row R3-10, step 230): a laser fence across one
 ## lane. The lane's switch raises it for HOLD_TIME s; walkers reaching it stand still in front of it (bunching up
 ## for wards and area attacks), and it never hurts anyone (GDD 14 rule 3). It also blocks the player, and
 ## needs RECHARGE_TIME s before the switch works again.

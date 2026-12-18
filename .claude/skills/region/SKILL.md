@@ -33,7 +33,7 @@ note when a step is left half done. Design lives in GDD 09 (Field areas, Dungeon
 Steps 1-3 can run in parallel sessions (different folders); 5-6 need 3-4; 7 needs everything.
 The table's # and the plan's rows are **not** git step numbers. A prompt for a new session says "take the next free step number from `tools/sh/branches.sh`; name the plan row", never a fixed number.
 
-## Anchors (step 227: the Lockdown Siege)
+## Anchors (step 230: the Lockdown Siege)
 - `AetherworksField._build_siege` / `SIEGE_WAVES` (`"pod": true` entries), map glyphs `M 1-4 P S W` (`tools/aetherworks_map.py`); slot keys `fences`, heart `&"doorcore"`; `GateSiege.core()`, `_schedule_drop` / `_tick_drops` (pods), `_build_fences` / `_hold_at_fence` (`LaneFence`, `FenceSwitch`, `Enemy.lane_hold`); `RotHeart.core` (`_sweep`, `_reboot`, `_coil`); test `test_lockdown_siege.gd`; bot `--region aetherworks --at siege` (`_report_aetherworks`). R3-09's relays gate the stone: fill `skip_to_siege`.
 
 ## Anchors (step 218: region 3 framework)

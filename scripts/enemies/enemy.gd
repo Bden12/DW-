@@ -149,7 +149,7 @@ var wall_probe: Callable
 var lane: SiegeLane
 var lane_i := 0
 var lane_leak := Callable()
-## Step 227 (the Lockdown Siege's security fence): seconds the walker stands still on its lane (the siege
+## Step 230 (the Lockdown Siege's security fence): seconds the walker stands still on its lane (the siege
 ## refreshes it while a fence is up in front of it).
 var lane_hold := 0.0
 var rot_touched := false

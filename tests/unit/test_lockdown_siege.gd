@@ -1,5 +1,5 @@
 extends TestCase
-## Step 227 (PLAN-region3 row R3-10): the Lockdown Siege, region 3's Gate Siege: 7 waves (8 on Hard) over 4 lanes
+## Step 230 (PLAN-region3 row R3-10): the Lockdown Siege, region 3's Gate Siege: 7 waves (8 on Hard) over 4 lanes
 ## in the doors' yard, drop pods that land walkers mid-lane from wave 4, a security fence per lane that holds
 ## walkers without hurting them, and the Door Core (sweeper beams, Reboot pulse, relay coil).
 

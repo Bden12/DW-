@@ -14,7 +14,7 @@ extends FieldArea
 ## Gardens and the Range) and the cargo rail on the Dock's east road (from the Yard). Each opens when you walk up
 ## to it from its far side and stays open.
 ## The map comes from tools/aetherworks_map.py (its docstring lists every glyph). The south edge is closed.
-## The Lockdown Siege (R3-10, step 227) is built into the doors' yard: `_build_siege` (maws M, lanes 1-4, plinths P,
+## The Lockdown Siege (R3-10, step 230) is built into the doors' yard: `_build_siege` (maws M, lanes 1-4, plinths P,
 ## sap pods S, fence switches W), the waystone w is its Wardheart and winning it opens the blast doors.
 ## Slots left for the next rows: G relays, K console, l terminals (R3-09: they will also gate the siege, see
 ## `siege_unlocked`); decayed-tech dressing (R3-11, `_build_dressing`). The relays do not wake security yet.
