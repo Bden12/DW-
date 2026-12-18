@@ -1487,11 +1487,15 @@ func _hazard_phase(player: PlayerController) -> void:
 		_hz_mark = _damage_events
 		_hz_step = 2
 		phase_time = 0.0
-	elif _hz_step == 2 and phase_time > FloorHazard.GEYSER_WARN + 0.8:
+	# After the burst has hit and its shove has run out (a fixed wait read mid-flight on a busy machine),
+	# or a timeout.
+	elif _hz_step == 2 and (phase_time > FloorHazard.GEYSER_WARN + 0.8 and _hz[1].hits > 0 \
+			and player._shove.length() < 0.01 or phase_time > FloorHazard.GEYSER_PERIOD + 1.0):
 		geyser_hurt = _damage_events > _hz_mark and _hz[1].hits > 0
-		# Out of the circle: the throw (GEYSER_THROW, easing at 30 m/s/s) carries about 1.7 m, so from 0.6 m
-		# it lands near 2.3 m; "radius + 0.5" passed only when the bot still had walking speed (step 236).
+		# Out of the circle: from 0.6 m the throw lands at about 2.35 m once it has run out (step 236).
 		geyser_threw = _flat_dist(player.global_position, vent) > FloorHazard.GEYSER_RADIUS + 0.2
+		print("geyser: thrown to %.2f m from the vent (hits %d, shove %s, jolt %.2f)" % [_flat_dist(player.global_position, vent),
+			_hz[1].hits, player._shove, player._jolt_t])
 		player.global_position = c + Vector3(-8, 0.1, 0)
 		_hz_step = 3
 		phase_time = 0.0
@@ -2334,13 +2338,23 @@ const SPIRE_CHECKS := ["run finished through the portal", "first clear recorded"
 	"second shrine moved the checkpoint", "floodgate lever raised the floodgate",
 	"shortcut lever raised the shortcut gate", "key from Sluiceguard opened the door",
 	"leviathan reached phase 3", "leviathan cast lightning", "spire core picked up",
-	"minimap revealed most of the spire", "enemies dealt damage"]
+	"minimap revealed most of the spire", "enemies dealt damage", "map started mostly dark",
+	"map uncovered step by step", "shards picked up from the floor", "dropped items picked up",
+	"weapons, charge and spells used", "the bot waded through mire",
+	"sounds: weapon hits, crits, blocks, whooshes and kills heard"]
+
+## Checks only a --full run can answer (they need the field or Spire and a later phase in one run).
+## Every key of the report's `checks` belongs to QUICK_CHECKS, SPIRE_CHECKS, LATE_CHECKS or this list:
+## `tools/sh/scope.py --test` fails otherwise, so no check silently drops out of every narrow run.
+const FULL_ONLY_CHECKS := ["all 11 kinds + both bosses met", "first clear dropped the Prime Longblade",
+	"hard unlocked by the first clear", "field: fresh on the next trip"]
 
 ## The checks a --late run (the phases after the Spire) can answer. Not "hard unlocked by the first
 ## clear" or "first clear dropped the Prime Longblade": --late seeds the clear, so they say nothing;
-## not "the bot waded through mire" either (that is the Spire walk's).
+## not "the bot waded through mire" (the Spire walk's) or "field: fresh on the next trip" (needs the
+## first field's id).
 const LATE_CHECKS := ["HP disk healed", "gate disk returned to camp", "gate portal leads back, run kept",
-	"gate disk cooldown 60 s", "shardkeeper sold a tree node", "field: fresh on the next trip",
+	"gate disk cooldown 60 s", "shardkeeper sold a tree node",
 	"portal to the gate waystone, waystone home", "lightning hits danger tiles", "lightning spares safe tiles",
 	"shock panel zaps when live", "geyser burst hurts", "geyser throws you clear", "mire slows you down",
 	"hard shock panel zaps 50% harder", "knock-out respawns at the shrine",
@@ -2365,7 +2379,10 @@ const QUICK_CHECKS := ["shops sold armor, chip and disk", "armor + chip raised D
 	"field: all 6 packs beaten (29 enemies + the warband's Warcaller and its underling, and any rolled commanders)", "field: all 4 chests opened",
 	"field: 5 aether blooms harvested", "field: pass ambush dropped in", "field: waystone attuned",
 	"siege: the Rotbloom woke, every wave came down its lanes and the Wardheart held (the gate opened)",
-	"field: map uncovered", "field: outdoor light, spire gloom", "enemies dealt damage"]
+	"field: map uncovered", "field: outdoor light, spire gloom", "enemies dealt damage",
+	"camp: a standalone hub; the Realm Portal lists regions (no dungeons)",
+	"gate: the door asks, yes takes you into the Spire", "gate: the void passage sounds as you go through",
+	"player levelled", "sounds: footsteps on grass, dirt, stone and wood"]
 
 
 func kinds_seen_ok() -> bool:

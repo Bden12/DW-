@@ -10,10 +10,10 @@ class_name RoundFx
 ## family -> {body: [length, radius] of the core capsule (m), halo: [length, radius], tail: length of the
 ## streak behind (m), weight: impact size, trail: spark motes (0 = none)}
 const LOOKS := {
-	"Handcannon": {"body": [0.5, 0.13], "halo": [0.85, 0.24], "tail": 0.9, "weight": 0.6, "trail": 6},
+	"Handcannon": {"body": [0.5, 0.13], "halo": [0.85, 0.24], "tail": 1.5, "weight": 0.6, "trail": 6},
 	"Rifle": {"body": [1.7, 0.05], "halo": [2.1, 0.13], "tail": 3.2, "weight": 0.5, "trail": 6},
 	"Scattergun": {"body": [0.3, 0.07], "halo": [0.5, 0.13], "tail": 0.55, "weight": 0.3, "trail": 0},
-	"Launcher": {"body": [0.7, 0.13], "halo": [1.0, 0.25], "tail": 1.6, "weight": 0.9, "trail": 12},
+	"Launcher": {"body": [0.85, 0.14], "halo": [1.2, 0.3], "tail": 1.4, "weight": 0.9, "trail": 10},
 	"Lobber": {"body": [0.0, 0.2], "halo": [0.0, 0.36], "tail": 0.0, "weight": 0.9, "trail": 8},
 	"Burner": {"body": [0.0, 0.14], "halo": [0.0, 0.34], "tail": 0.8, "weight": 0.4, "trail": 5},
 }
@@ -39,7 +39,9 @@ static func attach(shot: Projectile, dir: Vector3, family: String) -> void:
 		"Burner":
 			_flame(pivot, c, l)
 		"Launcher":
-			_shell(pivot, c, l)
+			_rocket(shot, pivot, c, l)
+		"Handcannon":
+			_slug(pivot, c, l)
 		_:
 			_tracer(pivot, c, l, family == "Rifle")
 	if l.trail > 0:
@@ -62,13 +64,97 @@ static func _tracer(pivot: Node3D, c: Color, l: Dictionary, needle: bool) -> voi
 		_add(pivot, _ball(0.09), Color(1, 1, 1, 0.9), Vector3(0, 0, -l.body[0] * 0.5))
 
 
-## A rocket: a pale body with a nose, fins' worth of halo, and a flame cone out of the back.
-static func _shell(pivot: Node3D, c: Color, l: Dictionary) -> void:
-	_add(pivot, _capsule(l.halo[0], l.halo[1]), Color(c, 0.22), Vector3.ZERO)
-	_add(pivot, _capsule(l.body[0], l.body[1]), Color(c.lightened(0.5), 0.95), Vector3.ZERO)
-	_add(pivot, _cone(0.3, l.body[1] * 0.95, true), Color(1, 1, 0.9, 0.95), Vector3(0, 0, -l.body[0] * 0.5 - 0.1))
-	var flame := _add(pivot, _streak(l.tail, l.body[1] * 1.6), Color(1.0, 0.6, 0.2, 0.7), Vector3(0, 0, l.body[0] * 0.5))
-	_flicker(flame, 0.8, 1.25, 0.07)
+## The Handcannon's heavy slug (step 238): a solid brass slug, lit by the scene like a real object, a
+## glowing drive band round its base, a faint shock front pushed ahead of the nose, a soft halo so it
+## still reads against grass, and a streak that fades out behind it (brighter thin core inside).
+static func _slug(pivot: Node3D, c: Color, l: Dictionary) -> void:
+	_add(pivot, _capsule(l.halo[0], l.halo[1]), Color(c, 0.16), Vector3.ZERO)
+	_add_lit(pivot, _capsule(l.body[0], l.body[1]), _lit(Color(0.8, 0.62, 0.34), 0.85, 0.3), Vector3.ZERO)
+	_add(pivot, _cone(l.body[0] * 0.8, l.body[1] * 1.9, true), Color(c.lightened(0.5), 0.22),
+		Vector3(0, 0, -l.body[0] * 0.15))
+	_add(pivot, _ring(l.body[1] * 1.0, l.body[1] * 1.25), Color(c.lightened(0.3), 0.95),
+		Vector3(0, 0, l.body[0] * 0.3))
+	_add(pivot, _fade_streak(l.tail, l.halo[1] * 0.85), Color(c, 0.7), Vector3(0, 0, l.body[0] * 0.4))
+	_add(pivot, _fade_streak(l.tail * 0.6, l.body[1] * 0.45), Color(c.lightened(0.7), 0.9),
+		Vector3(0, 0, l.body[0] * 0.4))
+
+
+## The Launcher's rocket (step 238): a lit alloy body with a nose painted in the weapon's colour, a
+## glowing band, four fins and a nozzle, rolling as it flies; a two-layer exhaust (pale core, flickering
+## flame) and a grey smoke trail left in the world behind it, which swells and thins after it has gone.
+static func _rocket(shot: Projectile, pivot: Node3D, c: Color, l: Dictionary) -> void:
+	var blen: float = l.body[0]
+	var r: float = l.body[1]
+	var roll := Node3D.new()
+	pivot.add_child(roll)
+	_add(pivot, _capsule(l.halo[0], l.halo[1]), Color(c, 0.12), Vector3.ZERO)   # reads against grass
+	var alloy := _lit(Color(0.58, 0.6, 0.64), 0.6, 0.35)
+	_add_lit(roll, _cylinder(blen, r), alloy, Vector3.ZERO)
+	_add_lit(roll, _cone(blen * 0.45, r, true), _lit(c.darkened(0.15), 0.3, 0.45), Vector3(0, 0, -blen * 0.5))
+	_add(roll, _ring(r * 1.0, r * 1.35), Color(c.lightened(0.3), 0.95), Vector3(0, 0, -blen * 0.18))
+	_add_lit(roll, _cylinder(blen * 0.12, r * 0.7), _lit(Color(0.16, 0.16, 0.18), 0.8, 0.5),
+		Vector3(0, 0, blen * 0.55))
+	for k in 4:
+		var arm := Node3D.new()
+		arm.rotation.z = k * PI * 0.5 + PI * 0.25
+		roll.add_child(arm)
+		var fin := BoxMesh.new()
+		fin.size = Vector3(0.025, r * 1.4, blen * 0.38)
+		_add_lit(arm, fin, alloy, Vector3(0, r + r * 0.6, blen * 0.32))
+	var t := roll.create_tween().set_loops()
+	t.tween_property(roll, "rotation:z", TAU, 0.6).from(0.0)
+	var back := Vector3(0, 0, blen * 0.6)
+	var flame := _add(pivot, _fade_streak(l.tail, r * 1.7), Color(1.0, 0.55, 0.2, 0.75), back)
+	_flicker(flame, 0.8, 1.2, 0.06)
+	_add(pivot, _fade_streak(l.tail * 0.45, r * 0.8), Color(1.0, 0.95, 0.75, 0.95), back)
+	_smoke_trail(shot, pivot)
+
+
+## Grey puffs dropped every SMOKE_STEP metres the rocket travels, into the world (they stay where they
+## were left), each swelling, rising a little and thinning out. Lit, so the sun shades them.
+const SMOKE_STEP := 0.35
+const SMOKE_LIFE := 0.7
+
+static func _smoke_trail(shot: Projectile, pivot: Node3D) -> void:
+	var parent := shot.get_parent()
+	if parent == null:
+		return
+	var last := [shot.global_position]
+	var timer := Timer.new()
+	timer.wait_time = 0.016
+	timer.process_callback = Timer.TIMER_PROCESS_PHYSICS
+	shot.add_child(timer)
+	timer.timeout.connect(func():
+		if not is_instance_valid(parent) or not is_instance_valid(pivot):
+			return
+		var tail: Vector3 = pivot.global_transform * Vector3(0, 0, 0.5)
+		var from: Vector3 = last[0]
+		var gap := from.distance_to(tail)
+		var n := mini(int(gap / SMOKE_STEP), 6)
+		for i in n:
+			_puff(parent, from.lerp(tail, float(i + 1) / n))
+		if n > 0:
+			last[0] = tail)
+	timer.start()
+
+
+static func _puff(parent: Node, at: Vector3) -> void:
+	var m := StandardMaterial3D.new()
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.roughness = 1.0
+	m.albedo_color = Color(0.72, 0.7, 0.68, 0.32)
+	var mi := MeshInstance3D.new()
+	mi.mesh = _ball(0.1)
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(mi)
+	mi.global_position = at
+	var tw := mi.create_tween().set_parallel()
+	tw.tween_property(mi, "scale", Vector3.ONE * 2.8, SMOKE_LIFE).from(Vector3.ONE * 0.6) \
+		.set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	tw.tween_property(mi, "position:y", at.y + 0.35, SMOKE_LIFE)
+	tw.tween_property(m, "albedo_color:a", 0.0, SMOKE_LIFE).set_ease(Tween.EASE_IN)
+	tw.chain().tween_callback(mi.queue_free)
 
 
 ## A tumbling canister: a ball with a bright band, spinning end over end as it arcs.
@@ -116,6 +202,75 @@ static func muzzle(parent: Node, at: Vector3, dir: Vector3, c: Color) -> void:
 static var _cache := {}
 
 
+## A shaded material, so a solid part (a slug, a rocket's body) catches the sun like the world does.
+static func _lit(c: Color, metal: float, rough: float) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = c
+	m.metallic = metal
+	m.roughness = rough
+	return m
+
+
+static func _add_lit(parent: Node3D, mesh: Mesh, mat: Material, at: Vector3) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.position = at
+	parent.add_child(mi)
+	return mi
+
+
+## A cylinder lying along Z, centred.
+static func _cylinder(length: float, radius: float) -> Mesh:
+	var key := "cyl:%.2f:%.2f" % [length, radius]
+	if not _cache.has(key):
+		var m := CylinderMesh.new()
+		m.top_radius = radius
+		m.bottom_radius = radius
+		m.height = length
+		m.radial_segments = 10
+		m.rings = 1
+		_cache[key] = _along_z(m)
+	return _cache[key]
+
+
+## A thin flat ring round the Z axis (a glowing band), facing along the flight.
+static func _ring(r_in: float, r_out: float) -> Mesh:
+	var key := "ring:%.2f:%.2f" % [r_in, r_out]
+	if not _cache.has(key):
+		var m := TorusMesh.new()
+		m.inner_radius = r_in
+		m.outer_radius = r_out
+		m.rings = 16
+		m.ring_segments = 6
+		_cache[key] = _along_z(m)
+	return _cache[key]
+
+
+## A cone trailing toward +Z whose alpha runs from full at its wide end (the node's origin) to nothing
+## at the tip, so a streak fades out instead of ending in a hard point.
+static func _fade_streak(length: float, radius: float) -> Mesh:
+	var key := "fade:%.2f:%.2f" % [length, radius]
+	if not _cache.has(key):
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var seg := 10
+		var tip := Vector3(0, 0, length)
+		for i in seg:
+			var a0 := TAU * i / seg
+			var a1 := TAU * (i + 1) / seg
+			for v in [Vector3(cos(a0) * radius, sin(a0) * radius, 0), Vector3(cos(a1) * radius, sin(a1) * radius, 0)]:
+				st.set_color(Color(1, 1, 1, 1))
+				st.add_vertex(v)
+			st.set_color(Color(1, 1, 1, 0))
+			st.add_vertex(tip)
+		var m := st.commit()
+		m.set_meta(&"fade", true)
+		_cache[key] = m
+	return _cache[key]
+
+
 static func _mat(c: Color) -> StandardMaterial3D:
 	return ShotFx._mat(c, c.a)
 
@@ -124,6 +279,8 @@ static func _add(parent: Node3D, mesh: Mesh, c: Color, at: Vector3) -> MeshInsta
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
 	mi.material_override = _mat(c)
+	if mesh.has_meta(&"fade"):   # a fading streak carries its alpha in its vertices
+		(mi.material_override as StandardMaterial3D).vertex_color_use_as_albedo = true
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.position = at
 	parent.add_child(mi)
