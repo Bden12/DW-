@@ -127,6 +127,8 @@ enemy_level_factor= clamp(1 + (enemy_lv − your_lv) × 0.05, 0.25, 1.5)
 ```
 ### The tech curve
 > **Step 195 (playtest 2):** the base is now **0.22** per hit (was 1.2): at the old pace a normal Region 1 + 2 run ended near 1200 tech in the main weapon type, now about 400 for the same hits (each step below takes about 5.5x the hits the table shows; the table is the 2.4-per-hit era and kept for its shape).
+>
+> **Step 235: accepted.** The 18 Dec 2026 Normal playtest (region 1, region 2 to the dungeon gate) found this pace right. Measured: about 160 tech in the main type after the region 1 Normal clear (Beta opens at the Leviathan). `tests/unit/test_progression.gd` pins it; change it only after a new playtest (GDD 09 "Accepted baseline").
 
 Each weapon type's tech gets **progressively harder to raise as it climbs**, like an XP curve. Hits needed per grade for a specialty weapon at low level against even-level enemies (2.4 tech per hit before the curve; the base was cut from 3 to 2.25, then to 1.2, in Dec 2026 after play-testers skipped the early grades):
 

@@ -553,7 +553,7 @@ and tail (Handcannon fat gold slug, Rifle a long thin tracer longer than one phy
 Launcher a rocket with flame and embers, Lobber a spinning banded canister, Burner a flickering amber flame ball), tinted with the
 weapon's colour (red stays danger, so the Burner is amber). Mesh only per round (no particles per pellet); one small muzzle burst
 per pull (`RoundFx.muzzle`, the Rifle and Scattergun specials keep their bigger one), a flash and sparks on impact, a flash at a
-blast's burst. Enemy shots keep `Projectile`'s ball. Look: `GUN_ROUNDS=Handcannon,Rifle,Scattergun,Launcher,Lobber,Burner tools/sh/render.sh screenshot_field combat out.png`.
+blast's burst. Enemy shots keep `Projectile`'s ball. Look: `GUN_ROUNDS=Handcannon,Rifle,Scattergun,Launcher,Lobber,Burner tools/sh/render.sh screenshot_field combat out.png` (the pack and HUD are cleared first; the log prints a `round <family> crop x y w h` box per family for crops, step 237).
 
 ## 8. Regenerating the sheets
 
