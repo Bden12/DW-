@@ -524,6 +524,7 @@ static func reaction_entries() -> Array:
 		var cfg: Dictionary = Tuning.REACTIONS[p[0]]
 		var rows := [["Pair", "%s + %s" % [Enums.STATUS_NAMES[p[2]], Enums.STATUS_NAMES[p[3]]]],
 			["Damage", "%s of the hit that set it off" % B.mult(cfg.mult)],
+			["Leaves", ", ".join(Reactions.LEAVES[p[0]].map(func(st): return Enums.STATUS_NAMES[st]))],
 			["Shape", String(T.REACTION_TEXT[p[0]].shape)]]
 		out.append(entry(p[1], UiIcon.status_kind(p[2]),
 			B.p(String(T.REACTION_TEXT[p[0]].what)) + B.table(["", ""], rows, true), "REACTION"))

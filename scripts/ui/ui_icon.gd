@@ -8,7 +8,7 @@ const KINDS := ["slash", "blunt", "shot", "cast", "weapon", "core", "board", "re
 	"gold", "shard", "stats", "bag", "save", "quit", "back", "evolve", "mode", "spell", "upgrade",
 	"bank", "new", "controls", "map", "quick", "material", "lock", "none", "book", "enemy", "hazard",
 	"st_burn", "st_bleed", "st_poison", "st_chill", "st_numb", "st_shock", "st_weaken", "st_exposed",
-	"st_bind", "st_rallied", "st_fortified", "st_hastened",
+	"st_bind", "st_rallied", "st_fortified", "st_hastened", "st_sundered",
 	"ord_surround", "ord_press", "ord_shield_wall", "ord_pincer", "ord_volley", "ord_hold", "ord_ward"]
 
 var kind := "none"
@@ -269,6 +269,14 @@ func _status_glyph(id: String, c: Vector2, k: float, w: float, col: Color) -> vo
 			if id == "st_exposed":
 				draw_polyline(PackedVector2Array([c + Vector2(-k * 0.1, -k * 0.8), c + Vector2(k * 0.15, -k * 0.25),
 					c + Vector2(-k * 0.15, k * 0.15), c + Vector2(k * 0.1, k * 0.7)]), Color(0, 0, 0, 0.8), w * 1.2)
+		"st_sundered":   # step 234: a shield split down the middle, an X slammed over it
+			for sx in [-1.0, 1.0]:
+				var half := PackedVector2Array([c + Vector2(sx * k * 0.12, -k * 0.85), c + Vector2(sx * k * 0.85, -k * 0.85),
+					c + Vector2(sx * k * 0.85, k * 0.1), c + Vector2(sx * k * 0.12, k * 0.95)])
+				draw_colored_polygon(half, Color(col, 0.35))
+				draw_polyline(half, col, w)
+			draw_line(c + Vector2(-k * 0.95, -k * 0.95), c + Vector2(k * 0.95, k * 0.95), col, w * 1.8)
+			draw_line(c + Vector2(k * 0.95, -k * 0.95), c + Vector2(-k * 0.95, k * 0.95), col, w * 1.8)
 		"st_bind":
 			for i in 3:
 				var at := c + Vector2(-k * 0.6 + i * k * 0.6, -k * 0.6 + i * k * 0.6)

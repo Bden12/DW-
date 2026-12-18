@@ -736,6 +736,7 @@ func modify_incoming(damage: float, result: Dictionary) -> float:
 # --- Buffs (GDD 17 A): what a buffed enemy looks like ---------------------------------------------
 
 const BUFF_GOLD := Color(1.0, 0.82, 0.35)
+const SUNDER_AMBER := Color(1.0, 0.55, 0.2)   # step 234: not red (red means danger to you)
 var _marks: Node3D                # gold buff icons over its head
 var _marks_key := ""              # which buffs they show (rebuilt only when that changes)
 var _buff_fx := {}                # Enums.Status -> its particles
@@ -747,16 +748,19 @@ func _update_buff_look() -> void:
 	if statuses.active.is_empty() and _marks_key == "":
 		return
 	var buffs: Array = statuses.entries().filter(func(e): return e.buff).map(func(e): return e.kind)
-	var key := str(buffs) if not buffs.is_empty() else ""
+	var marks := buffs.duplicate()
+	if statuses.has(Enums.Status.SUNDERED):   # step 234: the one debuff with a mark over its head (your payoff window)
+		marks.append(Enums.Status.SUNDERED)
+	var key := str(marks) if not marks.is_empty() else ""
 	if key == _marks_key:
 		return
 	_marks_key = key
-	_refresh_marks(buffs)
+	_refresh_marks(marks)
 	for k in [Enums.Status.RALLIED, Enums.Status.HASTENED]:
 		_buff_particles(k, k in buffs)
 
 
-## A row of gold buff icons over its head (the HUD's glyphs; constant on-screen size).
+## A row of gold buff icons over its head (the HUD's glyphs; constant on-screen size); Sundered in amber.
 func _refresh_marks(buffs: Array) -> void:
 	if body_mesh == null or not is_inside_tree():
 		return
@@ -773,7 +777,7 @@ func _refresh_marks(buffs: Array) -> void:
 		vp.size = Vector2i(64, 64)
 		vp.transparent_bg = true
 		vp.render_target_update_mode = SubViewport.UPDATE_ONCE
-		vp.add_child(UiIcon.make(UiIcon.status_kind(buffs[i]), BUFF_GOLD, 64.0, 0, false))
+		vp.add_child(UiIcon.make(UiIcon.status_kind(buffs[i]), SUNDER_AMBER if buffs[i] == Enums.Status.SUNDERED else BUFF_GOLD, 64.0, 0, false))
 		_marks.add_child(vp)
 		var sp := Sprite3D.new()
 		sp.texture = vp.get_texture()
