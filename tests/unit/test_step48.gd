@@ -64,7 +64,8 @@ func test_camera_framing_on_top() -> void:
 	rig.frame_room(Vector3.ZERO, Vector2(10, 10))
 	near(rig.frame_distance, 11.0, 0.0001, "a small room never pulls closer than Near")
 	rig.frame_room(Vector3.ZERO, Vector2(30, 20))
-	near(rig.frame_distance, 31.5, 0.0001, "a big room still pulls back")
+	near(rig.frame_distance, 30.0 * Tuning.CAMERA_ROOM_FRAME, 0.0001, "a big room still pulls back")
+	check(rig.frame_distance > 14.0, "a big room pulls back past Normal")
 	rig.free()
 
 

@@ -48,7 +48,7 @@ var _push_age := -1.0
 func frame_room(center: Vector3, room_size: Vector2) -> void:
 	_framing = true
 	frame_center = center
-	frame_distance = maxf(distance, maxf(room_size.x, room_size.y) * 1.05)
+	frame_distance = maxf(distance, maxf(room_size.x, room_size.y) * Tuning.CAMERA_ROOM_FRAME)
 
 
 ## A brief push-in. It is relative to the wanted distance (the Camera distance option, or the room
