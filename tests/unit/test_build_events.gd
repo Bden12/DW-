@@ -287,9 +287,62 @@ func test_sunder_staggers_and_exposes() -> void:
 	var pc := _player()
 	var e := _enemy()
 	_react(pc, e, Enums.Status.WEAKEN, Enums.Status.EXPOSED)
-	near(Reactions.taken_mult(e), 1.3, 0.001, "+30% taken")
-	Reactions.clock_override = 105.0
-	near(Reactions.taken_mult(e), 1.0, 0.001, "wears off after 4 s")
+	check(e.statuses.has(Enums.Status.SUNDERED), "step 234: Sunder is a real status")
+	near(e.statuses.taken_mult(), 1.3, 0.001, "+30% taken")
+	e.statuses.tick(4.1)
+	check(not e.statuses.has(Enums.Status.SUNDERED), "wears off after 4 s")
+	near(e.statuses.taken_mult(), 1.0, 0.001, "and the extra damage with it")
+	_free([pc, e])
+
+
+## Step 234: every reaction leaves a status. The ones that read Tuning's "leaves" never leave one of their own
+## pair (one status alone would re-fire them); Blight Flare and Arc Bleed spread their own on purpose (GDD 22).
+func test_every_reaction_leaves_a_status() -> void:
+	for p in Reactions.PAIRS:
+		var left: Array = Reactions.LEAVES.get(p[0], [])
+		check(not left.is_empty(), "%s leaves a status" % p[1])
+		for st in left:
+			check(Tuning.STATUSES.has(st), "%s leaves a real status" % p[1])
+		var cfg: Dictionary = Tuning.REACTIONS[p[0]]
+		if cfg.has("leaves"):
+			check(cfg.leaves in left, "%s: LEAVES matches Tuning" % p[1])
+			check(cfg.leaves != p[2] and cfg.leaves != p[3], "%s leaves none of its own pair" % p[1])
+
+
+func test_shatter_leaves_exposed_on_the_target() -> void:
+	Reactions.clock_override = 100.0
+	var pc := _player()
+	var e := _enemy()
+	var near_e := _enemy(FAR + Vector3(3.5, 0, 0))
+	_react(pc, e, Enums.Status.CHILL, Enums.Status.BURN)
+	check(e.statuses.has(Enums.Status.EXPOSED), "the target is cracked open")
+	check(not near_e.statuses.has(Enums.Status.EXPOSED), "the splash only hurts")
+	check(not e.statuses.has(Enums.Status.CHILL) and not e.statuses.has(Enums.Status.BURN), "the pair is consumed")
+	_free([pc, e, near_e])
+
+
+func test_overload_weakens_the_blast() -> void:
+	Reactions.clock_override = 100.0
+	var pc := _player()
+	var e := _enemy()
+	var near_e := _enemy(FAR + Vector3(4.0, 0, 0))
+	var far_e := _enemy(FAR + Vector3(12, 0, 0))
+	_react(pc, e, Enums.Status.SHOCK, Enums.Status.BURN)
+	check(e.statuses.has(Enums.Status.WEAKEN) and near_e.statuses.has(Enums.Status.WEAKEN), "target and blast Weakened")
+	check(not far_e.statuses.has(Enums.Status.WEAKEN), "out of range untouched")
+	check(Reactions.ready(near_e), "a status a reaction leaves sets nothing off (no chain)")
+	_free([pc, e, near_e, far_e])
+
+
+## A left status is an aura once the enemy can react again: Shatter's Exposed + Weaken = Sunder.
+func test_left_status_sets_up_the_next_reaction() -> void:
+	Reactions.clock_override = 100.0
+	var pc := _player()
+	var e := _enemy()
+	_react(pc, e, Enums.Status.CHILL, Enums.Status.BURN)
+	Reactions.clock_override = 100.0 + Tuning.REACTION_CD + 0.1
+	pc.inflict(e, Enums.Status.WEAKEN, 40.0, false)
+	check(e.statuses.has(Enums.Status.SUNDERED), "Shatter then Weaken: Sundered")
 	_free([pc, e])
 
 
@@ -338,6 +391,7 @@ func test_bosses_take_damage_but_not_control() -> void:
 	_react(pc, mini, Enums.Status.WEAKEN, Enums.Status.EXPOSED)
 	check(mini.can_be_stunned() == false, "mini-boss can't be stunned")
 	check(mini.hp < 100000.0, "mini-boss takes the damage")
+	check(mini.statuses.has(Enums.Status.SUNDERED), "step 234: a mini-boss is Sundered (not control)")
 	_free([pc, boss, mini])
 
 

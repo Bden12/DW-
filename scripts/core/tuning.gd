@@ -242,6 +242,8 @@ const STATUSES := {
 	Enums.Status.RALLIED: {"duration": 8.0, "attack_speed": 1.25, "move": 1.15, "buff": true, "res": Enums.Element.NEUTRAL},
 	Enums.Status.FORTIFIED: {"duration": 8.0, "taken": 0.75, "buff": true, "res": Enums.Element.NEUTRAL},
 	Enums.Status.HASTENED: {"duration": 8.0, "move": 1.3, "buff": true, "res": Enums.Element.NEUTRAL},
+	# Step 234: left by the Sunder reaction only (no piece applies it); the duration is REACTIONS.sunder.secs.
+	Enums.Status.SUNDERED: {"duration": 4.0, "taken": 1.3, "res": Enums.Element.NEUTRAL},
 }
 ## Resistance shortens a status like it cuts damage (DamageCalc.elem_mult), within these bounds.
 ## Step 150 (Builds B2, GDD 22): the default status every weapon family applies, as [status, chance per
@@ -280,13 +282,16 @@ const ELEMENT_STATUS_CHANCE := 0.20
 const REACTION_CD := 3.0
 const REACTION_STR_BASIS := 1.5      # damage basis = STR x this when no hit damage came with the status
 const REACTIONS := {
-	&"shatter": {"mult": 2.5, "splash": 0.5, "radius": 2.5},
+	# Step 234: `leaves` is the status a reaction puts on (never one of its own pair, so it can't re-fire alone):
+	# Shatter cracks the target open (Exposed), Overload scorches everything in the blast (Weaken).
+	&"shatter": {"mult": 2.5, "splash": 0.5, "radius": 2.5, "leaves": Enums.Status.EXPOSED},
 	&"conduct": {"mult": 1.2, "radius": 6.0, "numb": 4.0},
 	&"blight": {"mult": 0.8, "radius": 3.0},
-	&"sunder": {"mult": 1.0, "stagger": 1.2, "taken": 1.3, "secs": 4.0},
+	&"sunder": {"mult": 1.0, "stagger": 1.2, "secs": 4.0, "leaves": Enums.Status.SUNDERED},   # +30% taken: STATUSES
 	&"arc_bleed": {"mult": 0.8, "jumps": 2, "radius": 5.0},
 	# Step 219 (plan row R3-04): Shock + Burn. Robots in the blast also lose a plate and short-circuit for twice as long.
-	&"overload": {"mult": 1.0, "splash": 0.7, "radius": 3.0, "plates": 1, "stun_mult": 2.0},
+	&"overload": {"mult": 1.0, "splash": 0.7, "radius": 3.0, "plates": 1, "stun_mult": 2.0,
+		"leaves": Enums.Status.WEAKEN},
 }
 
 ## Step 219 (plan row R3-04, docs/PLAN-region3.md "Danger and builds"): the robot and experiment family rules.
