@@ -387,6 +387,46 @@ func advance(delta: float, players = null) -> void:
 				break
 
 
+## Step 222: is the point `p` (world x/z) within `pad` m of a beam that is live, or will be within ~1.4 s
+## (a gate's warn line, a sweep about to pass)? The Cablestalker's drag stops short of such a spot, so a
+## cable never leaves you inside a live laser.
+func danger_near(p: Vector2, pad: float) -> bool:
+	if not active or kind == Kind.TRIPWIRE:
+		return false
+	var warn := look() == &"warn"
+	for dt in [0.0, AHEAD, 1.4]:
+		var pose := pose_at(_t + dt)
+		if not (pose["live"] or warn):
+			continue
+		for b in pose["beams"]:
+			var d: float = absf(p.distance_to(b["c"]) - float(b["r"])) if b.has("r") else _seg_dist(p, b["a"], b["b"])
+			if d <= pad + BEAM_W * 0.5:
+				return true
+	return false
+
+
+## Where on `p`'s nearest beam line a cable could drag toward: the closest point of the beams `pose_at(_t)`
+## shows (live or not); Vector2.INF when the hazard has none or is off.
+func nearest_beam_point(p: Vector2) -> Vector2:
+	if not active or kind == Kind.TRIPWIRE:
+		return Vector2.INF
+	var best := Vector2.INF
+	var bd := INF
+	for b in pose_at(_t)["beams"]:
+		var q: Vector2
+		if b.has("r"):
+			var d: Vector2 = p - b["c"]
+			q = b["c"] + (d.normalized() if d.length() > 0.01 else Vector2.RIGHT) * float(b["r"])
+		else:
+			var ab: Vector2 = b["b"] - b["a"]
+			var k := clampf((p - b["a"]).dot(ab) / maxf(ab.length_squared(), 0.0001), 0.0, 1.0)
+			q = b["a"] + ab * k
+		if p.distance_to(q) < bd:
+			bd = p.distance_to(q)
+			best = q
+	return best
+
+
 ## Jolted or Bound players cannot jump, so a beam skips them (rooted by a Bind, staggered by Shock).
 static func _graced(p: PlayerController) -> bool:
 	return p.is_jolted() or p.statuses.rooted()

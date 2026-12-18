@@ -64,6 +64,7 @@ const POISON_DPS := 0.025
 const TOXIC_WARN := 0.5
 ## Toxic pool's poison, a share of max HP a second: weaker than the spore cloud's.
 const TOXIC_DPS := 0.015
+const PUDDLE_TICK := 1.0   # a shock puddle adds a Shock stack this often (s)
 ## Grasping roots: the warning (a red ring closing), how long they hold the snap, the re-arm, the reach.
 const ROOTS_WARN := 0.8
 const ROOTS_HOLD := 0.4
@@ -82,6 +83,8 @@ const NIGHTMARE_DEAD_MULT := 0.7
 const NIGHTMARE_SHARE_MULT := 1.75
 
 var kind: Kind = Kind.SHOCK
+## TOXIC only: a shock puddle (the Voltoad's): Shock stacks instead of Poison.
+var charged := false
 ## Footprint (x, z) in metres; a geyser uses GEYSER_RADIUS instead.
 var size := Vector2(5, 5)
 ## Seconds added to the clock, so neighbouring hazards don't fire together.
@@ -154,6 +157,16 @@ static func toxic_pool(at: Vector3, radius: float, seconds: float,
 	return h
 
 
+## Step 222 (R3-07): the Voltoad's shock puddle: a toxic pool that charges instead of poisons. Same zone
+## (half speed, the bubbling warning), but standing in it past the warning adds a Shock stack every
+## PUDDLE_TICK s. In group "shock_puddles" so the Voltoad's croak can arc between every puddle.
+static func shock_puddle(at: Vector3, radius: float, seconds: float,
+		p_mode: Enums.Mode = Enums.Mode.NORMAL, p_overload: int = 0) -> FloorHazard:
+	var h := toxic_pool(at, radius, seconds, p_mode, p_overload)
+	h.charged = true
+	return h
+
+
 ## A one-shot spore cloud at `at` (a Mirebulb's death, GDD 08): the trap's cloud and poison
 ## without the plate or the hiss (the corpse's ring was the warning); gone once it clears.
 static func spore_cloud(at: Vector3, radius: float = POISON_RADIUS,
@@ -189,6 +202,8 @@ static func make(p_kind: Kind, at: Vector3, p_size: Vector2 = Vector2(5, 5), off
 
 func _ready() -> void:
 	add_to_group("hazards")
+	if charged:
+		add_to_group(&"shock_puddles")
 	_build_visual()
 	if kind == Kind.ROOTS and one_shot and trap == Trap.HISSING:
 		_sound("roots_creak", -2.0)   # a root snare is sprung as it appears
@@ -564,7 +579,21 @@ func _update_toxic(delta: float) -> void:
 	if _grace < TOXIC_WARN:
 		return
 	for p in on:
-		poison(p, TOXIC_DPS)
+		if charged:
+			_charge(p)
+		else:
+			poison(p, TOXIC_DPS)
+
+
+## A shock puddle's tick: one more Shock stack (two with a Splicerling on you), then PUDDLE_TICK s of rest.
+func _charge(p: PlayerController) -> void:
+	var id := p.get_instance_id()
+	if _hit_cd.has(id) and _hit_cd[id] > 0.0:
+		return
+	_hit_cd[id] = PUDDLE_TICK
+	hits += 1
+	Enemy.shock_player(p, 1)
+	hurt.emit(p, 0.0)
 
 
 # --- Grasping roots ---------------------------------------------------------------------------
@@ -876,6 +905,24 @@ func _build_toxic() -> void:
 			GroundFx.DANGER, Color(GroundFx.DANGER, 0.0), 0.08, 0.03)
 	_ring.visible = false
 	add_child(_ring)
+	if charged:   # step 222: a shock puddle: a pale aether-blue sheen over the pool, crackling
+		var sheen := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = minf(size.x, size.y) * 0.5
+		cm.bottom_radius = cm.top_radius
+		cm.height = 0.01
+		sheen.mesh = cm
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = Color(0.35, 0.9, 1.0, 0.45)
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.emission_enabled = true
+		mat.emission = Color(0.35, 0.9, 1.0)
+		mat.emission_energy_multiplier = 1.2
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		sheen.material_override = mat
+		sheen.position.y = 0.05
+		sheen.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(sheen)
 
 
 ## Toxic pools that touch side by side read as one pond (step 180): each shared side runs on under

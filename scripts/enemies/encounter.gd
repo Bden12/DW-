@@ -39,11 +39,14 @@ const ROLES := {
 	"Gloomtoad": "brute", "Leechling": "swarm",   # step 127: new kinds (region 2)
 	"Rootstalker": "emerger",   # step 128: new kind 2 (region 2)
 	"Sporewing": "ranged", "Hollowstump": "mimic", "Bogmarshal": "commander",   # step 125: evolved kinds (region 2)
+	"Voltoad": "brute", "Splicerling": "swarm", "Cablestalker": "emerger",   # step 222: evolved experiments (region 3)
 }
 ## Region 2's own kinds (steps 125-128): met in Gloamfen and Blightroot Hollow, not in Saltmere or
 ## the Spire. The region 1 bot (`--full`, `--spire`) does not expect to meet them; a new region 2 kind
 ## goes here as well as in ROLES (a unit test holds the list inside ROLES).
 const REGION2_KINDS := ["Gloomtoad", "Leechling", "Rootstalker", "Sporewing", "Hollowstump", "Bogmarshal"]
+## Region 3's own kinds met so far (R3-07; R3-05/06 add the robots): the Aetherworks Grounds and the Crucible.
+const REGION3_KINDS := ["Voltoad", "Splicerling", "Cablestalker"]
 const COST := {
 	"swarm": 0.5, "skirmisher": 1.0, "emerger": 1.0, "ranged": 1.5, "caster": 1.5, "mimic": 1.5,
 	"brute": 2.0, "support": 2.0, "commander": 3.0, "underling": 1.5,
@@ -165,6 +168,47 @@ const RECIPES := {
 	"fen_cocoon": {"name": "Rootstalker pack", "commander": "never",
 		"waves": [[{"kind": "Rootstalker", "count": 3}, {"kind": "Gristlehop", "count": 1}]],
 		"extras": ["Rootstalker", "Leechling"]},
+
+	# --- Region 3 (step 222, PLAN-region3 R3-07): the Aetherworks Grounds and the Crucible ---------
+	# Cast so far: the evolved experiments plus the reused kinds. R3-05/06 add the Sentry, Bulwark and
+	# Overseer to these (and the Overseer as `commander_kind` for the warband). Ids start "aw_". No Cablestalker
+	# in a room with lasers or a Bind hazard on Normal (roots_allowed / lasers_allowed). Fights are sized to
+	# SETS.aetherworks.budget_mult (+25%).
+	"aw_skirmish": {"name": "Skirmish", "commander": "never",
+		"waves": [[{"kind": "Gristlehop", "count": 2}, {"kind": "Splicerling", "count": 4}, {"kind": "Mirebulb", "count": 1}]],
+		"extras": ["Gristlehop", "Splicerling"]},
+	"aw_tank_row": {"name": "Specimen tanks", "commander": "never",
+		"waves": [[{"kind": "Splicerling", "count": 10, "style": "hatch"}, {"kind": "Hexlantern", "count": 1}]],
+		"extras": ["Splicerling", "Splicerling", "Sporewing"]},
+	"aw_crossfire": {"name": "Crossfire", "commander": "never",
+		"waves": [[{"kind": "Voltoad", "count": 1}, {"kind": "Sporewing", "count": 2}, {"kind": "Mirebulb", "count": 1}]],
+		"extras": ["Sporewing", "Gristlehop"]},
+	"aw_overflow": {"name": "Overflow pond", "commander": "never", "hazard": "puddles",
+		"waves": [[{"kind": "Voltoad", "count": 2}, {"kind": "Reedlash", "count": 2}]],
+		"extras": ["Reedlash", "Gristlehop"]},
+	"aw_conduit_ambush": {"name": "Conduit ambush", "commander": "never",
+		"waves": [[{"kind": "Cablestalker", "count": 2, "style": "burrow"}, {"kind": "Gristlehop", "count": 2}],
+			[{"kind": "Cablestalker", "count": 1, "style": "burrow"}, {"kind": "Splicerling", "count": 4}]],
+		"extras": ["Cablestalker", "Gristlehop"]},
+	"aw_guard": {"name": "Guard", "commander": "never",
+		"waves": [[{"kind": "Voltoad", "count": 1}, {"kind": "Cablestalker", "count": 2}, {"kind": "Sporewing", "count": 1}]],
+		"extras": ["Gristlehop", "Cablestalker"]},
+	"aw_elite": {"name": "Elite pack", "commander": "never",
+		"waves": [[{"kind": "Voltoad", "count": 1, "variant": Enums.Variant.ELITE}, {"kind": "Gristlehop", "count": 2},
+			{"kind": "Splicerling", "count": 4}]],
+		"extras": ["Splicerling", "Gristlehop"]},
+	"aw_colour_pack": {"name": "Colour pack", "commander": "never",
+		"pools": [[[{"kind": "Gristlehop", "count": 3}, {"kind": "Voltoad", "count": 1}, {"kind": "Mirebulb", "count": 1}]],
+			[[{"kind": "Cablestalker", "count": 1}, {"kind": "Gristlehop", "count": 2}, {"kind": "Sporewing", "count": 1},
+				{"kind": "Splicerling", "count": 3}]]],
+		"affinity": "pack", "clash_chance": 0.0,
+		"extras": ["Gristlehop", "Splicerling"]},
+	"aw_containment": {"name": "Containment breach", "commander": "never",
+		"waves": [[{"kind": "Splicerling", "count": 8, "style": "hatch"}, {"kind": "Voltoad", "count": 1}]],
+		"extras": ["Splicerling", "Splicerling"]},
+	"aw_treasure_trap": {"name": "Treasure trap", "commander": "never", "mimic": "Hollowstump",
+		"waves": [[{"kind": "Hollowstump", "count": 1}, {"kind": "Gristlehop", "count": 2}]],
+		"extras": ["Gristlehop"]},
 }
 
 ## Recipe sets by region key (step 128). Region 1's is RegionDef.saltmere's (kept there, unchanged);
@@ -180,6 +224,13 @@ const SETS := {
 			&"colour": "fen_colour_pack"},
 		"more": ["fen_treasure_trap", "fen_rise", "fen_pass", "fen_cocoon"],
 		"affinity": Tuning.AFFINITY_WEIGHTS.swamp,
+	},
+	"aetherworks": {
+		"packs": ["aw_skirmish", "aw_overflow", "aw_crossfire", "aw_tank_row", "aw_guard", "aw_conduit_ambush"],
+		"events": {&"elite": "aw_elite", &"colour": "aw_colour_pack", &"containment": "aw_containment"},
+		"more": ["aw_treasure_trap"],
+		"affinity": Tuning.AFFINITY_WEIGHTS.default,
+		"budget_mult": 1.25,
 	},
 }
 
@@ -403,6 +454,24 @@ static func roots_allowed(waves_in: Array, mode: int) -> bool:
 		return true
 	for w in waves_in:
 		for e in w:
-			if e.kind == "Rootstalker":
+			if e.kind == "Rootstalker" or e.kind == "Cablestalker":
 				return false
 	return true
+
+
+## Region 3 (R3-07): on Normal no Cablestalker fights in a room with lasers either (its drag must not
+## pull you into a beam). Same shape as roots_allowed: false when `waves_in` hold one and it's Normal.
+static func lasers_allowed(waves_in: Array, mode: int) -> bool:
+	if mode > Enums.Mode.NORMAL:
+		return true
+	for w in waves_in:
+		for e in w:
+			if e.kind == "Cablestalker":
+				return false
+	return true
+
+
+## The budget a recipe set's fights use on `mode` (R3-07): region 3's sets carry `budget_mult` (+25%),
+## attack slots (EnemyProfiles tokens) stay as they are, so a bigger crowd means more to manage.
+static func set_budget(key: String, mode: int) -> float:
+	return budget(mode) * float(SETS.get(key, {}).get("budget_mult", 1.0))

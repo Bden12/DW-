@@ -28,8 +28,16 @@ const PULSE_TIME := 2.0
 const RADIUS := 0.7
 const SHELL := Color(0.44, 0.52, 0.3)   # step 180: wet, sickly green-grey (was a bread-roll tan)
 const GLOW := Color(0.85, 1.0, 0.35)
+## Step 222 (R3-07): the specimen tank, region 3's reskin of the clutch. Same life, a glass tank of
+## fluid in place of the eggs: cracked (`arm`) it drains over TANK_DRAIN s, then hatches Splicerlings;
+## any blow before that smashes it (nothing hatches). Its look is the only thing that differs.
+const TANK_DRAIN := 15.0
+const TANK_GLASS := Color(0.55, 0.85, 0.95, 0.28)
+const TANK_FLUID := Color(0.3, 0.95, 0.85)
 
 var kind := "Leechling"
+## "eggs" (swamp, the default) or "tank" (a specimen tank, step 222).
+var style := "eggs"
 var count := 3
 var level := 1
 var variant: Enums.Variant = Enums.Variant.NORMAL
@@ -61,8 +69,10 @@ static var hatches := 0
 
 ## Puts a dormant clutch down at `at`.
 static func place(parent: Node, at: Vector3, p_kind: String = "Leechling", p_count: int = 3,
-		p_level: int = 1, p_mode: Enums.Mode = Enums.Mode.NORMAL, p_tag: StringName = &"") -> EggCluster:
+		p_level: int = 1, p_mode: Enums.Mode = Enums.Mode.NORMAL, p_tag: StringName = &"",
+		p_style: String = "eggs") -> EggCluster:
 	var c := EggCluster.new()
+	c.style = p_style
 	c.kind = p_kind
 	c.count = maxi(p_count, 1)
 	c.level = p_level
@@ -74,6 +84,12 @@ static func place(parent: Node, at: Vector3, p_kind: String = "Leechling", p_cou
 	return c
 
 
+## A specimen tank (step 222): a clutch with the tank look that hatches Splicerlings by default.
+static func place_tank(parent: Node, at: Vector3, p_count: int = 4, p_level: int = 1,
+		p_mode: Enums.Mode = Enums.Mode.NORMAL, p_tag: StringName = &"") -> EggCluster:
+	return place(parent, at, "Splicerling", p_count, p_level, p_mode, p_tag, "tank")
+
+
 func _ready() -> void:
 	add_to_group("breakables")
 	add_to_group(GROUP)
@@ -81,9 +97,11 @@ func _ready() -> void:
 
 
 ## The eggs begin to throb; they hatch after `pulse_time` s unless smashed first.
-func arm(pulse_time: float = PULSE_TIME) -> void:
+func arm(pulse_time: float = -1.0) -> void:
 	if phase != Phase.DORMANT:
 		return
+	if pulse_time < 0.0:
+		pulse_time = TANK_DRAIN if style == "tank" else PULSE_TIME
 	phase = Phase.PULSING
 	_t = 0.0
 	_pulse_time = maxf(pulse_time, 0.1)
@@ -213,6 +231,9 @@ static func smash_all(tree: SceneTree, p_tag: StringName) -> int:
 # --- Look -----------------------------------------------------------------------------------
 
 func _build_look() -> void:
+	if style == "tank":
+		_build_tank()
+		return
 	var r := RandomNumberGenerator.new()
 	r.seed = look_seed if look_seed != 0 else int(global_position.x * 31.0 + global_position.z * 17.0) + 5
 	_glow = StandardMaterial3D.new()
@@ -255,6 +276,58 @@ func _build_look() -> void:
 		_base.append(m.scale)
 
 
+## The tank: a glass cylinder over a steel plinth, filled with glowing fluid (`_eggs` holds the fluid,
+## so smashing or hatching hides it). Cracked, the fluid level drops as the drain runs out.
+func _build_tank() -> void:
+	_glow = StandardMaterial3D.new()
+	_glow.albedo_color = TANK_FLUID
+	_glow.emission_enabled = true
+	_glow.emission = TANK_FLUID
+	_glow.emission_energy_multiplier = 0.5
+	var steel := StandardMaterial3D.new()
+	steel.albedo_color = Color(0.28, 0.32, 0.36)
+	steel.metallic = 0.7
+	steel.roughness = 0.4
+	var glass := StandardMaterial3D.new()
+	glass.albedo_color = TANK_GLASS
+	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glass.roughness = 0.05
+	var plinth := MeshInstance3D.new()
+	var pm := CylinderMesh.new()
+	pm.top_radius = 0.62
+	pm.bottom_radius = 0.7
+	pm.height = 0.18
+	plinth.mesh = pm
+	plinth.material_override = steel
+	plinth.position.y = 0.09
+	add_child(plinth)
+	var fluid := MeshInstance3D.new()
+	var fm := CylinderMesh.new()
+	fm.top_radius = 0.5
+	fm.bottom_radius = 0.5
+	fm.height = 1.6
+	fluid.mesh = fm
+	fluid.material_override = _glow
+	fluid.position.y = 0.18 + 0.8
+	add_child(fluid)
+	_eggs.append(fluid)
+	_base.append(fluid.scale)
+	var tube := MeshInstance3D.new()
+	var tm := CylinderMesh.new()
+	tm.top_radius = 0.54
+	tm.bottom_radius = 0.54
+	tm.height = 1.7
+	tube.mesh = tm
+	tube.material_override = glass
+	tube.position.y = 0.18 + 0.85
+	add_child(tube)
+	var cap := MeshInstance3D.new()
+	cap.mesh = pm
+	cap.material_override = steel
+	cap.position.y = 0.18 + 1.75
+	add_child(cap)
+
+
 func _set_eggs(on: bool) -> void:
 	for e in _eggs:
 		e.visible = on
@@ -265,6 +338,12 @@ func _animate(_delta: float) -> void:
 	if phase != Phase.PULSING or _glow == null:
 		return
 	var left := pulse_left()
+	if style == "tank":   # the fluid drains and the glow flickers faster
+		var level := clampf(left / _pulse_time, 0.05, 1.0)
+		_eggs[0].scale = Vector3(1.0, level, 1.0)
+		_eggs[0].position.y = 0.18 + 0.8 * level
+		_glow.emission_energy_multiplier = 0.6 + (0.5 + 0.5 * sin(_t * lerpf(4.0, 16.0, 1.0 - level))) * 1.4
+		return
 	var rate := lerpf(5.0, 14.0, 1.0 - clampf(left / _pulse_time, 0.0, 1.0))
 	var beat := 0.5 + 0.5 * sin(_t * rate)
 	_glow.emission_energy_multiplier = 0.4 + beat * 1.6

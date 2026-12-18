@@ -155,6 +155,19 @@ static func enemy_clips(id: StringName) -> Array:
 			var rt: Array = EnemyProfiles.DATA["Rootstalker"].string_time
 			c = [["rake", [[0.0, "rs_ready", 0.6], [0.6, "rs_rake", rt[0]], [0.6 + rt[0], "rs_drag", rt[1]]], []],
 				["burst", [[0.0, "rs_burst", 0.8]], []], ["sink", [[0.0, "rs_sink", 0.8]], []]]
+		&"voltoad":
+			c = [["swipe", [[0.0, "vt_ready", 0.65], [0.65, "vt_swipe", 0.45]], []],
+				["leap", [[0.0, "vt_crouch", 0.6], [0.6, "vt_leap", 0.4], [1.0, "vt_flop", 1.2]], [[0.6, 20.0], [1.0, 0.0]]],
+				["tongue", [[0.0, "vt_aim", 0.95], [0.95, "vt_tongue", 0.55], [1.5, "vt_slam", 0.75 / EnemyMoves.CONTACT["vt_slam"]]], []],
+				["croak", [[0.0, "vt_croak", 1.3], [1.3, "vt_flop", 1.3]], []]]
+		&"splicerling":
+			c = [["hop", [[0.0, "sl_coil", 0.3], [0.3, "sl_hop", 0.25]], [[0.3, 20.0], [0.55, 0.0]]],
+				["cling", [[0.0, "sl_cling", 0.5], [0.5, "sl_drain", 0.4], [0.9, "sl_jolt", 0.3]], []],
+				["fling", [[0.0, "sl_fling", 0.5]], []]]
+		&"cablestalker":
+			var ct: Array = EnemyProfiles.DATA["Cablestalker"].get("string_time", EnemyProfiles.DATA["Rootstalker"].string_time)
+			c = [["rake", [[0.0, "cs_ready", 0.6], [0.6, "cs_rake", ct[0]], [0.6 + ct[0], "cs_drag", ct[1]]], []],
+				["burst", [[0.0, "cs_burst", 0.8]], []], ["sink", [[0.0, "cs_sink", 0.8]], []]]
 		&"spire_leviathan":
 			# GDD 18: rise, snap, spit, the lunge (held rear → lunge → stranded), topple, roar.
 			c = [["rise", [[0.0, "lev_rise", 0.9]], []],

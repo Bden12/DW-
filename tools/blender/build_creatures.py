@@ -737,6 +737,48 @@ def sporewing(c: Creature):
         c.sculpt(f"Wing{i}", "frill", f, 0.004, 500, max_cell=0.007)
 
 
+def voltoad(c: Creature):
+    """Evolved Gloomtoad (step 222, R3-07): the same squat body, gone electric. A capacitor drum on the
+    back with a glowing charge, two electrode spikes on the skull, aether-blue warts in place of toxin."""
+    gloomtoad(c)
+    cap = Sculpt("dark")   # capacitor drum on the back (hips at 0.62), a glowing charge on top
+    cap.add(limb((0, 0.45, 0.1), (0, 0.78, 0.1), 0.14, 0.14), k=0.03)
+    cap.add(ball((0, 0.84, 0.1), 0.1), "glow", k=0.03)
+    for k in range(3):
+        cap.paint(rbox((0, 0.5 + 0.1 * k, 0.1), (0.3, 0.02, 0.3), 0.0), "accent")           # banding
+    c.sculpt("Hips", "capacitor", cap, 0.007, 900)
+    e = Sculpt("accent")   # electrode spikes on the skull
+    e.add(tip((0.18, 0.2, -0.05), (0.2, 0.55, -0.1), 0.035), k=0.01, sym=True)
+    e.paint(ball((0.2, 0.55, -0.1), 0.04), "glow", sym=True)
+    c.sculpt("Head", "electrodes", e, 0.005, 500)
+
+
+def splicerling(c: Creature):
+    """Evolved Leechling (step 222, R3-07): the same leech-slug with a braided cable coil along its back
+    and a glowing splice where it was joined."""
+    leechling(c)
+    k = Sculpt("accent")
+    k.add(limb((0, 0.1, 0.14), (0, 0.13, -0.12), 0.035, 0.035), k=0.015)
+    k.paint(ball((0, 0.15, -0.1), 0.04), "glow")
+    c.sculpt("Hips", "coil", k, 0.004, 500)
+
+
+def cablestalker(c: Creature):
+    """Evolved Rootstalker (step 222, R3-07): the same hunched frame in braided steel cable instead of
+    roots, a socket plate with a glowing plug on the chest, cable ends sparking off its back."""
+    rootstalker(c)
+    p = Sculpt("dark")   # socket plate (hips at 0.66)
+    p.add(rbox((0, 0.3, -0.33), (0.13, 0.1, 0.03), 0.01), k=0.01)
+    p.add(ball((0, 0.3, -0.37), 0.045), "glow", k=0.01)
+    c.sculpt("Hips", "socket", p, 0.005, 500)
+    t = Sculpt("main")   # cable ends
+    for i in range(3):
+        x = (i - 1) * 0.18
+        t.add(limb((x, 0.6, 0.3), (x * 1.3, 0.92, 0.5), 0.03, 0.02), k=0.015)
+        t.paint(ball((x * 1.3, 0.93, 0.5), 0.035), "glow")
+    c.sculpt("Hips", "cables", t, 0.005, 600)
+
+
 def hexlantern(c: Creature):
     """Dark support spirit: a hooded lantern with a violet flame, bell sleeves, glowing eyes."""
     r = Sculpt("main")   # robe tapering to a point (hips at 0.8)
@@ -2684,6 +2726,9 @@ BUILDERS = {
     "keeper_shrine": _keeper_builder("keeper_shrine"),
     "keeper_modes": _keeper_builder("keeper_modes"),
     "keeper_shard": _keeper_builder("keeper_shard"),
+    "voltoad": voltoad,
+    "splicerling": splicerling,
+    "cablestalker": cablestalker,
     "scout": scout,
     "traveler": traveler,
     # "cindrel" is not built here any more: her look is the fox character, converted by

@@ -728,6 +728,19 @@ const ENEMIES := {
 	"Bogmarshal":   {"role": "commander", "element": Enums.Element.DARK,
 		"stats": [180, 40, 31, 66, 54, 36, 42], "growth": [21.5, 2, 2.9, 3.1, 2.4, 1.8, 0.7],
 		"color": Color(0.36, 0.38, 0.26), "speed": 3.3, "radius": 0.40, "height": 2.4, "reward": 2.6},
+	# Step 222 (PLAN-region3 R3-07): the evolved experiments, region 3's. Each sits about +20% above its
+	# region 2 parent (the Gloomtoad, Leechling and Rootstalker), Thunder in place of Dark/Ground.
+	# Voltoad: a charged toad whose flop leaves a shock puddle. Splicerling: a spliced leech that drains MP.
+	# Cablestalker: a stalker that runs the floor conduits and snares with a cable.
+	"Voltoad":      {"role": "melee", "element": Enums.Element.THUNDER,
+		"stats": [210, 0, 38, 79, 48, 14, 26], "growth": [24, 0, 3.5, 4.3, 2.5, 0.7, 0.5],
+		"color": Color(0.22, 0.46, 0.5), "speed": 2.4, "radius": 0.85, "hit": 1.0, "height": 1.7, "reward": 1.8},
+	"Splicerling":  {"role": "melee", "element": Enums.Element.THUNDER,
+		"stats": [34, 0, 17, 17, 17, 5, 78], "growth": [4.8, 0, 1.7, 1.0, 1.0, 0.25, 1.2],
+		"color": Color(0.3, 0.55, 0.6), "speed": 4.2, "radius": 0.45, "height": 0.95, "reward": 0.42},
+	"Cablestalker": {"role": "melee", "element": Enums.Element.THUNDER,
+		"stats": [114, 0, 32, 58, 38, 12, 48], "growth": [15.6, 0, 3.0, 2.8, 1.9, 0.6, 0.8],
+		"color": Color(0.3, 0.34, 0.42), "speed": 5.5, "radius": 0.55, "height": 1.5, "reward": 1.3},
 	# The Leviathan's brood (GDD 18): a pup rises from an empty well at every 20% of its health.
 	"Spout Pup":    {"role": "ranged", "element": Enums.Element.WATER,
 		"stats": [70, 0, 26, 40, 30, 8, 30], "growth": [9, 0, 2.2, 2.0, 1.5, 0.5, 0.5],

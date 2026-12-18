@@ -95,6 +95,14 @@ Part of the `enemy-kind` skill; `SKILL.md` says when to read this.
 - A commander kind (step 126, Bogmarshal): the parent's squad code is shared, so a squad move that sinks or sends members must work through each member's own callbacks (`_burrow_go` / `_burrow_up`: `_begin_travel` with a `then`, a watchdog timer, `_burrow_gen`) so it survives the commander; `_set_buried` drops the melee token, so ask for it again when surfacing. Check commanders through `EnemyProfiles.is_commander`, never `"Warcaller"`.
 - Model: `_r_<id>()` calls the parent's rig, the Blender builder calls the parent's with switches off for what it replaces (`stormwing(c, crest=False, edge=False)`); re-export `rig.json`. A flyer copies the parent's `hitbox_audit` `KNOWN` note.
 
+## Region 3's evolved experiments (step 222, R3-07)
+Voltoad / Splicerling / Cablestalker evolve the region 2 trio (`family: "experiment"`, Thunder). Pieces to copy:
+- A pool that changes what it does: `FloorHazard.shock_puddle` (`charged` TOXIC, group `shock_puddles`; `Enemy.in_puddle`); `Enemy.shock_player(pc, n)` is the one way an enemy adds Shock (a latched Splicerling makes it count +1, meta `conductive_until`).
+- A second special by `croak_every` (`_croak`: red `AttackTelegraph.line`s chained puddle to puddle, then the arc). It waits (leaps instead) while no puddle lies.
+- MP drain: `drain_mp` in the latch tick (`_drain_mp`). A tank is an `EggCluster` with `style "tank"` (`place_tank`, drains `TANK_DRAIN` s once armed).
+- Cable drag: `_cable_start/_cable_step` (not `_drag`: a subclass owns that name); goes toward the nearest laser line (<10 m) else the nearest ally and stops at `LaserHazard.danger_near` (warn line). `under_style "conduit"` swaps the ridge for a sparking line.
+- Region 3's set: `Encounter.SETS.aetherworks` (`aw_*`, `budget_mult` 1.25 via `Encounter.set_budget`); `Encounter.lasers_allowed` / `roots_allowed` keep Cablestalkers out of laser and Bind rooms on Normal. Not built yet: the junction-box surfacing prop and authored conduit paths (R3-08/13); the set has no robots until R3-05/06.
+
 ## Latch and egg clusters (step 127)
 A kind that clings (Leechling): `Latch` (`scripts/enemies/latch.gd`) holds seats, drain share and shake rules; the host needs `latch_drain`. Player attacks call `Latch.shake` (`swing`, `shoot`, charged). Hatching kinds come from `EggCluster` (`scripts/world/egg_cluster.gd`; GDD 08 New kinds 1).
 

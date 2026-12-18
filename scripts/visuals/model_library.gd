@@ -25,7 +25,7 @@ const ELEMENT_PALETTE := {
 const IDS: Array[StringName] = [&"cindrel", &"pyrefang", &"magmaul", &"gristlehop", &"mirebulb",
 	&"rustcarapace", &"stormwing", &"hexlantern", &"sluiceguard", &"spire_leviathan", &"warcaller",
 	&"siltmaw", &"reedlash", &"brinecrab_sentinel", &"gullrake", &"tidepot", &"warden", &"mender",
-	&"sporewing", &"hollowstump", &"bogmarshal", &"gloomtoad", &"leechling", &"rootstalker", &"thornwarden", &"gloam_matriarch"]
+	&"sporewing", &"hollowstump", &"bogmarshal", &"gloomtoad", &"leechling", &"rootstalker", &"voltoad", &"splicerling", &"cablestalker", &"thornwarden", &"gloam_matriarch"]
 
 ## People (NPCs): the same rig and art pipeline, but not enemies (no slice-content entry).
 const NPC_IDS: Array[StringName] = [&"scout", &"traveler", &"keeper_disk", &"keeper_chip",
@@ -1148,6 +1148,34 @@ func _r_rootstalker() -> void:
 		for k in 3:   # root claws
 			part(p, "tip", Vector3(0.04, 0.18, 0.04), Vector3(0.08 * s + (k - 1) * 0.05, -0.86, -0.3), claw, Vector3(-120, 0, 0))
 		hand(p, Vector3(0.08 * s, -0.82, -0.26), s))
+
+
+## Voltoad (step 222, R3-07) — evolved Gloomtoad: the same frame and rig, charged. A glowing capacitor
+## on its back with two electrode spikes, aether-blue throat sac. The Blender model wraps the Gloomtoad's.
+func _r_voltoad() -> void:
+	_r_gloomtoad()
+	part(model.hips, "cyl", Vector3(0.3, 0.4, 0.3), Vector3(0, 0.62, 0.1), dark)           # capacitor
+	part(model.hips, "ball", Vector3(0.2, 0.14, 0.2), Vector3(0, 0.86, 0.1), glow)         # its charge
+	for side in [1.0, -1.0]:
+		part(model.head, "tip", Vector3(0.05, 0.3, 0.05), Vector3(0.18 * side, 0.34, -0.05), accent)   # electrodes
+
+
+## Splicerling (step 222, R3-07) — evolved Leechling: the same rig, a spliced leech with a cable stub
+## and a glowing coil along its back.
+func _r_splicerling() -> void:
+	_r_leechling()
+	part(model.hips, "cyl", Vector3(0.1, 0.34, 0.1), Vector3(0, 0.14, 0.02), accent, Vector3(90, 0, 0))   # coil
+	part(model.hips, "ball", Vector3(0.1, 0.08, 0.1), Vector3(0, 0.17, -0.12), glow)
+
+
+## Cablestalker (step 222, R3-07) — evolved Rootstalker: the same rig, roots replaced by braided
+## cables with sparking ends; a socket plate on the chest.
+func _r_cablestalker() -> void:
+	_r_rootstalker()
+	part(model.hips, "box", Vector3(0.26, 0.2, 0.06), Vector3(0, 0.3, -0.34), dark)         # socket plate
+	part(model.hips, "ball", Vector3(0.1, 0.1, 0.06), Vector3(0, 0.3, -0.37), glow)
+	for i in 3:
+		part(model.hips, "tip", Vector3(0.05, 0.4, 0.05), Vector3((i - 1) * 0.18, 0.7, 0.34), glow, Vector3(60, 0, (i - 1) * 20))
 
 
 ## Bogmarshal (step 126) — evolved Warcaller: the same rig (legs, arms, head, staff), a hunched,

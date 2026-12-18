@@ -231,6 +231,13 @@ var _latch_mask := 1
 var _tongue_owed := false         # the Gloomtoad's next special is its tongue
 var _pull := {}                   # a tongue-pull in progress: who, left
 var _pools: Array = []            # its toxic pools still lying
+## Step 222 (R3-07): the evolved experiments. Voltoad croaks, Splicerling MP drained (share of max, summed),
+## Cablestalker cables dragged.
+static var volt_croaks := 0
+static var mp_drained := 0.0
+static var cable_drags := 0
+var _croak_turn := 0              # Voltoad specials started: every croak_every-th is the charged croak
+var _cable := {}                   # a cable drag in progress: who, dir, left, speed
 ## Step 126: the Bogmarshal. Burrow orders given and members surfaced (the bot run reports them).
 static var burrow_orders := 0
 static var burrow_surfaces := 0
@@ -969,6 +976,8 @@ func _physics_process(delta: float) -> void:
 	_puff_cd -= cd
 	_blink_cd -= cd
 	_relatch_cd -= delta
+	if not _cable.is_empty():
+		_cable_step(delta)
 	if EnemyProfiles.underling_duty(kind) == &"mend":
 		_mender_tick(delta)
 	_open_t -= delta
@@ -2616,7 +2625,10 @@ func _show_ripple(on: bool) -> void:
 		_ripple.name = "Ripple"
 		add_child(_ripple)
 		if profile.get("pattern", "") == "stalk":
-			_build_ridge()
+			if String(profile.get("under_style", "")) == "conduit":
+				_build_conduit()
+			else:
+				_build_ridge()
 			_ripple.visible = on
 			return
 		var mat := StandardMaterial3D.new()
@@ -2672,6 +2684,46 @@ func _build_ridge() -> void:
 		crumb.material_override = soil
 		crumb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		hump.add_child(crumb)
+		_ripple.add_child(hump)
+
+
+## A Cablestalker's conduit run (step 222): not a ridge of roots but a sparking line along the floor: a
+## flat dark cable lying on the plates with three bright arcs jumping along it, the first the brightest.
+func _build_conduit() -> void:
+	var cable := StandardMaterial3D.new()
+	cable.albedo_color = Color(0.12, 0.14, 0.18)
+	cable.roughness = 0.5
+	cable.metallic = 0.6
+	var spark := StandardMaterial3D.new()
+	spark.albedo_color = Color(0.5, 0.95, 1.0)
+	spark.emission_enabled = true
+	spark.emission = Color(0.4, 0.9, 1.0)
+	spark.emission_energy_multiplier = 3.0
+	spark.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	for i in 3:
+		var k := 1.0 - i * 0.22
+		var hump := Node3D.new()
+		var wire := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = 0.07 * k
+		cm.bottom_radius = 0.07 * k
+		cm.height = 0.55 * k
+		wire.mesh = cm
+		wire.material_override = cable
+		wire.rotation = Vector3(PI * 0.5, 0.0, 0.0)
+		wire.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		hump.add_child(wire)
+		var arc := MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = 0.09 * k
+		sm.height = 0.18 * k
+		sm.radial_segments = 8
+		sm.rings = 4
+		arc.mesh = sm
+		arc.material_override = spark
+		arc.position.y = 0.06
+		arc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		hump.add_child(arc)
 		_ripple.add_child(hump)
 
 
@@ -3557,6 +3609,11 @@ func _start_guard_break() -> void:
 func _toad_special(tell: float) -> void:
 	var to := target.global_position - global_position
 	to.y = 0.0
+	if int(profile.get("croak_every", 0)) > 0:
+		_croak_turn += 1
+		if _croak_turn % int(profile.croak_every) == 0 and not _live_puddles().is_empty():
+			_croak(float(profile.croak_tell) * _tell_mult())
+			return
 	if _tongue_owed and to.length() >= float(profile.tongue_min) * scale.x and _clear_line(target):
 		_tongue_owed = false
 		_tongue(float(profile.tongue_tell) * _tell_mult())
@@ -3618,7 +3675,11 @@ func _make_pool(at: Vector3) -> void:
 	while _pools.size() >= int(profile.pool_max):
 		var old: FloorHazard = _pools.pop_front()
 		old.queue_free()
-	var h := FloorHazard.toxic_pool(at, float(profile.pool_radius) * scale.x, float(profile.pool_time), mode)
+	var h: FloorHazard
+	if String(profile.get("pool_style", "")) == "shock":
+		h = FloorHazard.shock_puddle(at, float(profile.pool_radius) * scale.x, float(profile.pool_time), mode)
+	else:
+		h = FloorHazard.toxic_pool(at, float(profile.pool_radius) * scale.x, float(profile.pool_time), mode)
 	p.add_child(h)
 	_pools.append(h)
 
@@ -3666,6 +3727,8 @@ func _tongue(tell: float) -> void:
 		for pc in caught:
 			_deal(pc, DamageCalc.unblockable(stats.strength * dmg_mult * float(profile.tongue_mult),
 				pc.stats.spirit, pc.stats.get_res(_special_elem(Enums.Element.DARK))), false)
+			if int(profile.get("tongue_shock", 0)) > 0 and not pc.is_dead() and in_puddle(pc):
+				shock_player(pc, int(profile.tongue_shock))   # the tongue conducts: you are standing in the charge
 		if _state == State.DAZED:
 			return
 		animate("gt_tongue", float(profile.pull_time))
@@ -3673,6 +3736,99 @@ func _tongue(tell: float) -> void:
 		_timer = float(profile.pull_time)
 		_pull = {"who": caught, "left": float(profile.pull_time)}
 		_queued = func(): _toad_slam(float(profile.slam_tell) * _tell_mult())
+
+
+## The shock puddles lying now (any Voltoad's), as hazards.
+func _live_puddles() -> Array:
+	if not is_inside_tree():
+		return []
+	return get_tree().get_nodes_in_group(&"shock_puddles").filter(
+		func(h): return is_instance_valid(h) and h.active and not h.is_queued_for_deletion())
+
+
+## Whether `who` stands in a shock puddle right now.
+static func in_puddle(who: Node3D) -> bool:
+	if who == null or not who.is_inside_tree():
+		return false
+	for h in who.get_tree().get_nodes_in_group(&"shock_puddles"):
+		if is_instance_valid(h) and h.active and h is FloorHazard:
+			var d := Vector2(who.global_position.x - h.global_position.x, who.global_position.z - h.global_position.z)
+			if d.length() <= minf(h.size.x, h.size.y) * 0.5:
+				return true
+	return false
+
+
+## Shock stacks on a player, from an enemy source: `stacks` of them, one more while a Splicerling's
+## drain has you conductive (`conductive_until` meta). Stacks past the cap jolt (Tuning.STATUSES).
+static func shock_player(pc: Combatant, stacks: int = 1) -> void:
+	if pc == null or not is_instance_valid(pc) or pc.is_dead():
+		return
+	var n := stacks
+	if pc.has_meta(&"conductive_until") and float(pc.get_meta(&"conductive_until")) > Time.get_ticks_msec() / 1000.0:
+		n += 1
+	for _i in n:
+		pc.apply_status(Enums.Status.SHOCK, 0.0, true)
+
+
+## The charged croak (its second special): it rears (the held tell) while a red line fills between every
+## live puddle, chained nearest to nearest from the toad (so the arc visits them all), then the arc snaps
+## down every line: whoever stands on one takes a blow (unblockable, Thunder) and Shock. Stand clear of
+## the lines and it only whiffs: the long recovery is the punish.
+func _croak(tell: float) -> void:
+	var puddles := _live_puddles()
+	var pts: Array = [global_position]
+	var left: Array = puddles.duplicate()
+	while not left.is_empty():
+		var last: Vector3 = pts[pts.size() - 1]
+		left.sort_custom(func(a, b): return a.global_position.distance_to(last) < b.global_position.distance_to(last))
+		pts.append(left.pop_front().global_position)
+	var lines: Array = []
+	for i in pts.size() - 1:
+		var a: Vector3 = pts[i]
+		var b: Vector3 = pts[i + 1]
+		var d := b - a
+		d.y = 0.0
+		if d.length() < 0.5:
+			continue
+		var dir := d.normalized()
+		lines.append({"a": a, "dir": dir, "len": d.length()})
+		AttackTelegraph.line(get_parent(), a, dir, d.length(), float(profile.croak_width), tell)
+	face(to_dir_or_forward(target), 1.0, 1000.0)
+	animate("gt_croak", tell)
+	Sfx.play(_snd("toad_croak"), global_position + Vector3(0, 0.8, 0), -1.0, size_pitch() * 1.1)
+	_state = State.SPECIAL
+	_timer = tell
+	_stop()
+	_queued = func():
+		if is_dead() or not is_inside_tree():
+			return
+		volt_croaks += 1
+		Sfx.play("shock_zap", global_position + Vector3(0, 0.8, 0), -2.0)
+		var w := float(profile.croak_width)
+		var hit_any := false
+		for pc in _players_where(func(p):
+				for l in lines:
+					if AttackTelegraph.point_in_line(p.global_position, l.a, l.dir, l.len, w, p.telegraph_margin()):
+						return true
+				return false):
+			hit_any = true
+			_deal(pc, DamageCalc.unblockable(stats.strength * dmg_mult * float(profile.croak_mult),
+				pc.stats.spirit, pc.stats.get_res(_special_elem(Enums.Element.THUNDER))), false)
+			if not pc.is_dead():
+				shock_player(pc, int(profile.croak_shock))
+		for l in lines:
+			ImpactFx.burst(get_parent(), l.a + l.dir * l.len * 0.5 + Vector3(0, 0.2, 0), Vector3.UP, Color(0.4, 0.9, 1.0), 6)
+		_state = State.RECOVER
+		_timer = (1.3 if hit_any else 1.6) * _recover_mult()
+		animate("gt_flop", _timer)
+
+
+func to_dir_or_forward(who: Node3D) -> Vector3:
+	if who == null or not is_instance_valid(who):
+		return forward()
+	var d := who.global_position - global_position
+	d.y = 0.0
+	return d.normalized() if d.length() > 0.01 else forward()
 
 
 ## One frame of the pull: everyone caught is drawn toward it until they are at its feet.
@@ -3863,10 +4019,24 @@ func _latch_step(delta: float) -> void:
 	var amount := DamageCalc.unblockable(stats.strength * dmg_mult * float(profile.drain_mult), spirit, res) \
 		* Latch.drain_share(slot)
 	var cost: float = host.latch_drain(amount, self)
+	if float(profile.get("drain_mp", 0.0)) > 0.0 and host is PlayerController:
+		_drain_mp(host)
 	drained += cost
 	hp = minf(hp + cost * float(profile.drain_heal), max_hp)
 	Sfx.play("leech_drain", global_position, -8.0, size_pitch())
 	animate("lt_drain", 0.4)
+
+
+## A Splicerling's tick on the MP: drain_mp of the host's max MP (by its seat's share, like the HP drain),
+## and the host is Shock-conductive for conduct_time s (shock_player counts one extra stack).
+func _drain_mp(host: Node3D) -> void:
+	var caster = host.get("caster")
+	if caster != null and float(caster.max_mp) > 0.0:
+		var take := minf(float(caster.max_mp) * float(profile.drain_mp) * Latch.drain_share(Latch.slot_of(self, host)),
+			float(caster.mp))
+		caster.mp -= take
+		mp_drained += take
+	host.set_meta(&"conductive_until", _now() + float(profile.get("conduct_time", 2.0)))
 
 
 ## The host attacked (Latch.shake): `points` off the shake count; at zero it is thrown off,
@@ -4117,7 +4287,11 @@ func _root_grab(tell: float) -> void:
 	_grab_free_at[target.get_instance_id()] = _now() + warn + FloorHazard.ROOTS_BIND + float(profile.grab_grace)
 	root_grabs += 1
 	var snare := FloorHazard.root_snare(spot, mode)
-	snare.hurt.connect(func(_p, _a): root_binds += 1)
+	var cable: bool = String(profile.get("snare_style", "")) == "cable"
+	snare.hurt.connect(func(p, _a):
+		root_binds += 1
+		if cable and is_instance_valid(self) and not is_dead():
+			_cable_start(p))
 	get_parent().add_child(snare)
 	snare.global_position = Vector3(spot.x, snare.global_position.y, spot.z)
 	Sfx.play(_snd("burrow_rumble"), global_position, -3.0, 1.0)
@@ -4139,12 +4313,69 @@ func _root_grab(tell: float) -> void:
 		_timer = tell
 
 
+## The cable drag (Cablestalker): once the snare has Bound you, the cable hauls you drag_dist m toward the
+## nearer of a laser's line (within 10 m) or its pack (the nearest other enemy), at drag_speed m/s. It stops
+## short: at the warn line of any live or about-to-be-live beam (drag_stop_pad m from it), and when it
+## arrives. Never ends inside a live laser. The last shove is the only thing that moves you.
+func _cable_start(p: Node3D) -> void:
+	if p == null or not is_instance_valid(p) or not p.has_method("shove"):
+		return
+	var here := Vector2(p.global_position.x, p.global_position.z)
+	var goal := Vector2.INF
+	var best := 10.0
+	for h in get_tree().get_nodes_in_group("hazards"):
+		if h is LaserHazard:
+			var q: Vector2 = (h as LaserHazard).nearest_beam_point(here)
+			if q != Vector2.INF and here.distance_to(q) < best:
+				best = here.distance_to(q)
+				goal = q
+	if goal == Vector2.INF:
+		var near := INF
+		for e in get_tree().get_nodes_in_group("enemies"):
+			if e != self and is_instance_valid(e) and e is Node3D and not e.is_dead():
+				var d := here.distance_to(Vector2(e.global_position.x, e.global_position.z))
+				if d < near:
+					near = d
+					goal = Vector2(e.global_position.x, e.global_position.z)
+		if goal == Vector2.INF:
+			goal = Vector2(global_position.x, global_position.z)
+	var dir2 := goal - here
+	if dir2.length() < 0.8:
+		return
+	dir2 = dir2.normalized()
+	var secs := float(profile.drag_dist) / maxf(float(profile.drag_speed), 0.1)
+	_cable = {"who": p, "dir": Vector3(dir2.x, 0.0, dir2.y), "left": secs, "speed": float(profile.drag_speed), "goal": goal}
+	cable_drags += 1
+	Sfx.play("cable_snap", global_position, -3.0)
+
+
+func _cable_step(delta: float) -> void:
+	var p: Node3D = _cable.who
+	if not is_instance_valid(p) or (p is Combatant and (p as Combatant).is_dead()):
+		_cable = {}
+		return
+	_cable.left -= delta
+	var here := Vector2(p.global_position.x, p.global_position.z)
+	var ahead: Vector2 = here + Vector2(_cable.dir.x, _cable.dir.z) * float(_cable.speed) * 0.2
+	var pad := float(profile.get("drag_stop_pad", 0.8))
+	var stop: bool = _cable.left <= 0.0 or here.distance_to(_cable.goal) < 1.0
+	for h in get_tree().get_nodes_in_group("hazards"):
+		if h is LaserHazard and (h as LaserHazard).danger_near(ahead, pad + 0.5):
+			stop = true
+			break
+	if stop:
+		_cable = {}
+		return
+	p.shove(_cable.dir * float(_cable.speed))
+
+
 ## Tears up out of the ground beside its snare: a spray of earth and splinters, then grab_punish s open.
 func _grab_up() -> void:
 	if not is_inside_tree() or is_dead():
 		return
-	Sfx.play("stalk_burst", global_position)
-	ImpactFx.burst(get_parent(), global_position + Vector3(0, 0.2, 0), Vector3.UP, SpawnStyle.EARTH.darkened(0.2), 9)
+	Sfx.play(_snd("stalk_burst"), global_position)
+	ImpactFx.burst(get_parent(), global_position + Vector3(0, 0.2, 0), Vector3.UP,
+		Color(0.45, 0.9, 1.0) if String(profile.get("under_style", "")) == "conduit" else SpawnStyle.EARTH.darkened(0.2), 9)
 	emerge("burrow", float(profile.grab_punish) * _recover_mult())
 
 

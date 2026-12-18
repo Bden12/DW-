@@ -702,6 +702,87 @@ const KEYS := {
 		[0.3, {"sq": 0.1, "rise": 0.04, "lean": -0.15, "head": -0.25, "arm": -1.2, "off": -1.2}, "io"],
 		[1.0, {"sq": -0.3, "lean": 0.5, "head": 0.5, "arm": 0.6, "off": 0.6, "stance": 0.4}, "in"]],
 
+	# --- Step 222 (R3-07): the evolved experiments' own moves (copied from their parents and retimed;
+	# --- an evolved kind plays its own keys through the profile's `moves`).
+	# Voltoad (evolved Gloomtoad): the same frame, charged. The croak is its new held tell: the throat
+	# sac swells and the head is thrown back while the red lines fill between its puddles.
+	"vt_ready": [
+		[0.4, {"arm": -2.4, "off": -1.2, "lean": -0.275, "sq": 0.1, "rise": 0.06, "head": -0.22, "stance": 0.25}, "io"],
+		[1.0, {"arm": -2.6, "off": -1.3, "lean": -0.33, "sq": 0.12, "rise": 0.08, "head": -0.275, "stance": 0.28}, "io"]],
+	"vt_swipe": [
+		[0.25, {"arm": -0.6, "off": -0.6, "lean": 0.495, "sq": -0.12, "lunge": 0.44, "head": 0.22, "twist": 0.3, "stance": 0.35}, "out"],
+		[0.6, {"arm": -0.4, "off": -0.5, "lean": 0.385, "lunge": 0.385, "twist": 0.25}, "out"],
+		[1.0, {}, "io"]],
+	"vt_crouch": [
+		[0.4, {"sq": -0.34, "lean": 0.22, "rise": -0.14, "head": 0.275, "stance": 0.45, "arm": -0.5, "off": -0.5}, "io"],
+		[1.0, {"sq": -0.42, "lean": 0.264, "rise": -0.18, "head": 0.33, "stance": 0.5, "arm": -0.55, "off": -0.55}, "io"]],
+	"vt_leap": [
+		[0.15, {"sq": 0.22, "lean": -0.275, "air": 0.8, "head": -0.275, "arm": -1.6, "off": -1.6, "stance": 0.2}, "out"],
+		[0.6, {"sq": 0.12, "lean": 0.11, "air": 1.2, "head": 0.11, "arm": -1.0, "off": -1.0}, "io"],
+		[0.88, {"sq": -0.2, "lean": 0.605, "air": 0.0, "head": 0.33, "arm": -0.4, "off": -0.4, "stance": 0.4}, "in"],
+		[1.0, {"sq": -0.45, "lean": 0.77, "rise": -0.2, "stance": 0.5}, "out"]],
+	"vt_flop": [
+		[0.15, {"sq": -0.5, "lean": 0.825, "rise": -0.22, "head": 0.33, "stance": 0.55, "arm": 0.2, "off": 0.2}, "out"],
+		[0.7, {"sq": -0.46, "lean": 0.77, "rise": -0.2, "head": 0.385, "stance": 0.5, "arm": 0.1, "off": 0.1}, "io"],
+		[1.0, {"sq": -0.1, "lean": 0.22}, "io"]],
+	"vt_aim": [
+		[0.4, {"lean": -0.33, "rise": 0.1, "head": -0.605, "sq": 0.12, "arm": -0.3, "off": -0.3, "stance": 0.3}, "io"],
+		[1.0, {"lean": -0.374, "rise": 0.12, "head": -0.66, "sq": 0.14, "arm": -0.32, "off": -0.32, "stance": 0.32}, "io"]],
+	"vt_tongue": [
+		[0.2, {"lean": 0.55, "lunge": 0.44, "head": 0.605, "sq": -0.12, "stance": 0.4, "arm": -0.4, "off": -0.4}, "out"],
+		[0.8, {"lean": 0.605, "lunge": 0.495, "head": 0.66, "sq": -0.14, "stance": 0.42}, "io"],
+		[1.0, {}, "io"]],
+	"vt_slam": [
+		[0.35, {"arm": -2.8, "off": -2.8, "lean": -0.33, "sq": 0.14, "rise": 0.1, "head": -0.33, "stance": 0.25}, "io"],
+		[0.7, {"arm": 0.2, "off": 0.2, "lean": 0.66, "sq": -0.22, "rise": -0.06, "lunge": 0.44, "head": 0.33, "stance": 0.45}, "out"],
+		[1.0, {"arm": 0.1, "off": 0.1, "lean": 0.495, "lunge": 0.33}, "io"]],
+	"vt_croak": [
+		[0.4, {"lean": -0.45, "rise": 0.16, "head": -0.8, "sq": 0.2, "arm": -1.0, "off": -1.0, "stance": 0.35}, "io"],
+		[1.0, {"lean": -0.5, "rise": 0.2, "head": -0.9, "sq": 0.26, "arm": -1.2, "off": -1.2, "stance": 0.38}, "io"]],
+	# Splicerling (evolved Leechling): a spliced leech. The coil is deeper (it is charging), the drain pulses harder.
+	"sl_coil": [
+		[0.4, {"sq": -0.3, "lean": -0.392, "rise": -0.06, "head": -0.224, "lunge": -0.168}, "io"],
+		[1.0, {"sq": -0.38, "lean": -0.47, "rise": -0.08, "head": -0.28, "lunge": -0.202}, "io"]],
+	"sl_hop": [
+		[0.2, {"sq": 0.25, "lean": 0.56, "air": 0.55, "lunge": 0.448, "head": 0.336}, "out"],
+		[0.7, {"sq": 0.1, "lean": 0.616, "air": 0.7, "lunge": 0.504, "head": 0.392}, "io"],
+		[1.0, {"sq": -0.3, "lean": 0.336, "air": 0.0}, "in"]],
+	"sl_cling": [
+		[0.3, {"sq": -0.18, "lean": 0.784, "lunge": 0.224, "head": 0.448, "rise": -0.02}, "io"],
+		[0.65, {"sq": -0.22, "lean": 0.806, "lunge": 0.246, "head": 0.504, "rise": -0.02}, "io"],
+		[1.0, {"sq": -0.18, "lean": 0.784, "lunge": 0.224, "head": 0.448}, "io"]],
+	"sl_drain": [
+		[0.3, {"sq": 0.28, "lean": 0.784, "lunge": 0.224, "head": 0.56}, "out"],
+		[1.0, {"sq": -0.18, "lean": 0.784, "lunge": 0.224, "head": 0.448}, "io"]],
+	"sl_jolt": [
+		[0.3, {"sq": 0.2, "lean": 0.448, "roll": 0.5, "head": 0.336, "twist": 0.4}, "out"],
+		[1.0, {"sq": -0.18, "lean": 0.784, "lunge": 0.224, "head": 0.448}, "io"]],
+	"sl_fling": [
+		[0.15, {"sq": 0.3, "lean": 0.448, "air": 0.9, "roll": 0.5, "head": 0.336}, "out"],
+		[0.8, {"sq": -0.1, "air": 0.2, "roll": 1.2, "tumble": TAU}, "linear"],
+		[1.0, {"sq": -0.3, "air": 0.0, "roll": 0.2}, "in"]],
+	# Cablestalker (evolved Rootstalker): cable arms. The rake is shorter and quicker, the drag hauls harder.
+	"cs_ready": [
+		[0.4, {"arm": -2.0, "off": -1.4, "lean": -0.22, "head": -0.275, "sq": 0.08, "rise": 0.04, "twist": -0.25, "stance": 0.3}, "io"],
+		[1.0, {"arm": -2.2, "off": -1.55, "lean": -0.264, "head": -0.33, "sq": 0.1, "rise": 0.05, "twist": -0.3, "stance": 0.32}, "io"]],
+	"cs_rake": [
+		[0.25, {"arm": 0.5, "off": -1.0, "lean": 0.44, "lunge": 0.33, "head": 0.275, "sq": -0.1, "twist": 0.4, "stance": 0.4}, "out"],
+		[0.6, {"arm": 0.7, "off": -0.8, "lean": 0.385, "lunge": 0.308, "head": 0.22, "twist": 0.45, "stance": 0.38}, "out"],
+		[1.0, {"arm": -0.6, "off": -0.6, "lean": 0.055, "head": -0.055, "twist": 0.1}, "io"]],
+	"cs_drag": [
+		[0.2, {"arm": -2.3, "off": -2.3, "lean": -0.275, "head": -0.33, "sq": 0.14, "rise": 0.06, "stance": 0.3}, "in"],
+		[0.45, {"arm": 0.6, "off": 0.6, "lean": 0.605, "lunge": 0.495, "head": 0.385, "sq": -0.16, "stance": 0.5}, "out"],
+		[0.75, {"arm": 0.4, "off": 0.4, "lean": 0.55, "lunge": 0.44, "head": 0.33, "sq": -0.12, "stance": 0.48}, "out"],
+		[1.0, {}, "io"]],
+	"cs_burst": [
+		[0.25, {"sq": 0.28, "rise": 0.14, "lean": -0.33, "head": -0.495, "arm": -2.6, "off": -2.6, "stance": 0.3}, "out"],
+		[0.6, {"sq": -0.1, "lean": 0.165, "head": 0.22, "arm": -0.8, "off": -0.8, "stance": 0.4}, "io"],
+		[0.85, {"sq": 0.04, "lean": 0.055, "roll": 0.08}, "io"],
+		[1.0, {}, "io"]],
+	"cs_sink": [
+		[0.3, {"sq": 0.1, "rise": 0.04, "lean": -0.165, "head": -0.275, "arm": -1.2, "off": -1.2}, "io"],
+		[1.0, {"sq": -0.3, "lean": 0.55, "head": 0.55, "arm": 0.6, "off": 0.6, "stance": 0.4}, "in"]],
+
 	# --- Thornwarden (step 149): a rooted giant. Its maul-arm hauled up over the shoulder (the
 	# readable cock), a heavy downward smash; both root-hands driven into the floor for the thorn
 	# lines (held) and ripped up as they burst; a stamp that sends the ring; heaving its roots free
@@ -747,9 +828,9 @@ const CONTACT := {"gh_bite": 0.25, "gh_bite2": 0.22, "rc_stomp": 0.72, "gh_leap"
 	"rc_burst": 0.25, "mb_pop": 0.3,
 	"sp_spit": 0.45, "hs_snap": 0.3, "hs_spit": 0.12, "hs_burst": 0.12,
 	"gt_swipe": 0.25, "gt_slam": 0.7, "tw_smash": 0.3, "tw_rip": 0.25,
-	"rs_rake": 0.25, "rs_drag": 0.45, "gm_flop": 0.15, "gm_lash": 0.25, "gm_stomp": 0.55}
+	"rs_rake": 0.25, "rs_drag": 0.45, "vt_swipe": 0.25, "vt_slam": 0.7, "cs_rake": 0.22, "cs_drag": 0.4, "gm_flop": 0.15, "gm_lash": 0.25, "gm_stomp": 0.55}
 
-const HOLDS := ["gh_coil", "rc_lower", "rc_curl", "sw_rear", "mb_root", "hx_tether", "sg_shield", "sg_brace", "wc_ready", "wc_order", "wc_horn", "sm_gape", "bc_ready", "bc_crouch", "gr_rear", "tp_ready", "tp_aim", "lev_call", "lev_rear", "rc_fuse", "mb_wilt", "sp_rear", "hs_ready", "hs_aim", "hs_dig", "bm_ready", "bm_order", "bm_horn", "bm_burrow", "gt_ready", "gt_crouch", "gt_aim", "lt_coil", "lt_cling", "rs_ready", "tw_ready", "tw_root", "tw_stamp", "tw_heave", "tw_stuck", "gm_swell", "gm_aim", "gm_lodged", "gm_rain", "gm_sunk"]
+const HOLDS := ["gh_coil", "rc_lower", "rc_curl", "sw_rear", "mb_root", "hx_tether", "sg_shield", "sg_brace", "wc_ready", "wc_order", "wc_horn", "sm_gape", "bc_ready", "bc_crouch", "gr_rear", "tp_ready", "tp_aim", "lev_call", "lev_rear", "rc_fuse", "mb_wilt", "sp_rear", "hs_ready", "hs_aim", "hs_dig", "bm_ready", "bm_order", "bm_horn", "bm_burrow", "gt_ready", "gt_crouch", "gt_aim", "lt_coil", "lt_cling", "rs_ready", "vt_ready", "vt_crouch", "vt_aim", "vt_croak", "sl_coil", "sl_cling", "cs_ready", "tw_ready", "tw_root", "tw_stamp", "tw_heave", "tw_stuck", "gm_swell", "gm_aim", "gm_lodged", "gm_rain", "gm_sunk"]
 
 ## On-death moves: the only ones a corpse plays after "die" (see DeathEffects).
 const DEATH := ["rc_fuse", "rc_burst", "mb_wilt", "mb_pop"]
@@ -775,6 +856,9 @@ const BASIC := {
 	"Gloomtoad": {"windup": "gt_ready", "strike": "gt_swipe"},
 	"Leechling": {"windup": "lt_coil", "strike": "lt_hop"},
 	"Rootstalker": {"windup": "rs_ready", "strike": "rs_rake", "emerge": "rs_burst", "sink": "rs_sink"},
+	"Voltoad": {"windup": "vt_ready", "strike": "vt_swipe"},
+	"Splicerling": {"windup": "sl_coil", "strike": "sl_hop"},
+	"Cablestalker": {"windup": "cs_ready", "strike": "cs_rake", "emerge": "cs_burst", "sink": "cs_sink"},
 	"Thornwarden": {"windup": "tw_ready", "strike": "tw_smash", "block": "tw_block"},
 }
 

@@ -297,6 +297,39 @@ const DATA := {
 		"moves": {"wc_ready": "bm_ready", "wc_sweep": "bm_sweep", "wc_sweep2": "bm_sweep2", "wc_thrust": "bm_thrust",
 			"wc_order": "bm_order", "wc_burrow": "bm_burrow", "wc_slam": "bm_slam", "wc_throw": "bm_throw", "wc_horn": "bm_horn"},
 		"sounds": {"war_drum": "bog_drum", "flask_smash": "spore_pod"}},
+	# Step 222 (PLAN-region3 R3-07): the evolved experiments (family "experiment": Burn x1.5, GDD 14).
+	# Voltoad: the Gloomtoad's brain. Its flop leaves a SHOCK puddle (pool_style "shock": standing in it
+	# adds a Shock stack every puddle_tick s) instead of a toxic pool, its tongue conducts (tongue_shock
+	# Shock stacks on whoever it drags if they stand in a puddle when it lands), and every croak_every-th
+	# special is the charged croak: croak_tell s held while a red line fills between every live puddle
+	# (and the toad when there is only one), then the arc hits everyone on a line (croak_mult, unblockable,
+	# croak_shock stacks).
+	"Voltoad": {"base": "Gloomtoad", "family": "experiment", "sight": 10.0,
+		"special_cd": [4.0, 5.5], "tell": 1.0, "flop_mult": 1.5,
+		"pool_style": "shock", "pool_radius": 1.8, "pool_time": 9.0, "pool_max": 3, "puddle_tick": 1.0,
+		"tongue_shock": 2,
+		"croak_every": 3, "croak_tell": 1.3, "croak_width": 1.0, "croak_mult": 0.8, "croak_shock": 1,
+		"moves": {"gt_ready": "vt_ready", "gt_swipe": "vt_swipe", "gt_crouch": "vt_crouch", "gt_leap": "vt_leap",
+			"gt_flop": "vt_flop", "gt_aim": "vt_aim", "gt_tongue": "vt_tongue", "gt_slam": "vt_slam",
+			"gt_croak": "vt_croak"},
+		"sounds": {"toad_croak": "volt_croak", "toad_flop": "volt_flop"}},
+	# Splicerling: the Leechling's latch, but the drain takes MP too (drain_mp: share of max MP per tick, scaled
+	# like the HP drain by its seat) and latched it makes you Shock-conductive for conduct_time s (every Shock
+	# stack from an enemy counts one extra). Packs of 8-12 (the recipes), hatched from specimen tanks.
+	"Splicerling": {"base": "Leechling", "family": "experiment", "drain_mp": 0.035, "conduct_time": 2.0,
+		"drain_mult": 0.32, "latch_mult": 0.55,
+		"moves": {"lt_coil": "sl_coil", "lt_hop": "sl_hop", "lt_cling": "sl_cling", "lt_drain": "sl_drain",
+			"lt_jolt": "sl_jolt", "lt_fling": "sl_fling"},
+		"sounds": {"leech_drain": "splice_drain"}},
+	# Cablestalker: the Rootstalker's stalk, but it runs the floor's conduits (under_style "conduit": a sparking
+	# line, not a ridge), its grab is a cable snare (the same 0.8 s ring and Bind 1.5 s) and then the cable
+	# drags you drag_dist m toward a laser's warn line or its pack (drag_speed m/s), never into a live laser.
+	# Bind rule: not in a room with a Bind hazard on Normal (Encounter.roots_allowed; and no laser room on Normal: Encounter.lasers_allowed).
+	"Cablestalker": {"base": "Rootstalker", "family": "experiment", "under_style": "conduit", "under_speed": 6.0,
+		"snare_style": "cable", "drag_dist": 4.0, "drag_speed": 9.0, "drag_stop_pad": 0.8,
+		"moves": {"rs_ready": "cs_ready", "rs_rake": "cs_rake", "rs_drag": "cs_drag", "rs_burst": "cs_burst",
+			"rs_sink": "cs_sink"},
+		"sounds": {"burrow_rumble": "conduit_hum", "stalk_burst": "conduit_burst"}},
 	"Sluiceguard": {"pattern": "brute", "sight": 10.0, "cone": 140.0, "hearing": 8.0, "notice": 0.5,
 		"leash": 0.0, "turn": 3.0, "ring": 4.0,
 		"reach": 2.4, "windup": 0.6, "recover": 0.8,

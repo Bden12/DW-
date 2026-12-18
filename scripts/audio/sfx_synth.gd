@@ -83,6 +83,10 @@ const SOUNDS := {
 	# Step 128: the Rootstalker. Its ridge creeping under the soil (woody creaks over a low
 	# rumble) and its tearing up out of the ground (splintering wood, a thud from below).
 	"stalk_creep": 1.2, "stalk_burst": 0.75,
+	# Step 222 (R3-07): the evolved experiments. A Voltoad's charged croak and flop, a Splicerling's
+	# drain, a Cablestalker's conduit hum, its burst up out of the floor and the cable snapping tight.
+	"volt_croak": 1.0, "volt_flop": 0.9, "splice_drain": 0.3, "conduit_hum": 1.0, "conduit_burst": 0.7,
+	"cable_snap": 0.45,
 	# Step E (GDD 14 How hazards look and sound): each hazard state has its own sound.
 	"shock_hum": 1.8, "shock_crackle": 0.95, "shock_zap": 1.6, "shock_tick": 0.18,
 	"geyser_rumble": 1.2, "geyser_burst": 1.3, "spore_hiss": 0.95, "spore_burst": 0.9,
@@ -966,6 +970,49 @@ static func render(name: String, variant: int = 0) -> PackedFloat32Array:
 			_chirp(buf, 0.0, j.call(240.0), j.call(520.0), 0.18, 0.35)
 			_noise_band(buf, rng, 0.02, j.call(0.12), 500.0, 1800.0, 0.3)
 			_grains(buf, rng, 0.0, 0.2, 6, 900.0, 0.2)
+		"volt_croak":
+			# The toad's croak with the charge in it: the same pulsed buzz, a higher whine rising over it,
+			# and arcs crackling between the pulses.
+			var vf: float = j.call(84.0, 0.1)
+			for k in 7:
+				var at: float = 0.04 + 0.08 * k
+				_swell(buf, at, 0.07, 0.4, vf * 1.05, vf * 0.9, 1.0, 0.3 + 0.04 * k)
+				_ring(buf, at, vf * 2.3, 0.03, 0.12)
+				_transient(buf, rng, at + 0.05, 3800.0, 0.3)
+			_chirp(buf, 0.1, j.call(500.0), j.call(1900.0), 0.8, 0.14)
+			_noise_band(buf, rng, 0.0, j.call(0.6), 1800.0, 6000.0, 0.1)
+		"volt_flop":
+			# The belly-flop, then a wet electric fizz as the puddle spreads.
+			_transient(buf, rng, j.call(0.006), 1200.0, 0.9)
+			_thump(buf, j.call(80.0), 30.0, j.call(0.22), 1.0)
+			_noise_band(buf, rng, 0.0, j.call(0.18), 0.0, 700.0, 0.55)
+			_noise_band(buf, rng, 0.05, j.call(0.5), 2500.0, 7000.0, 0.22)
+			_chirp(buf, 0.12, j.call(1500.0), j.call(300.0), 0.2, 0.2)
+		"splice_drain":
+			# A slurp with a static pop in it: the drain taking the mana.
+			_chirp(buf, 0.0, j.call(320.0), j.call(700.0), 0.16, 0.3)
+			_noise_band(buf, rng, 0.02, j.call(0.1), 1200.0, 4200.0, 0.3)
+			_transient(buf, rng, 0.1, 3200.0, 0.35)
+		"conduit_hum":
+			# Current running under the floor: a low mains hum that swells, with crackles along it.
+			_swell(buf, 0.0, j.call(0.9, 0.05), 0.5, j.call(100.0), j.call(122.0), 1.0, 0.6)
+			_noise_band(buf, rng, 0.0, j.call(0.7), 0.0, 400.0, 0.15)
+			for k in 7:
+				var at: float = 0.06 + 0.13 * k + rng.randf_range(-0.03, 0.03)
+				_transient(buf, rng, at, rng.randf_range(2600.0, 4200.0), 0.35)
+				_chirp(buf, at, rng.randf_range(1500.0, 2400.0), rng.randf_range(500.0, 900.0), 0.04, 0.12)
+		"conduit_burst":
+			# It bursts out of a floor plate: a metal clang, a shower of sparks, a thud from below.
+			_transient(buf, rng, j.call(0.005), 2200.0, 0.8)
+			_thump(buf, j.call(105.0), j.call(40.0), j.call(0.2), 0.8)
+			_modal(buf, j.call(420.0, 0.12), [1.0, 2.1, 3.4], [0.07, 0.04, 0.02], [0.3, 0.2, 0.1])
+			_noise_band(buf, rng, 0.02, j.call(0.3), 2500.0, 7500.0, 0.3)
+		"cable_snap":
+			# A steel cable pulled taut: a sharp snap, a twang, a short zap.
+			_transient(buf, rng, j.call(0.004), 3000.0, 0.9)
+			_ring(buf, 0.0, j.call(900.0, 0.1), 0.06, 0.3)
+			_chirp(buf, 0.03, j.call(1800.0), j.call(500.0), 0.12, 0.25)
+			_noise_band(buf, rng, 0.05, j.call(0.12), 3000.0, 7000.0, 0.2)
 		"leech_shake":
 			# Shaken loose: a squeaky pop, a rubbery bounce, a tiny splat.
 			_chirp(buf, 0.0, j.call(1500.0), j.call(500.0), j.call(0.1), 0.45)
