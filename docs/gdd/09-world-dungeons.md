@@ -749,3 +749,31 @@ Normal medians, share of max HP taken, skilled / dodger:
 - The bot wears the highest-DEF pieces, so this checks only the Bark build: Scout haste and the
   Tide/Cinder trade-offs are not exercised. Hard figures from `--spire` aren't usable (no forge or
   evolution) and were not compared.
+
+### Balance pass (step 201): Gloamfen's Normal floor +4
+Playtest: "Normal is barely a challenge; make zone 2 quite a bit harder, maybe a higher start level."
+`Tuning.GLOAMFEN_FLOOR_BONUS = [4, 0, 0, 0]` (`RegionDef.floor_bonus`, applied in `TestArena.build_field`
+/ `build_dungeon`): on Normal the field is Lv 20–21 and Blightroot Hollow 20–30 (was 16–21 / 16–30); the
+Thornwarden (+2) meets you at 22, the Matriarch (+3) at 23. The Blight Siege keeps the plain band (Lv 16
+walkers, Blightheart 8640 HP): with +4 the heart had 10176 HP and the bot lost the siege in 1 of 2 full runs. Only the floor moves, so Hard and up keep
+their bands and shifts; region 1 is untouched (`test_gloamfen_floor.gd`).
+
+`tools/hits_table.gd`, the Gloamfen entry fixture (Lv 11, Common Alpha axe), strongest swing, no crit:
+
+| Kind | Normal (16 → 20) | Rare | Elite | HP (N) | STR (N) |
+|---|---|---|---|---|---|
+| Gloomtoad | 8 → 10 | 22 → 27 | 47 → 59 | 713 → 833 | 75 → 87 |
+| Leechling | 2 → 2 | 4 → 5 | 8 → 9 | 220 → 260 | 35 → 41 |
+| Rootstalker | 8 → 10 | 22 → 27 | 46 → 57 | 870 → 1026 | 64 → 75 |
+| Sporewing | 8 → 10 | 20 → 25 | 43 → 53 | 938 → 1109 | 67 → 77 |
+| Hollowstump | 10 → 13 | 27 → 34 | 59 → 74 | 977 → 1151 | 68 → 79 |
+| Bogmarshal | 11 → 13 | 29 → 36 | 63 → 79 | 1005 → 1177 | 74 → 86 |
+
+- About +17% HP and +15% damage per regular. 0 rows under the GDD 09 minimums before or after.
+- Bosses: Thornwarden HP 3170 → 3610 and STR 78 → 89. Matriarch HP 8400 → 9400 and STR 95 → 109 (+12–14%). No boss rule changed.
+- Side effects: XP, shards and gold per kill +25% (`Tuning.ENEMY_*_PER_LEVEL` × level). Tech gain per hit is higher for an under-level player (the
+  level-gap factor goes from 1.25 to 1.45, capped at 1.5). The loot grade is unchanged (Lv 16 and 20 are both Beta).
+- Bot (`--region gloamfen --at dungeon`): Thornwarden 55 s before, 69 and 60 s after. Matriarch 90 and 70 s after.
+  One of two runs after left valve 1's room uncleared; the rerun passed. Watch for it.
+- Still open: `balance_run.gd` has no region-2 path, so the hits table is the only Gloamfen balance check (no share of HP
+  taken per room). Whether the siege should take the bump too. Judge the feel in the next playtest.

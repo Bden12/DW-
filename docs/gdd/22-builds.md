@@ -400,6 +400,15 @@ is the main knob); an element primary 10,935 shards + 5 cores; a secondary's tie
 0.15 + 0.025 x value (about 0.35 at a typical Hard run), 14 cores meant about 40 Distorted clears, far beyond "a late sink";
 5 cores is about 14. Shard prices were left alone: the measured income matches the targets above.
 
+**Selling (step 198).** The report now prints what selling every dropped piece of gear would add (3 `--full` runs, medians):
+Field 1,539 gold, Normal Spire clear 5,274 (1.3x its pickup gold of 4,181), Hard clear **48,300 (3.1x its 15,397)**, from about
+35 Hard pieces, mostly Rare and Epic Gamma. Gold sinks on Hard are far smaller (a Gamma shop weapon 1,200, a first Delta reroll
+1,000), so gold stopped mattering after the first Hard clear. **Target: on Hard, selling adds about 2x the pickup gold; Normal
+stays near today's (playtest 1 asked for +50% sell).** Change: Gamma and up sell for 30% instead of 37.5% (`SELL_RATIO_HIGH`), and
+selling uses its own rarity curve 1/2/3/4/6 (`SELL_RARITY_VALUE`; Common and Rare unchanged). Worked out on the same runs' loot:
+Field 1,275, Normal 4,534 (-14%), Hard 32,564 (2.1x pickups). Enemy XP, shards and gold per level moved to `Tuning`
+(`ENEMY_*_PER_LEVEL`, unchanged 10 / 4 / 3). Left open: gold sinks that feed builds (Sapstones and components for gold at the Forge).
+
 ## Build variety and GDD 09 re-measure (step 183, plan row B15 part 2)
 **Tools.** `BuildPresets` (data: tree arm, ascendancy, primary element tree, chips, perk, relics) puts a named build on the
 player at the start of any bot run: `-- --spire --build cindrel_crit` (also `_parry`, `_burn`, `_tank`, `_caster`; `_early` = the

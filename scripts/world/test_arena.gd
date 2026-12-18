@@ -284,8 +284,8 @@ func current_def() -> RegionDef:
 
 
 ## The enemy level band of the dungeon of the region you're in (camp: the first region's).
-func zone_band() -> Vector2i:
-	return current_def().dungeon_band
+func zone_band(m: int = -1) -> Vector2i:
+	return current_def().dungeon_band_for(mode if m < 0 else m)
 
 
 ## Whether the Realm Portal opens a region yet (RegionDef.is_open: region 2 after the Spire's clear).
@@ -589,8 +589,8 @@ func build_field() -> void:
 	field = current_def().field_script.new()
 	field.mode = mode
 	field.def = current_def()
-	field.zone_min = current_def().field_band.x
-	field.zone_max = current_def().field_band.y
+	field.zone_min = current_def().field_band_for(mode).x
+	field.zone_max = current_def().field_band_for(mode).y
 	field.rng.seed = rng.randi()
 	field.forced_events = forced_field_events
 	field.forced_hunt = forced_field_hunt
@@ -696,6 +696,9 @@ func build_dungeon() -> void:
 		dungeon.mode = distortion.mode
 		dungeon.distortion = distortion
 		distortion = null
+	# The band as this run's mode meets it (RegionDef.floor_bonus), before the rooms are built.
+	dungeon.zone_min = current_def().dungeon_band_for(dungeon.mode).x
+	dungeon.zone_max = current_def().dungeon_band_for(dungeon.mode).y
 	dungeon.rng.seed = rng.randi()
 	add_child(dungeon)
 	dungeon.room_sealed.connect(_on_room_sealed)
@@ -849,7 +852,7 @@ func ask_enter_dungeon(p: PlayerController) -> void:
 		return
 	var rec: Dictionary = progress.dungeon_records.get(dungeon_records_id(), {})
 	var m := _run_mode()
-	var lo := Difficulty.enemy_level(zone_band().x, zone_band().y, progress.level, m)
+	var lo := Difficulty.enemy_level(zone_band(m).x, zone_band(m).y, progress.level, m)
 	var sub := "%s mode · enemies from Lv %d. The clock starts as you step in." % [Enums.MODE_NAMES[m], lo]
 	if rec.has("best"):
 		sub += " Best time: %s." % DungeonRun.format_time(rec.best)
@@ -1007,7 +1010,7 @@ func _on_room_sealed(r: AmbushRoom) -> void:
 			hud.banner("Ambush!")
 			hud.message("The gates slam shut!", 3.0)
 	_stinger(&"ambush")
-	rig.frame_room(r.global_position, r.size)
+	rig.frame_room(r.global_position, r.size, dungeon.room_frame if dungeon else Tuning.CAMERA_ROOM_FRAME)
 	get_tree().create_timer(2.0, false).timeout.connect(func(): hud.banner(""))
 
 
@@ -1192,8 +1195,9 @@ func _award_xp(xp: int) -> void:
 
 func _on_enemy_died(who: Combatant) -> void:
 	var e := who as Enemy
-	var xp := roundi(10 * e.level * e.reward_mult)
-	_drop_currency(e.global_position, roundi(4 * e.level * e.reward_mult), roundi(3 * e.level * e.reward_mult))
+	var xp := roundi(Tuning.ENEMY_XP_PER_LEVEL * e.level * e.reward_mult)
+	_drop_currency(e.global_position, roundi(Tuning.ENEMY_SHARDS_PER_LEVEL * e.level * e.reward_mult),
+		roundi(Tuning.ENEMY_GOLD_PER_LEVEL * e.level * e.reward_mult))
 	_award_xp(xp)
 	progress.add_kill(Goals.kill_key(e.kind))
 	if e.variant >= Enums.Variant.ELITE:

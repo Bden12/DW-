@@ -189,6 +189,11 @@ const CAMERA_FOLLOW := 9.0
 const CAMERA_LOOKAHEAD := 1.2
 const CAMERA_LOOKAHEAD_EASE := 4.0
 const CAMERA_LOOKAHEAD_SPEED := 6.0   # walking speed (m/s) at which the look-ahead is full
+## Ambush and boss rooms pull the camera back to room size (longest side, m) x this, never closer
+## than the Camera distance option. A dungeon can use its own factor (`DungeonBase.room_frame`).
+const CAMERA_ROOM_FRAME := 1.05
+## Blightroot Hollow's big rooms: ~15% less pull-back (playtest: "a LITTLE too much", Step 202).
+const CAMERA_ROOM_FRAME_HOLLOW := 0.9
 ## Gamepad stick: radial deadzone, then a response curve (exponent > 1 = finer near the centre).
 const PAD_DEADZONE := 0.18
 const PAD_CURVE := 1.5
@@ -517,6 +522,10 @@ const ROLE_HP := {"swarm": 2.5, "skirmisher": 2.5, "emerger": 3.0, "ranged": 3.0
 ## Kinds whose own stats sit lower than their role's (a glass flyer): their HP multiplier instead.
 const KIND_HP := {"Gullrake": 5.5, "Stormwing": 4.5, "Sporewing": 4.5}
 const MODE_ENEMY_DMG := [1.0, 1.6, 2.2, 2.8]
+## Step 201 (playtest: "Normal is barely a challenge in zone 2"): levels added to Gloamfen's band
+## floor (field packs and events, the Hollow and its bosses; not the Blight Siege) by Mode. Only the floor moves, and the other modes add 0,
+## so their bands and mode shifts stay exactly as they were. One value per Enums.Mode.
+const GLOAMFEN_FLOOR_BONUS := [4, 0, 0, 0]
 ## Step 45 (C): regular enemies (not bosses or mini-bosses) hit ×0.65 on every mode: 30% more of
 ## them, each taking 2-4+ blows, had doubled the damage taken. Raised to ×0.70 with the skilled-
 ## player targets (GDD 09 Balance model). Elites still hit twice as hard (VARIANT_MULTS).
@@ -575,6 +584,17 @@ static func disk_cooldown(id: StringName) -> float:
 
 
 const SELL_RATIO := 0.375   ## selling stays better gold than dismantling (DISMANTLE_GOLD_RATIO of this)
+## Step 198 (GDD 22 Economy targets): selling on Hard paid 3.1x the gold picked up (48,300 vs 15,400 a clear).
+## Gamma and up sell for SELL_RATIO_HIGH, and selling has its own, flatter rarity curve (Common and Rare as
+## before; buy prices, Prime fodder and dismantle shards keep FODDER_RARITY_VALUE). Target: about 2x on Hard.
+const SELL_RATIO_HIGH := 0.3
+const SELL_HIGH_GRADE := Enums.Grade.GAMMA
+const SELL_RARITY_VALUE := [1.0, 2.0, 3.0, 4.0, 6.0]
+
+
+## The share of a piece's base price it sells for, by grade.
+static func sell_ratio(grade: int) -> float:
+	return SELL_RATIO_HIGH if grade >= SELL_HIGH_GRADE else SELL_RATIO
 
 # --- Dismantling and upgrade components (GDD 06 Dismantling, GDD 04) -------------------
 ## Dismantling a bag weapon gives gold, shards and its family's component (stored in
@@ -781,6 +801,10 @@ const PICKUP_PULL_START := 8.0
 const PICKUP_PULL_ACCEL := 50.0
 const PICKUP_TOUCH := 1.1
 const START_GOLD := 200
+## Step 198: what a killed enemy drops, per enemy level, times its reward multiplier (variants, affinity, distortion).
+const ENEMY_XP_PER_LEVEL := 10
+const ENEMY_SHARDS_PER_LEVEL := 4
+const ENEMY_GOLD_PER_LEVEL := 3
 
 # --- Pack plays and the guard-break (step 69, GDD 17 H) ----------------------------------
 ## A commanderless pack picks a play every PLAY_CD s (random in the range).
