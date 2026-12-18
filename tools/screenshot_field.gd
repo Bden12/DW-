@@ -600,24 +600,46 @@ func _guard(player: PlayerController, f: SaltmereFlats) -> bool:
 	return frames > 1500
 
 
-## GUN_ROUNDS=Handcannon,Rifle,... (RoundFx): one slow round per family side by side in front of the player,
-## each in its weapon's colour, saved a few frames after launch.
+## GUN_ROUNDS=Handcannon,Rifle,... (RoundFx): one slow round per family side by side ahead of the player,
+## each in its weapon's colour and fired the way the game fires it (blast families as blast rounds, the
+## Scattergun as a 5-pellet spread), saved a few frames after launch. The south bank pack and the HUD are
+## cleared first (step 237: they used to swallow the rounds before the shot). Prints one
+## "round <family> crop x y w h" line per family, a box round it in the saved image, for per-family crops.
 func _gun_rounds(player: PlayerController) -> bool:
 	if frames == 40:
-		var list: PackedStringArray = OS.get_environment("GUN_ROUNDS").split(",")
+		for e in root.get_tree().get_nodes_in_group("enemies"):
+			e.queue_free()
+		arena.hud.visible = false
+		arena.rig.distance = 11.0
+	var list: PackedStringArray = OS.get_environment("GUN_ROUNDS").split(",")
+	var gap := 2.6
+	if frames == 44:
 		for i in list.size():
 			var dir := Vector3(0, 0, -1)
-			var from := player.global_position + Vector3((i - (list.size() - 1) * 0.5) * 2.4, 0.9, -2.0)
-			var col: Color = SliceContent.weapon(list[i]).color
-			var shot: Projectile
-			if list[i] == "Lobber":   # a lobbed blast round with its landing circle
-				shot = Projectile.fire_blast(player.get_parent(), from, dir, 2.5, 5.0, Callable(), col, true, 0.24)
-				shot.show_landing(3.0)
-			else:
-				shot = Projectile.fire(player.get_parent(), from, dir, 2.5, 12.0, func(_t): pass, col, true, 0.18)
-			RoundFx.attach(shot, dir, list[i])
-			RoundFx.muzzle(player.get_parent(), from + dir * 0.5, dir, col)
-	if frames == 52:
+			var from := player.global_position + Vector3((i - (list.size() - 1) * 0.5) * gap, 0.9, -0.5)
+			var w := SliceContent.weapon(list[i])
+			var pellets := 5 if list[i] == "Scattergun" else 1
+			for p in pellets:
+				var d := dir.rotated(Vector3.UP, deg_to_rad(lerpf(-12.0, 12.0, p / 4.0)) if pellets > 1 else 0.0)
+				var shot: Projectile
+				if w.blast_radius > 0.0:
+					shot = Projectile.fire_blast(player.get_parent(), from, d, 0.8, 4.0, func(_at): pass,
+						w.color, w.lob, 0.24)
+					if w.lob:
+						shot.show_landing(minf(w.blast_radius, 1.2))
+				else:
+					shot = Projectile.fire(player.get_parent(), from, d, 0.8, 12.0, func(_t): pass, w.color, true,
+						0.12 if pellets > 1 else 0.18)
+				RoundFx.attach(shot, d, list[i])
+			RoundFx.muzzle(player.get_parent(), from + dir * 0.5, dir, w.color)
+	if frames == 58:
+		var cam := root.get_viewport().get_camera_3d()
+		for i in list.size():
+			var mid := player.global_position + Vector3((i - (list.size() - 1) * 0.5) * gap, 0.9, -1.5)
+			var a := cam.unproject_position(mid + Vector3(-gap * 0.5, 0, -1.6))
+			var b := cam.unproject_position(mid + Vector3(gap * 0.5, -0.9, 1.6))
+			print("round %s crop %d %d %d %d" % [list[i], minf(a.x, b.x), minf(a.y, b.y),
+				absf(b.x - a.x), absf(b.y - a.y)])
 		root.get_viewport().get_texture().get_image().save_png(out_path)
 		return true
 	return false

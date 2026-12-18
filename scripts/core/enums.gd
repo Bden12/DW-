@@ -12,9 +12,9 @@ enum Stage { BASE, ADVANCED, APEX, MYTHIC }
 ## Statuses (GDD 03, GDD 17 A). Debuffs first; RALLIED, FORTIFIED and HASTENED are enemy buffs.
 ## New ones go at the end (weapons and data store these as numbers).
 enum Status { NONE, BURN, BLEED, CHILL, SHOCK, POISON, BIND, BLIND, NUMB, WEAKEN, EXPOSED,
-	RALLIED, FORTIFIED, HASTENED }
+	RALLIED, FORTIFIED, HASTENED, SUNDERED }
 const STATUS_NAMES := ["None", "Burn", "Bleed", "Chill", "Shock", "Poison", "Bind", "Blind", "Numb",
-	"Weaken", "Exposed", "Rallied", "Fortified", "Hastened"]
+	"Weaken", "Exposed", "Rallied", "Fortified", "Hastened", "Sundered"]
 
 const GRADE_NAMES := ["Alpha", "Beta", "Gamma", "Delta", "Epsilon", "Zeta", "Omega"]
 const RARITY_NAMES := ["Common", "Rare", "Epic", "Legendary", "Mythic"]

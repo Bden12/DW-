@@ -20,10 +20,11 @@ const LOOK := {
 	Enums.Status.RALLIED: [Color(0.92, 0.97, 1.0), Color(0.35, 0.65, 1.0)],
 	Enums.Status.FORTIFIED: [Color(0.92, 0.97, 1.0), Color(0.45, 0.72, 1.0)],
 	Enums.Status.HASTENED: [Color(0.92, 1.0, 1.0), Color(0.3, 0.9, 0.85)],
+	Enums.Status.SUNDERED: [Color(1.0, 0.9, 0.75), Color(1.0, 0.55, 0.2)],
 }
 
 ## Which statuses an enemy shows first when it has several (at most MAX_DEBUFFS drawn); buffs always show.
-const PRIORITY := [Enums.Status.EXPOSED, Enums.Status.BIND, Enums.Status.BLIND, Enums.Status.SHOCK,
+const PRIORITY := [Enums.Status.SUNDERED, Enums.Status.EXPOSED, Enums.Status.BIND, Enums.Status.BLIND, Enums.Status.SHOCK,
 	Enums.Status.BURN, Enums.Status.BLEED, Enums.Status.POISON, Enums.Status.NUMB, Enums.Status.CHILL,
 	Enums.Status.WEAKEN]
 const MAX_DEBUFFS := 2
@@ -131,6 +132,22 @@ static func _build(root: Node3D, kind: int, h: float, r: float, core: Color, edg
 			var tw := ring.create_tween().set_loops()
 			tw.tween_property(ring, "scale", Vector3.ONE * 0.82, 0.35).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_SINE)
 			tw.tween_property(ring, "scale", Vector3.ONE, 0.45).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
+		Enums.Status.SUNDERED:   # step 234: three amber X marks round the body, slowly turning, beating like a pulse
+			var ring := Node3D.new()
+			root.add_child(ring)
+			ring.position.y = h * 0.55
+			for i in 3:
+				var a := TAU * i / 3.0
+				var d := Vector3(cos(a), 0, sin(a))
+				for tilt in [0.8, -0.8]:
+					var s := FxKit.part(ring, FxKit.shard(), FxKit.SOLID, core, edge, d * (r + 0.55))
+					s.look_at(ring.to_global(Vector3.ZERO), Vector3.UP, true)
+					s.rotate_object_local(Vector3.FORWARD, tilt)
+					s.scale = Vector3(0.35, 4.2, 0.5)
+			_spin(ring, 0.5)
+			var tw := ring.create_tween().set_loops()
+			tw.tween_property(ring, "scale", Vector3.ONE * 1.12, 0.18).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
+			tw.tween_property(ring, "scale", Vector3.ONE, 0.5).set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_SINE)
 		Enums.Status.RALLIED:
 			var pts := []
 			for i in 25:
