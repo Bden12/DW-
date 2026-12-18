@@ -119,7 +119,7 @@ static func _cindrel() -> PassiveTree:
 	return _build(&"cindrel", "Cindrel's embers", [
 		{"id": "ember", "deg": -90, "trunk": [
 			_s("Warm blood", S.HP, 0.04), _s("Deep coals", S.HP, 0.05),
-			_n("Cinder feast", "Kills heal 3% of max HP.", _r(B.KILL, {"kind": "heal", "v": 0.03})),
+			_n("Cinder feast", "Kills raise a barrier worth 3% of max HP.", _r(B.KILL, {"kind": "barrier", "v": 0.03})),
 			_s("Banked heat", S.HP, 0.05), _s("Hearth", S.HP, 0.06, S.DEF, 0.02),
 			_n("Kindling", "12% of hits Burn the enemy.", _r(B.HIT, _st(St.BURN), 0.12)),
 			_n("Cinder Heart", "A quarter of the hits you take raise a barrier worth 5% of max HP.",
@@ -152,7 +152,7 @@ static func _cindrel() -> PassiveTree:
 	], [
 		{"id": "warm_hands", "a": "ember3", "b": "claw3", "spec": _n("Warm hands", "Hits on a Burning enemy sometimes hit 10% harder for 3 s.",
 			_r(B.HIT, {"kind": "damage_buff", "v": 0.1, "secs": 3.0}, 0.15, [{"k": "enemy_has", "status": St.BURN}]))},
-		{"id": "tempered", "a": "hide3", "b": "spark3", "spec": _n("Tempered will", "Parries heal 4% of max HP.", _r(B.PARRY, {"kind": "heal", "v": 0.04}))},
+		{"id": "tempered", "a": "hide3", "b": "spark3", "spec": _n("Tempered will", "Parries raise a barrier worth 4% of max HP.", _r(B.PARRY, {"kind": "barrier", "v": 0.04}))},
 	])
 
 
@@ -211,7 +211,7 @@ static func _magmaul() -> PassiveTree:
 			_s("Thick slag", S.HP, 0.05), _s("Dense core", S.HP, 0.06),
 			_n("Molten plating", "A third of the hits you take make you Fortified for 4 s.", _r(B.TAKEN, _buff(St.FORTIFIED, 4.0), 0.33)),
 			_s("Rock marrow", S.HP, 0.06, S.DEF, 0.02), _s("Mass", S.HP, 0.06),
-			_n("Stone heart", "Kills heal 4% of max HP.", _r(B.KILL, {"kind": "heal", "v": 0.04})),
+			_n("Stone heart", "Kills raise a barrier worth 4% of max HP.", _r(B.KILL, {"kind": "barrier", "v": 0.04})),
 			_n("Unmoved", "A third of the hits you take raise a barrier worth 8% of max HP.",
 				_r(B.TAKEN, {"kind": "barrier", "v": 0.08}, 0.33), P.KEY)],
 			"side": _s("Magma veins", S.SPI, 0.04)},
@@ -233,14 +233,14 @@ static func _magmaul() -> PassiveTree:
 			"side": _s("Anvil", S.SPD, 0.03)},
 		{"id": "wall", "deg": 135, "trunk": [
 			_s("Iron shell", S.DEF, 0.05), _s("Shield arm", S.DEF, 0.06),
-			_n("Bulwark", "Blocked blows heal 3% of max HP.", _r(B.GUARD, {"kind": "heal", "v": 0.03})),
+			_n("Bulwark", "Blocked blows raise a barrier worth 3% of max HP.", _r(B.GUARD, {"kind": "barrier", "v": 0.03})),
 			_s("Slab", S.DEF, 0.06), _s("Plated", S.DEF, 0.05, S.SPI, 0.03),
 			_n("Rebuke", "Parries make your blows hit 35% harder for 5 s.", _r(B.PARRY, {"kind": "damage_buff", "v": 0.35, "secs": 5.0})),
 			_n("Fortress", "Blocked blows make you Fortified for 4 s.",
 				_r(B.GUARD, _buff(St.FORTIFIED, 4.0)), P.KEY)],
 			"side": _s("Cold stone", S.HP, 0.05)},
 	], [
-		{"id": "pressure", "a": "slag3", "b": "fist3", "spec": _n("Pressure", "Charged blows heal 2% of max HP.", _r(B.CHARGED, {"kind": "heal", "v": 0.02}))},
+		{"id": "pressure", "a": "slag3", "b": "fist3", "spec": _n("Pressure", "Charged blows raise a barrier worth 2% of max HP.", _r(B.CHARGED, {"kind": "barrier", "v": 0.02}))},
 		{"id": "settle", "a": "quake3", "b": "wall3", "spec": _n("Settling", "Hits on a Numb enemy raise a barrier worth 2% of max HP.",
 			_r(B.HIT, {"kind": "barrier", "v": 0.02}, 1.0, [{"k": "enemy_has", "status": St.NUMB}]))},
 	])

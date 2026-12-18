@@ -34,10 +34,10 @@ B runs M1 then M2 in order (both edit `scripts/ui/game_menus.gd`).
 | "Boss room needs more going on … jump on lilypads" | D1 | open |
 | "Normal mode too easy … zone 2 more difficult, higher level" | N1 | open |
 | "walls blown up by purple balls; only melee can" | D2 | open |
-| "Weapon tech too fast to upgrade (1200 blast after region 2)" | E1 | open |
-| "too much leech in skill tree … rarer in chips" | E1 | open |
-| "too many drops, reduce by 25%" | E1 | open |
-| "Bloodtithe 4% leech to 2%" | E1 | open |
+| "Weapon tech too fast to upgrade (1200 blast after region 2)" | E1 | done (step 195) |
+| "too much leech in skill tree … rarer in chips" | E1 | done (step 195) |
+| "too many drops, reduce by 25%" | E1 | done (step 195) |
+| "Bloodtithe 4% leech to 2%" | E1 | done (step 195) |
 | "launching the compendium crashed the game" | B1 | open |
 | "big dungeon rooms: zoom out is a LITTLE too much" | D3 | open |
 

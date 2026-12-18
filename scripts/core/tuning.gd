@@ -282,8 +282,9 @@ const XP_EXP := 1.6
 
 # --- Weapons & tech (GDD 04) -----------------------------------------------------
 const TECH_CAP := 3000.0
-## 1.2 (was 3.0, then 2.25): v0.1 play-test, Dec 2026: "0 to 54 tech in two small groups on Easy" was far too fast.
-const TECH_PER_HIT := 1.2
+## 0.22 (was 1.2, 3.0, 2.25). Step 195, playtest 2: "almost 1200 blast after the second region". On the curve below, the same
+## hits give 1200 tech at 1.2 and about 400 at 0.22 (the gain integral is 5.6x smaller at 400 than at 1200).
+const TECH_PER_HIT := 0.22
 const SPECIALTY_MULT := 2.0
 const BLOCKED_TECH_MULT := 0.5
 ## Catch-up tech (B12, GDD 04): a weapon type whose tech is below CATCHUP_FRACTION of your best
@@ -409,6 +410,10 @@ const CHIP_SLOTS := [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5]]   # by Rarity
 const AFFIX_COUNT := [0, 1, 2, 3, 3]                            # by Rarity
 const STAT_ROLL := [[0.90, 1.00], [0.95, 1.05], [1.00, 1.10], [1.05, 1.15], [1.10, 1.20]]
 ## Per enemy rank: item chance, item rolls, rarity floor, {rarity: weight mult}
+## Step 195 (playtest 2 E1, "too many drops, about 25% fewer"): per Enums.Mode, the share of the table's item chance
+## and rolls that is kept. Chance is multiplied; a table's rolls are scaled and rounded at random (a guaranteed
+## table never drops below one item). Rarity weights are untouched.
+const DROP_VOLUME := [0.75, 0.75, 0.75, 0.75]
 const DROP_TABLE := {
 	"normal":      {"chance": 0.12, "rolls": 1, "floor": 0, "mults": {}},
 	"rare":        {"chance": 0.60, "rolls": 1, "floor": 1, "mults": {}},
@@ -662,6 +667,9 @@ const CORRUPT_GOLD := [200, 400, 800, 1300, 2000, 3000, 4500]
 ## Haste from chips and gear together never passes this (the Scout Board's own haste adds on top of it).
 ## Share of chip drops that are trigger chips.
 const TRIGGER_DROP_SHARE := 0.25
+## Step 195 (playtest 2 E1, "too much leech ... more rare in chips"): relative weight of a chip family among the
+## plain (non-trigger) chip drops; a family not listed is 1.0. Leech is a third as common as the others.
+const CHIP_FAMILY_WEIGHT := {"leech": 0.33}
 const CHIP_HASTE_CAP := 0.20
 ## Affix stats are shares now: the share a stat affix gives at grade 0 (HP and MP, then the other stats),
 ## times AFFIX_PCT_GRADE_MULT[grade]. Old flat stat affixes convert to these on load (SaveService).

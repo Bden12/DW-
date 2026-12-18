@@ -90,7 +90,7 @@ Written in the shared trigger → effect language of GDD 22 (`WeaponPerks`, rule
 | Relic | Rule | Source |
 |---|---|---|
 | Parry Ember | on parry: +25% damage for 5 s | starter |
-| Bloodtithe | on kill: heal 4% of max HP | starter |
+| Bloodtithe | on kill: heal 2% of max HP | starter |
 | Warding Knot | on taking a hit, 20%: a ward of 6% max HP | starter |
 | Disk Surge | on disk use: Hastened 5 s | starter |
 | Charge Siphon | on charged blow: +5% MP | starter |

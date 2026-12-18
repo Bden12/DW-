@@ -28,6 +28,8 @@ mode_bonus  = Normal 0, Hard +1, Very Hard +2, Overload +2
 With a 15% chance, the grade is one step lower (so gear you can already use still drops).
 
 ## Drop chances (per enemy kill, Normal mode)
+Step 195: every mode keeps **75%** of these (`Tuning.DROP_VOLUME`, one entry per mode): the item chance is multiplied; a table that always drops rolls 75% as many items, rounded at random, never fewer than one. Rarity weights are unchanged. Leech chips are a third as common among plain chip drops (`Tuning.CHIP_FAMILY_WEIGHT`), and Leech is gone from the passive, element and ascendancy trees (those nodes now raise a barrier of the same size).
+
 | Enemy rank | Item chance | Item rolls | Rarity bump |
 |---|---|---|---|
 | Normal | 12% | 1 | none |

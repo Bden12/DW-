@@ -469,8 +469,8 @@ static func relics() -> Array[RelicDef]:
 	# Slot 2: universal trigger relics, plain BuildEvents rules (GDD 22). Opens after the first Leviathan clear.
 	out.append(_trigger(&"parry_ember", "Parry Ember", "Parrying fires you up: +25% damage for 5 s",
 		{"trigger": "parry", "effect": {"kind": "damage_buff", "v": 0.25, "secs": 5.0}}))
-	out.append(_trigger(&"bloodtithe", "Bloodtithe", "Each kill heals 4% of your HP",
-		{"trigger": "kill", "effect": {"kind": "heal", "v": 0.04}}))
+	out.append(_trigger(&"bloodtithe", "Bloodtithe", "Each kill heals 2% of your HP",
+		{"trigger": "kill", "effect": {"kind": "heal", "v": 0.02}}))
 	out.append(_trigger(&"warding_knot", "Warding Knot", "Taking a hit has a 20% chance to raise a ward of 6% of your HP",
 		{"trigger": "taken", "chance": 0.2, "effect": {"kind": "barrier", "v": 0.06}}))
 	out.append(_trigger(&"disk_surge", "Disk Surge", "Using a disk hastens you for 5 s",

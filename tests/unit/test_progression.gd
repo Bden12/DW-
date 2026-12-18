@@ -47,7 +47,8 @@ func test_tech_cap_and_gating() -> void:
 	eq(hits, TechProgress.hits_between(0, 150, Tuning.TECH_PER_HIT * 2.0), "add_hit follows the curve")
 	check(t.can_equip(Enums.WeaponType.SLASH, Enums.Grade.BETA), "150 unlocks Beta")
 	check(not t.can_equip(Enums.WeaponType.BLUNT, Enums.Grade.BETA), "tech is per type")
-	for i in 10000:
+	t.values[Enums.WeaponType.SLASH] = Tuning.TECH_CAP - 0.01   # step 195: the pace is slow, so start next to the cap
+	for i in 10:
 		t.add_hit(Enums.WeaponType.SLASH, true, 1, 50)
 	near(t.get_tech(Enums.WeaponType.SLASH), Tuning.TECH_CAP)
 	eq(t.dominant_type(), Enums.WeaponType.SLASH)
