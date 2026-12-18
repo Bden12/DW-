@@ -17,8 +17,7 @@ extends FieldArea
 ## Step 227 (R3-09): the three relays (two sit in walled pockets, W walls and D doors in the map), the blast-door console, the
 ## alarm, twelve lab terminals and the Proving Range live in `puzzles` (GroundsPuzzles, grounds_puzzles.gd).
 ## The Lockdown Siege (R3-10, step 230) is built into the doors' yard: `_build_siege` (maws M, lanes 1-4, plinths P, sap pods S,
-## fence switches X), the waystone w is its Wardheart and winning it opens the blast doors. Slot left: the decayed-tech dressing
-## (R3-11, `_build_dressing`).
+## fence switches X), the waystone w is its Wardheart and winning it opens the blast doors. Dressed by R3-11 (step 229, `_build_dressing`).
 
 const ID := &"aetherworks"
 const NAME := "Aetherworks Grounds"
@@ -442,9 +441,179 @@ func _build_dome() -> void:
 	add_child(rim)
 
 
-## R3-11 dresses the Grounds (decayed tech, verdigris, cracked domes, conduits); nothing yet.
+## R3-11, the Grounds' look: decayed tech in mythic nature, dressing only (no gameplay, the approved lighting
+## untouched). Moss on the track's edges, split concrete with aether veins (white-cyan, a failing flicker), conduits
+## lying along the track, dead and live lamp posts, small cracked greenhouse domes with vines, verdigris streaks
+## on the containers, and cracks and vines on the great dome. Nothing on the track, the pools, the pack, event and
+## slot cells or the doors' yard. Colours are the plan's palette: no red or blue (red = danger, blue = safe).
+const VERDIGRIS := Color(0.3, 0.5, 0.42)
+const MOSS := Color(0.14, 0.22, 0.11)
+const AETHER_LIGHT := Color(0.62, 0.9, 0.84)
+const DRESS_KEEP_GLYPHS := ["p", "q", "e", "a", "z", "G", "K", "l", "h", "N", "u", "C", "E", "w", "$", "g", "f", "y", "D", "M", "P", "S", "X", "W", "1", "2", "3", "4"]
+const DOMELET_MAX := 6
+var _dress_pts: Array[Vector3] = []
+
+
 func _build_dressing() -> void:
-	pass
+	_dress_pts.clear()
+	for ch in DRESS_KEEP_GLYPHS:
+		for cell in layout.find(ch):
+			_dress_pts.append(layout.center_v(cell))
+	var vein := EnvMaterials.flat(Color(0.5, 0.75, 0.7), AETHER_LIGHT, 1.6, 0.4)
+	var crack := EnvMaterials.flat(Color(0.07, 0.08, 0.07), Color.BLACK, 0.0, 1.0)
+	var moss := EnvMaterials.flat(MOSS, Color.BLACK, 0.0, 1.0)
+	var pipe := EnvMaterials.flat(VERDIGRIS.darkened(0.25), Color.BLACK, 0.0, 0.5, 0.5)
+	var post := EnvMaterials.flat(ALLOY.darkened(0.3), Color.BLACK, 0.0, 0.6, 0.4)
+	var lamp_on := EnvMaterials.flat(Color(0.7, 0.9, 0.85), AETHER_LIGHT, 2.2, 0.3)
+	var lamp_off := EnvMaterials.flat(Color(0.28, 0.3, 0.29), Color.BLACK, 0.0, 0.5)
+	_flicker(vein)
+	_flicker(lamp_on)
+	var domelets := 0
+	var dirs := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+	for r in layout.height:
+		for c in layout.width:
+			if layout.at(c, r) != "." or ARENA.has_point(Vector2i(c, r)):
+				continue
+			var p := layout.center_v(Vector2i(c, r))
+			if not _dress_ok(p, 5.0):
+				continue
+			for d in dirs:
+				var n: Vector2i = Vector2i(c, r) + d
+				if not PATH_CHARS.contains(layout.at(n.x, n.y)):
+					continue
+				var out := Vector3(d.x, 0, d.y)
+				var side := Vector3(-d.y, 0, d.x)
+				var yaw := atan2(side.x, side.z)
+				var roll := rng.randf()
+				if roll < 0.5:        # moss on the walkway's edge
+					var at := _on_ground(p + out * 2.0 + side * rng.randf_range(-1.2, 1.2))
+					_add("moss", _unit_cylinder(), moss, Transform3D(Basis(Vector3.UP, rng.randf() * TAU) * Basis.from_scale(
+						Vector3(rng.randf_range(1.6, 3.0), 0.04, rng.randf_range(1.0, 1.8))), at + Vector3(0, 0.02, 0)))
+					_count("moss")
+				elif roll < 0.68:     # a conduit lying along the track, a live vein in its top
+					var at := _on_ground(p + out * 1.6)
+					_add("conduit", _unit_cylinder(), pipe, Transform3D(Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, PI / 2) * Basis.from_scale(
+						Vector3(0.3, 4.4, 0.3)), at + Vector3(0, 0.15, 0)))
+					_add("conduit_vein", _unit_cylinder(), vein, Transform3D(Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, PI / 2) * Basis.from_scale(
+						Vector3(0.14, 2.0, 0.14)), at + Vector3(0, 0.3, 0)))
+					_count("conduit")
+				elif roll < 0.76 and _clear(p + out * 1.9, 3.0):     # a lamp post, lit or dead
+					var foot := _on_ground(p + out * 1.9)
+					_mesh_box("lamp_post", post, foot + Vector3(0, 1.5, 0), Vector3(0.22, 3.0, 0.22))
+					var lit := rng.randf() < 0.4
+					_mesh_box("lamp_head", lamp_on if lit else lamp_off, foot + Vector3(0, 3.1, 0), Vector3(0.7, 0.3, 0.7))
+					_solid_cylinder(foot, 0.25, 3.0, false)
+					_keep.append(foot)
+					_count("lamp")
+			# split concrete with an aether vein through it, and the crack beside it
+			if rng.randf() < 0.14:
+				var at := _on_ground(p + Vector3(rng.randf_range(-1.5, 1.5), 0, rng.randf_range(-1.5, 1.5)))
+				var yaw := rng.randf() * TAU
+				var len := rng.randf_range(2.5, 4.5)
+				_add("crack", _unit_cylinder(), crack, Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3(len, 0.03, 0.55)), at + Vector3(0, 0.015, 0)))
+				_add("vein", _unit_cylinder(), vein, Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3(len * 0.8, 0.04, 0.2)), at + Vector3(0, 0.025, 0)))
+				_count("vein")
+			# a small cracked greenhouse dome, now a vine-wrapped ruin
+			if domelets < DOMELET_MAX and rng.randf() < 0.012 and _dress_ok(p, 9.0) and _clear(p, 3.5) \
+					and not _next_to_path(Vector2i(c, r)):
+				_domelet(p)
+				domelets += 1
+	_dress_containers()
+	_dress_dome()
+
+
+## Away from every pack, event and slot cell (`radius` m).
+func _dress_ok(p: Vector3, radius: float) -> bool:
+	for a in _dress_pts:
+		if Vector2(a.x - p.x, a.z - p.z).length() < radius:
+			return false
+	return true
+
+
+func _next_to_path(cell: Vector2i) -> bool:
+	for dx in range(-1, 2):
+		for dy in range(-1, 2):
+			if PATH_CHARS.contains(layout.at(cell.x + dx, cell.y + dy)):
+				return true
+	return false
+
+
+func _on_ground(p: Vector3) -> Vector3:
+	return Vector3(p.x, height_at(p.x, p.z), p.z)
+
+
+## The station's light is old: a slow, uneven dimming on every live vein and lamp.
+func _flicker(mat: StandardMaterial3D) -> void:
+	if not is_inside_tree():
+		return
+	var top := mat.emission_energy_multiplier
+	var tw := create_tween().set_loops()
+	for k in [0.35, 1.0, 0.6, 1.0, 0.2, 0.9]:
+		tw.tween_property(mat, "emission_energy_multiplier", top * k, rng.randf_range(0.12, 0.5))
+
+
+## A cracked glass half-dome on an alloy ring, vines up one side (solid: a ring wall you walk round).
+func _domelet(p: Vector3) -> void:
+	var glass := EnvMaterials.flat(Color(0.55, 0.78, 0.74, 0.3), Color.BLACK, 0.0, 0.2)
+	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	var foot := _on_ground(p)
+	var sm := SphereMesh.new()
+	sm.radius = 2.3
+	sm.height = 4.6
+	sm.is_hemisphere = true
+	_add("domelet", sm, glass, Transform3D(Basis.IDENTITY, foot + Vector3(0, 0.2, 0)))
+	_add("domelet_ring", _unit_cylinder(), EnvMaterials.flat(ALLOY), Transform3D(Basis.from_scale(Vector3(4.8, 0.4, 4.8)), foot + Vector3(0, 0.2, 0)))
+	var crack := EnvMaterials.flat(Color(0.07, 0.08, 0.07), Color.BLACK, 0.0, 1.0)
+	var vine := EnvMaterials.flat(Color(0.16, 0.26, 0.12), Color.BLACK, 0.0, 1.0)
+	for i in 3:
+		var a := rng.randf() * TAU
+		var b := Basis(Vector3.UP, a) * Basis(Vector3.FORWARD, rng.randf_range(-0.5, 0.5))
+		_add("domelet_crack", _unit_box(), crack, Transform3D(b * Basis.from_scale(Vector3(0.06, 1.3, 0.06)),
+			foot + Vector3(cos(a), 0, sin(a)) * 1.8 + Vector3(0, 1.0, 0)))
+	var va := rng.randf() * TAU
+	for i in 4:
+		var a := va + rng.randf_range(-0.5, 0.5)
+		_add("domelet_vine", _unit_box(), vine, Transform3D(Basis(Vector3.UP, -a) * Basis.from_scale(Vector3(0.12, rng.randf_range(1.2, 2.2), 0.3)),
+			foot + Vector3(cos(a), 0, sin(a)) * 2.35 + Vector3(0, 0.9, 0)))
+	_solid_cylinder(foot, 2.4, 1.6, false)
+	_keep.append(foot)
+	_dress_pts.append(foot)
+	_count("domelet")
+
+
+## Verdigris run down the containers' sides, and moss on their lids.
+func _dress_containers() -> void:
+	var green := EnvMaterials.flat(VERDIGRIS, Color.BLACK, 0.0, 0.7)
+	var moss := EnvMaterials.flat(MOSS, Color.BLACK, 0.0, 1.0)
+	for cell in CONTAINERS:
+		var at := layout.center_v(cell)
+		for k in 3:
+			var x := rng.randf_range(-2.0, 2.0)
+			var h := rng.randf_range(0.9, 2.0)
+			_mesh_box("streak", green, at + Vector3(x, 2.5 - h * 0.5, 2.33), Vector3(0.35, h, 0.04))
+			_mesh_box("streak", green, at + Vector3(2.33, 2.5 - h * 0.5, x), Vector3(0.04, h, 0.35))
+		_mesh_box("lid_moss", moss, at + Vector3(rng.randf_range(-1.2, 1.2), 2.78, rng.randf_range(-1.2, 1.2)), Vector3(2.0, 0.06, 1.6))
+		_count("streak", 6)
+
+
+## Vines hanging off the great dome's rim and cracks up its glass.
+func _dress_dome() -> void:
+	var at := layout.center_v(Vector2i(25, 24)) + Vector3(0, 6.0, 0)
+	var vine := EnvMaterials.flat(Color(0.16, 0.26, 0.12), Color.BLACK, 0.0, 1.0)
+	var crack := EnvMaterials.flat(Color(0.07, 0.08, 0.07), Color.BLACK, 0.0, 1.0)
+	for i in 28:
+		var a := TAU * i / 28.0 + rng.randf_range(-0.05, 0.05)
+		var h := rng.randf_range(2.5, 6.0)
+		var dir := Vector3(cos(a), 0, sin(a))
+		_add("dome_vine", _unit_box(), vine, Transform3D(Basis(Vector3.UP, -a) * Basis.from_scale(Vector3(0.25, h, 1.4)), at + dir * 28.7 + Vector3(0, -h * 0.5, 0)))
+		_count("dome_vine")
+	for i in 9:
+		var a := rng.randf() * TAU
+		var dir := Vector3(cos(a), 0, sin(a))
+		var tilt := rng.randf_range(-0.5, 0.5)
+		_add("dome_crack", _unit_box(), crack, Transform3D(Basis(Vector3.UP, -a) * Basis(Vector3.FORWARD, tilt) * Basis.from_scale(Vector3(0.12, rng.randf_range(4.0, 8.0), 0.12)),
+			at + dir * 27.6 + Vector3(0, 3.5, 0)))
+		_count("dome_crack")
 
 
 func _gate() -> void:
