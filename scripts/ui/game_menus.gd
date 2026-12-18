@@ -122,6 +122,9 @@ static func _bag_root(menu: MenuScreen, player: PlayerController, scene: Node = 
 		"action": func():
 			_marks.clear()
 			menu.push("Mark to sell or dismantle", func(): return _mark_page(menu, player))})
+	out.append({"text": "Loot filter", "icon": "bag", "tag": LootFilter.summary(),
+		"desc": "Auto-dismantle low gear drops the moment you pick them up, for their materials. Never relics, Primes, chips, keys or quest items. Also on the title Options page.",
+		"action": func(): menu.push("Loot filter", func(): return _loot_filter_page(menu))})
 	out.append({"text": "Compendium", "icon": "book", "desc": "A book of every stat, rule, status, modifier, weapon and enemy you have met, with the real formulas and worked examples from your own numbers.",
 		"action": func(): Compendium.push(menu, p)})
 	var comps := _component_total(p)
@@ -356,6 +359,22 @@ static func _bag_list(menu: MenuScreen, player: PlayerController, scene: Node = 
 
 
 # --- Mark mode (step 194) ---------------------------------------------------------------
+
+## The loot filter's two options (LootFilter): Select steps each to its next choice, wrapping.
+static func _loot_filter_page(menu: MenuScreen) -> Array:
+	return [
+		{"text": "Rarity at or below", "icon": "bag", "tag": LootFilter.RARITY_NAMES[LootFilter.rarity_setting()].to_upper(),
+			"desc": "Gear drops of this rarity or below are dismantled on pickup: weapons for gold, shards, parts and the usual disk chance; armor for a little gold and shards. Their chips go to your bag. Off by default.",
+			"action": func():
+				LootFilter.step("loot_rarity")
+				menu.refresh()},
+		{"text": "Grade at or below", "icon": "bag", "tag": LootFilter.TIER_NAMES[LootFilter.tier_setting()].to_upper(),
+			"desc": "Gear drops of this grade (Alpha to Zeta) or below are dismantled on pickup. Either filter matching is enough. Off by default.",
+			"action": func():
+				LootFilter.step("loot_tier")
+				menu.refresh()},
+	]
+
 
 static var _marks := BulkMark.new()
 

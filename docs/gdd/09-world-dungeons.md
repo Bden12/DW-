@@ -427,7 +427,8 @@ stuck; the bot never circles), and the bot checks it was stuck and hit while stu
 **The Gloam Matriarch** (step 156, `GloamMatriarch`; GDD 18) holds `M`, the boss room (level +3): four root pillars,
 lily islands and a mere along the walls (`_build_mere`). Her kill opens a return portal there (`open_portal`). The
 bot fights her at the end of the route and checks she leapt and sank, was hit while sunk or lodged, reached the
-Bloom and fell. Phase 3, the valves, the brood and the rewards are row 138.
+Bloom and fell. Phase 3, the valves, the brood and the rewards are row 138. Step 202: her Bog Flood floods the arena floor in the Bloom and Rot Tide and the arena's six
+flood lily pads (`GloamMatriarch.flood_pad_point`) are the safe spots (GDD 18); the bot hops onto the nearest one.
 
 Both dungeons extend `DungeonBase` (step 144): the scene's signals and members, the settings (band, secrets, look,
 mimic, affinities) and the building helpers; each dungeon answers `is_blocked`, `route`, `checkpoint_position`.

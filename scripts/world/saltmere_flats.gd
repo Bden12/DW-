@@ -250,6 +250,8 @@ func _build_siege() -> void:
 	siege.enemy_spawned.connect(func(e): enemy_spawned.emit(e))
 	waystone.before_attune = siege.touch
 	waystone.prompt_override = siege.prompt_text
+	waystone.early_prompt = siege.call_text
+	waystone.early_call = siege.call_early
 	gate_door.set_lock(GATE_SHUT)
 	# Once won, the door stays open: a lost replay must not shut it again.
 	siege.state_changed.connect(func(_s):

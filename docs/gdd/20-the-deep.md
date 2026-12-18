@@ -102,7 +102,7 @@ It follows the hazard rules (GDD 14), so it's fair:
 - **The Drowned Gate** (depth 12): a short hand-built dungeon (a text map with secrets and hazards)
   ending in a boss, **the Lode Warden**, built to GDD 18. Beating it opens the tunnel's far end:
   **region 2's field, reached on foot**. Its camp and portal entry unlock (saved).
-- **Past the gate** the chart keeps going down for the endgame: endless depth, a best-depth record,
+- **Past the gate** the chart keeps going down for the endgame: endless depth, a best-depth record (ranked, the second board beside the Aether Faults, GDD 11),
   and every 10th depth a colossus node.
 
 ## Look

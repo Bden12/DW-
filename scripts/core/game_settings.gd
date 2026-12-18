@@ -20,6 +20,8 @@ const DEFAULTS := {
 	"overhead_hp": 0,    # the bar over your creature: 0 Auto, 1 Always, 2 Off (PlayerPlate.Mode)
 	"aim_speed": 1,      # gun aim mode, stick sensitivity: 0 slow, 1 normal, 2 fast (AIM_SPEED_MULT)
 	"colorblind": 0,     # signal colours: 0 off, 1 protanopia, 2 deuteranopia, 3 tritanopia (SignalPalette)
+	"loot_rarity": 0,    # loot filter: 0 off, n = auto-dismantle drops of rarity <= n-1 (LootFilter.RARITY_NAMES)
+	"loot_tier": 0,      # loot filter: 0 off, n = auto-dismantle drops of grade <= n-1 (LootFilter.TIER_NAMES)
 }
 const SHAKE_STEPS := [1.0, 0.5, 0.0]
 const SHAKE_NAMES := ["Full", "Reduced", "Off"]
@@ -115,6 +117,10 @@ static func _clean(key: String, v: Variant) -> Variant:
 		return bool(v)
 	if key == "colorblind":
 		return clampi(int(v), 0, SignalPalette.MODE_NAMES.size() - 1)
+	if key == "loot_rarity":
+		return clampi(int(v), 0, LootFilter.RARITY_NAMES.size() - 1)
+	if key == "loot_tier":
+		return clampi(int(v), 0, LootFilter.TIER_NAMES.size() - 1)
 	if DEFAULTS[key] is int:
 		return clampi(int(v), 0, 2)
 	return clampf(float(v), 0.0, 1.0)

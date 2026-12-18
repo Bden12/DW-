@@ -646,6 +646,12 @@ func build_field() -> void:
 	field.siege.wave_started.connect(func(n, total):
 		_stinger(&"boss_phase")
 		hud.message("Wave %d of %d: the %s's maws open." % [n, total, _rot_name()], 5.0))
+	field.siege.called_early.connect(func(n):
+		hud.message("You call the next wave early.%s" % (" +%d sap" % n if n > 0 else ""), 3.0))
+	field.siege.bounty_spawned.connect(func(e: Enemy, lane: int):
+		hud.message("A sap-swollen %s walks lane %d, glowing green. Slay it before it reaches the Wardheart for sap and a richer cache." % [e.kind, lane + 1], 7.0))
+	field.siege.bounty_slain.connect(func(lane: int):
+		hud.message("The sap-swollen walker bursts. Lane %d's cache will be richer." % (lane + 1), 4.0))
 	field.siege.state_changed.connect(func(s):
 		if s == GateSiege.State.BREATHER and field.siege.wave == 0:
 			hud.message("The %s wakes. Rot-touched creatures will march down the red lanes to the Wardheart. Keep it alive through every wave.%s" % [
@@ -1286,6 +1292,9 @@ func _collect_item(p: PlayerController, item: Dictionary) -> bool:
 	var inv := p.progress.inventory
 	match item.type:
 		"gear":
+			if LootFilter.matches(p.progress, item.item):
+				hud.message(LootFilter.hud_line(item.item, LootFilter.salvage(p.progress, item.item, rng)), 4.0)
+				return true
 			if not inv.add_gear(item.item):
 				hud.message("Bag full! (%d / %d) Sell something at camp." % [inv.gear.size(), inv.capacity], 3.0)
 				return false

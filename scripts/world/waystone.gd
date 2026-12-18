@@ -17,6 +17,10 @@ var is_attuned: Callable = func() -> bool: return false
 ## state ("" keeps the usual words).
 var before_attune := Callable()
 var prompt_override := Callable()
+## Step 199: while the siege runs, the stone (its Wardheart) calls the next wave early. `early_prompt`
+## names it ("" when not possible) and `early_call` does it (true when it did), attuned or not.
+var early_prompt := Callable()
+var early_call := Callable()
 ## Once attuned: if valid, called with the player instead of travelling at once; the scene's page
 ## offers the trip back to camp and, after the siege is won, the siege again (a replay).
 var attuned_menu := Callable()
@@ -135,6 +139,10 @@ func refresh() -> void:
 
 
 func prompt() -> String:
+	if early_prompt.is_valid():
+		var early := String(early_prompt.call())
+		if early != "":
+			return early
 	if not is_attuned.call() and prompt_override.is_valid():
 		var words := String(prompt_override.call())
 		if words != "":
@@ -143,6 +151,9 @@ func prompt() -> String:
 
 
 func interact(p: PlayerController) -> void:
+	if early_call.is_valid() and early_call.call():
+		used.emit(p)
+		return
 	if not is_attuned.call():
 		if before_attune.is_valid() and not before_attune.call(p):
 			return

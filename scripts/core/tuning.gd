@@ -49,6 +49,8 @@ const THORNWARDEN_OPEN_MULT := 1.5
 ## MATRIARCH_LODGED s. Her venom sac is MATRIARCH_SAC_SHARE of max HP.
 const MATRIARCH_SUNK := [3.0, 3.0, 3.0, 2.5]
 const MATRIARCH_LODGED := 2.0
+## Stranded after her Bog Flood drains (GDD 18): the opening that move makes, as long as a short topple.
+const MATRIARCH_BEACHED := 4.0
 const MATRIARCH_SAC_SHARE := 0.12
 ## Her brood (step 157, GDD 18): while the sac is whole, a clutch is owed for every BROOD_STEP of
 ## her max HP lost (BROOD_MAX at most). She drops it as she heaves out of a sink (or gets up from a
@@ -65,6 +67,16 @@ const MATRIARCH_HP_MULT := 1.0
 const SIEGE_STAGGER_MIN := 0.42
 const SIEGE_STAGGER_MAX := 0.84
 const SIEGE_STAGGER_JITTER := 0.15
+## Step 199 (playtest: "siege too slow"): a wave no longer waits for its last walker. This many
+## seconds after a wave comes out, the next one is called (its lanes pulse PULSE s first), walkers
+## or not. The heart still waits for the last wave to be cleared.
+const SIEGE_WAVE_OVERLAP := 26.0
+## Calling the next wave early at the Wardheart pays sap per second skipped, up to a cap a call.
+const SIEGE_CALL_SAP_PER_S := 1.0
+const SIEGE_CALL_SAP_MAX := 12
+## The sap-swollen walker (one forced Elite halfway through): its sap when slain before it leaks.
+## Slaying it also gives its lane's rot cache the better table.
+const SIEGE_BOUNTY_SAP := 15
 
 ## Player feel: how fast you move while swinging / casting, and while winding up a charged blow
 ## (share of full speed), how fast those slowdowns ease in and out, and how much of a blow's
@@ -605,6 +617,7 @@ static func sell_ratio(grade: int) -> float:
 const DISMANTLE_COMPONENTS := [1, 2, 3, 4, 6, 8, 12]
 const DISMANTLE_RARITY_BONUS := [0, 1, 2, 4, 6]
 const DISMANTLE_GOLD_RATIO := 0.5      ## of the sell price: selling stays the better gold deal
+const LOOT_FILTER_ARMOR_SHARE := 0.25  ## step 208: armor the loot filter scraps pays this share of a dismantle's gold and shards (minimal: no interaction)
 const DISMANTLE_SHARDS := [5, 10, 20, 40, 80, 160, 320]   ## by grade, times the rarity value
 const DISMANTLE_DISK_CHANCE := 0.25     ## every dismantle may also give 1-2 random disks (never the Gate Disk)
 const DISMANTLE_WARN_GRADE := 3        ## Delta and up, Epic and up, or any Prime asks twice

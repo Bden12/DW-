@@ -1,5 +1,25 @@
 # 19 · Gate Siege: winning the dungeon's door (steps 8-10 built; polish, models, sounds and balance still to do)
 
+**Step 199: pacing rework (playtest: "too slow, not interesting enough").** Research: Diablo IV's Infernal Hordes
+(60 s waves that don't wait for a clear, optional Aether targets, a boon/bane pick between waves;
+[Maxroll](https://maxroll.gg/d4/resources/infernal-hordes)), Grim Dawn's Crucible (a bonus timer per wave rewards fast
+clears; [official guide](https://www.grimdawn.com/guide/game-settings/crucible/)), Path of Exile's Blight (a skippable
+build phase, lane bosses that add a chest; [Maxroll](https://maxroll.gg/poe/currency/blight-farming-guide)). Before, a
+wave ended only when its last walker died, so a brute on a 40-130 m lane at 2.4-2.6 m/s meant 30-45 s of watching,
+then 8 s of waiting, five times. Now:
+- **Waves overlap.** `Tuning.SIEGE_WAVE_OVERLAP` (26 s) after a wave comes out, the next one is queued, walkers left or
+  not; its lanes pulse fast for `PULSE` (3 s) first and the HUD counts it down ("NEXT IN n S"). The heart still waits
+  for the last wave to clear. Breathers are 6 s (were 8).
+- **Call it early.** Using the Wardheart (the waystone) during a breather or mid-wave calls the next wave now: it
+  still pulses 3 s first, and the skipped seconds pay sap (`SIEGE_CALL_SAP_PER_S` 1/s, up to `SIEGE_CALL_SAP_MAX` 12).
+  Prompt "call the next wave now (+n sap)" (`GateSiege.call_text`, `Waystone.early_prompt/early_call`).
+- **The sap-swollen walker** (the mid-event target). On wave `bounty_wave()` (3 of 5 or 6) one forced Elite of the
+  wave's biggest walking group comes last down its lane with a green sap orb over it and a message naming the lane.
+  Slay it before it leaks: `SIEGE_BOUNTY_SAP` (15) sap and its lane's rot cache uses the better table even if the
+  lane leaked (`bounty_lanes`).
+- Not built: a boon/bane pick between waves (Infernal Hordes' offers): a new menu and data, left for a later step.
+  Untested by eye and unbalanced; the bot builds no wards in Saltmere and still has to win (smoke).
+
 **Step 130: region 2's Blight Siege** reuses all of this through the `RegionDef` siege slot (waves, lanes, phase elites, heart,
 start sap, flood) and adds the flooding lane, burrowing columns, Leechlings that latch onto wards, flyers that Thorn Snares and
 Sentinels ignore and the Blightheart's Leech Tether; see [09](09-world-dungeons.md) "The Blight Siege".
@@ -114,7 +134,8 @@ rewards are ours, and they are built from systems this game already has.
 3. **Waves** (5 on Normal, 6 on Hard, plus the heart wave):
    - each wave spawns from its maws with their emergence tell;
    - rot-touched creatures walk their lane at a steady pace;
-   - a short breather between waves (8 s) lets you build or upgrade;
+   - a short breather between waves (6 s since step 199) lets you build or upgrade; a wave still on the
+     lanes no longer holds the next back (26 s), and the Wardheart can call the next wave early for sap;
    - the HUD shows: wave n / N, the Wardheart's HP bar (blue), the sap count, and the next wave's maws
      and kinds as icons.
 4. **Heart wave.** The Rotbloom's **heart** rises at the largest maw. It's a stationary mini-boss with

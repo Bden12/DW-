@@ -189,6 +189,7 @@ func test_phase_two_bloom() -> void:
 	eq(e.phase, 2)
 	eq(seen.phase, 2)
 	eq(e.stage, GloamMatriarch.Stage.ROAR)
+	e._move_index = 1   # skip the Bloom's opening flood (it pauses the spores; its own test)
 	eq(e.phase_name(), "Bloom")
 	# Spore blooms come in waves on the islands, warned by red circles.
 	_run(e, func(): return e.spore_waves >= 1, 200)
@@ -200,7 +201,7 @@ func test_rain_only_in_bloom_rotation() -> void:
 	check(not ("rain" in GloamMatriarch.ROTATION[1]), "no rain in the Lily")
 	check("rain" in GloamMatriarch.ROTATION[2], "rain in the Bloom")
 	eq(GloamMatriarch.ROTATION[1][0], "leap")   # the opening move comes first
-	eq(GloamMatriarch.ROTATION[2][0], "leap")
+	eq(GloamMatriarch.ROTATION[2][0], "flood")   # the Bloom opens with the flood: the roar, then the floor goes
 
 
 func test_hard_shortens_gaps_not_tells() -> void:
@@ -410,3 +411,112 @@ func test_evolution_requirements_read_her_rewards() -> void:
 	p.record_clear(BlightrootHollow.ID, 900.0, Enums.Mode.HARD)
 	check(EvolutionService.is_met(clear, p, stats), "the Hollow on Hard")
 	eq(Records.rank(BlightrootHollow.ID, 590.0), "S")
+
+
+# --- The Bog Flood: the floor turns harmful and the lily pads are the safe spots ---------------
+
+func _flood_boss(pc: Combatant) -> GloamMatriarch:
+	var e := _boss(Vector3.ZERO, pc)
+	e.phase = 2
+	e._begin_flood()
+	e._flood_raise(e.flood_set(0))   # the deferred rise, run by hand (tests never reach idle)
+	return e
+
+
+func _flood_free(e: GloamMatriarch, pc: Node) -> void:
+	e.clear_arena()
+	_free([e, pc])
+
+
+func test_flood_is_in_bloom_and_rot_tide_only() -> void:
+	check("flood" in GloamMatriarch.ROTATION[2] and "flood" in GloamMatriarch.ROTATION[3], "Bloom and Rot Tide flood")
+	check(not ("flood" in GloamMatriarch.ROTATION[1]), "the Lily phase teaches the loop first")
+
+
+## Distance from point (qx, qz) to the axis-aligned square pad centred at `a` (0 inside it).
+func _pad_dist(a: Vector3, qx: float, qz: float) -> float:
+	var h := GloamMatriarch.FLOOD_PAD * 0.5
+	return Vector2(maxf(absf(qx - a.x) - h, 0.0), maxf(absf(qz - a.z) - h, 0.0)).length()
+
+
+func test_flood_pad_geometry_is_fair() -> void:
+	var c := Vector3(3, 0, -2)
+	var n := GloamMatriarch.FLOOD_PADS_N
+	for i in n:
+		var a := GloamMatriarch.flood_pad_point(c, i)
+		var b := GloamMatriarch.flood_pad_point(c, (i + 1) % n)
+		var gap := Vector2(maxf(absf(a.x - b.x) - GloamMatriarch.FLOOD_PAD, 0.0),
+			maxf(absf(a.z - b.z) - GloamMatriarch.FLOOD_PAD, 0.0)).length()
+		check(gap <= Tuning.JUMP_GAP_MAX and gap >= 1.5, "neighbouring pads need a hop but never too long (%.2f m)" % gap)
+		check(GloamMatriarch.FLOOD_PAD >= Tuning.JUMP_LAND_DEPTH, "deep enough to land on")
+		check(a.y <= Tuning.JUMP_RISE_MAX and a.y > GloamMatriarch.FLOOD_SAFE_ABOVE, "one jump up, and above the flood's reach")
+		check(_pad_dist(a, c.x, c.z) >= GloamMatriarch.FLOP_RADIUS, "no pad sits inside her belly-flop circle")
+		check(_pad_dist(a, c.x, c.z) + GloamMatriarch.FLOOD_PAD * 1.42 < GloamMatriarch.ARENA_HALF - GloamMatriarch.TIDE_DEPTH + 2.0, "pads stay on the Rot Tide's dry floor")
+		for pp in GloamMatriarch.pillar_points(c):
+			check(_pad_dist(a, pp.x, pp.z) > GloamMatriarch.PILLAR_SIZE.x * 0.5, "pads clear of pillars")
+		for side in 4:
+			var v := GloamMatriarch.valve_point(c, side)
+			check(_pad_dist(a, v.x, v.z) > 0.25, "pads clear of the tide valves")
+
+
+func test_flood_pattern_shift_always_has_a_neighbour() -> void:
+	var e := GloamMatriarch.new()
+	var n := GloamMatriarch.FLOOD_PADS_N
+	for floods in [1, 2, 3]:
+		e.floods = floods
+		for beat in GloamMatriarch.FLOOD_BEATS - 1:
+			var a: Array = e.flood_set(beat)
+			var b: Array = e.flood_set(beat + 1)
+			eq(a.size(), 3)
+			check(a != b, "the pattern shifts")
+			for i in a:
+				var ok := false
+				for j in b:
+					if (int(i) - int(j) + n) % n in [0, 1, n - 1]:
+						ok = true
+				check(ok, "pad %d has a new pad beside it (flood %d, beat %d)" % [i, floods, beat])
+	e.free()
+
+
+func test_flood_leap_warns_then_floods_then_strands() -> void:
+	var pc := _player(Vector3(0, 0, 14))
+	var e := _flood_boss(pc)
+	eq(e.stage, GloamMatriarch.Stage.CROAK)
+	near(e.land_point.x, e.center.x, 0.01)
+	eq(e.flood_pads.size(), GloamMatriarch.FLOOD_PADS_N)
+	for p in e.flood_pads:
+		check(p.raised == (e.flood_pads.find(p) in e.flood_set(0)), "the first set is up before she lands")
+	_run(e, func(): return e.stage == GloamMatriarch.Stage.FLOOD, 80)
+	eq(e.stage, GloamMatriarch.Stage.FLOOD)
+	check(not e.is_open(), "the flood itself is no opening")
+	check(is_instance_valid(e._flood_hazard) and not e._flood_hazard.active, "the floor is only warned at first (the red circle)")
+	check(not _telegraphs().is_empty(), "a red circle fills the arena")
+	# Live: ground is covered, a pad (or the air over it) is not.
+	_run(e, func(): return e.flood_live, 80)
+	check(e.flood_live and e._flood_hazard.active, "the floor goes live after FLOOD_WARN")
+	check(e._flood_hazard.covers(Vector3(0, 0, 14)), "the ground is harmful")
+	check(not e._flood_hazard.covers(GloamMatriarch.flood_pad_point(e.center, e.flood_set(0)[0])), "a pad is safe")
+	check(not e._flood_hazard.covers(Vector3(0, 1.2, 14)), "so is the air of a jump")
+	# The set shifts each beat and finally she is stranded.
+	var first_set: Array = e.flood_set(0)
+	_run(e, func(): return e.flood_pad_hits >= 1, 120)
+	eq(e.flood_pad_hits, 1)
+	for i in e.flood_set(1):
+		check(e.flood_pads[i].raised, "the next set is up before the old one goes")
+	_run(e, func(): return e.stage == GloamMatriarch.Stage.SUNK, 400)
+	eq(e.stage, GloamMatriarch.Stage.SUNK)
+	check(e.is_open(), "stranded: the opening her own move made")
+	near(e._stage_t, Tuning.MATRIARCH_BEACHED, 0.1)
+	check(not e.flood_live, "the flood has drained")
+	check(first_set.size() == 3, "kept")
+	_flood_free(e, pc)
+
+
+func test_a_full_gauge_waits_out_the_flood() -> void:
+	var pc := _player(Vector3(0, 0, 14))
+	var e := _flood_boss(pc)
+	_run(e, func(): return e.stage == GloamMatriarch.Stage.FLOOD, 80)
+	e.break_gauge = e.break_max * 2.0
+	e.stun(1.0)
+	eq(e.stage, GloamMatriarch.Stage.FLOOD)
+	_flood_free(e, pc)
