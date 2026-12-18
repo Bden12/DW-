@@ -734,8 +734,8 @@ const TRIGGER_CHIPS := {
 		"effect": {"kind": "apply_status", "status": Enums.Status.WEAKEN}, "a": [0.6, 0.8, 1.0],
 		"text": "crits apply Weaken (%a)"},
 	&"executioner": {"name": "Executioner", "slot": "weapon", "drop": false, "trigger": "crit",
-		"effect": {"kind": "damage_buff", "secs": 3.0}, "v": [0.15, 0.22, 0.30],
-		"text": "on crit, +%v damage for 3 s"},
+		"effect": {"kind": "damage_buff", "secs": 1.8}, "v": [0.15, 0.22, 0.30],
+		"text": "on crit, +%v damage for 1.8 s"},
 	&"lifeguard": {"name": "Lifeguard", "slot": "armor", "drop": false, "trigger": "taken",
 		"effect": {"kind": "heal"}, "a": [0.2, 0.25, 0.3], "v": [0.03, 0.04, 0.05],
 		"text": "taking a hit may heal %v of your HP (%a)"},
@@ -838,7 +838,7 @@ const DISTORT_MODE_VALUE := [0, 2, 4, 6]
 ## VARIANT_CAP_ELITE / VARIANT_CAP_SUPER.
 const DISTORT_ELITE_BOOST := 1.5
 ## Enemy shards, XP and gold: +this per point of distortion.
-const DISTORT_REWARD_PER_POINT := 0.04
+const DISTORT_REWARD_PER_POINT := 0.03
 ## The boss's Aether Core chance: base + per point, capped.
 const DISTORT_CORE_BASE := 0.15
 const DISTORT_CORE_PER_POINT := 0.025

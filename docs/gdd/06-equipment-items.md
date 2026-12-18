@@ -77,10 +77,10 @@ Written in the shared trigger → effect language of GDD 22 (`WeaponPerks`, rule
 |---|---|
 | Slash | **Echo Edge** (finisher repeats at 50%) · **Wind Seam** (charge: 120% slash wave, 11.7 m) · *Reaper's Fang* (+60% under 25% HP; Spire Hard clear) |
 | Blunt | **Quake Brand** (charge: shock ring) · **Drumroll** (finisher hits again at 40%) · *Undertow Maul* (charge drags enemies in; 50 parries) |
-| Shot | **Split Chamber** (every 3rd shot splits in 3) · **Deadeye** (+40% under 25% HP) · *Ricochet Rig* (shots jump on twice; 25 chests) |
+| Shot | **Split Chamber** (every 4th shot splits in 3) · **Deadeye** (+40% under 25% HP) · *Ricochet Rig* (shots jump on twice; 25 chests) |
 | Pierce | **Gale Tip** (charge: 120% gust, 14.3 m) · *Stormneedle* (charge arcs through 3 more; Spire in 12 min) · *Bare Hands Brand* (+90% under 25% HP; Leviathan, no disk) |
 | Crush | **Fault Stone** (charge: ground ring) · **Gravestone** (+45% under 25% HP) · *Sinkhole Seal* (charge drags enemies in; Crowned No More) |
-| Blast | **Cluster Cap** (every 3rd round splits) · **Short Fuse** (+40% under 25% HP) · *Bounce Core* (a bomblet to the nearest other enemy; Very Hard clear) |
+| Blast | **Cluster Cap** (every 4th round splits) · **Short Fuse** (+40% under 25% HP) · *Bounce Core* (a bomblet to the nearest other enemy; Very Hard clear) |
 | Force | **Twin Pulse** (finisher strikes again at 50%) · **Static Charge** (charge: 90% pulse, 10 m) · *Arc Lattice* (charge arcs through 4 more; Nightmare clear) |
 
 (Bold = starter, italic = reward.) Effects: **Execute** (+power damage under 25% HP), **Chain arc**, **Vortex** (bosses resist the pull), **Ricochet**.

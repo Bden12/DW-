@@ -429,13 +429,15 @@ static func relics() -> Array[RelicDef]:
 	out.append(_relic(&"quake_brand", "Quake Brand", Enums.WeaponType.BLUNT, RelicDef.Effect.QUAKE_RING,
 		"Charge attack releases a shockwave ring", 0.7, 4.5))
 	out.append(_relic(&"split_chamber", "Split Chamber", Enums.WeaponType.SHOT, RelicDef.Effect.SPLIT_SHOT,
-		"Every 3rd shot splits into 3", 1.0))
+		"Every 4th shot splits into 3", 1.0))
+	out[-1].every_n = 4   # step 183: 33% extra damage was twice its type's median (GDD 22 Build variety)
 	out.append(_relic(&"gale_tip", "Gale Tip", Enums.WeaponType.PIERCE, RelicDef.Effect.WIND_WAVE,
 		"Charge thrust sends a gust 14.3 m down the line, 2.5 m wide, hitting every enemy for 120% damage and shoving them back", 1.2, 14.3))
 	out.append(_relic(&"fault_stone", "Fault Stone", Enums.WeaponType.CRUSH, RelicDef.Effect.QUAKE_RING,
 		"Charge blow splits the ground in a ring", 0.7, 5.0))
 	out.append(_relic(&"cluster_cap", "Cluster Cap", Enums.WeaponType.BLAST, RelicDef.Effect.SPLIT_SHOT,
-		"Every 3rd round splits into 3", 1.0))
+		"Every 4th round splits into 3", 1.0))
+	out[-1].every_n = 4
 	out.append(_relic(&"twin_pulse", "Twin Pulse", Enums.WeaponType.FORCE, RelicDef.Effect.ECHO_FINISHER,
 		"Combo finishers strike again at 50% damage", 0.5))
 	# Rewards (M9): each is unlocked by the goal named last (Goals.all()).

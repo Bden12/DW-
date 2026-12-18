@@ -460,3 +460,9 @@ cores are the gate (12 clears) shards are a flood; the shard sinks do not stop t
 - **Shard economy:** set in step 172, build variety re-measured in step 183 (above); open: the Distorted shard flood.
 - The camp tree page is a list since step 158 (GDD 16); a drawn radial map and the node contents per form are B7.
 - Distortion values per modifier and the reward curve (B13).
+
+## Step 183 follow-up: the three design calls, decided
+- **Always-on buffs shortened** (window, not a stat): Apex hunter 4 to 2 s, Run-down 4 to 2.5, Kindled Fang 4 to 2.5, Winding up 2 to 1.2, Breaker 4 to 2.5,
+  Fuel on the fire 4 to 2.5, Live wire 3 to 2, Executioner chip 3 to 1.8 s. Weapon perks with the same shape (about 15) are not touched yet. Re-run `build_table.gd` to see the uptimes.
+- **Split Chamber / Cluster Cap:** every 3rd to every 4th shot (about 25% less extra damage; was 33% against a type median of 10%).
+- **Distorted rewards:** `DISTORT_REWARD_PER_POINT` 0.04 to 0.03 (a Hard Distorted clear x1.30 instead of x1.40, about 23,100 shards).

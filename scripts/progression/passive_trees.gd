@@ -130,8 +130,8 @@ static func _cindrel() -> PassiveTree:
 			_n("Searing mark", "Half of your crits apply Exposed.", _r(B.CRIT, _st(St.EXPOSED), 0.5)),
 			_s("Tempered claw", S.STR, 0.05), _s("Heavy hand", S.STR, 0.06),
 			_n("Hot blood", "Half of your kills make you Hastened for 3 s.", _r(B.KILL, _buff(St.HASTENED, 3.0), 0.5)),
-			_n("Kindled Fang", "Crits make your blows hit 20% harder for 4 s.",
-				_r(B.CRIT, {"kind": "damage_buff", "v": 0.2, "secs": 4.0}), P.KEY)],
+			_n("Kindled Fang", "Crits make your blows hit 20% harder for 2.5 s.",
+				_r(B.CRIT, {"kind": "damage_buff", "v": 0.2, "secs": 2.5}), P.KEY)],
 			"side": _s("Spark of will", S.SPD, 0.04)},
 		{"id": "hide", "deg": 90, "trunk": [
 			_s("Cooled plates", S.DEF, 0.05), _s("Slag hide", S.DEF, 0.06),
@@ -172,7 +172,7 @@ static func _pyrefang() -> PassiveTree:
 			"side": _s("Scent of blood", S.WIS, 0.04)},
 		{"id": "haste", "deg": 45, "trunk": [
 			_s("Light paws", S.SPD, 0.04), _s("Quick turn", S.SPD, 0.05),
-			_n("Winding up", "Every 4th attack hits 20% harder for 2 s.", _r(B.ATTACK, {"kind": "damage_buff", "v": 0.2, "secs": 2.0}, 1.0, [], 4)),
+			_n("Winding up", "Every 4th attack hits 20% harder for 1.2 s.", _r(B.ATTACK, {"kind": "damage_buff", "v": 0.2, "secs": 1.2}, 1.0, [], 4)),
 			_s("Wind in the fur", S.SPD, 0.05), _s("Drive", S.SPD, 0.04, S.STR, 0.02),
 			_n("Slipstream", "Dodging makes you Hastened for 3 s.", _r(B.DODGE, _buff(St.HASTENED, 3.0))),
 			_n("Fox fire", "Every 5th attack strikes again for 60% damage.",
@@ -228,8 +228,8 @@ static func _magmaul() -> PassiveTree:
 			_n("Shock wave", "Every 3rd attack strikes again for 40% damage.", _r(B.ATTACK, {"kind": "extra_strike", "v": 0.4, "delay": 0.12}, 1.0, [], 3)),
 			_s("Tremor", S.STR, 0.05), _s("Bedrock", S.DEF, 0.05, S.HP, 0.02),
 			_n("Dazing hits", "8% of hits Numb the enemy.", _r(B.HIT, _st(St.NUMB), 0.08)),
-			_n("Breaker", "Finishers on a Weakened enemy make your blows hit 30% harder for 4 s.",
-				_r(B.FINISHER, {"kind": "damage_buff", "v": 0.3, "secs": 4.0}, 1.0, [{"k": "enemy_has", "status": St.WEAKEN}]), P.KEY)],
+			_n("Breaker", "Finishers on a Weakened enemy make your blows hit 30% harder for 2.5 s.",
+				_r(B.FINISHER, {"kind": "damage_buff", "v": 0.3, "secs": 2.5}, 1.0, [{"k": "enemy_has", "status": St.WEAKEN}]), P.KEY)],
 			"side": _s("Anvil", S.SPD, 0.03)},
 		{"id": "wall", "deg": 135, "trunk": [
 			_s("Iron shell", S.DEF, 0.05), _s("Shield arm", S.DEF, 0.06),

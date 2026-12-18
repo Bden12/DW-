@@ -178,10 +178,10 @@ static func _pyrefang() -> Array:
 	var St := Enums.Status
 	return [
 		_n("pa1", "Prowl", "+8% speed.", {}, {S.SPD: 0.08}),
-		_n("pa2", "Run-down", "Crits on a Burning enemy make your blows hit 25% harder for 4 s.",
-			_r(B.CRIT, {"kind": "damage_buff", "v": 0.25, "secs": 4.0}, 1.0, [{"k": "enemy_has", "status": St.BURN}])),
-		_n("pa3", "Apex hunter", "Every 5th attack makes your blows hit 40% harder for 4 s.",
-			_r(B.ATTACK, {"kind": "damage_buff", "v": 0.4, "secs": 4.0}, 1.0, [], 5)),
+		_n("pa2", "Run-down", "Crits on a Burning enemy make your blows hit 25% harder for 2.5 s.",
+			_r(B.CRIT, {"kind": "damage_buff", "v": 0.25, "secs": 2.5}, 1.0, [{"k": "enemy_has", "status": St.BURN}])),
+		_n("pa3", "Apex hunter", "Every 5th attack makes your blows hit 40% harder for 2 s.",
+			_r(B.ATTACK, {"kind": "damage_buff", "v": 0.4, "secs": 2.0}, 1.0, [], 5)),
 		_n("pb1", "Fang-keen", "+8% strength.", {}, {S.STR: 0.08}),
 		_n("pb2", "Rending claws", "Three in five crits apply Bleed.", _r(B.CRIT, {"kind": "apply_status", "status": St.BLEED}, 0.6)),
 		_n("pb3", "Gore feast", "Kills of a Bleeding enemy raise a barrier worth 6% of max HP.",
