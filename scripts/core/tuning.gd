@@ -65,6 +65,16 @@ const MATRIARCH_HP_MULT := 1.0
 const SIEGE_STAGGER_MIN := 0.42
 const SIEGE_STAGGER_MAX := 0.84
 const SIEGE_STAGGER_JITTER := 0.15
+## Step 199 (playtest: "siege too slow"): a wave no longer waits for its last walker. This many
+## seconds after a wave comes out, the next one is called (its lanes pulse PULSE s first), walkers
+## or not. The heart still waits for the last wave to be cleared.
+const SIEGE_WAVE_OVERLAP := 26.0
+## Calling the next wave early at the Wardheart pays sap per second skipped, up to a cap a call.
+const SIEGE_CALL_SAP_PER_S := 1.0
+const SIEGE_CALL_SAP_MAX := 12
+## The sap-swollen walker (one forced Elite halfway through): its sap when slain before it leaks.
+## Slaying it also gives its lane's rot cache the better table.
+const SIEGE_BOUNTY_SAP := 15
 
 ## Player feel: how fast you move while swinging / casting, and while winding up a charged blow
 ## (share of full speed), how fast those slowdowns ease in and out, and how much of a blow's

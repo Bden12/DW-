@@ -22,6 +22,11 @@ signal cache_spawned(c: RotCache)
 signal ward_built(i: int, w: Ward)
 signal ward_upgraded(i: int, w: Ward)
 signal ward_sold(i: int)
+## Step 199: the next wave was called early at the Wardheart (`sap` paid for the seconds skipped).
+signal called_early(sap: int)
+## Step 199: the sap-swollen walker came out on `lane` / was slain before it leaked.
+signal bounty_spawned(e: Enemy, lane: int)
+signal bounty_slain(lane: int)
 
 ## The save flag (progress.quests_done) for Saltmere's siege: set on a win, and on every save that
 ## predates the siege (SaveService.from_dict).
@@ -29,7 +34,7 @@ const FLAG := &"siege_saltmere"
 enum State { DORMANT, BREATHER, WAVE, HEART, WON, LOST }
 
 const FIRST_BREATHER := 10.0
-const BREATHER := 8.0
+const BREATHER := 6.0   # step 199: was 8 (playtest: too slow); call it early at the stone
 ## Lanes pulse red this long before a wave comes out, so every route shows first.
 const PULSE := 3.0
 const HEART_MAX := 100.0
@@ -84,6 +89,7 @@ const RIPPLE_WARN := 1.5
 const LEECH_REACH := 10.0
 const ROT := Color(0.13, 0.19, 0.08)
 const LANE_RED := Color(1.0, 0.25, 0.15)
+const SAP_GLOW := Color(0.62, 0.92, 0.3)   # the sap pickups' green (Pickup)
 
 var mode: Enums.Mode = Enums.Mode.NORMAL
 var zone_min := 1
@@ -138,6 +144,11 @@ var leaks := 0
 ## Seconds left in the breather (or until the wave comes out).
 var timer := 0.0
 var _launched_t := 0.0
+## Step 199: seconds until the next wave comes out while this one is still on the lanes (< 0: none
+## queued). The lanes pulse meanwhile, as in a breather's last PULSE seconds.
+var _queued := -1.0
+## Lanes whose sap-swollen walker was slain before it leaked (their caches get the better table).
+var bounty_lanes: Array[int] = []
 var _runner_lane := 0
 var _pods: Array[SapPod] = []
 var _lane_pods: Array[SapPod] = []
@@ -285,6 +296,8 @@ func start(keep_wards: bool = false) -> void:
 	for i in lanes.size():
 		lane_leaks.append(0)
 	reward = {}
+	bounty_lanes.clear()
+	_queued = -1.0
 	heart_hp = HEART_MAX
 	sap = start_sap
 	wave = 0
@@ -336,8 +349,16 @@ func _process(delta: float) -> void:
 			walkers = walkers.filter(func(e): return is_instance_valid(e) and not e.is_dead())
 			_tick_burrows(delta)
 			_tick_walkers()
-			if _launched_t > 1.0 and walkers.is_empty() and not _emerging():
+			var clear := _launched_t > 1.0 and walkers.is_empty() and not _emerging()
+			if _queued >= 0.0:
+				_queued -= delta
+				if _queued <= 0.0:
+					_queued = -1.0
+					_launch(wave + 1)
+			elif clear:
 				_wave_done()
+			elif wave < total_waves() and _launched_t >= Tuning.SIEGE_WAVE_OVERLAP:
+				_queue_next(PULSE)
 		State.HEART:
 			walkers = walkers.filter(func(e): return is_instance_valid(e) and not e.is_dead())
 			_tick_walkers()
@@ -352,6 +373,57 @@ func _emerging() -> bool:
 		if s.room == &"siege":
 			return true
 	return false
+
+
+## The next wave comes out in `seconds` while this one is still on the lanes (step 199): the flood
+## lane is marked and the lanes pulse, as at the end of a breather.
+func _queue_next(seconds: float) -> void:
+	_queued = seconds
+	_drain_flood()
+	_mark_flood(wave + 1)
+
+
+## True when the next wave can be called early at the Wardheart: in a breather before its lanes
+## pulse, or mid-wave before the next is queued (never past the last wave).
+func can_call_early() -> bool:
+	if state == State.BREATHER:
+		return timer > PULSE + 0.5
+	if state == State.WAVE:
+		return _queued < 0.0 and wave < total_waves() and _launched_t > 1.0
+	return false
+
+
+## The sap a call now would pay: a share of the seconds it skips, capped.
+func call_early_sap() -> int:
+	var skipped := 0.0
+	if state == State.BREATHER:
+		skipped = timer - PULSE
+	elif state == State.WAVE:
+		skipped = Tuning.SIEGE_WAVE_OVERLAP - _launched_t
+	return clampi(floori(maxf(skipped, 0.0) * Tuning.SIEGE_CALL_SAP_PER_S), 0, Tuning.SIEGE_CALL_SAP_MAX)
+
+
+## The Wardheart's early call (GDD 19, step 199): the next wave's lanes pulse now and it comes out
+## PULSE s later (never without its warning), and the skipped seconds pay sap.
+func call_early() -> bool:
+	if not can_call_early():
+		return false
+	var n := call_early_sap()
+	add_sap(n)
+	if state == State.BREATHER:
+		timer = PULSE
+	else:
+		_queue_next(PULSE)
+	called_early.emit(n)
+	return true
+
+
+## The waystone's prompt while a call is possible, else "".
+func call_text() -> String:
+	if not can_call_early():
+		return ""
+	var n := call_early_sap()
+	return "call the next wave now" + (" (+%d sap)" % n if n > 0 else "")
 
 
 func _wave_done() -> void:
@@ -452,6 +524,8 @@ func _launch(n: int) -> void:
 			continue
 		var maker := _maker(entry.kind, lanes[lane_i], lv)
 		_column(SpawnStyle.start(self, "swarm", maws[lane_i], maker, entry.count, &"siege"))
+	if n == bounty_wave():
+		_send_bounty(n, lv)
 	_start_flood()
 	for p in _lane_pods:
 		if is_instance_valid(p):
@@ -493,8 +567,61 @@ func _maker(kind: String, lane: SiegeLane, lv: int, forced := -1, from_at := Vec
 		return e
 
 
+## The wave that carries the sap-swollen walker: halfway (wave 3 of 5 or 6).
+func bounty_wave() -> int:
+	return (total_waves() + 1) / 2
+
+
+## The mid-siege target (step 199; GDD 19): one forced Elite of the wave's biggest walking group,
+## glowing with sap, at the back of its lane's column. Slay it before it leaks for a pile of sap
+## and the better cache on its lane.
+func _send_bounty(n: int, lv: int) -> void:
+	var best: Dictionary = {}
+	for entry in wave_entries(n):
+		if entry.get("burrow", false) or entry.kind == "Leechling" or entry.lane >= lanes.size():
+			continue
+		if best.is_empty() or entry.count > best.count:
+			best = entry
+	if best.is_empty():
+		return
+	var li: int = best.lane
+	var base := _maker(best.kind, lanes[li], lv, Enums.Variant.ELITE)
+	var maker := func(at: Vector3) -> Enemy:
+		var e: Enemy = base.call(at)
+		_mark_bounty(e, li)
+		return e
+	_column(SpawnStyle.start(self, "swarm", maws[li], maker, 1, &"siege"))
+
+
+func _mark_bounty(e: Enemy, li: int) -> void:
+	e.set_meta(&"bounty", li)
+	var orb := MeshInstance3D.new()
+	var m := SphereMesh.new()
+	m.radius = 0.28
+	m.height = 0.56
+	orb.mesh = m
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = SAP_GLOW
+	mat.emission_enabled = true
+	mat.emission = SAP_GLOW
+	mat.emission_energy_multiplier = 2.0
+	orb.material_override = mat
+	orb.position = Vector3(0, 2.4, 0)
+	orb.name = "SapOrb"
+	e.add_child(orb)
+	bounty_spawned.emit(e, li)
+
+
 func _on_walker_died(who: Combatant) -> void:
 	var e := who as Enemy
+	if e.has_meta(&"bounty"):
+		var li: int = e.get_meta(&"bounty")
+		if not bounty_lanes.has(li):
+			bounty_lanes.append(li)
+		bounty_slain.emit(li)
+		Pickup.spawn(self, e.global_position, Pickup.Kind.SAP, Tuning.SIEGE_BOUNTY_SAP, {}, func(_p) -> bool:
+			add_sap(Tuning.SIEGE_BOUNTY_SAP)
+			return true, rng)
 	var n: int = SAP.get(Encounter.role(e.kind), 2)
 	Pickup.spawn(self, e.global_position, Pickup.Kind.SAP, n, {}, func(_p) -> bool:
 		add_sap(n)
@@ -702,7 +829,7 @@ func _pay_out() -> void:
 		stones[0] += mini(wins_before, MAX_REPLAY_WAVES)
 	var clean: Array = []
 	for i in lanes.size():
-		clean.append(i < lane_leaks.size() and lane_leaks[i] == 0)
+		clean.append((i < lane_leaks.size() and lane_leaks[i] == 0) or bounty_lanes.has(i))
 	reward = {"stones": stones, "first": first, "clean": clean, "leaks": leaks}
 	_clear_caches()
 	for i in lanes.size():
@@ -1193,9 +1320,12 @@ func _animate_lanes() -> void:
 		# Every route of the coming wave shows before anything moves (the last PULSE seconds
 		# pulse fast).
 		up = 1.0 if timer <= PULSE else 0.55
+	elif state == State.WAVE and _queued >= 0.0:
+		up = 1.0   # step 199: the next wave is queued over this one; its routes pulse fast
 	elif state == State.WAVE or state == State.HEART:
 		up = 0.45
-	var shown := up * (0.7 + 0.3 * sin(_t * (9.0 if state == State.BREATHER and timer <= PULSE else 3.0)))
+	var fast := (state == State.BREATHER and timer <= PULSE) or (state == State.WAVE and _queued >= 0.0)
+	var shown := up * (0.7 + 0.3 * sin(_t * (9.0 if fast else 3.0)))
 	for i in _lane_mats.size():
 		var use := state == State.WAVE or state == State.BREATHER or state == State.HEART
 		var in_next := state == State.HEART
@@ -1206,6 +1336,10 @@ func _animate_lanes() -> void:
 		for e in wave_entries(wave + 1 if state == State.BREATHER else wave):
 			if e.lane == i:
 				in_next = true
+		if state == State.WAVE and _queued >= 0.0:
+			for e in wave_entries(wave + 1):
+				if e.lane == i:
+					in_next = true
 		_lane_mats[i].emission_energy_multiplier = (shown * 2.2 if in_next and use else 0.15)
 
 
@@ -1237,6 +1371,11 @@ func status_text() -> String:
 		State.BREATHER:
 			return "WAVE %d / %d  ·  STARTS IN %d S" % [wave + 1, total_waves(), ceili(maxf(timer, 0.0))]
 		State.WAVE:
+			if _queued >= 0.0:
+				return "WAVE %d / %d  ·  NEXT IN %d S%s" % [wave, total_waves(), ceili(_queued), _replay_tag()]
+			if wave < total_waves():
+				return "WAVE %d / %d  ·  NEXT IN %d S%s" % [wave, total_waves(),
+					ceili(maxf(Tuning.SIEGE_WAVE_OVERLAP - _launched_t, 0.0) + PULSE), _replay_tag()]
 			return "WAVE %d / %d%s" % [wave, total_waves(), _replay_tag()]
 		State.HEART:
 			return "%s%s" % [heart_name(), _replay_tag()]
