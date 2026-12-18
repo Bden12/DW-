@@ -339,11 +339,25 @@ func describe(tech: float = -1.0) -> String:
 	lines.append("Chip slots %d" % chip_slots)
 	for c in chips:
 		lines.append("  [%s]" % (ChipHelp.effect_line(c) if c else "empty"))
-	lines.append("Roll %d%% · sells for %d gold" % [roundi(stat_roll * 100), sell_price()])
+	lines.append("%s · sells for %d gold" % [roll_line(), sell_price()])
 	return "\n".join(lines)
 
 
 const STAT_SHORT := ["HP", "MP", "STR", "DEF", "SPI", "WIS", "SPD"]
+
+
+## Step 204: where the stat roll sits in its rarity's range, 0 (worst) to 1 (best); outside it (old saves, the
+## slice's fixed pieces) it is clamped.
+func roll_quality() -> float:
+	var r: Array = Tuning.STAT_ROLL[rarity]
+	return clampf((stat_roll - r[0]) / maxf(0.001, r[1] - r[0]), 0.0, 1.0)
+
+
+## "Roll 112% (92-118%, top roll)".
+func roll_line() -> String:
+	var r: Array = Tuning.STAT_ROLL[rarity]
+	return "Roll %d%% (%d–%d%%%s)" % [roundi(stat_roll * 100), roundi(r[0] * 100), roundi(r[1] * 100),
+		", top roll" if roll_quality() >= Tuning.TOP_ROLL else ""]
 
 
 func price() -> int:

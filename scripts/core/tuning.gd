@@ -413,7 +413,13 @@ const GRADE_OVERLOAD_BONUS := 2
 const GRADE_DOWNSHIFT_CHANCE := 0.15
 const CHIP_SLOTS := [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5]]   # by Rarity
 const AFFIX_COUNT := [0, 1, 2, 3, 3]                            # by Rarity
-const STAT_ROLL := [[0.90, 1.00], [0.95, 1.05], [1.00, 1.10], [1.05, 1.15], [1.10, 1.20]]
+## Step 204 (grind pass): about 2.5x the spread, same middle (was 0.90-1.00 ... 1.10-1.20), so a great roll of a
+## grade is worth farming and a great Common can beat a poor Rare. GearItem.roll_quality says where a roll sits.
+const STAT_ROLL := [[0.85, 1.05], [0.88, 1.12], [0.92, 1.18], [0.96, 1.24], [1.00, 1.30]]
+## Step 204: a bonus affix's size rolls in this range (was 0.8-1.2), the same draw for its stat and % parts.
+const AFFIX_ROLL := [0.7, 1.3]
+## A roll this far up its rarity's range is called a "top roll" on the item.
+const TOP_ROLL := 0.9
 ## Per enemy rank: item chance, item rolls, rarity floor, {rarity: weight mult}
 ## Step 195 (playtest 2 E1, "too many drops, about 25% fewer"): per Enums.Mode, the share of the table's item chance
 ## and rolls that is kept. Chance is multiplied; a table's rolls are scaled and rounded at random (a guaranteed

@@ -140,3 +140,23 @@ func test_no_heal_rules_in_the_trees() -> void:   # step 195: leech is chips-onl
 		var txt := FileAccess.get_file_as_string("res://scripts/progression/%s.gd" % path)
 		check(txt != "" and not txt.contains('"kind": "heal"'), "%s has no heal rule" % path)
 	eq(SliceContent.relics().filter(func(x): return x.id == &"bloodtithe").size(), 1)
+
+
+## Step 204: wider rolls with the same middle as before; the item says where its roll sits.
+func test_wider_rolls_same_middle() -> void:
+	var old_mid := [0.95, 1.0, 1.05, 1.10, 1.15]
+	for r in Enums.Rarity.values():
+		var lo: float = Tuning.STAT_ROLL[r][0]
+		var hi: float = Tuning.STAT_ROLL[r][1]
+		near((lo + hi) / 2.0, old_mid[r], 0.0001, "rarity %d keeps its middle" % r)
+		check(hi - lo >= 0.19, "rarity %d spread is wide" % r)
+	near((Tuning.AFFIX_ROLL[0] + Tuning.AFFIX_ROLL[1]) / 2.0, 1.0)
+	var g := GearItem.of_weapon(SliceContent.weapon("Rifle"), Enums.Rarity.EPIC)
+	g.stat_roll = Tuning.STAT_ROLL[Enums.Rarity.EPIC][1]
+	near(g.roll_quality(), 1.0)
+	check(g.roll_line().contains("top roll"), g.roll_line())
+	g.stat_roll = Tuning.STAT_ROLL[Enums.Rarity.EPIC][0]
+	near(g.roll_quality(), 0.0)
+	check(not g.roll_line().contains("top roll"), "a low roll isn't a top roll")
+	g.stat_roll = 5.0
+	near(g.roll_quality(), 1.0, 0.0001, "clamped")

@@ -94,7 +94,7 @@ static func _lean_res(g: GearItem) -> int:
 ## One bonus affix: a stat share (60%), a resistance (30%) or crit (10%), scaled by grade. Armor passes
 ## its family's lean: a stat or resistance affix then favours it (Tuning.AFFIX_FAMILY_LEAN).
 static func roll_affix(rng: RandomNumberGenerator, grade: int, lean_stats: Array = [], lean_res: int = 0) -> Dictionary:
-	var scale: float = Tuning.ARMOR_GRADE_MULT[grade] * rng.randf_range(0.8, 1.2)
+	var scale: float = Tuning.ARMOR_GRADE_MULT[grade] * rng.randf_range(Tuning.AFFIX_ROLL[0], Tuning.AFFIX_ROLL[1])
 	var pscale: float = Tuning.AFFIX_PCT_GRADE_MULT[grade] * (scale / Tuning.ARMOR_GRADE_MULT[grade])   # same roll quality
 	var r := rng.randf()
 	if r < 0.6:
@@ -119,7 +119,7 @@ static func lean_affix(rng: RandomNumberGenerator, g: GearItem, elem: Enums.Elem
 		if a.kind == "res":
 			a.key = int(elem)
 			return
-	var scale: float = Tuning.ARMOR_GRADE_MULT[g.grade()] * rng.randf_range(0.8, 1.2)
+	var scale: float = Tuning.ARMOR_GRADE_MULT[g.grade()] * rng.randf_range(Tuning.AFFIX_ROLL[0], Tuning.AFFIX_ROLL[1])
 	g.affixes.append({"kind": "res", "key": int(elem), "value": roundf(Tuning.AFFIX_STAT_BASE.res * scale)})
 
 

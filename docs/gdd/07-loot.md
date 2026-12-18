@@ -10,13 +10,16 @@ Rarity sits **on top of** grade. A Beta Longblade can be Common or Legendary. Ra
 
 | Rarity | Color | Base weight | Chip slots | Bonus affixes | Stat roll |
 |---|---|---|---|---|---|
-| Common | White | 70 | 0–1 | 0 | 90–100% |
-| Rare | Blue | 22 | 1–2 | 1 | 95–105% |
-| Epic | Purple | 6.5 | 2–3 | 2 | 100–110% |
-| Legendary | Orange | 1.4 | 3–4 | 3 | 105–115% |
-| Mythic | Red | 0.1 | 4–5 | 3 + 1 unique | 110–120% |
+| Common | White | 70 | 0–1 | 0 | 85–105% |
+| Rare | Blue | 22 | 1–2 | 1 | 88–112% |
+| Epic | Purple | 6.5 | 2–3 | 2 | 92–118% |
+| Legendary | Orange | 1.4 | 3–4 | 3 | 96–124% |
+| Mythic | Red | 0.1 | 4–5 | 3 + 1 unique | 100–130% |
 
 - **Mythic does not drop on Normal.** It is enabled from Hard upward.
+- **Rolls (step 204, grind pass):** about 2.5x the old spread with the same middle, so a great roll of a grade is worth
+  farming and a great Common can beat a poor Rare. Bonus affixes roll 70–130% of their size (was 80–120%). The item shows
+  `Roll 112% (92–118%, top roll)` (top 10% of its range, `Tuning.TOP_ROLL`); old saves keep their rolls.
 - **Affix pool** (examples): +STR / DEF / SPI / WIS / SPD, +element resistance, +crit, +tech gain %, +shard pickup %, +damage vs. variants.
 
 ## Grade of a drop
