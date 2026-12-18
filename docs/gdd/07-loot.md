@@ -32,8 +32,10 @@ Step 195: every mode keeps **75%** of these (`Tuning.DROP_VOLUME`, one entry per
 
 **Step 203 (grind pass): rarity is scarce again.** Before it a Hard clear dropped about 35 gear pieces, only ~2 Common and
 ~12 Epic: Elites rolled twice with a Rare floor and Epic ×3, and there are ~10 a Hard run. Now only Super Elites, bosses
-and hidden chests keep a floor; the rest weight Rare and Epic up instead (`Tuning.DROP_TABLE`; the Compendium lists it).
-Modelled target per Hard clear: about 14 Common, 13 Rare, 3 Epic gear, a Legendary every second clear (pity on top).
+keep a floor; the rest weight Rare and Epic up instead (`Tuning.DROP_TABLE`; the Compendium lists it).
+Target per Hard clear: about 3–4 Epic gear, a Legendary every second clear (pity on top). Measured (3 `--full` runs) with hidden
+chests still at min Rare: Hard 9 Common, 17 Rare, 6 Epic gear (was 2 / 20 / 12); hidden chests gave half the Epics (~4 a run, 12
+rolls), so they lost the floor (Rare ×3, Epic ×3).
 `LootRoller.tally` counts every roll by mode, source and rarity; `balance_report.py` prints it.
 
 | Source | Item chance | Item rolls | Rarity |
@@ -45,7 +47,7 @@ Modelled target per Hard clear: about 14 Common, 13 Rare, 3 Epic gear, a Legenda
 | Mini-boss | 100% | 2 + material | Rare ×3, Epic ×2 |
 | Boss | 100% | 3 + material | min Rare, first clear guaranteed Epic |
 | Chest | 100% | 2 | Rare ×2 |
-| Hidden chest | 100% | 3 | min Rare |
+| Hidden chest | 100% | 3 | Rare ×3, Epic ×3 |
 
 ## Bad-luck protection
 Each item roll that comes out **below Legendary** adds +0.007 to a hidden Legendary weight bonus (per player). It resets when a Legendary or Mythic drops. After about 200 misses, the Legendary weight has roughly doubled (1.4 → 2.8).

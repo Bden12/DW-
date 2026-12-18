@@ -421,7 +421,8 @@ const STAT_ROLL := [[0.90, 1.00], [0.95, 1.05], [1.00, 1.10], [1.05, 1.15], [1.1
 const DROP_VOLUME := [0.75, 0.75, 0.75, 0.75]
 ## Step 203 (grind pass, GDD 07): rarity is scarce again. A Hard clear dropped ~2 Common, 20 Rare, 12 Epic gear
 ## (Elites: 2 rolls, Rare floor, Epic x3). Now only Super Elites, bosses and hidden chests keep a floor; the rest
-## weight Rare/Epic up instead. Modelled target per Hard clear: ~14 Common, 13 Rare, 3 Epic, a Legendary every ~2.
+## weight Rare/Epic up instead. Target per Hard clear: ~3-4 Epic gear, a Legendary every ~2 (measured 6 Epic before
+## hidden chests lost their floor: there are ~4 a Hard run, 12 rolls).
 const DROP_TABLE := {
 	"normal":      {"chance": 0.12, "rolls": 1, "floor": 0, "mults": {}},
 	"rare":        {"chance": 0.60, "rolls": 1, "floor": 0, "mults": {1: 3.0}},
@@ -430,7 +431,7 @@ const DROP_TABLE := {
 	"mini_boss":   {"chance": 1.00, "rolls": 2, "floor": 0, "mults": {1: 3.0, 2: 2.0}},
 	"boss":        {"chance": 1.00, "rolls": 3, "floor": 1, "mults": {}},
 	"chest":       {"chance": 1.00, "rolls": 2, "floor": 0, "mults": {1: 2.0}},
-	"hidden_chest": {"chance": 1.00, "rolls": 3, "floor": 1, "mults": {}},
+	"hidden_chest": {"chance": 1.00, "rolls": 3, "floor": 0, "mults": {1: 3.0, 2: 3.0}},   # ~4 a Hard run: was half the Epics
 	# A smashed urn (step 40): a few coins (the scene adds them), now and then an item.
 	"urn":         {"chance": 0.15, "rolls": 1, "floor": 0, "mults": {}},
 }
