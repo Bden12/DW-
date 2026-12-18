@@ -140,7 +140,9 @@ func refund_value(p: PlayerProgress, id: StringName) -> int:
 
 
 ## Whether a set of owned node ids is a legal tree: all joined to the start, a keystone only with its spend.
-func _legal(set: Dictionary, paid: Dictionary) -> bool:
+## `gate`: also check the keystone's ring spend. Off for a refund from a set that is already under it (a keystone
+## bought before step 203 raised `ring_spend`): that keystone is grandfathered, and only connection is checked.
+func _legal(set: Dictionary, paid: Dictionary, gate: bool = true) -> bool:
 	var seen := {start_id: true}
 	var todo: Array = [start_id]
 	while not todo.is_empty():
@@ -155,7 +157,7 @@ func _legal(set: Dictionary, paid: Dictionary) -> bool:
 	for id in set:
 		total += int(paid.get(id, 0))
 	for id in set:
-		if nodes[id].kind == KEY and total < ring_spend:
+		if gate and nodes[id].kind == KEY and total < ring_spend:
 			return false
 	return true
 
@@ -164,8 +166,9 @@ func refund_blocker(p: PlayerProgress, id: StringName) -> String:
 	if not owned(p).has(id):
 		return "you don't own it"
 	var set := owned(p).duplicate()
+	var gate := _legal(set, set)   # false only for a pre-step-203 keystone under today's ring spend
 	set.erase(id)
-	if not _legal(set, set):
+	if not _legal(set, set, gate):
 		return "other nodes depend on it"
 	return ""
 

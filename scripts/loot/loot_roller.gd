@@ -3,6 +3,8 @@ extends RefCounted
 ## Item drops for one player (GDD 07). Holds that player's bad-luck protection.
 
 var pity_bonus: float = 0.0   # added to the Legendary weight; reset on Legendary+
+## Step 203: items rolled per "<mode>:<source>", by rarity (read by tools/balance_run.gd; not saved).
+var tally: Dictionary = {}
 
 
 ## Rarity weights after mode, Overload, rank multipliers, floor and pity.
@@ -99,6 +101,10 @@ func roll_drops(rng: RandomNumberGenerator, source: String, enemy_level: int,
 		return out
 	for i in drop_rolls(rng, entry, mode):
 		var rarity := roll_rarity(rng, mode, overload, entry.floor, entry.mults)
+		var key := "%s:%s" % [Enums.MODE_NAMES[mode], source]
+		if not tally.has(key):
+			tally[key] = [0, 0, 0, 0, 0]
+		tally[key][rarity] += 1
 		out.append({
 			"rarity": rarity,
 			"grade": grade_for(rng, enemy_level, mode, overload),

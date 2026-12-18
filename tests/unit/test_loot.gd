@@ -120,7 +120,7 @@ func test_drop_volume_cut_25_percent_per_mode() -> void:
 			elite += lr.roll_drops(r, "elite", 10, m).size()
 			boss_min = mini(boss_min, lr.roll_drops(r, "boss", 10, m).size())
 		near(normal / 4000.0, 0.12 * Tuning.DROP_VOLUME[m], 0.02, "normal kills keep the volume")
-		near(elite / 4000.0, 2.0 * Tuning.DROP_VOLUME[m], 0.06, "elites keep the volume")
+		near(elite / 4000.0, maxf(1.0, Tuning.DROP_TABLE.elite.rolls * Tuning.DROP_VOLUME[m]), 0.06, "elites keep the volume (never under one)")
 		check(boss_min >= 1, "a guaranteed table never drops nothing")
 
 

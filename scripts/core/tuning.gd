@@ -419,15 +419,18 @@ const STAT_ROLL := [[0.90, 1.00], [0.95, 1.05], [1.00, 1.10], [1.05, 1.15], [1.1
 ## and rolls that is kept. Chance is multiplied; a table's rolls are scaled and rounded at random (a guaranteed
 ## table never drops below one item). Rarity weights are untouched.
 const DROP_VOLUME := [0.75, 0.75, 0.75, 0.75]
+## Step 203 (grind pass, GDD 07): rarity is scarce again. A Hard clear dropped ~2 Common, 20 Rare, 12 Epic gear
+## (Elites: 2 rolls, Rare floor, Epic x3). Now only Super Elites, bosses and hidden chests keep a floor; the rest
+## weight Rare/Epic up instead. Modelled target per Hard clear: ~14 Common, 13 Rare, 3 Epic, a Legendary every ~2.
 const DROP_TABLE := {
 	"normal":      {"chance": 0.12, "rolls": 1, "floor": 0, "mults": {}},
-	"rare":        {"chance": 0.60, "rolls": 1, "floor": 1, "mults": {}},
-	"elite":       {"chance": 1.00, "rolls": 2, "floor": 1, "mults": {2: 3.0}},
-	"super_elite": {"chance": 1.00, "rolls": 3, "floor": 2, "mults": {3: 4.0}},
-	"mini_boss":   {"chance": 1.00, "rolls": 2, "floor": 1, "mults": {}},
+	"rare":        {"chance": 0.60, "rolls": 1, "floor": 0, "mults": {1: 3.0}},
+	"elite":       {"chance": 1.00, "rolls": 1, "floor": 0, "mults": {1: 3.0, 2: 2.0}},
+	"super_elite": {"chance": 1.00, "rolls": 2, "floor": 1, "mults": {2: 2.0, 3: 2.0}},
+	"mini_boss":   {"chance": 1.00, "rolls": 2, "floor": 0, "mults": {1: 3.0, 2: 2.0}},
 	"boss":        {"chance": 1.00, "rolls": 3, "floor": 1, "mults": {}},
-	"chest":       {"chance": 1.00, "rolls": 2, "floor": 1, "mults": {}},
-	"hidden_chest": {"chance": 1.00, "rolls": 3, "floor": 1, "mults": {2: 3.0}},
+	"chest":       {"chance": 1.00, "rolls": 2, "floor": 0, "mults": {1: 2.0}},
+	"hidden_chest": {"chance": 1.00, "rolls": 3, "floor": 1, "mults": {}},
 	# A smashed urn (step 40): a few coins (the scene adds them), now and then an item.
 	"urn":         {"chance": 0.15, "rolls": 1, "floor": 0, "mults": {}},
 }
@@ -533,10 +536,12 @@ const KO_SHARD_LOSS := 0.10
 const STAT_BUY_AMOUNT := [10.0, 5.0, 1.0, 1.0, 1.0, 1.0, 1.0]
 # --- Passive trees (step 158, GDD 22; every price provisional until B15's economy pass) ------
 ## Base shard price of a node by kind; it climbs by TREE_CLIMB per node already owned in that tree.
-const TREE_COST := {&"small": 120.0, &"notable": 300.0, &"key": 600.0}
-const TREE_CLIMB := 0.08
+## Step 203 (grind pass): x2 base and a 0.30 climb (was 120/300/600, 0.08): a form tree 15,150 -> 80,580 shards,
+## about 6 Hard clears at 64% of shard income (GDD 22 Economy targets). The climb is shared with element trees.
+const TREE_COST := {&"small": 240.0, &"notable": 600.0, &"key": 1200.0}
+const TREE_CLIMB := 0.30
 ## Shards that must be spent in a tree before one of its keystones can be bought (the outer ring).
-const TREE_RING_SPEND := 700
+const TREE_RING_SPEND := 2500   # step 203: was 700; still about 6 nodes before a keystone
 ## The share of a node's price a refund gives back (a respec stone gives back all of it).
 const TREE_REFUND := 0.70
 ## Step 167 (B14, GDD 22 Element trees): five trees bought with shards AND Aether Cores of that element.
@@ -544,7 +549,7 @@ const TREE_REFUND := 0.70
 ## (a primary 5 cores, about 14 Distorted clears at a boss core chance of ~0.35; was 14 cores, ~40 clears).
 const ETREE_COST := {&"small": 480.0, &"notable": 1200.0, &"key": 2400.0}
 const ETREE_CORES := {&"small": 0, &"notable": 1, &"key": 2}
-const ETREE_RING_SPEND := 3500
+const ETREE_RING_SPEND := 5000   # step 203: was 3500; still about 6 nodes
 ## A secondary element tree stops at this tier (the primary goes to tier 3, the keystone).
 const ETREE_SECONDARY_TIER := 1
 ## Burst effects (ElementBurst): damage as a share of the triggering hit (or Strength when there is none),

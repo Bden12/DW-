@@ -98,8 +98,12 @@ static func modifier_entries(c: Dictionary) -> Array:
 	var drows := []
 	for k in Tuning.DROP_TABLE:
 		var d: Dictionary = Tuning.DROP_TABLE[k]
-		drows.append([String(k).replace("_", " ").capitalize(), B.pct(d.chance), str(d.rolls), Enums.RARITY_NAMES[d.floor] + " or better"])
-	rb += B.h("Drops by source") + B.table(["Source", "Item chance", "Rolls", "At least"], drows)
+		var better: Array = []
+		for r in d.mults:
+			better.append("%s %s" % [Enums.RARITY_NAMES[r], B.mult(d.mults[r])])
+		drows.append([String(k).replace("_", " ").capitalize(), B.pct(d.chance), str(d.rolls), Enums.RARITY_NAMES[d.floor] + " or better",
+			", ".join(better) if not better.is_empty() else "-"])
+	rb += B.h("Drops by source") + B.table(["Source", "Item chance", "Rolls", "At least", "Better odds"], drows)
 	rb += B.note("A pity bonus adds %s to the Legendary weight after every drop that is not Legendary or better, and resets when one drops." % B.pct(Tuning.PITY_PER_MISS))
 	out.append(_e("Item rarity and grades", "gold", rb, "LOOT"))
 	# Modes.
