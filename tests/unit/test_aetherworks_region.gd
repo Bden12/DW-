@@ -1,7 +1,7 @@
 extends TestCase
 ## Step 218 (plan row R3-01): region 3's framework: its RegionDef, the level bonus per mode, the unlock
 ## after the Hollow, the enemy `family` flag and the bot's entry fixture. The field is a placeholder
-## until R3-08 and the dungeon is null until R3-13.
+## until R3-08 and the dungeon is the Crucible since R3-13.
 
 
 func test_def_is_registered_but_not_yet_listed() -> void:
@@ -9,7 +9,7 @@ func test_def_is_registered_but_not_yet_listed() -> void:
 	check(d != null and RegionDef.by_id(AetherworksField.ID) == d, "registered")
 	eq(d.id, &"aetherworks", "the saved region id")
 	check(not d.listed, "not on the Realm Portal until the last row")
-	check(d.field_script == AetherworksField and d.dungeon_script == null, "placeholder field, no dungeon yet")
+	check(d.field_script == AetherworksField and d.dungeon_script == Crucible, "the Grounds and (since R3-13) the Crucible")
 	eq(d.records_id, &"crucible", "records id")
 	eq(d.mode_key, &"crucible", "mode_unlocked key")
 	check(d.gate_stone == AetherworksField.WAYSTONE_ID, "gate stone")

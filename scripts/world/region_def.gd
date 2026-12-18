@@ -164,7 +164,7 @@ static func gloamfen() -> RegionDef:
 ## Region 3: the Aetherworks Grounds and the Crucible (docs/PLAN-region3.md, row R3-01). Not listed on
 ## the Realm Portal until the region's last row (R3-21) turns `listed` on; the bot reaches it with
 ## `--region aetherworks`. The field is the real Grounds (R3-08, step 226; relays, alarm and terminals come with
-## R3-09, the siege with R3-10), the dungeon (null: field only) is R3-13 and the siege slot R3-10.
+## R3-09, the siege with R3-10), the dungeon is the Crucible (R3-13, step 233) and the siege slot R3-10.
 static func aetherworks() -> RegionDef:
 	var d := RegionDef.new()
 	d.id = AetherworksField.ID
@@ -174,7 +174,7 @@ static func aetherworks() -> RegionDef:
 	d.gate_stone = AetherworksField.WAYSTONE_ID
 	d.gate_name = "the Crucible's gate"
 	d.field_script = AetherworksField
-	d.dungeon_script = null
+	d.dungeon_script = Crucible
 	d.field_band = AetherworksField.FIELD_BAND
 	d.dungeon_band = AetherworksField.CRUCIBLE_BAND
 	d.level_bonus = Tuning.AETHERWORKS_LEVEL_BONUS
