@@ -21,6 +21,8 @@ extends FieldArea
 
 const ID := &"saltmere_flats"
 const NAME := "Saltmere Flats"
+## Enemy level band on Normal (step 209: 2 levels up, was 1–6); RegionDef.saltmere() reads it.
+const ZONE_BAND := Vector2i(3, 8)
 ## The gate's waystone (its attunement is saved in progress.quests_done).
 const WAYSTONE_ID := &"waystone_spire_gate"
 const MAP := [

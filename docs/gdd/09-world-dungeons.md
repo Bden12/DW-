@@ -114,7 +114,7 @@ out of the ground (spawn styles, GDD 17 D). Saltmere's is on the lake path.
 
 The tests and screenshot tools can force the roll (`FieldArea.forced_events`).
 
-### Slice field: Saltmere Flats (level band 1–6)
+### Slice field: Saltmere Flats (level band 3–8; 1–6 before step 209)
 A windswept coastal moor, 225 × 200 m (about the Spire's size), from its portal home (south) to the Drowned Spire (north). The valley winds west, north, east and back west again, so the walk is long: 6–9 minutes if you fight and gather everything.
 
 ![Saltmere Flats from above](../screenshots/s15-aerial.png)
@@ -494,7 +494,7 @@ The Spire is dressed rather than grey boxes, by `DungeonDressing` (`scripts/worl
 ### Slice numbers (as built)
 | | |
 |---|---|
-| Zone level | 1–15, scaled to the player; the Sluiceguard room is +2 levels, the boss +3 |
+| Zone level | 3–17 (1–15 before step 209), scaled to the player; the Sluiceguard room is +2 levels, the boss +3 |
 | Size | 31 × 39 cells of 5 m (about 155 × 195 m); corridors one cell (5 m) wide |
 | Rooms | A and B 20×20 m (2 waves each), side ambush 20×20 m (2 waves), Sluiceguard 25×25 m, C 25×25 m (3 waves, 12 enemies, forced Elite Rustcarapace), boss arena 30×30 m; plain rooms: chest room and treasure room 15×15 m, lever room 15×10 m, shrine hub 15×15 m, second shrine 20×10 m |
 | Floor hazards | 10 shock panels, 5 geyser vents, 6 mire cells (see above); on Hard 12 shock panels and 6 geyser vents |
@@ -778,3 +778,22 @@ their bands and shifts; region 1 is untouched (`test_gloamfen_floor.gd`).
   One of two runs after left valve 1's room uncleared; the rerun passed. Watch for it.
 - Still open: `balance_run.gd` has no region-2 path, so the hits table is the only Gloamfen balance check (no share of HP
   taken per room). Whether the siege should take the bump too. Judge the feel in the next playtest.
+
+### Levels (step 209): Gloamfen +6 and region 1 +2, on every mode
+Owner's call, no balance pass: zone 2 two levels harder again on Normal, zone 1 two levels harder, and Hard
+and up raised to match. **Region 1:** `DrownedSpire.ZONE_MIN/MAX` 3–17 (was 1–15) and `SaltmereFlats.ZONE_BAND`
+3–8 (was 1–6); the widths are unchanged, so Hard is 18–32, Very Hard 33–47, Nightmare 48–62 in the Spire,
+and Saltmere's Gate Siege (which reads the field band) moves with it. **Gloamfen:**
+`Tuning.GLOAMFEN_LEVEL_BONUS = [6, 6, 6, 6]` (`RegionDef.level_bonus`, which replaced `floor_bonus`) moves each
+whole band up 6, so the band widths and the mode shifts are what they were before step 201.
+
+| Mode | Field | Blightroot Hollow |
+|---|---|---|
+| Normal | 22–27 (was 20–21) | 22–36 (was 20–30) |
+| Hard | 28–33 (was 22–27) | 37–51 (was 31–45) |
+| Very Hard | 34–39 (was 28–33) | 52–66 (was 46–60) |
+| Nightmare | 40–45 (was 34–39) | 67–81 (was 61–75) |
+
+The Thornwarden (+2) and the Matriarch (+3) sit on top of the Hollow's floor. Above the floor, enemies match
+the player's level up to the band's top, which is now 6 higher too. The Blight Siege still uses the plain band
+(`GloamfenField._build_siege`). Not measured; judge it in the next playtest (`tools/hits_table.gd` for hits).
