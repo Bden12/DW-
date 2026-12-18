@@ -21,8 +21,8 @@ var dungeon_script: Script
 ## Enemy level bands (zone_min, zone_max): the field's and the dungeon's.
 var field_band := Vector2i(1, 6)
 var dungeon_band := Vector2i(1, 15)
-## Levels added to both bands' floor by Mode (one value per Enums.Mode); empty adds none (region 1).
-var floor_bonus: Array = []
+## Levels added to both bands (floor and top) by Mode (one value per Enums.Mode); empty adds none (region 1).
+var level_bonus: Array = []
 ## The dungeon's name for the HUD's timer panel and the enter/leave/cleared lines.
 var dungeon_name := ""
 ## Dungeon records / goals id; also the `PlayerProgress.mode_unlocked` key.
@@ -75,7 +75,7 @@ static func by_key(k: String) -> RegionDef:
 	return null
 
 
-## Region 1: Saltmere Flats and the Drowned Spire, exactly the numbers it always had.
+## Region 1: Saltmere Flats and the Drowned Spire (step 209: both bands 2 levels up on every mode).
 static func saltmere() -> RegionDef:
 	var d := RegionDef.new()
 	d.id = SaltmereFlats.ID
@@ -86,6 +86,7 @@ static func saltmere() -> RegionDef:
 	d.gate_name = "the Spire's gate"
 	d.field_script = SaltmereFlats
 	d.dungeon_script = DrownedSpire
+	d.field_band = SaltmereFlats.ZONE_BAND
 	d.dungeon_band = Vector2i(DrownedSpire.ZONE_MIN, DrownedSpire.ZONE_MAX)
 	d.dungeon_name = DrownedSpire.NAME
 	d.records_id = DrownedSpire.ID
@@ -111,7 +112,8 @@ func portal_entry() -> Dictionary:
 		"unlock_text": unlock_text}
 
 
-## The bands as a mode meets them: the floor raised by floor_bonus[mode], never above the top.
+## The bands as a mode meets them: the whole band moved up by level_bonus[mode], so its width (and the
+## mode shift, Difficulty.mode_shift) is unchanged.
 func field_band_for(m: Enums.Mode) -> Vector2i:
 	return _raised(field_band, m)
 
@@ -121,8 +123,8 @@ func dungeon_band_for(m: Enums.Mode) -> Vector2i:
 
 
 func _raised(band: Vector2i, m: Enums.Mode) -> Vector2i:
-	var b: int = floor_bonus[int(m)] if int(m) < floor_bonus.size() else 0
-	return Vector2i(mini(band.x + b, band.y), band.y)
+	var b: int = level_bonus[int(m)] if int(m) < level_bonus.size() else 0
+	return band + Vector2i(b, b)
 
 
 func event_recipe(kind: StringName) -> String:
@@ -143,7 +145,7 @@ static func gloamfen() -> RegionDef:
 	d.dungeon_script = BlightrootHollow
 	d.field_band = Vector2i(16, 21)
 	d.dungeon_band = Vector2i(BlightrootHollow.ZONE_MIN, BlightrootHollow.ZONE_MAX)
-	d.floor_bonus = Tuning.GLOAMFEN_FLOOR_BONUS
+	d.level_bonus = Tuning.GLOAMFEN_LEVEL_BONUS
 	d.dungeon_name = BlightrootHollow.NAME
 	d.records_id = BlightrootHollow.ID
 	d.mode_key = BlightrootHollow.ID

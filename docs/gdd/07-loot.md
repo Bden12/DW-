@@ -61,6 +61,8 @@ HP lost per room are about unchanged (the bot fights with the slice's fixed Prim
 Each item roll that comes out **below Legendary** adds +0.007 to a hidden Legendary weight bonus (per player). It resets when a Legendary or Mythic drops. After about 200 misses, the Legendary weight has roughly doubled (1.4 → 2.8).
 
 ## Boss materials
+**Boss uniques (step 206):** besides materials, each boss can drop its own unique relics; see GDD 06 Relics.
+
 Each boss drops its own material (e.g. "Spire Core" from the Drowned Spire boss), used for Prime upgrades and some evolution requirements. Hard and Very Hard drop a refined version ("Spire Core+").
 
 ## Blightseeds

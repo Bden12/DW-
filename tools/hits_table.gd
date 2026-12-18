@@ -42,8 +42,8 @@ func _initialize() -> void:
 		stages.append(["Nightmare start Lv 46", saved, 46, Enums.Mode.NIGHTMARE])
 	else:
 		print("(no %s: run a full bot run for the Spire stages)" % path)
-	# Region 2 (step 201): the Gloamfen entry fixture against region 2's kinds at the Normal floor,
-	# the plain band floor and the floor as Normal meets it now (RegionDef.floor_bonus).
+	# Region 2 (steps 201, 209): the Gloamfen entry fixture against region 2's kinds at the Normal floor,
+	# the plain band floor and the floor as Normal meets it now (RegionDef.level_bonus).
 	var g := SaveService.load_progress("res://tests/fixtures/gloamfen_entry.json")
 	var gd := RegionDef.gloamfen()
 	if g:

@@ -15,8 +15,9 @@ extends DungeonBase
 
 const ID := &"drowned_spire"
 const NAME := "Drowned Spire"
-const ZONE_MIN := 1
-const ZONE_MAX := 15
+## Step 209: the band moved up 2 (was 1–15), width unchanged so every mode moves by the same 2.
+const ZONE_MIN := 3
+const ZONE_MAX := 17
 ## Being north of this line (you arrive through the field's gate, just inside) starts the run timer.
 const ENTRANCE_Z := 13.0
 

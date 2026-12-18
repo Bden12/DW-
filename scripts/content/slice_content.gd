@@ -484,7 +484,29 @@ static func relics() -> Array[RelicDef]:
 	out.append(_reward_trigger(&"hunters_lens", "Hunter's Lens", "Hits on enemies under 25% HP deal +50% damage",
 		&"secret_all", {"trigger": ["hit", "spell_hit"], "conds": [{"k": "enemy_hp_below", "v": 0.25}],
 		"effect": {"kind": "extra_strike", "v": 0.5}}))
+	# Step 206 (grind pass): boss uniques, slot 2, each a new trigger + effect pair (no tiers: none is a stronger copy).
+	out.append(_unique(&"tidecaller_pearl", "Tidecaller Pearl", "Every 6th hit strikes again for 80% damage",
+		&"spire_leviathan", "Spire Leviathan", {"trigger": "hit", "every": 6, "effect": {"kind": "extra_strike", "v": 0.8}}))
+	out.append(_unique(&"drowned_crown", "Drowned Crown", "Under half HP, each kill wards you for 10% of your HP",
+		&"spire_leviathan", "Spire Leviathan", {"trigger": "kill", "conds": [{"k": "hp_below", "v": 0.5}],
+		"effect": {"kind": "barrier", "v": 0.10}}))
+	out.append(_unique(&"mire_heart", "Mire Heart", "Hits on Poisoned enemies have a 25% chance to Weaken them",
+		&"gloam_matriarch", "Gloam Matriarch", {"trigger": "hit", "chance": 0.25,
+		"conds": [{"k": "enemy_has", "status": Enums.Status.POISON}], "effect": {"kind": "apply_status", "status": Enums.Status.WEAKEN}}))
+	out.append(_unique(&"brood_fang", "Brood Fang", "Crits on Elites and stronger heal 3% of your HP",
+		&"gloam_matriarch", "Gloam Matriarch", {"trigger": "crit", "conds": [{"k": "elite"}], "effect": {"kind": "heal", "v": 0.03}}))
+	out.append(_unique(&"sluice_cog", "Sluice Cog", "Charged blows hasten you for 4 s",
+		&"sluiceguard", "Sluiceguard", {"trigger": "charged", "effect": {"kind": "buff_self", "status": Enums.Status.HASTENED, "secs": 4.0}}))
+	out.append(_unique(&"thorn_ring", "Thorn Ring", "Guarding a blow wards you for 8% of your HP",
+		&"thornwarden", "Thornwarden", {"trigger": "guard", "effect": {"kind": "barrier", "v": 0.08}}))
 	return out
+
+
+static func _unique(id: StringName, n: String, desc: String, boss: StringName, boss_name: String, rule: Dictionary) -> RelicDef:
+	var r := _trigger(id, n, desc, rule)
+	r.boss = boss
+	r.boss_name = boss_name
+	return r
 
 
 static func _trigger(id: StringName, n: String, desc: String, rule: Dictionary) -> RelicDef:

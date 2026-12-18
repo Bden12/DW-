@@ -28,6 +28,10 @@ const EXECUTE_BELOW := 0.25
 @export var rule: Dictionary = {}
 ## For a reward: the Goals id whose completion unlocks it (the unlock hint in the menu comes from it).
 @export var goal: StringName = &""
+## Step 206 (grind pass): a boss unique. The boss's kill key (Goals) and its name; owned once it has dropped
+## (`PlayerProgress.relics_found`). Rolled on that boss's kill (BossUniques).
+@export var boss: StringName = &""
+@export var boss_name: String = ""
 
 
 ## Slot 1: the held weapon is of this relic's type. Slot 2: any weapon.
@@ -68,12 +72,15 @@ func rules() -> Array:
 
 
 ## A reward comes from a goal; a starter has none.
+## Earned, not a starter: a goal's reward or a boss unique (step 206).
 func is_reward() -> bool:
-	return goal != &""
+	return goal != &"" or boss != &""
 
 
 ## Owned: a starter, or the goal that awards it is done (so old saves get what they already earned).
 func owned_by(p: PlayerProgress) -> bool:
+	if boss != &"":
+		return p.relics_found.has(id)
 	if goal == &"":
 		return true
 	var g := Goals.find(goal)
@@ -82,6 +89,8 @@ func owned_by(p: PlayerProgress) -> bool:
 
 ## How to get it, for the menu: the awarding goal's own description ("Clear the Drowned Spire on Hard.").
 func unlock_text() -> String:
+	if boss != &"":
+		return "a rare drop from the %s." % boss_name
 	var g := Goals.find(goal)
 	return "" if g.is_empty() else String(g.desc)
 

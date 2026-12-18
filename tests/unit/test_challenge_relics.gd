@@ -14,7 +14,7 @@ func test_starters_free_rewards_locked_until_goal() -> void:
 	for r in SliceContent.relics():
 		if r.is_reward():
 			check(not owned.has(r), "%s is locked on a fresh save" % r.display_name)
-			check(Goals.find(r.goal).size() > 0, "%s names a real goal" % r.display_name)
+			check(r.boss != &"" or Goals.find(r.goal).size() > 0, "%s names a real goal (or is a boss unique)" % r.display_name)
 			check(r.unlock_text() != "", "%s can say how to unlock it" % r.display_name)
 
 

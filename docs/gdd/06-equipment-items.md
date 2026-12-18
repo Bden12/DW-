@@ -99,6 +99,16 @@ Written in the shared trigger → effect language of GDD 22 (`WeaponPerks`, rule
 
 Saves: `equipped.relic` is slot 1 (the worn weapon's), `equipped.relic2` slot 2, and each weapon's `relic` in its gear entry; all read with defaults. An old save keeps its single relic in slot 1 (the weapon adopts it); an equipped Cast relic from an old save moves to slot 2. Later: relic rarity scaling is dropped for the trade-off design.
 
+- **Boss uniques (step 206, grind pass).** Each boss guards unique slot-2 relics, each a new trigger + effect pair (no tiers:
+  none is a stronger copy of another relic): Spire Leviathan, Tidecaller Pearl (every 6th hit strikes again for 80%) and Drowned
+  Crown (under half HP, kills ward 10%); Gloam Matriarch, Mire Heart (hits on Poisoned enemies 25% to Weaken) and Brood Fang
+  (crits on Elites heal 3%); Sluiceguard, Sluice Cog (charged blows hasten 4 s); Thornwarden, Thorn Ring (a guard wards 8%).
+  A kill (never one that pays nothing) drops one you don't have with `Tuning.BOSS_UNIQUE_CHANCE` 6 / 10 / 14 / 18% by mode
+  (mini-bosses half), +2% per miss on that boss until one drops; once a boss's are all found it stops rolling (no duplicates).
+  Hard Leviathan: about 6 clears for the first, ~15 for both. Owned once found (`PlayerProgress.relics_found`, with the pity in
+  `unique_pity`; both saved, default empty). The Compendium's "Boss uniques" page is the collection (found / chance now).
+  Code: `BossUniques`, `SliceContent.relics` (`_unique`), the kill in `TestArena._on_enemy_died`.
+
 ## Disks (consumables)
 | Disk | Alpha | Beta | Gamma |
 |---|---|---|---|
