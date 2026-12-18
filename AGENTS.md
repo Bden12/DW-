@@ -81,7 +81,7 @@ Each skill's one-line description says when to use it; read its `SKILL.md` only 
 `setup`, `creature-model`, `creature-animation`, `enemy-kind`, `weapon-family`, `dungeon`,
 `field-area`, `region`, `sfx`, `sfx-rework`, `benchmark`, `trailer`, `verify-and-ship`, `lean-session`,
 `test-scope`, `session-sync`, `balance-pass`, `handoff`, `research`, `ui-feature`, `settings-option`,
-`item-economy`, `difficulty-mode`, `menu-fit`, `playtest-round`, `docs-sync`, `skill-authoring`, `jump-course`. Scripts: `setup.sh`, `env.sh` (source it:
+`item-economy`, `difficulty-mode`, `menu-fit`, `playtest-round`, `docs-sync`, `skill-authoring`, `jump-course`. Scripts: `gdd.py` (one GDD section), `plan_tick.py` (plan rows from `main`), `setup.sh`, `env.sh` (source it:
 `$GODOT`, `$BPY`), `check.sh`, `render.sh`, `branches.sh`, `peek.py`, `bench.sh`, `trailer.sh`,
 `import.sh`, `rebuild_models.sh`, `glb_tris.py`, `shrink_pngs.py`, `sync_skills.py`. When a process changes or teaches a
 lesson, update its skill.
