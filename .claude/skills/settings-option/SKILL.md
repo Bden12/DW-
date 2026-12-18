@@ -24,7 +24,8 @@ Options are kept in `user://settings.cfg`, apart from the save, so starting over
    Save with `GameSettings.save_to(<temp path>)`, never the real `user://settings.cfg`.
 7. **Docs:** GDD 15 (the Options list) and the GDD page of the feature. Then the unit tests, plus
    `tools/sh/check.sh --smoke` because the title bot changed (the `guard_bash` hook asks; say yes).
-8. Ship (`verify-and-ship`).
+8. **Fit:** run the `menu-fit` checklist (the Options page still scrolls, "▼ N MORE" cue, counts).
+9. Ship (`verify-and-ship`).
 
 ## Notes
 - Remembered UI choices that aren't on the Options page (e.g. `bag_sort`) also live in `GameSettings.DEFAULTS`,

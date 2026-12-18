@@ -1,6 +1,6 @@
 ---
 name: ui-feature
-description: Add or change a ShardFall HUD element or menu page to GDD 16: UiStyle, UiIcon, SignalPalette (colorblind), a cue besides colour, device prompts, MenuScreen pages, gear rows, tests, screenshot_camp. Use for bars, nameplates, numbers, minimap, menus, tooltips, or "the UI is hard to read".
+description: Add or change a ShardFall HUD element or menu page to GDD 16: UiStyle, UiIcon, SignalPalette (colorblind), a cue besides colour, device prompts, MenuScreen pages, gear rows. Use for bars, nameplates, numbers, minimap, menus, tooltips, or "the UI is hard to read".
 ---
 
 # UI features (HUD and menus)
@@ -43,7 +43,8 @@ section for the area you touch, not the whole page.
    Text and layout changes need only the unit tests (`tools/sh/check.sh`); a new HUD element in play needs `--smoke`.
 9. **Look:** `tools/sh/render.sh screenshot_camp <camp|hurt|bag|weapons|shop> out.png`, then
    `tools/sh/peek.py` on the part you changed. For HUD in a fight, `screenshot_field combat`.
-10. Update the GDD 16 section (your own lines only, per `session-sync`) and ship (`verify-and-ship`).
+10. **Fit:** run the `menu-fit` checklist on every page the change touches (scrolling, cue, row counts).
+11. Update the GDD 16 section (your own lines only, per `session-sync`) and ship (`verify-and-ship`).
 
 ## Lessons
 - **The title bot counts the Options rows** (`tests/smoke_title.gd`, "Options opens"). Adding a row without

@@ -1,6 +1,6 @@
 ---
 name: session-sync
-description: Coordinate with other ShardFall sessions: see unmerged branches and their claims (tools/sh/branches.sh), claim a step number before starting, recheck overlap before merging. Use at the start of every session that changes the repo, before planning or reviewing, and before every merge.
+description: Coordinate with other ShardFall sessions: see unmerged branches and their claims (tools/sh/branches.sh), claim a step number before starting, recheck overlap before merging. Use at the start of every session that changes the repo, and before planning, reviewing or merging.
 ---
 
 # Session sync (several sessions at once)
