@@ -26,3 +26,22 @@ Small nodes (owner): **themed**, feeding their path's notable (e.g. Burn lasts 1
 chance, barriers 10% stronger). Needs new stat hooks ★.
 
 Cindrel status: all notables picked. Next: Pyrefang, then Magmaul, same rounds.
+
+## Pyrefang
+Hubs
+- Fang: Gnash ★ (Bleed +30% on enemies below 50% HP) vs Hamstring ★ (Bleeding enemies move 20% slower)
+- Haste: Winding Up (every 4th attack: blows +20% for 1.2 s) vs Slipstream (dodging: Hastened 3 s)
+- Flame: Flare Feed (1/3 of spell hits Burn) vs Ash Run (half of spell casts: Hastened 2 s)
+Keystones (drawback in brackets)
+- Fang×Haste: Feral ★ (+15% passive dodge chance) [you can't guard]
+- Haste×Flame: Comet ★ (dodging releases a fire burst around you) [−10% DEF]
+- Flame×Fang: Hunter's Flame ★ (spells apply Bleed instead of Burn and can crit) [−20% spell damage]
+Path notables
+- Fang→Haste: Lean Hunter ★ (+2% dodge per Bleeding enemy near you, max +6%)
+- Haste→Fang: Carrion Rush (kills: Hastened 4 s)
+- Haste→Flame: Ember Trail ★ (while Hastened, leave a short fire trail that Burns)
+- Flame→Haste: Heat Shimmer ★ (+5% dodge while any enemy near you Burns)
+- Flame→Fang: Hex Fang (1/4 of spell hits apply Exposed)
+- Fang→Flame: Keen Eye ★ (+6% crit chance)
+
+Pyrefang status: all notables picked.
