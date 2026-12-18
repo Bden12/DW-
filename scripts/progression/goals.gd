@@ -81,6 +81,11 @@ static func all() -> Array:
 			{"shards": 800, "disk": &"hp_disk_a", "count": 3}, true),
 		_g("hollow_fast", "Quick Rot", "Clear Blightroot Hollow in 15 minutes.", "clear_under", HOLLOW, 900,
 			{"shards": 400}, true),
+		# Region 3 (Aetherworks, step 232): hidden until met. The Crucible's clears come with R3-17.
+		_g("aetherworks_stone", "Lamp in the Works", "Attune the waystone at the Crucible's gate.", "flag",
+			AetherworksField.WAYSTONE_ID, 1, {"shards": 120}, true),
+		_g("aetherworks_siege", "Lockdown Lifted", "Win the Lockdown Siege at the Crucible's gate.", "flag",
+			AetherworksField.SIEGE_FLAG, 1, {"shards": 600}, true),
 		_g("disks_10", "Spent Aether", "Use 10 disks.", "count", &"disk_used", 10, {"shards": 100}),
 		_g("level_10", "Seasoned", "Reach level 10.", "level", &"", 10, {"shards": 150}),
 		_g("level_20", "Veteran", "Reach level 20.", "level", &"", 20, {"shards": 300, "relic": &"hex_echo", "chest": 1}),

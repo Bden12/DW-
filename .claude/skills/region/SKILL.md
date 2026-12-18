@@ -33,11 +33,14 @@ note when a step is left half done. Design lives in GDD 09 (Field areas, Dungeon
 Steps 1-3 can run in parallel sessions (different folders); 5-6 need 3-4; 7 needs everything.
 The table's # and the plan's rows are **not** git step numbers. A prompt for a new session says "take the next free step number from `tools/sh/branches.sh`; name the plan row", never a fixed number.
 
+## Anchors (step 232: region 3 on the portal)
+- `RegionDef.aetherworks().listed = true` (shut until the Hollow's clear, `unlock_text`); hidden Ledger goals `aetherworks_stone` / `aetherworks_siege` in `Goals.all()` (the Crucible's come with R3-17); test `test_aetherworks_region.gd` `test_portal_entry_and_goals_step_232`.
+
 ## Anchors (step 230: the Lockdown Siege)
 - `AetherworksField._build_siege` / `SIEGE_WAVES` (`"pod": true` entries), map glyphs `M 1-4 P S W` (`tools/aetherworks_map.py`); slot keys `fences`, heart `&"doorcore"`; `GateSiege.core()`, `_schedule_drop` / `_tick_drops` (pods), `_build_fences` / `_hold_at_fence` (`LaneFence`, `FenceSwitch`, `Enemy.lane_hold`); `RotHeart.core` (`_sweep`, `_reboot`, `_coil`); test `test_lockdown_siege.gd`; bot `--region aetherworks --at siege` (`_report_aetherworks`). R3-09's relays gate the stone: fill `skip_to_siege`.
 
 ## Anchors (step 218: region 3 framework)
-- `RegionDef.aetherworks()` (key `aetherworks`, `listed = false` until R3-21, `dungeon_script = null`, `unlock_after` the Hollow); `Tuning.AETHERWORKS_LEVEL_BONUS`; `AetherworksField` is a placeholder yard until R3-08; `EnemyProfiles.family/is_robot/is_experiment` (profile key `family`); bot `--region aetherworks` -> `_report_aetherworks` (fixture `tests/fixtures/aetherworks_entry.json`); test `test_aetherworks_region.gd`.
+- `RegionDef.aetherworks()` (key `aetherworks`, `listed` since step 232, `dungeon_script = null`, `unlock_after` the Hollow); `Tuning.AETHERWORKS_LEVEL_BONUS`; `AetherworksField` is a placeholder yard until R3-08; `EnemyProfiles.family/is_robot/is_experiment` (profile key `family`); bot `--region aetherworks` -> `_report_aetherworks` (fixture `tests/fixtures/aetherworks_entry.json`); test `test_aetherworks_region.gd`.
 
 ## Anchors (step 130: the siege slot)
 - `RegionDef.siege` also takes `start_sap` and `flood` (region 2); `GateSiege` reads them (`start_sap`, `flood_lanes`, `flag`);
