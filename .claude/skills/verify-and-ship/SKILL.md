@@ -36,6 +36,8 @@ description: Verify and ship a ShardFall change: unit tests, the bot run it need
 ## 3. Docs
 - Update what changed:
   - the GDD section (`docs/gdd/`) and the step row in `docs/gdd/13-slice-backlog.md`;
+  - **not** the Status cell of a `docs/PLAN-*.md` row: name the row in the commit subject and
+    `docs-sync` ticks it from `main` (`tools/sh/plan_tick.py`), so step branches don't collide on plan files;
   - `docs/art/README.md` / `docs/audio/README.md` for visual or sound changes;
   - `AGENTS.md` if it is a new standing rule.
   - a skill changed or was added: `python tools/sh/sync_skills.py` (copies it to `.agents/skills/` for Codex; commit both), and `--check` must print nothing.
@@ -44,7 +46,7 @@ description: Verify and ship a ShardFall change: unit tests, the bot run it need
 ## 4. Commit and push
 - Nothing untracked left behind: `git status --short` must be empty after the commit. Never commit `*.import`, `.godot/`, `__pycache__/` or `*.blend1` (they are in `.gitignore`).
 - Never discard the user's uncommitted work; revert only your own edits.
-- Branch: `claude/gdd-and-slice` (unless told otherwise). Message: `Step NN: <what>`, then a short body of bullets. End with the attribution trailer the session gives. No model names in commits or code. No pull request unless asked.
+- Branch: `claude/gdd-and-slice` (unless told otherwise). Message: `Step NN: <what> (plan row R3-10)` (the row, if any; `(plan row R3-10, part 1)` while it is unfinished, `(plan rows T1-T5)` for several), then a short body of bullets. End with the attribution trailer the session gives. No model names in commits or code. No pull request unless asked.
 - Step numbers: before taking `Step NN`, check every remote branch (`git fetch origin`, then `git log --format=%s HEAD..origin/<b>`) and `docs/gdd/13-slice-backlog.md` for the next free number. Parallel sessions once all took steps 27 and 28 and had to be renumbered (29 title screen, 30 UI, 31 balance, 32 hitboxes).
 - Merging session branches: merge the clean ones first, run the unit tests after each merge, and once at the end the runs `scope.py` names for the merged files. When keeping both sides of a conflict, check the lines the two sides share: a dictionary or table row they both carried ends up twice (a duplicated key is a parse error). Recount anything totalled in the docs (e.g. the audio README's stream count = sounds × 5).
 - **Then merge to `main`** (standing rule, AGENTS.md): once every check above has passed, `git fetch origin main`;
