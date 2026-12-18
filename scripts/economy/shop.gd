@@ -54,6 +54,23 @@ static func arms_dealer(hard_open: bool = false) -> Shop:
 	return s
 
 
+## Step 205 (grind pass): the Forge's stock, for gold: Sapstones (rerolls, corruption, masterwork) and each weapon
+## family's component (Prime levels). Entries are type "material" with "mat": "stone" (+ "grade") or "component" (+ "id").
+static func forge_stock() -> Shop:
+	var s := _new(&"forge_stock", "Forge stock", "Sapstones and parts, for those who'd rather pay than dig.")
+	for g in Sapstones.GRADE_NAMES.size():
+		s.entries.append({"name": Sapstones.name_of(g), "price": Tuning.FORGE_SAPSTONE_PRICE[g], "type": "material",
+			"mat": "stone", "grade": g, "group": "Sapstones",
+			"desc": "Pays for a reroll, an early corruption or a masterwork milestone on %s gear." % ["Alpha", "Beta", "Gamma and higher"][g],
+			"make": func(): return Sapstones.item_id(g)})
+	for fam in SliceContent.FAMILIES:
+		var id := SliceContent.component_id(fam)
+		s.entries.append({"name": SliceContent.component_name(fam), "price": Tuning.FORGE_COMPONENT_PRICE, "type": "material",
+			"mat": "component", "id": id, "group": "Components",
+			"desc": "%s's upgrade component: Prime upgrades spend these." % fam, "make": func(): return id})
+	return s
+
+
 ## Step 165 (B10): the Curio Trader. Each visit to camp is a new theme (a status, a weapon type or an armor
 ## family); the stock is Rare+ gear with perks at a premium, one of each (a sold slot stays sold this visit).
 static func curio(p: PlayerProgress) -> Shop:
@@ -107,6 +124,9 @@ static func buy(progress: PlayerProgress, entry: Dictionary, qty: int = 1) -> St
 			inv.add_gear(item)
 		"chip": inv.add_chip(item, qty)
 		"disk": inv.add_disk(item, qty)
+		"material": _add_material(progress, entry, qty)
+		_:
+			return "Can't buy that here"   # never take gold for a type this function doesn't hand over
 	progress.gold -= entry.price * qty
 	if entry.has("slot"):
 		progress.curio_sold.append(entry.slot)
@@ -119,7 +139,18 @@ static func owned(progress: PlayerProgress, entry: Dictionary) -> int:
 	match entry.type:
 		"chip": return progress.inventory.chip_count(item.id())
 		"disk": return progress.inventory.disk_count(item.id)
+		"material":
+			if entry.mat == "stone":
+				return Sapstones.count(progress, entry.grade)
+			return int(progress.inventory.materials.get(entry.id, 0))
 	return 0
+
+
+static func _add_material(progress: PlayerProgress, entry: Dictionary, qty: int) -> void:
+	if entry.mat == "stone":
+		Sapstones.add(progress, entry.grade, qty)
+	else:
+		progress.inventory.materials[entry.id] = int(progress.inventory.materials.get(entry.id, 0)) + qty
 
 
 ## Most you can buy of `entry` right now (1 for gear).

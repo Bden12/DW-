@@ -708,8 +708,9 @@ static func _buy_page(menu: MenuScreen, player: PlayerController, shop: Shop, gr
 		if groups.size() > 1:
 			for gname in groups:
 				var n := shop.entries.filter(func(x): return x.get("group", "") == gname).size()
-				out.append({"text": "%s weapons  (%d)" % [gname, n],
-					"desc": "Your %s tech: %d." % [gname, player.progress.tech.display(Enums.WEAPON_TYPE_NAMES.find(gname))],
+				var arms := Enums.WEAPON_TYPE_NAMES.has(gname)   # the Arms Dealer's groups are weapon types
+				out.append({"text": ("%s weapons  (%d)" if arms else "%s  (%d)") % [gname, n],
+					"desc": "Your %s tech: %d." % [gname, player.progress.tech.display(Enums.WEAPON_TYPE_NAMES.find(gname))] if arms else "",
 					"action": func(): menu.push("%s: %s" % [shop.display_name, gname],
 						func(): return _buy_page(menu, player, shop, gname), shop.greeting)})
 			return out
@@ -747,6 +748,9 @@ static func _buy_page(menu: MenuScreen, player: PlayerController, shop: Shop, gr
 			"chip":
 				var c: ChipDef = e.make.call()
 				row.merge({"icon": "chip", "color": UiStyle.AQUA, "pips": c.grade + 1, "subtitle": "Chip", "desc": ChipHelp.tooltip(c)})
+			"material":
+				row.merge({"icon": "upgrade", "subtitle": "%s  ·  you have %d" % [
+					"Sapstone" if e.mat == "stone" else "Component", Shop.owned(player.progress, e)]})
 		out.append(row)
 	return out
 
@@ -1090,6 +1094,14 @@ static func _forge_root(menu: MenuScreen, player: PlayerController) -> Array:
 	out.append({"text": "Corrupt an item (early)", "icon": "upgrade",
 		"desc": "A gamble, once per item: one perk or affix rerolls, or the perk twists into a GLASS one (big upside, you take more damage), or nothing happens. It never breaks the item. Costs gold and a Sapstone of its tier.",
 		"action": func(): menu.push("Corrupt: choose an item", func(): return _forge_corrupt_items(menu, player))})
+	# Step 205 (grind pass): masterwork any piece; buy Sapstones and components for gold.
+	out.append({"text": "Masterwork", "icon": "upgrade",
+		"desc": "Raise a worn or bagged piece one Mk at a time, up to Mk %d: each adds %d%% to its own ATK or armor stats. Gold, more each Mk, and a Sapstone at Mk %s. Lost if you sell or dismantle the piece." % [
+			Tuning.MASTERWORK_MAX, roundi(Tuning.MASTERWORK_PER_LEVEL * 100), " and ".join(Tuning.MASTERWORK_STONE_LEVELS.map(func(v): return str(v)))],
+		"action": func(): menu.push("Masterwork: choose an item", func(): return _forge_masterwork_items(menu, player))})
+	var stock := Shop.forge_stock()
+	out.append({"text": "Forge stock", "icon": "gold", "desc": stock.greeting + " Sapstones and weapon components, for gold.",
+		"action": func(): menu.push("Forge stock", func(): return _buy_page(menu, player, stock), stock.greeting)})
 	var nchest := BuildTargets.chests(sp)
 	out.append({"text": "Targeted chests", "icon": "bag", "tag": "%d held" % nchest, "disabled": nchest < 1,
 		"desc": "Goal rewards. Open one, pick a theme (a status, a weapon family or an armor family) and it rolls Rare or better gear inside it.",
@@ -1110,6 +1122,42 @@ static func _forge_root(menu: MenuScreen, player: PlayerController) -> Array:
 			"disabled": true})
 	out.append({"text": "Leave", "icon": "quit", "desc": "", "action": func(): menu.close()})
 	return out
+
+
+## Step 205: worn gear first, then the bag; each row shows its next Mk and price.
+static func _forge_masterwork_items(menu: MenuScreen, player: PlayerController) -> Array:
+	var p := player.progress
+	var out: Array = []
+	var pool: Array = p.equipment.pieces()
+	pool.append_array(p.inventory.gear)
+	for g in pool:
+		var item: GearItem = g
+		var top := item.masterwork >= Tuning.MASTERWORK_MAX
+		var fe := gear_entry(player, item, {"tag": "Mk %d · max" % item.masterwork if top else "Mk %d · %d gold" % [item.masterwork, Masterwork.gold_cost(item)]})
+		fe.erase("compare")
+		fe["disabled"] = top
+		fe["action"] = func(): menu.push("Masterwork %s" % item.display_name(), func(): return _forge_masterwork_confirm(menu, player, item))
+		out.append(fe)
+	if out.is_empty():
+		out.append({"text": "(no gear)", "icon": "lock", "disabled": true, "desc": "Nothing to masterwork."})
+	out.append({"text": "Back", "icon": "back", "desc": "", "action": func(): menu.back()})
+	return out
+
+
+static func _forge_masterwork_confirm(menu: MenuScreen, player: PlayerController, g: GearItem) -> Array:
+	var p := player.progress
+	var why := Masterwork.blocker(p, g)
+	return [
+		{"text": Masterwork.next_text(g), "icon": "upgrade", "tag": why, "tag_color": UiStyle.loss(), "disabled": why != "",
+			"desc": "To Mk %d from here: %d gold in all. You have %d gold." % [Tuning.MASTERWORK_MAX, Masterwork.cost_to_max(g), p.gold],
+			"action": func():
+				if not Masterwork.upgrade(p, g):
+					menu.flash("Not yet: %s." % Masterwork.blocker(p, g))
+					return
+				player.recompute_stats()
+				menu.flash("%s is now Mk %d." % [g.display_name(), g.masterwork])
+				menu.refresh()},
+		{"text": "Back", "icon": "back", "desc": "", "action": func(): menu.back()}]
 
 
 ## Step 169 (B11): the gear early corruption can touch.

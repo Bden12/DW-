@@ -351,6 +351,20 @@ const REROLL_MAX_MULT := 5.0                                      # the price st
 const TARGET_CHEST_MIN_RARITY := Enums.Rarity.RARE
 ## Rotating themed vendor (the Curio Trader): stock size, premium over the normal price, Rare+ only.
 const CURIO_STOCK := 4
+# --- Masterwork and Forge stock (step 205, grind pass; GDD 06, GDD 22 Economy targets) -------------
+## +1..+10 on any piece of gear: each level adds this share to the piece's own ATK or armor stats (a full +10 is +20%,
+## well under one grade step). Level L -> L+1 costs PRICE_[grade] x SHARE x GROWTH^L gold (a Gamma piece to +10 about
+## 82,000: 2-3 Hard clears; Alpha +1..+3 a few hundred), plus a Sapstone of the piece's tier at the STONE_LEVELS.
+## Never part of buy, sell or dismantle prices (no gold loop); lost with the piece.
+const MASTERWORK_MAX := 10
+const MASTERWORK_PER_LEVEL := 0.02
+const MASTERWORK_GOLD_SHARE := 0.6
+const MASTERWORK_GOLD_GROWTH := 1.5
+const MASTERWORK_STONE_LEVELS := [5, 10]
+## The Forge sells what gates rerolls, corruption and Prime levels, dear enough not to replace the Gate Siege or
+## dismantling: Sapstones Rough / Clear / Radiant, and one weapon family's component.
+const FORGE_SAPSTONE_PRICE := [1500, 5000, 15000]
+const FORGE_COMPONENT_PRICE := 1000
 const CURIO_PREMIUM := 2.5
 const CURIO_EPIC_CHANCE := 0.25
 const PRIME_EVERY_N := 4                      # +3 / +10 effects fire on every 4th attack
