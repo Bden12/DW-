@@ -23,6 +23,7 @@ then 8 s of waiting, five times. Now:
 **Step 130: region 2's Blight Siege** reuses all of this through the `RegionDef` siege slot (waves, lanes, phase elites, heart,
 start sap, flood) and adds the flooding lane, burrowing columns, Leechlings that latch onto wards, flyers that Thorn Snares and
 Sentinels ignore and the Blightheart's Leech Tether; see [09](09-world-dungeons.md) "The Blight Siege".
+Step 199's pacing applies to it too (overlapping waves, early call, sap-swollen Elite on wave 3). Its six waves hold 66 walkers (Saltmere's five hold 35), it keeps the plain Lv 16 band when the field is raised (step 209), and no balance pass was run on it (owner, 18 Dec 2026).
 
 **Step 75 (batch D): the final fight rebuilt (`RotHeart`, `GateSiege.heart_phase`, `Ward.choke`).** The heart
 now fights the siege, not just the player (GDD 18 rules):

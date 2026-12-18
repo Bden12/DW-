@@ -1,6 +1,6 @@
 # Region 2 plan: Gloamfen + Blightroot Hollow (swamp, poison)
 
-**Status (16 Dec 2026): planned (step 121; jump puzzles, dungeon events and a longer dungeon added at the owner's request).** Region 1's formula, rebuilt as a swamp. Names are working titles.
+**Status (18 Dec 2026): built.** Rows 121-138 and 140 merged (steps 121-157, then the follow-ups below); row 139 (balance pass) skipped by the owner. Open: three look items (see "After the rows"), no trailer shot and no bench scenarios (owner: not now). Region 1's formula, rebuilt as a swamp. Names are working titles.
 Each step below is one fresh session: `lean-session` + `session-sync` first, claim the next free step number, then
 the skill named. **Claude Code sessions run on Sonnet with Opus as the `advisor`** (CLAUDE.md); the Model column
 says how much design the step holds (**big**: one advisor call on the design; **light/medium**: none needed). Merge each verified step to `main` before the next one that depends on it. Update the status column as steps merge.
@@ -39,7 +39,7 @@ From the step 121 research (`saltmere_flats.gd`, `drowned_spire.gd`, `spire_levi
 | Dungeon variety per run | fixed rooms | **dungeon events** roll at 6 spots each run (see Dungeon events) |
 | Dungeon size | 31×39, 342 open cells, 22 bot waypoints, 20-30 min | **about 1.3×**: about 440 open cells, about 28 waypoints, 25-35 min |
 
-## Level band (decision, default 16)
+## Level band (decision, default 16; **superseded**: steps 201 and 209 moved it, see "After the rows")
 - **Default:** Blightroot Hollow `ZONE_MIN 16` / `ZONE_MAX 30` (Spire is 1-15); Gloamfen field 16-21; boss +3,
   mini-boss +2. The per-zone mode shift stays as it is (`Difficulty.enemy_level`), so Hard is 31-45, which is the Spire's Very Hard band.
 - **The gap:** players leave a Normal Spire clear at about Lv 11. Enemy stats grow linearly
@@ -527,6 +527,23 @@ Matriarch's arena · `W` valve chamber 1 · `N` valve chamber 2, the combination
   across the drained vat to the stair → shrine 3 → the Matriarch.
 - **Size:** about 445 walkable cells, not counting the vat (81) or the edge pool, close to the plan's 440.
 
+## After the rows (steps 180-211, checked against the code 18 Dec 2026)
+Work that came from playtests and the owner after the rows above were written. Numbers are from `main`; GDD 09 has the detail.
+- **Look (steps 141, 180, 188, 191):** fog and height mist, toxic ponds, rot vat, fungus-cap pads, wet ground, root floors, Hollow
+  dressing (giant glowcaps, root clumps, stumps, hanging roots, shelf fungi, low on the camera side), an olive-grey Hollow fog
+  (colour only). **Still open** (`docs/handoff/region2-look-part3.md`, not started): Stilthome's huts (thatch, rope walkway, nets,
+  broken boardwalk ends), mist cards over the Gloam Mere and the Lilyreach, mangrove roots for the Tanglewood walls.
+- **Collision (192):** `tools/field_audit.gd -- gloamfen`; the fault was spawns, fixed by `FieldArea.settle`.
+- **Ranged hits (196):** rounds, spells and relic blasts break secret walls and light rot bulbs (`ShotBreak`).
+- **Matriarch (196, 202):** Bog Flood (the floor floods; six lily pads ring the middle and are the safe spots); the Hollow alone frames
+  big rooms closer (`Tuning.CAMERA_ROOM_FRAME_HOLLOW` 0.9; the Spire keeps `CAMERA_ROOM_FRAME` 1.05).
+- **Siege (199):** overlapping waves, early call for sap, a sap-swollen Elite (GDD 19). The Blight Siege holds 66 walkers.
+- **Levels (201, 209):** `Tuning.GLOAMFEN_LEVEL_BONUS = [6, 6, 6, 6]`: field 22-27 and Hollow 22-36 on Normal; region 1 is 3-17 and Saltmere 3-8.
+  The siege keeps the plain band. The plan's "arrival at Lv 16" target is gone; nothing was measured (no balance pass).
+- **Boss uniques (206):** two unique relics per boss (Matriarch included), one per mini-boss (Thornwarden), Compendium collection page.
+- **Compendium (step 212):** the world page lists valves, bloom plates, rot bulbs, jump courses and dungeon events; the siege page names the Blight Siege.
+- **Not done on purpose:** row 139 balance pass (owner, 18 Dec 2026), trailer shot, `bench.sh` scenarios (not now).
+
 ## Status board
 | # | Step | Skill(s) | Depends on | Check | Model | Status |
 |---|---|---|---|---|---|---|
@@ -549,8 +566,8 @@ Matriarch's arena · `W` valve chamber 1 · `N` valve chamber 2, the combination
 | 136 | **Thornwarden** mini-boss | `enemy-kind`, `dungeon` | 134 | bot boss run | medium | ✅ step 149 (`Thornwarden`; GDD 08 table, GDD 09 "The Thornwarden"; tests `test_thornwarden.gd`; the Hollow bot checks stuck and hit while stuck) |
 | 137 | **Gloam Matriarch 1:** loop, opening, break gauge, venom sac, phases 1-2 | `enemy-kind`, `creature-model` | 135 | boss runs | big | ✅ step 156 (`GloamMatriarch`, GDD 18 "The Gloam Matriarch": leap as her own arc stage, sunk 3 s, tongue lodges on a miss or a pillar, poison rain is the move the sac's burst removes (brood is 138); Bloom = mere rises + spore blooms; phase capped at 2; kill opens a portal. For row 139: the bot's fight is ~47 s with 3 topples and the sac burst in the Lily, so it never sees the rain or the tongue) |
 | 138 | **Gloam Matriarch 2:** phase 3, arena valves, brood, rewards, records, goals, evolution reqs | same | 137 | `--full` | big | ✅ step 157 (GDD 18 "The Gloam Matriarch": Rot Tide = a toxic tide 8 m along every wall, a valve per side drains it to mire; root lines (`gm_stomp`); double leap; brood = an `EggCluster` dropped as she rises at each 20% while the sac is whole, pays nothing; Gloam Core (+1 and a roll for the sac), Epic on first clear; goals; `Records.TIMES`; `ITEM` reqs read boss materials (no Apex forms yet). For row 139: the bot's fight is ~60 s, reaches the Rot Tide and turns one valve, but bursts the sac in the Lily, so it never sees the brood or the rain; record times are provisional) |
-| 139 | **Balance pass**, Normal + Hard, incl. the arrival-level target and the jump courses on every form | `balance-pass` | all | table + 3 runs | light | ☐ |
-| 140 | **Docs and polish:** GDD 09/17 route, hazard and event tables, Compendium, trailer shot, `bench.sh` scenarios | `verify-and-ship`, `docs-sync`, `benchmark` | all | unit + bench counts | light | ☐ |
+| 139 | **Balance pass**, Normal + Hard, incl. the arrival-level target and the jump courses on every form | `balance-pass` | all | table + 3 runs | light | ⏭ skipped (owner, 18 Dec 2026) |
+| 140 | **Docs and polish:** GDD 09/17 route, hazard and event tables, Compendium, trailer shot, `bench.sh` scenarios | `verify-and-ship`, `docs-sync`, `benchmark` | all | unit + bench counts | light | ✅ step 212 (GDD 08, 09, 14, 17, 18, 19 and the Compendium brought up to date; trailer shot and bench scenarios left out by the owner) |
 Parallel: 123, 124 and 125 touch different folders; 127 can follow 123 while 126 runs; 132 (puzzle kit) can run beside 129-130.
 
 ## Out of scope (decided at step 121)

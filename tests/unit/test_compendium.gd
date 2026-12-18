@@ -281,6 +281,9 @@ func test_play_guide_pages() -> void:
 	for d in RegionDef.all():
 		if d.listed:
 			check(world.contains(d.name), "region " + d.name)
+	for word in ["Valves", "Bloom plates", "Rot bulbs", "Jump courses", "Dungeon events"]:
+		check(world.contains(word), "dungeon thing " + word)
+	check(String(_entry("more", "The gate siege").desc).contains("Blight Siege"), "region 2 siege")
 	var ledger := String(_entry("more", "The Ledger of goals").desc)
 	for g in Goals.all():
 		if Goals.is_visible(_progress(), g):

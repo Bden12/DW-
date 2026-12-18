@@ -892,7 +892,7 @@ static func more_body(id: String, c: Dictionary) -> String:
 			b += B.example(["%s Lv %d needs %d XP to the next level." % [f.display_name, c.level, Leveling.xp_to_next(c.level)]])
 			return b
 		"siege":
-			return B.p("The gate siege is a defence fight at the field's gate: rot-touched walkers follow their lanes to the Wardheart, and you build wards on plinths to stop them, with sap you earn. Walkers are %s faster on Hard, up to %s on Nightmare. Leftover sap becomes sapstones, which graft passives onto chips at the Forge." % [
+			return B.p("The gate siege is a defence fight at the field's gate: rot-touched walkers follow their lanes to the Wardheart, and you build wards on plinths to stop them, with sap you earn. Waves overlap (the next comes out a little after the last, or at once if you use the Wardheart for bonus sap), and a sap-swollen walker pays extra if it does not leak. In the Gloamfen's Blight Siege one lane floods before a wave, burrowing columns surface mid-lane, leeches latch onto wards, and the Blightheart's tether chokes a ward until you cut its knot. Walkers are %s faster on Hard, up to %s on Nightmare. Leftover sap becomes sapstones, which graft passives onto chips at the Forge." % [
 				B.pct(GateSiege.HARD_SPEED - 1.0), B.pct(GateSiege.NIGHTMARE_SPEED - 1.0)])
 		"saving":
 			return B.p("The game saves by itself in camp and at shrines, and from the bag's Save game row. A run in progress is not saved: loading starts you in camp. A knock-out costs %s of the shards you carry (banked ones are safe) and sends you back." % B.pct(Tuning.KO_SHARD_LOSS))
@@ -933,7 +933,12 @@ static func more_body(id: String, c: Dictionary) -> String:
 				["Trials", "A sealed room with a clock: clear every wave in time for a rich chest."],
 				["Urns", "Smash for coins and the odd item. One may be a mimic: it breathes and drips."],
 				["Hazards", "The floor warns in red before it hurts (see Hazards)."],
-				["Levers, keys, gates", "Open the way on; keys drop from guards or sit in side rooms."]], true)
+				["Levers, keys, gates", "Open the way on; keys drop from guards or sit in side rooms."],
+				["Valves", "Hold the interact button by a valve: a short turn switches off its hazards or drains a stage of the Vat. Walking away stops the turn."],
+				["Bloom plates", "Step on every plate before the time runs out; the plates sink as you go. A missed set resets."],
+				["Rot bulbs", "Hit one with anything (a blow, a shot, a spell): after a red-ringed fuse it bursts and rots the vine wall beside it. Stay out of its ring."],
+				["Jump courses", "Pads over a pool: some sink, some crack, a spore vent lifts you. A ring under you shows where you will land. A fall returns you to the last solid pad."],
+				["Dungeon events", "Some dungeons hide event alcoves: each run rolls a few (a hatching clutch, a rot bloom, a cocooned delver, a rot tide, a stump circle, a hermit's shop). A mark on the map shows them."]], true)
 			return b
 		"ledger":
 			var b := B.p("The Shardkeeper keeps a Ledger of small goals. Claim a finished one there for its reward. Many pay more than shards: relics, respec stones and targeted chests. Some goals stay hidden until you meet them.")

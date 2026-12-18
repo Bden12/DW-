@@ -24,7 +24,7 @@ All numbers in this doc are **starting values for tuning**. They live in data fi
 | 14 | [Floor hazards & dungeon themes](14-hazards.md) |
 | 15 | [Title screen & main menu](15-title-screen.md) |
 | 16 | [In-game UI: HUD and menus](16-ui.md) |
-| 17 | [Phase 2: enemies that fight like a team](17-phase-2.md) (plan and build order, steps 33+) |
+| 17 | [Phase 2: enemies that fight like a team](17-phase-2.md) (plan and build order, steps 33+; region 2's route as built) |
 | 18 | [Bosses: what makes them worth fighting](18-bosses.md) (research, rules for every boss, the Spire Leviathan rebuilt in step 44) |
 | 19 | [Gate Siege: winning the dungeon's door](19-gate-siege.md) (design: a lane-defence event that unlocks each dungeon) |
 | 20 | [The Lantern Deep: delving to the next region](20-the-deep.md) (design: an endless dark mine behind a lantern beetle; depth 12 opens region 2) |
@@ -52,4 +52,13 @@ What comes next and in what order: [the roadmap](../ROADMAP.md).
 - **Aether Core**: an element's rare boss drop, the material of the element trees (GDD 22).
 - **Glass gear**: Hard-and-up chips and perks with a bigger upside and extra damage taken (GDD 06).
 - **Trigger chip**: a chip that holds one rule ("on crit, ...") instead of a stat; weapon and armor lists differ (GDD 06, 22).
+- **Region**: a field plus a dungeon, listed in the Realm Portal (`RegionDef`): Saltmere Flats + the Drowned Spire, then Gloamfen + Blightroot Hollow (GDD 09, 17).
+- **Bloom Idol / causeway**: Gloamfen's three idols, each behind a jump course; lighting all three raises the causeway to the Hollow's gate (GDD 09).
+- **Blight Siege**: region 2's Gate Siege, with a flooding lane, burrowing columns and latching leeches (GDD 09, 19).
+- **Poison / Bind**: region 2's statuses: a damage-over-time from spores and pools; being rooted in place for 1.5 s by roots and Rootstalkers (GDD 14).
+- **Puzzle kit**: valves, bloom plates and rot bulbs with vine walls, the Hollow's small puzzles (GDD 14).
+- **Jump course**: pads over a fall pool, sized by the real jump arc, with a landing marker (GDD 09).
+- **Dungeon event**: a rolled mini-event in a dungeon alcove, like a field event (GDD 09).
+- **Boss unique**: a relic only one boss or mini-boss drops, with a small chance and pity (GDD 06).
+- **Masterwork (Mk)**: Forge upgrades of any piece, Mk 1-10 (GDD 06).
 - **Mastery perk**: a weapon-family perk, unlocked by tech or rolled on a drop (GDD 06 Weapon perks).

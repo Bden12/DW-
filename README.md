@@ -18,11 +18,12 @@ All names, creatures, places and assets in this project are original.
 - **Between runs:** a goal ledger at the Shardkeeper with challenge relics for every weapon type, records on a plaque and the waystone, sapstone grafting at the Forge, siege replays, and the Gate Disk's return portal.
 - **Items and menus:** sell and dismantle rules (equipped gear can't be sold, shop gear is destroyed rather than dismantled), item lock, sorting, fast scrolling, shop compare and buy-multiple, chip tooltips and mass removal, and a bag that grows 15 slots per unlocked mode.
 - **Builds:** a shared trigger and status language with reactions; % stat chips and trigger chips (fusions, glass chips on Hard and up); weapon mastery perks and rolled perks; a passive tree per form with ascendancy and signature traits; two relic slots (the second opens after the first Leviathan clear); utility spells granted by gear; Prime choices; Forge reroll and early corruption; the Curio Trader; element trees; Distorted dungeons. Design and prices: [GDD 22](docs/gdd/22-builds.md).
+- **Region 2:** after the Spire Leviathan the Realm Portal opens **Gloamfen**, a swamp field (Stilthome, three jump-course spokes to Bloom Idols, a causeway), then the harder **Blight Siege** opens **Blightroot Hollow**: a ring round a vat you drain with valves, bloom plates and rot bulbs, a Rot Shaft jump course, events, the Thornwarden and the Gloam Matriarch. Poison and Bind are its pressure; six new or evolved kinds join the cast.
 - **Modes:** Normal, Hard, Very Hard and Nightmare, each unlocked by clearing the one before.
 - **Readability and accessibility:** enemy nameplates, an overhead HP/MP bar, damage numbers for every source, a minimap compass, colorblind mode (Protanopia, Deuteranopia, Tritanopia, with striped telegraphs), camera recenter and Auto-behind follow, button prompts for keyboard, Xbox and PlayStation.
 - **The Compendium:** an in-game reference (stats with worked examples, the damage formula, elements, statuses, modifiers and modes, weapons, gear, enemies and hazards you have met), from the pause menu or the title screen.
 - **Playtest 1** is done: every note is fixed (steps 79–116); see [the patch notes](PATCH-NOTES-playtest-1.md).
-- **Next:** a story frame and onboarding, the Lantern Deep, region 2. See the roadmap.
+- **Next:** a story frame and onboarding, the Lantern Deep, the endgame ladder. See the roadmap.
 
 ## Running it
 1. Install **Godot 4.4** (4.4.1 or later 4.4.x, standard build, not .NET): https://godotengine.org/download/archive/4.4.1-stable/

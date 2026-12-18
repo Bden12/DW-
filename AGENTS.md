@@ -89,7 +89,7 @@ lesson, update its skill.
 ## Checks
 - Fresh container: `tools/sh/setup.sh`, then `. tools/sh/env.sh`.
 - Unit tests: `tools/sh/check.sh`. Bot runs only when the change needs them ("Parameter m is null"
-  is noise): `--smoke` for gameplay/menus (camp, field); `--region <key>` (`saltmere`) runs a region's route (a skeleton until later regions add theirs); `--spire` while iterating on Spire rooms,
+  is noise): `--smoke` for gameplay/menus (camp, field); `--region <key>` (`saltmere`, `gloamfen`; `--at siege|dungeon`) runs a region's route; `--spire` while iterating on Spire rooms,
   waves, hazards, bosses, enemy stats; `--full` for dungeon, boss, hazard, forge, evolution, save or
   Hard changes; docs/text/tests/tools: unit tests alone. Ladder: skill `test-scope`.
 - Balance pass: skill `balance-pass` (`tools/balance_run.gd`, `tools/balance_report.py`; targets in

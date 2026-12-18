@@ -610,7 +610,9 @@ it** and **2–3 returning** from earlier regions in the region's affinity colou
   encounters are rebalanced.
 - Filmstrip: [`enemy_tidepot.png`](../art/anim/enemy_tidepot.png). Tests: `tests/unit/test_step40.gd`.
 
-### Region 2: a swamp (Dark, Venom), the next dungeon in the backlog
+### Region 2: a swamp (Dark, Venom), built (steps 121-157, Dec 2026)
+**As built:** the route is camp → Realm Portal (locked until the Spire Leviathan is beaten, `RegionDef.unlock_after`) → **Gloamfen** (Stilthome, three spokes to Bloom Idols behind jump courses, a causeway) → **the Blight Siege** at the Hollow's gate → **Blightroot Hollow** (a ring round the draining Vat; Thornwarden, then the Gloam Matriarch). Field Lv 22–27 and Hollow Lv 22–36 on Normal (step 209). The cast, hazards, puzzles, events and bosses are in GDD 08, 09, 14 and 18; the siege is GDD 19.
+
 **Decided at step 121: see [PLAN-region2.md](../PLAN-region2.md)** (Gloamfen field, Blightroot Hollow, a cast
 of 6 reused + 3 evolved + 3 new, band 16-30). That plan replaces the sketch below. From the sketch it keeps
 Bogmarshal (evolved from the Warcaller), Sporewing (from the Stormwing), Hollowstump (from the Tidepot),
@@ -818,7 +820,7 @@ phase 1 numbering.
 | **40** ✓ | **Tidepot** (mimic), built ([above](#as-built-step-40)) | Small; rewards attention in secrets and branches | creature-model, enemy-kind, dungeon |
 | **41** ✓ | **Encounter recipes** (G), built ([above](#as-built-step-41)) and a rebalance of Saltmere and the Spire with the full 11-kind cast; bot route and smoke run updated | Turns the parts into fights; ends region 1 | field-area, dungeon, verify-and-ship |
 | **42** ✓ | **Group instincts** (H), built ([above](#as-built-step-42)): the beat, openings, crossfire, morale, field reactions and clash packs | Researched from how action games run crowds; makes the 11 kinds fight as a crowd without a commander | enemy-kind, sfx |
-| **43+** | **Region 2**: swamp field area, swamp dungeon (spore traps, toxic pools, roots), its 9 new kinds and commander, mini-boss and boss | Uses every Phase 2 system; one kind or system per session | all |
+| **43+** ✓ | **Region 2** (built as steps 121-157, with look, siege and level passes to 211; plan: [PLAN-region2](../PLAN-region2.md)): swamp field area, swamp dungeon (spore traps, toxic pools, roots), its 9 new kinds and commander, mini-boss and boss | Uses every Phase 2 system; one kind or system per session | all |
 
 **Why this order:** foundations first (33), then the cheapest big win (34), then the feature that
 most changes play (35), then the systems the new kinds need (36–37), then the new kinds, then tune

@@ -208,6 +208,16 @@ In the homage's dungeons the floor itself fights you: electric tiles and the lik
 
 Hazard damage is a share of max HP and ignores Defense and Spirit (you can't out-tank the floor, only out-step it); elemental resistance does cut it. The bot doesn't time the panels and still clears the run; it usually takes a few zaps.
 
+**The swamp set (steps 123, 136, 144-145; GDD 14).** Region 2's field and the Hollow use three more `FloorHazard` kinds (the Hollow's map letters are `FloorHazard.MARKERS`: `t` pool, `r` roots, `s` spore trap; the field's map has its own):
+
+| Hazard | Where | What it does | How to beat it |
+|---|---|---|---|
+| **Spore trap** (Dark) | Gloamfen's spore flats and loop; the Hollow's entrance corridor (taught alone), hall `A` corners, the combination room | 0.8 s hiss and a red ring, then a 3 s cloud of 2.5 m: **Poison** 2.5% max HP a second for 6 s | step round it, or step straight out (15% of the poison is spent at once); a Cure disk or shrine cleanses |
+| **Toxic pool** (Dark) | the Gloam Mere and its edge pools; the Hollow's north pool, rooms `N` and `D`; left by the Gloomtoad's and the Matriarch's flop | half speed; froths with a thin red outline for 0.5 s, then Poison 1.5% a second while you stand in it | walk the boardwalks and pads; valves drain the Hollow's pools |
+| **Grasping roots** (Ground) | the Hollow's west gallery and Gloamfen's fen cells; never in a Normal ambush room | 0.8 s rustle with a red ring, then **Bind** 1.5 s (no damage, you can still swing) | stay off the mound; Ground resistance shortens it |
+
+Hard shortens dead windows and grows hits as for the Spire (rule 7 of GDD 14). Puzzles that act on these hazards (valves, bloom plates, rot bulbs) are GDD 14's Puzzle kit.
+
 **On Hard (step 26, [14 rule 7](14-hazards.md#rules-every-hazard-follows)).** Dead windows are 20% shorter (a panel is dead 1.6 s instead of 2.0 s; a vent's cycle is 2.76 s instead of 3.2 s), every hit is 50% bigger (a zap is 9% of max HP, a burst 15%), and the warnings stay the same length. Three more hazard cells appear, marked `h` (shock panel) and `u` (geyser vent) on `MAP`, which are plain floor on Normal:
 
 | Hard-only cell | Where | Why there |
@@ -249,7 +259,7 @@ The text map marks each passage (`Y`, `X`, `V`, `W`) and its room. `DrownedSpire
 ### Jump courses (step 124)
 Region 2 adds jump puzzles to the route (plan: `docs/PLAN-region2.md` "Jump puzzles"). Step 124 built the kit:
 `JumpPlatform` (`scripts/world/jump_platform.gd`), `JumpCourse` (`jump_course.gd`) and `LandingMarker`
-(`landing_marker.gd`). No course is placed in a field or dungeon yet: the Gloamfen and the Hollow add theirs.
+(`landing_marker.gd`). Placed since: Gloamfen has three (`GloamfenCourses`: lily, roots, caps) and the Hollow has the Rot Shaft and the combination room's crossing (`BlightrootCourses`); the Rot Tide event's crates are a fourth, small one.
 
 **Sizing rules** (`Tuning` "Jump courses"; `test_jump_kit` runs them against `MoveFeel.jump_arc`, the real arc):
 route gaps at most **3.5 m** edge to edge (optional sections 4.5 m), rises at most **1.1 m**, landings at
@@ -338,7 +348,7 @@ Packs sit by cell (`PACK_AT`), idol guards by `GUARD_AT`; toxic pools, spore tra
 vent); Stilthome's stone only travels home; the idol return is a root wall that withers, so a spoke cannot be skipped.
 ![Stilthome and the south fen](../screenshots/s136-gloamfen.png)
 
-Check: `tools/sh/check.sh --region gloamfen`; look: `render.sh screenshot_field gloamfen out.png`. The fen still uses Saltmere's ground palette; a boggier tint is a later art pass.
+Check: `tools/sh/check.sh --region gloamfen`; look: `render.sh screenshot_field gloamfen out.png`. Look (steps 141, 180, 191): region fog and height mist, murky water, fen ground and foliage tints, toxic ponds with a rot vat, fungus-cap pads, wet ground, root floors (research and notes in `docs/PLAN-region2.md`). **Still open:** Stilthome's huts (thatch roofs, rope walkway, nets), mist cards over the Mere and the Lilyreach, and mangrove roots for the Tanglewood walls (`docs/handoff/region2-look-part3.md`).
 
 ### Collision audit (step 192)
 Playtest: "Region 2 collision detection needs work." `tools/field_audit.gd -- gloamfen` builds the field on six seeds and
@@ -358,7 +368,7 @@ untouched). The arena is the field's north-east corner, rows 1-5, cols 28-45 of 
 `_arena()`): the mere's corner and the rock east of the gate were opened up. Maws `M`, lanes `1`-`4`, plinths `P`,
 sap pods `S`; the gate waystone `w` is the Wardheart.
 - **Lanes:** 4 (lanes 1 and 2 long, from the west maws; lane 3 round the east wall; lane 4 the short rush lane, about 20 m).
-- **Waves:** 6 (Hard 7) in `GloamfenField.SIEGE_WAVES`, 43 walkers against Saltmere's 36; wave 1 is one lane; +10% start sap (44).
+- **Waves:** 6 (Hard 7) in `GloamfenField.SIEGE_WAVES`, 66 walkers against Saltmere's 35 (5, 8, 10, 9, 17, 17); wave 1 is one lane; +10% start sap (44).
 - **The flooding lane:** from wave 3 each breather marks one lane (purple discs, "LANE n FLOODS" in the HUD, never the
   same lane twice running); when the wave comes a toxic pool runs along the middle of it (25-85% of its length) and
   sinks when the wave ends. The player takes the pool's Poison; a walker that wades it turns Venom (leaks 1.5x).
@@ -372,9 +382,11 @@ sap pods `S`; the gate waystone `w` is the Wardheart.
   its knot (a one-hit sac on the line) cuts it, which frees the ward and stuns the heart 3 s; left alone the ward
   stays choked 8 s after 4 s. With no ward to drain the move is a Taproot. Phase elites: Gloomtoad (2), Brinecrab Sentinel (3).
 - **Rewards and replays** are GDD 19's: four rot caches (loot at the field's level), sapstones, the attuned waystone, replays
-  (wins counted under `kills.siege_wins_gloamfen`, flag `siege_gloamfen`). The gate door opens; the dungeon behind it
-  comes with rows 134-138, until then the door says the way down is not dug yet.
-- Rough: the Blightheart dies in 20-25 s to the bot (numbers are the balance pass, row 139); no new model or sounds (the flood and
+  (wins counted under `kills.siege_wins_gloamfen`, flag `siege_gloamfen`). The gate door opens onto Blightroot Hollow.
+- **Pacing (step 199, GDD 19):** waves overlap (`Tuning.SIEGE_WAVE_OVERLAP` 26 s), the Wardheart calls the next wave early for sap,
+  and wave 3 sends a sap-swollen Elite whose kill pays sap and upgrades its lane's cache. Both sieges use it.
+- **Level:** the siege keeps the plain band (Lv 16 walkers), not the field's raised one (step 209).
+- Rough: no balance pass was run on it (row 139 was skipped by the owner, 18 Dec 2026); no new model or sounds (the flood and
   the ripples are primitives); the HUD still says "Wardheart", "sap" as in region 1.
 Check: `tools/sh/check.sh --region gloamfen --at siege` (3 min), the whole route is `--region gloamfen` (8 min).
 
@@ -393,7 +405,7 @@ shrine 3, outside the Matriarch's arena.
 | North | past the drained pool: secret `V`, then valve chamber `N`, **the combination room**: a Bogmarshal warband among spore traps and toxic pools; two bloom plates (in time) raise the sinking pads of a crossing over a channel to valve 2's island; valve 2 stops the room's spore traps |
 | East | three **bloom plates** in 10 s open the gate to `B`, the **Thornwarden**'s room (step 149: a rooted mini-boss, below) which drops the **Rot Key** |
 | South-east | the key door (backtrack 2) → **the Rot Shaft** (below) → valve chamber `D`, valve 3, and the Elite room `H` behind secret `Z` (Hard) → back up the shaft's return line to the ring |
-| Down | stair → shrine 3 `z` → arena `M` (plain until rows 137-138) |
+| Down | stair → shrine 3 `z` → arena `M`, the Gloam Matriarch's |
 
 Hazards (GDD 14 swamp set): spore traps (taught alone on the entrance corridor), toxic pools (the north pool, `N`,
 `D`), grasping roots in the west gallery only (no roots in a room a Rootstalker fights in on Normal, the Bind rule).
@@ -427,7 +439,7 @@ stuck; the bot never circles), and the bot checks it was stuck and hit while stu
 **The Gloam Matriarch** (step 156, `GloamMatriarch`; GDD 18) holds `M`, the boss room (level +3): four root pillars,
 lily islands and a mere along the walls (`_build_mere`). Her kill opens a return portal there (`open_portal`). The
 bot fights her at the end of the route and checks she leapt and sank, was hit while sunk or lodged, reached the
-Bloom and fell. Phase 3, the valves, the brood and the rewards are row 138. Step 202: her Bog Flood floods the arena floor in the Bloom and Rot Tide and the arena's six
+Bloom and fell. Her three phases, the four arena valves, the brood and the rewards are GDD 18. Step 202: her Bog Flood floods the arena floor in the Bloom and Rot Tide and the arena's six
 flood lily pads (`GloamMatriarch.flood_pad_point`) are the safe spots (GDD 18); the bot hops onto the nearest one.
 
 Both dungeons extend `DungeonBase` (step 144): the scene's signals and members, the settings (band, secrets, look,
@@ -456,8 +468,7 @@ rewards scale by mode (`Tuning.DEVENT_REWARD_MULT`, one entry per `Enums.Mode`).
 
 Gallery: `tools/sh/render.sh event_gallery out.png <clutch|bloom|cocoon|tide|stumps|hermit> [start|live]` (an event in
 the Spire's room C, nothing added to its map). Unit tests: `tests/unit/test_dungeon_events.gd`. Nothing is saved: events
-are rolled per run, so old saves are unaffected. Blightroot Hollow's spots, the shop window and the camera hookups come with
-rows 134-135 (the scene wiring of `shop_requested`, `event_reward` and the minimap marks is not done yet).
+are rolled per run, so old saves are unaffected. Blightroot Hollow rolls them over its six `e` alcoves (4 a run; the two on the way back are never rolled).
 
 ![The rot tide: the pool is up, the player stands on the high crate](../screenshots/s134-event-tide.png)
 
@@ -754,7 +765,7 @@ Normal medians, share of max HP taken, skilled / dodger:
   Tide/Cinder trade-offs are not exercised. Hard figures from `--spire` aren't usable (no forge or
   evolution) and were not compared.
 
-### Balance pass (step 201): Gloamfen's Normal floor +4
+### Balance pass (step 201): Gloamfen's Normal floor +4 (superseded by step 209's bands below)
 Playtest: "Normal is barely a challenge; make zone 2 quite a bit harder, maybe a higher start level."
 `Tuning.GLOAMFEN_FLOOR_BONUS = [4, 0, 0, 0]` (`RegionDef.floor_bonus`, applied in `TestArena.build_field`
 / `build_dungeon`): on Normal the field is Lv 20–21 and Blightroot Hollow 20–30 (was 16–21 / 16–30); the

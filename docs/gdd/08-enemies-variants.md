@@ -148,8 +148,8 @@ holds only a kind's own keys); `base_of` and `lineage` name the line. Its own pa
 | **Bogmarshal** | Warcaller | Dark | A commander (the profile flag, not the name: orders, underling, rally horn and Torpor sigil are the Warcaller's). Its banner turn is a **spore field**: a spore pod arcs between its squad and you and lands as 3 red circles (1.0 s), each blooming into a poison cloud. Every 3rd special is the **Burrow order**: it slams its staff up and holds it (1.1 s) while up to 4 free squad members sink into the mud, run under it and surface in a ring (3.4 m) round where you stood when it began; a mud ripple and a red circle mark every spot from the first moment, they come up 0.25 s apart as their circles fill (0.55 s punish window), and the ring keeps a 90° gap open where you face. Surfacing blows take melee slots (a member without a slot only comes up). Only free walkers sink (never a flyer, the underling, a member mid-blow or while an order stands); with fewer than 2 it throws instead. |
 
 Bind from roots is 1.2 s (`bind_time`; `Combatant.apply_status(..., seconds)` overrides Tuning's
-1.5 s), a refresh, never a stack. Placement comes with region 2's field and dungeon steps; the
-Hollowstump's stump disguise (`SpawnStyle` `disguise "stump"`) comes with the step that places it.
+1.5 s), a refresh, never a stack. All three are placed (below); the Hollowstump hides among stumps
+(`SpawnStyle` `disguise "stump"`: the `fen_treasure_trap` recipe and the Hollow's stump-circle event).
 
 ## New kinds 1 (step 127, [PLAN-region2](../PLAN-region2.md))
 Region 2's brute and swarm. Each has its own profile, moves, model and sounds. Neither is placed yet.
@@ -182,6 +182,20 @@ makes the shells throb (2 s, never shortened), then `SpawnStyle` "hatch" brings 
 at any point before smashes it and nothing hatches. API for later steps: `place`, `arm`, `hatch_now`, `smash`,
 `phase`, `pulse_left`, `tag` with `in_tag` / `arm_all` / `all_smashed` / `smash_all` (the Hatching clutch event),
 `latch_target` (the siege's columns), `make` (a boss's Brood), signals `pulsing`, `hatched`, `smashed`.
+**Region 2's cast as placed** (steps 129-157; GDD 09 for the maps):
+
+| Kind | Field (Gloamfen) | Blight Siege | Blightroot Hollow |
+|---|---|---|---|
+| Gristlehop, Mirebulb, Hexlantern, Reedlash, Brinecrab Sentinel, Siltmaw (reused) | the `fen_*` recipes along the loop and spokes | Gristlehops in every wave; a Sentinel in waves 5-6 | its ambush waves, which cast every regular kind of the region |
+| Sporewing | the Sporefields crossfire, guards, passes | flies its own lane (waves 3, 5, 6) | ambush waves |
+| Bogmarshal | the causeway warband | a burrowing column (waves 4, 6) | the combination room's warband |
+| Hollowstump | stump traps among real stumps | – | valve chamber `W`'s urns, the stump-circle event |
+| Gloomtoad | the crossfire; an Elite pack as a field event; Hard adds one to fight events | waves 4-6; the Blightheart's phase 2 elite | ambush waves |
+| Leechling | the nest on the loop (three egg clusters), skirmishes | columns that latch onto wards (waves 3-6) | valve chamber `W`'s pods, the Trial of the Swarm, the hatching clutch, the Matriarch's brood |
+| Rootstalker | the Tanglewood guard and the burrow ambush | – | the cocoon guards; never in a room with roots on Normal |
+| Thornwarden (mini-boss) | – | – | room `B`, drops the Rot Key |
+| Gloam Matriarch (boss) | – | – | arena `M` |
+
 The Bogmarshal (step 126) is placed by region 2's siege and field steps (128-130), like the others.
 Its Burrow order is run by each member's own callbacks (`Enemy._burrow_go`, `_burrow_up`), so it
 finishes even if the commander falls, and a watchdog surfaces anyone a stun or leash cut short.

@@ -1,5 +1,15 @@
 # ShardFall roadmap (from the review of `main` at step 46, Dec 2026; progress updated at step 117)
 
+**Progress, 18 Dec 2026 (steps 118-211): region 2 is built.** Realm Portal → **Gloamfen** (a swamp field with a hub, three
+jump-course spokes to Bloom Idols, a causeway) → **the Blight Siege** (harder, 66 walkers, flooding lane, burrowing
+columns, latching leeches, the Blightheart's tether) → **Blightroot Hollow** (a ring round a draining vat, valves, bloom
+plates, rot bulbs, the Rot Shaft, six dungeon events a run, the Thornwarden mini-boss, the Gloam Matriarch). Behind it:
+a poison hazard set, a jump-course kit, 6 new or evolved kinds, region framework (`RegionDef`), a look pass, a collision
+audit, siege pacing, level bands (Gloamfen field 22-27, Hollow 22-36 on Normal; region 1 +2), boss unique relics. Alongside:
+the builds system (trees, ascendancy, Distorted dungeons, Forge reroll and masterwork), the economy passes, the Compendium
+as a play guide, loot filter and bulk bag tools. Left from region 2: the balance pass (skipped by the owner), the trailer shot and bench scenarios
+(not now), and three look items (Stilthome huts, mist cards, Tanglewood roots). Detail: [PLAN-region2.md](PLAN-region2.md).
+
 **Progress, 15 Dec 2026 (steps 71-117):** the batches A-F (steps 72-78: weapon feel and damage, second
 enemy specials, siege lanes, the Rotbloom heart rebuild, Blender trees and the Spire gate, dismantling and
 components) and **every item of the first playtest** (`docs/PLAN-playtest-1.md`, steps 79-116; player-facing
@@ -220,7 +230,7 @@ Skills: `field-area`, `enemy-kind`, `creature-model`, `sfx`. Bigger model for 8 
     door until region 2's field exists).
 
 ### Phase 5: region 2, the swamp ([GDD 17 F](gdd/17-phase-2.md#region-2-a-swamp-dark-venom-the-next-dungeon-in-the-backlog))
-**Now planned in [PLAN-region2.md](PLAN-region2.md) (step 121), ahead of Phase 4:** region 2 opens through the
+**Built (steps 121-157; [PLAN-region2.md](PLAN-region2.md)), ahead of Phase 4:** region 2 opens through the
 Realm Portal; three Bloom Idols raise the causeway and the harder Blight Siege opens the dungeon; the Deep and a second starter stay for later. Items 17-20
 below are the original outline.
 17. **The second field area** (`field-area`), reached on foot from the Deep, and its camp entry.

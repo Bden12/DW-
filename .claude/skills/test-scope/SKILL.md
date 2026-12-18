@@ -15,7 +15,7 @@ change while iterating, and the wider one once, at the end, before merging.
 | Docs, text, tests, tools | `tools/sh/check.sh` (unit tests) | same |
 | Camp, menus, HUD, field, field packs | `check.sh --smoke` (camp + field, stops at the Spire gate, ~2 min) | same |
 | Spire rooms, waves, hazards, secrets, bosses, enemy stats | `check.sh --spire` (the Spire alone, ~4 min) | `check.sh --full` |
-| Region 2 work (Gloamfen field now; siege, dungeon, boss as their rows land) | `check.sh --region gloamfen [--at field|siege|dungeon]` (unit tests + the bot starting straight in the region; `--at siege` ~3 min, `--at dungeon` (Blightroot Hollow) ~5 min, the whole route ~8 min) | `--smoke` once (region 1 unchanged), and `--full` before a region-wide merge |
+| Region 2 work (Gloamfen field, siege, Blightroot Hollow, boss) | `check.sh --region gloamfen [--at field|siege|dungeon]` (unit tests + the bot starting straight in the region; `--at siege` ~3 min, `--at dungeon` (Blightroot Hollow) ~5 min, the whole route ~8 min) | `--smoke` once (region 1 unchanged), and `--full` before a region-wide merge |
 | Forge, evolution, saves, Hard, anything spanning areas | `check.sh --full` | same |
 | Enemy HP, defence, player damage, weapons (hits to kill) | `tools/hits_table.gd` (seconds) | a `--spire` balance pass |
 | Enemy counts, damage, cooldowns (how hard a room is) | `balance_run.gd -- --spire` ×3 | `balance_run.gd -- --full` ×3 |
