@@ -135,6 +135,8 @@ static func run(player: PlayerController, target: Combatant, id: StringName, bas
 				linked.append(o)
 	if inside:
 		ReactionFx.play(target.get_parent(), id, at, linked, target)
+	if player.build != null:   # step 223: Meltdown Cell rides Overload
+		player.build.fire(BuildEvents.REACTION, {"enemy": target, "reaction": id, "base": base * float(cfg.mult), "result": {}})
 	if hit and player.build != null:
 		player.build.fire(BuildEvents.KILL, {"enemy": target, "result": {}, "reaction": id})
 

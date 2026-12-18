@@ -1099,6 +1099,13 @@ static func _forge_root(menu: MenuScreen, player: PlayerController) -> Array:
 		"desc": "Raise a worn or bagged piece one Mk at a time, up to Mk %d: each adds %d%% to its own ATK or armor stats. Gold, more each Mk, and a Sapstone at Mk %s. Lost if you sell or dismantle the piece." % [
 			Tuning.MASTERWORK_MAX, roundi(Tuning.MASTERWORK_PER_LEVEL * 100), " and ".join(Tuning.MASTERWORK_STONE_LEVELS.map(func(v): return str(v)))],
 		"action": func(): menu.push("Masterwork: choose an item", func(): return _forge_masterwork_items(menu, player))})
+	# Step 223 (R3-18): the lab's schematics, once you have found one.
+	var nsch := Schematics.known_ids(sp).size()
+	if nsch > 0:
+		out.append({"text": "Schematics", "icon": "upgrade", "tag": "%d known" % nsch,
+			"desc": "Lab pieces you can craft for good: %d Lab Scrap and %d shards each. The perk is fixed; the rolls are random." % [
+				Tuning.SCHEMATIC_COST.scrap, Tuning.SCHEMATIC_COST.shards],
+			"action": func(): menu.push("Schematics", func(): return _forge_schematics(menu, player))})
 	var stock := Shop.forge_stock()
 	out.append({"text": "Forge stock", "icon": "gold", "desc": stock.greeting + " Sapstones and weapon components, for gold.",
 		"action": func(): menu.push("Forge stock", func(): return _buy_page(menu, player, stock), stock.greeting)})
@@ -1158,6 +1165,27 @@ static func _forge_masterwork_confirm(menu: MenuScreen, player: PlayerController
 				menu.flash("%s is now Mk %d." % [g.display_name(), g.masterwork])
 				menu.refresh()},
 		{"text": "Back", "icon": "back", "desc": "", "action": func(): menu.back()}]
+
+
+## Step 223 (R3-18): the schematics page. Each row crafts its piece after a question; the blocker text is the tag.
+static func _forge_schematics(menu: MenuScreen, player: PlayerController) -> Array:
+	var p := player.progress
+	var out: Array = []
+	for id in Schematics.known_ids(p):
+		var why := Schematics.blocker(p, id)
+		var d: Dictionary = Schematics.DATA[id]
+		out.append({"text": Schematics.display_name(id), "icon": "upgrade", "tag": why if why != "" else "craft",
+			"tag_color": UiStyle.loss() if why != "" else UiStyle.gain(), "disabled": why != "",
+			"desc": "%s %s: %s %s. %s" % [d.hint, d.family, ArmorPerks.display_name(d.perk), ArmorPerks.describe(d.perk),
+				"You have %d Lab Scrap." % int(p.inventory.materials.get(Tuning.LAB_SCRAP, 0))],
+			"action": func(): menu.ask("Craft %s?" % Schematics.display_name(id),
+				"Costs %d Lab Scrap and %d shards." % [Schematics.scrap_cost(id), Schematics.shard_cost(id)],
+				"Yes, craft it", "No", func():
+					var g := Schematics.craft(p, player.rng, id)
+					menu.flash("Crafted %s." % g.display_name() if g != null else "Not yet: %s." % Schematics.blocker(p, id))
+					menu.refresh())})
+	out.append({"text": "Back", "icon": "back", "desc": "", "action": func(): menu.back()})
+	return out
 
 
 ## Step 169 (B11): the gear early corruption can touch.

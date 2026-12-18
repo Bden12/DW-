@@ -23,7 +23,9 @@ const DISK := &"disk"
 const DODGE := &"dodge"
 const ATTACK := &"attack"
 const STUN := &"stun"   ## step 170: your weapon blow stunned an enemy (not parries, reactions or bursts)
-const ALL := [HIT, CRIT, FINISHER, CHARGED, PARRY, GUARD, KILL, SPELL_CAST, SPELL_HIT, TAKEN, DISK, DODGE, ATTACK, STUN]
+const STATUS := &"status"        ## step 223 (R3-18): you put a status on an enemy (ctx: enemy, status); never from a relic's own chain
+const REACTION := &"reaction"    ## step 223: a reaction went off on an enemy (ctx: enemy, reaction id, damage basis)
+const ALL := [HIT, CRIT, FINISHER, CHARGED, PARRY, GUARD, KILL, SPELL_CAST, SPELL_HIT, TAKEN, DISK, DODGE, ATTACK, STUN, STATUS, REACTION]
 
 ## Every trigger that fires, for listeners that want them all (the HUD, tests).
 signal fired(trigger: StringName, ctx: Dictionary)
@@ -100,6 +102,15 @@ func conditions_hold(conds: Array, ctx: Dictionary) -> bool:
 				var share := p.hp / maxf(p.max_hp, 1.0)
 				if (c.k == "hp_below") != (share < float(c.get("v", 0.5))):
 					return false
+			"status_is":   # step 223: the status that just landed (STATUS trigger)
+				if int(ctx.get("status", -1)) != int(c.status):
+					return false
+			"reaction_is":   # step 223: the reaction that just went off (REACTION trigger)
+				if StringName(ctx.get("reaction", &"")) != StringName(c.get("id", "")):
+					return false
+			"robot":   # step 223: the enemy is a robot (region 3)
+				if not RobotRules.is_robot(enemy):
+					return false
 			"stacks_on_you":
 				var q := _owner as Combatant
 				if q == null or q.statuses.stacks(c.status) < int(c.get("v", 1)):
@@ -144,7 +155,60 @@ func run_effect(e: Dictionary, ctx: Dictionary) -> void:
 				p.relic_extra_strike(foe, ctx, float(e.get("v", 0.5)), float(e.get("delay", 0.1)))
 		"element_burst":   # step 167 (B14): an element tree keystone's area burst (ElementBurst)
 			ElementBurst.run(p, StringName(e.get("burst", "")), ctx)
+		"chain_status":   # step 223 (Arc Coil): the status just applied jumps to the nearest other enemy within radius
+			var src: Combatant = ctx.get("enemy")
+			if p != null and src != null:
+				BuildEvents.chain_status(p, src, e.status, float(e.get("radius", 6.0)))
+		"reaction_blast":   # step 223 (Meltdown Cell): a smaller second blast of the reaction around its target
+			var tgt: Combatant = ctx.get("enemy")
+			if p != null and tgt != null:
+				BuildEvents.reaction_blast(p, tgt, float(ctx.get("base", 0.0)) * float(e.get("v", 0.5)), float(e.get("radius", 3.0)))
+		"scrap_wreck":   # step 223 (Scrapper's Hook): the robot leaves no wreck (nothing to reboot) and bursts into shards
+			var rob: Combatant = ctx.get("enemy")
+			if p != null and rob != null:
+				BuildEvents.scrap_wreck(p, rob, int(e.get("shards_per_level", 3)) * maxi(1, rob.level))
 		"mp":
 			if p != null and p.caster != null:
 				p.caster.mp = minf(p.caster.mp + p.caster.max_mp * float(e.get("v", 0.0)), p.caster.max_mp)
 				ProcFx.mend(p, true)
+
+
+## Arc Coil: `status` jumps to the nearest other living enemy within `radius` of `src` (one stack, no reaction, no
+## second jump: react=false keeps it from firing STATUS again).
+static func chain_status(p: PlayerController, src: Combatant, status: int, radius: float) -> void:
+	if not p.is_inside_tree():
+		return
+	var best: Combatant = null
+	var best_d := radius
+	for n in p.get_tree().get_nodes_in_group("enemies"):
+		var o := n as Combatant
+		if o == null or o == src or o.is_dead():
+			continue
+		var d := o.global_position.distance_to(src.global_position)
+		if d < best_d:
+			best_d = d
+			best = o
+	if best != null:
+		p.inflict(best, status as Enums.Status, 0.0, true, false)
+
+
+## Meltdown Cell: `dmg` to every enemy within `radius` of `tgt` (the reaction's own hit is already done).
+static func reaction_blast(p: PlayerController, tgt: Combatant, dmg: float, radius: float) -> void:
+	if dmg <= 0.0 or not p.is_inside_tree():
+		return
+	for n in p.get_tree().get_nodes_in_group("enemies"):
+		var o := n as Combatant
+		if o != null and not o.is_dead() and o.global_position.distance_to(tgt.global_position) <= radius:
+			Reactions._hit(p, o, dmg)
+
+
+## Scrapper's Hook: no wreck, and a burst of shards where the robot fell.
+static func scrap_wreck(p: PlayerController, rob: Combatant, shards: int) -> void:
+	rob.set_meta(&"no_wreck", true)
+	for n in p.get_tree().get_nodes_in_group("breakables") if p.is_inside_tree() else []:   # the wreck is already down
+		var w := n as RobotWreck
+		if w != null and not w.scrapped and w.global_position.distance_to(rob.global_position) < 1.0:
+			w.strike()
+	if p.progress != null:
+		p.progress.shards_carried += shards
+	rob.popup_text("Scrapped +%d" % shards, Color(1.0, 0.72, 0.25))

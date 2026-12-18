@@ -48,6 +48,7 @@ static func incoming(e: Enemy, damage: float, result: Dictionary) -> float:
 	var wt: int = int(result.get("wtype", -1))
 	if wt == Enums.WeaponType.BLUNT or wt == Enums.WeaponType.CRUSH:
 		chip *= float(Tuning.ROBOT.plate_weak)
+	chip *= 1.0 + float(result.get("plate_bonus", 0.0))   # step 223: Plate Breaker chips
 	_chip(e, chip)
 	return damage * float(Tuning.ROBOT.plate_taken)
 

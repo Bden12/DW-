@@ -19,7 +19,7 @@ static func disk_shop() -> Shop:
 
 
 ## `hard_open`: once Hard is unlocked the shops stock one tier higher (GDD 10).
-static func chip_shop(hard_open: bool = false) -> Shop:
+static func chip_shop(hard_open: bool = false, lab_open: bool = false) -> Shop:
 	var s := _new(&"chip_shop", "Chip Shop", "Alpha and Beta chips. Gamma comes from the Shardkeeper." if hard_open
 		else "Alpha chips. Beta comes once you've tamed the Spire; Gamma from the Shardkeeper.")
 	var stock := SliceContent.shop_chips()
@@ -29,6 +29,10 @@ static func chip_shop(hard_open: bool = false) -> Shop:
 	for c in stock:
 		s.entries.append({"name": c.display_name(), "price": c.price(), "desc": c.describe(), "type": "chip",
 			"make": func(): return ChipDef.make(c.family, c.grade, c.element)})
+	if lab_open:   # step 223 (R3-18): the lab band's stock, once you have met its machines (PlayerProgress.lab_open)
+		for lc in SliceContent.lab_chips():
+			s.entries.append({"name": lc.display_name(), "price": lc.price(), "desc": lc.describe(), "type": "chip",
+				"make": func(): return ChipDef.make(lc.family, lc.grade, lc.element, lc.trig)})
 	return s
 
 

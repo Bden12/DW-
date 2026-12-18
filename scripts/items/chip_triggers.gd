@@ -42,6 +42,16 @@ static func text(c: ChipDef) -> String:
 	return t
 
 
+## Step 223: the summed `v` of the passive (lab) chips of this key socketed in these pieces.
+static func passive_value(pieces: Array, key: StringName) -> float:
+	var v := 0.0
+	for g in pieces:
+		for c in (g as GearItem).chips:
+			if c != null and (c as ChipDef).family == ChipDef.Family.TRIGGER and (c as ChipDef).trig == key:
+				v += _at((c as ChipDef).trig_data(), "v", (c as ChipDef).grade, 0.0)
+	return v
+
+
 ## The rules of every trigger chip socketed in these pieces (weapon, core, board).
 static func rules_for(pieces: Array) -> Array:
 	var out: Array = []

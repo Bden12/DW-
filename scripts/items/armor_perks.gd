@@ -27,6 +27,8 @@ const INFO := {
 	&"firebrand": ["Firebrand", "A critical hit Weakens the enemy (it hits softer)."],
 	&"stoke": ["Stoke", "Each blow you land stokes you (up to 5) to hit harder; getting hit puts it out."],
 	&"ember_trail": ["Ember Trail", "After a kill your steps leave embers that burn enemies for a few seconds."],
+	# Step 223: the lab's answer to lasers, rolled on every core (and fixed on the schematic pieces)
+	&"insulated": ["Insulated", "The first laser hit every 8 s is halved."],
 	# Boards
 	&"slipstream": ["Slipstream", "A kill makes you Hastened for a moment (faster on your feet)."],
 	&"arcane_echo": ["Arcane Echo", "Every third spell costs no MP."],
@@ -45,9 +47,9 @@ const INFO := {
 
 ## What each family can roll (only perks whose effect is built).
 const POOLS := {
-	"Bark Plate": [&"rooted", &"bulwark_stance", &"thornbark", &"last_stand", &"deep_roots", &"groundbreaker"],
-	"Tide Mail": [&"ebb", &"undertow", &"tidewall", &"still_water", &"riptide", &"cleansing_flow"],
-	"Cinder Coat": [&"kindle", &"stoke", &"flashpoint", &"ember_trail", &"overheat", &"firebrand"],
+	"Bark Plate": [&"rooted", &"bulwark_stance", &"thornbark", &"last_stand", &"deep_roots", &"groundbreaker", &"insulated"],
+	"Tide Mail": [&"ebb", &"undertow", &"tidewall", &"still_water", &"riptide", &"cleansing_flow", &"insulated"],
+	"Cinder Coat": [&"kindle", &"stoke", &"flashpoint", &"ember_trail", &"overheat", &"firebrand", &"insulated"],
 	"Scout Board": [&"slipstream"],
 	"Sage Board": [&"arcane_echo", &"leyline", &"quickcast", &"mana_shield", &"spellweave", &"wellspring"],
 	"Bulwark Board": [&"second_wind", &"bloodwell", &"lifebloom", &"overflow", &"heartguard", &"endurance"],
