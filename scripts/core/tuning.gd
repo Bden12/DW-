@@ -771,6 +771,10 @@ const PICKUP_PULL_START := 8.0
 const PICKUP_PULL_ACCEL := 50.0
 const PICKUP_TOUCH := 1.1
 const START_GOLD := 200
+## Step 198: what a killed enemy drops, per enemy level, times its reward multiplier (variants, affinity, distortion).
+const ENEMY_XP_PER_LEVEL := 10
+const ENEMY_SHARDS_PER_LEVEL := 4
+const ENEMY_GOLD_PER_LEVEL := 3
 
 # --- Pack plays and the guard-break (step 69, GDD 17 H) ----------------------------------
 ## A commanderless pack picks a play every PLAY_CD s (random in the range).
