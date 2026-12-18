@@ -605,6 +605,8 @@ func _guard(player: PlayerController, f: SaltmereFlats) -> bool:
 ## Scattergun as a 5-pellet spread), saved a few frames after launch. The south bank pack and the HUD are
 ## cleared first (step 237: they used to swallow the rounds before the shot). Prints one
 ## "round <family> crop x y w h" line per family, a box round it in the saved image, for per-family crops.
+var _rounds: Array = []
+
 func _gun_rounds(player: PlayerController) -> bool:
 	if frames == 40:
 		for e in root.get_tree().get_nodes_in_group("enemies"):
@@ -613,29 +615,38 @@ func _gun_rounds(player: PlayerController) -> bool:
 		arena.rig.distance = 11.0
 	var list: PackedStringArray = OS.get_environment("GUN_ROUNDS").split(",")
 	var gap := 2.6
+	# GUN_SPEED=<m/s> fires at that speed from behind the player and saves once the first round has
+	# flown GUN_TRAVEL m (default 4.5), so trails (the Launcher's smoke) show at a truer speed.
+	var speed := float(OS.get_environment("GUN_SPEED")) if OS.get_environment("GUN_SPEED") != "" else 0.8
+	var start_z := 2.0 if OS.get_environment("GUN_SPEED") != "" else -0.5
 	if frames == 44:
+		_rounds.clear()
 		for i in list.size():
 			var dir := Vector3(0, 0, -1)
-			var from := player.global_position + Vector3((i - (list.size() - 1) * 0.5) * gap, 0.9, -0.5)
+			var from := player.global_position + Vector3((i - (list.size() - 1) * 0.5) * gap, 0.9, start_z)
 			var w := SliceContent.weapon(list[i])
 			var pellets := 5 if list[i] == "Scattergun" else 1
 			for p in pellets:
 				var d := dir.rotated(Vector3.UP, deg_to_rad(lerpf(-12.0, 12.0, p / 4.0)) if pellets > 1 else 0.0)
 				var shot: Projectile
 				if w.blast_radius > 0.0:
-					shot = Projectile.fire_blast(player.get_parent(), from, d, 0.8, 4.0, func(_at): pass,
+					shot = Projectile.fire_blast(player.get_parent(), from, d, speed, 12.0, func(_at): pass,
 						w.color, w.lob, 0.24)
 					if w.lob:
 						shot.show_landing(minf(w.blast_radius, 1.2))
 				else:
-					shot = Projectile.fire(player.get_parent(), from, d, 0.8, 12.0, func(_t): pass, w.color, true,
+					shot = Projectile.fire(player.get_parent(), from, d, speed, 12.0, func(_t): pass, w.color, true,
 						0.12 if pellets > 1 else 0.18)
 				RoundFx.attach(shot, d, list[i])
+				_rounds.append(shot)
 			RoundFx.muzzle(player.get_parent(), from + dir * 0.5, dir, w.color)
-	if frames == 58:
+	var travel := float(OS.get_environment("GUN_TRAVEL")) if OS.get_environment("GUN_TRAVEL") != "" else 4.5
+	var flown: bool = OS.get_environment("GUN_SPEED") != "" and frames > 44 and \
+		(not is_instance_valid(_rounds[0]) or _rounds[0]._travelled >= travel)
+	if frames == 58 and OS.get_environment("GUN_SPEED") == "" or flown:
 		var cam := root.get_viewport().get_camera_3d()
 		for i in list.size():
-			var mid := player.global_position + Vector3((i - (list.size() - 1) * 0.5) * gap, 0.9, -1.5)
+			var mid := player.global_position + Vector3((i - (list.size() - 1) * 0.5) * gap, 0.9, start_z - 1.0)
 			var a := cam.unproject_position(mid + Vector3(-gap * 0.5, 0, -1.6))
 			var b := cam.unproject_position(mid + Vector3(gap * 0.5, -0.9, 1.6))
 			print("round %s crop %d %d %d %d" % [list[i], minf(a.x, b.x), minf(a.y, b.y),
