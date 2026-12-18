@@ -24,23 +24,24 @@ python3 tools/balance_report.py /tmp/run*.log
 ```
 - `--spire` judges **Normal** only (its Hard run has no forge or evolution, so Hard reads far high).
   `--full` is needed for Hard and field numbers. Bosses: 6 Spire-only runs (two batches of 3).
-- `--spire` needs the saved entry from a previous `--full` run; a fresh container has none.
+- `--spire` starts from this machine's last `--full` entry, else the committed `tests/fixtures/spire_entry.json`.
 - Sanity first: the "Normal run" time must not be -1 and Normal rooms (`N:a`…) must appear.
 - Grep the report; never paste a raw log. `tools/boss_hits.gd` prints each boss blow's size.
 
 ## 3. Read it against the targets (GDD 09: Balance pass, Balance model, Boss balance)
 - Targets are for the **skilled** player (dodges, guards, parries); the plain dodger and the bot
   (never dodges, immortal in the dungeon) are the floor and ceiling.
-- Normal dodger per room (step 45 C): A 53%, B 40%, C about 110% (target), boss judged "at a
-  person's pace" (`PERSON_PACE`). A run uses 2-4 disks; Hard about twice that.
+- **Normal targets = the accepted baseline (GDD 09 step 235, owner's playtest of 18 Dec 2026)**: skilled
+  A 45%, B 45%, C 51%, trial 34%, boss ~630% at a person's pace (`PERSON_PACE`); 0-2 disks, no skilled KO;
+  tech ~160 after the Normal clear. A median >20% off is drift to look at. Hard about twice Normal.
 - The bot's hits to kill run about twice the table's; use the table for minimums, the bot for feel.
 - A single number off by under ~15% from three runs is noise. Change one lever at a time.
 - Anything needing a new design (a room's layout, a boss's phases) is not tuning: stop and tell the user.
 
 ## 4. Propose, apply, record
-1. State the finding in one line per room ("Ambush C: dodger 140% vs 110% target").
+1. State the finding in one line per room ("Ambush C: skilled 70% vs 51% accepted").
 2. Make the smallest diff in `Tuning` / the room's wave list (enemy count in a wave +-1, one multiplier, one cooldown; each move at most about 15-20%), not a new mechanic. Changes to saves, the boss rules or Hard's scaling are not tuning: ask first.
-3. Batch the edits, then rerun only the affected check (table, then one batch of 3) and compare to the previous medians. Two reruns that don't converge: stop, report the numbers, ask the user. Before merging, `check.sh --full` once (`test-scope`).
+3. Batch the edits, then rerun only the affected check (table, then one batch of 3) and compare to the previous medians. Two reruns that don't converge: stop, report the numbers, ask the user. Before merging, the run `tools/sh/scope.py` names once (`test-scope`; `--spire` for Spire numbers).
 4. Record the new medians in a short GDD 09 "Balance pass (step N)" subsection (table of before/after medians, the changes with their values, "still open"; under about 20 lines), like the earlier
    passes, and tell the user what moved. Then `verify-and-ship`.
 

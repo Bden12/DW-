@@ -25,8 +25,8 @@ note when a step is left half done. Design lives in GDD 09 (Field areas, Dungeon
 | 2 | Hazard set built and in the gallery | `dungeon` step 3, GDD 14 | `render.sh hazard_gallery` |
 | 3 | Field area: map, packs, events, gate, waystone | `field-area` | `check.sh --smoke` |
 | 4 | Portal entry | `portal-entry.md` | `--smoke` |
-| 5 | Dungeon: map, rooms, hazards, dressing, secrets | `dungeon` | `--spire` while iterating, `--full` once |
-| 6 | Boss: GDD 18 loop, phases, break part | `enemy-kind`, `dungeon` | `--spire`, boss runs |
+| 5 | Dungeon: map, rooms, hazards, dressing, secrets | `dungeon` | `--region <key> --at dungeon` |
+| 6 | Boss: GDD 18 loop, phases, break part | `enemy-kind`, `dungeon` | `--region <key> --at dungeon`, boss runs |
 | 7 | Balance pass | `balance-pass` | table + 3 runs |
 | 8 | Docs, trailer shot, perf | `verify-and-ship`, `benchmark` | unit; bench counts |
 

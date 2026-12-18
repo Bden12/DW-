@@ -4,42 +4,26 @@
 - BLOCK (exit 2, the message goes back to the model) when a test is clearly not needed:
   * Godot's unit tests or the bot run directly instead of through tools/sh/check.sh (raw output is
     thousands of noise lines);
-  * a bot run (check.sh --smoke/--spire/--full, balance_run.gd) when every changed file is docs,
-    text, skills, tools or unit tests, where the unit tests alone are enough.
+  * a bot run (check.sh --smoke/--spire/--late/--full/--region, balance_run.gd) when every changed file
+    is docs, text, skills, tools or unit tests, where the unit tests alone are enough.
+  * a bot run wider than the changed files need, or a run of the wrong region (tools/sh/scope.py,
+    the same table agents read: e.g. --full for a region-2 file, or --full where --late is enough).
 - ASK (the user decides) when a bot run could be needed:
   * the changed files include the bot or check scripts themselves;
   * nothing has changed at all (the last commit already passed);
-  * the run is wider or narrower than the changed files call for (see needed_level()).
+  * the run is narrower than the changed files call for (fine while iterating, not for sign-off).
 - Otherwise allow. FORCE_CHECK=1 in the command skips this hook. Any failure in the hook allows the command.
 """
 import json
+import os
 import re
-import subprocess
 import sys
 
-CHEAP = ("docs/", "tests/unit/", "tools/", ".claude/", ".agents/", "README", "CLAUDE.md", "AGENTS.md", ".gitignore")
-# Cheap-looking paths that are themselves part of a bot run: changing them may need one.
-INFRA = ("tests/smoke_", "tests/run_tests", "tests/test_case", "tools/balance_", "tools/sh/check.sh",
-         "tools/hits_table", "tools/boss_hits", "tools/simulate")
-# Files whose change only a dungeon run (or a full playthrough) can answer.
-DUNGEONISH = re.compile(r"spire|dungeon|boss|leviathan|hazard|forge|evolution|evolve|save|difficult|hard|"
-                        r"tuning|enemies/|ambush|trial|secret|crown|floor_|encounter|tile_layout|drops|loot", re.I)
-LEVEL = {"smoke": 1, "spire": 2, "full": 3}
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools", "sh"))
+from scope import CHEAP, changed_files, infra_files, needed_runs  # noqa: E402  (one table for hook and agents)
 
-
-def changed_files():
-    out = set()
-    for cmd in (["git", "diff", "--name-only", "origin/main...HEAD"], ["git", "diff", "--name-only", "HEAD"],
-                ["git", "ls-files", "--others", "--exclude-standard"]):
-        r = subprocess.run(cmd, capture_output=True, text=True, timeout=20)
-        if r.returncode == 0:
-            out.update(l for l in r.stdout.splitlines() if l.strip())
-    return out
-
-
-def needed_level(files):
-    """The narrowest bot run these files call for: smoke (camp, field, menus) or full (dungeon and beyond)."""
-    return "full" if any(DUNGEONISH.search(f) for f in files if f.startswith(("scripts/", "scenes/", "assets/"))) else "smoke"
+# What each region-1 bot run covers (a --full run is all three).
+COVERS = {"smoke": {"smoke"}, "spire": {"spire"}, "late": {"late"}, "full": {"smoke", "spire", "late", "full"}}
 
 
 def ask(reason):
@@ -67,9 +51,9 @@ def main():
     # Only where a command starts (line start, after ; && | or a subshell paren), so a script or commit
     # message that merely mentions "check.sh --full" doesn't trigger it.
     start = r"(?:^|[;&|]|\n)\s*(?:\w+=\S+\s+)*(?:bash\s+)?"
-    m = re.search(start + r"\S*check\.sh\s+--(smoke|spire|full)", cmd)
-    if not m and not re.search(start + r"\S*godot\S*\s.*res://tools/balance_run\.gd", cmd, re.I) \
-            and not re.search(start + r"\$GODOT\s.*res://tools/balance_run\.gd", cmd):
+    m = re.search(start + r"\S*check\.sh\s+--(smoke|spire|late|full|region)(?:\s+(\w+))?", cmd)
+    balance = re.search(start + r"(?:\S*godot\S*|\$GODOT)\s.*res://tools/balance_run\.gd", cmd, re.I)
+    if not m and not balance:
         return 0
     flag = m.group(1) if m else ("full" if "--full" in cmd else "spire")
     try:
@@ -79,7 +63,7 @@ def main():
     if not files:
         return ask("Nothing has changed since origin/main, and the last commit already passed its checks (skill "
                    "test-scope). Run a bot anyway?")
-    infra = sorted(f for f in files if f.startswith(INFRA))
+    infra = infra_files(files)
     if all(f.startswith(CHEAP) or f.endswith(".md") for f in files):
         if infra:
             return ask("Only docs, tools and tests changed, but this includes the check or bot scripts (%s): a bot "
@@ -87,13 +71,26 @@ def main():
         return block("Every changed file is docs, text, tests, tools or skills, so the unit tests alone are enough "
                      "(skill test-scope). Run tools/sh/check.sh with no flag. If a bot run is really needed, add "
                      "FORCE_CHECK=1 to the command.")
-    need = needed_level(files)
-    if LEVEL[flag] < LEVEL[need]:
-        return ask("The changed files touch the dungeon, bosses, hazards, forge, evolution, saves or difficulty, which "
-                   "--%s can't sign off (test-scope). Run --%s anyway?" % (flag, flag))
-    if LEVEL[flag] > LEVEL[need] and flag != "spire":
-        return ask("Nothing changed touches the dungeon or later phases, so --smoke (about 2 min) may be enough. "
-                   "Run the full playthrough (10-15 min) anyway?")
+    if infra or balance:
+        return 0   # the bot itself changed, or a balance run: the agent knows which mode it is checking
+    runs = [r[2:] for r in needed_runs(files)]   # e.g. ["full", "region gloamfen"]
+    regions = [r.split()[1] for r in runs if r.startswith("region")]
+    r1 = set().union(*(COVERS[r] for r in runs if r in COVERS)) - {"full"}
+    want = "tools/sh/scope.py says: " + ", ".join("--" + r for r in runs)
+    if flag == "region":
+        if m.group(2) in regions:
+            return 0
+        return block("No changed file belongs to region '%s' (%s). Run that instead, or add FORCE_CHECK=1 if this "
+                     "region really needs it." % (m.group(2), want))
+    have = COVERS[flag] - {"full"}
+    if not r1:
+        return block("Only later-region files changed, which a region-1 run (--%s) never plays (%s). Run that "
+                     "instead, or add FORCE_CHECK=1 if region 1 really needs a run." % (flag, want))
+    if not r1 <= have:
+        return ask("--%s can't sign off these files (%s); fine while iterating. Run it?" % (flag, want))
+    if have - r1:
+        return block("--%s is wider than these files need (%s): run that, it is minutes shorter (skill test-scope). "
+                     "Add FORCE_CHECK=1 only if you know a wider run is needed (say why to the user)." % (flag, want))
     return 0
 
 
