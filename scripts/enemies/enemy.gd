@@ -706,6 +706,7 @@ func _affinity_field(at: Vector3) -> void:
 
 func modify_incoming(damage: float, result: Dictionary) -> float:
 	damage = RobotRules.incoming(self, damage, result)   # step 219: a robot's plates
+	damage *= LabStudy.mult(kind)   # step 227: a studied kind takes +10% (a lab terminal's log)
 	if module != null and not result.get("dot", false):
 		damage *= module.damage_taken_mult()   # step 225: a shield emitter module
 	# Tethered (step 37): a share of it goes down the beam to the other.

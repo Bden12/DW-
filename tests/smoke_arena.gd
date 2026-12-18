@@ -809,6 +809,22 @@ func _field_phase(player: PlayerController) -> void:
 						if not ev.done:
 							player.global_position = ev.cache.global_position + Vector3(-1.2, 0.1, 0)
 							ev.cache.interact(player)
+		"solve":   # step 227 (R3-09): what a player does to a relay's puzzle
+			(f as AetherworksField).puzzles.bot_solve(wp.i)
+		"relay":
+			var rl: PowerRelay = (f as AetherworksField).puzzles.relays[wp.i]
+			if not rl.is_lit:
+				rl.interact(player)
+				return
+		"console":
+			var con: BlastConsole = (f as AetherworksField).puzzles.console
+			if not con.is_powered:
+				con.interact(player)
+				return
+		"terminal":
+			for t in (f as AetherworksField).puzzles.terminals:
+				if _flat_dist(t.global_position, wp.at) < 5.0 and not t.read:
+					t.interact(player)
 		"stone":
 			if f.extra_waystones.size() > 0:
 				f.extra_waystones[0].interact(player)

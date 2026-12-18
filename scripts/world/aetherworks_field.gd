@@ -30,6 +30,7 @@ const FIELD_BAND := Vector2i(30, 35)
 const CRUCIBLE_BAND := Vector2i(30, 44)
 const SIEGE_FLAG := &"siege_aetherworks"
 const GATE_SHUT := "The Crucible's blast doors are sealed. The Lockdown must be broken first."
+const GATE_POWERED := "The blast doors have power, but the Lockdown holds them shut. Break it to open the Crucible."
 const MAP := [
 	"###################################################",
 	"##############...........E...........##############",
@@ -41,18 +42,18 @@ const MAP := [
 	"##############..................................###",
 	"#############################################...###",
 	"####....................................#####...###",
-	"####...$............................$.G.#####...###",
+	"####...$..............l...........l.$.G.#####...###",
 	"####......................e.............#####...###",
 	"####.....,,,,,p,,,,,,,,,,,,,,,,,,,,,,,,,,,###...###",
 	"####.....,..............................#,###...###",
 	"####.....,...........e...............qg.#,###...###",
-	"####.....,......................a.......#,###...###",
-	"####.....,...............K..............#,###...###",
+	"####.....,......l...............a.......#,###...###",
+	"####.....,...............K..l...........#,###...###",
 	"#########,#######,#######################,###...###",
 	"#########,#######,##################.....,......###",
 	"#########,#######,##################.....,......###",
 	"###......,......#,##################.....,....$.###",
-	"###..g...,......#,##################.....,......###",
+	"###..g..l,......#,##################.....,......###",
 	"###......,......#,##################.g...,..p...###",
 	"###......,......#,##################.....,......###",
 	"###..G...,.z....#,##################.....,......###",
@@ -62,23 +63,23 @@ const MAP := [
 	"###.$....,......#,##################.z...,.ffff.###",
 	"###......,......#,##################.....,.ffff.###",
 	"###......,......#y##################.....,.ffff.###",
-	"###......,...$..#,##...........#####.....,......###",
-	"###......,......#,##...........#####.....,.....$###",
+	"###......,...$..#,##...........#####.....,...l..###",
+	"###.....l,......#,##...........#####.....,.....$###",
 	"###......,......#,##...........#####.....,..e...###",
 	"###......,......y,##...........#####...p.,......###",
-	"###......,......#,##...........#####.....,......###",
+	"###......,......#,##...........#####.....,.l....###",
 	"###..g...,..p...#,#######,##########.....,......###",
 	"###......,......#,#######,##########.....,...G..###",
-	"###......,......#,#######,##########.....,.q....###",
+	"###....l.,......#,#######,##########.....,......###",
 	"###......,......#,#######,##########.....,......###",
-	"###......,......#,#######,##########.....,......###",
+	"###......,......#,#######,##########..l..,q.....###",
 	"#########,##.....,.......,..ffff.......##,#########",
 	"#########,##.............,..ffff.......##,#########",
 	"#########,##.............,..ffff.......##,#########",
 	"#########,##....e......p.,..ffff....$..##,#########",
 	"#########,##........l....,.............##,#########",
 	"########,,,,,............,............,y,,#########",
-	"############.......h.N...,.......e.....############",
+	"############.......h.N...,.....l.e.....############",
 	"############.............,.............############",
 	"############..g.......u..,........$....############",
 	"############.............,.............############",
@@ -108,7 +109,7 @@ const PACK_AT := {
 	Vector2i(30, 5): "aw_warband",        # the blast doors (an Overseer leads)
 }
 ## Each relay's guard pack (R3-09 binds them to the relays), by the guard cell.
-const GUARD_AT := {Vector2i(6, 26): "aw_conduit_ambush", Vector2i(37, 14): "aw_skirmish", Vector2i(43, 38): "aw_overflow"}
+const GUARD_AT := {Vector2i(6, 26): "aw_conduit_ambush", Vector2i(37, 14): "aw_skirmish", Vector2i(42, 40): "aw_overflow"}
 ## Coolant vents round the Gardens' kill zone (cells).
 const KILL_ZONE_VENTS := [Vector2i(11, 35), Vector2i(13, 37), Vector2i(10, 37)]
 ## Cargo containers on the Dock (cells; each a solid 5 x 2.6 x 5 m box).
@@ -144,6 +145,7 @@ var scout: Npc
 var shutters := {}
 var pack_cells := {}                    # cell -> Array[Enemy]
 var guard_packs := {}                   # guard cell -> Array[Enemy] (relay slots)
+var puzzles: GroundsPuzzles             # R3-09 (step 227): relays, alarm, terminals, Proving Range (grounds_puzzles.gd)
 
 
 signal shortcut_opened(cell: Vector2i)
@@ -211,6 +213,12 @@ func _populate() -> void:
 	_build_dome()
 	_gate()
 	_signpost()
+	puzzles = GroundsPuzzles.build(self)   # step 227 (R3-09): last, so it sees the packs, the gate and the keep-clear list
+
+
+## The lab's own events join the common ones (step 227): no meteors or travellers inside the fence.
+func event_kinds() -> Array:
+	return [&"elite", &"rockslide", &"burrow", &"colour", &"surge", &"scout", &"cairns", &"satchel", &"well"] + GroundsEvents.KINDS
 
 
 func _hazard(kind: FloorHazard.Kind, cell: Vector2i) -> void:
@@ -494,6 +502,13 @@ func route() -> Array:
 	out.append({"at": l.center_v(_nearest(l.find("z"), Vector2i(11, 24))), "action": "trip"})
 	out.append({"at": l.center_v(_nearest(l.find("g"), Vector2i(5, 21))) + west, "action": "bloom"})
 	out.append({"at": l.center_v(_nearest(l.find("$"), Vector2i(4, 28))) + front, "action": "chests"})
+	# Relay 1 (step 227): its guards, the prism puzzle (two blows), the pocket's door, the relay, a terminal
+	out.append({"at": l.center_v(Vector2i(8, 27)), "action": "pack"})
+	out.append({"at": l.center_v(Vector2i(9, 23)), "action": "solve", "i": 0})
+	out.append({"at": l.center_v(Vector2i(7, 23)), "action": "walk"})
+	out.append({"at": l.center_v(Vector2i(5, 24)) + Vector3(0, 0, -1.8), "action": "relay", "i": 0})
+	out.append({"at": l.center_v(Vector2i(9, 23)), "action": "walk"})
+	out.append({"at": l.center_v(Vector2i(8, 22)), "action": "terminal"})
 	# The Range
 	out.append({"at": l.center_v(Vector2i(9, 13)), "action": "walk"})
 	out.append({"at": l.center_v(_nearest(l.find("$"), Vector2i(7, 10))) + front, "action": "chests"})
@@ -505,6 +520,10 @@ func route() -> Array:
 	out.append({"at": l.center_v(_nearest(l.find("a"), Vector2i(32, 15))), "action": "walk"})
 	out.append({"at": l.center_v(_nearest(l.find("g"), Vector2i(38, 14))) + west, "action": "bloom"})
 	out.append({"at": l.center_v(_nearest(l.find("$"), Vector2i(36, 10))) + front, "action": "chests"})
+	# Relay 2 (step 227): its guards, then the relay; the alarm box and a terminal on the way
+	out.append({"at": l.center_v(Vector2i(37, 12)), "action": "pack"})
+	out.append({"at": l.center_v(Vector2i(38, 10)) + Vector3(-1.8, 0, 0), "action": "relay", "i": 1})
+	out.append({"at": l.center_v(Vector2i(34, 11)), "action": "terminal"})
 	# The Yard
 	out.append({"at": l.center_v(Vector2i(41, 14)), "action": "walk"})
 	out.append({"at": l.center_v(Vector2i(41, 18)), "action": "walk"})
@@ -518,6 +537,20 @@ func route() -> Array:
 	ev_near.call(Vector2i(44, 33), 3.0)
 	out.append({"at": l.center_v(_nearest(l.find("z"), Vector2i(37, 28))), "action": "trip"})
 	out.append({"at": l.center_v(_nearest(l.find("p"), Vector2i(39, 34))), "action": "pack"})
+	# Relay 3 (step 227): its guards, the breakers (A up, B up, C down), the pocket's door, the relay
+	out.append({"at": l.center_v(Vector2i(42, 38)), "action": "pack"})
+	out.append({"at": l.center_v(Vector2i(43, 34)), "action": "terminal"})
+	out.append({"at": l.center_v(Vector2i(45, 34)), "action": "solve", "i": 2})
+	out.append({"at": l.center_v(Vector2i(46, 35)), "action": "walk"})
+	out.append({"at": l.center_v(Vector2i(45, 37)) + Vector3(0, 0, -1.8), "action": "relay", "i": 2})
+	out.append({"at": l.center_v(Vector2i(46, 35)), "action": "walk"})
+	# The console north of the dome (all three relays are lit), then back to the Yard's lane
+	out.append({"at": l.center_v(Vector2i(41, 30)), "action": "walk"})
+	out.append({"at": l.center_v(Vector2i(41, 12)), "action": "walk"})
+	out.append({"at": l.center_v(Vector2i(27, 14)), "action": "walk"})
+	out.append({"at": l.center_v(Vector2i(25, 16)) + Vector3(0, 0, -1.8), "action": "console"})
+	out.append({"at": l.center_v(Vector2i(41, 12)), "action": "walk"})
+	out.append({"at": l.center_v(Vector2i(41, 25)), "action": "walk"})
 	# North along the Yard's service lane to the doors
 	out.append({"at": l.center_v(Vector2i(41, 25)), "action": "walk"})   # round the pond's west bank, never across it
 	out.append({"at": l.center_v(Vector2i(45, 22)), "action": "walk"})

@@ -11,8 +11,7 @@ Glyphs (FieldArea's own plus the lab's):
   E blast door (the Crucible's gate)   w Crucible gate stone (the Door Core's heart, R3-10)
   p pack   q relay guard pack   a drop-in ambush   z trip zone   e event spot   $ chest   g aether bloom
   f a jump course's pool (open ground, not walkable)   y a shortcut shutter (opens from the far side)
-  Slots for the next rows (plain ground until then): G power relay (R3-09), K blast-door console (R3-09),
-  l lab terminal (R3-09), 1-4 / M the Lockdown Siege's lanes and drop pods (R3-10; the arena is ARENA below).
+  G power relay, K blast-door console, l lab terminal (R3-09, step 227); slots for the next rows: 1-4 / M the Lockdown Siege's lanes and drop pods (R3-10; the arena is ARENA below).
 """
 from collections import deque
 
@@ -87,8 +86,11 @@ put(25, 16, "K")                # the console, north of the dome
 put(36, 10, "$")
 put(44, 22, "p")                # Yard guard (Bulwarks)
 put(44, 33, "e"); put(47, 32, "$"); put(37, 22, "g"); put(46, 20, "$"); put(37, 28, "z")
-put(45, 37, "G"); put(43, 38, "q")    # relay 3 slot
+put(45, 37, "G"); put(42, 40, "q")    # relay 3 slot (its guards stand clear of the relay's walled pocket)
 put(39, 34, "p")                # Yard tank row (swarm)
+# Lab terminals (R3-09): the Field Office's first one is above; the studies, schematics and hints (AetherworksField.TERMINALS).
+for tc, tr in ((31, 47), (8, 32), (8, 21), (7, 38), (22, 10), (16, 15), (34, 10), (28, 16), (43, 35), (45, 31), (38, 40)):
+    put(tc, tr, "l")
 put(30, 5, "p")                 # the doors' warband
 # The gate, the Crucible's stone, the siege slot.
 put(25, 1, "E"); put(25, 4, "w"); put(25, 33, "g"); put(22, 34, "$")

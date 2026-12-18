@@ -31,7 +31,8 @@ const WELL_CHOICES := [
 const TITLES := {&"meteor": "shard meteor", &"traveler": "lost traveller", &"elite": "Elite pack",
 	&"rockslide": "rockslide", &"burrow": "burrow ambush", &"colour": "colour pack", &"surge": "bloom surge",
 	&"scout": "caged scout", &"cairns": "cairn lights", &"trader": "wandering trader",
-	&"satchel": "fallen satchel", &"well": "aether well", &"hunt": "the hunt"}
+	&"satchel": "fallen satchel", &"well": "aether well", &"hunt": "the hunt",
+	&"supply": "supply drop", &"specimen": "escaped specimen", &"malfunction": "malfunction", &"cache": "data cache"}
 
 
 static func title_of(kind: StringName) -> String:
@@ -46,6 +47,7 @@ static func set_up(f: FieldArea, ev: Dictionary) -> void:
 		&"trader": _trader(f, ev)
 		&"satchel": _satchel(f, ev)
 		&"well": _well(f, ev)
+		&"supply", &"specimen", &"malfunction", &"cache": GroundsEvents.set_up(f, ev)   # step 227 (R3-09)
 
 
 ## Starts what needs starting when a player first comes near.
@@ -69,6 +71,8 @@ static func pay(f: FieldArea, ev: Dictionary, p: PlayerController) -> void:
 			f.reveal_requested.emit(ev.chest.global_position)
 		&"cairns":
 			ev["reward_chest"] = f._chest(ev.at + Vector3(0, 0.1, 0), "hidden_chest")
+		&"supply", &"specimen", &"malfunction", &"cache":
+			GroundsEvents.pay(f, ev, p)   # step 227 (R3-09)
 		&"satchel":
 			f.event_reward.emit(SATCHEL_SHARDS, SATCHEL_GOLD, ev.cache.global_position + Vector3(0, 0.5, 0))
 
