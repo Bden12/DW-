@@ -418,7 +418,7 @@ about six nodes before a keystone); a keystone bought before step 203 under toda
 it only check the path). Refunds return what was paid, so old saves gain nothing. Rarity is scarce again (GDD 07); with it the
 Hard selling haul fell to about 20,600-24,500 gold a clear (**1.5x** the ~14,000 picked up; under step 198's 2x).
 **Normal selling fell too** (5,274 to 2,564-4,023 a clear: total gold ~9.5k to ~7.2k), against step 198's "Normal stays near
-today's"; left as is pending the owner (the grind ask and playtest 1's "+50% sell" pull opposite ways).
+today's". **Owner's call (Dec 18 2026): keep it** (the grind wins over playtest 1's "+50% sell").
 Dismantle shards, components and Prime fodder fall with rarity too, on purpose. The `_early` preset (3 arm nodes) now costs ~936.
 
 **Gold sink (step 205).** After step 203 a Normal clear brings ~7,000 gold (pickups + selling) and a Hard clear ~35,000.
