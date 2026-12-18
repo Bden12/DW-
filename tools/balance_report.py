@@ -150,6 +150,8 @@ def main():
                 by_grade[k].append(c_g[k])
             for k in set(list(c_t) + ["weapon", "armor", "chip", "disk", "material", "key"]):
                 by_type[k].append(c_t[k])
+        sells = [sum(x.get("sell", 0) for x in r["loot"] if mode_of(x["area"]) == m) for r in runs]
+        print(f"  {m}: gear sell value {med(sells):g} (what selling every dropped piece would add)")
         print(f"  {m}: rarity " + ", ".join(f"{k} {med(v):g}" for k, v in by_rar.items() if max(v) > 0)
               + " | grade " + ", ".join(f"{k} {med(v):g}" for k, v in by_grade.items() if max(v) > 0)
               + " | kind " + ", ".join(f"{k} {med(v):g}" for k, v in sorted(by_type.items()) if max(v) > 0))

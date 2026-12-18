@@ -59,3 +59,6 @@ Rules: GDD 06 (equipment and items), GDD 07 (loot), GDD 11 (endgame); numbers in
 - Bag size depends on the highest unlocked mode, not the current one, so switching back to Normal never strands
   items. Call `progress.refresh_bag()` after records change or a load.
 - Weapon ATK in menus is `GearItem.shown_atk` (it includes `Tuning.WEAPON_DAMAGE_MULT`); don't print the raw base.
+- Selling has its own rarity curve and grade share (`Tuning.SELL_RARITY_VALUE`, `sell_ratio`, step 198); `FODDER_RARITY_VALUE`
+  also drives buy prices, the Curio premium, Prime fodder and dismantle shards, so never tune selling through it. The balance
+  report's "gear sell value" line measures selling (the bot never sells); targets are in GDD 22 Economy targets.

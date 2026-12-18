@@ -30,7 +30,7 @@ var _kills: Array = []     # finished records
 var _hits: Dictionary = {} # area -> {all, plain, hp}
 var _area_level := {}      # area -> player level on first entry
 var _enemy_levels := {}    # area -> [min, max]
-var _loot: Array = []      # {area, type, rarity, grade}
+var _loot: Array = []      # {area, type, rarity, grade, sell (gear)}
 var _pickups_seen := {}
 var _sims := {}            # name -> {pool, disks, kos: [], disks_used}
 var _econ := {}            # area -> {gold, shards, xp}
@@ -184,6 +184,7 @@ func _track(player: PlayerController) -> void:
 				row.type = "weapon" if item.is_weapon() else "armor"
 				row.rarity = int(item.rarity)
 				row.grade = int(item.grade())
+				row.sell = item.sell_price()   # step 198: what selling every dropped piece would add
 			elif item is ChipDef:
 				row.grade = int(item.grade)
 			_loot.append(row)

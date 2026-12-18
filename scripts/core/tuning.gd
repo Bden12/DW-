@@ -572,6 +572,17 @@ static func disk_cooldown(id: StringName) -> float:
 
 
 const SELL_RATIO := 0.375   ## selling stays better gold than dismantling (DISMANTLE_GOLD_RATIO of this)
+## Step 198 (GDD 22 Economy targets): selling on Hard paid 3.1x the gold picked up (48,300 vs 15,400 a clear).
+## Gamma and up sell for SELL_RATIO_HIGH, and selling has its own, flatter rarity curve (Common and Rare as
+## before; buy prices, Prime fodder and dismantle shards keep FODDER_RARITY_VALUE). Target: about 2x on Hard.
+const SELL_RATIO_HIGH := 0.3
+const SELL_HIGH_GRADE := Enums.Grade.GAMMA
+const SELL_RARITY_VALUE := [1.0, 2.0, 3.0, 4.0, 6.0]
+
+
+## The share of a piece's base price it sells for, by grade.
+static func sell_ratio(grade: int) -> float:
+	return SELL_RATIO_HIGH if grade >= SELL_HIGH_GRADE else SELL_RATIO
 
 # --- Dismantling and upgrade components (GDD 06 Dismantling, GDD 04) -------------------
 ## Dismantling a bag weapon gives gold, shards and its family's component (stored in
@@ -778,6 +789,10 @@ const PICKUP_PULL_START := 8.0
 const PICKUP_PULL_ACCEL := 50.0
 const PICKUP_TOUCH := 1.1
 const START_GOLD := 200
+## Step 198: what a killed enemy drops, per enemy level, times its reward multiplier (variants, affinity, distortion).
+const ENEMY_XP_PER_LEVEL := 10
+const ENEMY_SHARDS_PER_LEVEL := 4
+const ENEMY_GOLD_PER_LEVEL := 3
 
 # --- Pack plays and the guard-break (step 69, GDD 17 H) ----------------------------------
 ## A commanderless pack picks a play every PLAY_CD s (random in the range).

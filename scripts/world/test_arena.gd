@@ -1189,8 +1189,9 @@ func _award_xp(xp: int) -> void:
 
 func _on_enemy_died(who: Combatant) -> void:
 	var e := who as Enemy
-	var xp := roundi(10 * e.level * e.reward_mult)
-	_drop_currency(e.global_position, roundi(4 * e.level * e.reward_mult), roundi(3 * e.level * e.reward_mult))
+	var xp := roundi(Tuning.ENEMY_XP_PER_LEVEL * e.level * e.reward_mult)
+	_drop_currency(e.global_position, roundi(Tuning.ENEMY_SHARDS_PER_LEVEL * e.level * e.reward_mult),
+		roundi(Tuning.ENEMY_GOLD_PER_LEVEL * e.level * e.reward_mult))
 	_award_xp(xp)
 	progress.add_kill(Goals.kill_key(e.kind))
 	if e.variant >= Enums.Variant.ELITE:
