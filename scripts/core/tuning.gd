@@ -285,7 +285,21 @@ const REACTIONS := {
 	&"blight": {"mult": 0.8, "radius": 3.0},
 	&"sunder": {"mult": 1.0, "stagger": 1.2, "taken": 1.3, "secs": 4.0},
 	&"arc_bleed": {"mult": 0.8, "jumps": 2, "radius": 5.0},
+	# Step 219 (plan row R3-04): Shock + Burn. Robots in the blast also lose a plate and short-circuit for twice as long.
+	&"overload": {"mult": 1.0, "splash": 0.7, "radius": 3.0, "plates": 1, "stun_mult": 2.0},
 }
+
+## Step 219 (plan row R3-04, docs/PLAN-region3.md "Danger and builds"): the robot and experiment family rules.
+## Plates: a robot's plate HP is a share of its max HP, split into `plates` equal plates (a profile may set
+## its own `plates`); while any stand it takes `plate_taken` of every direct hit and the hit chips the plates
+## (Blunt and Crush x `plate_weak`). Exposed ignores them; Sunder strips them; Overload breaks one.
+const ROBOT := {
+	"plate_share": 0.30, "plates": 3, "plate_taken": 0.6, "plate_weak": 2.0,
+	"dot_duration": 0.5,          # Poison and Bleed last this share as long on a robot
+	"short_circuit": 1.5,         # seconds stunned when Shock reaches full stacks (bosses: break gauge instead)
+	"wreck_secs": 6.0, "reboot_hp": 0.5, "reboot_range": 10.0, "max_reboots": 2,
+}
+const EXPERIMENT_BURN_MULT := 1.5   # Burn lasts this much longer on an experiment (grafted tissue)
 
 const STATUS_RES_MIN := 0.35
 const STATUS_RES_MAX := 1.5

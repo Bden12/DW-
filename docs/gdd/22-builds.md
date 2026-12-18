@@ -103,6 +103,7 @@ and are not migrated. Kills by DoT do not fire `kill` yet.
   Shock 6%, Warhammer Weaken 10%, Mace Exposed 8%, Flail Bleed 8%, Handcannon Exposed 8%, Rifle Exposed 25% on crit,
   Scattergun Bleed 5% (per pellet), Launcher Weaken 8%, Lobber Poison 8%, Burner Burn 30%, Gauntlets Weaken 8%, Talons
   Bleed 15%, Breakers Exposed 8%. Element infusion: 20% per hit; if it gives the status the family already applies, one roll.
+- **Overload (step 219, R3-04):** a sixth reaction, Shock + Burn: a 3 m arc blast (`Tuning.REACTIONS`); robots in it lose a plate and short-circuit for twice as long. The robot/experiment family rules (plates, half Poison/Bleed, short-circuit at full Shock, wrecks that an Overseer reboots, Burn x1.5 on experiments) are `RobotRules` / `RobotWreck`, numbers in `Tuning.ROBOT`; see `docs/PLAN-region3.md`.
 - Each reaction has its own shape on the body and a sound (`Sfx.play` on the contact), never colour alone (GDD 16).
 - Statuses on the player keep working as now (GDD 03); reactions are player-side only at first.
 

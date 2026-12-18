@@ -15,12 +15,15 @@ const PAIRS := [
 	[&"blight", "Blight Flare", S.POISON, S.BURN],
 	[&"sunder", "Sunder", S.WEAKEN, S.EXPOSED],
 	[&"arc_bleed", "Arc Bleed", S.SHOCK, S.BLEED],
+	[&"overload", "Overload", S.SHOCK, S.BURN],   # step 219 (R3-04): the lab's answer; wrecks robots' plates
 ]
 ## Each reaction's synthesised sound (SfxSynth) and colour (also drawn as a shape, never colour alone).
 const SOUND := {&"shatter": "react_shatter", &"conduct": "react_conduct", &"blight": "react_blight",
-	&"sunder": "react_sunder", &"arc_bleed": "react_arc_bleed"}
+	&"sunder": "react_sunder", &"arc_bleed": "react_arc_bleed",
+	&"overload": "react_overload"}
 const COLOR := {&"shatter": Color(0.75, 0.95, 1.0), &"conduct": Color(1.0, 0.95, 0.45),
-	&"blight": Color(0.65, 0.9, 0.3), &"sunder": Color(1.0, 0.7, 0.3), &"arc_bleed": Color(0.95, 0.55, 0.85)}   # rose, not red: red means danger
+	&"blight": Color(0.65, 0.9, 0.3), &"sunder": Color(1.0, 0.7, 0.3), &"arc_bleed": Color(0.95, 0.55, 0.85),
+	&"overload": Color(1.0, 0.8, 0.35)}   # rose, not red: red means danger
 
 ## Tests set this to step time by hand; -1 reads the real clock.
 static var clock_override := -1.0
@@ -114,6 +117,17 @@ static func run(player: PlayerController, target: Combatant, id: StringName, bas
 				(target as Enemy).stun(float(cfg.stagger), "Sundered!")
 			target.set_meta(&"sunder_mult", float(cfg.taken))   # a boss takes the extra damage too
 			target.set_meta(&"sunder_until", now() + float(cfg.secs))
+			RobotRules.strip(target)   # step 219: Sunder strips every plate
+		&"overload":
+			# A 3 m arc blast: the target takes the full hit, the rest a share. Robots caught in it lose a
+			# plate and short-circuit for twice as long (a boss: break gauge).
+			for o in others:
+				_hit(player, o, base * float(cfg.mult) * float(cfg.splash))
+				linked.append(o)
+			for o in others + [target]:
+				if RobotRules.is_robot(o):
+					RobotRules.break_plates(o, int(cfg.plates))
+					RobotRules.short_circuit(o as Enemy, float(cfg.stun_mult))
 		&"arc_bleed":
 			others.sort_custom(func(a, b): return a.position.distance_to(target.position) < b.position.distance_to(target.position))
 			for o in others.slice(0, int(cfg.jumps)):

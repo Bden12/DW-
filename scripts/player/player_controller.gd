@@ -1332,6 +1332,7 @@ func weapon_strike(enemy: Combatant, mult: float, can_block: bool = true, sure_c
 		build.fire(BuildEvents.CHARGED, ctx)
 	# What the victim hears (Combatant._hit_sound): blades cut, blunt weapons thud, shots pop.
 	result["sfx"] = hit_sound(weapon)
+	result["wtype"] = weapon.type   # step 219: Blunt and Crush chip a robot's plates twice as hard
 	result["heavy"] = mult >= 1.5   # a charged blow or a finisher: a sub-thump under it
 	result["sfx_pitch"] = _hit_pitch
 	if _finishing and _perk(&"kindle") and not result.blocked and rng.randf() < ArmorPerks.value(&"kindle"):

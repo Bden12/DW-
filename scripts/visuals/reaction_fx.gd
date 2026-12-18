@@ -18,6 +18,7 @@ const LOOK := {
 	&"blight": [Color(0.85, 1.0, 0.55), Color(0.22, 0.3, 0.08)],
 	&"sunder": [Color(1.0, 0.96, 0.85), Color(1.0, 0.62, 0.2)],
 	&"arc_bleed": [Color(1.0, 0.93, 0.96), Color(0.78, 0.22, 0.62)],
+	&"overload": [Color(1.0, 0.98, 0.85), Color(1.0, 0.6, 0.15)],
 }
 
 
@@ -45,6 +46,8 @@ static func play(parent: Node, id: StringName, at: Vector3, linked: Array, targe
 			_sunder(root, mid, body, core, edge)
 		&"arc_bleed":
 			_arc_bleed(root, mid, body, ends, core, edge)
+		&"overload":
+			_overload(root, mid, body, ends, core, edge)
 
 
 static func _ground_ring(root: Node3D, radius: float, core: Color, edge: Color, build: float, fade: float, at := Vector3.ZERO) -> void:
@@ -175,3 +178,19 @@ static func _arc_bleed(root: Node3D, mid: Vector3, body: Vector2, ends: Array, c
 			if is_instance_valid(nick):
 				nick.visible = true
 				FxKit.life(nick, 0.05, 0.05, 0.2, 1.0, Vector3.ZERO, 0.0, true))
+
+
+## Step 219: Overload: a flash ring on the ground (the 3 m blast's edge, never colour alone) with a bolt
+## from the body to each enemy the blast caught, and a shell that pops outward.
+static func _overload(root: Node3D, mid: Vector3, body: Vector2, ends: Array, core: Color, edge: Color) -> void:
+	_ground_ring(root, float(Tuning.REACTIONS[&"overload"].radius), core, edge, 0.08, 0.35)
+	var pop := FxKit.part(root, FxKit.shell(), FxKit.SOLID, core, edge, mid)
+	pop.scale = Vector3(body.y * 1.2, body.x * 0.6, body.y * 1.2)
+	pop.set_instance_shader_parameter(&"alpha", 0.4)   # see-through: never hide the enemy
+	FxKit.life(pop, 0.05, 0.05, 0.25, 1.0, Vector3.ZERO, 0.0, false, false)
+	for e in ends:
+		var dist: float = mid.distance_to(e)
+		var side: Vector3 = (e - mid).cross(Vector3.UP).normalized() * dist * 0.2
+		var arc := FxKit.part(root, FxKit.ribbon(FxKit.arc_points(mid, e, 0.4, side, 10), 0.3, 0.5),
+			FxKit.RIBBON, core, edge)
+		FxKit.life(arc, 0.06, 0.05, 0.22, 1.0, Vector3.ZERO, 0.0, true)

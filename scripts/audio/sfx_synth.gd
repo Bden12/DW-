@@ -57,7 +57,7 @@ const SOUNDS := {
 	# Step 42 (GDD 17 H): field reactions: poison catching fire, frost boiled off as steam.
 	"flash_ignite": 0.8, "steam_hiss": 1.1,
 	# Step 150 (GDD 22): the five status reactions.
-	"react_shatter": 0.7, "react_conduct": 0.6, "react_blight": 0.8, "react_sunder": 0.55, "react_arc_bleed": 0.5,
+	"react_shatter": 0.7, "react_conduct": 0.6, "react_blight": 0.8, "react_sunder": 0.55, "react_arc_bleed": 0.5, "react_overload": 0.75,
 	# Step 167 (GDD 22 Element trees): the five keystone bursts.
 	"elem_pyre": 1.2, "elem_tide": 1.3, "elem_storm": 1.1, "elem_maw": 1.3, "elem_quake": 1.2,
 	# Step 132 (puzzle kit): a valve turning, a bloom plate stepped, a group solved or reset, a rot bulb
@@ -410,6 +410,13 @@ static func render(name: String, variant: int = 0) -> PackedFloat32Array:
 			_transient(buf, rng, 0.004, 3000.0, 0.7)
 			_buzz(buf, rng, 0.06, j.call(0.1), j.call(130.0), 0.3)
 			_chirp(buf, 0.08, j.call(700.0, 0.05), j.call(1500.0, 0.05), 0.12, 0.25)
+		"react_overload":
+			# Overload: a rising electrical whine, a snapping burst of arc and a low thump as the blast goes.
+			_chirp(buf, 0.0, j.call(300.0, 0.05), j.call(1400.0, 0.05), 0.18, 0.4)
+			_buzz(buf, rng, 0.14, j.call(0.18), j.call(110.0), 0.4)
+			_transient_at(buf, rng, 0.14, 0.005, 3200.0, 0.9)
+			_thump(buf, j.call(90.0), 40.0, j.call(0.2), 0.7)
+			_grains(buf, rng, 0.16, j.call(0.3), 18, 3600.0, 0.35)
 		"elem_pyre":
 			# Pyre Heart: a sucked-in breath, a heavy whump, a roar of flame climbing, embers popping after.
 			_sweep_air(buf, rng, 0.0, j.call(0.12), j.call(900.0), j.call(200.0), 0.3)

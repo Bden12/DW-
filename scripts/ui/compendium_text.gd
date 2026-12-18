@@ -177,6 +177,7 @@ const REACTION_TEXT := {
 	&"blight": {"what": "Poison meets Burn: the poison ignites in a 3 m cloud that Burns and Poisons every enemy in it (never you).", "shape": "a swelling cloud of blobs"},
 	&"sunder": {"what": "Weaken meets Exposed: the enemy staggers and takes +30% damage for 4 s (a boss takes the extra damage, not the stagger).", "shape": "an X slammed over the body"},
 	&"arc_bleed": {"what": "Shock meets Bleed: the bleed jumps to 2 enemies within 5 m.", "shape": "a curved slash to each enemy it jumps to"},
+	&"overload": {"what": "Shock meets Burn: a 3 m arc blast hits the target and, for less, every enemy near it. A robot caught in it also loses a plate and short-circuits for twice as long.", "shape": "a flash ring on the ground and a bolt to each enemy it caught"},
 }
 
 # --- Statuses ----------------------------------------------------------------------------------

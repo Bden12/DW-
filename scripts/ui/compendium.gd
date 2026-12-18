@@ -513,7 +513,7 @@ static func status_entries(c: Dictionary) -> Array:
 	return out
 
 
-## Step 150 (GDD 22): the five reactions, after the statuses. Numbers come from Tuning.REACTIONS.
+## Step 150 (GDD 22): the six reactions, after the statuses. Numbers come from Tuning.REACTIONS.
 static func reaction_entries() -> Array:
 	var out: Array = []
 	out.append(entry("Reactions", UiIcon.status_kind(Enums.Status.BURN),

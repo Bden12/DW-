@@ -677,6 +677,7 @@ func _affinity_field(at: Vector3) -> void:
 # --- Damage in ---------------------------------------------------------------------
 
 func modify_incoming(damage: float, result: Dictionary) -> float:
+	damage = RobotRules.incoming(self, damage, result)   # step 219: a robot's plates
 	# Tethered (step 37): a share of it goes down the beam to the other.
 	if tether and is_instance_valid(tether) and not result.get("shared", false) and not result.get("dot", false):
 		var other := tether.other(self)
@@ -842,6 +843,7 @@ func _on_barrier_broken() -> void:
 
 func _on_died() -> void:
 	_unlatch()
+	RobotWreck.leave(self)   # step 219: a robot leaves a wreck (before the corpse is made)
 	EnemyProfiles.drop_token(self)
 	if squad and role == "commander":
 		popup_text("The squad breaks!", Color(1.0, 0.85, 0.4))
@@ -1541,6 +1543,9 @@ func _recover_mult() -> float:
 
 ## Shock at full stacks: it reels briefly (not a boss, and not again straight after a stun).
 func _on_jolt(seconds: float) -> void:
+	if RobotRules.is_robot(self):   # step 219: a robot short-circuits instead
+		RobotRules.short_circuit(self)
+		return
 	if EnemyProfiles.underling_duty(kind) == &"mend":
 		_skip_pulse = true
 	if can_be_stunned():
@@ -2318,6 +2323,11 @@ func is_telling() -> bool:
 	return not is_dead() and _state == State.WINDUP
 
 
+## Step 219: this kind's rule family (&"robot", &"experiment" or &""), from its profile.
+func family() -> StringName:
+	return StringName(profile.get("family", ""))
+
+
 func can_be_stunned() -> bool:
 	return boss_rank == "" and _stun_guard <= 0.0
 
@@ -2796,6 +2806,11 @@ func claw_block(result: Dictionary) -> Dictionary:
 	r.crit = false
 	r["guarded"] = true
 	return r
+
+
+## Step 219: family rules change how long Poison, Bleed (robots) and Burn (experiments) last.
+func apply_status(kind: Enums.Status, hit_damage: float = 0.0, add_stack: bool = true, seconds: float = -1.0) -> String:
+	return super.apply_status(kind, hit_damage, add_stack, RobotRules.status_seconds(self, kind, seconds))
 
 
 func receive(result: Dictionary, from: Node = null) -> void:
