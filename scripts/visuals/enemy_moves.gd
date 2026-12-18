@@ -403,6 +403,73 @@ const KEYS := {
 		[0.85, {"arm": -0.3, "arm_yaw": 0.2, "twist": 0.1, "lean": -0.05, "stance": 0.25}, "out"],
 		[1.0, {}, "io"]],
 
+	# --- Sentry (step 221, plan row R3-05): a rooted turret. It deploys up out of the floor, holds its
+	# aim (the sight line tracks you), locks (the turret settles, the cannon steady) and fires: a
+	# hard recoil at the contact frame, then a long cool-down (the punish).
+	"sn_deploy": [
+		[0.4, {"sq": -0.35, "rise": -0.3, "head": 0.3}, "in"],
+		[0.75, {"sq": 0.15, "rise": 0.05, "head": -0.2}, "out"],
+		[1.0, {}, "io"]],
+	"sn_aim": [
+		[0.4, {"head": -0.15, "arm": -0.25, "off": -0.5, "lean": 0.04}, "io"],
+		[1.0, {"head": -0.2, "arm": -0.3, "off": -0.6, "lean": 0.05}, "io"]],
+	"sn_lock": [
+		[0.3, {"head": -0.25, "arm": -0.35, "sq": 0.04, "off": -0.7}, "io"],
+		[0.85, {"head": -0.28, "arm": -0.38, "sq": 0.06, "off": -0.75}, "io"],
+		[0.9, {"arm": 0.7, "lean": -0.16, "head": 0.2, "sq": -0.08, "lunge": -0.1}, "out"],
+		[1.0, {"arm": 0.5, "lean": -0.1, "head": 0.15}, "out"]],
+	"sn_recoil": [
+		[0.0, {"arm": 0.5, "lean": -0.1, "head": 0.15}, "io"],
+		[0.5, {"arm": 0.35, "head": 0.1, "off": 0.3}, "io"],
+		[1.0, {}, "io"]],
+
+	# --- Bulwark (step 221): a loader mech. Its shield arm ("arm") stays up in front; the bash
+	# thrusts it. The pound rears both arms back (the long tell, inside the action, its front open),
+	# slams, and leaves it venting, hunched (the punish). The charge braces low (held) and runs with
+	# the shield forward; stuck against a wall it heaves at itself twice, then pulls free.
+	"bw_ready": [
+		[0.35, {"off": -1.0, "twist": 0.2, "lean": -0.08, "sq": 0.05, "stance": 0.15}, "io"],
+		[1.0, {"off": -1.15, "twist": 0.24, "lean": -0.1, "sq": 0.07, "stance": 0.17}, "io"]],
+	"bw_bash": [
+		[0.3, {"arm": -0.5, "lean": 0.2, "lunge": 0.3, "sq": -0.05, "stance": 0.2}, "out"],
+		[0.55, {"arm": -0.35, "lean": 0.15, "lunge": 0.25, "stance": 0.2}, "out"],
+		[1.0, {}, "io"]],
+	"bw_block": [
+		[0.25, {"arm": -0.2, "lean": -0.1, "lunge": -0.08, "sq": -0.04}, "out"],
+		[1.0, {}, "io"]],
+	"bw_pound": [
+		[0.3, {"arm": -0.8, "off": -0.8, "lean": -0.22, "rise": 0.1, "sq": 0.1, "stance": 0.25}, "io"],
+		[0.62, {"arm": -0.95, "off": -0.95, "lean": -0.28, "rise": 0.12, "sq": 0.12, "stance": 0.28}, "io"],
+		[0.7, {"arm": 0.7, "off": 0.8, "lean": 0.3, "rise": -0.1, "sq": -0.18, "lunge": 0.25, "stance": 0.35}, "out"],
+		[1.0, {"arm": 0.6, "off": 0.7, "lean": 0.26, "sq": -0.12, "stance": 0.35}, "out"]],
+	"bw_pounded": [
+		[0.0, {"arm": 0.6, "off": 0.7, "lean": 0.26, "sq": -0.12, "stance": 0.35}, "io"],
+		[0.5, {"arm": 0.5, "off": 0.6, "lean": 0.2, "sq": -0.08, "roll": 0.04, "stance": 0.3}, "io"],
+		[0.85, {"arm": -0.2, "lean": -0.05, "stance": 0.2}, "out"],
+		[1.0, {}, "io"]],
+	"bw_brace": [
+		[0.4, {"sq": 0.2, "rise": -0.1, "arm": -0.5, "lean": 0.2, "stance": 0.3}, "io"],
+		[1.0, {"sq": 0.26, "rise": -0.12, "arm": -0.55, "lean": 0.24, "stance": 0.34}, "io"]],
+	"bw_charge": [
+		[0.2, {"lean": 0.35, "lunge": 0.2, "stance": 0.35, "arm": -0.6, "sq": 0.1}, "out"],
+		[1.0, {"lean": 0.35, "lunge": 0.2, "stance": 0.35, "arm": -0.6, "sq": 0.1}, "io"]],
+	"bw_stuck": [
+		[0.0, {"lean": 0.35, "lunge": 0.3, "stance": 0.35, "arm": -0.2, "sq": -0.15}, "io"],
+		[0.25, {"lean": 0.25, "lunge": 0.22, "stance": 0.35, "roll": 0.08, "sq": -0.08}, "io"],
+		[0.45, {"lean": 0.36, "lunge": 0.3, "stance": 0.35, "roll": -0.05, "sq": -0.16}, "io"],
+		[0.65, {"lean": 0.2, "lunge": 0.2, "stance": 0.35, "roll": -0.1, "sq": -0.06}, "io"],
+		[0.85, {"lean": -0.12, "lunge": -0.05, "stance": 0.25, "arm": -0.3}, "out"],
+		[1.0, {}, "io"]],
+	"bw_stumble": [
+		[0.0, {"lean": 0.3, "lunge": 0.2, "stance": 0.3}, "io"],
+		[0.6, {"lean": 0.15, "roll": 0.05, "stance": 0.2}, "io"],
+		[1.0, {}, "io"]],
+	"bw_boot": [
+		[0.3, {"sq": 0.25, "rise": -0.12, "head": 0.3, "arm": 0.5, "off": 0.5, "lean": 0.1}, "in"],
+		[0.6, {"sq": -0.1, "rise": 0.04, "head": -0.2, "arm": -0.3, "off": -0.3}, "out"],
+		[0.85, {"roll": 0.04}, "io"],
+		[1.0, {}, "io"]],
+
 	# --- Gullrake (step 39): a raptor-gull in a flock. Peeling off, it rears up with its rake
 	# talons thrust forward (the tell), swoops low and flat down the line, then lands hunched on
 	# the ground (the punish) before it beats back up to the flock.
@@ -824,13 +891,13 @@ const CONTACT := {"gh_bite": 0.25, "gh_bite2": 0.22, "rc_stomp": 0.72, "gh_leap"
 	"wc_sweep": 0.3, "wc_sweep2": 0.3, "wc_thrust": 0.35, "wc_throw": 0.55,
 	"bm_sweep": 0.3, "bm_sweep2": 0.3, "bm_thrust": 0.35, "bm_throw": 0.55, "bm_slam": 0.3,
 	"sm_bite": 0.25, "sm_snap": 0.45, "rl_lash": 0.7, "rl_throw": 0.55,
-	"bc_snip": 0.3, "bc_slam": 0.7, "bc_sweep": 0.55, "sg_swing": 0.9, "gr_rake": 0.15, "tp_snap": 0.3, "tp_jet": 0.12, "tp_burst": 0.12,
+	"bc_snip": 0.3, "bc_slam": 0.7, "bc_sweep": 0.55, "sn_lock": 0.9, "bw_bash": 0.3, "bw_pound": 0.7, "sg_swing": 0.9, "gr_rake": 0.15, "tp_snap": 0.3, "tp_jet": 0.12, "tp_burst": 0.12,
 	"rc_burst": 0.25, "mb_pop": 0.3,
 	"sp_spit": 0.45, "hs_snap": 0.3, "hs_spit": 0.12, "hs_burst": 0.12,
 	"gt_swipe": 0.25, "gt_slam": 0.7, "tw_smash": 0.3, "tw_rip": 0.25,
 	"rs_rake": 0.25, "rs_drag": 0.45, "vt_swipe": 0.25, "vt_slam": 0.7, "cs_rake": 0.22, "cs_drag": 0.4, "gm_flop": 0.15, "gm_lash": 0.25, "gm_stomp": 0.55}
 
-const HOLDS := ["gh_coil", "rc_lower", "rc_curl", "sw_rear", "mb_root", "hx_tether", "sg_shield", "sg_brace", "wc_ready", "wc_order", "wc_horn", "sm_gape", "bc_ready", "bc_crouch", "gr_rear", "tp_ready", "tp_aim", "lev_call", "lev_rear", "rc_fuse", "mb_wilt", "sp_rear", "hs_ready", "hs_aim", "hs_dig", "bm_ready", "bm_order", "bm_horn", "bm_burrow", "gt_ready", "gt_crouch", "gt_aim", "lt_coil", "lt_cling", "rs_ready", "vt_ready", "vt_crouch", "vt_aim", "vt_croak", "sl_coil", "sl_cling", "cs_ready", "tw_ready", "tw_root", "tw_stamp", "tw_heave", "tw_stuck", "gm_swell", "gm_aim", "gm_lodged", "gm_rain", "gm_sunk"]
+const HOLDS := ["gh_coil", "rc_lower", "rc_curl", "sw_rear", "mb_root", "hx_tether", "sg_shield", "sg_brace", "wc_ready", "wc_order", "wc_horn", "sm_gape", "bc_ready", "bc_crouch", "sn_aim", "bw_ready", "bw_brace", "gr_rear", "tp_ready", "tp_aim", "lev_call", "lev_rear", "rc_fuse", "mb_wilt", "sp_rear", "hs_ready", "hs_aim", "hs_dig", "bm_ready", "bm_order", "bm_horn", "bm_burrow", "gt_ready", "gt_crouch", "gt_aim", "lt_coil", "lt_cling", "rs_ready", "vt_ready", "vt_crouch", "vt_aim", "vt_croak", "sl_coil", "sl_cling", "cs_ready", "tw_ready", "tw_root", "tw_stamp", "tw_heave", "tw_stuck", "gm_swell", "gm_aim", "gm_lodged", "gm_rain", "gm_sunk"]
 
 ## On-death moves: the only ones a corpse plays after "die" (see DeathEffects).
 const DEATH := ["rc_fuse", "rc_burst", "mb_wilt", "mb_pop"]
@@ -850,6 +917,8 @@ const BASIC := {
 	"Siltmaw": {"windup": "sm_gape", "strike": "sm_bite", "emerge": "sm_burst"},
 	"Reedlash": {"shot": "rl_throw", "emerge": "rl_sprout"},
 	"Brinecrab Sentinel": {"windup": "bc_ready", "strike": "bc_snip"},
+	"Sentry": {"emerge": "sn_deploy"},
+	"Bulwark": {"windup": "bw_ready", "strike": "bw_bash", "block": "bw_block", "emerge": "bw_boot"},
 	"Tidepot": {"windup": "tp_ready", "strike": "tp_snap", "emerge": "tp_unfold"},
 	"Sporewing": {"shot": "sp_spit"},
 	"Hollowstump": {"windup": "hs_ready", "strike": "hs_snap", "emerge": "hs_unfold"},

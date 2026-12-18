@@ -25,7 +25,7 @@ const ELEMENT_PALETTE := {
 const IDS: Array[StringName] = [&"cindrel", &"pyrefang", &"magmaul", &"gristlehop", &"mirebulb",
 	&"rustcarapace", &"stormwing", &"hexlantern", &"sluiceguard", &"spire_leviathan", &"warcaller",
 	&"siltmaw", &"reedlash", &"brinecrab_sentinel", &"gullrake", &"tidepot", &"warden", &"mender",
-	&"sporewing", &"hollowstump", &"bogmarshal", &"gloomtoad", &"leechling", &"rootstalker", &"voltoad", &"splicerling", &"cablestalker", &"thornwarden", &"gloam_matriarch"]
+	&"sporewing", &"hollowstump", &"bogmarshal", &"gloomtoad", &"leechling", &"rootstalker", &"voltoad", &"splicerling", &"cablestalker", &"thornwarden", &"gloam_matriarch", &"sentry", &"bulwark"]
 
 ## People (NPCs): the same rig and art pipeline, but not enemies (no slice-content entry).
 const NPC_IDS: Array[StringName] = [&"scout", &"traveler", &"keeper_disk", &"keeper_chip",
@@ -1064,6 +1064,69 @@ func _r_gloomtoad() -> void:
 		for k in 3:
 			part(p, "ball", Vector3(0.08, 0.06, 0.12), Vector3((k - 1) * 0.12, -0.62, -0.42), dark)
 		hand(p, Vector3(0, -0.58, -0.14), s))
+
+
+## Sentry (step 221, region 3's rooted security turret): a bolted base plate, a column, and a turret
+## head that turns: a boxy housing with one amber lens slit and a lens ring. The right arm is its
+## cannon (a long barrel along the front, the shot's source), the left a sensor mast. About 1.9 m.
+func _r_sentry() -> void:
+	var h := hips_at(0.35)
+	part(h, "cyl", Vector3(1.1, 0.14, 1.1), Vector3(0, -0.3, 0), dark)                      # bolted base plate
+	part(h, "cyl", Vector3(0.75, 0.2, 0.75), Vector3(0, -0.15, 0), main)
+	part(h, "cyl", Vector3(0.36, 0.75, 0.36), Vector3(0, 0.3, 0), dark)                     # column
+	part(h, "box", Vector3(0.46, 0.5, 0.4), Vector3(0, 0.2, 0.2), main)                     # rear armour block (soft back)
+	var hd := pivot(h, Vector3(0, 0.7, 0), "Head")
+	model.head = hd
+	part(hd, "box", Vector3(0.62, 0.42, 0.62), Vector3(0, 0.1, 0), main)                    # housing
+	part(hd, "box", Vector3(0.66, 0.1, 0.5), Vector3(0, 0.34, -0.04), accent)               # roof plate
+	part(hd, "box", Vector3(0.5, 0.2, 0.2), Vector3(0, 0.08, -0.34), dark)                  # lens hood
+	part(hd, "box", Vector3(0.36, 0.07, 0.05), Vector3(0, 0.08, -0.45), glow)               # the amber lens slit
+	pair(hd, "box", Vector3(0.1, 0.34, 0.5), Vector3(0.38, 0.08, -0.04), dark)              # cheek plates
+	part(hd, "cyl", Vector3(0.05, 0.4, 0.05), Vector3(0.22, 0.54, 0.1), metal)              # antenna
+	limbs(h, Vector3(0.42, 0.75, 0.0), "arms", func(p: Node3D, s: float):
+		if s > 0.0:   # the cannon: a housing and a long barrel pointing forward
+			part(p, "box", Vector3(0.22, 0.26, 0.5), Vector3(0.05, 0.0, -0.1), dark)
+			part(p, "cyl", Vector3(0.11, 0.9, 0.11), Vector3(0.05, 0.0, -0.7), metal, Vector3(90, 0, 0))
+			part(p, "cyl", Vector3(0.17, 0.12, 0.17), Vector3(0.05, 0.0, -1.1), accent, Vector3(90, 0, 0))
+			hand(p, Vector3(0.05, 0.0, -1.15), s)
+		else:         # a sensor mast with a small dish
+			part(p, "cyl", Vector3(0.07, 0.6, 0.07), Vector3(0, 0.3, 0), metal)
+			part(p, "ball", Vector3(0.3, 0.1, 0.3), Vector3(0, 0.62, 0), accent, Vector3(20, 0, 0))
+			hand(p, Vector3(0, 0.6, 0), s))
+
+
+## Bulwark (step 221, region 3's loader-mech guard): a squat armoured biped. A wide torso under
+## a low sensor head, a slab shield on the right arm held up in front (guard_arc), a heavy ram
+## fist on the left, four bolted plates on the shoulders and chest. About 2.3 m.
+func _r_bulwark() -> void:
+	limbs(model, Vector3(0.42, 0.95, 0.0), "legs", func(p: Node3D, s: float):
+		part(p, "box", Vector3(0.4, 0.5, 0.42), Vector3(0, -0.05, 0), dark)                  # thigh
+		part(p, "box", Vector3(0.3, 0.5, 0.34), Vector3(0.0, -0.55, -0.02), main)            # shin
+		part(p, "box", Vector3(0.5, 0.18, 0.7), Vector3(0, -0.86, -0.12), dark))             # foot
+	var h := hips_at(1.15)
+	part(h, "box", Vector3(1.15, 0.7, 0.8), Vector3(0, 0.25, 0), main)                       # torso
+	part(h, "box", Vector3(0.9, 0.4, 0.7), Vector3(0, -0.2, 0), dark)                        # pelvis block
+	part(h, "box", Vector3(0.95, 0.5, 0.2), Vector3(0, 0.3, -0.45), accent)                  # chest plate
+	part(h, "box", Vector3(0.7, 0.1, 0.06), Vector3(0, 0.12, -0.56), glow)                   # vent glow (dim amber)
+	pair(h, "box", Vector3(0.5, 0.2, 0.6), Vector3(0.62, 0.62, 0.0), accent)                 # shoulder plates
+	part(h, "box", Vector3(0.6, 0.55, 0.3), Vector3(0, 0.3, 0.5), dark)                      # power pack
+	var hd := pivot(h, Vector3(0, 0.72, -0.15), "Head")
+	model.head = hd
+	part(hd, "box", Vector3(0.5, 0.3, 0.45), Vector3(0, 0.12, 0), main)                      # low sensor head
+	part(hd, "box", Vector3(0.4, 0.07, 0.05), Vector3(0, 0.14, -0.24), glow)                 # amber optic slit
+	part(hd, "box", Vector3(0.54, 0.08, 0.4), Vector3(0, 0.3, -0.02), accent)
+	limbs(h, Vector3(0.78, 0.5, -0.1), "arms", func(p: Node3D, s: float):
+		if s > 0.0:   # the shield: a slab held up in front
+			part(p, "box", Vector3(0.2, 0.3, 0.3), Vector3(0.0, -0.05, -0.12), dark)
+			part(p, "box", Vector3(1.0, 1.35, 0.14), Vector3(-0.38, 0.2, -0.55), accent)
+			part(p, "box", Vector3(0.9, 0.12, 0.16), Vector3(-0.38, 0.82, -0.55), dark)
+			part(p, "box", Vector3(0.5, 0.5, 0.06), Vector3(-0.38, 0.25, -0.65), main)
+			hand(p, Vector3(-0.38, 0.2, -0.6), s)
+		else:         # the ram fist
+			part(p, "box", Vector3(0.28, 0.5, 0.28), Vector3(0, -0.25, -0.05), dark)
+			part(p, "box", Vector3(0.5, 0.45, 0.5), Vector3(0, -0.62, -0.1), main)
+			part(p, "box", Vector3(0.54, 0.1, 0.54), Vector3(0, -0.4, -0.1), accent)
+			hand(p, Vector3(0, -0.65, -0.1), s))
 
 
 ## Gloam Matriarch (step 156) — Blightroot Hollow's boss: the Gloomtoad's frame (the game scales

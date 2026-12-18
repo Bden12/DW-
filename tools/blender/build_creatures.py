@@ -2143,6 +2143,102 @@ def gullrake(c: Creature):
     c.sculpt("Tail0", "tail", t, 0.004, 300, max_cell=0.007)
 
 
+def sentry(c: Creature):
+    """Region 3's rooted security turret (step 221): a bolted base, a column, a turret head with a
+    hood and one amber lens slit; the right arm a long cannon, the left a sensor mast with a dish.
+    Rear armour block (its plated front is the lens side; the back is soft)."""
+    b = Sculpt("dark")   # base and column (hips at 0.35)
+    b.add(cyl((0, -0.37, 0), (0, -0.23, 0), 0.55, 0.03))                              # bolted base plate
+    b.add(cyl((0, -0.23, 0), (0, -0.05, 0), 0.38, 0.03), "main", k=0.02)              # pedestal
+    b.add(cyl((0, -0.05, 0), (0, 0.72, 0), 0.18, 0.02), k=0.02)                       # column (under the head)
+    b.add(rbox((0, 0.2, 0.2), (0.23, 0.25, 0.2), 0.03), "main", k=0.02)               # rear armour block
+    b.paint(rbox((0, -0.14, 0), (0.39, 0.03, 0.39), 0.0), "accent")                  # warning band
+    for k in range(6):   # base bolts
+        a = math.tau * k / 6.0
+        b.add(cyl((0.46 * math.cos(a), -0.23, 0.46 * math.sin(a)), (0.46 * math.cos(a), -0.2, 0.46 * math.sin(a)), 0.035, 0.01), "metal", k=0.01)
+    b.paint(rbox((0, 0.3, 0.41), (0.12, 0.03, 0.01), 0.0), "glow")                   # a status light
+    c.sculpt("Hips", "body", b, 0.01, 1800)
+
+    h = Sculpt("main")   # turret head (joint at hips + 0.7)
+    h.add(rbox((0, 0.1, 0), (0.31, 0.21, 0.31), 0.04))                                # housing
+    h.add(rbox((0, 0.34, -0.04), (0.33, 0.05, 0.25), 0.02), "accent", k=0.02)         # roof plate
+    h.add(rbox((0, 0.08, -0.34), (0.25, 0.1, 0.1), 0.02), "dark", k=0.02)             # lens hood
+    h.add(rbox((0.38, 0.08, -0.04), (0.05, 0.17, 0.25), 0.02), "dark", k=0.02, sym=True)   # cheek plates
+    h.add(cyl((0.22, 0.3, 0.1), (0.22, 0.74, 0.1), 0.025, 0.005), "metal", k=0.01)    # antenna
+    h.paint(rbox((0, 0.08, -0.45), (0.18, 0.035, 0.03), 0.0), "glow")                 # the amber lens slit
+    h.paint(rbox((0, 0.18, -0.31), (0.29, 0.012, 0.01), 0.0), "accent")               # hood stripe
+    for k in range(3):   # vents on the roof
+        h.carve(rbox((-0.14 + 0.14 * k, 0.39, 0.0), (0.04, 0.02, 0.12), 0.0), k=0.005, slot="dark")
+    c.sculpt("Head", "head", h, 0.008, 2000)
+
+    a = Sculpt("dark")   # the cannon (Arm0, right)
+    a.add(rbox((0.05, 0, -0.1), (0.11, 0.13, 0.25), 0.02))
+    a.add(cyl((0.05, 0, -0.25), (0.05, 0, -1.1), 0.055, 0.01), "metal", k=0.02)       # barrel
+    a.add(cyl((0.05, 0, -1.0), (0.05, 0, -1.16), 0.085, 0.01), "accent", k=0.02)      # muzzle
+    a.paint(rbox((0.05, 0.0, -0.6), (0.06, 0.06, 0.02), 0.0), "accent")               # barrel band
+    a.paint(rbox((0.05, 0.0, -1.17), (0.03, 0.03, 0.01), 0.0), "glow")                # muzzle glow
+    c.sculpt("Arm0", "cannon", a, 0.008, 1500)
+
+    m = Sculpt("metal")   # the sensor mast (Arm1, left)
+    m.add(cyl((0, 0, 0), (0, 0.6, 0), 0.035, 0.005))
+    m.add(blob((0, 0.62, 0), (0.15, 0.05, 0.15), (20, 0, 0)), "accent", k=0.02)       # dish
+    m.add(ball((0, 0.64, -0.03), 0.03), "glow", k=0.01)                               # feed horn
+    c.sculpt("Arm1", "mast", m, 0.006, 800)
+
+
+def bulwark(c: Creature):
+    """Region 3's loader-mech guard (step 221): a squat armoured biped with a slab shield on the
+    right arm, a ram fist on the left, shoulder and chest plates, a low sensor head."""
+    for i in range(2):   # legs (ground at y = -0.95 from the joint... feet at -0.86)
+        jn = f"Leg{i}"
+        s = _side(c, jn)
+        g = Sculpt("dark")
+        g.add(rbox((0, -0.05, 0), (0.2, 0.25, 0.21), 0.03))                          # thigh
+        g.add(rbox((0, -0.55, -0.02), (0.15, 0.25, 0.17), 0.03), "main", k=0.02)     # shin
+        g.add(rbox((0, -0.86, -0.12), (0.25, 0.09, 0.35), 0.03), k=0.02)             # foot
+        g.add(rbox((0, -0.3, -0.12), (0.17, 0.09, 0.07), 0.02), "accent", k=0.02)    # knee guard
+        g.paint(rbox((0, -0.86, -0.3), (0.2, 0.012, 0.02), 0.0), "accent")           # toe stripe
+        c.sculpt(jn, "leg", g, 0.01, 1500)
+
+    b = Sculpt("main")   # torso (hips at 1.15)
+    b.add(rbox((0, 0.25, 0), (0.575, 0.35, 0.4), 0.05))                               # torso
+    b.add(rbox((0, -0.2, 0), (0.45, 0.2, 0.35), 0.04), "dark", k=0.03)                # pelvis block
+    b.add(rbox((0, 0.3, -0.45), (0.475, 0.25, 0.1), 0.03), "accent", k=0.02)          # chest plate
+    b.add(rbox((0.62, 0.62, 0), (0.25, 0.1, 0.3), 0.03), "accent", k=0.02, sym=True)  # shoulder plates
+    b.add(rbox((0, 0.3, 0.5), (0.3, 0.275, 0.15), 0.03), "dark", k=0.02)              # power pack
+    b.paint(rbox((0, 0.12, -0.56), (0.35, 0.05, 0.03), 0.0), "glow")                  # vent glow
+    for x in (-0.38, 0.38):   # chest bolts
+        for y in (0.15, 0.45):
+            b.add(ball((x, y, -0.56), 0.03), "metal", k=0.01)
+    b.paint(rbox((0, 0.02, -0.46), (0.4, 0.012, 0.01), 0.0), "dark")                  # plate seam
+    b.paint(rbox((0, 0.3, 0.66), (0.18, 0.03, 0.01), 0.0), "glow")                   # power pack light
+    c.sculpt("Hips", "body", b, 0.01, 3500)
+
+    h = Sculpt("main")   # low sensor head
+    h.add(rbox((0, 0.12, 0), (0.25, 0.15, 0.225), 0.04))
+    h.add(rbox((0, 0.3, -0.02), (0.27, 0.04, 0.2), 0.02), "accent", k=0.02)           # brow plate
+    h.add(rbox((0, 0.12, -0.2), (0.22, 0.07, 0.05), 0.02), "dark", k=0.02)            # visor
+    h.paint(rbox((0, 0.14, -0.24), (0.2, 0.035, 0.03), 0.0), "glow")                  # amber optic slit
+    c.sculpt("Head", "head", h, 0.008, 1400)
+
+    a = Sculpt("dark")   # the shield (Arm0, right): slab in front of the body
+    a.add(rbox((0.0, -0.05, -0.12), (0.1, 0.15, 0.15), 0.02))                        # upper arm
+    a.add(rbox((-0.38, 0.2, -0.55), (0.5, 0.675, 0.07), 0.02), "accent", k=0.02)     # slab
+    a.add(rbox((-0.38, 0.82, -0.55), (0.45, 0.06, 0.08), 0.02), k=0.02)              # top bar
+    a.add(rbox((-0.38, 0.25, -0.65), (0.25, 0.25, 0.03), 0.02), "main", k=0.02)      # inner plate
+    for k in range(5):   # hazard stripes along the lower edge
+        a.paint(rbox((-0.75 + 0.18 * k, -0.4, -0.63), (0.05, 0.1, 0.01), 0.0, (0, 0, 35)), "dark")
+    for (x, y) in ((-0.8, 0.7), (0.04, 0.7), (-0.8, -0.3), (0.04, -0.3)):   # bolts
+        a.add(ball((x, y, -0.64), 0.03), "metal", k=0.01)
+    c.sculpt("Arm0", "shield", a, 0.01, 2500)
+
+    f = Sculpt("dark")   # the ram fist (Arm1, left)
+    f.add(rbox((0, -0.25, -0.05), (0.14, 0.25, 0.14), 0.03))
+    f.add(rbox((0, -0.62, -0.1), (0.25, 0.225, 0.25), 0.04), "main", k=0.03)
+    f.add(rbox((0, -0.4, -0.1), (0.27, 0.05, 0.27), 0.02), "accent", k=0.02)
+    c.sculpt("Arm1", "fist", f, 0.01, 1500)
+
+
 def tidepot(c: Creature, urn=True, legs=True, head=True):
     """The mimic: a hermit living in a barnacled amphora. Four jointed crab legs come out of holes
     at the urn's base, two small pincers hang over its lip, and a soft head with stalked eyes, a
@@ -2755,6 +2851,8 @@ BUILDERS = {
     "sporewing": sporewing,
     "hollowstump": hollowstump,
     "gloomtoad": gloomtoad,
+    "sentry": sentry,
+    "bulwark": bulwark,
     "gloam_matriarch": gloam_matriarch,
     "leechling": leechling,
     "rootstalker": rootstalker,

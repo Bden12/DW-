@@ -17,6 +17,8 @@ extends Combatant
 ## carry, and a field its specials leave behind.
 
 signal summoned(add: Enemy)
+## Step 221: a Sentry saw a player first (the alarm hook; also the "alarm_listeners" group's `sentry_spotted`).
+signal alarm_seen(by: Enemy)
 
 enum State { MOVE, WINDUP, RECOVER, SPECIAL, TRAVEL, DAZED, EMERGE, LATCHED }
 
@@ -176,6 +178,17 @@ static var scuttles := 0
 ## Step 39: the Brinecrab's claw guard and the Gullrake's flock.
 var _open_t := 0.0                # the claw is stuck in the ground after a slam: its front is open
 var _claw_up := false             # the claw is raised for a slam: its front is open
+## Step 221 (R3-05): the Sentry and the Bulwark.
+var _track_line: SentryLine       # the Sentry's sight line while it tracks and locks
+var _pound_turn := 0              # the Bulwark's specials started: every charge_every-th is the charge
+var _post_fwd := Vector3.INF      # a Sentry's resting facing (its idle sweep turns round it)
+var _hit_from := Vector3.INF      # where the last blow came from (plates only cover the front)
+## The bot run reports them.
+static var locks_fired := 0
+static var pounds := 0
+static var charges := 0
+static var charges_stuck := 0
+static var alarms_raised := 0
 var raking := false               # this Gullrake is the one peeling off (its flock waits)
 var _mates: Array = []            # its flock mates close by (refreshed now and then)
 var _mates_t := 0.0
@@ -1131,6 +1144,7 @@ func _pattern(to: Vector3, dist: float, delta: float) -> void:
 		"burrow": _pattern_burrow(to, dist, delta)
 		"rooted": _pattern_rooted(to, dist, delta)
 		"guard": _pattern_guard(to, dist, delta)
+		"post": _pattern_post(to, dist, delta)
 		"flock": _pattern_flock(to, dist, delta)
 		"mimic": _pattern_mimic(to, dist, delta)
 		"leech": _pattern_leech(to, dist, delta)
@@ -1358,8 +1372,12 @@ func _sentry(delta: float) -> void:
 	if sees:
 		_notice_t = float(profile.notice) * windup_mult
 		popup_text("?", Color(1.0, 0.95, 0.6))
+		if profile.get("alarm", false):
+			_raise_alarm()
 		return
-	if roam_next.is_valid():
+	if profile.has("sweep"):
+		_post_sweep(delta)
+	elif roam_next.is_valid():
 		_roam(delta)
 	elif wander_radius > 0.0:
 		_wander(delta)
@@ -1616,6 +1634,13 @@ func _special_ready(to: Vector3) -> bool:
 		return _facing_angle(to) < float(profile.lash_angle) * 0.5
 	if profile.special == "slam":
 		return _facing_angle(to) < 30.0
+	if profile.special == "lock":
+		return _facing_angle(to) < 60.0 and _clear_line(target)
+	if profile.special == "pound":   # the Bulwark: close for the pound, a run-up for the charge
+		var due_charge: bool = int(profile.get("charge_every", 0)) > 0 and (_pound_turn + 1) % int(profile.charge_every) == 0
+		if due_charge:
+			return _facing_angle(to) < 25.0 and to.length() >= float(profile.charge_min)
+		return to.length() <= float(profile.pound_range) + scale.x * 0.3
 	if profile.special == "rake":
 		return not flock_busy()
 	if profile.special == "jet":
@@ -1703,6 +1728,8 @@ func _melee() -> void:
 	if to.length() <= _reach() + target.hit_radius() and _facing_angle(to) < 70.0:
 		_deal(target, DamageCalc.physical(0.0, stats.strength * dmg_mult, 0.0, 1.0,
 			target.stats.defense, target.stats.get_res(element)), true)
+		if profile.has("bash_shove") and _state != State.DAZED and target.has_method("shove"):   # a shield bash
+			target.shove(to.normalized() * float(profile.bash_shove))
 	if _state == State.DAZED:   # parried
 		return
 	if profile.pattern == "skirmish":
@@ -1792,6 +1819,13 @@ func _start_special() -> void:
 			else:
 				_surface(tell)
 		"lash": _lash(tell)
+		"lock": _lock(tell)
+		"pound":
+			_pound_turn += 1
+			if int(profile.get("charge_every", 0)) > 0 and _pound_turn % int(profile.charge_every) == 0:
+				_charge(float(profile.charge_tell) * _tell_mult())
+			else:
+				_pound(tell)
 		"slam":
 			_slam_turn += 1
 			if int(profile.get("scuttle_every", 0)) > 0 and _slam_turn % int(profile.scuttle_every) == 0:
@@ -2304,6 +2338,12 @@ func emerge(how: String, seconds: float) -> void:
 		"unfold":
 			n.scale = Vector3(1.25, 0.3, 1.25)
 			tw.tween_property(n, "scale", Vector3.ONE, seconds * 0.8).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+		"rack":   # a dormant rack waking: it jerks up out of its crouch in servo steps
+			n.scale = Vector3(1.0, 0.8, 1.0)
+			n.position.y = rest.y - 0.25
+			tw.tween_property(n, "position:y", rest.y - 0.1, seconds * 0.3).set_trans(Tween.TRANS_CIRC)
+			tw.tween_property(n, "scale", Vector3.ONE, seconds * 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			tw.parallel().tween_property(n, "position:y", rest.y, seconds * 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		_:   # hatch, swarm: out of a pod or a vent, small at first
 			n.scale = Vector3.ONE * 0.4
 			tw.tween_property(n, "scale", Vector3.ONE, seconds * 0.7).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -2358,6 +2398,9 @@ func stun(seconds: float, say: String = "Stunned!") -> void:
 	_pull = {}        # a tongue cut short lets go
 	_settle_model()   # a sink cut short: it stays up
 	_claw_up = false  # a slam cut short: the claw comes down, its front open while it reels
+	if is_instance_valid(_track_line):   # a Sentry's sight line: cut
+		_track_line.queue_free()
+	_track_line = null
 	_clam_t = 0.0     # a mimic knocked out of its urn
 	_string.clear()
 	_blow_gen += 1
@@ -2866,6 +2909,7 @@ func apply_status(kind: Enums.Status, hit_damage: float = 0.0, add_stack: bool =
 
 
 func receive(result: Dictionary, from: Node = null) -> void:
+	_hit_from = (from as Node3D).global_position if from is Node3D else Vector3.INF
 	if shielded() and not result.get("heal", false):
 		_shield_block(result)
 		return
@@ -4377,6 +4421,177 @@ func _grab_up() -> void:
 	ImpactFx.burst(get_parent(), global_position + Vector3(0, 0.2, 0), Vector3.UP,
 		Color(0.45, 0.9, 1.0) if String(profile.get("under_style", "")) == "conduit" else SpawnStyle.EARTH.darkened(0.2), 9)
 	emerge("burrow", float(profile.grab_punish) * _recover_mult())
+
+
+# --- Robots 1: the Sentry and the Bulwark (step 221, plan row R3-05) ------------------------
+
+## The Sentry bolted to its post: it never moves and turns slowly; its specials do the shooting.
+func _pattern_post(to: Vector3, _dist: float, delta: float) -> void:
+	_stop()
+	face(to, delta, _turn())
+
+
+## Idle, a Sentry's sight cone sweeps `sweep` degrees either side of its resting facing, so there is a
+## moment to cross it and a pattern to read. A hit or a notice stops the sweep.
+func _post_sweep(delta: float) -> void:
+	if _post_fwd == Vector3.INF:
+		_post_fwd = forward()
+		_post_fwd.y = 0.0
+		_post_fwd = _post_fwd.normalized()
+	var swing := sin(Time.get_ticks_msec() * 0.001 * float(profile.get("sweep_speed", 0.4)) * TAU + get_instance_id() % 13)
+	face(_post_fwd.rotated(Vector3.UP, deg_to_rad(float(profile.sweep)) * swing), delta, 3.0)
+
+
+## A Sentry that sees a player first raises the alarm (R3-09 listens: pips, lockdown).
+func _raise_alarm() -> void:
+	alarms_raised += 1
+	Sfx.play("sentry_ping", global_position + Vector3(0, 1.5, 0), -2.0)
+	alarm_seen.emit(self)
+	if is_inside_tree():
+		get_tree().call_group("alarm_listeners", "sentry_spotted", self)
+
+
+## Whether its front is open (a Bulwark's pound or a charge into a wall): shield and plates are down.
+func is_open() -> bool:
+	return _open_t > 0.0
+
+
+## Plates and shield only cover the front: a blow from outside `plate_arc` finds the soft back.
+func plates_cover(from: Vector3) -> bool:
+	if not profile.has("plate_arc") or from == Vector3.INF:
+		return true
+	var to := from - global_position
+	to.y = 0.0
+	return to.length() < 0.05 or _facing_angle(to) <= float(profile.plate_arc) * 0.5
+
+
+## The Sentry's lock. A thin red sight line tracks you for the tell (it turns at `track_turn` a second,
+## so moving round it breaks the line), then it stops: the Sentry holds still, a red lane fills for
+## `lock_time` (never shortened) with a rising tone, and a heavy shot goes down the lane (blockable;
+## walls stop it). A parry or stun cuts it short. The long recovery is the punish.
+func _lock(tell: float) -> void:
+	var line := SentryLine.make(self, float(profile.lock_range), float(profile.track_turn))
+	_track_line = line
+	var lock_t := float(profile.lock_time)
+	animate("sn_aim", tell)
+	Sfx.play("sentry_ping", global_position + Vector3(0, 1.5, 0), -4.0, 1.3)
+	_timer = tell
+	_queued = func():
+		if not is_instance_valid(line) or is_dead() or _state == State.DAZED:
+			return
+		var dir := line.freeze()
+		var from := global_position
+		var len := line.length
+		var width := float(profile.lock_width)
+		_timer = lock_t
+		_state = State.SPECIAL
+		animate("sn_lock", lock_t / EnemyMoves.CONTACT["sn_lock"])
+		Sfx.play(_snd("sentry_lock"), from + Vector3(0, 1.4, 0))
+		var t := AttackTelegraph.line(get_parent(), from, dir, len, width, lock_t)
+		t.landed.connect(func(_s: Vector3, _l: float):
+			if not is_inside_tree() or is_dead() or _state == State.DAZED:
+				return
+			locks_fired += 1
+			if is_instance_valid(line):
+				line.flash()
+			_track_line = null
+			get_tree().call_group("camera_rig", "add_trauma", 0.25)
+			Sfx.play(_snd("sentry_shot"), from + Vector3(0, 1.4, 0))
+			for pc in _players_where(func(p): return AttackTelegraph.point_in_line(p.global_position, from, dir, len, width, p.telegraph_margin())):
+				_deal(pc, DamageCalc.physical(0.0, stats.strength * dmg_mult * float(profile.lock_mult), 0.0, 1.0,
+					pc.stats.defense, pc.stats.get_res(_special_elem(Enums.Element.THUNDER))), true)
+				if _state == State.DAZED:
+					return
+			_affinity_field(from + dir * len * 0.5))
+		_queued = func():
+			_state = State.RECOVER
+			_timer = float(profile.lock_recover) * _recover_mult()
+			animate("sn_recoil", _timer)
+
+
+## The Bulwark's ground-pound: it rears up (the held tell, a red ring round it filling), slams the
+## floor (blockable, a parry stuns it) and is left open for `pound_open` s: shield and plates down.
+func _pound(tell: float) -> void:
+	var center := global_position
+	var r := float(profile.pound_radius) * scale.x
+	_claw_up = true
+	animate("bw_pound", tell / EnemyMoves.CONTACT["bw_pound"])
+	_timer = tell
+	var t := AttackTelegraph.circle(get_parent(), center, r, tell)
+	t.landed.connect(func(c: Vector3, radius: float):
+		if not is_inside_tree() or is_dead() or _state == State.DAZED:
+			return
+		pounds += 1
+		get_tree().call_group("camera_rig", "add_trauma", 0.35)
+		Sfx.play(_snd("bulwark_clank"), c, 0.0, 0.6)
+		ImpactFx.burst(get_parent(), c + Vector3(0, 0.15, 0), Vector3.UP, Color(0.75, 0.8, 0.75), 12)
+		for pc in _players_where(func(p): return AttackTelegraph.point_in_circle(p.global_position, c, radius, p.telegraph_margin())):
+			_deal(pc, DamageCalc.physical(0.0, stats.strength * dmg_mult * float(profile.pound_mult), 0.0, 1.0,
+				pc.stats.defense, pc.stats.get_res(element)), true)
+			if _state == State.DAZED:
+				return
+		_affinity_field(c))
+	_queued = func():
+		_claw_up = false
+		_open_t = float(profile.pound_open) * _recover_mult()
+		_state = State.RECOVER
+		_timer = _open_t
+		animate("bw_pounded", _open_t)
+
+
+## The Bulwark's charge: a red lane (charge_length x charge_width, shortened by a wall) fills while it
+## braces (the held tell); it runs down it (blockable). A wall at the end of the lane and it ends stuck
+## against it for `stuck_time` s, the opening (shield and plates down); open ground only stumbles it.
+func _charge(tell: float) -> void:
+	var to := target.global_position - global_position
+	to.y = 0.0
+	var dir := to.normalized() if to.length() > 0.01 else forward()
+	var start := global_position
+	var length := float(profile.charge_length) * scale.x
+	var wall := _wall_ahead(start, dir, length + 1.0)
+	var hits_wall := false
+	if not wall.is_empty():
+		var w: Vector3 = wall.position
+		var d := Vector2(w.x - start.x, w.z - start.z).length()
+		if d <= length + 1.0:
+			length = maxf(d - 1.1, 1.5)
+			hits_wall = true
+	var width := float(profile.charge_width) * scale.x
+	face(dir, 1.0, 1000.0)
+	animate("bw_brace", tell)
+	Sfx.play(_snd("bulwark_clank"), start, -4.0, 1.4)
+	_timer = tell
+	AttackTelegraph.line(get_parent(), start, dir, length, width, tell)
+	_queued = func():
+		charges += 1
+		var on_hit := func(pc: Node):
+			_deal(pc, DamageCalc.physical(0.0, stats.strength * dmg_mult * float(profile.charge_mult), 0.0, 1.0,
+				pc.stats.defense, pc.stats.get_res(element)), true)
+			if pc.has_method("shove"):
+				pc.shove(dir * 6.0)
+		Sfx.play("whoosh_heavy", global_position, 0.0, 0.6)
+		_begin_travel(dir, length, length / float(profile.charge_time), "bw_charge", width * 0.5, on_hit,
+			State.SPECIAL, 0.0, "", func(): _charge_end(hits_wall))
+
+
+func _charge_end(stuck: bool) -> void:
+	if not is_inside_tree() or is_dead():
+		return
+	_stop()
+	_state = State.RECOVER
+	if stuck:
+		charges_stuck += 1
+		get_tree().call_group("camera_rig", "add_trauma", 0.35)
+		Sfx.play(_snd("bulwark_clank"), global_position, 2.0, 0.5)
+		ImpactFx.burst(get_parent(), global_position + forward() * 1.0 + Vector3(0, 0.8, 0), Vector3.UP, Color(0.8, 0.8, 0.75), 12)
+		_open_t = float(profile.stuck_time) * _recover_mult()
+		_timer = _open_t
+		animate("bw_stuck", _open_t)
+		popup_text("Stuck!", Color(1.0, 0.95, 0.6))
+	else:
+		_open_t = float(profile.miss_open) * _recover_mult()
+		_timer = _open_t
+		animate("bw_stumble", _open_t)
 
 
 # --- Commanders and squads (GDD 17 C) -----------------------------------------------------

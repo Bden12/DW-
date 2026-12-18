@@ -233,3 +233,35 @@ Venom (`Tuning.AFFINITY_WEIGHTS.swamp`).
 | `fen_warband` | Bogmarshal + underling, 2 Gristlehops, a Rootstalker, a Gloomtoad, a Sporewing (11) | the causeway |
 | `fen_elite`, `fen_rockslide`, `fen_colour_pack` | an Elite Gloomtoad pack; Gristlehops and a Sporewing, then Rootstalkers and Leechlings; three colour line-ups | field events |
 | `fen_treasure_trap`, `fen_rise`, `fen_pass`, `fen_cocoon` | a Hollowstump among stumps with 2 Siltmaws; Mirebulbs rise and Rootstalkers come up; Sporewings and Leechlings; a Rootstalker pack (the Cocooned delver) | the Hollow and its events |
+
+## Robots 1: Sentry and Bulwark (step 221, [PLAN-region3](../PLAN-region3.md) row R3-05)
+Region 3's first two robots (`family: robot`, so the R3-04 rules apply: plates, half Poison/Bleed, short-circuit,
+wrecks). Each has its own profile, moves, model and sounds. Neither is placed yet (R3-08 and R3-13 place them).
+
+**Sentry** (ranged, Thunder; pattern `post`, rooted; 3 plates). A security turret that never moves.
+- **Idle:** it sweeps its sight cone 55 degrees either side of its resting facing (`sweep`), so there is a pattern to read and
+  a moment to cross it. If it **sees you first** it raises the alarm: `Enemy.alarm_seen(by)` and a call to the group
+  `alarm_listeners` (`sentry_spotted(by)`); the pips, lockdown and drop pod are R3-09's. A hit wakes it as for any sentry.
+- **Lock (its special, every 3.4-4.6 s, range 3-15 m, a clear line):** a thin red **sight line** with a white core tracks you
+  for the 0.9 s tell (`SentryLine`: it turns at most 150 degrees a second, so moving round it breaks the line), then it
+  **locks**: the line freezes, a red lane (0.9 m wide, shortened by walls) fills for **0.8 s** (never shortened) with a
+  rising tone, and a heavy shot goes down it (2.0 x its blow, blockable; a parry stuns it). A stun cuts the line. 0.9 s of
+  recovery is the punish.
+- **Plated front, soft back:** its plates only count for blows from the front 150 degrees (`plate_arc`); from behind it
+  takes full damage and its plates are not chipped.
+- It deploys out of the floor (`rise` spawn style; `sn_deploy`).
+
+**Bulwark** (melee guard, 4 plates; pattern `guard`, the Brinecrab's shield rule). A loader mech.
+- **Shield:** blocks every blow and shot from its front 130 degrees (`guard_mult` 0.2; spells get through); it turns slowly (1.5).
+- **Shield bash** (basic): a short thrust that shoves you back (`bash_shove`).
+- **Ground-pound** (first special, close): rears up (red ring round it, 1.0 s), slams (1.6 x, blockable; a parry stuns it)
+  and is left **open** 1.4 s: shield and plates are down (`Enemy.is_open`, read by `RobotRules`), the punish window.
+- **Charge** (every 2nd special, from 4 m out, facing you): a red lane (9 m x 2 m, shortened by a wall) fills for 0.95 s
+  while it braces, it runs down it (1.5 x, blockable, shoves), and **if a wall ends the lane it ends stuck** for 2.4 s: the
+  opening, shield and plates down. Charged into open ground it only stumbles for 0.9 s. Lure it into a wall.
+- **Dormant racks:** `SpawnStyle` disguise `"rack"` (`SpawnStyle.rack_look(parent, awake)`): one Bulwark waits among rows of
+  switched-off ones; **its optic glows a faint amber and flickers**, the dormant ones are dark grey. Close by it boots (shaking,
+  the optic brightening), then steps out (`emerge("rack")`, `bw_boot`). The dungeon (R3-13) places the racks and the cache.
+
+Sounds: `sentry_ping` (it saw you), `sentry_lock` (the rising 0.8 s whine), `sentry_shot`, `bulwark_clank`.
+Models: `sentry` (8.4k tris), `bulwark` (15.3k). Bot counters: `Enemy.locks_fired`, `pounds`, `charges`, `charges_stuck`, `alarms_raised`.

@@ -735,6 +735,15 @@ const ENEMIES := {
 	"Rootstalker":  {"role": "melee", "element": Enums.Element.GROUND,
 		"stats": [95, 0, 27, 48, 32, 10, 48], "growth": [13, 0, 2.5, 2.3, 1.6, 0.5, 0.8],
 		"color": Color(0.36, 0.27, 0.17), "speed": 5.5, "radius": 0.55, "height": 1.5, "reward": 1.1},
+	# Step 221 (PLAN-region3 R3-05): region 3's first two robots. The Sentry is a rooted security
+	# turret (a laser sight line that locks and fires a heavy shot, plated in front, soft behind);
+	# the Bulwark a loader mech with a front shield, four plates, a ground-pound and a charge.
+	"Sentry":       {"role": "ranged", "element": Enums.Element.THUNDER,
+		"stats": [110, 0, 34, 70, 36, 10, 30], "growth": [14, 0, 2.7, 2.6, 1.8, 0.6, 0.5],
+		"color": Color(0.46, 0.55, 0.5), "speed": 0.0, "radius": 0.58, "height": 1.9, "reward": 1.5},
+	"Bulwark":      {"role": "melee", "element": Enums.Element.NEUTRAL,
+		"stats": [210, 0, 36, 92, 40, 8, 22], "growth": [24, 0, 3.0, 3.8, 2.1, 0.5, 0.5],
+		"color": Color(0.44, 0.52, 0.46), "speed": 2.3, "radius": 0.95, "hit": 1.1, "height": 2.3, "reward": 2.0},
 	# Step 125 (PLAN-region2): evolved kinds (EnemyProfiles `base`), region 2's. Each sits above
 	# its parent: about +20% stats and growth, its own element, colour and model.
 	# Sporewing (evolved Stormwing): a fungal flyer whose dive sows spore bombs.

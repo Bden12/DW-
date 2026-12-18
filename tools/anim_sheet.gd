@@ -147,6 +147,19 @@ static func enemy_clips(id: StringName) -> Array:
 				["leap", [[0.0, "gt_crouch", 0.6], [0.6, "gt_leap", 0.4], [1.0, "gt_flop", 1.2]], [[0.6, 20.0], [1.0, 0.0]]],
 				["tongue", [[0.0, "gt_aim", 0.95], [0.95, "gt_tongue", 0.55], [1.5, "gt_slam", 0.75 / EnemyMoves.CONTACT["gt_slam"]]], []],
 				["flop", [[0.0, "gt_flop", 1.3]], []]]
+		&"sentry":
+			var sp: Dictionary = EnemyProfiles.DATA["Sentry"]
+			c = [["deploy", [[0.0, "sn_deploy", 0.9]], []],
+				["lock", [[0.0, "sn_aim", float(sp.tell)], [float(sp.tell), "sn_lock", float(sp.lock_time) / EnemyMoves.CONTACT["sn_lock"]],
+					[float(sp.tell) + float(sp.lock_time) / EnemyMoves.CONTACT["sn_lock"], "sn_recoil", float(sp.lock_recover)]], []]]
+		&"bulwark":
+			var bp: Dictionary = EnemyProfiles.DATA["Bulwark"]
+			c = [["bash", [[0.0, "bw_ready", float(bp.windup)], [float(bp.windup), "bw_bash", 0.4]], []],
+				["block", [[0.0, "bw_block", 0.4]], []],
+				["pound", [[0.0, "bw_pound", float(bp.tell) / EnemyMoves.CONTACT["bw_pound"]], [float(bp.tell) / EnemyMoves.CONTACT["bw_pound"], "bw_pounded", float(bp.pound_open)]], []],
+				["charge", [[0.0, "bw_brace", float(bp.charge_tell)], [float(bp.charge_tell), "bw_charge", float(bp.charge_time)],
+					[float(bp.charge_tell) + float(bp.charge_time), "bw_stuck", float(bp.stuck_time)]], [[float(bp.charge_tell), 9.0 / float(bp.charge_time)], [float(bp.charge_tell) + float(bp.charge_time), 0.0]]],
+				["boot", [[0.0, "bw_boot", 0.9]], []]]
 		&"leechling":
 			c = [["hop", [[0.0, "lt_coil", 0.3], [0.3, "lt_hop", 0.25]], [[0.3, 20.0], [0.55, 0.0]]],
 				["cling", [[0.0, "lt_cling", 0.5], [0.5, "lt_drain", 0.4], [0.9, "lt_jolt", 0.3]], []],
