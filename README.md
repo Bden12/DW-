@@ -10,6 +10,8 @@ An original action RPG that pays homage to the classic creature action RPGs of t
 
 All names, creatures, places and assets in this project are original.
 
+![Saltmere Flats, with the Drowned Spire on the horizon](site/media/hero.jpg)
+
 ## Where it stands
 - **Region 1 is built and polished:** a built camp (Blender prop kit, holo signs, the Realm Portal, eight stall keepers), Saltmere Flats with sculpted cliffs and ambient life, the Gate Siege, and the Drowned Spire with its own wall kit.
 - **Sound:** baked and synthesised effects, ambience beds per area, stingers and adaptive scores for the field and the Spire.
@@ -43,27 +45,35 @@ All names, creatures, places and assets in this project are original.
 
    **If you go down** you lose part of your carried shards, then wake 2.5 s later at the last shrine you rested at (unfinished rooms reset), or back at camp if you haven't rested yet (the dungeon resets). A Gate Disk also takes you to camp and ends the run, but not while a room is sealed.
 
-![Saltmere Flats from above](docs/screenshots/s15-aerial.png)
+![The Frontier Camp and its Realm Portal](site/media/camp-960.jpg)
 
-![The Spire's gate at the north end of Saltmere Flats](docs/screenshots/s15-gate.png)
+![Saltmere Flats, the open country between camp and the dungeon](site/media/vista-960.jpg)
 
-![A trestle bridge over a chasm in Saltmere Flats](docs/screenshots/s17-chasm.png)
+![Old trestle bridges over the chasms](site/media/chasm-960.jpg)
 
-![A field event: a shard meteor comes down](docs/screenshots/s17-meteor.png)
+![An Elite-led pack on the meadow](site/media/fight-960.jpg)
 
-![Animation (step 18): walk, run, stop, the combo, a flinch and a fall](docs/art/anim/cindrel_reel.gif)
+![The gate of the Drowned Spire](site/media/gate-960.jpg)
 
-![The Drowned Spire from above](docs/screenshots/s13-overview.png)
+![An ambush room in the Drowned Spire](site/media/ambush-960.jpg)
 
-![Ambush B](docs/screenshots/s13-ambush.png)
+![Shock panels flicker before they go live](site/media/shock-960.jpg)
 
-![Spire Leviathan, phase 1, lightning tiles](docs/screenshots/s7-leviathan.png)
+![The Spire Leviathan calls down the storm](site/media/storm-960.jpg)
+
+![Phase three: the crown breaks and the arena floods](site/media/crown-960.jpg)
+
+**Region 2.** After the Spire Leviathan the Realm Portal opens Gloamfen (see "Where it stands").
+
+![Stilthome, the stilt village in Gloamfen](docs/screenshots/s141-after-stilthome.png)
+
+![Lily pools on a Gloamfen jump course](docs/screenshots/s141-after-lily-pools.png)
 
 **Evolution.** Cindrel (the white and black fox) evolves permanently into **Pyrefang** (Lv 15, Slash tech 300, clear the Spire) or **Magmaul** (Lv 15, Blunt tech 300, STR 120, clear the Spire in under 20:00; its specialty becomes Blunt). Choosing one closes the other for good. Level, tech, gear and shards carry over. Evolve at the Evolution Shrine in camp, or at the dungeon shrine once you've rested there.
 
 **Prime weapons and the Forge.** Prime weapons are rare drops (0.5%). Your first Leviathan clear always gives a Prime Longblade. At the Forge, feed it spare weapons to raise it +1 to +10 (+6% ATK a level; a Spire Core at +3, +6, +8, +10). At +3, +6 and +10 it unlocks effects, e.g. every 4th swing of a Prime Longblade releases a slash wave. The Forge also has a Sapstones page (see the Gate Siege).
 
-![The Evolution Shrine page](docs/screenshots/s8-evolve.png)
+![Evolution at the camp shrine](site/media/evolve-960.jpg)
 
 **Hard mode.** Beating the Leviathan on Normal unlocks Hard at the Mode Stone. Enemies move up to Lv 16–30, every wave gets an extra enemy, Elites and Rares are more common, and drops are better. The shops start selling Beta chips and Gamma gear. On Hard, one wall of the chest room is cracked: hit it three times with a melee weapon to open a hidden room of Elites with two rich chests.
 
@@ -71,7 +81,7 @@ All names, creatures, places and assets in this project are original.
 
 **Saving.** The game saves by itself whenever you're back in camp, close a menu in camp, rest at a shrine or change mode, and it loads your save on start. You can also save from the bag (I), or start a new game there. A run in progress isn't saved: loading puts you in camp.
 
-![The hidden Elite room on Hard](docs/screenshots/s9-hidden.png)
+![Loot beams from a burst chest](site/media/reward-960.jpg)
 
 **Models.** Creatures, the scout and traveler, the camp keepers, the camp props and all 21 weapon families are built in Blender from scripts under `tools/blender/` and loaded as glTF, with procedural animation in code: idle and walk, swing, wind-up, cast, flinch and special poses, and a glowing aether core in its element's colour. Your equipped weapon shows in your creature's hand. Primitive stand-in recipes remain as the fallback; a real model dropped in at `art/models/<id>.glb` replaces a stand-in with no code changes (see the import contract in [docs/art](docs/art/README.md#5-import-contract-replacing-a-stand-in-with-a-real-model)).
 

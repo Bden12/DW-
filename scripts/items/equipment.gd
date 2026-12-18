@@ -79,6 +79,11 @@ func granted_spells() -> Array[StringName]:
 	return out
 
 
+## Step 223: the summed value of the worn lab chips of this kind (Grounding, Plate Breaker; ChipTriggers).
+func lab_chip(key: StringName) -> float:
+	return ChipTriggers.passive_value(pieces(), key)
+
+
 ## Step 129: whether the worn core or board carries this perk (ArmorPerks).
 func has_perk(id: StringName) -> bool:
 	return (core != null and core.perk == id) or (board != null and board.perk == id)

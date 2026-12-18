@@ -254,7 +254,7 @@ func _build_camp() -> void:
 ## Shops stock a tier higher once Hard is unlocked (GDD 10).
 func refresh_shops() -> void:
 	var hard := progress.mode_unlocked(Enums.Mode.HARD)
-	shops = {&"disk_shop": Shop.disk_shop(), &"chip_shop": Shop.chip_shop(hard),
+	shops = {&"disk_shop": Shop.disk_shop(), &"chip_shop": Shop.chip_shop(hard, progress.lab_open()),
 		&"armory": Shop.armory(hard), &"arms_dealer": Shop.arms_dealer(hard),
 		&"curio": Shop.curio(progress)}
 
@@ -1265,8 +1265,11 @@ func _on_enemy_died(who: Combatant) -> void:
 		var found := BossUniques.roll(rng, progress, ub, _run_mode(), e.boss_rank != "boss")
 		if found != null:
 			hud.message("Unique relic: %s! %s. Equip it in relic slot 2." % [found.display_name, found.description], 10.0)
+	var lab := RobotRules.is_robot(e) or RobotRules.is_experiment(e)   # step 223: the lab band's drops
 	for d in drops:
-		drop_item(at, LootFactory.make(rng, d, _run_mode(), Affinity.lean_element(e.affinity)))
+		drop_item(at, LootFactory.make(rng, d, _run_mode(), Affinity.lean_element(e.affinity), lab))
+	if RobotRules.is_robot(e) and e.reward_mult > 0.0 and rng.randf() < Tuning.LAB_SCRAP_CHANCE:
+		drop_item(at, {"type": "material", "item": Tuning.LAB_SCRAP, "name": "Lab Scrap", "color": Color(1.0, 0.72, 0.25)})
 
 
 ## Shards split into a few crystals; gold is one coin pile.
@@ -1318,7 +1321,7 @@ func _collect_item(p: PlayerController, item: Dictionary) -> bool:
 			hud.message("Got the %s!" % item.name, 5.0)
 		"material":
 			inv.add_material(item.item)
-			hud.message("Got a %s (boss material)." % item.name, 6.0)
+			hud.message("Got %s." % item.name, 6.0)
 	return true
 
 
