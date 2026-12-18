@@ -45,3 +45,39 @@ Path notables
 - Fang→Flame: Keen Eye ★ (+6% crit chance)
 
 Pyrefang status: all notables picked.
+
+## Magmaul
+Hubs
+- Fist: Aftershock (charged blows strike again for 40%) vs Braced Charge ★ (take 20% less damage while charging)
+- Wall: Spiked Shell ★ (blocked blows hurt the attacker for 30% of the blocked damage) vs Wide Window ★ (parry window 30% longer)
+- Quake: Dazing Hits (8% of hits Numb) vs Faultline ★ (hits on a stunned enemy +20%)
+Keystones (drawback in brackets)
+- Fist×Wall: Landslide (charged blows strike again for 70%) [−15% SPD]
+- Wall×Quake: Fault Wall ★ (parries send a shockwave that Numbs enemies near you) [guarding blocks half as much]
+- Quake×Fist: Avalanche ★ (charged blows charge 40% faster) [light combos stop after the 2nd hit]
+Path notables
+- Fist→Wall: Heavy Momentum ★ (charged blows charge 15% faster)
+- Wall→Fist: Riposte ★ (parries fully charge your next charged blow)
+- Wall→Quake: Iron Calm ★ (Numb enemies deal 15% less damage to you)
+- Quake→Wall: Grounded (stunning an enemy: Fortified 3 s)
+- Quake→Fist: Tremor Step ★ (charged blows Numb every enemy around you)
+- Fist→Quake: Quick Release ★ (right after a stun, your next charge is 50% faster)
+
+Magmaul status: all notables picked.
+
+## Engine work the ★ picks need (grouped)
+1. **Conditions:** enemy at full HP (Opening Strike); you have a barrier (Mana Coal); you are Hastened
+   (Ember Trail); enemy stunned (Faultline); enemies near you that are Bleeding/Burning (Lean Hunter,
+   Heat Shimmer); you are charging (Braced Charge); just stunned (Quick Release).
+2. **Modifiers (tree stats beyond the 7 % stats):** damage taken (Ember Skin, Braced Charge, Iron Calm),
+   dodge chance (Feral, Lean Hunter, Heat Shimmer), crit chance (Keen Eye), crit damage vs wounded
+   (Bloodied Edge), spell MP cost (Mana Coal), status duration (Lingering Flame, Flash Point), status damage
+   (Gnash), enemy slow (Hamstring), charge speed (Heavy Momentum, Avalanche, Quick Release), parry window
+   (Wide Window), guard strength (Fault Wall). The themed small nodes use the same hooks.
+3. **Effects:** status/damage back at the attacker (Smoulder Back, Spiked Shell); a stacking self-buff
+   (Ashen Grit); set off remaining Burn (Flash Point); fire burst on dodge (Comet, via `element_burst`); fire
+   trail (Ember Trail); spells Bleed and crit (Hunter's Flame); area Numb (Tremor Step, Fault Wall); instant
+   full charge (Riposte).
+4. **Keystone locks:** no barriers (Kindled Fang), no guard (Feral), combo cap after hit 2 (Avalanche).
+5. **Tree layout + either/or hubs** in `PassiveTree` (a hub pair: owning one blocks the other), save
+   migration (old node ids refunded, as before), and the radial map page.
