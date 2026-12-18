@@ -51,8 +51,13 @@ const OPEN_MULT := 1.5         # damage taken while stranded or toppled
 const BREAK_SHARE := 0.10      # of max HP fills the break gauge the first time...
 const BREAK_GROWTH := 1.25     # ...and this much more each time after
 const CROWN_SHARE := 0.12
-const STORM_CD := 18.0
-const STORM_WARN := 3.4
+## The storm comes sooner and warns for less as the fight goes on (step 211): both ease from the
+## first value at the Storm threshold to the second at 0 HP (storm_progress).
+const STORM_CD := [16.0, 8.0]
+const STORM_WARN := [3.2, 2.3]
+## Each player always has a spared tile whose centre is this close (step 211: the warning shrinks,
+## so the roll must stay winnable from anywhere).
+const STORM_REACH := 9.0
 const SAFE_TILES := 4
 const SAFE_TILES_BROKEN := 8
 const MIRE_LIFE := 9.0
@@ -82,11 +87,13 @@ const PIPE_CD := [9.0, 7.5, 6.0]
 const PIPE_TELL := [1.7, 1.5, 1.35]
 const PIPE_WIDTH := 3.4
 const PIPE_SHOVE := 11.0
-## Each blow's damage on STR (GDD 09 Balance pass, step 47: the regular blows ×1.3 so a skilled
-## player takes about 140% of max HP at a person's pace; the storm is the arena check and stays).
+const PIPE_HURT := 0.5         # step 211: the beam hurts while it shows, not only on its first frame
+## Each blow's damage on STR (GDD 09 Balance pass, step 47: the regular blows ×1.3; step 211: about
+## ×1.25 again, the tide cross ×1.15 since both arms can land, the pipe beam ×1.55 and the tornado
+## ×1.65; the storm is the arena check and stays, it comes faster instead).
 ## tools/boss_hits.gd prints them as a share of the player's max HP.
-const BLOWS := {"snap": 2.1, "breach": 1.55, "volley": 1.8, "bolt": 1.95, "sweep": 2.35, "lunge": 2.85,
-	"storm": 4.0, "chase": 1.7, "cross": 2.3, "pipe": 1.8, "tornado": 0.7}
+const BLOWS := {"snap": 2.65, "breach": 1.95, "volley": 2.2, "bolt": 2.4, "sweep": 2.95, "lunge": 3.55,
+	"storm": 4.0, "chase": 2.1, "cross": 2.65, "pipe": 2.8, "tornado": 1.15}
 
 ## A Distorted run's boss twist (GDD 22, B13b): &"phase2" starts it in the Storm phase (the crown lit,
 ## the pylon awake); &"borrow" lets it use the Drowning's tide cross from the first phase. Set by
@@ -138,6 +145,8 @@ var _pups_spawned := 0
 var _pipe_t := PIPE_FIRST
 var _pipe_last := -1
 var _tornado_due := false
+## Live pipe beams: {s, dir, l, t, hit} (PIPE_HURT).
+var _beams: Array = []
 var tornado: WaterTornado
 
 
@@ -198,6 +207,39 @@ static func on_safe_tile(p: Vector3, safe: Array) -> bool:
 		if absf(p.x - c.x) <= TILE * 0.5 and absf(p.z - c.z) <= TILE * 0.5:
 			return true
 	return false
+
+
+## How far the fight is past the Storm threshold: 0 at PHASE_HP[1] of HP (or above), 1 at 0 HP.
+static func storm_progress(hp_frac: float) -> float:
+	return clampf(1.0 - hp_frac / PHASE_HP[1], 0.0, 1.0)
+
+
+## `count` spared tiles from `choices`: first one within STORM_REACH of each player (the nearest
+## if none is), then the rest at random.
+static func pick_safe_tiles(choices: Array, count: int, players: Array, r: RandomNumberGenerator) -> Array:
+	var left := choices.duplicate()
+	var out: Array = []
+	for p in players:
+		if out.size() >= count or left.is_empty():
+			break
+		if out.any(func(c): return _flat_dist(c, p) <= STORM_REACH):
+			continue
+		var near := left.filter(func(c): return _flat_dist(c, p) <= STORM_REACH)
+		var pick = near[r.randi() % near.size()] if not near.is_empty() else null
+		if pick == null:
+			pick = left[0]
+			for c in left:
+				if _flat_dist(c, p) < _flat_dist(pick, p):
+					pick = c
+		out.append(pick)
+		left.erase(pick)
+	while out.size() < count and not left.is_empty():
+		out.append(left.pop_at(r.randi() % left.size()))
+	return out
+
+
+static func _flat_dist(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x - b.x, a.z - b.z).length()
 
 
 ## Tiles the storm may spare: not the pylon's, not a well's.
@@ -601,6 +643,7 @@ func _check_pups() -> void:
 
 ## Every PIPE_CD a pipe (two in the Drowning, one from each axis) charges and fires.
 func _tick_pipes(delta: float) -> void:
+	_tick_beams(delta)
 	_pipe_t -= delta
 	if _pipe_t > 0.0:
 		return
@@ -636,13 +679,35 @@ func _pipe_beam(i: int, pp: Dictionary) -> void:
 		Sfx.play("pipe_beam", s + dir * l * 0.8, 0.0, 1.1)   # and the far end, where it lands
 		get_tree().call_group("camera_rig", "add_trauma", 0.3)
 		_beam_fx(s, dir, l)
-		var hit := _players_where(func(q): return AttackTelegraph.point_in_line(q.global_position, s, dir, l, PIPE_WIDTH, q.telegraph_margin()))
-		for pc in hit:
-			_deal(pc, _physical(BLOWS.pipe, Enums.Element.WATER).call(pc), false)
-			if pc.has_method("shove"):
-				pc.shove(dir * PIPE_SHOVE)
-		if aim_at != null and not hit.has(target) and AttackTelegraph.point_in_line(aim_at, s, dir, l, PIPE_WIDTH, 0.0):
+		var beam := {"s": s, "dir": dir, "l": l, "t": PIPE_HURT, "hit": {}}
+		_beams.append(beam)
+		_beam_hits(beam)
+		if aim_at != null and not beam.hit.has(target) and AttackTelegraph.point_in_line(aim_at, s, dir, l, PIPE_WIDTH, 0.0):
 			_report_miss(_physical(BLOWS.pipe, Enums.Element.WATER).call(target), true, false))
+
+
+## Hits whoever is in a live beam and wasn't hit by it yet (once per beam).
+func _beam_hits(beam: Dictionary) -> void:
+	var s: Vector3 = beam.s
+	var dir: Vector3 = beam.dir
+	var l: float = beam.l
+	var inside := func(q):
+		return not beam.hit.has(q) and AttackTelegraph.point_in_line(q.global_position, s, dir, l,
+			PIPE_WIDTH, q.telegraph_margin())
+	for pc in _players_where(inside):
+		beam.hit[pc] = true
+		_deal(pc, _physical(BLOWS.pipe, Enums.Element.WATER).call(pc), false)
+		if pc.has_method("shove"):
+			pc.shove(dir * PIPE_SHOVE)
+
+
+func _tick_beams(delta: float) -> void:
+	for beam in _beams.duplicate():
+		beam.t -= delta
+		if beam.t <= 0.0:
+			_beams.erase(beam)
+		else:
+			_beam_hits(beam)
 
 
 ## The beam: a rounded column of streaking water with spray along it (WaterBeam).
@@ -864,22 +929,23 @@ func _chain_lightning() -> void:
 ## The storm: the arena's tiles light up from the pylon; only the safe ones (blue) are spared.
 ## The crown drinks the storm: while it stands only SAFE_TILES are spared, broken twice as many.
 func _lightning() -> void:
-	animate("lev_call", STORM_WARN)
-	_lightning_cd = STORM_CD
-	_attack_timer = STORM_WARN + 0.8
-	var choices := spare_candidates(obelisk)
-	safe_tiles.clear()
-	for i in (SAFE_TILES_BROKEN if crown_broken else SAFE_TILES):
-		safe_tiles.append(choices.pop_at(rng.randi() % choices.size()))
+	var f := storm_progress(hp / max_hp)
+	var warn: float = lerpf(STORM_WARN[0], STORM_WARN[1], f)
+	animate("lev_call", warn)
+	_lightning_cd = lerpf(STORM_CD[0], STORM_CD[1], f)
+	_attack_timer = warn + 0.8
+	var players: Array = _players_where(func(_q): return true).map(func(q): return q.global_position)
+	safe_tiles = pick_safe_tiles(spare_candidates(obelisk), SAFE_TILES_BROKEN if crown_broken else SAFE_TILES,
+		players, rng)
 	for c in tile_centers(obelisk):
 		var safe := safe_tiles.has(c)
 		AttackTelegraph.line(get_parent(), c + Vector3(0, 0, TILE * 0.5 - 0.1), Vector3.FORWARD, TILE - 0.2,
-			TILE - 0.2, STORM_WARN, AttackTelegraph.BUFF if safe else AttackTelegraph.DANGER)
+			TILE - 0.2, warn, AttackTelegraph.BUFF if safe else AttackTelegraph.DANGER)
 	popup_text("The crown drinks the storm!", Color(0.7, 0.85, 1.0))
-	get_tree().call_group("storm_pylon", "charge", STORM_WARN)
+	get_tree().call_group("storm_pylon", "charge", warn)
 	var safe_now := safe_tiles.duplicate()
 	var aim = _aim()
-	get_tree().create_timer(STORM_WARN, false).timeout.connect(func():
+	get_tree().create_timer(warn, false).timeout.connect(func():
 		if not is_inside_tree() or is_dead():
 			return
 		Sfx.play("status_shock", obelisk, 6.0, 0.5)
@@ -1044,6 +1110,7 @@ func clear_arena() -> void:
 		tornado.queue_free()
 	tornado = null
 	safe_tiles.clear()
+	_beams.clear()
 	if is_inside_tree():
 		get_tree().call_group("crown_chamber", "reset")
 

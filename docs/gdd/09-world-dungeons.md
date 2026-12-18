@@ -670,6 +670,9 @@ reference for someone who ignores the shield. Alongside this: three melee attack
   run timed out with the bot stuck in the Trial of the Tide.
 
 ### Boss balance (step 47): the Leviathan measured at a person's pace
+*Step 211:* playtesters found the Leviathan too soft, so its blows rose again (GDD 18, about ×1.25;
+pipe ×1.55, tornado ×1.65) and the boss target is now above the 140% below; recheck with a balance pass.
+
 The bot couldn't measure the boss, for three reasons:
 - **It walks out of blows by accident.** It keeps moving while it fights, so most aimed blows
   land where it was a moment ago (3–4 of them reached it in a 21 s fight). The skilled model then

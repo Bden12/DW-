@@ -88,13 +88,13 @@ chamber and drinks its lightning through a crown of aether crystals.*
 ### Moves
 | Move | When | Tell | Hits |
 |---|---|---|---|
-| Breach | every rise | 0.9 s circle round the well | STR×1.55, Water |
-| Snap | you within 6 m of the head | 0.7 s jaw open, 4 m cone | STR×2.1, Water, **blockable** |
-| Tide sweep | middle range | 1.2 s, 120° cone, 9 m | STR×2.35, Water |
-| Brine volley | you far away | 1.1 s, 3 circles at and beside you | STR×1.8 each, Water; each leaves a mire puddle (9 s, slows) |
-| Lunge | ends every string | 1.3 s held rear, line up to 14 m | STR×2.85, Water; then Stranded |
-| Chain lightning | Storm+, crown whole | 3 circles in a row on you, 1.0 s each | STR×1.95, Thunder |
-| The storm (grid) | Storm+, every 18 s | 3.4 s: the 5×5 grid, safe tiles in blue | STR×4.0, Thunder |
+| Breach | every rise | 0.9 s circle round the well | STR×1.95, Water |
+| Snap | you within 6 m of the head | 0.7 s jaw open, 4 m cone | STR×2.65, Water, **blockable** |
+| Tide sweep | middle range | 1.2 s, 120° cone, 9 m | STR×2.95, Water |
+| Brine volley | you far away | 1.1 s, 3 circles at and beside you | STR×2.2 each, Water; each leaves a mire puddle (9 s, slows) |
+| Lunge | ends every string | 1.3 s held rear, line up to 14 m | STR×3.55, Water; then Stranded |
+| Chain lightning | Storm+, crown whole | 3 circles in a row on you, 1.0 s each | STR×2.4, Thunder |
+| The storm (grid) | Storm+, every 16 s easing to 8 s at 0 HP | 3.2 s easing to 2.3 s: the 5×5 grid, safe tiles in blue, one always within 9 m of each player | STR×4.0, Thunder |
 | Double lunge | Drowning | as Lunge, twice, the second from where the first ended | then a long strand |
 
 ### Step 51: harder, with a brood
@@ -113,11 +113,12 @@ chamber and drinks its lightning through a crown of aether crystals.*
 
 - **Wall pipes:** eight iron pipes sit in the walls (two a wall; lanes run beside the wells, between
   pylon and wells, and along the walls). Every 9 / 7.5 / 6 s one glows red-hot and, after a 1.7 / 1.5 /
-  1.35 s line telegraph (3.4 m wide, wall to wall), blasts a beam of water across the arena (STR×1.8,
-  shoves you along the beam). In the Drowning two fire at once, one from each axis.
+  1.35 s line telegraph (3.4 m wide, wall to wall), blasts a beam of water across the arena (STR×2.8,
+  shoves you along the beam). The beam hurts for its first 0.5 s on screen, once a player, so walking
+  into it counts (step 211; before, only its first frame did). In the Drowning two fire at once, one from each axis.
 - **Water tornado:** after the *first* topple it summons one as it retreats. It lasts 20 s and drifts
   after the nearest player at 2.5 m/s (a walk is 6); its red ring (2.6 m) hurts every 0.8 s
-  (STR×0.7) and drags you toward its eye. It fades if the boss dies.
+  (STR×1.15) and drags you toward its eye. It fades if the boss dies.
 
 - **Death sequence (about 6 s):** it is not removed at once (the loot and portal still come at the
   killing blow). It rears and thrashes in its well, shuddering, aether arcing off the head, splashes
@@ -125,7 +126,10 @@ chamber and drinks its lightning through a crown of aether crystals.*
   the head crashes onto the stones (shock ring and splash), it lies still, drags itself down into the
   well (the storm goes out and the flood drains) and a final plume marks where it went.
   `SpireLeviathan._tick_death`; screenshot shots `death` and `deathcrash`.
-Step 47 raised every blow but the storm ×1.3 (`SpireLeviathan.BLOWS`; GDD 09 Balance pass, step 47). `tools/boss_hits.gd` prints each as a share of the player's max HP.
+Step 47 raised every blow but the storm ×1.3 (`SpireLeviathan.BLOWS`; GDD 09 Balance pass, step 47).
+Step 211 (playtest: "its attacks barely hurt") raised them again about ×1.25 (the tide cross ×1.15, as both
+arms can land), the pipe beam ×1.55 and the tornado ×1.65; the storm keeps its damage but comes sooner
+and warns for less as the boss weakens (`storm_progress`, `STORM_CD`, `STORM_WARN`, `pick_safe_tiles`). `tools/boss_hits.gd` prints each as a share of the player's max HP.
 
 ### Phases
 - **Tide (100–65%):** wells, snap, sweep, volley, lunge. Learn the loop.
