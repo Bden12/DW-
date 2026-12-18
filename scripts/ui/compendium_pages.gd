@@ -769,6 +769,9 @@ static func _enemy_entry(c: Dictionary, kind: String) -> Dictionary:
 		body += B.p("Answer: %s" % String(info.get("answer", "")))
 		if boss and T.BOSS_TEXT.has(kind):
 			body += B.h("Phases") + B.p(String(T.BOSS_TEXT[kind].phases))
+	if p.studied.has(kind):   # step 227 (R3-09): a lab terminal taught you this kind
+		body += B.h("Studied: its weakness") + B.p(LabStudy.line(kind))
+		body += B.note("You studied it at a lab terminal: you deal +%d%% damage to it for good." % roundi(LabStudy.BONUS * 100.0))
 	var hit1 := Compendium.your_hit(c, Compendium.enemy_numbers(kind, level, cur))
 	body += B.example(["Your hit: %s. A normal one has %s HP: %d hits." % [B.num(hit1), B.num(rows[0][1].to_float()), ceili(rows[0][1].to_float() / maxf(hit1, 1.0))]])
 	return _e(kind, "enemy", body, "BOSS" if boss else Encounter.role(kind).to_upper(), {"tag": "Lv %d" % level})

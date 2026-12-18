@@ -63,6 +63,8 @@ static func to_dict(p: PlayerProgress) -> Dictionary:
 		"goals_claimed": _keys(p.goals_claimed),
 		"relics_found": _keys(p.relics_found),   # step 206
 		"schematics": _keys(p.schematics),   # step 223 (R3-18)
+		"studied": _string_keys(p.studied),   # step 227 (R3-09)
+		"proving_best": p.proving_best,
 		"unique_pity": _string_keys(p.unique_pity),
 		"curio_visit": p.curio_visit,   # step 165 (B10)
 		"curio_sold": p.curio_sold.duplicate(),
@@ -211,6 +213,10 @@ static func from_dict(d: Dictionary) -> PlayerProgress:
 	for sid in d.get("schematics", []):   # step 223: older saves have none; an unknown id is dropped
 		if Schematics.DATA.has(StringName(sid)):
 			p.schematics[StringName(sid)] = true
+	p.proving_best = maxf(float(d.get("proving_best", 0.0)), 0.0)   # step 227: older saves have none
+	for k in d.get("studied", {}):   # step 227: older saves have none; an unknown kind is dropped
+		if LabStudy.LINES.has(String(k)):
+			p.studied[String(k)] = true
 	for rid in d.get("relics_found", []):   # step 206: older saves have none
 		p.relics_found[StringName(rid)] = true
 	var pity: Dictionary = d.get("unique_pity", {})

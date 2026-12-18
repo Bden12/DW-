@@ -14,8 +14,10 @@ extends FieldArea
 ## Gardens and the Range) and the cargo rail on the Dock's east road (from the Yard). Each opens when you walk up
 ## to it from its far side and stays open.
 ## The map comes from tools/aetherworks_map.py (its docstring lists every glyph). The south edge is closed.
-## Slots left for the next rows: G relays, K console, l terminals (R3-09); the siege (R3-10). Dressed by R3-11
-## (`_build_dressing`). The relays do not wake security yet and the gate stays locked.
+## Step 227 (R3-09): the three relays (two sit in walled pockets, W walls and D doors in the map), the blast-door console, the
+## alarm, twelve lab terminals and the Proving Range live in `puzzles` (GroundsPuzzles, grounds_puzzles.gd).
+## The Lockdown Siege (R3-10, step 230) is built into the doors' yard: `_build_siege` (maws M, lanes 1-4, plinths P, sap pods S,
+## fence switches X), the waystone w is its Wardheart and winning it opens the blast doors. Dressed by R3-11 (step 229, `_build_dressing`).
 
 const ID := &"aetherworks"
 const NAME := "Aetherworks Grounds"
@@ -29,56 +31,82 @@ const CRUCIBLE_NAME := "The Crucible"
 const FIELD_BAND := Vector2i(30, 35)
 const CRUCIBLE_BAND := Vector2i(30, 44)
 const SIEGE_FLAG := &"siege_aetherworks"
+## The Lockdown Siege: 7 waves (the plan's table), about +20% walkers a wave over the Blight Siege. Lanes 0-3 are the
+## map's 1-4 (north-west long, south long, east, the short rush lane); "pod": true entries drop mid-lane from wave 4.
+const SIEGE_START_SAP := 44
+const SIEGE_ELITES := {2: "Bulwark", 3: "Voltoad"}
+const SIEGE_WAVES := [
+	[{"lane": 0, "kind": "Splicerling", "count": 5}],
+	[{"lane": 0, "kind": "Splicerling", "count": 4}, {"lane": 1, "kind": "Sentry", "count": 3},
+		{"lane": 3, "kind": "Splicerling", "count": 3}],
+	[{"lane": 0, "kind": "Sentry", "count": 3}, {"lane": 2, "kind": "Splicerling", "count": 5},
+		{"lane": 3, "kind": "Voltoad", "count": 1}],
+	[{"lane": 1, "kind": "Bulwark", "count": 2}, {"lane": 2, "kind": "Sentry", "count": 3},
+		{"lane": 3, "kind": "Splicerling", "count": 4}, {"lane": 0, "kind": "Splicerling", "count": 3, "pod": true}],
+	[{"lane": 0, "kind": "Bulwark", "count": 1}, {"lane": 0, "kind": "Sentry", "count": 2},
+		{"lane": 1, "kind": "Splicerling", "count": 5}, {"lane": 2, "kind": "Voltoad", "count": 1},
+		{"lane": 3, "kind": "Sentry", "count": 2}, {"lane": 1, "kind": "Sentry", "count": 2, "pod": true}],
+	[{"lane": 0, "kind": "Voltoad", "count": 1}, {"lane": 0, "kind": "Sentry", "count": 3},
+		{"lane": 1, "kind": "Bulwark", "count": 1}, {"lane": 2, "kind": "Splicerling", "count": 5},
+		{"lane": 3, "kind": "Splicerling", "count": 4}, {"lane": 2, "kind": "Bulwark", "count": 1, "pod": true},
+		{"lane": 3, "kind": "Sentry", "count": 2, "pod": true}],
+	[{"lane": 0, "kind": "Overseer", "count": 1}, {"lane": 0, "kind": "Bulwark", "count": 1},
+		{"lane": 0, "kind": "Splicerling", "count": 4}, {"lane": 1, "kind": "Sentry", "count": 3},
+		{"lane": 1, "kind": "Voltoad", "count": 1}, {"lane": 2, "kind": "Bulwark", "count": 1},
+		{"lane": 2, "kind": "Sentry", "count": 2}, {"lane": 3, "kind": "Splicerling", "count": 5},
+		{"lane": 3, "kind": "Splicerling", "count": 3, "pod": true}, {"lane": 1, "kind": "Splicerling", "count": 4, "pod": true}],
+]
 const GATE_SHUT := "The Crucible's blast doors are sealed. The Lockdown must be broken first."
+const GATE_POWERED := "The blast doors have power, but the Lockdown holds them shut. Break it to open the Crucible."
 const MAP := [
 	"###################################################",
-	"##############...........E...........##############",
-	"##############.......................##############",
-	"##############.......................##############",
-	"##############....e......w......$....##############",
-	"##############................p.................###",
-	"##############..................................###",
-	"##############..................................###",
+	"##############M1111111...E...........##############",
+	"##############..SX....1...........S..##############",
+	"##############.........11.3333333333M##############",
+	"##############....eP..P..w..P..P$X...##############",
+	"##############...XS.....2.44..p...P.............###",
+	"##############M222222222....4......P............###",
+	"##############......SP......XM...S..............###",
 	"#############################################...###",
 	"####....................................#####...###",
-	"####...$............................$.G.#####...###",
+	"####...$..............l...........l.$.G.#####...###",
 	"####......................e.............#####...###",
 	"####.....,,,,,p,,,,,,,,,,,,,,,,,,,,,,,,,,,###...###",
 	"####.....,..............................#,###...###",
 	"####.....,...........e...............qg.#,###...###",
-	"####.....,......................a.......#,###...###",
-	"####.....,...............K..............#,###...###",
+	"####.....,......l...............a.......#,###...###",
+	"####.....,...............K..l...........#,###...###",
 	"#########,#######,#######################,###...###",
 	"#########,#######,##################.....,......###",
 	"#########,#######,##################.....,......###",
 	"###......,......#,##################.....,....$.###",
-	"###..g...,......#,##################.....,......###",
-	"###......,......#,##################.g...,..p...###",
-	"###......,......#,##################.....,......###",
-	"###..G...,.z....#,##################.....,......###",
-	"###......,......#,##################.....,......###",
-	"###...q..,......#,##################.....,.ffff.###",
+	"###..g..l,......#,##################.....,......###",
+	"###WWWW..,......#,##################.g...,..p...###",
+	"###W..D..,......#,##################.....,......###",
+	"###W.GW..,.z....#,##################.....,......###",
+	"###WWWW..,......#,##################.....,......###",
+	"###......,......#,##################.....,.ffff.###",
 	"###......,....e.#,##################.....,.ffff.###",
-	"###.$....,......#,##################.z...,.ffff.###",
+	"###.$..q.,......#,##################.z...,.ffff.###",
 	"###......,......#,##################.....,.ffff.###",
 	"###......,......#y##################.....,.ffff.###",
-	"###......,...$..#,##...........#####.....,......###",
-	"###......,......#,##...........#####.....,.....$###",
+	"###......,...$..#,##...........#####.....,...l..###",
+	"###.....l,......#,##...........#####.....,.....$###",
 	"###......,......#,##...........#####.....,..e...###",
 	"###......,......y,##...........#####...p.,......###",
-	"###......,......#,##...........#####.....,......###",
-	"###..g...,..p...#,#######,##########.....,......###",
-	"###......,......#,#######,##########.....,...G..###",
-	"###......,......#,#######,##########.....,.q....###",
-	"###......,......#,#######,##########.....,......###",
-	"###......,......#,#######,##########.....,......###",
+	"###......,......#,##...........#####.....,.l....###",
+	"###..g...,..p...#,#######,##########.....,..WWDW###",
+	"###......,......#,#######,##########.....,..WG.W###",
+	"###....l.,......#,#######,##########.....,..W..W###",
+	"###......,......#,#######,##########.....,..WWWW###",
+	"###......,......#,#######,##########..l..,q.....###",
 	"#########,##.....,.......,..ffff.......##,#########",
 	"#########,##.............,..ffff.......##,#########",
 	"#########,##.............,..ffff.......##,#########",
 	"#########,##....e......p.,..ffff....$..##,#########",
 	"#########,##........l....,.............##,#########",
 	"########,,,,,............,............,y,,#########",
-	"############.......h.N...,.......e.....############",
+	"############.......h.N...,.....l.e.....############",
 	"############.............,.............############",
 	"############..g.......u..,........$....############",
 	"############.............,.............############",
@@ -108,7 +136,7 @@ const PACK_AT := {
 	Vector2i(30, 5): "aw_warband",        # the blast doors (an Overseer leads)
 }
 ## Each relay's guard pack (R3-09 binds them to the relays), by the guard cell.
-const GUARD_AT := {Vector2i(6, 26): "aw_conduit_ambush", Vector2i(37, 14): "aw_skirmish", Vector2i(43, 38): "aw_overflow"}
+const GUARD_AT := {Vector2i(7, 28): "aw_conduit_ambush", Vector2i(37, 14): "aw_skirmish", Vector2i(42, 40): "aw_overflow"}
 ## Coolant vents round the Gardens' kill zone (cells).
 const KILL_ZONE_VENTS := [Vector2i(11, 35), Vector2i(13, 37), Vector2i(10, 37)]
 ## Cargo containers on the Dock (cells; each a solid 5 x 2.6 x 5 m box).
@@ -144,6 +172,7 @@ var scout: Npc
 var shutters := {}
 var pack_cells := {}                    # cell -> Array[Enemy]
 var guard_packs := {}                   # guard cell -> Array[Enemy] (relay slots)
+var puzzles: GroundsPuzzles             # R3-09 (step 227): relays, alarm, terminals, Proving Range (grounds_puzzles.gd)
 
 
 signal shortcut_opened(cell: Vector2i)
@@ -175,13 +204,15 @@ func hunt_kinds() -> Array:
 
 ## Cells that stop the player and the nav: rock, the course pools (the jumps cross them) and shut shutters.
 func is_blocked_char(ch: String) -> bool:
-	return "#~Tvfy".contains(ch)
+	return "#~TvfyWD".contains(ch)
 
 
 func walkable(c: int, r: int) -> bool:
 	var ch := layout.at(c, r)
 	if ch == "y":
 		return shutters.has(Vector2i(c, r)) and shutters[Vector2i(c, r)].open
+	if ch == "D":   # a relay pocket's barred door: open once its puzzle is solved (step 227)
+		return puzzles != null and puzzles.door_open(Vector2i(c, r))
 	return not is_blocked_char(ch)
 
 
@@ -211,6 +242,13 @@ func _populate() -> void:
 	_build_dome()
 	_gate()
 	_signpost()
+	_build_siege()
+	puzzles = GroundsPuzzles.build(self)   # step 227 (R3-09): last, so it sees the packs, the gate and the keep-clear list
+
+
+## The lab's own events join the common ones (step 227): no meteors or travellers inside the fence.
+func event_kinds() -> Array:
+	return [&"elite", &"rockslide", &"burrow", &"colour", &"surge", &"scout", &"cairns", &"satchel", &"well"] + GroundsEvents.KINDS
 
 
 func _hazard(kind: FloorHazard.Kind, cell: Vector2i) -> void:
@@ -411,7 +449,7 @@ func _build_dome() -> void:
 const VERDIGRIS := Color(0.3, 0.5, 0.42)
 const MOSS := Color(0.14, 0.22, 0.11)
 const AETHER_LIGHT := Color(0.62, 0.9, 0.84)
-const DRESS_KEEP_GLYPHS := ["p", "q", "e", "a", "z", "G", "K", "l", "h", "N", "u", "C", "E", "w", "$", "g", "f", "y"]
+const DRESS_KEEP_GLYPHS := ["p", "q", "e", "a", "z", "G", "K", "l", "h", "N", "u", "C", "E", "w", "$", "g", "f", "y", "D", "M", "P", "S", "X", "W", "1", "2", "3", "4"]
 const DOMELET_MAX := 6
 var _dress_pts: Array[Vector3] = []
 
@@ -603,6 +641,45 @@ func _gate() -> void:
 	_keep.append(e)
 
 
+## The Lockdown Siege (R3-10): built from the yard's map cells; the Crucible's stone is its Wardheart and the blast
+## doors stay shut until it is won. R3-09 will make the stone refuse a touch until the three relays are lit.
+func _build_siege() -> void:
+	siege = GateSiege.new()
+	siege.mode = mode
+	# The siege keeps the plain band (no level bonus), as the Blight Siege does; its knobs scale it by mode.
+	var band: Vector2i = def.field_band if def != null else FIELD_BAND
+	siege.zone_min = band.x
+	siege.zone_max = band.y
+	siege.waves = SIEGE_WAVES
+	siege.phase_elites = SIEGE_ELITES
+	siege.heart_kind = &"doorcore"
+	siege.expected_lanes = 4
+	siege.start_sap = SIEGE_START_SAP
+	siege.fences_on = true
+	siege.flag = SIEGE_FLAG
+	siege.rng.seed = rng.randi()
+	siege.build(layout, waystone.position)
+	add_child(siege)
+	siege.enemy_spawned.connect(func(e): enemy_spawned.emit(e))
+	waystone.before_attune = siege.touch
+	waystone.prompt_override = siege.prompt_text
+	waystone.early_prompt = siege.call_text
+	waystone.early_call = siege.call_early
+	gate_door.set_lock(GATE_SHUT)
+	siege.state_changed.connect(func(_s):
+		gate_door.set_lock("" if siege.gate_open else GATE_SHUT))
+
+
+## Bot and test shortcut (`--at siege`): R3-09's three relays will be lit here; nothing to light until then.
+func skip_to_siege() -> void:
+	pass
+
+
+## Where the player stands to start the siege: beside the Crucible's stone.
+func siege_arrival() -> Vector3:
+	return layout.center_v(Vector2i(31, 5))
+
+
 func face_keep_out() -> Rect2:
 	var e := layout.center_v(layout.find("E")[0])
 	return Rect2(e.x - 17.0, e.z - 8.0, 35.0, 11.0)
@@ -649,6 +726,7 @@ func route() -> Array:
 	out.append({"at": l.center_v(l.find("N")[0]) + Vector3(-1.2, 0, 0.6), "action": "talk"})
 	out.append({"at": l.center_v(_nearest(l.find("p"), Vector2i(23, 44))), "action": "pack"})
 	out.append({"at": l.center_v(l.find("h")[0]) + Vector3(0, 0, 2.2), "action": "stone"})
+	out.append({"at": l.center_v(Vector2i(20, 45)) + Vector3(0, 0, 1.6), "action": "terminal"})   # the Office's log studies the Sentry
 	out.append({"at": l.center_v(_nearest(l.find("g"), Vector2i(14, 49))) + west, "action": "bloom"})
 	ev_near.call(Vector2i(16, 44), 4.0)
 	out.append({"at": course_approach("crane"), "action": "walk"})
@@ -664,6 +742,13 @@ func route() -> Array:
 	out.append({"at": l.center_v(_nearest(l.find("z"), Vector2i(11, 24))), "action": "trip"})
 	out.append({"at": l.center_v(_nearest(l.find("g"), Vector2i(5, 21))) + west, "action": "bloom"})
 	out.append({"at": l.center_v(_nearest(l.find("$"), Vector2i(4, 28))) + front, "action": "chests"})
+	# Relay 1 (step 227): its guards, the prism puzzle (two blows), the pocket's door, the relay, a terminal
+	out.append({"at": l.center_v(Vector2i(8, 27)), "action": "pack"})
+	out.append({"at": l.center_v(Vector2i(9, 23)), "action": "solve", "i": 0})
+	out.append({"at": l.center_v(Vector2i(7, 23)), "action": "walk"})
+	out.append({"at": l.center_v(Vector2i(5, 24)) + Vector3(0, 0, -1.8), "action": "relay", "i": 0})
+	out.append({"at": l.center_v(Vector2i(9, 23)), "action": "walk"})
+	out.append({"at": l.center_v(Vector2i(8, 21)) + Vector3(0, 0, 1.6), "action": "terminal"})
 	# The Range
 	out.append({"at": l.center_v(Vector2i(9, 13)), "action": "walk"})
 	out.append({"at": l.center_v(_nearest(l.find("$"), Vector2i(7, 10))) + front, "action": "chests"})
@@ -675,6 +760,10 @@ func route() -> Array:
 	out.append({"at": l.center_v(_nearest(l.find("a"), Vector2i(32, 15))), "action": "walk"})
 	out.append({"at": l.center_v(_nearest(l.find("g"), Vector2i(38, 14))) + west, "action": "bloom"})
 	out.append({"at": l.center_v(_nearest(l.find("$"), Vector2i(36, 10))) + front, "action": "chests"})
+	# Relay 2 (step 227): its guards, then the relay; the alarm box and a terminal on the way
+	out.append({"at": l.center_v(Vector2i(37, 12)), "action": "pack"})
+	out.append({"at": l.center_v(Vector2i(38, 10)) + Vector3(-1.8, 0, 0), "action": "relay", "i": 1})
+	out.append({"at": l.center_v(Vector2i(34, 10)) + Vector3(0, 0, 1.6), "action": "terminal"})
 	# The Yard
 	out.append({"at": l.center_v(Vector2i(41, 14)), "action": "walk"})
 	out.append({"at": l.center_v(Vector2i(41, 18)), "action": "walk"})
@@ -688,6 +777,20 @@ func route() -> Array:
 	ev_near.call(Vector2i(44, 33), 3.0)
 	out.append({"at": l.center_v(_nearest(l.find("z"), Vector2i(37, 28))), "action": "trip"})
 	out.append({"at": l.center_v(_nearest(l.find("p"), Vector2i(39, 34))), "action": "pack"})
+	# Relay 3 (step 227): its guards, the breakers (A up, B up, C down), the pocket's door, the relay
+	out.append({"at": l.center_v(Vector2i(42, 38)), "action": "pack"})
+	out.append({"at": l.center_v(Vector2i(43, 35)) + Vector3(0, 0, -1.6), "action": "terminal"})
+	out.append({"at": l.center_v(Vector2i(45, 34)), "action": "solve", "i": 2})
+	out.append({"at": l.center_v(Vector2i(46, 35)), "action": "walk"})
+	out.append({"at": l.center_v(Vector2i(45, 37)) + Vector3(0, 0, -1.8), "action": "relay", "i": 2})
+	out.append({"at": l.center_v(Vector2i(46, 35)), "action": "walk"})
+	# The console north of the dome (all three relays are lit), then back to the Yard's lane
+	out.append({"at": l.center_v(Vector2i(41, 30)), "action": "walk"})
+	out.append({"at": l.center_v(Vector2i(41, 12)), "action": "walk"})
+	out.append({"at": l.center_v(Vector2i(27, 14)), "action": "walk"})
+	out.append({"at": l.center_v(Vector2i(25, 16)) + Vector3(0, 0, -1.8), "action": "console"})
+	out.append({"at": l.center_v(Vector2i(41, 12)), "action": "walk"})
+	out.append({"at": l.center_v(Vector2i(41, 25)), "action": "walk"})
 	# North along the Yard's service lane to the doors
 	out.append({"at": l.center_v(Vector2i(41, 25)), "action": "walk"})   # round the pond's west bank, never across it
 	out.append({"at": l.center_v(Vector2i(45, 22)), "action": "walk"})
@@ -695,5 +798,5 @@ func route() -> Array:
 	out.append({"at": l.center_v(Vector2i(38, 6)), "action": "walk"})
 	out.append({"at": l.center_v(_nearest(l.find("p"), Vector2i(30, 5))), "action": "pack"})
 	out.append({"at": waystone.position + Vector3(0, 0, 2.2), "action": "waystone"})
-	# No "gate" step yet: the door stays locked until the Lockdown Siege (R3-10) and the Crucible (R3-13) exist.
+	# No "gate" step yet: the Crucible (R3-13) does not exist, so the opened door leads nowhere.
 	return out

@@ -74,6 +74,28 @@ const TETHER_STUN := 3.0
 const TETHER_HP_SHARE := 0.02   # of the heart's max HP: the knot (one real hit's worth)
 const VENOM_POWER := 0.2        # Poison from a venom burst, as a share of the heart's strength
 
+## Region 3's Door Core (R3-10, step 230): the station's security core, the Lockdown Siege's heart. The same
+## fight (sacs = its capacitors, break gauge, phases, taproot = a cable, burst = a spark ball) plus sweeper
+## beams across the yard and, from phase 2, a Reboot pulse that restarts every wreck within REBOOT_RADIUS
+## unless the relay coil that appears is broken first (3 s stun: the opening).
+const CORE_NAME := "Door Core"
+const CORE_HP_MULT := 1.35
+const SWEEP_TELL := 1.9
+const SWEEP_LENGTH := 36.0
+const SWEEP_WIDTH := 2.6
+const REBOOT_TELL := 4.0
+const REBOOT_RADIUS := 12.0
+const COIL_STUN := 3.0
+const COIL_HP_SHARE := 0.02     # of the core's max HP: one real hit's worth
+const ALLOY_BODY := Color(0.3, 0.38, 0.35)
+const ALLOY_WORN := Color(0.17, 0.2, 0.2)
+var core := false
+var coils_broken := 0
+var reboots_landed := 0
+var wrecks_rebooted := 0
+var _coil: RotSac
+var _coil_t := -1.0
+var _coil_tell: AttackTelegraph
 var kind := NAME
 ## Set by the siege before `setup`: the region 2 heart.
 var blight := false
@@ -126,12 +148,14 @@ func setup(at: Vector3, p_level: int, p_mode: Enums.Mode, seed_value: int = 1) -
 	var s := StatBlock.make(d.stats[0], d.stats[1], d.stats[2], d.stats[3], d.stats[4], d.stats[5], d.stats[6])
 	var g := StatBlock.make(d.growth[0], d.growth[1], d.growth[2], d.growth[3], d.growth[4], d.growth[5], d.growth[6])
 	var at_lv := StatBlock.at_level(s, g, level)
-	at_lv.hp *= HP_MULT * Difficulty.mode_hp_mult(mode) * (BLIGHT_HP_MULT if blight else 1.0)
+	at_lv.hp *= HP_MULT * Difficulty.mode_hp_mult(mode) * (BLIGHT_HP_MULT if blight else (CORE_HP_MULT if core else 1.0))
 	dmg_mult = Difficulty.mode_dmg_mult(mode)
 	set_stats(at_lv)
 	position = at
 	if blight:
 		kind = BLIGHT_NAME
+	if core:
+		kind = CORE_NAME
 	hit_size = 2.3
 	break_max = max_hp * BREAK_SHARE
 	build_body(Color(0.2, 0.28, 0.1), 1.6, 3.2)
@@ -166,6 +190,12 @@ func setup(at: Vector3, p_level: int, p_mode: Enums.Mode, seed_value: int = 1) -
 		sac.broken.connect(_on_sac_broken)
 		sacs.append(sac)
 	_dress()
+	if core:
+		_body_mat.albedo_color = ALLOY_BODY
+		_body_mat.metallic = 0.5
+		_glow.albedo_color = Color(0.1, 0.2, 0.2)
+		_glow.emission = Color(1.0, 0.72, 0.25)
+		light.light_color = Color(1.0, 0.75, 0.3)
 	body_mesh.position.y = -2.6
 
 
@@ -367,6 +397,7 @@ func _enter_phase(p: int) -> void:
 
 
 func cleanup() -> void:
+	_cancel_reboot()
 	for t in _tethers:
 		_free_tether(t)
 	_tethers.clear()
@@ -405,6 +436,7 @@ func _physics_process(delta: float) -> void:
 		_glow.emission_energy_multiplier = (2.2 if stage == Stage.OPEN else 0.8) + 0.4 * sin(_t * 3.0)
 	_animate_look(delta)
 	_tick_tethers(delta)
+	_tick_reboot(delta)
 	match stage:
 		Stage.RISING:
 			_timer -= delta
@@ -441,7 +473,10 @@ func _animate_look(delta: float) -> void:
 	body_mesh.scale = Vector3(beat, 1.0 / beat, beat)
 	if _body_mat:
 		var rot := 1.0 - clampf(hp / max_hp, 0.0, 1.0)
-		_body_mat.albedo_color = Color(0.2, 0.3, 0.1).lerp(Color(0.12, 0.08, 0.1), rot * 0.8)
+		if core:
+			_body_mat.albedo_color = ALLOY_BODY.lerp(ALLOY_WORN, rot * 0.8)
+		else:
+			_body_mat.albedo_color = Color(0.2, 0.3, 0.1).lerp(Color(0.12, 0.08, 0.1), rot * 0.8)
 
 
 func _hard() -> float:
@@ -450,6 +485,15 @@ func _hard() -> float:
 
 func _moves() -> Array:
 	var m: Array = ["burst", "taproot"]
+	if core:
+		m = ["burst", "sweep", "taproot", "sweep"]
+		if phase == 2:
+			m = ["burst", "sweep", "reboot", "taproot"]
+		elif phase >= 3:
+			m = ["tide", "sweep", "reboot", "burst", "sweep", "taproot"]
+		if mode >= Enums.Mode.HARD:
+			m.append("ring")
+		return m
 	if phase >= 2:
 		m = ["burst", "taproot", "seed", "taproot"] if phase == 2 else ["tide", "burst", "seed", "taproot"]
 		if blight:   # the Leech Tether takes the place of a taproot
@@ -497,6 +541,10 @@ func _attack() -> void:
 		m = "taproot"
 	if m == "tether" and (siege == null or siege.ward_spots().is_empty()):
 		m = "taproot"
+	if (m == "sweep" or m == "reboot") and (siege == null or not core):
+		m = "taproot"
+	if m == "reboot" and _coil_t >= 0.0:
+		m = "sweep"   # one coil at a time
 	if (m == "seed" or m == "tide") and siege == null:
 		m = "burst" if sacs_left() > 0 else "taproot"
 	var at := target.global_position if target else global_position
@@ -523,6 +571,10 @@ func _attack() -> void:
 				_taproot(at)
 		"tide":
 			_tide()
+		"sweep":
+			_sweep(at)
+		"reboot":
+			_reboot()
 		"ring":
 			var origin2 := global_position
 			var t := AttackTelegraph.circle(get_parent(), origin2, RING_RADIUS, RING_TELL)
@@ -695,6 +747,88 @@ func _tide() -> void:
 		siege.resolve_tide(TIDE_COST)
 		_root(WITHER_TIME, "Withered!"))
 	_play("heart_rise", global_position + Vector3(0, 1.0, 0), 1.3)
+
+
+## Sweeper beams: two lines through the core, a cross turned to lie across the target (or the yard). Step out of
+## the lines; a beam hurts only players (GDD 14 rule 3).
+func _sweep(near: Vector3) -> void:
+	var origin := global_position
+	var base := Vector3(near.x - origin.x, 0.0, near.z - origin.z)
+	if base.length() < 0.5:
+		base = Vector3(1, 0, 0)
+	base = base.normalized().rotated(Vector3.UP, rng.randf_range(-0.5, 0.5))
+	var dirs := [base, base.rotated(Vector3.UP, PI * 0.5)] if phase >= 2 else [base]
+	for d in dirs:
+		var t := AttackTelegraph.line(get_parent(), origin - d * SWEEP_LENGTH * 0.5, d, SWEEP_LENGTH, SWEEP_WIDTH, SWEEP_TELL)
+		_tells.append(t)
+		t.landed.connect(func(start: Vector3, length: float):
+			_play("rot_lash", start, 1.3)
+			_blast(func(p): return AttackTelegraph.point_in_line(p.global_position, start, d, length, SWEEP_WIDTH, p.telegraph_margin()), 1.5, "sweep"))
+
+
+## Reboot: an amber pulse fills round the core. When it lands every wreck within REBOOT_RADIUS stands up again,
+## unless the relay coil that grew beside the core is broken first (then the core is stunned open for COIL_STUN s).
+func _reboot() -> void:
+	var a := rng.randf() * TAU
+	var coil := RotSac.new()
+	coil.setup(self, max_hp * COIL_HP_SHARE, level)
+	coil.kind = "Relay Coil"
+	get_parent().add_child(coil)
+	coil.global_position = global_position + Vector3(cos(a), 0, sin(a)) * 4.2
+	coil.body_mesh.material_override = EnvMaterials.flat(Color(0.3, 0.36, 0.33), Color(1.0, 0.72, 0.25), 1.2).duplicate()
+	_coil = coil
+	_coil_t = REBOOT_TELL
+	_coil_tell = AttackTelegraph.circle(get_parent(), global_position, REBOOT_RADIUS, REBOOT_TELL, AttackTelegraph.SPAWN)
+	_coil_tell.landed.connect(func(_c: Vector3, _r: float): _reboot_lands())
+	popup_text("Reboot!", Color(1.0, 0.8, 0.4))
+	_play("heart_rise", global_position + Vector3(0, 1.0, 0), 1.6)
+
+
+func _tick_reboot(delta: float) -> void:
+	if _coil_t < 0.0:
+		return
+	# Untyped: a broken coil frees itself (RotSac._on_died).
+	var c = _coil
+	if not is_instance_valid(c) or (c as RotSac).is_dead():
+		_coil_t = -1.0
+		_coil = null
+		coils_broken += 1
+		if is_instance_valid(_coil_tell):
+			_coil_tell.queue_free()
+		_coil_tell = null
+		_open_for(COIL_STUN, "Coil broken!")
+		return
+	_coil_t -= delta
+
+
+func _reboot_lands() -> void:
+	_coil_t = -1.0
+	_coil_tell = null
+	if is_instance_valid(_coil):
+		_coil.remove_from_group("enemies")
+		_coil.queue_free()
+	_coil = null
+	reboots_landed += 1
+	if not is_inside_tree():
+		return
+	_play("rot_burst", global_position, 0.5)
+	for w in get_tree().get_nodes_in_group("robot_wrecks"):
+		var wreck := w as RobotWreck
+		if wreck != null and not wreck.scrapped and not wreck.rebooted \
+				and wreck.global_position.distance_to(global_position) <= REBOOT_RADIUS:
+			if wreck.reboot() != null:
+				wrecks_rebooted += 1
+
+
+func _cancel_reboot() -> void:
+	_coil_t = -1.0
+	if is_instance_valid(_coil_tell):
+		_coil_tell.queue_free()
+	_coil_tell = null
+	if is_instance_valid(_coil):
+		_coil.remove_from_group("enemies")
+		_coil.queue_free()
+	_coil = null
 
 
 func _play(name: String, at: Vector3, pitch: float) -> void:

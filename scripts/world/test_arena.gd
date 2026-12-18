@@ -582,6 +582,21 @@ func _place(p: PlayerController, at: Vector3) -> void:
 
 # --- Dungeon ----------------------------------------------------------------------------------
 
+## Step 227 (R3-09): the Grounds' terminals (studies, schematics), alarm HUD and Proving Range best.
+func _wire_grounds(f: AetherworksField) -> void:
+	var gp := f.puzzles
+	gp.lab_log.connect(func(entry):
+		hud.message(LabTerminal.apply(progress, entry), 10.0)
+		autosave())
+	gp.alarm.changed.connect(func(_p, _l): hud.set_alarm(gp.alarm.hud_text()))
+	gp.alarm.lockdown_ended.connect(func(_e): hud.set_alarm(""))
+	gp.proving.best = progress.proving_best
+	gp.proving_done.connect(func(grade, secs):
+		if grade != ProvingRange.Grade.NONE and (progress.proving_best <= 0.0 or secs < progress.proving_best):
+			progress.proving_best = secs
+			autosave())
+
+
 ## (Re)builds Saltmere Flats: packs, chests and blooms come back each trip out of camp.
 func build_field() -> void:
 	if is_instance_valid(field):
@@ -611,6 +626,9 @@ func build_field() -> void:
 	field.choice_requested.connect(_on_field_choice)
 	field.trade_requested.connect(_on_field_trade)
 	field.gate_door.used.connect(ask_enter_dungeon)
+	LabStudy.bind(progress)   # step 227 (R3-09): the kinds a lab terminal has taught you take +10%
+	if field is AetherworksField:
+		_wire_grounds(field)
 	var gate_stone := current_def().gate_stone
 	field.waystone.is_attuned = func() -> bool: return progress.quests_done.has(gate_stone)
 	var records_id := current_def().records_id
@@ -653,13 +671,18 @@ func build_field() -> void:
 	field.siege.bounty_slain.connect(func(lane: int):
 		hud.message("The sap-swollen walker bursts. Lane %d's cache will be richer." % (lane + 1), 4.0))
 	field.siege.state_changed.connect(func(s):
-		if s == GateSiege.State.BREATHER and field.siege.wave == 0:
+		if s == GateSiege.State.BREATHER and field.siege.wave == 0 and field.siege.core():
+			hud.message("The Lockdown wakes. The station's robots march down the amber lanes to the Wardheart, and drop pods land more mid-lane from wave 4. A switch beside each lane raises a fence that holds walkers for %d s." % int(LaneFence.HOLD_TIME), 10.0)
+		elif s == GateSiege.State.BREATHER and field.siege.wave == 0:
 			hud.message("The %s wakes. Rot-touched creatures will march down the red lanes to the Wardheart. Keep it alive through every wave.%s" % [
 				_rot_name(), " One lane floods each wave from the third: venom walkers leak harder." if field.siege.flood_lanes else ""], 9.0))
 	field.siege.heart_risen.connect(func(_h):
 		_stinger(&"boss_phase")
 		hud.banner(field.siege.heart_name())
 		get_tree().create_timer(3.0, false).timeout.connect(func(): hud.banner(""))
+		if field.siege.core():
+			hud.message("The Door Core rises at the largest maw. Break its capacitors to open it, step out of the sweeper beams, and from phase 2 break the relay coil before the Reboot pulse lands.", 10.0)
+			return
 		hud.message("The %s's heart rises at the largest maw. Break its spore sacs to open it, then strike.%s" % [
 			_rot_name(), " From phase 2 it tethers a ward: hit the knot on the red line to cut it." if field.siege.blight() else " Runners keep coming."], 9.0))
 	field.siege.heart_leaked.connect(func(n):
@@ -816,6 +839,8 @@ func _siege_wins_key() -> StringName:
 
 ## What the region's siege calls its growth: the Rotbloom (region 1) or the Blight (region 2).
 func _rot_name() -> String:
+	if is_instance_valid(field) and field.siege != null and field.siege.core():
+		return "Lockdown"
 	return "Blight" if is_instance_valid(field) and field.siege != null and field.siege.blight() else "Rotbloom"
 
 

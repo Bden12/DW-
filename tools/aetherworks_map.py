@@ -10,9 +10,9 @@ Glyphs (FieldArea's own plus the lab's):
   # rock / dome   . ground   , track   C portal home   N Scout (Field Office)   h Field Office stone   u shrine
   E blast door (the Crucible's gate)   w Crucible gate stone (the Door Core's heart, R3-10)
   p pack   q relay guard pack   a drop-in ambush   z trip zone   e event spot   $ chest   g aether bloom
+  W a relay pocket's wall  D its barred door (opened by the prism relay or the breakers, R3-09)
   f a jump course's pool (open ground, not walkable)   y a shortcut shutter (opens from the far side)
-  Slots for the next rows (plain ground until then): G power relay (R3-09), K blast-door console (R3-09),
-  l lab terminal (R3-09), 1-4 / M the Lockdown Siege's lanes and drop pods (R3-10; the arena is ARENA below).
+  G power relay, K blast-door console, l lab terminal (R3-09, step 227); the Lockdown Siege (R3-10, step 230): M maw, 1-4 lanes, P ward plinth, S sap pod, X lane fence switch.
 """
 from collections import deque
 
@@ -78,7 +78,7 @@ put(36, 44, "$"); put(14, 49, "g"); put(34, 49, "$"); put(16, 44, "e")
 put(33, 47, "e")
 put(12, 36, "p")                # Gardens kill zone (coolant ponds round it)
 put(5, 36, "g"); put(4, 28, "$"); put(14, 27, "e"); put(11, 24, "z"); put(5, 21, "g")
-put(5, 24, "G"); put(6, 26, "q")      # relay 1 slot + its guard pack
+put(5, 24, "G"); put(7, 28, "q")      # relay 1 slot + its guard pack (clear of its pocket)
 put(13, 31, "$")
 put(14, 12, "p")                # Range crossfire
 put(26, 11, "e"); put(7, 10, "$"); put(38, 14, "g"); put(32, 15, "a"); put(21, 14, "e")
@@ -87,12 +87,41 @@ put(25, 16, "K")                # the console, north of the dome
 put(36, 10, "$")
 put(44, 22, "p")                # Yard guard (Bulwarks)
 put(44, 33, "e"); put(47, 32, "$"); put(37, 22, "g"); put(46, 20, "$"); put(37, 28, "z")
-put(45, 37, "G"); put(43, 38, "q")    # relay 3 slot
+put(45, 37, "G"); put(42, 40, "q")    # relay 3 slot (its guards stand clear of the relay's walled pocket)
 put(39, 34, "p")                # Yard tank row (swarm)
+# Relay pockets (R3-09): a ring of wall cells W round the relay, one door cell D (a barred gate: the Gardens' prism
+# relay opens the east door, the Yard's breaker panel the north door). The relay stands inside.
+for c0, r0, c1, r1, door in ((3, 22, 6, 25, (6, 23)), (44, 36, 47, 39, (46, 36))):
+    for c in range(c0, c1 + 1):
+        for r in range(r0, r1 + 1):
+            if c in (c0, c1) or r in (r0, r1):
+                put(c, r, "W")
+    put(door[0], door[1], "D")
+# Lab terminals (R3-09): the Field Office's first one is above; the studies, schematics and hints (AetherworksField.TERMINALS).
+for tc, tr in ((31, 47), (8, 32), (8, 21), (7, 38), (22, 10), (16, 15), (34, 10), (28, 16), (43, 35), (45, 31), (38, 40)):
+    put(tc, tr, "l")
 put(30, 5, "p")                 # the doors' warband
 # The gate, the Crucible's stone, the siege slot.
 put(25, 1, "E"); put(25, 4, "w"); put(25, 33, "g"); put(22, 34, "$")
 put(18, 4, "e"); put(32, 4, "$")
+# The Lockdown Siege (R3-10): M maws (drop-pod bays), 1-4 lanes to the stone w, P ward plinths, S sap pods,
+# X one fence switch per lane (beside its lane). Lanes 1-2 come from the west, 3 along the east, 4 is the rush lane.
+for c in range(15, 22):
+    put(c, 1, "1")                # lane 1: the long north-west lane, along the top wall then down to the stone
+put(22, 2, "1"); put(23, 3, "1"); put(24, 3, "1"); put(14, 1, "M")
+for c in range(15, 24):
+    put(c, 6, "2")                # lane 2: along the south wall
+put(24, 5, "2"); put(14, 6, "M")
+for c in range(35, 28, -1):
+    put(c, 3, "3")                # lane 3: the east lane
+put(28, 3, "3"); put(27, 3, "3"); put(26, 3, "3"); put(36, 3, "M")
+put(28, 6, "4"); put(27, 5, "4"); put(26, 5, "4"); put(29, 7, "M")      # lane 4: the rush lane (short)
+for c, r in ((19, 4), (22, 4), (28, 4), (31, 4), (34, 5), (21, 7), (35, 6)):
+    put(c, r, "P")
+for c, r in ((16, 2), (18, 5), (34, 2), (33, 7), (20, 7)):
+    put(c, r, "S")
+for c, r in ((17, 2), (17, 5), (33, 4), (28, 7)):
+    put(c, r, "X")
 rect(20, 31, 30, 35)            # the dome's south apron (the Dock's north)
 line(25, 36, 25, 41)
 out = ["".join(r) for r in g]
@@ -102,7 +131,7 @@ def find(ch):
     return [(c, r) for r, row in enumerate(out) for c, x in enumerate(row) if x == ch]
 
 
-BLOCK = set("#f")
+BLOCK = set("#fW")
 
 
 def flood(start, extra_open=()):
@@ -114,7 +143,7 @@ def flood(start, extra_open=()):
             n = (c + dc, r + dr)
             if 0 <= n[0] < W and 0 <= n[1] < H and n not in seen:
                 ch = out[n[1]][n[0]]
-                if ch in BLOCK or (ch == "y" and n not in extra_open):
+                if ch in BLOCK or (ch in "yD" and n not in extra_open):
                     continue
                 seen.add(n)
                 q.append(n)
