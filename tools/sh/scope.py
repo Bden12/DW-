@@ -1,0 +1,139 @@
+#!/usr/bin/env python3
+"""Which bot run a change needs, from the files it touches (skill test-scope).
+
+Usage: python3 tools/sh/scope.py [file ...]   (no files: what this branch changed against origin/main,
+plus uncommitted and untracked files). Prints the run(s) to use before merging, one per line, then why.
+
+Runs, narrowest first:
+  unit                  docs, text, skills, tools, unit tests (no bot)
+  --smoke               camp, menus, HUD, field, shops, loot, items, the player (+ title bot)
+  --spire               the Spire alone: its rooms, waves, bosses, the dungeon framework, enemy code
+  --late                the phases after the Spire: forge, evolution, save, Hard, floor hazards,
+                        elite traits, statuses, the Leviathan's lightning tiles
+  --full                region 1 end to end: when a change needs two of smoke / spire / late
+  --region <key>        a later region's own route (gloamfen, aetherworks); never covered by --full
+The hook (.claude/hooks/guard_bash.py) uses needed_runs() to question a run wider or narrower than this.
+Rules are first match per file; edit RULES when a new area or file family appears.
+"""
+import re
+import subprocess
+import sys
+
+CHEAP = ("docs/", "tests/unit/", "tools/", ".claude/", ".agents/", "README", "CLAUDE.md", "AGENTS.md",
+         "CONTRIBUTING", ".gitignore", "patch-notes")
+# Cheap-looking paths that are themselves part of a bot run: changing them may need one.
+INFRA = ("tests/smoke_", "tests/run_tests", "tests/test_case", "tests/fixtures/", "tools/balance_",
+         "tools/sh/check.sh", "tools/hits_table", "tools/boss_hits", "tools/simulate")
+GAME = ("scripts/", "scenes/", "assets/", "project.godot")
+
+# (pattern on the path, runs it needs, why). First match wins; anything else under GAME is --smoke.
+RULES = [
+    (r"aetherworks|crucible|robot_|lockdown_|sentry_line|prototype_module|overseer|drone|/lab_|lab_terminal",
+     ["region aetherworks"], "region 3 (Aetherworks, the Crucible, robots)"),
+    (r"gloamfen|blightroot|blight|gloam_|thornwarden|/rot_",
+     ["region gloamfen"], "region 2 (Gloamfen, Blightroot Hollow)"),
+    (r"spire_leviathan|floor_hazard|hazard_surface",
+     ["spire", "late"], "the Leviathan or floor hazards: the Spire run and the late lightning/hazard phases"),
+    (r"forge|masterwork|evolution|evolve|save_service|player_progress|difficulty|elite_traits|status_effects|"
+     r"knock_?out|respawn",
+     ["late"], "forge, evolution, save, Hard, elite traits or statuses (the phases after the Spire)"),
+    (r"drowned_spire|spire_kit|sluiceguard|crown_chamber|water_tornado|spout_pup|dungeon_|ambush_room|"
+     r"tile_layout|trial|secret|puzzle|scripts/enemies/",
+     ["spire"], "the Spire, the dungeon framework or enemy code"),
+]
+R1 = ("smoke", "spire", "late")
+# Shared number and data tables almost every step touches: they take the run of the other files changed
+# with them (a region-3 enemy's profile row needs that region's run, not the Spire's). Alone they fall
+# back to the run given here. Balance changes still get the balance tools (skill balance-pass).
+NEUTRAL = {"scripts/core/tuning.gd": "spire", "scripts/core/enums.gd": "smoke",
+           "scripts/enemies/enemy_profiles.gd": "spire", "scripts/enemies/encounter.gd": "spire",
+           "scripts/content/slice_content.gd": "smoke"}
+
+
+def changed_files():
+    out = set()
+    for cmd in (["git", "diff", "--name-only", "origin/main...HEAD"], ["git", "diff", "--name-only", "HEAD"],
+                ["git", "ls-files", "--others", "--exclude-standard"]):
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=20)
+        if r.returncode == 0:
+            out.update(l for l in r.stdout.splitlines() if l.strip())
+    return out
+
+
+def classify(f):
+    """(runs, why) for one file: [] for files the unit tests cover alone."""
+    if f.endswith((".md", ".uid", ".import")) or f.startswith(CHEAP):
+        return [], "docs, tools or unit tests"
+    if f.startswith(("scenes/title", "scripts/ui/title")):
+        return ["smoke"], "title screen (the title bot runs with --smoke)"
+    if not f.startswith(GAME):
+        return [], "not game code"
+    if f in NEUTRAL:
+        return [NEUTRAL[f]], "shared table: follows the other files changed (alone: --%s)" % NEUTRAL[f]
+    for pat, runs, why in RULES:
+        if re.search(pat, f, re.I):
+            return runs, why
+    return ["smoke"], "camp, field, menus, HUD, items or the player"
+
+
+def needed_runs(files):
+    """The narrowest set of runs that covers these files, e.g. ["--spire"], ["--full", "--region gloamfen"]."""
+    need = set()
+    for f in files:
+        if f not in NEUTRAL:
+            need.update(classify(f)[0])
+    if not need:   # only shared tables (or nothing) changed
+        need = {NEUTRAL[f] for f in files if f in NEUTRAL}
+    r1 = [r for r in R1 if r in need]
+    runs = ["full"] if len(r1) >= 2 else r1
+    runs += sorted(r for r in need if r.startswith("region"))
+    return ["--" + r for r in runs]
+
+
+def infra_files(files):
+    return sorted(f for f in files if f.startswith(INFRA))
+
+
+# (files, expected runs): `python3 tools/sh/scope.py --test` checks the table still says these.
+CASES = [
+    (["scripts/economy/shardkeeper.gd"], ["--smoke"]),            # "shard" is not "hard"
+    (["scripts/world/puzzles/puzzle_save.gd"], ["--spire"]),
+    (["scripts/core/save_service.gd"], ["--late"]),
+    (["scripts/core/tuning.gd"], ["--spire"]),
+    (["scripts/core/tuning.gd", "scripts/economy/shop.gd"], ["--smoke"]),
+    (["scripts/core/tuning.gd", "scripts/enemies/robot_rules.gd"], ["--region aetherworks"]),
+    (["scripts/enemies/gloam_matriarch.gd"], ["--region gloamfen"]),
+    (["scripts/world/blightroot_hollow.gd", "scripts/world/floor_hazard.gd"], ["--full", "--region gloamfen"]),
+    (["scripts/enemies/spire_leviathan.gd"], ["--full"]),
+    (["scripts/world/drowned_spire.gd"], ["--spire"]),
+    (["scripts/items/masterwork.gd", "scripts/creature/evolution_service.gd"], ["--late"]),
+    (["scripts/world/saltmere_flats.gd", "scripts/world/drowned_spire.gd"], ["--full"]),
+    (["docs/gdd/09-balance.md", "tools/sh/scope.py"], []),
+]
+
+
+def selftest():
+    bad = [(f, want, needed_runs(f)) for f, want in CASES if needed_runs(f) != want]
+    for f, want, got in bad:
+        print("FAIL %s: want %s, got %s" % (f, want, got))
+    print("scope.py: %d cases, %d failures" % (len(CASES), len(bad)))
+    return 1 if bad else 0
+
+
+def main():
+    if sys.argv[1:] == ["--test"]:
+        sys.exit(selftest())
+    files = set(sys.argv[1:]) or changed_files()
+    runs = needed_runs(files)
+    print("\n".join(runs) if runs else "unit tests only (tools/sh/check.sh)")
+    infra = infra_files(files)
+    if infra:
+        print("(bot or check scripts changed: %s; run the bot mode they belong to once)" % ", ".join(infra[:4]))
+    for f in sorted(files):
+        r, why = classify(f)
+        if r:
+            print("  %-48s %-22s %s" % (f[:48], " ".join("--" + x for x in r), why))
+
+
+if __name__ == "__main__":
+    main()

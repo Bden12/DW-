@@ -39,9 +39,8 @@ early costs the most. Spend on deciding and making, not on finding things out ag
 ## Checks
 - **Use `tools/sh/check.sh`**, never Godot directly for tests: it prints only failures, totals and
   the bot's counters (raw output is thousands of noise lines). Logs: `/tmp/unit.log`, `/tmp/smoke.log`.
-- Run what the change needs, once (AGENTS.md Checks; the `test-scope` skill: `--spire` for dungeon work): unit tests while iterating on logic; the
-  bot run at the end only, the quick one unless the dungeon, bosses, forge, evolution, saves or Hard
-  changed. Start it in the background, do the docs meanwhile, and wait for its own notice.
+- Run what the change needs, once (AGENTS.md Checks; `python3 tools/sh/scope.py` names it): unit tests
+  while iterating on logic; the bot run scope.py names at the end only, never `--full` "to be safe". Start it in the background, do the docs meanwhile, and wait for its own notice.
 - Tests after each tiny edit are wasted: batch edits, then test.
 - Before trusting a tool's numbers, sanity-check one (step 39: the benchmark's scenarios all gave the
   same counts because it no longer loaded the field).

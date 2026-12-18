@@ -24,7 +24,7 @@ python3 tools/balance_report.py /tmp/run*.log
 ```
 - `--spire` judges **Normal** only (its Hard run has no forge or evolution, so Hard reads far high).
   `--full` is needed for Hard and field numbers. Bosses: 6 Spire-only runs (two batches of 3).
-- `--spire` needs the saved entry from a previous `--full` run; a fresh container has none.
+- `--spire` starts from this machine's last `--full` entry, else the committed `tests/fixtures/spire_entry.json`.
 - Sanity first: the "Normal run" time must not be -1 and Normal rooms (`N:a`…) must appear.
 - Grep the report; never paste a raw log. `tools/boss_hits.gd` prints each boss blow's size.
 
@@ -40,7 +40,7 @@ python3 tools/balance_report.py /tmp/run*.log
 ## 4. Propose, apply, record
 1. State the finding in one line per room ("Ambush C: dodger 140% vs 110% target").
 2. Make the smallest diff in `Tuning` / the room's wave list (enemy count in a wave +-1, one multiplier, one cooldown; each move at most about 15-20%), not a new mechanic. Changes to saves, the boss rules or Hard's scaling are not tuning: ask first.
-3. Batch the edits, then rerun only the affected check (table, then one batch of 3) and compare to the previous medians. Two reruns that don't converge: stop, report the numbers, ask the user. Before merging, `check.sh --full` once (`test-scope`).
+3. Batch the edits, then rerun only the affected check (table, then one batch of 3) and compare to the previous medians. Two reruns that don't converge: stop, report the numbers, ask the user. Before merging, the run `tools/sh/scope.py` names once (`test-scope`; `--spire` for Spire numbers).
 4. Record the new medians in a short GDD 09 "Balance pass (step N)" subsection (table of before/after medians, the changes with their values, "still open"; under about 20 lines), like the earlier
    passes, and tell the user what moved. Then `verify-and-ship`.
 

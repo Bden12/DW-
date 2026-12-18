@@ -5,25 +5,41 @@ description: Pick and run the narrowest ShardFall check a change needs (unit tes
 
 # Test scope: run only what the change can affect
 
-A full bot run replays camp, the whole field, the Spire, the forge, evolution, saves and Hard
-(about 10-15 minutes). Most changes touch one of those. Run the narrowest check that covers the
-change while iterating, and the wider one once, at the end, before merging.
+**Ask the table first:** `python3 tools/sh/scope.py` prints the run(s) this branch's changed files need
+(or pass file paths). The Bash hook uses the same table, so it questions a run wider or narrower than that.
+A full bot run replays camp, the whole field, the Spire and every later phase (10-15 minutes) and
+**never plays region 2 or 3**. Most changes touch one area: run that area's mode. `--full` is only for a
+change that spans two of field / Spire / late phases in region 1 (or a merge of several branches).
 
-## The ladder
-| What changed | While iterating | Once before merging |
+## The ladder (scope.py's table)
+| What changed | Run (while iterating and before merging) | Time |
 |---|---|---|
-| Docs, text, tests, tools | `tools/sh/check.sh` (unit tests) | same |
-| Camp, menus, HUD, field, field packs | `check.sh --smoke` (camp + field, stops at the Spire gate, ~2 min) | same |
-| Spire rooms, waves, hazards, secrets, bosses, enemy stats | `check.sh --spire` (the Spire alone, ~4 min) | `check.sh --full` |
-| Region 2 work (Gloamfen field, siege, Blightroot Hollow, boss) | `check.sh --region gloamfen [--at field|siege|dungeon]` (unit tests + the bot starting straight in the region; `--at siege` ~3 min, `--at dungeon` (Blightroot Hollow) ~5 min, the whole route ~8 min) | `--smoke` once (region 1 unchanged), and `--full` before a region-wide merge |
-| Forge, evolution, saves, Hard, anything spanning areas | `check.sh --full` | same |
-| Enemy HP, defence, player damage, weapons (hits to kill) | `tools/hits_table.gd` (seconds) | a `--spire` balance pass |
-| Enemy counts, damage, cooldowns (how hard a room is) | `balance_run.gd -- --spire` ×3 | `balance_run.gd -- --full` ×3 |
+| Docs, text, skills, tools, unit tests | `tools/sh/check.sh` (unit tests) | ~3 min |
+| Camp, menus, HUD, field, shops, loot, items, the player, title | `check.sh --smoke` (camp + field, stops at the Spire gate; + title bot) | ~4 min |
+| Spire rooms, waves, secrets, Sluiceguard, the dungeon framework, enemy code | `check.sh --spire` (the Spire alone, from the entry fixture) | ~5 min |
+| Forge, evolution, saves, Hard / difficulty, elite traits, statuses, KO | `check.sh --late` (only the phases after the Spire, from the entry fixture) | ~3 min |
+| Leviathan, floor hazards (Spire + the late lightning/hazard phases) | `--spire` while iterating, then `--late` once | |
+| Region 2 (Gloamfen, Blightroot Hollow, its boss) | `check.sh --region gloamfen [--at field|siege|dungeon]` | 3-8 min |
+| Region 3 (Aetherworks, the Crucible, robots) | `check.sh --region aetherworks` | |
+| Region 1 across two of field / Spire / late, or merging several branches | `check.sh --full` | 10-15 min |
+| Enemy HP, defence, player damage, weapons (hits to kill) | `tools/hits_table.gd` (seconds), then a `--spire` balance pass | |
+| Enemy counts, damage, cooldowns (how hard a room is) | `balance_run.gd -- --spire` ×3 | |
+
+Shared tables (`Tuning`, `Enums`, `EnemyProfiles`, `Encounter`, `SliceContent`) follow the other files
+changed with them: a region-3 enemy's `Tuning` row needs `--region aetherworks`, not `--full`.
+A region change does not need `--smoke` or `--full` "to be safe" unless scope.py names region-1 files too.
+When a new area or file family appears, add its rule to `RULES` in `tools/sh/scope.py`.
 
 `check.sh` starts the unit tests, the bot and the title bot together (separate save files), so a
 run takes as long as its slowest part, not the sum. A red unit test no longer stops the bot: read
 the unit line first and discard the bot result if it is red for a reason you are about to fix.
-Never start `--full` while iterating; use the narrowest row of the ladder until the last run.
+Never start `--full` while iterating, and never as a default "to be safe": run what scope.py names.
+
+## --late: the phases after the Spire
+`check.sh --late` loads the Spire entry fixture, seeds its first clear and a Spire Core, and plays only
+disks, lightning tiles, floor hazards, KO, ward / summon / volatile, guard and parry, statuses,
+arsenal, shots, forge, evolution, save and Hard (the hidden room). It reports `LATE_CHECKS` only
+(not the clear's own checks, which it seeds). About 2 minutes of bot time.
 
 ## SMOKE_TIME_SCALE: a faster bot while iterating
 `SMOKE_TIME_SCALE=3 tools/sh/check.sh --smoke` runs the game 3x faster: the quick run took 2m33s
