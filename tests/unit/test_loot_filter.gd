@@ -62,7 +62,8 @@ func test_salvage_pays_like_a_dismantle_and_skips_the_bag() -> void:
 	var a := GearItem.of_armor(SliceContent.armor("Bark Plate"), Enums.Rarity.COMMON)
 	var before := p.gold
 	var ao := LootFilter.salvage(p, a)
-	eq(p.gold - before, Dismantle.gold(a), "armor pays gold")
+	eq(p.gold - before, maxi(1, roundi(Dismantle.gold(a) * Tuning.LOOT_FILTER_ARMOR_SHARE)), "armor pays a small share of gold")
+	check(p.gold - before < a.sell_price(), "far less than selling it")
 	eq(ao.components, 0, "armor has no family component")
 	check(LootFilter.salvage(p, _w(0, Enums.Rarity.RARE)).is_empty(), "a non-match is left alone")
 	_filter(0, 0)

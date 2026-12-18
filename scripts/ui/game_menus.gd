@@ -364,7 +364,7 @@ static func _bag_list(menu: MenuScreen, player: PlayerController, scene: Node = 
 static func _loot_filter_page(menu: MenuScreen) -> Array:
 	return [
 		{"text": "Rarity at or below", "icon": "bag", "tag": LootFilter.RARITY_NAMES[LootFilter.rarity_setting()].to_upper(),
-			"desc": "Gear drops of this rarity or below are dismantled on pickup: weapons for gold, shards, parts and the usual disk chance; armor for gold and shards. Their chips go to your bag. Off by default.",
+			"desc": "Gear drops of this rarity or below are dismantled on pickup: weapons for gold, shards, parts and the usual disk chance; armor for a little gold and shards. Their chips go to your bag. Off by default.",
 			"action": func():
 				LootFilter.step("loot_rarity")
 				menu.refresh()},

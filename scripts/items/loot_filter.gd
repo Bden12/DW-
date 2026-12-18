@@ -55,14 +55,16 @@ static func matches(p: PlayerProgress, g: GearItem) -> bool:
 
 
 ## Dismantles a picked-up `g` that matches, instead of bagging it. Weapons pay a normal dismantle
-## (gold, shards, components, the bonus disk chance); armor has no family component, so it pays gold
-## and shards. Socketed chips go to the bag. Returns the payout ({} when `g` doesn't match).
+## (gold, shards, components, the bonus disk chance); armor has no family component, so it pays a small
+## share of that gold and shards (Tuning.LOOT_FILTER_ARMOR_SHARE). Socketed chips go to the bag. Returns the payout ({} when `g` doesn't match).
 static func salvage(p: PlayerProgress, g: GearItem, rng: RandomNumberGenerator = null) -> Dictionary:
 	if not matches(p, g):
 		return {}
 	if g.is_weapon():
 		return Dismantle.pay(p, g, rng)
-	var out := {"gold": Dismantle.gold(g), "shards": Dismantle.shards(g), "components": 0, "id": &"", "disks": []}
+	var share := Tuning.LOOT_FILTER_ARMOR_SHARE
+	var out := {"gold": maxi(1, roundi(Dismantle.gold(g) * share)), "shards": roundi(Dismantle.shards(g) * share),
+		"components": 0, "id": &"", "disks": []}
 	for c in g.chips:
 		if c:
 			p.inventory.add_chip(c)
