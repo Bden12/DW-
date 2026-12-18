@@ -267,6 +267,8 @@ func test_the_blightheart_has_venom_sacs_and_a_leech_tether() -> void:
 	check(knot.is_in_group("enemies"), "the knot can be hit")
 	# Cutting it frees the ward and opens the heart.
 	knot.receive({"damage": knot.max_hp * 2.0, "crit": false, "blocked": false}, null)
+	if is_instance_valid(knot):
+		knot.free()   # its queue_free has run by the next frame, as in the game
 	h._tick_tethers(0.1)
 	eq(h.tethers_cut, 1, "cut")
 	check(not s.ward_at(0).is_choked(), "the ward is free again")

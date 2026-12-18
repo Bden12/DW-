@@ -47,6 +47,8 @@ var curio_visit := 0
 var curio_sold: Array = []
 ## What the Compendium has met (step 107): enemy kind -> true, FloorHazard.Kind -> true.
 var met_kinds: Dictionary = {}
+## Step 223 (R3-18): the Forge schematics you have found (Schematics ids -> true). Older saves have none.
+var schematics: Dictionary = {}
 var met_hazards: Dictionary = {}
 ## Four favourite weapon slots (C2; WeaponFavourites): GearItems or null. `fav_seeded` is false only
 ## for a save made before they existed, which starts with the weapon in hand in slot 1.
@@ -89,3 +91,12 @@ func mode_unlocked(m: Enums.Mode, dungeon_id: StringName = &"drowned_spire") -> 
 		return true
 	var rec: Dictionary = dungeon_records.get(dungeon_id, {})
 	return not rec.is_empty() and rec.best_mode >= m - 1
+
+
+## Step 223: the lab's stock opens in the Chip Shop once you have met one of its machines (a robot or experiment).
+func lab_open() -> bool:
+	for k in met_kinds:
+		if k is String or k is StringName:
+			if EnemyProfiles.family(String(k)) != &"":
+				return true
+	return false

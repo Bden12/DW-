@@ -723,6 +723,7 @@ const PERK := {
 	&"overflow": {"v": 0.15},                                # overhealing becomes a ward, up to 15% of max HP
 	&"heartguard": {"v": 5.0},                               # an HP disk: Fortified for 5 s
 	&"endurance": {"v": 0.15, "above": 0.75},                # -15% damage taken while over 75% HP
+	&"insulated": {"v": 0.5, "cd": 8.0},                     # step 223: the first laser hit every 8 s is halved
 }
 ## Level needed to wear armor of each grade.
 const ARMOR_LEVEL_REQ := [1, 8, 18, 30, 45, 60, 75]
@@ -835,7 +836,25 @@ const TRIGGER_CHIPS := {
 	&"lifeguard": {"name": "Lifeguard", "slot": "armor", "drop": false, "trigger": "taken",
 		"effect": {"kind": "heal"}, "a": [0.2, 0.25, 0.3], "v": [0.03, 0.04, 0.05],
 		"text": "taking a hit may heal %v of your HP (%a)"},
+	# Step 223 (R3-18, region 3): the lab's two passive chips. "passive" never fires a BuildEvents trigger; the
+	# game reads them with Equipment.lab_chip(key) where the moment happens. Lab band only (LAB_CHIP_SHARE).
+	&"grounding": {"name": "Grounding", "slot": "armor", "drop": false, "lab": true, "trigger": "passive",
+		"effect": {"kind": "passive"}, "v": [0.35, 0.5, 0.65],
+		"text": "Shock on you lasts %v shorter"},
+	&"plate_breaker": {"name": "Plate Breaker", "slot": "weapon", "drop": false, "lab": true, "trigger": "passive",
+		"effect": {"kind": "passive"}, "v": [0.3, 0.6, 0.9],
+		"text": "+%v damage to robot plates"},
 }
+## Step 223: the share of chip drops from the lab band (robots and experiments) that are lab chips.
+const LAB_CHIP_SHARE := 0.2
+## Step 223: and the share of the rest that is Fire or Thunder resistance (lasers burn, relays shock).
+const LAB_RESIST_SHARE := 0.25
+## Step 223: the chance a plain robot kill drops Lab Scrap (the schematic material), and the amount.
+const LAB_SCRAP := &"lab_scrap"
+const LAB_SCRAP_CHANCE := 0.18
+## Step 223: crafting a schematic piece at the Forge (Lab Scrap and shards, per piece) and the grade it comes in.
+const SCHEMATIC_COST := {"scrap": 12, "shards": 1500}
+const SCHEMATIC_GRADE := Enums.Grade.DELTA
 ## Fusion recipes: [family A, family B, trigger chip id, or "" for the element's crit chip]. Order does not matter.
 ## Keen + an Element chip makes that element's crit chip (crit_<element>); the grade is the lower of the two.
 const CHIP_RECIPES := [

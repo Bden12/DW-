@@ -448,6 +448,7 @@ func share() -> float:
 ## One hit: a share of max HP cut by Fire resistance, never lethal from above FLOOR_SAFE_HP, plus Burn.
 func _hurt(p: PlayerController) -> void:
 	var dmg := FloorHazard.damage_for(p, share() * FloorHazard.share_mult(mode, overload), Enums.Element.FIRE)
+	dmg *= p.laser_taken_mult()   # step 223: the Insulated perk halves the first hit every 8 s
 	if p.hp > p.max_hp * FLOOR_SAFE_HP:
 		dmg = minf(dmg, p.hp - 1.0)
 	p.receive({"damage": dmg, "crit": false, "blocked": false, "dot": false,

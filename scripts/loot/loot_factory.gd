@@ -10,7 +10,7 @@ const RARITY_COLORS := [Color(0.92, 0.92, 0.92), Color(0.35, 0.6, 1.0), Color(0.
 ## `lean`: an affinity enemy's element (GDD 17 B). Its gear drops carry that resistance and its
 ## resistance chips lean to it, so the game hands you the answer to what's been hurting you.
 static func make(rng: RandomNumberGenerator, drop: Dictionary, mode: Enums.Mode,
-		lean: Enums.Element = Enums.Element.NEUTRAL) -> Dictionary:
+		lean: Enums.Element = Enums.Element.NEUTRAL, lab: bool = false) -> Dictionary:
 	match _pick_kind(rng):
 		"weapon":
 			var fam: String = SliceContent.FAMILIES[rng.randi() % SliceContent.FAMILIES.size()]
@@ -19,7 +19,7 @@ static func make(rng: RandomNumberGenerator, drop: Dictionary, mode: Enums.Mode,
 			var fam: String = SliceContent.ARMOR_FAMILIES[rng.randi() % SliceContent.ARMOR_FAMILIES.size()]
 			return _gear(rng, GearItem.of_armor(SliceContent.armor(fam, drop.grade)), drop, lean, mode)
 		"chip":
-			var c := random_chip(rng, mode, lean)
+			var c := random_chip(rng, mode, lean, lab)
 			return {"type": "chip", "item": c, "name": c.display_name(), "color": Color(0.4, 1.0, 0.8)}
 		_:
 			var r := rng.randf()
@@ -130,7 +130,7 @@ const CHIP_BETTER_CHANCE := 0.3
 
 
 static func random_chip(rng: RandomNumberGenerator, mode: Enums.Mode,
-		lean: Enums.Element = Enums.Element.NEUTRAL) -> ChipDef:
+		lean: Enums.Element = Enums.Element.NEUTRAL, lab: bool = false) -> ChipDef:
 	var grade := 0
 	if mode == Enums.Mode.HARD:
 		grade = 1 if rng.randf() < CHIP_BETTER_CHANCE else 0
@@ -138,6 +138,14 @@ static func random_chip(rng: RandomNumberGenerator, mode: Enums.Mode,
 		grade = 2
 	elif mode == Enums.Mode.VERY_HARD:
 		grade = 2 if rng.randf() < CHIP_BETTER_CHANCE else 1
+	if lab and rng.randf() < Tuning.LAB_CHIP_SHARE:   # step 223 (R3-18): the lab band's own chips
+		var lab_ids: Array = []
+		for k in Tuning.TRIGGER_CHIPS:
+			if Tuning.TRIGGER_CHIPS[k].get("lab", false):
+				lab_ids.append(k)
+		return ChipDef.make(ChipDef.Family.TRIGGER, grade, Enums.Element.NEUTRAL, lab_ids[rng.randi() % lab_ids.size()])
+	if lab and rng.randf() < Tuning.LAB_RESIST_SHARE:   # and Fire / Thunder resistance, which the lasers want
+		return ChipDef.make(ChipDef.Family.RESIST, grade, Enums.Element.FIRE if rng.randf() < 0.5 else Enums.Element.THUNDER)
 	if rng.randf() < Tuning.TRIGGER_DROP_SHARE:   # step 152: a trigger chip (never a fusion-only one)
 		var ids: Array = []
 		for k in Tuning.TRIGGER_CHIPS:

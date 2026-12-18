@@ -1332,6 +1332,8 @@ func weapon_strike(enemy: Combatant, mult: float, can_block: bool = true, sure_c
 		build.fire(BuildEvents.CHARGED, ctx)
 	# What the victim hears (Combatant._hit_sound): blades cut, blunt weapons thud, shots pop.
 	result["sfx"] = hit_sound(weapon)
+	if progress != null and progress.equipment != null:
+		result["plate_bonus"] = progress.equipment.lab_chip(&"plate_breaker")   # step 223: Plate Breaker chips
 	result["wtype"] = weapon.type   # step 219: Blunt and Crush chip a robot's plates twice as hard
 	result["heavy"] = mult >= 1.5   # a charged blow or a finisher: a sub-thump under it
 	result["sfx_pitch"] = _hit_pitch
@@ -2364,6 +2366,15 @@ func _tick_perks(delta: float) -> void:
 	_tick_embers(delta)
 
 
+## Step 223 (R3-18): Insulated halves the first laser hit every 8 s (a share of the damage, Tuning.PERK).
+func laser_taken_mult() -> float:
+	if not _perk_ready(&"insulated"):
+		return 1.0
+	_perk_used(&"insulated")
+	popup_text("Insulated", Color(0.6, 0.85, 1.0))
+	return ArmorPerks.value(&"insulated")
+
+
 ## Damage multiplier the perks add to a weapon blow on `enemy` (its own multiplier `mult` says
 ## whether it's a heavy blow: a finisher or a charged blow).
 func _perk_damage_mult(enemy: Combatant, mult: float) -> float:
@@ -2566,7 +2577,10 @@ func inflict(enemy: Combatant, kind: Enums.Status, hit_damage: float = 0.0, add_
 		return ""
 	if react and Reactions.try(self, enemy, kind, hit_damage):
 		return "reaction"
-	return enemy.apply_status(kind, hit_damage, add_stack, seconds)
+	var got := enemy.apply_status(kind, hit_damage, add_stack, seconds)
+	if react and build != null and got in ["applied", "stacked", "jolt"]:   # step 223: Arc Coil rides this
+		build.fire(BuildEvents.STATUS, {"enemy": enemy, "status": kind, "result": {}})
+	return got
 
 
 ## Step 152: re-registers the rules of every trigger chip worn (called whenever stats are recomputed,
@@ -2643,6 +2657,12 @@ func apply_status(kind: Enums.Status, hit_damage: float = 0.0, add_stack: bool =
 		var base: float = seconds if seconds > 0.0 else float(StatusEffects.cfg(kind).get("duration", 0.0))
 		if base > 0.0:
 			seconds = base * ArmorPerks.value(&"cleansing_flow")
+	if kind == Enums.Status.SHOCK and progress != null and progress.equipment != null:
+		var cut := progress.equipment.lab_chip(&"grounding")   # step 223: Grounding chips shorten Shock on you
+		if cut > 0.0:
+			var sbase: float = seconds if seconds > 0.0 else float(StatusEffects.cfg(kind).get("duration", 0.0))
+			if sbase > 0.0:
+				seconds = sbase * (1.0 - minf(cut, 0.9))
 	return super.apply_status(kind, hit_damage, add_stack, seconds)
 
 

@@ -499,6 +499,28 @@ static func relics() -> Array[RelicDef]:
 		&"sluiceguard", "Sluiceguard", {"trigger": "charged", "effect": {"kind": "buff_self", "status": Enums.Status.HASTENED, "secs": 4.0}}))
 	out.append(_unique(&"thorn_ring", "Thorn Ring", "Guarding a blow wards you for 8% of your HP",
 		&"thornwarden", "Thornwarden", {"trigger": "guard", "effect": {"kind": "barrier", "v": 0.08}}))
+	# Step 223 (R3-18, region 3): the lab's slot-2 relics (plain triggers: Shock, Overload, robot kills), then the
+	# boss uniques for Specimen Zero, Patient Nine and the Custodian (step 206's rule; the bosses arrive in R3-15..17).
+	out.append(_trigger(&"arc_coil", "Arc Coil", "Applying Shock has a 25% chance to chain one stack to a nearby enemy",
+		{"trigger": "status", "chance": 0.25, "conds": [{"k": "status_is", "status": Enums.Status.SHOCK}],
+		"effect": {"kind": "chain_status", "status": Enums.Status.SHOCK, "radius": 6.0}}))
+	out.append(_trigger(&"meltdown_cell", "Meltdown Cell", "Overload sets off a second blast at half strength",
+		{"trigger": "reaction", "conds": [{"k": "reaction_is", "id": &"overload"}],
+		"effect": {"kind": "reaction_blast", "v": 0.5, "radius": 3.0}}))
+	out.append(_trigger(&"scrappers_hook", "Scrapper's Hook", "A robot you kill leaves no wreck to reboot, and drops a burst of shards",
+		{"trigger": "kill", "conds": [{"k": "robot"}], "effect": {"kind": "scrap_wreck", "shards_per_level": 3}}))
+	out.append(_unique(&"core_cell", "Core Cell", "Overload wards you for 10% of your HP",
+		&"specimen_zero", "Specimen Zero", {"trigger": "reaction", "conds": [{"k": "reaction_is", "id": &"overload"}],
+		"effect": {"kind": "barrier", "v": 0.10}}))
+	out.append(_unique(&"breach_lens", "Breach Lens", "Hits on Burning enemies have a 20% chance to Expose them",
+		&"specimen_zero", "Specimen Zero", {"trigger": "hit", "chance": 0.2,
+		"conds": [{"k": "enemy_has", "status": Enums.Status.BURN}], "effect": {"kind": "apply_status", "status": Enums.Status.EXPOSED}}))
+	out.append(_unique(&"graft_scalpel", "Graft Scalpel", "Crits on Elites and stronger apply Bleed",
+		&"patient_nine", "Patient Nine", {"trigger": "crit", "conds": [{"k": "elite"}],
+		"effect": {"kind": "apply_status", "status": Enums.Status.BLEED}}))
+	out.append(_unique(&"custodians_key", "Custodian's Key", "Robot kills hasten you for 3 s",
+		&"custodian", "Custodian", {"trigger": "kill", "conds": [{"k": "robot"}],
+		"effect": {"kind": "buff_self", "status": Enums.Status.HASTENED, "secs": 3.0}}))
 	return out
 
 
@@ -869,6 +891,16 @@ static func shop_chips() -> Array[ChipDef]:
 		out.append(ChipDef.make(f))
 	out.append(ChipDef.make(ChipDef.Family.RESIST, 0, Enums.Element.FIRE))
 	out.append(ChipDef.make(ChipDef.Family.RESIST, 0, Enums.Element.WATER))
+	return out
+
+
+## Step 223 (R3-18): what the Chip Shop adds once the lab's machines have been met (PlayerProgress.lab_open):
+## Thunder resistance, Grounding and Plate Breaker, all Alpha.
+static func lab_chips() -> Array[ChipDef]:
+	var out: Array[ChipDef] = []
+	out.append(ChipDef.make(ChipDef.Family.RESIST, 0, Enums.Element.THUNDER))
+	out.append(ChipDef.make(ChipDef.Family.TRIGGER, 0, Enums.Element.NEUTRAL, &"grounding"))
+	out.append(ChipDef.make(ChipDef.Family.TRIGGER, 0, Enums.Element.NEUTRAL, &"plate_breaker"))
 	return out
 
 
