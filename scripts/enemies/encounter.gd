@@ -37,6 +37,7 @@ const ROLES := {
 	"Brinecrab Sentinel": "brute", "Gullrake": "swarm", "Tidepot": "mimic", "Reedlash": "ranged",
 	"Warden": "underling", "Mender": "underling", "Guard Drone": "underling", "Repair Drone": "underling",
 	"Overseer": "commander",   # step 225 (region 3)
+	"Sentry": "ranged", "Bulwark": "brute",   # step 226: the robots join the Grounds' recipes
 	"Gloomtoad": "brute", "Leechling": "swarm",   # step 127: new kinds (region 2)
 	"Rootstalker": "emerger",   # step 128: new kind 2 (region 2)
 	"Sporewing": "ranged", "Hollowstump": "mimic", "Bogmarshal": "commander",   # step 125: evolved kinds (region 2)
@@ -47,7 +48,7 @@ const ROLES := {
 ## goes here as well as in ROLES (a unit test holds the list inside ROLES).
 const REGION2_KINDS := ["Gloomtoad", "Leechling", "Rootstalker", "Sporewing", "Hollowstump", "Bogmarshal"]
 ## Region 3's own kinds met so far (R3-07; R3-05/06 add the robots): the Aetherworks Grounds and the Crucible.
-const REGION3_KINDS := ["Voltoad", "Splicerling", "Cablestalker", "Overseer", "Guard Drone", "Repair Drone"]
+const REGION3_KINDS := ["Voltoad", "Splicerling", "Cablestalker", "Overseer", "Guard Drone", "Repair Drone", "Sentry", "Bulwark"]
 const COST := {
 	"swarm": 0.5, "skirmisher": 1.0, "emerger": 1.0, "ranged": 1.5, "caster": 1.5, "mimic": 1.5,
 	"brute": 2.0, "support": 2.0, "commander": 3.0, "underling": 1.5,
@@ -182,7 +183,8 @@ const RECIPES := {
 		"waves": [[{"kind": "Splicerling", "count": 10, "style": "hatch"}, {"kind": "Hexlantern", "count": 1}]],
 		"extras": ["Splicerling", "Splicerling", "Sporewing"]},
 	"aw_crossfire": {"name": "Crossfire", "commander": "never",
-		"waves": [[{"kind": "Voltoad", "count": 1}, {"kind": "Sporewing", "count": 2}, {"kind": "Mirebulb", "count": 1}]],
+		"waves": [[{"kind": "Voltoad", "count": 1}, {"kind": "Sentry", "count": 2}, {"kind": "Sporewing", "count": 2},
+			{"kind": "Mirebulb", "count": 1}]],
 		"extras": ["Sporewing", "Gristlehop"]},
 	"aw_overflow": {"name": "Overflow pond", "commander": "never", "hazard": "puddles",
 		"waves": [[{"kind": "Voltoad", "count": 2}, {"kind": "Reedlash", "count": 2}]],
@@ -192,8 +194,19 @@ const RECIPES := {
 			[{"kind": "Cablestalker", "count": 1, "style": "burrow"}, {"kind": "Splicerling", "count": 4}]],
 		"extras": ["Cablestalker", "Gristlehop"]},
 	"aw_guard": {"name": "Guard", "commander": "never",
-		"waves": [[{"kind": "Voltoad", "count": 1}, {"kind": "Cablestalker", "count": 2}, {"kind": "Sporewing", "count": 1}]],
-		"extras": ["Gristlehop", "Cablestalker"]},
+		"waves": [[{"kind": "Bulwark", "count": 2}, {"kind": "Voltoad", "count": 1}, {"kind": "Sentry", "count": 1}]],
+		"extras": ["Gristlehop", "Splicerling"]},
+	# Step 226: the Gardens' kill zone (coolant vents round it), the doors' warband (an Overseer always leads)
+	# and the drop-in ambush; their budgets sit under SETS.aetherworks.budget_mult x BUDGET.
+	"aw_kill_zone": {"name": "Kill zone", "commander": "never", "hazard": "coolant",
+		"waves": [[{"kind": "Reedlash", "count": 3}, {"kind": "Mirebulb", "count": 1}, {"kind": "Splicerling", "count": 3}]],
+		"extras": ["Reedlash", "Splicerling"]},
+	"aw_warband": {"name": "Warband", "commander": "always", "commander_kind": "Overseer",
+		"waves": [[{"kind": "Bulwark", "count": 1}, {"kind": "Sentry", "count": 2}, {"kind": "Voltoad", "count": 1}]],
+		"extras": ["Splicerling", "Gristlehop"]},
+	"aw_rockslide": {"name": "Drop-in ambush", "commander": "never",
+		"waves": [[{"kind": "Bulwark", "count": 1}, {"kind": "Splicerling", "count": 4}, {"kind": "Gristlehop", "count": 2}]],
+		"extras": ["Splicerling", "Gristlehop"]},
 	"aw_elite": {"name": "Elite pack", "commander": "never",
 		"waves": [[{"kind": "Voltoad", "count": 1, "variant": Enums.Variant.ELITE}, {"kind": "Gristlehop", "count": 2},
 			{"kind": "Splicerling", "count": 4}]],
@@ -227,8 +240,10 @@ const SETS := {
 		"affinity": Tuning.AFFINITY_WEIGHTS.swamp,
 	},
 	"aetherworks": {
-		"packs": ["aw_skirmish", "aw_overflow", "aw_crossfire", "aw_tank_row", "aw_guard", "aw_conduit_ambush"],
-		"events": {&"elite": "aw_elite", &"colour": "aw_colour_pack", &"containment": "aw_containment"},
+		"packs": ["aw_skirmish", "aw_kill_zone", "aw_crossfire", "aw_guard", "aw_tank_row", "aw_warband",
+			"aw_overflow", "aw_conduit_ambush"],
+		"events": {&"elite": "aw_elite", &"colour": "aw_colour_pack", &"containment": "aw_containment",
+			&"rockslide": "aw_rockslide", &"burrow": "aw_conduit_ambush"},
 		"more": ["aw_treasure_trap"],
 		"affinity": Tuning.AFFINITY_WEIGHTS.default,
 		"budget_mult": 1.25,

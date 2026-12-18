@@ -1,15 +1,27 @@
 class_name AetherworksField
 extends FieldArea
-## Region 3's field, the Aetherworks Grounds (docs/PLAN-region3.md; row R3-01 is only the framework).
-## This is a PLACEHOLDER: a small bare yard with the portal home (C), the Crucible's gate stone (w)
-## and the gate door (E), so the region loads, the bot's `--region aetherworks` starts and the portal
-## list, saves and bands can be tested. R3-08 replaces the map, theme, packs, courses, the Field Office
-## and the Lockdown Siege (R3-10) with the real Grounds. The Crucible itself (dungeon_script) is R3-13.
+## Region 3's field, the Aetherworks Grounds (docs/PLAN-region3.md row R3-08, step 226): the outside of the
+## derelict research station. The portal pad at the south Cargo Dock; the lab dome (rock, always in view) in the
+## middle; a campus ring round it in four districts, each opening the next:
+##   Cargo Dock (south, the hub): the Field Office (Scout, stone, shrine, a terminal slot), the crane course.
+##   Specimen Gardens (west): the kill zone among coolant vents, relay 1's slot, a trip zone.
+##   Test Range (north): the crossfire pack, relay 2's slot, the blast-door console's slot (K), a drop-in ambush.
+##   Reactor Yard (east): the Bulwark guard, the tank row, a cooling-pond rail course, relay 3's slot.
+## The ring is a line until its end: the Dock's east road is shut, and the doors are reached by the Yard's service
+## lane up the east edge, so a first crossing walks every district (about 90 cells to the doors).
+## The blast doors (E) and the Crucible's stone (w) face north over the doors' yard (ARENA: the Lockdown Siege's
+## ground, R3-10). Three shutter shortcuts (y) lead back to the Dock: two down the dome's west flank (from the
+## Gardens and the Range) and the cargo rail on the Dock's east road (from the Yard). Each opens when you walk up
+## to it from its far side and stays open.
+## The map comes from tools/aetherworks_map.py (its docstring lists every glyph). The south edge is closed.
+## Slots left for the next rows: G relays, K console, l terminals (R3-09); the siege (R3-10); decayed-tech
+## dressing (R3-11, `_build_dressing`). The relays do not wake security yet and the gate stays locked.
 
 const ID := &"aetherworks"
 const NAME := "Aetherworks Grounds"
 const KEY := "aetherworks"
 const WAYSTONE_ID := &"waystone_crucible_gate"
+const OFFICE_STONE_ID := &"waystone_field_office"
 ## The dungeon this region leads to (R3-13): its records / mode_unlocked id and its name.
 const CRUCIBLE_ID := &"crucible"
 const CRUCIBLE_NAME := "The Crucible"
@@ -17,36 +29,124 @@ const CRUCIBLE_NAME := "The Crucible"
 const FIELD_BAND := Vector2i(30, 35)
 const CRUCIBLE_BAND := Vector2i(30, 44)
 const SIEGE_FLAG := &"siege_aetherworks"
-const GATE_SHUT := "The Crucible's door is sealed. The Lockdown must be broken first."
+const GATE_SHUT := "The Crucible's blast doors are sealed. The Lockdown must be broken first."
 const MAP := [
-	"#######################",
-	"#.....................#",
-	"#.........E...........#",
-	"#.....................#",
-	"#.....................#",
-	"#.........w...........#",
-	"#.....................#",
-	"#.....................#",
-	"#.........,...........#",
-	"#.........,...........#",
-	"#.........C...........#",
-	"#######################",
+	"###################################################",
+	"##############...........E...........##############",
+	"##############.......................##############",
+	"##############.......................##############",
+	"##############....e......w......$....##############",
+	"##############................p.................###",
+	"##############..................................###",
+	"##############..................................###",
+	"#############################################...###",
+	"####....................................#####...###",
+	"####...$............................$.G.#####...###",
+	"####......................e.............#####...###",
+	"####.....,,,,,p,,,,,,,,,,,,,,,,,,,,,,,,,,,###...###",
+	"####.....,..............................#,###...###",
+	"####.....,...........e...............qg.#,###...###",
+	"####.....,......................a.......#,###...###",
+	"####.....,...............K..............#,###...###",
+	"#########,#######,#######################,###...###",
+	"#########,#######,##################.....,......###",
+	"#########,#######,##################.....,......###",
+	"###......,......#,##################.....,....$.###",
+	"###..g...,......#,##################.....,......###",
+	"###......,......#,##################.g...,..p...###",
+	"###......,......#,##################.....,......###",
+	"###..G...,.z....#,##################.....,......###",
+	"###......,......#,##################.....,......###",
+	"###...q..,......#,##################.....,.ffff.###",
+	"###......,....e.#,##################.....,.ffff.###",
+	"###.$....,......#,##################.z...,.ffff.###",
+	"###......,......#,##################.....,.ffff.###",
+	"###......,......#y##################.....,.ffff.###",
+	"###......,...$..#,##...........#####.....,......###",
+	"###......,......#,##...........#####.....,.....$###",
+	"###......,......#,##...........#####.....,..e...###",
+	"###......,......y,##...........#####...p.,......###",
+	"###......,......#,##...........#####.....,......###",
+	"###..g...,..p...#,#######,##########.....,......###",
+	"###......,......#,#######,##########.....,...G..###",
+	"###......,......#,#######,##########.....,.q....###",
+	"###......,......#,#######,##########.....,......###",
+	"###......,......#,#######,##########.....,......###",
+	"#########,##.....,.......,..ffff.......##,#########",
+	"#########,##.............,..ffff.......##,#########",
+	"#########,##.............,..ffff.......##,#########",
+	"#########,##....e......p.,..ffff....$..##,#########",
+	"#########,##........l....,.............##,#########",
+	"########,,,,,............,............,y,,#########",
+	"############.......h.N...,.......e.....############",
+	"############.............,.............############",
+	"############..g.......u..,........$....############",
+	"############.............,.............############",
+	"############.............C.............############",
+	"############...........................############",
+	"###################################################",
 ]
-const ORIGIN_COL := 11
+const ORIGIN_COL := 25
 const TOP_Z := 700.0
-## A fixed placeholder palette (R3-08 draws the real one from the PLAN's palette table).
+## The doors' yard (col0, row0, col1, row1): the Lockdown Siege's arena (R3-10) round E and the Door Core's stone w.
+const ARENA := Rect2i(14, 1, 23, 7)
+const SCOUT_LINES: Array[String] = [
+	"Scout Imre: This was the Aetherworks, where the founders learned to make creatures on purpose. It soured, was sealed, and the wild took it back.",
+	"Scout Imre: The ring round the dome has four districts: this dock, the Gardens to the west, the Test Range to the north and the Reactor Yard to the east.",
+	"Scout Imre: The robots are the station's own security, still on their last orders. Plates on their armour: strip them first. Shock shorts them out.",
+	"Scout Imre: The things in the tanks are experiments, the fen's toads and stalkers grafted and charged. They hit like what they were, and then some.",
+	"Scout Imre: Three power relays run the blast doors, one in each district. Waking a relay wakes that district's guards. The doors are the last of it.",
+	"Scout Imre: Shutters in the dome's flanks open from the far side. Find them and you save the walk home.",
+]
+## Recipe by pack cell (col, row): the order a typical route meets them (Encounter.SETS.aetherworks).
+const PACK_AT := {
+	Vector2i(23, 44): "aw_skirmish",      # the Dock
+	Vector2i(12, 36): "aw_kill_zone",     # the Gardens (coolant vents round it)
+	Vector2i(14, 12): "aw_crossfire",     # the Range
+	Vector2i(44, 22): "aw_guard",         # the Yard (Bulwarks)
+	Vector2i(39, 34): "aw_tank_row",      # the Yard's south: the swarm
+	Vector2i(30, 5): "aw_warband",        # the blast doors (an Overseer leads)
+}
+## Each relay's guard pack (R3-09 binds them to the relays), by the guard cell.
+const GUARD_AT := {Vector2i(6, 26): "aw_conduit_ambush", Vector2i(37, 14): "aw_skirmish", Vector2i(43, 38): "aw_overflow"}
+## Coolant vents round the Gardens' kill zone (cells).
+const KILL_ZONE_VENTS := [Vector2i(11, 35), Vector2i(13, 37), Vector2i(10, 37)]
+## Cargo containers on the Dock (cells; each a solid 5 x 2.6 x 5 m box).
+const CONTAINERS := [Vector2i(14, 43), Vector2i(15, 43), Vector2i(14, 44), Vector2i(36, 43), Vector2i(37, 43), Vector2i(36, 48)]
+## Aetherworks look (the plan's palette): pale verdigris haze, a greener, dimmer white-cyan than the camp's aether.
+const LOOK := {
+	"background": Color(0.42, 0.5, 0.5), "fog_color": Color(0.44, 0.53, 0.52), "fog_density": 0.005,
+	"fog_sun_scatter": 0.06, "fog_height": 0.2, "fog_height_density": 0.25,
+}
+## Verdigris alloy, concrete and moss; aether veins in white-cyan; no red or blue flowers (red = danger, blue = safe).
 const THEME := {
-	"grass": Color(0.2, 0.26, 0.16), "dry": Color(0.27, 0.28, 0.2), "earth": Color(0.2, 0.2, 0.17),
-	"sand": Color(0.3, 0.31, 0.27), "shore_grass": Color(0.2, 0.25, 0.16),
-	"rock": Color(0.3, 0.32, 0.31), "strata": Color(0.22, 0.24, 0.24), "cliff_grass": Color(0.18, 0.24, 0.14),
-	"water_deep": Color(0.06, 0.09, 0.1), "water_shallow": Color(0.15, 0.22, 0.2), "riverbed": Color(0.05, 0.06, 0.06),
-	"wood": Color(0.25, 0.25, 0.22), "bark": Color(0.2, 0.2, 0.18),
-	"leaves": [Color(0.2, 0.26, 0.15), Color(0.24, 0.28, 0.16), Color(0.18, 0.22, 0.13)],
-	"tuft": Color(0.22, 0.27, 0.15), "reeds": Color(0.3, 0.32, 0.2),
-	"flowers": [Color(0.7, 0.85, 0.8)],
-	"ruin": Color(0.3, 0.33, 0.32), "vein": Color(0.5, 0.8, 0.75),
+	"grass": Color(0.2, 0.26, 0.17), "dry": Color(0.27, 0.28, 0.21), "earth": Color(0.21, 0.21, 0.18),
+	"sand": Color(0.31, 0.32, 0.28), "shore_grass": Color(0.2, 0.25, 0.16),
+	"rock": Color(0.3, 0.34, 0.32), "strata": Color(0.22, 0.26, 0.25), "cliff_grass": Color(0.18, 0.25, 0.15),
+	"water_deep": Color(0.05, 0.11, 0.12), "water_shallow": Color(0.14, 0.26, 0.25), "riverbed": Color(0.05, 0.07, 0.07),
+	"wood": Color(0.25, 0.26, 0.23), "bark": Color(0.2, 0.22, 0.2),
+	"leaves": [Color(0.2, 0.27, 0.16), Color(0.24, 0.29, 0.17), Color(0.17, 0.23, 0.14)],
+	"tuft": Color(0.22, 0.28, 0.16), "reeds": Color(0.3, 0.33, 0.21),
+	"flowers": [Color(0.7, 0.85, 0.78)],
+	"ruin": Color(0.3, 0.36, 0.33), "vein": Color(0.62, 0.9, 0.84),
 	"cliff_tree_share": 0.2, "trees": FieldKit.SWAMP_TREES,
 }
+const ALLOY := Color(0.34, 0.42, 0.38)
+const PATH_CHARS := ",CE"
+## A shutter opens when a player is this close to the cell on its far side.
+const SHUTTER_REACH := 6.0
+
+var courses := {}                       # key -> JumpCourse
+var hazards: Array[FloorHazard] = []
+var shrine: EventProp
+var scout: Npc
+## Shortcut shutters: cell (Vector2i) -> {body, far: Vector3, open: bool}.
+var shutters := {}
+var pack_cells := {}                    # cell -> Array[Enemy]
+var guard_packs := {}                   # guard cell -> Array[Enemy] (relay slots)
+
+
+signal shortcut_opened(cell: Vector2i)
 
 
 func _init() -> void:
@@ -65,7 +165,63 @@ func bottom_z() -> float:
 	return TOP_Z + (MAP.size() - 1) * TileLayout.CELL
 
 
+static func make_layout() -> TileLayout:
+	return TileLayout.new(MAP, ORIGIN_COL, TOP_Z + (MAP.size() - 1) * TileLayout.CELL, "")
+
+
+func hunt_kinds() -> Array:
+	return ["Voltoad", "Bulwark", "Overseer"]
+
+
+## Cells that stop the player and the nav: rock, the course pools (the jumps cross them) and shut shutters.
+func is_blocked_char(ch: String) -> bool:
+	return "#~Tvfy".contains(ch)
+
+
+func walkable(c: int, r: int) -> bool:
+	var ch := layout.at(c, r)
+	if ch == "y":
+		return shutters.has(Vector2i(c, r)) and shutters[Vector2i(c, r)].open
+	return not is_blocked_char(ch)
+
+
 func _populate() -> void:
+	for cell in layout.find("p"):
+		pack_cells[cell] = _pack_recipe(layout.center_v(cell), PACK_AT[cell])
+	for cell in layout.find("q"):
+		guard_packs[cell] = _pack_recipe(layout.center_v(cell), GUARD_AT[cell])
+	for cell in KILL_ZONE_VENTS:
+		_hazard(FloorHazard.Kind.COOLANT, cell)
+	for cell in layout.find("$"):
+		_chest(layout.center_v(cell), "chest").rotation.y = PI
+	var shards := [16, 18, 20, 16, 18]
+	var gs := layout.find("g")
+	for i in gs.size():
+		_bloom(layout.center_v(gs[i]), shards[i % shards.size()])
+	_trigger(&"drop_in", layout.find("a")[0], Encounter.waves("aw_rockslide", rng, mode, affinity_weights))
+	var zs := layout.find("z")
+	for i in zs.size():
+		_trip(StringName("trip%d" % i), zs[i], Encounter.waves("aw_conduit_ambush", rng, mode, affinity_weights))
+	scout = _npc(layout.center_v(layout.find("N")[0]) + Vector3(0.5, 0, 0), "Scout Imre", Color(0.45, 0.55, 0.5), SCOUT_LINES, &"scout")
+	_build_stones()
+	_build_shrine()
+	_build_courses()
+	_build_shortcuts()
+	_build_dock()
+	_build_dome()
+	_gate()
+	_signpost()
+
+
+func _hazard(kind: FloorHazard.Kind, cell: Vector2i) -> void:
+	var h := FloorHazard.make(kind, layout.center_v(cell), Vector2(5.0, 5.0), 0.0, mode)
+	h.position.y = 0.0
+	add_child(h)
+	hazards.append(h)
+	_map_rect(h.position, h.size, "mire")
+
+
+func _build_stones() -> void:
 	waystone = Waystone.new()
 	waystone.stone_id = WAYSTONE_ID
 	waystone.display_name = "Waystone: Crucible Gate"
@@ -73,25 +229,301 @@ func _populate() -> void:
 	add_child(waystone)
 	waystone.attuned.connect(func(s, p): waystone_attuned.emit(s, p))
 	waystone.travel.connect(func(s, p): waystone_travel.emit(s, p))
+	# The Field Office's stone only carries you home (its own saved id; the Realm Portal knows the gate stone).
+	var st := Waystone.new()
+	st.stone_id = OFFICE_STONE_ID
+	st.display_name = "Waystone: Field Office"
+	st.position = layout.center_v(layout.find("h")[0])
+	add_child(st)
+	st.travel.connect(func(s, p): waystone_travel.emit(s, p))
+	extra_waystones.append(st)
+
+
+func _build_shrine() -> void:
+	shrine = EventProp.new()
+	shrine.style = "well"
+	shrine.text = "cleanse at the shrine"
+	shrine.position = layout.center_v(layout.find("u")[0])
+	shrine.on_use = func(p: PlayerController) -> void:
+		p.statuses.clear_debuffs()
+		p.popup_text("Cleansed", Color(0.6, 1.0, 0.7))
+	add_child(shrine)
+
+
+# --- Courses ---------------------------------------------------------------------------------
+func _course_origin(key: String) -> Vector3:
+	var s: Dictionary = AetherworksCourses.SITES[key]
+	return layout.center_v(Vector2i(s.cols[0], s.rows[1])) + Vector3(-2.5, 0, 2.5)
+
+
+## Where the bot stands to walk up a course's start ramp (world).
+func course_approach(key: String) -> Vector3:
+	return _course_origin(key) + AetherworksCourses.RAMP_BASE[key]
+
+
+func _build_courses() -> void:
+	for key in AetherworksCourses.SITES:
+		var c := AetherworksCourses.build(key)
+		c.position = _course_origin(key)
+		add_child(c)
+		courses[key] = c
+		var sz := AetherworksCourses.size_of(key)
+		_map_rect(c.position + Vector3(sz.x * 0.5, 0, -sz.y * 0.5), sz, "water")
+
+
+# --- Shutter shortcuts -------------------------------------------------------------------------
+## Each `y` cell is a shutter in a corridor down the dome's flank. Its far side is the neighbour that is
+## further from the portal on foot with every shutter shut: the side you reach by walking the ring.
+func _build_shortcuts() -> void:
+	var dist := _walk_distance(layout.find("C")[0])
+	for cell in layout.find("y"):
+		var far := Vector2i(-1, -1)
+		var far_d := -1
+		for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var n: Vector2i = cell + d
+			if dist.has(n) and dist[n] > far_d:
+				far = n
+				far_d = dist[n]
+		var body := StaticBody3D.new()
+		body.position = layout.center_v(cell)
+		var cs := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(5.0, 4.0, 5.0)
+		cs.shape = box
+		cs.position.y = 2.0
+		body.add_child(cs)
+		var m := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(4.6, 3.6, 0.5)
+		m.mesh = bm
+		m.material_override = EnvMaterials.flat(ALLOY)
+		m.position.y = 1.8
+		if layout.at(cell.x + 1, cell.y) != "," and layout.at(cell.x - 1, cell.y) != ",":
+			pass   # a north-south corridor: the shutter faces along it
+		else:
+			m.rotation.y = PI * 0.5
+		body.add_child(m)
+		add_child(body)
+		shutters[cell] = {"body": body, "far": layout.center_v(far), "far_cell": far, "open": false}
+
+
+func _walk_distance(start: Vector2i) -> Dictionary:
+	var dist := {start: 0}
+	var q: Array[Vector2i] = [start]
+	var i := 0
+	while i < q.size():
+		var c: Vector2i = q[i]
+		i += 1
+		for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var n: Vector2i = c + d
+			if dist.has(n) or n.x < 0 or n.y < 0 or n.x >= layout.width or n.y >= layout.height:
+				continue
+			if is_blocked_char(layout.at(n.x, n.y)):
+				continue
+			dist[n] = dist[c] + 1
+			q.append(n)
+	return dist
+
+
+func shutter_open(cell: Vector2i) -> bool:
+	return shutters.has(cell) and shutters[cell].open
+
+
+func open_shutter(cell: Vector2i) -> void:
+	if not shutters.has(cell) or shutters[cell].open:
+		return
+	var s: Dictionary = shutters[cell]
+	s.open = true
+	var body: StaticBody3D = s.body
+	body.collision_layer = 0
+	body.collision_mask = 0
+	for c in body.get_children():
+		if c is CollisionShape3D:
+			c.set_deferred("disabled", true)
+		elif c is Node3D and is_inside_tree():
+			create_tween().tween_property(c, "position:y", -4.0, 1.0)
+		elif c is Node3D:
+			c.position.y = -4.0
+	shortcut_opened.emit(cell)
+	var p := nearest_player(s.far)
+	if p != null:
+		p.popup_text("Shortcut open", Color(0.7, 1.0, 0.9))
+
+
+func _physics_process(_delta: float) -> void:
+	if shutters.is_empty() or not is_inside_tree():
+		return
+	for p in get_tree().get_nodes_in_group("players"):
+		for cell in shutters:
+			var s: Dictionary = shutters[cell]
+			if not s.open and Vector2(s.far.x - p.global_position.x, s.far.z - p.global_position.z).length() < SHUTTER_REACH:
+				open_shutter(cell)
+
+
+# --- The Dock, the dome and the doors ----------------------------------------------------------
+func _build_dock() -> void:
+	var skin := EnvMaterials.flat(ALLOY.darkened(0.15))
+	var lid := EnvMaterials.flat(ALLOY.lightened(0.05))
+	for cell in CONTAINERS:
+		var at := layout.center_v(cell)
+		_mesh_box("container", skin, at + Vector3(0, 1.3, 0), Vector3(4.6, 2.6, 4.6))
+		_mesh_box("container_lid", lid, at + Vector3(0, 2.65, 0), Vector3(4.8, 0.2, 4.8))
+		_wall(at + Vector3(0, 1.4, 0), Vector3(4.6, 2.8, 4.6), true)
+		_keep.append(at)
+
+
+## The lab dome: a pale glass hemisphere over the rock that fills the middle, the landmark you always see.
+func _build_dome() -> void:
+	var cells := layout.find("#").filter(func(c): return c.x >= 19 and c.x <= 31 and c.y >= 18 and c.y <= 30)
+	if cells.is_empty():
+		return
+	var at := layout.center_v(Vector2i(25, 24))
+	var m := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 28.0
+	sm.height = 28.0
+	sm.is_hemisphere = true
+	m.mesh = sm
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.55, 0.78, 0.74, 0.28)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.roughness = 0.2
+	m.material_override = mat
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	m.position = at + Vector3(0, 6.0, 0)
+	add_child(m)
+	var rim := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 28.4
+	cm.bottom_radius = 28.8
+	cm.height = 1.2
+	rim.mesh = cm
+	rim.material_override = EnvMaterials.flat(ALLOY)
+	rim.position = at + Vector3(0, 6.0, 0)
+	add_child(rim)
+
+
+## R3-11 dresses the Grounds (decayed tech, verdigris, cracked domes, conduits); nothing yet.
+func _build_dressing() -> void:
+	pass
+
+
+func _gate() -> void:
 	var e := layout.center_v(layout.find("E")[0])
+	var skin := EnvMaterials.flat(ALLOY.darkened(0.1))
+	for s in [-1.0, 1.0]:
+		_mesh_box("pylon", skin, e + Vector3(5.5 * s, 8.0, 1.0), Vector3(4.5, 16.0, 4.5))
+		_wall(e + Vector3(5.5 * s, 8.0, 1.0), Vector3(4.5, 16.0, 4.5), true)
+		_mesh_box("pylon_foot", skin, e + Vector3(8.5 * s, 1.0, 3.5), Vector3(5.0, 2.0, 2.0))
+	_mesh_box("lintel", skin, e + Vector3(0, 12.0, 1.0), Vector3(14.0, 3.0, 4.0))
 	gate_door = DungeonDoor.new()
 	gate_door.action_text = "enter the Crucible"
 	gate_door.title = CRUCIBLE_NAME
+	gate_door.frame_color = ALLOY
 	gate_door.position = e + Vector3(0, 0, -0.6)
 	gate_door.depth = 1.7
 	add_child(gate_door)
 	gate_door.set_lock(GATE_SHUT)
+	var glow := OmniLight3D.new()
+	glow.light_color = Color(0.7, 0.95, 0.9)
+	glow.light_energy = 1.4
+	glow.omni_range = 12.0
+	glow.position = e + Vector3(0, 5.0, 3.0)
+	add_child(glow)
 	_keep.append(e)
 
 
-func hunt_kinds() -> Array:
-	return ["Gristlehop"]
+func face_keep_out() -> Rect2:
+	var e := layout.center_v(layout.find("E")[0])
+	return Rect2(e.x - 17.0, e.z - 8.0, 35.0, 11.0)
+
+
+func _signpost() -> void:
+	var c := layout.center_v(layout.find("C")[0])
+	var at := c + Vector3(-2.0, 0, -1.0)
+	var wood := EnvMaterials.flat(ALLOY)
+	_mesh_box("post", wood, at + Vector3(0, 1.1, 0), Vector3(0.18, 2.2, 0.18))
+	_mesh_box("sign", wood, at + Vector3(0.1, 1.85, 0), Vector3(1.5, 0.4, 0.08))
+	var l := Interactable.label(self, "%s · the Cargo Dock" % NAME, Color(0.75, 0.95, 0.9), 2.5, 40)
+	l.position = at + Vector3(0, 2.5, 0)
 
 
 func return_point() -> Vector3:
 	return layout.center_v(layout.find("E")[0]) + Vector3(0, 0.1, 4.5)
 
 
-## The bot's route: the gate stone, nothing else yet (R3-08 writes the real one).
+func _nearest(cells: Array, to: Vector2i) -> Vector2i:
+	var best: Vector2i = cells[0]
+	for c in cells:
+		if Vector2(c - to).length() < Vector2(best - to).length():
+			best = c
+	return best
+
+
+## The bot's route: the Dock (Scout, stone, skirmish, bloom, chest, the crane course), the Gardens (kill zone,
+## trip zone, blooms, chests), the Range (crossfire, events, the drop-in, the west shutter walked up to from
+## the north), the Yard (guard, tank row, trip zone, the pond course), then the doors' warband and the gate stone (the bot stops there).
 func route() -> Array:
-	return [{"at": layout.center_v(layout.find("w")[0]) + Vector3(0, 0, 1.6), "action": "waystone"}]
+	var l := layout
+	var out: Array = []
+	var front := Vector3(0, 0, 1.6)
+	var west := Vector3(-1.4, 0, 0)
+	var ev_spots := l.find("e")
+	var used_ev := {}
+	var ev_near := func(center: Vector2i, radius: float) -> void:
+		for i in ev_spots.size():
+			if not used_ev.has(i) and Vector2(ev_spots[i] - center).length() <= radius:
+				used_ev[i] = true
+				out.append({"at": l.center_v(ev_spots[i]), "action": "event"})
+	# The Dock
+	out.append({"at": l.center_v(l.find("N")[0]) + Vector3(-1.2, 0, 0.6), "action": "talk"})
+	out.append({"at": l.center_v(_nearest(l.find("p"), Vector2i(23, 44))), "action": "pack"})
+	out.append({"at": l.center_v(l.find("h")[0]) + Vector3(0, 0, 2.2), "action": "stone"})
+	out.append({"at": l.center_v(_nearest(l.find("g"), Vector2i(14, 49))) + west, "action": "bloom"})
+	ev_near.call(Vector2i(16, 44), 4.0)
+	out.append({"at": course_approach("crane"), "action": "walk"})
+	out.append_array(courses["crane"].bot_waypoints())
+	out.append({"at": l.center_v(Vector2i(31, 46)), "action": "walk"})
+	out.append({"at": l.center_v(_nearest(l.find("$"), Vector2i(34, 49))) + front, "action": "chests"})
+	# The Gardens
+	out.append({"at": l.center_v(Vector2i(9, 40)), "action": "walk"})
+	out.append({"at": l.center_v(_nearest(l.find("p"), Vector2i(12, 36))), "action": "pack"})
+	out.append({"at": l.center_v(_nearest(l.find("g"), Vector2i(5, 36))) + west, "action": "bloom"})
+	out.append({"at": l.center_v(_nearest(l.find("$"), Vector2i(13, 31))) + front, "action": "chests"})
+	ev_near.call(Vector2i(14, 27), 3.0)
+	out.append({"at": l.center_v(_nearest(l.find("z"), Vector2i(11, 24))), "action": "trip"})
+	out.append({"at": l.center_v(_nearest(l.find("g"), Vector2i(5, 21))) + west, "action": "bloom"})
+	out.append({"at": l.center_v(_nearest(l.find("$"), Vector2i(4, 28))) + front, "action": "chests"})
+	# The Range
+	out.append({"at": l.center_v(Vector2i(9, 13)), "action": "walk"})
+	out.append({"at": l.center_v(_nearest(l.find("$"), Vector2i(7, 10))) + front, "action": "chests"})
+	out.append({"at": l.center_v(_nearest(l.find("p"), Vector2i(14, 12))), "action": "pack"})
+	ev_near.call(Vector2i(21, 14), 3.0)
+	out.append({"at": l.center_v(Vector2i(17, 20)), "action": "walk"})   # up the west shutter's corridor: it opens
+	out.append({"at": l.center_v(Vector2i(17, 14)), "action": "walk"})
+	ev_near.call(Vector2i(26, 11), 3.0)
+	out.append({"at": l.center_v(_nearest(l.find("a"), Vector2i(32, 15))), "action": "walk"})
+	out.append({"at": l.center_v(_nearest(l.find("g"), Vector2i(38, 14))) + west, "action": "bloom"})
+	out.append({"at": l.center_v(_nearest(l.find("$"), Vector2i(36, 10))) + front, "action": "chests"})
+	# The Yard
+	out.append({"at": l.center_v(Vector2i(41, 14)), "action": "walk"})
+	out.append({"at": l.center_v(Vector2i(41, 18)), "action": "walk"})
+	out.append({"at": l.center_v(_nearest(l.find("g"), Vector2i(37, 22))) + west, "action": "bloom"})
+	out.append({"at": l.center_v(_nearest(l.find("p"), Vector2i(44, 22))), "action": "pack"})
+	out.append({"at": l.center_v(_nearest(l.find("$"), Vector2i(46, 20))) + front, "action": "chests"})
+	out.append({"at": course_approach("yard"), "action": "walk"})
+	out.append_array(courses["yard"].bot_waypoints())
+	out.append({"at": l.center_v(_nearest(l.find("$"), Vector2i(47, 32))) + Vector3(-1.4, 0, 0), "action": "chests"})
+	out.append({"at": l.center_v(Vector2i(41, 32)), "action": "walk"})
+	ev_near.call(Vector2i(44, 33), 3.0)
+	out.append({"at": l.center_v(_nearest(l.find("z"), Vector2i(37, 28))), "action": "trip"})
+	out.append({"at": l.center_v(_nearest(l.find("p"), Vector2i(39, 34))), "action": "pack"})
+	# North along the Yard's service lane to the doors
+	out.append({"at": l.center_v(Vector2i(41, 25)), "action": "walk"})   # round the pond's west bank, never across it
+	out.append({"at": l.center_v(Vector2i(45, 22)), "action": "walk"})
+	out.append({"at": l.center_v(Vector2i(46, 14)), "action": "walk"})
+	out.append({"at": l.center_v(Vector2i(38, 6)), "action": "walk"})
+	out.append({"at": l.center_v(_nearest(l.find("p"), Vector2i(30, 5))), "action": "pack"})
+	out.append({"at": waystone.position + Vector3(0, 0, 2.2), "action": "waystone"})
+	# No "gate" step yet: the door stays locked until the Lockdown Siege (R3-10) and the Crucible (R3-13) exist.
+	return out

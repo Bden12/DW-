@@ -163,8 +163,8 @@ static func gloamfen() -> RegionDef:
 
 ## Region 3: the Aetherworks Grounds and the Crucible (docs/PLAN-region3.md, row R3-01). Not listed on
 ## the Realm Portal until the region's last row (R3-21) turns `listed` on; the bot reaches it with
-## `--region aetherworks`. The field is a placeholder until R3-08, the dungeon (null: field only) until
-## R3-13, the siege slot until R3-10 and the recipe set until R3-07.
+## `--region aetherworks`. The field is the real Grounds (R3-08, step 226; relays, alarm and terminals come with
+## R3-09, the siege with R3-10), the dungeon (null: field only) is R3-13 and the siege slot R3-10.
 static func aetherworks() -> RegionDef:
 	var d := RegionDef.new()
 	d.id = AetherworksField.ID
@@ -182,7 +182,8 @@ static func aetherworks() -> RegionDef:
 	d.records_id = AetherworksField.CRUCIBLE_ID
 	d.mode_key = AetherworksField.CRUCIBLE_ID
 	d.siege_flag = AetherworksField.SIEGE_FLAG
-	d.recipes = {"packs": [], "events": {}, "affinity": Tuning.AFFINITY_WEIGHTS.default}
+	d.recipes = Encounter.recipe_set("aetherworks")
+	d.look = AetherworksField.LOOK
 	d.unlock_after = BlightrootHollow.ID
 	d.unlock_text = "Defeat the Hollow's boss to open the way."
 	d.listed = false

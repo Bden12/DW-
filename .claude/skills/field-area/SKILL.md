@@ -80,3 +80,6 @@ Model to copy: `scripts/world/saltmere_flats.gd` (a subclass of `scripts/world/f
 - Bot: the smoke run walks the field, wakes and clears a pack, opens a chest, harvests a bloom, attunes the waystone and travels by it.
 - Look, with Vulkan, one or two at a time: `tools/sh/render.sh screenshot_field <view> /tmp/v.png` for `vista`, `aerial` (the whole valley), `top` (straight-down orthographic map, no fog or HUD; `gf_top` for Gloamfen, `TOP_PITCH`/`TOP_ZOOM` env), `bridge`, `pass`, `gate`, `meadow`, `chasm` and `bloom`. Add views for the new field in `tools/screenshot_field.gd`.
 - Then GDD 09 and `verify-and-ship`.
+
+## Region 3's Grounds (step 226, `aetherworks_field.gd`)
+Map from `tools/aetherworks_map.py` (glyphs in its docstring; `python3 tools/aetherworks_map.py` prints the rows to paste and checks reachability). The ring is a line until its end: shutters `y` (shortcuts) open when you walk up to them from their far side (`_build_shortcuts`, `open_shutter`); the courses are `aetherworks_courses.gd` (`SITES`, `RAMP_BASE`, coolant pools, validated in `test_aetherworks_field`). Slots for R3-09/10/11: `G` relays, `K` console, `l` terminals, `ARENA`, `_build_dressing`.

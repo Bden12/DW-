@@ -1,0 +1,134 @@
+"""The Aetherworks Grounds' field map (docs/PLAN-region3.md row R3-08, step 226). Edit here, run
+`python3 tools/aetherworks_map.py`, paste the printed rows into scripts/world/aetherworks_field.gd (MAP).
+The script checks the map the way tests/unit/test_aetherworks_field.gd does (everything on foot from C,
+shutters shut; then everything with the shutters open).
+
+The campus ring: the Cargo Dock (south, the hub), Specimen Gardens (west), the Test Range (north) and the
+Reactor Yard (east) round the lab dome (rock, always in view). The gate E and its arena face north.
+
+Glyphs (FieldArea's own plus the lab's):
+  # rock / dome   . ground   , track   C portal home   N Scout (Field Office)   h Field Office stone   u shrine
+  E blast door (the Crucible's gate)   w Crucible gate stone (the Door Core's heart, R3-10)
+  p pack   q relay guard pack   a drop-in ambush   z trip zone   e event spot   $ chest   g aether bloom
+  f a jump course's pool (open ground, not walkable)   y a shortcut shutter (opens from the far side)
+  Slots for the next rows (plain ground until then): G power relay (R3-09), K blast-door console (R3-09),
+  l lab terminal (R3-09), 1-4 / M the Lockdown Siege's lanes and drop pods (R3-10; the arena is ARENA below).
+"""
+from collections import deque
+
+W, H = 51, 54
+g = [["#"] * W for _ in range(H)]
+
+
+def rect(c0, r0, c1, r1, ch="."):
+    for r in range(r0, r1 + 1):
+        for c in range(c0, c1 + 1):
+            g[r][c] = ch
+
+
+def put(c, r, ch):
+    g[r][c] = ch
+
+
+def line(c0, r0, c1, r1, ch=","):
+    if c0 == c1:
+        for r in range(min(r0, r1), max(r0, r1) + 1):
+            g[r][c0] = ch
+    else:
+        for c in range(min(c0, c1), max(c0, c1) + 1):
+            g[r0][c] = ch
+
+
+# Districts (meadow), then the dome is left as rock.
+rect(12, 41, 38, 52)            # Cargo Dock
+rect(3, 20, 15, 40)             # Specimen Gardens
+rect(4, 9, 39, 16)              # Test Range band
+rect(36, 18, 47, 40)            # Reactor Yard
+ARENA = (14, 1, 36, 7)          # the blast doors' yard (the Lockdown Siege, R3-10)
+rect(*ARENA)
+rect(37, 5, 47, 7)              # its approach, and the service lane down the east edge to the Yard
+rect(45, 8, 47, 17)
+# The dome: rock in the middle (cols 19-31, rows 18-30), rounded corners.
+rect(19, 18, 31, 30, "#")
+# The ring road (track): Dock west -> Gardens -> Range -> Yard -> Dock east.
+line(25, 51, 25, 43)            # portal home north
+line(12, 46, 8, 46)             # to the west leg
+line(9, 46, 9, 12)              # west leg north (through the Gardens)
+line(9, 12, 41, 12)             # the Range's road
+line(41, 12, 41, 46)            # east leg south (through the Yard)
+line(38, 46, 41, 46)            # back to the Dock
+line(25, 43, 25, 41)
+# A rock spine between Gardens and Range so the north-west corner reads as a corner, and a gap in the dock wall.
+rect(3, 17, 8, 19, "#")
+# Dome-hugging shortcuts: col 17 (west) and col 33 (east), shut by shutters y.
+line(17, 17, 17, 41)            # west corridor: Range -> Dock
+put(16, 34, ",")                # Gardens -> west corridor
+put(17, 30, "y")                # shutter 1 (Range side), opens from the Range
+put(16, 34, "y")                # shutter 2 (Gardens side)
+put(39, 46, "y")                # shutter 3: the cargo rail home from the Yard to the Dock
+# Field Office (Dock): Scout, stone, shrine, first terminal, the crane course.
+put(21, 47, "N"); put(19, 47, "h"); put(22, 49, "u"); put(20, 45, "l")
+rect(28, 41, 31, 44, "f")       # the crane course's coolant pool (4 x 4 cells)
+rect(43, 26, 46, 30, "f")       # the rail crossing's cooling pond (4 x 5 cells)
+# Portal home.
+put(25, 51, "C")
+# Packs and spots, in the order a route meets them.
+put(23, 44, "p")                # Dock skirmish
+put(36, 44, "$"); put(14, 49, "g"); put(34, 49, "$"); put(16, 44, "e")
+put(33, 47, "e")
+put(12, 36, "p")                # Gardens kill zone (coolant ponds round it)
+put(5, 36, "g"); put(4, 28, "$"); put(14, 27, "e"); put(11, 24, "z"); put(5, 21, "g")
+put(5, 24, "G"); put(6, 26, "q")      # relay 1 slot + its guard pack
+put(13, 31, "$")
+put(14, 12, "p")                # Range crossfire
+put(26, 11, "e"); put(7, 10, "$"); put(38, 14, "g"); put(32, 15, "a"); put(21, 14, "e")
+put(38, 10, "G"); put(37, 14, "q")    # relay 2 slot
+put(25, 16, "K")                # the console, north of the dome
+put(36, 10, "$")
+put(44, 22, "p")                # Yard guard (Bulwarks)
+put(44, 33, "e"); put(47, 32, "$"); put(37, 22, "g"); put(46, 20, "$"); put(37, 28, "z")
+put(45, 37, "G"); put(43, 38, "q")    # relay 3 slot
+put(39, 34, "p")                # Yard tank row (swarm)
+put(30, 5, "p")                 # the doors' warband
+# The gate, the Crucible's stone, the siege slot.
+put(25, 1, "E"); put(25, 4, "w"); put(25, 33, "g"); put(22, 34, "$")
+put(18, 4, "e"); put(32, 4, "$")
+rect(20, 31, 30, 35)            # the dome's south apron (the Dock's north)
+line(25, 36, 25, 41)
+out = ["".join(r) for r in g]
+
+
+def find(ch):
+    return [(c, r) for r, row in enumerate(out) for c, x in enumerate(row) if x == ch]
+
+
+BLOCK = set("#f")
+
+
+def flood(start, extra_open=()):
+    seen = {start}
+    q = deque([start])
+    while q:
+        c, r = q.popleft()
+        for dc, dr in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            n = (c + dc, r + dr)
+            if 0 <= n[0] < W and 0 <= n[1] < H and n not in seen:
+                ch = out[n[1]][n[0]]
+                if ch in BLOCK or (ch == "y" and n not in extra_open):
+                    continue
+                seen.add(n)
+                q.append(n)
+    return seen
+
+
+if __name__ == "__main__":
+    for r in out:
+        print('\t"%s",' % r)
+    c0 = find("C")[0]
+    shut = flood(c0)
+    opened = flood(c0, extra_open=set(find("y")))
+    print("cols", W, "rows", H, "| C at", c0)
+    for ch in "NhuwEpqaze$gfGKlyC":
+        cells = find(ch)
+        print("  %s %d cells, %d on foot shut, %d open" % (ch, len(cells),
+              sum(1 for x in cells if x in shut), sum(1 for x in cells if x in opened)))
