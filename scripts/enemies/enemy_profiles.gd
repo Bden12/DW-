@@ -385,7 +385,7 @@ const DATA := {
 		"leash": 0.0, "turn": 3.0, "ring": 4.0,
 		"reach": 2.4, "windup": 0.6, "recover": 0.8,
 		"special": "boss", "special_range": [0.0, 14.0], "special_cd": [4.0, 6.0], "tell": 1.0,
-		"charge_speed": 14.0},
+		"charge_speed": 14.0, "leads_underling": true},
 	# Step 149: Blightroot Hollow's mini-boss. Rooted: it turns slowly (its back is a place to stand)
 	# and its bark guards the front arc (the claw-guard hook); thorn lines, a root ring, the Uproot charge.
 	"Thornwarden": {"pattern": "brute", "sight": 10.0, "cone": 140.0, "hearing": 8.0, "notice": 0.5,
@@ -481,6 +481,12 @@ static func is_experiment(kind: String) -> bool:
 
 ## An underling's duty (profile key `duty`; every underling also carries `underling: true`): &"ward" (a bodyguard that shields its commander,
 ## flees when it falls) or &"mend" (a healer); &"" for any other kind.
+## Whether this kind takes a Warden or Mender of its own: every commander, plus leaders that are not
+## commanders (no squad, no orders) but still bring one (the Sluiceguard, step 240).
+static func leads_underling(kind: String) -> bool:
+	return is_commander(kind) or bool(lookup(kind).get("leads_underling", false))
+
+
 static func underling_duty(kind: String) -> StringName:
 	return StringName(lookup(kind).get("duty", ""))
 

@@ -555,6 +555,8 @@ const MENDER_PULSE := 3.0
 const MENDER_RADIUS := 6.0
 const MENDER_HEAL := 0.04
 const MENDER_BROKEN_MULT := 0.5
+## A Mender serving a mini-boss (the Sluiceguard, step 240) heals it at this share of MENDER_HEAL.
+const MENDER_BOSS_MULT := 0.5
 ## An order lasts this long; the commander waits ORDER_GAP between orders.
 const ORDER_TIME := 8.0
 const ORDER_GAP := [4.0, 6.0]
