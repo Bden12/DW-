@@ -18,6 +18,7 @@ extends SceneTree
 ##   map    — the full map after walking the first half of the valley
 ##   fullmap — the full map with everything revealed: the field and the Spire
 ##   waystone, waystone_asleep — the Waystone close, awake / asleep (step 77)
+##   aw_dock, aw_gardens, aw_dome, aw_range, aw_yard — the Aetherworks Grounds' look (step 229)
 ##   grove  — the first grove of trees; add the word "collisions" after the PNG path to draw every
 ##            collision shape (any view): render.sh screenshot_field gate out.png collisions
 ##   xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/screenshot_field.gd -- <view> out.png
@@ -50,7 +51,7 @@ func _process(_delta: float) -> bool:
 	if frames == 1:
 		# The camp is its own area: go through the Realm Portal so the region (field + Spire) is
 		# loaded. On the first frame, once the arena's _ready has built its menus.
-		var id: StringName = GloamfenField.ID if _gloamfen() else SaltmereFlats.ID
+		var id: StringName = AetherworksField.ID if view.begins_with("aw_") else (GloamfenField.ID if _gloamfen() else SaltmereFlats.ID)
 		var def := RegionDef.by_id(id)
 		if def.unlock_after != &"" and not arena.progress.dungeon_records.has(def.unlock_after):
 			arena.progress.dungeon_records[def.unlock_after] = {"best_time": 600.0, "best_mode": 0}   # open the region for the shot (no save)
@@ -197,6 +198,16 @@ func _process(_delta: float) -> bool:
 				arena.rig.yaw = deg_to_rad(25.0)
 				arena.apply_look(1.0)
 
+			"aw_dock", "aw_gardens", "aw_dome", "aw_range", "aw_yard":
+				# Step 229 Grounds look views: [col, row, distance, pitch, yaw].
+				var av: Array = {"aw_dock": [16, 45, 22.0, 34.0, 20.0], "aw_gardens": [9, 28, 18.0, 36.0, 15.0],
+					"aw_dome": [25, 33, 60.0, 24.0, 0.0], "aw_range": [28, 12, 20.0, 36.0, 15.0],
+					"aw_yard": [43, 28, 26.0, 38.0, 20.0]}[view]
+				at = l.center(av[0], av[1])
+				arena.rig.distance = av[2]
+				arena.rig.pitch_degrees = av[3]
+				arena.rig.yaw = deg_to_rad(av[4])
+				arena.apply_look(1.0)
 			"gf_stilthome", "gf_mere", "gf_lily", "gf_tangle", "gf_caps":
 				# Step 142 Gloamfen look views: [col, row, distance, pitch, yaw].
 				var v: Array = {"gf_stilthome": [20, 35, 15.0, 32.0, 25.0], "gf_mere": [23, 30, 26.0, 30.0, 10.0],
