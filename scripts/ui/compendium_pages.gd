@@ -350,6 +350,7 @@ static func gear_entries(c: Dictionary) -> Array:
 		"Slot 2: %s." % (p.equipment.relic2.display_name if p.equipment.relic2 else ("no relic" if RelicDef.slot2_open(p) else "locked, " + RelicDef.SLOT2_HINT.to_lower())),
 		"Your %s is a %s weapon." % [(c.w as WeaponDef).family, Enums.WEAPON_TYPE_NAMES[(c.w as WeaponDef).type]]])
 	out.append(_e("Relics", "relic", rb, "WEAPON EFFECTS"))
+	out.append(_uniques_entry(c))
 	# Armor perks (step 129).
 	var pb := B.p("Every armor piece that drops rolls one perk from its family's list. A perk changes how the piece plays, not just its numbers; the item's name and page say which it has. Shop armor has none. Perks on your core and your board both work. From Hard a drop may roll a glass perk instead (see Glass gear), and the Forge can reroll a perk or twist it into a glass one.")
 	var prows := []
@@ -493,6 +494,30 @@ static func _spell_gear_entry(c: Dictionary) -> Dictionary:
 	var mine := p.equipment.granted_spells()
 	b += B.example(["Your gear grants: %s." % (", ".join(mine.map(func(id): return SliceContent.spell(id).display_name)) if not mine.is_empty() else "nothing yet")])
 	return _e("Spells from gear", "spell", b, "GRANTED")
+
+
+## Step 206 (grind pass): the boss uniques collection: what each boss can drop, what you've found, today's chance.
+static func _uniques_entry(c: Dictionary) -> Dictionary:
+	var p: PlayerProgress = c.p
+	var md: Enums.Mode = c.get("mode", Enums.Mode.NORMAL)
+	var b := B.p("Every boss guards a few unique relics (slot 2). A kill drops one you don't have yet with a small chance (%s by mode, half for mini-bosses); each miss on that boss raises the next chance by %s until one drops. Once you have all of a boss's uniques it stops rolling." % [
+		" / ".join(Tuning.BOSS_UNIQUE_CHANCE.map(func(v): return B.pct(v))), B.pct(Tuning.BOSS_UNIQUE_PITY)])
+	var rows := []
+	var found := 0
+	var total := 0
+	for boss in BossUniques.bosses():
+		var mini := BossUniques.MINI.has(boss)
+		var ch := BossUniques.chance(p, boss, md, mini)
+		for r in BossUniques.of_boss(boss):
+			total += 1
+			var have := p.relics_found.has(r.id)
+			if have:
+				found += 1
+			rows.append([r.boss_name, (r.display_name + " (found)") if have else "??? (not found)", r.description,
+				"found" if have else B.pct(ch)])
+	b += B.table(["Boss", "Unique", "Effect", "Chance now (%s)" % Enums.MODE_NAMES[md]], rows)
+	b += B.example(["You have found %d of %d boss uniques." % [found, total]])
+	return _e("Boss uniques", "relic", b, "COLLECTION %d/%d" % [found, total])
 
 
 ## The Forge's reroll and early corruption (steps 165, 169).

@@ -1259,6 +1259,12 @@ func _on_enemy_died(who: Combatant) -> void:
 			hud.message("The Spire Leviathan sinks into the dark water. A portal opens.", 6.0)
 	if e.boss_rank == "boss" and is_instance_valid(dungeon) and dungeon.distortion:
 		_distorted_boss_core(dungeon.distortion, at)
+	# Step 206 (grind pass): a boss's own unique relics, rare, with a pity; never from a kill that pays nothing.
+	var ub := BossUniques.boss_for_kind(e.kind)
+	if ub != &"" and e.reward_mult > 0.0:
+		var found := BossUniques.roll(rng, progress, ub, _run_mode(), e.boss_rank != "boss")
+		if found != null:
+			hud.message("Unique relic: %s! %s. Equip it in relic slot 2." % [found.display_name, found.description], 10.0)
 	for d in drops:
 		drop_item(at, LootFactory.make(rng, d, _run_mode(), Affinity.lean_element(e.affinity)))
 

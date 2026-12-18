@@ -365,6 +365,13 @@ const MASTERWORK_STONE_LEVELS := [5, 10]
 ## dismantling: Sapstones Rough / Clear / Radiant, and one weapon family's component.
 const FORGE_SAPSTONE_PRICE := [1500, 5000, 15000]
 const FORGE_COMPONENT_PRICE := 1000
+# --- Boss uniques (step 206, grind pass; GDD 06 Relics, GDD 07) -------------------------------------
+## The chance a boss's kill drops one of its uniques you don't have yet, by Enums.Mode; mini-bosses x MINI_MULT.
+## Each miss on that boss adds PITY (reset when one drops); none roll once a boss's uniques are all found.
+## Hard Leviathan: 10%, about 6 clears for the first on average, ~15 for both.
+const BOSS_UNIQUE_CHANCE := [0.06, 0.10, 0.14, 0.18]
+const BOSS_UNIQUE_MINI_MULT := 0.5
+const BOSS_UNIQUE_PITY := 0.02
 const CURIO_PREMIUM := 2.5
 const CURIO_EPIC_CHANCE := 0.25
 const PRIME_EVERY_N := 4                      # +3 / +10 effects fire on every 4th attack

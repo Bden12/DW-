@@ -61,6 +61,8 @@ static func to_dict(p: PlayerProgress) -> Dictionary:
 		"items_held": _string_keys(p.items_held),
 		"locked_forms": _keys(p.locked_forms),
 		"goals_claimed": _keys(p.goals_claimed),
+		"relics_found": _keys(p.relics_found),   # step 206
+		"unique_pity": _string_keys(p.unique_pity),
 		"curio_visit": p.curio_visit,   # step 165 (B10)
 		"curio_sold": p.curio_sold.duplicate(),
 		"met_kinds": p.met_kinds.keys(),
@@ -205,6 +207,11 @@ static func from_dict(d: Dictionary) -> PlayerProgress:
 			p.curio_sold.append(int(i))
 	for gid in d.get("goals_claimed", []):
 		p.goals_claimed[StringName(gid)] = true
+	for rid in d.get("relics_found", []):   # step 206: older saves have none
+		p.relics_found[StringName(rid)] = true
+	var pity: Dictionary = d.get("unique_pity", {})
+	for k in pity:
+		p.unique_pity[StringName(k)] = maxi(int(pity[k]), 0)
 	for k in d.get("met_kinds", []):
 		p.met_kinds[String(k)] = true
 	for h in d.get("met_hazards", []):
