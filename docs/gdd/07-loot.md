@@ -30,14 +30,22 @@ With a 15% chance, the grade is one step lower (so gear you can already use stil
 ## Drop chances (per enemy kill, Normal mode)
 Step 195: every mode keeps **75%** of these (`Tuning.DROP_VOLUME`, one entry per mode): the item chance is multiplied; a table that always drops rolls 75% as many items, rounded at random, never fewer than one. Rarity weights are unchanged. Leech chips are a third as common among plain chip drops (`Tuning.CHIP_FAMILY_WEIGHT`), and Leech is gone from the passive, element and ascendancy trees (those nodes now raise a barrier of the same size).
 
-| Enemy rank | Item chance | Item rolls | Rarity bump |
+**Step 203 (grind pass): rarity is scarce again.** Before it a Hard clear dropped about 35 gear pieces, only ~2 Common and
+~12 Epic: Elites rolled twice with a Rare floor and Epic ×3, and there are ~10 a Hard run. Now only Super Elites, bosses
+and hidden chests keep a floor; the rest weight Rare and Epic up instead (`Tuning.DROP_TABLE`; the Compendium lists it).
+Modelled target per Hard clear: about 14 Common, 13 Rare, 3 Epic gear, a Legendary every second clear (pity on top).
+`LootRoller.tally` counts every roll by mode, source and rarity; `balance_report.py` prints it.
+
+| Source | Item chance | Item rolls | Rarity |
 |---|---|---|---|
-| Normal | 12% | 1 | none |
-| Rare | 60% | 1 | +1 tier floor (min Rare) |
-| Elite | 100% | 2 | min Rare, Epic weight ×3 |
-| Super Elite | 100% | 3 | min Epic, Legendary weight ×4 |
-| Mini-boss | 100% | 2 + material | min Rare |
+| Normal | 12% | 1 | base weights |
+| Rare | 60% | 1 | Rare weight ×3 |
+| Elite | 100% | 1 | Rare ×3, Epic ×2 |
+| Super Elite | 100% | 2 | min Rare, Epic ×2, Legendary ×2 |
+| Mini-boss | 100% | 2 + material | Rare ×3, Epic ×2 |
 | Boss | 100% | 3 + material | min Rare, first clear guaranteed Epic |
+| Chest | 100% | 2 | Rare ×2 |
+| Hidden chest | 100% | 3 | min Rare |
 
 ## Bad-luck protection
 Each item roll that comes out **below Legendary** adds +0.007 to a hidden Legendary weight bonus (per player). It resets when a Legendary or Mythic drops. After about 200 misses, the Legendary weight has roughly doubled (1.4 → 2.8).
