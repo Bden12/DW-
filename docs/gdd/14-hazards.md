@@ -132,7 +132,7 @@ takes an optional `save_id` and stores `"<dungeon>/<id>"` in `PlayerProgress.puz
   Minimap: a green tile with a dark cross.
 - **Bloom plates** (`BloomPlates`): step on every plate within the time (Normal 10 s, then 9, 8, 7 s). Plates sink
   and show a check mark (a ring while waiting), a number counts the seconds down; time out and they all pop back up.
-- **Rot bulb + vine wall** (`RotBulb`, `VineWall`): a melee blow lights a 1 s fuse with a red ring; the burst hurts
+- **Rot bulb + vine wall** (`RotBulb`, `VineWall`): any blow lights a 1 s fuse (melee, a round, a spell or a relic blast; step 196, `ShotBreak`) with a red ring; the burst hurts
   whoever is still in the ring (8% max HP, Dark) and rots only vine walls within 3.6 m, which decay and stay gone.
   The bulb regrows after 20 s.
 - Gates for puzzles are `PuzzleGate` (a `LeverGate` that can also `close()`); the Spire's gates are unchanged.

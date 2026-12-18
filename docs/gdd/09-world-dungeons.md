@@ -165,7 +165,7 @@ A dungeon is a **chain of paths and rooms**:
 5. **Checkpoint shrines**: heal, save, and use the Evolution Shrine. One mid-dungeon. (Saving stores your progress, not the run: loading always starts you in camp.)
 6. **Exit**: clearing the boss opens a return portal. A Gate Disk works anywhere except boss arenas and sealed rooms: it parks the region and opens a way to camp, and a blue portal there returns you to the same spot (the Realm Portal or any other way out ends the run).
 
-**Every dungeon has secrets** (step 14): secret walls that crumble under melee hits and lead to hidden rooms (treasure) or challenges (trials). Aim for 2–4 per dungeon on Normal. The first should be near the start to teach the idea. **Hard and Very Hard** add more (Elite rooms, switch puzzles) with Elite packs and extra chests.
+**Every dungeon has secrets** (step 14): secret walls that crumble under any hits (melee, rounds, spells, relic blasts) and lead to hidden rooms (treasure) or challenges (trials). Aim for 2–4 per dungeon on Normal. The first should be near the start to teach the idea. **Hard and Very Hard** add more (Elite rooms, switch puzzles) with Elite packs and extra chests.
 
 ### Records
 Each dungeon stores the **best clear time** and the **highest mode cleared** for each creature. These feed evolution feats ("clear under 20:00", "clear on Hard"). The run timer starts at the entrance and pauses in menus.
@@ -227,7 +227,7 @@ Secret walls look like the walls around them, built from the same stone. Two thi
 - faint cracks that glint aether-blue, for a sharp eye;
 - a hint, "The stone here sounds hollow...", when you stand right next to one.
 
-Three melee hits (normal or charged) bring one down; ranged shots and spells bounce off. Until it falls, the room behind it is **roofed over**, so you can't spot it from the high camera, and it's **off the map**. Breaking in reports "Secrets found: n / total", and the clear banner shows your count.
+Three hits bring one down, from anything: melee (normal or charged), a round, a Blast round's burst, a spell or a relic blast (step 196, `ShotBreak`; one volley counts once, so a Scattergun's pellets are one hit). Every round stops at the wall. Until it falls, the room behind it is **roofed over**, so you can't spot it from the high camera, and it's **off the map**. Breaking in reports "Secrets found: n / total", and the clear banner shows your count.
 
 | Secret | Where (map letter) | What's inside |
 |---|---|---|
@@ -498,7 +498,7 @@ The Spire is dressed rather than grey boxes, by `DungeonDressing` (`scripts/worl
 | Rooms | A and B 20×20 m (2 waves each), side ambush 20×20 m (2 waves), Sluiceguard 25×25 m, C 25×25 m (3 waves, 12 enemies, forced Elite Rustcarapace), boss arena 30×30 m; plain rooms: chest room and treasure room 15×15 m, lever room 15×10 m, shrine hub 15×15 m, second shrine 20×10 m |
 | Floor hazards | 10 shock panels, 5 geyser vents, 6 mire cells (see above); on Hard 12 shock panels and 6 geyser vents |
 | Gates | Floodgate (lever in the lever room), key door (Spire Key), shortcut gate (lever on its north side) |
-| Hidden room (Hard) | 15×15 m west of the chest room, behind a cracked wall that breaks after 3 melee hits; 2 waves with 4 forced Elites, +2 levels; 2 chests rolling 3 items each with triple Epic weight. It appears on the map only once the wall falls |
+| Hidden room (Hard) | 15×15 m west of the chest room, behind a cracked wall that breaks after 3 hits; 2 waves with 4 forced Elites, +2 levels; 2 chests rolling 3 items each with triple Epic weight. It appears on the map only once the wall falls |
 | Path triggers | 3 open-floor ambushes (one on the east branch, two on the long path); they don't seal |
 | Patrols | 2 Gristlehops on the entrance path and a Mirebulb on the hub's west path, dormant until you're within 8 m or hit them |
 | Chests | 5: 2 in the chest room, 1 in the side ambush room, 2 in the treasure room; each 2 rolls from the chest table (floor Common) |
