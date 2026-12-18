@@ -556,6 +556,8 @@ const MENDER_PULSE := 3.0
 const MENDER_RADIUS := 6.0
 const MENDER_HEAL := 0.04
 const MENDER_BROKEN_MULT := 0.5
+## A Mender serving a mini-boss (the Sluiceguard, step 240) heals it at this share of MENDER_HEAL.
+const MENDER_BOSS_MULT := 0.5
 ## An order lasts this long; the commander waits ORDER_GAP between orders.
 const ORDER_TIME := 8.0
 const ORDER_GAP := [4.0, 6.0]
@@ -597,8 +599,9 @@ const GLOAMFEN_LEVEL_BONUS := [6, 6, 6, 6]
 const AETHERWORKS_LEVEL_BONUS := [8, 8, 8, 8]
 ## Step 45 (C): regular enemies (not bosses or mini-bosses) hit ×0.65 on every mode: 30% more of
 ## them, each taking 2-4+ blows, had doubled the damage taken. Raised to ×0.70 with the skilled-
-## player targets (GDD 09 Balance model). Elites still hit twice as hard (VARIANT_MULTS).
-const REGULAR_DMG := 0.63
+## player targets (GDD 09 Balance model), cut to ×0.63 after the weapon -15% pass, and raised 15%
+## to ×0.72 at the owner's call (step 239). Elites still hit twice as hard (VARIANT_MULTS).
+const REGULAR_DMG := 0.72
 ## Regular enemies' attack and special cooldowns run down this much faster (about 26% shorter),
 ## so the crowd keeps up the pressure a skilled player has to guard, parry and dodge (GDD 09
 ## Balance model). Tells and recoveries are unchanged; bosses and mini-bosses keep their own loop.

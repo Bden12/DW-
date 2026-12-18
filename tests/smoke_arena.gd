@@ -503,7 +503,7 @@ func _camp_phase(player: PlayerController) -> void:
 		if region_at == "dungeon" and region_spawn_ok:
 			# Straight into Blightroot Hollow through its gate's door (the siege's win is not needed).
 			arena.enter_dungeon(player)
-			region_spawn_ok = arena.zone == "dungeon" and arena.dungeon is BlightrootHollow
+			region_spawn_ok = arena.zone == "dungeon" and (arena.dungeon is BlightrootHollow or arena.dungeon is Crucible)
 			next_phase("dungeon")
 			return
 		if region_at == "siege" and region_spawn_ok:
@@ -901,6 +901,9 @@ func _dungeon_phase(player: PlayerController) -> void:
 	if is_instance_valid(_first_dungeon):
 		if _first_dungeon is BlightrootHollow:
 			_hollow_phase(player)
+			return
+		if _first_dungeon is Crucible and arena.zone == "dungeon":   # step 233 (R3-13)
+			_crucible_phase(player)
 			return
 		d = _first_dungeon as DrownedSpire
 	if is_instance_valid(d):
@@ -2395,6 +2398,196 @@ func kinds_seen_ok() -> bool:
 	return true
 
 
+# --- The Crucible (step 233, plan row R3-13; --region aetherworks --at dungeon) ----------------------------------
+
+var cr_shrines := {}
+var cr_kinds := {}
+var cr_low_level := 0
+var cr_key_seen := false
+var cr_laser_hits := 0
+var cr_sweep_seen := {}
+var cr_alarm_hooked := false
+
+
+## The Crucible's route as far as R3-13 built it: the hall and shrine 1, the nook, both labs, shrine 2, generator 1 and
+## the north door, the tank hall, both trials, the cryo lab, the combination room, Patient Nine's pen and its key,
+## generator 2, the key door, the safe room and the reactor lobby (the Climb, generator 3 and the lift are R3-14).
+func _crucible_phase(player: PlayerController) -> void:
+	var d := _first_dungeon as Crucible
+	if not cr_alarm_hooked:
+		cr_alarm_hooked = true
+		d.laser_hit.connect(func(_l, _p, _a): cr_laser_hits += 1)
+	explored = arena.hud.minimap.explored_share(d.layout.bounds())
+	if phase_frame == 30:
+		map_at_start = explored
+	if phase_frame % 600 == 0:
+		_map_samples.append(explored)
+	for r in d.rooms:
+		if r.is_sealed() and r.gates_closed():
+			saw_sealed_gates = true
+		if d.sweeps.has(r.room_id) and d.sweeps[r.room_id].active:
+			cr_sweep_seen[r.room_id] = true
+	for e in arena.get_tree().get_nodes_in_group("enemies"):
+		if not e.is_dead() and e.is_inside_tree() and d.layout.bounds().has_point(Vector2(e.global_position.x, e.global_position.z)):
+			cr_kinds[e.kind] = true
+			if e.level < d.zone_min and not cr_kinds.has("low:" + str(e.get_instance_id())):
+				cr_kinds["low:" + str(e.get_instance_id())] = true
+				cr_low_level += 1
+	cr_key_seen = cr_key_seen or d.run.has_key(Crucible.KEY_ID)
+	if d.rooms.all(func(r): return r.is_cleared()) and d.triggers.all(func(t): return t.is_cleared()) and _wp >= _route.size() - 1 \
+			and d.layout.room_rect("O").has_point(d.layout.cell_of(player.global_position)):
+		next_phase("done")
+		return
+	_cycle_weapons(player)
+	_stall_check(player)
+	var nearest := _nearest_enemy(player, 22.0)
+	if nearest:
+		_chasing = "enemy %s at %s" % [nearest.kind, nearest.global_position]
+		_chasing_at = nearest.global_position
+		_fight(player, nearest)
+		return
+	for r in d.rooms + d.triggers:
+		if r.logic.state == AmbushRoomState.State.SEALED and r.alive() > 0 and (r.seals == false or r.contains(player.global_position)):
+			for e in arena.get_tree().get_nodes_in_group(r.group_name()):
+				if not e.is_dead() and e is Enemy and e.buried:
+					var gap := _flat_dist(e.global_position, player.global_position)
+					_chasing = "room %s: buried %s at %s" % [r.room_id, e.kind, e.global_position]
+					_chasing_at = e.global_position
+					if gap > 3.0 or gap < 1.5:
+						_walk_to(player, e.global_position + Vector3(2.2, 0, 0))
+					return
+				if not e.is_dead():
+					_chasing = "room %s: %s at %s" % [r.room_id, e.kind, e.global_position]
+					_chasing_at = e.global_position
+					_fight(player, e)
+					return
+	for eg in d.eggs:
+		for h in eg.hatchlings:
+			if is_instance_valid(h) and not h.is_dead():
+				_fight(player, h)
+				return
+	var item := _nearest_item(player, 16.0)
+	if item:
+		var id := item.get_instance_id()
+		_item_chase[id] = _item_chase.get(id, 0.0) + _last_delta
+		if _item_chase[id] < 6.0:
+			_chasing = "item %s at %s" % [item.loot.get("name", "?"), item.global_position]
+			_chasing_at = item.global_position
+			_walk_to(player, item.global_position)
+			return
+	if _wp >= _route.size():
+		next_phase("done")
+		return
+	var wp: Dictionary = _route[_wp]
+	_chasing = "waypoint %d %s" % [_wp, wp]
+	_chasing_at = wp.at
+	if wp.get("action", "") == "eggs" and d.swarm_state == "live":
+		for eg in d.eggs:
+			if eg.is_live():
+				if _flat_dist(player.global_position, eg.global_position) > 1.6:
+					_walk_to(player, eg.global_position)
+				else:
+					eg.strike()
+				return
+	if wp.get("action", "") == "plates":
+		var bp: BloomPlates = d.grid_plates
+		if not bp.is_solved:
+			for i in bp.plate_points.size():
+				if not bp.pressed[i]:
+					_walk_to(player, bp.global_position + bp.plate_points[i])
+					return
+			return
+	if _flat_dist(player.global_position, wp.at) > 0.8:
+		_walk_to(player, wp.at)
+		return
+	match wp.get("action", ""):
+		"chests":
+			for c in d.chests:
+				if not c.opened and _flat_dist(c.global_position, wp.at) < 12.0:
+					player.global_position = c.global_position + Vector3(1.4, 0.1, 0)
+					c.interact(player)
+					return
+		"urns":
+			for u in d.urns:
+				if not u.is_broken and _flat_dist(u.global_position, wp.at) < 9.5:
+					u.strike()
+					return
+		"secret":
+			var w: BreakableWall = d.secret_walls[wp.mark]
+			if not w.is_broken:
+				w.strike()
+				return
+		"shrine":
+			[d.shrine, d.shrine2, d.shrine3][wp.shrine].interact(player)
+			cr_shrines[wp.shrine] = true
+		"valve":
+			var v: Valve = d.generators[wp.valve]
+			if not v.is_turned:
+				if _flat_dist(player.global_position, v.global_position) > v.talk_range - 0.5:
+					_walk_to(player, v.global_position)
+					return
+				if not v.turning:
+					v.interact(player)
+				return
+		"eggs":
+			if d.swarm_state == "":
+				return
+			if d.swarm_chest == null:
+				return
+			if not d.swarm_chest.opened:
+				player.global_position = d.swarm_chest.global_position + Vector3(1.4, 0.1, 0)
+				d.swarm_chest.interact(player)
+				return
+		"key":
+			if not d.run.has_key(Crucible.KEY_ID):
+				return
+		"door":
+			if not d.key_door.is_open:
+				d.key_door.interact(player)
+				if not d.key_door.is_open:
+					return
+		"end":
+			if not d.rooms.all(func(r): return r.is_cleared() or r.room_id in [&"custodian", &"hidden"]):
+				return
+	_wp += 1
+
+
+func _crucible_checks() -> Dictionary:
+	var d := _first_dungeon as Crucible
+	if d == null:
+		return {"aetherworks: entered the Crucible": false}
+	var distinct := {}
+	for v in _map_samples:
+		distinct[snappedf(v, 0.01)] = true
+	var kinds_ok: bool = ["Gristlehop", "Splicerling", "Sentry", "Bulwark", "Voltoad", "Cablestalker", "Overseer"].all(
+		func(k): return cr_kinds.has(k))
+	var open_rooms: Array = d.rooms.filter(func(r): return r.room_id not in [&"custodian", &"hidden"])
+	print("crucible: rooms %s, triggers %s, kinds %s, laser hits %d, sweeps seen %s, hazard hits %d, chests %d" % [
+		d.rooms.map(func(r): return [r.room_id, r.is_cleared()]), d.triggers.map(func(t): return [t.room_id, t.is_cleared()]),
+		cr_kinds.keys().filter(func(k): return not String(k).begins_with("low:")), cr_laser_hits, cr_sweep_seen.keys(),
+		dungeon_hazard_hits, chests_opened])
+	return {
+		"aetherworks dungeon: started inside the Crucible from the entry fixture": region_spawn_ok,
+		"aetherworks dungeon: every reachable sealing room cleared (%d)" % open_rooms.size(): open_rooms.all(func(r): return r.is_cleared()),
+		"aetherworks dungeon: both path ambushes cleared": d.triggers.all(func(t): return t.is_cleared()),
+		"aetherworks dungeon: generators 1 and 2 started, two lift stages lowered and the north door open":
+			d.generators[0].is_turned and d.generators[1].is_turned and d.stages_lowered() == 2 and d.north_door.is_open,
+		"aetherworks dungeon: wing 1 and wing 2 woke their security (%d Sentries deployed)" % d.deployed: d.deployed >= 4,
+		"aetherworks dungeon: Patient Nine's pen dropped the Override Key and the key door opened":
+			cr_key_seen and d.key_door.is_open and door_opened,
+		"aetherworks dungeon: the security sweeps ran (%s) and the lasers hurt (%d hits)" % [cr_sweep_seen.keys(), cr_laser_hits]:
+			cr_sweep_seen.size() == 4 and cr_laser_hits >= 1,
+		"aetherworks dungeon: the Trial of the Swarm ended (%s) and its chest was opened" % d.swarm_state:
+			d.swarm_state in ["won", "lost"] and d.swarm_chest != null and d.swarm_chest.opened,
+		"aetherworks dungeon: the Trial of the Grid's plates solved (%s)" % d.grid_plates.is_solved: d.grid_plates.is_solved,
+		"aetherworks dungeon: all %d secrets found" % d.secrets_total(): secrets_found == d.secrets_total(),
+		"aetherworks dungeon: shrines 1 and 2 used": cr_shrines.has(0) and cr_shrines.has(1),
+		"aetherworks dungeon: the map filled in as it went (%d distinct samples)" % distinct.size(): distinct.size() >= 5,
+		"aetherworks dungeon: region 3's kinds fought here": kinds_ok,
+		"aetherworks dungeon: enemies in the dungeon band (%d below Lv %d)" % [cr_low_level, d.zone_min]: cr_low_level == 0,
+	}
+
+
 # --- Blightroot Hollow (step 144, --region gloamfen --at dungeon) ---------------------------------
 
 var hollow_shrines := {}
@@ -2779,6 +2972,8 @@ func _report_aetherworks() -> void:
 		"%s: a terminal's schematic landed (%s)" % [region_key, ", ".join(arena.progress.schematics.keys())]: not arena.progress.schematics.is_empty(),
 		"%s: the blast doors know they have power" % region_key: f.gate_door.lock_text == AetherworksField.GATE_POWERED,
 	}
+	if region_at == "dungeon":   # the Crucible alone (R3-13): the start and its checks
+		checks = _crucible_checks()
 	if region_at == "siege":   # the Lockdown Siege alone (R3-10): the start and its checks
 		var sg: GateSiege = f.siege
 		checks = {"%s: started at the siege from its entry fixture" % region_key: region_spawn_ok}

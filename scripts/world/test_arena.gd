@@ -728,6 +728,10 @@ func build_dungeon() -> void:
 	dungeon.room_cleared.connect(_on_room_cleared)
 	dungeon.enemy_spawned.connect(_track_enemy)
 	dungeon.chest_opened.connect(_on_chest_opened)
+	if dungeon is Crucible:   # step 233: the safe room's terminal log (studies, as the Grounds')
+		(dungeon as Crucible).lab_log.connect(func(entry):
+			hud.message(LabTerminal.apply(progress, entry), 10.0)
+			autosave())
 	dungeon.treasure_dropped.connect(_on_treasure_dropped)
 	dungeon.evolve_requested.connect(func(p): if not menu.is_open(): GameMenus.open_evolution(menu, p, evolutions))
 	dungeon.shrine_used.connect(func(_p):

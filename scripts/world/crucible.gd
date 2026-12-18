@@ -1,0 +1,790 @@
+class_name Crucible
+extends DungeonBase
+## Region 3's dungeon (PLAN-region3 "The Crucible", step 233 = plan row R3-13): the inside of the Aetherworks dome.
+## Three wings round the Containment Atrium, whose dead lift shaft is the loop's heart. Text map and checks:
+## tools/crucible_map.py (its docstring is the key).
+##   entrance (a shock floor alone) -> hall A -> shrine 1 (q) -> the Atrium (the shaft: stages 1, 2, the car >)
+##   west  Research Labs: a laser gate taught alone, lab B (scan bar), a low sweeper to jump, lab C (twin bars),
+##         generator 1 in D; secret Y (the vent duct, n); shrine 2 (u); the way back loops to the hall.
+##         Generator 1 lowers the lift's first stage, opens the north door g (forced backtrack 1) and re-arms the wing.
+##   north Specimen Holding (behind g): tank hall H, conveyor and coolant corridor, cryo lab I (cross), the combination
+##         room N (R3-14), Patient Nine's pen F (the Override Key; R3-15), generator 2 in G; secrets X (Trial of the
+##         Grid, l) and V (Trial of the Swarm, m). Generator 2 lowers stage 2: the lift is a shortcut across the atrium.
+##   east  the Reactor (behind the key door K, forced backtrack 2): safe room Q, reactor lobby O (rotor), the Reactor
+##         Climb's pool f (R3-14) up to the gantry U (the Custodian, generator 3; R3-15b); secret Z (Hard: Elite room h).
+##   generator 3 wakes the lift car (>): it lands by shrine 3 (z) at the boss arena M (R3-16).
+## R3-14 adds the Climb's jump course, the combination room's puzzle, dungeon events, dressing and the bot's full route.
+
+const ID := &"crucible"
+const NAME := "The Crucible"
+## The base band (AetherworksField.CRUCIBLE_BAND; Tuning.AETHERWORKS_LEVEL_BONUS lifts it on every mode).
+const ZONE_MIN := 30
+const ZONE_MAX := 44
+const ENTRANCE_Z := 13.0
+
+## Glyphs as in tools/crucible_map.py: rooms A q B C D u H I n m N l F G Q O h U z M; 1 2 the lift's stages, > the car,
+## < its landing; k shock floor, L laser gate, y low sweeper, T tripwire, c conveyor, ~ coolant vent; g the sealed door
+## generator 1 opens; K key door; f the Reactor Climb's pool (rock until R3-14); P patrol; e event spot; E entrance.
+const MAP := [
+	"###############################################",
+	"##################################FFFFFF#######",
+	"######NNNNNNNN####################FFFFFF#######",
+	"######NNNNNNNN....................FFFFFF#######",
+	"######NNNNNNNN#...####X####...####FFFFFF#######",
+	"######NNNNNNNN#.e.##llll###.e.####FFFFFF#######",
+	"##########.####...##llll###...######.###UUUUUU#",
+	"##########.#########llll############.###UUUUUU#",
+	"##########.#########llll############.###UUUUUU#",
+	"##########.######################GGGGG##UUUUUU#",
+	"########IIIIII#######HHHHHHHH####GGGGG###.#####",
+	"########IIIIII#######HHHHHHHH....GGGGG###.#####",
+	"########IIIIII...cc~.HHHHHHHH####GGGGG#fffff###",
+	"########IIIIII###V###HHHHHHHH##########fffff###",
+	"########IIIIII#mmmm##HHHHHHHH##########fffff###",
+	"###############mmmm######.#############fffff###",
+	"###############mmmm######.#############fffff###",
+	"###############mmmm######.#############fffff###",
+	"#########################g#############fffff###",
+	"#########################.##############.######",
+	"#########################.##############.######",
+	"################nnn##.........##########.######",
+	"############...#nnn##.........##########.######",
+	"#####BBBBBB#.e.#nnn##..11111..#######OOOOOO####",
+	"#####BBBBBB#...##Y###..12221..###QQQ#OOOOOO#hhh",
+	"#####BBBBBB..T..L......12>21...K.QQQ.OOOOOOZhhh",
+	"#####BBBBBB###.######..12221..###QQQ#OOOOOO#hhh",
+	"#####BBBBBB###.######..11111..#######OOOOOO####",
+	"#######.######.######.........#################",
+	"#######y#####uuu#####.........#################",
+	"#######.#####uuu#########.#####################",
+	"####CCCCCC###uuu#########.#####################",
+	"####CCCCCC############.......##############<###",
+	"####CCCCCC############.e...e.#############zzz##",
+	"####CCCCCC############.......#############zzz##",
+	"#######.#################.################zzz##",
+	"#######L#################.#################.###",
+	"#######.#################.#################.###",
+	"####DDDDD################.##############MMMMMMM",
+	"####DDDDD################.##############MMMMMMM",
+	"####DDDDD################.##############MMMMMMM",
+	"####DDDDD......P......AAAAAA############MMMMMMM",
+	"############...#######AAAAAA###qqq######MMMMMMM",
+	"############.e.#######AAAAAA...qqq######MMMMMMM",
+	"############...#######AAAAAA###qqq#############",
+	"#########################.#####################",
+	"#########################.#####################",
+	"#########################k#####################",
+	"#########################.#####################",
+	"#########################.#####################",
+	"#########################E#####################",
+]
+const ORIGIN_COL := 25
+const BOTTOM_Z := 10.0
+const ROOM_CHARS := "AqBCDuHInmNlFGQOhUzM"
+## Secret passage -> the room it hides: the vent duct (teaches secrets), the Trial of the Grid, the Trial of the
+## Swarm and the Elite room (Hard and up; rock below).
+const SECRETS := {"Y": "n", "X": "l", "V": "m", "Z": "h"}
+const SECRET_MARKS := "YXVZ"
+## The lift shaft's pits, outermost first (cells of the map, inclusive rectangles); stage k lowers with generator k+1.
+const STAGES := [Rect2i(23, 23, 5, 5), Rect2i(24, 24, 3, 3)]
+const KEY_ID := &"override_key"
+const KEY_NAME := "Override Key"
+const PATROLS := ["Gristlehop", "Bulwark"]
+## Corridor cells whose lasers sleep until a generator starts (rearm_<n>), and where its Sentries deploy.
+const REARM := {
+	1: {"gates": [Vector2i(19, 25), Vector2i(12, 25), Vector2i(18, 41)], "posts": [Vector2i(21, 25), Vector2i(11, 41)]},
+	2: {"gates": [Vector2i(19, 3), Vector2i(31, 3), Vector2i(16, 12)], "posts": [Vector2i(25, 3), Vector2i(15, 12)]},
+	3: {"gates": [Vector2i(36, 25), Vector2i(40, 21)], "posts": [Vector2i(32, 25), Vector2i(34, 25)]},
+}
+## The Trial of the Swarm: smash every clutch before they hatch (seconds of pulse, by mode).
+const SWARM_PULSE := [14.0, 12.0, 11.0, 10.0]
+const URNS := {
+	"n": [Vector3(1.8, 0, -5.0), Vector3(-1.6, 0, -5.6), Vector3(1.2, 0, 5.4)],
+}
+const HARD_EXTRAS := ["Gristlehop", "Splicerling", "Sentry", "Voltoad"]
+## The first look: verdigris alloy with moss through it and aether-blue veins (R3-14 dresses it properly).
+const DRESSING := {
+	"floor": Color(0.22, 0.27, 0.25), "room_floor": Color(0.27, 0.32, 0.3),
+	"wall": Color(0.27, 0.33, 0.31), "trim": Color(0.23, 0.28, 0.27),
+	"moss": Color(0.2, 0.34, 0.2), "vein": Color(0.45, 0.8, 1.0),
+	"water_deep": Color(0.03, 0.07, 0.09), "water_shallow": Color(0.08, 0.14, 0.16),
+	"puddle": Color(0.08, 0.14, 0.15), "weed": Color(0.17, 0.3, 0.15),
+	"coral": [Color(0.4, 0.6, 0.55), Color(0.5, 0.65, 0.5), Color(0.35, 0.55, 0.6), Color(0.45, 0.5, 0.45)],
+	"corner_props": ["crystals", "rubble", "column", "rubble"],
+	"room_light": Color(0.6, 0.85, 0.9), "room_light_energy": 1.0,
+	"room_lights": {"q": Color(1.0, 0.8, 0.55), "u": Color(1.0, 0.8, 0.55), "z": Color(1.0, 0.8, 0.55),
+		"Q": Color(0.7, 0.9, 1.0), "M": Color(0.45, 0.6, 1.0)},
+	"bare_rooms": "M",
+	"weed_share": 0.25, "sconce_share": 0.12, "rubble_share": 0.08, "ruin_share": 0.0,
+	"room_themes": {}, "signatures": {},
+}
+## The shaft's pit: black under a low aether glow (glow only on aether).
+const PIT_COLOR := Color(0.02, 0.05, 0.07)
+const PIT_GLOW := Color(0.35, 0.75, 1.0)
+const GEN_SPOTS := {"D": Vector3(0, 0, -6.0), "G": Vector3(0, 0, -5.0), "U": Vector3(0, 0, -4.0)}
+
+signal lab_log(entry: Dictionary)
+
+## Generators 1-3 (D, G, U), the stages of the lift lowered so far.
+var generators: Array[Valve] = []
+var started: Array[bool] = [false, false, false]
+var north_door: PuzzleGate
+var lift_down: DungeonDoor
+var lift_up: DungeonDoor
+var shrine3: Shrine
+var terminal: LabTerminal
+var patient_room: AmbushRoom      # Patient Nine's pen (R3-15 puts the mini-boss here; a pack holds it until then)
+var custodian_room: AmbushRoom    # the gantry (R3-15b)
+var boss_room: Rect2i             # the arena M (R3-16); a plain room until then
+var hidden_room: AmbushRoom
+var hidden_chests: Array[Chest] = []
+var sweeps := {}                  # room id -> its security sweep
+var deployed := 0                 # Sentries a generator has put on its wing's posts
+var eggs: Array[EggCluster] = []
+var swarm_state := ""
+var swarm_chest: Chest
+var grid_plates: BloomPlates
+var grid_chest: Chest
+var puzzle_store := {}
+var _pits: Array[Node3D] = []
+var _rims: Array[Node3D] = []
+var _map_stage: Array = []
+
+
+func _init() -> void:
+	dungeon_id = ID
+	dungeon_name = NAME
+	zone_min = ZONE_MIN
+	zone_max = ZONE_MAX
+	entrance_z = ENTRANCE_Z
+	secrets = SECRETS
+	secret_marks = SECRET_MARKS
+	secret_hint = "A service panel here sounds hollow..."
+	theme = DRESSING
+	affinity = Tuning.AFFINITY_WEIGHTS.default
+	hard_extras = HARD_EXTRAS
+	urn_spots = URNS
+	key_line = "The Override Key turns. The Reactor's blast door grinds open."
+	boss_title = "Specimen Zero"
+	room_frame = Tuning.CAMERA_ROOM_FRAME_HOLLOW
+
+
+static func make_layout(p_mode: Enums.Mode) -> TileLayout:
+	var l := TileLayout.new(MAP, ORIGIN_COL, BOTTOM_Z, ROOM_CHARS)
+	l.open_south = ""   # a place of its own: the way out is a door in the walled mouth
+	if p_mode < Enums.Mode.HARD:
+		l.fill("hZ")
+	return l
+
+
+func _build() -> void:
+	if run == null:
+		run = DungeonRun.new(ID, mode)
+	layout = make_layout(mode)
+	_build_geometry()
+	exit_door = DungeonDoor.new()
+	exit_door.action_text = "leave %s" % NAME
+	exit_door.title = "Way out"
+	exit_door.frame_color = DRESSING.trim
+	exit_door.glow_color = Color(0.7, 0.9, 1.0)
+	exit_door.height = 3.6
+	exit_door.depth = 2.4
+	exit_door.position = entrance_point() + Vector3(0, 0, 0.4)
+	exit_door.rotation.y = PI
+	add_child(exit_door)
+	exit_door.used.connect(func(p): exit_requested.emit(p))
+	var patrol_cells := layout.find("P")
+	for i in patrol_cells.size():
+		_patrol(PATROLS[i % PATROLS.size()], layout.center_v(patrol_cells[i]) + Vector3(0.6, 0.1, 0))
+
+	# Waves within the Normal budget (Encounter.cost_of: Splicerling 0.5, Gristlehop/Cablestalker 1, Sentry/Hexlantern 1.5,
+	# Bulwark/Voltoad 2, Overseer 3; SETS.aetherworks lifts it 25%). A sweep room has no Voltoad (Shock) and no
+	# Cablestalker (its drag) on Normal (Encounter.lasers_allowed); every kind of the region is cast somewhere.
+	var a := _ambush("A", &"hall", [
+		[{"kind": "Gristlehop", "count": 3}, {"kind": "Splicerling", "count": 4}, {"kind": "Sentry", "count": 1}],
+		[{"kind": "Bulwark", "count": 1}, {"kind": "Gristlehop", "count": 2},
+			{"kind": "Splicerling", "count": 3, "style": "hatch", "at": Vector3(-12, 0, -6)}],
+	])
+	shrine = _shrine(layout.room_center("q") + Vector3(3.0, 0, 0), &"shrine")
+	_plain("q")
+	# West wing: the scan bar's lab, the twin bars' lab, generator 1's room.
+	var b := _ambush("B", &"lab1", [
+		[{"kind": "Gristlehop", "count": 2}, {"kind": "Sentry", "count": 2}, {"kind": "Splicerling", "count": 4}],
+		[{"kind": "Bulwark", "count": 1}, {"kind": "Gristlehop", "count": 2}, {"kind": "Sentry", "count": 1}],
+	])
+	_sweep(b, "B", LaserHazard.Kind.SCAN)
+	var c := _ambush("C", &"lab2", [
+		[{"kind": "Splicerling", "count": 6}, {"kind": "Sentry", "count": 2}, {"kind": "Gristlehop", "count": 1}],
+		[{"kind": "Bulwark", "count": 2}, {"kind": "Splicerling", "count": 4}],
+	])
+	_sweep(c, "C", LaserHazard.Kind.TWIN)
+	shrine2 = _shrine(layout.room_center("u") + Vector3(0, 0, 3.0), &"shrine2")
+	_plain("u")
+	var d := _ambush("D", &"gen1", [
+		[{"kind": "Voltoad", "count": 1}, {"kind": "Gristlehop", "count": 2}, {"kind": "Splicerling", "count": 4},
+			{"kind": "Sentry", "count": 1}],
+		[{"kind": "Bulwark", "count": 1}, {"kind": "Voltoad", "count": 1}, {"kind": "Splicerling", "count": 4}],
+	])
+	# North wing: the tank hall, the cryo lab, the combination room, Patient Nine's pen, generator 2's room.
+	var h := _ambush("H", &"tanks", [
+		[{"kind": "Splicerling", "count": 8, "style": "hatch", "at": Vector3(-14, 0, -8)}, {"kind": "Voltoad", "count": 1},
+			{"kind": "Hexlantern", "count": 1}],
+		[{"kind": "Voltoad", "count": 1}, {"kind": "Cablestalker", "count": 2, "style": "burrow"},
+			{"kind": "Splicerling", "count": 4}],
+	])
+	var i_room := _ambush("I", &"cryo", [
+		[{"kind": "Gristlehop", "count": 2}, {"kind": "Splicerling", "count": 4}, {"kind": "Sentry", "count": 1}],
+		[{"kind": "Bulwark", "count": 1}, {"kind": "Sentry", "count": 2}, {"kind": "Gristlehop", "count": 1}],
+	])
+	_sweep(i_room, "I", LaserHazard.Kind.CROSS)
+	var n := _ambush("N", &"combination", [[
+		{"kind": "Overseer", "count": 1, "variant": Enums.Variant.NORMAL}, {"kind": "Bulwark", "count": 1},
+		{"kind": "Sentry", "count": 2}, {"kind": "Voltoad", "count": 1}]])
+	patient_room = _ambush("F", &"patient9", [
+		[{"kind": "Splicerling", "count": 6, "style": "hatch", "at": Vector3(10, 0, 6)}, {"kind": "Voltoad", "count": 2}],
+	])
+	patient_room.level_bonus = 2
+	patient_room.cleared.connect(func(r: AmbushRoom):
+		key_dropped.emit(r.position + Vector3(0, 0.5, 0), KEY_ID, KEY_NAME), CONNECT_ONE_SHOT)
+	var g := _ambush("G", &"gen2", [
+		[{"kind": "Gristlehop", "count": 3}, {"kind": "Cablestalker", "count": 2, "style": "burrow"},
+			{"kind": "Splicerling", "count": 4}],
+		[{"kind": "Voltoad", "count": 1}, {"kind": "Sentry", "count": 2}, {"kind": "Bulwark", "count": 1}],
+	], "room", [{"wave": 1, "down": 0.5, "style": "hatch", "at": Vector3(8, 0, 6),
+		"entries": [{"kind": "Splicerling", "count": 3}]}])
+	# East wing: the key door, the safe room (no spawns), the reactor lobby, the gantry (rows R3-14, R3-15b).
+	key_door = KeyDoor.new()
+	key_door.width = 5.2
+	key_door.key_id = KEY_ID
+	key_door.key_name = KEY_NAME
+	key_door.door_color = Color(0.3, 0.34, 0.4)
+	_place_across(key_door, layout.find("K")[0])
+	key_door.has_key = func(): return run.has_key(KEY_ID)
+	add_child(key_door)
+	key_door.used.connect(func(_p): door_opened.emit())
+	_plain("Q")
+	var o := _ambush("O", &"reactor", [
+		[{"kind": "Bulwark", "count": 2}, {"kind": "Sentry", "count": 2}, {"kind": "Gristlehop", "count": 2}],
+		[{"kind": "Bulwark", "count": 1}, {"kind": "Sentry", "count": 2}, {"kind": "Splicerling", "count": 6}],
+	])
+	_sweep(o, "O", LaserHazard.Kind.ROTOR)
+	custodian_room = _ambush("U", &"custodian", [
+		[{"kind": "Bulwark", "count": 2}, {"kind": "Sentry", "count": 2}, {"kind": "Overseer", "count": 1}],
+	])
+	custodian_room.level_bonus = 2
+	# Path ambushes: conduit stalkers on the way up from the hall, a drop-in on the north wing's top corridor.
+	triggers.append(_trigger(&"path1", Vector2i(25, 37), Encounter.waves("aw_conduit_ambush", rng, Enums.Mode.NORMAL)))
+	triggers.append(_trigger(&"path2", Vector2i(25, 3), Encounter.waves("aw_skirmish", rng, Enums.Mode.NORMAL)))
+	# Below the lift: shrine 3 by the landing, then the boss's arena (R3-16).
+	shrine3 = _shrine(layout.room_center("z") + Vector3(3.0, 0, 0), &"shrine3")
+	_plain("z")
+	_plain("M")
+	boss_room = layout.room_rect("M")
+	_build_generators()
+	_build_lift()
+	_build_gates()
+	_build_secret_content()
+	if mode >= Enums.Mode.HARD:
+		_build_hidden_room()
+	for room in URNS:
+		_urns(String(room))
+	_build_hazards()
+	_build_terminal()
+	_seal_secrets()
+	rooms = [a, b, c, d, h, i_room, n, patient_room, g, o, custodian_room]
+	if hidden_room:
+		rooms.append(hidden_room)
+	var bb := layout.bounds().grow(30.0)
+	_water(Vector3(bb.get_center().x, 0, bb.get_center().y), bb.size)
+	dressing = DungeonDressing.build(self, layout, DRESSING, _keep_clear(), hash(ID) + int(mode))
+
+
+## The return portal (R3-16 puts Specimen Zero in M): it appears in the arena once it is cleared.
+func open_portal() -> ReturnPortal:
+	portal = ReturnPortal.new()
+	portal.position = layout.room_center("M") + Vector3(0, 0, 9.0)
+	add_child(portal)
+	portal.used.connect(func(p): portal_used.emit(p))
+	return portal
+
+
+# --- Security sweeps -----------------------------------------------------------------------------------
+
+## A security sweep that wakes when `r`'s doors slam and sleeps when it is cleared (or reset).
+func _sweep(r: AmbushRoom, ch: String, k: LaserHazard.Kind) -> LaserHazard:
+	var l := LaserHazard.security(k, layout.room_center(ch), layout.room_size(ch), mode)
+	l.tag = StringName("sweep_%s" % r.room_id)
+	_laser(l)
+	r.sealed.connect(func(_r): l.set_active(true))
+	r.cleared.connect(func(_r): l.set_active(false))
+	sweeps[r.room_id] = l
+	return l
+
+
+func reset_unfinished_rooms() -> void:
+	super.reset_unfinished_rooms()
+	for l in sweeps.values():
+		l.set_active(false)
+
+
+# --- Generators and the lift ------------------------------------------------------------------------------
+
+func _persist(piece: Node, id: StringName) -> void:
+	piece.save_id = id
+	piece.save_key = PuzzleSave.key(ID, id)
+	piece.store = puzzle_store
+
+
+func _build_generators() -> void:
+	for k in 3:
+		var ch := "DGU"[k]
+		var v := Valve.new()
+		v.valve_name = "generator %d" % (k + 1)
+		v.group = &"generators"
+		v.position = layout.room_center(ch) + GEN_SPOTS[ch]
+		add_child(v)
+		_persist(v, StringName("generator%d" % (k + 1)))
+		var kk := k
+		v.turned.connect(func(_v): _start_generator(kk))
+		generators.append(v)
+
+
+## Generator k starts: the lift drops a stage, wing k's security wakes (its dormant lasers cycle and Sentries deploy
+## at their posts) and generator 1 opens the north door. `silent` is a saved run laid back on a rebuilt dungeon.
+func _start_generator(k: int, silent := false) -> void:
+	if started[k]:
+		return
+	started[k] = true
+	run.add_key(StringName(generators[k].save_key))
+	if k < STAGES.size():
+		_lower(k, silent)
+	if k == 0:
+		if silent:
+			north_door.open_now()
+		else:
+			north_door.open()
+	if k == 2:
+		lift_down.set_lock("")
+	if not is_inside_tree():
+		return
+	LaserHazard.set_group_active(get_tree(), StringName("rearm_%d" % (k + 1)), true)
+	if not silent:
+		for cell in REARM[k + 1].posts:
+			_patrol("Sentry", layout.center_v(cell) + Vector3(0, 0.1, 0))
+			deployed += 1
+
+
+func _lower(k: int, silent: bool) -> void:
+	if silent or not _pits[k].is_inside_tree():
+		_pits[k].queue_free()
+	else:
+		var tw := _pits[k].create_tween()
+		tw.tween_property(_pits[k], "position:y", -0.8, 1.6).set_trans(Tween.TRANS_QUAD)
+		tw.tween_callback(_pits[k].queue_free)
+	_rims[k].queue_free()
+	_map_stage[k].kind = "path"
+
+
+func stages_lowered() -> int:
+	return started.slice(0, STAGES.size()).count(true)
+
+
+## The shaft: a pit under each stage and an invisible rim round it (shots pass) until its generator starts, then the
+## lift car's door in the middle and the landing's way back up.
+func _build_lift() -> void:
+	for k in STAGES.size():
+		var area := _area(STAGES[k])
+		var pit := MeshInstance3D.new()
+		var plane := PlaneMesh.new()
+		plane.size = area.size
+		pit.mesh = plane
+		var m := StandardMaterial3D.new()
+		m.albedo_color = PIT_COLOR
+		m.emission_enabled = true
+		m.emission = PIT_GLOW
+		m.emission_energy_multiplier = 0.25 + 0.2 * k
+		pit.material_override = m
+		pit.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		pit.position = Vector3(area.get_center().x, 0.06 + 0.03 * k, area.get_center().y)
+		add_child(pit)
+		_pits.append(pit)
+		_rims.append(_rim(area))
+		_map_rect(Vector3(area.get_center().x, 0, area.get_center().y), area.size, "toxic")
+		_map_stage.append(map_rects[-1])
+	lift_down = _lift_door(layout.center_v(layout.find(">")[0]), "ride the lift down", "Lift down", 0.0)
+	lift_down.set_lock("The lift is dead. Start the third generator.")
+	lift_down.used.connect(func(p): travel_requested.emit(p, landing_point(), "Ride the lift down?"))
+	lift_up = _lift_door(layout.center_v(layout.find("<")[0]) + Vector3(0, 0, -1.0), "ride the lift up", "Lift up", PI)
+	lift_up.used.connect(func(p): travel_requested.emit(p, lift_top_point(), "Ride the lift back up?"))
+
+
+func _lift_door(at: Vector3, action: String, title: String, turn: float) -> DungeonDoor:
+	var s := DungeonDoor.new()
+	s.action_text = action
+	s.title = title
+	s.frame_color = DRESSING.trim
+	s.glow_color = PIT_GLOW
+	s.height = 3.2
+	s.depth = 1.6
+	s.position = at
+	s.rotation.y = turn
+	add_child(s)
+	return s
+
+
+func landing_point() -> Vector3:
+	return layout.center_v(layout.find("<")[0]) + Vector3(0, 0.1, 3.0)
+
+
+func lift_top_point() -> Vector3:
+	return layout.center_v(layout.find(">")[0]) + Vector3(0, 0.1, 3.0)
+
+
+## Four invisible walls round `area` (x, z): a rim nobody walks through and shots fly over.
+func _rim(area: Rect2) -> Node3D:
+	var rim := Node3D.new()
+	add_child(rim)
+	var h := LevelGeometry.WALL_HEIGHT
+	var t := 0.4
+	var c := Vector3(area.get_center().x, h * 0.5, area.get_center().y)
+	for side in [[Vector3(0, 0, -area.size.y * 0.5), Vector3(area.size.x, h, t)],
+			[Vector3(0, 0, area.size.y * 0.5), Vector3(area.size.x, h, t)],
+			[Vector3(-area.size.x * 0.5, 0, 0), Vector3(t, h, area.size.y)],
+			[Vector3(area.size.x * 0.5, 0, 0), Vector3(t, h, area.size.y)]]:
+		var body := StaticBody3D.new()
+		body.set_meta(Projectile.SHOTS_PASS, true)
+		body.position = c + side[0]
+		var shape := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = side[1]
+		shape.shape = box
+		body.add_child(shape)
+		rim.add_child(body)
+	return rim
+
+
+func _build_gates() -> void:
+	north_door = PuzzleGate.new()
+	north_door.width = 5.2
+	north_door.key_name = "Security door"
+	north_door.hint = "Sealed. Something in the west wing opens it."
+	_place_across(north_door, layout.find("g")[0])
+	add_child(north_door)
+
+
+## After GateReturn.apply_run: what the saved run had solved comes back, silently.
+func restore_run() -> void:
+	for k in run.keys:
+		if String(k).begins_with(String(ID) + "/"):
+			puzzle_store[String(k)] = true
+	for v in generators:
+		v.apply_solved()
+	for k in generators.size():
+		if generators[k].is_turned:
+			_start_generator(k, true)
+	grid_plates.apply_solved()
+
+
+# --- Hazards -----------------------------------------------------------------------------------------------
+
+## A hazard of the lab set (a shock floor's grating reskin, a conveyor's heading) added like `_hazard`.
+func _lab_hazard(kind: FloorHazard.Kind, at: Vector3, sz: Vector2, offset := 0.0, heading := 0.0) -> FloorHazard:
+	var hz := FloorHazard.make(kind, at, sz, offset, mode)
+	hz.lab = kind == FloorHazard.Kind.SHOCK
+	hz.heading = heading
+	add_child(hz)
+	hz.hurt.connect(func(p, amount): hazard_hit.emit(hz, p, amount))
+	hazards.append(hz)
+	var foot := sz if kind != FloorHazard.Kind.COOLANT else Vector2.ONE * FloorHazard.GEYSER_RADIUS * 2.0
+	_map_rect(at, foot, hz.map_kind())
+	return hz
+
+
+func _corridor_ns(cell: Vector2i) -> bool:
+	return layout.is_floor(cell.x, cell.y - 1) or layout.is_floor(cell.x, cell.y + 1)
+
+
+## The set (GDD 14, lab): a shock floor alone on the entrance, then the first laser gate and a low sweeper alone in
+## wing 1; conveyors and a coolant vent in wing 2's corridor; the same in the tank hall; all of it sleeping or awake
+## by generator (rearm_n lasers wake with generator n).
+func _build_hazards() -> void:
+	var i := 0
+	for cell in layout.find("k"):
+		_lab_hazard(FloorHazard.Kind.SHOCK, layout.center_v(cell), Vector2(5, 5), i * 1.3)
+		i += 1
+	var ac := layout.room_center("A")
+	for off in [Vector3(-12, 0, -6.5), Vector3(12, 0, 6.5)]:
+		_lab_hazard(FloorHazard.Kind.SHOCK, ac + off, Vector2(4, 4), i * 1.1)
+		i += 1
+	var hc := layout.room_center("H")
+	for off in [Vector3(-13, 0, -7.5), Vector3(13, 0, 7.5)]:
+		_lab_hazard(FloorHazard.Kind.COOLANT, hc + off, Vector2(5, 5), i * 0.9)
+		i += 1
+	for cell in layout.find("~"):
+		_lab_hazard(FloorHazard.Kind.COOLANT, layout.center_v(cell), Vector2(5, 5))
+	var belts := layout.find("c")
+	if not belts.is_empty():   # one lane over the run of cells, carrying east (against you, on the way west)
+		var mid := Vector3.ZERO
+		for cell in belts:
+			mid += layout.center_v(cell)
+		mid /= belts.size()
+		_lab_hazard(FloorHazard.Kind.CONVEYOR, mid, Vector2(TileLayout.CELL * belts.size(), 5), 0.0, 0.0)
+	for cell in layout.find("L"):
+		_gate_at(cell, 0.0, &"")
+	for cell in layout.find("y"):
+		var west := not layout.is_floor(cell.x - 1, cell.y)
+		var l := LaserHazard.sweeper(layout.center_v(cell) + Vector3(-2.3 if west else 2.3, 0, 0), true, true,
+			-PI * 0.5 if west else PI * 0.5, 4.6, mode)
+		_laser(l)
+	for cell in layout.find("T"):
+		var tw := LaserHazard.tripwire(layout.center_v(cell) - Vector3(0, 0, 2.5), PI * 0.5, 5.0)
+		tw.tag = &"tripwire"
+		_laser(tw)
+	for gen in REARM:   # dormant until the wing's generator starts
+		var phase := 0.0
+		for cell in REARM[gen].gates:
+			_gate_at(cell, phase, StringName("rearm_%d" % gen), false)
+			phase += 0.9
+
+
+## A laser gate across the corridor cell (turned to its run).
+func _gate_at(cell: Vector2i, offset: float, tag: StringName, awake := true) -> LaserHazard:
+	var at := layout.center_v(cell)
+	var ns := _corridor_ns(cell)
+	var l: LaserHazard
+	if ns:   # a north-south corridor: the beam runs east-west
+		l = LaserHazard.gate(at - Vector3(2.5, 0, 0), 0.0, TileLayout.CELL, offset, mode)
+	else:
+		l = LaserHazard.gate(at - Vector3(0, 0, 2.5), PI * 0.5, TileLayout.CELL, offset, mode)
+	l.tag = tag
+	l.active = awake
+	return _laser(l)
+
+
+# --- The safe room ----------------------------------------------------------------------------------------
+
+func _build_terminal() -> void:
+	terminal = LabTerminal.new()
+	terminal.entry = {"kind": "study", "target": "Splicerling",
+		"text": "Office log: the tanks in Holding drain when cracked. A cracked tank grows nothing. Rest here; the reactor will not."}
+	terminal.position = layout.room_center("Q") + Vector3(-4.0, 0, 0)
+	terminal.rotation.y = PI * 0.5
+	add_child(terminal)
+	terminal.read_log.connect(func(t, _p): lab_log.emit(t.entry))
+
+
+# --- Secrets -------------------------------------------------------------------------------------------------
+
+func _plates(cells: Array, opens: Array) -> BloomPlates:
+	var bp := BloomPlates.new()
+	bp.mode = mode
+	var mid := Vector3.ZERO
+	for cc in cells:
+		mid += layout.center_v(cc)
+	mid /= cells.size()
+	bp.position = mid
+	var pts: Array[Vector3] = []
+	for cc in cells:
+		pts.append(layout.center_v(cc) - mid)
+	bp.plate_points = pts
+	bp.opens = opens
+	add_child(bp)
+	return bp
+
+
+func _build_secret_content() -> void:
+	# Y: the vent duct (its urns are all real).
+	_plain("n")
+	_chest(layout.room_center("n") + Vector3(0, 0, 0.5), "hidden_chest")
+	# X: the Trial of the Grid. Bloom plates in the corners under two low sweepers: all four in time and a chest rises.
+	_plain("l")
+	var r := layout.room_rect("l")
+	var cells: Array[Vector2i] = [r.position, Vector2i(r.end.x - 1, r.position.y), Vector2i(r.end.x - 1, r.end.y - 1),
+		Vector2i(r.position.x, r.end.y - 1)]
+	grid_plates = _plates(cells, [])
+	_persist(grid_plates, &"grid_plates")
+	grid_plates.solved.connect(func(bp):
+		run.add_key(StringName(bp.save_key))
+		grid_chest = _chest(layout.room_center("l") + Vector3(0, 0, 0.5), "hidden_chest")
+		trial_finished.emit(true))
+	var lc := layout.room_center("l")
+	var sz := layout.room_size("l")
+	for sgn in [-1.0, 1.0]:
+		_laser(LaserHazard.sweeper(lc + Vector3(sgn * (sz.x * 0.5 - 0.3), 0, 0), true, true,
+			PI * 0.5 if sgn < 0 else -PI * 0.5, sz.x * 0.9, mode)).tag = &"grid_sweep"
+	var sign := Interactable.label(self, "Trial of the Grid", Color(1.0, 0.85, 0.3), 3.0, 56)
+	sign.position = lc + Vector3(0, 3.0, -sz.y * 0.5 + 0.5)
+	# V: the Trial of the Swarm. Step in and the cracked tanks pulse: smash them all before they hatch.
+	_plain("m")
+	var mc := layout.room_center("m")
+	var half := layout.room_size("m") * 0.5 - Vector2(3.0, 3.0)
+	for off in [Vector3(-half.x, 0, -half.y), Vector3(half.x, 0, -half.y), Vector3(half.x, 0, half.y), Vector3(-half.x, 0, half.y)]:
+		var e := EggCluster.new()
+		e.mode = mode
+		e.level = Difficulty.enemy_level(zone_min, zone_max, 1, mode) + 1
+		e.tag = &"swarm_trial"
+		e.rng.seed = rng.randi()
+		e.look_seed = eggs.size() * 17
+		e.position = mc + off
+		e.make = _kind_maker("Splicerling")
+		add_child(e)
+		e.smashed.connect(func(_c): _swarm_check())
+		e.hatched.connect(func(_c, _en): _swarm_lost())
+		eggs.append(e)
+	var sign2 := Interactable.label(self, "Trial of the Swarm", Color(1.0, 0.85, 0.3), 3.0, 56)
+	sign2.position = mc + Vector3(0, 3.0, half.y + 2.0)
+
+
+func _swarm_start() -> void:
+	swarm_state = "live"
+	var pulse: float = SWARM_PULSE[clampi(int(mode), 0, SWARM_PULSE.size() - 1)]
+	for e in eggs:
+		e.arm(pulse)
+
+
+func _swarm_check() -> void:
+	if swarm_state != "live":
+		return
+	for e in eggs:
+		if e.phase != EggCluster.Phase.SMASHED:
+			return
+	swarm_state = "won"
+	swarm_chest = _chest(layout.room_center("m"), "hidden_chest")
+	trial_finished.emit(true)
+
+
+func _swarm_lost() -> void:
+	if swarm_state != "live":
+		return
+	swarm_state = "lost"
+	trial_finished.emit(false)
+
+
+func _swarm_consolation() -> void:
+	if swarm_state != "lost" or swarm_chest != null:
+		return
+	for e in eggs:
+		for hl in e.hatchlings:
+			if is_instance_valid(hl) and not hl.is_dead():
+				return
+		if e.phase not in [EggCluster.Phase.SMASHED, EggCluster.Phase.HATCHED]:
+			return
+	swarm_chest = _chest(layout.room_center("m"), "chest")
+
+
+## Hard and up: the Elite room off the reactor lobby, behind secret wall Z.
+func _build_hidden_room() -> void:
+	hidden_room = _ambush("h", &"hidden", [
+		[{"kind": "Bulwark", "count": 1, "variant": Enums.Variant.ELITE},
+			{"kind": "Sentry", "count": 1, "variant": Enums.Variant.ELITE}, {"kind": "Splicerling", "count": 4}],
+		[{"kind": "Voltoad", "count": 1, "variant": Enums.Variant.ELITE},
+			{"kind": "Gristlehop", "count": 2, "variant": Enums.Variant.ELITE}, {"kind": "Splicerling", "count": 4}],
+	], "hidden")
+	hidden_room.level_bonus = 2
+	var hc := layout.room_center("h")
+	for off in [Vector3(4, 0, -4), Vector3(4, 0, 4)]:
+		hidden_chests.append(_chest(hc + off, "hidden_chest"))
+
+
+func _physics_process(_delta: float) -> void:
+	if swarm_state == "" and secret_walls.has("V") and secret_walls["V"].is_broken:
+		var lr := _area(layout.room_rect("m")).grow(-1.0)
+		for p in get_tree().get_nodes_in_group("players"):
+			if lr.has_point(Vector2(p.global_position.x, p.global_position.z)):
+				_swarm_start()
+	elif swarm_state == "lost":
+		_swarm_consolation()
+
+
+## Points the dressing keeps props away from: anything you need to see, reach or land on.
+func _keep_clear() -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for hz in hazards:
+		out.append(hz.position)
+	for l in lasers:
+		out.append(l.position)
+	var nodes: Array = [shrine, shrine2, shrine3, key_door, north_door, lift_down, lift_up, exit_door, terminal]
+	nodes.append_array(chests + generators + eggs + secret_walls.values() + urns + triggers)
+	for nd in nodes:
+		if is_instance_valid(nd):
+			out.append(nd.position)
+	for r in rooms:
+		out.append_array(r.emergence_spots())
+	for cell in layout.find("e"):
+		out.append(layout.center_v(cell))
+	return out
+
+
+# --- Run --------------------------------------------------------------------------------------------------
+
+func is_blocked(cell: Vector2i) -> bool:
+	var ch := layout.at(cell.x, cell.y)
+	match ch:
+		"K": return not key_door.is_open
+		"g": return not north_door.is_open
+		"f": return true   # the Reactor Climb's pool (R3-14): the course crosses it
+		"1": return not started[0]
+		"2": return not started[1]
+		">": return not started[2]
+	if secrets.has(ch):
+		var w: BreakableWall = secret_walls.get(ch)
+		return w == null or not w.is_broken
+	return false
+
+
+## Where a knock-out sends you: the last shrine you rested at.
+func checkpoint_position() -> Vector3:
+	var s := shrine
+	if run and run.checkpoint == &"shrine2":
+		s = shrine2
+	elif run and run.checkpoint == &"shrine3":
+		s = shrine3
+	var at := s.global_position if s.is_inside_tree() else position + s.position
+	return at + Vector3(-2.5, 0.1, 0)
+
+
+## Whether a point is below the lift (the landing, shrine 3, the arena): nav_path can't cross it.
+func below(p: Vector3) -> bool:
+	var cell := layout.cell_of(p)
+	return cell.y >= 32 and cell.x >= 38
+
+
+## Where the bot (and a curious player) should go, in order, through what exists today: the hall, shrine 1, the
+## nook, wing 1 (both labs, shrine 2, generator 1), the north wing (tank hall, cryo lab, both secrets, the combination
+## room, Patient Nine's pen and its key, generator 2), the key door, the safe room and the reactor lobby. R3-14 extends
+## it over the Climb to generator 3, the lift and the arena.
+func route() -> Array:
+	var out: Array = [
+		{"at": layout.room_center("A")},
+		{"at": shrine.position + Vector3(-2.5, 0, 0), "action": "shrine", "shrine": 0},
+		{"at": secret_front("Y"), "action": "secret", "mark": "Y"},
+		{"at": layout.room_center("n"), "action": "chests"},
+		{"at": layout.room_center("n") + Vector3(0, 0, -3.5), "action": "urns"},
+		{"at": layout.room_center("B")},
+		{"at": layout.room_center("C")},
+		{"at": shrine2.position + Vector3(0, 0, -2.5), "action": "shrine", "shrine": 1},
+		{"at": layout.room_center("D")},
+		{"at": generators[0].position + Vector3(1.6, 0, 0), "action": "valve", "valve": 0},
+		{"at": layout.center_v(layout.find("g")[0]) + Vector3(0, 0, 3.0)},
+		{"at": layout.room_center("H")},
+		{"at": secret_front("V"), "action": "secret", "mark": "V"},
+		{"at": layout.room_center("m"), "action": "eggs"},
+		{"at": layout.room_center("I")},
+		{"at": layout.room_center("N")},
+		{"at": secret_front("X"), "action": "secret", "mark": "X"},
+		{"at": grid_plates.position, "action": "plates", "plates": "grid"},
+		{"at": layout.room_center("F"), "action": "key"},
+		{"at": layout.room_center("G")},
+		{"at": generators[1].position + Vector3(1.6, 0, 0), "action": "valve", "valve": 1},
+		{"at": layout.center_v(layout.find("K")[0]) + Vector3(-3.0, 0, 0), "action": "door"},
+		{"at": layout.room_center("Q")},
+		{"at": layout.room_center("O"), "action": "end"},
+	]
+	return out
+
+
+func surface_at(p: Vector3) -> String:
+	var cell := layout.cell_of(p) if layout else Vector2i.ZERO
+	if layout and layout.at(cell.x, cell.y) in ["1", "2", ">"]:
+		return "metal"
+	return super.surface_at(p)

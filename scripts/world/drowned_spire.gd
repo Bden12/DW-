@@ -230,7 +230,11 @@ func _build() -> void:
 	_plain("r")
 
 	# West of the hub: the Sluiceguard, and a treasure dead end behind it.
-	var mini := _ambush("S", &"sluice", [sluice_wave(mode)])
+	# Its own generator, seeded off the run's: the retinue varies by run without shifting the
+	# shared stream every later placement draws from.
+	var sluice_rng := RandomNumberGenerator.new()
+	sluice_rng.seed = hash([rng.seed, "sluice"])
+	var mini := _ambush("S", &"sluice", [sluice_wave(mode, sluice_rng)])
 	mini.level_bonus = 2
 	var treasure := _plain("d")
 	_chest(treasure + Vector3(-4.5, 0, -3.5), "chest")
@@ -327,8 +331,8 @@ func _keep_clear() -> Array[Vector3]:
 	return out
 
 
-## The hazards marked on MAP, plus a few inside rooms: geyser vents in Ambush B and charged
-## panels in Ambush C's corners, so those fights make you watch your feet as well as the enemies.
+## The hazards marked on MAP, plus a few inside rooms: geyser vents in Ambush B and the
+## Sluiceguard room's corners, and charged panels in Ambush C's corners, so those fights make you watch your feet as well as the enemies.
 ## Touching shock panels form a group that pulses together (you cross the pair in one gap); each
 ## group runs 1.3 s behind the last, so a corridor's charge comes in waves.
 func _build_hazards() -> void:
@@ -357,6 +361,9 @@ func _build_hazards() -> void:
 	var bc := layout.room_center("B")
 	_hazard(FloorHazard.Kind.GEYSER, bc + Vector3(-5, 0, -5), Vector2.ZERO, 0.0)
 	_hazard(FloorHazard.Kind.GEYSER, bc + Vector3(5, 0, 5), Vector2.ZERO, 1.6)
+	var sc := layout.room_center("S")
+	for j in SLUICE_VENTS.size():
+		_hazard(FloorHazard.Kind.GEYSER, sc + SLUICE_VENTS[j], Vector2.ZERO, j * 1.0)
 	var cc := layout.room_center("C")
 	var k := 0
 	for off in [Vector3(-8.5, 0, -8.5), Vector3(8.5, 0, -8.5), Vector3(8.5, 0, 8.5), Vector3(-8.5, 0, 8.5)]:
@@ -422,14 +429,36 @@ const HARD_EXTRAS := ["Hexlantern", "Stormwing", "Gullrake", "Rustcarapace", "Si
 
 ## Sluiceguard spawn points in room S (offsets from its centre; the room is 5 cells = 25 m wide).
 const SLUICE_SPOTS := [Vector3(0, 0, -5), Vector3(-6, 0, -5), Vector3(6, 0, -5)]
+## Step 240: each Sluiceguard rises with a retinue, offsets from its own spot: its Warden or Mender
+## just behind it (it binds to the nearest guard), an Elite on one side and a Rare on the other.
+const SLUICE_RETINUE := {"underling": Vector3(0, 0, -3), "elite": Vector3(-2.2, 0, 2.5), "rare": Vector3(2.2, 0, 2.5)}
+## Spire regulars the retinue is drawn from: a front-line Elite and a Rare that hangs back.
+const SLUICE_ELITES := ["Rustcarapace", "Gristlehop", "Siltmaw"]
+const SLUICE_RARES := ["Stormwing", "Gullrake", "Hexlantern", "Mirebulb"]
+## Geyser vents in room S (offsets from its centre), a beat apart: the far corners and the south
+## wall, so they push you in toward the guards' Floodgate and jets. None by the east door: the
+## corridor outside stays free for Borrowed floor (B13b keeps its hazards 9 m from these).
+const SLUICE_VENTS := [Vector3(-9.5, 0, -9.5), Vector3(-9.5, 0, 9.0), Vector3(3.5, 0, 9.5)]
 
 
 ## E2: the Sluiceguard room's wave: 1 + int(mode) Sluiceguards together (Normal 1, Hard 2, Very Hard 3).
 ## They take attack slots, so they take turns rather than all swinging at once.
-static func sluice_wave(p_mode: int) -> Array:
+## Step 240: each comes with a Warden or Mender (the Warcaller's underlings), an Elite and a Rare,
+## all rising out of the flood around it. Kinds come from `p_rng` (fixed picks without one).
+static func sluice_wave(p_mode: int, p_rng: RandomNumberGenerator = null) -> Array:
 	var wave: Array = []
+	var offset := p_rng.randi() if p_rng else 0
 	for i in clampi(1 + p_mode, 1, SLUICE_SPOTS.size()):
-		wave.append({"kind": "Sluiceguard", "count": 1, "at": SLUICE_SPOTS[i], "variant": Enums.Variant.NORMAL})
+		var at: Vector3 = SLUICE_SPOTS[i]
+		wave.append({"kind": "Sluiceguard", "count": 1, "at": at, "variant": Enums.Variant.NORMAL})
+		var under: String = Encounter.underling(p_rng, "Sluiceguard") if p_rng \
+			else ["Warden", "Mender"][i % 2]
+		wave.append({"kind": under, "count": 1, "at": at + SLUICE_RETINUE.underling, "style": "rise",
+			"variant": Enums.Variant.NORMAL})
+		wave.append({"kind": SLUICE_ELITES[(offset + i) % SLUICE_ELITES.size()], "count": 1,
+			"at": at + SLUICE_RETINUE.elite, "style": "rise", "variant": Enums.Variant.ELITE})
+		wave.append({"kind": SLUICE_RARES[(offset + i) % SLUICE_RARES.size()], "count": 1,
+			"at": at + SLUICE_RETINUE.rare, "style": "rise", "variant": Enums.Variant.RARE})
 	return wave
 
 

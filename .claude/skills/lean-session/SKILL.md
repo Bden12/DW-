@@ -23,7 +23,9 @@ early costs the most. Spend on deciding and making, not on finding things out ag
   those spots, with `grep -n` plus a `sed -n` range, never a whole large file.
 - **Don't read an old commit's full diff.** If you need the template, look at one file of it:
   `git show <commit> -- <path> | head -80`.
-- Read the GDD section for the step only (`grep -n` the heading, then a range), not the whole file.
+- Read the GDD section for the step only: `python3 tools/sh/gdd.py 09` lists a page's headings with
+  sizes, `gdd.py 09 "field areas"` prints that section alone (`--head` for its first 40 lines;
+  `gdd.py "field areas"` searches every page). Never read a whole GDD page (some are 80 KB).
 - Ask for exactly the lines you need: `grep -n pattern file | head`, `sed -n a,bp`. Never cat a
   log; grep it.
 
