@@ -148,6 +148,34 @@ where the beam crosses the route it moves at **≥ 4 m/s**, so it passes the 0.8
 the beam's floor arc shows **0.7 s** ahead. Hitting a low beam checks the capsule's bottom against the beam height, so a hit
 can never be "I was clearly in the air". Chill does not change jump height, only reach, so low beams stay fair under Chill.
 
+**Moving lasers in ambush rooms (owner, 18 Dec 2026): "Security sweep".** When an ambush room's doors slam, its
+security wakes too: **low beams (0.5 m) travel across the room on a rhythm and you jump them while you fight.** Enemies
+ignore them (rule 3). The room's sweep pattern is a list in the room's data, picked from:
+| Pattern | What moves | First seen |
+|---|---|---|
+| **Scan bar** | one straight beam travels wall to wall at 5 m/s, then back | Crucible wing 1's first ambush (alone, slow rhythm) |
+| **Twin bars** | two bars from opposite walls meet in the middle and pass through each other | wing 1, second ambush |
+| **Cross** | a bar on each axis; where they cross you jump once for both | wing 2 |
+| **Ring pulse** | a low ring expands from an emitter in the middle to the walls | wing 2, the combination room |
+| **Rotor** | a low beam turns round the room's centre, a half turn then back | wing 3 |
+| **Rotor + bar** | both at once (Hard: the bar speeds up in the last wave) | the Reactor's ambush, Hard's Elite room |
+- **Warning:** the wall rails the beam rides on light up 1.2 s before it starts; while it moves, a red dashed line runs
+  **0.7 s ahead** of it on the floor, and it hums (louder as it nears you). Shape, line and sound, never colour alone.
+- **Timing (unit test beside the low-beam one):** a beam 0.15 m thick at 5 m/s overlaps the 0.8 m body for 0.19 s; a full
+  jump keeps your feet above 0.5 m for 0.66 s, so the window is about 0.47 s. A tap-hop (let go at once: `JUMP_CUT`) clears
+  it for only 0.17 s, so **a held jump is what clears a beam**; the first sweep room's sign says so.
+- **Rhythm:** Normal: one beam reaches you at a time, at least 4 s between beams, and no sweep during a wave's spawn
+  warning; Hard: 3 s and the combined patterns; warnings never shorten (rule 7).
+- **Fairness rules from the code:** you can't jump while **guarding** or **jolted** (`PlayerController._update_jump`), and
+  Bind roots you. So a beam **skips a player who is jolted or Bound** (a short grace), no Cablestalker and no Bind hazard in
+  a sweep room on any mode, and no Shock-applying enemy in a Normal sweep room. Guarding is a choice: the hum tells you to let go.
+- **Cost:** 10% max HP and Burn per hit, once per beam pass (Fire resistance cuts it). It punishes, never kills on its own
+  from above 15% HP.
+- **Attacking in the air:** today you can swing while airborne; the sweep rooms rely on that (jump, land, keep the combo).
+  Checked again in R3-02 before rooms are built.
+- **Where:** 4 of the Crucible's ambush rooms on Normal (5 on Hard), 1 field arena (the Test Range's warband). Never the
+  first ambush of the region; the gallery course in R3-03 teaches the scan bar with no enemies first.
+
 **The alarm** (field districts and dungeon wings that hold Sentries; Decision D4, default yes):
 - Three **pips** on the HUD (a bell icon with pips: shape and number, not colour alone). A tripwire or a Sentry that sees you
   first adds one; pips fall one every 20 s of quiet.
@@ -312,7 +340,7 @@ Rows are plan rows, **not** step numbers. Stages run in order; rows inside a bat
 |---|---|---|---|---|---|---|---|
 | R3-00 | 0 Design | This plan, GDD 14 set, GDD 17 F stub, ROADMAP, AGENTS look line | `region`, `research` | – | unit | big | ✅ step 213 |
 | R3-01 | **A Foundations** (parallel) | **Region framework:** `RegionDef` for region 3 (field/dungeon/band/records/recipes/siege slot), `AETHERWORKS_LEVEL_BONUS` per mode, `unlock_after` = the Hollow's clear, enemy `family` flag, bot `--region aetherworks` skeleton | `region` | – | unit + `--smoke` | medium | ⬜ |
-| R3-02 | A | **Laser hazard set:** line-sweep pattern; laser gate, sweepers (tall/low with the airborne check), tripwire, coolant vent, conveyor, shock-floor reskin; enable/disable groups; minimap shapes; the low-beam sizing unit test; gallery | `dungeon` (step 3), GDD 14 | – | unit + `hazard_gallery` | big | ⬜ |
+| R3-02 | A | **Laser hazard set:** line-sweep pattern; laser gate, sweepers (tall/low with the airborne check), **moving security sweeps for ambush rooms (scan bar, twin, cross, ring, rotor; grace when jolted/Bound)**, tripwire, coolant vent, conveyor, shock-floor reskin; enable/disable groups; minimap shapes; the low-beam sizing unit test; gallery | `dungeon` (step 3), GDD 14 | – | unit + `hazard_gallery` | big | ⬜ |
 | R3-03 | A | **Movement kit 2:** launch pad, rail platform (powered or not), failing grate, grav lift, extending gantry, coolant fall volume; bot `"launch"` waypoint; gallery course | `jump-course` | – | unit + gallery render + `--smoke` | big | ⬜ |
 | R3-04 | A | **Robot rules + Overload:** plates (share of HP, Blunt/Crush ×2, Sunder strips, Exposed ignores), half Poison/Bleed, short-circuit at 3 Shock, wrecks + reboot hook, Burn ×1.5 on experiments, the Overload reaction | `enemy-kind`, `item-economy` (GDD 22) | R3-01 | unit | big | ⬜ |
 | R3-05 | **B Cast** | **Robots 1:** Sentry (sight line, lock, shot, alarm hook) + Bulwark (shield, plates, charge stuck, dormant-rack spawn style) | `enemy-kind`, `creature-model`, `creature-animation`, `sfx` | R3-04 | unit + `anim_sheet` + `hitbox_audit` 0 | big | ⬜ |
@@ -343,6 +371,7 @@ R3-18 any time after R3-04; R3-11 beside R3-09/10.
 - **D4 The alarm:** yes, field districts with Sentries and dungeon wings 1 and 3; never on a forced route without a way to break it.
 - **D5 Hackable turrets (R3-21):** after the rest, optional; it is the first ally AI in the game.
 - **D6 Robot statuses:** halved Poison/Bleed, not immunity (no build is walled).
+- **D8 Security sweeps in ambush rooms:** yes (owner); patterns and rhythm as above.
 - **D7 Look exception:** the lab is decayed, overgrown tech (palette above). AGENTS.md "Look" now says so.
 
 ## Research (18 Dec 2026)
