@@ -10,8 +10,10 @@ Runs, narrowest first:
   --spire               the Spire alone: its rooms, waves, bosses, the dungeon framework
   --late                the phases after the Spire: forge, evolution, save, Hard, floor hazards,
                         elite traits, statuses, the Leviathan's lightning tiles
-  --full                region 1 end to end: when a change needs two of smoke / spire / late
-  --region <key>        a later region's own route (gloamfen, aetherworks); never covered by --full
+  --split               --smoke, --spire and --late side by side (~5 min): when a change needs two of them
+  --full                region 1 in one playthrough (~14 min): only for FULL_ONLY_CHECKS in the bot
+                        (all kinds met, first-clear Prime, Hard unlocked by it, fresh field); never asked for here
+  --region <key>        a later region's own route (gloamfen, aetherworks); never covered by --split/--full
 The hook (.claude/hooks/guard_bash.py) uses needed_runs() to question a run wider or narrower than this.
 Rules are first match per file; edit RULES when a new area or file family appears.
 """
@@ -81,7 +83,7 @@ def classify(f):
 
 
 def needed_runs(files):
-    """The narrowest set of runs that covers these files, e.g. ["--spire"], ["--full", "--region gloamfen"]."""
+    """The narrowest set of runs that covers these files, e.g. ["--spire"], ["--split", "--region gloamfen"]."""
     need = set()
     for f in files:
         if f not in NEUTRAL:
@@ -89,7 +91,7 @@ def needed_runs(files):
     if not need:   # only shared tables (or nothing) changed
         need = {NEUTRAL[f] for f in files if f in NEUTRAL}
     r1 = [r for r in R1 if r in need]
-    runs = ["full"] if len(r1) >= 2 else r1
+    runs = ["split"] if len(r1) >= 2 else r1
     runs += sorted(r for r in need if r.startswith("region"))
     return ["--" + r for r in runs]
 
@@ -107,14 +109,14 @@ CASES = [
     (["scripts/core/tuning.gd", "scripts/economy/shop.gd"], ["--smoke"]),
     (["scripts/core/tuning.gd", "scripts/enemies/robot_rules.gd"], ["--region aetherworks"]),
     (["scripts/enemies/gloam_matriarch.gd"], ["--region gloamfen"]),
-    (["scripts/world/blightroot_hollow.gd", "scripts/world/floor_hazard.gd"], ["--full", "--region gloamfen"]),
-    (["scripts/enemies/spire_leviathan.gd"], ["--full"]),
+    (["scripts/world/blightroot_hollow.gd", "scripts/world/floor_hazard.gd"], ["--split", "--region gloamfen"]),
+    (["scripts/enemies/spire_leviathan.gd"], ["--split"]),
     (["scripts/world/drowned_spire.gd"], ["--spire"]),
     (["scripts/items/masterwork.gd", "scripts/creature/evolution_service.gd"], ["--late"]),
-    (["scripts/world/saltmere_flats.gd", "scripts/world/drowned_spire.gd"], ["--full"]),
+    (["scripts/world/saltmere_flats.gd", "scripts/world/drowned_spire.gd"], ["--split"]),
     (["docs/gdd/09-balance.md", "tools/sh/scope.py"], []),
-    (["scripts/enemies/enemy.gd"], ["--full"]),
-    (["scripts/enemies/elite_traits.gd"], ["--full"]),
+    (["scripts/enemies/enemy.gd"], ["--split"]),
+    (["scripts/enemies/elite_traits.gd"], ["--split"]),
     (["scripts/world/dungeon_door.gd"], ["--smoke"]),
     (["scripts/items/boss_uniques.gd"], ["--spire"]),
 ]

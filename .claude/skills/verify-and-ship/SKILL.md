@@ -15,8 +15,9 @@ description: Verify and ship a ShardFall change: unit tests, the bot run it need
     through the gate and stops once the Spire has loaded; then the title bot. A few minutes.
   - **Anything else**: the run `python3 tools/sh/scope.py` names: `--spire` (Spire rooms, bosses,
     secrets, enemy code), `--late` (forge, evolution, saves, Hard, hazards, elite traits),
-    `--region <key>` (regions 2-3, which `--full` never plays). `--full` (10-15 min) only when region-1
-    changes span two of field / Spire / late (the hook blocks a wider run; `FORCE_CHECK=1` overrides).
+    `--region <key>` (regions 2-3, which `--split`/`--full` never play), `--split` (smoke, spire and late
+    side by side, ~5 min) when region-1 changes span two of those. `--full` (~14 min) only for its
+    FULL_ONLY_CHECKS (the hook blocks a wider run; `FORCE_CHECK=1` overrides).
   - Run either in the background: `tools/sh/check.sh --smoke > /tmp/check.log 2>&1 &`. Run it once, and wait for it with the background job's own completion notice; never attach more than one watcher or leave an open-ended one such as `tail -f` running after it finishes.
   - Every check must PASS. `mesh_get_surface_count ... Parameter "m" is null` errors are known noise.
   - The bot walking in place prints `stalled at waypoint N, bot at …: <what it is after>; nav …` every

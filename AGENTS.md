@@ -91,8 +91,8 @@ lesson, update its skill.
 - Unit tests: `tools/sh/check.sh`. The bot run a change needs: `python3 tools/sh/scope.py` (from the
   changed files; the hook uses the same table). `--smoke` camp/field/menus, `--spire` the Spire,
   `--late` forge/evolution/save/Hard/hazards/traits, `--region <key>` (`gloamfen`, `aetherworks`;
-  `--at siege|dungeon`) a later region; `--full` only when region 1 changes span two of those
-  (it never plays regions 2-3). Docs/text/tests/tools: unit tests alone. Ladder: skill `test-scope`.
+  `--at siege|dungeon`) a later region; `--split` (those three side by side, ~5 min) when region 1
+  changes span two of them; `--full` only for its FULL_ONLY_CHECKS (it never plays regions 2-3). Docs/text/tests/tools: unit tests alone. Ladder: skill `test-scope`.
 - Balance pass: skill `balance-pass` (`tools/balance_run.gd`, `tools/balance_report.py`; targets in
   GDD 09 Balance pass).
 - Screenshots: `tools/sh/render.sh screenshot_field vista out.png` (about a minute; one or two at
