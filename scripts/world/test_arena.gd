@@ -582,6 +582,21 @@ func _place(p: PlayerController, at: Vector3) -> void:
 
 # --- Dungeon ----------------------------------------------------------------------------------
 
+## Step 227 (R3-09): the Grounds' terminals (studies, schematics), alarm HUD and Proving Range best.
+func _wire_grounds(f: AetherworksField) -> void:
+	var gp := f.puzzles
+	gp.lab_log.connect(func(entry):
+		hud.message(LabTerminal.apply(progress, entry), 10.0)
+		autosave())
+	gp.alarm.changed.connect(func(_p, _l): hud.set_alarm(gp.alarm.hud_text()))
+	gp.alarm.lockdown_ended.connect(func(_e): hud.set_alarm(""))
+	gp.proving.best = progress.proving_best
+	gp.proving_done.connect(func(grade, secs):
+		if grade != ProvingRange.Grade.NONE and (progress.proving_best <= 0.0 or secs < progress.proving_best):
+			progress.proving_best = secs
+			autosave())
+
+
 ## (Re)builds Saltmere Flats: packs, chests and blooms come back each trip out of camp.
 func build_field() -> void:
 	if is_instance_valid(field):
@@ -611,6 +626,9 @@ func build_field() -> void:
 	field.choice_requested.connect(_on_field_choice)
 	field.trade_requested.connect(_on_field_trade)
 	field.gate_door.used.connect(ask_enter_dungeon)
+	LabStudy.bind(progress)   # step 227 (R3-09): the kinds a lab terminal has taught you take +10%
+	if field is AetherworksField:
+		_wire_grounds(field)
 	var gate_stone := current_def().gate_stone
 	field.waystone.is_attuned = func() -> bool: return progress.quests_done.has(gate_stone)
 	var records_id := current_def().records_id

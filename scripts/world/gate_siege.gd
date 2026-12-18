@@ -1515,9 +1515,9 @@ func _clear_drops() -> void:
 	_drops.clear()
 
 
-## One fence per lane, `FENCE_AT` along it, and the nearest `W` cell's switch beside it.
+## One fence per lane, `FENCE_AT` along it, and the nearest `X` cell's switch beside it.
 func _build_fences() -> void:
-	var wcells := layout.find("W")
+	var wcells := layout.find("X")
 	for i in lanes.size():
 		var l := lanes[i]
 		var at := l.point_at(l.length * FENCE_AT)

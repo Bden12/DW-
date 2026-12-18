@@ -49,6 +49,10 @@ var curio_sold: Array = []
 var met_kinds: Dictionary = {}
 ## Step 223 (R3-18): the Forge schematics you have found (Schematics ids -> true). Older saves have none.
 var schematics: Dictionary = {}
+## Step 227 (R3-09): the robot and experiment kinds a lab terminal has taught you (LabStudy): kind -> true. +10% damage to each.
+var studied: Dictionary = {}
+## Step 227 (R3-09): your best Proving Range time in seconds (0 = never beaten).
+var proving_best := 0.0
 var met_hazards: Dictionary = {}
 ## Four favourite weapon slots (C2; WeaponFavourites): GearItems or null. `fav_seeded` is false only
 ## for a save made before they existed, which starts with the weapon in hand in slot 1.

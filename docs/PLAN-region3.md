@@ -345,7 +345,7 @@ Every piece speaks `BuildEvents` (GDD 22); stats are % shares; prices in `Tuning
 - Check `claude/builds-b10` (targeted chests, rotating vendor) before R3-18 so the pieces land in its systems.
 
 ## Draft layouts
-R3-08 drew the Grounds (`tools/aetherworks_map.py`, step 226: 51 x 54 cells, glyphs in its docstring, slots `G` relays, `K` console, `l` terminals, the siege arena `AetherworksField.ARENA`). Not drawn yet: R3-13 (dungeon); it draws it with a generator script like `tools/gloamfen_map.py` /
+R3-08 drew the Grounds (`tools/aetherworks_map.py`, step 226: 51 x 54 cells, glyphs in its docstring, slots `G` relays, `K` console, `l` terminals, the siege arena `AetherworksField.ARENA`; R3-09, step 227, filled the relay, console and terminal slots and added `W` pocket walls and `D` barred doors). Not drawn yet: R3-13 (dungeon); it draws it with a generator script like `tools/gloamfen_map.py` /
 `tools/blightroot_map.py`, from the shapes above. Legend to keep: `L` laser gate, `S` sweeper (`s` low), `~` coolant,
 `=` conveyor (arrow letters for direction in the script), `T` tripwire, `G` generator / relay, `K` key door, `Y` secret
 wall, `e` event spot, `P` patrol; check every letter against `FloorHazard.MARKERS` and the Spire's letters before use.
@@ -364,7 +364,7 @@ Rows are plan rows, **not** step numbers. Stages run in order; rows inside a bat
 | R3-06 | B | **Overseer:** Reboot, Lockdown posts, Focus; underlings; Prototype Elite modules | same | R3-05 | same | big | ✅ step 225 |
 | R3-07 | B (parallel with R3-05) | **Evolved experiments:** Voltoad, Splicerling (+ specimen tank), Cablestalker (conduit travel, cable snare + drag); region 3 recipe set (+25% budget, attack slots unchanged) | same | R3-01, R3-04 | same | big | ✅ Step 222 |
 | R3-08 | **C Field** | **Grounds map:** districts, ring and shortcuts, Field Office, courses, packs, hunt kinds, gate, waystone | `field-area` | R3-01..07 | `--smoke` + `--region aetherworks` | big | ✅ step 226 |
-| R3-09 | C | **Relays, alarm, terminals:** relay puzzle + security wake, the alarm (pips, lockdown, drop pod), lab terminals + studies + schematic pickups (`PlayerProgress`, Compendium), prism relays and breaker panels (puzzle kit), field events, Proving Range | `field-area`, `dungeon` (puzzle kit), `ui-feature` | R3-08 | unit + `--region aetherworks` | big | ⬜ |
+| R3-09 | C | **Relays, alarm, terminals:** relay puzzle + security wake, the alarm (pips, lockdown, drop pod), lab terminals + studies + schematic pickups (`PlayerProgress`, Compendium), prism relays and breaker panels (puzzle kit), field events, Proving Range | `field-area`, `dungeon` (puzzle kit), `ui-feature` | R3-08 | unit + `--region aetherworks` | big | ✅ step 227 |
 | R3-10 | C | **Lockdown Siege:** drop pods, lane laser switches, Door Core (sweeps, Reboot pulse, relay coil) | `region`, GDD 19 | R3-08 | `--region aetherworks --at siege` + `--full` | big | ✅ step 230 |
 | R3-11 | C | **Grounds look:** decayed-tech dressing, verdigris tints, cracked domes, conduits; props via `build_field_props.py`; Vulkan renders | `field-area`, `creature-model` | R3-08 | unit + renders + `--smoke` | medium | ⬜ |
 | R3-12 | C | **Portal entry:** listed after the Hollow's clear, camp board lines, saves with defaults | `region` (portal-entry.md) | R3-10 | `--smoke` + save test | light | ⬜ |
