@@ -3,7 +3,7 @@ extends SceneTree
 ## frame by frame and old against new. Each effect plays on dummy enemies in a Spire room, seen from
 ## the game camera; a few frames after it starts are cropped and stitched into one row per effect.
 ##   tools/sh/render.sh fx_gallery out.png [reactions] [frame times in ms, comma-separated]
-## Sets: "reactions" (shatter, conduct, blight, sunder, arc_bleed), "statuses" (the eight StatusFx
+## Sets: "reactions" (shatter, conduct, blight, sunder, arc_bleed), "statuses" (the nine StatusFx
 ## looks on the big dummy) and "procs" (surge, mend, mana, echo on the big dummy; the barrier on the
 ## player, breaking at 450 ms). Enemies are frozen (process off) so
 ## only the effect moves. Game time runs at TIME_SCALE while effects play, so the frame times land
@@ -11,7 +11,8 @@ extends SceneTree
 
 const SETS := {"reactions": [&"shatter", &"conduct", &"blight", &"sunder", &"arc_bleed"],
 	"statuses": [Enums.Status.BLEED, Enums.Status.BIND, Enums.Status.BLIND, Enums.Status.WEAKEN,
-		Enums.Status.EXPOSED, Enums.Status.RALLIED, Enums.Status.FORTIFIED, Enums.Status.HASTENED],
+		Enums.Status.EXPOSED, Enums.Status.RALLIED, Enums.Status.FORTIFIED, Enums.Status.HASTENED,
+		Enums.Status.SUNDERED],
 	"procs": [&"surge", &"mend", &"mana", &"echo", &"barrier"]}
 ## Frame times per set when none are given (statuses loop, so they are spread wider).
 const DEFAULT_MS := {"reactions": [60, 180, 360, 600], "statuses": [250, 650, 1050, 1450],

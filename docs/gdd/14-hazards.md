@@ -157,6 +157,14 @@ takes an optional `save_id` and stores `"<dungeon>/<id>"` in `PlayerProgress.puz
   whoever is still in the ring (8% max HP, Dark) and rots only vine walls within 3.6 m, which decay and stay gone.
   The bulb regrows after 20 s.
 - Gates for puzzles are `PuzzleGate` (a `LeverGate` that can also `close()`); the Spire's gates are unchanged.
+- **Region 3 pieces (step 227, R3-09)**, built for the Aetherworks Grounds (`GroundsPuzzles`, `scripts/world/grounds_puzzles.gd`):
+  - **Power relay** (`PowerRelay`): clear its guard pack, then interact and stay within reach for 3 s (leaving cancels). Lit it is a steady blue light (friendly) and it **wakes that district's security**: its Sentry posts deploy and its dormant laser gates start. Kept per trip.
+  - **Blast-door console** (`BlastConsole`): needs all three relays; interact once to power the doors (the Lockdown Siege opens them, R3-10).
+  - **Prism relay** (`PrismRelay`): an emitter, prisms and a receiver. Any blow (melee, a round, a spell, a relic blast: `ShotBreak`) turns a prism a quarter turn; the beam bends at each prism it meets into that prism's facing and opens the receiver's gates on arrival, then goes safe. The beam is a live laser (`LaserHazard` gates: warned, then hurts; it never hurts enemies). `PrismRelay.trace` is the pure rule.
+  - **Breaker panel** (`BreakerPanel`): two to four switches. A laser group is safe only when every breaker in its `on` list is up and every one in its `off` list is down (`laser_on`); the gate group's rule is the solution, which a lab terminal on the same floor gives. Built on `LaserHazard.set_group_active`.
+  - **Lab terminal** (`LabTerminal`): a log that **studies** a robot or experiment kind (its Compendium page gains the weakness line and you deal +10% to that kind for good: `PlayerProgress.studied`, `LabStudy`), unlocks a Forge **schematic** (`Schematics.unlock`), or gives a puzzle hint. Optional power, never a gate.
+  - **The alarm** (`LabAlarm`): three pips (HUD bell, filled and empty pips); a tripwire or a Sentry that sees you first adds one; one falls per 20 s of quiet. At three, a **lockdown** (20 s): a red circle for 2.5 s, then a drop-pod squad lands. Killing every Sentry or smashing the **alarm box** (`AlarmBox`, any blow) ends it early; the box silences the alarm for the trip. Pips always fall back and the alarm never blocks the route.
+  - **Proving Range** (`ProvingRange`): optional timed trial on the Range (Gold 45 s, Silver 70 s, Bronze 100 s); pays shards and gold by grade and records your best (`PlayerProgress.proving_best`).
 
 ## Distorted twists (step 166, plan row B13b; GDD 22)
 Three Distorted modifiers touch hazards. None shortens a warning (rule 7): a copy or a borrowed hazard is a

@@ -54,7 +54,11 @@ var phase := "camp"
 ## --spire: skip camp and field; load the player as the last full run entered the Spire and play
 ## the dungeon only (its checks alone are reported).
 var spire_only := OS.get_cmdline_user_args().has("--spire")
-var quick := not OS.get_cmdline_user_args().has("--full") and not spire_only and not _region_run()
+## --late: the phases after the Spire alone (disks, lightning, hazards, KO, elite traits, guard,
+## statuses, arsenal, shots, forge, evolution, save, Hard), from the Spire entry save with its first
+## clear and core seeded; only their checks (LATE_CHECKS). For changes that only those phases see.
+var late_only := OS.get_cmdline_user_args().has("--late")
+var quick := not OS.get_cmdline_user_args().has("--full") and not spire_only and not late_only and not _region_run()
 ## --region <key>: run that region's route (RegionDef key). `saltmere` is region 1's route, exactly the
 ## default run; a later region adds its own entry save and route here. An unknown key fails.
 var region_key := _flag_value("--region")
@@ -143,6 +147,8 @@ var _siege_warded := false
 var heart_tethers := [0, 0]   # [cut, drained]
 var siege_total := 0         # the siege waves, read before a win raises its replay count
 var heart_phase_max := 0
+var core_stats := {}        # the Door Core at its death (region 3): coils broken, reboots landed, wrecks rebooted
+var fences_raised := 0
 var heart_fell := false
 var heart_thrown := {}
 var heart_hits := {}
@@ -327,12 +333,15 @@ func _initialize() -> void:
 	SaveService.erase(SMOKE_SAVE)
 	arena = load("res://scenes/test_arena.tscn").instantiate()
 	arena.save_path = SMOKE_SAVE
-	if spire_only:
+	if spire_only or late_only:
 		var entry := SaveService.load_progress(spire_entry_path())
 		if entry == null:
 			push_error("--spire found neither %s nor %s" % [SPIRE_ENTRY, SPIRE_ENTRY_FIXTURE])
 			quit(1)
 			return
+		if late_only:   # what the Spire run would have left: its first clear and its core
+			entry.record_clear(DrownedSpire.ID, 900.0, Enums.Mode.NORMAL)
+			entry.inventory.add_material(Tuning.PRIME_MATERIAL)
 		SaveService.save(entry, SMOKE_SAVE)   # a scratch copy: the run autosaves over it
 	if _region_run():
 		var fx := RegionDef.by_key(region_key).entry_fixture()
@@ -499,16 +508,19 @@ func _camp_phase(player: PlayerController) -> void:
 			return
 		if region_at == "siege" and region_spawn_ok:
 			# Straight to the Blight Siege: idols lit, causeway up, the player at its end, the route's last steps.
-			var gl := arena.field as GloamfenField
+			var gl = arena.field   # Gloamfen or Aetherworks: both have skip_to_siege / siege_arrival
 			gl.skip_to_siege()
 			player.global_position = gl.siege_arrival()
 			player.snap_visual()
 			var first := 0
 			for i in _field_route.size():
 				if _field_route[i].get("action", "") == "waystone":
-					first = maxi(i - 1, 0)
+					first = maxi(i - (0 if gl is AetherworksField else 1), 0)   # Aetherworks: the step before the stone is the console, far off
 			_field_route = _field_route.slice(first)
 		next_phase("field")
+		return
+	if late_only:
+		next_phase("disks")   # the disk phase goes out to the region itself
 		return
 	if spire_only:
 		# Straight to the gate: the region loads, then through the door into the Spire.
@@ -574,6 +586,7 @@ func _hook_region() -> void:
 			h.died.connect(func(_w):
 				heart_fell = true
 				heart_tethers = [h.tethers_cut, h.tethers_drained]
+				core_stats = {"coils": h.coils_broken, "reboots": h.reboots_landed, "wrecks": h.wrecks_rebooted}
 				heart_thrown = h.moves_thrown.duplicate()
 				heart_hits = h.player_hits.duplicate()
 				heart_info = [snappedf(h._t, 0.1), h.phase, h.attack_calls, h.no_target, h.opens, 0.0]))
@@ -727,7 +740,29 @@ func _field_phase(player: PlayerController) -> void:
 					print("  siege t=%d s: state %s wave %d, Wardheart %d%%, sap %d, walkers %d, wards %d" % [roundi(_game_time),
 						GateSiege.State.keys()[sg.state], sg.wave, roundi(sg.heart_hp), sg.sap, sg.walkers.size(), sg.wards.size()])
 				siege_total = sg.total_waves()
-				if sg.blight() and sg.state == GateSiege.State.BREATHER and sg.wards.is_empty() and not _siege_warded:
+				if sg.state == GateSiege.State.WAVE:   # region 3: pull each lane's fence switch once a lane has walkers on it
+					for fence in sg.fences:
+						if fence.ready_to_raise() and sg.walkers.any(func(w): return is_instance_valid(w) and w.lane == sg.lanes[fence.lane_i]):
+							fence.raise()
+							fences_raised += 1
+				if sg.core() and sg.state == GateSiege.State.BREATHER:
+					# Region 3: spend the sap on wards round the stone each breather (nearest plinths first), so the bot's
+					# losses show a tuning problem rather than a bot that never builds.
+					var near: Array = []
+					for i in sg.plinths.size():
+						near.append([Vector2(sg.plinths[i].x - sg.heart.x, sg.plinths[i].z - sg.heart.z).length(), i])
+					near.sort()
+					var picks := [&"spark", &"ember", &"frost", &"spark", &"ember", &"frost", &"thorn"]
+					var built := 0
+					for k in near.size():
+						if sg.ward_at(near[k][1]) == null and sg.sap >= WardDef.cost_to(1) and built < 3:
+							if sg.build_ward(near[k][1], picks[(sg.ward_count()) % picks.size()]) == "":
+								built += 1
+					for i in sg.plinths.size():   # then tier 2 on what stands, while the sap lasts
+						var w := sg.ward_at(i)
+						if w != null and w.tier < 2 and sg.sap >= WardDef.cost_to(2):
+							sg.upgrade_ward(i)
+				elif sg.wants_bot_wards() and sg.state == GateSiege.State.BREATHER and sg.wards.is_empty() and not _siege_warded:
 					_siege_warded = true   # region 2: two wards by the rush lane, so the leeches have something to latch onto
 					var east: Array = []
 					for i in sg.plinths.size():
@@ -761,12 +796,24 @@ func _field_phase(player: PlayerController) -> void:
 							roundi(sg.rot_heart.hp), roundi(sg.rot_heart.max_hp), sg.rot_heart.phase, sg.rot_heart.stage,
 							sg.rot_heart.sacs_left(), sg.rot_heart.break_fraction(), sg.rot_heart.moves_thrown])
 					heart_info = [snappedf(sg.rot_heart._t, 0.1), sg.rot_heart.phase, sg.rot_heart.attack_calls, sg.rot_heart.no_target, sg.rot_heart.opens, snappedf(sg.rot_heart.hp / sg.rot_heart.max_hp, 0.01)]
+					var coil = sg.rot_heart._coil   # the Door Core's relay coil first: it stops the Reboot pulse
+					if is_instance_valid(coil) and not (coil as RotSac).is_dead():
+						_fight(player, coil)
+						return
 					for sac in sg.rot_heart.sacs:
 						if is_instance_valid(sac) and not sac.is_dead():
 							_fight(player, sac)
 							return
 					_fight(player, sg.rot_heart)
 					return
+				if sg.core():   # region 3: the walker closest to the Wardheart first (the others are still on their lanes)
+					var urgent: Enemy = null
+					for e in sg.walkers:
+						if is_instance_valid(e) and not e.is_dead() and (urgent == null or _flat_dist(e.global_position, sg.heart) < _flat_dist(urgent.global_position, sg.heart)):
+							urgent = e
+					if urgent != null:
+						_fight(player, urgent)
+						return
 				for e in sg.walkers:
 					if is_instance_valid(e) and not e.is_dead():
 						_fight(player, e)
@@ -809,6 +856,22 @@ func _field_phase(player: PlayerController) -> void:
 						if not ev.done:
 							player.global_position = ev.cache.global_position + Vector3(-1.2, 0.1, 0)
 							ev.cache.interact(player)
+		"solve":   # step 227 (R3-09): what a player does to a relay's puzzle
+			(f as AetherworksField).puzzles.bot_solve(wp.i)
+		"relay":
+			var rl: PowerRelay = (f as AetherworksField).puzzles.relays[wp.i]
+			if not rl.is_lit:
+				rl.interact(player)
+				return
+		"console":
+			var con: BlastConsole = (f as AetherworksField).puzzles.console
+			if not con.is_powered:
+				con.interact(player)
+				return
+		"terminal":
+			for t in (f as AetherworksField).puzzles.terminals:
+				if _flat_dist(t.global_position, wp.at) < 5.0 and not t.read:
+					t.interact(player)
 		"stone":
 			if f.extra_waystones.size() > 0:
 				f.extra_waystones[0].interact(player)
@@ -1426,7 +1489,9 @@ func _hazard_phase(player: PlayerController) -> void:
 		phase_time = 0.0
 	elif _hz_step == 2 and phase_time > FloorHazard.GEYSER_WARN + 0.8:
 		geyser_hurt = _damage_events > _hz_mark and _hz[1].hits > 0
-		geyser_threw = _flat_dist(player.global_position, vent) > FloorHazard.GEYSER_RADIUS + 0.5
+		# Out of the circle: the throw (GEYSER_THROW, easing at 30 m/s/s) carries about 1.7 m, so from 0.6 m
+		# it lands near 2.3 m; "radius + 0.5" passed only when the bot still had walking speed (step 236).
+		geyser_threw = _flat_dist(player.global_position, vent) > FloorHazard.GEYSER_RADIUS + 0.2
 		player.global_position = c + Vector3(-8, 0.1, 0)
 		_hz_step = 3
 		phase_time = 0.0
@@ -2127,6 +2192,12 @@ func _report() -> void:
 			if k in SPIRE_CHECKS:
 				only[k] = checks[k]
 		checks = only
+	if late_only:
+		var late := {}
+		for k in checks:
+			if k in LATE_CHECKS or k.begins_with("arsenal:"):
+				late[k] = checks[k]
+		checks = late
 	if quick:
 		var keep := {"reached the Drowned Spire through its gate": reached_spire}
 		for k in checks:
@@ -2138,7 +2209,7 @@ func _report() -> void:
 	print("ambience: areas %s, stingers %s" % [amb.log.filter(func(l): return l.kind == "area").map(func(l): return String(l.area)),
 		AmbiencePlayer.played])
 	# Added after the --spire filter, and a Spire-only run never sees camp or field: skip it there.
-	if not spire_only:
+	if not spire_only and not late_only:
 		checks["the ambience followed camp, field and Spire"] = amb.log.filter(func(l): return l.kind == "area").map(
 			func(l): return l.area).slice(0, 3) == [&"camp", &"flats", &"spire"]
 	var sc: ScorePlayer = arena.score
@@ -2264,6 +2335,27 @@ const SPIRE_CHECKS := ["run finished through the portal", "first clear recorded"
 	"shortcut lever raised the shortcut gate", "key from Sluiceguard opened the door",
 	"leviathan reached phase 3", "leviathan cast lightning", "spire core picked up",
 	"minimap revealed most of the spire", "enemies dealt damage"]
+
+## The checks a --late run (the phases after the Spire) can answer. Not "hard unlocked by the first
+## clear" or "first clear dropped the Prime Longblade": --late seeds the clear, so they say nothing;
+## not "the bot waded through mire" either (that is the Spire walk's).
+const LATE_CHECKS := ["HP disk healed", "gate disk returned to camp", "gate portal leads back, run kept",
+	"gate disk cooldown 60 s", "shardkeeper sold a tree node", "field: fresh on the next trip",
+	"portal to the gate waystone, waystone home", "lightning hits danger tiles", "lightning spares safe tiles",
+	"shock panel zaps when live", "geyser burst hurts", "geyser throws you clear", "mire slows you down",
+	"hard shock panel zaps 50% harder", "knock-out respawns at the shrine",
+	"hexlantern ward gave a barrier", "super elite summoned 3 adds", "volatile blast hit the player",
+	"guard: the shield blocked a bite", "parry: a timed guard parried a bite and stunned the Gristlehop",
+	"statuses: a Chill field chilled and slowed the bot", "statuses: a Rallied field buffed a foe, shown by gold marks",
+	"statuses: three Shocks jolted the bot; a Purge Disk took one Poison stack",
+	"sounds: field arming, chill, jolt and cleanse heard", "sounds: stab, crunch, punch and blast heard",
+	"shots: a wall stops a shot, a shots-pass wall doesn't", "forge menus built", "forge took the Prime to +3",
+	"+3 used a Spire Core", "prime slash wave hit at range", "evolution-ready hint shown",
+	"dungeon shrine opens the evolution page", "evolved into Pyrefang", "Magmaul closed for good",
+	"new form's stats and spells applied", "autosaved on the way", "save round-trips exactly",
+	"a fresh scene loads the save", "hard stocks Beta chips and Gamma gear", "spire rebuilt for Hard with a hidden room",
+	"hard adds an enemy to each wave", "melee broke the cracked wall", "hidden room had its 4 elites",
+	"hard enemies in the Lv 16-30 band", "hidden room cleared", "both hidden chests opened"]
 
 ## The checks a quick run (camp and field) can answer.
 const QUICK_CHECKS := ["shops sold armor, chip and disk", "armor + chip raised DEF and STR",
@@ -2659,7 +2751,35 @@ func _report_aetherworks() -> void:
 		"%s: the Grounds' band is 38-43 on Normal" % region_key:
 			d.field_band_for(Enums.Mode.NORMAL) == Vector2i(38, 43) and f.zone_min == d.field_band_for(f.mode).x,
 		"%s: the gate stone and door stand" % region_key: f.waystone != null and f.gate_door != null,
+		# Step 227 (R3-09): the bot lit the three relays (the prism and breaker puzzles opened their pockets), powered the
+		# console, read terminals (studies and schematics landed in the progress) and woke every district's security.
+		"%s: three relays lit and the console powered" % region_key:
+			(f as AetherworksField).puzzles.relays_lit() == 3 and (f as AetherworksField).puzzles.console.is_powered,
+		"%s: both pocket puzzles solved, both gates open" % region_key:
+			(f as AetherworksField).puzzles.prism.is_solved and (f as AetherworksField).puzzles.breakers.is_solved,
+		"%s: the districts' security woke (%d Sentry posts)" % [region_key, 6]: (f as AetherworksField).puzzles.woken == [true, true, true],
+		"%s: a terminal's study landed (%s)" % [region_key, ", ".join(arena.progress.studied.keys())]: not arena.progress.studied.is_empty(),
+		"%s: a terminal's schematic landed (%s)" % [region_key, ", ".join(arena.progress.schematics.keys())]: not arena.progress.schematics.is_empty(),
+		"%s: the blast doors know they have power" % region_key: f.gate_door.lock_text == AetherworksField.GATE_POWERED,
 	}
+	if region_at == "siege":   # the Lockdown Siege alone (R3-10): the start and its checks
+		var sg: GateSiege = f.siege
+		checks = {"%s: started at the siege from its entry fixture" % region_key: region_spawn_ok}
+		checks.merge({
+			"%s siege: the Lockdown woke, all %d waves came down 4 lanes and the Wardheart held" % [region_key, siege_total]:
+				siege_seen and siege_won and sg.is_won() and siege_waves >= siege_total and siege_total >= 7 and sg.lanes.size() == 4,
+			"%s siege: drop pods landed walkers mid-lane (%d)" % [region_key, sg.pods_landed]: sg.pods_landed >= 4,
+			"%s siege: the lane fences were raised (%d) and held walkers (%d)" % [region_key, fences_raised, sg.fence_holds]:
+				fences_raised > 0 and sg.fence_holds > 0,
+			"%s siege: the Door Core rose, reached phase 3 and fell (moves %s, %s)" % [region_key, heart_thrown, core_stats]:
+				heart_fell and heart_phase_max >= 3 and heart_thrown.has("sweep"),
+			"%s siege: the Reboot pulse was met (coil broken or pulse landed: %s)" % [region_key, core_stats]:
+				int(core_stats.get("coils", 0)) + int(core_stats.get("reboots", 0)) >= 1,
+			"%s siege: the blast doors are open, the stone attuned and the flag saved" % region_key:
+				f.gate_door != null and f.gate_door.lock_text == "" and arena.progress.quests_done.has(d.siege_flag)
+				and arena.progress.quests_done.has(d.gate_stone),
+			"%s siege: four caches grew at the maws" % region_key: sg.caches.size() == 4,
+		})
 	var ok := true
 	for k in checks:
 		print(("PASS " if checks[k] else "FAIL ") + k)

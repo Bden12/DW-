@@ -329,6 +329,16 @@ creature (Gristlehop stock, years in a tank). An experiment: soft, fast, Burn la
      **long vent** (5 s, the biggest opening of the fight).
   3. **Meltdown:** it tears free of the harness: faster, feral, Burn on every hit; the reactor lasers cycle across the
      arena, coolant vents erupt, conveyors pull toward the coolant: every hazard of the dungeon at once.
+- **A clear step up (owner, D12):** Specimen Zero must be clearly harder than the Spire Leviathan and the Gloam
+  Matriarch, and beatable only with skilled movement and coordination: never with more HP, more damage or more adds.
+  - Every move has a **movement answer** (jump the low ring, find the gap in the tall ring, leave the puddle, change
+    platform); no spot in the arena is safe for a whole loop, and standing still to trade blows loses.
+  - From phase 2 on, **two threats at once** (sweep while the rail platforms move; drones while the vent is open;
+    turning prisms under the sweep), so the player has to plan a route, not react to one tell.
+  - **Tighter, still fair:** tells shorter than the Matriarch's (never under the GDD 14 warning floor), openings shrink
+    by phase (3 / 3 / 2.5 s), and a hit from the sweep or slam costs about a third of max HP at the band level.
+  - **Checked, not assumed:** `tools/boss_hits.gd` per move; in R3-17 a stand-and-hit bot must lose while the route bot
+    wins; R3-19 compares fight time, damage taken and first-try deaths against the Matriarch and says if the gap is too small.
 - **Brood (a job, not padding):** while the emitter array is whole, two **repair drones** fly in at each 20% of HP lost and
   start re-sealing the harness (a red tether, 5 s); kill them or the break gauge drains by half.
 - Rewards: a Zero Core (+1 and a roll for the array), Epic on first clear, two unique relics (step 206's rule), the
@@ -345,7 +355,7 @@ Every piece speaks `BuildEvents` (GDD 22); stats are % shares; prices in `Tuning
 - Check `claude/builds-b10` (targeted chests, rotating vendor) before R3-18 so the pieces land in its systems.
 
 ## Draft layouts
-R3-08 drew the Grounds (`tools/aetherworks_map.py`, step 226: 51 x 54 cells, glyphs in its docstring, slots `G` relays, `K` console, `l` terminals, the siege arena `AetherworksField.ARENA`). Not drawn yet: R3-13 (dungeon); it draws it with a generator script like `tools/gloamfen_map.py` /
+R3-08 drew the Grounds (`tools/aetherworks_map.py`, step 226: 51 x 54 cells, glyphs in its docstring, slots `G` relays, `K` console, `l` terminals, the siege arena `AetherworksField.ARENA`; R3-09, step 227, filled the relay, console and terminal slots and added `W` pocket walls and `D` barred doors). Not drawn yet: R3-13 (dungeon); it draws it with a generator script like `tools/gloamfen_map.py` /
 `tools/blightroot_map.py`, from the shapes above. Legend to keep: `L` laser gate, `S` sweeper (`s` low), `~` coolant,
 `=` conveyor (arrow letters for direction in the script), `T` tripwire, `G` generator / relay, `K` key door, `Y` secret
 wall, `e` event spot, `P` patrol; check every letter against `FloorHazard.MARKERS` and the Spire's letters before use.
@@ -364,10 +374,10 @@ Rows are plan rows, **not** step numbers. Stages run in order; rows inside a bat
 | R3-06 | B | **Overseer:** Reboot, Lockdown posts, Focus; underlings; Prototype Elite modules | same | R3-05 | same | big | ✅ step 225 |
 | R3-07 | B (parallel with R3-05) | **Evolved experiments:** Voltoad, Splicerling (+ specimen tank), Cablestalker (conduit travel, cable snare + drag); region 3 recipe set (+25% budget, attack slots unchanged) | same | R3-01, R3-04 | same | big | ✅ Step 222 |
 | R3-08 | **C Field** | **Grounds map:** districts, ring and shortcuts, Field Office, courses, packs, hunt kinds, gate, waystone | `field-area` | R3-01..07 | `--smoke` + `--region aetherworks` | big | ✅ step 226 |
-| R3-09 | C | **Relays, alarm, terminals:** relay puzzle + security wake, the alarm (pips, lockdown, drop pod), lab terminals + studies + schematic pickups (`PlayerProgress`, Compendium), prism relays and breaker panels (puzzle kit), field events, Proving Range | `field-area`, `dungeon` (puzzle kit), `ui-feature` | R3-08 | unit + `--region aetherworks` | big | ⬜ |
-| R3-10 | C | **Lockdown Siege:** drop pods, lane laser switches, Door Core (sweeps, Reboot pulse, relay coil) | `region`, GDD 19 | R3-08 | `--region aetherworks --at siege` + `--full` | big | ⬜ |
-| R3-11 | C | **Grounds look:** decayed-tech dressing, verdigris tints, cracked domes, conduits; props via `build_field_props.py`; Vulkan renders | `field-area`, `creature-model` | R3-08 | unit + renders + `--smoke` | medium | ⬜ |
-| R3-12 | C | **Portal entry:** listed after the Hollow's clear, camp board lines, saves with defaults | `region` (portal-entry.md) | R3-10 | `--smoke` + save test | light | ⬜ |
+| R3-09 | C | **Relays, alarm, terminals:** relay puzzle + security wake, the alarm (pips, lockdown, drop pod), lab terminals + studies + schematic pickups (`PlayerProgress`, Compendium), prism relays and breaker panels (puzzle kit), field events, Proving Range | `field-area`, `dungeon` (puzzle kit), `ui-feature` | R3-08 | unit + `--region aetherworks` | big | ✅ step 227 |
+| R3-10 | C | **Lockdown Siege:** drop pods, lane laser switches, Door Core (sweeps, Reboot pulse, relay coil) | `region`, GDD 19 | R3-08 | `--region aetherworks --at siege` + `--full` | big | ✅ step 230 |
+| R3-11 | C | **Grounds look:** decayed-tech dressing, verdigris tints, cracked domes, conduits; props via `build_field_props.py`; Vulkan renders | `field-area`, `creature-model` | R3-08 | unit + renders + `--smoke` | medium | ✅ step 229 |
+| R3-12 | C | **Portal entry:** listed after the Hollow's clear, camp board lines, saves with defaults | `region` (portal-entry.md) | R3-10 | `--smoke` + save test | light | ✅ step 232 |
 | R3-13 | **D Dungeon** | **Crucible 1:** map (~560 cells), atrium + lift stages, three wings, generators re-arming security, key door, 3 shrines + safe room, 4 secrets, minimap, `Distortion.DUNGEONS` entry | `dungeon` | R3-02..09 | `--region aetherworks --at dungeon` | big | ⬜ |
 | R3-14 | D | **Crucible 2:** Reactor Climb and the combination room, dungeon events (6 kinds), dressing, bot route, bench scenario `crucible` | `dungeon`, `benchmark` | R3-13 | `--full` once + bench | big | ⬜ |
 | R3-15 | D | **Patient Nine** mini-boss (pipe run, tanks, graft surge) | `enemy-kind`, `creature-model`, `dungeon` | R3-13 | boss bot run | medium | ⬜ |
@@ -422,6 +432,7 @@ merge to main when verified, and tick the row's Status with the step number.
 - **D10 Two mini-bosses:** Patient Nine (Specimen Holding, the Override Key) and the Custodian (the Reactor, generator 3).
 - **D11 Movement pieces:** launch pads, rail platforms, failing grates, grav lifts, extending gantries, conveyors. Not
   built: zip lines, the high-jump strip.
+- **D12 Specimen Zero is a clear step up** from the first two bosses: skilled movement and coordination, not stats (see Bosses).
 
 ## Research (18 Dec 2026)
 - **Machines with parts you strip** (Horizon Zero Dawn): first versions of a machine show their weak point; later,

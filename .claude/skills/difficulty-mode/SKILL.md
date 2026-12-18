@@ -33,7 +33,7 @@ Rules: GDD 10 (`docs/gdd/10-difficulty.md`); balance targets in GDD 09 Balance p
 4. The unlock (normally automatic through `best_mode >= m - 1`) and its message, the Mode Stone row and its lock text.
 5. The Compendium entry, the patch notes line, GDD 10's table and the glossary in `docs/gdd/README.md`.
 6. **Tests:** copy `tests/unit/test_very_hard.gd` (unlock, tables, siege, Leviathan, bag size).
-7. **Checks:** unit tests, then `tools/sh/check.sh --full` (the hook classes difficulty files as needing it), and
+7. **Checks:** unit tests, then `tools/sh/check.sh --late` (its Hard phase; `--full` only if field or Spire files changed too: `tools/sh/scope.py`), and
    a `balance-pass` in Spire-only form at the new mode to compare with GDD 09's targets.
 8. Retuning an existing mode is steps 2–3, 6–7 only. Per AGENTS.md, a change to balance rules or to which
    mode unlocks what is a "big decision": ask the advisor once with the choice narrowed down.

@@ -81,13 +81,13 @@ and are not migrated. Kills by DoT do not fire `kill` yet.
   Builds pair an *applier* (a status they put on often) with a *detonator* (the status that cashes it in).
 - **First set** (owner chose all five; **settled in step 150**, numbers in `Tuning.REACTIONS`, code in `Reactions`):
 
-| Reaction | Pair | Effect |
-|---|---|---|
-| **Shatter** | Chill + Burn | Ice-and-steam burst: a big hit on the target, half of it to enemies within 2.5 m |
-| **Conduct** | Shock + Chill | The shock arcs through every Chilled enemy within 6 m and Numbs them |
-| **Blight Flare** | Poison + Burn | The poison ignites: a 3 m fire-and-poison burst that Burns and Poisons every enemy in it (never you; built as an instant burst, not a lingering field) |
-| **Sunder** | Weaken + Exposed | The enemy staggers and takes +30% for 4 s |
-| **Arc Bleed** | Shock + Bleed | The bleed jumps to 2 enemies nearby |
+| Reaction | Pair | Effect | Leaves (step 234) |
+|---|---|---|---|
+| **Shatter** | Chill + Burn | Ice-and-steam burst: a big hit on the target, half of it to enemies within 2.5 m | Exposed on the target **(proposal)** |
+| **Conduct** | Shock + Chill | The shock arcs through every Chilled enemy within 6 m and Numbs them | Numb |
+| **Blight Flare** | Poison + Burn | The poison ignites: a 3 m fire-and-poison burst that Burns and Poisons every enemy in it (never you; built as an instant burst, not a lingering field) | Burn + Poison |
+| **Sunder** | Weaken + Exposed | The enemy staggers and is **Sundered**: +30% taken for 4 s | Sundered |
+| **Arc Bleed** | Shock + Bleed | The bleed jumps to 2 enemies nearby | Bleed |
 
 - **Limits** (owner): after a reaction, that enemy can't react again for about 3 s (like the stun guard).
   **Bosses and mini-bosses** never take a reaction's control part (stagger, Numb); its damage still lands, and
@@ -96,13 +96,22 @@ and are not migrated. Kills by DoT do not fire `kill` yet.
   set one off; statuses a reaction makes cannot react (no chains: one Blight Flare in a pack is one reaction). Numb does
   not count as Chill. Damage is a multiple of the triggering hit (or STR × 1.5 when the status came without a hit) and goes
   through `receive`, so Exposed, wards and a boss's break gauge all see it. Sunder is +30% taken for 4 s plus a 1.2 s
-  stagger (a boss gets the +30%, not the stagger). Shapes: Shatter ring of ice spikes, Conduct zigzag bolts, Blight
+  stagger (a boss gets the +30%, not the stagger; since step 234 the +30% is the Sundered status). Shapes: Shatter ring of ice spikes, Conduct zigzag bolts, Blight
   Flare swelling cloud, Sunder an X slammed down, Arc Bleed curved slashes (`ReactionFx`); sounds `react_*` (`SfxSynth`).
 - **Family defaults (settled, `Tuning.FAMILY_STATUS`)**: Longblade Bleed 8%, Twinblades Poison 6%, Greatblade Weaken 8%,
   Double-Head Axe Weaken 8%, Honed Axe Bleed 25%, Thin Axe Exposed 8%, Spear Bleed 8%, Rapier Exposed 35% on crit, Lance
   Shock 6%, Warhammer Weaken 10%, Mace Exposed 8%, Flail Bleed 8%, Handcannon Exposed 8%, Rifle Exposed 25% on crit,
   Scattergun Bleed 5% (per pellet), Launcher Weaken 8%, Lobber Poison 8%, Burner Burn 30%, Gauntlets Weaken 8%, Talons
   Bleed 15%, Breakers Exposed 8%. Element infusion: 20% per hit; if it gives the status the family already applies, one roll.
+- **Every reaction leaves a status (step 234).** Sunder's +30% taken is the status **Sundered** (`Enums.Status.SUNDERED`,
+  `Tuning.STATUSES`, 4 s, ×1.3 taken, multiplies with Exposed; it was a hidden meta multiplier before). Only Sunder applies
+  it; bosses and mini-bosses get it (it is not control). It shows as a split-shield-and-X glyph (`UiIcon` `st_sundered`) in
+  amber over the enemy's head (the one debuff in that row, next to its buffs), three turning X marks on the body (`StatusFx`,
+  first in `PRIORITY`) and a Compendium page. **Shatter leaves Exposed** on the target and **Overload leaves Weaken** on
+  everything in its blast (`Tuning.REACTIONS` `leaves`; **(proposal)**: the owner may swap them). A left status never
+  sets anything off when it lands (no chains) and is never one of its own reaction's pair; once the 3 s reaction pause ends
+  it is an ordinary aura, so Shatter then Weaken is a Sunder, and Overload then Exposed is one too. `Reactions.LEAVES` lists
+  what each reaction leaves (the Compendium's "Leaves" row).
 - **Overload (step 219, R3-04):** a sixth reaction, Shock + Burn: a 3 m arc blast (`Tuning.REACTIONS`); robots in it lose a plate and short-circuit for twice as long. The robot/experiment family rules (plates, half Poison/Bleed, short-circuit at full Shock, wrecks that an Overseer reboots, Burn x1.5 on experiments) are `RobotRules` / `RobotWreck`, numbers in `Tuning.ROBOT`; see `docs/PLAN-region3.md`.
 - **Region 3 loot and build pieces (step 223, R3-18):** two lab chips, *Grounding* (armor: Shock on you shorter, 35/50/65%) and *Plate Breaker* (weapon: +30/60/90% damage to robot plates), read by `Equipment.lab_chip`; they, Fire/Thunder resistance chips and Lab Scrap (`Tuning.LAB_SCRAP`, robot kills) drop only from the lab band (`LootFactory.make(..., lab)`: robots and experiments), and the Chip Shop stocks Thunder resist, Grounding and Plate Breaker once a robot or experiment has been met (`PlayerProgress.lab_open`). Armor perk *Insulated* (first laser hit every 8 s halved, `Tuning.PERK`) rolls on the three cores. Three slot-2 relics ride two new BuildEvents triggers (`status`, `reaction`): *Arc Coil*, *Meltdown Cell*, *Scrapper's Hook*; four boss uniques wait for their bosses (Specimen Zero x2, Patient Nine, Custodian). **Schematics** (`Schematics`, saved set `PlayerProgress.schematics`, Forge page): 8 fixed-perk armor pieces crafted for `Tuning.SCHEMATIC_COST` Lab Scrap and shards at `Tuning.SCHEMATIC_GRADE`; R3-09/13/14 place the pickups with `Schematics.unlock`.
 - Each reaction has its own shape on the body and a sound (`Sfx.play` on the contact), never colour alone (GDD 16).

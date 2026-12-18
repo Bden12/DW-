@@ -172,12 +172,12 @@ static func stat_body(id: String) -> String:
 
 ## Step 150 (GDD 22): the reactions in words; the numbers are read from Tuning.REACTIONS.
 const REACTION_TEXT := {
-	&"shatter": {"what": "Chill meets Burn: ice and steam burst. A big hit on the target, and half of it to every enemy within 2.5 m.", "shape": "a ring of eight ice spikes"},
+	&"shatter": {"what": "Chill meets Burn: ice and steam burst. A big hit on the target, and half of it to every enemy within 2.5 m. The ice cracks the target open: it is left Exposed.", "shape": "a ring of eight ice spikes"},
 	&"conduct": {"what": "Shock meets Chill: the shock arcs through every Chilled enemy within 6 m, hitting each and Numbing it (bosses are hit, not Numbed).", "shape": "a zigzag bolt to each enemy it reaches"},
 	&"blight": {"what": "Poison meets Burn: the poison ignites in a 3 m cloud that Burns and Poisons every enemy in it (never you).", "shape": "a swelling cloud of blobs"},
-	&"sunder": {"what": "Weaken meets Exposed: the enemy staggers and takes +30% damage for 4 s (a boss takes the extra damage, not the stagger).", "shape": "an X slammed over the body"},
+	&"sunder": {"what": "Weaken meets Exposed: the enemy staggers and is Sundered, taking +30% damage for 4 s (a boss is Sundered too, but never staggered).", "shape": "an X slammed over the body"},
 	&"arc_bleed": {"what": "Shock meets Bleed: the bleed jumps to 2 enemies within 5 m.", "shape": "a curved slash to each enemy it jumps to"},
-	&"overload": {"what": "Shock meets Burn: a 3 m arc blast hits the target and, for less, every enemy near it. A robot caught in it also loses a plate and short-circuits for twice as long.", "shape": "a flash ring on the ground and a bolt to each enemy it caught"},
+	&"overload": {"what": "Shock meets Burn: a 3 m arc blast hits the target and, for less, every enemy near it. Everything in it is left Weakened. A robot caught in it also loses a plate and short-circuits for twice as long.", "shape": "a flash ring on the ground and a bolt to each enemy it caught"},
 }
 
 # --- Statuses ----------------------------------------------------------------------------------
@@ -221,6 +221,9 @@ const STATUS_TEXT := {
 	Enums.Status.HASTENED: {"what": "A buff: faster movement.",
 		"from": "The Swift Stream in the field; Hasted elite traits.",
 		"cure": "It wears off by itself. Disks never remove a buff."},
+	Enums.Status.SUNDERED: {"what": "Its guard is broken open: it takes +30% damage from everything. Stacks with Exposed.",
+		"from": "Only your Sunder reaction (Weaken meets Exposed). Bosses are Sundered too.",
+		"cure": "It wears off by itself after a few seconds."},
 }
 
 # --- Elements, weapon types ----------------------------------------------------------------------

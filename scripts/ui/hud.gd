@@ -21,6 +21,7 @@ var prompt_source: Callable
 var boss: Enemy
 ## The Gate Siege in the field (GDD 19), shown while it is on.
 var siege: GateSiege
+var _alarm_label: Label   # step 227 (R3-09): the lab alarm's bell and pips
 ## Returns the run timer line ("" = hide).
 var timer_source: Callable
 var minimap: Minimap
@@ -161,6 +162,7 @@ func _ready() -> void:
 	_build_slots()
 	_build_boss()
 	_build_siege()
+	_build_alarm()
 	_center = UiStyle.label(self, "", 44, UiStyle.TEXT, UiStyle.font(0.5, 6), 10)
 	_center.position = Vector2(0, 250)
 	_center.size = Vector2(1600, 70)
@@ -363,6 +365,25 @@ func _build_boss() -> void:
 	_boss_state = UiStyle.label(_boss_box, "", 13, UiStyle.AQUA, UiStyle.font(0.35, 4), 4)
 	_boss_state.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_boss_box.visible = false
+
+
+## Step 227 (R3-09): the lab alarm, top centre under the siege box. Shape and number (bell, filled and empty pips), not colour alone.
+func _build_alarm() -> void:
+	_alarm_label = UiStyle.label(self, "", 22, Color(1.0, 0.8, 0.4), UiStyle.font(0.5, 5), 6)
+	_alarm_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_alarm_label.offset_left = -300.0
+	_alarm_label.offset_right = 300.0
+	_alarm_label.offset_top = 120.0
+	_alarm_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_alarm_label.visible = false
+
+
+## `text` is LabAlarm.hud_text(): empty hides it.
+func set_alarm(text: String) -> void:
+	if _alarm_label == null:
+		return
+	_alarm_label.text = "🔔 " + text if text != "" else ""
+	_alarm_label.visible = text != ""
 
 
 func _build_siege() -> void:

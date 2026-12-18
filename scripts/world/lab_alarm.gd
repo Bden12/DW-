@@ -1,0 +1,96 @@
+class_name LabAlarm
+extends Node
+## The Grounds' alarm (step 227, plan row R3-09; PLAN-region3 "The alarm", owner decision D4). Three pips:
+## a tripwire crossing or a Sentry that sees you first adds one; one falls every FALL seconds of quiet. At three, a
+## LOCKDOWN (LOCKDOWN seconds): `lockdown_started` (the field drops a pod with a reinforcement squad, warned by a red
+## circle). Killing the Sentries or breaking an alarm box ends it early (`end_lockdown`). Pips always fall back (a
+## lockdown ends at zero), and the alarm never blocks the route. HUD: a bell with pips, shape and number, not colour alone.
+signal changed(pips: int, lockdown_left: float)
+signal lockdown_started
+signal lockdown_ended(early: bool)
+
+const MAX_PIPS := 3
+const FALL := 20.0
+const LOCKDOWN := 20.0
+
+var pips := 0
+var quiet := 0.0
+var lockdown_left := 0.0
+var raised_total := 0
+var lockdowns := 0
+var _locked := false
+var silenced := false           # an alarm box was broken: no more pips this trip
+
+
+func _ready() -> void:
+	add_to_group("alarm_listeners")
+
+
+func in_lockdown() -> bool:
+	return _locked
+
+
+## A Sentry saw a player first (Enemy._raise_alarm calls this through the "alarm_listeners" group).
+func sentry_spotted(_by: Node) -> void:
+	raise()
+
+
+## A tripwire's `tripped` signal raises one pip.
+func watch_tripwire(h: LaserHazard) -> void:
+	h.tripped.connect(func(_p): raise())
+
+
+func raise() -> void:
+	if in_lockdown() or silenced:
+		return
+	raised_total += 1
+	pips = mini(pips + 1, MAX_PIPS)
+	quiet = 0.0
+	if pips >= MAX_PIPS:
+		lockdown_left = LOCKDOWN
+		_locked = true
+		lockdowns += 1
+		lockdown_started.emit()
+	changed.emit(pips, lockdown_left)
+
+
+func end_lockdown(early: bool = true) -> void:
+	if not in_lockdown():
+		return
+	lockdown_left = 0.0
+	_locked = false
+	pips = 0
+	quiet = 0.0
+	lockdown_ended.emit(early)
+	changed.emit(pips, lockdown_left)
+
+
+func advance(delta: float) -> void:
+	if in_lockdown():
+		lockdown_left -= delta
+		if lockdown_left <= 0.0:
+			end_lockdown(false)
+		else:
+			changed.emit(pips, lockdown_left)
+	elif pips > 0:
+		quiet += delta
+		if quiet >= FALL:
+			quiet = 0.0
+			pips -= 1
+			changed.emit(pips, lockdown_left)
+
+
+func _process(delta: float) -> void:
+	advance(delta)
+
+
+## The HUD's text: a bell and three pips (filled = raised), plus the lockdown clock.
+func hud_text() -> String:
+	if pips == 0 and not in_lockdown():
+		return ""
+	var s := "ALARM "
+	for i in MAX_PIPS:
+		s += "●" if i < pips else "○"
+	if in_lockdown():
+		s += "  LOCKDOWN %d" % ceili(lockdown_left)
+	return s

@@ -103,6 +103,14 @@ var expected_lanes := 0
 ## Region 2 extras from the slot (step 130): the sap you start with, the flooding lane, the save flag.
 var start_sap := START_SAP
 var flood_lanes := false
+## Step 230 (the Lockdown Siege, region 3): drop pods land walkers mid-lane (a wave entry with "pod": true) and
+## each lane has a switch that raises a security fence across it.
+var fences_on := false
+var fences: Array[LaneFence] = []
+var switches: Array[FenceSwitch] = []
+var _drops: Array = []         # [{t, at, lane, kind, count, warned, ring}]
+var pods_landed := 0
+var fence_holds := 0           # walkers a fence has stopped (counted once each, for tests and the bot)
 var flag: StringName = FLAG
 var _flood_lane := -1          # the lane marked for (or flooded in) the coming wave
 var _flood_pools: Array[FloorHazard] = []
@@ -185,6 +193,8 @@ func build(p_layout: TileLayout, heart_at: Vector3) -> void:
 	for c in layout.find("P"):
 		plinths.append(layout.center_v(c))
 	_build_visuals()
+	if fences_on:
+		_build_fences()
 	for c in layout.find("S"):
 		_pod_cells.append(layout.center_v(c))
 		_add_pod(layout.center_v(c), _pods)
@@ -348,6 +358,7 @@ func _process(delta: float) -> void:
 			_launched_t += delta
 			walkers = walkers.filter(func(e): return is_instance_valid(e) and not e.is_dead())
 			_tick_burrows(delta)
+			_tick_drops(delta)
 			_tick_walkers()
 			var clear := _launched_t > 1.0 and walkers.is_empty() and not _emerging()
 			if _queued >= 0.0:
@@ -365,7 +376,7 @@ func _process(delta: float) -> void:
 
 
 func _emerging() -> bool:
-	if not _burrows.is_empty():
+	if not _burrows.is_empty() or not _drops.is_empty():
 		return true
 	if not is_inside_tree():
 		return false
@@ -443,8 +454,20 @@ func blight() -> bool:
 	return heart_kind == &"blightheart"
 
 
+## Region 3's Door Core (step 230): the station's security core, `RotHeart.core`.
+func core() -> bool:
+	return heart_kind == &"doorcore"
+
+
+## Whether this siege needs two built wards for the bot to hold (the leeches and the pods' walkers).
+func wants_bot_wards() -> bool:
+	return blight() or core()
+
+
 ## "The Blightheart" or "The Rotbloom heart", for the HUD and the messages.
 func heart_name() -> String:
+	if core():
+		return "THE DOOR CORE"
 	return "THE BLIGHTHEART" if blight() else "THE ROTBLOOM HEART"
 
 
@@ -457,11 +480,13 @@ func heart_maw() -> int:
 
 
 func _start_heart() -> void:
+	_clear_drops()
 	_set_state(State.HEART)
 	_runner_lane = 0
 	var i := heart_maw()
 	var h := RotHeart.new()
 	h.blight = blight()
+	h.core = core()
 	var lv := Difficulty.enemy_level(zone_min, zone_max, 1, mode)
 	h.setup(maws[i] + Vector3(0, 0, 0), lv, mode, rng.randi() | 1)
 	h.send_runners = _send_runners
@@ -521,6 +546,9 @@ func _launch(n: int) -> void:
 			continue
 		if entry.get("burrow", false):
 			_sink_column(lane_i, entry)
+			continue
+		if entry.get("pod", false):
+			_schedule_drop(lane_i, entry)
 			continue
 		var maker := _maker(entry.kind, lanes[lane_i], lv)
 		_column(SpawnStyle.start(self, "swarm", maws[lane_i], maker, entry.count, &"siege"))
@@ -847,6 +875,8 @@ func _pay_out() -> void:
 
 func _clear_walkers() -> void:
 	_clear_burrows()
+	_clear_drops()
+	_reset_fences()
 	for e in walkers:
 		if is_instance_valid(e):
 			e.remove_from_group("enemies")
@@ -1000,6 +1030,8 @@ func _tick_walkers() -> void:
 	for e in walkers:
 		if not is_instance_valid(e) or e.is_dead():
 			continue
+		if not fences.is_empty() and e.lane != null:
+			_hold_at_fence(e)
 		if _flooding and _flood_lane >= 0 and e.lane == lanes[_flood_lane] and not e.has_meta(&"venom"):
 			for at in flood_points(_flood_lane):
 				if Vector2(at.x - e.global_position.x, at.z - e.global_position.z).length() <= FLOOD_RADIUS:
@@ -1408,3 +1440,120 @@ func next_wave_text() -> String:
 	if flood_lanes and _flood_lane >= 0 and state == State.BREATHER:
 		flood = "  ·  LANE %d FLOODS" % (_flood_lane + 1)
 	return ("NEXT  ·  " if state == State.WAVE else "") + "  ·  ".join(parts) + flood
+
+
+# --- Region 3: the Lockdown Siege's drop pods and lane fences (step 230) ----------------------------------
+
+## Where on its lane a pod lands (a share of the lane's length), how long the landing is marked, and how long
+## after the wave comes out it falls.
+const POD_AT := 0.6
+const POD_WARN := 1.5
+const POD_DELAY := 7.0
+const POD_RADIUS := 3.2
+## Where a lane's fence stands (a share of its length: ahead of the pods' landing spot).
+const FENCE_AT := 0.4
+
+
+## A wave entry with "pod": true falls from the sky mid-lane POD_DELAY s after the wave starts.
+func _schedule_drop(lane_i: int, entry: Dictionary) -> void:
+	var l := lanes[lane_i]
+	_drops.append({"t": POD_DELAY, "at": l.point_at(l.length * POD_AT), "lane": lane_i, "kind": entry.kind,
+		"count": entry.count, "warned": false, "ring": null, "pod": null})
+
+
+func _tick_drops(delta: float) -> void:
+	var lv := Difficulty.enemy_level(zone_min, zone_max, 1, mode)
+	for d in _drops.duplicate():
+		d.t -= delta
+		if not d.warned and d.t <= POD_WARN:
+			d.warned = true
+			d.ring = AttackTelegraph.circle(self, d.at, POD_RADIUS, maxf(d.t, 0.1), AttackTelegraph.SPAWN)
+			d.pod = _pod_mesh(d.at)
+			_play("rot_tell", d.at)
+		if d.t <= 0.0:
+			_drops.erase(d)
+			pods_landed += 1
+			if is_instance_valid(d.pod):
+				d.pod.position.y = 0.0
+				var pod: Node3D = d.pod
+				if is_inside_tree():
+					get_tree().create_timer(6.0).timeout.connect(func():
+						if is_instance_valid(pod):
+							pod.queue_free())
+				else:
+					pod.queue_free()
+			ImpactFx.burst(self, d.at + Vector3(0, 0.5, 0), Vector3.UP, Color(1.0, 0.75, 0.3), 14)
+			var maker := _maker(d.kind, lanes[d.lane], lv, -1, d.at)
+			_column(SpawnStyle.start(self, "swarm", d.at, maker, d.count, &"siege"))
+
+
+## The pod itself: a squat alloy capsule that drops in from above while its landing is marked.
+func _pod_mesh(at: Vector3) -> Node3D:
+	var n := Node3D.new()
+	var m := MeshInstance3D.new()
+	var cm := CapsuleMesh.new()
+	cm.radius = 1.3
+	cm.height = 3.0
+	m.mesh = cm
+	m.material_override = EnvMaterials.flat(Color(0.3, 0.36, 0.33), Color(1.0, 0.72, 0.25), 0.4)
+	m.position.y = 1.5
+	n.add_child(m)
+	n.position = at + Vector3(0, 30.0, 0)
+	add_child(n)
+	if is_inside_tree():
+		var tw := n.create_tween()
+		tw.tween_property(n, "position:y", at.y, POD_WARN).set_ease(Tween.EASE_IN)
+	return n
+
+
+func _clear_drops() -> void:
+	for d in _drops:
+		if is_instance_valid(d.ring):
+			d.ring.queue_free()
+		if is_instance_valid(d.pod):
+			d.pod.queue_free()
+	_drops.clear()
+
+
+## One fence per lane, `FENCE_AT` along it, and the nearest `X` cell's switch beside it.
+func _build_fences() -> void:
+	var wcells := layout.find("X")
+	for i in lanes.size():
+		var l := lanes[i]
+		var at := l.point_at(l.length * FENCE_AT)
+		var f := LaneFence.new()
+		f.setup(i, at, l.point_at(l.length * FENCE_AT + 1.0) - l.point_at(l.length * FENCE_AT - 1.0))
+		add_child(f)
+		fences.append(f)
+		var best := Vector3.ZERO
+		var best_d := INF
+		for c in wcells:
+			var p := layout.center_v(c)
+			var d := Vector2(p.x - at.x, p.z - at.z).length()
+			if d < best_d:
+				best_d = d
+				best = p
+		if wcells.is_empty():
+			best = at + Vector3(4.0, 0, 0)
+		var sw := FenceSwitch.new()
+		sw.fence = f
+		sw.position = best
+		add_child(sw)
+		switches.append(sw)
+
+
+func _reset_fences() -> void:
+	for f in fences:
+		if is_instance_valid(f):
+			f.reset()
+
+
+## A walker that reaches a raised fence stands in front of it until it drops (never hurt: D3).
+func _hold_at_fence(e: Enemy) -> void:
+	for f in fences:
+		if f.lane_i < lanes.size() and e.lane == lanes[f.lane_i] and f.holds(e.global_position):
+			if e.lane_hold <= 0.0 and not e.has_meta(&"fence_held"):
+				e.set_meta(&"fence_held", true)
+				fence_holds += 1
+			e.lane_hold = 0.25
+			return

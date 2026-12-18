@@ -18,6 +18,7 @@ extends SceneTree
 ##   map    — the full map after walking the first half of the valley
 ##   fullmap — the full map with everything revealed: the field and the Spire
 ##   waystone, waystone_asleep — the Waystone close, awake / asleep (step 77)
+##   aw_dock, aw_gardens, aw_dome, aw_range, aw_yard — the Aetherworks Grounds' look (step 229)
 ##   grove  — the first grove of trees; add the word "collisions" after the PNG path to draw every
 ##            collision shape (any view): render.sh screenshot_field gate out.png collisions
 ##   xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/screenshot_field.gd -- <view> out.png
@@ -50,7 +51,7 @@ func _process(_delta: float) -> bool:
 	if frames == 1:
 		# The camp is its own area: go through the Realm Portal so the region (field + Spire) is
 		# loaded. On the first frame, once the arena's _ready has built its menus.
-		var id: StringName = GloamfenField.ID if _gloamfen() else SaltmereFlats.ID
+		var id: StringName = AetherworksField.ID if view.begins_with("aw_") else (GloamfenField.ID if _gloamfen() else SaltmereFlats.ID)
 		var def := RegionDef.by_id(id)
 		if def.unlock_after != &"" and not arena.progress.dungeon_records.has(def.unlock_after):
 			arena.progress.dungeon_records[def.unlock_after] = {"best_time": 600.0, "best_mode": 0}   # open the region for the shot (no save)
@@ -197,6 +198,16 @@ func _process(_delta: float) -> bool:
 				arena.rig.yaw = deg_to_rad(25.0)
 				arena.apply_look(1.0)
 
+			"aw_dock", "aw_gardens", "aw_dome", "aw_range", "aw_yard":
+				# Step 229 Grounds look views: [col, row, distance, pitch, yaw].
+				var av: Array = {"aw_dock": [16, 45, 22.0, 34.0, 20.0], "aw_gardens": [9, 28, 18.0, 36.0, 15.0],
+					"aw_dome": [25, 33, 60.0, 24.0, 0.0], "aw_range": [28, 12, 20.0, 36.0, 15.0],
+					"aw_yard": [43, 28, 26.0, 38.0, 20.0]}[view]
+				at = l.center(av[0], av[1])
+				arena.rig.distance = av[2]
+				arena.rig.pitch_degrees = av[3]
+				arena.rig.yaw = deg_to_rad(av[4])
+				arena.apply_look(1.0)
 			"gf_stilthome", "gf_mere", "gf_lily", "gf_tangle", "gf_caps":
 				# Step 142 Gloamfen look views: [col, row, distance, pitch, yaw].
 				var v: Array = {"gf_stilthome": [20, 35, 15.0, 32.0, 25.0], "gf_mere": [23, 30, 26.0, 30.0, 10.0],
@@ -589,24 +600,46 @@ func _guard(player: PlayerController, f: SaltmereFlats) -> bool:
 	return frames > 1500
 
 
-## GUN_ROUNDS=Handcannon,Rifle,... (RoundFx): one slow round per family side by side in front of the player,
-## each in its weapon's colour, saved a few frames after launch.
+## GUN_ROUNDS=Handcannon,Rifle,... (RoundFx): one slow round per family side by side ahead of the player,
+## each in its weapon's colour and fired the way the game fires it (blast families as blast rounds, the
+## Scattergun as a 5-pellet spread), saved a few frames after launch. The south bank pack and the HUD are
+## cleared first (step 237: they used to swallow the rounds before the shot). Prints one
+## "round <family> crop x y w h" line per family, a box round it in the saved image, for per-family crops.
 func _gun_rounds(player: PlayerController) -> bool:
 	if frames == 40:
-		var list: PackedStringArray = OS.get_environment("GUN_ROUNDS").split(",")
+		for e in root.get_tree().get_nodes_in_group("enemies"):
+			e.queue_free()
+		arena.hud.visible = false
+		arena.rig.distance = 11.0
+	var list: PackedStringArray = OS.get_environment("GUN_ROUNDS").split(",")
+	var gap := 2.6
+	if frames == 44:
 		for i in list.size():
 			var dir := Vector3(0, 0, -1)
-			var from := player.global_position + Vector3((i - (list.size() - 1) * 0.5) * 2.4, 0.9, -2.0)
-			var col: Color = SliceContent.weapon(list[i]).color
-			var shot: Projectile
-			if list[i] == "Lobber":   # a lobbed blast round with its landing circle
-				shot = Projectile.fire_blast(player.get_parent(), from, dir, 2.5, 5.0, Callable(), col, true, 0.24)
-				shot.show_landing(3.0)
-			else:
-				shot = Projectile.fire(player.get_parent(), from, dir, 2.5, 12.0, func(_t): pass, col, true, 0.18)
-			RoundFx.attach(shot, dir, list[i])
-			RoundFx.muzzle(player.get_parent(), from + dir * 0.5, dir, col)
-	if frames == 52:
+			var from := player.global_position + Vector3((i - (list.size() - 1) * 0.5) * gap, 0.9, -0.5)
+			var w := SliceContent.weapon(list[i])
+			var pellets := 5 if list[i] == "Scattergun" else 1
+			for p in pellets:
+				var d := dir.rotated(Vector3.UP, deg_to_rad(lerpf(-12.0, 12.0, p / 4.0)) if pellets > 1 else 0.0)
+				var shot: Projectile
+				if w.blast_radius > 0.0:
+					shot = Projectile.fire_blast(player.get_parent(), from, d, 0.8, 4.0, func(_at): pass,
+						w.color, w.lob, 0.24)
+					if w.lob:
+						shot.show_landing(minf(w.blast_radius, 1.2))
+				else:
+					shot = Projectile.fire(player.get_parent(), from, d, 0.8, 12.0, func(_t): pass, w.color, true,
+						0.12 if pellets > 1 else 0.18)
+				RoundFx.attach(shot, d, list[i])
+			RoundFx.muzzle(player.get_parent(), from + dir * 0.5, dir, w.color)
+	if frames == 58:
+		var cam := root.get_viewport().get_camera_3d()
+		for i in list.size():
+			var mid := player.global_position + Vector3((i - (list.size() - 1) * 0.5) * gap, 0.9, -1.5)
+			var a := cam.unproject_position(mid + Vector3(-gap * 0.5, 0, -1.6))
+			var b := cam.unproject_position(mid + Vector3(gap * 0.5, -0.9, 1.6))
+			print("round %s crop %d %d %d %d" % [list[i], minf(a.x, b.x), minf(a.y, b.y),
+				absf(b.x - a.x), absf(b.y - a.y)])
 		root.get_viewport().get_texture().get_image().save_png(out_path)
 		return true
 	return false

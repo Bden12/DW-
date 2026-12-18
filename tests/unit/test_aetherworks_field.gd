@@ -47,7 +47,7 @@ func _flood(l: TileLayout, open_y: bool) -> Dictionary:
 		for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 			var n: Vector2i = c + d
 			var ch := l.at(n.x, n.y)
-			if seen.has(n) or ch == "" or ch == "#" or ch == "f" or (ch == "y" and not open_y):
+			if seen.has(n) or ch == "" or ch == "#" or ch == "f" or ch == "W" or (ch in "yD" and not open_y):
 				continue
 			seen[n] = true
 			q.append(n)
@@ -57,10 +57,13 @@ func _flood(l: TileLayout, open_y: bool) -> Dictionary:
 func test_everything_is_reachable_on_foot_with_the_shutters_shut() -> void:
 	var l := AetherworksField.make_layout()
 	var seen := _flood(l, false)
-	for ch in ["N", "h", "u", "w", "E", "p", "q", "z", "e", "$", "g", "G", "K", "l", "a"]:
+	for ch in ["N", "h", "u", "w", "E", "p", "q", "z", "e", "$", "g", "K", "l", "a"]:
 		for c in l.find(ch):
 			check(seen.has(c), "%s at %s is reachable without a shortcut" % [ch, str(c)])
 	var opened := _flood(l, true)
+	for c in l.find("G"):
+		check(opened.has(c), "relay %s is reachable once the doors are open" % str(c))
+		check(seen.has(c) == (c == Vector2i(38, 10)), "only the Range's relay stands in the open (%s)" % str(c))
 	for c in l.find("y"):
 		check(opened.has(c), "shutter %s is walkable once open" % str(c))
 
@@ -88,7 +91,7 @@ func _dist(l: TileLayout, start: Vector2i) -> Dictionary:
 		for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 			var n: Vector2i = c + d
 			var ch := l.at(n.x, n.y)
-			if dist.has(n) or ch == "" or ch == "#" or ch == "f" or ch == "y":
+			if dist.has(n) or ch == "" or ch == "#" or ch == "f" or ch == "y" or ch == "W" or ch == "D":
 				continue
 			dist[n] = dist[c] + 1
 			q.append(n)
@@ -180,6 +183,14 @@ func test_the_field_builds_with_everything_on_it() -> void:
 	check(f.scout != null, "the Scout stands at the Field Office")
 	check(f.chests.size() >= 9, "chests: %d" % f.chests.size())
 	check(f.blooms.size() >= 5, "blooms: %d" % f.blooms.size())
+	f.queue_free()
+
+
+func test_the_grounds_are_dressed_in_decayed_tech() -> void:
+	var f := _build(1, Enums.Mode.NORMAL)
+	for kind in ["moss", "conduit", "lamp", "vein", "domelet", "streak", "dome_vine", "dome_crack"]:
+		check(f.counts.get(kind, 0) > 0, "dressing: %s (%d)" % [kind, f.counts.get(kind, 0)])
+	check(f.counts.get("domelet", 0) <= AetherworksField.DOMELET_MAX, "few domelets")
 	f.queue_free()
 
 

@@ -20,6 +20,10 @@ GRADE = ["Alpha", "Beta", "Gamma", "Delta", "Epsilon", "Zeta", "Omega"]
 ## A person's boss fight lasts this many times the bot's (GDD 09 bot reference: two to three).
 PERSON_PACE = 2.5
 
+# Tuning.GRADE_TECH_REQ (tech needed for each grade, Alpha..Omega).
+GRADE_TECH_REQ = [0, 150, 400, 800, 1300, 1900, 2600]
+
+
 def load(paths):
     runs = []
     for p in paths:
@@ -110,7 +114,7 @@ def main():
             person = (att + (PERSON_PACE - 1.0) * fight) / n
             print(f"  {a} at a person's pace: boss attacking {att / n:4.1f} of {fight / n:4.1f} s a fight;"
                   f" a person's fight {fight / n * PERSON_PACE:4.0f} s:"
-                  f" skilled {sk / att * person:4.0f}%  dodger {dg / att * person:4.0f}%  (target skilled ~140% Normal)")
+                  f" skilled {sk / att * person:4.0f}%  dodger {dg / att * person:4.0f}%  (Normal accepted: skilled ~630%, GDD 09 step 235)")
 
     print("\n== Would-be knock-outs and disks per run (4 HP disks, drink below 35%)")
     for n in ("bot", "dodger", "skilled"):
@@ -129,6 +133,21 @@ def main():
         rng = f"{min(e[0] for e in el)}-{max(e[1] for e in el)}" if el else "-"
         print(f"  {a:16} player Lv {med(lv):4.1f}   enemies Lv {rng}")
     print("  level after the Normal clear:", [r.get("normal_end_level") for r in runs], " at the end:", [r["level_end"] for r in runs])
+
+    print("\n== Weapon tech (GDD 04 tech pace): the run's top weapon type, median [grade]; accepted 18 Dec 2026 (GDD 09)")
+    def top(t):
+        return max(t.values()) if t else 0.0
+    def grade(v):
+        names = ["Alpha", "Beta", "Gamma", "Delta", "Epsilon", "Zeta", "Omega"]
+        return names[max(i for i, req in enumerate(GRADE_TECH_REQ) if v >= req)]
+    for a in sorted({a for r in runs for a in r.get("area_tech", {})}):
+        xs = [top(r["area_tech"][a]) for r in runs if a in r.get("area_tech", {})]
+        print(f"  {a:16} entering: {med(xs):6.1f} [{grade(med(xs))}]  runs {[round(x) for x in xs]}")
+    for key, label in (("normal_end_tech", "after the Normal clear"), ("tech_end", "at the end")):
+        xs = [top(r[key]) for r in runs if r.get(key)]
+        if xs:
+            print(f"  {label:22} {med(xs):6.1f} [{grade(med(xs))}]  runs {[round(x) for x in xs]}  "
+                  f"types {[max(r[key], key=r[key].get) for r in runs if r.get(key)]}")
 
     print("\n== Loot per run (median count by mode)")
     for m in ("Field", "Normal", "Hard"):

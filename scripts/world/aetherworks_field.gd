@@ -14,8 +14,10 @@ extends FieldArea
 ## Gardens and the Range) and the cargo rail on the Dock's east road (from the Yard). Each opens when you walk up
 ## to it from its far side and stays open.
 ## The map comes from tools/aetherworks_map.py (its docstring lists every glyph). The south edge is closed.
-## Slots left for the next rows: G relays, K console, l terminals (R3-09); the siege (R3-10); decayed-tech
-## dressing (R3-11, `_build_dressing`). The relays do not wake security yet and the gate stays locked.
+## Step 227 (R3-09): the three relays (two sit in walled pockets, W walls and D doors in the map), the blast-door console, the
+## alarm, twelve lab terminals and the Proving Range live in `puzzles` (GroundsPuzzles, grounds_puzzles.gd).
+## The Lockdown Siege (R3-10, step 230) is built into the doors' yard: `_build_siege` (maws M, lanes 1-4, plinths P, sap pods S,
+## fence switches X), the waystone w is its Wardheart and winning it opens the blast doors. Dressed by R3-11 (step 229, `_build_dressing`).
 
 const ID := &"aetherworks"
 const NAME := "Aetherworks Grounds"
@@ -29,56 +31,82 @@ const CRUCIBLE_NAME := "The Crucible"
 const FIELD_BAND := Vector2i(30, 35)
 const CRUCIBLE_BAND := Vector2i(30, 44)
 const SIEGE_FLAG := &"siege_aetherworks"
+## The Lockdown Siege: 7 waves (the plan's table), about +20% walkers a wave over the Blight Siege. Lanes 0-3 are the
+## map's 1-4 (north-west long, south long, east, the short rush lane); "pod": true entries drop mid-lane from wave 4.
+const SIEGE_START_SAP := 44
+const SIEGE_ELITES := {2: "Bulwark", 3: "Voltoad"}
+const SIEGE_WAVES := [
+	[{"lane": 0, "kind": "Splicerling", "count": 5}],
+	[{"lane": 0, "kind": "Splicerling", "count": 4}, {"lane": 1, "kind": "Sentry", "count": 3},
+		{"lane": 3, "kind": "Splicerling", "count": 3}],
+	[{"lane": 0, "kind": "Sentry", "count": 3}, {"lane": 2, "kind": "Splicerling", "count": 5},
+		{"lane": 3, "kind": "Voltoad", "count": 1}],
+	[{"lane": 1, "kind": "Bulwark", "count": 2}, {"lane": 2, "kind": "Sentry", "count": 3},
+		{"lane": 3, "kind": "Splicerling", "count": 4}, {"lane": 0, "kind": "Splicerling", "count": 3, "pod": true}],
+	[{"lane": 0, "kind": "Bulwark", "count": 1}, {"lane": 0, "kind": "Sentry", "count": 2},
+		{"lane": 1, "kind": "Splicerling", "count": 5}, {"lane": 2, "kind": "Voltoad", "count": 1},
+		{"lane": 3, "kind": "Sentry", "count": 2}, {"lane": 1, "kind": "Sentry", "count": 2, "pod": true}],
+	[{"lane": 0, "kind": "Voltoad", "count": 1}, {"lane": 0, "kind": "Sentry", "count": 3},
+		{"lane": 1, "kind": "Bulwark", "count": 1}, {"lane": 2, "kind": "Splicerling", "count": 5},
+		{"lane": 3, "kind": "Splicerling", "count": 4}, {"lane": 2, "kind": "Bulwark", "count": 1, "pod": true},
+		{"lane": 3, "kind": "Sentry", "count": 2, "pod": true}],
+	[{"lane": 0, "kind": "Overseer", "count": 1}, {"lane": 0, "kind": "Bulwark", "count": 1},
+		{"lane": 0, "kind": "Splicerling", "count": 4}, {"lane": 1, "kind": "Sentry", "count": 3},
+		{"lane": 1, "kind": "Voltoad", "count": 1}, {"lane": 2, "kind": "Bulwark", "count": 1},
+		{"lane": 2, "kind": "Sentry", "count": 2}, {"lane": 3, "kind": "Splicerling", "count": 5},
+		{"lane": 3, "kind": "Splicerling", "count": 3, "pod": true}, {"lane": 1, "kind": "Splicerling", "count": 4, "pod": true}],
+]
 const GATE_SHUT := "The Crucible's blast doors are sealed. The Lockdown must be broken first."
+const GATE_POWERED := "The blast doors have power, but the Lockdown holds them shut. Break it to open the Crucible."
 const MAP := [
 	"###################################################",
-	"##############...........E...........##############",
-	"##############.......................##############",
-	"##############.......................##############",
-	"##############....e......w......$....##############",
-	"##############................p.................###",
-	"##############..................................###",
-	"##############..................................###",
+	"##############M1111111...E...........##############",
+	"##############..SX....1...........S..##############",
+	"##############.........11.3333333333M##############",
+	"##############....eP..P..w..P..P$X...##############",
+	"##############...XS.....2.44..p...P.............###",
+	"##############M222222222....4......P............###",
+	"##############......SP......XM...S..............###",
 	"#############################################...###",
 	"####....................................#####...###",
-	"####...$............................$.G.#####...###",
+	"####...$..............l...........l.$.G.#####...###",
 	"####......................e.............#####...###",
 	"####.....,,,,,p,,,,,,,,,,,,,,,,,,,,,,,,,,,###...###",
 	"####.....,..............................#,###...###",
 	"####.....,...........e...............qg.#,###...###",
-	"####.....,......................a.......#,###...###",
-	"####.....,...............K..............#,###...###",
+	"####.....,......l...............a.......#,###...###",
+	"####.....,...............K..l...........#,###...###",
 	"#########,#######,#######################,###...###",
 	"#########,#######,##################.....,......###",
 	"#########,#######,##################.....,......###",
 	"###......,......#,##################.....,....$.###",
-	"###..g...,......#,##################.....,......###",
-	"###......,......#,##################.g...,..p...###",
-	"###......,......#,##################.....,......###",
-	"###..G...,.z....#,##################.....,......###",
-	"###......,......#,##################.....,......###",
-	"###...q..,......#,##################.....,.ffff.###",
+	"###..g..l,......#,##################.....,......###",
+	"###WWWW..,......#,##################.g...,..p...###",
+	"###W..D..,......#,##################.....,......###",
+	"###W.GW..,.z....#,##################.....,......###",
+	"###WWWW..,......#,##################.....,......###",
+	"###......,......#,##################.....,.ffff.###",
 	"###......,....e.#,##################.....,.ffff.###",
-	"###.$....,......#,##################.z...,.ffff.###",
+	"###.$..q.,......#,##################.z...,.ffff.###",
 	"###......,......#,##################.....,.ffff.###",
 	"###......,......#y##################.....,.ffff.###",
-	"###......,...$..#,##...........#####.....,......###",
-	"###......,......#,##...........#####.....,.....$###",
+	"###......,...$..#,##...........#####.....,...l..###",
+	"###.....l,......#,##...........#####.....,.....$###",
 	"###......,......#,##...........#####.....,..e...###",
 	"###......,......y,##...........#####...p.,......###",
-	"###......,......#,##...........#####.....,......###",
-	"###..g...,..p...#,#######,##########.....,......###",
-	"###......,......#,#######,##########.....,...G..###",
-	"###......,......#,#######,##########.....,.q....###",
-	"###......,......#,#######,##########.....,......###",
-	"###......,......#,#######,##########.....,......###",
+	"###......,......#,##...........#####.....,.l....###",
+	"###..g...,..p...#,#######,##########.....,..WWDW###",
+	"###......,......#,#######,##########.....,..WG.W###",
+	"###....l.,......#,#######,##########.....,..W..W###",
+	"###......,......#,#######,##########.....,..WWWW###",
+	"###......,......#,#######,##########..l..,q.....###",
 	"#########,##.....,.......,..ffff.......##,#########",
 	"#########,##.............,..ffff.......##,#########",
 	"#########,##.............,..ffff.......##,#########",
 	"#########,##....e......p.,..ffff....$..##,#########",
 	"#########,##........l....,.............##,#########",
 	"########,,,,,............,............,y,,#########",
-	"############.......h.N...,.......e.....############",
+	"############.......h.N...,.....l.e.....############",
 	"############.............,.............############",
 	"############..g.......u..,........$....############",
 	"############.............,.............############",
@@ -108,7 +136,7 @@ const PACK_AT := {
 	Vector2i(30, 5): "aw_warband",        # the blast doors (an Overseer leads)
 }
 ## Each relay's guard pack (R3-09 binds them to the relays), by the guard cell.
-const GUARD_AT := {Vector2i(6, 26): "aw_conduit_ambush", Vector2i(37, 14): "aw_skirmish", Vector2i(43, 38): "aw_overflow"}
+const GUARD_AT := {Vector2i(7, 28): "aw_conduit_ambush", Vector2i(37, 14): "aw_skirmish", Vector2i(42, 40): "aw_overflow"}
 ## Coolant vents round the Gardens' kill zone (cells).
 const KILL_ZONE_VENTS := [Vector2i(11, 35), Vector2i(13, 37), Vector2i(10, 37)]
 ## Cargo containers on the Dock (cells; each a solid 5 x 2.6 x 5 m box).
@@ -144,6 +172,7 @@ var scout: Npc
 var shutters := {}
 var pack_cells := {}                    # cell -> Array[Enemy]
 var guard_packs := {}                   # guard cell -> Array[Enemy] (relay slots)
+var puzzles: GroundsPuzzles             # R3-09 (step 227): relays, alarm, terminals, Proving Range (grounds_puzzles.gd)
 
 
 signal shortcut_opened(cell: Vector2i)
@@ -175,13 +204,15 @@ func hunt_kinds() -> Array:
 
 ## Cells that stop the player and the nav: rock, the course pools (the jumps cross them) and shut shutters.
 func is_blocked_char(ch: String) -> bool:
-	return "#~Tvfy".contains(ch)
+	return "#~TvfyWD".contains(ch)
 
 
 func walkable(c: int, r: int) -> bool:
 	var ch := layout.at(c, r)
 	if ch == "y":
 		return shutters.has(Vector2i(c, r)) and shutters[Vector2i(c, r)].open
+	if ch == "D":   # a relay pocket's barred door: open once its puzzle is solved (step 227)
+		return puzzles != null and puzzles.door_open(Vector2i(c, r))
 	return not is_blocked_char(ch)
 
 
@@ -211,6 +242,13 @@ func _populate() -> void:
 	_build_dome()
 	_gate()
 	_signpost()
+	_build_siege()
+	puzzles = GroundsPuzzles.build(self)   # step 227 (R3-09): last, so it sees the packs, the gate and the keep-clear list
+
+
+## The lab's own events join the common ones (step 227): no meteors or travellers inside the fence.
+func event_kinds() -> Array:
+	return [&"elite", &"rockslide", &"burrow", &"colour", &"surge", &"scout", &"cairns", &"satchel", &"well"] + GroundsEvents.KINDS
 
 
 func _hazard(kind: FloorHazard.Kind, cell: Vector2i) -> void:
@@ -403,9 +441,179 @@ func _build_dome() -> void:
 	add_child(rim)
 
 
-## R3-11 dresses the Grounds (decayed tech, verdigris, cracked domes, conduits); nothing yet.
+## R3-11, the Grounds' look: decayed tech in mythic nature, dressing only (no gameplay, the approved lighting
+## untouched). Moss on the track's edges, split concrete with aether veins (white-cyan, a failing flicker), conduits
+## lying along the track, dead and live lamp posts, small cracked greenhouse domes with vines, verdigris streaks
+## on the containers, and cracks and vines on the great dome. Nothing on the track, the pools, the pack, event and
+## slot cells or the doors' yard. Colours are the plan's palette: no red or blue (red = danger, blue = safe).
+const VERDIGRIS := Color(0.3, 0.5, 0.42)
+const MOSS := Color(0.14, 0.22, 0.11)
+const AETHER_LIGHT := Color(0.62, 0.9, 0.84)
+const DRESS_KEEP_GLYPHS := ["p", "q", "e", "a", "z", "G", "K", "l", "h", "N", "u", "C", "E", "w", "$", "g", "f", "y", "D", "M", "P", "S", "X", "W", "1", "2", "3", "4"]
+const DOMELET_MAX := 6
+var _dress_pts: Array[Vector3] = []
+
+
 func _build_dressing() -> void:
-	pass
+	_dress_pts.clear()
+	for ch in DRESS_KEEP_GLYPHS:
+		for cell in layout.find(ch):
+			_dress_pts.append(layout.center_v(cell))
+	var vein := EnvMaterials.flat(Color(0.5, 0.75, 0.7), AETHER_LIGHT, 1.6, 0.4)
+	var crack := EnvMaterials.flat(Color(0.07, 0.08, 0.07), Color.BLACK, 0.0, 1.0)
+	var moss := EnvMaterials.flat(MOSS, Color.BLACK, 0.0, 1.0)
+	var pipe := EnvMaterials.flat(VERDIGRIS.darkened(0.25), Color.BLACK, 0.0, 0.5, 0.5)
+	var post := EnvMaterials.flat(ALLOY.darkened(0.3), Color.BLACK, 0.0, 0.6, 0.4)
+	var lamp_on := EnvMaterials.flat(Color(0.7, 0.9, 0.85), AETHER_LIGHT, 2.2, 0.3)
+	var lamp_off := EnvMaterials.flat(Color(0.28, 0.3, 0.29), Color.BLACK, 0.0, 0.5)
+	_flicker(vein)
+	_flicker(lamp_on)
+	var domelets := 0
+	var dirs := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+	for r in layout.height:
+		for c in layout.width:
+			if layout.at(c, r) != "." or ARENA.has_point(Vector2i(c, r)):
+				continue
+			var p := layout.center_v(Vector2i(c, r))
+			if not _dress_ok(p, 5.0):
+				continue
+			for d in dirs:
+				var n: Vector2i = Vector2i(c, r) + d
+				if not PATH_CHARS.contains(layout.at(n.x, n.y)):
+					continue
+				var out := Vector3(d.x, 0, d.y)
+				var side := Vector3(-d.y, 0, d.x)
+				var yaw := atan2(side.x, side.z)
+				var roll := rng.randf()
+				if roll < 0.5:        # moss on the walkway's edge
+					var at := _on_ground(p + out * 2.0 + side * rng.randf_range(-1.2, 1.2))
+					_add("moss", _unit_cylinder(), moss, Transform3D(Basis(Vector3.UP, rng.randf() * TAU) * Basis.from_scale(
+						Vector3(rng.randf_range(1.6, 3.0), 0.04, rng.randf_range(1.0, 1.8))), at + Vector3(0, 0.02, 0)))
+					_count("moss")
+				elif roll < 0.68:     # a conduit lying along the track, a live vein in its top
+					var at := _on_ground(p + out * 1.6)
+					_add("conduit", _unit_cylinder(), pipe, Transform3D(Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, PI / 2) * Basis.from_scale(
+						Vector3(0.3, 4.4, 0.3)), at + Vector3(0, 0.15, 0)))
+					_add("conduit_vein", _unit_cylinder(), vein, Transform3D(Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, PI / 2) * Basis.from_scale(
+						Vector3(0.14, 2.0, 0.14)), at + Vector3(0, 0.3, 0)))
+					_count("conduit")
+				elif roll < 0.76 and _clear(p + out * 1.9, 3.0):     # a lamp post, lit or dead
+					var foot := _on_ground(p + out * 1.9)
+					_mesh_box("lamp_post", post, foot + Vector3(0, 1.5, 0), Vector3(0.22, 3.0, 0.22))
+					var lit := rng.randf() < 0.4
+					_mesh_box("lamp_head", lamp_on if lit else lamp_off, foot + Vector3(0, 3.1, 0), Vector3(0.7, 0.3, 0.7))
+					_solid_cylinder(foot, 0.25, 3.0, false)
+					_keep.append(foot)
+					_count("lamp")
+			# split concrete with an aether vein through it, and the crack beside it
+			if rng.randf() < 0.14:
+				var at := _on_ground(p + Vector3(rng.randf_range(-1.5, 1.5), 0, rng.randf_range(-1.5, 1.5)))
+				var yaw := rng.randf() * TAU
+				var len := rng.randf_range(2.5, 4.5)
+				_add("crack", _unit_cylinder(), crack, Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3(len, 0.03, 0.55)), at + Vector3(0, 0.015, 0)))
+				_add("vein", _unit_cylinder(), vein, Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3(len * 0.8, 0.04, 0.2)), at + Vector3(0, 0.025, 0)))
+				_count("vein")
+			# a small cracked greenhouse dome, now a vine-wrapped ruin
+			if domelets < DOMELET_MAX and rng.randf() < 0.012 and _dress_ok(p, 9.0) and _clear(p, 3.5) \
+					and not _next_to_path(Vector2i(c, r)):
+				_domelet(p)
+				domelets += 1
+	_dress_containers()
+	_dress_dome()
+
+
+## Away from every pack, event and slot cell (`radius` m).
+func _dress_ok(p: Vector3, radius: float) -> bool:
+	for a in _dress_pts:
+		if Vector2(a.x - p.x, a.z - p.z).length() < radius:
+			return false
+	return true
+
+
+func _next_to_path(cell: Vector2i) -> bool:
+	for dx in range(-1, 2):
+		for dy in range(-1, 2):
+			if PATH_CHARS.contains(layout.at(cell.x + dx, cell.y + dy)):
+				return true
+	return false
+
+
+func _on_ground(p: Vector3) -> Vector3:
+	return Vector3(p.x, height_at(p.x, p.z), p.z)
+
+
+## The station's light is old: a slow, uneven dimming on every live vein and lamp.
+func _flicker(mat: StandardMaterial3D) -> void:
+	if not is_inside_tree():
+		return
+	var top := mat.emission_energy_multiplier
+	var tw := create_tween().set_loops()
+	for k in [0.35, 1.0, 0.6, 1.0, 0.2, 0.9]:
+		tw.tween_property(mat, "emission_energy_multiplier", top * k, rng.randf_range(0.12, 0.5))
+
+
+## A cracked glass half-dome on an alloy ring, vines up one side (solid: a ring wall you walk round).
+func _domelet(p: Vector3) -> void:
+	var glass := EnvMaterials.flat(Color(0.55, 0.78, 0.74, 0.3), Color.BLACK, 0.0, 0.2)
+	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	var foot := _on_ground(p)
+	var sm := SphereMesh.new()
+	sm.radius = 2.3
+	sm.height = 4.6
+	sm.is_hemisphere = true
+	_add("domelet", sm, glass, Transform3D(Basis.IDENTITY, foot + Vector3(0, 0.2, 0)))
+	_add("domelet_ring", _unit_cylinder(), EnvMaterials.flat(ALLOY), Transform3D(Basis.from_scale(Vector3(4.8, 0.4, 4.8)), foot + Vector3(0, 0.2, 0)))
+	var crack := EnvMaterials.flat(Color(0.07, 0.08, 0.07), Color.BLACK, 0.0, 1.0)
+	var vine := EnvMaterials.flat(Color(0.16, 0.26, 0.12), Color.BLACK, 0.0, 1.0)
+	for i in 3:
+		var a := rng.randf() * TAU
+		var b := Basis(Vector3.UP, a) * Basis(Vector3.FORWARD, rng.randf_range(-0.5, 0.5))
+		_add("domelet_crack", _unit_box(), crack, Transform3D(b * Basis.from_scale(Vector3(0.06, 1.3, 0.06)),
+			foot + Vector3(cos(a), 0, sin(a)) * 1.8 + Vector3(0, 1.0, 0)))
+	var va := rng.randf() * TAU
+	for i in 4:
+		var a := va + rng.randf_range(-0.5, 0.5)
+		_add("domelet_vine", _unit_box(), vine, Transform3D(Basis(Vector3.UP, -a) * Basis.from_scale(Vector3(0.12, rng.randf_range(1.2, 2.2), 0.3)),
+			foot + Vector3(cos(a), 0, sin(a)) * 2.35 + Vector3(0, 0.9, 0)))
+	_solid_cylinder(foot, 2.4, 1.6, false)
+	_keep.append(foot)
+	_dress_pts.append(foot)
+	_count("domelet")
+
+
+## Verdigris run down the containers' sides, and moss on their lids.
+func _dress_containers() -> void:
+	var green := EnvMaterials.flat(VERDIGRIS, Color.BLACK, 0.0, 0.7)
+	var moss := EnvMaterials.flat(MOSS, Color.BLACK, 0.0, 1.0)
+	for cell in CONTAINERS:
+		var at := layout.center_v(cell)
+		for k in 3:
+			var x := rng.randf_range(-2.0, 2.0)
+			var h := rng.randf_range(0.9, 2.0)
+			_mesh_box("streak", green, at + Vector3(x, 2.5 - h * 0.5, 2.33), Vector3(0.35, h, 0.04))
+			_mesh_box("streak", green, at + Vector3(2.33, 2.5 - h * 0.5, x), Vector3(0.04, h, 0.35))
+		_mesh_box("lid_moss", moss, at + Vector3(rng.randf_range(-1.2, 1.2), 2.78, rng.randf_range(-1.2, 1.2)), Vector3(2.0, 0.06, 1.6))
+		_count("streak", 6)
+
+
+## Vines hanging off the great dome's rim and cracks up its glass.
+func _dress_dome() -> void:
+	var at := layout.center_v(Vector2i(25, 24)) + Vector3(0, 6.0, 0)
+	var vine := EnvMaterials.flat(Color(0.16, 0.26, 0.12), Color.BLACK, 0.0, 1.0)
+	var crack := EnvMaterials.flat(Color(0.07, 0.08, 0.07), Color.BLACK, 0.0, 1.0)
+	for i in 28:
+		var a := TAU * i / 28.0 + rng.randf_range(-0.05, 0.05)
+		var h := rng.randf_range(2.5, 6.0)
+		var dir := Vector3(cos(a), 0, sin(a))
+		_add("dome_vine", _unit_box(), vine, Transform3D(Basis(Vector3.UP, -a) * Basis.from_scale(Vector3(0.25, h, 1.4)), at + dir * 28.7 + Vector3(0, -h * 0.5, 0)))
+		_count("dome_vine")
+	for i in 9:
+		var a := rng.randf() * TAU
+		var dir := Vector3(cos(a), 0, sin(a))
+		var tilt := rng.randf_range(-0.5, 0.5)
+		_add("dome_crack", _unit_box(), crack, Transform3D(Basis(Vector3.UP, -a) * Basis(Vector3.FORWARD, tilt) * Basis.from_scale(Vector3(0.12, rng.randf_range(4.0, 8.0), 0.12)),
+			at + dir * 27.6 + Vector3(0, 3.5, 0)))
+		_count("dome_crack")
 
 
 func _gate() -> void:
@@ -431,6 +639,45 @@ func _gate() -> void:
 	glow.position = e + Vector3(0, 5.0, 3.0)
 	add_child(glow)
 	_keep.append(e)
+
+
+## The Lockdown Siege (R3-10): built from the yard's map cells; the Crucible's stone is its Wardheart and the blast
+## doors stay shut until it is won. R3-09 will make the stone refuse a touch until the three relays are lit.
+func _build_siege() -> void:
+	siege = GateSiege.new()
+	siege.mode = mode
+	# The siege keeps the plain band (no level bonus), as the Blight Siege does; its knobs scale it by mode.
+	var band: Vector2i = def.field_band if def != null else FIELD_BAND
+	siege.zone_min = band.x
+	siege.zone_max = band.y
+	siege.waves = SIEGE_WAVES
+	siege.phase_elites = SIEGE_ELITES
+	siege.heart_kind = &"doorcore"
+	siege.expected_lanes = 4
+	siege.start_sap = SIEGE_START_SAP
+	siege.fences_on = true
+	siege.flag = SIEGE_FLAG
+	siege.rng.seed = rng.randi()
+	siege.build(layout, waystone.position)
+	add_child(siege)
+	siege.enemy_spawned.connect(func(e): enemy_spawned.emit(e))
+	waystone.before_attune = siege.touch
+	waystone.prompt_override = siege.prompt_text
+	waystone.early_prompt = siege.call_text
+	waystone.early_call = siege.call_early
+	gate_door.set_lock(GATE_SHUT)
+	siege.state_changed.connect(func(_s):
+		gate_door.set_lock("" if siege.gate_open else GATE_SHUT))
+
+
+## Bot and test shortcut (`--at siege`): R3-09's three relays will be lit here; nothing to light until then.
+func skip_to_siege() -> void:
+	pass
+
+
+## Where the player stands to start the siege: beside the Crucible's stone.
+func siege_arrival() -> Vector3:
+	return layout.center_v(Vector2i(31, 5))
 
 
 func face_keep_out() -> Rect2:
@@ -479,6 +726,7 @@ func route() -> Array:
 	out.append({"at": l.center_v(l.find("N")[0]) + Vector3(-1.2, 0, 0.6), "action": "talk"})
 	out.append({"at": l.center_v(_nearest(l.find("p"), Vector2i(23, 44))), "action": "pack"})
 	out.append({"at": l.center_v(l.find("h")[0]) + Vector3(0, 0, 2.2), "action": "stone"})
+	out.append({"at": l.center_v(Vector2i(20, 45)) + Vector3(0, 0, 1.6), "action": "terminal"})   # the Office's log studies the Sentry
 	out.append({"at": l.center_v(_nearest(l.find("g"), Vector2i(14, 49))) + west, "action": "bloom"})
 	ev_near.call(Vector2i(16, 44), 4.0)
 	out.append({"at": course_approach("crane"), "action": "walk"})
@@ -494,6 +742,13 @@ func route() -> Array:
 	out.append({"at": l.center_v(_nearest(l.find("z"), Vector2i(11, 24))), "action": "trip"})
 	out.append({"at": l.center_v(_nearest(l.find("g"), Vector2i(5, 21))) + west, "action": "bloom"})
 	out.append({"at": l.center_v(_nearest(l.find("$"), Vector2i(4, 28))) + front, "action": "chests"})
+	# Relay 1 (step 227): its guards, the prism puzzle (two blows), the pocket's door, the relay, a terminal
+	out.append({"at": l.center_v(Vector2i(8, 27)), "action": "pack"})
+	out.append({"at": l.center_v(Vector2i(9, 23)), "action": "solve", "i": 0})
+	out.append({"at": l.center_v(Vector2i(7, 23)), "action": "walk"})
+	out.append({"at": l.center_v(Vector2i(5, 24)) + Vector3(0, 0, -1.8), "action": "relay", "i": 0})
+	out.append({"at": l.center_v(Vector2i(9, 23)), "action": "walk"})
+	out.append({"at": l.center_v(Vector2i(8, 21)) + Vector3(0, 0, 1.6), "action": "terminal"})
 	# The Range
 	out.append({"at": l.center_v(Vector2i(9, 13)), "action": "walk"})
 	out.append({"at": l.center_v(_nearest(l.find("$"), Vector2i(7, 10))) + front, "action": "chests"})
@@ -505,6 +760,10 @@ func route() -> Array:
 	out.append({"at": l.center_v(_nearest(l.find("a"), Vector2i(32, 15))), "action": "walk"})
 	out.append({"at": l.center_v(_nearest(l.find("g"), Vector2i(38, 14))) + west, "action": "bloom"})
 	out.append({"at": l.center_v(_nearest(l.find("$"), Vector2i(36, 10))) + front, "action": "chests"})
+	# Relay 2 (step 227): its guards, then the relay; the alarm box and a terminal on the way
+	out.append({"at": l.center_v(Vector2i(37, 12)), "action": "pack"})
+	out.append({"at": l.center_v(Vector2i(38, 10)) + Vector3(-1.8, 0, 0), "action": "relay", "i": 1})
+	out.append({"at": l.center_v(Vector2i(34, 10)) + Vector3(0, 0, 1.6), "action": "terminal"})
 	# The Yard
 	out.append({"at": l.center_v(Vector2i(41, 14)), "action": "walk"})
 	out.append({"at": l.center_v(Vector2i(41, 18)), "action": "walk"})
@@ -518,6 +777,20 @@ func route() -> Array:
 	ev_near.call(Vector2i(44, 33), 3.0)
 	out.append({"at": l.center_v(_nearest(l.find("z"), Vector2i(37, 28))), "action": "trip"})
 	out.append({"at": l.center_v(_nearest(l.find("p"), Vector2i(39, 34))), "action": "pack"})
+	# Relay 3 (step 227): its guards, the breakers (A up, B up, C down), the pocket's door, the relay
+	out.append({"at": l.center_v(Vector2i(42, 38)), "action": "pack"})
+	out.append({"at": l.center_v(Vector2i(43, 35)) + Vector3(0, 0, -1.6), "action": "terminal"})
+	out.append({"at": l.center_v(Vector2i(45, 34)), "action": "solve", "i": 2})
+	out.append({"at": l.center_v(Vector2i(46, 35)), "action": "walk"})
+	out.append({"at": l.center_v(Vector2i(45, 37)) + Vector3(0, 0, -1.8), "action": "relay", "i": 2})
+	out.append({"at": l.center_v(Vector2i(46, 35)), "action": "walk"})
+	# The console north of the dome (all three relays are lit), then back to the Yard's lane
+	out.append({"at": l.center_v(Vector2i(41, 30)), "action": "walk"})
+	out.append({"at": l.center_v(Vector2i(41, 12)), "action": "walk"})
+	out.append({"at": l.center_v(Vector2i(27, 14)), "action": "walk"})
+	out.append({"at": l.center_v(Vector2i(25, 16)) + Vector3(0, 0, -1.8), "action": "console"})
+	out.append({"at": l.center_v(Vector2i(41, 12)), "action": "walk"})
+	out.append({"at": l.center_v(Vector2i(41, 25)), "action": "walk"})
 	# North along the Yard's service lane to the doors
 	out.append({"at": l.center_v(Vector2i(41, 25)), "action": "walk"})   # round the pond's west bank, never across it
 	out.append({"at": l.center_v(Vector2i(45, 22)), "action": "walk"})
@@ -525,5 +798,5 @@ func route() -> Array:
 	out.append({"at": l.center_v(Vector2i(38, 6)), "action": "walk"})
 	out.append({"at": l.center_v(_nearest(l.find("p"), Vector2i(30, 5))), "action": "pack"})
 	out.append({"at": waystone.position + Vector3(0, 0, 2.2), "action": "waystone"})
-	# No "gate" step yet: the door stays locked until the Lockdown Siege (R3-10) and the Crucible (R3-13) exist.
+	# No "gate" step yet: the Crucible (R3-13) does not exist, so the opened door leads nowhere.
 	return out
