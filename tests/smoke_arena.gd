@@ -2176,6 +2176,9 @@ func _report() -> void:
 
 ## A --region run (a region after the first): only that region's checks, from its direct start.
 func _report_region() -> void:
+	if region_key == "aetherworks":   # region 3's skeleton (R3-01): loads, arrives, band; the route grows with R3-08+
+		_report_aetherworks()
+		return
 	var f: FieldArea = _field
 	var d := RegionDef.by_key(region_key)
 	var g := f as GloamfenField
@@ -2641,3 +2644,25 @@ func _hollow_links(d: BlightrootHollow) -> int:
 			if _jump_landed.has("%d:%d" % [c.get_instance_id(), k]):
 				n += 1
 	return n
+
+
+## `--region aetherworks` while the Grounds are the R3-01 placeholder: the framework works end to end
+## (entry fixture, arrival in the field, the band, the gate stone and door). R3-08 onward add the route's checks.
+func _report_aetherworks() -> void:
+	var f: FieldArea = _field
+	var d := RegionDef.by_key(region_key)
+	var checks := {
+		"%s: started in the field from its entry fixture (%s, start '%s')" % [region_key, d.name, region_at]: region_spawn_ok,
+		"%s: the saved player arrived (Hollow cleared)" % region_key:
+			arena.progress.dungeon_records.has(BlightrootHollow.ID),
+		"%s: the portal is open for this save (unlock_after met)" % region_key: d.is_open(arena.progress),
+		"%s: the Grounds' band is 38-43 on Normal" % region_key:
+			d.field_band_for(Enums.Mode.NORMAL) == Vector2i(38, 43) and f.zone_min == d.field_band_for(f.mode).x,
+		"%s: the gate stone and door stand" % region_key: f.waystone != null and f.gate_door != null,
+	}
+	var ok := true
+	for k in checks:
+		print(("PASS " if checks[k] else "FAIL ") + k)
+		ok = ok and checks[k]
+	print("region %s: Lv %d, frames %d" % [region_key, arena.progress.level, frames])
+	quit(0 if ok else 1)

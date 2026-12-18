@@ -377,6 +377,24 @@ static func is_commander(kind: String) -> bool:
 	return bool(lookup(kind).get("commander", false))
 
 
+## Region 3's rule families (docs/PLAN-region3.md; profile key `family`): &"robot" (plates, half Poison/Bleed,
+## short-circuits at 3 Shock, wrecks that may reboot) and &"experiment" (Burn x1.5). R3-01 only defines the
+## flag; R3-04 gives the rules and R3-05..07 tag the kinds. Every other kind is &"" (no family rules).
+const FAMILIES := [&"robot", &"experiment"]
+
+
+static func family(kind: String) -> StringName:
+	return StringName(lookup(kind).get("family", ""))
+
+
+static func is_robot(kind: String) -> bool:
+	return family(kind) == &"robot"
+
+
+static func is_experiment(kind: String) -> bool:
+	return family(kind) == &"experiment"
+
+
 ## An underling's duty (profile key `duty`; every underling also carries `underling: true`): &"ward" (a bodyguard that shields its commander,
 ## flees when it falls) or &"mend" (a healer); &"" for any other kind.
 static func underling_duty(kind: String) -> StringName:

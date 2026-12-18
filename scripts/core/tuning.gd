@@ -571,6 +571,10 @@ const MODE_ENEMY_DMG := [1.0, 1.6, 2.2, 2.8]
 ## zone 2"); step 209 made it +6 on every mode and moves the whole band, so the band widths and the
 ## gaps between modes stay what they were. One value per Enums.Mode.
 const GLOAMFEN_LEVEL_BONUS := [6, 6, 6, 6]
+## Region 3 (docs/PLAN-region3.md D1): added to the Aetherworks Grounds' and the Crucible's bands on every
+## mode, so Normal meets the Grounds at 38-43 and the Crucible at 38-52 (R3-19's balance pass may move it).
+## One value per Enums.Mode.
+const AETHERWORKS_LEVEL_BONUS := [8, 8, 8, 8]
 ## Step 45 (C): regular enemies (not bosses or mini-bosses) hit ×0.65 on every mode: 30% more of
 ## them, each taking 2-4+ blows, had doubled the damage taken. Raised to ×0.70 with the skilled-
 ## player targets (GDD 09 Balance model). Elites still hit twice as hard (VARIANT_MULTS).

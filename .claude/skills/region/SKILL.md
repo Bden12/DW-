@@ -33,6 +33,9 @@ note when a step is left half done. Design lives in GDD 09 (Field areas, Dungeon
 Steps 1-3 can run in parallel sessions (different folders); 5-6 need 3-4; 7 needs everything.
 The table's # and the plan's rows are **not** git step numbers. A prompt for a new session says "take the next free step number from `tools/sh/branches.sh`; name the plan row", never a fixed number.
 
+## Anchors (step 218: region 3 framework)
+- `RegionDef.aetherworks()` (key `aetherworks`, `listed = false` until R3-21, `dungeon_script = null`, `unlock_after` the Hollow); `Tuning.AETHERWORKS_LEVEL_BONUS`; `AetherworksField` is a placeholder yard until R3-08; `EnemyProfiles.family/is_robot/is_experiment` (profile key `family`); bot `--region aetherworks` -> `_report_aetherworks` (fixture `tests/fixtures/aetherworks_entry.json`); test `test_aetherworks_region.gd`.
+
 ## Anchors (step 130: the siege slot)
 - `RegionDef.siege` also takes `start_sap` and `flood` (region 2); `GateSiege` reads them (`start_sap`, `flood_lanes`, `flag`);
   a wave entry may carry `"burrow": true`. `GloamfenField._build_siege` builds it (`SIEGE_WAVES`, arena cells in the map,
