@@ -464,6 +464,29 @@ Both dungeons extend `DungeonBase` (step 144): the scene's signals and members, 
 mimic, affinities) and the building helpers; each dungeon answers `is_blocked`, `route`, `checkpoint_position`.
 Check: `tools/sh/check.sh --region gloamfen --at dungeon`.
 
+### The Crucible (step 233, plan row R3-13)
+Region 3's dungeon (`scripts/world/crucible.gd`, map from `tools/crucible_map.py`, 47x51; 680 open cells: the plan said about
+560, the 9x9 atrium, the boss pocket below the lift and six 3x3 event alcoves make up the rest; the Reactor Climb's 7x5 pool is
+not counted). Three wings leave **the Containment Atrium**, whose dead lift shaft is the loop's heart: two stages (a pit with
+an invisible rim, shots pass) that **generators 1 and 2** lower, and the lift car in the middle that **generator 3** wakes.
+After generator 2 the lowered stages are a shortcut across the atrium; the car lands by shrine 3, outside the boss arena `M`.
+Each generator also **re-arms its wing's security** (dormant laser gates start cycling, Sentries deploy at posts): the way
+back is harder than the way in.
+
+| Where | What it asks |
+|---|---|
+| Entrance corridor, hall `A` | a shock floor alone, then shock panels in the hall's corners and its two-wave ambush (no sweep: never the region's first ambush) |
+| West: Research Labs | a **laser gate** taught alone, lab `B` (**scan bar** sweep), a **low sweeper** to jump, lab `C` (**twin bars**), generator 1 in `D` (opens the north door `g`: backtrack 1; the way back loops to the hall); shrine 2 `u`; secret `Y` (the vent duct) |
+| North: Specimen Holding | tank hall `H` (coolant vents, hatching Splicerlings, Cablestalkers), a conveyor and coolant corridor, cryo lab `I` (**cross** sweep), the combination room `N` (a warband for now; its puzzle is R3-14), Patient Nine's pen `F` (a Splicerling and Voltoad pack until R3-15; clearing it drops the **Override Key**), generator 2 in `G`; secret `X` the **Trial of the Grid** (four bloom plates under two low sweepers), secret `V` the **Trial of the Swarm** (four cracked tanks) |
+| East: the Reactor | the key door `K` (backtrack 2), the **safe room** `Q` (no spawns, a lab terminal), the reactor lobby `O` (**rotor** sweep), the Climb's pool `f` and the gantry `U` where the Custodian will guard generator 3 (R3-14, R3-15b); secret `Z` the Hard Elite room `h` |
+| Below the lift | `<` shrine 3 `z` then the arena `M` (a plain room until R3-16) |
+
+Security sweeps (GDD 14): one per ambush room, asleep until its doors slam and again once it is cleared (or reset by a knock-out);
+no Voltoad and no Cablestalker fights in a sweep room on Normal. Not built yet: the alarm in wings 1 and 3, the Reactor Climb,
+the combination room's puzzle, the six dungeon events (the six `e` alcoves are drawn), dressing beyond the base look, the full bot
+route (R3-14); Patient Nine (R3-15); the Custodian (R3-15b); Specimen Zero (R3-16).
+Bot: `tools/sh/check.sh --region aetherworks --at dungeon`.
+
 ### Dungeon events (step 134)
 The dungeon twin of the field events: `e` event spots in a `TileLayout` map (a room of at least 3x3 cells, so a
 ring of props fits), 6 spots a dungeon, **4 events a run**, never on a spot the route doubles back through
