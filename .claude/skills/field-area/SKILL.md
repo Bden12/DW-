@@ -71,6 +71,7 @@ Model to copy: `scripts/world/saltmere_flats.gd` (a subclass of `scripts/world/f
 - The map uncovers cell by cell. Arriving from camp shows the field's name.
 
 ## Verify
+- Collision: `$GODOT --headless --path . --script res://tools/field_audit.gd -- gloamfen` (about 15 s, exit 1 on findings): walls, floor, shots, props, spawns (GDD 09 Collision audit). Spawns go through `FieldArea.settle`; a new event that places enemies must too, and build its prop before its guards.
 - Unit tests:
   - the map parses;
   - the route from `C` to `E` is walkable (grid path) and only crosses water or chasm on bridges;
