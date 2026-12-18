@@ -2224,8 +2224,8 @@ func _report_region() -> void:
 			waystone_attuned and arena.progress.quests_done.has(GloamfenField.STILTHOME_STONE_ID),
 		"%s: every rolled event fired" % region_key: f.events.all(func(e): return e.fired),
 		"%s: region 2's kinds were met (Gloomtoad, Leechling, Rootstalker, Sporewing, Bogmarshal)" % region_key: kinds_ok,
-		"%s: enemies in the region's level band" % region_key: f.pack_enemies.all(
-			func(e): return not is_instance_valid(e) or e.level >= d.field_band.x),
+		"%s: enemies in the region's level band (floor Lv %d on this mode)" % [region_key, d.field_band_for(f.mode).x]: f.pack_enemies.all(
+			func(e): return not is_instance_valid(e) or e.level >= d.field_band_for(f.mode).x),
 	}
 	if region_at == "dungeon":   # Blightroot Hollow alone: only its checks (and the start)
 		checks = _hollow_checks()

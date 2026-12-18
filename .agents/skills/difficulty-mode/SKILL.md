@@ -11,6 +11,7 @@ Rules: GDD 10 (`docs/gdd/10-difficulty.md`); balance targets in GDD 09 Balance p
 | Area | Where |
 |---|---|
 | Enemy level band, HP and damage | `scripts/progression/difficulty.gd`; `Tuning.MODE_ENEMY_HP`, `MODE_ENEMY_DMG` |
+| A region's floor on one mode (step 201) | `RegionDef.floor_bonus` → `field_band_for(m)` / `dungeon_band_for(m)`, applied in `TestArena.build_field` / `build_dungeon`; `Tuning.GLOAMFEN_FLOOR_BONUS`. Raise the floor only: moving the max or `ZONE_MIN` changes the width, and `mode_shift` (width × mode) moves every other mode |
 | Variant odds (Rare, Elite, Super Elite) | `Affinity.chance(variant, mode)` (`scripts/enemies/affinity.gd`) |
 | Loot grade and Prime chance | `Tuning.GRADE_MODE_BONUS`, `PRIME_CHANCE`; chip grade in `LootFactory.random_chip` |
 | Gate Siege speed | `GateSiege` (`HARD_SPEED`, `VERY_HARD_SPEED`, `NIGHTMARE_SPEED`) |

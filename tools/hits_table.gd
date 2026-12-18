@@ -42,14 +42,23 @@ func _initialize() -> void:
 		stages.append(["Nightmare start Lv 46", saved, 46, Enums.Mode.NIGHTMARE])
 	else:
 		print("(no %s: run a full bot run for the Spire stages)" % path)
+	# Region 2 (step 201): the Gloamfen entry fixture against region 2's kinds at the Normal floor,
+	# the plain band floor and the floor as Normal meets it now (RegionDef.floor_bonus).
+	var g := SaveService.load_progress("res://tests/fixtures/gloamfen_entry.json")
+	var gd := RegionDef.gloamfen()
+	if g:
+		for band in [gd.dungeon_band, gd.dungeon_band_for(Enums.Mode.NORMAL)]:
+			stages.append(["Gloamfen entry Lv %d, floor Lv %d" % [g.level, band.x], g, g.level, Enums.Mode.NORMAL,
+				band, Encounter.REGION2_KINDS])
 	var flagged := 0
 	for st in stages:
-		flagged += _stage(st[0], st[1], st[2], st[3])
+		flagged += _stage(st[0], st[1], st[2], st[3], st[4] if st.size() > 4 else Vector2i(DrownedSpire.ZONE_MIN, DrownedSpire.ZONE_MAX),
+			st[5] if st.size() > 5 else KINDS)
 	print("\n%d below the minimum" % flagged)
 	quit(0)
 
 
-func _stage(label: String, p: PlayerProgress, lv: int, mode: int) -> int:
+func _stage(label: String, p: PlayerProgress, lv: int, mode: int, band: Vector2i, kinds: Array) -> int:
 	var keep := p.level
 	p.level = lv
 	var pc := PlayerController.new()
@@ -66,15 +75,18 @@ func _stage(label: String, p: PlayerProgress, lv: int, mode: int) -> int:
 		pc.weapon_item.atk(), pc.stats.strength, tech, combo, crit])
 	print("  %-19s %-6s %7s  %s" % ["kind", "rank", "HP", "hits: weakest / strongest / crit  (min)"])
 	var flagged := 0
-	for kind in KINDS:
+	var dmg_note := {}
+	for kind in kinds:
 		for v in RANKS:
 			var e := Enemy.new()
-			var elv := Difficulty.enemy_level(DrownedSpire.ZONE_MIN, DrownedSpire.ZONE_MAX, lv, mode)
+			var elv := Difficulty.enemy_level(band.x, band.y, lv, mode)
 			e.setup(kind, elv, v, 7, mode)
 			var hit := func(m: float) -> float:
 				return DamageCalc.physical(pc.weapon_item.atk() * Tuning.WEAPON_DAMAGE_MULT, pc.stats.strength, tech, m * (1.0 + elem[1]),
 					e.stats.defense, e.stats.get_res(elem[0])) * Tuning.VARIANCE_MAX
 			var hp: float = e.max_hp + e.shield
+			if v == Enums.Variant.NORMAL:   # what the enemy deals back: its blow's base before mitigation
+				dmg_note[kind] = e.stats.strength
 			var h_lo := ceili(hp / hit.call(lo))
 			var h_hi := ceili(hp / hit.call(hi))
 			var h_crit := ceili(hp / (hit.call(hi) * crit))
@@ -85,6 +97,7 @@ func _stage(label: String, p: PlayerProgress, lv: int, mode: int) -> int:
 			print("  %-19s %-6s %7d  %3d / %3d / %3d  (%d)%s" % [kind, ["N", "Rare", "Elite"][v], roundi(hp),
 				h_lo, h_hi, h_crit, need, "  << under" if bad else ""])
 			e.free()
+	print("  enemy STR (normal rank, Lv %d): %s" % [Difficulty.enemy_level(band.x, band.y, lv, mode), dmg_note])
 	pc.free()
 	p.level = keep
 	return flagged

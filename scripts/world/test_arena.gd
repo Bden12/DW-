@@ -284,8 +284,8 @@ func current_def() -> RegionDef:
 
 
 ## The enemy level band of the dungeon of the region you're in (camp: the first region's).
-func zone_band() -> Vector2i:
-	return current_def().dungeon_band
+func zone_band(m: int = -1) -> Vector2i:
+	return current_def().dungeon_band_for(mode if m < 0 else m)
 
 
 ## Whether the Realm Portal opens a region yet (RegionDef.is_open: region 2 after the Spire's clear).
@@ -589,8 +589,8 @@ func build_field() -> void:
 	field = current_def().field_script.new()
 	field.mode = mode
 	field.def = current_def()
-	field.zone_min = current_def().field_band.x
-	field.zone_max = current_def().field_band.y
+	field.zone_min = current_def().field_band_for(mode).x
+	field.zone_max = current_def().field_band_for(mode).y
 	field.rng.seed = rng.randi()
 	field.forced_events = forced_field_events
 	field.forced_hunt = forced_field_hunt
@@ -690,6 +690,9 @@ func build_dungeon() -> void:
 		dungeon.mode = distortion.mode
 		dungeon.distortion = distortion
 		distortion = null
+	# The band as this run's mode meets it (RegionDef.floor_bonus), before the rooms are built.
+	dungeon.zone_min = current_def().dungeon_band_for(dungeon.mode).x
+	dungeon.zone_max = current_def().dungeon_band_for(dungeon.mode).y
 	dungeon.rng.seed = rng.randi()
 	add_child(dungeon)
 	dungeon.room_sealed.connect(_on_room_sealed)
@@ -843,7 +846,7 @@ func ask_enter_dungeon(p: PlayerController) -> void:
 		return
 	var rec: Dictionary = progress.dungeon_records.get(dungeon_records_id(), {})
 	var m := _run_mode()
-	var lo := Difficulty.enemy_level(zone_band().x, zone_band().y, progress.level, m)
+	var lo := Difficulty.enemy_level(zone_band(m).x, zone_band(m).y, progress.level, m)
 	var sub := "%s mode · enemies from Lv %d. The clock starts as you step in." % [Enums.MODE_NAMES[m], lo]
 	if rec.has("best"):
 		sub += " Best time: %s." % DungeonRun.format_time(rec.best)
