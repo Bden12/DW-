@@ -2186,6 +2186,94 @@ def sentry(c: Creature):
     c.sculpt("Arm1", "mast", m, 0.006, 800)
 
 
+def overseer(c: Creature):
+    """Region 3's commander drone (step 225): a hovering pod over a thruster ring and cone, side armour
+    plates, a long antenna, a dark visor with one amber slit; the right arm a command baton, the left
+    a relay dish. Hips at 0.9, the head joint 0.15 above."""
+    b = Sculpt("main")   # pod and thruster
+    b.add(blob((0, 0, 0), (0.4, 0.34, 0.4)), k=0.05)
+    b.add(torus((0, -0.24, 0), 0.42, 0.04), "dark", k=0.02)                           # thruster ring
+    b.add(tip((0, -0.3, 0), (0, -0.64, 0), 0.22), "metal", k=0.02)                    # thruster cone
+    b.add(cyl((0, 0.31, 0), (0, 0.36, 0), 0.3, 0.01), "accent", k=0.02)               # top plate
+    b.add(blob((0.38, 0, 0), (0.06, 0.24, 0.26)), "accent", k=0.02, sym=True)         # side plates
+    c.sculpt("Hips", "pod", b, 0.008, 3000)
+    an = Sculpt("metal")
+    an.add(cyl((0.2, 0.34, 0), (0.2, 0.86, 0), 0.025, 0.006))                         # antenna
+    c.sculpt("Hips", "antenna", an, 0.004, 400)
+    g = Sculpt("glow")
+    g.add(ball((0.2, 0.9, 0), 0.05))                                                  # antenna light
+    g.add(ball((0, -0.66, 0), 0.07))                                                  # thruster glow
+    g.add(rbox((0, 0.12, -0.39), (0.08, 0.012, 0.01), 0.004))                         # status strip
+    c.sculpt("Hips", "lights", g, 0.005, 400)
+    h = Sculpt("dark")   # the visor head (joint at hips + 0.15)
+    h.add(blob((0, 0.05, -0.28), (0.23, 0.18, 0.15)), k=0.04)
+    c.sculpt("Head", "visor", h, 0.006, 1400)
+    e = Sculpt("eye")
+    e.add(rbox((0, 0.07, -0.425), (0.17, 0.03, 0.02), 0.008))                          # the amber slit
+    c.sculpt("Head", "slit", e, 0.004, 200)
+    for i in range(2):
+        s = _side(c, f"Arm{i}")
+        m = Sculpt("main")
+        m.add(limb((0, 0, 0), (0.04 * s, -0.3, -0.1), 0.06, 0.05))
+        if s > 0:   # the command baton
+            m.add(cyl((0.04, -0.3, -0.1), (0.04, -0.3, -0.7), 0.035, 0.008), "metal", k=0.01)
+            m.add(ball((0.04, -0.3, -0.76), 0.06), "glow", k=0.01)
+        else:       # the relay dish
+            m.add(blob((-0.02, -0.36, -0.18), (0.2, 0.035, 0.2), (70, 0, 0)), "accent", k=0.01)
+            m.add(ball((-0.02, -0.36, -0.22), 0.04), "glow", k=0.01)
+        c.sculpt(f"Arm{i}", "arm", m, 0.004, 1500)
+
+
+def guard_drone(c: Creature):
+    """The Overseer's Guard Drone (step 225): a grey disc with a gold dome, a thruster and a round
+    shield on the right arm. Hips at 0.7."""
+    b = Sculpt("main")
+    b.add(blob((0, 0, 0), (0.3, 0.1, 0.3)), k=0.04)
+    b.add(torus((0, -0.05, 0), 0.32, 0.03), "dark", k=0.02)
+    b.add(blob((0, 0.14, 0), (0.2, 0.13, 0.2)), "accent", k=0.04)                     # dome
+    b.add(tip((0, -0.1, 0), (0, -0.4, 0), 0.12), "metal", k=0.02)                     # thruster
+    c.sculpt("Hips", "disc", b, 0.007, 1700)
+    g = Sculpt("glow")
+    g.add(ball((0, -0.42, 0), 0.05))
+    c.sculpt("Hips", "glow", g, 0.005, 200)
+    e = Sculpt("eye")
+    e.add(ball((0, 0.12, -0.2), 0.045))                                               # the lens
+    c.sculpt("Hips", "lens", e, 0.004, 160)
+    for i in range(2):
+        s = _side(c, f"Arm{i}")
+        m = Sculpt("main")
+        m.add(limb((0, 0, 0), (0.02 * s, -0.26, 0), 0.045, 0.04))
+        if s > 0:   # the round shield
+            m.add(cyl((0.1, -0.2, -0.18), (0.1, -0.2, -0.23), 0.26, 0.01), "accent", k=0.01)
+            m.add(torus((0.1, -0.2, -0.205), 0.26, 0.02, (90, 0, 0)), "metal", k=0.01)
+            m.add(blob((0.1, -0.2, -0.25), (0.07, 0.07, 0.03)), "glow", k=0.01)
+        c.sculpt(f"Arm{i}", "arm", m, 0.005, 700 if s > 0 else 350)
+
+
+def repair_drone(c: Creature):
+    """The Overseer's Repair Drone (step 225): a green-grey sphere with a glowing cross, a rotor ring
+    and a repair wand on the right arm. Hips at 0.7."""
+    b = Sculpt("main")
+    b.add(blob((0, 0, 0), (0.28, 0.26, 0.28)), k=0.05)
+    b.add(torus((0, 0.34, 0), 0.31, 0.03), "metal", k=0.01)                          # rotor ring
+    b.add(cyl((0, 0.24, 0), (0, 0.34, 0), 0.02, 0.005), "dark", k=0.01)
+    b.add(tip((0, -0.2, 0), (0, -0.5, 0), 0.11), "dark", k=0.02)
+    c.sculpt("Hips", "body", b, 0.005, 2800)
+    g = Sculpt("glow")
+    g.add(rbox((0, 0.03, -0.27), (0.1, 0.025, 0.012), 0.005))                         # the cross
+    g.add(rbox((0, 0.03, -0.27), (0.025, 0.1, 0.012), 0.005))
+    g.add(ball((0, -0.52, 0), 0.04))
+    c.sculpt("Hips", "cross", g, 0.005, 300)
+    for i in range(2):
+        s = _side(c, f"Arm{i}")
+        m = Sculpt("main")
+        m.add(limb((0, 0, 0), (0.02 * s, -0.28, -0.02), 0.045, 0.04))
+        if s > 0:   # the wand
+            m.add(cyl((0.08, -0.25, -0.22), (0.08, -0.3, -0.5), 0.02, 0.006), "dark", k=0.01)
+            m.add(ball((0.08, -0.3, -0.46), 0.06), "glow", k=0.01)
+        c.sculpt(f"Arm{i}", "arm", m, 0.004, 1000)
+
+
 def bulwark(c: Creature):
     """Region 3's loader-mech guard (step 221): a squat armoured biped with a slab shield on the
     right arm, a ram fist on the left, shoulder and chest plates, a low sensor head."""
@@ -2825,6 +2913,9 @@ BUILDERS = {
     "voltoad": voltoad,
     "splicerling": splicerling,
     "cablestalker": cablestalker,
+    "overseer": overseer,
+    "guard_drone": guard_drone,
+    "repair_drone": repair_drone,
     "scout": scout,
     "traveler": traveler,
     # "cindrel" is not built here any more: her look is the fox character, converted by

@@ -208,6 +208,34 @@ const KEYS := {
 		[0.55, {"arm": -2.7, "off": -2.7, "rise": 0.34, "sq": 0.16, "head": -0.34}, "out"],
 		[1.0, {}, "io"]],
 
+	# --- Overseer (step 225, plan row R3-06): a hovering command drone. The baton (right arm) draws back
+	# and lashes; the order holds the baton high and the dish arm out; the cast (Lockdown, Focus) raises both
+	# arms, held, and snaps them forward at the contact frame. The Guard and Repair Drones use the Warden's
+	# and Mender's gestures.
+	"ov_ready": [
+		[0.35, {"twist": -0.4, "arm": -0.8, "arm_yaw": -0.9, "lean": -0.1, "sq": -0.1, "head": -0.1}, "io"],
+		[1.0, {"twist": -0.45, "arm": -0.85, "arm_yaw": -1.0, "lean": -0.12, "sq": -0.12, "head": -0.12}, "io"]],
+	"ov_lash": [
+		[0.3, {"twist": 0.7, "arm": -0.7, "arm_yaw": 1.0, "lean": 0.16, "lunge": 0.16, "sq": 0.1}, "out"],
+		[0.6, {"twist": 0.85, "arm": -0.6, "arm_yaw": 1.3, "lean": 0.12, "lunge": 0.12}, "out"],
+		[1.0, {"twist": 0.4, "arm": -0.7, "arm_yaw": 0.9, "lean": 0.05}, "io"]],
+	"ov_order": [
+		[0.35, {"arm": 0.55, "rise": 0.12, "head": -0.3, "lean": -0.14, "sq": 0.12, "off": -0.9, "twist": 0.1}, "io"],
+		[1.0, {"arm": 0.6, "rise": 0.14, "head": -0.34, "lean": -0.16, "sq": 0.14, "off": -1.0, "twist": 0.12}, "io"]],
+	"ov_cast": [
+		[0.4, {"arm": 0.7, "off": 0.7, "rise": 0.12, "head": -0.3, "lean": -0.2, "sq": 0.12}, "io"],
+		[0.55, {"arm": -1.6, "off": -1.6, "twist": 0.0, "lean": 0.24, "lunge": 0.18, "sq": -0.05, "head": 0.1}, "out"],
+		[0.8, {"arm": -1.3, "off": -1.3, "lean": 0.16, "lunge": 0.1}, "out"],
+		[1.0, {}, "io"]],
+	"gd_bolt": [
+		[0.3, {"off": -1.5, "lean": -0.12, "head": -0.12, "rise": 0.08}, "io"],
+		[0.5, {"off": -1.0, "lunge": 0.12, "lean": 0.14}, "out"],
+		[1.0, {}, "io"]],
+	"rd_pulse": [
+		[0.45, {"arm": -2.6, "off": -2.6, "rise": 0.3, "sq": 0.14, "head": -0.3}, "io"],
+		[0.55, {"arm": -2.7, "off": -2.7, "rise": 0.34, "sq": 0.16, "head": -0.34}, "out"],
+		[1.0, {}, "io"]],
+
 	# --- Sluiceguard: shield lowered for the charge (held tell), barrelling along it; braced with
 	# both arms out as the jets fire.
 	"sg_shield": [
@@ -886,7 +914,7 @@ const KEYS := {
 }
 
 const CONTACT := {"gh_bite": 0.25, "gh_bite2": 0.22, "rc_stomp": 0.72, "gh_leap": 0.85, "rc_jab": 0.2, "mb_spit": 0.5, "mb_puff": 0.8,
-	"mb_plant": 0.6, "sw_spit": 0.45, "hx_bolt": 0.5, "hx_ward": 0.85, "wd_bolt": 0.5, "mn_pulse": 0.5, "lev_sweep": 0.55,
+	"mb_plant": 0.6, "sw_spit": 0.45, "hx_bolt": 0.5, "hx_ward": 0.85, "wd_bolt": 0.5, "mn_pulse": 0.5, "ov_lash": 0.3, "ov_cast": 0.55, "gd_bolt": 0.5, "rd_pulse": 0.5, "lev_sweep": 0.55,
 	"lev_snap": 0.42, "lev_spit": 0.5, "lev_lunge": 0.6,
 	"wc_sweep": 0.3, "wc_sweep2": 0.3, "wc_thrust": 0.35, "wc_throw": 0.55,
 	"bm_sweep": 0.3, "bm_sweep2": 0.3, "bm_thrust": 0.35, "bm_throw": 0.55, "bm_slam": 0.3,
@@ -897,7 +925,7 @@ const CONTACT := {"gh_bite": 0.25, "gh_bite2": 0.22, "rc_stomp": 0.72, "gh_leap"
 	"gt_swipe": 0.25, "gt_slam": 0.7, "tw_smash": 0.3, "tw_rip": 0.25,
 	"rs_rake": 0.25, "rs_drag": 0.45, "vt_swipe": 0.25, "vt_slam": 0.7, "cs_rake": 0.22, "cs_drag": 0.4, "gm_flop": 0.15, "gm_lash": 0.25, "gm_stomp": 0.55}
 
-const HOLDS := ["gh_coil", "rc_lower", "rc_curl", "sw_rear", "mb_root", "hx_tether", "sg_shield", "sg_brace", "wc_ready", "wc_order", "wc_horn", "sm_gape", "bc_ready", "bc_crouch", "sn_aim", "bw_ready", "bw_brace", "gr_rear", "tp_ready", "tp_aim", "lev_call", "lev_rear", "rc_fuse", "mb_wilt", "sp_rear", "hs_ready", "hs_aim", "hs_dig", "bm_ready", "bm_order", "bm_horn", "bm_burrow", "gt_ready", "gt_crouch", "gt_aim", "lt_coil", "lt_cling", "rs_ready", "vt_ready", "vt_crouch", "vt_aim", "vt_croak", "sl_coil", "sl_cling", "cs_ready", "tw_ready", "tw_root", "tw_stamp", "tw_heave", "tw_stuck", "gm_swell", "gm_aim", "gm_lodged", "gm_rain", "gm_sunk"]
+const HOLDS := ["gh_coil", "rc_lower", "rc_curl", "sw_rear", "mb_root", "hx_tether", "sg_shield", "sg_brace", "wc_ready", "wc_order", "wc_horn", "ov_ready", "ov_order", "sm_gape", "bc_ready", "bc_crouch", "sn_aim", "bw_ready", "bw_brace", "gr_rear", "tp_ready", "tp_aim", "lev_call", "lev_rear", "rc_fuse", "mb_wilt", "sp_rear", "hs_ready", "hs_aim", "hs_dig", "bm_ready", "bm_order", "bm_horn", "bm_burrow", "gt_ready", "gt_crouch", "gt_aim", "lt_coil", "lt_cling", "rs_ready", "vt_ready", "vt_crouch", "vt_aim", "vt_croak", "sl_coil", "sl_cling", "cs_ready", "tw_ready", "tw_root", "tw_stamp", "tw_heave", "tw_stuck", "gm_swell", "gm_aim", "gm_lodged", "gm_rain", "gm_sunk"]
 
 ## On-death moves: the only ones a corpse plays after "die" (see DeathEffects).
 const DEATH := ["rc_fuse", "rc_burst", "mb_wilt", "mb_pop"]
@@ -914,6 +942,9 @@ const BASIC := {
 	"Sluiceguard": {"windup": "sg_swing", "strike": "sg_follow"},
 	"Warcaller": {"windup": "wc_ready", "strike": "wc_sweep"},
 	"Bogmarshal": {"windup": "bm_ready", "strike": "bm_sweep"},
+	"Overseer": {"windup": "ov_ready", "strike": "ov_lash"},
+	"Guard Drone": {"shot": "gd_bolt"},
+	"Repair Drone": {"shot": "rd_pulse"},
 	"Siltmaw": {"windup": "sm_gape", "strike": "sm_bite", "emerge": "sm_burst"},
 	"Reedlash": {"shot": "rl_throw", "emerge": "rl_sprout"},
 	"Brinecrab Sentinel": {"windup": "bc_ready", "strike": "bc_snip"},

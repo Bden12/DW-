@@ -246,6 +246,30 @@ const DATA := {
 		"pound_range": 3.4, "pound_radius": 3.0, "pound_mult": 1.6, "pound_open": 1.4,
 		"charge_every": 2, "charge_min": 4.0, "charge_tell": 0.95, "charge_length": 9.0, "charge_width": 2.0,
 		"charge_time": 0.7, "charge_mult": 1.5, "stuck_time": 2.4, "miss_open": 0.9},
+	# Step 225 (PLAN-region3 R3-06, GDD 14). The Overseer: a hovering command drone, a robot commander. It
+	# keeps behind its squad and gives the Warcaller's orders (the squad code is shared), never blows a horn
+	# (horn_hp 0), and `reboots`: while it lives, any robot wreck within Tuning.ROBOT.reboot_range counts
+	# down to standing up again (RobotWreck). Its special turns, in this order, are Lockdown (lock_tell s
+	# held while a red ring marks where `lock_count` posts will rise `lock_radius` m round its squad; the
+	# posts join with laser beams for lock_time s; each post breaks in two blows) and Focus (focus_tell s
+	# held, then you are Exposed for focus_time s and its shooters fire three volleys at you). With no squad
+	# left it is just a drone: it hovers off and zaps (basic: a short lash).
+	"Overseer": {"commander": true, "family": "robot", "plates": 2, "plate_arc": 200.0, "reboots": true, "hover": true,
+		"pattern": "command", "sight": 12.0, "cone": 200.0, "hearing": 8.0, "notice": 0.5,
+		"leash": 20.0, "turn": 4.5, "behind": 7.0, "engage": 3.0, "call": 10.0,
+		"reach": 2.0, "windup": 0.55, "recover": 1.0,
+		"special": "overseer", "special_range": [0.0, 16.0], "special_cd": [5.0, 6.5], "tell": 1.0,
+		"order_tell": 0.8, "horn_hp": 0.0,
+		"lock_tell": 1.2, "lock_count": 4, "lock_radius": 3.6, "lock_time": 6.0, "lock_range": 14.0,
+		"focus_tell": 1.0, "focus_time": 4.0,
+		"underlings": {"Guard Drone": 0.5, "Repair Drone": 0.5},
+		"moves": {"wc_ready": "ov_ready", "wc_sweep": "ov_lash", "wc_order": "ov_order", "wc_throw": "ov_cast"},
+		"sounds": {"war_drum": "overseer_order"}},
+	# The Overseer's drones: a Warden's and a Mender's brains in robot bodies (family robot: plates none, but
+	# they leave wrecks, and the Overseer can reboot them like any robot).
+	"Guard Drone": {"base": "Warden", "family": "robot"},
+	"Repair Drone": {"base": "Mender", "family": "robot",
+		"moves": {"mn_pulse": "rd_pulse"}},
 	# The Leechling, region 2's swarm: small, cheap, weak. It darts about you at `ring` m, and when
 	# its turn comes (a special token: two at a time at most) hops at the red circle where you
 	# stand (latch_range, latch_flight s; a missed hop leaves it lying latch_recover s). A hop that

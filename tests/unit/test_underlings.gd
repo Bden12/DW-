@@ -87,7 +87,7 @@ func test_every_commander_has_exactly_one_underling() -> void:
 					if cmd == 1:
 						commanders += 1
 						eq(under.size(), 1, "%s: a commander comes with one underling" % id)
-						kinds[under[0]] += 1
+						kinds[under[0]] = int(kinds.get(under[0], 0)) + 1
 						var at := ks.find(ks.filter(func(k): return EnemyProfiles.is_commander(k))[0])
 						eq(wave[at + 1].kind, under[0], "it stands right behind its commander")
 					else:

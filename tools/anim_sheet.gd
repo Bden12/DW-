@@ -147,6 +147,16 @@ static func enemy_clips(id: StringName) -> Array:
 				["leap", [[0.0, "gt_crouch", 0.6], [0.6, "gt_leap", 0.4], [1.0, "gt_flop", 1.2]], [[0.6, 20.0], [1.0, 0.0]]],
 				["tongue", [[0.0, "gt_aim", 0.95], [0.95, "gt_tongue", 0.55], [1.5, "gt_slam", 0.75 / EnemyMoves.CONTACT["gt_slam"]]], []],
 				["flop", [[0.0, "gt_flop", 1.3]], []]]
+		&"overseer":
+			var op: Dictionary = EnemyProfiles.DATA["Overseer"]
+			c = [["lash", [[0.0, "ov_ready", float(op.windup)], [float(op.windup), "ov_lash", 0.4]], []],
+				["order", [[0.0, "ov_order", float(op.order_tell)]], []],
+				["lockdown", [[0.0, "ov_cast", float(op.lock_tell)]], []],
+				["focus", [[0.0, "ov_cast", float(op.focus_tell)]], []]]
+		&"guard_drone":
+			c = [["bolt", [[0.0, "gd_bolt", 0.8]], []]]
+		&"repair_drone":
+			c = [["pulse", [[0.0, "rd_pulse", 0.9]], []]]
 		&"sentry":
 			var sp: Dictionary = EnemyProfiles.DATA["Sentry"]
 			c = [["deploy", [[0.0, "sn_deploy", 0.9]], []],

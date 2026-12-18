@@ -1066,7 +1066,7 @@ func _pack(at: Vector3, kinds: Array, commander: String = "roll", affinity: int 
 	var all: Array = kinds.duplicate()
 	if lead:
 		all.append(lead_kind)
-		all.append(underling if underling != "" else Encounter.underling(rng))   # step 67
+		all.append(underling if underling != "" else Encounter.underling(rng, lead_kind))   # step 67; step 225: the commander's own odds
 	var made: Array[Enemy] = []
 	for i in all.size():
 		var e := Enemy.new()

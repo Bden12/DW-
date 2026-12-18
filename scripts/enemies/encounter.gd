@@ -35,7 +35,8 @@ const ROLES := {
 	"Gristlehop": "skirmisher", "Rustcarapace": "brute", "Mirebulb": "caster", "Stormwing": "ranged",
 	"Hexlantern": "support", "Warcaller": "commander", "Siltmaw": "emerger",
 	"Brinecrab Sentinel": "brute", "Gullrake": "swarm", "Tidepot": "mimic", "Reedlash": "ranged",
-	"Warden": "underling", "Mender": "underling",
+	"Warden": "underling", "Mender": "underling", "Guard Drone": "underling", "Repair Drone": "underling",
+	"Overseer": "commander",   # step 225 (region 3)
 	"Gloomtoad": "brute", "Leechling": "swarm",   # step 127: new kinds (region 2)
 	"Rootstalker": "emerger",   # step 128: new kind 2 (region 2)
 	"Sporewing": "ranged", "Hollowstump": "mimic", "Bogmarshal": "commander",   # step 125: evolved kinds (region 2)
@@ -46,7 +47,7 @@ const ROLES := {
 ## goes here as well as in ROLES (a unit test holds the list inside ROLES).
 const REGION2_KINDS := ["Gloomtoad", "Leechling", "Rootstalker", "Sporewing", "Hollowstump", "Bogmarshal"]
 ## Region 3's own kinds met so far (R3-07; R3-05/06 add the robots): the Aetherworks Grounds and the Crucible.
-const REGION3_KINDS := ["Voltoad", "Splicerling", "Cablestalker"]
+const REGION3_KINDS := ["Voltoad", "Splicerling", "Cablestalker", "Overseer", "Guard Drone", "Repair Drone"]
 const COST := {
 	"swarm": 0.5, "skirmisher": 1.0, "emerger": 1.0, "ranged": 1.5, "caster": 1.5, "mimic": 1.5,
 	"brute": 2.0, "support": 2.0, "commander": 3.0, "underling": 1.5,
@@ -340,7 +341,7 @@ static func add_underling(wave: Array, rng: RandomNumberGenerator) -> void:
 		elif role(wave[i].kind) == "underling":
 			return
 	if at >= 0:
-		wave.insert(at, {"kind": underling(rng), "count": 1, "variant": Enums.Variant.NORMAL})
+		wave.insert(at, {"kind": underling(rng, String(wave[at - 1].kind)), "count": 1, "variant": Enums.Variant.NORMAL})
 
 
 ## A rolled commander and its underling ride on a recipe authored without them (4.5 points): the
@@ -362,17 +363,21 @@ static func trim_to_budget(wave: Array, mode: int) -> void:
 			wave.remove_at(at)
 
 
-## The underling a commander brings: a Warden or a Mender by Tuning.UNDERLING_ODDS.
-static func underling(rng: RandomNumberGenerator) -> String:
+## The underling a commander brings: a Warden or a Mender by Tuning.UNDERLING_ODDS, or (step 225) the
+## odds its own profile names (`underlings`: the Overseer's Guard Drone or Repair Drone).
+static func underling(rng: RandomNumberGenerator, lead_kind: String = "") -> String:
+	var odds: Dictionary = Tuning.UNDERLING_ODDS
+	if lead_kind != "" and EnemyProfiles.lookup(lead_kind).has("underlings"):
+		odds = EnemyProfiles.lookup(lead_kind).underlings
 	var total := 0.0
-	for k in Tuning.UNDERLING_ODDS:
-		total += float(Tuning.UNDERLING_ODDS[k])
+	for k in odds:
+		total += float(odds[k])
 	var roll := rng.randf() * total
-	for k in Tuning.UNDERLING_ODDS:
-		roll -= float(Tuning.UNDERLING_ODDS[k])
+	for k in odds:
+		roll -= float(odds[k])
 		if roll <= 0.0:
 			return k
-	return "Warden"
+	return odds.keys()[0]
 
 
 ## A field pack's line-up: the first wave flattened to kind names (the commander, if any, is

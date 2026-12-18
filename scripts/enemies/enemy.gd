@@ -254,6 +254,13 @@ var _cable := {}                   # a cable drag in progress: who, dir, left, s
 ## Step 126: the Bogmarshal. Burrow orders given and members surfaced (the bot run reports them).
 static var burrow_orders := 0
 static var burrow_surfaces := 0
+## Step 225: the Overseer. Lockdown rings raised and Focus calls made (the bot run reports them).
+static var lockdowns := 0
+static var focus_calls := 0
+var module: PrototypeModule       # a Prototype Elite's module (step 225)
+var module_broken := false        # its module was broken: the kill pays one extra roll
+var _overseer_turn := 0           # Overseer specials started: Lockdown, Focus, Lockdown...
+var _lock_ring: WeakRef           # its standing Lockdown ring (one at a time)
 var _burrow_turn := 0             # commander specials started: every burrow_every-th is the Burrow order
 var _burrow_punish := 0.55        # the punish window a surfaced member gets
 var _burrow_gen := 0              # a member's current burrow trip (a watchdog checks it)
@@ -334,11 +341,12 @@ func setup(p_kind: String, p_level: int, p_variant: Enums.Variant, seed_value: i
 		_banner_cd = 2.0
 	_build_markers()
 	_build_sleeper()
+	PrototypeModule.maybe_attach(self, rng)   # step 225: a Prototype Elite (Hard and above)
 
 
 ## A flyer hovers above its shadow (a ranged kind that circles you in the air, not a rooted plant).
 func _flyer() -> bool:
-	return role == "ranged" and profile.get("pattern", "") in ["orbit", "flock"]
+	return role == "ranged" and profile.get("pattern", "") in ["orbit", "flock"] or bool(profile.get("hover", false))
 
 
 ## True for a creature that flies its lane over what roots and blocks (Thorn Snares, Sentinel posts).
@@ -698,6 +706,8 @@ func _affinity_field(at: Vector3) -> void:
 
 func modify_incoming(damage: float, result: Dictionary) -> float:
 	damage = RobotRules.incoming(self, damage, result)   # step 219: a robot's plates
+	if module != null and not result.get("dot", false):
+		damage *= module.damage_taken_mult()   # step 225: a shield emitter module
 	# Tethered (step 37): a share of it goes down the beam to the other.
 	if tether and is_instance_valid(tether) and not result.get("shared", false) and not result.get("dot", false):
 		var other := tether.other(self)
@@ -1805,6 +1815,7 @@ func _start_special() -> void:
 				_tether(tell)
 			else:
 				_ward(tell)
+		"overseer": _overseer_special(tell)
 		"command":
 			_burrow_turn += 1
 			if int(profile.get("burrow_every", 0)) > 0 and _burrow_turn % int(profile.burrow_every) == 0 \
@@ -4592,6 +4603,81 @@ func _charge_end(stuck: bool) -> void:
 		_open_t = float(profile.miss_open) * _recover_mult()
 		_timer = _open_t
 		animate("bw_stumble", _open_t)
+
+
+# --- Step 225: the Overseer (region 3's commander drone) ------------------------------------------
+
+## Its special turns: Lockdown when no ring stands, else Focus (and Focus when you are out of the ring's
+## range). Reboot is not a turn: it is the wreck's own countdown while this drone lives (RobotWreck).
+func _overseer_special(tell: float) -> void:
+	_overseer_turn += 1
+	var ring_up: bool = _lock_ring != null and _lock_ring.get_ref() != null and not (_lock_ring.get_ref() as LockdownRing).over
+	var dist := global_position.distance_to(target.global_position)
+	if not ring_up and _overseer_turn % 2 == 1 and dist <= float(profile.lock_range):
+		_lockdown(float(profile.lock_tell) * _tell_mult())
+	else:
+		_focus(float(profile.focus_tell) * _tell_mult())
+
+
+## Where Lockdown goes: round its squad's middle (or itself when it has none), no further than lock_range.
+func lockdown_spot() -> Vector3:
+	var mid := squad.middle() if squad else Vector3.INF
+	var at := mid if mid != Vector3.INF else global_position
+	var reach := float(profile.lock_range)
+	if at.distance_to(global_position) > reach:
+		at = global_position + (at - global_position).normalized() * reach
+	at.y = global_position.y
+	return at
+
+
+## Lockdown: it holds its cast pose while a red ring on the floor shows where the posts will rise; then
+## `lock_count` posts rise there and beams join them for `lock_time` s (LockdownRing).
+func _lockdown(tell: float) -> void:
+	var at := lockdown_spot()
+	_state = State.SPECIAL
+	_timer = tell
+	animate("wc_throw", tell)
+	popup_text("Lockdown", Color(1.0, 0.45, 0.3))
+	Sfx.play(_snd("war_drum"), global_position + Vector3(0, 1.0, 0), 0.0, 1.2)
+	AttackTelegraph.circle(get_parent(), at, float(profile.lock_radius) * scale.x + 0.5, tell)
+	_queued = func():
+		if is_dead() or not is_inside_tree():
+			return
+		var ring := LockdownRing.raise(get_parent(), self, at, float(profile.lock_radius) * scale.x,
+			int(profile.lock_count), float(profile.lock_time), rng.randf() * TAU)
+		_lock_ring = weakref(ring)
+		Enemy.lockdowns += 1
+		_state = State.RECOVER
+		_timer = 0.6 * _recover_mult()
+
+
+## Focus: a thin red line runs from it to you for the tell, then you are marked: Exposed for focus_time
+## s (plates ignored, more damage) and its shooters fire a volley at you.
+func _focus(tell: float) -> void:
+	_state = State.SPECIAL
+	_timer = tell
+	animate("wc_throw", tell)
+	popup_text("Focus", Color(1.0, 0.45, 0.3))
+	var to := target.global_position - global_position
+	to.y = 0.0
+	if to.length() > 0.1:
+		AttackTelegraph.line(get_parent(), global_position, to.normalized(), to.length(), 0.35, tell)
+	_queued = func():
+		if is_dead() or not is_inside_tree() or not is_instance_valid(target):
+			return
+		target.apply_status(Enums.Status.EXPOSED, 0.0, false, float(profile.focus_time))
+		target.popup_text("Marked", Color(1.0, 0.45, 0.3))
+		Sfx.play("overseer_focus", target.global_position + Vector3(0, 1.0, 0), -2.0)
+		Enemy.focus_calls += 1
+		if squad and not squad.broken:
+			if squad.order == "":
+				squad.start_order("volley", target)
+			else:
+				for m in squad.members():
+					if m.is_shooter():
+						m.volley_shot()
+		_state = State.RECOVER
+		_timer = 0.5 * _recover_mult()
 
 
 # --- Commanders and squads (GDD 17 C) -----------------------------------------------------

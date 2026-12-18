@@ -80,6 +80,9 @@ func add(e: Enemy) -> void:
 	if e == null or has(e) or e == commander():
 		return
 	_members.append(weakref(e))
+	var lead := commander()
+	if lead != null and lead.profile.get("reboots", false):   # step 225: an Overseer's warband Elites are Prototypes on any mode
+		PrototypeModule.maybe_attach(e, lead.rng, true)
 	e.squad = self
 	peak = maxi(peak, members().size())
 	if order != "":

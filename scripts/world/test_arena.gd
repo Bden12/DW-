@@ -1206,6 +1206,8 @@ func _on_enemy_died(who: Combatant) -> void:
 	# Adds that pay nothing (the Matriarch's brood) drop nothing either: no farming a boss's clutches.
 	var drops: Array = [] if e.reward_mult <= 0.0 else loot.roll_drops(rng, table, e.level, _run_mode())
 	# The Leviathan may die over its well: its drops land on the floor in front of it.
+	if e.module_broken and e.reward_mult > 0.0:   # step 225: a Prototype Elite's broken module pays one more roll
+		drops.append_array(loot.roll_drops(rng, "chest", e.level, _run_mode()).slice(0, 1))
 	var at: Vector3 = (e as SpireLeviathan).drop_point() if e is SpireLeviathan else (
 		(e as GloamMatriarch).drop_point() if e is GloamMatriarch else e.global_position)
 	match e.kind:

@@ -744,6 +744,18 @@ const ENEMIES := {
 	"Bulwark":      {"role": "melee", "element": Enums.Element.NEUTRAL,
 		"stats": [210, 0, 36, 92, 40, 8, 22], "growth": [24, 0, 3.0, 3.8, 2.1, 0.5, 0.5],
 		"color": Color(0.44, 0.52, 0.46), "speed": 2.3, "radius": 0.95, "hit": 1.1, "height": 2.3, "reward": 2.0},
+	# Step 225 (PLAN-region3 R3-06): the Overseer, region 3's commander (a hovering command drone), and
+	# the two drones it brings in place of a Warden or Mender: the Guard Drone shields it, the Repair
+	# Drone heals its squad. All robots (plates, wrecks); only the Overseer reboots wrecks.
+	"Overseer":     {"role": "commander", "element": Enums.Element.THUNDER,
+		"stats": [175, 30, 32, 70, 52, 30, 52], "growth": [21, 2, 2.8, 3.1, 2.3, 1.5, 0.8],
+		"color": Color(0.5, 0.56, 0.52), "speed": 3.4, "radius": 0.45, "height": 1.7, "reward": 2.6},
+	"Guard Drone":  {"role": "support", "element": Enums.Element.THUNDER,
+		"stats": [55, 30, 12, 32, 32, 30, 60], "growth": [7, 3, 1.2, 1.7, 1.6, 1.5, 0.9],
+		"color": Color(0.58, 0.5, 0.3), "speed": 3.4, "radius": 0.6, "height": 1.2, "reward": 1.2},
+	"Repair Drone": {"role": "support", "element": Enums.Element.THUNDER,
+		"stats": [58, 40, 9, 32, 42, 42, 50], "growth": [7.5, 3, 0.9, 1.7, 2.1, 2.1, 0.9],
+		"color": Color(0.4, 0.58, 0.5), "speed": 3.2, "radius": 0.4, "height": 1.2, "reward": 1.2},
 	# Step 125 (PLAN-region2): evolved kinds (EnemyProfiles `base`), region 2's. Each sits above
 	# its parent: about +20% stats and growth, its own element, colour and model.
 	# Sporewing (evolved Stormwing): a fungal flyer whose dive sows spore bombs.

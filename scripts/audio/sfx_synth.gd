@@ -60,6 +60,8 @@ const SOUNDS := {
 	"react_shatter": 0.7, "react_conduct": 0.6, "react_blight": 0.8, "react_sunder": 0.55, "react_arc_bleed": 0.5, "react_overload": 0.75,
 	# Step 221 (R3-05): the Sentry's ping (it sees you), lock (a rising tone, 0.8 s) and shot; the Bulwark's clank.
 	"sentry_ping": 0.3, "sentry_lock": 0.85, "sentry_shot": 0.6, "bulwark_clank": 0.7,
+	# Step 225 (R3-06): the Overseer's order (a rising two-tone call), its Focus ping (a hard lock-on beep).
+	"overseer_order": 0.7, "overseer_focus": 0.6,
 	# Step 167 (GDD 22 Element trees): the five keystone bursts.
 	"elem_pyre": 1.2, "elem_tide": 1.3, "elem_storm": 1.1, "elem_maw": 1.3, "elem_quake": 1.2,
 	# Step 132 (puzzle kit): a valve turning, a bloom plate stepped, a group solved or reset, a rot bulb
@@ -431,6 +433,17 @@ static func render(name: String, variant: int = 0) -> PackedFloat32Array:
 			_chirp(buf, 0.0, j.call(2400.0, 0.04), j.call(260.0, 0.04), 0.2, 0.5)
 			_thump(buf, j.call(120.0), 45.0, j.call(0.2), 0.7)
 			_grains(buf, rng, 0.02, j.call(0.25), 14, 3200.0, 0.3)
+		"overseer_order":
+			# A command call: two rising tones over a servo hum, a relay click at the end.
+			_chirp(buf, 0.0, j.call(520.0, 0.03), j.call(760.0, 0.03), 0.22, 0.34)
+			_chirp(buf, 0.26, j.call(700.0, 0.03), j.call(1100.0, 0.03), 0.3, 0.34)
+			_buzz(buf, rng, 0.0, j.call(0.55), j.call(110.0), 0.14)
+			_transient_at(buf, rng, 0.6, 0.004, 2800.0, 0.5)
+		"overseer_focus":
+			# A target mark: three fast beeps climbing, then a short harsh buzz.
+			for i in 3:
+				_chirp(buf, 0.09 * i, j.call(1300.0 + 300.0 * i, 0.03), j.call(1500.0 + 300.0 * i, 0.03), 0.06, 0.3)
+			_buzz(buf, rng, 0.3, j.call(0.18), j.call(180.0), 0.25)
 		"bulwark_clank":
 			# Heavy metal: a hollow boom, a ringing clank and a rattle of loose plates.
 			_thump(buf, j.call(80.0), 36.0, j.call(0.3), 0.9)

@@ -25,7 +25,7 @@ const ELEMENT_PALETTE := {
 const IDS: Array[StringName] = [&"cindrel", &"pyrefang", &"magmaul", &"gristlehop", &"mirebulb",
 	&"rustcarapace", &"stormwing", &"hexlantern", &"sluiceguard", &"spire_leviathan", &"warcaller",
 	&"siltmaw", &"reedlash", &"brinecrab_sentinel", &"gullrake", &"tidepot", &"warden", &"mender",
-	&"sporewing", &"hollowstump", &"bogmarshal", &"gloomtoad", &"leechling", &"rootstalker", &"voltoad", &"splicerling", &"cablestalker", &"thornwarden", &"gloam_matriarch", &"sentry", &"bulwark"]
+	&"sporewing", &"hollowstump", &"bogmarshal", &"gloomtoad", &"leechling", &"rootstalker", &"voltoad", &"splicerling", &"cablestalker", &"thornwarden", &"gloam_matriarch", &"sentry", &"bulwark", &"overseer", &"guard_drone", &"repair_drone"]
 
 ## People (NPCs): the same rig and art pipeline, but not enemies (no slice-content entry).
 const NPC_IDS: Array[StringName] = [&"scout", &"traveler", &"keeper_disk", &"keeper_chip",
@@ -1093,6 +1093,80 @@ func _r_sentry() -> void:
 			part(p, "cyl", Vector3(0.07, 0.6, 0.07), Vector3(0, 0.3, 0), metal)
 			part(p, "ball", Vector3(0.3, 0.1, 0.3), Vector3(0, 0.62, 0), accent, Vector3(20, 0, 0))
 			hand(p, Vector3(0, 0.6, 0), s))
+
+
+## Overseer (step 225, region 3's commander drone): a hovering pod over a thruster ring and cone, a dark
+## visor head with one amber slit, side armour plates (its two plates), a long antenna. The right arm
+## carries a command baton (the order and the lash), the left a relay dish (the cast). About 1.9 m with
+## its hover.
+func _r_overseer() -> void:
+	model.flyer = true
+	var h := hips_at(0.9)
+	part(h, "ball", Vector3(0.8, 0.68, 0.8), Vector3.ZERO, main)                            # the pod
+	part(h, "cyl", Vector3(0.9, 0.08, 0.9), Vector3(0, -0.24, 0), dark)                     # thruster ring
+	part(h, "cone", Vector3(0.44, 0.34, 0.44), Vector3(0, -0.46, 0), metal, Vector3(180, 0, 0))
+	part(h, "ball", Vector3(0.14, 0.14, 0.14), Vector3(0, -0.64, 0), glow)                  # thruster glow
+	part(h, "cyl", Vector3(0.6, 0.06, 0.6), Vector3(0, 0.33, 0), accent)                    # top plate
+	pair(h, "box", Vector3(0.12, 0.48, 0.5), Vector3(0.4, 0.0, 0.0), accent)                # side plates
+	part(h, "cyl", Vector3(0.04, 0.5, 0.04), Vector3(0.2, 0.62, 0), metal)                  # antenna
+	part(h, "ball", Vector3(0.1, 0.1, 0.1), Vector3(0.2, 0.9, 0), glow)
+	var hd := pivot(h, Vector3(0, 0.15, 0), "Head")
+	model.head = hd
+	part(hd, "ball", Vector3(0.46, 0.36, 0.3), Vector3(0, 0.05, -0.28), dark)                # visor
+	part(hd, "box", Vector3(0.34, 0.06, 0.04), Vector3(0, 0.07, -0.43), eye)                 # the amber slit
+	limbs(h, Vector3(0.5, 0.05, 0.0), "arms", func(p: Node3D, s: float):
+		part(p, "pill", Vector3(0.12, 0.34, 0.12), Vector3(0.04 * s, -0.16, -0.05), main)
+		if s > 0.0:   # the command baton
+			part(p, "cyl", Vector3(0.07, 0.66, 0.07), Vector3(0.04, -0.3, -0.4), metal, Vector3(90, 0, 0))
+			part(p, "ball", Vector3(0.12, 0.12, 0.12), Vector3(0.04, -0.3, -0.76), glow)
+		else:         # the relay dish
+			part(p, "cyl", Vector3(0.4, 0.05, 0.4), Vector3(-0.02, -0.36, -0.18), accent, Vector3(70, 0, 0))
+			part(p, "ball", Vector3(0.08, 0.08, 0.08), Vector3(-0.02, -0.36, -0.22), glow)
+		hand(p, Vector3(0.04 * s, -0.36, -0.1), s))
+
+
+## Guard Drone (step 225): a flat grey-gold disc with a dome, a thruster and a round shield on the right
+## arm (it shields the Overseer, as a Warden shields a Warcaller).
+func _r_guard_drone() -> void:
+	model.flyer = true
+	var h := hips_at(0.7)
+	part(h, "cyl", Vector3(0.6, 0.2, 0.6), Vector3.ZERO, main)
+	part(h, "cyl", Vector3(0.66, 0.05, 0.66), Vector3(0, -0.05, 0), dark)
+	part(h, "ball", Vector3(0.4, 0.26, 0.4), Vector3(0, 0.14, 0), accent)                   # dome
+	part(h, "ball", Vector3(0.1, 0.1, 0.06), Vector3(0, 0.12, -0.2), eye)                   # its lens
+	part(h, "cone", Vector3(0.24, 0.3, 0.24), Vector3(0, -0.24, 0), metal, Vector3(180, 0, 0))
+	part(h, "ball", Vector3(0.1, 0.1, 0.1), Vector3(0, -0.42, 0), glow)
+	var hd := pivot(h, Vector3(0, 0.2, 0), "Head")
+	model.head = hd
+	limbs(h, Vector3(0.34, 0.0, 0.0), "arms", func(p: Node3D, s: float):
+		part(p, "pill", Vector3(0.09, 0.26, 0.09), Vector3(0.02 * s, -0.12, 0), main)
+		if s > 0.0:
+			part(p, "cyl", Vector3(0.52, 0.06, 0.52), Vector3(0.1, -0.2, -0.2), accent, Vector3(90, 0, 0))
+			part(p, "cyl", Vector3(0.4, 0.065, 0.4), Vector3(0.1, -0.2, -0.205), metal, Vector3(90, 0, 0))
+			part(p, "ball", Vector3(0.14, 0.14, 0.08), Vector3(0.1, -0.2, -0.24), glow)
+		hand(p, Vector3(0.03 * s, -0.28, -0.02), s))
+
+
+## Repair Drone (step 225): a green-grey sphere with a glowing cross on its front, a thin rotor ring and
+## a repair wand (right arm) that lifts for each healing pulse.
+func _r_repair_drone() -> void:
+	model.flyer = true
+	var h := hips_at(0.7)
+	part(h, "ball", Vector3(0.56, 0.52, 0.56), Vector3.ZERO, main)
+	part(h, "box", Vector3(0.2, 0.05, 0.03), Vector3(0, 0.03, -0.28), glow)                 # the cross
+	part(h, "box", Vector3(0.05, 0.2, 0.03), Vector3(0, 0.03, -0.28), glow)
+	part(h, "cyl", Vector3(0.62, 0.03, 0.62), Vector3(0, 0.34, 0), metal)                   # rotor ring
+	part(h, "cyl", Vector3(0.04, 0.12, 0.04), Vector3(0, 0.28, 0), dark)
+	part(h, "cone", Vector3(0.22, 0.26, 0.22), Vector3(0, -0.36, 0), dark, Vector3(180, 0, 0))
+	part(h, "ball", Vector3(0.08, 0.08, 0.08), Vector3(0, -0.5, 0), glow)
+	var hd := pivot(h, Vector3(0, 0.2, 0), "Head")
+	model.head = hd
+	limbs(h, Vector3(0.34, 0.0, 0.0), "arms", func(p: Node3D, s: float):
+		part(p, "pill", Vector3(0.09, 0.28, 0.09), Vector3(0.02 * s, -0.13, 0), main)
+		if s > 0.0:   # the wand
+			part(p, "cyl", Vector3(0.04, 0.5, 0.04), Vector3(0.08, -0.25, -0.22), dark, Vector3(70, 0, 0))
+			part(p, "ball", Vector3(0.12, 0.12, 0.12), Vector3(0.08, -0.3, -0.44), glow)
+		hand(p, Vector3(0.03 * s, -0.3, -0.03), s))
 
 
 ## Bulwark (step 221, region 3's loader-mech guard): a squat armoured biped. A wide torso under

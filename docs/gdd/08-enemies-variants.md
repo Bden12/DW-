@@ -265,3 +265,32 @@ wrecks). Each has its own profile, moves, model and sounds. Neither is placed ye
 
 Sounds: `sentry_ping` (it saw you), `sentry_lock` (the rising 0.8 s whine), `sentry_shot`, `bulwark_clank`.
 Models: `sentry` (8.4k tris), `bulwark` (15.3k). Bot counters: `Enemy.locks_fired`, `pounds`, `charges`, `charges_stuck`, `alarms_raised`.
+
+## Robots 2: the Overseer, its drones and Prototype Elites (step 225, [PLAN-region3](../PLAN-region3.md) row R3-06)
+Region 3's commander and its warband pieces (Overseer, Guard Drone, Repair Drone are robots; the field and dungeon place them in R3-08/R3-13).
+
+**Overseer** (commander, Thunder; 2 plates; hovers: `hover`, so it flies over roots and snares). A hovering command drone that
+keeps behind its squad and gives the Warcaller's orders (the squad code is shared; no horn, `horn_hp` 0). Priority target:
+when it falls the squad breaks. Its basic, with no squad, is a short baton lash. Its special turns alternate:
+- **Reboot** is not a turn: the Overseer has `reboots: true`, so while it lives a wreck within `Tuning.ROBOT.reboot_range` (10 m)
+  counts down (6 s) and stands up at half HP (`RobotWreck`; two reboots a body at most). A blow on the core scraps a wreck first;
+  Scrapper's Hook means there is no wreck at all.
+- **Lockdown** (first, then every other turn while no ring stands, you within `lock_range`): a 1.2 s held cast while a red ring on the floor
+  marks the spot (round its squad's middle), then `lock_count` (4) laser posts rise `lock_radius` (3.6 m) out and join with red beams
+  for `lock_time` (6 s) (`LockdownRing`, `LockdownPost`). A beam burns whoever crosses it: 10% of max HP cut by Fire resistance
+  (and Insulated), plus Burn, at most once a 0.9 s; never lethal from above 15% HP. Enemies are not hurt. A post breaks in two
+  blows (melee, rounds or blasts reach it: the `breakables` group) and darkens both its beams; with under two posts the ring ends,
+  and it ends when the Overseer falls. One ring at a time.
+- **Focus** (the other turns): a 1.0 s held cast with a thin red line from it to you, then you are **Exposed** for 4 s (plates
+  ignored) and its shooters fire a volley at you (the squad's `volley` order, or an immediate shot if another order runs).
+Underlings: instead of a Warden or Mender it brings a **Guard Drone** (Warden's brain: shields the Overseer and links to it) or a
+**Repair Drone** (Mender's: a healing ring); `Encounter.underling(rng, lead_kind)` reads the commander's `underlings` odds.
+Drones are robots, so they leave wrecks the Overseer can reboot.
+
+**Prototype Elites** (`PrototypeModule`; GDD 14 rule 6). An Elite **robot** rolls one module on Hard and above, and any Elite that joins an
+Overseer's squad does too, on any mode (never commanders, underlings or reboots). The module is a breakable part on its body with a red
+rim (3 blows or a round break it): *Shield emitter* (takes 60% damage while it stands), *Overclock* (permanently Rallied until it breaks),
+*Mine layer* (every 6 s a red circle at its feet, 1.4 s fuse, blasts like a slam), *Repair arm* (its wreck stands up once by itself in 6 s with
+no Overseer needed; break the arm and it does not). A broken module pays one extra loot roll on the kill (`Enemy.module_broken`).
+
+Sounds: `overseer_order`, `overseer_focus`. Models: `overseer` (9.5k tris), `guard_drone` (4.2k), `repair_drone` (5.4k). Bot counters: `Enemy.lockdowns`, `Enemy.focus_calls`.

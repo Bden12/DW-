@@ -17,6 +17,7 @@ var mode: Enums.Mode = Enums.Mode.NORMAL
 var affinity := 0
 var reboots := 0          # how many times this body has already restarted
 var countdown := -1.0     # seconds to reboot while an Overseer is near; -1 = not running
+var self_reboot := false  # a repair-arm Prototype's wreck stands up once with no Overseer near (step 225)
 var scrapped := false
 var rebooted := false
 var _core: MeshInstance3D
@@ -35,6 +36,7 @@ static func leave(e: Enemy) -> RobotWreck:
 	w.mode = e.mode
 	w.affinity = e.affinity
 	w.reboots = int(e.get_meta(&"reboots", 0))
+	w.self_reboot = e.module != null and e.module.id == &"repair_arm" and not e.module.broken   # step 225
 	e.get_parent().add_child(w)
 	w.global_position = e.global_position
 	return w
@@ -93,7 +95,7 @@ func _process(delta: float) -> void:
 		ImpactFx.burst(get_parent(), global_position + Vector3(0, 0.45, 0), Vector3.UP, SPARK, 3)
 	if reboots >= int(Tuning.ROBOT.max_reboots):
 		return
-	if not overseer_near():
+	if not (overseer_near() or (self_reboot and reboots == 0)):
 		countdown = -1.0
 		return
 	if countdown < 0.0:
