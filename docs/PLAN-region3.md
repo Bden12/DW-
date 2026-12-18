@@ -1,6 +1,6 @@
 # Region 3 plan: the Aetherworks Grounds + the Crucible (a rogue research lab)
 
-**Status (18 Dec 2026): planned (step 213), nothing built.** Names are working titles. Each row in the status board is one
+**Status (18 Dec 2026): planned (step 213), owner's choices applied (step 214), nothing built.** The names are now chosen. Each row in the status board is one
 fresh session: `lean-session` + `session-sync` first, claim the next free step number (write "plan row R3-xx" in the claim),
 then the skill named. **Claude Code sessions run on Sonnet with Opus as the `advisor`** (CLAUDE.md); the Model column says
 how much design a row holds. Merge each verified row to `main` before a row that depends on it starts. Open choices for the
@@ -35,7 +35,7 @@ The camp's alloy, holo signs and service drones were salvaged from here.
 | Robot that has seen you / is attacking | **red**, pulsing, plus a sound and the eye narrowing to a slit | red = danger; shape and sound carry it, not colour alone |
 | Lasers (all kinds) | **red** beam with a bright white core; a thin red dashed line on the floor during the warning | danger |
 | Dormant / switched-off security | grey optic, no glow, lowered pose | readable as "off" |
-| A turret or relay the player controls (if Decision D3 is yes) | **blue** optic and a blue ring | friendly |
+| A relay, generator or terminal the player has switched on | **blue** ring and a steady light | friendly (no robot ever turns friendly: no hacking, D5) |
 | Experiments | the fen's palette under-lit by sick **violet-white aether** through grafted glass tubes | ties to region 2, reads as flesh not metal |
 | Lab aether light (lamps, conduits that work) | pale **white-cyan**, dimmer and greener than the camp's aether-blue; flickers when a sector is unpowered | the station's light is old and failing |
 
@@ -98,7 +98,11 @@ row (R3-20): bigger packs are where frame time breaks.
 **5. Knowledge pays (lab terminals).** Terminals in the field and dungeon hold short lab logs. Reading one **studies** an
 experiment or robot kind: its Compendium page gains its weakness line, its weak point gets a small marker in fights, and the
 player deals **+10% damage** to that kind for good (a `PlayerProgress` set, read with a default). Some logs give puzzle
-hints (a breaker order, the boss's vent). Knowledge is optional power, never a gate.
+hints (a breaker order, the boss's vent). **Schematics (owner, D9):** some terminals hold a schematic instead, which
+unlocks a region-3 gear piece at the Forge for good: crafted from region-3 materials and shards (prices in `Tuning`), with
+its perk fixed and its rolls random. There is no recipe system yet; R3-18 builds the smallest one (a saved set of unlocked
+schematics, a Forge page listing them). About 8 schematics: 5 in the field and dungeon, 3 behind secrets or events.
+Knowledge is optional power, never a gate.
 
 **6. Prototype Elites (Hard and above, plus warband Elites on Normal):** an Elite robot rolls one **module** from a short
 list (Shield emitter, Overclock: Rallied, Mine layer, Repair arm: reboots itself once). Modules are a breakable part on its
@@ -132,7 +136,7 @@ Region 3 gets its own recipe set (`Encounter.SETS.aetherworks`).
 ## The lab hazard set (GDD 14: a new themed set, "Lab / security (Thunder, Fire)")
 Signature: **lasers**. They use the planned *line sweep* pattern (`AttackTelegraph.line`), built for the first time here.
 All of them follow GDD 14's rules: warn before they hurt (a thin red dashed line on the floor plus a rising hum), damage
-as a share of max HP (Fire resistance cuts it), players only (except Decision D3), on the map with their own shape.
+as a share of max HP (Fire resistance cuts it), players only, with no exception (D3: lasers never hurt enemies), on the map with their own shape.
 | Hazard | Pattern | Effect | Notes |
 |---|---|---|---|
 | **Laser gate** *(signature)* | cycling line across a corridor: dead 1.6 s → warn 0.7 s → live 1.0 s; groups phase-offset so the gap moves | 12% max HP and Burn on touch (once per live window) | the first lesson; later on a conveyor or between jump pads |
@@ -251,7 +255,7 @@ The Gate Siege loop (GDD 19, `GateSiege` reading `RegionDef.siege`), rebuilt for
 |---|---|---|
 | Lanes | 4, one a rush lane | **4**, and **drop pods** land walkers mid-lane on waves 4+ (warned 1.5 s) |
 | Waves | 6 (Hard 7) | **7 (Hard 8)**, about +20% walkers a wave |
-| Lane twist | the flooding lane | **security fences**: one switch per lane toggles a laser gate across it. Lasers hurt walkers (the second deliberate exception to GDD 14 rule 3, Decision D3) but also block *you* and recharge for 10 s |
+| Lane twist | the flooding lane | **security fences**: one switch per lane raises a laser fence across it that **holds** the walkers for 5 s without hurting them (D3), bunching them for your wards and area attacks; the fence also blocks *you* and recharges for 12 s |
 | Walkers | + Sporewing, Bogmarshal, Leechling | robots (plated, reboot near an Overseer), Splicerling columns that latch on wards |
 | Heart | the Blightheart | **the Door Core**: the station's security core fights back with sweeper beams across the yard and a **Reboot pulse** (phase 2+) that restarts every wreck in 12 m unless you break its relay coil (hit it: 3 s stun, the opening) |
 - Rewards: caches with region 3 loot, sapstones, the waystone attunes; replays as in GDD 19.
@@ -268,10 +272,10 @@ to the bottom, where the boss waits.
      Gristlehop and Sentry packs. Generator 1 also opens the north wing's sealed door (**forced backtrack 1**).
   2. **Specimen Holding** (north): cryo labs and tank rows, coolant vents and conveyors, Splicerlings, Voltoads,
      Cablestalkers; the **combination room** (breaker panels + low sweepers + a conveyor + one rail crossing). The
-     mini-boss **Custodian** guards the wing's end and drops the **Override Key**.
+     experiment mini-boss **Patient Nine** waits in the holding pen at the wing's end and drops the **Override Key**.
   3. **Reactor** (east), behind the **key door** at the atrium (**forced backtrack 2**): the **Reactor Climb** jump
-     course (lasers and jumps combined, above) up to the generator gantry, with a different way back once the generator
-     re-arms it.
+     course (lasers and jumps combined, above) up to the generator gantry, where the security mini-boss **the Custodian**
+     guards generator 3; a different way back once the generator re-arms the wing.
 - **The loop:** the atrium's ring corridor; after generator 2 the **lift itself** is a shortcut between wings.
 - **Hazards:** laser gates and low sweepers (taught in wing 1), conveyors and coolant vents (wing 2), shock floor
   (shared), then all of them in the combination room, the Reactor Climb and the boss arena. Tripwires and the alarm in
@@ -292,7 +296,18 @@ to the bottom, where the boss waits.
   vines through ceiling panels, emergency lamps).
 
 ## Bosses (concepts; one narrowed advisor question each when built)
-**The Custodian (mini-boss, drops the Override Key):** a security mech twice a Bulwark's size.
+**Patient Nine (mini-boss 1, Specimen Holding, drops the Override Key):** the ninth subject, a long-limbed grafted
+creature (Gristlehop stock, years in a tank). An experiment: soft, fast, Burn lasts 1.5× on it.
+- **The arena:** a round holding pen with six specimen tanks joined by overhead pipes.
+- **Pipe run:** it dives into a tank and travels through the pipes to another (`_begin_travel`: a bulge and sparks run
+  along the pipe, so you can follow it; never a teleport), then bursts out at you (red circle 0.8 s at the exit tank).
+- **Pounce chain:** three short pounces that leave Shock trails; the third is the long one.
+- **Graft surge (the job):** below 50% it drinks a tank to heal 10% (1.2 s, a gulping tell). **Smash a tank** (any blow,
+  like the specimen tanks) and it can't use it; once all six are broken it stops healing.
+- **The opening:** a burst-out that misses leaves it stuck half out of the tank for 2.5 s (×1.5 damage, break gauge ×2).
+- Two phases are enough for a mini-boss (GDD 18's three are for bosses): at 50% the pen's coolant vents start.
+
+**The Custodian (mini-boss 2, the Reactor, guards generator 3):** a security mech twice a Bulwark's size.
 - **Lockdown:** it plants four laser posts that draw a shrinking square round the arena (red floor line first); break a post to open a gap.
 - **Sweep and bash:** a low sweeper from its chest (jump it) and a shield bash.
 - **The opening:** after a full Lockdown cycle it **vents heat**: the back panel opens and it stands 2.5 s; ×1.5 damage there.
@@ -305,11 +320,13 @@ to the bottom, where the boss waits.
   leaves a shock puddle; a missed lunge pins its arm in the floor (a short opening).
 - **Break gauge:** 10% of max HP, ×1.25 each time; full topples it for 5 s.
 - **Breakable part: the emitter array** on its shoulders (12% of max HP, from behind or during the opening). Broken:
-  no full sweeps (only short arcs), the phase 2 prisms reflect for longer; pays a second core and an extra roll.
+  no full sweeps (only short arcs), so the phase 2 prism puzzle uses the arena's own emitter instead; pays a second core and an extra roll.
 - **Phases** (1 / 0.65 / 0.3):
   1. **Containment:** learn the sweep, the vent and the lunge.
   2. **Breach:** the harness cracks; the floor splits into platforms over coolant (rail platforms move between them);
-     **four prisms** ring the arena: turn them to bounce its own sweep back into its core (the dungeon's puzzle in the fight).
+     **four prisms** ring the arena: turn them so its own sweep reaches the **coolant receiver** on the arena wall (the
+     dungeon's puzzle in the fight). The beam never hurts it (D3); the receiver floods the harness with coolant and forces a
+     **long vent** (5 s, the biggest opening of the fight).
   3. **Meltdown:** it tears free of the harness: faster, feral, Burn on every hit; the reactor lasers cycle across the
      arena, coolant vents erupt, conveyors pull toward the coolant: every hazard of the dungeon at once.
 - **Brood (a job, not padding):** while the emitter array is whole, two **repair drones** fly in at each 20% of HP lost and
@@ -323,7 +340,7 @@ Every piece speaks `BuildEvents` (GDD 22); stats are % shares; prices in `Tuning
 - **Relics** (examples): *Arc Coil* (on Shock applied: 25% to chain one stack to a nearby enemy), *Meltdown Cell* (on
   Overload: a second, smaller blast), *Scrapper's Hook* (on kill of a robot: its wreck can't reboot and drops a shard burst).
 - **Armour perk:** *Insulated* (the first laser hit every 8 s is halved).
-- **Boss uniques:** two for Specimen Zero, one for the Custodian (step 206's rule).
+- **Boss uniques:** two for Specimen Zero, one each for Patient Nine and the Custodian (step 206's rule).
 - **Shop stock** for the band; the Salvage drone event carries the resistance chips cheap.
 - Check `claude/builds-b10` (targeted chests, rotating vendor) before R3-18 so the pieces land in its systems.
 
@@ -347,32 +364,37 @@ Rows are plan rows, **not** step numbers. Stages run in order; rows inside a bat
 | R3-06 | B | **Overseer:** Reboot, Lockdown posts, Focus; underlings; Prototype Elite modules | same | R3-05 | same | big | ⬜ |
 | R3-07 | B (parallel with R3-05) | **Evolved experiments:** Voltoad, Splicerling (+ specimen tank), Cablestalker (conduit travel, cable snare + drag); region 3 recipe set (+25% budget, attack slots unchanged) | same | R3-01, R3-04 | same | big | ⬜ |
 | R3-08 | **C Field** | **Grounds map:** districts, ring and shortcuts, Field Office, courses, packs, hunt kinds, gate, waystone | `field-area` | R3-01..07 | `--smoke` + `--region aetherworks` | big | ⬜ |
-| R3-09 | C | **Relays, alarm, terminals:** relay puzzle + security wake, the alarm (pips, lockdown, drop pod), lab terminals + studies (`PlayerProgress`, Compendium), prism relays and breaker panels (puzzle kit), field events, Proving Range | `field-area`, `dungeon` (puzzle kit), `ui-feature` | R3-08 | unit + `--region aetherworks` | big | ⬜ |
+| R3-09 | C | **Relays, alarm, terminals:** relay puzzle + security wake, the alarm (pips, lockdown, drop pod), lab terminals + studies + schematic pickups (`PlayerProgress`, Compendium), prism relays and breaker panels (puzzle kit), field events, Proving Range | `field-area`, `dungeon` (puzzle kit), `ui-feature` | R3-08 | unit + `--region aetherworks` | big | ⬜ |
 | R3-10 | C | **Lockdown Siege:** drop pods, lane laser switches, Door Core (sweeps, Reboot pulse, relay coil) | `region`, GDD 19 | R3-08 | `--region aetherworks --at siege` + `--full` | big | ⬜ |
 | R3-11 | C | **Grounds look:** decayed-tech dressing, verdigris tints, cracked domes, conduits; props via `build_field_props.py`; Vulkan renders | `field-area`, `creature-model` | R3-08 | unit + renders + `--smoke` | medium | ⬜ |
 | R3-12 | C | **Portal entry:** listed after the Hollow's clear, camp board lines, saves with defaults | `region` (portal-entry.md) | R3-10 | `--smoke` + save test | light | ⬜ |
 | R3-13 | **D Dungeon** | **Crucible 1:** map (~560 cells), atrium + lift stages, three wings, generators re-arming security, key door, 3 shrines + safe room, 4 secrets, minimap, `Distortion.DUNGEONS` entry | `dungeon` | R3-02..09 | `--region aetherworks --at dungeon` | big | ⬜ |
 | R3-14 | D | **Crucible 2:** Reactor Climb and the combination room, dungeon events (6 kinds), dressing, bot route, bench scenario `crucible` | `dungeon`, `benchmark` | R3-13 | `--full` once + bench | big | ⬜ |
-| R3-15 | D | **Custodian** mini-boss | `enemy-kind`, `dungeon` | R3-13 | boss bot run | medium | ⬜ |
+| R3-15 | D | **Patient Nine** mini-boss (pipe run, tanks, graft surge) | `enemy-kind`, `creature-model`, `dungeon` | R3-13 | boss bot run | medium | ⬜ |
+| R3-15b | D | **Custodian** mini-boss | `enemy-kind`, `dungeon` | R3-14 | boss bot run | medium | ⬜ |
 | R3-16 | **E Boss** | **Specimen Zero 1:** loop, opening, break gauge, emitter array, phases 1-2 (prisms) | `enemy-kind`, `creature-model` | R3-14 | boss runs | big | ⬜ |
 | R3-17 | E | **Specimen Zero 2:** Meltdown, repair drones, rewards, uniques, records, goals, evolution reqs | same | R3-16 | `--full` | big | ⬜ |
-| R3-18 | **F Finish** | **Loot and build pieces:** chips, relics, Insulated perk, shop stock, loot tables for the band | `item-economy`, `ui-feature` | R3-04 | unit | medium | ⬜ |
+| R3-18 | **F Finish** | **Loot and build pieces:** chips, relics, Insulated perk, **schematics at the Forge** (saved set, Forge page, ~8 pieces), shop stock, loot tables for the band | `item-economy`, `ui-feature` | R3-04 | unit | medium | ⬜ |
 | R3-19 | F | **Balance pass (required):** Normal + Hard; two preset builds (a coherent one, a random-gear one); arrival level; packs, jumps on every form, lasers under Chill | `balance-pass` | all | table + 3 runs | medium | ⬜ |
 | R3-20 | F | **Docs, perf, trailer shot:** GDD 08/09/14/17/18/19 tables, Compendium, `bench.sh` `aetherworks` + `crucible` | `verify-and-ship`, `docs-sync`, `benchmark` | all | unit + bench counts | light | ⬜ |
-| R3-21 | F (if D3 = yes) | **Hackable turrets:** interact with a short-circuited Sentry to turn it blue for 20 s (shoots robots and experiments) | `enemy-kind` | R3-05 | unit + `--region` | big | ⬜ |
 Batches that can run side by side: **A** (R3-02, R3-03 and R3-01 then R3-04); **B** (R3-05 and R3-07, then R3-06);
 R3-18 any time after R3-04; R3-11 beside R3-09/10.
 
-## Decisions (defaults the rows build unless the owner says otherwise)
-- **D1 Level band:** Grounds 38-43, Crucible 38-52 on Normal; R3-19 resets it from measurement.
-- **D2 Overload reaction (Shock + Burn):** yes, a sixth reaction.
-- **D3 Lasers that hurt enemies:** only where the player switches them (siege lane fences, the boss's prisms, hacked turrets
-  if R3-21 is built). Floor hazards stay players-only everywhere else (GDD 14 rule 3).
-- **D4 The alarm:** yes, field districts with Sentries and dungeon wings 1 and 3; never on a forced route without a way to break it.
-- **D5 Hackable turrets (R3-21):** after the rest, optional; it is the first ally AI in the game.
-- **D6 Robot statuses:** halved Poison/Bleed, not immunity (no build is walled).
-- **D8 Security sweeps in ambush rooms:** yes (owner); patterns and rhythm as above.
-- **D7 Look exception:** the lab is decayed, overgrown tech (palette above). AGENTS.md "Look" now says so.
+## Decisions (owner's picks, 18 Dec 2026)
+- **Kept as planned:** names (Aetherworks Grounds, the Crucible, Specimen Zero); look decayed and overgrown inside and out (D7);
+  band Grounds 38-43, Crucible 38-52 on Normal (D1; R3-19 may still move it from measurement); relays then the Lockdown Siege;
+  campus ring; three wings round a lift; cast 6 returning + 3 evolved + 3 robots; Poison/Bleed half on robots (D6); the
+  Overload reaction (D2); the alarm in the field and dungeon wings 1 and 3 (D4); packs +25% with more ranged and Elites;
+  no new death rules; Specimen Zero in a containment harness.
+- **D8 Security sweeps in ambush rooms:** Normal one beam at a time, 4 s apart; all six listed patterns (scan bar, twin bars,
+  cross, ring pulse, rotor, rotor plus bar). Not built: closing walls, grid flicker.
+- **D9 Terminals:** both the +10% study bonus and Forge schematics.
+- **D3 Lasers never hurt enemies.** GDD 14 rule 3 holds everywhere: the siege fences hold walkers instead, and the boss's
+  prisms feed a coolant receiver that forces a long vent.
+- **D5 No hacking.** No robot ever fights for the player; R3-21 is dropped.
+- **D10 Two mini-bosses:** Patient Nine (Specimen Holding, the Override Key) and the Custodian (the Reactor, generator 3).
+- **D11 Movement pieces:** launch pads, rail platforms, failing grates, grav lifts, extending gantries, conveyors. Not
+  built: zip lines, the high-jump strip.
 
 ## Research (18 Dec 2026)
 - **Machines with parts you strip** (Horizon Zero Dawn): first versions of a machine show their weak point; later,

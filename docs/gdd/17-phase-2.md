@@ -636,7 +636,7 @@ Original sketch: Returning **Mirebulb** and **Hexlantern**, mostly as Venom.
 ### Region 3: a rogue research lab (Thunder, Fire), planned (step 213)
 **Plan: [PLAN-region3.md](../PLAN-region3.md).** The Aetherworks Grounds (a campus ring round the lab dome, three power
 relays, the alarm, the Lockdown Siege) → the Crucible (three wings round a containment atrium; powering a wing re-arms its
-security; the Custodian, then Specimen Zero). Cast of 6 reused + 3 evolved from region 2 (Voltoad from the Gloomtoad,
+security; mini-bosses Patient Nine and the Custodian, then Specimen Zero). Cast of 6 reused + 3 evolved from region 2 (Voltoad from the Gloomtoad,
 Splicerling from the Leechling, Cablestalker from the Rootstalker) + 3 new robots (Sentry, Bulwark, Overseer). Robots and
 experiments follow different rules (plates, short-circuit, reboot); a sixth reaction, Overload (Shock + Burn).
 
