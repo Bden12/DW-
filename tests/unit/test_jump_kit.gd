@@ -230,7 +230,7 @@ func test_fall_costs_and_returns() -> void:
 	c.free()
 
 
-# --- Movement kit 2 (step 216, plan row R3-03) --------------------------------------------------
+# --- Movement kit 2 (step 217, plan row R3-03) --------------------------------------------------
 
 class Probe extends Node3D:
 	var thrown := []

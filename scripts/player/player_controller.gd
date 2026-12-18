@@ -753,7 +753,7 @@ func launch(vy: float) -> void:
 	_launch = vy
 
 
-## Thrown along a fixed arc (a launch pad; step 216): up at `vy`, flat at `flat` m/s for `seconds`.
+## Thrown along a fixed arc (a launch pad; step 217): up at `vy`, flat at `flat` m/s for `seconds`.
 func launch_arc(vy: float, flat: Vector3, seconds: float) -> void:
 	_launch = vy
 	_throw = Vector3(flat.x, 0.0, flat.z)

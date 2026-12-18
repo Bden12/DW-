@@ -19,7 +19,7 @@ const LIFT_REACH := 1.5
 ## Dark murky water, far from any grass green, so the drop reads from the high camera.
 const WATER := Color(0.05, 0.07, 0.06)
 const WATER_SHALLOW := Color(0.13, 0.15, 0.09)
-## Region 3 fall volumes (step 216): coolant is a cold teal sump (Chill instead of Poison), a cargo pit is
+## Region 3 fall volumes (step 217): coolant is a cold teal sump (Chill instead of Poison), a cargo pit is
 ## near black. Neither is aether blue: blue means safe.
 const COOLANT := Color(0.04, 0.17, 0.2)
 const COOLANT_SHALLOW := Color(0.14, 0.34, 0.36)

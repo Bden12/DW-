@@ -108,7 +108,7 @@ const JUMP_LAND_DEPTH := 2.0
 const VENT_LIFT := 3.0
 const FALL_HP_SHARE := 0.06
 const FALL_POISON_FLOOR := 0.3
-## Movement kit 2 (step 216; docs/PLAN-region3.md, GDD 09): a launch pad throws you along a fixed arc after
+## Movement kit 2 (step 217; docs/PLAN-region3.md, GDD 09): a launch pad throws you along a fixed arc after
 ## LAUNCH_WARN s, at most LAUNCH_GAP_MAX m flat and LAUNCH_RISE_MAX m up (it lands where the ring says);
 ## a grav lift is a vent at GRAV_LIFT m; rails and gantries move at RAIL_SPEED / GANTRY_SPEED m/s.
 const LAUNCH_WARN := 0.6
