@@ -13,7 +13,7 @@ func test_def_is_registered_but_not_yet_listed() -> void:
 	eq(d.records_id, &"crucible", "records id")
 	eq(d.mode_key, &"crucible", "mode_unlocked key")
 	check(d.gate_stone == AetherworksField.WAYSTONE_ID, "gate stone")
-	check(d.siege.is_empty() and d.siege_flag == &"siege_aetherworks", "siege slot empty, flag named")
+	check(d.siege.heart == &"doorcore" and d.siege_flag == &"siege_aetherworks", "siege slot filled (R3-10), flag named")
 	var ids := {}
 	for r in RegionDef.all():
 		check(not ids.has(r.id), "unique id %s" % r.id)

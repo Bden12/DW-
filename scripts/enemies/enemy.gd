@@ -149,6 +149,9 @@ var wall_probe: Callable
 var lane: SiegeLane
 var lane_i := 0
 var lane_leak := Callable()
+## Step 230 (the Lockdown Siege's security fence): seconds the walker stands still on its lane (the siege
+## refreshes it while a fence is up in front of it).
+var lane_hold := 0.0
 var rot_touched := false
 var _lane_engaged := false
 var _lane_hp := -1.0
@@ -1067,6 +1070,10 @@ func _physics_process(delta: float) -> void:
 
 ## One step of lane walking. True while it keeps to its lane (so nothing else moves it).
 func _lane_step(to: Vector3, dist: float, delta: float) -> bool:
+	if lane_hold > 0.0 and not _lane_engaged:
+		lane_hold -= delta
+		_stop()
+		return true
 	if _lane_hp < 0.0:
 		_lane_hp = hp
 	if hp < _lane_hp - 0.001:

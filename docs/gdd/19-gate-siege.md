@@ -1,5 +1,21 @@
 # 19 · Gate Siege: winning the dungeon's door (steps 8-10 built; polish, models, sounds and balance still to do)
 
+**Step 230: region 3's Lockdown Siege (plan row R3-10, `docs/PLAN-region3.md`).** The Gate Siege again through the `RegionDef.siege` slot
+(`AetherworksField._build_siege`, arena = the doors' yard, `tools/aetherworks_map.py`: `M` maws, `1`-`4` lanes, `P` plinths, `S` sap pods,
+`X` fence switches), the Crucible's stone `w` as the Wardheart, the blast doors as the gate. What is new in `GateSiege`:
+- **7 waves** (8 on Hard), 91 walkers (the Blight Siege has 66), robots and experiments (`SIEGE_WAVES`; Sentries, Bulwarks, an Overseer on wave 7,
+  Splicerlings, Voltoads); phase elites a Bulwark and a Voltoad.
+- **Drop pods** (a wave entry with `"pod": true`, waves 4-7, 6 in all): `POD_DELAY` (7 s) after the wave comes out a purple ring marks a landing
+  60% down the lane for `POD_WARN` (1.5 s), the pod drops and its walkers come out mid-lane. The wave is not over while a pod is still to land.
+- **Lane fences** (`fences` in the slot, `LaneFence`, `FenceSwitch`): a switch beside each lane raises a laser fence at 40% of it for 5 s; walkers
+  that reach it stand still in front of it (`Enemy.lane_hold`, never hurt: rule 3), the player is blocked too; 12 s to recharge. A new siege resets them.
+- **The Door Core** (`RotHeart.core`, heart `&"doorcore"`): the Rotbloom heart's fight (capacitor sacs, break gauge, three phases, burst, taproot as a
+  cable, tide) with **sweeper beams** (a line, a cross from phase 2; 1.9 s tell, step out of it) and, from phase 2, a **Reboot pulse**: a 4 s amber ring
+  of 12 m, and a relay coil grows beside the core. Break the coil first (a small `RotSac`) and the pulse is cancelled and the core is stunned open for
+  3 s; if the ring fills every wreck inside it (`RobotWreck.reboot`) stands up again.
+- Rough / not yet: R3-09's three relays will gate the stone (`AetherworksField.skip_to_siege` is empty until then); no models for the pods, fences or
+  core beyond primitives; sounds borrow existing cues; numbers untuned (R3-19). Check: `check.sh --region aetherworks --at siege`.
+
 **Step 199: pacing rework (playtest: "too slow, not interesting enough").** Research: Diablo IV's Infernal Hordes
 (60 s waves that don't wait for a clear, optional Aether targets, a boon/bane pick between waves;
 [Maxroll](https://maxroll.gg/d4/resources/infernal-hordes)), Grim Dawn's Crucible (a bonus timer per wave rewards fast
