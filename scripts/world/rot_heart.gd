@@ -648,8 +648,10 @@ func _leech_tether(near: Vector3) -> bool:
 
 func _tick_tethers(delta: float) -> void:
 	for t in _tethers.duplicate():
-		var knot: RotSac = t.knot
-		if not is_instance_valid(knot) or knot.is_dead():
+		# Untyped: a cut knot frees itself (RotSac._on_died), and a freed object put in a typed
+		# variable is a script error every frame (the playtest crash, step 224).
+		var knot = t.knot
+		if not is_instance_valid(knot) or (knot as RotSac).is_dead():
 			_tethers.erase(t)
 			_free_tether(t)
 			tethers_cut += 1
