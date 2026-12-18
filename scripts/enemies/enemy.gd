@@ -2400,6 +2400,11 @@ func family() -> StringName:
 	return StringName(profile.get("family", ""))
 
 
+## Step 241 (Faultline): reeling from a stun right now.
+func is_stunned() -> bool:
+	return _state == State.DAZED and not is_dead()
+
+
 func can_be_stunned() -> bool:
 	return boss_rank == "" and _stun_guard <= 0.0
 

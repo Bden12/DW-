@@ -12,6 +12,8 @@ var _tick: float = 0.0
 ## Lingering weakness (a Distorted curse, GDD 22): a trace of Weaken that no cure, rest or expiry
 ## clears. While it holds and no real Weaken is on, damage dealt is scaled by this (1.0 = off).
 var weaken_residue := 1.0
+## Step 241 (Hamstring): extra move multipliers per status, set by the player who applied it (status -> mult).
+var slowed_by: Dictionary = {}
 
 
 static func cfg(kind: Enums.Status) -> Dictionary:
@@ -142,7 +144,24 @@ func _product(key: String) -> float:
 
 ## Movement speed multiplier (Chill slows, Rallied and Hastened speed up).
 func move_mult() -> float:
-	return 0.0 if rooted() else _product("move")
+	if rooted():
+		return 0.0
+	var m := _product("move")
+	for k in slowed_by:
+		if active.has(k):
+			m *= float(slowed_by[k])
+	return m
+
+
+## Step 241 (Flash Point): the damage over time `kind` still has to deal (each stack's dps x its time left).
+func remaining_dot(kind: int) -> float:
+	if not active.has(kind):
+		return 0.0
+	var e: Dictionary = active[kind]
+	var total := 0.0
+	for i in (e.timers as Array).size():
+		total += float(e.dps[i]) * float(e.timers[i])
+	return total
 
 
 ## Attack speed multiplier: swings, wind-ups and recoveries take 1 / this as long. Numb slows;

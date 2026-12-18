@@ -281,7 +281,7 @@ static func _stats_page(player: PlayerController) -> Array:
 	add.call("CRIT", "%d%% x%.1f" % [roundi((player.weapon.crit_chance + eqp.crit_bonus()) * 100),
 		player.weapon.crit_mult + PrimeUpgrade.crit_dmg_bonus(player.weapon_item)])
 	add.call("LEECH", "%d%%" % roundi(eqp.leech() * 100))
-	add.call("DODGE", "%d%%" % roundi(player.weapon.dodge_chance() * 100))
+	add.call("DODGE", "%d%%" % roundi(player.dodge_chance() * 100))   # step 241: weapon + tree
 	if player.weapon.stun_chance > 0.0:
 		add.call("STUN", "%d%% (%.1f s)" % [roundi(player.weapon.stun_chance * 100), player.weapon.stun_time])
 	var res: Array[String] = []
