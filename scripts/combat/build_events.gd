@@ -27,6 +27,32 @@ const STATUS := &"status"        ## step 223 (R3-18): you put a status on an ene
 const REACTION := &"reaction"    ## step 223: a reaction went off on an enemy (ctx: enemy, reaction id, damage basis)
 const ALL := [HIT, CRIT, FINISHER, CHARGED, PARRY, GUARD, KILL, SPELL_CAST, SPELL_HIT, TAKEN, DISK, DODGE, ATTACK, STUN, STATUS, REACTION]
 
+## Step 241 (tree rework T1): MODIFIERS ride the same list. A rule with "mod" instead of "trigger" is a standing
+## value, read by gameplay code at its own moment with `mod(key, ctx)`; `fire` never runs it, `clear_source` drops it:
+##   {"mod": StringName, "v": float, "status": S (only for status keys), "conds": [...], "per": {"status", "radius", "max"},
+##    "source": &"x"}
+## "per" multiplies v by how many enemies near you have that status (up to max). With no mod rules every hook reads
+## 0 and the game plays as before. Keys (the hook that reads each):
+const MOD_HIT_DMG := &"hit_dmg"           ## +share on your weapon hits (ctx: enemy, charged) · weapon_strike
+const MOD_CRIT_CHANCE := &"crit_chance"   ## +chance (ctx: enemy) · weapon_strike, and spells with spell_crit
+const MOD_CRIT_DMG := &"crit_dmg"         ## +crit multiplier (ctx: enemy) · weapon_strike
+const MOD_DMG_TAKEN := &"dmg_taken"       ## +share of damage taken, negative cuts it (ctx: enemy = attacker) · modify_incoming
+const MOD_DODGE := &"dodge"               ## +passive dodge chance (any weapon; total capped at Tuning.DODGE_CAP) · receive
+const MOD_GUARD := &"guard_block"         ## scales what your guard takes off: -0.5 blocks half as much · receive
+const MOD_PARRY := &"parry_window"        ## +share of the parry window · guard_up
+const MOD_CHARGE := &"charge_speed"       ## +share of charge speed · charge_needed
+const MOD_SPELL_COST := &"spell_cost"     ## +share of spell MP cost, negative cuts it · SpellCaster.cost_mult
+const MOD_SPELL_DMG := &"spell_dmg"       ## +share of spell damage · spell_strike
+const MOD_SPELL_CRIT := &"spell_crit"     ## lock: spells roll your crit chance and fire CRIT · spell_strike
+const MOD_SPELL_SWAP := &"spell_status_swap"  ## {"status": from, "to": S}: statuses from spells become `to` · apply_status, spell_strike
+const MOD_STATUS_SECS := &"status_secs"   ## +share of a status's duration (status) · inflict
+const MOD_STATUS_DMG := &"status_dmg"     ## +share of a status's damage over time, checked when it lands (status) · inflict
+const MOD_STATUS_SLOW := &"status_slow"   ## enemies with the status move this much slower (status) · inflict
+const MOD_CHARGE_READY := &"charge_ready" ## one-shot: the next charge starts full (Loaded Parry) · the hold
+const LOCK_NO_BARRIER := &"no_barrier"    ## keystone lock: you can never gain a barrier · gain_barrier
+const LOCK_NO_HOLD_GUARD := &"no_hold_guard"  ## keystone lock: a held guard blocks nothing (the parry still works) · receive
+const LOCK_COMBO_CAP := &"combo_cap"      ## keystone lock: v = the last combo hit; light combos restart after it · swing
+
 ## Every trigger that fires, for listeners that want them all (the HUD, tests).
 signal fired(trigger: StringName, ctx: Dictionary)
 
@@ -34,6 +60,8 @@ var rules: Array = []
 var counts := {}          # trigger -> times fired (the "every Nth" counter)
 var _owner: Node
 var rng := RandomNumberGenerator.new()
+## Timed modifiers from the effect "timed_mod": {mod, v, until (Reactions.now())}.
+var timed: Array = []
 
 
 func _init(p_owner: Node = null) -> void:
@@ -48,6 +76,63 @@ func add_rule(rule: Dictionary) -> void:
 ## Drops every rule a source added (a weapon swap, an unequipped chip), keeping the others.
 func clear_source(source: StringName) -> void:
 	rules = rules.filter(func(r): return r.get("source", &"") != source)
+
+
+## Step 241: the sum of every mod rule for `key` whose conditions hold (and the timed ones still running).
+## A status key only counts rules for that status.
+func mod(key: StringName, ctx: Dictionary = {}, status: int = -1) -> float:
+	var total := 0.0
+	for r in rules:
+		if r.get("mod", &"") != key:
+			continue
+		if r.has("status") and int(r.status) != status:
+			continue
+		if not conditions_hold(r.get("conds", []), ctx):
+			continue
+		var v := float(r.get("v", 0.0))
+		var per: Dictionary = r.get("per", {})
+		if not per.is_empty():
+			v *= mini(near_with(int(per.get("status", -1)), float(per.get("radius", 6.0))), int(per.get("max", 99)))
+		total += v
+	if not timed.is_empty():
+		var now := Reactions.now()
+		timed = timed.filter(func(t): return float(t.until) > now)
+		for t in timed:
+			if t.mod == key:
+				total += float(t.v)
+	return total
+
+
+## A keystone lock is on (a mod above 0).
+func locked(key: StringName) -> bool:
+	return mod(key) > 0.0
+
+
+## Ends the timed mods for `key` (a one-shot like Loaded Parry, used up by the charge it readied).
+func consume(key: StringName) -> void:
+	timed = timed.filter(func(t): return t.mod != key)
+
+
+## What a status from a spell becomes (Hunter's Flame: Burn -> Bleed).
+func spell_status(status: int) -> int:
+	for r in rules:
+		if r.get("mod", &"") == MOD_SPELL_SWAP and int(r.get("status", -1)) == status:
+			return int(r.get("to", status))
+	return status
+
+
+## Living enemies within `radius` of the owner that have `status` (any status when -1).
+func near_with(status: int, radius: float) -> int:
+	var o := _owner as Node3D
+	if o == null or not o.is_inside_tree():
+		return 0
+	var n := 0
+	for e in o.get_tree().get_nodes_in_group("enemies"):
+		var c := e as Combatant
+		if c != null and not c.is_dead() and c.global_position.distance_to(o.global_position) <= radius \
+				and (status < 0 or c.statuses.has(status)):
+			n += 1
+	return n
 
 
 func count(trigger: StringName) -> int:
@@ -76,6 +161,9 @@ func fire(trigger: StringName, ctx: Dictionary = {}) -> void:
 ## Conditions: {"k": "enemy_has", "status": S} · {"k": "boss"} (boss or mini-boss) ·
 ## {"k": "elite"} (Elite or higher) · {"k": "hp_below"/"hp_above", "v": share of your HP) ·
 ## {"k": "enemy_hp_below", "v": share} · {"k": "unblocked"} · {"k": "stacks_on_you", "status": S, "v": n}.
+## Step 241: {"k": "enemy_full_hp"} · {"k": "has_barrier"} · {"k": "enemy_stunned"} · {"k": "charging"} (holding a
+## charge) · {"k": "charged"} (ctx: this hit is a charged blow) · {"k": "spell"} (ctx: from a spell) ·
+## {"k": "near", "status": S, "radius": r, "v": n} (at least n enemies near you have S).
 func conditions_hold(conds: Array, ctx: Dictionary) -> bool:
 	var enemy: Combatant = ctx.get("enemy")
 	for c in conds:
@@ -111,6 +199,29 @@ func conditions_hold(conds: Array, ctx: Dictionary) -> bool:
 			"robot":   # step 223: the enemy is a robot (region 3)
 				if not RobotRules.is_robot(enemy):
 					return false
+			"enemy_full_hp":
+				if enemy == null or enemy.hp < enemy.max_hp - 0.5:
+					return false
+			"has_barrier":
+				var bq := _owner as Combatant
+				if bq == null or bq.barrier <= 0.0:
+					return false
+			"enemy_stunned":
+				if not (enemy is Enemy and (enemy as Enemy).is_stunned()):
+					return false
+			"charging":
+				var cq := _owner as PlayerController
+				if cq == null or not cq.is_charging():
+					return false
+			"charged":
+				if not ctx.get("charged", false):
+					return false
+			"spell":
+				if not ctx.has("spell"):
+					return false
+			"near":
+				if near_with(int(c.get("status", -1)), float(c.get("radius", 6.0))) < int(c.get("v", 1)):
+					return false
 			"stacks_on_you":
 				var q := _owner as Combatant
 				if q == null or q.statuses.stacks(c.status) < int(c.get("v", 1)):
@@ -124,11 +235,17 @@ func conditions_hold(conds: Array, ctx: Dictionary) -> bool:
 func run_effect(e: Dictionary, ctx: Dictionary) -> void:
 	var p := _owner as PlayerController
 	match str(e.get("kind", "")):
-		"apply_status":
+		"apply_status":   # step 241: "secs_mult" stretches it; a spell's status follows MOD_SPELL_SWAP
 			var enemy: Combatant = ctx.get("enemy")
 			if p != null and enemy != null and not enemy.is_dead():
 				var dmg := float(ctx.get("result", {}).get("damage", 0))
-				p.inflict(enemy, e.status, dmg, bool(e.get("add_stack", false)))
+				var st := int(e.status)
+				if ctx.has("spell"):
+					st = spell_status(st)
+				var secs := -1.0
+				if e.has("secs_mult"):
+					secs = float(StatusEffects.cfg(st).get("duration", 0.0)) * float(e.secs_mult)
+				p.inflict(enemy, st, dmg, bool(e.get("add_stack", false)), true, secs)
 		"buff_self":   # step 170: "add_stack": true builds a stack (Fortify from stuns)
 			if p != null:
 				p.apply_status(e.status, 0.0, bool(e.get("add_stack", false)), float(e.get("secs", -1.0)))
@@ -148,7 +265,32 @@ func run_effect(e: Dictionary, ctx: Dictionary) -> void:
 				p.chip_dmg_t = float(e.get("secs", 4.0))
 		"barrier":   # step 152: a ward of v x max HP (kept if you already have a bigger one)
 			if p != null:
-				p.barrier = maxf(p.barrier, p.max_hp * float(e.get("v", 0.0)))
+				p.gain_barrier(p.max_hp * float(e.get("v", 0.0)))
+		"timed_mod":   # step 241: {mod, v, secs}: a mod for a while (Quick Release, Loaded Parry)
+			timed = timed.filter(func(t): return t.mod != StringName(e.get("mod", "")))
+			timed.append({"mod": StringName(e.get("mod", "")), "v": float(e.get("v", 1.0)),
+				"until": Reactions.now() + float(e.get("secs", 3.0))})
+		"dmg_stack":   # step 241 (Ashen Grit): +v damage per stack for secs, up to max stacks
+			if p != null:
+				p.add_dmg_stack(float(e.get("v", 0.03)), float(e.get("secs", 4.0)), int(e.get("max", 5)))
+		"reflect":   # step 241 (Spiked Shell): v x the blow's raw damage back at the attacker
+			var at: Combatant = ctx.get("enemy")
+			var raw := float(ctx.get("raw", ctx.get("result", {}).get("damage", 0)))
+			if p != null and at != null and not at.is_dead() and raw > 0.0:
+				at.receive({"damage": maxi(1, roundi(raw * float(e.get("v", 0.3)))), "crit": false, "blocked": false,
+					"reaction": true, "sfx": "impact_spirit"}, p)
+		"detonate":   # step 241 (Flash Point): the rest of a status's damage over time at once, then it ends
+			var dt: Combatant = ctx.get("enemy")
+			if p != null and dt != null and not dt.is_dead():
+				var left := dt.statuses.remaining_dot(int(e.get("status", Enums.Status.BURN))) * float(e.get("mult", 1.0))
+				if left > 0.0:
+					dt.statuses.active.erase(int(e.get("status", Enums.Status.BURN)))
+					dt.receive({"damage": maxi(1, roundi(left)), "crit": false, "blocked": false, "reaction": true,
+						"sfx": "impact_spirit"}, p)
+					dt.popup_text("Flash!", Color(1.0, 0.6, 0.2))
+		"nova":   # step 241: an area round you ("at": "self") or the enemy: mult x the hit (or STR basis) and/or a status
+			if p != null:
+				BuildEvents.nova(p, e, ctx)
 		"extra_strike":   # step 153 (relics): the hit rings once more at v x its damage after `delay` s; never from an echo
 			var foe: Combatant = ctx.get("enemy")
 			if p != null and foe != null and not ctx.get("echo", false):
@@ -171,6 +313,31 @@ func run_effect(e: Dictionary, ctx: Dictionary) -> void:
 			if p != null and p.caster != null:
 				p.caster.mp = minf(p.caster.mp + p.caster.max_mp * float(e.get("v", 0.0)), p.caster.max_mp)
 				ProcFx.mend(p, true)
+
+
+## Step 241: the "nova" effect. Comet (a fire burst when you dodge), Quake Step and Fault Wall (Numb round you).
+static func nova(p: PlayerController, e: Dictionary, ctx: Dictionary) -> void:
+	if not p.is_inside_tree():
+		return
+	var foe: Combatant = ctx.get("enemy")
+	if foe != null and not is_instance_valid(foe):
+		foe = null
+	var at_self: bool = str(e.get("at", "self")) == "self" or foe == null
+	var origin: Vector3 = p.global_position if at_self else foe.global_position
+	var radius := float(e.get("radius", 4.0))
+	var mult := float(e.get("mult", 0.0))
+	var hit_dmg := float(ctx.get("result", {}).get("damage", 0))
+	var dmg := (hit_dmg if hit_dmg > 0.0 else p.stats.strength * Tuning.REACTION_STR_BASIS) * mult
+	var status := int(e.get("status", Enums.Status.NONE))
+	for n in p.get_tree().get_nodes_in_group("enemies"):
+		var o := n as Combatant
+		if o == null or o.is_dead() or o.global_position.distance_to(origin) > radius:
+			continue
+		if dmg > 0.0:
+			Reactions._hit(p, o, dmg)
+		if status != Enums.Status.NONE:
+			p.inflict(o, status as Enums.Status, dmg, false, false)
+	p._show_ring_at(origin, radius, Color(1.0, 0.55, 0.2) if dmg > 0.0 else Color(0.8, 0.8, 1.0))
 
 
 ## Arc Coil: `status` jumps to the nearest other living enemy within `radius` of `src` (one stack, no reaction, no

@@ -548,8 +548,8 @@ The Spire is dressed rather than grey boxes, by `DungeonDressing` (`scripts/worl
 |---|---|
 | Zone level | 3–17 (1–15 before step 209), scaled to the player; the Sluiceguard room is +2 levels, the boss +3 |
 | Size | 31 × 39 cells of 5 m (about 155 × 195 m); corridors one cell (5 m) wide |
-| Rooms | A and B 20×20 m (2 waves each), side ambush 20×20 m (2 waves), Sluiceguard 25×25 m, C 25×25 m (3 waves, 12 enemies, forced Elite Rustcarapace), boss arena 30×30 m; plain rooms: chest room and treasure room 15×15 m, lever room 15×10 m, shrine hub 15×15 m, second shrine 20×10 m |
-| Floor hazards | 10 shock panels, 5 geyser vents, 6 mire cells (see above); on Hard 12 shock panels and 6 geyser vents |
+| Rooms | A and B 20×20 m (2 waves each), side ambush 20×20 m (2 waves), Sluiceguard 25×25 m (1 + mode Sluiceguards, each rising with a Warden or Mender bound to it, an Elite and a Rare Spire regular; step 240), C 25×25 m (3 waves, 12 enemies, forced Elite Rustcarapace), boss arena 30×30 m; plain rooms: chest room and treasure room 15×15 m, lever room 15×10 m, shrine hub 15×15 m, second shrine 20×10 m |
+| Floor hazards | 10 shock panels, 8 geyser vents (3 in the Sluiceguard room, step 240), 6 mire cells (see above); on Hard 12 shock panels and 9 geyser vents |
 | Gates | Floodgate (lever in the lever room), key door (Spire Key), shortcut gate (lever on its north side) |
 | Hidden room (Hard) | 15×15 m west of the chest room, behind a cracked wall that breaks after 3 hits; 2 waves with 4 forced Elites, +2 levels; 2 chests rolling 3 items each with triple Epic weight. It appears on the map only once the wall falls |
 | Path triggers | 3 open-floor ambushes (one on the east branch, two on the long path); they don't seal |

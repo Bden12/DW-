@@ -183,6 +183,16 @@ test tree's node ids are gone; a save that held them gets 70% back on load (as f
   full refund of a whole tree.
 - **Shardkeeper stat buying is retired**; saves get those shards back.
 
+**Tree rework (owner, step 231 plan; `docs/PLAN-tree-rework.md`).** The form trees become webs: 3 hubs, each an
+either/or pair of notables, 6 paths and 3 keystones with drawbacks where two themes meet; earlier forms' trees lock on
+evolving; a hub swap costs gold. **Engine built (step 241, row T1):** `BuildEvents` also holds standing **modifiers**
+(rules with `mod` instead of `trigger`, read with `mod(key, ctx)`: hit damage, crit chance and damage, damage taken,
+dodge on any weapon (capped at `Tuning.DODGE_CAP`), guard strength, parry window, charge speed, spell cost, damage and
+crits, status duration, damage and slow), **keystone locks** (no barrier, a held guard that blocks nothing, a combo cap),
+new conditions (enemy at full HP, you have a barrier, enemy stunned, charging, a charged blow, a spell, enemies near
+with a status) and effects (timed mods, a stacking damage buff, reflect, detonate a status, an area nova). With no
+mod rules nothing changes. Content, layout and the radial page are rows T2-T5.
+
 ### Form traits
 - Every form has **one signature trait** in the shared language (e.g. Pyrefang: crits extend Burn;
   Magmaul: stuns build Fortify).

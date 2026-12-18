@@ -470,7 +470,8 @@ func _corridors() -> void:
 		var inward := -_v(d)
 		var perp := Vector3(-d.y, 0, d.x)
 		var roll := rng.randf()
-		if not _clear(mid + inward, 2.0):
+		# The props below are recorded 0.25-0.5 m off the wall: that band must keep AVOID_RADIUS too.
+		if not _clear(mid + inward, 2.0) or not _clear(mid + inward * 0.4, AVOID_RADIUS + 0.15):
 			continue
 		if roll < theme.weed_share and theme.get("weed_kind", "") == "roots":
 			# Roots hanging down the wall's face from the earth above, thinning to a tip.
@@ -508,6 +509,8 @@ func _corridors() -> void:
 			_count("sconce")
 		elif roll < theme.weed_share + theme.sconce_share + theme.rubble_share:
 			var at := mid + inward * 0.6 + perp * rng.randf_range(-1.5, 1.5)
+			if not _clear(at):
+				continue
 			_rubble(at, 2 + rng.randi() % 3, 0.4)
 			prop_points.append(at)
 

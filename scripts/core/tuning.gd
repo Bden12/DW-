@@ -28,6 +28,7 @@ const ENEMY_GUARD_MULT := 0.2
 const GUARD_MOVE_MULT := 0.4       # a slow guarded step while blocking (was planted: too stiff)
 const GUARD_CUT := 0.12            # a swing's last 0.12 s can be cut short by raising the guard
 const WEAPON_DRAW_TIME := 0.3         # drawing a favourite weapon (C2): no swing for this long
+const DODGE_CAP := 0.5             # step 241: passive dodge never passes this, whatever stacks (weapon + tree)
 const PARRY_WINDOW := 0.28         # seconds after the press in which a hit is parried
 const PARRY_COOLDOWN := 0.6        # between parry windows, so mashing block doesn't parry
 const PARRY_STUN := 1.6
@@ -555,6 +556,8 @@ const MENDER_PULSE := 3.0
 const MENDER_RADIUS := 6.0
 const MENDER_HEAL := 0.04
 const MENDER_BROKEN_MULT := 0.5
+## A Mender serving a mini-boss (the Sluiceguard, step 240) heals it at this share of MENDER_HEAL.
+const MENDER_BOSS_MULT := 0.5
 ## An order lasts this long; the commander waits ORDER_GAP between orders.
 const ORDER_TIME := 8.0
 const ORDER_GAP := [4.0, 6.0]

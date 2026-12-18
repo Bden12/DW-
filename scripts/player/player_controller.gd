@@ -27,6 +27,12 @@ var _rules_key := ""
 ## Step 152: a trigger chip's "+% damage for N s" (BuildEvents effect damage_buff): share and seconds left.
 var chip_dmg_v := 0.0
 var chip_dmg_t := 0.0
+## Step 241 (Ashen Grit): a stacking damage buff (BuildEvents "dmg_stack"): share per stack, stacks, seconds left.
+var _stack_v := 0.0
+var _stack_n := 0
+var _stack_t := 0.0
+## Step 241: who struck last (for the dmg_taken mod's conditions, e.g. Iron Calm: a Numb attacker).
+var _last_attacker: Combatant
 var weapon: WeaponDef
 var weapon_item: GearItem
 var relic: RelicDef    ## slot 1 (type-locked)
@@ -314,7 +320,32 @@ func _archetype_spd() -> float:
 
 ## How long attack must be held for a charged blow (a numbed wind-up takes longer).
 func charge_needed() -> float:
-	return Tuning.CHARGE_TIME / attack_speed()
+	return Tuning.CHARGE_TIME / attack_speed() / maxf(0.2, 1.0 + build.mod(BuildEvents.MOD_CHARGE))   # step 241
+
+
+## Step 241: holding the attack button toward a charged blow (the "charging" condition: Braced Charge).
+func is_charging() -> bool:
+	return _holding and _hold > 0.0 and not guarding
+
+
+## Step 241: the passive dodge chance: the weapon's plus the tree's, capped (Tuning.DODGE_CAP).
+func dodge_chance() -> float:
+	var own := weapon.dodge_chance() if weapon else 0.0
+	return clampf(own + build.mod(BuildEvents.MOD_DODGE), 0.0, Tuning.DODGE_CAP)
+
+
+## Step 241: the one way the player gains a barrier (kept if a bigger one is up); Kindled Fang locks it out.
+func gain_barrier(amount: float, cap: float = -1.0) -> void:
+	if build != null and build.locked(BuildEvents.LOCK_NO_BARRIER):
+		return
+	barrier = maxf(barrier, amount) if cap < 0.0 else minf(barrier + amount, cap)
+
+
+## Step 241 (Ashen Grit): one more stack of +v damage (up to `most`); every stack lasts `secs` from now.
+func add_dmg_stack(v: float, secs: float, most: int) -> void:
+	_stack_v = v
+	_stack_n = mini(_stack_n + 1, most)
+	_stack_t = secs
 
 
 ## Called every frame by ground that slows you (mire); wears off a moment after you step out.
@@ -604,6 +635,12 @@ func _physics_process(delta: float) -> void:
 	caster.regen_mult = ArmorPerks.value(&"still_water") if _perk(&"still_water") else 1.0
 	caster.regen_mult *= curse(&"dim_mind", 1.0)
 	caster.cooldown_mult = ArmorPerks.value(&"quickcast") if _perk(&"quickcast") else 1.0
+	caster.cost_mult = 1.0 + build.mod(BuildEvents.MOD_SPELL_COST)   # step 241: Mana Coal
+	if barrier > 0.0 and build.locked(BuildEvents.LOCK_NO_BARRIER):
+		barrier = 0.0   # Kindled Fang: anything that slipped past gain_barrier (a spell's ward) is gone
+	_stack_t = maxf(_stack_t - delta, 0.0)
+	if _stack_t <= 0.0:
+		_stack_n = 0
 	caster.tick(delta)
 	_tick_perks(delta)
 	_cast_lock = maxf(_cast_lock - delta, 0.0)
@@ -685,6 +722,9 @@ func _physics_process(delta: float) -> void:
 	elif pressed_now:
 		_holding = true
 		_hold = 0.0
+		if build.mod(BuildEvents.MOD_CHARGE_READY) > 0.0:   # step 241 (Loaded Parry): this charge starts full
+			_hold = charge_needed()
+			build.consume(BuildEvents.MOD_CHARGE_READY)
 		_attack_buf = Tuning.ATTACK_BUFFER   # a press a little early still counts
 	# Fire the (possibly buffered) attack on the first legal frame; the buffer runs out unused.
 	if _attack_buf > 0.0:
@@ -1016,10 +1056,16 @@ func attack_once() -> void:
 func swing() -> void:
 	var mult: float = weapon.combo[_combo_index]
 	var finisher := _combo_index == weapon.combo.size() - 1
+	var cap := int(build.mod(BuildEvents.LOCK_COMBO_CAP))   # step 241 (Avalanche): the combo restarts after hit `cap`
+	var capped := cap > 0 and cap < weapon.combo.size()
+	if capped:
+		finisher = false
 	var pitch := SfxHits.combo_pitch(_combo_index, finisher)
 	# Each family has its own moves (MoveSets): which swing this hit is, and how long it takes.
 	var action := MoveSets.combo_action(weapon.family, _combo_index, weapon.combo.size())
 	_combo_index = (_combo_index + 1) % weapon.combo.size()
+	if capped and _combo_index >= cap:
+		_combo_index = 0
 	_swing_cd = weapon.swing_time * (1.6 if finisher else 1.0) / (1.0 + stats.speed / 2000.0) / attack_speed()
 	_combo_idle = 0.0
 	# Long enough for the key poses to hold a few frames and read; the next press cuts it short.
@@ -1310,19 +1356,21 @@ func weapon_strike(enemy: Combatant, mult: float, can_block: bool = true, sure_c
 		popup_text("Spellweave", Color(0.6, 0.75, 1.0))
 	mult *= _perk_damage_mult(enemy, mult)
 	mult *= 1.0 + progress.equipment.power() + (chip_dmg_v if chip_dmg_t > 0.0 else 0.0)   # step 152: Power chips, trigger buffs
+	var pre := {"enemy": enemy, "charged": _charged_blow}   # step 241: tree mods, read before the roll
+	mult *= maxf(0.0, 1.0 + build.mod(BuildEvents.MOD_HIT_DMG, pre) + _stack_v * _stack_n)
 	var expected := DamageCalc.physical(weapon_item.shown_atk(), stats.strength,
 		progress.tech.get_tech(weapon.type), mult * weapon.damage_scale * (1.0 + elem[1]), enemy.stats.defense,
 		enemy.stats.get_res(elem[0]))
 	var result := DamageCalc.roll(rng, expected, can_block, enemy.stats.speed, stats.speed,
-		1.0 if sure_crit else weapon.crit_chance + progress.equipment.crit_bonus(),
-		weapon.crit_mult + PrimeUpgrade.crit_dmg_bonus(weapon_item))
+		1.0 if sure_crit else weapon.crit_chance + progress.equipment.crit_bonus() + build.mod(BuildEvents.MOD_CRIT_CHANCE, pre),
+		weapon.crit_mult + PrimeUpgrade.crit_dmg_bonus(weapon_item) + build.mod(BuildEvents.MOD_CRIT_DMG, pre))
 	# A guard brute's claw (step 39) catches blows and shots from its front, as your shield does.
 	if enemy is Enemy and (enemy as Enemy).claw_guards(global_position):
 		result = (enemy as Enemy).claw_block(result)
 	var gained := progress.tech.add_hit(weapon.type, weapon.type == form.specialty,
 		progress.level, enemy.level, result.blocked)
 	_sync_build_rules()
-	var ctx := {"enemy": enemy, "result": result}
+	var ctx := {"enemy": enemy, "result": result, "charged": _charged_blow}
 	build.fire(BuildEvents.HIT, ctx)   # family and element statuses ride this (rules from _sync_build_rules)
 	if result.crit:
 		build.fire(BuildEvents.CRIT, ctx)
@@ -1844,14 +1892,14 @@ func cast(s: SpellDef) -> bool:
 	if s == null or _cast_lock > 0.0:
 		return false
 	if not caster.begin_cast(s):
-		if s and caster.mp < s.mp_cost:
+		if s and caster.mp < caster.cost(s):
 			notify.emit("Not enough MP for %s" % s.display_name)
 		return false
 	_cast_lock = s.cast_time
 	_spells_cast += 1
 	build.fire(BuildEvents.SPELL_CAST, {"spell": s})
 	if _perk(&"arcane_echo") and _spells_cast % int(ArmorPerks.value(&"arcane_echo")) == 0:
-		caster.mp = minf(caster.mp + s.mp_cost, caster.max_mp)   # Arcane Echo: this one was free
+		caster.mp = minf(caster.mp + caster.cost(s), caster.max_mp)   # Arcane Echo: this one was free
 		popup_text("Echo", Color(0.6, 0.75, 1.0))
 	var boost := 1.0
 	if _perk(&"leyline") and caster.mp + s.mp_cost >= caster.max_mp * ArmorPerks.value(&"leyline", "above"):
@@ -1949,16 +1997,21 @@ func _utility_fx(s: SpellDef, at: Vector3 = Vector3.INF) -> void:
 func spell_strike(enemy: Combatant, s: SpellDef, boost: float = 1.0, echo: bool = false) -> void:
 	var expected := DamageCalc.spell(s.power, stats.wisdom,
 		progress.tech.get_tech(Enums.WeaponType.CAST), enemy.stats.spirit, enemy.stats.get_res(s.element)) * boost \
-		* (1.0 + progress.equipment.focus())
-	var result := DamageCalc.roll(rng, expected, false)
+		* (1.0 + progress.equipment.focus()) * maxf(0.0, 1.0 + build.mod(BuildEvents.MOD_SPELL_DMG, {"enemy": enemy}))
+	# Step 241 (Hunter's Flame): with spell_crit, spells roll your weapon's crit chance and fire CRIT.
+	var spell_crit := build.locked(BuildEvents.MOD_SPELL_CRIT)
+	var result := DamageCalc.roll(rng, expected, false, 0.0, 0.0,
+		weapon.crit_chance + progress.equipment.crit_bonus() + build.mod(BuildEvents.MOD_CRIT_CHANCE, {"enemy": enemy}) if spell_crit and weapon else Tuning.CRIT_CHANCE_BASE)
 	if s.shape == SpellDef.Shape.PROJECTILE:   # a burst already drew its own impact at the centre
 		SpellFx.impact(get_parent(), enemy.global_position + Vector3(0, 0.9, 0), s.element, SpellFx.weight(s))
 	var matches := s.element == form.element and s.element != Enums.Element.NEUTRAL
 	var gained := progress.tech.add_hit(Enums.WeaponType.CAST, matches, progress.level, enemy.level)
 	if s.status != Enums.Status.NONE and rng.randf() < s.status_chance:
-		inflict(enemy, s.status, result.damage, false)
+		inflict(enemy, build.spell_status(s.status) as Enums.Status, result.damage, false)
 	var sctx := {"enemy": enemy, "result": result, "spell": s, "echo": echo}
 	build.fire(BuildEvents.SPELL_HIT, sctx)
+	if spell_crit and result.crit:
+		build.fire(BuildEvents.CRIT, sctx)
 	enemy.receive(result, self)
 	_perk_after_hit(enemy, result)
 	if enemy.is_dead():
@@ -2161,7 +2214,7 @@ func guard_up() -> void:
 	guarding = true
 	_swing_cd = 0.0
 	if _press_age <= 0.15 and _window_age >= Tuning.PARRY_COOLDOWN:
-		_parry_t = Tuning.PARRY_WINDOW
+		_parry_t = Tuning.PARRY_WINDOW * maxf(0.2, 1.0 + build.mod(BuildEvents.MOD_PARRY))   # step 241: Wide Window
 		_window_age = 0.0
 	animate("guard", 60.0)
 	Sfx.play("guard_up", global_position + Vector3(0, 1, 0), -8.0, 1.0, true)
@@ -2208,13 +2261,16 @@ func receive(result: Dictionary, from: Node = null) -> void:
 	if _parry_t > 0.0:
 		_parry(from as Enemy)
 		return
-	if weapon and weapon.dodge_chance() > 0.0 and result.get("damage", 0) > 0 and rng.randf() < weapon.dodge_chance():
+	_last_attacker = from as Combatant
+	var dodge := dodge_chance()
+	if dodge > 0.0 and result.get("damage", 0) > 0 and rng.randf() < dodge:
 		_dodged(from as Combatant)   # a passive Rapier dodge: the hit does nothing (no button, GDD 03)
 		return
-	if guarding and result.get("guard_break", false) and _stance_up():
+	var guard_holds := guarding and not build.locked(BuildEvents.LOCK_NO_HOLD_GUARD)   # step 241: Feral
+	if guard_holds and result.get("guard_break", false) and _stance_up():
 		result = result.duplicate()
 		result["guardable"] = true   # Bulwark Stance holds a guard break like any blow
-	if guarding and result.get("guardable", false):
+	if guard_holds and result.get("guardable", false):
 		result = result.duplicate()
 		var raw: int = result.damage
 		if _stance_up():
@@ -2224,11 +2280,12 @@ func receive(result: Dictionary, from: Node = null) -> void:
 			_pulse_shield(1.0)
 		var through := ArmorPerks.value(&"rooted") if _perk(&"rooted") else Tuning.GUARD_DAMAGE_MULT
 		through *= curse(&"thin_guard", Tuning.GUARD_DAMAGE_MULT) / Tuning.GUARD_DAMAGE_MULT
+		through = clampf(1.0 - (1.0 - through) * (1.0 + build.mod(BuildEvents.MOD_GUARD, {"enemy": from})), 0.0, 1.0)   # step 241
 		if not result.get("blocked", false):
 			result.damage = maxi(1, roundi(result.damage * through))
 		result.blocked = true
 		result["guarded"] = true
-		build.fire(BuildEvents.GUARD, {"enemy": from, "result": result})
+		build.fire(BuildEvents.GUARD, {"enemy": from, "result": result, "raw": raw})
 		_pulse_shield(0.0)
 		if _perk(&"thornbark"):
 			_thornbark(from as Enemy, raw)
@@ -2413,7 +2470,7 @@ func _perk_after_taken(telegraphed: bool) -> void:
 		apply_status(Enums.Status.FORTIFIED, 0.0, false, ArmorPerks.value(&"last_stand", "secs"))
 	if telegraphed and _perk_ready(&"tidewall"):
 		_perk_used(&"tidewall")
-		barrier = maxf(barrier, max_hp * ArmorPerks.value(&"tidewall"))
+		gain_barrier(max_hp * ArmorPerks.value(&"tidewall"))
 		popup_text("Tidewall", Color(0.6, 0.85, 1.0))
 		_pulse_shield(1.0)
 
@@ -2538,6 +2595,8 @@ func modify_incoming(damage: float, result: Dictionary) -> float:
 	damage = super.modify_incoming(damage, result)
 	if not result.get("heal", false):
 		damage *= 1.0 + progress.equipment.glass_taken()   # step 169: glass chips and perks cost damage taken
+	if not result.get("heal", false):   # step 241: tree mods on damage taken (Ember Skin, Braced Charge, Iron Calm)
+		damage *= maxf(0.0, 1.0 + build.mod(BuildEvents.MOD_DMG_TAKEN, {"enemy": _last_attacker}))
 	if _roots > 0 and not result.get("dot", false):
 		damage *= 1.0 - ArmorPerks.value(&"deep_roots") * _roots
 	if _perk(&"endurance") and hp >= max_hp * ArmorPerks.value(&"endurance", "above") and not result.get("heal", false):
@@ -2563,7 +2622,7 @@ func heal(amount: float) -> void:
 	if spare > 0.0 and _perk(&"overflow") and not is_dead():
 		var cap := max_hp * ArmorPerks.value(&"overflow")
 		if barrier < cap:
-			barrier = minf(barrier + spare, cap)
+			gain_barrier(spare, cap)
 			popup_text("Overflow", Color(0.6, 0.85, 1.0))
 
 
@@ -2577,6 +2636,16 @@ func inflict(enemy: Combatant, kind: Enums.Status, hit_damage: float = 0.0, add_
 		return ""
 	if react and Reactions.try(self, enemy, kind, hit_damage):
 		return "reaction"
+	if build != null:   # step 241: tree mods on the statuses you apply (Gnash, Lingering Flame, Flash Point, Hamstring)
+		var sctx := {"enemy": enemy}
+		var stretch := build.mod(BuildEvents.MOD_STATUS_SECS, sctx, kind)
+		if stretch != 0.0:
+			var base := seconds if seconds > 0.0 else float(StatusEffects.cfg(kind).get("duration", 0.0))
+			seconds = maxf(0.1, base * (1.0 + stretch))
+		hit_damage *= maxf(0.0, 1.0 + build.mod(BuildEvents.MOD_STATUS_DMG, sctx, kind))
+		var slow := build.mod(BuildEvents.MOD_STATUS_SLOW, sctx, kind)
+		if slow > 0.0:
+			enemy.statuses.slowed_by[kind] = clampf(1.0 - slow, 0.0, 1.0)
 	var got := enemy.apply_status(kind, hit_damage, add_stack, seconds)
 	if react and build != null and got in ["applied", "stacked", "jolt"]:   # step 223: Arc Coil rides this
 		build.fire(BuildEvents.STATUS, {"enemy": enemy, "status": kind, "result": {}})
