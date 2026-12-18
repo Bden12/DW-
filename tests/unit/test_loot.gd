@@ -84,7 +84,7 @@ func test_boss_drops() -> void:
 	var r := rng()
 	for i in 200:
 		var drops := lr.roll_drops(r, "boss", 15, Enums.Mode.NORMAL)
-		eq(drops.size(), 3)
+		check(drops.size() >= 2 and drops.size() <= 3, "boss rolls 3 x DROP_VOLUME, rounded at random")
 		for d in drops:
 			check(d.rarity >= Enums.Rarity.RARE, "boss floor is Rare")
 			var slots: Array = Tuning.CHIP_SLOTS[d.rarity]
@@ -105,3 +105,38 @@ func test_prime_upgrade_math() -> void:
 	check(PrimeUpgrade.can_upgrade(0, fodder, false), "100 is enough for +1")
 	check(not PrimeUpgrade.can_upgrade(2, [{"grade": 6, "rarity": 4}], false), "+3 blocked without material")
 	check(not PrimeUpgrade.can_upgrade(10, [{"grade": 6, "rarity": 4}], true), "max level")
+
+
+func test_drop_volume_cut_25_percent_per_mode() -> void:
+	eq(Tuning.DROP_VOLUME.size(), Enums.Mode.size(), "one volume per mode")
+	var lr := LootRoller.new()
+	var r := rng()
+	for m in Enums.Mode.size():
+		var normal := 0
+		var elite := 0
+		var boss_min := 99
+		for i in 4000:
+			normal += lr.roll_drops(r, "normal", 10, m).size()
+			elite += lr.roll_drops(r, "elite", 10, m).size()
+			boss_min = mini(boss_min, lr.roll_drops(r, "boss", 10, m).size())
+		near(normal / 4000.0, 0.12 * Tuning.DROP_VOLUME[m], 0.02, "normal kills keep the volume")
+		near(elite / 4000.0, 2.0 * Tuning.DROP_VOLUME[m], 0.06, "elites keep the volume")
+		check(boss_min >= 1, "a guaranteed table never drops nothing")
+
+
+func test_leech_chips_are_rarer() -> void:
+	var r := rng()
+	var counts := {}
+	for i in 6000:
+		var c := LootFactory.random_chip(r, Enums.Mode.NORMAL)
+		counts[c.family] = counts.get(c.family, 0) + 1
+	var leech: int = counts.get(ChipDef.Family.LEECH, 0)
+	var power: int = counts.get(ChipDef.Family.POWER, 0)
+	check(leech > 0 and leech < power * 0.6, "leech %d vs power %d" % [leech, power])
+
+
+func test_no_heal_rules_in_the_trees() -> void:   # step 195: leech is chips-only now
+	for path in ["passive_trees", "element_trees", "ascendancy"]:
+		var txt := FileAccess.get_file_as_string("res://scripts/progression/%s.gd" % path)
+		check(txt != "" and not txt.contains('"kind": "heal"'), "%s has no heal rule" % path)
+	eq(SliceContent.relics().filter(func(x): return x.id == &"bloodtithe").size(), 1)

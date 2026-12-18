@@ -149,10 +149,23 @@ static func random_chip(rng: RandomNumberGenerator, mode: Enums.Mode,
 		var gc := ChipDef.make(ChipDef.FAMILY_KEYS.find(keys[rng.randi() % keys.size()]), grade)
 		gc.glass = true
 		return gc
-	var f: int = rng.randi() % (ChipDef.Family.size() - 1)
+	var f := _plain_family(rng)
 	var e := Enums.Element.NEUTRAL
 	if f == ChipDef.Family.RESIST or f == ChipDef.Family.ELEMENT:
 		e = 1 + rng.randi() % 5
 		if lean != Enums.Element.NEUTRAL and rng.randf() < Affinity.LEAN_CHIP:
 			e = lean
 	return ChipDef.make(f, grade, e)
+
+
+## A plain chip family, weighted by Tuning.CHIP_FAMILY_WEIGHT (Leech is rarer); Trigger is its own roll above.
+static func _plain_family(rng: RandomNumberGenerator) -> int:
+	var total := 0.0
+	for f in ChipDef.Family.size() - 1:
+		total += Tuning.CHIP_FAMILY_WEIGHT.get(ChipDef.FAMILY_KEYS[f], 1.0)
+	var r := rng.randf() * total
+	for f in ChipDef.Family.size() - 1:
+		r -= Tuning.CHIP_FAMILY_WEIGHT.get(ChipDef.FAMILY_KEYS[f], 1.0)
+		if r < 0.0:
+			return f
+	return ChipDef.Family.size() - 2

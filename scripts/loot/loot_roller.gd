@@ -76,15 +76,28 @@ static func bump(rng: RandomNumberGenerator, drop: Dictionary, min_rarity: Enums
 	return d
 
 
+## How many items a table rolls once DROP_VOLUME is applied: rolls x volume, rounded at random. A table that
+## always drops (chance 1) never gives fewer than one. The chance gate above already carries the volume.
+static func drop_rolls(rng: RandomNumberGenerator, entry: Dictionary, mode: Enums.Mode) -> int:
+	var v: float = Tuning.DROP_VOLUME[mode]
+	if entry.chance < 1.0:
+		return entry.rolls   # the chance already took the cut
+	var x: float = entry.rolls * v
+	var n := floori(x)
+	if rng.randf() < x - n:
+		n += 1
+	return maxi(n, 1)
+
+
 ## Rolls an enemy's item drops. `source` is a Tuning.DROP_TABLE key.
 ## Returns an Array of {rarity, grade, prime, chip_slots, stat_roll, affixes}.
 func roll_drops(rng: RandomNumberGenerator, source: String, enemy_level: int,
 		mode: Enums.Mode, overload: int = 0) -> Array:
 	var entry: Dictionary = Tuning.DROP_TABLE[source]
 	var out: Array = []
-	if rng.randf() >= entry.chance:
+	if rng.randf() >= minf(entry.chance, entry.chance * Tuning.DROP_VOLUME[mode] if entry.chance < 1.0 else 1.0):
 		return out
-	for i in entry.rolls:
+	for i in drop_rolls(rng, entry, mode):
 		var rarity := roll_rarity(rng, mode, overload, entry.floor, entry.mults)
 		out.append({
 			"rarity": rarity,
