@@ -13,7 +13,7 @@ extends AnimatableBody3D
 ##   VENT     - a stone pad round a spore vent: stand on it and it hisses (the warning, VENT_WARN s)
 ##              then puffs you Tuning.VENT_LIFT m straight up, onto a higher ledge. stop_vent() kills it
 ##              for good (a valve that shuts the spores off; Blightroot Hollow's Rot Shaft).
-## Movement kit 2 (step 216; Region 3, docs/PLAN-region3.md):
+## Movement kit 2 (step 217; Region 3, docs/PLAN-region3.md):
 ##   LAUNCH   - an aether pad: stand on it and a ring warns LAUNCH_WARN s, then it throws you along a fixed
 ##              arc to `target` (set by JumpCourse.link(.., "launch")); the arc is drawn while you stand on it.
 ##              `hold_fire` (a laser gate's dead window, later) keeps it quiet.

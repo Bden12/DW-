@@ -42,6 +42,21 @@ Most hazards are one of a few patterns with a theme painted on. New ones should 
 
 **Map markers for the swamp (step 123):** `FloorHazard.MARKERS` maps `t` toxic pool, `r` grasping roots, `s` spore trap. The Spire's own letters are `x v m` and its secrets `W X Y V`, so a swamp dungeon's MAP can use these without a clash. On the minimap the toxic pool is a green tile with a ring and the roots a brown tile with a cross, so colour is never the only signal (GDD 16).
 
+### The lab set, built (step 216, plan row R3-02; [PLAN-region3.md](../PLAN-region3.md))
+`LaserHazard` (`scripts/world/laser_hazard.gd`) is the first *line sweep*; coolant vent, conveyor and the lab shock floor are `FloorHazard` kinds/flags. `DungeonBase._laser(h)` adds one with its map footprint (`lasers`, `laser_hit`).
+| Hazard | Pattern | Effect |
+|---|---|---|
+| **Laser gate** `LaserHazard.gate` | cycle: dead 1.6 s (×0.8 Hard), red dashed line + lit posts 0.7 s, live 1.0 s; tall | 12% max HP (Fire resistance) + Burn, once per live window |
+| **Sweeper** `sweeper(low, half)` | an arm turning at a tip speed of 4.5 m/s; half circles turn back; **low** = 0.5 m (jump), tall = walk round | same; a dashed line shows the arm 0.7 s ahead |
+| **Tripwire** `tripwire` | amber line, always visible, 0.5 m high | no damage; `tripped` (the alarm hook, R3-06); a jump clears it; `broken` = silent |
+| **Security sweeps** `security(kind, room)` | scan bar, twin, cross, ring, rotor, rotor+bar; idle until `set_active(true)` (doors slam); rails light 1.2 s, bar 5 m/s, ≥4 s between beams (3 s Hard) | 10% max HP + Burn; low beams |
+| **Coolant vent** `FloorHazard.Kind.COOLANT` | the vent's cycle and circle | 8% max HP (Water), **Chill**, a short shove |
+| **Conveyor** `Kind.CONVEYOR` | zone, 3 m/s along `heading`, `reverse_conveyor()`; enemies are `knock`ed | none |
+| **Lab shock floor** `FloorHazard.lab = true` | the shock panel over cable, aether-blue arcs | as the shock panel |
+Rules in code: a beam hits where the beam's 0.15 m plus the body's 0.8 m overlap; a **low** beam only while the feet are below 0.5 m (`beam_hits`); a jolted (`PlayerController.is_jolted`) or Bound player is skipped (they cannot jump); one pass hits once (1.5 s); from above 15% HP a laser never kills in one hit. Sizing unit test (`tests/unit/test_r3_02_lasers.gd`): a held jump keeps the feet above 0.5 m for ≥ 0.6 s, a bar at 5 m/s overlaps the body 0.19 s, a tap-hop does not clear it. A low sweeper's route must sit beyond `min_route_radius()` so the beam crosses at ≥ 4 m/s. Switching: `tag` + `LaserHazard.set_group_active` (and `FloorHazard.set_group_active` reaches both). Map: `laser` (dashes), `tripwire` (dots), `coolant` (ring), `conveyor` (arrow). One codex entry for lasers (`Records.LASER_MET`). Gallery: `tools/sh/render.sh hazard_gallery out.png <idle|warn|live> lab`. Sound: the lab set reuses the shock crackle/zap for now; a proper hum belongs to the `sfx` pass.
+
+![The lab set warning: laser gate, tripwire, scan bar rails, coolant vent, conveyor](../screenshots/s216-lab-warn.png)
+
 ![A spore trap's cloud, just after it burst](../screenshots/s12-poison.png)
 
 ## How hazards look and sound (combat overhaul step E)
@@ -122,7 +137,7 @@ Each set is a signature hazard plus supporting ones. Items marked **(new status)
 - **Wind gust**: a zone that pushes you sideways along a lane, toward edges (or a long fall, which counts as a knock-out with a short respawn).
 - **Shock panels** (shared from the Spire).
 
-### Lab / security (Thunder, Fire) — region 3's Crucible (planned, step 213; [PLAN-region3.md](../PLAN-region3.md))
+### Lab / security (Thunder, Fire) — region 3's Crucible (hazards built, step 216; planned, step 213; [PLAN-region3.md](../PLAN-region3.md))
 - **Laser gate** *(signature)*: the first *line sweep*: a cycling beam across a corridor (red dashed warn line, a hum). Burn.
 - **Sweeper**: a beam turning like a clock hand, tall (find the gap) or **low** (0.5 m: jump it; sized by a unit test from the jump arc).
 - **Tripwire**: no damage; raises the alarm (three pips, then a lockdown and a drop pod).

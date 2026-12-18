@@ -778,7 +778,8 @@ static func _enemy_entry(c: Dictionary, kind: String) -> Dictionary:
 
 ## One glyph per FloorHazard.Kind; a kind added later falls back to a safe glyph instead of crashing the book.
 const HAZARD_ICONS := {FloorHazard.Kind.SHOCK: "st_shock", FloorHazard.Kind.GEYSER: "st_chill", FloorHazard.Kind.MIRE: "st_bind",
-	FloorHazard.Kind.POISON: "st_poison", FloorHazard.Kind.TOXIC: "st_poison", FloorHazard.Kind.ROOTS: "st_bind"}
+	FloorHazard.Kind.POISON: "st_poison", FloorHazard.Kind.TOXIC: "st_poison", FloorHazard.Kind.ROOTS: "st_bind",
+	FloorHazard.Kind.COOLANT: "st_chill", FloorHazard.Kind.CONVEYOR: "st_bind"}
 
 
 static func hazard_entries(c: Dictionary) -> Array:
@@ -802,6 +803,11 @@ static func hazard_entries(c: Dictionary) -> Array:
 			FloorHazard.Kind.GEYSER:
 				rows = [["Cycle", "every %s, %s warning" % [B.secs(FloorHazard.GEYSER_PERIOD * FloorHazard.dead_mult(cur)), B.secs(FloorHazard.GEYSER_WARN)]],
 					["Blast", "%.1f m radius: %s of max HP (%s), thrown %s m" % [FloorHazard.GEYSER_RADIUS, B.pct(FloorHazard.GEYSER_DAMAGE * mult), B.num(hp * FloorHazard.GEYSER_DAMAGE * mult), B.num(FloorHazard.GEYSER_THROW)]]]
+			FloorHazard.Kind.COOLANT:
+				rows = [["Cycle", "every %s, %s warning" % [B.secs(FloorHazard.GEYSER_PERIOD * FloorHazard.dead_mult(cur)), B.secs(FloorHazard.GEYSER_WARN)]],
+					["Blast", "%.1f m radius: %s of max HP (%s) and Chill" % [FloorHazard.GEYSER_RADIUS, B.pct(FloorHazard.COOLANT_DAMAGE * mult), B.num(hp * FloorHazard.COOLANT_DAMAGE * mult)]]]
+			FloorHazard.Kind.CONVEYOR:
+				rows = [["Lane", "carries you at %s m/s" % B.num(FloorHazard.CONVEYOR_SPEED)]]
 			FloorHazard.Kind.MIRE:
 				rows = [["Slow", "you move at %s speed" % B.pct(FloorHazard.MIRE_SLOW)]]
 			FloorHazard.Kind.TOXIC:
@@ -818,6 +824,15 @@ static func hazard_entries(c: Dictionary) -> Array:
 			"Your max HP is %s." % B.num(hp)])
 		var hicon: String = HAZARD_ICONS.get(k, "st_poison")
 		out.append(_e(t.title, hicon, body, String(t.element).to_upper()))
+	if p.met_hazards.has(Records.LASER_MET):
+		var lt: Dictionary = T.LASER_TEXT
+		var lm := FloorHazard.share_mult(cur)
+		var lbody := B.h("How it warns") + B.p(lt.warn) + B.h("What it does") + B.p(lt.does)
+		lbody += B.table(["", ""], [["Gate and sweeper", "%s of max HP (%s) and Burn" % [B.pct(LaserHazard.GATE_SHARE * lm), B.num(hp * LaserHazard.GATE_SHARE * lm)]],
+			["Room sweeps", "%s of max HP (%s) and Burn, one beam at a time" % [B.pct(LaserHazard.SWEEP_SHARE * lm), B.num(hp * LaserHazard.SWEEP_SHARE * lm)]]], true)
+		out.append(_e(lt.title, "st_burn", lbody, String(lt.element).to_upper()))
+	else:
+		unmet += 1
 	if unmet > 0:
 		out.append(_e("? ? ?", "lock", B.p("%d hazard%s you have not met yet. Each is added here the first time you walk near it." % [unmet, "" if unmet == 1 else "s"]), "UNKNOWN", {"tag": "× %d" % unmet, "disabled": true}))
 	return out

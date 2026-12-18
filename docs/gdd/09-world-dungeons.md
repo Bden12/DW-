@@ -278,7 +278,7 @@ don't (3.2 m), so mire, roots, spore traps and Bind sources never sit on a takeo
 | Crumbling cap | a tan fungus cap | cracks and shakes when you land, gives way 0.8 s later, grows back 4 s after, never into a body |
 | Spore-vent lift | a stone pad round a glowing vent | stand on it: a 0.7 s hiss (the warning), then a puff throws you 3 m straight up onto a higher ledge |
 
-**Movement kit 2 (step 216; Region 3, plan `docs/PLAN-region3.md` "Movement kit 2"; model course `JumpCourse.kit2()`).**
+**Movement kit 2 (step 217; Region 3, plan `docs/PLAN-region3.md` "Movement kit 2"; model course `JumpCourse.kit2()`).**
 Same rules, new kinds (`JumpPlatform.Kind` after `VENT`; sizes in `Tuning` "Movement kit 2"):
 
 | Kind | Look | Behaviour |

@@ -1,7 +1,8 @@
 extends SceneTree
 ## A gallery of the ground effects on the Drowned Spire's floor, seen from the game camera, frozen
 ## in one state so each look can be judged side by side (GDD 14 "How hazards look and sound").
-##   tools/sh/render.sh hazard_gallery out.png <idle|warn|live> [hazards|swamp|ground] [colorblind 0-3]
+##   tools/sh/render.sh hazard_gallery out.png <idle|warn|live> [hazards|swamp|ground|lab] [colorblind 0-3]
+## lab (plan row R3-02): laser gate, low sweeper, scan bar, tripwire, coolant vent, conveyor, lab shock floor.
 ## hazards: shock panel, geyser vent, mire, spore trap. swamp (step 123): toxic pool, grasping roots,
 ## spore trap, mire. ground: attack telegraphs (circle, line,
 ## cone), an enemy field (warning in "warn", armed otherwise) and a spore cloud.
@@ -59,6 +60,8 @@ func _process(delta: float) -> bool:
 		placed = true
 		if set_name == "ground":
 			_place_ground(d, c)
+		elif set_name == "lab":
+			_place_lab(d, c)
 		else:
 			_place_hazards(d, c)
 	if placed:
@@ -161,3 +164,43 @@ func _place_ground(d: Node, c: Vector3) -> void:
 	var cloud := FloorHazard.spore_cloud(c + Vector3(3.5, 0, 2.0))
 	d.add_child(cloud)
 	cloud.set_physics_process(false)
+
+
+## The lab set (plan row R3-02): front row = lab shock floor (-3.2), coolant vent (3.2); middle = a laser
+## gate across the room and a tripwire; back row = conveyor, a low sweeper and a scan bar (idle/warn/live).
+func _place_lab(d: Node, c: Vector3) -> void:
+	var shock := FloorHazard.make(FloorHazard.Kind.SHOCK, c + Vector3(-3.2, 0, 0.6), Vector2(5, 5))
+	shock.lab = true
+	var vent := FloorHazard.make(FloorHazard.Kind.COOLANT, c + Vector3(3.2, 0, 0.6), Vector2(5, 5))
+	var belt := FloorHazard.make(FloorHazard.Kind.CONVEYOR, c + Vector3(-3.2, 0, 8.0), Vector2(5, 3))
+	for h in [shock, vent, belt]:
+		d.add_child(h)
+		h.set_physics_process(false)
+		items.append(h)
+	var gate := LaserHazard.gate(c + Vector3(-6, 0, 3.6), 0.0, 12.0)
+	var wire := LaserHazard.tripwire(c + Vector3(-6, 0, 5.2), 0.0, 12.0)
+	var sweep := LaserHazard.sweeper(c + Vector3(3.2, 0, 8.0), true, true, 0.4, 3.5)
+	var scan := LaserHazard.security(LaserHazard.Kind.SCAN, c + Vector3(0, 0, 4.5), Vector2(14, 5))
+	for l in [gate, wire, sweep, scan]:
+		d.add_child(l)
+		l.set_physics_process(false)
+		items.append(l)
+	scan.set_active(true)
+	match state:
+		"idle":
+			shock._t = 1.0
+			vent._t = 1.0
+			gate._t = 0.5
+			scan._t = 0.0
+		"warn":
+			shock._t = shock.shock_off() + FloorHazard.SHOCK_WARN * 0.6
+			vent._t = vent.geyser_period() - FloorHazard.GEYSER_WARN * 0.45
+			gate._t = gate.gate_dead() + 0.35
+			scan._t = 0.6
+		_:
+			shock._t = shock.shock_off() + FloorHazard.SHOCK_WARN + 0.4
+			gate._t = gate.gate_dead() + LaserHazard.GATE_WARN + 0.3
+			scan._t = LaserHazard.SWEEP_WARN + 1.0
+	sweep._t = 1.0 if state != "live" else 2.0
+	for l in [gate, wire, sweep, scan]:
+		l.advance(0.0, [])

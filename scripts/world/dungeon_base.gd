@@ -24,6 +24,7 @@ signal wall_broken
 signal secret_found(mark: String, found: int, total: int)
 signal trial_finished(won: bool)
 signal hazard_hit(hazard: FloorHazard, player: PlayerController, amount: float)
+signal laser_hit(laser: LaserHazard, player: PlayerController, amount: float)
 ## Loot to roll at a spot (the scene rolls `table`): a smashed urn ("urn"), or a Tidepot that died
 ## in place of a chest ("chest").
 signal treasure_dropped(at: Vector3, table: String)
@@ -100,6 +101,8 @@ var forced_events: Array = []
 var events: DungeonEvents
 ## Floor hazards (step 12): shock panels, geyser vents and mire, on corridors and in rooms.
 var hazards: Array[FloorHazard] = []
+## Region 3's lasers (LaserHazard), listed beside `hazards`.
+var lasers: Array[LaserHazard] = []
 ## Minimap shapes: {"rect": Rect2 (x, z, width, depth), "kind": String, "seen": bool}
 var map_rects: Array = []
 ## The door in the walled-up mouth: the way back out to the field.
@@ -201,8 +204,18 @@ func _hazard(kind: FloorHazard.Kind, at: Vector3, sz: Vector2, offset: float = 0
 	add_child(h)
 	h.hurt.connect(func(p, amount): hazard_hit.emit(h, p, amount))
 	hazards.append(h)
-	var foot := sz if kind != FloorHazard.Kind.GEYSER else Vector2.ONE * FloorHazard.GEYSER_RADIUS * 2.0
+	var foot := sz if not kind in [FloorHazard.Kind.GEYSER, FloorHazard.Kind.COOLANT] else Vector2.ONE * FloorHazard.GEYSER_RADIUS * 2.0
 	_map_rect(at, foot, h.map_kind())
+	return h
+
+
+## A laser (GDD 14 lab set) added as a child with its map footprint; `laser_hit` reports its hits.
+func _laser(h: LaserHazard) -> LaserHazard:
+	add_child(h)
+	h.hurt.connect(func(p, amount): laser_hit.emit(h, p, amount))
+	lasers.append(h)
+	var f := h.footprint()
+	_map_rect(Vector3(f.get_center().x, 0, f.get_center().y), f.size, h.map_kind())
 	return h
 
 
@@ -638,7 +651,7 @@ func _place_rampager(kinds: Array[String]) -> void:
 
 ## Creeping floor (B13b): a corridor hazard (on a marked corridor cell), not a geyser, a valve's or a room's.
 func _can_spread(h: FloorHazard) -> bool:
-	if h.kind == FloorHazard.Kind.GEYSER or h.tag != &"" or h.one_shot:
+	if h.kind in [FloorHazard.Kind.GEYSER, FloorHazard.Kind.COOLANT, FloorHazard.Kind.CONVEYOR] or h.tag != &"" or h.one_shot:
 		return false
 	var cell := layout.cell_of(h.position)
 	return layout.is_floor(cell.x, cell.y) and not layout.is_room(cell.x, cell.y)

@@ -33,6 +33,10 @@ static func mark_met(p: PlayerProgress, kind: String) -> bool:
 	return true
 
 
+## The codex id of Region 3's lasers (one entry, beside the FloorHazard kinds).
+const LASER_MET := 100
+
+
 static func mark_hazard(p: PlayerProgress, hazard_kind: int) -> bool:
 	if p == null or p.met_hazards.has(hazard_kind):
 		return false
@@ -50,6 +54,9 @@ static func scan(p: PlayerProgress, tree: SceneTree, at: Vector3, radius: float 
 		var h := n as FloorHazard
 		if h != null and h.global_position.distance_to(at) <= radius * 0.7:
 			mark_hazard(p, int(h.kind))
+		var l := n as LaserHazard
+		if l != null and l.global_position.distance_to(at) <= radius * 0.7:
+			mark_hazard(p, LASER_MET)
 
 
 static func rank(dungeon_id: StringName, seconds: float, mode: int = 0) -> String:

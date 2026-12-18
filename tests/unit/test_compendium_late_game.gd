@@ -20,6 +20,7 @@ func _late_game() -> PlayerProgress:
 		p.add_kill(Goals.kill_key(b))
 	for h in FloorHazard.Kind.values():
 		Records.mark_hazard(p, int(h))
+	Records.mark_hazard(p, Records.LASER_MET)
 	for id in ["drowned_spire", "gloamfen_cistern", "blightroot_hollow"]:
 		p.record_clear(StringName(id), 600.0, Enums.Mode.NIGHTMARE)
 	for f in SliceContent.FAMILIES:
@@ -74,7 +75,7 @@ func test_hazard_pages_cover_every_kind_and_the_hp_example_formats() -> void:
 	var p := _late_game()
 	var c := Compendium.context(p)
 	var rows := CompendiumPages.hazard_entries(c)
-	eq(rows.size(), FloorHazard.Kind.size(), "one page per hazard kind, no unknown row")
+	eq(rows.size(), FloorHazard.Kind.size() + 1, "one page per hazard kind and one for the lasers, no unknown row")
 	for k in FloorHazard.Kind.values():
 		check(CompendiumPages.HAZARD_ICONS.has(k), "icon for hazard %d" % k)
 	check(Compendium.stat_example("HP", c).contains("from gear and passive trees"), "HP example formats (a bare % broke it)")
