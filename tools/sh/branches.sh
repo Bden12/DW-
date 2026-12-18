@@ -10,8 +10,14 @@
 set -uo pipefail
 cd "$(dirname "$0")/../.."
 MODE="${1:-}"
-if command -v timeout >/dev/null 2>&1; then T="timeout 20"; else T=""; fi
+if command -v timeout >/dev/null 2>&1; then T="timeout 20"; TL="timeout 180"; else T=""; TL=""; fi
+# A shallow clone hides old history: merged branches then show "no merge base" and steps on main
+# are missed, so fetch the whole history once first.
+if [ -z "${BRANCHES_NO_FETCH:-}" ] && [ "$(git rev-parse --is-shallow-repository)" = true ]; then
+  $TL git fetch -q --unshallow origin 2>/dev/null || echo "!! shallow clone and unshallow failed: 'no merge base' and step numbers may be wrong"
+fi
 [ -n "${BRANCHES_NO_FETCH:-}" ] || $T git fetch -q --prune origin '+refs/heads/*:refs/remotes/origin/*' 2>/dev/null || echo "!! fetch failed: results may be stale"
+SHALLOW=""; [ "$(git rev-parse --is-shallow-repository)" = true ] && SHALLOW=1
 MAIN=origin/main
 here=$(git rev-parse --abbrev-ref HEAD)
 REMOTES=$(git for-each-ref --format='%(refname:short)' refs/remotes/origin | grep -v -e '/HEAD$' -e "^$MAIN\$")
@@ -60,7 +66,7 @@ for b in $(git for-each-ref --sort=-committerdate --format='%(refname:short)' re
            | grep -v -e '/HEAD$' -e "^$MAIN\$"); do
   ahead=$(git rev-list --count $MAIN..$b); [ "$ahead" = 0 ] && continue
   behind=$(git rev-list --count $b..$MAIN)
-  nobase=""; git merge-base $MAIN $b >/dev/null 2>&1 || nobase=" (no merge base: unrelated history, probably stale)"
+  nobase=""; git merge-base $MAIN $b >/dev/null 2>&1 || { [ -n "$SHALLOW" ] && nobase=" (no merge base: shallow clone, run git fetch --unshallow)" || nobase=" (no merge base: unrelated history, probably stale)"; }
   [ "$b" = "origin/$here" ] && tag=" (this session)" || tag=""
   echo "-- ${b#origin/}$tag: $ahead ahead, $behind behind main$nobase; last $(git log -1 --format='%cr: %s' $b | cut -c1-90)"
   claim=$(git log --format=%B $MAIN..$b | grep -m1 '^Claim:'); [ -n "$claim" ] && echo "   $claim"
