@@ -416,7 +416,7 @@ tree takes about 6–8 Hard clears, not one.** `TREE_COST` x2 (240 / 600 / 1,200
 so an element primary goes 10,935 to **19,225** shards (cores still gate it). Ring spends scale with it (2,500 / 5,000, still
 about six nodes before a keystone); a keystone bought before step 203 under today's ring spend is grandfathered (refunds around
 it only check the path). Refunds return what was paid, so old saves gain nothing. Rarity is scarce again (GDD 07); with it the
-Hard selling haul fell to 24,515 gold a clear (**1.6x** the 15,414 picked up; step 198's 2x target is now met with room).
+Hard selling haul fell to about 20,600-24,500 gold a clear (**1.5x** the ~14,000 picked up; step 198's 2x target is now met with room).
 Dismantle shards, components and Prime fodder fall with rarity too, on purpose. The `_early` preset (3 arm nodes) now costs ~936.
 
 ## Build variety and GDD 09 re-measure (step 183, plan row B15 part 2)

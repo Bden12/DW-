@@ -38,7 +38,9 @@ Step 195: every mode keeps **75%** of these (`Tuning.DROP_VOLUME`, one entry per
 keep a floor; the rest weight Rare and Epic up instead (`Tuning.DROP_TABLE`; the Compendium lists it).
 Target per Hard clear: about 3–4 Epic gear, a Legendary every second clear (pity on top). Measured (3 `--full` runs) with hidden
 chests still at min Rare: Hard 9 Common, 17 Rare, 6 Epic gear (was 2 / 20 / 12); hidden chests gave half the Epics (~4 a run, 12
-rolls), so they lost the floor (Rare ×3, Epic ×3).
+rolls), so they lost the floor (Rare ×3, Epic ×3). **Final (3 more runs, with step 204):** Hard median 17 Common, 12 Rare,
+2 Epic, 1 Legendary gear; Normal 10 / 10 / 1 / 0. Hard and boss times unchanged (the bot fights with the slice's fixed
+Prime Longblade); 2 of 6 Hard runs timed out with the bot stuck (once before the boss, once after it), the known route flake.
 `LootRoller.tally` counts every roll by mode, source and rarity; `balance_report.py` prints it.
 
 | Source | Item chance | Item rolls | Rarity |
