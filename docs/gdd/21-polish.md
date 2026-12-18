@@ -74,7 +74,7 @@ R1–R4 are done, R5 is checked. Render: `docs/screenshots/s21-combat.png` (made
   (Rustcarapace roll, pincer, jet) were already one line shape; no code draws a lane as circles
   (the Mirebulb's trail is separate drops, each its own timed telegraph).
 - **R3** Options: Camera distance Near 11 / Normal 14 / Far 17 (`GameSettings` "camera";
-  `CameraRig.base_distance`). Room and boss framing still use `max(distance, room × Tuning.CAMERA_ROOM_FRAME)` (0.9 since Step 200; was 1.05).
+  `CameraRig.base_distance`). Room and boss framing still use `max(distance, room × factor)`: `Tuning.CAMERA_ROOM_FRAME` 1.05, Blightroot Hollow `CAMERA_ROOM_FRAME_HOLLOW` 0.9 (Step 202).
 - **R4** Options: Damage numbers All / Crits and big hits (a crit, or ≥ 12% of max HP) / Off.
 - **R5** (read from the code, each telegraph's function against its `animate` call; no filmstrip
   run). Every move with a ground telegraph has a wind-up pose except four whose body isn't there

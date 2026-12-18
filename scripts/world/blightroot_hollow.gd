@@ -188,6 +188,7 @@ func _init() -> void:
 	trap_recipe = "fen_treasure_trap"
 	key_line = "The Rot Key turns. The way down the shaft is open."
 	boss_title = "The Gloam Matriarch"
+	room_frame = Tuning.CAMERA_ROOM_FRAME_HOLLOW
 	event_set = "gloamfen"
 	# The alcoves off the south and east galleries: the way back from the shaft passes them again.
 	event_backtrack = [Vector2i(21, 30), Vector2i(26, 17)]

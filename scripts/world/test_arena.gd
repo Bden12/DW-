@@ -1004,7 +1004,7 @@ func _on_room_sealed(r: AmbushRoom) -> void:
 			hud.banner("Ambush!")
 			hud.message("The gates slam shut!", 3.0)
 	_stinger(&"ambush")
-	rig.frame_room(r.global_position, r.size)
+	rig.frame_room(r.global_position, r.size, dungeon.room_frame if dungeon else Tuning.CAMERA_ROOM_FRAME)
 	get_tree().create_timer(2.0, false).timeout.connect(func(): hud.banner(""))
 
 

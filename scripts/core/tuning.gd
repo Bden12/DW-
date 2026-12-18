@@ -180,8 +180,10 @@ const CAMERA_LOOKAHEAD := 1.2
 const CAMERA_LOOKAHEAD_EASE := 4.0
 const CAMERA_LOOKAHEAD_SPEED := 6.0   # walking speed (m/s) at which the look-ahead is full
 ## Ambush and boss rooms pull the camera back to room size (longest side, m) x this, never closer
-## than the Camera distance option. Was 1.05; playtest said big rooms zoomed out a little too far (Step 200).
-const CAMERA_ROOM_FRAME := 0.9
+## than the Camera distance option. A dungeon can use its own factor (`DungeonBase.room_frame`).
+const CAMERA_ROOM_FRAME := 1.05
+## Blightroot Hollow's big rooms: ~15% less pull-back (playtest: "a LITTLE too much", Step 202).
+const CAMERA_ROOM_FRAME_HOLLOW := 0.9
 ## Gamepad stick: radial deadzone, then a response curve (exponent > 1 = finer near the centre).
 const PAD_DEADZONE := 0.18
 const PAD_CURVE := 1.5

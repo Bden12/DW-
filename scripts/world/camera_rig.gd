@@ -45,10 +45,10 @@ const PUSH_OUT := 0.7
 var _push_age := -1.0
 
 
-func frame_room(center: Vector3, room_size: Vector2) -> void:
+func frame_room(center: Vector3, room_size: Vector2, factor: float = Tuning.CAMERA_ROOM_FRAME) -> void:
 	_framing = true
 	frame_center = center
-	frame_distance = maxf(distance, maxf(room_size.x, room_size.y) * Tuning.CAMERA_ROOM_FRAME)
+	frame_distance = maxf(distance, maxf(room_size.x, room_size.y) * factor)
 
 
 ## A brief push-in. It is relative to the wanted distance (the Camera distance option, or the room

@@ -66,6 +66,15 @@ func test_camera_framing_on_top() -> void:
 	rig.frame_room(Vector3.ZERO, Vector2(30, 20))
 	near(rig.frame_distance, 30.0 * Tuning.CAMERA_ROOM_FRAME, 0.0001, "a big room still pulls back")
 	check(rig.frame_distance > 14.0, "a big room pulls back past Normal")
+	rig.frame_room(Vector3.ZERO, Vector2(30, 20), Tuning.CAMERA_ROOM_FRAME_HOLLOW)
+	near(rig.frame_distance, 30.0 * Tuning.CAMERA_ROOM_FRAME_HOLLOW, 0.0001, "the Hollow frames its big rooms closer")
+	check(Tuning.CAMERA_ROOM_FRAME_HOLLOW < Tuning.CAMERA_ROOM_FRAME, "the Hollow pulls back less than the Spire")
+	var hollow := BlightrootHollow.new()
+	var spire := DrownedSpire.new()
+	check(hollow.room_frame == Tuning.CAMERA_ROOM_FRAME_HOLLOW, "Blightroot Hollow uses its own framing")
+	check(spire.room_frame == Tuning.CAMERA_ROOM_FRAME, "the Spire keeps the standard framing")
+	hollow.free()
+	spire.free()
 	rig.free()
 
 
