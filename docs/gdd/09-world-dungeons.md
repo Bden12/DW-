@@ -784,7 +784,9 @@ medians (range), share of max HP, skilled / dodger; tech is the top weapon type 
   (Beta just opens, 130-164). The tech pace itself is pinned by `test_tech_pace_is_the_accepted_one`.
 - Hard was not part of the playtest: its targets (about twice Normal) stand. Region 2 is not measured
   by the balance bot yet (its rooms are not tracked); its accepted state is whatever `main` holds now.
-- `balance_report.py` prints tech per area (`== Weapon tech`); Hard tech starts from a bot set-up, ignore it.
+- `balance_report.py` prints tech per area (`== Weapon tech`; Hard tech starts from a bot set-up, ignore it) and
+  reactions and debuffs landed on enemies per area (`== Reactions`). First read (1 Spire run, after step 234):
+  no reactions at all on Normal; burn 14-37 a room, bleed 1-5, exposed 0-6, weaken 0-3.
 - **Step 239 (owner's call, same day):** regular enemies hit 15% harder (`REGULAR_DMG` 0.63 -> 0.72; that
   undoes the untested -10% after the weapon pass). Three more `--full` runs, skilled / dodger: A 31 / 55%, B 34 / 52%,
   side 24 / 40%, Sluiceguard 38 / 72%, C 54 / 83%, trial 30 / 57%, paths 72 / 93%, field 116 / 170% (one run

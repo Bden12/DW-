@@ -2928,7 +2928,10 @@ func claw_block(result: Dictionary) -> Dictionary:
 
 ## Step 219: family rules change how long Poison, Bleed (robots) and Burn (experiments) last.
 func apply_status(kind: Enums.Status, hit_damage: float = 0.0, add_stack: bool = true, seconds: float = -1.0) -> String:
-	return super.apply_status(kind, hit_damage, add_stack, RobotRules.status_seconds(self, kind, seconds))
+	var ev := super.apply_status(kind, hit_damage, add_stack, RobotRules.status_seconds(self, kind, seconds))
+	if Reactions.tally_area != "" and not StatusEffects.is_buff(kind) and statuses.stacks(kind) > 0:
+		Reactions.count("status:" + Enums.Status.keys()[kind])   # balance readout only
+	return ev
 
 
 func receive(result: Dictionary, from: Node = null) -> void:

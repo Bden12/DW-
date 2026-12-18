@@ -134,6 +134,13 @@ def main():
         print(f"  {a:16} player Lv {med(lv):4.1f}   enemies Lv {rng}")
     print("  level after the Normal clear:", [r.get("normal_end_level") for r in runs], " at the end:", [r["level_end"] for r in runs])
 
+    print("\n== Reactions and statuses landed on enemies per area, median per run (status: debuffs only)")
+    for a in sorted({a for r in runs for a in r.get("reactions", {})}):
+        keys = sorted({k for r in runs for k in r.get("reactions", {}).get(a, {})})
+        row = ", ".join(f"{k.replace('status:', '').lower()} {med([r.get('reactions', {}).get(a, {}).get(k, 0) for r in runs]):g}"
+                        for k in keys)
+        print(f"  {a:16} {row}")
+
     print("\n== Weapon tech (GDD 04 tech pace): the run's top weapon type, median [grade]; accepted 18 Dec 2026 (GDD 09)")
     def top(t):
         return max(t.values()) if t else 0.0
