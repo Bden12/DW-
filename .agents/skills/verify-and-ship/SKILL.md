@@ -13,8 +13,10 @@ description: Verify and ship a ShardFall change: unit tests, the bot run it need
   - **Gameplay or menus** (HUD, menus, player, enemies, items, field): `tools/sh/check.sh --smoke`, the quick
     bot. It shops, opens every menu, plays the whole field (packs, events, chests, blooms, waystone), walks
     through the gate and stops once the Spire has loaded; then the title bot. A few minutes.
-  - **The dungeon itself** (rooms, bosses, hazards, secrets, forge, evolution, saves, Hard):
-    `tools/sh/check.sh --full`, the whole playthrough, about 10 to 15 minutes.
+  - **Anything else**: the run `python3 tools/sh/scope.py` names: `--spire` (Spire rooms, bosses,
+    secrets, enemy code), `--late` (forge, evolution, saves, Hard, hazards, elite traits),
+    `--region <key>` (regions 2-3, which `--full` never plays). `--full` (10-15 min) only when region-1
+    changes span two of field / Spire / late, or when merging several branches together.
   - Run either in the background: `tools/sh/check.sh --smoke > /tmp/check.log 2>&1 &`. Run it once, and wait for it with the background job's own completion notice; never attach more than one watcher or leave an open-ended one such as `tail -f` running after it finishes.
   - Every check must PASS. `mesh_get_surface_count ... Parameter "m" is null` errors are known noise.
   - The bot walking in place prints `stalled at waypoint N, bot at …: <what it is after>; nav …` every
@@ -43,7 +45,7 @@ description: Verify and ship a ShardFall change: unit tests, the bot run it need
 - Never discard the user's uncommitted work; revert only your own edits.
 - Branch: `claude/gdd-and-slice` (unless told otherwise). Message: `Step NN: <what>`, then a short body of bullets. End with the attribution trailer the session gives. No model names in commits or code. No pull request unless asked.
 - Step numbers: before taking `Step NN`, check every remote branch (`git fetch origin`, then `git log --format=%s HEAD..origin/<b>`) and `docs/gdd/13-slice-backlog.md` for the next free number. Parallel sessions once all took steps 27 and 28 and had to be renumbered (29 title screen, 30 UI, 31 balance, 32 hitboxes).
-- Merging session branches: merge the clean ones first, run the unit tests after each merge, and the full bot run once at the end. When keeping both sides of a conflict, check the lines the two sides share: a dictionary or table row they both carried ends up twice (a duplicated key is a parse error). Recount anything totalled in the docs (e.g. the audio README's stream count = sounds × 5).
+- Merging session branches: merge the clean ones first, run the unit tests after each merge, and once at the end the runs `scope.py` names for the merged files. When keeping both sides of a conflict, check the lines the two sides share: a dictionary or table row they both carried ends up twice (a duplicated key is a parse error). Recount anything totalled in the docs (e.g. the audio README's stream count = sounds × 5).
 - **Then merge to `main`** (standing rule, AGENTS.md): once every check above has passed, `git fetch origin main`;
   if `main` hasn't moved, fast-forward it (`git push origin HEAD:main`); if it has, merge `origin/main` into the
   branch, rerun the unit tests (and the bot run the change needs), then push the branch and `HEAD:main`.

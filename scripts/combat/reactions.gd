@@ -17,6 +17,10 @@ const PAIRS := [
 	[&"arc_bleed", "Arc Bleed", S.SHOCK, S.BLEED],
 	[&"overload", "Overload", S.SHOCK, S.BURN],   # step 219 (R3-04): the lab's answer; wrecks robots' plates
 ]
+## Step 234: what each reaction leaves behind, for the Compendium and tests (every reaction leaves one;
+## Shatter, Sunder and Overload read theirs from Tuning.REACTIONS "leaves").
+const LEAVES := {&"shatter": [S.EXPOSED], &"conduct": [S.NUMB], &"blight": [S.BURN, S.POISON],
+	&"sunder": [S.SUNDERED], &"arc_bleed": [S.BLEED], &"overload": [S.WEAKEN]}
 ## Each reaction's synthesised sound (SfxSynth) and colour (also drawn as a shape, never colour alone).
 const SOUND := {&"shatter": "react_shatter", &"conduct": "react_conduct", &"blight": "react_blight",
 	&"sunder": "react_sunder", &"arc_bleed": "react_arc_bleed",
@@ -39,11 +43,6 @@ static func is_big(c: Combatant) -> bool:
 
 static func ready(c: Combatant) -> bool:
 	return now() >= float(c.get_meta(&"react_until", 0.0))
-
-
-## Extra damage taken while Sunder lasts (1.0 normally); read by Combatant.receive.
-static func taken_mult(c: Combatant) -> float:
-	return float(c.get_meta(&"sunder_mult", 1.0)) if now() < float(c.get_meta(&"sunder_until", 0.0)) else 1.0
 
 
 ## Which reaction would `kind` set off on `target` right now (the id), or &"".
@@ -97,6 +96,7 @@ static func run(player: PlayerController, target: Combatant, id: StringName, bas
 			for o in others:
 				_hit(player, o, base * float(cfg.mult) * float(cfg.splash))
 				linked.append(o)
+			player.inflict(target, cfg.leaves, 0.0, false, false)   # step 234: the ice cracks it open
 		&"conduct":
 			for o in others:
 				if o.statuses.has(S.CHILL):
@@ -114,9 +114,9 @@ static func run(player: PlayerController, target: Combatant, id: StringName, bas
 					linked.append(o)
 		&"sunder":
 			if target is Enemy and not is_big(target) and (target as Enemy).can_be_stunned():
-				(target as Enemy).stun(float(cfg.stagger), "Sundered!")
-			target.set_meta(&"sunder_mult", float(cfg.taken))   # a boss takes the extra damage too
-			target.set_meta(&"sunder_until", now() + float(cfg.secs))
+				(target as Enemy).stun(float(cfg.stagger), "Staggered!")
+			# Step 234: a real status (icon, sweep, Compendium); a boss takes it too (it is not control).
+			player.inflict(target, cfg.leaves, 0.0, false, false, float(cfg.secs))
 			RobotRules.strip(target)   # step 219: Sunder strips every plate
 		&"overload":
 			# A 3 m arc blast: the target takes the full hit, the rest a share. Robots caught in it lose a
@@ -125,6 +125,7 @@ static func run(player: PlayerController, target: Combatant, id: StringName, bas
 				_hit(player, o, base * float(cfg.mult) * float(cfg.splash))
 				linked.append(o)
 			for o in others + [target]:
+				player.inflict(o, cfg.leaves, 0.0, false, false)   # step 234: scorched circuits and flesh
 				if RobotRules.is_robot(o):
 					RobotRules.break_plates(o, int(cfg.plates))
 					RobotRules.short_circuit(o as Enemy, float(cfg.stun_mult))

@@ -329,6 +329,16 @@ creature (Gristlehop stock, years in a tank). An experiment: soft, fast, Burn la
      **long vent** (5 s, the biggest opening of the fight).
   3. **Meltdown:** it tears free of the harness: faster, feral, Burn on every hit; the reactor lasers cycle across the
      arena, coolant vents erupt, conveyors pull toward the coolant: every hazard of the dungeon at once.
+- **A clear step up (owner, D12):** Specimen Zero must be clearly harder than the Spire Leviathan and the Gloam
+  Matriarch, and beatable only with skilled movement and coordination: never with more HP, more damage or more adds.
+  - Every move has a **movement answer** (jump the low ring, find the gap in the tall ring, leave the puddle, change
+    platform); no spot in the arena is safe for a whole loop, and standing still to trade blows loses.
+  - From phase 2 on, **two threats at once** (sweep while the rail platforms move; drones while the vent is open;
+    turning prisms under the sweep), so the player has to plan a route, not react to one tell.
+  - **Tighter, still fair:** tells shorter than the Matriarch's (never under the GDD 14 warning floor), openings shrink
+    by phase (3 / 3 / 2.5 s), and a hit from the sweep or slam costs about a third of max HP at the band level.
+  - **Checked, not assumed:** `tools/boss_hits.gd` per move; in R3-17 a stand-and-hit bot must lose while the route bot
+    wins; R3-19 compares fight time, damage taken and first-try deaths against the Matriarch and says if the gap is too small.
 - **Brood (a job, not padding):** while the emitter array is whole, two **repair drones** fly in at each 20% of HP lost and
   start re-sealing the harness (a red tether, 5 s); kill them or the break gauge drains by half.
 - Rewards: a Zero Core (+1 and a roll for the array), Epic on first clear, two unique relics (step 206's rule), the
@@ -421,6 +431,7 @@ merge to main when verified, and tick the row's Status with the step number.
 - **D10 Two mini-bosses:** Patient Nine (Specimen Holding, the Override Key) and the Custodian (the Reactor, generator 3).
 - **D11 Movement pieces:** launch pads, rail platforms, failing grates, grav lifts, extending gantries, conveyors. Not
   built: zip lines, the high-jump strip.
+- **D12 Specimen Zero is a clear step up** from the first two bosses: skilled movement and coordination, not stats (see Bosses).
 
 ## Research (18 Dec 2026)
 - **Machines with parts you strip** (Horizon Zero Dawn): first versions of a machine show their weak point; later,

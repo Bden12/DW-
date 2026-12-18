@@ -54,7 +54,11 @@ var phase := "camp"
 ## --spire: skip camp and field; load the player as the last full run entered the Spire and play
 ## the dungeon only (its checks alone are reported).
 var spire_only := OS.get_cmdline_user_args().has("--spire")
-var quick := not OS.get_cmdline_user_args().has("--full") and not spire_only and not _region_run()
+## --late: the phases after the Spire alone (disks, lightning, hazards, KO, elite traits, guard,
+## statuses, arsenal, shots, forge, evolution, save, Hard), from the Spire entry save with its first
+## clear and core seeded; only their checks (LATE_CHECKS). For changes that only those phases see.
+var late_only := OS.get_cmdline_user_args().has("--late")
+var quick := not OS.get_cmdline_user_args().has("--full") and not spire_only and not late_only and not _region_run()
 ## --region <key>: run that region's route (RegionDef key). `saltmere` is region 1's route, exactly the
 ## default run; a later region adds its own entry save and route here. An unknown key fails.
 var region_key := _flag_value("--region")
@@ -329,12 +333,15 @@ func _initialize() -> void:
 	SaveService.erase(SMOKE_SAVE)
 	arena = load("res://scenes/test_arena.tscn").instantiate()
 	arena.save_path = SMOKE_SAVE
-	if spire_only:
+	if spire_only or late_only:
 		var entry := SaveService.load_progress(spire_entry_path())
 		if entry == null:
 			push_error("--spire found neither %s nor %s" % [SPIRE_ENTRY, SPIRE_ENTRY_FIXTURE])
 			quit(1)
 			return
+		if late_only:   # what the Spire run would have left: its first clear and its core
+			entry.record_clear(DrownedSpire.ID, 900.0, Enums.Mode.NORMAL)
+			entry.inventory.add_material(Tuning.PRIME_MATERIAL)
 		SaveService.save(entry, SMOKE_SAVE)   # a scratch copy: the run autosaves over it
 	if _region_run():
 		var fx := RegionDef.by_key(region_key).entry_fixture()
@@ -511,6 +518,9 @@ func _camp_phase(player: PlayerController) -> void:
 					first = maxi(i - (0 if gl is AetherworksField else 1), 0)   # Aetherworks: the step before the stone is the console, far off
 			_field_route = _field_route.slice(first)
 		next_phase("field")
+		return
+	if late_only:
+		next_phase("disks")   # the disk phase goes out to the region itself
 		return
 	if spire_only:
 		# Straight to the gate: the region loads, then through the door into the Spire.
@@ -1482,7 +1492,9 @@ func _hazard_phase(player: PlayerController) -> void:
 		phase_time = 0.0
 	elif _hz_step == 2 and phase_time > FloorHazard.GEYSER_WARN + 0.8:
 		geyser_hurt = _damage_events > _hz_mark and _hz[1].hits > 0
-		geyser_threw = _flat_dist(player.global_position, vent) > FloorHazard.GEYSER_RADIUS + 0.5
+		# Out of the circle: the throw (GEYSER_THROW, easing at 30 m/s/s) carries about 1.7 m, so from 0.6 m
+		# it lands near 2.3 m; "radius + 0.5" passed only when the bot still had walking speed (step 236).
+		geyser_threw = _flat_dist(player.global_position, vent) > FloorHazard.GEYSER_RADIUS + 0.2
 		player.global_position = c + Vector3(-8, 0.1, 0)
 		_hz_step = 3
 		phase_time = 0.0
@@ -2183,6 +2195,12 @@ func _report() -> void:
 			if k in SPIRE_CHECKS:
 				only[k] = checks[k]
 		checks = only
+	if late_only:
+		var late := {}
+		for k in checks:
+			if k in LATE_CHECKS or k.begins_with("arsenal:"):
+				late[k] = checks[k]
+		checks = late
 	if quick:
 		var keep := {"reached the Drowned Spire through its gate": reached_spire}
 		for k in checks:
@@ -2194,7 +2212,7 @@ func _report() -> void:
 	print("ambience: areas %s, stingers %s" % [amb.log.filter(func(l): return l.kind == "area").map(func(l): return String(l.area)),
 		AmbiencePlayer.played])
 	# Added after the --spire filter, and a Spire-only run never sees camp or field: skip it there.
-	if not spire_only:
+	if not spire_only and not late_only:
 		checks["the ambience followed camp, field and Spire"] = amb.log.filter(func(l): return l.kind == "area").map(
 			func(l): return l.area).slice(0, 3) == [&"camp", &"flats", &"spire"]
 	var sc: ScorePlayer = arena.score
@@ -2320,6 +2338,27 @@ const SPIRE_CHECKS := ["run finished through the portal", "first clear recorded"
 	"shortcut lever raised the shortcut gate", "key from Sluiceguard opened the door",
 	"leviathan reached phase 3", "leviathan cast lightning", "spire core picked up",
 	"minimap revealed most of the spire", "enemies dealt damage"]
+
+## The checks a --late run (the phases after the Spire) can answer. Not "hard unlocked by the first
+## clear" or "first clear dropped the Prime Longblade": --late seeds the clear, so they say nothing;
+## not "the bot waded through mire" either (that is the Spire walk's).
+const LATE_CHECKS := ["HP disk healed", "gate disk returned to camp", "gate portal leads back, run kept",
+	"gate disk cooldown 60 s", "shardkeeper sold a tree node", "field: fresh on the next trip",
+	"portal to the gate waystone, waystone home", "lightning hits danger tiles", "lightning spares safe tiles",
+	"shock panel zaps when live", "geyser burst hurts", "geyser throws you clear", "mire slows you down",
+	"hard shock panel zaps 50% harder", "knock-out respawns at the shrine",
+	"hexlantern ward gave a barrier", "super elite summoned 3 adds", "volatile blast hit the player",
+	"guard: the shield blocked a bite", "parry: a timed guard parried a bite and stunned the Gristlehop",
+	"statuses: a Chill field chilled and slowed the bot", "statuses: a Rallied field buffed a foe, shown by gold marks",
+	"statuses: three Shocks jolted the bot; a Purge Disk took one Poison stack",
+	"sounds: field arming, chill, jolt and cleanse heard", "sounds: stab, crunch, punch and blast heard",
+	"shots: a wall stops a shot, a shots-pass wall doesn't", "forge menus built", "forge took the Prime to +3",
+	"+3 used a Spire Core", "prime slash wave hit at range", "evolution-ready hint shown",
+	"dungeon shrine opens the evolution page", "evolved into Pyrefang", "Magmaul closed for good",
+	"new form's stats and spells applied", "autosaved on the way", "save round-trips exactly",
+	"a fresh scene loads the save", "hard stocks Beta chips and Gamma gear", "spire rebuilt for Hard with a hidden room",
+	"hard adds an enemy to each wave", "melee broke the cracked wall", "hidden room had its 4 elites",
+	"hard enemies in the Lv 16-30 band", "hidden room cleared", "both hidden chests opened"]
 
 ## The checks a quick run (camp and field) can answer.
 const QUICK_CHECKS := ["shops sold armor, chip and disk", "armor + chip raised DEF and STR",
