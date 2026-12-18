@@ -132,6 +132,21 @@ func test_shop_buy_and_sell() -> void:
 	eq(Shop.chip_shop().entries.size(), 7)
 
 
+## Step 197: the camp gear shops stop at Tuning.SHOP_TOP_GRADE (Gamma), whatever is unlocked.
+func test_shops_stop_at_gamma() -> void:
+	eq(Tuning.SHOP_TOP_GRADE, Enums.Grade.GAMMA)
+	for hard in [false, true]:
+		for s in [Shop.arms_dealer(hard), Shop.armory(hard)]:
+			var top := 0
+			for e in s.entries:
+				top = maxi(top, e.make.call().grade())
+			eq(top, Enums.Grade.GAMMA if hard else Enums.Grade.BETA, "%s top grade (hard %s)" % [s.display_name, hard])
+	var p := _progress()
+	p.dungeon_records[&"drowned_spire"] = {"best_time": 600.0, "best_mode": Enums.Mode.NIGHTMARE}
+	for e in Shop.curio(p).entries:
+		check(e.make.call().grade() <= Enums.Grade.GAMMA, "the Curio Trader never sells past Gamma")
+
+
 func test_sell_ratio_and_equipped_blockers() -> void:
 	near(Tuning.SELL_RATIO, 0.375)
 	var p := _progress()

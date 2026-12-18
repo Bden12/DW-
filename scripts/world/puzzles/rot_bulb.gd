@@ -1,6 +1,6 @@
 class_name RotBulb
 extends Node3D
-## A rot bulb (GDD 14 Puzzles). A melee blow sets it off: it swells with a red ring (the fuse,
+## A rot bulb (GDD 14 Puzzles). Any blow sets it off (melee, a round, a spell, a relic blast; step 196): it swells with a red ring (the fuse,
 ## Tuning.ROT_BULB_FUSE), then bursts. Anyone inside the ring when it bursts takes a share of max
 ## HP; every VineWall within Tuning.ROT_BULB_REACH of the bulb (and only those) starts to rot. It
 ## regrows after Tuning.ROT_BULB_REGROW seconds, ready for the next blow.
@@ -21,6 +21,7 @@ var _who
 
 func _ready() -> void:
 	add_to_group("breakables")   # a melee swing reaches it (PlayerController._hit_breakables)
+	add_to_group(ShotBreak.GROUP)   # and so do rounds, spells and relic blasts (step 196)
 	_bulb = MeshInstance3D.new()
 	var sm := SphereMesh.new()
 	sm.radius = 0.55
@@ -53,7 +54,20 @@ func surface_distance(p: Vector3) -> float:
 	return maxf(Vector2(d.x, d.z).length() - 0.55, 0.0)
 
 
-## A melee blow (the player's `_hit_breakables`). Returns false (it is never "broken" by the blow).
+## True if a round flying `from` -> `to` (padded by `pad`) meets the bulb (ShotBreak, step 196).
+## A spent bulb has shrunk into the floor: rounds pass over it.
+func hit_by_segment(from: Vector3, to: Vector3, pad: float) -> bool:
+	if state == State.SPENT:
+		return false
+	var c := _pos()
+	var seg := Vector2(to.x - from.x, to.z - from.z)
+	var rel := Vector2(c.x - from.x, c.z - from.z)
+	var t := clampf(rel.dot(seg) / maxf(seg.length_squared(), 0.0001), 0.0, 1.0)
+	var y := lerpf(from.y, to.y, t) - c.y
+	return (rel - seg * t).length() <= 0.55 + pad and y > -0.4 and y < 1.9
+
+
+## A blow (the player's `_hit_breakables`, or ShotBreak for rounds and blasts). Returns false (it is never "broken" by the blow).
 func strike() -> bool:
 	if state != State.READY:
 		return false

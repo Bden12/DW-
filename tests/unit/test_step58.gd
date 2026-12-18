@@ -25,7 +25,7 @@ func test_push_never_breaks_room_framing() -> void:
 	rig.distance = 14.0
 	rig.frame_room(Vector3.ZERO, Vector2(30, 24))
 	var want := rig.frame_distance
-	eq(want, maxf(14.0, 30.0 * 1.05), "framing is max(distance, room x 1.05)")
+	eq(want, maxf(14.0, 30.0 * Tuning.CAMERA_ROOM_FRAME), "framing is max(distance, room x CAMERA_ROOM_FRAME)")
 	eq(CameraRig.pushed_distance(want, 1.0, true), want, "a framed room is not pushed in on")
 	rig.free()
 

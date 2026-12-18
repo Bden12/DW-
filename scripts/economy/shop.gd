@@ -43,8 +43,8 @@ static func armory(hard_open: bool = false) -> Shop:
 
 
 static func arms_dealer(hard_open: bool = false) -> Shop:
-	var s := _new(&"arms_dealer", "Arms Dealer", "Every weapon family, Alpha to %s. Your tech decides what you can swing." % (
-		"Gamma" if hard_open else "Beta"))
+	var s := _new(&"arms_dealer", "Arms Dealer", "Every weapon family, Alpha to %s. Your tech decides what you can swing." %
+		Enums.GRADE_NAMES[top_grade(hard_open)])
 	for g in _grades(hard_open):
 		for fam in SliceContent.FAMILIES:
 			var sample := GearItem.of_weapon(SliceContent.weapon(fam, g), Enums.Rarity.COMMON, 1)
@@ -59,7 +59,7 @@ static func arms_dealer(hard_open: bool = false) -> Shop:
 static func curio(p: PlayerProgress) -> Shop:
 	var theme := BuildTargets.curio_theme(p.curio_visit)
 	var s := _new(&"curio", "Curio Trader", "Today's curios: %s. Rare or better, perks and all, at a premium." % theme.name)
-	var stock := BuildTargets.curio_stock(p.curio_visit, BuildTargets.grade_for(p))
+	var stock := BuildTargets.curio_stock(p.curio_visit, mini(BuildTargets.grade_for(p), Tuning.SHOP_TOP_GRADE) as Enums.Grade)
 	for i in stock.size():
 		var g: GearItem = stock[i].item
 		s.entries.append({"name": g.full_name(), "price": stock[i].price, "desc": g.describe(), "type": "gear",
@@ -67,8 +67,15 @@ static func curio(p: PlayerProgress) -> Shop:
 	return s
 
 
+## Grades the Arms Dealer and Armory stock: Alpha and Beta, one more once Hard is open, never past
+## `Tuning.SHOP_TOP_GRADE`.
 static func _grades(hard_open: bool) -> Array:
-	return [Enums.Grade.ALPHA, Enums.Grade.BETA, Enums.Grade.GAMMA] if hard_open else [Enums.Grade.ALPHA, Enums.Grade.BETA]
+	return range(0, top_grade(hard_open) + 1)
+
+
+## The highest grade the camp gear shops sell right now.
+static func top_grade(hard_open: bool) -> int:
+	return mini(Enums.Grade.GAMMA if hard_open else Enums.Grade.BETA, Tuning.SHOP_TOP_GRADE)
 
 
 static func _new(p_id: StringName, n: String, hello: String) -> Shop:

@@ -179,6 +179,9 @@ const CAMERA_FOLLOW := 9.0
 const CAMERA_LOOKAHEAD := 1.2
 const CAMERA_LOOKAHEAD_EASE := 4.0
 const CAMERA_LOOKAHEAD_SPEED := 6.0   # walking speed (m/s) at which the look-ahead is full
+## Ambush and boss rooms pull the camera back to room size (longest side, m) x this, never closer
+## than the Camera distance option. Was 1.05; playtest said big rooms zoomed out a little too far (Step 200).
+const CAMERA_ROOM_FRAME := 0.9
 ## Gamepad stick: radial deadzone, then a response curve (exponent > 1 = finer near the centre).
 const PAD_DEADZONE := 0.18
 const PAD_CURVE := 1.5
@@ -757,6 +760,9 @@ const AFFIX_STAT_BASE := {"hp": 30.0, "stat": 5.0, "res": 25.0, "crit": 0.02}
 const PRICE_WEAPON := [100, 400, 1200, 3000, 6500, 12000, 20000]
 const PRICE_ARMOR := [120, 450, 1300, 3200, 7000, 13000, 22000]
 const PRICE_CHIP := [150, 900, 4000]
+## Step 197 (owner's call, for now): the Arms Dealer, Armory and Curio Trader sell gear up to this grade and
+## no higher, whatever modes are open. Higher grades come from drops (GDD 06, GDD 10).
+const SHOP_TOP_GRADE := Enums.Grade.GAMMA
 ## What a drop turns into: weights for weapon / armor / chip / disk.
 ## Disks were 10 until the step 31 balance pass (6-7 a run on top of the 4 you carry).
 ## Playtest 1: chips drop 15% more often (the chip weight is scaled by this).
