@@ -108,7 +108,7 @@ func _report() -> void:
 		"loot": _loot, "loot_sources": arena.loot.tally, "econ": _econ, "sims": _sims, "boss_time": boss_time, "hard_boss_time": _hard_time,
 		"normal_run": run_record.get("time", -1.0), "hard_run": _hard_record.get("time", -1.0),
 		"level_end": arena.progress.level, "normal_end_level": _normal_end.get("level", -1),
-		"area_tech": _area_tech, "normal_end_tech": _normal_end.get("tech", {}), "tech_end": _tech_now(),
+		"reactions": Reactions.tally, "area_tech": _area_tech, "normal_end_tech": _normal_end.get("tech", {}), "tech_end": _tech_now(),
 	}
 	print("BALANCE " + JSON.stringify(out))
 	super()
@@ -155,6 +155,7 @@ func _room_in(d) -> String:
 
 func _track(player: PlayerController) -> void:
 	var area := _area()
+	Reactions.tally_area = area   # reactions and statuses landed on enemies, per area
 	if area == "":
 		return
 	if not _area_level.has(area):

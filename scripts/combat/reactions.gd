@@ -31,6 +31,17 @@ const COLOR := {&"shatter": Color(0.75, 0.95, 1.0), &"conduct": Color(1.0, 0.95,
 
 ## Tests set this to step time by hand; -1 reads the real clock.
 static var clock_override := -1.0
+## Readout for tools/balance_run.gd: {area: {"reaction id" or "status:NAME": count}}. Only counted while
+## tally_area is set (the balance bot sets it each frame), so the game itself does nothing extra.
+static var tally := {}
+static var tally_area := ""
+
+
+static func count(what: String) -> void:
+	if tally_area == "":
+		return
+	var t: Dictionary = tally.get_or_add(tally_area, {})
+	t[what] = int(t.get(what, 0)) + 1
 
 
 static func now() -> float:
@@ -83,6 +94,7 @@ static func try(player: PlayerController, target: Combatant, kind: Enums.Status,
 ## Fires reaction `id` on `target` with damage basis `base` (no checks: tests and `try` call it).
 static func run(player: PlayerController, target: Combatant, id: StringName, base: float) -> void:
 	var cfg: Dictionary = Tuning.REACTIONS[id]
+	count(String(id))
 	var inside := target.is_inside_tree()
 	var at := target.global_position if inside else target.position
 	target.popup_text(title(id), COLOR[id])
