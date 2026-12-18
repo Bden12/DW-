@@ -67,6 +67,7 @@ var _rule: Control
 func _ready() -> void:
 	PlayerInput.ensure_ui_pad()
 	PlayerInput.watch_device(_on_device_changed)
+	get_viewport().size_changed.connect(_on_viewport_resized)
 	layer = 10
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_dim = ColorRect.new()
@@ -75,7 +76,7 @@ func _ready() -> void:
 	_dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_dim)
 	_panel = PanelContainer.new()
-	_panel.position = PANEL_RECT.position
+	_panel.position = _panel_rect().position
 	_panel.custom_minimum_size = PANEL_RECT.size
 	_panel.size = PANEL_RECT.size
 	_panel.add_theme_stylebox_override("panel", UiStyle.panel(Color(0.03, 0.045, 0.075, 0.96), Color(UiStyle.AQUA, 0.35), Color(0, 0, 0, 0), 10, 22))
@@ -400,7 +401,15 @@ func _fit_panel() -> void:
 
 ## Where the panel sits (in the 1600 × 900 canvas): the full page, or the small question box.
 func _panel_rect() -> Rect2:
-	return Rect2(490, 330, 620, 0) if _compact else PANEL_RECT
+	var r := Rect2(490, 330, 620, 0) if _compact else PANEL_RECT
+	r.position += UiStyle.canvas_offset(get_viewport().get_visible_rect().size)
+	return r
+
+
+## The window changed shape: keep the open page centred (UiStyle.canvas_offset).
+func _on_viewport_resized() -> void:
+	if _panel != null and visible:
+		_panel.position = _panel_rect().position
 
 
 func is_asking() -> bool:

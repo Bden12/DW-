@@ -6,21 +6,23 @@
 #   tools/sh/render.sh anim_sheet <dir> enemies gristlehop           # filmstrips
 #   tools/sh/render.sh screenshot_field guard out.png [ink toon]     # field views
 #   tools/sh/render.sh screenshot out.png boss                       # dungeon views
+#   RES=1280x720 tools/sh/render.sh screenshot_camp bag out.png   # another window size
 #   tools/sh/render.sh fx_gallery out.png reactions                  # effect filmstrips (docs/PLAN-vfx.md)
 # The log goes to $LOG (default ${TMPDIR:-/tmp}/render_<tool>.log); script errors are printed.
 # Each run takes about a minute and a lot of memory: run one or two at a time.
 # Windows: relative output paths are relative to the repo root (cd'd to below), like on Linux.
 set -uo pipefail
+RES="${RES:-1600x900}"   # window size, e.g. RES=1280x720 or RES=1024x768 to check a menu at another size
 cd "$(dirname "$0")/../.."
 . tools/sh/env.sh
 tool=$1; shift
 LOG="${LOG:-${TMPDIR:-/tmp}/render_$tool.log}"
 if [ "$SHARDFALL_WINDOWS" = 1 ]; then
-  timeout "${TIMEOUT:-600}" "$GODOT" --path . --rendering-driver vulkan --resolution 1600x900 \
+  timeout "${TIMEOUT:-600}" "$GODOT" --path . --rendering-driver vulkan --resolution "$RES" \
     --script "res://tools/$tool.gd" -- "$@" > "$LOG" 2>&1
 else
-  timeout "${TIMEOUT:-600}" xvfb-run -a -s "-screen 0 1600x900x24" "$GODOT" --path . \
-    --rendering-driver vulkan --display-driver x11 --resolution 1600x900 \
+  timeout "${TIMEOUT:-600}" xvfb-run -a -s "-screen 0 ${RES}x24" "$GODOT" --path . \
+    --rendering-driver vulkan --display-driver x11 --resolution "$RES" \
     --script "res://tools/$tool.gd" -- "$@" > "$LOG" 2>&1
 fi
 rc=$?

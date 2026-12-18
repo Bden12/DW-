@@ -20,7 +20,15 @@ const MP := Color(0.35, 0.68, 1.0)
 const XP := Color(1.0, 0.82, 0.4)
 const RARITY_NAMES := ["Common", "Rare", "Epic", "Legendary", "Mythic"]
 
+## The UI is laid out on a 1600 x 900 canvas pinned to the top-left; the window may be wider or taller
+## (stretch aspect "expand"). Menus add this offset so they sit in the middle of any window shape.
+const DESIGN_SIZE := Vector2(1600, 900)
+
 static var _fonts := {}
+
+
+static func canvas_offset(visible_size: Vector2) -> Vector2:
+	return ((visible_size - DESIGN_SIZE) * 0.5).max(Vector2.ZERO)
 
 
 ## The default font, bolder and letter-spaced (cached).
