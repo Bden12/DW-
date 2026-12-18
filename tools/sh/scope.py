@@ -7,11 +7,12 @@ plus uncommitted and untracked files). Prints the run(s) to use before merging, 
 Runs, narrowest first:
   unit                  docs, text, skills, tools, unit tests (no bot)
   --smoke               camp, menus, HUD, field, shops, loot, items, the player (+ title bot)
-  --spire               the Spire alone: its rooms, waves, bosses, the dungeon framework, enemy code
+  --spire               the Spire alone: its rooms, waves, bosses, the dungeon framework
   --late                the phases after the Spire: forge, evolution, save, Hard, floor hazards,
                         elite traits, statuses, the Leviathan's lightning tiles
   --full                region 1 end to end: when a change needs two of smoke / spire / late
   --region <key>        a later region's own route (gloamfen, aetherworks); never covered by --full
+  --region <key> --at <siege|dungeon>   only that part of the region (files only it plays)
 The hook (.claude/hooks/guard_bash.py) uses needed_runs() to question a run wider or narrower than this.
 Rules are first match per file; edit RULES when a new area or file family appears.
 """
@@ -27,19 +28,33 @@ INFRA = ("tests/smoke_", "tests/run_tests", "tests/test_case", "tests/fixtures/"
 GAME = ("scripts/", "scenes/", "assets/", "project.godot")
 
 # (pattern on the path, runs it needs, why). First match wins; anything else under GAME is --smoke.
+# A region's part of the route ("region <key> at <start>", the --at start points of smoke_arena.gd)
+# comes before the whole region: a file only one part plays starts the bot there.
 RULES = [
-    (r"aetherworks|crucible|robot_|lockdown_|sentry_line|prototype_module|overseer|drone|/lab_|lab_terminal",
-     ["region aetherworks"], "region 3 (Aetherworks, the Crucible, robots)"),
-    (r"gloamfen|blightroot|blight|gloam_|thornwarden|/rot_",
-     ["region gloamfen"], "region 2 (Gloamfen, Blightroot Hollow)"),
-    (r"spire_leviathan|floor_hazard|hazard_surface",
-     ["spire", "late"], "the Leviathan or floor hazards: the Spire run and the late lightning/hazard phases"),
-    (r"forge|masterwork|evolution|evolve|save_service|player_progress|difficulty|elite_traits|status_effects|"
+    (r"lockdown_",
+     ["region aetherworks at siege"], "region 3's Lockdown Siege (starts at the siege)"),
+    (r"gate_siege|siege_lane",
+     ["region gloamfen at siege", "region aetherworks at siege"], "the shared gate siege (both regions' sieges)"),
+    (r"aetherworks|crucible|robot_|sentry_line|prototype_module|overseer|drone|/lab_|lab_terminal",
+     ["region aetherworks"], "region 3 (Aetherworks, the Crucible, robots; the Crucible has no --at start yet)"),
+    (r"blightroot|thornwarden|gloam_matriarch",
+     ["region gloamfen at dungeon"], "region 2's dungeon, Blightroot Hollow and its bosses (starts at its door)"),
+    (r"/rot_",
+     ["region gloamfen at siege"], "region 2's siege (rot caches, sacs, the Blightheart)"),
+    (r"gloamfen|blight|gloam_",
+     ["region gloamfen"], "region 2 (Gloamfen field and everything after it)"),
+    (r"spire_leviathan|floor_hazard|hazard_surface|elite_traits",
+     ["spire", "late"], "the Leviathan, floor hazards or elite traits: the Spire run and the late phases"),
+    (r"forge|masterwork|evolution|evolve|save_service|player_progress|difficulty|status_effects|"
      r"knock_?out|respawn",
      ["late"], "forge, evolution, save, Hard, elite traits or statuses (the phases after the Spire)"),
+    (r"dungeon_door",   # the field walks through the door; --spire goes straight in
+     ["smoke"], "the dungeon door (the quick run walks through it)"),
     (r"drowned_spire|spire_kit|sluiceguard|crown_chamber|water_tornado|spout_pup|dungeon_|ambush_room|"
-     r"tile_layout|trial|secret|puzzle|scripts/enemies/",
-     ["spire"], "the Spire, the dungeon framework or enemy code"),
+     r"tile_layout|trial|secret|puzzle|boss_uniques",
+     ["spire"], "the Spire, its bosses or the dungeon framework"),
+    (r"scripts/enemies/",   # shared enemy code: field packs, the Spire and the late trait/guard phases
+     ["smoke", "spire"], "shared enemy code (field and Spire)"),
 ]
 R1 = ("smoke", "spire", "late")
 # Shared number and data tables almost every step touches: they take the run of the other files changed
@@ -86,7 +101,16 @@ def needed_runs(files):
         need = {NEUTRAL[f] for f in files if f in NEUTRAL}
     r1 = [r for r in R1 if r in need]
     runs = ["full"] if len(r1) >= 2 else r1
-    runs += sorted(r for r in need if r.startswith("region"))
+    starts = {}   # region key -> start points ("" = the whole route)
+    for r in need:
+        if r.startswith("region"):
+            parts = r.split()
+            starts.setdefault(parts[1], set()).add(parts[3] if len(parts) > 3 else "")
+    for key in sorted(starts):
+        at = starts[key]
+        # Two parts, or a part and the whole: the whole route plays them all.
+        runs.append("region %s --at %s" % (key, next(iter(at))) if len(at) == 1 and "" not in at
+                    else "region " + key)
     return ["--" + r for r in runs]
 
 
@@ -102,22 +126,51 @@ CASES = [
     (["scripts/core/tuning.gd"], ["--spire"]),
     (["scripts/core/tuning.gd", "scripts/economy/shop.gd"], ["--smoke"]),
     (["scripts/core/tuning.gd", "scripts/enemies/robot_rules.gd"], ["--region aetherworks"]),
-    (["scripts/enemies/gloam_matriarch.gd"], ["--region gloamfen"]),
-    (["scripts/world/blightroot_hollow.gd", "scripts/world/floor_hazard.gd"], ["--full", "--region gloamfen"]),
+    (["scripts/enemies/gloam_matriarch.gd"], ["--region gloamfen --at dungeon"]),
+    (["scripts/world/blightroot_hollow.gd", "scripts/world/floor_hazard.gd"], ["--full", "--region gloamfen --at dungeon"]),
+    (["scripts/world/blightroot_courses.gd", "scripts/enemies/thornwarden.gd"], ["--region gloamfen --at dungeon"]),
+    (["scripts/world/rot_heart.gd"], ["--region gloamfen --at siege"]),
+    (["scripts/world/rot_cache.gd", "scripts/world/blightroot_hollow.gd"], ["--region gloamfen"]),
+    (["scripts/world/gloamfen_field.gd"], ["--region gloamfen"]),
+    (["scripts/world/gloamfen_field.gd", "scripts/world/blightroot_hollow.gd"], ["--region gloamfen"]),
+    (["scripts/world/gate_siege.gd"], ["--region aetherworks --at siege", "--region gloamfen --at siege"]),
+    (["scripts/world/lockdown_pods.gd"], ["--region aetherworks --at siege"]),
+    (["scripts/world/crucible.gd"], ["--region aetherworks"]),
     (["scripts/enemies/spire_leviathan.gd"], ["--full"]),
     (["scripts/world/drowned_spire.gd"], ["--spire"]),
     (["scripts/items/masterwork.gd", "scripts/creature/evolution_service.gd"], ["--late"]),
     (["scripts/world/saltmere_flats.gd", "scripts/world/drowned_spire.gd"], ["--full"]),
     (["docs/gdd/09-balance.md", "tools/sh/scope.py"], []),
+    (["scripts/enemies/enemy.gd"], ["--full"]),
+    (["scripts/enemies/elite_traits.gd"], ["--full"]),
+    (["scripts/world/dungeon_door.gd"], ["--smoke"]),
+    (["scripts/items/boss_uniques.gd"], ["--spire"]),
 ]
+SMOKE_BOT = "tests/smoke_arena.gd"
+MODE_LISTS = ("QUICK_CHECKS", "SPIRE_CHECKS", "LATE_CHECKS", "FULL_ONLY_CHECKS")
+
+
+def orphan_checks(path=SMOKE_BOT):
+    """Report keys of the bot's `checks` dict that no mode lists: they would only ever show in --full."""
+    s = open(path, encoding="utf-8").read()
+    listed = set()
+    for name in MODE_LISTS:
+        a = s.index("const %s := [" % name)
+        listed.update(re.findall(r'"([^"]+)"', s[a:s.index("]", a)]))
+    a = s.index("\tvar checks := {")
+    keys = re.findall(r'^\t\t"([^"%]+)"', s[a:s.index("\n\t}\n", a)], re.M)
+    return [k for k in keys if k not in listed and not k.startswith("arsenal:")]
 
 
 def selftest():
     bad = [(f, want, needed_runs(f)) for f, want in CASES if needed_runs(f) != want]
     for f, want, got in bad:
         print("FAIL %s: want %s, got %s" % (f, want, got))
-    print("scope.py: %d cases, %d failures" % (len(CASES), len(bad)))
-    return 1 if bad else 0
+    orphans = orphan_checks()
+    for k in orphans:
+        print("FAIL bot check in no mode's list (add it to one in %s): %s" % (SMOKE_BOT, k))
+    print("scope.py: %d cases, %d failures; %d orphan bot checks" % (len(CASES), len(bad), len(orphans)))
+    return 1 if bad or orphans else 0
 
 
 def main():
@@ -132,7 +185,7 @@ def main():
     for f in sorted(files):
         r, why = classify(f)
         if r:
-            print("  %-48s %-22s %s" % (f[:48], " ".join("--" + x for x in r), why))
+            print("  %-48s %-30s %s" % (f[:48], " ".join("--" + x.replace(" at ", " --at ") for x in r), why))
 
 
 if __name__ == "__main__":

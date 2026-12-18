@@ -70,11 +70,22 @@ source with a reach check in `tools/blightroot_map.py`); its bot run is `check.s
   - hazards place and cycle;
   - dressing keeps clear of objectives;
   - secrets are paired.
-- Bot: extend `tests/smoke_arena.gd` so it walks the new route, clears the rooms, finds the secrets and checks each hazard does its thing. All phases PASS with the dungeon's own run: `check.sh --spire` for the Spire, `--region <key> --at dungeon` for a later region's (the quick `--smoke` stops at the gate; `--full` never plays regions 2-3). Floor hazards also need `--late` once (its hazard phase).
+- Bot: extend `tests/smoke_arena.gd` so it walks the new route, clears the rooms, finds the secrets and checks each hazard does its thing. All phases PASS with the dungeon's own run: `check.sh --spire` for the Spire, `--region <key> --at dungeon` for a later region's (the quick `--smoke` stops at the gate; `--full` never plays regions 2-3). A change to `FloorHazard` itself also needs the late hazard phase: `--full` once (`tools/sh/scope.py` says so).
 - Look:
   - `tools/sh/render.sh screenshot /tmp/x.png <view>` for each new view (add views to `tools/screenshot.gd` as needed);
   - `tools/sh/render.sh dungeon_overview /tmp/o.png [normal|hard]` for a top-down overview.
 - Docs: the dungeon's section in GDD 09 with its route, hazard table and screenshots. Then `verify-and-ship`.
+
+## The Crucible (step 233, region 3)
+Model for a lab dungeon: `crucible.gd` (map and checks in `tools/crucible_map.py`; the unit test is `tests/unit/test_crucible.gd`).
+- Lab hazards come from code, not the swamp markers: `L` laser gate (`_gate_at`, turned to its corridor), `y` low half-circle sweeper,
+  `T` tripwire, `k` shock floor, `c` conveyor lane, `~` coolant vent (`_lab_hazard` sets `lab`/`heading` before the node is added).
+- Security sweeps: `_sweep(room, "B", LaserHazard.Kind.SCAN)` makes a `LaserHazard.security` that wakes on the room's `sealed` and sleeps on
+  `cleared` (and in `reset_unfinished_rooms`). No Voltoad or Cablestalker in a Normal sweep room; never the region's first ambush.
+- Generators are `Valve`s (`_start_generator(k)`): they lower a lift stage (a pit with a rim, like the Hollow's vat), open a door, wake the
+  wing's dormant `rearm_<n>` lasers (`LaserHazard.set_group_active`) and deploy Sentries at `REARM[n].posts`.
+- A jump course's pool is `f` (blocked) with a bridge pair in the map script; R3-14 fills it. Run `python3 tools/crucible_map.py` after edits.
+- Bot: `check.sh --region aetherworks --at dungeon` (`_crucible_phase` in `tests/smoke_arena.gd`).
 
 ## Dungeon events (step 134)
 Event spots are `e` cells in the text map (a room of at least 3x3 cells; mark spots the route doubles back through as `backtrack_cells`). Add a `DungeonEvents` node as a child (in the tree first), set `layout`, `rng`, `mode`, zone levels, call `build()`; wire `event_reward`, `shop_requested`, `enemy_spawned`, `chest_spawned` and `hud.minimap.event_marks = host.events`. Kinds, tuning and gallery: GDD 09 "Dungeon events", `scripts/world/dungeon_event_kit.gd`, `tools/event_gallery.gd`.

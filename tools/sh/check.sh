@@ -50,6 +50,7 @@ elif [ "$mode" = "--smoke" ] || [ "$mode" = "--full" ]; then
 fi
 wait "$unit_pid"
 grep -aE "FAIL|tests,|SCRIPT ERROR" /tmp/unit.log
+python3 tools/sh/scope.py --test | grep -E "FAIL|scope.py:"   # the run table and every bot check in a mode
 if [ -n "$bot_pid" ]; then
   wait "$bot_pid"
   grep -aE "^FAIL|SCRIPT ERROR" -A2 /tmp/smoke.log | head -20

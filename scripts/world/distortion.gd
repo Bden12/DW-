@@ -80,6 +80,9 @@ const DUNGEONS := {
 		"mix": [FloorHazard.Kind.SHOCK, FloorHazard.Kind.GEYSER, FloorHazard.Kind.MIRE]},
 	&"blightroot_hollow": {"hazards": true, "events": true, "boss_twists": true, "element": Enums.Element.DARK,
 		"mix": [FloorHazard.Kind.POISON, FloorHazard.Kind.TOXIC, FloorHazard.Kind.ROOTS]},
+	# Step 233 (R3-13): the Crucible. Events and the boss twist come with R3-14 and R3-16.
+	&"crucible": {"hazards": true, "events": false, "boss_twists": false, "element": Enums.Element.THUNDER,
+		"mix": [FloorHazard.Kind.SHOCK, FloorHazard.Kind.COOLANT, FloorHazard.Kind.CONVEYOR]},
 }
 
 var dungeon_id: StringName
