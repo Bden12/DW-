@@ -785,6 +785,11 @@ medians (range), share of max HP, skilled / dodger; tech is the top weapon type 
 - Hard was not part of the playtest: its targets (about twice Normal) stand. Region 2 is not measured
   by the balance bot yet (its rooms are not tracked); its accepted state is whatever `main` holds now.
 - `balance_report.py` prints tech per area (`== Weapon tech`); Hard tech starts from a bot set-up, ignore it.
+- **Step 239 (owner's call, same day):** regular enemies hit 15% harder (`REGULAR_DMG` 0.63 -> 0.72; that
+  undoes the untested -10% after the weapon pass). Three more `--full` runs, skilled / dodger: A 31 / 55%, B 34 / 52%,
+  side 24 / 40%, Sluiceguard 38 / 72%, C 54 / 83%, trial 30 / 57%, paths 72 / 93%, field 116 / 170% (one run
+  stuck at 1459%), boss 692% (bosses are not scaled). Inside the run-to-run swing (C 98-214% bot all-in), so
+  three runs can't show a 15% change; the playtest is the judge. Normal run 302-337 s, tech after it ~150.
 
 ## Distorted dungeons (step 161 / 166)
 Any dungeon may be built Distorted (GDD 22 "Distorted dungeons"; skill `dungeon`, "Distorted runs"). The dungeon

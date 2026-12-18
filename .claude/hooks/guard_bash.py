@@ -84,6 +84,15 @@ def main():
                      "those." % want[len("tools/sh/"):].replace("says: ", "names: "))
     if flag == "region":
         if m.group(2) in regions:
+            # The part of the route: scope.py names --at <start> when the files only play there.
+            want_at = next((r.split()[3] for r in runs if r.startswith("region " + m.group(2) + " --at ")), "")
+            at = re.search(r"--at\s+(\w+)", cmd)
+            if want_at and not at:
+                return block("Only region %s's %s changed: run `--region %s --at %s` (%s); the whole route is minutes "
+                             "longer. Add FORCE_CHECK=1 if the rest of the route really needs it."
+                             % (m.group(2), want_at, m.group(2), want_at, want))
+            if at and at.group(1) != want_at:
+                return ask("--at %s doesn't play every changed file (%s); fine while iterating. Run it?" % (at.group(1), want))
             return 0
         return block("No changed file belongs to region '%s' (%s). Run that instead, or add FORCE_CHECK=1 if this "
                      "region really needs it." % (m.group(2), want))
