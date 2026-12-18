@@ -102,7 +102,7 @@ func _process(_delta: float) -> bool:
 				GameMenus.open_bag(m, player)
 				m.push(w.full_name(), func(): return GameMenus._chip_slot_page(m, player, w))
 				m.push("Slot 2 of %s" % w.display_name(), func(): return GameMenus._chip_pick_page(m, player, w, 1))
-			"bag", "weapons", "baglist", "dismantle":
+			"bag", "weapons", "baglist", "dismantle", "marklist":
 				var inv := p.inventory
 				p.level = 6
 				var w := GearItem.of_weapon(SliceContent.weapon("Longblade", Enums.Grade.BETA), Enums.Rarity.RARE, 2, 1.04)
@@ -122,6 +122,13 @@ func _process(_delta: float) -> bool:
 						inv.add_gear(GearItem.of_weapon(SliceContent.weapon(SliceContent.FAMILIES[inv.gear.size() % 21], inv.gear.size() % 4), inv.gear.size() % 5, 1))
 					inv.add_material(SliceContent.component_id("Longblade"), 7)
 					m.push("Bag", func(): return GameMenus._bag_list(m, player, arena))
+				if view == "marklist":   # step 194: mark mode with two items marked
+					inv.add_gear(GearItem.of_weapon(SliceContent.weapon("Mace", Enums.Grade.ALPHA), Enums.Rarity.COMMON, 1, 1.0))
+					inv.add_gear(GearItem.of_weapon(SliceContent.weapon("Spear", Enums.Grade.ALPHA), Enums.Rarity.COMMON, 1, 1.0))
+					inv.gear[3].locked = true
+					GameMenus._marks.clear()
+					GameMenus._marks.mark_rarity(p, inv.gear, Enums.Rarity.COMMON)
+					m.push("Mark to sell or dismantle", func(): return GameMenus._mark_page(m, player))
 				if view == "dismantle":
 					var dg: GearItem = inv.gear[2]
 					inv.add_material(SliceContent.component_id("Longblade"), 7)
