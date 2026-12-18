@@ -1,6 +1,6 @@
 ---
 name: skill-authoring
-description: Write, edit or split a ShardFall skill so it works in Claude Code, Codex and ChatGPT and stays cheap to load: one-line description, short SKILL.md, side files, sync to .agents/skills, ChatGPT zips. Use when adding or changing a skill, or when a skill or AGENTS.md has grown long.
+description: Write, edit or split a ShardFall skill so it works in Claude Code, Codex and ChatGPT and stays cheap to load: short description and SKILL.md, side files, sync, ChatGPT zips. Use when adding or changing a skill, or when a skill or AGENTS.md has grown long.
 ---
 
 # Skill authoring (one skill, three tools, little reading)
