@@ -377,8 +377,35 @@ Rows are plan rows, **not** step numbers. Stages run in order; rows inside a bat
 | R3-18 | **F Finish** | **Loot and build pieces:** chips, relics, Insulated perk, **schematics at the Forge** (saved set, Forge page, ~8 pieces), shop stock, loot tables for the band | `item-economy`, `ui-feature` | R3-04 | unit | medium | ⬜ |
 | R3-19 | F | **Balance pass (required):** Normal + Hard; two preset builds (a coherent one, a random-gear one); arrival level; packs, jumps on every form, lasers under Chill | `balance-pass` | all | table + 3 runs | medium | ⬜ |
 | R3-20 | F | **Docs, perf, trailer shot:** GDD 08/09/14/17/18/19 tables, Compendium, `bench.sh` `aetherworks` + `crucible` | `verify-and-ship`, `docs-sync`, `benchmark` | all | unit + bench counts | light | ⬜ |
-Batches that can run side by side: **A** (R3-02, R3-03 and R3-01 then R3-04); **B** (R3-05 and R3-07, then R3-06);
-R3-18 any time after R3-04; R3-11 beside R3-09/10.
+### Batches (start every row in a batch at once, each in its own fresh session)
+A batch starts only when every row of the batch before it is **merged to `main`** (each row's dependencies are then met).
+Rows in one batch touch different folders; where two share a file, the note says who merges first.
+
+| Batch | Rows, in parallel | Sessions | Note |
+|---|---|---|---|
+| 1 | R3-01 region framework · R3-02 laser hazard set · R3-03 movement kit 2 | 3 | none depend on each other |
+| 2 | R3-04 robot rules + Overload | 1 | needs R3-01's `family` flag; the only row free here |
+| 3 | R3-05 Sentry + Bulwark · R3-07 evolved experiments | 2 | both add to `EnemyProfiles.DATA` and `build_creatures.py`: R3-05 merges first, R3-07 merges `main` before its own merge |
+| 4 | R3-06 Overseer · R3-18 loot and build pieces | 2 | R3-18 can start in batch 3 instead if a session is spare (it needs only R3-04) |
+| 5 | R3-08 Grounds map | 1 | needs the whole cast (R3-01..07) |
+| 6 | R3-09 relays, alarm, terminals · R3-10 Lockdown Siege · R3-11 Grounds look | 3 | all three edit the Grounds field script: R3-09 merges first (the siege opens after the relays), then R3-10, then R3-11 (dressing only) |
+| 7 | R3-12 portal entry · R3-13 Crucible 1 | 2 | separate systems (camp/portal vs dungeon) |
+| 8 | R3-14 Crucible 2 · R3-15 Patient Nine | 2 | both touch the Crucible map: R3-14 merges first; Patient Nine keeps to Specimen Holding |
+| 9 | R3-15b Custodian · R3-16 Specimen Zero 1 | 2 | Reactor room vs boss arena |
+| 10 | R3-17 Specimen Zero 2 | 1 | |
+| 11 | R3-19 balance pass | 1 | measures the finished region |
+| 12 | R3-20 docs, perf, trailer shot | 1 | after R3-19 so the GDD tables carry the balanced numbers |
+
+**22 rows in 12 batches.** The single-row batches (2, 5, 10, 11, 12) are where the dependency chain is tight; nothing else is
+free then. Starting sessions together: each runs `tools/sh/branches.sh --check <n>` before pushing its claim, so two
+sessions started in the same minute don't take the same step number (the later one takes the next).
+
+Prompt for each session (swap the row):
+```
+Region 3, plan row R3-xx (docs/PLAN-region3.md, status board and Batches). Start with lean-session and session-sync,
+claim the next free step number with "plan row R3-xx" in the claim, then follow the row's skill(s). Run the row's Check,
+merge to main when verified, and tick the row's Status with the step number.
+```
 
 ## Decisions (owner's picks, 18 Dec 2026)
 - **Kept as planned:** names (Aetherworks Grounds, the Crucible, Specimen Zero); look decayed and overgrown inside and out (D7);
