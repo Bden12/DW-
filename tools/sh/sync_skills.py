@@ -21,8 +21,8 @@ import zipfile
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 SRC = os.path.join(ROOT, ".claude", "skills")
 DST = os.path.join(ROOT, ".agents", "skills")
-DESC_MAX = 300      # characters per description (Agent Skills allows 1024; ours load every session)
-BUDGET = 7000       # all descriptions together; Codex keeps about 8000 characters for the skill list
+DESC_MAX = 400      # characters per description (Agent Skills allows 1024; ours load every session)
+BUDGET = 10000      # all descriptions together (raised from 7000); Codex keeps only about 8000, so past that it may drop skills
 
 
 def skills():
