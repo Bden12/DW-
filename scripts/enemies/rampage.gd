@@ -32,7 +32,7 @@ static func can_rampage(kind: String) -> bool:
 	var d: Dictionary = SliceContent.enemy_data(kind)
 	var p: Dictionary = EnemyProfiles.of(kind)
 	return d.get("boss", "") == "" and d.role != "commander" and not p.get("underling", false) \
-		and not p.get("rooted", false) and p.get("pattern", "") not in ["burrow", "mimic", "rooted", "command"]
+		and not p.get("rooted", false) and p.get("pattern", "") not in ["burrow", "mimic", "rooted", "post", "command"]
 
 
 ## A Rampager of `kind` (a free Enemy; the caller adds it to the scene).

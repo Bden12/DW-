@@ -15,6 +15,9 @@ extends Node3D
 ##            disguise "urn" (step 40, the Tidepot): one of the urns around it (Urn), which
 ##            gurgles and drips brine from its lip; strike it first and it comes out reeling
 ##            (STRUCK_PUNISH: a sharp eye is paid)
+##            disguise "rack" (step 221, the Bulwark): one of a row of switched-off robots in a charging
+##            rack (rack_look). This one's optic glows a faint amber and flickers: read it. Come close
+##            and it boots (the tell: shaking, the optic brightening), then steps out of the rack.
 ##   swarm    a vent rattles and glows, then lets its enemies out one every 0.3 s
 ## The node stands in for the enemies still to come: it is in the "emerging" group, and
 ## AmbushRoom.alive() counts what it still owes to its room (`room`), so a wave isn't over while
@@ -256,6 +259,9 @@ func _ready() -> void:
 			if disguise == "urn":
 				_urn_prop()
 				return
+			if disguise == "rack":
+				_rack_prop()
+				return
 			# Looks just like a chest (Chest), but it breathes.
 			_prop = Node3D.new()
 			add_child(_prop)
@@ -290,7 +296,7 @@ func _process(delta: float) -> void:
 			if not _sounded:
 				_sounded = true
 				if SOUND.has(style) and style != "hatch":   # pods make their sound as they crack
-					var sound: String = "pot_gurgle" if disguise == "urn" else SOUND[style]
+					var sound: String = "pot_gurgle" if disguise == "urn" else ("sentry_ping" if disguise == "rack" else SOUND[style])
 					Sfx.play(sound, global_position, 0.0 if style != "unfold" else -4.0,
 						1.0 if style != "unfold" else 1.35)
 			_t += delta
@@ -316,6 +322,41 @@ func _process(delta: float) -> void:
 					_come_out(global_position + off)
 			if _left <= 0:
 				_finish()
+
+
+## A dormant robot standing in its charging rack (a box look, the Bulwark's silhouette): a cradle, a
+## slab body, a shield plate and a low head with an optic. `awake` lights the optic faintly amber; the
+## dormant ones stay dark grey. The optic is the node "Optic" (the dungeon places the dormant ones).
+static func rack_look(parent: Node3D, awake: bool) -> Node3D:
+	var root := Node3D.new()
+	root.name = "RackLook"
+	parent.add_child(root)
+	var steel := Color(0.3, 0.36, 0.33)
+	var dark := Color(0.16, 0.18, 0.18)
+	_box(root, Vector3(0, 0.08, 0), Vector3(1.5, 0.16, 1.1), dark)                  # cradle base
+	_box(root, Vector3(-0.7, 1.2, 0.3), Vector3(0.12, 2.3, 0.14), dark)             # rack uprights
+	_box(root, Vector3(0.7, 1.2, 0.3), Vector3(0.12, 2.3, 0.14), dark)
+	_box(root, Vector3(0, 2.3, 0.3), Vector3(1.5, 0.12, 0.14), dark)
+	_box(root, Vector3(0, 0.55, 0), Vector3(0.8, 0.8, 0.5), steel)                  # legs and pelvis
+	_box(root, Vector3(0, 1.2, 0), Vector3(1.1, 0.7, 0.7), steel)                   # torso
+	_box(root, Vector3(0, 1.1, -0.45), Vector3(1.0, 1.3, 0.12), Color(0.34, 0.42, 0.36))   # the shield slab
+	_box(root, Vector3(0, 1.72, -0.1), Vector3(0.5, 0.3, 0.45), steel)              # head
+	var optic := _box(root, Vector3(0, 1.74, -0.34), Vector3(0.38, 0.06, 0.04),
+		Color(1.0, 0.62, 0.15) if awake else Color(0.2, 0.22, 0.22))
+	optic.name = "Optic"
+	if awake:
+		var mat := optic.material_override as StandardMaterial3D
+		mat.emission_enabled = true
+		mat.emission = Color(1.0, 0.6, 0.15)
+		mat.emission_energy_multiplier = 0.4
+	return root
+
+
+func _rack_prop() -> void:
+	_prop = Node3D.new()
+	add_child(_prop)
+	rack_look(_prop, true)
+	_lid = _prop.get_node("RackLook/Optic")
 
 
 ## Unfold, disguise "urn": one of the urns around it (Urn), but it breathes and drips.
@@ -361,6 +402,11 @@ func _lurking(delta: float) -> void:
 			var r := Urn.RADIUS * sin(clampf(u * 1.6, 0.0, 1.0) * PI * 0.5 + 0.25)
 			_drip.position = Vector3(0.12 + r * 0.55, lerpf(0.98, 0.04, u), 0.1 + r * 0.6)
 			_drip.visible = u < 0.95
+		elif disguise == "rack":
+			# Not breathing: a faint, irregular flicker of the optic (the one awake rack among the dormant).
+			var optic := (_lid as MeshInstance3D).material_override as StandardMaterial3D
+			optic.emission_energy_multiplier = 0.25 + 0.3 * maxf(sin(_breath * 3.1) * sin(_breath * 0.9), 0.0)
+			_prop.scale = Vector3.ONE
 		else:
 			_lid.rotation.x = -0.05 - 0.05 * maxf(k, 0.0)
 		_breath_sound -= delta
@@ -368,6 +414,8 @@ func _lurking(delta: float) -> void:
 			_breath_sound = BREATH_EVERY
 			if disguise == "urn":
 				Sfx.play("pot_gurgle", global_position + Vector3(0, 0.8, 0), -14.0)
+			elif disguise == "rack":
+				Sfx.play("step_metal", global_position + Vector3(0, 1.0, 0), -20.0, 0.6)   # a faint servo creak
 			else:
 				Sfx.play("mimic_breath", global_position, -14.0)
 		if near < WAKE:
@@ -438,6 +486,9 @@ func _show_tell(k: float) -> void:
 				_lid.position.y = 0.78 + 0.08 * absf(sin(_t * 18.0)) * (0.4 + k)
 				if _drip:
 					_drip.visible = false
+			elif disguise == "rack":
+				var optic := (_lid as MeshInstance3D).material_override as StandardMaterial3D
+				optic.emission_energy_multiplier = 0.5 + 2.5 * k
 			else:
 				_lid.rotation.x = -0.35 * absf(sin(_t * 18.0)) * (0.4 + k)
 		"swarm":
@@ -476,6 +527,9 @@ func _burst() -> void:
 			if disguise == "urn":
 				Sfx.play("water_jet", at + Vector3(0, 0.5, 0), -8.0, 1.3)
 				ImpactFx.burst(p, at + Vector3(0, 0.6, 0), Vector3.UP, Color(0.75, 0.9, 1.0), 8)
+			elif disguise == "rack":
+				Sfx.play("bulwark_clank", at, -4.0, 1.2)
+				ImpactFx.burst(p, at + Vector3(0, 0.8, 0), Vector3.UP, Color(0.8, 0.8, 0.7), 8)
 			else:
 				Sfx.play("burrow_burst", at, -6.0, 1.5)
 				ImpactFx.burst(p, at + Vector3(0, 0.4, 0), Vector3.UP, Color(0.75, 0.55, 0.2), 8)
@@ -492,7 +546,7 @@ func _come_out(want: Vector3) -> void:
 	if e == null or not is_instance_valid(e):
 		return
 	if PUNISH[style] > 0.0:
-		e.emerge(style, STRUCK_PUNISH if _struck else PUNISH[style])
+		e.emerge("rack" if style == "unfold" and disguise == "rack" else style, STRUCK_PUNISH if _struck else PUNISH[style])
 	if loot.is_valid():
 		var l := loot
 		e.died.connect(func(who): l.call(who.global_position))

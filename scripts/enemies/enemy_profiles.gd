@@ -219,6 +219,33 @@ const DATA := {
 		"tongue_min": 4.5, "tongue_length": 11.0, "tongue_width": 1.0, "tongue_tell": 0.95,
 		"tongue_mult": 0.45, "tongue_recover": 1.1, "pull_time": 0.55, "pull_speed": 12.0, "pull_stop": 2.0,
 		"slam_tell": 0.75, "slam_ahead": 1.9, "slam_radius": 1.8, "slam_mult": 1.6, "slam_open": 1.3},
+	# Step 221 (PLAN-region3 R3-05, GDD 14). The Sentry: a robot (family) that never moves. Idle, it sweeps a
+	# sight cone (sweep degrees either side of home) and, if it sees you first, raises the alarm
+	# (Enemy.alarm_seen, group "alarm_listeners"). Awake, it tracks you with a thin red sight line for the
+	# `tell` (track_turn deg/s, so you can break it by moving round), then locks (lock_time s: the line freezes
+	# and a red lane fills, a rising tone) and fires a heavy shot along it (lock_mult, blockable; walls stop the
+	# line). Plates only work from its front plate_arc; its back is soft. A parry or stun cuts it short.
+	"Sentry": {"family": "robot", "plates": 3, "plate_arc": 150.0, "pattern": "post",
+		"sight": 15.0, "cone": 80.0, "hearing": 3.0, "notice": 0.5, "leash": 0.0, "turn": 1.6, "rooted": true,
+		"no_squad": true, "alarm": true, "sweep": 55.0, "sweep_speed": 0.45,
+		"special": "lock", "special_range": [3.0, 15.0], "special_cd": [3.4, 4.6], "tell": 0.9,
+		"lock_time": 0.8, "lock_range": 18.0, "lock_width": 0.9, "lock_mult": 2.0, "track_turn": 150.0,
+		"lock_recover": 0.9},
+	# The Bulwark: a loader mech. Its front shield blocks like the Brinecrab's claw (guard_arc, guard_mult;
+	# spells get through) and it has four plates. Basic: a shield bash (a shove). Specials alternate:
+	# the pound (a red ring round it, pound_radius, pound_mult, open for pound_open s: its plates and shield
+	# are down) and, every charge_every-th, the charge: a red lane (charge_length x charge_width) fills for
+	# charge_tell s, it runs down it (charge_mult, blockable) and, if a wall is in the way, ends stuck
+	# against it for stuck_time s (the opening: plates and shield down); a charge into open ground only
+	# stumbles for miss_open s. In a dungeon it stands among dormant racks (spawn "rack").
+	"Bulwark": {"family": "robot", "plates": 4, "pack_roles": ["brute", "flanker"], "pattern": "guard",
+		"sight": 9.0, "cone": 120.0, "hearing": 6.0, "notice": 0.6, "leash": 12.0, "turn": 1.5,
+		"reach": 2.2, "windup": 0.65, "recover": 0.9, "bash_shove": 6.0,
+		"guard_arc": 130.0, "guard_mult": 0.2,
+		"special": "pound", "special_range": [0.0, 9.5], "special_cd": [4.0, 5.8], "tell": 1.0,
+		"pound_range": 3.4, "pound_radius": 3.0, "pound_mult": 1.6, "pound_open": 1.4,
+		"charge_every": 2, "charge_min": 4.0, "charge_tell": 0.95, "charge_length": 9.0, "charge_width": 2.0,
+		"charge_time": 0.7, "charge_mult": 1.5, "stuck_time": 2.4, "miss_open": 0.9},
 	# The Leechling, region 2's swarm: small, cheap, weak. It darts about you at `ring` m, and when
 	# its turn comes (a special token: two at a time at most) hops at the red circle where you
 	# stand (latch_range, latch_flight s; a missed hop leaves it lying latch_recover s). A hop that

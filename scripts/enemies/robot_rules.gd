@@ -42,7 +42,8 @@ static func plated(e: Combatant) -> bool:
 ## Incoming direct damage on a robot: the plates cut it and take the chip. Called from Enemy.modify_incoming.
 static func incoming(e: Enemy, damage: float, result: Dictionary) -> float:
 	if not is_robot(e) or not plated(e) or result.get("dot", false) or result.get("heal", false) \
-			or result.get("hazard", false) or e.statuses.has(Enums.Status.EXPOSED):
+			or result.get("hazard", false) or e.statuses.has(Enums.Status.EXPOSED) \
+			or e.is_open() or not e.plates_cover(e._hit_from):   # step 221: open front, or hit from behind a Sentry
 		return damage
 	var chip := damage
 	var wt: int = int(result.get("wtype", -1))

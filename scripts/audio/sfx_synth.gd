@@ -58,6 +58,8 @@ const SOUNDS := {
 	"flash_ignite": 0.8, "steam_hiss": 1.1,
 	# Step 150 (GDD 22): the five status reactions.
 	"react_shatter": 0.7, "react_conduct": 0.6, "react_blight": 0.8, "react_sunder": 0.55, "react_arc_bleed": 0.5, "react_overload": 0.75,
+	# Step 221 (R3-05): the Sentry's ping (it sees you), lock (a rising tone, 0.8 s) and shot; the Bulwark's clank.
+	"sentry_ping": 0.3, "sentry_lock": 0.85, "sentry_shot": 0.6, "bulwark_clank": 0.7,
 	# Step 167 (GDD 22 Element trees): the five keystone bursts.
 	"elem_pyre": 1.2, "elem_tide": 1.3, "elem_storm": 1.1, "elem_maw": 1.3, "elem_quake": 1.2,
 	# Step 132 (puzzle kit): a valve turning, a bloom plate stepped, a group solved or reset, a rot bulb
@@ -410,6 +412,27 @@ static func render(name: String, variant: int = 0) -> PackedFloat32Array:
 			_transient(buf, rng, 0.004, 3000.0, 0.7)
 			_buzz(buf, rng, 0.06, j.call(0.1), j.call(130.0), 0.3)
 			_chirp(buf, 0.08, j.call(700.0, 0.05), j.call(1500.0, 0.05), 0.12, 0.25)
+		"sentry_ping":
+			# Two short, high beeps: it has seen you.
+			_chirp(buf, 0.0, j.call(1500.0, 0.03), j.call(1800.0, 0.03), 0.07, 0.32)
+			_chirp(buf, 0.13, j.call(1800.0, 0.03), j.call(2100.0, 0.03), 0.07, 0.32)
+		"sentry_lock":
+			# The lock: a whine climbing for the whole 0.8 s, a servo buzz under it, a last click.
+			_chirp(buf, 0.0, j.call(380.0, 0.03), j.call(1900.0, 0.03), 0.78, 0.34)
+			_buzz(buf, rng, 0.0, j.call(0.7), j.call(95.0), 0.18)
+			_transient_at(buf, rng, 0.78, 0.004, 3000.0, 0.5)
+		"sentry_shot":
+			# A heavy laser crack: a sharp snap, a falling zap and a low body thump.
+			_transient(buf, rng, 0.006, 3500.0, 1.0)
+			_chirp(buf, 0.0, j.call(2400.0, 0.04), j.call(260.0, 0.04), 0.2, 0.5)
+			_thump(buf, j.call(120.0), 45.0, j.call(0.2), 0.7)
+			_grains(buf, rng, 0.02, j.call(0.25), 14, 3200.0, 0.3)
+		"bulwark_clank":
+			# Heavy metal: a hollow boom, a ringing clank and a rattle of loose plates.
+			_thump(buf, j.call(80.0), 36.0, j.call(0.3), 0.9)
+			_transient(buf, rng, 0.004, 2600.0, 0.8)
+			_modal(buf, j.call(310.0, 0.05), [1.0, 2.3, 4.1, 6.7], [0.4, 0.28, 0.18, 0.1], [0.45, 0.32, 0.2, 0.12])
+			_grains(buf, rng, 0.05, j.call(0.3), 10, 2200.0, 0.25)
 		"react_overload":
 			# Overload: a rising electrical whine, a snapping burst of arc and a low thump as the blast goes.
 			_chirp(buf, 0.0, j.call(300.0, 0.05), j.call(1400.0, 0.05), 0.18, 0.4)
