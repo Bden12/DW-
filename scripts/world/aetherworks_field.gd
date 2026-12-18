@@ -512,7 +512,7 @@ func route() -> Array:
 	out.append({"at": l.center_v(Vector2i(7, 23)), "action": "walk"})
 	out.append({"at": l.center_v(Vector2i(5, 24)) + Vector3(0, 0, -1.8), "action": "relay", "i": 0})
 	out.append({"at": l.center_v(Vector2i(9, 23)), "action": "walk"})
-	out.append({"at": l.center_v(Vector2i(8, 22)), "action": "terminal"})
+	out.append({"at": l.center_v(Vector2i(8, 21)) + Vector3(0, 0, 1.6), "action": "terminal"})
 	# The Range
 	out.append({"at": l.center_v(Vector2i(9, 13)), "action": "walk"})
 	out.append({"at": l.center_v(_nearest(l.find("$"), Vector2i(7, 10))) + front, "action": "chests"})
@@ -527,7 +527,7 @@ func route() -> Array:
 	# Relay 2 (step 227): its guards, then the relay; the alarm box and a terminal on the way
 	out.append({"at": l.center_v(Vector2i(37, 12)), "action": "pack"})
 	out.append({"at": l.center_v(Vector2i(38, 10)) + Vector3(-1.8, 0, 0), "action": "relay", "i": 1})
-	out.append({"at": l.center_v(Vector2i(34, 11)), "action": "terminal"})
+	out.append({"at": l.center_v(Vector2i(34, 10)) + Vector3(0, 0, 1.6), "action": "terminal"})
 	# The Yard
 	out.append({"at": l.center_v(Vector2i(41, 14)), "action": "walk"})
 	out.append({"at": l.center_v(Vector2i(41, 18)), "action": "walk"})
@@ -543,7 +543,7 @@ func route() -> Array:
 	out.append({"at": l.center_v(_nearest(l.find("p"), Vector2i(39, 34))), "action": "pack"})
 	# Relay 3 (step 227): its guards, the breakers (A up, B up, C down), the pocket's door, the relay
 	out.append({"at": l.center_v(Vector2i(42, 38)), "action": "pack"})
-	out.append({"at": l.center_v(Vector2i(43, 34)), "action": "terminal"})
+	out.append({"at": l.center_v(Vector2i(43, 35)) + Vector3(0, 0, -1.6), "action": "terminal"})
 	out.append({"at": l.center_v(Vector2i(45, 34)), "action": "solve", "i": 2})
 	out.append({"at": l.center_v(Vector2i(46, 35)), "action": "walk"})
 	out.append({"at": l.center_v(Vector2i(45, 37)) + Vector3(0, 0, -1.8), "action": "relay", "i": 2})
