@@ -29,6 +29,7 @@ var _seen := {}            # enemy instance id -> record
 var _kills: Array = []     # finished records
 var _hits: Dictionary = {} # area -> {all, plain, hp}
 var _area_level := {}      # area -> player level on first entry
+var _area_tech := {}       # area -> {weapon type name: tech} on first entry (GDD 04 tech pace)
 var _enemy_levels := {}    # area -> [min, max]
 var _loot: Array = []      # {area, type, rarity, grade, sell (gear)}
 var _pickups_seen := {}
@@ -73,7 +74,7 @@ func next_phase(p: String) -> void:
 	if p == "done" and spire_only and _normal_end.is_empty():
 		# --spire: the Normal Spire is over; set Hard up (its own phase), then the Hard run.
 		# --normal-only: report here instead (a run for the Normal rooms and boss alone, half the time).
-		_normal_end = {"level": arena.progress.level, "xp": arena.progress.xp}
+		_normal_end = {"level": arena.progress.level, "xp": arena.progress.xp, "tech": _tech_now()}
 		if OS.get_cmdline_user_args().has("--normal-only"):
 			_hard_done = true
 		else:
@@ -85,7 +86,7 @@ func next_phase(p: String) -> void:
 		_reset_sims()   # a fresh run: full HP, a full set of disks
 	if p == "disks":
 		# The Normal clear is over: remember the level it left the player at.
-		_normal_end = {"level": arena.progress.level, "xp": arena.progress.xp}
+		_normal_end = {"level": arena.progress.level, "xp": arena.progress.xp, "tech": _tech_now()}
 	super(p)
 	if p == "hard" and not _normal_end.is_empty():
 		# The checks in between (Super Elite, summons, volatile...) hand out XP a player wouldn't
@@ -107,9 +108,20 @@ func _report() -> void:
 		"loot": _loot, "loot_sources": arena.loot.tally, "econ": _econ, "sims": _sims, "boss_time": boss_time, "hard_boss_time": _hard_time,
 		"normal_run": run_record.get("time", -1.0), "hard_run": _hard_record.get("time", -1.0),
 		"level_end": arena.progress.level, "normal_end_level": _normal_end.get("level", -1),
+		"area_tech": _area_tech, "normal_end_tech": _normal_end.get("tech", {}), "tech_end": _tech_now(),
 	}
 	print("BALANCE " + JSON.stringify(out))
 	super()
+
+
+## Tech per weapon type that has any (rounded), keyed by the type's name.
+func _tech_now() -> Dictionary:
+	var out := {}
+	for t in Enums.WeaponType.values():
+		var v: float = arena.progress.tech.get_tech(t)
+		if v > 0.0:
+			out[Enums.WeaponType.keys()[t]] = snappedf(v, 0.1)
+	return out
 
 
 # --- What area are we in? --------------------------------------------------------------------------
@@ -147,6 +159,7 @@ func _track(player: PlayerController) -> void:
 		return
 	if not _area_level.has(area):
 		_area_level[area] = arena.progress.level
+		_area_tech[area] = _tech_now()
 	if arena.progress.level > _last_level:
 		# A level up refills HP in the game, so it refills the simulated players too.
 		_last_level = arena.progress.level

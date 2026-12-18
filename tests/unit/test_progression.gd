@@ -119,3 +119,14 @@ func test_shardkeeper_costs() -> void:
 	eq(Shardkeeper.stat_cost(0), 20)
 	eq(Shardkeeper.stat_cost(3), 160)
 	eq(Shardkeeper.ko_loss(105), 10)
+
+
+## Step 235: the 18 Dec 2026 Normal playtest (region 1, region 2 to the Gloamfen gate) accepted the
+## step 195 tech pace. Changing these numbers changes how fast grades open: replay it first (GDD 04, GDD 09).
+func test_tech_pace_is_the_accepted_one() -> void:
+	near(Tuning.TECH_PER_HIT, 0.22, 0.0001, "accepted tech per hit")
+	eq(Tuning.GRADE_TECH_REQ, [0, 150, 400, 800, 1300, 1900, 2600], "accepted grade thresholds")
+	near(Tuning.TECH_CURVE_K, 400.0, 0.0001, "accepted curve")
+	near(Tuning.TECH_CURVE_EXP, 1.2, 0.0001, "accepted curve")
+	eq(TechProgress.hits_between(0, 150, Tuning.TECH_PER_HIT * 2.0), 420, "Beta: 420 specialty hits (Lv 1-20, even level)")
+	eq(TechProgress.hits_between(150, 400, Tuning.TECH_PER_HIT * 2.0), 1066, "Gamma: 1066 more")

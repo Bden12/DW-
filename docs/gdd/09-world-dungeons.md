@@ -672,7 +672,7 @@ reference for someone who ignores the shield. Alongside this: three melee attack
   passive block already caught it) and **eats 1/4** in full; it steps out of **85% of floor-trap
   hits** (traps sit still and keep a rhythm); spells and poison ticks land as they are.
   A guardable hit costs it about 40% of what it costs the dodger.
-- **Targets (skilled):** about **110% of max HP in Ambush C and 140% at the boss** (a disk or two
+- **Targets (skilled):** *replaced on Normal by the accepted baseline (step 235) below;* about **110% of max HP in Ambush C and 140% at the boss** (a disk or two
   each), other rooms 40–80%, 2–4 disks a run and no would-be KOs on Normal. Hard about twice that.
 - **Dodger (no guard or parry):** should be hard-pressed: all 4 disks gone by the boss and a would-be
   KO or two in the biggest fights is expected, not a bug.
@@ -741,6 +741,27 @@ tile, 56%.
   and carries the Prime, so it kills the boss in about 20 s, and the boss reaches only about 70%
   skilled at a person's pace, against Hard's aim of about twice Normal. Hard's boss needs its own
   multiplier, or Hard's ×1.6 HP needs raising for bosses.
+
+### Accepted baseline (step 235): the Normal playtest of 18 Dec 2026
+The owner played Normal from a new save through region 1 and region 2 to the Gloamfen dungeon gate and
+found the difficulty and the weapon-tech pace right. **These numbers are now the Normal targets**; they
+replace the older ones above (skilled ~110% in Ambush C, ~140% at the boss). Tune toward them, and treat
+a median more than about 20% off as drift to look at, not as a bug by itself. Three `--full` runs,
+medians (range), share of max HP, skilled / dodger; tech is the top weapon type (Slash in every run):
+
+| Area | Skilled / dodger | Bot all-in (runs) | Player Lv | Tech entering |
+|---|---|---|---|---|
+| Field / field ambush | 95 / 141%, 90 / 129% | 157-390%, 124-537% | 1 | 0 |
+| Spire A / B / side | 45 / 63%, 45 / 68%, 26 / 40% | 72-169%, 136-150%, 56-122% | 9 / 10 / 11 | 69 / 74 / 86 |
+| Sluiceguard / C / trial | 38 / 70%, 51 / 86%, 34 / 61% | 99-123%, 87-251%, 61-176% | 12 / 13 / 14 | 101 / 117 / 135 |
+| Boss (person's pace, 122 s) | 632 / 690% | bot fight 40-56 s | 15 | 146 |
+
+- Disks: skilled 0-2 a run and no would-be KO on Normal; the dodger 1-4 disks and 1-2 KOs, all at the boss.
+- Normal run 329-347 s; level after the Normal clear 15-18; **tech after the Normal clear about 160**
+  (Beta just opens, 130-164). The tech pace itself is pinned by `test_tech_pace_is_the_accepted_one`.
+- Hard was not part of the playtest: its targets (about twice Normal) stand. Region 2 is not measured
+  by the balance bot yet (its rooms are not tracked); its accepted state is whatever `main` holds now.
+- `balance_report.py` prints tech per area (`== Weapon tech`); Hard tech starts from a bot set-up, ignore it.
 
 ## Distorted dungeons (step 161 / 166)
 Any dungeon may be built Distorted (GDD 22 "Distorted dungeons"; skill `dungeon`, "Distorted runs"). The dungeon
