@@ -132,8 +132,25 @@ func test_shop_buy_and_sell() -> void:
 	eq(Shop.chip_shop().entries.size(), 7)
 
 
+## Step 197: the camp gear shops stop at Tuning.SHOP_TOP_GRADE (Gamma), whatever is unlocked.
+func test_shops_stop_at_gamma() -> void:
+	eq(Tuning.SHOP_TOP_GRADE, Enums.Grade.GAMMA)
+	for hard in [false, true]:
+		for s in [Shop.arms_dealer(hard), Shop.armory(hard)]:
+			var top := 0
+			for e in s.entries:
+				top = maxi(top, e.make.call().grade())
+			eq(top, Enums.Grade.GAMMA if hard else Enums.Grade.BETA, "%s top grade (hard %s)" % [s.display_name, hard])
+	var p := _progress()
+	p.dungeon_records[&"drowned_spire"] = {"best_time": 600.0, "best_mode": Enums.Mode.NIGHTMARE}
+	for e in Shop.curio(p).entries:
+		check(e.make.call().grade() <= Enums.Grade.GAMMA, "the Curio Trader never sells past Gamma")
+
+
 func test_sell_ratio_and_equipped_blockers() -> void:
 	near(Tuning.SELL_RATIO, 0.375)
+	near(Tuning.sell_ratio(Enums.Grade.BETA), 0.375)
+	near(Tuning.sell_ratio(Enums.Grade.GAMMA), Tuning.SELL_RATIO_HIGH)
 	var p := _progress()
 	var w := GearItem.of_weapon(SliceContent.weapon("Rifle"))
 	check(Dismantle.gold(w) < w.sell_price(), "selling still beats dismantling")
@@ -270,3 +287,24 @@ func test_old_full_bag_gains_room_on_unlock() -> void:
 	var back := SaveService.from_dict(SaveService.to_dict(p))
 	eq(back.inventory.capacity, 75, "capacity restored on load")
 	check(back.inventory.add_gear(GearItem.of_weapon(SliceContent.weapon("Longblade"))), "61st fits")
+
+
+## Step 198: selling has its own rarity curve and a lower share from Gamma up; nothing else moves.
+func test_sell_curve_step198() -> void:
+	for g in [Enums.Grade.ALPHA, Enums.Grade.BETA]:
+		for r in [Enums.Rarity.COMMON, Enums.Rarity.RARE]:
+			var w := GearItem.of_weapon(SliceContent.weapon("Rifle", g), r)
+			eq(w.sell_price(), roundi(Tuning.PRICE_WEAPON[g] * Tuning.FODDER_RARITY_VALUE[r] * 0.375),
+				"Alpha/Beta Common and Rare sell as before")
+	var epic := GearItem.of_weapon(SliceContent.weapon("Rifle", Enums.Grade.DELTA), Enums.Rarity.EPIC)
+	eq(epic.sell_price(), roundi(Tuning.PRICE_WEAPON[3] * 3.0 * Tuning.SELL_RATIO_HIGH), "Delta Epic: x3 sell rarity, high-grade share")
+	var myth := GearItem.of_armor(SliceContent.armor(SliceContent.ARMOR_FAMILIES[0], Enums.Grade.GAMMA), Enums.Rarity.MYTHIC)
+	eq(myth.sell_price(), roundi(Tuning.PRICE_ARMOR[2] * 6.0 * Tuning.SELL_RATIO_HIGH))
+	# Buy prices, dismantle shards and Prime fodder still use the full rarity values.
+	eq(epic.price(), roundi(Tuning.PRICE_WEAPON[3] * 4.0))
+	eq(Dismantle.shards(epic), roundi(Tuning.DISMANTLE_SHARDS[3] * 4.0))
+	near(PrimeUpgrade.fodder_value(Enums.Grade.DELTA, Enums.Rarity.EPIC), Tuning.FODDER_GRADE_VALUE[3] * 4.0)
+	for g in Enums.Grade.values():
+		for r in Enums.Rarity.values():
+			var x := GearItem.of_weapon(SliceContent.weapon("Rifle", g), r)
+			check(Dismantle.gold(x) < x.sell_price() or x.sell_price() <= 1, "selling beats dismantling (%d/%d)" % [g, r])

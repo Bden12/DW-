@@ -417,11 +417,12 @@ static func gear_entries(c: Dictionary) -> Array:
 	arb += B.table(["Grade", "Stats", "Level to wear"], Enums.Grade.values().map(func(g): return [Enums.GRADE_NAMES[g], B.mult(Tuning.ARMOR_GRADE_MULT[g]), "Lv %d" % Tuning.ARMOR_LEVEL_REQ[g]]))
 	out.append(_e("Armor", "core", arb, "CORE AND BOARD"))
 	# Prices and dismantling.
-	var sb := B.p("Selling gives gold: %s of the price. Dismantling gives less gold (%s of that) but also shards, the weapon's upgrade component and sometimes disks. Components take no bag slots and pay for Prime upgrades at the Forge." % [
-		B.pct(Tuning.SELL_RATIO), B.pct(Tuning.DISMANTLE_GOLD_RATIO)])
+	var sb := B.p("Selling gives gold: %s of the grade's price (%s from %s up), times the rarity (%s for Common … Mythic) and ×3 for a Prime. Dismantling gives less gold (%s of that) but also shards, the weapon's upgrade component and sometimes disks. Components take no bag slots and pay for Prime upgrades at the Forge." % [
+		B.pct(Tuning.SELL_RATIO), B.pct(Tuning.SELL_RATIO_HIGH), Enums.GRADE_NAMES[Tuning.SELL_HIGH_GRADE],
+		"/".join(Tuning.SELL_RARITY_VALUE.map(func(v): return B.mult(v))), B.pct(Tuning.DISMANTLE_GOLD_RATIO)])
 	var dd := []
 	for g in Enums.Grade.values():
-		dd.append([Enums.GRADE_NAMES[g], str(Tuning.PRICE_WEAPON[g]), str(roundi(Tuning.PRICE_WEAPON[g] * Tuning.SELL_RATIO)), str(Tuning.DISMANTLE_COMPONENTS[g]), str(Tuning.DISMANTLE_SHARDS[g])])
+		dd.append([Enums.GRADE_NAMES[g], str(Tuning.PRICE_WEAPON[g]), str(roundi(Tuning.PRICE_WEAPON[g] * Tuning.sell_ratio(g))), str(Tuning.DISMANTLE_COMPONENTS[g]), str(Tuning.DISMANTLE_SHARDS[g])])
 	sb += B.table(["Grade", "Weapon price", "Sells for", "Components", "Shards (× rarity)"], dd)
 	sb += B.table(["Rule", "Detail"], [
 		["Disks", "Every dismantle has a %s chance of 1–2 random disks (never the Gate Disk)." % B.pct(Tuning.DISMANTLE_DISK_CHANCE)],

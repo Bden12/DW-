@@ -351,5 +351,7 @@ func price() -> int:
 	return roundi(p * Tuning.FODDER_RARITY_VALUE[rarity] * (3.0 if prime else 1.0))
 
 
+## Step 198: the grade's base price x the sell rarity curve x Prime, times the grade's sell share.
 func sell_price() -> int:
-	return maxi(1, roundi(price() * Tuning.SELL_RATIO))
+	var p: int = Tuning.PRICE_WEAPON[grade()] if is_weapon() else Tuning.PRICE_ARMOR[grade()]
+	return maxi(1, roundi(p * Tuning.SELL_RARITY_VALUE[rarity] * (3.0 if prime else 1.0) * Tuning.sell_ratio(grade())))

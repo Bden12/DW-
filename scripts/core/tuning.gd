@@ -181,6 +181,9 @@ const CAMERA_FOLLOW := 9.0
 const CAMERA_LOOKAHEAD := 1.2
 const CAMERA_LOOKAHEAD_EASE := 4.0
 const CAMERA_LOOKAHEAD_SPEED := 6.0   # walking speed (m/s) at which the look-ahead is full
+## Ambush and boss rooms pull the camera back to room size (longest side, m) x this, never closer
+## than the Camera distance option. Was 1.05; playtest said big rooms zoomed out a little too far (Step 200).
+const CAMERA_ROOM_FRAME := 0.9
 ## Gamepad stick: radial deadzone, then a response curve (exponent > 1 = finer near the centre).
 const PAD_DEADZONE := 0.18
 const PAD_CURVE := 1.5
@@ -567,6 +570,17 @@ static func disk_cooldown(id: StringName) -> float:
 
 
 const SELL_RATIO := 0.375   ## selling stays better gold than dismantling (DISMANTLE_GOLD_RATIO of this)
+## Step 198 (GDD 22 Economy targets): selling on Hard paid 3.1x the gold picked up (48,300 vs 15,400 a clear).
+## Gamma and up sell for SELL_RATIO_HIGH, and selling has its own, flatter rarity curve (Common and Rare as
+## before; buy prices, Prime fodder and dismantle shards keep FODDER_RARITY_VALUE). Target: about 2x on Hard.
+const SELL_RATIO_HIGH := 0.3
+const SELL_HIGH_GRADE := Enums.Grade.GAMMA
+const SELL_RARITY_VALUE := [1.0, 2.0, 3.0, 4.0, 6.0]
+
+
+## The share of a piece's base price it sells for, by grade.
+static func sell_ratio(grade: int) -> float:
+	return SELL_RATIO_HIGH if grade >= SELL_HIGH_GRADE else SELL_RATIO
 
 # --- Dismantling and upgrade components (GDD 06 Dismantling, GDD 04) -------------------
 ## Dismantling a bag weapon gives gold, shards and its family's component (stored in
@@ -755,6 +769,9 @@ const AFFIX_STAT_BASE := {"hp": 30.0, "stat": 5.0, "res": 25.0, "crit": 0.02}
 const PRICE_WEAPON := [100, 400, 1200, 3000, 6500, 12000, 20000]
 const PRICE_ARMOR := [120, 450, 1300, 3200, 7000, 13000, 22000]
 const PRICE_CHIP := [150, 900, 4000]
+## Step 197 (owner's call, for now): the Arms Dealer, Armory and Curio Trader sell gear up to this grade and
+## no higher, whatever modes are open. Higher grades come from drops (GDD 06, GDD 10).
+const SHOP_TOP_GRADE := Enums.Grade.GAMMA
 ## What a drop turns into: weights for weapon / armor / chip / disk.
 ## Disks were 10 until the step 31 balance pass (6-7 a run on top of the 4 you carry).
 ## Playtest 1: chips drop 15% more often (the chip weight is scaled by this).
@@ -770,6 +787,10 @@ const PICKUP_PULL_START := 8.0
 const PICKUP_PULL_ACCEL := 50.0
 const PICKUP_TOUCH := 1.1
 const START_GOLD := 200
+## Step 198: what a killed enemy drops, per enemy level, times its reward multiplier (variants, affinity, distortion).
+const ENEMY_XP_PER_LEVEL := 10
+const ENEMY_SHARDS_PER_LEVEL := 4
+const ENEMY_GOLD_PER_LEVEL := 3
 
 # --- Pack plays and the guard-break (step 69, GDD 17 H) ----------------------------------
 ## A commanderless pack picks a play every PLAY_CD s (random in the range).

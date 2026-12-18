@@ -74,7 +74,7 @@ R1–R4 are done, R5 is checked. Render: `docs/screenshots/s21-combat.png` (made
   (Rustcarapace roll, pincer, jet) were already one line shape; no code draws a lane as circles
   (the Mirebulb's trail is separate drops, each its own timed telegraph).
 - **R3** Options: Camera distance Near 11 / Normal 14 / Far 17 (`GameSettings` "camera";
-  `CameraRig.base_distance`). Room and boss framing still use `max(distance, room × 1.05)`.
+  `CameraRig.base_distance`). Room and boss framing still use `max(distance, room × Tuning.CAMERA_ROOM_FRAME)` (0.9 since Step 200; was 1.05).
 - **R4** Options: Damage numbers All / Crits and big hits (a crit, or ≥ 12% of max HP) / Off.
 - **R5** (read from the code, each telegraph's function against its `animate` call; no filmstrip
   run). Every move with a ground telegraph has a wind-up pose except four whose body isn't there
@@ -396,7 +396,7 @@ in `docs/PLAN-vfx.md`, frames in `docs/art/fx/` (`tools/sh/render.sh fx_gallery`
 - **Level-up**: aether column + two rings + sparks + the M3 stinger + a camera push-in.
   **Evolution**: the same in gold, bigger, with a second ring. `CameraRig.push_in()` pushes 1.7 m
   relative to the wanted distance, never closer than 85% of it (Near 11 m holds at 9.35 m); while a
-  room or boss is framed it does nothing, so `max(distance, room x 1.05)` stands; off with Screen
+  room or boss is framed it does nothing, so `max(distance, room x Tuning.CAMERA_ROOM_FRAME)` stands; off with Screen
   shake off.
 - **Evolution in the menu**: `EvolutionSequence` (~2.2 s, input blocked): gold swell behind the old
   name, a flash that hides the swap, the new name, rings; then the menu closes onto the world effect.

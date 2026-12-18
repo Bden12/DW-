@@ -127,6 +127,21 @@ func _physics_process(delta: float) -> void:
 		if _travelled >= max_distance:
 			_burst()
 		return
+	if target_group == &"enemies":
+		# Step 196: secret walls and rot bulbs take a round's hit (walls stop every round; a bulb
+		# all but a piercing one, which strikes it once and flies on).
+		var brk := ShotBreak.first_on_path(get_tree(), from, global_position, size, _hit)
+		if brk != null:
+			ShotBreak.strike(brk)
+			_impact(Vector3(from.x, from.y - 0.9, from.z))
+			if brk is BreakableWall or not pierce:
+				if on_burst.is_valid():
+					global_position = from
+					_burst()
+				else:
+					queue_free()
+				return
+			_hit[brk.get_instance_id()] = true
 	if blocked(get_world_3d(), from, global_position):
 		_impact(Vector3(from.x, from.y - 0.9, from.z))
 		if on_burst.is_valid():
@@ -198,6 +213,8 @@ func _smash_urns_near(where: Vector3) -> void:
 func _burst() -> void:
 	if target_group == &"enemies" and is_inside_tree():
 		_smash_urns_near(Vector3(global_position.x, _base_y - 0.9, global_position.z))
+		if burst_radius > 0.0:
+			ShotBreak.in_radius(get_tree(), Vector3(global_position.x, _base_y - 0.9, global_position.z), burst_radius)
 	if on_burst.is_valid() and (_owner_id == 0 or is_instance_id_valid(_owner_id)):
 		on_burst.call(Vector3(global_position.x, _base_y - 0.9, global_position.z))
 	on_burst = Callable()

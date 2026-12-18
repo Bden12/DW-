@@ -671,7 +671,7 @@ static func open_shop(menu: MenuScreen, player: PlayerController, shop: Shop) ->
 	menu.open(shop.display_name, func(): return [
 		{"text": "Buy", "icon": "gold", "color": UiStyle.GOLD, "desc": "See what's for sale.",
 			"action": func(): menu.push(shop.display_name + ": buy", func(): return _buy_page(menu, player, shop), shop.greeting)},
-		{"text": "Sell gear", "icon": "bag", "desc": "Sell weapons and armor you aren't wearing for %d%% of their price. Chips in them come back to you." % roundi(Tuning.SELL_RATIO * 100),
+		{"text": "Sell gear", "icon": "bag", "desc": "Sell weapons and armor you aren't wearing (each shows what it sells for). Chips in them come back to you.",
 			"action": func(): menu.push(shop.display_name + ": sell", func(): return _sell_page(menu, player))},
 		{"text": "Leave", "icon": "quit", "desc": "", "action": func(): menu.close()},
 	], shop.greeting)
