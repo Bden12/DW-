@@ -28,7 +28,7 @@ signal sac_burst
 ## A telegraphed blow landed and missed the player it was aimed at (the balance run, GDD 09).
 signal aimed_miss(player: Node, hit: Dictionary)
 
-enum Stage { IDLE, CROAK, LEAP, SUNK, RISE, AIM, LASH, LODGED, RAIN, TOPPLED, ROAR, ROOTS }
+enum Stage { IDLE, CROAK, LEAP, SUNK, RISE, AIM, LASH, LODGED, RAIN, TOPPLED, ROAR, ROOTS, FLOOD }
 
 const ARENA_HALF := 17.5        # room M: 7 x 7 cells of 5 m
 const WALL_MARGIN := 4.0        # she lands at least this far from a wall
@@ -81,8 +81,27 @@ const SPORE_RADIUS := 2.6
 const BLOWS := {"flop": 2.7, "lash": 1.5, "rain": 1.3}
 ## The move rotation by phase; "rain" is skipped once the sac is broken.
 const ROTATION := [[], ["leap", "tongue", "leap", "leap", "tongue"],
-	["leap", "rain", "tongue", "leap", "tongue", "rain"],
-	["leap", "roots", "rain", "tongue", "leap", "roots", "tongue"]]
+	["flood", "leap", "rain", "tongue", "leap", "tongue", "rain"],
+	["leap", "flood", "roots", "rain", "tongue", "leap", "roots", "tongue"]]
+## The Bog Flood (her own move, Bloom and Rot Tide): she croaks, leaps to the middle and belly-flops,
+## and the whole floor floods with rot. Six lily pads ring the middle (FLOOD_RING m out) and rise
+## while she is still in the air (the warning: the pads, her red shadow, then FLOOD_WARN s of a red
+## circle filling the arena); the flood is live for FLOOD_BEATS beats of FLOOD_BEAT s, and each beat
+## the set of pads that are up shifts (FLOOD_PATTERNS: three pads each, every old pad has a new one
+## beside it). A pad about to go under shakes FLOOD_SHIFT_WARN s first. Standing on a pad, or in the air
+## above one (the hazard's `safe_above`), is safe. Then the flood drains and she is stranded (beached)
+## for Tuning.MATRIARCH_BEACHED s: the opening this move makes. The floor hurts as the Hollow's
+## toxic pools (a share of max HP, cut by Dark resistance); Hard shortens gaps, never these times.
+const FLOOD_RING := 6.6
+const FLOOD_PAD := 3.1
+const FLOOD_PAD_RISE := 0.7     # a pad's top above the floor (one jump up, JUMP_RISE_MAX is 1.1)
+const FLOOD_SAFE_ABOVE := 0.4
+const FLOOD_WARN := 1.5
+const FLOOD_BEAT := 3.5
+const FLOOD_BEATS := 3
+const FLOOD_SHIFT_WARN := 1.2
+const FLOOD_PATTERNS := [[0, 2, 4], [1, 3, 5], [0, 1, 3]]
+const FLOOD_START_ANGLE := 0.262   # radians (15 deg): keeps the ring off the tide valves on the axes
 ## The Rot Tide (step 157): a toxic band TIDE_DEPTH m deep along each wall (it swallows the outer
 ## islands; the middle, the pillars and the inner islands stay dry). Each side has its own tag and
 ## a valve VALVE_INSET m inside the tide's edge; turning it drains that side to the Bloom's mire.
@@ -127,6 +146,10 @@ var spore_waves := 0
 var root_lines := 0
 var double_leaps := 0
 var clutches_dropped := 0
+var floods := 0
+var flood_live := false
+var flood_pads: Array = []
+var flood_pad_hits := 0   # tests: how many times a pad shifted
 var tide_drained := 0
 ## The Rot Tide's pieces (step 157): its four toxic bands, the side valves, the brood's clutches
 ## and hatchlings. All freed by clear_arena (a retry starts with the tide down).
@@ -159,6 +182,11 @@ var _chain := false        # the double leap's first flop landed: croak again af
 var _brood_counted := 0    # brood steps crossed (clutches owed or dropped)
 var _brood_due := 0        # clutches owed, dropped at the next rise
 var _roots_fired := false
+var _flood_next := false   # the leap in hand ends in a flood
+var _flood_hazard: FloorHazard
+var _flood_t := 0.0
+var _flood_beat := -1
+var _flood_shift := false
 var _chain_done := false   # the last flop was a double leap's first (so the next one sinks)
 
 
@@ -279,15 +307,15 @@ func receive(result: Dictionary, from: Node = null) -> void:
 		if sac_hp <= 0.0:
 			_burst_sac()
 	_count_brood()
-	if stage != Stage.TOPPLED and stage != Stage.ROAR:
+	if stage != Stage.TOPPLED and stage != Stage.ROAR:   # a full gauge waits out the flood: she topples on the next hit after it
 		break_gauge += taken * (2.0 if stage == Stage.SUNK or stage == Stage.LODGED else 1.0)
-		if break_gauge >= break_max:
+		if break_gauge >= break_max and stage != Stage.FLOOD:
 			_topple()
 
 
 ## A parry or a stun weapon doesn't daze a boss; it only shakes the break gauge.
 func stun(_seconds: float, _say: String = "Stunned!") -> void:
-	if is_dead() or is_airborne() or stage == Stage.TOPPLED:
+	if is_dead() or is_airborne() or stage == Stage.TOPPLED or stage == Stage.FLOOD:
 		return
 	break_gauge += break_max * 0.15
 	if break_gauge >= break_max:
@@ -397,6 +425,8 @@ func _physics_process(delta: float) -> void:
 		Stage.LODGED, Stage.ROAR, Stage.RAIN:
 			if _stage_t <= 0.0:
 				_idle(RAIN_BEAT if stage == Stage.RAIN else 1.0)
+		Stage.FLOOD:
+			_tick_flood(delta)
 		Stage.AIM:
 			if _stage_t <= 0.0:
 				_gm_lash()
@@ -469,6 +499,7 @@ func _next_move() -> void:
 		"tongue": _aim_tongue()
 		"rain": _rain()
 		"roots": _root_slam()
+		"flood": _begin_flood()
 
 
 func _check_phase() -> void:
@@ -476,7 +507,7 @@ func _check_phase() -> void:
 		return
 	if hp / max_hp > PHASE_HP[phase]:
 		return
-	if stage in [Stage.LEAP, Stage.CROAK, Stage.AIM, Stage.LASH]:
+	if stage in [Stage.LEAP, Stage.CROAK, Stage.AIM, Stage.LASH, Stage.FLOOD]:
 		return   # finish the move in hand, then roar
 	phase += 1
 	_move_index = 0
@@ -509,8 +540,8 @@ func _roar() -> void:
 
 ## Croak and swell (the held tell) while a red shadow fills where you stand; the circle fills as
 ## she lands, so the whole warning is CROAK_TELL + LEAP_TIME.
-func _croak() -> void:
-	land_point = leap_target(target.global_position)
+func _croak(at = null) -> void:
+	land_point = leap_target(target.global_position) if at == null else at
 	_aim_at = _aim()
 	var d := land_point - global_position
 	d.y = 0.0
@@ -547,9 +578,15 @@ func _flop() -> void:
 		add_to_group("enemies")
 		_in_group = true
 	# The Rot Tide's double leap: the first flop heaves straight back up and she croaks again.
-	var chained := phase >= 3 and not _chain_done
+	var flooding := _flood_next
+	_flood_next = false
+	var chained := phase >= 3 and not _chain_done and not flooding
 	_chain_done = chained
-	if chained:
+	if flooding:
+		_enter(Stage.FLOOD, FLOOD_WARN + FLOOD_BEAT * FLOOD_BEATS + 1.0)
+		animate("gm_roar", FLOOD_WARN)
+		_start_flood()
+	elif chained:
 		_chain = true
 		double_leaps += 1
 		_enter(Stage.RISE, CHAIN_PAUSE)
@@ -575,7 +612,7 @@ func _flop() -> void:
 	Sfx.play("toad_flop", c + Vector3(0, 0.3, 0), 4.0, 0.6)
 	ImpactFx.burst(get_parent(), c + Vector3(0, 0.2, 0), Vector3.UP, Color(0.35, 0.5, 0.15), 18)
 	_gm_pool(c, POOL_RADIUS_BROKEN if sac_broken else POOL_RADIUS)
-	if not chained:
+	if not chained and not flooding:
 		popup_text("Sunk!", Color(0.55, 0.75, 1.0))
 
 
@@ -693,7 +730,7 @@ func _rain() -> void:
 ## The Bloom's spore blooms: every SPORE_CD s one set of four island points shows a red circle for
 ## SPORE_WARN s, then bursts into a spore cloud (poison). The sets take turns.
 func _tick_spores(delta: float) -> void:
-	if phase < 2 or not is_inside_tree():
+	if phase < 2 or not is_inside_tree() or stage == Stage.FLOOD or _flood_next:
 		return
 	_spore_t -= delta
 	if _spore_t > 0.0:
@@ -803,6 +840,151 @@ func in_tide(p: Vector3) -> bool:
 		if is_instance_valid(h) and h.active and h.covers(p):
 			return true
 	return false
+
+
+# --- The Bog Flood (her own move; the lily pads) ------------------------------------------------
+
+## Where pad `i` of the ring stands (world), round the arena's middle.
+static func flood_pad_point(c: Vector3, i: int) -> Vector3:
+	var a := FLOOD_START_ANGLE + TAU * i / float(FLOOD_PADS_N)
+	return c + Vector3(sin(a) * FLOOD_RING, FLOOD_PAD_RISE, cos(a) * FLOOD_RING)
+
+
+const FLOOD_PADS_N := 6
+
+
+## Which pads of the ring are up on `beat` (0-based; the patterns turn round the ring each flood).
+func flood_set(beat: int) -> Array:
+	var out := []
+	for i in FLOOD_PATTERNS[beat % FLOOD_PATTERNS.size()]:
+		out.append((i + floods) % FLOOD_PADS_N)
+	return out
+
+
+## The croak that starts a flood: she leaps to the middle. The pads are made now and rise at once, so
+## they stand ready (a blue-lit ring) long before the red circle fills.
+func _begin_flood() -> void:
+	_flood_next = true
+	floods += 1
+	_croak(Vector3(center.x, 0.0, center.z))
+	_make_flood_pads()
+	if is_inside_tree():
+		popup_text("The bog rises!", Color(0.6, 0.85, 1.0))
+
+
+func _make_flood_pads() -> void:
+	_free_flood()
+	if get_parent() == null:
+		return
+	for i in FLOOD_PADS_N:
+		var pad := JumpPlatform.make(JumpPlatform.Kind.STATIC, flood_pad_point(center, i),
+			Vector2(FLOOD_PAD, FLOOD_PAD), 1.0)
+		pad.skin = "fen"
+		pad.raised = false
+		pad.add_to_group("gm_flood_pads")
+		_add_piece(pad)
+		flood_pads.append(pad)
+	_flood_raise.call_deferred(flood_set(0))
+
+
+## Pads in `up` rise, the rest of the ring stays (or goes) under.
+func _flood_raise(up: Array) -> void:
+	for i in flood_pads.size():
+		var pad = flood_pads[i]
+		if is_instance_valid(pad) and i in up and not pad.raised:
+			pad.rise(not pad.is_inside_tree())
+
+
+## The flop has landed: the red circle fills the arena (the warning), then the floor goes live.
+func _start_flood() -> void:
+	_flood_t = 0.0
+	_flood_beat = -1
+	_flood_shift = false
+	flood_live = false
+	if not is_inside_tree():
+		return
+	AttackTelegraph.circle(get_parent(), center, ARENA_HALF * 1.45, FLOOD_WARN)
+	var h := FloorHazard.make(FloorHazard.Kind.TOXIC, center, Vector2(ARENA_HALF * 2.0, ARENA_HALF * 2.0), 0.0, mode)
+	h.safe_above = FLOOD_SAFE_ABOVE
+	h.tag = &"gm_flood"
+	_add_piece(h)
+	h.set_active(false)
+	_flood_hazard = h
+	Sfx.play("toxic_bubble", center + Vector3(0, 0.3, 0), 6.0, 0.5)
+
+
+func _tick_flood(delta: float) -> void:
+	_flood_t += delta
+	if not flood_live:
+		if _flood_t >= FLOOD_WARN:
+			flood_live = true
+			_flood_t = 0.0
+			_flood_beat = 0
+			_flood_shift = false
+			if is_instance_valid(_flood_hazard):
+				_flood_hazard.set_active(true)
+			animate("gm_ready", -1.0)
+			if is_inside_tree():
+				popup_text("Hop to the lily pads!", Color(0.6, 0.85, 1.0))
+		return
+	# The next set rises FLOOD_SHIFT_WARN s before the old pads go: that gap is the warning.
+	var beat_end := FLOOD_BEAT * float(_flood_beat + 1)
+	if not _flood_shift and _flood_t >= beat_end - FLOOD_SHIFT_WARN and _flood_beat + 1 < FLOOD_BEATS:
+		_flood_shift = true
+		var nxt := flood_set(_flood_beat + 1)
+		_flood_raise(nxt)
+		for i in flood_pads.size():
+			if is_instance_valid(flood_pads[i]) and i not in nxt:
+				flood_pads[i].sink(FLOOD_SHIFT_WARN)
+		flood_pad_hits += 1
+	if _flood_t >= beat_end:
+		_flood_beat += 1
+		_flood_shift = false
+		if _flood_beat >= FLOOD_BEATS:
+			_end_flood()
+
+
+## The flood drains and she is stranded in the mud: the opening her own move made.
+func _end_flood() -> void:
+	flood_live = false
+	if is_instance_valid(_flood_hazard):
+		_flood_hazard.set_active(false)
+	for pad in flood_pads:
+		if is_instance_valid(pad):
+			pad.sink(0.6)
+	var beached: float = Tuning.MATRIARCH_BEACHED
+	_sunk_len = beached
+	_enter(Stage.SUNK, beached)
+	sinks += 1
+	animate("gm_flop", FLOP_ANIM)
+	if is_inside_tree():
+		popup_text("Stranded!", Color(0.55, 0.75, 1.0))
+		get_tree().call_group("camera_rig", "add_trauma", 0.3)
+		Sfx.play("toad_flop", global_position, 2.0, 0.7)
+	_flood_free_later()
+
+
+func _flood_free_later() -> void:
+	if not is_inside_tree():
+		_free_flood()
+		return
+	var pads := flood_pads.duplicate()
+	var hz := _flood_hazard
+	flood_pads.clear()
+	_flood_hazard = null
+	get_tree().create_timer(2.0).timeout.connect(func():
+		for n in pads + [hz]:
+			if is_instance_valid(n):
+				n.queue_free())
+
+
+func _free_flood() -> void:
+	for n in flood_pads + [_flood_hazard]:
+		if is_instance_valid(n):
+			n.queue_free()
+	flood_pads.clear()
+	_flood_hazard = null
+	flood_live = false
 
 
 ## She rears and slams both forefeet (gm_stomp): the line starts on the contact frame.
@@ -939,6 +1121,8 @@ func _physical(mult: float) -> Callable:
 
 ## Takes down everything this fight put in the arena so a retry starts clean.
 func clear_arena() -> void:
+	_free_flood()
+	_flood_next = false
 	for h in _venom + _mere + tide + arena_valves + clutches:
 		if is_instance_valid(h):
 			h.queue_free()

@@ -2286,12 +2286,14 @@ var hollow_arena := false
 var hollow_key_seen := false
 var hollow_kinds := {}
 var hollow_low_level := 0
+var _flood_hop_t := 0.0
+var _flood_jump_held := false   # the flood-pad hop pressed jump and has not let go yet
 var hollow_hazards_live := {}
 var hollow_warden := {"stuck": 0, "open_hits": 0, "bark_hits": 0, "dead": false, "t": 0.0}
 ## Step 156: the Gloam Matriarch's fight, kept while she lives (she is freed once dead).
 var hollow_matriarch := {"seen": false, "leaps": 0, "sinks": 0, "open_hits": 0, "lashes": 0, "lodges": 0,
 	"topples": 0, "phase": 0, "rains": 0, "spores": 0, "sac": false, "t": 0.0,
-	"double_leaps": 0, "root_lines": 0, "clutches_dropped": 0, "tide_drained": 0}
+	"double_leaps": 0, "root_lines": 0, "clutches_dropped": 0, "tide_drained": 0, "floods": 0, "flood_pad_s": 0.0}
 
 
 ## The Hollow's route: rooms and path ambushes, both rot bulbs, three valves, two plate groups, the
@@ -2318,7 +2320,7 @@ func _hollow_phase(player: PlayerController) -> void:
 				var gm := e as GloamMatriarch
 				hollow_matriarch.seen = true
 				for k in ["leaps", "sinks", "open_hits", "lashes", "lodges", "topples", "rains", "double_leaps",
-						"root_lines", "clutches_dropped", "tide_drained"]:
+						"root_lines", "clutches_dropped", "tide_drained", "floods"]:
 					hollow_matriarch[k] = gm.get(k)
 				hollow_matriarch.phase = gm.phase
 				hollow_matriarch.spores = gm.spore_waves
@@ -2340,6 +2342,44 @@ func _hollow_phase(player: PlayerController) -> void:
 			hollow_hazards_live[FloorHazard.Kind.keys()[h.kind]] = true
 	_cycle_weapons(player)
 	_stall_check(player)
+	# The Bog Flood: while the floor floods, hop onto the nearest lily pad that is up and wait there.
+	var flood_pad := _matriarch_flood_pad(player)
+	if flood_pad != null:
+		_chasing = "flood pad %s" % flood_pad.global_position
+		_chasing_at = flood_pad.global_position
+		var act := PlayerInput.action(player.player_id, "jump")
+		var on_pad: bool = flood_pad.holds(player.global_position)
+		if on_pad:
+			Input.action_release(act)
+			_flood_jump_held = false
+			hollow_matriarch.flood_pad_s += 1.0 / 60.0
+			var to: Vector3 = flood_pad.global_position - player.global_position
+			player.rotation.y = atan2(-to.x, -to.z) if to.length() > 0.3 else player.rotation.y
+		else:
+			var gap := _flat_dist(player.global_position, flood_pad.global_position)
+			_flood_hop_t += _last_delta
+			if _flood_jump_held and not player.is_on_floor():
+				# In the air: steer for the pad (as JumpBot's "air" phase does) at the jump's speed.
+				var to_pad: Vector3 = flood_pad.global_position - player.global_position
+				to_pad.y = 0.0
+				var air: float = player.move_speed() * Tuning.JUMP_AIR_MULT
+				if to_pad.length() > 0.1:
+					player.global_position += to_pad.normalized() * minf(air * _last_delta, to_pad.length())
+					player.velocity.x = to_pad.normalized().x * air
+					player.velocity.z = to_pad.normalized().z * air
+			elif _flood_jump_held and _flood_hop_t > 0.2:
+				Input.action_release(act)   # landed (on the floor again): walk and try the next hop
+				_flood_jump_held = false
+			elif gap < 3.6 and player.is_on_floor():
+				Input.action_press(act)
+				_flood_jump_held = true
+				_flood_hop_t = 0.0
+			else:
+				_walk_to(player, flood_pad.global_position)
+		return
+	if _flood_jump_held:   # only our own press: the jump bot's courses hold the key themselves
+		_flood_jump_held = false
+		Input.action_release(PlayerInput.action(player.player_id, "jump"))
 	# Step 157: when the Rot Tide rises, turn the nearest side's valve once (the puzzle in the fight).
 	var tide_valve := _matriarch_valve(player)
 	if tide_valve:
@@ -2499,6 +2539,20 @@ func _hollow_phase(player: PlayerController) -> void:
 	_wp += 1
 
 
+## The nearest lily pad that is up while the Matriarch's Bog Flood is on (her pads rise in the croak,
+## so the bot is already heading there when the floor goes live), else null.
+func _matriarch_flood_pad(player: PlayerController) -> JumpPlatform:
+	for e in arena.get_tree().get_nodes_in_group("enemies"):
+		if e is GloamMatriarch and not e.is_dead() and (e.stage == GloamMatriarch.Stage.FLOOD or e._flood_next):
+			var best: JumpPlatform = null
+			for pad in e.flood_pads:
+				if is_instance_valid(pad) and pad.is_inside_tree() and pad.raised and not pad.sinking and (best == null
+						or _flat_dist(player.global_position, pad.global_position) < _flat_dist(player.global_position, best.global_position)):
+					best = pad
+			return best
+	return null
+
+
 ## The nearest unturned tide valve while the Matriarch's Rot Tide is up and none is turned yet.
 func _matriarch_valve(player: PlayerController) -> Valve:
 	for e in arena.get_tree().get_nodes_in_group("enemies"):
@@ -2557,6 +2611,9 @@ func _hollow_checks() -> Dictionary:
 			and hollow_matriarch.sinks >= 1 and hollow_matriarch.open_hits >= 1 and hollow_matriarch.phase >= 3
 			and hollow_matriarch.tide_drained >= 1 and int(arena.progress.kills.get(&"gloam_matriarch", 0)) >= 1
 			and d.matriarch_room.is_cleared() and d.portal != null,
+		"gloamfen dungeon: the Bog Flood: she flooded the floor (%d) and the bot stood on a lily pad (%.1f s)" % [
+			hollow_matriarch.floods, hollow_matriarch.flood_pad_s]: hollow_matriarch.floods >= 1
+			and hollow_matriarch.flood_pad_s >= 1.0,
 		"gloamfen dungeon: the Hollowstump among the urns woke (%d)" % tidepots_out: tidepots_out >= 1,
 		"gloamfen dungeon: spore traps sprang under the bot (%s; %d hits); pools and roots stand live in the scene" % [hollow_hazards_live.keys(), dungeon_hazard_hits]:
 			hollow_hazards_live.has("POISON") and live_kinds.has(FloorHazard.Kind.ROOTS) and live_kinds.has(FloorHazard.Kind.TOXIC),

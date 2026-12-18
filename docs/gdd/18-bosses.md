@@ -195,8 +195,23 @@ in the Bloom ("the mere rises").
   1.0 s), then whoever is in it is hit and dragged in. A miss **lodges** the tongue for 2 s (`MATRIARCH_LODGED`): a
   short opening, the same multipliers. A pillar between you cuts the lane short, so it lodges (unit-tested in the
   open; the bot fights up close, where she leaps instead, so it has not seen the tongue yet).
-- Rotation: Lily `leap, tongue, leap, leap, tongue`; Bloom `leap, rain, tongue, leap, tongue, rain`; Rot Tide
-  `leap, roots, rain, tongue, leap, roots, tongue` (rain becomes a leap once the sac is burst). Too close for
+- **Bog Flood** (step 196, from a playtest note: "the boss room needs more going on; jump on lilypads to stay out
+  of the damage"; Bloom and Rot Tide): her own move turns the floor into the puzzle. She croaks (the usual tell
+  and red shadow) and **leaps to the middle**; six **lily pads** ring it (`FLOOD_RING` 6.6 m, 3.1 m wide, one
+  jump up) and rise while she is still in the air, so they stand ready before anything hurts. She belly-flops
+  (the usual circle), roars, a **red circle fills the whole arena** (`FLOOD_WARN` 1.5 s), and then the floor is
+  live rot (`TOXIC`, the Hollow's own pool: poison, a share of max HP cut by Dark resistance; no extra
+  damage rules). Standing on a pad or in the air above one is safe (`safe_above`). The flood runs
+  `FLOOD_BEATS` 3 beats of 3.5 s; each beat **the set of up pads shifts** (three of six; the sets turn round the ring
+  each flood, so the pattern is never the same twice) and the **new pads rise 1.2 s before the old ones go**; a pad
+  about to sink shakes first (a cue besides colour). Every old pad has a new pad beside it, so the puzzle is a
+  hop or two, never a long jump (unit-tested: gap at most `JUMP_GAP_MAX`, clear of the pillars, the flop
+  circle and the tide valves). Spore blooms pause for the flood; she holds still and never attacks during
+  it, and her break gauge waits (a full gauge topples her at the next hit after the flood). When it drains she
+  is **stranded** (`Tuning.MATRIARCH_BEACHED` 4 s: x1.5 damage, gauge x2, sac in reach: "Stranded!"): the
+  opening this move makes, so surviving the pads pays. Hard and up shorten her gaps only, never the flood's times.
+- Rotation: Lily `leap, tongue, leap, leap, tongue`; Bloom `flood, leap, rain, tongue, leap, tongue, rain` (the roar, then the floor floods: the phase's
+  first lesson); Rot Tide `leap, flood, roots, rain, tongue, leap, roots, tongue` (rain becomes a leap once the sac is burst). Too close for
   the tongue, she leaps. Gaps 1.8 / 1.5 s (Lily / Bloom; 0.4 of that after a rain); Hard and up scale them by
   the Leviathan's gap scale (`SpireLeviathan.gap_mult`); the warnings never change.
 

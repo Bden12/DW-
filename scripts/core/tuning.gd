@@ -49,6 +49,8 @@ const THORNWARDEN_OPEN_MULT := 1.5
 ## MATRIARCH_LODGED s. Her venom sac is MATRIARCH_SAC_SHARE of max HP.
 const MATRIARCH_SUNK := [3.0, 3.0, 3.0, 2.5]
 const MATRIARCH_LODGED := 2.0
+## Stranded after her Bog Flood drains (GDD 18): the opening that move makes, as long as a short topple.
+const MATRIARCH_BEACHED := 4.0
 const MATRIARCH_SAC_SHARE := 0.12
 ## Her brood (step 157, GDD 18): while the sac is whole, a clutch is owed for every BROOD_STEP of
 ## her max HP lost (BROOD_MAX at most). She drops it as she heaves out of a sink (or gets up from a
