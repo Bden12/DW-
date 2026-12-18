@@ -221,14 +221,14 @@ func test_loot_factory_kinds_and_rolls() -> void:
 	var roller := LootRoller.new()
 	var kinds := {}
 	for i in 600:
-		for d in roller.roll_drops(r, "elite", 30, Enums.Mode.NORMAL):
+		for d in roller.roll_drops(r, "super_elite", 30, Enums.Mode.NORMAL):
 			var item := LootFactory.make(r, d, Enums.Mode.NORMAL)
 			kinds[item.type] = kinds.get(item.type, 0) + 1
 			if item.type == "gear":
 				var g: GearItem = item.item
 				eq(g.affixes.size(), Tuning.AFFIX_COUNT[g.rarity], "affixes match rarity")
 				eq(g.chips.size(), g.chip_slots)
-				check(g.rarity >= Enums.Rarity.RARE, "elite drops are Rare+")
+				check(g.rarity >= Enums.Rarity.RARE, "Super Elite drops are Rare+ (step 203: the only enemy floor left)")
 				check(not g.prime or g.is_weapon(), "only weapons are Prime")
 			elif item.type == "chip":
 				eq(item.item.grade, 0, "Normal mode drops Alpha chips")

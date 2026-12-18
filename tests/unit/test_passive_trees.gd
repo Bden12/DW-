@@ -67,12 +67,12 @@ func test_paths_and_prices() -> void:
 	var p := _p()
 	check(t.buy_blocker(p, &"ember1") != "", "ember1 is not next to anything you own")
 	eq(t.buy_blocker(p, &"ember0"), "", "ember0 touches the start")
-	eq(t.cost(p, &"ember0"), 120, "base small price")
+	eq(t.cost(p, &"ember0"), int(Tuning.TREE_COST.small), "base small price")
 	check(t.buy(p, &"ember0"), "t.buy(p, &hp1)")
-	check(t.cost(p, &"ember1") > 120, "the price climbs with the nodes you own")
+	check(t.cost(p, &"ember1") > int(Tuning.TREE_COST.small), "the price climbs with the nodes you own")
 	eq(t.buy_blocker(p, &"ember0"), "already yours")
-	eq(p.shards_banked, 100000 - 120)
-	eq(t.owned(p)[&"ember0"], 120, "the price paid is remembered")
+	eq(p.shards_banked, 100000 - int(Tuning.TREE_COST.small))
+	eq(t.owned(p)[&"ember0"], int(Tuning.TREE_COST.small), "the price paid is remembered")
 	var poor := _p(50)
 	check(not t.buy(poor, &"ember0"), "not enough shards")
 	eq(poor.shards_banked, 50, "nothing spent")
@@ -81,7 +81,8 @@ func test_paths_and_prices() -> void:
 func test_shards_are_spent_carried_first() -> void:
 	var t := _tree()
 	var p := _p(0)
-	p.shards_carried = 100
+	var price := int(Tuning.TREE_COST.small)
+	p.shards_carried = price - 20
 	p.shards_banked = 100
 	check(t.buy(p, &"ember0"), "t.buy(p, &hp1)")
 	eq(p.shards_carried, 0)
@@ -131,8 +132,9 @@ func test_refund_is_70_percent_and_never_strands() -> void:
 func test_a_refund_can_not_drop_a_keystone_below_its_spend() -> void:
 	var t := _tree()
 	var p := _p()
-	# 725 shards in the tree, 600 of it the keystone: taking the 95-shard leaf would leave 630 < the ring (700).
-	var set := {&"ember0": 5, &"ember1": 5, &"ember2": 5, &"ember3": 5, &"ember4": 5, &"ember5": 5, &"ember6": 600, &"claw0": 95}
+	# ring + 25 shards in the tree: taking the 95-shard leaf would leave the keystone under its ring spend.
+	var set := {&"ember0": 5, &"ember1": 5, &"ember2": 5, &"ember3": 5, &"ember4": 5, &"ember5": 5,
+		&"ember6": t.ring_spend - 100, &"claw0": 95}
 	p.tree_nodes[&"cindrel"] = set
 	check(t.refund_blocker(p, &"claw0") != "", "giving it up would leave the keystone under its spend")
 	set[&"ember5"] = 100   # with enough spent elsewhere the same leaf may go
@@ -284,3 +286,42 @@ func test_later_trees_do_not_repeat_earlier_ones() -> void:
 				var n: String = t.nodes[id].name
 				check(not seen.has(n), "%s is unique" % n)
 				seen[n] = true
+
+
+## Step 203: a keystone bought under the old, lower ring spend stays refundable around (grandfathered).
+func test_old_keystone_under_new_ring_spend() -> void:
+	var t := _tree()
+	var p := _p()
+	var key: StringName = &""
+	for id in t.nodes:
+		if t.nodes[id].kind == T.KEY:
+			key = id
+			break
+	# Shortest path start -> key.
+	var prev := {t.start_id: null}
+	var todo: Array = [t.start_id]
+	while not todo.is_empty() and not prev.has(key):
+		var cur = todo.pop_front()
+		for n in t.neighbours(cur):
+			if not prev.has(n):
+				prev[n] = cur
+				todo.append(n)
+	var path: Array = []
+	var at = key
+	while at != t.start_id:
+		path.push_front(at)
+		at = prev[at]
+	var held := {}
+	for id in path:
+		held[id] = 100   # old prices: far under today's ring spend
+	var extra: StringName = &""
+	for n in t.neighbours(t.start_id):
+		if not held.has(n):
+			extra = n
+			break
+	held[extra] = 100
+	p.tree_nodes[t.form_id] = held
+	check(t._legal(held, held) == false, "setup: under today's ring spend")
+	eq(t.refund_blocker(p, extra), "", "a side node can still be refunded")
+	if path.size() > 1:
+		check(t.refund_blocker(p, path[0]) != "", "the keystone's path still can't be cut")

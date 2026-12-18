@@ -30,7 +30,7 @@ B runs M1 then M2 in order (both edit `scripts/ui/game_menus.gd`).
 | "Menus don't fit in screen" | B2 | done (step 193) |
 | "Region 2 collision detection needs work" | B3 | done (step 192) |
 | "mark lots of items … sold or dismantled all at once" | M1 | done (step 194) |
-| "filter drops … auto destroy white rarity or tier or below" | M2 | open |
+| "filter drops … auto destroy white rarity or tier or below" | M2 | done (step 208) |
 | "Boss room needs more going on … jump on lilypads" | D1 | done (steps 196, 202) |
 | "Normal mode too easy … zone 2 more difficult, higher level" | N1 | done (step 201) |
 | "walls blown up by purple balls; only melee can" | D2 | done (step 196) |

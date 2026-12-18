@@ -156,6 +156,14 @@ def main():
               + " | grade " + ", ".join(f"{k} {med(v):g}" for k, v in by_grade.items() if max(v) > 0)
               + " | kind " + ", ".join(f"{k} {med(v):g}" for k, v in sorted(by_type.items()) if max(v) > 0))
 
+    print("\n== Item rolls by source (summed over runs; Common/Rare/Epic/Legendary/Mythic; includes chips and disks)")
+    tot = defaultdict(lambda: [0] * 5)
+    for r in runs:
+        for k, v in r.get("loot_sources", {}).items():
+            tot[k] = [a + b for a, b in zip(tot[k], v)]
+    for k in sorted(tot):
+        print(f"  {k:24} " + " ".join(f"{x:4d}" for x in tot[k]))
+
     print("\n== Economy gained per area (median)")
     for key in sorted({k for r in runs for k in r["econ"]}):
         e = [r["econ"].get(key, {}) for r in runs]

@@ -25,7 +25,7 @@ static func shards(g: GearItem) -> int:
 
 ## True for anything the player may regret losing: high grade, high rarity, or a Prime.
 static func needs_warning(g: GearItem) -> bool:
-	return g.prime or g.grade() >= Tuning.DISMANTLE_WARN_GRADE or g.rarity >= Tuning.DISMANTLE_WARN_RARITY
+	return g.prime or g.masterwork > 0 or g.grade() >= Tuning.DISMANTLE_WARN_GRADE or g.rarity >= Tuning.DISMANTLE_WARN_RARITY
 
 
 ## Why the weapon can't be dismantled ("" if it can).
@@ -91,11 +91,17 @@ static func roll_disks(rng: RandomNumberGenerator = null) -> Array:
 static func dismantle(p: PlayerProgress, g: GearItem, rng: RandomNumberGenerator = null) -> Dictionary:
 	if blocker(p, g) != "":
 		return {}
+	p.inventory.remove_gear(g)
+	return pay(p, g, rng)
+
+
+## Pays out a dismantle of `g` (already out of the bag, or never in it: the loot filter) without any
+## check: gold, shards, components, bonus disks, and its socketed chips back to the bag.
+static func pay(p: PlayerProgress, g: GearItem, rng: RandomNumberGenerator = null) -> Dictionary:
 	var out := {"gold": gold(g), "shards": shards(g), "components": components(g), "id": component_id(g),
 		"disks": roll_disks(rng)}
 	for id in out.disks:
 		p.inventory.add_disk(SliceContent.disk(id))
-	p.inventory.remove_gear(g)
 	for c in g.chips:
 		if c:
 			p.inventory.add_chip(c)

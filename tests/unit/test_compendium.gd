@@ -230,7 +230,7 @@ func test_item_systems_have_pages() -> void:
 		check(String(spells.desc).contains(SliceContent.spell(id).display_name), "granted spell " + String(id))
 	for fam in SpellGrants.POOLS:
 		check(String(spells.desc).contains(fam), "spell pool " + fam)
-	var forge := _entry("gear", "The Forge: reroll and corruption")
+	var forge := _entry("gear", "The Forge: reroll, corruption and masterwork")
 	check(String(forge.desc).contains(str(Tuning.REROLL_GOLD[0])) and String(forge.desc).contains(str(Tuning.CORRUPT_GOLD[0])), "forge prices from Tuning")
 	check(String(_entry("gear", "Targeted chests and the Curio Trader").desc).contains(str(Tuning.CURIO_STOCK)), "curio stock")
 	check(String(_entry("gear", "Affixes").desc).contains("Stat share"), "affix kinds")

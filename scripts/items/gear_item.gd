@@ -14,6 +14,8 @@ var weapon: WeaponDef
 var armor: ArmorDef
 var rarity: Enums.Rarity = Enums.Rarity.COMMON
 var stat_roll: float = 1.0
+## Step 205: Forge masterwork level, 0..Tuning.MASTERWORK_MAX (saved; older saves 0).
+var masterwork: int = 0
 var prime: bool = false
 var prime_level: int = 0
 ## Forge points past the last level up (fodder overflow carries over).
@@ -89,7 +91,7 @@ func set_chip_slots(n: int) -> void:
 func atk() -> float:
 	if not is_weapon():
 		return 0.0
-	var a := weapon.atk() * stat_roll
+	var a := weapon.atk() * stat_roll * masterwork_mult()
 	if prime:
 		a *= PrimeUpgrade.atk_mult(prime_level)
 	return a
@@ -105,7 +107,7 @@ func stat_bonus() -> StatBlock:
 	var s := StatBlock.new()
 	if not is_weapon():
 		var own := armor.stats()
-		s = own.scaled(stat_roll)
+		s = own.scaled(stat_roll * masterwork_mult())
 		s.resistances = own.resistances.duplicate()
 	for a in affixes:
 		match a.kind:
@@ -247,6 +249,8 @@ func display_name() -> String:
 	var n := base_name()
 	if prime:
 		n = "Prime " + n + ("" if prime_level == 0 else " +%d" % prime_level)
+	if masterwork > 0:
+		n += " Mk%d" % masterwork   # step 205: never "+N", which is the Prime level
 	if perk != &"":
 		n += " · " + perk_name()
 	return n
@@ -339,11 +343,30 @@ func describe(tech: float = -1.0) -> String:
 	lines.append("Chip slots %d" % chip_slots)
 	for c in chips:
 		lines.append("  [%s]" % (ChipHelp.effect_line(c) if c else "empty"))
-	lines.append("Roll %d%% · sells for %d gold" % [roundi(stat_roll * 100), sell_price()])
+	lines.append("%s · sells for %d gold" % [roll_line(), sell_price()])
 	return "\n".join(lines)
 
 
 const STAT_SHORT := ["HP", "MP", "STR", "DEF", "SPI", "WIS", "SPD"]
+
+
+## Step 205: the masterwork share on the piece's own stats (1.0 at level 0).
+func masterwork_mult() -> float:
+	return 1.0 + Tuning.MASTERWORK_PER_LEVEL * masterwork
+
+
+## Step 204: where the stat roll sits in its rarity's range, 0 (worst) to 1 (best); outside it (old saves, the
+## slice's fixed pieces) it is clamped.
+func roll_quality() -> float:
+	var r: Array = Tuning.STAT_ROLL[rarity]
+	return clampf((stat_roll - r[0]) / maxf(0.001, r[1] - r[0]), 0.0, 1.0)
+
+
+## "Roll 112% (92-118%, top roll)".
+func roll_line() -> String:
+	var r: Array = Tuning.STAT_ROLL[rarity]
+	return "Roll %d%% (%d–%d%%%s)" % [roundi(stat_roll * 100), roundi(r[0] * 100), roundi(r[1] * 100),
+		", top roll" if roll_quality() >= Tuning.TOP_ROLL else ""]
 
 
 func price() -> int:

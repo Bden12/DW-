@@ -280,6 +280,7 @@ static func _gear_to(g: GearItem) -> Dictionary:
 		"chips": chips,
 		"affixes": g.affixes,
 		"rerolls": g.rerolls,   # step 165 (B10)
+		"masterwork": g.masterwork,   # step 205
 		"warped": g.warped,   # step 169 (B11)
 		"bought": g.bought,
 		"locked": g.locked,
@@ -350,6 +351,7 @@ static func _gear_from(d: Dictionary) -> GearItem:
 	g.relic_id = StringName(d.get("relic", "")) if g.is_weapon() else &""
 	g.locked = bool(d.get("locked", false))
 	g.rerolls = maxi(int(d.get("rerolls", 0)), 0)   # step 165 (B10): older saves have none
+	g.masterwork = clampi(int(d.get("masterwork", 0)), 0, Tuning.MASTERWORK_MAX)   # step 205: older saves have none
 	g.warped = bool(d.get("warped", false))   # step 169 (B11): older saves have none
 	if not g.is_weapon():
 		g.perk = _perk_from(d, g)

@@ -409,6 +409,24 @@ selling uses its own rarity curve 1/2/3/4/6 (`SELL_RARITY_VALUE`; Common and Rar
 Field 1,275, Normal 4,534 (-14%), Hard 32,564 (2.1x pickups). Enemy XP, shards and gold per level moved to `Tuning`
 (`ENEMY_*_PER_LEVEL`, unchanged 10 / 4 / 3). Left open: gold sinks that feed builds (Sapstones and components for gold at the Forge).
 
+**Grind pass (step 203).** Owner: "it should feel like a grind". Pace (the agent's default, the owner gave none): **the form
+tree takes about 6–8 Hard clears, not one.** `TREE_COST` x2 (240 / 600 / 1,200) and `TREE_CLIMB` 0.08 to 0.30: a form tree
+15,150 to **80,580** shards (about 64% of field + Normal + 6 Hard clears at ~19,100 shards each); the first nodes stay cheap
+(240, 312, 384, ...: about 10 after the first Normal clear, was about 20) and the late ones cost ~3,000. The climb is shared,
+so an element primary goes 10,935 to **19,225** shards (cores still gate it). Ring spends scale with it (2,500 / 5,000, still
+about six nodes before a keystone); a keystone bought before step 203 under today's ring spend is grandfathered (refunds around
+it only check the path). Refunds return what was paid, so old saves gain nothing. Rarity is scarce again (GDD 07); with it the
+Hard selling haul fell to about 20,600-24,500 gold a clear (**1.5x** the ~14,000 picked up; under step 198's 2x).
+**Normal selling fell too** (5,274 to 2,564-4,023 a clear: total gold ~9.5k to ~7.2k), against step 198's "Normal stays near
+today's"; left as is pending the owner (the grind ask and playtest 1's "+50% sell" pull opposite ways).
+Dismantle shards, components and Prime fodder fall with rarity too, on purpose. The `_early` preset (3 arm nodes) now costs ~936.
+
+**Gold sink (step 205).** After step 203 a Normal clear brings ~7,000 gold (pickups + selling) and a Hard clear ~35,000.
+Target: **Mk 10 on one Gamma piece costs about 2-3 Hard clears; the first Mks fit a Normal clear.** Masterwork (GDD 06): +2% own
+stats a Mk (+20% at Mk 10, under one grade step, so grade still sets the size of the numbers), gold 0.6 x grade price x 1.5^Mk:
+Alpha 6,800, Beta 27,000, Gamma 81,600, Delta 204,000 to Mk 10 for a weapon; three worn pieces at Gamma about 250,000 (7 Hard
+clears). The Forge also sells Sapstones and components for gold. The bot never masterworks, so balance runs can't see it.
+
 ## Build variety and GDD 09 re-measure (step 183, plan row B15 part 2)
 **Tools.** `BuildPresets` (data: tree arm, ascendancy, primary element tree, chips, perk, relics) puts a named build on the
 player at the start of any bot run: `-- --spire --build cindrel_crit` (also `_parry`, `_burn`, `_tank`, `_caster`; `_early` = the

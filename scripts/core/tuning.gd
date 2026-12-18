@@ -351,6 +351,20 @@ const REROLL_MAX_MULT := 5.0                                      # the price st
 const TARGET_CHEST_MIN_RARITY := Enums.Rarity.RARE
 ## Rotating themed vendor (the Curio Trader): stock size, premium over the normal price, Rare+ only.
 const CURIO_STOCK := 4
+# --- Masterwork and Forge stock (step 205, grind pass; GDD 06, GDD 22 Economy targets) -------------
+## +1..+10 on any piece of gear: each level adds this share to the piece's own ATK or armor stats (a full +10 is +20%,
+## well under one grade step). Level L -> L+1 costs PRICE_[grade] x SHARE x GROWTH^L gold (a Gamma piece to +10 about
+## 82,000: 2-3 Hard clears; Alpha +1..+3 a few hundred), plus a Sapstone of the piece's tier at the STONE_LEVELS.
+## Never part of buy, sell or dismantle prices (no gold loop); lost with the piece.
+const MASTERWORK_MAX := 10
+const MASTERWORK_PER_LEVEL := 0.02
+const MASTERWORK_GOLD_SHARE := 0.6
+const MASTERWORK_GOLD_GROWTH := 1.5
+const MASTERWORK_STONE_LEVELS := [5, 10]
+## The Forge sells what gates rerolls, corruption and Prime levels, dear enough not to replace the Gate Siege or
+## dismantling: Sapstones Rough / Clear / Radiant, and one weapon family's component.
+const FORGE_SAPSTONE_PRICE := [1500, 5000, 15000]
+const FORGE_COMPONENT_PRICE := 1000
 const CURIO_PREMIUM := 2.5
 const CURIO_EPIC_CHANCE := 0.25
 const PRIME_EVERY_N := 4                      # +3 / +10 effects fire on every 4th attack
@@ -425,21 +439,31 @@ const GRADE_OVERLOAD_BONUS := 2
 const GRADE_DOWNSHIFT_CHANCE := 0.15
 const CHIP_SLOTS := [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5]]   # by Rarity
 const AFFIX_COUNT := [0, 1, 2, 3, 3]                            # by Rarity
-const STAT_ROLL := [[0.90, 1.00], [0.95, 1.05], [1.00, 1.10], [1.05, 1.15], [1.10, 1.20]]
+## Step 204 (grind pass): about 2.5x the spread, same middle (was 0.90-1.00 ... 1.10-1.20), so a great roll of a
+## grade is worth farming and a great Common can beat a poor Rare. GearItem.roll_quality says where a roll sits.
+const STAT_ROLL := [[0.85, 1.05], [0.88, 1.12], [0.92, 1.18], [0.96, 1.24], [1.00, 1.30]]
+## Step 204: a bonus affix's size rolls in this range (was 0.8-1.2), the same draw for its stat and % parts.
+const AFFIX_ROLL := [0.7, 1.3]
+## A roll this far up its rarity's range is called a "top roll" on the item.
+const TOP_ROLL := 0.9
 ## Per enemy rank: item chance, item rolls, rarity floor, {rarity: weight mult}
 ## Step 195 (playtest 2 E1, "too many drops, about 25% fewer"): per Enums.Mode, the share of the table's item chance
 ## and rolls that is kept. Chance is multiplied; a table's rolls are scaled and rounded at random (a guaranteed
 ## table never drops below one item). Rarity weights are untouched.
 const DROP_VOLUME := [0.75, 0.75, 0.75, 0.75]
+## Step 203 (grind pass, GDD 07): rarity is scarce again. A Hard clear dropped ~2 Common, 20 Rare, 12 Epic gear
+## (Elites: 2 rolls, Rare floor, Epic x3). Now only Super Elites, bosses and hidden chests keep a floor; the rest
+## weight Rare/Epic up instead. Target per Hard clear: ~3-4 Epic gear, a Legendary every ~2 (measured 6 Epic before
+## hidden chests lost their floor: there are ~4 a Hard run, 12 rolls).
 const DROP_TABLE := {
 	"normal":      {"chance": 0.12, "rolls": 1, "floor": 0, "mults": {}},
-	"rare":        {"chance": 0.60, "rolls": 1, "floor": 1, "mults": {}},
-	"elite":       {"chance": 1.00, "rolls": 2, "floor": 1, "mults": {2: 3.0}},
-	"super_elite": {"chance": 1.00, "rolls": 3, "floor": 2, "mults": {3: 4.0}},
-	"mini_boss":   {"chance": 1.00, "rolls": 2, "floor": 1, "mults": {}},
+	"rare":        {"chance": 0.60, "rolls": 1, "floor": 0, "mults": {1: 3.0}},
+	"elite":       {"chance": 1.00, "rolls": 1, "floor": 0, "mults": {1: 3.0, 2: 2.0}},
+	"super_elite": {"chance": 1.00, "rolls": 2, "floor": 1, "mults": {2: 2.0, 3: 2.0}},
+	"mini_boss":   {"chance": 1.00, "rolls": 2, "floor": 0, "mults": {1: 3.0, 2: 2.0}},
 	"boss":        {"chance": 1.00, "rolls": 3, "floor": 1, "mults": {}},
-	"chest":       {"chance": 1.00, "rolls": 2, "floor": 1, "mults": {}},
-	"hidden_chest": {"chance": 1.00, "rolls": 3, "floor": 1, "mults": {2: 3.0}},
+	"chest":       {"chance": 1.00, "rolls": 2, "floor": 0, "mults": {1: 2.0}},
+	"hidden_chest": {"chance": 1.00, "rolls": 3, "floor": 0, "mults": {1: 3.0, 2: 3.0}},   # ~4 a Hard run: was half the Epics
 	# A smashed urn (step 40): a few coins (the scene adds them), now and then an item.
 	"urn":         {"chance": 0.15, "rolls": 1, "floor": 0, "mults": {}},
 }
@@ -546,10 +570,12 @@ const KO_SHARD_LOSS := 0.10
 const STAT_BUY_AMOUNT := [10.0, 5.0, 1.0, 1.0, 1.0, 1.0, 1.0]
 # --- Passive trees (step 158, GDD 22; every price provisional until B15's economy pass) ------
 ## Base shard price of a node by kind; it climbs by TREE_CLIMB per node already owned in that tree.
-const TREE_COST := {&"small": 120.0, &"notable": 300.0, &"key": 600.0}
-const TREE_CLIMB := 0.08
+## Step 203 (grind pass): x2 base and a 0.30 climb (was 120/300/600, 0.08): a form tree 15,150 -> 80,580 shards,
+## about 6 Hard clears at 64% of shard income (GDD 22 Economy targets). The climb is shared with element trees.
+const TREE_COST := {&"small": 240.0, &"notable": 600.0, &"key": 1200.0}
+const TREE_CLIMB := 0.30
 ## Shards that must be spent in a tree before one of its keystones can be bought (the outer ring).
-const TREE_RING_SPEND := 700
+const TREE_RING_SPEND := 2500   # step 203: was 700; still about 6 nodes before a keystone
 ## The share of a node's price a refund gives back (a respec stone gives back all of it).
 const TREE_REFUND := 0.70
 ## Step 167 (B14, GDD 22 Element trees): five trees bought with shards AND Aether Cores of that element.
@@ -557,7 +583,7 @@ const TREE_REFUND := 0.70
 ## (a primary 5 cores, about 14 Distorted clears at a boss core chance of ~0.35; was 14 cores, ~40 clears).
 const ETREE_COST := {&"small": 480.0, &"notable": 1200.0, &"key": 2400.0}
 const ETREE_CORES := {&"small": 0, &"notable": 1, &"key": 2}
-const ETREE_RING_SPEND := 3500
+const ETREE_RING_SPEND := 5000   # step 203: was 3500; still about 6 nodes
 ## A secondary element tree stops at this tier (the primary goes to tier 3, the keystone).
 const ETREE_SECONDARY_TIER := 1
 ## Burst effects (ElementBurst): damage as a share of the triggering hit (or Strength when there is none),
@@ -606,6 +632,7 @@ static func sell_ratio(grade: int) -> float:
 const DISMANTLE_COMPONENTS := [1, 2, 3, 4, 6, 8, 12]
 const DISMANTLE_RARITY_BONUS := [0, 1, 2, 4, 6]
 const DISMANTLE_GOLD_RATIO := 0.5      ## of the sell price: selling stays the better gold deal
+const LOOT_FILTER_ARMOR_SHARE := 0.25  ## step 208: armor the loot filter scraps pays this share of a dismantle's gold and shards (minimal: no interaction)
 const DISMANTLE_SHARDS := [5, 10, 20, 40, 80, 160, 320]   ## by grade, times the rarity value
 const DISMANTLE_DISK_CHANCE := 0.25     ## every dismantle may also give 1-2 random disks (never the Gate Disk)
 const DISMANTLE_WARN_GRADE := 3        ## Delta and up, Epic and up, or any Prime asks twice

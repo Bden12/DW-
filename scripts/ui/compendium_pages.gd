@@ -98,8 +98,12 @@ static func modifier_entries(c: Dictionary) -> Array:
 	var drows := []
 	for k in Tuning.DROP_TABLE:
 		var d: Dictionary = Tuning.DROP_TABLE[k]
-		drows.append([String(k).replace("_", " ").capitalize(), B.pct(d.chance), str(d.rolls), Enums.RARITY_NAMES[d.floor] + " or better"])
-	rb += B.h("Drops by source") + B.table(["Source", "Item chance", "Rolls", "At least"], drows)
+		var better: Array = []
+		for r in d.mults:
+			better.append("%s %s" % [Enums.RARITY_NAMES[r], B.mult(d.mults[r])])
+		drows.append([String(k).replace("_", " ").capitalize(), B.pct(d.chance), str(d.rolls), Enums.RARITY_NAMES[d.floor] + " or better",
+			", ".join(better) if not better.is_empty() else "-"])
+	rb += B.h("Drops by source") + B.table(["Source", "Item chance", "Rolls", "At least", "Better odds"], drows)
 	rb += B.note("A pity bonus adds %s to the Legendary weight after every drop that is not Legendary or better, and resets when one drops." % B.pct(Tuning.PITY_PER_MISS))
 	out.append(_e("Item rarity and grades", "gold", rb, "LOOT"))
 	# Modes.
@@ -504,8 +508,19 @@ static func _forge_entry(c: Dictionary) -> Dictionary:
 		["Reroll", B.pct(Tuning.CORRUPT_ODDS.reroll), "one random perk or affix changes"],
 		["Twist", B.pct(Tuning.CORRUPT_ODDS.twist), "the perk becomes a glass perk: a big upside, and you take more damage"],
 		["Nothing", B.pct(Tuning.CORRUPT_ODDS.none), "the price is spent and nothing changes"]])
+	# Step 205: masterwork and the Forge's stock.
+	b += B.h("Masterwork") + B.p("Any piece, worn or in the bag, goes up one Mk at a time to Mk %d. Each Mk adds %s to the piece's own ATK or armor stats (Mk %d: %s). Gold climbs ×%s a Mk, and Mk %s also take a Sapstone of its tier. Nothing can fail; the Mks leave with the piece if you sell or dismantle it, and never change its price." % [
+		Tuning.MASTERWORK_MAX, B.pct(Tuning.MASTERWORK_PER_LEVEL), Tuning.MASTERWORK_MAX, B.pct(Tuning.MASTERWORK_PER_LEVEL * Tuning.MASTERWORK_MAX),
+		str(Tuning.MASTERWORK_GOLD_GROWTH), " and ".join(Tuning.MASTERWORK_STONE_LEVELS.map(func(v): return str(v)))])
+	var mrow := ["Weapon, Mk 0 → %d" % Tuning.MASTERWORK_MAX]
+	for g in Enums.Grade.values():
+		var probe := GearItem.of_weapon(SliceContent.weapon("Longblade", g))
+		mrow.append(str(Masterwork.cost_to_max(probe)))
+	b += B.table(["Gold"] + Enums.GRADE_NAMES.map(func(g): return g), [mrow])
+	b += B.p("Forge stock: Sapstones %s gold (Rough / Clear / Radiant), any weapon family's component %d gold." % [
+		" / ".join(Tuning.FORGE_SAPSTONE_PRICE.map(func(v): return str(v))), Tuning.FORGE_COMPONENT_PRICE])
 	b += B.note("The Forge also upgrades Prime weapons and switches their effects (see Prime gear), and opens targeted chests.")
-	return _e("The Forge: reroll and corruption", "upgrade", b, "CRAFTING")
+	return _e("The Forge: reroll, corruption and masterwork", "upgrade", b, "CRAFTING")
 
 
 ## Targeted goal chests and the Curio Trader (step 165).
@@ -832,7 +847,7 @@ static func more_body(id: String, c: Dictionary) -> String:
 				["Value", ", ".join(Tuning.FODDER_GRADE_VALUE.map(func(v): return str(v)))],
 				["Rarity", ", ".join(Tuning.FODDER_RARITY_VALUE.map(func(v): return B.mult(v)))]], true)
 			b += B.note("Spire Cores are needed at levels %s." % ", ".join(Tuning.PRIME_MATERIAL_LEVELS.map(func(v): return "+%d" % v)))
-			b += B.p("The Forge does more: it switches a Prime weapon's effects (Modifiers and modes, Prime gear), rerolls one perk or affix on any piece, corrupts a piece once for a gamble, and opens targeted chests. Those are under Chips, relics, tech and disks: The Forge: reroll and corruption, and Targeted chests and the Curio Trader.")
+			b += B.p("The Forge does more: it switches a Prime weapon's effects (Modifiers and modes, Prime gear), rerolls one perk or affix on any piece, masterworks any piece, sells Sapstones and components, corrupts a piece once for a gamble, and opens targeted chests. Those are under Chips, relics, tech and disks: The Forge: reroll, corruption and masterwork, and Targeted chests and the Curio Trader.")
 			return b
 		"shardkeeper":
 			var rows := []

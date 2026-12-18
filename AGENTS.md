@@ -47,7 +47,7 @@ This file is read by every agent (Claude Code through `CLAUDE.md`, Codex, others
 - **Items, economy and modes** (skills `item-economy`, `difficulty-mode`; GDD 06, 07, 10): numbers in `Tuning`,
   every new save field read with a default, every per-mode array as long as `Enums.Mode`. Tools and tests that need the game load `scenes/test_arena.tscn`.
 - **UI** follows GDD 16 (skill `ui-feature`; `UiStyle`, `SignalPalette`, `UiIcon`, `GameMenus.gear_entry`):
-  edge-ranked HUD, colour never the only signal, prompts from `PlayerInput.short_name`. Check with `tools/sh/render.sh screenshot_camp <camp|hurt|bag|weapons|shop>`.
+  edge-ranked HUD, colour never the only signal, prompts from `PlayerInput.short_name`; after any UI or settings change menus must still fit and scroll (skill `menu-fit`). Check with `tools/sh/render.sh screenshot_camp <camp|hurt|bag|weapons|shop>`.
 
 ## Working here (every agent)
 - **Start every task with the `lean-session` skill** (anchors instead of exploring, `peek.py` for
@@ -81,7 +81,7 @@ Each skill's one-line description says when to use it; read its `SKILL.md` only 
 `setup`, `creature-model`, `creature-animation`, `enemy-kind`, `weapon-family`, `dungeon`,
 `field-area`, `region`, `sfx`, `sfx-rework`, `benchmark`, `trailer`, `verify-and-ship`, `lean-session`,
 `test-scope`, `session-sync`, `balance-pass`, `handoff`, `research`, `ui-feature`, `settings-option`,
-`item-economy`, `difficulty-mode`, `playtest-round`, `docs-sync`, `skill-authoring`, `jump-course`. Scripts: `setup.sh`, `env.sh` (source it:
+`item-economy`, `difficulty-mode`, `menu-fit`, `playtest-round`, `docs-sync`, `skill-authoring`, `jump-course`. Scripts: `setup.sh`, `env.sh` (source it:
 `$GODOT`, `$BPY`), `check.sh`, `render.sh`, `branches.sh`, `peek.py`, `bench.sh`, `trailer.sh`,
 `import.sh`, `rebuild_models.sh`, `glb_tris.py`, `shrink_pngs.py`, `sync_skills.py`. When a process changes or teaches a
 lesson, update its skill.

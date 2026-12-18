@@ -1292,6 +1292,9 @@ func _collect_item(p: PlayerController, item: Dictionary) -> bool:
 	var inv := p.progress.inventory
 	match item.type:
 		"gear":
+			if LootFilter.matches(p.progress, item.item):
+				hud.message(LootFilter.hud_line(item.item, LootFilter.salvage(p.progress, item.item, rng)), 4.0)
+				return true
 			if not inv.add_gear(item.item):
 				hud.message("Bag full! (%d / %d) Sell something at camp." % [inv.gear.size(), inv.capacity], 3.0)
 				return false
