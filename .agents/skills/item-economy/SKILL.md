@@ -1,6 +1,6 @@
 ---
 name: item-economy
-description: Add or change ShardFall gear, chips, relics, disks, materials and the economy: shop prices, sell/dismantle, item lock, bag size, loot by mode, rewards, old saves still loading, Compendium entry. Use for a new item, a price or drop-rate change, or "the economy feels off".
+description: Add or change ShardFall gear, chips, relics, disks, materials and the economy: shop prices, sell/dismantle, item lock, bag size, loot by mode, rewards, old saves loading. Use for a new item, a price or drop-rate change, or "the economy feels off".
 ---
 
 # Items and economy

@@ -1,6 +1,6 @@
 ---
 name: dungeon
-description: Build or extend a ShardFall dungeon: TileLayout text map, rooms, ambushes, floor hazards, dressing, 2-4 secret walls, levers/gates/keys, boss arenas, minimap, bot route and tests. Use for a new dungeon, floor or wing, or changes to a dungeon's layout, hazards or secrets.
+description: Build or extend a ShardFall dungeon: TileLayout text map, rooms, ambushes, floor hazards, dressing, 2-4 secret walls, levers/gates/keys, boss arenas, bot route. Use for a new dungeon, floor or wing, or changes to a dungeon's layout, hazards or secrets.
 ---
 
 # Dungeons

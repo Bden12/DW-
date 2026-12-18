@@ -1,6 +1,6 @@
 ---
 name: docs-sync
-description: Bring ShardFall's overview docs up to date with main (README, ROADMAP progress, GDD index and glossary, finished plans, stale facts in AGENTS.md and skills) from git log, in one cheap pass. Use when docs lag, after a batch of steps or a playtest round, or when asked to update the docs.
+description: Bring ShardFall's overview docs up to date with main (README, ROADMAP progress, GDD index and glossary, finished plans, stale facts in AGENTS.md and skills). Use when docs lag, after a batch of steps or a playtest round, or when asked to update the docs.
 ---
 
 # Docs sync

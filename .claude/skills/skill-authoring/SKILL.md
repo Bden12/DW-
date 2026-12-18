@@ -1,6 +1,6 @@
 ---
 name: skill-authoring
-description: Write, edit or split a ShardFall skill so it works in Claude Code, Codex and ChatGPT and stays cheap to load: one-line description, short SKILL.md, side files, sync to .agents/skills, ChatGPT zips. Use when adding or changing a skill, or when a skill or AGENTS.md has grown long.
+description: Write, edit or split a ShardFall skill so it works in Claude Code, Codex and ChatGPT and stays cheap to load: short description and SKILL.md, side files, sync, ChatGPT zips. Use when adding or changing a skill, or when a skill or AGENTS.md has grown long.
 ---
 
 # Skill authoring (one skill, three tools, little reading)
@@ -18,7 +18,8 @@ description: Write, edit or split a ShardFall skill so it works in Claude Code, 
 Each tool loads **every skill's description, every session**; the body loads only when the skill is used,
 and side files only when the body sends you there. So:
 1. **Description: one sentence of what + "Use when/for ..." with the words a user would say.** At most
-   300 characters; all of them together under 7000 (Codex keeps about 8000). `sync_skills.py` reports the total.
+   400 characters; all of them together under 10000 (raised from 7000; Codex keeps only about 8000, so past that
+   it may drop skills from its list). `sync_skills.py` reports the total.
 2. **`SKILL.md` body: what is needed on most runs**, about 6 KB at most: anchors (files, functions, Tuning
    names), the steps, the rules. No history, no long examples.
 3. **Rare detail goes in a side file** (`kinds.md`, `LESSONS.md`, `more.md` ...) with a **one-line pointer** in
