@@ -112,20 +112,21 @@ static func _surge_wave(f: FieldArea, ev: Dictionary) -> void:
 			f.rng.randi() | 1, f.mode, Affinity.roll(f.rng, Enums.Variant.NORMAL, f.mode, f.affinity_weights))
 		var a: float = f.rng.randf() * TAU
 		f.add_child(e)
-		e.position = ev.at + Vector3(cos(a), 0, sin(a)) * (BloomSurge.RADIUS - 1.0) + Vector3(0, 0.1, 0)
+		e.position = f.settle(ev.at + Vector3(cos(a), 0, sin(a)) * (BloomSurge.RADIUS - 1.0) + Vector3(0, 0.1, 0), ev.at)
 		f.event_enemies.append(e)
 		f.enemy_spawned.emit(e)
 
 
 static func _scout(f: FieldArea, ev: Dictionary) -> void:
-	var made := f._pack_recipe(ev.at + Vector3(2.5, 0, 0), "guard")
+	# The cage first, so the guard's spots clear its bars (step 192).
+	var cage := ScoutCage.new()
+	cage.position = ev.at
+	f.add_child(cage)
+	var made := f._pack_recipe(f.settle(ev.at + Vector3(3.5, 0, 0), ev.at), "guard")
 	for e in made:
 		f.pack_enemies.erase(e)
 		e.make_sentry(2.5, 1.15)
 		f.event_enemies.append(e)
-	var cage := ScoutCage.new()
-	cage.position = ev.at
-	f.add_child(cage)
 	var chest := f._chest(spot_near(f, ev.at, CAGE_CHEST_FROM, CAGE_CHEST_TO), "chest")
 	ev["node"] = cage
 	ev["cage"] = cage
@@ -240,7 +241,7 @@ static func _decoy_ambush(f: FieldArea, ev: Dictionary, at: Vector3) -> void:
 			f.rng.randi() | 1, f.mode, Affinity.roll(f.rng, Enums.Variant.NORMAL, f.mode, f.affinity_weights))
 		var a := TAU * i / DECOY_AMBUSH_SIZE
 		f.add_child(e)
-		e.position = at + Vector3(cos(a), 0, sin(a)) * 2.0 + Vector3(0, 0.1, 0)
+		e.position = f.settle(at + Vector3(cos(a), 0, sin(a)) * 3.2 + Vector3(0, 0.1, 0), at)
 		f.event_enemies.append(e)
 		f.enemy_spawned.emit(e)
 

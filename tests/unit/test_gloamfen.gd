@@ -129,3 +129,20 @@ func test_region_def_reads_the_fen_recipes_and_hunt_kinds() -> void:
 
 func add_child_free(n: Node) -> void:
 	TestCase.tree.root.add_child(n)
+
+
+## Step 192 (collision audit, tools/field_audit.gd): packs and event rings used to put enemies in pools,
+## water, rock and the causeway beside the pack's cell. Several builds, as the commander's angle and the
+## events roll by chance.
+func test_pack_and_event_spawns_stand_on_open_ground() -> void:
+	for sd in 6:
+		var f := GloamfenField.new()
+		f.rng.seed = sd + 1
+		f.mode = [Enums.Mode.NORMAL, Enums.Mode.HARD, Enums.Mode.NIGHTMARE][sd % 3]
+		f.zone_min = 16
+		f.zone_max = 21
+		add_child_free(f)
+		for e in f.pack_enemies + f.event_enemies:
+			if is_instance_valid(e) and e.kind != "Sporewing" and e.kind != "Stormwing":
+				var c := f.layout.cell_of(e.position)
+				check(f.open_at(e.position), "seed %d: %s spawns on '%s' at cell %s" % [sd + 1, e.kind, f.layout.at(c.x, c.y), str(c)])

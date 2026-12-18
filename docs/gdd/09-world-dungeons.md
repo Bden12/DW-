@@ -340,6 +340,18 @@ vent); Stilthome's stone only travels home; the idol return is a root wall that 
 
 Check: `tools/sh/check.sh --region gloamfen`; look: `render.sh screenshot_field gloamfen out.png`. The fen still uses Saltmere's ground palette; a boggier tint is a later art pass.
 
+### Collision audit (step 192)
+Playtest: "Region 2 collision detection needs work." `tools/field_audit.gd -- gloamfen` builds the field on six seeds and
+three modes and walks a capsule over it on a 1 m grid (idols dark, then lit with the causeway up): LEAK (a reachable spot in
+rock, water, a root wall or off the map), PIT (open ground with no floor), PROP (a visible prop with no collider under it),
+SHOT (rock a shot flies through, a tall solid with `SHOTS_PASS`), STUCK (a spawn on pools, water, rock or inside a prop;
+a nav path a body can't follow). Result: the walls, floor and shot rules were sound; the fault was **spawns**. Packs, the
+commander's ring, the Rampager and event rings (scout guard, elite, bloom surge, decoy ambush) put enemies on pool, water,
+causeway and rock cells beside the pack's cell, or inside the scout's cage. `FieldArea.settle(p, center)` now keeps a spawn
+on open ground clear of props (turn the ring, then draw it in to 70%); the scout builds its cage first. Left as designed:
+the Rotbloom maws and ward pods (spawn points, no collider), pickups (blooms, chests' lids), course ramps (slopes). Test:
+`test_gloamfen.test_pack_and_event_spawns_stand_on_open_ground`.
+
 ### The Blight Siege (step 130)
 Region 2's Gate Siege (GDD 19's loop; `GateSiege` configured from `RegionDef.gloamfen().siege`, region 1's numbers
 untouched). The arena is the field's north-east corner, rows 1-5, cols 28-45 of the map (`tools/gloamfen_map.py`
