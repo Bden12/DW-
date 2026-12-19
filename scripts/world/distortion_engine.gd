@@ -46,6 +46,7 @@ func _ready() -> void:
 	light.omni_range = 4.0
 	light.position = Vector3(0, 1.8, 0)
 	add_child(light)
+	DistortFx.engine(self)   # step 253 (V9): counter-turning ribbon rings and rising motes
 
 
 func _box(at: Vector3, size: Vector3, mat: Material) -> void:
