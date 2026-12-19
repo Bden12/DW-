@@ -164,7 +164,7 @@ Game code only ever calls these names (`CreatureModel.ACTIONS`). Stand-ins anima
 | `strike` | no | an enemy's blow after its wind-up | 0.4 s (contact 22%) |
 | `shoot` | no | a shot (player or enemy) | 0.2–0.35 s recoil (contact 12%) |
 | `cast` | no | a spell, or an enemy spell bolt | 0.45 s (release 52%), arms up, core flares |
-| `hit` | no | took damage (never interrupts an attack, wind-up or cast) | 0.4 s, leans away from the attacker |
+| `hit` | no | took damage (never interrupts an attack, wind-up or cast) | 0.4 s, steps back away from the attacker, head snapped back (backward lean capped at 0.3 rad, `MAX_BACK_LEAN`: a deeper one folds the rigid body at the waist) |
 | `special` | no | the enemy's telegraphed special | timed so its slam (52%) lands with the telegraph |
 | `die` | no, holds | knocked out; an enemy's corpse | 0.9 s: knocked up, falls, bounces once |
 

@@ -115,8 +115,8 @@ const KEYS := {
 		[1.0, {}, "io"]],
 	# Flinch away from the blow (lean/roll are turned toward the attacker in _evaluate), overshoot back.
 	"hit": [
-		[0.12, {"lean": -0.55, "lunge": -0.22, "sq": -0.14, "head": -0.35, "arm": -0.7, "off": -0.7, "twist": 0.2}, "out"],
-		[0.35, {"lean": -0.45, "lunge": -0.2, "sq": -0.08, "head": -0.25, "arm": -0.5, "off": -0.5, "twist": 0.15}, "out"],
+		[0.12, {"lean": -0.3, "lunge": -0.3, "sq": -0.14, "head": -0.4, "arm": -0.7, "off": -0.7, "twist": 0.2}, "out"],
+		[0.35, {"lean": -0.24, "lunge": -0.26, "sq": -0.08, "head": -0.3, "arm": -0.5, "off": -0.5, "twist": 0.15}, "out"],
 		[0.6, {"lean": 0.08, "lunge": 0.02, "sq": 0.04, "head": 0.08}, "io"],
 		[1.0, {}, "io"]],
 	# Knocked up and back, a fall that speeds up (the whole body tips over its heels), one
@@ -353,6 +353,7 @@ func hold_off(weapon: Node3D) -> void:
 
 ## Actions in which a two-handed weapon's off hand lets go (the free arm does its own move).
 const GRIP_RELEASE := ["cast", "special", "hit", "die"]
+const MAX_BACK_LEAN := 0.3        # rad: the most an action leans the body back (see _animate)
 var _grip_w := 0.0                # 0..1: how far the off hand is on the weapon's second grip
 var _arm_in_w := 0.0              # 1 at rest, aiming, firing and wind-ups; 0 in a swing
 var _hand_l: Node3D
@@ -371,10 +372,10 @@ func _two_hand_grip(delta: float) -> void:
 	_grip_w = lerpf(_grip_w, 1.0 if on else 0.0, MoveFeel.smooth(14.0, delta))
 	var swing := _action != "" and not (_action in MoveSets.HOLDS or _action == "shoot" or _action.ends_with("_shot"))
 	_arm_in_w = lerpf(_arm_in_w, 1.0 if on and not swing else 0.0, MoveFeel.smooth(10.0, delta))
-	# How far the weapon arm may turn in: freely at rest, a little in a swing.
-	var max_in := lerpf(float(_weapon_r.get_meta("off_grip")[2]), PI, _arm_in_w)
 	if _grip_w < 0.01 or not is_instance_valid(_weapon_r) or not _weapon_r.has_meta("off_grip"):
 		return
+	# How far the weapon arm may turn in: freely at rest, a little in a swing.
+	var max_in := lerpf(float(_weapon_r.get_meta("off_grip")[2]), PI, _arm_in_w)
 	if not is_instance_valid(_hand_l):
 		_hand_l = find_child("hand_l", true, false) as Node3D
 		if _hand_l == null:
@@ -767,7 +768,9 @@ func _animate(delta: float) -> void:
 	_tumble_z_applied = tum_z
 	position.y += lift_all - _lift_applied   # additive, so whoever placed the model keeps control
 	_lift_applied = lift_all
-	var a_lean := _ch("lean")
+	# The body is one rigid piece pivoting at the hips (no spine), so a deep backward lean folds it
+	# at the waist over bent legs ("breaking its back"); recoil goes into lunge and head instead.
+	var a_lean := maxf(_ch("lean"), -MAX_BACK_LEAN)
 	var a_sq := _ch("sq")
 	var lunge := _ch("lunge")
 	if hips:
