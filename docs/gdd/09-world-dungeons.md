@@ -493,6 +493,8 @@ level +2). Six specimen tanks stand on a ring 8.5 m out, each piped up to 4.6 m 
 **pipe run** (the opening: a burst that misses leaves it stuck half out of a tank), the **pounce chain** (Shock puddles),
 and below half health the **graft surge** (it drinks an unbroken tank to heal 10%; smash the tanks to deny it), while the
 pen's two coolant vents wake (tag `pn_vents`). Two phases, as fits a mini-boss. Clearing the pen drops the **Override Key**.
+The bot's fight takes about 38 s (one pipe run whose burst caught it, so no stuck window; one heal denied, its blows broke
+the tank; toppled twice); the bot checks it fought in the pen and ran the pipes. Balance is R3-19's.
 
 ### Dungeon events (step 134)
 The dungeon twin of the field events: `e` event spots in a `TileLayout` map (a room of at least 3x3 cells, so a
