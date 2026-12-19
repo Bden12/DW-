@@ -25,6 +25,7 @@ merging several branches, run what scope.py names for the merged files. `--full`
 | Region 2 siege (`rot_*`); the shared `gate_siege`/`siege_lane` (both regions) | `--region gloamfen --at siege` (+ `--region aetherworks --at siege`) | 3 min |
 | Region 2 field, or two of its parts | `check.sh --region gloamfen` (whole route) | 8 min |
 | Region 3 (Aetherworks, the Crucible, robots); its Lockdown Siege alone: `--at siege` | `check.sh --region aetherworks` | |
+| Specimen Zero (the Crucible's boss) alone, from the lift's landing | `check.sh --region aetherworks --at boss` | |
 | Region 1 across two of field / Spire / late | `check.sh --split` (smoke, spire, late and the title bot side by side) | 5.5-7 min |
 | The `FULL_ONLY_CHECKS` (all kinds met, the first clear's Prime drop, Hard unlocked by it, a fresh field next trip): how a run carries from one area into the next | `check.sh --full` (one playthrough), with `FORCE_CHECK=1` | ~14 min |
 | Enemy HP, defence, player damage, weapons (hits to kill) | `tools/hits_table.gd` (seconds), then a `--spire` balance pass | |
@@ -121,3 +122,6 @@ confirm how rooms feel with a balance pass. It needs the Spire entry save for th
 - The unit runner calls every test in one frame: a node a test adds to the tree must be `free()`d,
   never `queue_free()`d, or it stays for the rest of the run (step 161: a leftover enemy at the origin
   broke `test_gun_aim`'s raycasts). Failures in another file after yours? Suspect a leftover node.
+- **One unit-test file while iterating (step 247):** `FORCE_CHECK=1 TEST_ONLY=<part of the file name> $GODOT --headless
+  --path . --script res://tests/run_tests.gd` runs just those files (the hook asks for `FORCE_CHECK=1`); finish with
+  `check.sh`. A new `class_name` needs `tools/sh/import.sh` first, or every test that loads it fails to parse.

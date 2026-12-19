@@ -50,7 +50,7 @@ func test_every_recipe_builds() -> void:
 				for si in mesh.get_surface_count():
 					var a := mesh.surface_get_arrays(si)
 					tris += (a[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3 if a[Mesh.ARRAY_INDEX] != null else (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3
-			var cap := 35000 if id in [&"gloam_matriarch", &"spire_leviathan"] else 30000   # bosses up to 35k (step 162); players and the rest up to 30k (step 176)
+			var cap := 35000 if id in [&"gloam_matriarch", &"spire_leviathan", &"specimen_zero"] else 30000   # bosses up to 35k (step 162); players and the rest up to 30k (step 176)
 			check(meshes.size() >= 3 and tris >= 4000 and tris <= cap, "%s: %d parts, %d triangles inside budget" % [id, meshes.size(), tris])
 		m.free()
 
