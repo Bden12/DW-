@@ -44,6 +44,15 @@ const SLUICEGUARD_OPEN := 4.0
 const THORNWARDEN_BARK_MULT := 0.5
 const THORNWARDEN_STUCK := 2.5
 const THORNWARDEN_OPEN_MULT := 1.5
+## Patient Nine (the Crucible's first mini-boss, step 246, R3-15; PatientNine): the red circle at the exit tank
+## before its burst (never shortened), the opening a missed burst leaves (stuck half out of the tank), the
+## damage and break-gauge multipliers while stuck, the graft surge's gulp and its heal (share of max HP).
+const PN_BURST_TELL := 0.8
+const PN_STUCK := 2.5
+const PN_OPEN_MULT := 1.5
+const PN_OPEN_GAUGE := 2.0
+const PN_GULP := 1.2
+const PN_HEAL := 0.10
 ## The Gloam Matriarch (Blightroot Hollow's boss, step 156; GDD 18): after a belly-flop she sinks to
 ## the hips in the mud for MATRIARCH_SUNK[phase] s, the opening her own move makes (x OPEN_MULT,
 ## break gauge x2, the venom sac in reach from every side); a missed tongue lodges for

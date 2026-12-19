@@ -211,7 +211,7 @@ func _process(_delta: float) -> bool:
 			"gf_stilthome", "gf_mere", "gf_lily", "gf_tangle", "gf_caps":
 				# Step 142 Gloamfen look views: [col, row, distance, pitch, yaw].
 				var v: Array = {"gf_stilthome": [20, 35, 15.0, 32.0, 25.0], "gf_mere": [23, 30, 26.0, 30.0, 10.0],
-					"gf_lily": [23, 9, 24.0, 40.0, 15.0], "gf_tangle": [4, 26, 20.0, 38.0, 25.0],
+					"gf_lily": [23, 9, 24.0, 40.0, 15.0], "gf_tangle": [10, 14, 14.0, 34.0, 25.0],
 					"gf_caps": [41, 18, 22.0, 38.0, 15.0]}[view]
 				at = l.center(v[0], v[1])
 				arena.rig.distance = v[2]
