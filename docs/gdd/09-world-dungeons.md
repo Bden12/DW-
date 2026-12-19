@@ -536,6 +536,33 @@ are rolled per run, so old saves are unaffected. Blightroot Hollow rolls them ov
 
 ![Stump circle: gold glint, green wisps, plain moss](../screenshots/s134-event-stumps.png)
 
+### Hidden-room events (planned, Dec 2026)
+A second layer on top of the `e` alcove events: **side rooms that are walled off on most runs** and open only when their
+event rolls. On the map they are a new cell letter (a free one in `TileLayout`) behind a plain wall; unrolled, the wall
+stays solid and the room never shows on the minimap. Rolled, the opening is telegraphed (rumble, dust, a crack of light,
+about 1.5 s) before the wall crumbles, slides or tears, and the room's cells uncover only as you walk in
+(`Minimap.reveal_around`). Rolling and running reuse `DungeonEvents` (`roll`, `set_up`, `fire`, `tick`, `pay`, `forced_events`),
+with **1-2 hidden rooms a run** from a per-region kind list like `kinds_for`. Never on a backtrack spot; nothing saved;
+rewards scale by `DEVENT_REWARD_MULT`; every hurt has a red warning first, blue marks safe ground. Lasting effects reuse the
+Distortion's lasting-status path (`lasting_weaken`): shown as a trait on the HUD, cleared when you leave the dungeon.
+
+| Event | What happens (telegraph) | Fail / cost | Reward |
+|---|---|---|---|
+| **Cave-in vault** | a tremor opens a collapsed treasury with 3-5 chests. The first chest opened starts the collapse: red shadow circles mark each falling rock about 1 s before it lands, and the entrance narrows over ~25 s (rubble piles visibly growing, a deepening rumble) | **Crushed**: still inside when it seals, or hit by the final big fall (a wide red circle over the room's centre, held 2 s): you are dug out at the entrance with an **Injury** for the rest of the dungeon (-15% move speed and a limp; no cure, disk or shrine clears it; a HUD trait). Unopened chests are lost | the chests you opened; greed against an injury |
+| **Beast's den** | growls, claw marks and bones in the wall before it tears open. One named Elite of a regular kind in its own arena: a breakable part and one telegraphed special, GDD 18 in miniature, no adds. **The arena fights too**, from the dungeon's own hazard set (Gloamfen: spore vents and a rising rot pool; Crucible: shock panels and a sweeping arc beam; Spire: geysers and mire), on a steady cycle that speeds up at half health, and the Elite's special triggers a hazard burst. The hazards hurt the Elite as well, so baiting its charge into a live vent is the play | leaving resets its health; if you run it follows you out on foot (`Enemy._begin_travel`) | gear one tier up; breaking the part drops a trophy material |
+| **Rift pocket** | a rift tears in the wall: blue edges, a hum. Behind it a short jump course over a drop (skill `jump-course`, `validate()` clean). The rift shrinks over ~40 s, its edge turning from blue to red in the last 10 s, and platforms crumble one by one behind you (each shakes 0.8 s first) | falling sets you back at the start (`snap_visual()`); the rift closing pushes you out empty-handed | a relic or rare chest on the far platform |
+| **Mimic hoard** | a vault door slides open on 6-8 chests; 2-3 are mimics, each with one subtle tell (the lid rises and falls as it breathes, drool at the seam, a lock with no glint) | a mimic you open lunges with a visible wind-up, then fights | the real chests; a mimic killed *before* it wakes drops double |
+| **Sinking sands** | a sandfall pours from a split wall into a room of pale quicksand with a raised treasure plinth in the middle and a few stone stepping slabs (some crack and drop after you stand on them, with a shake and dust first). Quicksand is a zone like the mire, but **you sink**: a sink meter fills while you stand still or move slowly in it (sand rising up the model, a muffled heartbeat), and jumping or keeping moving bleeds it off. Burrowing enemies surface from the sand with a ripple-and-mound tell. Later in the event the sand starts to swirl toward a central vortex (a slow inward pull, a red spiral ring at its lip) | full meter: you are dragged under and spat out at the entrance with **Sand-choked** (-10% attack speed) for the rest of the dungeon, plinth unclaimed | the plinth chest; a material for the region's set |
+
+Build steps (one per session, each its own step number; tests in `tests/unit/test_dungeon_events.gd`, gallery views in
+`tools/event_gallery.gd`):
+- **HR-0** the hidden-room mechanism: the map letter, the sealed wall and its opening tell, rolling 1-2 a run, minimap
+  reveal, the lasting-injury helper (one entry per effect, cleared on leaving), a test that unrolled rooms stay sealed.
+  Put the rooms in Blightroot Hollow first.
+- **HR-1** Cave-in vault. **HR-2** Mimic hoard. **HR-3** Sinking sands (the quicksand zone and its sink meter belong in
+  `FloorHazard` and GDD 14). **HR-4** Rift pocket. **HR-5** Beast's den (skill `enemy-kind` for the Elite's special).
+- Then: a balance check on the injury effects (`balance-pass`), and hidden rooms in the Crucible and the Spire.
+
 ### The look (step 13)
 The Spire is dressed rather than grey boxes, by `DungeonDressing` (`scripts/world/dungeon_dressing.gd`). It reads the same text map, so any future dungeon gets the same treatment by passing its own theme: a dictionary of colours and prop choices (`DrownedSpire.DRESSING`).
 
