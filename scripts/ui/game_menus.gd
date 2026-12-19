@@ -1306,6 +1306,7 @@ static func _forge_corrupt_confirm(menu: MenuScreen, player: PlayerController, g
 				var r := Corruption.resolve(rng, g)
 				player.recompute_stats()
 				menu.flash(r.text)
+				menu.play_forge(r.kind)
 				menu.back()
 				menu.back()},
 		{"text": "Back", "icon": "back", "desc": "", "action": func(): menu.back()}]
@@ -1396,6 +1397,7 @@ static func _forge_reroll_pay(menu: MenuScreen, player: PlayerController, g: Gea
 					var rng := RandomNumberGenerator.new()
 					rng.randomize()
 					state.result = Reroll.roll_new(rng, g, t)
+					menu.play_forge("reroll")
 					menu.refresh()
 				else:
 					state.erase("old")

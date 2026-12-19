@@ -73,7 +73,10 @@ func _ready() -> void:
 			_build_item_shape()
 			mat.emission_energy_multiplier = 1.4
 			_add_beam()
-			_add_item_flourish()
+			if loot.get("type", "") == "material" and String(loot.item).begins_with("aether_core_"):
+				DistortFx.core(self, color)   # step 253 (V9): an Aether Core has its own ring and crown
+			else:
+				_add_item_flourish()
 	_mesh.material_override = mat
 	_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_mesh)

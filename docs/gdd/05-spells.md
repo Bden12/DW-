@@ -22,7 +22,7 @@ Choose the 2 slots in the bag's **Spells** page from the form's spells plus gran
 its spell from the slot back to a form spell, and the pick returns with the item. Numbers in `Tuning` (`SPELL_*`).
 | Spell | Effect | MP |
 |---|---|---|
-| Minor Mend | Heal (40 + WIS × 1.2) | 25 |
+| Minor Mend | Heal (20 + WIS × 0.6) × cast tech × Focus; 5 s cooldown (step 259: about a third of max HP at Lv 1, so cast tech and Focus make it big) | 25 |
 | Guard Up | +25% DEF for 20 s | 20 |
 | Quickstep | +20% SPD (run and swing) for 20 s | 18 |
 | Root Snare | Bind enemies in a small area (3 m) ahead for 2 s | 24 |

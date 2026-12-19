@@ -330,7 +330,8 @@ creature (Gristlehop stock, years in a tank). An experiment: soft, fast, Burn la
   3. **Meltdown:** it tears free of the harness: faster, feral, Burn on every hit; the reactor lasers cycle across the
      arena, coolant vents erupt, conveyors pull toward the coolant: every hazard of the dungeon at once.
 - **A clear step up (owner, D12):** Specimen Zero must be clearly harder than the Spire Leviathan and the Gloam
-  Matriarch, and beatable only with skilled movement and coordination: never with more HP, more damage or more adds.
+  Matriarch, and beatable only with skilled movement and coordination: never with more HP or more adds. Its blows do hit **20% harder**
+  (`Tuning.SZ_DMG_MULT`, owner, step 260), not only its arena's hazards.
   - Every move has a **movement answer** (jump the low ring, find the gap in the tall ring, leave the puddle, change
     platform); no spot in the arena is safe for a whole loop, and standing still to trade blows loses.
   - From phase 2 on, **two threats at once** (sweep while the rail platforms move; drones while the vent is open;
@@ -431,7 +432,7 @@ merge to main when verified, and tick the row's Status with the step number.
 - **D10 Two mini-bosses:** Patient Nine (Specimen Holding, the Override Key) and the Custodian (the Reactor, generator 3).
 - **D11 Movement pieces:** launch pads, rail platforms, failing grates, grav lifts, extending gantries, conveyors. Not
   built: zip lines, the high-jump strip.
-- **D12 Specimen Zero is a clear step up** from the first two bosses: skilled movement and coordination, not stats (see Bosses).
+- **D12 Specimen Zero is a clear step up** from the first two bosses: skilled movement and coordination, not stats (see Bosses); one exception, owner step 260: its blows hit 20% harder.
 
 ## Research (18 Dec 2026)
 - **Machines with parts you strip** (Horizon Zero Dawn): first versions of a machine show their weak point; later,

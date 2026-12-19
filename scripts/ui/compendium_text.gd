@@ -104,7 +104,7 @@ static func stat_body(id: String) -> String:
 		"WIS":
 			out += B.h("The rule")
 			out += B.formula("spell hit = (spell power + WIS) × cast tech × Spirit × element")
-			out += B.formula("Minor Mend heals (power + WIS × 1.2) × cast tech")
+			out += B.formula("Minor Mend heals (%d + WIS × %s) × cast tech, every %d s" % [int(Tuning.SPELL_MEND_POWER), str(Tuning.SPELL_MEND_WIS), int(Tuning.SPELL_MEND_COOLDOWN)])
 			out += B.p("Spells ignore Defense and cannot be auto-blocked; they are cut by the target's Spirit and resistance. Focus chips raise spell damage and healing by a share.")
 		"SPD":
 			out += B.h("The rule")
