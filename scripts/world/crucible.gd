@@ -103,28 +103,33 @@ const URNS := {
 	"n": [Vector3(1.8, 0, -5.0), Vector3(-1.6, 0, -5.6), Vector3(1.2, 0, 5.4)],
 }
 const HARD_EXTRAS := ["Gristlehop", "Splicerling", "Sentry", "Voltoad"]
-## The first look: verdigris alloy with moss through it and aether-blue veins (R3-14 dresses it properly).
+## The look (step 274): the inside of a research station left to rot. Grimy tiles and steel deck, enamelled panels
+## with rust and torn-out cavities, lab furniture along the walls (LabDressing, LabKit), moss creeping back in.
+## `furniture` lists the pieces each room theme draws from, in turn.
 const DRESSING := {
-	"floor": Color(0.22, 0.27, 0.25), "room_floor": Color(0.27, 0.32, 0.3),
-	"wall": Color(0.27, 0.33, 0.31), "trim": Color(0.23, 0.28, 0.27),
-	"moss": Color(0.2, 0.34, 0.2), "vein": Color(0.45, 0.8, 1.0),
-	"water_deep": Color(0.03, 0.07, 0.09), "water_shallow": Color(0.08, 0.14, 0.16),
-	"puddle": Color(0.08, 0.14, 0.15), "weed": Color(0.17, 0.3, 0.15),
-	"coral": [Color(0.4, 0.6, 0.55), Color(0.5, 0.65, 0.5), Color(0.35, 0.55, 0.6), Color(0.45, 0.5, 0.45)],
-	"corner_props": ["crystals", "rubble", "column", "rubble"],
-	"room_light": Color(0.6, 0.85, 0.9), "room_light_energy": 1.0,
+	"floor": Color(0.25, 0.28, 0.275), "room_floor": Color(0.4, 0.44, 0.42),
+	"wall": Color(0.46, 0.52, 0.49), "trim": Color(0.2, 0.23, 0.225),
+	"moss": Color(0.18, 0.29, 0.15), "vein": Color(0.62, 0.9, 0.84),
+	"floor_style": "lab", "wall_style": 2,
+	"water_deep": Color(0.02, 0.035, 0.04), "water_shallow": Color(0.04, 0.065, 0.07),
+	"puddle": Color(0.08, 0.12, 0.12), "weed": Color(0.17, 0.3, 0.15),
+	"corner_props": ["server", "tank_broken", "debris", "drums", "lockers"],
+	"room_light": Color(0.7, 0.92, 0.86), "room_light_energy": 1.5,
 	"room_lights": {"q": Color(1.0, 0.8, 0.55), "u": Color(1.0, 0.8, 0.55), "z": Color(1.0, 0.8, 0.55),
 		"Q": Color(0.7, 0.9, 1.0), "M": Color(0.45, 0.6, 1.0)},
 	"bare_rooms": "M",
-	"weed_share": 0.25, "sconce_share": 0.12, "rubble_share": 0.08, "ruin_share": 0.0,
-	# Lab rooms: benches, tank rows, the reactor's gantries (pieces from the wall kit, SpireKit).
-	"room_themes": {"B": "lab", "C": "lab", "I": "lab", "N": "lab", "D": "lab", "H": "tanks", "G": "tanks", "F": "tanks",
-		"O": "reactor", "U": "reactor", "q": "shrine", "u": "shrine", "z": "shrine"},
-	"signatures": {
-		"lab": [["wall_trim", 3], ["rubble", 2]],
-		"tanks": [["pillar", 2], ["chain", 2]],
-		"reactor": [["pillar", 2], ["wall_broken", 2], ["chain", 2]],
-		"shrine": [["arch", 3], ["pillar", 1]],
+	"room_themes": {"A": "hall", "B": "lab", "C": "lab", "I": "cryo", "N": "control", "D": "power", "H": "tanks",
+		"G": "power", "F": "tanks", "O": "power", "U": "power", "Q": "quarters", "h": "lab", "l": "control", "m": "tanks",
+		"q": "quarters", "u": "quarters", "z": "power"},
+	"furniture_share": 0.75,
+	"furniture": {
+		"hall": ["window", "lockers", "console", "cables", "lamp", "bench_tipped", "vines"],
+		"lab": ["bench", "window", "bench", "lamp", "gurney", "server", "bench_tipped", "cables"],
+		"cryo": ["tank", "pipes", "bench", "tank_broken", "vent", "gurney", "lamp"],
+		"control": ["server", "console", "server", "cables", "console", "lamp", "server_fallen"],
+		"tanks": ["tank", "tank", "tank_broken", "pipes", "tank", "console", "vines", "tank_broken"],
+		"power": ["pipes", "server", "vent", "cables", "console", "pipes", "drums", "lamp"],
+		"quarters": ["lockers", "lamp", "window", "vines", "cables"],
 	},
 }
 ## The shaft's pit: black under a low aether glow (glow only on aether).
@@ -335,7 +340,7 @@ func _build() -> void:
 		rooms.append(hidden_room)
 	var bb := layout.bounds().grow(30.0)
 	_water(Vector3(bb.get_center().x, 0, bb.get_center().y), bb.size)
-	dressing = DungeonDressing.build(self, layout, DRESSING, _keep_clear(), hash(ID) + int(mode))
+	dressing = LabDressing.build_lab(self, layout, DRESSING, _keep_clear(), hash(ID) + int(mode))
 
 
 ## The return portal: it appears in arena M once Specimen Zero falls (south of the middle, behind its start).

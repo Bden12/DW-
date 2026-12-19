@@ -86,6 +86,8 @@ source with a reach check in `tools/blightroot_map.py`); its bot run is `check.s
 - Docs: the dungeon's section in GDD 09 with its route, hazard table and screenshots. Then `verify-and-ship`.
 
 ## The Crucible (step 233, region 3)
+Its look (step 274) is `LabDressing` + `LabKit`, not the Spire's kit: a new dungeon gets its **own** floor and wall style and its own
+props. Recolouring another dungeon's `DRESSING` was the owner's complaint about region 3.
 Model for a lab dungeon: `crucible.gd` (map and checks in `tools/crucible_map.py`; the unit test is `tests/unit/test_crucible.gd`).
 - Lab hazards come from code, not the swamp markers: `L` laser gate (`_gate_at`, turned to its corridor), `y` low half-circle sweeper,
   `T` tripwire, `k` shock floor, `c` conveyor lane, `~` coolant vent (`_lab_hazard` sets `lab`/`heading` before the node is added).

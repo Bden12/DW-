@@ -480,7 +480,10 @@ middle, always in view and never crossable, with the campus ring round it. Level
 Rules: each relay wakes its district's security (Sentries deploy, gate lasers cycle) once lit; the three lit relays power the console; the
 siege then opens the doors and attunes the waystone. Lab terminals study a kind (+10% damage to it, and its Compendium page gains the weakness);
 the alarm has three pips (a tripwire, or a Sentry that sees you first, adds one; one falls per 20 s of quiet) and at three a lockdown and a drop pod
-come. Look: decayed tech in mythic nature (verdigris alloy, cracked domes, conduits; step 229). Bench: `aetherworks` (docs/perf).
+come. Look: decayed tech in mythic nature (verdigris alloy, cracked domes, conduits; step 229). Step 274 made the ground a campus, not a
+meadow: cracked paving with weeds and a marked tarmac road (`campus_ground` shader, `AetherworksField._pave_map`), concrete retaining
+walls and lab building faces where other regions have cliffs, rubble, drums and barriers for boulders, plant on the roofs, ISO
+containers, and a geodesic dome with its panes broken (`LabKit.OUTSIDE`). Bench: `aetherworks` (docs/perf).
 Bot: `--region aetherworks`.
 
 ### The Crucible (step 233, plan row R3-13)
@@ -499,6 +502,14 @@ back is harder than the way in.
 | North: Specimen Holding | tank hall `H` (coolant vents, hatching Splicerlings, Cablestalkers), a conveyor and coolant corridor, cryo lab `I` (**cross** sweep), the combination room `N` (a warband for now; its puzzle is R3-14), Patient Nine's pen `F` (step 246: the mini-boss, six tanks and their pipes; clearing it drops the **Override Key**), generator 2 in `G`; secret `X` the **Trial of the Grid** (four bloom plates under two low sweepers), secret `V` the **Trial of the Swarm** (four cracked tanks) |
 | East: the Reactor | the key door `K` (backtrack 2), the **safe room** `Q` (no spawns, a lab terminal), the reactor lobby `O` (**rotor** sweep), the Climb's pool `f` and the gantry `U` where the **Custodian** guards generator 3 (R3-14, R3-15b); secret `Z` the Hard Elite room `h` |
 | Below the lift | `<` shrine 3 `z` then the arena `M` (Specimen Zero's arena, GDD 18) |
+
+**Look (step 274): a run-down lab, never a ruin.** Rooms are grimy lab tiles with patches lifted off the screed, corridors steel deck
+and gratings; walls are enamelled panels with rust, a worn stripe and torn-out cavities full of cable (`lab_floor` / `lab_wall` shaders,
+`floor_style: "lab"`, `wall_style: 2`). `LabDressing` puts furniture from the lab kit (`LabKit`, `tools/blender/build_lab_kit.py`,
+`art/lab/`) along the walls by room theme (`DRESSING.furniture`: benches, specimen tanks whole and burst, server racks, consoles,
+gurneys, lockers), bulkhead posts at every doorway, pipes, cable trays, vents and failing lamps in the corridors, paper, glass and
+cables on the floor. No stone blocks, columns, coral or crystals. Dressing only: no collision, the approved lighting unchanged.
+Check a room with `render.sh screenshot_crucible out.png room <glyph>`.
 
 **Step 244 (R3-14) added:**
 - **Reactor Climb** (`CrucibleCourses.climb`, a 5 x 7 coolant pit north of the reactor lobby): a failing grate under a tall laser gate; a launch pad to the upper deck; two failing grates under a tall half-sweeper's arc; a cargo rail; a step pad and the goal on the gantry's bank (Hard adds a second gate across the rail's last hop). Every laser is tall: a low beam's height is absolute (0.5 m), so it never reaches a platform.

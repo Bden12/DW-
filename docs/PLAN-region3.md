@@ -248,6 +248,8 @@ rules (route gaps ≤ 3.5 m, rises ≤ 1.1 m, landings ≥ 2 m deep, nothing tha
 - **Size:** about 130 cells on the route, 8-11 minutes for a first crossing.
 - **Look:** decayed tech in mythic nature (see the palette): verdigris alloy, cracked domes with vines, moss on
   walkways, split concrete with aether veins, conduits that flicker. Approved lighting unchanged; tints via `srgb_to_linear`.
+  **Owner's feedback (19 Dec 2026): region 3 looked like the other regions, not a run-down lab.** Step 274 rebuilt both looks
+  (GDD 09): the built place leads, the overgrowth is the accent. Never dress it with another region's stone kit.
 
 ## The Lockdown Siege (unlocks the Crucible)
 The Gate Siege loop (GDD 19, `GateSiege` reading `RegionDef.siege`), rebuilt for the lab and a bit harder than the Blight Siege.
