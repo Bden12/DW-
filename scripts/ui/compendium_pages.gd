@@ -782,7 +782,7 @@ static func _enemy_entry(c: Dictionary, kind: String) -> Dictionary:
 ## One glyph per FloorHazard.Kind; a kind added later falls back to a safe glyph instead of crashing the book.
 const HAZARD_ICONS := {FloorHazard.Kind.SHOCK: "st_shock", FloorHazard.Kind.GEYSER: "st_chill", FloorHazard.Kind.MIRE: "st_bind",
 	FloorHazard.Kind.POISON: "st_poison", FloorHazard.Kind.TOXIC: "st_poison", FloorHazard.Kind.ROOTS: "st_bind",
-	FloorHazard.Kind.COOLANT: "st_chill", FloorHazard.Kind.CONVEYOR: "st_bind"}
+	FloorHazard.Kind.COOLANT: "st_chill", FloorHazard.Kind.CONVEYOR: "st_bind", FloorHazard.Kind.SAND: "st_bind"}
 
 
 static func hazard_entries(c: Dictionary) -> Array:
@@ -811,6 +811,9 @@ static func hazard_entries(c: Dictionary) -> Array:
 					["Blast", "%.1f m radius: %s of max HP (%s) and Chill" % [FloorHazard.GEYSER_RADIUS, B.pct(FloorHazard.COOLANT_DAMAGE * mult), B.num(hp * FloorHazard.COOLANT_DAMAGE * mult)]]]
 			FloorHazard.Kind.CONVEYOR:
 				rows = [["Lane", "carries you at %s m/s" % B.num(FloorHazard.CONVEYOR_SPEED)]]
+			FloorHazard.Kind.SAND:
+				rows = [["Sink", "full in %s standing or crawling (under %s m/s); drains at %s of the meter a second while you move on" % [B.secs(Tuning.SAND_SINK_TIME), B.num(Tuning.SAND_MOVE_SPEED), B.pct(Tuning.SAND_BLEED)]],
+					["Slow", "you move at %s speed" % B.pct(Tuning.SAND_SLOW)]]
 			FloorHazard.Kind.MIRE:
 				rows = [["Slow", "you move at %s speed" % B.pct(FloorHazard.MIRE_SLOW)]]
 			FloorHazard.Kind.TOXIC:

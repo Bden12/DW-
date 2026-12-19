@@ -1025,6 +1025,30 @@ const VAULT_FINAL_RADIUS := 6.0
 const VAULT_FINAL_SHARE := 0.2
 const VAULT_GAP_LEFT := 0.12
 const VAULT_RUMBLE_STAGE := 5.0
+
+## Step 270 (GDD 09 Hidden-room events, HR-3; GDD 14 Quicksand): Sinking sands. Quicksand slows you a
+## little (SAND_SLOW) and fills a sink meter in SAND_SINK_TIME s while you stand or crawl (under
+## SAND_MOVE_SPEED m/s); moving faster, or leaving the sand (a jump, a slab), bleeds it at SAND_BLEED of
+## the meter a second. Full: dragged under, spat out at the entrance, Sand-choked. Stepping slabs stand
+## SAND_SLAB_H above the sand; SAND_SLAB_CRUMBLE of them shake SAND_SLAB_SHAKE s once stood on, drop, and
+## rise again after SAND_SLAB_BACK s. Burrowers (SAND_BURROWERS, a Siltmaw each) surface every
+## SAND_BURROW_EVERY s, warned by a ripple and a growing mound. SAND_VORTEX_AFTER s after the first
+## step into the sand it swirls toward the plinth: a pull of SAND_PULL m/s, red ring at its lip.
+const SAND_SLOW := 0.8
+const SAND_SINK_TIME := 4.0
+const SAND_MOVE_SPEED := 3.0
+const SAND_BLEED := 0.6
+const SAND_SLAB_H := 0.35
+const SAND_SLAB_CRUMBLE := 0.4
+const SAND_SLAB_SHAKE := 0.8
+const SAND_SLAB_BACK := 8.0
+const SAND_BURROWERS := 2
+const SAND_BURROW_EVERY := 14.0
+const SAND_BURROW_WARN := 1.6
+const SAND_VORTEX_AFTER := 22.0
+const SAND_PULL := 2.2
+const SAND_PLINTH_SHARDS := 90
+const SAND_PLINTH_GOLD := 60
 ## Hatching clutch: seconds to smash every cluster before the Leechlings hatch.
 const DEVENT_CLUTCH_SECONDS := 20.0
 ## Rot bloom: seconds held inside the ring; the second marks (held) a wave comes, and a spore pulse every few seconds.

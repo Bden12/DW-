@@ -42,7 +42,7 @@ static func kinds_for(set_key: String) -> Array[StringName]:
 ## placeholder, a chest in the middle, so the mechanism can be tested before any event exists;
 ## HR-1..HR-5 add the cave-in vault, mimic hoard, sinking sands, rift pocket, beast's den. Step 266
 ## (HR-1): the vault replaced the placeholder in the roll; `cache` still opens when forced (tests).
-const SEALED_KINDS: Array[StringName] = [&"vault"]
+const SEALED_KINDS: Array[StringName] = [&"vault", &"sands"]
 
 
 static func sealed_kinds_for(_set_key: String) -> Array[StringName]:
@@ -56,6 +56,8 @@ static func open_sealed(h: DungeonEvents, room: Dictionary) -> void:
 			h.spawn_chest(room.at)
 		&"vault":
 			CaveInVault.set_up(h, room)
+		&"sands":
+			SinkingSands.set_up(h, room)
 
 
 ## An open sealed room's clock (DungeonEvents.advance): the vault's collapse.
@@ -63,6 +65,8 @@ static func tick_sealed(h: DungeonEvents, room: Dictionary, delta: float) -> voi
 	match room.kind:
 		&"vault":
 			CaveInVault.tick(h, room, delta)
+		&"sands":
+			SinkingSands.tick(h, room, delta)
 
 
 static func title_of(kind: StringName) -> String:
