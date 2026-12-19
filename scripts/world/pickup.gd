@@ -20,6 +20,8 @@ var _beam_pulse := 0.0
 var _pull := 0.0          # seconds spent inside the magnet: the fly-in speeds up with it
 var _popping := true      # still in the pop-out arc; once landed the magnet may lift it freely
 var _collected := false   # a pickup gives its value once, then is gone this frame
+var _orbit: Node3D        # items: small crystals circling the main one
+var _ring: MeshInstance3D # items: glow on the floor under the drop
 
 
 static func spawn(parent: Node, at: Vector3, p_kind: Kind, p_amount: int, p_loot: Dictionary,
@@ -52,9 +54,9 @@ func _ready() -> void:
 	mat.emission_energy_multiplier = 0.8
 	match kind:
 		Kind.SHARDS:
-			var m := PrismMesh.new()
-			m.size = Vector3(0.22, 0.34, 0.22)
-			_mesh.mesh = m
+			_mesh.mesh = _crystal(0.13, 0.24)
+			mat.emission_energy_multiplier = 1.6
+			_add_halo(_mesh, 0.34, 0.5)
 		Kind.SAP:
 			var m := SphereMesh.new()
 			m.radius = 0.15
@@ -68,15 +70,97 @@ func _ready() -> void:
 			_mesh.mesh = m
 			_mesh.rotation.x = PI / 2.0
 		Kind.ITEM:
-			var m := BoxMesh.new()
-			m.size = Vector3(0.38, 0.38, 0.38)
-			_mesh.mesh = m
+			_build_item_shape()
+			mat.emission_energy_multiplier = 1.4
 			_add_beam()
 			if loot.get("type", "") == "material" and String(loot.item).begins_with("aether_core_"):
-				DistortFx.core(self, color)   # step 253 (V9): ring and shard crown on an Aether Core
+				DistortFx.core(self, color)   # step 253 (V9): an Aether Core has its own ring and crown
+			else:
+				_add_item_flourish()
 	_mesh.material_override = mat
 	_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_mesh)
+
+
+## A faceted double pyramid (flat-shaded), `r` wide at the waist and `h` tall each way.
+static func _crystal(r: float, h: float, squash: float = 1.0) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var ring: Array[Vector3] = []
+	for i in 6:
+		var a := TAU * i / 6.0
+		ring.append(Vector3(cos(a) * r, 0.0, sin(a) * r * squash))
+	var top := Vector3(0, h, 0)
+	var bot := Vector3(0, -h * 0.7, 0)
+	for i in 6:
+		var a: Vector3 = ring[i]
+		var b: Vector3 = ring[(i + 1) % 6]
+		for v in [top, b, a, bot, a, b]:
+			st.add_vertex(v)
+	st.generate_normals()
+	return st.commit()
+
+
+## A translucent additive glow ball; `parent` scales it along with the pickup.
+func _add_halo(parent: Node3D, radius: float, alpha: float) -> MeshInstance3D:
+	var h := MeshInstance3D.new()
+	var m := SphereMesh.new()
+	m.radius = radius
+	m.height = radius * 2.0
+	h.mesh = m
+	h.material_override = RewardFx._additive(Color(color, alpha * 0.35))
+	h.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(h)
+	return h
+
+
+## The held shape tells the loot apart without colour: gear a tall gem, chips a flat diamond
+## plate, disks a coin, keys and materials a fat crystal.
+func _build_item_shape() -> void:
+	match loot.get("type", ""):
+		"chip":
+			var m := BoxMesh.new()
+			m.size = Vector3(0.36, 0.06, 0.36)
+			_mesh.mesh = m
+			_mesh.rotation.z = 0.5
+		"disk":
+			var m := CylinderMesh.new()
+			m.top_radius = 0.24
+			m.bottom_radius = 0.24
+			m.height = 0.05
+			_mesh.mesh = m
+			_mesh.rotation.z = 0.7
+		"gear":
+			_mesh.mesh = _crystal(0.17, 0.34, 0.8)
+		_:
+			_mesh.mesh = _crystal(0.22, 0.26)
+
+
+## Bobbing gem, circling sparks and a glow on the floor; richer rarities get more sparks.
+func _add_item_flourish() -> void:
+	_add_halo(_mesh, 0.42, 0.55)
+	var rarity := RewardFx.loot_rarity(loot)
+	_orbit = Node3D.new()
+	add_child(_orbit)
+	var mat := RewardFx._additive(Color(color.lightened(0.4), 0.9))
+	for i in 2 + rarity:
+		var s := MeshInstance3D.new()
+		s.mesh = _crystal(0.04, 0.07)
+		s.material_override = mat
+		s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var a := TAU * i / float(2 + rarity)
+		s.position = Vector3(cos(a) * 0.55, sin(a * 2.0) * 0.12, sin(a) * 0.55)
+		_orbit.add_child(s)
+	_ring = MeshInstance3D.new()
+	var c := CylinderMesh.new()
+	c.top_radius = 0.7
+	c.bottom_radius = 0.7
+	c.height = 0.01
+	_ring.mesh = c
+	_ring.material_override = RewardFx._additive(Color(color, 0.25))
+	_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_ring.position.y = -0.23
+	add_child(_ring)
 
 
 func _add_beam() -> void:
@@ -136,6 +220,13 @@ func _physics_process(delta: float) -> void:
 	_age += delta
 	_retry = maxf(_retry - delta, 0.0)
 	_mesh.rotation.y += delta * 2.5
+	if kind == Kind.ITEM and not _popping:
+		_mesh.position.y = 0.18 + sin(_age * 2.6) * 0.07
+		if _orbit:
+			_orbit.rotation.y -= delta * 1.8
+			_orbit.position.y = _mesh.position.y
+		if _ring:
+			(_ring.material_override as StandardMaterial3D).albedo_color.a = 0.2 + 0.1 * sin(_age * 3.0)
 	if _beam and _beam_pulse > 0.0:
 		(_beam.material_override as StandardMaterial3D).albedo_color.a = 0.35 + 0.15 * sin(_age * _beam_pulse * 2.0)
 	# Pop out, then settle on the floor.

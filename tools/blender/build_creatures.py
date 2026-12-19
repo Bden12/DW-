@@ -2354,6 +2354,111 @@ def bulwark(c: Creature):
     c.sculpt("Arm1", "fist", f, 0.01, 1500)
 
 
+def specimen_zero(c: Creature):
+    """The Crucible's boss (step 247, R3-16): a hunched grafted creature locked in a containment harness mech (the
+    game scales it x2.2). Heavy hydraulic mech legs; a cage of alloy ribs and side struts round a swollen creature
+    torso with splice seams; a glowing core in its chest behind a collar ring (Hips__core); vent housings on the
+    flanks; the emitter array on its shoulders, two banks of three barrels (Hips__array*, hidden when it breaks);
+    the creature's head pushed out through a steel collar, lidded eyes, a jaw of fangs; a grafted creature claw for
+    the right arm (clamped at the elbow) and a harness ram for the left."""
+    for i in range(2):   # mech legs: the joint at (+-0.46, 1.0), feet at -0.9
+        jn = f"Leg{i}"
+        s = _side(c, jn)
+        g = Sculpt("dark")
+        g.add(rbox((0, -0.06, 0), (0.22, 0.26, 0.23), 0.04))                                 # thigh frame
+        g.add(cyl((0.12 * s, 0.1, -0.16), (0.12 * s, -0.42, -0.2), 0.045, 0.01), "metal", k=0.01)   # hydraulic ram
+        g.add(rbox((0, -0.56, -0.02), (0.17, 0.26, 0.19), 0.04), "metal", k=0.02)           # shin
+        g.add(rbox((0, -0.32, -0.14), (0.18, 0.1, 0.08), 0.03), "accent", k=0.02)           # knee guard
+        g.add(rbox((0, -0.9, -0.12), (0.28, 0.1, 0.39), 0.04), k=0.02)                      # foot
+        g.add(rbox((0, -0.86, -0.46), (0.22, 0.07, 0.08), 0.03), "metal", k=0.02)           # toe cap
+        g.add(rbox((0, -0.86, 0.24), (0.14, 0.07, 0.07), 0.03), "metal", k=0.02)            # heel spur
+        g.carve(rbox((0, -1.1, 0), (0.6, 0.1, 0.8), 0.0), k=0.006)
+        c.sculpt(jn, "leg", g, 0.01, 2200)
+
+    b = Sculpt("main")   # the creature's torso (hips at 1.2), hunched forward, swollen
+    b.add(blob((0, 0.42, 0.06), (0.5, 0.45, 0.42)))
+    b.add(blob((0, 0.62, 0.2), (0.42, 0.3, 0.32)), k=0.1)                                   # the hunch
+    b.add(blob((0, 0.3, -0.2), (0.32, 0.3, 0.26)), "belly", k=0.08)                          # pale chest
+    for i in range(3):   # splice seams across the flank
+        b.paint(rbox((0.0, 0.24 + i * 0.16, 0.38), (0.36, 0.012, 0.02), 0.0, (0, 0, 8 - i * 8)), "glow")
+    for j in range(10):   # graft scars and lumps
+        a, h = _jit(j, 2) * 6.28, _jit(j, 5)
+        b.add(ball((math.cos(a) * 0.42, 0.2 + h * 0.5, 0.1 + math.sin(a) * 0.32), 0.03 + _jit(j, 9) * 0.03), "dark", k=0.02)
+    c.sculpt("Hips", "body", b, 0.012, 5000)
+
+    h = Sculpt("metal")   # the harness: pelvis frame, cage ribs, side struts, vent housings, collar ring
+    h.add(rbox((0, -0.15, 0), (0.48, 0.2, 0.38), 0.05), "dark")                              # pelvis frame
+    for k in range(4):   # cage ribs, open front and back where the body shows
+        y = 0.12 + k * 0.2
+        h.add(rbox((0.56, y, 0.02), (0.035, 0.035, 0.46), 0.015), sym=True)
+        h.add(rbox((0, y, 0.5), (0.5, 0.03, 0.03), 0.012))
+    h.add(rbox((0.56, 0.42, 0.02), (0.05, 0.42, 0.05), 0.02), sym=True)                      # side struts
+    h.add(rbox((0.58, 0.45, 0.3), (0.07, 0.17, 0.22), 0.03), "accent", sym=True)             # vent housings
+    for k in range(3):
+        h.paint(rbox((0.655, 0.36 + k * 0.08, 0.3), (0.01, 0.015, 0.18), 0.0), "dark", sym=True)   # vent slats
+    h.add(rbox((0, 0.9, 0.1), (0.52, 0.07, 0.4), 0.03), "dark")                              # shoulder yoke
+    h.add(rbox((0, 0.45, 0.55), (0.3, 0.3, 0.12), 0.04), "dark")                             # power pack
+    h.paint(rbox((0, 0.45, 0.675), (0.16, 0.03, 0.01), 0.0), "glow")
+    c.sculpt("Hips", "harness", h, 0.01, 6000)
+
+    cr = Sculpt("glow")   # the core, in its collar ring, in the chest
+    cr.add(ball((0, 0.42, -0.44), 0.15))
+    cr.add(cyl((0, 0.42, -0.4), (0, 0.42, -0.5), 0.22, 0.02), "accent", k=0.01)
+    cr.carve(cyl((0, 0.42, -0.45), (0, 0.42, -0.6), 0.15, 0.0), k=0.005)
+    cr.add(ball((0, 0.42, -0.47), 0.13), k=0.01)
+    c.sculpt("Hips", "core", cr, 0.006, 1200)
+
+    ar = Sculpt("dark")   # the emitter array: two banks of three barrels on the shoulders
+    for s in (1.0, -1.0):
+        ar.add(rbox((0.48 * s, 0.98, 0.15), (0.2, 0.1, 0.26), 0.03))
+        for j in range(3):
+            x = (0.36 + j * 0.12) * s
+            ar.add(cyl((x, 1.05, 0.05), (x, 1.22, -0.32), 0.04, 0.01), "metal", k=0.01)
+            ar.add(ball((x, 1.23, -0.34), 0.035), "glow", k=0.005)
+    c.sculpt("Hips", "array", ar, 0.008, 3000)
+
+    hd = Sculpt("main")   # the creature's head through a steel collar
+    hd.add(cyl((0, -0.1, 0.05), (0, 0.02, 0.05), 0.26, 0.02), "metal")                       # collar
+    hd.add(blob((0, 0.1, -0.12), (0.21, 0.17, 0.26)), k=0.04)                                # skull
+    hd.add(blob((0, 0.2, -0.2), (0.17, 0.06, 0.14)), "dark", k=0.04)                         # heavy brow
+    hd.add(blob((0, -0.01, -0.3), (0.16, 0.07, 0.17)), "belly", k=0.04)                      # jaw
+    for k in range(5):   # fangs
+        x = (k - 2) * 0.055
+        hd.add(tip((x, 0.03, -0.42), (x, -0.04, -0.44), 0.02), "claw", k=0.004)
+    hd.add(rbox((0, 0.24, 0.04), (0.11, 0.04, 0.12), 0.02), "metal", k=0.01)                 # cranial plate
+    hd.add(ball((0, 0.27, 0.0), 0.04), "glow", k=0.005)
+    c.sculpt("Head", "head", hd, 0.007, 2500)
+    _sz_eyes(c)
+
+    a = Sculpt("main")   # the grafted claw (Arm0, right)
+    a.add(ball((0, -0.05, 0), 0.19))
+    a.add(limb((0, -0.05, 0), (0.04, -0.62, -0.06), 0.15, 0.12), k=0.05)
+    a.add(cyl((0.04, -0.28, -0.04), (0.04, -0.36, -0.05), 0.16, 0.02), "metal", k=0.01)    # elbow clamp
+    a.add(blob((0.04, -0.72, -0.1), (0.14, 0.12, 0.14)), k=0.04)                             # hand
+    for k in range(3):
+        x = 0.04 + (k - 1) * 0.09
+        a.add(tip((x, -0.78, -0.16), (x, -1.02, -0.26), 0.04), "claw", k=0.01)
+    c.sculpt("Arm0", "claw", a, 0.008, 2500)
+
+    f = Sculpt("dark")   # the harness ram (Arm1, left)
+    f.add(rbox((0, -0.26, -0.05), (0.15, 0.26, 0.15), 0.03))
+    f.add(rbox((0, -0.66, -0.1), (0.26, 0.24, 0.26), 0.04), "metal", k=0.03)
+    f.add(rbox((0, -0.44, -0.1), (0.28, 0.05, 0.28), 0.02), "accent", k=0.02)
+    for k in range(4):   # bolts round the ram head
+        a2 = k * 1.5708
+        f.add(ball((math.cos(a2) * 0.2, -0.66, -0.1 + math.sin(a2) * 0.2), 0.03), "accent", k=0.005)
+    c.sculpt("Arm1", "ram", f, 0.01, 1800)
+
+
+def _sz_eyes(c: Creature):
+    """Small, lidded, glowing eyes under the brow (the creature looks out of the harness, not up)."""
+    e = Sculpt("eye")
+    for s in (1.0, -1.0):
+        e.add(ball((0.12 * s, 0.15, -0.33), 0.04))
+        e.add(rbox((0.12 * s, 0.19, -0.33), (0.05, 0.015, 0.045), 0.01, (0, 0, -12 * s)), "dark", k=0.005)
+    c.sculpt("Head", "eyes", e, 0.004, 500)
+
+
 def tidepot(c: Creature, urn=True, legs=True, head=True):
     """The mimic: a hermit living in a barnacled amphora. Four jointed crab legs come out of holes
     at the urn's base, two small pincers hang over its lip, and a soft head with stalked eyes, a
@@ -2938,6 +3043,7 @@ BUILDERS = {
     "keeper_modes": _keeper_builder("keeper_modes"),
     "keeper_shard": _keeper_builder("keeper_shard"),
     "voltoad": voltoad,
+    "specimen_zero": specimen_zero,
     "patient_nine": patient_nine,
     "splicerling": splicerling,
     "cablestalker": cablestalker,

@@ -40,7 +40,7 @@ extends SceneTree
 const MAX_GAME_SECONDS := 1500.0
 ## A --region run's own cap (game seconds) by start point: the route is short, so a run that is still
 ## going well past it is stuck. Raise a point's cap when its route grows.
-const REGION_CAPS := {"field": 1800.0, "siege": 900.0, "dungeon": 1500.0}
+const REGION_CAPS := {"field": 1800.0, "siege": 900.0, "dungeon": 1500.0, "boss": 900.0}
 ## No progress for this long (game seconds) fails the run (see _progress_watch).
 const STALL_LIMIT := 60.0
 var _time_scale := 0.0
@@ -67,7 +67,7 @@ var region_key := _flag_value("--region")
 ## the causeway up and the player at its end, to hold the Blight Siege alone); the dungeon and boss rows
 ## each add theirs (REGION_STARTS). An unknown point fails the run loudly.
 var region_at := _flag_value("--at") if _flag_value("--at") != "" else "field"
-const REGION_STARTS := ["field", "siege", "dungeon"]
+const REGION_STARTS := ["field", "siege", "dungeon", "boss"]
 ## The player as a full run walks into the Spire, for --spire runs (outside the repo, per machine).
 const SPIRE_ENTRY := "user://bot_spire_entry.json"
 ## Committed copy of a full run's entry: a --spire run on a machine with no full run of its own starts
@@ -500,10 +500,12 @@ func _camp_phase(player: PlayerController) -> void:
 		region_spawn_ok = region_spawn_ok and is_instance_valid(arena.field) and arena.zone == "field" \
 			and arena.field.contains(player.global_position) and arena.region == RegionDef.by_key(region_key).id
 		_hook_region()
-		if region_at == "dungeon" and region_spawn_ok:
+		if region_at in ["dungeon", "boss"] and region_spawn_ok:
 			# Straight into Blightroot Hollow through its gate's door (the siege's win is not needed).
 			arena.enter_dungeon(player)
 			region_spawn_ok = arena.zone == "dungeon" and (arena.dungeon is BlightrootHollow or arena.dungeon is Crucible)
+			if region_at == "boss":
+				_start_at_zero(player)
 			next_phase("dungeon")
 			return
 		if region_at == "siege" and region_spawn_ok:
@@ -901,6 +903,9 @@ func _dungeon_phase(player: PlayerController) -> void:
 	if is_instance_valid(_first_dungeon):
 		if _first_dungeon is BlightrootHollow:
 			_hollow_phase(player)
+			return
+		if _first_dungeon is Crucible and arena.zone == "dungeon" and region_at == "boss":   # step 247 (R3-16)
+			_zero_phase(player)
 			return
 		if _first_dungeon is Crucible and arena.zone == "dungeon":   # step 233 (R3-13)
 			_crucible_phase(player)
@@ -2586,7 +2591,115 @@ func _crucible_phase(player: PlayerController) -> void:
 				d.key_door.interact(player)
 				if not d.key_door.is_open:
 					return
+		"end":
+			# Step 247: the arena seals and Specimen Zero comes; the run ends when it falls.
+			if d.zero_room and not d.zero_room.is_cleared():
+				return
 	_wp += 1
+
+
+# --- Specimen Zero (step 247, R3-16; --region aetherworks --at boss) ----------------------------------
+
+var zero_stats := {"seen": false, "t": 0.0, "sweeps": 0, "vents": 0, "long_vents": 0, "lunges": 0, "pins": 0, "open_hits": 0,
+	"topples": 0, "phase": 0, "receiver_hits": 0, "prism_turns": 0, "low_hits": 0, "tall_hits": 0, "coolant": 0, "rails": 0,
+	"prisms": 0, "array": false, "fell": false}
+var _prism_cd := 0.0
+
+
+## The player as they come down the lift after generator 3 (Lv at the Crucible's top), at the landing by shrine 3.
+func _start_at_zero(player: PlayerController) -> void:
+	var d := arena.dungeon as Crucible
+	if d == null:
+		region_spawn_ok = false
+		return
+	player.progress.level = maxi(player.progress.level, d.zone_max)
+	player.recompute_stats(true)
+	player.global_position = d.landing_point()
+	player.snap_visual()
+	_route = [{"at": d.shrine3.position + Vector3(0, 0, -2.5), "action": "shrine", "shrine": 2},
+		{"at": d.layout.room_center("M") + Vector3(0, 0, -6.0), "action": "zero"}]
+	_wp = 0
+	region_spawn_ok = region_spawn_ok and d.zero_room != null
+
+
+## The fight: walk in, fight it; in the Breach turn the prisms the receiver needs (once), until it falls.
+func _zero_phase(player: PlayerController) -> void:
+	var d := _first_dungeon as Crucible
+	_stall_check(player)
+	var sz: SpecimenZero = null
+	for e in arena.get_tree().get_nodes_in_group("enemies"):
+		if e is SpecimenZero and not e.is_dead():
+			sz = e
+	if sz != null:
+		zero_stats.seen = true
+		zero_stats.t += _last_delta
+		for k in ["sweeps", "vents", "long_vents", "lunges", "pins", "open_hits", "topples", "phase", "receiver_hits",
+				"prism_turns", "low_hits", "tall_hits"]:
+			zero_stats[k] = sz.get(k)
+		zero_stats.coolant = maxi(zero_stats.coolant, sz.coolant.size())
+		zero_stats.rails = maxi(zero_stats.rails, sz.rails.size())
+		zero_stats.prisms = maxi(zero_stats.prisms, sz.relay.prism_at.size() if is_instance_valid(sz.relay) else 0)
+		zero_stats.array = sz.is_array_broken
+	if d.zero_room and d.zero_room.is_cleared() and d.portal != null:
+		zero_stats.fell = true
+		next_phase("done")
+		return
+	_prism_cd -= _last_delta
+	if sz != null and sz.phase >= 2 and sz.receiver_hits == 0 and is_instance_valid(sz.relay):
+		# The receiver's routes: the north-east prism east (the sweep); with the array broken the emitter's chain.
+		var want := {1: 1} if not sz.is_array_broken else {3: 1, 2: 0, 1: 1}
+		for i in want:
+			if sz.relay.facings[i] != want[i]:
+				var at: Vector3 = sz.relay.prism_at[i]
+				_chasing = "prism %d at %s" % [i, at]
+				_chasing_at = at
+				if _flat_dist(player.global_position, at) > 1.8:
+					_walk_to(player, at + (sz.center - at).normalized() * 1.2)
+				elif _prism_cd <= 0.0:
+					_prism_cd = 0.5
+					sz.relay._prisms[i].strike()
+				return
+	if sz != null and sz.is_inside_tree():
+		_chasing = "Specimen Zero at %s (%s)" % [sz.global_position, SpecimenZero.Stage.keys()[sz.stage]]
+		_chasing_at = sz.global_position
+		_fight(player, sz)
+		return
+	if _wp >= _route.size():
+		return
+	var wp: Dictionary = _route[_wp]
+	_chasing = "waypoint %d %s" % [_wp, wp]
+	_chasing_at = wp.at
+	if _flat_dist(player.global_position, wp.at) > 0.8:
+		_walk_to(player, wp.at)
+		return
+	match wp.get("action", ""):
+		"shrine":
+			d.shrine3.interact(player)
+			cr_shrines[2] = true
+		"zero":
+			if not d.zero_room.is_cleared():
+				return
+	_wp += 1
+
+
+func _zero_checks() -> Dictionary:
+	var d := _first_dungeon as Crucible
+	print("zero: fight %.1f s: %s" % [zero_stats.t, zero_stats])
+	return {
+		"aetherworks boss: started at the Crucible's landing from the entry fixture": region_spawn_ok,
+		"aetherworks boss: Specimen Zero swept low and tall (%d sweeps) and vented (%d), and was hit while open (%d)" % [
+			zero_stats.sweeps, zero_stats.vents, zero_stats.open_hits]:
+			zero_stats.sweeps >= 2 and zero_stats.vents >= 1 and zero_stats.open_hits >= 1,
+		"aetherworks boss: it lunged (%d)" % zero_stats.lunges: zero_stats.lunges >= 1,
+		"aetherworks boss: the Breach came (phase %d: %d coolant vents, %d rails, %d prisms)" % [zero_stats.phase,
+			zero_stats.coolant, zero_stats.rails, zero_stats.prisms]:
+			zero_stats.phase >= 2 and zero_stats.coolant >= 12 and zero_stats.rails == 2 and zero_stats.prisms == 4,
+		"aetherworks boss: prisms turned (%d) bent a beam into the receiver (%d) for a long vent (%d)" % [
+			zero_stats.prism_turns, zero_stats.receiver_hits, zero_stats.long_vents]:
+			zero_stats.prism_turns >= 1 and zero_stats.receiver_hits >= 1 and zero_stats.long_vents >= 1,
+		"aetherworks boss: Specimen Zero fell, its kill counted and the portal opened":
+			zero_stats.fell and d != null and d.portal != null and int(arena.progress.kills.get(&"specimen_zero", 0)) >= 1,
+	}
 
 
 func _crucible_checks() -> Dictionary:
@@ -3025,6 +3138,8 @@ func _report_aetherworks() -> void:
 	}
 	if region_at == "dungeon":   # the Crucible alone (R3-13): the start and its checks
 		checks = _crucible_checks()
+	if region_at == "boss":   # Specimen Zero alone (R3-16): the start and its checks
+		checks = _zero_checks()
 	if region_at == "siege":   # the Lockdown Siege alone (R3-10): the start and its checks
 		var sg: GateSiege = f.siege
 		checks = {"%s: started at the siege from its entry fixture" % region_key: region_spawn_ok}

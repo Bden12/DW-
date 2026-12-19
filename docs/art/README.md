@@ -97,6 +97,7 @@ Rules that follow from this:
 | Thornwarden | mini-boss (step 149) | 3.0 (hump thorns 3.3) | 1.0 | a hulking root-clad warden: barrel trunk under scale-like bark plates, a thorned hump, a green heart-knot glowing through, a root maul in the right hand and root claws on the left (17.9k tris) |
 | Patient Nine | mini-boss (step 246, R3-15) | 2.4 (the Gristlehop rig) | 0.5 (hit 0.55) | wraps the Gristlehop builder: a feed tube arching out of its back to a glowing socket, splice seams across the flank, a steel cranial plate with a port, graft clamps on both haunches, cables down the back (15.1k tris) |
 | Gloam Matriarch | boss (steps 156, 162) | 5.0 (×3.0 the Gloomtoad rig) | 2.7 (hit 3.1) | a colossal toad queen, her own sculpt on the Gloomtoad rig (step 162): a crown of rot-bark spires with bone thorn tips and glowing fungal caps; a scowling brow, violet eyes, a wide maw parted on a row of fangs, a pale throat pouch; a lumpy moss mantle with bark slabs, fungus shelves and hanging roots; mottled warty skin with a thorn ridge; jointed clawed fingers and toes, elbow knobs, skin folds, eardrums, lips; a lobed, blistered venom sac netted with raised veins and a clutch of eggs on top (`Hips__sac`, `Hips__sac_eggs`, hidden when it bursts; lit low so its shape reads); a rough hide (`ModelLibrary.rough_skin`: triplanar cellular bumps, mottle, wet and dry roughness on her skin, belly, moss and bark slots) (34.1k tris, the 35k boss budget) |
+| Specimen Zero | boss (step 247) | 5.4 (×2.2 its rig) | 1.6 (hit 1.9) | a grafted creature in a containment harness mech: hydraulic legs, a cage of alloy ribs round a swollen torso with glowing splice seams, a chest core in a collar ring (`Hips__core`), flank vent housings, the emitter array on its shoulders (two banks of three barrels, `Hips__array`, hidden when it breaks), the creature's head through a steel collar, a grafted claw (right) and a harness ram (left) (31k tris) |
 | Voltoad, Splicerling, Cablestalker | evolved experiments (step 222, R3-07) | – | – | each wraps its parent's builder (Gloomtoad, Leechling, Rootstalker) and adds a capacitor + electrodes / a cable coil / a socket plate and cable ends (15.8k, 6.2k, 15.3k tris) |
 | Rootstalker | emerger (new, step 128) | 1.5 | 0.55 | a hunched root golem: braided-root trunk, long raking root arms, pale bark skull with a mossy brow and split jaw, root tendrils off the back (14.1k tris) |
 | Bogmarshal | commander (evolved Warcaller) | 2.4 | 0.40 | the Warcaller's tall biped, staff and drum-gourd, mud-caked and hunched: a bracket-fungus cap with glowing pocks and antler-spurs for the horns, a tattered reed cloak, mud crusting shoulders and shins, a spore sac on its back and glowing spore pods hung on the staff (`bogmarshal` wraps the `warcaller` builder with `horns` / `pennant` off; 16.5k triangles) |
@@ -163,7 +164,7 @@ Game code only ever calls these names (`CreatureModel.ACTIONS`). Stand-ins anima
 | `strike` | no | an enemy's blow after its wind-up | 0.4 s (contact 22%) |
 | `shoot` | no | a shot (player or enemy) | 0.2–0.35 s recoil (contact 12%) |
 | `cast` | no | a spell, or an enemy spell bolt | 0.45 s (release 52%), arms up, core flares |
-| `hit` | no | took damage (never interrupts an attack, wind-up or cast) | 0.4 s, leans away from the attacker |
+| `hit` | no | took damage (never interrupts an attack, wind-up or cast) | 0.4 s, steps back away from the attacker, head snapped back (backward lean capped at 0.3 rad, `MAX_BACK_LEAN`: a deeper one folds the rigid body at the waist) |
 | `special` | no | the enemy's telegraphed special | timed so its slam (52%) lands with the telegraph |
 | `die` | no, holds | knocked out; an enemy's corpse | 0.9 s: knocked up, falls, bounces once |
 
@@ -359,6 +360,18 @@ the next swing cuts the last one's recovery short. Weapon channels on top of §7
 comes up), `spin` (the whole body turns; a full turn ends at 360°) and `air` (the whole body
 leaves the ground). The Twinblades put a blade in each hand (`hold_off`, the `hand_l` marker).
 
+### Two-handed weapons (step 256)
+The Greatblade, Spear, Warhammer, Rifle, Scattergun, Launcher, Lobber and Burner are held in both
+hands (`ModelLibrary.TWO_HAND_GRIP`: a segment on the weapon for the off hand, and a swing budget).
+The arms have no elbow, so after the keyed pose `CreatureModel._two_hand_grip` turns the off arm at
+the shoulder until its hand lands on the point of the segment it can reach. Where nothing is in
+reach (a short-armed form such as Cindrel, whose hands barely meet), the weapon arm turns in as
+well: freely standing, moving, aiming, firing and in held wind-ups, and in a swing at most the
+family's budget (Greatblade, Warhammer 0.5 rad; the Spear's haft needs none), so the approved
+swing paths still read and the off hand trails a little mid-swing. The off hand lets go to cast,
+for a special, a flinch and death. `tests/unit/test_two_hand_grip.gd` measures the gap on every
+form. A new two-handed family adds its row there; a long haft gets a long segment and no budget.
+
 ### Weapon models
 Every family is its own Blender model (step 64: `tools/blender/build_weapons.py` →
 `art/weapons/<family>.glb`, 460–1,900 triangles each), loaded by `ModelLibrary.weapon_shape`. The
@@ -494,7 +507,7 @@ Filmstrips, one per kind, a row per move at its in-game timing and speed:
 [Brinecrab Sentinel](anim/enemy_brinecrab_sentinel.png) (ready → snip; block; slam; stuck),
 [Gullrake](anim/enemy_gullrake.png) (rear → rake; land),
 [Tidepot](anim/enemy_tidepot.png) (unfold; ready → snap; aim → jet; clam → burst),
-[Sporewing](anim/enemy_sporewing.png) (spit; rear → dive; shake), [Hollowstump](anim/enemy_hollowstump.png) (unfold; ready → snap; aim → spit; dig → pull; root → burst), [Gloomtoad](anim/enemy_gloomtoad.png) (swipe; leap; tongue → slam; flop), [Leechling](anim/enemy_leechling.png) (hop; cling → drain → jolt; fling), [Rootstalker](anim/enemy_rootstalker.png) (ready → rake → drag; burst; sink), [Voltoad](anim/enemy_voltoad.png) (swipe; leap; tongue → slam; croak → flop), [Splicerling](anim/enemy_splicerling.png) (hop; cling → drain → jolt; fling), [Cablestalker](anim/enemy_cablestalker.png) (ready → rake → drag; burst; sink), [Thornwarden](anim/enemy_thornwarden.png) (ready → smash; root → rip; stamp; heave → charge → stuck; bark block), [Gloam Matriarch](anim/enemy_gloam_matriarch.png) (swell → leap → flop → sunk → rise; aim → lash; aim → lodged; rain; topple; roar).
+[Sporewing](anim/enemy_sporewing.png) (spit; rear → dive; shake), [Hollowstump](anim/enemy_hollowstump.png) (unfold; ready → snap; aim → spit; dig → pull; root → burst), [Gloomtoad](anim/enemy_gloomtoad.png) (swipe; leap; tongue → slam; flop), [Leechling](anim/enemy_leechling.png) (hop; cling → drain → jolt; fling), [Rootstalker](anim/enemy_rootstalker.png) (ready → rake → drag; burst; sink), [Voltoad](anim/enemy_voltoad.png) (swipe; leap; tongue → slam; croak → flop), [Splicerling](anim/enemy_splicerling.png) (hop; cling → drain → jolt; fling), [Cablestalker](anim/enemy_cablestalker.png) (ready → rake → drag; burst; sink), [Thornwarden](anim/enemy_thornwarden.png) (ready → smash; root → rip; stamp; heave → charge → stuck; bark block), [Gloam Matriarch](anim/enemy_gloam_matriarch.png) (swell → leap → flop → sunk → rise; aim → lash; aim → lodged; rain; topple; roar), [Specimen Zero](anim/enemy_specimen_zero.png) (flare → sweep; vent → recover; coil → lunge → slam; pinned; topple; roar).
 [Sporewing](anim/enemy_sporewing.png) (spit; rear → dive; shake), [Hollowstump](anim/enemy_hollowstump.png) (unfold; ready → snap; aim → spit; dig → pull; root → burst),
 [Bogmarshal](anim/enemy_bogmarshal.png) (string; order; throw; horn; burrow → slam).
 [Sentry](anim/enemy_sentry.png) (deploy; aim → lock → recoil), [Bulwark](anim/enemy_bulwark.png) (bash; block; pound → open; brace → charge → stuck; boot),

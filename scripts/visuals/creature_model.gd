@@ -115,8 +115,8 @@ const KEYS := {
 		[1.0, {}, "io"]],
 	# Flinch away from the blow (lean/roll are turned toward the attacker in _evaluate), overshoot back.
 	"hit": [
-		[0.12, {"lean": -0.55, "lunge": -0.22, "sq": -0.14, "head": -0.35, "arm": -0.7, "off": -0.7, "twist": 0.2}, "out"],
-		[0.35, {"lean": -0.45, "lunge": -0.2, "sq": -0.08, "head": -0.25, "arm": -0.5, "off": -0.5, "twist": 0.15}, "out"],
+		[0.12, {"lean": -0.3, "lunge": -0.3, "sq": -0.14, "head": -0.4, "arm": -0.7, "off": -0.7, "twist": 0.2}, "out"],
+		[0.35, {"lean": -0.24, "lunge": -0.26, "sq": -0.08, "head": -0.3, "arm": -0.5, "off": -0.5, "twist": 0.15}, "out"],
 		[0.6, {"lean": 0.08, "lunge": 0.02, "sq": 0.04, "head": 0.08}, "io"],
 		[1.0, {}, "io"]],
 	# Knocked up and back, a fall that speeds up (the whole body tips over its heels), one
@@ -349,6 +349,87 @@ func hold(weapon: Node3D) -> void:
 ## A second weapon in the other hand (Twinblades), or null to empty it.
 func hold_off(weapon: Node3D) -> void:
 	_weapon_l = _put_in("hand_l", "WeaponOff", weapon)
+
+
+## Actions in which a two-handed weapon's off hand lets go (the free arm does its own move).
+const GRIP_RELEASE := ["cast", "special", "hit", "die"]
+const MAX_BACK_LEAN := 0.3        # rad: the most an action leans the body back (see _animate)
+var _grip_w := 0.0                # 0..1: how far the off hand is on the weapon's second grip
+var _arm_in_w := 0.0              # 1 at rest, aiming, firing and wind-ups; 0 in a swing
+var _hand_l: Node3D
+
+
+## A two-handed weapon (ModelLibrary.TWO_HAND_GRIP; the weapon carries "off_grip") is held in
+## both hands. After the arms are posed, the off arm turns at the shoulder so its hand lands on
+## the grip segment (the point of it the arm can reach). The arms have no elbow, so where that
+## point is out of reach (short arms, e.g. Cindrel), the weapon arm also turns in toward the off
+## hand, bringing the grip in front of the chest; long arms keep their keyed swing. The weapon
+## arm turns in freely standing, moving, aiming, firing and in a held wind-up; in a swing it
+## turns in at most the family's swing budget (TWO_HAND_GRIP), so the keyed path (the approved silhouettes) still reads.
+func _two_hand_grip(delta: float) -> void:
+	var on := arms.size() >= 2 and is_instance_valid(_weapon_r) and not is_instance_valid(_weapon_l) \
+		and _weapon_r.has_meta("off_grip") and not _dead and _action not in GRIP_RELEASE
+	_grip_w = lerpf(_grip_w, 1.0 if on else 0.0, MoveFeel.smooth(14.0, delta))
+	var swing := _action != "" and not (_action in MoveSets.HOLDS or _action == "shoot" or _action.ends_with("_shot"))
+	_arm_in_w = lerpf(_arm_in_w, 1.0 if on and not swing else 0.0, MoveFeel.smooth(10.0, delta))
+	if _grip_w < 0.01 or not is_instance_valid(_weapon_r) or not _weapon_r.has_meta("off_grip"):
+		return
+	# How far the weapon arm may turn in: freely at rest, a little in a swing.
+	var max_in := lerpf(float(_weapon_r.get_meta("off_grip")[2]), PI, _arm_in_w)
+	if not is_instance_valid(_hand_l):
+		_hand_l = find_child("hand_l", true, false) as Node3D
+		if _hand_l == null:
+			return
+	for k in 5:
+		var p := _grip_point()
+		var sl := arms[1].global_position
+		var reach := _hand_l.global_position.distance_to(sl)
+		# Weapon arm in (or out, for a long arm and a short gun): move the grip point to the off
+		# arm's reach, no further than needed.
+		var gap := p.distance_to(sl) - reach
+		if absf(gap) > 0.01 and k < 4 and max_in > 0.001:
+			var sr := arms[0].global_position
+			var t := sl + (p - sl).normalized() * reach
+			max_in -= _turn_arm(arms[0], p - sr, t - sr, _grip_w, max_in)
+			p = _grip_point()
+		# Off arm: point the hand at the grip.
+		_turn_arm(arms[1], _hand_l.global_position - sl, p - sl, _grip_w)
+
+
+## The point of the held weapon's off-hand grip segment whose distance from the off shoulder is
+## nearest the off arm's reach.
+func _grip_point() -> Vector3:
+	var seg: Array = _weapon_r.get_meta("off_grip")
+	var xf := _weapon_r.global_transform
+	var a: Vector3 = xf * (seg[0] as Vector3)
+	var b: Vector3 = xf * (seg[1] as Vector3)
+	var sl := arms[1].global_position
+	var reach := _hand_l.global_position.distance_to(sl)
+	var best := a
+	var best_err := INF
+	for k in 9:
+		var p := a.lerp(b, k / 8.0)
+		var err := absf(p.distance_to(sl) - reach)
+		if err < best_err:
+			best_err = err
+			best = p
+	return best
+
+
+## Turns an arm pivot so the world direction `from` comes round to `to` (by share w, at most
+## max_angle), working in the parent's space so a squashed body never writes scale into the arm.
+## Returns the angle turned.
+func _turn_arm(arm: Node3D, from: Vector3, to: Vector3, w: float, max_angle: float = PI) -> float:
+	var inv := arm.get_parent_node_3d().global_basis.inverse()
+	var f := (inv * from).normalized()
+	var t := (inv * to).normalized()
+	if f.length() < 0.5 or t.length() < 0.5 or f.dot(t) < -0.999:
+		return 0.0
+	var full := Quaternion(f, t)
+	var share := w * minf(1.0, max_angle / maxf(full.get_angle(), 0.0001))
+	var q := Quaternion.IDENTITY.slerp(full, share)
+	arm.basis = (Basis(q) * arm.basis).orthonormalized()
+	return q.get_angle()
 
 
 func _put_in(hand_name: String, node_name: String, weapon: Node3D) -> Node3D:
@@ -687,7 +768,9 @@ func _animate(delta: float) -> void:
 	_tumble_z_applied = tum_z
 	position.y += lift_all - _lift_applied   # additive, so whoever placed the model keeps control
 	_lift_applied = lift_all
-	var a_lean := _ch("lean")
+	# The body is one rigid piece pivoting at the hips (no spine), so a deep backward lean folds it
+	# at the waist over bent legs ("breaking its back"); recoil goes into lunge and head instead.
+	var a_lean := maxf(_ch("lean"), -MAX_BACK_LEAN)
 	var a_sq := _ch("sq")
 	var lunge := _ch("lunge")
 	if hips:
@@ -757,6 +840,7 @@ func _animate(delta: float) -> void:
 	for w in [_weapon_r, _weapon_l]:
 		if is_instance_valid(w):
 			w.rotation.x = _ch("blade")
+	_two_hand_grip(delta)
 	for i in wings.size():
 		var side := 1.0 if i % 2 == 0 else -1.0
 		# Fast, strong downstroke; slower recovery upstroke. Faster when moving or attacking.

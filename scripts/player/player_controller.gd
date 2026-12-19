@@ -96,6 +96,7 @@ var _embers: Array = []
 var _weave_t := 0.0
 var _slow_cur := 1.0
 var _coyote := 0.0
+var _trail_from := Vector3.INF     # step 250 (Ember Trail): where the last fire patch was laid
 var _walk_vel := Vector3.ZERO      # walking velocity (flat), eased by MoveFeel.step_velocity
 var _attack_buf := 0.0             # seconds an early attack press stays queued
 var _jump_buf := 0.0
@@ -692,6 +693,7 @@ func _physics_process(delta: float) -> void:
 	# Walls and slopes take their share of the walk (so you do not push into a wall at full speed).
 	_walk_vel = Vector3(velocity.x - _shove.x, 0.0, velocity.z - _shove.z)
 	_update_landing()
+	_tick_ember_trail()
 
 	_swing_cd = maxf(_swing_cd - delta, 0.0)
 	_combo_idle += delta
@@ -844,6 +846,20 @@ func _land(speed: float) -> void:
 
 
 ## A teleport (respawn, travel, a new scene): no walking momentum or sliding model carries over.
+## Step 250 (plan row T1b, Ember Trail): while the tree rule holds (Hastened), a fire patch every EmberTrail.SPACING run.
+func _tick_ember_trail() -> void:
+	if build == null or build.mod(BuildEvents.MOD_EMBER_TRAIL) <= 0.0 or not is_on_floor():
+		_trail_from = Vector3.INF
+		return
+	var here := Vector3(global_position.x, 0.0, global_position.z)
+	if _trail_from == Vector3.INF or here.distance_to(_trail_from) > 6.0:
+		_trail_from = here   # a fresh start (or a teleport): the first patch comes after a run
+		return
+	if here.distance_to(_trail_from) >= EmberTrail.SPACING:
+		_trail_from = here
+		EmberTrail.lay(self, global_position)
+
+
 func snap_visual() -> void:
 	_walk_vel = Vector3.ZERO
 	super.snap_visual()

@@ -149,7 +149,8 @@ var terminal: LabTerminal
 var patient_room: AmbushRoom      # Patient Nine's pen (step 246: the mini-boss, its six tanks and pipes)
 var pen_tanks: Array[EggCluster] = []   # its tanks (tag PatientNine.TANK_TAG; never armed, not the trials' eggs)
 var custodian_room: AmbushRoom    # the gantry (R3-15b)
-var boss_room: Rect2i             # the arena M (R3-16); a plain room until then
+var boss_room: Rect2i             # the arena M
+var zero_room: AmbushRoom         # step 247 (R3-16): Specimen Zero's arena (M)
 var hidden_room: AmbushRoom
 var hidden_chests: Array[Chest] = []
 var sweeps := {}                  # room id -> its security sweep
@@ -304,7 +305,16 @@ func _build() -> void:
 	# Below the lift: shrine 3 by the landing, then the boss's arena (R3-16).
 	shrine3 = _shrine(layout.room_center("z") + Vector3(3.0, 0, 0), &"shrine3")
 	_plain("z")
-	_plain("M")
+	# Specimen Zero (step 247, R3-16; GDD 18): alone in arena M (a placed NORMAL entry: no padding adds); it builds the
+	# Breach's coolant channels, rails and prisms itself.
+	# Built without moving the dungeon's random stream (an ambush draws a seed): every later roll (the events' spots,
+	# the dressing) stays as R3-14 tuned it.
+	var rng_state := rng.state
+	zero_room = _ambush("M", &"boss", [
+		[{"kind": "Specimen Zero", "count": 1, "at": SpecimenZero.START, "variant": Enums.Variant.NORMAL}],
+	], "boss")
+	rng.state = rng_state
+	zero_room.level_bonus = 3
 	boss_room = layout.room_rect("M")
 	_build_generators()
 	_build_courses()
@@ -319,7 +329,7 @@ func _build() -> void:
 	_build_hazards()
 	_build_terminal()
 	_seal_secrets()
-	rooms = [a, b, c, d, h, i_room, n, patient_room, g, o, custodian_room]
+	rooms = [a, b, c, d, h, i_room, n, patient_room, g, o, custodian_room, zero_room]
 	if hidden_room:
 		rooms.append(hidden_room)
 	var bb := layout.bounds().grow(30.0)
@@ -327,7 +337,7 @@ func _build() -> void:
 	dressing = DungeonDressing.build(self, layout, DRESSING, _keep_clear(), hash(ID) + int(mode))
 
 
-## The return portal (R3-16 puts Specimen Zero in M): it appears in the arena once it is cleared.
+## The return portal: it appears in arena M once Specimen Zero falls (south of the middle, behind its start).
 func open_portal() -> ReturnPortal:
 	portal = ReturnPortal.new()
 	portal.position = layout.room_center("M") + Vector3(0, 0, 9.0)

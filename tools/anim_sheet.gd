@@ -91,6 +91,13 @@ static func enemy_clips(id: StringName) -> Array:
 			c = [["swing", [[0.0, "sg_swing", 0.667], [0.6, "sg_follow", 0.4]], []],
 				["charge", [[0.0, "sg_shield", 1.0], [1.0, "sg_charge", 0.8]], [[1.0, 14.0], [1.8, 0.0]]],
 				["jets", [[0.0, "sg_brace", 1.1]], []]]
+		&"specimen_zero":
+			c = [["sweep", [[0.0, "sz_flare", 0.9], [0.9, "sz_sweep", 1.6]], []],
+				["vent", [[0.0, "sz_vent", 3.0], [3.0, "sz_recover", 0.5]], []],
+				["lunge", [[0.0, "sz_coil", 0.8], [0.8, "sz_lunge", 0.45], [1.25, "sz_slam", 0.6]], [[0.8, 26.0], [1.25, 0.0]]],
+				["pinned", [[0.0, "sz_pinned", 1.6], [1.6, "sz_recover", 0.5]], []],
+				["topple", [[0.0, "sz_topple", 2.0]], []],
+				["roar", [[0.0, "sz_roar", 1.6]], []]]
 		&"patient_nine":
 			c = [["swipe", [[0.0, "pn_ready", 0.5], [0.5, "pn_swipe", 0.55]], []],
 				["dive", [[0.0, "pn_crouch", 0.45], [0.45, "pn_leap", 0.5]], [[0.45, 9.0], [0.95, 0.0]]],

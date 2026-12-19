@@ -330,7 +330,8 @@ creature (Gristlehop stock, years in a tank). An experiment: soft, fast, Burn la
   3. **Meltdown:** it tears free of the harness: faster, feral, Burn on every hit; the reactor lasers cycle across the
      arena, coolant vents erupt, conveyors pull toward the coolant: every hazard of the dungeon at once.
 - **A clear step up (owner, D12):** Specimen Zero must be clearly harder than the Spire Leviathan and the Gloam
-  Matriarch, and beatable only with skilled movement and coordination: never with more HP, more damage or more adds.
+  Matriarch, and beatable only with skilled movement and coordination: never with more HP or more adds. Its blows do hit **20% harder**
+  (`Tuning.SZ_DMG_MULT`, owner, step 260), not only its arena's hazards.
   - Every move has a **movement answer** (jump the low ring, find the gap in the tall ring, leave the puddle, change
     platform); no spot in the arena is safe for a whole loop, and standing still to trade blows loses.
   - From phase 2 on, **two threats at once** (sweep while the rail platforms move; drones while the vent is open;
@@ -381,7 +382,7 @@ Rows are plan rows, **not** step numbers. Stages run in order; rows inside a bat
 | R3-14 | D | **Crucible 2:** Reactor Climb and the combination room, dungeon events (6 kinds), dressing, bot route, bench scenario `crucible` | `dungeon`, `benchmark` | R3-13 | `--full` once + bench | big | ✅ step 244 |
 | R3-15 | D | **Patient Nine** mini-boss (pipe run, tanks, graft surge) | `enemy-kind`, `creature-model`, `dungeon` | R3-13 | boss bot run | medium | ✅ step 246 (`PatientNine`, pen `F` built by `Crucible._build_patient_pen`; bot fight ~38 s, 1 pipe run, toppled 2) |
 | R3-15b | D | **Custodian** mini-boss | `enemy-kind`, `dungeon` | R3-14 | boss bot run | medium | ⬜ |
-| R3-16 | **E Boss** | **Specimen Zero 1:** loop, opening, break gauge, emitter array, phases 1-2 (prisms) | `enemy-kind`, `creature-model` | R3-14 | boss runs | big | ⬜ |
+| R3-16 | **E Boss** | **Specimen Zero 1:** loop, opening, break gauge, emitter array, phases 1-2 (prisms) | `enemy-kind`, `creature-model` | R3-14 | boss runs | big | ✅ step 247 |
 | R3-17 | E | **Specimen Zero 2:** Meltdown, repair drones, rewards, uniques, records, goals, evolution reqs | same | R3-16 | `--full` | big | ⬜ |
 | R3-18 | **F Finish** | **Loot and build pieces:** chips, relics, Insulated perk, **schematics at the Forge** (saved set, Forge page, ~8 pieces), shop stock, loot tables for the band | `item-economy`, `ui-feature` | R3-04 | unit | medium | ✅ step 223 |
 | R3-19 | F | **Balance pass (required):** Normal + Hard; two preset builds (a coherent one, a random-gear one); arrival level; packs, jumps on every form, lasers under Chill | `balance-pass` | all | table + 3 runs | medium | ⬜ |
@@ -431,7 +432,7 @@ merge to main when verified, and tick the row's Status with the step number.
 - **D10 Two mini-bosses:** Patient Nine (Specimen Holding, the Override Key) and the Custodian (the Reactor, generator 3).
 - **D11 Movement pieces:** launch pads, rail platforms, failing grates, grav lifts, extending gantries, conveyors. Not
   built: zip lines, the high-jump strip.
-- **D12 Specimen Zero is a clear step up** from the first two bosses: skilled movement and coordination, not stats (see Bosses).
+- **D12 Specimen Zero is a clear step up** from the first two bosses: skilled movement and coordination, not stats (see Bosses); one exception, owner step 260: its blows hit 20% harder.
 
 ## Research (18 Dec 2026)
 - **Machines with parts you strip** (Horizon Zero Dawn): first versions of a machine show their weak point; later,

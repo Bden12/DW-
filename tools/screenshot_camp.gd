@@ -17,6 +17,7 @@ extends SceneTree
 ##   street — the Market street at the game camera's distance, no menu
 ##   bag    — the bag's first page: the character column, gear with rarity, the Stats card (GDD 16)
 ##   weapons — choosing a weapon: a Legendary greatblade focused, compared with the equipped one
+##   tree   — step 255: a passive tree's radial map (some owned, some to buy, some short of shards, some shut)
 ##   hurt   — the HUD mid-fight: low HP (danger red), the damage chip, a boss bar, messages
 ##   compendium[:<section>[:<row>[:<scroll>]]] — step 107: the Compendium (root, or a section with a row focused and the card scrolled)
 ##   status — step 33: the status row under the HP bar, a Chill field and a gold Rallied banner field
@@ -171,6 +172,20 @@ func _process(_delta: float) -> bool:
 				var m: MenuScreen = arena.menu
 				GameMenus.open_evolution(m, player, arena.evolutions)
 				m.push("Minor trait", func(): return AscendancyPage.pick_page(m, player, &"pyrefang"), "Permanent, like the branch.")
+			"tree":
+				var tree: PassiveTree = PassiveTrees.for_form(p.form_id)
+				p.shards_banked = 100000
+				var bought := 0
+				for k in 3:   # buy along the cheapest open nodes, a few deep
+					for id in tree.nodes:
+						if bought < 6 and tree.buy_blocker(p, id) == "" and tree.buy(p, id):
+							bought += 1
+				p.shards_banked = 1500
+				player.recompute_stats()
+				var m: MenuScreen = arena.menu
+				GameMenus.open_shardkeeper(m, player)
+				m.push("Passive trees", func(): return GameMenus._trees_page(m, player))
+				GameMenus.push_tree_map(m, player, tree)
 			"shop":
 				var m: MenuScreen = arena.menu
 				GameMenus.open_shop(m, player, arena.shops[&"armory"])
@@ -328,6 +343,12 @@ func _process(_delta: float) -> bool:
 	if frames == 40 and view == "dismantle":
 		var m: MenuScreen = arena.menu
 		(m._list.get_child(1) as Button).grab_focus()
+	if frames == 40 and view == "tree":
+		var tm: TreeMap = arena.menu._view
+		for k in tm.entries.size():
+			if tm.entries[k].get("map_state", "") in [TreeMap.BUY, TreeMap.POOR]:
+				tm.move_to(k)
+				break
 	if frames == 40 and view == "bag":
 		var m: MenuScreen = arena.menu
 		(m._list.get_child(6) as Button).grab_focus()

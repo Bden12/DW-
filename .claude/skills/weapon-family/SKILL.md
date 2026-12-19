@@ -11,6 +11,7 @@ Rules: `docs/art/README.md` §7 Weapon move sets and Weapon models; weapon data 
 0. **Component (step 78):** every family needs an entry in `SliceContent.FAMILY_COMPONENT` (its upgrade part, e.g. "Blade Fragments"); `test_dismantle` fails if one is missing or two families share a name.
 1. **Data:** the family in `SliceContent.weapon` and `SliceContent.FAMILIES` (`scripts/content/slice_content.gd`), using `WeaponDef`, with its type and a mythic name (GDD 11). Grades Alpha→Omega come from `Tuning` (attack, tech gate); nothing per grade to add. Each type has its hit shape (GDD 04, How each type hits): Pierce sets `line_width`, Crush `impact_radius`, Blast `blast_radius` (and `lob`), guns `ranged`. A new **type** also needs its Prime effects (`PrimeUpgrade.effect_texts`, `PlayerController._prime_melee`), a relic, and a hit sound (`PlayerController.hit_sound`).
 2. **Moves:** `MoveSets.FAMILIES[family] = {combo, finisher, windup, charge}`, or `shot` for guns and `dual` for a weapon in each hand (blades, fists) (`scripts/visuals/move_sets.gd`).
+   - Held in both hands? Add a `ModelLibrary.TWO_HAND_GRIP` row (off-hand segment on the weapon, swing budget); the off hand finds the grip by itself, so don't key `off` for it (art README §7, Two-handed weapons).
    - Each action needs `KEYS` (with a family prefix), `CONTACT` and `TIME` [min, max].
    - Held wind-ups go in `HOLDS`, and the charged release's length in `CHARGE_TIME`.
 3. **Timing is the feel:**

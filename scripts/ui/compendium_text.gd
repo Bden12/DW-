@@ -104,7 +104,7 @@ static func stat_body(id: String) -> String:
 		"WIS":
 			out += B.h("The rule")
 			out += B.formula("spell hit = (spell power + WIS) × cast tech × Spirit × element")
-			out += B.formula("Minor Mend heals (power + WIS × 1.2) × cast tech")
+			out += B.formula("Minor Mend heals (%d + WIS × %s) × cast tech, every %d s" % [int(Tuning.SPELL_MEND_POWER), str(Tuning.SPELL_MEND_WIS), int(Tuning.SPELL_MEND_COOLDOWN)])
 			out += B.p("Spells ignore Defense and cannot be auto-blocked; they are cut by the target's Spirit and resistance. Focus chips raise spell damage and healing by a share.")
 		"SPD":
 			out += B.h("The rule")
@@ -412,6 +412,10 @@ const ENEMY_TEXT := {
 		"special": "Leap and belly-flop, tongue lash, poison rain, spore blooms.",
 		"tell": "She croaks and swells while a red shadow fills where you stand; a red lane before her tongue.",
 		"answer": "Step out of the shadow, then hit her while she is sunk in the mud. Put a pillar between you and her tongue."},
+	"Specimen Zero": {"what": "The boss of the Crucible: the lab's first success, a huge grafted creature locked in a containment harness mech.",
+		"special": "A sweeping beam from its shoulders (low, then tall), a lunge-slam that leaves a shock puddle; in the Breach, coolant channels and prisms.",
+		"tell": "Its core flares and the beam's start lies red on the floor, with a blue ring where the tall beam has its gap; a red lane before it lunges.",
+		"answer": "Jump the low beam, stand in the blue ring for the tall one, then hit its bare core while it vents. Step out of the lane and it pins its own arm."},
 }
 
 ## Boss entries in tiers: what you read before and after beating them. `spoiler` is the notice
@@ -421,6 +425,7 @@ const BOSS_TEXT := {
 	"Thornwarden": {"phases": "It rotates three telegraphed specials: a root ring (red circles round it; the roots bind), thorn lines (three red lines fanning toward you) and Uproot (a long red line, then it charges down it and sticks in the mud for 2.5 s: its bark is open and it takes half again as much). Its bark takes half damage from the front; its back is open. Clearing its room drops the Rot Key."},
 	"Patient Nine": {"phases": "It dives into a tank and runs through the overhead pipes (a bulge and sparks show where) to the tank nearest you; a red circle shows there for 0.8 s before it bursts out. If the burst catches nobody it is stuck half out of the tank for 2.5 s: it takes half again as much and its break gauge fills twice as fast. Three pounces (short, short, long) leave Shock puddles. Below half health the pen's coolant vents wake and it drinks from an unbroken tank to heal a tenth of its health: smash the tank first, or all six, and it gets nothing. Clearing its pen drops the Override Key."},
 	"Gloam Matriarch": {"phases": "A loop, not a timer: she croaks and swells (a red shadow fills where you stand), leaps, belly-flops (a toxic pool is left) and sinks to the hips in the mud: that is your opening (more damage, the break gauge fills twice as fast, the venom sac can be hit from any side; from behind it can be hit at any time). Her tongue lashes down a red lane and drags you in; a pillar stops it, and a miss lodges it for a short opening. A full break gauge topples her. Lily (100–65% HP); Bloom (below 65%: the mere rises along the walls, spore blooms open on the islands in waves, and the sac rains poison); Rot Tide (below 30%: a toxic tide rises on every side up to the outer islands; a valve on each side's dry edge drains it back to mud; she slams root lines toward you and leaps twice, sinking only after the second). While the sac is whole, an egg clutch drops behind her at every 20% of her health as she heaves up: smash it before it hatches. Bursting the sac stops the rain and the brood, shrinks her pools, and pays a second Gloam Core."},
+	"Specimen Zero": {"phases": "A loop, not a timer: its core flares (the beam's start lies red on the floor, a blue ring marks the gap), then the beam sweeps a full turn low (jump it) and a full turn tall with a gap (stand in the blue ring); then the harness overheats and vents: that is your opening (more damage, the break gauge fills twice as fast, the emitter array can be hit from any side; from behind it can be hit at any time). Its lunge runs down a red lane and slams, leaving a shock puddle; a lunge that hits nothing pins its arm in the floor for a short opening. A full break gauge topples it. Containment (100–65% HP); Breach (below 65%: coolant channels split the floor into four platforms with rails across them, and four prisms ring the arena: strike a prism to turn it, and when its sweep crosses a prism the beam bends along its arrow; a beam that reaches the coolant receiver on the east wall floods the harness and forces a long vent). Breaking the emitter array ends the full sweeps (only a short arc remains) and the south wall's emitter fires through the prisms instead."},
 	"Spire Leviathan": {"phases": "A loop, not a timer: it dives, breaches at a well (red circle), rises, throws a string of moves, lunges, and is then stranded: that is your opening (more damage, the break gauge fills faster, the crown can be hit). A full break gauge topples it. Tide (100–65% HP), Storm (65–30%: the crown lights, chain lightning, the storm grid every 18 s, find the safe tiles), Drowning (below 30%: water rises along the walls, shorter dives, a double lunge). A Spout Pup rises at every 20% of its health. Breaking the crown pays a second Spire Core."},
 }
 

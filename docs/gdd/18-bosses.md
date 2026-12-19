@@ -269,3 +269,59 @@ return portal in the arena.
   are ready for the Apex forms: `ITEM gloam_core` now reads the bag's boss materials too (it read only
   `items_held`), and `KILLS gloam_matriarch`, `DUNGEON_MODE` / `DUNGEON_TIME blightroot_hollow` read the counters and
   records above (unit-tested).
+
+## Specimen Zero (step 247, plan row R3-16; R3-17 finishes it)
+The Crucible's boss in arena M (7 × 6 cells, 35 × 30 m, entered from the north off shrine 3): the lab's first success,
+a grafted creature locked in a containment harness mech (`SpecimenZero`, `scripts/enemies/specimen_zero.gd`; concept in
+[PLAN-region3](../PLAN-region3.md) "Bosses", D12 "a clear step up"). Numbers live in `Tuning` (`SZ_*`) and the class.
+
+### Look
+A heavy mech biped (×2.2 its rig, about 5.4 m): hydraulic legs, a cage of alloy ribs round a swollen creature torso
+with glowing splice seams, a core in its chest behind a collar ring (`Hips__core`), vent housings on the flanks, the
+emitter array on its shoulders (two banks of three barrels, `Hips__array`, hidden when it breaks), the creature's
+head pushed out through a steel collar, a grafted claw for a right arm and a harness ram for the left (31k tris).
+
+### The loop
+- **Flare (tell, 0.9 s):** the core flares, the beam's start lies red on the floor, and a **blue ring** marks where the
+  tall beam will have its gap.
+- **Sweep:** a clock-hand beam from the shoulders to the wall, two full turns (3.0 s each, a 0.5 s beat between;
+  even hugging it the low beam crosses at 4 m/s, the lab lasers' jumpable speed):
+  **low** first (0.5 m: jump it; it is measured from what you stand on, so a rail is no safe spot), then **tall**
+  (2.4 m) with a 2.8 m radial gap (stand in the blue ring). A red ghost line on the floor shows the beam 0.7 s ahead.
+- **Damage:** every blow is a share of its strength ×`Tuning.SZ_DMG_MULT` (1.2, owner, step 260): at least 20% harder
+  than the Matriarch's, besides the harsher arena.
+- **Vent (the opening its own move makes):** the harness overheats for `SZ_VENT` 3 / 3 / 2.5 s: ×1.5 damage, break
+  gauge ×2, the array in reach from every side.
+- **Lunge (second string):** a red lane and the slam's circle for 0.8 s, then it charges down the lane (0.45 s, its
+  own stage, never a teleport; the charge hits whoever is still in the lane) and slams, leaving a shock puddle. It
+  runs at least 7 m, so up close it charges through you: hugging it is no safe spot. A lunge that hits nobody
+  **pins** its arm in the floor for 1.6 s (a short opening).
+- Gaps between moves 1.4 / 1.4 / 1.1 s (the Matriarch's 1.8 / 1.8 / 1.5); Hard shortens gaps, never tells.
+
+### Break gauge and the emitter array
+- **Break gauge:** 10% of max HP, ×1.25 each time; full, it topples for 5 s.
+- **Emitter array:** 12% of max HP (`SZ_ARRAY_SHARE`), hit from behind (a 140° arc) or while open. Broken: no full
+  sweeps (a short low arc toward you, 110°, 14 m, then the same vent), and the Breach's puzzle runs on the south
+  wall's emitter. (The second core and extra roll it pays are R3-17's.)
+
+### Phases (1 / 0.65 / 0.3)
+1. **Containment:** sweep, vent, lunge.
+2. **Breach** (a roar): lines of coolant vents crack open along both axes, cutting the floor into quarters
+   (`FloorHazard` COOLANT, 16 vents of 1.8 m: each warns, then erupts, staggered, so a channel is crossed between
+   bursts; they never reach above 0.4 m), two rail platforms ride across the channels (north and east) as the safe
+   crossing, and **four prisms** stand in the quarters (`PrismRelay.Prism`, a blow turns one a quarter turn). When the sweep passes
+   a prism, the beam bends along the prism's arrow (`PrismRelay.trace`, blue: it hurts no one); a beam that reaches
+   the **coolant receiver** on the east wall floods the harness and the sweep ends in a **long vent** (5 s, the biggest
+   opening). After each flood the prisms jolt to new facings. With the array broken the emitter on the south wall
+   fires through the prisms every 8 s instead (warned 0.9 s), a three-prism chain.
+3. **Meltdown:** R3-17 (it tears free; repair drones; every hazard at once). Until then phase 2 runs to the end.
+
+### Numbers
+The Matriarch's stat row, unchanged (D12: a step up in what it asks, not in HP or damage; a unit test holds it);
+sweep 2.4×STR, slam 2.7× (her flop's), the lunge's lane 2.0×, arc 2.0×. D12 asks about a third of max HP a hit:
+R3-17 checks that with `tools/boss_hits.gd` and the stand-and-hit bot, and raises the share only with the owner.
+Known gap: the Breach's floor is vent lines, not raised platforms over a coolant pool, so the rails are a safe
+crossing rather than the only one (R3-17 can sink the quarters' edges if the fight needs it). The kill counts `specimen_zero` (and
+`array_broken`) and opens the return portal; rewards, uniques, records and goals are R3-17's.
+Bot: `check.sh --region aetherworks --at boss` starts at the lift's landing at the Crucible's top level and fights it,
+turning the north-east prism east in the Breach (`_zero_phase`).

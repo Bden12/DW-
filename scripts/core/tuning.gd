@@ -71,6 +71,21 @@ const MATRIARCH_BROOD_MAX := 4
 const MATRIARCH_BROOD_COUNT := 2
 const MATRIARCH_BROOD_ALIVE := 4
 const MATRIARCH_HP_MULT := 1.0
+## Specimen Zero (the Crucible's boss, step 247, R3-16; GDD 18; SpecimenZero): its HP multiplier, the vent after a
+## sweep by phase (the opening its own move makes: x OPEN_MULT, break gauge x SZ_OPEN_GAUGE, the array in reach from
+## every side), the long vent a prism beam on the coolant receiver forces, a missed lunge's pin, the emitter array's
+## share of max HP, and its tells (shorter than the Matriarch's 1.2 / 1.0 s, never under the 0.7 s laser warning).
+const SZ_HP_MULT := 1.0
+const SZ_VENT := [3.0, 3.0, 3.0, 2.5]
+const SZ_LONG_VENT := 5.0
+const SZ_PIN := 1.6
+const SZ_OPEN_GAUGE := 2.0
+const SZ_ARRAY_SHARE := 0.12
+const SZ_FLARE_TELL := 0.9
+const SZ_COIL_TELL := 0.8
+## Step 260 (owner, overrides D12's "never more damage"): every Specimen Zero blow hits this much harder than the
+## same share of strength would, so it out-hits the Matriarch by at least 20%, not only its arena.
+const SZ_DMG_MULT := 1.2
 
 ## Gate Siege lanes (step 75 D3): the seconds between members of one lane's group coming out of a
 ## maw, and the +/- jitter on each gap, so a wave arrives as a column and not a bunch.
@@ -328,6 +343,11 @@ const SPELL_BUFF_SECS := 20.0
 const SPELL_SNARE_SECS := 2.0
 const SPELL_SNARE_RADIUS := 3.0
 const SPELL_FROST_POWER := 22.0
+## Step 259: Minor Mend heals (power + WIS × MEND_WIS) × cast tech × (1 + Focus). The flat part is kept small
+## (about a third of max HP at Lv 1) so cast tech and Focus chips are what make it a big heal.
+const SPELL_MEND_POWER := 20.0
+const SPELL_MEND_WIS := 0.6
+const SPELL_MEND_COOLDOWN := 5.0
 ## Chance a dropped armor piece rolls a spell, by family (a Sage Board is the home of spells).
 const SPELL_GRANT_CHANCE := {"Sage Board": 0.5, "Bark Plate": 0.12, "Tide Mail": 0.12, "Scout Board": 0.12,
 	"Cinder Coat": 0.08, "Bulwark Board": 0.12}
@@ -633,10 +653,10 @@ const TREE_RING_SPEND := 2500   # step 203: was 700; still about 6 nodes before 
 ## The share of a node's price a refund gives back (a respec stone gives back all of it).
 const TREE_REFUND := 0.70
 ## Step 241 (tree rework T2): gold to trade an owned hub notable for its either/or partner at camp.
-const TREE_HUB_SWAP_FEE := 600
+const TREE_HUB_SWAP_FEE := 1500
 ## Step 241: the form trees' layout version. A save with an older one gets every shard it spent in form trees back
 ## in full (element trees untouched): T3 bumps it to 2 when the web trees replace the old arms.
-const TREE_VERSION := 1
+const TREE_VERSION := 2
 ## Step 167 (B14, GDD 22 Element trees): five trees bought with shards AND Aether Cores of that element.
 ## A premium on purpose (about 4x the passive prices). Step 172 (B15): cores gate only notables and the keystone
 ## (a primary 5 cores, about 14 Distorted clears at a boss core chance of ~0.35; was 14 cores, ~40 clears).
