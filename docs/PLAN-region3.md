@@ -378,7 +378,7 @@ Rows are plan rows, **not** step numbers. Stages run in order; rows inside a bat
 | R3-11 | C | **Grounds look:** decayed-tech dressing, verdigris tints, cracked domes, conduits; props via `build_field_props.py`; Vulkan renders | `field-area`, `creature-model` | R3-08 | unit + renders + `--smoke` | medium | ✅ step 229 |
 | R3-12 | C | **Portal entry:** listed after the Hollow's clear, camp board lines, saves with defaults | `region` (portal-entry.md) | R3-10 | `--smoke` + save test | light | ✅ step 232 |
 | R3-13 | **D Dungeon** | **Crucible 1:** map (~560 cells), atrium + lift stages, three wings, generators re-arming security, key door, 3 shrines + safe room, 4 secrets, minimap, `Distortion.DUNGEONS` entry | `dungeon` | R3-02..09 | `--region aetherworks --at dungeon` | big | ✅ step 233 |
-| R3-14 | D | **Crucible 2:** Reactor Climb and the combination room, dungeon events (6 kinds), dressing, bot route, bench scenario `crucible` | `dungeon`, `benchmark` | R3-13 | `--full` once + bench | big | ⬜ |
+| R3-14 | D | **Crucible 2:** Reactor Climb and the combination room, dungeon events (6 kinds), dressing, bot route, bench scenario `crucible` | `dungeon`, `benchmark` | R3-13 | `--full` once + bench | big | ✅ step 244 |
 | R3-15 | D | **Patient Nine** mini-boss (pipe run, tanks, graft surge) | `enemy-kind`, `creature-model`, `dungeon` | R3-13 | boss bot run | medium | ⬜ |
 | R3-15b | D | **Custodian** mini-boss | `enemy-kind`, `dungeon` | R3-14 | boss bot run | medium | ⬜ |
 | R3-16 | **E Boss** | **Specimen Zero 1:** loop, opening, break gauge, emitter array, phases 1-2 (prisms) | `enemy-kind`, `creature-model` | R3-14 | boss runs | big | ⬜ |

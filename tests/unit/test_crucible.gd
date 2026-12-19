@@ -1,6 +1,6 @@
 extends TestCase
 ## Step 233 (PLAN-region3 row R3-13): the Crucible's map, wings, generators, lift, security sweeps, secrets and route.
-## R3-14 adds the Reactor Climb, the combination room's puzzle, events, dressing and the full bot route.
+## Step 244 (R3-14): the Reactor Climb, the combination room's breakers, the six events, dressing themes and the full route.
 
 
 func _crucible(m: Enums.Mode = Enums.Mode.NORMAL) -> Crucible:
@@ -94,7 +94,7 @@ func test_wings_open_in_order_and_the_gantry_waits_for_the_climb() -> void:
 	d.key_door.is_open = true
 	seen = _reach(d, start)
 	check(_has_room(d, seen, "Q") and _has_room(d, seen, "O"), "the Override Key opens the safe room and the lobby")
-	check(not _has_room(d, seen, "U"), "the gantry waits for the Reactor Climb (R3-14)")
+	check(not _has_room(d, seen, "U"), "the gantry waits for the Reactor Climb")
 	check(not seen.has(d.layout.find(">")[0]), "the lift car is shut until generator 3")
 	d.free()
 
@@ -188,11 +188,12 @@ func test_secrets_and_their_content() -> void:
 func test_route_waypoints_stand_on_floor() -> void:
 	var d := _crucible()
 	var r := d.route()
-	check(r.size() >= 20, "a route of about two dozen stops")
+	check(r.size() >= 20, "a route of two dozen stops and more")
 	for wp in r:
 		var c: Vector2i = d.layout.cell_of(wp.at)
 		check(d.layout.is_floor(c.x, c.y), "waypoint %s is on floor" % str(wp))
-	check(r[-1].get("action", "") == "end", "it ends at the reactor lobby until R3-14")
+	check(r[-1].get("action", "") == "end", "it ends in the boss arena (R3-16)")
+	check(r.size() >= 40, "with the Climb's jumps it is long (%d)" % r.size())
 	d.free()
 
 
@@ -204,3 +205,102 @@ func test_region_and_distortion_hooks() -> void:
 	eq(Vector2i(Crucible.ZONE_MIN, Crucible.ZONE_MAX), AetherworksField.CRUCIBLE_BAND, "band")
 	check(Distortion.DUNGEONS.has(Crucible.ID), "Distortion.DUNGEONS has the Crucible")
 	check(Distortion.DUNGEONS[Crucible.ID].mix.size() == 3, "its Borrowed floor mixes shock, coolant and conveyors")
+
+
+func test_reactor_climb_is_a_valid_course_with_banks_on_floor() -> void:
+	var c := CrucibleCourses.build("climb")
+	TestCase.tree.root.add_child(c)
+	eq(c.validate(), [] as Array[String], "the sizing rules hold")
+	eq(c.shape_issues(), [] as Array[String], "the shape rules hold")
+	c.free()
+	var d := _crucible()
+	var bridges := d.course_bridges()
+	eq(bridges.size(), 1, "one course")
+	for cell in bridges[0]:
+		check(d.layout.is_floor(cell.x, cell.y) and d.layout.at(cell.x, cell.y) != "f", "bank %s is floor" % str(cell))
+	# With the Climb joining its banks, the gantry, generator 3 and the lift car all open in order.
+	var seen := _reach(d, d.layout.find("E")[0])
+	for g in 3:
+		d._start_generator(g)
+	d.key_door.is_open = true
+	d.north_door.open_now()
+	var start: Vector2i = bridges[0][0]
+	var past := _reach(d, bridges[0][1])
+	check(_has_room(d, past, "U"), "the north bank leads to the gantry")
+	check(seen.size() > 0, "reach ran")
+	d.free()
+
+
+func test_combination_room_breakers_open_the_fence() -> void:
+	var d := Crucible.new()
+	TestCase.tree.root.add_child(d)
+	var fence := d.lasers.filter(func(l): return l.tag == &"n_fence")
+	eq(fence.size(), 2, "two gates across the east door")
+	check(fence.all(func(l): return l.active), "the fence burns at first")
+	d.breakers.flip(0)
+	check(fence.all(func(l): return l.active), "A alone is not it")
+	d.breakers.flip(2)
+	check(fence.all(func(l): return not l.active), "A and C up, B down: the fence is off")
+	check(d.breakers.is_solved, "and latched")
+	d.queue_free()
+	var w := Crucible.new()
+	TestCase.tree.root.add_child(w)
+	w.breakers.flip(0)
+	w.breakers.flip(1)
+	w.breakers.flip(2)
+	var f2 := w.lasers.filter(func(l): return l.tag == &"n_fence")
+	check(f2.all(func(l): return l.active), "B up burns the door again (A on = B off)")
+	w.queue_free()
+
+
+func test_hard_has_a_fifth_sweep_room() -> void:
+	var d := _crucible(Enums.Mode.HARD)
+	eq(d.sweeps.size(), 5, "five sweep rooms on Hard")
+	eq(d.sweeps[&"combination"].kind, LaserHazard.Kind.RING, "the combination room's ring pulse")
+	check(d.lasers.any(func(l): return l.kind == LaserHazard.Kind.GATE and l.position.distance_to(d.course_origin("climb") + CrucibleCourses.GATE_B) < 0.1), "Hard's second Climb gate")
+	d.free()
+
+
+func test_events_roll_from_the_crucibles_six() -> void:
+	eq(DungeonEventKit.kinds_for("aetherworks"), CrucibleEvents.KINDS, "the set's kinds")
+	eq(CrucibleEvents.KINDS.size(), 6, "six events")
+	var d := _crucible()
+	d.event_set = "aetherworks"
+	d._build_events()
+	eq(d.events.events.size(), 4, "four rolled of the five eligible spots")
+	for ev in d.events.events:
+		check(ev.kind in CrucibleEvents.KINDS, "a Crucible kind")
+		check(ev.cell != Vector2i(13, 23), "never the backtrack alcove")
+	d.free()
+
+
+func test_every_crucible_event_sets_up_fires_and_pays_once() -> void:
+	for kind in CrucibleEvents.KINDS:
+		var h := DungeonEvents.new()
+		TestCase.tree.root.add_child(h)
+		h.make_enemy = func(_k, _v, _at): return null
+		h.set_key = "aetherworks"
+		h.layout = Crucible.make_layout(Enums.Mode.NORMAL)
+		h.zone_min = 30
+		h.zone_max = 44
+		var pc := PlayerController.new()
+		pc.setup(PlayerProgress.new(), SliceContent.form(&"cindrel"))
+		TestCase.tree.root.add_child(pc)
+		pc.global_position = Vector3(100, 0, 100)
+		h.who = [pc]
+		var ev := h.add_event(kind, Vector3(0, 0, 0))
+		h.fire_event(ev)
+		h.fire_event(ev)
+		h.finish_event(ev, pc)
+		h.finish_event(ev, pc)
+		eq(ev.calls, {"set_up": 1, "fire": 1, "pay": 1}, "%s runs each once" % kind)
+		check(ev.done and ev.text != "", "%s is done and says what it is" % kind)
+		pc.free()
+		h.free()
+
+
+func test_drone_shop_is_half_price_and_has_lab_chips() -> void:
+	var s := CrucibleEvents.drone_shop()
+	check(s.entries.size() == 4, "a disk and three chips")
+	for e in s.entries:
+		check(e.price <= maxi(1, roundi(e.was * Tuning.DEVENT_HERMIT_DISCOUNT)) and e.price < e.was or e.was <= 2, "%s at half price" % e.name)

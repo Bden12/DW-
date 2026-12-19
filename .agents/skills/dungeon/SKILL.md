@@ -84,7 +84,7 @@ Model for a lab dungeon: `crucible.gd` (map and checks in `tools/crucible_map.py
   `cleared` (and in `reset_unfinished_rooms`). No Voltoad or Cablestalker in a Normal sweep room; never the region's first ambush.
 - Generators are `Valve`s (`_start_generator(k)`): they lower a lift stage (a pit with a rim, like the Hollow's vat), open a door, wake the
   wing's dormant `rearm_<n>` lasers (`LaserHazard.set_group_active`) and deploy Sentries at `REARM[n].posts`.
-- A jump course's pool is `f` (blocked) with a bridge pair in the map script; R3-14 fills it. Run `python3 tools/crucible_map.py` after edits.
+- A jump course's pool is `f` (blocked) with a bridge pair in the map script; `CrucibleCourses.climb` fills it (step 244). Lasers over a course are tall only: a low beam's 0.5 m is absolute, never reaching a platform. Breakers + fence: `_build_combination`; events: `CrucibleEvents` (kit dispatch by event set). Run `python3 tools/crucible_map.py` after edits.
 - Bot: `check.sh --region aetherworks --at dungeon` (`_crucible_phase` in `tests/smoke_arena.gd`).
 
 ## Dungeon events (step 134)

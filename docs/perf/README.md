@@ -267,3 +267,14 @@ so region 2 opens even when they run alone (before, `gloamfen` alone stopped wit
 The Hollow sits well under the dungeon budget (2,500 / 1.4M). Step 188 (fungus, roots, stumps): hollow 1,083 draws,
 1,418 objects, 716k triangles. Run `hollow` and `gloamfen` in separate calls:
 after `hollow`, `gloamfen` measures with the dungeon run's leftovers (2,040 draws in one combined call).
+
+## Step 244: the Crucible (2026-12-18)
+New `crucible` scenario: camera 40 m back over the Reactor Climb (the coolant pit, its pads, the gate and the sweeper,
+the lab dressing). The bench's throwaway profile is given the Spire's and the Hollow's clears so region 3 opens when it
+runs alone. llvmpipe, 1600x900.
+
+| Scenario | Draw calls avg | Objects | Triangles avg |
+|---|---|---|---|
+| crucible | 847 | 1,127 | 248k |
+
+Well under the dungeon budget (2,500 / 1.4M). The packs (+25%) are not in this view: R3-20 adds a fight-heavy count.
