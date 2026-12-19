@@ -13,9 +13,12 @@ const SETS := {"reactions": [&"shatter", &"conduct", &"blight", &"sunder", &"arc
 	"statuses": [Enums.Status.BLEED, Enums.Status.BIND, Enums.Status.BLIND, Enums.Status.WEAKEN,
 		Enums.Status.EXPOSED, Enums.Status.RALLIED, Enums.Status.FORTIFIED, Enums.Status.HASTENED,
 		Enums.Status.SUNDERED],
+	"loops": [Enums.Status.BURN, Enums.Status.SHOCK, Enums.Status.CHILL, Enums.Status.NUMB, Enums.Status.POISON],
+	"elements": [&"pyre", &"tide", &"storm", &"maw", &"quake"],
 	"procs": [&"surge", &"mend", &"mana", &"echo", &"barrier"]}
 ## Frame times per set when none are given (statuses loop, so they are spread wider).
 const DEFAULT_MS := {"reactions": [60, 180, 360, 600], "statuses": [250, 650, 1050, 1450],
+	"loops": [250, 650, 1050, 1450], "elements": [60, 180, 360, 600],
 	"procs": [60, 180, 360, 600]}
 const CROP := Rect2i(460, 0, 680, 476)   # the part of the 1600x900 frame around the dummies
 const CELL := Vector2i(400, 280)           # each frame is scaled to this in the strip
@@ -115,7 +118,9 @@ func _start(d: Node, player: PlayerController, id) -> void:
 		"reactions":
 			var links := linked if id in [&"conduct", &"arc_bleed", &"shatter", &"blight"] else []
 			ReactionFx.play(d, id, target.global_position, links, target)
-		"statuses":
+		"elements":
+			ElementFx.play(d, id, target.global_position, linked, 5.0)
+		"statuses", "loops":
 			var body := FxKit.body_of(target)
 			live = StatusFx.make(id, body.x, body.y)
 			d.add_child(live)
