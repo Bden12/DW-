@@ -72,6 +72,8 @@ func _ready() -> void:
 			m.size = Vector3(0.38, 0.38, 0.38)
 			_mesh.mesh = m
 			_add_beam()
+			if loot.get("type", "") == "material" and String(loot.item).begins_with("aether_core_"):
+				DistortFx.core(self, color)   # step 253 (V9): ring and shard crown on an Aether Core
 	_mesh.material_override = mat
 	_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_mesh)

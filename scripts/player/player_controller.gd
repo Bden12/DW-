@@ -150,6 +150,10 @@ func setup(p: PlayerProgress, f: CreatureFormDef) -> void:
 		var shell := BarrierShell.new()
 		shell.name = "BarrierShell"
 		add_child(shell)
+	if not has_node(^"CurseSign"):   # step 253 (V9): a Distorted run's curses made visible
+		var sign_fx := CurseSign.new()
+		sign_fx.name = "CurseSign"
+		add_child(sign_fx)
 	damaged.connect(func(_w, r): if not r.get("heal", false): caster.on_damaged())
 	step_volume_db = -9.0
 	# Getting hurt shakes the camera, harder for a bigger share of your HP.
