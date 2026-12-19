@@ -18,7 +18,7 @@ extends SceneTree
 ## triangle counts depend only on the scene, not the GPU; the timings only mean something on
 ## real hardware (the software Vulkan driver here is ~100x slower than a GPU).
 
-const SCENARIOS := ["camp", "meadow", "vista", "crowd", "flock", "dungeon", "boss", "gloamfen", "hollow"]
+const SCENARIOS := ["camp", "meadow", "vista", "crowd", "flock", "dungeon", "boss", "gloamfen", "hollow", "crucible"]
 const CROWD := ["Gristlehop", "Rustcarapace", "Mirebulb", "Stormwing", "Hexlantern", "Gristlehop",
 	"Rustcarapace", "Mirebulb", "Stormwing", "Gristlehop", "Hexlantern", "Rustcarapace",
 	"Gristlehop", "Mirebulb", "Stormwing", "Gristlehop"]   # step 45 C: 12 → 16 (+30% density)
@@ -138,7 +138,15 @@ func _enter(name: String, player: PlayerController) -> void:
 	var fen := RegionDef.by_id(GloamfenField.ID)
 	if name in ["gloamfen", "hollow"] and not arena.region_open(fen.id):
 		arena.progress.record_clear(fen.unlock_after, 900.0, Enums.Mode.NORMAL)
-	if name != "camp" and arena.region == &"":
+	# Region 3 opens after the Hollow's clear (which itself needs the Spire's): give the throwaway profile both.
+	var aw := RegionDef.by_id(AetherworksField.ID)
+	if name == "crucible" and not arena.region_open(aw.id):
+		arena.progress.record_clear(fen.unlock_after, 900.0, Enums.Mode.NORMAL)
+		arena.progress.record_clear(aw.unlock_after, 900.0, Enums.Mode.NORMAL)
+	if name == "crucible":
+		if arena.region != aw.id:
+			arena.travel_to_region(player, aw.id)
+	elif name != "camp" and arena.region == &"":
 		arena.travel_to_region(player, GloamfenField.ID if name in ["gloamfen", "hollow"] else SaltmereFlats.ID)
 	elif name in ["gloamfen", "hollow"] and arena.region != GloamfenField.ID:
 		arena.travel_to_region(player, GloamfenField.ID)
@@ -163,6 +171,11 @@ func _enter(name: String, player: PlayerController) -> void:
 		"hollow":   # Blightroot Hollow's Rot Shaft (step 145): the pool, both lines of pads, the dressing
 			var shaft: JumpCourse = (arena.dungeon as BlightrootHollow).courses.shaft
 			at = shaft.global_position + Vector3(22.0, 0, 6.0)
+			rig.distance = 40.0
+			rig.pitch_degrees = 45.0
+		"crucible":   # the Reactor Climb (step 244): the coolant pit, its pads, the gates and the sweeper, the dressing
+			var climb: JumpCourse = (arena.dungeon as Crucible).courses.climb
+			at = climb.global_position + Vector3(24.0, 0, -12.0)
 			rig.distance = 40.0
 			rig.pitch_degrees = 45.0
 		"boss":
