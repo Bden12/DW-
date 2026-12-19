@@ -67,7 +67,10 @@ var region_key := _flag_value("--region")
 ## the causeway up and the player at its end, to hold the Blight Siege alone); the dungeon and boss rows
 ## each add theirs (REGION_STARTS). An unknown point fails the run loudly.
 var region_at := _flag_value("--at") if _flag_value("--at") != "" else "field"
-const REGION_STARTS := ["field", "siege", "dungeon", "boss"]
+const REGION_STARTS := ["field", "siege", "dungeon", "boss", "stand"]
+## --at stand (step 258, R3-17): the boss start with a mortal bot that only stands and hits (no prisms, no dodging):
+## Specimen Zero must win that one (D12: standing still to trade blows loses).
+var zero_stand := region_at == "stand"
 ## The player as a full run walks into the Spire, for --spire runs (outside the repo, per machine).
 const SPIRE_ENTRY := "user://bot_spire_entry.json"
 ## Committed copy of a full run's entry: a --spire run on a machine with no full run of its own starts
@@ -408,6 +411,9 @@ func _process(delta: float) -> bool:
 		entered_by_door = _flat_dist(player.global_position, arena.dungeon.arrival_point()) < 0.5 \
 			and arena.zone == "dungeon" and not arena.menu.is_open()
 		return false
+	if zero_stand and zero_stats.stand_died and phase != "done":
+		next_phase("done")
+		return false
 	match phase:
 		"camp": _camp_phase(player)
 		"field": _field_phase(player)
@@ -500,11 +506,11 @@ func _camp_phase(player: PlayerController) -> void:
 		region_spawn_ok = region_spawn_ok and is_instance_valid(arena.field) and arena.zone == "field" \
 			and arena.field.contains(player.global_position) and arena.region == RegionDef.by_key(region_key).id
 		_hook_region()
-		if region_at in ["dungeon", "boss"] and region_spawn_ok:
+		if region_at in ["dungeon", "boss", "stand"] and region_spawn_ok:
 			# Straight into Blightroot Hollow through its gate's door (the siege's win is not needed).
 			arena.enter_dungeon(player)
 			region_spawn_ok = arena.zone == "dungeon" and (arena.dungeon is BlightrootHollow or arena.dungeon is Crucible)
-			if region_at == "boss":
+			if region_at in ["boss", "stand"]:
 				_start_at_zero(player)
 			next_phase("dungeon")
 			return
@@ -904,7 +910,7 @@ func _dungeon_phase(player: PlayerController) -> void:
 		if _first_dungeon is BlightrootHollow:
 			_hollow_phase(player)
 			return
-		if _first_dungeon is Crucible and arena.zone == "dungeon" and region_at == "boss":   # step 247 (R3-16)
+		if _first_dungeon is Crucible and arena.zone == "dungeon" and region_at in ["boss", "stand"]:   # step 247 (R3-16)
 			_zero_phase(player)
 			return
 		if _first_dungeon is Crucible and arena.zone == "dungeon":   # step 233 (R3-13)
@@ -2598,7 +2604,9 @@ func _crucible_phase(player: PlayerController) -> void:
 
 var zero_stats := {"seen": false, "t": 0.0, "sweeps": 0, "vents": 0, "long_vents": 0, "lunges": 0, "pins": 0, "open_hits": 0,
 	"topples": 0, "phase": 0, "receiver_hits": 0, "prism_turns": 0, "low_hits": 0, "tall_hits": 0, "coolant": 0, "rails": 0,
-	"prisms": 0, "array": false, "fell": false}
+	"prisms": 0, "array": false, "fell": false,
+	"drone_calls": 0, "drones_killed": 0, "reseals": 0, "burns": 0, "reactor": false, "belts": 0, "core": false,
+	"stand_died": false, "stand_boss_hp": 1.0, "real_hp": 0.0}
 var _prism_cd := 0.0
 
 
@@ -2612,6 +2620,9 @@ func _start_at_zero(player: PlayerController) -> void:
 	player.recompute_stats(true)
 	player.global_position = d.landing_point()
 	player.snap_visual()
+	zero_stats.real_hp = player.stats.hp
+	if zero_stand:
+		player.died.connect(func(_w): zero_stats.stand_died = true)
 	_route = [{"at": d.shrine3.position + Vector3(0, 0, -2.5), "action": "shrine", "shrine": 2},
 		{"at": d.layout.room_center("M") + Vector3(0, 0, -6.0), "action": "zero"}]
 	_wp = 0
@@ -2636,8 +2647,25 @@ func _zero_phase(player: PlayerController) -> void:
 		zero_stats.rails = maxi(zero_stats.rails, sz.rails.size())
 		zero_stats.prisms = maxi(zero_stats.prisms, sz.relay.prism_at.size() if is_instance_valid(sz.relay) else 0)
 		zero_stats.array = sz.is_array_broken
+		for k in ["drone_calls", "drones_killed", "reseals", "burns"]:
+			zero_stats[k] = sz.get(k)
+		zero_stats.reactor = zero_stats.reactor or is_instance_valid(sz.reactor)
+		zero_stats.belts = maxi(zero_stats.belts, sz.belts.size())
+		zero_stats.stand_boss_hp = sz.hp / sz.max_hp
+		if zero_stand and sz.is_inside_tree() and immortal:
+			# Mortal from its first frame in the fight, at the player's real HP; never turns a prism or dodges.
+			immortal = false
+			player.recompute_stats(true)
+			player.hp = player.max_hp
+		if zero_stand and sz.is_inside_tree():
+			_fight(player, sz)
+			return
 	if d.zero_room and d.zero_room.is_cleared() and d.portal != null:
 		zero_stats.fell = true
+		for n in arena.get_children():
+			if n is Pickup and n.loot.get("type", "") == "material" and n.loot.get("item", &"") == Tuning.ZERO_CORE:
+				zero_stats.core = true
+		zero_stats.core = zero_stats.core or player.progress.inventory.materials.get(Tuning.ZERO_CORE, 0) > 0
 		next_phase("done")
 		return
 	_prism_cd -= _last_delta
@@ -2681,6 +2709,9 @@ func _zero_phase(player: PlayerController) -> void:
 func _zero_checks() -> Dictionary:
 	var d := _first_dungeon as Crucible
 	print("zero: fight %.1f s: %s" % [zero_stats.t, zero_stats])
+	# The route bot is immortal: what it took, in the player's real max HP (D12 / R3-19 compare it with the Matriarch's).
+	print("zero: damage taken %.0f = %.1f x real max HP (%.0f)" % [room_damage.get(&"boss", 0.0),
+		room_damage.get(&"boss", 0.0) / maxf(zero_stats.real_hp, 1.0), zero_stats.real_hp])
 	return {
 		"aetherworks boss: started at the Crucible's landing from the entry fixture": region_spawn_ok,
 		"aetherworks boss: Specimen Zero swept low and tall (%d sweeps) and vented (%d), and was hit while open (%d)" % [
@@ -2695,6 +2726,25 @@ func _zero_checks() -> Dictionary:
 			zero_stats.prism_turns >= 1 and zero_stats.receiver_hits >= 1 and zero_stats.long_vents >= 1,
 		"aetherworks boss: Specimen Zero fell, its kill counted and the portal opened":
 			zero_stats.fell and d != null and d.portal != null and int(arena.progress.kills.get(&"specimen_zero", 0)) >= 1,
+		"aetherworks boss: Meltdown came (phase %d: reactor lasers %s, %d belts) and its blows burned (%d)" % [
+			zero_stats.phase, zero_stats.reactor, zero_stats.belts, zero_stats.burns]:
+			zero_stats.phase == 3 and zero_stats.reactor and zero_stats.belts == 4 and zero_stats.burns >= 1,
+		"aetherworks boss: repair drones flew in (%d calls, %d killed, %d reseals) or the array broke first (%s)" % [
+			zero_stats.drone_calls, zero_stats.drones_killed, zero_stats.reseals, zero_stats.array]:
+			zero_stats.drone_calls >= 1 or zero_stats.array,
+		"aetherworks boss: a Zero Core dropped and the goal counted":
+			zero_stats.core and Goals.is_done(arena.progress, Goals.find(&"zero")),
+	}
+
+
+## The stand-and-hit bot (mortal, never dodges, never turns a prism): Specimen Zero must win (D12).
+func _zero_stand_checks() -> Dictionary:
+	print("zero stand: fight %.1f s, boss left at %.0f%%, bot died %s: %s" % [zero_stats.t, zero_stats.stand_boss_hp * 100.0,
+		zero_stats.stand_died, zero_stats])
+	return {
+		"aetherworks stand: started at the Crucible's landing from the entry fixture": region_spawn_ok,
+		"aetherworks stand: standing and trading blows loses (bot died %s, boss at %.0f%%)" % [zero_stats.stand_died,
+			zero_stats.stand_boss_hp * 100.0]: zero_stats.stand_died and zero_stats.seen,
 	}
 
 
@@ -3136,6 +3186,8 @@ func _report_aetherworks() -> void:
 		checks = _crucible_checks()
 	if region_at == "boss":   # Specimen Zero alone (R3-16): the start and its checks
 		checks = _zero_checks()
+	if region_at == "stand":   # step 258 (R3-17): the stand-and-hit bot must lose
+		checks = _zero_stand_checks()
 	if region_at == "siege":   # the Lockdown Siege alone (R3-10): the start and its checks
 		var sg: GateSiege = f.siege
 		checks = {"%s: started at the siege from its entry fixture" % region_key: region_spawn_ok}

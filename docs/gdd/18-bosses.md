@@ -270,7 +270,7 @@ return portal in the arena.
   `items_held`), and `KILLS gloam_matriarch`, `DUNGEON_MODE` / `DUNGEON_TIME blightroot_hollow` read the counters and
   records above (unit-tested).
 
-## Specimen Zero (step 247, plan row R3-16; R3-17 finishes it)
+## Specimen Zero (step 247, plan row R3-16; step 258, R3-17 finishes it)
 The Crucible's boss in arena M (7 × 6 cells, 35 × 30 m, entered from the north off shrine 3): the lab's first success,
 a grafted creature locked in a containment harness mech (`SpecimenZero`, `scripts/enemies/specimen_zero.gd`; concept in
 [PLAN-region3](../PLAN-region3.md) "Bosses", D12 "a clear step up"). Numbers live in `Tuning` (`SZ_*`) and the class.
@@ -299,8 +299,15 @@ head pushed out through a steel collar, a grafted claw for a right arm and a har
 ### Break gauge and the emitter array
 - **Break gauge:** 10% of max HP, ×1.25 each time; full, it topples for 5 s.
 - **Emitter array:** 12% of max HP (`SZ_ARRAY_SHARE`), hit from behind (a 140° arc) or while open. Broken: no full
-  sweeps (a short low arc toward you, 110°, 14 m, then the same vent), and the Breach's puzzle runs on the south
-  wall's emitter. (The second core and extra roll it pays are R3-17's.)
+  sweeps (a short low arc toward you, 110°, 14 m, then the same vent), the Breach's puzzle runs on the south
+  wall's emitter, no more repair drones come (live ones leave), and the kill pays a second Zero Core and one more `chest` roll.
+
+### Repair drones (step 258)
+While the array is whole, **two Repair Drones** fly in from the arena's corners at each 20% of max HP lost (four calls
+at most; `Tuning.SZ_DRONE_*`). They fly to its shoulders (1.2 s, a flight, never a cut) and **tether** to the harness (a
+red line) for 5 s; if either of a pair holds its tether, the harness reseals: the break gauge drains by half (once a
+pair). They are its puppets: their own Mender brain is off, so they never heal it (D12), and they pay nothing. A job,
+not padding: they come most when the vent is open, so the player chooses between the opening and the drones.
 
 ### Phases (1 / 0.65 / 0.3)
 1. **Containment:** sweep, vent, lunge.
@@ -312,14 +319,33 @@ head pushed out through a steel collar, a grafted claw for a right arm and a har
    the **coolant receiver** on the east wall floods the harness and the sweep ends in a **long vent** (5 s, the biggest
    opening). After each flood the prisms jolt to new facings. With the array broken the emitter on the south wall
    fires through the prisms every 8 s instead (warned 0.9 s), a three-prism chain.
-3. **Meltdown:** R3-17 (it tears free; repair drones; every hazard at once). Until then phase 2 runs to the end.
+3. **Meltdown** (step 258, a roar): it tears free of the harness and turns **feral**: its gaps shrink (0.9 s), the
+   lunge's dash is quicker (×0.8; the red lane's tell is unchanged), and **every blow sets you burning**. Every hazard
+   of the Crucible at once: the Breach's coolant vents stay; the **reactor lasers** (`LaserHazard` SCAN, low, wall to
+   wall) cross the floor, but rest while its own beam is up (flare and sweep), so one beam reaches you at a time;
+   **conveyor belts** in the four quarters drag toward the north-south coolant channel. The prisms still work, and
+   its vent still opens after each sweep (2.5 s).
 
 ### Numbers
 The Matriarch's stat row, unchanged (D12: a step up in what it asks, not in HP or damage; a unit test holds it);
 sweep 2.4×STR, slam 2.7× (her flop's), the lunge's lane 2.0×, arc 2.0×. D12 asks about a third of max HP a hit:
-R3-17 checks that with `tools/boss_hits.gd` and the stand-and-hit bot, and raises the share only with the owner.
+`tools/boss_hits.gd -- boss=zero` (step 258) measures it at the top of the band: on Normal (Lv 52 vs 55) the sweep
+costs 16% of max HP, the slam 18%, the lane 13%; on Hard (Lv 67 vs 70) 23% / 26% / 19%, plus Burn in Meltdown. That is
+under D12's third: raising the share is the owner's call (R3-19 measures it against the Matriarch). The stand-and-hit
+bot (`check.sh --region aetherworks --at stand`: mortal, never dodges, never turns a prism) must lose.
 Known gap: the Breach's floor is vent lines, not raised platforms over a coolant pool, so the rails are a safe
 crossing rather than the only one (R3-17 can sink the quarters' edges if the fight needs it). The kill counts `specimen_zero` (and
-`array_broken`) and opens the return portal; rewards, uniques, records and goals are R3-17's.
+`array_broken`) and opens the return portal.
+
+### Rewards, records, goals (step 258, as the Matriarch)
+- **Drops:** its `boss` table, bumped to Epic or better on the Crucible's first clear; a **Zero Core**
+  (`Tuning.ZERO_CORE`, a boss material held for evolutions); a broken array adds a second core and one `chest` roll.
+  Its two unique relics roll as every boss's (step 206's rule; the Custodian has its own).
+- **Counters:** `specimen_zero`, `array_broken`. **Records:** the Crucible's clear (`records_id` crucible); ranks in
+  `Records.TIMES` (S 12:00, A 17:00, B 23:00, C 31:00, provisional until R3-19).
+- **Goals** (hidden until met): Specimen Zero (kill), Dead Emitters (break the array), Through the Crucible (clear),
+  The Crucible, Harder (Hard), Clean Room (clear in 17:00). Ascendancy feats: Specimen Zero, The Crucible, Harder.
+- **Evolution requirements:** as the Matriarch's, ready for the Apex forms: `ITEM zero_core` (the bag's materials),
+  `KILLS specimen_zero`, `DUNGEON_MODE` / `DUNGEON_TIME crucible` (unit-tested).
 Bot: `check.sh --region aetherworks --at boss` starts at the lift's landing at the Crucible's top level and fights it,
 turning the north-east prism east in the Breach (`_zero_phase`).
