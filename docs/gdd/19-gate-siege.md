@@ -13,8 +13,15 @@
   cable, tide) with **sweeper beams** (a line, a cross from phase 2; 1.9 s tell, step out of it) and, from phase 2, a **Reboot pulse**: a 4 s amber ring
   of 12 m, and a relay coil grows beside the core. Break the coil first (a small `RotSac`) and the pulse is cancelled and the core is stunned open for
   3 s; if the ring fills every wreck inside it (`RobotWreck.reboot`) stands up again.
-- Rough / not yet: R3-09's three relays will gate the stone (`AetherworksField.skip_to_siege` is empty until then); no models for the pods, fences or
-  core beyond primitives; sounds borrow existing cues; numbers untuned (R3-19). Check: `check.sh --region aetherworks --at siege`.
+- Rough / not yet: no models for the pods, fences or core beyond primitives; sounds borrow existing cues; numbers untuned (R3-19). (R3-09's three relays and the blast-door console, step 227, power the doors before the siege can start.) Check: `check.sh --region aetherworks --at siege`.
+
+**Siege table (R3-20, before R3-19)**
+| | Saltmere Gate Siege | Blight Siege | Lockdown Siege |
+|---|---|---|---|
+| Waves (Hard) | 5 | 6 (7) | 7 (8) |
+| Walkers | 35 | 66 | 91 |
+| Lane twist | none | flooding lane | laser fences hold walkers 5 s, 12 s recharge; drop pods waves 4-7 |
+| Heart | Wardheart | Blightheart | Door Core: sweepers, Reboot pulse, relay coil |
 
 **Step 199: pacing rework (playtest: "too slow, not interesting enough").** Research: Diablo IV's Infernal Hordes
 (60 s waves that don't wait for a clear, optional Aether targets, a boon/bane pick between waves;

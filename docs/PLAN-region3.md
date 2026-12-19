@@ -386,7 +386,7 @@ Rows are plan rows, **not** step numbers. Stages run in order; rows inside a bat
 | R3-17 | E | **Specimen Zero 2:** Meltdown, repair drones, rewards, uniques, records, goals, evolution reqs | same | R3-16 | `--full` | big | ✅ step 258 |
 | R3-18 | **F Finish** | **Loot and build pieces:** chips, relics, Insulated perk, **schematics at the Forge** (saved set, Forge page, ~8 pieces), shop stock, loot tables for the band | `item-economy`, `ui-feature` | R3-04 | unit | medium | ✅ step 223 |
 | R3-19 | F | **Balance pass (required):** Normal + Hard; two preset builds (a coherent one, a random-gear one); arrival level; packs, jumps on every form, lasers under Chill | `balance-pass` | all | table + 3 runs | medium | ⬜ |
-| R3-20 | F | **Docs, perf, trailer shot:** GDD 08/09/14/17/18/19 tables, Compendium, `bench.sh` `aetherworks` + `crucible` | `verify-and-ship`, `docs-sync`, `benchmark` | all | unit + bench counts | light | ⬜ |
+| R3-20 | F | **Docs, perf, trailer shot:** GDD 08/09/14/17/18/19 tables, Compendium, `bench.sh` `aetherworks` + `crucible` | `verify-and-ship`, `docs-sync`, `benchmark` | all | unit + bench counts | light | ✅ step 268 (written before R3-19 landed: the tables in GDD 08/09/18/19 are marked "before R3-19" and need a refresh once it merges; bench `aetherworks` 1,742 calls / 1.20M tris, `crucible` 864 / 255k; trailer shot `lab` recorded, not yet in the cut) |
 ### Batches (start every row in a batch at once, each in its own fresh session)
 A batch starts only when every row of the batch before it is **merged to `main`** (each row's dependencies are then met).
 Rows in one batch touch different folders; where two share a file, the note says who merges first.
