@@ -1025,6 +1025,19 @@ const VAULT_FINAL_RADIUS := 6.0
 const VAULT_FINAL_SHARE := 0.2
 const VAULT_GAP_LEFT := 0.12
 const VAULT_RUMBLE_STAGE := 5.0
+
+## Step 271 (HR-4) Rift pocket: seconds from the first step in to the rift's close, the last RIFT_RED of
+## them with the edges turning red (a tick a second), how long a pad shakes before it drops, seconds from
+## the chest to being pulled home, the opening's half-width at the start and the end (m), shards/gold for
+## the chest (scaled by DEVENT_REWARD_MULT; the chest itself rolls the `hidden_chest` table).
+const RIFT_TIME := 40.0
+const RIFT_RED := 10.0
+const RIFT_PAD_WARN := 0.8
+const RIFT_EXIT := 1.5
+const RIFT_GAP_OPEN := 2.0
+const RIFT_GAP_END := 0.3
+const RIFT_SHARDS := 60
+const RIFT_GOLD := 40
 ## Hatching clutch: seconds to smash every cluster before the Leechlings hatch.
 const DEVENT_CLUTCH_SECONDS := 20.0
 ## Rot bloom: seconds held inside the ring; the second marks (held) a wave comes, and a spore pulse every few seconds.

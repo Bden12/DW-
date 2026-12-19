@@ -98,6 +98,8 @@ const SOUNDS := {
 	# Step 266 (GDD 09 Cave-in vault): grit trickling before a rock falls, the rock landing, the
 	# entrance's rumble (played lower each stage), the room sealing.
 	"vault_rock_warn": 0.9, "vault_rock_fall": 0.9, "vault_rumble": 1.6, "vault_seal": 2.0,
+	# Step 271 (GDD 09 Rift pocket): the rift's hum, a tick for each of its last seconds, its closing.
+	"rift_hum": 1.6, "rift_tick": 0.2, "rift_close": 1.8,
 	"geyser_rumble": 1.2, "geyser_burst": 1.3, "spore_hiss": 0.95, "spore_burst": 0.9,
 	"step_mire": 0.3,
 	# Step 123 (GDD 14 swamp set): a toxic pool's bubbling, grasping roots creaking and snapping shut.
@@ -863,6 +865,20 @@ static func render(name: String, variant: int = 0) -> PackedFloat32Array:
 				_thump_at(buf, k * j.call(0.14, 0.3) + 0.08, j.call(110.0, 0.2), 40.0, j.call(0.1), 0.5 - 0.06 * k)
 			_noise_band(buf, rng, 0.0, j.call(0.9), 0.0, 600.0, 0.55)
 			_grains(buf, rng, 0.1, j.call(1.6), 40, j.call(1800.0), 0.35)
+		"rift_hum":
+			# A tear in the wall: a low pulsing tone with a thin shimmer over it and a faint crackle.
+			_swell(buf, 0.0, j.call(1.5, 0.05), 0.4, j.call(110.0), j.call(118.0), 1.0, 0.6)
+			_swell(buf, 0.05, j.call(1.4, 0.05), 0.3, j.call(660.0), j.call(700.0), 1.0, 0.25)
+			_grains(buf, rng, 0.0, j.call(1.4), 20, j.call(3200.0), 0.12)
+		"rift_tick":
+			# One second of the red countdown: a short bright ping.
+			_ring(buf, 0.0, j.call(1250.0, 0.06), 0.1, 0.5)
+			_transient(buf, rng, j.call(0.003), 4000.0, 0.3)
+		"rift_close":
+			# The rift slamming shut: a sucking sweep, a deep thud, a crackle fading.
+			_sweep_noise(buf, rng, j.call(1800.0), j.call(120.0), 0.5)
+			_thump_at(buf, j.call(0.5, 0.05), j.call(80.0), 30.0, j.call(0.3), 1.0)
+			_grains(buf, rng, 0.45, j.call(1.2), 26, j.call(2800.0), 0.3)
 		"rise_crack":
 			# Something climbing out of the floor: slow cracking, stone grinding, a wet heave.
 			for k in 5:

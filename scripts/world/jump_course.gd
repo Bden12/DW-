@@ -31,6 +31,10 @@ var pool := Rect2()                         # local XZ
 var pool_y := 0.0                           # local height of the pool bed
 var fall_kind := "water"                    # "water" (Poison), "coolant" (Chill) or "pit" (nothing): what a fall adds
 var falls := 0
+## Step 271 (rift pocket): >= 0 means a fall always returns to that platform (the pads behind you are gone).
+var safe_fixed := -1
+## Emitted after a fallen player is put back (`return_player`).
+signal fell(p)
 var safe := {}                              # player instance id -> index of the last safe platform
 var _returning := {}                        # player instance id -> seconds of fade left
 var _who = null                             # tests: the bodies to check instead of "players"
@@ -381,7 +385,9 @@ func advance(delta: float) -> void:
 				_returning.erase(id)
 				return_player(p)
 			continue
-		if p.is_on_floor():
+		if safe_fixed >= 0:
+			safe[id] = safe_fixed
+		elif p.is_on_floor():
 			for i in platforms.size():
 				if platforms[i].kind == JumpPlatform.Kind.STATIC and platforms[i].holds(p.global_position):
 					safe[id] = i
@@ -407,6 +413,7 @@ func return_player(p: PlayerController) -> void:
 		p.apply_status(Enums.Status.CHILL if fall_kind == "coolant" else Enums.Status.POISON, cost)
 	if p.is_inside_tree():
 		p.popup_text("Fell", Color(0.7, 0.9, 0.5))
+	fell.emit(p)
 
 
 func _fade() -> void:

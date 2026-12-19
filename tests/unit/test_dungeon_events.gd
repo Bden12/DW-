@@ -671,3 +671,123 @@ func test_vault_rewards_scale_per_mode() -> void:
 	eq(h.scaled(Tuning.VAULT_CHEST_SHARDS), roundi(Tuning.VAULT_CHEST_SHARDS * Tuning.DEVENT_REWARD_MULT[Enums.Mode.HARD]),
 		"shards per chest scale by DEVENT_REWARD_MULT")
 	_drop(h)
+
+
+# --- Step 271 (HR-4): the Rift pocket (GDD 09 "Hidden-room events") -----------------------------------
+
+## A corridor, three `e` spots and one sealed room: a neck below the corridor and a 3 x 3 body (the
+## shape of both Blightroot Hollow rooms).
+const RIFT_MAP := [
+	"#############",
+	"#e...e....e.#",
+	"#...........#",
+	"####?########",
+	"###???#######",
+	"###???#######",
+	"###???#######",
+	"#############",
+]
+
+
+## Forced to a rift, the wall opened with a player at the front. Returns [h, pc, room].
+func _rift() -> Array:
+	var h := _host()
+	h.forced_events = ["", "", "", &"rift"]
+	h.build(TileLayout.new(RIFT_MAP, 4, 0.0))
+	var pc := _player()
+	h.who = [pc]
+	var room: Dictionary = h.sealed[0]
+	pc.global_position = h.layout.center_v(room.front)
+	h.advance(0.1)
+	h.advance(Tuning.SEALED_TELL + 0.1)
+	return [h, pc, room]
+
+
+func test_rift_is_in_the_sealed_roll() -> void:
+	check(DungeonEventKit.SEALED_KINDS.has(&"rift"), "rift pockets can roll")
+
+
+func test_rift_course_passes_the_jump_rules_facing_every_way() -> void:
+	for d in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+		var c := RiftPocket.build_course({"dir": d})
+		eq(c.validate(), [] as Array[String], "validate() clean facing %s" % d)
+		eq(c.shape_issues(), [] as Array[String], "shape_issues() clean facing %s" % d)
+		for p in c.platforms:
+			check(c.pool.encloses(p.footprint()), "every pad sits over the pool facing %s" % d)
+		c.free()
+
+
+func test_rift_waits_for_you_to_step_in() -> void:
+	var a := _rift()
+	var h: DungeonEvents = a[0]
+	var pc: PlayerController = a[1]
+	var room: Dictionary = a[2]
+	check(room.open and room.has("rift"), "the wall fell on a rift")
+	var chest: Chest = room.rift.chest
+	eq(chest.loot_table, "hidden_chest", "a rare chest on the far ledge")
+	_run(h, pc, Tuning.RIFT_TIME + 5.0, 0.5)
+	check(not room.rift.started and not room.rift.closed, "the clock waits at the mouth")
+	_drop(h, pc)
+
+
+func test_rift_edges_close_blue_to_red() -> void:
+	check(RiftPocket.half_gap(0.0) > RiftPocket.half_gap(Tuning.RIFT_TIME * 0.5), "the opening narrows")
+	eq(RiftPocket.redness(Tuning.RIFT_TIME - Tuning.RIFT_RED - 1.0), 0.0, "still blue before the last stretch")
+	check(RiftPocket.redness(Tuning.RIFT_TIME - 1.0) > 0.85, "nearly red a second from the end")
+	eq(RiftPocket.redness(Tuning.RIFT_TIME), 1.0, "red at the close")
+
+
+func test_rift_closing_pushes_you_out_empty_handed() -> void:
+	var a := _rift()
+	var h: DungeonEvents = a[0]
+	var pc: PlayerController = a[1]
+	var room: Dictionary = a[2]
+	var inside: Vector3 = h.layout.center_v(room.cells[room.cells.size() - 1])
+	pc.global_position = inside
+	_run(h, pc, Tuning.RIFT_TIME - 1.0)
+	check(room.rift.started and not room.rift.closed, "open just before the end")
+	_run(h, pc, 1.5)
+	check(room.rift.closed and room.rift.plug != null, "shut at %.0f s" % Tuning.RIFT_TIME)
+	eq(h.layout.cell_of(pc.global_position), room.front, "set down in front of the wall")
+	check(room.rift.chest.get_meta("lost", false), "the chest is lost")
+	eq(_rewards.size(), 0, "nothing paid")
+	_drop(h, pc)
+
+
+func test_rift_chest_pays_and_pulls_you_home() -> void:
+	var a := _rift()
+	var h: DungeonEvents = a[0]
+	var pc: PlayerController = a[1]
+	var room: Dictionary = a[2]
+	pc.global_position = h.layout.center_v(room.cells[room.cells.size() - 1])
+	_run(h, pc, 5.0)
+	room.rift.chest.interact(pc)
+	eq(_rewards.size(), 1, "the chest pays once")
+	eq(_rewards[0][0], h.scaled(Tuning.RIFT_SHARDS), "shards scaled for the mode")
+	_run(h, pc, Tuning.RIFT_EXIT + 0.5)
+	check(room.rift.closed and RiftPocket.opened(room), "pulled out with the chest kept")
+	eq(h.layout.cell_of(pc.global_position), room.front, "back at the wall")
+	_drop(h, pc)
+
+
+func test_rift_pads_drop_behind_you_and_come_back_after_a_fall() -> void:
+	var a := _rift()
+	var h: DungeonEvents = a[0]
+	var pc: PlayerController = a[1]
+	var room: Dictionary = a[2]
+	var course: JumpCourse = room.rift.course
+	pc.global_position = h.layout.center_v(room.cells[room.cells.size() - 1])
+	h.advance(0.1)
+	var o: Vector3 = room.rift.origin
+	pc.global_position = o + course.platforms[2].position + Vector3(0, 0.05, 0)
+	_run(h, pc, Tuning.RIFT_PAD_WARN + 1.5, 0.1)
+	check(course.platforms[1].sinking or not course.platforms[1].raised, "the pad you left is shaking, then gone")
+	check(course.platforms[0].raised, "the start pad never goes")
+	course.platforms[1].sinking = false   # (a tween needs frames the unit run does not have)
+	course.platforms[1].raised = false
+	course.fell.emit(pc)
+	pc.global_position = o + course.platforms[0].position + Vector3(0, 0.05, 0)
+	_run(h, pc, 2.5, 0.1)
+	check(course.platforms[1].raised, "a fall brings the pads back up")
+	eq(course.safe_fixed, 0, "falls return to the start pad")
+	_drop(h, pc)

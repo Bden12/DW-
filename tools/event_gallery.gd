@@ -11,6 +11,8 @@ extends SceneTree
 ## down and the player in the mouth with the room's event inside (default `cache`, HR-0's chest).
 ## Step 266: `vault` (the cave-in vault, its chests), and "collapse": the first chest opened and the
 ## collapse run to ~20 s (rubble piles grown in the mouth, red rock circles closing).
+## Step 271: `rift` (the rift pocket), state "open" (the rift's blue edges and the course from the mouth),
+## "closing" (30 s in: the edges narrowed and red, the first pads gone).
 
 var arena
 var frames := 0
@@ -70,7 +72,7 @@ func _sealed(player: PlayerController) -> bool:
 		room.rolled = true
 		var front: Vector3 = d.layout.center_v(room.front)
 		var dir := Vector3(room.dir.x, 0, room.dir.y)
-		var inside_view := state == "open" or state == "collapse"
+		var inside_view := state == "open" or state == "collapse" or state == "closing"
 		player.global_position = front + dir * 1.5 + Vector3(0, 0.1, 0) if not inside_view else front + Vector3(0, 0.1, 0)
 		player.snap_visual()
 		# Looking at the wall's face (start, tell); side-on once it is down, so the room shows beside you.
@@ -84,7 +86,15 @@ func _sealed(player: PlayerController) -> bool:
 	if state == "tell" and frames > 5 and frames < 60:
 		room.wall.tell_left = Tuning.SEALED_TELL * 0.4   # hold the tell's middle while the dust rises
 		room.wall.advance(0.0)
-	if (state == "open" or state == "collapse") and frames == 40:
+	if sealed_kind == &"rift" and state == "closing" and frames == 41 and room.has("rift"):
+		player.global_position = room.rift.origin + room.rift.course.platforms[0].position + Vector3(0, 0.1, 0)
+		player.snap_visual()
+		var t := 0.0
+		while t < Tuning.RIFT_TIME * 0.75:
+			d.events.advance(0.1)
+			player.hp = player.max_hp
+			t += 0.1
+	if (state == "open" or state == "collapse" or state == "closing") and frames == 40:
 		player.global_position = d.layout.center_v(room.mouth).lerp(room.at, 0.4) + Vector3(0, 0.1, 0)
 		player.snap_visual()
 	if state == "collapse" and frames == 41 and room.has("vault"):
