@@ -1241,10 +1241,14 @@ func hunt_spots() -> Array[Vector3]:
 
 
 ## The Rampager (GDD 08): now and then an Elite brute stands by one of the packs and tears into
-## whatever enemies are near it once you come close. -1 rolls RAMPAGER_CHANCE, 0 never, 1 always.
+## whatever enemies are near it once you come close. A message announces it and a second small pack
+## gathers by it as prey (RAMPAGER_EXTRA_PREY). -1 rolls RAMPAGER_CHANCE, 0 never, 1 always.
 const RAMPAGER_CHANCE := 0.2
+## When one spawns, this many more enemies gather by its pack, so it has prey to feed on.
+const RAMPAGER_EXTRA_PREY := 3
 var forced_rampager := -1
 var rampager: Enemy
+var rampager_prey: Array[Enemy] = []
 
 
 func _roll_rampager() -> void:
@@ -1260,6 +1264,13 @@ func _roll_rampager() -> void:
 	add_child(e)
 	rampager = e
 	enemy_spawned.emit.call_deferred(e)
+	# More prey: a second pack of the field's own kinds gathers on the far side of the one it stands by.
+	var extra: Array = []
+	for i in RAMPAGER_EXTRA_PREY:
+		extra.append(kinds[rng.randi_range(0, kinds.size() - 1)])
+	var away := Vector3(near.position.x - e.position.x, 0, near.position.z - e.position.z).normalized()
+	rampager_prey = _pack(settle(near.position + away * 4.0 + Vector3(0, 0.1, 0), near.position), extra, "never")
+	field_event.emit.call_deferred(&"rampager", Rampage.ANNOUNCE % e.kind, e.position)
 
 
 func _roll_hunt() -> void:

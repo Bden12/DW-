@@ -462,6 +462,7 @@ func _build_markers() -> void:
 		aura.light_energy = 1.5 + variant
 		aura.omni_range = 2.5
 		aura.position.y = 1.0
+		aura.name = "VariantAura"
 		add_child(aura)
 	if shield > 0.0:
 		_build_shield_mesh()
@@ -492,6 +493,11 @@ func make_rampager() -> void:
 	_own_special = Rampage.own_ability(self)
 	rampage_seen.append(kind)
 	rampage_base_scale = scale.x
+	var aura := get_node_or_null("VariantAura") as OmniLight3D
+	if aura:   # the rage look: a hot red-orange glow, wider than an Elite's gold, so it reads at range
+		aura.light_color = Rampage.RAGE
+		aura.light_energy = Rampage.AURA_ENERGY
+		aura.omni_range = Rampage.AURA_RANGE
 	if _plate:
 		_plate.modulate = Rampage.RAGE.lightened(0.2)
 		_plate_set_alpha(_plate_alpha)

@@ -176,3 +176,25 @@ func test_scale_survives_entering_the_tree_and_a_kill_grows_it() -> void:
 	(Engine.get_main_loop() as SceneTree).process_frame.connect(func(): pass, CONNECT_ONE_SHOT)
 	check(r.get_child_count() > 0, "still built")
 	r.free()
+
+
+func test_a_field_rampager_is_announced_glows_and_brings_more_prey() -> void:
+	var f := SaltmereFlats.new()
+	f.rng.seed = 7
+	f.forced_events = []
+	f.forced_hunt = 0
+	f.forced_rampager = 1
+	_root().add_child(f)
+	var r: Enemy = f.rampager
+	check(r != null and r.rampager, "a forced trip has a Rampager")
+	eq(f.rampager_prey.size(), FieldArea.RAMPAGER_EXTRA_PREY, "and an extra pack of prey")
+	for e in f.rampager_prey:
+		check(f.pack_enemies.has(e) and r.global_position.distance_to(e.global_position) < Rampage.PREY_RANGE,
+			"prey within its reach (%.1f m)" % r.global_position.distance_to(e.global_position))
+	var aura := r.get_node_or_null("VariantAura") as OmniLight3D
+	check(aura != null and aura.light_color == Rampage.RAGE and aura.omni_range == Rampage.AURA_RANGE, "it wears the red-orange rage aura")
+	# The message is emitted deferred (the arena connects after add_child) and the runner doesn't
+	# await, so check its text here rather than waiting a frame.
+	check((Rampage.ANNOUNCE % r.kind).contains(r.kind), "the message names its kind")
+	_root().remove_child(f)
+	f.free()

@@ -94,7 +94,7 @@ patrols 10% less far (the corridors are tight).
 ## The Rampager (rampaging Elite)
 A variant any ordinary kind can take, `Rampage` (`scripts/enemies/rampage.gd`; `can_rampage`
 excludes bosses, commanders, underlings, plants, burrowers and mimics): an Elite of that kind named
-"Rampaging". The field area rolls one from the kinds in its packs, standing by one of them (`FieldArea.RAMPAGER_CHANCE`, 20% a trip). It idles until a
+"Rampaging". The field area rolls one from the kinds in its packs, standing by one of them (`FieldArea.RAMPAGER_CHANCE`, 20% a trip). A message announces it when you arrive (step 262), and a second small pack of `RAMPAGER_EXTRA_PREY` (3) of the field's kinds gathers on the far side of that pack, so it has prey to feed on. It idles until a
 player is within 34 m, then tears into the nearest other enemy within 14 m (bosses, commanders,
 underlings and other Rampagers are not prey). Its blows on enemies do ×0.6 and wake them and their
 pack, so the brawl pulls the field onto you.
@@ -106,8 +106,8 @@ pack, so the brawl pulls the field onto you.
   with a "Bigger!" popup; its hit size and nameplate grow with it. Size only, no extra damage or HP.
 - **Fair:** specials are only used on players (on enemies it uses its basic blow), so what it learns
   is a warning for you, not a reason it cannot be read; tells and recoveries are unchanged.
-- It keeps its own kind's model, moves and special (shooters fire at enemies). Its look is the Elite
-  gold plus a rage-orange nameplate; a dedicated rampage look is still to do.
+- It keeps its own kind's model, moves and special (shooters fire at enemies). Its look: a red-orange
+  rage aura (wider and brighter than an Elite's gold, `Rampage.AURA_*`) and a rage-orange nameplate.
 
 ## On-death effects (step 46)
 A few kinds change the fight when they die, so you have to move off the body. Only a few: if every

@@ -22,6 +22,9 @@ const SPECIAL_KEYS := {
 }
 const BASE_KEYS := ["special", "special_range", "special_cd", "tell"]
 const RAGE := Color(1.0, 0.35, 0.15)
+const AURA_ENERGY := 5.0       # its red-orange aura (an Elite's gold one is 3.5, range 2.5)
+const AURA_RANGE := 4.0
+const ANNOUNCE := "A Rampaging %s is tearing through the packs nearby. It grows with every kill: reach it before it feeds."
 
 
 ## Any ordinary kind can rampage; bosses, leaders, plants, burrowers and mimics cannot (they
