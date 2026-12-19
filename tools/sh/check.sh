@@ -50,7 +50,7 @@ elif [ "$mode" = "--spire" ] || [ "$mode" = "--late" ]; then
   timeout 1200 "$GODOT" --headless --path . --script res://tests/smoke_arena.gd -- "$mode" > /tmp/smoke.log 2>&1 &
   bot_pid=$!
 elif [ "$mode" = "--region" ]; then
-  timeout 900 "$GODOT" --headless --path . --script res://tests/smoke_arena.gd -- --region "$region" "${at[@]}" > /tmp/smoke.log 2>&1 &
+  timeout 1200 "$GODOT" --headless --path . --script res://tests/smoke_arena.gd -- --region "$region" "${at[@]}" > /tmp/smoke.log 2>&1 &
   bot_pid=$!
 elif [ "$mode" = "--smoke" ] || [ "$mode" = "--full" ]; then
   extra=()

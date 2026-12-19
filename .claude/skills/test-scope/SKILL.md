@@ -101,7 +101,7 @@ Read `more.md` when a bot run fails in a way its log doesn't explain, or before 
   waypoint, no enemy near it losing HP or dying, no phase or waypoint change, no menu or pause).
   Boss fights, siege waves and a log's pause all show one of those, so they don't trip it. A
   `--region` run also has its own cap by start point (`REGION_CAPS`: field 1800, siege 900, dungeon 1500 game s; raise it when a
-  route grows) and `check.sh` kills it after 900 s (the whole Gloamfen route takes about 8 min). A deliberate unreachable waypoint failed in about 2 min.
+  route grows) and `check.sh` kills it after 1200 s (900 until step 247: the Crucible route with R3-14 and its boss fight outgrew it; the whole Gloamfen route takes about 8 min). A deliberate unreachable waypoint failed in about 2 min.
 - `--region saltmere` is still region 1's normal run (no fixture).
 - Refresh `gloamfen_entry.json` the way the Spire one is (below) when the player's growth changes.
 
