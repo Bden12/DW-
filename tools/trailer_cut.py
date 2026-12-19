@@ -29,22 +29,22 @@ SPLICE = (108, 24)     # at this track beat, skip this many (six bars; the close
 # Few, long shots, and each one changes before it ends (skill `trailer`, "What a shot must do").
 CUT = [
     # The question: something rises. Quiet music, so the game's own sound carries it.
-    ("rise",      "SOMETHING IS AWAKE",                8, 0.0, "black", "", -21),
+    ("rise",      "SOMETHING IS AWAKE",                8, 0.0, "black", "", -20),
     # The loop, from the drop: fight, read, choose, grow, travel
-    ("fight",     "HUNT WHAT STALKS YOU",             14, 0.0, "", "", -27),
-    ("parry",     "READ THE TELL. PARRY.",            10, 0.5, "", "", -26),
-    ("weapons",   "EVERY WEAPON FIGHTS ITS OWN WAY",  18, 0.0, "", "", -28),
-    ("evolve",    "BECOME SOMETHING MORE",             9, 0.0, "", "", -24),
-    ("portal",    "STEP THROUGH",                      7, 1.3, "", "white", -27),
+    ("fight",     "HUNT WHAT STALKS YOU",             14, 0.0, "", "", -33),
+    ("parry",     "READ THE TELL. PARRY.",            10, 0.5, "", "", -31),
+    ("weapons",   "EVERY WEAPON FIGHTS ITS OWN WAY",  18, 0.0, "", "", -34),
+    ("evolve",    "BECOME SOMETHING MORE",             9, 0.0, "", "", -26),
+    ("portal",    "STEP THROUGH",                      7, 1.3, "", "white", -30),
     # The other realms, each shown by what you do there
-    ("siege",     "HOLD THE LINE",                    14, 1.5, "white", "", -28),
-    ("robots",    "THE MACHINES STILL OBEY",          14, 0.3, "", "", -28),
-    ("climb",     "LEARN EVERY TRAP",                 14, 0.7, "", "black", -27),
+    ("siege",     "HOLD THE LINE",                    14, 1.5, "white", "", -33),
+    ("robots",    "THE MACHINES STILL OBEY",          14, 0.3, "", "", -33),
+    ("climb",     "LEARN EVERY TRAP",                 14, 0.7, "", "black", -31),
     # The track's silent break, then the bosses; the last is the one that rose at the start
     ("card",      "FACE WHAT WAITS BELOW",             4, 0.0, "", "", -99),
-    ("zero",      "OUTLAST WHAT THEY MADE",           16, 2.4, "", "", -27),
-    ("matriarch", "BREAK WHAT RULES THE ROT",         16, 0.3, "", "", -27),
-    ("leviathan", "",                                 14, 0.0, "", "black", -25),
+    ("zero",      "OUTLAST WHAT THEY MADE",           16, 2.4, "", "", -31),
+    ("matriarch", "BREAK WHAT RULES THE ROT",         16, 0.3, "", "", -30),
+    ("leviathan", "",                                 14, 0.0, "", "black", -28),
     ("title",     "",                                 14, 0.0, "black", "black", -99),
 ]
 FADE = 0.25
@@ -91,26 +91,32 @@ def read_music(total):
     return np.concatenate([a[:, :-x], b], axis=1)
 
 
+def soften(x):
+    """The treble off the game's sound: a swing's hiss and a blow's click live over 2 kHz, where the
+    track has room, so they cut through it however low the average level is."""
+    n = x.shape[1]
+    f = np.fft.rfftfreq(n, 1 / RATE)
+    return np.fft.irfft(np.fft.rfft(x, axis=1) / (1 + (f / 1800.0) ** 2), n, axis=1)
+
+
 def game_sound(shots, starts_in, starts, durs, src, total):
-    """The clips' own sound, shot by shot: brought to the level its CUT row asks for, peaks held to
-    10 dB over that, and let ring a little into the next shot so a cut never chops a sound."""
+    """The clips' own sound, shot by shot: softened, brought DOWN to the level its CUT row asks for (never
+    up: that would bring the swings back), peaks held to 8 dB over it, ringing a little into the next shot."""
     out = np.zeros((2, int(total * RATE)), np.float32)
     tail = 0.35
     for c, st, at, d in zip(shots, starts_in, starts, durs):
         if c[6] < -90:
             continue
-        x = decode(os.path.join(src, c[0] + ".avi"), st + c[3], d + tail)
+        x = soften(decode(os.path.join(src, c[0] + ".avi"), st + c[3], d + tail))
         m = x.mean(axis=0)
-        win = RATE // 10
-        rms = np.sqrt(np.convolve(m ** 2, np.ones(win) / win, mode="same")[::480] + 1e-12)
-        gain = min(10 ** (c[6] / 20) / max(np.sqrt((rms ** 2).mean()), 1e-5), 4.0)
         x = 0.5 * x + 0.5 * m   # narrower, so nothing hard-pans under the music
-        x = x * gain
-        top = 10 ** ((c[6] + 10) / 20)
+        x = x * min(1.0, 10 ** (c[6] / 20) / max(np.sqrt((m ** 2).mean()), 1e-5))
+        top = 10 ** ((c[6] + 8) / 20)
         hop = 240
         pk = np.abs(x).max(axis=0)
         pk = np.array([pk[i:i + hop].max() for i in range(0, len(pk), hop)])
         need = np.minimum(1.0, top / np.maximum(pk, 1e-6))
+        need = np.minimum(need, np.minimum(np.append(need[1:], 1.0), np.append(1.0, need[:-1])))   # a step ahead
         g, env = 1.0, np.empty(len(need))
         for i, v in enumerate(need):   # instant down, about 120 ms back up
             g = min(v, g + (1 - g) * 0.04)

@@ -43,11 +43,14 @@ const BOSS_SHOTS := ["rise", "storm", "crown", "leviathan", "matriarch", "zero"]
 ## the player arrives at the region's level, never with the player's own save.
 const REGION_SHOTS := {"fen": "gloamfen", "siege": "gloamfen", "matriarch": "gloamfen",
 	"lab": "aetherworks", "robots": "aetherworks", "climb": "aetherworks", "zero": "aetherworks"}
-## Fight sounds in the trailer: dB off each kind, and the least time between two blows heard. The
-## autopilot never stops swinging, so at game level the attacks bury the music.
-const SFX_TRIM := {"swing": -14.0, "whoosh": -12.0, "hit": -9.0, "impact": -10.0, "mat": -10.0, "crit": -8.0, "finish": -6.0, "kill": -6.0, "step": -4.0}
-const BLOW_GROUPS := ["hit", "impact", "mat", "crit"]
-const BLOW_GAP := 0.3
+## Fight sounds in the trailer: dB off each kind (anything not named: SFX_OTHER), and the least seconds
+## between two swings or two blows heard. The autopilot never stops swinging, so at game level the
+## attacks bury the music.
+const SFX_TRIM := {"swing": -26.0, "whoosh": -24.0, "hit": -20.0, "impact": -20.0, "mat": -26.0, "crit": -18.0,
+	"finish": -16.0, "kill": -14.0, "block": -12.0, "hurt": -20.0, "blast": -14.0, "fire": -14.0, "status": -20.0, "step": -10.0,
+	"lev": 0.0, "crystal": -4.0}
+const SFX_OTHER := -8.0
+const SFX_GAP := {"swing": 1.0, "hit": 0.7, "impact": 0.7, "mat": 0.7, "crit": 0.7, "hurt": 1.5, "status": 1.0}
 const DUNGEON_SHOTS := ["matriarch", "climb", "zero"]
 
 var arena: Node
@@ -139,6 +142,7 @@ func _process(delta: float) -> bool:
 	_act(player, t, tc, delta)
 	if rec_at > 0 and frames >= rec_at + int(seconds * FPS) or frames > 6000:
 		Engine.time_scale = 1.0
+		print("SFX ", Sfx.played)   # what sounded, to tune SFX_TRIM
 		return true
 	return false
 
@@ -188,11 +192,11 @@ func _hide_plate(n: Variant) -> void:
 
 
 var _heard := {}
-var _blow_at := -1.0
+var _gap_at := {}
 
 
 ## Just before each frame is drawn and mixed: the HUD stays off, hit flashes are cut to a blink, and
-## each new fight sound is turned down (SFX_TRIM), with blows closer than BLOW_GAP left out.
+## each new fight sound is turned down (SFX_TRIM), with those closer than SFX_GAP left out.
 func _tame() -> void:
 	if arena == null or not arena.is_inside_tree():
 		return
@@ -212,12 +216,13 @@ func _tame() -> void:
 			continue
 		_heard[i] = info.started
 		var g := Sfx.group_of(info.name)
-		fx._voices[i].volume_db += SFX_TRIM.get(g, 0.0)
-		if g in BLOW_GROUPS:
-			if now - _blow_at < BLOW_GAP:
+		fx._voices[i].volume_db += SFX_TRIM.get(g, SFX_OTHER)
+		if SFX_GAP.has(g):
+			var kind := "swing" if g == "swing" else ("blow" if SFX_GAP[g] == 0.7 else g)
+			if now - _gap_at.get(kind, -9.0) < SFX_GAP[g]:
 				fx._voices[i].volume_db = -80.0
 			else:
-				_blow_at = now
+				_gap_at[kind] = now
 
 
 func _leviathan() -> SpireLeviathan:
