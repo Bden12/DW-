@@ -143,6 +143,7 @@ func _build_events() -> void:
 	events.zone_min = zone_min
 	events.zone_max = zone_max
 	events.set_key = event_set
+	events.mimic_kind = mimic_kind
 	events.backtrack_cells = event_backtrack
 	events.forced_events = forced_events
 	events.sealed_walls = sealed_walls

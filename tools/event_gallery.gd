@@ -6,7 +6,7 @@ extends SceneTree
 ## "start": the event as it waits. "live": fired and advanced to its showiest moment (eggs pulsing,
 ## a spore pulse's red disc, the flood's warning then the pool, ...). Enemies are not spawned.
 ## Step 264: `sealed` shows Blightroot Hollow's first sealed room (GDD 09 Hidden-room events) instead:
-##   tools/sh/render.sh event_gallery out.png sealed [cache|vault] [start|tell|open|collapse]
+##   tools/sh/render.sh event_gallery out.png sealed [cache|vault|hoard] [start|tell|open|collapse|wake]
 ## "start" the plain wall from its alcove, "tell" mid-tell (dust, a crack of light), "open" the wall
 ## down and the player in the mouth with the room's event inside (default `cache`, HR-0's chest).
 ## Step 266: `vault` (the cave-in vault, its chests), and "collapse": the first chest opened and the
@@ -18,7 +18,7 @@ var time := 0.0
 var out_path := "user://event_gallery.png"
 var kind := &"tide"
 var state := "live"
-## The sealed view's room kind (step 266): `cache` (HR-0) or `vault`.
+## The sealed view's room kind (step 266): `cache` (HR-0), `vault` or (step 267) `hoard`.
 var sealed_kind := &"cache"
 var host: DungeonEvents
 var ev: Dictionary
@@ -70,7 +70,7 @@ func _sealed(player: PlayerController) -> bool:
 		room.rolled = true
 		var front: Vector3 = d.layout.center_v(room.front)
 		var dir := Vector3(room.dir.x, 0, room.dir.y)
-		var inside_view := state == "open" or state == "collapse"
+		var inside_view := state == "open" or state == "collapse" or sealed_kind == &"hoard"
 		player.global_position = front + dir * 1.5 + Vector3(0, 0.1, 0) if not inside_view else front + Vector3(0, 0.1, 0)
 		player.snap_visual()
 		# Looking at the wall's face (start, tell); side-on once it is down, so the room shows beside you.
@@ -78,13 +78,13 @@ func _sealed(player: PlayerController) -> bool:
 		for ch in d.events.get_children():   # the alcove's own event (random) stays out of the picture
 			if ch is Node3D and not ch is SealedWall and (ch as Node3D).global_position.distance_to(front) < 9.0:
 				ch.queue_free()
-		if state != "start":
+		if state != "start" or sealed_kind == &"hoard":
 			d.events.advance(0.1)
 			d.events.advance(Tuning.SEALED_TELL * (0.6 if state == "tell" else 1.2))
 	if state == "tell" and frames > 5 and frames < 60:
 		room.wall.tell_left = Tuning.SEALED_TELL * 0.4   # hold the tell's middle while the dust rises
 		room.wall.advance(0.0)
-	if (state == "open" or state == "collapse") and frames == 40:
+	if (state == "open" or state == "collapse" or sealed_kind == &"hoard") and frames == 40:
 		player.global_position = d.layout.center_v(room.mouth).lerp(room.at, 0.4) + Vector3(0, 0.1, 0)
 		player.snap_visual()
 	if state == "collapse" and frames == 41 and room.has("vault"):
@@ -100,11 +100,38 @@ func _sealed(player: PlayerController) -> bool:
 			room.vault.rock_t = Tuning.VAULT_ROCK_EVERY
 			d.events.advance(0.02)
 			d.events.advance(Tuning.VAULT_ROCK_WARN * 0.5)   # caught half-closed
+	if sealed_kind == &"hoard" and room.has("hoard"):
+		_pose_hoard(d, room, player)
 	if frames == 140:
 		root.get_viewport().get_texture().get_image().save_png(out_path)
 		print("saved ", out_path, " room ", room.mouth, " state ", room.wall.state, " chests ", d.events.chests.size())
 		return true
 	return time > 150.0
+
+
+## Step 267: the mimic hoard. start / open: the room as you walk in, every tell caught mid-move
+## (glints flashing, drool stretched, a lid lifted); wake: the nearest mimic opened, its red circle
+## half-closed and its lid chattering.
+func _pose_hoard(d: DungeonBase, room: Dictionary, player: PlayerController) -> void:
+	var v: Dictionary = room.hoard
+	player.hp = player.max_hp
+	if state == "wake" and frames == 41:
+		var near: Dictionary = v.mimics[0]
+		for rec in v.mimics:
+			if rec.at.distance_to(player.global_position) < near.at.distance_to(player.global_position):
+				near = rec
+		MimicHoard.open_mimic(d.events, room, near)
+		MimicHoard.tick(d.events, room, 0.4)
+	# Only the hoard's clock: the alcove's own event (its props cleared above) stays still.
+	if frames > 41 and frames < 139 and state != "wake":   # (wake: held mid-tell)
+		MimicHoard.tick(d.events, room, 1.0 / 60.0)
+	if frames == 139:
+		for g in v.glints:
+			g.t = 0.17   # mid-flash
+		for rec in v.mimics:
+			rec.breath_t = PI * 0.5 / 1.4 if rec.tell == &"breath" else Tuning.HOARD_DROOL_EVERY * 0.62
+		MimicHoard.tick(d.events, room, 0.0)
+		print("hoard: ", v.chests.size(), " chests, mimics ", v.mimics.map(func(r): return [r.tell, r.state]))
 
 
 func _process(delta: float) -> bool:

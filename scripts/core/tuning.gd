@@ -1025,6 +1025,20 @@ const VAULT_FINAL_RADIUS := 6.0
 const VAULT_FINAL_SHARE := 0.2
 const VAULT_GAP_LEFT := 0.12
 const VAULT_RUMBLE_STAGE := 5.0
+## Step 267 (HR-2) Mimic hoard: chests in the room and how many of them are mimics; what a real chest
+## pays on top of its loot roll, what a slain mimic pays (HOARD_ASLEEP_MULT times over if killed before
+## it woke: struck awake and slain while still emerging), all scaled by DEVENT_REWARD_MULT; the red
+## circle under a waking mimic; how often a real lock glints and a mimic's drool drips (s).
+const HOARD_CHESTS := [6, 8]
+const HOARD_MIMICS := [2, 3]
+const HOARD_CHEST_SHARDS := 15
+const HOARD_CHEST_GOLD := 12
+const HOARD_MIMIC_SHARDS := 25
+const HOARD_MIMIC_GOLD := 20
+const HOARD_ASLEEP_MULT := 2.0
+const HOARD_WAKE_RADIUS := 1.6
+const HOARD_GLINT_EVERY := 2.4
+const HOARD_DROOL_EVERY := 2.2
 ## Hatching clutch: seconds to smash every cluster before the Leechlings hatch.
 const DEVENT_CLUTCH_SECONDS := 20.0
 ## Rot bloom: seconds held inside the ring; the second marks (held) a wave comes, and a spore pulse every few seconds.

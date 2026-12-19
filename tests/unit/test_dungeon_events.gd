@@ -671,3 +671,199 @@ func test_vault_rewards_scale_per_mode() -> void:
 	eq(h.scaled(Tuning.VAULT_CHEST_SHARDS), roundi(Tuning.VAULT_CHEST_SHARDS * Tuning.DEVENT_REWARD_MULT[Enums.Mode.HARD]),
 		"shards per chest scale by DEVENT_REWARD_MULT")
 	_drop(h)
+
+
+# --- Step 267 (HR-2): the Mimic hoard (GDD 09 "Hidden-room events") ---------------------------------
+
+## The first room forced to a hoard (events rng `seed`), its wall opened. Returns [h, pc, room].
+func _hoard(seed := 77, real_enemies := false) -> Array:
+	var h := _host()
+	h.rng.seed = seed
+	h.forced_events = ["", "", "", &"hoard", ""]
+	if real_enemies:
+		h.make_enemy = Callable()
+	h.build(TileLayout.new(SEALED_MAP, 4, 0.0))
+	var pc := _player()
+	h.who = [pc]
+	var room: Dictionary = h.sealed[0]
+	pc.global_position = h.layout.center_v(room.front)
+	h.advance(0.1)
+	h.advance(Tuning.SEALED_TELL + 0.1)
+	return [h, pc, room]
+
+
+func _has_glint(n: Node) -> bool:
+	return n.get_children().any(func(c): return c.name == "LockGlint")
+
+
+func test_hoard_is_in_the_sealed_roll() -> void:
+	check(DungeonEventKit.SEALED_KINDS.has(&"hoard"), "the hoard is in the sealed roll")
+
+
+func test_hoard_chest_and_mimic_counts_per_seed() -> void:
+	for seed in [1, 2, 3, 5, 8, 13, 21, 34, 55, 89]:
+		var a := _hoard(seed)
+		var h: DungeonEvents = a[0]
+		var room: Dictionary = a[2]
+		check(room.open and room.has("hoard"), "the wall fell on a hoard (seed %d)" % seed)
+		var v: Dictionary = room.hoard
+		var total: int = v.chests.size() + v.mimics.size()
+		check(total >= Tuning.HOARD_CHESTS[0] and total <= Tuning.HOARD_CHESTS[1], "6-8 chests (seed %d: %d)" % [seed, total])
+		check(v.mimics.size() >= Tuning.HOARD_MIMICS[0] and v.mimics.size() <= Tuning.HOARD_MIMICS[1],
+			"2-3 mimics (seed %d: %d)" % [seed, v.mimics.size()])
+		for i in v.spots.size():
+			check(room.cells.has(h.layout.cell_of(v.spots[i])) and h.layout.cell_of(v.spots[i]) != room.mouth,
+				"inside the room, never the neck")
+			for j in range(i + 1, v.spots.size()):
+				check(v.spots[i].distance_to(v.spots[j]) >= 1.4, "chests apart")
+		_drop(h, a[1])
+
+
+func test_hoard_mimics_have_exactly_one_tell() -> void:
+	var seen := {}
+	for seed in [1, 2, 3, 5, 8, 13]:
+		var a := _hoard(seed)
+		var h: DungeonEvents = a[0]
+		var room: Dictionary = a[2]
+		var v: Dictionary = room.hoard
+		for c in v.chests:
+			check(_has_glint(c), "a real chest's lock glints")
+			check(not c.get_children().any(func(n): return n is Node3D and n.position == MimicHoard.SEAM_AT),
+				"a real chest never drools")
+		var lift := {}
+		for i in 50:   # a whole breath (the lid's slow rise and fall)
+			h.advance(0.1)
+			for k in v.mimics.size():
+				lift[k] = maxf(lift.get(k, 0.0), absf(v.mimics[k].s._lid.rotation.x))
+		for c in v.chests:
+			eq(c._lid.rotation.x, 0.0, "a real chest's lid never stirs")
+		for k in v.mimics.size():
+			var rec: Dictionary = v.mimics[k]
+			var s: SpawnStyle = rec.s
+			check(MimicHoard.TELLS.has(rec.tell), "a known tell")
+			seen[rec.tell] = true
+			check(not s.is_processing(), "its own clock is stopped (no breathing, no waking as you pass)")
+			var tells := 0
+			if not _has_glint(s):
+				tells += 1
+			if rec.drip != null:
+				tells += 1
+			if lift[k] > 0.001:
+				tells += 1
+			eq(tells, 1, "exactly one tell (%s)" % rec.tell)
+			match rec.tell:
+				&"dull": check(not _has_glint(s), "dull: no glint")
+				&"drool": check(rec.drip != null, "drool: a strand at the seam")
+				&"breath": check(lift[k] > 0.001, "breath: the lid lifts")
+		_drop(h, a[1])
+	eq(seen.size(), 3, "all three tells turn up")
+
+
+func test_hoard_opening_a_mimic_wakes_it_with_a_tell_before_damage() -> void:
+	var a := _hoard()
+	var h: DungeonEvents = a[0]
+	var pc: PlayerController = a[1]
+	var room: Dictionary = a[2]
+	var rec: Dictionary = room.hoard.mimics[0]
+	pc.global_position = rec.at + Vector3(0.6, 0, 0)
+	_run(h, pc, 3.0)
+	eq(rec.state, &"asleep", "standing beside it doesn't wake it")
+	eq(_spawned.size(), 0, "nothing came out")
+	check(rec.lid.in_range(pc) and rec.lid.prompt() == "open the chest", "it offers to be opened like a chest")
+	rec.lid.interact(pc)
+	eq(rec.state, &"waking", "opened: it wakes")
+	check(not rec.struck, "opened, not struck")
+	check(rec.ring != null, "a red circle under it")
+	check(rec.ring_len >= rec.s.tell_time() + float(SpawnStyle.PUNISH.unfold) - 0.001,
+		"held until it can act (the unfold and its punish window)")
+	_run(h, pc, rec.s.tell_time() * 0.8)
+	eq(_spawned.size(), 0, "still unfolding: no blow yet")
+	check(rec.ring != null, "the circle still closing")
+	_run(h, pc, rec.s.tell_time() * 0.4)
+	eq(_spawned.size(), 1, "then it comes out")
+	eq(_spawned[0][0], h.mimic_kind, "the dungeon's own mimic kind")
+	_drop(h, pc)
+
+
+func test_hoard_prewake_kill_pays_double() -> void:
+	var a := _hoard(77, true)
+	var h: DungeonEvents = a[0]
+	var pc: PlayerController = a[1]
+	var room: Dictionary = a[2]
+	var rec: Dictionary = room.hoard.mimics[0]
+	check(rec.s.is_in_group("breakables"), "a melee blow reaches it")
+	check(rec.s.strike(), "struck while it waits")
+	h.advance(0.05)
+	eq(rec.state, &"waking", "struck: it wakes at once")
+	check(rec.struck and rec.ring != null, "reeling, over a red circle")
+	_run(h, pc, rec.s.tell_time() + 0.2)
+	eq(rec.state, &"out", "it came out")
+	var e: Enemy = rec.enemy
+	check(e != null and e.is_emerging(), "still emerging: not awake yet")
+	_rewards.clear()
+	e.receive({"damage": 999999, "crit": false, "blocked": false})
+	eq(rec.state, &"dead", "slain")
+	check(rec.asleep_kill, "killed before it woke")
+	eq(_rewards.size(), 1, "one payout")
+	eq(_rewards[0][0], h.scaled(roundi(Tuning.HOARD_MIMIC_SHARDS * Tuning.HOARD_ASLEEP_MULT)), "double shards")
+	eq(_rewards[0][1], h.scaled(roundi(Tuning.HOARD_MIMIC_GOLD * Tuning.HOARD_ASLEEP_MULT)), "double gold")
+	# The next one opened and fought awake pays the plain share.
+	var r2: Dictionary = room.hoard.mimics[1]
+	r2.lid.interact(pc)
+	_run(h, pc, r2.s.tell_time() + 0.2)
+	var e2: Enemy = r2.enemy
+	e2._physics_process(float(SpawnStyle.PUNISH.unfold) + 0.1)   # its punish window runs out
+	h.advance(0.05)
+	check(r2.awake, "awake once it can act")
+	_rewards.clear()
+	e2.receive({"damage": 999999, "crit": false, "blocked": false})
+	check(not r2.asleep_kill, "an awake kill")
+	eq(_rewards[0][0], h.scaled(Tuning.HOARD_MIMIC_SHARDS), "plain shards")
+	_drop(h, pc)
+
+
+func test_hoard_a_shot_or_blast_wakes_a_mimic() -> void:
+	var a := _hoard()
+	var h: DungeonEvents = a[0]
+	var pc: PlayerController = a[1]
+	var room: Dictionary = a[2]
+	var rec: Dictionary = room.hoard.mimics[0]
+	check(rec.lid.is_in_group(ShotBreak.GROUP), "rounds and blasts reach it")
+	check(rec.lid.hit_by_segment(rec.at + Vector3(-4, 0.4, 0), rec.at + Vector3(4, 0.4, 0), 0.1), "a round across it meets it")
+	check(not rec.lid.hit_by_segment(rec.at + Vector3(-4, 0.4, 3), rec.at + Vector3(4, 0.4, 3), 0.1), "one wide of it doesn't")
+	check(ShotBreak.in_radius(h.get_tree(), rec.at, 1.0) >= 1, "a blast over it strikes it")
+	h.advance(0.05)
+	eq(rec.state, &"waking", "it wakes")
+	check(rec.struck, "struck, not opened")
+	check(not rec.lid.is_in_group(ShotBreak.GROUP) and not rec.lid.enabled, "no prompt or strikes once awake")
+	_drop(h, pc)
+
+
+func test_hoard_done_only_when_every_chest_is_resolved() -> void:
+	var a := _hoard()
+	var h: DungeonEvents = a[0]
+	var pc: PlayerController = a[1]
+	var room: Dictionary = a[2]
+	var v: Dictionary = room.hoard
+	var total: int = v.chests.size() + v.mimics.size()
+	eq(MimicHoard.unresolved(room), total, "nothing resolved yet")
+	for c in v.chests:
+		c.interact(pc)
+	eq(MimicHoard.unresolved(room), v.mimics.size(), "the real chests opened")
+	check(not v.done and not room.get("done", false), "not done with mimics standing")
+	for i in v.mimics.size():
+		var rec: Dictionary = v.mimics[i]
+		rec.lid.interact(pc)
+		_run(h, pc, rec.s.tell_time() + 0.2)   # the test host's maker brings no body: resolved
+		if i < v.mimics.size() - 1:
+			check(not v.done, "not done until the last mimic falls")
+	check(v.done and room.done, "done once every chest is opened or killed")
+	eq(MimicHoard.unresolved(room), 0, "nothing left")
+	_drop(h, pc)
+
+
+func test_hoard_rewards_scale_per_mode() -> void:
+	var h := _host(Enums.Mode.NIGHTMARE)
+	eq(h.scaled(Tuning.HOARD_CHEST_SHARDS), roundi(Tuning.HOARD_CHEST_SHARDS * Tuning.DEVENT_REWARD_MULT[Enums.Mode.NIGHTMARE]),
+		"a real chest's shards scale by DEVENT_REWARD_MULT")
+	_drop(h)

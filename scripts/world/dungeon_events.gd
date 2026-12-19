@@ -27,6 +27,8 @@ var zone_min := 1
 var zone_max := 15
 ## Which Encounter.SETS entry the fight waves draw from.
 var set_key := "gloamfen"
+## The dungeon's chest mimic (DungeonBase.mimic_kind): what the mimic hoard's mimics unfold into (step 267).
+var mimic_kind := "Tidepot"
 ## Set before build to choose the events instead of rolling (tests, the gallery, the bot): one kind
 ## per event spot in reading order, "" for none. Taken literally, backtrack spots included. Entries
 ## past the last `e` spot go to the sealed rooms (TileLayout.SEALED), again in reading order; a
