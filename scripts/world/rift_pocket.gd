@@ -101,7 +101,7 @@ static func _build_edges(h: DungeonEvents, room: Dictionary) -> void:
 		mat.albedo_color = BLUE
 		mat.emission_enabled = true
 		mat.emission = BLUE
-		mat.emission_energy_multiplier = 2.0
+		mat.emission_energy_multiplier = 1.2
 		bar.material_override = mat
 		bar.position = _edge_pos(room, v.origin, s, 0.0)
 		bar.set_meta("side", s)
@@ -127,7 +127,7 @@ static func _style_edges(room: Dictionary) -> void:
 		var m := bar.material_override as StandardMaterial3D
 		m.albedo_color = col
 		m.emission = col
-		m.emission_energy_multiplier = 2.0 + 2.0 * redness(v.t) * (0.5 + 0.5 * sin(v.t * 14.0))
+		m.emission_energy_multiplier = 1.2 + 0.6 * redness(v.t) * (0.5 + 0.5 * sin(v.t * 14.0))
 	if v.light:
 		v.light.light_color = col
 

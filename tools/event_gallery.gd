@@ -90,10 +90,14 @@ func _sealed(player: PlayerController) -> bool:
 		player.global_position = room.rift.origin + room.rift.course.platforms[0].position + Vector3(0, 0.1, 0)
 		player.snap_visual()
 		var t := 0.0
-		while t < Tuning.RIFT_TIME * 0.75:
+		while t < Tuning.RIFT_TIME * 0.5:
 			d.events.advance(0.1)
 			player.hp = player.max_hp
 			t += 0.1
+		# Jump to the red stretch without a burst of tick sounds in one frame (it crashed the renderer).
+		room.rift.t = Tuning.RIFT_TIME - 6.0
+		room.rift.tick = 6
+		d.events.advance(0.1)
 	if (state == "open" or state == "collapse" or state == "closing") and frames == 40:
 		player.global_position = d.layout.center_v(room.mouth).lerp(room.at, 0.4) + Vector3(0, 0.1, 0)
 		player.snap_visual()
