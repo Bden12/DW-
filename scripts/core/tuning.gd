@@ -691,11 +691,13 @@ static func disk_cooldown(id: StringName) -> float:
 	return float(DISK_COOLDOWN.get(id, DISK_COOLDOWN_DEFAULT))
 
 
-const SELL_RATIO := 0.375   ## selling stays better gold than dismantling (DISMANTLE_GOLD_RATIO of this)
+const SELL_RATIO := 0.25   ## selling stays better gold than dismantling (DISMANTLE_GOLD_RATIO of this)
 ## Step 198 (GDD 22 Economy targets): selling on Hard paid 3.1x the gold picked up (48,300 vs 15,400 a clear).
 ## Gamma and up sell for SELL_RATIO_HIGH, and selling has its own, flatter rarity curve (Common and Rare as
 ## before; buy prices, Prime fodder and dismantle shards keep FODDER_RARITY_VALUE). Target: about 2x on Hard.
-const SELL_RATIO_HIGH := 0.3
+## Step 261 (gold pass): a Normal clear paid ~11,200 gold against the ~7,000 target, Hard ~42,800 against ~35,000.
+## Both ratios to 0.25 (were 0.375 / 0.3); dismantle and loot-filter gold follow, being shares of this.
+const SELL_RATIO_HIGH := 0.25
 const SELL_HIGH_GRADE := Enums.Grade.GAMMA
 const SELL_RARITY_VALUE := [1.0, 2.0, 3.0, 4.0, 6.0]
 
@@ -932,7 +934,7 @@ const START_GOLD := 200
 ## Step 198: what a killed enemy drops, per enemy level, times its reward multiplier (variants, affinity, distortion).
 const ENEMY_XP_PER_LEVEL := 10
 const ENEMY_SHARDS_PER_LEVEL := 4
-const ENEMY_GOLD_PER_LEVEL := 3
+const ENEMY_GOLD_PER_LEVEL := 2.5   ## step 261: was 3 (gold pass, GDD 22 Economy targets)
 
 # --- Pack plays and the guard-break (step 69, GDD 17 H) ----------------------------------
 ## A commanderless pack picks a play every PLAY_CD s (random in the range).

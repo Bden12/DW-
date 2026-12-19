@@ -450,6 +450,22 @@ stats a Mk (+20% at Mk 10, under one grade step, so grade still sets the size of
 Alpha 6,800, Beta 27,000, Gamma 81,600, Delta 204,000 to Mk 10 for a weapon; three worn pieces at Gamma about 250,000 (7 Hard
 clears). The Forge also sells Sapstones and components for gold. The bot never masterworks, so balance runs can't see it.
 
+**Gold pass (step 261).** Owner: "you still generate too much gold on a run". Gold income had drifted above step 205's targets
+(a Normal clear ~7,000, a Hard clear ~35,000; pickups + selling every dropped piece). Measured (3 `--full` runs, medians) and after:
+
+| Stage | Pickups before | Selling before | Total before | Total after (worked out) | Total after (1 run) |
+|---|---|---|---|---|---|
+| Field | 1,228 | 1,166 | 2,394 | ~1,800 | 1,994 (1,089 + 905) |
+| Normal clear | 5,157 | 5,249 | 10,406 | ~7,800 | 7,086 (4,940 + 2,146) |
+| Hard clear | 17,587 | 24,223 | 41,810 | ~34,800 | 35,544 (15,431 + 20,113) |
+
+Changes: `ENEMY_GOLD_PER_LEVEL` 3 to 2.5 (enemy kills are nearly all pickup gold; event gold is tens), and one sell share of 25%
+(`SELL_RATIO` 0.375, `SELL_RATIO_HIGH` 0.3; Normal drops are all Alpha/Beta, so the low-grade share carried Normal's overshoot).
+Dismantle and loot-filter gold follow (shares of the sell price); shards, XP, buy prices and every sink are unchanged. Sinks still
+read true: a Normal clear covers early rerolls, a first Prime switch and a hub swap (1,500); Mk 10 on a Gamma piece (81,600) is about
+2.3 Hard clears. One run's selling swings with its loot (Normal 2,146 here vs ~3,500 worked out); the bot's
+`shardkeeper sold a tree node` FAIL predates this step (all 3 baseline runs). `--full` plays region 1 only: regions 2-3 fall by the same shares but were not measured.
+
 ## Build variety and GDD 09 re-measure (step 183, plan row B15 part 2)
 **Tools.** `BuildPresets` (data: tree arm, ascendancy, primary element tree, chips, perk, relics) puts a named build on the
 player at the start of any bot run: `-- --spire --build cindrel_crit` (also `_parry`, `_burn`, `_tank`, `_caster`; `_early` = the
