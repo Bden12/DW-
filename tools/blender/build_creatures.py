@@ -753,6 +753,33 @@ def voltoad(c: Creature):
     c.sculpt("Head", "electrodes", e, 0.005, 500)
 
 
+def patient_nine(c: Creature):
+    """Patient Nine (step 246, R3-15): the Crucible's first mini-boss, a Gristlehop grown long in a tank. The
+    same hopper with a feed tube plugged into its back (a glowing socket), splice seams across the flank,
+    steel graft clamps round both haunches and a cable bundle trailing from the tube."""
+    gristlehop(c)
+    t = Sculpt("dark")   # feed tube into the back (hips at 0.6), arching up over it, a glowing socket
+    t.add(limb((0, 0.36, 0.2), (0, 0.78, 0.36), 0.1, 0.085), k=0.02)
+    t.add(limb((0, 0.78, 0.36), (0, 0.9, 0.1), 0.085, 0.075), k=0.02)
+    t.add(cyl((0, 0.3, 0.16), (0, 0.42, 0.24), 0.17, 0.02), "accent", k=0.01)
+    t.add(ball((0, 0.9, 0.08), 0.1), "glow", k=0.02)
+    for i in range(3):   # splice seams across the belly and flank
+        y = 0.05 + i * 0.13
+        t.add(rbox((0, y, -0.24 + i * 0.03), (0.33, 0.022, 0.04), 0.008), "glow", k=0.006)
+    for s in (1.0, -1.0):   # cables trailing from the tube down the back
+        t.add(limb((0.06 * s, 0.7, 0.36), (0.26 * s, 0.3, 0.38), 0.035, 0.03), "accent", k=0.01)
+    c.sculpt("Hips", "grafts", t, 0.006, 1800)
+    hp = Sculpt("accent")   # a steel cranial plate with a glowing port between the ears
+    hp.add(rbox((0, 0.2, -0.04), (0.17, 0.05, 0.15), 0.03, (-12, 0, 0)), k=0.02)
+    hp.add(ball((0, 0.26, -0.06), 0.06), "glow", k=0.01)
+    c.sculpt("Head", "plate", hp, 0.005, 900)
+    for i in range(2):   # steel graft clamps on the haunches
+        g = Sculpt("accent")
+        g.add(cyl((0, -0.05, 0.04), (0, 0.08, 0.04), 0.2, 0.025))
+        g.add(ball((0.2 if _side(c, f"Leg{i}") > 0 else -0.2, 0.02, 0.04), 0.045), "glow", k=0.01)
+        c.sculpt(f"Leg{i}", "clamp", g, 0.005, 600)
+
+
 def splicerling(c: Creature):
     """Evolved Leechling (step 222, R3-07): the same leech-slug with a braided cable coil along its back
     and a glowing splice where it was joined."""
@@ -2926,6 +2953,7 @@ BUILDERS = {
     "keeper_modes": _keeper_builder("keeper_modes"),
     "keeper_shard": _keeper_builder("keeper_shard"),
     "voltoad": voltoad,
+    "patient_nine": patient_nine,
     "splicerling": splicerling,
     "cablestalker": cablestalker,
     "overseer": overseer,

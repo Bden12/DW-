@@ -401,6 +401,12 @@ const DATA := {
 		"guard_arc": 140.0, "guard_mult": Tuning.THORNWARDEN_BARK_MULT,
 		"special": "boss", "special_range": [0.0, 14.0], "special_cd": [2.5, 3.5], "tell": 1.0,
 		"charge_speed": 12.0},
+	# Step 246 (R3-15): the Crucible's first mini-boss, an experiment out of a tank. Quick and twitchy (it
+	# turns fast, its claw swipe is short); the pipe run, pounce chain and graft surge are PatientNine's.
+	"Patient Nine": {"pattern": "skirmish", "family": "experiment", "sight": 12.0, "cone": 160.0, "hearing": 10.0,
+		"notice": 0.4, "leash": 0.0, "turn": 9.0, "ring": 3.2,
+		"reach": 2.2, "windup": 0.5, "recover": 0.7, "hop_back": 3.0,
+		"special": "boss", "special_range": [0.0, 30.0], "special_cd": [2.4, 3.4], "tell": 0.8},
 }
 
 
