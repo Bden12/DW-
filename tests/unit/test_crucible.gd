@@ -127,7 +127,7 @@ func test_generators_lower_the_lift_and_wake_their_wings() -> void:
 	eq(d.stages_lowered(), 2, "two stages lowered")
 	d._start_generator(2)
 	check(not d.is_blocked(center) and d.lift_down.lock_text == "", "generator 3 wakes the lift car")
-	d.queue_free()
+	d.free()   # not queue_free: the runner never ends a frame, so a queued Crucible's walls stopped test_step27's shots
 
 
 func test_security_sweeps_sleep_until_their_room_seals() -> void:
@@ -242,7 +242,7 @@ func test_combination_room_breakers_open_the_fence() -> void:
 	d.breakers.flip(2)
 	check(fence.all(func(l): return not l.active), "A and C up, B down: the fence is off")
 	check(d.breakers.is_solved, "and latched")
-	d.queue_free()
+	d.free()
 	var w := Crucible.new()
 	TestCase.tree.root.add_child(w)
 	w.breakers.flip(0)
@@ -250,7 +250,7 @@ func test_combination_room_breakers_open_the_fence() -> void:
 	w.breakers.flip(2)
 	var f2 := w.lasers.filter(func(l): return l.tag == &"n_fence")
 	check(f2.all(func(l): return l.active), "B up burns the door again (A on = B off)")
-	w.queue_free()
+	w.free()
 
 
 func test_hard_has_a_fifth_sweep_room() -> void:
