@@ -597,10 +597,10 @@ static func spell(id: StringName) -> SpellDef:
 		&"minor_mend":
 			s.display_name = "Minor Mend"
 			s.shape = SpellDef.Shape.HEAL
-			s.power = 40.0
+			s.power = Tuning.SPELL_MEND_POWER
 			s.mp_cost = 25.0
 			s.cast_time = 0.5
-			s.cooldown = 2.0
+			s.cooldown = Tuning.SPELL_MEND_COOLDOWN
 			s.color = Color(0.4, 1.0, 0.5)
 		&"guard_up":
 			s.display_name = "Guard Up"

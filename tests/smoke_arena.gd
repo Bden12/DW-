@@ -2597,6 +2597,10 @@ func _crucible_phase(player: PlayerController) -> void:
 				d.key_door.interact(player)
 				if not d.key_door.is_open:
 					return
+		"end":
+			# Step 247: the arena seals and Specimen Zero comes; the run ends when it falls.
+			if d.zero_room and not d.zero_room.is_cleared():
+				return
 	_wp += 1
 
 

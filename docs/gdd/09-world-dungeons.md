@@ -595,7 +595,7 @@ The smoke bot never dodges, so it measures the worst case. Medians of 12 runs, a
 | Ambush C | 272% | 58% |
 | Spire Leviathan | 460% | 35% |
 
-- **Target:** a player who steps out of about three-quarters of the telegraphs takes roughly 110% of max HP in Ambush C and 140% at the boss. That means a disk or two (or a Minor Mend) at each, out of the 3 HP disks you start with. Everything else should be survivable without disks.
+- **Target:** a player who steps out of about three-quarters of the telegraphs takes roughly 110% of max HP in Ambush C and 140% at the boss. That means a disk or two at each (Minor Mend tops up between telegraphs but, after step 259, does not replace a disk), out of the 3 HP disks you start with. Everything else should be survivable without disks.
 - **Change made:** Ambush C was the spike (82–100% untelegraphed with 15 enemies), so it was trimmed to 12 enemies. It now sits in line with the Sluiceguard duel.
 - **Hard** adds one enemy to every wave and starts enemies at Lv 16, so expect the disk budget to roughly double. That's intended: Hard is where Beta chips and Gamma gear come in.
 

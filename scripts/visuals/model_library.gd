@@ -1684,6 +1684,23 @@ static func weapon_scale(id: StringName) -> float:
 	return WEAPON_SCALE.get(id, 1.0)
 
 
+## Two-handed families: where the off hand holds the weapon, a segment from one point to another
+## in the weapon's own space (grip at the origin, -Z along the blade), and the most the weapon
+## arm may turn in mid-swing (rad) to meet it. CreatureModel puts the off hand on the point of the
+## segment the arm can reach (art README §7, Two-handed weapons). Long hafts need no turn: the
+## hand finds the haft; a Greatblade's short grip does, or a short-armed form's hand trails it.
+const TWO_HAND_GRIP := {
+	"Greatblade": [Vector3(0, 0, 0.1), Vector3(0, 0, 0.22), 0.5],      # below the sword hand
+	"Spear": [Vector3(0, 0, -1.0), Vector3(0, 0, 0.4), 0.0],           # anywhere on the haft
+	"Warhammer": [Vector3(0, 0, -0.7), Vector3(0, 0, 0.15), 0.5],      # up the haft, or by the butt
+	"Rifle": [Vector3(0, -0.02, -0.34), Vector3(0, -0.02, -0.12), 0.0], # under the fore-end
+	"Scattergun": [Vector3(0, -0.03, -0.42), Vector3(0, -0.03, -0.3), 0.0], # on the pump
+	"Launcher": [Vector3(0, -0.03, -0.45), Vector3(0, -0.03, -0.2), 0.0],   # under the tube
+	"Lobber": [Vector3(0, 0.0, -0.45), Vector3(0, 0.0, -0.3), 0.0],
+	"Burner": [Vector3(0, 0.03, -0.6), Vector3(0, 0.03, -0.3), 0.0],    # on the nozzle
+}
+
+
 ## Each family's metal (multiplied into the weapon's colour), so families read apart at a glance.
 const FAMILY_TINT := {
 	"Longblade": Color(0.88, 0.92, 1.0), "Twinblades": Color(0.72, 0.95, 1.0),
@@ -1754,6 +1771,8 @@ static func weapon_shape(w: WeaponDef) -> Node3D:
 	root.name = "Weapon"
 	var c := w.color if w else Color(0.8, 0.8, 0.8)
 	var family := w.family if w else ""
+	if TWO_HAND_GRIP.has(family):
+		root.set_meta("off_grip", TWO_HAND_GRIP[family])
 	if FAMILY_METAL.has(family):
 		c = FAMILY_METAL[family]
 	elif FAMILY_TINT.has(family):

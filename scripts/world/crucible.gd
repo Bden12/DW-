@@ -308,9 +308,13 @@ func _build() -> void:
 	_plain("z")
 	# Specimen Zero (step 247, R3-16; GDD 18): alone in arena M (a placed NORMAL entry: no padding adds); it builds the
 	# Breach's coolant channels, rails and prisms itself.
+	# Built without moving the dungeon's random stream (an ambush draws a seed): every later roll (the events' spots,
+	# the dressing) stays as R3-14 tuned it.
+	var rng_state := rng.state
 	zero_room = _ambush("M", &"boss", [
 		[{"kind": "Specimen Zero", "count": 1, "at": SpecimenZero.START, "variant": Enums.Variant.NORMAL}],
 	], "boss")
+	rng.state = rng_state
 	zero_room.level_bonus = 3
 	boss_room = layout.room_rect("M")
 	_build_generators()

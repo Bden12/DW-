@@ -165,7 +165,7 @@ test tree's node ids are gone; a save that held them gets 70% back on load (as f
 - **Signature traits** (always on, earlier forms' too): Cindrel *Smouldering hide* (every 4th hit Burns), Pyrefang *Fang-fire* (crits add 2 s to a Burn already on the enemy: new effect `extend_status`), Magmaul *Slagbound will* (each stun builds a Fortified stack: new trigger `stun`, fired by **weapon** stuns only, not parries, reactions or bursts; `buff_self` takes `add_stack`).
 - **Minor traits** (`FormTraits`, save `minor_traits`: form -> id): 3 per evolved form, one picked at the shrine, permanent. Pyrefang: Keen nose, Cinder pelt, Hunter's rest. Magmaul: Slag plate, Tremor, Molten calm. Compendium > More > "Form traits and ascendancy".
 - The trigger count is now 14 (`stun`).
-- **Not yet built:** the radial map view. The camp page is a list (Shardkeeper > Passive trees) on the shared menu so keyboard, mouse and pad work; the radial one-screen layout (below) comes with B7's real trees, when there are enough nodes to need it.
+- **Radial map (step 255, T4):** each tree opens as a one-screen radial map (GDD 16 "The passive tree page"); the list stays one button away.
 - **One tree per form**, about **35 nodes** (owner, step 148): about 20 small % stat nodes in short clusters,
   about 10 **notables** (effects in the shared trigger/status language) and **3-4 keystones**. A form's tree is
   sized so you can afford about 20-25 nodes by the time you outgrow the form. Bought with **shards**; costs
@@ -191,7 +191,7 @@ dodge on any weapon (capped at `Tuning.DODGE_CAP`), guard strength, parry window
 crits, status duration, damage and slow), **keystone locks** (no barrier, a held guard that blocks nothing, a combo cap),
 new conditions (enemy at full HP, you have a barrier, enemy stunned, charging, a charged blow, a spell, enemies near
 with a status) and effects (timed mods, a stacking damage buff, reflect, detonate a status, an area nova). With no
-mod rules nothing changes. **Framework built (step 241, row T2):** hub (either/or) nodes and a 600-gold hub swap, nodes
+mod rules nothing changes. **Framework built (step 241, row T2):** hub (either/or) nodes and a hub swap (600 gold, 1,500 from step 257), nodes
 with several rules, earlier forms' trees lock on evolving (refunds still work), and saves carry `tree_version` so a
 new layout refunds every form-tree shard. Content, the radial page and balance are rows T3-T5.
 
@@ -516,3 +516,18 @@ cores are the gate (12 clears) shards are a flood; the shard sinks do not stop t
   Fuel on the fire 4 to 2.5, Live wire 3 to 2, Executioner chip 3 to 1.8 s. Weapon perks with the same shape (about 15) are not touched yet. Re-run `build_table.gd` to see the uptimes.
 - **Split Chamber / Cluster Cap:** every 3rd to every 4th shot (about 25% less extra damage; was 33% against a type median of 10%).
 - **Distorted rewards:** `DISTORT_REWARD_PER_POINT` 0.04 to 0.03 (a Hard Distorted clear x1.30 instead of x1.40, about 23,100 shards).
+
+## Tree rework balance pass (step 257, plan row T5)
+Trees from steps 241, 250, 251, 255 (webs, hubs, mods, keystone locks). Tools: `tree_cost.gd`, `build_table.gd` (now reads
+node rules given as arrays and scores standing modifiers: hit damage, crit, damage taken, dodge; modifiers are a rough model).
+| Measure | Before | Now |
+|---|---|---|
+| Cindrel form tree, every node, one keystone (18 small, 12 notables, 3 keystones) | 80,580 shards (step 203) | 85,295 (+6%; the shape changed, `TREE_COST` and `TREE_CLIMB` untouched) |
+| Notable median / keystone median (table) | n/a | 15% damage, 1.2%/s sustain / 25%, 0.59%/s |
+| Flagged TOP or USELESS among tree pieces | n/a | none (the three flags in the table are old weapon perks and the Shatter reaction, unchanged) |
+**Changes (two):** Bloodied Edge crit damage on wounded enemies 20% to 35% (the weakest notable: 1.5% extra damage in the model, 5-6x
+under the notable median); `TREE_HUB_SWAP_FEE` 600 to 1,500 gold (9% of a Normal clear's ~7,000 gold was no choice at all; now about a
+fifth of one, level with the Prime switch prices). Unit tests and `--smoke` green.
+**Still open:** only the table was used (two signals are needed to cut or buff anything bigger); the bot plays Cindrel only and never
+guards, parries or dodges, so Ashen Grit, Mana Coal, Ember Skin, the dodge nodes and the hub pairs have no clean-run reading. Pyrefang
+and Magmaul trees are not yet built on the new layout.

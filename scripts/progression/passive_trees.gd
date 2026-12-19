@@ -181,7 +181,7 @@ static func _cindrel() -> PassiveTree:
 		{"toward": _n("Ashen Grit", "Each hit you take: +3% damage for 4 s, stacking up to 5 times.", _r(B.TAKEN, {"kind": "dmg_stack", "v": 0.03, "secs": 4.0, "max": 5})),
 			"smalls": [_t("Scorched plates", S.DEF, 0.04, "-2% damage taken", _m(B.MOD_DMG_TAKEN, -0.02)),
 				_t("Stoked grit", S.HP, 0.04), _t("Ash fists", S.STR, 0.03, "+2% blow damage", _m(B.MOD_HIT_DMG, 0.02))]},   # ember -> claw
-		{"toward": _n("Bloodied Edge", "Crits on enemies below 50% HP deal 20% more.", _m(B.MOD_CRIT_DMG, 0.2, [{"k": "enemy_hp_below", "v": 0.5}])),
+		{"toward": _n("Bloodied Edge", "Crits on enemies below 50% HP deal 35% more.", _m(B.MOD_CRIT_DMG, 0.35, [{"k": "enemy_hp_below", "v": 0.5}])),
 			"smalls": [_t("Keen claw", S.STR, 0.04, "+2% crit chance", _m(B.MOD_CRIT_CHANCE, 0.02)),
 				_t("Wound sense", S.SPD, 0.03, "crits +5% damage", _m(B.MOD_CRIT_DMG, 0.05)),
 				_t("Red grip", S.STR, 0.04, "+2% crit chance", _m(B.MOD_CRIT_CHANCE, 0.02))]},   # claw -> ember
