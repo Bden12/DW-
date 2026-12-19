@@ -2,6 +2,7 @@ extends SceneTree
 ## Headless test runner:
 ##   godot --headless --path . --script res://tests/run_tests.gd
 ## Runs every test_* method in tests/unit/*.gd and exits 1 on any failure.
+## TEST_ONLY=<text> runs only the files whose name contains it (while iterating on one test file).
 
 
 ## Runs on the first frame, once the tree is up, so tests can put nodes in a scene.
@@ -14,8 +15,9 @@ func _process(_delta: float) -> bool:
 func _run() -> void:
 	var dir := DirAccess.open("res://tests/unit")
 	var files: Array = []
+	var only := OS.get_environment("TEST_ONLY")
 	for f in dir.get_files():
-		if f.ends_with(".gd"):
+		if f.ends_with(".gd") and (only == "" or f.contains(only)):
 			files.append(f)
 	files.sort()
 	var total := 0

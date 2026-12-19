@@ -1206,6 +1206,13 @@ func _track_enemy(e: Enemy) -> void:
 				hud.message(["", "", "The mere rises and the islands bloom. Watch for red circles on the lilies!",
 					"The rot tide rises on every side! Turn a side's valve to drain it."][ph], 5.0))
 			e.sac_burst.connect(func(): hud.message("The venom sac bursts! No more poison rain, no more brood.", 5.0))
+		elif e is SpecimenZero:   # step 247 (R3-16)
+			e.phase_changed.connect(func(ph):
+				_stinger(&"boss_phase")
+				hud.message(["", "", "The harness cracks and coolant floods the floor! Turn the prisms so its sweep reaches the receiver.",
+					""][ph], 5.0))
+			e.array_broken.connect(func(): hud.message("The emitter array shatters! No more full sweeps.", 5.0))
+			e.receiver_hit.connect(func(): hud.message("The beam reaches the receiver: coolant floods the harness!", 4.0))
 	elif e.variant != Enums.Variant.NORMAL or e.affinity != Affinity.Kind.NONE:
 		var traits := "" if e.traits.is_empty() else " (%s)" % EliteTraits.describe(e.traits)
 		var n := e.display_name()
@@ -1242,7 +1249,8 @@ func _on_enemy_died(who: Combatant) -> void:
 	if e.module_broken and e.reward_mult > 0.0:   # step 225: a Prototype Elite's broken module pays one more roll
 		drops.append_array(loot.roll_drops(rng, "chest", e.level, _run_mode()).slice(0, 1))
 	var at: Vector3 = (e as SpireLeviathan).drop_point() if e is SpireLeviathan else (
-		(e as GloamMatriarch).drop_point() if e is GloamMatriarch else e.global_position)
+		(e as GloamMatriarch).drop_point() if e is GloamMatriarch else (
+		(e as SpecimenZero).drop_point() if e is SpecimenZero else e.global_position))
 	match e.kind:
 		"Custodian":
 			progress.add_kill(&"custodian")   # step 249: its gantry's clearing leaves generator 3 free (Crucible)
@@ -1273,6 +1281,15 @@ func _on_enemy_died(who: Combatant) -> void:
 			dungeon.open_portal()
 			hud.boss = null
 			hud.message("The Gloam Matriarch sinks into the mud. A portal opens.", 6.0)
+		"Specimen Zero":
+			# Step 247 (R3-16): its kill counter and the portal home. The Zero Core, the array's extra roll, the
+			# first-clear Epic, uniques, records and goals are R3-17's.
+			progress.add_kill(&"specimen_zero")
+			if (e as SpecimenZero).is_array_broken:
+				progress.add_kill(&"array_broken")
+			dungeon.open_portal()
+			hud.boss = null
+			hud.message("Specimen Zero collapses in its harness. A portal opens.", 6.0)
 		"Spire Leviathan":
 			progress.add_kill(&"spire_leviathan")
 			if (e as SpireLeviathan).crown_broken:
