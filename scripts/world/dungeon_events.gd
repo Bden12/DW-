@@ -116,9 +116,13 @@ func sealed_open_at(cell: Vector2i) -> bool:
 
 
 ## Starts a rolled room's tell when a player stands in front of its wall; the wall falls after it.
+## An open room ticks its event (step 266: the cave-in vault's collapse).
 func _advance_sealed(delta: float) -> void:
 	for room in sealed:
-		if not room.rolled or room.open:
+		if room.open:
+			DungeonEventKit.tick_sealed(self, room, delta)
+			continue
+		if not room.rolled:
 			continue
 		var w: SealedWall = room.wall
 		if w.state == &"sealed":
@@ -133,7 +137,7 @@ func _advance_sealed(delta: float) -> void:
 				open_sealed(room)
 
 
-## The wall is down: the room's event sets up (HR-0's placeholder: one chest) and the map may show it.
+## The wall is down: the room's event sets up (the cave-in vault's chests; HR-0's `cache`, one chest) and the map may show it.
 func open_sealed(room: Dictionary) -> void:
 	if room.open:
 		return

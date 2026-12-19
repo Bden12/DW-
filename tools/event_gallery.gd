@@ -6,9 +6,11 @@ extends SceneTree
 ## "start": the event as it waits. "live": fired and advanced to its showiest moment (eggs pulsing,
 ## a spore pulse's red disc, the flood's warning then the pool, ...). Enemies are not spawned.
 ## Step 264: `sealed` shows Blightroot Hollow's first sealed room (GDD 09 Hidden-room events) instead:
-##   tools/sh/render.sh event_gallery out.png sealed [start|tell|open]
+##   tools/sh/render.sh event_gallery out.png sealed [cache|vault] [start|tell|open|collapse]
 ## "start" the plain wall from its alcove, "tell" mid-tell (dust, a crack of light), "open" the wall
-## down and the player in the mouth, the placeholder chest inside.
+## down and the player in the mouth with the room's event inside (default `cache`, HR-0's chest).
+## Step 266: `vault` (the cave-in vault, its chests), and "collapse": the first chest opened and the
+## collapse run to ~20 s (rubble piles grown in the mouth, red rock circles closing).
 
 var arena
 var frames := 0
@@ -16,6 +18,8 @@ var time := 0.0
 var out_path := "user://event_gallery.png"
 var kind := &"tide"
 var state := "live"
+## The sealed view's room kind (step 266): `cache` (HR-0) or `vault`.
+var sealed_kind := &"cache"
 var host: DungeonEvents
 var ev: Dictionary
 
@@ -28,6 +32,9 @@ func _initialize() -> void:
 		kind = StringName(args[1])
 	if args.size() > 2:
 		state = args[2]
+	if kind == &"sealed" and args.size() > 2 and (DungeonEventKit.SEALED_KINDS.has(StringName(args[2])) or args[2] == "cache"):
+		sealed_kind = StringName(args[2])
+		state = args[3] if args.size() > 3 else "open"
 	arena = load("res://scenes/test_arena.tscn").instantiate()
 	if kind == &"sealed":
 		var scratch := "user://sealed_gallery_%d.json" % OS.get_process_id()
@@ -59,7 +66,7 @@ func _sealed(player: PlayerController) -> bool:
 				e.queue_free()
 	if frames == 5:
 		d.events.set_process(false)
-		room.kind = &"cache"
+		room.kind = sealed_kind
 		room.rolled = true
 		var front: Vector3 = d.layout.center_v(room.front)
 		var dir := Vector3(room.dir.x, 0, room.dir.y)
@@ -72,9 +79,22 @@ func _sealed(player: PlayerController) -> bool:
 	if state == "tell" and frames > 5 and frames < 60:
 		room.wall.tell_left = Tuning.SEALED_TELL * 0.4   # hold the tell's middle while the dust rises
 		room.wall.advance(0.0)
-	if state == "open" and frames == 40:
+	if (state == "open" or state == "collapse") and frames == 40:
 		player.global_position = d.layout.center_v(room.mouth).lerp(room.at, 0.4) + Vector3(0, 0.1, 0)
 		player.snap_visual()
+	if state == "collapse" and frames == 41 and room.has("vault"):
+		room.vault.chests[0].interact(player)
+		var t := 0.0
+		while t < Tuning.VAULT_COLLAPSE * 0.8:
+			d.events.advance(0.1)
+			player.hp = player.max_hp
+			t += 0.1
+	if state == "collapse" and frames > 41 and frames < 140 and room.has("vault"):
+		player.hp = player.max_hp
+		if room.vault.rocks.is_empty():   # keep a red circle closing in the shot
+			room.vault.rock_t = Tuning.VAULT_ROCK_EVERY
+			d.events.advance(0.02)
+			d.events.advance(Tuning.VAULT_ROCK_WARN * 0.5)   # caught half-closed
 	if frames == 140:
 		root.get_viewport().get_texture().get_image().save_png(out_path)
 		print("saved ", out_path, " room ", room.mouth, " state ", room.wall.state, " chests ", d.events.chests.size())

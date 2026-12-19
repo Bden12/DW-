@@ -536,7 +536,7 @@ are rolled per run, so old saves are unaffected. Blightroot Hollow rolls them ov
 
 ![Stump circle: gold glint, green wisps, plain moss](../screenshots/s134-event-stumps.png)
 
-### Hidden-room events (planned, Dec 2026; HR-0 built, step 264)
+### Hidden-room events (planned, Dec 2026; HR-0 built, step 264; HR-1 built, step 266)
 A second layer on top of the `e` alcove events: **side rooms that are walled off on most runs** and open only when their
 event rolls. On the map they are a new cell letter (a free one in `TileLayout`) behind a plain wall; unrolled, the wall
 stays solid and the room never shows on the minimap. Rolled, the opening is telegraphed (rumble, dust, a crack of light,
@@ -567,7 +567,18 @@ Build steps (one per session, each its own step number; tests in `tests/unit/tes
   Injuries: `StatusEffects.add_lasting(id)` from `Tuning.LASTING_INJURIES` (`injury` -15% move, `sand_choked` -10%
   attack speed), a HUD trait (`st_injury`), cleared by `PlayerController.in_dungeon = false`. The Hollow has two, off
   the alcoves at (33,13) and (16,32). Gallery: `render.sh event_gallery out.png sealed [start|tell|open]`.
-- **HR-1** Cave-in vault. **HR-2** Mimic hoard. **HR-3** Sinking sands (the quicksand zone and its sink meter belong in
+- **HR-1** Cave-in vault. **Built (step 266):** `CaveInVault` (`scripts/world/cave_in_vault.gd`), kind `vault`; it
+  replaced the `cache` placeholder in `SEALED_KINDS` (`cache` still opens when forced, for HR-0's test and gallery). The
+  room holds `Tuning.VAULT_CHESTS` (3-5) chests over its cells, never the neck; each lid pays `VAULT_CHEST_SHARDS`/`GOLD`
+  scaled by `DEVENT_REWARD_MULT`, and the first starts the collapse. A rock every `VAULT_ROCK_EVERY` 1.5 s (half aimed at a
+  player inside) on a red closing circle for `VAULT_ROCK_WARN` 1 s, 10% of max HP on landing (`FloorHazard.share_mult`);
+  two rubble piles creep in from the mouth's sides over `VAULT_COLLAPSE` 25 s (no collision while growing), a rumble
+  every 5 s, each one lower and louder; at 23 s a wide red circle (`VAULT_FINAL_RADIUS` 6 m, held 2 s) lands as the room
+  seals and a body plugs the mouth. Hit by it or anywhere in the room's cells (neck included) then: moved to the front
+  cell (`snap_visual()`), `add_lasting(&"injury")`, unopened chests lost (hidden, disabled). Left in time: nothing.
+  All on `DungeonEvents.advance` (`DungeonEventKit.tick_sealed`). Sounds: `vault_rock_warn`, `vault_rock_fall`,
+  `vault_rumble`, `vault_seal`. Gallery: `render.sh event_gallery out.png sealed vault [start|tell|open|collapse]`.
+  **HR-2** Mimic hoard. **HR-3** Sinking sands (the quicksand zone and its sink meter belong in
   `FloorHazard` and GDD 14). **HR-4** Rift pocket. **HR-5** Beast's den (skill `enemy-kind` for the Elite's special).
 - Then: a balance check on the injury effects (`balance-pass`), and hidden rooms in the Crucible and the Spire.
 

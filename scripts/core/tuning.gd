@@ -1006,6 +1006,25 @@ const LASTING_INJURIES := {
 	&"sand_choked": {"name": "Sand-choked", "attack_speed": 0.9, "line": "-10% attack speed until you leave the dungeon."},
 }
 const DEVENT_REWARD_MULT := [1.0, 1.25, 1.5, 2.0]
+## Step 266 (HR-1) Cave-in vault: chests in the room (inclusive), shards/gold per chest opened (scaled by
+## DEVENT_REWARD_MULT), seconds from the first lid to the seal, rocks (one every VAULT_ROCK_EVERY s, each
+## warned VAULT_ROCK_WARN s on a red closing circle, the share VAULT_ROCK_AIMED of them at a player
+## inside, a share of max HP), the final fall (warned VAULT_FINAL_WARN s, landing as the room seals),
+## the mouth's share still open just before it seals, and seconds per rumble stage (each one deeper).
+const VAULT_CHESTS := [3, 5]
+const VAULT_CHEST_SHARDS := 35
+const VAULT_CHEST_GOLD := 25
+const VAULT_COLLAPSE := 25.0
+const VAULT_ROCK_EVERY := 1.5
+const VAULT_ROCK_WARN := 1.0
+const VAULT_ROCK_RADIUS := 1.6
+const VAULT_ROCK_SHARE := 0.1
+const VAULT_ROCK_AIMED := 0.5
+const VAULT_FINAL_WARN := 2.0
+const VAULT_FINAL_RADIUS := 6.0
+const VAULT_FINAL_SHARE := 0.2
+const VAULT_GAP_LEFT := 0.12
+const VAULT_RUMBLE_STAGE := 5.0
 ## Hatching clutch: seconds to smash every cluster before the Leechlings hatch.
 const DEVENT_CLUTCH_SECONDS := 20.0
 ## Rot bloom: seconds held inside the ring; the second marks (held) a wave comes, and a spore pulse every few seconds.
