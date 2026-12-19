@@ -1,0 +1,964 @@
+class_name SpecimenZero
+extends Enemy
+## Boss of the Crucible (step 247, plan row R3-16; GDD 18, PLAN-region3 "Bosses"): the lab's first success,
+## a huge grafted creature locked in a containment harness mech, in arena M under the atrium. Its loop:
+##   FLARE: the harness's core flares, the beam's start lies red on the floor and the gap ring shows blue (the tell) →
+##   SWEEP: a clock-hand beam from its shoulders, two turns: the first LOW (jump it), the second TALL with a radial
+##          gap (stand at the gap ring's distance; the blue ring marks it from the tell on) →
+##   VENT:  the harness overheats; vents open and the creature's core is bare for Tuning.SZ_VENT[phase] s
+##          (the opening its own move makes: x OPEN_MULT, break gauge x2, the array in reach from every side).
+## Second string: COIL (a red lane toward you) → LUNGE along it (its own stage, never a teleport) → a slam circle
+## that leaves a shock puddle. A lunge that hits nobody PINs its arm in the floor (a short opening).
+## Break gauge: damage fills it (x2 while open), full at BREAK_SHARE of max HP, BREAK_GROWTH more each time;
+## full, it is TOPPLED for TOPPLE_TIME s.
+## Emitter array: Tuning.SZ_ARRAY_SHARE of max HP, hit from behind (REAR_ARC) or while open. Broken: no full
+## sweeps (a short low ARC toward you instead, then the same vent), and the phase-2 puzzle runs on the arena's
+## own emitter (south wall) instead of the sweep.
+## Phases (PHASE_HP): 1 Containment (learn sweep, vent, lunge); 2 Breach (a roar: coolant channels crack the floor
+## into four platforms, two rail platforms cross them, four prisms ring the arena: a sweep that crosses a prism bends
+## along its facing, and a beam that reaches the coolant receiver floods the harness: a LONG_VENT, the biggest
+## opening of the fight). Phase 3 (Meltdown) and the repair drones are R3-17's (MAX_PHASE stays 2 until then).
+
+signal phase_changed(phase: int)
+signal toppled_now
+signal array_broken
+signal receiver_hit
+## A telegraphed blow landed and missed the player it was aimed at (the balance run, GDD 09).
+signal aimed_miss(player: Node, hit: Dictionary)
+
+enum Stage { IDLE, FLARE, SWEEP, VENT, COIL, LUNGE, PINNED, TOPPLED, ROAR, LONG_VENT, RECOVER }
+
+const HALF := Vector2(17.5, 15.0)    # arena M: 7 x 6 cells of 5 m (x, z)
+const WALL_MARGIN := 3.5
+const START := Vector3(0, 0, 4.0)    # from the arena's middle: south of it, facing the way in (north)
+const MODEL_SCALE := 2.2
+const PHASE_HP := [1.0, 0.65, 0.3]
+const PHASE_NAMES := ["", "Containment", "Breach", "Meltdown"]
+const MAX_PHASE := 2                 # R3-17 adds Meltdown
+const ATTACK_GAP := [1.4, 1.4, 1.1, 0.9]   # tighter than the Matriarch's (1.8 / 1.5 / 1.3)
+const OPEN_MULT := 1.5
+const BREAK_SHARE := 0.10
+const BREAK_GROWTH := 1.25
+const TOPPLE_TIME := 5.0
+const ROAR_TIME := 1.6
+const ROAR_PUSH := 7.0
+const REAR_ARC := 140.0              # degrees behind it the array can be struck from
+## The sweep: the beam starts at the harness and runs to the wall.
+const SWEEP_TURN := 3.2              # one full turn (s)
+const SWEEP_BEAT := 0.5              # between the low turn and the tall one (the beam rises)
+const BEAM_FROM := 1.6               # the beam starts this far out (the body)
+const BEAM_W := 0.25                 # half width of a beam's hit band (m), plus the body (LaserHazard.BODY_R)
+const JUMP_CLEAR := 0.35             # feet this far above the ground clear the low beam (LaserHazard.LOW_H - BEAM_W)
+const GAP_WIDTH := 2.8               # the tall turn's radial gap (m)
+const GAP_RADII := [5.0, 8.5, 12.0]  # where the gap ring can lie, from the harness
+const AHEAD := 0.7                   # the floor ghost shows the beam this far ahead (LaserHazard.AHEAD)
+const ARC_HALF := 55.0               # array broken: the short arc's half angle (degrees), low
+const ARC_TIME := 1.1
+const ARC_REACH := 14.0
+## The lunge.
+const LUNGE_LEN := 12.0
+const LUNGE_TIME := 0.45
+const LUNGE_WIDTH := 2.6
+const SLAM_RADIUS := 3.4
+const PUDDLE_RADIUS := 2.6
+const PUDDLE_LIFE := 9.0
+const LUNGE_MIN := 7.0               # up close it charges through you and on: at least this far
+## What each blow costs: a share of the boss's strength (D12: a sweep or slam is about a third of max HP).
+const BLOWS := {"sweep": 2.5, "slam": 3.0, "lane": 2.2, "arc": 2.2}
+const ROTATION := [[], ["sweep", "lunge", "sweep", "lunge", "lunge"], ["sweep", "lunge", "sweep", "lunge"], ["sweep", "lunge"]]
+## Phase 2 (Breach): coolant channels on both axes, two rails across them, four prisms, the receiver, the emitter.
+const CHANNEL_W := 3.6
+const CHANNEL_STEP := 3.6
+const RAIL_Y := 0.45                 # a rail's top (one step up); coolant never reaches above SAFE_ABOVE
+const SAFE_ABOVE := 0.4
+const PRISM_AT := [Vector3(-10, 0, -8), Vector3(10, 0, -8), Vector3(10, 0, 8), Vector3(-10, 0, 8)]   # NW NE SE SW
+const PRISM_START := [2, 3, 0, 1]    # all facing the middle-ish: no path at first (S W N E)
+const RECEIVER_AT := Vector3(17.0, 0, -8)    # the east wall, in line with the north prisms
+const EMITTER_AT := Vector3(-10, 0, 14.5)    # the south wall, firing north (array broken)
+const EMITTER_DIR := 0
+const EMITTER_CYCLE := 8.0
+const EMITTER_WARN := 0.9
+const FLASH_TIME := 0.7
+
+var center := Vector3.ZERO
+var phase: int = 1
+var stage: Stage = Stage.IDLE
+var break_gauge := 0.0
+var break_max := 1.0
+var topples := 0
+var array_hp := 1.0
+var array_max := 1.0
+var is_array_broken := false
+## Tests and tools: freeze the brain.
+var hold := false
+## Counters (tests and the bot).
+var sweeps := 0
+var low_hits := 0
+var tall_hits := 0
+var vents := 0
+var long_vents := 0
+var open_hits := 0
+var lunges := 0
+var pins := 0
+var arcs := 0
+var receiver_hits := 0
+var emitter_shots := 0
+var prism_turns := 0
+## The sweep now: low or tall, its angle (radians, 0 = +x), the gap ring's inner radius.
+var low_turn := true
+var beam_angle := 0.0
+var gap_from := 8.5
+var lunge_dir := Vector3.FORWARD
+var lunge_to := Vector3.ZERO
+## Phase 2's pieces (freed by clear_arena).
+var relay: ZeroRelay
+var rails: Array = []
+var coolant: Array = []
+var receiver: Node3D
+
+var _anchored := false
+var _stage_t := 0.0
+var _attack_timer := 2.0
+var _move_index := 0
+var _turned := 0.0           # how far the beam has turned this turn (radians)
+var _spin := 1.0             # +1 or -1
+var _hit_this_turn := {}
+var _fed_this_turn := {}
+var _flood_due := false      # a prism beam reached the receiver: the sweep ends in a long vent
+var _lunge_from := Vector3.ZERO
+var _lunge_hit := false
+var _lane_hit := {}
+var _puddles: Array = []
+var _beam: MeshInstance3D
+var _beam2: MeshInstance3D
+var _ghost: MeshInstance3D
+var _gap_ring: MeshInstance3D
+var _beam_mat: StandardMaterial3D
+var _flashes: Array = []
+var _emitter_t := EMITTER_CYCLE
+var _emitter_warned := false
+var _in_group := true
+
+
+func setup(p_kind: String, p_level: int, _p_variant: Enums.Variant, seed_value: int = 0,
+		p_mode: Enums.Mode = Enums.Mode.NORMAL, _p_affinity: int = 0) -> void:
+	super.setup(p_kind, p_level, Enums.Variant.NORMAL, seed_value, p_mode)
+	stats.hp *= Tuning.SZ_HP_MULT
+	set_stats(stats)
+	if model:
+		model.scale = Vector3.ONE * MODEL_SCALE
+	break_max = max_hp * BREAK_SHARE
+	array_max = max_hp * Tuning.SZ_ARRAY_SHARE
+	array_hp = array_max
+
+
+func is_open() -> bool:
+	return stage in [Stage.VENT, Stage.PINNED, Stage.TOPPLED, Stage.LONG_VENT]
+
+
+func phase_name() -> String:
+	return PHASE_NAMES[phase]
+
+
+## Hard and above shorten the gaps, never the warnings (the Leviathan's scale).
+func gap() -> float:
+	return ATTACK_GAP[phase] * SpireLeviathan.gap_mult(mode)
+
+
+func drop_point() -> Vector3:
+	return _clamp_in_arena(global_position, 2.0)
+
+
+func _clamp_in_arena(p: Vector3, margin: float) -> Vector3:
+	return Vector3(clampf(p.x, center.x - HALF.x + margin, center.x + HALF.x - margin), 0.0,
+		clampf(p.z, center.z - HALF.y + margin, center.z + HALF.y - margin))
+
+
+# --- Damage: the openings, the break gauge and the array ------------------------------------------
+
+func modify_incoming(damage: float, result: Dictionary) -> float:
+	var d := super.modify_incoming(damage, result)
+	return d * OPEN_MULT if is_open() and not result.get("dot", false) else d
+
+
+## Whether a hit from `from` reaches the array on its shoulders: from behind, or from anywhere while open.
+func array_exposed(from: Node) -> bool:
+	if is_open():
+		return true
+	if not (from is Node3D):
+		return false
+	var to: Vector3 = (from as Node3D).global_position - global_position
+	to.y = 0.0
+	return to.length() > 0.05 and _facing_angle(to) >= 180.0 - REAR_ARC * 0.5
+
+
+func receive(result: Dictionary, from: Node = null) -> void:
+	if is_dead():
+		return
+	var before := hp
+	super.receive(result, from)
+	var taken := before - hp
+	if taken <= 0.0 or is_dead():
+		return
+	var dot: bool = result.get("dot", false)
+	if is_open() and stage != Stage.TOPPLED and not dot:
+		open_hits += 1
+	if not is_array_broken and not dot and array_exposed(from):
+		array_hp -= taken
+		if array_hp <= 0.0:
+			_break_array()
+	if stage != Stage.TOPPLED and stage != Stage.ROAR:
+		break_gauge += taken * (Tuning.SZ_OPEN_GAUGE if is_open() else 1.0)
+		if break_gauge >= break_max and stage not in [Stage.SWEEP, Stage.LUNGE]:
+			_topple()
+
+
+## A parry or a stun weapon doesn't daze a boss; it only shakes the break gauge.
+func stun(_seconds: float, _say: String = "Stunned!") -> void:
+	if is_dead() or stage in [Stage.TOPPLED, Stage.SWEEP, Stage.LUNGE]:
+		return
+	break_gauge += break_max * 0.15
+	if break_gauge >= break_max:
+		_topple()
+
+
+func _topple() -> void:
+	topples += 1
+	break_gauge = 0.0
+	break_max *= BREAK_GROWTH
+	_end_sweep()
+	_enter(Stage.TOPPLED, TOPPLE_TIME)
+	animate("sz_topple", TOPPLE_TIME)
+	if is_inside_tree():
+		popup_text("Toppled!", Color(0.55, 0.75, 1.0))
+		get_tree().call_group("camera_rig", "add_trauma", 0.45)
+		Sfx.play("bulwark_clank", global_position, 3.0, 0.6)
+	toppled_now.emit()
+
+
+func _break_array() -> void:
+	is_array_broken = true
+	array_hp = 0.0
+	if model:
+		for n in model.find_children("*array*", "", true, false):
+			(n as Node3D).visible = false
+	if is_inside_tree():
+		var top := global_position + Vector3(0, 4.2, 0)
+		for i in 4:
+			ImpactFx.burst(get_parent(), top, Vector3(sin(i * 1.6), 0.6, cos(i * 1.6)), Color(1.0, 0.55, 0.3), 10)
+		Sfx.play("shock_zap", top, 4.0, 0.5)
+		get_tree().call_group("camera_rig", "add_trauma", 0.35)
+		popup_text("The emitter array shatters!", Color(0.55, 0.9, 1.0))
+	array_broken.emit()
+
+
+# --- The brain ---------------------------------------------------------------------------------------
+
+func _physics_process(delta: float) -> void:
+	if not _anchored:
+		_anchored = true
+		center = Vector3(global_position.x, 0.0, global_position.z) - START
+	_tick_flashes(delta)
+	if is_dead():
+		return
+	if hold:
+		return
+	_retarget -= delta
+	if _retarget <= 0.0 or not is_instance_valid(target) or target.is_dead():
+		_retarget = 1.0
+		target = _nearest_player()
+	if not is_instance_valid(target):
+		return
+	_check_phase()
+	_tick_emitter(delta)
+	_stage_t -= delta
+	match stage:
+		Stage.IDLE:
+			_turn_to(target.global_position, delta, 2.2)
+			_attack_timer -= delta
+			if _attack_timer <= 0.0:
+				_next_move()
+		Stage.FLARE:
+			if _stage_t <= 0.0:
+				_begin_turn(true)
+		Stage.SWEEP:
+			_tick_sweep(delta)
+		Stage.VENT, Stage.LONG_VENT, Stage.PINNED, Stage.TOPPLED:
+			if _stage_t <= 0.0:
+				_enter(Stage.RECOVER, 0.5)
+				animate("sz_recover", 0.5)
+		Stage.RECOVER, Stage.ROAR:
+			if _stage_t <= 0.0:
+				_idle(1.0)
+		Stage.COIL:
+			_turn_to(_lunge_from + lunge_dir * 4.0, delta, 6.0)
+			if _stage_t <= 0.0:
+				_launch()
+		Stage.LUNGE:
+			var k := clampf(1.0 - _stage_t / LUNGE_TIME, 0.0, 1.0)
+			var g := _lunge_from.lerp(lunge_to, k)
+			global_position = Vector3(g.x, global_position.y, g.z)
+			_lane_hits()
+			if _stage_t <= 0.0:
+				_sz_slam()
+
+
+func _enter(s: Stage, t: float) -> void:
+	stage = s
+	_stage_t = t
+
+
+func _idle(share: float) -> void:
+	_enter(Stage.IDLE, 0.0)
+	_attack_timer = gap() * share
+	animate("sz_ready", -1.0)
+
+
+func _turn_to(p: Vector3, delta: float, speed: float) -> void:
+	var d := p - global_position
+	d.y = 0.0
+	if d.length() > 0.1:
+		face(d.normalized(), delta, speed)
+
+
+func _next_move() -> void:
+	var list: Array = ROTATION[phase]
+	var move: String = list[_move_index % list.size()]
+	_move_index += 1
+	match move:
+		"sweep": _flare()
+		"lunge": _coil()
+
+
+func _check_phase() -> void:
+	if phase >= MAX_PHASE or hp / max_hp > PHASE_HP[phase]:
+		return
+	if stage in [Stage.FLARE, Stage.SWEEP, Stage.COIL, Stage.LUNGE, Stage.LONG_VENT]:
+		return   # finish the move in hand, then roar
+	phase += 1
+	_move_index = 0
+	_roar()
+	if phase == 2:
+		_breach()
+	phase_changed.emit(phase)
+
+
+func _roar() -> void:
+	_end_sweep()
+	_enter(Stage.ROAR, ROAR_TIME)
+	animate("sz_roar", ROAR_TIME)
+	if not is_inside_tree():
+		return
+	Sfx.play("lev_roar", global_position + Vector3(0, 2.0, 0), 4.0, 0.7)
+	get_tree().call_group("camera_rig", "add_trauma", 0.5)
+	for p in _players_where(func(p): return _flat(p.global_position).distance_to(_flat(global_position)) < ROAR_PUSH):
+		var away: Vector3 = p.global_position - global_position
+		away.y = 0.0
+		if p.has_method("shove"):
+			p.shove(away.normalized() * 9.0)
+
+
+# --- The sweep -------------------------------------------------------------------------------------
+
+## The tell: the core flares, the beam's first line lies red on the floor, the gap ring shows blue.
+func _flare() -> void:
+	if is_array_broken:
+		_arc_tell()
+		return
+	var to := _flat(target.global_position) - _flat(global_position)
+	beam_angle = atan2(to.z, to.x) + PI * 0.5   # starts a quarter turn off you: you see it come
+	_spin = 1.0 if (sweeps % 2 == 0) else -1.0
+	gap_from = GAP_RADII[(sweeps + phase) % GAP_RADII.size()]
+	_enter(Stage.FLARE, Tuning.SZ_FLARE_TELL)
+	animate("sz_flare", Tuning.SZ_FLARE_TELL)
+	if not is_inside_tree():
+		return
+	var dir := Vector3(cos(beam_angle), 0, sin(beam_angle))
+	AttackTelegraph.line(get_parent(), _flat(global_position) + dir * BEAM_FROM, dir,
+		beam_length(beam_angle), BEAM_W * 2.0, Tuning.SZ_FLARE_TELL)
+	_show_gap_ring(true)
+	Sfx.play("shock_crackle", global_position + Vector3(0, 3.0, 0), 2.0, 0.6)
+
+
+## Array broken: a short low arc toward you instead of the full sweep (the same tell, a wedge).
+func _arc_tell() -> void:
+	var to := _flat(target.global_position) - _flat(global_position)
+	var mid := atan2(to.z, to.x)
+	beam_angle = mid - deg_to_rad(ARC_HALF)
+	_spin = 1.0
+	_enter(Stage.FLARE, Tuning.SZ_FLARE_TELL)
+	animate("sz_flare", Tuning.SZ_FLARE_TELL)
+	if is_inside_tree():
+		AttackTelegraph.cone(get_parent(), _flat(global_position), to, ARC_REACH, ARC_HALF * 2.0, Tuning.SZ_FLARE_TELL)
+
+
+func _begin_turn(low: bool) -> void:
+	low_turn = low
+	_turned = 0.0
+	_hit_this_turn = {}
+	_fed_this_turn = {}
+	if low:
+		sweeps += 1
+		if is_array_broken:
+			arcs += 1
+	_enter(Stage.SWEEP, SWEEP_TURN + (SWEEP_BEAT if low and not is_array_broken else 0.0))
+	animate("sz_sweep", -1.0)
+	_make_beam()
+
+
+func _tick_sweep(delta: float) -> void:
+	var limit := deg_to_rad(ARC_HALF * 2.0) if is_array_broken else TAU
+	var rate := limit / (ARC_TIME if is_array_broken else SWEEP_TURN)
+	if _turned >= limit:
+		# The beat between the turns (the beam rises), or the end of the sweep.
+		_hide_beam()
+		if _stage_t <= 0.0 or is_array_broken:
+			if low_turn and not is_array_broken:
+				_begin_turn(false)
+			else:
+				_end_sweep()
+				_overheat()
+		return
+	var step := minf(rate * delta, limit - _turned)
+	var from_a := beam_angle
+	beam_angle += step * _spin
+	_turned += step
+	_sweep_hits(from_a, beam_angle)
+	_feed_prisms(from_a, beam_angle)
+	_draw_beam(rate)
+
+
+## Players the beam crossed between two angles: the low beam spares the airborne, the tall one the gap.
+func _sweep_hits(a0: float, a1: float) -> void:
+	if not is_inside_tree():
+		return
+	var me := _flat(global_position)
+	for p in _players_where(func(p): return true):
+		if _hit_this_turn.has(p.get_instance_id()):
+			continue
+		var rel: Vector3 = _flat(p.global_position) - me
+		var r := rel.length()
+		if r < BEAM_FROM - 0.5 or r > reach(atan2(rel.z, rel.x)) + BEAM_FROM:
+			continue
+		if not _angle_between(atan2(rel.z, rel.x), a0, a1, (BEAM_W + LaserHazard.BODY_R) / maxf(r, 0.5)):
+			continue
+		if not beam_strikes(p.global_position, r, low_turn or is_array_broken):
+			continue
+		_hit_this_turn[p.get_instance_id()] = true
+		if low_turn or is_array_broken:
+			low_hits += 1
+		else:
+			tall_hits += 1
+		_deal(p, _physical(BLOWS.arc if is_array_broken else BLOWS.sweep).call(p), false)
+
+
+## Whether a beam at distance `r` strikes a player whose feet are at `feet`: a low beam misses feet clear of
+## the ground under them (a jump); a tall beam misses only inside the gap ring.
+func beam_strikes(feet: Vector3, r: float, low: bool) -> bool:
+	if low:
+		return feet.y - ground_under(feet) <= JUMP_CLEAR
+	return not (r >= gap_from and r <= gap_from + GAP_WIDTH)
+
+
+## The ground's height under `p`: the floor, or a rail platform's top (a beam is measured from where you stand).
+func ground_under(p: Vector3) -> float:
+	var g := 0.0
+	for r in rails:
+		if is_instance_valid(r) and r.is_inside_tree() and r.holds(p):
+			g = maxf(g, r.top_y())
+	return g
+
+
+## How far the beam reaches at angle `a`: to the wall, or ARC_REACH for the broken array's short arc.
+func reach(a: float) -> float:
+	return minf(beam_length(a), ARC_REACH - BEAM_FROM) if is_array_broken else beam_length(a)
+
+
+## How far the beam runs at angle `a` before the arena's wall.
+func beam_length(a: float) -> float:
+	var d := Vector2(cos(a), sin(a))
+	var o := Vector2(global_position.x - center.x, global_position.z - center.z)
+	var t := 60.0
+	if absf(d.x) > 0.001:
+		t = minf(t, ((HALF.x if d.x > 0 else -HALF.x) - o.x) / d.x)
+	if absf(d.y) > 0.001:
+		t = minf(t, ((HALF.y if d.y > 0 else -HALF.y) - o.y) / d.y)
+	return maxf(t - BEAM_FROM, 0.0)
+
+
+static func _angle_between(a: float, a0: float, a1: float, pad: float) -> bool:
+	var lo := minf(a0, a1) - pad
+	var span := absf(a1 - a0) + pad * 2.0
+	return fposmod(a - lo, TAU) <= span
+
+
+func _end_sweep() -> void:
+	_hide_beam()
+	_show_gap_ring(false)
+
+
+## The sweep is over: the harness overheats (or floods: a prism beam reached the receiver).
+func _overheat() -> void:
+	if _flood_due:
+		_flood_due = false
+		_long_vent()
+		return
+	vents += 1
+	var t: float = Tuning.SZ_VENT[phase]
+	_enter(Stage.VENT, t)
+	animate("sz_vent", t)
+	if is_inside_tree():
+		popup_text("Overheated!", Color(0.55, 0.75, 1.0))
+		Sfx.play("steam_hiss", global_position + Vector3(0, 2.5, 0), 3.0, 0.7)
+
+
+func _long_vent() -> void:
+	long_vents += 1
+	_end_sweep()
+	_enter(Stage.LONG_VENT, Tuning.SZ_LONG_VENT)
+	animate("sz_vent", Tuning.SZ_LONG_VENT)
+	if is_inside_tree():
+		popup_text("Flooded! The harness vents!", Color(0.55, 0.75, 1.0))
+		Sfx.play("steam_hiss", global_position + Vector3(0, 2.5, 0), 5.0, 0.55)
+
+
+# --- The lunge ---------------------------------------------------------------------------------------
+
+func _coil() -> void:
+	_lunge_from = _flat(global_position)
+	var to := _flat(target.global_position) - _lunge_from
+	lunge_dir = to.normalized() if to.length() > 0.1 else -forward()
+	lunge_to = _clamp_in_arena(_lunge_from + lunge_dir * clampf(to.length(), LUNGE_MIN, LUNGE_LEN), WALL_MARGIN)
+	_enter(Stage.COIL, Tuning.SZ_COIL_TELL)
+	animate("sz_coil", Tuning.SZ_COIL_TELL)
+	if is_inside_tree():
+		var len := _lunge_from.distance_to(lunge_to)
+		AttackTelegraph.line(get_parent(), _lunge_from, lunge_dir, len + SLAM_RADIUS, LUNGE_WIDTH,
+			Tuning.SZ_COIL_TELL + LUNGE_TIME)
+		AttackTelegraph.circle(get_parent(), lunge_to, SLAM_RADIUS, Tuning.SZ_COIL_TELL + LUNGE_TIME)
+
+
+func _launch() -> void:
+	lunges += 1
+	_lunge_hit = false
+	_lane_hit = {}
+	_enter(Stage.LUNGE, LUNGE_TIME)
+	animate("sz_lunge", LUNGE_TIME)
+	if is_inside_tree():
+		Sfx.play("pipe_charge", global_position, 2.0, 0.6)
+
+
+## The charge itself hurts: anyone in the lane it has run so far (once per lunge). Up close that is you.
+func _lane_hits() -> void:
+	if not is_inside_tree():
+		return
+	var a := _lunge_from
+	var b := _flat(global_position)
+	for p in _players_where(func(p): return not _lane_hit.has(p.get_instance_id())):
+		var q: Vector3 = _flat(p.global_position)
+		var ab := b - a
+		var t := clampf((q - a).dot(ab) / maxf(ab.length_squared(), 0.0001), 0.0, 1.0)
+		if q.distance_to(a + ab * t) <= LUNGE_WIDTH * 0.5 + p.telegraph_margin():
+			_lane_hit[p.get_instance_id()] = true
+			_lunge_hit = true
+			_deal(p, _physical(BLOWS.lane).call(p), false)
+
+
+func _sz_slam() -> void:
+	global_position = Vector3(lunge_to.x, global_position.y, lunge_to.z)
+	var c := lunge_to
+	var hit := _players_where(func(p): return AttackTelegraph.point_in_circle(p.global_position, c, SLAM_RADIUS,
+		p.telegraph_margin()))
+	_lunge_hit = _lunge_hit or not hit.is_empty()
+	for p in hit:
+		_deal(p, _physical(BLOWS.slam).call(p), false)
+	if not _lunge_hit and is_instance_valid(target):
+		_report_miss(_physical(BLOWS.slam).call(target), true, false)
+	if _lunge_hit:
+		_enter(Stage.RECOVER, 0.6)
+		animate("sz_slam", 0.6)
+	else:
+		pins += 1
+		_enter(Stage.PINNED, Tuning.SZ_PIN)
+		animate("sz_pinned", Tuning.SZ_PIN)
+	if not is_inside_tree():
+		return
+	popup_text("Pinned!" if not _lunge_hit else "", Color(0.55, 0.75, 1.0))
+	get_tree().call_group("camera_rig", "add_trauma", 0.5)
+	Sfx.play("bulwark_clank", c + Vector3(0, 0.3, 0), 4.0, 0.6)
+	ImpactFx.burst(get_parent(), c + Vector3(0, 0.2, 0), Vector3.UP, Color(0.5, 0.75, 1.0), 16)
+	_puddles = _puddles.filter(func(h): return is_instance_valid(h))
+	var h := FloorHazard.shock_puddle(c, PUDDLE_RADIUS, PUDDLE_LIFE, mode)
+	h.position = Vector3(c.x, 0, c.z)
+	_add_piece(h)
+	_puddles.append(h)
+
+
+# --- Phase 2: the Breach ---------------------------------------------------------------------------
+
+## The harness cracks: coolant channels split the floor along both axes, two rails cross them, four
+## prisms stand on the platforms and the coolant receiver lights on the east wall.
+func _breach() -> void:
+	if get_parent() == null:
+		return
+	for axis in 2:
+		var span := HALF.y if axis == 0 else HALF.x
+		var n := int(span * 2.0 / CHANNEL_STEP)
+		for i in n:
+			var along := -span + CHANNEL_STEP * (i + 0.5)
+			if absf(along) < CHANNEL_STEP * 0.6 and axis == 1:
+				continue   # the crossing is the north-south channel's
+			var at := center + (Vector3(0, 0, along) if axis == 0 else Vector3(along, 0, 0))
+			var h := FloorHazard.make(FloorHazard.Kind.COOLANT, at, Vector2(CHANNEL_W, CHANNEL_W),
+				fmod(i * 0.37 + axis * 0.5, 1.0), mode)
+			h.safe_above = SAFE_ABOVE
+			h.tag = &"sz_coolant"
+			_add_piece(h)
+			coolant.append(h)
+	for ends in [[Vector3(-4.5, RAIL_Y, -11.0), Vector3(4.5, RAIL_Y, -11.0)],
+			[Vector3(13.0, RAIL_Y, -4.5), Vector3(13.0, RAIL_Y, 4.5)]]:
+		var r := JumpPlatform.make_rail(center + ends[0], center + ends[1], Vector2(3.0, 3.0))
+		r.add_to_group("sz_rails")
+		_add_piece(r)
+		rails.append(r)
+	relay = ZeroRelay.new()
+	relay.boss = self
+	relay.mode = mode
+	relay.position = center
+	for i in PRISM_AT.size():
+		relay.prism_at.append(center + PRISM_AT[i])
+		relay.facings.append(PRISM_START[i])
+	relay.emitter = center + EMITTER_AT
+	relay.emit_dir = EMITTER_DIR
+	relay.receiver = center + RECEIVER_AT
+	_add_piece(relay)
+
+
+## While the beam turns past a prism, the prism bends it along its facing: a trace that reaches the
+## receiver floods the harness at the sweep's end (the long vent).
+func _feed_prisms(a0: float, a1: float) -> void:
+	if relay == null or not is_instance_valid(relay) or is_array_broken:
+		return
+	var me := _flat(global_position)
+	for i in relay.prism_at.size():
+		if _fed_this_turn.has(i):
+			continue
+		var rel: Vector3 = _flat(relay.prism_at[i]) - me
+		var a := atan2(rel.z, rel.x)
+		if rel.length() > beam_length(a) + BEAM_FROM or not _angle_between(a, a0, a1, 0.02):
+			continue
+		_fed_this_turn[i] = true
+		var others: Array = []
+		var faces: Array = []
+		for j in relay.prism_at.size():
+			if j != i:
+				others.append(relay.prism_at[j])
+				faces.append(relay.facings[j])
+		var tr := PrismRelay.trace(relay.prism_at[i], relay.facings[i], others, faces, relay.receiver)
+		_flash(tr.segments, tr.hit)
+		if tr.hit:
+			_on_receiver()
+
+
+## Array broken: the arena's own emitter fires through the prisms on a cycle (warned on the floor first).
+func _tick_emitter(delta: float) -> void:
+	if not is_array_broken or relay == null or not is_instance_valid(relay) or phase < 2:
+		return
+	_emitter_t -= delta
+	if _emitter_t <= EMITTER_WARN and not _emitter_warned:
+		_emitter_warned = true
+		relay.warn_emitter(EMITTER_WARN)
+	if _emitter_t > 0.0:
+		return
+	_emitter_t = EMITTER_CYCLE
+	_emitter_warned = false
+	emitter_shots += 1
+	var tr := relay.fire()
+	_flash(tr.segments, tr.hit)
+	if tr.hit:
+		_on_receiver()
+
+
+func _on_receiver() -> void:
+	receiver_hits += 1
+	receiver_hit.emit()
+	if relay and is_instance_valid(relay):
+		relay.light_receiver()
+		relay.scramble(receiver_hits)
+	if stage == Stage.SWEEP:
+		_flood_due = true
+	elif stage in [Stage.IDLE, Stage.VENT, Stage.RECOVER]:
+		_long_vent()
+	else:
+		_flood_due = true   # it floods at the next sweep's end (a lunge in hand finishes first)
+
+
+# --- Visuals: the beam, its ghost, the gap ring and prism flashes ------------------------------------
+
+func _make_beam() -> void:
+	if not is_inside_tree():
+		return
+	if _beam_mat == null:
+		_beam_mat = StandardMaterial3D.new()
+		_beam_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_beam_mat.albedo_color = Color(1.0, 0.2, 0.15, 0.85)
+		_beam_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_beam_mat.emission_enabled = true
+		_beam_mat.emission = Color(1.0, 0.25, 0.15)
+		_beam_mat.emission_energy_multiplier = 3.0
+	for n in [_beam, _beam2, _ghost]:
+		if is_instance_valid(n):
+			n.queue_free()
+	_beam = _beam_piece(_beam_mat)
+	_beam2 = _beam_piece(_beam_mat)
+	var gm := StandardMaterial3D.new()
+	gm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	gm.albedo_color = Color(1.0, 0.15, 0.1, 0.35)
+	gm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_ghost = _beam_piece(gm)
+
+
+func _beam_piece(mat: Material) -> MeshInstance3D:
+	var m := MeshInstance3D.new()
+	m.mesh = BoxMesh.new()
+	m.material_override = mat
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	m.top_level = true
+	add_child(m)
+	return m
+
+
+func _hide_beam() -> void:
+	for n in [_beam, _beam2, _ghost]:
+		if is_instance_valid(n):
+			n.visible = false
+
+
+func _place_bar(m: MeshInstance3D, a: float, r0: float, r1: float, y: float, h: float, w: float) -> void:
+	if not is_instance_valid(m):
+		return
+	m.visible = r1 > r0 + 0.05
+	if not m.visible:
+		return
+	var dir := Vector3(cos(a), 0, sin(a))
+	var mid := _flat(global_position) + dir * (BEAM_FROM + (r0 + r1) * 0.5)
+	(m.mesh as BoxMesh).size = Vector3(r1 - r0, h, w)
+	m.global_transform = Transform3D(Basis(Vector3.UP, -a), Vector3(mid.x, y, mid.z))
+
+
+func _draw_beam(rate: float) -> void:
+	var len := reach(beam_angle)
+	var low := low_turn or is_array_broken
+	if low:
+		_place_bar(_beam, beam_angle, 0.0, len, LaserHazard.LOW_H, 0.14, 0.14)
+		if is_instance_valid(_beam2):
+			_beam2.visible = false
+	else:
+		var g0 := gap_from - BEAM_FROM
+		_place_bar(_beam, beam_angle, 0.0, minf(g0, len), LaserHazard.TALL_H * 0.5, LaserHazard.TALL_H, 0.12)
+		_place_bar(_beam2, beam_angle, minf(g0 + GAP_WIDTH, len), len, LaserHazard.TALL_H * 0.5, LaserHazard.TALL_H, 0.12)
+	var ga := beam_angle + rate * AHEAD * _spin
+	_place_bar(_ghost, ga, 0.0, reach(ga), 0.04, 0.02, 0.5)
+
+
+func _show_gap_ring(on: bool) -> void:
+	if not on:
+		if is_instance_valid(_gap_ring):
+			_gap_ring.queue_free()
+		_gap_ring = null
+		return
+	if not is_inside_tree() or is_instance_valid(_gap_ring):
+		return
+	var tm := TorusMesh.new()
+	tm.inner_radius = gap_from + 0.1
+	tm.outer_radius = gap_from + GAP_WIDTH - 0.1
+	tm.rings = 48
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = Color(0.35, 0.7, 1.0, 0.35)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_gap_ring = MeshInstance3D.new()
+	_gap_ring.mesh = tm
+	_gap_ring.material_override = mat
+	_gap_ring.top_level = true
+	_gap_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_gap_ring)
+	_gap_ring.global_transform = Transform3D(Basis().scaled(Vector3(1, 0.02, 1)), _flat(global_position) + Vector3(0, 0.05, 0))
+
+
+## A prism beam (blue: it never hurts anyone, D3) shown for FLASH_TIME along a trace.
+func _flash(segments: Array, hit: bool) -> void:
+	if not is_inside_tree():
+		return
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = Color(0.45, 0.8, 1.0, 0.9) if hit else Color(0.45, 0.8, 1.0, 0.5)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.emission_enabled = true
+	mat.emission = Color(0.4, 0.75, 1.0)
+	mat.emission_energy_multiplier = 2.0
+	for seg in segments:
+		var a: Vector3 = seg[0]
+		var b: Vector3 = seg[1]
+		var len := _flat(a).distance_to(_flat(b))
+		if len < 0.3:
+			continue
+		var m := _beam_piece(mat)
+		var ang := atan2(b.z - a.z, b.x - a.x)
+		(m.mesh as BoxMesh).size = Vector3(len, 0.12, 0.12)
+		var mid := (_flat(a) + _flat(b)) * 0.5
+		m.global_transform = Transform3D(Basis(Vector3.UP, -ang), Vector3(mid.x, 1.4, mid.z))
+		_flashes.append([m, FLASH_TIME])
+
+
+func _tick_flashes(delta: float) -> void:
+	for f in _flashes:
+		f[1] -= delta
+		if f[1] <= 0.0 and is_instance_valid(f[0]):
+			f[0].queue_free()
+	_flashes = _flashes.filter(func(f): return f[1] > 0.0)
+
+
+# --- Helpers -----------------------------------------------------------------------------------------
+
+static func _flat(p: Vector3) -> Vector3:
+	return Vector3(p.x, 0.0, p.z)
+
+
+func _add_piece(n: Node) -> void:
+	if get_parent() == null:
+		return
+	if Engine.is_in_physics_frame():
+		get_parent().add_child.call_deferred(n)
+	else:
+		get_parent().add_child(n)
+
+
+func _report_miss(expected: float, telegraphed: bool, guardable: bool) -> void:
+	if aimed_miss.get_connections().is_empty() or not is_instance_valid(target):
+		return
+	aimed_miss.emit(target, {"damage": expected, "telegraphed": telegraphed, "guardable": guardable, "blocked": false})
+
+
+func _physical(mult: float) -> Callable:
+	return func(pc): return DamageCalc.unblockable(stats.strength * dmg_mult * mult, pc.stats.spirit,
+		pc.stats.get_res(Enums.Element.FIRE))
+
+
+## Takes down everything this fight put in the arena so a retry starts clean.
+func clear_arena() -> void:
+	_end_sweep()
+	for h in _puddles + coolant + rails + [relay]:
+		if is_instance_valid(h):
+			h.queue_free()
+	_puddles.clear()
+	coolant.clear()
+	rails.clear()
+	relay = null
+	for f in _flashes:
+		if is_instance_valid(f[0]):
+			f[0].queue_free()
+	_flashes.clear()
+
+
+func _exit_tree() -> void:
+	if not is_dead() and hp > 0.0:
+		clear_arena()
+
+
+func _on_died() -> void:
+	clear_arena()
+	if is_inside_tree():
+		popup_text("Specimen Zero falls!", Color(0.7, 0.9, 1.0))
+		get_tree().call_group("camera_rig", "add_trauma", 0.6)
+		Sfx.play("bulwark_clank", global_position + Vector3(0, 2.0, 0), 6.0, 0.4)
+	super._on_died()
+
+
+## The arena's prisms (PrismRelay's, turned by any blow) without the relay's own live beam: the sweep, or the
+## south wall's emitter once the array is broken, is the light. Never latches (a long vent each time it lands).
+class ZeroRelay extends PrismRelay:
+	var boss: SpecimenZero
+	var _emit_mat: StandardMaterial3D
+
+	func _ready() -> void:
+		_emit_mat = StandardMaterial3D.new()
+		_emit_mat.emission_enabled = true
+		_emit_mat.albedo_color = Color(0.3, 0.36, 0.34)
+		_emit_mat.emission = Color(0.3, 0.3, 0.3)
+		LevelGeometry.box(self, emitter - position + Vector3(0, 0.7, 0), Vector3(0.9, 1.4, 0.9), Color(0.3, 0.36, 0.34), _emit_mat)
+		Interactable.label(self, "Emitter", Color(1.0, 0.6, 0.45), 2.3, 34).position = emitter - position + Vector3(0, 2.3, 0)
+		var rm := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.5, 1.6, 1.6)
+		rm.mesh = bm
+		rm.position = receiver - position + Vector3(0, 1.3, 0)
+		_recv_mat = StandardMaterial3D.new()
+		_recv_mat.emission_enabled = true
+		rm.material_override = _recv_mat
+		add_child(rm)
+		Interactable.label(self, "Coolant receiver", Color(0.7, 0.95, 1.0), 2.8, 34).position = receiver - position + Vector3(0, 2.7, 0)
+		for i in prism_at.size():
+			var p := PrismRelay.Prism.new()
+			p.owner_relay = self
+			p.index = i
+			p.position = prism_at[i] - position
+			add_child(p)
+			_prisms.append(p)
+		rebuild()
+
+	func turn_prism(i: int) -> void:
+		super.turn_prism(i)
+		if is_instance_valid(boss):
+			boss.prism_turns += 1
+
+	## No live beam of its own: repaint the prisms and the receiver only.
+	func rebuild() -> void:
+		for i in _prisms.size():
+			(_prisms[i] as PrismRelay.Prism).paint(facings[i])
+		if _recv_mat:
+			_recv_mat.albedo_color = Color(0.4, 0.3, 0.2)
+			_recv_mat.emission = Color(1.0, 0.6, 0.3)
+			_recv_mat.emission_energy_multiplier = 0.6
+
+	func light_receiver() -> void:
+		if _recv_mat:
+			_recv_mat.albedo_color = Color(0.2, 0.4, 0.7)
+			_recv_mat.emission = Color(0.35, 0.65, 1.0)
+			_recv_mat.emission_energy_multiplier = 2.0
+
+	## After a flood the harness re-routes: the prisms jolt to new facings that miss the receiver.
+	func scramble(seed_n: int) -> void:
+		for i in facings.size():
+			facings[i] = (SpecimenZero.PRISM_START[i] + seed_n) % 4
+		var guard := 0
+		while (trace(emitter, emit_dir, prism_at, facings, receiver).hit or _any_prism_hits()) and guard < 16:
+			facings[guard % facings.size()] = (facings[guard % facings.size()] + 1) % 4
+			guard += 1
+		for i in _prisms.size():
+			(_prisms[i] as PrismRelay.Prism).paint(facings[i])
+
+	func _any_prism_hits() -> bool:
+		for i in prism_at.size():
+			var others: Array = []
+			var faces: Array = []
+			for j in prism_at.size():
+				if j != i:
+					others.append(prism_at[j])
+					faces.append(facings[j])
+			if trace(prism_at[i], facings[i], others, faces, receiver).hit:
+				return true
+		return false
+
+	func warn_emitter(t: float) -> void:
+		if is_inside_tree():
+			AttackTelegraph.line(get_parent(), emitter, PrismRelay.DIRS[emit_dir], 6.0, 0.6, t, Color(0.45, 0.8, 1.0))
+		if _emit_mat:
+			_emit_mat.emission = Color(0.4, 0.75, 1.0)
+			_emit_mat.emission_energy_multiplier = 2.0
+
+	func fire() -> Dictionary:
+		if _emit_mat:
+			_emit_mat.emission = Color(0.3, 0.3, 0.3)
+			_emit_mat.emission_energy_multiplier = 1.0
+		return trace(emitter, emit_dir, prism_at, facings, receiver)

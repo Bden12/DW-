@@ -747,6 +747,49 @@ const KEYS := {
 		[0.8, {"lean": -0.4, "rise": 0.14, "head": -0.7, "sq": 0.22, "arm": -0.5, "off": -0.5, "stance": 0.4}, "io"],
 		[1.0, {}, "io"]],
 
+	# --- Specimen Zero (step 247, R3-16): the harness boss. Flare (held: braces, chest out, the array raised), the sweep
+	# (held: planted wide, turning its shoulders), the vent (held: slumped forward, arms hanging: the opening), the coil
+	# (held: drawn back on the rear leg), the lunge (thrown forward) and its slam (contact at once), the pin (held: the
+	# claw stuck in the floor, straining), the topple, the roar.
+	"sz_ready": [
+		[0.5, {"sq": 0.03, "rise": 0.02, "head": -0.06, "stance": 0.25}, "io"],
+		[1.0, {"sq": 0.0, "rise": 0.0, "head": -0.03, "stance": 0.25}, "io"]],
+	"sz_flare": [
+		[0.4, {"lean": -0.3, "rise": 0.1, "head": -0.4, "sq": 0.18, "stance": 0.45, "arm": -0.5, "off": -0.5}, "io"],
+		[1.0, {"lean": -0.36, "rise": 0.12, "head": -0.45, "sq": 0.22, "stance": 0.5, "arm": -0.6, "off": -0.6}, "io"]],
+	"sz_sweep": [
+		[0.5, {"lean": -0.1, "stance": 0.6, "sq": -0.1, "twist": 0.35, "arm": -0.3, "off": -0.3, "head": -0.2}, "io"],
+		[1.0, {"lean": -0.1, "stance": 0.6, "sq": -0.1, "twist": -0.35, "arm": -0.3, "off": -0.3, "head": -0.2}, "io"]],
+	"sz_vent": [
+		[0.3, {"lean": 0.5, "rise": -0.18, "head": 0.4, "sq": -0.25, "stance": 0.5, "arm": 0.4, "off": 0.4}, "out"],
+		[0.65, {"lean": 0.46, "rise": -0.16, "head": 0.35, "sq": -0.22, "stance": 0.5, "arm": 0.3, "off": 0.35, "twist": 0.08}, "io"],
+		[1.0, {"lean": 0.5, "rise": -0.18, "head": 0.4, "sq": -0.25, "stance": 0.5, "arm": 0.4, "off": 0.3, "twist": -0.08}, "io"]],
+	"sz_recover": [
+		[0.6, {"lean": 0.1, "head": 0.05, "sq": 0.06, "stance": 0.3}, "io"],
+		[1.0, {}, "io"]],
+	"sz_coil": [
+		[0.4, {"lean": -0.35, "rise": -0.08, "head": -0.3, "sq": -0.2, "stance": 0.55, "arm": -1.2, "off": 0.3}, "io"],
+		[1.0, {"lean": -0.42, "rise": -0.1, "head": -0.35, "sq": -0.24, "stance": 0.6, "arm": -1.4, "off": 0.35}, "io"]],
+	"sz_lunge": [
+		[0.3, {"lean": 0.6, "lunge": 0.6, "head": 0.3, "sq": -0.1, "stance": 0.6, "arm": -1.6, "off": -0.4}, "out"],
+		[1.0, {"lean": 0.7, "lunge": 0.7, "head": 0.4, "sq": -0.18, "stance": 0.65, "arm": -1.0, "off": -0.5}, "in"]],
+	"sz_slam": [
+		[0.15, {"lean": 0.75, "lunge": 0.5, "rise": -0.25, "head": 0.45, "sq": -0.4, "stance": 0.65, "arm": 0.6, "off": 0.2}, "in"],
+		[0.5, {"lean": 0.6, "lunge": 0.35, "rise": -0.2, "head": 0.35, "sq": -0.3, "stance": 0.6, "arm": 0.45, "off": 0.15}, "io"],
+		[1.0, {}, "io"]],
+	"sz_pinned": [
+		[0.2, {"lean": 0.75, "lunge": 0.5, "rise": -0.28, "head": 0.5, "sq": -0.35, "stance": 0.65, "arm": 0.7, "off": -0.2}, "out"],
+		[0.6, {"lean": 0.7, "lunge": 0.45, "rise": -0.26, "head": 0.4, "sq": -0.3, "stance": 0.65, "arm": 0.65, "off": -0.4, "twist": 0.15}, "io"],
+		[1.0, {"lean": 0.72, "lunge": 0.48, "rise": -0.27, "head": 0.45, "sq": -0.32, "stance": 0.65, "arm": 0.7, "off": -0.3, "twist": -0.15}, "io"]],
+	"sz_topple": [
+		[0.15, {"sq": -0.3, "lean": -0.25, "roll": 1.0, "rise": -0.25, "head": 0.4, "arm": -1.1, "off": 0.6, "stance": 0.5}, "out"],
+		[0.85, {"sq": -0.28, "lean": -0.2, "roll": 1.05, "rise": -0.26, "head": 0.45, "arm": -1.3, "off": 0.8, "stance": 0.5}, "io"],
+		[1.0, {}, "io"]],
+	"sz_roar": [
+		[0.25, {"lean": -0.45, "rise": 0.14, "head": -0.75, "sq": 0.25, "arm": -0.9, "off": -0.9, "stance": 0.45}, "out"],
+		[0.8, {"lean": -0.4, "rise": 0.12, "head": -0.7, "sq": 0.22, "arm": -0.8, "off": -0.8, "stance": 0.45}, "io"],
+		[1.0, {}, "io"]],
+
 	# --- Leechling (step 127): a small leech-slug. The coil (held) draws it back, the hop throws
 	# it flat and long, clinging squashes it onto the host and drains pulse it; a shake jolts it,
 	# and the fling tumbles it away.
@@ -923,9 +966,9 @@ const CONTACT := {"gh_bite": 0.25, "gh_bite2": 0.22, "rc_stomp": 0.72, "gh_leap"
 	"rc_burst": 0.25, "mb_pop": 0.3,
 	"sp_spit": 0.45, "hs_snap": 0.3, "hs_spit": 0.12, "hs_burst": 0.12,
 	"gt_swipe": 0.25, "gt_slam": 0.7, "tw_smash": 0.3, "tw_rip": 0.25,
-	"rs_rake": 0.25, "rs_drag": 0.45, "vt_swipe": 0.25, "vt_slam": 0.7, "cs_rake": 0.22, "cs_drag": 0.4, "gm_flop": 0.15, "gm_lash": 0.25, "gm_stomp": 0.55}
+	"rs_rake": 0.25, "rs_drag": 0.45, "vt_swipe": 0.25, "vt_slam": 0.7, "cs_rake": 0.22, "cs_drag": 0.4, "gm_flop": 0.15, "gm_lash": 0.25, "gm_stomp": 0.55, "sz_slam": 0.15}
 
-const HOLDS := ["gh_coil", "rc_lower", "rc_curl", "sw_rear", "mb_root", "hx_tether", "sg_shield", "sg_brace", "wc_ready", "wc_order", "wc_horn", "ov_ready", "ov_order", "sm_gape", "bc_ready", "bc_crouch", "sn_aim", "bw_ready", "bw_brace", "gr_rear", "tp_ready", "tp_aim", "lev_call", "lev_rear", "rc_fuse", "mb_wilt", "sp_rear", "hs_ready", "hs_aim", "hs_dig", "bm_ready", "bm_order", "bm_horn", "bm_burrow", "gt_ready", "gt_crouch", "gt_aim", "lt_coil", "lt_cling", "rs_ready", "vt_ready", "vt_crouch", "vt_aim", "vt_croak", "sl_coil", "sl_cling", "cs_ready", "tw_ready", "tw_root", "tw_stamp", "tw_heave", "tw_stuck", "gm_swell", "gm_aim", "gm_lodged", "gm_rain", "gm_sunk"]
+const HOLDS := ["gh_coil", "rc_lower", "rc_curl", "sw_rear", "mb_root", "hx_tether", "sg_shield", "sg_brace", "wc_ready", "wc_order", "wc_horn", "ov_ready", "ov_order", "sm_gape", "bc_ready", "bc_crouch", "sn_aim", "bw_ready", "bw_brace", "gr_rear", "tp_ready", "tp_aim", "lev_call", "lev_rear", "rc_fuse", "mb_wilt", "sp_rear", "hs_ready", "hs_aim", "hs_dig", "bm_ready", "bm_order", "bm_horn", "bm_burrow", "gt_ready", "gt_crouch", "gt_aim", "lt_coil", "lt_cling", "rs_ready", "vt_ready", "vt_crouch", "vt_aim", "vt_croak", "sl_coil", "sl_cling", "cs_ready", "tw_ready", "tw_root", "tw_stamp", "tw_heave", "tw_stuck", "gm_swell", "gm_aim", "gm_lodged", "gm_rain", "gm_sunk", "sz_flare", "sz_sweep", "sz_vent", "sz_coil", "sz_pinned"]
 
 ## On-death moves: the only ones a corpse plays after "die" (see DeathEffects).
 const DEATH := ["rc_fuse", "rc_burst", "mb_wilt", "mb_pop"]
