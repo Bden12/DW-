@@ -1039,6 +1039,62 @@ const HOARD_ASLEEP_MULT := 2.0
 const HOARD_WAKE_RADIUS := 1.6
 const HOARD_GLINT_EVERY := 2.4
 const HOARD_DROOL_EVERY := 2.2
+
+## Step 271 (HR-4) Rift pocket: seconds from the first step in to the rift's close, the last RIFT_RED of
+## them with the edges turning red (a tick a second), how long a pad shakes before it drops, seconds from
+## the chest to being pulled home, the opening's half-width at the start and the end (m), shards/gold for
+## the chest (scaled by DEVENT_REWARD_MULT; the chest itself rolls the `hidden_chest` table).
+const RIFT_TIME := 40.0
+const RIFT_RED := 10.0
+const RIFT_PAD_WARN := 0.8
+const RIFT_EXIT := 1.5
+const RIFT_GAP_OPEN := 2.0
+const RIFT_GAP_END := 0.3
+const RIFT_SHARDS := 60
+const RIFT_GOLD := 40
+## Step 272 (HR-5, GDD 09 Hidden-room events): the Beast's den. Vents: DEN_VENTS of them over the room's
+## cells, each a cycle of DEN_VENT_REST s then DEN_VENT_WARN s of red closing circle then a burst
+## (DEN_VENT_SHARE of max HP, to players and to the Elite alike); the cycle runs DEN_FAST times faster at
+## half health, and the Elite's special fires every vent at once. The pool: a rot pool rising from the back
+## wall, a step every DEN_POOL_STEP s (each warned DEN_VENT_WARN s by a red ring), DEN_POOL_DPS of max HP
+## a second inside. The part: DEN_PART_HITS blows. Broken: Numb on the Elite and no more special bursts.
+const DEN_VENTS := 3
+const DEN_VENT_REST := 4.0
+const DEN_VENT_WARN := 1.2
+const DEN_VENT_RADIUS := 1.7
+const DEN_VENT_SHARE := 0.1
+const DEN_ELITE_SHARE := 0.05
+const DEN_FAST := 1.6
+const DEN_POOL_STEP := 7.0
+const DEN_POOL_START := 1.3
+const DEN_POOL_GROW := 0.9
+const DEN_POOL_MAX := 4.5
+const DEN_POOL_DPS := 0.03
+const DEN_PART_HITS := 3
+const DEN_TROPHY := &"den_trophy"
+## Step 270 (GDD 09 Hidden-room events, HR-3; GDD 14 Quicksand): Sinking sands. Quicksand slows you a
+## little (SAND_SLOW) and fills a sink meter in SAND_SINK_TIME s while you stand or crawl (under
+## SAND_MOVE_SPEED m/s); moving faster, or leaving the sand (a jump, a slab), bleeds it at SAND_BLEED of
+## the meter a second. Full: dragged under, spat out at the entrance, Sand-choked. Stepping slabs stand
+## SAND_SLAB_H above the sand; SAND_SLAB_CRUMBLE of them shake SAND_SLAB_SHAKE s once stood on, drop, and
+## rise again after SAND_SLAB_BACK s. Burrowers (SAND_BURROWERS, a Siltmaw each) surface every
+## SAND_BURROW_EVERY s, warned by a ripple and a growing mound. SAND_VORTEX_AFTER s after the first
+## step into the sand it swirls toward the plinth: a pull of SAND_PULL m/s, red ring at its lip.
+const SAND_SLOW := 0.8
+const SAND_SINK_TIME := 4.0
+const SAND_MOVE_SPEED := 3.0
+const SAND_BLEED := 0.6
+const SAND_SLAB_H := 0.35
+const SAND_SLAB_CRUMBLE := 0.4
+const SAND_SLAB_SHAKE := 0.8
+const SAND_SLAB_BACK := 8.0
+const SAND_BURROWERS := 2
+const SAND_BURROW_EVERY := 14.0
+const SAND_BURROW_WARN := 1.6
+const SAND_VORTEX_AFTER := 22.0
+const SAND_PULL := 2.2
+const SAND_PLINTH_SHARDS := 90
+const SAND_PLINTH_GOLD := 60
 ## Hatching clutch: seconds to smash every cluster before the Leechlings hatch.
 const DEVENT_CLUTCH_SECONDS := 20.0
 ## Rot bloom: seconds held inside the ring; the second marks (held) a wave comes, and a spore pulse every few seconds.

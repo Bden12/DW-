@@ -9,7 +9,7 @@ The trailer is recorded **in the game**: no edits to the game and no video editi
 Each shot is one Godot run under Movie Maker (`--write-movie`, `--fixed-fps 30`, Vulkan under
 xvfb), with the player flown by a small autopilot. The cutter puts the clips together with title
 captions, fades, the game's own sound and a music bed. Current cut and shot table:
-`docs/trailer/README.md` (87 s, 1280×720 letterboxed 2.39:1, 30 fps → `docs/trailer/shardfall_trailer.mp4`).
+`docs/trailer/README.md` (117 s, three acts, 1920×1080 letterboxed 2.39:1, 30 fps → `docs/trailer/shardfall_trailer.mp4`).
 
 ## Anchors
 
@@ -28,7 +28,7 @@ captions, fades, the game's own sound and a music bed. Current cut and shot tabl
 ## Commands
 ```
 . tools/sh/env.sh
-tools/sh/trailer.sh                                   # every shot (~15 min) then the cut
+tools/sh/trailer.sh                                   # every shot (~40 min in a container) then the cut
 tools/sh/trailer.sh out.mp4 boss:7                    # re-record one shot, re-cut with the rest
 NO_CUT=1 tools/sh/trailer.sh /dev/null camp:2         # try one new shot fast, no cut
 python3 tools/trailer_cut.py /tmp/trailer out.mp4     # re-cut only (captions, fades, music)
@@ -38,9 +38,17 @@ python3 tools/trailer_cut.py /tmp/trailer out.mp4     # re-cut only (captions, f
   the whole trailer recorded once.
 - The cutter needs `ffmpeg` and the Inter font, which `tools/sh/setup.sh` does not install:
   `apt-get install -y ffmpeg fonts-inter`.
-- Record one shot at a time (they use a lot of memory, like `render.sh`). A shot that never prints
+- Record one shot at a time in a container (they use a lot of memory, like `render.sh`); on a PC with a real
+  GPU `JOBS=4` records four at once (~6 min for the whole trailer). A shot that never prints
   `REC` stops at 3000 frames: check `<shot>.log` for `SCRIPT ERROR` (the recorder greps it).
 - `TRAILER_DIR=… TRAILER_DEBUG=1` prints camera, player and focus positions (boss shot) to tune framing.
+
+- **Windows (Git Bash, real GPU)**: `trailer.sh` skips xvfb and opens a window per shot. Set `GODOT` (the
+  `_console.exe`), `PYTHON` (one with numpy), `FONT` (InterDisplay-SemiBold.otf, from the Inter release zip) and
+  `TRAILER_DIR` as `D:/...` paths, with ffmpeg on `PATH` (`winget install Gyan.FFmpeg`). Godot prints a
+  segmentation fault on exit after the clip is complete: harmless, check the frame count. A window's title bar
+  trims a 1080p clip to 1061 rows; the cutter pads them back under the letterbox bars.
+- `SIZE=1280x720` records smaller; every size in `trailer_cut.py` is written at 720p and scaled to the clips.
 
 ## Looking at a shot (cheaply)
 Don't watch the whole mp4. Pull a few frames of a clip and peek at them:
@@ -60,7 +68,7 @@ REC frame N is N/30 s into the clip. Check 2–3 frames per new shot (start, the
 - **HUD off** (`arena.hud.visible = false`) unless the shot is about the HUD; captions carry the words.
 - **The look is approved** (AGENTS.md lighting): don't change the environment for a shot beyond
   `arena.apply_look()`. Judge on Vulkan only.
-- Montage cuts of 2 s are fine when they land on beats (the weapons shot); otherwise 3–8 s; the whole cut 60–90 s. Lead with the world, end on the logo.
+- Montage cuts of 2 s are fine when they land on beats (the weapons shot); otherwise 3–8 s; the whole cut up to about 2 min (the length of the track). Lead with the world, end on the logo.
 - Colours mean what they mean in game (red danger, blue friendly); no caption in red.
 - Boss room: keep the player out of the middle (the Leviathan's pool; the player drops through).
 
@@ -82,7 +90,7 @@ What the current cut films and what step 60 learned about camera, pacing and fra
 ## Shipping
 - Tools and docs only: no unit tests or bot run needed (test-scope). If a game hook was added for
   a shot, run the unit tests.
-- The mp4 is committed: the 87 s cut is 17 MB at `-crf 27` (`trailer_cut.py`).
+- The mp4 is committed: the 117 s 1080p cut is 33 MB at `-crf 29` (`trailer_cut.py`).
   Shrink any committed stills with `tools/sh/shrink_pngs.py`.
 - Commit `Trailer: <what>` with the session's attribution; merge to `main` per AGENTS.md.
 

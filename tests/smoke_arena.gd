@@ -3200,7 +3200,10 @@ func _report_aetherworks() -> void:
 		"%s: the districts' security woke (%d Sentry posts)" % [region_key, 6]: (f as AetherworksField).puzzles.woken == [true, true, true],
 		"%s: a terminal's study landed (%s)" % [region_key, ", ".join(arena.progress.studied.keys())]: not arena.progress.studied.is_empty(),
 		"%s: a terminal's schematic landed (%s)" % [region_key, ", ".join(arena.progress.schematics.keys())]: not arena.progress.schematics.is_empty(),
-		"%s: the blast doors know they have power" % region_key: f.gate_door.lock_text == AetherworksField.GATE_POWERED,
+		# The field route ends at the gate stone, where the bot plays the Lockdown Siege: the doors read "powered, but the
+		# Lockdown holds them" until it is broken, then open (lock text "", see AetherworksField's siege.state_changed).
+		"%s: the blast doors know they have power (and open once the Lockdown is broken)" % region_key:
+			f.gate_door.lock_text == ("" if (f as AetherworksField).siege.gate_open else AetherworksField.GATE_POWERED),
 	}
 	if region_at == "dungeon":   # the Crucible alone (R3-13): the start and its checks
 		checks = _crucible_checks()

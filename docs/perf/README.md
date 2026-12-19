@@ -278,3 +278,18 @@ runs alone. llvmpipe, 1600x900.
 | crucible | 847 | 1,127 | 248k |
 
 Well under the dungeon budget (2,500 / 1.4M). The packs (+25%) are not in this view: R3-20 adds a fight-heavy count.
+
+## Step 268: region 3 (R3-20, 2026-12-19)
+New `aetherworks` scenario: camera 48 m back from the Cargo Dock's track, the lab dome and the campus ring in view (the
+widest Grounds view; a camera inside the dome's rock draws only 178 calls, so the spot matters). `crucible` is unchanged
+(the Reactor Climb view, re-measured). Both open region 3 for the throwaway profile. llvmpipe, 1600x900, run one scenario per call.
+
+| Scenario | Draw calls avg | Objects | Triangles avg |
+|---|---|---|---|
+| aetherworks | 1,742 | 2,084 | 1,196k |
+| crucible | 864 | 1,147 | 255k |
+
+The Grounds sit on the field budget's line (2,000 / 1.2M), like Saltmere's vista and Gloamfen; the Crucible well under the
+dungeon budget (2,500 / 1.4M). Region 3's bigger packs (+25%) are not in either view: no fight-heavy count was added, since
+`crowd` and `flock` already stand for the densest field fights. Counts as shipped: a balance pass that changes pack sizes
+moves them a little.

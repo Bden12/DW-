@@ -464,6 +464,25 @@ Both dungeons extend `DungeonBase` (step 144): the scene's signals and members, 
 mimic, affinities) and the building helpers; each dungeon answers `is_blocked`, `route`, `checkpoint_position`.
 Check: `tools/sh/check.sh --region gloamfen --at dungeon`.
 
+### The Aetherworks Grounds (steps 226-230, plan rows R3-08 to R3-11)
+Region 3's field (`scripts/world/aetherworks_field.gd`, map from `tools/aetherworks_map.py`, 51x54): the lab dome stands in the
+middle, always in view and never crossable, with the campus ring round it. Level band 30-35, +8 on every mode (`Tuning.AETHERWORKS_LEVEL_BONUS`)
+= **Lv 38-43** on Normal (R3-19 changed nothing).
+
+| District | What it asks | Pieces |
+|---|---|---|
+| Cargo Dock (south, hub) | skirmish pack, a first jump course, the Field Office (Scout, waystone, shrine) | conveyors, containers, a terminal |
+| Specimen Gardens (west) | kill zone, escaped experiments, coolant ponds | relay 1 in a walled pocket (prism relay), a pocket with a barred door |
+| Test Range (north-west to north) | crossfire pack, laser fences, Sentries on towers | tripwires and the **alarm**, relay 2, the blast-door console, the optional **Proving Range** |
+| Reactor Yard (east) | guard pack (Bulwarks), shock gratings, coolant vents, a rail-platform crossing | relay 3 behind breaker panels, Voltoads in the overflow |
+| The doors (north) | the **Lockdown Siege** (GDD 19) | the Crucible's gate, the Door Core |
+
+Rules: each relay wakes its district's security (Sentries deploy, gate lasers cycle) once lit; the three lit relays power the console; the
+siege then opens the doors and attunes the waystone. Lab terminals study a kind (+10% damage to it, and its Compendium page gains the weakness);
+the alarm has three pips (a tripwire, or a Sentry that sees you first, adds one; one falls per 20 s of quiet) and at three a lockdown and a drop pod
+come. Look: decayed tech in mythic nature (verdigris alloy, cracked domes, conduits; step 229). Bench: `aetherworks` (docs/perf).
+Bot: `--region aetherworks`.
+
 ### The Crucible (step 233, plan row R3-13)
 Region 3's dungeon (`scripts/world/crucible.gd`, map from `tools/crucible_map.py`, 47x51; 680 open cells: the plan said about
 560, the 9x9 atrium, the boss pocket below the lift and six 3x3 event alcoves make up the rest; the Reactor Climb's 7x5 pool is
@@ -478,10 +497,8 @@ back is harder than the way in.
 | Entrance corridor, hall `A` | a shock floor alone, then shock panels in the hall's corners and its two-wave ambush (no sweep: never the region's first ambush) |
 | West: Research Labs | a **laser gate** taught alone, lab `B` (**scan bar** sweep), a **low sweeper** to jump, lab `C` (**twin bars**), generator 1 in `D` (opens the north door `g`: backtrack 1; the way back loops to the hall); shrine 2 `u`; secret `Y` (the vent duct) |
 | North: Specimen Holding | tank hall `H` (coolant vents, hatching Splicerlings, Cablestalkers), a conveyor and coolant corridor, cryo lab `I` (**cross** sweep), the combination room `N` (a warband for now; its puzzle is R3-14), Patient Nine's pen `F` (step 246: the mini-boss, six tanks and their pipes; clearing it drops the **Override Key**), generator 2 in `G`; secret `X` the **Trial of the Grid** (four bloom plates under two low sweepers), secret `V` the **Trial of the Swarm** (four cracked tanks) |
-| East: the Reactor | the key door `K` (backtrack 2), the **safe room** `Q` (no spawns, a lab terminal), the reactor lobby `O` (**rotor** sweep), the Climb's pool `f` and the gantry `U` where the Custodian will guard generator 3 (R3-14, R3-15b); secret `Z` the Hard Elite room `h` |
-| North: Specimen Holding | tank hall `H` (coolant vents, hatching Splicerlings, Cablestalkers), a conveyor and coolant corridor, cryo lab `I` (**cross** sweep), the combination room `N` (a warband for now; its puzzle is R3-14), Patient Nine's pen `F` (a Splicerling and Voltoad pack until R3-15; clearing it drops the **Override Key**), generator 2 in `G`; secret `X` the **Trial of the Grid** (four bloom plates under two low sweepers), secret `V` the **Trial of the Swarm** (four cracked tanks) |
 | East: the Reactor | the key door `K` (backtrack 2), the **safe room** `Q` (no spawns, a lab terminal), the reactor lobby `O` (**rotor** sweep), the Climb's pool `f` and the gantry `U` where the **Custodian** guards generator 3 (R3-14, R3-15b); secret `Z` the Hard Elite room `h` |
-| Below the lift | `<` shrine 3 `z` then the arena `M` (a plain room until R3-16) |
+| Below the lift | `<` shrine 3 `z` then the arena `M` (Specimen Zero's arena, GDD 18) |
 
 **Step 244 (R3-14) added:**
 - **Reactor Climb** (`CrucibleCourses.climb`, a 5 x 7 coolant pit north of the reactor lobby): a failing grate under a tall laser gate; a launch pad to the upper deck; two failing grates under a tall half-sweeper's arc; a cargo rail; a step pad and the goal on the gantry's bank (Hard adds a second gate across the rail's last hop). Every laser is tall: a low beam's height is absolute (0.5 m), so it never reaches a platform.
@@ -493,8 +510,7 @@ back is harder than the way in.
 **Step 249 (R3-15b) added the Custodian** (`Custodian`, `custodian.gd`): alone on the gantry `U` (a placed NORMAL entry, no padding adds) with generator 3 behind it; clearing the room frees the generator and drops its boss unique. A Bulwark's frame at x2, plated (a soft back), Shock-short-circuitable. **Lockdown** (red circle 1.2 s, then four posts on a square that closes from 10 m to 5.5 m over 9 s; two blows break a post and darken its two beams) always ends in a **vent** (back panel open 2.5 s, x1.5 damage, break gauge x2, plates and shield down); a low **sweep** (red circle, then a chest beam turns once: jump it); the shield bash is the basic. Phase 2 (half health) closes the square to 4.2 m in 7 s and turns the beam in 2.0 s. Break gauge 20% of max HP (x1.25 each time), a short-circuit fills 40% of it, topple 3 s. Numbers: `Tuning.CU_*`, `Custodian` consts.
 
 Security sweeps (GDD 14): one per ambush room, asleep until its doors slam and again once it is cleared (or reset by a knock-out);
-no Voltoad and no Cablestalker fights in a sweep room on Normal. Not built yet: the alarm in wings 1 and 3; the Custodian (R3-15b); Specimen Zero (R3-16).
-no Voltoad and no Cablestalker fights in a sweep room on Normal. Not built yet: the alarm in wings 1 and 3; Patient Nine (R3-15); Specimen Zero (R3-16).
+no Voltoad and no Cablestalker fights in a sweep room on Normal. Not built yet: the alarm in wings 1 and 3 (the Grounds have it, GDD 14).
 Bot: `tools/sh/check.sh --region aetherworks --at dungeon`.
 
 **Patient Nine** (step 246, R3-15, `PatientNine`; GDD 08 table) waits alone in pen `F` (a placed Normal entry, the room's
@@ -505,6 +521,22 @@ and below half health the **graft surge** (it drinks an unbroken tank to heal 10
 pen's two coolant vents wake (tag `pn_vents`). Two phases, as fits a mini-boss. Clearing the pen drops the **Override Key**.
 The bot's fight takes about 38 s (one pipe run whose burst caught it, so no stuck window; one heal denied, its blows broke
 the tank; toppled twice); the bot checks it fought in the pen and ran the pipes. Balance is R3-19's.
+
+### Region 3 numbers (R3-20, after R3-19: no retune)
+*Written at R3-20 from `main` after R3-19 (step 265) closed with no retune: the numbers are the shipped ones, Normal only measured; Hard is not.*
+
+| | Value | Source |
+|---|---|---|
+| Level bonus | +8 on every mode (`AETHERWORKS_LEVEL_BONUS`) | `Tuning` |
+| Grounds / Crucible bands, Normal | Lv 38-43 / 38-52 (base 30-35 / 30-44) | `AetherworksField` |
+| Grounds first crossing | 8-11 min planned; not measured | plan |
+| Patient Nine | HP 1,150 +100/level, pen level +2; bot fight ~38 s | `slice_content.gd`, step 246 |
+| Custodian | HP 1,350 +115/level; bot fight ~77 s | step 249 |
+| Specimen Zero | the Matriarch's row (3,900 +250/level) by decision D12; Lv 52 on Normal against a Lv 55 player, 67 against 70 on Hard | step 258 |
+| Clear time ranks | S 12:00, A 17:00, B 23:00, C 31:00 (provisional) | `Records.TIMES` |
+| R3-19 (step 265, Normal, one run per build, no retune) | skilled-player damage share of max HP, field: random gear 703%, crit build 454%, tank build 86%; worst Crucible rooms 105-184% (generators 1 and 2, lab 2) on random gear, 61-134% on the crit build, against region 1's ~45-51% ambush baseline. Arrival: Hollow clear gives Lv 41-42. Hits to kill: Zero 143, Patient Nine 47, Custodian 142. Not measured: Hard, Chill jumps and lasers, repeats | `docs/handoff/r3-19-balance.md` |
+| Lockdown Siege | 7 waves (Hard 8), 91 walkers | GDD 19 |
+| Perf | `aetherworks` 1,742 calls / 1.20M triangles, `crucible` 864 / 255k | docs/perf, step 268 |
 
 ### Dungeon events (step 134)
 The dungeon twin of the field events: `e` event spots in a `TileLayout` map (a room of at least 3x3 cells, so a
@@ -536,7 +568,7 @@ are rolled per run, so old saves are unaffected. Blightroot Hollow rolls them ov
 
 ![Stump circle: gold glint, green wisps, plain moss](../screenshots/s134-event-stumps.png)
 
-### Hidden-room events (planned, Dec 2026; HR-0 built, step 264; HR-1 built, step 266)
+### Hidden-room events (planned, Dec 2026; HR-0 built, step 264; HR-1 built, step 266; HR-3 built, step 270; HR-4 built, step 271; HR-5 built, step 272)
 A second layer on top of the `e` alcove events: **side rooms that are walled off on most runs** and open only when their
 event rolls. On the map they are a new cell letter (a free one in `TileLayout`) behind a plain wall; unrolled, the wall
 stays solid and the room never shows on the minimap. Rolled, the opening is telegraphed (rumble, dust, a crack of light,
@@ -578,8 +610,36 @@ Build steps (one per session, each its own step number; tests in `tests/unit/tes
   cell (`snap_visual()`), `add_lasting(&"injury")`, unopened chests lost (hidden, disabled). Left in time: nothing.
   All on `DungeonEvents.advance` (`DungeonEventKit.tick_sealed`). Sounds: `vault_rock_warn`, `vault_rock_fall`,
   `vault_rumble`, `vault_seal`. Gallery: `render.sh event_gallery out.png sealed vault [start|tell|open|collapse]`.
-  **HR-2** Mimic hoard. **HR-3** Sinking sands (the quicksand zone and its sink meter belong in
-  `FloorHazard` and GDD 14). **HR-4** Rift pocket. **HR-5** Beast's den (skill `enemy-kind` for the Elite's special).
+  **HR-2** Mimic hoard. **HR-3** Sinking sands. **Built (step 270):** `SinkingSands` (`scripts/world/sinking_sands.gd`), kind `sands`, in
+  `SEALED_KINDS`. The quicksand zone and its sink meter are `FloorHazard.Kind.SAND` (GDD 14): one per room cell but the
+  neck, ticked by `DungeonEvents.advance`. The meter fills in `SAND_SINK_TIME` 4 s while you move under `SAND_MOVE_SPEED`
+  and bleeds while you move on, jump or stand on a slab; full: spat out at the entrance, `add_lasting(&"sand_choked")`,
+  plinth unclaimed (try again). A plinth in the cell farthest from the neck holds a `hidden_chest` (extra roll = the
+  region material) plus `SAND_PLINTH_SHARDS`/`GOLD`. One slab per other cell; `SAND_SLAB_CRUMBLE` 40% are cracked (darker),
+  never the first: stood on they shake 0.8 s with dust, drop, and rise after 8 s. Two Siltmaws (`SAND_BURROWERS`) surface
+  every 14 s after the first step in, each after a 1.6 s ripple, growing mound and red circle. At 22 s a vortex pulls
+  (`SAND_PULL`) toward the plinth with a red ring at its lip. Sounds: `sand_pour`, `sand_heartbeat`, `sand_drag`,
+  `slab_crack`, `sand_ripple`. Gallery: `render.sh event_gallery out.png sealed sands [start|tell|open|sink]`.
+  **HR-4** Rift pocket. **Built (step 271):** `RiftPocket` (`scripts/world/rift_pocket.gd`), kind `rift`, in `SEALED_KINDS`.
+  The course (`RiftPocket.PADS`, six static pads, one idea in four beats, 3.2 m longest gap, climbs to a high ledge) is built in
+  the room's own frame (`to_world`, any of the four facings) over the 3 x 3 body of the room (both Hollow rooms), pool to the
+  walls, a ramp from the neck; `validate()` and `shape_issues()` are clean (tested facing every way). The clock starts when
+  someone steps past the neck (`Tuning.RIFT_TIME` 40 s): two glowing edges at the mouth close in and turn blue to red over the
+  last `RIFT_RED` 10 s (a tick a second, a wobble), and the pad you left shakes `RIFT_PAD_WARN` 0.8 s then drops once you land
+  on the next. A fall returns you to the start pad (`JumpCourse.safe_fixed`, signal `fell`) and the pads rise again. The
+  `hidden_chest` on the far ledge pays too (`RIFT_SHARDS`/`GOLD` x `DEVENT_REWARD_MULT`) and pulls everyone home after
+  `RIFT_EXIT` 1.5 s; when the clock runs out, whoever is inside is set down at the wall, the chest is lost and a plug seals the
+  mouth. Sounds `rift_hum`, `rift_tick`, `rift_close`. Gallery: `render.sh event_gallery out.png sealed rift [open|closing]`. **HR-5** Beast's den (skill `enemy-kind` for the Elite's special).
+  **HR-5 built (step 272):** `BeastsDen` (`scripts/world/beasts_den.gd`), kind `den`, in `SEALED_KINDS`. One named
+  Elite of the set's regular kind (`BeastsDen.ELITES`: Gloamfen's Gloomtoad, titled Den-mother; no adds) with a
+  breakable sac (`BeastPart`, `Tuning.DEN_PART_HITS` 3 blows): broken it leaves the Elite Numb for good, stops the
+  special's vent burst and pays a `den_trophy` material. The arena fights from the Hollow's own set: `DEN_VENTS` 3 spore
+  vents (red closing circle `DEN_VENT_WARN` 1.2 s, then a burst, 10% max HP) and a rot pool rising from the back wall in
+  steps (each warned by a red ring, `DEN_POOL_DPS` 3%/s inside); both hurt the Elite too (`DEN_ELITE_SHARE`). The cycle
+  runs `DEN_FAST` 1.6x at half health; the Elite's special (rising edge on its SPECIAL state) sets every vent off at once.
+  Leaving: the kind's own leash resets its health. Kill: `super_elite` drop table (one tier up). Only the Gloamfen's
+  hazards are built; the Crucible's and the Spire's den sets come with those regions' hidden rooms. Gallery:
+  `render.sh event_gallery out.png sealed den [open]`.
 - Then: a balance check on the injury effects (`balance-pass`), and hidden rooms in the Crucible and the Spire.
 
 ### The look (step 13)
