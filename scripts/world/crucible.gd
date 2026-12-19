@@ -295,8 +295,9 @@ func _build() -> void:
 		[{"kind": "Bulwark", "count": 1}, {"kind": "Sentry", "count": 2}, {"kind": "Splicerling", "count": 6}],
 	])
 	_sweep(o, "O", LaserHazard.Kind.ROTOR)
+	# The Custodian (step 249, R3-15b), alone (a placed NORMAL entry: no padding adds), in the middle of the gantry.
 	custodian_room = _ambush("U", &"custodian", [
-		[{"kind": "Bulwark", "count": 2}, {"kind": "Sentry", "count": 2}, {"kind": "Overseer", "count": 1}],
+		[{"kind": "Custodian", "count": 1, "at": Vector3(0, 0, 0), "variant": Enums.Variant.NORMAL}],
 	])
 	custodian_room.level_bonus = 2
 	# Path ambushes: conduit stalkers on the way up from the hall, a drop-in on the north wing's top corridor.

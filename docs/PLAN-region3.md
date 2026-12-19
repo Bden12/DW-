@@ -381,7 +381,7 @@ Rows are plan rows, **not** step numbers. Stages run in order; rows inside a bat
 | R3-13 | **D Dungeon** | **Crucible 1:** map (~560 cells), atrium + lift stages, three wings, generators re-arming security, key door, 3 shrines + safe room, 4 secrets, minimap, `Distortion.DUNGEONS` entry | `dungeon` | R3-02..09 | `--region aetherworks --at dungeon` | big | ✅ step 233 |
 | R3-14 | D | **Crucible 2:** Reactor Climb and the combination room, dungeon events (6 kinds), dressing, bot route, bench scenario `crucible` | `dungeon`, `benchmark` | R3-13 | `--full` once + bench | big | ✅ step 244 |
 | R3-15 | D | **Patient Nine** mini-boss (pipe run, tanks, graft surge) | `enemy-kind`, `creature-model`, `dungeon` | R3-13 | boss bot run | medium | ✅ step 246 (`PatientNine`, pen `F` built by `Crucible._build_patient_pen`; bot fight ~38 s, 1 pipe run, toppled 2) |
-| R3-15b | D | **Custodian** mini-boss | `enemy-kind`, `dungeon` | R3-14 | boss bot run | medium | ⬜ |
+| R3-15b | D | **Custodian** mini-boss | `enemy-kind`, `dungeon` | R3-14 | boss bot run | medium | ✅ step 249 (`Custodian`, alone on gantry `U`; bot fight ~77 s: 1 Lockdown, 2 sweeps, 1 vent, toppled 2) |
 | R3-16 | **E Boss** | **Specimen Zero 1:** loop, opening, break gauge, emitter array, phases 1-2 (prisms) | `enemy-kind`, `creature-model` | R3-14 | boss runs | big | ✅ step 247 |
 | R3-17 | E | **Specimen Zero 2:** Meltdown, repair drones, rewards, uniques, records, goals, evolution reqs | same | R3-16 | `--full` | big | ✅ step 258 |
 | R3-18 | **F Finish** | **Loot and build pieces:** chips, relics, Insulated perk, **schematics at the Forge** (saved set, Forge page, ~8 pieces), shop stock, loot tables for the band | `item-economy`, `ui-feature` | R3-04 | unit | medium | ✅ step 223 |

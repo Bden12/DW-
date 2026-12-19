@@ -479,6 +479,8 @@ back is harder than the way in.
 | West: Research Labs | a **laser gate** taught alone, lab `B` (**scan bar** sweep), a **low sweeper** to jump, lab `C` (**twin bars**), generator 1 in `D` (opens the north door `g`: backtrack 1; the way back loops to the hall); shrine 2 `u`; secret `Y` (the vent duct) |
 | North: Specimen Holding | tank hall `H` (coolant vents, hatching Splicerlings, Cablestalkers), a conveyor and coolant corridor, cryo lab `I` (**cross** sweep), the combination room `N` (a warband for now; its puzzle is R3-14), Patient Nine's pen `F` (step 246: the mini-boss, six tanks and their pipes; clearing it drops the **Override Key**), generator 2 in `G`; secret `X` the **Trial of the Grid** (four bloom plates under two low sweepers), secret `V` the **Trial of the Swarm** (four cracked tanks) |
 | East: the Reactor | the key door `K` (backtrack 2), the **safe room** `Q` (no spawns, a lab terminal), the reactor lobby `O` (**rotor** sweep), the Climb's pool `f` and the gantry `U` where the Custodian will guard generator 3 (R3-14, R3-15b); secret `Z` the Hard Elite room `h` |
+| North: Specimen Holding | tank hall `H` (coolant vents, hatching Splicerlings, Cablestalkers), a conveyor and coolant corridor, cryo lab `I` (**cross** sweep), the combination room `N` (a warband for now; its puzzle is R3-14), Patient Nine's pen `F` (a Splicerling and Voltoad pack until R3-15; clearing it drops the **Override Key**), generator 2 in `G`; secret `X` the **Trial of the Grid** (four bloom plates under two low sweepers), secret `V` the **Trial of the Swarm** (four cracked tanks) |
+| East: the Reactor | the key door `K` (backtrack 2), the **safe room** `Q` (no spawns, a lab terminal), the reactor lobby `O` (**rotor** sweep), the Climb's pool `f` and the gantry `U` where the **Custodian** guards generator 3 (R3-14, R3-15b); secret `Z` the Hard Elite room `h` |
 | Below the lift | `<` shrine 3 `z` then the arena `M` (a plain room until R3-16) |
 
 **Step 244 (R3-14) added:**
@@ -488,8 +490,11 @@ back is harder than the way in.
 - **Dressing:** lab, tank and reactor room themes from the wall kit (a proper prop pass with Blender props is still open).
 - **Bot:** `--region aetherworks --at dungeon` walks the whole route: Climb, generator 3, the lift down, shrine 3 and the arena's door. The plan's alarm in wings 1 and 3 is still not built.
 
+**Step 249 (R3-15b) added the Custodian** (`Custodian`, `custodian.gd`): alone on the gantry `U` (a placed NORMAL entry, no padding adds) with generator 3 behind it; clearing the room frees the generator and drops its boss unique. A Bulwark's frame at x2, plated (a soft back), Shock-short-circuitable. **Lockdown** (red circle 1.2 s, then four posts on a square that closes from 10 m to 5.5 m over 9 s; two blows break a post and darken its two beams) always ends in a **vent** (back panel open 2.5 s, x1.5 damage, break gauge x2, plates and shield down); a low **sweep** (red circle, then a chest beam turns once: jump it); the shield bash is the basic. Phase 2 (half health) closes the square to 4.2 m in 7 s and turns the beam in 2.0 s. Break gauge 20% of max HP (x1.25 each time), a short-circuit fills 40% of it, topple 3 s. Numbers: `Tuning.CU_*`, `Custodian` consts.
+
 Security sweeps (GDD 14): one per ambush room, asleep until its doors slam and again once it is cleared (or reset by a knock-out);
 no Voltoad and no Cablestalker fights in a sweep room on Normal. Not built yet: the alarm in wings 1 and 3; the Custodian (R3-15b); Specimen Zero (R3-16).
+no Voltoad and no Cablestalker fights in a sweep room on Normal. Not built yet: the alarm in wings 1 and 3; Patient Nine (R3-15); Specimen Zero (R3-16).
 Bot: `tools/sh/check.sh --region aetherworks --at dungeon`.
 
 **Patient Nine** (step 246, R3-15, `PatientNine`; GDD 08 table) waits alone in pen `F` (a placed Normal entry, the room's
@@ -530,6 +535,33 @@ are rolled per run, so old saves are unaffected. Blightroot Hollow rolls them ov
 ![Rot bloom: the blue hold ring and a red spore-pulse disc](../screenshots/s134-event-bloom.png)
 
 ![Stump circle: gold glint, green wisps, plain moss](../screenshots/s134-event-stumps.png)
+
+### Hidden-room events (planned, Dec 2026)
+A second layer on top of the `e` alcove events: **side rooms that are walled off on most runs** and open only when their
+event rolls. On the map they are a new cell letter (a free one in `TileLayout`) behind a plain wall; unrolled, the wall
+stays solid and the room never shows on the minimap. Rolled, the opening is telegraphed (rumble, dust, a crack of light,
+about 1.5 s) before the wall crumbles, slides or tears, and the room's cells uncover only as you walk in
+(`Minimap.reveal_around`). Rolling and running reuse `DungeonEvents` (`roll`, `set_up`, `fire`, `tick`, `pay`, `forced_events`),
+with **1-2 hidden rooms a run** from a per-region kind list like `kinds_for`. Never on a backtrack spot; nothing saved;
+rewards scale by `DEVENT_REWARD_MULT`; every hurt has a red warning first, blue marks safe ground. Lasting effects reuse the
+Distortion's lasting-status path (`lasting_weaken`): shown as a trait on the HUD, cleared when you leave the dungeon.
+
+| Event | What happens (telegraph) | Fail / cost | Reward |
+|---|---|---|---|
+| **Cave-in vault** | a tremor opens a collapsed treasury with 3-5 chests. The first chest opened starts the collapse: red shadow circles mark each falling rock about 1 s before it lands, and the entrance narrows over ~25 s (rubble piles visibly growing, a deepening rumble) | **Crushed**: still inside when it seals, or hit by the final big fall (a wide red circle over the room's centre, held 2 s): you are dug out at the entrance with an **Injury** for the rest of the dungeon (-15% move speed and a limp; no cure, disk or shrine clears it; a HUD trait). Unopened chests are lost | the chests you opened; greed against an injury |
+| **Beast's den** | growls, claw marks and bones in the wall before it tears open. One named Elite of a regular kind in its own arena: a breakable part and one telegraphed special, GDD 18 in miniature, no adds. **The arena fights too**, from the dungeon's own hazard set (Gloamfen: spore vents and a rising rot pool; Crucible: shock panels and a sweeping arc beam; Spire: geysers and mire), on a steady cycle that speeds up at half health, and the Elite's special triggers a hazard burst. The hazards hurt the Elite as well, so baiting its charge into a live vent is the play | leaving resets its health; if you run it follows you out on foot (`Enemy._begin_travel`) | gear one tier up; breaking the part drops a trophy material |
+| **Rift pocket** | a rift tears in the wall: blue edges, a hum. Behind it a short jump course over a drop (skill `jump-course`, `validate()` clean). The rift shrinks over ~40 s, its edge turning from blue to red in the last 10 s, and platforms crumble one by one behind you (each shakes 0.8 s first) | falling sets you back at the start (`snap_visual()`); the rift closing pushes you out empty-handed | a relic or rare chest on the far platform |
+| **Mimic hoard** | a vault door slides open on 6-8 chests; 2-3 are mimics, each with one subtle tell (the lid rises and falls as it breathes, drool at the seam, a lock with no glint) | a mimic you open lunges with a visible wind-up, then fights | the real chests; a mimic killed *before* it wakes drops double |
+| **Sinking sands** | a sandfall pours from a split wall into a room of pale quicksand with a raised treasure plinth in the middle and a few stone stepping slabs (some crack and drop after you stand on them, with a shake and dust first). Quicksand is a zone like the mire, but **you sink**: a sink meter fills while you stand still or move slowly in it (sand rising up the model, a muffled heartbeat), and jumping or keeping moving bleeds it off. Burrowing enemies surface from the sand with a ripple-and-mound tell. Later in the event the sand starts to swirl toward a central vortex (a slow inward pull, a red spiral ring at its lip) | full meter: you are dragged under and spat out at the entrance with **Sand-choked** (-10% attack speed) for the rest of the dungeon, plinth unclaimed | the plinth chest; a material for the region's set |
+
+Build steps (one per session, each its own step number; tests in `tests/unit/test_dungeon_events.gd`, gallery views in
+`tools/event_gallery.gd`):
+- **HR-0** the hidden-room mechanism: the map letter, the sealed wall and its opening tell, rolling 1-2 a run, minimap
+  reveal, the lasting-injury helper (one entry per effect, cleared on leaving), a test that unrolled rooms stay sealed.
+  Put the rooms in Blightroot Hollow first.
+- **HR-1** Cave-in vault. **HR-2** Mimic hoard. **HR-3** Sinking sands (the quicksand zone and its sink meter belong in
+  `FloorHazard` and GDD 14). **HR-4** Rift pocket. **HR-5** Beast's den (skill `enemy-kind` for the Elite's special).
+- Then: a balance check on the injury effects (`balance-pass`), and hidden rooms in the Crucible and the Spire.
 
 ### The look (step 13)
 The Spire is dressed rather than grey boxes, by `DungeonDressing` (`scripts/world/dungeon_dressing.gd`). It reads the same text map, so any future dungeon gets the same treatment by passing its own theme: a dictionary of colours and prop choices (`DrownedSpire.DRESSING`).
