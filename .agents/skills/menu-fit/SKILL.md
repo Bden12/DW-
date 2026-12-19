@@ -14,6 +14,7 @@ they never grow the panel; a list that scrolls says so. Use this as the closing 
 |---|---|---|
 | Title screen (main, Options, Controls, bind pages, Credits) | `_rows_box` clips at `ROWS_VIEW_H`; rows are moved by `_scroll_off` | `scripts/ui/title_ui.gd`: `ROW_H`, `ROWS_VIEW_H`, `_open_page` (`compact` 46 px / `tight` 32 px rows), `_scroll_to_focus`, `_update_more` (the "▲ N  ▼ N MORE" cue) |
 | In-game lists (bag, shops, Forge, shrines, Compendium, Mode Stone) | `ScrollContainer` `_scroll` (list) and `_detail_scroll` (detail card) | `scripts/ui/menu_screen.gd`: `PANEL_RECT`, `_scroll_to_row` (one row of margin), `_page_rows`, wheel by `MenuScroll.WHEEL_PX` |
+| Page views (a page drawn by its own Control, e.g. the tree map) | `push(..., view)`: the view replaces `_scroll`; it takes input first and reports `focused`/`chosen`; `tests/unit/test_tree_map.gd` checks fit, no overlaps and d-pad reach | `scripts/ui/menu_screen.gd` `_show_view`, `scripts/ui/tree_map.gd` |
 | Shared hold-repeat, page jumps, tick rate | pure logic | `scripts/ui/menu_scroll.gd` (`MenuScroll`), `tests/unit/test_menu_scroll.gd` |
 | Centring on odd window shapes | `UiStyle.canvas_offset` | `tests/unit/test_menu_fit.gd` |
 

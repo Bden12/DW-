@@ -140,8 +140,10 @@ func test_mp_regen_waits_after_damage() -> void:
 
 func test_heal_amount() -> void:
 	var mend := SliceContent.spell(&"minor_mend")
-	near(SpellCaster.heal_amount(mend, 50, 0), 40 + 60)
-	near(SpellCaster.heal_amount(mend, 50, 2000), (40 + 60) * 2.0)
+	var base := Tuning.SPELL_MEND_POWER + 50 * Tuning.SPELL_MEND_WIS
+	near(SpellCaster.heal_amount(mend, 50, 0), base)
+	near(SpellCaster.heal_amount(mend, 50, 2000), base * 2.0)
+	near(mend.cooldown, Tuning.SPELL_MEND_COOLDOWN)
 
 
 func test_every_gun_family_has_its_own_round() -> void:
