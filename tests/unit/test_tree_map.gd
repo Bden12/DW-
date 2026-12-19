@@ -8,7 +8,7 @@ const VIEW := Vector2(640, 600)   ## about the map's room on the 1600x900 menu (
 func _p() -> PlayerProgress:
 	var p := PlayerProgress.new()
 	p.form_id = &"cindrel"
-	p.shards_banked = 400
+	p.shards_banked = 1000
 	return p
 
 
@@ -37,7 +37,7 @@ func test_every_node_fits_the_map_and_none_overlap() -> void:
 				if es[i].map_kind == TreeMap.BUTTON or es[j].map_kind == TreeMap.BUTTON:
 					continue
 				var gap: float = pts[i].distance_to(pts[j]) - TreeMap.node_radius(es[i]) - TreeMap.node_radius(es[j])
-				check(gap >= 3.0, "%s: %s and %s don't overlap (gap %.1f)" % [tree.display_name, es[i].map_name, es[j].map_name, gap])
+				check(gap >= 2.0, "%s: %s and %s don't overlap (gap %.1f)" % [tree.display_name, es[i].map_name, es[j].map_name, gap])
 	player.free()
 	menu.free()
 

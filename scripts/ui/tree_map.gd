@@ -20,7 +20,7 @@ const SWAP := "swap"      ## an either/or partner of a node you own (select: swa
 const START := "start"
 const BUTTON := "button"
 
-const RADIUS := {&"start": 12.0, &"small": 8.5, &"notable": 12.0, &"key": 16.0}
+const RADIUS := {&"start": 12.0, &"small": 8.0, &"notable": 11.0, &"key": 15.0}
 const STRIP_H := 48.0
 const LEGEND_H := 26.0
 const BUTTON_SIZE := Vector2(210, 40)

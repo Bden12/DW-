@@ -180,7 +180,7 @@ func _process(_delta: float) -> bool:
 					for id in tree.nodes:
 						if bought < 6 and tree.buy_blocker(p, id) == "" and tree.buy(p, id):
 							bought += 1
-				p.shards_banked = 400
+				p.shards_banked = 1500
 				player.recompute_stats()
 				var m: MenuScreen = arena.menu
 				GameMenus.open_shardkeeper(m, player)
