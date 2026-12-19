@@ -25,7 +25,7 @@ const ELEMENT_PALETTE := {
 const IDS: Array[StringName] = [&"cindrel", &"pyrefang", &"magmaul", &"gristlehop", &"mirebulb",
 	&"rustcarapace", &"stormwing", &"hexlantern", &"sluiceguard", &"spire_leviathan", &"warcaller",
 	&"siltmaw", &"reedlash", &"brinecrab_sentinel", &"gullrake", &"tidepot", &"warden", &"mender",
-	&"sporewing", &"hollowstump", &"bogmarshal", &"gloomtoad", &"leechling", &"rootstalker", &"voltoad", &"splicerling", &"cablestalker", &"thornwarden", &"gloam_matriarch", &"sentry", &"bulwark", &"overseer", &"guard_drone", &"repair_drone", &"patient_nine"]
+	&"sporewing", &"hollowstump", &"bogmarshal", &"gloomtoad", &"leechling", &"rootstalker", &"voltoad", &"splicerling", &"cablestalker", &"thornwarden", &"gloam_matriarch", &"sentry", &"bulwark", &"overseer", &"guard_drone", &"repair_drone", &"patient_nine", &"specimen_zero"]
 
 ## People (NPCs): the same rig and art pipeline, but not enemies (no slice-content entry).
 const NPC_IDS: Array[StringName] = [&"scout", &"traveler", &"keeper_disk", &"keeper_chip",
@@ -1228,6 +1228,53 @@ func _r_gloam_matriarch() -> void:
 		var a := (k - 2) * 0.42
 		part(hd, "cone", Vector3(0.16, 0.42, 0.16), Vector3(sin(a) * 0.42, 0.34, 0.12 + cos(a) * 0.08), accent,
 			Vector3(-25, rad_to_deg(a), 0))                                                    # the queen's frill
+
+
+## Specimen Zero (step 247, R3-16) — the Crucible's boss: a hunched grafted creature locked in a containment harness
+## mech (the game scales it x2.2, SpecimenZero.MODEL_SCALE). Heavy mech legs, a cage of alloy ribs round a creature
+## torso, a glowing core in its chest (nodes "core"), the emitter array on its shoulders (nodes "array": hidden when it
+## breaks), the creature's head pushed out through a collar, a grafted claw for a right arm and a harness ram on the left.
+func _r_specimen_zero() -> void:
+	model.gait = "walk"
+	limbs(model, Vector3(0.46, 1.0, 0.04), "legs", func(p: Node3D, _s: float):
+		part(p, "box", Vector3(0.44, 0.52, 0.46), Vector3(0, -0.06, 0), dark)                 # thigh frame
+		part(p, "box", Vector3(0.34, 0.52, 0.38), Vector3(0, -0.56, -0.02), metal)            # shin
+		part(p, "box", Vector3(0.56, 0.2, 0.78), Vector3(0, -0.9, -0.12), dark))              # foot
+	var h := hips_at(1.2)
+	part(h, "box", Vector3(0.95, 0.4, 0.75), Vector3(0, -0.15, 0), dark)                      # pelvis frame
+	part(h, "ball", Vector3(0.95, 0.85, 0.8), Vector3(0, 0.42, 0.05), main)                   # the creature's hunched torso
+	part(h, "ball", Vector3(0.6, 0.55, 0.5), Vector3(0, 0.3, -0.2), belly)
+	for k in 4:                                                                                # the cage's ribs
+		part(h, "box", Vector3(1.15, 0.07, 0.95), Vector3(0, 0.12 + k * 0.2, 0.02), metal)
+	var core := pivot(h, Vector3(0, 0.42, -0.42), "core")
+	part(core, "ball", Vector3(0.3, 0.3, 0.2), Vector3.ZERO, glow)                            # the core
+	part(core, "cyl", Vector3(0.42, 0.06, 0.42), Vector3(0, 0, 0.02), accent, Vector3(90, 0, 0))
+	pair(h, "box", Vector3(0.12, 0.3, 0.5), Vector3(0.52, 0.45, 0.3), accent)                 # vent housings
+	var arr := pivot(h, Vector3(0, 0.95, 0.15), "array")
+	for side in [1.0, -1.0]:                                                                   # the emitter array
+		part(arr, "box", Vector3(0.38, 0.2, 0.5), Vector3(0.48 * side, 0.0, 0), dark)
+		for j in 3:
+			part(arr, "cyl", Vector3(0.08, 0.36, 0.08), Vector3((0.36 + j * 0.12) * side, 0.12, -0.18), metal, Vector3(70, 0, 0))
+			part(arr, "ball", Vector3(0.07, 0.07, 0.07), Vector3((0.36 + j * 0.12) * side, 0.18, -0.35), glow)
+	var hd := pivot(h, Vector3(0, 0.88, -0.38), "Head")
+	model.head = hd
+	part(hd, "cyl", Vector3(0.5, 0.14, 0.5), Vector3(0, -0.05, 0.05), metal)                  # the collar
+	part(hd, "ball", Vector3(0.42, 0.34, 0.5), Vector3(0, 0.1, -0.12), main)                  # the creature's head
+	part(hd, "ball", Vector3(0.34, 0.16, 0.36), Vector3(0, 0.0, -0.3), belly)                 # jaw
+	eyes(hd, 0.045, Vector3(0.13, 0.17, -0.32), Vector3(0, -0.1, -1), 0.4, dark)
+	limbs(h, Vector3(0.72, 0.62, -0.05), "arms", func(p: Node3D, s: float):
+		if s > 0.0:   # the grafted claw
+			part(p, "ball", Vector3(0.36, 0.36, 0.36), Vector3(0, -0.05, 0), main)
+			part(p, "ball", Vector3(0.28, 0.62, 0.28), Vector3(0.04, -0.42, -0.05), main)
+			part(p, "box", Vector3(0.3, 0.08, 0.3), Vector3(0.04, -0.3, -0.05), metal)
+			for j in 3:
+				part(p, "cone", Vector3(0.08, 0.36, 0.08), Vector3(0.04 + (j - 1) * 0.1, -0.86, -0.12), accent, Vector3(160, 0, 0))
+			hand(p, Vector3(0.04, -0.8, -0.1), s)
+		else:         # the harness ram
+			part(p, "box", Vector3(0.3, 0.52, 0.3), Vector3(0, -0.26, -0.05), dark)
+			part(p, "box", Vector3(0.52, 0.48, 0.52), Vector3(0, -0.66, -0.1), metal)
+			part(p, "box", Vector3(0.56, 0.1, 0.56), Vector3(0, -0.44, -0.1), accent)
+			hand(p, Vector3(0, -0.7, -0.1), s))
 
 
 ## Leechling (step 127) — region 2's swarm: a small leech-slug, ribbed and dark, a round toothed
