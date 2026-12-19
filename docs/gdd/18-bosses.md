@@ -340,14 +340,14 @@ Known gap: the Breach's floor is vent lines, not raised platforms over a coolant
 crossing rather than the only one (R3-17 can sink the quarters' edges if the fight needs it). The kill counts `specimen_zero` (and
 `array_broken`) and opens the return portal.
 
-### Region 3's three fights at a glance (R3-20, before R3-19)
+### Region 3's three fights at a glance (R3-20, after R3-19: no retune)
 | | Patient Nine | Custodian | Specimen Zero |
 |---|---|---|---|
 | Kind | mini-boss | mini-boss | boss |
 | HP (base +per level) | 1,150 +100 | 1,350 +115 | 3,900 +250 |
 | Opening its move creates | stuck half out of a tank after a missed pipe run | open back after its Lockdown vent | break gauge, then the emitter array |
 | Phases | 2 (graft surge below half) | rotating moves | 3 (1 / 0.65 / 0.3), Meltdown last |
-| Bot fight | ~38 s | ~77 s | not timed yet (R3-19) |
+| Bot fight | ~38 s | ~77 s | ~61 s (R3-19, player Lv 52; the Matriarch 70-90 s) |
 | Drop | Override Key | its unique | Zero Core, Epic or better first clear |
 
 ### Rewards, records, goals (step 258, as the Matriarch)

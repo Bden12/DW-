@@ -467,7 +467,7 @@ Check: `tools/sh/check.sh --region gloamfen --at dungeon`.
 ### The Aetherworks Grounds (steps 226-230, plan rows R3-08 to R3-11)
 Region 3's field (`scripts/world/aetherworks_field.gd`, map from `tools/aetherworks_map.py`, 51x54): the lab dome stands in the
 middle, always in view and never crossable, with the campus ring round it. Level band 30-35, +8 on every mode (`Tuning.AETHERWORKS_LEVEL_BONUS`)
-= **Lv 38-43** on Normal (before R3-19).
+= **Lv 38-43** on Normal (R3-19 changed nothing).
 
 | District | What it asks | Pieces |
 |---|---|---|
@@ -522,8 +522,8 @@ pen's two coolant vents wake (tag `pn_vents`). Two phases, as fits a mini-boss. 
 The bot's fight takes about 38 s (one pipe run whose burst caught it, so no stuck window; one heal denied, its blows broke
 the tank; toppled twice); the bot checks it fought in the pen and ran the pipes. Balance is R3-19's.
 
-### Region 3 numbers (R3-20, before R3-19)
-*Written at R3-20 from what is on `main`; every number marked "before R3-19" can still move when the balance pass (step 265) lands: refresh these tables then.*
+### Region 3 numbers (R3-20, after R3-19: no retune)
+*Written at R3-20 from `main` after R3-19 (step 265) closed with no retune: the numbers are the shipped ones, Normal only measured; Hard is not.*
 
 | | Value | Source |
 |---|---|---|
@@ -534,6 +534,7 @@ the tank; toppled twice); the bot checks it fought in the pen and ran the pipes.
 | Custodian | HP 1,350 +115/level; bot fight ~77 s | step 249 |
 | Specimen Zero | the Matriarch's row (3,900 +250/level) by decision D12; Lv 52 on Normal against a Lv 55 player, 67 against 70 on Hard | step 258 |
 | Clear time ranks | S 12:00, A 17:00, B 23:00, C 31:00 (provisional) | `Records.TIMES` |
+| R3-19 (step 265, Normal, one run per build, no retune) | skilled-player damage share of max HP, field: random gear 703%, crit build 454%, tank build 86%; worst Crucible rooms 105-184% (generators 1 and 2, lab 2) on random gear, 61-134% on the crit build, against region 1's ~45-51% ambush baseline. Arrival: Hollow clear gives Lv 41-42. Hits to kill: Zero 143, Patient Nine 47, Custodian 142. Not measured: Hard, Chill jumps and lasers, repeats | `docs/handoff/r3-19-balance.md` |
 | Lockdown Siege | 7 waves (Hard 8), 91 walkers | GDD 19 |
 | Perf | `aetherworks` 1,742 calls / 1.20M triangles, `crucible` 864 / 255k | docs/perf, step 268 |
 

@@ -291,5 +291,5 @@ widest Grounds view; a camera inside the dome's rock draws only 178 calls, so th
 
 The Grounds sit on the field budget's line (2,000 / 1.2M), like Saltmere's vista and Gloamfen; the Crucible well under the
 dungeon budget (2,500 / 1.4M). Region 3's bigger packs (+25%) are not in either view: no fight-heavy count was added, since
-`crowd` and `flock` already stand for the densest field fights. Counts before R3-19: a balance pass that changes pack sizes
+`crowd` and `flock` already stand for the densest field fights. Counts as shipped: a balance pass that changes pack sizes
 moves them a little.

@@ -15,7 +15,7 @@
   3 s; if the ring fills every wreck inside it (`RobotWreck.reboot`) stands up again.
 - Rough / not yet: no models for the pods, fences or core beyond primitives; sounds borrow existing cues; numbers untuned (R3-19). (R3-09's three relays and the blast-door console, step 227, power the doors before the siege can start.) Check: `check.sh --region aetherworks --at siege`.
 
-**Siege table (R3-20, before R3-19)**
+**Siege table (R3-20, after R3-19: no retune)**
 | | Saltmere Gate Siege | Blight Siege | Lockdown Siege |
 |---|---|---|---|
 | Waves (Hard) | 5 | 6 (7) | 7 (8) |

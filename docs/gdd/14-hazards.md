@@ -143,7 +143,7 @@ Each set is a signature hazard plus supporting ones. Items marked **(new status)
 - **Tripwire**: no damage; raises the alarm (three pips, then a lockdown and a drop pod).
 - **Coolant vent**: an erupting point that Chills. **Conveyor**: a zone that carries you (and enemies). **Shock floor** shared from the Spire.
 
-Region 3 at a glance (R3-20, before R3-19; damage is a share of max HP, `LaserHazard`, `FloorHazard`; Compendium has the live numbers per mode):
+Region 3 at a glance (R3-20, no retune by R3-19; damage is a share of max HP, `LaserHazard`, `FloorHazard`; Compendium has the live numbers per mode):
 
 | Hazard | Warn | Hurts | Where first taught |
 |---|---|---|---|

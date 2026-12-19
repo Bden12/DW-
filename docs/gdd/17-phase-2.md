@@ -633,7 +633,7 @@ Original sketch: Returning **Mirebulb** and **Hexlantern**, mostly as Venom.
 | Hollowstump | mimic | a stump that unfolds; drops what a chest would |
 | (returning) Mirebulb, Hexlantern | caster, support | Venom and Shade variants |
 
-### Region 3: a rogue research lab (Thunder, Fire), built (steps 213-258; balance R3-19 and docs R3-20 follow)
+### Region 3: a rogue research lab (Thunder, Fire), built (steps 213-258; balance measured R3-19, docs R3-20)
 **Plan: [PLAN-region3.md](../PLAN-region3.md).** The Aetherworks Grounds (a campus ring round the lab dome, three power
 relays, the alarm, the Lockdown Siege) → the Crucible (three wings round a containment atrium; powering a wing re-arms its
 security; mini-bosses Patient Nine and the Custodian, then Specimen Zero). Cast of 6 reused + 3 evolved from region 2 (Voltoad from the Gloomtoad,

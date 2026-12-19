@@ -298,8 +298,8 @@ no Overseer needed; break the arm and it does not). A broken module pays one ext
 
 Sounds: `overseer_order`, `overseer_focus`. Models: `overseer` (9.5k tris), `guard_drone` (4.2k), `repair_drone` (5.4k). Bot counters: `Enemy.lockdowns`, `Enemy.focus_calls`.
 
-## Region 3 roster (R3-20, before R3-19)
-*Written at R3-20 from what is on `main`; every number marked "before R3-19" can still move when the balance pass (step 265) lands: refresh these tables then.*
+## Region 3 roster (R3-20, after R3-19: no retune)
+*Written at R3-20 from `main` after R3-19 (step 265) closed with no retune: the numbers are the shipped ones, Normal only measured; Hard is not.*
 
 | Kind | Role, element | Family | HP (base +per level) | Where | Rule that matters |
 |---|---|---|---|---|---|
