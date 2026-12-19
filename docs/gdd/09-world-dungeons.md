@@ -568,7 +568,7 @@ are rolled per run, so old saves are unaffected. Blightroot Hollow rolls them ov
 
 ![Stump circle: gold glint, green wisps, plain moss](../screenshots/s134-event-stumps.png)
 
-### Hidden-room events (planned, Dec 2026; HR-0 built, step 264; HR-1 built, step 266; HR-5 built, step 272)
+### Hidden-room events (planned, Dec 2026; HR-0 built, step 264; HR-1 built, step 266; HR-3 built, step 270; HR-5 built, step 272)
 A second layer on top of the `e` alcove events: **side rooms that are walled off on most runs** and open only when their
 event rolls. On the map they are a new cell letter (a free one in `TileLayout`) behind a plain wall; unrolled, the wall
 stays solid and the room never shows on the minimap. Rolled, the opening is telegraphed (rumble, dust, a crack of light,
@@ -610,8 +610,17 @@ Build steps (one per session, each its own step number; tests in `tests/unit/tes
   cell (`snap_visual()`), `add_lasting(&"injury")`, unopened chests lost (hidden, disabled). Left in time: nothing.
   All on `DungeonEvents.advance` (`DungeonEventKit.tick_sealed`). Sounds: `vault_rock_warn`, `vault_rock_fall`,
   `vault_rumble`, `vault_seal`. Gallery: `render.sh event_gallery out.png sealed vault [start|tell|open|collapse]`.
-  **HR-2** Mimic hoard. **HR-3** Sinking sands (the quicksand zone and its sink meter belong in
-  `FloorHazard` and GDD 14). **HR-4** Rift pocket. **HR-5** Beast's den.
+  **HR-2** Mimic hoard. **HR-3** Sinking sands. **Built (step 270):** `SinkingSands` (`scripts/world/sinking_sands.gd`), kind `sands`, in
+  `SEALED_KINDS`. The quicksand zone and its sink meter are `FloorHazard.Kind.SAND` (GDD 14): one per room cell but the
+  neck, ticked by `DungeonEvents.advance`. The meter fills in `SAND_SINK_TIME` 4 s while you move under `SAND_MOVE_SPEED`
+  and bleeds while you move on, jump or stand on a slab; full: spat out at the entrance, `add_lasting(&"sand_choked")`,
+  plinth unclaimed (try again). A plinth in the cell farthest from the neck holds a `hidden_chest` (extra roll = the
+  region material) plus `SAND_PLINTH_SHARDS`/`GOLD`. One slab per other cell; `SAND_SLAB_CRUMBLE` 40% are cracked (darker),
+  never the first: stood on they shake 0.8 s with dust, drop, and rise after 8 s. Two Siltmaws (`SAND_BURROWERS`) surface
+  every 14 s after the first step in, each after a 1.6 s ripple, growing mound and red circle. At 22 s a vortex pulls
+  (`SAND_PULL`) toward the plinth with a red ring at its lip. Sounds: `sand_pour`, `sand_heartbeat`, `sand_drag`,
+  `slab_crack`, `sand_ripple`. Gallery: `render.sh event_gallery out.png sealed sands [start|tell|open|sink]`.
+  **HR-4** Rift pocket. **HR-5** Beast's den.
   **HR-5 built (step 272):** `BeastsDen` (`scripts/world/beasts_den.gd`), kind `den`, in `SEALED_KINDS`. One named
   Elite of the set's regular kind (`BeastsDen.ELITES`: Gloamfen's Gloomtoad, titled Den-mother; no adds) with a
   breakable sac (`BeastPart`, `Tuning.DEN_PART_HITS` 3 blows): broken it leaves the Elite Numb for good, stops the
