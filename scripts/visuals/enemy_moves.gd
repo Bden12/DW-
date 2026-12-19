@@ -492,6 +492,28 @@ const KEYS := {
 		[0.0, {"lean": 0.3, "lunge": 0.2, "stance": 0.3}, "io"],
 		[0.6, {"lean": 0.15, "roll": 0.05, "stance": 0.2}, "io"],
 		[1.0, {}, "io"]],
+	# --- Custodian (step 249): the Bulwark's frame, twice the size, slower and more deliberate. The bash
+	# cocks the shield arm far back (held) and drives it; the plant (held: Lockdown and the sweep's tell) rears
+	# both arms up, chest lit; the vent hunches forward, back panel open, arms hanging (held: the punish);
+	# toppled it lists to one side, a leg buckled.
+	"cu_ready": [
+		[0.4, {"arm": -1.3, "off": -0.9, "lean": -0.16, "sq": 0.08, "twist": 0.3, "stance": 0.2}, "io"],
+		[1.0, {"arm": -1.45, "off": -1.0, "lean": -0.2, "sq": 0.1, "twist": 0.34, "stance": 0.22}, "io"]],
+	"cu_bash": [
+		[0.3, {"arm": 0.2, "lean": 0.3, "lunge": 0.4, "sq": -0.08, "twist": -0.2, "stance": 0.25}, "out"],
+		[0.6, {"arm": 0.1, "lean": 0.22, "lunge": 0.3, "stance": 0.25}, "out"],
+		[1.0, {}, "io"]],
+	"cu_plant": [
+		[0.4, {"arm": -2.2, "off": -2.2, "lean": -0.15, "rise": 0.08, "sq": 0.1, "stance": 0.3}, "io"],
+		[1.0, {"arm": -2.4, "off": -2.4, "lean": -0.18, "rise": 0.1, "sq": 0.12, "stance": 0.32}, "io"]],
+	"cu_vent": [
+		[0.3, {"lean": 0.5, "sq": 0.15, "rise": -0.1, "head": 0.4, "arm": 0.6, "off": 0.6, "stance": 0.35}, "out"],
+		[0.65, {"lean": 0.55, "sq": 0.18, "rise": -0.12, "head": 0.45, "arm": 0.5, "off": 0.5, "roll": 0.03, "stance": 0.35}, "io"],
+		[1.0, {"lean": 0.5, "sq": 0.16, "rise": -0.1, "head": 0.4, "arm": 0.6, "off": 0.6, "stance": 0.35}, "io"]],
+	"cu_topple": [
+		[0.25, {"roll": 0.5, "rise": -0.25, "sq": 0.2, "lean": 0.2, "arm": -0.4, "off": 0.5}, "out"],
+		[0.8, {"roll": 0.55, "rise": -0.28, "sq": 0.22, "lean": 0.2, "arm": -0.2, "off": 0.7}, "io"],
+		[1.0, {}, "io"]],
 	"bw_boot": [
 		[0.3, {"sq": 0.25, "rise": -0.12, "head": 0.3, "arm": 0.5, "off": 0.5, "lean": 0.1}, "in"],
 		[0.6, {"sq": -0.1, "rise": 0.04, "head": -0.2, "arm": -0.3, "off": -0.3}, "out"],
@@ -998,14 +1020,14 @@ const CONTACT := {"gh_bite": 0.25, "gh_bite2": 0.22, "rc_stomp": 0.72, "gh_leap"
 	"wc_sweep": 0.3, "wc_sweep2": 0.3, "wc_thrust": 0.35, "wc_throw": 0.55,
 	"bm_sweep": 0.3, "bm_sweep2": 0.3, "bm_thrust": 0.35, "bm_throw": 0.55, "bm_slam": 0.3,
 	"sm_bite": 0.25, "sm_snap": 0.45, "rl_lash": 0.7, "rl_throw": 0.55,
-	"bc_snip": 0.3, "bc_slam": 0.7, "bc_sweep": 0.55, "sn_lock": 0.9, "bw_bash": 0.3, "bw_pound": 0.7, "sg_swing": 0.9, "gr_rake": 0.15, "tp_snap": 0.3, "tp_jet": 0.12, "tp_burst": 0.12,
+	"bc_snip": 0.3, "bc_slam": 0.7, "bc_sweep": 0.55, "sn_lock": 0.9, "bw_bash": 0.3, "bw_pound": 0.7, "cu_bash": 0.3, "sg_swing": 0.9, "gr_rake": 0.15, "tp_snap": 0.3, "tp_jet": 0.12, "tp_burst": 0.12,
 	"rc_burst": 0.25, "mb_pop": 0.3,
 	"sp_spit": 0.45, "hs_snap": 0.3, "hs_spit": 0.12, "hs_burst": 0.12,
 	"gt_swipe": 0.25, "gt_slam": 0.7, "tw_smash": 0.3, "tw_rip": 0.25,
 	"rs_rake": 0.25, "rs_drag": 0.45, "vt_swipe": 0.25, "vt_slam": 0.7, "cs_rake": 0.22, "cs_drag": 0.4, "gm_flop": 0.15, "gm_lash": 0.25, "gm_stomp": 0.55,
 	"pn_swipe": 0.22, "pn_burst": 0.2, "sz_slam": 0.15}
 
-const HOLDS := ["gh_coil", "rc_lower", "rc_curl", "sw_rear", "mb_root", "hx_tether", "sg_shield", "sg_brace", "wc_ready", "wc_order", "wc_horn", "ov_ready", "ov_order", "sm_gape", "bc_ready", "bc_crouch", "sn_aim", "bw_ready", "bw_brace", "gr_rear", "tp_ready", "tp_aim", "lev_call", "lev_rear", "rc_fuse", "mb_wilt", "sp_rear", "hs_ready", "hs_aim", "hs_dig", "bm_ready", "bm_order", "bm_horn", "bm_burrow", "gt_ready", "gt_crouch", "gt_aim", "lt_coil", "lt_cling", "rs_ready", "vt_ready", "vt_crouch", "vt_aim", "vt_croak", "sl_coil", "sl_cling", "cs_ready", "tw_ready", "tw_root", "tw_stamp", "tw_heave", "tw_stuck", "gm_swell", "gm_aim", "gm_lodged", "gm_rain", "gm_sunk", "pn_ready", "pn_crouch", "pn_stuck", "pn_gulp", "sz_flare", "sz_sweep", "sz_vent", "sz_coil", "sz_pinned"]
+const HOLDS := ["cu_ready", "cu_plant", "cu_vent", "gh_coil", "rc_lower", "rc_curl", "sw_rear", "mb_root", "hx_tether", "sg_shield", "sg_brace", "wc_ready", "wc_order", "wc_horn", "ov_ready", "ov_order", "sm_gape", "bc_ready", "bc_crouch", "sn_aim", "bw_ready", "bw_brace", "gr_rear", "tp_ready", "tp_aim", "lev_call", "lev_rear", "rc_fuse", "mb_wilt", "sp_rear", "hs_ready", "hs_aim", "hs_dig", "bm_ready", "bm_order", "bm_horn", "bm_burrow", "gt_ready", "gt_crouch", "gt_aim", "lt_coil", "lt_cling", "rs_ready", "vt_ready", "vt_crouch", "vt_aim", "vt_croak", "sl_coil", "sl_cling", "cs_ready", "tw_ready", "tw_root", "tw_stamp", "tw_heave", "tw_stuck", "gm_swell", "gm_aim", "gm_lodged", "gm_rain", "gm_sunk", "pn_ready", "pn_crouch", "pn_stuck", "pn_gulp", "sz_flare", "sz_sweep", "sz_vent", "sz_coil", "sz_pinned"]
 
 ## On-death moves: the only ones a corpse plays after "die" (see DeathEffects).
 const DEATH := ["rc_fuse", "rc_burst", "mb_wilt", "mb_pop"]
@@ -1030,6 +1052,7 @@ const BASIC := {
 	"Brinecrab Sentinel": {"windup": "bc_ready", "strike": "bc_snip"},
 	"Sentry": {"emerge": "sn_deploy"},
 	"Bulwark": {"windup": "bw_ready", "strike": "bw_bash", "block": "bw_block", "emerge": "bw_boot"},
+	"Custodian": {"windup": "cu_ready", "strike": "cu_bash", "block": "bw_block"},
 	"Tidepot": {"windup": "tp_ready", "strike": "tp_snap", "emerge": "tp_unfold"},
 	"Sporewing": {"shot": "sp_spit"},
 	"Hollowstump": {"windup": "hs_ready", "strike": "hs_snap", "emerge": "hs_unfold"},

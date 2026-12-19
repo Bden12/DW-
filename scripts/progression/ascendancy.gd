@@ -19,6 +19,8 @@ const FEATS := [
 	{"id": &"spire_fast", "title": "Quick Tide", "desc": "Clear the Drowned Spire in 12 minutes.", "goal": &"spire_fast"},
 	{"id": &"matriarch", "title": "Queen of the Mere", "desc": "Defeat the Gloam Matriarch.", "goal": &"matriarch"},
 	{"id": &"hollow_hard", "title": "The Hollow, Harder", "desc": "Clear Blightroot Hollow on Hard.", "goal": &"hollow_hard"},
+	{"id": &"zero", "title": "Specimen Zero", "desc": "Defeat Specimen Zero.", "goal": &"zero"},
+	{"id": &"crucible_hard", "title": "The Crucible, Harder", "desc": "Clear the Crucible on Hard.", "goal": &"crucible_hard"},
 	{"id": &"distorted_spire", "title": "Warped Spire", "desc": "Clear the Drowned Spire Distorted.", "kill": &"distorted_drowned_spire"},
 	{"id": &"distorted_hollow", "title": "Warped Hollow", "desc": "Clear Blightroot Hollow Distorted.", "kill": &"distorted_blightroot_hollow"},
 	{"id": &"no_disk", "title": "Bare Hands", "desc": "Beat the Leviathan without using a disk.", "goal": &"no_disk"},
