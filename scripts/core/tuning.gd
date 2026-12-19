@@ -641,7 +641,7 @@ const TREE_REFUND := 0.70
 const TREE_HUB_SWAP_FEE := 600
 ## Step 241: the form trees' layout version. A save with an older one gets every shard it spent in form trees back
 ## in full (element trees untouched): T3 bumps it to 2 when the web trees replace the old arms.
-const TREE_VERSION := 1
+const TREE_VERSION := 2
 ## Step 167 (B14, GDD 22 Element trees): five trees bought with shards AND Aether Cores of that element.
 ## A premium on purpose (about 4x the passive prices). Step 172 (B15): cores gate only notables and the keystone
 ## (a primary 5 cores, about 14 Distorted clears at a boss core chance of ~0.35; was 14 cores, ~40 clears).

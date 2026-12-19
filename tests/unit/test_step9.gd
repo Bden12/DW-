@@ -11,7 +11,7 @@ func _rich_progress() -> PlayerProgress:
 	p.xp = 321
 	p.mode = Enums.Mode.HARD
 	p.tech.values[Enums.WeaponType.BLUNT] = 456.5
-	p.tree_nodes[&"cindrel"] = {&"claw0": 120, &"claw1": 130}   # step 158: the passive trees replaced bought stats
+	p.tree_nodes[&"cindrel"] = {&"claw_a": 120, &"claw_spark_0": 130}   # step 158: the passive trees replaced bought stats
 	p.shards_carried = 12
 	p.shards_banked = 3400
 	p.gold = 987
