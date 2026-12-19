@@ -245,7 +245,7 @@ func _sync_status_fx() -> void:
 		var fx: Node3D = _status_fx.get(kind)
 		if fx != null and is_instance_valid(fx):
 			continue
-		if StatusFx.has_look(kind):
+		if StatusFx.has_look(kind) and FxKit.enabled:
 			fx = StatusFx.make(kind, maxf(_body_height, 0.8), hit_radius())
 		else:
 			fx = SpellFx.status_effect(kind, maxf(_body_height, 0.8), hit_radius() * 1.05)

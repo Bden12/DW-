@@ -1,4 +1,4 @@
-# VFX rework: the build-system effects (steps 179, 187, 253: V5–V7, V9 built)
+# VFX rework: the build-system effects (steps 179, 187, 252, 253: V5–V9 built)
 
 Steps 150–170 (builds plan B2–B14) added reactions, statuses, trigger chips, relics, element
 keystones and Distorted dungeons. Most of their effects are blockouts: primitive boxes and spheres
@@ -102,7 +102,7 @@ sound plays from the effect's own moment (`Sfx.play`).
    reactions** (with Arc Bleed's new hue). Old vs new strips → owner verdict (as `sfx-rework`).
 2. **V6 statuses**: the 8 missing on-body statuses and buffs, plus the cap of 2 drawn at once.
 3. **V7 procs**: barrier shell, echo strike, chip glint, heal or MP ring.
-4. **V8 polish**: `ElementFx` on the shared shader, and the existing 5 status loops moved onto the skin.
+4. **V8 polish** (built, step 252): `ElementFx` on the shared shader, and the existing 5 status loops moved onto the skin.
 5. **V9** (built, step 253): Distortion Engine, Aether Cores, curse sign, and the Forge corruption flourish.
 
 Each step: gallery strips plus one Vulkan screenshot, `bench.sh` counts, unit tests, then a
@@ -148,8 +148,19 @@ Each step: gallery strips plus one Vulkan screenshot, `bench.sh` counts, unit te
   barrier holds, flashes when a blow eats into it and bursts into shards when it breaks.
 - Gallery sets: `tools/sh/render.sh fx_gallery out.png statuses` and `... procs`; frames in
   `docs/art/fx/statuses.png` and `docs/art/fx/procs.png`. Test: `tests/unit/test_step187.gd`.
-- Next: V8 (ElementFx and the old five status particles onto the shared shader), V9 (Distortion
-  Engine, Aether Cores, a curse sign, the Forge corruption flourish).
+## Built (step 252: V8 polish)
+
+- `ElementFx.play` rebuilt on `FxKit`/`fx_erode` (pyre: flame tongues, ring and thrown embers; tide: two
+  rings and arcing droplet ribbons; storm: a slanted bolt with a soft wide twin, forks and a ring; maw:
+  a collapsing dark core, a tilted rim and shards pulled in; quake: two rings and a ring of rock slabs).
+  Same shapes, same single light flash, but built up, held and eroded away. The flat-solid version stays
+  as `_play_old` for `SHARDFALL_NO_BUILDFX`.
+- The five old status loops now live in `StatusFx` beside the other nine: Burn (flame tongues up the skin),
+  Shock (flickering jagged arcs round the torso), Chill (see-through frost crust with crystals), Numb
+  (pale rings settling over the legs), Poison (stain ring and rising green clouds). `Combatant._sync_status_fx`
+  uses `StatusFx` when `FxKit.enabled`, else the `SpellFx` particles (still there as the fallback).
+- Gallery sets: `render.sh fx_gallery out.png loops` and `... elements`; frames in `docs/art/fx/loops.png`
+  and `docs/art/fx/elements.png`.
 
 ## Built (step 253: V9 Distorted-run effects and the Forge flourish)
 
@@ -168,5 +179,4 @@ Each step: gallery strips plus one Vulkan screenshot, `bench.sh` counts, unit te
 - Gallery: `tools/sh/render.sh fx_gallery out.png distort` (engine, core, curse) or `curse` alone;
   frames in `docs/art/fx/distort.png`. Test: `tests/unit/test_step253.gd`. `fx_gallery.gd` sets the
   distortion on the dungeon, not the player: the arena rewrites `player.distortion` every frame.
-- Not covered: the flourish is menu-only (no render of it; it is plain `_draw`). V8 (ElementFx and
-  the old five status loops) is still open (step 252).
+- Not covered: the flourish is menu-only (no render of it; it is plain `_draw`). V8 landed in step 252.
