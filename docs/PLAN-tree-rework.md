@@ -103,7 +103,7 @@ Magmaul status: all notables picked.
 | T2 | `PassiveTree` web layout, either/or hubs, paid hub swap, lock-on-evolve, 100% save migration | `--full` — **built, step 241** |
 | T3 | Content: three trees, themed smalls; name check vs traits, ascendancy, element trees, chips | unit + `--smoke` — **built, step 251** |
 | T4 | Radial map page (GDD 16, `ui-feature`, `menu-fit`) | `screenshot_camp` + menu-fit — **built, step 255** |
-| T5 | Balance pass (skill `balance-pass`); GDD 22 updated (`docs-sync`) | balance runs |
+| T5 | Balance pass (skill `balance-pass`); GDD 22 updated (`docs-sync`) | balance runs — **done, step 257** (table pass: Bloodied Edge 35%, hub swap 1,500 gold) |
 Avalanche (combo cap) touches every weapon family's `MoveSets` and finisher chips/relics/Prime: test it
 on each family in T1.
 
