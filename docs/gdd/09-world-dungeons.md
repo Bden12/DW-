@@ -478,7 +478,7 @@ back is harder than the way in.
 | Entrance corridor, hall `A` | a shock floor alone, then shock panels in the hall's corners and its two-wave ambush (no sweep: never the region's first ambush) |
 | West: Research Labs | a **laser gate** taught alone, lab `B` (**scan bar** sweep), a **low sweeper** to jump, lab `C` (**twin bars**), generator 1 in `D` (opens the north door `g`: backtrack 1; the way back loops to the hall); shrine 2 `u`; secret `Y` (the vent duct) |
 | North: Specimen Holding | tank hall `H` (coolant vents, hatching Splicerlings, Cablestalkers), a conveyor and coolant corridor, cryo lab `I` (**cross** sweep), the combination room `N` (a warband for now; its puzzle is R3-14), Patient Nine's pen `F` (a Splicerling and Voltoad pack until R3-15; clearing it drops the **Override Key**), generator 2 in `G`; secret `X` the **Trial of the Grid** (four bloom plates under two low sweepers), secret `V` the **Trial of the Swarm** (four cracked tanks) |
-| East: the Reactor | the key door `K` (backtrack 2), the **safe room** `Q` (no spawns, a lab terminal), the reactor lobby `O` (**rotor** sweep), the Climb's pool `f` and the gantry `U` where the Custodian will guard generator 3 (R3-14, R3-15b); secret `Z` the Hard Elite room `h` |
+| East: the Reactor | the key door `K` (backtrack 2), the **safe room** `Q` (no spawns, a lab terminal), the reactor lobby `O` (**rotor** sweep), the Climb's pool `f` and the gantry `U` where the **Custodian** guards generator 3 (R3-14, R3-15b); secret `Z` the Hard Elite room `h` |
 | Below the lift | `<` shrine 3 `z` then the arena `M` (a plain room until R3-16) |
 
 **Step 244 (R3-14) added:**
@@ -488,8 +488,10 @@ back is harder than the way in.
 - **Dressing:** lab, tank and reactor room themes from the wall kit (a proper prop pass with Blender props is still open).
 - **Bot:** `--region aetherworks --at dungeon` walks the whole route: Climb, generator 3, the lift down, shrine 3 and the arena's door. The plan's alarm in wings 1 and 3 is still not built.
 
+**Step 249 (R3-15b) added the Custodian** (`Custodian`, `custodian.gd`): alone on the gantry `U` (a placed NORMAL entry, no padding adds) with generator 3 behind it; clearing the room frees the generator and drops its boss unique. A Bulwark's frame at x2, plated (a soft back), Shock-short-circuitable. **Lockdown** (red circle 1.2 s, then four posts on a square that closes from 10 m to 5.5 m over 9 s; two blows break a post and darken its two beams) always ends in a **vent** (back panel open 2.5 s, x1.5 damage, break gauge x2, plates and shield down); a low **sweep** (red circle, then a chest beam turns once: jump it); the shield bash is the basic. Phase 2 (half health) closes the square to 4.2 m in 7 s and turns the beam in 2.0 s. Break gauge 20% of max HP (x1.25 each time), a short-circuit fills 40% of it, topple 3 s. Numbers: `Tuning.CU_*`, `Custodian` consts.
+
 Security sweeps (GDD 14): one per ambush room, asleep until its doors slam and again once it is cleared (or reset by a knock-out);
-no Voltoad and no Cablestalker fights in a sweep room on Normal. Not built yet: the alarm in wings 1 and 3; Patient Nine (R3-15); the Custodian (R3-15b); Specimen Zero (R3-16).
+no Voltoad and no Cablestalker fights in a sweep room on Normal. Not built yet: the alarm in wings 1 and 3; Patient Nine (R3-15); Specimen Zero (R3-16).
 Bot: `tools/sh/check.sh --region aetherworks --at dungeon`.
 
 ### Dungeon events (step 134)

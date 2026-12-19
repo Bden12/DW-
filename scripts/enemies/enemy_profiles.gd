@@ -388,6 +388,13 @@ const DATA := {
 		"charge_speed": 14.0, "leads_underling": true},
 	# Step 149: Blightroot Hollow's mini-boss. Rooted: it turns slowly (its back is a place to stand)
 	# and its bark guards the front arc (the claw-guard hook); thorn lines, a root ring, the Uproot charge.
+	# Step 249 (R3-15b): the Crucible's second mini-boss. The Bulwark's guard and shield bash, much slower to turn;
+	# its Lockdown, sweep and vent are Custodian's. Plated all round but the back (plate_arc), so its back panel
+	# (open while it vents) is the soft spot.
+	"Custodian": {"pattern": "guard", "family": "robot", "plates": 6, "plate_arc": 200.0, "sight": 14.0, "cone": 160.0,
+		"hearing": 10.0, "notice": 0.5, "leash": 0.0, "turn": 1.3, "ring": 5.0,
+		"reach": 3.6, "windup": 0.75, "recover": 1.0, "bash_shove": 9.0, "guard_arc": 130.0, "guard_mult": 0.2,
+		"special": "boss", "special_range": [0.0, 30.0], "special_cd": [3.0, 4.2], "tell": 1.0},
 	"Thornwarden": {"pattern": "brute", "sight": 10.0, "cone": 140.0, "hearing": 8.0, "notice": 0.5,
 		"leash": 0.0, "turn": 1.3, "ring": 4.0,
 		"reach": 2.6, "windup": 0.75, "recover": 0.9,

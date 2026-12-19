@@ -162,6 +162,11 @@ static func enemy_clips(id: StringName) -> Array:
 			c = [["deploy", [[0.0, "sn_deploy", 0.9]], []],
 				["lock", [[0.0, "sn_aim", float(sp.tell)], [float(sp.tell), "sn_lock", float(sp.lock_time) / EnemyMoves.CONTACT["sn_lock"]],
 					[float(sp.tell) + float(sp.lock_time) / EnemyMoves.CONTACT["sn_lock"], "sn_recoil", float(sp.lock_recover)]], []]]
+		&"custodian":
+			c = [["bash", [[0.0, "cu_ready", 0.75], [0.75, "cu_bash", 0.5]], []],
+				["plant", [[0.0, "cu_plant", 1.2]], []],
+				["vent", [[0.0, "cu_vent", 2.5]], []],
+				["topple", [[0.0, "cu_topple", 1.5]], []]]
 		&"bulwark":
 			var bp: Dictionary = EnemyProfiles.DATA["Bulwark"]
 			c = [["bash", [[0.0, "bw_ready", float(bp.windup)], [float(bp.windup), "bw_bash", 0.4]], []],

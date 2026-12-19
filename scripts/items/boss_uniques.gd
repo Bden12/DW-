@@ -6,7 +6,7 @@ extends RefCounted
 
 
 ## Mini-bosses roll at Tuning.BOSS_UNIQUE_MINI_MULT (the kill passes its own rank; this list is for the Compendium).
-const MINI: Array[StringName] = [&"sluiceguard", &"thornwarden"]
+const MINI: Array[StringName] = [&"sluiceguard", &"thornwarden", &"custodian"]
 
 
 ## The uniques of a boss (by its Goals kill key).

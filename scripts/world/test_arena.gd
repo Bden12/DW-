@@ -1033,6 +1033,8 @@ func _on_room_sealed(r: AmbushRoom) -> void:
 			hud.banner("Sluiceguard")
 		&"thornwarden":
 			hud.banner("Thornwarden")
+		&"custodian":
+			hud.banner("Custodian")
 		&"boss":
 			hud.banner(dungeon.boss_title)
 		_:
@@ -1240,6 +1242,8 @@ func _on_enemy_died(who: Combatant) -> void:
 	var at: Vector3 = (e as SpireLeviathan).drop_point() if e is SpireLeviathan else (
 		(e as GloamMatriarch).drop_point() if e is GloamMatriarch else e.global_position)
 	match e.kind:
+		"Custodian":
+			progress.add_kill(&"custodian")   # step 249: its gantry's clearing leaves generator 3 free (Crucible)
 		"Thornwarden":
 			progress.add_kill(&"thornwarden")   # its room's clearing drops the Rot Key (BlightrootHollow)
 		"Sluiceguard":

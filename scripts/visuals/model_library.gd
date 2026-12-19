@@ -25,7 +25,7 @@ const ELEMENT_PALETTE := {
 const IDS: Array[StringName] = [&"cindrel", &"pyrefang", &"magmaul", &"gristlehop", &"mirebulb",
 	&"rustcarapace", &"stormwing", &"hexlantern", &"sluiceguard", &"spire_leviathan", &"warcaller",
 	&"siltmaw", &"reedlash", &"brinecrab_sentinel", &"gullrake", &"tidepot", &"warden", &"mender",
-	&"sporewing", &"hollowstump", &"bogmarshal", &"gloomtoad", &"leechling", &"rootstalker", &"voltoad", &"splicerling", &"cablestalker", &"thornwarden", &"gloam_matriarch", &"sentry", &"bulwark", &"overseer", &"guard_drone", &"repair_drone"]
+	&"sporewing", &"hollowstump", &"bogmarshal", &"gloomtoad", &"leechling", &"rootstalker", &"voltoad", &"splicerling", &"cablestalker", &"thornwarden", &"gloam_matriarch", &"sentry", &"bulwark", &"overseer", &"guard_drone", &"repair_drone", &"custodian"]
 
 ## People (NPCs): the same rig and art pipeline, but not enemies (no slice-content entry).
 const NPC_IDS: Array[StringName] = [&"scout", &"traveler", &"keeper_disk", &"keeper_chip",
@@ -1421,6 +1421,16 @@ func _r_warcaller() -> void:
 ## 3 m tall: a barrel trunk under overlapping bark plates, a mossy hump with thorns, a small head
 ## sunk between the shoulders (two glowing knots for eyes), thick root-bound legs splaying into
 ## the ground, a root-knot maul for a right fist and a long-clawed root hand on the left.
+## The Custodian (step 249, R3-15b): the Bulwark's frame (the game scales it x2, Custodian.MODEL_SCALE) with a
+## glowing sweeper emitter ring on the chest, a back vent panel (its heat sink) and a tall sensor mast.
+func _r_custodian() -> void:
+	_r_bulwark()
+	var h := model.hips
+	part(h, "cyl", Vector3(0.5, 0.1, 0.5), Vector3(0, 0.3, -0.62), glow, Vector3(90, 0, 0))   # emitter ring
+	part(h, "box", Vector3(0.7, 0.5, 0.06), Vector3(0, 0.3, 0.68), glow)                      # vent panel
+	part(h, "cyl", Vector3(0.05, 0.7, 0.05), Vector3(0.3, 1.0, 0.3), dark)                    # mast
+
+
 func _r_thornwarden() -> void:
 	model.gait = "walk"
 	limbs(model, Vector3(0.42, 1.12, 0.04), "legs", func(p: Node3D, _s: float):
