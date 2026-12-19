@@ -3,12 +3,12 @@
 
 The cut is built on the music's beat grid: the bed is the camp track "The Last Chapter"
 (assets/music/camp_the_last_chapter.ogg, 117.5 BPM, owner-made). Every shot is a whole number of
-beats, so each hard cut lands on a beat, and the track's own structure carries the story: a quiet
-world intro (to the drop at beat 39), the hunt, then the full-energy delve and the bosses, a dip,
-the logo. On top of the track: risers into the drops, impact hits, a bass swell under the boss,
-the game's own sound effects (ducked under the music) and a hit on the logo. Picture: 2.39:1
-letterbox, a light finish (contrast, bloom, vignette, a little grain; the approved lighting stays),
-tracked-out captions. Nothing is sampled except the owner's own track.
+beats, so each hard cut lands on a beat, and the track's own structure carries the story: four quiet
+seconds for the cold open, the drop, the hunt, the silent break, the bosses, the logo. Six bars of the
+middle are skipped so the break falls where the story needs it (SPLICE). On top: two risers, five
+impact hits, and the game's own sound, levelled shot by shot and kept well under the track. Picture:
+2.39:1 letterbox, a light finish (contrast, bloom, vignette; the approved lighting stays), tracked-out
+captions. Nothing is sampled except the owner's own track.
 Usage: python3 tools/trailer_cut.py <clip dir> <out.mp4>
 """
 import os
@@ -20,35 +20,32 @@ import numpy as np
 
 BPM = 117.5
 BEAT = 60.0 / BPM
-MUSIC_OFFSET = 0.1966   # seconds into the track where a beat lands: the cut's t=0 is a beat
-# shot, caption, beats, skip (seconds into the shot after REC), in-fade, out-fade
+FPS = 60               # what trailer.sh records
+MUSIC_OFFSET = 0.1966  # seconds into the track where a beat lands
+MUSIC_FROM = 24        # the track's beat the cut opens on: 8 quiet beats, then its entrance
+SPLICE = (108, 24)     # at this track beat, skip this many (six bars; the closest-sounding pair of bars)
+# shot, caption, beats, skip (seconds into the shot after REC), in-fade, out-fade, game sound (dB, RMS)
 # fades: "" hard cut, "black" or "white" dip over FADE seconds.
+# Few, long shots, and each one changes before it ends (skill `trailer`, "What a shot must do").
 CUT = [
-    # Act I, the quiet intro: the three realms, then the camp and its portal (white flash into the drop)
-    ("vista",     "A SHATTERED WORLD",                10, 0.0, "black", ""),
-    ("fen",       "SWALLOWED BY THE FEN",              9, 0.0, "", ""),
-    ("lab",       "CLAIMED BY THE MACHINE",            9, 0.0, "", ""),
-    ("camp",      "STEP THROUGH",                     11, 2.5, "", "white"),
-    # Act II: the drop at beat 39, the big section at beat 71
-    ("chasm",     "CROSS THE WILDS",                   8, 0.0, "white", ""),
-    ("meteor",    "CHASE FALLING STARS",               8, 0.0, "", ""),
-    ("fight",     "HUNT WHAT STALKS YOU",              8, 0.0, "", ""),
-    ("parry",     "READ THE TELL. PARRY.",             8, 0.0, "", ""),
-    ("weapons",   "EVERY WEAPON FIGHTS ITS OWN WAY",  16, 0.0, "", ""),
-    ("reward",    "LOOT THAT LIGHTS THE WAY",          8, 0.0, "", ""),
-    ("evolve",    "BECOME SOMETHING MORE",             8, 0.0, "", ""),
-    ("ambush",    "DELVE INTO LIVING DUNGEONS",        8, 0.0, "", ""),
-    ("geyser",    "THE FLOOR FIGHTS BACK",             5, 0.0, "", ""),
-    ("siege",     "HOLD THE LINE",                    12, 0.0, "", ""),
-    ("robots",    "THE MACHINES STILL OBEY",          12, 0.0, "", ""),
-    ("climb",     "LEARN EVERY TRAP",                 16, 0.0, "", "black"),
-    # the track's silent break: a black card, then the bosses on its last section
-    ("card",      "SOMETHING IS AWAKE",                4, 0.0, "", ""),
-    ("storm",     "FACE WHAT WAITS BELOW",            12, 0.0, "", ""),
-    ("crown",     "",                                  8, 1.5, "", ""),
-    ("matriarch", "BREAK WHAT RULES THE ROT",         14, 0.0, "", ""),
-    ("zero",      "OUTLAST WHAT THEY MADE",           22, 0.0, "", "black"),
-    ("title",     "",                                 14, 0.0, "black", "black"),
+    # The question: something rises. Quiet music, so the game's own sound carries it.
+    ("rise",      "SOMETHING IS AWAKE",                8, 0.0, "black", "", -21),
+    # The loop, from the drop: fight, read, choose, grow, travel
+    ("fight",     "HUNT WHAT STALKS YOU",             14, 0.0, "", "", -27),
+    ("parry",     "READ THE TELL. PARRY.",            10, 0.5, "", "", -26),
+    ("weapons",   "EVERY WEAPON FIGHTS ITS OWN WAY",  18, 0.0, "", "", -28),
+    ("evolve",    "BECOME SOMETHING MORE",             9, 0.0, "", "", -24),
+    ("portal",    "STEP THROUGH",                      7, 1.3, "", "white", -27),
+    # The other realms, each shown by what you do there
+    ("siege",     "HOLD THE LINE",                    14, 1.5, "white", "", -28),
+    ("robots",    "THE MACHINES STILL OBEY",          14, 0.3, "", "", -28),
+    ("climb",     "LEARN EVERY TRAP",                 14, 0.7, "", "black", -27),
+    # The track's silent break, then the bosses; the last is the one that rose at the start
+    ("card",      "FACE WHAT WAITS BELOW",             4, 0.0, "", "", -99),
+    ("zero",      "OUTLAST WHAT THEY MADE",           16, 2.4, "", "", -27),
+    ("matriarch", "BREAK WHAT RULES THE ROT",         16, 0.3, "", "", -27),
+    ("leviathan", "",                                 14, 0.0, "", "black", -25),
+    ("title",     "",                                 14, 0.0, "black", "black", -99),
 ]
 FADE = 0.25
 CARDS = ["card"]   # CUT rows with no clip: a black title card over the track's silent break
@@ -64,7 +61,7 @@ MUSIC = os.path.join(ROOT, "assets", "music", "camp_the_last_chapter.ogg")
 def clip_len(path):
     out = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
                           "stream=nb_frames", "-of", "csv=p=0", path], capture_output=True, text=True)
-    return int(out.stdout.strip()) / 30.0
+    return int(out.stdout.strip()) / FPS
 
 
 def clip_size(path):
@@ -74,14 +71,56 @@ def clip_size(path):
     return int(w), int(h)
 
 
-def read_music(path_out, total):
-    """The track, from MUSIC_OFFSET, as stereo float at RATE (decoded by ffmpeg)."""
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{MUSIC_OFFSET}", "-i", MUSIC, "-t", f"{total + 2:.2f}",
-                    "-ar", str(RATE), "-ac", "2", path_out], check=True)
-    with wave.open(path_out) as w:
-        n, ch = w.getnframes(), w.getnchannels()
-        data = np.frombuffer(w.readframes(n), dtype=np.int16).astype(np.float32) / 32768.0
-    return data.reshape(-1, ch).T   # (2, n)
+def decode(path, at, length):
+    """`length` seconds of a file's sound from `at`, stereo float at RATE (short files are padded)."""
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{at:.4f}", "-i", path, "-t", f"{length:.4f}", "-vn",
+                          "-ar", str(RATE), "-ac", "2", "-f", "f32le", "-"], capture_output=True, check=True).stdout
+    x = np.frombuffer(raw, dtype=np.float32).reshape(-1, 2).T
+    n = int(length * RATE)
+    return np.pad(x, ((0, 0), (0, max(0, n - x.shape[1]))))[:, :n]
+
+
+def read_music(total):
+    """The track from MUSIC_FROM, with SPLICE's bars left out under a short crossfade on the beat."""
+    cut = (SPLICE[0] - MUSIC_FROM) * BEAT
+    x = int(0.03 * RATE)
+    a = decode(MUSIC, MUSIC_OFFSET + MUSIC_FROM * BEAT, cut + 0.03)
+    b = decode(MUSIC, MUSIC_OFFSET + sum(SPLICE) * BEAT, total - cut + 1.0)
+    ramp = np.linspace(0, 1, x)
+    b[:, :x] = b[:, :x] * ramp + a[:, -x:] * (1 - ramp)
+    return np.concatenate([a[:, :-x], b], axis=1)
+
+
+def game_sound(shots, starts_in, starts, durs, src, total):
+    """The clips' own sound, shot by shot: brought to the level its CUT row asks for, peaks held to
+    10 dB over that, and let ring a little into the next shot so a cut never chops a sound."""
+    out = np.zeros((2, int(total * RATE)), np.float32)
+    tail = 0.35
+    for c, st, at, d in zip(shots, starts_in, starts, durs):
+        if c[6] < -90:
+            continue
+        x = decode(os.path.join(src, c[0] + ".avi"), st + c[3], d + tail)
+        m = x.mean(axis=0)
+        win = RATE // 10
+        rms = np.sqrt(np.convolve(m ** 2, np.ones(win) / win, mode="same")[::480] + 1e-12)
+        gain = min(10 ** (c[6] / 20) / max(np.sqrt((rms ** 2).mean()), 1e-5), 4.0)
+        x = 0.5 * x + 0.5 * m   # narrower, so nothing hard-pans under the music
+        x = x * gain
+        top = 10 ** ((c[6] + 10) / 20)
+        hop = 240
+        pk = np.abs(x).max(axis=0)
+        pk = np.array([pk[i:i + hop].max() for i in range(0, len(pk), hop)])
+        need = np.minimum(1.0, top / np.maximum(pk, 1e-6))
+        g, env = 1.0, np.empty(len(need))
+        for i, v in enumerate(need):   # instant down, about 120 ms back up
+            g = min(v, g + (1 - g) * 0.04)
+            env[i] = g
+        x = x * np.interp(np.arange(x.shape[1]), np.arange(len(env)) * hop, env)
+        fi, fo = int(0.06 * RATE), int(tail * RATE)
+        x[:, :fi] *= np.linspace(0, 1, fi)
+        x[:, -fo:] *= np.linspace(1, 0, fo) ** 2
+        add(out, x, at)
+    return out
 
 
 def boom(rng, length=2.4, gain=1.0):
@@ -118,16 +157,6 @@ def riser(rng, length, gain=1.0):
     return np.stack([x, x])
 
 
-def whoosh(rng, length=0.7, gain=0.5):
-    n = int(RATE * length)
-    t = np.arange(n) / RATE
-    u = t / length
-    noise = np.convolve(rng.standard_normal(n), np.ones(18) / 18.0, mode="same") * 3.0
-    env = np.sin(np.pi * u) ** 2
-    x = noise * env * gain
-    return np.stack([x * (1 - u * 0.4), x * (0.6 + u * 0.4)])
-
-
 def add(out, x, at, gain=1.0):
     a = int(at * RATE)
     if a < 0:
@@ -138,55 +167,41 @@ def add(out, x, at, gain=1.0):
         out[:, a:end] += x[:, : end - a] * gain
 
 
-def music(total, starts, durs, sfx_file, tmp):
-    """The bed: the track, risers into the drops, impact hits, and the dip + hit for the logo."""
+def music(total, mark, game):
+    """The bed: the track, five hits on the turns of the story, and the game's sound under it."""
     rng = np.random.default_rng(11)
     n = int(total * RATE)
-    track = read_music(os.path.join(tmp, "music.wav"), total)
     out = np.zeros((2, n), np.float32)
+    track = read_music(total)
     m = min(n, track.shape[1])
     out[:, :m] += track[:, :m] * 0.95
-    mark = {s: t for s, t in zip([c[0] for c in CUT], starts)}
-    # the drop (the track's entrance at beat 39 and its big section at beat 71)
-    drop1, drop2 = mark["chasm"], mark["weapons"]
-    add(out, riser(rng, 3.0, 0.8), drop1 - 3.0)
-    add(out, boom(rng, 2.0, 0.55), drop1)
-    add(out, riser(rng, 4.0, 1.0), drop2 - 4.0)
-    add(out, boom(rng, 2.6, 0.9), drop2)
-    # hits as the delve begins, as the siege's wave comes, and on the track's dip into the lab
-    add(out, boom(rng, 2.0, 0.5), mark["ambush"])
-    add(out, boom(rng, 2.0, 0.55), mark["siege"])
-    add(out, boom(rng, 2.2, 0.7), mark["robots"])
-    # the silent break: a low hit under the card, a riser across it, the bosses open on a big hit
-    add(out, boom(rng, 2.0, 0.45), mark["card"])
-    add(out, riser(rng, 2.0, 0.9), mark["storm"] - 2.0)
-    add(out, boom(rng, 2.6, 1.0), mark["storm"])
-    # the crown breaks (crown's skip puts the break 1.9 s in), each boss after opens on a hit
-    add(out, boom(rng, 2.4, 0.9), mark["crown"] + 1.9)
-    add(out, boom(rng, 2.2, 0.75), mark["matriarch"])
-    add(out, riser(rng, 1.5, 0.7), mark["zero"] - 1.5)
-    add(out, boom(rng, 2.6, 0.95), mark["zero"])
-    # the logo: music ducks, a riser, silence for a breath, then the big hit
-    logo = mark["title"]
-    duck0, duck1 = logo - 1.6, logo - 0.05
-    i0, i1 = int(duck0 * RATE), int(duck1 * RATE)
-    out[:, i0:i1] *= np.linspace(1.0, 0.12, i1 - i0)
-    add(out, riser(rng, 1.6, 0.9), logo - 1.6)
-    out[:, i1:i1 + int(0.15 * RATE)] *= 0.05
-    add(out, boom(rng, 3.4, 1.5), logo)
-    # the game's own effects, ducked under the track
-    if os.path.exists(sfx_file):
-        with wave.open(sfx_file) as w:
-            sf = np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16).astype(np.float32) / 32768.0
-        sf = sf.reshape(-1, w.getnchannels()).T
-        k = min(n, sf.shape[1])
-        out[:, :k] += sf[:, :k] * 0.5
-    # a long fade at the end; a gentle one at the start
+    hit = lambda shot, length, gain, late=0.0: shot in mark and add(out, boom(rng, length, gain), mark[shot] + late)
+    hit("fight", 2.0, 0.4)           # the drop
+    hit("siege", 2.0, 0.35)          # through the portal
+    hit("card", 2.0, 0.4)            # the silent break
+    if "zero" in mark:
+        add(out, riser(rng, 2.0, 0.6), mark["zero"] - 2.0)
+    hit("zero", 2.4, 0.45)            # the bosses
+    if "title" in mark:              # the logo: the music ducks, a breath, the last hit
+        logo = mark["title"]
+        i0, i1 = int((logo - 0.8) * RATE), int((logo - 0.05) * RATE)
+        out[:, i0:i1] *= np.linspace(1.0, 0.25, i1 - i0)
+        out[:, i1:int(logo * RATE)] *= 0.25
+        hit("title", 3.4, 0.7)
+    out += game[:, :n]
     fade = int(3.0 * RATE)
     out[:, -fade:] *= np.linspace(1, 0, fade)
-    out[:, : int(1.0 * RATE)] *= np.linspace(0, 1, int(1.0 * RATE))
-    out /= max(1.0, np.abs(out).max() / 0.9)
-    return out
+    k = int(0.3 * RATE)
+    out[:, :k] *= np.linspace(0, 1, k)
+    return out / max(1.0, np.abs(out).max() / 0.9)
+
+
+def loudness(path):
+    """Integrated loudness (LUFS). The cut gets one fixed gain from it: a loudness filter that rides
+    the level would lift the quiet opening and the break up to the fights."""
+    log = subprocess.run(["ffmpeg", "-hide_banner", "-i", path, "-af", "ebur128", "-f", "null", "-"],
+                         capture_output=True, text=True).stderr
+    return float(log[log.rindex("I:") + 2:].split()[0])
 
 
 def write_wav(path, x):
@@ -217,18 +232,18 @@ def main():
     inputs, starts_in, lens = [], [], []
     for s, cap, beats, *_ in shots:
         if s in CARDS:   # a title card: black, no clip, no game sound
-            inputs += ["-f", "lavfi", "-i", f"color=c=black:s={width}x{height}:r=30:d={beats * BEAT + 2:.3f}"]
+            inputs += ["-f", "lavfi", "-i", f"color=c=black:s={width}x{height}:r={FPS}:d={beats * BEAT + 2:.3f}"]
             starts_in.append(0.0)
             lens.append(beats * BEAT + 2)
             continue
         rec = int(open(os.path.join(src, s + ".rec")).read().strip() or 0)
         inputs += ["-i", os.path.join(src, s + ".avi")]
-        starts_in.append(rec / 30.0)
-        lens.append(clip_len(os.path.join(src, s + ".avi")) - rec / 30.0)
+        starts_in.append(rec / FPS)
+        lens.append(clip_len(os.path.join(src, s + ".avi")) - rec / FPS)
     # where each shot begins in the cut: whole beats, so every cut lands on the beat
     starts, at = [], 0.0
     durs = []
-    for (s, cap, beats, skip, fin, fout), ln in zip(shots, lens):
+    for (s, cap, beats, skip, fin, fout, _), ln in zip(shots, lens):
         d = beats * BEAT
         if skip + d > ln + 0.05:
             print(f"warning: {s} needs {skip + d:.2f} s but has {ln:.2f} s; it will freeze on its last frame")
@@ -236,32 +251,14 @@ def main():
         durs.append(d)
         at += d
     total = at
-    # the music is built for the whole CUT; shots that are missing just shorten it
-    full = {c[0]: 0.0 for c in CUT}
-    t_ = 0.0
-    for c in CUT:
-        full[c[0]] = t_
-        if c[0] in [x[0] for x in shots]:
-            t_ += c[2] * BEAT
-    sfx = os.path.join(src, "sfx.wav")
-    # the game's own sound, shot by shot, hard-cut
-    sf = []
-    for i, ((s, cap, beats, skip, fin, fout), st, d) in enumerate(zip(shots, starts_in, durs)):
-        if s in CARDS:
-            sf.append(f"aevalsrc=0:c=mono:s={RATE}:d={d:.3f}[s{i}]")
-            continue
-        sf.append(f"[{i}:a]atrim=start={st + shots[i][3]:.3f}:duration={d:.3f},asetpts=PTS-STARTPTS,aresample={RATE},"
-                  f"apad=whole_dur={d:.3f},afade=t=in:st=0:d=0.02,afade=t=out:st={d - 0.03:.3f}:d=0.03[s{i}]")
     n = len(shots)
-    sf.append("".join(f"[s{i}]" for i in range(n)) + f"concat=n={n}:v=0:a=1,pan=stereo|c0=c0|c1=c0[sfxout]")
-    subprocess.run(["ffmpeg", "-v", "error", "-y"] + inputs + ["-filter_complex", ";".join(sf), "-map", "[sfxout]",
-                    "-ar", str(RATE), "-ac", "2", sfx], check=True)
     bed = os.path.join(src, "bed.wav")
-    write_wav(bed, music(total, [full[c[0]] for c in CUT], None, sfx, src))
+    game = game_sound(shots, starts_in, starts, durs, src, total)
+    write_wav(bed, music(total, {c[0]: t for c, t in zip(shots, starts)}, game))
     f = []
-    for i, ((s, cap, beats, skip, fin, fout), st, d) in enumerate(zip(shots, starts_in, durs)):
+    for i, ((s, cap, beats, skip, fin, fout, _), st, d) in enumerate(zip(shots, starts_in, durs)):
         chain = (f"[{i}:v]trim=start={st + skip:.3f}:duration={d:.3f},setpts=PTS-STARTPTS,scale={width}:{clip_h}:{TV},setsar=1,"
-                 f"pad={width}:{height}:0:(oh-ih)/2,fps=30,"
+                 f"pad={width}:{height}:0:(oh-ih)/2,fps={FPS},"
                  f"tpad=stop_mode=clone:stop_duration=2,trim=duration={d:.3f},format=yuv420p")
         if fin:
             chain += f",fade=t=in:st=0:d={FADE}:color={fin}"
@@ -275,15 +272,15 @@ def main():
         f.append(chain + f"[v{i}]")
     f.append("".join(f"[v{i}]" for i in range(n)) + f"concat=n={n}:v=1:a=0[cat]")
     # the approved lighting look stays as it is (CLAUDE.md): a touch of contrast, a soft bloom, a gentle
-    # vignette and grain on top, never a tint; then the letterbox bars. The bloom is screened in RGB: in
+    # vignette on top, never a tint; then the letterbox bars. The bloom is screened in RGB: in
     # YUV the screen blend also lifts the colour planes and turns the whole picture purple.
     f.append("[cat]eq=contrast=1.05:saturation=1.08,format=gbrp,split[g0][g1];"
-             f"[g1]gblur=sigma={12 * k:.1f},eq=brightness=-0.25:contrast=1.3,format=gbrp[bl];"
+             f"[g1]scale=iw/4:ih/4:flags=area,gblur=sigma={3 * k:.2f},scale={width}:{height}:flags=bicubic,eq=brightness=-0.25:contrast=1.3,format=gbrp[bl];"
              f"[g0][bl]blend=all_mode=screen:all_opacity=0.14,format=rgb24,vignette=angle=PI/6,scale={TV},format=yuv420p,"
-             f"noise=alls=4:allf=t,drawbox=x=0:y=0:w=iw:h={bar}:color=black:t=fill,"
+             f"drawbox=x=0:y=0:w=iw:h={bar}:color=black:t=fill,"
              f"drawbox=x=0:y=ih-{bar}:w=iw:h={bar}:color=black:t=fill,"
              f"fade=t=out:st={total - 2.0:.3f}:d=2.0[vout]")
-    f.append(f"[{n}:a]aresample={RATE}[bed];[bed]loudnorm=I=-15:TP=-1.5:LRA=9,aresample=48000[aout]")
+    f.append(f"[{n}:a]volume={-15 - loudness(bed):.2f}dB,alimiter=limit=0.84:level=false:attack=3:release=80[aout]")
     cmd = (["ffmpeg", "-v", "error", "-y"] + inputs + ["-i", bed, "-filter_complex", ";".join(f),
            "-map", "[vout]", "-map", "[aout]", "-c:v", "libx264", "-preset", "medium", "-crf", "29",
            "-pix_fmt", "yuv420p", "-color_range", "tv", "-colorspace", "bt709", "-color_primaries", "bt709",

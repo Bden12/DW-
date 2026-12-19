@@ -27,19 +27,27 @@ extends SceneTree
 ##   robots  — an Aetherworks security squad (Overseer, Bulwark, Sentries) against a Warhammer
 ##   climb   — the Crucible's Reactor Climb: jumps over the coolant pit (the bots' JumpBot drives)
 ##   zero    — Specimen Zero: its beam sweep, then the Breach (phase 2) changing the arena
+##   rise    — the cold open: the Leviathan comes up out of its well
+##   portal  — the evolved hero walks into the Realm Portal
+##   leviathan — the finale: the storm, the topple and the crown breaking, in one take
 ##   title   — the title screen's logo over the live backdrop (the end card)
 ## Usage (Movie Maker, Vulkan, xvfb): see tools/sh/trailer.sh.
 ##   godot --path . --write-movie out.avi --fixed-fps 30 --script res://tools/trailer.gd -- <shot> <seconds>
 ## Prints "REC <frame>" for the frame the shot starts on: the frames before it are the load.
 
-const FPS := 30
-const LEAD := 45   # frames between the setup and the start of the shot (things settle)
-const CAMP_SHOTS := ["camp", "evolve"]
-const BOSS_SHOTS := ["storm", "crown", "matriarch", "zero"]
+const FPS := 60   # trailer.sh records at the same rate (--fixed-fps): times below are seconds, never frame counts
+const LEAD := 90   # frames between the setup and the start of the shot (things settle)
+const CAMP_SHOTS := ["camp", "evolve", "portal"]
+const BOSS_SHOTS := ["rise", "storm", "crown", "leviathan", "matriarch", "zero"]
 ## Region 2 and 3 shots load that region's entry fixture into a scratch save (as tools/screenshot_zero.gd):
 ## the player arrives at the region's level, never with the player's own save.
 const REGION_SHOTS := {"fen": "gloamfen", "siege": "gloamfen", "matriarch": "gloamfen",
 	"lab": "aetherworks", "robots": "aetherworks", "climb": "aetherworks", "zero": "aetherworks"}
+## Fight sounds in the trailer: dB off each kind, and the least time between two blows heard. The
+## autopilot never stops swinging, so at game level the attacks bury the music.
+const SFX_TRIM := {"swing": -14.0, "whoosh": -12.0, "hit": -9.0, "impact": -10.0, "mat": -10.0, "crit": -8.0, "finish": -6.0, "kill": -6.0, "step": -4.0}
+const BLOW_GROUPS := ["hit", "impact", "mat", "crit"]
+const BLOW_GAP := 0.3
 const DUNGEON_SHOTS := ["matriarch", "climb", "zero"]
 
 var arena: Node
@@ -66,7 +74,10 @@ func _initialize() -> void:
 		root.add_child(title)
 		return
 	GameSettings.ensure_loaded()
-	GameSettings.values["numbers"] = 1   # the player's own option: crits and big hits only (in memory, never saved)
+	GameSettings.values["numbers"] = 2   # the player's own option: off (in memory, never saved)
+	GameSettings.values["overhead_hp"] = 2
+	node_added.connect(_on_node)
+	RenderingServer.frame_pre_draw.connect(_tame)
 	arena = load("res://scenes/test_arena.tscn").instantiate()
 	if REGION_SHOTS.has(shot):
 		var scratch := "user://trailer_%s_%d.json" % [shot, OS.get_process_id()]
@@ -91,9 +102,9 @@ func _process(delta: float) -> bool:
 	frames += 1
 	if shot == "title":
 		if frames == 2:
-			rec_at = 40
+			rec_at = 80
 			print("REC ", rec_at)
-		return frames >= 40 + int(seconds * FPS)
+		return frames >= 80 + int(seconds * FPS)
 	var in_camp: bool = shot in CAMP_SHOTS
 	if not _travelled and not in_camp:
 		if arena.player == null or frames < 3:
@@ -108,9 +119,9 @@ func _process(delta: float) -> bool:
 		return false
 	if in_camp:
 		if arena.camp == null or not arena.camp.is_inside_tree():
-			return frames > 3000
+			return frames > 6000
 	elif arena.field == null or arena.dungeon == null or (shot in DUNGEON_SHOTS and arena.zone != "dungeon"):
-		return frames > 3000
+		return frames > 6000
 	var player: PlayerController = arena.player
 	player.hp = player.max_hp
 	arena.hud.visible = false   # menus and messages bring it back; the trailer carries the words itself
@@ -122,11 +133,11 @@ func _process(delta: float) -> bool:
 			print("REC ", rec_at)
 	var t := float(frames - setup_at) / FPS
 	if rec_at < 0 and _boss_up():
-		rec_at = frames + 10
+		rec_at = frames + (1 if shot == "rise" else 20)
 		print("REC ", rec_at)
 	var tc := maxf(float(frames - rec_at) / FPS, 0.0) if rec_at > 0 else 0.0   # seconds into the shot proper
 	_act(player, t, tc, delta)
-	if rec_at > 0 and frames >= rec_at + int(seconds * FPS) or frames > 3000:
+	if rec_at > 0 and frames >= rec_at + int(seconds * FPS) or frames > 6000:
 		Engine.time_scale = 1.0
 		return true
 	return false
@@ -135,6 +146,17 @@ func _process(delta: float) -> bool:
 ## The boss shots start once the Leviathan has risen (the region bosses: once they are posed), the
 ## siege once its wave is well down the long lanes.
 func _boss_up() -> bool:
+	if shot == "rise":   # it is up before anyone looks: send it under once, and open as it starts back
+		if _lev == null:
+			_lev = _leviathan()
+		if _lev and not _did.has("down") and _lev.stage == SpireLeviathan.Stage.SURFACED:
+			_did["down"] = true
+			_lev._go_down()
+			var wells := _lev.well_centers(_lev.obelisk)
+			for i in wells.size():   # always the well in front of the pylon, on the camera's side
+				if wells[i].x > _lev.obelisk.x and wells[i].z > _lev.obelisk.z:
+					_lev.well = i
+		return _did.has("down") and _lev._stage_t < 1.5
 	if shot == "siege":
 		for e in _siege.walkers:
 			if is_instance_valid(e) and e.global_position.x < _siege.heart.x - 12.0 and e.global_position.x > _siege.heart.x - 24.0:
@@ -143,9 +165,59 @@ func _boss_up() -> bool:
 	if shot in ["matriarch", "zero"]:
 		return _did.has("posed")
 	for e in arena.get_tree().get_nodes_in_group("enemies"):
-		if e is SpireLeviathan and not e.is_emerging():
+		if e is SpireLeviathan and e.stage == SpireLeviathan.Stage.SURFACED:
 			return true
 	return false
+
+
+func _since(key: String) -> float:
+	return float(frames - _did[key]) / FPS
+
+
+## No floating words in the trailer: name plates, popups and loot labels (the camp keeps its signs).
+func _on_node(n: Node) -> void:
+	if n is Label3D and not shot in CAMP_SHOTS:
+		n.layers = 0
+		_hide_plate.call_deferred(n)
+
+
+func _hide_plate(n: Variant) -> void:
+	if is_instance_valid(n):
+		for c in n.find_children("*", "VisualInstance3D", true, false):
+			c.layers = 0
+
+
+var _heard := {}
+var _blow_at := -1.0
+
+
+## Just before each frame is drawn and mixed: the HUD stays off, hit flashes are cut to a blink, and
+## each new fight sound is turned down (SFX_TRIM), with blows closer than BLOW_GAP left out.
+func _tame() -> void:
+	if arena == null or not arena.is_inside_tree():
+		return
+	if arena.hud:
+		arena.hud.visible = false
+	for e in arena.get_tree().get_nodes_in_group("enemies") + [arena.player]:
+		if e is Combatant and e.model:   # hitstop holds the white flash for its whole pause: off, the pose carries the hit
+			e._flash_timer = 0.0
+			e.model.flash(false)
+	var fx := Sfx.instance()
+	if fx == null:
+		return
+	var now := float(frames) / FPS
+	for i in fx._info.size():
+		var info: Dictionary = fx._info[i]
+		if info.name == "" or _heard.get(i) == info.started:
+			continue
+		_heard[i] = info.started
+		var g := Sfx.group_of(info.name)
+		fx._voices[i].volume_db += SFX_TRIM.get(g, 0.0)
+		if g in BLOW_GROUPS:
+			if now - _blow_at < BLOW_GAP:
+				fx._voices[i].volume_db = -80.0
+			else:
+				_blow_at = now
 
 
 func _leviathan() -> SpireLeviathan:
@@ -165,6 +237,9 @@ func _setup(player: PlayerController) -> void:
 	if shot in CAMP_SHOTS:
 		_setup_camp(player)
 		return
+	if not REGION_SHOTS.has(shot):   # seasoned: no level-up column in the middle of a fight
+		player.progress.level = 15
+		player.recompute_stats(true)
 	var l: TileLayout = arena.field.layout
 	var f = arena.field
 	var at := Vector3.ZERO
@@ -183,7 +258,7 @@ func _setup(player: PlayerController) -> void:
 			var picks := [&"ember", &"spark", &"ember", &"spark", &"ember", &"spark"]   # no frost: the column has to keep walking
 			for k in mini(6, near.size()):
 				_siege.build_ward(near[k][1], picks[k])
-			at = _siege.heart + Vector3(-6.0, 0, 5.0)
+			at = _siege.heart + Vector3(-9.0, 0, 3.0)
 			player.rotation.y = PI / 2   # facing west, down the two long lanes
 			_equip(player, "Greatblade", Enums.Rarity.LEGENDARY)
 		"robots":
@@ -237,13 +312,20 @@ func _setup(player: PlayerController) -> void:
 		"fight":
 			var ev := _event(f, &"elite")
 			_ev = ev
-			at = ev.at + Vector3(-7.5, 0, 3.0)
-			_cast_odds = 0.07
+			at = ev.at + Vector3(-4.5, 0, 2.0)
+			_equip(player, "Longblade", Enums.Rarity.LEGENDARY)
+			_cast_odds = 0.035
+			_clear_enemies(ev.at, 60.0)
+			player.global_position = at
+			_squad(player, [["Gristlehop", V(4.5, 0, -1.2), 1.0], ["Gristlehop", V(5.2, 0, 1.4), 1.0], ["Rustcarapace", V(8.5, 0, -0.4), 0.42, Enums.Variant.ELITE], ["Stormwing", V(9.0, 0, 3.0), 1.0], ["Gristlehop", V(7.0, 0, -3.0), 1.4]])
 		"parry":
-			at = l.center(22, 39) + Vector3(2.0, 0, -2.0)
+			at = l.center(30, 21) + Vector3(-11.0, 0, 2.5)
+			_clear_enemies(at, 60.0)
+			_equip(player, "Longblade", Enums.Rarity.LEGENDARY)
 		"weapons":
 			at = l.center(30, 21) + Vector3(-3.5, 0, 2.0)
-			_cast_odds = 0.06
+			_cast_odds = 0.0   # the weapons alone
+			_clear_enemies(at, 70.0)
 		"reward":
 			var c: Chest = f.chests[0]
 			_chest = c
@@ -253,7 +335,7 @@ func _setup(player: PlayerController) -> void:
 			var room: AmbushRoom = arena.dungeon.rooms[1]
 			at = room.global_position + Vector3(0, 0, room.size.y / 2.0 - 3.0)
 			_axe(player)
-		"storm", "crown":
+		"rise", "storm", "crown", "leviathan":
 			var room: AmbushRoom = arena.dungeon.rooms[4]
 			at = room.global_position + Vector3(0, 0, 2.5)   # in close: the south door is behind the arena's big pipes
 			_axe(player)
@@ -304,16 +386,26 @@ func _setup_camp(player: PlayerController) -> void:
 	player.rotation.y = 0.0
 	rig.clear_frame()
 	rig.target = null
+	if shot == "portal":
+		_grow(player)
+		player.evolve(EvolutionService.options(arena.evolutions, player.progress)[0], arena.evolutions)   # the new body walks on
+		player.global_position = FrontierCamp.PORTAL_AT + Vector3(0.5, 0.1, 15.0)
+		player.snap_visual()
 	if shot == "evolve":
 		player.global_position = FrontierCamp.ORIGIN + Vector3(20.5, 0.1, 5.0)
 		player.rotation.y = PI / 2
 		_anchor = FrontierCamp.ORIGIN + Vector3(22.0, 0.0, 5.0)
-		var p: PlayerProgress = player.progress   # what the Evolution Shrine asks for (as tools/screenshot_camp.gd evolve)
-		p.level = 15
-		p.tech.values[Enums.WeaponType.SLASH] = 312.0
-		p.tech.values[Enums.WeaponType.BLUNT] = 140.0
-		p.record_clear(DrownedSpire.ID, 803.0, Enums.Mode.NORMAL)
-		player.recompute_stats(true)
+		_grow(player)
+
+
+## What the Evolution Shrine asks for (as tools/screenshot_camp.gd evolve).
+func _grow(player: PlayerController) -> void:
+	var p: PlayerProgress = player.progress
+	p.level = 15
+	p.tech.values[Enums.WeaponType.SLASH] = 312.0
+	p.tech.values[Enums.WeaponType.BLUNT] = 140.0
+	p.record_clear(DrownedSpire.ID, 803.0, Enums.Mode.NORMAL)
+	player.recompute_stats(true)
 
 
 var _route: Array[Vector3] = []
@@ -327,6 +419,7 @@ var _chest: Chest
 var _geyser: FloorHazard
 var _did := {}
 var _travelled := false
+var _lev: SpireLeviathan
 var _siege: GateSiege
 var _room_c := Vector3.ZERO
 var _climb: JumpCourse
@@ -334,6 +427,16 @@ var _climb_yaw := 0.0
 var _wps: Array = []
 var _wpi := 0
 var _jump := JumpBot.new()
+
+
+## Places enemies at offsets from the player, awake: [kind, offset, HP multiplier, variant].
+func _squad(player: PlayerController, list: Array) -> void:
+	for sp in list:
+		var e: Enemy = arena.spawn_test_enemy(sp[0], sp[3] if sp.size() > 3 else Enums.Variant.NORMAL)
+		e.global_position = player.global_position + sp[1]
+		e.max_hp *= sp[2]
+		e.hp = e.max_hp
+		e.wake()
 
 
 # --- The camera -----------------------------------------------------------------------------------
@@ -420,45 +523,46 @@ func _act(player: PlayerController, t: float, tc: float, delta: float) -> void:
 				arena.field.fire_event(_ev)
 			# The fall is slow motion, the camera riding it down to the landing.
 			var slow := 1.0
-			if _did.has("fire_f") and frames - _did["fire_f"] < 84:
+			if _did.has("fire_f") and _since("fire_f") < 2.8:
 				slow = 0.33
 			Engine.time_scale = slow
 			var want: Vector3 = _ev.at + V(0, 14, 0)
 			if _did.has("fire") and _ev.has("node") and is_instance_valid(_ev.node):
 				want = _ev.node.global_position + V(0, 1.0, 0)
-			_boss_focus = _boss_focus.lerp(want, 0.18) if _boss_focus != Vector3.ZERO else want
+			_boss_focus = _boss_focus.lerp(want, 0.095) if _boss_focus != Vector3.ZERO else want
 			_cam(tc, [[0.0, V(0, 0, 0), 128, 5, 20, 54], [4.0, V(0, 0, 0), 142, 9, 15, 44]], _boss_focus)
 		"fight":
-			if tc > 0.4:
+			if t > 0.8:   # already running in when the shot opens
 				_autopilot(player)
-			_cam(tc, [[0.0, V(-2, 1, 2), -25, 34, 14, 42], [8.0, V(2, 1, -1), 35, 30, 11.5, 38]], player.global_position)
+			_track(player)
+			_cam(tc, [[0.0, V(0, 1.2, 0), -30, 20, 12, 44], [8.0, V(0, 1.2, 0), 26, 17, 9.0, 40]], _boss_focus)
 		"parry":
 			_parry(player, tc)
-			var s := 0.0 if _parried_frame < 0 else clampf(float(frames - _parried_frame) / 40.0, 0.0, 1.0)
-			_cam(tc, [[0.0, V(-1.5, 1.4, 1.5), 28, 20, 8, 46], [4.0, V(0.3, 1.2, 0.2), 55, 14, 5.4, 36]], player.global_position)
+			var s := 0.0 if _parried_frame < 0 else clampf(float(frames - _parried_frame) / FPS / 1.3, 0.0, 1.0)
+			_cam(tc, [[0.0, V(1.2, 1.2, 0), -8, 15, 9.0, 42], [5.0, V(1.2, 1.2, 0), 24, 12, 6.8, 38]], player.global_position)
 		"weapons":
-			if not _did.has("tough"):
-				_did["tough"] = true
-				for e in arena.get_tree().get_nodes_in_group("enemies"):
-					if e is Enemy and e.global_position.distance_to(player.global_position) < 25.0:
-						e.max_hp *= 6.0
-						e.hp = e.max_hp
-						e.wake()
 			if tc > 0.1:
 				_autopilot(player)
-			var fams := ["Greatblade", "Twinblades", "Warhammer", "Longblade"]
-			var cuts := [[0.0, 0], [2.0, 1], [4.0, 2], [6.0, 3]]
+			var fams := ["Greatblade", "Twinblades", "Warhammer"]
+			var six := 6.0 * 60.0 / 117.5   # three weapons, six beats each (trailer_cut.py BPM)
+			var cuts := [[0.0, 0], [six, 1], [six * 2.0, 2]]
 			var idx := 0
 			for c in cuts:
 				if tc >= c[0]:
 					idx = c[1]
 			if not _did.has("w%d" % idx):
 				_did["w%d" % idx] = true
-				_equip(player, fams[idx], Enums.Rarity.LEGENDARY if idx == 3 else Enums.Rarity.EPIC)
-			var angles := [[-28, 16, 8.5, 38], [48, 13, 8.0, 34], [-110, 18, 9.0, 40], [20, 12, 8.0, 34]]
+				_equip(player, fams[idx], Enums.Rarity.LEGENDARY if idx == 2 else Enums.Rarity.EPIC)
+				_clear_enemies(player.global_position, 70.0)
+				# Each weapon gets the foes that show it: a crowd to cleave, one beast to cut up, a line to break.
+				_squad(player, [["Gristlehop", V(3, 0, -1), 1.5], ["Gristlehop", V(3.4, 0, 1.2), 1.5], ["Gristlehop", V(4.6, 0, 0), 2.0], ["Gristlehop", V(5.6, 0, 1.6), 2.0]] if idx == 0
+					else ([["Rustcarapace", V(3.2, 0, 0), 3.0]] if idx == 1
+					else [["Rustcarapace", V(3.2, 0, -0.8), 1.2], ["Rustcarapace", V(5.0, 0, 1.2), 1.6], ["Gristlehop", V(3.4, 0, 1.6), 1.2]]))
+			_track(player)
+			var angles := [[-12, 17, 9.5, 42], [-40, 14, 8.5, 40], [8, 18, 10.0, 42]]
 			var an: Array = angles[idx]
 			var lt: float = tc - float(cuts[idx][0])
-			_cam(lt, [[0.0, V(0, 1.4, 0), an[0], an[1], an[2], an[3]], [2.0, V(0, 1.6, 0), an[0] + 14.0, an[1] + 3.0, an[2] - 1.0, an[3] - 4.0]], player.global_position)
+			_cam(lt, [[0.0, V(0, 1.4, 0), an[0], an[1], an[2], an[3]], [3.1, V(0, 1.2, 0), an[0] + 16.0, an[1] - 2.0, an[2] - 1.5, an[3] - 2.0]], _boss_focus)
 		"reward":
 			if tc > 1.0 and not _did.has("chest"):
 				_did["chest"] = true
@@ -470,16 +574,16 @@ func _act(player: PlayerController, t: float, tc: float, delta: float) -> void:
 				player.popup_text("LEVEL UP", Color(0.5, 1.0, 0.5))
 			_cam(tc, [[0.0, V(0.3, 1.0, 1.4), -38, 14, 10, 46], [6.0, V(0.3, 2.2, 1.0), -10, 19, 13, 40]], _chest.global_position)
 		"evolve":
-			if tc > 0.3 and not _did.has("evo"):
+			# In the world, without the menu's card: the body changes on camera.
+			if tc > 1.02 and not _did.has("evo"):   # on the shot's second beat
 				_did["evo"] = true
 				var all: Array = arena.evolutions
-				var opts := EvolutionService.options(all, player.progress)
-				var evo: EvolutionDef = opts[0]
-				var from_name: String = player.form.display_name
-				if player.evolve(evo, all):
-					arena.menu.visible = true
-					arena.menu.play_evolution(from_name, SliceContent.form(evo.to_form).display_name)
-			_cam(tc, [[0.0, V(-1.5, 1.4, 4), 100, 11, 9, 46], [5.0, V(0, 2.2, 0.5), 80, 19, 12, 40]], _anchor)
+				player.evolve(EvolutionService.options(all, player.progress)[0], all)
+			_cam(tc, [[0.0, V(0, 0.9, 0), 205, 14, 6.5, 44], [5.0, V(0, 1.2, 0), 250, 9, 5.0, 40]], player.global_position)
+		"portal":
+			# From behind, low, into the light: the white flash carries it to the next realm.
+			_steer(player, FrontierCamp.PORTAL_AT - player.global_position if player.global_position.distance_to(FrontierCamp.PORTAL_AT) > 1.2 else Vector3.ZERO)
+			_cam(tc, [[0.0, V(0.8, 1.6, 0), 16, 11, 8.5, 46], [4.0, V(0, 1.8, 0), 0, 5, 4.2, 40]], player.global_position)
 		"ambush":
 			if tc > 0.6:
 				_autopilot(player)
@@ -492,7 +596,15 @@ func _act(player: PlayerController, t: float, tc: float, delta: float) -> void:
 			_cam(tc, [[0.0, V(-1, 0.5, 1), 35, 36, 12, 46], [4.0, V(0, 1.0, 0), 15, 40, 13, 42]], _geyser.global_position)
 			if tc > 0.6:
 				_steer(player, Vector3.ZERO)
-		"storm", "crown":
+		"rise":
+			var lev := _lev
+			if lev:
+				if rec_at > 0 and lev.stage == SpireLeviathan.Stage.SURFACED:
+					lev._attack_timer = 9.0   # it rises and looks; the fight is for later
+				var w: Vector3 = lev.well_centers(lev.obelisk)[lev.well]
+				player.rotation.y = atan2(-(w - player.global_position).x, -(w - player.global_position).z)
+				_cam(tc, [[0.0, V(0, 1.0, 0), -38, 24, 13, 48], [4.4, V(0, 2.4, 0), -22, 17, 11, 44]], w)
+		"storm", "crown", "leviathan":
 			_act_boss(player, t, tc, delta)
 		"fen":
 			_cam(tc, [[0.0, V(-12, 2, 6), -32, 21, 24, 50], [7.0, V(4, 5, -3), 6, 30, 46, 42]], _anchor)
@@ -506,13 +618,14 @@ func _act(player: PlayerController, t: float, tc: float, delta: float) -> void:
 			for e in _siege.walkers:
 				if is_instance_valid(e) and not e.has_meta(&"tough"):
 					e.set_meta(&"tough", true)
-					e.max_hp *= 4.0   # the wards would thin the wave out before it is seen
+					e.max_hp *= 1.6   # the wards would thin the wave out before it is seen
 					e.hp = e.max_hp
 					e.move_speed = minf(e.move_speed, 3.2)   # one pace, so the lanes fill with columns
-			if tc > 3.2:
+			if tc > 1.2:
 				_autopilot(player)
+			_track(player)
 			# From the south across the two long lanes, the gate behind them, the Wardheart on the right.
-			_cam(tc, [[0.0, V(-19, 1, 4), 22, 28, 25, 46], [7.0, V(-7, 1, 3), 10, 32, 24, 42]], _siege.heart)
+			_cam(tc, [[0.0, V(-4, 1, 0), 24, 23, 15, 46], [8.5, V(-0.5, 1, 0), 2, 19, 9.5, 42]], _boss_focus)
 		"robots":
 			if not _did.has("squad"):
 				_did["squad"] = true
@@ -520,11 +633,12 @@ func _act(player: PlayerController, t: float, tc: float, delta: float) -> void:
 				for sp in [["Overseer", V(0, 0, -9)], ["Bulwark", V(-2, 0, -5)], ["Sentry", V(-7, 0, -6)], ["Sentry", V(6, 0, -7)], ["Guard Drone", V(3.5, 0, -4.5)]]:
 					var e: Enemy = arena.spawn_test_enemy(sp[0], Enums.Variant.NORMAL)
 					e.global_position = player.global_position + sp[1]
-					e.max_hp *= 3.0
+					e.max_hp *= 0.5 if sp[0] == "Bulwark" else 0.8   # they break on camera
 					e.hp = e.max_hp
 			if tc > 0.4:
 				_autopilot(player)
-			_cam(tc, [[0.0, V(-1, 1, -2), 24, 24, 14, 44], [7.0, V(1, 1, -2), -14, 27, 12, 40]], player.global_position)
+			_track(player)
+			_cam(tc, [[0.0, V(0, 1.4, -2.5), 22, 16, 11.5, 44], [7.5, V(0, 1.3, -1), -16, 17, 8.5, 40]], _boss_focus)
 		"climb":
 			_act_climb(player, tc, delta)
 		"matriarch", "zero":
@@ -542,16 +656,33 @@ func _act_boss(player: PlayerController, t: float, tc: float, delta: float) -> v
 	var slow := 1.0
 	if rec_at > 0 and lev:
 		if shot == "storm":
-			if frames == rec_at + 15:
+			if tc > 0.5 and not _did.has("bolt"):
+				_did["bolt"] = true
 				lev.target = player
 				lev._lightning()
 			if tc > 4.2 and not _did.has("top") and lev.stage == SpireLeviathan.Stage.SURFACED:
 				_did["top"] = true
 				_did["top_f"] = frames
 				lev._topple()
-			if _did.has("top_f") and frames - _did["top_f"] < 28:
+			if _did.has("top_f") and _since("top_f") < 0.9:
 				slow = 0.3
 			_cam_boss(focus, tc, [[0.0, -14.0, 58.0, 16.5, 42.0], [5.0, -4.0, 54.0, 15.5, 40.0], [10.0, 6.0, 50.0, 14.5, 38.0]])
+		elif shot == "leviathan":
+			if tc > 0.3 and not _did.has("bolt"):
+				_did["bolt"] = true
+				lev.target = player
+				lev._lightning()
+			if tc > 3.7 and not _did.has("top") and lev.stage == SpireLeviathan.Stage.SURFACED:
+				_did["top"] = true
+				_did["top_f"] = frames
+				lev._topple()
+			if _did.has("top_f") and _since("top_f") > 1.5 and not _did.has("crown"):
+				_did["crown"] = true
+				_did["crown_f"] = frames
+				lev._break_crown()
+			if (_did.has("top_f") and _since("top_f") < 0.8) or (_did.has("crown_f") and _since("crown_f") < 1.2):
+				slow = 0.3
+			_cam_boss(focus + V(0, 1.2, 0), tc, [[0.0, -30.0, 33.0, 14.5, 48.0], [5.0, -18.0, 29.0, 11.5, 46.0], [10.0, -6.0, 26.0, 9.5, 44.0]])
 		else:
 			if tc > 0.3 and not _did.has("phase"):
 				_did["phase"] = true
@@ -564,12 +695,12 @@ func _act_boss(player: PlayerController, t: float, tc: float, delta: float) -> v
 				_did["crown"] = true
 				_did["crown_f"] = frames
 				lev._break_crown()
-			if _did.has("crown_f") and frames - _did["crown_f"] < 30:
+			if _did.has("crown_f") and _since("crown_f") < 1.0:
 				slow = 0.3
 			_cam_boss(focus, tc, [[0.0, -12.0, 58.0, 16.5, 44.0], [5.0, -2.0, 54.0, 15.5, 40.0], [10.0, 8.0, 50.0, 14.5, 38.0]])
 		_autopilot(player)
 	Engine.time_scale = slow
-	if OS.get_environment("TRAILER_DEBUG") != "" and frames % 30 == 0:
+	if OS.get_environment("TRAILER_DEBUG") != "" and frames % FPS == 0:
 		print("DBG player ", player.global_position, " focus ", focus, " stage ", lev.stage if lev else -1)
 
 
@@ -578,8 +709,13 @@ func _cam_boss(focus: Vector3, tc: float, keys: Array) -> void:
 	var ks: Array = []
 	for k in keys:
 		ks.append([k[0], Vector3(0, 0, 0), k[1], k[2], k[3], k[4]])
-	_boss_focus = _boss_focus.lerp(focus, 0.12) if _boss_focus != Vector3.ZERO else focus
+	_boss_focus = _boss_focus.lerp(focus, 0.062) if _boss_focus != Vector3.ZERO else focus
 	_cam(tc, ks, _boss_focus)
+
+
+## The camera's point: follows the player softly, so a lunge or a knockback never jerks the frame.
+func _track(player: PlayerController) -> void:
+	_boss_focus = _boss_focus.lerp(player.global_position, 0.07) if _boss_focus != Vector3.ZERO else player.global_position
 
 
 var _boss_focus := Vector3.ZERO
@@ -644,10 +780,10 @@ func _parry(player: PlayerController, t: float) -> void:
 	var f: SaltmereFlats = arena.field
 	var act := PlayerInput.action(0, "block")
 	if _parry_enemy == null:
-		_parry_enemy = arena.spawn_test_enemy("Gristlehop", Enums.Variant.NORMAL)
+		_parry_enemy = arena.spawn_test_enemy("Rustcarapace", Enums.Variant.NORMAL)
 		_parry_enemy.max_hp = 1e6
 		_parry_enemy.wake()
-		_parry_enemy.global_position = player.global_position + Vector3(1.6, 0, -0.4)
+		_parry_enemy.global_position = player.global_position + Vector3(2.4, 0, -0.6)
 		_parry_enemy._home = _parry_enemy.global_position
 		player.rotation.y = atan2(-1.6, 0.4)
 	var e := _parry_enemy
@@ -665,7 +801,7 @@ func _parry(player: PlayerController, t: float) -> void:
 	else:
 		Input.action_release(act)
 		# The parry itself in slow motion, then back to speed for the counter.
-		Engine.time_scale = 0.28 if frames - _parried_frame < 22 else 1.0
+		Engine.time_scale = 0.28 if float(frames - _parried_frame) / FPS < 0.7 else 1.0
 		if t - _parried_at > 0.3:
 			e.max_hp = 400.0
 			e.hp = minf(e.hp, 400.0)
@@ -685,7 +821,7 @@ func _act_climb(player: PlayerController, tc: float, delta: float) -> void:
 		if _jump.rewind:
 			_jump.rewind = false
 			_wpi = JumpBot.resume_index(_wps, _climb, player)
-	_boss_focus = _boss_focus.lerp(player.global_position, 0.1) if _boss_focus != Vector3.ZERO else player.global_position
+	_boss_focus = _boss_focus.lerp(player.global_position, 0.052) if _boss_focus != Vector3.ZERO else player.global_position
 	_cam(tc, [[0.0, V(0, 1.0, 0), 0, 26, 10.5, 46], [9.0, V(0, 1.2, 0), 0, 32, 13, 42]], _boss_focus, _climb_yaw - tc * 2.5)
 
 
@@ -716,12 +852,12 @@ func _act_region_boss(player: PlayerController, tc: float) -> void:
 	if b == null:
 		return
 	var focus := player.global_position.lerp(b.global_position, 0.45)
-	focus += V(0, 1.8, 0)   # both are tall: the head clears the letterbox
+	focus += V(0, 2.8 if shot == "zero" else 1.8, 0)   # both are tall: the head clears the letterbox
 	if not _did.has("posed"):
 		b.set("_attack_timer", 99.0)
 		var to := b.global_position - player.global_position
 		player.rotation.y = atan2(-to.x, -to.z)
-		if frames - setup_at < 120:
+		if frames - setup_at < 240:
 			return
 		_did["posed"] = true
 		b.target = player
@@ -737,26 +873,26 @@ func _act_region_boss(player: PlayerController, tc: float) -> void:
 			sz._move_index = 0   # the sweep first
 		_boss_focus = focus
 		return
-	if rec_at < 0 or frames < rec_at - 10:
+	if rec_at < 0 or frames < rec_at - 20:
 		return
 	if shot == "matriarch":
 		var gm := b as GloamMatriarch
-		if tc < 3.6:
+		if tc < 2.8:
 			gm.hp = maxf(gm.hp, gm.max_hp * 0.4)
 		elif gm.phase < 3:
 			gm.hp = minf(gm.hp, gm.max_hp * 0.25)
 			gm._check_phase()   # waits for the move in hand, then roars and raises the tide
 		else:
 			gm.hp = maxf(gm.hp, gm.max_hp * 0.12)
-		_cam_boss(focus, tc, [[0.0, -16.0, 50.0, 26.0, 46.0], [5.0, -4.0, 47.0, 24.0, 44.0], [10.0, 8.0, 44.0, 22.5, 42.0]])
+		_cam_boss(focus, tc, [[0.0, -18.0, 32.0, 19.0, 46.0], [5.0, -4.0, 28.0, 17.0, 44.0], [10.0, 10.0, 25.0, 15.0, 42.0]])
 	else:
 		var sz := b as SpecimenZero
-		if tc < 6.5:
+		if tc < 3.6:
 			sz.hp = maxf(sz.hp, sz.max_hp * 0.75)
 		elif sz.phase < 2:
 			sz.hp = minf(sz.hp, sz.max_hp * 0.6)
 			sz._check_phase()   # finishes the sweep, then roars and breaches
 		else:
 			sz.hp = maxf(sz.hp, sz.max_hp * 0.4)
-		_cam_boss(focus, tc, [[0.0, 164.0, 50.0, 24.0, 46.0], [7.0, 182.0, 47.0, 22.0, 44.0], [14.0, 198.0, 44.0, 21.0, 42.0]])
+		_cam_boss(focus, tc, [[0.0, 162.0, 32.0, 17.0, 46.0], [5.0, 180.0, 28.0, 15.0, 44.0], [10.0, 196.0, 25.0, 13.5, 42.0]])
 	_autopilot(player)

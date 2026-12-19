@@ -6,10 +6,14 @@ description: Record, extend or recut the ShardFall gameplay trailer: autopilot s
 # Gameplay trailer
 
 The trailer is recorded **in the game**: no edits to the game and no video editing beyond the cut.
-Each shot is one Godot run under Movie Maker (`--write-movie`, `--fixed-fps 30`, Vulkan under
+Each shot is one Godot run under Movie Maker (`--write-movie`, `--fixed-fps 60`, Vulkan under
 xvfb), with the player flown by a small autopilot. The cutter puts the clips together with title
 captions, fades, the game's own sound and a music bed. Current cut and shot table:
-`docs/trailer/README.md` (117 s, three acts, 1920×1080 letterboxed 2.39:1, 30 fps → `docs/trailer/shardfall_trailer.mp4`).
+`docs/trailer/README.md` (88 s, 13 shots and a card, 1920×1080 letterboxed 2.39:1, 60 fps → `docs/trailer/shardfall_trailer.mp4`).
+
+## Before anything: the shot test
+Every shot needs one idea **and a change on camera** ("X happens, so Y"), 5-9 s long, with the game's sound well under
+the music. `cinematic.md` "What a shot must do" and "Sound" are the rules; read them before adding, keeping or cutting a shot.
 
 ## Anchors
 
@@ -18,10 +22,12 @@ captions, fades, the game's own sound and a music bed. Current cut and shot tabl
 | Shot list, seconds per shot, order of recording | `tools/sh/trailer.sh` `SHOTS=(name:secs …)` |
 | Shot setup (place player, camera, gear) | `tools/trailer.gd` `_setup()` `match shot` |
 | Shot action per frame (autopilot, steering, camera moves) | `tools/trailer.gd` `_act()`; helpers `_cam`, `_steer`, `_autopilot`, `_parry`, `_act_boss` |
-| When recording starts | `REC <frame>` print: `setup_at + LEAD` (45 frames), or a condition (boss: `_boss_up()`) |
+| When recording starts | `REC <frame>` print: `setup_at + LEAD` (1.5 s), or a condition (boss: `_boss_up()`) |
 | Scene the shot loads | `_initialize()`: `scenes/test_arena.tscn` (`use_save = false`, `forced_field_hunt`, `forced_field_events`), or `scenes/title.tscn` for `title` |
-| Order on screen, beats per shot, captions, fades | `tools/trailer_cut.py` `CUT = [(shot, caption, beats, skip, fade_in, fade_out), …]`, `FADE` |
-| Music bed | `trailer_cut.py` `music()` (the camp track, risers `riser()`, hits `boom()`), `BPM`, `MUSIC_OFFSET` |
+| Order on screen, beats per shot, captions, fades | `tools/trailer_cut.py` `CUT = [(shot, caption, beats, skip, fade_in, fade_out, game sound dB), …]`, `FADE` |
+| Attack sounds, floating words, hit flashes | `tools/trailer.gd` `SFX_TRIM`, `BLOW_GAP`, `_tame()`, `_on_node()`; level per shot: `trailer_cut.py` `CUT`, `game_sound()` |
+| A foe group for a shot | `tools/trailer.gd` `_clear_enemies`, `_squad(player, [[kind, offset, HP ×, variant], …])` |
+| Music bed | `trailer_cut.py` `music()` (the camp track, `riser()`, `boom()`), `BPM`, `MUSIC_OFFSET`, `MUSIC_FROM`, `SPLICE` |
 | Caption font | `trailer_cut.py` `FONT` (Inter Display SemiBold) |
 | Doc to update | `docs/trailer/README.md` (shot table + "Remaking it") |
 
@@ -40,7 +46,7 @@ python3 tools/trailer_cut.py /tmp/trailer out.mp4     # re-cut only (captions, f
   `apt-get install -y ffmpeg fonts-inter`.
 - Record one shot at a time in a container (they use a lot of memory, like `render.sh`); on a PC with a real
   GPU `JOBS=4` records four at once (~6 min for the whole trailer). A shot that never prints
-  `REC` stops at 3000 frames: check `<shot>.log` for `SCRIPT ERROR` (the recorder greps it).
+  `REC` stops at 6000 frames: check `<shot>.log` for `SCRIPT ERROR` (the recorder greps it).
 - `TRAILER_DIR=… TRAILER_DEBUG=1` prints camera, player and focus positions (boss shot) to tune framing.
 
 - **Windows (Git Bash, real GPU)**: `trailer.sh` skips xvfb and opens a window per shot. Set `GODOT` (the
@@ -51,12 +57,13 @@ python3 tools/trailer_cut.py /tmp/trailer out.mp4     # re-cut only (captions, f
 - `SIZE=1280x720` records smaller; every size in `trailer_cut.py` is written at 720p and scaled to the clips.
 
 ## Looking at a shot (cheaply)
-Don't watch the whole mp4. Pull a few frames of a clip and peek at them:
+Record small (about half a minute a shot) and look at a strip, one frame every half second:
 ```
-ffmpeg -v error -ss <secs after REC> -i /tmp/trailer/<shot>.avi -frames:v 1 /tmp/f.png
-python3 tools/sh/peek.py /tmp/f.png --width 800
+SIZE=640x360 NO_CUT=1 tools/sh/trailer.sh /dev/null fight:8
+tools/sh/trailer_strip.sh fight          # -> $TRAILER_DIR/fight.png, 5 per row
 ```
-REC frame N is N/30 s into the clip. Check 2–3 frames per new shot (start, the money moment, end).
+Count seconds off the strip: where does it change, where does it idle? Set `beats` and `skip` from that. REC frame N
+is N/60 s into the clip. Record the whole trailer at 1080p only when every strip passes.
 
 ## Rules for a shot
 - **The game, not a mock-up.** Stage with the game's own APIs (place the player, set the camera,
@@ -64,11 +71,11 @@ REC frame N is N/30 s into the clip. Check 2–3 frames per new shot (start, the
   code to `scripts/`. If a shot needs a hook the game lacks, add a general one (like
   `forced_field_events`) and test it.
 - **Never touch the player's save** (`use_save = false`; the title uses `trailer_no_save.json`).
-- **No KOs**: `player.hp = player.max_hp` every frame; for bosses raise `max_hp` too.
+- **No KOs**: `player.hp = player.max_hp` every frame; for bosses raise `max_hp` too. Saltmere shots start at level 15, or the level-up column fires mid-fight.
 - **HUD off** (`arena.hud.visible = false`) unless the shot is about the HUD; captions carry the words.
 - **The look is approved** (AGENTS.md lighting): don't change the environment for a shot beyond
   `arena.apply_look()`. Judge on Vulkan only.
-- Montage cuts of 2 s are fine when they land on beats (the weapons shot); otherwise 3–8 s; the whole cut up to about 2 min (the length of the track). Lead with the world, end on the logo.
+- 5-9 s a shot (3 s in a montage), the whole cut under 90 s. Open on a question, not a view; end on the logo.
 - Colours mean what they mean in game (red danger, blue friendly); no caption in red.
 - Boss room: keep the player out of the middle (the Leviathan's pool; the player drops through).
 
@@ -82,15 +89,15 @@ What the current cut films and what step 60 learned about camera, pacing and fra
    the boss shot does with `_boss_up()`, and set `rec_at` there instead of after `LEAD`.
 3. `NO_CUT=1 TRAILER_DIR=/tmp/trailer tools/sh/trailer.sh /dev/null name:2`, then peek 2–3 frames.
    Fix framing, re-record at full length.
-4. Add `(name, caption)` to `CUT` in `trailer_cut.py`; move the drum build marks if the boss moved.
+4. Add the row to `CUT` in `trailer_cut.py`; keep the card on the track's silent break (beats before it + `MUSIC_FROM` + `SPLICE[1]` = 156).
 5. Re-cut, peek a frame on each caption, and check the length (`ffprobe -show_entries format=duration`).
-6. Update `docs/trailer/README.md` (shot table, length, music) and this skill's "What's new" table
-   (move what's now filmed out of it).
+6. Update `docs/trailer/README.md` (shot table, length, music) and "What is filmed" in `cinematic.md`.
 
 ## Shipping
 - Tools and docs only: no unit tests or bot run needed (test-scope). If a game hook was added for
   a shot, run the unit tests.
-- The mp4 is committed: the 117 s 1080p cut is 33 MB at `-crf 29` (`trailer_cut.py`).
+- The mp4 is committed: the 88 s 1080p60 cut is about 29 MB at `-crf 29`; keep it
+  under 30 MiB or it can't be sent to the user's phone. The cut itself takes about 3 min.
   Shrink any committed stills with `tools/sh/shrink_pngs.py`.
 - Commit `Trailer: <what>` with the session's attribution; merge to `main` per AGENTS.md.
 
