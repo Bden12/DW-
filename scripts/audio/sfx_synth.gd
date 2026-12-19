@@ -95,6 +95,9 @@ const SOUNDS := {
 	"cable_snap": 0.45,
 	# Step E (GDD 14 How hazards look and sound): each hazard state has its own sound.
 	"shock_hum": 1.8, "shock_crackle": 0.95, "shock_zap": 1.6, "shock_tick": 0.18,
+	# Step 266 (GDD 09 Cave-in vault): grit trickling before a rock falls, the rock landing, the
+	# entrance's rumble (played lower each stage), the room sealing.
+	"vault_rock_warn": 0.9, "vault_rock_fall": 0.9, "vault_rumble": 1.6, "vault_seal": 2.0,
 	"geyser_rumble": 1.2, "geyser_burst": 1.3, "spore_hiss": 0.95, "spore_burst": 0.9,
 	"step_mire": 0.3,
 	# Step 123 (GDD 14 swamp set): a toxic pool's bubbling, grasping roots creaking and snapping shut.
@@ -833,6 +836,33 @@ static func render(name: String, variant: int = 0) -> PackedFloat32Array:
 			_thump(buf, j.call(120.0), j.call(40.0), j.call(0.16), 1.0)
 			_noise_band(buf, rng, 0.0, j.call(0.14), 0.0, 700.0, 0.6)
 			_grains(buf, rng, 0.03, j.call(0.45), 34, j.call(2200.0), 0.4)
+		"vault_rock_warn":
+			# Grit trickling from a cracking ceiling: dry pebbles ticking down, a faint stone creak.
+			_grains(buf, rng, 0.0, j.call(0.8), 30, j.call(2600.0), 0.35)
+			_noise_band(buf, rng, 0.0, j.call(0.5), 1500.0, 5000.0, 0.12)
+			_ring(buf, j.call(0.05, 0.5), j.call(210.0, 0.15), 0.12, 0.12)
+		"vault_rock_fall":
+			# A boulder hitting stone: a crack on contact, a heavy low thud, chips skittering away.
+			_transient(buf, rng, j.call(0.005), 1200.0, 0.8)
+			_thump(buf, j.call(95.0), j.call(38.0), j.call(0.22), 1.0)
+			_modal(buf, j.call(340.0, 0.12), [1.0, 1.7, 2.9], [0.05, 0.04, 0.02], [0.25, 0.15, 0.08])
+			_noise_band(buf, rng, 0.0, j.call(0.25), 0.0, 900.0, 0.5)
+			_grains(buf, rng, 0.05, j.call(0.6), 22, j.call(2400.0), 0.3)
+		"vault_rumble":
+			# The roof settling: a long low rumble that swells and fades, stone grinding, grit falling.
+			_swell(buf, 0.0, j.call(1.45, 0.05), 0.5, j.call(36.0), j.call(48.0), 1.0, 0.9)
+			_swell(buf, 0.1, j.call(1.3, 0.05), 0.55, j.call(72.0), j.call(95.0), 1.0, 0.35)
+			_noise_band(buf, rng, 0.0, j.call(1.0), 0.0, 220.0, 0.3)
+			_noise_band(buf, rng, j.call(0.3), j.call(0.4), 500.0, 1600.0, 0.12)
+			_grains(buf, rng, 0.2, j.call(1.1), 24, j.call(1400.0), 0.22)
+		"vault_seal":
+			# The vault caving in: a huge collapse, rocks piling for a second, then a settling hiss.
+			_transient(buf, rng, j.call(0.008), 700.0, 0.8)
+			_thump(buf, j.call(70.0), j.call(28.0), j.call(0.45), 1.0)
+			for k in 6:
+				_thump_at(buf, k * j.call(0.14, 0.3) + 0.08, j.call(110.0, 0.2), 40.0, j.call(0.1), 0.5 - 0.06 * k)
+			_noise_band(buf, rng, 0.0, j.call(0.9), 0.0, 600.0, 0.55)
+			_grains(buf, rng, 0.1, j.call(1.6), 40, j.call(1800.0), 0.35)
 		"rise_crack":
 			# Something climbing out of the floor: slow cracking, stone grinding, a wet heave.
 			for k in 5:

@@ -19,6 +19,8 @@ One char per 5 m cell, row 0 far north. Glyphs (BlightrootHollow keeps the same 
      crossing (north). BlightrootCourses.SITES names their cells; BRIDGES below joins their banks.
   t  toxic pool · r  grasping roots · s  spore trap (FloorHazard.MARKERS)
   P  patrol · e  event spot (row 135 wires DungeonEvents)
+  ?  a sealed (hidden-event) room, step 264 (GDD 09 Hidden-room events): rock-walled shut unless its
+     event rolls; each cluster is one room, joined to the floor by exactly one cell edge (its mouth)
 """
 import sys
 from collections import deque
@@ -130,6 +132,13 @@ for c0, r0 in [(16, 32), (20, 29), (21, 13), (25, 16), (11, 23), (33, 13)]:
     rect(c0, r0, c0 + 2, r0 + 2, ".")
     put(c0 + 1, r0 + 1, "e")
 
+# --- Sealed rooms (step 264, HR-0): 3x3 behind a one-cell neck, off two event alcoves the route never
+# enters (not the backtrack ones); the neck's outer edge is the sealed wall.
+rect(37, 13, 39, 15, "?")             # east of the landing's alcove (33,13)
+put(36, 14, "?")
+rect(12, 32, 14, 34, "?")             # west of the south alcove (16,32)
+put(15, 33, "?")
+
 ROOMS = "AWNBDMquznlTH"
 SECRETS = {"Y": "n", "X": "l", "V": "T", "Z": "H"}
 rows = ["".join(r) for r in g]
@@ -216,7 +225,7 @@ gates = {
 }
 expect = {"w": "WulX", "x": "NTV", "K": "DHZ", "g": "B", "123": ">Mz<"}
 for k, why in gates.items():
-    shut = chars(reach(k + "YXVZ" if k != "w" else k))
+    shut = chars(reach(k + "YXVZ?" if k != "w" else k + "?"))
     leaked = [ch for ch in expect[k] if ch in shut]
     if leaked:
         problems.append("%s: still reachable %s" % (why, leaked))
@@ -243,6 +252,25 @@ for r in range(H):
                         problems.append("pool at (%d, %d) is not a rectangle: %s at (%d, %d)" % (c, r, at(cc, rr), cc, rr))
                     seen_f.add((cc, rr))
             print("pool cols %d-%d rows %d-%d" % (c, c1, r, r1))
+# Sealed rooms: each cluster of ? meets the rest of the floor through exactly one cell edge.
+seen_q = set()
+for r in range(H):
+    for c in range(W):
+        if at(c, r) == "?" and (c, r) not in seen_q:
+            todo, comp = [(c, r)], []
+            seen_q.add((c, r))
+            while todo:
+                p = todo.pop()
+                comp.append(p)
+                for n in neighbours(*p):
+                    if at(*n) == "?" and n not in seen_q:
+                        seen_q.add(n)
+                        todo.append(n)
+            mouths = [(p, n) for p in comp for n in neighbours(*p) if at(*n) != "?" and walkable(at(*n))]
+            if len(mouths) != 1:
+                problems.append("sealed room at (%d, %d) has %d openings, not 1" % (c, r, len(mouths)))
+            elif at(*mouths[0][1]) in ROOMS:
+                problems.append("sealed room at (%d, %d) opens into a room" % (c, r))
 walk = sum(1 for r in range(H) for c in range(W) if walkable(at(c, r)))
 vat = sum(1 for r in range(H) for c in range(W) if at(c, r) in "123>")
 print("const MAP := [")

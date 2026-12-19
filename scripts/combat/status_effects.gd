@@ -12,6 +12,10 @@ var _tick: float = 0.0
 ## Lingering weakness (a Distorted curse, GDD 22): a trace of Weaken that no cure, rest or expiry
 ## clears. While it holds and no real Weaken is on, damage dealt is scaled by this (1.0 = off).
 var weaken_residue := 1.0
+## Step 264 (GDD 09 Hidden-room events): lasting injuries, the same path as the residue above. One
+## entry per effect (an id of Tuning.LASTING_INJURIES); no cure, disk or shrine clears them, only
+## leaving the dungeon (PlayerController.in_dungeon). Each is a HUD trait.
+var lasting: Dictionary = {}
 ## Step 241 (Hamstring): extra move multipliers per status, set by the player who applied it (status -> mult).
 var slowed_by: Dictionary = {}
 
@@ -130,7 +134,29 @@ func entries() -> Array:
 	if weaken_residue < 1.0 and not active.has(Enums.Status.WEAKEN):
 		out.append({"kind": Enums.Status.WEAKEN, "stacks": 1, "buff": false, "frac": 1.0, "lasting": true})
 	out.sort_custom(func(a, b): return (not a.buff and b.buff) or (a.buff == b.buff and a.kind < b.kind))
+	# Injuries last (their kind is the injury's id, a StringName, and their icon "st_injury").
+	for id in lasting:
+		out.append({"kind": id, "stacks": 1, "buff": false, "frac": 1.0, "lasting": true, "icon": "st_injury",
+			"name": String(Tuning.LASTING_INJURIES.get(id, {}).get("name", id))})
 	return out
+
+
+## Gives a lasting injury (one entry per id: a second of the same changes nothing).
+func add_lasting(id: StringName) -> void:
+	if Tuning.LASTING_INJURIES.has(id):
+		lasting[id] = true
+
+
+## Leaving the dungeon: every lasting injury goes.
+func clear_lasting() -> void:
+	lasting.clear()
+
+
+func _lasting_mult(key: String) -> float:
+	var m := 1.0
+	for id in lasting:
+		m *= float(Tuning.LASTING_INJURIES[id].get(key, 1.0))
+	return m
 
 
 # --- What the statuses do ---------------------------------------------------------------------
@@ -146,7 +172,7 @@ func _product(key: String) -> float:
 func move_mult() -> float:
 	if rooted():
 		return 0.0
-	var m := _product("move")
+	var m := _product("move") * _lasting_mult("move")
 	for k in slowed_by:
 		if active.has(k):
 			m *= float(slowed_by[k])
@@ -167,12 +193,12 @@ func remaining_dot(kind: int) -> float:
 ## Attack speed multiplier: swings, wind-ups and recoveries take 1 / this as long. Numb slows;
 ## Rallied speeds an enemy's recoveries up (never its tells: see Enemy).
 func attack_speed_mult() -> float:
-	return _product("attack_speed")
+	return _product("attack_speed") * _lasting_mult("attack_speed")
 
 
 ## Damage this combatant deals (Weaken) and takes (Exposed, Fortified).
 func dealt_mult() -> float:
-	var m := _product("dealt")
+	var m := _product("dealt") * _lasting_mult("dealt")
 	return m if active.has(Enums.Status.WEAKEN) else m * weaken_residue
 
 

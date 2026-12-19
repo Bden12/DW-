@@ -342,3 +342,332 @@ func test_fight_waves_come_from_the_gloamfen_set() -> void:
 	for id in ids:
 		check(allowed.has(id), "%s is a gloamfen recipe" % id)
 		check(Encounter.RECIPES.has(id), "%s exists" % id)
+
+
+# --- Step 264 (HR-0): sealed rooms and lasting injuries (GDD 09 "Hidden-room events") -------------
+
+## Three `e` spots, then two sealed rooms ("?"), each a 3-cell row behind a one-cell neck.
+const SEALED_MAP := [
+	"#########",
+	"#e.e.e..#",
+	"#.......#",
+	"##?###?##",
+	"#???#???#",
+	"#########",
+]
+
+
+func _sealed_host(forced: Array) -> DungeonEvents:
+	var h := _host()
+	h.forced_events = forced
+	h.build(TileLayout.new(SEALED_MAP, 4, 0.0))
+	return h
+
+
+func test_sealed_rooms_parse() -> void:
+	var lay := TileLayout.new(SEALED_MAP, 4, 0.0)
+	var rooms := lay.sealed_rooms()
+	eq(rooms.size(), 2, "two sealed rooms")
+	eq(rooms[0].mouth, Vector2i(2, 3), "reading order: the west one first")
+	eq(rooms[0].front, Vector2i(2, 2), "its wall faces the corridor")
+	eq(rooms[0].dir, Vector2i.UP)
+	eq(rooms[1].cells.size(), 4, "neck and three cells")
+
+
+func test_unrolled_rooms_stay_sealed() -> void:
+	var h := _sealed_host(["", "", ""])   # forced, nothing past the e spots: no room rolls
+	var pc := _player()
+	h.who = [pc]
+	eq(h.sealed.size(), 2, "both rooms listed")
+	for room in h.sealed:
+		check(not room.rolled, "unrolled")
+		pc.global_position = h.layout.center_v(room.front)
+		h.advance(0.1)
+		h.advance(Tuning.SEALED_TELL + 1.0)
+		var w: SealedWall = room.wall
+		eq(w.state, &"sealed", "standing in front of an unrolled wall does nothing")
+		check(not room.open and not h.sealed_open_at(room.mouth), "still shut")
+		check(not w.is_in_group("breakables") and not w.is_in_group(ShotBreak.GROUP), "blows can't open it")
+	eq(h.chests.size(), 0, "no chest behind a sealed wall")
+	check(h.events.all(func(ev): return not ev.has("cells")), "sealed rooms never join the event marks")
+	_drop(h, pc)
+
+
+func test_sealed_roll_opens_one_or_two() -> void:
+	var counts := {}
+	for s in 40:
+		var h := _host()
+		h.rng.seed = s
+		h.build(TileLayout.new(SEALED_MAP, 4, 0.0))
+		var n := h.sealed.filter(func(r): return r.rolled).size()
+		check(n >= 1 and n <= 2, "1-2 rooms a run (seed %d: %d)" % [s, n])
+		counts[n] = true
+		_drop(h)
+	check(counts.has(1) and counts.has(2), "both counts happen")
+
+
+func test_forced_room_opens_after_its_tell() -> void:
+	var h := _sealed_host(["", "", "", &"cache", ""])
+	var pc := _player()
+	h.who = [pc]
+	var opened := []
+	h.sealed_opened.connect(func(r): opened.append(r))
+	var room: Dictionary = h.sealed[0]
+	check(room.rolled and not h.sealed[1].rolled, "the forced entry past the e spots picks room 1 only")
+	pc.global_position = Vector3(500, 0, 500)
+	h.advance(1.0)
+	eq(room.wall.state, &"sealed", "nobody near: shut")
+	pc.global_position = h.layout.center_v(room.front)
+	h.advance(0.1)
+	eq(room.wall.state, &"opening", "the tell starts in front of it")
+	h.advance(Tuning.SEALED_TELL * 0.5)
+	check(not room.open and h.chests.is_empty(), "nothing opens during the tell")
+	h.advance(Tuning.SEALED_TELL)
+	check(room.open and room.wall.is_open() and h.sealed_open_at(room.mouth), "the wall falls after the tell")
+	eq(h.chests.size(), 1, "HR-0's placeholder: one chest")
+	check(h.chests[0].position.distance_to(room.at) < 0.01, "in the room's middle")
+	h.advance(5.0)
+	eq(opened.size(), 1, "opens once")
+	eq(h.sealed[1].wall.state, &"sealed", "the other room stays shut")
+	_drop(h, pc)
+
+
+func test_the_hollow_reveals_a_sealed_room_only_as_you_walk_in() -> void:
+	var d := BlightrootHollow.new()
+	d._build()
+	d._seal_rooms()
+	var e_spots := d.layout.find("e").size()
+	var forced: Array = []
+	forced.resize(e_spots)
+	forced.fill("")
+	forced.append(&"cache")
+	d.forced_events = forced
+	d._build_events()
+	var pc := _player()
+	d.events.who = [pc]
+	eq(d.events.sealed.size(), 2, "the Hollow has two sealed rooms")
+	var room: Dictionary = d.events.sealed[0]
+	check(room.rolled, "forced open")
+	var inner: Array = room.cells.filter(func(c): return c != room.mouth)
+	var on_map := func() -> Array: return _shown(d, room)
+	eq(on_map.call().size(), 0, "sealed: off the map")
+	var mm := Minimap.new()
+	mm.rects = d.map_rects
+	var front: Vector3 = d.layout.center_v(room.front)
+	mm.reveal_around(Vector2(front.x, front.z))
+	check(d.is_blocked(room.mouth), "the bot's paths go round it")
+	pc.global_position = front
+	d.events.advance(0.1)
+	mm.reveal_around(Vector2(front.x, front.z))
+	eq(on_map.call().size(), 0, "still off the map during the tell")
+	d.events.advance(Tuning.SEALED_TELL + 0.1)
+	check(room.open and not d.is_blocked(room.mouth), "open")
+	check(on_map.call().size() > 0, "back on the map once open")
+	mm.reveal_around(Vector2(front.x, front.z))
+	for c in inner:
+		var p: Vector3 = d.layout.center_v(c)
+		if p.distance_to(front) > Minimap.REVEAL_RADIUS + 0.5:
+			check(not mm.revealed.has(Minimap.cell_of(Vector2(p.x, p.z))), "the far cells wait until you walk in")
+	mm.reveal_around(Vector2(room.at.x, room.at.z))
+	var mid := Minimap.cell_of(Vector2(room.at.x, room.at.z))
+	check(mm.revealed.has(mid), "walking in uncovers it")
+	check(not d.events.sealed[1].open and d.is_blocked(d.events.sealed[1].mouth), "the unrolled one stays rock")
+	mm.free()
+	pc.remove_from_group("players")
+	TestCase.tree.root.remove_child(pc)
+	pc.free()
+	d.free()
+
+
+## The map shapes of a sealed room that the minimap draws (not hidden).
+func _shown(d: DungeonBase, room: Dictionary) -> Array:
+	var out := []
+	for r in d.map_rects:
+		var c := d.layout.cell_of(Vector3(r.rect.get_center().x, 0, r.rect.get_center().y))
+		if not r.get("hidden", false) and room.cells.has(c):
+			out.append(r)
+	return out
+
+
+func test_hollow_sealed_rooms_sit_off_the_route() -> void:
+	var d := BlightrootHollow.new()
+	d._build()
+	var rooms := d.layout.sealed_rooms()
+	eq(rooms.size(), 2, "two sealed rooms in the Hollow")
+	var route_cells := {}
+	for step in d.route():
+		route_cells[d.layout.cell_of(step.at)] = true
+	for room in rooms:
+		for c in room.cells:
+			check(not route_cells.has(c), "no route stop inside a sealed room")
+		check(not route_cells.has(room.front), "no route stop at its wall")
+		for b in d.event_backtrack:
+			check((room.front - b).length() > 2.0, "not by a backtrack spot")
+		eq(d.layout.at(room.front.x, room.front.y), ".", "opens off plain floor")
+	d.free()
+
+
+func test_lasting_injury_holds_until_you_leave() -> void:
+	var st := StatusEffects.new()
+	st.add_lasting(&"injury")
+	st.add_lasting(&"injury")
+	near(st.move_mult(), Tuning.LASTING_INJURIES[&"injury"].move, 0.0001, "-15% move speed")
+	eq(st.entries().filter(func(e): return e.kind == &"injury").size(), 1, "one entry per effect")
+	check(st.entries().any(func(e): return e.kind == &"injury" and e.has("lasting") and e.icon == "st_injury"),
+		"a HUD trait")
+	st.apply(Enums.Status.CHILL)
+	st.clear_debuffs()
+	st.cleanse_one()
+	check(st.lasting.has(&"injury"), "no cure clears it")
+	st.add_lasting(&"sand_choked")
+	near(st.attack_speed_mult(), Tuning.LASTING_INJURIES[&"sand_choked"].attack_speed)
+	st.add_lasting(&"no_such_thing")
+	eq(st.lasting.size(), 2, "only known injuries")
+	var pc := PlayerController.new()
+	pc.setup(PlayerProgress.new(), SliceContent.form(&"cindrel"))
+	pc.in_dungeon = true
+	pc.statuses.add_lasting(&"injury")
+	pc.in_dungeon = true
+	check(pc.statuses.lasting.has(&"injury"), "holds while inside")
+	pc.in_dungeon = false
+	check(pc.statuses.lasting.is_empty(), "leaving the dungeon clears it")
+	near(pc.statuses.move_mult(), 1.0)
+	pc.free()
+
+
+# --- Step 266 (HR-1): the Cave-in vault (GDD 09 "Hidden-room events") --------------------------------
+
+## The first room forced to a vault, its wall opened with a player at the front. Returns [h, pc, room].
+func _vault() -> Array:
+	var h := _sealed_host(["", "", "", &"vault", ""])
+	var pc := _player()
+	h.who = [pc]
+	var room: Dictionary = h.sealed[0]
+	pc.global_position = h.layout.center_v(room.front)
+	h.advance(0.1)
+	h.advance(Tuning.SEALED_TELL + 0.1)
+	return [h, pc, room]
+
+
+## Steps the events' clock by `seconds` in small ticks, keeping the player alive.
+func _run(h: DungeonEvents, pc: PlayerController, seconds: float, step := 0.1) -> void:
+	var t := 0.0
+	while t < seconds - 0.0001:
+		h.advance(step)
+		pc.hp = pc.max_hp
+		t += step
+
+
+func test_vault_rolls_in_place_of_the_placeholder() -> void:
+	check(DungeonEventKit.SEALED_KINDS.has(&"vault"), "the vault is in the sealed roll")
+	check(not DungeonEventKit.SEALED_KINDS.has(&"cache"), "the placeholder left the roll")
+
+
+func test_vault_waits_for_the_first_chest() -> void:
+	var a := _vault()
+	var h: DungeonEvents = a[0]
+	var pc: PlayerController = a[1]
+	var room: Dictionary = a[2]
+	check(room.open and room.has("vault"), "the wall fell on a vault")
+	var n: int = room.vault.chests.size()
+	check(n >= Tuning.VAULT_CHESTS[0] and n <= Tuning.VAULT_CHESTS[1], "3-5 chests (%d)" % n)
+	for c in room.vault.chests:
+		check(room.cells.has(h.layout.cell_of(c.position)) and h.layout.cell_of(c.position) != room.mouth,
+			"every chest inside the room, none in the neck")
+	pc.global_position = room.at
+	_run(h, pc, Tuning.VAULT_COLLAPSE + 5.0, 0.5)
+	check(not room.vault.started and not room.vault.sealed, "no collapse before a lid comes up")
+	eq(room.vault.rocks.size(), 0, "no rocks")
+	eq(room.vault.hits, 0, "nothing hurt")
+	check(pc.statuses.lasting.is_empty(), "no injury")
+	_drop(h, pc)
+
+
+func test_vault_rocks_warn_before_they_hurt() -> void:
+	var a := _vault()
+	var h: DungeonEvents = a[0]
+	var pc: PlayerController = a[1]
+	var room: Dictionary = a[2]
+	pc.global_position = room.at
+	room.vault.chests[0].interact(pc)
+	check(room.vault.started, "the first lid starts the collapse")
+	eq(_rewards.size(), 1, "the chest's share pays")
+	h.advance(Tuning.VAULT_ROCK_EVERY)
+	eq(room.vault.rocks.size(), 1, "a rock is marked")
+	var rock: Dictionary = room.vault.rocks[0]
+	check(is_instance_valid(rock.ring), "its red circle is on the ground")
+	pc.global_position = rock.at
+	var hp := pc.hp
+	h.advance(Tuning.VAULT_ROCK_WARN * 0.8)
+	eq(room.vault.hits, 0, "nothing lands during the warning")
+	eq(pc.hp, hp, "no damage while the circle closes")
+	h.advance(Tuning.VAULT_ROCK_WARN * 0.3)
+	check(room.vault.hits >= 1, "the rock lands on whoever stayed")
+	check(not room.vault.rocks.has(rock), "and its circle is gone")
+	_drop(h, pc)
+
+
+func test_vault_seals_on_time() -> void:
+	var a := _vault()
+	var h: DungeonEvents = a[0]
+	var pc: PlayerController = a[1]
+	var room: Dictionary = a[2]
+	room.vault.chests[0].interact(pc)
+	pc.global_position = h.layout.center_v(room.front) - Vector3(room.dir.x, 0, room.dir.y) * -2.0
+	_run(h, pc, Tuning.VAULT_COLLAPSE - Tuning.VAULT_FINAL_WARN - 0.2)
+	check(room.vault.final == null, "no final circle yet")
+	_run(h, pc, 0.4)
+	check(room.vault.final != null, "the final fall is marked %.0f s ahead" % Tuning.VAULT_FINAL_WARN)
+	_run(h, pc, Tuning.VAULT_FINAL_WARN - 0.4)
+	check(not room.vault.sealed, "still open just before the end")
+	_run(h, pc, 0.3)
+	check(room.vault.sealed and room.vault.plug != null, "sealed at %.0f s" % Tuning.VAULT_COLLAPSE)
+	check(room.vault.rocks.is_empty() and room.vault.final == null, "no warnings left over")
+	_drop(h, pc)
+
+
+func test_vault_traps_you_inside() -> void:
+	var a := _vault()
+	var h: DungeonEvents = a[0]
+	var pc: PlayerController = a[1]
+	var room: Dictionary = a[2]
+	pc.global_position = room.at
+	room.vault.chests[0].interact(pc)
+	var shut: int = room.vault.chests.size() - 1
+	pc.global_position = h.layout.center_v(room.mouth)   # in the neck: still inside
+	_run(h, pc, Tuning.VAULT_COLLAPSE + 0.2)
+	check(room.vault.trapped.has(pc), "caught inside")
+	check(pc.global_position.distance_to(h.layout.center_v(room.front)) < 0.5, "dug out at the entrance")
+	check(pc.statuses.lasting.has(&"injury"), "with a lasting Injury")
+	eq(pc.statuses.lasting.size(), 1, "only that one")
+	var lost: Array = room.vault.chests.filter(func(c): return c.get_meta("lost", false))
+	eq(lost.size(), shut, "every unopened chest is lost")
+	check(lost.all(func(c): return not c.enabled and c.map_icon() == ""), "and can't be opened or seen on the map")
+	eq(CaveInVault.opened_count(room), 1, "the opened one stays yours")
+	_drop(h, pc)
+
+
+func test_vault_leaving_in_time_costs_nothing() -> void:
+	var a := _vault()
+	var h: DungeonEvents = a[0]
+	var pc: PlayerController = a[1]
+	var room: Dictionary = a[2]
+	pc.global_position = room.at
+	for c in room.vault.chests:
+		c.interact(pc)
+	eq(_rewards.size(), room.vault.chests.size(), "each chest pays its share")
+	var out: Vector3 = h.layout.center_v(room.front)
+	pc.global_position = out
+	_run(h, pc, Tuning.VAULT_COLLAPSE + 1.0)
+	check(room.vault.sealed, "sealed behind you")
+	check(room.vault.trapped.is_empty() and pc.statuses.lasting.is_empty(), "no injury")
+	check(pc.global_position.distance_to(out) < 0.01, "not moved")
+	eq(CaveInVault.opened_count(room), room.vault.chests.size(), "every chest kept")
+	_drop(h, pc)
+
+
+func test_vault_rewards_scale_per_mode() -> void:
+	var h := _host(Enums.Mode.HARD)
+	eq(h.scaled(Tuning.VAULT_CHEST_SHARDS), roundi(Tuning.VAULT_CHEST_SHARDS * Tuning.DEVENT_REWARD_MULT[Enums.Mode.HARD]),
+		"shards per chest scale by DEVENT_REWARD_MULT")
+	_drop(h)

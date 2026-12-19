@@ -277,6 +277,13 @@ func _status_glyph(id: String, c: Vector2, k: float, w: float, col: Color) -> vo
 				draw_polyline(half, col, w)
 			draw_line(c + Vector2(-k * 0.95, -k * 0.95), c + Vector2(k * 0.95, k * 0.95), col, w * 1.8)
 			draw_line(c + Vector2(k * 0.95, -k * 0.95), c + Vector2(-k * 0.95, k * 0.95), col, w * 1.8)
+		"st_injury":   # step 264: a lasting injury, a bone snapped in two with a jag between
+			draw_line(c + Vector2(-k * 0.9, k * 0.5), c + Vector2(-k * 0.15, k * 0.05), col, w * 2.2)
+			draw_line(c + Vector2(k * 0.15, -k * 0.05), c + Vector2(k * 0.9, -k * 0.5), col, w * 2.2)
+			for e in [Vector2(-k * 0.9, k * 0.5), Vector2(k * 0.9, -k * 0.5)]:
+				draw_circle(c + e, k * 0.2, col)
+			draw_polyline(PackedVector2Array([c + Vector2(-k * 0.05, -k * 0.6), c + Vector2(k * 0.12, -k * 0.2),
+				c + Vector2(-k * 0.12, k * 0.2), c + Vector2(k * 0.05, k * 0.6)]), col, w)
 		"st_bind":
 			for i in 3:
 				var at := c + Vector2(-k * 0.6 + i * k * 0.6, -k * 0.6 + i * k * 0.6)

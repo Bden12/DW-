@@ -91,6 +91,11 @@ var trial: Trial
 var secrets_found := 0
 var _secret_rects := {}
 var _roofs := {}
+## Step 264: each sealed room's wall (mouth cell -> SealedWall), its roof and its map shapes.
+var sealed_walls := {}
+var _sealed_roofs := {}
+var _sealed_rects := {}
+var _sealed_cells := {}   # cell -> its room's mouth
 var portal: ReturnPortal
 var dressing: DungeonDressing
 ## Random events (DungeonEvents) when `event_set` names an Encounter set; `event_backtrack` are the
@@ -117,6 +122,7 @@ var _spread_t := 0.0
 func _ready() -> void:
 	run = DungeonRun.new(dungeon_id, mode)
 	_build()
+	_seal_rooms()
 	if distortion:
 		run.distortion = distortion
 		_apply_distortion()
@@ -139,6 +145,8 @@ func _build_events() -> void:
 	events.set_key = event_set
 	events.backtrack_cells = event_backtrack
 	events.forced_events = forced_events
+	events.sealed_walls = sealed_walls
+	events.sealed_opened.connect(_unseal_room)
 	if distortion and distortion.has(&"event_every_spot"):
 		# Restless halls: every spot, the ones the route doubles back through too (a Distorted clear
 		# isn't compared with normal times).
@@ -173,8 +181,8 @@ func _build() -> void:
 
 
 ## Cells a walker can't pass right now (shut doors and gates, unbroken secret walls).
-func is_blocked(_cell: Vector2i) -> bool:
-	return false
+func is_blocked(cell: Vector2i) -> bool:
+	return sealed_blocked(cell)
 
 
 ## Where the bot (and a curious player) should go, in order.
@@ -313,6 +321,66 @@ func _seal_secrets() -> void:
 		add_child(roof)
 		_roofs[mark] = roof
 		w.broken.connect(func(_w): _reveal_secret(mark))
+
+
+## Step 264 (GDD 09 Hidden-room events): every sealed room on the map gets a plain wall across its
+## mouth, a roof, and its cells kept off the map. Only its event opens it (DungeonEvents rolls 1-2 a
+## run); unrolled, it stays rock to the eye, the camera and the minimap.
+func _seal_rooms() -> void:
+	if layout == null:
+		return
+	var mat := EnvMaterials.stone_wall(theme.wall, theme.moss, theme.vein, LevelGeometry.WALL_HEIGHT, 0.04,
+		theme.get("wall_style", 0)) if not theme.is_empty() else null
+	var roof_mat := EnvMaterials.stone_wall(theme.trim, theme.moss, theme.vein, LevelGeometry.WALL_HEIGHT + 0.4, 0.0,
+		theme.get("wall_style", 0)) if not theme.is_empty() else null
+	for room in layout.sealed_rooms():
+		var d: Vector2i = room.dir
+		var w := SealedWall.new()
+		w.wall_material = mat
+		if theme.has("vein"):
+			w.light_color = (theme.vein as Color).lightened(0.4)
+		w.position = layout.center_v(room.mouth) + Vector3(d.x, 0, d.y) * (TileLayout.CELL - LevelGeometry.WALL_THICK) * 0.5
+		w.rotation.y = PI / 2 if d.x != 0 else 0.0
+		add_child(w)
+		sealed_walls[room.mouth] = w
+		for c in room.cells:
+			_sealed_cells[c] = room.mouth
+		var hidden := []
+		for r in map_rects:
+			var c := layout.cell_of(Vector3(r.rect.get_center().x, 0, r.rect.get_center().y))
+			if layout.at(c.x, c.y) == TileLayout.SEALED and room.cells.has(c):
+				r.hidden = true
+				hidden.append(r)
+		_sealed_rects[room.mouth] = hidden
+		var roof := Node3D.new()
+		for c in room.cells:
+			_slab(roof, _area(Rect2i(c, Vector2i.ONE)).grow(LevelGeometry.WALL_THICK), roof_mat)
+		add_child(roof)
+		_sealed_roofs[room.mouth] = roof
+
+
+## A sealed room's wall fell: its cells go back on the map (they uncover as you walk in, through
+## Minimap.reveal_around, never before) and the roof lifts away.
+func _unseal_room(room: Dictionary) -> void:
+	for r in _sealed_rects.get(room.mouth, []):
+		r.hidden = false
+	var roof: Node3D = _sealed_roofs.get(room.mouth)
+	if roof:
+		_sealed_roofs.erase(room.mouth)
+		if roof.is_inside_tree():
+			var tw := roof.create_tween()
+			tw.tween_property(roof, "position:y", 6.0, 0.8).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+			tw.tween_callback(roof.queue_free)
+		else:
+			roof.free()
+
+
+## Whether a sealed room's cell is shut (its wall still stands): the bot's grid paths go round it.
+func sealed_blocked(cell: Vector2i) -> bool:
+	if not _sealed_cells.has(cell):
+		return false
+	var w: SealedWall = sealed_walls.get(_sealed_cells[cell])
+	return w == null or not w.is_open()
 
 
 ## The direction from a secret passage to the corridor (or room) it opens off.
@@ -742,7 +810,7 @@ func _build_geometry() -> void:
 		theme.get("wall_style", 0))
 	for f in layout.floor_runs(true):
 		LevelGeometry.floor_rect(self, f[0], f[1], LevelGeometry.FLOOR_COLOR, room_floor)
-	for f in layout.floor_runs(false, secret_marks):
+	for f in layout.floor_runs(false, secret_marks + TileLayout.SEALED):
 		LevelGeometry.floor_rect(self, f[0], f[1], LevelGeometry.FLOOR_COLOR, path_floor)
 		_map_rect(f[0], f[1], "path")
 	for w in layout.wall_runs(LevelGeometry.WALL_HEIGHT, LevelGeometry.WALL_THICK) \
