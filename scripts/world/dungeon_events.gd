@@ -48,7 +48,7 @@ func build(p_layout: TileLayout = null) -> void:
 		layout = p_layout
 	events.clear()
 	var spots := layout.find("e")
-	for pick in DungeonEventKit.roll(spots, backtrack_cells, rng, forced_events, per_run):
+	for pick in DungeonEventKit.roll(spots, backtrack_cells, rng, forced_events, per_run, DungeonEventKit.kinds_for(set_key)):
 		var ev := DungeonEventKit.new_event(pick.kind, pick.cell, layout.center_v(pick.cell))
 		DungeonEventKit.set_up(self, ev)
 		events.append(ev)

@@ -33,8 +33,13 @@ const DELVER_LORE := [
 ]
 
 
+## The kinds a dungeon's set rolls from (step 244: the Crucible's own six, CrucibleEvents).
+static func kinds_for(set_key: String) -> Array[StringName]:
+	return CrucibleEvents.KINDS if set_key == "aetherworks" else KINDS
+
+
 static func title_of(kind: StringName) -> String:
-	return TITLES.get(kind, String(kind))
+	return TITLES.get(kind, CrucibleEvents.TITLES.get(kind, String(kind)))
 
 
 ## A fresh event record (the shape the minimap reads: `at`, `done`).
@@ -47,7 +52,7 @@ static func new_event(kind: StringName, cell: Vector2i, at: Vector3) -> Dictiona
 ## in reading order, "" for none, taken literally. Otherwise `per_run` of the spots that are not
 ## `backtrack` cells get distinct kinds. Returns [{kind, cell}] in reading order.
 static func roll(spots: Array, backtrack: Array, rng: RandomNumberGenerator, forced: Array = [],
-		per_run: int = Tuning.DEVENT_PER_RUN) -> Array[Dictionary]:
+		per_run: int = Tuning.DEVENT_PER_RUN, kinds: Array = KINDS) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if not forced.is_empty():
 		for i in spots.size():
@@ -60,7 +65,7 @@ static func roll(spots: Array, backtrack: Array, rng: RandomNumberGenerator, for
 		if not backtrack.has(spots[i]):
 			eligible.append(i)
 	_shuffle(eligible, rng)
-	var pool: Array = KINDS.duplicate()
+	var pool: Array = kinds.duplicate()
 	_shuffle(pool, rng)
 	var picked: Array = []
 	# Distinct kinds, unless more events than kinds are asked for (a Distorted run's Restless halls):
@@ -88,6 +93,9 @@ static func set_up(h: DungeonEvents, ev: Dictionary) -> void:
 	ev.calls.set_up += 1
 	if ev.calls.set_up > 1:
 		return
+	if ev.kind in CrucibleEvents.KINDS:
+		CrucibleEvents.set_up(h, ev)
+		return
 	match ev.kind:
 		&"clutch": _clutch(h, ev)
 		&"bloom": _bloom(h, ev)
@@ -100,6 +108,9 @@ static func set_up(h: DungeonEvents, ev: Dictionary) -> void:
 ## Starts what needs starting when a player first comes near.
 static func fire(h: DungeonEvents, ev: Dictionary) -> void:
 	ev.calls.fire += 1
+	if ev.kind in CrucibleEvents.KINDS:
+		CrucibleEvents.fire(h, ev)
+		return
 	match ev.kind:
 		&"clutch":
 			for c in ev.clusters:
@@ -120,6 +131,9 @@ static func fire(h: DungeonEvents, ev: Dictionary) -> void:
 static func tick(h: DungeonEvents, ev: Dictionary, delta: float) -> void:
 	if ev.done:
 		return
+	if ev.kind in CrucibleEvents.KINDS:
+		CrucibleEvents.tick(h, ev, delta)
+		return
 	match ev.kind:
 		&"bloom": _bloom_tick(h, ev, delta)
 		&"cocoon": _cocoon_tick(ev)
@@ -129,6 +143,8 @@ static func tick(h: DungeonEvents, ev: Dictionary, delta: float) -> void:
 
 ## Whether the event's own goal is met (the ones that finish through a prop's use return false).
 static func is_done(h: DungeonEvents, ev: Dictionary) -> bool:
+	if ev.kind in CrucibleEvents.KINDS:
+		return CrucibleEvents.is_done(h, ev)
 	match ev.kind:
 		&"clutch":
 			for c in ev.clusters:
@@ -152,6 +168,9 @@ static func is_done(h: DungeonEvents, ev: Dictionary) -> bool:
 static func pay(h: DungeonEvents, ev: Dictionary, p: PlayerController) -> void:
 	ev.calls.pay += 1
 	if ev.calls.pay > 1:
+		return
+	if ev.kind in CrucibleEvents.KINDS:
+		CrucibleEvents.pay(h, ev, p)
 		return
 	match ev.kind:
 		&"clutch":
@@ -210,7 +229,7 @@ static func _wave(h: DungeonEvents, ev: Dictionary, recipe: String, at: Vector3,
 					e.make_sentry(2.5, 1.15)
 				made.append(e)
 	if h.mode >= Enums.Mode.HARD:
-		var el := h.spawn_enemy(HARD_ELITE, Enums.Variant.ELITE, at + Vector3(radius, 0, 0))
+		var el := h.spawn_enemy("Voltoad" if h.set_key == "aetherworks" else HARD_ELITE, Enums.Variant.ELITE, at + Vector3(radius, 0, 0))
 		ev["elites"] = ev.get("elites", 0) + 1
 		if el:
 			if sentry:
@@ -383,13 +402,15 @@ static func tide_course() -> JumpCourse:
 	return c
 
 
-static func _tide(h: DungeonEvents, ev: Dictionary) -> void:
+static func _tide(h: DungeonEvents, ev: Dictionary, pool_kind: FloorHazard.Kind = FloorHazard.Kind.TOXIC) -> void:
 	var course := tide_course()
 	course.position = ev.at + Vector3(-4.0, 0, 0)
 	h.add_child(course)
 	ev["course"] = course
 	ev["top"] = course.position + course.platforms[2].position
-	var pool := FloorHazard.make(FloorHazard.Kind.TOXIC, ev.at + Vector3(0, 0, 0), Vector2(26, 12), 0.0, h.mode)
+	var pool := FloorHazard.make(pool_kind, ev.at + Vector3(0, 0, 0), Vector2(26, 12), 0.0, h.mode)
+	if pool_kind == FloorHazard.Kind.SHOCK:
+		pool.lab = true
 	pool.safe_above = Tuning.DEVENT_TIDE_SAFE_ABOVE
 	pool.tag = StringName("devent_tide_%d_%d" % [ev.cell.x, ev.cell.y])
 	h.add_child(pool)
@@ -415,7 +436,7 @@ static func _tide_tick(h: DungeonEvents, ev: Dictionary, delta: float) -> void:
 				ev.t = 0.0
 				ev.flood.visible = false
 				ev.pool.set_active(true)
-				_wave(h, ev, RECIPES.tide, ev.at + Vector3(-4.0, 0, 0), 6.0)
+				_wave(h, ev, "aw_crossfire" if h.set_key == "aetherworks" else RECIPES.tide, ev.at + Vector3(-4.0, 0, 0), 6.0)
 		"live":
 			ev.t += delta
 			if ev.t >= Tuning.DEVENT_TIDE_SECONDS:

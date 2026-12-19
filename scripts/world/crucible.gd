@@ -13,7 +13,8 @@ extends DungeonBase
 ##   east  the Reactor (behind the key door K, forced backtrack 2): safe room Q, reactor lobby O (rotor), the Reactor
 ##         Climb's pool f (R3-14) up to the gantry U (the Custodian, generator 3; R3-15b); secret Z (Hard: Elite room h).
 ##   generator 3 wakes the lift car (>): it lands by shrine 3 (z) at the boss arena M (R3-16).
-## R3-14 adds the Climb's jump course, the combination room's puzzle, dungeon events, dressing and the bot's full route.
+## R3-14 (step 244) added the Reactor Climb's jump course, the combination room's breaker puzzle, the six dungeon events,
+## the lab dressing themes and the bot's full route to the boss arena's door.
 
 const ID := &"crucible"
 const NAME := "The Crucible"
@@ -116,11 +117,22 @@ const DRESSING := {
 		"Q": Color(0.7, 0.9, 1.0), "M": Color(0.45, 0.6, 1.0)},
 	"bare_rooms": "M",
 	"weed_share": 0.25, "sconce_share": 0.12, "rubble_share": 0.08, "ruin_share": 0.0,
-	"room_themes": {}, "signatures": {},
+	# Lab rooms: benches, tank rows, the reactor's gantries (pieces from the wall kit, SpireKit).
+	"room_themes": {"B": "lab", "C": "lab", "I": "lab", "N": "lab", "D": "lab", "H": "tanks", "G": "tanks", "F": "tanks",
+		"O": "reactor", "U": "reactor", "q": "shrine", "u": "shrine", "z": "shrine"},
+	"signatures": {
+		"lab": [["wall_trim", 3], ["rubble", 2]],
+		"tanks": [["pillar", 2], ["chain", 2]],
+		"reactor": [["pillar", 2], ["wall_broken", 2], ["chain", 2]],
+		"shrine": [["arch", 3], ["pillar", 1]],
+	},
 }
 ## The shaft's pit: black under a low aether glow (glow only on aether).
 const PIT_COLOR := Color(0.02, 0.05, 0.07)
 const PIT_GLOW := Color(0.35, 0.75, 1.0)
+## The combination room's breakers (A, B, C): its east fence burns unless A and C are up and B is down; the decoy fence
+## over the cache answers the other way round ("A on = B off").
+const BREAKER_RULES := {&"n_fence": {"on": [0, 2], "off": [1]}, &"n_decoy": {"on": [1], "off": []}}
 const GEN_SPOTS := {"D": Vector3(0, 0, -6.0), "G": Vector3(0, 0, -5.0), "U": Vector3(0, 0, -4.0)}
 
 signal lab_log(entry: Dictionary)
@@ -131,6 +143,7 @@ var started: Array[bool] = [false, false, false]
 var north_door: PuzzleGate
 var lift_down: DungeonDoor
 var lift_up: DungeonDoor
+var chute: DungeonDoor            # the gantry's service chute: the way back to the atrium once generator 3 runs
 var shrine3: Shrine
 var terminal: LabTerminal
 var patient_room: AmbushRoom      # Patient Nine's pen (step 246: the mini-boss, its six tanks and pipes)
@@ -147,6 +160,10 @@ var swarm_chest: Chest
 var grid_plates: BloomPlates
 var grid_chest: Chest
 var puzzle_store := {}
+var courses := {}                 # "climb": the Reactor Climb (CrucibleCourses)
+var breakers: BreakerPanel
+var n_cache: Chest
+var climb_chest: Chest
 var _pits: Array[Node3D] = []
 var _rims: Array[Node3D] = []
 var _map_stage: Array = []
@@ -168,6 +185,9 @@ func _init() -> void:
 	key_line = "The Override Key turns. The Reactor's blast door grinds open."
 	boss_title = "Specimen Zero"
 	room_frame = Tuning.CAMERA_ROOM_FRAME_HOLLOW
+	event_set = "aetherworks"
+	# The west corridor's alcove is walked twice (out to generator 1 and back through the atrium).
+	event_backtrack = [Vector2i(13, 23)]
 
 
 static func make_layout(p_mode: Enums.Mode) -> TileLayout:
@@ -238,9 +258,12 @@ func _build() -> void:
 		[{"kind": "Bulwark", "count": 1}, {"kind": "Sentry", "count": 2}, {"kind": "Gristlehop", "count": 1}],
 	])
 	_sweep(i_room, "I", LaserHazard.Kind.CROSS)
-	var n := _ambush("N", &"combination", [[
-		{"kind": "Overseer", "count": 1, "variant": Enums.Variant.NORMAL}, {"kind": "Bulwark", "count": 1},
-		{"kind": "Sentry", "count": 2}, {"kind": "Voltoad", "count": 1}]])
+	var n := _ambush("N", &"combination", [
+		[{"kind": "Overseer", "count": 1, "variant": Enums.Variant.NORMAL}, {"kind": "Bulwark", "count": 1},
+			{"kind": "Sentry", "count": 2}, {"kind": "Gristlehop", "count": 2}],
+		[{"kind": "Voltoad", "count": 1}, {"kind": "Splicerling", "count": 6}, {"kind": "Sentry", "count": 1}]])
+	if mode >= Enums.Mode.HARD:   # the fifth sweep room (the plan: 4 on Normal, 5 on Hard)
+		_sweep(n, "N", LaserHazard.Kind.RING)
 	# Patient Nine (step 246, R3-15), alone (a placed NORMAL entry: no padding adds), in its pen of six tanks.
 	_build_patient_pen()
 	patient_room = _ambush("F", &"patient9", [
@@ -284,6 +307,8 @@ func _build() -> void:
 	_plain("M")
 	boss_room = layout.room_rect("M")
 	_build_generators()
+	_build_courses()
+	_build_combination()
 	_build_lift()
 	_build_gates()
 	_build_secret_content()
@@ -333,7 +358,8 @@ func reset_unfinished_rooms() -> void:
 # --- Generators and the lift ------------------------------------------------------------------------------
 
 func _persist(piece: Node, id: StringName) -> void:
-	piece.save_id = id
+	if "save_id" in piece:
+		piece.save_id = id
 	piece.save_key = PuzzleSave.key(ID, id)
 	piece.store = puzzle_store
 
@@ -368,6 +394,7 @@ func _start_generator(k: int, silent := false) -> void:
 			north_door.open()
 	if k == 2:
 		lift_down.set_lock("")
+		chute.set_lock("")
 	if not is_inside_tree():
 		return
 	LaserHazard.set_group_active(get_tree(), StringName("rearm_%d" % (k + 1)), true)
@@ -417,6 +444,9 @@ func _build_lift() -> void:
 	lift_down = _lift_door(layout.center_v(layout.find(">")[0]), "ride the lift down", "Lift down", 0.0)
 	lift_down.set_lock("The lift is dead. Start the third generator.")
 	lift_down.used.connect(func(p): travel_requested.emit(p, landing_point(), "Ride the lift down?"))
+	chute = _lift_door(layout.room_center("U") + Vector3(8.0, 0, 5.0), "ride the service chute to the atrium", "Service chute", 0.0)
+	chute.set_lock("The chute is dead. Start the generator.")
+	chute.used.connect(func(p): travel_requested.emit(p, lift_top_point(), "Ride the service chute back to the atrium?"))
 	lift_up = _lift_door(layout.center_v(layout.find("<")[0]) + Vector3(0, 0, -1.0), "ride the lift up", "Lift up", PI)
 	lift_up.used.connect(func(p): travel_requested.emit(p, lift_top_point(), "Ride the lift back up?"))
 
@@ -486,6 +516,8 @@ func restore_run() -> void:
 		if generators[k].is_turned:
 			_start_generator(k, true)
 	grid_plates.apply_solved()
+	if breakers.is_solved:
+		_n_fence_off()
 
 
 # --- Hazards -----------------------------------------------------------------------------------------------
@@ -632,6 +664,93 @@ func _build_terminal() -> void:
 	terminal.read_log.connect(func(t, _p): lab_log.emit(t.entry))
 
 
+# --- The Reactor Climb ------------------------------------------------------------------------------------
+
+## The south-west corner of course `key`'s pool cells (its local origin).
+func course_origin(key: String) -> Vector3:
+	var site: Dictionary = CrucibleCourses.SITES[key]
+	return layout.center_v(Vector2i(site.cols[0], site.rows[1])) + Vector3(-2.5, 0, 2.5)
+
+
+func _build_courses() -> void:
+	for key in CrucibleCourses.SITES:
+		var c := CrucibleCourses.build(key)
+		c.position = course_origin(key)
+		add_child(c)
+		courses[key] = c
+		var sz := CrucibleCourses.size_of(key)
+		_map_rect(c.position + Vector3(sz.x * 0.5, 0, -sz.y * 0.5), sz, "water")
+		# The lasers over it (all tall: a low beam never reaches a platform's height).
+		var ga := LaserHazard.gate(c.position + CrucibleCourses.GATE_A, 0.0, 5.0, 0.0, mode)
+		_laser(ga)
+		var sw := LaserHazard.sweeper(c.position + CrucibleCourses.SWEEPER_AT, false, true, -PI, 4.5, mode)
+		_laser(sw)
+		if mode >= Enums.Mode.HARD:   # the Hard-only second gate across the rail's last hop
+			_laser(LaserHazard.gate(c.position + CrucibleCourses.GATE_B, PI * 0.5, 5.0, 0.9, mode))
+
+
+## The Climb's banks as a pair of floor cells it joins (both ways).
+func course_bridges() -> Array:
+	var out := []
+	for key in CrucibleCourses.SITES:
+		out.append([layout.cell_of(ramp_base(key, 0)), layout.cell_of(ramp_base(key, 1))])
+	return out
+
+
+## Where a walker lines up for ramp `i` of course `key` (world).
+func ramp_base(key: String, i: int) -> Vector3:
+	return course_origin(key) + CrucibleCourses.ramp_base(key, i)
+
+
+## The bot's waypoints over course `key` (every link, in order).
+func course_waypoints(key: String) -> Array:
+	return (courses[key] as JumpCourse).bot_waypoints()
+
+
+# --- The combination room ---------------------------------------------------------------------------------
+
+## Breakers A, B, C in the room's south-west corner, a fence of laser gates across the east door (it burns until A and
+## C are up and B is down), a decoy fence over the room's cache (it answers the other way), two low sweepers and a
+## conveyor lane through the middle. A hint terminal in the room gives the combination.
+func _build_combination() -> void:
+	var nc := layout.room_center("N")
+	var nsz := layout.room_size("N")
+	_plain("N")
+	breakers = BreakerPanel.new()
+	breakers.states = [false, false, false]
+	breakers.rules = BREAKER_RULES
+	breakers.gate_tag = &"n_fence"
+	breakers.position = nc + Vector3(-nsz.x * 0.5 + 4.0, 0, nsz.y * 0.5 - 2.0)
+	add_child(breakers)
+	_persist(breakers, &"breakers")
+	breakers.solved.connect(func(bp):
+		run.add_key(StringName(bp.save_key))
+		_n_fence_off())
+	# The fence: two gates across the corridor just east of the room (one cell, phase-offset so the gap moves).
+	for cell in [Vector2i(14, 3), Vector2i(15, 3)]:
+		_gate_at(cell, 0.0 if cell.x == 14 else 1.2, &"n_fence")
+	# The decoy: a fence across the cache alcove's mouth in the room's north-east, safe only with B up.
+	var decoy_at := nc + Vector3(nsz.x * 0.5 - 6.0, 0, -nsz.y * 0.5 + 3.0)
+	var dg := LaserHazard.gate(decoy_at - Vector3(0, 0, 2.5), PI * 0.5, 5.0, 0.0, mode)
+	dg.tag = &"n_decoy"
+	_laser(dg)
+	n_cache = _chest(decoy_at + Vector3(2.4, 0, 0), "chest")
+	for sgn in [-1.0, 1.0]:
+		_laser(LaserHazard.sweeper(nc + Vector3(sgn * 9.0, 0, -nsz.y * 0.5 + 0.4), true, true, 0.0, 8.0, mode))
+	_lab_hazard(FloorHazard.Kind.CONVEYOR, nc + Vector3(-2.0, 0, 1.0), Vector2(16, 5), 0.0, 0.0)
+	var hint := LabTerminal.new()
+	hint.entry = {"kind": "hint", "text": "Electrician's note: the east door runs on breakers A and C. B feeds the cache fence: leave it down, or it burns the door."}
+	hint.position = nc + Vector3(-nsz.x * 0.5 + 4.0, 0, -nsz.y * 0.5 + 2.0)
+	add_child(hint)
+	hint.read_log.connect(func(t, _p): lab_log.emit(t.entry))
+	breakers.refresh()
+
+
+func _n_fence_off() -> void:
+	if is_inside_tree():
+		LaserHazard.set_group_active(get_tree(), &"n_fence", false)
+
+
 # --- Secrets -------------------------------------------------------------------------------------------------
 
 func _plates(cells: Array, opens: Array) -> BloomPlates:
@@ -762,13 +881,22 @@ func _keep_clear() -> Array[Vector3]:
 		out.append(hz.position)
 	for l in lasers:
 		out.append(l.position)
-	var nodes: Array = [shrine, shrine2, shrine3, key_door, north_door, lift_down, lift_up, exit_door, terminal]
+	var nodes: Array = [shrine, shrine2, shrine3, key_door, north_door, lift_down, lift_up, chute, exit_door, terminal]
 	nodes.append_array(chests + generators + eggs + pen_tanks + secret_walls.values() + urns + triggers)
 	for nd in nodes:
 		if is_instance_valid(nd):
 			out.append(nd.position)
 	for r in rooms:
 		out.append_array(r.emergence_spots())
+	for key in courses:
+		var c: JumpCourse = courses[key]
+		for i in c.platforms.size():
+			out.append(c.mark(i))
+		for r in CrucibleCourses.RAMPS[key]:
+			out.append(c.position + r[0])
+			out.append(c.position + r[1])
+	if breakers:
+		out.append(breakers.position)
 	for cell in layout.find("e"):
 		out.append(layout.center_v(cell))
 	return out
@@ -808,10 +936,10 @@ func below(p: Vector3) -> bool:
 	return cell.y >= 32 and cell.x >= 38
 
 
-## Where the bot (and a curious player) should go, in order, through what exists today: the hall, shrine 1, the
-## nook, wing 1 (both labs, shrine 2, generator 1), the north wing (tank hall, cryo lab, both secrets, the combination
-## room, Patient Nine's pen and its key, generator 2), the key door, the safe room and the reactor lobby. R3-14 extends
-## it over the Climb to generator 3, the lift and the arena.
+## Where the bot (and a curious player) should go, in order: the hall, shrine 1, the nook, wing 1 (both labs, shrine 2,
+## generator 1), the north wing (tank hall, cryo lab, both secrets, the combination room's breakers, Patient Nine's pen
+## and its key, generator 2), the key door, the safe room, the reactor lobby, the Reactor Climb, the gantry's generator 3,
+## the lift down, shrine 3 and the boss arena's door.
 func route() -> Array:
 	var out: Array = [
 		{"at": layout.room_center("A")},
@@ -830,6 +958,7 @@ func route() -> Array:
 		{"at": layout.room_center("m"), "action": "eggs"},
 		{"at": layout.room_center("I")},
 		{"at": layout.room_center("N")},
+		{"at": breakers.position + Vector3(0, 0, -1.6), "action": "breakers"},
 		{"at": secret_front("X"), "action": "secret", "mark": "X"},
 		{"at": grid_plates.position, "action": "plates", "plates": "grid"},
 		{"at": layout.room_center("F"), "action": "key"},
@@ -837,8 +966,19 @@ func route() -> Array:
 		{"at": generators[1].position + Vector3(1.6, 0, 0), "action": "valve", "valve": 1},
 		{"at": layout.center_v(layout.find("K")[0]) + Vector3(-3.0, 0, 0), "action": "door"},
 		{"at": layout.room_center("Q")},
-		{"at": layout.room_center("O"), "action": "end"},
+		{"at": layout.room_center("O")},
+		{"at": ramp_base("climb", 0)},
 	]
+	out.append_array(course_waypoints("climb"))
+	out.append_array([
+		{"at": ramp_base("climb", 1)},
+		{"at": layout.room_center("U")},
+		{"at": generators[2].position + Vector3(1.6, 0, 0), "action": "valve", "valve": 2},
+		{"at": chute.position + Vector3(0, 0, 3.0), "action": "chute"},
+		{"at": lift_down.position + Vector3(0, 0, 3.0), "action": "lift"},
+		{"at": shrine3.position + Vector3(-2.5, 0, 0), "action": "shrine", "shrine": 2},
+		{"at": layout.room_center("M"), "action": "end"},
+	])
 	return out
 
 

@@ -481,10 +481,15 @@ back is harder than the way in.
 | East: the Reactor | the key door `K` (backtrack 2), the **safe room** `Q` (no spawns, a lab terminal), the reactor lobby `O` (**rotor** sweep), the Climb's pool `f` and the gantry `U` where the Custodian will guard generator 3 (R3-14, R3-15b); secret `Z` the Hard Elite room `h` |
 | Below the lift | `<` shrine 3 `z` then the arena `M` (a plain room until R3-16) |
 
+**Step 244 (R3-14) added:**
+- **Reactor Climb** (`CrucibleCourses.climb`, a 5 x 7 coolant pit north of the reactor lobby): a failing grate under a tall laser gate; a launch pad to the upper deck; two failing grates under a tall half-sweeper's arc; a cargo rail; a step pad and the goal on the gantry's bank (Hard adds a second gate across the rail's last hop). Every laser is tall: a low beam's height is absolute (0.5 m), so it never reaches a platform.
+- **Combination room `N`:** breakers A, B, C. The east door's fence burns until A and C are up and B is down; a decoy fence over the room's cache answers the other way ("A on = B off"). Two low sweepers and a conveyor lane run through it; a hint terminal gives the combination. Hard adds a ring-pulse security sweep (4 sweep rooms on Normal, 5 on Hard, as planned). The plan's rail crossing in this room is not built.
+- **Six events** (`CrucibleEvents`, set `aetherworks`, 4 of the 5 non-backtrack alcoves per run): containment breach, power surge, lost researcher, dormant racks, salvage drone, overclocked Sentry. The researcher's breaker puzzle was simplified to "clear the guard, lift the rack".
+- **Dressing:** lab, tank and reactor room themes from the wall kit (a proper prop pass with Blender props is still open).
+- **Bot:** `--region aetherworks --at dungeon` walks the whole route: Climb, generator 3, the lift down, shrine 3 and the arena's door. The plan's alarm in wings 1 and 3 is still not built.
+
 Security sweeps (GDD 14): one per ambush room, asleep until its doors slam and again once it is cleared (or reset by a knock-out);
-no Voltoad and no Cablestalker fights in a sweep room on Normal. Not built yet: the alarm in wings 1 and 3, the Reactor Climb,
-the combination room's puzzle, the six dungeon events (the six `e` alcoves are drawn), dressing beyond the base look, the full bot
-route (R3-14); the Custodian (R3-15b); Specimen Zero (R3-16).
+no Voltoad and no Cablestalker fights in a sweep room on Normal. Not built yet: the alarm in wings 1 and 3; the Custodian (R3-15b); Specimen Zero (R3-16).
 Bot: `tools/sh/check.sh --region aetherworks --at dungeon`.
 
 **Patient Nine** (step 246, R3-15, `PatientNine`; GDD 08 table) waits alone in pen `F` (a placed Normal entry, the room's
