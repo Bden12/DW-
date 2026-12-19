@@ -808,9 +808,10 @@ const BOSSES := {
 		"stats": [3900, 100, 36, 84, 72, 42, 30], "growth": [250, 5, 3.3, 3.1, 3.0, 2.0, 0.5],
 		"color": Color(0.3, 0.36, 0.18), "speed": 0.0, "radius": 2.7, "hit": 3.1, "height": 5.0, "reward": 30.0},
 	# Step 247 (R3-16): the Crucible's boss, a grafted creature in a containment harness mech; SpecimenZero drives
-	# its sweep, vents, lunge, array and the Breach's prisms. A step up from the Matriarch in what it asks, not in stats.
+	# its sweep, vents, lunge, array and the Breach's prisms. A step up from the Matriarch in what it asks, not in stats
+	# (D12): her row, unchanged.
 	"Specimen Zero":   {"role": "boss", "element": Enums.Element.THUNDER, "boss": "boss",
-		"stats": [4300, 100, 38, 90, 70, 44, 30], "growth": [260, 5, 3.4, 3.2, 3.0, 2.0, 0.5],
+		"stats": [3900, 100, 36, 84, 72, 42, 30], "growth": [250, 5, 3.3, 3.1, 3.0, 2.0, 0.5],
 		"color": Color(0.46, 0.33, 0.38), "speed": 0.0, "radius": 1.6, "hit": 1.9, "height": 5.4, "reward": 30.0},
 }
 

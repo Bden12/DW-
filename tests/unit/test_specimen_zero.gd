@@ -79,6 +79,16 @@ func test_tells_are_tighter_than_the_matriarchs_but_fair() -> void:
 	eq(Tuning.SZ_VENT.size(), 4)
 	check(Tuning.SZ_VENT[1] == 3.0 and Tuning.SZ_VENT[2] == 3.0 and Tuning.SZ_VENT[3] == 2.5, "openings 3 / 3 / 2.5 s")
 	check(Tuning.SZ_LONG_VENT == 5.0, "the long vent is the biggest opening")
+	# D12: a step up in what it asks, not in stats or damage.
+	var me: Dictionary = SliceContent.BOSSES["Specimen Zero"]
+	var her: Dictionary = SliceContent.BOSSES["Gloam Matriarch"]
+	for i in me.stats.size():
+		check(me.stats[i] <= her.stats[i] and me.growth[i] <= her.growth[i], "stat %d is no higher than the Matriarch's" % i)
+	for k in SpecimenZero.BLOWS:
+		check(SpecimenZero.BLOWS[k] <= GloamMatriarch.BLOWS.flop, "%s hits no harder than her flop" % k)
+	# The low beam crosses even a player hugging it fast enough to jump (the lab lasers' rule).
+	var hug := float(me.radius) + LaserHazard.BODY_R
+	check(TAU / SpecimenZero.SWEEP_TURN * hug >= LaserHazard.MIN_CROSS_SPEED, "the low beam crosses at %.1f m/s up close" % (TAU / SpecimenZero.SWEEP_TURN * hug))
 	var mat := SpecimenZero.ATTACK_GAP
 	for i in range(1, 4):
 		check(mat[i] < GloamMatriarch.ATTACK_GAP[i], "phase %d's gap is tighter than the Matriarch's" % i)

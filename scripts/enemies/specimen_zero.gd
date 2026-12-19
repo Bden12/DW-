@@ -44,7 +44,7 @@ const ROAR_TIME := 1.6
 const ROAR_PUSH := 7.0
 const REAR_ARC := 140.0              # degrees behind it the array can be struck from
 ## The sweep: the beam starts at the harness and runs to the wall.
-const SWEEP_TURN := 3.2              # one full turn (s)
+const SWEEP_TURN := 3.0              # one full turn (s): fast enough to jump even hugging it (LaserHazard.MIN_CROSS_SPEED)
 const SWEEP_BEAT := 0.5              # between the low turn and the tall one (the beam rises)
 const BEAM_FROM := 1.6               # the beam starts this far out (the body)
 const BEAM_W := 0.25                 # half width of a beam's hit band (m), plus the body (LaserHazard.BODY_R)
@@ -63,8 +63,9 @@ const SLAM_RADIUS := 3.4
 const PUDDLE_RADIUS := 2.6
 const PUDDLE_LIFE := 9.0
 const LUNGE_MIN := 7.0               # up close it charges through you and on: at least this far
-## What each blow costs: a share of the boss's strength (D12: a sweep or slam is about a third of max HP).
-const BLOWS := {"sweep": 2.5, "slam": 3.0, "lane": 2.2, "arc": 2.2}
+## What each blow costs: a share of the boss's strength, never above the Matriarch's flop (2.7): D12 asks for skill,
+## not damage. Whether a hit is about a third of max HP is R3-17's boss_hits check.
+const BLOWS := {"sweep": 2.4, "slam": 2.7, "lane": 2.0, "arc": 2.0}
 const ROTATION := [[], ["sweep", "lunge", "sweep", "lunge", "lunge"], ["sweep", "lunge", "sweep", "lunge"], ["sweep", "lunge"]]
 ## Phase 2 (Breach): coolant channels on both axes, two rails across them, four prisms, the receiver, the emitter.
 const CHANNEL_W := 3.6

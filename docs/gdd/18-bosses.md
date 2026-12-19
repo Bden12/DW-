@@ -284,7 +284,8 @@ head pushed out through a steel collar, a grafted claw for a right arm and a har
 ### The loop
 - **Flare (tell, 0.9 s):** the core flares, the beam's start lies red on the floor, and a **blue ring** marks where the
   tall beam will have its gap.
-- **Sweep:** a clock-hand beam from the shoulders to the wall, two full turns (3.2 s each, a 0.5 s beat between):
+- **Sweep:** a clock-hand beam from the shoulders to the wall, two full turns (3.0 s each, a 0.5 s beat between;
+  even hugging it the low beam crosses at 4 m/s, the lab lasers' jumpable speed):
   **low** first (0.5 m: jump it; it is measured from what you stand on, so a rail is no safe spot), then **tall**
   (2.4 m) with a 2.8 m radial gap (stand in the blue ring). A red ghost line on the floor shows the beam 0.7 s ahead.
 - **Vent (the opening its own move makes):** the harness overheats for `SZ_VENT` 3 / 3 / 2.5 s: ×1.5 damage, break
@@ -303,9 +304,10 @@ head pushed out through a steel collar, a grafted claw for a right arm and a har
 
 ### Phases (1 / 0.65 / 0.3)
 1. **Containment:** sweep, vent, lunge.
-2. **Breach** (a roar): coolant vents crack the floor along both axes into four platforms (`FloorHazard` COOLANT,
-   warned, staggered; they never reach above 0.4 m), two rail platforms cross the channels (north and east), and
-   **four prisms** stand on the platforms (`PrismRelay.Prism`, a blow turns one a quarter turn). When the sweep passes
+2. **Breach** (a roar): lines of coolant vents crack open along both axes, cutting the floor into quarters
+   (`FloorHazard` COOLANT, 16 vents of 1.8 m: each warns, then erupts, staggered, so a channel is crossed between
+   bursts; they never reach above 0.4 m), two rail platforms ride across the channels (north and east) as the safe
+   crossing, and **four prisms** stand in the quarters (`PrismRelay.Prism`, a blow turns one a quarter turn). When the sweep passes
    a prism, the beam bends along the prism's arrow (`PrismRelay.trace`, blue: it hurts no one); a beam that reaches
    the **coolant receiver** on the east wall floods the harness and the sweep ends in a **long vent** (5 s, the biggest
    opening). After each flood the prisms jolt to new facings. With the array broken the emitter on the south wall
@@ -313,8 +315,11 @@ head pushed out through a steel collar, a grafted claw for a right arm and a har
 3. **Meltdown:** R3-17 (it tears free; repair drones; every hazard at once). Until then phase 2 runs to the end.
 
 ### Numbers
-Base 4300 HP (+260/level), STR 38; sweep 2.5×STR, slam 3.0×, the lunge's lane 2.2×, arc 2.2× (D12 asks about a third of max HP a hit;
-R3-17 checks it with `tools/boss_hits.gd` and the stand-and-hit bot). The kill counts `specimen_zero` (and
+The Matriarch's stat row, unchanged (D12: a step up in what it asks, not in HP or damage; a unit test holds it);
+sweep 2.4×STR, slam 2.7× (her flop's), the lunge's lane 2.0×, arc 2.0×. D12 asks about a third of max HP a hit:
+R3-17 checks that with `tools/boss_hits.gd` and the stand-and-hit bot, and raises the share only with the owner.
+Known gap: the Breach's floor is vent lines, not raised platforms over a coolant pool, so the rails are a safe
+crossing rather than the only one (R3-17 can sink the quarters' edges if the fight needs it). The kill counts `specimen_zero` (and
 `array_broken`) and opens the return portal; rewards, uniques, records and goals are R3-17's.
 Bot: `check.sh --region aetherworks --at boss` starts at the lift's landing at the Crucible's top level and fights it,
 turning the north-east prism east in the Breach (`_zero_phase`).
