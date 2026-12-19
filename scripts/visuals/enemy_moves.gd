@@ -911,6 +911,42 @@ const KEYS := {
 	"tw_block": [   # hunches behind its bark: shoulders in, head down, a half-turn of the plated side
 		[0.25, {"lean": 0.18, "sq": -0.12, "twist": 0.35, "head": -0.3, "arm": -0.5, "off": -0.5, "stance": 0.15}, "out"],
 		[1.0, {}, "io"]],
+
+	# --- Patient Nine (step 246): a long-limbed grafted hopper. Its claw cocked high and wide (held), a
+	# raking swipe; a deep coil before every leap (held: the dive and each pounce), the leap itself, a
+	# burst out of the tank mouth; stuck half out of the tank, flailing (held); hunched over the tank,
+	# head down, gulping in slow heaves (held); toppled on its side, legs kicking.
+	"pn_ready": [
+		[0.4, {"arm": -2.4, "arm_yaw": -0.6, "off": -1.0, "lean": -0.2, "sq": -0.12, "twist": -0.35, "head": 0.1, "stance": 0.3}, "io"],
+		[1.0, {"arm": -2.55, "arm_yaw": -0.65, "off": -1.1, "lean": -0.24, "sq": -0.15, "twist": -0.4, "head": 0.12, "stance": 0.32}, "io"]],
+	"pn_swipe": [
+		[0.22, {"arm": -0.6, "arm_yaw": 0.5, "off": -0.4, "lean": 0.45, "sq": 0.12, "lunge": 0.45, "twist": 0.35, "head": 0.2, "stance": 0.4}, "in"],
+		[0.5, {"arm": -0.4, "arm_yaw": 0.45, "off": -0.3, "lean": 0.35, "lunge": 0.4, "twist": 0.25, "stance": 0.4}, "out"],
+		[1.0, {}, "io"]],
+	"pn_crouch": [
+		[0.35, {"sq": -0.3, "lean": 0.3, "rise": -0.08, "head": 0.2, "lunge": -0.15, "arm": -0.5, "off": -0.5, "stance": 0.4}, "io"],
+		[1.0, {"sq": -0.34, "lean": 0.34, "rise": -0.1, "head": 0.24, "lunge": -0.18, "arm": -0.6, "off": -0.6, "stance": 0.42}, "io"]],
+	"pn_leap": [
+		[0.15, {"sq": 0.22, "lean": -0.2, "air": 0.5, "head": -0.15, "arm": -2.0, "off": -2.0}, "out"],
+		[0.7, {"sq": 0.12, "lean": 0.35, "air": 0.6, "head": 0.2, "arm": -2.3, "off": -2.3}, "io"],
+		[0.9, {"sq": -0.25, "lean": 0.3, "air": 0.0, "arm": -0.5, "off": -0.5}, "in"],
+		[1.0, {"sq": -0.1}, "out"]],
+	"pn_burst": [
+		[0.2, {"sq": 0.25, "lean": 0.6, "lunge": 0.6, "air": 0.3, "head": 0.35, "arm": -1.6, "off": -1.6, "stance": 0.5}, "out"],
+		[0.6, {"sq": -0.15, "lean": 0.35, "lunge": 0.4, "air": 0.0, "arm": -0.7, "off": -0.7}, "in"],
+		[1.0, {}, "io"]],
+	"pn_stuck": [
+		[0.2, {"sq": 0.25, "rise": -0.4, "lean": 0.4, "arm": -2.0, "off": -0.5, "head": 0.45, "stance": 0.6}, "out"],
+		[0.6, {"sq": 0.28, "rise": -0.42, "lean": 0.32, "arm": -0.5, "off": -2.0, "head": 0.3, "stance": 0.6}, "io"],
+		[1.0, {"sq": 0.27, "rise": -0.41, "lean": 0.38, "arm": -1.9, "off": -0.6, "head": 0.42, "stance": 0.6}, "io"]],
+	"pn_gulp": [
+		[0.3, {"lean": 0.55, "sq": -0.18, "head": 0.55, "rise": -0.05, "arm": -1.2, "off": -1.2, "stance": 0.35}, "io"],
+		[0.6, {"lean": 0.6, "sq": -0.08, "head": 0.4, "rise": -0.02, "arm": -1.3, "off": -1.3, "stance": 0.35}, "io"],
+		[1.0, {"lean": 0.55, "sq": -0.2, "head": 0.58, "rise": -0.06, "arm": -1.2, "off": -1.2, "stance": 0.35}, "io"]],
+	"pn_topple": [
+		[0.2, {"roll": 0.9, "rise": -0.35, "sq": 0.2, "head": -0.3, "arm": -1.0, "off": 0.6}, "out"],
+		[0.8, {"roll": 0.95, "rise": -0.38, "sq": 0.18, "head": -0.25, "arm": -0.3, "off": 1.0}, "io"],
+		[1.0, {}, "io"]],
 }
 
 const CONTACT := {"gh_bite": 0.25, "gh_bite2": 0.22, "rc_stomp": 0.72, "gh_leap": 0.85, "rc_jab": 0.2, "mb_spit": 0.5, "mb_puff": 0.8,
@@ -923,9 +959,10 @@ const CONTACT := {"gh_bite": 0.25, "gh_bite2": 0.22, "rc_stomp": 0.72, "gh_leap"
 	"rc_burst": 0.25, "mb_pop": 0.3,
 	"sp_spit": 0.45, "hs_snap": 0.3, "hs_spit": 0.12, "hs_burst": 0.12,
 	"gt_swipe": 0.25, "gt_slam": 0.7, "tw_smash": 0.3, "tw_rip": 0.25,
-	"rs_rake": 0.25, "rs_drag": 0.45, "vt_swipe": 0.25, "vt_slam": 0.7, "cs_rake": 0.22, "cs_drag": 0.4, "gm_flop": 0.15, "gm_lash": 0.25, "gm_stomp": 0.55}
+	"rs_rake": 0.25, "rs_drag": 0.45, "vt_swipe": 0.25, "vt_slam": 0.7, "cs_rake": 0.22, "cs_drag": 0.4, "gm_flop": 0.15, "gm_lash": 0.25, "gm_stomp": 0.55,
+	"pn_swipe": 0.22, "pn_burst": 0.2}
 
-const HOLDS := ["gh_coil", "rc_lower", "rc_curl", "sw_rear", "mb_root", "hx_tether", "sg_shield", "sg_brace", "wc_ready", "wc_order", "wc_horn", "ov_ready", "ov_order", "sm_gape", "bc_ready", "bc_crouch", "sn_aim", "bw_ready", "bw_brace", "gr_rear", "tp_ready", "tp_aim", "lev_call", "lev_rear", "rc_fuse", "mb_wilt", "sp_rear", "hs_ready", "hs_aim", "hs_dig", "bm_ready", "bm_order", "bm_horn", "bm_burrow", "gt_ready", "gt_crouch", "gt_aim", "lt_coil", "lt_cling", "rs_ready", "vt_ready", "vt_crouch", "vt_aim", "vt_croak", "sl_coil", "sl_cling", "cs_ready", "tw_ready", "tw_root", "tw_stamp", "tw_heave", "tw_stuck", "gm_swell", "gm_aim", "gm_lodged", "gm_rain", "gm_sunk"]
+const HOLDS := ["gh_coil", "rc_lower", "rc_curl", "sw_rear", "mb_root", "hx_tether", "sg_shield", "sg_brace", "wc_ready", "wc_order", "wc_horn", "ov_ready", "ov_order", "sm_gape", "bc_ready", "bc_crouch", "sn_aim", "bw_ready", "bw_brace", "gr_rear", "tp_ready", "tp_aim", "lev_call", "lev_rear", "rc_fuse", "mb_wilt", "sp_rear", "hs_ready", "hs_aim", "hs_dig", "bm_ready", "bm_order", "bm_horn", "bm_burrow", "gt_ready", "gt_crouch", "gt_aim", "lt_coil", "lt_cling", "rs_ready", "vt_ready", "vt_crouch", "vt_aim", "vt_croak", "sl_coil", "sl_cling", "cs_ready", "tw_ready", "tw_root", "tw_stamp", "tw_heave", "tw_stuck", "gm_swell", "gm_aim", "gm_lodged", "gm_rain", "gm_sunk", "pn_ready", "pn_crouch", "pn_stuck", "pn_gulp"]
 
 ## On-death moves: the only ones a corpse plays after "die" (see DeathEffects).
 const DEATH := ["rc_fuse", "rc_burst", "mb_wilt", "mb_pop"]
@@ -960,6 +997,7 @@ const BASIC := {
 	"Splicerling": {"windup": "sl_coil", "strike": "sl_hop"},
 	"Cablestalker": {"windup": "cs_ready", "strike": "cs_rake", "emerge": "cs_burst", "sink": "cs_sink"},
 	"Thornwarden": {"windup": "tw_ready", "strike": "tw_smash", "block": "tw_block"},
+	"Patient Nine": {"windup": "pn_ready", "strike": "pn_swipe"},
 }
 
 

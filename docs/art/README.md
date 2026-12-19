@@ -95,6 +95,7 @@ Rules that follow from this:
 | Guard Drone | region 3 robot, underling (step 225) | 1.2 (+0.9 hover) | 0.6 | a flat grey disc under a gold-navy dome with a thruster and a round shield on the right arm (4.2k tris) |
 | Repair Drone | region 3 robot, underling (step 225) | 1.2 (+0.9 hover) | 0.4 | a green-grey sphere with a glowing cross, a rotor ring, a repair wand on the right arm (5.4k tris) |
 | Thornwarden | mini-boss (step 149) | 3.0 (hump thorns 3.3) | 1.0 | a hulking root-clad warden: barrel trunk under scale-like bark plates, a thorned hump, a green heart-knot glowing through, a root maul in the right hand and root claws on the left (17.9k tris) |
+| Patient Nine | mini-boss (step 246, R3-15) | 2.4 (the Gristlehop rig) | 0.5 (hit 0.55) | wraps the Gristlehop builder: a feed tube arching out of its back to a glowing socket, splice seams across the flank, a steel cranial plate with a port, graft clamps on both haunches, cables down the back (15.1k tris) |
 | Gloam Matriarch | boss (steps 156, 162) | 5.0 (×3.0 the Gloomtoad rig) | 2.7 (hit 3.1) | a colossal toad queen, her own sculpt on the Gloomtoad rig (step 162): a crown of rot-bark spires with bone thorn tips and glowing fungal caps; a scowling brow, violet eyes, a wide maw parted on a row of fangs, a pale throat pouch; a lumpy moss mantle with bark slabs, fungus shelves and hanging roots; mottled warty skin with a thorn ridge; jointed clawed fingers and toes, elbow knobs, skin folds, eardrums, lips; a lobed, blistered venom sac netted with raised veins and a clutch of eggs on top (`Hips__sac`, `Hips__sac_eggs`, hidden when it bursts; lit low so its shape reads); a rough hide (`ModelLibrary.rough_skin`: triplanar cellular bumps, mottle, wet and dry roughness on her skin, belly, moss and bark slots) (34.1k tris, the 35k boss budget) |
 | Voltoad, Splicerling, Cablestalker | evolved experiments (step 222, R3-07) | – | – | each wraps its parent's builder (Gloomtoad, Leechling, Rootstalker) and adds a capacitor + electrodes / a cable coil / a socket plate and cable ends (15.8k, 6.2k, 15.3k tris) |
 | Rootstalker | emerger (new, step 128) | 1.5 | 0.55 | a hunched root golem: braided-root trunk, long raking root arms, pale bark skull with a mossy brow and split jaw, root tendrils off the back (14.1k tris) |
@@ -497,7 +498,8 @@ Filmstrips, one per kind, a row per move at its in-game timing and speed:
 [Sporewing](anim/enemy_sporewing.png) (spit; rear → dive; shake), [Hollowstump](anim/enemy_hollowstump.png) (unfold; ready → snap; aim → spit; dig → pull; root → burst),
 [Bogmarshal](anim/enemy_bogmarshal.png) (string; order; throw; horn; burrow → slam).
 [Sentry](anim/enemy_sentry.png) (deploy; aim → lock → recoil), [Bulwark](anim/enemy_bulwark.png) (bash; block; pound → open; brace → charge → stuck; boot),
-[Overseer](anim/enemy_overseer.png) (lash; order; lockdown; focus), [Guard Drone](anim/enemy_guard_drone.png) (bolt), [Repair Drone](anim/enemy_repair_drone.png) (pulse).
+[Overseer](anim/enemy_overseer.png) (lash; order; lockdown; focus), [Guard Drone](anim/enemy_guard_drone.png) (bolt), [Repair Drone](anim/enemy_repair_drone.png) (pulse),
+[Patient Nine](anim/enemy_patient_nine.png) (ready → swipe; crouch → leap; burst → stuck; pounce; gulp; topple).
 
 The Brinecrab Sentinel (step 39, `bc_`) holds its claw pointing up at rest, so "arm" pitch rocks
 it: a raise of about −0.9 rad rears it back (more lays it flat over the shell), and +0.85 brings it
