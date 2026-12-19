@@ -12,7 +12,7 @@ cd "$(dirname "$0")/../.."
 OUT="${1:-docs/trailer/shardfall_trailer.mp4}"; shift || true
 DIR="${TRAILER_DIR:-/tmp/trailer}"; mkdir -p "$DIR"
 # shot:seconds, in trailer order
-SHOTS=(vista:7 fen:7 lab:7 camp:10 chasm:5 meteor:5 fight:6 parry:5 weapons:9 reward:6 evolve:5 ambush:6 geyser:4 siege:9 robots:8 climb:10 storm:8 crown:7 matriarch:9 zero:14 title:9)
+SHOTS=(rise:5 fight:8 parry:6 weapons:10 evolve:6 portal:6 siege:9 robots:8 climb:9 zero:11 matriarch:9 leviathan:8 title:9)
 [ $# -gt 0 ] && SHOTS=("$@")
 SIZE="${SIZE:-1920x1080}"
 if [ "$SHARDFALL_WINDOWS" = 1 ]; then
@@ -23,7 +23,7 @@ fi
 record() {
   local name=${1%%:*} secs=${1##*:}
   timeout 1200 ${RUN[@]+"${RUN[@]}"} "$GODOT" --path . --rendering-driver vulkan ${DISP[@]+"${DISP[@]}"} \
-    --resolution "$SIZE" --write-movie "$DIR/$name.avi" --fixed-fps 30 \
+    --resolution "$SIZE" --write-movie "$DIR/$name.avi" --fixed-fps 60 \
     --script res://tools/trailer.gd -- "$name" "$secs" > "$DIR/$name.log" 2>&1
   echo "shot $name ($secs s) done"
   grep -aE "SCRIPT ERROR|Parse Error" -A3 "$DIR/$name.log" | head -8
