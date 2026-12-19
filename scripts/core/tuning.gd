@@ -53,6 +53,11 @@ const PN_OPEN_MULT := 1.5
 const PN_OPEN_GAUGE := 2.0
 const PN_GULP := 1.2
 const PN_HEAL := 0.10
+## The Custodian (the Crucible's second mini-boss, step 249, R3-15b; Custodian): the opening its vent makes (stands
+## CU_VENT s after every Lockdown; x CU_OPEN_MULT damage, break gauge x CU_OPEN_GAUGE).
+const CU_VENT := 2.5
+const CU_OPEN_MULT := 1.5
+const CU_OPEN_GAUGE := 2.0
 ## The Gloam Matriarch (Blightroot Hollow's boss, step 156; GDD 18): after a belly-flop she sinks to
 ## the hips in the mud for MATRIARCH_SUNK[phase] s, the opening her own move makes (x OPEN_MULT,
 ## break gauge x2, the venom sac in reach from every side); a missed tongue lodges for

@@ -2459,6 +2459,21 @@ def _sz_eyes(c: Creature):
     c.sculpt("Head", "eyes", e, 0.004, 500)
 
 
+def custodian(c: Creature):
+    """The Custodian (step 249, R3-15b): the Bulwark's loader-mech frame (the game scales it x2) with a glowing
+    sweeper emitter ring on the chest, a back heat-sink vent panel with louvres and a sensor mast."""
+    bulwark(c)
+    t = Sculpt("dark")
+    t.add(cyl((0, 0.3, -0.56), (0, 0.3, -0.64), 0.27, 0.02), "accent", k=0.01)       # emitter housing
+    t.add(cyl((0, 0.3, -0.64), (0, 0.3, -0.68), 0.17, 0.02), "glow", k=0.01)         # the lens
+    t.add(rbox((0, 0.3, 0.67), (0.36, 0.26, 0.03), 0.01), "accent", k=0.01)          # vent panel
+    for i in range(4):   # louvres
+        t.paint(rbox((0, 0.12 + i * 0.12, 0.7), (0.3, 0.025, 0.01), 0.0), "glow")
+    t.add(limb((0.3, 0.7, 0.3), (0.3, 1.5, 0.3), 0.04, 0.03), k=0.01)               # mast
+    t.add(ball((0.3, 1.52, 0.3), 0.05), "glow", k=0.01)
+    c.sculpt("Hips", "gear", t, 0.006, 1500)
+
+
 def tidepot(c: Creature, urn=True, legs=True, head=True):
     """The mimic: a hermit living in a barnacled amphora. Four jointed crab legs come out of holes
     at the urn's base, two small pincers hang over its lip, and a soft head with stalked eyes, a
@@ -3078,6 +3093,7 @@ BUILDERS = {
     "gloomtoad": gloomtoad,
     "sentry": sentry,
     "bulwark": bulwark,
+    "custodian": custodian,
     "gloam_matriarch": gloam_matriarch,
     "leechling": leechling,
     "rootstalker": rootstalker,

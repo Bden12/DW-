@@ -804,6 +804,11 @@ const BOSSES := {
 	"Patient Nine":    {"role": "melee", "element": Enums.Element.THUNDER, "boss": "mini_boss",
 		"stats": [1150, 0, 32, 72, 44, 18, 60], "growth": [100, 0, 3.0, 2.9, 1.8, 0.9, 1.0],
 		"color": Color(0.42, 0.5, 0.46), "speed": 4.6, "radius": 0.5, "hit": 0.55, "height": 2.4, "reward": 10.0},
+	# Step 249 (R3-15b): the Crucible's second mini-boss, a security mech twice a Bulwark's size (robot family:
+	# plates, Shock short-circuits it); Custodian drives its Lockdown, sweep and vent.
+	"Custodian":       {"role": "melee", "element": Enums.Element.THUNDER, "boss": "mini_boss",
+		"stats": [1350, 0, 34, 100, 50, 14, 24], "growth": [115, 0, 2.9, 3.8, 2.2, 0.7, 0.6],
+		"color": Color(0.4, 0.46, 0.43), "speed": 2.4, "radius": 1.85, "hit": 1.95, "height": 4.6, "reward": 10.0},
 	"Spire Leviathan": {"role": "boss", "element": Enums.Element.WATER, "boss": "boss",
 		"stats": [3400, 100, 34, 80, 70, 40, 30], "growth": [240, 5, 3.2, 3.0, 3.0, 2.0, 0.5],
 		"color": Color(0.14, 0.33, 0.34), "speed": 0.0, "radius": 1.3, "reward": 30.0},
@@ -831,6 +836,7 @@ static func make_enemy(kind: String) -> Enemy:
 		"Sluiceguard": return Sluiceguard.new()
 		"Thornwarden": return Thornwarden.new()
 		"Patient Nine": return PatientNine.new()
+		"Custodian": return Custodian.new()
 		"Spire Leviathan": return SpireLeviathan.new()
 		"Gloam Matriarch": return GloamMatriarch.new()
 		"Specimen Zero": return SpecimenZero.new()

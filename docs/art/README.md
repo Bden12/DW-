@@ -78,6 +78,7 @@ Rules that follow from this:
 | Stormwing | ranged flyer | 1.6, hovers +0.9 | 0.4 | wingspan about 1.9 |
 | Hexlantern | support | 1.65 | 0.45 | tall, narrow, floating |
 | Sluiceguard | mini-boss | 2.4 | 0.9 | blocky, shield as wide as its body |
+| Custodian | mini-boss (robot) | 4.6 (the Bulwark x2) | 1.85 (hit 1.95) | the Bulwark's loader frame with a glowing chest emitter ring, a back vent panel and a sensor mast |
 | Warcaller | commander | 2.3 (horns 2.8, staff 2.6) | 0.42 | tall, slender, horned; banner-staff and pennant to one side, drum-gourd on the other |
 | Warden | underling (support flyer) | 1.7, hovers | 0.32 | a gilded floating guardian under a halo; a round tower shield on its right arm, a glowing breastplate seam (step 67) |
 | Mender | underling (support flyer) | 1.6, hovers | 0.5 | a leaf-green floating healer with a three-leaf hood, a glowing heart-orb and a sprig staff topped with a gold light (step 67) |
@@ -513,6 +514,7 @@ Filmstrips, one per kind, a row per move at its in-game timing and speed:
 [Sentry](anim/enemy_sentry.png) (deploy; aim → lock → recoil), [Bulwark](anim/enemy_bulwark.png) (bash; block; pound → open; brace → charge → stuck; boot),
 [Overseer](anim/enemy_overseer.png) (lash; order; lockdown; focus), [Guard Drone](anim/enemy_guard_drone.png) (bolt), [Repair Drone](anim/enemy_repair_drone.png) (pulse),
 [Patient Nine](anim/enemy_patient_nine.png) (ready → swipe; crouch → leap; burst → stuck; pounce; gulp; topple).
+[Custodian](anim/enemy_custodian.png) (bash; plant; vent; topple), [Overseer](anim/enemy_overseer.png) (lash; order; lockdown; focus), [Guard Drone](anim/enemy_guard_drone.png) (bolt), [Repair Drone](anim/enemy_repair_drone.png) (pulse).
 
 The Brinecrab Sentinel (step 39, `bc_`) holds its claw pointing up at rest, so "arm" pitch rocks
 it: a raise of about −0.9 rad rears it back (more lays it flat over the shell), and +0.85 brings it

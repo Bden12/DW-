@@ -2413,6 +2413,7 @@ var cr_laser_hits := 0
 var cr_sweep_seen := {}
 var cr_alarm_hooked := false
 var cr_nine := {"seen": false, "runs": 0, "stuck": 0, "open_hits": 0, "heals": 0, "denied": 0, "topples": 0, "t": 0.0}   # step 246
+var cr_cust := {"seen": false, "locks": 0, "sweeps": 0, "vents": 0, "open_hits": 0, "topples": 0, "t": 0.0}   # step 249
 var cr_arena := false
 var cr_events_fired := {}
 
@@ -2443,6 +2444,11 @@ func _crucible_phase(player: PlayerController) -> void:
 				for k in ["pipe_runs", "stuck_count", "open_hits", "heals", "denied", "topples"]:
 					cr_nine[{"pipe_runs": "runs", "stuck_count": "stuck"}.get(k, k)] = e.get(k)
 				cr_nine.t += 1.0 / 60.0
+			if e is Custodian:   # step 249: kept while it lives (it is freed once dead)
+				cr_cust.seen = true
+				for k in ["lock_count", "sweeps", "vents", "open_hits", "topples"]:
+					cr_cust[{"lock_count": "locks"}.get(k, k)] = e.get(k)
+				cr_cust.t += 1.0 / 60.0
 			if e.level < d.zone_min and not cr_kinds.has("low:" + str(e.get_instance_id())):
 				cr_kinds["low:" + str(e.get_instance_id())] = true
 				cr_low_level += 1
@@ -2722,10 +2728,14 @@ func _crucible_checks() -> Dictionary:
 		dungeon_hazard_hits, chests_opened])
 	print("crucible: Patient Nine fight %.1f s, pipe runs %d, stuck %d, hits while stuck %d, heals %d, denied %d, topples %d" % [
 		cr_nine.t, cr_nine.runs, cr_nine.stuck, cr_nine.open_hits, cr_nine.heals, cr_nine.denied, cr_nine.topples])
+	print("crucible: Custodian fight %.1f s, lockdowns %d, sweeps %d, vents %d, hits while venting %d, topples %d" % [
+		cr_cust.t, cr_cust.locks, cr_cust.sweeps, cr_cust.vents, cr_cust.open_hits, cr_cust.topples])
 	return {
 		"aetherworks dungeon: started inside the Crucible from the entry fixture": region_spawn_ok,
 		"aetherworks dungeon: Patient Nine fought in its pen and ran the pipes (%d runs)" % cr_nine.runs:
 			cr_nine.seen and cr_nine.runs >= 1,
+		"aetherworks dungeon: the Custodian fought on the gantry (lockdowns %d, sweeps %d)" % [cr_cust.locks, cr_cust.sweeps]:
+			cr_cust.seen and cr_cust.locks >= 1,
 		"aetherworks dungeon: every reachable sealing room cleared (%d)" % open_rooms.size(): open_rooms.all(func(r): return r.is_cleared()),
 		"aetherworks dungeon: both path ambushes cleared": d.triggers.all(func(t): return t.is_cleared()),
 		"aetherworks dungeon: all three generators started, both lift stages lowered and the north door open":
