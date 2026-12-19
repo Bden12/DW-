@@ -1210,7 +1210,8 @@ func _track_enemy(e: Enemy) -> void:
 			e.phase_changed.connect(func(ph):
 				_stinger(&"boss_phase")
 				hud.message(["", "", "The harness cracks and coolant floods the floor! Turn the prisms so its sweep reaches the receiver.",
-					""][ph], 5.0))
+					"Meltdown! It tears free: lasers cross the floor and the belts drag toward the coolant. Keep moving!"][ph], 5.0))
+			e.drones_called.connect(func(): hud.message("Repair drones! Break them before they reseal the harness.", 4.0))
 			e.array_broken.connect(func(): hud.message("The emitter array shatters! No more full sweeps.", 5.0))
 			e.receiver_hit.connect(func(): hud.message("The beam reaches the receiver: coolant floods the harness!", 4.0))
 	elif e.variant != Enums.Variant.NORMAL or e.affinity != Affinity.Kind.NONE:
@@ -1282,11 +1283,20 @@ func _on_enemy_died(who: Combatant) -> void:
 			hud.boss = null
 			hud.message("The Gloam Matriarch sinks into the mud. A portal opens.", 6.0)
 		"Specimen Zero":
-			# Step 247 (R3-16): its kill counter and the portal home. The Zero Core, the array's extra roll, the
-			# first-clear Epic, uniques, records and goals are R3-17's.
+			# Step 247 (R3-16) and 258 (R3-17), as the Matriarch: the kill and array counters, an Epic or better on
+			# the Crucible's first clear, a Zero Core, and a second core and one more roll for a broken array.
+			# (Uniques roll below, as every boss's; records and goals read the counters and the clear.)
+			var sz := e as SpecimenZero
 			progress.add_kill(&"specimen_zero")
-			if (e as SpecimenZero).is_array_broken:
+			if DungeonRun.is_first_clear(progress, AetherworksField.CRUCIBLE_ID) and not drops.is_empty():
+				drops[0] = LootRoller.bump(rng, drops[0], Enums.Rarity.EPIC)
+			drop_item(at, {"type": "material", "item": Tuning.ZERO_CORE, "name": "Zero Core",
+				"color": Color(0.45, 0.75, 1.0)})
+			if sz.is_array_broken:
 				progress.add_kill(&"array_broken")
+				drop_item(at, {"type": "material", "item": Tuning.ZERO_CORE, "name": "Zero Core",
+					"color": Color(0.45, 0.75, 1.0)})
+				drops.append_array(loot.roll_drops(rng, "chest", e.level, _run_mode()).slice(0, 1))
 			dungeon.open_portal()
 			hud.boss = null
 			hud.message("Specimen Zero collapses in its harness. A portal opens.", 6.0)

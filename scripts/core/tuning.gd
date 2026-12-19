@@ -88,6 +88,16 @@ const SZ_OPEN_GAUGE := 2.0
 const SZ_ARRAY_SHARE := 0.12
 const SZ_FLARE_TELL := 0.9
 const SZ_COIL_TELL := 0.8
+## Step 258 (R3-17): its repair drones (while the emitter array is whole, SZ_DRONE_COUNT fly in at each SZ_DRONE_STEP
+## of max HP lost, up to SZ_DRONE_MAX calls; each tethers SZ_DRONE_TETHER s, and a tether that holds drains the break
+## gauge to SZ_DRONE_DRAIN of itself) and Meltdown's pace (the lunge's dash x SZ_FERAL_DASH; tells stay as they are).
+const SZ_DRONE_STEP := 0.2
+const SZ_DRONE_MAX := 4
+const SZ_DRONE_COUNT := 2
+const SZ_DRONE_TETHER := 5.0
+const SZ_DRONE_FLY := 1.2
+const SZ_DRONE_DRAIN := 0.5
+const SZ_FERAL_DASH := 0.8
 ## Step 260 (owner, overrides D12's "never more damage"): every Specimen Zero blow hits this much harder than the
 ## same share of strength would, so it out-hits the Matriarch by at least 20%, not only its arena.
 const SZ_DMG_MULT := 1.2
@@ -402,6 +412,7 @@ const PRIME_MATERIAL_LEVELS := [3, 6, 8, 10]
 const PRIME_EFFECT_LEVELS := [3, 6, 10]
 const PRIME_MATERIAL := &"spire_core"         # the slice's only boss material
 const GLOAM_CORE := &"gloam_core"             # the Gloam Matriarch's (step 157): held for evolutions
+const ZERO_CORE := &"zero_core"               # Specimen Zero's (step 258, R3-17): held for evolutions
 const PRIME_SWITCH_FEE := [400, 1000, 2500]   # step 160 (B9): gold to switch the +3 / +6 / +10 effect (the first pick is free)
 
 # --- Ways to work toward a build (step 165, Builds B10; GDD 06, GDD 22 Crafting and targeting) ---
@@ -696,11 +707,13 @@ static func disk_cooldown(id: StringName) -> float:
 	return float(DISK_COOLDOWN.get(id, DISK_COOLDOWN_DEFAULT))
 
 
-const SELL_RATIO := 0.375   ## selling stays better gold than dismantling (DISMANTLE_GOLD_RATIO of this)
+const SELL_RATIO := 0.25   ## selling stays better gold than dismantling (DISMANTLE_GOLD_RATIO of this)
 ## Step 198 (GDD 22 Economy targets): selling on Hard paid 3.1x the gold picked up (48,300 vs 15,400 a clear).
 ## Gamma and up sell for SELL_RATIO_HIGH, and selling has its own, flatter rarity curve (Common and Rare as
 ## before; buy prices, Prime fodder and dismantle shards keep FODDER_RARITY_VALUE). Target: about 2x on Hard.
-const SELL_RATIO_HIGH := 0.3
+## Step 261 (gold pass): a Normal clear paid ~11,200 gold against the ~7,000 target, Hard ~42,800 against ~35,000.
+## Both ratios to 0.25 (were 0.375 / 0.3); dismantle and loot-filter gold follow, being shares of this.
+const SELL_RATIO_HIGH := 0.25
 const SELL_HIGH_GRADE := Enums.Grade.GAMMA
 const SELL_RARITY_VALUE := [1.0, 2.0, 3.0, 4.0, 6.0]
 
@@ -937,7 +950,7 @@ const START_GOLD := 200
 ## Step 198: what a killed enemy drops, per enemy level, times its reward multiplier (variants, affinity, distortion).
 const ENEMY_XP_PER_LEVEL := 10
 const ENEMY_SHARDS_PER_LEVEL := 4
-const ENEMY_GOLD_PER_LEVEL := 3
+const ENEMY_GOLD_PER_LEVEL := 2.5   ## step 261: was 3 (gold pass, GDD 22 Economy targets)
 
 # --- Pack plays and the guard-break (step 69, GDD 17 H) ----------------------------------
 ## A commanderless pack picks a play every PLAY_CD s (random in the range).

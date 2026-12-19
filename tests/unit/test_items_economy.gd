@@ -148,8 +148,8 @@ func test_shops_stop_at_gamma() -> void:
 
 
 func test_sell_ratio_and_equipped_blockers() -> void:
-	near(Tuning.SELL_RATIO, 0.375)
-	near(Tuning.sell_ratio(Enums.Grade.BETA), 0.375)
+	near(Tuning.SELL_RATIO, 0.25)
+	near(Tuning.sell_ratio(Enums.Grade.BETA), Tuning.SELL_RATIO)
 	near(Tuning.sell_ratio(Enums.Grade.GAMMA), Tuning.SELL_RATIO_HIGH)
 	var p := _progress()
 	var w := GearItem.of_weapon(SliceContent.weapon("Rifle"))
@@ -294,8 +294,8 @@ func test_sell_curve_step198() -> void:
 	for g in [Enums.Grade.ALPHA, Enums.Grade.BETA]:
 		for r in [Enums.Rarity.COMMON, Enums.Rarity.RARE]:
 			var w := GearItem.of_weapon(SliceContent.weapon("Rifle", g), r)
-			eq(w.sell_price(), roundi(Tuning.PRICE_WEAPON[g] * Tuning.FODDER_RARITY_VALUE[r] * 0.375),
-				"Alpha/Beta Common and Rare sell as before")
+			eq(w.sell_price(), roundi(Tuning.PRICE_WEAPON[g] * Tuning.FODDER_RARITY_VALUE[r] * Tuning.SELL_RATIO),
+				"Alpha/Beta Common and Rare keep the fodder rarity value")
 	var epic := GearItem.of_weapon(SliceContent.weapon("Rifle", Enums.Grade.DELTA), Enums.Rarity.EPIC)
 	eq(epic.sell_price(), roundi(Tuning.PRICE_WEAPON[3] * 3.0 * Tuning.SELL_RATIO_HIGH), "Delta Epic: x3 sell rarity, high-grade share")
 	var myth := GearItem.of_armor(SliceContent.armor(SliceContent.ARMOR_FAMILIES[0], Enums.Grade.GAMMA), Enums.Rarity.MYTHIC)

@@ -17,12 +17,19 @@ extends Enemy
 ## Phases (PHASE_HP): 1 Containment (learn sweep, vent, lunge); 2 Breach (a roar: coolant channels crack the floor
 ## into four platforms, two rail platforms cross them, four prisms ring the arena: a sweep that crosses a prism bends
 ## along its facing, and a beam that reaches the coolant receiver floods the harness: a LONG_VENT, the biggest
-## opening of the fight). Phase 3 (Meltdown) and the repair drones are R3-17's (MAX_PHASE stays 2 until then).
+## opening of the fight). Phase 3 Meltdown (step 258, R3-17): it tears free of the harness: feral (a faster dash,
+## shorter gaps, Burn on every blow, the tells unchanged), and every hazard of the Crucible at once: the coolant vents
+## stay, the reactor lasers cross the floor (paused while its own beam is up, so one beam reaches you at a time) and
+## conveyor belts in the quarters drag toward the coolant channels. Its vent still opens after each sweep.
+## Repair drones (step 258): while the array is whole, Tuning.SZ_DRONE_COUNT drones fly in at each SZ_DRONE_STEP of max
+## HP lost and tether to the harness (a red line) for SZ_DRONE_TETHER s; a tether that holds drains the break gauge by
+## half. They are its puppets (their own brain is off: they never heal it), pay nothing, and leave with the array.
 
 signal phase_changed(phase: int)
 signal toppled_now
 signal array_broken
 signal receiver_hit
+signal drones_called
 ## A telegraphed blow landed and missed the player it was aimed at (the balance run, GDD 09).
 signal aimed_miss(player: Node, hit: Dictionary)
 
@@ -34,7 +41,7 @@ const START := Vector3(0, 0, 4.0)    # from the arena's middle: south of it, fac
 const MODEL_SCALE := 2.2
 const PHASE_HP := [1.0, 0.65, 0.3]
 const PHASE_NAMES := ["", "Containment", "Breach", "Meltdown"]
-const MAX_PHASE := 2                 # R3-17 adds Meltdown
+const MAX_PHASE := 3
 const ATTACK_GAP := [1.4, 1.4, 1.1, 0.9]   # tighter than the Matriarch's (1.8 / 1.5 / 1.3)
 const OPEN_MULT := 1.5
 const BREAK_SHARE := 0.10
@@ -80,6 +87,12 @@ const EMITTER_DIR := 0
 const EMITTER_CYCLE := 8.0
 const EMITTER_WARN := 0.9
 const FLASH_TIME := 0.7
+# Meltdown's floor (step 258): conveyor belts in the quarters, each dragging toward the north-south coolant channel.
+const BELT_AT := [Vector3(-6, 0, -5), Vector3(6, 0, -5), Vector3(6, 0, 7), Vector3(-6, 0, 7)]
+const BELT_SIZE := Vector2(4.0, 4.0)
+const DRONE_FROM := [Vector3(-16, 4.5, -13), Vector3(16, 4.5, -13), Vector3(16, 4.5, 13), Vector3(-16, 4.5, 13)]
+const DRONE_HOVER := 3.6             # a tethered drone hovers this high, DRONE_OFF from the harness
+const DRONE_OFF := 3.2
 
 var center := Vector3.ZERO
 var phase: int = 1
@@ -105,6 +118,11 @@ var arcs := 0
 var receiver_hits := 0
 var emitter_shots := 0
 var prism_turns := 0
+var drone_calls := 0
+var drones_killed := 0
+var reseals := 0
+var burns := 0
+var feral := false
 ## The sweep now: low or tall, its angle (radians, 0 = +x), the gap ring's inner radius.
 var low_turn := true
 var beam_angle := 0.0
@@ -116,6 +134,10 @@ var relay: ZeroRelay
 var rails: Array = []
 var coolant: Array = []
 var receiver: Node3D
+var reactor: LaserHazard
+var belts: Array = []
+## Live repair drones: {"e": Enemy, "from": Vector3, "t": seconds since called, "line": MeshInstance3D}.
+var drones: Array = []
 
 var _anchored := false
 var _stage_t := 0.0
@@ -139,6 +161,9 @@ var _flashes: Array = []
 var _emitter_t := EMITTER_CYCLE
 var _emitter_warned := false
 var _in_group := true
+var _drones_counted := 0
+var _drone_seq := 0
+var _resealed := {}
 
 
 func setup(p_kind: String, p_level: int, _p_variant: Enums.Variant, seed_value: int = 0,
@@ -164,6 +189,11 @@ func phase_name() -> String:
 ## Hard and above shorten the gaps, never the warnings (the Leviathan's scale).
 func gap() -> float:
 	return ATTACK_GAP[phase] * SpireLeviathan.gap_mult(mode)
+
+
+## The lunge's dash (s): faster once feral (Meltdown); the red lane's tell never shortens.
+func dash_time() -> float:
+	return LUNGE_TIME * (Tuning.SZ_FERAL_DASH if feral else 1.0)
 
 
 func drop_point() -> Vector3:
@@ -272,6 +302,9 @@ func _physics_process(delta: float) -> void:
 		return
 	_check_phase()
 	_tick_emitter(delta)
+	_count_drones()
+	_tick_drones(delta)
+	_gate_reactor()
 	_stage_t -= delta
 	match stage:
 		Stage.IDLE:
@@ -296,7 +329,7 @@ func _physics_process(delta: float) -> void:
 			if _stage_t <= 0.0:
 				_launch()
 		Stage.LUNGE:
-			var k := clampf(1.0 - _stage_t / LUNGE_TIME, 0.0, 1.0)
+			var k := clampf(1.0 - _stage_t / dash_time(), 0.0, 1.0)
 			var g := _lunge_from.lerp(lunge_to, k)
 			global_position = Vector3(g.x, global_position.y, g.z)
 			_lane_hits()
@@ -341,6 +374,8 @@ func _check_phase() -> void:
 	_roar()
 	if phase == 2:
 		_breach()
+	elif phase == 3:
+		_meltdown()
 	phase_changed.emit(phase)
 
 
@@ -450,7 +485,7 @@ func _sweep_hits(a0: float, a1: float) -> void:
 			low_hits += 1
 		else:
 			tall_hits += 1
-		_deal(p, _physical(BLOWS.arc if is_array_broken else BLOWS.sweep).call(p), false)
+		_sz_deal(p, _physical(BLOWS.arc if is_array_broken else BLOWS.sweep).call(p), false)
 
 
 ## Whether a beam at distance `r` strikes a player whose feet are at `feet`: a low beam misses feet clear of
@@ -535,16 +570,16 @@ func _coil() -> void:
 	if is_inside_tree():
 		var len := _lunge_from.distance_to(lunge_to)
 		AttackTelegraph.line(get_parent(), _lunge_from, lunge_dir, len + SLAM_RADIUS, LUNGE_WIDTH,
-			Tuning.SZ_COIL_TELL + LUNGE_TIME)
-		AttackTelegraph.circle(get_parent(), lunge_to, SLAM_RADIUS, Tuning.SZ_COIL_TELL + LUNGE_TIME)
+			Tuning.SZ_COIL_TELL + dash_time())
+		AttackTelegraph.circle(get_parent(), lunge_to, SLAM_RADIUS, Tuning.SZ_COIL_TELL + dash_time())
 
 
 func _launch() -> void:
 	lunges += 1
 	_lunge_hit = false
 	_lane_hit = {}
-	_enter(Stage.LUNGE, LUNGE_TIME)
-	animate("sz_lunge", LUNGE_TIME)
+	_enter(Stage.LUNGE, dash_time())
+	animate("sz_lunge", dash_time())
 	if is_inside_tree():
 		Sfx.play("pipe_charge", global_position, 2.0, 0.6)
 
@@ -562,7 +597,7 @@ func _lane_hits() -> void:
 		if q.distance_to(a + ab * t) <= LUNGE_WIDTH * 0.5 + p.telegraph_margin():
 			_lane_hit[p.get_instance_id()] = true
 			_lunge_hit = true
-			_deal(p, _physical(BLOWS.lane).call(p), false)
+			_sz_deal(p, _physical(BLOWS.lane).call(p), false)
 
 
 func _sz_slam() -> void:
@@ -572,7 +607,7 @@ func _sz_slam() -> void:
 		p.telegraph_margin()))
 	_lunge_hit = _lunge_hit or not hit.is_empty()
 	for p in hit:
-		_deal(p, _physical(BLOWS.slam).call(p), false)
+		_sz_deal(p, _physical(BLOWS.slam).call(p), false)
 	if not _lunge_hit and is_instance_valid(target):
 		_report_miss(_physical(BLOWS.slam).call(target), true, false)
 	if _lunge_hit:
@@ -692,6 +727,184 @@ func _on_receiver() -> void:
 		_long_vent()
 	else:
 		_flood_due = true   # it floods at the next sweep's end (a lunge in hand finishes first)
+
+
+# --- Phase 3: Meltdown (step 258) ------------------------------------------------------------------
+
+## It tears free of the harness: feral from now on, and the Crucible's reactor lasers and belts join the coolant.
+func _meltdown() -> void:
+	feral = true
+	if is_inside_tree():
+		popup_text("Meltdown! It tears free!", Color(1.0, 0.55, 0.3))
+		for i in 6:
+			ImpactFx.burst(get_parent(), global_position + Vector3(0, 3.0, 0), Vector3(sin(i * 1.05), 0.5, cos(i * 1.05)),
+				Color(1.0, 0.5, 0.25), 8)
+	if get_parent() == null:
+		return
+	reactor = LaserHazard.security(LaserHazard.Kind.SCAN, center, HALF * 2.0, mode)
+	reactor.tag = &"sz_reactor"
+	_add_piece(reactor)
+	for i in BELT_AT.size():
+		var at: Vector3 = center + BELT_AT[i]
+		var h := FloorHazard.make(FloorHazard.Kind.CONVEYOR, at, BELT_SIZE, 0.0, mode)
+		h.heading = PI if BELT_AT[i].x > 0.0 else 0.0   # toward the north-south channel
+		h.tag = &"sz_belt"
+		_add_piece(h)
+		belts.append(h)
+
+
+## The reactor lasers rest while its own beam is up (FLARE, SWEEP): one beam reaches you at a time (GDD 14).
+func _gate_reactor() -> void:
+	if reactor == null or not is_instance_valid(reactor):
+		return
+	var on := stage not in [Stage.FLARE, Stage.SWEEP]
+	if reactor.active != on:
+		reactor.set_active(on)
+
+
+## Every blow it lands; once feral (Meltdown) each also sets the target burning (GDD 14 experiments: Burn).
+func _sz_deal(p: Combatant, expected: float, can_block: bool) -> void:
+	var before := p.hp
+	_deal(p, expected, can_block)
+	if feral and p.hp < before and not p.is_dead():
+		burns += 1
+		p.apply_status(Enums.Status.BURN, before - p.hp)
+
+
+# --- Repair drones (step 258) ----------------------------------------------------------------------
+
+## Counts the drone steps crossed while the array is whole: a pair flies in for each.
+func _count_drones() -> void:
+	while not is_array_broken and _drones_counted < Tuning.SZ_DRONE_MAX \
+			and hp <= max_hp * (1.0 - Tuning.SZ_DRONE_STEP * (_drones_counted + 1)):
+		_drones_counted += 1
+		_call_drones()
+
+
+func drones_alive() -> int:
+	drones = drones.filter(func(d): return is_instance_valid(d.e) and not (d.e as Enemy).is_dead())
+	return drones.size()
+
+
+## A pair of Repair Drones flies in from the arena's corners (its puppets: their own brain stays off, so they never
+## heal it; they pay nothing).
+func _call_drones() -> void:
+	drone_calls += 1
+	if get_parent() == null:
+		return
+	for i in Tuning.SZ_DRONE_COUNT:
+		var from: Vector3 = center + DRONE_FROM[(_drone_seq + i * 2) % DRONE_FROM.size()]
+		var e := SliceContent.make_enemy("Repair Drone")
+		e.setup("Repair Drone", level, Enums.Variant.NORMAL, rng.randi() | 1, mode)
+		e.reward_mult = 0.0
+		get_parent().add_child(e)
+		e.set_physics_process(false)   # after entering the tree: ready turns it back on
+		e.global_position = from
+		if e.has_method("snap_visual"):
+			e.snap_visual()
+		e.died.connect(func(_w): drones_killed += 1)
+		drones.append({"e": e, "from": from, "t": 0.0, "line": null, "call": drone_calls})
+		summoned.emit(e)
+	_drone_seq += 1
+	if is_inside_tree():
+		popup_text("Repair drones!", Color(1.0, 0.5, 0.4))
+		Sfx.play("shock_zap", global_position + Vector3(0, 4.0, 0), 2.0, 1.3)
+	drones_called.emit()
+
+
+## Where drone `i` hovers while it tethers: beside the harness, off its shoulders.
+func _drone_spot(i: int) -> Vector3:
+	var side := -1.0 if i % 2 == 0 else 1.0
+	var r := forward().cross(Vector3.UP).normalized() * side
+	return _flat(global_position) + r * DRONE_OFF - forward() * 0.8 + Vector3(0, DRONE_HOVER, 0)
+
+
+## Drones fly in over SZ_DRONE_FLY s (a flight, never a jump cut), then tether: a red line to the harness. One that
+## holds its tether the full SZ_DRONE_TETHER s reseals the harness (the break gauge drains by half, once a pair) and leaves.
+func _tick_drones(delta: float) -> void:
+	if drones.is_empty():
+		return
+	if is_array_broken:
+		_free_drones()
+		return
+	var keep: Array = []
+	for i in drones.size():
+		var d: Dictionary = drones[i]
+		var e: Enemy = d.e
+		if not is_instance_valid(e) or e.is_dead():
+			_drop_line(d)
+			continue
+		d.t += delta
+		if not e.is_inside_tree():
+			keep.append(d)
+			continue
+		var spot := _drone_spot(i)
+		var k := clampf(d.t / Tuning.SZ_DRONE_FLY, 0.0, 1.0)
+		var at: Vector3 = (d.from as Vector3).lerp(spot, k * k * (3.0 - 2.0 * k))
+		e.global_position = at
+		if d.t >= Tuning.SZ_DRONE_FLY:
+			_draw_tether(d, at)
+		if d.t >= Tuning.SZ_DRONE_FLY + Tuning.SZ_DRONE_TETHER:
+			if not _resealed.has(d.call):   # a pair reseals once, however many of it hold
+				_resealed[d.call] = true
+				_reseal()
+			_drop_line(d)
+			e.remove_from_group("enemies")
+			e.queue_free()
+			continue
+		keep.append(d)
+	drones = keep
+
+
+func _reseal() -> void:
+	reseals += 1
+	break_gauge *= Tuning.SZ_DRONE_DRAIN
+	if is_inside_tree():
+		popup_text("Resealed!", Color(1.0, 0.5, 0.4))
+
+
+func _draw_tether(d: Dictionary, from: Vector3) -> void:
+	if not is_inside_tree():
+		return
+	var line: MeshInstance3D = d.line
+	if line == null or not is_instance_valid(line):
+		line = MeshInstance3D.new()
+		var m := CylinderMesh.new()
+		m.top_radius = 0.06
+		m.bottom_radius = 0.06
+		m.height = 1.0
+		line.mesh = m
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.albedo_color = Color(1.0, 0.2, 0.15)
+		line.material_override = mat
+		line.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		get_parent().add_child(line)
+		d.line = line
+	var to := _flat(global_position) + Vector3(0, 3.0, 0)
+	var v := to - from
+	if v.length() < 0.1:
+		return
+	var up := v.normalized()
+	var side := up.cross(Vector3.FORWARD if absf(up.dot(Vector3.FORWARD)) < 0.9 else Vector3.RIGHT).normalized()
+	line.global_transform = Transform3D(Basis(side, v, side.cross(up)), from + v * 0.5)   # the y axis spans the tether
+
+
+func _drop_line(d: Dictionary) -> void:
+	if d.line != null and is_instance_valid(d.line):
+		(d.line as Node).queue_free()
+	d.line = null
+
+
+## The array is gone (or the fight is): the drones leave with it.
+func _free_drones() -> void:
+	for d in drones:
+		_drop_line(d)
+		var e: Enemy = d.e
+		if is_instance_valid(e) and not e.is_dead():
+			e.remove_from_group("enemies")
+			e.queue_free()
+	drones.clear()
 
 
 # --- Visuals: the beam, its ghost, the gap ring and prism flashes ------------------------------------
@@ -849,13 +1062,16 @@ func _physical(mult: float) -> Callable:
 ## Takes down everything this fight put in the arena so a retry starts clean.
 func clear_arena() -> void:
 	_end_sweep()
-	for h in _puddles + coolant + rails + [relay]:
+	_free_drones()
+	for h in _puddles + coolant + rails + belts + [relay, reactor]:
 		if is_instance_valid(h):
 			h.queue_free()
 	_puddles.clear()
 	coolant.clear()
 	rails.clear()
+	belts.clear()
 	relay = null
+	reactor = null
 	for f in _flashes:
 		if is_instance_valid(f[0]):
 			f[0].queue_free()

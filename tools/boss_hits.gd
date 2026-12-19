@@ -26,7 +26,19 @@ const MOVES := [
 ]
 
 
+## Specimen Zero (step 258, R3-17; `-- boss=zero`): every blow is unblockable, cut by spirit and Fire resistance
+## (SpecimenZero._physical). D12 asks about a third of max HP a hit from the sweep or the slam. Staged on the
+## Aetherworks entry fixture at the Crucible's top (the bot's level: Normal band 38-52, Hard 53-67) against the boss
+## room's +3.
+const ZERO_MOVES := [["sweep (low or tall turn)", "sweep"], ["slam (circle)", "slam"], ["lunge lane", "lane"],
+	["short arc (array broken)", "arc"]]
+
+
 func _initialize() -> void:
+	if OS.get_cmdline_user_args().has("boss=zero"):
+		_zero()
+		quit(0)
+		return
 	var path := "user://bot_spire_entry.json"
 	if not SaveService.exists(path):
 		path = "res://tests/fixtures/spire_entry.json"
@@ -62,3 +74,32 @@ func _stage(label: String, p: PlayerProgress, lv: int, boss_lv: int, mode: int) 
 	boss.free()
 	pc.free()
 	p.level = keep
+
+
+func _zero() -> void:
+	var p := SaveService.load_progress("res://tests/fixtures/aetherworks_entry.json")
+	if not p:
+		print("(no aetherworks entry fixture)")
+		return
+	var def := RegionDef.by_key("aetherworks")
+	for m in [Enums.Mode.NORMAL, Enums.Mode.HARD]:
+		var band := def.dungeon_band_for(m)
+		var lv := band.y + Difficulty.mode_shift(band.x, band.y, m)   # the player at the top of the band as the mode meets it
+		var boss_lv := Difficulty.enemy_level(band.x, band.y, lv, m) + 3
+		var keep := p.level
+		p.level = lv
+		var pc := PlayerController.new()
+		pc.setup(p, SliceContent.form(p.form_id))
+		pc.recompute_stats(true)
+		var boss := SpecimenZero.new()
+		boss.setup("Specimen Zero", boss_lv, Enums.Variant.NORMAL, 7, m)
+		var hp: float = pc.stats.hp
+		print("\n== Specimen Zero, %s: player Lv %d (HP %d, SPI %d, Fire res %.2f), boss Lv %d (STR %d, dmg x%.2f, HP %d)" % [
+			Enums.MODE_NAMES[m], lv, hp, pc.stats.spirit, pc.stats.get_res(Enums.Element.FIRE), boss_lv,
+			boss.stats.strength, boss.dmg_mult, boss.max_hp])
+		for mv in ZERO_MOVES:
+			var d: float = boss._physical(float(SpecimenZero.BLOWS[mv[1]])).call(pc)
+			print("  %-26s %5.0f  %4.0f%% of max HP%s" % [mv[0], d, d / hp * 100.0, "  (+ Burn in Meltdown)" if mv[1] != "arc" else ""])
+		boss.free()
+		pc.free()
+		p.level = keep
