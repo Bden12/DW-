@@ -53,9 +53,10 @@ CUT = [
 FADE = 0.25
 CARDS = ["card"]   # CUT rows with no clip: a black title card over the track's silent break
 RATE = 48000
-FONT = "/usr/share/fonts/opentype/inter/InterDisplay-SemiBold.otf"
-FONT_LIGHT = "/usr/share/fonts/opentype/inter/InterDisplay-Medium.otf"
-BAR = 92   # letterbox bar height at 720p: 1280x536 = 2.39:1
+FONT = os.environ.get("FONT") or "/usr/share/fonts/opentype/inter/InterDisplay-SemiBold.otf"
+# The clips are full-range MJPEG: everything is brought to ordinary TV-range bt709, or the bars come out grey.
+TV = "out_range=tv:out_color_matrix=bt709"
+BAR = 92   # letterbox bar height at 720p: 1280x536 = 2.39:1 (all sizes here are at 720p, scaled to the clips)
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MUSIC = os.path.join(ROOT, "assets", "music", "camp_the_last_chapter.ogg")
 
@@ -64,6 +65,13 @@ def clip_len(path):
     out = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
                           "stream=nb_frames", "-of", "csv=p=0", path], capture_output=True, text=True)
     return int(out.stdout.strip()) / 30.0
+
+
+def clip_size(path):
+    out = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
+                          "stream=width,height", "-of", "csv=p=0:s=x", path], capture_output=True, text=True)
+    w, h = out.stdout.strip().split("x")[:2]
+    return int(w), int(h)
 
 
 def read_music(path_out, total):
@@ -130,11 +138,11 @@ def add(out, x, at, gain=1.0):
         out[:, a:end] += x[:, : end - a] * gain
 
 
-def music(total, starts, durs, sfx_file):
+def music(total, starts, durs, sfx_file, tmp):
     """The bed: the track, risers into the drops, impact hits, and the dip + hit for the logo."""
     rng = np.random.default_rng(11)
     n = int(total * RATE)
-    track = read_music("/tmp/trailer_music.wav", total)
+    track = read_music(os.path.join(tmp, "music.wav"), total)
     out = np.zeros((2, n), np.float32)
     m = min(n, track.shape[1])
     out[:, :m] += track[:, :m] * 0.95
@@ -201,10 +209,15 @@ def track(s):
 def main():
     src, out = sys.argv[1], sys.argv[2]
     shots = [c for c in CUT if c[0] in CARDS or os.path.exists(os.path.join(src, c[0] + ".avi"))]
+    width, clip_h = clip_size(os.path.join(src, next(c[0] for c in shots if c[0] not in CARDS) + ".avi"))
+    height = round(width * 9 / 32) * 2   # a window's title bar can trim a few rows: pad, the bars cover it
+    k = height / 720.0
+    bar = round(BAR * k / 2) * 2
+    font = FONT.replace("\\", "/").replace(":", "\\:")   # a Windows drive colon would end the option
     inputs, starts_in, lens = [], [], []
     for s, cap, beats, *_ in shots:
         if s in CARDS:   # a title card: black, no clip, no game sound
-            inputs += ["-f", "lavfi", "-i", f"color=c=black:s=1280x720:r=30:d={beats * BEAT + 2:.3f}"]
+            inputs += ["-f", "lavfi", "-i", f"color=c=black:s={width}x{height}:r=30:d={beats * BEAT + 2:.3f}"]
             starts_in.append(0.0)
             lens.append(beats * BEAT + 2)
             continue
@@ -244,10 +257,11 @@ def main():
     subprocess.run(["ffmpeg", "-v", "error", "-y"] + inputs + ["-filter_complex", ";".join(sf), "-map", "[sfxout]",
                     "-ar", str(RATE), "-ac", "2", sfx], check=True)
     bed = os.path.join(src, "bed.wav")
-    write_wav(bed, music(total, [full[c[0]] for c in CUT], None, sfx))
+    write_wav(bed, music(total, [full[c[0]] for c in CUT], None, sfx, src))
     f = []
     for i, ((s, cap, beats, skip, fin, fout), st, d) in enumerate(zip(shots, starts_in, durs)):
-        chain = (f"[{i}:v]trim=start={st + skip:.3f}:duration={d:.3f},setpts=PTS-STARTPTS,scale=1280:720,fps=30,"
+        chain = (f"[{i}:v]trim=start={st + skip:.3f}:duration={d:.3f},setpts=PTS-STARTPTS,scale={width}:{clip_h}:{TV},setsar=1,"
+                 f"pad={width}:{height}:0:(oh-ih)/2,fps=30,"
                  f"tpad=stop_mode=clone:stop_duration=2,trim=duration={d:.3f},format=yuv420p")
         if fin:
             chain += f",fade=t=in:st=0:d={FADE}:color={fin}"
@@ -256,22 +270,24 @@ def main():
         if cap:
             a, b = 0.45, d - 0.55
             alpha = f"if(lt(t,{a}),0,if(lt(t,{a + 0.5}),(t-{a})/0.5,if(lt(t,{b}),1,max(0,({b + 0.5}-t)/0.5))))"
-            chain += (f",drawtext=fontfile={FONT}:text='{esc(track(cap))}':fontcolor=white:fontsize=38:"
-                      f"x=(w-text_w)/2:y=h-{BAR}-62:shadowcolor=black@0.7:shadowx=2:shadowy=2:alpha='{alpha}'")
+            chain += (f",drawtext=fontfile='{font}':text='{esc(track(cap))}':fontcolor=white:fontsize={38 * k:.0f}:"
+                      f"x=(w-text_w)/2:y=h-{bar}-{62 * k:.0f}:shadowcolor=black@0.7:shadowx={2 * k:.0f}:shadowy={2 * k:.0f}:alpha='{alpha}'")
         f.append(chain + f"[v{i}]")
     f.append("".join(f"[v{i}]" for i in range(n)) + f"concat=n={n}:v=1:a=0[cat]")
     # the approved lighting look stays as it is (CLAUDE.md): a touch of contrast, a soft bloom, a gentle
-    # vignette and grain on top, never a tint; then the letterbox bars
-    f.append("[cat]eq=contrast=1.05:saturation=1.08,split[g0][g1];"
-             "[g1]gblur=sigma=12,eq=brightness=-0.25:contrast=1.3[bl];"
-             "[g0][bl]blend=all_mode=screen:all_opacity=0.14,vignette=angle=PI/6,"
-             f"noise=alls=4:allf=t,drawbox=x=0:y=0:w=iw:h={BAR}:color=black:t=fill,"
-             f"drawbox=x=0:y=ih-{BAR}:w=iw:h={BAR}:color=black:t=fill,"
+    # vignette and grain on top, never a tint; then the letterbox bars. The bloom is screened in RGB: in
+    # YUV the screen blend also lifts the colour planes and turns the whole picture purple.
+    f.append("[cat]eq=contrast=1.05:saturation=1.08,format=gbrp,split[g0][g1];"
+             f"[g1]gblur=sigma={12 * k:.1f},eq=brightness=-0.25:contrast=1.3,format=gbrp[bl];"
+             f"[g0][bl]blend=all_mode=screen:all_opacity=0.14,format=rgb24,vignette=angle=PI/6,scale={TV},format=yuv420p,"
+             f"noise=alls=4:allf=t,drawbox=x=0:y=0:w=iw:h={bar}:color=black:t=fill,"
+             f"drawbox=x=0:y=ih-{bar}:w=iw:h={bar}:color=black:t=fill,"
              f"fade=t=out:st={total - 2.0:.3f}:d=2.0[vout]")
     f.append(f"[{n}:a]aresample={RATE}[bed];[bed]loudnorm=I=-15:TP=-1.5:LRA=9,aresample=48000[aout]")
     cmd = (["ffmpeg", "-v", "error", "-y"] + inputs + ["-i", bed, "-filter_complex", ";".join(f),
-           "-map", "[vout]", "-map", "[aout]", "-c:v", "libx264", "-preset", "medium", "-crf", "27",
-           "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-t", f"{total:.3f}", "-movflags", "+faststart", out])
+           "-map", "[vout]", "-map", "[aout]", "-c:v", "libx264", "-preset", "medium", "-crf", "29",
+           "-pix_fmt", "yuv420p", "-color_range", "tv", "-colorspace", "bt709", "-color_primaries", "bt709",
+           "-color_trc", "bt709", "-c:a", "aac", "-b:a", "192k", "-t", f"{total:.3f}", "-movflags", "+faststart", out])
     os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
     subprocess.run(cmd, check=True)
     print(f"{out}: {total:.1f} s, shots at " + ", ".join(f"{s[0]} {t:.1f}" for s, t in zip(shots, starts)))

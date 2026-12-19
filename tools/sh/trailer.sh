@@ -2,7 +2,10 @@
 # Records the gameplay trailer: each shot of tools/trailer.gd through Movie Maker (Vulkan under
 # xvfb), then cuts them together with title cards, fades and the music bed (tools/trailer_cut.py).
 # Usage: tools/sh/trailer.sh [out.mp4] [shot ...]   (shots default to the whole trailer)
-# Clips go to $TRAILER_DIR (default /tmp/trailer). About 15 minutes for the whole trailer.
+# Clips go to $TRAILER_DIR (default /tmp/trailer). About 40 minutes in a container (software Vulkan); on a
+# PC with a real GPU set JOBS=3 to record three shots at once.
+# SIZE=1920x1080 (default) is the recorded size; the cutter scales its bars and captions to the clips.
+# Windows (Git Bash): no xvfb, a normal window opens per shot; set PYTHON, and FONT for the cutter if needed.
 set -uo pipefail
 cd "$(dirname "$0")/../.."
 . tools/sh/env.sh
@@ -11,14 +14,24 @@ DIR="${TRAILER_DIR:-/tmp/trailer}"; mkdir -p "$DIR"
 # shot:seconds, in trailer order
 SHOTS=(vista:7 fen:7 lab:7 camp:10 chasm:5 meteor:5 fight:6 parry:5 weapons:9 reward:6 evolve:5 ambush:6 geyser:4 siege:9 robots:8 climb:10 storm:8 crown:7 matriarch:9 zero:14 title:9)
 [ $# -gt 0 ] && SHOTS=("$@")
-W=1280; H=720
-for s in "${SHOTS[@]}"; do
-  name=${s%%:*}; secs=${s##*:}
-  echo "shot $name ($secs s)"
-  timeout 1200 xvfb-run -a -s "-screen 0 ${W}x${H}x24" "$GODOT" --path . --rendering-driver vulkan \
-    --display-driver x11 --resolution ${W}x${H} --write-movie "$DIR/$name.avi" --fixed-fps 30 \
+SIZE="${SIZE:-1920x1080}"
+if [ "$SHARDFALL_WINDOWS" = 1 ]; then
+  RUN=(); DISP=()
+else
+  RUN=(xvfb-run -a -s "-screen 0 ${SIZE}x24"); DISP=(--display-driver x11)
+fi
+record() {
+  local name=${1%%:*} secs=${1##*:}
+  timeout 1200 ${RUN[@]+"${RUN[@]}"} "$GODOT" --path . --rendering-driver vulkan ${DISP[@]+"${DISP[@]}"} \
+    --resolution "$SIZE" --write-movie "$DIR/$name.avi" --fixed-fps 30 \
     --script res://tools/trailer.gd -- "$name" "$secs" > "$DIR/$name.log" 2>&1
+  echo "shot $name ($secs s) done"
   grep -aE "SCRIPT ERROR|Parse Error" -A3 "$DIR/$name.log" | head -8
   grep -a "^REC " "$DIR/$name.log" | tail -1 | awk '{print $2}' > "$DIR/$name.rec"
+}
+for s in "${SHOTS[@]}"; do
+  while [ "$(jobs -rp | wc -l)" -ge "${JOBS:-1}" ]; do sleep 0.5; done
+  record "$s" &
 done
-[ -n "${NO_CUT:-}" ] || python3 tools/trailer_cut.py "$DIR" "$OUT"
+wait
+[ -n "${NO_CUT:-}" ] || "${PYTHON:-python3}" tools/trailer_cut.py "$DIR" "$OUT"

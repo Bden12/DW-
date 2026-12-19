@@ -117,7 +117,7 @@ func _process(delta: float) -> bool:
 	if setup_at < 0:
 		setup_at = frames
 		_setup(player)
-		if not shot in BOSS_SHOTS:
+		if not shot in BOSS_SHOTS and shot != "siege":
 			rec_at = setup_at + LEAD
 			print("REC ", rec_at)
 	var t := float(frames - setup_at) / FPS
@@ -132,8 +132,14 @@ func _process(delta: float) -> bool:
 	return false
 
 
-## The boss shots start once the Leviathan has risen (the region bosses: once they are posed).
+## The boss shots start once the Leviathan has risen (the region bosses: once they are posed), the
+## siege once its wave is well down the long lanes.
 func _boss_up() -> bool:
+	if shot == "siege":
+		for e in _siege.walkers:
+			if is_instance_valid(e) and e.global_position.x < _siege.heart.x - 12.0 and e.global_position.x > _siege.heart.x - 24.0:
+				return true
+		return false
 	if shot in ["matriarch", "zero"]:
 		return _did.has("posed")
 	for e in arena.get_tree().get_nodes_in_group("enemies"):
@@ -174,16 +180,11 @@ func _setup(player: PlayerController) -> void:
 			for i in _siege.plinths.size():
 				near.append([_siege.plinths[i].distance_to(_siege.heart), i])
 			near.sort()
-			var picks := [&"frost", &"ember", &"spark", &"thorn", &"frost", &"ember"]
+			var picks := [&"ember", &"spark", &"ember", &"spark", &"ember", &"spark"]   # no frost: the column has to keep walking
 			for k in mini(6, near.size()):
 				_siege.build_ward(near[k][1], picks[k])
-			at = _siege.heart + Vector3(0, 0, 3.0)
-			var far := Vector3.ZERO
-			for lane in _siege.lanes:
-				far += lane.points[0]
-			far /= maxf(_siege.lanes.size(), 1)
-			var to: Vector3 = far - _siege.heart
-			_siege_yaw = rad_to_deg(atan2(-to.x, -to.z))
+			at = _siege.heart + Vector3(-6.0, 0, 5.0)
+			player.rotation.y = PI / 2   # facing west, down the two long lanes
 			_equip(player, "Greatblade", Enums.Rarity.LEGENDARY)
 		"robots":
 			at = l.center(25, 42) + Vector3(-4.0, 0, 4.0)
@@ -207,10 +208,7 @@ func _setup(player: PlayerController) -> void:
 			_climb_yaw = rad_to_deg(atan2(-dir.x, -dir.z)) + 70.0
 			at = first + (first - _wps[0].to).normalized() * 3.0
 			at.y = first.y
-			for e in arena.get_tree().get_nodes_in_group("enemies"):   # the climb alone: its sweepers and gates are the threat
-				if e is Enemy and e.global_position.distance_to(first) < 60.0:
-					e.process_mode = Node.PROCESS_MODE_DISABLED
-					e.visible = false
+			_clear_enemies(first, 60.0)   # the climb alone: its sweepers and gates are the threat
 		"lab":
 			at = l.center(25, 42)   # the Cargo Dock's track, the dome ahead (tools/benchmark.gd's `aetherworks` view)
 		"vista":
@@ -233,6 +231,7 @@ func _setup(player: PlayerController) -> void:
 		"meteor":
 			var ev := _event(f, &"meteor")
 			_ev = ev
+			_ev.fired = true   # or the player standing near sets it off before the shot starts
 			at = ev.at + Vector3(-7.0, 0, 7.0)
 			player.rotation.y = atan2(7.0, -7.0)
 		"fight":
@@ -274,6 +273,15 @@ func _setup(player: PlayerController) -> void:
 	rig.global_position = player.global_position
 	rig.clear_frame()
 	rig.target = null
+
+
+## Takes the enemies round a spot out of the shot (hidden, stopped and out of the autopilot's reach).
+func _clear_enemies(at: Vector3, radius: float) -> void:
+	for e in arena.get_tree().get_nodes_in_group("enemies"):
+		if e is Enemy and e.global_position.distance_to(at) < radius:
+			e.process_mode = Node.PROCESS_MODE_DISABLED
+			e.visible = false
+			e.remove_from_group("enemies")
 
 
 func _axe(player: PlayerController) -> void:
@@ -320,7 +328,6 @@ var _geyser: FloorHazard
 var _did := {}
 var _travelled := false
 var _siege: GateSiege
-var _siege_yaw := 0.0
 var _room_c := Vector3.ZERO
 var _climb: JumpCourse
 var _climb_yaw := 0.0
@@ -406,9 +413,10 @@ func _act(player: PlayerController, t: float, tc: float, delta: float) -> void:
 			var h := (-_heading).rotated(Vector3.UP, side)
 			_cam(tc, [[0.0, V(0, 1.1, 0), 0, 15, 8.0, 42], [5.0, V(0, 1.3, 0), 0, 21, 10.5, 38]], player.global_position + _heading * 1.6, rad_to_deg(atan2(h.x, h.z)))
 		"meteor":
-			if tc > 0.6 and not _did.has("fire"):
+			if tc > 0.2 and not _did.has("fire"):
 				_did["fire"] = true
 				_did["fire_f"] = frames
+				_ev.fired = false
 				arena.field.fire_event(_ev)
 			# The fall is slow motion, the camera riding it down to the landing.
 			var slow := 1.0
@@ -487,26 +495,36 @@ func _act(player: PlayerController, t: float, tc: float, delta: float) -> void:
 		"storm", "crown":
 			_act_boss(player, t, tc, delta)
 		"fen":
-			_cam(tc, [[0.0, V(-12, 2, 6), -32, 10, 24, 50], [7.0, V(4, 5, -3), 6, 26, 46, 42]], _anchor)
+			_cam(tc, [[0.0, V(-12, 2, 6), -32, 21, 24, 50], [7.0, V(4, 5, -3), 6, 30, 46, 42]], _anchor)
 		"siege":
-			if tc > 0.3 and not _did.has("wave"):
+			# The fifth wave (every lane) starts off camera; the shot opens once it is well down the lanes.
+			if not _did.has("wave"):
 				_did["wave"] = true
-				_siege.wave = 2   # the third wave: an Elite among the walkers
+				_siege.wave = 4
 				_siege.timer = 0.01
-			if tc > 3.0:
+			_siege.heart_hp = GateSiege.HEART_MAX
+			for e in _siege.walkers:
+				if is_instance_valid(e) and not e.has_meta(&"tough"):
+					e.set_meta(&"tough", true)
+					e.max_hp *= 4.0   # the wards would thin the wave out before it is seen
+					e.hp = e.max_hp
+					e.move_speed = minf(e.move_speed, 3.2)   # one pace, so the lanes fill with columns
+			if tc > 3.2:
 				_autopilot(player)
-			_cam(tc, [[0.0, V(0, 2, 0), 0, 28, 20, 48], [8.0, V(0, 2, 0), 0, 36, 27, 42]], _siege.heart, _siege_yaw + 8.0 - tc * 3.0)
+			# From the south across the two long lanes, the gate behind them, the Wardheart on the right.
+			_cam(tc, [[0.0, V(-19, 1, 4), 22, 28, 25, 46], [7.0, V(-7, 1, 3), 10, 32, 24, 42]], _siege.heart)
 		"robots":
 			if not _did.has("squad"):
 				_did["squad"] = true
-				for k in ["Overseer", "Bulwark", "Sentry", "Sentry", "Guard Drone"]:
-					var e: Enemy = arena.spawn_test_enemy(k, Enums.Variant.NORMAL)
-					e.global_position = player.global_position + Vector3(randf_range(-5, 5), 0, -6.0 + randf_range(-2, 2))
+				_clear_enemies(player.global_position, 70.0)   # the squad alone: the local wildlife crowds it
+				for sp in [["Overseer", V(0, 0, -9)], ["Bulwark", V(-2, 0, -5)], ["Sentry", V(-7, 0, -6)], ["Sentry", V(6, 0, -7)], ["Guard Drone", V(3.5, 0, -4.5)]]:
+					var e: Enemy = arena.spawn_test_enemy(sp[0], Enums.Variant.NORMAL)
+					e.global_position = player.global_position + sp[1]
 					e.max_hp *= 3.0
 					e.hp = e.max_hp
 			if tc > 0.4:
 				_autopilot(player)
-			_cam(tc, [[0.0, V(-2, 1, 2), 20, 30, 13, 44], [8.0, V(2, 1, -1), -25, 26, 11, 38]], player.global_position)
+			_cam(tc, [[0.0, V(-1, 1, -2), 24, 24, 14, 44], [7.0, V(1, 1, -2), -14, 27, 12, 40]], player.global_position)
 		"climb":
 			_act_climb(player, tc, delta)
 		"matriarch", "zero":
@@ -668,7 +686,7 @@ func _act_climb(player: PlayerController, tc: float, delta: float) -> void:
 			_jump.rewind = false
 			_wpi = JumpBot.resume_index(_wps, _climb, player)
 	_boss_focus = _boss_focus.lerp(player.global_position, 0.1) if _boss_focus != Vector3.ZERO else player.global_position
-	_cam(tc, [[0.0, V(0, 1.0, 0), 0, 24, 13, 46], [9.0, V(0, 1.5, 0), 0, 32, 16, 40]], _boss_focus, _climb_yaw - tc * 2.5)
+	_cam(tc, [[0.0, V(0, 1.0, 0), 0, 26, 10.5, 46], [9.0, V(0, 1.2, 0), 0, 32, 13, 42]], _boss_focus, _climb_yaw - tc * 2.5)
 
 
 ## As tools/jump_gallery.gd: a step at the player's real speed.
@@ -698,6 +716,7 @@ func _act_region_boss(player: PlayerController, tc: float) -> void:
 	if b == null:
 		return
 	var focus := player.global_position.lerp(b.global_position, 0.45)
+	focus += V(0, 1.8, 0)   # both are tall: the head clears the letterbox
 	if not _did.has("posed"):
 		b.set("_attack_timer", 99.0)
 		var to := b.global_position - player.global_position
