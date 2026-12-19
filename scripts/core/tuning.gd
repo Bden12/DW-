@@ -650,7 +650,7 @@ const TREE_RING_SPEND := 2500   # step 203: was 700; still about 6 nodes before 
 ## The share of a node's price a refund gives back (a respec stone gives back all of it).
 const TREE_REFUND := 0.70
 ## Step 241 (tree rework T2): gold to trade an owned hub notable for its either/or partner at camp.
-const TREE_HUB_SWAP_FEE := 600
+const TREE_HUB_SWAP_FEE := 1500
 ## Step 241: the form trees' layout version. A save with an older one gets every shard it spent in form trees back
 ## in full (element trees untouched): T3 bumps it to 2 when the web trees replace the old arms.
 const TREE_VERSION := 2

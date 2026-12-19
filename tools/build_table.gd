@@ -34,7 +34,7 @@ func _initialize() -> void:
 		var t := PassiveTrees.for_form(f)
 		for id in t.nodes:
 			var n: Dictionary = t.nodes[id]
-			if n.kind in [&"notable", &"key"] and not n.rule.is_empty():
+			if n.kind in [&"notable", &"key"] and not (n.rule is Dictionary and n.rule.is_empty()):
 				_add("key:%s" % f if n.kind == &"key" else "notable:%s" % f, "%s (%s)" % [n.name, id], n.rule)
 		var a := Ascendancy.tree_for(f)
 		if a != null:
@@ -93,11 +93,57 @@ func _rate_of(trigger: String) -> float:
 	return 0.0
 
 
-func _add(group: String, label: String, rule: Dictionary, relic: RelicDef = null) -> void:
+var _off := 0.0
+var _sus := 0.0
+var _util := ""
+var _always := false
+
+
+## Step 257 (T5): a node's "rule" may be one rule or an Array of them (GDD 22 tree rework); mods add to the same columns.
+func _add(group: String, label: String, rules, relic: RelicDef = null) -> void:
+	_off = 0.0
+	_sus = 0.0
+	_util = ""
+	_always = false
+	if relic != null:
+		_score(relic, {})
+	for r in (rules if rules is Array else [rules]):
+		_score(null, r)
+	_rows.append({"group": group, "name": label, "off": _off, "sus": _sus, "util": _util, "always": _always})
+
+
+## Standing modifiers (BuildEvents.mod): value x how often their conditions hold (rough, like the triggers).
+func _score_mod(rule: Dictionary) -> void:
+	var v := float(rule.get("v", 0.0))
+	var f := 1.0
+	for c in rule.get("conds", []):
+		match c.get("k", ""):
+			"hp_below": f *= 0.3
+			"enemy_hp_below": f *= 0.5
+			"enemy_full_hp": f *= 0.1
+			"enemy_has", "near", "enemy_stunned": f *= 0.4
+			"charging", "charged": f *= 0.15
+			_: f *= 0.5
+	if rule.has("per"):
+		f *= 0.5
+	match str(rule.get("mod", "")):
+		"hit_dmg": _off += v * f * 100.0
+		"crit_chance": _off += v * f * (1.0) * 100.0 * 0.5   # a crit is ~+50% on a hit
+		"crit_dmg": _off += v * f * crit * 100.0
+		"dmg_taken": _sus += -v * f * taken * 12.0   # ~12% of max HP per hit taken (as the statuses above)
+		"dodge": _sus += v * f * taken * 12.0
+		"spell_dmg", "status_dmg": _off += v * f * 20.0
+		_: _util = str(rule.get("mod", "?"))
+
+
+func _score(relic: RelicDef, rule: Dictionary) -> void:
 	var off := 0.0
 	var sus := 0.0
 	var util := ""
 	var always := false
+	if rule.has("mod"):
+		_score_mod(rule)
+		return
 	if relic != null and relic.slot == 1:
 		match relic.effect:
 			RelicDef.Effect.ECHO_FINISHER:
@@ -158,7 +204,11 @@ func _add(group: String, label: String, rule: Dictionary, relic: RelicDef = null
 					util = "%s %.0f%% up" % [Enums.STATUS_NAMES[st], up * 100.0]
 			_:
 				util = str(eff.get("kind", "?"))
-	_rows.append({"group": group, "name": label, "off": off, "sus": sus, "util": util, "always": always})
+	_off += off
+	_sus += sus
+	if util != "":
+		_util = util
+	_always = _always or always
 
 
 func _print() -> void:
