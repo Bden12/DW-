@@ -98,6 +98,13 @@ static func enemy_clips(id: StringName) -> Array:
 				["pinned", [[0.0, "sz_pinned", 1.6], [1.6, "sz_recover", 0.5]], []],
 				["topple", [[0.0, "sz_topple", 2.0]], []],
 				["roar", [[0.0, "sz_roar", 1.6]], []]]
+		&"patient_nine":
+			c = [["swipe", [[0.0, "pn_ready", 0.5], [0.5, "pn_swipe", 0.55]], []],
+				["dive", [[0.0, "pn_crouch", 0.45], [0.45, "pn_leap", 0.5]], [[0.45, 9.0], [0.95, 0.0]]],
+				["burst", [[0.0, "pn_burst", 0.6], [0.6, "pn_stuck", 1.2]], [[0.0, 10.0], [0.3, 0.0]]],
+				["pounce", [[0.0, "pn_crouch", 0.4], [0.4, "pn_leap", 0.6]], [[0.4, 15.0], [1.0, 0.0]]],
+				["gulp", [[0.0, "pn_gulp", 1.2]], []],
+				["topple", [[0.0, "pn_topple", 1.5]], []]]
 		&"thornwarden":
 			c = [["smash", [[0.0, "tw_ready", 0.75], [0.75, "tw_smash", 0.6]], []],
 				["thorns", [[0.0, "tw_root", 0.8], [0.8, "tw_rip", 0.5]], []],

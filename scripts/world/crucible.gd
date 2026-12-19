@@ -146,7 +146,8 @@ var lift_up: DungeonDoor
 var chute: DungeonDoor            # the gantry's service chute: the way back to the atrium once generator 3 runs
 var shrine3: Shrine
 var terminal: LabTerminal
-var patient_room: AmbushRoom      # Patient Nine's pen (R3-15 puts the mini-boss here; a pack holds it until then)
+var patient_room: AmbushRoom      # Patient Nine's pen (step 246: the mini-boss, its six tanks and pipes)
+var pen_tanks: Array[EggCluster] = []   # its tanks (tag PatientNine.TANK_TAG; never armed, not the trials' eggs)
 var custodian_room: AmbushRoom    # the gantry (R3-15b)
 var boss_room: Rect2i             # the arena M
 var zero_room: AmbushRoom         # step 247 (R3-16): Specimen Zero's arena (M)
@@ -264,8 +265,10 @@ func _build() -> void:
 		[{"kind": "Voltoad", "count": 1}, {"kind": "Splicerling", "count": 6}, {"kind": "Sentry", "count": 1}]])
 	if mode >= Enums.Mode.HARD:   # the fifth sweep room (the plan: 4 on Normal, 5 on Hard)
 		_sweep(n, "N", LaserHazard.Kind.RING)
+	# Patient Nine (step 246, R3-15), alone (a placed NORMAL entry: no padding adds), in its pen of six tanks.
+	_build_patient_pen()
 	patient_room = _ambush("F", &"patient9", [
-		[{"kind": "Splicerling", "count": 6, "style": "hatch", "at": Vector3(10, 0, 6)}, {"kind": "Voltoad", "count": 2}],
+		[{"kind": "Patient Nine", "count": 1, "at": Vector3(0, 0, -3.0), "variant": Enums.Variant.NORMAL}],
 	])
 	patient_room.level_bonus = 2
 	patient_room.cleared.connect(func(r: AmbushRoom):
@@ -536,6 +539,62 @@ func _lab_hazard(kind: FloorHazard.Kind, at: Vector3, sz: Vector2, offset := 0.0
 	var foot := sz if kind != FloorHazard.Kind.COOLANT else Vector2.ONE * FloorHazard.GEYSER_RADIUS * 2.0
 	_map_rect(at, foot, hz.map_kind())
 	return hz
+
+
+## Patient Nine's pen (step 246, R3-15; PatientNine): six specimen tanks on a ring, pipes from each tank's top up
+## to PatientNine.PIPE_Y and in to a hub over the centre (its pipe run follows them), and two coolant vents that
+## sleep until it drops to half health (tag PatientNine.VENT_TAG). The tanks hold nothing (count 0, never armed):
+## any blow smashes one, and a smashed tank is one it can't drink from.
+func _build_patient_pen() -> void:
+	var pc := layout.room_center("F")
+	var ring := 8.5
+	var steel := StandardMaterial3D.new()
+	steel.albedo_color = Color(0.26, 0.3, 0.32)
+	steel.metallic = 0.6
+	steel.roughness = 0.5
+	var hub := MeshInstance3D.new()
+	var hm := CylinderMesh.new()
+	hm.top_radius = 0.7
+	hm.bottom_radius = 0.7
+	hm.height = 0.9
+	hub.mesh = hm
+	hub.material_override = steel
+	hub.position = pc + Vector3(0, PatientNine.PIPE_Y, 0)
+	add_child(hub)
+	for i in 6:
+		var a := TAU * i / 6.0
+		var at := pc + Vector3(cos(a), 0, sin(a)) * ring
+		var t := EggCluster.new()   # built before the dungeon is in the tree: placed by position
+		t.style = "tank"
+		t.kind = "Splicerling"
+		t.count = 0
+		t.mode = mode
+		t.tag = PatientNine.TANK_TAG
+		t.look_seed = 90 + i * 17
+		t.position = at
+		add_child(t)
+		pen_tanks.append(t)
+		_pen_pipe(at + Vector3(0, 1.95, 0), at + Vector3(0, PatientNine.PIPE_Y, 0), steel)
+		_pen_pipe(at + Vector3(0, PatientNine.PIPE_Y, 0), pc + Vector3(0, PatientNine.PIPE_Y, 0), steel)
+	for off in [Vector3(0, 0, 5.0), Vector3(0, 0, -6.5)]:   # between the spokes, clear of the door's line
+		var v := _lab_hazard(FloorHazard.Kind.COOLANT, pc + off + Vector3(4.5 if off.z > 0 else -4.5, 0, 0), Vector2(5, 5))
+		v.tag = PatientNine.VENT_TAG
+		v.set_active(false)
+
+
+func _pen_pipe(a: Vector3, b: Vector3, mat: Material) -> void:
+	var m := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.22
+	cm.bottom_radius = 0.22
+	cm.height = a.distance_to(b)
+	cm.radial_segments = 10
+	m.mesh = cm
+	m.material_override = mat
+	var y := (b - a).normalized()   # the cylinder's axis is its local Y
+	var x := y.cross(Vector3.FORWARD if absf(y.y) < 0.9 else Vector3.RIGHT).normalized()
+	m.transform = Transform3D(Basis(x, y, x.cross(y)).orthonormalized(), (a + b) * 0.5)
+	add_child(m)
 
 
 func _corridor_ns(cell: Vector2i) -> bool:
@@ -829,7 +888,7 @@ func _keep_clear() -> Array[Vector3]:
 	for l in lasers:
 		out.append(l.position)
 	var nodes: Array = [shrine, shrine2, shrine3, key_door, north_door, lift_down, lift_up, chute, exit_door, terminal]
-	nodes.append_array(chests + generators + eggs + secret_walls.values() + urns + triggers)
+	nodes.append_array(chests + generators + eggs + pen_tanks + secret_walls.values() + urns + triggers)
 	for nd in nodes:
 		if is_instance_valid(nd):
 			out.append(nd.position)
