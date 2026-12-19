@@ -14,6 +14,24 @@ const ARMS := {
 	&"pyrefang": {"crit": "fang", "guard": "pelt", "burn": "flame", "tank": "pelt", "spell": "flame"},
 	&"magmaul": {"crit": "quake", "guard": "wall", "burn": "slag", "tank": "slag", "spell": "fist"},
 }
+## Step 251 (tree rework T3): an "arm" is now a route through the web: a hub, the path it sends toward a neighbour
+## (3 smalls and a notable) and the keystone that path ends at. Six nodes, the keystone last.
+const ROUTES := {
+	&"cindrel": {
+		"claw": ["claw_a", "claw_ember_0", "claw_ember_1", "claw_ember_2", "claw_ember_3", "key_0"],
+		"hide": ["ember_b", "ember_spark_0", "ember_spark_1", "ember_spark_2", "ember_spark_3", "key_2"],
+		"ember": ["spark_b", "spark_claw_0", "spark_claw_1", "spark_claw_2", "spark_claw_3", "key_1"],
+		"spark": ["spark_a", "spark_ember_0", "spark_ember_1", "spark_ember_2", "spark_ember_3", "key_2"]},
+	&"pyrefang": {
+		"fang": ["fang_a", "fang_flame_0", "fang_flame_1", "fang_flame_2", "fang_flame_3", "key_2"],
+		"pelt": ["haste_b", "haste_fang_0", "haste_fang_1", "haste_fang_2", "haste_fang_3", "key_0"],
+		"flame": ["flame_a", "flame_haste_0", "flame_haste_1", "flame_haste_2", "flame_haste_3", "key_1"]},
+	&"magmaul": {
+		"quake": ["quake_b", "quake_fist_0", "quake_fist_1", "quake_fist_2", "quake_fist_3", "key_2"],
+		"wall": ["wall_b", "wall_quake_0", "wall_quake_1", "wall_quake_2", "wall_quake_3", "key_1"],
+		"slag": ["fist_b", "fist_wall_0", "fist_wall_1", "fist_wall_2", "fist_wall_3", "key_0"],
+		"fist": ["fist_a", "fist_quake_0", "fist_quake_1", "fist_quake_2", "fist_quake_3", "key_2"]},
+}
 const KINDS := [&"crit", &"parry", &"burn", &"tank", &"caster"]
 ## Each build's primary element tree and weapon element chip (the themes: crit = Dark, parry = Thunder, burn = Fire, ...).
 const ELEMENT := {&"crit": "dark", &"parry": "thunder", &"burn": "fire", &"tank": "ground", &"caster": "water"}
@@ -56,10 +74,11 @@ static func kind_of(id: StringName) -> StringName:
 	return StringName(String(id).trim_prefix(String(form_of(id)) + "_"))
 
 
-static func _path(arm: String, upto: int) -> Array:
+## The first `count` nodes of a route (all 6 = through the keystone).
+static func _path(form: StringName, arm: String, count: int) -> Array:
 	var out: Array = []
-	for i in upto + 1:
-		out.append(StringName("%s%d" % [arm, i]))
+	for id in (ROUTES[form][arm] as Array).slice(0, count):
+		out.append(StringName(id))
 	return out
 
 
@@ -79,7 +98,7 @@ static func data(id: StringName) -> Dictionary:
 	var el: String = ELEMENT[kind]
 	# The same size of kit for every build (GDD 22): a full arm, a full primary element tree, 4 weapon chips,
 	# 2 + 2 armor chips, all Gamma, one relic in each slot.
-	var d := {"tree": _path(arm, 6), "asc": [], "element": ["a1", "b1", "n1", "a2", "b2", "na", "nb", "key"],
+	var d := {"tree": _path(f, arm, 6), "asc": [], "element": ["a1", "b1", "n1", "a2", "b2", "na", "nb", "key"],
 		"primary": StringName("el_" + el), "weapon": [[&"element", 2, el]], "core": [], "board": [],
 		"relic": &"echo_edge", "relic2": &"bloodtithe"}
 	var asc_by_form := {}
@@ -91,7 +110,7 @@ static func data(id: StringName) -> Dictionary:
 			d.relic2 = &"hunters_lens"
 			asc_by_form = {&"pyrefang": ["pb1", "pb2", "pb3"], &"magmaul": ["mb1", "mb2", "mb3"]}
 		&"parry":
-			d.tree = _path(arm, 5)
+			d.tree = _path(f, arm, 5)
 			d.weapon += [[&"trigger", 2, "riposte"], [&"power", 2], [&"haste", 2]]
 			d.core = [[&"trigger", 2, "bulwark"], [&"ward", 2]]
 			d.board = [[&"trigger", 2, "brace"], [&"ward", 2]]
@@ -115,7 +134,7 @@ static func data(id: StringName) -> Dictionary:
 			d.relic2 = &"charge_siphon"
 	d.asc = asc_by_form.get(f, [])
 	if early:   # what a player has when they walk into the Normal Spire: one notable of an arm, a few Beta chips, no element tree
-		d.tree = _path(arm, 2)
+		d.tree = _path(f, arm, 3)
 		d.asc = []
 		d.primary = &""
 		d.element = []
@@ -167,7 +186,7 @@ static func _probe(f: StringName, kind: StringName, arm: String) -> Dictionary:
 		&"probe_echip":
 			d.weapon = [[&"element", 2, "fire"]]
 		&"probe_arm":
-			d.tree = _path(arm, 6)
+			d.tree = _path(f, arm, 6)
 		&"probe_chips":
 			d.weapon = [[&"power", 2], [&"keen", 2], [&"haste", 2], [&"leech", 2]]
 			d.core = [[&"ward", 2]]

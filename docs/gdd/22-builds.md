@@ -165,7 +165,7 @@ test tree's node ids are gone; a save that held them gets 70% back on load (as f
 - **Signature traits** (always on, earlier forms' too): Cindrel *Smouldering hide* (every 4th hit Burns), Pyrefang *Fang-fire* (crits add 2 s to a Burn already on the enemy: new effect `extend_status`), Magmaul *Slagbound will* (each stun builds a Fortified stack: new trigger `stun`, fired by **weapon** stuns only, not parries, reactions or bursts; `buff_self` takes `add_stack`).
 - **Minor traits** (`FormTraits`, save `minor_traits`: form -> id): 3 per evolved form, one picked at the shrine, permanent. Pyrefang: Keen nose, Cinder pelt, Hunter's rest. Magmaul: Slag plate, Tremor, Molten calm. Compendium > More > "Form traits and ascendancy".
 - The trigger count is now 14 (`stun`).
-- **Radial map (step 254, T4):** each tree opens as a one-screen radial map (GDD 16 "The passive tree page"); the list stays one button away.
+- **Radial map (step 255, T4):** each tree opens as a one-screen radial map (GDD 16 "The passive tree page"); the list stays one button away.
 - **One tree per form**, about **35 nodes** (owner, step 148): about 20 small % stat nodes in short clusters,
   about 10 **notables** (effects in the shared trigger/status language) and **3-4 keystones**. A form's tree is
   sized so you can afford about 20-25 nodes by the time you outgrow the form. Bought with **shards**; costs

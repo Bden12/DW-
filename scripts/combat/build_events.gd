@@ -49,6 +49,7 @@ const MOD_STATUS_SECS := &"status_secs"   ## +share of a status's duration (stat
 const MOD_STATUS_DMG := &"status_dmg"     ## +share of a status's damage over time, checked when it lands (status) · inflict
 const MOD_STATUS_SLOW := &"status_slow"   ## enemies with the status move this much slower (status) · inflict
 const MOD_CHARGE_READY := &"charge_ready" ## one-shot: the next charge starts full (Loaded Parry) · the hold
+const MOD_EMBER_TRAIL := &"ember_trail"   ## lock-style flag: v > 0 lays fire patches behind you as you run (Ember Trail, with conds [self_has HASTENED]) · PlayerController
 const LOCK_NO_BARRIER := &"no_barrier"    ## keystone lock: you can never gain a barrier · gain_barrier
 const LOCK_NO_HOLD_GUARD := &"no_hold_guard"  ## keystone lock: a held guard blocks nothing (the parry still works) · receive
 const LOCK_COMBO_CAP := &"combo_cap"      ## keystone lock: v = the last combo hit; light combos restart after it · swing
@@ -162,7 +163,7 @@ func fire(trigger: StringName, ctx: Dictionary = {}) -> void:
 ## {"k": "elite"} (Elite or higher) · {"k": "hp_below"/"hp_above", "v": share of your HP) ·
 ## {"k": "enemy_hp_below", "v": share} · {"k": "unblocked"} · {"k": "stacks_on_you", "status": S, "v": n}.
 ## Step 241: {"k": "enemy_full_hp"} · {"k": "has_barrier"} · {"k": "enemy_stunned"} · {"k": "charging"} (holding a
-## charge) · {"k": "charged"} (ctx: this hit is a charged blow) · {"k": "spell"} (ctx: from a spell) ·
+## charge) · {"k": "self_has", "status": S} (you have it) · {"k": "charged"} (ctx: this hit is a charged blow) · {"k": "spell"} (ctx: from a spell) ·
 ## {"k": "near", "status": S, "radius": r, "v": n} (at least n enemies near you have S).
 func conditions_hold(conds: Array, ctx: Dictionary) -> bool:
 	var enemy: Combatant = ctx.get("enemy")
@@ -208,6 +209,10 @@ func conditions_hold(conds: Array, ctx: Dictionary) -> bool:
 					return false
 			"enemy_stunned":
 				if not (enemy is Enemy and (enemy as Enemy).is_stunned()):
+					return false
+			"self_has":   # step 250 (Ember Trail): you carry status S (Hastened)
+				var sq := _owner as Combatant
+				if sq == null or not sq.statuses.has(int(c.status)):
 					return false
 			"charging":
 				var cq := _owner as PlayerController

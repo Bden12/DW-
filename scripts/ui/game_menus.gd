@@ -896,7 +896,7 @@ static func _tree_page(menu: MenuScreen, player: PlayerController, tree: Passive
 		e["order"] = e.order * 100 + rows.size()
 		rows.append(e)
 	rows.sort_custom(func(a, b): return a.order < b.order)   # order * 100 + index keeps ties in the tree's own order
-	# Step 254: the other half of an owned either/or pair is its own row now; selecting it asks to swap (gold).
+	# Step 255: the other half of an owned either/or pair is its own row now; selecting it asks to swap (gold).
 	var stones := PassiveTree.respec_stones(p)
 	var why_not := tree.respec_blocker(p)
 	rows.append({"text": "Respec this tree", "icon": "upgrade", "tag": "%d stones" % stones, "tag_color": UiStyle.AQUA,
@@ -911,7 +911,7 @@ static func _tree_page(menu: MenuScreen, player: PlayerController, tree: Passive
 	return rows
 
 
-## Step 254: one node's row, shared by the list page and the radial map so buying, giving up and the
+## Step 255: one node's row, shared by the list page and the radial map so buying, giving up and the
 ## "can't because" text never drift apart. `order`: 0 owned, 1 can buy (or short of shards), 2 shut.
 static func _node_entry(menu: MenuScreen, player: PlayerController, tree: PassiveTree, id: StringName) -> Dictionary:
 	var p := player.progress
@@ -985,7 +985,7 @@ static func _node_entry(menu: MenuScreen, player: PlayerController, tree: Passiv
 		"map_id": id, "map_name": n.name, "map_pos": n.pos, "map_kind": n.kind, "map_state": state, "map_links": n.links}
 
 
-## Step 254 (plan row T4, GDD 16): the radial map of one tree. Every node in tree order (start first), then
+## Step 255 (plan row T4, GDD 16): the radial map of one tree. Every node in tree order (start first), then
 ## the two buttons under the map: Respec this tree and the list view (sorted rows, the hub-swap rows too).
 static func _tree_map_entries(menu: MenuScreen, player: PlayerController, tree: PassiveTree) -> Array:
 	var p := player.progress

@@ -1,5 +1,5 @@
 extends TestCase
-## Step 254 (plan row T4, GDD 16): the passive tree's radial map page. Runs on every tree PassiveTrees
+## Step 255 (plan row T4, GDD 16): the passive tree's radial map page. Runs on every tree PassiveTrees
 ## builds, so a new layout (T3's web) is checked the day it lands.
 
 const VIEW := Vector2(640, 600)   ## about the map's room on the 1600x900 menu (wide page, no hero column)

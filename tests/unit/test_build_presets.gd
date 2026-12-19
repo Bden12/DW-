@@ -46,7 +46,7 @@ func test_trees_are_connected() -> void:
 			for m in t.neighbours(n):
 				near = near or m == t.start_id or held.has(m)
 			check(near, "%s: %s joins the rest" % [id, n])
-		check(t.keystone_owned(p) == &"" or d.tree.size() == 7, "%s: one keystone at most" % id)
+		check(t.keystone_owned(p) == &"" or d.tree.size() == 6, "%s: one keystone at most" % id)
 
 
 func test_none_and_unknown() -> void:

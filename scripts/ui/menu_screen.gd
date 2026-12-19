@@ -60,7 +60,7 @@ const PANEL_RECT := Rect2(110, 48, 1380, 804)
 const STATS := ["ATK", "HP", "MP", "STR", "DEF", "SPI", "WIS", "SPD"]
 ## The yes / no question (ask) is a small centred box with no card or character column.
 var _compact := false
-var _view: Control   ## step 254: a page's own view (the tree map) in place of the list, or null
+var _view: Control   ## step 255: a page's own view (the tree map) in place of the list, or null
 var _sequence: Control
 var _rule: Control
 
@@ -451,7 +451,7 @@ func refresh() -> void:
 		_view.get_parent().remove_child(_view)
 		_view = null
 	_scroll.visible = not page.has("view")
-	if page.has("view"):   # step 254: the page draws itself (the tree map); entries keep driving the card
+	if page.has("view"):   # step 255: the page draws itself (the tree map); entries keep driving the card
 		_refresh_money()
 		_refresh_hero()
 		_show_view(page, keep)
@@ -705,7 +705,7 @@ func _refresh_hints(focus: int = -2) -> void:
 			sort_label = "Sort: %s" % e.get("sort_name", "")
 			break
 	var reads: bool = not _stack.is_empty() and _stack[-1].get("wide", false)
-	if _view != null:   # step 254: the tree map moves in four directions and has no pages
+	if _view != null:   # step 255: the tree map moves in four directions and has no pages
 		if PlayerInput.using_pad():
 			UiStyle.hints(_hints, [["D-PAD", "Move"], ["R STICK", "Read"], [PlayerInput.pad_text("A"), "Buy / give up"],
 				[PlayerInput.pad_text("B"), "Back"], [PlayerInput.short_name("menu", "pad"), "Close"]], true)

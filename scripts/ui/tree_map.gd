@@ -1,6 +1,6 @@
 class_name TreeMap
 extends Control
-## Step 254 (plan row T4, GDD 16 "The passive tree page"): one passive tree drawn as a radial map on one
+## Step 255 (plan row T4, GDD 16 "The passive tree page"): one passive tree drawn as a radial map on one
 ## pad screen: the start in the middle, keystones on the rim, every link drawn. A MenuScreen page view
 ## (`"view"` on a page): MenuScreen shows the card for `entries[focus]` and runs its action on `chosen`.
 ##

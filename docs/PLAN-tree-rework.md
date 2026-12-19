@@ -99,10 +99,10 @@ Magmaul status: all notables picked.
 | Row | Work | Check |
 |---|---|---|
 | T1 | BuildEvents conditions, modifiers, effects and keystone locks (★ list above), unit tests | unit tests, `--full` — **built, step 241** |
-| T1b | Ember Trail (a friendly fire trail: hazard node, VFX, sound); moved out of T1 | unit + `--smoke` |
+| T1b | Ember Trail (a friendly fire trail: hazard node, VFX, sound); moved out of T1 | unit + `--smoke` — **built, step 250** |
 | T2 | `PassiveTree` web layout, either/or hubs, paid hub swap, lock-on-evolve, 100% save migration | `--full` — **built, step 241** |
-| T3 | Content: three trees, themed smalls; name check vs traits, ascendancy, element trees, chips | unit + `--smoke` |
-| T4 | Radial map page (GDD 16, `ui-feature`, `menu-fit`) | `screenshot_camp` + menu-fit — **built, step 254** |
+| T3 | Content: three trees, themed smalls; name check vs traits, ascendancy, element trees, chips | unit + `--smoke` — **built, step 251** |
+| T4 | Radial map page (GDD 16, `ui-feature`, `menu-fit`) | `screenshot_camp` + menu-fit — **built, step 255** |
 | T5 | Balance pass (skill `balance-pass`); GDD 22 updated (`docs-sync`) | balance runs |
 Avalanche (combo cap) touches every weapon family's `MoveSets` and finisher chips/relics/Prime: test it
 on each family in T1.
@@ -140,3 +140,20 @@ means every hook reads as before. Content (T3) writes, for example:
   `Tuning.TREE_VERSION` to 2** in the same commit that swaps the content in.
 - The web layout itself (3 hubs, 6 paths, 3 keystones) is built by T3's content builder, with hub pairs linked to the
   start and to both of their paths, so a swap never strands a path.
+
+## T3 built (step 251)
+- `PassiveTrees._web` lays each form as 34 nodes: start, 3 hubs (either/or pairs `<hub>_a`/`<hub>_b`, `hub` group), 6 paths
+  (`<from>_<to>_0..3`: three themed smalls, then the notable) and 3 keystones (`key_0..2`, `key_i` between hub i and hub i+1).
+  Hub order: Cindrel ember, claw, spark; Pyrefang fang, haste, flame; Magmaul fist, wall, quake.
+- Smalls keep a 3-5% stat share and add one small modifier (crit chance, status duration, parry window, ...); keystone drawbacks are a
+  lock/mod plus, for stat drawbacks, a negative `pct` (the only negative shares allowed).
+- **Ember Trail** (Haste->Flame notable, `haste_flame_3`) uses T1b's rule `{mod: ember_trail, v: 1, conds: [self_has HASTENED]}`.
+- `Tuning.TREE_VERSION` is 2: older saves get every form-tree shard back. `BuildPresets.ROUTES` replaces the old arms (hub, path, keystone).
+- `test_names_are_unique_and_clear_of_other_systems` is the name check (traits, ascendancy, element trees, trigger chips).
+
+## T1b built (step 250): Ember Trail
+- Rule for T3 content: `{mod: ember_trail, v: 1, conds: [{k: self_has, status: HASTENED}]}` (`BuildEvents.MOD_EMBER_TRAIL`;
+  new condition `self_has`). `PlayerController._tick_ember_trail` lays an `EmberTrail` patch every 1.4 m run.
+- A patch (`scripts/world/ember_trail.gd`) lives 3 s, radius 1.1 m, at most 8 alive (the oldest gives way), and every
+  0.5 s Burns each enemy in it (a weak Burn: 0.3 x the reaction basis). It only looks at the enemies group: friendly,
+  never hurts a player. VFX: a flickering fire puff and a ground ring; sounds `ember_lay` (laid) and `ember_burn` (scorch).

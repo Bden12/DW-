@@ -17,7 +17,7 @@ extends SceneTree
 ##   street — the Market street at the game camera's distance, no menu
 ##   bag    — the bag's first page: the character column, gear with rarity, the Stats card (GDD 16)
 ##   weapons — choosing a weapon: a Legendary greatblade focused, compared with the equipped one
-##   tree   — step 254: a passive tree's radial map (some owned, some to buy, some short of shards, some shut)
+##   tree   — step 255: a passive tree's radial map (some owned, some to buy, some short of shards, some shut)
 ##   hurt   — the HUD mid-fight: low HP (danger red), the damage chip, a boss bar, messages
 ##   compendium[:<section>[:<row>[:<scroll>]]] — step 107: the Compendium (root, or a section with a row focused and the card scrolled)
 ##   status — step 33: the status row under the HP bar, a Chill field and a gold Rallied banner field
