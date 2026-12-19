@@ -24,24 +24,34 @@ MUSIC_OFFSET = 0.1966   # seconds into the track where a beat lands: the cut's t
 # shot, caption, beats, skip (seconds into the shot after REC), in-fade, out-fade
 # fades: "" hard cut, "black" or "white" dip over FADE seconds.
 CUT = [
-    ("vista",   "A SHATTERED WORLD",                  12, 0.0, "black", ""),
-    ("gate",    "WAITING",                             9, 0.0, "", ""),
-    ("camp",    "STEP THROUGH",                       18, 0.0, "", "white"),
-    ("chasm",   "CROSS THE WILDS",                     8, 0.0, "white", ""),
-    ("meteor",  "CHASE FALLING STARS",                 8, 0.0, "", ""),
-    ("fight",   "HUNT WHAT STALKS YOU",                8, 0.0, "", ""),
-    ("parry",   "READ THE TELL. PARRY.",               8, 0.0, "", ""),
-    ("weapons", "EVERY WEAPON FIGHTS ITS OWN WAY",    16, 0.0, "", ""),
-    ("reward",  "LOOT THAT LIGHTS THE WAY",            8, 0.0, "", ""),
-    ("evolve",  "BECOME SOMETHING MORE",               8, 0.0, "", ""),
-    ("ambush",  "DELVE INTO LIVING DUNGEONS",          8, 0.0, "", ""),
-    ("shock",   "",                                    4, 0.0, "", ""),
-    ("geyser",  "THE FLOOR FIGHTS BACK",               4, 0.0, "", ""),
-    ("storm",   "FACE WHAT WAITS BELOW",              19, 0.0, "", ""),
-    ("crown",   "",                                   19, 0.0, "", "black"),
-    ("title",   "",                                   14, 0.0, "black", "black"),
+    # Act I, the quiet intro: the three realms, then the camp and its portal (white flash into the drop)
+    ("vista",     "A SHATTERED WORLD",                10, 0.0, "black", ""),
+    ("fen",       "SWALLOWED BY THE FEN",              9, 0.0, "", ""),
+    ("lab",       "CLAIMED BY THE MACHINE",            9, 0.0, "", ""),
+    ("camp",      "STEP THROUGH",                     11, 2.5, "", "white"),
+    # Act II: the drop at beat 39, the big section at beat 71
+    ("chasm",     "CROSS THE WILDS",                   8, 0.0, "white", ""),
+    ("meteor",    "CHASE FALLING STARS",               8, 0.0, "", ""),
+    ("fight",     "HUNT WHAT STALKS YOU",              8, 0.0, "", ""),
+    ("parry",     "READ THE TELL. PARRY.",             8, 0.0, "", ""),
+    ("weapons",   "EVERY WEAPON FIGHTS ITS OWN WAY",  16, 0.0, "", ""),
+    ("reward",    "LOOT THAT LIGHTS THE WAY",          8, 0.0, "", ""),
+    ("evolve",    "BECOME SOMETHING MORE",             8, 0.0, "", ""),
+    ("ambush",    "DELVE INTO LIVING DUNGEONS",        8, 0.0, "", ""),
+    ("geyser",    "THE FLOOR FIGHTS BACK",             5, 0.0, "", ""),
+    ("siege",     "HOLD THE LINE",                    12, 0.0, "", ""),
+    ("robots",    "THE MACHINES STILL OBEY",          12, 0.0, "", ""),
+    ("climb",     "LEARN EVERY TRAP",                 16, 0.0, "", "black"),
+    # the track's silent break: a black card, then the bosses on its last section
+    ("card",      "SOMETHING IS AWAKE",                4, 0.0, "", ""),
+    ("storm",     "FACE WHAT WAITS BELOW",            12, 0.0, "", ""),
+    ("crown",     "",                                  8, 1.5, "", ""),
+    ("matriarch", "BREAK WHAT RULES THE ROT",         14, 0.0, "", ""),
+    ("zero",      "OUTLAST WHAT THEY MADE",           22, 0.0, "", "black"),
+    ("title",     "",                                 14, 0.0, "black", "black"),
 ]
 FADE = 0.25
+CARDS = ["card"]   # CUT rows with no clip: a black title card over the track's silent break
 RATE = 48000
 FONT = "/usr/share/fonts/opentype/inter/InterDisplay-SemiBold.otf"
 FONT_LIGHT = "/usr/share/fonts/opentype/inter/InterDisplay-Medium.otf"
@@ -135,12 +145,19 @@ def music(total, starts, durs, sfx_file):
     add(out, boom(rng, 2.0, 0.55), drop1)
     add(out, riser(rng, 4.0, 1.0), drop2 - 4.0)
     add(out, boom(rng, 2.6, 0.9), drop2)
-    # a hit as the delve begins, and as the boss storm opens
+    # hits as the delve begins, as the siege's wave comes, and on the track's dip into the lab
     add(out, boom(rng, 2.0, 0.5), mark["ambush"])
-    add(out, riser(rng, 2.0, 0.7), mark["storm"] - 2.0)
-    add(out, boom(rng, 2.4, 0.8), mark["storm"])
-    # the crown breaks on the second boss shot: a swell then a hit
-    add(out, boom(rng, 2.4, 0.9), mark["crown"] + 4.6)
+    add(out, boom(rng, 2.0, 0.55), mark["siege"])
+    add(out, boom(rng, 2.2, 0.7), mark["robots"])
+    # the silent break: a low hit under the card, a riser across it, the bosses open on a big hit
+    add(out, boom(rng, 2.0, 0.45), mark["card"])
+    add(out, riser(rng, 2.0, 0.9), mark["storm"] - 2.0)
+    add(out, boom(rng, 2.6, 1.0), mark["storm"])
+    # the crown breaks (crown's skip puts the break 1.9 s in), each boss after opens on a hit
+    add(out, boom(rng, 2.4, 0.9), mark["crown"] + 1.9)
+    add(out, boom(rng, 2.2, 0.75), mark["matriarch"])
+    add(out, riser(rng, 1.5, 0.7), mark["zero"] - 1.5)
+    add(out, boom(rng, 2.6, 0.95), mark["zero"])
     # the logo: music ducks, a riser, silence for a breath, then the big hit
     logo = mark["title"]
     duck0, duck1 = logo - 1.6, logo - 0.05
@@ -183,9 +200,14 @@ def track(s):
 
 def main():
     src, out = sys.argv[1], sys.argv[2]
-    shots = [c for c in CUT if os.path.exists(os.path.join(src, c[0] + ".avi"))]
+    shots = [c for c in CUT if c[0] in CARDS or os.path.exists(os.path.join(src, c[0] + ".avi"))]
     inputs, starts_in, lens = [], [], []
-    for s, *_ in shots:
+    for s, cap, beats, *_ in shots:
+        if s in CARDS:   # a title card: black, no clip, no game sound
+            inputs += ["-f", "lavfi", "-i", f"color=c=black:s=1280x720:r=30:d={beats * BEAT + 2:.3f}"]
+            starts_in.append(0.0)
+            lens.append(beats * BEAT + 2)
+            continue
         rec = int(open(os.path.join(src, s + ".rec")).read().strip() or 0)
         inputs += ["-i", os.path.join(src, s + ".avi")]
         starts_in.append(rec / 30.0)
@@ -212,6 +234,9 @@ def main():
     # the game's own sound, shot by shot, hard-cut
     sf = []
     for i, ((s, cap, beats, skip, fin, fout), st, d) in enumerate(zip(shots, starts_in, durs)):
+        if s in CARDS:
+            sf.append(f"aevalsrc=0:c=mono:s={RATE}:d={d:.3f}[s{i}]")
+            continue
         sf.append(f"[{i}:a]atrim=start={st + shots[i][3]:.3f}:duration={d:.3f},asetpts=PTS-STARTPTS,aresample={RATE},"
                   f"apad=whole_dur={d:.3f},afade=t=in:st=0:d=0.02,afade=t=out:st={d - 0.03:.3f}:d=0.03[s{i}]")
     n = len(shots)

@@ -21,6 +21,12 @@ extends SceneTree
 ##   storm   — the Spire Leviathan's lightning storm, then its topple
 ##   crown   — the crown breaks and the arena floods (phase 3)
 ##   lab     — region 3: a crane move over the Aetherworks Grounds, the lab dome and the campus ring (R3-20)
+##   fen     — region 2: a slow slide over Gloamfen's mere, the stilts and the mist
+##   siege   — the Blight Siege: wards round the Wardheart, a wave walking the lanes at it
+##   matriarch — the Gloam Matriarch: her leaps, then phase 3's Rot Tide rising along the walls
+##   robots  — an Aetherworks security squad (Overseer, Bulwark, Sentries) against a Warhammer
+##   climb   — the Crucible's Reactor Climb: jumps over the coolant pit (the bots' JumpBot drives)
+##   zero    — Specimen Zero: its beam sweep, then the Breach (phase 2) changing the arena
 ##   title   — the title screen's logo over the live backdrop (the end card)
 ## Usage (Movie Maker, Vulkan, xvfb): see tools/sh/trailer.sh.
 ##   godot --path . --write-movie out.avi --fixed-fps 30 --script res://tools/trailer.gd -- <shot> <seconds>
@@ -29,7 +35,12 @@ extends SceneTree
 const FPS := 30
 const LEAD := 45   # frames between the setup and the start of the shot (things settle)
 const CAMP_SHOTS := ["camp", "evolve"]
-const BOSS_SHOTS := ["storm", "crown"]
+const BOSS_SHOTS := ["storm", "crown", "matriarch", "zero"]
+## Region 2 and 3 shots load that region's entry fixture into a scratch save (as tools/screenshot_zero.gd):
+## the player arrives at the region's level, never with the player's own save.
+const REGION_SHOTS := {"fen": "gloamfen", "siege": "gloamfen", "matriarch": "gloamfen",
+	"lab": "aetherworks", "robots": "aetherworks", "climb": "aetherworks", "zero": "aetherworks"}
+const DUNGEON_SHOTS := ["matriarch", "climb", "zero"]
 
 var arena: Node
 var title: TitleScreen
@@ -57,7 +68,12 @@ func _initialize() -> void:
 	GameSettings.ensure_loaded()
 	GameSettings.values["numbers"] = 1   # the player's own option: crits and big hits only (in memory, never saved)
 	arena = load("res://scenes/test_arena.tscn").instantiate()
-	arena.use_save = false   # never touch the player's save
+	if REGION_SHOTS.has(shot):
+		var scratch := "user://trailer_%s_%d.json" % [shot, OS.get_process_id()]
+		SaveService.save(SaveService.load_progress(RegionDef.by_key(REGION_SHOTS[shot]).entry_fixture()), scratch)
+		arena.save_path = scratch
+	else:
+		arena.use_save = false   # never touch the player's save
 	arena.forced_field_hunt = 0
 	arena.forced_field_events = []
 	if shot == "meteor":
@@ -79,20 +95,21 @@ func _process(delta: float) -> bool:
 			print("REC ", rec_at)
 		return frames >= 40 + int(seconds * FPS)
 	var in_camp: bool = shot in CAMP_SHOTS
-	if frames == 1 and not in_camp:
-		if shot == "lab":   # region 3 opens after the Hollow's clear: give this throwaway profile both clears
-			var fen := RegionDef.by_id(GloamfenField.ID)
-			var aw := RegionDef.by_id(AetherworksField.ID)
-			arena.progress.record_clear(fen.unlock_after, 900.0, Enums.Mode.NORMAL)
-			arena.progress.record_clear(aw.unlock_after, 900.0, Enums.Mode.NORMAL)
-			arena.travel_to_region(arena.player, aw.id)
+	if not _travelled and not in_camp:
+		if arena.player == null or frames < 3:
+			return false
+		_travelled = true
+		if REGION_SHOTS.has(shot):
+			arena.travel_to_region(arena.player, RegionDef.by_key(REGION_SHOTS[shot]).id)
+			if shot in DUNGEON_SHOTS:
+				arena.enter_dungeon(arena.player)
 		else:
 			arena.travel_to_region(arena.player, SaltmereFlats.ID)
 		return false
 	if in_camp:
 		if arena.camp == null or not arena.camp.is_inside_tree():
 			return frames > 3000
-	elif arena.field == null or arena.dungeon == null:
+	elif arena.field == null or arena.dungeon == null or (shot in DUNGEON_SHOTS and arena.zone != "dungeon"):
 		return frames > 3000
 	var player: PlayerController = arena.player
 	player.hp = player.max_hp
@@ -115,8 +132,10 @@ func _process(delta: float) -> bool:
 	return false
 
 
-## The boss shots start once the Leviathan has risen.
+## The boss shots start once the Leviathan has risen (the region bosses: once they are posed).
 func _boss_up() -> bool:
+	if shot in ["matriarch", "zero"]:
+		return _did.has("posed")
 	for e in arena.get_tree().get_nodes_in_group("enemies"):
 		if e is SpireLeviathan and not e.is_emerging():
 			return true
@@ -144,6 +163,54 @@ func _setup(player: PlayerController) -> void:
 	var f = arena.field
 	var at := Vector3.ZERO
 	match shot:
+		"fen":
+			at = l.center(24, 33)   # tools/benchmark.gd's `gloamfen` view: the mere and Stilthome
+		"siege":
+			f.skip_to_siege()
+			_siege = f.siege
+			_siege.start()
+			_siege.sap = 9999
+			var near: Array = []
+			for i in _siege.plinths.size():
+				near.append([_siege.plinths[i].distance_to(_siege.heart), i])
+			near.sort()
+			var picks := [&"frost", &"ember", &"spark", &"thorn", &"frost", &"ember"]
+			for k in mini(6, near.size()):
+				_siege.build_ward(near[k][1], picks[k])
+			at = _siege.heart + Vector3(0, 0, 3.0)
+			var far := Vector3.ZERO
+			for lane in _siege.lanes:
+				far += lane.points[0]
+			far /= maxf(_siege.lanes.size(), 1)
+			var to: Vector3 = far - _siege.heart
+			_siege_yaw = rad_to_deg(atan2(-to.x, -to.z))
+			_equip(player, "Greatblade", Enums.Rarity.LEGENDARY)
+		"robots":
+			at = l.center(25, 42) + Vector3(-4.0, 0, 4.0)
+			_equip(player, "Warhammer", Enums.Rarity.LEGENDARY)
+			_cast_odds = 0.05
+		"matriarch":
+			_room_c = (arena.dungeon as BlightrootHollow).layout.room_center("M")
+			at = _room_c + Vector3(1.5, 0, 8.0)
+			_equip(player, "Greatblade", Enums.Rarity.LEGENDARY)
+		"zero":
+			_room_c = (arena.dungeon as Crucible).layout.room_center("M")
+			at = _room_c + Vector3(2.0, 0, -9.0)
+			_equip(player, "Longblade", Enums.Rarity.LEGENDARY)
+		"climb":
+			_climb = (arena.dungeon as Crucible).courses.climb
+			_wps = _climb.bot_waypoints()
+			var first: Vector3 = _wps[0].at
+			var last: Vector3 = _wps[_wps.size() - 1].to
+			var dir := last - first
+			dir.y = 0.0
+			_climb_yaw = rad_to_deg(atan2(-dir.x, -dir.z)) + 70.0
+			at = first + (first - _wps[0].to).normalized() * 3.0
+			at.y = first.y
+			for e in arena.get_tree().get_nodes_in_group("enemies"):   # the climb alone: its sweepers and gates are the threat
+				if e is Enemy and e.global_position.distance_to(first) < 60.0:
+					e.process_mode = Node.PROCESS_MODE_DISABLED
+					e.visible = false
 		"lab":
 			at = l.center(25, 42)   # the Cargo Dock's track, the dome ahead (tools/benchmark.gd's `aetherworks` view)
 		"vista":
@@ -202,6 +269,7 @@ func _setup(player: PlayerController) -> void:
 					break
 			at = _geyser.global_position + Vector3(-6.0, 0, 4.0)
 	player.global_position = at + Vector3(0, 0.1, 0)
+	player.snap_visual()
 	_anchor = player.global_position
 	rig.global_position = player.global_position
 	rig.clear_frame()
@@ -250,6 +318,15 @@ var _ev: Dictionary = {}
 var _chest: Chest
 var _geyser: FloorHazard
 var _did := {}
+var _travelled := false
+var _siege: GateSiege
+var _siege_yaw := 0.0
+var _room_c := Vector3.ZERO
+var _climb: JumpCourse
+var _climb_yaw := 0.0
+var _wps: Array = []
+var _wpi := 0
+var _jump := JumpBot.new()
 
 
 # --- The camera -----------------------------------------------------------------------------------
@@ -409,6 +486,31 @@ func _act(player: PlayerController, t: float, tc: float, delta: float) -> void:
 				_steer(player, Vector3.ZERO)
 		"storm", "crown":
 			_act_boss(player, t, tc, delta)
+		"fen":
+			_cam(tc, [[0.0, V(-12, 2, 6), -32, 10, 24, 50], [7.0, V(4, 5, -3), 6, 26, 46, 42]], _anchor)
+		"siege":
+			if tc > 0.3 and not _did.has("wave"):
+				_did["wave"] = true
+				_siege.wave = 2   # the third wave: an Elite among the walkers
+				_siege.timer = 0.01
+			if tc > 3.0:
+				_autopilot(player)
+			_cam(tc, [[0.0, V(0, 2, 0), 0, 28, 20, 48], [8.0, V(0, 2, 0), 0, 36, 27, 42]], _siege.heart, _siege_yaw + 8.0 - tc * 3.0)
+		"robots":
+			if not _did.has("squad"):
+				_did["squad"] = true
+				for k in ["Overseer", "Bulwark", "Sentry", "Sentry", "Guard Drone"]:
+					var e: Enemy = arena.spawn_test_enemy(k, Enums.Variant.NORMAL)
+					e.global_position = player.global_position + Vector3(randf_range(-5, 5), 0, -6.0 + randf_range(-2, 2))
+					e.max_hp *= 3.0
+					e.hp = e.max_hp
+			if tc > 0.4:
+				_autopilot(player)
+			_cam(tc, [[0.0, V(-2, 1, 2), 20, 30, 13, 44], [8.0, V(2, 1, -1), -25, 26, 11, 38]], player.global_position)
+		"climb":
+			_act_climb(player, tc, delta)
+		"matriarch", "zero":
+			_act_region_boss(player, tc)
 
 
 ## Both boss shots frame the player and the Leviathan together from a high angle, from
@@ -502,8 +604,11 @@ func _autopilot(player: PlayerController) -> void:
 		nearest.wake()   # does nothing once it is awake
 	var to := nearest.global_position - player.global_position
 	to.y = 0.0
-	var boss := nearest is SpireLeviathan
-	var reach := 5.0 if boss else 2.0
+	var reach := 2.0
+	if nearest is SpireLeviathan:
+		reach = 5.0
+	elif nearest is GloamMatriarch or nearest is SpecimenZero:
+		reach = 3.5
 	if to.length() > 5.5 and to.length() < 12.0 and _cast_hold == 0 and player.caster.slots.size() > 0 and randf() < _cast_odds:
 		player.rotation.y = atan2(-to.x, -to.z)
 		Input.action_press(spell)
@@ -550,3 +655,89 @@ func _parry(player: PlayerController, t: float) -> void:
 			player.rotation.y = atan2(-to.x, -to.z)
 			if player._swing_cd <= 0.0 and not e.is_dead():
 				player.attack_once()
+
+
+# --- Region 2 and 3 shots ---------------------------------------------------------------------------
+
+## The Reactor Climb: the bots' JumpBot runs the course; the camera tracks from the side.
+func _act_climb(player: PlayerController, tc: float, delta: float) -> void:
+	if tc > 0.3 and _wpi < _wps.size():
+		if _jump.step(player, _wps[_wpi], delta, _walk):
+			_wpi += 1
+		if _jump.rewind:
+			_jump.rewind = false
+			_wpi = JumpBot.resume_index(_wps, _climb, player)
+	_boss_focus = _boss_focus.lerp(player.global_position, 0.1) if _boss_focus != Vector3.ZERO else player.global_position
+	_cam(tc, [[0.0, V(0, 1.0, 0), 0, 24, 13, 46], [9.0, V(0, 1.5, 0), 0, 32, 16, 40]], _boss_focus, _climb_yaw - tc * 2.5)
+
+
+## As tools/jump_gallery.gd: a step at the player's real speed.
+func _walk(player: PlayerController, p: Vector3) -> void:
+	var to := p - player.global_position
+	to.y = 0
+	if to.length() > 0.01:
+		var dt := 1.0 / Engine.physics_ticks_per_second
+		var step := to.normalized() * minf(player.move_speed() * dt, to.length())
+		player.global_position += step
+		player.velocity.x = step.x / dt
+		player.velocity.z = step.z / dt
+
+
+func _region_boss() -> Enemy:
+	for e in arena.get_tree().get_nodes_in_group("enemies"):
+		if (shot == "matriarch" and e is GloamMatriarch) or (shot == "zero" and e is SpecimenZero):
+			return e
+	return null
+
+
+## The Gloam Matriarch and Specimen Zero (staged as tools/screenshot_matriarch.gd / screenshot_zero.gd):
+## the player walks in so the arena seals, the boss is held until it has come, then the shot starts on
+## its first move; partway the boss is brought to its next phase so the arena changes on camera.
+func _act_region_boss(player: PlayerController, tc: float) -> void:
+	var b := _region_boss()
+	if b == null:
+		return
+	var focus := player.global_position.lerp(b.global_position, 0.45)
+	if not _did.has("posed"):
+		b.set("_attack_timer", 99.0)
+		var to := b.global_position - player.global_position
+		player.rotation.y = atan2(-to.x, -to.z)
+		if frames - setup_at < 120:
+			return
+		_did["posed"] = true
+		b.target = player
+		if shot == "matriarch":
+			var gm := b as GloamMatriarch
+			gm.hp = gm.max_hp * 0.5   # phase 2 off camera (the mere), the tide comes on camera
+			gm._check_phase()
+			gm._enter(GloamMatriarch.Stage.IDLE, 0.0)
+			gm._attack_timer = 0.5
+		else:
+			var sz := b as SpecimenZero
+			sz._attack_timer = 0.4
+			sz._move_index = 0   # the sweep first
+		_boss_focus = focus
+		return
+	if rec_at < 0 or frames < rec_at - 10:
+		return
+	if shot == "matriarch":
+		var gm := b as GloamMatriarch
+		if tc < 3.6:
+			gm.hp = maxf(gm.hp, gm.max_hp * 0.4)
+		elif gm.phase < 3:
+			gm.hp = minf(gm.hp, gm.max_hp * 0.25)
+			gm._check_phase()   # waits for the move in hand, then roars and raises the tide
+		else:
+			gm.hp = maxf(gm.hp, gm.max_hp * 0.12)
+		_cam_boss(focus, tc, [[0.0, -16.0, 50.0, 26.0, 46.0], [5.0, -4.0, 47.0, 24.0, 44.0], [10.0, 8.0, 44.0, 22.5, 42.0]])
+	else:
+		var sz := b as SpecimenZero
+		if tc < 6.5:
+			sz.hp = maxf(sz.hp, sz.max_hp * 0.75)
+		elif sz.phase < 2:
+			sz.hp = minf(sz.hp, sz.max_hp * 0.6)
+			sz._check_phase()   # finishes the sweep, then roars and breaches
+		else:
+			sz.hp = maxf(sz.hp, sz.max_hp * 0.4)
+		_cam_boss(focus, tc, [[0.0, 164.0, 50.0, 24.0, 46.0], [7.0, 182.0, 47.0, 22.0, 44.0], [14.0, 198.0, 44.0, 21.0, 42.0]])
+	_autopilot(player)
