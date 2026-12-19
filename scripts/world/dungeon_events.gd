@@ -17,6 +17,8 @@ signal shop_requested(ev: Dictionary, player: PlayerController)
 signal enemy_spawned(enemy: Enemy)
 signal chest_spawned(chest: Chest)
 signal message(text: String)
+## Step 264: a sealed room's wall fell (the dungeon un-hides its map cells and lifts its roof).
+signal sealed_opened(room: Dictionary)
 
 var layout: TileLayout
 var rng := RandomNumberGenerator.new()
@@ -26,7 +28,9 @@ var zone_max := 15
 ## Which Encounter.SETS entry the fight waves draw from.
 var set_key := "gloamfen"
 ## Set before build to choose the events instead of rolling (tests, the gallery, the bot): one kind
-## per event spot in reading order, "" for none. Taken literally, backtrack spots included.
+## per event spot in reading order, "" for none. Taken literally, backtrack spots included. Entries
+## past the last `e` spot go to the sealed rooms (TileLayout.SEALED), again in reading order; a
+## forced list that stops before them leaves every sealed room shut.
 var forced_events: Array = []
 ## Event spots the route doubles back through: never rolled, so clear times stay comparable.
 var backtrack_cells: Array[Vector2i] = []
@@ -34,6 +38,13 @@ var per_run := Tuning.DEVENT_PER_RUN
 var events: Array[Dictionary] = []
 var event_enemies: Array[Enemy] = []
 var chests: Array[Chest] = []
+## Step 264 (GDD 09 Hidden-room events): every sealed room on the map, rolled or not:
+## {"kind" (&"" unrolled), "cells", "mouth", "front", "dir", "at" (its middle), "rolled", "open",
+## "wall": SealedWall}. Kept out of `events`, so the minimap's event marks never point at one.
+var sealed: Array[Dictionary] = []
+## The dungeon's walls across the sealed rooms' mouths (mouth cell -> SealedWall); a room without
+## one gets a wall made here (tests, the gallery).
+var sealed_walls := {}
 ## Hooks (tests, the gallery and dungeons with their own makers): (kind, variant, at) -> Enemy and
 ## (at, table) -> Chest. Left empty they build the plain ones here.
 var make_enemy := Callable()
@@ -52,6 +63,83 @@ func build(p_layout: TileLayout = null) -> void:
 		var ev := DungeonEventKit.new_event(pick.kind, pick.cell, layout.center_v(pick.cell))
 		DungeonEventKit.set_up(self, ev)
 		events.append(ev)
+	_roll_sealed(spots.size())
+
+
+## 1-2 of the sealed rooms open this run (Tuning.SEALED_PER_RUN), from their own rng so the `e`
+## roll and every later draw stay as they were; forced_events' entries past the `e` spots decide
+## instead when given. Unrolled rooms keep their walls for good.
+func _roll_sealed(e_spots: int) -> void:
+	sealed.clear()
+	var rooms := layout.sealed_rooms()
+	if rooms.is_empty():
+		return
+	var mouths: Array = rooms.map(func(r): return r.mouth)
+	var forced: Array = []
+	if not forced_events.is_empty():
+		forced = forced_events.slice(e_spots)
+		while forced.size() < rooms.size():
+			forced.append("")
+	var srng := RandomNumberGenerator.new()
+	srng.seed = rng.seed ^ 0x5EA1ED
+	var n := srng.randi_range(int(Tuning.SEALED_PER_RUN[0]), int(Tuning.SEALED_PER_RUN[1]))
+	var picks := DungeonEventKit.roll(mouths, backtrack_cells, srng, forced, n,
+		DungeonEventKit.sealed_kinds_for(set_key))
+	for room in rooms:
+		var w: SealedWall = sealed_walls.get(room.mouth)
+		if w == null:
+			w = SealedWall.new()
+			w.position = layout.center_v(room.mouth) + Vector3(room.dir.x, 0, room.dir.y) * TileLayout.CELL * 0.5
+			add_child(w)
+			sealed_walls[room.mouth] = w
+		w.set_process(false)   # its tell runs on this clock
+		var mid := Vector3.ZERO
+		for c in room.cells:
+			mid += layout.center_v(c)
+		room.at = mid / room.cells.size()
+		room.kind = &""
+		for pick in picks:
+			if pick.cell == room.mouth:
+				room.kind = pick.kind
+		room.rolled = room.kind != &""
+		room.open = false
+		room.wall = w
+		sealed.append(room)
+
+
+## Whether the sealed room holding `cell` is open (false for a cell of no sealed room).
+func sealed_open_at(cell: Vector2i) -> bool:
+	for room in sealed:
+		if room.cells.has(cell):
+			return room.open
+	return false
+
+
+## Starts a rolled room's tell when a player stands in front of its wall; the wall falls after it.
+func _advance_sealed(delta: float) -> void:
+	for room in sealed:
+		if not room.rolled or room.open:
+			continue
+		var w: SealedWall = room.wall
+		if w.state == &"sealed":
+			for p in players():
+				if layout.cell_of((p as Node3D).global_position) == room.front:
+					w.begin_open()
+					say("The wall shudders...")
+					break
+		elif w.state == &"opening":
+			w.advance(delta)
+			if w.is_open():
+				open_sealed(room)
+
+
+## The wall is down: the room's event sets up (HR-0's placeholder: one chest) and the map may show it.
+func open_sealed(room: Dictionary) -> void:
+	if room.open:
+		return
+	room.open = true
+	DungeonEventKit.open_sealed(self, room)
+	sealed_opened.emit(room)
 
 
 ## Adds one event by hand at `at` (the gallery, tests): same set_up as a rolled one.
@@ -68,6 +156,7 @@ func _process(delta: float) -> void:
 
 ## The clock: starts events a player has come near, ticks the started ones, finishes done ones.
 func advance(delta: float) -> void:
+	_advance_sealed(delta)
 	for ev in events:
 		if ev.done:
 			continue

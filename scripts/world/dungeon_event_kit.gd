@@ -38,6 +38,23 @@ static func kinds_for(set_key: String) -> Array[StringName]:
 	return CrucibleEvents.KINDS if set_key == "aetherworks" else KINDS
 
 
+## Step 264 (GDD 09 Hidden-room events): what a sealed room can hold, by region. HR-0 has one
+## placeholder, a chest in the middle, so the mechanism can be tested before any event exists;
+## HR-1..HR-5 replace it with the cave-in vault, mimic hoard, sinking sands, rift pocket, beast's den.
+const SEALED_KINDS: Array[StringName] = [&"cache"]
+
+
+static func sealed_kinds_for(_set_key: String) -> Array[StringName]:
+	return SEALED_KINDS
+
+
+## A sealed room's wall fell: set up what it holds.
+static func open_sealed(h: DungeonEvents, room: Dictionary) -> void:
+	match room.kind:
+		&"cache":
+			h.spawn_chest(room.at)
+
+
 static func title_of(kind: StringName) -> String:
 	return TITLES.get(kind, CrucibleEvents.TITLES.get(kind, String(kind)))
 

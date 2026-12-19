@@ -1471,6 +1471,7 @@ func _update_zone(delta: float) -> void:
 	var z := zone_at(player.global_position)
 	# A Distorted run's curses hold only inside its dungeon (GDD 22): every way out lifts them.
 	player.distortion = dungeon.distortion if z == "dungeon" and is_instance_valid(dungeon) else null
+	player.in_dungeon = z == "dungeon"
 	if z != zone:
 		if z == "field" and zone == "dungeon":
 			hud.message("Back out under the open sky: %s." % SaltmereFlats.NAME, 4.0)

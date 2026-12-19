@@ -995,6 +995,16 @@ const ROT_BULB_REGROW := 20.0
 ## and the reward multiplier per Enums.Mode (one entry per mode).
 const DEVENT_PER_RUN := 4
 const DEVENT_RANGE := 7.0
+## Step 264 (GDD 09 Hidden-room events): sealed rooms opened a run (rolled between these, inclusive),
+## and the opening tell (rumble, dust, a crack of light) before the wall falls.
+const SEALED_PER_RUN := [1, 2]
+const SEALED_TELL := 1.5
+## Lasting injuries from hidden rooms: one entry per effect, a multiplier per stat it touches (move,
+## attack_speed, dealt), shown as a HUD trait until you leave the dungeon. HR-1/HR-3 use them.
+const LASTING_INJURIES := {
+	&"injury": {"name": "Injury", "move": 0.85, "line": "A limp: -15% move speed until you leave the dungeon."},
+	&"sand_choked": {"name": "Sand-choked", "attack_speed": 0.9, "line": "-10% attack speed until you leave the dungeon."},
+}
 const DEVENT_REWARD_MULT := [1.0, 1.25, 1.5, 2.0]
 ## Hatching clutch: seconds to smash every cluster before the Leechlings hatch.
 const DEVENT_CLUTCH_SECONDS := 20.0

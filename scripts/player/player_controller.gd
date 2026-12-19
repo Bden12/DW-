@@ -571,7 +571,7 @@ func use_disk_id(id: StringName) -> bool:
 				_cleanse_sound(statuses.cleanse_one())
 			popup_text("+%d MP" % roundi(d.amount), Color(0.4, 0.7, 1.0))
 		DiskDef.Kind.CURE:
-			_cleanse_sound(statuses.entries().filter(func(e): return not StatusEffects.is_buff(e.kind) and not e.has("lasting")).size())
+			_cleanse_sound(statuses.entries().filter(func(e): return not e.has("lasting") and not StatusEffects.is_buff(e.kind)).size())
 			statuses.clear_debuffs()
 			popup_text("Cured", Color(0.6, 1.0, 0.8))
 		DiskDef.Kind.PURGE:
@@ -621,6 +621,15 @@ var distortion: Distortion:
 	set(d):
 		distortion = d
 		statuses.weaken_residue = curse(&"lasting_weaken", 1.0)
+
+
+## Step 264: whether you are inside a dungeon (the scene sets it every frame, with `distortion`).
+## Stepping out lifts every lasting injury a hidden room gave you (StatusEffects.lasting).
+var in_dungeon := false:
+	set(v):
+		in_dungeon = v
+		if not v:
+			statuses.clear_lasting()
 
 
 ## A curse's number while one holds you, else `fallback`.

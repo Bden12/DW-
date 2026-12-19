@@ -10,6 +10,9 @@ extends RefCounted
 
 const CELL := 5.0
 const SOLID := "#"
+## Step 264 (GDD 09 Hidden-room events): a sealed room's cells. Each 4-connected cluster is one room
+## that meets the rest of the floor through exactly one cell edge, its mouth (see `sealed_rooms`).
+const SEALED := "?"
 
 var rows: PackedStringArray
 var width := 0
@@ -135,6 +138,38 @@ func room_doors(ch: String) -> Dictionary:
 			out.get_or_add("e", []).append(p.z - mid.z)
 		if v.x == rect.position.x and is_floor(v.x - 1, v.y):
 			out.get_or_add("w", []).append(p.z - mid.z)
+	return out
+
+
+## The sealed rooms in reading order of their mouths: {"cells": Array[Vector2i], "mouth": the room
+## cell at the opening, "front": the floor cell outside it, "dir": mouth -> front}.
+func sealed_rooms() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var seen := {}
+	for start in find(SEALED):
+		if seen.has(start):
+			continue
+		var cells: Array[Vector2i] = []
+		var todo: Array[Vector2i] = [start]
+		seen[start] = true
+		var mouth := Vector2i(-1, -1)
+		var dir := Vector2i.ZERO
+		while not todo.is_empty():
+			var v: Vector2i = todo.pop_back()
+			cells.append(v)
+			for d in [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]:
+				var n: Vector2i = v + d
+				var ch := at(n.x, n.y)
+				if ch == SEALED:
+					if not seen.has(n):
+						seen[n] = true
+						todo.append(n)
+				elif ch != SOLID and mouth.x < 0:
+					mouth = v
+					dir = d
+		cells.sort_custom(func(a, b): return a.y < b.y or (a.y == b.y and a.x < b.x))
+		out.append({"cells": cells, "mouth": mouth, "front": mouth + dir, "dir": dir})
+	out.sort_custom(func(a, b): return a.mouth.y < b.mouth.y or (a.mouth.y == b.mouth.y and a.mouth.x < b.mouth.x))
 	return out
 
 

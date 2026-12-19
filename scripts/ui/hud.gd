@@ -557,17 +557,25 @@ func _update_statuses() -> void:
 	for i in list.size():
 		var e: Dictionary = list[i]
 		seen[e.kind] = true
+		var glyph: String = e.get("icon", "")
+		if glyph == "":
+			glyph = UiIcon.status_kind(e.kind)
 		var icon: UiIcon = _status_icons.get(e.kind)
 		if icon == null:
-			icon = UiIcon.make(UiIcon.status_kind(e.kind), UiStyle.AQUA, STATUS_ICON)
+			icon = UiIcon.make(glyph, UiStyle.AQUA, STATUS_ICON)
 			_status_row.add_child(icon)
 			_status_icons[e.kind] = icon
 		_status_row.move_child(icon, i)
+		if e.kind is StringName:   # step 264: a lasting injury (its own glyph, no stacks, never runs out)
+			icon.set_look(glyph, UiStyle.danger(), 0)
+			icon.set_sweep(1.0)
+			icon.modulate.a = 1.0
+			continue
 		var max_stacks: int = int(StatusEffects.cfg(e.kind).get("stacks", 1))
-		icon.set_look(UiIcon.status_kind(e.kind), status_color(e.kind), e.stacks if max_stacks > 1 else 0)
+		icon.set_look(glyph, status_color(e.kind), e.stacks if max_stacks > 1 else 0)
 		icon.set_sweep(e.frac)
 		# The last second blinks, so you see it about to end.
-		icon.modulate.a = 0.55 + 0.45 * absf(sin(_t * 9.0)) if e.frac * float(StatusEffects.cfg(e.kind).duration) < 1.0 else 1.0
+		icon.modulate.a = 0.55 + 0.45 * absf(sin(_t * 9.0)) if e.frac * float(StatusEffects.cfg(e.kind).get("duration", 1.0)) < 1.0 else 1.0
 	for k in _status_icons.keys():
 		if not seen.has(k):
 			_status_icons[k].queue_free()
