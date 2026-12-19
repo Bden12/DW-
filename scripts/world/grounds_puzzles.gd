@@ -70,7 +70,7 @@ var woken := [false, false, false]
 var wall_boxes := 0
 var pod_squads := 0
 var _sentries_at_lockdown := 0
-var _mat: StandardMaterial3D
+var _mat: Material
 
 
 ## Builds all of it under `f` (called at the end of `AetherworksField._populate`).
@@ -88,7 +88,7 @@ func _c(cell: Vector2i) -> Vector3:
 
 
 func _build() -> void:
-	_mat = EnvMaterials.flat(AetherworksField.ALLOY.darkened(0.2))
+	_mat = LabKit.material("concrete")
 	_build_alarm()
 	_build_pockets()
 	_build_relays()

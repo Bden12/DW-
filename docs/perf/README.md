@@ -293,3 +293,16 @@ The Grounds sit on the field budget's line (2,000 / 1.2M), like Saltmere's vista
 dungeon budget (2,500 / 1.4M). Region 3's bigger packs (+25%) are not in either view: no fight-heavy count was added, since
 `crowd` and `flock` already stand for the densest field fights. Counts as shipped: a balance pass that changes pack sizes
 moves them a little.
+
+## Step 274: region 3 as a run-down lab (2026-12-19)
+Vulkan on a desktop GPU, 1600x900, `aetherworks` view. The field's random packs move the count by up to 100k a run, so each
+row is the average of several runs, `main` and the new look side by side.
+
+| Version | Runs | Draw calls avg | Triangles avg |
+|---|---|---|---|
+| main before step 274 | 3 | 1,500 | 1,405k |
+| lab look, faces casting shadows | 3 | 1,646 | 1,740k |
+| lab look as shipped (faces cast none) | 4 | 1,703 | 1,168k |
+
+The building faces lie flat on walls that already cast, so their own shadows only cost (about 570k triangles).
+`crucible`, one run: 1,170 draws, 1,723 objects, 444k triangles (864 / 255k before), within the dungeon budget.

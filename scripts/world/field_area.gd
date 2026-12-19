@@ -497,7 +497,7 @@ var _t: Dictionary = {}
 
 
 func _build_cliffs() -> void:
-	var rock := EnvMaterials.cliff(theme.rock, theme.strata, theme.cliff_grass)
+	var rock := EnvMaterials.cliff(theme.rock, theme.strata, theme.cliff_grass, theme.get("cliff_style", 0))
 	var ground := _ground_mat()
 	var key := hash([layout.rows, keep_out()])
 	if not _terrains.has(key):
@@ -834,7 +834,7 @@ func _build_cliff_faces() -> void:
 			var sy := clampf(top * 0.85 / FieldKit.CLIFF_H, 0.35, 1.0)
 			var basis := Basis(Vector3.UP, atan2(out.x, out.z)) * Basis.from_scale(
 				Vector3(FACE_WIDTH / FieldKit.CLIFF_W * rng.randf_range(0.95, 1.1), sy, rng.randf_range(1.0, 1.3)))
-			_add(String(id), FieldKit.mesh(id, theme), rock, Transform3D(basis, foot - out * 0.5))
+			_face(id, rock, Transform3D(basis, foot - out * 0.5))
 			# The piece juts out past the cell wall: stop the player at its front (its back plane is
 			# z = 0 and it stands about 1.8 m deep; the box is kept a touch inside the visible rock).
 			var face_h := clampf(top, 2.0, 5.0)
@@ -842,6 +842,12 @@ func _build_cliff_faces() -> void:
 				Vector3(FACE_WIDTH * 0.85, face_h, 1.6), atan2(out.x, out.z))
 			n_faces += 1
 	_count("cliff_face", n_faces)
+
+
+## One face piece in place (a region hook, step 274: the Grounds stand lab buildings here). `xf` fits a piece
+## 10 m wide and 9 m tall to the cliff.
+func _face(id: StringName, rock: Material, xf: Transform3D) -> void:
+	_add(String(id), FieldKit.mesh(id, theme), rock, xf)
 
 
 ## A few rounded boulders at a cliff's foot, on the open side.
@@ -965,7 +971,7 @@ func _build_grass() -> void:
 						_add("pebble", FieldKit.mesh(&"boulder_s", theme), FieldKit.material("rock", theme),
 							Transform3D(Basis(Vector3.UP, rng.randf() * TAU) * Basis.from_scale(Vector3(k, k * 0.8, k)), at))
 						_count("pebble")
-			if cls == CLASS_GRASS and rng.randf() < 0.3:
+			if cls == CLASS_GRASS and rng.randf() < theme.get("flower_share", 0.3):
 				# A little clump of one colour.
 				var fc: Color = theme.flowers[rng.randi() % theme.flowers.size()]
 				var clump := p + Vector3(rng.randf_range(-1.8, 1.8), 0.1, rng.randf_range(-1.8, 1.8))
@@ -985,7 +991,7 @@ func _build_dressing() -> void:
 ## fill the bottom of the screen), so they read as overgrown rock, not flat slabs.
 func _build_cliff_grass() -> void:
 	var foliage := EnvMaterials.foliage(Color.WHITE, 0.14, 0.85)
-	var rock := EnvMaterials.cliff(theme.rock, theme.strata, theme.cliff_grass)
+	var rock := EnvMaterials.cliff(theme.rock, theme.strata, theme.cliff_grass, theme.get("cliff_style", 0))
 	for k in cliff_tops:
 		var info: Dictionary = cliff_tops[k]
 		if info.depth > 2:
@@ -1777,7 +1783,7 @@ func _flush() -> void:
 		# Small stuff (grass, flowers, the ground under cliff edges) casts no shadow: it would
 		# only speckle the ground and cost shadow-map time.
 		var kind: String = str(k).get_slice("|", 0)
-		if kind in ["tuft", "flower", "ground_under", "mist"]:
+		if kind in ["tuft", "flower", "ground_under", "mist"] or kind.begins_with("face_"):   # lab faces: the wall behind casts
 			inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(inst)
 	_mm.clear()

@@ -807,6 +807,9 @@ func _build_geometry() -> void:
 	if theme.get("floor_style", "") == "roots":   # step 180: the Hollow is dug and grown, not built
 		room_floor = EnvMaterials.root_floor(theme.room_floor, theme.moss, theme.get("root", theme.wall), 0.35)
 		path_floor = EnvMaterials.root_floor(theme.floor, theme.moss, theme.get("root", theme.wall), 0.6)
+	elif theme.get("floor_style", "") == "lab":   # step 274: the Crucible is a lab, not a ruin
+		room_floor = EnvMaterials.lab_floor(theme.room_floor, theme.moss, 0.35, 0)
+		path_floor = EnvMaterials.lab_floor(theme.floor, theme.moss, 0.5, 1)
 	var wall := EnvMaterials.stone_wall(theme.wall, theme.moss, theme.vein, LevelGeometry.WALL_HEIGHT, 0.04,
 		theme.get("wall_style", 0))
 	for f in layout.floor_runs(true):

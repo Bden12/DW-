@@ -150,14 +150,14 @@ const LOOK := {
 const THEME := {
 	"grass": Color(0.2, 0.26, 0.17), "dry": Color(0.27, 0.28, 0.21), "earth": Color(0.21, 0.21, 0.18),
 	"sand": Color(0.31, 0.32, 0.28), "shore_grass": Color(0.2, 0.25, 0.16),
-	"rock": Color(0.3, 0.34, 0.32), "strata": Color(0.22, 0.26, 0.25), "cliff_grass": Color(0.18, 0.25, 0.15),
+	"rock": Color(0.36, 0.385, 0.36), "strata": Color(0.2, 0.23, 0.21), "cliff_grass": Color(0.18, 0.25, 0.15),
 	"water_deep": Color(0.05, 0.11, 0.12), "water_shallow": Color(0.14, 0.26, 0.25), "riverbed": Color(0.05, 0.07, 0.07),
 	"wood": Color(0.25, 0.26, 0.23), "bark": Color(0.2, 0.22, 0.2),
 	"leaves": [Color(0.2, 0.27, 0.16), Color(0.24, 0.29, 0.17), Color(0.17, 0.23, 0.14)],
 	"tuft": Color(0.22, 0.28, 0.16), "reeds": Color(0.3, 0.33, 0.21),
 	"flowers": [Color(0.7, 0.85, 0.78)],
 	"ruin": Color(0.3, 0.36, 0.33), "vein": Color(0.62, 0.9, 0.84),
-	"cliff_tree_share": 0.2, "trees": FieldKit.SWAMP_TREES,
+	"cliff_style": 1, "flower_share": 0.04, "cliff_tree_share": 0.06, "trees": FieldKit.SWAMP_TREES,
 }
 const ALLOY := Color(0.34, 0.42, 0.38)
 const PATH_CHARS := ",CE"
@@ -398,14 +398,124 @@ func _physics_process(_delta: float) -> void:
 				open_shutter(cell)
 
 
+# --- The campus (step 274): a station gone to seed, not a meadow ---------------------------------------
+
+static var _pave := {}                  # map hash -> {"img": Image, "tex": ImageTexture}
+
+
+## Where the paving has held (R 0..1 at 1 px per metre; over PAVED it is slab, under it grass): most of the Dock,
+## the Range, the Yard and the doors' yard, less of the Gardens. The shader and the grass tufts read the same map.
+const PAVED := 0.46
+
+
+func _pave_map() -> Dictionary:
+	var key := hash(layout.rows)
+	if _pave.has(key):
+		return _pave[key]
+	var noise := FastNoiseLite.new()
+	noise.seed = 2740
+	noise.frequency = 0.045
+	noise.fractal_octaves = 2
+	var b := layout.bounds()
+	var img := Image.create(int(b.size.x), int(b.size.y), false, Image.FORMAT_R8)
+	for y in img.get_height():
+		for x in img.get_width():
+			var cell := layout.cell_of(Vector3(b.position.x + x + 0.5, 0, b.position.y + y + 0.5))
+			var v := 0.62 + 0.42 * noise.get_noise_2d(x, y)
+			if ARENA.has_point(cell) or cell.y >= 41:
+				v += 0.1
+			elif cell.x < 17 and cell.y > 18:   # the Gardens ran wild first
+				v -= 0.14
+			img.set_pixel(x, y, Color(clampf(v, 0.0, 1.0), 0, 0))
+	_pave[key] = {"img": img, "tex": ImageTexture.create_from_image(img)}
+	return _pave[key]
+
+
+func paved_at(p: Vector3) -> bool:
+	var img: Image = _pave_map().img
+	var b := layout.bounds()
+	var x := int(p.x - b.position.x)
+	var y := int(p.z - b.position.y)
+	return x >= 0 and y >= 0 and x < img.get_width() and y < img.get_height() and img.get_pixel(x, y).r > PAVED
+
+
+func _ground_mat() -> Material:
+	var key := hash(layout.rows)
+	var b := layout.bounds()
+	if not _masks.has(key):
+		_masks[key] = _paint_mask(b)
+	return EnvMaterials.shader_material("res://scripts/visuals/shaders/campus_ground.gdshader", {
+		"grass_color": theme.grass, "dry_color": theme.dry, "earth_color": theme.earth, "field_mask": _masks[key],
+		"pave_mask": _pave_map().tex, "mask_rect": Vector4(b.position.x, b.position.y, b.size.x, b.size.y)})
+
+
+## On the slabs only the odd tuft has pushed through a joint (a hash of the spot, so no random draw moves).
+func _grass_ok(at: Vector3) -> bool:
+	return not paved_at(at) or posmod(hash(Vector2i(roundi(at.x * 10.0), roundi(at.z * 10.0))), 100) < 14
+
+
+func surface_at(p: Vector3) -> String:
+	var s := super.surface_at(p)
+	return "stone" if s == "dirt" or (s == "grass" and layout != null and paved_at(p)) else s
+
+
+## The walls round the campus are its buildings: window bands, vents and ducts, loading shutters.
+func _face(id: StringName, _rock: Material, xf: Transform3D) -> void:
+	var piece: StringName = LabKit.FACES[FieldKit.CLIFFS.find(id) % LabKit.FACES.size()]
+	_add(String(piece), LabKit.mesh(piece), null, xf)
+	_count("lab_face")
+
+
+## Where another region has boulders: broken concrete, drums, a road barrier. Same draws and colliders as the base.
+func _boulder(at: Vector3, size: int, _rock: Material) -> void:
+	var jitter := rng.randf_range(0.8, 1.25)
+	var yaw := rng.randf() * TAU
+	var squash := rng.randf_range(0.85, 1.15)
+	var across: float = [0.8, 1.7, 3.4][size] * jitter
+	_solid_cylinder(at - Vector3(0, 0.2, 0), across * 0.42, across * 0.55 + 0.2)
+	var id: StringName = [&"chunk", [&"chunk", &"drums", &"barrier"][posmod(hash(at), 3)], &"chunk"][size]
+	var k: float = [0.7, 1.25, 2.4][size] * jitter
+	if id == &"drums":
+		k = 0.95 * jitter
+	elif id == &"barrier":
+		k = jitter
+	var basis := Basis(Vector3.UP, yaw)
+	var off := basis * Vector3(0, 0, -0.9 * k) if id == &"drums" else Vector3.ZERO   # its middle, not its wall side
+	_add(String(id), LabKit.mesh(id), null, Transform3D(basis * Basis.from_scale(Vector3(k, k * squash, k)), at + off))
+	_count("boulder")
+
+
+## Plant on the roofs behind the walls: tanks, dishes, masts, air handlers. Never with open ground close to the
+## north of it, where it would stand between you and the camera. Its own random stream.
+func _dress_roofs() -> void:
+	var r2 := RandomNumberGenerator.new()
+	r2.seed = 27400 + hash(name)
+	var dome := Vector2(25, 24)
+	var placed: Array[Vector2i] = []
+	for k: Vector2i in cliff_tops:
+		var info: Dictionary = cliff_tops[k]
+		if info.lip or info.depth < 2 or info.depth > 4 or Vector2(k).distance_to(dome) < 8.5 or r2.randf() > 0.3:
+			continue
+		var hides := false
+		for dr in range(1, 6):
+			hides = hides or _open(k.x, k.y - dr)
+		if hides or not placed.all(func(q): return Vector2(q - k).length() > 2.2):
+			continue
+		var p := layout.center_v(k)
+		p.y = height_at(p.x, p.z) - 0.2
+		if p.y < 1.5 or slope_at(p.x, p.z) > 0.4:
+			continue
+		var id: StringName = [&"rooftop", &"silo", &"rooftop", &"mast", &"dish", &"silo"][r2.randi() % 6]
+		_add(String(id), LabKit.mesh(id), null, Transform3D(Basis(Vector3.UP, r2.randf_range(-0.6, 0.6)), p))
+		placed.append(k)
+		_count("roof_plant")
+
+
 # --- The Dock, the dome and the doors ----------------------------------------------------------
 func _build_dock() -> void:
-	var skin := EnvMaterials.flat(ALLOY.darkened(0.15))
-	var lid := EnvMaterials.flat(ALLOY.lightened(0.05))
 	for cell in CONTAINERS:
 		var at := layout.center_v(cell)
-		_mesh_box("container", skin, at + Vector3(0, 1.3, 0), Vector3(4.6, 2.6, 4.6))
-		_mesh_box("container_lid", lid, at + Vector3(0, 2.65, 0), Vector3(4.8, 0.2, 4.8))
+		_add("container", LabKit.mesh(&"container"), null, Transform3D(Basis(Vector3.UP, PI if (cell.x + cell.y) % 2 else 0.0), at))
 		_wall(at + Vector3(0, 1.4, 0), Vector3(4.6, 2.8, 4.6), true)
 		_keep.append(at)
 
@@ -416,17 +526,8 @@ func _build_dome() -> void:
 	if cells.is_empty():
 		return
 	var at := layout.center_v(Vector2i(25, 24))
-	var m := MeshInstance3D.new()
-	var sm := SphereMesh.new()
-	sm.radius = 28.0
-	sm.height = 28.0
-	sm.is_hemisphere = true
-	m.mesh = sm
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.55, 0.78, 0.74, 0.28)
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.roughness = 0.2
-	m.material_override = mat
+	var m := MeshInstance3D.new()   # step 274: a geodesic frame, many of its panes gone
+	m.mesh = LabKit.mesh(&"dome")
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	m.position = at + Vector3(0, 6.0, 0)
 	add_child(m)
@@ -520,6 +621,7 @@ func _build_dressing() -> void:
 				domelets += 1
 	_dress_containers()
 	_dress_dome()
+	_dress_roofs()
 
 
 ## Away from every pack, event and slot cell (`radius` m).
@@ -581,19 +683,14 @@ func _domelet(p: Vector3) -> void:
 	_count("domelet")
 
 
-## Verdigris run down the containers' sides, and moss on their lids.
+## Vines over the containers' lids and down two of their sides.
 func _dress_containers() -> void:
-	var green := EnvMaterials.flat(VERDIGRIS, Color.BLACK, 0.0, 0.7)
-	var moss := EnvMaterials.flat(MOSS, Color.BLACK, 0.0, 1.0)
 	for cell in CONTAINERS:
 		var at := layout.center_v(cell)
-		for k in 3:
-			var x := rng.randf_range(-2.0, 2.0)
-			var h := rng.randf_range(0.9, 2.0)
-			_mesh_box("streak", green, at + Vector3(x, 2.5 - h * 0.5, 2.33), Vector3(0.35, h, 0.04))
-			_mesh_box("streak", green, at + Vector3(2.33, 2.5 - h * 0.5, x), Vector3(0.04, h, 0.35))
-		_mesh_box("lid_moss", moss, at + Vector3(rng.randf_range(-1.2, 1.2), 2.78, rng.randf_range(-1.2, 1.2)), Vector3(2.0, 0.06, 1.6))
-		_count("streak", 6)
+		for yaw: float in [0.0, PI * 0.5 if rng.randf() < 0.5 else -PI * 0.5]:
+			_add("container_vine", LabKit.mesh(&"vines"), null, Transform3D(Basis(Vector3.UP, yaw)
+				* Basis.from_scale(Vector3(rng.randf_range(0.5, 0.85), rng.randf_range(0.9, 1.05), 1.0)), at + Basis(Vector3.UP, yaw) * Vector3(rng.randf_range(-0.8, 0.8), 0, 2.3)))
+			_count("container_vine")
 
 
 ## Vines hanging off the great dome's rim and cracks up its glass.
@@ -618,7 +715,7 @@ func _dress_dome() -> void:
 
 func _gate() -> void:
 	var e := layout.center_v(layout.find("E")[0])
-	var skin := EnvMaterials.flat(ALLOY.darkened(0.1))
+	var skin := LabKit.worn(ALLOY.darkened(0.1), 0.5)
 	for s in [-1.0, 1.0]:
 		_mesh_box("pylon", skin, e + Vector3(5.5 * s, 8.0, 1.0), Vector3(4.5, 16.0, 4.5))
 		_wall(e + Vector3(5.5 * s, 8.0, 1.0), Vector3(4.5, 16.0, 4.5), true)
