@@ -1,6 +1,5 @@
 # Handoff: Specimen Zero 1 (step 247, plan row R3-16)
-Branch: claude/laughing-cori-2obu9o (pushed: yes; NOT merged)   Base: main @ 110f5c0
-Merge gate (owner): merge to main only after R3-14 (Crucible 2, claude/crucible-r3-14) has merged, and ask the owner first.
+Branch: claude/laughing-cori-2obu9o, merged to main 19 Dec 2026 (with Patient Nine; specimen_zero.glb rebuilt from the current rig)
 A stray claim-only branch `claude/specimen-zero-r3-16` repeats the step 247 claim: the owner deletes it on GitHub.
 ## Done (verified)
 - `SpecimenZero` (scripts/enemies/specimen_zero.gd) in arena M: flare → sweep (low turn, tall turn with a gap ring) → vent;
