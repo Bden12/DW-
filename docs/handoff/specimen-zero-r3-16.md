@@ -11,7 +11,7 @@ A stray claim-only branch `claude/specimen-zero-r3-16` repeats the step 247 clai
 ## Done since: step 258 (R3-17), 19 Dec 2026
 Meltdown, repair drones, Zero Core, goals, records, evolution reqs, `tools/boss_hits.gd -- boss=zero`, the stand-and-hit
 bot (`check.sh`-free: `smoke_arena.gd -- --region aetherworks --at stand`) are in; see GDD 18 "Specimen Zero". Open for
-the owner / R3-19: blows cost 16-18% of max HP on Normal, under D12's third.
+the owner / R3-19: with step 260's x1.2 the sweep and slam cost 19% / 22% of max HP on Normal (28% / 31% on Hard), under D12's third on Normal.
 ## Was not done at step 247 (R3-17's row)
 - Meltdown (phase 3), repair drones, rewards (Zero Core, array's extra roll, first-clear Epic), uniques, records, goals,
   evolution reqs; `tools/boss_hits.gd` for Specimen Zero and the stand-and-hit bot (D12 "a third of max HP a hit").

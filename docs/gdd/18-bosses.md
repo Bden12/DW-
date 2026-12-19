@@ -331,9 +331,10 @@ not padding: they come most when the vent is open, so the player chooses between
 ### Numbers
 The Matriarch's stat row, unchanged (D12: a step up in what it asks, not in HP or damage; a unit test holds it);
 sweep 2.4×STR, slam 2.7× (her flop's), the lunge's lane 2.0×, arc 2.0×. D12 asks about a third of max HP a hit:
-`tools/boss_hits.gd -- boss=zero` (step 258) measures it at the top of the band: on Normal (Lv 52 vs 55) the sweep
-costs 16% of max HP, the slam 18%, the lane 13%; on Hard (Lv 67 vs 70) 23% / 26% / 19%, plus Burn in Meltdown. That is
-under D12's third: raising the share is the owner's call (R3-19 measures it against the Matriarch). The stand-and-hit
+`tools/boss_hits.gd -- boss=zero` (step 258, with step 260's ×1.2) measures it at the top of the band: on Normal
+(Lv 52 vs 55) the sweep costs 19% of max HP, the slam 22%, the lane 16%; on Hard (Lv 67 vs 70) 28% / 31% / 23%, plus
+Burn in Meltdown. Normal is still under D12's third: raising it more is the owner's call (R3-19 measures it against
+the Matriarch). The stand-and-hit
 bot (`check.sh --region aetherworks --at stand`: mortal, never dodges, never turns a prism) must lose.
 Known gap: the Breach's floor is vent lines, not raised platforms over a coolant pool, so the rails are a safe
 crossing rather than the only one (R3-17 can sink the quarters' edges if the fight needs it). The kill counts `specimen_zero` (and
