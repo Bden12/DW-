@@ -137,11 +137,25 @@ Each set is a signature hazard plus supporting ones. Items marked **(new status)
 - **Wind gust**: a zone that pushes you sideways along a lane, toward edges (or a long fall, which counts as a knock-out with a short respawn).
 - **Shock panels** (shared from the Spire).
 
-### Lab / security (Thunder, Fire) — region 3's Crucible (hazards built, step 216; planned, step 213; [PLAN-region3.md](../PLAN-region3.md))
+### Lab / security (Thunder, Fire) — region 3's Grounds and Crucible (built: hazards step 216, puzzle pieces step 227; [PLAN-region3.md](../PLAN-region3.md))
 - **Laser gate** *(signature)*: the first *line sweep*: a cycling beam across a corridor (red dashed warn line, a hum). Burn.
 - **Sweeper**: a beam turning like a clock hand, tall (find the gap) or **low** (0.5 m: jump it; sized by a unit test from the jump arc).
 - **Tripwire**: no damage; raises the alarm (three pips, then a lockdown and a drop pod).
 - **Coolant vent**: an erupting point that Chills. **Conveyor**: a zone that carries you (and enemies). **Shock floor** shared from the Spire.
+
+Region 3 at a glance (R3-20, no retune by R3-19; damage is a share of max HP, `LaserHazard`, `FloorHazard`; Compendium has the live numbers per mode):
+
+| Hazard | Warn | Hurts | Where first taught |
+|---|---|---|---|
+| Laser gate | red dashed line, hum | Burn, gate share | Crucible west lab, Grounds gates |
+| Scan bar / twin / cross / rotor sweeps | dashed line where the beam will be, 1.9 s | Burn, sweep share, one beam at a time | labs B, C, I, lobby O |
+| Low sweeper | dashed line, 0.5 m high | jump it | Research Labs, Climb, combination room |
+| Tripwire | none; no damage | adds an alarm pip | Test Range road |
+| Coolant vent | ring, 0.8 s | Chill + share | tank hall, Reactor Yard, Breach |
+| Conveyor | arrows | carries you and enemies | Dock, specimen corridor |
+| Shock floor | 0.8 s panel glow | zaps | hall A, Reactor Yard gratings |
+
+Security wakes per generator or relay: the way back is harder than the way in. No warning ever shrinks (rule 7).
 
 ## Puzzle kit (step 132; `scripts/world/puzzles/`)
 Dungeon puzzles that act on hazards and gates. Numbers live in `Tuning` ("Puzzle kit"); each piece
