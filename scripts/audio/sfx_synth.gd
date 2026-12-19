@@ -56,6 +56,8 @@ const SOUNDS := {
 	"water_jet": 0.9, "urn_smash": 0.6, "pot_gurgle": 0.9,
 	# Step 42 (GDD 17 H): field reactions: poison catching fire, frost boiled off as steam.
 	"flash_ignite": 0.8, "steam_hiss": 1.1,
+	# Step 250 (plan row T1b): the Ember Trail laying a patch, and the patch burning an enemy.
+	"ember_lay": 0.35, "ember_burn": 0.3,
 	# Step 150 (GDD 22): the five status reactions.
 	"react_shatter": 0.7, "react_conduct": 0.6, "react_blight": 0.8, "react_sunder": 0.55, "react_arc_bleed": 0.5, "react_overload": 0.75,
 	# Step 221 (R3-05): the Sentry's ping (it sees you), lock (a rising tone, 0.8 s) and shot; the Bulwark's clank.
@@ -503,6 +505,15 @@ static func render(name: String, variant: int = 0) -> PackedFloat32Array:
 			_thump(buf, j.call(90.0), 50.0, j.call(0.12), 0.6)
 			_sweep_air(buf, rng, 0.0, j.call(0.7), j.call(200.0), j.call(1800.0), 0.5)
 			_grains(buf, rng, 0.1, j.call(0.65), 26, 3000.0, 0.35)
+		"ember_lay":
+			# A patch of fire catching: a soft whumpf and a short rising crackle.
+			_thump(buf, j.call(110.0), 60.0, j.call(0.08), 0.5)
+			_sweep_air(buf, rng, 0.0, j.call(0.3), j.call(300.0), j.call(2200.0), 0.4)
+			_grains(buf, rng, 0.05, j.call(0.28), 12, 3200.0, 0.3)
+		"ember_burn":
+			# The patch scorching someone: dry crackle, no weight.
+			_grains(buf, rng, 0.0, j.call(0.28), 14, 3600.0, 0.35)
+			_noise_band(buf, rng, 0.0, j.call(0.12), 1200.0, 4000.0, 0.2)
 		"shock_hum":
 			# A dead panel: a quiet mains hum (a low tone and its octave) that swells and fades.
 			_swell(buf, 0.0, j.call(1.7, 0.05), 0.5, j.call(60.0, 0.03), j.call(60.0, 0.03), 1.0, 0.5)

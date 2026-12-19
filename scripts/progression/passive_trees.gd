@@ -238,7 +238,7 @@ static func _pyrefang() -> PassiveTree:
 			"smalls": [_t("Light paws", S.SPD, 0.04, "+2% dodge", _m(B.MOD_DODGE, 0.02)),
 				_t("Quick turn", S.SPD, 0.04), _t("Hungry stride", S.STR, 0.03, "+2% blow damage", _m(B.MOD_HIT_DMG, 0.02))]},   # haste -> fang
 		{"toward": _n("Ember Trail", "While Hastened, you leave a short fire trail that Burns what crosses it.",
-				_m(&"ember_trail", 1.0)),   # step 250 (T1b) lays the trail: it reads mod(&"ember_trail") while you are Hastened
+				_m(B.MOD_EMBER_TRAIL, 1.0, [{"k": "self_has", "status": St.HASTENED}])),   # step 250 (T1b) lays the trail
 			"smalls": [_t("Wind in the fur", S.SPD, 0.04), _t("Drive", S.SPD, 0.03, "+2% dodge", _m(B.MOD_DODGE, 0.02)),
 				_t("Singed pelt", S.DEF, 0.03, "Burn lasts 10% longer", _m(B.MOD_STATUS_SECS, 0.1, [], {"status": St.BURN}))]},   # haste -> flame
 		{"toward": _n("Heat Shimmer", "+5% dodge while any enemy near you Burns.", _m(B.MOD_DODGE, 0.05, [{"k": "near", "status": St.BURN, "radius": 6.0, "v": 1}])),
