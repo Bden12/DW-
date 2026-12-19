@@ -2407,11 +2407,13 @@ var cr_key_seen := false
 var cr_laser_hits := 0
 var cr_sweep_seen := {}
 var cr_alarm_hooked := false
+var cr_arena := false
+var cr_events_fired := {}
 
 
-## The Crucible's route as far as R3-13 built it: the hall and shrine 1, the nook, both labs, shrine 2, generator 1 and
-## the north door, the tank hall, both trials, the cryo lab, the combination room, Patient Nine's pen and its key,
-## generator 2, the key door, the safe room and the reactor lobby (the Climb, generator 3 and the lift are R3-14).
+## The Crucible's whole route (R3-13, R3-14): the labs and generator 1, the north wing with its trials, the combination
+## room's breakers, Patient Nine's pen and its key, generator 2, the key door, the Reactor Climb, generator 3, the lift,
+## shrine 3 and the boss arena's door.
 func _crucible_phase(player: PlayerController) -> void:
 	var d := _first_dungeon as Crucible
 	if not cr_alarm_hooked:
@@ -2434,10 +2436,15 @@ func _crucible_phase(player: PlayerController) -> void:
 				cr_kinds["low:" + str(e.get_instance_id())] = true
 				cr_low_level += 1
 	cr_key_seen = cr_key_seen or d.run.has_key(Crucible.KEY_ID)
-	if d.rooms.all(func(r): return r.is_cleared()) and d.triggers.all(func(t): return t.is_cleared()) and _wp >= _route.size() - 1 \
-			and d.layout.room_rect("O").has_point(d.layout.cell_of(player.global_position)):
+	if d.rooms.all(func(r): return r.is_cleared() or r.room_id == &"hidden") and d.triggers.all(func(t): return t.is_cleared()) \
+			and _wp >= _route.size() - 1 and d.boss_room.has_point(d.layout.cell_of(player.global_position)):
+		cr_arena = true
 		next_phase("done")
 		return
+	if d.events != null:
+		for ev in d.events.events:
+			if ev.fired:
+				cr_events_fired[ev.kind] = true
 	_cycle_weapons(player)
 	_stall_check(player)
 	var nearest := _nearest_enemy(player, 22.0)
@@ -2489,6 +2496,15 @@ func _crucible_phase(player: PlayerController) -> void:
 				else:
 					eg.strike()
 				return
+	if wp.get("action", "") == "jump":
+		_wp = _jump_step(player, _route, _wp)
+		return
+	if wp.get("action", "") == "chute" and d.layout.room_rect("U").size != Vector2i.ZERO and not d.layout.room_rect("U").has_point(d.layout.cell_of(player.global_position)):
+		_wp += 1   # the chute carried the bot to the atrium
+		return
+	if wp.get("action", "") == "lift" and d.below(player.global_position):
+		_wp += 1   # the lift carried the bot down to the landing
+		return
 	if wp.get("action", "") == "plates":
 		var bp: BloomPlates = d.grid_plates
 		if not bp.is_solved:
@@ -2538,6 +2554,24 @@ func _crucible_phase(player: PlayerController) -> void:
 				player.global_position = d.swarm_chest.global_position + Vector3(1.4, 0.1, 0)
 				d.swarm_chest.interact(player)
 				return
+		"breakers":
+			if not d.breakers.is_solved:
+				for i in 3:
+					if d.breakers.states[i] != (i != 1):   # A and C up, B down
+						d.breakers.flip(i)
+						return
+				return
+		"chute":
+			if d.chute.lock_text != "":
+				return
+			d.chute.interact(player)
+			return
+		"lift":
+			if d.lift_down.lock_text != "":
+				return
+			if not d.below(player.global_position):
+				d.lift_down.interact(player)
+				return
 		"key":
 			if not d.run.has_key(Crucible.KEY_ID):
 				return
@@ -2546,9 +2580,6 @@ func _crucible_phase(player: PlayerController) -> void:
 				d.key_door.interact(player)
 				if not d.key_door.is_open:
 					return
-		"end":
-			if not d.rooms.all(func(r): return r.is_cleared() or r.room_id in [&"custodian", &"hidden"]):
-				return
 	_wp += 1
 
 
@@ -2561,7 +2592,11 @@ func _crucible_checks() -> Dictionary:
 		distinct[snappedf(v, 0.01)] = true
 	var kinds_ok: bool = ["Gristlehop", "Splicerling", "Sentry", "Bulwark", "Voltoad", "Cablestalker", "Overseer"].all(
 		func(k): return cr_kinds.has(k))
-	var open_rooms: Array = d.rooms.filter(func(r): return r.room_id not in [&"custodian", &"hidden"])
+	var open_rooms: Array = d.rooms.filter(func(r): return r.room_id != &"hidden")
+	var links := 0
+	for k in d.courses.values()[0].links.size():
+		if _jump_landed.has("%d:%d" % [d.courses.values()[0].get_instance_id(), k]):
+			links += 1
 	print("crucible: rooms %s, triggers %s, kinds %s, laser hits %d, sweeps seen %s, hazard hits %d, chests %d" % [
 		d.rooms.map(func(r): return [r.room_id, r.is_cleared()]), d.triggers.map(func(t): return [t.room_id, t.is_cleared()]),
 		cr_kinds.keys().filter(func(k): return not String(k).begins_with("low:")), cr_laser_hits, cr_sweep_seen.keys(),
@@ -2570,9 +2605,15 @@ func _crucible_checks() -> Dictionary:
 		"aetherworks dungeon: started inside the Crucible from the entry fixture": region_spawn_ok,
 		"aetherworks dungeon: every reachable sealing room cleared (%d)" % open_rooms.size(): open_rooms.all(func(r): return r.is_cleared()),
 		"aetherworks dungeon: both path ambushes cleared": d.triggers.all(func(t): return t.is_cleared()),
-		"aetherworks dungeon: generators 1 and 2 started, two lift stages lowered and the north door open":
-			d.generators[0].is_turned and d.generators[1].is_turned and d.stages_lowered() == 2 and d.north_door.is_open,
-		"aetherworks dungeon: wing 1 and wing 2 woke their security (%d Sentries deployed)" % d.deployed: d.deployed >= 4,
+		"aetherworks dungeon: all three generators started, both lift stages lowered and the north door open":
+			d.generators.all(func(v): return v.is_turned) and d.stages_lowered() == 2 and d.north_door.is_open,
+		"aetherworks dungeon: every wing woke its security (%d Sentries deployed)" % d.deployed: d.deployed >= 6,
+		"aetherworks dungeon: the combination room's breakers opened its fence": d.breakers.is_solved,
+		"aetherworks dungeon: the Reactor Climb crossed (%d of %d links, %d falls)" % [links, d.courses.values()[0].links.size(), _jump_bot.fell]:
+			links >= d.courses.values()[0].links.size() - 1,
+		"aetherworks dungeon: the lift took the bot down to shrine 3 and the arena's door (%s)" % cr_arena: cr_arena and cr_shrines.has(2),
+		"aetherworks dungeon: dungeon events rolled (%d) and met (%s)" % [d.events.events.size(), cr_events_fired.keys()]:
+			d.events.events.size() == 4 and cr_events_fired.size() >= 1,
 		"aetherworks dungeon: Patient Nine's pen dropped the Override Key and the key door opened":
 			cr_key_seen and d.key_door.is_open and door_opened,
 		"aetherworks dungeon: the security sweeps ran (%s) and the lasers hurt (%d hits)" % [cr_sweep_seen.keys(), cr_laser_hits]:
@@ -2581,7 +2622,7 @@ func _crucible_checks() -> Dictionary:
 			d.swarm_state in ["won", "lost"] and d.swarm_chest != null and d.swarm_chest.opened,
 		"aetherworks dungeon: the Trial of the Grid's plates solved (%s)" % d.grid_plates.is_solved: d.grid_plates.is_solved,
 		"aetherworks dungeon: all %d secrets found" % d.secrets_total(): secrets_found == d.secrets_total(),
-		"aetherworks dungeon: shrines 1 and 2 used": cr_shrines.has(0) and cr_shrines.has(1),
+		"aetherworks dungeon: all three shrines used": cr_shrines.size() == 3,
 		"aetherworks dungeon: the map filled in as it went (%d distinct samples)" % distinct.size(): distinct.size() >= 5,
 		"aetherworks dungeon: region 3's kinds fought here": kinds_ok,
 		"aetherworks dungeon: enemies in the dungeon band (%d below Lv %d)" % [cr_low_level, d.zone_min]: cr_low_level == 0,
