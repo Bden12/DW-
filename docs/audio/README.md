@@ -139,6 +139,10 @@ What the research said, and what we did with it:
   `geyser_rumble` is large Minnaert bubbles (120-450 Hz) coming faster over a rising rumble, steam
   starting at the end. `geyser_burst` is the rupture (a "thoom" and a hollow pop), a roaring jet whose
   lowpass falls away, a hiss, and its afterlife: the column raining back (droplets).
+- **The cave-in vault** (step 266, GDD 09): `vault_rock_warn` is grit trickling from a cracking roof as a rock's
+  circle appears; `vault_rock_fall` a crack on contact, a low thud and skittering chips; `vault_rumble` a long swelling
+  rumble with grinding and falling grit, played every 5 s of the collapse at a lower pitch and louder each time (the
+  deepening); `vault_seal` the cave-in itself, rocks piling for a second and settling.
 - **Crackle and hiss** in procedural fire and steam are sporadic stochastic impulses over filtered noise.
   `spore_hiss` is gas forced through a rubbery cap: a stuttering hiss gliding 0.9 -> 5 kHz, wet spits,
   and a creak of slowing low ticks. `spore_burst` is a puffball "pmf" (one to three caps), a dusty puff,
