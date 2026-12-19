@@ -83,6 +83,16 @@ const SZ_OPEN_GAUGE := 2.0
 const SZ_ARRAY_SHARE := 0.12
 const SZ_FLARE_TELL := 0.9
 const SZ_COIL_TELL := 0.8
+## Step 258 (R3-17): its repair drones (while the emitter array is whole, SZ_DRONE_COUNT fly in at each SZ_DRONE_STEP
+## of max HP lost, up to SZ_DRONE_MAX calls; each tethers SZ_DRONE_TETHER s, and a tether that holds drains the break
+## gauge to SZ_DRONE_DRAIN of itself) and Meltdown's pace (the lunge's dash x SZ_FERAL_DASH; tells stay as they are).
+const SZ_DRONE_STEP := 0.2
+const SZ_DRONE_MAX := 4
+const SZ_DRONE_COUNT := 2
+const SZ_DRONE_TETHER := 5.0
+const SZ_DRONE_FLY := 1.2
+const SZ_DRONE_DRAIN := 0.5
+const SZ_FERAL_DASH := 0.8
 
 ## Gate Siege lanes (step 75 D3): the seconds between members of one lane's group coming out of a
 ## maw, and the +/- jitter on each gap, so a wave arrives as a column and not a bunch.
@@ -389,6 +399,7 @@ const PRIME_MATERIAL_LEVELS := [3, 6, 8, 10]
 const PRIME_EFFECT_LEVELS := [3, 6, 10]
 const PRIME_MATERIAL := &"spire_core"         # the slice's only boss material
 const GLOAM_CORE := &"gloam_core"             # the Gloam Matriarch's (step 157): held for evolutions
+const ZERO_CORE := &"zero_core"               # Specimen Zero's (step 258, R3-17): held for evolutions
 const PRIME_SWITCH_FEE := [400, 1000, 2500]   # step 160 (B9): gold to switch the +3 / +6 / +10 effect (the first pick is free)
 
 # --- Ways to work toward a build (step 165, Builds B10; GDD 06, GDD 22 Crafting and targeting) ---
