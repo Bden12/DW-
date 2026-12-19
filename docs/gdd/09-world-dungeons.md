@@ -568,7 +568,7 @@ are rolled per run, so old saves are unaffected. Blightroot Hollow rolls them ov
 
 ![Stump circle: gold glint, green wisps, plain moss](../screenshots/s134-event-stumps.png)
 
-### Hidden-room events (planned, Dec 2026; HR-0 built, step 264; HR-1 built, step 266)
+### Hidden-room events (planned, Dec 2026; HR-0 built, step 264; HR-1 built, step 266; HR-3 built, step 270; HR-4 built, step 271; HR-5 built, step 272)
 A second layer on top of the `e` alcove events: **side rooms that are walled off on most runs** and open only when their
 event rolls. On the map they are a new cell letter (a free one in `TileLayout`) behind a plain wall; unrolled, the wall
 stays solid and the room never shows on the minimap. Rolled, the opening is telegraphed (rumble, dust, a crack of light,
@@ -610,8 +610,36 @@ Build steps (one per session, each its own step number; tests in `tests/unit/tes
   cell (`snap_visual()`), `add_lasting(&"injury")`, unopened chests lost (hidden, disabled). Left in time: nothing.
   All on `DungeonEvents.advance` (`DungeonEventKit.tick_sealed`). Sounds: `vault_rock_warn`, `vault_rock_fall`,
   `vault_rumble`, `vault_seal`. Gallery: `render.sh event_gallery out.png sealed vault [start|tell|open|collapse]`.
-  **HR-2** Mimic hoard. **HR-3** Sinking sands (the quicksand zone and its sink meter belong in
-  `FloorHazard` and GDD 14). **HR-4** Rift pocket. **HR-5** Beast's den (skill `enemy-kind` for the Elite's special).
+  **HR-2** Mimic hoard. **HR-3** Sinking sands. **Built (step 270):** `SinkingSands` (`scripts/world/sinking_sands.gd`), kind `sands`, in
+  `SEALED_KINDS`. The quicksand zone and its sink meter are `FloorHazard.Kind.SAND` (GDD 14): one per room cell but the
+  neck, ticked by `DungeonEvents.advance`. The meter fills in `SAND_SINK_TIME` 4 s while you move under `SAND_MOVE_SPEED`
+  and bleeds while you move on, jump or stand on a slab; full: spat out at the entrance, `add_lasting(&"sand_choked")`,
+  plinth unclaimed (try again). A plinth in the cell farthest from the neck holds a `hidden_chest` (extra roll = the
+  region material) plus `SAND_PLINTH_SHARDS`/`GOLD`. One slab per other cell; `SAND_SLAB_CRUMBLE` 40% are cracked (darker),
+  never the first: stood on they shake 0.8 s with dust, drop, and rise after 8 s. Two Siltmaws (`SAND_BURROWERS`) surface
+  every 14 s after the first step in, each after a 1.6 s ripple, growing mound and red circle. At 22 s a vortex pulls
+  (`SAND_PULL`) toward the plinth with a red ring at its lip. Sounds: `sand_pour`, `sand_heartbeat`, `sand_drag`,
+  `slab_crack`, `sand_ripple`. Gallery: `render.sh event_gallery out.png sealed sands [start|tell|open|sink]`.
+  **HR-4** Rift pocket. **Built (step 271):** `RiftPocket` (`scripts/world/rift_pocket.gd`), kind `rift`, in `SEALED_KINDS`.
+  The course (`RiftPocket.PADS`, six static pads, one idea in four beats, 3.2 m longest gap, climbs to a high ledge) is built in
+  the room's own frame (`to_world`, any of the four facings) over the 3 x 3 body of the room (both Hollow rooms), pool to the
+  walls, a ramp from the neck; `validate()` and `shape_issues()` are clean (tested facing every way). The clock starts when
+  someone steps past the neck (`Tuning.RIFT_TIME` 40 s): two glowing edges at the mouth close in and turn blue to red over the
+  last `RIFT_RED` 10 s (a tick a second, a wobble), and the pad you left shakes `RIFT_PAD_WARN` 0.8 s then drops once you land
+  on the next. A fall returns you to the start pad (`JumpCourse.safe_fixed`, signal `fell`) and the pads rise again. The
+  `hidden_chest` on the far ledge pays too (`RIFT_SHARDS`/`GOLD` x `DEVENT_REWARD_MULT`) and pulls everyone home after
+  `RIFT_EXIT` 1.5 s; when the clock runs out, whoever is inside is set down at the wall, the chest is lost and a plug seals the
+  mouth. Sounds `rift_hum`, `rift_tick`, `rift_close`. Gallery: `render.sh event_gallery out.png sealed rift [open|closing]`. **HR-5** Beast's den (skill `enemy-kind` for the Elite's special).
+  **HR-5 built (step 272):** `BeastsDen` (`scripts/world/beasts_den.gd`), kind `den`, in `SEALED_KINDS`. One named
+  Elite of the set's regular kind (`BeastsDen.ELITES`: Gloamfen's Gloomtoad, titled Den-mother; no adds) with a
+  breakable sac (`BeastPart`, `Tuning.DEN_PART_HITS` 3 blows): broken it leaves the Elite Numb for good, stops the
+  special's vent burst and pays a `den_trophy` material. The arena fights from the Hollow's own set: `DEN_VENTS` 3 spore
+  vents (red closing circle `DEN_VENT_WARN` 1.2 s, then a burst, 10% max HP) and a rot pool rising from the back wall in
+  steps (each warned by a red ring, `DEN_POOL_DPS` 3%/s inside); both hurt the Elite too (`DEN_ELITE_SHARE`). The cycle
+  runs `DEN_FAST` 1.6x at half health; the Elite's special (rising edge on its SPECIAL state) sets every vent off at once.
+  Leaving: the kind's own leash resets its health. Kill: `super_elite` drop table (one tier up). Only the Gloamfen's
+  hazards are built; the Crucible's and the Spire's den sets come with those regions' hidden rooms. Gallery:
+  `render.sh event_gallery out.png sealed den [open]`.
 - Then: a balance check on the injury effects (`balance-pass`), and hidden rooms in the Crucible and the Spire.
 
 ### The look (step 13)

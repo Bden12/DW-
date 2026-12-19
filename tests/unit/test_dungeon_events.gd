@@ -671,3 +671,448 @@ func test_vault_rewards_scale_per_mode() -> void:
 	eq(h.scaled(Tuning.VAULT_CHEST_SHARDS), roundi(Tuning.VAULT_CHEST_SHARDS * Tuning.DEVENT_REWARD_MULT[Enums.Mode.HARD]),
 		"shards per chest scale by DEVENT_REWARD_MULT")
 	_drop(h)
+
+
+# --- Step 270 (HR-3): Sinking sands (GDD 09 Hidden-room events, GDD 14 Quicksand) -------------------
+
+func _sands() -> Array:
+	var h := _sealed_host(["", "", "", &"sands", ""])
+	var pc := _player()
+	h.who = [pc]
+	var room: Dictionary = h.sealed[0]
+	pc.global_position = h.layout.center_v(room.front)
+	h.advance(0.1)
+	h.advance(Tuning.SEALED_TELL + 0.1)
+	return [h, pc, room]
+
+
+## A cell of the room that is neither the neck nor the plinth's, with its centre clear of every slab.
+func _bare_sand(h: DungeonEvents, room: Dictionary) -> Vector3:
+	var best := Vector3.ZERO
+	var far := -1.0
+	for c in room.cells:
+		if c == room.mouth:
+			continue
+		var at := h.layout.center_v(c) + Vector3(2.0, 0, 2.0)
+		var d := 99.0
+		for s in room.sands.slabs:
+			d = minf(d, at.distance_to(s.at))
+		d = minf(d, at.distance_to(room.plinth_at))
+		if d > far:
+			far = d
+			best = at
+	return best
+
+
+func test_sands_roll_and_the_wall_opens_on_a_sandfall() -> void:
+	check(DungeonEventKit.SEALED_KINDS.has(&"sands"), "sinking sands is in the sealed roll")
+	var a := _sands()
+	var h: DungeonEvents = a[0]
+	var room: Dictionary = a[2]
+	check(room.open and room.has("sands"), "the wall fell on the sands")
+	check(room.sands.fall != null, "with a sandfall")
+	eq(room.sands.hazards.size(), room.cells.size() - 1, "quicksand over every cell but the neck")
+	check(room.sands.hazards.all(func(hz): return hz.kind == FloorHazard.Kind.SAND), "all of it quicksand")
+	check(room.sands.slabs.size() >= 1 and room.sands.plinth != null, "slabs and a plinth")
+	check(room.sands.chest != null and not room.sands.chest.opened, "the plinth chest waits")
+	_run(h, a[1], SinkingSands.SANDFALL_TIME + 0.5)
+	check(room.sands.fall == null, "the sandfall thins away")
+	_drop(h, a[1])
+
+
+func test_sink_meter_fills_standing_and_bleeds_moving() -> void:
+	var a := _sands()
+	var h: DungeonEvents = a[0]
+	var pc: PlayerController = a[1]
+	var room: Dictionary = a[2]
+	pc.global_position = _bare_sand(h, room)
+	_run(h, pc, Tuning.SAND_SINK_TIME * 0.5)
+	var m := SinkingSands.sink_meter(room, pc)
+	check(absf(m - 0.5) < 0.1, "half full after half the time (%.2f)" % m)
+	pc.velocity = Vector3(Tuning.SAND_MOVE_SPEED * 2.0, 0, 0)
+	_run(h, pc, 0.5)
+	check(SinkingSands.sink_meter(room, pc) < m, "moving bleeds it off")
+	pc.velocity = Vector3.ZERO
+	pc.global_position = _bare_sand(h, room) + Vector3(0, 1.0, 0)   # in the air: off the sand
+	_run(h, pc, 1.0)
+	check(SinkingSands.sink_meter(room, pc) < m - 0.2, "a jump bleeds it too")
+	_drop(h, pc)
+
+
+func test_sink_slows_you_in_the_sand() -> void:
+	var a := _sands()
+	var h: DungeonEvents = a[0]
+	var pc: PlayerController = a[1]
+	var room: Dictionary = a[2]
+	pc.global_position = _bare_sand(h, room)
+	_run(h, pc, 0.2)
+	check(pc.terrain_mult <= Tuning.SAND_SLOW + 0.001, "wading is slower (%.2f)" % pc.terrain_mult)
+	_drop(h, pc)
+
+
+func test_full_meter_drags_you_under() -> void:
+	var a := _sands()
+	var h: DungeonEvents = a[0]
+	var pc: PlayerController = a[1]
+	var room: Dictionary = a[2]
+	pc.global_position = _bare_sand(h, room)
+	_run(h, pc, Tuning.SAND_SINK_TIME + 0.4)
+	check(room.sands.sunk.has(pc), "dragged under")
+	check(pc.global_position.distance_to(h.layout.center_v(room.front)) < 0.5, "spat out at the entrance")
+	check(pc.statuses.lasting.has(&"sand_choked"), "Sand-choked")
+	eq(pc.statuses.lasting.size(), 1, "only that one")
+	check(not room.sands.chest.opened, "the plinth is unclaimed")
+	eq(_rewards.size(), 0, "nothing paid")
+	_drop(h, pc)
+
+
+func test_slab_is_safe_ground() -> void:
+	var a := _sands()
+	var h: DungeonEvents = a[0]
+	var pc: PlayerController = a[1]
+	var room: Dictionary = a[2]
+	var slab: Dictionary = room.sands.slabs[0]
+	pc.global_position = slab.at + Vector3(0, Tuning.SAND_SLAB_H + 0.05, 0)
+	_run(h, pc, Tuning.SAND_SINK_TIME * 1.5)
+	check(room.sands.sunk.is_empty() and SinkingSands.sink_meter(room, pc) == 0.0, "standing on a slab never sinks you")
+	_drop(h, pc)
+
+
+func test_cracked_slab_shakes_then_drops_then_returns() -> void:
+	var a := _sands()
+	var h: DungeonEvents = a[0]
+	var pc: PlayerController = a[1]
+	var room: Dictionary = a[2]
+	var cracked: Array = room.sands.slabs.filter(func(s): return s.cracked)
+	if cracked.is_empty():
+		room.sands.slabs[room.sands.slabs.size() - 1].cracked = true
+		cracked = room.sands.slabs.filter(func(s): return s.cracked)
+	var s: Dictionary = cracked[0]
+	pc.global_position = s.at + Vector3(0, Tuning.SAND_SLAB_H + 0.05, 0)
+	h.advance(0.1)
+	eq(s.state, &"shaking", "it shakes first")
+	_run(h, pc, Tuning.SAND_SLAB_SHAKE - 0.3)
+	eq(s.state, &"shaking", "still shaking, not yet dropped")
+	_run(h, pc, 0.5)
+	eq(s.state, &"down", "then it drops")
+	check((s.body.get_child(0) as CollisionShape3D).disabled, "and has no floor")
+	pc.global_position = _bare_sand(h, room)
+	_run(h, pc, Tuning.SAND_SLAB_BACK + 0.2)
+	eq(s.state, &"up", "and rises again")
+	_drop(h, pc)
+
+
+func test_burrower_has_a_tell_then_surfaces() -> void:
+	var a := _sands()
+	var h: DungeonEvents = a[0]
+	var pc: PlayerController = a[1]
+	var room: Dictionary = a[2]
+	pc.global_position = _bare_sand(h, room)
+	pc.velocity = Vector3(Tuning.SAND_MOVE_SPEED * 2.0, 0, 0)   # keep moving: no sinking
+	_run(h, pc, Tuning.SAND_BURROW_EVERY + 0.2)
+	eq(room.sands.mounds.size(), 1, "a mound is rising (ripple and red circle)")
+	eq(_spawned.size(), 0, "nothing surfaced during the warning")
+	_run(h, pc, Tuning.SAND_BURROW_WARN + 0.2)
+	eq(_spawned.size(), 1, "it surfaces after the warning")
+	eq(_spawned[0][0], "Siltmaw", "a burrower")
+	_drop(h, pc)
+
+
+func test_vortex_pulls_after_a_while_with_a_red_ring() -> void:
+	var a := _sands()
+	var h: DungeonEvents = a[0]
+	var pc: PlayerController = a[1]
+	var room: Dictionary = a[2]
+	pc.global_position = _bare_sand(h, room)
+	pc.velocity = Vector3(Tuning.SAND_MOVE_SPEED * 2.0, 0, 0)
+	_run(h, pc, Tuning.SAND_VORTEX_AFTER - 1.0)
+	check(not room.sands.vortex, "still sand")
+	_run(h, pc, 1.5)
+	check(room.sands.vortex and room.sands.lip != null, "the sand swirls, a ring marks the lip")
+	check(room.sands.hazards.all(func(hz): return hz.pull == Tuning.SAND_PULL), "and pulls")
+	_drop(h, pc)
+
+
+func test_plinth_chest_pays_once_and_scales() -> void:
+	var a := _sands()
+	var h: DungeonEvents = a[0]
+	var pc: PlayerController = a[1]
+	var room: Dictionary = a[2]
+	room.sands.chest.interact(pc)
+	room.sands.chest.interact(pc)
+	eq(_rewards.size(), 1, "paid once")
+	eq(_rewards[0][0], h.scaled(Tuning.SAND_PLINTH_SHARDS), "shards scaled by mode")
+	_drop(h, pc)
+
+
+func test_leaving_the_sands_costs_nothing() -> void:
+	var a := _sands()
+	var h: DungeonEvents = a[0]
+	var pc: PlayerController = a[1]
+	var room: Dictionary = a[2]
+	pc.global_position = h.layout.center_v(room.front)
+	_run(h, pc, 40.0)
+	check(pc.statuses.lasting.is_empty() and room.sands.sunk.is_empty(), "nothing lost outside")
+	_drop(h, pc)
+
+
+# --- Step 272 (HR-5): the Beast's den (GDD 09 "Hidden-room events") ---------------------------------
+
+## The first room forced to a den, a real Elite (the host's own spawner), its wall opened. [h, pc, room].
+func _den() -> Array:
+	var h := _sealed_host(["", "", "", &"den", ""])
+	h.make_enemy = Callable()
+	var pc := _player()
+	h.who = [pc]
+	var room: Dictionary = h.sealed[0]
+	pc.global_position = h.layout.center_v(room.front)
+	h.advance(0.1)
+	h.advance(Tuning.SEALED_TELL + 0.1)
+	return [h, pc, room]
+
+
+func _den_drop(h: DungeonEvents, pc: PlayerController, room: Dictionary) -> void:
+	var e := BeastsDen.elite_of(room)
+	if e:
+		e.free()
+	_drop(h, pc)
+
+
+func test_den_is_in_the_sealed_roll() -> void:
+	check(DungeonEventKit.SEALED_KINDS.has(&"den"), "the den rolls")
+
+
+func test_den_holds_one_named_elite_with_a_part() -> void:
+	var a := _den()
+	var h: DungeonEvents = a[0]
+	var pc: PlayerController = a[1]
+	var room: Dictionary = a[2]
+	check(room.open and room.has("den"), "the wall fell on a den")
+	var e := BeastsDen.elite_of(room)
+	check(e != null, "an Elite stands in it")
+	eq(e.variant, Enums.Variant.ELITE, "an Elite")
+	eq(e.kind, "Gloomtoad", "of a regular kind")
+	check(e.title != "", "named")
+	check(e.module == null and room.den.part is BeastPart and not room.den.part.broken, "its sac stands")
+	eq(h.event_enemies.size(), 1, "no adds")
+	eq(room.den.vents.size(), Tuning.DEN_VENTS, "vents over the room")
+	_den_drop(h, pc, room)
+
+
+func test_den_sac_breaks_in_three_and_numbs_it() -> void:
+	var a := _den()
+	var h: DungeonEvents = a[0]
+	var pc: PlayerController = a[1]
+	var room: Dictionary = a[2]
+	var e := BeastsDen.elite_of(room)
+	var part: BeastPart = room.den.part
+	for i in Tuning.DEN_PART_HITS - 1:
+		check(not part.strike(), "not yet")
+	check(part.strike() and part.broken, "the last blow breaks it")
+	check(e.module_broken, "flagged for the trophy")
+	check(e.statuses.has(Enums.Status.NUMB), "it goes Numb")
+	_den_drop(h, pc, room)
+
+
+func test_den_vents_warn_then_hurt_both() -> void:
+	var a := _den()
+	var h: DungeonEvents = a[0]
+	var pc: PlayerController = a[1]
+	var room: Dictionary = a[2]
+	var e := BeastsDen.elite_of(room)
+	var v: Dictionary = room.den.vents[0]
+	pc.global_position = v.at
+	e.global_position = v.at
+	for w in room.den.vents:
+		w.t = 0.0
+	v.t = Tuning.DEN_VENT_REST
+	var hp := pc.hp
+	var ehp := e.hp
+	h.advance(0.05)
+	check(v.warn != null and is_instance_valid(v.warn), "a red circle first")
+	h.advance(Tuning.DEN_VENT_WARN * 0.8)
+	eq(pc.hp, hp, "nothing hurts during the warning")
+	h.advance(Tuning.DEN_VENT_WARN * 0.4)
+	check(pc.hp < hp, "the burst hurts the player")
+	check(e.hp < ehp, "and the Elite")
+	_den_drop(h, pc, room)
+
+
+func test_den_special_sets_the_vents_off_until_the_sac_breaks() -> void:
+	var a := _den()
+	var h: DungeonEvents = a[0]
+	var pc: PlayerController = a[1]
+	var room: Dictionary = a[2]
+	var e := BeastsDen.elite_of(room)
+	for w in room.den.vents:
+		w.t = 0.0
+	pc.global_position = h.layout.center_v(room.mouth)
+	e._state = Enemy.State.SPECIAL
+	h.advance(0.05)
+	check(room.den.vents.all(func(w): return w.warn != null), "every vent is marked at once")
+	e._state = Enemy.State.MOVE
+	h.advance(0.05)
+	for w in room.den.vents:
+		if w.warn:
+			w.warn.queue_free()
+		w.warn = null
+		w.t = 0.0
+	room.den.part.break_off()
+	e._state = Enemy.State.SPECIAL
+	h.advance(0.05)
+	check(room.den.vents.all(func(w): return w.warn == null), "broken sac: no burst from the special")
+	_den_drop(h, pc, room)
+
+
+func test_den_pool_rises_in_warned_steps_and_speeds_up_at_half_health() -> void:
+	var a := _den()
+	var h: DungeonEvents = a[0]
+	var pc: PlayerController = a[1]
+	var room: Dictionary = a[2]
+	var e := BeastsDen.elite_of(room)
+	var r0: float = room.den.pool_r
+	pc.global_position = h.layout.center_v(room.mouth)
+	_run(h, pc, Tuning.DEN_POOL_STEP + 0.2)
+	check(room.den.pool_warn != null and room.den.pool_r == r0, "a red ring marks the next step first")
+	_run(h, pc, Tuning.DEN_VENT_WARN + 0.2)
+	check(room.den.pool_r > r0, "then the pool rises")
+	check(not room.den.fast, "normal pace")
+	e.hp = e.max_hp * 0.4
+	h.advance(0.1)
+	check(room.den.fast, "faster at half health")
+	_den_drop(h, pc, room)
+
+
+func test_den_ends_when_the_elite_falls() -> void:
+	var a := _den()
+	var h: DungeonEvents = a[0]
+	var pc: PlayerController = a[1]
+	var room: Dictionary = a[2]
+	var e := BeastsDen.elite_of(room)
+	room.den.vents[0].t = Tuning.DEN_VENT_REST
+	h.advance(0.05)
+	e.hp = 0.0
+	h.advance(0.05)
+	check(BeastsDen.is_over(room), "over once it is down")
+	check(room.den.vents.all(func(w): return w.warn == null), "no circles left")
+	_den_drop(h, pc, room)
+
+
+# --- Step 271 (HR-4): the Rift pocket (GDD 09 "Hidden-room events") -----------------------------------
+
+## A corridor, three `e` spots and one sealed room: a neck below the corridor and a 3 x 3 body (the
+## shape of both Blightroot Hollow rooms).
+const RIFT_MAP := [
+	"#############",
+	"#e...e....e.#",
+	"#...........#",
+	"####?########",
+	"###???#######",
+	"###???#######",
+	"###???#######",
+	"#############",
+]
+
+
+## Forced to a rift, the wall opened with a player at the front. Returns [h, pc, room].
+func _rift() -> Array:
+	var h := _host()
+	h.forced_events = ["", "", "", &"rift"]
+	h.build(TileLayout.new(RIFT_MAP, 4, 0.0))
+	var pc := _player()
+	h.who = [pc]
+	var room: Dictionary = h.sealed[0]
+	pc.global_position = h.layout.center_v(room.front)
+	h.advance(0.1)
+	h.advance(Tuning.SEALED_TELL + 0.1)
+	return [h, pc, room]
+
+
+func test_rift_is_in_the_sealed_roll() -> void:
+	check(DungeonEventKit.SEALED_KINDS.has(&"rift"), "rift pockets can roll")
+
+
+func test_rift_course_passes_the_jump_rules_facing_every_way() -> void:
+	for d in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+		var c := RiftPocket.build_course({"dir": d})
+		eq(c.validate(), [] as Array[String], "validate() clean facing %s" % d)
+		eq(c.shape_issues(), [] as Array[String], "shape_issues() clean facing %s" % d)
+		for p in c.platforms:
+			check(c.pool.encloses(p.footprint()), "every pad sits over the pool facing %s" % d)
+		c.free()
+
+
+func test_rift_waits_for_you_to_step_in() -> void:
+	var a := _rift()
+	var h: DungeonEvents = a[0]
+	var pc: PlayerController = a[1]
+	var room: Dictionary = a[2]
+	check(room.open and room.has("rift"), "the wall fell on a rift")
+	var chest: Chest = room.rift.chest
+	eq(chest.loot_table, "hidden_chest", "a rare chest on the far ledge")
+	_run(h, pc, Tuning.RIFT_TIME + 5.0, 0.5)
+	check(not room.rift.started and not room.rift.closed, "the clock waits at the mouth")
+	_drop(h, pc)
+
+
+func test_rift_edges_close_blue_to_red() -> void:
+	check(RiftPocket.half_gap(0.0) > RiftPocket.half_gap(Tuning.RIFT_TIME * 0.5), "the opening narrows")
+	eq(RiftPocket.redness(Tuning.RIFT_TIME - Tuning.RIFT_RED - 1.0), 0.0, "still blue before the last stretch")
+	check(RiftPocket.redness(Tuning.RIFT_TIME - 1.0) > 0.85, "nearly red a second from the end")
+	eq(RiftPocket.redness(Tuning.RIFT_TIME), 1.0, "red at the close")
+
+
+func test_rift_closing_pushes_you_out_empty_handed() -> void:
+	var a := _rift()
+	var h: DungeonEvents = a[0]
+	var pc: PlayerController = a[1]
+	var room: Dictionary = a[2]
+	var inside: Vector3 = h.layout.center_v(room.cells[room.cells.size() - 1])
+	pc.global_position = inside
+	_run(h, pc, Tuning.RIFT_TIME - 1.0)
+	check(room.rift.started and not room.rift.closed, "open just before the end")
+	_run(h, pc, 1.5)
+	check(room.rift.closed and room.rift.plug != null, "shut at %.0f s" % Tuning.RIFT_TIME)
+	eq(h.layout.cell_of(pc.global_position), room.front, "set down in front of the wall")
+	check(room.rift.chest.get_meta("lost", false), "the chest is lost")
+	eq(_rewards.size(), 0, "nothing paid")
+	_drop(h, pc)
+
+
+func test_rift_chest_pays_and_pulls_you_home() -> void:
+	var a := _rift()
+	var h: DungeonEvents = a[0]
+	var pc: PlayerController = a[1]
+	var room: Dictionary = a[2]
+	pc.global_position = h.layout.center_v(room.cells[room.cells.size() - 1])
+	_run(h, pc, 5.0)
+	room.rift.chest.interact(pc)
+	eq(_rewards.size(), 1, "the chest pays once")
+	eq(_rewards[0][0], h.scaled(Tuning.RIFT_SHARDS), "shards scaled for the mode")
+	_run(h, pc, Tuning.RIFT_EXIT + 0.5)
+	check(room.rift.closed and RiftPocket.opened(room), "pulled out with the chest kept")
+	eq(h.layout.cell_of(pc.global_position), room.front, "back at the wall")
+	_drop(h, pc)
+
+
+func test_rift_pads_drop_behind_you_and_come_back_after_a_fall() -> void:
+	var a := _rift()
+	var h: DungeonEvents = a[0]
+	var pc: PlayerController = a[1]
+	var room: Dictionary = a[2]
+	var course: JumpCourse = room.rift.course
+	pc.global_position = h.layout.center_v(room.cells[room.cells.size() - 1])
+	h.advance(0.1)
+	var o: Vector3 = room.rift.origin
+	pc.global_position = o + course.platforms[2].position + Vector3(0, 0.05, 0)
+	_run(h, pc, Tuning.RIFT_PAD_WARN + 1.5, 0.1)
+	check(course.platforms[1].sinking or not course.platforms[1].raised, "the pad you left is shaking, then gone")
+	check(course.platforms[0].raised, "the start pad never goes")
+	course.platforms[1].sinking = false   # (a tween needs frames the unit run does not have)
+	course.platforms[1].raised = false
+	course.fell.emit(pc)
+	pc.global_position = o + course.platforms[0].position + Vector3(0, 0.05, 0)
+	_run(h, pc, 2.5, 0.1)
+	check(course.platforms[1].raised, "a fall brings the pads back up")
+	eq(course.safe_fixed, 0, "falls return to the start pad")
+	_drop(h, pc)
