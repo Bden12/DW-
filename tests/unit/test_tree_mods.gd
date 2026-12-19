@@ -283,3 +283,37 @@ func test_combo_cap_stops_before_the_finisher() -> void:
 		pc._swing_cd = 0.0
 	eq(seen, [0, 1, 0, 1, 0], "Avalanche: hits 1 and 2, then it restarts")
 	_free([pc])
+
+
+# --- Ember Trail (step 250, plan row T1b) --------------------------------------------------------
+
+func test_ember_trail_only_while_hastened() -> void:
+	var pc := _player()
+	pc.build.add_rule({"mod": BuildEvents.MOD_EMBER_TRAIL, "v": 1.0, "conds": [{"k": "self_has", "status": St.HASTENED}], "source": &"tree"})
+	eq(pc.build.mod(BuildEvents.MOD_EMBER_TRAIL), 0.0, "not Hastened: no trail")
+	pc.apply_status(St.HASTENED, 0.0, false, 3.0)
+	eq(pc.build.mod(BuildEvents.MOD_EMBER_TRAIL), 1.0, "Hastened: trail on")
+	_free([pc])
+
+
+func test_ember_trail_patch_burns_enemies_not_you() -> void:
+	var pc := _player()
+	var foe := _enemy(FAR + Vector3(0.5, 0, 0))
+	var far_foe := _enemy(FAR + Vector3(9, 0, 0))
+	var hp0 := pc.hp
+	var t := EmberTrail.lay(pc, FAR)
+	check(t != null and t.is_in_group("ember_trail"), "a patch is laid")
+	t._physics_process(0.1)
+	check(foe.statuses.has(St.BURN), "an enemy in the patch Burns")
+	check(not far_foe.statuses.has(St.BURN), "one outside it does not")
+	eq(pc.hp, hp0, "a friendly fire patch never hurts you, even standing in it")
+	for i in EmberTrail.MAX_ALIVE + 3:
+		EmberTrail.lay(pc, FAR + Vector3(0, 0, i))
+	var live := 0
+	for n in (Engine.get_main_loop() as SceneTree).get_nodes_in_group("ember_trail"):
+		if not n.is_queued_for_deletion():
+			live += 1
+	check(live <= EmberTrail.MAX_ALIVE, "at most MAX_ALIVE patches burn at once (%d)" % live)
+	for n in (Engine.get_main_loop() as SceneTree).get_nodes_in_group("ember_trail"):
+		n.free()
+	_free([pc, foe, far_foe])
