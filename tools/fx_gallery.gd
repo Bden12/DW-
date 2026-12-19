@@ -13,10 +13,14 @@ const SETS := {"reactions": [&"shatter", &"conduct", &"blight", &"sunder", &"arc
 	"statuses": [Enums.Status.BLEED, Enums.Status.BIND, Enums.Status.BLIND, Enums.Status.WEAKEN,
 		Enums.Status.EXPOSED, Enums.Status.RALLIED, Enums.Status.FORTIFIED, Enums.Status.HASTENED,
 		Enums.Status.SUNDERED],
-	"procs": [&"surge", &"mend", &"mana", &"echo", &"barrier"]}
+	"loops": [Enums.Status.BURN, Enums.Status.SHOCK, Enums.Status.CHILL, Enums.Status.NUMB, Enums.Status.POISON],
+	"elements": [&"pyre", &"tide", &"storm", &"maw", &"quake"],
+	"procs": [&"surge", &"mend", &"mana", &"echo", &"barrier"],
+	"distort": [&"engine", &"core", &"curse"], "curse": [&"curse"]}
 ## Frame times per set when none are given (statuses loop, so they are spread wider).
 const DEFAULT_MS := {"reactions": [60, 180, 360, 600], "statuses": [250, 650, 1050, 1450],
-	"procs": [60, 180, 360, 600]}
+	"loops": [250, 650, 1050, 1450], "elements": [60, 180, 360, 600],
+	"procs": [60, 180, 360, 600], "distort": [300, 900, 1500, 2100], "curse": [300, 900, 1500, 2100]}
 const CROP := Rect2i(460, 0, 680, 476)   # the part of the 1600x900 frame around the dummies
 const CELL := Vector2i(400, 280)           # each frame is scaled to this in the strip
 const TIME_SCALE := 0.15
@@ -111,15 +115,40 @@ func _process(delta: float) -> bool:
 func _start(d: Node, player: PlayerController, id) -> void:
 	if live != null and is_instance_valid(live):
 		live.queue_free()
+	if d is DrownedSpire:
+		d.distortion = null
+	player.global_position = c + Vector3(0, 0.1, 4.2)
 	match set_name:
 		"reactions":
 			var links := linked if id in [&"conduct", &"arc_bleed", &"shatter", &"blight"] else []
 			ReactionFx.play(d, id, target.global_position, links, target)
-		"statuses":
+		"elements":
+			ElementFx.play(d, id, target.global_position, linked, 5.0)
+		"statuses", "loops":
 			var body := FxKit.body_of(target)
 			live = StatusFx.make(id, body.x, body.y)
 			d.add_child(live)
 			live.global_position = target.global_position
+		"distort", "curse":
+			match id:
+				&"engine":
+					var eng := DistortionEngine.new()
+					d.add_child(eng)
+					eng.global_position = c + Vector3(0, 0, 1.8)
+					live = eng
+				&"core":
+					var pk := Pickup.spawn(d, c + Vector3(0, 0, 1.8), Pickup.Kind.ITEM, 1, {"type": "material",
+						"item": Distortion.core_id(Enums.Element.WATER), "name": "Aether Core", "color": Color(0.55, 0.8, 1.0)},
+						func(_p): return false, RandomNumberGenerator.new())
+					pk.set_physics_process(false)
+					pk.global_position = c + Vector3(0, 0.6, 1.8)
+					live = pk
+				&"curse":
+					var dis := Distortion.new()
+					dis.curses.append(&"dim_mind")
+					dis.curses.append(&"lasting_weaken")
+					d.distortion = dis   # the arena hands a dungeon's distortion to the player each frame
+					player.global_position = c + Vector3(0, 0.1, 2.4)   # nearer, so the sign is in frame
 		"procs":
 			match id:
 				&"surge": ProcFx.surge(target)
