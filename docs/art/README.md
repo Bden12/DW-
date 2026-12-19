@@ -360,6 +360,18 @@ the next swing cuts the last one's recovery short. Weapon channels on top of §7
 comes up), `spin` (the whole body turns; a full turn ends at 360°) and `air` (the whole body
 leaves the ground). The Twinblades put a blade in each hand (`hold_off`, the `hand_l` marker).
 
+### Two-handed weapons (step 256)
+The Greatblade, Spear, Warhammer, Rifle, Scattergun, Launcher, Lobber and Burner are held in both
+hands (`ModelLibrary.TWO_HAND_GRIP`: a segment on the weapon for the off hand, and a swing budget).
+The arms have no elbow, so after the keyed pose `CreatureModel._two_hand_grip` turns the off arm at
+the shoulder until its hand lands on the point of the segment it can reach. Where nothing is in
+reach (a short-armed form such as Cindrel, whose hands barely meet), the weapon arm turns in as
+well: freely standing, moving, aiming, firing and in held wind-ups, and in a swing at most the
+family's budget (Greatblade, Warhammer 0.5 rad; the Spear's haft needs none), so the approved
+swing paths still read and the off hand trails a little mid-swing. The off hand lets go to cast,
+for a special, a flinch and death. `tests/unit/test_two_hand_grip.gd` measures the gap on every
+form. A new two-handed family adds its row there; a long haft gets a long segment and no budget.
+
 ### Weapon models
 Every family is its own Blender model (step 64: `tools/blender/build_weapons.py` →
 `art/weapons/<family>.glb`, 460–1,900 triangles each), loaded by `ModelLibrary.weapon_shape`. The
