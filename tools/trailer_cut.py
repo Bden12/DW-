@@ -31,8 +31,8 @@ CUT = [
     # The question: something rises. Quiet music, so the game's own sound carries it.
     ("rise",      "SOMETHING IS AWAKE",                8, 0.0, "black", "", -20),
     # The loop, from the drop: fight, read, choose, grow, travel
-    ("fight",     "HUNT WHAT STALKS YOU",             14, 0.0, "", "", -33),
-    ("parry",     "READ THE TELL. PARRY.",            10, 0.5, "", "", -31),
+    ("fight",     "HUNT WHAT STALKS YOU",             14, 0.0, "", "", -38),
+    ("parry",     "READ THE TELL. PARRY.",            10, 0.5, "", "", -37),
     ("weapons",   "EVERY WEAPON FIGHTS ITS OWN WAY",  18, 0.0, "", "", -34),
     ("evolve",    "BECOME SOMETHING MORE",             9, 0.0, "", "", -26),
     ("portal",    "STEP THROUGH",                      7, 1.3, "", "white", -30),

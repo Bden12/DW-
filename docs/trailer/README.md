@@ -26,7 +26,8 @@ Thirteen shots, and something changes in every one. The boss that rises in the f
 
 Every shot is a whole number of beats, so every hard cut lands on a beat. The cut opens on the track's beat 24 and skips
 six bars at beat 108, so its drop lands on the first fight and its silent break on the card. Five impact hits mark the turns of
-the story. The game's own sound is levelled shot by shot about 14 dB under the music, with swings and blows turned down most.
+the story. The game's own sound is levelled shot by shot well under the music: swings and
+blows are turned down most and thinned out, and their treble is taken off (`tools/trailer_sound.py` checks it band by band).
 
 ## Remaking it
 The `trailer` skill (`.claude/skills/trailer/SKILL.md`) has the procedure, the anchors and the lessons.

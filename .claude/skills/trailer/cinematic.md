@@ -27,12 +27,19 @@ editing tidbits" (dereklieu.com); M. J. Cauller, "Salvage your game trailer" and
 (gamedeveloper.com); Keywords Studios, "5 top indie trailer tips" (60 s is the target, 90 s the limit); PC Gamer, "The art of
 making effective game trailers"; Frame.io, "Editing a game promo or trailer".
 
+**Make takes repeatable**: Elites roll random traits (`_squad` re-rolls the barrier), events drop props on the set
+(`_hide_signs`), the Leviathan picks its well: pin whatever the shot depends on, and look at the strip of the take you will use.
+
 ## Sound (step 275)
-- **Music leads, the game sits under it.** The autopilot never stops swinging, so at game level the attacks measured
-  -5 to -8 dB and clipped, over music at -13. Now twice tamed: `SFX_TRIM` and `BLOW_GAP` in `trailer.gd` (swings
-  -14 dB, hits -9, one blow per 0.3 s), then `game_sound()` in the cutter brings each shot to the dB in its `CUT` row
-  (-28 to -24; -21 where the music is quiet) and holds peaks to 10 dB over that.
-- If a sound still sticks out, trim its group in `SFX_TRIM` and re-record that shot; if a whole shot does, lower its `CUT` number and re-cut.
+- **Music leads, the game sits under it.** The autopilot never stops swinging, so at game level the attacks bury the
+  track. The first fix lowered the average to 14 dB under the music and the owner still heard loud weapons: **an average hides
+  clicks.** Swings and blows live over 2 kHz, where the track has room, and stood 14-24 dB above it there.
+- Three parts now: `SFX_TRIM` and `SFX_GAP` in `trailer.gd` (swings -26 dB and at most one a second, blows -20 and one per 0.7 s);
+  `soften()` in the cutter (treble off); `game_sound()` only ever turns a shot **down** to its `CUT` level (levelling up brought
+  the swings back) and holds peaks to 8 dB over it. Boss roars, the evolution and the rise keep their level.
+- **Measure by band, not by average**: `python3 tools/trailer_sound.py <clips>` prints each shot's peaks against the music in lows,
+  mids and highs. In a fight no band's peaks should pass the music's own level by more than a few dB.
+- A sound still sticks out: each shot's log ends with `SFX {name: count}`; trim that group in `SFX_TRIM` and re-record the shot.
 - Each shot's sound rings 0.35 s into the next one, so cuts don't chop it.
 - **Five hits, two risers at most** (drop, portal, card, bosses, logo). Ten booms wear out; a hit marks a turn of the story.
 - The track opens 16 s nearly silent. `MUSIC_FROM` starts later and `SPLICE` drops whole bars so its silent break lands on the card.

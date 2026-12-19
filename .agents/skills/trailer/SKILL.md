@@ -25,7 +25,7 @@ the music. `cinematic.md` "What a shot must do" and "Sound" are the rules; read 
 | When recording starts | `REC <frame>` print: `setup_at + LEAD` (1.5 s), or a condition (boss: `_boss_up()`) |
 | Scene the shot loads | `_initialize()`: `scenes/test_arena.tscn` (`use_save = false`, `forced_field_hunt`, `forced_field_events`), or `scenes/title.tscn` for `title` |
 | Order on screen, beats per shot, captions, fades | `tools/trailer_cut.py` `CUT = [(shot, caption, beats, skip, fade_in, fade_out, game sound dB), …]`, `FADE` |
-| Attack sounds, floating words, hit flashes | `tools/trailer.gd` `SFX_TRIM`, `BLOW_GAP`, `_tame()`, `_on_node()`; level per shot: `trailer_cut.py` `CUT`, `game_sound()` |
+| Attack sounds, floating words, hit flashes | `tools/trailer.gd` `SFX_TRIM`, `SFX_GAP`, `_tame()`, `_on_node()`; level per shot: `trailer_cut.py` `CUT`, `game_sound()` |
 | A foe group for a shot | `tools/trailer.gd` `_clear_enemies`, `_squad(player, [[kind, offset, HP ×, variant], …])` |
 | Music bed | `trailer_cut.py` `music()` (the camp track, `riser()`, `boom()`), `BPM`, `MUSIC_OFFSET`, `MUSIC_FROM`, `SPLICE` |
 | Caption font | `trailer_cut.py` `FONT` (Inter Display SemiBold) |

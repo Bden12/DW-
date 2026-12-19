@@ -371,6 +371,14 @@ func _clear_enemies(at: Vector3, radius: float) -> void:
 			e.remove_from_group("enemies")
 
 
+## Signs and prompts near a fight: with the floating words off they are blank boards.
+func _hide_signs(at: Vector3, radius: float) -> void:
+	for n in arena.find_children("*", "Node3D", true, false):
+		var on: bool = n is Interactable or String(n.name).to_lower().contains("sign")
+		if on and n.global_position.distance_to(at) < radius:
+			n.visible = false
+
+
 func _axe(player: PlayerController) -> void:
 	for g in player.progress.inventory.weapons():
 		if g.weapon.family == "Double-Head Axe":
@@ -438,6 +446,12 @@ var _jump := JumpBot.new()
 func _squad(player: PlayerController, list: Array) -> void:
 	for sp in list:
 		var e: Enemy = arena.spawn_test_enemy(sp[0], sp[3] if sp.size() > 3 else Enums.Variant.NORMAL)
+		for i in 20:   # an Elite rolls its traits: never the barrier, it hides the beast and it won't fall in time
+			if not e.has_trait(EliteTraits.Trait.WARDED):
+				break
+			e.remove_from_group("enemies")
+			e.queue_free()
+			e = arena.spawn_test_enemy(sp[0], sp[3])
 		e.global_position = player.global_position + sp[1]
 		e.max_hp *= sp[2]
 		e.hp = e.max_hp
@@ -537,6 +551,10 @@ func _act(player: PlayerController, t: float, tc: float, delta: float) -> void:
 			_boss_focus = _boss_focus.lerp(want, 0.095) if _boss_focus != Vector3.ZERO else want
 			_cam(tc, [[0.0, V(0, 0, 0), 128, 5, 20, 54], [4.0, V(0, 0, 0), 142, 9, 15, 44]], _boss_focus)
 		"fight":
+			if tc > 5.7:   # the last one standing falls on the next blow: the shot ends on it
+				for e in arena.get_tree().get_nodes_in_group("enemies"):
+					if e is Enemy and e.variant == Enums.Variant.ELITE:
+						e.hp = minf(e.hp, 1.0)
 			if t > 0.8:   # already running in when the shot opens
 				_autopilot(player)
 			_track(player)
@@ -623,7 +641,7 @@ func _act(player: PlayerController, t: float, tc: float, delta: float) -> void:
 			for e in _siege.walkers:
 				if is_instance_valid(e) and not e.has_meta(&"tough"):
 					e.set_meta(&"tough", true)
-					e.max_hp *= 1.6   # the wards would thin the wave out before it is seen
+					e.max_hp *= 2.6   # the wards would thin the wave out before it is seen
 					e.hp = e.max_hp
 					e.move_speed = minf(e.move_speed, 3.2)   # one pace, so the lanes fill with columns
 			if tc > 1.2:
@@ -634,12 +652,16 @@ func _act(player: PlayerController, t: float, tc: float, delta: float) -> void:
 		"robots":
 			if not _did.has("squad"):
 				_did["squad"] = true
+				_hide_signs(player.global_position, 14.0)
 				_clear_enemies(player.global_position, 70.0)   # the squad alone: the local wildlife crowds it
 				for sp in [["Overseer", V(0, 0, -9)], ["Bulwark", V(-2, 0, -5)], ["Sentry", V(-7, 0, -6)], ["Sentry", V(6, 0, -7)], ["Guard Drone", V(3.5, 0, -4.5)]]:
 					var e: Enemy = arena.spawn_test_enemy(sp[0], Enums.Variant.NORMAL)
 					e.global_position = player.global_position + sp[1]
 					e.max_hp *= 0.5 if sp[0] == "Bulwark" else 0.8   # they break on camera
 					e.hp = e.max_hp
+			if t > 0.8 and not _did.has("signs"):   # again: an event sets its terminal down late
+				_did["signs"] = true
+				_hide_signs(player.global_position, 14.0)
 			if tc > 0.4:
 				_autopilot(player)
 			_track(player)
@@ -857,7 +879,7 @@ func _act_region_boss(player: PlayerController, tc: float) -> void:
 	if b == null:
 		return
 	var focus := player.global_position.lerp(b.global_position, 0.45)
-	focus += V(0, 2.8 if shot == "zero" else 1.8, 0)   # both are tall: the head clears the letterbox
+	focus += V(0, 1.8 if shot != "zero" else (4.4 if (b as SpecimenZero).phase > 1 else 2.8), 0)   # both are tall: the head clears the letterbox
 	if not _did.has("posed"):
 		b.set("_attack_timer", 99.0)
 		var to := b.global_position - player.global_position
