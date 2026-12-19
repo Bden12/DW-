@@ -70,9 +70,13 @@ func _sealed(player: PlayerController) -> bool:
 		room.rolled = true
 		var front: Vector3 = d.layout.center_v(room.front)
 		var dir := Vector3(room.dir.x, 0, room.dir.y)
-		player.global_position = front + dir * 1.0 + Vector3(0, 0.1, 0) if state == "start" else front + Vector3(0, 0.1, 0)
+		player.global_position = front + dir * 1.5 + Vector3(0, 0.1, 0) if state != "open" else front + Vector3(0, 0.1, 0)
 		player.snap_visual()
-		arena.rig.yaw = atan2(dir.x, dir.z) + PI * 0.5   # side-on: the wall across the frame
+		# Looking at the wall's face (start, tell); side-on once it is down, so the room shows beside you.
+		arena.rig.yaw = atan2(dir.x, dir.z) + (PI * 0.5 if state == "open" else 0.0)
+		for ch in d.events.get_children():   # the alcove's own event (random) stays out of the picture
+			if ch is Node3D and not ch is SealedWall and (ch as Node3D).global_position.distance_to(front) < 9.0:
+				ch.queue_free()
 		if state != "start":
 			d.events.advance(0.1)
 			d.events.advance(Tuning.SEALED_TELL * (0.6 if state == "tell" else 1.2))
