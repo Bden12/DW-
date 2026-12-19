@@ -1407,13 +1407,19 @@ func _disk_phase(player: PlayerController) -> void:
 			and not is_instance_valid(arena.gate_portal) and arena.region == SaltmereFlats.ID
 		arena.go_to_hub(player)
 		var p := player.progress
-		var before := player.stats.strength
-		p.shards_carried = maxi(p.shards_carried, 300)
-		# Step 158: the Shardkeeper sells passive tree nodes now (the Cindrel test tree's STR node).
+		# Step 158: the Shardkeeper sells passive tree nodes now. Step 258: the cheapest node next to the start (step
+		# 251's web trees dropped the old `claw0` id and priced the start's neighbours higher; they are notables, with
+		# effects rather than flat stats), so the check is that it was sold: owned, and its shards spent.
 		var tree := PassiveTrees.for_form(&"cindrel")
-		stat_bought = tree.buy(p, &"claw0")
+		var first: StringName = &""
+		for id in tree.nodes:
+			if tree.buy_blocker(p, id) in ["", "not enough shards"] and (first == &"" or tree.cost(p, id) < tree.cost(p, first)):
+				first = id
+		p.shards_carried = maxi(p.shards_carried, tree.cost(p, first) if first != &"" else 300)
+		var shards_before := Shardkeeper.total(p)
+		stat_bought = first != &"" and tree.buy(p, first)
 		player.recompute_stats()
-		stat_bought = stat_bought and player.stats.strength > before
+		stat_bought = stat_bought and tree.is_owned(p, first) and Shardkeeper.total(p) < shards_before
 		# The portal sets you down by the attuned gate waystone (outside the Spire), the stone
 		# carries you back; then out again for the checks that need the Spire.
 		var page: Array = GameMenus._realm_page(arena.menu, player, arena)
