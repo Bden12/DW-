@@ -99,7 +99,7 @@ Magmaul status: all notables picked.
 | Row | Work | Check |
 |---|---|---|
 | T1 | BuildEvents conditions, modifiers, effects and keystone locks (★ list above), unit tests | unit tests, `--full` — **built, step 241** |
-| T1b | Ember Trail (a friendly fire trail: hazard node, VFX, sound); moved out of T1 | unit + `--smoke` |
+| T1b | Ember Trail (a friendly fire trail: hazard node, VFX, sound); moved out of T1 | unit + `--smoke` — **built, step 250** |
 | T2 | `PassiveTree` web layout, either/or hubs, paid hub swap, lock-on-evolve, 100% save migration | `--full` — **built, step 241** |
 | T3 | Content: three trees, themed smalls; name check vs traits, ascendancy, element trees, chips | unit + `--smoke` |
 | T4 | Radial map page (GDD 16, `ui-feature`, `menu-fit`) | `screenshot_camp` + menu-fit |
@@ -140,3 +140,10 @@ means every hook reads as before. Content (T3) writes, for example:
   `Tuning.TREE_VERSION` to 2** in the same commit that swaps the content in.
 - The web layout itself (3 hubs, 6 paths, 3 keystones) is built by T3's content builder, with hub pairs linked to the
   start and to both of their paths, so a swap never strands a path.
+
+## T1b built (step 250): Ember Trail
+- Rule for T3 content: `{mod: ember_trail, v: 1, conds: [{k: self_has, status: HASTENED}]}` (`BuildEvents.MOD_EMBER_TRAIL`;
+  new condition `self_has`). `PlayerController._tick_ember_trail` lays an `EmberTrail` patch every 1.4 m run.
+- A patch (`scripts/world/ember_trail.gd`) lives 3 s, radius 1.1 m, at most 8 alive (the oldest gives way), and every
+  0.5 s Burns each enemy in it (a weak Burn: 0.3 x the reaction basis). It only looks at the enemies group: friendly,
+  never hurts a player. VFX: a flickering fire puff and a ground ring; sounds `ember_lay` (laid) and `ember_burn` (scorch).

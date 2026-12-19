@@ -92,7 +92,7 @@ func test_dungeon_label_follows_the_region() -> void:
 
 func test_swamp_kit_exists_within_budget() -> void:
 	var budget := {&"swamp_tree_a": 700, &"swamp_tree_b": 700, &"glowcap": 160, &"lily_pad": 90, &"cattail": 90,
-		&"stilt_hut": 900, &"stilt_hut_lamp": 1000, &"sunk_log": 160, &"stump": 140}
+		&"stilt_hut": 900, &"stilt_hut_lamp": 1000, &"sunk_log": 160, &"stump": 140, &"rope_walk": 500, &"boardwalk_end": 200}
 	for id in budget:
 		check(FieldKit.has(id), "%s is built" % id)
 		var n := FieldKit.triangles(id)

@@ -245,6 +245,7 @@ func _populate() -> void:
 	_build_idols()
 	_build_causeway()
 	_stilts()
+	_build_mist()
 	_gate()
 	_signpost()
 	_build_siege()
@@ -458,6 +459,89 @@ func _stilts() -> void:
 			_mesh_box("floor", EnvMaterials.flat(THEME.wood), at + Vector3(0, 2.4, 0), Vector3(3.6, 0.2, 3.6))
 		_solid_cylinder(at, 2.0, 2.4)
 		_keep.append(at)
+	_stilt_walk(c + offs[0], c + offs[2])
+
+
+## A sagging rope walkway slung between two huts at floor height, and a snapped boardwalk end under
+## each of its ends. Scenery only (no collider, above head height; paths stay clear).
+func _stilt_walk(a: Vector3, b: Vector3) -> void:
+	if not (FieldKit.has(&"rope_walk") and FieldKit.has(&"boardwalk_end")):
+		return
+	var d := b - a
+	d.y = 0.0
+	var span := d.length() - 3.7
+	if span < 2.0:
+		return
+	var along := d.normalized()
+	var yaw := atan2(-along.z, along.x)   # the model runs along +x
+	var basis := Basis(Vector3.UP, yaw).scaled(Vector3(span / 8.0, 1.0, 1.0))
+	var mid := (a + b) * 0.5
+	mid.y = 2.5
+	_add("rope_walk", FieldKit.mesh(&"rope_walk", THEME), null, Transform3D(basis, mid))
+	_count("rope_walk")
+	for k in 2:
+		var hut := a if k == 0 else b
+		var face := along if k == 0 else -along
+		var pos := hut + face * 3.3
+		pos.y = 0.0
+		var ty := atan2(-face.z, face.x) + PI
+		_add("boardwalk_end", FieldKit.mesh(&"boardwalk_end", THEME), null, Transform3D(Basis(Vector3.UP, ty), pos))
+		_count("boardwalk_end")
+
+
+# --- Mist cards (step 248) --------------------------------------------------------------------------
+## Flat, static, soft-edged cards low over the open water of the Gloam Mere and the Lilyreach. Not
+## volumetric fog: no motion, no ghosting. Each fades out where it meets geometry (depth) and near the
+## camera, stays under 1 m (the boardwalk and every path stay clear) and sits only on cells whose
+## neighbours are all water.
+const MIST_SHADER := """shader_type spatial;
+render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
+uniform vec3 tint = vec3(0.62, 0.7, 0.66);
+uniform float strength = 0.17;
+uniform sampler2D depth_tex : hint_depth_texture, repeat_disable, filter_nearest;
+varying float view_z;
+void vertex() { view_z = -(MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).z; }
+void fragment() {
+	vec2 q = UV * 2.0 - 1.0;
+	float edge = clamp(1.0 - dot(q, q), 0.0, 1.0);
+	float rings = 0.8 + 0.2 * sin(q.x * 5.0 + q.y * 3.0);
+	float d = texture(depth_tex, SCREEN_UV).x;
+	vec4 p = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, d, 1.0);
+	float scene_z = -p.z / p.w;
+	float soft = clamp((scene_z - view_z) / 0.8, 0.0, 1.0);
+	float near = clamp((view_z - 4.0) / 10.0, 0.0, 1.0);
+	ALBEDO = tint;
+	ALPHA = strength * edge * edge * rings * soft * near;
+}
+"""
+
+
+func _build_mist() -> void:
+	var sh := Shader.new()
+	sh.code = MIST_SHADER
+	var mat := ShaderMaterial.new()
+	mat.shader = sh
+	mat.render_priority = -1
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(1, 1)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 248
+	for cell in layout.find("~"):
+		var inside := true
+		for dc in range(-1, 2):
+			for dr in range(-1, 2):
+				if layout.at(cell.x + dc, cell.y + dr) not in ["~", "f"]:
+					inside = false
+		if not inside:
+			continue
+		var at := layout.center_v(cell)
+		for k in 2:   # two layers, offset, so the cover is uneven
+			var o := Vector3(rng.randf_range(-1.6, 1.6), 0.0, rng.randf_range(-1.6, 1.6))
+			var s := rng.randf_range(6.5, 9.0)
+			var xf := Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, 1.0, s)),
+				at + o + Vector3(0, 0.35 + k * 0.3 + rng.randf_range(0, 0.15), 0))
+			_add("mist", plane, mat, xf)
+			_count("mist")
 
 
 # --- Swamp dressing (step 142, docs/PLAN-region2.md "Gloamfen look") ------------------------------

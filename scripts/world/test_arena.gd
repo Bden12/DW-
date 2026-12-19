@@ -1033,6 +1033,8 @@ func _on_room_sealed(r: AmbushRoom) -> void:
 			hud.banner("Sluiceguard")
 		&"thornwarden":
 			hud.banner("Thornwarden")
+		&"patient9":
+			hud.banner("Patient Nine")
 		&"boss":
 			hud.banner(dungeon.boss_title)
 		_:
@@ -1250,6 +1252,8 @@ func _on_enemy_died(who: Combatant) -> void:
 	match e.kind:
 		"Thornwarden":
 			progress.add_kill(&"thornwarden")   # its room's clearing drops the Rot Key (BlightrootHollow)
+		"Patient Nine":
+			progress.add_kill(&"patient_nine")   # step 246: its pen's clearing drops the Override Key (Crucible)
 		"Sluiceguard":
 			progress.add_kill(&"sluiceguard")
 			drop_item(e.global_position, {"type": "key", "item": &"spire_key", "name": "Spire Key",

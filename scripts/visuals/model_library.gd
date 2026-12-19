@@ -25,7 +25,7 @@ const ELEMENT_PALETTE := {
 const IDS: Array[StringName] = [&"cindrel", &"pyrefang", &"magmaul", &"gristlehop", &"mirebulb",
 	&"rustcarapace", &"stormwing", &"hexlantern", &"sluiceguard", &"spire_leviathan", &"warcaller",
 	&"siltmaw", &"reedlash", &"brinecrab_sentinel", &"gullrake", &"tidepot", &"warden", &"mender",
-	&"sporewing", &"hollowstump", &"bogmarshal", &"gloomtoad", &"leechling", &"rootstalker", &"voltoad", &"splicerling", &"cablestalker", &"thornwarden", &"gloam_matriarch", &"sentry", &"bulwark", &"overseer", &"guard_drone", &"repair_drone", &"specimen_zero"]
+	&"sporewing", &"hollowstump", &"bogmarshal", &"gloomtoad", &"leechling", &"rootstalker", &"voltoad", &"splicerling", &"cablestalker", &"thornwarden", &"gloam_matriarch", &"sentry", &"bulwark", &"overseer", &"guard_drone", &"repair_drone", &"patient_nine", &"specimen_zero"]
 
 ## People (NPCs): the same rig and art pipeline, but not enemies (no slice-content entry).
 const NPC_IDS: Array[StringName] = [&"scout", &"traveler", &"keeper_disk", &"keeper_chip",
@@ -1468,6 +1468,17 @@ func _r_warcaller() -> void:
 ## 3 m tall: a barrel trunk under overlapping bark plates, a mossy hump with thorns, a small head
 ## sunk between the shoulders (two glowing knots for eyes), thick root-bound legs splaying into
 ## the ground, a root-knot maul for a right fist and a long-clawed root hand on the left.
+## Patient Nine (step 246, R3-15) — the Crucible's first mini-boss: a Gristlehop grown long in a tank. The
+## same hopper rig with graft clamps on the haunches, a feed tube and glowing splice seams down the back.
+func _r_patient_nine() -> void:
+	_r_gristlehop()
+	part(model.hips, "cyl", Vector3(0.12, 0.5, 0.12), Vector3(0, 0.5, 0.22), dark, Vector3(55, 0, 0))   # feed tube
+	part(model.hips, "ball", Vector3(0.14, 0.1, 0.14), Vector3(0, 0.7, 0.36), glow)                      # its socket
+	for i in 3:   # splice seams
+		part(model.hips, "box", Vector3(0.5, 0.03, 0.05), Vector3(0, 0.05 + i * 0.14, -0.22 + i * 0.03), glow)
+	pair(model.hips, "cyl", Vector3(0.36, 0.08, 0.36), Vector3(0.24, -0.04, 0.02), accent)              # clamps
+
+
 func _r_thornwarden() -> void:
 	model.gait = "walk"
 	limbs(model, Vector3(0.42, 1.12, 0.04), "legs", func(p: Node3D, _s: float):

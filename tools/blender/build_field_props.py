@@ -44,7 +44,7 @@ COLORS = {"rock": (0.48, 0.46, 0.42, 1), "stone": (0.4, 0.41, 0.43, 1), "kelp": 
 # once.
 BUDGET = {"boulder_s": 120, "boulder_m": 340, "boulder_l": 340,
           "cliff_a": 1100, "cliff_b": 1100, "cliff_c": 1100, "spire_gate": 11000, "waystone": 3200,
-          "stilt_hut": 900, "stilt_hut_lamp": 1000, "sunk_log": 160, "stump": 140}
+          "stilt_hut": 900, "stilt_hut_lamp": 1000, "sunk_log": 160, "stump": 140, "rope_walk": 500, "boardwalk_end": 200}
 
 # The camp's Prop class reads these module lists: point them at this kit's slots.
 bp.SLOTS[:] = SLOTS
@@ -492,6 +492,26 @@ def stilt_hut(p, lamp=False):
     # Hipped thatch roof: a low square pyramid with a ragged second layer.
     p.cyl((0, F + H - 0.1, 0), (0, F + H + 1.5, 0), 2.75, "thatch", segs=4, r2=0.12)
     p.cyl((0, F + H + 0.15, 0), (0, F + H + 1.2, 0), 2.35, "thatch", segs=4, r2=0.3)
+    # Layered shingle rows (darker bundles) and ragged eave tufts hanging past the roof edge.
+    for lv in range(3):
+        y = F + H + 0.05 + lv * 0.42
+        r = 2.5 - lv * 0.7
+        p.cyl((0, y, 0), (0, y + 0.16, 0), r, "bark", segs=4, r2=r - 0.18, caps=False)
+    for k in range(8):
+        side = k % 4
+        t = -1.6 + (k // 4) * 2.4 + rng.uniform(-0.2, 0.2)
+        d = 2.2 + rng.uniform(-0.05, 0.18)
+        c = [(t, 0, d), (t, 0, -d), (d, 0, t), (-d, 0, t)][side]
+        p.box((c[0], F + H - 0.28, c[2]), (0.1, 0.5 + rng.uniform(0, 0.25), 0.1), "thatch", bevel=0.0,
+              rot=(rng.uniform(-10, 10), 0, rng.uniform(-10, 10)))
+    # A fishing net slung over the porch rail: a coarse grid of cord with floats.
+    for i in range(5):
+        x = 0.55 + i * 0.22
+        p.box((x, F + 0.55, 1.82), (0.02, 0.8, 0.02), "dark", bevel=0.0)
+    for j in range(4):
+        p.box((1.0, F + 0.25 + j * 0.2, 1.82), (0.95, 0.02, 0.02), "dark", bevel=0.0)
+    p.box((0.6, F + 0.1, 1.82), (0.09, 0.07, 0.05), "moss", bevel=0.0)
+    p.box((1.35, F + 0.12, 1.82), (0.09, 0.07, 0.05), "moss", bevel=0.0)
     # Ladder down the front, and a broken porch board.
     for x in (-0.3, 0.3):
         p.cyl((x, -0.1, 2.6), (x, F + 0.1, 1.85), 0.04, "wood", segs=4)
@@ -505,6 +525,49 @@ def stilt_hut(p, lamp=False):
         p.box((-0.75, F + 1.42, 1.75), (0.22, 0.3, 0.22), "dark", bevel=0.0)
         p.box((-0.75, F + 1.42, 1.75), (0.16, 0.24, 0.26), "glow", bevel=0.0)
         p.box((-0.75, F + 1.42, 1.75), (0.26, 0.24, 0.16), "glow", bevel=0.0)
+
+
+def rope_walk(p):
+    """A sagging rope walkway 8 m along x between two huts at floor height: plank slats threaded on two
+    ropes with posts at both ends, three slats missing. Decorative (no collider), hangs above head."""
+    rng = random.Random(77)
+    L = 8.0
+    n = 18
+    def sag(x):
+        return -0.55 * (1 - (2 * x / L) ** 2)
+    for i in range(n):
+        x = -L / 2 + 0.25 + i * (L - 0.5) / (n - 1)
+        if i in (6, 11, 12):
+            continue
+        p.box((x, sag(x), 0), (0.34, 0.05, 1.0 + rng.uniform(-0.05, 0.1)), "wood", bevel=0.0,
+              rot=(0, rng.uniform(-4, 4), 0))
+    for zz in (-0.5, 0.5):
+        for i in range(5):
+            x0 = -L / 2 + i * L / 5
+            x1 = x0 + L / 5
+            p.cyl((x0, sag(x0) + 0.9, zz), (x1, sag(x1) + 0.9, zz), 0.025, "dark", segs=4)
+        for i in (0, 4, 9, 14, 17):
+            x = -L / 2 + 0.25 + i * (L - 0.5) / (n - 1)
+            p.cyl((x, sag(x), zz), (x, sag(x) + 0.9, zz), 0.02, "dark", segs=3)
+    for sx in (-1, 1):
+        p.cyl((sx * L / 2, -0.1, -0.5), (sx * L / 2, 1.1, -0.5), 0.07, "bark", segs=5)
+        p.cyl((sx * L / 2, -0.1, 0.5), (sx * L / 2, 1.1, 0.5), 0.07, "bark", segs=5)
+
+
+def boardwalk_end(p):
+    """The snapped end of a boardwalk: two rotten bearers, planks stopping short at ragged lengths,
+    one plank hanging by a nail, two bare stubs of post, a moss tuft."""
+    rng = random.Random(83)
+    for z in (-0.55, 0.55):
+        p.cyl((-1.6, -0.05, z), (0.9, -0.12, z), 0.07, "bark", segs=5, r2=0.05)
+    for i in range(6):
+        x = -1.5 + i * 0.4
+        ln = 1.3 + (rng.uniform(-0.1, 0.1) if i < 4 else -0.35 * (i - 3))
+        p.box((x, 0.04, 0), (0.34, 0.06, ln), "wood", bevel=0.0, rot=(0, rng.uniform(-3, 3), 0))
+    p.box((0.9, -0.1, 0.35), (0.34, 0.05, 1.0), "wood", bevel=0.0, rot=(0, 8, -32))
+    for z in (-0.6, 0.6):
+        p.cyl((-1.7, -0.2, z), (-1.7, 0.55, z), 0.07, "bark", segs=5, r2=0.05)
+    p.box((-0.6, 0.09, 0.2), (0.5, 0.05, 0.3), "moss", bevel=0.02)
 
 
 def stilt_hut_lamp(p):
@@ -533,7 +596,7 @@ def stump(p):
 
 
 BUILDERS = {f.__name__: f for f in (boulder_s, boulder_m, boulder_l, cliff_a, cliff_b, cliff_c, spire_gate, waystone,
-                                    stilt_hut, stilt_hut_lamp, sunk_log, stump)}
+                                    stilt_hut, stilt_hut_lamp, sunk_log, stump, rope_walk, boardwalk_end)}
 
 
 def tri_count(ob):
