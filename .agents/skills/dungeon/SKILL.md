@@ -55,6 +55,11 @@ source with a reach check in `tools/blightroot_map.py`); its bot run is `check.s
    - They are roofed over and kept off the map until found; `secret_found` reports the count.
    - Every attack opens them (step 196): a new thing struck by blows joins `ShotBreak.GROUP` with `strike()`,
      `surface_distance()` and `hit_by_segment()` (copy `BreakableWall` / `RotBulb`), so rounds, spells and relic blasts reach it too.
+   - **Sealed (hidden-event) rooms** (step 264, GDD 09 Hidden-room events): cells marked `?` behind a one-cell neck,
+     meeting the floor through exactly one edge (check it in the map tool, as `blightroot_map.py` does), off a spot the
+     route never enters and not by an `event_backtrack` cell. `DungeonBase._seal_rooms` walls, roofs and hides them
+     with no extra code; `DungeonEvents` rolls 1-2 and opens them. A dungeon with its own `is_blocked` adds
+     `"?": return sealed_blocked(cell)`. New hidden-room events go in `DungeonEventKit.SEALED_KINDS` / `open_sealed`.
 6. **Map reveal:** cells uncover as you explore (`Minimap.reveal_around`); never reveal early.
 7. **Lighting:** `DUNGEON_LOOK` (the approved look, AGENTS.md); glow only on aether.
 8. **Hook-up:** the dungeon is its own place, built far from its field (never edge to edge):

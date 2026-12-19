@@ -5,6 +5,10 @@ extends SceneTree
 ##   tools/sh/render.sh event_gallery out.png <clutch|bloom|cocoon|tide|stumps|hermit> [start|live]
 ## "start": the event as it waits. "live": fired and advanced to its showiest moment (eggs pulsing,
 ## a spore pulse's red disc, the flood's warning then the pool, ...). Enemies are not spawned.
+## Step 264: `sealed` shows Blightroot Hollow's first sealed room (GDD 09 Hidden-room events) instead:
+##   tools/sh/render.sh event_gallery out.png sealed [start|tell|open]
+## "start" the plain wall from its alcove, "tell" mid-tell (dust, a crack of light), "open" the wall
+## down and the player in the mouth, the placeholder chest inside.
 
 var arena
 var frames := 0
@@ -25,13 +29,64 @@ func _initialize() -> void:
 	if args.size() > 2:
 		state = args[2]
 	arena = load("res://scenes/test_arena.tscn").instantiate()
-	arena.use_save = false
+	if kind == &"sealed":
+		var scratch := "user://sealed_gallery_%d.json" % OS.get_process_id()
+		SaveService.save(SaveService.load_progress(RegionDef.by_key("gloamfen").entry_fixture()), scratch)
+		arena.save_path = scratch
+	else:
+		arena.use_save = false
 	root.add_child(arena)
+
+
+var entered := false
+
+
+## The sealed-room view (Blightroot Hollow): forced open by hand, stepped on the events' own clock.
+func _sealed(player: PlayerController) -> bool:
+	if not entered:
+		if frames < 3:
+			return false
+		arena.travel_to_region(player, RegionDef.by_key("gloamfen").id)
+		arena.enter_dungeon(player)
+		entered = arena.dungeon is BlightrootHollow
+		frames = 0
+		return time > 90.0
+	var d := arena.dungeon as BlightrootHollow
+	var room: Dictionary = d.events.sealed[0]
+	if frames >= 5:
+		for e in arena.get_tree().get_nodes_in_group("enemies"):
+			if e.global_position.distance_to(player.global_position) < 30.0:
+				e.queue_free()
+	if frames == 5:
+		d.events.set_process(false)
+		room.kind = &"cache"
+		room.rolled = true
+		var front: Vector3 = d.layout.center_v(room.front)
+		var dir := Vector3(room.dir.x, 0, room.dir.y)
+		player.global_position = front + dir * 1.0 + Vector3(0, 0.1, 0) if state == "start" else front + Vector3(0, 0.1, 0)
+		player.snap_visual()
+		arena.rig.yaw = atan2(dir.x, dir.z) + PI * 0.5   # side-on: the wall across the frame
+		if state != "start":
+			d.events.advance(0.1)
+			d.events.advance(Tuning.SEALED_TELL * (0.6 if state == "tell" else 1.2))
+	if state == "tell" and frames > 5 and frames < 60:
+		room.wall.tell_left = Tuning.SEALED_TELL * 0.4   # hold the tell's middle while the dust rises
+		room.wall.advance(0.0)
+	if state == "open" and frames == 40:
+		player.global_position = d.layout.center_v(room.mouth).lerp(room.at, 0.4) + Vector3(0, 0.1, 0)
+		player.snap_visual()
+	if frames == 140:
+		root.get_viewport().get_texture().get_image().save_png(out_path)
+		print("saved ", out_path, " room ", room.mouth, " state ", room.wall.state, " chests ", d.events.chests.size())
+		return true
+	return time > 150.0
 
 
 func _process(delta: float) -> bool:
 	frames += 1
 	time += delta
+	if kind == &"sealed":
+		return _sealed(arena.player) if arena.player else time > 90.0
 	if arena.dungeon == null:
 		if arena.player:
 			arena.travel_to_region(arena.player, SaltmereFlats.ID)

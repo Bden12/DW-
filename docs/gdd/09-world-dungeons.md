@@ -536,7 +536,7 @@ are rolled per run, so old saves are unaffected. Blightroot Hollow rolls them ov
 
 ![Stump circle: gold glint, green wisps, plain moss](../screenshots/s134-event-stumps.png)
 
-### Hidden-room events (planned, Dec 2026)
+### Hidden-room events (planned, Dec 2026; HR-0 built, step 264)
 A second layer on top of the `e` alcove events: **side rooms that are walled off on most runs** and open only when their
 event rolls. On the map they are a new cell letter (a free one in `TileLayout`) behind a plain wall; unrolled, the wall
 stays solid and the room never shows on the minimap. Rolled, the opening is telegraphed (rumble, dust, a crack of light,
@@ -558,7 +558,15 @@ Build steps (one per session, each its own step number; tests in `tests/unit/tes
 `tools/event_gallery.gd`):
 - **HR-0** the hidden-room mechanism: the map letter, the sealed wall and its opening tell, rolling 1-2 a run, minimap
   reveal, the lasting-injury helper (one entry per effect, cleared on leaving), a test that unrolled rooms stay sealed.
-  Put the rooms in Blightroot Hollow first.
+  Put the rooms in Blightroot Hollow first. **Built (step 264):** glyph `?` (`TileLayout.SEALED`; each cluster is one
+  room meeting the floor through one cell edge, `TileLayout.sealed_rooms()`); `DungeonBase._seal_rooms` puts a plain
+  `SealedWall` (no cracks, no hint, not breakable), a roof and hidden map shapes on every one; `DungeonEvents` rolls
+  `Tuning.SEALED_PER_RUN` (1-2) from its own seeded rng (`forced_events` entries past the `e` spots pick them), opens a
+  rolled one when a player stands in front of it (`Tuning.SEALED_TELL` 1.5 s: rumble, dust, a crack of light) and keeps
+  them out of the minimap's event marks; `DungeonEventKit.SEALED_KINDS` holds one placeholder (`cache`, a chest).
+  Injuries: `StatusEffects.add_lasting(id)` from `Tuning.LASTING_INJURIES` (`injury` -15% move, `sand_choked` -10%
+  attack speed), a HUD trait (`st_injury`), cleared by `PlayerController.in_dungeon = false`. The Hollow has two, off
+  the alcoves at (33,13) and (16,32). Gallery: `render.sh event_gallery out.png sealed [start|tell|open]`.
 - **HR-1** Cave-in vault. **HR-2** Mimic hoard. **HR-3** Sinking sands (the quicksand zone and its sink meter belong in
   `FloorHazard` and GDD 14). **HR-4** Rift pocket. **HR-5** Beast's den (skill `enemy-kind` for the Elite's special).
 - Then: a balance check on the injury effects (`balance-pass`), and hidden rooms in the Crucible and the Spire.
