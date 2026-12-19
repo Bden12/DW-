@@ -12,6 +12,8 @@ const FOLIAGE := "res://scripts/visuals/shaders/foliage.gdshader"
 const TECH_PANEL := "res://scripts/visuals/shaders/tech_panel.gdshader"
 const MONOLITH := "res://scripts/visuals/shaders/monolith.gdshader"
 const VOID := "res://scripts/visuals/shaders/void.gdshader"
+const LAB_FLOOR := "res://scripts/visuals/shaders/lab_floor.gdshader"
+const LAB_WALL := "res://scripts/visuals/shaders/lab_wall.gdshader"
 
 static var _cache := {}
 
@@ -39,6 +41,8 @@ static func flagstone(stone: Color, moss: Color, moss_amount: float = 0.5) -> Sh
 
 static func stone_wall(stone: Color, moss: Color, vein: Color, wall_top: float, vein_share: float = 0.04,
 		style: int = 0) -> ShaderMaterial:
+	if style == 2:   # step 274: the Crucible's enamelled lab panels
+		return shader_material(LAB_WALL, {"panel_color": stone, "moss_color": moss, "wall_top": wall_top})
 	var params := {"stone_color": stone, "moss_color": moss, "vein_color": vein,
 		"wall_top": wall_top, "vein_share": vein_share}
 	if style != 0:
@@ -52,13 +56,21 @@ static func root_floor(earth: Color, moss: Color, root: Color, moss_amount: floa
 		"moss_amount": moss_amount})
 
 
+## The Crucible's floors (step 274): lab tiles in the rooms (0), steel deck in the corridors (1).
+static func lab_floor(tile: Color, moss: Color, moss_amount: float, style: int) -> ShaderMaterial:
+	return shader_material(LAB_FLOOR, {"tile_color": tile, "moss_color": moss, "moss_amount": moss_amount, "style": style})
+
+
 static func water(deep: Color, shallow: Color) -> ShaderMaterial:
 	return shader_material(WATER, {"deep_color": deep, "shallow_color": shallow})
 
 
-## Field areas: rock cliffs with a grass cap.
-static func cliff(rock: Color, strata: Color, grass: Color) -> ShaderMaterial:
-	return shader_material(CLIFF, {"rock_color": rock, "strata_color": strata, "grass_color": grass})
+## Field areas: rock cliffs with a grass cap. style 1 (step 274, Aetherworks): concrete retaining walls.
+static func cliff(rock: Color, strata: Color, grass: Color, style: int = 0) -> ShaderMaterial:
+	var params := {"rock_color": rock, "strata_color": strata, "grass_color": grass}
+	if style != 0:
+		params["style"] = style
+	return shader_material(CLIFF, params)
 
 
 ## Field areas: meadow with the track and sand painted by `mask` (see FieldArea), or with no

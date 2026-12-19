@@ -188,7 +188,7 @@ func test_the_field_builds_with_everything_on_it() -> void:
 
 func test_the_grounds_are_dressed_in_decayed_tech() -> void:
 	var f := _build(1, Enums.Mode.NORMAL)
-	for kind in ["moss", "conduit", "lamp", "vein", "domelet", "streak", "dome_vine", "dome_crack"]:
+	for kind in ["moss", "conduit", "lamp", "vein", "domelet", "container_vine", "lab_face", "roof_plant", "dome_vine", "dome_crack"]:
 		check(f.counts.get(kind, 0) > 0, "dressing: %s (%d)" % [kind, f.counts.get(kind, 0)])
 	check(f.counts.get("domelet", 0) <= AetherworksField.DOMELET_MAX, "few domelets")
 	f.queue_free()

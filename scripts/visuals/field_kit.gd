@@ -89,7 +89,7 @@ static func material(slot: String, theme: Dictionary) -> Material:
 	var m: Material
 	match slot:
 		"rock":
-			m = EnvMaterials.cliff(theme.rock, theme.strata, theme.cliff_grass)
+			m = EnvMaterials.cliff(theme.rock, theme.strata, theme.cliff_grass, theme.get("cliff_style", 0))
 		"stone":
 			m = EnvMaterials.stone_wall(theme.ruin, theme.cliff_grass, theme.vein, 20.0, 0.1)
 		"monolith":
