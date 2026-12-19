@@ -6,7 +6,8 @@ extends SceneTree
 ## "start": the event as it waits. "live": fired and advanced to its showiest moment (eggs pulsing,
 ## a spore pulse's red disc, the flood's warning then the pool, ...). Enemies are not spawned.
 ## Step 264: `sealed` shows Blightroot Hollow's first sealed room (GDD 09 Hidden-room events) instead:
-##   tools/sh/render.sh event_gallery out.png sealed [cache|vault] [start|tell|open|collapse]
+##   tools/sh/render.sh event_gallery out.png sealed [cache|vault|sands|den] [start|tell|open|collapse|sink]
+##   (den, step 272: `open` shows the Elite, its sac, a vent mid-warning and the pool's next ring)
 ## "start" the plain wall from its alcove, "tell" mid-tell (dust, a crack of light), "open" the wall
 ## down and the player in the mouth with the room's event inside (default `cache`, HR-0's chest).
 ## Step 266: `vault` (the cave-in vault, its chests), and "collapse": the first chest opened and the
@@ -64,7 +65,7 @@ func _sealed(player: PlayerController) -> bool:
 	var room: Dictionary = d.events.sealed[0]
 	if frames >= 5:
 		for e in arena.get_tree().get_nodes_in_group("enemies"):
-			if e.global_position.distance_to(player.global_position) < 30.0:
+			if e.global_position.distance_to(player.global_position) < 30.0 and not e.has_meta(&"den"):
 				e.queue_free()
 	if frames == 5:
 		d.events.set_process(false)
@@ -72,7 +73,7 @@ func _sealed(player: PlayerController) -> bool:
 		room.rolled = true
 		var front: Vector3 = d.layout.center_v(room.front)
 		var dir := Vector3(room.dir.x, 0, room.dir.y)
-		var inside_view := state == "open" or state == "collapse" or state == "closing"
+		var inside_view := state == "open" or state == "collapse" or state == "sink" or state == "closing"
 		player.global_position = front + dir * 1.5 + Vector3(0, 0.1, 0) if not inside_view else front + Vector3(0, 0.1, 0)
 		player.snap_visual()
 		# Looking at the wall's face (start, tell); side-on once it is down, so the room shows beside you.
@@ -98,7 +99,7 @@ func _sealed(player: PlayerController) -> bool:
 		room.rift.t = Tuning.RIFT_TIME - 6.0
 		room.rift.tick = 6
 		d.events.advance(0.1)
-	if (state == "open" or state == "collapse" or state == "closing") and frames == 40:
+	if (state == "open" or state == "collapse" or state == "sink" or state == "closing") and frames == 40:
 		player.global_position = d.layout.center_v(room.mouth).lerp(room.at, 0.4) + Vector3(0, 0.1, 0)
 		player.snap_visual()
 	if state == "collapse" and frames == 41 and room.has("vault"):
@@ -114,6 +115,41 @@ func _sealed(player: PlayerController) -> bool:
 			room.vault.rock_t = Tuning.VAULT_ROCK_EVERY
 			d.events.advance(0.02)
 			d.events.advance(Tuning.VAULT_ROCK_WARN * 0.5)   # caught half-closed
+	if sealed_kind == &"den" and (state == "open" or state == "collapse") and room.has("den") and frames > 41:
+		# Step 272 (HR-5): hold a vent mid-warning and the pool's next ring, the Elite held in view.
+		player.hp = player.max_hp
+		var den: Dictionary = room.den
+		if frames == 42:
+			var e := BeastsDen.elite_of(room)
+			if e:
+				e.global_position = room.at + Vector3(0, 0.1, 0)
+				e.set_physics_process(false)
+			for v in den.vents:
+				v.t = Tuning.DEN_VENT_REST
+			den.pool_t = Tuning.DEN_POOL_STEP
+		if frames < 100:
+			d.events.advance(0.02)
+			for v in den.vents:
+				if v.warn != null:
+					v.t = minf(v.t, Tuning.DEN_VENT_WARN * 0.6)
+			den.pool_t = minf(den.pool_t, Tuning.DEN_VENT_WARN * 0.5)
+	# Step 270: the sands' view: wading in the middle of the sand with the meter at about 0.7 and the
+	# vortex's red lip showing round the plinth.
+	if state == "sink" and room.has("sands") and frames > 40 and frames < 140:
+		player.hp = player.max_hp
+		if frames == 41:
+			room.sands.t = Tuning.SAND_VORTEX_AFTER
+			room.sands.started = true
+			d.events.advance(0.02)
+			var cr: Array = room.sands.slabs.filter(func(sl): return sl.cracked)
+			if not cr.is_empty():
+				cr[0].state = &"shaking"
+				cr[0].t = 0.2
+			var spot: Vector3 = room.sands.slabs[room.sands.slabs.size() - 1].at + Vector3(1.6, 0, 1.4)
+			player.global_position = spot + Vector3(0, 0.1, 0)
+			player.snap_visual()
+		for hz in room.sands.hazards:
+			hz._sink[player.get_instance_id()] = 0.7
 	if frames == 140:
 		root.get_viewport().get_texture().get_image().save_png(out_path)
 		print("saved ", out_path, " room ", room.mouth, " state ", room.wall.state, " chests ", d.events.chests.size())

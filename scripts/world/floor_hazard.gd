@@ -13,6 +13,10 @@ extends Node3D
 ##            Poisoned - damage over time that keeps ticking after you leave. Then it re-arms.
 ##   TOXIC  - a toxic pool (Dark; swamp set, GDD 14). A zone like mire (half speed) that bubbles up
 ##            when you wade in (a short warning), then keeps a weaker Poison refreshed while you stand in it.
+##   SAND   - quicksand (hidden-room Sinking sands, GDD 14). A zone like the mire, but you sink: a meter
+##            fills while you stand or crawl in it (Tuning.SAND_*) and bleeds while you keep moving,
+##            jump or stand on a slab (`safe_above`). Full: `sunk` fires and the meter resets (the
+##            event drags you out). `pull` swirls whoever is in it toward `pull_to` (the vortex).
 ##   ROOTS  - grasping roots (swamp set). A pressure trap: step on it and the roots rustle (a red ring
 ##            closes over 0.8 s), then snap shut and Bind you for 1.5 s (never longer, never stacked).
 ##            Then they re-arm. Never placed in Normal ambush rooms (GDD 14).
@@ -31,8 +35,10 @@ extends Node3D
 signal hurt(player: PlayerController, amount: float)
 ## A valve (or a test) switched this hazard on or off.
 signal toggled(on: bool)
+## SAND: the sink meter of `player` filled.
+signal sunk(player: PlayerController)
 
-enum Kind { SHOCK, GEYSER, MIRE, POISON, TOXIC, ROOTS, COOLANT, CONVEYOR }
+enum Kind { SHOCK, GEYSER, MIRE, POISON, TOXIC, ROOTS, COOLANT, CONVEYOR, SAND }
 enum Trap { ARMED, HISSING, CLOUD, SPENT }
 enum Phase { OFF, WARN, LIVE }
 
@@ -132,6 +138,12 @@ var _jets: GPUParticles3D
 var _spores: GPUParticles3D
 var _cloud_ring: MeshInstance3D
 var _ripples: Array = []          # Vector4(local x, local z, age, strength), newest last
+var _sink := {}                   # SAND: player instance id -> sink meter 0..1
+var _mounds := {}                 # SAND: player instance id -> the sand rising round its legs
+var _beat := 0.0
+## SAND: the vortex's pull (m/s) toward `pull_to`; 0 = still sand.
+var pull := 0.0
+var pull_to := Vector3.ZERO
 var _wade := {}                   # player instance id -> where its last ripple started
 var _last_phase: Phase = Phase.OFF
 ## A spore cloud with no plate (spore_cloud: a Mirebulb's death): bursts at once, frees itself after.
@@ -251,6 +263,8 @@ func advance(delta: float, players = null) -> void:
 		Kind.MIRE:
 			for p in _players_on():
 				p.apply_terrain(MIRE_SLOW)
+		Kind.SAND:
+			_update_sand(delta)
 		Kind.POISON:
 			_update_poison(delta)
 		Kind.TOXIC:
@@ -560,6 +574,48 @@ func _set_trap(t: Trap) -> void:
 		_cloud_ring.visible = t == Trap.CLOUD
 
 
+# --- Quicksand ----------------------------------------------------------------------------------
+
+## The sink meter (0..1) of `p` here.
+func sink_of(p: Node) -> float:
+	return _sink.get(p.get_instance_id(), 0.0)
+
+
+## Wading in: a little slower, and the meter fills while you stand or crawl (under SAND_MOVE_SPEED);
+## it bleeds while you move on, jump (`safe_above` takes you off the sand) or leave. A full meter
+## fires `sunk` and empties. The vortex's pull shoves whoever is in the sand toward `pull_to`.
+func _update_sand(delta: float) -> void:
+	var on := _players_on()
+	var ids := {}
+	for p in on:
+		var id: int = p.get_instance_id()
+		ids[id] = true
+		p.apply_terrain(Tuning.SAND_SLOW)
+		var v: Vector3 = p.velocity
+		var slow := Vector2(v.x, v.z).length() < Tuning.SAND_MOVE_SPEED
+		var m: float = _sink.get(id, 0.0)
+		m = m + delta / Tuning.SAND_SINK_TIME if slow else m - delta * Tuning.SAND_BLEED
+		_sink[id] = clampf(m, 0.0, 1.0)
+		if pull > 0.0:
+			var to := pull_to - _pos(p)
+			to.y = 0
+			if to.length() > 0.6:
+				p.shove(to.normalized() * pull)
+		if _sink[id] >= 1.0:
+			_sink[id] = 0.0
+			sunk.emit(p)
+	for id in _sink.keys():
+		if not ids.has(id):
+			_sink[id] = maxf(_sink[id] - delta * Tuning.SAND_BLEED, 0.0)
+	_beat -= delta
+	var top := 0.0
+	for id in _sink:
+		top = maxf(top, _sink[id])
+	if top > 0.5 and _beat <= 0.0:
+		_beat = lerpf(1.0, 0.45, (top - 0.5) * 2.0)
+		_sound("sand_heartbeat", -2.0)
+
+
 # --- Toxic pool ------------------------------------------------------------------------------
 
 ## A zone: half speed, and bubbling for TOXIC_WARN seconds after you wade in (the warning), then a
@@ -657,6 +713,8 @@ func _build_visual() -> void:
 			_build_conveyor()
 		Kind.MIRE:
 			_build_mire()
+		Kind.SAND:
+			_build_sand()
 		Kind.POISON:
 			_build_spores()
 		Kind.TOXIC:
@@ -1068,6 +1126,8 @@ func _animate(delta: float) -> void:
 			_animate_conveyor()
 		Kind.MIRE:
 			_animate_mire(delta)
+		Kind.SAND:
+			_animate_sand(delta)
 		Kind.POISON:
 			_animate_spores()
 		Kind.TOXIC:
@@ -1128,6 +1188,55 @@ func _animate_geyser() -> void:
 	if _steam:
 		_steam.emitting = active
 		_steam.speed_scale = 1.0 + 2.0 * warn
+
+
+## Quicksand: a pale, slightly dished sheet with a darker damp stain at its edge.
+func _build_sand() -> void:
+	var damp := GroundFx.decal(GroundFx.Shape.RECT, GroundFx.Mode.STAIN, size * 0.5 + Vector2(0.3, 0.3),
+			Color.BLACK, Color(0.3, 0.24, 0.12, 0.4), 0.5, 0.01)
+	add_child(damp)
+	var m := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = size
+	m.mesh = pm
+	m.material_override = EnvMaterials.flat(Color(0.8, 0.7, 0.5))
+	m.position.y = 0.02
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(m)
+	_panel = m
+
+
+## The sand rises up whoever is sinking (a pale cuff at the feet that grows with the meter), and
+## whoever wades leaves a ripple. Meter 0 frees the cuff.
+func _animate_sand(_delta: float) -> void:
+	if not is_inside_tree():
+		return
+	for p in _players_on():
+		var id: int = p.get_instance_id()
+		var k: float = _sink.get(id, 0.0)
+		var mound: MeshInstance3D = _mounds.get(id)
+		if k > 0.02 and mound == null:
+			mound = MeshInstance3D.new()
+			var cm := CylinderMesh.new()
+			cm.top_radius = 0.5
+			cm.bottom_radius = 0.7
+			cm.height = 1.0
+			mound.mesh = cm
+			mound.material_override = EnvMaterials.flat(Color(0.82, 0.72, 0.5))
+			mound.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(mound)
+			_mounds[id] = mound
+		if mound != null:
+			mound.global_position = _pos(p) + Vector3(0, k * 0.9 * 0.5, 0)
+			mound.scale = Vector3(1, maxf(k * 0.9, 0.01), 1)
+			mound.visible = k > 0.02
+	for id in _mounds.keys():
+		if sink_of_id(id) <= 0.02 and is_instance_valid(_mounds[id]):
+			(_mounds[id] as Node3D).visible = false
+
+
+func sink_of_id(id: int) -> float:
+	return _sink.get(id, 0.0)
 
 
 func _animate_mire(delta: float) -> void:
@@ -1202,7 +1311,7 @@ func _animate_spores() -> void:
 
 ## Minimap shape kind for this hazard.
 func map_kind() -> String:
-	return ["shock", "vent", "mire", "poison", "toxic", "roots", "coolant", "conveyor"][kind]
+	return ["shock", "vent", "mire", "poison", "toxic", "roots", "coolant", "conveyor", "sand"][kind]
 
 
 # --- Lab set (plan row R3-02) -------------------------------------------------------------------

@@ -20,6 +20,7 @@ extends SceneTree
 ##   geyser  — a geyser vent erupting
 ##   storm   — the Spire Leviathan's lightning storm, then its topple
 ##   crown   — the crown breaks and the arena floods (phase 3)
+##   lab     — region 3: a crane move over the Aetherworks Grounds, the lab dome and the campus ring (R3-20)
 ##   title   — the title screen's logo over the live backdrop (the end card)
 ## Usage (Movie Maker, Vulkan, xvfb): see tools/sh/trailer.sh.
 ##   godot --path . --write-movie out.avi --fixed-fps 30 --script res://tools/trailer.gd -- <shot> <seconds>
@@ -79,7 +80,14 @@ func _process(delta: float) -> bool:
 		return frames >= 40 + int(seconds * FPS)
 	var in_camp: bool = shot in CAMP_SHOTS
 	if frames == 1 and not in_camp:
-		arena.travel_to_region(arena.player, SaltmereFlats.ID)
+		if shot == "lab":   # region 3 opens after the Hollow's clear: give this throwaway profile both clears
+			var fen := RegionDef.by_id(GloamfenField.ID)
+			var aw := RegionDef.by_id(AetherworksField.ID)
+			arena.progress.record_clear(fen.unlock_after, 900.0, Enums.Mode.NORMAL)
+			arena.progress.record_clear(aw.unlock_after, 900.0, Enums.Mode.NORMAL)
+			arena.travel_to_region(arena.player, aw.id)
+		else:
+			arena.travel_to_region(arena.player, SaltmereFlats.ID)
 		return false
 	if in_camp:
 		if arena.camp == null or not arena.camp.is_inside_tree():
@@ -132,10 +140,12 @@ func _setup(player: PlayerController) -> void:
 	if shot in CAMP_SHOTS:
 		_setup_camp(player)
 		return
-	var f: SaltmereFlats = arena.field
-	var l := f.layout
+	var l: TileLayout = arena.field.layout
+	var f = arena.field
 	var at := Vector3.ZERO
 	match shot:
+		"lab":
+			at = l.center(25, 42)   # the Cargo Dock's track, the dome ahead (tools/benchmark.gd's `aetherworks` view)
 		"vista":
 			at = l.center(30, 21)
 			arena.apply_look(1.0)
@@ -287,6 +297,8 @@ static func _cr(p0: float, p1: float, p2: float, p3: float, t: float) -> float:
 func _act(player: PlayerController, t: float, tc: float, delta: float) -> void:
 	var rig: CameraRig = arena.rig
 	match shot:
+		"lab":
+			_cam(tc, [[0.0, V(-10, 3, 12), 20, 12, 24, 52], [7.0, V(2, 8, -8), 34, 38, 56, 42]], _anchor)
 		"vista":
 			_cam(tc, [[0.0, V(-9, 2, 9), 22, 11, 22, 52], [7.0, V(0, 6, -4), 30, 40, 54, 42]], _anchor)
 		"gate":

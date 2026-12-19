@@ -10,6 +10,7 @@ OUT="${1:-docs/trailer/shardfall_trailer.mp4}"; shift || true
 DIR="${TRAILER_DIR:-/tmp/trailer}"; mkdir -p "$DIR"
 # shot:seconds, in trailer order
 SHOTS=(vista:7 gate:5 camp:10 chasm:5 meteor:5 fight:8 parry:5 weapons:9 reward:6 evolve:5 ambush:7 shock:4 geyser:4 storm:11 crown:11 title:8)
+# Not in the cut yet (R3-20): lab:7, region 3 (record it with `trailer.sh <out> lab:7`; trailer_cut.py CUT has no row for it)
 [ $# -gt 0 ] && SHOTS=("$@")
 W=1280; H=720
 for s in "${SHOTS[@]}"; do

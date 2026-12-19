@@ -297,3 +297,23 @@ rim (3 blows or a round break it): *Shield emitter* (takes 60% damage while it s
 no Overseer needed; break the arm and it does not). A broken module pays one extra loot roll on the kill (`Enemy.module_broken`).
 
 Sounds: `overseer_order`, `overseer_focus`. Models: `overseer` (9.5k tris), `guard_drone` (4.2k), `repair_drone` (5.4k). Bot counters: `Enemy.lockdowns`, `Enemy.focus_calls`.
+
+## Region 3 roster (R3-20, after R3-19: no retune)
+*Written at R3-20 from `main` after R3-19 (step 265) closed with no retune: the numbers are the shipped ones, Normal only measured; Hard is not.*
+
+| Kind | Role, element | Family | HP (base +per level) | Where | Rule that matters |
+|---|---|---|---|---|---|
+| Sentry | ranged, Thunder | robot, 3 plates | 110 +14 | Test Range towers, Crucible posts | rooted; red sight line locks, then a heavy shot |
+| Bulwark | melee guard, none | robot, 4 plates | 210 +24 | Reactor Yard, racks, siege | front shield; ground-pound and charge |
+| Overseer | commander, Thunder | robot, 2 plates | 175 +21 | doors' warband, siege wave 7 | Reboots wrecks within 10 m; Lockdown posts |
+| Guard Drone | support, Thunder | robot | 55 +7 | with the Overseer | shields it while alive |
+| Repair Drone | support, Thunder | robot | 58 +7.5 | with the Overseer, Specimen Zero's fight | healing ring |
+| Voltoad | melee, Thunder | experiment | 210 +24 | Reactor Yard overflow, tank hall | flop leaves a shock puddle |
+| Splicerling | melee, Thunder | experiment | 34 +4.8 | tank hall, siege columns | drains MP; packs |
+| Cablestalker | melee, Thunder | experiment | 114 +15.6 | conduits, tank hall | runs the floor conduits, snares |
+| Patient Nine | mini-boss, Thunder | experiment | 1,150 +100 | Crucible pen `F` | pipe run, graft surge |
+| Custodian | mini-boss, Thunder | robot, 6 plates | 1,350 +115 | Crucible gantry `U` | Lockdown, sweep, vent |
+| Specimen Zero | boss, Thunder | experiment in a harness | 3,900 +250 | arena `M` | GDD 18 |
+
+Robots have plates, take half Poison/Bleed and short-circuit under Shock (Robots 1); experiments take Burn x1.5 (Patient Nine's row above).
+Reward multipliers: Sentry 1.5, Bulwark 2.0, Overseer 2.6, Voltoad 1.8, Cablestalker 1.3, Splicerling 0.42, drones 1.2.

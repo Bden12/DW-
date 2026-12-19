@@ -100,6 +100,8 @@ const SOUNDS := {
 	"vault_rock_warn": 0.9, "vault_rock_fall": 0.9, "vault_rumble": 1.6, "vault_seal": 2.0,
 	# Step 271 (GDD 09 Rift pocket): the rift's hum, a tick for each of its last seconds, its closing.
 	"rift_hum": 1.6, "rift_tick": 0.2, "rift_close": 1.8,
+	# Step 270 (GDD 09 Sinking sands): sand pouring, a muffled heartbeat while you sink, the drag under, a slab cracking, a mound rising.
+	"sand_pour": 1.6, "sand_heartbeat": 0.5, "sand_drag": 1.6, "slab_crack": 0.5, "sand_ripple": 1.0,
 	"geyser_rumble": 1.2, "geyser_burst": 1.3, "spore_hiss": 0.95, "spore_burst": 0.9,
 	"step_mire": 0.3,
 	# Step 123 (GDD 14 swamp set): a toxic pool's bubbling, grasping roots creaking and snapping shut.
@@ -879,6 +881,33 @@ static func render(name: String, variant: int = 0) -> PackedFloat32Array:
 			_sweep_noise(buf, rng, j.call(1800.0), j.call(120.0), 0.5)
 			_thump_at(buf, j.call(0.5, 0.05), j.call(80.0), 30.0, j.call(0.3), 1.0)
 			_grains(buf, rng, 0.45, j.call(1.2), 26, j.call(2800.0), 0.3)
+		"sand_pour":
+			# A long hiss of falling sand with a low settling hum under it.
+			_noise_band(buf, rng, 0.0, j.call(1.5, 0.05), 2500.0, 7000.0, 0.35)
+			_noise_band(buf, rng, 0.1, j.call(1.3, 0.05), 800.0, 2400.0, 0.25)
+			_swell(buf, 0.0, j.call(1.4, 0.05), 0.5, j.call(45.0), j.call(60.0), 1.0, 0.4)
+			_grains(buf, rng, 0.0, j.call(1.4), 30, j.call(3000.0), 0.18)
+		"sand_heartbeat":
+			# Muffled, as if heard through sand: two low thumps.
+			_thump(buf, j.call(62.0), j.call(34.0), j.call(0.12), 0.9)
+			_thump_at(buf, j.call(0.2, 0.1), j.call(56.0), 32.0, j.call(0.12), 0.65)
+			_noise_band(buf, rng, 0.0, j.call(0.3), 0.0, 180.0, 0.2)
+		"sand_drag":
+			# Pulled under: a heavy slide, a gulp of grit, a muffled thud.
+			_noise_band(buf, rng, 0.0, j.call(0.9), 200.0, 1500.0, 0.5)
+			_swell(buf, 0.0, j.call(0.9, 0.05), 0.4, j.call(120.0), j.call(40.0), 1.0, 0.7)
+			_grains(buf, rng, 0.0, j.call(0.9), 26, j.call(1800.0), 0.3)
+			_thump_at(buf, 0.7, j.call(70.0), 30.0, j.call(0.15), 0.8)
+		"slab_crack":
+			# Stone splitting: a sharp crack, then grit.
+			_transient(buf, rng, j.call(0.004), 2200.0, 0.8)
+			_modal(buf, j.call(420.0, 0.12), [1.0, 1.9, 3.1], [0.05, 0.04, 0.02], [0.2, 0.12, 0.08])
+			_grains(buf, rng, 0.03, j.call(0.4), 14, j.call(2600.0), 0.25)
+		"sand_ripple":
+			# Something stirs under the sand: a slow hiss with a grinding rise.
+			_noise_band(buf, rng, 0.0, j.call(0.9), 400.0, 2200.0, 0.3)
+			_swell(buf, 0.0, j.call(0.9, 0.05), 0.7, j.call(55.0), j.call(90.0), 1.0, 0.5)
+			_grains(buf, rng, 0.1, j.call(0.7), 16, j.call(1600.0), 0.2)
 		"rise_crack":
 			# Something climbing out of the floor: slow cracking, stone grinding, a wet heave.
 			for k in 5:
