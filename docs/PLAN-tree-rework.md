@@ -101,7 +101,7 @@ Magmaul status: all notables picked.
 | T1 | BuildEvents conditions, modifiers, effects and keystone locks (★ list above), unit tests | unit tests, `--full` — **built, step 241** |
 | T1b | Ember Trail (a friendly fire trail: hazard node, VFX, sound); moved out of T1 | unit + `--smoke` |
 | T2 | `PassiveTree` web layout, either/or hubs, paid hub swap, lock-on-evolve, 100% save migration | `--full` — **built, step 241** |
-| T3 | Content: three trees, themed smalls; name check vs traits, ascendancy, element trees, chips | unit + `--smoke` |
+| T3 | Content: three trees, themed smalls; name check vs traits, ascendancy, element trees, chips | unit + `--smoke` — **built, step 251** |
 | T4 | Radial map page (GDD 16, `ui-feature`, `menu-fit`) | `screenshot_camp` + menu-fit |
 | T5 | Balance pass (skill `balance-pass`); GDD 22 updated (`docs-sync`) | balance runs |
 Avalanche (combo cap) touches every weapon family's `MoveSets` and finisher chips/relics/Prime: test it
@@ -140,3 +140,14 @@ means every hook reads as before. Content (T3) writes, for example:
   `Tuning.TREE_VERSION` to 2** in the same commit that swaps the content in.
 - The web layout itself (3 hubs, 6 paths, 3 keystones) is built by T3's content builder, with hub pairs linked to the
   start and to both of their paths, so a swap never strands a path.
+
+## T3 built (step 251)
+- `PassiveTrees._web` lays each form as 34 nodes: start, 3 hubs (either/or pairs `<hub>_a`/`<hub>_b`, `hub` group), 6 paths
+  (`<from>_<to>_0..3`: three themed smalls, then the notable) and 3 keystones (`key_0..2`, `key_i` between hub i and hub i+1).
+  Hub order: Cindrel ember, claw, spark; Pyrefang fang, haste, flame; Magmaul fist, wall, quake.
+- Smalls keep a 3-5% stat share and add one small modifier (crit chance, status duration, parry window, ...); keystone drawbacks are a
+  lock/mod plus, for stat drawbacks, a negative `pct` (the only negative shares allowed).
+- **Ember Trail (T1b, step 250)**: the node exists (Haste->Flame notable) with the inert rule `{mod: ember_trail, v: 1}`. T1b makes the
+  trail read `mod(&"ember_trail")` while the player is Hastened.
+- `Tuning.TREE_VERSION` is 2: older saves get every form-tree shard back. `BuildPresets.ROUTES` replaces the old arms (hub, path, keystone).
+- `test_names_are_unique_and_clear_of_other_systems` is the name check (traits, ascendancy, element trees, trigger chips).

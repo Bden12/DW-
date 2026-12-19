@@ -1,10 +1,12 @@
 class_name PassiveTrees
 extends RefCounted
-## The trees themselves (step 158 framework, step 164 content, Builds B7). Each form has 35 nodes: the free
-## start, four arms of 4 small + 1 side small stat nodes, 2 notables and 1 keystone, and 2 bridge notables
-## that join neighbouring arms. Small nodes are % (GDD 22: "+6% HP", never a flat stat); notables and keystones
-## are rules in the shared trigger language. Later trees must not repeat earlier ones, so Pyrefang and Magmaul
-## lean on different stats and triggers than Cindrel. Prices are Tuning.TREE_COST, provisional until B15.
+## The trees themselves (step 158 framework, step 164 content, Builds B7; rebuilt as webs in step 251, tree rework T3,
+## docs/PLAN-tree-rework.md). Each form has 34 nodes: the free start, three hubs (each an either/or PAIR of notables,
+## `hub` group, swapped at camp for gold), six paths (one from each hub toward each neighbour: 3 themed smalls and a
+## notable) and three keystones where two paths meet (a rule plus a drawback). Smalls keep a small % stat share
+## (GDD 22: "+6% HP", never flat) and add one themed modifier; hubs, notables and keystones speak the shared
+## trigger/modifier language of BuildEvents. Names are unique across form trees and clear of traits, ascendancy,
+## element trees and chips (test_passive_trees). Prices are Tuning.TREE_COST, tuned in plan row T5.
 
 const P := preload("res://scripts/progression/passive_tree.gd")
 const S := Enums.Stat
@@ -49,18 +51,30 @@ static func trees_for(p: PlayerProgress) -> Array:
 	return out
 
 
-const _R := [0.16, 0.30, 0.45, 0.58, 0.70, 0.84, 0.98]   ## trunk radii: small small NOTABLE small small NOTABLE KEY
+
+const _RING := [0.38, 0.54, 0.70, 0.84]   ## path radii: small small small NOTABLE (then the keystone at 0.98)
+const _HUB_R := 0.22
+const _HUB_DEG := [-90.0, 30.0, 150.0]    ## hub i sits here; keystone i is 60 degrees on, between hub i and hub i+1
 
 
-static func _s(label: String, stat: int, share: float, stat2: int = -1, share2: float = 0.0) -> Dictionary:
-	var pct := {stat: share}
-	if stat2 >= 0:
-		pct[stat2] = share2
-	return {"name": label, "kind": P.SMALL, "pct": pct, "text": "", "rule": {}}
+static func _m(key: StringName, v: float, conds: Array = [], extra: Dictionary = {}) -> Dictionary:
+	var r := {"mod": key, "v": v}
+	if not conds.is_empty():
+		r["conds"] = conds
+	r.merge(extra)
+	return r
 
 
-static func _n(label: String, text: String, rule: Dictionary, kind: StringName = P.NOTABLE) -> Dictionary:
-	return {"name": label, "kind": kind, "pct": {}, "text": text, "rule": rule}
+## A themed small: a small % stat share plus (optionally) one small modifier, with the line that says so.
+static func _t(label: String, stat: int, share: float, what: String = "", rule: Dictionary = {}) -> Dictionary:
+	var text := "+%d%% %s" % [roundi(share * 100.0), GearItem.STAT_SHORT[stat]]
+	if what != "":
+		text += ", " + what
+	return {"name": label, "kind": P.SMALL, "pct": {stat: share}, "text": text, "rule": rule}
+
+
+static func _n(label: String, text: String, rule, kind: StringName = P.NOTABLE, pct: Dictionary = {}) -> Dictionary:
+	return {"name": label, "kind": kind, "pct": pct, "text": text, "rule": rule}
 
 
 static func _r(trigger: StringName, effect: Dictionary, chance := 1.0, conds: Array = [], every := 0) -> Dictionary:
@@ -82,165 +96,209 @@ static func _buff(status: int, secs: float) -> Dictionary:
 	return {"kind": "buff_self", "status": status, "secs": secs}
 
 
-## Lays four arms round the start. Each arm is {id, deg, trunk: 7 specs, side: 1 small spec}; bridges are
-## {id, a, b, spec} joining the 4th trunk node of two arms. The tree is plain data from here on.
-static func _build(form: StringName, label: String, arms: Array, bridges: Array) -> PassiveTree:
+## Lays the web. `hubs`: 3 x {id, name, a: spec, b: spec} (the either/or pair); `keys`: 3 keystone specs, keys[i]
+## between hub i and hub i+1; `paths`: 6 x {toward: notable spec, smalls: [3 specs]} in the order hub0->hub1,
+## hub1->hub0, hub1->hub2, hub2->hub1, hub2->hub0, hub0->hub2. The tree is plain data from here on.
+static func _web(form: StringName, label: String, hubs: Array, keys: Array, paths: Array) -> PassiveTree:
 	var list: Array = [P.node(&"start", "Banked coals", P.START, Vector2.ZERO, [], "Where the tree begins.")]
-	var pos := {}
-	for arm in arms:
-		var dir := Vector2.from_angle(deg_to_rad(float(arm.deg)))
-		var side := dir.rotated(PI / 2.0)
-		for i in 7:
-			var id := StringName("%s%d" % [arm.id, i])
-			var spec: Dictionary = arm.trunk[i]
-			var links: Array = [StringName("%s%d" % [arm.id, i + 1])] if i < 6 else []
-			if i == 0:
-				list[0].links.append(id)
-			var at: Vector2 = dir * float(_R[i])
-			pos[id] = at
-			if i == 1:
-				links.append(StringName("%ss" % arm.id))
-			list.append(P.node(id, spec.name, spec.kind, at, links, spec.text, spec.pct, spec.rule))
-		var sp: Dictionary = arm.side
-		var sat: Vector2 = dir * float(_R[1] + 0.12) + side * 0.17
-		list.append(P.node(StringName("%ss" % arm.id), sp.name, sp.kind, sat, [], sp.text, sp.pct, sp.rule))
-	for b in bridges:
-		var mid: Vector2 = ((pos[StringName(b.a)] + pos[StringName(b.b)]) * 0.5)
-		var sp: Dictionary = b.spec
-		list.append(P.node(StringName(b.id), sp.name, sp.kind, mid * 0.9, [StringName(b.a), StringName(b.b)], sp.text, sp.pct, sp.rule))
+	var first_of := {}   ## "i>j" -> id of that path's first node
+	for i in 3:
+		var j := (i + 1) % 3
+		var k := (i + 2) % 3
+		for leg in [[i, j, 0], [i, k, 1]]:   ## the path hub i sends toward hub j (toward keystone i, or keystone k)
+			var key_i: int = i if leg[2] == 0 else k
+			var spec: Dictionary = _path_for(paths, i, leg[2])
+			var sign := 1.0 if leg[2] == 0 else -1.0
+			for s in 4:
+				var id := StringName("%s_%s_%d" % [hubs[i].id, hubs[leg[1]].id, s])
+				var node: Dictionary = spec.smalls[s] if s < 3 else spec.toward
+				var ang: float = _HUB_DEG[i] + sign * 60.0 * (0.2 + 0.15 * s)
+				var at := Vector2.from_angle(deg_to_rad(ang)) * float(_RING[s])
+				var links: Array = []
+				if s == 3:
+					links.append(StringName("key_%d" % key_i))
+				list.append(P.node(id, node.name, node.kind, at, links, node.text, node.pct, node.rule))
+				if s == 0:
+					first_of["%d>%d" % [i, leg[1]]] = id
+				else:
+					list[list.size() - 2].links.append(id)   # the node before links on to this one
+	for i in 3:
+		var side: Array = ["a", "b"]
+		for n in 2:
+			var spec: Dictionary = hubs[i][side[n]]
+			var ang: float = _HUB_DEG[i] + (-14.0 if n == 0 else 14.0)
+			var links: Array = [&"start", first_of["%d>%d" % [i, (i + 1) % 3]], first_of["%d>%d" % [i, (i + 2) % 3]]]
+			var node := P.node(StringName("%s_%s" % [hubs[i].id, side[n]]), spec.name, P.NOTABLE,
+				Vector2.from_angle(deg_to_rad(ang)) * _HUB_R, links, spec.text, spec.pct, spec.rule)
+			node["hub"] = StringName(hubs[i].id)
+			list.append(node)
+	for i in 3:
+		var ks: Dictionary = keys[i]
+		list.append(P.node(StringName("key_%d" % i), ks.name, P.KEY,
+			Vector2.from_angle(deg_to_rad(float(_HUB_DEG[i]) + 60.0)) * 0.98, [], ks.text, ks.pct, ks.rule))
 	return P.make(form, label, Tuning.TREE_RING_SPEND, list)
 
 
-# --- Cindrel: the first embers. Plain stats and the simplest triggers; the other trees build on top. -------------
+## paths come as [hub0->hub1, hub1->hub0, hub1->hub2, hub2->hub1, hub2->hub0, hub0->hub2]; hub i's own two legs
+## are "toward the next hub" (leg 0) and "toward the previous hub" (leg 1).
+static func _path_for(paths: Array, i: int, leg: int) -> Dictionary:
+	match [i, leg]:
+		[0, 0]: return paths[0]
+		[1, 1]: return paths[1]
+		[1, 0]: return paths[2]
+		[2, 1]: return paths[3]
+		[2, 0]: return paths[4]
+	return paths[5]   # [0, 1]: hub0 -> hub2
+
+
+# --- Cindrel: the first embers. Burn, crits and barriers: the plain rules the other trees build on. -----------------
 
 static func _cindrel() -> PassiveTree:
 	var B := BuildEvents
 	var St := Enums.Status
-	return _build(&"cindrel", "Cindrel's embers", [
-		{"id": "ember", "deg": -90, "trunk": [
-			_s("Warm blood", S.HP, 0.04), _s("Deep coals", S.HP, 0.05),
-			_n("Cinder feast", "Kills raise a barrier worth 3% of max HP.", _r(B.KILL, {"kind": "barrier", "v": 0.03})),
-			_s("Banked heat", S.HP, 0.05), _s("Hearth", S.HP, 0.06, S.DEF, 0.02),
-			_n("Kindling", "12% of hits Burn the enemy.", _r(B.HIT, _st(St.BURN), 0.12)),
-			_n("Cinder Heart", "A quarter of the hits you take raise a barrier worth 5% of max HP.",
-				_r(B.TAKEN, {"kind": "barrier", "v": 0.05}, 0.25), P.KEY)],
-			"side": _s("Glow", S.MP, 0.05)},
-		{"id": "claw", "deg": 0, "trunk": [
-			_s("Hot grip", S.STR, 0.04), _s("Forged hand", S.STR, 0.05),
-			_n("Searing mark", "Half of your crits apply Exposed.", _r(B.CRIT, _st(St.EXPOSED), 0.5)),
-			_s("Tempered claw", S.STR, 0.05), _s("Heavy hand", S.STR, 0.06),
-			_n("Hot blood", "Half of your kills make you Hastened for 3 s.", _r(B.KILL, _buff(St.HASTENED, 3.0), 0.5)),
-			_n("Kindled Fang", "Crits make your blows hit 20% harder for 2.5 s.",
-				_r(B.CRIT, {"kind": "damage_buff", "v": 0.2, "secs": 2.5}), P.KEY)],
-			"side": _s("Spark of will", S.SPD, 0.04)},
-		{"id": "hide", "deg": 90, "trunk": [
-			_s("Cooled plates", S.DEF, 0.05), _s("Slag hide", S.DEF, 0.06),
-			_n("Slag skin", "A fifth of the hits you take make you Fortified for 3 s.", _r(B.TAKEN, _buff(St.FORTIFIED, 3.0), 0.2)),
-			_s("Ash layer", S.DEF, 0.06), _s("Ember mail", S.DEF, 0.05, S.HP, 0.02),
-			_n("Ashen veil", "Blocked blows raise a barrier worth 4% of max HP.", _r(B.GUARD, {"kind": "barrier", "v": 0.04})),
-			_n("Last Ember", "Below 30% HP, a third of the hits you take raise a barrier worth 12% of max HP.",
-				_r(B.TAKEN, {"kind": "barrier", "v": 0.12}, 0.33, [{"k": "hp_below", "v": 0.3}]), P.KEY)],
-			"side": _s("Cinder skin", S.SPI, 0.05)},
-		{"id": "spark", "deg": 180, "trunk": [
-			_s("Kindled mind", S.WIS, 0.05), _s("Bright thought", S.WIS, 0.05),
-			_n("Spark well", "Half of your spells refill 3% of max MP.", _r(B.SPELL_CAST, {"kind": "mp", "v": 0.03}, 0.5)),
-			_s("Clear flame", S.MP, 0.06), _s("Quick wit", S.SPI, 0.05, S.WIS, 0.02),
-			_n("Quick kindle", "40% of spell hits Burn the enemy.", _r(B.SPELL_HIT, _st(St.BURN), 0.4)),
-			_n("Wildfire", "Spell hits make your next blows hit 25% harder for 4 s.",
-				_r(B.SPELL_HIT, {"kind": "damage_buff", "v": 0.25, "secs": 4.0}), P.KEY)],
-			"side": _s("Steady hand", S.SPD, 0.04)},
-	], [
-		{"id": "warm_hands", "a": "ember3", "b": "claw3", "spec": _n("Warm hands", "Hits on a Burning enemy sometimes hit 10% harder for 3 s.",
-			_r(B.HIT, {"kind": "damage_buff", "v": 0.1, "secs": 3.0}, 0.15, [{"k": "enemy_has", "status": St.BURN}]))},
-		{"id": "tempered", "a": "hide3", "b": "spark3", "spec": _n("Tempered will", "Parries raise a barrier worth 4% of max HP.", _r(B.PARRY, {"kind": "barrier", "v": 0.04}))},
-	])
+	var hubs := [
+		{"id": "ember", "name": "Ember",
+			"a": _n("Smoulder Back", "Enemies that hit you Burn.", _r(B.TAKEN, _st(St.BURN))),
+			"b": _n("Ember Skin", "Below 50% HP, you take 15% less damage.", _m(B.MOD_DMG_TAKEN, -0.15, [{"k": "hp_below", "v": 0.5}]))},
+		{"id": "claw", "name": "Claw",
+			"a": _n("Searing Mark", "Your crits always apply Exposed.", _r(B.CRIT, _st(St.EXPOSED))),
+			"b": _n("Opening Strike", "The first hit on a full-HP enemy always crits.", _m(B.MOD_CRIT_CHANCE, 1.0, [{"k": "enemy_full_hp"}]))},
+		{"id": "spark", "name": "Spark",
+			"a": _n("Spark Well", "Your spells refill 4% of max MP.", _r(B.SPELL_CAST, {"kind": "mp", "v": 0.04})),
+			"b": _n("Lingering Flame", "Spell hits Burn the enemy, and that Burn lasts 50% longer.",
+				_r(B.SPELL_HIT, {"kind": "apply_status", "status": St.BURN, "secs_mult": 1.5}))},
+	]
+	var keys := [
+		_n("Kindled Fang", "Crits make your blows hit 25% harder for 3 s. Drawback: you can never gain barriers.",
+			[_r(B.CRIT, {"kind": "damage_buff", "v": 0.25, "secs": 3.0}), _m(B.LOCK_NO_BARRIER, 1.0)], P.KEY),
+		_n("Flash Point", "Exposing a Burning enemy sets off the rest of its Burn at once. Drawback: Burn lasts half as long.",
+			[_r(B.STATUS, {"kind": "detonate", "status": St.BURN}, 1.0, [{"k": "status_is", "status": St.EXPOSED}, {"k": "enemy_has", "status": St.BURN}]),
+				_m(B.MOD_STATUS_SECS, -0.5, [], {"status": St.BURN})], P.KEY),
+		_n("Last Ember", "Below 30% HP, a third of the hits you take raise a barrier worth 12% of max HP. Drawback: -10% max HP.",
+			_r(B.TAKEN, {"kind": "barrier", "v": 0.12}, 0.33, [{"k": "hp_below", "v": 0.3}]), P.KEY, {S.HP: -0.10}),
+	]
+	var paths := [
+		{"toward": _n("Ashen Grit", "Each hit you take: +3% damage for 4 s, stacking up to 5 times.", _r(B.TAKEN, {"kind": "dmg_stack", "v": 0.03, "secs": 4.0, "max": 5})),
+			"smalls": [_t("Scorched plates", S.DEF, 0.04, "-2% damage taken", _m(B.MOD_DMG_TAKEN, -0.02)),
+				_t("Stoked grit", S.HP, 0.04), _t("Ash fists", S.STR, 0.03, "+2% blow damage", _m(B.MOD_HIT_DMG, 0.02))]},   # ember -> claw
+		{"toward": _n("Bloodied Edge", "Crits on enemies below 50% HP deal 20% more.", _m(B.MOD_CRIT_DMG, 0.2, [{"k": "enemy_hp_below", "v": 0.5}])),
+			"smalls": [_t("Keen claw", S.STR, 0.04, "+2% crit chance", _m(B.MOD_CRIT_CHANCE, 0.02)),
+				_t("Wound sense", S.SPD, 0.03, "crits +5% damage", _m(B.MOD_CRIT_DMG, 0.05)),
+				_t("Red grip", S.STR, 0.04, "+2% crit chance", _m(B.MOD_CRIT_CHANCE, 0.02))]},   # claw -> ember
+		{"toward": _n("Rend Open", "Finishers apply Exposed.", _r(B.FINISHER, _st(St.EXPOSED))),
+			"smalls": [_t("Split hide", S.STR, 0.03, "Exposed lasts 15% longer", _m(B.MOD_STATUS_SECS, 0.15, [], {"status": St.EXPOSED})),
+				_t("Opening gap", S.SPD, 0.03, "+2% blow damage", _m(B.MOD_HIT_DMG, 0.02)),
+				_t("Fine edge", S.STR, 0.04, "+2% crit chance", _m(B.MOD_CRIT_CHANCE, 0.02))]},   # claw -> spark
+		{"toward": _n("Quick Kindle", "40% of your spell hits Burn the enemy.", _r(B.SPELL_HIT, _st(St.BURN), 0.4)),
+			"smalls": [_t("Bright spark", S.WIS, 0.04, "Burn lasts 10% longer", _m(B.MOD_STATUS_SECS, 0.1, [], {"status": St.BURN})),
+				_t("Kindled mind", S.WIS, 0.04, "+3% spell damage", _m(B.MOD_SPELL_DMG, 0.03)),
+				_t("Ready flame", S.SPI, 0.03, "Burn hurts 10% more", _m(B.MOD_STATUS_DMG, 0.1, [], {"status": St.BURN}))]},   # spark -> claw
+		{"toward": _n("Mana Coal", "While you have a barrier, spells cost 25% less MP.", _m(B.MOD_SPELL_COST, -0.25, [{"k": "has_barrier"}])),
+			"smalls": [_t("Deep well", S.MP, 0.05, "spells cost 5% less", _m(B.MOD_SPELL_COST, -0.05)),
+				_t("Banked coals", S.MP, 0.04, ""), _t("Bright ward", S.SPI, 0.04, "+3% spell damage", _m(B.MOD_SPELL_DMG, 0.03))]},   # spark -> ember
+		{"toward": _n("Slag Skin", "A fifth of the hits you take make you Fortified for 3 s.", _r(B.TAKEN, _buff(St.FORTIFIED, 3.0), 0.2)),
+			"smalls": [_t("Cooled slag", S.DEF, 0.04, "-2% damage taken", _m(B.MOD_DMG_TAKEN, -0.02)),
+				_t("Warm hide", S.HP, 0.05), _t("Ember mail", S.DEF, 0.03, "")]},   # ember -> spark
+	]
+	return _web(&"cindrel", "Cindrel's embers", hubs, keys, paths)
 
 
-# --- Pyrefang: speed, crits and bleeding. Leans on SPD, crits and every-Nth-attack rules. ---------------------
+
+# --- Pyrefang: the hunt. Speed, dodging, bleeding and crits; spells lean on fire and Hasten. ----------------------
 
 static func _pyrefang() -> PassiveTree:
 	var B := BuildEvents
 	var St := Enums.Status
-	return _build(&"pyrefang", "Pyrefang's hunt", [
-		{"id": "fang", "deg": -45, "trunk": [
-			_s("Sharp bite", S.STR, 0.03, S.SPD, 0.02), _s("Long jaw", S.STR, 0.04),
-			_n("Bleeding fang", "Finishers apply Bleed.", _r(B.FINISHER, _st(St.BLEED))),
-			_s("Flame teeth", S.STR, 0.04, S.SPD, 0.02), _s("Keen edge", S.SPD, 0.04),
-			_n("Carrion rush", "Kills make you Hastened for 4 s.", _r(B.KILL, _buff(St.HASTENED, 4.0))),
-			_n("Predator", "A third of your crits strike again for 40% damage.",
-				_r(B.CRIT, {"kind": "extra_strike", "v": 0.4, "delay": 0.1}, 0.33), P.KEY)],
-			"side": _s("Scent of blood", S.WIS, 0.04)},
-		{"id": "haste", "deg": 45, "trunk": [
-			_s("Light paws", S.SPD, 0.04), _s("Quick turn", S.SPD, 0.05),
-			_n("Winding up", "Every 4th attack hits 20% harder for 1.2 s.", _r(B.ATTACK, {"kind": "damage_buff", "v": 0.2, "secs": 1.2}, 1.0, [], 4)),
-			_s("Wind in the fur", S.SPD, 0.05), _s("Drive", S.SPD, 0.04, S.STR, 0.02),
-			_n("Slipstream", "Dodging makes you Hastened for 3 s.", _r(B.DODGE, _buff(St.HASTENED, 3.0))),
-			_n("Fox fire", "Every 5th attack strikes again for 60% damage.",
-				_r(B.ATTACK, {"kind": "extra_strike", "v": 0.6, "delay": 0.12}, 1.0, [], 5), P.KEY)],
-			"side": _s("Stride", S.HP, 0.04)},
-		{"id": "flame", "deg": 135, "trunk": [
-			_s("Hot breath", S.SPI, 0.04), _s("Fire in the throat", S.WIS, 0.05),
-			_n("Flare feed", "A third of spell hits Burn the enemy.", _r(B.SPELL_HIT, _st(St.BURN), 0.33)),
-			_s("Roaring", S.SPI, 0.05), _s("Wide flame", S.WIS, 0.05, S.MP, 0.03),
-			_n("Flame font", "Kills refill 6% of max MP.", _r(B.KILL, {"kind": "mp", "v": 0.06})),
-			_n("Pyre", "Spell hits on a Burning enemy make your blows hit 25% harder for 3 s.",
-				_r(B.SPELL_HIT, {"kind": "damage_buff", "v": 0.25, "secs": 3.0}, 1.0, [{"k": "enemy_has", "status": St.BURN}]), P.KEY)],
-			"side": _s("Ember lungs", S.MP, 0.05)},
-		{"id": "pelt", "deg": 225, "trunk": [
-			_s("Singed pelt", S.DEF, 0.04), _s("Lean muscle", S.HP, 0.04),
-			_n("Hot pelt", "A fifth of the hits you take make you Hastened for 3 s.", _r(B.TAKEN, _buff(St.HASTENED, 3.0), 0.2)),
-			_s("Thick fur", S.DEF, 0.04, S.SPD, 0.02), _s("Wiry", S.HP, 0.05),
-			_n("Counter flare", "Parries make your blows hit 30% harder for 5 s.", _r(B.PARRY, {"kind": "damage_buff", "v": 0.3, "secs": 5.0})),
-			_n("Cornered", "Below 35% HP, a third of the hits you take raise a barrier worth 10% of max HP.",
-				_r(B.TAKEN, {"kind": "barrier", "v": 0.1}, 0.33, [{"k": "hp_below", "v": 0.35}]), P.KEY)],
-			"side": _s("Tough hide", S.SPI, 0.04)},
-	], [
-		{"id": "red_trail", "a": "fang3", "b": "haste3", "spec": _n("Red trail", "Crits on a Bleeding enemy make you Hastened for 2 s.",
-			_r(B.CRIT, _buff(St.HASTENED, 2.0), 1.0, [{"k": "enemy_has", "status": St.BLEED}]))},
-		{"id": "ash_run", "a": "flame3", "b": "pelt3", "spec": _n("Ash run", "Casting a spell makes you Hastened for 2 s.", _r(B.SPELL_CAST, _buff(St.HASTENED, 2.0), 0.5))},
-	])
+	var hubs := [
+		{"id": "fang", "name": "Fang",
+			"a": _n("Gnash", "Bleed hurts 30% more on enemies below 50% HP.", _m(B.MOD_STATUS_DMG, 0.3, [{"k": "enemy_hp_below", "v": 0.5}], {"status": St.BLEED})),
+			"b": _n("Hamstring", "Bleeding enemies move 20% slower.", _m(B.MOD_STATUS_SLOW, 0.2, [], {"status": St.BLEED}))},
+		{"id": "haste", "name": "Haste",
+			"a": _n("Winding Up", "Every 4th attack makes your blows hit 20% harder for 1.2 s.", _r(B.ATTACK, {"kind": "damage_buff", "v": 0.2, "secs": 1.2}, 1.0, [], 4)),
+			"b": _n("Slipstream", "Dodging makes you Hastened for 3 s; +5% dodge chance.",
+				[_r(B.DODGE, _buff(St.HASTENED, 3.0)), _m(B.MOD_DODGE, 0.05)])},
+		{"id": "flame", "name": "Flame",
+			"a": _n("Flare Feed", "A third of your spell hits Burn the enemy.", _r(B.SPELL_HIT, _st(St.BURN), 0.33)),
+			"b": _n("Ash Run", "Half of your spell casts make you Hastened for 2 s.", _r(B.SPELL_CAST, _buff(St.HASTENED, 2.0), 0.5))},
+	]
+	var keys := [
+		_n("Feral", "+15% dodge chance. Drawback: holding guard blocks nothing (tapping guard still parries).",
+			[_m(B.MOD_DODGE, 0.15), _m(B.LOCK_NO_HOLD_GUARD, 1.0)], P.KEY),
+		_n("Comet", "Dodging releases a fire burst round you; +5% dodge chance. Drawback: -10% DEF.",
+			[_r(B.DODGE, {"kind": "nova", "at": "self", "radius": 4.0, "mult": 1.0, "status": St.BURN}), _m(B.MOD_DODGE, 0.05)], P.KEY, {S.DEF: -0.10}),
+		_n("Hunter's Flame", "Spells apply Bleed instead of Burn and can crit. Drawback: -20% spell damage.",
+			[_m(B.MOD_SPELL_CRIT, 1.0), _m(B.MOD_SPELL_SWAP, 0.0, [], {"status": St.BURN, "to": St.BLEED}), _m(B.MOD_SPELL_DMG, -0.2)], P.KEY),
+	]
+	var paths := [
+		{"toward": _n("Lean Hunter", "+2% dodge for each Bleeding enemy near you (up to +6%).",
+				_m(B.MOD_DODGE, 0.02, [], {"per": {"status": St.BLEED, "radius": 6.0, "max": 3}})),
+			"smalls": [_t("Sharp bite", S.STR, 0.03, "Bleed hurts 10% more", _m(B.MOD_STATUS_DMG, 0.1, [], {"status": St.BLEED})),
+				_t("Long jaw", S.STR, 0.04), _t("Scent of blood", S.SPD, 0.03, "+2% dodge", _m(B.MOD_DODGE, 0.02))]},   # fang -> haste
+		{"toward": _n("Carrion Rush", "Your kills make you Hastened for 4 s.", _r(B.KILL, _buff(St.HASTENED, 4.0))),
+			"smalls": [_t("Light paws", S.SPD, 0.04, "+2% dodge", _m(B.MOD_DODGE, 0.02)),
+				_t("Quick turn", S.SPD, 0.04), _t("Hungry stride", S.STR, 0.03, "+2% blow damage", _m(B.MOD_HIT_DMG, 0.02))]},   # haste -> fang
+		{"toward": _n("Ember Trail", "While Hastened, you leave a short fire trail that Burns what crosses it.",
+				_m(&"ember_trail", 1.0)),   # step 250 (T1b) lays the trail: it reads mod(&"ember_trail") while you are Hastened
+			"smalls": [_t("Wind in the fur", S.SPD, 0.04), _t("Drive", S.SPD, 0.03, "+2% dodge", _m(B.MOD_DODGE, 0.02)),
+				_t("Singed pelt", S.DEF, 0.03, "Burn lasts 10% longer", _m(B.MOD_STATUS_SECS, 0.1, [], {"status": St.BURN}))]},   # haste -> flame
+		{"toward": _n("Heat Shimmer", "+5% dodge while any enemy near you Burns.", _m(B.MOD_DODGE, 0.05, [{"k": "near", "status": St.BURN, "radius": 6.0, "v": 1}])),
+			"smalls": [_t("Hot breath", S.SPI, 0.04, "Burn hurts 10% more", _m(B.MOD_STATUS_DMG, 0.1, [], {"status": St.BURN})),
+				_t("Haze", S.SPD, 0.03, "+2% dodge", _m(B.MOD_DODGE, 0.02)), _t("Roaring", S.SPI, 0.04)]},   # flame -> haste
+		{"toward": _n("Hex Fang", "A quarter of your spell hits apply Exposed.", _r(B.SPELL_HIT, _st(St.EXPOSED), 0.25)),
+			"smalls": [_t("Fire in the throat", S.WIS, 0.04, "+3% spell damage", _m(B.MOD_SPELL_DMG, 0.03)),
+				_t("Wide flame", S.WIS, 0.04, "Exposed lasts 15% longer", _m(B.MOD_STATUS_SECS, 0.15, [], {"status": St.EXPOSED})),
+				_t("Hexed jaw", S.STR, 0.03, "+2% crit chance", _m(B.MOD_CRIT_CHANCE, 0.02))]},   # flame -> fang
+		{"toward": _n("Keen Eye", "+6% crit chance.", _m(B.MOD_CRIT_CHANCE, 0.06)),
+			"smalls": [_t("Flame teeth", S.STR, 0.04, "+2% crit chance", _m(B.MOD_CRIT_CHANCE, 0.02)),
+				_t("Keen edge", S.SPD, 0.04, "crits +5% damage", _m(B.MOD_CRIT_DMG, 0.05)),
+				_t("Ember lungs", S.MP, 0.05)]},   # fang -> flame
+	]
+	return _web(&"pyrefang", "Pyrefang's hunt", hubs, keys, paths)
 
 
-# --- Magmaul: bulk, Fortify, charged blows and guards. Leans on HP, DEF, STR and guard/parry/charged rules. -------
+# --- Magmaul: the mountain. Charged blows, guards, parries and Numb. ----------------------------------------------
 
 static func _magmaul() -> PassiveTree:
 	var B := BuildEvents
 	var St := Enums.Status
-	return _build(&"magmaul", "Magmaul's mountain", [
-		{"id": "slag", "deg": -135, "trunk": [
-			_s("Thick slag", S.HP, 0.05), _s("Dense core", S.HP, 0.06),
-			_n("Molten plating", "A third of the hits you take make you Fortified for 4 s.", _r(B.TAKEN, _buff(St.FORTIFIED, 4.0), 0.33)),
-			_s("Rock marrow", S.HP, 0.06, S.DEF, 0.02), _s("Mass", S.HP, 0.06),
-			_n("Stone heart", "Kills raise a barrier worth 4% of max HP.", _r(B.KILL, {"kind": "barrier", "v": 0.04})),
-			_n("Unmoved", "A third of the hits you take raise a barrier worth 8% of max HP.",
-				_r(B.TAKEN, {"kind": "barrier", "v": 0.08}, 0.33), P.KEY)],
-			"side": _s("Magma veins", S.SPI, 0.04)},
-		{"id": "fist", "deg": -45, "trunk": [
-			_s("Cooled knuckles", S.STR, 0.05), _s("Pounding", S.STR, 0.06),
-			_n("Crushing blow", "Charged blows apply Weaken.", _r(B.CHARGED, _st(St.WEAKEN))),
-			_s("Hammer arm", S.STR, 0.06), _s("Boulder grip", S.STR, 0.05, S.HP, 0.02),
-			_n("Rend plate", "Charged blows apply Exposed.", _r(B.CHARGED, _st(St.EXPOSED))),
-			_n("Landslide", "Charged blows strike again for 70% damage.",
-				_r(B.CHARGED, {"kind": "extra_strike", "v": 0.7, "delay": 0.15}), P.KEY)],
-			"side": _s("Tight fist", S.DEF, 0.04)},
-		{"id": "quake", "deg": 45, "trunk": [
-			_s("Heavy tread", S.STR, 0.04, S.DEF, 0.03), _s("Deep step", S.DEF, 0.05),
-			_n("Shock wave", "Every 3rd attack strikes again for 40% damage.", _r(B.ATTACK, {"kind": "extra_strike", "v": 0.4, "delay": 0.12}, 1.0, [], 3)),
-			_s("Tremor", S.STR, 0.05), _s("Bedrock", S.DEF, 0.05, S.HP, 0.02),
-			_n("Dazing hits", "8% of hits Numb the enemy.", _r(B.HIT, _st(St.NUMB), 0.08)),
-			_n("Breaker", "Finishers on a Weakened enemy make your blows hit 30% harder for 2.5 s.",
-				_r(B.FINISHER, {"kind": "damage_buff", "v": 0.3, "secs": 2.5}, 1.0, [{"k": "enemy_has", "status": St.WEAKEN}]), P.KEY)],
-			"side": _s("Anvil", S.SPD, 0.03)},
-		{"id": "wall", "deg": 135, "trunk": [
-			_s("Iron shell", S.DEF, 0.05), _s("Shield arm", S.DEF, 0.06),
-			_n("Bulwark", "Blocked blows raise a barrier worth 3% of max HP.", _r(B.GUARD, {"kind": "barrier", "v": 0.03})),
-			_s("Slab", S.DEF, 0.06), _s("Plated", S.DEF, 0.05, S.SPI, 0.03),
-			_n("Rebuke", "Parries make your blows hit 35% harder for 5 s.", _r(B.PARRY, {"kind": "damage_buff", "v": 0.35, "secs": 5.0})),
-			_n("Fortress", "Blocked blows make you Fortified for 4 s.",
-				_r(B.GUARD, _buff(St.FORTIFIED, 4.0)), P.KEY)],
-			"side": _s("Cold stone", S.HP, 0.05)},
-	], [
-		{"id": "pressure", "a": "slag3", "b": "fist3", "spec": _n("Pressure", "Charged blows raise a barrier worth 2% of max HP.", _r(B.CHARGED, {"kind": "barrier", "v": 0.02}))},
-		{"id": "settle", "a": "quake3", "b": "wall3", "spec": _n("Settling", "Hits on a Numb enemy raise a barrier worth 2% of max HP.",
-			_r(B.HIT, {"kind": "barrier", "v": 0.02}, 1.0, [{"k": "enemy_has", "status": St.NUMB}]))},
-	])
+	var hubs := [
+		{"id": "fist", "name": "Fist",
+			"a": _n("Full Swing", "Fully charged blows hit 25% harder.", _m(B.MOD_HIT_DMG, 0.25, [{"k": "charged"}])),
+			"b": _n("Braced Charge", "You take 20% less damage while charging.", _m(B.MOD_DMG_TAKEN, -0.2, [{"k": "charging"}]))},
+		{"id": "wall", "name": "Wall",
+			"a": _n("Spiked Shell", "Blocked blows hurt the attacker for 30% of the blocked damage.", _r(B.GUARD, {"kind": "reflect", "v": 0.3})),
+			"b": _n("Wide Window", "Your parry window is 30% longer.", _m(B.MOD_PARRY, 0.3))},
+		{"id": "quake", "name": "Quake",
+			"a": _n("Dazing Hits", "8% of your hits Numb the enemy.", _r(B.HIT, _st(St.NUMB), 0.08, [{"k": "unblocked"}])),
+			"b": _n("Faultline", "Your hits on a stunned enemy deal 20% more.", _m(B.MOD_HIT_DMG, 0.2, [{"k": "enemy_stunned"}]))},
+	]
+	var keys := [
+		_n("Landslide", "Charged blows strike again for 70% damage. Drawback: -15% SPD.",
+			_r(B.CHARGED, {"kind": "extra_strike", "v": 0.7, "delay": 0.15}), P.KEY, {S.SPD: -0.15}),
+		_n("Fault Wall", "Parries send a shockwave that Numbs enemies near you. Drawback: guarding blocks half as much.",
+			[_r(B.PARRY, {"kind": "nova", "at": "self", "radius": 5.0, "mult": 0.0, "status": St.NUMB}), _m(B.MOD_GUARD, -0.5)], P.KEY),
+		_n("Avalanche", "Charged blows charge 40% faster. Drawback: light combos stop after the 2nd hit.",
+			[_m(B.MOD_CHARGE, 0.4), _m(B.LOCK_COMBO_CAP, 2.0)], P.KEY),
+	]
+	var paths := [
+		{"toward": _n("Heavy Momentum", "Charged blows charge 15% faster.", _m(B.MOD_CHARGE, 0.15)),
+			"smalls": [_t("Cooled knuckles", S.STR, 0.04), _t("Pounding", S.STR, 0.04, "charges 3% faster", _m(B.MOD_CHARGE, 0.03)),
+				_t("Hammer arm", S.STR, 0.04, "+2% blow damage", _m(B.MOD_HIT_DMG, 0.02))]},   # fist -> wall
+		{"toward": _n("Loaded Parry", "Parries fully charge your next charged blow.", _r(B.PARRY, {"kind": "timed_mod", "mod": B.MOD_CHARGE_READY, "v": 1.0, "secs": 6.0})),
+			"smalls": [_t("Iron shell", S.DEF, 0.04, "parry window +3%", _m(B.MOD_PARRY, 0.03)),
+				_t("Shield arm", S.DEF, 0.04), _t("Cold stone", S.HP, 0.05, "parry window +3%", _m(B.MOD_PARRY, 0.03))]},   # wall -> fist
+		{"toward": _n("Iron Calm", "Numb enemies deal 15% less damage to you.", _m(B.MOD_DMG_TAKEN, -0.15, [{"k": "enemy_has", "status": St.NUMB}])),
+			"smalls": [_t("Slab", S.DEF, 0.04, "-2% damage taken", _m(B.MOD_DMG_TAKEN, -0.02)),
+				_t("Plated", S.DEF, 0.04), _t("Dense core", S.HP, 0.05, "Numb lasts 15% longer", _m(B.MOD_STATUS_SECS, 0.15, [], {"status": St.NUMB}))]},   # wall -> quake
+		{"toward": _n("Seismic Sense", "Your parry window is 15% longer while an enemy near you is Numb.",
+				_m(B.MOD_PARRY, 0.15, [{"k": "near", "status": St.NUMB, "radius": 6.0, "v": 1}])),
+			"smalls": [_t("Heavy tread", S.DEF, 0.04, "Numb lasts 15% longer", _m(B.MOD_STATUS_SECS, 0.15, [], {"status": St.NUMB})),
+				_t("Deep step", S.SPI, 0.04), _t("Stonefoot", S.DEF, 0.04, "parry window +3%", _m(B.MOD_PARRY, 0.03))]},   # quake -> wall
+		{"toward": _n("Quake Step", "Charged blows Numb every enemy around you.", _r(B.CHARGED, {"kind": "nova", "at": "self", "radius": 5.0, "mult": 0.0, "status": St.NUMB})),
+			"smalls": [_t("Tremble", S.STR, 0.04, "+2% blow damage", _m(B.MOD_HIT_DMG, 0.02)),
+				_t("Rumble", S.STR, 0.04), _t("Anvil", S.SPD, 0.03, "charges 3% faster", _m(B.MOD_CHARGE, 0.03))]},   # quake -> fist
+		{"toward": _n("Quick Release", "Right after a stun, your next charge is 50% faster.", _r(B.STUN, {"kind": "timed_mod", "mod": B.MOD_CHARGE, "v": 0.5, "secs": 3.0})),
+			"smalls": [_t("Boulder grip", S.STR, 0.04, "charges 3% faster", _m(B.MOD_CHARGE, 0.03)),
+				_t("Tight fist", S.DEF, 0.04), _t("Mass", S.HP, 0.05, "+2% blow damage", _m(B.MOD_HIT_DMG, 0.02))]},   # fist -> quake
+	]
+	return _web(&"magmaul", "Magmaul's mountain", hubs, keys, paths)
