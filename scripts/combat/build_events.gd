@@ -159,6 +159,13 @@ func fire(trigger: StringName, ctx: Dictionary = {}) -> void:
 		run_effect(r.get("effect", {}), ctx)
 
 
+## The enemy a ctx names, or null once it has died and been freed (a burn tick or a floor hazard can land
+## long after the last attacker is gone; a freed one in a typed variable stops the game).
+static func foe(ctx: Dictionary) -> Combatant:
+	var e: Variant = ctx.get("enemy")
+	return e if is_instance_valid(e) else null
+
+
 ## Conditions: {"k": "enemy_has", "status": S} · {"k": "boss"} (boss or mini-boss) ·
 ## {"k": "elite"} (Elite or higher) · {"k": "hp_below"/"hp_above", "v": share of your HP) ·
 ## {"k": "enemy_hp_below", "v": share} · {"k": "unblocked"} · {"k": "stacks_on_you", "status": S, "v": n}.
@@ -166,7 +173,7 @@ func fire(trigger: StringName, ctx: Dictionary = {}) -> void:
 ## charge) · {"k": "self_has", "status": S} (you have it) · {"k": "charged"} (ctx: this hit is a charged blow) · {"k": "spell"} (ctx: from a spell) ·
 ## {"k": "near", "status": S, "radius": r, "v": n} (at least n enemies near you have S).
 func conditions_hold(conds: Array, ctx: Dictionary) -> bool:
-	var enemy: Combatant = ctx.get("enemy")
+	var enemy: Combatant = BuildEvents.foe(ctx)
 	for c in conds:
 		match str(c.get("k", "")):
 			"enemy_has":
@@ -241,7 +248,7 @@ func run_effect(e: Dictionary, ctx: Dictionary) -> void:
 	var p := _owner as PlayerController
 	match str(e.get("kind", "")):
 		"apply_status":   # step 241: "secs_mult" stretches it; a spell's status follows MOD_SPELL_SWAP
-			var enemy: Combatant = ctx.get("enemy")
+			var enemy: Combatant = BuildEvents.foe(ctx)
 			if p != null and enemy != null and not enemy.is_dead():
 				var dmg := float(ctx.get("result", {}).get("damage", 0))
 				var st := int(e.status)
@@ -255,7 +262,7 @@ func run_effect(e: Dictionary, ctx: Dictionary) -> void:
 			if p != null:
 				p.apply_status(e.status, 0.0, bool(e.get("add_stack", false)), float(e.get("secs", -1.0)))
 		"extend_status":   # step 170: +secs on a status the enemy already has (crits extend Burn)
-			var foe2: Combatant = ctx.get("enemy")
+			var foe2: Combatant = BuildEvents.foe(ctx)
 			if foe2 != null and not foe2.is_dead():
 				foe2.statuses.extend(e.status, float(e.get("secs", 2.0)))
 		"heal":
@@ -279,13 +286,13 @@ func run_effect(e: Dictionary, ctx: Dictionary) -> void:
 			if p != null:
 				p.add_dmg_stack(float(e.get("v", 0.03)), float(e.get("secs", 4.0)), int(e.get("max", 5)))
 		"reflect":   # step 241 (Spiked Shell): v x the blow's raw damage back at the attacker
-			var at: Combatant = ctx.get("enemy")
+			var at: Combatant = BuildEvents.foe(ctx)
 			var raw := float(ctx.get("raw", ctx.get("result", {}).get("damage", 0)))
 			if p != null and at != null and not at.is_dead() and raw > 0.0:
 				at.receive({"damage": maxi(1, roundi(raw * float(e.get("v", 0.3)))), "crit": false, "blocked": false,
 					"reaction": true, "sfx": "impact_spirit"}, p)
 		"detonate":   # step 241 (Flash Point): the rest of a status's damage over time at once, then it ends
-			var dt: Combatant = ctx.get("enemy")
+			var dt: Combatant = BuildEvents.foe(ctx)
 			if p != null and dt != null and not dt.is_dead():
 				var left := dt.statuses.remaining_dot(int(e.get("status", Enums.Status.BURN))) * float(e.get("mult", 1.0))
 				if left > 0.0:
@@ -297,21 +304,21 @@ func run_effect(e: Dictionary, ctx: Dictionary) -> void:
 			if p != null:
 				BuildEvents.nova(p, e, ctx)
 		"extra_strike":   # step 153 (relics): the hit rings once more at v x its damage after `delay` s; never from an echo
-			var foe: Combatant = ctx.get("enemy")
+			var foe: Combatant = BuildEvents.foe(ctx)
 			if p != null and foe != null and not ctx.get("echo", false):
 				p.relic_extra_strike(foe, ctx, float(e.get("v", 0.5)), float(e.get("delay", 0.1)))
 		"element_burst":   # step 167 (B14): an element tree keystone's area burst (ElementBurst)
 			ElementBurst.run(p, StringName(e.get("burst", "")), ctx)
 		"chain_status":   # step 223 (Arc Coil): the status just applied jumps to the nearest other enemy within radius
-			var src: Combatant = ctx.get("enemy")
+			var src: Combatant = BuildEvents.foe(ctx)
 			if p != null and src != null:
 				BuildEvents.chain_status(p, src, e.status, float(e.get("radius", 6.0)))
 		"reaction_blast":   # step 223 (Meltdown Cell): a smaller second blast of the reaction around its target
-			var tgt: Combatant = ctx.get("enemy")
+			var tgt: Combatant = BuildEvents.foe(ctx)
 			if p != null and tgt != null:
 				BuildEvents.reaction_blast(p, tgt, float(ctx.get("base", 0.0)) * float(e.get("v", 0.5)), float(e.get("radius", 3.0)))
 		"scrap_wreck":   # step 223 (Scrapper's Hook): the robot leaves no wreck (nothing to reboot) and bursts into shards
-			var rob: Combatant = ctx.get("enemy")
+			var rob: Combatant = BuildEvents.foe(ctx)
 			if p != null and rob != null:
 				BuildEvents.scrap_wreck(p, rob, int(e.get("shards_per_level", 3)) * maxi(1, rob.level))
 		"mp":
@@ -324,7 +331,7 @@ func run_effect(e: Dictionary, ctx: Dictionary) -> void:
 static func nova(p: PlayerController, e: Dictionary, ctx: Dictionary) -> void:
 	if not p.is_inside_tree():
 		return
-	var foe: Combatant = ctx.get("enemy")
+	var foe: Combatant = BuildEvents.foe(ctx)
 	if foe != null and not is_instance_valid(foe):
 		foe = null
 	var at_self: bool = str(e.get("at", "self")) == "self" or foe == null

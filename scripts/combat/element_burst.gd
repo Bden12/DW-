@@ -26,7 +26,7 @@ static func run(player: PlayerController, id: StringName, ctx: Dictionary) -> bo
 	var key := StringName("burst_until_" + String(id))
 	if now < float(player.get_meta(key, 0.0)):
 		return false
-	var foe: Combatant = ctx.get("enemy")
+	var foe: Combatant = BuildEvents.foe(ctx)
 	if foe != null and not is_instance_valid(foe):
 		foe = null
 	if id == &"pyre":

@@ -162,6 +162,25 @@ func test_damage_taken_mod_reads_the_attacker() -> void:
 	_free([pc, e])
 
 
+func test_damage_taken_mod_after_the_attacker_is_freed() -> void:
+	# A burn tick or floor hazard lands after the last attacker died and was freed: the mod must read
+	# "no enemy", not the freed one (a freed instance in a typed variable stopped the game in region 3).
+	var pc := _player()
+	pc.max_hp = 100000.0
+	pc.hp = 100000.0
+	var e := _enemy()
+	pc.build.add_rule({"mod": BuildEvents.MOD_DMG_TAKEN, "v": -0.15, "conds": [{"k": "enemy_has", "status": St.NUMB}], "source": &"tree"})
+	pc.receive(_hit(10, false), e)
+	e.free()
+	var dot := _hit(1000, false)
+	dot["dot"] = true
+	pc.hp = 100000.0
+	pc.receive(dot, null)
+	check(pc.hp < 100000.0, "the tick still lands, with no attacker to read")
+	eq(BuildEvents.foe({"enemy": e}), null, "a freed enemy reads as none")
+	_free([pc])
+
+
 func test_feral_guard_and_fault_wall() -> void:
 	var pc := _player()
 	pc.max_hp = 100000.0

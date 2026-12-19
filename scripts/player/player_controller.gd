@@ -2625,7 +2625,7 @@ func modify_incoming(damage: float, result: Dictionary) -> float:
 	if not result.get("heal", false):
 		damage *= 1.0 + progress.equipment.glass_taken()   # step 169: glass chips and perks cost damage taken
 	if not result.get("heal", false):   # step 241: tree mods on damage taken (Ember Skin, Braced Charge, Iron Calm)
-		damage *= maxf(0.0, 1.0 + build.mod(BuildEvents.MOD_DMG_TAKEN, {"enemy": _last_attacker}))
+		damage *= maxf(0.0, 1.0 + build.mod(BuildEvents.MOD_DMG_TAKEN, {"enemy": _last_attacker if is_instance_valid(_last_attacker) else null}))
 	if _roots > 0 and not result.get("dot", false):
 		damage *= 1.0 - ArmorPerks.value(&"deep_roots") * _roots
 	if _perk(&"endurance") and hp >= max_hp * ArmorPerks.value(&"endurance", "above") and not result.get("heal", false):
