@@ -48,6 +48,16 @@ func _process(delta: float) -> bool:
 		return time > 60.0
 	var player: PlayerController = arena.player
 	player.hp = player.max_hp
+	if OS.get_environment("CAPSULE") != "":   # store-art drafts: no HUD
+		arena.hud.visible = false
+		if frames >= 3:   # reframe (degrees), held every frame: the dungeon camera sets its own
+			if OS.get_environment("CAM_DIST") != "":
+				arena.rig.distance = float(OS.get_environment("CAM_DIST"))
+				arena.rig._current_distance = arena.rig.distance
+			if OS.get_environment("CAM_PITCH") != "":
+				arena.rig.pitch_degrees = float(OS.get_environment("CAM_PITCH"))
+			if OS.get_environment("CAM_YAW") != "":
+				arena.rig.yaw = deg_to_rad(float(OS.get_environment("CAM_YAW")))
 	if frames == 1 and shot in ["wall", "hidden"]:
 		arena.progress.record_clear(DrownedSpire.ID, 700.0, Enums.Mode.NORMAL)
 		arena.set_mode(Enums.Mode.HARD)

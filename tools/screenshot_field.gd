@@ -21,6 +21,7 @@ extends SceneTree
 ##   aw_dock, aw_gardens, aw_dome, aw_range, aw_yard — the Aetherworks Grounds' look (step 229)
 ##   grove  — the first grove of trees; add the word "collisions" after the PNG path to draw every
 ##            collision shape (any view): render.sh screenshot_field gate out.png collisions
+##   CAPSULE=1 hides the HUD; CAM_DIST / CAM_PITCH / CAM_YAW (degrees) reframe any view (store-art drafts)
 ##   xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/screenshot_field.gd -- <view> out.png
 
 var arena: Node
@@ -64,6 +65,9 @@ func _process(_delta: float) -> bool:
 	player.hp = player.max_hp
 	var f = arena.field
 	var l: TileLayout = f.layout
+	if OS.get_environment("CAPSULE") != "":   # store-art drafts: no HUD (messages bring it back, so every frame)
+		arena.hud.visible = false
+		_hide_plates(root)
 	if frames == 3:
 		var at := Vector3.ZERO
 		match view:
@@ -239,6 +243,13 @@ func _process(_delta: float) -> bool:
 						arena.hud.minimap.reveal_around(Vector2(p.x, p.z))
 				at = stops[-1]
 				arena.hud.minimap.set_expanded(true)
+		for k in ["CAM_DIST", "CAM_PITCH", "CAM_YAW"]:   # reframe any view (capsule drafts)
+			if OS.get_environment(k) != "":
+				var v := float(OS.get_environment(k))
+				match k:
+					"CAM_DIST": arena.rig.distance = v
+					"CAM_PITCH": arena.rig.pitch_degrees = v
+					"CAM_YAW": arena.rig.yaw = deg_to_rad(v)
 		player.global_position = at + Vector3(0, 0.1, 0)
 		arena.rig.global_position = player.global_position
 		arena.rig._current_distance = arena.rig.distance   # no slow ease out: the shot is framed now
@@ -654,3 +665,15 @@ func _gun_rounds(player: PlayerController) -> bool:
 		root.get_viewport().get_texture().get_image().save_png(out_path)
 		return true
 	return false
+
+
+## Store-art drafts (CAPSULE=1): hide world-space names, alert marks and HP plates.
+func _hide_plates(n: Node) -> void:
+	if n is Label3D:
+		(n as Label3D).visible = false
+	elif n is MeshInstance3D:
+		var m := (n as MeshInstance3D).material_override
+		if m is ShaderMaterial and (m as ShaderMaterial).shader and "instance uniform float fill" in (m as ShaderMaterial).shader.code:
+			(n as MeshInstance3D).visible = false
+	for c in n.get_children():
+		_hide_plates(c)
