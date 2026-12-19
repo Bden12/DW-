@@ -9,7 +9,11 @@ extends RefCounted
 ##   Exposed: four gold points closing on the body, pulsing (a "hit here" read, not red).
 ##   Rallied: a blue ribbon spiralling up.   Fortified: four blue plates circling the body.
 ##   Hastened: teal streaks whipping round the feet.
-## The older five (Burn, Shock, Chill, Numb, Poison) keep their SpellFx particles.
+## Step 252 (V8): the older five ride the same skin now, in the same shapes-first way.
+##   Burn: flame tongues licking up the body.   Shock: jagged arcs that crackle round the torso.
+##   Chill: a see-through frost crust with ice crystals.   Numb: pale slow rings sinking over the legs.
+##   Poison: sick green clouds rising off the body over a stain.
+## SpellFx's particle versions remain as the fallback when SHARDFALL_NO_BUILDFX is set.
 
 const LOOK := {
 	Enums.Status.BLEED: [Color(1.0, 0.9, 0.95), Color(0.62, 0.16, 0.5)],
@@ -21,6 +25,11 @@ const LOOK := {
 	Enums.Status.FORTIFIED: [Color(0.92, 0.97, 1.0), Color(0.45, 0.72, 1.0)],
 	Enums.Status.HASTENED: [Color(0.92, 1.0, 1.0), Color(0.3, 0.9, 0.85)],
 	Enums.Status.SUNDERED: [Color(1.0, 0.9, 0.75), Color(1.0, 0.55, 0.2)],
+	Enums.Status.BURN: [Color(1.0, 0.92, 0.55), Color(1.0, 0.45, 0.12)],
+	Enums.Status.SHOCK: [Color(1.0, 1.0, 0.88), Color(1.0, 0.9, 0.25)],
+	Enums.Status.CHILL: [Color(0.95, 1.0, 1.0), Color(0.5, 0.82, 1.0)],
+	Enums.Status.NUMB: [Color(0.85, 0.95, 1.0), Color(0.4, 0.6, 0.85)],
+	Enums.Status.POISON: [Color(0.85, 1.0, 0.55), Color(0.3, 0.5, 0.1)],
 }
 
 ## Which statuses an enemy shows first when it has several (at most MAX_DEBUFFS drawn); buffs always show.
@@ -148,6 +157,59 @@ static func _build(root: Node3D, kind: int, h: float, r: float, core: Color, edg
 			var tw := ring.create_tween().set_loops()
 			tw.tween_property(ring, "scale", Vector3.ONE * 1.12, 0.18).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
 			tw.tween_property(ring, "scale", Vector3.ONE, 0.5).set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_SINE)
+		Enums.Status.BURN:   # flame tongues licking up the skin, staggered, eroding as they climb
+			for i in 5:
+				var a := TAU * i / 5.0 + 0.3
+				var start := Vector3(cos(a) * r * 0.85, h * 0.2, sin(a) * r * 0.85)
+				var f := FxKit.part(root, FxKit.shard(), FxKit.SOLID, core, edge, start)
+				f.rotation = Vector3(-PI * 0.5, 0, 0)   # tip up
+				f.scale = Vector3(2.2, 2.2, clampf(h * 0.55, 0.7, 1.4) * 1.2)
+				f.set_instance_shader_parameter(&"alpha", 0.8)
+				_drip(f, start, Vector3(start.x * 0.9, h * 0.62, start.z * 0.9), 0.85, i * 0.17)
+		Enums.Status.SHOCK:   # jagged arcs crackling round the torso, flickering on and off
+			for i in 2:
+				var a0 := PI * i + randf() * 2.0
+				var pts := []
+				for k in 8:
+					var a := a0 + k * 0.32
+					pts.append(Vector3(cos(a) * r * 1.05 + randf_range(-0.07, 0.07), h * (0.3 + 0.28 * i) + randf_range(-0.12, 0.12),
+						sin(a) * r * 1.05 + randf_range(-0.07, 0.07)))
+				var arc := FxKit.part(root, FxKit.ribbon(pts, 0.09), FxKit.RIBBON, core, edge)
+				_flicker(arc, 0.07 + 0.03 * i, 0.38 + 0.2 * i, i * 0.21)
+		Enums.Status.CHILL:   # a see-through frost crust over the body, crystals standing off the shoulders
+			var crust := FxKit.part(root, FxKit.shell(), FxKit.SOLID, core, edge, Vector3(0, h * 0.5, 0))
+			crust.scale = Vector3(r * 1.2, h * 0.58, r * 1.2)
+			crust.set_instance_shader_parameter(&"alpha", 0.2)
+			for i in 4:
+				var a := TAU * i / 4.0 + 0.5
+				var d := Vector3(cos(a), 0.7, sin(a)).normalized()
+				var c := FxKit.part(root, FxKit.shard(), FxKit.SOLID, core, edge, Vector3(cos(a) * r * 0.9, h * 0.7, sin(a) * r * 0.9))
+				c.look_at(root.to_global(c.position + d), Vector3.UP, true)
+				c.scale = Vector3(1.4, 1.4, 0.9)
+				c.set_instance_shader_parameter(&"alpha", 0.8)
+		Enums.Status.NUMB:   # pale rings settle slowly over the lower body, heavy and slow: feeling drains
+			for i in 2:
+				var ring := FxKit.part(root, FxKit.ring(), FxKit.RIBBON, core, edge, Vector3(0, h * 0.55, 0))
+				ring.scale = Vector3.ONE * r * 1.15
+				ring.set_instance_shader_parameter(&"alpha", 0.6)
+				_drip(ring, Vector3(0, h * 0.6, 0), Vector3(0, 0.1, 0), 2.2, i * 1.1)
+			for i in 2:
+				var a := PI * i
+				var s := FxKit.part(root, FxKit.shard(), FxKit.SOLID, core, edge, Vector3(cos(a) * r * 0.9, h * 0.12, sin(a) * r * 0.9))
+				s.rotation = Vector3(-PI * 0.5, 0, 0)
+				s.scale = Vector3(1.3, 1.3, 0.6)
+				s.set_instance_shader_parameter(&"alpha", 0.7)
+		Enums.Status.POISON:   # a stain at the feet and sick green clouds rising off the body
+			var stain := FxKit.part(root, FxKit.ring(), FxKit.RIBBON, core, edge, Vector3(0, 0.05, 0))
+			stain.scale = Vector3.ONE * r * 1.2
+			stain.set_instance_shader_parameter(&"alpha", 0.5)
+			for i in 3:
+				var a := TAU * i / 3.0 + 0.6
+				var start := Vector3(cos(a) * r * 0.6, h * 0.4, sin(a) * r * 0.6)
+				var p := FxKit.part(root, FxKit.puff(), FxKit.PUFF, core, edge, start)
+				p.scale = Vector3.ONE * r * 0.9
+				p.set_instance_shader_parameter(&"alpha", 0.5)
+				_drip(p, start, Vector3(start.x * 1.2, h * 1.05, start.z * 1.2), 1.4, i * 0.45)
 		Enums.Status.RALLIED:
 			var pts := []
 			for i in 25:
@@ -185,6 +247,20 @@ static func _circle(r: float, y: float, wob: float) -> Array:
 		var a := TAU * i / 24.0
 		pts.append(Vector3(cos(a) * r, y + sin(a * 2.0) * wob, sin(a) * r))
 	return pts
+
+
+## A piece that shows for `on` seconds then hides for `off`, forever (crackling), starting after `delay`.
+static func _flicker(g: GeometryInstance3D, on: float, off: float, delay: float) -> void:
+	g.set_instance_shader_parameter(&"alpha", 0.0)
+	var set_a := func(v: float) -> void:
+		if is_instance_valid(g):
+			g.set_instance_shader_parameter(&"alpha", v)
+	var tw := g.create_tween().set_loops()
+	tw.tween_interval(delay)
+	tw.tween_callback(set_a.bind(1.0))
+	tw.tween_interval(on)
+	tw.tween_callback(set_a.bind(0.0))
+	tw.tween_interval(off)
 
 
 static func _spin(n: Node3D, turns_per_s: float) -> void:
