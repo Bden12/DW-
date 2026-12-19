@@ -119,9 +119,13 @@ confirm how rooms feel with a balance pass. It needs the Spire entry save for th
   own completion notice; never attach a second watcher.
 - Read the summary lines (`check.sh` prints failures and counters); grep logs, never cat them.
 - The bot is immortal in the dungeon: KOs in the report are simulated from the damage it took.
-- The unit runner calls every test in one frame: a node a test adds to the tree must be `free()`d,
-  never `queue_free()`d, or it stays for the rest of the run (step 161: a leftover enemy at the origin
-  broke `test_gun_aim`'s raycasts). Failures in another file after yours? Suspect a leftover node.
+- The unit runner calls every test in one frame, so `queue_free()` and `await` never complete. Since
+  step 263 it frees whatever a test leaves under the root and logs `LEAK <test> left ...` in
+  `/tmp/unit.log` (step 161's curse enemy and step 262's leftover field broke the gun and blast tests
+  that way). Still `free()` what you add, and never `await` in a test: code after it never runs.
+  Static game state (e.g. `PlayerInput`'s last pad) outlives a file: reset it in the runner's
+  `_reset_shared_state()`. A test passes alone but fails in the suite? `TEST_ORDER=reverse` or
+  `TEST_ORDER=shuffle:<n>` reproduces an order problem.
 - **One unit-test file while iterating (step 247):** `FORCE_CHECK=1 TEST_ONLY=<part of the file name> $GODOT --headless
   --path . --script res://tests/run_tests.gd` runs just those files (the hook asks for `FORCE_CHECK=1`); finish with
   `check.sh`. A new `class_name` needs `tools/sh/import.sh` first, or every test that loads it fails to parse.

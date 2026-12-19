@@ -79,24 +79,29 @@ func test_pierce_hits_a_line_crush_an_area() -> void:
 
 func test_blast_rounds_burst() -> void:
 	var bursts: Array = []
+	# Far from the origin, where other tests put their enemies: a projectile hits anything in the
+	# "enemies" group, so a stray one in the line of fire bursts the round early (step 263).
+	var o := Vector3(7000, 0, 7000)
 	var holder := Node3D.new()
 	_root().add_child(holder)
+	holder.position = o
 	var near_one := _dummy(Vector3(0, 0, -3.0))
 	near_one.add_to_group("enemies")
 	holder.add_child(near_one)
 	# A launcher round bursts on the first thing it touches.
-	var p := Projectile.fire_blast(holder, Vector3(0, 0.9, 0), Vector3.FORWARD, 20.0, 16.0,
+	var p := Projectile.fire_blast(holder, o + Vector3(0, 0.9, 0), Vector3.FORWARD, 20.0, 16.0,
 		func(at: Vector3): bursts.append(at), Color.WHITE)
 	for i in 30:
 		if is_instance_valid(p) and not p.is_queued_for_deletion():
 			p._physics_process(1.0 / 60.0)
 	eq(bursts.size(), 1, "one burst")
 	if bursts.size() == 1:
-		check(bursts[0].z > -3.0 and bursts[0].z < -1.5, "at the target (%.2f)" % bursts[0].z)
+		var z: float = bursts[0].z - o.z
+		check(z > -3.0 and z < -1.5, "at the target (%.2f)" % z)
 		near(bursts[0].y, 0.0, 0.01, "on the ground")
 	# A lobbed shell sails over it and lands at its range.
 	bursts.clear()
-	var lob := Projectile.fire_blast(holder, Vector3(0, 0.9, 0), Vector3.FORWARD, 14.0, 8.0,
+	var lob := Projectile.fire_blast(holder, o + Vector3(0, 0.9, 0), Vector3.FORWARD, 14.0, 8.0,
 		func(at: Vector3): bursts.append(at), Color.WHITE, true)
 	var top := 0.0
 	for i in 60:
@@ -105,7 +110,7 @@ func test_blast_rounds_burst() -> void:
 			top = maxf(top, lob.position.y)
 	eq(bursts.size(), 1, "the lobbed shell bursts once")
 	if bursts.size() == 1:
-		near(bursts[0].z, -8.0, 0.3, "where it was aimed, past the enemy in the way")
+		near(bursts[0].z - o.z, -8.0, 0.3, "where it was aimed, past the enemy in the way")
 	check(top > 2.5, "it arcs up (%.2f m)" % top)
 	holder.free()
 
