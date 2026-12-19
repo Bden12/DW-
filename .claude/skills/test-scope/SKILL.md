@@ -8,9 +8,10 @@ description: Pick and run the narrowest ShardFall check a change needs (unit tes
 **Ask the table first:** `python3 tools/sh/scope.py` prints the run(s) this branch's changed files need
 (or pass file paths). The Bash hook uses the same table, so it questions a run wider or narrower than that.
 A full bot run replays camp, the whole field, the Spire and every later phase (10-15 minutes) and
-**never plays region 2 or 3**. Most changes touch one area: run that area's mode. `--full` is only for a
-change that spans two of field / Spire / late phases in region 1 (after merging several branches,
-run what scope.py names for the merged files).
+**never plays region 2 or 3**. Most changes touch one area: run that area's mode. A change that spans
+two of field / Spire / late phases in region 1 gets `--split` (the three side by side, ~5 min); after
+merging several branches, run what scope.py names for the merged files. `--full` is only for the four
+`FULL_ONLY_CHECKS` (below); the hook blocks it otherwise (`FORCE_CHECK=1` overrides).
 
 ## The ladder (scope.py's table)
 | What changed | Run (while iterating and before merging) | Time |
@@ -19,12 +20,13 @@ run what scope.py names for the merged files).
 | Camp, menus, HUD, field, shops, loot, items, the player, title | `check.sh --smoke` (camp + field, stops at the Spire gate; + title bot) | ~4 min |
 | Spire rooms, waves, secrets, Sluiceguard, boss uniques, the dungeon framework | `check.sh --spire` (the Spire alone, from the entry fixture) | ~5 min |
 | Forge, evolution, saves, Hard / difficulty, elite traits, statuses, KO | `check.sh --late` (only the phases after the Spire, from the entry fixture) | ~3 min |
-| Leviathan, floor hazards, elite traits, shared enemy code (`scripts/enemies/` outside a region) | `--spire` while iterating, then `--full` once | |
+| Leviathan, floor hazards, elite traits, shared enemy code (`scripts/enemies/` outside a region) | `--spire` while iterating, then `--split` once | |
 | Region 2 dungeon (Blightroot Hollow, its courses, its bosses) | `check.sh --region gloamfen --at dungeon` | |
 | Region 2 siege (`rot_*`); the shared `gate_siege`/`siege_lane` (both regions) | `--region gloamfen --at siege` (+ `--region aetherworks --at siege`) | 3 min |
 | Region 2 field, or two of its parts | `check.sh --region gloamfen` (whole route) | 8 min |
 | Region 3 (Aetherworks, the Crucible, robots); its Lockdown Siege alone: `--at siege` | `check.sh --region aetherworks` | |
-| Region 1 across two of field / Spire / late | `check.sh --full` | 10-15 min |
+| Region 1 across two of field / Spire / late | `check.sh --split` (smoke, spire, late and the title bot side by side) | 5.5-7 min |
+| The `FULL_ONLY_CHECKS` (all kinds met, the first clear's Prime drop, Hard unlocked by it, a fresh field next trip): how a run carries from one area into the next | `check.sh --full` (one playthrough), with `FORCE_CHECK=1` | ~14 min |
 | Enemy HP, defence, player damage, weapons (hits to kill) | `tools/hits_table.gd` (seconds), then a `--spire` balance pass | |
 | Enemy counts, damage, cooldowns (how hard a room is) | `balance_run.gd -- --spire` ×3 | |
 
@@ -42,6 +44,14 @@ on a check in no list, which would otherwise only ever be reported by `--full`.
 run takes as long as its slowest part, not the sum. A red unit test no longer stops the bot: read
 the unit line first and discard the bot result if it is red for a reason you are about to fix.
 Never start `--full` while iterating, and never as a default "to be safe": run what scope.py names.
+
+## --split: region 1 side by side
+`check.sh --split` starts the unit tests, the title bot, `--smoke`, `--spire` and `--late` together
+(4 cores; separate save files and logs `/tmp/smoke.log`, `/tmp/spire.log`, `/tmp/late.log`). First
+timing (step 242): 324 s wall against 822 s for `--full`; unit 182 s, smoke 308 s, spire 324 s, late
+128 s, title 28 s; all green. Second run 400 s (main had grown). A bot that never started (a new
+`class_name` after a merge: run `tools/sh/import.sh`) prints `FAIL - no results`, not a quiet 0/0. Each bot is killed after 1200 s and reported `TIMED OUT`: rerun that
+one alone. A parallel `--full` once hung (`more.md`); if a `--split` part hangs, note it here.
 
 ## --late: the phases after the Spire
 `check.sh --late` loads the Spire entry fixture, seeds its first clear and a Spire Core, and plays only

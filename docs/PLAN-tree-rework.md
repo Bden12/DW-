@@ -16,7 +16,7 @@ Defaults proposed (owner may override):
 - Slipstream and Comet each also grant +5% passive dodge (passive dodge is only on light weapons and
   the Rapier, so they would do nothing elsewhere).
 - Grounded overlaps Magmaul's signature trait (stuns build Fortified): swap to Seismic Sense ★.
-- Spells can't crit today; Hunter's Flame adds it. ★ = needs a new engine effect.
+- Spells already crit at the 5% base but never fire CRIT; Hunter's Flame makes them roll your crit chance and fire CRIT. ★ = needs a new engine effect.
 
 ## Cindrel
 Hubs
@@ -72,7 +72,7 @@ Path notables
 - Fist→Wall: Heavy Momentum ★ (charged blows charge 15% faster)
 - Wall→Fist: Loaded Parry ★ (parries fully charge your next charged blow; renamed: the Riposte chip exists)
 - Wall→Quake: Iron Calm ★ (Numb enemies deal 15% less damage to you)
-- Quake→Wall: Grounded (stunning an enemy: Fortified 3 s)
+- Quake→Wall: Seismic Sense ★ (parry window 15% longer while an enemy near you is Numb; replaced Grounded)
 - Quake→Fist: Quake Step ★ (charged blows Numb every enemy around you)
 - Fist→Quake: Quick Release ★ (right after a stun, your next charge is 50% faster)
 
@@ -98,10 +98,45 @@ Magmaul status: all notables picked.
 ## Build rows (one fresh session each; step numbers claimed when started)
 | Row | Work | Check |
 |---|---|---|
-| T1 | BuildEvents conditions, modifiers, effects and keystone locks (★ list above), unit tests | unit tests |
-| T2 | `PassiveTree` web layout, either/or hubs, paid hub swap, lock-on-evolve, 100% save migration | `--full` |
+| T1 | BuildEvents conditions, modifiers, effects and keystone locks (★ list above), unit tests | unit tests, `--full` — **built, step 241** |
+| T1b | Ember Trail (a friendly fire trail: hazard node, VFX, sound); moved out of T1 | unit + `--smoke` |
+| T2 | `PassiveTree` web layout, either/or hubs, paid hub swap, lock-on-evolve, 100% save migration | `--full` — **built, step 241** |
 | T3 | Content: three trees, themed smalls; name check vs traits, ascendancy, element trees, chips | unit + `--smoke` |
 | T4 | Radial map page (GDD 16, `ui-feature`, `menu-fit`) | `screenshot_camp` + menu-fit |
 | T5 | Balance pass (skill `balance-pass`); GDD 22 updated (`docs-sync`) | balance runs |
 Avalanche (combo cap) touches every weapon family's `MoveSets` and finisher chips/relics/Prime: test it
 on each family in T1.
+
+## T1 built (step 241): how the ★ picks map onto the engine
+Mods are rules with "mod" instead of "trigger" (`BuildEvents.mod(key, ctx)`, keys `MOD_*` / `LOCK_*`); no mod rules
+means every hook reads as before. Content (T3) writes, for example:
+- Ember Skin `{mod: dmg_taken, v: -0.15, conds: [hp_below 0.5]}` · Braced Charge `{dmg_taken -0.2, conds: [charging]}` ·
+  Iron Calm `{dmg_taken -0.15, conds: [enemy_has NUMB]}` (the attacker is the ctx enemy)
+- Opening Strike `{crit_chance 1.0, conds: [enemy_full_hp]}` · Keen Eye `{crit_chance 0.06}` · Bloodied Edge
+  `{crit_dmg 0.2, conds: [enemy_hp_below 0.5]}` · Full Swing `{hit_dmg 0.25, conds: [charged]}` · Faultline
+  `{hit_dmg 0.2, conds: [enemy_stunned]}`
+- Feral `{dodge 0.15}` + `{no_hold_guard 1}` · Lean Hunter `{dodge 0.02, per: {BLEED, 6 m, max 3}}` · Heat Shimmer
+  `{dodge 0.05, conds: [near BURN]}` · total dodge capped at `Tuning.DODGE_CAP` (50%)
+- Wide Window `{parry_window 0.3}` · Seismic Sense `{parry_window 0.15, conds: [near NUMB]}` · Fault Wall `{guard_block -0.5}`
+  plus PARRY → `nova` Numb · Spiked Shell GUARD → `reflect 0.3` (of the raw blow)
+- Heavy Momentum `{charge_speed 0.15}` · Avalanche `{charge_speed 0.4}` + `{combo_cap 2}` · Quick Release STUN →
+  `timed_mod charge_speed 0.5, 3 s` · Loaded Parry PARRY → `timed_mod charge_ready` (used up by the next charge)
+- Mana Coal `{spell_cost -0.25, conds: [has_barrier]}` · Hunter's Flame `{spell_crit 1}` + `{spell_status_swap BURN→BLEED}`
+  + `{spell_dmg -0.2}` · Lingering Flame SPELL_HIT → `apply_status BURN, secs_mult 1.5`
+- Gnash `{status_dmg BLEED 0.3, conds: [enemy_hp_below 0.5]}` (checked when the Bleed lands: DoT damage is fixed then) ·
+  Hamstring `{status_slow BLEED 0.2}` · Flash Point STATUS (status_is EXPOSED, enemy_has BURN) → `detonate BURN` +
+  `{status_secs BURN -0.5}`
+- Ashen Grit TAKEN → `dmg_stack 0.03, 4 s, max 5` · Kindled Fang `{no_barrier 1}` (every barrier goes through
+  `gain_barrier`) · Comet DODGE → `nova` (mult, BURN) · Quake Step CHARGED → `nova` NUMB
+- Already buildable without new engine: Smoulder Back (TAKEN's ctx enemy is the attacker), stat drawbacks as negative pct.
+
+## T2 built (step 241)
+- A node's `hub` field makes an either/or group: owning one shuts the others; `swap_hub` trades it at camp for
+  `Tuning.TREE_HUB_SWAP_FEE` (600 gold), the shards paid moving with it, only if the tree stays joined.
+- A node's `rule` may be an Array (a keystone and its drawback); `PassiveTree.node_rules`.
+- `is_locked`: an earlier form's tree takes no buys or swaps once you evolve; refunds and respec stones still work;
+  element trees never lock. The camp list marks it LOCKED.
+- Saves carry `tree_version`; an older one gets every form-tree shard back and keeps no nodes. **T3 bumps
+  `Tuning.TREE_VERSION` to 2** in the same commit that swaps the content in.
+- The web layout itself (3 hubs, 6 paths, 3 keystones) is built by T3's content builder, with hub pairs linked to the
+  start and to both of their paths, so a swap never strands a path.

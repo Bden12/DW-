@@ -281,7 +281,7 @@ static func _stats_page(player: PlayerController) -> Array:
 	add.call("CRIT", "%d%% x%.1f" % [roundi((player.weapon.crit_chance + eqp.crit_bonus()) * 100),
 		player.weapon.crit_mult + PrimeUpgrade.crit_dmg_bonus(player.weapon_item)])
 	add.call("LEECH", "%d%%" % roundi(eqp.leech() * 100))
-	add.call("DODGE", "%d%%" % roundi(player.weapon.dodge_chance() * 100))
+	add.call("DODGE", "%d%%" % roundi(player.dodge_chance() * 100))   # step 241: weapon + tree
 	if player.weapon.stun_chance > 0.0:
 		add.call("STUN", "%d%% (%.1f s)" % [roundi(player.weapon.stun_chance * 100), player.weapon.stun_time])
 	var res: Array[String] = []
@@ -871,8 +871,11 @@ static func _trees_page(menu: MenuScreen, player: PlayerController) -> Array:
 	for t in PassiveTrees.trees_for(p):
 		var tree: PassiveTree = t
 		var held := tree.owned(p).size()
-		out.append({"text": tree.display_name, "icon": "stats", "tag": "%d owned" % held, "tag_color": UiStyle.AQUA,
-			"desc": "%d shards spent here. A keystone needs %d spent and you may own one." % [tree.spent(p), tree.ring_spend],
+		var frozen := tree.is_locked(p)   # step 241: an earlier form's tree keeps working but takes no more
+		out.append({"text": tree.display_name, "icon": "lock" if frozen else "stats",
+			"tag": ("LOCKED · %d owned" if frozen else "%d owned") % held, "tag_color": UiStyle.DIM if frozen else UiStyle.AQUA,
+			"desc": "%d shards spent here. A keystone needs %d spent and you may own one.%s" % [tree.spent(p), tree.ring_spend,
+				"\n\nYou evolved past this form: its nodes keep working, but nothing more can be bought here." if frozen else ""],
 			"action": func(): menu.push(tree.display_name, func(): return _tree_page(menu, player, tree))})
 	var stones := PassiveTree.respec_stones(p)
 	out.append({"text": "Respec stones", "icon": "lock", "tag": "%d" % stones, "tag_color": UiStyle.AQUA,
@@ -930,6 +933,19 @@ static func _tree_page(menu: MenuScreen, player: PlayerController, tree: Passive
 				else:
 					menu.flash("Can't buy that: %s." % tree.buy_blocker(p, id))})
 	rows.sort_custom(func(a, b): return a.order < b.order)   # order * 100 + index keeps ties in the tree's own order
+	for id in tree.owned(p):   # step 241: an owned either/or notable can be traded for its partner, for gold
+		for other in tree.hub_partners(id):
+			var sb := tree.swap_blocker(p, id, other)
+			var from_n: Dictionary = tree.nodes[id]
+			var to_n: Dictionary = tree.nodes[other]
+			rows.append({"text": "Swap %s for %s" % [from_n.name, to_n.name], "icon": "upgrade",
+				"tag": "%d gold" % Tuning.TREE_HUB_SWAP_FEE, "tag_color": UiStyle.AQUA if sb == "" else UiStyle.DIM,
+				"desc": "Either/or: %s\n\nThe shards you paid move with it.%s" % [PassiveTree.effect_text(to_n), "" if sb == "" else "\n\nCan't: %s." % sb],
+				"disabled": sb != "",
+				"action": func():
+					if tree.swap_hub(p, id, other):
+						player.recompute_stats()
+						menu.flash("Swapped to %s." % to_n.name)})
 	var stones := PassiveTree.respec_stones(p)
 	var why_not := tree.respec_blocker(p)
 	rows.append({"text": "Respec this tree", "icon": "upgrade", "tag": "%d stones" % stones, "tag_color": UiStyle.AQUA,

@@ -49,6 +49,7 @@ static func to_dict(p: PlayerProgress) -> Dictionary:
 		"tech": tech,
 		"tree_aware": 1,   # step 158: a save without it still holds Shardkeeper stat purchases, refunded on load
 		"passive_trees": trees,
+		"tree_version": Tuning.TREE_VERSION,   # step 241: older layouts are refunded in full on load
 		"ascendancy": _asc_to(p),   # step 170 (B7): form -> node ids spent; the points earned come from feats
 		"ascendancy_earned": Ascendancy.earned(p),
 		"minor_traits": p.minor_traits.keys().reduce(func(a, k): a[String(k)] = String(p.minor_traits[k]); return a, {}),
@@ -165,9 +166,14 @@ static func from_dict(d: Dictionary) -> PlayerProgress:
 		for k in d.get("stat_buys", {}):
 			buys[int(k)] = int(d.stat_buys[k])
 		p.shards_banked += Shardkeeper.old_stat_refund(buys)
+	var stale_layout := int(d.get("tree_version", 1)) < Tuning.TREE_VERSION   # step 241: the trees were rebuilt
 	for form in d.get("passive_trees", {}):
 		var owned := {}
 		var t := PassiveTrees.for_form(StringName(form))
+		if stale_layout and not ElementTree.is_element_form(StringName(form)):
+			for id in d.passive_trees[form]:
+				p.shards_banked += int(d.passive_trees[form][id])   # every shard back, nothing kept
+			continue
 		for id in d.passive_trees[form]:
 			if t != null and t.nodes.has(StringName(id)):   # a node a later version dropped is refunded below
 				owned[StringName(id)] = int(d.passive_trees[form][id])

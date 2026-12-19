@@ -886,7 +886,7 @@ func _on_died() -> void:
 	if squad and role == "commander":
 		popup_text("The squad breaks!", Color(1.0, 0.85, 0.4))
 		squad.break_squad(get_parent())
-	if role == "commander":
+	if takes_underling():
 		var u: Variant = underling.get_ref() if underling else null
 		if u is Enemy and not (u as Enemy).is_dead():
 			(u as Enemy).orphan()
@@ -2400,6 +2400,11 @@ func family() -> StringName:
 	return StringName(profile.get("family", ""))
 
 
+## Step 241 (Faultline): reeling from a stun right now.
+func is_stunned() -> bool:
+	return _state == State.DAZED and not is_dead()
+
+
 func can_be_stunned() -> bool:
 	return boss_rank == "" and _stun_guard <= 0.0
 
@@ -2928,7 +2933,10 @@ func claw_block(result: Dictionary) -> Dictionary:
 
 ## Step 219: family rules change how long Poison, Bleed (robots) and Burn (experiments) last.
 func apply_status(kind: Enums.Status, hit_damage: float = 0.0, add_stack: bool = true, seconds: float = -1.0) -> String:
-	return super.apply_status(kind, hit_damage, add_stack, RobotRules.status_seconds(self, kind, seconds))
+	var ev := super.apply_status(kind, hit_damage, add_stack, RobotRules.status_seconds(self, kind, seconds))
+	if Reactions.tally_area != "" and not StatusEffects.is_buff(kind) and statuses.stacks(kind) > 0:
+		Reactions.count("status:" + Enums.Status.keys()[kind])   # balance readout only
+	return ev
 
 
 func receive(result: Dictionary, from: Node = null) -> void:
@@ -3420,11 +3428,16 @@ const WARD_ICON := "ord_ward"
 
 ## True while this commander's Warden lives: nothing hurts it (heals still land).
 func shielded() -> bool:
-	if role != "commander" or underling == null:
+	if not takes_underling() or underling == null:
 		return false
 	var w: Variant = underling.get_ref()
 	return w is Enemy and EnemyProfiles.underling_duty((w as Enemy).kind) == &"ward" and not (w as Enemy).is_dead() \
 		and not (w as Enemy).is_queued_for_deletion()
+
+
+## A commander, or a leader that brings a Warden or Mender without commanding a squad (step 240).
+func takes_underling() -> bool:
+	return role == "commander" or bool(profile.get("leads_underling", false))
 
 
 func leader_enemy() -> Enemy:
@@ -3459,7 +3472,7 @@ func _bind_tick(delta: float) -> void:
 	var best_d := 9.0
 	for n in get_tree().get_nodes_in_group("enemies"):
 		var c := n as Enemy
-		if c == null or c.role != "commander" or c.is_dead() or c.room_group() != room \
+		if c == null or not c.takes_underling() or c.is_dead() or c.room_group() != room \
 				or (c.underling != null and c.underling.get_ref() != null):
 			continue
 		var d := c.global_position.distance_to(global_position)
@@ -3570,13 +3583,16 @@ func mender_pulse() -> int:
 		Sfx.play("mend_pulse", global_position + Vector3(0, 1.0, 0), -3.0, size_pitch())
 		for n in get_tree().get_nodes_in_group("enemies"):
 			var e := n as Enemy
-			if e == null or e == self or e.is_dead() or e.boss_rank != "" or e.hp >= e.max_hp:
+			# Bosses are never healed, except the mini-boss this Mender serves (step 240).
+			if e == null or e == self or e.is_dead() or e.hp >= e.max_hp \
+					or e.boss_rank != "" and e != leader_enemy():
 				continue
 			var flat := e.global_position - global_position
 			flat.y = 0.0
 			if flat.length() > Tuning.MENDER_RADIUS:
 				continue
-			var amount := minf(e.max_hp * share, e.max_hp - e.hp)
+			var amount := minf(e.max_hp * share * (Tuning.MENDER_BOSS_MULT if e.boss_rank != "" else 1.0),
+				e.max_hp - e.hp)
 			e.hp += amount
 			e.popup_text("+" + str(maxi(1, roundi(amount))), Color(0.45, 1.0, 0.5))
 			healed += 1

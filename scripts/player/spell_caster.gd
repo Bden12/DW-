@@ -25,14 +25,19 @@ func swap() -> void:
 
 
 func can_cast(s: SpellDef) -> bool:
-	return s != null and mp >= s.mp_cost and _cooldowns.get(s.id, 0.0) <= 0.0
+	return s != null and mp >= cost(s) and _cooldowns.get(s.id, 0.0) <= 0.0
+
+
+## Step 241: what `s` costs now (Mana Coal sets cost_mult).
+func cost(s: SpellDef) -> float:
+	return s.mp_cost * maxf(cost_mult, 0.0)
 
 
 ## Spends MP and starts the cooldown. Returns false if the spell can't be cast.
 func begin_cast(s: SpellDef) -> bool:
 	if not can_cast(s):
 		return false
-	mp -= s.mp_cost
+	mp -= cost(s)
 	_cooldowns[s.id] = s.cooldown * cooldown_mult
 	return true
 
@@ -41,6 +46,8 @@ func begin_cast(s: SpellDef) -> bool:
 var regen_mult := 1.0
 ## Step 133: spell cooldown multiplier (Quickcast sets it each frame).
 var cooldown_mult := 1.0
+## Step 241: spell MP cost multiplier (BuildEvents MOD_SPELL_COST; the player sets it each frame).
+var cost_mult := 1.0
 
 
 func on_damaged() -> void:

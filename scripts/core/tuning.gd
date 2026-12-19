@@ -28,6 +28,7 @@ const ENEMY_GUARD_MULT := 0.2
 const GUARD_MOVE_MULT := 0.4       # a slow guarded step while blocking (was planted: too stiff)
 const GUARD_CUT := 0.12            # a swing's last 0.12 s can be cut short by raising the guard
 const WEAPON_DRAW_TIME := 0.3         # drawing a favourite weapon (C2): no swing for this long
+const DODGE_CAP := 0.5             # step 241: passive dodge never passes this, whatever stacks (weapon + tree)
 const PARRY_WINDOW := 0.28         # seconds after the press in which a hit is parried
 const PARRY_COOLDOWN := 0.6        # between parry windows, so mashing block doesn't parry
 const PARRY_STUN := 1.6
@@ -555,6 +556,8 @@ const MENDER_PULSE := 3.0
 const MENDER_RADIUS := 6.0
 const MENDER_HEAL := 0.04
 const MENDER_BROKEN_MULT := 0.5
+## A Mender serving a mini-boss (the Sluiceguard, step 240) heals it at this share of MENDER_HEAL.
+const MENDER_BOSS_MULT := 0.5
 ## An order lasts this long; the commander waits ORDER_GAP between orders.
 const ORDER_TIME := 8.0
 const ORDER_GAP := [4.0, 6.0]
@@ -620,6 +623,11 @@ const TREE_CLIMB := 0.30
 const TREE_RING_SPEND := 2500   # step 203: was 700; still about 6 nodes before a keystone
 ## The share of a node's price a refund gives back (a respec stone gives back all of it).
 const TREE_REFUND := 0.70
+## Step 241 (tree rework T2): gold to trade an owned hub notable for its either/or partner at camp.
+const TREE_HUB_SWAP_FEE := 600
+## Step 241: the form trees' layout version. A save with an older one gets every shard it spent in form trees back
+## in full (element trees untouched): T3 bumps it to 2 when the web trees replace the old arms.
+const TREE_VERSION := 1
 ## Step 167 (B14, GDD 22 Element trees): five trees bought with shards AND Aether Cores of that element.
 ## A premium on purpose (about 4x the passive prices). Step 172 (B15): cores gate only notables and the keystone
 ## (a primary 5 cores, about 14 Distorted clears at a boss core chance of ~0.35; was 14 cores, ~40 clears).
