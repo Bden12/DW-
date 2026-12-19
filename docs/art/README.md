@@ -164,7 +164,7 @@ Game code only ever calls these names (`CreatureModel.ACTIONS`). Stand-ins anima
 | `strike` | no | an enemy's blow after its wind-up | 0.4 s (contact 22%) |
 | `shoot` | no | a shot (player or enemy) | 0.2–0.35 s recoil (contact 12%) |
 | `cast` | no | a spell, or an enemy spell bolt | 0.45 s (release 52%), arms up, core flares |
-| `hit` | no | took damage (never interrupts an attack, wind-up or cast) | 0.4 s, leans away from the attacker |
+| `hit` | no | took damage (never interrupts an attack, wind-up or cast) | 0.4 s, steps back away from the attacker, head snapped back (backward lean capped at 0.3 rad, `MAX_BACK_LEAN`: a deeper one folds the rigid body at the waist) |
 | `special` | no | the enemy's telegraphed special | timed so its slam (52%) lands with the telegraph |
 | `die` | no, holds | knocked out; an enemy's corpse | 0.9 s: knocked up, falls, bounces once |
 
@@ -359,6 +359,18 @@ the next swing cuts the last one's recovery short. Weapon channels on top of §7
 (the other arm's sweep), `blade` (the weapon's tilt in the hand, so a gun stays level as the arm
 comes up), `spin` (the whole body turns; a full turn ends at 360°) and `air` (the whole body
 leaves the ground). The Twinblades put a blade in each hand (`hold_off`, the `hand_l` marker).
+
+### Two-handed weapons (step 256)
+The Greatblade, Spear, Warhammer, Rifle, Scattergun, Launcher, Lobber and Burner are held in both
+hands (`ModelLibrary.TWO_HAND_GRIP`: a segment on the weapon for the off hand, and a swing budget).
+The arms have no elbow, so after the keyed pose `CreatureModel._two_hand_grip` turns the off arm at
+the shoulder until its hand lands on the point of the segment it can reach. Where nothing is in
+reach (a short-armed form such as Cindrel, whose hands barely meet), the weapon arm turns in as
+well: freely standing, moving, aiming, firing and in held wind-ups, and in a swing at most the
+family's budget (Greatblade, Warhammer 0.5 rad; the Spear's haft needs none), so the approved
+swing paths still read and the off hand trails a little mid-swing. The off hand lets go to cast,
+for a special, a flinch and death. `tests/unit/test_two_hand_grip.gd` measures the gap on every
+form. A new two-handed family adds its row there; a long haft gets a long segment and no budget.
 
 ### Weapon models
 Every family is its own Blender model (step 64: `tools/blender/build_weapons.py` →

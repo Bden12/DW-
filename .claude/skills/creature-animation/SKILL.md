@@ -45,5 +45,6 @@ The rules are in `docs/art/README.md` §7 (read it first); the code is `scripts/
 ## Lessons
 - A long weapon held along the arm (a staff, a banner pole) has no wrist: raising the arm overhead turns it upside down. Swing the arm back to tip the top forward instead (the Warcaller's `wc_order`).
 - Exaggerate: values that look right in code read as stiff from the high camera. Push `sq`, `lean` and `lunge`.
+  - Except leaning back: the body is one rigid piece pivoting at the hips (no spine), so `lean` below -0.3 folds it at the waist over bent legs and reads as a broken back. `CreatureModel.MAX_BACK_LEAN` caps it; put a recoil into `lunge` (step back) and `head` instead (step 256: the flinch).
 - Whole-body turns (`spin`, `tumble`) never unwind when the next action blends in; end them on a full turn.
 - Moves that travel use real movement (`Enemy._begin_travel` / the player's lunge), and the action only animates the body. Never teleport.

@@ -63,8 +63,8 @@ const SLAM_RADIUS := 3.4
 const PUDDLE_RADIUS := 2.6
 const PUDDLE_LIFE := 9.0
 const LUNGE_MIN := 7.0               # up close it charges through you and on: at least this far
-## What each blow costs: a share of the boss's strength, never above the Matriarch's flop (2.7): D12 asks for skill,
-## not damage. Whether a hit is about a third of max HP is R3-17's boss_hits check.
+## What each blow costs: a share of the boss's strength (the Matriarch's flop is 2.7), times Tuning.SZ_DMG_MULT (step 260:
+## the owner wants it at least 20% above the Matriarch's blows, on top of D12's skill). Whether a hit is about a third of max HP is R3-17's boss_hits check.
 const BLOWS := {"sweep": 2.4, "slam": 2.7, "lane": 2.0, "arc": 2.0}
 const ROTATION := [[], ["sweep", "lunge", "sweep", "lunge", "lunge"], ["sweep", "lunge", "sweep", "lunge"], ["sweep", "lunge"]]
 ## Phase 2 (Breach): coolant channels on both axes, two rails across them, four prisms, the receiver, the emitter.
@@ -842,7 +842,7 @@ func _report_miss(expected: float, telegraphed: bool, guardable: bool) -> void:
 
 
 func _physical(mult: float) -> Callable:
-	return func(pc): return DamageCalc.unblockable(stats.strength * dmg_mult * mult, pc.stats.spirit,
+	return func(pc): return DamageCalc.unblockable(stats.strength * dmg_mult * mult * Tuning.SZ_DMG_MULT, pc.stats.spirit,
 		pc.stats.get_res(Enums.Element.FIRE))
 
 
