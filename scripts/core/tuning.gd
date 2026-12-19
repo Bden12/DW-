@@ -1025,6 +1025,27 @@ const VAULT_FINAL_RADIUS := 6.0
 const VAULT_FINAL_SHARE := 0.2
 const VAULT_GAP_LEFT := 0.12
 const VAULT_RUMBLE_STAGE := 5.0
+
+## Step 272 (HR-5, GDD 09 Hidden-room events): the Beast's den. Vents: DEN_VENTS of them over the room's
+## cells, each a cycle of DEN_VENT_REST s then DEN_VENT_WARN s of red closing circle then a burst
+## (DEN_VENT_SHARE of max HP, to players and to the Elite alike); the cycle runs DEN_FAST times faster at
+## half health, and the Elite's special fires every vent at once. The pool: a rot pool rising from the back
+## wall, a step every DEN_POOL_STEP s (each warned DEN_VENT_WARN s by a red ring), DEN_POOL_DPS of max HP
+## a second inside. The part: DEN_PART_HITS blows. Broken: Numb on the Elite and no more special bursts.
+const DEN_VENTS := 3
+const DEN_VENT_REST := 4.0
+const DEN_VENT_WARN := 1.2
+const DEN_VENT_RADIUS := 1.7
+const DEN_VENT_SHARE := 0.1
+const DEN_ELITE_SHARE := 0.05
+const DEN_FAST := 1.6
+const DEN_POOL_STEP := 7.0
+const DEN_POOL_START := 1.3
+const DEN_POOL_GROW := 0.9
+const DEN_POOL_MAX := 4.5
+const DEN_POOL_DPS := 0.03
+const DEN_PART_HITS := 3
+const DEN_TROPHY := &"den_trophy"
 ## Hatching clutch: seconds to smash every cluster before the Leechlings hatch.
 const DEVENT_CLUTCH_SECONDS := 20.0
 ## Rot bloom: seconds held inside the ring; the second marks (held) a wave comes, and a spore pulse every few seconds.

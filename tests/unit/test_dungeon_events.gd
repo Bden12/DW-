@@ -671,3 +671,145 @@ func test_vault_rewards_scale_per_mode() -> void:
 	eq(h.scaled(Tuning.VAULT_CHEST_SHARDS), roundi(Tuning.VAULT_CHEST_SHARDS * Tuning.DEVENT_REWARD_MULT[Enums.Mode.HARD]),
 		"shards per chest scale by DEVENT_REWARD_MULT")
 	_drop(h)
+
+
+# --- Step 272 (HR-5): the Beast's den (GDD 09 "Hidden-room events") ---------------------------------
+
+## The first room forced to a den, a real Elite (the host's own spawner), its wall opened. [h, pc, room].
+func _den() -> Array:
+	var h := _sealed_host(["", "", "", &"den", ""])
+	h.make_enemy = Callable()
+	var pc := _player()
+	h.who = [pc]
+	var room: Dictionary = h.sealed[0]
+	pc.global_position = h.layout.center_v(room.front)
+	h.advance(0.1)
+	h.advance(Tuning.SEALED_TELL + 0.1)
+	return [h, pc, room]
+
+
+func _den_drop(h: DungeonEvents, pc: PlayerController, room: Dictionary) -> void:
+	var e := BeastsDen.elite_of(room)
+	if e:
+		e.free()
+	_drop(h, pc)
+
+
+func test_den_is_in_the_sealed_roll() -> void:
+	check(DungeonEventKit.SEALED_KINDS.has(&"den"), "the den rolls")
+
+
+func test_den_holds_one_named_elite_with_a_part() -> void:
+	var a := _den()
+	var h: DungeonEvents = a[0]
+	var pc: PlayerController = a[1]
+	var room: Dictionary = a[2]
+	check(room.open and room.has("den"), "the wall fell on a den")
+	var e := BeastsDen.elite_of(room)
+	check(e != null, "an Elite stands in it")
+	eq(e.variant, Enums.Variant.ELITE, "an Elite")
+	eq(e.kind, "Gloomtoad", "of a regular kind")
+	check(e.title != "", "named")
+	check(e.module == null and room.den.part is BeastPart and not room.den.part.broken, "its sac stands")
+	eq(h.event_enemies.size(), 1, "no adds")
+	eq(room.den.vents.size(), Tuning.DEN_VENTS, "vents over the room")
+	_den_drop(h, pc, room)
+
+
+func test_den_sac_breaks_in_three_and_numbs_it() -> void:
+	var a := _den()
+	var h: DungeonEvents = a[0]
+	var pc: PlayerController = a[1]
+	var room: Dictionary = a[2]
+	var e := BeastsDen.elite_of(room)
+	var part: BeastPart = room.den.part
+	for i in Tuning.DEN_PART_HITS - 1:
+		check(not part.strike(), "not yet")
+	check(part.strike() and part.broken, "the last blow breaks it")
+	check(e.module_broken, "flagged for the trophy")
+	check(e.statuses.has(Enums.Status.NUMB), "it goes Numb")
+	_den_drop(h, pc, room)
+
+
+func test_den_vents_warn_then_hurt_both() -> void:
+	var a := _den()
+	var h: DungeonEvents = a[0]
+	var pc: PlayerController = a[1]
+	var room: Dictionary = a[2]
+	var e := BeastsDen.elite_of(room)
+	var v: Dictionary = room.den.vents[0]
+	pc.global_position = v.at
+	e.global_position = v.at
+	for w in room.den.vents:
+		w.t = 0.0
+	v.t = Tuning.DEN_VENT_REST
+	var hp := pc.hp
+	var ehp := e.hp
+	h.advance(0.05)
+	check(v.warn != null and is_instance_valid(v.warn), "a red circle first")
+	h.advance(Tuning.DEN_VENT_WARN * 0.8)
+	eq(pc.hp, hp, "nothing hurts during the warning")
+	h.advance(Tuning.DEN_VENT_WARN * 0.4)
+	check(pc.hp < hp, "the burst hurts the player")
+	check(e.hp < ehp, "and the Elite")
+	_den_drop(h, pc, room)
+
+
+func test_den_special_sets_the_vents_off_until_the_sac_breaks() -> void:
+	var a := _den()
+	var h: DungeonEvents = a[0]
+	var pc: PlayerController = a[1]
+	var room: Dictionary = a[2]
+	var e := BeastsDen.elite_of(room)
+	for w in room.den.vents:
+		w.t = 0.0
+	pc.global_position = h.layout.center_v(room.mouth)
+	e._state = Enemy.State.SPECIAL
+	h.advance(0.05)
+	check(room.den.vents.all(func(w): return w.warn != null), "every vent is marked at once")
+	e._state = Enemy.State.MOVE
+	h.advance(0.05)
+	for w in room.den.vents:
+		if w.warn:
+			w.warn.queue_free()
+		w.warn = null
+		w.t = 0.0
+	room.den.part.break_off()
+	e._state = Enemy.State.SPECIAL
+	h.advance(0.05)
+	check(room.den.vents.all(func(w): return w.warn == null), "broken sac: no burst from the special")
+	_den_drop(h, pc, room)
+
+
+func test_den_pool_rises_in_warned_steps_and_speeds_up_at_half_health() -> void:
+	var a := _den()
+	var h: DungeonEvents = a[0]
+	var pc: PlayerController = a[1]
+	var room: Dictionary = a[2]
+	var e := BeastsDen.elite_of(room)
+	var r0: float = room.den.pool_r
+	pc.global_position = h.layout.center_v(room.mouth)
+	_run(h, pc, Tuning.DEN_POOL_STEP + 0.2)
+	check(room.den.pool_warn != null and room.den.pool_r == r0, "a red ring marks the next step first")
+	_run(h, pc, Tuning.DEN_VENT_WARN + 0.2)
+	check(room.den.pool_r > r0, "then the pool rises")
+	check(not room.den.fast, "normal pace")
+	e.hp = e.max_hp * 0.4
+	h.advance(0.1)
+	check(room.den.fast, "faster at half health")
+	_den_drop(h, pc, room)
+
+
+func test_den_ends_when_the_elite_falls() -> void:
+	var a := _den()
+	var h: DungeonEvents = a[0]
+	var pc: PlayerController = a[1]
+	var room: Dictionary = a[2]
+	var e := BeastsDen.elite_of(room)
+	room.den.vents[0].t = Tuning.DEN_VENT_REST
+	h.advance(0.05)
+	e.hp = 0.0
+	h.advance(0.05)
+	check(BeastsDen.is_over(room), "over once it is down")
+	check(room.den.vents.all(func(w): return w.warn == null), "no circles left")
+	_den_drop(h, pc, room)

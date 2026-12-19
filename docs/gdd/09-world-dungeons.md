@@ -536,7 +536,7 @@ are rolled per run, so old saves are unaffected. Blightroot Hollow rolls them ov
 
 ![Stump circle: gold glint, green wisps, plain moss](../screenshots/s134-event-stumps.png)
 
-### Hidden-room events (planned, Dec 2026; HR-0 built, step 264; HR-1 built, step 266)
+### Hidden-room events (planned, Dec 2026; HR-0 built, step 264; HR-1 built, step 266; HR-5 built, step 272)
 A second layer on top of the `e` alcove events: **side rooms that are walled off on most runs** and open only when their
 event rolls. On the map they are a new cell letter (a free one in `TileLayout`) behind a plain wall; unrolled, the wall
 stays solid and the room never shows on the minimap. Rolled, the opening is telegraphed (rumble, dust, a crack of light,
@@ -579,7 +579,17 @@ Build steps (one per session, each its own step number; tests in `tests/unit/tes
   All on `DungeonEvents.advance` (`DungeonEventKit.tick_sealed`). Sounds: `vault_rock_warn`, `vault_rock_fall`,
   `vault_rumble`, `vault_seal`. Gallery: `render.sh event_gallery out.png sealed vault [start|tell|open|collapse]`.
   **HR-2** Mimic hoard. **HR-3** Sinking sands (the quicksand zone and its sink meter belong in
-  `FloorHazard` and GDD 14). **HR-4** Rift pocket. **HR-5** Beast's den (skill `enemy-kind` for the Elite's special).
+  `FloorHazard` and GDD 14). **HR-4** Rift pocket. **HR-5** Beast's den.
+  **HR-5 built (step 272):** `BeastsDen` (`scripts/world/beasts_den.gd`), kind `den`, in `SEALED_KINDS`. One named
+  Elite of the set's regular kind (`BeastsDen.ELITES`: Gloamfen's Gloomtoad, titled Den-mother; no adds) with a
+  breakable sac (`BeastPart`, `Tuning.DEN_PART_HITS` 3 blows): broken it leaves the Elite Numb for good, stops the
+  special's vent burst and pays a `den_trophy` material. The arena fights from the Hollow's own set: `DEN_VENTS` 3 spore
+  vents (red closing circle `DEN_VENT_WARN` 1.2 s, then a burst, 10% max HP) and a rot pool rising from the back wall in
+  steps (each warned by a red ring, `DEN_POOL_DPS` 3%/s inside); both hurt the Elite too (`DEN_ELITE_SHARE`). The cycle
+  runs `DEN_FAST` 1.6x at half health; the Elite's special (rising edge on its SPECIAL state) sets every vent off at once.
+  Leaving: the kind's own leash resets its health. Kill: `super_elite` drop table (one tier up). Only the Gloamfen's
+  hazards are built; the Crucible's and the Spire's den sets come with those regions' hidden rooms. Gallery:
+  `render.sh event_gallery out.png sealed den [open]`.
 - Then: a balance check on the injury effects (`balance-pass`), and hidden rooms in the Crucible and the Spire.
 
 ### The look (step 13)

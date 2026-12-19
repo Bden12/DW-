@@ -1244,11 +1244,16 @@ func _on_enemy_died(who: Combatant) -> void:
 	if e.variant >= Enums.Variant.ELITE:
 		progress.add_kill(&"elite" if e.variant == Enums.Variant.ELITE else &"super_elite")
 	var table := e.boss_rank if e.boss_rank != "" else VariantRoller.drop_key(e.variant)
+	if e.has_meta(&"den"):
+		table = "super_elite"   # step 272 (HR-5): a Beast's den Elite pays one tier up
 	# Adds that pay nothing (the Matriarch's brood) drop nothing either: no farming a boss's clutches.
 	var drops: Array = [] if e.reward_mult <= 0.0 else loot.roll_drops(rng, table, e.level, _run_mode())
 	# The Leviathan may die over its well: its drops land on the floor in front of it.
-	if e.module_broken and e.reward_mult > 0.0:   # step 225: a Prototype Elite's broken module pays one more roll
+	if e.module_broken and e.reward_mult > 0.0 and not e.has_meta(&"den"):   # step 225: a Prototype Elite's broken module pays one more roll
 		drops.append_array(loot.roll_drops(rng, "chest", e.level, _run_mode()).slice(0, 1))
+	if e.has_meta(&"den") and e.module_broken:   # the burst sac: a trophy
+		drop_item(e.global_position, {"type": "material", "item": Tuning.DEN_TROPHY, "name": "Den trophy",
+			"color": Color(0.75, 0.5, 0.25)})
 	var at: Vector3 = (e as SpireLeviathan).drop_point() if e is SpireLeviathan else (
 		(e as GloamMatriarch).drop_point() if e is GloamMatriarch else (
 		(e as SpecimenZero).drop_point() if e is SpecimenZero else e.global_position))
