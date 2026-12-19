@@ -1766,7 +1766,7 @@ func _flush() -> void:
 		# Small stuff (grass, flowers, the ground under cliff edges) casts no shadow: it would
 		# only speckle the ground and cost shadow-map time.
 		var kind: String = str(k).get_slice("|", 0)
-		if kind in ["tuft", "flower", "ground_under"]:
+		if kind in ["tuft", "flower", "ground_under", "mist"]:
 			inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(inst)
 	_mm.clear()

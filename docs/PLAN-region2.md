@@ -531,8 +531,7 @@ Matriarch's arena · `W` valve chamber 1 · `N` valve chamber 2, the combination
 Work that came from playtests and the owner after the rows above were written. Numbers are from `main`; GDD 09 has the detail.
 - **Look (steps 141, 180, 188, 191):** fog and height mist, toxic ponds, rot vat, fungus-cap pads, wet ground, root floors, Hollow
   dressing (giant glowcaps, root clumps, stumps, hanging roots, shelf fungi, low on the camera side), an olive-grey Hollow fog
-  (colour only). **Still open** (`docs/handoff/region2-look-part3.md`, not started): Stilthome's huts (thatch, rope walkway, nets,
-  broken boardwalk ends), mist cards over the Gloam Mere and the Lilyreach, mangrove roots for the Tanglewood walls.
+  (colour only). Step 248 finished the look: Stilthome huts with banded thatch, eave tufts and a net, a rope walkway (`rope_walk`) between two huts with a snapped `boardwalk_end` under each end; static depth-faded mist cards over the Mere and Lilyreach water (`GloamfenField._build_mist`, under 1 m, interior water cells only); mangrove prop roots for the Tanglewood `FenWall` (collider unchanged).
 - **Collision (192):** `tools/field_audit.gd -- gloamfen`; the fault was spawns, fixed by `FieldArea.settle`.
 - **Ranged hits (196):** rounds, spells and relic blasts break secret walls and light rot bulbs (`ShotBreak`).
 - **Matriarch (196, 202):** Bog Flood (the floor floods; six lily pads ring the middle and are the safe spots); the Hollow alone frames
