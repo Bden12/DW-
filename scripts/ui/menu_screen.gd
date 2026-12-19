@@ -60,6 +60,7 @@ const PANEL_RECT := Rect2(110, 48, 1380, 804)
 const STATS := ["ATK", "HP", "MP", "STR", "DEF", "SPI", "WIS", "SPD"]
 ## The yes / no question (ask) is a small centred box with no card or character column.
 var _compact := false
+var _view: Control   ## step 254: a page's own view (the tree map) in place of the list, or null
 var _sequence: Control
 var _rule: Control
 
@@ -286,10 +287,12 @@ func open(title: String, build: Callable, subtitle: String = "", wide: bool = fa
 
 
 ## `wide` pages (the Compendium) hide the character column and give the detail card the room.
-func push(title: String, build: Callable, subtitle: String = "", wide: bool = false) -> void:
+func push(title: String, build: Callable, subtitle: String = "", wide: bool = false, view: Callable = Callable()) -> void:
 	if not _stack.is_empty():
-		_stack[-1].focus = _focused_index()
+		_stack[-1].focus = _view.focus if _view != null else _focused_index()
 	_stack.append({"title": title, "subtitle": subtitle, "build": build, "focus": 0, "wide": wide})
+	if view.is_valid():
+		_stack[-1]["view"] = view
 	refresh()
 	if _stack.size() > 1:
 		create_tween().tween_property(_list, "position:x", 0.0, 0.18).from(18.0)\
@@ -428,7 +431,7 @@ func refresh() -> void:
 	if _stack.is_empty():
 		return
 	var page: Dictionary = _stack[-1]
-	var keep := _focused_index()
+	var keep: int = _view.focus if _view != null else _focused_index()
 	if keep < 0:
 		keep = page.focus
 	_crumb.text = "  ›  ".join(_stack.slice(0, _stack.size() - 1).map(func(p): return String(p.title).to_upper()))
@@ -443,6 +446,16 @@ func refresh() -> void:
 		_list.remove_child(c)
 		c.queue_free()
 	_entries = page.build.call()
+	if _view != null:
+		_view.queue_free()
+		_view.get_parent().remove_child(_view)
+		_view = null
+	_scroll.visible = not page.has("view")
+	if page.has("view"):   # step 254: the page draws itself (the tree map); entries keep driving the card
+		_refresh_money()
+		_refresh_hero()
+		_show_view(page, keep)
+		return
 	for i in _entries.size():
 		_list.add_child(_make_row(_entries[i], i))
 	_refresh_money()
@@ -455,6 +468,32 @@ func refresh() -> void:
 	else:
 		_show_detail(-1)
 	_refresh_hints()
+
+
+## A view is any Control with `focus`, `handle_input(event) -> bool` and the signals `focused(i)` and
+## `chosen(i)`, made by the page's `view` Callable from (entries, focus). It sits where the list was.
+func _show_view(page: Dictionary, keep: int) -> void:
+	if is_inside_tree():
+		get_viewport().gui_release_focus()
+	var at := clampi(keep, 0, maxi(_entries.size() - 1, 0))
+	_view = page.view.call(_entries, at)
+	var body := _scroll.get_parent()
+	body.add_child(_view)
+	body.move_child(_view, _scroll.get_index() + 1)
+	_view.focused.connect(func(i: int):
+		_show_detail(i)
+		if _scroller.tick_ok(Time.get_ticks_msec()):
+			Sfx.ui("ui_move", -10.0))
+	_view.chosen.connect(func(i: int):
+		if i < 0 or i >= _entries.size():
+			return
+		var e: Dictionary = _entries[i]
+		var act: Callable = e.get("action", Callable())
+		if e.get("disabled", false) or not act.is_valid():
+			Sfx.ui("ui_back", -10.0)
+			return
+		_run(act))
+	_show_detail(_view.focus)
 
 
 func _make_row(e: Dictionary, i: int) -> Button:
@@ -666,6 +705,14 @@ func _refresh_hints(focus: int = -2) -> void:
 			sort_label = "Sort: %s" % e.get("sort_name", "")
 			break
 	var reads: bool = not _stack.is_empty() and _stack[-1].get("wide", false)
+	if _view != null:   # step 254: the tree map moves in four directions and has no pages
+		if PlayerInput.using_pad():
+			UiStyle.hints(_hints, [["D-PAD", "Move"], ["R STICK", "Read"], [PlayerInput.pad_text("A"), "Buy / give up"],
+				[PlayerInput.pad_text("B"), "Back"], [PlayerInput.short_name("menu", "pad"), "Close"]], true)
+		else:
+			UiStyle.hints(_hints, [["← → ↑ ↓", "Move"], ["Q E", "Read"], ["ENTER", "Buy / give up"], ["ESC", "Back"],
+				[PlayerInput.short_name("menu", "key"), "Close"]], false)
+		return
 	if PlayerInput.using_pad():
 		var l: Array = [["D-PAD", "Move"], [PlayerInput.pad_text("LB RB"), "Page"], [PlayerInput.pad_text("A"), "Select"],
 			[PlayerInput.pad_text("B"), "Back"], [PlayerInput.short_name("menu", "pad"), "Close"]]
@@ -746,7 +793,7 @@ func _process(delta: float) -> void:
 		if _status_time <= 0.0:
 			_status.text = ""
 	var dir := 0
-	if not _compact and _list != null and _sequence == null:
+	if not _compact and _list != null and _sequence == null and _view == null:
 		if Input.is_action_pressed("ui_down"):
 			dir += 1
 		if Input.is_action_pressed("ui_up"):
@@ -845,6 +892,9 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	PlayerInput.note_event(event)
+	if _view != null and not _compact and _view.handle_input(event):
+		get_viewport().set_input_as_handled()
+		return
 	if _nav_event(event):
 		get_viewport().set_input_as_handled()
 		return
