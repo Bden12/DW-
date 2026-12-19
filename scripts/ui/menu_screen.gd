@@ -328,6 +328,11 @@ func play_evolution(from_name: String, to_name: String) -> void:
 		close())
 
 
+## Step 253 (V9): the Forge's corruption / reroll burst ("reroll", "twist", "none") over the page.
+func play_forge(kind: String) -> void:
+	add_child(ForgeFlourish.new(kind))
+
+
 func close() -> void:
 	if _compact:
 		_set_compact(false)
