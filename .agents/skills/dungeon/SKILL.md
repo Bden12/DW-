@@ -61,6 +61,9 @@ source with a reach check in `tools/blightroot_map.py`); its bot run is `check.s
      with no extra code; `DungeonEvents` rolls 1-2 and opens them. A dungeon with its own `is_blocked` adds
      `"?": return sealed_blocked(cell)`. New hidden-room events go in `DungeonEventKit.SEALED_KINDS` / `open_sealed`, and tick from `tick_sealed` once open
      (template: `CaveInVault`, step 266: state on the room dict, new warnings advanced before new ones spawn).
+     A mimic in a room (step 267, `MimicHoard`): `SpawnStyle.lurk(.., "chest")` with `set_process(false)`, stepped by
+     the room's tick, plus a `MimicLid` for the prompt, body and shots: no change to `scripts/enemies/`. Gallery views
+     of a sealed room tick only that room (`MimicHoard.tick`), not `events.advance`, or the alcove's cleared event runs.
 6. **Map reveal:** cells uncover as you explore (`Minimap.reveal_around`); never reveal early.
 7. **Lighting:** `DUNGEON_LOOK` (the approved look, AGENTS.md); glow only on aether.
 8. **Hook-up:** the dungeon is its own place, built far from its field (never edge to edge):

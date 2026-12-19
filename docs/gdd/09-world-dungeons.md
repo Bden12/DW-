@@ -610,7 +610,22 @@ Build steps (one per session, each its own step number; tests in `tests/unit/tes
   cell (`snap_visual()`), `add_lasting(&"injury")`, unopened chests lost (hidden, disabled). Left in time: nothing.
   All on `DungeonEvents.advance` (`DungeonEventKit.tick_sealed`). Sounds: `vault_rock_warn`, `vault_rock_fall`,
   `vault_rumble`, `vault_seal`. Gallery: `render.sh event_gallery out.png sealed vault [start|tell|open|collapse]`.
-  **HR-2** Mimic hoard. **HR-3** Sinking sands. **Built (step 270):** `SinkingSands` (`scripts/world/sinking_sands.gd`), kind `sands`, in
+- **HR-2** Mimic hoard. **Built (step 267):** `MimicHoard` (`scripts/world/mimic_hoard.gd`), kind `hoard`, in `SEALED_KINDS`.
+  `Tuning.HOARD_CHESTS` (6-8) chests on a 2 x 2 grid per room cell (never the neck, 2.5 m apart), `HOARD_MIMICS` (2-3) of
+  them mimics of the dungeon's `mimic_kind` (`DungeonEvents.mimic_kind`, set by `DungeonBase`): a `SpawnStyle.lurk`
+  "unfold" in its existing "chest" disguise (the urn mimic's unfold), its own clock stopped (`set_process(false)`) and
+  stepped by `DungeonEvents.advance`, so it neither breathes nor wakes as you walk past. Each mimic rolls ONE tell:
+  `breath` (the lid lifts and settles, a faint `mimic_breath`), `drool` (a strand at the side seam, a drip, a small pool
+  beside it) or `dull` (its lock never glints; every real chest's lock, and every other mimic's, flashes star gold every
+  `HOARD_GLINT_EVERY` 2.4 s). Opened (`MimicLid`: a chest's prompt, map mark and body), it unfolds over a red closing
+  circle held until it can act (the unfold plus its punish window), then fights. Struck first (melee through the
+  SpawnStyle in "breakables"; rounds, spells and blasts through `MimicLid` in `ShotBreak.GROUP`) it wakes at once,
+  reeling `SpawnStyle.STRUCK_PUNISH`; slain while still emerging (never awake) it pays `HOARD_ASLEEP_MULT` x2 of
+  `HOARD_MIMIC_SHARDS`/`GOLD`; awake kills pay x1; real chests pay `HOARD_CHEST_SHARDS`/`GOLD` on top of their loot roll,
+  all scaled by `DEVENT_REWARD_MULT`. Done (`room.done`) when every chest is opened or killed. No shared enemy code changed.
+  Gallery: `render.sh event_gallery out.png sealed hoard [start|open|wake]` (start/open inside, the tells caught mid-move;
+  the view ticks only the hoard, since stepping every event there crashed the Vulkan renderer now and then).
+  **HR-3** Sinking sands. **Built (step 270):** `SinkingSands` (`scripts/world/sinking_sands.gd`), kind `sands`, in
   `SEALED_KINDS`. The quicksand zone and its sink meter are `FloorHazard.Kind.SAND` (GDD 14): one per room cell but the
   neck, ticked by `DungeonEvents.advance`. The meter fills in `SAND_SINK_TIME` 4 s while you move under `SAND_MOVE_SPEED`
   and bleeds while you move on, jump or stand on a slab; full: spat out at the entrance, `add_lasting(&"sand_choked")`,
