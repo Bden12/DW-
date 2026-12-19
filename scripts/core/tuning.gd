@@ -83,6 +83,9 @@ const SZ_OPEN_GAUGE := 2.0
 const SZ_ARRAY_SHARE := 0.12
 const SZ_FLARE_TELL := 0.9
 const SZ_COIL_TELL := 0.8
+## Step 260 (owner, overrides D12's "never more damage"): every Specimen Zero blow hits this much harder than the
+## same share of strength would, so it out-hits the Matriarch by at least 20%, not only its arena.
+const SZ_DMG_MULT := 1.2
 
 ## Gate Siege lanes (step 75 D3): the seconds between members of one lane's group coming out of a
 ## maw, and the +/- jitter on each gap, so a wave arrives as a column and not a bunch.
