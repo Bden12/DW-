@@ -340,6 +340,11 @@ const SPELL_BUFF_SECS := 20.0
 const SPELL_SNARE_SECS := 2.0
 const SPELL_SNARE_RADIUS := 3.0
 const SPELL_FROST_POWER := 22.0
+## Step 259: Minor Mend heals (power + WIS × MEND_WIS) × cast tech × (1 + Focus). The flat part is kept small
+## (about a third of max HP at Lv 1) so cast tech and Focus chips are what make it a big heal.
+const SPELL_MEND_POWER := 20.0
+const SPELL_MEND_WIS := 0.6
+const SPELL_MEND_COOLDOWN := 5.0
 ## Chance a dropped armor piece rolls a spell, by family (a Sage Board is the home of spells).
 const SPELL_GRANT_CHANCE := {"Sage Board": 0.5, "Bark Plate": 0.12, "Tide Mail": 0.12, "Scout Board": 0.12,
 	"Cinder Coat": 0.08, "Bulwark Board": 0.12}
