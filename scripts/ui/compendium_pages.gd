@@ -782,7 +782,7 @@ static func _enemy_entry(c: Dictionary, kind: String) -> Dictionary:
 ## One glyph per FloorHazard.Kind; a kind added later falls back to a safe glyph instead of crashing the book.
 const HAZARD_ICONS := {FloorHazard.Kind.SHOCK: "st_shock", FloorHazard.Kind.GEYSER: "st_chill", FloorHazard.Kind.MIRE: "st_bind",
 	FloorHazard.Kind.POISON: "st_poison", FloorHazard.Kind.TOXIC: "st_poison", FloorHazard.Kind.ROOTS: "st_bind",
-	FloorHazard.Kind.COOLANT: "st_chill", FloorHazard.Kind.CONVEYOR: "st_bind"}
+	FloorHazard.Kind.COOLANT: "st_chill", FloorHazard.Kind.CONVEYOR: "st_bind", FloorHazard.Kind.SAND: "st_bind"}
 
 
 static func hazard_entries(c: Dictionary) -> Array:
@@ -811,6 +811,9 @@ static func hazard_entries(c: Dictionary) -> Array:
 					["Blast", "%.1f m radius: %s of max HP (%s) and Chill" % [FloorHazard.GEYSER_RADIUS, B.pct(FloorHazard.COOLANT_DAMAGE * mult), B.num(hp * FloorHazard.COOLANT_DAMAGE * mult)]]]
 			FloorHazard.Kind.CONVEYOR:
 				rows = [["Lane", "carries you at %s m/s" % B.num(FloorHazard.CONVEYOR_SPEED)]]
+			FloorHazard.Kind.SAND:
+				rows = [["Sink", "full in %s standing or crawling (under %s m/s); drains at %s of the meter a second while you move on" % [B.secs(Tuning.SAND_SINK_TIME), B.num(Tuning.SAND_MOVE_SPEED), B.pct(Tuning.SAND_BLEED)]],
+					["Slow", "you move at %s speed" % B.pct(Tuning.SAND_SLOW)]]
 			FloorHazard.Kind.MIRE:
 				rows = [["Slow", "you move at %s speed" % B.pct(FloorHazard.MIRE_SLOW)]]
 			FloorHazard.Kind.TOXIC:
@@ -910,7 +913,7 @@ static func more_body(id: String, c: Dictionary) -> String:
 			b += B.example(["%s Lv %d needs %d XP to the next level." % [f.display_name, c.level, Leveling.xp_to_next(c.level)]])
 			return b
 		"siege":
-			return B.p("The gate siege is a defence fight at the field's gate: rot-touched walkers follow their lanes to the Wardheart, and you build wards on plinths to stop them, with sap you earn. Waves overlap (the next comes out a little after the last, or at once if you use the Wardheart for bonus sap), and a sap-swollen walker pays extra if it does not leak. In the Gloamfen's Blight Siege one lane floods before a wave, burrowing columns surface mid-lane, leeches latch onto wards, and the Blightheart's tether chokes a ward until you cut its knot. Walkers are %s faster on Hard, up to %s on Nightmare. Leftover sap becomes sapstones, which graft passives onto chips at the Forge." % [
+			return B.p("The gate siege is a defence fight at the field's gate: rot-touched walkers follow their lanes to the Wardheart, and you build wards on plinths to stop them, with sap you earn. Waves overlap (the next comes out a little after the last, or at once if you use the Wardheart for bonus sap), and a sap-swollen walker pays extra if it does not leak. In the Gloamfen's Blight Siege one lane floods before a wave, burrowing columns surface mid-lane, leeches latch onto wards, and the Blightheart's tether chokes a ward until you cut its knot. In the Aetherworks' Lockdown Siege drop pods land walkers mid-lane (a purple ring warns first), a switch beside each lane raises a laser fence that holds walkers for a few seconds (it blocks you too), and the Door Core fires sweeper beams and a Reboot pulse that stands wrecks up again unless you break its relay coil. Walkers are %s faster on Hard, up to %s on Nightmare. Leftover sap becomes sapstones, which graft passives onto chips at the Forge." % [
 				B.pct(GateSiege.HARD_SPEED - 1.0), B.pct(GateSiege.NIGHTMARE_SPEED - 1.0)])
 		"saving":
 			return B.p("The game saves by itself in camp and at shrines, and from the bag's Save game row. A run in progress is not saved: loading starts you in camp. A knock-out costs %s of the shards you carry (banked ones are safe) and sends you back." % B.pct(Tuning.KO_SHARD_LOSS))
