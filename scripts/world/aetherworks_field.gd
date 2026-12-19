@@ -650,6 +650,7 @@ func _build_siege() -> void:
 	var band: Vector2i = def.field_band if def != null else FIELD_BAND
 	siege.zone_min = band.x
 	siege.zone_max = band.y
+	siege.entry_level = entry_level
 	siege.waves = SIEGE_WAVES
 	siege.phase_elites = SIEGE_ELITES
 	siege.heart_kind = &"doorcore"

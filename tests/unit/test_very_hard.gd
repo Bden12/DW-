@@ -21,6 +21,8 @@ func test_tables_have_three_entries() -> void:
 	eq(Tuning.MODE_ENEMY_DMG.size(), n)
 	eq(Tuning.PRIME_CHANCE.size(), n)
 	eq(Tuning.GRADE_MODE_BONUS.size(), n)
+	eq(Tuning.MODE_TOP_GRADE.size(), n)
+	eq(Tuning.MODE_LEVEL_LEAD.size(), n)
 	eq(Tuning.VARIANT_ODDS.size(), n)
 	eq(Tuning.AFFINITY_ODDS.size(), n)
 
@@ -49,6 +51,6 @@ func test_nightmare_unlock_and_step_up() -> void:
 	check(SpireLeviathan.max_mires(m) > SpireLeviathan.max_mires(vh), "more mire")
 	check(FloorHazard.dead_mult(m) < FloorHazard.dead_mult(vh), "shorter dead windows")
 	check(FloorHazard.share_mult(m) > FloorHazard.share_mult(vh), "bigger trap hits")
-	eq(Difficulty.enemy_level(1, 15, 20, m), 46, "Nightmare band 46-60")
+	eq(Difficulty.enemy_level(1, 15, 20, m), 46, "Nightmare floor 46")
 	check(VariantRoller.odds(m)[1] > VariantRoller.odds(vh)[1], "more Elites")
 	check(DrownedSpire.sluice_wave(m).size() >= 3, "Sluiceguard room at its fullest")

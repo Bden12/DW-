@@ -94,6 +94,9 @@ const SAP_GLOW := Color(0.62, 0.92, 0.3)   # the sap pickups' green (Pickup)
 var mode: Enums.Mode = Enums.Mode.NORMAL
 var zone_min := 1
 var zone_max := 6
+## The player's level when the place was built (TestArena sets it through Difficulty.entry_level): what Hard
+## and up scale to, so a level-up mid-trip never moves the enemies. 1 on Normal, whose bands stay fixed.
+var entry_level := 1
 ## The siege slot of the region's RegionDef (step 122): the scene that builds the siege assigns
 ## these; the defaults are region 1's own constants. Lane counts are checked in `build`.
 var waves: Array = WAVES
@@ -487,7 +490,7 @@ func _start_heart() -> void:
 	var h := RotHeart.new()
 	h.blight = blight()
 	h.core = core()
-	var lv := Difficulty.enemy_level(zone_min, zone_max, 1, mode)
+	var lv := Difficulty.enemy_level(zone_min, zone_max, entry_level, mode)
 	h.setup(maws[i] + Vector3(0, 0, 0), lv, mode, rng.randi() | 1)
 	h.send_runners = _send_runners
 	h.siege = self
@@ -504,7 +507,7 @@ func _send_runners(count: int) -> void:
 		return
 	var lane_i := _runner_lane % lanes.size()
 	_runner_lane += 1
-	var lv := Difficulty.enemy_level(zone_min, zone_max, 1, mode)
+	var lv := Difficulty.enemy_level(zone_min, zone_max, entry_level, mode)
 	var maker := _maker("Gristlehop", lanes[lane_i], lv)
 	# The heart stands on its lane's maw: runners that came up inside its body were pushed through
 	# the floor and fell for ever. On that lane they come up a few metres down the lane instead.
@@ -539,7 +542,7 @@ func _clear_heart() -> void:
 func _launch(n: int) -> void:
 	wave = n
 	_launched_t = 0.0
-	var lv := Difficulty.enemy_level(zone_min, zone_max, 1, mode)
+	var lv := Difficulty.enemy_level(zone_min, zone_max, entry_level, mode)
 	for entry in wave_entries(n):
 		var lane_i: int = entry.lane
 		if lane_i >= lanes.size():
@@ -715,7 +718,7 @@ func heart_phase(p: int) -> void:
 		if d > bd:
 			bd = d
 			best = i
-	var lv := Difficulty.enemy_level(zone_min, zone_max, 1, mode)
+	var lv := Difficulty.enemy_level(zone_min, zone_max, entry_level, mode)
 	var at := maws[best]
 	if best == heart_maw():
 		at = lanes[best].point_at(RUNNER_CLEARANCE)
@@ -982,7 +985,7 @@ func _sink_column(lane_i: int, entry: Dictionary) -> void:
 
 
 func _tick_burrows(delta: float) -> void:
-	var lv := Difficulty.enemy_level(zone_min, zone_max, 1, mode)
+	var lv := Difficulty.enemy_level(zone_min, zone_max, entry_level, mode)
 	for b in _burrows.duplicate():
 		b.t -= delta
 		if not b.warned and b.t <= RIPPLE_WARN:
@@ -1462,7 +1465,7 @@ func _schedule_drop(lane_i: int, entry: Dictionary) -> void:
 
 
 func _tick_drops(delta: float) -> void:
-	var lv := Difficulty.enemy_level(zone_min, zone_max, 1, mode)
+	var lv := Difficulty.enemy_level(zone_min, zone_max, entry_level, mode)
 	for d in _drops.duplicate():
 		d.t -= delta
 		if not d.warned and d.t <= POD_WARN:

@@ -38,6 +38,9 @@ var dungeon_id: StringName = &""
 var dungeon_name := ""
 var zone_min := 1
 var zone_max := 15
+## The player's level when the place was built (TestArena sets it through Difficulty.entry_level): what Hard
+## and up scale to, so a level-up mid-trip never moves the enemies. 1 on Normal, whose bands stay fixed.
+var entry_level := 1
 ## Being north of this z (you arrive just inside) starts the run timer.
 var entrance_z := 13.0
 ## Secret passage letter -> the room it hides; the passage letters (kept off the plain floor).
@@ -142,6 +145,7 @@ func _build_events() -> void:
 	events.mode = mode
 	events.zone_min = zone_min
 	events.zone_max = zone_max
+	events.entry_level = entry_level
 	events.set_key = event_set
 	events.mimic_kind = mimic_kind
 	events.backtrack_cells = event_backtrack
@@ -469,6 +473,7 @@ func _ambush(ch: String, id: StringName, waves: Array, map_kind: String = "room"
 	r.waves = waves if id == &"hidden" else _hard_mix(waves)
 	r.zone_min = zone_min
 	r.zone_max = zone_max
+	r.entry_level = entry_level
 	r.mode = mode
 	r.rng.seed = rng.randi()
 	r.position = layout.room_center(ch)
@@ -490,6 +495,7 @@ func _trigger(id: StringName, cell: Vector2i, waves: Array) -> AmbushRoom:
 	r.build_geometry = false
 	r.zone_min = zone_min
 	r.zone_max = zone_max
+	r.entry_level = entry_level
 	r.mode = mode
 	r.rng.seed = rng.randi()
 	r.position = layout.center_v(cell)
@@ -547,7 +553,7 @@ func _kind_maker(kind: String) -> Callable:
 	return func(at: Vector3) -> Enemy:
 		var e := Enemy.new()
 		var v := VariantRoller.roll(rng, mode, 0, _variant_boost())
-		e.setup(kind, Difficulty.enemy_level(zone_min, zone_max, 1, mode), v, 0, mode,
+		e.setup(kind, Difficulty.enemy_level(zone_min, zone_max, entry_level, mode), v, 0, mode,
 			Affinity.roll(rng, v, mode, affinity))
 		add_child(e)
 		e.global_position = at
@@ -560,7 +566,7 @@ func _kind_maker(kind: String) -> Callable:
 func _patrol(kind: String, at: Vector3) -> Enemy:
 	var e := Enemy.new()
 	var v := VariantRoller.roll(rng, mode, 0, _variant_boost())
-	e.setup(kind, Difficulty.enemy_level(zone_min, zone_max, 1, mode), v, 0, mode,
+	e.setup(kind, Difficulty.enemy_level(zone_min, zone_max, entry_level, mode), v, 0, mode,
 		Affinity.roll(rng, v, mode, affinity))
 	e.make_sentry(0.0, 0.9)
 	add_child(e)
@@ -710,7 +716,7 @@ func _place_rampager(kinds: Array[String]) -> void:
 	var cells := _corridor_cells([entrance_point()], 30.0)
 	if cells.is_empty():
 		return
-	var e := Rampage.make(pool[rng.randi() % pool.size()], Difficulty.enemy_level(zone_min, zone_max, 1, mode), mode,
+	var e := Rampage.make(pool[rng.randi() % pool.size()], Difficulty.enemy_level(zone_min, zone_max, entry_level, mode), mode,
 		rng.randi() | 1)
 	add_child(e)
 	e.global_position = layout.center_v(cells[rng.randi() % cells.size()])

@@ -288,6 +288,20 @@ func zone_band(m: int = -1) -> Vector2i:
 	return current_def().dungeon_band_for(mode if m < 0 else m)
 
 
+## The level the field's chests and rewards pay at: its enemies' (locked at arrival from Hard up); on
+## Normal your level now, within the band.
+func field_level() -> int:
+	return Difficulty.enemy_level(field.zone_min, field.zone_max,
+		progress.level if mode == Enums.Mode.NORMAL else field.entry_level, mode)
+
+
+## The same for the dungeon, as mode `m` meets it.
+func dungeon_level(m: Enums.Mode) -> int:
+	var band := zone_band(m)
+	var locked := m != Enums.Mode.NORMAL and is_instance_valid(dungeon) and dungeon.mode == m
+	return Difficulty.enemy_level(band.x, band.y, dungeon.entry_level if locked else progress.level, m)
+
+
 ## Whether the Realm Portal opens a region yet (RegionDef.is_open: region 2 after the Spire's clear).
 func region_open(id: StringName) -> bool:
 	var d := RegionDef.by_id(id)
@@ -403,9 +417,8 @@ func set_mode(m: Enums.Mode) -> bool:
 	if region != &"":
 		build_dungeon()
 	autosave()
-	hud.message("The Drowned Spire shifts. %s mode: enemies Lv %d–%d.%s" % [Enums.MODE_NAMES[m],
-		zone_band().x + Difficulty.mode_shift(zone_band().x, zone_band().y, m),
-		zone_band().y + Difficulty.mode_shift(zone_band().x, zone_band().y, m),
+	hud.message("The Drowned Spire shifts. %s mode: enemies %s.%s" % [Enums.MODE_NAMES[m],
+		Difficulty.level_text(zone_band().x, zone_band().y, m),
 		"  Rumor says a cracked wall hides something." if m == Enums.Mode.HARD else ""], 8.0)
 	return true
 
@@ -606,6 +619,7 @@ func build_field() -> void:
 	field.def = current_def()
 	field.zone_min = current_def().field_band_for(mode).x
 	field.zone_max = current_def().field_band_for(mode).y
+	field.entry_level = Difficulty.entry_level(progress.level, mode)
 	field.rng.seed = rng.randi()
 	field.forced_events = forced_field_events
 	field.forced_hunt = forced_field_hunt
@@ -722,6 +736,7 @@ func build_dungeon() -> void:
 	# The band as this run's mode meets it (RegionDef.level_bonus), before the rooms are built.
 	dungeon.zone_min = current_def().dungeon_band_for(dungeon.mode).x
 	dungeon.zone_max = current_def().dungeon_band_for(dungeon.mode).y
+	dungeon.entry_level = Difficulty.entry_level(progress.level, dungeon.mode)
 	dungeon.rng.seed = rng.randi()
 	add_child(dungeon)
 	dungeon.room_sealed.connect(_on_room_sealed)
@@ -804,7 +819,7 @@ func _on_siege_won() -> void:
 	if is_instance_valid(field) and field.waystone:
 		field.waystone.refresh()
 		var at: Vector3 = field.waystone.global_position
-		var lvl := Difficulty.enemy_level(field.zone_min, field.zone_max, progress.level, mode)
+		var lvl := field_level()
 		if first:
 			# The first win (GDD 19): a guaranteed chest's worth of loot, and XP and shards about equal
 			# to one ambush room.
@@ -881,7 +896,7 @@ func ask_enter_dungeon(p: PlayerController) -> void:
 		return
 	var rec: Dictionary = progress.dungeon_records.get(dungeon_records_id(), {})
 	var m := _run_mode()
-	var lo := Difficulty.enemy_level(zone_band(m).x, zone_band(m).y, progress.level, m)
+	var lo := dungeon_level(m)
 	var sub := "%s mode · enemies from Lv %d. The clock starts as you step in." % [Enums.MODE_NAMES[m], lo]
 	if rec.has("best"):
 		sub += " Best time: %s." % DungeonRun.format_time(rec.best)
@@ -1108,8 +1123,7 @@ func _on_chest_opened(chest: Chest, _p: PlayerController) -> void:
 	hud.message("The chest creaks open.", 3.0)
 	_stinger(&"chest")
 	var in_field := is_instance_valid(field) and (chest.get_parent() == field or chest.get_parent() == field.siege)
-	var lvl := Difficulty.enemy_level(field.zone_min, field.zone_max, progress.level, mode) if in_field \
-		else Difficulty.enemy_level(zone_band().x, zone_band().y, progress.level, mode)
+	var lvl := field_level() if in_field else dungeon_level(_run_mode())
 	var best := 0
 	var best_color: Color = LootFactory.RARITY_COLORS[0]
 	for d in loot.roll_drops(rng, chest.loot_table, lvl, _run_mode()):
@@ -1124,7 +1138,7 @@ func _on_chest_opened(chest: Chest, _p: PlayerController) -> void:
 
 ## A smashed urn's coins (and now and then an item), or what a Tidepot hid instead of a chest.
 func _on_treasure_dropped(at: Vector3, table: String) -> void:
-	var lvl := Difficulty.enemy_level(zone_band().x, zone_band().y, progress.level, mode)
+	var lvl := dungeon_level(_run_mode())
 	if table == "urn":
 		var gold := rng.randi_range(2, 6) + lvl
 		Pickup.spawn(self, at, Pickup.Kind.GOLD, gold, {}, func(p): return _collect_gold(p, gold), rng)

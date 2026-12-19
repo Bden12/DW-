@@ -92,9 +92,10 @@ static func modifier_entries(c: Dictionary) -> Array:
 		grows.append([Enums.GRADE_NAMES[g], str(Tuning.GRADE_BASE_ATK[g]), str(Tuning.GRADE_TECH_REQ[g]), "Lv %d" % Tuning.ARMOR_LEVEL_REQ[g], B.mult(Tuning.ARMOR_GRADE_MULT[g]),
 			"Lv %d+" % (g * Tuning.GRADE_LEVEL_STEP), "%d / %d" % [Tuning.PRICE_WEAPON[g], Tuning.PRICE_ARMOR[g]]])
 	rb += B.table(["Grade", "ATK", "Tech", "Wear at", "Armor", "Drops", "Price"], grows)
-	rb += B.note("ATK is the weapon's base at that grade; Tech is the weapon tech needed to wield it; Wear at is the level for armor; Armor is the stat multiplier; Drops is the enemy level where it starts to drop; Price is weapon / armor in gold.")
-	rb += B.p("A drop's grade is the enemy's level ÷ %d, plus the mode's bonus (%s), and %s of the time one grade lower. Alpha, Beta and Gamma are the first three; Delta, Epsilon, Zeta and Omega follow." % [
-		Tuning.GRADE_LEVEL_STEP, "/".join(Tuning.GRADE_MODE_BONUS.map(func(v): return "+%d" % v)) + " by mode", B.pct(Tuning.GRADE_DOWNSHIFT_CHANCE)])
+	rb += B.note("ATK is the weapon's base at that grade; Tech is the weapon tech needed to wield it; Wear at is the level for armor; Armor is the stat multiplier; Drops is the enemy level where it starts to drop, in a mode that allows it; Price is weapon / armor in gold.")
+	rb += B.p("A drop's grade is the enemy's level ÷ %d, plus the mode's bonus (%s), and %s of the time one grade lower. Each mode has a best grade: %s. Alpha, Beta and Gamma are the first three; Delta, Epsilon, Zeta and Omega follow." % [
+		Tuning.GRADE_LEVEL_STEP, "/".join(Tuning.GRADE_MODE_BONUS.map(func(v): return "+%d" % v)) + " by mode", B.pct(Tuning.GRADE_DOWNSHIFT_CHANCE),
+		", ".join(Enums.Mode.values().map(func(md): return "%s %s" % [Enums.MODE_NAMES[md], _top_grade_text(md)]))])
 	var drows := []
 	for k in Tuning.DROP_TABLE:
 		var d: Dictionary = Tuning.DROP_TABLE[k]
@@ -109,27 +110,25 @@ static func modifier_entries(c: Dictionary) -> Array:
 	# Modes.
 	var mrows := []
 	for md in Enums.Mode.values():
-		var shift := Difficulty.mode_shift(DrownedSpire.ZONE_MIN, DrownedSpire.ZONE_MAX, md)
 		var o := VariantRoller.odds(md)
-		mrows.append([Enums.MODE_NAMES[md], "Lv %d–%d" % [DrownedSpire.ZONE_MIN + shift, DrownedSpire.ZONE_MAX + shift], B.mult(Tuning.MODE_ENEMY_HP[md]), B.mult(Tuning.MODE_ENEMY_DMG[md]),
+		mrows.append([Enums.MODE_NAMES[md], Difficulty.level_text(DrownedSpire.ZONE_MIN, DrownedSpire.ZONE_MAX, md), B.mult(Tuning.MODE_ENEMY_HP[md]), B.mult(Tuning.MODE_ENEMY_DMG[md]),
 			B.pct(o[0]), B.pct(o[1]), B.pct(o[2])])
-	var mb := B.p("A mode moves the enemy level band up by a whole band, multiplies enemy HP and damage, and improves drops. Your level, tech, gear and records carry across modes. The Mode Stone in camp switches modes.")
+	var mb := B.p("On Normal every zone keeps its own enemy levels. From Hard, enemies stand above your level, locked when you arrive in a region and never under the zone's floor. A mode also multiplies enemy HP and damage, and lifts the best grade that drops. Your level, tech, gear and records carry across modes. The Mode Stone in camp switches modes.")
 	mb += B.table(["Mode", "Enemy level", "HP", "Damage", "Rare", "Elite", "Super"], mrows)
 	mb += B.h("Drops, traps and fights")
 	var drow2 := []
 	for md in Enums.Mode.values():
-		drow2.append([Enums.MODE_NAMES[md], "+%d grade" % Tuning.GRADE_MODE_BONUS[md], B.pct(Tuning.PRIME_CHANCE[md]), _chip_text(md), B.pct(Tuning.GLASS_PERK_CHANCE[md]), B.pct(Affinity.chance(Enums.Variant.NORMAL, md)),
+		drow2.append([Enums.MODE_NAMES[md], _top_grade_text(md), B.pct(Tuning.PRIME_CHANCE[md]), _chip_text(md), B.pct(Tuning.GLASS_PERK_CHANCE[md]), B.pct(Affinity.chance(Enums.Variant.NORMAL, md)),
 			"%d" % roundi(Encounter.budget(md))])
-	mb += B.table(["Mode", "Grade", "Prime", "Chip drops", "Glass", "Affinity", "Wave budget"], drow2)
+	mb += B.table(["Mode", "Best grade", "Prime", "Chip drops", "Glass", "Affinity", "Waves"], drow2)
 	var frows := []
 	for md in Enums.Mode.values():
 		frows.append([Enums.MODE_NAMES[md], B.mult(GateSiege.walker_speed_mult(md)), B.mult(SpireLeviathan.gap_mult(md)), str(SpireLeviathan.max_mires(md)),
 			B.mult(FloorHazard.dead_mult(md)), B.mult(FloorHazard.share_mult(md))])
 	mb += B.table(["Mode", "Siege walkers", "Leviathan gaps", "Mire patches", "Hazard rest time", "Hazard damage"], frows)
-	mb += B.note("Hard and up add a hidden room behind a cracked wall in the Spire, and a heavier extra enemy in every wave. Warnings before hazards never get shorter. Rewards (XP, shards, gold) do not change with the mode.")
-	mb += B.example(["You are playing on %s. Enemies are level %d–%d and Hard-or-better drops start at %s." % [Enums.MODE_NAMES[cur],
-		DrownedSpire.ZONE_MIN + Difficulty.mode_shift(DrownedSpire.ZONE_MIN, DrownedSpire.ZONE_MAX, cur), DrownedSpire.ZONE_MAX + Difficulty.mode_shift(DrownedSpire.ZONE_MIN, DrownedSpire.ZONE_MAX, cur),
-		Enums.GRADE_NAMES[mini(Tuning.GRADE_MODE_BONUS[cur], Enums.Grade.OMEGA)]]])
+	mb += B.note("Hard and up add a hidden room behind a cracked wall in the Spire, and a heavier extra enemy in every wave. Warnings before hazards never get shorter. XP, shards and gold follow the enemy's level, not the mode.")
+	mb += B.example(["You are playing on %s. The Spire's enemies are %s, and the best grade that drops is %s." % [Enums.MODE_NAMES[cur],
+		Difficulty.level_text(DrownedSpire.ZONE_MIN, DrownedSpire.ZONE_MAX, cur), _top_grade_text(cur)]])
 	mb += B.note("Glass is the share of gear drops with a glass perk (and of chip drops that are glass). From Hard, the Distortion Engine in camp can bend a dungeon you have cleared: see Distorted dungeons.")
 	out.append(_e("Difficulty modes: compared", "mode", mb, "MODES"))
 	out.append(_distorted_entry(c))
@@ -176,9 +175,14 @@ static func _chip_text(md: Enums.Mode) -> String:
 	return "Gamma"
 
 
+## The best weapon and armor grade a mode drops (step 276).
+static func _top_grade_text(md: Enums.Mode) -> String:
+	var top: String = Enums.GRADE_NAMES[Tuning.MODE_TOP_GRADE[md]]
+	return top if md != Enums.Mode.NIGHTMARE else "%s (Omega %s)" % [top, B.pct(Tuning.OMEGA_CHANCE)]
+
+
 static func _mode_entry(c: Dictionary, md: Enums.Mode) -> Dictionary:
 	var p: PlayerProgress = c.p
-	var shift := Difficulty.mode_shift(DrownedSpire.ZONE_MIN, DrownedSpire.ZONE_MAX, md)
 	var o := VariantRoller.odds(md)
 	var open := p.mode_unlocked(md)
 	var unlock := "Open from the start."
@@ -189,11 +193,11 @@ static func _mode_entry(c: Dictionary, md: Enums.Mode) -> Dictionary:
 	var body := B.table(["", ""], [
 		["Status", ("Unlocked" if open else "Locked: ") + ("" if open else unlock)],
 		["Unlock", unlock],
-		["Enemy level", "%d–%d (the Spire's band plus %d)" % [DrownedSpire.ZONE_MIN + shift, DrownedSpire.ZONE_MAX + shift, shift]],
+		["Enemy level", Difficulty.level_text(DrownedSpire.ZONE_MIN, DrownedSpire.ZONE_MAX, md) + " in the Spire"],
 		["Enemy HP and damage", "%s HP, %s damage (bosses too)" % [B.mult(Tuning.MODE_ENEMY_HP[md]), B.mult(Tuning.MODE_ENEMY_DMG[md])]],
 		["Rare / Elite / Super", "%s / %s / %s per spawn" % [B.pct(o[0]), B.pct(o[1]), B.pct(o[2])]],
 		["Affinity chance", B.pct(Affinity.chance(Enums.Variant.NORMAL, md))],
-		["Item grade bonus", "+%d grades; Mythic items %s" % [Tuning.GRADE_MODE_BONUS[md], "cannot drop" if md == Enums.Mode.NORMAL else "can drop"]],
+		["Best item grade", "%s; Mythic items %s" % [_top_grade_text(md), "cannot drop" if md == Enums.Mode.NORMAL else "can drop"]],
 		["Prime weapon chance", B.pct(Tuning.PRIME_CHANCE[md]) + " per weapon drop"],
 		["Chip drops", _chip_text(md)],
 		["Siege walkers", B.mult(GateSiege.walker_speed_mult(md))],

@@ -518,6 +518,10 @@ const RARITY_WEIGHTS := [70.0, 22.0, 6.5, 1.4, 0.1]
 const PITY_PER_MISS := 0.007
 const GRADE_LEVEL_STEP := 12
 const GRADE_MODE_BONUS := [0, 1, 2, 3]
+## Step 276 (owner's call): the best weapon and armor grade a mode's drops reach, one per Enums.Mode. On
+## Nightmare a drop whose level is worth Omega still becomes one OMEGA_CHANCE of the time.
+const MODE_TOP_GRADE := [Enums.Grade.GAMMA, Enums.Grade.DELTA, Enums.Grade.EPSILON, Enums.Grade.ZETA]
+const OMEGA_CHANCE := 0.05
 const GRADE_OVERLOAD_BONUS := 2
 const GRADE_DOWNSHIFT_CHANCE := 0.15
 const CHIP_SLOTS := [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5]]   # by Rarity
@@ -633,6 +637,9 @@ const ROLE_HP := {"swarm": 2.5, "skirmisher": 2.5, "emerger": 3.0, "ranged": 3.0
 ## Kinds whose own stats sit lower than their role's (a glass flyer): their HP multiplier instead.
 const KIND_HP := {"Gullrake": 5.5, "Stormwing": 4.5, "Sporewing": 4.5}
 const MODE_ENEMY_DMG := [1.0, 1.6, 2.2, 2.8]
+## Step 276 (owner's call): levels an enemy stands above the player, one per Enums.Mode (Difficulty.enemy_level).
+## Normal doesn't scale: its zones keep their bands.
+const MODE_LEVEL_LEAD := [0, 8, 12, 16]
 ## Levels added to Gloamfen's whole bands (field packs and events, the Hollow and its bosses; not the
 ## Blight Siege) by Mode. Step 201 raised Normal's floor by 4 (playtest: "Normal is barely a challenge in
 ## zone 2"); step 209 made it +6 on every mode and moves the whole band, so the band widths and the

@@ -76,7 +76,7 @@ func test_grade_from_level_and_mode() -> void:
 	for i in 500:
 		eq(LootRoller.grade_for(r, 5, Enums.Mode.NORMAL), Enums.Grade.ALPHA)
 	for i in 500:
-		check(LootRoller.grade_for(r, 200, Enums.Mode.VERY_HARD) >= Enums.Grade.ZETA, "capped at Omega, may shift once")
+		check(LootRoller.grade_for(r, 200, Enums.Mode.VERY_HARD) in [Enums.Grade.DELTA, Enums.Grade.EPSILON], "step 276: Very Hard tops out at Epsilon, may shift once")
 
 
 func test_boss_drops() -> void:

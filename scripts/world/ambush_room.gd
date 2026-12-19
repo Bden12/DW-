@@ -28,6 +28,8 @@ var door_width: float = 4.0
 var waves: Array = []
 var zone_min: int = 1
 var zone_max: int = 15
+## The level Hard and up scale to, locked when the field or dungeon was built; 0 reads the player's live.
+var entry_level := 0
 var mode: Enums.Mode = Enums.Mode.NORMAL
 var rng := RandomNumberGenerator.new()
 ## Which affinities its enemies roll, by weight (GDD 17 B; a region leans to its theme).
@@ -183,6 +185,8 @@ func _physics_process(delta: float) -> void:
 # --- Spawning --------------------------------------------------------------------------
 
 func _player_level() -> int:
+	if mode != Enums.Mode.NORMAL and entry_level > 0:
+		return entry_level
 	var lv := 1
 	for p in get_tree().get_nodes_in_group("players"):
 		lv = maxi(lv, p.level)

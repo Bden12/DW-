@@ -10,10 +10,10 @@ Rules: GDD 10 (`docs/gdd/10-difficulty.md`); balance targets in GDD 09 Balance p
 ## Where a mode reaches (all indexed by `Enums.Mode`; `Enums.MODE_NAMES` holds the names)
 | Area | Where |
 |---|---|
-| Enemy level band, HP and damage | `scripts/progression/difficulty.gd`; `Tuning.MODE_ENEMY_HP`, `MODE_ENEMY_DMG` |
+| Enemy level, HP and damage | `scripts/progression/difficulty.gd`; `Tuning.MODE_LEVEL_LEAD` (step 276: Hard and up = your level as the region was built + the lead, never under the moved band floor; pass a zone's `entry_level`, never 1), `MODE_ENEMY_HP`, `MODE_ENEMY_DMG` |
 | A region's levels by mode (steps 201, 209) | `RegionDef.level_bonus` → `field_band_for(m)` / `dungeon_band_for(m)`, applied in `TestArena.build_field` / `build_dungeon`; `Tuning.GLOAMFEN_LEVEL_BONUS`. It moves the whole band (floor and top), so the width and `mode_shift` (width × mode) stay the same; never move only one end, which changes the width and so every other mode's shift. Region 1 has no bonus: its bands are `DrownedSpire.ZONE_MIN/MAX` and `SaltmereFlats.ZONE_BAND` (3–17 and 3–8 since step 209), which the mode menu and Compendium read |
 | Variant odds (Rare, Elite, Super Elite) | `Affinity.chance(variant, mode)` (`scripts/enemies/affinity.gd`) |
-| Loot grade and Prime chance | `Tuning.GRADE_MODE_BONUS`, `PRIME_CHANCE`; chip grade in `LootFactory.random_chip` |
+| Loot grade and Prime chance | `Tuning.GRADE_MODE_BONUS`, `MODE_TOP_GRADE` (best grade per mode), `OMEGA_CHANCE`, `PRIME_CHANCE`; chip grade in `LootFactory.random_chip` |
 | Gate Siege speed | `GateSiege` (`HARD_SPEED`, `VERY_HARD_SPEED`, `NIGHTMARE_SPEED`) |
 | Spire Leviathan pace, mires, pup wind-up | `scripts/enemies/spire_leviathan.gd` (`*_GAP`, `*_MIRES`, `windup_mult`) |
 | Sluiceguard room count | `scripts/world/drowned_spire.gd` with its number in `Tuning` (`test_sluice_room.gd` pins it) |

@@ -121,7 +121,7 @@ static func _breach(h: DungeonEvents, ev: Dictionary) -> void:
 	ev["tag"] = tag
 	ev["clusters"] = []
 	ev["hatched"] = 0
-	var level := Difficulty.enemy_level(h.zone_min, h.zone_max, 1, h.mode)
+	var level := Difficulty.enemy_level(h.zone_min, h.zone_max, h.entry_level, h.mode)
 	for i in CLUSTERS:
 		var a := TAU * i / CLUSTERS + 0.5
 		var c := EggCluster.place(h, ev.at + Vector3(cos(a), 0, sin(a)) * 2.4, "Splicerling", 3, level, h.mode, tag)

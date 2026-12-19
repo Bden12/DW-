@@ -62,6 +62,9 @@ var layout: TileLayout
 var theme: Dictionary = {}
 var zone_min := 1
 var zone_max := 6
+## The player's level when the place was built (TestArena sets it through Difficulty.entry_level): what Hard
+## and up scale to, so a level-up mid-trip never moves the enemies. 1 on Normal, whose bands stay fixed.
+var entry_level := 1
 ## The region's descriptor (set by TestArena); null when a field is built bare (tests, title).
 var def: RegionDef
 ## Minimap shapes, in the same format as a dungeon's.
@@ -1075,7 +1078,7 @@ func _pack(at: Vector3, kinds: Array, commander: String = "roll", affinity: int 
 		var under: bool = not is_cmd and Encounter.role(all[i]) == "underling"
 		if is_cmd or under:
 			v = Enums.Variant.NORMAL
-		e.setup(all[i], Difficulty.enemy_level(zone_min, zone_max, 1, mode) + (1 if v == Enums.Variant.ELITE else 0),
+		e.setup(all[i], Difficulty.enemy_level(zone_min, zone_max, entry_level, mode) + (1 if v == Enums.Variant.ELITE else 0),
 			v, 0, mode, affinity if affinity >= 0 else Affinity.roll(rng, v, mode, affinity_weights))
 		e.make_sentry(3.0 if not is_cmd and not under else 1.2)
 		if is_cmd:
@@ -1122,6 +1125,7 @@ func _trigger(id: StringName, cell: Vector2i, waves: Array) -> AmbushRoom:
 	r.build_geometry = false
 	r.zone_min = zone_min
 	r.zone_max = zone_max
+	r.entry_level = entry_level
 	r.mode = mode
 	r.rng.seed = rng.randi()
 	r.position = layout.center_v(cell)
@@ -1258,7 +1262,7 @@ func _roll_rampager() -> void:
 	if kinds.is_empty():
 		return
 	var near: Enemy = pack_enemies[rng.randi_range(0, pack_enemies.size() - 1)]
-	var e := Rampage.make(kinds[rng.randi_range(0, kinds.size() - 1)], Difficulty.enemy_level(zone_min, zone_max, 1, mode), mode)
+	var e := Rampage.make(kinds[rng.randi_range(0, kinds.size() - 1)], Difficulty.enemy_level(zone_min, zone_max, entry_level, mode), mode)
 	var a := rng.randf() * TAU
 	e.position = settle(near.position + Vector3(cos(a), 0, sin(a)) * 4.0 + Vector3(0, 0.1, 0), near.position)
 	add_child(e)
@@ -1336,7 +1340,7 @@ func spawn_quarry(variant: Enums.Variant, reward: float, spots: Array[Vector3] =
 	var kind: String = kinds[rng.randi_range(0, kinds.size() - 1)]
 	var e := Enemy.new()
 	e.title = HUNT_NAMES[rng.randi_range(0, HUNT_NAMES.size() - 1)]
-	e.setup(kind, Difficulty.enemy_level(zone_min, zone_max, 1, mode) + HUNT_LEVELS, variant, 0, mode,
+	e.setup(kind, Difficulty.enemy_level(zone_min, zone_max, entry_level, mode) + HUNT_LEVELS, variant, 0, mode,
 		Affinity.roll(rng, variant, mode, affinity_weights))
 	e.reward_mult *= reward
 	e.make_sentry(0.0, 1.0)
@@ -1428,7 +1432,7 @@ func _set_up_event(ev: Dictionary) -> void:
 			for i in kinds.size():
 				var e := Enemy.new()
 				var v := Enums.Variant.ELITE if i == 0 else VariantRoller.roll(rng, mode)
-				e.setup(kinds[i], Difficulty.enemy_level(zone_min, zone_max, 1, mode) + (1 if i == 0 else 0), v, 0, mode,
+				e.setup(kinds[i], Difficulty.enemy_level(zone_min, zone_max, entry_level, mode) + (1 if i == 0 else 0), v, 0, mode,
 					Affinity.roll(rng, v, mode, affinity_weights))
 				e.make_sentry(2.5, 1.15)
 				ev["enemies"].append(e)

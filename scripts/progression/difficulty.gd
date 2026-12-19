@@ -2,11 +2,26 @@ class_name Difficulty
 ## Mode level offsets, zone level scaling and the endless Overload ladder (GDD 10).
 
 
-## Each mode moves the zone band up by one band width (a 1–40 band becomes 41–80 on Hard),
-## and enemies scale to the player's level clamped to that band.
+## Normal keeps the zone's band: the player's level clamped to it. From Hard (step 276) enemies stand
+## Tuning.MODE_LEVEL_LEAD levels above the player with no top (past LEVEL_CAP too), never below the
+## band's floor moved up one band width per mode.
 static func enemy_level(zone_min: int, zone_max: int, player_level: int, mode: Enums.Mode) -> int:
-	var shift := mode_shift(zone_min, zone_max, mode)
-	return clampi(player_level, zone_min + shift, zone_max + shift)
+	if mode == Enums.Mode.NORMAL:
+		return clampi(player_level, zone_min, zone_max)
+	return maxi(player_level + Tuning.MODE_LEVEL_LEAD[int(mode)], zone_min + mode_shift(zone_min, zone_max, mode))
+
+
+## The level a field or dungeon locks in when it is built: the player's from Hard up; 1 on Normal, where
+## packs stand at the band's floor whoever walks in.
+static func entry_level(player_level: int, mode: Enums.Mode) -> int:
+	return 1 if mode == Enums.Mode.NORMAL else player_level
+
+
+## A zone's enemy levels in words, for the menus and the Compendium.
+static func level_text(zone_min: int, zone_max: int, mode: Enums.Mode) -> String:
+	if mode == Enums.Mode.NORMAL:
+		return "Lv %d–%d" % [zone_min, zone_max]
+	return "your level +%d (Lv %d or more)" % [Tuning.MODE_LEVEL_LEAD[int(mode)], zone_min + mode_shift(zone_min, zone_max, mode)]
 
 
 static func mode_shift(zone_min: int, zone_max: int, mode: Enums.Mode) -> int:

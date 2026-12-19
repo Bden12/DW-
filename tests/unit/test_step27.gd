@@ -202,12 +202,12 @@ func test_every_grade_up_to_omega() -> void:
 	check(not t.can_equip(Enums.WeaponType.CRUSH, Enums.Grade.OMEGA), "2599 isn't enough for Omega")
 	t.values[Enums.WeaponType.CRUSH] = 2600.0
 	check(t.can_equip(Enums.WeaponType.CRUSH, Enums.Grade.OMEGA), "2600 is")
-	# High-level drops reach Omega; Normal-mode slice levels don't.
+	# High-level Nightmare drops reach Omega (step 276: rarely, and only there); Normal-mode slice levels don't.
 	var r := rng()
 	var top := 0
-	for i in 200:
-		top = maxi(top, LootRoller.grade_for(r, 75, Enums.Mode.NORMAL))
-	eq(top, Enums.Grade.OMEGA, "level 75 drops Omega")
+	for i in 1000:
+		top = maxi(top, LootRoller.grade_for(r, 75, Enums.Mode.NIGHTMARE))
+	eq(top, Enums.Grade.OMEGA, "level 75 on Nightmare drops Omega")
 	for i in 200:
 		check(LootRoller.grade_for(r, 15, Enums.Mode.NORMAL) <= Enums.Grade.BETA, "the slice's Normal band tops out at Beta")
 	# An Omega item of a new type saves and loads.

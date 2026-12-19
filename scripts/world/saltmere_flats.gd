@@ -241,6 +241,7 @@ func _build_siege() -> void:
 	siege.mode = mode
 	siege.zone_min = zone_min
 	siege.zone_max = zone_max
+	siege.entry_level = entry_level
 	if def != null:
 		siege.waves = def.siege.waves
 		siege.phase_elites = def.siege.phase_elites

@@ -49,7 +49,12 @@ static func grade_for(rng: RandomNumberGenerator, enemy_level: int, mode: Enums.
 	var bonus: int = Tuning.GRADE_MODE_BONUS[mode]
 	if overload > 0:
 		bonus = maxi(bonus, Tuning.GRADE_OVERLOAD_BONUS)
-	var g := clampi(floori(enemy_level / float(Tuning.GRADE_LEVEL_STEP)) + bonus, 0, Enums.Grade.OMEGA)
+	var worth := floori(enemy_level / float(Tuning.GRADE_LEVEL_STEP)) + bonus
+	# Step 276: each mode has a top grade. Overload (endgame, not built yet) keeps its way to Omega.
+	var top: int = Enums.Grade.OMEGA if overload > 0 else Tuning.MODE_TOP_GRADE[mode]
+	if mode == Enums.Mode.NIGHTMARE and worth >= Enums.Grade.OMEGA and rng.randf() < Tuning.OMEGA_CHANCE:
+		return Enums.Grade.OMEGA
+	var g := clampi(worth, 0, top)
 	if g > 0 and rng.randf() < Tuning.GRADE_DOWNSHIFT_CHANCE:
 		g -= 1
 	return g

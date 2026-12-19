@@ -304,7 +304,7 @@ func _build_shrine() -> void:
 ## The Leechling nest on the loop: three egg clusters that pulse when you come near, then hatch.
 func _build_nest() -> void:
 	var at := layout.center_v(layout.find("n")[0])
-	var lvl := Difficulty.enemy_level(zone_min, zone_max, 1, mode)
+	var lvl := Difficulty.enemy_level(zone_min, zone_max, entry_level, mode)
 	for i in 3:
 		var a := TAU * i / 3.0
 		nest_clusters.append(EggCluster.place(self, at + Vector3(cos(a), 0, sin(a)) * 2.2, "Leechling", 3, lvl, mode, &"nest"))
@@ -714,6 +714,7 @@ func _build_siege() -> void:
 	var band: Vector2i = def.field_band if def != null else Vector2i(zone_min, zone_max)
 	siege.zone_min = band.x
 	siege.zone_max = band.y
+	siege.entry_level = entry_level
 	var slot: Dictionary = (def if def != null else RegionDef.gloamfen()).siege
 	siege.waves = slot.waves
 	siege.phase_elites = slot.phase_elites

@@ -810,7 +810,7 @@ func _build_secret_content() -> void:
 	for off in [Vector3(-half.x, 0, -half.y), Vector3(half.x, 0, -half.y), Vector3(half.x, 0, half.y), Vector3(-half.x, 0, half.y)]:
 		var e := EggCluster.new()
 		e.mode = mode
-		e.level = Difficulty.enemy_level(zone_min, zone_max, 1, mode) + 1
+		e.level = Difficulty.enemy_level(zone_min, zone_max, entry_level, mode) + 1
 		e.tag = &"swarm_trial"
 		e.rng.seed = rng.randi()
 		e.look_seed = eggs.size() * 17

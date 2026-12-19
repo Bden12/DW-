@@ -112,7 +112,7 @@ static func _surge(f: FieldArea, ev: Dictionary) -> void:
 static func _surge_wave(f: FieldArea, ev: Dictionary) -> void:
 	for i in BloomSurge.WAVE_SIZE:
 		var e := SliceContent.make_enemy("Gristlehop")
-		e.setup("Gristlehop", Difficulty.enemy_level(f.zone_min, f.zone_max, 1, f.mode), Enums.Variant.NORMAL,
+		e.setup("Gristlehop", Difficulty.enemy_level(f.zone_min, f.zone_max, f.entry_level, f.mode), Enums.Variant.NORMAL,
 			f.rng.randi() | 1, f.mode, Affinity.roll(f.rng, Enums.Variant.NORMAL, f.mode, f.affinity_weights))
 		var a: float = f.rng.randf() * TAU
 		f.add_child(e)
@@ -241,7 +241,7 @@ static func _satchel(f: FieldArea, ev: Dictionary) -> void:
 static func _decoy_ambush(f: FieldArea, ev: Dictionary, at: Vector3) -> void:
 	for i in DECOY_AMBUSH_SIZE:
 		var e := SliceContent.make_enemy("Gristlehop")
-		e.setup("Gristlehop", Difficulty.enemy_level(f.zone_min, f.zone_max, 1, f.mode), Enums.Variant.NORMAL,
+		e.setup("Gristlehop", Difficulty.enemy_level(f.zone_min, f.zone_max, f.entry_level, f.mode), Enums.Variant.NORMAL,
 			f.rng.randi() | 1, f.mode, Affinity.roll(f.rng, Enums.Variant.NORMAL, f.mode, f.affinity_weights))
 		var a := TAU * i / DECOY_AMBUSH_SIZE
 		f.add_child(e)

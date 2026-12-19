@@ -25,6 +25,9 @@ var rng := RandomNumberGenerator.new()
 var mode: Enums.Mode = Enums.Mode.NORMAL
 var zone_min := 1
 var zone_max := 15
+## The player's level when the place was built (TestArena sets it through Difficulty.entry_level): what Hard
+## and up scale to, so a level-up mid-trip never moves the enemies. 1 on Normal, whose bands stay fixed.
+var entry_level := 1
 ## Which Encounter.SETS entry the fight waves draw from.
 var set_key := "gloamfen"
 ## The dungeon's chest mimic (DungeonBase.mimic_kind): what the mimic hoard's mimics unfold into (step 267).
@@ -244,7 +247,7 @@ func spawn_enemy(kind: String, variant: Enums.Variant, at: Vector3) -> Enemy:
 			event_enemies.append(made)
 		return made
 	var e := SliceContent.make_enemy(kind)
-	e.setup(kind, Difficulty.enemy_level(zone_min, zone_max, 1, mode), variant, rng.randi() | 1, mode,
+	e.setup(kind, Difficulty.enemy_level(zone_min, zone_max, entry_level, mode), variant, rng.randi() | 1, mode,
 		Affinity.roll(rng, variant, mode, affinity_weights()))
 	add_child(e)
 	e.position = at + Vector3(0, 0.1, 0)
