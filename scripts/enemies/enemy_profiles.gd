@@ -388,6 +388,45 @@ const DATA := {
 		"moves": {"rs_ready": "cs_ready", "rs_rake": "cs_rake", "rs_drag": "cs_drag", "rs_burst": "cs_burst",
 			"rs_sink": "cs_sink"},
 		"sounds": {"burrow_rumble": "conduit_hum", "stalk_burst": "conduit_burst"}},
+	# Step 304 (PLAN-region4 R4-07): Ascended batch 2 (family "" : not an experiment, no Burn weakness).
+	# Aurorawing: the Sporewing's orbit and dive without the spores. Every curtain_every-th special it draws
+	# aurora curtains instead: curtain_count red lines (one more on Hard+) fill over curtain_tell s round your
+	# lane (curtain_lane m either side), then each stands as a wall of light for curtain_time s; touching it
+	# Chills you (chill_time) and costs curtain_share of max HP (at most every curtain_gap s).
+	"Aurorawing": {"base": "Sporewing", "family": "", "sight": 15.0, "orbit": 8.5, "bolt_cd": 1.7,
+		"special_cd": [6.0, 8.0], "tell": 1.05, "dive_speed": 17.5,
+		"dive_spores": false, "rain_every": 0,
+		"curtain_every": 2, "curtain_count": 2, "curtain_tell": 1.4, "curtain_lane": 3.2, "curtain_length": 11.0,
+		"curtain_width": 0.9, "curtain_time": 6.0, "curtain_share": 0.04, "curtain_gap": 0.9, "chill_time": 2.5,
+		"moves": {"sw_spit": "au_spit", "sw_rear": "au_rear", "sw_feint": "au_feint", "sw_dive": "au_dive"}},
+	# Zenith Marshal: the Bogmarshal's brain and staff string, but no spore field or burrow: its banner
+	# carries one Royal aspect that cycles Sun, Moon, Star each time it is planted (banner_cd). Its squad
+	# standing in the banner's field (banner_radius) strikes with it: Sun burns, Moon pulls you in
+	# (aspect_pull m toward the striker, never past it), Star shocks and links the strikers (a Shock stack
+	# on you, and aspect_link: a second stack when two aspected strikers hit within link_time s). Break
+	# the banner (it takes the Warcaller's hits) or kill the marshal and the aspect ends.
+	"Zenith Marshal": {"base": "Bogmarshal", "family": "", "sight": 12.0, "turn": 4.5, "behind": 7.0, "engage": 3.8,
+		"reach": 2.4, "windup": 0.55, "recover": 1.0,
+		"string_time": [0.46, 0.46, 0.6], "string_mult": [1.0, 1.0, 1.4],
+		"special_cd": [4.5, 6.0], "tell": 1.0,
+		"banner_cd": 13.0, "field_style": "", "burrow_every": 0, "banner_aspect": true,
+		"aspect_burn": 0.35, "aspect_pull": 2.4, "aspect_link": 1, "link_time": 1.2,
+		"moves": {"wc_ready": "zm_ready", "wc_sweep": "zm_sweep", "wc_sweep2": "zm_sweep2", "wc_thrust": "zm_thrust",
+			"wc_order": "zm_order", "wc_burrow": "zm_burrow", "wc_slam": "zm_slam", "wc_throw": "zm_throw",
+			"wc_horn": "zm_horn"},
+		"sounds": {"war_drum": "zenith_drum", "flask_smash": "zenith_chime"}},
+	# Starmote: the Splicerling's latch and MP drain, hatched from fallen-star husks (EggCluster style "husk").
+	# When one dies, every other Starmote within flare_range m flares: a red ring (flare_radius, filling over
+	# flare_tell s, never shortened) and then a small blast (flare_share of max HP, unblockable). A mote that
+	# dies during its own fuse never blasts, so kill them all at once, or apart, and stand clear.
+	"Starmote": {"base": "Splicerling", "family": "", "drain_mp": 0.03, "conduct_time": 0.0,
+		"drain_mult": 0.34, "latch_mult": 0.58,
+		"flare_range": 4.0, "flare_radius": 1.9, "flare_tell": 0.9, "flare_share": 0.06,
+		"moves": {"sl_coil": "tm_coil", "sl_hop": "tm_hop", "sl_cling": "tm_cling", "sl_drain": "tm_drain",
+			"sl_jolt": "tm_jolt", "sl_fling": "tm_fling", "lt_coil": "tm_coil", "lt_hop": "tm_hop",
+			"lt_cling": "tm_cling", "lt_drain": "tm_drain", "lt_jolt": "tm_jolt", "lt_fling": "tm_fling",
+			"tm_flare": "tm_flare"},
+		"sounds": {"leech_drain": "star_drain"}},
 	"Sluiceguard": {"pattern": "brute", "sight": 10.0, "cone": 140.0, "hearing": 8.0, "notice": 0.5,
 		"leash": 0.0, "turn": 3.0, "ring": 4.0,
 		"reach": 2.4, "windup": 0.6, "recover": 0.8,
