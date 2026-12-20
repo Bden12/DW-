@@ -121,6 +121,19 @@ warn first, players only, a share of max HP cut by **Water** resistance, never t
 
 ![The Moon set in the gallery, warning: well with its red inner ring, the flickering bridge, the tide ring's reach, the low-gravity zone](../screenshots/s306-moon-hazards.png)
 
+### The Star set and the sky, built (step 314, plan row R4-12; [PLAN-region4.md](../PLAN-region4.md) "Hazard sets")
+`StarHazard` (`scripts/world/star_hazard.gd`, Thunder; `DungeonBase._star` adds one with its map shape and `star_hit`). Same rulebook as the Moon set: warn first, players only, a share of max HP cut by **Thunder** resistance, never the killing blow above 15% HP, Hard shortens only the quiet part.
+| Hazard | Pattern | Effect | Map shape |
+|---|---|---|---|
+| **Falling star** *(signature)* | 2.5 s quiet; a red ring closes over 1.2 s while the star drops; it lands (0.3 s burst, 2.5 m radius) | 14% max HP and Shock, once per star; **the crater is a `StarAnchor` for 6 s** (2.2 m over the crater; hang you 1.6 m under it) | `starfall`, an asterisk |
+| **Constellation line** | star nodes (`StarNode`) joined in order; each line tells 0.7 s (thin red flicker) then lives 1.0 s, one after the other, after a 1.6 s quiet (laser-gate timing); a low line is 0.5 m (jump it), a tall one 2.4 m | 12% max HP and Shock; a blow **or a Starhook grab** (each node carries an anchor 2.2 m up) breaks a node and its lines go dark | `constellation`, linked dots |
+| **Cloud gap** | a pale dashed outline over a gap in the cloud sea | a fall returns you to the last safe ground for 8% max HP (plan decision D10) | `cloudgap`, cloud bumps |
+| **Updraft** | a cool-white column of rising air, 1.6 m radius | lifts you 6 m (`lift_speed()` solved against the real jump gravity); not again for 1.2 s; movement only | `updraft`, an up arrow |
+- **Sizing:** the crater anchor is within `Tuning.HOOK_RANGE` of ground beside it and 6 s covers a full flight and hang; node anchors are in reach; the low line is below the jump apex and the tall line above it (unit tests).
+- **Sounds:** `star_fall`, `star_crash`, `star_updraft` (new); lines reuse `star_node_charge` and `constellation_zap`. Gallery: `tools/sh/render.sh hazard_gallery out.png <idle|warn|live> star`. Tests: `tests/unit/test_star_hazards.gd`.
+
+![The Star set in the gallery, live: the crater glow, the live constellation line and a tell-less idle one, nodes with anchors, the cloud gap and updraft outlines](../screenshots/s314-star-hazards.png)
+
 ## How hazards look and sound (combat overhaul step E)
 **What's wrong now.** The shock panel is a dark slab with copper rails and three white bars spun every frame: it reads as a conveyor, not a live floor, and its warning (amber) and live (amber/blue) colours break the palette (blue means safe). The geyser's stone collar (1.1 m) is smaller than its reach (1.8 m), so the reach only shows during the warning. The mire is a flat box with five spheres. The spore plate is a green-lit slab under violet balls. No hazard makes a sound.
 
