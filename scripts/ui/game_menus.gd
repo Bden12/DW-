@@ -95,7 +95,9 @@ static func _bag_root(menu: MenuScreen, player: PlayerController, scene: Node = 
 		else:
 			out.append({"text": "(nothing worn)", "desc": "Nothing worn. Pick one from your bag.", "tag": label.to_upper(),
 				"icon": "core" if slot == ArmorDef.Slot.CORE else "board", "action": go})
-	out.append({"text": player.relic.display_name if player.relic else "(no relic)", "tag": "RELIC 1", "icon": "relic",
+	var off1: bool = player.relic != null and not player.relic.active_for(player.weapon)   # a word besides the colour
+	out.append({"text": ("(inactive) " if off1 else "") + player.relic.display_name if player.relic else "(no relic)",
+		"tag": "RELIC 1 · INACTIVE" if off1 else "RELIC 1", "icon": "relic",
 		"color": UiStyle.GOLD, "desc": _relic_desc(player, player.relic) if player.relic else "Reshapes the %s weapon in hand. You choose; each weapon remembers its own." % Enums.WEAPON_TYPE_NAMES[player.weapon.type],
 		"action": func(): menu.push("Relic 1: %s weapons" % Enums.WEAPON_TYPE_NAMES[player.weapon.type], func(): return _relic_page(player))})
 	var open2 := RelicDef.slot2_open(player.progress)
@@ -195,7 +197,7 @@ static func _relic_desc(player: PlayerController, r: RelicDef) -> String:
 	if r.slot == 2:
 		return "Any weapon: %s" % r.description
 	var state := "active" if r.active_for(player.weapon) else "inactive with your %s weapon" % Enums.WEAPON_TYPE_NAMES[player.weapon.type]
-	return "%s weapons (%s): %s\n(%s)" % [Enums.WEAPON_TYPE_NAMES[r.weapon_type], r.families_text(), r.description, state]
+	return "%s weapons (%s): %s\n(%s)" % [r.types_text(), r.families_text(), r.description, state]
 
 
 ## Step 155 (Builds B8): the spell picker. One row per spell on offer; choosing it fills the slot.
@@ -241,7 +243,7 @@ static func _relic_page(player: PlayerController) -> Array:
 			"action": func(): player.set_relic(r)})
 	# Rewards not won yet: listed with how to get them (a word, not just a grey-out).
 	for r in SliceContent.relics():
-		if r.slot == 1 and r.weapon_type == t and not player.relics.any(func(o): return o.id == r.id):
+		if r.slot == 1 and r.works_with(t) and not player.relics.any(func(o): return o.id == r.id):
 			out.append({"text": r.display_name, "icon": "relic", "disabled": true, "tag": "LOCKED",
 				"subtitle": "%s relic" % Enums.WEAPON_TYPE_NAMES[t],
 				"desc": "%s\nTo unlock: %s" % [r.description, r.unlock_text()]})

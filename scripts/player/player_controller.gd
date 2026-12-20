@@ -518,14 +518,19 @@ func relic_extra_strike(enemy: Combatant, ctx: Dictionary, v: float, delay: floa
 	get_tree().create_timer(delay, false).timeout.connect(func():
 		if not is_instance_valid(enemy) or enemy.is_dead() or is_dead():
 			return
-		if spell != null:
-			spell_strike(enemy, spell, v, true)
-		else:
-			var extra := result.duplicate()
-			extra["damage"] = maxi(1, roundi(float(result.damage) * v))
-			extra["crit"] = false
-			enemy.receive(extra, self)
-		ProcFx.echo(enemy))
+		extra_strike_now(enemy, spell, result, v))
+
+
+## The ring itself, after the delay: a spell hit casts again, a weapon hit repeats at `v` of its damage.
+func extra_strike_now(enemy: Combatant, spell: SpellDef, result: Dictionary, v: float) -> void:
+	if spell != null:
+		spell_strike(enemy, spell, v, true)
+	else:
+		var extra := result.duplicate()
+		extra["damage"] = maxi(1, roundi(float(result.damage) * v))
+		extra["crit"] = false
+		enemy.receive(extra, self)
+	ProcFx.echo(enemy)
 
 
 # --- Disks ---------------------------------------------------------------------------

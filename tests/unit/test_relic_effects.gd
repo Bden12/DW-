@@ -79,11 +79,13 @@ func test_every_slot1_relic_effect_fires() -> void:
 		var fam: String = FAMILY[r.weapon_type]
 		match r.effect:
 			RelicDef.Effect.ECHO_FINISHER:
-				var pc := _pc(fam, r.id)
-				var e := _enemy(FAR + pc.forward() * 1.5)
-				check(pc._relic_is(r.effect), "%s: active" % r.id)
-				check(pc._echo_blow(1.0 * r.power) and e.hp < e.max_hp, "%s: the echo blow lands" % r.id)
-				_free([pc, e])
+				var types: Array = [int(r.weapon_type)] + r.also_types   # Drumroll: axes and hammers
+				for t in types:
+					var pc := _pc(FAMILY[t], r.id)
+					var e := _enemy(FAR + pc.forward() * 1.5)
+					check(pc._relic_is(r.effect), "%s: active on %s" % [r.id, FAMILY[t]])
+					check(pc._echo_blow(1.0 * r.power) and e.hp < e.max_hp, "%s: the echo blow lands on %s" % [r.id, FAMILY[t]])
+					_free([pc, e])
 			RelicDef.Effect.EXECUTE:
 				var dmg := {}
 				for rid in [r.id, &""]:
