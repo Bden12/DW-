@@ -14,6 +14,8 @@ extends SceneTree
 const TOLERANCE := 0.25
 ## Deliberate differences, by body name prefix: what is allowed and why.
 const KNOWN := {
+	"Mirebulb": {"hit": "step 317: the thin spread leaf arms' mesh boxes count as solid; the bulb itself is 0.45 wide, as before",
+		"capsule": "step 317: the thin spread leaf arms' mesh boxes count as solid; the bulb itself is 0.45 wide, as before"},
 	"Stormwing": {"capsule": "a flyer: a narrow capsule so it orbits round pillars; hits reach the wings"},
 	"Tidemoth": {"capsule": "a flyer: a narrow capsule so it drifts round pillars; hits reach the wings"},
 	"Sporewing": {"capsule": "the evolved Stormwing: the same narrow flyer capsule; hits reach the wings"},

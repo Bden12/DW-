@@ -12,6 +12,7 @@ extends SceneTree
 ##   meteor / elite / traveler — the random events (all four are forced on for screenshots)
 ##   guard / parry — the shield up against a pack Gristlehop; the moment a parry lands
 ##   affinities — the four colour variants in a row on the meadow (GDD 17 B), a plain one on the left
+##   kinds  — monster models in a row on the meadow in the game's light (KINDS="Gristlehop,Mirebulb", step 317)
 ##   aerial — the whole field from high above (camera pulled far back); gf_aerial for Gloamfen
 ##   top    — a straight-down map shot of the whole field (orthographic, no fog/mist, no HUD);
 ##            gf_top for Gloamfen. TOP_PITCH=60 tilts it; TOP_ZOOM=2 zooms in on the centre
@@ -184,6 +185,23 @@ func _process(_delta: float) -> bool:
 			"element":   # step 167: a keystone burst (BURST=pyre|tide|storm|maw|quake) in the south bank
 				at = l.center(20, 21) + Vector3(-2.5, 0, 0.5)
 				arena.rig.distance = 11.0
+			"kinds":
+				at = l.center(20, 22)
+				arena.rig.distance = 8.5
+				arena.rig.pitch_degrees = 34.0
+				arena.apply_look(1.0)
+				player.visible = false
+				arena.hud.visible = false
+				var env := OS.get_environment("KINDS")
+				var row: PackedStringArray = (env if env != "" else "Gristlehop,Rustcarapace,Mirebulb,Hexlantern").split(",")
+				for i in row.size():
+					var d: Dictionary = SliceContent.enemy_data(row[i])
+					var m := ModelLibrary.build(StringName(row[i].to_snake_case()), d.color, d.element)
+					var hold := Node3D.new()   # the model turns itself, so the holder faces it to the camera
+					arena.add_child(hold)
+					hold.add_child(m)
+					hold.global_position = at + Vector3((i - (row.size() - 1) / 2.0) * 2.3, 0.75 if m.flyer else 0.0, 0.2)
+					hold.rotation.y = PI + 0.45 * (1 if i % 2 else -1)
 			"combat":
 				# Into the south bank pack; the shot is taken mid-hitstop (step 18).
 				at = l.center(20, 21) + Vector3(-2.5, 0, 0.5)

@@ -1,11 +1,11 @@
-# Region 1 monsters: redesign sheet (step 317, waiting for approval)
+# Region 1 monsters: redesign sheet (step 317)
 
 ![Now and concept](region1_monsters.png)
 
-Concept renders come from `tools/blender/concepts/` (the modelling kit's own shapes, traced without Blender). They are
-not game models yet. Rigs, sizes, hitboxes, attacks and stats stay as they are. Fixes already known for the four:
-the Rustcarapace shifts from red to orange-brown (red means danger), the Hexlantern's brow must not hide its eyes
-from above and its ribbons join up, the Gristlehop's rib holes become grooves.
+Concept renders come from `tools/blender/concepts/` (the modelling kit's own shapes, traced without Blender). **Built (step 317):** Gristlehop, Rustcarapace,
+Mirebulb and Hexlantern. The other eleven are still to do. Rigs, sizes, hitboxes, attacks and stats stay as they are. Fixed while building the four:
+the Rustcarapace shifted from red to orange-brown (red means danger), the Hexlantern's brow must not hide its eyes
+from above and its ribbons joined up, the Gristlehop's rib holes became raised ribs.
 
 | Monster | Now | Redesign | Reads from above as |
 |---|---|---|---|

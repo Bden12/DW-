@@ -18,6 +18,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from kit import Creature, Sculpt, _rot, ball, blob, cyl, fur, limb, rbox, tip, torus  # noqa: E402
+import monsters  # noqa: E402
 
 REPO = os.path.dirname(os.path.dirname(HERE))
 OUT = os.path.join(REPO, "art", "creatures")
@@ -2556,11 +2557,12 @@ BUILDERS = {
     # tools/blender/fox_to_cindrel.py (the salamander builder above is kept for reference).
     "pyrefang": pyrefang,
     "magmaul": magmaul,
-    "gristlehop": gristlehop,
-    "mirebulb": mirebulb,
-    "rustcarapace": rustcarapace,
+    # Step 317: redrawn in monsters.py. The builders above stay for what wraps them (Patient Nine).
+    "gristlehop": monsters.gristlehop,
+    "mirebulb": monsters.mirebulb,
+    "rustcarapace": monsters.rustcarapace,
     "stormwing": stormwing,
-    "hexlantern": hexlantern,
+    "hexlantern": monsters.hexlantern,
     "warden": warden,
     "mender": mender,
     "sluiceguard": sluiceguard,
@@ -2606,4 +2608,5 @@ def main(ids):
 
 
 if __name__ == "__main__":
-    main([a for a in sys.argv[1:] if not a.startswith("-")])
+    args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]   # inside blender.exe
+    main([a for a in args if not a.startswith("-")])

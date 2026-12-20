@@ -156,6 +156,44 @@ def cyl(a, b, r, round_r=0.01):
     return Shape(fn, mid - big, mid + big)
 
 
+HIDE_HEADROOM = 0.8   # vertex colour of a plain lit spot, so worn edges can be brighter (the game divides it out)
+
+
+def vnoise(p, seed=0):
+    """Smooth value noise in [0, 1], the same every build."""
+    i = np.floor(p).astype(np.int64)
+    f = p - i
+    f = f * f * (3 - 2 * f)
+    out = 0.0
+    for dx in (0, 1):
+        for dy in (0, 1):
+            for dz in (0, 1):
+                n = (i[:, 0] + dx) * 374761393 + (i[:, 1] + dy) * 668265263 + (i[:, 2] + dz) * 2147483647 + seed * 1274126177
+                n = ((n ^ (n >> 13)) * 1274126177) & 0xFFFFFFFF
+                h = ((n ^ (n >> 16)) & 0xFFFF) / 65535.0
+                out = out + h * np.where(dx, f[:, 0], 1 - f[:, 0]) * np.where(dy, f[:, 1], 1 - f[:, 1]) * np.where(dz, f[:, 2], 1 - f[:, 2])
+    return out
+
+
+def ribbon(pts, widths, flat, thick=0.014):
+    """A strip of cloth, leaf or ear along a path: `widths` half-widths per point, thin along `flat`."""
+    pts = [np.array(q, float) for q in pts]
+    fl = np.array(flat, float)
+    fl /= np.linalg.norm(fl)
+    sq = max(widths) / thick - 1.0
+    segs = [limb(pts[i] + fl * (pts[i] @ fl) * sq, pts[i + 1] + fl * (pts[i + 1] @ fl) * sq, widths[i], widths[i + 1])
+            for i in range(len(pts) - 1)]
+
+    def fn(p):
+        q = p + np.outer(p @ fl, fl) * sq
+        d = np.min([s(q) for s in segs], axis=0)
+        e = 0.002   # back to real distance: divide by the squash where the surface faces `flat`
+        g = np.stack([np.min([s(q + o + fl * (o @ fl) * sq) for s in segs], axis=0) - d for o in np.eye(3) * e], axis=1) / e
+        return d / np.maximum(np.linalg.norm(g, axis=1), 1.0)
+    r = max(widths)
+    return Shape(fn, np.min(pts, axis=0) - r, np.max(pts, axis=0) + r)
+
+
 def torus(c, R, r, rot=(0, 0, 0)):
     """Ring of radius R and thickness r, lying in the xz plane before rot."""
     c = np.array(c, float)
@@ -241,6 +279,8 @@ class Sculpt:
         return lab
 
     def mesh(self, cell, labels=True):
+        if marching_cubes is None:
+            return self._mesh_nets(cell, labels)
         lo, hi = self.bounds()
         lo -= cell * 2
         hi += cell * 2
@@ -256,6 +296,39 @@ class Sculpt:
         if not labels:
             return verts, faces, None
         return verts, faces, self.labels(verts[faces].mean(axis=1))
+
+    def _mesh_nets(self, cell, labels=True):
+        """mesh() without skimage (Blender's own Python): the people kit's surface nets, with the field
+        evaluated only in blocks near the surface."""
+        from people_kit import surface_nets
+        lo, hi = self.bounds()
+        lo = lo - cell * 2
+        B = 8
+        n = (np.ceil((hi + cell * 2 - lo) / cell / B).astype(int) + 1) * B
+        vol = np.full(n, 1.0, np.float32)
+        bi = np.stack(np.meshgrid(*[np.arange(k // B) for k in n], indexing="ij"), -1).reshape(-1, 3)
+        dm = self.field(lo + (bi * B + (B - 1) / 2) * cell)
+        near = np.abs(dm) < B * cell * 1.5 + 0.03
+        for q in bi[~near & (dm < 0)] * B:
+            vol[q[0]:q[0] + B, q[1]:q[1] + B, q[2]:q[2] + B] = -1.0
+        loc = np.stack(np.meshgrid(*[np.arange(B)] * 3, indexing="ij"), -1).reshape(-1, 3)
+        nb = bi[near] * B
+        for i in range(0, len(nb), 400):
+            idx = (nb[i:i + 400, None] + loc[None]).reshape(-1, 3)
+            vol[idx[:, 0], idx[:, 1], idx[:, 2]] = self.field(lo + idx * cell)
+        if not (vol < 0).any():
+            raise ValueError("nothing inside the grid")
+        v, f = surface_nets(vol)
+        v = lo + v * cell
+        f = np.concatenate([f[:, [0, 1, 2]], f[:, [0, 2, 3]]])
+        a, b, c = v[f[:, 0]], v[f[:, 1]], v[f[:, 2]]   # face outwards, whatever the mesher's winding
+        nor = np.cross(b - a, c - a)
+        mid = (a + b + c) / 3
+        e = cell * 0.5
+        g = np.stack([self.field(mid + d) - self.field(mid - d) for d in np.eye(3) * e], axis=1)
+        if ((nor * g).sum(1) < 0).mean() > 0.5:
+            f = f[:, ::-1]
+        return v, f, (self.labels(v[f].mean(axis=1)) if labels else None)
 
 
 # --- Blender side ---------------------------------------------------------------------------
@@ -336,6 +409,22 @@ def split_borders(sc, v, f, cell):
     v = [tuple(x) for x in v]
     vl = list(sc.labels(np.array(v)))
     cut = {}
+    fa = np.asarray(f)   # every crossing edge bisected at once (one at a time took minutes on fur marks)
+    ed = np.sort(np.concatenate([fa[:, [0, 1]], fa[:, [1, 2]], fa[:, [2, 0]]]), axis=1)
+    la_ = np.array(vl)
+    ed = np.unique(ed[la_[ed[:, 0]] != la_[ed[:, 1]]], axis=0)
+    if len(ed):
+        va = np.array(v)
+        a0, b0, l0 = va[ed[:, 0]], va[ed[:, 1]], la_[ed[:, 0]]
+        lo, hi = np.zeros(len(ed)), np.ones(len(ed))
+        for _ in range(7):
+            mid = (lo + hi) / 2
+            same = sc.labels(a0 + (b0 - a0) * mid[:, None]) == l0
+            lo, hi = np.where(same, mid, lo), np.where(same, hi, mid)
+        for key, q in zip(ed.tolist(), snap(sc, a0 + (b0 - a0) * ((lo + hi) / 2)[:, None], cell)):
+            cut[tuple(key)] = len(v)
+            v.append(tuple(q))
+            vl.append(-1)
 
     def crossing(i, j):
         key = (min(i, j), max(i, j))
@@ -478,6 +567,8 @@ class Creature:
         self.colors = colors
         self.joint = {j["name"]: j for j in rig["joints"]}
         self.objects = []
+        self.detail = 1.0
+        self.sculpts = []   # (joint origin, sculpt) of every part, for paint_hide's contact shadows
         reset()
         _mats.clear()
 
@@ -486,15 +577,21 @@ class Creature:
             return np.zeros(3)
         return np.array(self.joint[joint]["xform"][:3])
 
-    def sculpt(self, joint, what, sc, cell, tris, max_cell=None):
+    def sculpt(self, joint, what, sc, cell, tris, max_cell=None, spikes=()):
         """Meshes a sculpt for a joint at about `tris` triangles. The grid is as coarse as the
         budget allows (but no finer than `cell`, no coarser than `max_cell`), vertices are
         snapped onto the exact surface and shaded with its normals. Claws and teeth (the
-        "claw" slot) are meshed apart on the fine grid so small points stay sharp."""
+        "claw" slot) are meshed apart on the fine grid so small points stay sharp. `spikes`: more
+        slots whose tips become crisp low-poly cones (mane tufts, shell spikes) instead of clay."""
+        self.sculpts.append((self.origin(joint), sc))
+        tris = int(tris * self.detail)   # step 317: finer grids for the redrawn monsters
+        cell /= math.sqrt(self.detail)
+        max_cell = max_cell / math.sqrt(self.detail) if max_cell else None
         detail = Sculpt("claw")
         body = Sculpt(sc.slot)
         for op in sc.ops:
-            (detail if op[0] == "add" and op[2] == "claw" and sc.slot != "claw" else body).ops.append(op)
+            apart = op[2] == "claw" and sc.slot != "claw" or op[2] in spikes and getattr(op[1], "cone", None) is not None
+            (detail if op[0] == "add" and apart else body).ops.append(op)
         if not any(op[0] == "add" for op in body.ops):
             body, detail = detail, Sculpt("claw")
         max_cell = max_cell or 0.06
@@ -612,6 +709,81 @@ class Creature:
         # spheres here are axis-aligned ellipsoids: fine for round eye parts
         return self.balls(joint, "eyes", items, segs)
 
+    def paint_hide(self, tones):
+        """Step 317: bakes shading into a vertex colour that multiplies the slot's own colour in game
+        (ModelLibrary.HIDES turns it on): contact shadow between all parts, worn edges, a little
+        darkness towards the ground and the slot's mottling. tones = {slot: (dark tint rgb 0-1,
+        (x, y, z) noise frequency)}; the colour runs from the tint to white. Call it after the last part."""
+        parts = [(o, s) + tuple(np.array(x) for x in s.bounds()) for o, s in self.sculpts]
+
+        def field(p):
+            d = np.full(len(p), 9.0)
+            for o, s, lo, hi in parts:
+                q = p - o
+                gap = np.linalg.norm(np.maximum(np.maximum(lo - q, q - hi), 0), axis=1)
+                m = gap < np.minimum(d, 0.2)
+                if m.any():
+                    d[m] = np.minimum(d[m], s.field(q[m]))
+            return d
+
+        for ob in self.objects:
+            me = ob.data
+            nv = len(me.vertices)
+            co = np.empty(nv * 3)
+            me.vertices.foreach_get("co", co)
+            b = co.reshape(-1, 3)
+            p = np.stack([b[:, 0], b[:, 2], -b[:, 1]], axis=1) + self.origin(ob.name.split("__")[0])
+            e = 0.004
+            n = np.stack([field(p + d) - field(p - d) for d in np.eye(3) * e], axis=1)
+            n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
+            ao = np.zeros(nv)
+            for h, w in ((0.02, 0.3), (0.06, 0.4), (0.15, 0.3)):
+                ao += w * np.clip(1 - field(p + n * h) / h, 0, 1)
+            e = 0.014
+            edge = np.mean([field(p + d) for d in np.concatenate([np.eye(3), -np.eye(3)]) * e], axis=0) / e
+            edge = np.clip((edge - 0.08) * 1.6, -0.5, 0.5)
+            shade = (1 - 0.7 * np.clip(ao, 0, 1)) * (1 + 0.6 * edge)
+            shade *= 0.8 + 0.2 * np.clip(p[:, 1] / 0.9, 0, 1)
+            nl = len(me.loops)
+            vi = np.empty(nl, int)
+            me.loops.foreach_get("vertex_index", vi)
+            slot = np.empty(nl, int)
+            for pl in me.polygons:
+                slot[pl.loop_start:pl.loop_start + pl.loop_total] = pl.material_index
+            out = np.ones((nl, 4), np.float32)
+            for k, m in enumerate(me.materials):
+                if m.name not in tones:
+                    continue
+                low, freq = tones[m.name]
+                sel = slot == k
+                q = p[vi[sel]]
+                f = np.array(freq, float)
+                t = sum(vnoise(q * f * 2 ** i, i) * 0.5 ** i for i in range(3)) / 1.75
+                t = np.clip((t - 0.5) * 2.4 + 0.5, 0, 1)[:, None]
+                out[sel, :3] = np.clip((np.array(low) * (1 - t) + t) * shade[vi[sel], None] * HIDE_HEADROOM, 0, 1)
+            at = me.color_attributes.new("Hide", "FLOAT_COLOR", "CORNER")
+            at.data.foreach_set("color", out.ravel())
+            me.color_attributes.active_color = at
+        self.painted = True
+        self._merge()
+
+    def _merge(self):
+        """One mesh per joint (eyes stay apart: they cast no shadow), so spikes and claws cost no draw calls."""
+        groups = {}
+        for ob in self.objects:
+            joint, what = ob.name.split("__", 1)
+            groups.setdefault((joint, what.startswith("eyes")), []).append(ob)
+        self.objects = []
+        for (joint, eyes), obs in groups.items():
+            bpy.ops.object.select_all(action="DESELECT")
+            for ob in obs:
+                ob.select_set(True)
+            bpy.context.view_layer.objects.active = obs[0]
+            if len(obs) > 1:
+                bpy.ops.object.join()
+            obs[0].name = f"{joint}__{'eyes' if eyes else 'body'}"
+            self.objects.append(obs[0])
+
     def write(self, glb_path, blend_path=None):
         # Joint empties for the .blend (and readable hierarchy in the glb).
         empties = {}
@@ -638,7 +810,7 @@ class Creature:
         bpy.context.view_layer.update()
         bpy.ops.export_scene.gltf(filepath=glb_path, export_format="GLB", export_yup=True,
                                   export_apply=True, export_animations=False, export_cameras=False,
-                                  export_lights=False)
+                                  export_lights=False, **({"export_vertex_color": "ACTIVE"} if getattr(self, "painted", False) else {}))
         if blend_path:
             bpy.context.preferences.filepaths.save_version = 0   # no .blend1 backups
             bpy.ops.wm.save_as_mainfile(filepath=blend_path, compress=True)

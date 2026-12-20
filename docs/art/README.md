@@ -72,11 +72,11 @@ Rules that follow from this:
 | Cindrel | player rookie | 1.6 | 0.5 | upright, big head |
 | Pyrefang | player, Slash evolution | 1.9 | 0.5 | tall, narrow, leaning forward |
 | Magmaul | player, Blunt evolution | 2.2 | 0.85 | wide, top-heavy, arms to the knees |
-| Gristlehop | skirmisher | 1.65 (ears) | 0.45 | crouched spring |
-| Mirebulb | caster | 1.7 | 0.5 | ball on roots, bud on top |
-| Rustcarapace | brute | 1.6 (horn) | 0.7 | low and wide |
+| Gristlehop | skirmisher | 1.65 (ears) | 0.45 | a starved marsh-hare: hunched ribcage, snarling jaw, dark mane, bone spurs, jointed hocks (23.7k tris) |
+| Mirebulb | caster | 1.7 | 0.5 | a carnivorous bulb on root legs: husk leaves, ringed toothed maw, four eyes, hooked lure (23.1k tris) |
+| Rustcarapace | brute | 1.6 (horn) | 0.7 | a low siege ram: shingled spiked plates over furnace light, forked horn, crusher pincers (21.6k tris) |
 | Stormwing | ranged flyer | 1.6, hovers +0.9 | 0.4 | wingspan about 1.9 |
-| Hexlantern | support | 1.65 | 0.45 | tall, narrow, floating |
+| Hexlantern | support | 1.65 | 0.45 | a floating drowned lamplighter: iron ribs round a hex-flame, a skull in a torn cowl, bone hands (24.6k tris) |
 | Sluiceguard | mini-boss | 2.4 | 0.9 | blocky, shield as wide as its body |
 | Custodian | mini-boss (robot) | 4.6 (the Bulwark x2) | 1.85 (hit 1.95) | the Bulwark's loader frame with a glowing chest emitter ring, a back vent panel and a sensor mast |
 | Warcaller | commander | 2.3 (horns 2.8, staff 2.6) | 0.42 | tall, slender, horned; banner-staff and pennant to one side, drum-gourd on the other |
@@ -106,6 +106,8 @@ Rules that follow from this:
 | Bogmarshal | commander (evolved Warcaller) | 2.4 | 0.40 | the Warcaller's tall biped, staff and drum-gourd, mud-caked and hunched: a bracket-fungus cap with glowing pocks and antler-spurs for the horns, a tattered reed cloak, mud crusting shoulders and shins, a spore sac on its back and glowing spore pods hung on the staff (`bogmarshal` wraps the `warcaller` builder with `horns` / `pennant` off; 16.5k triangles) |
 | Reedlash | rooted ranged plant | 1.9 | 0.5 | a root mound in a ring of reeds; a stalk carrying a cattail seed head (slit mouth, thorns all round); two thorned whip-reeds arcing out |
 | Spire Leviathan | boss | head about 3.4 long, 1.5 wide (crown 1.6 over the skull); body a tube 1.15 → 0.74 m thick from its well to the head | hit size 1.6 | head (step 44: eel-dragon skull, jaw, crown, gill fans, barbels) plus `SerpentBody`: a tube rebuilt each frame from the well to the head, six sail fins |
+
+**Painted hides** (step 317, region 1's redraw in `tools/blender/monsters.py`, plan in `concepts/region1_monsters.md`): `c.paint_hide` bakes contact shadow, worn edges and mottling into a vertex colour that multiplies the slot colours; `ModelLibrary.HIDES` gives each slot its fur, shell, wet, cloth, metal or bone surface. Slots stay the tracked materials, so tints and flashes work. These kinds may use up to 25k triangles: the game is CPU-bound, so triangles are cheap and draw calls are not (one mesh per joint).
 
 Variants scale the whole creature by `Tuning.VARIANT_SIZE`, so models must hold up at roughly 1.4× size.
 
