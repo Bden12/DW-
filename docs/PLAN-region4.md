@@ -283,7 +283,7 @@ are built as reusable units** (row R4-04), because the master calls them.
 | R4-02 | A | **Starhook:** Tool action + tool select, `ToolItem` save field, star anchors, the zip/hang/pull, the combat rule, the sizing unit test, bot `hook` waypoints | `jump-course`, `settings-option` (bindings) | – | unit + filmstrip | big (advisor once) | ⬜ |
 | R4-03 | A | **Sunlens:** the aim beam, mirrors, sun-dials, thornglass, hidden anchors, Blind on enemies | `ui-feature` (reticle) | R4-02 (Tool action) | unit | medium | ⬜ |
 | R4-04 | A | **Royal move kit:** boss moves as reusable units (tell, attack, opening, hit test) that a boss runs and another boss can borrow. Specimen Zero is one 1,300-line class with its moves inline; don't refactor it, build the kit new | `enemy-kind` | – | unit | big (advisor once) | ⬜ |
-| R4-05 | A | **Look sheet:** sky-isle terrain, cloud sea, aurora, star-glass trees, art README entries, palette above | `creature-model`, art README | – | `render.sh` Vulkan | medium | ⬜ |
+| R4-05 | A | **Look sheet:** sky-isle terrain, cloud sea, aurora, star-glass trees, art README entries, palette above | `creature-model`, art README | – | `render.sh` Vulkan | medium | ✅ step 299 |
 | R4-06 | **B Cast** | Ascended batch 1: Cloudmaw, Starshell Sentinel, Skyrake | `enemy-kind`, `creature-model`, `creature-animation`, `sfx` | R4-02 (shell pull) | unit + `anim_sheet` + `hitbox_audit` 0 | medium | ⬜ |
 | R4-07 | B | Ascended batch 2: Aurorawing, Zenith Marshal, Starmote | same | – | same | medium | ⬜ |
 | R4-08 | B | Ascended batch 3: Comet Toad, Voidstalker, Prism Sentry | same | R4-03 (mirrors) | same | medium | ⬜ |
