@@ -717,6 +717,9 @@ const KEYS := {
 		[0.3, {"lean": -0.3, "head": -0.25, "rise": 0.1}, "io"],
 		[0.45, {"lean": 0.3, "head": 0.3, "lunge": 0.15}, "out"],
 		[1.0, {}, "io"]],
+	"lu_fold": [   # the Lunarch's opening (R4-18): the wings fold and it sinks, held low
+		[0.3, {"lean": 0.3, "rise": -0.3, "sq": -0.2, "head": 0.3}, "io"],
+		[1.0, {"lean": 0.34, "rise": -0.34, "sq": -0.24, "head": 0.34}, "io"]],
 	"td_pulse": [
 		[0.4, {"lean": -0.2, "rise": 0.35, "head": -0.3, "sq": 0.12}, "io"],
 		[1.0, {"lean": -0.24, "rise": 0.4, "head": -0.34, "sq": 0.14}, "io"]],

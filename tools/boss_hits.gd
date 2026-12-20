@@ -46,6 +46,10 @@ func _initialize() -> void:
 		_solarch()
 		quit(0)
 		return
+	if OS.get_cmdline_user_args().has("boss=lunarch"):
+		_lunarch()
+		quit(0)
+		return
 	if OS.get_cmdline_user_args().has("boss=zero"):
 		_zero()
 		quit(0)
@@ -111,6 +115,43 @@ func _zero() -> void:
 		for mv in ZERO_MOVES:
 			var d: float = boss._physical(float(SpecimenZero.BLOWS[mv[1]])).call(pc)
 			print("  %-26s %5.0f  %4.0f%% of max HP%s" % [mv[0], d, d / hp * 100.0, "  (+ Burn in Meltdown)" if mv[1] != "arc" else ""])
+		boss.free()
+		pc.free()
+		p.level = keep
+
+
+## The Lunarch (step 330, R4-18; `-- boss=lunarch`): every blow is a kit share of its strength, cut by spirit and Water
+## resistance (`Lunarch.move_deal`). Staged on the Skyreach entry fixture at the Moonwell's band top against the boss
+## room's +3; the Royal's bar is Specimen Zero's blows x1.3 (HP and strength), so compare with `boss=zero`.
+const LUNARCH_MOVES := [["gravity well (core push)", Tuning.RK_WELL_BLOW], ["tide ring", Tuning.RK_TIDE_BLOW],
+	["mirror copy lane", 1.5]]
+
+
+func _lunarch() -> void:
+	var p := SaveService.load_progress("res://tests/fixtures/skyreach_entry.json")
+	if not p:
+		print("(no skyreach entry fixture)")
+		return
+	var def := RegionDef.by_key("skyreach")
+	for m in [Enums.Mode.NORMAL, Enums.Mode.HARD]:
+		var band := def.dungeon_band_for(m)
+		var lv := band.y + Difficulty.mode_shift(band.x, band.y, m)
+		var boss_lv := Difficulty.enemy_level(band.x, band.y, lv, m) + 3
+		var keep := p.level
+		p.level = lv
+		var pc := PlayerController.new()
+		pc.setup(p, SliceContent.form(p.form_id))
+		pc.recompute_stats(true)
+		var boss := Lunarch.new()
+		boss.setup("Lunarch", boss_lv, Enums.Variant.NORMAL, 7, m)
+		var hp: float = pc.stats.hp
+		print("\n== Lunarch, %s: player Lv %d (HP %d, SPI %d, Water res %.2f), boss Lv %d (STR %d, dmg x%.2f, HP %d)" % [
+			Enums.MODE_NAMES[m], lv, hp, pc.stats.spirit, pc.stats.get_res(Enums.Element.WATER), boss_lv,
+			boss.stats.strength, boss.dmg_mult, boss.max_hp])
+		for mv in LUNARCH_MOVES:
+			var d: float = DamageCalc.unblockable(boss.stats.strength * boss.dmg_mult * float(mv[1]), pc.stats.spirit,
+				pc.stats.get_res(Enums.Element.WATER))
+			print("  %-26s %5.0f  %4.0f%% of max HP" % [mv[0], d, d / hp * 100.0])
 		boss.free()
 		pc.free()
 		p.level = keep

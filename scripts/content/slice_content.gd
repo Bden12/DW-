@@ -496,6 +496,11 @@ static func relics() -> Array[RelicDef]:
 		"conds": [{"k": "enemy_has", "status": Enums.Status.POISON}], "effect": {"kind": "apply_status", "status": Enums.Status.WEAKEN}}))
 	out.append(_unique(&"brood_fang", "Brood Fang", "Crits on Elites and stronger heal 3% of your HP",
 		&"gloam_matriarch", "Gloam Matriarch", {"trigger": "crit", "conds": [{"k": "elite"}], "effect": {"kind": "heal", "v": 0.03}}))
+	out.append(_unique(&"tide_glass", "Tide Glass", "Hits on Chilled enemies have a 20% chance to heal you for 2% of your HP",
+		&"lunarch", "Lunarch", {"trigger": "hit", "chance": 0.20,
+		"conds": [{"k": "enemy_has", "status": Enums.Status.CHILL}], "effect": {"kind": "heal", "v": 0.02}}))
+	out.append(_unique(&"moon_mantle", "Moon Mantle", "Crits ward you for 4% of your HP",
+		&"lunarch", "Lunarch", {"trigger": "crit", "effect": {"kind": "barrier", "v": 0.04}}))
 	out.append(_unique(&"sluice_cog", "Sluice Cog", "Charged blows hasten you for 4 s",
 		&"sluiceguard", "Sluiceguard", {"trigger": "charged", "effect": {"kind": "buff_self", "status": Enums.Status.HASTENED, "secs": 4.0}}))
 	out.append(_unique(&"thorn_ring", "Thorn Ring", "Guarding a blow wards you for 8% of your HP",
@@ -888,6 +893,11 @@ const BOSSES := {
 	"Solarch":         {"role": "boss", "element": Enums.Element.FIRE, "boss": "boss",
 		"stats": [3900, 100, 36, 84, 72, 42, 30], "growth": [250, 5, 3.3, 3.1, 3.0, 2.0, 0.5],
 		"color": Color(0.9, 0.62, 0.22), "speed": 0.0, "radius": 2.7, "hit": 3.1, "height": 4.2, "reward": 30.0},
+	# Step 330 (R4-18): the Moon Royal over the Moonwell Sanctum; Lunarch drives its wells, rings and Mirror Phase. A
+	# Royal is 1.3x Specimen Zero (Tuning.LUNARCH_HP_MULT on the same HP row; strength x1.3), Water.
+	"Lunarch":         {"role": "boss", "element": Enums.Element.WATER, "boss": "boss",
+		"stats": [3900, 100, 47, 84, 72, 42, 30], "growth": [250, 5, 4.3, 3.1, 3.0, 2.0, 0.5],
+		"color": Color(0.5, 0.52, 0.78), "speed": 0.0, "radius": 2.4, "hit": 3.4, "height": 5.6, "reward": 40.0},
 }
 
 
@@ -906,6 +916,7 @@ static func make_enemy(kind: String) -> Enemy:
 		"Gloam Matriarch": return GloamMatriarch.new()
 		"Specimen Zero": return SpecimenZero.new()
 		"Solarch": return Solarch.new()
+		"Lunarch": return Lunarch.new()
 		"Spout Pup": return SpoutPup.new()
 	return Enemy.new()
 

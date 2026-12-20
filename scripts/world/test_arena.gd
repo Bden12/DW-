@@ -1111,6 +1111,10 @@ func _timer_text() -> String:
 
 func _on_room_sealed(r: AmbushRoom) -> void:
 	if not r.seals:
+		if r.room_id == &"boss":   # step 330: the Lunarch's open isles (no gates, no camera frame)
+			hud.banner(dungeon.boss_title)
+			get_tree().create_timer(2.0, false).timeout.connect(func(): hud.banner(""))
+			return
 		hud.message("Enemies drop from above!", 3.0)
 		return
 	match r.room_id:
@@ -1297,6 +1301,12 @@ func _track_enemy(e: Enemy) -> void:
 					"High noon! The pillars crack and fall one by one. Keep a shadow within reach."][ph], 5.0))
 			e.mane_broke.connect(func(): hud.message("The corona shatters! No more bounces, and Glare weakens.", 5.0))
 			e.pillar_fell.connect(func(_i): hud.message("A pillar falls! One less place in the shade.", 3.0))
+		elif e is Lunarch:   # step 330 (R4-18)
+			e.phase_changed.connect(func(ph):
+				_stinger(&"boss_phase")
+				hud.message(["", "", "The bridges fade sooner and it flies between the isles. Watch the shadow: the copies have none!",
+					"Low gravity over the whole sanctum: jumps float, and two tide rings come at once."][ph], 5.0))
+			e.disk_shattered.connect(func(): hud.message("The moon-disk shatters! No more copies.", 5.0))
 		elif e is SpecimenZero:   # step 247 (R3-16)
 			e.phase_changed.connect(func(ph):
 				_stinger(&"boss_phase")
@@ -1348,7 +1358,8 @@ func _on_enemy_died(who: Combatant) -> void:
 	var at: Vector3 = (e as SpireLeviathan).drop_point() if e is SpireLeviathan else (
 		(e as GloamMatriarch).drop_point() if e is GloamMatriarch else (
 		(e as SpecimenZero).drop_point() if e is SpecimenZero else (
-		(e as Solarch).drop_point() if e is Solarch else e.global_position)))
+		(e as Solarch).drop_point() if e is Solarch else (
+		(e as Lunarch).drop_point() if e is Lunarch else e.global_position))))
 	match e.kind:
 		"Custodian":
 			progress.add_kill(&"custodian")   # step 249: its gantry's clearing leaves generator 3 free (Crucible)
@@ -1415,6 +1426,23 @@ func _on_enemy_died(who: Combatant) -> void:
 			dungeon.open_portal()
 			hud.boss = null
 			hud.message("Specimen Zero collapses in its harness. A portal opens.", 6.0)
+		"Lunarch":
+			# Step 330 (R4-18), as the Royals: its kill and disk counters, the Moon seal (the citadel reads the three),
+			# an Epic or better on the first clear, and one more roll for a broken moon-disk.
+			var lu := e as Lunarch
+			progress.add_kill(&"lunarch")
+			if lu.disk_broken:
+				progress.add_kill(&"disk_broken")
+			if DungeonRun.is_first_clear(progress, MoonwellSanctum.ID) and not drops.is_empty():
+				drops[0] = LootRoller.bump(rng, drops[0], Enums.Rarity.EPIC)
+			progress.quests_done[SkyreachField.SEAL_MOONWELL] = true
+			drop_item(at, {"type": "material", "item": Tuning.MOON_SEAL, "name": "Moon Seal",
+				"color": Color(0.7, 0.8, 1.0)})
+			if lu.disk_broken:
+				drops.append_array(loot.roll_drops(rng, "chest", e.level, _run_mode()).slice(0, 1))
+			dungeon.open_portal()
+			hud.boss = null
+			hud.message("The Lunarch folds its wings and fades. The Moon Seal is yours. A portal opens.", 6.0)
 		"Spire Leviathan":
 			progress.add_kill(&"spire_leviathan")
 			if (e as SpireLeviathan).crown_broken:

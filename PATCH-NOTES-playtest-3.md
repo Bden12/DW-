@@ -43,8 +43,6 @@ Every note from the third playtest (regions 2 and 3) is addressed.
 
 ## Fixes
 - **Region 3 crashes:** fixed crashes ("previously freed instance") when a burn, floor hazard, tether or latch outlived the enemy that caused it.
+- **Sentry error:** fixed an error that could show up in region 3 fights when a Sentry was stunned or killed while locking on. If region 3 still crashes for you, tell us where you were and what was fighting.
 - **Boss shields:** the blue shield now wraps the whole boss. On Specimen Zero it used to be too small to see.
 - **Gloamfen collision:** the stilt huts' collision now covers their legs and ladders. Tell us if you still catch on anything else in the region.
-
-## Known issue
-- We are still looking for the source of an error message that can show up during fights in region 3. It doesn't crash the game in our tests. If region 3 still crashes for you, tell us where you were and what was fighting.
