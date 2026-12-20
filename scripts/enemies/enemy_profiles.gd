@@ -279,6 +279,13 @@ const DATA := {
 	# attack slot. Each of your attacks takes 1 off shake_hits (2 for a finisher or a charged
 	# blow), so three swings (or two when one is a finisher) throw it off; it lies shaken_stun s
 	# stunned and cannot latch again for `relatch` s.
+	# The Brood Frog (step 289): the Gloom Matriarch's call. A skirmisher with one telegraphed hop-bite
+	# (a short held crouch), then it hops back out. Weak (low damage), and each bite that lands
+	# slows you (slow_time s of Chill). It holds an attack slot like any biter; it never leashes.
+	"Brood Frog": {"pack_roles": ["striker", "flanker"], "pattern": "skirmish", "sight": 14.0, "cone": 360.0, "hearing": 10.0, "notice": 0.2,
+		"leash": 40.0, "turn": 10.0, "ring": 3.0, "no_squad": true,
+		"reach": 1.5, "windup": 0.6, "recover": 0.7, "hop_back": 2.8, "slow_time": 2.0,
+		"special": "none", "special_range": [0.0, -1.0], "special_cd": [99.0, 99.0], "tell": 0.6},
 	"Leechling": {"pack_roles": ["striker", "flanker"], "pattern": "leech", "sight": 10.0, "cone": 360.0, "hearing": 6.0, "notice": 0.3,
 		"leash": 18.0, "turn": 10.0, "ring": 3.2, "no_squad": true,
 		"special": "latch", "special_range": [0.0, 6.5], "special_cd": [1.8, 3.0], "tell": 0.55,

@@ -23,6 +23,14 @@ const KEYS := {
 		[0.22, {"sq": 0.18, "lean": 0.5, "lunge": 0.6, "head": 0.35, "twist": 0.45, "roll": 0.15, "air": 0.08, "arm": -1.4, "off": -1.0}, "out"],
 		[0.5, {"sq": -0.1, "lean": 0.35, "lunge": 0.55, "head": 0.25, "twist": 0.3, "roll": 0.1, "arm": -1.0, "off": -0.8}, "out"],
 		[1.0, {}, "io"]],
+	# --- Brood Frog (step 289): the crouch (held) draws it down and back; the bite throws it forward, jaws wide.
+	"bf_coil": [
+		[0.4, {"sq": -0.3, "lean": -0.2, "rise": -0.06, "head": -0.25, "lunge": -0.12}, "io"],
+		[1.0, {"sq": -0.36, "lean": -0.24, "rise": -0.08, "head": -0.3, "lunge": -0.14}, "io"]],
+	"bf_bite": [
+		[0.25, {"sq": 0.22, "lean": 0.45, "lunge": 0.5, "head": 0.4, "air": 0.25}, "out"],
+		[0.6, {"sq": -0.1, "lean": 0.35, "lunge": 0.45, "head": 0.25, "air": 0.1}, "out"],
+		[1.0, {}, "io"]],
 	"gh_hop_back": [
 		[0.3, {"air": 0.35, "lean": -0.25, "sq": 0.1, "head": -0.1}, "out"],
 		[0.75, {"air": 0.0, "sq": -0.15, "lean": 0.05}, "in"],
@@ -1014,7 +1022,7 @@ const KEYS := {
 		[1.0, {}, "io"]],
 }
 
-const CONTACT := {"gh_bite": 0.25, "gh_bite2": 0.22, "rc_stomp": 0.72, "gh_leap": 0.85, "rc_jab": 0.2, "mb_spit": 0.5, "mb_puff": 0.8,
+const CONTACT := {"bf_bite": 0.25, "gh_bite": 0.25, "gh_bite2": 0.22, "rc_stomp": 0.72, "gh_leap": 0.85, "rc_jab": 0.2, "mb_spit": 0.5, "mb_puff": 0.8,
 	"mb_plant": 0.6, "sw_spit": 0.45, "hx_bolt": 0.5, "hx_ward": 0.85, "wd_bolt": 0.5, "mn_pulse": 0.5, "ov_lash": 0.3, "ov_cast": 0.55, "gd_bolt": 0.5, "rd_pulse": 0.5, "lev_sweep": 0.55,
 	"lev_snap": 0.42, "lev_spit": 0.5, "lev_lunge": 0.6,
 	"wc_sweep": 0.3, "wc_sweep2": 0.3, "wc_thrust": 0.35, "wc_throw": 0.55,
@@ -1027,7 +1035,7 @@ const CONTACT := {"gh_bite": 0.25, "gh_bite2": 0.22, "rc_stomp": 0.72, "gh_leap"
 	"rs_rake": 0.25, "rs_drag": 0.45, "vt_swipe": 0.25, "vt_slam": 0.7, "cs_rake": 0.22, "cs_drag": 0.4, "gm_flop": 0.15, "gm_lash": 0.25, "gm_stomp": 0.55,
 	"pn_swipe": 0.22, "pn_burst": 0.2, "sz_slam": 0.15}
 
-const HOLDS := ["cu_ready", "cu_plant", "cu_vent", "gh_coil", "rc_lower", "rc_curl", "sw_rear", "mb_root", "hx_tether", "sg_shield", "sg_brace", "wc_ready", "wc_order", "wc_horn", "ov_ready", "ov_order", "sm_gape", "bc_ready", "bc_crouch", "sn_aim", "bw_ready", "bw_brace", "gr_rear", "tp_ready", "tp_aim", "lev_call", "lev_rear", "rc_fuse", "mb_wilt", "sp_rear", "hs_ready", "hs_aim", "hs_dig", "bm_ready", "bm_order", "bm_horn", "bm_burrow", "gt_ready", "gt_crouch", "gt_aim", "lt_coil", "lt_cling", "rs_ready", "vt_ready", "vt_crouch", "vt_aim", "vt_croak", "sl_coil", "sl_cling", "cs_ready", "tw_ready", "tw_root", "tw_stamp", "tw_heave", "tw_stuck", "gm_swell", "gm_aim", "gm_lodged", "gm_rain", "gm_sunk", "pn_ready", "pn_crouch", "pn_stuck", "pn_gulp", "sz_flare", "sz_sweep", "sz_vent", "sz_coil", "sz_pinned"]
+const HOLDS := ["bf_coil", "cu_ready", "cu_plant", "cu_vent", "gh_coil", "rc_lower", "rc_curl", "sw_rear", "mb_root", "hx_tether", "sg_shield", "sg_brace", "wc_ready", "wc_order", "wc_horn", "ov_ready", "ov_order", "sm_gape", "bc_ready", "bc_crouch", "sn_aim", "bw_ready", "bw_brace", "gr_rear", "tp_ready", "tp_aim", "lev_call", "lev_rear", "rc_fuse", "mb_wilt", "sp_rear", "hs_ready", "hs_aim", "hs_dig", "bm_ready", "bm_order", "bm_horn", "bm_burrow", "gt_ready", "gt_crouch", "gt_aim", "lt_coil", "lt_cling", "rs_ready", "vt_ready", "vt_crouch", "vt_aim", "vt_croak", "sl_coil", "sl_cling", "cs_ready", "tw_ready", "tw_root", "tw_stamp", "tw_heave", "tw_stuck", "gm_swell", "gm_aim", "gm_lodged", "gm_rain", "gm_sunk", "pn_ready", "pn_crouch", "pn_stuck", "pn_gulp", "sz_flare", "sz_sweep", "sz_vent", "sz_coil", "sz_pinned"]
 
 ## On-death moves: the only ones a corpse plays after "die" (see DeathEffects).
 const DEATH := ["rc_fuse", "rc_burst", "mb_wilt", "mb_pop"]
@@ -1035,6 +1043,7 @@ const DEATH := ["rc_fuse", "rc_burst", "mb_wilt", "mb_pop"]
 ## Each kind's basic wind-up (held) and blow, and its ranged shot.
 const BASIC := {
 	"Gristlehop": {"windup": "gh_coil", "strike": "gh_bite"},
+	"Brood Frog": {"windup": "bf_coil", "strike": "bf_bite"},
 	"Rustcarapace": {"windup": "rc_lower", "strike": "rc_jab"},
 	"Mirebulb": {"shot": "mb_spit"},
 	"Stormwing": {"shot": "sw_spit"},
