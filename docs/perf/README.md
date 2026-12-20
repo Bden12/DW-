@@ -327,3 +327,7 @@ GPU, so compare them with each other, not with the llvmpipe tables above.
 | New, one mesh per joint | 64 / 77 | 32 / 49 | 3.5 / 2.8 | 3,477 / 3,136 | 2.33M / 2.21M |
 
 Inside run-to-run noise on this GPU. Not measured on integrated graphics or the Steam Deck.
+
+## Step 320: all fifteen region 1 monsters redrawn
+Same scene and machine as step 319, two runs: 68 / 75 fps average, 39 / 44 1% low, 3.0 / 2.9 GPU ms, 3,372 / 3,157 draw
+calls, 2.40M / 2.25M triangles. The old models ran at 77 / 72 fps, so the cost stays inside the scene's noise.
