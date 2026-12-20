@@ -119,6 +119,12 @@ const SZ_OPEN_GAUGE := 2.0
 const SZ_ARRAY_SHARE := 0.12
 const SZ_FLARE_TELL := 0.9
 const SZ_COIL_TELL := 0.8
+## Step 299 (R4-04): the Royal move kit (`BossMove`). Comet Charge (the Astrarch's, borrowed by the Zenith Sovereign): the red
+## lane's tell (never shortened), the dash, the pin after a miss, and the blow's share of the boss's hit. Plan: PLAN-region4 "The Royals".
+const RK_COMET_TELL := 0.8
+const RK_COMET_DASH := 0.45
+const RK_COMET_PIN := 1.6
+const RK_COMET_BLOW := 2.0
 ## Step 258 (R3-17): its repair drones (while the emitter array is whole, SZ_DRONE_COUNT fly in at each SZ_DRONE_STEP
 ## of max HP lost, up to SZ_DRONE_MAX calls; each tethers SZ_DRONE_TETHER s, and a tether that holds drains the break
 ## gauge to SZ_DRONE_DRAIN of itself) and Meltdown's pace (the lunge's dash x SZ_FERAL_DASH; tells stay as they are).
