@@ -223,6 +223,12 @@ static var clams := 0
 static var spore_bombs := 0
 static var root_bursts := 0
 var _base_element: Enums.Element = Enums.Element.NEUTRAL   # its data element, before an affinity
+var breaches := 0                # Cloudmaw (step 311)
+var _shell_t := 0.0              # Starshell Sentinel: seconds its shell stays off (0 = on)
+var _reflect_until := -1.0
+var shell_tears := 0
+var reflects := 0
+var crosses := 0                 # Skyrake: crossing dives started
 var curtains_drawn := 0          # Aurorawing (step 304): curtains that stood
 var _aspect_turn := 0            # Zenith Marshal: banners planted (the aspect cycles by it)
 var aspect_hits := 0
@@ -1046,6 +1052,8 @@ func _physics_process(delta: float) -> void:
 	if EnemyProfiles.underling_duty(kind) == &"mend":
 		_mender_tick(delta)
 	_open_t -= delta
+	if _shell_t > 0.0:
+		Ascended1.tick(self, delta)
 	_clam_t -= delta
 	_clam_cd -= cd
 	_clam_window -= delta
@@ -1895,7 +1903,9 @@ func _start_special() -> void:
 				_scuttle(tell)
 			else:
 				_slam(tell)
-		"rake": _rake(tell)
+		"rake":
+			_rake(tell)
+			Ascended1.cross_partner(self, tell)
 		"leap": _toad_special(tell)
 		"lion_pounce": RoyalGuards.lion_pounce(self, tell)
 		"gravity_ring": RoyalGuards.gravity_ring(self, tell)
@@ -2580,6 +2590,9 @@ func _pattern_burrow(to: Vector3, dist: float, delta: float) -> void:
 ## then it bursts up: whoever is still on the circle is hit and shoved aside, and it climbs out
 ## (burst_punish s it can be hit and can't act).
 func _surface(tell: float) -> void:
+	if profile.get("breach", false):
+		Ascended1.breach(self, tell)
+		return
 	var spot := target.global_position
 	spot.y = global_position.y
 	var r := float(profile.surface_radius) * scale.x
@@ -2952,9 +2965,11 @@ func _pattern_guard(to: Vector3, dist: float, delta: float) -> void:
 
 ## Whether its claw blocks a blow from `from`: from its front guard_arc, unless the claw is
 ## raised for a slam or stuck after one, or it's reeling or coming out of the ground.
-func claw_guards(from: Vector3) -> bool:
+func claw_guards(from: Vector3, shot: bool = false) -> bool:
 	if is_dead() or _state == State.DAZED or _state == State.EMERGE:
 		return false
+	if Ascended1.shell_guards(self, shot):
+		return true   # step 311: the Starshell Sentinel's shell catches shots from every side
 	if _clam_t > 0.0:
 		return true   # a Tidepot clammed up in its urn: blocked from every side
 	if not profile.has("guard_arc") or _claw_up or _open_t > 0.0:
@@ -3174,8 +3189,8 @@ func _rake(tell: float) -> void:
 	var dir := target.global_position - global_position
 	dir.y = 0.0
 	dir = dir.normalized() if dir.length() > 0.01 else forward()
-	var length := minf(global_position.distance_to(target.global_position) + 2.5, 11.0)
-	var width := 1.2 * scale.x
+	var length := minf(global_position.distance_to(target.global_position) + 2.5, float(profile.get("rake_length", 11.0)))
+	var width := float(profile.get("rake_width", 1.2)) * scale.x
 	face(dir, 1.0, 1000.0)
 	AttackTelegraph.line(get_parent(), global_position, dir, length, width, tell)
 	animate("gr_rear", tell)

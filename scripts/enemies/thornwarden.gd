@@ -42,7 +42,7 @@ func is_stuck() -> bool:
 
 
 ## The bark guards its front arc unless it is stuck (or dead, or coming out of the ground).
-func claw_guards(from: Vector3) -> bool:
+func claw_guards(from: Vector3, shot: bool = false) -> bool:
 	if is_dead() or is_stuck() or _state == State.EMERGE:
 		return false
 	var to := from - global_position

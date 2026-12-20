@@ -111,6 +111,9 @@ spell swap, which keeps LB) cycles the owned ones. Tools are `ToolItem`s kept in
   pressing Tool again chains to the next anchor; otherwise you fall (no double jump, no hard landing).
 - **Combat rule:** anchors exist only where a region places them. Never starts while guarding, jolted or Bound; a jolt or Bind
   mid-flight lets go. No invulnerability at any point (no dodge, no dash, no stamina still holds).
+- **Pull (step 311, R4-06):** with no anchor in the way, Tool pulls the *thing*, never you: a shell-bearing enemy's shell (the
+  Starshell Sentinel: Exposed 4 s, claw guard down, `Ascended1.tear_shell`) or a `hook_light` object, within `HOOK_PULL_RANGE`
+  (12 m) and 40 deg, in line of sight, then `HOOK_PULL_CD` (1.5 s). Same gating as the zip; it is no escape and moves nobody off an isle.
 - **Sizing (unit test):** gaps at most 14 m, a hang of at least 0.6 s, no chain over 5 without a platform
   (`Starhook.validate`), and no step of a flight reaches the visual snap distance. `tests/unit/test_starhook.gd`.
 - **Sunlens:** hold Tool to aim a beam (gun aim mode and reticle; the reticle draws the beam and a sun mark): `LENS_RANGE`
