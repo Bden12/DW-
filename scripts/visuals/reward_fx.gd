@@ -170,6 +170,8 @@ static func evolution(parent: Node, at: Vector3) -> void:
 	burst(parent, at + Vector3(0, 0.3, 0), GOLD, 70, 6.5, 1.6)
 	var tree := parent.get_tree()
 	if tree:
+		var parent_ref: WeakRef = weakref(parent)
 		tree.create_timer(0.5).timeout.connect(func():
-			if is_instance_valid(parent):
-				ring(parent, at, Color(1, 1, 1), 5.0, 1.2))
+			var pr = parent_ref.get_ref()
+			if pr != null:
+				ring(pr, at, Color(1, 1, 1), 5.0, 1.2))

@@ -287,9 +287,11 @@ static func _debris(parent: Node, at: Vector3, radius: float, rng: RandomNumberG
 		var life := rng.randf_range(0.55, 0.85)
 		var spin := Vector3(rng.randf_range(-9, 9), rng.randf_range(-9, 9), rng.randf_range(-9, 9))
 		var t := mi.create_tween().set_parallel(true)
+		var mi_ref: WeakRef = weakref(mi)
 		t.tween_method(func(u: float):
-			if is_instance_valid(mi):
-				mi.global_position = start.lerp(land, u) + Vector3(0, 4.0 * peak * u * (1.0 - u), 0),
+			var mn = mi_ref.get_ref()
+			if mn != null:
+				mn.global_position = start.lerp(land, u) + Vector3(0, 4.0 * peak * u * (1.0 - u), 0),
 			0.0, 1.0, life)
 		t.tween_property(mi, "rotation", spin * life, life)
 		t.chain().tween_property(mi, "scale", Vector3.ZERO, 0.35).set_delay(0.25)
@@ -574,13 +576,19 @@ static func ground_fire(parent: Node, at: Vector3, radius: float, life: float) -
 	embers.emitting = true
 	# Stop making flames after `life`; free them once the last has died.
 	var timer := flames.get_tree().create_timer(life)
+	var flames_ref: WeakRef = weakref(flames)
+	var smoke_ref: WeakRef = weakref(smoke)
+	var embers_ref: WeakRef = weakref(embers)
 	timer.timeout.connect(func():
-		if is_instance_valid(flames):
-			flames.emitting = false
-			flames.get_tree().create_timer(1.0).timeout.connect(flames.queue_free)
-		if is_instance_valid(smoke):
-			smoke.emitting = false
-			smoke.get_tree().create_timer(1.5).timeout.connect(smoke.queue_free)
-		if is_instance_valid(embers):
-			embers.emitting = false
-			embers.get_tree().create_timer(1.0).timeout.connect(embers.queue_free))
+		var fl_n = flames_ref.get_ref()
+		if fl_n != null:
+			fl_n.emitting = false
+			fl_n.get_tree().create_timer(1.0).timeout.connect(fl_n.queue_free)
+		var sm_n = smoke_ref.get_ref()
+		if sm_n != null:
+			sm_n.emitting = false
+			sm_n.get_tree().create_timer(1.5).timeout.connect(sm_n.queue_free)
+		var em_n = embers_ref.get_ref()
+		if em_n != null:
+			em_n.emitting = false
+			em_n.get_tree().create_timer(1.0).timeout.connect(em_n.queue_free))

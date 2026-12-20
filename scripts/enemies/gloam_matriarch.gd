@@ -996,9 +996,14 @@ func _flood_free_later() -> void:
 	var hz := _flood_hazard
 	flood_pads.clear()
 	_flood_hazard = null
+	var refs: Array = []
+	for n in pads + [hz]:
+		if n != null:
+			refs.append(weakref(n))
 	get_tree().create_timer(2.0).timeout.connect(func():
-		for n in pads + [hz]:
-			if is_instance_valid(n):
+		for r in refs:
+			var n = r.get_ref()
+			if n != null:
 				n.queue_free())
 
 

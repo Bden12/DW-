@@ -266,6 +266,13 @@ static var burrow_orders := 0
 static var burrow_surfaces := 0
 ## Step 225: the Overseer. Lockdown rings raised and Focus calls made (the bot run reports them).
 static var lockdowns := 0
+## Step 305: the Royal guards (RoyalGuards): their moves in progress, and counters the bot reads.
+var guard := {}
+var ground_probe: Callable        # tests: (pos) -> bool, whether there is ground there
+static var glare_burns := 0
+static var lion_pounces := 0
+static var moth_rings := 0
+static var star_lines := 0
 static var focus_calls := 0
 var module: PrototypeModule       # a Prototype Elite's module (step 225)
 var module_broken := false        # its module was broken: the kill pays one extra roll
@@ -283,6 +290,7 @@ func setup(p_kind: String, p_level: int, p_variant: Enums.Variant, seed_value: i
 		rng.seed = seed_value
 	else:
 		rng.randomize()
+	died.connect(func(_w): RoyalGuards.cancel(self))   # step 305: a ring or constellation ends with it
 	var d: Dictionary = SliceContent.enemy_data(p_kind)
 	kind = p_kind
 	role = d.role
@@ -810,8 +818,12 @@ func _buff_particles(kind: Enums.Status, on: bool) -> void:
 		if _buff_fx.has(kind) and is_instance_valid(_buff_fx[kind]):
 			var fx: CPUParticles3D = _buff_fx[kind]
 			fx.emitting = false
+			var fx_ref: WeakRef = weakref(fx)
 			if is_inside_tree():
-				get_tree().create_timer(1.2, false).timeout.connect(func(): if is_instance_valid(fx): fx.queue_free())
+				get_tree().create_timer(1.2, false).timeout.connect(func():
+					var f = fx_ref.get_ref()
+					if f != null:
+						f.queue_free())
 			else:
 				fx.queue_free()
 		_buff_fx.erase(kind)
@@ -1029,6 +1041,8 @@ func _physics_process(delta: float) -> void:
 		_blink_cd = maxf(_blink_cd, 0.2)
 	if not _cable.is_empty():
 		_cable_step(delta)
+	if not guard.is_empty() or profile.has("glare_range"):
+		RoyalGuards.tick(self, delta)
 	if EnemyProfiles.underling_duty(kind) == &"mend":
 		_mender_tick(delta)
 	_open_t -= delta
@@ -1883,6 +1897,9 @@ func _start_special() -> void:
 				_slam(tell)
 		"rake": _rake(tell)
 		"leap": _toad_special(tell)
+		"lion_pounce": RoyalGuards.lion_pounce(self, tell)
+		"gravity_ring": RoyalGuards.gravity_ring(self, tell)
+		"constellation": RoyalGuards.constellation(self, tell)
 		"latch": _latch_hop(tell)
 		"grab": _root_grab(tell)
 		"jet":
@@ -2450,6 +2467,7 @@ func stun(seconds: float, say: String = "Stunned!") -> void:
 		global_position.y = target.global_position.y if is_instance_valid(target) else global_position.y
 		snap_visual()
 	_pull = {}        # a tongue cut short lets go
+	RoyalGuards.cancel(self)   # a ring or a constellation cut short ends
 	_settle_model()   # a sink cut short: it stays up
 	_claw_up = false  # a slam cut short: the claw comes down, its front open while it reels
 	if is_instance_valid(_track_line):   # a Sentry's sight line: cut
@@ -2624,11 +2642,13 @@ func _heave_burst(start: Vector3, dir: Vector3, length: float, width: float) -> 
 	heaves += 1
 	Sfx.play("burrow_burst", global_position, 2.0, 0.85)
 	var parent := get_parent()
+	var parent_ref: WeakRef = weakref(parent)
 	for i in 6:
 		var at: Vector3 = start + dir * (length * (i + 0.5) / 6.0)
 		get_tree().create_timer(0.05 * i).timeout.connect(func():
-			if is_instance_valid(parent):
-				ImpactFx.burst(parent, at + Vector3(0, 0.2, 0), Vector3.UP, SpawnStyle.EARTH.lightened(0.2), 6))
+			var pr = parent_ref.get_ref()
+			if pr != null:
+				ImpactFx.burst(pr, at + Vector3(0, 0.2, 0), Vector3.UP, SpawnStyle.EARTH.lightened(0.2), 6))
 	get_tree().call_group("camera_rig", "add_trauma", 0.35)
 	var side := Vector3(-dir.z, 0, dir.x)
 	for pc in _players_where(func(p): return AttackTelegraph.point_in_line(p.global_position, start, dir, length, width, p.telegraph_margin())):
@@ -4362,11 +4382,17 @@ func _burrow_order() -> bool:
 		var fill: float = entry[2]
 		var ground := Vector3(spot.x, centre.y, spot.z)
 		var t := AttackTelegraph.circle(parent, ground, float(profile.burrow_radius), fill)
-		t.landed.connect(func(at: Vector3, r: float): _burrow_bump(m, at, r))
+		var m_ref: WeakRef = weakref(m)
+		var parent_ref: WeakRef = weakref(parent)
+		t.landed.connect(func(at: Vector3, r: float):
+			var mm = m_ref.get_ref()
+			if mm != null:
+				_burrow_bump(mm, at, r))
 		for k in 3:   # mud ripples at the spot, from the first moment until it comes up
 			get_tree().create_timer(0.45 * k, false).timeout.connect(func():
-				if is_instance_valid(parent):
-					ImpactFx.burst(parent, ground + Vector3(0, 0.1, 0), Vector3.UP, SpawnStyle.EARTH.lightened(0.1), 4)
+				var pr = parent_ref.get_ref()
+				if pr != null:
+					ImpactFx.burst(pr, ground + Vector3(0, 0.1, 0), Vector3.UP, SpawnStyle.EARTH.lightened(0.1), 4)
 					Sfx.play("burrow_rumble", ground, -10.0, 1.2))
 		m._burrow_go(spot, fill, sink, float(profile.burrow_punish))
 	squad.gap = maxf(squad.gap, total + 1.5)
@@ -4635,12 +4661,14 @@ func _lock(tell: float) -> void:
 	animate("sn_aim", tell)
 	Sfx.play("sentry_ping", global_position + Vector3(0, 1.5, 0), -4.0, 1.3)
 	_timer = tell
+	var line_ref: WeakRef = weakref(line)   # the sight line frees with a stun or death: never capture it itself
 	_queued = func():
-		if not is_instance_valid(line) or is_dead() or _state == State.DAZED:
+		var ln = line_ref.get_ref()
+		if ln == null or is_dead() or _state == State.DAZED:
 			return
-		var dir := line.freeze()
+		var dir: Vector3 = ln.freeze()
 		var from := global_position
-		var len := line.length
+		var len: float = ln.length
 		var width := float(profile.lock_width)
 		_timer = lock_t
 		_state = State.SPECIAL
@@ -4651,8 +4679,9 @@ func _lock(tell: float) -> void:
 			if not is_inside_tree() or is_dead() or _state == State.DAZED:
 				return
 			locks_fired += 1
-			if is_instance_valid(line):
-				line.flash()
+			var sight = line_ref.get_ref()
+			if sight != null:
+				sight.flash()
 			_track_line = null
 			get_tree().call_group("camera_rig", "add_trauma", 0.25)
 			Sfx.play(_snd("sentry_shot"), from + Vector3(0, 1.4, 0))

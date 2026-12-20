@@ -161,6 +161,20 @@ static func enemy_clips(id: StringName) -> Array:
 				["leap", [[0.0, "gt_crouch", 0.6], [0.6, "gt_leap", 0.4], [1.0, "gt_flop", 1.2]], [[0.6, 20.0], [1.0, 0.0]]],
 				["tongue", [[0.0, "gt_aim", 0.95], [0.95, "gt_tongue", 0.55], [1.5, "gt_slam", 0.75 / EnemyMoves.CONTACT["gt_slam"]]], []],
 				["flop", [[0.0, "gt_flop", 1.3]], []]]
+		&"dawn_lion":
+			var dp: Dictionary = EnemyProfiles.DATA["Dawn Lion"]
+			c = [["swipe", [[0.0, "dl_ready", float(dp.windup)], [float(dp.windup), "dl_swipe", 0.45]], []],
+				["pounce", [[0.0, "dl_crouch", 0.65], [0.65, "dl_leap", 0.35], [1.0, "dl_land", float(dp.pounce_recover)]], [[0.65, 22.0], [1.0, 0.0]]]]
+		&"tidemoth":
+			var tp: Dictionary = EnemyProfiles.DATA["Tidemoth"]
+			c = [["spit", [[0.0, "td_spit", 0.8]], []],
+				["ring", [[0.0, "td_pulse", float(tp.tell)], [float(tp.tell), "td_pull", float(tp.pull_time)],
+					[float(tp.tell) + float(tp.pull_time), "td_rest", float(tp.ring_recover)]], []]]
+		&"starstag":
+			var sp2: Dictionary = EnemyProfiles.DATA["Starstag"]
+			c = [["swing", [[0.0, "ss_ready", float(sp2.windup)], [float(sp2.windup), "ss_swing", 0.45]], []],
+				["bolt", [[0.0, "ss_bolt", 0.8]], []],
+				["link", [[0.0, "ss_link", float(sp2.tell)], [float(sp2.tell), "ss_rest", float(sp2.line_recover)]], []]]
 		&"overseer":
 			var op: Dictionary = EnemyProfiles.DATA["Overseer"]
 			c = [["lash", [[0.0, "ov_ready", float(op.windup)], [float(op.windup), "ov_lash", 0.4]], []],

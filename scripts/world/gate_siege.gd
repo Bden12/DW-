@@ -1493,9 +1493,11 @@ func _tick_drops(delta: float) -> void:
 				d.pod.position.y = 0.0
 				var pod: Node3D = d.pod
 				if is_inside_tree():
+					var pod_ref: WeakRef = weakref(pod)
 					get_tree().create_timer(6.0).timeout.connect(func():
-						if is_instance_valid(pod):
-							pod.queue_free())
+						var pd = pod_ref.get_ref()
+						if pd != null:
+							pd.queue_free())
 				else:
 					pod.queue_free()
 			ImpactFx.burst(self, d.at + Vector3(0, 0.5, 0), Vector3.UP, Color(1.0, 0.75, 0.3), 14)

@@ -15,6 +15,7 @@ const TOLERANCE := 0.25
 ## Deliberate differences, by body name prefix: what is allowed and why.
 const KNOWN := {
 	"Stormwing": {"capsule": "a flyer: a narrow capsule so it orbits round pillars; hits reach the wings"},
+	"Tidemoth": {"capsule": "a flyer: a narrow capsule so it drifts round pillars; hits reach the wings"},
 	"Sporewing": {"capsule": "the evolved Stormwing: the same narrow flyer capsule; hits reach the wings"},
 	"Aurorawing": {"capsule": "the Ascended Stormwing: the same narrow flyer capsule; hits reach the wings"},
 	"player pyrefang": {"hit": "the bushy tufted tail's mesh boxes pull the volume core back to the tail; the body is as wide as before",

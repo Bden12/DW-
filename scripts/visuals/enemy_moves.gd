@@ -688,6 +688,67 @@ const KEYS := {
 		[0.8, {"twist": 1.1, "lean": 0.2, "head": 0.2, "roll": 0.15}, "out"],
 		[1.0, {}, "io"]],
 
+	# --- Dawn Lion (step 305, R4-09): a sunlit pouncer. Held tells: the ready (a raised paw, mane up)
+	# and the crouch before its pounce (belly low, haunches coiled). The pounce arcs through the air
+	# onto its circle and lands hard; the long recovery after it is the punish.
+	"dl_ready": [
+		[0.4, {"arm": -1.6, "off": -0.2, "lean": -0.2, "sq": 0.08, "rise": 0.06, "head": -0.2, "stance": 0.3}, "io"],
+		[1.0, {"arm": -1.8, "off": -0.2, "lean": -0.25, "sq": 0.1, "rise": 0.08, "head": -0.25, "stance": 0.32}, "io"]],
+	"dl_swipe": [
+		[0.25, {"arm": -0.5, "off": 0.0, "lean": 0.45, "sq": -0.12, "lunge": 0.4, "head": 0.2, "twist": 0.3, "stance": 0.35}, "out"],
+		[0.6, {"arm": -0.3, "lean": 0.35, "lunge": 0.35, "twist": 0.25}, "out"],
+		[1.0, {}, "io"]],
+	"dl_crouch": [
+		[0.4, {"sq": -0.36, "lean": 0.25, "rise": -0.2, "head": 0.2, "stance": 0.5, "arm": -0.4, "off": -0.4}, "io"],
+		[1.0, {"sq": -0.44, "lean": 0.3, "rise": -0.24, "head": 0.25, "stance": 0.55, "arm": -0.45, "off": -0.45}, "io"]],
+	"dl_leap": [
+		[0.15, {"sq": 0.22, "lean": -0.2, "air": 0.8, "head": -0.2, "arm": -1.6, "off": -1.6, "stance": 0.2}, "out"],
+		[0.6, {"sq": 0.1, "lean": 0.1, "air": 1.1, "head": 0.1, "arm": -1.2, "off": -1.2}, "io"],
+		[0.88, {"sq": -0.2, "lean": 0.5, "air": 0.0, "head": 0.3, "arm": -0.5, "off": -0.5, "stance": 0.4}, "in"],
+		[1.0, {"sq": -0.4, "lean": 0.6, "rise": -0.2, "stance": 0.5}, "out"]],
+	"dl_land": [
+		[0.15, {"sq": -0.4, "lean": 0.6, "rise": -0.2, "head": 0.3, "stance": 0.5, "arm": 0.1, "off": 0.1}, "out"],
+		[0.7, {"sq": -0.36, "lean": 0.55, "rise": -0.18, "head": 0.3, "stance": 0.45}, "io"],
+		[1.0, {"sq": -0.08, "lean": 0.15}, "io"]],
+
+	# --- Tidemoth (step 305): a hovering moth. The pulse (wings wide and still, body drawn up) is held
+	# while the red ring fills; the pull draws the wings in slowly, the rest sinks it low.
+	"td_spit": [
+		[0.3, {"lean": -0.3, "head": -0.25, "rise": 0.1}, "io"],
+		[0.45, {"lean": 0.3, "head": 0.3, "lunge": 0.15}, "out"],
+		[1.0, {}, "io"]],
+	"td_pulse": [
+		[0.4, {"lean": -0.2, "rise": 0.35, "head": -0.3, "sq": 0.12}, "io"],
+		[1.0, {"lean": -0.24, "rise": 0.4, "head": -0.34, "sq": 0.14}, "io"]],
+	"td_pull": [
+		[0.3, {"lean": 0.1, "rise": 0.25, "head": 0.1, "sq": -0.1}, "io"],
+		[1.0, {"lean": 0.2, "rise": 0.1, "head": 0.2, "sq": -0.2}, "io"]],
+	"td_rest": [
+		[0.3, {"rise": -0.3, "lean": 0.3, "sq": -0.15, "head": 0.3}, "io"],
+		[0.8, {"rise": -0.3, "lean": 0.3, "head": 0.3}, "io"],
+		[1.0, {}, "io"]],
+
+	# --- Starstag (step 305): a tall stag. It lowers its antlers (the held link: head down, antlers
+	# toward you) while the star nodes rise; the swing is a head-toss, the bolt a rearing flick.
+	"ss_ready": [
+		[0.4, {"lean": 0.2, "head": 0.4, "sq": -0.06, "stance": 0.3}, "io"],
+		[1.0, {"lean": 0.24, "head": 0.45, "sq": -0.08, "stance": 0.32}, "io"]],
+	"ss_swing": [
+		[0.25, {"lean": 0.3, "head": 0.6, "lunge": 0.3, "stance": 0.3}, "out"],
+		[0.6, {"lean": 0.1, "head": -0.5, "lunge": 0.15, "twist": 0.3}, "out"],
+		[1.0, {}, "io"]],
+	"ss_bolt": [
+		[0.3, {"lean": -0.3, "head": -0.4, "rise": 0.1}, "io"],
+		[0.5, {"lean": 0.25, "head": 0.3, "lunge": 0.1}, "out"],
+		[1.0, {}, "io"]],
+	"ss_link": [
+		[0.4, {"lean": 0.25, "head": 0.5, "sq": -0.1, "stance": 0.35}, "io"],
+		[1.0, {"lean": 0.28, "head": 0.55, "sq": -0.12, "stance": 0.38}, "io"]],
+	"ss_rest": [
+		[0.3, {"lean": -0.1, "head": -0.3, "rise": 0.05}, "io"],
+		[0.8, {"lean": -0.1, "head": -0.3}, "io"],
+		[1.0, {}, "io"]],
+
 	# --- Gloomtoad (step 127): a squat swamp brute. Held tells: the ready (fist raised), the
 	# crouch before its leap, the aim (mouth open, tongue ready). The leap arcs onto its circle and
 	# lands flat (the belly-flop); the flop is the long punish. The pulled tongue is a head snap.
@@ -1148,9 +1209,10 @@ const CONTACT := {"bf_bite": 0.25, "gh_bite": 0.25, "gh_bite2": 0.22, "rc_stomp"
 	"sp_spit": 0.45, "au_spit": 0.45, "zm_sweep": 0.3, "zm_sweep2": 0.3, "zm_thrust": 0.35, "zm_throw": 0.55, "zm_slam": 0.3, "hs_snap": 0.3, "hs_spit": 0.12, "hs_burst": 0.12,
 	"gt_swipe": 0.25, "gt_slam": 0.7, "tw_smash": 0.3, "tw_rip": 0.25,
 	"rs_rake": 0.25, "rs_drag": 0.45, "vt_swipe": 0.25, "vt_slam": 0.7, "cs_rake": 0.22, "cs_drag": 0.4, "gm_flop": 0.15, "gm_lash": 0.25, "gm_stomp": 0.55,
-	"pn_swipe": 0.22, "pn_burst": 0.2, "sz_slam": 0.15}
+	"pn_swipe": 0.22, "pn_burst": 0.2, "sz_slam": 0.15,
+	"dl_swipe": 0.25, "td_spit": 0.45, "ss_swing": 0.3, "ss_bolt": 0.5}
 
-const HOLDS := ["bf_coil", "cu_ready", "cu_plant", "cu_vent", "gh_coil", "rc_lower", "rc_curl", "sw_rear", "mb_root", "hx_tether", "sg_shield", "sg_brace", "wc_ready", "wc_order", "wc_horn", "ov_ready", "ov_order", "sm_gape", "bc_ready", "bc_crouch", "sn_aim", "bw_ready", "bw_brace", "gr_rear", "tp_ready", "tp_aim", "lev_call", "lev_rear", "rc_fuse", "mb_wilt", "sp_rear", "hs_ready", "hs_aim", "hs_dig", "bm_ready", "bm_order", "bm_horn", "bm_burrow", "gt_ready", "gt_crouch", "gt_aim", "lt_coil", "lt_cling", "rs_ready", "vt_ready", "vt_crouch", "vt_aim", "vt_croak", "sl_coil", "sl_cling", "au_rear", "au_draw", "zm_ready", "zm_order", "zm_horn", "zm_burrow", "tm_coil", "tm_cling", "tm_flare", "cs_ready", "tw_ready", "tw_root", "tw_stamp", "tw_heave", "tw_stuck", "gm_swell", "gm_aim", "gm_lodged", "gm_rain", "gm_sunk", "pn_ready", "pn_crouch", "pn_stuck", "pn_gulp", "sz_flare", "sz_sweep", "sz_vent", "sz_coil", "sz_pinned"]
+const HOLDS := ["bf_coil", "cu_ready", "cu_plant", "cu_vent", "gh_coil", "rc_lower", "rc_curl", "sw_rear", "mb_root", "hx_tether", "sg_shield", "sg_brace", "wc_ready", "wc_order", "wc_horn", "ov_ready", "ov_order", "sm_gape", "bc_ready", "bc_crouch", "sn_aim", "bw_ready", "bw_brace", "gr_rear", "tp_ready", "tp_aim", "lev_call", "lev_rear", "rc_fuse", "mb_wilt", "sp_rear", "hs_ready", "hs_aim", "hs_dig", "bm_ready", "bm_order", "bm_horn", "bm_burrow", "gt_ready", "gt_crouch", "gt_aim", "lt_coil", "lt_cling", "rs_ready", "vt_ready", "vt_crouch", "vt_aim", "vt_croak", "sl_coil", "sl_cling", "au_rear", "au_draw", "zm_ready", "zm_order", "zm_horn", "zm_burrow", "tm_coil", "tm_cling", "tm_flare", "cs_ready", "tw_ready", "tw_root", "tw_stamp", "tw_heave", "tw_stuck", "gm_swell", "gm_aim", "gm_lodged", "gm_rain", "gm_sunk", "pn_ready", "pn_crouch", "pn_stuck", "pn_gulp", "sz_flare", "sz_sweep", "sz_vent", "sz_coil", "sz_pinned", "dl_ready", "dl_crouch", "td_pulse", "td_pull", "ss_ready", "ss_link"]
 
 ## On-death moves: the only ones a corpse plays after "die" (see DeathEffects).
 const DEATH := ["rc_fuse", "rc_burst", "mb_wilt", "mb_pop"]
@@ -1191,6 +1253,9 @@ const BASIC := {
 	"Cablestalker": {"windup": "cs_ready", "strike": "cs_rake", "emerge": "cs_burst", "sink": "cs_sink"},
 	"Thornwarden": {"windup": "tw_ready", "strike": "tw_smash", "block": "tw_block"},
 	"Patient Nine": {"windup": "pn_ready", "strike": "pn_swipe"},
+	"Dawn Lion": {"windup": "dl_ready", "strike": "dl_swipe"},
+	"Tidemoth": {"shot": "td_spit"},
+	"Starstag": {"windup": "ss_ready", "strike": "ss_swing", "shot": "ss_bolt"},
 }
 
 
