@@ -790,6 +790,75 @@ def splicerling(c: Creature):
     c.sculpt("Hips", "coil", k, 0.004, 500)
 
 
+def aurorawing(c: Creature):
+    """Evolved Sporewing/Stormwing (step 304, R4-07): the Stormwing's body without its crest or edge, in pale
+    sky-blue, a halo ring standing behind the skull, gold-white seams down both wings and ribbons of light
+    streaming off the tail: the Ascended look (a gold-white star seam and a faint halo)."""
+    stormwing(c, crest=False, edge=False)
+    ha = Sculpt("belly")   # the halo: a thin ring behind the head
+    ha.add(torus((0, 0.12, 0.1), 0.22, 0.012, (80, 0, 0)), k=0.01)
+    ha.paint(ball((0, 0.34, 0.1), 0.025), "glow")
+    c.sculpt("Head", "halo", ha, 0.004, 500)
+    for i in range(2):   # a gold-white seam down each wing, with star points along it
+        s = _side(c, f"Wing{i}")
+        e = Sculpt("glow")
+        e.add(limb((0.04 * s, 0.01, -0.12), (0.6 * s, 0.0, -0.1), 0.012, 0.008), k=0.01)
+        for k in range(4):
+            e.add(ball(((0.14 + 0.13 * k) * s, 0.015, -0.11), 0.016), k=0.005)
+        c.sculpt(f"Wing{i}", "seam", e, 0.004, 400)
+    for i in range(3):   # ribbons of light trailing the tail
+        r = Sculpt("belly")
+        r.add(limb((0.0, 0.0, 0.1), ((i - 1) * 0.18, -0.02, 0.55), 0.03, 0.006), k=0.01)
+        c.sculpt("Tail0", f"ribbon{i}", r, 0.004, 300, max_cell=0.007)
+
+
+def zenith_marshal(c: Creature):
+    """Evolved Bogmarshal/Warcaller (step 304, R4-07): the Warcaller's tall frame, upright and clean, with its
+    horns kept; a halo of star points behind the head, gold-white seams down the tabard, star-glass
+    shoulder plates and a gold-white star on the banner-staff. The Ascended look on a commander."""
+    warcaller(c, horns=True, pennant=False)
+    hl = Sculpt("belly")   # a halo of star points behind the head (head origin at the neck pivot)
+    hl.add(torus((0, 0.32, 0.16), 0.3, 0.015, (80, 0, 0)), k=0.01)
+    for k in range(8):
+        a = math.radians(k * 45)
+        hl.add(tip((0.3 * math.sin(a), 0.32 + 0.3 * math.cos(a) * 0.0, 0.16 + 0.3 * math.cos(a)),
+                   (0.42 * math.sin(a), 0.32, 0.16 + 0.42 * math.cos(a)), 0.02), "glow", k=0.005)
+    c.sculpt("Head", "halo", hl, 0.005, 900)
+    sm = Sculpt("glow")   # gold-white seams down the tabard (hips at 1.06)
+    for x in (-0.12, 0.0, 0.12):
+        sm.add(limb((x, 0.55, -0.2), (x * 1.3, 0.05, -0.22), 0.012, 0.01), k=0.01)
+    sm.add(ball((0, 0.5, -0.22), 0.04), k=0.01)
+    c.sculpt("Hips", "seams", sm, 0.005, 600)
+    for i in range(2):   # star-glass shoulder plates
+        s = _side(c, f"Arm{i}")
+        pl = Sculpt("accent")
+        pl.add(blob((0.04 * s, 0.1, 0.0), (0.16, 0.06, 0.15), (0, 0, -20 * s)), k=0.03)
+        pl.add(tip((0.12 * s, 0.14, 0.0), (0.22 * s, 0.3, 0.0), 0.03), "glow", k=0.005)
+        c.sculpt(f"Arm{i}", "plate", pl, 0.005, 400)
+        if s > 0:   # the star on the staff's head
+            st = Sculpt("glow")
+            st.add(ball((0, 0.9, -0.2), 0.07), k=0.01)
+            for k in range(4):
+                a = math.radians(k * 90 + 45)
+                st.add(tip((0, 0.9, -0.2), (0.17 * math.sin(a), 0.9 + 0.17 * math.cos(a), -0.2), 0.025), k=0.005)
+            c.sculpt(f"Arm{i}", "star", st, 0.005, 300)
+
+
+def starmote(c: Creature):
+    """Evolved Splicerling/Leechling (step 304, R4-07): the same leech-slug as a fallen star's spark. A crown of
+    small gold-white star points and a glowing seam along the back where the husk split."""
+    leechling(c)
+    sd = Sculpt("glow")   # the seam down its back (hips at 0.2)
+    sd.add(limb((0, 0.14, 0.2), (0, 0.17, -0.16), 0.03, 0.03), k=0.012)
+    c.sculpt("Hips", "seam", sd, 0.004, 400)
+    pt = Sculpt("belly")   # star points round the back
+    for k in range(5):
+        a = math.radians(k * 72)
+        pt.add(tip((0.1 * math.sin(a), 0.16, 0.02 + 0.1 * math.cos(a)),
+                   (0.19 * math.sin(a), 0.3, 0.02 + 0.19 * math.cos(a)), 0.02), k=0.005)
+    c.sculpt("Hips", "points", pt, 0.004, 400)
+
+
 def cablestalker(c: Creature):
     """Evolved Rootstalker (step 222, R3-07): the same hunched frame in braided steel cable instead of
     roots, a socket plate with a glowing plug on the chest, cable ends sparking off its back."""
@@ -2358,6 +2427,9 @@ BUILDERS = {
     "leechling": leechling,
     "rootstalker": rootstalker,
     "bogmarshal": bogmarshal,
+    "aurorawing": aurorawing,
+    "zenith_marshal": zenith_marshal,
+    "starmote": starmote,
 }
 
 

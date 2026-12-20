@@ -31,13 +31,17 @@ const GLOW := Color(0.85, 1.0, 0.35)
 ## Step 222 (R3-07): the specimen tank, region 3's reskin of the clutch. Same life, a glass tank of
 ## fluid in place of the eggs: cracked (`arm`) it drains over TANK_DRAIN s, then hatches Splicerlings;
 ## any blow before that smashes it (nothing hatches). Its look is the only thing that differs.
+## Step 304 (R4-07): a fallen-star husk, region 4's reskin of the clutch. The same life and hatch timing, a
+## dark star-glass shell with a gold-white glow in place of the eggs; it hatches Starmotes by default.
+const HUSK_SHELL := Color(0.26, 0.28, 0.4)
+const HUSK_GLOW := Color(1.0, 0.95, 0.75)
 const TANK_DRAIN := 15.0
 const TANK_GLASS := Color(0.55, 0.85, 0.95, 0.28)
 const TANK_FLUID := Color(0.3, 0.95, 0.85)
 
 var kind := "Leechling"
 ## "eggs" (swamp, the default) or "tank" (a specimen tank, step 222).
-var style := "eggs"
+var style := "eggs"   # "eggs" | "tank" | "husk" (step 304)
 var count := 3
 var level := 1
 var variant: Enums.Variant = Enums.Variant.NORMAL
@@ -88,6 +92,12 @@ static func place(parent: Node, at: Vector3, p_kind: String = "Leechling", p_cou
 static func place_tank(parent: Node, at: Vector3, p_count: int = 4, p_level: int = 1,
 		p_mode: Enums.Mode = Enums.Mode.NORMAL, p_tag: StringName = &"") -> EggCluster:
 	return place(parent, at, "Splicerling", p_count, p_level, p_mode, p_tag, "tank")
+
+
+## A fallen-star husk (step 304): a clutch with the husk look that hatches Starmotes by default.
+static func place_husk(parent: Node, at: Vector3, p_count: int = 4, p_level: int = 1,
+		p_mode: Enums.Mode = Enums.Mode.NORMAL, p_tag: StringName = &"") -> EggCluster:
+	return place(parent, at, "Starmote", p_count, p_level, p_mode, p_tag, "husk")
 
 
 func _ready() -> void:
@@ -237,13 +247,13 @@ func _build_look() -> void:
 	var r := RandomNumberGenerator.new()
 	r.seed = look_seed if look_seed != 0 else int(global_position.x * 31.0 + global_position.z * 17.0) + 5
 	_glow = StandardMaterial3D.new()
-	_glow.albedo_color = SHELL
+	_glow.albedo_color = HUSK_SHELL if style == "husk" else SHELL
 	_glow.roughness = 0.2   # wet shells: the sun glints on them
 	_glow.rim_enabled = true   # a pale membrane edge, so they read as soft eggs, not stones
 	_glow.rim = 0.7
 	_glow.rim_tint = 0.6
 	_glow.emission_enabled = true
-	_glow.emission = GLOW
+	_glow.emission = HUSK_GLOW if style == "husk" else GLOW
 	_glow.emission_energy_multiplier = 0.0
 	var slime := StandardMaterial3D.new()
 	slime.albedo_color = Color(0.1, 0.13, 0.06)
