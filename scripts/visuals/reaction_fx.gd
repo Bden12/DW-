@@ -50,6 +50,54 @@ static func play(parent: Node, id: StringName, at: Vector3, linked: Array, targe
 			_overload(root, mid, body, ends, core, edge)
 
 
+## Step 280 (R1): the burst, drawn at the burst radius so the player sees how far it reaches. Each reaction
+## has its own shape on the ground (never colour alone): Shatter a ring of ice spikes, Conduct four straight
+## bolts, Blight a ring of blobs, Sunder an X, Arc Bleed three curved slashes, Overload a double ring.
+static func burst(parent: Node, id: StringName, at: Vector3) -> void:
+	if parent == null or not parent.is_inside_tree() or not FxKit.enabled:
+		return
+	var r := Tuning.REACTION_BURST_RADIUS
+	var root := FxKit.root_at(parent, at, 1.2)
+	var core: Color = LOOK[id][0]
+	var edge: Color = LOOK[id][1]
+	var y := Vector3(0, 0.08, 0)
+	match id:
+		&"shatter":
+			for i in 12:
+				var a := TAU * i / 12.0
+				var s := FxKit.part(root, FxKit.shard(), FxKit.SOLID, core, edge, Vector3(cos(a), 0, sin(a)) * r * 0.85 + y)
+				s.look_at(root.to_global(s.position + Vector3(cos(a), 1.2, sin(a))), Vector3.UP, true)
+				s.scale = Vector3(1.6, 1.6, 1.0)
+				FxKit.life(s, 0.1, 0.1, 0.35, 0.2)
+		&"conduct":
+			for i in 4:
+				var a := TAU * i / 4.0 + PI * 0.25
+				var d := Vector3(cos(a), 0, sin(a))
+				var b := FxKit.part(root, FxKit.ribbon(FxKit.bolt_points(y + d * 0.6, y + d * r, 6, 0.35), 0.28, 0.5), FxKit.RIBBON, core, edge)
+				FxKit.life(b, 0.06, 0.05, 0.3, 1.0, Vector3.ZERO, 0.0, true)
+		&"blight":
+			for i in 10:
+				var a := TAU * i / 10.0
+				var p := FxKit.part(root, FxKit.puff(), FxKit.SOLID, core, edge, Vector3(cos(a), 0.3, sin(a)) * r * 0.8)
+				p.scale = Vector3.ONE * 1.6
+				FxKit.life(p, 0.15, 0.15, 0.4, 0.3, Vector3(0, 0.5, 0))
+		&"sunder":
+			for sgn in [-1.0, 1.0]:
+				var d := Vector3(1, 0, sgn).normalized()
+				var b := FxKit.part(root, FxKit.ribbon([y - d * r, y + d * r], 0.4, 0.0), FxKit.RIBBON, core, edge)
+				FxKit.life(b, 0.06, 0.1, 0.3, 1.0, Vector3.ZERO, 0.0, true)
+		&"arc_bleed":
+			for i in 3:
+				var a := TAU * i / 3.0
+				var p0 := y + Vector3(cos(a), 0, sin(a)) * r
+				var p1 := y + Vector3(cos(a + 1.9), 0, sin(a + 1.9)) * r
+				var b := FxKit.part(root, FxKit.ribbon(FxKit.arc_points(p0, p1, 0.25, Vector3(0, 0, 0), 10), 0.3, 0.6), FxKit.RIBBON, core, edge)
+				FxKit.life(b, 0.08, 0.05, 0.3, 1.0, Vector3.ZERO, 0.0, true)
+		&"overload":
+			_ground_ring(root, r * 0.55, core, edge, 0.06, 0.3)
+	_ground_ring(root, r, core, edge, 0.1, 0.4)
+
+
 static func _ground_ring(root: Node3D, radius: float, core: Color, edge: Color, build: float, fade: float, at := Vector3.ZERO) -> void:
 	var r := FxKit.part(root, FxKit.ring(), FxKit.RIBBON, core, edge, at + Vector3(0, 0.06, 0))
 	r.scale = Vector3.ONE * radius

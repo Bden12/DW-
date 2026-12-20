@@ -25,7 +25,8 @@ const ATTACK := &"attack"
 const STUN := &"stun"   ## step 170: your weapon blow stunned an enemy (not parries, reactions or bursts)
 const STATUS := &"status"        ## step 223 (R3-18): you put a status on an enemy (ctx: enemy, status); never from a relic's own chain
 const REACTION := &"reaction"    ## step 223: a reaction went off on an enemy (ctx: enemy, reaction id, damage basis)
-const ALL := [HIT, CRIT, FINISHER, CHARGED, PARRY, GUARD, KILL, SPELL_CAST, SPELL_HIT, TAKEN, DISK, DODGE, ATTACK, STUN, STATUS, REACTION]
+const REACTION_BURST := &"reaction_burst"  ## step 280 (R1): a reaction's burst went off (ctx: enemy = its target, reaction id, base, hit = enemies it damaged)
+const ALL := [HIT, CRIT, FINISHER, CHARGED, PARRY, GUARD, KILL, SPELL_CAST, SPELL_HIT, TAKEN, DISK, DODGE, ATTACK, STUN, STATUS, REACTION, REACTION_BURST]
 
 ## Step 241 (tree rework T1): MODIFIERS ride the same list. A rule with "mod" instead of "trigger" is a standing
 ## value, read by gameplay code at its own moment with `mod(key, ctx)`; `fire` never runs it, `clear_source` drops it:

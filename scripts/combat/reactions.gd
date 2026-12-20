@@ -103,11 +103,13 @@ static func run(player: PlayerController, target: Combatant, id: StringName, bas
 	var hit := _hit(player, target, base * float(cfg.mult))
 	var others := _near(target, float(cfg.get("radius", 0.0)))
 	var linked: Array = []
+	var hurt: Array = [target]   # everything the reaction itself damaged: the burst skips these
 	match id:
 		&"shatter":
 			for o in others:
 				_hit(player, o, base * float(cfg.mult) * float(cfg.splash))
 				linked.append(o)
+				hurt.append(o)
 			player.inflict(target, cfg.leaves, 0.0, false, false)   # step 234: the ice cracks it open
 		&"conduct":
 			for o in others:
@@ -117,6 +119,7 @@ static func run(player: PlayerController, target: Combatant, id: StringName, bas
 					_hit(player, o, base * float(cfg.mult))
 					_numb(o, player)
 					linked.append(o)
+					hurt.append(o)
 			_numb(target, player)
 		&"blight":
 			for o in others + [target]:
@@ -136,6 +139,7 @@ static func run(player: PlayerController, target: Combatant, id: StringName, bas
 			for o in others:
 				_hit(player, o, base * float(cfg.mult) * float(cfg.splash))
 				linked.append(o)
+				hurt.append(o)
 			for o in others + [target]:
 				player.inflict(o, cfg.leaves, 0.0, false, false)   # step 234: scorched circuits and flesh
 				if RobotRules.is_robot(o):
@@ -146,10 +150,15 @@ static func run(player: PlayerController, target: Combatant, id: StringName, bas
 			for o in others.slice(0, int(cfg.jumps)):
 				player.inflict(o, S.BLEED, base, false, false)
 				linked.append(o)
+	var burst := _burst(player, target, id, base * float(cfg.mult), hurt)
 	if inside:
 		ReactionFx.play(target.get_parent(), id, at, linked, target)
+		ReactionFx.burst(target.get_parent(), id, at)
+		Sfx.play("react_burst_" + String(id), at + Vector3(0, 0.6, 0), -1.0, 1.0, true)
 	if player.build != null:   # step 223: Meltdown Cell rides Overload
 		player.build.fire(BuildEvents.REACTION, {"enemy": target, "reaction": id, "base": base * float(cfg.mult), "result": {}})
+	if player.build != null:   # step 280 (R1): tree nodes and chips can hook the burst
+		player.build.fire(BuildEvents.REACTION_BURST, {"enemy": target, "reaction": id, "base": base * float(cfg.mult), "hit": burst, "result": {}})
 	if hit and player.build != null:
 		player.build.fire(BuildEvents.KILL, {"enemy": target, "result": {}, "reaction": id})
 
@@ -162,6 +171,26 @@ static func _hit(player: PlayerController, who: Combatant, dmg: float) -> bool:
 	who.receive({"damage": maxi(1, roundi(dmg)), "crit": false, "blocked": false, "reaction": true,
 		"sfx": "impact_spirit"}, player)
 	return who.is_dead()
+
+
+## Step 280 (R1): the burst. Every enemy within REACTION_BURST_RADIUS the reaction did not already hit takes
+## REACTION_BURST_SHARE of its damage, and the control part where the reaction has one (Sunder staggers,
+## Conduct Numbs; a boss takes the damage only). Damage only goes through `receive`: no status is applied
+## that could react. Returns the enemies it damaged.
+static func _burst(player: PlayerController, target: Combatant, id: StringName, dmg: float, hurt: Array) -> Array:
+	var out: Array = []
+	for o in _near(target, Tuning.REACTION_BURST_RADIUS):
+		if o in hurt:
+			continue
+		_hit(player, o, dmg * Tuning.REACTION_BURST_SHARE)
+		out.append(o)
+		if is_big(o) or o.is_dead():
+			continue
+		if id == &"sunder" and o is Enemy and (o as Enemy).can_be_stunned():
+			(o as Enemy).stun(float(Tuning.REACTIONS[id].stagger), "Staggered!")
+		elif id == &"conduct":
+			_numb(o, player)
+	return out
 
 
 static func _numb(who: Combatant, player: PlayerController) -> void:
