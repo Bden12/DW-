@@ -25,6 +25,7 @@ signal secret_found(mark: String, found: int, total: int)
 signal trial_finished(won: bool)
 signal hazard_hit(hazard: FloorHazard, player: PlayerController, amount: float)
 signal laser_hit(laser: LaserHazard, player: PlayerController, amount: float)
+signal moon_hit(hazard: MoonHazard, player: PlayerController, amount: float)
 ## Loot to roll at a spot (the scene rolls `table`): a smashed urn ("urn"), or a Tidepot that died
 ## in place of a chest ("chest").
 signal treasure_dropped(at: Vector3, table: String)
@@ -111,6 +112,7 @@ var events: DungeonEvents
 var hazards: Array[FloorHazard] = []
 ## Region 3's lasers (LaserHazard), listed beside `hazards`.
 var lasers: Array[LaserHazard] = []
+var moons: Array[MoonHazard] = []
 ## Minimap shapes: {"rect": Rect2 (x, z, width, depth), "kind": String, "seen": bool}
 var map_rects: Array = []
 ## The door in the walled-up mouth: the way back out to the field.
@@ -227,6 +229,16 @@ func _laser(h: LaserHazard) -> LaserHazard:
 	add_child(h)
 	h.hurt.connect(func(p, amount): laser_hit.emit(h, p, amount))
 	lasers.append(h)
+	var f := h.footprint()
+	_map_rect(Vector3(f.get_center().x, 0, f.get_center().y), f.size, h.map_kind())
+	return h
+
+
+## A Moon-set hazard (GDD 14, region 4) added as a child with its map footprint; `moon_hit` reports its hits.
+func _moon(h: MoonHazard) -> MoonHazard:
+	add_child(h)
+	h.hurt.connect(func(p, amount): moon_hit.emit(h, p, amount))
+	moons.append(h)
 	var f := h.footprint()
 	_map_rect(Vector3(f.get_center().x, 0, f.get_center().y), f.size, h.map_kind())
 	return h

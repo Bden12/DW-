@@ -110,6 +110,8 @@ const SOUNDS := {
 	"rift_hum": 1.6, "rift_tick": 0.2, "rift_close": 1.8,
 	# Step 270 (GDD 09 Sinking sands): sand pouring, a muffled heartbeat while you sink, the drag under, a slab cracking, a mound rising.
 	"sand_pour": 1.6, "sand_heartbeat": 0.5, "sand_drag": 1.6, "slab_crack": 0.5, "sand_ripple": 1.0,
+	# Step 306 (R4-11, GDD 14 Moon set): the well's rising pull, the bridge's chime (and its fading), the tide's roll.
+	"moon_well": 2.0, "moon_chime": 1.0, "moon_gone": 0.8, "moon_tide": 1.4,
 	"geyser_rumble": 1.2, "geyser_burst": 1.3, "spore_hiss": 0.95, "spore_burst": 0.9,
 	"step_mire": 0.3,
 	# Step 123 (GDD 14 swamp set): a toxic pool's bubbling, grasping roots creaking and snapping shut.
@@ -676,6 +678,25 @@ static func render(name: String, variant: int = 0) -> PackedFloat32Array:
 			for k in 12:
 				var at := rng.randf() * 0.85
 				_chirp(buf, at, j.call(180.0, 0.3), j.call(420.0, 0.25), 0.05, 0.25)
+		"moon_well":
+			# The well drawing you in: a deep tone sliding up, a violet shimmer, air sucked inwards.
+			_swell(buf, 0.0, j.call(1.9, 0.04), 0.55, j.call(70.0), j.call(150.0), 1.0, 0.7)
+			_swell(buf, 0.1, j.call(1.8, 0.04), 0.5, j.call(420.0), j.call(900.0), 1.0, 0.18)
+			_sweep_air(buf, rng, 0.0, j.call(1.9, 0.03), j.call(700.0), j.call(3200.0), 0.3)
+		"moon_chime":
+			# The bridge's warning: a clear two-note chime, the second a fifth up (a flicker you can hear).
+			_modal(buf, j.call(880.0, 0.03), [1.0, 2.76, 5.4], [0.5, 0.25, 0.1], [0.5, 0.2, 0.08])
+			_ring(buf, 0.18, j.call(1320.0, 0.03), 0.3, 0.35)
+			_transient(buf, rng, j.call(0.003), 5000.0, 0.2)
+		"moon_gone":
+			# Moonlight going out: a soft downward sweep and a faint airy sigh.
+			_chirp(buf, 0.0, j.call(1100.0), j.call(300.0), 0.4, 0.3)
+			_sweep_air(buf, rng, 0.0, j.call(0.7), j.call(2400.0), j.call(500.0), 0.25)
+		"moon_tide":
+			# A low wave rolling out: a swelling wash and a dull thud at its start.
+			_thump(buf, j.call(110.0), 50.0, j.call(0.18), 0.6)
+			_sweep_air(buf, rng, 0.0, j.call(1.3, 0.03), j.call(900.0), j.call(2800.0), 0.4)
+			_noise_band(buf, rng, 0.1, j.call(0.9), 200.0, 1400.0, 0.3)
 		"geyser_burst":
 			# The eruption: a deep whump, a roaring hiss that falls away, water pattering down.
 			_transient(buf, rng, 0.006, 1800.0, 0.8)

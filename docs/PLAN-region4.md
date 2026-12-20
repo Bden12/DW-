@@ -289,7 +289,7 @@ are built as reusable units** (row R4-04), because the master calls them.
 | R4-08 | B | Ascended batch 3: Comet Toad, Voidstalker, Prism Sentry | same | R4-03 (mirrors) | same | medium | ⬜ |
 | R4-09 | B | Royal guards: Dawn Lion, Tidemoth, Starstag | same | – | same | medium | ⬜ |
 | R4-10 | **C Hazards** | Sun set: sunbeam + mirrors, glare zone, solar flare; gallery; minimap shapes | `dungeon` (step 3), GDD 14 | R4-03 | unit + `hazard_gallery` | medium | ⬜ |
-| R4-11 | C | Moon set: gravity well, moonlight bridge, tide ring, low gravity (course sizing test) | same | – | same | medium | ⬜ |
+| R4-11 | C | Moon set: gravity well, moonlight bridge, tide ring, low gravity (course sizing test) | same | – | same | medium | ✅ step 306 |
 | R4-12 | C | Star set: falling star (crater anchors), constellation lines; cloud gap and updraft | same | R4-02 | same | medium | ⬜ |
 | R4-13 | **D Field** | Skyreach Isles: map, hub, the Starhook trial, spokes, packs, events, chests, NPC, waystones, side isles | `field-area` | R4-01, R4-02 | `--region skyreach` | big | ⬜ |
 | R4-14 | D | Portal entry (listed after the Crucible's clear; goals) | `region` (`portal-entry.md`) | R4-13 | `--smoke` | small | ⬜ |
