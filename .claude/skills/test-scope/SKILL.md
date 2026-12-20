@@ -58,6 +58,16 @@ Never start `--full` while iterating, and never as a default "to be safe": run w
   `/tmp/smoke.log` (the FAIL line prints the waypoint, `near:` colliders and nav) before rerunning.
 - To hunt a flake: loop `check.sh --late` saving `/tmp/smoke.log` per run (it is overwritten), with 4 busy loops running to
   imitate other sessions; print the deciding values on every run, pass or not.
+- **Aetherworks field stalls (step 328), two bot bugs, about 1 run in 2 (after the fix 3 in a row green):** (1) the bot skipped field enemies by
+  `Crucible.below()`, which reads the dungeon's grid even in the field: a Hexlantern across that grid line was "not a
+  target", so the bot swung between the pack waypoint and the enemy forever (stall at the pack, the bot 0.8 m off the
+  waypoint). Dungeon-only checks now test `arena.zone == "dungeon"`. (2) The bot walked straight between a laser run's
+  corridor and the field, through its walls (stalls beside the Yard run and at the route's end). `_run_aim` now
+  enters and leaves only by the mouth, and `_walled_off` stops it targeting an enemy across a run's wall.
+- The stall dump prints `bot walk:` (which `_walk_to` branch ran, where it aimed, the last fight gap), what the bot's
+  body touches, and each pack enemy still up with its state. A bot pinned at the waypoint's arrival radius means two
+  branches are taking turns. `--at wpN` (any `--region`) drops the bot on field waypoint N-1 to replay from there; later
+  steps may fail because the skipped ones did not happen.
 
 ## --split: region 1 side by side
 `check.sh --split` starts the unit tests, the title bot, `--smoke`, `--spire` and `--late` together
