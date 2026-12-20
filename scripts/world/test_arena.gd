@@ -1290,6 +1290,13 @@ func _track_enemy(e: Enemy) -> void:
 				hud.message(["", "", "The mere rises and the islands bloom. Watch for red circles on the lilies!",
 					"The rot tide rises on every side! Turn a side's valve to drain it."][ph], 5.0))
 			e.sac_burst.connect(func(): hud.message("The venom sac bursts! No more poison rain, no more brood.", 5.0))
+		elif e is Solarch:   # step 329 (R4-16)
+			e.phase_changed.connect(func(ph):
+				_stinger(&"boss_phase")
+				hud.message(["", "", "The mirrors begin to turn on their own, and the court's flares wake. Read where the beam will bounce!",
+					"High noon! The pillars crack and fall one by one. Keep a shadow within reach."][ph], 5.0))
+			e.mane_broke.connect(func(): hud.message("The corona shatters! No more bounces, and Glare weakens.", 5.0))
+			e.pillar_fell.connect(func(_i): hud.message("A pillar falls! One less place in the shade.", 3.0))
 		elif e is SpecimenZero:   # step 247 (R3-16)
 			e.phase_changed.connect(func(ph):
 				_stinger(&"boss_phase")
@@ -1340,7 +1347,8 @@ func _on_enemy_died(who: Combatant) -> void:
 			"color": Color(0.75, 0.5, 0.25)})
 	var at: Vector3 = (e as SpireLeviathan).drop_point() if e is SpireLeviathan else (
 		(e as GloamMatriarch).drop_point() if e is GloamMatriarch else (
-		(e as SpecimenZero).drop_point() if e is SpecimenZero else e.global_position))
+		(e as SpecimenZero).drop_point() if e is SpecimenZero else (
+		(e as Solarch).drop_point() if e is Solarch else e.global_position)))
 	match e.kind:
 		"Custodian":
 			progress.add_kill(&"custodian")   # step 249: its gantry's clearing leaves generator 3 free (Crucible)
@@ -1371,6 +1379,24 @@ func _on_enemy_died(who: Combatant) -> void:
 			dungeon.open_portal()
 			hud.boss = null
 			hud.message("The Gloam Matriarch sinks into the mud. A portal opens.", 6.0)
+		"Solarch":
+			# Step 329 (R4-16), as the Matriarch: the kill and mane counters, an Epic or better on the sanctum's first
+			# clear, the Sun seal (the citadel's door counts three), the Sunlens, and one more roll for a broken corona.
+			# (Its two uniques roll below, as every boss's.)
+			var so := e as Solarch
+			progress.add_kill(&"solarch")
+			if DungeonRun.is_first_clear(progress, DawnSanctum.ID) and not drops.is_empty():
+				drops[0] = LootRoller.bump(rng, drops[0], Enums.Rarity.EPIC)
+			if so.is_mane_broken:
+				progress.add_kill(&"mane_broken")
+				drops.append_array(loot.roll_drops(rng, "chest", e.level, _run_mode()).slice(0, 1))
+			var sun_def := current_def().dungeon("sun")
+			if sun_def != null and sun_def.seal_flag != &"":
+				progress.quests_done[sun_def.seal_flag] = true
+			hud.boss = null
+			hud.message("The Solarch's corona gutters out. The Sun seal is yours.", 6.0)
+			if dungeon is DawnSanctum:
+				(dungeon as DawnSanctum).grant_sunlens(player)
 		"Specimen Zero":
 			# Step 247 (R3-16) and 258 (R3-17), as the Matriarch: the kill and array counters, an Epic or better on
 			# the Crucible's first clear, a Zero Core, and a second core and one more roll for a broken array.

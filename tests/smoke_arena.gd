@@ -2525,6 +2525,9 @@ func kinds_seen_ok() -> bool:
 var dw := {"hits": 0, "kinds": {}, "shrines": {}, "hooks_back": 0, "granted": false, "lens_lit": false, "portal": false,
 	"court": false, "hall_cleared": false, "mirror_t": 0.0, "hooked": false, "fell": 0, "hooked_first": -1}
 var dw_hooked := false
+## The Solarch (step 329, R4-16): what the fight showed, read off the boss each frame.
+var sol := {"seen": false, "t": 0.0, "beams": 0, "pounces": 0, "glares": 0, "open_hits": 0, "topples": 0, "phase": 1, "turns": 0,
+	"falls": 0, "mane": false, "fell": false, "reflected": false}
 
 
 ## The Dawn Sanctum's whole route (R4-15): the glare corridor, the vault secret, the hall, shrine 1, the beam corridor, the
@@ -2551,6 +2554,15 @@ func _dawn_phase(player: PlayerController) -> void:
 		if not e.is_dead() and e.is_inside_tree() and d.layout.bounds().has_point(Vector2(e.global_position.x, e.global_position.z)):
 			dw.kinds[e.kind] = true
 	dw.hall_cleared = d.hall.is_cleared()
+	for e in arena.get_tree().get_nodes_in_group("enemies"):
+		if e is Solarch and not e.is_dead():
+			sol.seen = true
+			sol.t += _last_delta
+			for k in ["beams", "pounces", "glares", "open_hits", "topples", "phase", "pillars_fallen", "mirror_turns"]:
+				sol[{"pillars_fallen": "falls", "mirror_turns": "turns"}.get(k, k)] = e.get(k)
+			sol.mane = e.is_mane_broken
+			if e.last_beam != null and e.last_beam.path.size() > 2:
+				sol.reflected = true
 	_cycle_weapons(player)
 	_stall_check(player)
 	if _wp >= _route.size():
@@ -2638,9 +2650,10 @@ func _dawn_phase(player: PlayerController) -> void:
 				return
 		"court":
 			dw.court = true
-			if not dw.granted:
-				d.debug_grant_sunlens(player)   # the Solarch's fall stands in until R4-16
-				dw.granted = true
+			if not d.sunlens_won:   # the Solarch's fight (the sealed-room branch above) runs until it falls and gives the lens
+				return
+			sol.fell = true
+			dw.granted = true
 		"lens_mirror":
 			if not arena.progress.owns_tool(ToolItem.SUNLENS):
 				return
@@ -2669,6 +2682,7 @@ func _dawn_checks() -> Dictionary:
 		return {"skyreach sun: entered the Dawn Sanctum": false}
 	print("dawn: kinds %s, sun hits %d, shrines %s, falls %d, hook restarts %d, secrets %d, chests %d" % [
 		dw.kinds.keys(), dw.hits, dw.shrines.keys(), dw.fell, dw.hooks_back, secrets_found, chests_opened])
+	print("solarch: fight %.1f s: %s" % [sol.t, sol])
 	return {
 		"skyreach sun: started inside the Dawn Sanctum from the entry fixture": region_spawn_ok,
 		"skyreach sun: the Sun Hall's ambush was cleared": dw.hall_cleared,
@@ -2678,9 +2692,15 @@ func _dawn_checks() -> Dictionary:
 		"skyreach sun: both shrines used": dw.shrines.has(0) and dw.shrines.has(1),
 		"skyreach sun: puzzle 1 lit its dial and opened the sun gate": d.dial.is_lit and d.gate_g.is_open,
 		"skyreach sun: the Starhook chain crossed the chasm (hooks %d)" % _hook_bot.hooks: _hook_bot.hooks >= 3 and dw.court,
-		"skyreach sun: the court is empty and was reached": dw.court and arena.get_tree().get_nodes_in_group("enemies").all(
-			func(e): return not is_instance_valid(e) or e.is_dead() or not d.in_boss_arena(e.global_position)),
-		"skyreach sun: the debug grant gave the Sunlens": dw.granted and arena.progress.owns_tool(ToolItem.SUNLENS),
+		"skyreach sun: the court was reached and the Solarch fought": dw.court and sol.seen,
+		"skyreach sun: it beamed (%d, reflected %s), pounced (%d) and glared (%d), and was hit while open (%d)" % [
+			sol.beams, sol.reflected, sol.pounces, sol.glares, sol.open_hits]:
+			sol.beams >= 2 and sol.pounces >= 1 and sol.glares >= 1 and sol.open_hits >= 1,
+		"skyreach sun: the mirrors turned (%d) in phase 2 and %d pillars fell by phase %d" % [sol.turns, sol.falls, sol.phase]:
+			sol.phase >= 3 and sol.turns >= 1 and sol.falls >= 1,
+		"skyreach sun: the Solarch fell: the Sun seal and the Sunlens were won, the kill counted":
+			sol.fell and d.sunlens_won and arena.progress.owns_tool(ToolItem.SUNLENS) and int(arena.progress.kills.get(&"solarch", 0)) >= 1
+			and bool(arena.progress.quests_done.get(arena.current_def().dungeon("sun").seal_flag, false)),
 		"skyreach sun: the lens puzzle lit its dial and opened the lens gate": dw.lens_lit and d.lens_gate.is_open,
 		"skyreach sun: the portal stands in the alcove": dw.portal and d.layout.room_rect("P").has_point(d.layout.cell_of(d.portal.position)),
 		"skyreach sun: the whole route was walked": _wp >= _route.size(),

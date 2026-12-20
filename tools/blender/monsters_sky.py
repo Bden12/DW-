@@ -20,7 +20,7 @@ ASC = {"main": ((.52, .5, .54), SKIN), "belly": ((.66, .64, .68), (14, 14, 14)),
 FEATH = {**ASC, "main": ((.56, .56, .62), (26, 5, 26)), "dark": ((.4, .42, .54), (26, 5, 26)), "belly": ((.7, .68, .72), (26, 5, 26))}
 PELT = {**ASC, "main": ((.48, .42, .4), FUR), "belly": ((.64, .6, .58), FUR)}
 TONES = {i: ASC for i in ("starmote", "comet_toad", "voidstalker", "prism_sentry", "cloudmaw", "starshell_sentinel", "zenith_marshal")}
-TONES |= {"dawn_lion": PELT, "starstag": PELT, "tidemoth": {**FEATH, "main": ((.56, .52, .6), FUR)}, "aurorawing": FEATH, "skyrake": FEATH}
+TONES |= {"dawn_lion": PELT, "solarch": PELT, "starstag": PELT, "tidemoth": {**FEATH, "main": ((.56, .52, .6), FUR)}, "aurorawing": FEATH, "skyrake": FEATH}
 
 
 def seam(s, pts, r=.012, core=True):
@@ -58,7 +58,7 @@ def paw(a, x, y, z, w=1., slot="main"):
     for k in range(4): q = (k - 1.5)*.056*w; a.add(ball((x + q, y - .005, z - .125*w + .02*abs(k - 1.5)), .04*w), slot, k=.014); a.add(tip((x + q, y + .005, z - .15*w), (x + q*1.15, y - .035*w, z - .24*w), .02*w), "claw", k=.004)
 
 
-def dawn_lion(c):
+def dawn_lion(c, extra=None, hide="dawn_lion"):
     """The Sun's guard: a temple lion half flesh, half gilded stone, its mane a crown of beaten sun-rays."""
     c.detail = .82
     for i in range(2):
@@ -93,7 +93,31 @@ def dawn_lion(c):
         c.sculpt(f"Arm{i}", "arm", a, .0065, 1900)
     t = Sculpt("main"); chain(t, [(0, .0, -.04), (0, -.08, .18), (0, -.04, .38), (0, .12, .52)], [.065, .045, .036, .03], k=.02)
     for k in range(9): a = 40*k; d = V((sn(a), cs(a)*.5, cs(a)*.7)); t.add(ribbon([V((0, .11, .51)), V((0, .2, .58)) + d*.075, V((0, .36, .62)) + d*.03], (.02, .042, .005), d, .016), "metal" if k % 3 == 0 else "dark", k=.005)
-    t.add(ball((0, .2, .57), .045), "glow", k=.004); t.add(torus((0, .02, .44), .042, .012, (50, 0, 0)), "metal", k=.004); c.sculpt("Tail0", "tail", t, .005, 1000); c.paint_hide(TONES["dawn_lion"])
+    t.add(ball((0, .2, .57), .045), "glow", k=.004); t.add(torus((0, .02, .44), .042, .012, (50, 0, 0)), "metal", k=.004); c.sculpt("Tail0", "tail", t, .005, 1000)
+    if extra: extra(c)
+    c.paint_hide(TONES[hide])
+
+
+def solarch_wings(c):
+    """Broad feathered wings folded high on the back (step 329, R4-16): a gilded leading edge and two ranks of long flight feathers."""
+    U = V((0, 1., 0))
+    for i in range(2):
+        s = side(c, f"Wing{i}"); w = Sculpt("main")
+        F = [V((0, 0, 0)), V((.35*s, .14, -.04)), V((.8*s, .22, 0)), V((1.3*s, .12, .12))]
+        chain(w, [tup(p) for p in F], [.055, .045, .032, .012], "metal", .012)
+        for j in range(9):
+            q = 75 - 16*j; L = (.7, .8, .9, 1.0, 1.05, 1.0, .9, .78, .62)[j]; d = V((sn(q)*s, -.04, cs(q))); o = F[0]*(1 - j/8) + F[2]*(j/8) + V((0, .01, .02))
+            w.add(ribbon([o, o + d*L*.45, o + d*L*.84, o + d*L], (.05, .085, .09, .014), U, .012), ("main", "accent")[j % 2], k=.008)
+        for j in range(6):
+            q = 60 - 22*j; L = .55 + .04*(j % 2); d = V((sn(q)*s, -.06, cs(q))); o = F[0]*.7 + F[1]*.3 + V((0, -.02, .1))
+            w.add(ribbon([o, o + d*L*.5, o + d*L], (.045, .06, .012), U, .01), "dark" if j % 2 else "belly", k=.006)
+        c.sculpt(f"Wing{i}", "wing", w, .0048, 3000, max_cell=.0085)
+
+
+def solarch(c):
+    """The Sun Royal (step 329, R4-16): the Dawn Lion grown great (the game scales it) with a pair of broad wings. Its corona mane is the
+    breakable part (the Head's "mane" mesh)."""
+    dawn_lion(c, solarch_wings, "solarch")
 
 
 def tidemoth(c):

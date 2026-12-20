@@ -25,7 +25,7 @@ const ELEMENT_PALETTE := {
 const IDS: Array[StringName] = [&"cindrel", &"pyrefang", &"magmaul", &"gristlehop", &"mirebulb",
 	&"rustcarapace", &"stormwing", &"hexlantern", &"sluiceguard", &"spire_leviathan", &"warcaller",
 	&"siltmaw", &"reedlash", &"brinecrab_sentinel", &"gullrake", &"tidepot", &"warden", &"mender",
-	&"sporewing", &"hollowstump", &"bogmarshal", &"gloomtoad", &"brood_frog", &"leechling", &"rootstalker", &"voltoad", &"splicerling", &"cablestalker", &"cloudmaw", &"starshell_sentinel", &"skyrake", &"aurorawing", &"zenith_marshal", &"starmote", &"thornwarden", &"gloam_matriarch", &"sentry", &"bulwark", &"overseer", &"guard_drone", &"repair_drone", &"patient_nine", &"specimen_zero", &"comet_toad", &"voidstalker", &"prism_sentry", &"custodian", &"dawn_lion", &"tidemoth", &"starstag"]
+	&"sporewing", &"hollowstump", &"bogmarshal", &"gloomtoad", &"brood_frog", &"leechling", &"rootstalker", &"voltoad", &"splicerling", &"cablestalker", &"cloudmaw", &"starshell_sentinel", &"skyrake", &"aurorawing", &"zenith_marshal", &"starmote", &"thornwarden", &"gloam_matriarch", &"sentry", &"bulwark", &"overseer", &"guard_drone", &"repair_drone", &"patient_nine", &"specimen_zero", &"comet_toad", &"voidstalker", &"prism_sentry", &"custodian", &"dawn_lion", &"tidemoth", &"starstag", &"solarch"]
 
 ## People (NPCs, step 301): skinned bodies on a skeleton with their own animator (PersonModel), from
 ## tools/blender/build_people.py.
@@ -273,6 +273,9 @@ const HIDES := {
 	&"dawn_lion": {
 		"main": [null, FUR, 0.6, 0.9, 0.0], "belly": [Color("f2dfb4"), FUR, 0.5, 0.9, 0.0], "dark": [Color("a04a1c"), FUR, 0.6, 0.9, 0.0],
 		"accent": [Color("e9c98a"), Vector3.ONE * 2.5, 0.6, 0.65, 0.0], "metal": [Color("d8ac50"), Vector3.ONE * 5.0, 0.4, 0.35, 0.85], "claw": [Color("ddd0a8"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
+	&"solarch": {
+		"main": [null, FUR, 0.6, 0.9, 0.0], "belly": [Color("f6e6bc"), FUR, 0.5, 0.9, 0.0], "dark": [Color("8a3a14"), FUR, 0.6, 0.9, 0.0],
+		"accent": [Color("f0cf86"), Vector3.ONE * 2.5, 0.6, 0.65, 0.0], "metal": [Color("d8ac50"), Vector3.ONE * 5.0, 0.4, 0.35, 0.85], "claw": [Color("ddd0a8"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
 	&"tidemoth": {
 		"main": [null, FUR, 0.6, 0.9, 0.0], "belly": [Color("eae6f2"), FUR, 0.5, 0.9, 0.0], "dark": [Color("4a4270"), FUR, 0.6, 0.9, 0.0],
 		"accent": [Color("e6dfd0"), Vector3.ONE * 2.5, 0.6, 0.65, 0.0], "metal": [Color("d8ac50"), Vector3.ONE * 5.0, 0.4, 0.35, 0.85], "claw": [Color("ddd0a8"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
@@ -1281,6 +1284,54 @@ func _r_dawn_lion() -> void:
 	var t0 := pivot(h, Vector3(0, 0.1, 0.72))
 	part(t0, "pill", Vector3(0.08, 0.7, 0.08), Vector3(0, 0.12, 0.3), main, Vector3(70, 0, 0))
 	part(t0, "ball", Vector3(0.2, 0.2, 0.3), Vector3(0, 0.3, 0.66), glow)                         # the sun-tuft
+	model.tail.assign([t0])
+
+
+## Solarch (step 329, R4-16) — the Sun Royal: the Dawn Lion's long body grown great (the game scales it x2.4), a gilded corona mane
+## of three rings of rays (every mane part is named "mane_*": the breakable part hides them), and a pair of broad feathered
+## wings folded high on the back that lift for its leap. Fire gold with a pale belly.
+func _r_solarch() -> void:
+	model.gait = "walk"
+	limbs(model, Vector3(0.3, 0.55, 0.42), "legs", func(p: Node3D, s: float):
+		part(p, "ball", Vector3(0.36, 0.52, 0.46), Vector3(0.02 * s, 0.0, 0.0), main)
+		part(p, "pill", Vector3(0.16, 0.5, 0.16), Vector3(0.04 * s, -0.36, -0.06), main, Vector3(-18, 0, 0))
+		part(p, "ball", Vector3(0.22, 0.1, 0.32), Vector3(0.04 * s, -0.62, -0.14), belly))
+	var h := hips_at(0.78)
+	part(h, "ball", Vector3(0.84, 0.74, 1.6), Vector3(0, 0.05, -0.1), main)
+	part(h, "ball", Vector3(0.64, 0.42, 1.2), Vector3(0, -0.14, -0.12), belly)
+	part(h, "ball", Vector3(0.18, 0.16, 0.07), Vector3(0, 0.12, -0.74), glow)                     # the sun seal on the chest
+	var hd := pivot(h, Vector3(0, 0.32, -0.8), "Head")
+	model.head = hd
+	part(hd, "ball", Vector3(0.52, 0.44, 0.52), Vector3(0, 0, 0), main)
+	part(hd, "ball", Vector3(0.3, 0.2, 0.28), Vector3(0, -0.1, -0.26), belly)                    # muzzle
+	part(hd, "ball", Vector3(0.08, 0.06, 0.06), Vector3(0, -0.04, -0.4), dark)                    # nose
+	pair(hd, "ball", Vector3(0.12, 0.12, 0.08), Vector3(0.19, 0.24, 0.0), main)                   # ears
+	eyes(hd, 0.05, Vector3(0.14, 0.07, -0.22), Vector3(0.3, 0.0, -1.0), 0.3, dark)
+	var mane: Array[MeshInstance3D] = []
+	mane.append(part(hd, "ball", Vector3(1.2, 1.1, 0.5), Vector3(0, 0.0, 0.2), glow))             # the corona: a halo of light
+	mane.append(part(hd, "ball", Vector3(0.9, 0.84, 0.42), Vector3(0, 0.0, 0.27), accent))
+	for k in 12:                                                                                  # the rays
+		var a := deg_to_rad(30.0 * k)
+		var d := Vector3(sin(a), cos(a), 0.0)
+		mane.append(part(hd, "pill", Vector3(0.1, 0.5 if k % 2 == 0 else 0.4, 0.1), d * (0.62 if k % 2 == 0 else 0.55) + Vector3(0, 0, 0.24),
+			metal, Vector3(0, 0, -rad_to_deg(a))))
+	var mi := 0
+	for m in mane:
+		m.name = "mane_%d" % mi
+		mi += 1
+	limbs(h, Vector3(0.3, 0.1, -0.58), "arms", func(p: Node3D, s: float):
+		part(p, "pill", Vector3(0.18, 0.64, 0.18), Vector3(0, -0.3, -0.04), main, Vector3(-8, 0, 0))
+		part(p, "ball", Vector3(0.24, 0.12, 0.34), Vector3(0, -0.62, -0.1), belly)
+		for k in 3:
+			part(p, "tip", Vector3(0.03, 0.1, 0.03), Vector3((k - 1) * 0.06, -0.64, -0.3), claw, Vector3(-100, 0, 0))
+		hand(p, Vector3(0, -0.6, -0.1), s))
+	limbs(h, Vector3(0.3, 0.38, -0.05), "wings", func(p: Node3D, s: float):                       # folded high on the back
+		part(p, "ball", Vector3(1.2, 0.07, 0.7), Vector3(0.62 * s, 0.08, 0.05), accent, Vector3(0, 0, -14 * s))
+		part(p, "ball", Vector3(0.9, 0.06, 0.5), Vector3(0.52 * s, 0.04, 0.5), main, Vector3(0, 0, -10 * s))
+		part(p, "pill", Vector3(0.07, 1.2, 0.07), Vector3(0.6 * s, 0.1, -0.2), metal, Vector3(0, 0, 90 - 14 * s * 0.0)))
+	var t0 := pivot(h, Vector3(0, 0.1, 0.76))
+	part(t0, "pill", Vector3(0.09, 0.8, 0.09), Vector3(0, 0.12, 0.34), main, Vector3(70, 0, 0))
+	part(t0, "ball", Vector3(0.24, 0.24, 0.34), Vector3(0, 0.32, 0.74), glow)                     # the sun-tuft
 	model.tail.assign([t0])
 
 

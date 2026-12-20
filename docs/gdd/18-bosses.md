@@ -397,3 +397,49 @@ crossing rather than the only one (R3-17 can sink the quarters' edges if the fig
   `KILLS specimen_zero`, `DUNGEON_MODE` / `DUNGEON_TIME crucible` (unit-tested).
 Bot: `check.sh --region aetherworks --at boss` starts at the lift's landing at the Crucible's top level and fights it,
 turning the north-east prism east in the Breach (`_zero_phase`).
+
+
+## The Solarch (step 329, plan row R4-16; the Sun Royal)
+The Dawn Sanctum's boss, alone in the sun-court (R4-15: a 20 m disc, four shade pillars on the diagonals, four turnable
+mirrors on the axes; `Solarch`, `scripts/enemies/solarch.gd`; plan in [PLAN-region4](../PLAN-region4.md) "The Royals").
+A great winged lion with a corona mane (`solarch` model: the Dawn Lion grown ×2.4 with a pair of wings; every mane part
+is named `*mane*`). Its moves are **kit moves** (`BossMove`, R4-04) so the Zenith Sovereign can borrow them.
+
+### The loop
+- **Corona Beam** (`CoronaBeam`, Fire): the mane flares for 0.9 s (the beam's first and last lines lie red on the floor,
+  reflections drawn), then a beam at the mouth sweeps 130° in 2.4 s. It is traced every tick with the Sunlens' own
+  `SunLens.trace` off the court's mirrors (up to `Tuning.LENS_BOUNCES`), stops at walls and **pillars**, and hits along the
+  traced polyline: where the mirrors point decides where it is safe. Borrowed with `mirrors = []` it is a plain beam.
+- **Opening its own move creates:** after the beam the mane dims and it **pants** for 2.5 s (×1.5 damage, break gauge ×2,
+  the mane in reach from every side). A beam always opens it, hit or miss.
+- **Sunfall Pounce** (`SunfallPounce`, Fire): a red circle on where you stand for 0.8 s, the leap (a lerp with an arc,
+  never a cut), the landing hurts the circle once and leaves a **molten ring** for 4 s (`MoltenRing`, a small tick).
+- **Glare** (`Glare`, its own, not borrowable): the court glows red for 2.5 s with each live pillar's shade drawn blue;
+  then everyone in the court outside every shade rect is burnt once. Broken mane: the burn halves.
+- Rotation by phase (`Solarch.ROTATION`), gaps 1.2 / 1.2 / 1.1 / 0.9 s (`Tuning.SOL_GAP`; Hard shortens gaps, never tells).
+
+### Break gauge and the corona mane
+- **Break gauge:** 10% of the base HP, ×1.25 each time; full (never mid-move), it topples for 5 s.
+- **The mane:** 12% of the base HP (`SOL_MANE_SHARE`), hit from behind (a 140° arc) or while open. Broken: the beam no longer
+  reflects, Glare's burn halves, and the kill pays one more `chest` roll and counts `mane_broken`.
+
+### Phases (1 / 0.65 / 0.3; a roar after the move in hand)
+1. **Dawn:** beam, pounce, Glare.
+2. **Zenith:** the mirrors turn on their own (one a notch every `SOL_TURN_EVERY` 7 s, in turn, only while no beam is lit) and
+   two of the court's flares wake (`DawnSanctum.wake_court_flares`): the sanctum's sunbeam, glare and flares, combined.
+3. **Noon:** the pillars crack and fall one by one (the one nearest you first: a red circle for 1.4 s, then the crash and
+   its shade is gone; `DawnSanctum.fall_pillar`); **the last pillar never falls**, so Glare always has one cool place. The
+   third flare wakes. No adds in any phase.
+
+### Numbers (≥ 1.3× Specimen Zero, owner)
+`Tuning.SOL_*`: HP ×3 over Specimen Zero's row (3,900 + 250/level), defense ×1.25, every blow ×`SOL_DMG_MULT` 1.7 (Specimen
+Zero's is 1.2). A Fire blow hits `SOL_FIRE_BONUS` 25% harder on a player with no Fire resistance (`Solarch.move_deal`).
+`tools/boss_hits.gd -- boss=solarch` (the Skyreach entry fixture): on Normal (Lv 60 vs 63) the beam costs about 26% of max
+HP, the pounce 29%, Glare 22% (Specimen Zero: 19 / 22 / 16); on Hard 43% / 49% / 35% (30 / 34 / 25).
+
+### Rewards
+**The Sunlens** (`DawnSanctum.grant_sunlens`, which replaces R4-15's debug grant: it still exists as an alias for the Moon
+and Star bots), **the Sun seal** (`quests_done[seal_flag]` of the `sun` dungeon: the citadel's door counts three), an Epic
+or better on the sanctum's first clear, and its two uniques (**Corona Shard**, **Sunward Mantle**, step 206's rule).
+Counters `solarch`, `mane_broken`. Bot: `check.sh --region skyreach --at sun` walks the whole sanctum and fights it (the
+route bot is immortal; the Glare shade is not part of its route).

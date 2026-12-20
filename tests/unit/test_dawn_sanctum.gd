@@ -117,7 +117,7 @@ func test_the_hall_and_the_cast_stay_inside_the_budget() -> void:
 			check(EnemyProfiles.DATA.has(e.kind), "%s has a profile" % e.kind)
 	check(EnemyProfiles.DATA.has(DawnSanctum.PATROL), "the Dawn Lion has a profile")
 	var d := _dawn()
-	eq(d.rooms.size(), 1, "one ambush room")
+	eq(d.rooms.size(), 2, "the hall and the Solarch's court are the two ambush rooms (step 329)")
 	eq(d.triggers.size(), 0, "no other ambush")
 	d.free()
 
