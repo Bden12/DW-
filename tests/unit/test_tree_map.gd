@@ -158,3 +158,27 @@ func test_shut_either_or_partner_offers_a_swap() -> void:
 			return
 	player.free()
 	menu.free()
+
+
+## M1 (playtest 3): every node you can buy or are short of shards for shows its price on the map and on
+## the card; short of shards says so in words (and the map draws a padlock).
+func test_cost_shown_on_buyable_nodes() -> void:
+	var menu := MenuScreen.new()
+	var p := _p()
+	var tree: PassiveTree = _trees()[0]
+	var rich := GameMenus._tree_map_entries(menu, _player(p), tree)
+	var seen_buy := false
+	for e in rich:
+		if e.get("map_state", "") == TreeMap.BUY:
+			seen_buy = true
+			check(e.map_cost != "" and e.has("buy") and e.buy.ok, "buyable node shows its cost")
+			check(MenuScreen.buy_block_bb(e.buy).contains(e.buy.cost), "card names the cost")
+	check(seen_buy, "the fresh tree has a node to buy")
+	p.shards_banked = 0
+	var seen_poor := false
+	for e in GameMenus._tree_map_entries(menu, _player(p), tree):
+		if e.get("map_state", "") == TreeMap.POOR:
+			seen_poor = true
+			check(e.map_cost != "" and not e.buy.ok, "short node keeps its cost")
+			check(MenuScreen.buy_block_bb(e.buy).contains("LOCKED"), "card says locked in words")
+	check(seen_poor, "an empty purse leaves nodes short of shards")
