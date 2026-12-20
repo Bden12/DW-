@@ -5,6 +5,8 @@ extends SceneTree
 ##   sweep  - phase 1: the low beam mid-turn, its red ghost ahead, the blue gap ring
 ##   breach - phase 2: the coolant vent lines, the rails, the prisms and the receiver, mid-sweep
 ##   vent   - it has overheated (the opening)
+##   gate1  - 75%: the shield, the green heal motes, the boss bar's "Destroy the elites: n/N" (step 294)
+##   gate2  - 25%: stunned in its shell, six Elites, the laser patterns
 ##   tools/sh/render.sh screenshot_zero out.png [sweep|breach|vent]
 
 var arena: Node
@@ -69,6 +71,13 @@ func _process(delta: float) -> bool:
 			sz._check_phase()
 			sz._enter(SpecimenZero.Stage.IDLE, 0.0)
 			sz._attack_timer = 2.0   # the Breach settles in, then it flares
+		elif shot == "gate1":
+			sz.hp = sz.max_hp * 0.8
+			sz.receive({"damage": sz.max_hp * 0.06, "crit": false, "blocked": false, "dot": false}, player)
+		elif shot == "gate2":
+			sz.gates_done = 1
+			sz.hp = sz.max_hp * 0.27
+			sz.receive({"damage": sz.max_hp * 0.03, "crit": false, "blocked": false, "dot": false}, player)
 		else:
 			sz._attack_timer = 0.1
 		sz._move_index = 0   # "sweep" first
@@ -79,6 +88,10 @@ func _process(delta: float) -> bool:
 			ready = sz.stage == SpecimenZero.Stage.SWEEP and sz._turned > 2.2
 		"vent":
 			ready = sz.stage == SpecimenZero.Stage.VENT and sz._stage_t < Tuning.SZ_VENT[sz.phase] - 0.6
+		"gate1":
+			ready = time - posed_at > 6.0 and sz.hp > sz.max_hp * 0.77
+		"gate2":
+			ready = time - posed_at > 8.0
 	if ready or time - posed_at > 25.0:
 		var img := root.get_viewport().get_texture().get_image()
 		img.save_png(out_path)
