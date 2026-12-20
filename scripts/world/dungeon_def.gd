@@ -1,6 +1,6 @@
 class_name DungeonDef
 extends RefCounted
-## One dungeon of a region that has several (docs/PLAN-region4.md row R4-01, step 299): region 4's three
+## One dungeon of a region that has several (docs/PLAN-region4.md row R4-01, step 302): region 4's three
 ## sanctums (Dawn, Moonwell, Starfall) and the Orrery Citadel. Plain data like RegionDef; regions 1-3 keep
 ## their single dungeon on RegionDef itself and leave `RegionDef.dungeons` empty.
 ##

@@ -57,6 +57,10 @@ Knight, Black Myth: Wukong, Death's Gambit, Saros, Monster Hunter):
 - **Every hit is telegraphed** in red (a held tell pose plus a circle, cone or line); openings
   read in blue text ("Stranded!", "Toppled!").
 - **Hard** shortens the gaps, not the warnings.
+- **Boss move kit** (step 299, plan row R4-04; Region 4's Royals and the Zenith Sovereign): a move that another boss
+  may borrow is a `BossMove`, not code inside the boss: tell → attack → the opening it proposes, one hit shape that is
+  both drawn and tested, sounds from the contact frame. The borrower's tell is never shortened and it keeps the
+  move's element. Specimen Zero and earlier bosses keep their inline moves.
 
 ## The Spire Leviathan (step 44)
 
