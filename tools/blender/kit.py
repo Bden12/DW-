@@ -16,7 +16,10 @@ import math
 import bpy  # noqa: I001  (bpy first: it makes bmesh importable)
 import bmesh
 import numpy as np
-from skimage.measure import marching_cubes
+try:
+    from skimage.measure import marching_cubes
+except ImportError:      # Blender's own Python has no skimage: people_kit.py brings its own mesher
+    marching_cubes = None
 
 SLOTS = ["main", "belly", "dark", "accent", "glow", "eye", "sclera", "pupil", "glint", "claw", "metal"]
 

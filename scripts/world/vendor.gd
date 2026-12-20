@@ -7,13 +7,11 @@ extends Interactable
 ## keeper stands at the counter's corner: a person (ModelLibrary.NPC_IDS) who idles and greets you as you come
 ## up (C4).
 
-## Keepers: one person per stall (ModelLibrary.NPC_IDS), dressed in the stall's colours. Ids are models
-## the game already has (ModelLibrary); height is how tall it stands, in metres.
+## Keepers: one person per stall (ModelLibrary.NPC_IDS), dressed for the trade.
 const KEEPERS := {
-	&"disk_shop": [&"keeper_disk", 1.55], &"chip_shop": [&"keeper_chip", 1.6],
-	&"armory": [&"keeper_armory", 1.7], &"arms_dealer": [&"keeper_arms", 1.7],
-	&"forge": [&"keeper_forge", 1.7], &"evolution": [&"keeper_shrine", 1.65],
-	&"modes": [&"keeper_modes", 1.6], &"shardkeeper": [&"keeper_shard", 1.6], &"curio": [&"keeper_arms", 1.7],
+	&"disk_shop": &"keeper_disk", &"chip_shop": &"keeper_chip", &"armory": &"keeper_armory", &"arms_dealer": &"keeper_arms",
+	&"forge": &"keeper_forge", &"evolution": &"keeper_shrine", &"modes": &"keeper_modes", &"shardkeeper": &"keeper_shard",
+	&"curio": &"keeper_curio",
 }
 ## Stalls that borrow another stall's prop (the Curio Trader uses the Armory's counter in its own colour).
 const PROP_AS := {&"curio": &"stall_armory"}
@@ -64,13 +62,13 @@ func _ready() -> void:
 
 
 func _add_keeper(w: float) -> void:
-	var k: Array = KEEPERS.get(vendor_id, [])
-	if k.is_empty() or not ModelLibrary.has_recipe(k[0]):
+	var who: StringName = KEEPERS.get(vendor_id, &"")
+	if not ModelLibrary.has_recipe(who):
 		return
-	# Tinted toward the stall's colour and away from any red: a friend, not an enemy.
-	var tint := color.lerp(Color(0.6, 0.75, 0.9), 0.35)
-	keeper = ModelLibrary.build(k[0], tint, Enums.Element.WATER)
+	keeper = ModelLibrary.build(who, color, Enums.Element.WATER)
 	keeper.name = "Keeper"
+	if keeper is PersonModel:
+		(keeper as PersonModel).max_turn = 0.9   # they watch you go by, but stay at the counter
 	var pivot := Node3D.new()
 	pivot.name = "KeeperSpot"
 	pivot.position = Vector3(w * 0.5 + 0.75, 0.0, 0.85)
@@ -78,7 +76,6 @@ func _add_keeper(w: float) -> void:
 	pivot.rotation.y = PI - 0.5
 	add_child(pivot)
 	pivot.add_child(keeper)
-	_fit(keeper, k[1])
 	var cs := CollisionShape3D.new()
 	var cyl := CylinderShape3D.new()
 	cyl.radius = 0.35
@@ -88,29 +85,6 @@ func _add_keeper(w: float) -> void:
 	body.position = Vector3(0, 0.6, 0)
 	body.add_child(cs)
 	pivot.add_child(body)
-
-
-## Scales a model so it stands `h` metres tall (models come in at their own sizes).
-static func _fit(m: Node3D, h: float) -> void:
-	var box := _bounds(m, Transform3D.IDENTITY)
-	if box.size.y > 0.05:
-		m.scale = Vector3.ONE * (h / box.size.y)
-
-
-static func _bounds(n: Node, xf: Transform3D) -> AABB:
-	var out := AABB()
-	var first := true
-	if n is VisualInstance3D and n is GeometryInstance3D:
-		var b := xf * (n as VisualInstance3D).get_aabb()
-		out = b
-		first = false
-	for c in n.get_children():
-		if c is Node3D:
-			var b := _bounds(c, xf * (c as Node3D).transform)
-			if b.size != Vector3.ZERO:
-				out = b if first else out.merge(b)
-				first = false
-	return out
 
 
 ## The greet (C4): once as you come within reach, the keeper gestures and chirps.
@@ -134,8 +108,14 @@ func _process(delta: float) -> void:
 
 func greet() -> void:
 	if keeper:
-		keeper.trigger("cast", 0.7)
+		keeper.trigger("greet")
 	Sfx.play("keeper_chirp", global_position + Vector3(0, 1, 0), -6.0)
+
+
+func interact(p: PlayerController) -> void:
+	if keeper:
+		keeper.trigger("talk", 2.2)
+	super(p)
 
 
 func prompt() -> String:

@@ -36,7 +36,7 @@ This file is read by every agent (Claude Code through `CLAUDE.md`, Codex, others
 - **Hitboxes** (GDD 03): hits land where the model is; `tools/hitbox_audit.gd` must print 0 flagged
   after any model or size change. Shots stop at walls; invisible walls over water/chasms carry
   `Projectile.SHOTS_PASS`.
-- **Models** are built in Blender from `tools/blender/build_creatures.py` (skill `creature-model`); held weapons from `build_weapons.py` (skill `weapon-family`).
+- **Models** are built in Blender from `tools/blender/build_creatures.py` (skill `creature-model`); people (keepers, scouts) are skinned, from `build_people.py`, and move by `PersonModel`/`PersonMoves` (same skill, "People"); held weapons from `build_weapons.py` (skill `weapon-family`).
 - **Sound** is synthesised, never recorded (skills `sfx`, `sfx-rework`): layered, 5 variants, played
   through `Sfx.play` from the animation moment it belongs to, never on a timer.
 - **Title screen** is the main scene (`scenes/title.tscn`, GDD 15); new options go in `GameSettings`

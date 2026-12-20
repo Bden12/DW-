@@ -27,21 +27,10 @@ const IDS: Array[StringName] = [&"cindrel", &"pyrefang", &"magmaul", &"gristleho
 	&"siltmaw", &"reedlash", &"brinecrab_sentinel", &"gullrake", &"tidepot", &"warden", &"mender",
 	&"sporewing", &"hollowstump", &"bogmarshal", &"gloomtoad", &"brood_frog", &"leechling", &"rootstalker", &"voltoad", &"splicerling", &"cablestalker", &"aurorawing", &"zenith_marshal", &"starmote", &"thornwarden", &"gloam_matriarch", &"sentry", &"bulwark", &"overseer", &"guard_drone", &"repair_drone", &"patient_nine", &"specimen_zero", &"custodian"]
 
-## People (NPCs): the same rig and art pipeline, but not enemies (no slice-content entry).
-const NPC_IDS: Array[StringName] = [&"scout", &"traveler", &"keeper_disk", &"keeper_chip",
-	&"keeper_armory", &"keeper_arms", &"keeper_forge", &"keeper_shrine", &"keeper_modes", &"keeper_shard"]
-
-## Camp keepers' clothes: [cloth, trim, skin, hair/leather, linen].
-const KEEPER_LOOKS := {
-	&"keeper_disk": [Color(0.3, 0.55, 0.3), Color(0.9, 0.85, 0.4), Color(0.9, 0.7, 0.55), Color(0.2, 0.2, 0.22), Color(0.88, 0.88, 0.82)],
-	&"keeper_chip": [Color(0.2, 0.5, 0.55), Color(0.85, 0.9, 0.95), Color(0.7, 0.5, 0.4), Color(0.18, 0.2, 0.3), Color(0.9, 0.92, 0.95)],
-	&"keeper_armory": [Color(0.55, 0.42, 0.28), Color(0.7, 0.55, 0.2), Color(0.8, 0.6, 0.46), Color(0.25, 0.17, 0.12), Color(0.85, 0.8, 0.7)],
-	&"keeper_arms": [Color(0.2, 0.25, 0.38), Color(0.5, 0.6, 0.85), Color(0.82, 0.65, 0.52), Color(0.12, 0.12, 0.16), Color(0.8, 0.8, 0.78)],
-	&"keeper_forge": [Color(0.5, 0.3, 0.15), Color(0.9, 0.5, 0.2), Color(0.72, 0.5, 0.38), Color(0.22, 0.14, 0.1), Color(0.8, 0.7, 0.55)],
-	&"keeper_shrine": [Color(0.9, 0.85, 0.72), Color(0.85, 0.65, 0.2), Color(0.88, 0.7, 0.58), Color(0.6, 0.6, 0.68), Color(0.95, 0.92, 0.85)],
-	&"keeper_modes": [Color(0.4, 0.3, 0.55), Color(0.75, 0.55, 0.95), Color(0.75, 0.55, 0.42), Color(0.2, 0.15, 0.25), Color(0.85, 0.8, 0.7)],
-	&"keeper_shard": [Color(0.2, 0.32, 0.38), Color(0.3, 0.8, 0.9), Color(0.85, 0.68, 0.55), Color(0.18, 0.2, 0.24), Color(0.92, 0.92, 0.95)],
-}
+## People (NPCs, step 301): skinned bodies on a skeleton with their own animator (PersonModel), from
+## tools/blender/build_people.py.
+const NPC_IDS: Array[StringName] = [&"scout", &"scout_wren", &"scout_imre", &"traveler", &"keeper_disk", &"keeper_chip",
+	&"keeper_armory", &"keeper_arms", &"keeper_forge", &"keeper_shrine", &"keeper_modes", &"keeper_shard", &"keeper_curio"]
 
 static var _unit := {}
 
@@ -90,6 +79,10 @@ static func glow_color(element: Enums.Element) -> Color:
 
 ## The model for a creature: an imported one if present, else the recipe, else a plain capsule.
 static func build(id: StringName, color: Color, element: Enums.Element) -> CreatureModel:
+	if NPC_IDS.has(id):
+		var person := PersonModel.make(id)
+		if person:
+			return person
 	var m := CreatureModel.new()
 	m.id = id
 	m.name = "Model"
@@ -104,7 +97,7 @@ static func build(id: StringName, color: Color, element: Enums.Element) -> Creat
 			return m
 	var b := ModelLibrary.new()
 	b._begin(m, color, element)
-	if has_recipe(id):
+	if IDS.has(id):
 		b.call("_r_" + String(id))
 		var art := art_path(id)
 		if use_art and art != "":
@@ -115,6 +108,8 @@ static func build(id: StringName, color: Color, element: Enums.Element) -> Creat
 
 
 static func art_path(id: StringName) -> String:
+	if NPC_IDS.has(id):
+		return PersonModel.art_of(id)
 	var p := ART_DIR + String(id) + ".glb"
 	return p if ResourceLoader.exists(p) else ""
 
@@ -1559,98 +1554,6 @@ func _r_thornwarden() -> void:
 			for k in 3:
 				part(p, "tip", Vector3(0.07, 0.42, 0.07), Vector3((k - 1) * 0.1, -1.44, -0.16), claw, Vector3(15, 0, 0))
 		hand(p, Vector3(0, -1.24, -0.12), s))
-
-
-## NPC people (GDD 09): one human rig, two outfits. The scout is hooded with a walking staff
-## (aether tip) in the right hand; the traveller wears a cloak and a pack. Hips at 0.95 m.
-func _r_scout() -> void:
-	_human(true)
-
-
-func _r_traveler() -> void:
-	_human(false)
-
-func _r_keeper_disk() -> void:
-	_human(false, KEEPER_LOOKS[&"keeper_disk"])
-
-
-func _r_keeper_chip() -> void:
-	_human(false, KEEPER_LOOKS[&"keeper_chip"])
-
-
-func _r_keeper_armory() -> void:
-	_human(false, KEEPER_LOOKS[&"keeper_armory"])
-
-
-func _r_keeper_arms() -> void:
-	_human(false, KEEPER_LOOKS[&"keeper_arms"])
-
-
-func _r_keeper_forge() -> void:
-	_human(false, KEEPER_LOOKS[&"keeper_forge"])
-
-
-func _r_keeper_shrine() -> void:
-	_human(false, KEEPER_LOOKS[&"keeper_shrine"])
-
-
-func _r_keeper_modes() -> void:
-	_human(false, KEEPER_LOOKS[&"keeper_modes"])
-
-
-func _r_keeper_shard() -> void:
-	_human(false, KEEPER_LOOKS[&"keeper_shard"])
-
-
-
-func _human(scout: bool, look: Array = []) -> void:
-	# People are not creature-tinted: a clothed palette (cloth, skin, leather, cloak, linen).
-	if scout:
-		main.albedo_color = Color(0.36, 0.43, 0.27)
-		accent.albedo_color = Color(0.2, 0.46, 0.52)
-	else:
-		main.albedo_color = Color(0.62, 0.48, 0.28)
-		accent.albedo_color = Color(0.42, 0.3, 0.46)
-	belly.albedo_color = Color(0.86, 0.66, 0.52) if scout else Color(0.78, 0.58, 0.45)
-	dark.albedo_color = Color(0.26, 0.17, 0.11) if scout else Color(0.3, 0.22, 0.17)
-	claw.albedo_color = Color(0.86, 0.8, 0.66)
-	if not look.is_empty():
-		main.albedo_color = look[0]
-		accent.albedo_color = look[1]
-		belly.albedo_color = look[2]
-		dark.albedo_color = look[3]
-		claw.albedo_color = look[4]
-	limbs(model, Vector3(0.1, 0.95, 0.0), "legs", func(p: Node3D, _s: float):
-		part(p, "pill", Vector3(0.15, 0.48, 0.16), Vector3(0, -0.24, 0), main)
-		part(p, "pill", Vector3(0.12, 0.46, 0.13), Vector3(0, -0.66, 0.01), dark)
-		foot(p, Vector3(0.13, 0.08, 0.26), Vector3(0, -0.91, -0.05), dark, 0))
-	var h := hips_at(0.95)
-	part(h, "ball", Vector3(0.34, 0.22, 0.24), Vector3(0, 0, 0), main)
-	part(h, "pill", Vector3(0.38, 0.6, 0.26), Vector3(0, 0.34, -0.01), main)
-	part(h, "box", Vector3(0.36, 0.05, 0.27), Vector3(0, 0.06, 0), dark)                      # belt
-	if scout:
-		part(h, "box", Vector3(0.1, 0.26, 0.04), Vector3(0, -0.12, -0.14), accent)           # tabard flap
-		part(h, "ball", Vector3(0.1, 0.12, 0.08), Vector3(0.2, 0.0, 0.02), belly)             # pouch
-	else:
-		part(h, "box", Vector3(0.5, 0.7, 0.04), Vector3(0, 0.2, 0.17), accent, Vector3(8, 0, 0))   # cloak
-		part(h, "box", Vector3(0.3, 0.34, 0.18), Vector3(0, 0.46, 0.3), dark)                 # pack
-	pair(h, "ball", Vector3(0.14, 0.12, 0.16), Vector3(0.22, 0.62, 0), accent)               # shoulders
-	var hd := pivot(h, Vector3(0, 0.7, -0.01), "Head")
-	model.head = hd
-	part(hd, "ball", Vector3(0.2, 0.24, 0.22), Vector3(0, 0.13, 0), belly)
-	part(hd, "ball", Vector3(0.22, 0.17, 0.23), Vector3(0, 0.2, 0.02), dark)                  # hair / hood
-	if scout:
-		part(hd, "tip", Vector3(0.2, 0.18, 0.2), Vector3(0, 0.19, 0.12), accent, Vector3(70, 0, 0))   # hood point
-	eyes(hd, 0.025, Vector3(0.05, 0.14, -0.1), Vector3(0.2, 0.0, -1.0), 0.0)
-	limbs(h, Vector3(0.24, 0.6, 0.0), "arms", func(p: Node3D, s: float):
-		part(p, "pill", Vector3(0.1, 0.3, 0.1), Vector3(0, -0.15, 0), main)
-		part(p, "pill", Vector3(0.09, 0.28, 0.09), Vector3(0, -0.4, -0.04), main, Vector3(15, 0, 0))
-		part(p, "ball", Vector3(0.09, 0.09, 0.09), Vector3(0, -0.57, -0.08), belly)
-		if s > 0.0:
-			part(p, "cyl", Vector3(0.045, 1.7, 0.045), Vector3(0.04, -0.3, -0.1), dark)       # staff
-			part(p, "ball", Vector3(0.12, 0.12, 0.12), Vector3(0.04, 0.58, -0.1), glow)       # aether tip
-		hand(p, Vector3(0, -0.57, -0.08), s))
-
 
 
 ## Spire Leviathan's head (GDD 18): a long eel-dragon skull (Hips) and its jaw (Head, hinged
