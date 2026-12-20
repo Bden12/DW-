@@ -259,6 +259,13 @@ static var burrow_orders := 0
 static var burrow_surfaces := 0
 ## Step 225: the Overseer. Lockdown rings raised and Focus calls made (the bot run reports them).
 static var lockdowns := 0
+## Step 305: the Royal guards (RoyalGuards): their moves in progress, and counters the bot reads.
+var guard := {}
+var ground_probe: Callable        # tests: (pos) -> bool, whether there is ground there
+static var glare_burns := 0
+static var lion_pounces := 0
+static var moth_rings := 0
+static var star_lines := 0
 static var focus_calls := 0
 var module: PrototypeModule       # a Prototype Elite's module (step 225)
 var module_broken := false        # its module was broken: the kill pays one extra roll
@@ -276,6 +283,7 @@ func setup(p_kind: String, p_level: int, p_variant: Enums.Variant, seed_value: i
 		rng.seed = seed_value
 	else:
 		rng.randomize()
+	died.connect(func(_w): RoyalGuards.cancel(self))   # step 305: a ring or constellation ends with it
 	var d: Dictionary = SliceContent.enemy_data(p_kind)
 	kind = p_kind
 	role = d.role
@@ -1015,6 +1023,8 @@ func _physics_process(delta: float) -> void:
 	_relatch_cd -= delta
 	if not _cable.is_empty():
 		_cable_step(delta)
+	if not guard.is_empty() or profile.has("glare_range"):
+		RoyalGuards.tick(self, delta)
 	if EnemyProfiles.underling_duty(kind) == &"mend":
 		_mender_tick(delta)
 	_open_t -= delta
@@ -1865,6 +1875,9 @@ func _start_special() -> void:
 				_slam(tell)
 		"rake": _rake(tell)
 		"leap": _toad_special(tell)
+		"lion_pounce": RoyalGuards.lion_pounce(self, tell)
+		"gravity_ring": RoyalGuards.gravity_ring(self, tell)
+		"constellation": RoyalGuards.constellation(self, tell)
 		"latch": _latch_hop(tell)
 		"grab": _root_grab(tell)
 		"jet":
@@ -2432,6 +2445,7 @@ func stun(seconds: float, say: String = "Stunned!") -> void:
 		global_position.y = target.global_position.y if is_instance_valid(target) else global_position.y
 		snap_visual()
 	_pull = {}        # a tongue cut short lets go
+	RoyalGuards.cancel(self)   # a ring or a constellation cut short ends
 	_settle_model()   # a sink cut short: it stays up
 	_claw_up = false  # a slam cut short: the claw comes down, its front open while it reels
 	if is_instance_valid(_track_line):   # a Sentry's sight line: cut

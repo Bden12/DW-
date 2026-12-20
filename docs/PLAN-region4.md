@@ -287,7 +287,7 @@ are built as reusable units** (row R4-04), because the master calls them.
 | R4-06 | **B Cast** | Ascended batch 1: Cloudmaw, Starshell Sentinel, Skyrake | `enemy-kind`, `creature-model`, `creature-animation`, `sfx` | R4-02 (shell pull) | unit + `anim_sheet` + `hitbox_audit` 0 | medium | ⬜ |
 | R4-07 | B | Ascended batch 2: Aurorawing, Zenith Marshal, Starmote | same | – | same | medium | ⬜ |
 | R4-08 | B | Ascended batch 3: Comet Toad, Voidstalker, Prism Sentry | same | R4-03 (mirrors) | same | medium | ⬜ |
-| R4-09 | B | Royal guards: Dawn Lion, Tidemoth, Starstag | same | – | same | medium | ⬜ |
+| R4-09 | B | Royal guards: Dawn Lion, Tidemoth, Starstag | same | – | same | medium | ✅ step 305 (moves in `royal_guards.gd`; placement waits for the sanctums) |
 | R4-10 | **C Hazards** | Sun set: sunbeam + mirrors, glare zone, solar flare; gallery; minimap shapes | `dungeon` (step 3), GDD 14 | R4-03 | unit + `hazard_gallery` | medium | ⬜ |
 | R4-11 | C | Moon set: gravity well, moonlight bridge, tide ring, low gravity (course sizing test) | same | – | same | medium | ⬜ |
 | R4-12 | C | Star set: falling star (crater anchors), constellation lines; cloud gap and updraft | same | R4-02 | same | medium | ⬜ |

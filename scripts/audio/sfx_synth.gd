@@ -112,6 +112,10 @@ const SOUNDS := {
 	"sand_pour": 1.6, "sand_heartbeat": 0.5, "sand_drag": 1.6, "slab_crack": 0.5, "sand_ripple": 1.0,
 	"geyser_rumble": 1.2, "geyser_burst": 1.3, "spore_hiss": 0.95, "spore_burst": 0.9,
 	"step_mire": 0.3,
+	# Step 305 (R4-09): the Royal guards. A lion's roar and pounce, its glare hum and burn; a moth's hum and
+	# gravity pulse; a stag's call, a star node charging, a constellation line going live, a node breaking.
+	"lion_roar": 0.9, "lion_pounce": 0.8, "glare_hum": 0.8, "glare_burn": 0.45, "moth_hum": 1.0, "moth_pulse": 0.7,
+	"stag_call": 0.9, "star_node_charge": 0.6, "constellation_zap": 0.45, "star_node_break": 0.55,
 	# Step 123 (GDD 14 swamp set): a toxic pool's bubbling, grasping roots creaking and snapping shut.
 	"toxic_bubble": 0.8, "roots_creak": 0.9, "roots_snap": 0.5,
 	# Step 49 (GDD 21 §2 C4): a camp keeper's greeting as you walk up to its stall.
@@ -1118,6 +1122,62 @@ static func render(name: String, variant: int = 0) -> PackedFloat32Array:
 			_modal(buf, j.call(210.0, 0.12), [1.0, 2.3, 3.7], [0.07, 0.04, 0.02], [0.3, 0.16, 0.08])
 			_noise_band(buf, rng, 0.0, j.call(0.25), 0.0, 600.0, 0.4)
 			_grains(buf, rng, 0.12, j.call(0.5), 22, j.call(1400.0), 0.26)
+		"lion_roar":
+			# A throaty roar: a low swelling growl with a rasp riding it, a short chest thump.
+			var f: float = j.call(95.0, 0.1)
+			_swell(buf, 0.0, 0.8, 0.5, f * 0.9, f * 1.25, 1.0, 0.6)
+			_noise_band(buf, rng, 0.05, j.call(0.7), 200.0, 1400.0, 0.35)
+			_ring(buf, 0.1, f * 2.0, 0.5, 0.15)
+			_thump_at(buf, j.call(0.04), j.call(120.0), 55.0, 0.12, 0.4)
+		"lion_pounce":
+			# A heavy landing: a thud, dust and a bright flare of heat.
+			_transient(buf, rng, j.call(0.004), 1100.0, 0.8)
+			_thump(buf, j.call(70.0), 28.0, j.call(0.25), 1.0)
+			_noise_band(buf, rng, 0.0, j.call(0.3), 100.0, 900.0, 0.5)
+			_sweep_noise(buf, rng, 1200.0, 5200.0, 0.3)
+		"glare_hum":
+			# A warm rising shimmer: two close tones beating, climbing slowly.
+			var f: float = j.call(420.0, 0.08)
+			_chirp(buf, 0.0, f, f * 1.6, 0.7, 0.3)
+			_chirp(buf, 0.0, f * 1.01, f * 1.62, 0.7, 0.3)
+			_noise_band(buf, rng, 0.0, 0.7, 2500.0, 7000.0, 0.08)
+		"glare_burn":
+			# A hot sizzle with a quick bright tick.
+			_transient(buf, rng, j.call(0.002), 4200.0, 0.6)
+			_noise_band(buf, rng, 0.0, j.call(0.4), 1800.0, 8000.0, 0.4)
+			_chirp(buf, 0.02, j.call(1500.0), j.call(500.0), 0.3, 0.2)
+		"moth_hum":
+			# A soft violet drone with a slow wobble that deepens (the ring filling).
+			var f: float = j.call(150.0, 0.08)
+			for k in 5:
+				_swell(buf, 0.18 * k, 0.3, 0.3, f * (1.0 - 0.04 * k), f * (0.96 - 0.04 * k), 0.8, 0.3)
+			_noise_band(buf, rng, 0.0, 0.9, 300.0, 1500.0, 0.12)
+		"moth_pulse":
+			# The gravity pulse: a deep inward thump, then a bright outward ring.
+			_thump(buf, j.call(60.0), 22.0, j.call(0.3), 1.0)
+			_chirp(buf, 0.04, j.call(180.0), j.call(900.0), 0.5, 0.35)
+			_sweep_noise(buf, rng, 300.0, 3500.0, 0.3)
+		"stag_call":
+			# A clear, hollow bell-like call: two ringing partials over a breath.
+			var f: float = j.call(520.0, 0.06)
+			_ring(buf, 0.0, f, 0.8, 0.35)
+			_ring(buf, 0.0, f * 1.5, 0.7, 0.2)
+			_ring(buf, 0.12, f * 2.01, 0.5, 0.15)
+			_noise_band(buf, rng, 0.0, 0.3, 600.0, 2400.0, 0.12)
+		"star_node_charge":
+			# A thin rising whine, a star charging.
+			_chirp(buf, 0.0, j.call(900.0), j.call(2800.0), 0.5, 0.3)
+			_ring(buf, 0.3, j.call(3200.0), 0.2, 0.15)
+		"constellation_zap":
+			# A crisp electric crack along a line: a snap, a fast downward zing.
+			_transient(buf, rng, j.call(0.002), 5200.0, 0.9)
+			_chirp(buf, 0.0, j.call(4200.0), j.call(700.0), 0.25, 0.4)
+			_noise_band(buf, rng, 0.0, j.call(0.2), 2000.0, 9000.0, 0.4)
+		"star_node_break":
+			# Glass-star shatter: bright shards and a chiming ring.
+			_transient(buf, rng, j.call(0.002), 4800.0, 0.8)
+			_grains(buf, rng, 0.0, j.call(0.4), 26, j.call(3600.0), 0.3)
+			_ring(buf, 0.02, j.call(2400.0), 0.4, 0.25)
 		"toad_croak":
 			# A deep throat-sac croak: a low pulsed buzz that swells, a hollow gulp under it.
 			var f: float = j.call(78.0, 0.1)

@@ -740,6 +740,18 @@ const ENEMIES := {
 	"Rootstalker":  {"role": "melee", "element": Enums.Element.GROUND,
 		"stats": [95, 0, 27, 48, 32, 10, 48], "growth": [13, 0, 2.5, 2.3, 1.6, 0.5, 0.8],
 		"color": Color(0.36, 0.27, 0.17), "speed": 5.5, "radius": 0.55, "height": 1.5, "reward": 1.1},
+	# Step 305 (PLAN-region4 R4-09): the three Royal guards. Sun, Moon and Star, one per sanctum.
+	# The Dawn Lion pounces and its glare heats you; the Tidemoth pulses gravity rings; the Starstag
+	# links star nodes with constellation lines.
+	"Dawn Lion":    {"role": "melee", "element": Enums.Element.FIRE,
+		"stats": [210, 0, 36, 64, 44, 14, 40], "growth": [24, 0, 3.2, 3.4, 2.2, 0.7, 0.6],
+		"color": Color(0.86, 0.62, 0.26), "speed": 3.6, "radius": 0.8, "hit": 0.95, "height": 1.6, "reward": 1.8},
+	"Tidemoth":     {"role": "ranged", "element": Enums.Element.WATER,
+		"stats": [120, 30, 26, 46, 52, 14, 46], "growth": [14, 1.5, 2.4, 2.2, 2.6, 0.8, 0.7],
+		"color": Color(0.62, 0.58, 0.82), "speed": 3.2, "radius": 0.5, "hit": 0.9, "height": 1.9, "reward": 1.6},
+	"Starstag":     {"role": "ranged", "element": Enums.Element.THUNDER,
+		"stats": [190, 20, 32, 60, 50, 14, 38], "growth": [22, 1, 3.0, 3.2, 2.6, 0.8, 0.6],
+		"color": Color(0.74, 0.8, 0.9), "speed": 2.8, "radius": 0.55, "hit": 0.62, "height": 2.9, "reward": 1.8},
 	# Step 221 (PLAN-region3 R3-05): region 3's first two robots. The Sentry is a rooted security
 	# turret (a laser sight line that locks and fires a heavy shot, plated in front, soft behind);
 	# the Bulwark a loader mech with a front shield, four plates, a ground-pound and a charge.

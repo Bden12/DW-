@@ -116,7 +116,7 @@ const DATA := {
 		"special": "none", "special_range": [0.0, -1.0], "special_cd": [99.0, 99.0], "tell": 0.8},
 	"Mender": {"duty": "mend", "pattern": "support", "sight": 11.0, "cone": 360.0, "hearing": 8.0, "notice": 0.4,
 		"leash": 20.0, "turn": 6.0, "band": [8.0, 11.5], "call": 12.0, "underling": true, "no_squad": true,
-		"bolt_cd": 99.0, "no_bolt": true, "blink_range": 3.5, "blink_cd": 5.0,
+		"bolt_cd": 3.2, "no_bolt": true, "blink_range": 3.5, "blink_cd": 5.0,
 		"special": "none", "special_range": [0.0, -1.0], "special_cd": [99.0, 99.0], "tell": 0.8},
 	# The first commander (GDD 17 C). behind: metres behind its squad's middle; engage: it steps
 	# in to fight when you're this close. Its basic is a staff string (three blows after one
@@ -219,6 +219,31 @@ const DATA := {
 		"tongue_min": 4.5, "tongue_length": 11.0, "tongue_width": 1.0, "tongue_tell": 0.95,
 		"tongue_mult": 0.45, "tongue_recover": 1.1, "pull_time": 0.55, "pull_speed": 12.0, "pull_stop": 2.0,
 		"slam_tell": 0.75, "slam_ahead": 1.9, "slam_radius": 1.8, "slam_mult": 1.6, "slam_open": 1.3},
+	# Step 305 (PLAN-region4 R4-09): the Royal guards (RoyalGuards holds their moves). No drag or push
+	# ever carries you past `edge_pad` m of an isle edge (RoyalGuards.safe_step).
+	# Dawn Lion: a sunlit pouncer. Its glare (glare_range m, glare_half degrees either side of its
+	# facing, a clear line) heats you: glare_time s inside and you Burn; shade is safe.
+	"Dawn Lion": {"pack_roles": ["striker", "brute"], "pattern": "brute", "sight": 10.0, "cone": 150.0, "hearing": 6.0, "notice": 0.5,
+		"leash": 16.0, "turn": 4.0, "ring": 3.4, "reach": 2.0, "windup": 0.55, "recover": 0.8,
+		"glare_range": 7.0, "glare_half": 32.0, "glare_time": 1.5, "glare_decay": 2.0,
+		"special": "lion_pounce", "special_range": [3.0, 10.0], "special_cd": [4.0, 6.0], "tell": 1.0,
+		"pounce_range": 8.0, "pounce_flight": 0.35, "pounce_radius": 2.2, "pounce_mult": 1.6, "pounce_recover": 1.3},
+	# Tidemoth: drifts at range and pulses a gravity ring under itself: the red ring (tell) fills, you
+	# are pulled toward its centre for pull_time s, then pushed out for push_time s, and the centre hurts.
+	"Tidemoth": {"pack_roles": ["shooter"], "pattern": "orbit", "hover": true, "sight": 13.0, "cone": 360.0, "hearing": 6.0, "notice": 0.4,
+		"leash": 20.0, "turn": 6.0, "orbit": 9.0, "bolt_cd": 3.2,
+		"special": "gravity_ring", "special_range": [4.0, 13.0], "special_cd": [5.0, 7.0], "tell": 1.1,
+		"ring_radius": 5.0, "pull_time": 1.4, "pull_speed": 6.0, "pull_stop": 1.4, "push_time": 0.5, "push_speed": 9.0,
+		"core_radius": 1.6, "core_mult": 1.3, "ring_recover": 1.0, "edge_pad": 1.2},
+	# Starstag: roots at mid range, plants node_count star nodes round you (node_radius m) and links them
+	# with constellation lines that go live one after another (line_tell s warning each, line_live s live).
+	# Break a node (a blow, a shot, the hook) and its lines go dark.
+	"Starstag": {"pack_roles": ["pinner", "shooter"], "pattern": "caster", "sight": 12.0, "cone": 160.0, "hearing": 6.0, "notice": 0.6,
+		"leash": 18.0, "turn": 3.5, "band": [5.5, 9.0], "bolt_cd": 2.6, "puff_range": 2.6, "puff_cd": 4.0, "puff_tell": 0.6, "puff_radius": 2.4,
+		"ring": 4.0, "reach": 2.4, "windup": 0.7, "recover": 1.0,
+		"special": "constellation", "special_range": [4.0, 11.0], "special_cd": [6.0, 8.0], "tell": 1.2,
+		"node_count": 3, "node_radius": 5.0, "line_tell": 0.9, "line_live": 0.3, "line_width": 1.0, "line_mult": 1.0,
+		"line_recover": 1.4, "edge_pad": 1.2},
 	# Step 221 (PLAN-region3 R3-05, GDD 14). The Sentry: a robot (family) that never moves. Idle, it sweeps a
 	# sight cone (sweep degrees either side of home) and, if it sees you first, raises the alarm
 	# (Enemy.alarm_seen, group "alarm_listeners"). Awake, it tracks you with a thin red sight line for the
