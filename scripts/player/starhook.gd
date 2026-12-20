@@ -1,0 +1,154 @@
+class_name Starhook
+extends RefCounted
+## The Starhook's flight (step 299, plan row R4-02; GDD 03 "Tools"). One per player. States: IDLE, FLY
+## (a smoothed arc to the anchor's hang point, 0.35-0.6 s), HANG (hold HOOK_HANG s: chain the next anchor or
+## drop). The flight is driven by velocity, never by setting the position: walls stop it and VisualSmoother
+## sees continuous motion. No invulnerability in any state (GDD 03: no dodge, no dash, no stamina).
+
+enum Phase { IDLE, FLY, HANG }
+
+var phase := Phase.IDLE
+var anchor: StarAnchor
+var chain := 0            # anchors grabbed since the last time you stood on something
+var _t := 0.0
+var _total := 1.0
+var _from := Vector3.ZERO
+var _to := Vector3.ZERO
+var _stall := 0
+var _planned := Vector3.INF
+
+
+func active() -> bool:
+	return phase != Phase.IDLE
+
+
+# --- Pure maths (unit tests call these) ---------------------------------------------------------------
+
+## Flight time for a hop of `dist` m: longer for farther anchors, so the step stays short.
+static func flight_time(dist: float) -> float:
+	return lerpf(Tuning.HOOK_FLIGHT_MIN, Tuning.HOOK_FLIGHT_MAX, clampf(dist / Tuning.HOOK_RANGE, 0.0, 1.0))
+
+
+## A point on the flight, s in 0..1: eased along the line plus a small rise in the middle.
+static func arc_point(from: Vector3, to: Vector3, s: float) -> Vector3:
+	s = clampf(s, 0.0, 1.0)
+	var e := s * s * (3.0 - 2.0 * s)
+	var rise := minf(Tuning.HOOK_ARC_RISE, from.distance_to(to) * 0.12)
+	return from.lerp(to, e) + Vector3.UP * rise * sin(PI * s)
+
+
+## The largest move in one physics step of a flight over `dist` m (the unit test keeps it under the smoother's snap).
+static func peak_step(dist: float, dt: float = 1.0 / 60.0) -> float:
+	var T := flight_time(dist)
+	var from := Vector3.ZERO
+	var to := Vector3(dist, 0, 0)
+	var worst := 0.0
+	var n := int(ceil(T / dt))
+	for i in n:
+		worst = maxf(worst, arc_point(from, to, float(i + 1) / n).distance_to(arc_point(from, to, float(i) / n)))
+	return worst
+
+
+## The best anchor for a player at `from` facing `facing` (flat, unit): in range, inside the cone, not blocked
+## by a wall (skipped when `world` is null), nearest to the facing line first. `exclude` is the one you hang from.
+static func pick(world: World3D, from: Vector3, facing: Vector3, anchors: Array, exclude: StarAnchor = null) -> StarAnchor:
+	var best: StarAnchor = null
+	var best_score := INF
+	var eye := from + Vector3(0, 1.0, 0)
+	for a in anchors:
+		if a == exclude or not (a is StarAnchor) or not a.active:
+			continue
+		var to: Vector3 = a.global_position - eye
+		var d := to.length()
+		if d > Tuning.HOOK_RANGE or d < 0.5:
+			continue
+		var flat := Vector3(to.x, 0, to.z)
+		var ang := 0.0
+		if flat.length() > 0.5:
+			ang = rad_to_deg(facing.angle_to(flat.normalized()))
+		if ang > Tuning.HOOK_CONE_DEG:
+			continue
+		if world != null and Projectile.blocked(world, eye, a.global_position):
+			continue
+		var score := ang + d * 0.5
+		if score < best_score:
+			best_score = score
+			best = a
+	return best
+
+
+## Sizing check for a set of anchor positions in route order (the course's own rules, like JumpCourse.validate):
+## each gap at most HOOK_RANGE, and the chain no longer than HOOK_CHAIN_MAX without a platform. `rests` lists
+## the indices after which a platform stands. Returns problems ("" none).
+static func validate(points: Array, rests: Array = []) -> Array[String]:
+	var out: Array[String] = []
+	var run := 0
+	for i in points.size():
+		run += 1
+		if i > 0 and points[i].distance_to(points[i - 1]) > Tuning.HOOK_RANGE:
+			out.append("gap %d-%d is %.1f m (max %.0f)" % [i - 1, i, points[i].distance_to(points[i - 1]), Tuning.HOOK_RANGE])
+		if run > Tuning.HOOK_CHAIN_MAX:
+			out.append("chain passes %d anchors without a platform at %d" % [Tuning.HOOK_CHAIN_MAX, i])
+		if i in rests:
+			run = 0
+	return out
+
+
+# --- In play ------------------------------------------------------------------------------------------
+
+## Starts (or chains) a flight to `a`. `pos` is the player's feet.
+func begin(a: StarAnchor, pos: Vector3) -> void:
+	anchor = a
+	_from = pos
+	_to = a.hang_point()
+	_total = flight_time(_from.distance_to(_to))
+	_t = 0.0
+	_stall = 0
+	_planned = pos
+	chain += 1
+	phase = Phase.FLY
+
+
+func cancel() -> void:
+	phase = Phase.IDLE
+	anchor = null
+	_planned = Vector3.INF
+
+
+## Called when you stand on something again: the chain count starts over.
+func landed() -> void:
+	chain = 0
+
+
+## One physics step: returns the velocity the body should have (move_and_slide follows) and moves the phases
+## on. `pos` is the body now. `done` flips phase to IDLE when the hang ends or the flight is blocked.
+func drive(pos: Vector3, delta: float) -> Vector3:
+	match phase:
+		Phase.FLY:
+			if _planned != Vector3.INF and pos.distance_to(_planned) > Tuning.HOOK_STALL_DIST:
+				_stall += 1
+				if _stall >= 2:   # a wall holds you: let go and fall
+					cancel()
+					return Vector3.ZERO
+			else:
+				_stall = 0
+			_t += delta
+			var s := _t / _total
+			_planned = arc_point(_from, _to, s)
+			var v := (_planned - pos) / delta
+			if s >= 1.0:
+				phase = Phase.HANG
+				_t = 0.0
+				_planned = _to
+			return v
+		Phase.HANG:
+			_t += delta
+			if _t >= Tuning.HOOK_HANG:
+				cancel()
+				return Vector3.ZERO
+			return (_to - pos) * MoveFeel.smooth(14.0, delta) / delta
+	return Vector3.ZERO
+
+
+func hang_time_left() -> float:
+	return maxf(Tuning.HOOK_HANG - _t, 0.0) if phase == Phase.HANG else 0.0

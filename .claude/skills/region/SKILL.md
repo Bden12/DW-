@@ -33,6 +33,9 @@ note when a step is left half done. Design lives in GDD 09 (Field areas, Dungeon
 Steps 1-3 can run in parallel sessions (different folders); 5-6 need 3-4; 7 needs everything.
 The table's # and the plan's rows are **not** git step numbers. A prompt for a new session says "take the next free step number from `tools/sh/branches.sh`; name the plan row", never a fixed number.
 
+## Anchors (step 302: region 4 framework)
+- A region with several dungeons: `RegionDef.dungeons: Array[DungeonDef]` (`dungeon_def.gd`: `key` = the bot's `--at` name `sun|moon|star|citadel`, `records_id`, `seal_flag`, `requires` = `quests_done` flags, `is_open(p)`); `RegionDef.dungeon(k)`, `dungeon_band_for_key(k, mode)`. Regions 1-3 leave it empty. `RegionDef.skyreach()` (unlisted; single-dungeon fields name the citadel, `dungeon_script = null`, `unlock_after` the Crucible); ids/seals/bands in `SkyreachField` (placeholder until R4-13); `Tuning.SKYREACH_LEVEL_BONUS`; fixture `skyreach_entry.json`; bot `_report_skyreach`; test `test_skyreach_region.gd`. TestArena does not pick a dungeon by key yet: R4-15 teaches it.
+
 ## Anchors (step 232: region 3 on the portal)
 - `RegionDef.aetherworks().listed = true` (shut until the Hollow's clear, `unlock_text`); hidden Ledger goals `aetherworks_stone` / `aetherworks_siege` in `Goals.all()` (the Crucible's come with R3-17); test `test_aetherworks_region.gd` `test_portal_entry_and_goals_step_232`.
 

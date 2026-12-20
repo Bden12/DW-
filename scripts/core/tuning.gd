@@ -119,6 +119,12 @@ const SZ_OPEN_GAUGE := 2.0
 const SZ_ARRAY_SHARE := 0.12
 const SZ_FLARE_TELL := 0.9
 const SZ_COIL_TELL := 0.8
+## Step 299 (R4-04): the Royal move kit (`BossMove`). Comet Charge (the Astrarch's, borrowed by the Zenith Sovereign): the red
+## lane's tell (never shortened), the dash, the pin after a miss, and the blow's share of the boss's hit. Plan: PLAN-region4 "The Royals".
+const RK_COMET_TELL := 0.8
+const RK_COMET_DASH := 0.45
+const RK_COMET_PIN := 1.6
+const RK_COMET_BLOW := 2.0
 ## Step 258 (R3-17): its repair drones (while the emitter array is whole, SZ_DRONE_COUNT fly in at each SZ_DRONE_STEP
 ## of max HP lost, up to SZ_DRONE_MAX calls; each tethers SZ_DRONE_TETHER s, and a tether that holds drains the break
 ## gauge to SZ_DRONE_DRAIN of itself) and Meltdown's pace (the lunge's dash x SZ_FERAL_DASH; tells stay as they are).
@@ -185,6 +191,21 @@ const HITSTOP_SCALE := 0.6
 const JUMP_SPEED := 8.0
 const JUMP_AIR_MULT := 1.3
 const JUMP_COYOTE := 0.1             # seconds after leaving a ledge in which a jump still works
+## Starhook (step 299, plan row R4-02; GDD 03 "Tools"): the Tool action zips you to a star anchor within
+## HOOK_RANGE m in front of you. The flight lasts HOOK_FLIGHT_MIN..MAX s (longer for farther anchors) along a
+## short arc of at most HOOK_ARC_RISE m, driven by velocity so walls still stop you; you then hang HOOK_HANG s
+## (the window to chain or drop) HOOK_HANG_DROP m below the anchor. A chain of more than HOOK_CHAIN_MAX
+## anchors needs a platform. No invulnerability at any point (GDD 03: no dodge). HOOK_STALL_DIST: how far
+## behind the planned path a wall may hold you before the hook lets go.
+const HOOK_RANGE := 14.0
+const HOOK_FLIGHT_MIN := 0.35
+const HOOK_FLIGHT_MAX := 0.6
+const HOOK_HANG := 0.6
+const HOOK_HANG_DROP := 1.6
+const HOOK_ARC_RISE := 1.5
+const HOOK_CONE_DEG := 65.0
+const HOOK_CHAIN_MAX := 5
+const HOOK_STALL_DIST := 0.8
 ## Jump courses (step 124; GDD 09 Jump courses): route gaps at most JUMP_GAP_MAX m edge to edge
 ## (optional sections up to JUMP_GAP_OPTIONAL), rises at most JUMP_RISE_MAX, landings at least
 ## JUMP_LAND_DEPTH deep; a spore vent throws you VENT_LIFT m up. A fall costs FALL_HP_SHARE of max
@@ -712,6 +733,10 @@ const GLOAMFEN_LEVEL_BONUS := [6, 6, 6, 6]
 ## mode, so Normal meets the Grounds at 38-43 and the Crucible at 38-52 (R3-19's balance pass may move it).
 ## One value per Enums.Mode.
 const AETHERWORKS_LEVEL_BONUS := [8, 8, 8, 8]
+## Region 4 (docs/PLAN-region4.md D5, R4-01): added to the Skyreach field's and all four dungeons' bands on every
+## mode: Normal meets the field at 54-58, the Dawn Sanctum 55-60, Moonwell and Starfall 58-63, the Citadel 62-68.
+## R4-27's balance pass sets the real numbers from the measured arrival level. One value per Enums.Mode.
+const SKYREACH_LEVEL_BONUS := [20, 20, 20, 20]
 ## Step 45 (C): regular enemies (not bosses or mini-bosses) hit ×0.65 on every mode: 30% more of
 ## them, each taking 2-4+ blows, had doubled the damage taken. Raised to ×0.70 with the skilled-
 ## player targets (GDD 09 Balance model), cut to ×0.63 after the weapon -15% pass, and raised 15%
