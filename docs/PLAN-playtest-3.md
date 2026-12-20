@@ -132,7 +132,7 @@ Playtest note: "Patient 9 basically was a pushover, was neat but basically got 3
 scripts/enemies/patient_nine.gd and its pen in scripts/world/crucible.gd. HP x5 through Tuning (hits to kill was 47 per docs/handoff/r3-19-balance.md; "3 hit" suggests the player's build — check both). Add two telegraphed attacks that use the pen and pipes, and a phase change at 50% that changes the arena (GDD 18: tell → attack → opening). Propose the two attacks in two lines before building. Update tests/unit/test_patient_nine.gd and the bot check "Patient Nine fought in its pen". Check: unit tests, --region aetherworks --at dungeon; report the new hits-to-kill and fight time. verify-and-ship.
 ```
 
-### E4 Custodian: more going on (batch C, after E3)
+### E4 Custodian: more going on (batch C, after E3) - Step 291
 ```
 Use lean-session and session-sync. Claim the next free step. Skills: enemy-kind. Wait for E1 (BossAdds) and E3 (crucible.gd) to be on main.
 Playtest note: "Basically all of the bosses in the 3rd dungeon need a lot more going on."

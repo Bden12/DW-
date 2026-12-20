@@ -169,3 +169,44 @@ func test_phase_two_at_half_health() -> void:
 	e.receive({"damage": int(e.max_hp * 0.2), "crit": false, "blocked": false, "dot": false})
 	check(e.phase2, "below half health: phase 2")
 	_free([e, pc])
+
+
+func test_half_health_gate_makes_it_immune_until_the_elites_die() -> void:
+	var pc := _player(Vector3(0, 0, 1800))
+	var e := _custodian(Vector3(3, 0, 1800), pc)
+	e.hold = true
+	e.hp = e.max_hp * 0.55
+	e.receive({"damage": int(e.max_hp * 0.2), "crit": false, "blocked": false, "dot": false})
+	check(e.gated(), "at half health the gate is up")
+	check(e.gate_text() == "Destroy the elites: %d/%d" % [Tuning.CUSTODIAN_GATE[0], Tuning.CUSTODIAN_GATE[0]],
+		"the bar line reads %s" % e.gate_text())
+	check(Tuning.CUSTODIAN_GATE.size() == Enums.Mode.size(), "one gate size per mode")
+	var hp := e.hp
+	e.receive({"damage": 500, "crit": false, "blocked": false, "dot": false})
+	check(e.hp == hp, "immune while gated")
+	var opened := [0]
+	e.gate_open.connect(func(): opened[0] += 1)
+	e.gate_adds._owed = 0
+	for a in e.gate_adds.adds:
+		a.free()
+	e.gate_adds.adds.clear()
+	var t := e.gate_adds
+	t.adds.append(null)   # a tracker with one add that has since died
+	t._physics_process(0.05)
+	check(opened[0] == 1 and not e.gated(), "the shield drops when the elites are gone")
+	check(e._vent_due, "it vents at once")
+	e.receive({"damage": 100, "crit": false, "blocked": false, "dot": false})
+	check(e.hp < hp, "it takes damage again")
+	_free([e, pc])
+
+
+func test_stomp_and_rain_are_telegraphed_blows() -> void:
+	var pc := _player(Vector3(0, 0, 1800))
+	var e := _custodian(Vector3(8, 0, 1800), pc)
+	e._cu_stomp()
+	check(_telegraphs().size() == 3, "stomp: three red circles")
+	_free([e])
+	e = _custodian(Vector3(8, 0, 1800), pc)
+	e._cu_rain()
+	check(_telegraphs().size() == Tuning.CU_RAIN_COUNT, "rain: %d circles" % _telegraphs().size())
+	_free([e, pc])

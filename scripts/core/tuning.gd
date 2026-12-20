@@ -69,6 +69,14 @@ const PN_LIVE_TIME := 12.0
 const CU_VENT := 2.5
 const CU_OPEN_MULT := 1.5
 const CU_OPEN_GAUGE := 2.0
+## Playtest 3 E4: at half health it shields (immune) while CUSTODIAN_GATE[mode] Elites live (Enemy.begin_elite_gate);
+## new attacks: Piston stomp (phase 1) and Static rain (phase 2), tells never shortened.
+const CUSTODIAN_GATE := [3, 4, 5, 6]   # one per Enums.Mode
+const CU_STOMP_TELL := 1.0
+const CU_STOMP_RADIUS := 2.6
+const CU_RAIN_TELL := 1.3
+const CU_RAIN_RADIUS := 2.2
+const CU_RAIN_COUNT := 5
 ## The Gloam Matriarch (Blightroot Hollow's boss, step 156; GDD 18): after a belly-flop she sinks to
 ## the hips in the mud for MATRIARCH_SUNK[phase] s, the opening her own move makes (x OPEN_MULT,
 ## break gauge x2, the venom sac in reach from every side); a missed tongue lodges for

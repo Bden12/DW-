@@ -17,7 +17,9 @@ extends Enemy
 enum Cu { NONE, PLANT, SWEEP, VENT, TOPPLED }
 
 const MODEL_SCALE := 2.0
-const MOVES := ["lockdown", "sweep", "sweep"]
+const MOVES := ["lockdown", "sweep", "stomp", "sweep"]
+const MOVES2 := ["lockdown", "rain", "sweep", "stomp", "rain", "sweep"]   # phase 2 adds Static rain
+const GATE_KINDS := ["Gristlehop", "Cablestalker", "Splicerling"]
 const LOCK_TELL := 1.2
 const LOCK_RADIUS := [10.0, 5.5]      # the ring's start and end radius (phase 1)
 const LOCK_RADIUS2 := [9.0, 4.2]      # phase 2
@@ -101,11 +103,20 @@ func receive(result: Dictionary, from: Node = null) -> void:
 		return
 	if not was_half and hp <= max_hp * 0.5:
 		phase2 = true
+		if Tuning.CUSTODIAN_GATE.size() > mode and not gated():
+			begin_elite_gate(GATE_KINDS, int(Tuning.CUSTODIAN_GATE[mode]))
+			# The shield drops when the last elite dies: it vents at once, the opening that move makes.
+			if not gate_open.is_connected(_cu_gate_opened):
+				gate_open.connect(_cu_gate_opened)
 		if is_inside_tree():
 			popup_text("Overdrive!", Color(1.0, 0.6, 0.3))
 	if cu == Cu.VENT and not result.get("dot", false):
 		open_hits += 1
 	_cu_gauge(taken * (Tuning.CU_OPEN_GAUGE if cu == Cu.VENT else 1.0))
+
+
+func _cu_gate_opened() -> void:
+	_vent_due = not is_dead()
 
 
 func _cu_gauge(amount: float) -> void:
@@ -208,12 +219,15 @@ func _special_range() -> float:
 
 func _start_special() -> void:
 	_special_cd = rng.randf_range(float(profile.special_cd[0]), float(profile.special_cd[1])) * windup_mult
-	var move: String = MOVES[_move_index % MOVES.size()]
+	var order: Array = MOVES2 if phase2 else MOVES
+	var move: String = order[_move_index % order.size()]
 	_move_index += 1
-	if move == "lockdown" and is_instance_valid(ring):
-		move = "sweep"   # one ring at a time
+	if move == "lockdown" and (is_instance_valid(ring) or gated()):
+		move = "sweep"   # one ring at a time; none while it is shielded (its vent would open nothing)
 	match move:
 		"lockdown": _cu_lockdown()
+		"stomp": _cu_stomp()
+		"rain": _cu_rain()
 		_: _cu_sweep()
 
 
@@ -280,6 +294,58 @@ func _cu_clear() -> void:
 	_cu_beam_off()
 	if is_instance_valid(ring):
 		ring.end()
+
+
+# --- Piston stomp (phase 1) and Static rain (phase 2; playtest 3 E4) -------------------------------------
+## Stomp: three red circles march toward you (0.3 s apart), each a blow of its own; walk sideways. Then it
+## stands planted: the opening.
+func _cu_stomp() -> void:
+	var dir := _aim()
+	face(dir, 1.0, 1000.0)
+	cu = Cu.PLANT
+	_state = State.SPECIAL
+	_timer = Tuning.CU_STOMP_TELL + 0.6
+	_stop()
+	animate("cu_plant", Tuning.CU_STOMP_TELL)
+	for i in 3:
+		_cu_blast(global_position + dir * (3.5 + 3.0 * i), Tuning.CU_STOMP_RADIUS, Tuning.CU_STOMP_TELL + 0.3 * i, 1.2)
+	_queued = func(): _cu_done(1.4 * windup_mult)
+	if is_inside_tree():
+		Sfx.play("sentry_ping", global_position, 0.0, 0.5)
+
+
+## Rain: one circle on you and four more round the arena, all landing together after the long tell.
+func _cu_rain() -> void:
+	cu = Cu.PLANT
+	_state = State.SPECIAL
+	_timer = Tuning.CU_RAIN_TELL
+	_stop()
+	animate("cu_plant", Tuning.CU_RAIN_TELL)
+	var c := _centre()
+	var spots: Array[Vector3] = []
+	if is_instance_valid(target):
+		spots.append(target.global_position)
+	while spots.size() < Tuning.CU_RAIN_COUNT:
+		var a := rng.randf() * TAU
+		spots.append(c + Vector3(cos(a), 0, sin(a)) * rng.randf_range(2.0, 8.0))
+	for at in spots:
+		_cu_blast(at, Tuning.CU_RAIN_RADIUS, Tuning.CU_RAIN_TELL, 1.3)
+	_queued = func(): _cu_done(1.2 * windup_mult)
+	if is_inside_tree():
+		Sfx.play("shock_zap", global_position, -2.0, 0.7)
+
+
+func _cu_blast(at: Vector3, radius: float, tell: float, mult: float) -> void:
+	var t := AttackTelegraph.circle(get_parent(), Vector3(at.x, 0.0, at.z), radius, tell)
+	t.landed.connect(func(c: Vector3, r: float):
+		if not is_inside_tree() or is_dead():
+			return
+		get_tree().call_group("camera_rig", "add_trauma", 0.25)
+		Sfx.play("shock_zap", c, -3.0, 0.9)
+		ImpactFx.burst(get_parent(), c + Vector3(0, 0.15, 0), Vector3.UP, Color(0.6, 0.85, 1.0), 8)
+		for pc in _players_where(func(p): return AttackTelegraph.point_in_circle(p.global_position, c, r, p.telegraph_margin())):
+			_deal(pc, DamageCalc.unblockable(stats.strength * dmg_mult * mult, pc.stats.spirit,
+				pc.stats.get_res(Enums.Element.THUNDER)), false))
 
 
 # --- Vent -----------------------------------------------------------------------------------------------

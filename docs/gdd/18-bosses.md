@@ -49,6 +49,7 @@ Knight, Black Myth: Wukong, Death's Gambit, Saros, Monster Hunter):
 - **Three phases**, each adding a mechanic and changing the arena, announced by a roar.
 - **The dungeon's hazards come back** in the arena, combined: the boss is the final exam of the
   dungeon's theme (GDD 14, "teach then combine").
+- **Elite gate (reusable, step 291):** `Enemy.begin_elite_gate(kinds, count)` shields the boss (Immune, blue shell) until `BossAdds` are all dead; `gate_text()` feeds the boss bar ("Destroy the elites: n/N"); `gate_open` fires when it drops. First user: the Custodian; Specimen Zero reuses it.
 - **No padding adds.** A boss may summon adds only when they gate something (a shield, a gate, a phase)
   or carry a mechanic, or are the fight's deliberate pressure (the Thornwarden's elites, scaling +1 per
   difficulty step). All go through the shared `BossAdds` helper (`scripts/enemies/boss_adds.gd`): elites
@@ -360,7 +361,7 @@ crossing rather than the only one (R3-17 can sink the quarters' edges if the fig
 | Kind | mini-boss | mini-boss | boss |
 | HP (base +per level) | 1,150 +100 | 1,350 +115 | 3,900 +250 |
 | Opening its move creates | stuck half out of a tank after a missed pipe run | open back after its Lockdown vent | break gauge, then the emitter array |
-| Phases | 2 (graft surge below half) | rotating moves | 3 (1 / 0.65 / 0.3), Meltdown last |
+| Phases | 2 (graft surge below half) | 2 (below half: Static rain and an elite gate, 3-6 Elites by mode) | 3 (1 / 0.65 / 0.3), Meltdown last |
 | Bot fight | ~38 s | ~77 s | ~61 s (R3-19, player Lv 52; the Matriarch 70-90 s) |
 | Drop | Override Key | its unique | Zero Core, Epic or better first clear |
 

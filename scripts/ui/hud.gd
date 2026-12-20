@@ -703,7 +703,10 @@ func _update_boss() -> void:
 	var lev := boss as SpireLeviathan
 	var gm := boss as GloamMatriarch
 	_break_bar.visible = lev != null or gm != null
-	_boss_state.visible = lev != null or gm != null
+	var gate := boss.gate_text()
+	_boss_state.visible = lev != null or gm != null or gate != ""
+	if gate != "":
+		_boss_state.text = gate
 	if gm:
 		ph = "   ·   %s" % gm.phase_name().to_upper()
 		_break_bar.set_value(gm.break_max if gm.stage == GloamMatriarch.Stage.TOPPLED else gm.break_gauge, gm.break_max)

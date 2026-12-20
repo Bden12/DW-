@@ -2949,6 +2949,9 @@ func apply_status(kind: Enums.Status, hit_damage: float = 0.0, add_stack: bool =
 
 func receive(result: Dictionary, from: Node = null) -> void:
 	_hit_from = (from as Node3D).global_position if from is Node3D else Vector3.INF
+	if gated():
+		_gate_block(result)
+		return
 	if shielded() and not result.get("heal", false):
 		_shield_block(result)
 		return
@@ -3441,6 +3444,58 @@ func shielded() -> bool:
 	var w: Variant = underling.get_ref()
 	return w is Enemy and EnemyProfiles.underling_duty((w as Enemy).kind) == &"ward" and not (w as Enemy).is_dead() \
 		and not (w as Enemy).is_queued_for_deletion()
+
+
+# --- Elite gate (playtest 3 E4; reused by E5): a boss is immune while the elites it called live ---------------
+## `begin_elite_gate(kinds, count)`: calls `count` Elites round it (BossAdds), turns it invulnerable in a blue shell
+## (hits show "Immune", never 0; no heal) until they are all dead, then `gate_open` fires once. The boss bar reads
+## `gate_text()` ("Destroy the elites: n/N"; the HUD shows it for any boss that returns one). The boss decides what
+## to do when it opens (the Custodian vents).
+signal gate_open
+
+var gate_adds: BossAdds
+var _gate_total := 0
+
+
+func begin_elite_gate(kinds: Array, count: int) -> BossAdds:
+	if gate_adds != null or count <= 0 or not is_inside_tree():
+		return gate_adds
+	_gate_total = count
+	gate_adds = BossAdds.call_in(self, kinds, count)
+	gate_adds.all_dead.connect(_end_elite_gate)
+	if shield <= 0.0:
+		_build_shield_mesh()
+	popup_text("Shielded!", Color(0.55, 0.8, 1.0))
+	return gate_adds
+
+
+func gated() -> bool:
+	return gate_adds != null and is_instance_valid(gate_adds) and not gate_adds.is_queued_for_deletion()
+
+
+func gate_text() -> String:
+	return "Destroy the elites: %d/%d" % [gate_adds.alive(), _gate_total] if gated() else ""
+
+
+func _end_elite_gate() -> void:
+	gate_adds = null
+	if shield <= 0.0 and _shield_mesh:
+		_shield_mesh.queue_free()
+		_shield_mesh = null
+	if not is_dead():
+		popup_text("Shield down!", Color(1.0, 0.95, 0.6))
+		gate_open.emit()
+
+
+func _gate_block(result: Dictionary) -> void:
+	if result.get("dot", false) or result.get("hazard", false) or result.get("heal", false):
+		return
+	if _shield_ping_t <= 0.0:
+		_shield_ping_t = 0.3
+		popup_text("Immune", Color(0.55, 0.8, 1.0))
+		_flicker_shell()
+		if is_inside_tree():
+			Sfx.play("ward_block", global_position + Vector3(0, 1.2, 0), -4.0, size_pitch())
 
 
 ## A commander, or a leader that brings a Warden or Mender without commanding a squad (step 240).
