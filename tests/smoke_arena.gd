@@ -1333,7 +1333,7 @@ func _walk_to(player: Node3D, p: Vector3) -> void:
 	elif is_instance_valid(arena.field) and arena.field.contains(pos) and _on_course(pos):
 		target = p   # on a jump course's pad or ledge: walk straight, the nav would step off it
 	elif arena.field is AetherworksField and (arena.field as AetherworksField).runs != null \
-			and (arena.field as AetherworksField).runs.near_corridor(pos, 1.0) or (arena.field as AetherworksField).runs.near_corridor(p, 1.0):
+			and ((arena.field as AetherworksField).runs.near_corridor(pos, 1.0) or (arena.field as AetherworksField).runs.near_corridor(p, 1.0)):
 		target = p   # inside a laser run's walls (step 300): its own line, the nav goes round the corridor
 	elif is_instance_valid(arena.field) and arena.field.contains(pos):
 		var f: FieldArea = arena.field
