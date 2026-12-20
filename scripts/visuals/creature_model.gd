@@ -508,9 +508,11 @@ func _read_mover(delta: float) -> void:
 		_vel_local = _vel_local.lerp(Vector3.ZERO, MoveFeel.smooth(10.0, delta))
 		return
 	var v: Vector3 = mover.velocity
+	# Leaving the ground needs real vertical speed (no flicker on bumps); once up, it stays up until
+	# the floor is touched (step 278: the hang at the apex, |vy| ~ 0, no longer read as a landing).
 	var in_air: bool = mover is CharacterBody3D and not (mover as CharacterBody3D).is_on_floor() \
-		and not flyer and absf(v.y) > 0.3
-	_air = lerpf(_air, 1.0 if in_air else 0.0, clampf((14.0 if in_air else 18.0) * delta, 0.0, 1.0))
+		and not flyer and (absf(v.y) > 0.3 or _was_air)
+	_air = lerpf(_air, 1.0 if in_air else 0.0, MoveFeel.smooth(14.0 if in_air else 18.0, delta))
 	_air_up = lerpf(_air_up, clampf(v.y / 5.0, -1.0, 1.0), MoveFeel.smooth(12.0, delta))
 	if _was_air and not in_air and _air > 0.2:
 		_settle.kick(1.8)     # landing: a soft rock forward

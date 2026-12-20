@@ -96,6 +96,7 @@ var _embers: Array = []
 var _weave_t := 0.0
 var _slow_cur := 1.0
 var _coyote := 0.0
+var _air_mult := 1.0                # jump pace share, eased back to 1 after landing
 var _trail_from := Vector3.INF     # step 250 (Ember Trail): where the last fire patch was laid
 var _walk_vel := Vector3.ZERO      # walking velocity (flat), eased by MoveFeel.step_velocity
 var _attack_buf := 0.0             # seconds an early attack press stays queued
@@ -121,6 +122,13 @@ var _window_age := 9.0
 var _shield: MeshInstance3D
 ## Parries landed (for tests and the bot).
 var parries: int = 0
+
+
+## Step 278: stick to the ground down slopes and small drops (no flicker into the air pose, no lost
+## coyote time) and keep the same pace up and down a slope.
+func _ready() -> void:
+	floor_snap_length = Tuning.FLOOR_SNAP
+	floor_constant_speed = true
 
 
 func setup(p: PlayerProgress, f: CreatureFormDef) -> void:
@@ -675,7 +683,12 @@ func _physics_process(delta: float) -> void:
 	slow = _slow_cur
 	if _jolt_t > 0.0:
 		slow = 0.0   # staggered by a jolt (you can still raise your guard)
-	var air := Tuning.JUMP_AIR_MULT if not is_on_floor() and _airborne else 1.0
+	# The air pace comes on at takeoff and carries out of a landing (step 278).
+	if not is_on_floor() and _airborne:
+		_air_mult = Tuning.JUMP_AIR_MULT
+	else:
+		_air_mult = move_toward(_air_mult, 1.0, Tuning.LAND_CARRY_EASE * delta)
+	var air := _air_mult
 	# Walking velocity speeds up, stops and turns at set rates (Tuning "Player feel"), not at once.
 	_walk_vel = MoveFeel.step_velocity(_walk_vel, dir * move_speed() * slow * air, delta)
 	if _throw_t > 0.0:
@@ -871,6 +884,7 @@ func _tick_ember_trail() -> void:
 
 func snap_visual() -> void:
 	_walk_vel = Vector3.ZERO
+	_air_mult = 1.0
 	super.snap_visual()
 
 
@@ -1000,11 +1014,11 @@ func _ground_y(at: Vector3) -> float:
 	return global_position.y + 0.03
 
 
-## Walking: turn quickly, and snap round on a reversal (Tuning "Player feel").
+## Walking: turn quickly, and whip round fast on a reversal (Tuning "Player feel").
 func _face_walk(dir: Vector3, delta: float) -> void:
 	var yaw := atan2(-dir.x, -dir.z)
 	if absf(angle_difference(rotation.y, yaw)) > deg_to_rad(Tuning.FACE_REVERSE_SNAP_DEG):
-		rotation.y = yaw
+		face(dir, delta, Tuning.FACE_REVERSE_TURN_SPEED)   # a quick whip round, not a one-frame pop
 	else:
 		face(dir, delta, Tuning.FACE_TURN_SPEED)
 

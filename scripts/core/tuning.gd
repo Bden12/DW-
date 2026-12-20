@@ -217,10 +217,16 @@ const MOVE_ACCEL := 55.0
 const MOVE_DECEL := 70.0
 const TURN_ACCEL := 110.0
 const TURN_ANGLE_DEG := 120.0
+## Step 278: on landing, the jump's extra air pace (JUMP_AIR_MULT) eases back to a run at this
+## share per second instead of braking the frame you touch down.
+const LAND_CARRY_EASE := 2.0
+## Ground snap (m): how far down the body is held to the floor over slopes and small drops.
+const FLOOR_SNAP := 0.35
 ## Facing: turn rate while moving (per second, frame-rate independent), and the angle past which a
-## reversal snaps the body round at once.
+## reversal whips the body round at FACE_REVERSE_TURN_SPEED.
 const FACE_TURN_SPEED := 20.0
 const FACE_REVERSE_SNAP_DEG := 150.0
+const FACE_REVERSE_TURN_SPEED := 45.0   # step 278: past the snap angle, turn this fast (≈5 frames)
 ## Input buffer: a press this long before it is legal still counts (seconds).
 const ATTACK_BUFFER := 0.18
 const JUMP_BUFFER := 0.12
