@@ -60,7 +60,7 @@ const SOUNDS := {
 	"ember_lay": 0.35, "ember_burn": 0.3,
 	# Step 150 (GDD 22): the five status reactions.
 	"react_shatter": 0.7, "react_conduct": 0.6, "react_blight": 0.8, "react_sunder": 0.55, "react_arc_bleed": 0.5, "react_overload": 0.75,
-	# Step 280 (R1): the burst layer that rides each reaction (heavier, lower, a longer tail).
+	# Step 285 (R1): the burst layer that rides each reaction (heavier, lower, a longer tail).
 	"react_burst_shatter": 0.8, "react_burst_conduct": 0.7, "react_burst_blight": 0.9, "react_burst_sunder": 0.7,
 	"react_burst_arc_bleed": 0.6, "react_burst_overload": 0.85,
 	# Step 221 (R3-05): the Sentry's ping (it sees you), lock (a rising tone, 0.8 s) and shot; the Bulwark's clank.

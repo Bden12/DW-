@@ -1,5 +1,5 @@
 extends TestCase
-## Step 280 (playtest 3, R1): every reaction also bursts on nearby enemies.
+## Step 285 (playtest 3, R1): every reaction also bursts on nearby enemies.
 
 
 func _mk(root: Node3D, at: Vector3) -> Enemy:

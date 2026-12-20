@@ -327,7 +327,7 @@ const ELEMENT_STATUS_CHANCE := 0.20
 ## (stagger, Numb) skip bosses and mini-bosses; their damage still lands and fills the break gauge.
 const REACTION_CD := 3.0
 const REACTION_STR_BASIS := 1.5      # damage basis = STR x this when no hit damage came with the status
-## Step 280 (playtest 3, R1): every reaction also bursts on the enemies near its target: `REACTION_BURST_SHARE` of
+## Step 285 (playtest 3, R1): every reaction also bursts on the enemies near its target: `REACTION_BURST_SHARE` of
 ## its damage to each enemy within `REACTION_BURST_RADIUS` that the reaction did not already hit, plus its control
 ## part where it has one (Sunder staggers, Conduct Numbs; bosses take the damage only). The burst never applies a
 ## status that could react (no chains).

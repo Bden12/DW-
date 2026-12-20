@@ -157,7 +157,7 @@ static func run(player: PlayerController, target: Combatant, id: StringName, bas
 		Sfx.play("react_burst_" + String(id), at + Vector3(0, 0.6, 0), -1.0, 1.0, true)
 	if player.build != null:   # step 223: Meltdown Cell rides Overload
 		player.build.fire(BuildEvents.REACTION, {"enemy": target, "reaction": id, "base": base * float(cfg.mult), "result": {}})
-	if player.build != null:   # step 280 (R1): tree nodes and chips can hook the burst
+	if player.build != null:   # step 285 (R1): tree nodes and chips can hook the burst
 		player.build.fire(BuildEvents.REACTION_BURST, {"enemy": target, "reaction": id, "base": base * float(cfg.mult), "hit": burst, "result": {}})
 	if hit and player.build != null:
 		player.build.fire(BuildEvents.KILL, {"enemy": target, "result": {}, "reaction": id})
@@ -173,7 +173,7 @@ static func _hit(player: PlayerController, who: Combatant, dmg: float) -> bool:
 	return who.is_dead()
 
 
-## Step 280 (R1): the burst. Every enemy within REACTION_BURST_RADIUS the reaction did not already hit takes
+## Step 285 (R1): the burst. Every enemy within REACTION_BURST_RADIUS the reaction did not already hit takes
 ## REACTION_BURST_SHARE of its damage, and the control part where the reaction has one (Sunder staggers,
 ## Conduct Numbs; a boss takes the damage only). Damage only goes through `receive`: no status is applied
 ## that could react. Returns the enemies it damaged.

@@ -50,7 +50,7 @@ static func play(parent: Node, id: StringName, at: Vector3, linked: Array, targe
 			_overload(root, mid, body, ends, core, edge)
 
 
-## Step 280 (R1): the burst, drawn at the burst radius so the player sees how far it reaches. Each reaction
+## Step 285 (R1): the burst, drawn at the burst radius so the player sees how far it reaches. Each reaction
 ## has its own shape on the ground (never colour alone): Shatter a ring of ice spikes, Conduct four straight
 ## bolts, Blight a ring of blobs, Sunder an X, Arc Bleed three curved slashes, Overload a double ring.
 static func burst(parent: Node, id: StringName, at: Vector3) -> void:
