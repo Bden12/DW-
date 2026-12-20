@@ -41,7 +41,7 @@ static func raise(parent: Node, owner: Enemy, at: Vector3, p_radius: float, coun
 		r.add_child(post)
 		var a := phase + TAU * i / float(count)
 		post.position = Vector3(cos(a), 0, sin(a)) * p_radius
-		post.broken_down.connect(func(_p): r._refresh())
+		post.broken_down.connect(r._on_post_broken)   # a method, not a lambda: a freed ring drops the link (Step 294)
 		r.posts.append(post)
 		var bar := MeshInstance3D.new()
 		var bm := BoxMesh.new()
@@ -60,6 +60,10 @@ static func raise(parent: Node, owner: Enemy, at: Vector3, p_radius: float, coun
 	r._refresh()
 	Sfx.play("shock_zap", at + Vector3(0, 1.0, 0), -6.0, 0.7)
 	return r
+
+
+func _on_post_broken(_p: Node) -> void:
+	_refresh()
 
 
 func _ready() -> void:

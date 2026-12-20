@@ -24,7 +24,7 @@ merging several branches, run what scope.py names for the merged files. `--full`
 | Region 2 dungeon (Blightroot Hollow, its courses, its bosses) | `check.sh --region gloamfen --at dungeon` | |
 | Region 2 siege (`rot_*`); the shared `gate_siege`/`siege_lane` (both regions) | `--region gloamfen --at siege` (+ `--region aetherworks --at siege`) | 3 min |
 | Region 2 field, or two of its parts | `check.sh --region gloamfen` (whole route) | 8 min |
-| Region 3 (Aetherworks, the Crucible, robots); its Lockdown Siege alone: `--at siege` | `check.sh --region aetherworks` | |
+| Region 3 (Aetherworks, the Crucible, robots); its Lockdown Siege alone: `--at siege` | `check.sh --region aetherworks` (`--at dungeon` plays every room and all three bosses: ~1130 game s, ~20 min wall; region runs time out at 1500 s, `REGION_TIMEOUT=<s>` overrides; a progress `beat` line prints each game minute) | ~20 min |
 | Specimen Zero (the Crucible's boss) alone, from the lift's landing | `check.sh --region aetherworks --at boss` | |
 | Region 1 across two of field / Spire / late | `check.sh --split` (smoke, spire, late and the title bot side by side) | 5.5-7 min |
 | The `FULL_ONLY_CHECKS` (all kinds met, the first clear's Prime drop, Hard unlocked by it, a fresh field next trip): how a run carries from one area into the next | `check.sh --full` (one playthrough), with `FORCE_CHECK=1` | ~14 min |

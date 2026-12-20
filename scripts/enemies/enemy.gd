@@ -3473,6 +3473,10 @@ func begin_elite_gate(kinds: Array, count: int, heal_rate := 0.0, heal_cap := 0.
 	gate_adds.all_dead.connect(_end_elite_gate)
 	if shield <= 0.0:
 		_build_shield_mesh()
+	if _shield_mesh:   # Step 294: sized to the body (a boss is bigger than the unit sphere), so the blue shell reads
+		var r := maxf(hit_radius() * 1.3, 1.0)
+		_shield_mesh.scale = Vector3.ONE * r
+		_shield_mesh.position.y = maxf(r * 0.8, _shield_mesh.position.y)
 	popup_text("Shielded!", Color(0.55, 0.8, 1.0))
 	return gate_adds
 

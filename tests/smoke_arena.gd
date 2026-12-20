@@ -44,6 +44,7 @@ const REGION_CAPS := {"field": 1800.0, "siege": 900.0, "dungeon": 1500.0, "boss"
 ## No progress for this long (game seconds) fails the run (see _progress_watch).
 const STALL_LIMIT := 60.0
 var _time_scale := 0.0
+var _last_beat := -1
 var _game_time := 0.0   # summed frame deltas: the run's game time, whatever the machine's speed
 
 var arena: Node
@@ -392,6 +393,9 @@ func _process(delta: float) -> bool:
 	phase_frame += 1
 	phase_time += delta
 	_game_time += delta
+	if _region_run() and int(_game_time) % 60 == 0 and int(_game_time) != _last_beat:
+		_last_beat = int(_game_time)
+		print("beat %d s (wall %.0f s): phase %s, waypoint %d/%d, %s" % [_last_beat, Time.get_ticks_msec() / 1000.0, phase, _wp, _route.size(), _chasing])
 	_last_delta = delta
 	var player: PlayerController = arena.player
 	if frames == 2:
@@ -1213,6 +1217,10 @@ func _nearest_enemy(player: Node3D, within: float) -> Node3D:
 			continue
 		if e is Enemy and e.buried:
 			continue   # a Rootstalker's ridge or a burrower under the ground can't be hit: wait for it to surface
+		if arena.dungeon is Crucible and (arena.dungeon as Crucible).below(e.global_position) != (arena.dungeon as Crucible).below(player.global_position):
+			continue   # step 294: Specimen Zero stands in the arena under the lift; from the lift's top the bot can't reach it
+		if e is Enemy and e.gated():
+			continue   # step 294: a boss in its elite gate is Immune; the elites it called are the targets
 		if e is Enemy and e.shielded():
 			continue   # step 67: a commander under its Warden's shield takes nothing; the Warden is the target
 		var dist := _flat_dist(e.global_position, player.global_position)

@@ -50,7 +50,7 @@ elif [ "$mode" = "--spire" ] || [ "$mode" = "--late" ]; then
   timeout 1200 "$GODOT" --headless --path . --script res://tests/smoke_arena.gd -- "$mode" > /tmp/smoke.log 2>&1 &
   bot_pid=$!
 elif [ "$mode" = "--region" ]; then
-  timeout 1200 "$GODOT" --headless --path . --script res://tests/smoke_arena.gd -- --region "$region" "${at[@]}" > /tmp/smoke.log 2>&1 &
+  timeout "${REGION_TIMEOUT:-1500}" "$GODOT" --headless --path . --script res://tests/smoke_arena.gd -- --region "$region" "${at[@]}" > /tmp/smoke.log 2>&1 &
   bot_pid=$!
 elif [ "$mode" = "--smoke" ] || [ "$mode" = "--full" ]; then
   extra=()
@@ -85,7 +85,7 @@ if [ ${#split_pids[@]} -gt 0 ]; then
     m=(smoke spire late); m=${m[$i]}
     wait "${split_pids[$i]}"; code=$?
     grep -aE "^FAIL|SCRIPT ERROR" -A2 /tmp/$m.log | head -20
-    [ $code -eq 124 ] && echo "$m: TIMED OUT (killed after 1200 s; rerun it alone: check.sh --$m)"
+    [ $code -eq 124 ] && echo "$m: TIMED OUT (killed after 1200 s, region runs 1500 s; rerun it alone: check.sh --$m)"
     echo "$m: $(grep -ac '^PASS' /tmp/$m.log) PASS, $(grep -ac '^FAIL' /tmp/$m.log) FAIL"
     grep -aq '^PASS' /tmp/$m.log || echo "$m: FAIL - no results, the bot never ran (a new class_name? tools/sh/import.sh)"
   done
