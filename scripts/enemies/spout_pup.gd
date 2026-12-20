@@ -21,7 +21,7 @@ var _rise := 0.0
 var _cd := 1.6
 var _shots_left := 0
 var _gen := 0
-var _neck: MeshInstance3D
+var _neck: Node3D
 var _head: Node3D
 var _jaw: Node3D
 var _skin: StandardMaterial3D
@@ -35,23 +35,20 @@ func setup(p_kind: String, p_level: int, p_variant: Enums.Variant, seed_value: i
 	super.setup(p_kind, p_level, Enums.Variant.NORMAL, seed_value, p_mode, p_affinity)
 	can_leash = false
 	boss_rank = ""
-	var col := Color(0.05, 0.2, 0.22)   # dark sea-green like the boss (the sun washes it out)
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = col
-	mat.roughness = 0.45
-	mat.emission_enabled = true
-	mat.emission = Color(0.15, 0.55, 0.8)
-	mat.emission_energy_multiplier = 0.0
-	_skin = mat
-	_head = _build_head(mat)
+	var art := ModelLibrary.pup_parts(Color(0.1, 0.36, 0.38), Enums.Element.WATER)   # sea-green like the boss
+	if art.is_empty():   # no imported art (a fresh checkout before its first import): a plain stand-in
+		art = _stand_in()
+	_skin = art.main
+	_skin.emission_enabled = true
+	_skin.emission = Color(0.15, 0.55, 0.8)
+	_skin.emission_energy_multiplier = 0.0
+	_head = art.Hips
+	_head.rotation.x = -0.18
+	_jaw = art.Head
+	_jaw.position = ModelLibrary.PUP_JAW
+	_head.add_child(_jaw)
+	_neck = art.Tail0
 	body_mesh.add_child(_head)
-	_neck = MeshInstance3D.new()
-	var cyl := CylinderMesh.new()
-	cyl.top_radius = 0.38
-	cyl.bottom_radius = 0.55
-	cyl.height = 1.0
-	_neck.mesh = cyl
-	_neck.material_override = mat
 	body_mesh.add_child(_neck)
 	_ring = MeshInstance3D.new()
 	var torus := TorusMesh.new()
@@ -71,83 +68,22 @@ func setup(p_kind: String, p_level: int, p_variant: Enums.Variant, seed_value: i
 	_place(1.0)   # shown at full height (the audit measures it); the rise starts from the first frame
 
 
-## A small eel-dragon head, facing -Z like the boss's: long flat skull, underbite jaw on a hinge,
-## needle fangs, scowling glowing eyes, swept cheek spines, gill fans and a crown of crystals.
-func _build_head(skin: StandardMaterial3D) -> Node3D:
-	var h := Node3D.new()
-	var belly := StandardMaterial3D.new()
-	belly.albedo_color = Color(0.82, 0.86, 0.78)
-	belly.roughness = 0.6
-	var dark := StandardMaterial3D.new()
-	dark.albedo_color = Color(0.07, 0.16, 0.17)
-	var eye := StandardMaterial3D.new()
-	eye.albedo_color = Color(1.0, 0.9, 0.5)
-	eye.emission_enabled = true
-	eye.emission = Color(1.0, 0.8, 0.3)
-	eye.emission_energy_multiplier = 1.6
-	var crystal := StandardMaterial3D.new()
-	crystal.albedo_color = Color(0.5, 0.8, 1.0)
-	crystal.emission_enabled = true
-	crystal.emission = Color(0.3, 0.7, 1.0)
-	crystal.emission_energy_multiplier = 1.2
-	_blob(h, Vector3(0, 0, 0), Vector3(0.5, 0.36, 0.62), skin)             # skull
-	_blob(h, Vector3(0, -0.04, -0.62), Vector3(0.36, 0.22, 0.5), skin)     # snout
-	_jaw = Node3D.new()
-	_jaw.position = Vector3(0, -0.2, -0.1)
-	h.add_child(_jaw)
-	_blob(_jaw, Vector3(0, -0.02, -0.58), Vector3(0.3, 0.12, 0.62), belly)   # the underbite jaw, it juts past the snout
-	for side in [-1.0, 1.0]:
-		for k in 4:
-			_cone(_jaw, Vector3(side * 0.17, 0.07, -0.25 - k * 0.2), 0.035, 0.2, Vector3.ZERO, belly)   # lower fangs, up
-			_cone(h, Vector3(side * 0.2, -0.17, -0.5 - k * 0.14), 0.03, 0.17, Vector3(PI, 0, 0), belly)   # upper fangs, down
-		_blob(h, Vector3(side * 0.3, 0.17, -0.42), Vector3(0.1, 0.1, 0.1), eye)                          # eyes
-		_blob(h, Vector3(side * 0.33, 0.17, -0.5), Vector3(0.04, 0.07, 0.04), dark)                      # slit pupils
-		var brow := _blob(h, Vector3(side * 0.28, 0.3, -0.42), Vector3(0.17, 0.05, 0.15), dark)        # scowl
-		brow.rotation = Vector3(0, 0, side * 0.5)
-		_cone(h, Vector3(side * 0.42, 0.0, 0.12), 0.07, 0.55, Vector3(-PI * 0.5, 0, side * 0.9), skin)  # cheek spines
-		_cone(h, Vector3(side * 0.46, 0.08, 0.3), 0.05, 0.4, Vector3(-PI * 0.5, 0, side * 1.15), skin)
-		var gill := _blob(h, Vector3(side * 0.47, -0.02, 0.22), Vector3(0.04, 0.2, 0.18), dark)       # gill fans
-		gill.rotation.z = side * 0.2
-	for i in 3:
-		var a := float(i - 1) * 0.28
-		_cone(h, Vector3(a * 0.7, 0.34, 0.12 + absf(a) * 0.2), 0.07, 0.45 - absf(a) * 0.3,
-			Vector3(-0.5, 0, -a * 1.2), crystal)                                                         # the crown
-	for side in [-1.0, 1.0]:
-		_cone(_jaw, Vector3(side * 0.1, -0.12, -0.95), 0.012, 0.35, Vector3(0.7, 0, side * 0.2), dark)   # chin barbels
-	h.scale = Vector3.ONE * 1.25
-	h.rotation.x = -0.18
-	return h
-
-
-func _blob(parent: Node3D, at: Vector3, radii: Vector3, mat: Material) -> MeshInstance3D:
-	var m := MeshInstance3D.new()
-	var sph := SphereMesh.new()
-	sph.radius = 1.0
-	sph.height = 2.0
-	sph.radial_segments = 12
-	sph.rings = 6
-	m.mesh = sph
-	m.scale = radii
-	m.position = at
-	m.material_override = mat
-	parent.add_child(m)
-	return m
-
-
-func _cone(parent: Node3D, at: Vector3, radius: float, length: float, rot: Vector3, mat: Material) -> MeshInstance3D:
-	var m := MeshInstance3D.new()
-	var c := CylinderMesh.new()
-	c.bottom_radius = radius
-	c.top_radius = 0.0
-	c.height = length
-	c.radial_segments = 6
-	c.rings = 1
-	m.mesh = c
-	m.position = at + Vector3(0, length * 0.5, 0)
-	m.rotation = rot
-	m.material_override = mat
-	parent.add_child(m)
-	return m
+func _stand_in() -> Dictionary:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.05, 0.2, 0.22)
+	var out := {"main": mat, "Hips": Node3D.new(), "Head": Node3D.new(), "Tail0": Node3D.new()}
+	for part: Array in [["Hips", Vector3(0, 0, -0.3), Vector3(0.6, 0.45, 1.0)], ["Head", Vector3(0, -0.02, -0.6), Vector3(0.36, 0.15, 0.7)],
+			["Tail0", Vector3(0, -1.7, 0), Vector3(0.5, 1.8, 0.5)]]:
+		var m := MeshInstance3D.new()
+		var sph := SphereMesh.new()
+		sph.radius = 1.0
+		sph.height = 2.0
+		m.mesh = sph
+		m.position = part[1]
+		m.scale = part[2]
+		m.material_override = mat
+		out[part[0]].add_child(m)
+	return out
 
 
 ## Rise out of `center` (a well). `index` is that well's slot, so the boss avoids it.
@@ -164,8 +100,7 @@ func _place(k: float) -> void:
 	var up := lerpf(-1.2, NECK, ease(k, 0.5))
 	var base := -body_mesh.position.y
 	_head.position = Vector3(0, base + up + 0.6, 0.0)
-	_neck.position = Vector3(0, base + up * 0.5 - 0.1, 0)
-	_neck.scale = Vector3(1, maxf(0.2, up + 1.6), 1)
+	_neck.position = _head.position   # the whole neck rides up out of the well with the head
 	_ring.position.y = base + 0.08
 	_ring.visible = k > 0.0
 	_head.visible = k > 0.02

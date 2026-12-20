@@ -549,6 +549,20 @@ the tank; toppled twice); the bot checks it fought in the pen and ran the pipes.
 | Lockdown Siege | 7 waves (Hard 8), 91 walkers | GDD 19 |
 | Perf | `aetherworks` 1,742 calls / 1.20M triangles, `crucible` 864 / 255k | docs/perf, step 268 |
 
+### The Moonwell Sanctum (step 323, plan row R4-17)
+Region 4's Moon sanctum (`MoonwellSanctum`, map and reach check in `tools/moonwell_map.py`, unit test `test_moonwell_sanctum.gd`,
+bot `check.sh --region skyreach --at moon`). 31 x 57 cells over a cloud sea; bridges (`b`) and the veil chasm (`v`) have **no floor**
+(`DungeonBase.gap_marks`): the Moon hazard is the surface and a fall returns you to the ledge for 8%.
+South to north: a gravity well alone → the hall (one ambush, three waves, a well in each corner) → west secret nook, east a lone
+moonlight bridge to a chest room → a tide ring alone → shrine q and the event spot → low gravity alone → **the Phase Span**: a
+span, the plate ledge (low gravity combined; the **moon-phase plate** turns every bridge half a cycle, `MoonPlate`; secret V →
+room m), a span, anchors on both rims → **the Veil Chasm** (20 m, no floor): the middle star anchor is hidden until the **Sunlens**
+beam rests on it, then the Starhook chains three anchors across → shrine z → the entrance bridge → the **Royal arena**, EMPTY until
+R4-18: five isles (centre L 5x5, N, S, W, R 3x3) joined by 2-cell fading bridges with star anchors on the rims.
+Hook sizing is unit-tested (`Starhook.validate` on every chain: gaps <= 14 m, <= 5 anchors; the two visible chasm anchors are 20 m
+apart so the lens is required). The bot owns both tools by grant at the moon start (the shared entry fixture has none).
+Rough: the arena's isles are walled rooms joined by tunnel-like bridges (the map's wall rule); R4-18 may restyle its rims.
+
 ### Dungeon events (step 134)
 The dungeon twin of the field events: `e` event spots in a `TileLayout` map (a room of at least 3x3 cells, so a
 ring of props fits), 6 spots a dungeon, **4 events a run**, never on a spot the route doubles back through

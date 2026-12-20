@@ -119,10 +119,17 @@ roaming Rampager; the scene's `apply_look` dims the light and adds the lantern (
 through a `twist` var set in `Distortion.empower` (`SpireLeviathan`, `GloamMatriarch`): add the var,
 read it at the boss's first frame, and set `boss_twists: true` for the dungeon. Test: `tests/unit/test_distortion_b13b.gd`.
 
+## The Moonwell Sanctum (step 323, region 4)
+A region with several dungeons builds one by key: `TestArena.dungeon_key` (`moon`) and `current_dungeon_script()` read `RegionDef.dungeons[].dungeon_script`
+(set it in `RegionDef.skyreach()`); the bot's start is `--region skyreach --at moon`. Bridges and chasms are map letters with no floor: list
+them in `gap_marks`, put a `MoonHazard` bridge over each run (`chasm = true` for a span that is never there) and give every ledge a star
+anchor within `Starhook.validate`'s sizing. Model: `moonwell_sanctum.gd` (map and reach check `tools/moonwell_map.py`; a "span" bot step waits for
+the solid window, `lens` and `hook` steps cross the chasm). A dungeon event may raise a jump course on its `e` spot: route the bot to the alcove's mouth, never its centre.
+
 ## Region 4 sanctums (step 324)
 A region with several dungeons builds one by `TestArena.dungeon_key` (`sun`/`moon`/`star`) through its `DungeonDef`
 (script, title, records id and band all come from it); wire a sanctum with one line in `RegionDef.skyreach()`:
-`d.dungeon("star").dungeon_script = StarfallSanctum`. Map characters with no floor (cloud gaps) go in `void_marks`.
+`d.dungeon("star").dungeon_script = StarfallSanctum`. Map characters with no floor (cloud gaps) go in `gap_marks`.
 Model: `starfall_sanctum.gd` (map and checks in `tools/starfall_map.py`, test `test_starfall_sanctum.gd`); bot `check.sh --region skyreach --at star`
 (`_starfall_phase`; it grants both tools in code, the fixture is untouched). A hook waypoint carries `anchor` and `to`;
 a puzzle that counts hooks ignores a repeat of the node just hooked (`ConstellationBoard`).

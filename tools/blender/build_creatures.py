@@ -19,13 +19,19 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from kit import Creature, Sculpt, _rot, ball, blob, cyl, fur, limb, rbox, tip, torus  # noqa: E402
 import monsters  # noqa: E402
+import monsters_gloam
 import monsters_guard
+import monsters_lab
+import monsters_sky
 import monsters_wild
 
 REPO = os.path.dirname(os.path.dirname(HERE))
 OUT = os.path.join(REPO, "art", "creatures")
 SRC = os.path.join(OUT, "src")
 RIG = json.load(open(os.path.join(HERE, "rig.json")))
+# Step 327: the Spout Pup is driven by its own script, not a CreatureModel: its nodes, in the skull's space.
+RIG["spout_pup"] = {"colors": RIG["spire_leviathan"]["colors"], "joints": [
+    {"name": n, "parent": "", "xform": [0.0, y, z, 1, 0, 0, 0, 1, 0, 0, 0, 1]} for n, y, z in (("Hips", 0.0, 0.0), ("Head", -0.25, -0.125), ("Tail0", 0.0, 0.0))]}
 
 
 def cindrel(c: Creature):
@@ -2593,19 +2599,19 @@ def thornwarden(c: Creature):
 
 
 BUILDERS = {
-    "voltoad": voltoad,
-    "specimen_zero": specimen_zero,
-    "patient_nine": patient_nine,
-    "splicerling": splicerling,
-    "cablestalker": cablestalker,
-    "overseer": overseer,
-    "guard_drone": guard_drone,
-    "repair_drone": repair_drone,
+    "voltoad": monsters_lab.voltoad,
+    "specimen_zero": monsters_lab.specimen_zero,
+    "patient_nine": monsters_lab.patient_nine,
+    "splicerling": monsters_lab.splicerling,
+    "cablestalker": monsters_lab.cablestalker,
+    "overseer": monsters_lab.overseer,
+    "guard_drone": monsters_lab.guard_drone,
+    "repair_drone": monsters_lab.repair_drone,
     # "cindrel" is not built here any more: her look is the fox character, converted by
     # tools/blender/fox_to_cindrel.py (the salamander builder above is kept for reference).
     "pyrefang": pyrefang,
     "magmaul": magmaul,
-    # Steps 319-320: region 1 redrawn in monsters*.py. The builders above stay for what wraps them (Patient Nine, Sporewing...).
+    # Steps 319-325: regions 1 to 4 redrawn in monsters*.py. The builders above stay for what wraps them (Patient Nine, Sporewing...).
     "gristlehop": monsters.gristlehop,
     "mirebulb": monsters.mirebulb,
     "rustcarapace": monsters.rustcarapace,
@@ -2614,37 +2620,39 @@ BUILDERS = {
     "warden": monsters_guard.warden,
     "mender": monsters_guard.mender,
     "sluiceguard": monsters_guard.sluiceguard,
-    "thornwarden": thornwarden,
+    "thornwarden": monsters_gloam.thornwarden,
     "spire_leviathan": monsters_guard.spire_leviathan,
     "spire_leviathan_coil": leviathan_coil,
+    "spout_pup": monsters_guard.spout_pup,
     "warcaller": monsters_guard.warcaller,
     "siltmaw": monsters_wild.siltmaw,
     "reedlash": monsters_wild.reedlash,
     "brinecrab_sentinel": monsters_wild.brinecrab_sentinel,
     "gullrake": monsters_wild.gullrake,
     "tidepot": monsters_wild.tidepot,
-    "sporewing": sporewing,
-    "hollowstump": hollowstump,
-    "gloomtoad": gloomtoad,
-    "dawn_lion": dawn_lion,
-    "tidemoth": tidemoth,
-    "starstag": starstag,
-    "sentry": sentry,
-    "bulwark": bulwark,
-    "custodian": custodian,
-    "gloam_matriarch": gloam_matriarch,
-    "leechling": leechling,
-    "rootstalker": rootstalker,
-    "bogmarshal": bogmarshal,
-    "cloudmaw": cloudmaw,
-    "starshell_sentinel": starshell_sentinel,
-    "skyrake": skyrake,
-    "aurorawing": aurorawing,
-    "zenith_marshal": zenith_marshal,
-    "starmote": starmote,
-    "comet_toad": comet_toad,
-    "voidstalker": voidstalker,
-    "prism_sentry": prism_sentry,
+    "sporewing": monsters_gloam.sporewing,
+    "hollowstump": monsters_gloam.hollowstump,
+    "gloomtoad": monsters_gloam.gloomtoad,
+    "brood_frog": monsters_gloam.brood_frog,
+    "dawn_lion": monsters_sky.dawn_lion,
+    "tidemoth": monsters_sky.tidemoth,
+    "starstag": monsters_sky.starstag,
+    "sentry": monsters_lab.sentry,
+    "bulwark": monsters_lab.bulwark,
+    "custodian": monsters_lab.custodian,
+    "gloam_matriarch": monsters_gloam.gloam_matriarch,
+    "leechling": monsters_gloam.leechling,
+    "rootstalker": monsters_gloam.rootstalker,
+    "bogmarshal": monsters_gloam.bogmarshal,
+    "cloudmaw": monsters_sky.cloudmaw,
+    "starshell_sentinel": monsters_sky.starshell_sentinel,
+    "skyrake": monsters_sky.skyrake,
+    "aurorawing": monsters_sky.aurorawing,
+    "zenith_marshal": monsters_sky.zenith_marshal,
+    "starmote": monsters_sky.starmote,
+    "comet_toad": monsters_sky.comet_toad,
+    "voidstalker": monsters_sky.voidstalker,
+    "prism_sentry": monsters_sky.prism_sentry,
 }
 
 

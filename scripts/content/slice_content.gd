@@ -734,7 +734,7 @@ const ENEMIES := {
 		"color": Color(0.34, 0.42, 0.2), "speed": 4.4, "radius": 0.42, "height": 0.8, "reward": 0.0},
 	"Leechling":    {"role": "melee", "element": Enums.Element.DARK,
 		"stats": [28, 0, 14, 14, 14, 4, 78], "growth": [4, 0, 1.4, 0.8, 0.8, 0.2, 1.2],
-		"color": Color(0.3, 0.2, 0.28), "speed": 4.2, "radius": 0.45, "height": 0.95, "reward": 0.35},
+		"color": Color(0.42, 0.27, 0.35), "speed": 4.2, "radius": 0.45, "height": 0.95, "reward": 0.35},
 	# Step 128 (PLAN-region2): the Rootstalker, region 2's emerger: a stalking tangle of roots that
 	# runs under the ground as a ridge and snares your feet (Bind) so its pack can pile in.
 	"Rootstalker":  {"role": "melee", "element": Enums.Element.GROUND,
@@ -778,7 +778,7 @@ const ENEMIES := {
 	# Sporewing (evolved Stormwing): a fungal flyer whose dive sows spore bombs.
 	"Sporewing":    {"role": "ranged", "element": Enums.Element.DARK,
 		"stats": [66, 0, 28, 34, 34, 12, 82], "growth": [9.5, 0, 2.6, 1.8, 1.8, 0.6, 1.4],
-		"color": Color(0.6, 0.52, 0.66), "speed": 4.6, "radius": 0.4, "hit": 0.7, "reward": 1.2},
+		"color": Color(0.52, 0.46, 0.54), "speed": 4.6, "radius": 0.4, "hit": 0.7, "reward": 1.2},
 	# Hollowstump (evolved Tidepot): a grub in a rotten stump among real stumps; spits poison and
 	# binds you with roots.
 	"Hollowstump":  {"role": "ranged", "element": Enums.Element.DARK,

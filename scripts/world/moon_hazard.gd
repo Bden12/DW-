@@ -53,6 +53,8 @@ var tag: StringName = &""
 var hits := 0
 var falls := 0
 var hang := LOWGRAV_HANG
+## BRIDGE only (step 323): a span that is never there (the Moonwell's veil chasm): it still catches a fall.
+var chasm := false
 
 var _t := 0.0
 var _hit := {}                  # player id -> the cycle number it was last hurt in
@@ -159,6 +161,8 @@ func _cycle() -> Dictionary:
 func look() -> StringName:
 	if not active:
 		return &"off"
+	if chasm and kind == Kind.BRIDGE:
+		return &"live"
 	var u: float = _cycle().u
 	match kind:
 		Kind.WELL:

@@ -782,11 +782,11 @@ class Creature:
         self._merge()
 
     def _merge(self):
-        """One mesh per joint (eyes stay apart: they cast no shadow; a crown too: it breaks off; held things so the hitbox audit measures the body), so spikes and claws cost no draw calls."""
+        """One mesh per joint (eyes stay apart: they cast no shadow; a crown, a sac and an array too: they break off; held things so the hitbox audit measures the body), so spikes and claws cost no draw calls."""
         groups = {}
         for ob in self.objects:
             joint, what = ob.name.split("__", 1)
-            groups.setdefault((joint, next((w for w in ("eyes", "crown", "staff", "banner", "shield") if what.startswith(w)), "body")), []).append(ob)
+            groups.setdefault((joint, next((w for w in ("eyes", "crown", "sac", "array", "mane", "antlers", "staff", "banner", "shield") if what.startswith(w)), "body")), []).append(ob)
         self.objects = []
         for (joint, what), obs in groups.items():
             bpy.ops.object.select_all(action="DESELECT")

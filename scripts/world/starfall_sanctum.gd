@@ -114,7 +114,7 @@ func _init() -> void:
 	entrance_z = ENTRANCE_Z
 	secrets = SECRETS
 	secret_marks = SECRET_MARKS
-	void_marks = "g"
+	gap_marks = "g"
 	secret_hint = "The starlit stone here sounds hollow..."
 	theme = DRESSING
 	affinity = Tuning.AFFINITY_WEIGHTS.default

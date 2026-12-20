@@ -295,7 +295,7 @@ are built as reusable units** (row R4-04), because the master calls them.
 | R4-14 | D | Portal entry (listed after the Crucible's clear; goals) | `region` (`portal-entry.md`) | R4-13 | `--smoke` | small | ⬜ |
 | R4-15 | **E Sanctums** | Dawn Sanctum (map, puzzles, hazards, secrets, ambush) | `dungeon` | R4-10, R4-13 | `--region skyreach --at sun` | big | ⬜ |
 | R4-16 | E | **The Solarch** (+ Sunlens drop) | `enemy-kind`, `dungeon` | R4-04, R4-15 | boss runs | big (advisor once) | ⬜ |
-| R4-17 | E | Moonwell Sanctum | `dungeon` | R4-11, R4-16 | `--at moon` | big | ⬜ |
+| R4-17 | E | Moonwell Sanctum | `dungeon` | R4-11, R4-16 | `--at moon` | big | ✅ step 323 (`MoonwellSanctum`, map `tools/moonwell_map.py`; empty five-isle arena for R4-18; entered by key through `TestArena.dungeon_key`) |
 | R4-18 | E | **The Lunarch** | `enemy-kind` | R4-17 | boss runs | big | ⬜ |
 | R4-19 | E | Starfall Sanctum | `dungeon` | R4-12, R4-16 | `--at star` | big | ✅ step 324 (`StarfallSanctum`, map in `tools/starfall_map.py`; crater corridor, `ConstellationBoard`, thornglass for the Sunlens, empty arena with 6 nodes `arena_node_points`; `TestArena.dungeon_key` picks a sanctum; bot `--region skyreach --at star` grants both tools itself) |
 | R4-20 | E | **The Astrarch** | `enemy-kind` | R4-19 | boss runs | big | ⬜ |

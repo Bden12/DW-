@@ -52,7 +52,7 @@ func test_builds_every_piece() -> void:
 	eq(d.secret_walls.size(), 2, "two secret walls")
 	check(d.shrine != null and d.shrine2 != null, "two shrines")
 	check(d.stars.size() >= 12, "the Star set is placed (got %d)" % d.stars.size())
-	check(d.void_marks == "g" and d.layout.at(30, 17) == "g", "the gaps carry no floor")
+	check(d.gap_marks == "g" and d.layout.at(30, 17) == "g", "the gaps carry no floor")
 	d.queue_free()
 
 
