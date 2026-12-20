@@ -36,9 +36,9 @@ func _ready() -> void:
 	body.add_child(cs)
 	body.position = Vector3(0, 0.9, 0)
 	add_child(body)
-	sign = HoloSign.make("Distortion Engine", "mode", COLOR.lightened(0.15), 2.6)
+	sign = HoloSign.make("Distortion Engine", "mode", COLOR.lightened(0.15), 2.8)
 	sign.position = Vector3(0, 3.0, 0)
-	sign.rotation.y = -rotation.y
+	sign.rotation = Vector3(HoloSign.LEAN, -rotation.y, 0)
 	add_child(sign)
 	var light := OmniLight3D.new()
 	light.light_color = COLOR
