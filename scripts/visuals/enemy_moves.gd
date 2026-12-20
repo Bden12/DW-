@@ -884,6 +884,49 @@ const KEYS := {
 		[0.8, {"lean": -0.4, "rise": 0.12, "head": -0.7, "sq": 0.22, "arm": -0.8, "off": -0.8, "stance": 0.45}, "io"],
 		[1.0, {}, "io"]],
 
+	# --- The Astrarch (step 331, R4-20): a stag (its forelegs are the "arm" channels). Starfall's tell (held: rears, antlers
+	# lit), the stamp that brings the stars down (contact at once), the kneel after it (held: forelegs folded, head low: the
+	# opening), Constellation Lines (held: antlers raised, head back), Comet Charge's coil (held: drawn back, haunches
+	# down) and dash (thrown forward), the pin (held: antlers stuck in the wall, straining), the topple, the roar.
+	"as_ready": [
+		[0.5, {"sq": 0.03, "rise": 0.02, "head": -0.1, "stance": 0.25}, "io"],
+		[1.0, {"sq": 0.0, "rise": 0.0, "head": -0.05, "stance": 0.25}, "io"]],
+	"as_starfall": [
+		[0.4, {"lean": -0.4, "rise": 0.1, "head": -0.5, "sq": 0.2, "stance": 0.4, "arm": -1.2, "off": -1.2}, "io"],
+		[1.0, {"lean": -0.46, "rise": 0.12, "head": -0.55, "sq": 0.24, "stance": 0.45, "arm": -1.3, "off": -1.3}, "io"]],
+	"as_stamp": [
+		[0.15, {"lean": 0.55, "rise": -0.1, "head": 0.4, "sq": -0.25, "stance": 0.5, "arm": 0.7, "off": 0.7}, "in"],
+		[0.5, {"lean": 0.4, "rise": -0.06, "head": 0.3, "sq": -0.15, "stance": 0.45, "arm": 0.5, "off": 0.5}, "io"],
+		[1.0, {}, "io"]],
+	"as_kneel": [
+		[0.3, {"lean": 0.55, "rise": -0.35, "head": 0.5, "sq": -0.3, "stance": 0.5, "arm": 0.9, "off": 0.9}, "out"],
+		[0.65, {"lean": 0.5, "rise": -0.33, "head": 0.45, "sq": -0.27, "stance": 0.5, "arm": 0.85, "off": 0.85, "twist": 0.06}, "io"],
+		[1.0, {"lean": 0.55, "rise": -0.35, "head": 0.5, "sq": -0.3, "stance": 0.5, "arm": 0.9, "off": 0.9, "twist": -0.06}, "io"]],
+	"as_lines": [
+		[0.4, {"lean": -0.2, "rise": 0.12, "head": -0.6, "sq": 0.15, "stance": 0.4, "arm": -0.5, "off": -0.5}, "io"],
+		[1.0, {"lean": -0.24, "rise": 0.14, "head": -0.65, "sq": 0.18, "stance": 0.45, "arm": -0.6, "off": -0.6}, "io"]],
+	"as_recover": [
+		[0.6, {"lean": 0.1, "head": 0.05, "sq": 0.06, "stance": 0.3}, "io"],
+		[1.0, {}, "io"]],
+	"as_coil": [
+		[0.4, {"lean": -0.4, "rise": -0.1, "head": -0.3, "sq": -0.2, "stance": 0.6, "arm": -0.8, "off": -0.8}, "io"],
+		[1.0, {"lean": -0.46, "rise": -0.12, "head": -0.35, "sq": -0.24, "stance": 0.65, "arm": -0.9, "off": -0.9}, "io"]],
+	"as_dash": [
+		[0.3, {"lean": 0.6, "lunge": 0.6, "head": 0.4, "sq": -0.15, "stance": 0.65, "arm": -1.0, "off": -1.0}, "out"],
+		[1.0, {"lean": 0.7, "lunge": 0.7, "head": 0.5, "sq": -0.2, "stance": 0.7, "arm": -1.1, "off": -1.1}, "in"]],
+	"as_pinned": [
+		[0.2, {"lean": 0.75, "lunge": 0.5, "rise": -0.28, "head": 0.55, "sq": -0.35, "stance": 0.65, "arm": 0.7, "off": 0.7}, "out"],
+		[0.6, {"lean": 0.7, "lunge": 0.45, "rise": -0.26, "head": 0.45, "sq": -0.3, "stance": 0.65, "arm": 0.65, "off": 0.65, "twist": 0.15}, "io"],
+		[1.0, {"lean": 0.72, "lunge": 0.48, "rise": -0.27, "head": 0.5, "sq": -0.32, "stance": 0.65, "arm": 0.7, "off": 0.7, "twist": -0.15}, "io"]],
+	"as_topple": [
+		[0.15, {"sq": -0.3, "lean": -0.25, "roll": 1.0, "rise": -0.25, "head": 0.4, "arm": -1.1, "off": 0.6, "stance": 0.5}, "out"],
+		[0.85, {"sq": -0.28, "lean": -0.2, "roll": 1.05, "rise": -0.26, "head": 0.45, "arm": -1.3, "off": 0.8, "stance": 0.5}, "io"],
+		[1.0, {}, "io"]],
+	"as_roar": [
+		[0.25, {"lean": -0.5, "rise": 0.16, "head": -0.8, "sq": 0.25, "arm": -1.0, "off": -1.0, "stance": 0.45}, "out"],
+		[0.8, {"lean": -0.45, "rise": 0.14, "head": -0.75, "sq": 0.22, "arm": -0.9, "off": -0.9, "stance": 0.45}, "io"],
+		[1.0, {}, "io"]],
+
 	# --- Solarch (step 329, R4-16): the Sun Royal. Flare (held: rears back, head high, mane thrown wide), the sweep (held: planted,
 	# turning its shoulders with the beam), pant (held: the opening: head hanging, flanks heaving), crouch (held: belly low, drawn
 	# back), the leap (thrown up and forward) and its landing (contact at once), glare (held: head thrown back, chest out),
@@ -1425,10 +1468,10 @@ const CONTACT := {"bf_bite": 0.25, "gh_bite": 0.25, "gh_bite2": 0.22, "rc_stomp"
 	"sp_spit": 0.45, "au_spit": 0.45, "cm_bite": 0.25, "cm_snap": 0.45, "sh_snip": 0.3, "sh_slam": 0.7, "sh_sweep": 0.55, "sk_rake": 0.15, "zm_sweep": 0.3, "zm_sweep2": 0.3, "zm_thrust": 0.35, "zm_throw": 0.55, "zm_slam": 0.3, "hs_snap": 0.3, "hs_spit": 0.12, "hs_burst": 0.12,
 	"gt_swipe": 0.25, "gt_slam": 0.7, "tw_smash": 0.3, "tw_rip": 0.25,
 	"rs_rake": 0.25, "rs_drag": 0.45, "vt_swipe": 0.25, "vt_slam": 0.7, "cs_rake": 0.22, "cs_drag": 0.4, "gm_flop": 0.15, "gm_lash": 0.25, "gm_stomp": 0.55,
-	"cx_swipe": 0.25, "cx_slam": 0.7, "vd_rake": 0.22, "vd_drag": 0.4, "pm_lock": 0.9, "pn_swipe": 0.22, "pn_burst": 0.2, "sz_slam": 0.15, "so_land": 0.15,
+	"cx_swipe": 0.25, "cx_slam": 0.7, "vd_rake": 0.22, "vd_drag": 0.4, "pm_lock": 0.9, "pn_swipe": 0.22, "pn_burst": 0.2, "sz_slam": 0.15, "so_land": 0.15, "as_stamp": 0.15,
 	"dl_swipe": 0.25, "td_spit": 0.45, "ss_swing": 0.3, "ss_bolt": 0.5}
 
-const HOLDS := ["bf_coil", "cu_ready", "cu_plant", "cu_vent", "gh_coil", "rc_lower", "rc_curl", "sw_rear", "mb_root", "hx_tether", "sg_shield", "sg_brace", "wc_ready", "wc_order", "wc_horn", "ov_ready", "ov_order", "sm_gape", "bc_ready", "bc_crouch", "sn_aim", "bw_ready", "bw_brace", "gr_rear", "tp_ready", "tp_aim", "lev_call", "lev_rear", "rc_fuse", "mb_wilt", "sp_rear", "hs_ready", "hs_aim", "hs_dig", "bm_ready", "bm_order", "bm_horn", "bm_burrow", "gt_ready", "gt_crouch", "gt_aim", "lt_coil", "lt_cling", "rs_ready", "vt_ready", "vt_crouch", "vt_aim", "vt_croak", "sl_coil", "sl_cling", "au_rear", "au_draw", "cm_gape", "sh_ready", "sh_crouch", "sh_torn", "sk_rear", "zm_ready", "zm_order", "zm_horn", "zm_burrow", "tm_coil", "tm_cling", "tm_flare", "cs_ready", "cx_ready", "cx_crouch", "cx_aim", "vd_ready", "pm_aim", "tw_ready", "tw_root", "tw_stamp", "tw_heave", "tw_stuck", "gm_swell", "gm_aim", "gm_lodged", "gm_rain", "gm_sunk", "pn_ready", "pn_crouch", "pn_stuck", "pn_gulp", "sz_flare", "sz_sweep", "sz_vent", "sz_coil", "sz_pinned", "so_flare", "so_sweep", "so_pant", "so_crouch", "so_glare", "dl_ready", "dl_crouch", "td_pulse", "td_pull", "ss_ready", "ss_link"]
+const HOLDS := ["bf_coil", "cu_ready", "cu_plant", "cu_vent", "gh_coil", "rc_lower", "rc_curl", "sw_rear", "mb_root", "hx_tether", "sg_shield", "sg_brace", "wc_ready", "wc_order", "wc_horn", "ov_ready", "ov_order", "sm_gape", "bc_ready", "bc_crouch", "sn_aim", "bw_ready", "bw_brace", "gr_rear", "tp_ready", "tp_aim", "lev_call", "lev_rear", "rc_fuse", "mb_wilt", "sp_rear", "hs_ready", "hs_aim", "hs_dig", "bm_ready", "bm_order", "bm_horn", "bm_burrow", "gt_ready", "gt_crouch", "gt_aim", "lt_coil", "lt_cling", "rs_ready", "vt_ready", "vt_crouch", "vt_aim", "vt_croak", "sl_coil", "sl_cling", "au_rear", "au_draw", "cm_gape", "sh_ready", "sh_crouch", "sh_torn", "sk_rear", "zm_ready", "zm_order", "zm_horn", "zm_burrow", "tm_coil", "tm_cling", "tm_flare", "cs_ready", "cx_ready", "cx_crouch", "cx_aim", "vd_ready", "pm_aim", "tw_ready", "tw_root", "tw_stamp", "tw_heave", "tw_stuck", "gm_swell", "gm_aim", "gm_lodged", "gm_rain", "gm_sunk", "pn_ready", "pn_crouch", "pn_stuck", "pn_gulp", "sz_flare", "sz_sweep", "sz_vent", "sz_coil", "sz_pinned", "so_flare", "so_sweep", "so_pant", "so_crouch", "so_glare", "as_starfall", "as_kneel", "as_lines", "as_coil", "as_pinned", "dl_ready", "dl_crouch", "td_pulse", "td_pull", "ss_ready", "ss_link"]
 
 ## On-death moves: the only ones a corpse plays after "die" (see DeathEffects).
 const DEATH := ["rc_fuse", "rc_burst", "mb_wilt", "mb_pop"]

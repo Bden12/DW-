@@ -236,7 +236,7 @@ static func skyreach() -> RegionDef:
 	d.look = {}
 	d.unlock_after = AetherworksField.CRUCIBLE_ID
 	d.unlock_text = "Clear the Crucible to open the way."
-	d.listed = false
+	d.listed = true   # step 332 (R4-14): on the Realm Portal, shut until the Crucible's clear
 	d.dungeons = [
 		_dungeon("sun", "Dawn Sanctum", SkyreachField.DAWN_BAND, SkyreachField.DAWN_ID, SkyreachField.SEAL_DAWN,
 			[SkyreachField.TRIAL_FLAG], "The sanctum's door is sealed. The Starhook trial comes first."),

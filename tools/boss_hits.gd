@@ -50,6 +50,10 @@ func _initialize() -> void:
 		_lunarch()
 		quit(0)
 		return
+	if OS.get_cmdline_user_args().has("boss=astrarch"):
+		_astrarch()
+		quit(0)
+		return
 	if OS.get_cmdline_user_args().has("boss=zero"):
 		_zero()
 		quit(0)
@@ -153,6 +157,47 @@ func _lunarch() -> void:
 				pc.stats.get_res(Enums.Element.WATER))
 			print("  %-26s %5.0f  %4.0f%% of max HP" % [mv[0], d, d / hp * 100.0])
 		boss.free()
+		pc.free()
+		p.level = keep
+
+
+## The Astrarch (step 331, R4-20; `-- boss=astrarch`): every blow is unblockable, cut by spirit and Thunder resistance
+## (Astrarch._physical). Staged on the Skyreach entry fixture at the Starfall band's top, against the boss room's +3, and
+## printed beside Specimen Zero's biggest blows for the same player (the Royals are at least 1.3x Zero).
+const ASTRARCH_MOVES := [["starfall (a ring)", Tuning.RK_STARFALL_BLOW], ["constellation line", Tuning.RK_LINES_BLOW],
+	["comet charge (lane)", Tuning.RK_COMET_BLOW]]
+
+
+func _astrarch() -> void:
+	var p := SaveService.load_progress("res://tests/fixtures/skyreach_entry.json")
+	if not p:
+		print("(no skyreach entry fixture)")
+		return
+	var band := SkyreachField.STARFALL_BAND
+	for m in [Enums.Mode.NORMAL, Enums.Mode.HARD]:
+		var lv := band.y + Difficulty.mode_shift(band.x, band.y, m)
+		var boss_lv := Difficulty.enemy_level(band.x, band.y, lv, m) + 3
+		var keep := p.level
+		p.level = lv
+		var pc := PlayerController.new()
+		pc.setup(p, SliceContent.form(p.form_id))
+		pc.recompute_stats(true)
+		var boss := Astrarch.new()
+		boss.setup("Astrarch", boss_lv, Enums.Variant.NORMAL, 7, m)
+		var zero := SpecimenZero.new()
+		zero.setup("Specimen Zero", boss_lv, Enums.Variant.NORMAL, 7, m)
+		var hp: float = pc.stats.hp
+		print("\n== Astrarch, %s: player Lv %d (HP %d, SPI %d, Thunder res %.2f), boss Lv %d (STR %d, dmg x%.2f, HP %d = x%.2f of Specimen Zero's %d)" % [
+			Enums.MODE_NAMES[m], lv, hp, pc.stats.spirit, pc.stats.get_res(Enums.Element.THUNDER), boss_lv,
+			boss.stats.strength, boss.dmg_mult, boss.max_hp, boss.max_hp / zero.max_hp, zero.max_hp])
+		for mv in ASTRARCH_MOVES:
+			var d: float = boss._physical(float(mv[1])).call(pc)
+			print("  %-26s %5.0f  %4.0f%% of max HP" % [mv[0], d, d / hp * 100.0])
+		var zs: float = zero._physical(float(SpecimenZero.BLOWS.slam)).call(pc)
+		var zt: float = boss._physical(float(SpecimenZero.BLOWS.slam)).call(pc)
+		print("  (Specimen Zero's slam, same player: %.0f = %.0f%% of max HP; the same share from the Astrarch: x%.2f)" % [zs, zs / hp * 100.0, zt / zs])
+		boss.free()
+		zero.free()
 		pc.free()
 		p.level = keep
 

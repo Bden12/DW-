@@ -688,12 +688,12 @@ func build_field() -> void:
 	field.reveal_requested.connect(func(at): hud.minimap.reveal_around(Vector2(at.x, at.z)))
 	field.choice_requested.connect(_on_field_choice)
 	field.trade_requested.connect(_on_field_trade)
-	field.gate_door.used.connect(ask_enter_dungeon)
+	if not field is SkyreachField:
+		field.gate_door.used.connect(ask_enter_dungeon)
 	if field is SkyreachField:   # step 321 (R4-13): three sanctum doors, the trial's flag and the veils' memory
 		var sky := field as SkyreachField
 		sky.bind_progress(progress)
-		for k in ["moon", "star"]:
-			sky.sanctum_doors[k].used.connect(ask_enter_dungeon)
+		sky.door_used.connect(_on_sanctum_door)   # step 332 (R4-14): each door opens its own sanctum
 		sky.trial_won.connect(func(_p): autosave())
 	LabStudy.bind(progress)   # step 227 (R3-09): the kinds a lab terminal has taught you take +10%
 	if field is AetherworksField:
@@ -781,6 +781,16 @@ func build_dungeon() -> void:
 		_frame_map()
 		hud.boss = null
 		return
+	_make_dungeon()
+	hud.minimap.rects = field.map_rects + dungeon.map_rects
+	hud.minimap.start_trip(field.layout.bounds())
+	_mark_events()
+	_frame_map()
+	hud.boss = null
+
+
+## Builds the current (keyed) dungeon beside the field you stand in; `build_dungeon` and the sanctum doors share it.
+func _make_dungeon() -> void:
 	dungeon = current_dungeon_script().new()
 	dungeon.mode = mode
 	if distortion and distortion.dungeon_id == dungeon_records_id():
@@ -853,13 +863,40 @@ func build_dungeon() -> void:
 	for r in dungeon.rooms + dungeon.triggers + dungeon.secret_rooms:
 		r.wave_started.connect(_on_wave_started)
 	hud.minimap.rects = field.map_rects + dungeon.map_rects
-	hud.minimap.start_trip(field.layout.bounds())
+
+
+func _mark_events() -> void:
 	var marks: Array = field.events.duplicate()
 	if dungeon.events:
 		marks.append_array(dungeon.events.events)
 	hud.minimap.event_marks = marks
-	_frame_map()
-	hud.boss = null
+
+
+## A Skyreach door was used (step 332, R4-14): shut doors say why, the citadel is not dug yet, otherwise that
+## door's sanctum is built beside the field (the one you left is dropped) and the usual question asked.
+func _on_sanctum_door(key: String, p: PlayerController) -> void:
+	if menu.is_open() or p.is_dead() or not is_instance_valid(field):
+		return
+	var dd := current_def().dungeon(key)
+	if dd == null:
+		return
+	if not dd.is_open(progress):
+		hud.message(dd.shut_text, 5.0)
+		return
+	if dd.dungeon_script == null:
+		hud.message("The way down is open, but the dungeon below is not dug yet.", 5.0)
+		return
+	if not is_instance_valid(dungeon) or dungeon_key != key:
+		if is_instance_valid(dungeon):
+			dungeon.run.abandon()
+			dungeon.queue_free()
+			for e in get_tree().get_nodes_in_group("enemies"):
+				if e is Enemy and dungeon.is_ancestor_of(e):
+					e.remove_from_group("enemies")
+		dungeon_key = key
+		_make_dungeon()
+		_mark_events()
+	ask_enter_dungeon(p)
 
 
 # --- Going in and out: the dungeon is its own place --------------------------------------------
@@ -989,8 +1026,12 @@ func enter_dungeon(p: PlayerController) -> void:
 
 
 func leave_dungeon(p: PlayerController) -> void:
-	_place(p, field.return_point())
-	field.gate_door.disarm()
+	if field is SkyreachField and dungeon_key != "":
+		_place(p, (field as SkyreachField).return_point_for(dungeon_key))
+		(field as SkyreachField).sanctum_doors[dungeon_key].disarm()
+	else:
+		_place(p, field.return_point())
+		field.gate_door.disarm()
 	Sfx.play("void_pass", p.global_position, -1.0, 1.12, true)   # the same passage, lighter: back out
 
 
@@ -1301,6 +1342,17 @@ func _track_enemy(e: Enemy) -> void:
 					"High noon! The pillars crack and fall one by one. Keep a shadow within reach."][ph], 5.0))
 			e.mane_broke.connect(func(): hud.message("The corona shatters! No more bounces, and Glare weakens.", 5.0))
 			e.pillar_fell.connect(func(_i): hud.message("A pillar falls! One less place in the shade.", 3.0))
+		elif e is Astrarch:   # step 331 (R4-20)
+			e.phase_changed.connect(func(ph):
+				_stinger(&"boss_phase")
+				hud.message(["", "", "The star nodes circle the rim, and the lines follow where they stand. Read each line's warning!",
+					"Stars never stop falling. Hook between the craters, and pull a burning star into its crown."][ph], 5.0))
+			e.crown_shattered.connect(func(): hud.message("The antler crown shatters! The lines come two at a time.", 5.0))
+			e.toppled_now.connect(func(): hud.message("The Astrarch topples! Strike its crown.", 4.0))
+			e.star_pulled.connect(func(): hud.message("A burning star flies to its crown!", 3.0))
+			e.nodes_moved.connect(func(a):
+				if is_instance_valid(dungeon) and dungeon.has_method("set_arena_angle"):
+					dungeon.set_arena_angle(a))
 		elif e is Lunarch:   # step 330 (R4-18)
 			e.phase_changed.connect(func(ph):
 				_stinger(&"boss_phase")
@@ -1359,7 +1411,8 @@ func _on_enemy_died(who: Combatant) -> void:
 		(e as GloamMatriarch).drop_point() if e is GloamMatriarch else (
 		(e as SpecimenZero).drop_point() if e is SpecimenZero else (
 		(e as Solarch).drop_point() if e is Solarch else (
-		(e as Lunarch).drop_point() if e is Lunarch else e.global_position))))
+		(e as Astrarch).drop_point() if e is Astrarch else (
+		(e as Lunarch).drop_point() if e is Lunarch else e.global_position)))))
 	match e.kind:
 		"Custodian":
 			progress.add_kill(&"custodian")   # step 249: its gantry's clearing leaves generator 3 free (Crucible)
@@ -1426,6 +1479,25 @@ func _on_enemy_died(who: Combatant) -> void:
 			dungeon.open_portal()
 			hud.boss = null
 			hud.message("Specimen Zero collapses in its harness. A portal opens.", 6.0)
+		"Astrarch":
+			# Step 331 (R4-20), as Specimen Zero: the kill and crown counters, the Star seal (the Starfall Sanctum's
+			# `quests_done` flag, which opens the citadel's door with the other two), an Epic or better on the first clear,
+			# and a Star Core (a second core and one more roll for a broken crown). Its uniques roll below.
+			var ar := e as Astrarch
+			progress.add_kill(&"astrarch")
+			if DungeonRun.is_first_clear(progress, SkyreachField.STARFALL_ID) and not drops.is_empty():
+				drops[0] = LootRoller.bump(rng, drops[0], Enums.Rarity.EPIC)
+			progress.quests_done[SkyreachField.SEAL_STARFALL] = true
+			drop_item(at, {"type": "material", "item": Tuning.STAR_CORE, "name": "Star Core",
+				"color": Color(1.0, 0.85, 0.5)})
+			if ar.crown_broken:
+				progress.add_kill(&"astrarch_crown")
+				drop_item(at, {"type": "material", "item": Tuning.STAR_CORE, "name": "Star Core",
+					"color": Color(1.0, 0.85, 0.5)})
+				drops.append_array(loot.roll_drops(rng, "chest", e.level, _run_mode()).slice(0, 1))
+			dungeon.open_portal()
+			hud.boss = null
+			hud.message("The Astrarch falls, and the Star seal is yours. A portal opens.", 6.0)
 		"Lunarch":
 			# Step 330 (R4-18), as the Royals: its kill and disk counters, the Moon seal (the citadel reads the three),
 			# an Epic or better on the first clear, and one more roll for a broken moon-disk.

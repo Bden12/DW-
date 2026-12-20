@@ -521,6 +521,12 @@ static func relics() -> Array[RelicDef]:
 	out.append(_unique(&"breach_lens", "Breach Lens", "Hits on Burning enemies have a 20% chance to Expose them",
 		&"specimen_zero", "Specimen Zero", {"trigger": "hit", "chance": 0.2,
 		"conds": [{"k": "enemy_has", "status": Enums.Status.BURN}], "effect": {"kind": "apply_status", "status": Enums.Status.EXPOSED}}))
+	out.append(_unique(&"comet_tail", "Comet Tail", "Shock applied to an enemy Exposes it",
+		&"astrarch", "Astrarch", {"trigger": "status", "chance": 0.3, "conds": [{"k": "status_is", "status": Enums.Status.SHOCK}],
+		"effect": {"kind": "apply_status", "status": Enums.Status.EXPOSED}}))
+	out.append(_unique(&"star_chart", "Star Chart", "Crits have a 25% chance to apply Shock",
+		&"astrarch", "Astrarch", {"trigger": "crit", "chance": 0.25,
+		"effect": {"kind": "apply_status", "status": Enums.Status.SHOCK}}))
 	out.append(_unique(&"graft_scalpel", "Graft Scalpel", "Crits on Elites and stronger apply Bleed",
 		&"patient_nine", "Patient Nine", {"trigger": "crit", "conds": [{"k": "elite"}],
 		"effect": {"kind": "apply_status", "status": Enums.Status.BLEED}}))
@@ -893,6 +899,11 @@ const BOSSES := {
 	"Solarch":         {"role": "boss", "element": Enums.Element.FIRE, "boss": "boss",
 		"stats": [3900, 100, 36, 84, 72, 42, 30], "growth": [250, 5, 3.3, 3.1, 3.0, 2.0, 0.5],
 		"color": Color(0.9, 0.62, 0.22), "speed": 0.0, "radius": 2.7, "hit": 3.1, "height": 4.2, "reward": 30.0},
+	# Step 331 (R4-20): the Starfall Sanctum's Royal, a stag whose body is a constellation; Astrarch drives its Royal kit
+	# moves. Specimen Zero's row (its HP and blows are scaled by Tuning.AS_*, at least 1.3x Zero's).
+	"Astrarch":        {"role": "boss", "element": Enums.Element.THUNDER, "boss": "boss",
+		"stats": [3900, 100, 36, 84, 72, 42, 30], "growth": [250, 5, 3.3, 3.1, 3.0, 2.0, 0.5],
+		"color": Color(0.42, 0.5, 0.72), "speed": 0.0, "radius": 2.4, "hit": 2.6, "height": 7.0, "reward": 30.0},
 	# Step 330 (R4-18): the Moon Royal over the Moonwell Sanctum; Lunarch drives its wells, rings and Mirror Phase. A
 	# Royal is 1.3x Specimen Zero (Tuning.LUNARCH_HP_MULT on the same HP row; strength x1.3), Water.
 	"Lunarch":         {"role": "boss", "element": Enums.Element.WATER, "boss": "boss",
@@ -916,6 +927,7 @@ static func make_enemy(kind: String) -> Enemy:
 		"Gloam Matriarch": return GloamMatriarch.new()
 		"Specimen Zero": return SpecimenZero.new()
 		"Solarch": return Solarch.new()
+		"Astrarch": return Astrarch.new()
 		"Lunarch": return Lunarch.new()
 		"Spout Pup": return SpoutPup.new()
 	return Enemy.new()

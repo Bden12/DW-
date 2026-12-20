@@ -2638,6 +2638,7 @@ BUILDERS = {
     "solarch": monsters_sky.solarch,
     "tidemoth": monsters_sky.tidemoth,
     "starstag": monsters_sky.starstag,
+    "astrarch": monsters_sky.astrarch,
     "sentry": monsters_lab.sentry,
     "bulwark": monsters_lab.bulwark,
     "custodian": monsters_lab.custodian,
