@@ -397,3 +397,38 @@ def spire_leviathan(c):
                tip((.28*s, .48, .04), (.44*s, .86, .16), .055), tip((.12*s, .52, .3), (.2*s, 1.02, .62), .06), tip((.42*s, .34, .28), (.72*s, .68, .5), .05)]
     c.crystals("Hips", "crown", cr)
     c.paint_hide(TONES["spire_leviathan"])
+
+
+def spout_pup(c):
+    """The Leviathan's young, in the parent's likeness: big lamp eyes, too many teeth, a first stub of crown.
+    Joints are SpoutPup's nodes: Hips the skull, Head the hinged jaw, Tail0 the neck down into the well."""
+    c.detail = .95
+    h = Sculpt("main"); h.add(blob((0, .02, .05), (.56, .43, .66))); h.add(blob((0, -.03, -.68), (.4, .23, .56)), k=.2); h.add(blob((0, -.02, -1.1), (.27, .16, .2)), k=.08); h.add(limb((0, -.08, .3), (0, -.45, .42), .48, .46), k=.2); h.paint(blob((0, -.36, .0), (.5, .16, .8)), "belly")
+    for k in range(6): z = -1.02 + .24*k; y = .1 + .085*k - .006*k*k; h.add(blob((0, y + .04, z), (.12 + .01*k, .055, .15), (-14, 0, 0)), "main", k=.01); h.add(tip((0, y + .05, z - .04), (0, y + .17 + .012*k, z + .17), .05), "dark", k=.02)
+    for s in (1., -1.):
+        h.add(blob((.33*s, .27, -.44), (.2, .085, .25), (12, -14*s, -30*s)), "dark", k=.04); h.add(tip((.42*s, .31, -.3), (.64*s, .52, .06), .075), "accent", k=.03)
+        h.carve(ball((.37*s, .15, -.5), .145), k=.02, slot="pupil"); h.carve(blob((.1*s, .06, -1.24), (.035, .028, .06)), k=.015, slot="pupil")
+        for k in range(5): h.add(blob(((.47 - .02*abs(k - 2))*s, .14 - .02*k, -.14 + .15*k), (.055, .11, .12), (-8, 14*s, -24*s)), "main", k=.01)
+        chain(h, [(.44*s, .02, .15), (.76*s, .1, .42), (.94*s, .24, .82)], [.1, .065, .01], "accent", .04); chain(h, [(.42*s, -.16, .22), (.66*s, -.22, .5), (.76*s, -.2, .78)], [.07, .045, .008], "accent", .03)
+        for i in range(6): x = (.15 + .04*i)*s; z = -1.14 + .15*i; L = (.3, .2, .26, .17, .2, .14)[i]; h.add(tip((x, -.13, z), (x*1.07, -.15 - L, z + .04), .038), "claw", k=.006)
+        for k in range(4): h.add(ball(((.36 - .02*k)*s, -.05, -.2 - .2*k), .026), "glow", k=.004)
+    for (x, z, d, L, r) in ((0, .12, (0, 1, .5), .42, .08), (.16, .16, (.4, 1, .5), .3, .06), (-.16, .16, (-.4, 1, .5), .3, .06), (.08, .36, (.2, 1, .9), .24, .05), (-.08, .36, (-.2, 1, .9), .24, .05)): o = V((x, .38, z)); d = V(d, float)/np.linalg.norm(d); h.add(tip(tup(o), tup(o + d*L), r), "glow", k=.008)
+    f = Sculpt("dark")
+    for s in (1., -1.):
+        for i in range(5): a = math.radians(-50 + 26*i); o = V((.5*s, -.04, .24)); e = o + V((.3*s, math.sin(a)*.42, .2 + math.cos(a)*.34)); f.add(limb(tup(o), tup(e), .026, .015), "accent", k=.008); (i < 4) and f.add(ribbon([o, (o + e)/2 + V((0, .06, 0)), e + V((-.02*s, .09, -.02))], (.03, .085, .07), (s, 0, -.6), .013), "dark", k=.008)    # gill fan
+    c.sculpt("Hips", "fins", f, .007, 1300, max_cell=.013)
+    c.sculpt("Hips", "skull", h, .0095, 5200, spikes=("dark",)); eyes(c, "Hips", [(.375, .15, -.505, .125)], (.2, .75))
+    j = Sculpt("belly"); j.add(blob((0, -.03, -.62), (.36, .13, .62))); j.add(blob((0, -.02, -1.14), (.22, .12, .17)), k=.07); j.add(blob((0, .05, -.6), (.14, .05, .42)), "accent", k=.02)
+    for s in (1., -1.):
+        for k in range(4): j.add(blob(((.33 - .02*abs(k - 1.5))*s, -.08, -.98 + .22*k), (.05, .07, .13), (0, 0, 24*s)), "main", k=.01)
+        for i in range(6): x = (.12 + .042*i)*s; z = -1.22 + .17*i; L = (.32, .2, .27, .17, .2, .14)[i]; j.add(tip((x, .03, z), (x*1.07, .03 + L, z - .02), .038), "claw", k=.006)
+    for k in range(3): j.add(tip((0, -.13, -1.12 + .22*k), (0, -.27 + .02*k, -1.02 + .22*k), .045), "dark", k=.015)
+    w = Sculpt("dark"); [chain(w, [(.12*s, -.1, -1.2), (.22*s, -.34, -1.22), (.27*s, -.5, -1.04)], [.028, .023, .013], "dark", .01) for s in (1., -1.)]; c.sculpt("Head", "barbels", w, .006, 350, max_cell=.011)
+    c.sculpt("Head", "jaw", j, .008, 2400, spikes=("dark",))
+    n = Sculpt("main"); P = [V((0, -.1, .3)), V((0, -.7, .34)), V((0, -1.5, .08)), V((0, -2.4, 0)), V((0, -3.4, 0))]; R = [.47, .46, .47, .52, .56]; chain(n, [tup(p) for p in P], R, k=.15); n.paint(limb((0, -.5, -.12), (0, -3.4, -.5), .34, .4), "belly")
+    for k in range(13):                                                                   # back scutes, throat rings
+        y = -.3 - .22*k; q = min(3, max(0, (-y - .1)/.83)); i = int(min(q, 2)); p = P[i]*(1 - q + i) + P[i + 1]*(q - i); z = p[2]
+        n.add(tip((0, y, z + .42), (0, y - .02, z + .74 - .012*k), .1), "dark", k=.03)
+        for s in (1., -1.): n.add(blob((.3*s, y, z + .33), (.15, .1, .1), (0, 42*s, 0)), "main", k=.012); (k % 2) and n.add(ball((.46*s, y, z - .02), .032), "glow", k=.004)
+        n.carve(rbox((0, y - .1, z - .5), (.3, .012, .2), 0.), k=.025)
+    c.sculpt("Tail0", "neck", n, .014, 3600, spikes=("dark",)); c.paint_hide(TONES["spire_leviathan"])

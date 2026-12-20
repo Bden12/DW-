@@ -20,6 +20,8 @@ const KNOWN := {
 	"Stormwing": {"capsule": "a flyer: a narrow capsule so it orbits round pillars; hits reach the wings"},
 	"Tidemoth": {"capsule": "a flyer: a narrow capsule so it drifts round pillars; hits reach the wings"},
 	"Sporewing": {"capsule": "the evolved Stormwing: the same narrow flyer capsule; hits reach the wings"},
+	"Starstag": {"hit": "step 327: the open antlers and long neck count as solid boxes; the body itself is as narrow as before",
+		"capsule": "step 327: the open antlers and long neck count as solid boxes; the body itself is as narrow as before"},
 	"Cloudmaw": {"capsule": "the Ascended Siltmaw: the same collar-and-head body; the capsule matches its reach"},
 	"Starshell Sentinel": {"capsule": "the Ascended Brinecrab Sentinel: the same wide shell and claw"},
 	"Skyrake": {"capsule": "the Ascended Gullrake: the same narrow flyer capsule; hits reach the wings"},
