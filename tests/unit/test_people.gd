@@ -70,10 +70,14 @@ func test_turns_by_stepping_to_face_a_player_behind() -> void:
 		m._pose_body(1.0 / 60.0)
 	check(absf(wrapf(m._yaw - PI, -PI, PI)) < 0.5, "faces the player (yaw %.2f)" % m._yaw)
 	check(steps[0] >= 2, "with steps (%d)" % steps[0])
-	m.max_turn = 0.9
+	var k := _person(&"keeper_forge")
+	k.max_turn = 0.9
+	k._scan = 1e9
+	k._seen = p
 	for i in 240:
-		m._pose_body(1.0 / 60.0)
-	check(absf(m._yaw) < 1.0, "a keeper only turns so far")
+		k._pose_body(1.0 / 60.0)
+	check(absf(k._yaw) > 0.5 and absf(k._yaw) < 1.0, "a keeper only turns so far (yaw %.2f)" % k._yaw)
+	k.free()
 	p.free()
 	m.free()
 

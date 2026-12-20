@@ -13,7 +13,7 @@ extends CreatureModel
 ## Every joint's rest has no rotation (people_kit.py), so a bone's turn is simply its turn from rest.
 
 const PEOPLE_DIR := "res://art/people/"
-const SHADER := preload("res://scripts/visuals/person.gdshader")
+const MATERIAL := preload("res://scripts/visuals/person.tres")   # everyone shares it
 ## How fast each channel follows its target (1/s): hands lead, the trunk is heavier.
 const FOLLOW := {"rh": 9.0, "lh": 9.0, "rf": 11.0, "lf": 11.0, "rp": 10.0, "lp": 10.0, "re": 7.0, "le": 7.0, "rc": 13.0, "lc": 13.0,
 	"lean": 7.0, "side": 6.0, "twist": 6.0, "drop": 12.0, "hp": 9.0, "hy": 7.0, "hr": 7.0, "jaw": 18.0, "brow": 14.0, "toss": 30.0}
@@ -22,7 +22,6 @@ const NECK_REACH := 0.75       # rad the head and chest turn before the feet hav
 const STEP_TIME := 0.36
 const ARM_REST := 25.0         # degrees the arms stand out in the rest pose (people_kit.ARM)
 
-static var _material: ShaderMaterial
 
 var skel: Skeleton3D
 ## How far it may turn its body from where it was placed (a keeper stays at the counter).
@@ -83,11 +82,8 @@ static func make(who: StringName) -> PersonModel:
 
 func _set_up(scene: Node) -> void:
 	skel = scene.find_children("*", "Skeleton3D", true, false)[0]
-	if _material == null:
-		_material = ShaderMaterial.new()
-		_material.shader = SHADER
 	for mi: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
-		mi.material_override = _material
+		mi.material_override = MATERIAL
 		mi.extra_cull_margin = 0.5     # a pose reaches past the rest pose's box
 	for i in skel.get_bone_count():
 		var n := skel.get_bone_name(i)
