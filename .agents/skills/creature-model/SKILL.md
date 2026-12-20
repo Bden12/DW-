@@ -35,6 +35,26 @@ Check in camp: `tools/sh/render.sh screenshot_camp <hub|plaza|street>`.
 - Judge stalls from the game camera: it is steep, so roofs and awnings are most of what you see;
   keep awnings short and in the stall's colour (a deep grey awning hid the whole stall).
 
+## People (keepers, scouts, the traveller; step 301)
+People do not use the creature rig: one skinned mesh each, on a 45-bone skeleton, posed by code.
+
+| What | Where |
+|---|---|
+| Who they are | `tools/blender/build_people.py`: one function per person (palette, hair, clothes, props) |
+| Shared anatomy and clothes | `people_parts.py` (face, hair, hands, legs, trunk, sleeves, belts); shapes, bones, colour baking in `people_kit.py` |
+| Build, import, sheets | `tools/sh/rebuild_people.sh <dir> [id ...]` (several Blenders at once; about 100 s for all thirteen) |
+| Faces | `tools/sh/render.sh model_sheet <dir> <id ...> face` |
+| Motion | `tools/sh/render.sh person_strip <dir> <id> [stand turn greet talk <move> ...]`: one row per move, eight moments |
+| In the camp | `tools/sh/render.sh screenshot_camp stall_<vendor id> out.png` |
+| Stands, fidgets, greetings | `scripts/visuals/person_moves.gd` (data: poses as hand positions from the chest joint) |
+| The animator | `scripts/visuals/person_model.gd`: leg and arm IK, weight shifts, breathing, gaze, blinking, stepping turns, cloth springs |
+
+- A new person = a builder + `PersonMoves.PEOPLE` row + `ModelLibrary.NPC_IDS`; `test_people` holds one mesh, 6-22k triangles, known channels.
+- Colour is baked per vertex (alpha = glow, UV = roughness/metal), so everyone shares `person.tres`: one draw each.
+- Heads are modelled life-size, then enlarged and lowered at the end (`HEAD_SIZE`, `HEAD_DROP`), hats and hair with them. Judge hands-to-face moves on the filmstrip, not from the numbers.
+- Things held are modelled for a hanging arm (`P.hand`: wrist at the origin, fingers down, palm in, thumb forward).
+- From the game camera you see hats, hair, shoulders and backs: put the character there.
+
 ## How the game uses it
 - The recipe in `ModelLibrary` (`scripts/visuals/model_library.gd`) still builds the **rig**: the joints `Hips`, `Head`, `Arm0..`, `Leg0..`, `Wing0..`, `Tail0..` that `CreatureModel` animates. `_dress` then removes the recipe's primitives and parents each glb mesh to the joint named before `__` in its name (`Head__face`).
 - Materials are replaced **by slot name**: `main belly dark accent glow eye sclera pupil glint claw metal`. That keeps variant tints, hit flashes and glows working. Colours in Blender are only a preview.

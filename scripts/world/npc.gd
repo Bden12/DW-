@@ -21,29 +21,12 @@ func _ready() -> void:
 	Interactable.label(self, display_name, Color(0.6, 0.85, 1.0), 2.5)
 
 
-## The modelled person (art/creatures/<model_id>.glb on the shared human rig), idling in place.
+## The modelled person (art/people/<model_id>.glb). It stands, fidgets and turns to whoever comes near
+## by itself (PersonModel).
 func _add_person() -> void:
 	person = ModelLibrary.build(model_id, color, Enums.Element.WATER)
 	person.name = "Person"
 	add_child(person)
-	set_process(true)
-
-
-## Faces whoever is near, so a conversation looks like one.
-func _process(delta: float) -> void:
-	if person == null:
-		return
-	var best := 5.0
-	var to := Vector3.ZERO
-	for p in get_tree().get_nodes_in_group("players"):
-		var d: Vector3 = (p as Node3D).global_position - global_position
-		d.y = 0.0
-		if d.length() < best:
-			best = d.length()
-			to = d
-	if best < 5.0:
-		var want := atan2(-to.x, -to.z)
-		person.rotation.y = lerp_angle(person.rotation.y, want - rotation.y, clampf(delta * 4.0, 0.0, 1.0))
 
 
 ## Stand-in body for a kind with no model.
@@ -85,6 +68,8 @@ func interact(p: PlayerController) -> void:
 		return
 	var text := lines[_next % lines.size()]
 	_next += 1
+	if person:
+		person.trigger("talk", clampf(text.length() * 0.045, 1.6, 5.0))
 	spoke.emit(self, text)
 	used.emit(p)
 

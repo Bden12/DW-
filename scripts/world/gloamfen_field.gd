@@ -237,7 +237,7 @@ func _populate() -> void:
 	var gs := layout.find("g")
 	for i in gs.size():
 		_bloom(layout.center_v(gs[i]), shards[i % shards.size()])
-	_npc(layout.center_v(layout.find("N")[0]) + Vector3(0.5, 0, 0), "Scout Wren", Color(0.4, 0.5, 0.4), SCOUT_LINES, &"scout")
+	_npc(layout.center_v(layout.find("N")[0]) + Vector3(0.5, 0, 0), "Scout Wren", Color(0.4, 0.5, 0.4), SCOUT_LINES, &"scout_wren")
 	_build_stones()
 	_build_shrine()
 	_build_nest()
