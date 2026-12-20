@@ -248,6 +248,7 @@ static func skyreach() -> RegionDef:
 			[SkyreachField.SEAL_DAWN, SkyreachField.SEAL_MOONWELL, SkyreachField.SEAL_STARFALL],
 			"The door holds three Royal seals. Bring them all."),
 	]
+	d.dungeon("moon").dungeon_script = MoonwellSanctum   # step 323 (R4-17)
 	return d
 
 
