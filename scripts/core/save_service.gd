@@ -81,6 +81,8 @@ static func to_dict(p: PlayerProgress) -> Dictionary:
 		"disks": _string_keys(inv.disk_counts),
 		"materials": _string_keys(inv.materials),
 		"spell_picks": p.spell_picks.map(func(id): return String(id)),
+		"tools_owned": p.tools_owned.map(func(id): return String(id)),
+		"tool_selected": String(p.tool_selected),
 		"quick_slots": inv.quick_slots.map(func(id): return String(id)),
 		"gate_return": p.gate_return,
 		"fav_weapons": WeaponFavourites.slots(p).map(func(g): return -1 if g == null else inv.gear.find(g)),
@@ -278,6 +280,13 @@ static func from_dict(d: Dictionary) -> PlayerProgress:
 			var gi := int(fav[s])
 			if gi >= 0 and gi < inv.gear.size() and inv.gear[gi].is_weapon() and not p.fav_weapons.has(inv.gear[gi]):
 				p.fav_weapons[s] = inv.gear[gi]
+	p.tools_owned = []
+	p.tool_selected = &""
+	for tid in d.get("tools_owned", []):
+		p.grant_tool(StringName(str(tid)))   # unknown ids drop; absent in saves before step 299
+	var sel := StringName(str(d.get("tool_selected", "")))
+	if sel in p.tools_owned:
+		p.tool_selected = sel
 	p.spell_picks = [&"", &""]
 	var picks: Array = d.get("spell_picks", [])
 	for i in mini(picks.size(), 2):

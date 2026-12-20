@@ -185,6 +185,21 @@ const HITSTOP_SCALE := 0.6
 const JUMP_SPEED := 8.0
 const JUMP_AIR_MULT := 1.3
 const JUMP_COYOTE := 0.1             # seconds after leaving a ledge in which a jump still works
+## Starhook (step 299, plan row R4-02; GDD 03 "Tools"): the Tool action zips you to a star anchor within
+## HOOK_RANGE m in front of you. The flight lasts HOOK_FLIGHT_MIN..MAX s (longer for farther anchors) along a
+## short arc of at most HOOK_ARC_RISE m, driven by velocity so walls still stop you; you then hang HOOK_HANG s
+## (the window to chain or drop) HOOK_HANG_DROP m below the anchor. A chain of more than HOOK_CHAIN_MAX
+## anchors needs a platform. No invulnerability at any point (GDD 03: no dodge). HOOK_STALL_DIST: how far
+## behind the planned path a wall may hold you before the hook lets go.
+const HOOK_RANGE := 14.0
+const HOOK_FLIGHT_MIN := 0.35
+const HOOK_FLIGHT_MAX := 0.6
+const HOOK_HANG := 0.6
+const HOOK_HANG_DROP := 1.6
+const HOOK_ARC_RISE := 1.5
+const HOOK_CONE_DEG := 65.0
+const HOOK_CHAIN_MAX := 5
+const HOOK_STALL_DIST := 0.8
 ## Jump courses (step 124; GDD 09 Jump courses): route gaps at most JUMP_GAP_MAX m edge to edge
 ## (optional sections up to JUMP_GAP_OPTIONAL), rises at most JUMP_RISE_MAX, landings at least
 ## JUMP_LAND_DEPTH deep; a spore vent throws you VENT_LIFT m up. A fall costs FALL_HP_SHARE of max
