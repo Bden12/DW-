@@ -841,6 +841,9 @@ static func hazard_entries(c: Dictionary) -> Array:
 		var lbody := B.h("How it warns") + B.p(lt.warn) + B.h("What it does") + B.p(lt.does)
 		lbody += B.table(["", ""], [["Gate and sweeper", "%s of max HP (%s) and Burn" % [B.pct(LaserHazard.GATE_SHARE * lm), B.num(hp * LaserHazard.GATE_SHARE * lm)]],
 			["Room sweeps", "%s of max HP (%s) and Burn, one beam at a time" % [B.pct(LaserHazard.SWEEP_SHARE * lm), B.num(hp * LaserHazard.SWEEP_SHARE * lm)]]], true)
+		lbody += B.h("Laser runs") + B.p(lt.run)
+		lbody += B.table(["", ""], [["Purge wall", "%s m/s (you run %s), wakes %s m behind you" % [B.num(Tuning.LASER_RUN_WALL_SPEED), B.num(PlayerController.BASE_MOVE_SPEED), B.num(Tuning.LASER_RUN_WALL_GAP)]],
+			["Caught", "%s of max HP (%s) and Burn, thrown %s m ahead; it holds %s s" % [B.pct(Tuning.LASER_RUN_WALL_SHARE * lm), B.num(hp * Tuning.LASER_RUN_WALL_SHARE * lm), B.num(Tuning.LASER_RUN_THROW), B.num(Tuning.LASER_RUN_HIT_AGAIN)]]], true)
 		out.append(_e(lt.title, "st_burn", lbody, String(lt.element).to_upper()))
 	else:
 		unmet += 1

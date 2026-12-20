@@ -64,6 +64,8 @@ var _boss_bar: Bar
 var _break_bar: Bar
 var _boss_state: Label
 var _center: Label
+var _grade_row: HBoxContainer      # step 295: the laser run grade banner's marks (filled = the grade, 1-3)
+var _grade_t := 0.0
 var _siege_box: VBoxContainer
 var _siege_title: Label
 var _siege_bar: Bar
@@ -168,6 +170,13 @@ func _ready() -> void:
 	_center.size = Vector2(1600, 70)
 	_center.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_center.pivot_offset = Vector2(800, 35)
+	_grade_row = HBoxContainer.new()
+	_grade_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_grade_row.position = Vector2(0, 322)
+	_grade_row.size = Vector2(1600, 40)
+	_grade_row.add_theme_constant_override("separation", 12)
+	_grade_row.visible = false
+	add_child(_grade_row)
 	_build_controls()
 
 
@@ -484,6 +493,30 @@ func banner(text: String) -> void:
 		tw.tween_property(_center, "modulate:a", 1.0, 0.25).from(0.0)
 
 
+## Step 295 (R3-22): a timed result banner (a laser run's grade): `text` in the centre and, under it, three marks
+## with `filled` of them lit, so the grade reads without its colour (GDD 16). Clears itself after `seconds`.
+func grade_banner(text: String, filled: int, seconds: float = 4.0) -> void:
+	banner(text)
+	for c in _grade_row.get_children():
+		_grade_row.remove_child(c)
+		c.queue_free()
+	for i in 3:
+		var lit := i < filled
+		var icon := UiIcon.make("relic", UiStyle.GOLD if lit else UiStyle.FAINT, 34.0, 0, lit)
+		icon.modulate.a = 1.0 if lit else 0.35
+		_grade_row.add_child(icon)
+	_grade_row.visible = true
+	_grade_t = seconds
+
+
+func grade_marks() -> int:
+	var n := 0
+	for c in _grade_row.get_children():
+		if c.modulate.a > 0.5:
+			n += 1
+	return n if _grade_row.visible else 0
+
+
 func toggle_controls() -> void:
 	_controls.visible = not _controls.visible
 
@@ -522,6 +555,11 @@ func _process(delta: float) -> void:
 	if InputMap.has_action(PlayerInput.action(0, "map")) and Input.is_action_just_pressed(PlayerInput.action(0, "map")):
 		minimap.set_expanded(not minimap.expanded, Vector2(1600, 900))
 	_age_messages(delta)
+	if _grade_t > 0.0:
+		_grade_t -= delta
+		if _grade_t <= 0.0:
+			_grade_row.visible = false
+			banner("")
 	_prompt(prompt_source.call() if prompt_source.is_valid() else "")
 	var tt: String = timer_source.call() if timer_source.is_valid() else ""
 	_timer.text = tt

@@ -100,6 +100,9 @@ const SOUNDS := {
 	"shock_hum": 1.8, "shock_crackle": 0.95, "shock_zap": 1.6, "shock_tick": 0.18,
 	# Step 279 (B5): a laser charging, a hum that climbs to a whine before the beam fires.
 	"laser_charge": 1.0,
+	# Step 295 (R3-22, laser runs): the start klaxon, the purge wall's hum (one per band beat, pitched up as it
+	# nears you) and the kill switch powering every beam down.
+	"run_klaxon": 1.5, "purge_hum": 0.7, "power_down": 2.2,
 	# Step 266 (GDD 09 Cave-in vault): grit trickling before a rock falls, the rock landing, the
 	# entrance's rumble (played lower each stage), the room sealing.
 	"vault_rock_warn": 0.9, "vault_rock_fall": 0.9, "vault_rumble": 1.6, "vault_seal": 2.0,
@@ -580,6 +583,29 @@ static func render(name: String, variant: int = 0) -> PackedFloat32Array:
 			for k in 14:
 				var u2 := pow(rng.randf(), 0.6)
 				_transient_at(buf, rng, u2 * 0.72, j.call(0.003), lerpf(2000.0, 5000.0, u2), lerpf(0.1, 0.4, u2))
+		"run_klaxon":
+			# Two-tone alarm: a square-ish blare stepping low-high-low, a hard edge on each step, a ring tail.
+			for k in 3:
+				var f: float = j.call(440.0, 0.03) * (1.0 if k % 2 == 0 else 1.335)
+				_transient_at(buf, rng, k * 0.42, 0.004, 2500.0, 0.5)
+				_buzz(buf, rng, k * 0.42, j.call(0.32, 0.08), f, 0.32)
+				_swell(buf, k * 0.42, 0.42, 0.15, f, f * 1.01, 1.0, 0.35)
+			_ring(buf, 1.26, j.call(880.0, 0.04), 0.2, 0.1)
+		"purge_hum":
+			# One beat of the wall: a heavy mains throb with a hot sizzle riding on it.
+			_swell(buf, 0.0, j.call(0.65, 0.05), 0.3, j.call(55.0, 0.04), j.call(62.0, 0.04), 1.0, 0.6)
+			_swell(buf, 0.0, j.call(0.6, 0.05), 0.3, j.call(110.0, 0.04), j.call(124.0, 0.04), 1.0, 0.35)
+			_buzz(buf, rng, 0.0, j.call(0.22, 0.1), j.call(165.0, 0.05), 0.18)
+			_noise_band(buf, rng, 0.0, j.call(0.3, 0.1), 3000.0, 7000.0, 0.12)
+		"power_down":
+			# The kill switch: a heavy relay clunk, every beam's hum sliding down to nothing, a last crackle.
+			_transient(buf, rng, 0.008, 900.0, 1.0)
+			_thump(buf, j.call(110.0), 40.0, j.call(0.25), 0.6)
+			_swell(buf, 0.02, j.call(2.0, 0.04), 0.05, j.call(240.0, 0.04), 30.0, 0.6, 0.5)
+			_swell(buf, 0.02, j.call(1.8, 0.04), 0.05, j.call(480.0, 0.04), 50.0, 0.6, 0.25)
+			for k in 8:
+				var u3 := rng.randf()
+				_transient_at(buf, rng, 0.1 + u3 * 0.6, j.call(0.003), lerpf(5000.0, 2000.0, u3), lerpf(0.3, 0.08, u3))
 		"shock_tick":
 			# An idle spark: a tiny dry tick.
 			_transient(buf, rng, j.call(0.003), 5000.0, 0.7)

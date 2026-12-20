@@ -66,6 +66,8 @@ static func to_dict(p: PlayerProgress) -> Dictionary:
 		"schematics": _keys(p.schematics),   # step 223 (R3-18)
 		"studied": _string_keys(p.studied),   # step 227 (R3-09)
 		"proving_best": p.proving_best,
+		"laser_run_best": p.laser_run_best.duplicate(),
+		"laser_run_gold": p.laser_run_gold.duplicate(),
 		"unique_pity": _string_keys(p.unique_pity),
 		"curio_visit": p.curio_visit,   # step 165 (B10)
 		"curio_sold": p.curio_sold.duplicate(),
@@ -220,6 +222,17 @@ static func from_dict(d: Dictionary) -> PlayerProgress:
 		if Schematics.DATA.has(StringName(sid)):
 			p.schematics[StringName(sid)] = true
 	p.proving_best = maxf(float(d.get("proving_best", 0.0)), 0.0)   # step 227: older saves have none
+	# Step 295 (R3-22): laser run bests and first Golds; older saves have none.
+	p.laser_run_best = {}
+	var lrb = d.get("laser_run_best", {})
+	if lrb is Dictionary:
+		for k in lrb:
+			p.laser_run_best[String(k)] = maxf(float(lrb[k]), 0.0)
+	p.laser_run_gold = []
+	var lrg = d.get("laser_run_gold", [])
+	if lrg is Array:
+		for k in lrg:
+			p.laser_run_gold.append(String(k))
 	for k in d.get("studied", {}):   # step 227: older saves have none; an unknown kind is dropped
 		if LabStudy.LINES.has(String(k)):
 			p.studied[String(k)] = true

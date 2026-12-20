@@ -472,7 +472,8 @@ const HAZARD_TEXT := {
 ## Region 3's lasers, one codex entry (met once you walk near any beam).
 const LASER_TEXT := {"title": "Security lasers", "element": "Fire",
 	"warn": "Beams ride on lit rails and posts. A dashed red line on the floor shows where a beam will be in under a second, and it hums. A thin amber line is a tripwire: it hurts nobody but raises the alarm.",
-	"does": "A beam costs a share of max HP and Burns you, once per pass; Fire resistance cuts it. Tall beams are walked round; low beams (knee height) are jumped with a held jump. You are skipped while jolted or Bound, since you could not jump."}
+	"does": "A beam costs a share of max HP and Burns you, once per pass; Fire resistance cuts it. Tall beams are walked round; low beams (knee height) are jumped with a held jump. You are skipped while jolted or Bound, since you could not jump.",
+	"run": "A laser run is a corridor to a relay: step on its start plate and the shutter slams, the run's beams wake and a purge wall of red bars advances behind you, a barred floor band pulsing ahead of it and a hum climbing as it nears. Reach the kill switch at the end to power every beam down. If the wall catches you it burns once and throws you ahead of it; it never kills and never throws you into a beam. It waits while you are jolted or Bound. Your time earns Bronze, Silver or Gold."}
 
 # --- Disks ---------------------------------------------------------------------------------------
 
