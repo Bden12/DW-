@@ -99,6 +99,18 @@ func test_catchup_tech() -> void:
 	near(c.catchup_mult(Enums.WeaponType.SLASH), 1.0, 0.0001, "Cast is not the best type")
 
 
+
+func test_mode_tech_mult() -> void:
+	eq(Tuning.MODE_TECH_MULT.size(), Enums.Mode.size(), "one per mode")
+	for m in range(1, Enums.Mode.size()):
+		check(Tuning.MODE_TECH_MULT[m] > Tuning.MODE_TECH_MULT[m - 1], "each harder mode gives more tech")
+	var n := TechProgress.new()
+	var h := TechProgress.new()
+	var gn := n.add_hit(Enums.WeaponType.SHOT, false, 1, 1)
+	var gh := h.add_hit(Enums.WeaponType.SHOT, false, 1, 1, false, Enums.Mode.HARD)
+	near(gh, gn * Tuning.MODE_TECH_MULT[Enums.Mode.HARD], 0.0001, "Hard scales the gain")
+
+
 func test_difficulty_scaling() -> void:
 	eq(Difficulty.enemy_level(1, 15, 20, Enums.Mode.NORMAL), 15, "clamped to band top")
 	eq(Difficulty.enemy_level(5, 15, 1, Enums.Mode.NORMAL), 5, "clamped to band bottom")

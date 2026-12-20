@@ -384,12 +384,13 @@ static func gear_entries(c: Dictionary) -> Array:
 	out.append(_chest_entry(c))
 	# Tech.
 	var tb := B.p("Tech is your skill with each weapon type, from 0 to %d. Every hit you land adds some to the type you swung. It raises your hits and opens better weapons." % int(Tuning.TECH_CAP))
-	tb += B.formula("gain per hit = %s × curve × specialty × level band × enemy level" % B.num(Tuning.TECH_PER_HIT))
+	tb += B.formula("gain per hit = %s × curve × specialty × level band × enemy level × mode" % B.num(Tuning.TECH_PER_HIT))
 	tb += B.table(["Tech", "Curve", "Hit bonus"], [0, 150, 400, 800, 1300, 1900, 2600].map(func(t): return [str(t), B.mult(TechProgress.curve_factor(t)), B.mult(DamageCalc.tech_mult(t))]))
 	tb += B.table(["Factor", "Value"], [
 		["Specialty type", B.mult(Tuning.SPECIALTY_MULT)],
 		["Blocked hit", B.mult(Tuning.BLOCKED_TECH_MULT)],
 		["Catch-up (type below %s of your best)" % B.pct(Tuning.CATCHUP_FRACTION), B.mult(Tuning.CATCHUP_TECH_MULT)],
+		["Mode", ", ".join(range(Enums.MODE_NAMES.size()).map(func(m): return "%s %s" % [Enums.MODE_NAMES[m], B.mult(Tuning.MODE_TECH_MULT[m])]))],
 		["Enemy level vs yours", "%s per level, %s to %s" % [B.pct(Tuning.TECH_ENEMY_LV_STEP), B.mult(Tuning.TECH_ENEMY_LV_MIN), B.mult(Tuning.TECH_ENEMY_LV_MAX)]],
 		["Your level band", ", ".join(Tuning.TECH_LEVEL_BANDS.map(func(b): return "to Lv %s: %s" % [b[0] if b[0] < 999 else Tuning.LEVEL_CAP, B.mult(b[1])]))]], true)
 	var trows := []

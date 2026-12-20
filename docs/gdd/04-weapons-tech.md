@@ -146,6 +146,7 @@ Non-specialty weapons take twice as many hits. The player-level factor also slow
 
 - Tech is capped at **3000** per type.
 - **Catch-up** (plan row B12): a weapon type whose tech is below **half of your best type's** tech gains **×1.5** per hit, until it reaches half. The best type itself never gets it, and Cast is not counted (`CATCHUP_TECH_MULT`, `CATCHUP_FRACTION` in `Tuning`; `TechProgress.add_hit`). It softens the cost of trying a second weapon type without erasing early commitment.
+- **Mode** (step 293, owner's call): harder modes raise tech faster. Every gain is ×1.0 on Normal, ×1.15 on Hard, ×1.3 on Very Hard and ×1.5 on Nightmare (`MODE_TECH_MULT` in `Tuning`), on top of the enemy-level factor the mode's level lead already gives.
 - Hits on blocked attacks give half tech. Hits on dummies and training objects give none.
 - Because tech grows faster early on, **early use defines your build**, which feeds into evolution requirements ([02](02-creatures-evolution.md)).
 
