@@ -675,7 +675,8 @@ func _field_phase(player: PlayerController) -> void:
 		return
 	if _fwp >= _field_route.size() and _region_run():
 		# A straggler left behind (a leashed or wandering pack member): go and finish it first.
-		for e in f.pack_enemies:
+		# (Step 332: a route that ends through a door stands inside the sanctum; the field's stragglers wait.)
+		for e in (f.pack_enemies if arena.zone == "field" else []):
 			if is_instance_valid(e) and not e.is_dead():
 				if f.has_method("bot_skips") and f.bot_skips(e):
 					continue   # step 321 (R4-13): packs past a veil or the Sunlens are not on this route
