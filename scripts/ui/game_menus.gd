@@ -95,7 +95,9 @@ static func _bag_root(menu: MenuScreen, player: PlayerController, scene: Node = 
 		else:
 			out.append({"text": "(nothing worn)", "desc": "Nothing worn. Pick one from your bag.", "tag": label.to_upper(),
 				"icon": "core" if slot == ArmorDef.Slot.CORE else "board", "action": go})
-	out.append({"text": player.relic.display_name if player.relic else "(no relic)", "tag": "RELIC 1", "icon": "relic",
+	var off1: bool = player.relic != null and not player.relic.active_for(player.weapon)   # a word besides the colour
+	out.append({"text": ("(inactive) " if off1 else "") + player.relic.display_name if player.relic else "(no relic)",
+		"tag": "RELIC 1 · INACTIVE" if off1 else "RELIC 1", "icon": "relic",
 		"color": UiStyle.GOLD, "desc": _relic_desc(player, player.relic) if player.relic else "Reshapes the %s weapon in hand. You choose; each weapon remembers its own." % Enums.WEAPON_TYPE_NAMES[player.weapon.type],
 		"action": func(): menu.push("Relic 1: %s weapons" % Enums.WEAPON_TYPE_NAMES[player.weapon.type], func(): return _relic_page(player))})
 	var open2 := RelicDef.slot2_open(player.progress)
@@ -195,7 +197,7 @@ static func _relic_desc(player: PlayerController, r: RelicDef) -> String:
 	if r.slot == 2:
 		return "Any weapon: %s" % r.description
 	var state := "active" if r.active_for(player.weapon) else "inactive with your %s weapon" % Enums.WEAPON_TYPE_NAMES[player.weapon.type]
-	return "%s weapons: %s\n(%s)" % [Enums.WEAPON_TYPE_NAMES[r.weapon_type], r.description, state]
+	return "%s weapons (%s): %s\n(%s)" % [Enums.WEAPON_TYPE_NAMES[r.weapon_type], r.families_text(), r.description, state]
 
 
 ## Step 155 (Builds B8): the spell picker. One row per spell on offer; choosing it fills the slot.
@@ -938,6 +940,11 @@ static func _node_entry(menu: MenuScreen, player: PlayerController, tree: Passiv
 	else:
 		tag = "LOCKED"
 	var desc := "%s. %s" % [kind_name, PassiveTree.effect_text(n)]
+	var buy := {}
+	var map_cost := ""
+	if state == TreeMap.BUY or state == TreeMap.POOR:   # M1: the price, large on the card and as a badge on the map
+		buy = {"cost": "%d shards" % tree.cost(p, id), "have": "%d shards" % Shardkeeper.total(p), "ok": buyable, "what": "Buy"}
+		map_cost = str(tree.cost(p, id))
 	var action := func():
 		if owned:
 			var back := tree.refund(p, id)
@@ -965,6 +972,8 @@ static func _node_entry(menu: MenuScreen, player: PlayerController, tree: Passiv
 			var sb := tree.swap_blocker(p, partner, id)
 			var from_n: Dictionary = tree.nodes[partner]
 			state = TreeMap.SWAP
+			buy = {"cost": "%d gold" % Tuning.TREE_HUB_SWAP_FEE, "have": "%d gold" % p.gold, "ok": sb == "", "what": "Swap"}
+			map_cost = str(Tuning.TREE_HUB_SWAP_FEE)
 			tag = "%d gold" % Tuning.TREE_HUB_SWAP_FEE
 			desc += "\n\nEither/or with %s, which you own. Select to swap them for %d gold; the shards you paid move with it.%s" % [
 				from_n.name, Tuning.TREE_HUB_SWAP_FEE, "" if sb == "" else "\n\nCan't: %s." % sb]
@@ -977,12 +986,16 @@ static func _node_entry(menu: MenuScreen, player: PlayerController, tree: Passiv
 							menu.flash("Swapped to %s." % n.name))
 		elif not buyable:
 			desc += "\n\nCan't buy yet: %s." % why
-	return {"order": order, "text": ("%s  (%s)" % [n.name, kind_name.to_lower()]), "title": n.name, "subtitle": kind_name,
+	var entry := {"order": order, "text": ("%s  (%s)" % [n.name, kind_name.to_lower()]), "title": n.name, "subtitle": kind_name,
 		"icon": "new" if n.kind in [PassiveTree.NOTABLE, PassiveTree.KEY] else "stats",
 		"pips": 3 if n.kind == PassiveTree.KEY else (2 if n.kind == PassiveTree.NOTABLE else 1),
 		"tag": tag, "tag_color": UiStyle.AQUA if (owned or buyable or n.kind == PassiveTree.START) else (UiStyle.loss() if why == "not enough shards" else UiStyle.DIM),
 		"desc": desc, "disabled": disabled, "action": action,
+		"map_cost": map_cost,
 		"map_id": id, "map_name": n.name, "map_pos": n.pos, "map_kind": n.kind, "map_state": state, "map_links": n.links}
+	if not buy.is_empty():
+		entry["buy"] = buy
+	return entry
 
 
 ## Step 255 (plan row T4, GDD 16): the radial map of one tree. Every node in tree order (start first), then

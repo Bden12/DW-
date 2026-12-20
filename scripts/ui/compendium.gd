@@ -518,6 +518,7 @@ static func reaction_entries() -> Array:
 	var out: Array = []
 	out.append(entry("Reactions", UiIcon.status_kind(Enums.Status.BURN),
 		B.p("The first status on an enemy is its aura. Landing the matching second status consumes both and sets off a reaction. Order does not matter. Each enemy can react once every %s. Bosses and mini-bosses take a reaction's damage (it fills their break gauge) but never its stagger or Numb. Reactions are yours only: hazards and enemy fields never set them off, and a status a reaction creates cannot set off another." % B.secs(Tuning.REACTION_CD))
+		+ B.p("Every reaction also bursts: each other enemy within %s m of its target takes %s of its damage, and Sunder staggers and Conduct Numbs them too (a boss takes the damage only). The burst never applies a status that could set off another reaction." % [B.num(Tuning.REACTION_BURST_RADIUS), B.pct(Tuning.REACTION_BURST_SHARE)])
 		+ B.p("Every weapon family applies one status at a low chance (see its page). An Element chip also makes your hits apply that element's status: Fire Burn, Water Chill, Thunder Shock, Dark Poison, Ground Weaken (%s per hit)." % B.pct(Tuning.ELEMENT_STATUS_CHANCE)),
 		"REACTION"))
 	for p in Reactions.PAIRS:

@@ -4068,11 +4068,18 @@ func _attach(host: Node3D) -> bool:
 	return true
 
 
+## The host it clings to, or null once that host was freed (a typed variable must never be handed a freed one).
+func _live_latch_host() -> Node3D:
+	return _latch_host if is_instance_valid(_latch_host) else null
+
+
 ## Lets go (shaken off, the host fell, it was stunned or killed) and gives the seat back.
 func _unlatch() -> void:
 	if _latch_host == null:
 		return
-	Latch.detach(self, _latch_host)
+	var host := _live_latch_host()
+	if host != null:
+		Latch.detach(self, host)
 	_latch_host = null
 	collision_layer = _latch_layer
 	collision_mask = _latch_mask
@@ -4081,7 +4088,7 @@ func _unlatch() -> void:
 
 ## One frame latched: it rides its seat, pays the drain a tick at a time and drags a little.
 func _latch_step(delta: float) -> void:
-	var host := _latch_host
+	var host := _live_latch_host()
 	if host == null or not Latch.valid_host(host):
 		_unlatch()
 		_state = State.MOVE
@@ -4143,7 +4150,10 @@ func shake(points: int = 1) -> bool:
 
 
 func _throw_off() -> void:
-	var host := _latch_host
+	var host := _live_latch_host()
+	if host == null:   # the host was freed under it (a ward sold, the siege ended): just drop off
+		_unlatch()
+		return
 	var away := global_position - host.global_position
 	away.y = 0.0
 	away = away.normalized() if away.length() > 0.01 else -forward()

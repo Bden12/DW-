@@ -60,6 +60,9 @@ const SOUNDS := {
 	"ember_lay": 0.35, "ember_burn": 0.3,
 	# Step 150 (GDD 22): the five status reactions.
 	"react_shatter": 0.7, "react_conduct": 0.6, "react_blight": 0.8, "react_sunder": 0.55, "react_arc_bleed": 0.5, "react_overload": 0.75,
+	# Step 285 (R1): the burst layer that rides each reaction (heavier, lower, a longer tail).
+	"react_burst_shatter": 0.8, "react_burst_conduct": 0.7, "react_burst_blight": 0.9, "react_burst_sunder": 0.7,
+	"react_burst_arc_bleed": 0.6, "react_burst_overload": 0.85,
 	# Step 221 (R3-05): the Sentry's ping (it sees you), lock (a rising tone, 0.8 s) and shot; the Bulwark's clank.
 	"sentry_ping": 0.3, "sentry_lock": 0.85, "sentry_shot": 0.6, "bulwark_clank": 0.7,
 	# Step 225 (R3-06): the Overseer's order (a rising two-tone call), its Focus ping (a hard lock-on beep).
@@ -429,6 +432,34 @@ static func render(name: String, variant: int = 0) -> PackedFloat32Array:
 			_transient(buf, rng, 0.004, 3000.0, 0.7)
 			_buzz(buf, rng, 0.06, j.call(0.1), j.call(130.0), 0.3)
 			_chirp(buf, 0.08, j.call(700.0, 0.05), j.call(1500.0, 0.05), 0.12, 0.25)
+		"react_burst_shatter":
+			_thump(buf, j.call(70.0), 40.0, j.call(0.3), 0.9)
+			_grains(buf, rng, 0.03, j.call(0.5), 40, 6000.0, 0.45)
+			_modal(buf, j.call(2400.0, 0.05), [1.0, 1.7, 2.9], [0.25, 0.18, 0.1], [0.4, 0.3, 0.2])
+		"react_burst_conduct":
+			_thump(buf, j.call(80.0), 40.0, j.call(0.25), 0.8)
+			for k in 4:
+				_transient_at(buf, rng, 0.04 + k * 0.06, j.call(0.004), 4000.0, 0.7)
+				_buzz(buf, rng, 0.04 + k * 0.06, j.call(0.06), j.call(120.0 + 30.0 * k), 0.3)
+		"react_burst_blight":
+			_thump(buf, j.call(55.0), 36.0, j.call(0.35), 0.95)
+			_sweep_air(buf, rng, 0.0, j.call(0.8), j.call(120.0), j.call(1000.0), 0.55)
+			_grains(buf, rng, 0.1, j.call(0.6), 24, 1500.0, 0.3)
+		"react_burst_sunder":
+			_thump(buf, j.call(60.0), 45.0, j.call(0.3), 0.95)
+			_transient(buf, rng, 0.005, 1800.0, 0.9)
+			_chirp(buf, 0.0, j.call(300.0, 0.05), j.call(70.0, 0.05), 0.4, 0.5)
+			_grains(buf, rng, 0.05, j.call(0.35), 16, 2400.0, 0.35)
+		"react_burst_arc_bleed":
+			_thump(buf, j.call(90.0), 40.0, j.call(0.2), 0.7)
+			for k in 3:
+				_sweep_noise(buf, rng, j.call(1200.0), j.call(5200.0), 0.3)
+				_chirp(buf, 0.05 * k, j.call(600.0, 0.05), j.call(1400.0, 0.05), 0.1, 0.25)
+		"react_burst_overload":
+			_thump(buf, j.call(50.0), 38.0, j.call(0.4), 1.0)
+			_chirp(buf, 0.0, j.call(200.0, 0.05), j.call(1200.0, 0.05), 0.2, 0.4)
+			_transient_at(buf, rng, 0.2, 0.006, 3000.0, 0.9)
+			_grains(buf, rng, 0.2, j.call(0.5), 26, 3400.0, 0.35)
 		"sentry_ping":
 			# Two short, high beeps: it has seen you.
 			_chirp(buf, 0.0, j.call(1500.0, 0.03), j.call(1800.0, 0.03), 0.07, 0.32)
