@@ -74,7 +74,7 @@ local space: the entry shutter at x = 0, the start plate `LASER_RUN_WALL_GAP` + 
   always finish, hurt and slower. The wall checks players only: lasers never hurt enemies (D3).
 - **Kill switch:** every run laser and conveyor powers down (`power_down`, the strip lights go dark), the shutter opens, the run
   grades the time. Grades: a run's own `grades`, or `Tuning.LASER_RUN_GRADE_MULT` (1.8 / 1.3 / 1.0) × its **pace time** (the
-  careful line below), so Gold means beating the line that waits a full cycle at every gate. Pay by grade
+  clean line of the pace rule below). Pay by grade
   (`LASER_RUN_SHARDS`, `LASER_RUN_GOLD`) once per trip (`take_pay`); `LaserRun.record` saves the best time per run
   (`PlayerProgress.laser_run_best`) and the first Gold (`laser_run_gold`; the host rolls a schematic `LASER_RUN_FIRST_GOLD_SCHEMATIC`
   of the time, else a relic). HUD: `hud.grade_banner(text, marks)`, the grade word and 1-3 lit marks (not colour alone);
@@ -82,17 +82,17 @@ local space: the entry shutter at x = 0, the start plate `LASER_RUN_WALL_GAP` + 
 - **Adds:** `Tuning.LASER_RUN_ADDS[mode]` (one list per `Enums.Mode`): none on Normal, two Splicerlings on Hard, plus a low drone
   scan bar (`"sweep"`) from Very Hard; enemies come through the host's `spawner`.
 - **Repeat trips:** `lit` (the relay is on) leaves the corridor dark and safe; the plate then offers a re-run for a grade.
-- **Pace rule** (`pace_issues()`, unit tested for every run): a player who runs at 6 m/s, waits **one full gate cycle at every
-  gate** (3.3 s), crosses conveyors at 6 ± 3 m/s and pays every `add_obstacle` cost stays ahead of the wall at each obstacle and
-  at the console. Arithmetic for R3-23: a full wait costs about 11.6 m of lead and running repays 0.42 m per metre from an 8 m
-  start, so the first gate sits at least ~9 m past the plate and a second needs ~36 m of running from the plate: **with the
-  defaults the literal rule fits only one gate per run of 40 m or less.** The plan's "phased gates back to back" needs the
-  owner's call (R3-23/R3-24): a slower wall, a larger start gap, or sizing against the real wait (a run's lasers restart with
-  `start()`, so a 6 m/s runner's wait at a phased gate is known exactly, not a full cycle).
+- **Pace rule** (`pace_issues()`, unit tested for every run; **sized on the real wait**, owner's pick, step 297): a runner at
+  6 m/s **and** one at 5.1 m/s (85%: a heavy form, a Chill) stay ahead of the wall at each obstacle and at the console. At a
+  gate they cross only in its dead window with 0.35 s to spare (`PACE_CROSS`), else wait for the next one (`gate_wait`, never
+  more than a cycle). A run's lasers restart with `start()`, so that wait is exact: **phase the gates** (`add_gate(x, offset)`)
+  into a green wave for a runner who keeps moving, and gates can sit back to back. Conveyors are crossed at run speed ± 3 m/s;
+  every `add_obstacle` costs its `cost`. A badly phased pair (each closing as you arrive, ~2 s waits) fails the rule (test).
+  Grades default to `LASER_RUN_GRADE_MULT` (1.8 / 1.35 / 1.1) × the 6 m/s line's time.
 - **Building one:** `add_gate(x, offset)`, `add_low_sweeper(x)`, `add_conveyor(x0, x1, with_you)`, `add_obstacle(x, kind,
   cost, no_land)` for anything else (a grate course, a pool). Map: `map_kind()` "purge" (upright bars), `footprint()`.
-  Gallery: `tools/sh/render.sh laser_run_gallery out.png <run|caught|done|wide>` (`LaserRun.gallery()`: one gate, a conveyor
-  against you, a low sweeper). Tests: `tests/unit/test_laser_run.gd`.
+  Gallery: `tools/sh/render.sh laser_run_gallery out.png <run|caught|done|wide>` (`LaserRun.gallery()`: two phased gates, a
+  conveyor against you, a low sweeper). Tests: `tests/unit/test_laser_run.gd`.
 
 ![A laser run: the purge wall's bars and barred band behind you, the gate's warning line ahead](../screenshots/s295-laser-run.png)
 

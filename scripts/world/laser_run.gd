@@ -32,6 +32,8 @@ const PLATE_GAP := 1.0          # the start plate sits this far inside the wall'
 const SAFE_PAD := 0.6           # a throw lands this far clear of any run laser
 ## The pace rule's player: run speed (PlayerController.BASE_MOVE_SPEED) and the lead the wall must never close.
 const PACE_RUN := 6.0
+const PACE_SLOW := 5.1          # 85% of run speed: a heavy form or a Chill must keep ahead too
+const PACE_CROSS := 0.35        # a gate is crossed only with this much of its dead window left
 const PACE_MARGIN := 0.0
 const THROW_TIME := 0.55         # a catch's throw is this long in the air
 const FLOOR_SAFE_HP := 0.15     # below this share of max HP the wall adds no Burn (it never kills)
@@ -500,24 +502,41 @@ func timer_text() -> String:
 
 # --- Pace rule (unit tested for every run) -------------------------------------------------------
 
-## Problems with the corridor's pace, [] when fine. The rule (PLAN-region3 "Laser runs"): a player who runs at
-## PACE_RUN, waits ONE FULL gate cycle at every gate, crosses conveyors at their speed and pays each obstacle's
-## `cost`, stays ahead of the wall (lead > PACE_MARGIN) at every obstacle and at the console.
+## Problems with the corridor's pace, [] when fine. The rule (PLAN-region3 "Laser runs"; owner's pick, step 297: sized on
+## the REAL wait): a player who runs at PACE_RUN, and one at PACE_SLOW (a heavy form, a Chill), stays ahead of the wall
+## (lead > PACE_MARGIN) at every obstacle and at the console. At a gate they cross only in its dead window with
+## PACE_CROSS s to spare, else wait for the next one (`gate_wait`: never more than one cycle). The run's lasers restart
+## with `start()`, so that wait is exact: phased gates make a green wave for a runner who keeps moving. Conveyors are
+## crossed at run speed ± their speed; every `add_obstacle` costs its `cost`.
 func pace_issues() -> Array:
-	return _pace().issues
+	var issues: Array = []
+	for sp in [PACE_RUN, PACE_SLOW]:
+		for i in _pace(sp).issues:
+			issues.append("at %.1f m/s: %s" % [sp, i])
+	return issues
 
 
-## The lead (m) the pace rule's player keeps at the console.
+## The lead (m) the pace rule's player (PACE_RUN) keeps at the console.
 func pace_lead() -> float:
-	return _pace().lead
+	return _pace(PACE_RUN).lead
 
 
-## The pace rule's player's time from the plate to the console (s): the careful line. Gold is beating it.
+## The pace rule's player's time from the plate to the console (s): a clean line. Grades are multiples of it.
 func pace_time() -> float:
-	return _pace().time
+	return _pace(PACE_RUN).time
 
 
-func _pace() -> Dictionary:
+## Seconds a careful player arriving at `g` at run time `t` waits before crossing: none if its dead window has at least
+## PACE_CROSS s left, else until the next dead window starts (at most one cycle).
+static func gate_wait(g: LaserHazard, t: float) -> float:
+	var period := g.gate_period()
+	var c := fmod(t + g.phase_offset, period)
+	if c <= g.gate_dead() - PACE_CROSS:
+		return 0.0
+	return period - c
+
+
+func _pace(speed: float) -> Dictionary:
 	var issues: Array = []
 	var t := 0.0
 	var x := plate_x()
@@ -526,16 +545,19 @@ func _pace() -> Dictionary:
 	list.sort_custom(func(a, b): return a.x < b.x)
 	list.append({"x": console_x(), "kind": &"console"})
 	var lead := 0.0
+	var waits := 0.0
 	for o in list:
 		var ox: float = o.x
 		if ox >= x:
-			t += (ox - x) / PACE_RUN
+			t += (ox - x) / speed
 			x = ox
 		match o.kind:
 			&"gate":
-				t += (o.laser as LaserHazard).gate_period()
+				var w := gate_wait(o.laser, t)
+				t += w
+				waits += w
 			&"conveyor":
-				var sp: float = PACE_RUN + (FloorHazard.CONVEYOR_SPEED if o.with else -FloorHazard.CONVEYOR_SPEED)
+				var sp: float = speed + (FloorHazard.CONVEYOR_SPEED if o.with else -FloorHazard.CONVEYOR_SPEED)
 				t += (float(o.to) - x) / maxf(sp, 0.5)
 				x = o.to
 			_:
@@ -543,7 +565,7 @@ func _pace() -> Dictionary:
 		lead = x - (w0 + Tuning.LASER_RUN_WALL_SPEED * t)
 		if lead <= PACE_MARGIN:
 			issues.append("%s at x %.1f: the wall is %.1f m %s" % [o.kind, x, absf(lead), "past you" if lead < 0 else "on you"])
-	return {"issues": issues, "lead": lead, "time": t}
+	return {"issues": issues, "lead": lead, "time": t, "waits": waits}
 
 
 ## Grade times (Bronze, Silver, Gold): the run's own `grades`, or Tuning.LASER_RUN_GRADE_MULT x its pace time.
@@ -557,15 +579,16 @@ func grade_times() -> Array:
 	return out
 
 
-## The gallery's corridor (tools/laser_run_gallery.gd, the unit test): 38 m, one phased gate, a conveyor running
-## against you, a low sweeper, then the console. The model for R3-23's runs: lessons back to back, a line through.
+## The gallery's corridor (tools/laser_run_gallery.gd, the unit test): 38 m, two phased gates back to back (a green
+## wave at run speed), a conveyor running against you, a low sweeper, then the console. The model for R3-23's runs: lessons back to back, a line through.
 static func gallery(p_mode: Enums.Mode = Enums.Mode.NORMAL) -> LaserRun:
 	var r := LaserRun.new()
 	r.run_id = &"gallery"
 	r.title = "Laser run"
 	r.length = 38.0
 	r.mode = p_mode
-	r.add_gate(22.0, 0.0)
+	r.add_gate(15.0, 0.0)
+	r.add_gate(21.0, 1.8)    # phased: open as a 6 m/s runner (and a 5.1 m/s one) arrives from the first
 	r.add_conveyor(25.0, 29.0, false)
 	r.add_low_sweeper(31.5, 0.0)
 	return r

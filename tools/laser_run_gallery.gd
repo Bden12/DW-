@@ -1,6 +1,6 @@
 extends SceneTree
 ## The laser run kit's gallery (plan row R3-22, step 295; GDD 14 "Laser runs"): LaserRun.gallery() set on open
-## ground in the Saltmere field, seen from the game camera.
+## ground in the Saltmere field, seen from the game camera (step 297: two phased gates).
 ##   tools/sh/render.sh laser_run_gallery out.png <run|caught|done|wide>
 ##     run:    mid-run, the purge wall's bars and barred floor band a few metres behind you, the gate warning
 ##     caught: the wall on you, the throw just begun
@@ -81,7 +81,7 @@ func _pose(player: PlayerController) -> void:
 			run.wall_x = 14.8
 	run.elapsed = 4.2
 	if pose != "done":
-		run.lasers[0]._t = run.lasers[0].gate_dead() + 0.35   # the gate's warning line
+		run.lasers[1]._t = run.lasers[1].gate_dead() + 0.35 - run.lasers[1].phase_offset   # the second gate's warning line
 		if pose == "caught" and frames == 100:
 			run._catch(player)
 	elif frames == 8:

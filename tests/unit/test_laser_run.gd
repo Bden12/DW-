@@ -23,23 +23,30 @@ func test_gallery_corridor_keeps_the_pace_rule() -> void:
 	check(r.length >= 30.0 and r.length <= 40.0, "a 30-40 m corridor")
 	var g := r.grade_times()
 	check(g[0] > g[1] and g[1] > g[2], "Bronze > Silver > Gold: %s" % [g])
-	near(g[2], snappedf(r.pace_time(), 0.5), 0.01, "Gold is the careful line's time")
+	near(g[2], snappedf(r.pace_time() * Tuning.LASER_RUN_GRADE_MULT[2], 0.5), 0.01, "Gold is a share over the clean line")
 	r.free()
 
 
-func test_back_to_back_full_waits_break_the_rule() -> void:
-	# Two gates 6 m apart near the start: waiting a full cycle at each lets the wall through (the rule's point).
+func test_pace_uses_the_real_gate_wait() -> void:
+	var g := LaserHazard.gate(Vector3.ZERO, 0.0, 4.0, 0.0)
+	near(LaserRun.gate_wait(g, 0.5), 0.0, 0.001, "early in the dead window: go")
+	near(LaserRun.gate_wait(g, g.gate_dead() - 0.1), g.gate_period() - g.gate_dead() + 0.1, 0.001, "too late in it: wait for the next")
+	near(LaserRun.gate_wait(g, 2.8), g.gate_period() - 2.8, 0.001, "live: wait out the cycle")
+	check(LaserRun.gate_wait(g, 3.0) <= g.gate_period(), "never more than one cycle")
+	g.free()
+	# The gallery's two gates are a green wave: a clean runner never waits.
+	var r := LaserRun.gallery()
+	near(r._pace(LaserRun.PACE_RUN).waits, 0.0, 0.001, "phased gates: no wait at run speed")
+	r.free()
+
+
+func test_badly_phased_gates_break_the_rule() -> void:
+	# Two gates 2 m apart, each closing just as you arrive: two ~2 s waits let the wall through.
 	var r := LaserRun.new()
 	r.length = 34.0
-	r.add_gate(20.0)
-	r.add_gate(26.0, 1.0)
-	check(not r.pace_issues().is_empty(), "two full waits in 6 m fail the pace rule")
-	var wide := LaserRun.new()
-	wide.length = 40.0
-	wide.add_gate(18.0)
-	wide.add_gate(38.0)
-	check(not wide.pace_issues().is_empty(), "with the defaults even the widest two-gate spread in 40 m fails (GDD 14)")
-	wide.free()
+	r.add_gate(10.0, 1.26 - 1.0 / 6.0)
+	r.add_gate(12.0, 2.02)
+	check(not r.pace_issues().is_empty(), "badly phased gates fail: %s" % [r.pace_issues()])
 	var slow := LaserRun.new()
 	slow.length = 34.0
 	slow.add_obstacle(20.0, &"grates", 6.0)
@@ -80,11 +87,11 @@ func test_throw_lands_ahead_of_the_wall_clear_of_beams() -> void:
 	var to := r.throw_target(16.5)
 	check(to >= r.wall_x + Tuning.LASER_RUN_THROW, "at least %.0f m past the wall (%.1f)" % [Tuning.LASER_RUN_THROW, to])
 	check(r.safe_at(to), "no run laser covers the landing")
-	# The gate at 22 m is live 2.3-3.3 s into its cycle: a throw then never lands on its line.
-	r.lasers[0]._t = 2.5
-	r.wall_x = 15.5
-	var to2 := r.throw_target(15.0)
-	check(absf(to2 - 22.0) > LaserRun.SAFE_PAD, "a throw skips a live gate's line (%.1f)" % to2)
+	# The gate at 21 m (phase 1.8) is live 2.3-3.3 s into its cycle: a throw then never lands on its line.
+	r.lasers[1]._t = 2.5 - 1.8
+	r.wall_x = 14.5
+	var to2 := r.throw_target(14.0)
+	check(absf(to2 - 21.0) > LaserRun.SAFE_PAD, "a throw skips a live gate's line (%.1f)" % to2)
 	r.add_obstacle(23.0, &"pool", 0.0, Vector2(21.0, 27.0))
 	var to3 := r.throw_target(15.0)
 	check(to3 > 27.0, "and never lands in a no-land span (%.1f)" % to3)
@@ -94,20 +101,20 @@ func test_throw_lands_ahead_of_the_wall_clear_of_beams() -> void:
 func test_a_thrown_player_is_not_hit_crossing_a_live_gate() -> void:
 	var r := LaserRun.gallery()
 	_running(r)
-	var gate: LaserHazard = r.lasers[0]
+	var gate: LaserHazard = r.lasers[1]
 	var pc := _player()
-	r.wall_x = 19.0
-	pc.position = Vector3(18.8, 0, 0)
+	r.wall_x = 18.0
+	pc.position = Vector3(17.8, 0, 0)
 	r.advance(0.01, [pc])
 	eq(r.catches, 1, "caught")
 	var hp := pc.hp
 	# Mid-flight over the gate's line while it is live (2.3-3.3 s into its cycle).
-	gate._t = 2.5
-	pc.position = Vector3(22.0, 0.6, 0)
+	gate._t = 2.5 - gate.phase_offset
+	pc.position = Vector3(21.0, 0.6, 0)
 	gate.advance(0.05, [pc])
 	eq(pc.hp, hp, "the throw carries you over the run's own live gate unhurt")
 	gate.advance(LaserRun.THROW_TIME + 0.2, [pc])
-	gate._t = 2.5
+	gate._t = 2.5 - gate.phase_offset
 	gate.advance(0.01, [pc])
 	check(pc.hp < hp, "standing in it after the throw still hurts")
 	r.free()

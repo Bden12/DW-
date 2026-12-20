@@ -1224,9 +1224,9 @@ const LASER_RUN_THROW := 6.0
 ## Test Range tripwires inside a run: the wall runs this much faster for LASER_RUN_BOOST_TIME s (no alarm pip).
 const LASER_RUN_BOOST := 1.2
 const LASER_RUN_BOOST_TIME := 3.0
-## Grade times by default, as multiples of the run's pace time (LaserRun.pace_time: the careful line that waits a
-## full cycle at every gate), slowest first: Bronze, Silver, Gold. A run may set its own times.
-const LASER_RUN_GRADE_MULT := [1.8, 1.3, 1.0]
+## Grade times by default, as multiples of the run's pace time (LaserRun.pace_time: a clean line at run speed that
+## waits only for the gates' real timing; step 297), slowest first: Bronze, Silver, Gold. A run may set its own times.
+const LASER_RUN_GRADE_MULT := [1.8, 1.35, 1.1]
 ## Pay by grade (none, Bronze, Silver, Gold), once per trip: shards and gold. The first Gold on a run also rolls a
 ## schematic (LASER_RUN_FIRST_GOLD_SCHEMATIC of the time) or else a relic.
 const LASER_RUN_SHARDS := [0, 20, 40, 70]
