@@ -12,7 +12,7 @@ extends Node
 ## Lit relays, the console and puzzle progress are kept per trip (never saved).
 
 const RELAY_CELLS := [Vector2i(5, 24), Vector2i(38, 10), Vector2i(45, 37)]
-const GUARD_CELLS := [Vector2i(7, 28), Vector2i(37, 14), Vector2i(42, 40)]
+const GUARD_CELLS := [Vector2i(8, 28), Vector2i(37, 14), Vector2i(42, 40)]
 const DISTRICTS := ["the Specimen Gardens", "the Test Range", "the Reactor Yard"]
 ## The Sentry posts each relay wakes (cells), and the lasers it starts: [cell, heading (radians, 0 = +x, PI/2 = +z), length m].
 const SECURITY := [

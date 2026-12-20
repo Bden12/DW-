@@ -82,6 +82,14 @@ local space: the entry shutter at x = 0, the start plate `LASER_RUN_WALL_GAP` + 
 - **Adds:** `Tuning.LASER_RUN_ADDS[mode]` (one list per `Enums.Mode`): none on Normal, two Splicerlings on Hard, plus a low drone
   scan bar (`"sweep"`) from Very Hard; enemies come through the host's `spawner`.
 - **Repeat trips:** `lit` (the relay is on) leaves the corridor dark and safe; the plate then offers a re-run for a grade.
+- **The Grounds' three runs** (step 300, R3-23; `GroundsRuns`, `scripts/world/grounds_runs.gd`; map glyph `r` marks each start
+  cell): 34 m long, 4 m wide, built with their own walls on open ground, ending at the district's relay. **Gardens** (north from
+  (6,33)): two phased gates, a coolant vent, a low sweeper. **Test Range** (east from (31,9)): two phased gates, a tripwire between
+  them (it calls `boost()`: the wall runs 20% faster for 3 s, no alarm pip) and a low sweeper. **Reactor Yard** (south from (40,33)):
+  a belt with you, a gate, shock grating, a belt against you. Gate phases are set so a 6 m/s runner meets each in its dead window.
+  The pace rule is a unit test on every mode (`tests/unit/test_grounds_runs.gd`). A finished run pays through `event_reward`,
+  shows the grade banner (`hud.grade_banner`), saves its best time, and on a first Gold rolls a schematic or a chest-table find
+  (`TestArena._on_run_first_gold`). Lighting the district's relay turns its corridor dark and safe (the plate then offers a re-run).
 - **Pace rule** (`pace_issues()`, unit tested for every run; **sized on the real wait**, owner's pick, step 297): a runner at
   6 m/s **and** one at 5.1 m/s (85%: a heavy form, a Chill) stay ahead of the wall at each obstacle and at the console. At a
   gate they cross only in its dead window with 0.35 s to spare (`PACE_CROSS`), else wait for the next one (`gate_wait`, never
