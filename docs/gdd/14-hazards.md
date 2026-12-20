@@ -139,7 +139,7 @@ Each set is a signature hazard plus supporting ones. Items marked **(new status)
 - **Shock panels** (shared from the Spire).
 
 ### Lab / security (Thunder, Fire) — region 3's Grounds and Crucible (built: hazards step 216, puzzle pieces step 227; [PLAN-region3.md](../PLAN-region3.md))
-- **Laser gate** *(signature)*: the first *line sweep*: a cycling beam across a corridor (red dashed warn line, a hum). Burn.
+- **Laser gate** *(signature)*: the first *line sweep*: a cycling beam across a corridor (a red dashed warn line that fills in solid from the emitter and pulses fast in its last 0.25 s over a rising charge hum; the live beam is a glowing slab with a white-hot core, never dashed). Burn.
 - **Sweeper**: a beam turning like a clock hand, tall (find the gap) or **low** (0.5 m: jump it; sized by a unit test from the jump arc).
 - **Tripwire**: no damage; raises the alarm (three pips, then a lockdown and a drop pod).
 - **Coolant vent**: an erupting point that Chills. **Conveyor**: a zone that carries you (and enemies). **Shock floor** shared from the Spire.

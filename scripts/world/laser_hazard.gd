@@ -29,6 +29,7 @@ const BEAM_W := 0.15            # beam thickness in metres
 const BODY_R := 0.4             # the player's half width: the body is 0.8 m across
 const LOW_H := 0.5              # a low beam's height; feet above it clear it
 const TALL_H := 2.4             # a tall beam stops everyone below this
+const RUSH_TIME := 0.25         # the last stretch of a tell, when the floor line pulses fast
 const AHEAD := 0.7              # the floor line shows the beam this far ahead (s)
 const SWEEP_SPEED := 5.0        # a travelling bar, m/s
 const SWEEP_WARN := 1.2         # the rails light this long before a pass
@@ -72,6 +73,7 @@ var _ghost_nodes: Array = []
 var _rails: Array = []
 var _rail_mat: StandardMaterial3D
 var _beam_mat: StandardMaterial3D
+var _core_mat: StandardMaterial3D
 var _ghost_mat: ShaderMaterial
 var _built := false
 
@@ -81,10 +83,16 @@ render_mode unshaded, cull_disabled, depth_draw_never;
 uniform vec4 col : source_color = vec4(1.0, 0.08, 0.05, 0.85);
 uniform float dash = 1.0;
 uniform float amount = 1.0;
+uniform float fill = 1.0;     // 0..1: dashes fill in solid from the emitter end (UV.x = 1: the quad faces away from it) toward the far end
+uniform float rush = 0.0;     // 1 in the last moments of the tell: the whole line pulses fast
 void fragment() {
-	float d = step(0.5, fract(UV.x * dash));
-	ALBEDO = col.rgb;
-	ALPHA = col.a * d * amount;
+	float dashed = step(0.5, fract(UV.x * dash));
+	float solid = step(1.0 - UV.x, fill);
+	float d = max(dashed * 0.55, solid);
+	float pulse = mix(1.0, 0.55 + 0.45 * step(0.0, sin(TIME * 60.0)), rush);
+	vec3 c = mix(col.rgb, vec3(1.0, 0.55, 0.3), solid * 0.6);
+	ALBEDO = c;
+	ALPHA = col.a * d * amount * pulse;
 }
 """
 
@@ -206,6 +214,25 @@ func look() -> StringName:
 			if c2 < SWEEP_WARN:
 				return &"warn"
 			return &"live" if c2 < SWEEP_WARN + travel_time() else &"idle"
+
+
+## The tell of the next pass: {"fill": 0..1 how far the floor line has filled in, "left": seconds until the
+## beam fires}. A gate or a sweep's rails count down their warn; a beam already travelling is firing (fill 1).
+func tell() -> Dictionary:
+	if not active:
+		return {"fill": 0.0, "left": 99.0}
+	match kind:
+		Kind.GATE:
+			var c := fmod(_t + phase_offset, gate_period()) - gate_dead()
+			if c >= 0.0 and c < GATE_WARN:
+				return {"fill": c / GATE_WARN, "left": GATE_WARN - c}
+		Kind.SWEEPER, Kind.TRIPWIRE:
+			pass
+		_:
+			var c2 := fmod(_t + phase_offset, sweep_period())
+			if c2 < SWEEP_WARN:
+				return {"fill": c2 / SWEEP_WARN, "left": SWEEP_WARN - c2}
+	return {"fill": 1.0, "left": 0.0}
 
 
 func set_active(on: bool) -> void:
@@ -466,7 +493,7 @@ func _sound_phase() -> void:
 	_last = l
 	match l:
 		&"warn":
-			_sound("shock_crackle", -6.0)
+			_sound("laser_charge", -3.0)
 		&"live":
 			if kind == Kind.GATE:
 				_sound("shock_zap", -3.0)
@@ -508,6 +535,10 @@ func _build() -> void:
 	_beam_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_beam_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	_beam_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_core_mat = StandardMaterial3D.new()
+	_core_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_core_mat.albedo_color = Color(1.0, 0.95, 0.85)
+	_core_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	var sh := Shader.new()
 	sh.code = GHOST_SHADER
 	_ghost_mat = ShaderMaterial.new()
@@ -569,6 +600,9 @@ func _place_seg(m: MeshInstance3D, beam: Dictionary, y: float, thick: float, gho
 		m.position.y = 0.04
 	else:
 		(m.mesh as BoxMesh).size = Vector3(l, thick, thick)
+		if m.get_child_count() > 0:
+			var core := m.get_child(0) as MeshInstance3D
+			(core.mesh as BoxMesh).size = Vector3(l, minf(thick * 0.35, 0.07), minf(thick * 0.35, 0.07))
 
 
 func _beam_y() -> float:
@@ -598,7 +632,10 @@ func _animate(_delta: float) -> void:
 			_beam_mat.albedo_color = Color(1.0, 0.8, 0.25) if kind == Kind.TRIPWIRE else Color(1.0, 0.25, 0.12)
 			m.mesh = m.mesh if m.mesh is BoxMesh else BoxMesh.new()
 			_place_seg(m, b, y, (0.05 if kind == Kind.TRIPWIRE else thick), false)
-	# Ghost lines (where the beam will be): the dashed red floor line.
+	# Ghost lines (where the beam will be): the dashed red floor line that fills in solid as the beam charges.
+	var tl := tell()
+	_ghost_mat.set_shader_parameter("fill", float(tl["fill"]))
+	_ghost_mat.set_shader_parameter("rush", 1.0 if (float(tl["fill"]) < 1.0 and float(tl["left"]) < RUSH_TIME) else 0.0)
 	var g := _ghosts.size() if active else 0
 	while _ghost_nodes.size() < g:
 		_ghost_nodes.append(_make_ghost())
@@ -623,6 +660,12 @@ func _make_beam() -> MeshInstance3D:
 	m.material_override = _beam_mat
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	m.visible = false
+	# A white-hot core inside the glow: the live beam never looks like the red dashed warning.
+	var core := MeshInstance3D.new()
+	core.mesh = BoxMesh.new()
+	core.material_override = _core_mat
+	core.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	m.add_child(core)
 	add_child(m)
 	return m
 
