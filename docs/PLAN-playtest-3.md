@@ -66,8 +66,8 @@ Suggested order: start A (all five) + R1 + M1 + E1 together; then E2 and E3; the
 | "3rd map siege: sentries spawned on top of a wall hanging off" | B4 | Step 279 |
 | "Dungeon 3 lasers … the dotted line isn't dangerous? weird telegraph" | B5 | Step 288 |
 | "Patient 9 basically was a pushover … 5x as much hp and more attacks" | E3 | Step 290 |
-| "all of the bosses in the 3rd dungeon need a lot more going on" | E3, E4, E5 | open |
-| "final boss 75% … 3 elites, invulnerable, heals … 25% … 6 elites, more lasers, stunned … tankier" | E5 | open |
+| "all of the bosses in the 3rd dungeon need a lot more going on" | E3, E4, E5 | Steps 290, 291, 292 |
+| "final boss 75% … 3 elites, invulnerable, heals … 25% … 6 elites, more lasers, stunned … tankier" | E5 | Step 292: HP x2.5, def x1.25, 75% heal gate (3/4/5/6 Elites), 25% stun gate (6/8/10/12) with cross/pair/box lasers |
 
 ## Prompts
 
