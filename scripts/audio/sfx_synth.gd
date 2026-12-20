@@ -98,6 +98,8 @@ const SOUNDS := {
 	"cable_snap": 0.45,
 	# Step E (GDD 14 How hazards look and sound): each hazard state has its own sound.
 	"shock_hum": 1.8, "shock_crackle": 0.95, "shock_zap": 1.6, "shock_tick": 0.18,
+	# Step 279 (B5): a laser charging, a hum that climbs to a whine before the beam fires.
+	"laser_charge": 1.0,
 	# Step 266 (GDD 09 Cave-in vault): grit trickling before a rock falls, the rock landing, the
 	# entrance's rumble (played lower each stage), the room sealing.
 	"vault_rock_warn": 0.9, "vault_rock_fall": 0.9, "vault_rumble": 1.6, "vault_seal": 2.0,
@@ -570,6 +572,14 @@ static func render(name: String, variant: int = 0) -> PackedFloat32Array:
 			_buzz(buf, rng, 0.02, j.call(0.7), j.call(110.0, 0.05), 0.55)
 			_buzz(buf, rng, 0.02, j.call(0.5), j.call(220.0, 0.05), 0.25)
 			_grains(buf, rng, 0.0, j.call(1.3), 40, 7000.0, 0.45)
+		"laser_charge":
+			# The tell: a mains hum that climbs an octave and a half, a thin whine rising over it, a flutter that quickens.
+			_swell(buf, 0.0, j.call(0.95, 0.04), 0.75, j.call(70.0, 0.03), j.call(210.0, 0.03), 1.0, 0.45)
+			_swell(buf, 0.0, j.call(0.95, 0.04), 0.7, j.call(140.0, 0.03), j.call(420.0, 0.03), 1.0, 0.3)
+			_chirp(buf, 0.1, j.call(500.0, 0.05), j.call(2400.0, 0.05), 0.6, 0.22)
+			for k in 14:
+				var u2 := pow(rng.randf(), 0.6)
+				_transient_at(buf, rng, u2 * 0.72, j.call(0.003), lerpf(2000.0, 5000.0, u2), lerpf(0.1, 0.4, u2))
 		"shock_tick":
 			# An idle spark: a tiny dry tick.
 			_transient(buf, rng, j.call(0.003), 5000.0, 0.7)

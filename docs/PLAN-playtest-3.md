@@ -8,7 +8,7 @@ whole fenced block. The model is playtest 1/2 (`docs/PLAN-playtest-1.md`, `docs/
 
 | Batch | Items | Hot files | Parallel? |
 |---|---|---|---|
-| A Bugs and quick fixes | B1 region 3 crash, B2 Drumroll, B3 region 2 collision, B4 siege Sentries, B5 laser telegraph | `build_events.gd`/typed vars, `player_controller.gd`, `gloamfen_*.gd`, `aetherworks_field.gd`/`gate_siege.gd`, `laser_hazard.gd` | yes, all five apart |
+| A Bugs and quick fixes | B1 region 3 crash, B2 Drumroll, B3 region 2 collision, B4 siege Sentries, B5 laser telegraph (Step 288) | `build_events.gd`/typed vars, `player_controller.gd`, `gloamfen_*.gd`, `aetherworks_field.gd`/`gate_siege.gd`, `laser_hazard.gd` | yes, all five apart |
 | B Region 2 bosses | E1 Thornwarden elites (builds the shared `BossAdds` helper), then E2 Matriarch frogs + poison blob | `thornwarden.gd`, `gloam_matriarch.gd`, `blightroot_hollow.gd`, `tuning.gd` | **E1 first**, E2 after E1 merges |
 | C Region 3 bosses | E3 Patient Nine, E4 Custodian, E5 Specimen Zero | `patient_nine.gd`, `custodian.gd`, `specimen_zero.gd`, `crucible.gd`, `tuning.gd` | after E1 merges (uses `BossAdds`); E5 after B5 (lasers); E3/E4/E5 one at a time (all edit `crucible.gd`) |
 | D Builds | R1 reaction bursts | `reactions.gd`, `element_burst.gd`, `tuning.gd` | yes, with A |
@@ -64,7 +64,7 @@ Suggested order: start A (all five) + R1 + M1 + E1 together; then E2 and E3; the
 | "Game crashed while running through region 3 … invalid previously freed instance" | B1 | Step 281 (and 277) |
 | "Sentries shouldn't be in siege as they don't move" | B4 | Step 279 |
 | "3rd map siege: sentries spawned on top of a wall hanging off" | B4 | Step 279 |
-| "Dungeon 3 lasers … the dotted line isn't dangerous? weird telegraph" | B5 | open |
+| "Dungeon 3 lasers … the dotted line isn't dangerous? weird telegraph" | B5 | Step 288 |
 | "Patient 9 basically was a pushover … 5x as much hp and more attacks" | E3 | open |
 | "all of the bosses in the 3rd dungeon need a lot more going on" | E3, E4, E5 | open |
 | "final boss 75% … 3 elites, invulnerable, heals … 25% … 6 elites, more lasers, stunned … tankier" | E5 | open |
