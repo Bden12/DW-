@@ -75,6 +75,7 @@ func _initialize() -> void:
 	stage.add_child(fill)
 	cam = Camera3D.new()
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF   # it jumps between views
 	stage.add_child(cam)
 	cam.current = true
 	for id in ids:
@@ -89,7 +90,7 @@ static func info(id: StringName) -> Array:
 		var f := SliceContent.form(id)
 		return [f.body_height, f.color, f.element]
 	if ModelLibrary.NPC_IDS.has(id):
-		return [1.75, Color(0.62, 0.55, 0.4) if id == &"scout" else Color(0.55, 0.5, 0.62), Enums.Element.WATER]
+		return [1.85, Color(0.55, 0.5, 0.62), Enums.Element.WATER]
 	var name := String(id).capitalize()
 	var d: Dictionary = SliceContent.enemy_data(name)
 	var h: float = d.get("height", 1.2 + d.radius)
@@ -103,6 +104,8 @@ func _spawn(id: StringName, at: Vector3) -> Node3D:
 	var m := ModelLibrary.build(id, inf[1], inf[2])
 	m.position = at
 	stage.add_child(m)
+	if m is PersonModel:
+		(m as PersonModel).settle(1.5)
 	m.set_process(false)   # rest pose: the procedural idle stays still for the sheet
 	var w := ModelLibrary.weapon_shape(SliceContent.weapon("Longblade")) if id in [&"cindrel", &"pyrefang"] else null
 	if id == &"magmaul":
@@ -170,6 +173,10 @@ func _set_view(i: int) -> void:
 	if _cur_id == &"spire_leviathan":
 		size = 4.6
 	var hd: Node3D = _current.find_child("Head", true, false) if face else null
+	if _current is PersonModel and face:
+		var pm := _current as PersonModel
+		_aim(pm.skel.global_transform * pm.skel.get_bone_global_pose(pm.skel.find_bone("Head")).origin + Vector3(0, 0.1, 0), v[1], 0.62 * float(v[2]))
+		return
 	if hd:
 		_aim(hd.global_position + Vector3(0, 0.12, 0), v[1], 0.95 * float(v[2]))
 		return

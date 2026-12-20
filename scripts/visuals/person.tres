@@ -1,0 +1,8 @@
+[gd_resource type="ShaderMaterial" load_steps=2 format=3]
+
+[ext_resource type="Shader" path="res://scripts/visuals/person.gdshader" id="1"]
+
+[resource]
+shader = ExtResource("1")
+shader_parameter/glow_energy = 1.7
+shader_parameter/rim_amount = 0.22

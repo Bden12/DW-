@@ -155,10 +155,12 @@ C1–C4 are done; C5 has its hooks. Renders: `tools/sh/render.sh screenshot_camp
   a turning aether sheet (`portal_sheet.gdshader`, blue: friendly), its lights and a holo sign.
   You arrive just off its dais (`SPAWN`); it is used from the front step (talk range 4.6). The
   holo table moved to the north square. The low hum waits for the ambience step (§4).
-- **C4 keepers**: a small creature at each counter's corner from the existing models (gristlehop,
-  stormwing, brinecrab sentinel, gullrake, rustcarapace, hexlantern, mirebulb, tidepot), scaled to
-  about 1 m and tinted toward the stall's colour (never red). They idle, and greet you once as you
-  come within 4.5 m: a gesture and `keeper_chirp` (`SfxSynth`). **Hooks for C5**:
+- **C4 keepers** (rebuilt in step 301; art README, "People"): a person at each counter's corner, dressed
+  for the trade, who shifts weight, fidgets with what they hold (the disk runner tosses a disk, the smith
+  wipes their brow, the Shardkeeper writes in the ledger), watches you go by, greets you once as you come
+  within 4.5 m (their own wave, bow or salute, and `keeper_chirp`) and gestures when you talk. The Curio
+  Trader has their own body, and also stands at the wandering trader's cart; a scout stands in the caged
+  scout's cage and cheers when freed. **Hooks for C5**:
   `FrontierCamp.HOOKS` (spire_banner, trophy, stall_line, growth_lights) as markers,
   `grow(node, min_stage, hook)`, and `apply_progress(progress)` (stage 0 new, 1 the Spire cleared,
   2 cleared on Hard; re-read each time the camp is entered; `grown` signal).
