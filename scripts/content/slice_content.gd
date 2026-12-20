@@ -825,6 +825,18 @@ const ENEMIES := {
 	"Prism Sentry": {"role": "ranged", "element": Enums.Element.NEUTRAL,
 		"stats": [132, 0, 41, 84, 43, 12, 30], "growth": [16.8, 0, 3.2, 3.1, 2.2, 0.7, 0.5],
 		"color": Color(0.72, 0.78, 0.86), "speed": 0.0, "radius": 0.58, "height": 1.9, "reward": 1.9},
+	# Step 311 (PLAN-region4 R4-06): Ascended batch 1, region 4's, about +20% above their parents (Siltmaw,
+	# Brinecrab Sentinel, Gullrake), each with its own element and model under gold-white star seams.
+	# Cloudmaw: breaches through an isle's edge. Starshell Sentinel: a shell that reflects shots. Skyrake: crossing dives.
+	"Cloudmaw":     {"role": "melee", "element": Enums.Element.WATER,
+		"stats": [102, 0, 31, 54, 36, 12, 54], "growth": [14.4, 0, 2.9, 2.6, 1.8, 0.6, 1.0],
+		"color": Color(0.8, 0.84, 0.9), "speed": 5.0, "radius": 0.55, "hit": 0.65, "height": 1.7, "reward": 1.35},
+	"Starshell Sentinel": {"role": "melee", "element": Enums.Element.THUNDER,
+		"stats": [168, 0, 36, 90, 48, 12, 30], "growth": [21.6, 0, 3.2, 4.1, 2.4, 0.6, 0.6],
+		"color": Color(0.62, 0.68, 0.8), "speed": 2.2, "radius": 0.9, "hit": 1.05, "height": 1.9, "reward": 1.6},
+	"Skyrake":      {"role": "ranged", "element": Enums.Element.THUNDER,
+		"stats": [38, 0, 19, 22, 22, 6, 100], "growth": [6.0, 0, 1.8, 1.2, 1.2, 0.4, 1.7],
+		"color": Color(0.86, 0.9, 0.96), "speed": 4.8, "radius": 0.42, "hit": 0.55, "reward": 0.55},
 	# The Leviathan's brood (GDD 18): a pup rises from an empty well at every 20% of its health.
 	"Spout Pup":    {"role": "ranged", "element": Enums.Element.WATER,
 		"stats": [70, 0, 26, 40, 30, 8, 30], "growth": [9, 0, 2.2, 2.0, 1.5, 0.5, 0.5],

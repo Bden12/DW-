@@ -25,7 +25,7 @@ const ELEMENT_PALETTE := {
 const IDS: Array[StringName] = [&"cindrel", &"pyrefang", &"magmaul", &"gristlehop", &"mirebulb",
 	&"rustcarapace", &"stormwing", &"hexlantern", &"sluiceguard", &"spire_leviathan", &"warcaller",
 	&"siltmaw", &"reedlash", &"brinecrab_sentinel", &"gullrake", &"tidepot", &"warden", &"mender",
-	&"sporewing", &"hollowstump", &"bogmarshal", &"gloomtoad", &"brood_frog", &"leechling", &"rootstalker", &"voltoad", &"splicerling", &"cablestalker", &"aurorawing", &"zenith_marshal", &"starmote", &"comet_toad", &"voidstalker", &"prism_sentry", &"thornwarden", &"gloam_matriarch", &"sentry", &"bulwark", &"overseer", &"guard_drone", &"repair_drone", &"patient_nine", &"specimen_zero", &"custodian", &"dawn_lion", &"tidemoth", &"starstag"]
+	&"sporewing", &"hollowstump", &"bogmarshal", &"gloomtoad", &"brood_frog", &"leechling", &"rootstalker", &"voltoad", &"splicerling", &"cablestalker", &"cloudmaw", &"starshell_sentinel", &"skyrake", &"aurorawing", &"zenith_marshal", &"starmote", &"thornwarden", &"gloam_matriarch", &"sentry", &"bulwark", &"overseer", &"guard_drone", &"repair_drone", &"patient_nine", &"specimen_zero", &"comet_toad", &"voidstalker", &"prism_sentry", &"custodian", &"dawn_lion", &"tidemoth", &"starstag"]
 
 ## People (NPCs, step 301): skinned bodies on a skeleton with their own animator (PersonModel), from
 ## tools/blender/build_people.py.
@@ -1458,6 +1458,31 @@ func _r_cablestalker() -> void:
 	part(model.hips, "ball", Vector3(0.1, 0.1, 0.06), Vector3(0, 0.3, -0.37), glow)
 	for i in 3:
 		part(model.hips, "tip", Vector3(0.05, 0.4, 0.05), Vector3((i - 1) * 0.18, 0.7, 0.34), glow, Vector3(60, 0, (i - 1) * 20))
+
+
+## Cloudmaw (step 311, R4-06) — evolved Siltmaw: the same rig, a ring of cloud puffs round the collar and a star seam.
+func _r_cloudmaw() -> void:
+	_r_siltmaw()
+	for a in 6:
+		var ang := TAU * a / 6.0
+		part(model.hips, "ball", Vector3(0.3, 0.2, 0.3), Vector3(cos(ang) * 0.62, -0.38, sin(ang) * 0.62), belly)
+	part(model.hips, "cyl", Vector3(0.05, 0.9, 0.05), Vector3(0, 0.1, 0.34), glow)
+
+
+## Starshell Sentinel (step 311, R4-06) — evolved Brinecrab: the same rig under a dome of star-glass shell with glow ribs.
+func _r_starshell_sentinel() -> void:
+	_r_brinecrab_sentinel()
+	part(model.hips, "ball", Vector3(1.5, 0.55, 1.25), Vector3(0, 0.28, 0.05), accent)
+	for x in [-0.3, 0.0, 0.3]:
+		part(model.hips, "box", Vector3(0.05, 0.05, 1.0), Vector3(x, 0.52, 0.05), glow)
+	part(model.hips, "tip", Vector3(0.1, 0.3, 0.1), Vector3(0, 0.68, 0.05), glow)
+
+
+## Skyrake (step 311, R4-06) — evolved Gullrake: the same rig, a streamer of light off the tail and glow seams on the back.
+func _r_skyrake() -> void:
+	_r_gullrake()
+	part(model.hips, "cyl", Vector3(0.03, 0.5, 0.03), Vector3(0, -0.02, 0.4), glow, Vector3(90, 0, 0))
+	part(model.hips, "box", Vector3(0.5, 0.015, 0.03), Vector3(0, 0.12, 0.0), glow)
 
 
 ## Aurorawing (step 304, R4-07) — evolved Stormwing: the same rig, pale sky-blue, a halo ring behind the head

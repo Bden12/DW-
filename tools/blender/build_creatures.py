@@ -790,6 +790,48 @@ def splicerling(c: Creature):
     c.sculpt("Hips", "coil", k, 0.004, 500)
 
 
+def cloudmaw(c: Creature):
+    """Evolved Siltmaw (step 311, R4-06): the same banded worm reared out of a collar of pale cloud puffs instead
+    of soil, a gold-white star seam down its back and star points along the head plates: the Ascended look."""
+    siltmaw(c)
+    cl = Sculpt("belly")   # a ring of cloud puffs round the collar (hips at 0.45: the ground is y = -0.45)
+    for a in range(9):
+        ang = 2 * math.pi * a / 9
+        cl.add(ball((math.cos(ang) * 0.6, -0.36, math.sin(ang) * 0.6), 0.13 + 0.03 * (a % 3)), k=0.06)
+    c.sculpt("Hips", "cloud", cl, 0.007, 700)
+    sd = Sculpt("glow")   # the seam down its back
+    sd.add(limb((0, 0.62, 0.34), (0, -0.2, 0.36), 0.016, 0.014), k=0.01)
+    for y in (0.5, 0.25, 0.0):
+        sd.add(tip((0, y, 0.36), (0, y + 0.1, 0.5), 0.02), k=0.005)
+    c.sculpt("Hips", "seam", sd, 0.004, 400)
+
+
+def starshell_sentinel(c: Creature):
+    """Evolved Brinecrab Sentinel (step 311, R4-06): the same six-legged guard under a dome of star-glass shell
+    ribbed with gold-white seams and a star point on top: the shell the Starhook tears off."""
+    brinecrab_sentinel(c)
+    sh = Sculpt("belly")   # the shell dome over the carapace (hips at 0.8), pale star-glass
+    sh.add(blob((0, 0.34, 0.05), (0.72, 0.28, 0.62)), k=0.05)
+    for x in (-0.3, 0.0, 0.3):   # glowing ribs along the dome
+        sh.add(limb((x, 0.62 - abs(x) * 0.5, -0.5), (x, 0.62 - abs(x) * 0.5, 0.6), 0.025, 0.025), "glow", k=0.01)
+    sh.add(tip((0, 0.6, 0.05), (0, 0.9, 0.05), 0.05), "glow", k=0.01)
+    c.sculpt("Hips", "shell", sh, 0.007, 900)
+
+
+def skyrake(c: Creature):
+    """Evolved Gullrake (step 311, R4-06): the same raptor-gull, paler, with a long tail streamer of light and a
+    gold-white seam down each wing."""
+    gullrake(c)
+    for i in range(2):
+        s = _side(c, f"Wing{i}")
+        e = Sculpt("glow")
+        e.add(limb((0.04 * s, 0.01, -0.1), (0.5 * s, 0.0, -0.08), 0.01, 0.007), k=0.01)
+        c.sculpt(f"Wing{i}", "seam", e, 0.004, 300)
+    t = Sculpt("belly")
+    t.add(limb((0, 0.0, 0.12), (0, -0.02, 0.6), 0.025, 0.006), k=0.01)
+    c.sculpt("Hips", "streamer", t, 0.004, 300, max_cell=0.007)
+
+
 def aurorawing(c: Creature):
     """Evolved Sporewing/Stormwing (step 304, R4-07): the Stormwing's body without its crest or edge, in pale
     sky-blue, a halo ring standing behind the skull, gold-white seams down both wings and ribbons of light
@@ -2590,6 +2632,9 @@ BUILDERS = {
     "leechling": leechling,
     "rootstalker": rootstalker,
     "bogmarshal": bogmarshal,
+    "cloudmaw": cloudmaw,
+    "starshell_sentinel": starshell_sentinel,
+    "skyrake": skyrake,
     "aurorawing": aurorawing,
     "zenith_marshal": zenith_marshal,
     "starmote": starmote,

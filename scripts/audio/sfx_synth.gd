@@ -102,6 +102,9 @@ const SOUNDS := {
 	# Step 312 (R4-08): Ascended batch 3. The Comet Toad's whoosh and its crater impact, the Voidstalker's moonlight hum and
 	# burst, the Prism Sentry's charging whine and its beam.
 	"comet_whoosh": 0.7, "comet_impact": 0.9, "moon_hum": 1.0, "moon_burst": 0.7, "prism_charge": 1.1, "prism_beam": 0.6,
+	# Step 311 (R4-06): Ascended batch 1. A Cloudmaw's shadow rising and its breach, a Starshell's shell catching a shot,
+	# tearing off and growing back.
+	"cloud_shadow": 1.0, "cloud_breach": 0.8, "shell_reflect": 0.5, "shell_tear": 0.6, "shell_regrow": 0.5,
 	# Step E (GDD 14 How hazards look and sound): each hazard state has its own sound.
 	"shock_hum": 1.8, "shock_crackle": 0.95, "shock_zap": 1.6, "shock_tick": 0.18,
 	# Step 279 (B5): a laser charging, a hum that climbs to a whine before the beam fires.
@@ -1396,6 +1399,34 @@ static func render(name: String, variant: int = 0) -> PackedFloat32Array:
 			_chirp(buf, 0.0, j.call(2800.0), j.call(900.0), 0.3, 0.3)
 			_noise_band(buf, rng, 0.0, j.call(0.3), 2500.0, 8000.0, 0.22)
 			_ring(buf, 0.12, j.call(1976.0), 0.3, 0.18)
+		"cloud_shadow":
+			# A shape rising under the clouds: a low swell that climbs, soft air over it, a slow wobble.
+			_swell(buf, 0.0, j.call(0.95, 0.05), 0.6, j.call(70.0), j.call(120.0), 0.7, 0.35)
+			_sweep_air(buf, rng, 0.0, j.call(0.9, 0.05), j.call(300.0), j.call(1400.0), 0.18)
+			_grains(buf, rng, 0.1, j.call(0.7), 10, j.call(500.0), 0.1)
+		"cloud_breach":
+			# The breach: an airy burst, a heavy thump, a spray of mist falling back.
+			_thump(buf, j.call(95.0), 42.0, j.call(0.22), 0.9)
+			_noise_band(buf, rng, 0.0, j.call(0.25), 400.0, 5200.0, 0.4)
+			_sweep_air(buf, rng, 0.05, j.call(0.5), j.call(3200.0), j.call(900.0), 0.2)
+			_grains(buf, rng, 0.1, j.call(0.4), 12, j.call(1800.0), 0.14)
+		"shell_reflect":
+			# A shot glancing off star-glass: a sharp tick, a bright ping and a short ring that bends upward.
+			_transient(buf, rng, j.call(0.003), 4800.0, 0.7)
+			_ring(buf, 0.0, j.call(1980.0, 0.05), 0.18, 0.4)
+			_chirp(buf, 0.02, j.call(1400.0), j.call(3000.0), 0.1, 0.22)
+		"shell_tear":
+			# The shell wrenched off: a glassy crack, a screech of strained plates, a clatter and a low thud.
+			_transient(buf, rng, j.call(0.004), 3000.0, 0.8)
+			_chirp(buf, 0.0, j.call(1900.0), j.call(700.0), 0.25, 0.28)
+			_noise_band(buf, rng, 0.02, j.call(0.3), 800.0, 6000.0, 0.3)
+			_modal(buf, j.call(520.0, 0.05), [1.0, 2.3, 3.9], [0.5, 0.35, 0.2], [0.3, 0.2, 0.1])
+			_thump_at(buf, 0.25, j.call(80.0), j.call(46.0), 0.16, 0.6)
+		"shell_regrow":
+			# The shell sealing: a soft rising chime and a click of plates closing.
+			_chirp(buf, 0.0, j.call(600.0), j.call(1500.0), 0.3, 0.2)
+			_ring(buf, 0.25, j.call(1320.0, 0.05), 0.2, 0.2)
+			_transient(buf, rng, 0.3, 2200.0, 0.3)
 		"bog_drum":
 			# The order drum, waterlogged: a soft low boom through wet skin, a slap, a second
 			# duller beat, and a squelch of mud under it.

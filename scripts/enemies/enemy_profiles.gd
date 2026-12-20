@@ -486,6 +486,34 @@ const DATA := {
 		"prism_range": 22.0, "prism_backfire": 0.2, "prism_stun": 2.5, "lock_recover": 1.0,
 		"moves": {"sn_aim": "pm_aim", "sn_lock": "pm_lock", "sn_recoil": "pm_recoil", "sn_deploy": "pm_deploy"},
 		"sounds": {"sentry_lock": "prism_charge", "sentry_shot": "prism_beam"}},
+	# Step 311 (PLAN-region4 R4-06): Ascended batch 1 (family "": no experiment rules).
+	# Cloudmaw: the Siltmaw's burrow and bite. Its surfacing is a breach (Ascended1.breach): a red shadow of
+	# breach_radius fills under you for the tell; if you stand within breach_probe m of an isle edge the breach
+	# is pulled toward the rim and bigger (breach_edge_radius). It hurts (breach_mult) and never shoves, and the
+	# heave (a sideways fling) is off: no move of its pushes you off an isle.
+	"Cloudmaw": {"base": "Siltmaw", "family": "", "sight": 9.0, "under_speed": 5.8, "surface_time": 2.6,
+		"special_cd": [1.6, 2.6], "tell": 1.0, "breach": true, "breach_radius": 1.5, "breach_edge_radius": 2.3,
+		"breach_probe": 3.2, "breach_mult": 1.5, "burst_punish": 0.8, "heave_every": 0, "no_shove": true,
+		"moves": {"sm_gape": "cm_gape", "sm_bite": "cm_bite", "sm_snap": "cm_snap", "sm_burst": "cm_burst",
+			"sm_sink": "cm_sink"},
+		"sounds": {"burrow_rumble": "cloud_shadow", "burrow_burst": "cloud_breach"}},
+	# Starshell Sentinel: the Brinecrab's claw guard and slam, plus a star-glass shell. While the shell is on it
+	# catches every shot (SHOT and BLAST weapons) from any side and throws it back (reflect_mult of a blow, at most
+	# every reflect_gap s). The Starhook's pull tears it off: shell_off s Exposed with the claw guard down, then it
+	# regrows. Spells are never caught.
+	"Starshell Sentinel": {"base": "Brinecrab Sentinel", "family": "", "sight": 9.0, "guard_mult": 0.25,
+		"shell_off": 4.0, "reflect_mult": 0.55, "reflect_gap": 0.8,
+		"moves": {"bc_ready": "sh_ready", "bc_snip": "sh_snip", "bc_block": "sh_block", "bc_slam": "sh_slam",
+			"bc_stuck": "sh_stuck", "bc_crouch": "sh_crouch", "bc_scuttle": "sh_scuttle", "bc_sweep": "sh_sweep",
+			"bc_swept": "sh_swept", "bc_ready_off": "sh_torn"}},
+	# Skyrake: the Gullrake's flock and rake with a longer, readier line (the tell marks it red on the ground, then
+	# the dive follows it faster). On Hard and up a second Skyrake whose bearing from you differs by at least
+	# cross_angle degrees dives down its own line at the same moment: a cross, the safe square is between the arms.
+	"Skyrake": {"base": "Gullrake", "family": "", "sight": 14.0, "orbit": 4.2, "tell": 0.95, "rake_speed": 15.0,
+		"rake_mult": 1.0, "rake_length": 13.0, "rake_width": 1.3, "land_time": 0.9, "cross": true, "cross_angle": 55.0,
+		"special_cd": [2.8, 4.2],
+		"moves": {"gr_rear": "sk_rear", "gr_rake": "sk_rake", "gr_land": "sk_land"},
+		"sounds": {}},
 	"Sluiceguard": {"pattern": "brute", "sight": 10.0, "cone": 140.0, "hearing": 8.0, "notice": 0.5,
 		"leash": 0.0, "turn": 3.0, "ring": 4.0,
 		"reach": 2.4, "windup": 0.6, "recover": 0.8,

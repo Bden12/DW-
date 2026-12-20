@@ -74,8 +74,8 @@ func is_open() -> bool:   # also Enemy's: an open window turns plates off (Robot
 	return cu == Cu.VENT or cu == Cu.TOPPLED or super()
 
 
-func claw_guards(from: Vector3) -> bool:   # the shield is down while it vents or lies toppled
-	return false if is_open() else super(from)
+func claw_guards(from: Vector3, shot: bool = false) -> bool:   # the shield is down while it vents or lies toppled
+	return false if is_open() else super(from, shot)
 
 
 func _centre() -> Vector3:

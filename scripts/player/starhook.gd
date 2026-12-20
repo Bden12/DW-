@@ -77,6 +77,35 @@ static func pick(world: World3D, from: Vector3, facing: Vector3, anchors: Array,
 	return best
 
 
+## What the pull would take: the nearest thing in range and cone, in line of sight, that can be pulled. Candidates
+## are enemies (those whose shell can be torn, `Ascended1.can_tear`) and `hook_light` nodes with `can_hook_pull()`.
+static func pick_pull(world: World3D, from: Vector3, facing: Vector3, candidates: Array) -> Node3D:
+	var best: Node3D = null
+	var best_d := INF
+	var eye := from + Vector3(0, 1.0, 0)
+	for n in candidates:
+		var c := n as Node3D
+		if c == null or not is_instance_valid(c):
+			continue
+		if c is Enemy:
+			if not Ascended1.can_tear(c as Enemy):
+				continue
+		elif not (c.has_method("can_hook_pull") and c.can_hook_pull()):
+			continue
+		var to: Vector3 = c.global_position + Vector3(0, 1.0, 0) - eye
+		var flat := Vector3(to.x, 0, to.z)
+		if to.length() > Tuning.HOOK_PULL_RANGE or flat.length() < 0.3:
+			continue
+		if rad_to_deg(facing.angle_to(flat.normalized())) > Tuning.HOOK_PULL_CONE_DEG:
+			continue
+		if world != null and Projectile.blocked(world, eye, c.global_position + Vector3(0, 1.0, 0)):
+			continue
+		if to.length() < best_d:
+			best_d = to.length()
+			best = c
+	return best
+
+
 ## Sizing check for a set of anchor positions in route order (the course's own rules, like JumpCourse.validate):
 ## each gap at most HOOK_RANGE, and the chain no longer than HOOK_CHAIN_MAX without a platform. `rests` lists
 ## the indices after which a platform stands. Returns problems ("" none).
