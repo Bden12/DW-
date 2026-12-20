@@ -84,9 +84,11 @@ local space: the entry shutter at x = 0, the start plate `LASER_RUN_WALL_GAP` + 
 - **Repeat trips:** `lit` (the relay is on) leaves the corridor dark and safe; the plate then offers a re-run for a grade.
 - **Pace rule** (`pace_issues()`, unit tested for every run): a player who runs at 6 m/s, waits **one full gate cycle at every
   gate** (3.3 s), crosses conveyors at 6 ± 3 m/s and pays every `add_obstacle` cost stays ahead of the wall at each obstacle and
-  at the console. Arithmetic for R3-23: a full wait costs about 11.6 m of lead, running repays 2.5 m a second, so the first gate
-  sits at least ~9 m past the plate and two gates need ~25 m of running between them; tighter "back to back" gates fail the
-  literal rule, so R3-23 spaces them or R3-24 retunes the wall.
+  at the console. Arithmetic for R3-23: a full wait costs about 11.6 m of lead and running repays 0.42 m per metre from an 8 m
+  start, so the first gate sits at least ~9 m past the plate and a second needs ~36 m of running from the plate: **with the
+  defaults the literal rule fits only one gate per run of 40 m or less.** The plan's "phased gates back to back" needs the
+  owner's call (R3-23/R3-24): a slower wall, a larger start gap, or sizing against the real wait (a run's lasers restart with
+  `start()`, so a 6 m/s runner's wait at a phased gate is known exactly, not a full cycle).
 - **Building one:** `add_gate(x, offset)`, `add_low_sweeper(x)`, `add_conveyor(x0, x1, with_you)`, `add_obstacle(x, kind,
   cost, no_land)` for anything else (a grate course, a pool). Map: `map_kind()` "purge" (upright bars), `footprint()`.
   Gallery: `tools/sh/render.sh laser_run_gallery out.png <run|caught|done|wide>` (`LaserRun.gallery()`: one gate, a conveyor

@@ -99,8 +99,9 @@ Model for a lab dungeon: `crucible.gd` (map and checks in `tools/crucible_map.py
 - Bot: `check.sh --region aetherworks --at dungeon` (`_crucible_phase` in `tests/smoke_arena.gd`).
 - Laser runs (step 295, GDD 14 "Laser runs"): `LaserRun` (`scripts/world/laser_run.gd`) builds the corridor in local space
   (`add_gate`, `add_low_sweeper`, `add_conveyor`, `add_obstacle` for courses/pools with a `no_land` span); give every run a
-  `pace_issues().is_empty()` unit test (`tests/unit/test_laser_run.gd`); the literal rule allows about one full-cycle gate wait
-  per ~25 m of running. Wire `spawner`, `finished` → `take_pay` + `LaserRun.record`, `hud.grade_banner`, `timer_text`.
+  `pace_issues().is_empty()` unit test (`tests/unit/test_laser_run.gd`); with the defaults the literal rule fits only one
+  full-cycle gate per run of 40 m or less. Wire `spawner`, `finished` → `take_pay` + `LaserRun.record`, `hud.grade_banner`,
+  `timer_text`, and the map (`_map_rect` of `footprint()` as `map_kind()`, "purge").
   Gallery: `render.sh laser_run_gallery out.png <run|caught|done|wide>`.
 
 ## Dungeon events (step 134)

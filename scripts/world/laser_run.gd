@@ -33,6 +33,7 @@ const SAFE_PAD := 0.6           # a throw lands this far clear of any run laser
 ## The pace rule's player: run speed (PlayerController.BASE_MOVE_SPEED) and the lead the wall must never close.
 const PACE_RUN := 6.0
 const PACE_MARGIN := 0.0
+const THROW_TIME := 0.55         # a catch's throw is this long in the air
 const FLOOR_SAFE_HP := 0.15     # below this share of max HP the wall adds no Burn (it never kills)
 
 var run_id: StringName = &"run"
@@ -385,6 +386,9 @@ func _catch(p: PlayerController) -> void:
 	_hold = Tuning.LASER_RUN_HIT_AGAIN
 	var to := throw_target(local_x(p))
 	_throw(p, to)
+	# The throw passes over the run's own beams: none of them hits you in flight (only the landing is checked).
+	for l in lasers:
+		l._hit_cd[p.get_instance_id()] = THROW_TIME + 0.15
 	_sound("shock_zap", 0.0, Vector3(wall_x, 1.2, 0))
 	caught.emit(p, dmg)
 
@@ -415,7 +419,7 @@ func safe_at(x: float) -> bool:
 
 func _throw(p: PlayerController, to_x: float) -> void:
 	var from := local_x(p)
-	var secs := 0.55
+	var secs := THROW_TIME
 	var dir := global_transform.basis.x if is_inside_tree() else Vector3.RIGHT
 	dir.y = 0.0
 	p.launch_arc(MoveFeel.launch_speed_for(1.2), dir.normalized() * ((to_x - from) / secs), secs)

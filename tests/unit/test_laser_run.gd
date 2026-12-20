@@ -34,6 +34,12 @@ func test_back_to_back_full_waits_break_the_rule() -> void:
 	r.add_gate(20.0)
 	r.add_gate(26.0, 1.0)
 	check(not r.pace_issues().is_empty(), "two full waits in 6 m fail the pace rule")
+	var wide := LaserRun.new()
+	wide.length = 40.0
+	wide.add_gate(18.0)
+	wide.add_gate(38.0)
+	check(not wide.pace_issues().is_empty(), "with the defaults even the widest two-gate spread in 40 m fails (GDD 14)")
+	wide.free()
 	var slow := LaserRun.new()
 	slow.length = 34.0
 	slow.add_obstacle(20.0, &"grates", 6.0)
@@ -83,6 +89,29 @@ func test_throw_lands_ahead_of_the_wall_clear_of_beams() -> void:
 	var to3 := r.throw_target(15.0)
 	check(to3 > 27.0, "and never lands in a no-land span (%.1f)" % to3)
 	r.free()
+
+
+func test_a_thrown_player_is_not_hit_crossing_a_live_gate() -> void:
+	var r := LaserRun.gallery()
+	_running(r)
+	var gate: LaserHazard = r.lasers[0]
+	var pc := _player()
+	r.wall_x = 19.0
+	pc.position = Vector3(18.8, 0, 0)
+	r.advance(0.01, [pc])
+	eq(r.catches, 1, "caught")
+	var hp := pc.hp
+	# Mid-flight over the gate's line while it is live (2.3-3.3 s into its cycle).
+	gate._t = 2.5
+	pc.position = Vector3(22.0, 0.6, 0)
+	gate.advance(0.05, [pc])
+	eq(pc.hp, hp, "the throw carries you over the run's own live gate unhurt")
+	gate.advance(LaserRun.THROW_TIME + 0.2, [pc])
+	gate._t = 2.5
+	gate.advance(0.01, [pc])
+	check(pc.hp < hp, "standing in it after the throw still hurts")
+	r.free()
+	pc.free()
 
 
 func test_wall_never_kills_and_spares_burn_when_low() -> void:
