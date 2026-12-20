@@ -4629,12 +4629,14 @@ func _lock(tell: float) -> void:
 	animate("sn_aim", tell)
 	Sfx.play("sentry_ping", global_position + Vector3(0, 1.5, 0), -4.0, 1.3)
 	_timer = tell
+	var line_ref: WeakRef = weakref(line)   # the sight line frees with a stun or death: never capture it itself
 	_queued = func():
-		if not is_instance_valid(line) or is_dead() or _state == State.DAZED:
+		var ln = line_ref.get_ref()
+		if ln == null or is_dead() or _state == State.DAZED:
 			return
-		var dir := line.freeze()
+		var dir: Vector3 = ln.freeze()
 		var from := global_position
-		var len := line.length
+		var len: float = ln.length
 		var width := float(profile.lock_width)
 		_timer = lock_t
 		_state = State.SPECIAL
@@ -4645,8 +4647,9 @@ func _lock(tell: float) -> void:
 			if not is_inside_tree() or is_dead() or _state == State.DAZED:
 				return
 			locks_fired += 1
-			if is_instance_valid(line):
-				line.flash()
+			var sight = line_ref.get_ref()
+			if sight != null:
+				sight.flash()
 			_track_line = null
 			get_tree().call_group("camera_rig", "add_trauma", 0.25)
 			Sfx.play(_snd("sentry_shot"), from + Vector3(0, 1.4, 0))

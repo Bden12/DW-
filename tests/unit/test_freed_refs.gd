@@ -84,3 +84,17 @@ func test_relic_extra_strike_survives_a_freed_enemy() -> void:
 	check(true, "queued with a live enemy, freed before it ran")
 	pc.free()
 	EnemyProfiles.clear_bonus()
+
+
+## Step 296: the Sentry's lock queued a lambda that captured its sight line; a stun or death frees the line
+## first and Godot logged "Lambda capture at index 0 was freed". It now holds a weakref and just stands down.
+func test_a_sentry_lock_queued_after_its_sight_line_is_freed() -> void:
+	var s := _enemy("Sentry", FAR)
+	s._lock(0.5)
+	var line = s._track_line
+	check(line != null, "the sight line exists while it tracks")
+	line.free()
+	s._state = Enemy.State.MOVE
+	s._queued.call()
+	check(s._state != Enemy.State.SPECIAL, "no lock is fired without its sight line")
+	_free([s])
