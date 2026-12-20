@@ -1,0 +1,78 @@
+class_name BossAdds
+extends Node
+## Boss adds (playtest 3 E1; GDD 18 "adds only when they gate something or carry a mechanic").
+## A small shared helper: a boss calls its elites in round it; this node tracks them.
+##   var adds := BossAdds.call_in(boss, ["Gloomtoad", "Sporewing"], 3)
+##   adds.all_dead.connect(...)   # once, when every one has come out and died
+## - Kinds are cycled in order; the count is the boss's to choose (usually a Tuning array per Enums.Mode).
+## - Each add is an Elite (or `variant`: ELITE / SUPER_ELITE, rolling EliteTraits) at the boss's level
+##   and mode, standing in a ring round the boss, entering through SpawnStyle (`style`, default "burrow":
+##   a tell, a punish window; never a teleport). SpawnStyle snaps to a free spot on the floor.
+## - They join the boss's `room_*` group, so the boss's room is not clear while one lives or is still
+##   emerging (AmbushRoom.alive counts both).
+## - `alive()` counts the living plus those still emerging; `all_dead` fires once when it reaches 0
+##   after at least one add came out. `emitted` fires per add as it arrives (for HUD, tests, bots).
+## The node frees itself after all_dead. The boss decides what the adds gate (a shield, a gate, a phase).
+
+signal emitted(add: Enemy)
+signal all_dead
+
+const RING := 5.0
+
+var boss: Enemy
+var adds: Array[Enemy] = []
+var _owed := 0
+var _done := false
+var _group: StringName = &""
+
+
+## Calls `count` adds round `boss`. Returns the tracker (already in the tree beside the boss).
+static func call_in(p_boss: Enemy, kinds: Array, count: int, variant: int = Enums.Variant.ELITE,
+		style: String = "burrow", ring: float = RING) -> BossAdds:
+	var t := BossAdds.new()
+	t.boss = p_boss
+	t._owed = maxi(count, 0)
+	for g in p_boss.get_groups():
+		if String(g).begins_with("room_"):
+			t._group = g
+	p_boss.get_parent().add_child(t)
+	var rng := p_boss.rng
+	var spin := rng.randf() * TAU
+	for i in t._owed:
+		var a := spin + TAU * i / maxf(count, 1)
+		var at := p_boss.global_position + Vector3(cos(a), 0, sin(a)) * ring
+		var kind: String = kinds[i % kinds.size()]
+		var s := SpawnStyle.start(p_boss.get_parent(), style, at, t._maker(kind, variant, rng.randi() | 1),
+			1, t._group)
+		s.extra_tell = rng.randf() * 0.3
+	return t
+
+
+func alive() -> int:
+	var n := 0
+	for e in adds:
+		if is_instance_valid(e) and not e.is_dead() and not e.is_queued_for_deletion():
+			n += 1
+	return n + _owed
+
+
+func _maker(kind: String, variant: int, seed_value: int) -> Callable:
+	return func(at: Vector3) -> Enemy:
+		_owed -= 1
+		var e := SliceContent.make_enemy(kind)
+		e.setup(kind, boss.level, variant, seed_value, boss.mode)
+		if _group != &"":
+			e.add_to_group(_group)
+		e.can_leash = false
+		boss.get_parent().add_child(e)
+		e.global_position = Vector3(at.x, maxf(at.y, 0.1), at.z)
+		adds.append(e)
+		emitted.emit(e)
+		return e
+
+
+func _physics_process(_delta: float) -> void:
+	if not _done and not adds.is_empty() and alive() == 0:
+		_done = true
+		all_dead.emit()
+		queue_free()

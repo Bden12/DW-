@@ -14,6 +14,8 @@ const EXECUTE_BELOW := 0.25
 @export var id: StringName = &""
 @export var display_name: String = ""
 @export var weapon_type: Enums.WeaponType = Enums.WeaponType.SLASH
+## Other weapon types the relic also works with (Drumroll: Blunt axes and Crush hammers). Empty by default.
+@export var also_types: Array[int] = []
 @export var effect: Effect = Effect.ECHO_FINISHER
 @export var description: String = ""
 ## Effect strength (damage share of the triggering attack).
@@ -36,14 +38,36 @@ const EXECUTE_BELOW := 0.25
 
 ## Slot 1: the held weapon is of this relic's type. Slot 2: any weapon.
 func active_for(w: WeaponDef) -> bool:
-	return slot == 2 or (w != null and w.type == weapon_type)
+	return slot == 2 or (w != null and works_with(w.type))
+
+
+## Slot 1: whether the relic works with weapon type `t` (its own type, or one of `also_types`).
+func works_with(t: Enums.WeaponType) -> bool:
+	return t == weapon_type or also_types.has(int(t))
+
+
+## "Blunt + Crush" for tooltips and the compendium.
+func types_text() -> String:
+	var names: Array[String] = [Enums.WEAPON_TYPE_NAMES[weapon_type]]
+	for t in also_types:
+		names.append(Enums.WEAPON_TYPE_NAMES[t])
+	return " + ".join(names)
+
+
+## Slot 1: the weapon families this relic works with, for tooltips ("Double-Head Axe, Honed Axe, Thin Axe").
+func families_text() -> String:
+	var names: Array[String] = []
+	for f in SliceContent.FAMILIES:
+		if works_with(SliceContent.weapon(f).type):
+			names.append(f)
+	return ", ".join(names)
 
 
 ## The owned slot-1 relics that work with weapon type `t`.
 static func usable(list: Array, t: Enums.WeaponType) -> Array[RelicDef]:
 	var out: Array[RelicDef] = []
 	for r in list:
-		if r != null and r.slot == 1 and r.weapon_type == t:
+		if r != null and r.slot == 1 and r.works_with(t):
 			out.append(r)
 	return out
 

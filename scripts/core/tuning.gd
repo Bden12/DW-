@@ -44,6 +44,8 @@ const SLUICEGUARD_OPEN := 4.0
 const THORNWARDEN_BARK_MULT := 0.5
 const THORNWARDEN_STUCK := 2.5
 const THORNWARDEN_OPEN_MULT := 1.5
+## Playtest 3 E1: elites it calls with its opening roar, one per Enums.Mode (+1 each step up).
+const THORNWARDEN_ELITES := [2, 3, 4, 5]
 ## Patient Nine (the Crucible's first mini-boss, step 246, R3-15; PatientNine): the red circle at the exit tank
 ## before its burst (never shortened), the opening a missed burst leaves (stuck half out of the tank), the
 ## damage and break-gauge multipliers while stuck, the graft surge's gulp and its heal (share of max HP).
@@ -327,6 +329,12 @@ const ELEMENT_STATUS_CHANCE := 0.20
 ## (stagger, Numb) skip bosses and mini-bosses; their damage still lands and fills the break gauge.
 const REACTION_CD := 3.0
 const REACTION_STR_BASIS := 1.5      # damage basis = STR x this when no hit damage came with the status
+## Step 285 (playtest 3, R1): every reaction also bursts on the enemies near its target: `REACTION_BURST_SHARE` of
+## its damage to each enemy within `REACTION_BURST_RADIUS` that the reaction did not already hit, plus its control
+## part where it has one (Sunder staggers, Conduct Numbs; bosses take the damage only). The burst never applies a
+## status that could react (no chains).
+const REACTION_BURST_RADIUS := 4.0
+const REACTION_BURST_SHARE := 0.5
 const REACTIONS := {
 	# Step 234: `leaves` is the status a reaction puts on (never one of its own pair, so it can't re-fire alone):
 	# Shatter cracks the target open (Exposed), Overload scorches everything in the blast (Weaken).

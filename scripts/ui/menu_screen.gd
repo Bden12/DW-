@@ -599,6 +599,8 @@ func _show_detail(i: int) -> void:
 	_card_sub.visible = _card_sub.text != ""
 	var desc: String = e.get("desc", "")
 	var bb := desc if e.get("rich", false) else desc.replace("[", "[lb]")
+	if not e.get("buy", {}).is_empty():
+		bb = buy_block_bb(e.buy) + "\n\n" + bb
 	var cmp: Dictionary = e.get("compare", {})
 	var lines: Array = e.get("compare_lines", [])
 	if not lines.is_empty():
@@ -616,6 +618,18 @@ func _show_detail(i: int) -> void:
 	_detail.text = bb
 	_detail_scroll.scroll_vertical = 0
 	_show_compare(cmp)
+
+
+## M1 (playtest 3): the price of a purchasable row, large at the top of the card. `buy` is
+## {"cost": "12 shards", "have": "40 shards", "ok": bool, "what": "Buy"}. Short of funds says so in words and
+## shows a padlock mark (never colour alone). The key name follows the last device.
+static func buy_block_bb(b: Dictionary) -> String:
+	var ok: bool = b.get("ok", true)
+	var key := PlayerInput.pad_text("A") if PlayerInput.using_pad() else "ENTER"
+	var col := UiStyle.hex(UiStyle.AQUA if ok else UiStyle.loss())
+	var out := "[font_size=26][color=#%s]%s: %s (%s)[/color][/font_size]" % [col, b.get("what", "Buy"), key, b.cost]
+	out += "\n[font_size=22][color=#%s]%sYou have: %s[/color][/font_size]" % [col, "" if ok else "LOCKED, not enough.  ", b.have]
+	return out
 
 
 # --- Header and character column -------------------------------------------------------------

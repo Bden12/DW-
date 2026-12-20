@@ -245,3 +245,26 @@ func test_minimap_shapes_and_codex() -> void:
 	var l := LaserHazard.gate(Vector3.ZERO, 0.0, 6.0)
 	eq(l.map_kind(), "laser")
 	l.free()
+
+
+## Step 279 (B5): the floor line is a countdown. It fills in over the warn, only then is the beam live.
+func test_tell_fills_during_warn_then_fires() -> void:
+	var g := LaserHazard.gate(Vector3.ZERO, 0.0, 5.0)
+	g.advance(g.gate_dead() + 0.35)
+	var t := g.tell()
+	near(float(t["fill"]), 0.5, 0.02, "half way through the warn the line is half filled")
+	near(float(t["left"]), LaserHazard.GATE_WARN * 0.5, 0.02)
+	check(g.look() == &"warn", "still only a warning")
+	g.advance(LaserHazard.GATE_WARN * 0.5 + 0.01)
+	check(g.look() == &"live", "the beam fires when the fill completes")
+	near(float(g.tell()["fill"]), 1.0, 0.001, "a live beam's tell is complete")
+	var s := LaserHazard.security(LaserHazard.Kind.SCAN, Vector3.ZERO, Vector2(10, 10))
+	s.set_active(true)
+	s.advance(LaserHazard.SWEEP_WARN * 0.25)
+	near(float(s.tell()["fill"]), 0.25, 0.02, "a sweep's rails fill over SWEEP_WARN")
+	g.free()
+	s.free()
+
+
+func test_laser_charge_is_a_baked_sound() -> void:
+	check(SfxSynth.SOUNDS.has("laser_charge"), "laser_charge is a sound")

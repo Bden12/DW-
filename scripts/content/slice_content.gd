@@ -460,6 +460,7 @@ static func relics() -> Array[RelicDef]:
 	# New slot-1 relics where a type had fewer than three (trade-offs, not upgrades).
 	out.append(_relic(&"drumroll", "Drumroll", Enums.WeaponType.BLUNT, RelicDef.Effect.ECHO_FINISHER,
 		"Combo finishers hit again at 40% damage", 0.4))
+	out[out.size() - 1].also_types.append(int(Enums.WeaponType.CRUSH))   # axes and hammers
 	out.append(_relic(&"deadeye", "Deadeye", Enums.WeaponType.SHOT, RelicDef.Effect.EXECUTE,
 		"Shots on enemies under 25% HP deal +40% damage", 0.4))
 	out.append(_relic(&"gravestone", "Gravestone", Enums.WeaponType.CRUSH, RelicDef.Effect.EXECUTE,

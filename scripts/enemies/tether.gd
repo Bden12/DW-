@@ -50,8 +50,9 @@ static func link_ward(parent: Node, warden: Enemy, commander: Enemy) -> Tether:
 
 
 func other(e: Enemy) -> Enemy:
-	var o := b if e == a else a
-	return o if holds() else null
+	if not holds():   # one end may be freed: never put it in a typed variable
+		return null
+	return b if e == a else a
 
 
 func holds() -> bool:
