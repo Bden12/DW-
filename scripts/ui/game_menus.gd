@@ -195,7 +195,7 @@ static func _relic_desc(player: PlayerController, r: RelicDef) -> String:
 	if r.slot == 2:
 		return "Any weapon: %s" % r.description
 	var state := "active" if r.active_for(player.weapon) else "inactive with your %s weapon" % Enums.WEAPON_TYPE_NAMES[player.weapon.type]
-	return "%s weapons: %s\n(%s)" % [Enums.WEAPON_TYPE_NAMES[r.weapon_type], r.description, state]
+	return "%s weapons (%s): %s\n(%s)" % [Enums.WEAPON_TYPE_NAMES[r.weapon_type], r.families_text(), r.description, state]
 
 
 ## Step 155 (Builds B8): the spell picker. One row per spell on offer; choosing it fills the slot.
