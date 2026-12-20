@@ -20,6 +20,7 @@ Template: `JumpCourse.shaped()` (a placed course's model: one idea in four beats
 | Vent launch into the player | `PlayerController.launch` (applied in `_update_jump`, never cut by letting go) |
 | Landing marker | `scripts/world/landing_marker.gd` (made by `PlayerController._update_landing`) |
 | Bot jump waypoint | `tools/jump_bot.gd`; `smoke_arena._jump_step` (balance_run inherits it) |
+| Starhook (anchors over gaps, step 299): flight, pick, sizing | `scripts/player/starhook.gd`, `scripts/world/star_anchor.gd`, `Tuning` "Starhook"; bot `tools/hook_bot.gd`; test `tests/unit/test_starhook.gd` |
 | Tests | `tests/unit/test_jump_kit.gd` |
 | Gallery, bot crossing | `tools/jump_gallery.gd` |
 

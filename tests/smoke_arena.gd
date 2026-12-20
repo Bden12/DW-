@@ -202,6 +202,7 @@ var _jump_landed := {}   # course:link keys the bot has landed at least once
 var _field_id := 0
 var _field_route: Array = []
 var _fwp := 0
+var _hook_bot := HookBot.new()   # "hook" waypoints on star anchors (step 299)
 var _jump_bot := JumpBot.new()   # "jump" waypoints on jump courses (step 124)
 var scout_spoke := false
 var field_chests := 0
@@ -708,6 +709,10 @@ func _field_phase(player: PlayerController) -> void:
 	if wp.get("action", "") == "jump":
 		_fwp = _jump_step(player, _field_route, _fwp)
 		return
+	if wp.get("action", "") == "hook":
+		if _hook_bot.step(player, wp, _last_delta, _walk_to):
+			_fwp += 1
+		return
 	var engaged: bool = _siege_engaged and wp.get("action", "") == "waystone"
 	if _flat_dist(player.global_position, wp.at) > 0.8 and not engaged:
 		_walk_to(player, wp.at)
@@ -1062,6 +1067,10 @@ func _dungeon_phase(player: PlayerController) -> void:
 	_chasing_at = wp.at
 	if wp.get("action", "") == "jump":
 		_wp = _jump_step(player, _route, _wp)
+		return
+	if wp.get("action", "") == "hook":
+		if _hook_bot.step(player, wp, _last_delta, _walk_to):
+			_wp += 1
 		return
 	if _flat_dist(player.global_position, wp.at) > 0.8:
 		_walk_to(player, wp.at)
@@ -2539,6 +2548,10 @@ func _crucible_phase(player: PlayerController) -> void:
 	if wp.get("action", "") == "jump":
 		_wp = _jump_step(player, _route, _wp)
 		return
+	if wp.get("action", "") == "hook":
+		if _hook_bot.step(player, wp, _last_delta, _walk_to):
+			_wp += 1
+		return
 	if wp.get("action", "") == "chute" and d.layout.room_rect("U").size != Vector2i.ZERO and not d.layout.room_rect("U").has_point(d.layout.cell_of(player.global_position)):
 		_wp += 1   # the chute carried the bot to the atrium
 		return
@@ -3020,6 +3033,10 @@ func _hollow_phase(player: PlayerController) -> void:
 				return
 	if wp.get("action", "") == "jump":
 		_wp = _jump_step(player, _route, _wp)
+		return
+	if wp.get("action", "") == "hook":
+		if _hook_bot.step(player, wp, _last_delta, _walk_to):
+			_wp += 1
 		return
 	if wp.get("action", "") == "stair" and d.below(player.global_position):
 		_wp += 1   # the stair carried the bot down to the landing
