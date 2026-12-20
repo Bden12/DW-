@@ -202,3 +202,51 @@ func test_break_gauge_topples_and_phase_two_wakes_the_vents() -> void:
 	e.receive({"damage": e.max_hp * 0.3})
 	check(e.phase2 and vent.active, "at half health the pen's vents wake")
 	_free([pc, e, vent])
+
+
+func test_hp_is_five_times_and_phase_two_charges_the_pipes() -> void:
+	var c := Vector3(0, 0, 1800)
+	var pc := _player(c + Vector3(0, 0, 30))
+	var tanks := _tanks(c)
+	var e := _nine(c, pc, tanks)
+	check(Tuning.PN_HP_MULT >= 5.0, "HP x5")
+	var before := _root().get_children().filter(func(n): return n is FloorHazard).size()
+	e.receive({"damage": e.max_hp * 0.55})
+	check(e.phase2, "half health is phase 2")
+	var after := _root().get_children().filter(func(n): return n is FloorHazard).size()
+	eq(after - before, 3, "three mouths hold a Shock puddle")
+	eq(e._move_index, 0, "the phase 2 rotation starts over")
+	_free([pc, e] + tanks)
+
+
+func test_pipe_burst_warns_three_mouths_then_blasts_and_leaves_puddles() -> void:
+	var c := Vector3(0, 0, 1900)
+	var tanks := _tanks(c)
+	var pc := _player(c + Vector3(-5.5, 0, 0))   # on the west mouth
+	var e := _nine(c + Vector3(7.0, 0, 0), pc, tanks)
+	var hp0 := pc.hp
+	e._move_index = 2
+	e._start_special()
+	eq(_telegraphs().size(), 3, "three red circles before the blasts")
+	eq(e.bursts, 1)
+	_run(e, func(): return e._state == Enemy.State.RECOVER)
+	check(pc.hp < hp0, "standing in a circle hurts")
+	var puddles := _root().get_children().filter(func(n): return n is FloorHazard and n.charged)
+	eq(puddles.size(), 3, "each blast leaves a Shock puddle")
+	_free([pc, e] + tanks)
+
+
+func test_hub_slam_hops_to_the_hub_warns_then_slams() -> void:
+	var c := Vector3(0, 0, 2000)
+	var tanks := _tanks(c)
+	var pc := _player(c + Vector3(0, 0, 30))
+	var e := _nine(c + Vector3(7.0, 0, 0), pc, tanks)
+	e.center = c
+	e._move_index = 4
+	e._start_special()
+	_run(e, func(): return e.slams == 1 and not _telegraphs().is_empty(), 100)
+	eq(e.slams, 1, "it hopped to the hub and started the slam")
+	_run(e, func(): return e._state == Enemy.State.RECOVER, 100)
+	var puddles := _root().get_children().filter(func(n): return n is FloorHazard and n.charged)
+	eq(puddles.size(), 3, "three spoke puddles")
+	_free([pc, e] + tanks)

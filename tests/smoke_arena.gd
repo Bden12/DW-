@@ -2424,7 +2424,7 @@ var cr_key_seen := false
 var cr_laser_hits := 0
 var cr_sweep_seen := {}
 var cr_alarm_hooked := false
-var cr_nine := {"seen": false, "runs": 0, "stuck": 0, "open_hits": 0, "heals": 0, "denied": 0, "topples": 0, "t": 0.0}   # step 246
+var cr_nine := {"seen": false, "runs": 0, "stuck": 0, "open_hits": 0, "heals": 0, "denied": 0, "topples": 0, "bursts": 0, "slams": 0, "phase2": false, "t": 0.0}   # step 246
 var cr_cust := {"seen": false, "locks": 0, "sweeps": 0, "vents": 0, "open_hits": 0, "topples": 0, "t": 0.0}   # step 249
 var cr_arena := false
 var cr_events_fired := {}
@@ -2453,7 +2453,7 @@ func _crucible_phase(player: PlayerController) -> void:
 			cr_kinds[e.kind] = true
 			if e is PatientNine:   # step 246: kept while it lives (it is freed once dead)
 				cr_nine.seen = true
-				for k in ["pipe_runs", "stuck_count", "open_hits", "heals", "denied", "topples"]:
+				for k in ["pipe_runs", "stuck_count", "open_hits", "heals", "denied", "topples", "bursts", "slams", "phase2"]:
 					cr_nine[{"pipe_runs": "runs", "stuck_count": "stuck"}.get(k, k)] = e.get(k)
 				cr_nine.t += 1.0 / 60.0
 			if e is Custodian:   # step 249: kept while it lives (it is freed once dead)
@@ -2782,14 +2782,14 @@ func _crucible_checks() -> Dictionary:
 		d.rooms.map(func(r): return [r.room_id, r.is_cleared()]), d.triggers.map(func(t): return [t.room_id, t.is_cleared()]),
 		cr_kinds.keys().filter(func(k): return not String(k).begins_with("low:")), cr_laser_hits, cr_sweep_seen.keys(),
 		dungeon_hazard_hits, chests_opened])
-	print("crucible: Patient Nine fight %.1f s, pipe runs %d, stuck %d, hits while stuck %d, heals %d, denied %d, topples %d" % [
-		cr_nine.t, cr_nine.runs, cr_nine.stuck, cr_nine.open_hits, cr_nine.heals, cr_nine.denied, cr_nine.topples])
+	print("crucible: Patient Nine fight %.1f s, pipe runs %d, bursts %d, slams %d, phase 2 %s, stuck %d, hits while stuck %d, heals %d, denied %d, topples %d" % [
+		cr_nine.t, cr_nine.runs, cr_nine.bursts, cr_nine.slams, cr_nine.phase2, cr_nine.stuck, cr_nine.open_hits, cr_nine.heals, cr_nine.denied, cr_nine.topples])
 	print("crucible: Custodian fight %.1f s, lockdowns %d, sweeps %d, vents %d, hits while venting %d, topples %d" % [
 		cr_cust.t, cr_cust.locks, cr_cust.sweeps, cr_cust.vents, cr_cust.open_hits, cr_cust.topples])
 	return {
 		"aetherworks dungeon: started inside the Crucible from the entry fixture": region_spawn_ok,
-		"aetherworks dungeon: Patient Nine fought in its pen and ran the pipes (%d runs)" % cr_nine.runs:
-			cr_nine.seen and cr_nine.runs >= 1,
+		"aetherworks dungeon: Patient Nine fought in its pen: pipes (%d runs), bursts %d, slams %d, phase 2 %s" % [cr_nine.runs, cr_nine.bursts, cr_nine.slams, cr_nine.phase2]:
+			cr_nine.seen and cr_nine.runs >= 1 and cr_nine.bursts >= 1 and cr_nine.slams >= 1 and cr_nine.phase2,
 		"aetherworks dungeon: the Custodian fought on the gantry (lockdowns %d, sweeps %d)" % [cr_cust.locks, cr_cust.sweeps]:
 			cr_cust.seen and cr_cust.locks >= 1,
 		"aetherworks dungeon: every reachable sealing room cleared (%d)" % open_rooms.size(): open_rooms.all(func(r): return r.is_cleared()),

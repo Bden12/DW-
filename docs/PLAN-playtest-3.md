@@ -65,7 +65,7 @@ Suggested order: start A (all five) + R1 + M1 + E1 together; then E2 and E3; the
 | "Sentries shouldn't be in siege as they don't move" | B4 | Step 279 |
 | "3rd map siege: sentries spawned on top of a wall hanging off" | B4 | Step 279 |
 | "Dungeon 3 lasers … the dotted line isn't dangerous? weird telegraph" | B5 | Step 288 |
-| "Patient 9 basically was a pushover … 5x as much hp and more attacks" | E3 | open |
+| "Patient 9 basically was a pushover … 5x as much hp and more attacks" | E3 | Step 290 |
 | "all of the bosses in the 3rd dungeon need a lot more going on" | E3, E4, E5 | open |
 | "final boss 75% … 3 elites, invulnerable, heals … 25% … 6 elites, more lasers, stunned … tankier" | E5 | open |
 
@@ -125,7 +125,7 @@ scripts/enemies/gloam_matriarch.gd (leap/belly-flop/tongue loop, three phases). 
 Frog model: a small toad from tools/blender/build_creatures.py (skill creature-model) if time allows, else a scaled existing frog-like mesh with a TODO in the handoff. Update tests/unit/test_gloam_matriarch.gd; run tools/hitbox_audit.gd if you add a model. Check: unit tests, --region gloamfen --at dungeon (the bot must still win). verify-and-ship.
 ```
 
-### E3 Patient Nine: 5x HP and more going on (batch C)
+### E3 Patient Nine: 5x HP and more going on (batch C) — Step 290 (merged)
 ```
 Use lean-session and session-sync. Claim the next free step. Skills: enemy-kind, balance-pass. Wait for E1 (BossAdds) to be on main.
 Playtest note: "Patient 9 basically was a pushover, was neat but basically got 3 hit? Needs like 5x as much HP and more attacks and things going on." and "all of the bosses in the 3rd dungeon need a lot more going on."

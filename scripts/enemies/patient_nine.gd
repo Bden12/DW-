@@ -12,6 +12,10 @@ extends Enemy
 ##                 makes (x PN_OPEN_MULT damage, break gauge x PN_OPEN_GAUGE). Broken tanks still serve as pipe
 ##                 mouths (the pipes are overhead), so smashing all six never takes the opening away.
 ##   Pounce chain - three red lines, three pounces (short, short, long), each leaving a Shock puddle.
+##   Pipe burst   - (E3) the pipes overload: a red circle at each of the three tank mouths nearest you, then they
+##                 blast and leave Shock puddles. Step out of the ring or between the circles.
+##   Hub slam     - (E3) it hops to the pen's centre, a wide red circle fills under it, the slam hurts and sends
+##                 Shock puddles out along three spokes toward the tanks. Run to the rim.
 ##   Graft surge  - below half health it hops to an unbroken tank and gulps for PN_GULP s (a held tell), then
 ##                 heals PN_HEAL of its max HP and the tank is drained (smashed). Smash the tank first and it
 ##                 gets nothing; with all six broken it stops healing.
@@ -23,7 +27,8 @@ enum Pn { NONE, PIPE, BURST, STUCK, GULP, TOPPLED }
 
 const TANK_TAG := &"pn_tank"
 const VENT_TAG := &"pn_vents"
-const MOVES := ["pipe", "pounce", "pipe", "pounce"]
+const MOVES := ["pipe", "pounce", "burst", "pipe", "slam", "pounce"]
+const MOVES2 := ["pipe", "burst", "slam", "pipe", "pounce", "burst"]   # phase 2: busier, pipes live
 const PIPE_Y := 4.6              # the pipes' height (Crucible builds them; the bulge runs along them)
 const PIPE_SPEED := 11.0
 const MOUTH := 1.6               # a tank's mouth: this far from the tank toward the pen's centre
@@ -54,6 +59,8 @@ var open_hits := 0
 var heals := 0
 var denied := 0
 var topples := 0
+var bursts := 0   # pipe bursts and hub slams (playtest 3 E3)
+var slams := 0
 var _move_index := 0
 var _pn_t := 0.0
 var _path: Array[Vector3] = []   # the hidden run's ground points (mouth -> centre -> mouth)
@@ -81,6 +88,8 @@ func _pn_find_tanks() -> void:
 func setup(p_kind: String, p_level: int, p_variant: Enums.Variant, seed_value: int = 0,
 		p_mode: Enums.Mode = Enums.Mode.NORMAL, p_affinity: int = 0) -> void:
 	super(p_kind, p_level, p_variant, seed_value, p_mode, p_affinity)
+	stats.hp *= Tuning.PN_HP_MULT
+	set_stats(stats)
 	break_max = max_hp * BREAK_SHARE
 
 
@@ -161,7 +170,9 @@ func _pn_phase2() -> void:
 	if phase2:
 		return
 	phase2 = true
+	_move_index = 0
 	if is_inside_tree():
+		_pn_charge_pipes()
 		var n := FloorHazard.set_group_active(get_tree(), VENT_TAG, true)
 		if n > 0:
 			popup_text("Vents open!", Color(0.6, 0.85, 1.0))
@@ -224,12 +235,15 @@ func _start_special() -> void:
 		_surge_cd = SURGE_CD
 		_pn_surge()
 		return
-	var move: String = MOVES[_move_index % MOVES.size()]
+	var list: Array = MOVES2 if phase2 else MOVES
+	var move: String = list[_move_index % list.size()]
 	_move_index += 1
-	if move == "pipe" and tanks.is_empty():
+	if move in ["pipe", "burst", "slam"] and tanks.is_empty():
 		move = "pounce"
 	match move:
 		"pipe": _pn_pipe()
+		"burst": _pn_burst()
+		"slam": _pn_slam()
 		_: _pn_pounce(0)
 
 
@@ -469,3 +483,85 @@ func _pn_drink() -> void:
 	heal(max_hp * Tuning.PN_HEAL)
 	_gulp_tank.smash()   # drained: it can't serve again (it still works as a pipe mouth)
 	_pn_done(0.5)
+
+
+# --- Pipe burst, hub slam, charged pipes (playtest 3 E3) ---------------------------------------------------
+
+## Phase 2's arena change: the overhead pipes carry current, so three alternating tank mouths hold a Shock puddle.
+func _pn_charge_pipes() -> void:
+	var i := 0
+	for t in tanks:
+		if i % 2 == 0 and is_instance_valid(t):
+			var m := mouth(t)
+			get_parent().add_child(FloorHazard.shock_puddle(Vector3(m.x, 0.02, m.z), PUDDLE_RADIUS, Tuning.PN_LIVE_TIME, mode))
+		i += 1
+
+
+func _pn_blast(at: Vector3, radius: float, mult: float, puddle: bool) -> void:
+	if not is_inside_tree() or is_dead():
+		return
+	var caught := _players_where(func(p): return AttackTelegraph.point_in_circle(p.global_position, at, radius, p.telegraph_margin()))
+	Sfx.play("hit_blunt", at, -3.0, 0.8)
+	ImpactFx.burst(get_parent(), at + Vector3(0, 0.8, 0), Vector3.UP, Color(0.5, 0.9, 1.0), 14)
+	for pc in caught:
+		_deal(pc, DamageCalc.unblockable(stats.strength * dmg_mult * mult, pc.stats.spirit,
+			pc.stats.get_res(Enums.Element.THUNDER)), false)
+	if puddle:
+		get_parent().add_child(FloorHazard.shock_puddle(Vector3(at.x, 0.02, at.z), PUDDLE_RADIUS, PUDDLE_TIME, mode))
+
+
+func _pn_burst() -> void:
+	bursts += 1
+	var dest := target.global_position if is_instance_valid(target) else global_position
+	var picks: Array = []
+	var pool := tanks.duplicate()
+	for n in mini(3, pool.size()):
+		var best := _nearest(pool, dest)
+		picks.append(best)
+		pool.erase(best)
+	var tell := Tuning.PN_BLAST_TELL   # never shortened: it is the warning
+	_state = State.SPECIAL
+	_timer = tell
+	face(dest - global_position, 1.0, 1000.0)
+	animate("pn_crouch", tell)
+	for t in picks:
+		var m := mouth(t)
+		var tg := AttackTelegraph.circle(get_parent(), m, Tuning.PN_BLAST_RADIUS, tell)
+		tg.landed.connect(func(at: Vector3, r: float): _pn_blast(at, r, 0.9, true))
+		ImpactFx.burst(get_parent(), _bulge_point(m), Vector3.DOWN, Color(0.5, 0.9, 1.0), 6)
+	if is_inside_tree():
+		Sfx.play("toxic_bubble", global_position, 0.0, 0.8)
+	_queued = func():
+		_state = State.RECOVER
+		_timer = 0.9 * windup_mult
+
+
+func _pn_slam() -> void:
+	var c := center if center != Vector3.INF else global_position
+	_state = State.SPECIAL
+	_timer = 0.0
+	_queued = Callable()
+	_pn_hop_to(c, "pn_leap", _pn_slam_start)
+
+
+func _pn_slam_start() -> void:
+	slams += 1
+	var tell := Tuning.PN_SLAM_TELL
+	_state = State.SPECIAL
+	_timer = tell
+	animate("pn_crouch", tell)
+	var tg := AttackTelegraph.circle(get_parent(), global_position, Tuning.PN_SLAM_RADIUS, tell)
+	var once := [false]
+	tg.landed.connect(func(at: Vector3, r: float):
+		if once[0]:
+			return
+		once[0] = true
+		_pn_blast(at, r, 1.2, false)
+		for i in 3:   # puddles out along three spokes toward the tanks
+			var a := TAU * i / 3.0 + (0.5 if phase2 else 0.0)
+			var p := at + Vector3(cos(a), 0, sin(a)) * (Tuning.PN_SLAM_RADIUS + 1.6)
+			if is_inside_tree():
+				get_parent().add_child(FloorHazard.shock_puddle(Vector3(p.x, 0.02, p.z), PUDDLE_RADIUS, PUDDLE_TIME, mode)))
+	_queued = func():
+		_state = State.RECOVER
+		_timer = 1.0 * windup_mult

@@ -55,6 +55,15 @@ const PN_OPEN_MULT := 1.5
 const PN_OPEN_GAUGE := 2.0
 const PN_GULP := 1.2
 const PN_HEAL := 0.10
+## Playtest 3 E3: HP x5 (a pushover at x1); the pipe burst (red circles at the three tank mouths nearest you, each
+## leaves a Shock puddle) and the hub slam (it hops onto the hub's spot, a big circle, then a ring of puddles);
+## tells never shortened. Phase 2 charges the pipes: puddles at alternating mouths (PN_LIVE_TIME s) and a new rotation.
+const PN_HP_MULT := 5.0
+const PN_BLAST_TELL := 1.0
+const PN_BLAST_RADIUS := 2.4
+const PN_SLAM_TELL := 1.1
+const PN_SLAM_RADIUS := 4.6
+const PN_LIVE_TIME := 12.0
 ## The Custodian (the Crucible's second mini-boss, step 249, R3-15b; Custodian): the opening its vent makes (stands
 ## CU_VENT s after every Lockdown; x CU_OPEN_MULT damage, break gauge x CU_OPEN_GAUGE).
 const CU_VENT := 2.5
