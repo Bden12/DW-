@@ -863,9 +863,33 @@ func _update_tool(delta: float) -> bool:
 	if is_on_floor():
 		_hook.landed()
 	if not blocked and progress.tool_selected == ToolItem.STARHOOK and PlayerInput.pressed(player_id, "tool"):
-		_try_hook()
+		if not _try_pull():
+			_try_hook()
 		return _hook.active()
 	return false
+
+
+## The Starhook's pull (step 311, R4-06): tears a Starshell Sentinel's shell off, or pulls a light object to you.
+## It moves the thing, never you. Returns whether something was pulled (then no zip this press).
+func _try_pull() -> bool:
+	if not is_inside_tree() or not progress.owns_tool(ToolItem.STARHOOK) or Time.get_ticks_msec() * 0.001 < _pull_ready:
+		return false
+	var cands: Array = get_tree().get_nodes_in_group("enemies") + get_tree().get_nodes_in_group(ShellPlate.GROUP)
+	var t := Starhook.pick_pull(get_world_3d(), global_position, -global_transform.basis.z.slide(Vector3.UP).normalized(), cands)
+	if t == null:
+		return false
+	var ok := false
+	if t is Enemy:
+		ok = Ascended1.tear_shell(t as Enemy, self)
+	elif t.has_method("hook_pulled"):
+		ok = bool(t.hook_pulled(self))
+	if ok:
+		_pull_ready = Time.get_ticks_msec() * 0.001 + Tuning.HOOK_PULL_CD
+		Sfx.play("whoosh", global_position + Vector3(0, 0.8, 0), -6.0, 1.3, true)
+	return ok
+
+
+var _pull_ready := 0.0   # seconds (engine time) when the next pull may start
 
 
 func _try_hook() -> void:
@@ -1560,8 +1584,11 @@ func weapon_strike(enemy: Combatant, mult: float, can_block: bool = true, sure_c
 		1.0 if sure_crit else weapon.crit_chance + progress.equipment.crit_bonus() + build.mod(BuildEvents.MOD_CRIT_CHANCE, pre),
 		weapon.crit_mult + PrimeUpgrade.crit_dmg_bonus(weapon_item) + build.mod(BuildEvents.MOD_CRIT_DMG, pre))
 	# A guard brute's claw (step 39) catches blows and shots from its front, as your shield does.
-	if enemy is Enemy and (enemy as Enemy).claw_guards(global_position):
+	var shot_type := weapon.type == Enums.WeaponType.SHOT or weapon.type == Enums.WeaponType.BLAST
+	if enemy is Enemy and (enemy as Enemy).claw_guards(global_position, shot_type):
 		result = (enemy as Enemy).claw_block(result)
+		if shot_type and Ascended1.shell_guards(enemy as Enemy, true):
+			Ascended1.reflect(enemy as Enemy, self)   # step 311: the shell throws the shot back
 	var gained := progress.tech.add_hit(weapon.type, weapon.type == form.specialty,
 		progress.level, enemy.level, result.blocked, progress.mode)
 	_sync_build_rules()

@@ -312,6 +312,7 @@ The building faces lie flat on walls that already cast, so their own shadows onl
 |---|---|---|---|---|---|
 | before | 785 | 1,289 | 684k | 0.9 | 7.1 |
 | after | 930 | 1,448 | 499k | 1.3 | 6.4 |
+| stalls rebuilt (step 310) | 1,042 | 1,561 | 537k | 1.3 | 6.3 |
 
 The blob trees (a sphere per lobe) became MultiMeshes, which paid for the new pieces. Counts here are from a real
 GPU, so compare them with each other, not with the llvmpipe tables above.

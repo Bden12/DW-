@@ -220,6 +220,17 @@ static func enemy_clips(id: StringName) -> Array:
 			c = [["hop", [[0.0, "sl_coil", 0.3], [0.3, "sl_hop", 0.25]], [[0.3, 20.0], [0.55, 0.0]]],
 				["cling", [[0.0, "sl_cling", 0.5], [0.5, "sl_drain", 0.4], [0.9, "sl_jolt", 0.3]], []],
 				["fling", [[0.0, "sl_fling", 0.5]], []]]
+		&"cloudmaw":
+			var cs: Array = EnemyProfiles.of("Cloudmaw").string_time
+			c = [["bite", [[0.0, "cm_gape", 0.55], [0.55, "cm_bite", cs[0]], [0.55 + cs[0], "cm_snap", cs[1]]], []],
+				["breach", [[0.0, "cm_burst", 0.7]], []], ["sink", [[0.0, "cm_sink", 0.75]], []]]
+		&"starshell_sentinel":
+			c = [["snip", [[0.0, "sh_ready", 0.6], [0.6, "sh_snip", 0.4]], []], ["block", [[0.0, "sh_block", 0.3]], []],
+				["slam", [[0.0, "sh_slam", 0.95 / EnemyMoves.CONTACT["sh_slam"]]], []], ["stuck", [[0.0, "sh_stuck", 1.5]], []],
+				["torn", [[0.0, "sh_torn", 0.7]], []]]
+		&"skyrake":
+			c = [["rake", [[0.0, "sk_rear", 0.95], [0.95, "sk_rake", 0.6]], [[0.95, 15.0], [1.55, 0.0]]],
+				["land", [[0.0, "sk_land", 0.9]], []]]
 		&"aurorawing":
 			c = [["spit", [[0.0, "au_spit", 0.5]], []],
 				["dive", [[0.0, "au_rear", 1.05], [1.05, "au_dive", 0.65]], [[1.05, 17.5], [1.7, 0.0]]],
