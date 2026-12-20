@@ -8,6 +8,7 @@ var style := "cairn"
 var text := "use"
 var on_use: Callable = Callable()
 var lit := false
+var trader: CreatureModel      # the person at a trader's cart
 var _glow: MeshInstance3D
 var _light: OmniLight3D
 
@@ -43,6 +44,9 @@ func _ready() -> void:
 			LevelGeometry.box(self, Vector3(0, 1.1, -0.2), Vector3(2.0, 0.12, 1.5), Color(0.28, 0.5, 0.62))
 			_glow = _orb(Vector3(0, 1.45, 0), 0.14)
 			lit = true
+			trader = ModelLibrary.build(&"keeper_curio", Color(0.5, 0.4, 0.6), Enums.Element.WATER)
+			trader.position = Vector3(1.4, 0, 0.15)
+			add_child(trader)
 		"post":
 			var wood := Color(0.36, 0.26, 0.17)
 			LevelGeometry.box(self, Vector3(0, 1.0, 0), Vector3(0.2, 2.0, 0.2), wood)
@@ -84,6 +88,8 @@ func prompt() -> String:
 func interact(p: PlayerController) -> void:
 	if not enabled:
 		return
+	if trader:
+		trader.trigger("talk", 2.2)
 	used.emit(p)
 	if on_use.is_valid():
 		on_use.call(p)
