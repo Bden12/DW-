@@ -1646,6 +1646,7 @@ func _volatile_phase(player: PlayerController) -> void:
 var _guard_foe: Enemy
 var _guard_step := 0
 var guarded_hits := 0
+var _guard_mark := 0
 var parried_ok := false
 var stun_seen := false
 
@@ -1674,8 +1675,14 @@ func _guard_phase(player: PlayerController) -> void:
 				player._press_age = 0.0
 				player._window_age = 9.0
 				Input.action_press(act)
+				_guard_mark = guarded_hits
 				_guard_step = 2
 		2:
+			# A press that a slow frame landed too late only blocked the bite: drop the shield and
+			# wait for the next wind-up (step 316; before, the run just waited out its timeout).
+			if guarded_hits > _guard_mark and player.parries == 0:
+				Input.action_release(act)
+				_guard_step = 1
 			if player.parries > 0:
 				parried_ok = true
 			if _guard_foe._state == Enemy.State.DAZED and _guard_foe.model and _guard_foe.model.current_action() == "stunned":
@@ -1683,7 +1690,7 @@ func _guard_phase(player: PlayerController) -> void:
 			if parried_ok and stun_seen:
 				Input.action_release(act)
 				_guard_step = 3
-	if _guard_step == 3 or phase_time > 12.0:
+	if _guard_step == 3 or phase_time > 24.0:
 		Input.action_release(act)
 		_clear_enemies()
 		next_phase("statuses")

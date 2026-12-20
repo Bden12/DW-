@@ -47,6 +47,18 @@ run takes as long as its slowest part, not the sum. A red unit test no longer st
 the unit line first and discard the bot result if it is red for a reason you are about to fix.
 Never start `--full` while iterating, and never as a default "to be safe": run what scope.py names.
 
+## Flaky bot checks (step 316)
+- **A fixture's gear needs `"perk": ""` and `"wperk": ""`**: `SaveService._perk_from` / `_weapon_perk_from` roll a random perk
+  (`rng.randomize()`) for any non-bought gear saved without the key, so every `--late` / `--spire` / `--region` run wore a
+  different armor and weapon perk. A Bark Plate's *Rooted* halves shoves (the geyser threw 1.06 m, not 2.35: "geyser throws you
+  clear"), and a weapon perk changed the damage race in the hidden Elite room ("hidden room cleared", "both hidden chests
+  opened"). It showed in about 1 run in 6; after the fix 11 runs in a row were green. Refreshing a fixture: keep the keys.
+- The guard phase retries if a slow frame lands the press too late (the bite was only blocked); the parry check no longer
+  waits out its timeout after one miss. The `--smoke` field stall did not reproduce in 6 loaded runs: if it comes back, keep
+  `/tmp/smoke.log` (the FAIL line prints the waypoint, `near:` colliders and nav) before rerunning.
+- To hunt a flake: loop `check.sh --late` saving `/tmp/smoke.log` per run (it is overwritten), with 4 busy loops running to
+  imitate other sessions; print the deciding values on every run, pass or not.
+
 ## --split: region 1 side by side
 `check.sh --split` starts the unit tests, the title bot, `--smoke`, `--spire` and `--late` together
 (4 cores; separate save files and logs `/tmp/smoke.log`, `/tmp/spire.log`, `/tmp/late.log`). First
