@@ -124,15 +124,19 @@ static func _smoke_trail(shot: Projectile, pivot: Node3D) -> void:
 	timer.wait_time = 0.016
 	timer.process_callback = Timer.TIMER_PROCESS_PHYSICS
 	shot.add_child(timer)
+	var parent_ref: WeakRef = weakref(parent)
+	var pivot_ref: WeakRef = weakref(pivot)
 	timer.timeout.connect(func():
-		if not is_instance_valid(parent) or not is_instance_valid(pivot):
+		var par = parent_ref.get_ref()
+		var pv = pivot_ref.get_ref()
+		if par == null or pv == null:
 			return
-		var tail: Vector3 = pivot.global_transform * Vector3(0, 0, 0.5)
+		var tail: Vector3 = pv.global_transform * Vector3(0, 0, 0.5)
 		var from: Vector3 = last[0]
 		var gap := from.distance_to(tail)
 		var n := mini(int(gap / SMOKE_STEP), 6)
 		for i in n:
-			_puff(parent, from.lerp(tail, float(i + 1) / n))
+			_puff(par, from.lerp(tail, float(i + 1) / n))
 		if n > 0:
 			last[0] = tail)
 	timer.start()

@@ -55,18 +55,20 @@ static func life(mi: Node3D, build: float, hold: float, fade: float, from := 1.0
 	var start := mi.position
 	var rot := mi.rotation.y
 	var total := build + hold + fade
+	var mi_ref: WeakRef = weakref(mi)
 	var step := func(t: float) -> void:
-		if not is_instance_valid(mi):
+		var m = mi_ref.get_ref()
+		if m == null:
 			return
 		var b := clampf(t / maxf(build, 0.001), 0.0, 1.0)
 		var grow := 1.0 - pow(1.0 - b, 3.0)                 # fast, then slow: the eye reads the final size
 		var f := clampf((t - build - hold) / maxf(fade, 0.001), 0.0, 1.0)
 		var all := clampf(t / maxf(total, 0.001), 0.0, 1.0)
-		mi.scale = size * lerpf(from, 1.0, grow)
-		mi.position = start + move * (1.0 - pow(1.0 - all, 2.0))
+		m.scale = size * lerpf(from, 1.0, grow)
+		m.position = start + move * (1.0 - pow(1.0 - all, 2.0))
 		if spin != 0.0:
-			mi.rotation.y = rot + spin * (1.0 - pow(1.0 - all, 2.0))
-		var g := mi as GeometryInstance3D
+			m.rotation.y = rot + spin * (1.0 - pow(1.0 - all, 2.0))
+		var g := m as GeometryInstance3D
 		g.set_instance_shader_parameter(&"reveal", grow * 1.06 if sweep else 1.1)
 		g.set_instance_shader_parameter(&"erode", f * f * 0.95 + (0.05 if f > 0.0 else 0.0))
 		if tail_out:

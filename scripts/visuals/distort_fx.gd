@@ -13,26 +13,31 @@ const CORE_CORE := Color(0.92, 0.97, 1.0)
 
 static func _loop(n: Node3D, turns_per_s: float, axis := Vector3.UP) -> void:
 	var start := n.rotation
+	var n_ref: WeakRef = weakref(n)
 	var turn := func(v: float) -> void:
-		if is_instance_valid(n):
-			n.rotation = start + axis * v
+		var nn = n_ref.get_ref()
+		if nn != null:
+			nn.rotation = start + axis * v
 	n.create_tween().set_loops().tween_method(turn, 0.0, TAU * signf(turns_per_s), 1.0 / absf(turns_per_s))
 
 
 ## A mote that rises from a to b over `secs` and erodes in and out, forever.
 static func _rise(g: GeometryInstance3D, a: Vector3, b: Vector3, secs: float, delay: float) -> void:
 	g.set_instance_shader_parameter(&"erode", 1.0)
+	var g_ref: WeakRef = weakref(g)
 	var step := func(t: float) -> void:
-		if not is_instance_valid(g):
+		var gn = g_ref.get_ref()
+		if gn == null:
 			return
-		g.position = a.lerp(b, t)
+		gn.position = a.lerp(b, t)
 		var fade := clampf(t * 5.0, 0.0, 1.0) * clampf((1.0 - t) * 3.0, 0.0, 1.0)
-		g.set_instance_shader_parameter(&"erode", 1.0 - fade * 0.95)
+		gn.set_instance_shader_parameter(&"erode", 1.0 - fade * 0.95)
 	var tw := g.create_tween()
 	tw.tween_interval(delay)
 	tw.tween_callback(func():
-		if is_instance_valid(g):
-			g.create_tween().set_loops().tween_method(step, 0.0, 1.0, secs))
+		var gn = g_ref.get_ref()
+		if gn != null:
+			gn.create_tween().set_loops().tween_method(step, 0.0, 1.0, secs))
 
 
 static func engine(root: Node3D) -> void:

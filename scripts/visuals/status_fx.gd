@@ -81,9 +81,11 @@ static func end(fx: Node3D) -> void:
 		var gi: GeometryInstance3D = g
 		var a0 = gi.get_instance_shader_parameter(&"alpha")
 		var from: float = a0 if a0 != null else 1.0
+		var gi_ref: WeakRef = weakref(gi)
 		var set_alpha := func(v: float) -> void:
-			if is_instance_valid(gi):
-				gi.set_instance_shader_parameter(&"alpha", v)
+			var gn = gi_ref.get_ref()
+			if gn != null:
+				gn.set_instance_shader_parameter(&"alpha", v)
 		tw.tween_method(set_alpha, from, 0.0, 0.3)
 	tw.chain().tween_callback(fx.queue_free)
 
@@ -252,9 +254,11 @@ static func _circle(r: float, y: float, wob: float) -> Array:
 ## A piece that shows for `on` seconds then hides for `off`, forever (crackling), starting after `delay`.
 static func _flicker(g: GeometryInstance3D, on: float, off: float, delay: float) -> void:
 	g.set_instance_shader_parameter(&"alpha", 0.0)
+	var g_ref: WeakRef = weakref(g)
 	var set_a := func(v: float) -> void:
-		if is_instance_valid(g):
-			g.set_instance_shader_parameter(&"alpha", v)
+		var gn = g_ref.get_ref()
+		if gn != null:
+			gn.set_instance_shader_parameter(&"alpha", v)
 	var tw := g.create_tween().set_loops()
 	tw.tween_interval(delay)
 	tw.tween_callback(set_a.bind(1.0))
@@ -265,23 +269,28 @@ static func _flicker(g: GeometryInstance3D, on: float, off: float, delay: float)
 
 static func _spin(n: Node3D, turns_per_s: float) -> void:
 	var start := n.rotation.y
+	var n_ref: WeakRef = weakref(n)
 	var turn := func(v: float) -> void:
-		if is_instance_valid(n):
-			n.rotation.y = start + v
+		var nn = n_ref.get_ref()
+		if nn != null:
+			nn.rotation.y = start + v
 	n.create_tween().set_loops().tween_method(turn, 0.0, TAU * signf(turns_per_s), 1.0 / absf(turns_per_s))
 
 
 ## A piece that runs from a to b over `secs`, fading in at the start and eroding away at the end, forever.
 static func _drip(g: GeometryInstance3D, a: Vector3, b: Vector3, secs: float, delay: float) -> void:
 	g.set_instance_shader_parameter(&"erode", 1.0)
+	var g_ref: WeakRef = weakref(g)
 	var step := func(t: float) -> void:
-		if not is_instance_valid(g):
+		var gn = g_ref.get_ref()
+		if gn == null:
 			return
-		g.position = a.lerp(b, t * t)
+		gn.position = a.lerp(b, t * t)
 		var fade := clampf(t * 6.0, 0.0, 1.0) * clampf((1.0 - t) * 3.0, 0.0, 1.0)
-		g.set_instance_shader_parameter(&"erode", 1.0 - fade * 0.95)
+		gn.set_instance_shader_parameter(&"erode", 1.0 - fade * 0.95)
 	var tw := g.create_tween()
 	tw.tween_interval(delay)
 	tw.tween_callback(func():
-		if is_instance_valid(g):
-			g.create_tween().set_loops().tween_method(step, 0.0, 1.0, secs))
+		var gn = g_ref.get_ref()
+		if gn != null:
+			gn.create_tween().set_loops().tween_method(step, 0.0, 1.0, secs))
