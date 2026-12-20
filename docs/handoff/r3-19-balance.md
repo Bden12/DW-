@@ -5,8 +5,8 @@ No tuning applied. Normal only; Hard, jumps-under-Chill and a repeat set are sti
 ## Setup lessons
 - Fresh container: run `tools/sh/import.sh` before any Godot script (stale class cache = parse errors, and `hits_table.gd` then hangs).
 - `balance_run.gd -- --region aetherworks --at field|dungeon|boss --build <id>` works (one run per build; no Hard phase for regions).
-- `--at field` ends on a stale check, `aetherworks: the blast doors know they have power` (`tests/smoke_arena.gd:3203`, expects
-  `GATE_POWERED`), so a field run stops there. Fails on main, unrelated to balance. Fix the check before relying on `--at field`.
+- The stale blast-doors check is fixed (step 315: `--region aetherworks` passes 12/12, the whole field route runs to the siege).
+  A full region run takes ~25 min here: `check.sh` gives it `REGION_TIMEOUT` 1500 s, so pass `REGION_TIMEOUT=3000` when the machine is slow.
 - `--at dungeon --build cindrel_crit` also failed `Patient Nine fought in its pen and ran the pipes (0 runs)` once (bot variance?).
 
 ## Numbers (1 run each, Normal; share of real max HP taken; skilled = the GDD 09 target player)
@@ -21,5 +21,10 @@ No tuning applied. Normal only; Hard, jumps-under-Chill and a repeat set are sti
 - Region 2 not measured here (no table stage past Gloamfen entry; `hits_table` prints 0 below minimum).
 - Build spread is the finding: tank vs random gear differ ~8x in field damage. A retune would trade one against the other; needs the advisor/owner.
 
+## Laser runs (step 315, R3-24)
+Tuned from the pace model (the bot's frame-step walk is ~10 m/s, so its times mean nothing): wall 4 m/s, grades 2.0 / 1.55 / 1.25 x pace.
+Still open: a Hard hand run (Splicerling adds in the corridor are unmeasured) and the bot's **80 wall catches and no saved best time on the
+Reactor Yard run** (Gardens and Range finish with 0 catches): check whether the bot snags on the belt or the shock grating there.
+
 ## Next
-Fix the stale blast-doors check, repeat each build 3x, add Hard (needs a region Hard phase in `balance_run.gd`), jump/Chill and laser notes, then decide one lever (e.g. `REGULAR_DMG` for robots or generator-room waves).
+Repeat each build 3x, add Hard (needs a region Hard phase in `balance_run.gd`), jump/Chill notes, then decide one lever (e.g. `REGULAR_DMG` for robots or generator-room waves).

@@ -63,7 +63,7 @@ A **laser run** (`LaserRun`, `scripts/world/laser_run.gd`) is a 30-40 m corridor
 local space: the entry shutter at x = 0, the start plate `LASER_RUN_WALL_GAP` + 1 m in, the kill-switch console at the far end.
 - **Start:** use the plate (a blue ring, a prompt with the grade times): a klaxon (`run_klaxon`), the shutter slams, the run's
   own lasers and conveyors wake (all tagged `laser_run_<id>`, so their phases restart with the run: phased gates are exact).
-- **Purge wall:** vertical red bars (a shape, not the beams' dashes) at `Tuning.LASER_RUN_WALL_SPEED` (3.5 m/s; you run 6),
+- **Purge wall:** vertical red bars (a shape, not the beams' dashes) at `Tuning.LASER_RUN_WALL_SPEED` (4 m/s; you run 6),
   waking `LASER_RUN_WALL_GAP` (8 m) behind the plate. Its tell is on from the first moment: a barred floor band 2 m ahead of it
   that beats faster as it nears you, and a hum (`purge_hum`, one per beat, pitched up with closeness). It pauses while you are
   jolted or Bound (the security sweeps' grace). `boost()` speeds it up 20% for 3 s (the Test Range's tripwires, R3-23).
@@ -73,7 +73,7 @@ local space: the entry shutter at x = 0, the start plate `LASER_RUN_WALL_GAP` + 
   obstacle's `no_land` span; never back. The wall then holds still and cannot hit for `LASER_RUN_HIT_AGAIN` (1.5 s). You can
   always finish, hurt and slower. The wall checks players only: lasers never hurt enemies (D3).
 - **Kill switch:** every run laser and conveyor powers down (`power_down`, the strip lights go dark), the shutter opens, the run
-  grades the time. Grades: a run's own `grades`, or `Tuning.LASER_RUN_GRADE_MULT` (1.8 / 1.3 / 1.0) × its **pace time** (the
+  grades the time. Grades: a run's own `grades`, or `Tuning.LASER_RUN_GRADE_MULT` (2.0 / 1.55 / 1.25) × its **pace time** (the
   clean line of the pace rule below). Pay by grade
   (`LASER_RUN_SHARDS`, `LASER_RUN_GOLD`) once per trip (`take_pay`); `LaserRun.record` saves the best time per run
   (`PlayerProgress.laser_run_best`) and the first Gold (`laser_run_gold`; the host rolls a schematic `LASER_RUN_FIRST_GOLD_SCHEMATIC`
@@ -96,7 +96,12 @@ local space: the entry shutter at x = 0, the start plate `LASER_RUN_WALL_GAP` + 
   more than a cycle). A run's lasers restart with `start()`, so that wait is exact: **phase the gates** (`add_gate(x, offset)`)
   into a green wave for a runner who keeps moving, and gates can sit back to back. Conveyors are crossed at run speed ± 3 m/s;
   every `add_obstacle` costs its `cost`. A badly phased pair (each closing as you arrive, ~2 s waits) fails the rule (test).
-  Grades default to `LASER_RUN_GRADE_MULT` (1.8 / 1.35 / 1.1) × the 6 m/s line's time.
+  Grades default to `LASER_RUN_GRADE_MULT` (2.0 / 1.55 / 1.25) × the 6 m/s line's time.
+- **Tuned (step 315, plan row R3-24):** the three runs have pace times 4.27 / 3.97 / 4.66 s (Gardens / Test Range / Reactor Yard) and the wall,
+  now 4 m/s, reaches the console at 7.95 s, so a clean runner keeps 13-16 m of lead and Gold (5.5 / 5.0 / 6.0 s) asks for the clean line plus
+  about a second of reaction and jumps. Silver (6.5 / 6.0 / 7.0 s) allows a missed gate window. Bronze (8.5 / 8.0 / 9.5 s) is a finish after
+  one catch. The bot walks at about 10 m/s a frame step, so its times are no guide; the times come from the pace model (`tools/laser_run_pace.gd`).
+  Hard and up keep the same times: the Splicerlings in the corridor (`LASER_RUN_ADDS`) are unmeasured, so a Hard hand run is the open check.
 - **Building one:** `add_gate(x, offset)`, `add_low_sweeper(x)`, `add_conveyor(x0, x1, with_you)`, `add_obstacle(x, kind,
   cost, no_land)` for anything else (a grate course, a pool). Map: `map_kind()` "purge" (upright bars), `footprint()`.
   Gallery: `tools/sh/render.sh laser_run_gallery out.png <run|caught|done|wide>` (`LaserRun.gallery()`: two phased gates, a
@@ -105,6 +110,17 @@ local space: the entry shutter at x = 0, the start plate `LASER_RUN_WALL_GAP` + 
 ![A laser run: the purge wall's bars and barred band behind you, the gate's warning line ahead](../screenshots/s295-laser-run.png)
 
 ![A spore trap's cloud, just after it burst](../screenshots/s12-poison.png)
+
+### The Sun set, built (step 313, plan row R4-10; [PLAN-region4.md](../PLAN-region4.md) "Hazard sets")
+`SunHazard` (`scripts/world/sun_hazard.gd`, Fire; `DungeonBase._sun` adds one with its map shape and `sun_hit`). Same rulebook as the Moon set: warn first, players only, a share of max HP cut by **Fire** resistance, never the killing blow above 15% HP, Hard shortens only the quiet part. Palette: gold-white light, red only where it hurts.
+| Hazard | Pattern | Effect | Map shape |
+|---|---|---|---|
+| **Sunbeam** *(signature)* | a sun-eye fires a flat beam (`SunLens.trace`, up to 4 bounces) that **reflects off `SunMirror`s**; 2.5 s quiet, a **red dashed line** over the whole path for 0.7 s, then the light for 0.5 s. `turning` mirrors step one notch per cycle; a Sunlens puzzle turns them by hand | 12% max HP and Burn, once per cycle | `sunbeam`, rays |
+| **Glare zone** | a sunlit patch with a rising shimmer; 1.5 s inside heats you (a hum), then a Burn stack (3% hit) each second; `shades` rectangles are safe and cool you twice as fast; leaving cools you | Burn | `glare`, sun |
+| **Solar flare** | 3.0 s quiet; a red closing ring for 1.0 s, then a 0.4 s burst, radius 2.5 m | 10% max HP and Burn | `flare`, burst |
+- **Sounds:** `sun_beam`, `sun_flare_warn`, `sun_flare` (the beam's warning reuses `moon_chime`; the glare reuses `glare_hum`, `glare_burn`). Gallery: `tools/sh/render.sh hazard_gallery out.png <idle|warn|live> sun`. Tests: `tests/unit/test_sun_hazards.gd`.
+
+![The Sun set in the gallery, warning: the red dashed beam bouncing off a mirror, the glare zone](../screenshots/s313-sun-hazards.png)
 
 ### The Moon set, built (step 306, plan row R4-11; [PLAN-region4.md](../PLAN-region4.md) "Hazard sets")
 `MoonHazard` (`scripts/world/moon_hazard.gd`, Water; `DungeonBase._moon` adds one with its map shape and `moon_hit`). Four hazards, one rulebook:
@@ -120,6 +136,19 @@ warn first, players only, a share of max HP cut by **Water** resistance, never t
 - **Sounds:** `moon_well`, `moon_chime` (bridge warning, tide ring start), `moon_gone`, `moon_tide`. Gallery: `tools/sh/render.sh hazard_gallery out.png <idle|warn|live> moon`. Tests: `tests/unit/test_moon_hazards.gd`.
 
 ![The Moon set in the gallery, warning: well with its red inner ring, the flickering bridge, the tide ring's reach, the low-gravity zone](../screenshots/s306-moon-hazards.png)
+
+### The Star set and the sky, built (step 314, plan row R4-12; [PLAN-region4.md](../PLAN-region4.md) "Hazard sets")
+`StarHazard` (`scripts/world/star_hazard.gd`, Thunder; `DungeonBase._star` adds one with its map shape and `star_hit`). Same rulebook as the Moon set: warn first, players only, a share of max HP cut by **Thunder** resistance, never the killing blow above 15% HP, Hard shortens only the quiet part.
+| Hazard | Pattern | Effect | Map shape |
+|---|---|---|---|
+| **Falling star** *(signature)* | 2.5 s quiet; a red ring closes over 1.2 s while the star drops; it lands (0.3 s burst, 2.5 m radius) | 14% max HP and Shock, once per star; **the crater is a `StarAnchor` for 6 s** (2.2 m over the crater; hang you 1.6 m under it) | `starfall`, an asterisk |
+| **Constellation line** | star nodes (`StarNode`) joined in order; each line tells 0.7 s (thin red flicker) then lives 1.0 s, one after the other, after a 1.6 s quiet (laser-gate timing); a low line is 0.5 m (jump it), a tall one 2.4 m | 12% max HP and Shock; a blow **or a Starhook grab** (each node carries an anchor 2.2 m up) breaks a node and its lines go dark | `constellation`, linked dots |
+| **Cloud gap** | a pale dashed outline over a gap in the cloud sea | a fall returns you to the last safe ground for 8% max HP (plan decision D10) | `cloudgap`, cloud bumps |
+| **Updraft** | a cool-white column of rising air, 1.6 m radius | lifts you 6 m (`lift_speed()` solved against the real jump gravity); not again for 1.2 s; movement only | `updraft`, an up arrow |
+- **Sizing:** the crater anchor is within `Tuning.HOOK_RANGE` of ground beside it and 6 s covers a full flight and hang; node anchors are in reach; the low line is below the jump apex and the tall line above it (unit tests).
+- **Sounds:** `star_fall`, `star_crash`, `star_updraft` (new); lines reuse `star_node_charge` and `constellation_zap`. Gallery: `tools/sh/render.sh hazard_gallery out.png <idle|warn|live> star`. Tests: `tests/unit/test_star_hazards.gd`.
+
+![The Star set in the gallery, live: the crater glow, the live constellation line and a tell-less idle one, nodes with anchors, the cloud gap and updraft outlines](../screenshots/s314-star-hazards.png)
 
 ## How hazards look and sound (combat overhaul step E)
 **What's wrong now.** The shock panel is a dark slab with copper rails and three white bars spun every frame: it reads as a conveyor, not a live floor, and its warning (amber) and live (amber/blue) colours break the palette (blue means safe). The geyser's stone collar (1.1 m) is smaller than its reach (1.8 m), so the reach only shows during the warning. The mire is a flat box with five spheres. The spore plate is a green-lit slab under violet balls. No hazard makes a sound.

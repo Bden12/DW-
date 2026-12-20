@@ -8,14 +8,17 @@ extends RefCounted
 ##   glow                aether blue light      accent the stall's colour, lit
 ##   cloth               the awning (the stall's colour, dulled)
 ##   crystal             clear aether crystal   dark   recesses and vents
+##   plate, wood, canvas, brass, stone, leather        the stalls' own, warm against the deck (step 310)
+##   lamp                the stall's colour, softly lit (wide surfaces)   water   a lit pool
 ## Pieces drawn many times (kerbs, plates, crates, conduits) go through `multi`, one MultiMesh
 ## per piece, so they cost a draw call per material however many there are.
 
 const DIR := "res://art/props/"
 const IDS: Array[StringName] = [&"deck_plate", &"deck_kerb", &"deck_vent", &"crate_small",
-	&"crate_long", &"canister", &"conduit", &"conduit_box", &"holo_frame", &"stall_disk_shop",
+	&"crate_long", &"canister", &"conduit", &"conduit_box", &"holo_frame", &"holo_rail", &"stall_disk_shop",
 	&"stall_chip_shop", &"stall_armory", &"stall_arms_dealer", &"stall_forge", &"stall_evolution",
-	&"stall_modes", &"stall_shardkeeper", &"portal_ring", &"chest_body", &"chest_lid"]
+	&"stall_modes", &"stall_shardkeeper", &"stall_curio", &"disk_holo", &"shrine_crystal", &"mode_halo",
+	&"vault_wheel", &"curio_orb", &"portal_ring", &"chest_body", &"chest_lid"]
 const GLOW := Color(0.3, 0.75, 1.0)
 const ALLOY := Color(0.56, 0.6, 0.66)
 const ALLOY_DARK := Color(0.36, 0.4, 0.46)
@@ -79,7 +82,7 @@ static func multi(parent: Node3D, id: StringName, xfs: Array, accent: Color = GL
 
 ## The game material for a slot name (cached).
 static func material(slot: String, accent: Color = GLOW) -> Material:
-	var key := slot + ("%s" % accent if slot in ["accent", "cloth"] else "")
+	var key := slot + ("%s" % accent if slot in ["accent", "cloth", "lamp"] else "")
 	if _mats.has(key):
 		return _mats[key]
 	var m: Material
@@ -111,6 +114,24 @@ static func material(slot: String, accent: Color = GLOW) -> Material:
 		"meteor":
 			# Scorched meteoric iron: near-black with a warm cast, a little metal in it.
 			m = EnvMaterials.flat(Color(0.12, 0.115, 0.14), Color.BLACK, 0.0, 0.7, 0.5)
+		"lamp":
+			# The stall's colour on anything wider than a strip: lit, but never washed out to white.
+			m = EnvMaterials.flat(accent.darkened(0.25), accent, 0.55)
+		"water":
+			m = EnvMaterials.flat(Color(0.08, 0.3, 0.5), GLOW, 0.45, 0.08)
+		"plate":
+			# Clean painted metal: the stalls' bodies, without the deck's world-space seams.
+			m = EnvMaterials.flat(Color(0.5, 0.53, 0.57), Color.BLACK, 0.0, 0.38, 0.25)
+		"wood":
+			m = EnvMaterials.flat(Color(0.4, 0.27, 0.17), Color.BLACK, 0.0, 0.7, 0.0)
+		"canvas":
+			m = EnvMaterials.flat(Color(0.8, 0.77, 0.69), Color.BLACK, 0.0, 0.95, 0.0)
+		"brass":
+			m = EnvMaterials.flat(Color(0.6, 0.47, 0.28), Color.BLACK, 0.0, 0.35, 0.45)
+		"stone":
+			m = EnvMaterials.flat(Color(0.42, 0.44, 0.48), Color.BLACK, 0.0, 0.8, 0.0)
+		"leather":
+			m = EnvMaterials.flat(Color(0.3, 0.19, 0.13), Color.BLACK, 0.0, 0.75, 0.0)
 		"dark":
 			m = EnvMaterials.flat(Color(0.05, 0.06, 0.08), Color.BLACK, 0.0, 0.8, 0.0)
 		_:

@@ -220,6 +220,17 @@ static func enemy_clips(id: StringName) -> Array:
 			c = [["hop", [[0.0, "sl_coil", 0.3], [0.3, "sl_hop", 0.25]], [[0.3, 20.0], [0.55, 0.0]]],
 				["cling", [[0.0, "sl_cling", 0.5], [0.5, "sl_drain", 0.4], [0.9, "sl_jolt", 0.3]], []],
 				["fling", [[0.0, "sl_fling", 0.5]], []]]
+		&"cloudmaw":
+			var cs: Array = EnemyProfiles.of("Cloudmaw").string_time
+			c = [["bite", [[0.0, "cm_gape", 0.55], [0.55, "cm_bite", cs[0]], [0.55 + cs[0], "cm_snap", cs[1]]], []],
+				["breach", [[0.0, "cm_burst", 0.7]], []], ["sink", [[0.0, "cm_sink", 0.75]], []]]
+		&"starshell_sentinel":
+			c = [["snip", [[0.0, "sh_ready", 0.6], [0.6, "sh_snip", 0.4]], []], ["block", [[0.0, "sh_block", 0.3]], []],
+				["slam", [[0.0, "sh_slam", 0.95 / EnemyMoves.CONTACT["sh_slam"]]], []], ["stuck", [[0.0, "sh_stuck", 1.5]], []],
+				["torn", [[0.0, "sh_torn", 0.7]], []]]
+		&"skyrake":
+			c = [["rake", [[0.0, "sk_rear", 0.95], [0.95, "sk_rake", 0.6]], [[0.95, 15.0], [1.55, 0.0]]],
+				["land", [[0.0, "sk_land", 0.9]], []]]
 		&"aurorawing":
 			c = [["spit", [[0.0, "au_spit", 0.5]], []],
 				["dive", [[0.0, "au_rear", 1.05], [1.05, "au_dive", 0.65]], [[1.05, 17.5], [1.7, 0.0]]],
@@ -234,6 +245,21 @@ static func enemy_clips(id: StringName) -> Array:
 			c = [["hop", [[0.0, "tm_coil", 0.3], [0.3, "tm_hop", 0.25]], [[0.3, 20.0], [0.55, 0.0]]],
 				["cling", [[0.0, "tm_cling", 0.5], [0.5, "tm_drain", 0.4], [0.9, "tm_jolt", 0.3]], []],
 				["flare", [[0.0, "tm_flare", 0.9]], []], ["fling", [[0.0, "tm_fling", 0.5]], []]]
+		&"comet_toad":
+			c = [["swipe", [[0.0, "cx_ready", 0.65], [0.65, "cx_swipe", 0.45]], []],
+				["leap", [[0.0, "cx_crouch", 0.6], [0.6, "cx_leap", 0.4], [1.0, "cx_flop", 1.2]], [[0.6, 20.0], [1.0, 0.0]]],
+				["comet", [[0.0, "cx_crouch", 1.0], [1.0, "cx_flop", 1.6]], []],
+				["tongue", [[0.0, "cx_aim", 0.95], [0.95, "cx_tongue", 0.55], [1.5, "cx_slam", 0.75 / EnemyMoves.CONTACT["cx_slam"]]], []]]
+		&"voidstalker":
+			var vt: Array = EnemyProfiles.of("Voidstalker").string_time
+			c = [["rake", [[0.0, "vd_ready", 0.6], [0.6, "vd_rake", vt[0]], [0.6 + vt[0], "vd_drag", vt[1]]], []],
+				["burst", [[0.0, "vd_burst", 0.8]], []], ["sink", [[0.0, "vd_sink", 0.8]], []]]
+		&"prism_sentry":
+			var pp: Dictionary = EnemyProfiles.of("Prism Sentry")
+			var pl: float = float(pp.lock_time) / EnemyMoves.CONTACT["pm_lock"]
+			c = [["deploy", [[0.0, "pm_deploy", 0.9]], []],
+				["beam", [[0.0, "pm_aim", float(pp.tell)], [float(pp.tell), "pm_lock", pl],
+					[float(pp.tell) + pl, "pm_recoil", float(pp.lock_recover)]], []]]
 		&"cablestalker":
 			var ct: Array = EnemyProfiles.DATA["Cablestalker"].get("string_time", EnemyProfiles.DATA["Rootstalker"].string_time)
 			c = [["rake", [[0.0, "cs_ready", 0.6], [0.6, "cs_rake", ct[0]], [0.6 + ct[0], "cs_drag", ct[1]]], []],

@@ -206,6 +206,13 @@ const HOOK_ARC_RISE := 1.5
 const HOOK_CONE_DEG := 65.0
 const HOOK_CHAIN_MAX := 5
 const HOOK_STALL_DIST := 0.8
+## The Starhook's pull (step 311, R4-06): on a shell-bearing enemy or a light object (group `hook_light`) within
+## HOOK_PULL_RANGE m and HOOK_PULL_CONE_DEG of where you face, in line of sight. It pulls the THING to you and
+## never moves you, so it is no escape; the same rule as the zip (not while guarding, jolted or Bound), then
+## HOOK_PULL_CD s before the next pull.
+const HOOK_PULL_RANGE := 12.0
+const HOOK_PULL_CONE_DEG := 40.0
+const HOOK_PULL_CD := 1.5
 ## Sunlens (step 303, plan row R4-03; GDD 03 "Tools"): hold the Tool button to aim a beam of sunlight, LENS_RANGE m
 ## in all (the length counts through mirror bounces, at most LENS_BOUNCES), stopped by walls. It lights a sun-dial
 ## after LENS_DIAL_TIME s, burns thornglass in LENS_BURN_TIME s, reveals a hidden star anchor after LENS_REVEAL_TIME s.
@@ -733,7 +740,7 @@ const MODE_ENEMY_HP := [1.0, 1.6, 2.2, 2.8]
 const ROLE_HP := {"swarm": 2.5, "skirmisher": 2.5, "emerger": 3.0, "ranged": 3.0, "caster": 3.6,
 	"mimic": 3.0, "support": 3.6, "commander": 2.0, "brute": 1.5, "underling": 1.0}
 ## Kinds whose own stats sit lower than their role's (a glass flyer): their HP multiplier instead.
-const KIND_HP := {"Gullrake": 5.5, "Stormwing": 4.5, "Sporewing": 4.5, "Aurorawing": 4.5}
+const KIND_HP := {"Gullrake": 5.5, "Stormwing": 4.5, "Sporewing": 4.5, "Aurorawing": 4.5, "Skyrake": 5.5}
 const MODE_ENEMY_DMG := [1.0, 1.6, 2.2, 2.8]
 ## Step 276 (owner's call): levels an enemy stands above the player, one per Enums.Mode (Difficulty.enemy_level).
 ## Normal doesn't scale: its zones keep their bands.
@@ -1255,7 +1262,7 @@ const DISTORT_WEAKEN_RESIDUE := 0.92
 ## The purge wall: its speed (m/s; run speed is PlayerController.BASE_MOVE_SPEED, 6), how far behind the start
 ## plate it wakes (m), the share of max HP one catch costs (Fire resistance cuts it, plus Burn), and how long it
 ## holds still and cannot hit again after a catch (s). A catch throws you LASER_RUN_THROW m ahead of the wall.
-const LASER_RUN_WALL_SPEED := 3.5
+const LASER_RUN_WALL_SPEED := 4.0
 const LASER_RUN_WALL_GAP := 8.0
 const LASER_RUN_WALL_SHARE := 0.10
 const LASER_RUN_HIT_AGAIN := 1.5
@@ -1265,7 +1272,7 @@ const LASER_RUN_BOOST := 1.2
 const LASER_RUN_BOOST_TIME := 3.0
 ## Grade times by default, as multiples of the run's pace time (LaserRun.pace_time: a clean line at run speed that
 ## waits only for the gates' real timing; step 297), slowest first: Bronze, Silver, Gold. A run may set its own times.
-const LASER_RUN_GRADE_MULT := [1.8, 1.35, 1.1]
+const LASER_RUN_GRADE_MULT := [2.0, 1.55, 1.25]
 ## Pay by grade (none, Bronze, Silver, Gold), once per trip: shards and gold. The first Gold on a run also rolls a
 ## schematic (LASER_RUN_FIRST_GOLD_SCHEMATIC of the time) or else a relic.
 const LASER_RUN_SHARDS := [0, 20, 40, 70]

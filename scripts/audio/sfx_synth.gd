@@ -99,6 +99,12 @@ const SOUNDS := {
 	# Step 304 (R4-07): Ascended batch 2. The Aurorawing's curtain chime, the Zenith Marshal's drum and banner chime,
 	# a Starmote's glassy drain and its flare.
 	"aurora_chime": 1.1, "zenith_drum": 0.8, "zenith_chime": 0.7, "star_drain": 0.3, "star_flare": 0.7,
+	# Step 312 (R4-08): Ascended batch 3. The Comet Toad's whoosh and its crater impact, the Voidstalker's moonlight hum and
+	# burst, the Prism Sentry's charging whine and its beam.
+	"comet_whoosh": 0.7, "comet_impact": 0.9, "moon_hum": 1.0, "moon_burst": 0.7, "prism_charge": 1.1, "prism_beam": 0.6,
+	# Step 311 (R4-06): Ascended batch 1. A Cloudmaw's shadow rising and its breach, a Starshell's shell catching a shot,
+	# tearing off and growing back.
+	"cloud_shadow": 1.0, "cloud_breach": 0.8, "shell_reflect": 0.5, "shell_tear": 0.6, "shell_regrow": 0.5,
 	# Step E (GDD 14 How hazards look and sound): each hazard state has its own sound.
 	"shock_hum": 1.8, "shock_crackle": 0.95, "shock_zap": 1.6, "shock_tick": 0.18,
 	# Step 279 (B5): a laser charging, a hum that climbs to a whine before the beam fires.
@@ -115,6 +121,10 @@ const SOUNDS := {
 	"sand_pour": 1.6, "sand_heartbeat": 0.5, "sand_drag": 1.6, "slab_crack": 0.5, "sand_ripple": 1.0,
 	# Step 306 (R4-11, GDD 14 Moon set): the well's rising pull, the bridge's chime (and its fading), the tide's roll.
 	"moon_well": 2.0, "moon_chime": 1.0, "moon_gone": 0.8, "moon_tide": 1.4,
+	# Step 314 (R4-12, GDD 14 Star set): a star falling, its crash, the updraft's rush.
+	"star_fall": 1.3, "star_crash": 1.2, "star_updraft": 0.8,
+	# Step 313 (R4-10, GDD 14 Sun set): the beam firing, a flare charging and erupting.
+	"sun_beam": 0.7, "sun_flare_warn": 1.0, "sun_flare": 1.0,
 	"geyser_rumble": 1.2, "geyser_burst": 1.3, "spore_hiss": 0.95, "spore_burst": 0.9,
 	"step_mire": 0.3,
 	# Step 305 (R4-09): the Royal guards. A lion's roar and pounce, its glare hum and burn; a moth's hum and
@@ -704,6 +714,34 @@ static func render(name: String, variant: int = 0) -> PackedFloat32Array:
 			_thump(buf, j.call(110.0), 50.0, j.call(0.18), 0.6)
 			_sweep_air(buf, rng, 0.0, j.call(1.3, 0.03), j.call(900.0), j.call(2800.0), 0.4)
 			_noise_band(buf, rng, 0.1, j.call(0.9), 200.0, 1400.0, 0.3)
+		"star_fall":
+			# A star coming down: a thin whistle sliding down and a rising hiss (the red ring is closing).
+			_chirp(buf, 0.0, j.call(2600.0, 0.03), j.call(500.0), 1.2, 0.3)
+			_sweep_air(buf, rng, 0.0, j.call(1.2, 0.03), j.call(1500.0), j.call(5000.0), 0.3)
+		"star_crash":
+			# The landing: a deep thud, a bright crack and a ringing shimmer of glass-star bits.
+			_thump(buf, j.call(70.0), 35.0, j.call(0.3), 0.9)
+			_transient(buf, rng, j.call(0.003), 4500.0, 0.8)
+			_grains(buf, rng, 0.02, j.call(0.5), 24, j.call(3200.0), 0.3)
+			_ring(buf, 0.03, j.call(1800.0, 0.03), 0.8, 0.3)
+		"star_updraft":
+			# A column of air: a soft rising rush.
+			_sweep_air(buf, rng, 0.0, j.call(0.7, 0.03), j.call(500.0), j.call(2600.0), 0.35)
+			_chirp(buf, 0.0, j.call(300.0), j.call(800.0), 0.5, 0.15)
+		"sun_beam":
+			# Light firing: a bright zap-hiss and a high ringing tone.
+			_transient(buf, rng, j.call(0.004), 6000.0, 0.6)
+			_chirp(buf, 0.0, j.call(2400.0), j.call(900.0), 0.3, 0.35)
+			_sweep_air(buf, rng, 0.0, j.call(0.5), j.call(6000.0), j.call(2500.0), 0.3)
+		"sun_flare_warn":
+			# A flare building: a tone sliding up and a rising crackle.
+			_swell(buf, 0.0, j.call(0.95, 0.04), 0.5, j.call(180.0), j.call(520.0), 1.0, 0.5)
+			_sweep_air(buf, rng, 0.0, j.call(0.95, 0.03), j.call(1200.0), j.call(5000.0), 0.3)
+		"sun_flare":
+			# The eruption: a hard whump and a roaring hiss that falls away.
+			_transient(buf, rng, 0.005, 2500.0, 0.8)
+			_thump(buf, j.call(80.0), 35.0, j.call(0.22), 0.9)
+			_sweep_air(buf, rng, 0.0, j.call(0.9), j.call(6500.0), j.call(1200.0), 0.5)
 		"geyser_burst":
 			# The eruption: a deep whump, a roaring hiss that falls away, water pattering down.
 			_transient(buf, rng, 0.006, 1800.0, 0.8)
@@ -1346,6 +1384,65 @@ static func render(name: String, variant: int = 0) -> PackedFloat32Array:
 			_chirp(buf, 0.0, j.call(2400.0), j.call(500.0), 0.18, 0.3)
 			_noise_band(buf, rng, 0.0, j.call(0.3), 1500.0, 7000.0, 0.25)
 			_ring(buf, 0.04, j.call(1320.0), 0.25, 0.2)
+		"comet_whoosh":
+			# A toad springing skyward: a low croak, then a rising rush of air that thins into a whistle.
+			_thump(buf, j.call(120.0), 60.0, j.call(0.12), 0.7)
+			_sweep_air(buf, rng, 0.04, j.call(0.6), j.call(500.0), j.call(2600.0), 0.3)
+			_chirp(buf, 0.1, j.call(300.0), j.call(1500.0), 0.4, 0.18)
+		"comet_impact":
+			# A comet landing: a crack, a deep boom, a hiss of embers and a ring of cooling stone.
+			_transient(buf, rng, j.call(0.004), 2600.0, 0.9)
+			_thump(buf, j.call(80.0), 36.0, j.call(0.3), 1.0)
+			_noise_band(buf, rng, 0.0, j.call(0.5), 600.0, 4200.0, 0.3)
+			_ring(buf, 0.06, j.call(420.0), 0.5, 0.2)
+		"moon_hum":
+			# Moonlight running under the floor: a cold, pure hum that wavers, with a thin glassy shimmer on top.
+			var mf: float = j.call(196.0, 0.04)
+			_modal(buf, mf, [1.0, 2.0, 3.01], [0.7, 0.5, 0.3], [0.9, 0.6, 0.4])
+			_sweep_air(buf, rng, 0.0, j.call(0.9), j.call(3000.0), j.call(5200.0), 0.1)
+		"moon_burst":
+			# Coming up out of the light: a soft thud and a bright upward shimmer.
+			_thump(buf, j.call(110.0), 50.0, j.call(0.14), 0.7)
+			_chirp(buf, 0.02, j.call(600.0), j.call(2200.0), 0.3, 0.2)
+			_noise_band(buf, rng, 0.0, j.call(0.2), 1800.0, 6000.0, 0.2)
+		"prism_charge":
+			# A lens charging: a hum that climbs steadily and brightens, ending on a held pure tone.
+			_chirp(buf, 0.0, j.call(300.0), j.call(1800.0), 1.0, 0.3)
+			_modal(buf, j.call(1800.0, 0.03), [1.0, 2.0], [0.4, 0.3], [0.2, 0.15])
+		"prism_beam":
+			# A bolt of focused light: a sharp zap, a sustained bright crackle and a bell on the bounce.
+			_transient(buf, rng, j.call(0.003), 5000.0, 0.8)
+			_chirp(buf, 0.0, j.call(2800.0), j.call(900.0), 0.3, 0.3)
+			_noise_band(buf, rng, 0.0, j.call(0.3), 2500.0, 8000.0, 0.22)
+			_ring(buf, 0.12, j.call(1976.0), 0.3, 0.18)
+		"cloud_shadow":
+			# A shape rising under the clouds: a low swell that climbs, soft air over it, a slow wobble.
+			_swell(buf, 0.0, j.call(0.95, 0.05), 0.6, j.call(70.0), j.call(120.0), 0.7, 0.35)
+			_sweep_air(buf, rng, 0.0, j.call(0.9, 0.05), j.call(300.0), j.call(1400.0), 0.18)
+			_grains(buf, rng, 0.1, j.call(0.7), 10, j.call(500.0), 0.1)
+		"cloud_breach":
+			# The breach: an airy burst, a heavy thump, a spray of mist falling back.
+			_thump(buf, j.call(95.0), 42.0, j.call(0.22), 0.9)
+			_noise_band(buf, rng, 0.0, j.call(0.25), 400.0, 5200.0, 0.4)
+			_sweep_air(buf, rng, 0.05, j.call(0.5), j.call(3200.0), j.call(900.0), 0.2)
+			_grains(buf, rng, 0.1, j.call(0.4), 12, j.call(1800.0), 0.14)
+		"shell_reflect":
+			# A shot glancing off star-glass: a sharp tick, a bright ping and a short ring that bends upward.
+			_transient(buf, rng, j.call(0.003), 4800.0, 0.7)
+			_ring(buf, 0.0, j.call(1980.0, 0.05), 0.18, 0.4)
+			_chirp(buf, 0.02, j.call(1400.0), j.call(3000.0), 0.1, 0.22)
+		"shell_tear":
+			# The shell wrenched off: a glassy crack, a screech of strained plates, a clatter and a low thud.
+			_transient(buf, rng, j.call(0.004), 3000.0, 0.8)
+			_chirp(buf, 0.0, j.call(1900.0), j.call(700.0), 0.25, 0.28)
+			_noise_band(buf, rng, 0.02, j.call(0.3), 800.0, 6000.0, 0.3)
+			_modal(buf, j.call(520.0, 0.05), [1.0, 2.3, 3.9], [0.5, 0.35, 0.2], [0.3, 0.2, 0.1])
+			_thump_at(buf, 0.25, j.call(80.0), j.call(46.0), 0.16, 0.6)
+		"shell_regrow":
+			# The shell sealing: a soft rising chime and a click of plates closing.
+			_chirp(buf, 0.0, j.call(600.0), j.call(1500.0), 0.3, 0.2)
+			_ring(buf, 0.25, j.call(1320.0, 0.05), 0.2, 0.2)
+			_transient(buf, rng, 0.3, 2200.0, 0.3)
 		"bog_drum":
 			# The order drum, waterlogged: a soft low boom through wet skin, a slap, a second
 			# duller beat, and a squelch of mud under it.

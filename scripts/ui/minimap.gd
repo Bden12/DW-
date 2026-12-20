@@ -28,14 +28,18 @@ const KIND_COLORS := {"camp": Color(0.45, 0.55, 0.4), "path": Color(0.42, 0.44, 
 	"purge": Color(1.0, 0.3, 0.2),   # step 295: a laser run's corridor
 	# Step 306 (R4-11): the Moon set. Violet well, pale-blue bridge, aqua tide, soft-blue low-gravity zone.
 	"well": Color(0.62, 0.4, 0.95), "moonbridge": Color(0.72, 0.82, 1.0), "tide": Color(0.45, 0.85, 0.95), "lowgrav": Color(0.55, 0.7, 0.95),
+	# Step 314 (R4-12): the Star set and the sky. Gold star, amber constellation, pale cloud gap, cool-white updraft.
+	"starfall": Color(1.0, 0.88, 0.45), "constellation": Color(0.95, 0.82, 0.4), "cloudgap": Color(0.78, 0.84, 0.92), "updraft": Color(0.7, 0.92, 1.0),
+	# Step 313 (R4-10): the Sun set. Gold-white beam, amber glare, orange flare.
+	"sunbeam": Color(1.0, 0.92, 0.55), "glare": Color(1.0, 0.7, 0.25), "flare": Color(1.0, 0.5, 0.2),
 	# Field areas (step 15): open ground, the track, shore, water, bridges and groves.
 	"field": Color(0.36, 0.46, 0.3), "track": Color(0.55, 0.5, 0.36), "shore": Color(0.55, 0.53, 0.4),
 	"water": Color(0.16, 0.32, 0.48), "bridge": Color(0.6, 0.46, 0.3), "grove": Color(0.2, 0.32, 0.18),
 	"chasm": Color(0.08, 0.08, 0.1)}
-const HAZARD_KINDS := ["shock", "vent", "mire", "poison", "toxic", "roots", "laser", "tripwire", "coolant", "conveyor", "sand", "purge", "well", "moonbridge", "tide", "lowgrav"]
+const HAZARD_KINDS := ["shock", "vent", "mire", "poison", "toxic", "roots", "laser", "tripwire", "coolant", "conveyor", "sand", "purge", "well", "moonbridge", "tide", "lowgrav", "sunbeam", "glare", "flare", "starfall", "constellation", "cloudgap", "updraft"]
 ## Hazards that carry a mark on their tile besides their colour (GDD 16: colour is never the only
 ## signal): a ring for the toxic pool's bubbles, a cross for grasping roots.
-const HAZARD_MARKS := {"toxic": "ring", "roots": "cross", "laser": "dash", "tripwire": "dots", "coolant": "ring", "conveyor": "arrow", "sand": "dots", "purge": "bars", "well": "spiral", "moonbridge": "rungs", "tide": "waves", "lowgrav": "chevrons"}
+const HAZARD_MARKS := {"toxic": "ring", "roots": "cross", "laser": "dash", "tripwire": "dots", "coolant": "ring", "conveyor": "arrow", "sand": "dots", "purge": "bars", "well": "spiral", "moonbridge": "rungs", "tide": "waves", "lowgrav": "chevrons", "sunbeam": "rays", "glare": "sun", "flare": "burst", "starfall": "asterisk", "constellation": "linked", "cloudgap": "scallops", "updraft": "uparrow"}
 const ICON_COLORS := {"chest": Color(1.0, 0.8, 0.3), "shrine": Color(0.4, 1.0, 1.0),
 	"door": Color(0.6, 0.65, 1.0), "shop": Color(0.6, 0.9, 0.5), "portal": Color(0.5, 1.0, 0.9),
 	"lever": Color(1.0, 0.55, 0.2), "waystone": Color(0.45, 0.7, 1.0), "npc": Color(0.95, 0.9, 0.7),
@@ -274,6 +278,32 @@ func _draw_hazard_mark(kind: String, whole: Rect2, col: Color) -> void:
 			var y := (float(k) - 0.5) * r * 1.1
 			draw_polyline(PackedVector2Array([c + Vector2(-r * 0.6, y + r * 0.3), c + Vector2(0, y - r * 0.3),
 				c + Vector2(r * 0.6, y + r * 0.3)]), col, 0.7)
+	elif mark == "asterisk":   # a falling star: a plus and a cross
+		for a in 4:
+			var d := Vector2.from_angle(PI * 0.25 * a) * r
+			draw_line(c - d, c + d, col, 0.7)
+	elif mark == "linked":   # a constellation: three stars on a line
+		draw_polyline(PackedVector2Array([c + Vector2(-r, r * 0.4), c + Vector2(0, -r * 0.5), c + Vector2(r, r * 0.3)]), col, 0.6)
+		for q in [Vector2(-r, r * 0.4), Vector2(0, -r * 0.5), Vector2(r, r * 0.3)]:
+			draw_circle(c + q, 0.5, col)
+	elif mark == "scallops":   # a cloud gap: cloud bumps
+		for k in 3:
+			draw_arc(c + Vector2((float(k) - 1.0) * r * 0.7, 0), r * 0.4, PI, TAU, 8, col, 0.7)
+	elif mark == "uparrow":   # an updraft: an arrow pointing up
+		draw_line(c + Vector2(0, r), c + Vector2(0, -r), col, 0.7)
+		draw_line(c + Vector2(0, -r), c + Vector2(-r * 0.5, -r * 0.2), col, 0.7)
+		draw_line(c + Vector2(0, -r), c + Vector2(r * 0.5, -r * 0.2), col, 0.7)
+	elif mark == "rays":   # a sunbeam: a line with a bounce
+		draw_polyline(PackedVector2Array([c + Vector2(-r, r * 0.5), c + Vector2(0, -r * 0.4), c + Vector2(r, r * 0.5)]), col, 0.8)
+	elif mark == "sun":   # a glare zone: a disc with ticks
+		draw_arc(c, r * 0.45, 0.0, TAU, 12, col, 0.7)
+		for k in 4:
+			var a := float(k) * PI * 0.5 + PI * 0.25
+			draw_line(c + Vector2(cos(a), sin(a)) * r * 0.7, c + Vector2(cos(a), sin(a)) * r, col, 0.7)
+	elif mark == "burst":   # a solar flare: an eight-point star
+		for k in 4:
+			var a := float(k) * PI * 0.25
+			draw_line(c - Vector2(cos(a), sin(a)) * r, c + Vector2(cos(a), sin(a)) * r, col, 0.7)
 	elif mark == "arrow":
 		draw_line(c - Vector2(r, 0), c + Vector2(r, 0), col, 0.7)
 		draw_line(c + Vector2(r, 0), c + Vector2(r * 0.4, -r * 0.5), col, 0.7)

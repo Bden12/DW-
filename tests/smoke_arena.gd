@@ -1183,6 +1183,10 @@ func _progress_watch(player: PlayerController) -> bool:
 		return false
 	var target = _field_route[_fwp] if phase == "field" and _fwp < _field_route.size() else (_route[_wp] if phase == "dungeon" and _wp < _route.size() else "")
 	print("FAIL stalled in %s at waypoint %d (%s): %s; heading for %s; nav %s" % [phase, _fwp if phase == "field" else _wp, pos, _chasing, str(target).left(160), _nav])
+	if phase == "field" and is_instance_valid(arena.field):   # the pack enemies still up near the bot (step 315: a flaky pack stall)
+		for pe in arena.field.pack_enemies:
+			if is_instance_valid(pe) and not pe.is_dead() and _flat_dist(pe.global_position, pos) < 30.0:
+				print("  pack enemy up: %s at %s hp %.0f buried %s dist %.1f" % [pe.name, pe.global_position, pe.hp, pe.buried, _flat_dist(pe.global_position, pos)])
 	for b in arena.find_children("*", "CollisionObject3D", true, false):   # what the bot is pressed against
 		if b is Node3D and b != player and _flat_dist(b.global_position, pos) < 4.5 and not (b is Enemy):
 			var sh := ""
@@ -3283,7 +3287,7 @@ func _report_aetherworks() -> void:
 		# Step 300 (R3-23): the three laser runs on the route, each started at its plate and finished at its console (the
 		# wall may have caught the bot: it is thrown forward, never killed), the corridors dark once their relays lit.
 		"%s: the three laser runs finished (%s, %s catches, %s)" % [region_key, (f as AetherworksField).runs.finishes,
-			(f as AetherworksField).runs.catches, arena.progress.laser_run_best.keys()]:
+			(f as AetherworksField).runs.catches, arena.progress.laser_run_best]:
 			(f as AetherworksField).runs.finishes.all(func(n): return n >= 1)
 			and (f as AetherworksField).runs.runs.all(func(r): return r.lit and r.state == LaserRun.State.READY),
 		"%s: the districts' security woke (%d Sentry posts)" % [region_key, 6]: (f as AetherworksField).puzzles.woken == [true, true, true],

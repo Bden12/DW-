@@ -452,6 +452,68 @@ const DATA := {
 			"lt_cling": "tm_cling", "lt_drain": "tm_drain", "lt_jolt": "tm_jolt", "lt_fling": "tm_fling",
 			"tm_flare": "tm_flare"},
 		"sounds": {"leech_drain": "star_drain"}},
+	# Step 312 (PLAN-region4 R4-08): Ascended batch 3 (family "": no experiment or robot rules).
+	# Comet Toad: the Voltoad's swipe and tongue. Every comet_every-th special is the comet drop: it leaps out of
+	# sight (comet_up s, untargetable), a faint ring follows you for comet_follow s (at most comet_speed m/s, within
+	# comet_range m of its home), then locks and a red circle (comet_radius) fills for comet_lock s, never shortened.
+	# It lands there (comet_mult, unblockable) and leaves a crater: a Starhook anchor for crater_time s. It is open
+	# for comet_open s after landing.
+	"Comet Toad": {"base": "Voltoad", "family": "", "sight": 11.0, "special_cd": [4.0, 5.5], "tell": 1.0,
+		"pool_style": "", "pool_radius": 1.6, "pool_time": 6.0, "pool_max": 2, "tongue_shock": 0, "croak_every": 0,
+		"comet_every": 2, "comet_up": 0.5, "comet_follow": 1.6, "comet_lock": 0.8, "comet_speed": 7.0,
+		"comet_range": 14.0, "comet_radius": 2.3, "comet_mult": 1.7, "comet_open": 1.6, "crater_time": 12.0,
+		"moves": {"gt_ready": "cx_ready", "gt_swipe": "cx_swipe", "gt_crouch": "cx_crouch", "gt_leap": "cx_leap",
+			"gt_flop": "cx_flop", "gt_aim": "cx_aim", "gt_tongue": "cx_tongue", "gt_slam": "cx_slam",
+			"gt_croak": "cx_crouch"},
+		"sounds": {"toad_croak": "comet_whoosh", "toad_flop": "comet_impact"}},
+	# Voidstalker: the Cablestalker's run along the floor, as moonlight (under_style "moonlight": a pale seam of
+	# light), a snare (the same 0.8 s ring, Bind 1.5 s) and a drag toward the nearest EDGE within edge_scan m:
+	# the drag stops edge_pad m short of it, whatever the drag distance (the Edge rule: no move takes you off an
+	# isle). With no edge near it drags toward its pack, as the Cablestalker does.
+	"Voidstalker": {"base": "Cablestalker", "family": "", "under_style": "moonlight", "under_speed": 6.4,
+		"snare_style": "moon", "drag_dist": 4.2, "drag_speed": 9.0, "drag_stop_pad": 0.8,
+		"edge_scan": 9.0, "edge_pad": 1.6,
+		"moves": {"rs_ready": "vd_ready", "rs_rake": "vd_rake", "rs_drag": "vd_drag", "rs_burst": "vd_burst",
+			"rs_sink": "vd_sink"},
+		"sounds": {"burrow_rumble": "moon_hum", "stalk_burst": "moon_burst"}},
+	# Prism Sentry: the Sentry's post, sweep, alarm and sight line, but the lock is a beam of light that bounces
+	# off mirrors (SunMirror, up to prism_bounces times, prism_range m in all). The red lane is drawn along the
+	# whole traced path as it fills. The beam is traced again as it fires: a mirror turned meanwhile can send it
+	# back through the Sentry (prism_backfire share of its max HP, and it is stunned prism_stun s). A Sunlens
+	# Blind while the lane fills fizzles the shot. Plates are off (it is a lens, not armour).
+	"Prism Sentry": {"base": "Sentry", "family": "", "plates": 0, "special": "prism", "tell": 1.0,
+		"sight": 16.0, "lock_range": 16.0, "lock_time": 1.1, "lock_width": 1.0, "lock_mult": 2.1,
+		"prism_range": 22.0, "prism_backfire": 0.2, "prism_stun": 2.5, "lock_recover": 1.0,
+		"moves": {"sn_aim": "pm_aim", "sn_lock": "pm_lock", "sn_recoil": "pm_recoil", "sn_deploy": "pm_deploy"},
+		"sounds": {"sentry_lock": "prism_charge", "sentry_shot": "prism_beam"}},
+	# Step 311 (PLAN-region4 R4-06): Ascended batch 1 (family "": no experiment rules).
+	# Cloudmaw: the Siltmaw's burrow and bite. Its surfacing is a breach (Ascended1.breach): a red shadow of
+	# breach_radius fills under you for the tell; if you stand within breach_probe m of an isle edge the breach
+	# is pulled toward the rim and bigger (breach_edge_radius). It hurts (breach_mult) and never shoves, and the
+	# heave (a sideways fling) is off: no move of its pushes you off an isle.
+	"Cloudmaw": {"base": "Siltmaw", "family": "", "sight": 9.0, "under_speed": 5.8, "surface_time": 2.6,
+		"special_cd": [1.6, 2.6], "tell": 1.0, "breach": true, "breach_radius": 1.5, "breach_edge_radius": 2.3,
+		"breach_probe": 3.2, "breach_mult": 1.5, "burst_punish": 0.8, "heave_every": 0, "no_shove": true,
+		"moves": {"sm_gape": "cm_gape", "sm_bite": "cm_bite", "sm_snap": "cm_snap", "sm_burst": "cm_burst",
+			"sm_sink": "cm_sink"},
+		"sounds": {"burrow_rumble": "cloud_shadow", "burrow_burst": "cloud_breach"}},
+	# Starshell Sentinel: the Brinecrab's claw guard and slam, plus a star-glass shell. While the shell is on it
+	# catches every shot (SHOT and BLAST weapons) from any side and throws it back (reflect_mult of a blow, at most
+	# every reflect_gap s). The Starhook's pull tears it off: shell_off s Exposed with the claw guard down, then it
+	# regrows. Spells are never caught.
+	"Starshell Sentinel": {"base": "Brinecrab Sentinel", "family": "", "sight": 9.0, "guard_mult": 0.25,
+		"shell_off": 4.0, "reflect_mult": 0.55, "reflect_gap": 0.8,
+		"moves": {"bc_ready": "sh_ready", "bc_snip": "sh_snip", "bc_block": "sh_block", "bc_slam": "sh_slam",
+			"bc_stuck": "sh_stuck", "bc_crouch": "sh_crouch", "bc_scuttle": "sh_scuttle", "bc_sweep": "sh_sweep",
+			"bc_swept": "sh_swept", "bc_ready_off": "sh_torn"}},
+	# Skyrake: the Gullrake's flock and rake with a longer, readier line (the tell marks it red on the ground, then
+	# the dive follows it faster). On Hard and up a second Skyrake whose bearing from you differs by at least
+	# cross_angle degrees dives down its own line at the same moment: a cross, the safe square is between the arms.
+	"Skyrake": {"base": "Gullrake", "family": "", "sight": 14.0, "orbit": 4.2, "tell": 0.95, "rake_speed": 15.0,
+		"rake_mult": 1.0, "rake_length": 13.0, "rake_width": 1.3, "land_time": 0.9, "cross": true, "cross_angle": 55.0,
+		"special_cd": [2.8, 4.2],
+		"moves": {"gr_rear": "sk_rear", "gr_rake": "sk_rake", "gr_land": "sk_land"},
+		"sounds": {}},
 	"Sluiceguard": {"pattern": "brute", "sight": 10.0, "cone": 140.0, "hearing": 8.0, "notice": 0.5,
 		"leash": 0.0, "turn": 3.0, "ring": 4.0,
 		"reach": 2.4, "windup": 0.6, "recover": 0.8,

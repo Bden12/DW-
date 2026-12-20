@@ -312,6 +312,22 @@ The building faces lie flat on walls that already cast, so their own shadows onl
 |---|---|---|---|---|---|
 | before | 785 | 1,289 | 684k | 0.9 | 7.1 |
 | after | 930 | 1,448 | 499k | 1.3 | 6.4 |
+| stalls rebuilt (step 310) | 1,042 | 1,561 | 537k | 1.3 | 6.3 |
+| holo signs rebuilt (step 317) | 1,042 | 1,562 | 537k | 1.3 | 7.7 |
 
 The blob trees (a sphere per lobe) became MultiMeshes, which paid for the new pieces. Counts here are from a real
 GPU, so compare them with each other, not with the llvmpipe tables above.
+
+## Step 319: painted-hide monsters (about 23k triangles each, was 5-8k)
+`crowd`, RTX 3080, 1600x900, 300 frames, two runs each (62-66 enemies):
+
+| Models | fps avg | 1% low | GPU ms | Draw calls avg | Triangles avg |
+|---|---|---|---|---|---|
+| Old four | 77 / 72 | 44 / 43 | 2.8 / 3.0 | 2,809 / 2,930 | 1.59M / 1.72M |
+| New, one mesh per joint | 64 / 77 | 32 / 49 | 3.5 / 2.8 | 3,477 / 3,136 | 2.33M / 2.21M |
+
+Inside run-to-run noise on this GPU. Not measured on integrated graphics or the Steam Deck.
+
+## Step 320: all fifteen region 1 monsters redrawn
+Same scene and machine as step 319, two runs: 68 / 75 fps average, 39 / 44 1% low, 3.0 / 2.9 GPU ms, 3,372 / 3,157 draw
+calls, 2.40M / 2.25M triangles. The old models ran at 77 / 72 fps, so the cost stays inside the scene's noise.

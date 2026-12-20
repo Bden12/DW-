@@ -674,27 +674,27 @@ const UTILITY_SPELLS: Array[StringName] = [&"guard_up", &"quickstep", &"root_sna
 const ENEMIES := {
 	"Gristlehop":   {"role": "melee", "element": Enums.Element.NEUTRAL,
 		"stats": [60, 0, 22, 40, 30, 10, 60], "growth": [9, 0, 2.2, 2.0, 1.5, 0.5, 1.0],
-		"color": Color(0.55, 0.7, 0.35), "speed": 4.2, "radius": 0.45},
+		"color": Color(0.55, 0.53, 0.33), "speed": 4.2, "radius": 0.45},
 	"Rustcarapace": {"role": "melee", "element": Enums.Element.GROUND,
 		"stats": [120, 0, 28, 70, 35, 10, 30], "growth": [16, 0, 2.6, 3.2, 1.8, 0.5, 0.6],
-		"color": Color(0.6, 0.4, 0.25), "speed": 2.6, "radius": 0.7, "hit": 0.8},
+		"color": Color(0.6, 0.4, 0.22), "speed": 2.6, "radius": 0.7, "hit": 0.8},
 	"Mirebulb":     {"role": "caster", "element": Enums.Element.WATER,
 		"stats": [70, 40, 18, 35, 50, 30, 45], "growth": [10, 3, 1.8, 1.8, 2.2, 2.0, 0.8],
-		"color": Color(0.2, 0.6, 0.55), "speed": 2.4, "radius": 0.5},
+		"color": Color(0.24, 0.52, 0.44), "speed": 2.4, "radius": 0.5},
 	"Stormwing":    {"role": "ranged", "element": Enums.Element.THUNDER,
 		"stats": [55, 0, 24, 30, 30, 10, 80], "growth": [8, 0, 2.2, 1.5, 1.5, 0.5, 1.4],
-		"color": Color(0.85, 0.85, 0.75), "speed": 4.6, "radius": 0.4, "hit": 0.7},
+		"color": Color(0.53, 0.55, 0.6), "speed": 4.6, "radius": 0.4, "hit": 0.7},
 	"Hexlantern":   {"role": "support", "element": Enums.Element.DARK,
 		"stats": [65, 60, 14, 35, 55, 35, 50], "growth": [9, 4, 1.4, 1.8, 2.4, 2.2, 0.9],
-		"color": Color(0.4, 0.25, 0.5), "speed": 3.0, "radius": 0.45},
+		"color": Color(0.38, 0.3, 0.48), "speed": 3.0, "radius": 0.45},
 	# The first commander (GDD 17 C): leads a squad, gives orders, plants banners, throws sigils.
 	"Warcaller":    {"role": "commander", "element": Enums.Element.GROUND,
 		"stats": [150, 40, 26, 55, 45, 30, 40], "growth": [18, 2, 2.4, 2.6, 2.0, 1.5, 0.7],
-		"color": Color(0.52, 0.44, 0.34), "speed": 3.3, "radius": 0.42, "height": 2.3, "reward": 2.0},
+		"color": Color(0.44, 0.38, 0.29), "speed": 3.3, "radius": 0.42, "height": 2.3, "reward": 2.0},
 	# Step 67 (GDD 17 C): the commander's underlings. Low HP and damage; each comes with a commander.
 	"Warden":       {"role": "support", "element": Enums.Element.NEUTRAL,
 		"stats": [45, 30, 10, 28, 30, 30, 55], "growth": [6, 3, 1.0, 1.5, 1.5, 1.5, 0.8],
-		"color": Color(0.85, 0.7, 0.3), "speed": 3.2, "radius": 0.32, "height": 1.7, "reward": 1.2},
+		"color": Color(0.94, 0.73, 0.36), "speed": 3.2, "radius": 0.32, "height": 1.7, "reward": 1.2},
 	"Mender":       {"role": "support", "element": Enums.Element.GROUND,
 		"stats": [50, 40, 8, 28, 40, 40, 45], "growth": [7, 3, 0.8, 1.5, 2.0, 2.0, 0.8],
 		"color": Color(0.45, 0.7, 0.4), "speed": 3.0, "radius": 0.5, "height": 1.6, "reward": 1.2},
@@ -721,7 +721,7 @@ const ENEMIES := {
 	# It drops what a chest would (the scene rolls it), on top of its own rewards.
 	"Tidepot":      {"role": "ranged", "element": Enums.Element.WATER,
 		"stats": [90, 20, 24, 50, 40, 12, 35], "growth": [12, 1, 2.3, 2.6, 1.8, 0.8, 0.6],
-		"color": Color(0.6, 0.39, 0.27), "speed": 2.6, "radius": 0.45, "hit": 0.48, "height": 1.4, "reward": 1.5},
+		"color": Color(0.58, 0.44, 0.31), "speed": 2.6, "radius": 0.45, "hit": 0.48, "height": 1.4, "reward": 1.5},
 	# Step 127 (PLAN-region2): new kinds, region 2's. The Gloomtoad is its brute (a swamp toad that
 	# leaps onto a marked shadow, leaves toxic pools and drags you in with its tongue); the
 	# Leechling its swarm (a small leech that hatches from egg clusters and latches on).
@@ -813,6 +813,30 @@ const ENEMIES := {
 	"Starmote":     {"role": "melee", "element": Enums.Element.NEUTRAL,
 		"stats": [41, 0, 20, 20, 20, 6, 80], "growth": [5.8, 0, 2.0, 1.2, 1.2, 0.3, 1.2],
 		"color": Color(0.82, 0.8, 0.9), "speed": 4.3, "radius": 0.45, "height": 0.95, "reward": 0.5},
+	# Step 312 (PLAN-region4 R4-08): Ascended batch 3, about +20% over Voltoad, Cablestalker and Sentry.
+	# Comet Toad: drops as a comet and leaves a crater anchor. Voidstalker: drags you toward an edge, never off it.
+	# Prism Sentry: a beam that bounces off mirrors.
+	"Comet Toad":   {"role": "melee", "element": Enums.Element.FIRE,
+		"stats": [252, 0, 45, 95, 58, 17, 30], "growth": [28.8, 0, 4.2, 5.2, 3.0, 0.8, 0.6],
+		"color": Color(0.5, 0.42, 0.62), "speed": 2.6, "radius": 0.85, "hit": 1.0, "height": 1.7, "reward": 2.3},
+	"Voidstalker":  {"role": "melee", "element": Enums.Element.DARK,
+		"stats": [137, 0, 38, 70, 46, 14, 52], "growth": [18.7, 0, 3.6, 3.4, 2.3, 0.7, 0.9],
+		"color": Color(0.36, 0.34, 0.52), "speed": 5.8, "radius": 0.55, "height": 1.5, "reward": 1.7},
+	"Prism Sentry": {"role": "ranged", "element": Enums.Element.NEUTRAL,
+		"stats": [132, 0, 41, 84, 43, 12, 30], "growth": [16.8, 0, 3.2, 3.1, 2.2, 0.7, 0.5],
+		"color": Color(0.72, 0.78, 0.86), "speed": 0.0, "radius": 0.58, "height": 1.9, "reward": 1.9},
+	# Step 311 (PLAN-region4 R4-06): Ascended batch 1, region 4's, about +20% above their parents (Siltmaw,
+	# Brinecrab Sentinel, Gullrake), each with its own element and model under gold-white star seams.
+	# Cloudmaw: breaches through an isle's edge. Starshell Sentinel: a shell that reflects shots. Skyrake: crossing dives.
+	"Cloudmaw":     {"role": "melee", "element": Enums.Element.WATER,
+		"stats": [102, 0, 31, 54, 36, 12, 54], "growth": [14.4, 0, 2.9, 2.6, 1.8, 0.6, 1.0],
+		"color": Color(0.8, 0.84, 0.9), "speed": 5.0, "radius": 0.55, "hit": 0.65, "height": 1.7, "reward": 1.35},
+	"Starshell Sentinel": {"role": "melee", "element": Enums.Element.THUNDER,
+		"stats": [168, 0, 36, 90, 48, 12, 30], "growth": [21.6, 0, 3.2, 4.1, 2.4, 0.6, 0.6],
+		"color": Color(0.62, 0.68, 0.8), "speed": 2.2, "radius": 0.9, "hit": 1.05, "height": 1.9, "reward": 1.6},
+	"Skyrake":      {"role": "ranged", "element": Enums.Element.THUNDER,
+		"stats": [38, 0, 19, 22, 22, 6, 100], "growth": [6.0, 0, 1.8, 1.2, 1.2, 0.4, 1.7],
+		"color": Color(0.86, 0.9, 0.96), "speed": 4.8, "radius": 0.42, "hit": 0.55, "reward": 0.55},
 	# The Leviathan's brood (GDD 18): a pup rises from an empty well at every 20% of its health.
 	"Spout Pup":    {"role": "ranged", "element": Enums.Element.WATER,
 		"stats": [70, 0, 26, 40, 30, 8, 30], "growth": [9, 0, 2.2, 2.0, 1.5, 0.5, 0.5],
@@ -827,7 +851,7 @@ const BOSSES := {
 		"color": Color(0.36, 0.28, 0.18), "speed": 2.4, "radius": 1.0, "hit": 1.05, "height": 3.0, "reward": 10.0},
 	"Sluiceguard":     {"role": "melee", "element": Enums.Element.WATER, "boss": "mini_boss",
 		"stats": [1300, 0, 30, 85, 60, 20, 40], "growth": [110, 0, 2.8, 3.5, 2.5, 1.0, 0.8],
-		"color": Color(0.35, 0.5, 0.65), "speed": 2.8, "radius": 0.9, "hit": 0.95, "reward": 10.0},
+		"color": Color(0.33, 0.45, 0.5), "speed": 2.8, "radius": 0.9, "hit": 0.95, "reward": 10.0},
 	# Step 246 (R3-15): the Crucible's first mini-boss, a grafted Gristlehop out of a tank: soft and fast
 	# (an experiment: Burn x1.5); PatientNine drives its pipe run, pounce chain and graft surge.
 	"Patient Nine":    {"role": "melee", "element": Enums.Element.THUNDER, "boss": "mini_boss",

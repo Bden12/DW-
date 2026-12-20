@@ -25,7 +25,7 @@ const ELEMENT_PALETTE := {
 const IDS: Array[StringName] = [&"cindrel", &"pyrefang", &"magmaul", &"gristlehop", &"mirebulb",
 	&"rustcarapace", &"stormwing", &"hexlantern", &"sluiceguard", &"spire_leviathan", &"warcaller",
 	&"siltmaw", &"reedlash", &"brinecrab_sentinel", &"gullrake", &"tidepot", &"warden", &"mender",
-	&"sporewing", &"hollowstump", &"bogmarshal", &"gloomtoad", &"brood_frog", &"leechling", &"rootstalker", &"voltoad", &"splicerling", &"cablestalker", &"aurorawing", &"zenith_marshal", &"starmote", &"thornwarden", &"gloam_matriarch", &"sentry", &"bulwark", &"overseer", &"guard_drone", &"repair_drone", &"patient_nine", &"specimen_zero", &"custodian", &"dawn_lion", &"tidemoth", &"starstag"]
+	&"sporewing", &"hollowstump", &"bogmarshal", &"gloomtoad", &"brood_frog", &"leechling", &"rootstalker", &"voltoad", &"splicerling", &"cablestalker", &"cloudmaw", &"starshell_sentinel", &"skyrake", &"aurorawing", &"zenith_marshal", &"starmote", &"thornwarden", &"gloam_matriarch", &"sentry", &"bulwark", &"overseer", &"guard_drone", &"repair_drone", &"patient_nine", &"specimen_zero", &"comet_toad", &"voidstalker", &"prism_sentry", &"custodian", &"dawn_lion", &"tidemoth", &"starstag"]
 
 ## People (NPCs, step 301): skinned bodies on a skeleton with their own animator (PersonModel), from
 ## tools/blender/build_people.py.
@@ -102,6 +102,8 @@ static func build(id: StringName, color: Color, element: Enums.Element) -> Creat
 		var art := art_path(id)
 		if use_art and art != "":
 			b._dress(load(art) as PackedScene)
+			if HIDES.has(id):
+				b._hide(id)
 	else:
 		b._r_fallback()
 	return m
@@ -167,6 +169,84 @@ func _dress(scene: PackedScene) -> void:
 		mi.transform = rest_in_model(to, model).affine_inverse() * (e[2] as Transform3D) if to != model else e[2]
 		_skin(mi)
 	art.free()
+
+
+## Step 319: creatures with a painted hide. Their glb carries baked shading as vertex colour (kit.py
+## paint_hide), and each slot gets a surface: [colour or null (keep the slot's own), tiles per metre (low y =
+## streaks: fur, cloth), bump, roughness, metallic]. Still the tracked StandardMaterial3Ds, so variant
+## tints, affinities and hit flashes work as before.
+const FUR := Vector3(9.0, 2.2, 6.0)
+const CLOTH := Vector3(8.0, 1.2, 8.0)
+const HIDES := {
+	&"gristlehop": {
+		"main": [null, FUR, 0.9, 0.95, 0.0], "belly": [Color("d2c398"), FUR, 0.7, 0.95, 0.0],
+		"dark": [Color("4f4834"), FUR, 1.1, 0.95, 0.0], "claw": [Color("e2d6b8"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
+	&"rustcarapace": {
+		"main": [null, Vector3.ONE * 3.0, 0.7, 0.75, 0.2], "belly": [Color("9a7050"), Vector3.ONE * 3.0, 0.6, 0.8, 0.0],
+		"dark": [Color("4a3a32"), Vector3.ONE * 4.0, 0.8, 0.7, 0.0], "accent": [Color("a39a88"), Vector3.ONE * 4.0, 0.6, 0.6, 0.55],
+		"claw": [Color("d8c8a4"), Vector3.ONE * 4.0, 0.4, 0.5, 0.0]},
+	&"mirebulb": {
+		"main": [null, Vector3(3.0, 1.2, 3.0), 0.5, 0.5, 0.0], "belly": [Color("a8c8a0"), Vector3.ONE * 3.0, 0.4, 0.45, 0.0],
+		"dark": [Color("5c5038"), Vector3(6.0, 2.0, 6.0), 1.0, 0.9, 0.0], "accent": [Color("a05878"), Vector3.ONE * 4.0, 0.4, 0.35, 0.0],
+		"claw": [Color("e2d6b8"), Vector3.ONE * 4.0, 0.3, 0.45, 0.0]},
+	&"hexlantern": {
+		"main": [null, CLOTH, 0.8, 1.0, 0.0], "dark": [Color("3c3050"), CLOTH, 0.8, 1.0, 0.0],
+		"metal": [Color("94826f"), Vector3.ONE * 5.0, 0.7, 0.65, 0.6], "claw": [Color("e0d4b8"), Vector3.ONE * 4.0, 0.3, 0.55, 0.0]},
+	# Step 320.
+	&"stormwing": {
+		"main": [null, FUR, 0.6, 0.9, 0.0], "belly": [Color("d9d2bd"), FUR, 0.6, 0.95, 0.0], "dark": [Color("343b4c"), FUR, 0.6, 0.85, 0.0],
+		"accent": [Color("6f6a60"), Vector3.ONE * 4.0, 0.5, 0.5, 0.1], "claw": [Color("d8ccb0"), Vector3.ONE * 4.0, 0.3, 0.45, 0.0]},
+	&"gullrake": {
+		"main": [null, FUR, 0.6, 0.95, 0.0], "belly": [Color("c2998a"), Vector3.ONE * 5.0, 0.6, 0.7, 0.0], "dark": [Color("3d3a3c"), FUR, 0.6, 0.9, 0.0],
+		"accent": [Color("c29a4a"), Vector3.ONE * 4.0, 0.5, 0.5, 0.0], "claw": [Color("4a443c"), Vector3.ONE * 4.0, 0.3, 0.45, 0.0]},
+	&"siltmaw": {
+		"main": [null, Vector3.ONE * 3.0, 0.7, 0.85, 0.0], "belly": [Color("c49a86"), Vector3(5.0, 2.0, 5.0), 0.5, 0.5, 0.0],
+		"dark": [Color("5c4836"), Vector3.ONE * 4.0, 1.0, 0.95, 0.0], "accent": [Color("80684a"), Vector3.ONE * 3.0, 0.8, 0.75, 0.0],
+		"claw": [Color("e6dabc"), Vector3.ONE * 4.0, 0.3, 0.45, 0.0]},
+	&"reedlash": {
+		"main": [null, CLOTH, 0.8, 0.9, 0.0], "belly": [Color("b5aa68"), CLOTH, 0.8, 0.9, 0.0], "dark": [Color("4e3e2a"), Vector3(6.0, 2.0, 6.0), 1.0, 0.95, 0.0],
+		"accent": [Color("8a6238"), Vector3.ONE * 7.0, 1.1, 1.0, 0.0], "claw": [Color("ddd0a8"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
+	&"brinecrab_sentinel": {
+		"main": [null, Vector3.ONE * 2.5, 0.8, 0.6, 0.0], "belly": [Color("d3b49c"), Vector3.ONE * 6.0, 0.9, 0.9, 0.0],
+		"dark": [Color("34434a"), Vector3.ONE * 3.0, 0.6, 0.55, 0.0], "accent": [Color("a3ac94"), Vector3.ONE * 3.0, 0.7, 0.6, 0.0],
+		"metal": [Color("75593c"), Vector3(7.0, 1.5, 7.0), 1.1, 0.95, 0.0], "claw": [Color("e2d6b8"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
+	&"tidepot": {
+		"main": [null, Vector3.ONE * 2.5, 0.6, 0.85, 0.0], "belly": [Color("d8c8ac"), Vector3.ONE * 6.0, 0.8, 0.85, 0.0],
+		"dark": [Color("33464c"), Vector3.ONE * 4.0, 0.6, 0.55, 0.0], "accent": [Color("5f8a74"), Vector3.ONE * 4.0, 0.7, 0.75, 0.0],
+		"claw": [Color("e2d6b8"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
+	&"warcaller": {
+		"main": [null, FUR, 1.0, 0.95, 0.0], "belly": [Color("c8ab82"), FUR, 0.7, 0.95, 0.0], "dark": [Color("3a3126"), FUR, 1.1, 0.95, 0.0],
+		"accent": [Color("6f5c42"), CLOTH, 0.9, 0.95, 0.0], "metal": [Color("8a8172"), Vector3.ONE * 5.0, 0.7, 0.6, 0.6],
+		"claw": [Color("ddd0ae"), Vector3.ONE * 4.0, 0.5, 0.6, 0.0]},
+	&"warden": {
+		"main": [null, Vector3.ONE * 4.0, 0.5, 0.5, 0.25], "dark": [Color("3a3630"), Vector3.ONE * 4.0, 0.5, 0.8, 0.0],
+		"accent": [Color("f0d890"), Vector3.ONE * 4.0, 0.4, 0.4, 0.55], "metal": [Color("8f8a80"), Vector3.ONE * 4.0, 0.7, 0.55, 0.6]},
+	&"mender": {
+		"main": [null, Vector3(4.0, 2.0, 4.0), 0.5, 0.75, 0.0], "belly": [Color("e0d4b0"), FUR, 0.8, 0.95, 0.0],
+		"dark": [Color("5a432c"), Vector3(6.0, 2.0, 6.0), 1.0, 0.95, 0.0], "accent": [Color("b8a648"), Vector3(4.0, 2.0, 4.0), 0.5, 0.75, 0.0],
+		"claw": [Color("d9c9a2"), Vector3(6.0, 2.0, 6.0), 0.6, 0.75, 0.0]},
+	&"sluiceguard": {
+		"main": [null, Vector3.ONE * 2.5, 0.6, 0.55, 0.5], "belly": [Color("cdbfa4"), Vector3.ONE * 6.0, 0.8, 0.85, 0.0],
+		"dark": [Color("4c4a38"), Vector3(6.0, 2.0, 6.0), 0.9, 0.9, 0.0], "accent": [Color("a5875a"), Vector3.ONE * 3.0, 0.6, 0.5, 0.6],
+		"metal": [Color("6d6a66"), Vector3.ONE * 4.0, 0.8, 0.6, 0.6]},
+	&"spire_leviathan": {
+		"main": [null, Vector3.ONE * 2.2, 0.8, 0.58, 0.0], "belly": [null, Vector3.ONE * 2.0, 0.5, 0.5, 0.0], "dark": [null, Vector3.ONE * 2.2, 0.8, 0.7, 0.0],
+		"accent": [Color("c4c8b0"), Vector3.ONE * 3.0, 0.6, 0.5, 0.0], "claw": [Color("e8dec4"), Vector3.ONE * 2.0, 0.3, 0.4, 0.0]},
+}
+const HIDE_HEADROOM := 0.52   # kit.py HIDE_HEADROOM (0.8) times the paint's and the mottle texture's average, divided out here
+
+
+func _hide(id: StringName) -> void:
+	for slot: String in HIDES[id]:
+		var h: Array = HIDES[id][slot]
+		var m: StandardMaterial3D = get(slot)
+		var c: Color = (h[0] if h[0] != null else m.albedo_color).srgb_to_linear()
+		c = Color(minf(c.r / HIDE_HEADROOM, 1.0), minf(c.g / HIDE_HEADROOM, 1.0), minf(c.b / HIDE_HEADROOM, 1.0))
+		m.albedo_color = c.linear_to_srgb()
+		rough_skin(m, 1.0, h[2], h[3])
+		m.uv1_scale = h[1]
+		m.metallic = h[4]
+		m.vertex_color_use_as_albedo = true
 
 
 ## Gives a Blender mesh this creature's materials, matched by slot name.
@@ -1460,6 +1540,31 @@ func _r_cablestalker() -> void:
 		part(model.hips, "tip", Vector3(0.05, 0.4, 0.05), Vector3((i - 1) * 0.18, 0.7, 0.34), glow, Vector3(60, 0, (i - 1) * 20))
 
 
+## Cloudmaw (step 311, R4-06) — evolved Siltmaw: the same rig, a ring of cloud puffs round the collar and a star seam.
+func _r_cloudmaw() -> void:
+	_r_siltmaw()
+	for a in 6:
+		var ang := TAU * a / 6.0
+		part(model.hips, "ball", Vector3(0.3, 0.2, 0.3), Vector3(cos(ang) * 0.62, -0.38, sin(ang) * 0.62), belly)
+	part(model.hips, "cyl", Vector3(0.05, 0.9, 0.05), Vector3(0, 0.1, 0.34), glow)
+
+
+## Starshell Sentinel (step 311, R4-06) — evolved Brinecrab: the same rig under a dome of star-glass shell with glow ribs.
+func _r_starshell_sentinel() -> void:
+	_r_brinecrab_sentinel()
+	part(model.hips, "ball", Vector3(1.5, 0.55, 1.25), Vector3(0, 0.28, 0.05), accent)
+	for x in [-0.3, 0.0, 0.3]:
+		part(model.hips, "box", Vector3(0.05, 0.05, 1.0), Vector3(x, 0.52, 0.05), glow)
+	part(model.hips, "tip", Vector3(0.1, 0.3, 0.1), Vector3(0, 0.68, 0.05), glow)
+
+
+## Skyrake (step 311, R4-06) — evolved Gullrake: the same rig, a streamer of light off the tail and glow seams on the back.
+func _r_skyrake() -> void:
+	_r_gullrake()
+	part(model.hips, "cyl", Vector3(0.03, 0.5, 0.03), Vector3(0, -0.02, 0.4), glow, Vector3(90, 0, 0))
+	part(model.hips, "box", Vector3(0.5, 0.015, 0.03), Vector3(0, 0.12, 0.0), glow)
+
+
 ## Aurorawing (step 304, R4-07) — evolved Stormwing: the same rig, pale sky-blue, a halo ring behind the head
 ## and a gold-white seam along each wing. The Blender model wraps the Stormwing's builder.
 func _r_aurorawing() -> void:
@@ -1483,6 +1588,34 @@ func _r_starmote() -> void:
 	part(model.hips, "cyl", Vector3(0.06, 0.34, 0.06), Vector3(0, 0.16, 0.02), glow, Vector3(90, 0, 0))
 	for v in [Vector3(0.1, 0.22, 0.05), Vector3(-0.1, 0.22, 0.05), Vector3(0.0, 0.24, -0.1)]:
 		part(model.hips, "tip", Vector3(0.04, 0.12, 0.04), v, accent)
+
+
+## Comet Toad (step 312, R4-08) — evolved Voltoad: the same rig, a cracked star-iron shell on the back in place of
+## the capacitor, a tail of gold-white ember streaks and a glowing seam.
+func _r_comet_toad() -> void:
+	_r_gloomtoad()
+	part(model.hips, "ball", Vector3(0.5, 0.3, 0.56), Vector3(0, 0.62, 0.14), dark)         # the shell
+	part(model.hips, "box", Vector3(0.05, 0.06, 0.5), Vector3(0, 0.78, 0.14), glow)         # its seam
+	for i in 3:
+		part(model.hips, "tip", Vector3(0.05, 0.4, 0.05), Vector3((i - 1) * 0.14, 0.5, 0.52), accent, Vector3(80, 0, (i - 1) * 14))   # streaks
+
+
+## Voidstalker (step 312, R4-08) — evolved Cablestalker: the same rig, moon-pale, a ring of cold light on the
+## chest and long trailing strands.
+func _r_voidstalker() -> void:
+	_r_rootstalker()
+	part(model.hips, "ball", Vector3(0.22, 0.04, 0.22), Vector3(0, 0.3, -0.35), glow, Vector3(90, 0, 0))   # the moon ring
+	for i in 3:
+		part(model.hips, "tip", Vector3(0.04, 0.5, 0.04), Vector3((i - 1) * 0.2, 0.7, 0.36), accent, Vector3(60, 0, (i - 1) * 24))
+
+
+## Prism Sentry (step 312, R4-08) — evolved Sentry: the same rig; a crystal lens ring round the muzzle and
+## faceted prism fins on the housing.
+func _r_prism_sentry() -> void:
+	_r_sentry()
+	part(model.head, "ball", Vector3(0.34, 0.34, 0.06), Vector3(0, 0.1, -0.42), glow)       # the lens
+	for side in [1.0, -1.0]:
+		part(model.head, "tip", Vector3(0.08, 0.5, 0.08), Vector3(0.3 * side, 0.4, 0.0), accent, Vector3(0, 0, -20 * side))
 
 
 ## Bogmarshal (step 126) — evolved Warcaller: the same rig (legs, arms, head, staff), a hunched,

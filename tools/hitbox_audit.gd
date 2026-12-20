@@ -14,9 +14,15 @@ extends SceneTree
 const TOLERANCE := 0.25
 ## Deliberate differences, by body name prefix: what is allowed and why.
 const KNOWN := {
+	"Gullrake": {"capsule": "a flyer like the Stormwing: a narrow capsule so it flies round pillars; the hit radius covers the wings"},
+	"Mirebulb": {"hit": "step 319: the thin spread leaf arms' mesh boxes count as solid; the bulb itself is 0.45 wide, as before",
+		"capsule": "step 319: the thin spread leaf arms' mesh boxes count as solid; the bulb itself is 0.45 wide, as before"},
 	"Stormwing": {"capsule": "a flyer: a narrow capsule so it orbits round pillars; hits reach the wings"},
 	"Tidemoth": {"capsule": "a flyer: a narrow capsule so it drifts round pillars; hits reach the wings"},
 	"Sporewing": {"capsule": "the evolved Stormwing: the same narrow flyer capsule; hits reach the wings"},
+	"Cloudmaw": {"capsule": "the Ascended Siltmaw: the same collar-and-head body; the capsule matches its reach"},
+	"Starshell Sentinel": {"capsule": "the Ascended Brinecrab Sentinel: the same wide shell and claw"},
+	"Skyrake": {"capsule": "the Ascended Gullrake: the same narrow flyer capsule; hits reach the wings"},
 	"Aurorawing": {"capsule": "the Ascended Stormwing: the same narrow flyer capsule; hits reach the wings"},
 	"player pyrefang": {"hit": "the bushy tufted tail's mesh boxes pull the volume core back to the tail; the body is as wide as before",
 		"capsule": "the bushy tufted tail's mesh boxes pull the volume core back to the tail; the body is as wide as before"},

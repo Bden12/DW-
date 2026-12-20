@@ -18,6 +18,9 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from kit import Creature, Sculpt, _rot, ball, blob, cyl, fur, limb, rbox, tip, torus  # noqa: E402
+import monsters  # noqa: E402
+import monsters_guard
+import monsters_wild
 
 REPO = os.path.dirname(os.path.dirname(HERE))
 OUT = os.path.join(REPO, "art", "creatures")
@@ -790,6 +793,48 @@ def splicerling(c: Creature):
     c.sculpt("Hips", "coil", k, 0.004, 500)
 
 
+def cloudmaw(c: Creature):
+    """Evolved Siltmaw (step 311, R4-06): the same banded worm reared out of a collar of pale cloud puffs instead
+    of soil, a gold-white star seam down its back and star points along the head plates: the Ascended look."""
+    siltmaw(c)
+    cl = Sculpt("belly")   # a ring of cloud puffs round the collar (hips at 0.45: the ground is y = -0.45)
+    for a in range(9):
+        ang = 2 * math.pi * a / 9
+        cl.add(ball((math.cos(ang) * 0.6, -0.36, math.sin(ang) * 0.6), 0.13 + 0.03 * (a % 3)), k=0.06)
+    c.sculpt("Hips", "cloud", cl, 0.007, 700)
+    sd = Sculpt("glow")   # the seam down its back
+    sd.add(limb((0, 0.62, 0.34), (0, -0.2, 0.36), 0.016, 0.014), k=0.01)
+    for y in (0.5, 0.25, 0.0):
+        sd.add(tip((0, y, 0.36), (0, y + 0.1, 0.5), 0.02), k=0.005)
+    c.sculpt("Hips", "seam", sd, 0.004, 400)
+
+
+def starshell_sentinel(c: Creature):
+    """Evolved Brinecrab Sentinel (step 311, R4-06): the same six-legged guard under a dome of star-glass shell
+    ribbed with gold-white seams and a star point on top: the shell the Starhook tears off."""
+    brinecrab_sentinel(c)
+    sh = Sculpt("belly")   # the shell dome over the carapace (hips at 0.8), pale star-glass
+    sh.add(blob((0, 0.34, 0.05), (0.72, 0.28, 0.62)), k=0.05)
+    for x in (-0.3, 0.0, 0.3):   # glowing ribs along the dome
+        sh.add(limb((x, 0.62 - abs(x) * 0.5, -0.5), (x, 0.62 - abs(x) * 0.5, 0.6), 0.025, 0.025), "glow", k=0.01)
+    sh.add(tip((0, 0.6, 0.05), (0, 0.9, 0.05), 0.05), "glow", k=0.01)
+    c.sculpt("Hips", "shell", sh, 0.007, 900)
+
+
+def skyrake(c: Creature):
+    """Evolved Gullrake (step 311, R4-06): the same raptor-gull, paler, with a long tail streamer of light and a
+    gold-white seam down each wing."""
+    gullrake(c)
+    for i in range(2):
+        s = _side(c, f"Wing{i}")
+        e = Sculpt("glow")
+        e.add(limb((0.04 * s, 0.01, -0.1), (0.5 * s, 0.0, -0.08), 0.01, 0.007), k=0.01)
+        c.sculpt(f"Wing{i}", "seam", e, 0.004, 300)
+    t = Sculpt("belly")
+    t.add(limb((0, 0.0, 0.12), (0, -0.02, 0.6), 0.025, 0.006), k=0.01)
+    c.sculpt("Hips", "streamer", t, 0.004, 300, max_cell=0.007)
+
+
 def aurorawing(c: Creature):
     """Evolved Sporewing/Stormwing (step 304, R4-07): the Stormwing's body without its crest or edge, in pale
     sky-blue, a halo ring standing behind the skull, gold-white seams down both wings and ribbons of light
@@ -857,6 +902,52 @@ def starmote(c: Creature):
         pt.add(tip((0.1 * math.sin(a), 0.16, 0.02 + 0.1 * math.cos(a)),
                    (0.19 * math.sin(a), 0.3, 0.02 + 0.19 * math.cos(a)), 0.02), k=0.005)
     c.sculpt("Hips", "points", pt, 0.004, 400)
+
+
+def comet_toad(c: Creature):
+    """Evolved Voltoad/Gloomtoad (step 312, R4-08): the same squat body under a cracked star-iron shell with a glowing
+    seam, ember streaks trailing off its back and a gold-white crown of star points."""
+    gloomtoad(c)
+    sh = Sculpt("dark")   # the shell on the back (hips at 0.62)
+    sh.add(blob((0, 0.5, 0.14), (0.3, 0.2, 0.34)), k=0.04)
+    sh.paint(rbox((0, 0.7, 0.14), (0.03, 0.03, 0.28), 0.0), "glow")
+    c.sculpt("Hips", "shell", sh, 0.007, 900)
+    st = Sculpt("accent")   # ember streaks
+    for i in range(3):
+        st.add(tip(((i - 1) * 0.14, 0.45, 0.4), ((i - 1) * 0.2, 0.5, 0.88), 0.03), k=0.01)
+    c.sculpt("Hips", "streaks", st, 0.005, 500)
+    cr = Sculpt("glow")   # a crown of star points on the skull
+    for k in range(4):
+        a = math.radians(k * 90 + 45)
+        cr.add(tip((0.1 * math.sin(a), 0.2, -0.05 + 0.1 * math.cos(a)),
+                   (0.18 * math.sin(a), 0.42, -0.05 + 0.18 * math.cos(a)), 0.02), k=0.005)
+    c.sculpt("Head", "crown", cr, 0.005, 400)
+
+
+def voidstalker(c: Creature):
+    """Evolved Cablestalker/Rootstalker (step 312, R4-08): the same hunched frame in moon-pale strands, a ring of cold
+    light where the socket plate was, and long strands trailing off the back."""
+    rootstalker(c)
+    r = Sculpt("glow")   # the moon ring on the chest (hips at 0.66)
+    r.add(torus((0, 0.3, -0.35), 0.1, 0.012, (90, 0, 0)), k=0.01)
+    c.sculpt("Hips", "moon", r, 0.005, 400)
+    t = Sculpt("accent")   # trailing strands
+    for i in range(3):
+        x = (i - 1) * 0.2
+        t.add(limb((x, 0.6, 0.3), (x * 1.5, 0.95, 0.6), 0.03, 0.01), k=0.015)
+    c.sculpt("Hips", "strands", t, 0.005, 500)
+
+
+def prism_sentry(c: Creature):
+    """Evolved Sentry (step 312, R4-08): the same bolted post, a crystal lens in the muzzle hood and faceted
+    prism fins either side of the housing."""
+    sentry(c)
+    l = Sculpt("glow")   # the lens (head joint at hips + 0.7)
+    l.add(ball((0, 0.1, -0.42), 0.12), k=0.02)
+    c.sculpt("Head", "lens", l, 0.006, 500)
+    f = Sculpt("accent")
+    f.add(tip((0.3, 0.2, 0.0), (0.4, 0.62, 0.0), 0.05), k=0.01, sym=True)
+    c.sculpt("Head", "fins", f, 0.005, 500)
 
 
 def cablestalker(c: Creature):
@@ -2514,23 +2605,24 @@ BUILDERS = {
     # tools/blender/fox_to_cindrel.py (the salamander builder above is kept for reference).
     "pyrefang": pyrefang,
     "magmaul": magmaul,
-    "gristlehop": gristlehop,
-    "mirebulb": mirebulb,
-    "rustcarapace": rustcarapace,
-    "stormwing": stormwing,
-    "hexlantern": hexlantern,
-    "warden": warden,
-    "mender": mender,
-    "sluiceguard": sluiceguard,
+    # Steps 319-320: region 1 redrawn in monsters*.py. The builders above stay for what wraps them (Patient Nine, Sporewing...).
+    "gristlehop": monsters.gristlehop,
+    "mirebulb": monsters.mirebulb,
+    "rustcarapace": monsters.rustcarapace,
+    "stormwing": monsters_wild.stormwing,
+    "hexlantern": monsters.hexlantern,
+    "warden": monsters_guard.warden,
+    "mender": monsters_guard.mender,
+    "sluiceguard": monsters_guard.sluiceguard,
     "thornwarden": thornwarden,
-    "spire_leviathan": spire_leviathan,
+    "spire_leviathan": monsters_guard.spire_leviathan,
     "spire_leviathan_coil": leviathan_coil,
-    "warcaller": warcaller,
-    "siltmaw": siltmaw,
-    "reedlash": reedlash,
-    "brinecrab_sentinel": brinecrab_sentinel,
-    "gullrake": gullrake,
-    "tidepot": tidepot,
+    "warcaller": monsters_guard.warcaller,
+    "siltmaw": monsters_wild.siltmaw,
+    "reedlash": monsters_wild.reedlash,
+    "brinecrab_sentinel": monsters_wild.brinecrab_sentinel,
+    "gullrake": monsters_wild.gullrake,
+    "tidepot": monsters_wild.tidepot,
     "sporewing": sporewing,
     "hollowstump": hollowstump,
     "gloomtoad": gloomtoad,
@@ -2544,9 +2636,15 @@ BUILDERS = {
     "leechling": leechling,
     "rootstalker": rootstalker,
     "bogmarshal": bogmarshal,
+    "cloudmaw": cloudmaw,
+    "starshell_sentinel": starshell_sentinel,
+    "skyrake": skyrake,
     "aurorawing": aurorawing,
     "zenith_marshal": zenith_marshal,
     "starmote": starmote,
+    "comet_toad": comet_toad,
+    "voidstalker": voidstalker,
+    "prism_sentry": prism_sentry,
 }
 
 
@@ -2561,4 +2659,5 @@ def main(ids):
 
 
 if __name__ == "__main__":
-    main([a for a in sys.argv[1:] if not a.startswith("-")])
+    args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]   # inside blender.exe
+    main([a for a in args if not a.startswith("-")])
