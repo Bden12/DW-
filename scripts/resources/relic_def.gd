@@ -39,6 +39,15 @@ func active_for(w: WeaponDef) -> bool:
 	return slot == 2 or (w != null and w.type == weapon_type)
 
 
+## Slot 1: the weapon families this relic works with, for tooltips ("Double-Head Axe, Honed Axe, Thin Axe").
+func families_text() -> String:
+	var names: Array[String] = []
+	for f in SliceContent.FAMILIES:
+		if SliceContent.weapon(f).type == weapon_type:
+			names.append(f)
+	return ", ".join(names)
+
+
 ## The owned slot-1 relics that work with weapon type `t`.
 static func usable(list: Array, t: Enums.WeaponType) -> Array[RelicDef]:
 	var out: Array[RelicDef] = []
