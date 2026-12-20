@@ -254,6 +254,11 @@ func _star(h: StarHazard) -> StarHazard:
 	add_child(h)
 	h.hurt.connect(func(p, amount): star_hit.emit(h, p, amount))
 	stars.append(h)
+	var f := h.footprint()
+	_map_rect(Vector3(f.get_center().x, 0, f.get_center().y), f.size, h.map_kind())
+	return h
+
+
 ## A Sun-set hazard (GDD 14, region 4; step 313) added as a child with its map footprint; `sun_hit` reports its hits.
 func _sun(h: SunHazard) -> SunHazard:
 	add_child(h)
