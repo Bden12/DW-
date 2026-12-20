@@ -34,6 +34,10 @@ git push -u origin claude/<topic>
 ```
 - Take the number the hook / `branches.sh` printed, and confirm with `tools/sh/branches.sh --check <n>` (exit 1 = used on main or claimed on a branch: take the next).
 - **Plan row vs step number.** A plan row (`docs/PLAN-region2.md`, GDD 13) is a line in a plan; a step number is the git label in `Step N:` commits and claims. They are different counters. Dec 2026 collisions: two "Step 124"s; the armor session reused 128-130 (plan rows); the siege session claimed "Step 130" again. Claim the next free number and write the row in the claim: `Claim: Step 140 - Gloamfen field (plan row 129) | touches: ...`.
+- **Starting several sessions at once** (a batch from `create_session` or by hand): the starting session hands out the
+  numbers up front. Check each with `branches.sh --check` (say 303-307), write "Your step number is N; don't take
+  another" in each prompt, and have each claim exactly that. Sessions that start together all see the same "next free"
+  number before anyone has pushed a claim. Dec 2026: three region 4 rows all claimed Step 299 this way.
 - `touches:` lists the folders and docs you expect to change. Rough is fine.
 - Planning or review sessions that change no code claim too (e.g. `Claim: plan - roadmap docs`).
 
