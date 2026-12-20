@@ -8,11 +8,18 @@ extends BossMove
 const LENGTH := 12.0
 const MIN_LENGTH := 7.0
 const WIDTH := 2.6
+const CHARGE_SPEED := 28.0
+const WALL_REACH := 60.0
 
 var from := Vector3.ZERO
 var dir := Vector3.FORWARD
 var to := Vector3.ZERO
 var _pos := Vector3.ZERO
+## Opt-in (the Astrarch): the lane runs on to the arena wall at CHARGE_SPEED, and only a miss that ended at the wall
+## pins the antlers; by default the lane is the player's distance and any miss pins (Step 299's behaviour).
+var to_wall := false
+var pin_needs_wall := false
+var wall_cut := false
 
 
 func _init() -> void:
@@ -29,7 +36,15 @@ func _aim() -> void:
 	_pos = from
 	var d := _flat(target.global_position) - from if is_instance_valid(target) else Vector3.FORWARD * LENGTH
 	dir = d.normalized() if d.length() > 0.1 else Vector3.FORWARD
-	to = host.move_clamp(from + dir * clampf(d.length(), MIN_LENGTH, LENGTH))
+	if to_wall:
+		var far := from + dir * WALL_REACH
+		to = host.move_clamp(far)
+		wall_cut = _flat(to).distance_to(_flat(far)) > 0.5
+		active_time = maxf(from.distance_to(to), MIN_LENGTH) / CHARGE_SPEED
+		return
+	var want := from + dir * clampf(d.length(), MIN_LENGTH, LENGTH)
+	to = host.move_clamp(want)
+	wall_cut = _flat(to).distance_to(_flat(want)) > 0.5
 
 
 func _draw_tell() -> void:
@@ -62,7 +77,9 @@ func hits(point: Vector3, margin: float = 0.0) -> bool:
 
 
 func _proposed_opening() -> float:
-	return 0.0 if hit_any else Tuning.RK_COMET_PIN
+	if hit_any or (pin_needs_wall and not wall_cut):
+		return 0.0
+	return Tuning.RK_COMET_PIN
 
 
 static func _flat(p: Vector3) -> Vector3:

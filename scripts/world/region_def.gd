@@ -232,11 +232,11 @@ static func skyreach() -> RegionDef:
 	d.records_id = SkyreachField.CITADEL_ID
 	d.mode_key = SkyreachField.CITADEL_ID
 	d.siege_flag = &""   # no siege in region 4 (the sanctums are the gate; plan D7)
-	d.recipes = Encounter.recipe_set("aetherworks")   # stand-in until R4's own set (Encounter.SETS.skyreach)
+	d.recipes = Encounter.recipe_set("skyreach")
 	d.look = {}
 	d.unlock_after = AetherworksField.CRUCIBLE_ID
 	d.unlock_text = "Clear the Crucible to open the way."
-	d.listed = false
+	d.listed = true   # step 332 (R4-14): on the Realm Portal, shut until the Crucible's clear
 	d.dungeons = [
 		_dungeon("sun", "Dawn Sanctum", SkyreachField.DAWN_BAND, SkyreachField.DAWN_ID, SkyreachField.SEAL_DAWN,
 			[SkyreachField.TRIAL_FLAG], "The sanctum's door is sealed. The Starhook trial comes first."),
@@ -248,6 +248,9 @@ static func skyreach() -> RegionDef:
 			[SkyreachField.SEAL_DAWN, SkyreachField.SEAL_MOONWELL, SkyreachField.SEAL_STARFALL],
 			"The door holds three Royal seals. Bring them all."),
 	]
+	d.dungeon("sun").dungeon_script = DawnSanctum   # step 322 (R4-15); the others join as their rows land
+	d.dungeon("moon").dungeon_script = MoonwellSanctum   # step 323 (R4-17)
+	d.dungeon("star").dungeon_script = StarfallSanctum
 	return d
 
 

@@ -20,7 +20,7 @@ ASC = {"main": ((.52, .5, .54), SKIN), "belly": ((.66, .64, .68), (14, 14, 14)),
 FEATH = {**ASC, "main": ((.56, .56, .62), (26, 5, 26)), "dark": ((.4, .42, .54), (26, 5, 26)), "belly": ((.7, .68, .72), (26, 5, 26))}
 PELT = {**ASC, "main": ((.48, .42, .4), FUR), "belly": ((.64, .6, .58), FUR)}
 TONES = {i: ASC for i in ("starmote", "comet_toad", "voidstalker", "prism_sentry", "cloudmaw", "starshell_sentinel", "zenith_marshal")}
-TONES |= {"dawn_lion": PELT, "starstag": PELT, "tidemoth": {**FEATH, "main": ((.56, .52, .6), FUR)}, "aurorawing": FEATH, "skyrake": FEATH}
+TONES |= {"dawn_lion": PELT, "starstag": PELT, "astrarch": {**PELT, "main": ((.46, .5, .62), FUR), "belly": ((.78, .76, .72), FUR), "metal": GOLD}, "tidemoth": {**FEATH, "main": ((.56, .52, .6), FUR)}, "aurorawing": FEATH, "skyrake": FEATH}
 
 
 def seam(s, pts, r=.012, core=True):
@@ -132,7 +132,12 @@ def tidemoth(c):
     c.sculpt("Tail0", "tail", t, .0045, 900); c.paint_hide(TONES["tidemoth"])
 
 
-def starstag(c):
+def astrarch(c):
+    """The Star Royal (step 331): the Starstag's frame, a crown of gold-and-starlight tines over its antlers (mesh "crown": hidden when it breaks)."""
+    starstag(c, "astrarch", True)
+
+
+def starstag(c, tone="starstag", crown=False):
     """The Star's guard: a tall, gaunt stag of slate and starlight, constellations set in its flank, a whole sky in its antlers."""
     c.detail = 1.05
     def hoof(g, x, y, z):
@@ -168,12 +173,19 @@ def starstag(c):
         for k in range(3): p = M[1]*(1 - k*.5) + M[3]*k*.5 if k != 1 else M[2]; an.add(torus(tup(p), .031, .009, (20, 0, 30*s)), "metal", k=.003)
         for (p, q) in (((.12*s, .38, -.2), (.22*s, .6, -.14)), ((.56*s, .84, .02), (.46*s, 1.02, -.02)), ((.22*s, .6, -.14), (.27*s, .97, -.06)), ((.46*s, 1.02, -.02), (.27*s, .97, -.06))): an.add(limb(p, q, .0055), "metal", k=.002)       # threads between the stars
     c.sculpt("Head", "antlers", an, .005, 3600, max_cell=.0085)
+    if crown:
+        cr = Sculpt("accent")
+        for k in range(7):
+            a = 360*k/7; d = V((sn(a), 0, cs(a))); base = d*.3 + V((0, .62, -.04)); top = d*(.24 + .1*(k % 2)) + V((0, 1.18 + .24*(k % 2), -.04))
+            chain(cr, [tup(base), tup((base + top)/2 + d*.05), tup(top)], [.03, .022, .008], k=.012); cr.add(ball(tup(top), .036), "glow", k=.004)
+        cr.add(torus((0, .64, -.04), .3, .012, (90, 0, 0)), "metal", k=.003)
+        c.sculpt("Head", "crown", cr, .005, 3200, max_cell=.0085)
     for i in range(2):
         s = side(c, f"Arm{i}"); a = Sculpt("main"); a.add(blob((0, -.02, .02), (.095, .2, .13))); a.add(limb((0, -.1, .02), (.0, -.48, -.02), .075, .046), k=.04); a.add(ball((0, -.49, -.03), .05), k=.02); a.add(limb((0, -.5, -.02), (0, -.93, .02), .037, .033), k=.015); hoof(a, 0, -.985, .0); a.add(cyl((0, -.6, -.0), (0, -.76, .01), .047, .01), "metal", k=.005); a.add(ball((0, -.68, -.045), .018), "glow", k=.003); seam(a, [(.08*s, .12, -.04), (.1*s, -.04, .0), (.07*s, -.22, .0)], .008)
         c.sculpt(f"Arm{i}", "arm", a, .006, 1400)
     t = Sculpt("belly")
     for k in range(9): a = -48 + 12*k; t.add(ribbon([(0, .0, -.04), (sn(a)*.1, .04, .1), (sn(a)*.16, -.06, .22), (sn(a)*.14, -.2, .25 + .02*(k % 2))], (.03, .045, .04, .005), (0, 1, .4), .016), "belly" if k % 2 else "dark", k=.01)
-    c.sculpt("Tail0", "tail", t, .005, 600); c.paint_hide(TONES["starstag"])
+    c.sculpt("Tail0", "tail", t, .005, 600); c.paint_hide(TONES[tone])
 
 
 def aurorawing(c):
