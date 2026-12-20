@@ -950,7 +950,7 @@ func _field_phase(player: PlayerController) -> void:
 var _pull_t := 0.0
 
 
-func _pull_latch(player: PlayerController, latch: PullLatch) -> void:
+func _pull_latch(player: PlayerController, latch: Node3D) -> void:
 	var act := PlayerInput.action(player.player_id, "tool")
 	var d: Vector3 = latch.global_position - player.global_position
 	player.rotation.y = atan2(-d.x, -d.z)
@@ -1300,6 +1300,8 @@ func _nearest_enemy(player: Node3D, within: float) -> Node3D:
 	for e in arena.get_tree().get_nodes_in_group("enemies"):
 		if e.is_dead() or (e is Enemy and e.aggro_range > 0.0 and _flat_dist(e.global_position, player.global_position) > 12.0):
 			continue
+		if e is MoonCopy:
+			continue   # step 330: the Lunarch's copies take nothing; the real one is the target
 		if e is Enemy and e.buried:
 			continue   # a Rootstalker's ridge or a burrower under the ground can't be hit: wait for it to surface
 		if arena.dungeon is Crucible and (arena.dungeon as Crucible).below(e.global_position) != (arena.dungeon as Crucible).below(player.global_position):
@@ -3619,6 +3621,7 @@ var mw_shrines := {}
 var mw_moon_hits := {}
 var mw_hooked := false
 var mw_arena := false
+var mw_boss := {}   # the Lunarch's counters, copied each frame it stands (it is freed after its death)
 
 
 ## From the entry fixture straight into the Moonwell Sanctum: the bot owns both tools (the fixture predates them).
@@ -3640,8 +3643,13 @@ func _moonwell_phase(player: PlayerController) -> void:
 	explored = arena.hud.minimap.explored_share(d.layout.bounds())
 	if phase_frame % 600 == 0:
 		_map_samples.append(explored)
+	for e in arena.get_tree().get_nodes_in_group("enemies"):
+		if e is Lunarch:
+			mw_boss = {"phase": e.phase, "wells": e.wells, "rings": e.rings, "mirrors": e.mirrors, "flights": e.flights,
+				"copy_strikes": e.copy_strikes, "stopped": e.shoves_stopped}
 	if d.in_boss_arena(player.global_position) and _wp >= _route.size() - 1:
-		mw_arena = true
+		mw_arena = true   # step 330 (R4-18): the Lunarch stands on the centre isle; the bot fights it to the end
+	if mw_arena and d.lunarch_room.is_cleared():
 		next_phase("done")
 		return
 	_cycle_weapons(player)
@@ -3674,7 +3682,8 @@ func _moonwell_phase(player: PlayerController) -> void:
 			_walk_to(player, item.global_position)
 			return
 	if _wp >= _route.size():
-		next_phase("done")
+		if not mw_arena:
+			next_phase("done")
 		return
 	var wp: Dictionary = _route[_wp]
 	_chasing = "waypoint %d %s" % [_wp, wp.get("action", "")]
@@ -3774,14 +3783,20 @@ func _moonwell_checks() -> Dictionary:
 		"%s: the Starhook chained over the chasm (%d hooks, %d failed starts)" % [k, _hook_bot.hooks, _hook_bot.failed]: _hook_bot.hooks >= 3,
 		"%s: the event spot was visited" % k: mw_event_done,
 		"%s: the moon hazards hurt only when stood in (hits %s, falls %d/%d)" % [k, mw_moon_hits, span_falls, chasm_falls]: true,
-		"%s: reached the empty arena and no boss stands in it" % k:
-			mw_arena and d.rooms.all(func(r): return r.room_id != &"boss"),
+		"%s: the Lunarch fell on the centre isle (phase %d, %d wells, %d rings, %d mirrors, %d flights, %d copy blows, %d shoves held in)" % [k, mw_boss.get("phase", 0), mw_boss.get("wells", 0), mw_boss.get("rings", 0), mw_boss.get("mirrors", 0), mw_boss.get("flights", 0), mw_boss.get("copy_strikes", 0), mw_boss.get("stopped", 0)]:
+			mw_arena and d.lunarch_room.is_cleared() and int(arena.progress.kills.get(&"lunarch", 0)) >= 1,
+		"%s: the Moon seal is kept, and the Lunarch reached phase 3 with a tide ring, a well and Mirror Phase" % k:
+			arena.progress.quests_done.has(SkyreachField.SEAL_MOONWELL) and mw_boss.get("phase", 0) >= 3 and mw_boss.get("wells", 0) >= 1
+			and mw_boss.get("rings", 0) >= 1 and mw_boss.get("mirrors", 0) >= 1,
 	}
 
 
 # --- The Starfall Sanctum (step 324, plan row R4-19; --region skyreach --at star) --------------------------------
 
-var sf := {"kinds": {}, "lens": false, "burn_s": 0.0, "star_hits": 0, "shrines": {}, "arena": false, "hook_failed": 0}
+var sf := {"kinds": {}, "lens": false, "burn_s": 0.0, "star_hits": 0, "shrines": {}, "arena": false, "hook_failed": 0,
+	# Step 331 (R4-20): the Astrarch's counters (copied from the boss each frame it lives)
+	"boss_seen": false, "boss_t": 0.0, "phase": 0, "starfalls": 0, "line_runs": 0, "comet_runs": 0, "kneels": 0, "pins": 0,
+	"topples": 0, "open_hits": 0, "stars_pulled": 0, "star_hits_boss": 0, "crown": false, "trickles": 0, "rim": 0.0, "fell": false}
 
 
 ## The whole route: both secrets, shrine 1, the hex room, the thornglass (burned with the Sunlens), the crater corridor
@@ -3794,11 +3809,31 @@ func _starfall_phase(player: PlayerController) -> void:
 	for e in arena.get_tree().get_nodes_in_group("enemies"):
 		if not e.is_dead() and e.is_inside_tree() and d.layout.bounds().has_point(Vector2(e.global_position.x, e.global_position.z)):
 			sf.kinds[e.kind] = true
+	var boss: Astrarch = null
+	for e in arena.get_tree().get_nodes_in_group("enemies"):
+		if e is Astrarch and not e.is_dead():
+			boss = e
+	if boss != null:   # step 331 (R4-20)
+		sf.boss_seen = true
+		sf.boss_t += _last_delta
+		for k in ["phase", "starfalls", "line_runs", "kneels", "pins", "topples", "open_hits", "stars_pulled", "trickles", "rim_angle"]:
+			sf[k if k != "rim_angle" else "rim"] = maxf(float(sf[k if k != "rim_angle" else "rim"]), float(boss.get(k)))
+		sf.comet_runs = maxi(sf.comet_runs, boss.comet_runs)
+		sf.star_hits_boss = boss.star_hits
+		sf.crown = boss.crown_broken or sf.crown
 	if d.rooms.all(func(r): return r.is_cleared()) and d.triggers.all(func(t): return t.is_cleared()) \
 			and _wp >= _route.size() - 1 and d.in_boss_arena(player.global_position):
 		sf.arena = true
+		sf.fell = d.portal != null
 		next_phase("done")
 		return
+	if boss != null and boss.is_inside_tree():   # a burning star in reach: pull it into the crown (the bot's tool is the hook)
+		for c in arena.get_tree().get_nodes_in_group(ShellPlate.GROUP):
+			if c is StarCrater and c.can_hook_pull() and _flat_dist(c.global_position, player.global_position) < 9.0:
+				arena.progress.tool_selected = ToolItem.STARHOOK
+				_chasing = "burning star at %s" % c.global_position
+				_pull_latch(player, c)
+				return
 	_cycle_weapons(player)
 	_stall_check(player)
 	var nearest := _nearest_enemy(player, 22.0)
@@ -3830,6 +3865,8 @@ func _starfall_phase(player: PlayerController) -> void:
 			_walk_to(player, item.global_position)
 			return
 	if _wp >= _route.size():
+		if d.astrarch_room != null and not d.astrarch_room.is_cleared():
+			return   # step 331: the Astrarch's room is still to win (it seals as the bot walks in)
 		next_phase("done")
 		return
 	var wp: Dictionary = _route[_wp]
@@ -3910,7 +3947,17 @@ func _starfall_checks() -> Dictionary:
 		"%s %s: the hall, hex room and board room cast region 4's kinds (%s)" % [region_key, key, sf.kinds.keys()]:
 			sf.kinds.size() >= 6,
 		"%s %s: the event spot is built" % [region_key, key]: d.events != null and d.events.events.size() == 1,
-		"%s %s: the bot reached the empty arena with its six star nodes" % [region_key, key]: sf.arena and d.arena_nodes.size() == 6,
+		"%s %s: the bot reached the arena and every room, the Astrarch's included, cleared (six star nodes)" % [region_key, key]:
+			sf.arena and d.arena_nodes.size() == 6,
+		"%s %s: the Astrarch fought (%.0f s): %d Starfalls, %d line runs, %d charges, %d kneels, %d pins, %d topples, %d open hits" % [
+			region_key, key, sf.boss_t, sf.starfalls, sf.line_runs, sf.comet_runs, sf.kneels, sf.pins, sf.topples, sf.open_hits]:
+			sf.boss_seen and sf.starfalls >= 1 and sf.line_runs >= 1 and sf.comet_runs >= 1 and sf.kneels >= 1 and sf.open_hits >= 1,
+		"%s %s: all three phases (phase %d), the nodes circled (%.2f rad) and the trickle fell (%d)" % [region_key, key, sf.phase, sf.rim, sf.trickles]:
+			sf.phase == 3 and sf.rim > 0.0 and sf.trickles >= 1,
+		"%s %s: the bot pulled burning stars into the crown (%d pulled, %d hit; crown broken %s)" % [region_key, key, sf.stars_pulled,
+			sf.star_hits_boss, sf.crown]: sf.stars_pulled >= 1 and sf.star_hits_boss >= 1,
+		"%s %s: the Astrarch fell: portal, kill counter and the Star seal (%s)" % [region_key, key, sf.fell]:
+			sf.fell and int(arena.progress.kills.get(&"astrarch", 0)) >= 1 and arena.progress.quests_done.has(SkyreachField.SEAL_STARFALL),
 	}
 
 

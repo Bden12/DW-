@@ -136,6 +136,7 @@ var anchors: Array[StarAnchor] = []
 ## The chasm's anchors in order: the ledge's, the hidden middle one (the Sunlens shows it), the far one.
 var chasm_anchors: Array[StarAnchor] = []
 var hall: AmbushRoom
+var lunarch_room: AmbushRoom   # step 330 (R4-18): the Lunarch, on the centre isle
 var secret_chest_n: Chest
 var secret_chests_m: Array[Chest] = []
 var sea: MeshInstance3D
@@ -202,13 +203,20 @@ func _build() -> void:
 	_plain("z")
 	shrine2 = _shrine(layout.room_center("z") + Vector3(5.0, 0, 0), &"shrine2")
 	_plain("p")
-	for ch in "LNSWR":
+	for ch in "NSWR":
 		_plain(ch)
+	# The Lunarch (step 330, R4-18; GDD 18): the centre isle is its arena. A path ambush (no gates: the isles are open
+	# over the cloud sea); it flies between the isles itself and the sanctum gives it their rectangles (lunarch_arena).
+	lunarch_room = _ambush("L", &"boss", [
+		[{"kind": "Lunarch", "count": 1, "at": Vector3(0, 0, -3.0), "variant": Enums.Variant.NORMAL}],
+	], "boss")
+	lunarch_room.level_bonus = 3
+	lunarch_room.seals = false
 	_build_hazards()
 	_build_anchors()
 	_build_plate()
 	_seal_secrets()
-	rooms = [hall]
+	rooms = [hall, lunarch_room]
 	_build_look()
 	dressing = DungeonDressing.build(self, layout, DRESSING, _keep_clear(), hash(ID) + int(mode))
 
@@ -390,7 +398,21 @@ func _keep_clear() -> Array[Vector3]:
 
 # --- Run events -------------------------------------------------------------------------------------------
 
-## The five isles are the Royal arena: the Lunarch's row (R4-18) brings the fight; until then it is empty and open.
+## The five isles are the Lunarch's arena (R4-18): their world rectangles and the four arena bridges, for the boss to
+## move on and to keep every shove inside.
+func lunarch_arena() -> Dictionary:
+	var at := global_position if is_inside_tree() else position
+	var rects: Array = []
+	for ch in "LNSWR":
+		var c := layout.room_center(ch)
+		var s := layout.room_size(ch)
+		rects.append(Rect2(at.x + c.x - s.x * 0.5, at.z + c.z - s.y * 0.5, s.x, s.y))
+	var sp: Array = []
+	for nm in ["arena_n", "arena_w", "arena_r", "arena_s"]:
+		sp.append(spans[nm])
+	return {"isles": rects, "spans": sp}
+
+
 func in_boss_arena(p: Vector3) -> bool:
 	var c := layout.cell_of(p)
 	return "LNSWR".contains(layout.at(c.x, c.y))

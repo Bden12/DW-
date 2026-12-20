@@ -25,7 +25,7 @@ const ELEMENT_PALETTE := {
 const IDS: Array[StringName] = [&"cindrel", &"pyrefang", &"magmaul", &"gristlehop", &"mirebulb",
 	&"rustcarapace", &"stormwing", &"hexlantern", &"sluiceguard", &"spire_leviathan", &"warcaller",
 	&"siltmaw", &"reedlash", &"brinecrab_sentinel", &"gullrake", &"tidepot", &"warden", &"mender",
-	&"sporewing", &"hollowstump", &"bogmarshal", &"gloomtoad", &"brood_frog", &"leechling", &"rootstalker", &"voltoad", &"splicerling", &"cablestalker", &"cloudmaw", &"starshell_sentinel", &"skyrake", &"aurorawing", &"zenith_marshal", &"starmote", &"thornwarden", &"gloam_matriarch", &"sentry", &"bulwark", &"overseer", &"guard_drone", &"repair_drone", &"patient_nine", &"specimen_zero", &"comet_toad", &"voidstalker", &"prism_sentry", &"custodian", &"dawn_lion", &"tidemoth", &"starstag"]
+	&"sporewing", &"hollowstump", &"bogmarshal", &"gloomtoad", &"brood_frog", &"leechling", &"rootstalker", &"voltoad", &"splicerling", &"cablestalker", &"cloudmaw", &"starshell_sentinel", &"skyrake", &"aurorawing", &"zenith_marshal", &"starmote", &"thornwarden", &"gloam_matriarch", &"sentry", &"bulwark", &"overseer", &"guard_drone", &"repair_drone", &"patient_nine", &"specimen_zero", &"comet_toad", &"voidstalker", &"prism_sentry", &"custodian", &"dawn_lion", &"tidemoth", &"astrarch", &"starstag", &"lunarch"]
 
 ## People (NPCs, step 301): skinned bodies on a skeleton with their own animator (PersonModel), from
 ## tools/blender/build_people.py.
@@ -104,6 +104,8 @@ static func build(id: StringName, color: Color, element: Enums.Element) -> Creat
 			b._dress(load(art) as PackedScene)
 			if HIDES.has(id):
 				b._hide(id)
+		if id == &"lunarch":
+			b._lunarch_extras()   # after the art replaced the stand-in: the moon-disk and crescents ride on its joints
 	else:
 		b._r_fallback()
 	return m
@@ -112,7 +114,7 @@ static func build(id: StringName, color: Color, element: Enums.Element) -> Creat
 static func art_path(id: StringName) -> String:
 	if NPC_IDS.has(id):
 		return PersonModel.art_of(id)
-	var p := ART_DIR + String(id) + ".glb"
+	var p := ART_DIR + String(&"tidemoth" if id == &"lunarch" else id) + ".glb"   # the Lunarch wears the Tidemoth's art (step 330)
 	return p if ResourceLoader.exists(p) else ""
 
 
@@ -275,6 +277,12 @@ const HIDES := {
 		"accent": [Color("e9c98a"), Vector3.ONE * 2.5, 0.6, 0.65, 0.0], "metal": [Color("d8ac50"), Vector3.ONE * 5.0, 0.4, 0.35, 0.85], "claw": [Color("ddd0a8"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
 	&"tidemoth": {
 		"main": [null, FUR, 0.6, 0.9, 0.0], "belly": [Color("eae6f2"), FUR, 0.5, 0.9, 0.0], "dark": [Color("4a4270"), FUR, 0.6, 0.9, 0.0],
+		"accent": [Color("e6dfd0"), Vector3.ONE * 2.5, 0.6, 0.65, 0.0], "metal": [Color("d8ac50"), Vector3.ONE * 5.0, 0.4, 0.35, 0.85], "claw": [Color("ddd0a8"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
+	&"astrarch": {
+		"main": [Color("7f93b8"), FUR, 0.6, 0.9, 0.0], "belly": [Color("f4f1e8"), FUR, 0.5, 0.9, 0.0], "dark": [Color("2c3856"), FUR, 0.6, 0.9, 0.0],
+		"accent": [Color("f0d890"), Vector3.ONE * 2.5, 0.6, 0.65, 0.0], "metal": [Color("d8ac50"), Vector3.ONE * 5.0, 0.4, 0.35, 0.85], "claw": [Color("ddd0a8"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
+	&"lunarch": {
+		"main": [null, FUR, 0.6, 0.9, 0.0], "belly": [Color("eae6f2"), FUR, 0.5, 0.9, 0.0], "dark": [Color("3a3468"), FUR, 0.6, 0.9, 0.0],
 		"accent": [Color("e6dfd0"), Vector3.ONE * 2.5, 0.6, 0.65, 0.0], "metal": [Color("d8ac50"), Vector3.ONE * 5.0, 0.4, 0.35, 0.85], "claw": [Color("ddd0a8"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
 	&"starstag": {
 		"main": [Color("6c81a4"), FUR, 0.6, 0.9, 0.0], "belly": [Color("eef0f4"), FUR, 0.5, 0.9, 0.0], "dark": [Color("2c3856"), FUR, 0.6, 0.9, 0.0],
@@ -1310,6 +1318,13 @@ func _r_tidemoth() -> void:
 	model.tail.assign([t0])
 
 
+## Astrarch (step 331, R4-20) — the Star Royal: the Starstag's frame at war scale (the game scales it x2.6,
+## Astrarch.MODEL_SCALE), the same rig; its Blender mesh adds a crown of gold-and-starlight tines (named "crown": it
+## goes dark when the crown breaks). Without the mesh the boss draws a ring of spikes itself.
+func _r_astrarch() -> void:
+	_r_starstag()
+
+
 ## Starstag (step 305, R4-09) — the Star guard: a tall, slender stag of pale blue-grey with a star-field
 ## coat (white points along the flank) and branching antlers that end in star nodes (glowing balls).
 ## About 2.1 m with its antlers.
@@ -1508,6 +1523,28 @@ func _r_gloam_matriarch() -> void:
 		var a := (k - 2) * 0.42
 		part(hd, "cone", Vector3(0.16, 0.42, 0.16), Vector3(sin(a) * 0.42, 0.34, 0.12 + cos(a) * 0.08), accent,
 			Vector3(-25, rad_to_deg(a), 0))                                                    # the queen's frill
+
+
+## Lunarch (step 330, R4-18) — the Moon Royal: the Tidemoth's frame (the game scales it x3.2, Lunarch.MODEL_SCALE) with a
+## crescent over each wing and a glowing moon-disk on its back (nodes named "disk": hidden when it shatters).
+func _r_lunarch() -> void:
+	_r_tidemoth()
+
+
+func _lunarch_extras() -> void:
+	var h := model.hips
+	var disk := Node3D.new()
+	disk.name = "disk"
+	h.add_child(disk)
+	var made: Array = []
+	made.append(part(disk, "ball", Vector3(0.62, 0.1, 0.62), Vector3(0, 0.42, 0.1), glow))                     # the moon-disk
+	made.append(part(disk, "ball", Vector3(0.36, 0.12, 0.36), Vector3(0, 0.5, 0.1), accent))
+	for side in [1.0, -1.0]:
+		made.append(part(h, "pill", Vector3(0.05, 0.9, 0.05), Vector3(0.95 * side, 0.12, 0.05), accent, Vector3(0, 0, 70 * side)))   # crescent edge
+		made.append(part(h, "ball", Vector3(0.5, 0.05, 0.3), Vector3(0.8 * side, 0.1, -0.1), dark))
+	for mi: MeshInstance3D in made:   # tracked slot materials, like the art's (variant tints and flashes reach them)
+		mi.set_surface_override_material(0, mi.material_override)
+		mi.material_override = null
 
 
 ## Specimen Zero (step 247, R3-16) — the Crucible's boss: a hunched grafted creature locked in a containment harness

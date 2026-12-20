@@ -397,3 +397,42 @@ crossing rather than the only one (R3-17 can sink the quarters' edges if the fig
   `KILLS specimen_zero`, `DUNGEON_MODE` / `DUNGEON_TIME crucible` (unit-tested).
 Bot: `check.sh --region aetherworks --at boss` starts at the lift's landing at the Crucible's top level and fights it,
 turning the north-east prism east in the Breach (`_zero_phase`).
+
+## The Astrarch (step 331, plan row R4-20)
+The Starfall Sanctum's Royal (`Astrarch`, `scripts/enemies/astrarch.gd`; plan [PLAN-region4](../PLAN-region4.md) "The Royals"): a
+stag whose body is a constellation, alone in the sanctum's star-map arena M (9 x 8 cells, 45 x 40 m; six star nodes on a
+13 m ring). Thunder. **At least 1.3x Specimen Zero**: HP x`AS_HP_MULT` 3.3 (Zero 2.5, measured x1.32 at the same level), every
+blow x`AS_DMG_MULT` 1.6 (Zero 1.2); `tools/boss_hits.gd -- boss=astrarch` prints both. All numbers: `Tuning.AS_*` / `RK_*`.
+- **Moves are kit moves** (GDD 18 "Boss move kit"), so the Zenith Sovereign borrows them without the Astrarch: `StarfallMove`
+  (red rings close 1.2 s, never shortened; stars land; each crater is a `StarCrater`: a Starhook anchor for 6 s and a
+  burning star the pull can take for the first 3 s), `ConstellationLines` (lines between the nodes go live `at_once` at a
+  time: 3 intact, 2 once the crown is broken; the first group is low, then tall, alternating; each group is warned 0.8 s, lives 1 s,
+  the next one's warning overlaps it; a group's lines freeze where the nodes were when it was warned) and `CometCharge`
+  (its own use: `to_wall`, so the lane runs on to the wall, and `pin_needs_wall`: only a miss that ends at the wall pins).
+  Their inputs are fields (a node-point Callable, counts, `on_star_pulled`), not host methods; the trickle runs as a second
+  `StarfallMove` with `kneel` 0 and no opening of its own.
+- **Openings its own moves create:** the kneel after Starfall (2 s) and the pinned antlers after a missed Comet Charge (1.6 s):
+  x1.5 damage, break gauge x2. A topple (gauge full: 10% of the base HP, 25% more each time) lasts 5 s, never mid-move.
+- **Breakable part: the antler crown** (12% of the base HP). Struck while it is pinned or toppled, or by a **burning star the
+  Starhook pulled from a crater** (the pull wins over the zip while the star is hot; it flies to the crown: half the crown and
+  3% of max HP). Broken: lines go live two at a time.
+- **Phases (1 / 0.65 / 0.3):** 1 Starfall; 2 The Turning (the nodes circle the rim, 0.16 rad/s: `nodes_moved` turns the sanctum's
+  discs and glyph lines); 3 Meteor Shower (a trickle of two stars every 4 s, even while it kneels).
+- **Drop:** the Star seal (`quests_done[seal_starfall]`), a Star Core (`Tuning.STAR_CORE`; a second and a chest roll for a
+  broken crown), Epic or better on the first clear, its uniques Comet Tail and Star Chart. Counters `astrarch`, `astrarch_crown`.
+- **Bot:** `check.sh --region skyreach --at star` fights it after the route (the bot pulls burning stars it passes); the boss
+  room is an ordinary `_ambush("M", &"boss")`.
+## The Lunarch (step 330, plan row R4-18; the Moon Royal of the Moonwell Sanctum)
+A vast moon moth (the Tidemoth's frame, x3.2, with crescents and a glowing moon-disk on its back) over the sanctum's five
+isles. `Lunarch` (`scripts/enemies/lunarch.gd`) is the host of the Royal move kit (`BossMove`): **Gravity Well**
+(`gravity_well.gd`) and **Tide Ring** (`tide_ring.gd`) are kit moves, so the Zenith Sovereign can borrow them; Mirror Phase is its own.
+- **Gravity Well:** a violet ring with a red core under you for 1.0 s, a 2 s pull you can out-walk (3 m/s), a 0.5 s push that hurts in the core only.
+- **Tide Ring:** a ring fills outward from the moth for 0.9 s, then a low wave runs out; it hurts feet under 0.6 m in its band (jump it; in low gravity a jump floats clear). Two at once in phase 3 (the second 1.1 s behind the first).
+- **Mirror Phase** (phases 2-3): two moon copies (`MoonCopy`, an `Enemy` puppet that pays nothing) fly in; each draws a red lane and dashes down it; they take no damage (a spark). The real moth casts a shadow on the floor; the copies have none; with the Sunlens in the bag the copies are drawn as ghosts at once.
+- **Opening its own move creates:** after a Tide Ring the wings fold and it sinks to the isle for 2.5 s (x1.5 damage, break gauge x2). A full gauge topples it for 5 s.
+- **Breakable part: the moon-disk** (12% of base HP). Its star anchor over the back is live only while the moth is open: hook up and strike from there (a blow from 2 m up or more reaches the disk). Broken: no more Mirror Phase, and one more `chest` roll.
+- **Phases (1 / 0.65 / 0.3):** Waxing; Gibbous (the four arena bridges stay solid 60% as long, and it flies between isles by a lerp, never a cut); Full Moon (low gravity over every isle, two Tide Rings).
+- **No move pushes or drags a player off an isle:** the kit asks the host (`move_shove`), and the Lunarch stops a shove at each isle's warn line (`Lunarch.WARN_INSET`), and does nothing on a bridge.
+- **Stats:** the Specimen Zero row with HP x `Tuning.LUNARCH_HP_MULT` (3.25 = its 2.5 x 1.3) and strength x1.3; Water blows. Kit numbers: `Tuning.RK_WELL_*`, `RK_TIDE_*`.
+- **Drops:** its `boss` table (Epic or better on the first clear), a **Moon Seal** (`Tuning.MOON_SEAL`, and the `seal_moonwell` flag the citadel reads), one more roll for a broken disk; two unique relics (Tide Glass, Moon Mantle) roll as every boss's. Counters `lunarch`, `disk_broken`.
+- **Check:** unit test `test_step330.gd`; bot `check.sh --region skyreach --at moon` (the bot fights it on the centre isle; it cannot hook the disk, so the disk is covered by the unit test).

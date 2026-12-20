@@ -98,6 +98,8 @@ var board_gate: PuzzleGate
 var crater_stars: Array[StarHazard] = []
 var gaps: Array[StarHazard] = []
 var arena_nodes: Array[Node3D] = []
+var arena_lines: Array[MeshInstance3D] = []   # one per ARENA_PAIRS entry, redrawn when the Astrarch turns the nodes
+var astrarch_room: AmbushRoom   # step 331 (R4-20): the Astrarch's arena (M)
 var hall_room: AmbushRoom
 var hex_room: AmbushRoom
 var board_room: AmbushRoom
@@ -177,7 +179,7 @@ func _build() -> void:
 	_build_arena()
 	_urns("N")
 	_seal_secrets()
-	rooms = [hall_room, hex_room, board_room]
+	rooms = [hall_room, hex_room, board_room, astrarch_room]
 	_cloud_sea()
 	dressing = DungeonDressing.build(self, layout, DRESSING, _keep_clear(), hash(ID) + int(mode))
 	_sky_props()
@@ -291,17 +293,24 @@ func _build_secret_content() -> void:
 # --- The arena (R4-20 builds the Astrarch's fight on it) ------------------------------------------------------
 
 ## Where the six star nodes sit, round `centre` (arena centre): the first points north, then clockwise.
-static func arena_node_points(centre: Vector3) -> Array[Vector3]:
+static func arena_node_points(centre: Vector3, turn: float = 0.0) -> Array[Vector3]:
 	var out: Array[Vector3] = []
 	for k in 6:
-		var a := -PI * 0.5 + TAU * k / 6.0
+		var a := -PI * 0.5 + TAU * k / 6.0 + turn
 		out.append(centre + Vector3(cos(a), 0, sin(a)) * ARENA_RADIUS)
 	return out
 
 
 func _build_arena() -> void:
 	var c := layout.room_center("M")
-	_map_rect(c, layout.room_size("M"), "boss")
+	# The Astrarch (step 331, R4-20; GDD 18), alone in the arena (a placed NORMAL entry: no padding adds). Built without moving the
+	# dungeon's random stream (an ambush draws a seed), as the Crucible's boss room.
+	var rng_state := rng.state
+	astrarch_room = _ambush("M", &"boss", [
+		[{"kind": "Astrarch", "count": 1, "at": Astrarch.START, "variant": Enums.Variant.NORMAL}],
+	], "boss")
+	rng.state = rng_state
+	astrarch_room.level_bonus = 3
 	var pts := arena_node_points(c)
 	var glyph := SkyKit.material("glyph")
 	for pr in ARENA_PAIRS:
@@ -315,6 +324,7 @@ func _build_arena() -> void:
 		line.position = (a + b) * 0.5 + Vector3(0, 0.03, 0)
 		add_child(line)
 		line.look_at_from_position(line.position, b + Vector3(0, 0.03, 0), Vector3.UP)
+		arena_lines.append(line)
 	for p in pts:
 		var n := Node3D.new()
 		n.position = p
@@ -329,6 +339,20 @@ func _build_arena() -> void:
 		n.add_child(disc)
 		add_child(n)
 		arena_nodes.append(n)
+
+
+## The Astrarch turns the nodes round the rim (phase 2): the discs and the glyph lines follow.
+func set_arena_angle(turn: float) -> void:
+	var c := layout.room_center("M")
+	var pts := arena_node_points(c, turn)
+	for i in mini(pts.size(), arena_nodes.size()):
+		arena_nodes[i].position = pts[i]
+	for k in mini(ARENA_PAIRS.size(), arena_lines.size()):
+		var a: Vector3 = pts[ARENA_PAIRS[k][0]]
+		var b: Vector3 = pts[ARENA_PAIRS[k][1]]
+		var line := arena_lines[k]
+		(line.mesh as BoxMesh).size = Vector3(0.35, 0.04, a.distance_to(b))
+		line.look_at_from_position((a + b) * 0.5 + Vector3(0, 0.03, 0), b + Vector3(0, 0.03, 0), Vector3.UP)
 
 
 ## The return portal waits in the arena for the Astrarch's fall (R4-20 calls it).

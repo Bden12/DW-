@@ -896,7 +896,7 @@ func _try_hook() -> void:
 	if not is_inside_tree() or not progress.owns_tool(ToolItem.STARHOOK):
 		return
 	var a := Starhook.pick(get_world_3d(), global_position, -global_transform.basis.z.slide(Vector3.UP).normalized(),
-		get_tree().get_nodes_in_group(StarAnchor.GROUP), _hook.anchor)
+		get_tree().get_nodes_in_group(StarAnchor.GROUP), _hook.anchor if is_instance_valid(_hook.anchor) else null)
 	if a == null:
 		return
 	_hook.begin(a, global_position)
@@ -917,7 +917,7 @@ func _end_hook() -> void:
 
 ## The anchor the Starhook is flying to or hanging from (null when idle), and whether it is hanging.
 func hook_anchor() -> StarAnchor:
-	return _hook.anchor
+	return _hook.anchor if is_instance_valid(_hook.anchor) else null   # a crater's anchor may expire mid-hang (step 331)
 
 
 func hook_hanging() -> bool:
