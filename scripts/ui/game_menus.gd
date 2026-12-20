@@ -95,7 +95,9 @@ static func _bag_root(menu: MenuScreen, player: PlayerController, scene: Node = 
 		else:
 			out.append({"text": "(nothing worn)", "desc": "Nothing worn. Pick one from your bag.", "tag": label.to_upper(),
 				"icon": "core" if slot == ArmorDef.Slot.CORE else "board", "action": go})
-	out.append({"text": player.relic.display_name if player.relic else "(no relic)", "tag": "RELIC 1", "icon": "relic",
+	var off1: bool = player.relic != null and not player.relic.active_for(player.weapon)   # a word besides the colour
+	out.append({"text": ("(inactive) " if off1 else "") + player.relic.display_name if player.relic else "(no relic)",
+		"tag": "RELIC 1 · INACTIVE" if off1 else "RELIC 1", "icon": "relic",
 		"color": UiStyle.GOLD, "desc": _relic_desc(player, player.relic) if player.relic else "Reshapes the %s weapon in hand. You choose; each weapon remembers its own." % Enums.WEAPON_TYPE_NAMES[player.weapon.type],
 		"action": func(): menu.push("Relic 1: %s weapons" % Enums.WEAPON_TYPE_NAMES[player.weapon.type], func(): return _relic_page(player))})
 	var open2 := RelicDef.slot2_open(player.progress)
