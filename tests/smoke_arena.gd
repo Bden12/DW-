@@ -645,6 +645,10 @@ func _field_phase(player: PlayerController) -> void:
 	if arena.zone == "field" and arena.outdoor > 0.99:
 		field_outdoor_light = true
 	_cycle_weapons(player)
+	if player.is_hooked() and _fwp < _field_route.size() and _field_route[_fwp].get("action", "") == "hook":
+		if _hook_bot.step(player, _field_route[_fwp], _last_delta, _walk_to):   # step 321: no fight or pickup mid-chain
+			_fwp += 1
+		return
 	var nearest := _nearest_enemy(player, 22.0)
 	if nearest:
 		_fight(player, nearest)
@@ -1209,6 +1213,8 @@ func _progress_watch(player: PlayerController) -> bool:
 		return false
 	var target = _field_route[_fwp] if phase == "field" and _fwp < _field_route.size() else (_route[_wp] if phase == "dungeon" and _wp < _route.size() else "")
 	print("FAIL stalled in %s at waypoint %d (%s): %s; heading for %s; nav %s" % [phase, _fwp if phase == "field" else _wp, pos, _chasing, str(target).left(160), _nav])
+	print("  menu open %s, paused %s, hooked %s (hanging %s), hook bot phase %s, hooks %d failed %d" % [arena.menu.is_open(),
+		arena.get_tree().paused, player.is_hooked(), player.hook_hanging(), _hook_bot.phase, _hook_bot.hooks, _hook_bot.failed])
 	if phase == "field" and is_instance_valid(arena.field):   # the pack enemies still up near the bot (step 315: a flaky pack stall)
 		for pe in arena.field.pack_enemies:
 			if is_instance_valid(pe) and not pe.is_dead() and _flat_dist(pe.global_position, pos) < 30.0:
@@ -3375,8 +3381,9 @@ func _report_skyreach() -> void:
 	var sky := f as SkyreachField
 	if sky != null:   # step 321 (R4-13): the route's checks
 		var lock := func(k: String) -> String: return sky.sanctum_doors[k].lock_text
-		var on_route: Array = sky.pack_enemies.filter(func(e): return is_instance_valid(e) and not sky.bot_skips(e))
-		var down: int = on_route.filter(func(e): return e.is_dead()).size()
+		var alive: Array = sky.pack_enemies.filter(func(e): return is_instance_valid(e) and not e.is_dead() and not sky.bot_skips(e))
+		var on_route: Array = sky.pack_enemies.filter(func(e): return not is_instance_valid(e) or not sky.bot_skips(e))
+		var down: int = on_route.size() - alive.size()
 		var dawn_door: DungeonDoor = sky.sanctum_doors["sun"]
 		checks["%s: the Starhook was won at the altar" % region_key] = arena.progress.owns_tool(ToolItem.STARHOOK)
 		checks["%s: the zip, chain and Dawn chains were hooked (%d hooks, %d retries)" % [region_key, _hook_bot.hooks, _hook_bot.failed]] = _hook_bot.hooks >= 6
@@ -3384,7 +3391,7 @@ func _report_skyreach() -> void:
 			and arena.progress.quests_done.has(SkyreachField.TRIAL_FLAG)
 		checks["%s: Dawn's door is open; Moonwell's and Starfall's stay shut" % region_key] = lock.call("sun") == "" \
 			and lock.call("moon") != "" and lock.call("star") != ""
-		checks["%s: the packs on the route are down (%d/%d)" % [region_key, down, on_route.size()]] = down == on_route.size() and on_route.size() >= 5
+		checks["%s: the packs on the route are down (%d/%d)" % [region_key, down, on_route.size()]] = alive.is_empty() and on_route.size() >= 5
 		checks["%s: chests opened (%d), blooms harvested (%d)" % [region_key, field_chests, blooms_harvested]] = field_chests >= 5 and blooms_harvested >= 3
 		checks["%s: the bot reached Dawn's door" % region_key] = _flat_dist(arena.player.global_position, dawn_door.global_position) < 8.0
 		checks["%s: nothing fell into the cloud sea unhurt-by-rule (falls %d)" % [region_key, sky.gap.falls]] = sky.gap.falls <= 3

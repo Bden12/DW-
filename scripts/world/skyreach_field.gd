@@ -685,6 +685,7 @@ func route() -> Array:
 	out.append({"at": l.center_v(_nearest(l.find("p"), Vector2i(36, 38))), "action": "pack"})
 	ev_near.call(Vector2i(40, 33), 8.0)
 	out.append({"at": l.center_v(_nearest(l.find("g"), Vector2i(43, 40))) + west, "action": "bloom"})
+	out.append({"at": l.center_v(_nearest(l.find("$"), Vector2i(30, 36))) + front, "action": "chests"})
 	out.append({"at": waystone.position + Vector3(0, 0, 2.2), "action": "waystone"})
 	# The Starhook trial: altar, zip, chain, the courtyard and the pull, the gate and home
 	walk.call(Vector2i(33, 40))

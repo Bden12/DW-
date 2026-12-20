@@ -52,7 +52,7 @@ func _process(_delta: float) -> bool:
 	if frames == 1:
 		# The camp is its own area: go through the Realm Portal so the region (field + Spire) is
 		# loaded. On the first frame, once the arena's _ready has built its menus.
-		var id: StringName = AetherworksField.ID if view.begins_with("aw_") else (GloamfenField.ID if _gloamfen() else SaltmereFlats.ID)
+		var id: StringName = SkyreachField.ID if view.begins_with("sky_") else AetherworksField.ID if view.begins_with("aw_") else (GloamfenField.ID if _gloamfen() else SaltmereFlats.ID)
 		var def := RegionDef.by_id(id)
 		if def.unlock_after != &"" and not arena.progress.dungeon_records.has(def.unlock_after):
 			arena.progress.dungeon_records[def.unlock_after] = {"best_time": 600.0, "best_mode": 0}   # open the region for the shot (no save)
@@ -222,6 +222,15 @@ func _process(_delta: float) -> bool:
 				arena.rig.yaw = deg_to_rad(25.0)
 				arena.apply_look(1.0)
 
+			"sky_hub", "sky_trial", "sky_aerial", "sky_dawn":
+				# Step 321 Skyreach views: [col, row, distance, pitch, yaw].
+				var sv: Array = {"sky_hub": [40, 38, 34.0, 36.0, 15.0], "sky_trial": [24, 41, 22.0, 34.0, 20.0],
+					"sky_aerial": [40, 30, 170.0, 60.0, 0.0], "sky_dawn": [40, 14, 30.0, 32.0, 10.0]}[view]
+				at = l.center(sv[0], sv[1])
+				arena.rig.distance = sv[2]
+				arena.rig.pitch_degrees = sv[3]
+				arena.rig.yaw = deg_to_rad(sv[4])
+				arena.apply_look(1.0)
 			"aw_dock", "aw_gardens", "aw_dome", "aw_range", "aw_yard":
 				# Step 229 Grounds look views: [col, row, distance, pitch, yaw].
 				var av: Array = {"aw_dock": [16, 45, 22.0, 34.0, 20.0], "aw_gardens": [9, 28, 18.0, 36.0, 15.0],
