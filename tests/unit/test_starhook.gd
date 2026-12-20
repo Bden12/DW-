@@ -100,9 +100,11 @@ func test_jolt_and_bind_let_go_and_hit_during_flight() -> void:
 		pc.queue_free()
 	var pc2 := _player()
 	var hp := pc2.hp
-	pc2._hook.begin(_anchor(Vector3(0, 4, -9)), pc2.global_position)
+	var a2 := _anchor(Vector3(0, 4, -9))
+	pc2._hook.begin(a2, pc2.global_position)
 	pc2.take_damage(10.0) if pc2.has_method("take_damage") else null
 	check(pc2.hp <= hp, "being hooked is no invulnerability")
+	a2.free()
 	pc2.queue_free()
 
 
