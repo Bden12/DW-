@@ -53,6 +53,8 @@ var tag: StringName = &""
 var hits := 0
 var falls := 0
 var hang := LOWGRAV_HANG
+## The Lunarch's phase 2 (R4-18): a bridge stays solid for this share of its usual time; the warning and the gap never shorten.
+var solid_scale := 1.0
 ## BRIDGE only (step 323): a span that is never there (the Moonwell's veil chasm): it still catches a fall.
 var chasm := false
 
@@ -127,8 +129,12 @@ func well_period() -> float:
 	return WELL_REST * _dead() + WELL_PULL + WELL_PUSH
 
 
+func _solid() -> float:
+	return BRIDGE_SOLID * solid_scale
+
+
 func bridge_period() -> float:
-	return BRIDGE_SOLID + BRIDGE_WARN + BRIDGE_GONE
+	return _solid() + BRIDGE_WARN + BRIDGE_GONE
 
 
 func tide_travel() -> float:
@@ -171,9 +177,9 @@ func look() -> StringName:
 				return &"idle"
 			return &"warn" if u < rest + WELL_PULL else &"live"
 		Kind.BRIDGE:
-			if u < BRIDGE_SOLID:
+			if u < _solid():
 				return &"idle"
-			return &"warn" if u < BRIDGE_SOLID + BRIDGE_WARN else &"live"
+			return &"warn" if u < _solid() + BRIDGE_WARN else &"live"
 		Kind.TIDE:
 			var rest := TIDE_REST * _dead()
 			if u < rest:
@@ -326,7 +332,7 @@ func seconds_until_live() -> float:
 		Kind.WELL:
 			start = WELL_REST * _dead() + WELL_PULL
 		Kind.BRIDGE:
-			start = BRIDGE_SOLID + BRIDGE_WARN
+			start = _solid() + BRIDGE_WARN
 		Kind.TIDE:
 			start = TIDE_REST * _dead() + TIDE_WARN
 		_:
@@ -509,7 +515,7 @@ func _animate(_delta: float) -> void:
 			_rim.visible = l == &"warn"
 			_foot.visible = l != &"idle"   # where it comes back to: a pale dashed outline, in the gap
 			if l == &"warn":
-				GroundFx.set_param(_rim, &"progress", clampf((u - BRIDGE_SOLID) / BRIDGE_WARN, 0.0, 1.0))
+				GroundFx.set_param(_rim, &"progress", clampf((u - _solid()) / BRIDGE_WARN, 0.0, 1.0))
 		Kind.TIDE:
 			var r := wave_radius()
 			_wall.visible = r > 0.0
@@ -537,7 +543,7 @@ func pose(state: String) -> void:
 		Kind.WELL:
 			_t = {"idle": 1.0, "warn": WELL_REST + WELL_PULL * 0.6, "live": WELL_REST + WELL_PULL + 0.1}.get(state, 1.0)
 		Kind.BRIDGE:
-			_t = {"idle": 1.0, "warn": BRIDGE_SOLID + BRIDGE_WARN * 0.5, "live": BRIDGE_SOLID + BRIDGE_WARN + 0.5}.get(state, 1.0)
+			_t = {"idle": 1.0, "warn": _solid() + BRIDGE_WARN * 0.5, "live": _solid() + BRIDGE_WARN + 0.5}.get(state, 1.0)
 		Kind.TIDE:
 			_t = {"idle": 0.5, "warn": TIDE_REST + TIDE_WARN * 0.6, "live": TIDE_REST + TIDE_WARN + 0.8}.get(state, 0.5)
 	_apply_body()

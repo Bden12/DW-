@@ -37,6 +37,9 @@ class Host:
 	func move_add_piece(_n: Node) -> void:
 		pass
 
+	func move_shove(_p, _v: Vector3) -> void:
+		pass
+
 
 class Still:
 	extends BossMove
