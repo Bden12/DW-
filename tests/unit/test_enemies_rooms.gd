@@ -7,7 +7,7 @@ func test_roster_has_all_five_roles_covered() -> void:
 		var d: Dictionary = SliceContent.ENEMIES[k]
 		check(d.has("role") and d.has("element") and d.stats.size() == 7 and d.growth.size() == 7, "%s is complete" % k)
 		roles[d.role] = true
-	eq(SliceContent.ENEMIES.size(), 29)   # step 67: + Warden, Mender; step 125: + Sporewing, Hollowstump; step 126: + Bogmarshal; step 127: + Gloomtoad, Leechling; step 128: + Rootstalker; step 222: + Voltoad, Splicerling, Cablestalker; step 221: + Sentry, Bulwark; step 225: + Overseer, Guard Drone, Repair Drone; step 289: + Brood Frog
+	eq(SliceContent.ENEMIES.size(), 32)   # step 67: + Warden, Mender; step 125: + Sporewing, Hollowstump; step 126: + Bogmarshal; step 127: + Gloomtoad, Leechling; step 128: + Rootstalker; step 222: + Voltoad, Splicerling, Cablestalker; step 221: + Sentry, Bulwark; step 225: + Overseer, Guard Drone, Repair Drone; step 289: + Brood Frog; step 304: + Aurorawing, Zenith Marshal, Starmote
 	for r in ["melee", "caster", "ranged", "support", "commander"]:
 		check(roles.has(r), "role %s exists" % r)
 

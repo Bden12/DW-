@@ -72,6 +72,8 @@ var disk_slot: int = 0
 var terrain_mult: float = 1.0
 var _terrain_t: float = 0.0
 var _shove := Vector3.ZERO
+var _lowg := 1.0                   # a low-gravity zone's hang multiplier (MoonHazard), held for _lowg_t
+var _lowg_t := 0.0
 ## Guard: whether the shield is up, the parry window left, time since the block press, and
 ## time since the last parry window opened.
 var guarding := false
@@ -792,13 +794,15 @@ func _physics_process(delta: float) -> void:
 ## before landing still jumps, letting go early cuts the jump short, a little hang at the top and
 ## a heavier fall (Tuning "Player feel").
 func _update_jump(delta: float) -> void:
+	_lowg_t = maxf(_lowg_t - delta, 0.0)
 	if is_on_floor():
 		_coyote = Tuning.JUMP_COYOTE
 		_airborne = false
 		velocity.y = 0.0
 	else:
 		_coyote = maxf(_coyote - delta, 0.0)
-		velocity.y -= MoveFeel.gravity(GRAVITY, velocity.y, _airborne) * delta
+		var hang := _lowg if _lowg_t > 0.0 else 1.0
+		velocity.y -= MoveFeel.gravity(GRAVITY, velocity.y * hang, _airborne) / (hang * hang) * delta
 	if _launch > 0.0:
 		# Thrown up (a spore vent): applied here, after the floor zeroes the fall speed, and never
 		# cut short by letting go of jump.
@@ -815,7 +819,7 @@ func _update_jump(delta: float) -> void:
 	else:
 		_jump_buf = maxf(_jump_buf - delta, 0.0)
 	if _jump_buf > 0.0 and _coyote > 0.0 and not guarding and _jolt_t <= 0.0:
-		velocity.y = Tuning.JUMP_SPEED
+		velocity.y = Tuning.JUMP_SPEED / (_lowg if _lowg_t > 0.0 else 1.0)   # low gravity: same height, longer hang
 		_coyote = 0.0
 		_jump_buf = 0.0
 		_jump_cut_done = false
@@ -897,6 +901,18 @@ func hook_hanging() -> bool:
 ## True while the Starhook flies or hangs you (tests, the bot).
 func is_hooked() -> bool:
 	return _hook.active()
+
+
+## A low-gravity zone (MoonHazard): for the next 0.25 s jumps hang `hang` times as long and peak at the same
+## height (jump speed / hang, gravity / hang squared). Zones call it every tick; leaving one lets it lapse.
+func set_low_gravity(hang: float) -> void:
+	_lowg = hang
+	_lowg_t = 0.25
+
+
+## The hang multiplier now in force (1.0 outside a zone; tests read it).
+func low_gravity() -> float:
+	return _lowg if _lowg_t > 0.0 else 1.0
 
 
 ## Thrown straight up at `vy` m/s (a spore-vent lift; step 124). Applied on the next jump update.

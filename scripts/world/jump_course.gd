@@ -28,6 +28,9 @@ const PIT := Color(0.02, 0.02, 0.03)
 var platforms: Array[JumpPlatform] = []
 var links: Array[Dictionary] = []          # {from, to, kind: "jump" | "lift", optional}
 var pool := Rect2()                         # local XZ
+## A course inside a MoonHazard low-gravity zone: its landings are `low_gravity` times deeper (the longer hang
+## carries a jump further), the gap and rise caps stay (the apex is unchanged).
+var low_gravity := 1.0
 var pool_y := 0.0                           # local height of the pool bed
 var fall_kind := "water"                    # "water" (Poison), "coolant" (Chill) or "pit" (nothing): what a fall adds
 var falls := 0
@@ -507,8 +510,9 @@ func validate(hazard_rects: Array = []) -> Array[String]:
 			out.append("%s: gap %.2f m (max %.2f)" % [name, m.gap, max_gap])
 		if m.rise > Tuning.JUMP_RISE_MAX + 0.001:
 			out.append("%s: rise %.2f m (max %.2f)" % [name, m.rise, Tuning.JUMP_RISE_MAX])
-		if m.depth < Tuning.JUMP_LAND_DEPTH - 0.001:
-			out.append("%s: landing %.2f m deep (min %.2f)" % [name, m.depth, Tuning.JUMP_LAND_DEPTH])
+		var need_depth: float = Tuning.JUMP_LAND_DEPTH * low_gravity
+		if m.depth < need_depth - 0.001:
+			out.append("%s: landing %.2f m deep (min %.2f)" % [name, m.depth, need_depth])
 	for k in links.size():
 		for end in [links[k].from, links[k].to]:
 			var r := _rect_toward(end, platforms[links[k].to if end == links[k].from else links[k].from]._home)
