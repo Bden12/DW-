@@ -99,6 +99,9 @@ const SOUNDS := {
 	# Step 304 (R4-07): Ascended batch 2. The Aurorawing's curtain chime, the Zenith Marshal's drum and banner chime,
 	# a Starmote's glassy drain and its flare.
 	"aurora_chime": 1.1, "zenith_drum": 0.8, "zenith_chime": 0.7, "star_drain": 0.3, "star_flare": 0.7,
+	# Step 312 (R4-08): Ascended batch 3. The Comet Toad's whoosh and its crater impact, the Voidstalker's moonlight hum and
+	# burst, the Prism Sentry's charging whine and its beam.
+	"comet_whoosh": 0.7, "comet_impact": 0.9, "moon_hum": 1.0, "moon_burst": 0.7, "prism_charge": 1.1, "prism_beam": 0.6,
 	# Step E (GDD 14 How hazards look and sound): each hazard state has its own sound.
 	"shock_hum": 1.8, "shock_crackle": 0.95, "shock_zap": 1.6, "shock_tick": 0.18,
 	# Step 279 (B5): a laser charging, a hum that climbs to a whine before the beam fires.
@@ -1346,6 +1349,37 @@ static func render(name: String, variant: int = 0) -> PackedFloat32Array:
 			_chirp(buf, 0.0, j.call(2400.0), j.call(500.0), 0.18, 0.3)
 			_noise_band(buf, rng, 0.0, j.call(0.3), 1500.0, 7000.0, 0.25)
 			_ring(buf, 0.04, j.call(1320.0), 0.25, 0.2)
+		"comet_whoosh":
+			# A toad springing skyward: a low croak, then a rising rush of air that thins into a whistle.
+			_thump(buf, j.call(120.0), 60.0, j.call(0.12), 0.7)
+			_sweep_air(buf, rng, 0.04, j.call(0.6), j.call(500.0), j.call(2600.0), 0.3)
+			_chirp(buf, 0.1, j.call(300.0), j.call(1500.0), 0.4, 0.18)
+		"comet_impact":
+			# A comet landing: a crack, a deep boom, a hiss of embers and a ring of cooling stone.
+			_transient(buf, rng, j.call(0.004), 2600.0, 0.9)
+			_thump(buf, j.call(80.0), 36.0, j.call(0.3), 1.0)
+			_noise_band(buf, rng, 0.0, j.call(0.5), 600.0, 4200.0, 0.3)
+			_ring(buf, 0.06, j.call(420.0), 0.5, 0.2)
+		"moon_hum":
+			# Moonlight running under the floor: a cold, pure hum that wavers, with a thin glassy shimmer on top.
+			var mf: float = j.call(196.0, 0.04)
+			_modal(buf, mf, [1.0, 2.0, 3.01], [0.7, 0.5, 0.3], [0.9, 0.6, 0.4])
+			_sweep_air(buf, rng, 0.0, j.call(0.9), j.call(3000.0), j.call(5200.0), 0.1)
+		"moon_burst":
+			# Coming up out of the light: a soft thud and a bright upward shimmer.
+			_thump(buf, j.call(110.0), 50.0, j.call(0.14), 0.7)
+			_chirp(buf, 0.02, j.call(600.0), j.call(2200.0), 0.3, 0.2)
+			_noise_band(buf, rng, 0.0, j.call(0.2), 1800.0, 6000.0, 0.2)
+		"prism_charge":
+			# A lens charging: a hum that climbs steadily and brightens, ending on a held pure tone.
+			_chirp(buf, 0.0, j.call(300.0), j.call(1800.0), 1.0, 0.3)
+			_modal(buf, j.call(1800.0, 0.03), [1.0, 2.0], [0.4, 0.3], [0.2, 0.15])
+		"prism_beam":
+			# A bolt of focused light: a sharp zap, a sustained bright crackle and a bell on the bounce.
+			_transient(buf, rng, j.call(0.003), 5000.0, 0.8)
+			_chirp(buf, 0.0, j.call(2800.0), j.call(900.0), 0.3, 0.3)
+			_noise_band(buf, rng, 0.0, j.call(0.3), 2500.0, 8000.0, 0.22)
+			_ring(buf, 0.12, j.call(1976.0), 0.3, 0.18)
 		"bog_drum":
 			# The order drum, waterlogged: a soft low boom through wet skin, a slap, a second
 			# duller beat, and a squelch of mud under it.

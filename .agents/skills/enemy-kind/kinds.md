@@ -120,3 +120,10 @@ that can repeat (`Enemy.grab_free`: not while Bound, a grace after), or two of t
 (`fen_*`) name their commander with `commander_kind`; never write `"Warcaller"` in recipe or test code, use
 `EnemyProfiles.is_commander`. Unit tests move no bodies: check a travel's end (`_travel` dir × speed × left), not
 the position.
+
+## Region 4's Ascended batch 3 (step 312, R4-08)
+Comet Toad / Voidstalker / Prism Sentry evolve Voltoad / Cablestalker / Sentry (`family: ""`; Prism Sentry also `plates: 0`). Pieces to copy:
+- Out of reach mid-move: `_in_air` (like `buried`, but no ripple; `hit_radius()` < 0, children hidden by `_comet_hidden`). `Enemy._comet_*`: crouch tell, a faint ring follows at `comet_speed` within `comet_range`, then locks into a red `AttackTelegraph.circle` (`comet_lock`) whose `landed` lands it; `stun()` calls `_comet_end`. The crater is a timed `StarAnchor`.
+- A drag that respects edges: `_edge_goal` probes 16 directions with `_floor_at` (a ray down; tests set `floor_probe`), `drag_run(edge, drag, pad)` stops `edge_pad` m short, and `_cable_step` re-probes ahead. Voidstalker also counts in `Encounter.roots_allowed` (Bind rule).
+- A beam that bounces: `_prism` traces with `SunLens.trace` (mirrors group `SunLens.MIRRORS`), draws one red line per leg, damages on the drawn legs, then traces again at fire time: a leg back through the Sentry is a backfire (damage + stun). A Blind status at fire time fizzles the shot.
+

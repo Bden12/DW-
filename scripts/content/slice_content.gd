@@ -813,6 +813,18 @@ const ENEMIES := {
 	"Starmote":     {"role": "melee", "element": Enums.Element.NEUTRAL,
 		"stats": [41, 0, 20, 20, 20, 6, 80], "growth": [5.8, 0, 2.0, 1.2, 1.2, 0.3, 1.2],
 		"color": Color(0.82, 0.8, 0.9), "speed": 4.3, "radius": 0.45, "height": 0.95, "reward": 0.5},
+	# Step 312 (PLAN-region4 R4-08): Ascended batch 3, about +20% over Voltoad, Cablestalker and Sentry.
+	# Comet Toad: drops as a comet and leaves a crater anchor. Voidstalker: drags you toward an edge, never off it.
+	# Prism Sentry: a beam that bounces off mirrors.
+	"Comet Toad":   {"role": "melee", "element": Enums.Element.FIRE,
+		"stats": [252, 0, 45, 95, 58, 17, 30], "growth": [28.8, 0, 4.2, 5.2, 3.0, 0.8, 0.6],
+		"color": Color(0.5, 0.42, 0.62), "speed": 2.6, "radius": 0.85, "hit": 1.0, "height": 1.7, "reward": 2.3},
+	"Voidstalker":  {"role": "melee", "element": Enums.Element.DARK,
+		"stats": [137, 0, 38, 70, 46, 14, 52], "growth": [18.7, 0, 3.6, 3.4, 2.3, 0.7, 0.9],
+		"color": Color(0.36, 0.34, 0.52), "speed": 5.8, "radius": 0.55, "height": 1.5, "reward": 1.7},
+	"Prism Sentry": {"role": "ranged", "element": Enums.Element.NEUTRAL,
+		"stats": [132, 0, 41, 84, 43, 12, 30], "growth": [16.8, 0, 3.2, 3.1, 2.2, 0.7, 0.5],
+		"color": Color(0.72, 0.78, 0.86), "speed": 0.0, "radius": 0.58, "height": 1.9, "reward": 1.9},
 	# The Leviathan's brood (GDD 18): a pup rises from an empty well at every 20% of its health.
 	"Spout Pup":    {"role": "ranged", "element": Enums.Element.WATER,
 		"stats": [70, 0, 26, 40, 30, 8, 30], "growth": [9, 0, 2.2, 2.0, 1.5, 0.5, 0.5],
