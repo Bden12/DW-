@@ -457,7 +457,7 @@ func _stilts() -> void:
 				for dz in [-1.4, 1.4]:
 					_mesh_box("post", EnvMaterials.flat(THEME.bark), at + Vector3(dx, 1.2, dz), Vector3(0.25, 2.4, 0.25))
 			_mesh_box("floor", EnvMaterials.flat(THEME.wood), at + Vector3(0, 2.4, 0), Vector3(3.6, 0.2, 3.6))
-		_solid_cylinder(at, 2.0, 2.4)
+		_solid_cylinder(at, 2.0 if i == 1 else 2.6, 2.4)   # legs and ladder stand ~2.6 m out (step 279); the lamp hut keeps 2.0, the stone is beside it
 		_keep.append(at)
 	_stilt_walk(c + offs[0], c + offs[2])
 

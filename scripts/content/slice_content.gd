@@ -728,6 +728,10 @@ const ENEMIES := {
 	"Gloomtoad":    {"role": "melee", "element": Enums.Element.DARK,
 		"stats": [175, 0, 32, 66, 40, 12, 26], "growth": [20, 0, 2.9, 3.6, 2.1, 0.6, 0.5],
 		"color": Color(0.32, 0.38, 0.2), "speed": 2.4, "radius": 0.85, "hit": 1.0, "height": 1.7, "reward": 1.5},
+	# The Matriarch's brood (step 289): a small toad that hops in, bites a little and slows you.
+	"Brood Frog":   {"role": "melee", "element": Enums.Element.DARK,
+		"stats": [26, 0, 12, 12, 12, 4, 70], "growth": [3.5, 0, 1.2, 0.7, 0.7, 0.2, 1.0],
+		"color": Color(0.34, 0.42, 0.2), "speed": 4.4, "radius": 0.42, "height": 0.8, "reward": 0.0},
 	"Leechling":    {"role": "melee", "element": Enums.Element.DARK,
 		"stats": [28, 0, 14, 14, 14, 4, 78], "growth": [4, 0, 1.4, 0.8, 0.8, 0.2, 1.2],
 		"color": Color(0.3, 0.2, 0.28), "speed": 4.2, "radius": 0.45, "height": 0.95, "reward": 0.35},

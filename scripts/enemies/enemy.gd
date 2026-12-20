@@ -1756,6 +1756,8 @@ func _melee() -> void:
 	if to.length() <= _reach() + target.hit_radius() and _facing_angle(to) < 70.0:
 		_deal(target, DamageCalc.physical(0.0, stats.strength * dmg_mult, 0.0, 1.0,
 			target.stats.defense, target.stats.get_res(element)), true)
+		if profile.has("slow_time") and not target.is_dead():   # the Brood Frog's bite: Slow
+			target.apply_status(Enums.Status.CHILL, 0.0, false, float(profile.slow_time))
 		if profile.has("bash_shove") and _state != State.DAZED and target.has_method("shove"):   # a shield bash
 			target.shove(to.normalized() * float(profile.bash_shove))
 	if _state == State.DAZED:   # parried

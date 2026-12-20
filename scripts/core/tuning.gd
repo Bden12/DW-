@@ -87,6 +87,18 @@ const MATRIARCH_BROOD_MAX := 4
 const MATRIARCH_BROOD_COUNT := 2
 const MATRIARCH_BROOD_ALIVE := 4
 const MATRIARCH_HP_MULT := 1.0
+## Her Brood call (step 289, playtest 3 E2): a held croak, then Brood Frogs (small, low damage, each bite
+## slows you MATRIARCH_FROG_SLOW s) come out of the water's edge: MATRIARCH_BROOD[mode] of them, never more
+## than MATRIARCH_FROG_MAX alive, every MATRIARCH_CALL_CD s, never while she is sunk. Her poison blob: every
+## MATRIARCH_BLOB_CD s between leaps she lobs a glob at you (a red circle for MATRIARCH_BLOB_FLIGHT s), leaving
+## a poison puddle MATRIARCH_BLOB_POOL s. The frogs pay nothing.
+const MATRIARCH_BROOD := [3, 4, 5, 6]
+const MATRIARCH_FROG_MAX := 6
+const MATRIARCH_FROG_SLOW := 2.0
+const MATRIARCH_CALL_CD := 18.0
+const MATRIARCH_BLOB_CD := 6.0
+const MATRIARCH_BLOB_FLIGHT := 1.2
+const MATRIARCH_BLOB_POOL := 4.0
 ## Specimen Zero (the Crucible's boss, step 247, R3-16; GDD 18; SpecimenZero): its HP multiplier, the vent after a
 ## sweep by phase (the opening its own move makes: x OPEN_MULT, break gauge x SZ_OPEN_GAUGE, the array in reach from
 ## every side), the long vent a prism beam on the coolant receiver forces, a missed lunge's pin, the emitter array's

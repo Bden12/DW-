@@ -273,6 +273,17 @@ return portal in the arena.
   `items_held`), and `KILLS gloam_matriarch`, `DUNGEON_MODE` / `DUNGEON_TIME blightroot_hollow` read the counters and
   records above (unit-tested).
 
+### Brood call and poison blob (step 289, playtest 3 E2)
+
+Two more moves for the Matriarch, both from her idle (so never while she is sunk) and neither in the rotation:
+- **Brood call** every `MATRIARCH_CALL_CD` (18 s, first at 7 s): a held croak (`CALL_TELL` 1.4 s, the swell), then `BossAdds`
+  brings `MATRIARCH_BROOD[mode]` (3 / 4 / 5 / 6) **Brood Frogs** out of the ground 8 m round her; never more than
+  `MATRIARCH_FROG_MAX` (6) alive. A Brood Frog is a small skirmisher with one telegraphed hop-bite (low damage; each bite that
+  lands applies Chill, the game's Slow, for 2 s), pays nothing, and dies with her. Their model is a shrunken Gloomtoad
+  (TODO: a Blender froglet of its own).
+- **Poison blob** every `MATRIARCH_BLOB_CD` (6 s, first at 4 s): a short held lob, a red circle (2 m) for the 1.2 s flight, a
+  physical hit where it lands and a poison puddle that lasts 4 s (the toxic pool code).
+
 ## Specimen Zero (step 247, plan row R3-16; step 258, R3-17 finishes it)
 The Crucible's boss in arena M (7 × 6 cells, 35 × 30 m, entered from the north off shrine 3): the lab's first success,
 a grafted creature locked in a containment harness mech (`SpecimenZero`, `scripts/enemies/specimen_zero.gd`; concept in
