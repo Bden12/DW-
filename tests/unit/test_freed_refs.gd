@@ -1,5 +1,5 @@
 extends TestCase
-## Step 279 (playtest 3 B1): references that outlive the node they name must never reach a typed variable
+## Step 281 (playtest 3 B1): references that outlive the node they name must never reach a typed variable
 ## ("Trying to assign invalid previously freed instance" stopped region 3). A tether partner and a latch host.
 
 const FAR := Vector3(-1350, 0, 1350)
