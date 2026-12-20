@@ -106,6 +106,17 @@ local space: the entry shutter at x = 0, the start plate `LASER_RUN_WALL_GAP` + 
 
 ![A spore trap's cloud, just after it burst](../screenshots/s12-poison.png)
 
+### The Sun set, built (step 313, plan row R4-10; [PLAN-region4.md](../PLAN-region4.md) "Hazard sets")
+`SunHazard` (`scripts/world/sun_hazard.gd`, Fire; `DungeonBase._sun` adds one with its map shape and `sun_hit`). Same rulebook as the Moon set: warn first, players only, a share of max HP cut by **Fire** resistance, never the killing blow above 15% HP, Hard shortens only the quiet part. Palette: gold-white light, red only where it hurts.
+| Hazard | Pattern | Effect | Map shape |
+|---|---|---|---|
+| **Sunbeam** *(signature)* | a sun-eye fires a flat beam (`SunLens.trace`, up to 4 bounces) that **reflects off `SunMirror`s**; 2.5 s quiet, a **red dashed line** over the whole path for 0.7 s, then the light for 0.5 s. `turning` mirrors step one notch per cycle; a Sunlens puzzle turns them by hand | 12% max HP and Burn, once per cycle | `sunbeam`, rays |
+| **Glare zone** | a sunlit patch with a rising shimmer; 1.5 s inside heats you (a hum), then a Burn stack (3% hit) each second; `shades` rectangles are safe and cool you twice as fast; leaving cools you | Burn | `glare`, sun |
+| **Solar flare** | 3.0 s quiet; a red closing ring for 1.0 s, then a 0.4 s burst, radius 2.5 m | 10% max HP and Burn | `flare`, burst |
+- **Sounds:** `sun_beam`, `sun_flare_warn`, `sun_flare` (the beam's warning reuses `moon_chime`; the glare reuses `glare_hum`, `glare_burn`). Gallery: `tools/sh/render.sh hazard_gallery out.png <idle|warn|live> sun`. Tests: `tests/unit/test_sun_hazards.gd`.
+
+![The Sun set in the gallery, warning: the red dashed beam bouncing off a mirror, the glare zone](../screenshots/s313-sun-hazards.png)
+
 ### The Moon set, built (step 306, plan row R4-11; [PLAN-region4.md](../PLAN-region4.md) "Hazard sets")
 `MoonHazard` (`scripts/world/moon_hazard.gd`, Water; `DungeonBase._moon` adds one with its map shape and `moon_hit`). Four hazards, one rulebook:
 warn first, players only, a share of max HP cut by **Water** resistance, never the killing blow above 15% HP, Hard shortens only the quiet part.

@@ -120,3 +120,9 @@ that can repeat (`Enemy.grab_free`: not while Bound, a grace after), or two of t
 (`fen_*`) name their commander with `commander_kind`; never write `"Warcaller"` in recipe or test code, use
 `EnemyProfiles.is_commander`. Unit tests move no bodies: check a travel's end (`_travel` dir × speed × left), not
 the position.
+
+## Ascended batch 1 (step 311, R4-06): breach, shell, cross
+Helper `scripts/enemies/ascended1.gd` (`Ascended1`), called from `Enemy._surface`, `claw_guards(from, shot)`, the `"rake"` special and `_physics_process`.
+- **Cloudmaw** (`breach: true`): `_surface` becomes `Ascended1.breach`: a red shadow fills under you; within `breach_probe` m of an isle edge (ground rays via `RoyalGuards.has_ground` / `Enemy.ground_probe`) it is pulled toward the rim and `breach_edge_radius` big. Damage only: `heave_every` 0, `no_shove`. No move may push or drag a player off an isle (PLAN-region4).
+- **Shell** (`shell_off`): `claw_guards(from, shot)` catches SHOT/BLAST from every side; the player's `weapon_strike` calls `Ascended1.reflect` (a small unblockable hit back, `reflect_gap`). The Starhook pull (`Starhook.pick_pull`, `PlayerController._try_pull`, Tuning `HOOK_PULL_*`) calls `Ascended1.tear_shell`: Exposed + claw guard down for `shell_off` s, a `ShellPlate` (group `hook_light`) flies to you. The pull moves the thing, never you; same gating as the zip.
+- **Cross** (`cross`): a `rake` also calls `Ascended1.cross_partner`: on Hard+ a mate whose bearing from you differs by `cross_angle` dives down its own red line at once.

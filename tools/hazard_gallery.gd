@@ -1,7 +1,7 @@
 extends SceneTree
 ## A gallery of the ground effects on the Drowned Spire's floor, seen from the game camera, frozen
 ## in one state so each look can be judged side by side (GDD 14 "How hazards look and sound").
-##   tools/sh/render.sh hazard_gallery out.png <idle|warn|live> [hazards|swamp|ground|lab|moon|star] [colorblind 0-3]
+##   tools/sh/render.sh hazard_gallery out.png <idle|warn|live> [hazards|swamp|ground|lab|moon|sun|star] [colorblind 0-3]
 ## lab (plan row R3-02): laser gate, low sweeper, scan bar, tripwire, coolant vent, conveyor, lab shock floor.
 ## moon (plan row R4-11): gravity well, moonlight bridge, tide ring, low-gravity zone.
 ## star (plan row R4-12): falling star, constellation lines, cloud gap, updraft.
@@ -68,6 +68,8 @@ func _process(delta: float) -> bool:
 			_place_moon(d, c)
 		elif set_name == "star":
 			_place_star(d, c)
+		elif set_name == "sun":
+			_place_sun(d, c)
 		else:
 			_place_hazards(d, c)
 	if placed:
@@ -231,6 +233,23 @@ func _place_star(d: Node, c: Vector3) -> void:
 	var gap := StarHazard.gap(c + Vector3(-4.5, 0, 10.0), Vector2(5, 3))
 	var up := StarHazard.updraft(c + Vector3(5.0, 0, 10.0))
 	for h in [star, lines, gap, up]:
+		d.add_child(h)
+		h.pose(state)
+		items.append(h)
+
+
+## The Sun set (plan row R4-10): sunbeam off a mirror (0), glare zone with a shade patch (1), solar flare (2), frozen in `state`.
+func _place_sun(d: Node, c: Vector3) -> void:
+	var mirror := SunMirror.new()
+	mirror.position = c + Vector3(6.0, 0, 3.0)
+	mirror.rotation.y = deg_to_rad(135.0)   # faces (-x, +z): the +X beam bounces toward +Z
+	d.add_child(mirror)
+	var beam := SunHazard.beam(c + Vector3(-6.0, 0, 3.0), deg_to_rad(-90.0))
+	beam.mirrors_override = [mirror]
+	var shades: Array[Rect2] = [Rect2(Vector2(c.x + 1.0, c.z + 8.0), Vector2(3.0, 3.0))]
+	var glare := SunHazard.glare(c + Vector3(0.0, 0, 10.0), Vector2(9, 6), shades)
+	var flare := SunHazard.flare(c + Vector3(-4.5, 0, 14.5))
+	for h in [beam, glare, flare]:
 		d.add_child(h)
 		h.pose(state)
 		items.append(h)

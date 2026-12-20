@@ -13,8 +13,16 @@ const KEEPERS := {
 	&"forge": &"keeper_forge", &"evolution": &"keeper_shrine", &"modes": &"keeper_modes", &"shardkeeper": &"keeper_shard",
 	&"curio": &"keeper_curio",
 }
-## Stalls that borrow another stall's prop (the Curio Trader uses the Armory's counter in its own colour).
-const PROP_AS := {&"curio": &"stall_armory"}
+## Stalls that borrow another stall's prop. None since step 310 (the Curio Trader has a tent of its own).
+const PROP_AS := {}
+## The piece that moves on each stall (step 310): [prop, where, axis it turns about, seconds a turn, bob (m)].
+const MOVING := {
+	&"disk_shop": [&"disk_holo", Vector3(0.78, 1.42, 0.42), Vector3.UP, 5.0, 0.04],
+	&"evolution": [&"shrine_crystal", Vector3(0, 1.45, -0.75), Vector3.UP, 12.0, 0.09],
+	&"modes": [&"mode_halo", Vector3(0, 2.2, -0.72), Vector3.UP, 16.0, 0.12],
+	&"shardkeeper": [&"vault_wheel", Vector3(0, 1.75, -0.66), Vector3.BACK, 26.0, 0.0],
+	&"curio": [&"curio_orb", Vector3(0, 1.44, 0.4), Vector3.UP, 9.0, 0.0],
+}
 ## The sign's glyph per stall (UiIcon kinds).
 const ICONS := {
 	&"disk_shop": "disk", &"chip_shop": "chip", &"armory": "board", &"arms_dealer": "weapon",
@@ -27,6 +35,8 @@ var display_name: String = ""
 var color: Color = Color(0.6, 0.5, 0.4)
 var sign: HoloSign
 var keeper: CreatureModel
+var moving: Node3D
+var _fire: OmniLight3D
 var _near := false
 var _check := 0.0
 
@@ -53,12 +63,57 @@ func _ready() -> void:
 	sign.rotation.y = -rotation.y
 	add_child(sign)
 	_add_keeper(w)
+	_add_moving()
 	var light := OmniLight3D.new()
 	light.light_color = color
 	light.light_energy = 0.8
 	light.omni_range = 3.5
 	light.position = Vector3(0, 2.0, 0.6)
 	add_child(light)
+	if vendor_id == &"forge":
+		_add_hearth()
+
+
+func _add_moving() -> void:
+	if not MOVING.has(vendor_id):
+		return
+	var d: Array = MOVING[vendor_id]
+	moving = PropKit.place(self, d[0], Transform3D(Basis.IDENTITY, d[1]), color)
+	moving.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF   # turned every frame, not every tick
+	var axis: Vector3 = d[2]
+	moving.create_tween().set_loops().tween_method(func(a: float): moving.basis = Basis(axis, a), 0.0, TAU, d[3])
+	if d[4] > 0.0:
+		var bob := moving.create_tween().set_loops().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		bob.tween_property(moving, "position:y", d[1].y + d[4], 1.9)
+		bob.tween_property(moving, "position:y", d[1].y - d[4], 1.9)
+
+
+## The forge at work: a fire that flickers on the hearth, sparks over it, smoke from the chimney
+## (AmbientLife's shader, so no script time but the flicker).
+func _add_hearth() -> void:
+	_fire = OmniLight3D.new()
+	_fire.light_color = color
+	_fire.omni_range = 3.2
+	_fire.position = Vector3(-0.55, 1.7, -0.5)
+	add_child(_fire)
+	var r := RandomNumberGenerator.new()
+	r.seed = 7
+	var sparks := []
+	for i in 14:
+		sparks.append({"at": Vector3(-0.55 + r.randf_range(-0.5, 0.5), 2.2, -0.5 + r.randf_range(-0.2, 0.2)),
+			"size": r.randf_range(0.04, 0.07), "extent": 0.2, "speed": r.randf_range(2.5, 4.0)})
+	_motes("Sparks", sparks, Color(1.0, 0.72, 0.35), 2.5, r)
+	var puffs := []
+	for i in 9:
+		puffs.append({"at": Vector3(-0.55, 5.6, -1.0), "size": r.randf_range(0.7, 1.2), "extent": 0.22, "speed": r.randf_range(1.6, 2.2)})
+	_motes("Smoke", puffs, Color(0.6, 0.62, 0.66, 0.3), 0.0, r)
+
+
+func _motes(id: String, items: Array, c: Color, emit: float, r: RandomNumberGenerator) -> void:
+	var m := AmbientLife.batch(self, id, AmbientLife.MOTE, items, c, 4.0, emit, r, 60.0)
+	if m:
+		m.material_override = EnvMaterials.shader_material(AmbientLife.SHADER,
+			{"kind": AmbientLife.MOTE, "color": c, "emit": emit, "soft": 1.0})
 
 
 func _add_keeper(w: float) -> void:
@@ -89,6 +144,9 @@ func _add_keeper(w: float) -> void:
 
 ## The greet (C4): once as you come within reach, the keeper gestures and chirps.
 func _process(delta: float) -> void:
+	if _fire:
+		var t := Time.get_ticks_msec() * 0.001
+		_fire.light_energy = 1.5 + 0.3 * sin(t * 9.0) + 0.22 * sin(t * 23.0 + 1.3)
 	if keeper == null:
 		return
 	_check -= delta
