@@ -1,5 +1,7 @@
 # Playtest 3 fix plan (owner's notes after regions 2 and 3; 2026-12-20)
 
+**Status: done (steps 279-294).** Every note is fixed except one: the engine line "Lambda capture at index 0 was freed" during region 3 fights is not found yet (step 294 report); patch notes in `PATCH-NOTES-playtest-3.md`.
+
 Written against `origin/main` at `b028b3f` (Step 278 is the latest). New steps start at **279**: each session
 claims its own number through `session-sync`. Each prompt below is self-contained for a fresh session: copy the
 whole fenced block. The model is playtest 1/2 (`docs/PLAN-playtest-1.md`, `docs/PLAN-playtest-2.md`).

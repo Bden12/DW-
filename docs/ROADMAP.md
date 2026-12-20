@@ -1,5 +1,12 @@
 # ShardFall roadmap (from the review of `main` at step 46, Dec 2026; progress updated at step 117)
 
+**Progress, 20 Dec 2026 (steps 215-294): region 3 is built and playtest 3 is fixed.** The Aetherworks Grounds, the
+Lockdown Siege and the Crucible (Patient Nine, the Custodian, Specimen Zero) per [PLAN-region3.md](PLAN-region3.md).
+Playtest 3 ([PLAN-playtest-3.md](PLAN-playtest-3.md), [patch notes](../PATCH-NOTES-playtest-3.md)): the Thornwarden and
+Gloam Matriarch call adds (`BossAdds`), Patient Nine, the Custodian and Specimen Zero got more HP, attacks and elite
+gates (GDD 18 now allows adds that gate something), reaction bursts, all relic effects tested, Drumroll on axes and
+hammers, tree node prices shown, siege spawns without Sentries, laser telegraphs that fill solid, crash and collision fixes.
+
 **Next, 18 Dec 2026 (step 213): region 3 is planned**: a rogue research lab (the Aetherworks Grounds and the Crucible),
 lasers and jump courses combined, robots and lab-evolved region 2 creatures, bigger packs, builds that matter. 22 plan rows in
 six stages: [PLAN-region3.md](PLAN-region3.md).
