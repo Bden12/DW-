@@ -121,6 +121,8 @@ const SOUNDS := {
 	"sand_pour": 1.6, "sand_heartbeat": 0.5, "sand_drag": 1.6, "slab_crack": 0.5, "sand_ripple": 1.0,
 	# Step 306 (R4-11, GDD 14 Moon set): the well's rising pull, the bridge's chime (and its fading), the tide's roll.
 	"moon_well": 2.0, "moon_chime": 1.0, "moon_gone": 0.8, "moon_tide": 1.4,
+	# Step 314 (R4-12, GDD 14 Star set): a star falling, its crash, the updraft's rush.
+	"star_fall": 1.3, "star_crash": 1.2, "star_updraft": 0.8,
 	# Step 313 (R4-10, GDD 14 Sun set): the beam firing, a flare charging and erupting.
 	"sun_beam": 0.7, "sun_flare_warn": 1.0, "sun_flare": 1.0,
 	"geyser_rumble": 1.2, "geyser_burst": 1.3, "spore_hiss": 0.95, "spore_burst": 0.9,
@@ -712,6 +714,20 @@ static func render(name: String, variant: int = 0) -> PackedFloat32Array:
 			_thump(buf, j.call(110.0), 50.0, j.call(0.18), 0.6)
 			_sweep_air(buf, rng, 0.0, j.call(1.3, 0.03), j.call(900.0), j.call(2800.0), 0.4)
 			_noise_band(buf, rng, 0.1, j.call(0.9), 200.0, 1400.0, 0.3)
+		"star_fall":
+			# A star coming down: a thin whistle sliding down and a rising hiss (the red ring is closing).
+			_chirp(buf, 0.0, j.call(2600.0, 0.03), j.call(500.0), 1.2, 0.3)
+			_sweep_air(buf, rng, 0.0, j.call(1.2, 0.03), j.call(1500.0), j.call(5000.0), 0.3)
+		"star_crash":
+			# The landing: a deep thud, a bright crack and a ringing shimmer of glass-star bits.
+			_thump(buf, j.call(70.0), 35.0, j.call(0.3), 0.9)
+			_transient(buf, rng, j.call(0.003), 4500.0, 0.8)
+			_grains(buf, rng, 0.02, j.call(0.5), 24, j.call(3200.0), 0.3)
+			_ring(buf, 0.03, j.call(1800.0, 0.03), 0.8, 0.3)
+		"star_updraft":
+			# A column of air: a soft rising rush.
+			_sweep_air(buf, rng, 0.0, j.call(0.7, 0.03), j.call(500.0), j.call(2600.0), 0.35)
+			_chirp(buf, 0.0, j.call(300.0), j.call(800.0), 0.5, 0.15)
 		"sun_beam":
 			# Light firing: a bright zap-hiss and a high ringing tone.
 			_transient(buf, rng, j.call(0.004), 6000.0, 0.6)
