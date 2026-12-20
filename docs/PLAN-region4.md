@@ -298,7 +298,7 @@ are built as reusable units** (row R4-04), because the master calls them.
 | R4-17 | E | Moonwell Sanctum | `dungeon` | R4-11, R4-16 | `--at moon` | big | ✅ step 323 (`MoonwellSanctum`, map `tools/moonwell_map.py`; empty five-isle arena for R4-18; entered by key through `TestArena.dungeon_key`) |
 | R4-18 | E | **The Lunarch** | `enemy-kind` | R4-17 | boss runs | big | ⬜ |
 | R4-19 | E | Starfall Sanctum | `dungeon` | R4-12, R4-16 | `--at star` | big | ✅ step 324 (`StarfallSanctum`, map in `tools/starfall_map.py`; crater corridor, `ConstellationBoard`, thornglass for the Sunlens, empty arena with 6 nodes `arena_node_points`; `TestArena.dungeon_key` picks a sanctum; bot `--region skyreach --at star` grants both tools itself) |
-| R4-20 | E | **The Astrarch** | `enemy-kind` | R4-19 | boss runs | big | ⬜ |
+| R4-20 | E | **The Astrarch** | `enemy-kind` | R4-19 | boss runs | big | ✅ step 331 (`Astrarch` over the kit: `StarfallMove`, `ConstellationLines`, `CometCharge` `to_wall`; `StarCrater` pullable stars; crown, openings, rim phase, trickle; HP x1.32 / blows x1.33 of Zero; bot `--at star` fights it; GDD 18) |
 | R4-21 | **F Citadel** | The Orrery Citadel: three wings echoing the sanctums, the seal door, both tools combined, the orrery-door shrine | `dungeon` | R4-18, R4-20 | `--at citadel` | big | ⬜ |
 | R4-22 | F | **Zenith Sovereign A:** orrery arena and rings, own moves, the borrowed rotation (phase 1), the opening, break gauge, crown gems | `enemy-kind` | R4-21 | boss runs | big (advisor once) | ⬜ |
 | R4-23 | F | Zenith Sovereign B: Conjunction combos, the shattered-isle phase 3, Royal echoes, soft enrage | `enemy-kind` | R4-22 | boss runs | big | ⬜ |

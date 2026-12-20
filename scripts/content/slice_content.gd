@@ -516,6 +516,12 @@ static func relics() -> Array[RelicDef]:
 	out.append(_unique(&"breach_lens", "Breach Lens", "Hits on Burning enemies have a 20% chance to Expose them",
 		&"specimen_zero", "Specimen Zero", {"trigger": "hit", "chance": 0.2,
 		"conds": [{"k": "enemy_has", "status": Enums.Status.BURN}], "effect": {"kind": "apply_status", "status": Enums.Status.EXPOSED}}))
+	out.append(_unique(&"comet_tail", "Comet Tail", "Shock applied to an enemy Exposes it",
+		&"astrarch", "Astrarch", {"trigger": "status", "chance": 0.3, "conds": [{"k": "status_is", "status": Enums.Status.SHOCK}],
+		"effect": {"kind": "apply_status", "status": Enums.Status.EXPOSED}}))
+	out.append(_unique(&"star_chart", "Star Chart", "Crits have a 25% chance to apply Shock",
+		&"astrarch", "Astrarch", {"trigger": "crit", "chance": 0.25,
+		"effect": {"kind": "apply_status", "status": Enums.Status.SHOCK}}))
 	out.append(_unique(&"graft_scalpel", "Graft Scalpel", "Crits on Elites and stronger apply Bleed",
 		&"patient_nine", "Patient Nine", {"trigger": "crit", "conds": [{"k": "elite"}],
 		"effect": {"kind": "apply_status", "status": Enums.Status.BLEED}}))
@@ -876,6 +882,11 @@ const BOSSES := {
 	"Specimen Zero":   {"role": "boss", "element": Enums.Element.THUNDER, "boss": "boss",
 		"stats": [3900, 100, 36, 84, 72, 42, 30], "growth": [250, 5, 3.3, 3.1, 3.0, 2.0, 0.5],
 		"color": Color(0.46, 0.33, 0.38), "speed": 0.0, "radius": 1.6, "hit": 1.9, "height": 5.4, "reward": 30.0},
+	# Step 331 (R4-20): the Starfall Sanctum's Royal, a stag whose body is a constellation; Astrarch drives its Royal kit
+	# moves. Specimen Zero's row (its HP and blows are scaled by Tuning.AS_*, at least 1.3x Zero's).
+	"Astrarch":        {"role": "boss", "element": Enums.Element.THUNDER, "boss": "boss",
+		"stats": [3900, 100, 36, 84, 72, 42, 30], "growth": [250, 5, 3.3, 3.1, 3.0, 2.0, 0.5],
+		"color": Color(0.42, 0.5, 0.72), "speed": 0.0, "radius": 2.4, "hit": 2.6, "height": 7.0, "reward": 30.0},
 }
 
 
@@ -893,6 +904,7 @@ static func make_enemy(kind: String) -> Enemy:
 		"Spire Leviathan": return SpireLeviathan.new()
 		"Gloam Matriarch": return GloamMatriarch.new()
 		"Specimen Zero": return SpecimenZero.new()
+		"Astrarch": return Astrarch.new()
 		"Spout Pup": return SpoutPup.new()
 	return Enemy.new()
 

@@ -1290,6 +1290,17 @@ func _track_enemy(e: Enemy) -> void:
 				hud.message(["", "", "The mere rises and the islands bloom. Watch for red circles on the lilies!",
 					"The rot tide rises on every side! Turn a side's valve to drain it."][ph], 5.0))
 			e.sac_burst.connect(func(): hud.message("The venom sac bursts! No more poison rain, no more brood.", 5.0))
+		elif e is Astrarch:   # step 331 (R4-20)
+			e.phase_changed.connect(func(ph):
+				_stinger(&"boss_phase")
+				hud.message(["", "", "The star nodes circle the rim, and the lines follow where they stand. Read each line's warning!",
+					"Stars never stop falling. Hook between the craters, and pull a burning star into its crown."][ph], 5.0))
+			e.crown_shattered.connect(func(): hud.message("The antler crown shatters! The lines come two at a time.", 5.0))
+			e.toppled_now.connect(func(): hud.message("The Astrarch topples! Strike its crown.", 4.0))
+			e.star_pulled.connect(func(): hud.message("A burning star flies to its crown!", 3.0))
+			e.nodes_moved.connect(func(a):
+				if is_instance_valid(dungeon) and dungeon.has_method("set_arena_angle"):
+					dungeon.set_arena_angle(a))
 		elif e is SpecimenZero:   # step 247 (R3-16)
 			e.phase_changed.connect(func(ph):
 				_stinger(&"boss_phase")
@@ -1340,7 +1351,8 @@ func _on_enemy_died(who: Combatant) -> void:
 			"color": Color(0.75, 0.5, 0.25)})
 	var at: Vector3 = (e as SpireLeviathan).drop_point() if e is SpireLeviathan else (
 		(e as GloamMatriarch).drop_point() if e is GloamMatriarch else (
-		(e as SpecimenZero).drop_point() if e is SpecimenZero else e.global_position))
+		(e as SpecimenZero).drop_point() if e is SpecimenZero else (
+		(e as Astrarch).drop_point() if e is Astrarch else e.global_position)))
 	match e.kind:
 		"Custodian":
 			progress.add_kill(&"custodian")   # step 249: its gantry's clearing leaves generator 3 free (Crucible)
@@ -1389,6 +1401,25 @@ func _on_enemy_died(who: Combatant) -> void:
 			dungeon.open_portal()
 			hud.boss = null
 			hud.message("Specimen Zero collapses in its harness. A portal opens.", 6.0)
+		"Astrarch":
+			# Step 331 (R4-20), as Specimen Zero: the kill and crown counters, the Star seal (the Starfall Sanctum's
+			# `quests_done` flag, which opens the citadel's door with the other two), an Epic or better on the first clear,
+			# and a Star Core (a second core and one more roll for a broken crown). Its uniques roll below.
+			var ar := e as Astrarch
+			progress.add_kill(&"astrarch")
+			if DungeonRun.is_first_clear(progress, SkyreachField.STARFALL_ID) and not drops.is_empty():
+				drops[0] = LootRoller.bump(rng, drops[0], Enums.Rarity.EPIC)
+			progress.quests_done[SkyreachField.SEAL_STARFALL] = true
+			drop_item(at, {"type": "material", "item": Tuning.STAR_CORE, "name": "Star Core",
+				"color": Color(1.0, 0.85, 0.5)})
+			if ar.crown_broken:
+				progress.add_kill(&"astrarch_crown")
+				drop_item(at, {"type": "material", "item": Tuning.STAR_CORE, "name": "Star Core",
+					"color": Color(1.0, 0.85, 0.5)})
+				drops.append_array(loot.roll_drops(rng, "chest", e.level, _run_mode()).slice(0, 1))
+			dungeon.open_portal()
+			hud.boss = null
+			hud.message("The Astrarch falls, and the Star seal is yours. A portal opens.", 6.0)
 		"Spire Leviathan":
 			progress.add_kill(&"spire_leviathan")
 			if (e as SpireLeviathan).crown_broken:

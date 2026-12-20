@@ -125,6 +125,49 @@ const RK_COMET_TELL := 0.8
 const RK_COMET_DASH := 0.45
 const RK_COMET_PIN := 1.6
 const RK_COMET_BLOW := 2.0
+## Step 331 (R4-20): the Royal kit's Starfall and Constellation Lines (the Astrarch's; the Zenith Sovereign borrows them).
+## Starfall: RK_STARFALL_COUNT red rings of RK_STARFALL_RADIUS m close for RK_STARFALL_TELL s (never shortened), the stars land
+## for RK_STARFALL_BLAST s, and each crater is a Starhook anchor for RK_CRATER_LIFE s, a burning (pullable) star for the first
+## RK_CRATER_BURN s; the kneel after it is the opening. Lines: a group of lines warns RK_LINES_WARN s, lives RK_LINES_LIVE s,
+## the next group's warning overlaps it, a low line (RK_LINES_LOW_H high) is jumped with the feet RK_LINES_CLEAR above the floor.
+const RK_STARFALL_TELL := 1.2
+const RK_STARFALL_BLAST := 0.3
+const RK_STARFALL_COUNT := 5
+const RK_STARFALL_RADIUS := 2.5
+const RK_STARFALL_SPREAD := 7.0
+const RK_STARFALL_KNEEL := 2.0
+const RK_STARFALL_BLOW := 1.8
+const RK_CRATER_LIFE := 6.0
+const RK_CRATER_BURN := 3.0
+const RK_LINES_WARN := 0.8
+const RK_LINES_LIVE := 1.0
+const RK_LINES_GAP := 0.3
+const RK_LINES_WIDTH := 0.9
+const RK_LINES_LOW_H := 0.5
+const RK_LINES_CLEAR := 0.35
+const RK_LINES_BLOW := 1.2
+## The Astrarch (the Starfall Sanctum's boss, step 331, R4-20; GDD 18; Astrarch): at least 1.3x Specimen Zero (HP x2.5,
+## blows x1.2): HP x AS_HP_MULT, blows x AS_DMG_MULT, more defense. The opening (a kneel or pinned antlers) takes
+## x AS_OPEN_MULT damage and its break gauge x AS_OPEN_GAUGE; the gauge is AS_BREAK_SHARE of the base HP, the antler
+## crown AS_CROWN_SHARE, and a hook-pulled star takes AS_STAR_CROWN of the crown (a pinned hit counts in full). Phase 2: the
+## nodes round the rim at AS_RIM_SPEED rad/s. Phase 3: a trickle of AS_TRICKLE_COUNT stars every AS_TRICKLE_CD s, never a kneel.
+## AS_GAP is the quiet between moves by phase; Lines go live AS_LINES_AT_ONCE at a time (broken: AS_LINES_BROKEN).
+const AS_HP_MULT := 3.3
+const AS_DEF_MULT := 1.3
+const AS_DMG_MULT := 1.6
+const AS_BREAK_SHARE := 0.10
+const AS_CROWN_SHARE := 0.12
+const AS_OPEN_MULT := 1.5
+const AS_OPEN_GAUGE := 2.0
+const AS_STAR_CROWN := 0.5
+const AS_RIM_SPEED := 0.16
+const AS_TRICKLE_CD := 4.0
+const AS_TRICKLE_COUNT := 2
+const AS_LINES_AT_ONCE := 3
+const AS_LINES_BROKEN := 2
+const AS_GAP := [1.4, 1.4, 1.1, 0.9]
+const AS_TOPPLE := 5.0
+const AS_BREAK_GROWTH := 1.25
 ## Step 258 (R3-17): its repair drones (while the emitter array is whole, SZ_DRONE_COUNT fly in at each SZ_DRONE_STEP
 ## of max HP lost, up to SZ_DRONE_MAX calls; each tethers SZ_DRONE_TETHER s, and a tether that holds drains the break
 ## gauge to SZ_DRONE_DRAIN of itself) and Meltdown's pace (the lunge's dash x SZ_FERAL_DASH; tells stay as they are).
@@ -518,6 +561,7 @@ const PRIME_EFFECT_LEVELS := [3, 6, 10]
 const PRIME_MATERIAL := &"spire_core"         # the slice's only boss material
 const GLOAM_CORE := &"gloam_core"             # the Gloam Matriarch's (step 157): held for evolutions
 const ZERO_CORE := &"zero_core"               # Specimen Zero's (step 258, R3-17): held for evolutions
+const STAR_CORE := &"star_core"               # the Astrarch's (step 331, R4-20): a Star Core, held for evolutions
 const PRIME_SWITCH_FEE := [400, 1000, 2500]   # step 160 (B9): gold to switch the +3 / +6 / +10 effect (the first pick is free)
 
 # --- Ways to work toward a build (step 165, Builds B10; GDD 06, GDD 22 Crafting and targeting) ---

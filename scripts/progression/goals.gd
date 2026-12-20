@@ -91,6 +91,11 @@ static func all() -> Array:
 			{"shards": 600}, true),
 		_g("zero_array", "Dead Emitters", "Shatter Specimen Zero's emitter array.", "count", &"array_broken", 1,
 			{"shards": 350}, true),
+		# Step 331 (R4-20): the Astrarch (hidden until met); the Star seal is `SkyreachField.SEAL_STARFALL`.
+		_g("astrarch", "Star Royal", "Defeat the Astrarch.", "count", &"astrarch", 1,
+			{"shards": 800}, true),
+		_g("astrarch_crown", "Crownless", "Shatter the Astrarch's antler crown.", "count", &"astrarch_crown", 1,
+			{"shards": 450}, true),
 		_g("crucible_clear", "Through the Crucible", "Clear the Crucible.", "clear_mode", AetherworksField.CRUCIBLE_ID, 1,
 			{"shards": 500}, true),
 		_g("crucible_hard", "The Crucible, Harder", "Clear the Crucible on Hard.", "clear_mode",

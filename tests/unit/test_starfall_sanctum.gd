@@ -48,7 +48,7 @@ func test_builds_every_piece() -> void:
 	eq(d.arena_nodes.size(), 6, "six star nodes in the arena")
 	eq(d.gaps.size(), 3, "three cloud gaps")
 	eq(d.crater_stars.size(), 3, "three crater stars")
-	eq(d.rooms.size(), 3, "three ambush rooms (hall, hex room, board room)")
+	eq(d.rooms.size(), 4, "four ambush rooms (hall, hex room, board room, the Astrarch's arena)")
 	eq(d.secret_walls.size(), 2, "two secret walls")
 	check(d.shrine != null and d.shrine2 != null, "two shrines")
 	check(d.stars.size() >= 12, "the Star set is placed (got %d)" % d.stars.size())
@@ -157,8 +157,8 @@ func test_arena_is_empty_with_six_nodes() -> void:
 	for p in pts:
 		near(Vector2(p.x - c.x, p.z - c.z).length(), StarfallSanctum.ARENA_RADIUS, 0.01, "on the ring")
 		check(d.layout.room_rect("M").has_point(d.layout.cell_of(p)), "inside the arena")
-	for r in d.rooms:
-		check(r.room_id != &"boss", "no boss room until R4-20")
+	check(d.astrarch_room != null and d.astrarch_room.room_id == &"boss", "the arena is the Astrarch's boss room (R4-20)")
+	check(d.arena_lines.size() == StarfallSanctum.ARENA_PAIRS.size(), "a glyph line per pair")
 	check(d.in_boss_arena(c) and not d.in_boss_arena(d.layout.room_center("A")), "the arena test")
 	d.queue_free()
 
@@ -179,7 +179,7 @@ func test_route_waypoints_are_floor_and_hooks_have_anchors() -> void:
 
 func test_hard_mode_still_builds() -> void:
 	var d := _sanctum(Enums.Mode.HARD)
-	check(d.rooms.size() == 3, "same rooms on Hard")
+	check(d.rooms.size() == 4, "same rooms on Hard")
 	d.queue_free()
 
 

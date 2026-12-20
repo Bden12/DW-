@@ -397,3 +397,28 @@ crossing rather than the only one (R3-17 can sink the quarters' edges if the fig
   `KILLS specimen_zero`, `DUNGEON_MODE` / `DUNGEON_TIME crucible` (unit-tested).
 Bot: `check.sh --region aetherworks --at boss` starts at the lift's landing at the Crucible's top level and fights it,
 turning the north-east prism east in the Breach (`_zero_phase`).
+
+## The Astrarch (step 331, plan row R4-20)
+The Starfall Sanctum's Royal (`Astrarch`, `scripts/enemies/astrarch.gd`; plan [PLAN-region4](../PLAN-region4.md) "The Royals"): a
+stag whose body is a constellation, alone in the sanctum's star-map arena M (9 x 8 cells, 45 x 40 m; six star nodes on a
+13 m ring). Thunder. **At least 1.3x Specimen Zero**: HP x`AS_HP_MULT` 3.3 (Zero 2.5, measured x1.32 at the same level), every
+blow x`AS_DMG_MULT` 1.6 (Zero 1.2); `tools/boss_hits.gd -- boss=astrarch` prints both. All numbers: `Tuning.AS_*` / `RK_*`.
+- **Moves are kit moves** (GDD 18 "Boss move kit"), so the Zenith Sovereign borrows them without the Astrarch: `StarfallMove`
+  (red rings close 1.2 s, never shortened; stars land; each crater is a `StarCrater`: a Starhook anchor for 6 s and a
+  burning star the pull can take for the first 3 s), `ConstellationLines` (lines between the nodes go live `at_once` at a
+  time: 3 intact, 2 once the crown is broken; the first group is low, then tall, alternating; each group is warned 0.8 s, lives 1 s,
+  the next one's warning overlaps it; a group's lines freeze where the nodes were when it was warned) and `CometCharge`
+  (its own use: `to_wall`, so the lane runs on to the wall, and `pin_needs_wall`: only a miss that ends at the wall pins).
+  Their inputs are fields (a node-point Callable, counts, `on_star_pulled`), not host methods; the trickle runs as a second
+  `StarfallMove` with `kneel` 0 and no opening of its own.
+- **Openings its own moves create:** the kneel after Starfall (2 s) and the pinned antlers after a missed Comet Charge (1.6 s):
+  x1.5 damage, break gauge x2. A topple (gauge full: 10% of the base HP, 25% more each time) lasts 5 s, never mid-move.
+- **Breakable part: the antler crown** (12% of the base HP). Struck while it is pinned or toppled, or by a **burning star the
+  Starhook pulled from a crater** (the pull wins over the zip while the star is hot; it flies to the crown: half the crown and
+  3% of max HP). Broken: lines go live two at a time.
+- **Phases (1 / 0.65 / 0.3):** 1 Starfall; 2 The Turning (the nodes circle the rim, 0.16 rad/s: `nodes_moved` turns the sanctum's
+  discs and glyph lines); 3 Meteor Shower (a trickle of two stars every 4 s, even while it kneels).
+- **Drop:** the Star seal (`quests_done[seal_starfall]`), a Star Core (`Tuning.STAR_CORE`; a second and a chest roll for a
+  broken crown), Epic or better on the first clear, its uniques Comet Tail and Star Chart. Counters `astrarch`, `astrarch_crown`.
+- **Bot:** `check.sh --region skyreach --at star` fights it after the route (the bot pulls burning stars it passes); the boss
+  room is an ordinary `_ambush("M", &"boss")`.
