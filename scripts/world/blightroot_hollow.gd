@@ -249,7 +249,7 @@ func _build() -> void:
 			{"kind": "Leechling", "count": 4, "style": "hatch", "at": Vector3(20, 0, -7)}],
 	])
 	# East: the Thornwarden (step 149): a placed NORMAL entry (Hard adds no extras); it roars and calls
-	# Tuning.THORNWARDEN_ELITES[mode] elites itself (BossAdds, step 282), which join this room's group, so
+	# Tuning.THORNWARDEN_ELITES[mode] elites itself (BossAdds, step 284), which join this room's group, so
 	# the Rot Key falls only when it and they are dead.
 	thornwarden_room = _ambush("B", &"thornwarden", [
 		[{"kind": "Thornwarden", "count": 1, "at": Vector3(0, 0, -3.0), "variant": Enums.Variant.NORMAL}],
