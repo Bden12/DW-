@@ -126,3 +126,10 @@ Model for a small sanctum: `dawn_sanctum.gd` (map and checks `tools/dawn_map.py`
 - A chasm crossed by the Starhook: `f` cells + a `JumpCourse` pit (`safe_fixed` pad) + `StarAnchor`s (validate with `Starhook.validate`; the last anchor hangs over the far bank). Bot: chained `"hook"` waypoints; a route waypoint that sits near its own action target makes the bot oscillate, so give each walk-to spot its own waypoint.
 - The Royal's arena stays empty until its row; a `debug_grant_*` stand-in gives the tool and opens the portal. `TestArena.dungeon_key` picks the sanctum; the bot sets it with `--at sun`.
 - The bot must stop short of the return portal (entering it frees the dungeon before the checks run).
+
+## The Moonwell Sanctum (step 323, region 4)
+A region with several dungeons builds one by key: `TestArena.dungeon_key` (`moon`) and `current_dungeon_script()` read `RegionDef.dungeons[].dungeon_script`
+(set it in `RegionDef.skyreach()`); the bot's start is `--region skyreach --at moon`. Bridges and chasms are map letters with no floor: list
+them in `gap_marks`, put a `MoonHazard` bridge over each run (`chasm = true` for a span that is never there) and give every ledge a star
+anchor within `Starhook.validate`'s sizing. Model: `moonwell_sanctum.gd` (map and reach check `tools/moonwell_map.py`; a "span" bot step waits for
+the solid window, `lens` and `hook` steps cross the chasm). A dungeon event may raise a jump course on its `e` spot: route the bot to the alcove's mouth, never its centre.

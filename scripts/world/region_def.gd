@@ -249,6 +249,7 @@ static func skyreach() -> RegionDef:
 			"The door holds three Royal seals. Bring them all."),
 	]
 	d.dungeon("sun").dungeon_script = DawnSanctum   # step 322 (R4-15); the others join as their rows land
+	d.dungeon("moon").dungeon_script = MoonwellSanctum   # step 323 (R4-17)
 	return d
 
 
