@@ -57,13 +57,13 @@ Suggested order: start A (all five) + R1 + M1 + E1 together; then E2 and E3; the
 |---|---|---|
 | "Collision in region 2 needs a bit of work" | B3 | open |
 | "Thornwarden needs to summon 2 elites … +1 with every difficulty increase" | E1 | open |
-| "I don't think the drumroll relic is working" / "not sure if any of the relic effects are working" | B2 (widened to every relic effect) | open |
+| "I don't think the drumroll relic is working" / "not sure if any of the relic effects are working" | B2 (widened to every relic effect) | Step 279 fixed Drumroll only (axes-only + echo cue); the other relic effects are not audited yet |
 | "combined status effects should really cause some bigger AOE effects" | R1 | Step 280 |
 | "2nd dungeon's boss … frog summon … ads attack for a little damage and slow you … shoot a poison blob" | E2 | open |
 | "passive tree … how much it costs to purchase a node? Needs to be more visible" | M1 | open |
-| "Game crashed while running through region 3 … invalid previously freed instance" | B1 | open (step 277 may cover it) |
-| "Sentries shouldn't be in siege as they don't move" | B4 | open |
-| "3rd map siege: sentries spawned on top of a wall hanging off" | B4 | open |
+| "Game crashed while running through region 3 … invalid previously freed instance" | B1 | Step 281 (and 277) |
+| "Sentries shouldn't be in siege as they don't move" | B4 | Step 279 |
+| "3rd map siege: sentries spawned on top of a wall hanging off" | B4 | Step 279 |
 | "Dungeon 3 lasers … the dotted line isn't dangerous? weird telegraph" | B5 | open |
 | "Patient 9 basically was a pushover … 5x as much hp and more attacks" | E3 | open |
 | "all of the bosses in the 3rd dungeon need a lot more going on" | E3, E4, E5 | open |
