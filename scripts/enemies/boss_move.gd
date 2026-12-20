@@ -17,6 +17,8 @@ extends RefCounted
 ##   move_beat(name, seconds)            "tell" / "strike" / "recover": the host maps it to its own clip
 ##   move_set_pos(p)                     only for moves with `moves_body` (a per-tick lerp, never a teleport)
 ##   move_clamp(p) -> Vector3            keep a point inside the host's arena
+##   move_shove(player, v: Vector3)      push or pull a player at v m/s: the HOST decides how far (a Royal stops it at
+##                                       its isle's warn line, so no move throws you off the floor)
 ##   move_add_piece(node)                lingering hazards die with the host
 ## The shape the tell draws is the shape that hits (`hits`). The tell is never shortened by `speed`.
 

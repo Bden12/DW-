@@ -1299,6 +1299,8 @@ func _nearest_enemy(player: Node3D, within: float) -> Node3D:
 	for e in arena.get_tree().get_nodes_in_group("enemies"):
 		if e.is_dead() or (e is Enemy and e.aggro_range > 0.0 and _flat_dist(e.global_position, player.global_position) > 12.0):
 			continue
+		if e is MoonCopy:
+			continue   # step 330: the Lunarch's copies take nothing; the real one is the target
 		if e is Enemy and e.buried:
 			continue   # a Rootstalker's ridge or a burrower under the ground can't be hit: wait for it to surface
 		if arena.dungeon is Crucible and (arena.dungeon as Crucible).below(e.global_position) != (arena.dungeon as Crucible).below(player.global_position):
@@ -3616,6 +3618,7 @@ var mw_shrines := {}
 var mw_moon_hits := {}
 var mw_hooked := false
 var mw_arena := false
+var mw_boss := {}   # the Lunarch's counters, copied each frame it stands (it is freed after its death)
 
 
 ## From the entry fixture straight into the Moonwell Sanctum: the bot owns both tools (the fixture predates them).
@@ -3637,8 +3640,13 @@ func _moonwell_phase(player: PlayerController) -> void:
 	explored = arena.hud.minimap.explored_share(d.layout.bounds())
 	if phase_frame % 600 == 0:
 		_map_samples.append(explored)
+	for e in arena.get_tree().get_nodes_in_group("enemies"):
+		if e is Lunarch:
+			mw_boss = {"phase": e.phase, "wells": e.wells, "rings": e.rings, "mirrors": e.mirrors, "flights": e.flights,
+				"copy_strikes": e.copy_strikes, "stopped": e.shoves_stopped}
 	if d.in_boss_arena(player.global_position) and _wp >= _route.size() - 1:
-		mw_arena = true
+		mw_arena = true   # step 330 (R4-18): the Lunarch stands on the centre isle; the bot fights it to the end
+	if mw_arena and d.lunarch_room.is_cleared():
 		next_phase("done")
 		return
 	_cycle_weapons(player)
@@ -3671,7 +3679,8 @@ func _moonwell_phase(player: PlayerController) -> void:
 			_walk_to(player, item.global_position)
 			return
 	if _wp >= _route.size():
-		next_phase("done")
+		if not mw_arena:
+			next_phase("done")
 		return
 	var wp: Dictionary = _route[_wp]
 	_chasing = "waypoint %d %s" % [_wp, wp.get("action", "")]
@@ -3771,8 +3780,11 @@ func _moonwell_checks() -> Dictionary:
 		"%s: the Starhook chained over the chasm (%d hooks, %d failed starts)" % [k, _hook_bot.hooks, _hook_bot.failed]: _hook_bot.hooks >= 3,
 		"%s: the event spot was visited" % k: mw_event_done,
 		"%s: the moon hazards hurt only when stood in (hits %s, falls %d/%d)" % [k, mw_moon_hits, span_falls, chasm_falls]: true,
-		"%s: reached the empty arena and no boss stands in it" % k:
-			mw_arena and d.rooms.all(func(r): return r.room_id != &"boss"),
+		"%s: the Lunarch fell on the centre isle (phase %d, %d wells, %d rings, %d mirrors, %d flights, %d copy blows, %d shoves held in)" % [k, mw_boss.get("phase", 0), mw_boss.get("wells", 0), mw_boss.get("rings", 0), mw_boss.get("mirrors", 0), mw_boss.get("flights", 0), mw_boss.get("copy_strikes", 0), mw_boss.get("stopped", 0)]:
+			mw_arena and d.lunarch_room.is_cleared() and int(arena.progress.kills.get(&"lunarch", 0)) >= 1,
+		"%s: the Moon seal is kept, and the Lunarch reached phase 3 with a tide ring, a well and Mirror Phase" % k:
+			arena.progress.quests_done.has(SkyreachField.SEAL_MOONWELL) and mw_boss.get("phase", 0) >= 3 and mw_boss.get("wells", 0) >= 1
+			and mw_boss.get("rings", 0) >= 1 and mw_boss.get("mirrors", 0) >= 1,
 	}
 
 

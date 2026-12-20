@@ -176,6 +176,10 @@ static func enemy_clips(id: StringName) -> Array:
 			c = [["spit", [[0.0, "td_spit", 0.8]], []],
 				["ring", [[0.0, "td_pulse", float(tp.tell)], [float(tp.tell), "td_pull", float(tp.pull_time)],
 					[float(tp.tell) + float(tp.pull_time), "td_rest", float(tp.ring_recover)]], []]]
+		&"lunarch":   # step 330 (R4-18): well and ring tells, the strike, then the opening's fold
+			c = [["well", [[0.0, "td_pulse", Tuning.RK_WELL_TELL], [Tuning.RK_WELL_TELL, "td_spit", 0.6]], []],
+				["ring and fold", [[0.0, "td_pulse", Tuning.RK_TIDE_TELL], [Tuning.RK_TIDE_TELL, "td_spit", 0.5],
+					[Tuning.RK_TIDE_TELL + 0.5, "lu_fold", Tuning.RK_TIDE_OPEN]], []]]
 		&"starstag":
 			var sp2: Dictionary = EnemyProfiles.DATA["Starstag"]
 			c = [["swing", [[0.0, "ss_ready", float(sp2.windup)], [float(sp2.windup), "ss_swing", 0.45]], []],

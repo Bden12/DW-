@@ -422,3 +422,17 @@ blow x`AS_DMG_MULT` 1.6 (Zero 1.2); `tools/boss_hits.gd -- boss=astrarch` prints
   broken crown), Epic or better on the first clear, its uniques Comet Tail and Star Chart. Counters `astrarch`, `astrarch_crown`.
 - **Bot:** `check.sh --region skyreach --at star` fights it after the route (the bot pulls burning stars it passes); the boss
   room is an ordinary `_ambush("M", &"boss")`.
+## The Lunarch (step 330, plan row R4-18; the Moon Royal of the Moonwell Sanctum)
+A vast moon moth (the Tidemoth's frame, x3.2, with crescents and a glowing moon-disk on its back) over the sanctum's five
+isles. `Lunarch` (`scripts/enemies/lunarch.gd`) is the host of the Royal move kit (`BossMove`): **Gravity Well**
+(`gravity_well.gd`) and **Tide Ring** (`tide_ring.gd`) are kit moves, so the Zenith Sovereign can borrow them; Mirror Phase is its own.
+- **Gravity Well:** a violet ring with a red core under you for 1.0 s, a 2 s pull you can out-walk (3 m/s), a 0.5 s push that hurts in the core only.
+- **Tide Ring:** a ring fills outward from the moth for 0.9 s, then a low wave runs out; it hurts feet under 0.6 m in its band (jump it; in low gravity a jump floats clear). Two at once in phase 3 (the second 1.1 s behind the first).
+- **Mirror Phase** (phases 2-3): two moon copies (`MoonCopy`, an `Enemy` puppet that pays nothing) fly in; each draws a red lane and dashes down it; they take no damage (a spark). The real moth casts a shadow on the floor; the copies have none; with the Sunlens in the bag the copies are drawn as ghosts at once.
+- **Opening its own move creates:** after a Tide Ring the wings fold and it sinks to the isle for 2.5 s (x1.5 damage, break gauge x2). A full gauge topples it for 5 s.
+- **Breakable part: the moon-disk** (12% of base HP). Its star anchor over the back is live only while the moth is open: hook up and strike from there (a blow from 2 m up or more reaches the disk). Broken: no more Mirror Phase, and one more `chest` roll.
+- **Phases (1 / 0.65 / 0.3):** Waxing; Gibbous (the four arena bridges stay solid 60% as long, and it flies between isles by a lerp, never a cut); Full Moon (low gravity over every isle, two Tide Rings).
+- **No move pushes or drags a player off an isle:** the kit asks the host (`move_shove`), and the Lunarch stops a shove at each isle's warn line (`Lunarch.WARN_INSET`), and does nothing on a bridge.
+- **Stats:** the Specimen Zero row with HP x `Tuning.LUNARCH_HP_MULT` (3.25 = its 2.5 x 1.3) and strength x1.3; Water blows. Kit numbers: `Tuning.RK_WELL_*`, `RK_TIDE_*`.
+- **Drops:** its `boss` table (Epic or better on the first clear), a **Moon Seal** (`Tuning.MOON_SEAL`, and the `seal_moonwell` flag the citadel reads), one more roll for a broken disk; two unique relics (Tide Glass, Moon Mantle) roll as every boss's. Counters `lunarch`, `disk_broken`.
+- **Check:** unit test `test_step330.gd`; bot `check.sh --region skyreach --at moon` (the bot fights it on the centre isle; it cannot hook the disk, so the disk is covered by the unit test).

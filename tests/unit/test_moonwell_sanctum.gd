@@ -66,7 +66,7 @@ func test_the_hazards_are_taught_alone_then_combined() -> void:
 		if h.kind == MoonHazard.Kind.WELL:
 			var cell := d.layout.cell_of(h.position)
 			check(d.layout.is_floor(cell.x, cell.y), "a well stands on floor")
-	check(d.hall != null and d.rooms == [d.hall], "one ambush")
+	check(d.hall != null and d.rooms == [d.hall, d.lunarch_room], "the hall, and the Lunarch's open isle (step 330)")
 	for w in d.hall.waves:
 		var cost := Encounter.wave_cost(w)
 		check(cost <= Encounter.BUDGET[0], "a wave costs %.1f (budget %.0f)" % [cost, Encounter.BUDGET[0]])
@@ -134,8 +134,10 @@ func test_two_secrets_two_shrines_and_the_empty_royal_arena() -> void:
 	var l := d.layout
 	check(d.in_boss_arena(l.room_center("L")) and d.in_boss_arena(l.room_center("N")) and not d.in_boss_arena(l.room_center("A")),
 		"the five isles are the arena")
-	for r in d.rooms:
-		check(r.room_id != &"boss", "no boss ambush yet (R4-18 adds the Lunarch)")
+	check(d.lunarch_room != null and d.lunarch_room.room_id == &"boss" and not d.lunarch_room.seals, "the Lunarch's ambush on the centre isle, ungated")
+	var arena := d.lunarch_arena()
+	eq(arena.isles.size(), 5, "the arena gives its five isles")
+	eq(arena.spans.size(), 4, "and the four bridges")
 	eq(d.events.events.size() if d.events else 1, 1 if d.events == null else d.events.events.size(), "events build with the scene")
 
 
