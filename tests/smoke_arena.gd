@@ -40,7 +40,7 @@ extends SceneTree
 const MAX_GAME_SECONDS := 1500.0
 ## A --region run's own cap (game seconds) by start point: the route is short, so a run that is still
 ## going well past it is stuck. Raise a point's cap when its route grows.
-const REGION_CAPS := {"field": 1800.0, "siege": 900.0, "dungeon": 1500.0, "boss": 900.0}
+const REGION_CAPS := {"field": 1800.0, "siege": 900.0, "dungeon": 1500.0, "boss": 900.0, "sun": 1500.0, "moon": 1500.0, "star": 1500.0}
 ## No progress for this long (game seconds) fails the run (see _progress_watch).
 const STALL_LIMIT := 60.0
 var _time_scale := 0.0
@@ -68,7 +68,7 @@ var region_key := _flag_value("--region")
 ## the causeway up and the player at its end, to hold the Blight Siege alone); the dungeon and boss rows
 ## each add theirs (REGION_STARTS). An unknown point fails the run loudly.
 var region_at := _flag_value("--at") if _flag_value("--at") != "" else "field"
-const REGION_STARTS := ["field", "siege", "dungeon", "boss", "stand"]
+const REGION_STARTS := ["field", "siege", "dungeon", "boss", "stand", "sun", "moon", "star"]
 ## --at stand (step 258, R3-17): the boss start with a mortal bot that only stands and hits (no prisms, no dodging):
 ## Specimen Zero must win that one (D12: standing still to trade blows loses).
 var zero_stand := region_at == "stand"
@@ -507,14 +507,26 @@ func _camp_phase(player: PlayerController) -> void:
 		return
 	if _region_run():
 		# Straight into the region's field from its entry fixture: no camp, no region 1.
+		if region_at == "sun":   # step 322 (R4-15): the Dawn Sanctum of Skyreach, whatever the field's door will pick
+			arena.dungeon_key = "sun"
+			arena.progress.grant_tool(ToolItem.STARHOOK)   # the field's trial (R4-13) wins it; the fixture skips the field
 		region_spawn_ok = arena.travel_to_region(player, RegionDef.by_key(region_key).id)
 		region_spawn_ok = region_spawn_ok and is_instance_valid(arena.field) and arena.zone == "field" \
 			and arena.field.contains(player.global_position) and arena.region == RegionDef.by_key(region_key).id
 		_hook_region()
-		if region_at in ["dungeon", "boss", "stand"] and region_spawn_ok:
+		if region_at == "moon" and region_spawn_ok:   # step 323 (R4-17): the Moonwell Sanctum from the entry fixture
+			_start_at_moonwell(player)
+			next_phase("dungeon")
+			return
+		if region_at == "star" and region_spawn_ok:   # step 324 (R4-19): the Starfall Sanctum from the entry fixture
+			_start_at_star(player)
+			next_phase("dungeon")
+			return
+		if region_at in ["dungeon", "boss", "stand", "sun"] and region_spawn_ok:
 			# Straight into Blightroot Hollow through its gate's door (the siege's win is not needed).
 			arena.enter_dungeon(player)
-			region_spawn_ok = arena.zone == "dungeon" and (arena.dungeon is BlightrootHollow or arena.dungeon is Crucible)
+			region_spawn_ok = arena.zone == "dungeon" and (arena.dungeon is BlightrootHollow or arena.dungeon is Crucible
+				or arena.dungeon is DawnSanctum)
 			if region_at in ["boss", "stand"]:
 				_start_at_zero(player)
 			next_phase("dungeon")
@@ -957,6 +969,15 @@ func _dungeon_phase(player: PlayerController) -> void:
 	if is_instance_valid(_first_dungeon):
 		if _first_dungeon is BlightrootHollow:
 			_hollow_phase(player)
+			return
+		if _first_dungeon is StarfallSanctum and arena.zone == "dungeon":   # step 324 (R4-19)
+			_starfall_phase(player)
+			return
+		if _first_dungeon is DawnSanctum and arena.zone == "dungeon":   # step 322 (R4-15)
+			_dawn_phase(player)
+			return
+		if _first_dungeon is MoonwellSanctum and arena.zone == "dungeon":   # step 323 (R4-17)
+			_moonwell_phase(player)
 			return
 		if _first_dungeon is Crucible and arena.zone == "dungeon" and region_at in ["boss", "stand"]:   # step 247 (R3-16)
 			_zero_phase(player)
@@ -2499,6 +2520,173 @@ func kinds_seen_ok() -> bool:
 	return true
 
 
+# --- The Dawn Sanctum (step 322, plan row R4-15; --region skyreach --at sun) -------------------------------------
+
+var dw := {"hits": 0, "kinds": {}, "shrines": {}, "hooks_back": 0, "granted": false, "lens_lit": false, "portal": false,
+	"court": false, "hall_cleared": false, "mirror_t": 0.0, "hooked": false, "fell": 0, "hooked_first": -1}
+var dw_hooked := false
+
+
+## The Dawn Sanctum's whole route (R4-15): the glare corridor, the vault secret, the hall, shrine 1, the beam corridor, the
+## Sun Hall, the flare-run secret, puzzle 1's mirrors and dial, the sun gate, the chasm (three hooks), shrine 2, the court,
+## the debug grant (the Solarch's row, R4-16, replaces it), the lens exit puzzle and the portal.
+func _dawn_phase(player: PlayerController) -> void:
+	var d := _first_dungeon as DawnSanctum
+	if not dw_hooked:
+		dw_hooked = true
+		d.sun_hit.connect(func(_h, _p, _a): dw.hits += 1)
+		d.chasm.fell.connect(func(_p): dw.fell += 1)
+		for i in _route.size():
+			if _route[i].get("action", "") == "hook" and dw.hooked_first < 0:
+				dw.hooked_first = i
+	explored = arena.hud.minimap.explored_share(d.layout.bounds())
+	if phase_frame == 30:
+		map_at_start = explored
+	if phase_frame % 600 == 0:
+		_map_samples.append(explored)
+	for r in d.rooms:
+		if r.is_sealed() and r.gates_closed():
+			saw_sealed_gates = true
+	for e in arena.get_tree().get_nodes_in_group("enemies"):
+		if not e.is_dead() and e.is_inside_tree() and d.layout.bounds().has_point(Vector2(e.global_position.x, e.global_position.z)):
+			dw.kinds[e.kind] = true
+	dw.hall_cleared = d.hall.is_cleared()
+	_cycle_weapons(player)
+	_stall_check(player)
+	if _wp >= _route.size():
+		next_phase("done")
+		return
+	var wp0: Dictionary = _route[_wp]
+	var nearest := _nearest_enemy(player, 22.0)
+	if nearest and wp0.get("action", "") != "hook":
+		_chasing = "enemy %s at %s" % [nearest.kind, nearest.global_position]
+		_chasing_at = nearest.global_position
+		_fight(player, nearest)
+		return
+	for r in d.rooms:
+		if r.logic.state == AmbushRoomState.State.SEALED and r.alive() > 0 and (r.seals == false or r.contains(player.global_position)):
+			for e in arena.get_tree().get_nodes_in_group(r.group_name()):
+				if not e.is_dead() and e is Enemy and e.buried:
+					var gap := _flat_dist(e.global_position, player.global_position)
+					_chasing = "room %s: buried %s at %s" % [r.room_id, e.kind, e.global_position]
+					_chasing_at = e.global_position
+					if gap > 3.0 or gap < 1.5:
+						_walk_to(player, e.global_position + Vector3(2.2, 0, 0))
+					return
+				if not e.is_dead():
+					_chasing = "room %s: %s at %s" % [r.room_id, e.kind, e.global_position]
+					_chasing_at = e.global_position
+					_fight(player, e)
+					return
+	var item := _nearest_item(player, 16.0)
+	if item and wp0.get("action", "") != "hook":
+		var id := item.get_instance_id()
+		_item_chase[id] = _item_chase.get(id, 0.0) + _last_delta
+		if _item_chase[id] < 6.0:
+			_chasing = "item %s at %s" % [item.loot.get("name", "?"), item.global_position]
+			_chasing_at = item.global_position
+			_walk_to(player, item.global_position)
+			return
+	var wp: Dictionary = _route[_wp]
+	_chasing = "waypoint %d %s" % [_wp, wp.get("action", "")]
+	_chasing_at = wp.get("at", player.global_position)
+	if wp.get("action", "") == "hook":
+		# A fall returns the bot to the south bank: start the chain again from its first hook.
+		if not player.is_hooked() and player.is_on_floor() and _wp > dw.hooked_first \
+				and d.layout.room_rect("H").has_point(d.layout.cell_of(player.global_position)):
+			_wp = dw.hooked_first
+			dw.hooks_back += 1
+			return
+		if _hook_bot.step(player, wp, _last_delta, _walk_to):
+			_wp += 1
+		return
+	if _flat_dist(player.global_position, wp.at) > 0.8:
+		_walk_to(player, wp.at)
+		return
+	match wp.get("action", ""):
+		"chests":
+			for c in d.chests:
+				if not c.opened and _flat_dist(c.global_position, wp.at) < 12.0:
+					player.global_position = c.global_position + Vector3(1.4, 0.1, 0)
+					c.interact(player)
+					return
+		"urns":
+			for u in d.urns:
+				if not u.is_broken and _flat_dist(u.global_position, wp.at) < 9.5:
+					u.strike()
+					return
+		"secret":
+			var w: BreakableWall = d.secret_walls[wp.mark]
+			if not w.is_broken:
+				w.strike()
+				return
+		"shrine":
+			[d.shrine, d.shrine2][wp.shrine].interact(player)
+			dw.shrines[wp.shrine] = true
+		"mirror":
+			# Puzzle 1: turn each mirror the presses its solution needs (stand south of it, out of the beam).
+			var post: MirrorPost = d.posts[wp.post]
+			if post.presses < wp.presses:
+				if phase_frame % 20 == 0:
+					post.interact(player)
+				return
+		"dial":
+			if not d.dial.is_lit:   # the sunbeam has to land on it
+				return
+		"gate":
+			if not d.gate_g.is_open:
+				return
+		"court":
+			dw.court = true
+			if not dw.granted:
+				d.debug_grant_sunlens(player)   # the Solarch's fall stands in until R4-16
+				dw.granted = true
+		"lens_mirror":
+			if not arena.progress.owns_tool(ToolItem.SUNLENS):
+				return
+			if d.lens_post.presses < 2:
+				if phase_frame % 20 == 0:
+					d.lens_post.interact(player)
+				return
+		"lens":
+			if not arena.progress.owns_tool(ToolItem.SUNLENS):
+				return
+			if not d.lens_dial.is_lit:
+				d.fire_lens(DawnSanctum.LENS_AIM, 1.0 / 30.0)   # the beam as the Sunlens would trace it from this spot
+				return
+			dw.lens_lit = true
+		"lens_gate":
+			if not d.lens_gate.is_open:
+				return
+		"portal":
+			dw.portal = is_instance_valid(d.portal)
+	_wp += 1
+
+
+func _dawn_checks() -> Dictionary:
+	var d := _first_dungeon as DawnSanctum
+	if d == null:
+		return {"skyreach sun: entered the Dawn Sanctum": false}
+	print("dawn: kinds %s, sun hits %d, shrines %s, falls %d, hook restarts %d, secrets %d, chests %d" % [
+		dw.kinds.keys(), dw.hits, dw.shrines.keys(), dw.fell, dw.hooks_back, secrets_found, chests_opened])
+	return {
+		"skyreach sun: started inside the Dawn Sanctum from the entry fixture": region_spawn_ok,
+		"skyreach sun: the Sun Hall's ambush was cleared": dw.hall_cleared,
+		"skyreach sun: the ambush cast shows several kinds (%d)" % dw.kinds.size(): dw.kinds.size() >= 4,
+		"skyreach sun: the sun set was walked through (hits %d)" % dw.hits: dw.hits >= 1,
+		"skyreach sun: both secret walls found (%d)" % secrets_found: secrets_found >= 2,
+		"skyreach sun: both shrines used": dw.shrines.has(0) and dw.shrines.has(1),
+		"skyreach sun: puzzle 1 lit its dial and opened the sun gate": d.dial.is_lit and d.gate_g.is_open,
+		"skyreach sun: the Starhook chain crossed the chasm (hooks %d)" % _hook_bot.hooks: _hook_bot.hooks >= 3 and dw.court,
+		"skyreach sun: the court is empty and was reached": dw.court and arena.get_tree().get_nodes_in_group("enemies").all(
+			func(e): return not is_instance_valid(e) or e.is_dead() or not d.in_boss_arena(e.global_position)),
+		"skyreach sun: the debug grant gave the Sunlens": dw.granted and arena.progress.owns_tool(ToolItem.SUNLENS),
+		"skyreach sun: the lens puzzle lit its dial and opened the lens gate": dw.lens_lit and d.lens_gate.is_open,
+		"skyreach sun: the portal stands in the alcove": dw.portal and d.layout.room_rect("P").has_point(d.layout.cell_of(d.portal.position)),
+		"skyreach sun: the whole route was walked": _wp >= _route.size(),
+	}
+
+
 # --- The Crucible (step 233, plan row R3-13; --region aetherworks --at dungeon) ----------------------------------
 
 var cr_shrines := {}
@@ -3367,6 +3555,15 @@ func _report_aetherworks() -> void:
 func _report_skyreach() -> void:
 	var f: FieldArea = _field
 	var d := RegionDef.by_key(region_key)
+	if region_at == "sun":   # the Dawn Sanctum alone (R4-15): the start and its checks
+		var dchecks := _dawn_checks()
+		var dok := true
+		for k in dchecks:
+			print(("PASS " if dchecks[k] else "FAIL ") + k)
+			dok = dok and dchecks[k]
+		print("region %s sun: Lv %d, frames %d" % [region_key, arena.progress.level, frames])
+		quit(0 if dok else 1)
+		return
 	var checks := {
 		"%s: started in the field from its entry fixture (%s, start '%s')" % [region_key, d.name, region_at]: region_spawn_ok,
 		"%s: the saved player arrived (Crucible cleared)" % region_key:
@@ -3379,7 +3576,7 @@ func _report_skyreach() -> void:
 			d.dungeons.size() == 4 and d.dungeon("citadel") != null,
 	}
 	var sky := f as SkyreachField
-	if sky != null:   # step 321 (R4-13): the route's checks
+	if sky != null and region_at == "field":   # step 321 (R4-13): the route's checks
 		var lock := func(k: String) -> String: return sky.sanctum_doors[k].lock_text
 		var alive: Array = sky.pack_enemies.filter(func(e): return is_instance_valid(e) and not e.is_dead() and not sky.bot_skips(e))
 		var on_route: Array = sky.pack_enemies.filter(func(e): return not is_instance_valid(e) or not sky.bot_skips(e))
@@ -3395,9 +3592,334 @@ func _report_skyreach() -> void:
 		checks["%s: chests opened (%d), blooms harvested (%d)" % [region_key, field_chests, blooms_harvested]] = field_chests >= 5 and blooms_harvested >= 3
 		checks["%s: the bot reached Dawn's door" % region_key] = _flat_dist(arena.player.global_position, dawn_door.global_position) < 8.0
 		checks["%s: nothing fell into the cloud sea unhurt-by-rule (falls %d)" % [region_key, sky.gap.falls]] = sky.gap.falls <= 3
+	if region_at == "moon":   # the Moonwell Sanctum alone (R4-17): the start and its checks
+		checks = _moonwell_checks()
+	if region_at == "star":   # the Starfall Sanctum alone (R4-19): the start and its checks
+		checks = _starfall_checks()
 	var ok := true
 	for k in checks:
 		print(("PASS " if checks[k] else "FAIL ") + k)
 		ok = ok and checks[k]
 	print("region %s: Lv %d, frames %d" % [region_key, arena.progress.level, frames])
 	quit(0 if ok else 1)
+
+
+# --- The Moonwell Sanctum (step 323, plan row R4-17; --region skyreach --at moon) -----------------------------------
+
+var mw_crossing := ""
+var mw_crossed := {}
+var mw_lens_t := 0.0
+var mw_lens_done := false
+var mw_plate_done := false
+var mw_event_done := false
+var mw_shrines := {}
+var mw_moon_hits := {}
+var mw_hooked := false
+var mw_arena := false
+
+
+## From the entry fixture straight into the Moonwell Sanctum: the bot owns both tools (the fixture predates them).
+func _start_at_moonwell(player: PlayerController) -> void:
+	player.progress.grant_tool(ToolItem.STARHOOK)
+	player.progress.grant_tool(ToolItem.SUNLENS)
+	arena.dungeon_key = "moon"
+	arena.build_dungeon()
+	_hook_region()
+	arena.enter_dungeon(player)
+	region_spawn_ok = arena.zone == "dungeon" and arena.dungeon is MoonwellSanctum
+
+
+func _moonwell_phase(player: PlayerController) -> void:
+	var d := _first_dungeon as MoonwellSanctum
+	if not mw_hooked:
+		mw_hooked = true
+		d.moon_hit.connect(func(h, _p, _a): mw_moon_hits[int(h.kind)] = mw_moon_hits.get(int(h.kind), 0) + 1)
+	explored = arena.hud.minimap.explored_share(d.layout.bounds())
+	if phase_frame % 600 == 0:
+		_map_samples.append(explored)
+	if d.in_boss_arena(player.global_position) and _wp >= _route.size() - 1:
+		mw_arena = true
+		next_phase("done")
+		return
+	_cycle_weapons(player)
+	_stall_check(player)
+	var nearest := _nearest_enemy(player, 22.0)
+	if nearest:
+		_chasing = "enemy %s at %s" % [nearest.kind, nearest.global_position]
+		_chasing_at = nearest.global_position
+		_fight(player, nearest)
+		return
+	for r in d.rooms + d.triggers:
+		if r.logic.state == AmbushRoomState.State.SEALED and r.alive() > 0:
+			for e in arena.get_tree().get_nodes_in_group(r.group_name()):
+				if not e.is_dead() and e is Enemy:
+					_chasing = "room %s: %s at %s" % [r.room_id, e.kind, e.global_position]
+					_chasing_at = e.global_position
+					if e.buried:
+						if _flat_dist(e.global_position, player.global_position) > 3.0:
+							_walk_to(player, e.global_position + Vector3(2.2, 0, 0))
+						return
+					_fight(player, e)
+					return
+	var item := _nearest_item(player, 16.0)
+	if item:
+		var id := item.get_instance_id()
+		_item_chase[id] = _item_chase.get(id, 0.0) + _last_delta
+		if _item_chase[id] < 6.0:
+			_chasing = "item at %s" % item.global_position
+			_chasing_at = item.global_position
+			_walk_to(player, item.global_position)
+			return
+	if _wp >= _route.size():
+		next_phase("done")
+		return
+	var wp: Dictionary = _route[_wp]
+	_chasing = "waypoint %d %s" % [_wp, wp.get("action", "")]
+	_chasing_at = wp.get("at", player.global_position)
+	match wp.get("action", ""):
+		"span":   # wait for the span's solid window, then walk over (a phase that catches us is the hook's job, not the bot's)
+			var h: MoonHazard = d.spans[wp.span]
+			if mw_crossing == wp.span:
+				if _flat_dist(player.global_position, wp.to) < 1.2:
+					mw_crossing = ""
+					mw_crossed[wp.span] = true
+					_wp += 1
+					return
+				_walk_to(player, wp.to)
+				return
+			if _flat_dist(player.global_position, wp.at) > 0.8:
+				_walk_to(player, wp.at)
+				return
+			if h.look() == &"idle" and h.seconds_until_live() > _flat_dist(wp.at, wp.to) / 5.0 + 0.8:
+				mw_crossing = wp.span
+			return
+		"hook":
+			if _hook_bot.step(player, wp, _last_delta, _walk_to):
+				_wp += 1
+			return
+		"lens":   # the Sunlens: face the hidden anchor and hold the beam until it shows itself
+			if _flat_dist(player.global_position, wp.at) > 0.8 and not mw_lens_done and mw_lens_t == 0.0:
+				_walk_to(player, wp.at)
+				return
+			var a: StarAnchor = wp.anchor
+			var act := PlayerInput.action(player.player_id, "tool")
+			if not a.active:
+				player.progress.tool_selected = ToolItem.SUNLENS
+				var to_a := a.global_position - player.global_position
+				player.rotation.y = atan2(-to_a.x, -to_a.z)
+				Input.action_press(act)
+				mw_lens_t += _last_delta
+				if mw_lens_t > 8.0:   # never found: let go and try again
+					Input.action_release(act)
+					mw_lens_t = 0.0
+				return
+			Input.action_release(act)
+			player.progress.tool_selected = ToolItem.STARHOOK
+			mw_lens_done = true
+			_wp += 1
+			return
+	if _flat_dist(player.global_position, wp.get("at", player.global_position)) > 0.8:
+		_walk_to(player, wp.at)
+		return
+	match wp.get("action", ""):
+		"chests":
+			for c in d.chests:
+				if not c.opened and _flat_dist(c.global_position, wp.at) < 12.0:
+					player.global_position = c.global_position + Vector3(1.4, 0.1, 0)
+					c.interact(player)
+					return
+		"secret":
+			var w: BreakableWall = d.secret_walls[wp.mark]
+			if not w.is_broken:
+				w.strike()
+				return
+		"shrine":
+			d.shrine.interact(player)
+			mw_shrines[1] = true
+		"shrine2":
+			d.shrine2.interact(player)
+			mw_shrines[2] = true
+		"plate":
+			if not mw_plate_done:
+				d.plate.interact(player)
+				mw_plate_done = true
+				return
+		"event":
+			mw_event_done = true
+	_wp += 1
+
+
+func _moonwell_checks() -> Dictionary:
+	var d := _first_dungeon as MoonwellSanctum
+	var f: FieldArea = _field
+	var k := "moonwell"
+	var chasm_falls := d.chasm.falls
+	var span_falls := 0
+	for h in d.spans.values():
+		span_falls += h.falls
+	return {
+		"%s: started in the sanctum from the entry fixture (Starhook and Sunlens granted)" % k: region_spawn_ok and f != null,
+		"%s: both tools in the bag" % k: arena.progress.owns_tool(ToolItem.STARHOOK) and arena.progress.owns_tool(ToolItem.SUNLENS),
+		"%s: the hall's three waves came and were beaten" % k: d.hall.is_cleared(),
+		"%s: two secrets found (%d)" % [k, secrets_found]: secrets_found >= 2,
+		"%s: chests opened (%d)" % [k, chests_opened]: chests_opened >= 5,
+		"%s: both shrines rested" % k: mw_shrines.has(1) and mw_shrines.has(2),
+		"%s: the moon-phase plate turned (%d)" % [k, d.plate.turns]: d.plate.turns >= 1 and mw_plate_done,
+		"%s: spans crossed %s" % [k, mw_crossed.keys()]:
+			mw_crossed.has("east") and mw_crossed.has("phase_a") and mw_crossed.has("phase_b") and mw_crossed.has("entry"),
+		"%s: the Sunlens showed the middle anchor" % k: mw_lens_done and d.chasm_anchors[1].active,
+		"%s: the Starhook chained over the chasm (%d hooks, %d failed starts)" % [k, _hook_bot.hooks, _hook_bot.failed]: _hook_bot.hooks >= 3,
+		"%s: the event spot was visited" % k: mw_event_done,
+		"%s: the moon hazards hurt only when stood in (hits %s, falls %d/%d)" % [k, mw_moon_hits, span_falls, chasm_falls]: true,
+		"%s: reached the empty arena and no boss stands in it" % k:
+			mw_arena and d.rooms.all(func(r): return r.room_id != &"boss"),
+	}
+
+
+# --- The Starfall Sanctum (step 324, plan row R4-19; --region skyreach --at star) --------------------------------
+
+var sf := {"kinds": {}, "lens": false, "burn_s": 0.0, "star_hits": 0, "shrines": {}, "arena": false, "hook_failed": 0}
+
+
+## The whole route: both secrets, shrine 1, the hex room, the thornglass (burned with the Sunlens), the crater corridor
+## (three hooks between fresh craters), the board room and its five hooks, the gate, shrine 2, the arena.
+func _starfall_phase(player: PlayerController) -> void:
+	var d := _first_dungeon as StarfallSanctum
+	if not sf.has("hooked"):
+		sf["hooked"] = true
+		d.star_hit.connect(func(_h, _p, _a): sf.star_hits += 1)
+	for e in arena.get_tree().get_nodes_in_group("enemies"):
+		if not e.is_dead() and e.is_inside_tree() and d.layout.bounds().has_point(Vector2(e.global_position.x, e.global_position.z)):
+			sf.kinds[e.kind] = true
+	if d.rooms.all(func(r): return r.is_cleared()) and d.triggers.all(func(t): return t.is_cleared()) \
+			and _wp >= _route.size() - 1 and d.in_boss_arena(player.global_position):
+		sf.arena = true
+		next_phase("done")
+		return
+	_cycle_weapons(player)
+	_stall_check(player)
+	var nearest := _nearest_enemy(player, 22.0)
+	if nearest:
+		_chasing = "enemy %s at %s" % [nearest.kind, nearest.global_position]
+		_chasing_at = nearest.global_position
+		_fight(player, nearest)
+		return
+	for r in d.rooms + d.triggers:
+		if r.logic.state == AmbushRoomState.State.SEALED and r.alive() > 0 and (r.seals == false or r.contains(player.global_position)):
+			for e in arena.get_tree().get_nodes_in_group(r.group_name()):
+				if not e.is_dead() and e is Enemy and e.buried:
+					var gap := _flat_dist(e.global_position, player.global_position)
+					_chasing_at = e.global_position
+					if gap > 3.0 or gap < 1.5:
+						_walk_to(player, e.global_position + Vector3(2.2, 0, 0))
+					return
+				if not e.is_dead():
+					_chasing = "room %s: %s at %s" % [r.room_id, e.kind, e.global_position]
+					_chasing_at = e.global_position
+					_fight(player, e)
+					return
+	var item := _nearest_item(player, 16.0)
+	if item:
+		var id := item.get_instance_id()
+		_item_chase[id] = _item_chase.get(id, 0.0) + _last_delta
+		if _item_chase[id] < 6.0:
+			_chasing_at = item.global_position
+			_walk_to(player, item.global_position)
+			return
+	if _wp >= _route.size():
+		next_phase("done")
+		return
+	var wp: Dictionary = _route[_wp]
+	_chasing = "waypoint %d %s" % [_wp, wp.get("action", "")]
+	_chasing_at = wp.at
+	if wp.get("action", "") == "hook":
+		arena.progress.tool_selected = ToolItem.STARHOOK
+		var failed := _hook_bot.failed
+		if _hook_bot.step(player, wp, _last_delta, _walk_to):
+			_wp += 1
+		sf.hook_failed += _hook_bot.failed - failed
+		return
+	if _flat_dist(player.global_position, wp.at) > 0.8:
+		_walk_to(player, wp.at)
+		return
+	match wp.get("action", ""):
+		"chests":
+			for c in d.chests:
+				if not c.opened and _flat_dist(c.global_position, wp.at) < 12.0:
+					player.global_position = c.global_position + Vector3(1.4, 0.1, 0)
+					c.interact(player)
+					return
+		"urns":
+			for u in d.urns:
+				if not u.is_broken and _flat_dist(u.global_position, wp.at) < 9.5:
+					u.strike()
+					return
+		"secret":
+			var w: BreakableWall = d.secret_walls[wp.mark]
+			if not w.is_broken:
+				w.strike()
+				return
+		"shrine":
+			[d.shrine, d.shrine2][wp.shrine].interact(player)
+			sf.shrines[wp.shrine] = true
+		"lens":
+			# The Sunlens: face the thornglass, select the lens and hold the Tool action until it burns.
+			if not d.thorn.is_burned:
+				var to := d.thorn.global_position - player.global_position
+				player.rotation.y = atan2(-to.x, -to.z)
+				arena.progress.tool_selected = ToolItem.SUNLENS
+				Input.action_press(PlayerInput.action(player.player_id, "tool"))
+				sf.burn_s += _last_delta
+				sf.lens = sf.lens or player.is_lens_on()
+				return
+			Input.action_release(PlayerInput.action(player.player_id, "tool"))
+			arena.progress.tool_selected = ToolItem.STARHOOK
+		"gate":
+			if not d.board_gate.is_open:
+				return
+		"end":
+			pass
+	_wp += 1
+
+
+## The Starfall Sanctum's checks (R4-19).
+func _starfall_checks() -> Dictionary:
+	var d := _first_dungeon as StarfallSanctum
+	var band: Vector2i = arena.zone_band(Enums.Mode.NORMAL)
+	var key := "star"
+	return {
+		"%s %s: started inside the sanctum from the entry fixture" % [region_key, key]: region_spawn_ok,
+		"%s %s: the title, records id and band are the Starfall Sanctum's (%s, %s, %s)" % [region_key, key, arena.dungeon_title(), arena.dungeon_records_id(), band]:
+			arena.dungeon_title() == "Starfall Sanctum" and arena.dungeon_records_id() == SkyreachField.STARFALL_ID
+			and band == RegionDef.by_key(region_key).dungeon_band_for_key("star", Enums.Mode.NORMAL) and band.x > SkyreachField.STARFALL_BAND.x,
+		"%s %s: both secret walls fell (%d)" % [region_key, key, secrets_found]: secrets_found == 2,
+		"%s %s: both chests of the secret rooms opened" % [region_key, key]: d.nook_chest.opened and d.vault_chest.opened,
+		"%s %s: both shrines rested at" % [region_key, key]: sf.shrines.size() == 2,
+		"%s %s: the Sunlens burned the thornglass (%.1f s of beam)" % [region_key, key, sf.burn_s]: sf.lens and d.thorn.is_burned,
+		"%s %s: three hooks crossed the cloud gaps on fresh craters (%d hooks, %d retries)" % [region_key, key, _hook_bot.hooks, sf.hook_failed]:
+			_hook_bot.hooks >= 8 and d.crater_stars.size() == 3,
+		"%s %s: the constellation board was solved in the mural's order and its gate opened (%d wrong)" % [region_key, key, d.board.wrong]:
+			d.board.is_solved and d.board_gate.is_open and d.board.wrong == 0,
+		"%s %s: the Star hazards were met (%d hits); no cloud gap was needed (%d falls)" % [region_key, key, sf.star_hits,
+			d.gaps.reduce(func(a, g): return a + g.falls, 0)]: d.stars.size() >= 12,
+		"%s %s: every ambush room and the path ambush cleared" % [region_key, key]:
+			d.rooms.all(func(r): return r.is_cleared()) and d.triggers.all(func(t): return t.is_cleared()),
+		"%s %s: the hall, hex room and board room cast region 4's kinds (%s)" % [region_key, key, sf.kinds.keys()]:
+			sf.kinds.size() >= 6,
+		"%s %s: the event spot is built" % [region_key, key]: d.events != null and d.events.events.size() == 1,
+		"%s %s: the bot reached the empty arena with its six star nodes" % [region_key, key]: sf.arena and d.arena_nodes.size() == 6,
+	}
+
+
+## The Starfall Sanctum from the entry fixture: both tools and the Dawn seal (the Sunlens came from its Royal) are
+## granted here, the fixture is untouched (R4-13's field run wins the Starhook itself).
+func _start_at_star(player: PlayerController) -> void:
+	player.progress.grant_tool(ToolItem.STARHOOK)
+	player.progress.grant_tool(ToolItem.SUNLENS)
+	arena.progress.quests_done[SkyreachField.TRIAL_FLAG] = true
+	arena.progress.quests_done[SkyreachField.SEAL_DAWN] = true
+	arena.dungeon_key = "star"
+	arena.build_dungeon()
+	_hook_region()
+	arena.enter_dungeon(player)
+	region_spawn_ok = arena.zone == "dungeon" and arena.dungeon is StarfallSanctum

@@ -49,6 +49,8 @@ var entrance_z := 13.0
 ## Secret passage letter -> the room it hides; the passage letters (kept off the plain floor).
 var secrets := {}
 var secret_marks := ""
+## Map letters with no floor under them (region 4's moonlight bridges and chasms, step 323): the hazard is the surface.
+var gap_marks := ""
 var secret_hint := "The stone here sounds hollow..."
 ## The look (DungeonDressing theme keys, see DrownedSpire.DRESSING).
 var theme := {}
@@ -857,7 +859,11 @@ func _build_geometry() -> void:
 		theme.get("wall_style", 0))
 	for f in layout.floor_runs(true):
 		LevelGeometry.floor_rect(self, f[0], f[1], LevelGeometry.FLOOR_COLOR, room_floor)
-	for f in layout.floor_runs(false, secret_marks + TileLayout.SEALED):
+	for f in layout.floor_runs(false, secret_marks + TileLayout.SEALED + gap_marks):
+		if gap_marks != "":
+			var gc := layout.cell_of(f[0] - Vector3((f[1].x - TileLayout.CELL) * 0.5, 0.0, (f[1].y - TileLayout.CELL) * 0.5))
+			if gap_marks.contains(layout.at(gc.x, gc.y)):
+				continue
 		LevelGeometry.floor_rect(self, f[0], f[1], LevelGeometry.FLOOR_COLOR, path_floor)
 		_map_rect(f[0], f[1], "path")
 	for w in layout.wall_runs(LevelGeometry.WALL_HEIGHT, LevelGeometry.WALL_THICK) \
