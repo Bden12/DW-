@@ -1435,7 +1435,7 @@ func weapon_strike(enemy: Combatant, mult: float, can_block: bool = true, sure_c
 	if enemy is Enemy and (enemy as Enemy).claw_guards(global_position):
 		result = (enemy as Enemy).claw_block(result)
 	var gained := progress.tech.add_hit(weapon.type, weapon.type == form.specialty,
-		progress.level, enemy.level, result.blocked)
+		progress.level, enemy.level, result.blocked, progress.mode)
 	_sync_build_rules()
 	var ctx := {"enemy": enemy, "result": result, "charged": _charged_blow}
 	build.fire(BuildEvents.HIT, ctx)   # family and element statuses ride this (rules from _sync_build_rules)
@@ -1999,7 +1999,7 @@ func _release_spell(s: SpellDef, boost: float = 1.0) -> void:
 		SpellDef.Shape.HEAL:
 			heal(SpellCaster.heal_amount(s, stats.wisdom, cast_tech) * (1.0 + progress.equipment.focus()))
 			_cleanse_sound(statuses.cleanse_one())   # Minor Mend also takes a stack off each debuff (GDD 17 A)
-			progress.tech.add_hit(Enums.WeaponType.CAST, matches, progress.level, progress.level)
+			progress.tech.add_hit(Enums.WeaponType.CAST, matches, progress.level, progress.level, false, progress.mode)
 			_show_ring(1.2, s.color)
 		SpellDef.Shape.BUFF:
 			_start_spell_buff(s)
@@ -2078,7 +2078,7 @@ func spell_strike(enemy: Combatant, s: SpellDef, boost: float = 1.0, echo: bool 
 	if s.shape == SpellDef.Shape.PROJECTILE:   # a burst already drew its own impact at the centre
 		SpellFx.impact(get_parent(), enemy.global_position + Vector3(0, 0.9, 0), s.element, SpellFx.weight(s))
 	var matches := s.element == form.element and s.element != Enums.Element.NEUTRAL
-	var gained := progress.tech.add_hit(Enums.WeaponType.CAST, matches, progress.level, enemy.level)
+	var gained := progress.tech.add_hit(Enums.WeaponType.CAST, matches, progress.level, enemy.level, false, progress.mode)
 	if s.status != Enums.Status.NONE and rng.randf() < s.status_chance:
 		inflict(enemy, build.spell_status(s.status) as Enums.Status, result.damage, false)
 	var sctx := {"enemy": enemy, "result": result, "spell": s, "echo": echo}

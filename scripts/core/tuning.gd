@@ -444,6 +444,9 @@ const BLOCKED_TECH_MULT := 0.5
 ## The best type itself never gets it, and Cast is not a weapon type for this.
 const CATCHUP_TECH_MULT := 1.5
 const CATCHUP_FRACTION := 0.5
+## Step 293 (owner's call): harder modes raise tech faster. Every tech gain is multiplied by this,
+## one value per Enums.Mode (on top of the enemy-level factor the mode's level lead already gives).
+const MODE_TECH_MULT := [1.0, 1.15, 1.3, 1.5]
 const GRADE_TECH_REQ := [0, 150, 400, 800, 1300, 1900, 2600]
 const GRADE_BASE_ATK := [20, 45, 85, 140, 210, 300, 420]
 ## Melee weapons hit this much harder than ranged ones: they trade blows at arm's length (GDD 04).
