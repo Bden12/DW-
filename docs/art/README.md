@@ -200,6 +200,8 @@ Every creature, plus the Leviathan's coil segment, is now a real mesh modelled i
 
 To edit a creature, change its builder in `build_creatures.py` and rebuild it; that is the source of truth. Opening the `.blend` to try a change and re-exporting it also works, but the next scripted build overwrites it.
 
+**People** (step 301: nine keepers, three scouts, the Lost Traveller) are built apart from the creatures: one continuous skinned body each on a skeleton (`tools/blender/build_people.py` → `art/people/<id>.glb`, 12-17k triangles, one draw), with colour, painted shading and glow baked per vertex. Slightly large heads so faces read from the high camera; every person has their own hat or hair, shoulders, back and held thing. They are animated in code by `PersonModel`: feet planted by IK and stepping to turn, weight drifting from hip to hip, breathing, eyes-then-head-then-body looking, blinking, cloth on springs, and their own stands, fidgets, greeting and talk gestures (`PersonMoves`). How to work on them: skill `creature-model`, "People".
+
 `ModelLibrary.use_art = false` turns the procedural primitives back on. Two look switches are for trying styles: `ModelLibrary.ink` (inverted-hull outlines) and `ModelLibrary.toon` (toon shading). `model_sheet.gd` and `screenshot_field.gd` also take them as `ink` and `toon` arguments.
 
 ## 5b. Import contract: replacing a stand-in with a fully rigged model

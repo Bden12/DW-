@@ -395,6 +395,14 @@ func _clear_loose() -> void:
 			n.queue_free()
 
 
+## Places parked out of the tree go with the arena (left behind, they leak and can crash the exit).
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		for n in [camp, _parked_field, _parked_dungeon]:
+			if is_instance_valid(n) and n.get_parent() == null:
+				n.free()
+
+
 ## Writes the save (no-op when saving is off). Never mid-menu: a menu might be half done.
 func autosave() -> bool:
 	if not use_save:
