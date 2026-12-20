@@ -62,11 +62,14 @@ static func tree_page(menu: MenuScreen, player: PlayerController, tree: ElementT
 				else "\n\nCan't give it up: %s." % rb
 		elif not buyable:
 			desc += "\n\nCan't buy yet: %s." % why
+		var buy := {}
+		if not owned and (buyable or why == "not enough shards" or why.begins_with("needs ")):
+			buy = {"cost": price, "have": "%d shards, %d %ss" % [Shardkeeper.total(p), ElementTree.cores(p, tree.element), core_name], "ok": buyable, "what": "Buy"}
 		rows.append({"order": order * 100 + rows.size(), "text": "%s  (%s)" % [n.name, _kind_name(n.kind).to_lower()],
 			"icon": "new" if n.kind != PassiveTree.SMALL else "stats",
 			"pips": 3 if n.kind == PassiveTree.KEY else (2 if n.kind == PassiveTree.NOTABLE else 1),
 			"tag": tag, "tag_color": UiStyle.AQUA if (owned or buyable) else (UiStyle.loss() if why == "not enough shards" or why.begins_with("needs ") else UiStyle.DIM),
-			"desc": desc, "disabled": (not owned and not buyable) or (owned and tree.refund_blocker(p, id) != ""),
+			"desc": desc, "buy": buy, "disabled": (not owned and not buyable) or (owned and tree.refund_blocker(p, id) != ""),
 			"action": func():
 				if owned:
 					var back := tree.refund(p, id)

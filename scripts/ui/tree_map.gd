@@ -224,6 +224,7 @@ func _draw() -> void:
 			_draw_button(pts[i], e, i == focus, f)
 		else:
 			draw_node(self, pts[i], e.map_kind, e.get("map_state", LOCKED), _state_color(e.get("map_state", LOCKED)))
+			_draw_cost(pts[i], e, f)
 	# Focus: a pulsing ring and the node's name above it.
 	if focus >= 0 and focus < entries.size():
 		var e: Dictionary = entries[focus]
@@ -237,6 +238,29 @@ func _draw() -> void:
 			draw_rect(Rect2(at + Vector2(-6, -17), Vector2(w + 12, 23)), Color(UiStyle.INK, 0.85))
 			draw_string(f, at, name_s, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, UiStyle.TEXT)
 	_draw_legend(f)
+
+
+## M1: the price under every node you could buy or swap: a coin and the number; short of funds adds a padlock.
+func _draw_cost(at: Vector2, e: Dictionary, f: Font) -> void:
+	var cost: String = e.get("map_cost", "")
+	var state: String = e.get("map_state", LOCKED)
+	if cost == "" or state not in [BUY, POOR, SWAP]:
+		return
+	var col := _state_color(state)
+	var fs := 13
+	var w := f.get_string_size(cost, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var lock := state == POOR
+	var total := 12.0 + w + (14.0 if lock else 0.0) + 8.0
+	var top := at + Vector2(-total * 0.5, node_radius(e) + 3.0)
+	draw_rect(Rect2(top, Vector2(total, 17)), Color(UiStyle.INK, 0.9))
+	draw_rect(Rect2(top, Vector2(total, 17)), Color(col, 0.8), false, 1.0)
+	var cc := top + Vector2(10.0, 8.5)
+	draw_circle(cc, 4.0, col if state != SWAP else UiStyle.GOLD)   # the coin
+	draw_string(f, top + Vector2(17.0, 13.0), cost, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UiStyle.TEXT)
+	if lock:   # a padlock after the number: shut until you have enough
+		var lx := top.x + 19.0 + w
+		draw_rect(Rect2(lx, top.y + 8.0, 8.0, 6.0), col)
+		draw_arc(Vector2(lx + 4.0, top.y + 8.0), 2.6, PI, TAU, 8, col, 1.5, true)
 
 
 func _draw_button(at: Vector2, e: Dictionary, lit: bool, f: Font) -> void:

@@ -1375,8 +1375,27 @@ func _echo(mult: float) -> void:
 	await get_tree().create_timer(0.15).timeout
 	if is_dead() or not is_inside_tree():
 		return
+	_echo_blow(mult)
+
+
+## The second blow of an echo finisher (Drumroll, Echo Edge, Twin Pulse): a pale ring-shaped arc, its own
+## hit sound at the contact, and an "echo" tag on the first enemy it reaches, so it reads as a second hit.
+## Returns whether it hit anything.
+func _echo_blow(mult: float) -> bool:
 	_show_arc(weapon.reach, Color(0.7, 0.9, 1.0), 0.45)
-	_melee_hits(mult, weapon.reach, weapon.arc_degrees)
+	_show_ring_at(impact_point(weapon.reach), maxf(weapon.impact_radius, 1.2), Color(0.7, 0.9, 1.0))
+	var first: Combatant = null
+	for e in get_tree().get_nodes_in_group("enemies"):
+		var c := e as Combatant
+		if c and not c.is_dead() and _in_blow(c, weapon.reach, weapon.arc_degrees, impact_point(weapon.reach)):
+			first = c
+			break
+	var any := _melee_hits(mult, weapon.reach, weapon.arc_degrees)
+	if any:
+		Sfx.play("whoosh_heavy", global_position + Vector3(0, 1, 0), -8.0, 1.5, true)
+		if first != null and is_instance_valid(first):
+			first.popup_text("echo", Color(0.7, 0.9, 1.0))
+	return any
 
 
 ## Resolves one weapon hit on an enemy: damage, crit, block, status, tech.
@@ -1881,7 +1900,20 @@ func _vortex(power: float) -> bool:
 
 ## Bounce Core: a bomblet thrown from a burst to the nearest enemy outside it.
 func _burst_hop(at: Vector3, radius: float, mult: float) -> void:
-	var best: Vector3 = Vector3.ZERO
+	var best := _hop_target(at, radius)
+	if best == Vector3.INF or not is_inside_tree():
+		return
+	FinisherFx.streak(get_parent(), at + Vector3(0, 0.6, 0), best + Vector3(0, 0.6, 0), Color(1.0, 0.8, 0.4), 0.08, 0.25)
+	await get_tree().create_timer(0.15).timeout
+	if is_inside_tree() and not is_dead():
+		Sfx.play("finish_cluster", best + Vector3(0, 0.4, 0), -6.0, 1.1, true)
+		FinisherFx.bomblet(get_parent(), best, radius * 0.6)
+		_blast(best, radius * 0.6, mult * relic.power)
+
+
+## The nearest enemy outside a burst of `radius` at `at`, within relic.radius of it; Vector3.INF if none.
+func _hop_target(at: Vector3, radius: float) -> Vector3:
+	var best := Vector3.INF
 	var best_d := relic.radius
 	for e in get_tree().get_nodes_in_group("enemies"):
 		var c := e as Combatant
@@ -1891,14 +1923,7 @@ func _burst_hop(at: Vector3, radius: float, mult: float) -> void:
 		if d > radius and d < best_d:
 			best_d = d
 			best = c.global_position
-	if best_d >= relic.radius or not is_inside_tree():
-		return
-	FinisherFx.streak(get_parent(), at + Vector3(0, 0.6, 0), best + Vector3(0, 0.6, 0), Color(1.0, 0.8, 0.4), 0.08, 0.25)
-	await get_tree().create_timer(0.15).timeout
-	if is_inside_tree() and not is_dead():
-		Sfx.play("finish_cluster", best + Vector3(0, 0.4, 0), -6.0, 1.1, true)
-		FinisherFx.bomblet(get_parent(), best, radius * 0.6)
-		_blast(best, radius * 0.6, mult * relic.power)
+	return best
 
 
 const WIND_WAVE_HALF_WIDTH := 1.0   ## + the enemy's own radius: about 2.5 m across
