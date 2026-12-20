@@ -200,6 +200,12 @@ func _process(_delta: float) -> bool:
 					var hold := Node3D.new()   # the model turns itself, so the holder faces it to the camera
 					arena.add_child(hold)
 					hold.add_child(m)
+					if row[i] == "Spout Pup":   # its own script hangs these (SpoutPup)
+						m.visible = false
+						var pup := ModelLibrary.pup_parts(Color(0.1, 0.36, 0.38), d.element)
+						for joint: String in ["Hips", "Head", "Tail0"]:
+							hold.add_child(pup[joint])
+							pup[joint].position = Vector3(0, 2.2, 0) + (ModelLibrary.PUP_JAW if joint == "Head" else Vector3.ZERO)
 					hold.global_position = at + Vector3((i - (row.size() - 1) / 2.0) * 2.3, 0.75 if m.flyer else 0.0, 0.2)
 					hold.rotation.y = PI + 0.45 * (1 if i % 2 else -1)
 			"combat":

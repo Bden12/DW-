@@ -5,7 +5,7 @@ extends TestCase
 func test_painted_hides() -> void:
 	for id: StringName in ModelLibrary.HIDES:
 		var tint := Color(0.3, 0.5, 0.7)
-		var m := ModelLibrary.build(id, tint, Enums.Element.WATER)
+		var m: Node3D = _pup(tint) if id == &"spout_pup" else ModelLibrary.build(id, tint, Enums.Element.WATER)
 		var painted := 0
 		for mi: MeshInstance3D in m.find_children("*", "MeshInstance3D", true, false):
 			for s in mi.mesh.get_surface_count():
@@ -17,3 +17,12 @@ func test_painted_hides() -> void:
 					check(mat.albedo_color.b > mat.albedo_color.r, "%s: the main slot still follows the variant tint" % id)
 		check(painted >= 5, "%s: %d painted surfaces" % [id, painted])
 		m.free()
+
+
+## The Spout Pup has no CreatureModel: its script hangs the skull, jaw and neck itself (step 327).
+func _pup(tint: Color) -> Node3D:
+	var parts := ModelLibrary.pup_parts(tint, Enums.Element.WATER)
+	var m := Node3D.new()
+	for joint: String in ["Hips", "Head", "Tail0"]:
+		m.add_child(parts[joint])
+	return m

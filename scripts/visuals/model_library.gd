@@ -232,6 +232,108 @@ const HIDES := {
 	&"spire_leviathan": {
 		"main": [null, Vector3.ONE * 2.2, 0.8, 0.58, 0.0], "belly": [null, Vector3.ONE * 2.0, 0.5, 0.5, 0.0], "dark": [null, Vector3.ONE * 2.2, 0.8, 0.7, 0.0],
 		"accent": [Color("c4c8b0"), Vector3.ONE * 3.0, 0.6, 0.5, 0.0], "claw": [Color("e8dec4"), Vector3.ONE * 2.0, 0.3, 0.4, 0.0]},
+	&"spout_pup": {
+		"main": [null, Vector3.ONE * 3.0, 0.8, 0.5, 0.0], "belly": [Color("c8ccb0"), Vector3.ONE * 3.0, 0.5, 0.5, 0.0], "dark": [Color("16383c"), Vector3.ONE * 3.0, 0.8, 0.7, 0.0],
+		"accent": [Color("c4c8b0"), Vector3.ONE * 4.0, 0.6, 0.5, 0.0], "claw": [Color("e8dec4"), Vector3.ONE * 3.0, 0.3, 0.4, 0.0]},
+	# Step 326: region 3 (tools/blender/monsters_lab.py): corroded plate, copper and moss; grafted hide, steel and glass.
+	&"sentry": {
+		"main": [null, Vector3.ONE * 3.0, 0.7, 0.7, 0.1], "belly": [Color("5c7230"), Vector3.ONE * 8.0, 1.2, 1.0, 0.0], "dark": [Color("2a2c2b"), Vector3.ONE * 5.0, 0.6, 0.8, 0.1],
+		"accent": [Color("a8683c"), Vector3.ONE * 4.0, 0.6, 0.45, 0.7], "metal": [Color("8d918a"), Vector3.ONE * 5.0, 0.5, 0.45, 0.7], "claw": [Color("ddd0a8"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
+	&"bulwark": {
+		"main": [null, Vector3.ONE * 3.0, 0.7, 0.7, 0.1], "belly": [Color("5c7230"), Vector3.ONE * 8.0, 1.2, 1.0, 0.0], "dark": [Color("2a2c2b"), Vector3.ONE * 5.0, 0.6, 0.8, 0.1],
+		"accent": [Color("a8683c"), Vector3.ONE * 4.0, 0.6, 0.45, 0.7], "metal": [Color("8d918a"), Vector3.ONE * 5.0, 0.5, 0.45, 0.7], "claw": [Color("ddd0a8"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
+	&"custodian": {
+		"main": [null, Vector3.ONE * 3.0, 0.7, 0.7, 0.1], "belly": [Color("5c7230"), Vector3.ONE * 8.0, 1.2, 1.0, 0.0], "dark": [Color("2a2c2b"), Vector3.ONE * 5.0, 0.6, 0.8, 0.1],
+		"accent": [Color("b87838"), Vector3.ONE * 4.0, 0.6, 0.45, 0.7], "metal": [Color("8d918a"), Vector3.ONE * 5.0, 0.5, 0.45, 0.7], "claw": [Color("ddd0a8"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
+	&"overseer": {
+		"main": [null, Vector3.ONE * 3.0, 0.7, 0.7, 0.1], "belly": [Color("5c7230"), Vector3.ONE * 8.0, 1.2, 1.0, 0.0], "dark": [Color("2a2c2b"), Vector3.ONE * 5.0, 0.6, 0.8, 0.1],
+		"accent": [Color("c08a3e"), Vector3.ONE * 4.0, 0.6, 0.45, 0.7], "metal": [Color("8d918a"), Vector3.ONE * 5.0, 0.5, 0.45, 0.7], "claw": [Color("ddd0a8"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
+	&"guard_drone": {
+		"main": [null, Vector3.ONE * 3.0, 0.6, 0.55, 0.25], "belly": [Color("5c7230"), Vector3.ONE * 8.0, 1.2, 1.0, 0.0], "dark": [Color("2a2c2b"), Vector3.ONE * 5.0, 0.6, 0.8, 0.1],
+		"accent": [Color("a8583a"), Vector3.ONE * 4.0, 0.6, 0.45, 0.7], "metal": [Color("8d918a"), Vector3.ONE * 5.0, 0.5, 0.45, 0.7], "claw": [Color("ddd0a8"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
+	&"repair_drone": {
+		"main": [null, Vector3.ONE * 3.0, 0.7, 0.7, 0.1], "belly": [Color("5c7230"), Vector3.ONE * 8.0, 1.2, 1.0, 0.0], "dark": [Color("2a2c2b"), Vector3.ONE * 5.0, 0.6, 0.8, 0.1],
+		"accent": [Color("a8683c"), Vector3.ONE * 4.0, 0.6, 0.45, 0.7], "metal": [Color("8d918a"), Vector3.ONE * 5.0, 0.5, 0.45, 0.7], "claw": [Color("ddd0a8"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
+	&"voltoad": {
+		"main": [null, Vector3.ONE * 3.0, 0.7, 0.5, 0.0], "belly": [Color("a8b09a"), Vector3.ONE * 3.0, 0.4, 0.45, 0.0], "dark": [Color("1d3036"), Vector3.ONE * 5.0, 0.6, 0.7, 0.0],
+		"accent": [Color("a8683c"), Vector3.ONE * 4.0, 0.6, 0.45, 0.7], "metal": [Color("8d918a"), Vector3.ONE * 5.0, 0.5, 0.45, 0.7], "claw": [Color("ddd0a8"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
+	&"splicerling": {
+		"main": [null, Vector3.ONE * 3.0, 0.7, 0.5, 0.0], "belly": [Color("c09a98"), Vector3.ONE * 3.0, 0.4, 0.45, 0.0], "dark": [Color("24333c"), Vector3.ONE * 5.0, 0.6, 0.7, 0.0],
+		"accent": [Color("a8683c"), Vector3.ONE * 4.0, 0.6, 0.45, 0.7], "metal": [Color("8d918a"), Vector3.ONE * 5.0, 0.5, 0.45, 0.7], "claw": [Color("ddd0a8"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
+	&"cablestalker": {
+		"main": [null, Vector3(6.0, 1.6, 6.0), 0.8, 0.6, 0.1], "belly": [Color("8a8f88"), Vector3.ONE * 3.0, 0.4, 0.45, 0.0], "dark": [Color("23262c"), Vector3.ONE * 5.0, 0.6, 0.7, 0.0],
+		"accent": [Color("a8683c"), Vector3.ONE * 4.0, 0.6, 0.45, 0.7], "metal": [Color("8d918a"), Vector3.ONE * 5.0, 0.5, 0.45, 0.7], "claw": [Color("ddd0a8"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
+	&"patient_nine": {
+		"main": [null, FUR, 0.6, 0.9, 0.0], "belly": [Color("c4a69c"), Vector3.ONE * 3.0, 0.4, 0.45, 0.0], "dark": [Color("4a2a30"), Vector3.ONE * 5.0, 0.6, 0.7, 0.0],
+		"accent": [Color("a8683c"), Vector3.ONE * 4.0, 0.6, 0.45, 0.7], "metal": [Color("8d918a"), Vector3.ONE * 5.0, 0.5, 0.45, 0.7], "claw": [Color("ddd0a8"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
+	&"specimen_zero": {
+		"main": [null, Vector3.ONE * 3.0, 0.7, 0.5, 0.0], "belly": [Color("c09088"), Vector3.ONE * 3.0, 0.4, 0.45, 0.0], "dark": [Color("262428"), Vector3.ONE * 5.0, 0.6, 0.7, 0.0],
+		"accent": [Color("a8683c"), Vector3.ONE * 4.0, 0.6, 0.45, 0.7], "metal": [Color("8d918a"), Vector3.ONE * 5.0, 0.5, 0.45, 0.7], "claw": [Color("ddd0a8"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
+	# Step 327: region 4 (tools/blender/monsters_sky.py): the Ascended, pale stone and star-glass with gold in the cracks.
+	&"dawn_lion": {
+		"main": [null, FUR, 0.6, 0.9, 0.0], "belly": [Color("f2dfb4"), FUR, 0.5, 0.9, 0.0], "dark": [Color("a04a1c"), FUR, 0.6, 0.9, 0.0],
+		"accent": [Color("e9c98a"), Vector3.ONE * 2.5, 0.6, 0.65, 0.0], "metal": [Color("d8ac50"), Vector3.ONE * 5.0, 0.4, 0.35, 0.85], "claw": [Color("ddd0a8"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
+	&"tidemoth": {
+		"main": [null, FUR, 0.6, 0.9, 0.0], "belly": [Color("eae6f2"), FUR, 0.5, 0.9, 0.0], "dark": [Color("4a4270"), FUR, 0.6, 0.9, 0.0],
+		"accent": [Color("e6dfd0"), Vector3.ONE * 2.5, 0.6, 0.65, 0.0], "metal": [Color("d8ac50"), Vector3.ONE * 5.0, 0.4, 0.35, 0.85], "claw": [Color("ddd0a8"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
+	&"starstag": {
+		"main": [Color("6c81a4"), FUR, 0.6, 0.9, 0.0], "belly": [Color("eef0f4"), FUR, 0.5, 0.9, 0.0], "dark": [Color("2c3856"), FUR, 0.6, 0.9, 0.0],
+		"accent": [Color("e6dfd0"), Vector3.ONE * 2.5, 0.6, 0.65, 0.0], "metal": [Color("d8ac50"), Vector3.ONE * 5.0, 0.4, 0.35, 0.85], "claw": [Color("ddd0a8"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
+	&"aurorawing": {
+		"main": [null, FUR, 0.6, 0.9, 0.0], "belly": [Color("e6f0ea"), FUR, 0.5, 0.9, 0.0], "dark": [Color("3c6a8c"), FUR, 0.6, 0.9, 0.0],
+		"accent": [Color("e6dfd0"), Vector3.ONE * 2.5, 0.6, 0.65, 0.0], "metal": [Color("d8ac50"), Vector3.ONE * 5.0, 0.4, 0.35, 0.85], "claw": [Color("ddd0a8"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
+	&"skyrake": {
+		"main": [null, FUR, 0.6, 0.9, 0.0], "belly": [Color("fbf6ea"), FUR, 0.5, 0.9, 0.0], "dark": [Color("47648a"), FUR, 0.6, 0.9, 0.0],
+		"accent": [Color("e6dfd0"), Vector3.ONE * 2.5, 0.6, 0.65, 0.0], "metal": [Color("d8ac50"), Vector3.ONE * 5.0, 0.4, 0.35, 0.85], "claw": [Color("ddd0a8"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
+	&"zenith_marshal": {
+		"main": [null, Vector3.ONE * 3.0, 0.6, 0.6, 0.0], "belly": [Color("efe6d2"), Vector3.ONE * 3.0, 0.3, 0.5, 0.0], "dark": [Color("7a2c2a"), Vector3.ONE * 8.0, 0.5, 0.9, 0.0],
+		"accent": [Color("e6dfd0"), Vector3.ONE * 2.5, 0.6, 0.65, 0.0], "metal": [Color("d8ac50"), Vector3.ONE * 5.0, 0.4, 0.35, 0.85], "claw": [Color("ddd0a8"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
+	&"starmote": {
+		"main": [Color("8f88c4"), Vector3.ONE * 3.0, 0.6, 0.6, 0.0], "belly": [Color("d8dcf0"), Vector3.ONE * 3.0, 0.3, 0.5, 0.0], "dark": [Color("5a5674"), Vector3.ONE * 3.0, 0.7, 0.7, 0.0],
+		"accent": [Color("d9d2ee"), Vector3.ONE * 2.5, 0.6, 0.65, 0.0], "metal": [Color("d8ac50"), Vector3.ONE * 5.0, 0.4, 0.35, 0.85], "claw": [Color("ddd0a8"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
+	&"comet_toad": {
+		"main": [null, Vector3.ONE * 3.0, 0.6, 0.6, 0.0], "belly": [Color("cbbfd0"), Vector3.ONE * 3.0, 0.3, 0.5, 0.0], "dark": [Color("2c2836"), Vector3.ONE * 3.0, 0.7, 0.7, 0.0],
+		"accent": [Color("e6dfd0"), Vector3.ONE * 2.5, 0.6, 0.65, 0.0], "metal": [Color("d8ac50"), Vector3.ONE * 5.0, 0.4, 0.35, 0.85], "claw": [Color("ddd0a8"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
+	&"voidstalker": {
+		"main": [Color("6f6a9c"), Vector3(6.0, 1.6, 6.0), 0.9, 0.8, 0.0], "belly": [Color("c8c8dc"), Vector3.ONE * 3.0, 0.3, 0.5, 0.0], "dark": [Color("2a2640"), Vector3.ONE * 3.0, 0.7, 0.7, 0.0],
+		"accent": [Color("e6dfd0"), Vector3.ONE * 2.5, 0.6, 0.65, 0.0], "metal": [Color("d8ac50"), Vector3.ONE * 5.0, 0.4, 0.35, 0.85], "claw": [Color("ddd0a8"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
+	&"prism_sentry": {
+		"main": [Color("a4b6cc"), Vector3.ONE * 3.0, 0.6, 0.6, 0.0], "belly": [Color("cfe0ee"), Vector3.ONE * 3.0, 0.3, 0.5, 0.0], "dark": [Color("5a6478"), Vector3.ONE * 3.0, 0.7, 0.7, 0.0],
+		"accent": [Color("e6dfd0"), Vector3.ONE * 2.5, 0.6, 0.65, 0.0], "metal": [Color("d8ac50"), Vector3.ONE * 5.0, 0.4, 0.35, 0.85], "claw": [Color("ddd0a8"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
+	&"cloudmaw": {
+		"main": [Color("7fa6c8"), Vector3.ONE * 3.0, 0.6, 0.6, 0.0], "belly": [Color("f4f4f6"), Vector3.ONE * 3.0, 0.3, 0.5, 0.0], "dark": [Color("3d5878"), Vector3.ONE * 3.0, 0.7, 0.7, 0.0],
+		"accent": [Color("b9d3e4"), Vector3.ONE * 2.5, 0.6, 0.65, 0.0], "metal": [Color("d8ac50"), Vector3.ONE * 5.0, 0.4, 0.35, 0.85], "claw": [Color("ddd0a8"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
+	&"starshell_sentinel": {
+		"main": [Color("53749a"), Vector3.ONE * 3.0, 0.6, 0.6, 0.0], "belly": [Color("6fb2d6"), Vector3.ONE * 2.0, 0.15, 0.18, 0.1], "dark": [Color("2b3a58"), Vector3.ONE * 3.0, 0.7, 0.7, 0.0],
+		"accent": [Color("e6dfd0"), Vector3.ONE * 2.5, 0.6, 0.65, 0.0], "metal": [Color("d8ac50"), Vector3.ONE * 5.0, 0.4, 0.35, 0.85], "claw": [Color("ddd0a8"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
+	# Step 325: region 2 (tools/blender/monsters_gloam.py).
+	&"gloomtoad": {
+		"main": [null, Vector3.ONE * 3.0, 0.8, 0.55, 0.0], "belly": [Color("b0a878"), Vector3.ONE * 3.0, 0.5, 0.5, 0.0], "dark": [Color("3c4426"), Vector3.ONE * 6.0, 1.0, 0.95, 0.0],
+		"accent": [Color("8c8672"), Vector3.ONE * 3.0, 0.9, 0.85, 0.0], "claw": [Color("ddd0a8"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
+	&"brood_frog": {
+		"main": [null, Vector3.ONE * 3.0, 0.6, 0.45, 0.0], "belly": [Color("c4bc84"), Vector3.ONE * 3.0, 0.4, 0.45, 0.0], "dark": [Color("3c4426"), Vector3.ONE * 4.0, 0.6, 0.6, 0.0],
+		"accent": [Color("9a5a70"), Vector3.ONE * 4.0, 0.4, 0.4, 0.0], "claw": [Color("ddd0a8"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
+	&"leechling": {
+		"main": [null, Vector3.ONE * 4.0, 0.5, 0.35, 0.0], "belly": [Color("c08c88"), Vector3.ONE * 4.0, 0.4, 0.35, 0.0], "dark": [Color("3a2634"), Vector3.ONE * 4.0, 0.5, 0.4, 0.0],
+		"claw": [Color("ddd0a8"), Vector3.ONE * 4.0, 0.3, 0.45, 0.0]},
+	&"rootstalker": {
+		"main": [null, Vector3(6.0, 1.6, 6.0), 1.1, 0.95, 0.0], "belly": [Color("c9bd98"), Vector3.ONE * 4.0, 0.6, 0.7, 0.0], "dark": [Color("41301f"), Vector3(6.0, 1.6, 6.0), 1.1, 0.95, 0.0],
+		"accent": [Color("5f6a34"), Vector3.ONE * 7.0, 1.2, 1.0, 0.0], "claw": [Color("ddd0a8"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
+	&"sporewing": {
+		"main": [null, FUR, 0.6, 0.95, 0.0], "belly": [Color("d3c6ae"), FUR, 0.5, 0.9, 0.0], "dark": [Color("41384a"), FUR, 0.6, 0.9, 0.0],
+		"accent": [Color("8f5566"), Vector3.ONE * 4.0, 0.6, 0.6, 0.0], "claw": [Color("cfc2a0"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
+	&"hollowstump": {
+		"main": [null, Vector3(6.0, 1.6, 6.0), 1.2, 0.95, 0.0], "belly": [Color("d2bfa0"), Vector3.ONE * 3.0, 0.4, 0.45, 0.0], "dark": [Color("4c4a2c"), Vector3(6.0, 2.0, 6.0), 1.1, 1.0, 0.0],
+		"accent": [Color("a67c48"), Vector3.ONE * 5.0, 0.7, 0.75, 0.0], "claw": [Color("7a5636"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
+	&"bogmarshal": {
+		"main": [null, Vector3.ONE * 3.0, 0.7, 0.75, 0.0], "belly": [Color("8a7a58"), Vector3.ONE * 4.0, 1.0, 0.85, 0.0], "dark": [Color("4a5030"), CLOTH, 1.0, 1.0, 0.0],
+		"accent": [Color("98764c"), Vector3.ONE * 4.0, 0.7, 0.8, 0.0], "metal": [Color("8a6a52"), Vector3.ONE * 5.0, 0.9, 0.7, 0.45], "claw": [Color("ddd0a8"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
+	&"thornwarden": {
+		"main": [null, Vector3(4.0, 1.0, 4.0), 1.2, 0.95, 0.0], "belly": [Color("7d6444"), Vector3(5.0, 1.2, 5.0), 1.2, 0.95, 0.0], "dark": [Color("46341f"), Vector3(4.0, 1.0, 4.0), 1.1, 0.95, 0.0],
+		"accent": [Color("5f6a34"), Vector3.ONE * 5.0, 1.2, 1.0, 0.0], "claw": [Color("a39c88"), Vector3.ONE * 3.0, 0.9, 0.85, 0.0]},
+	&"gloam_matriarch": {
+		"main": [null, Vector3.ONE * 2.5, 0.8, 0.55, 0.0], "belly": [Color("b0a878"), Vector3.ONE * 2.5, 0.5, 0.5, 0.0], "dark": [Color("39401f"), Vector3.ONE * 5.0, 1.0, 0.9, 0.0],
+		"accent": [Color("6e5638"), Vector3(5.0, 1.6, 5.0), 1.0, 0.9, 0.0], "claw": [Color("ddd0a8"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
 }
 const HIDE_HEADROOM := 0.52   # kit.py HIDE_HEADROOM (0.8) times the paint's and the mottle texture's average, divided out here
 
@@ -675,7 +777,7 @@ func _r_magmaul() -> void:
 
 
 ## Brood Frog (step 289) — the Matriarch's brood: a small Gloomtoad, shrunk to a froglet.
-## TODO: a Blender model of its own (build_creatures.py) with a bigger head and thin legs.
+## Its mesh is its own (step 325, monsters_gloam.py): a big head, thin legs, tadpole gills.
 func _r_brood_frog() -> void:
 	_r_gloomtoad()
 	model.scale = Vector3.ONE * 0.42
@@ -1838,6 +1940,40 @@ static func coil_segment(radius: float, color: Color, element: Enums.Element, sp
 	if spine:
 		b.part(m, "cone", Vector3(radius * 0.35, radius * 1.1, radius * 0.35), Vector3(0, radius * 1.2, 0), b.glow)
 	return m
+
+
+## The Spout Pup's skull, jaw and neck (step 327), keyed by joint (Hips, Head, Tail0) and placed in that joint's
+## space, plus its main material (the pup lights it as it spits). Empty without the art.
+static func pup_parts(color: Color, element: Enums.Element) -> Dictionary:
+	var art := art_path(&"spout_pup")
+	if not use_art or art == "":
+		return {}
+	var b := ModelLibrary.new()
+	var m := CreatureModel.new()
+	b._begin(m, color, element)
+	b._hide(&"spout_pup")
+	var at := {"Hips": Vector3.ZERO, "Head": PUP_JAW, "Tail0": Vector3.ZERO}
+	var out := {"main": b.main}
+	for joint: String in at:
+		var n := Node3D.new()
+		n.name = joint
+		out[joint] = n
+	var scene := (load(art) as PackedScene).instantiate()
+	for mi: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
+		var t := rest_in_model(mi, scene)
+		var joint := String(mi.name).get_slice("__", 0)
+		mi.get_parent().remove_child(mi)
+		mi.owner = null
+		out[joint].add_child(mi)
+		mi.transform = Transform3D(Basis.IDENTITY, -at[joint]) * t
+		b._skin(mi)
+	scene.free()
+	m.free()
+	return out
+
+
+## The pup's jaw hinge in the skull's space (tools/blender/build_creatures.py, RIG["spout_pup"]).
+const PUP_JAW := Vector3(0, -0.25, -0.125)
 
 
 ## Held weapons are built for a 1.6 m creature; bigger forms hold them scaled up to their size.
