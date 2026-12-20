@@ -590,7 +590,8 @@ func _maker(kind: String, lane: SiegeLane, lv: int, forced := -1, from_at := Vec
 		e.lane_leak = _on_leak
 		e.move_speed *= walker_speed_mult(mode)
 		add_child(e)
-		e.global_position = Vector3(at.x, maxf(at.y, 0.1), at.z)
+		var on_floor := floor_point(at)
+		e.global_position = Vector3(on_floor.x, maxf(at.y, 0.1), on_floor.z)
 		e.make_rot()
 		e.died.connect(_on_walker_died)
 		walkers.append(e)
@@ -1458,9 +1459,21 @@ const FENCE_AT := 0.4
 
 
 ## A wave entry with "pod": true falls from the sky mid-lane POD_DELAY s after the wave starts.
+## `p` moved onto open floor: a point whose cell is a wall (or hugs one) goes to the nearest floor
+## cell, kept a margin off the cell edge so nothing spawns on a wall top. The map text is the floor
+## truth here (the siege fields carry no navmesh).
+func floor_point(p: Vector3) -> Vector3:
+	if layout == null:
+		return p
+	var c := layout.nearest_floor(p)
+	var ctr := layout.center_v(c)
+	var half := TileLayout.CELL * 0.5 - 0.5
+	return Vector3(ctr.x + clampf(p.x - ctr.x, -half, half), p.y, ctr.z + clampf(p.z - ctr.z, -half, half))
+
+
 func _schedule_drop(lane_i: int, entry: Dictionary) -> void:
 	var l := lanes[lane_i]
-	_drops.append({"t": POD_DELAY, "at": l.point_at(l.length * POD_AT), "lane": lane_i, "kind": entry.kind,
+	_drops.append({"t": POD_DELAY, "at": floor_point(l.point_at(l.length * POD_AT)), "lane": lane_i, "kind": entry.kind,
 		"count": entry.count, "warned": false, "ring": null, "pod": null})
 
 

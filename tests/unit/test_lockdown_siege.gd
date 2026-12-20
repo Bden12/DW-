@@ -225,3 +225,23 @@ func test_wards_can_be_built_again_after_a_lost_try() -> void:
 	eq(s.build_ward(0, &"spark"), "", "built again after the retry")
 	check(s.ward_at(0) != null, "a ward stands again")
 	_free(f)
+
+
+func test_siege_waves_have_only_walkers() -> void:
+	for w in AetherworksField.SIEGE_WAVES:
+		for entry in w:
+			check(EnemyProfiles.of(entry.kind).pattern != "post", "%s walks down a lane" % entry.kind)
+
+
+func test_every_lane_spawn_point_is_on_open_floor() -> void:
+	var f := _field()
+	var s := f.siege
+	for i in s.lanes.size():
+		var l: SiegeLane = s.lanes[i]
+		for at in [s.maws[i], l.point_at(l.length * s.POD_AT)]:
+			var p: Vector3 = s.floor_point(at)
+			var c: Vector2i = s.layout.cell_of(p)
+			check(s.layout.is_floor(c.x, c.y), "lane %d point is on a floor cell" % i)
+			var ctr: Vector3 = s.layout.center_v(c)
+			check(absf(p.x - ctr.x) <= 2.0 + 0.001 and absf(p.z - ctr.z) <= 2.0 + 0.001, "lane %d point is off the cell edge" % i)
+	_free(f)
