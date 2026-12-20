@@ -491,7 +491,8 @@ static func record(progress: PlayerProgress, id: StringName, grade: int, seconds
 
 ## The grade banner's text: the grade word and a count of filled marks besides any colour (GDD 16).
 func banner_text() -> String:
-	return "%s: %s  %.1f s%s" % [title.to_upper(), GRADE_NAMES[last_grade].to_upper(), elapsed,
+	# Without " purge run": the longest banner (44 px font, 1600 px HUD) was 1433 px, too close to the edge (step 315, menu-fit)
+	return "%s: %s  %.1f s%s" % [title.replace(" purge run", "").to_upper(), GRADE_NAMES[last_grade].to_upper(), elapsed,
 		"  NEW BEST" if is_record() else ""]
 
 
