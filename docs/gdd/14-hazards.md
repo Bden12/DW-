@@ -73,7 +73,7 @@ local space: the entry shutter at x = 0, the start plate `LASER_RUN_WALL_GAP` + 
   obstacle's `no_land` span; never back. The wall then holds still and cannot hit for `LASER_RUN_HIT_AGAIN` (1.5 s). You can
   always finish, hurt and slower. The wall checks players only: lasers never hurt enemies (D3).
 - **Kill switch:** every run laser and conveyor powers down (`power_down`, the strip lights go dark), the shutter opens, the run
-  grades the time. Grades: a run's own `grades`, or `Tuning.LASER_RUN_GRADE_MULT` (1.8 / 1.3 / 1.0) × its **pace time** (the
+  grades the time. Grades: a run's own `grades`, or `Tuning.LASER_RUN_GRADE_MULT` (1.8 / 1.35 / 1.1) × its **pace time** (the
   clean line of the pace rule below). Pay by grade
   (`LASER_RUN_SHARDS`, `LASER_RUN_GOLD`) once per trip (`take_pay`); `LaserRun.record` saves the best time per run
   (`PlayerProgress.laser_run_best`) and the first Gold (`laser_run_gold`; the host rolls a schematic `LASER_RUN_FIRST_GOLD_SCHEMATIC`
