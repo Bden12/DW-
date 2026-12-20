@@ -533,6 +533,13 @@ static func relics() -> Array[RelicDef]:
 	out.append(_unique(&"custodians_key", "Custodian's Key", "Robot kills hasten you for 3 s",
 		&"custodian", "Custodian", {"trigger": "kill", "conds": [{"k": "robot"}],
 		"effect": {"kind": "buff_self", "status": Enums.Status.HASTENED, "secs": 3.0}}))
+	# Step 329 (R4-16): the Solarch's two uniques (step 206's rule), in the Fire/Burn language of BuildEvents.
+	out.append(_unique(&"corona_shard", "Corona Shard", "Hits have a 12% chance to set the enemy Burning",
+		&"solarch", "Solarch", {"trigger": "hit", "chance": 0.12,
+		"effect": {"kind": "apply_status", "status": Enums.Status.BURN}}))
+	out.append(_unique(&"sunward_mantle", "Sunward Mantle", "Crits on Burning enemies ward you for 4% of your HP",
+		&"solarch", "Solarch", {"trigger": "crit", "conds": [{"k": "enemy_has", "status": Enums.Status.BURN}],
+		"effect": {"kind": "barrier", "v": 0.04}}))
 	return out
 
 
@@ -887,6 +894,11 @@ const BOSSES := {
 	"Specimen Zero":   {"role": "boss", "element": Enums.Element.THUNDER, "boss": "boss",
 		"stats": [3900, 100, 36, 84, 72, 42, 30], "growth": [250, 5, 3.3, 3.1, 3.0, 2.0, 0.5],
 		"color": Color(0.46, 0.33, 0.38), "speed": 0.0, "radius": 1.6, "hit": 1.9, "height": 5.4, "reward": 30.0},
+	# Step 329 (R4-16): the Dawn Sanctum's Royal, a great winged lion with a corona mane; Solarch drives its Corona Beam,
+	# Sunfall Pounce and Glare. Specimen Zero's row, harder through Tuning.SOL_* (HP x3, damage x1.7: at least 1.3x).
+	"Solarch":         {"role": "boss", "element": Enums.Element.FIRE, "boss": "boss",
+		"stats": [3900, 100, 36, 84, 72, 42, 30], "growth": [250, 5, 3.3, 3.1, 3.0, 2.0, 0.5],
+		"color": Color(0.9, 0.62, 0.22), "speed": 0.0, "radius": 2.7, "hit": 3.1, "height": 4.2, "reward": 30.0},
 	# Step 331 (R4-20): the Starfall Sanctum's Royal, a stag whose body is a constellation; Astrarch drives its Royal kit
 	# moves. Specimen Zero's row (its HP and blows are scaled by Tuning.AS_*, at least 1.3x Zero's).
 	"Astrarch":        {"role": "boss", "element": Enums.Element.THUNDER, "boss": "boss",
@@ -914,6 +926,7 @@ static func make_enemy(kind: String) -> Enemy:
 		"Spire Leviathan": return SpireLeviathan.new()
 		"Gloam Matriarch": return GloamMatriarch.new()
 		"Specimen Zero": return SpecimenZero.new()
+		"Solarch": return Solarch.new()
 		"Astrarch": return Astrarch.new()
 		"Lunarch": return Lunarch.new()
 		"Spout Pup": return SpoutPup.new()

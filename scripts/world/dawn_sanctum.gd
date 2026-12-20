@@ -106,6 +106,8 @@ const ANCHOR_Y := 2.4
 const COURT_PILLAR := 10.0
 const COURT_MIRROR := 17.0
 const COURT_SHADE := 6.0
+## Where the court's three flares strike (local to its middle), clear of the pillars and mirrors.
+const FLARE_AT := [Vector3(0, 0, -8), Vector3(-7, 0, 5), Vector3(7, 0, 5)]
 
 const DRESSING := {
 	"floor": Color(0.5, 0.49, 0.45), "room_floor": Color(0.62, 0.6, 0.54),
@@ -147,6 +149,10 @@ var anchors: Array[StarAnchor] = []
 var court_posts: Array[MirrorPost] = []
 var court_pillars: Array[Vector3] = []
 var court_shades: Array[Rect2] = []
+var court_pillar_nodes: Array[StaticBody3D] = []
+var court_live: Array[bool] = []          # a pillar that has fallen casts no shade (the Solarch's phase 3)
+var court_flares: Array[SunHazard] = []   # asleep until the Solarch's phases wake them
+var solarch_room: AmbushRoom
 var hall: AmbushRoom
 var teach_glare: SunHazard
 var teach_beam: SunHazard
@@ -217,7 +223,7 @@ func _build() -> void:
 	for room in URNS:
 		_urns(String(room))
 	_seal_secrets()
-	rooms = [hall]
+	rooms = [hall, solarch_room]
 	var bb := layout.bounds().grow(30.0)
 	_water(Vector3(bb.get_center().x, 0, bb.get_center().y), bb.size)
 	dressing = DungeonDressing.build(self, layout, DRESSING, _keep_clear(), hash(ID) + int(mode))
@@ -302,6 +308,7 @@ func reset_unfinished_rooms() -> void:
 	if hall_glare:
 		hall_glare.set_active(false)
 		hall_beam.set_active(false)
+	wake_court_flares(0)
 
 
 # --- Puzzle 1: the mirror room ---------------------------------------------------------------------------
@@ -435,7 +442,8 @@ func _build_court() -> void:
 	for sx in [-1.0, 1.0]:
 		for sz in [-1.0, 1.0]:
 			var at: Vector3 = c + Vector3(sx * COURT_PILLAR, 0, sz * COURT_PILLAR)
-			LevelGeometry.box(self, at + Vector3(0, 2.5, 0), Vector3(2.4, 5.0, 2.4), Color(0.7, 0.68, 0.62))
+			court_pillar_nodes.append(LevelGeometry.box(self, at + Vector3(0, 2.5, 0), Vector3(2.4, 5.0, 2.4), Color(0.7, 0.68, 0.62)))
+			court_live.append(true)
 			court_pillars.append(at)
 			court_shades.append(Rect2(at.x - COURT_SHADE * 0.5, at.z - COURT_SHADE * 0.5, COURT_SHADE, COURT_SHADE))
 	# The four mirrors face the middle (yaw: 90 faces west, -90 east, 0 north, 180 south).
@@ -448,6 +456,47 @@ func _build_court() -> void:
 		p.position = c + e[0]
 		add_child(p)
 		court_posts.append(p)
+	# The Solarch (step 329, R4-16; GDD 18): alone in the court (a placed entry, no adds), built without moving the dungeon's
+	# random stream so every later roll stays as R4-15 tuned it. Its flares sleep until its phases wake them.
+	var rng_state := rng.state
+	solarch_room = _ambush("M", &"boss", [
+		[{"kind": "Solarch", "count": 1, "at": Solarch.START, "variant": Enums.Variant.NORMAL}],
+	], "boss")
+	rng.state = rng_state
+	solarch_room.level_bonus = 3
+	for at in FLARE_AT:
+		var f := _sun(SunHazard.flare(c + at, 0.0, mode))
+		f.set_active(false)
+		court_flares.append(f)
+
+
+## The court's shade right now: one rect per pillar still standing.
+func live_shades() -> Array:
+	var out: Array = []
+	for i in court_shades.size():
+		if court_live[i]:
+			out.append(court_shades[i])
+	return out
+
+
+## Phase 3: pillar `i` falls (its stone and its shade go). Never the last one: a Glare always has one cool place.
+func fall_pillar(i: int) -> void:
+	if i < 0 or i >= court_live.size() or not court_live[i] or court_live.count(true) <= 1:
+		return
+	court_live[i] = false
+	var n := court_pillar_nodes[i]
+	if is_instance_valid(n):
+		n.queue_free()
+
+
+func pillars_standing() -> int:
+	return court_live.count(true)
+
+
+## The court's flares wake `n` at a time (the sanctum's sunfire joins the fight as it goes on); 0 puts them all to sleep.
+func wake_court_flares(n: int) -> void:
+	for i in court_flares.size():
+		court_flares[i].set_active(i < n)
 
 
 func in_boss_arena(p: Vector3) -> bool:
@@ -510,14 +559,20 @@ func fire_lens(dir: Vector3, seconds: float = 0.0) -> Dictionary:
 	return res
 
 
-## The stand-in for the Solarch's fall until R4-16: gives the Sunlens, opens the portal's alcove. R4-16 calls the same.
-func debug_grant_sunlens(p: PlayerController = null) -> void:
+## The Solarch's fall (step 329, R4-16) gives the Sunlens and opens the portal's alcove. Once only.
+func grant_sunlens(p: PlayerController = null) -> void:
 	if sunlens_won:
 		return
 	sunlens_won = true
+	wake_court_flares(0)
 	solarch_fell.emit()
 	lens_granted.emit(p)
 	open_portal()
+
+
+## Tests and tools that need the lens without the fight (the bot of the Moon and Star sanctums, unit tests).
+func debug_grant_sunlens(p: PlayerController = null) -> void:
+	grant_sunlens(p)
 
 
 # --- Secrets ---------------------------------------------------------------------------------------------------
