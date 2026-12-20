@@ -661,6 +661,8 @@ func _field_phase(player: PlayerController) -> void:
 		# A straggler left behind (a leashed or wandering pack member): go and finish it first.
 		for e in f.pack_enemies:
 			if is_instance_valid(e) and not e.is_dead():
+				if f.has_method("bot_skips") and f.bot_skips(e):
+					continue   # step 321 (R4-13): packs past a veil or the Sunlens are not on this route
 				if e.buried:
 					if _flat_dist(e.global_position, player.global_position) > 3.0:
 						_walk_to(player, e.global_position)
@@ -901,6 +903,13 @@ func _field_phase(player: PlayerController) -> void:
 		"stone":
 			if f.extra_waystones.size() > 0:
 				f.extra_waystones[0].interact(player)
+		"altar":   # step 321 (R4-13): the Starhook altar
+			(f as SkyreachField).altar.interact(player)
+		"pull":   # step 321 (R4-13): the Starhook trial's third room: face the star latch and pull it
+			var latch: PullLatch = (f as SkyreachField).latch
+			if not latch.pulled:
+				_pull_latch(player, latch)
+				return
 		"nest":
 			if not (f as GloamfenField).nest_cleared():
 				return
@@ -918,6 +927,23 @@ func _field_phase(player: PlayerController) -> void:
 				if _flat_dist(t.global_position, wp.at) < 1.0 and not t.is_cleared():
 					return
 	_fwp += 1
+
+
+## The pull waypoint (step 321, R4-13): face the latch and tap the Tool button every third of a second.
+var _pull_t := 0.0
+
+
+func _pull_latch(player: PlayerController, latch: PullLatch) -> void:
+	var act := PlayerInput.action(player.player_id, "tool")
+	var d: Vector3 = latch.global_position - player.global_position
+	player.rotation.y = atan2(-d.x, -d.z)
+	_pull_t += _last_delta
+	if _pull_t < 0.1:
+		Input.action_press(act)
+	else:
+		Input.action_release(act)
+		if _pull_t > 0.4:
+			_pull_t = 0.0
 
 
 # --- The Drowned Spire ---------------------------------------------------------------------------
@@ -3346,6 +3372,22 @@ func _report_skyreach() -> void:
 		"%s: four dungeons are defined (sanctums sun/moon/star and the citadel)" % region_key:
 			d.dungeons.size() == 4 and d.dungeon("citadel") != null,
 	}
+	var sky := f as SkyreachField
+	if sky != null:   # step 321 (R4-13): the route's checks
+		var lock := func(k: String) -> String: return sky.sanctum_doors[k].lock_text
+		var on_route: Array = sky.pack_enemies.filter(func(e): return is_instance_valid(e) and not sky.bot_skips(e))
+		var down: int = on_route.filter(func(e): return e.is_dead()).size()
+		var dawn_door: DungeonDoor = sky.sanctum_doors["sun"]
+		checks["%s: the Starhook was won at the altar" % region_key] = arena.progress.owns_tool(ToolItem.STARHOOK)
+		checks["%s: the zip, chain and Dawn chains were hooked (%d hooks, %d retries)" % [region_key, _hook_bot.hooks, _hook_bot.failed]] = _hook_bot.hooks >= 6
+		checks["%s: the star latch was pulled and the trial flag saved" % region_key] = sky.latch.pulled \
+			and arena.progress.quests_done.has(SkyreachField.TRIAL_FLAG)
+		checks["%s: Dawn's door is open; Moonwell's and Starfall's stay shut" % region_key] = lock.call("sun") == "" \
+			and lock.call("moon") != "" and lock.call("star") != ""
+		checks["%s: the packs on the route are down (%d/%d)" % [region_key, down, on_route.size()]] = down == on_route.size() and on_route.size() >= 5
+		checks["%s: chests opened (%d), blooms harvested (%d)" % [region_key, field_chests, blooms_harvested]] = field_chests >= 5 and blooms_harvested >= 3
+		checks["%s: the bot reached Dawn's door" % region_key] = _flat_dist(arena.player.global_position, dawn_door.global_position) < 8.0
+		checks["%s: nothing fell into the cloud sea unhurt-by-rule (falls %d)" % [region_key, sky.gap.falls]] = sky.gap.falls <= 3
 	var ok := true
 	for k in checks:
 		print(("PASS " if checks[k] else "FAIL ") + k)

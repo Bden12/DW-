@@ -668,6 +668,12 @@ func build_field() -> void:
 	field.choice_requested.connect(_on_field_choice)
 	field.trade_requested.connect(_on_field_trade)
 	field.gate_door.used.connect(ask_enter_dungeon)
+	if field is SkyreachField:   # step 321 (R4-13): three sanctum doors, the trial's flag and the veils' memory
+		var sky := field as SkyreachField
+		sky.bind_progress(progress)
+		for k in ["moon", "star"]:
+			sky.sanctum_doors[k].used.connect(ask_enter_dungeon)
+		sky.trial_won.connect(func(_p): autosave())
 	LabStudy.bind(progress)   # step 227 (R3-09): the kinds a lab terminal has taught you take +10%
 	if field is AetherworksField:
 		_wire_grounds(field)

@@ -232,7 +232,7 @@ static func skyreach() -> RegionDef:
 	d.records_id = SkyreachField.CITADEL_ID
 	d.mode_key = SkyreachField.CITADEL_ID
 	d.siege_flag = &""   # no siege in region 4 (the sanctums are the gate; plan D7)
-	d.recipes = Encounter.recipe_set("aetherworks")   # stand-in until R4's own set (Encounter.SETS.skyreach)
+	d.recipes = Encounter.recipe_set("skyreach")
 	d.look = {}
 	d.unlock_after = AetherworksField.CRUCIBLE_ID
 	d.unlock_text = "Clear the Crucible to open the way."
