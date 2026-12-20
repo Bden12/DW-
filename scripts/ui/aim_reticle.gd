@@ -10,6 +10,7 @@ const AETHER := Color(0.45, 0.75, 1.0)
 const LOCKED := Color(0.86, 1.0, 1.0)
 const EDGE := 70.0   # px: how near the screen edge a crosshair may sit
 const SHADOW := Color(0.02, 0.05, 0.1, 0.7)
+const SUN := Color(1.0, 0.9, 0.5)       # the Sunlens beam: sunlight gold, never red
 
 var player: PlayerController
 ## What is drawn this frame (PlayerController.aim_target); empty while not aiming.
@@ -42,6 +43,9 @@ func _screen(world: Vector3) -> Variant:
 func _draw() -> void:
 	if _t.is_empty() or not is_instance_valid(player):
 		return
+	if _t.has("beam"):
+		_beam()
+		return
 	var at: Variant = _screen(_t.point)
 	if at == null:
 		return
@@ -61,6 +65,34 @@ func _draw() -> void:
 		_ground_ring(at, col, locked)
 	else:
 		_crosshair(at, col, locked)
+
+
+## The Sunlens (step 303, R4-03): the beam as a solid line through its mirror bounces, ending in a sun mark (a
+## circle with eight rays, a different shape from the gun crosshair); filled when something rests on the beam.
+func _beam() -> void:
+	var pts := PackedVector2Array()
+	for p in _t.beam:
+		var s: Variant = _screen(p)
+		if s == null:
+			return
+		pts.append(s)
+	if pts.size() < 2:
+		return
+	var col := SUN
+	draw_polyline(pts, SHADOW, 6.0, true)
+	draw_polyline(pts, Color(col, 0.85), 3.0, true)
+	var at: Vector2 = pts[pts.size() - 1]
+	for i in range(1, pts.size() - 1):
+		draw_circle(pts[i], 4.0, col)   # a mirror bounce
+	for pass_i in 2:
+		var c := SHADOW if pass_i == 0 else col
+		var w := 4.0 if pass_i == 0 else 2.0
+		draw_arc(at, 8.0, 0.0, TAU, 20, c, w, true)
+		for k in 8:
+			var d := Vector2.from_angle(k * PI * 0.25)
+			draw_line(at + d * 12.0, at + d * 18.0, c, w)
+	if _t.lit:
+		draw_circle(at, 6.0, col)
 
 
 func _crosshair(at: Vector2, col: Color, locked: bool) -> void:

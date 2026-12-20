@@ -1013,6 +1013,12 @@ func _physics_process(delta: float) -> void:
 	_puff_cd -= cd
 	_blink_cd -= cd
 	_relatch_cd -= delta
+	if statuses.has(Enums.Status.BLIND):   # step 303 (Sunlens): no new attack, special, bolt or blink while blind
+		_attack_cd = maxf(_attack_cd, 0.2)
+		_special_cd = maxf(_special_cd, 0.2)
+		_bolt_cd = maxf(_bolt_cd, 0.2)
+		_puff_cd = maxf(_puff_cd, 0.2)
+		_blink_cd = maxf(_blink_cd, 0.2)
 	if not _cable.is_empty():
 		_cable_step(delta)
 	if EnemyProfiles.underling_duty(kind) == &"mend":

@@ -8,7 +8,7 @@ const KINDS := ["slash", "blunt", "shot", "cast", "weapon", "core", "board", "re
 	"gold", "shard", "stats", "bag", "save", "quit", "back", "evolve", "mode", "spell", "upgrade",
 	"bank", "new", "controls", "map", "quick", "material", "lock", "none", "book", "enemy", "hazard",
 	"st_burn", "st_bleed", "st_poison", "st_chill", "st_numb", "st_shock", "st_weaken", "st_exposed",
-	"st_bind", "st_rallied", "st_fortified", "st_hastened", "st_sundered",
+	"st_bind", "st_blind", "st_rallied", "st_fortified", "st_hastened", "st_sundered",
 	"ord_surround", "ord_press", "ord_shield_wall", "ord_pincer", "ord_volley", "ord_hold", "ord_ward"]
 
 var kind := "none"
@@ -251,6 +251,17 @@ func _status_glyph(id: String, c: Vector2, k: float, w: float, col: Color) -> vo
 			if id == "st_numb":
 				draw_arc(c, k * 1.05, 0, TAU, 24, col, w * 0.8)
 				draw_line(c + Vector2(-k * 0.75, k * 0.75), c + Vector2(k * 0.75, -k * 0.75), col, w * 1.3)
+		"st_blind":   # step 303: an eye with a bar across it
+			var eye := PackedVector2Array()
+			for i in 13:
+				var a := PI * i / 12.0
+				eye.append(c + Vector2(cos(a) * k * 0.95, -sin(a) * k * 0.5))
+			for i in 13:
+				var a2 := PI + PI * i / 12.0
+				eye.append(c + Vector2(cos(a2) * k * 0.95, -sin(a2) * k * 0.5))
+			draw_polyline(eye, col, w)
+			draw_circle(c, k * 0.28, col)
+			draw_line(c + Vector2(-k * 0.8, k * 0.8), c + Vector2(k * 0.8, -k * 0.8), col, w * 1.3)
 		"st_shock":
 			draw_colored_polygon(PackedVector2Array([c + Vector2(k * 0.2, -k), c + Vector2(-k * 0.55, k * 0.1),
 				c + Vector2(-k * 0.05, k * 0.1), c + Vector2(-k * 0.25, k), c + Vector2(k * 0.55, -k * 0.15),

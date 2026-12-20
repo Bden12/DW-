@@ -5,6 +5,7 @@ extends RefCounted
 ## The Sunlens (R4-03) is the second entry. `id` is what the save keeps.
 
 const STARHOOK := &"starhook"
+const SUNLENS := &"sunlens"
 
 var id: StringName
 var display_name: String
@@ -21,7 +22,8 @@ static func make(p_id: StringName, p_name: String, p_blurb: String) -> ToolItem:
 
 ## Every tool in the game, in cycle order.
 static func all() -> Array[ToolItem]:
-	return [make(STARHOOK, "Starhook", "Zips you to a star anchor ahead of you; hang a moment to chain the next.")]
+	return [make(STARHOOK, "Starhook", "Zips you to a star anchor ahead of you; hang a moment to chain the next."),
+		make(SUNLENS, "Sunlens", "Hold to aim a beam of sunlight: it lights sun-dials, burns thornglass, bounces off mirrors and blinds enemies.")]
 
 
 static func find(p_id: StringName) -> ToolItem:
