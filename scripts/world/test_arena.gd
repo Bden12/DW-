@@ -820,6 +820,10 @@ func build_dungeon() -> void:
 		else:
 			hud.message("The shortcut gate rises. The shrine is just below.", 5.0))
 	dungeon.run_started.connect(func(): hud.message("You enter the %s. The clock is running." % dungeon_title(), 4.0))
+	if dungeon is DawnSanctum:   # step 322 (R4-15): the Solarch's fall (R4-16) hands over the Sunlens; the debug grant does the same
+		(dungeon as DawnSanctum).lens_granted.connect(func(_p):
+			progress.grant_tool(ToolItem.SUNLENS)
+			hud.message("The Sunlens is yours. Hold the Tool button to aim its light.", 6.0))
 	dungeon.portal_used.connect(_on_portal_used)
 	dungeon.travel_requested.connect(func(p, at, question):
 		if menu.is_open() or p.is_dead():
