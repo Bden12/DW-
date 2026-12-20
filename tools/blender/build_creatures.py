@@ -2041,6 +2041,120 @@ def gloomtoad(c: Creature):
         c.sculpt(f"Arm{i}", "arm", a, 0.01, 1300)
 
 
+def dawn_lion(c: Creature):
+    """The Sun guard (step 305, R4-09): a tawny, long-bodied lion with a halo mane of gold-white light,
+    a pale belly and a sun-tuft on its tail. About 1.6 m at the shoulder."""
+    for i in range(2):   # hind legs: a haunch, a long shin, a pale paw
+        s = _side(c, f"Leg{i}")
+        g = Sculpt("main")
+        g.add(blob((0.02 * s, 0.0, 0.0), (0.17, 0.25, 0.22)))
+        g.add(limb((0.03 * s, -0.12, -0.02), (0.04 * s, -0.56, -0.12), 0.09, 0.06), k=0.05)
+        g.add(blob((0.04 * s, -0.62, -0.14), (0.1, 0.05, 0.15)), "belly", k=0.04)
+        c.sculpt(f"Leg{i}", "leg", g, 0.01, 1500)
+    b = Sculpt("main")   # body
+    b.add(blob((0, 0.05, -0.1), (0.39, 0.35, 0.75)))
+    b.paint(blob((0, -0.14, -0.12), (0.3, 0.2, 0.55)), "belly")
+    b.add(ball((0, 0.12, -0.7), 0.075), "glow", k=0.03)                                       # the sun seal
+    c.sculpt("Hips", "body", b, 0.012, 3000)
+    h = Sculpt("main")   # head
+    h.add(blob((0, 0, 0), (0.26, 0.22, 0.26)))
+    h.add(blob((0, -0.1, -0.26), (0.15, 0.1, 0.14)), "belly", k=0.04)                         # muzzle
+    h.add(ball((0, -0.04, -0.4), 0.035), "dark", k=0.015)                                      # nose
+    h.add(ball((0.19, 0.24, 0.0), 0.06), k=0.03, sym=True)                                     # ears
+    c.sculpt("Head", "head", h, 0.008, 2400)
+    c.eyes("Head", 0.05, (0.14, 0.07, -0.22), (0.3, 0.0, -1.0), lid=0.0, iris=0.72, segs=12)
+    m = Sculpt("glow")   # the mane: a halo of light with a warm inner ruff
+    m.add(blob((0, 0.0, 0.2), (0.48, 0.45, 0.25)))
+    m.paint(blob((0, 0.0, 0.26), (0.37, 0.35, 0.2)), "accent")
+    for k in range(8):
+        a = math.radians(45 * k)
+        m.add(tip((math.sin(a) * 0.42, math.cos(a) * 0.4, 0.2), (math.sin(a) * 0.62, math.cos(a) * 0.6, 0.3), 0.05), k=0.02)
+    c.sculpt("Head", "mane", m, 0.01, 2600)
+    for i in range(2):   # forelegs with raking claws
+        s = _side(c, f"Arm{i}")
+        a = Sculpt("main")
+        a.add(limb((0, 0.0, 0), (0, -0.6, -0.1), 0.1, 0.075))
+        a.add(blob((0, -0.62, -0.1), (0.11, 0.06, 0.16)), "belly", k=0.04)
+        for k in range(3):
+            a.add(tip(((k - 1) * 0.06, -0.64, -0.24), ((k - 1) * 0.06, -0.66, -0.34), 0.02), "claw", k=0.008)
+        c.sculpt(f"Arm{i}", "arm", a, 0.01, 1300)
+    t = Sculpt("main")   # tail with a sun-tuft
+    t.add(limb((0, 0.0, 0.0), (0, 0.18, 0.62), 0.045, 0.035))
+    t.add(blob((0, 0.3, 0.66), (0.1, 0.1, 0.15)), "glow", k=0.05)
+    c.sculpt("Tail0", "tail", t, 0.008, 700)
+
+
+def tidemoth(c: Creature):
+    """The Moon guard (step 305, R4-09): a silver-violet moth, furred, with four-lobed wings and a pale
+    ring-eye on each (the gravity ring it pulses), feathered antennae. Hovers about 1.9 m up."""
+    b = Sculpt("main")   # furred body
+    b.add(blob((0, 0, 0), (0.23, 0.2, 0.35)))
+    b.paint(blob((0, -0.06, -0.08), (0.17, 0.15, 0.25)), "belly")
+    c.sculpt("Hips", "body", b, 0.008, 2200)
+    c.balls("Hips", "core", [((0, 0.0, -0.3), (0.08, 0.08, 0.05), "glow")], segs=10)
+    h = Sculpt("main")   # head
+    h.add(blob((0, 0, 0), (0.15, 0.13, 0.14)))
+    for sd in (1.0, -1.0):   # feathered antennae
+        h.add(limb((0.08 * sd, 0.12, -0.08), (0.2 * sd, 0.4, -0.16), 0.014, 0.008), "dark", k=0.01)
+        for k in range(3):
+            h.add(tip((0.15 * sd, 0.26 + 0.04 * k, -0.1), (0.26 * sd, 0.3 + 0.05 * k, -0.12), 0.01), "accent", k=0.005)
+    c.sculpt("Head", "head", h, 0.006, 1200)
+    c.eyes("Head", 0.06, (0.1, 0.03, -0.12), (0.4, 0.0, -1.0), lid=0.0, iris=0.72, segs=10)
+    for i in range(2):   # four-lobed wings with a ring-eye on each
+        s = _side(c, f"Wing{i}")
+        w = Sculpt("accent")
+        w.add(blob((0.5 * s, 0.0, -0.12), (0.45, 0.025, 0.31)))
+        w.add(blob((0.42 * s, -0.01, 0.38), (0.35, 0.02, 0.25)), "main", k=0.04)
+        w.paint(torus((0.62 * s, 0.03, -0.12), 0.1, 0.02, (0, 0, 0)), "glow")
+        w.paint(ball((0.62 * s, 0.03, -0.12), 0.05), "dark")
+        c.sculpt(f"Wing{i}", "wing", w, 0.006, 2000, max_cell=0.01)
+    t = Sculpt("main")   # abdomen tip
+    t.add(blob((0, 0, 0.16), (0.09, 0.07, 0.17)))
+    c.sculpt("Tail0", "tail", t, 0.006, 500)
+
+
+def starstag(c: Creature):
+    """The Star guard (step 305, R4-09): a tall, slender blue-grey stag with white star points on its
+    flank and branching antlers that end in glowing star nodes."""
+    for i in range(2):   # hind legs
+        s = _side(c, f"Leg{i}")
+        g = Sculpt("main")
+        g.add(blob((0, 0, 0), (0.12, 0.25, 0.17)))
+        g.add(limb((0.02 * s, -0.2, -0.02), (0.02 * s, -0.9, -0.1), 0.055, 0.035), k=0.04)
+        g.add(blob((0.02 * s, -0.92, -0.1), (0.05, 0.04, 0.08)), "dark", k=0.02)
+        c.sculpt(f"Leg{i}", "leg", g, 0.01, 1400)
+    b = Sculpt("main")   # body
+    b.add(blob((0, 0.05, -0.05), (0.31, 0.3, 0.65)))
+    b.paint(blob((0, -0.12, -0.08), (0.22, 0.17, 0.45)), "belly")
+    b.add(limb((0, 0.2, -0.45), (0, 0.55, -0.78), 0.12, 0.09), k=0.06)                        # the neck
+    for at in ((0.28, 0.2, -0.3), (-0.26, 0.24, 0.1), (0.2, 0.3, 0.3), (-0.12, 0.3, -0.4), (0.3, 0.05, 0.4)):
+        b.add(ball(at, 0.035), "glow", k=0.015)                                                # star points
+    c.sculpt("Hips", "body", b, 0.012, 3000)
+    h = Sculpt("main")   # head
+    h.add(blob((0, 0, 0), (0.15, 0.14, 0.23)))
+    h.add(blob((0, -0.04, -0.26), (0.08, 0.07, 0.1)), "belly", k=0.04)
+    h.add(ball((0.13, 0.12, 0.08), 0.05), k=0.03, sym=True)                                    # ears
+    c.sculpt("Head", "head", h, 0.008, 2200)
+    c.eyes("Head", 0.045, (0.12, 0.05, -0.12), (0.5, 0.0, -1.0), lid=0.0, iris=0.72, segs=10)
+    an = Sculpt("accent")   # antlers: a main beam, two tines and a star node at the tips
+    for sd in (1.0, -1.0):
+        an.add(limb((0.1 * sd, 0.12, 0.06), (0.14 * sd, 0.62, 0.04), 0.022, 0.014), k=0.01)
+        an.add(limb((0.14 * sd, 0.4, 0.05), (0.42 * sd, 0.7, 0.0), 0.016, 0.01), k=0.01)
+        an.add(limb((0.12 * sd, 0.5, 0.05), (0.06 * sd, 0.88, 0.04), 0.014, 0.009), k=0.01)
+        an.add(ball((0.42 * sd, 0.72, 0.0), 0.05), "glow", k=0.02)
+        an.add(ball((0.06 * sd, 0.9, 0.04), 0.045), "glow", k=0.02)
+    c.sculpt("Head", "antlers", an, 0.006, 1800)
+    for i in range(2):   # forelegs
+        s = _side(c, f"Arm{i}")
+        a = Sculpt("main")
+        a.add(limb((0, 0, 0), (0, -0.92, -0.06), 0.06, 0.035))
+        a.add(blob((0, -0.93, -0.08), (0.05, 0.04, 0.08)), "dark", k=0.02)
+        c.sculpt(f"Arm{i}", "arm", a, 0.01, 1200)
+    t = Sculpt("belly")
+    t.add(blob((0, 0, 0.1), (0.06, 0.06, 0.12)))
+    c.sculpt("Tail0", "tail", t, 0.006, 400)
+
+
 def _jit(i, k=0):
     """A fixed pseudo-random number in [0, 1) (scatter that rebuilds the same every time)."""
     return math.sin(i * 12.9898 + k * 78.233) * 43758.5453 % 1.0
@@ -2420,6 +2534,9 @@ BUILDERS = {
     "sporewing": sporewing,
     "hollowstump": hollowstump,
     "gloomtoad": gloomtoad,
+    "dawn_lion": dawn_lion,
+    "tidemoth": tidemoth,
+    "starstag": starstag,
     "sentry": sentry,
     "bulwark": bulwark,
     "custodian": custodian,

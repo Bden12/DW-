@@ -317,3 +317,18 @@ Sounds: `overseer_order`, `overseer_focus`. Models: `overseer` (9.5k tris), `gua
 
 Robots have plates, take half Poison/Bleed and short-circuit under Shock (Robots 1); experiments take Burn x1.5 (Patient Nine's row above).
 Reward multipliers: Sentry 1.5, Bulwark 2.0, Overseer 2.6, Voltoad 1.8, Cablestalker 1.3, Splicerling 0.42, drones 1.2.
+
+## Royal guards: Dawn Lion, Tidemoth, Starstag (step 305, [PLAN-region4](../PLAN-region4.md) row R4-09)
+Three new kinds, one per Royal element (Sun, Moon, Star). Their moves live in `scripts/enemies/royal_guards.gd`
+(called from `Enemy._start_special` and `Enemy._physics_process`); profiles are in `EnemyProfiles.DATA`, moves in
+`EnemyMoves` (`dl_`, `tm_`, `ss_`). Every move shows a red `AttackTelegraph` before it hurts. **Edge rule:** no drag
+or push carries you within `edge_pad` (1.2 m) of an isle edge (`RoyalGuards.safe_step`, a ground ray); it just stops.
+
+| Kind | Role, element | HP (base +per level) | Move | Answer |
+|---|---|---|---|---|
+| Dawn Lion | melee, Fire | 210 +24 | **Pounce**: a red circle on you (1.0 s), a leap onto it (`_begin_travel`, stopped by walls and edges), 1.6x Fire, Burn, 1.3 s recovery. **Glare**: a passive gold cone (7 m, 32 degrees either side, a clear line): 1.5 s inside and you Burn (a shimmer and a hum rise first; the heat fades twice as fast out of it) | fight from its flanks and back (shade); hit it in the pounce recovery |
+| Tidemoth | ranged flyer, Water | 120 +14 | **Gravity ring**: a red ring (5 m, 1.1 s), then a 1.4 s pull toward the centre, a pulse that hurts the red core (1.6 m, 1.3x Water) and a 0.5 s push out | stand at the rim, walk out; keep off the core at the pulse |
+| Starstag | ranged, Thunder | 190 +22 | **Constellation**: 3 star nodes rise round you (5 m out, pulled in from edges and walls); the 3 lines between them each show red 0.9 s, go live 0.3 s in sequence (Thunder 1.0x + Shock, low: jump it) | break a node (blow, shot, `StarNode.hook_break`) and its lines go dark |
+
+Tests: `test_step305.gd`. Filmstrips: `anim_sheet enemies dawn_lion|tidemoth|starstag`. Not placed anywhere yet:
+the Royal sanctums (R4-12..) and the Zenith Marshal's banner aspects use them.

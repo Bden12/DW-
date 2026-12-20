@@ -25,7 +25,7 @@ const ELEMENT_PALETTE := {
 const IDS: Array[StringName] = [&"cindrel", &"pyrefang", &"magmaul", &"gristlehop", &"mirebulb",
 	&"rustcarapace", &"stormwing", &"hexlantern", &"sluiceguard", &"spire_leviathan", &"warcaller",
 	&"siltmaw", &"reedlash", &"brinecrab_sentinel", &"gullrake", &"tidepot", &"warden", &"mender",
-	&"sporewing", &"hollowstump", &"bogmarshal", &"gloomtoad", &"brood_frog", &"leechling", &"rootstalker", &"voltoad", &"splicerling", &"cablestalker", &"aurorawing", &"zenith_marshal", &"starmote", &"thornwarden", &"gloam_matriarch", &"sentry", &"bulwark", &"overseer", &"guard_drone", &"repair_drone", &"patient_nine", &"specimen_zero", &"custodian"]
+	&"sporewing", &"hollowstump", &"bogmarshal", &"gloomtoad", &"brood_frog", &"leechling", &"rootstalker", &"voltoad", &"splicerling", &"cablestalker", &"aurorawing", &"zenith_marshal", &"starmote", &"thornwarden", &"gloam_matriarch", &"sentry", &"bulwark", &"overseer", &"guard_drone", &"repair_drone", &"patient_nine", &"specimen_zero", &"custodian", &"dawn_lion", &"tidemoth", &"starstag"]
 
 ## People (NPCs, step 301): skinned bodies on a skeleton with their own animator (PersonModel), from
 ## tools/blender/build_people.py.
@@ -1066,6 +1066,102 @@ func _r_gloomtoad() -> void:
 		for k in 3:
 			part(p, "ball", Vector3(0.08, 0.06, 0.12), Vector3((k - 1) * 0.12, -0.62, -0.42), dark)
 		hand(p, Vector3(0, -0.58, -0.14), s))
+
+
+## Dawn Lion (step 305, R4-09) — the Sun guard: a tawny, long-bodied lion with a mane of gold-white light
+## round its head, a pale belly and a tail tipped with a sun-tuft. Forelegs reach and rake, hind legs
+## coil to pounce. About 1.6 m at the shoulder.
+func _r_dawn_lion() -> void:
+	model.gait = "walk"
+	limbs(model, Vector3(0.3, 0.55, 0.42), "legs", func(p: Node3D, s: float):
+		part(p, "ball", Vector3(0.34, 0.5, 0.44), Vector3(0.02 * s, 0.0, 0.0), main)              # haunch
+		part(p, "pill", Vector3(0.15, 0.5, 0.15), Vector3(0.04 * s, -0.36, -0.06), main, Vector3(-18, 0, 0))
+		part(p, "ball", Vector3(0.2, 0.1, 0.3), Vector3(0.04 * s, -0.62, -0.14), belly))
+	var h := hips_at(0.75)
+	part(h, "ball", Vector3(0.78, 0.7, 1.5), Vector3(0, 0.05, -0.1), main)                        # long body
+	part(h, "ball", Vector3(0.6, 0.4, 1.1), Vector3(0, -0.14, -0.12), belly)
+	part(h, "ball", Vector3(0.16, 0.14, 0.06), Vector3(0, 0.12, -0.7), glow)                      # a sun seal on the chest
+	var hd := pivot(h, Vector3(0, 0.3, -0.78), "Head")
+	model.head = hd
+	part(hd, "ball", Vector3(0.52, 0.44, 0.52), Vector3(0, 0, 0), main)
+	part(hd, "ball", Vector3(0.3, 0.2, 0.28), Vector3(0, -0.1, -0.26), belly)                    # muzzle
+	part(hd, "ball", Vector3(0.08, 0.06, 0.06), Vector3(0, -0.04, -0.4), dark)                    # nose
+	part(hd, "ball", Vector3(0.96, 0.9, 0.5), Vector3(0, 0.0, 0.2), glow)                         # the mane: a halo of light
+	part(hd, "ball", Vector3(0.74, 0.7, 0.4), Vector3(0, 0.0, 0.26), accent)
+	pair(hd, "ball", Vector3(0.12, 0.12, 0.08), Vector3(0.19, 0.24, 0.0), main)                   # ears
+	eyes(hd, 0.05, Vector3(0.14, 0.07, -0.22), Vector3(0.3, 0.0, -1.0), 0.3, dark)
+	limbs(h, Vector3(0.3, 0.1, -0.55), "arms", func(p: Node3D, s: float):
+		part(p, "pill", Vector3(0.16, 0.62, 0.16), Vector3(0, -0.3, -0.04), main, Vector3(-8, 0, 0))
+		part(p, "ball", Vector3(0.22, 0.12, 0.32), Vector3(0, -0.62, -0.1), belly)
+		for k in 3:
+			part(p, "tip", Vector3(0.03, 0.1, 0.03), Vector3((k - 1) * 0.06, -0.64, -0.3), claw, Vector3(-100, 0, 0))
+		hand(p, Vector3(0, -0.6, -0.1), s))
+	var t0 := pivot(h, Vector3(0, 0.1, 0.72))
+	part(t0, "pill", Vector3(0.08, 0.7, 0.08), Vector3(0, 0.12, 0.3), main, Vector3(70, 0, 0))
+	part(t0, "ball", Vector3(0.2, 0.2, 0.3), Vector3(0, 0.3, 0.66), glow)                         # the sun-tuft
+	model.tail.assign([t0])
+
+
+## Tidemoth (step 305, R4-09) — the Moon guard: a silver-violet moth, soft and furred, four-lobed wings
+## with a pale ring-eye on each (the gravity ring it pulses), feathered antennae. Hovers about 1.9 m up.
+func _r_tidemoth() -> void:
+	model.flyer = true
+	var h := hips_at(1.0)
+	part(h, "ball", Vector3(0.46, 0.4, 0.7), Vector3.ZERO, main)                                  # furred body
+	part(h, "ball", Vector3(0.34, 0.3, 0.5), Vector3(0, -0.06, -0.08), belly)
+	part(h, "ball", Vector3(0.16, 0.16, 0.1), Vector3(0, 0.0, -0.3), glow)
+	var hd := pivot(h, Vector3(0, 0.1, -0.38), "Head")
+	model.head = hd
+	part(hd, "ball", Vector3(0.3, 0.26, 0.28), Vector3(0, 0, 0), main)
+	eyes(hd, 0.06, Vector3(0.1, 0.03, -0.12), Vector3(0.4, 0.0, -1.0), 0.2, dark)
+	for side in [1.0, -1.0]:                                                                      # feathered antennae
+		part(hd, "pill", Vector3(0.025, 0.4, 0.025), Vector3(0.08 * side, 0.26, -0.1), dark, Vector3(-20, 0, -18 * side))
+		for k in 3:
+			part(hd, "pill", Vector3(0.01, 0.1, 0.01), Vector3((0.1 + 0.03 * k) * side, 0.34 + 0.04 * k, -0.14), accent, Vector3(0, 0, 70 * side))
+	limbs(h, Vector3(0.2, 0.1, 0.0), "wings", func(p: Node3D, s: float):
+		part(p, "ball", Vector3(0.9, 0.05, 0.62), Vector3(0.5 * s, 0.0, -0.12), accent)           # forewing
+		part(p, "ball", Vector3(0.7, 0.04, 0.5), Vector3(0.42 * s, -0.01, 0.38), main)           # hindwing
+		part(p, "cyl", Vector3(0.22, 0.012, 0.22), Vector3(0.62 * s, 0.03, -0.12), glow)          # the ring-eye
+		part(p, "cyl", Vector3(0.1, 0.016, 0.1), Vector3(0.62 * s, 0.035, -0.12), dark))
+	var t0 := pivot(h, Vector3(0, 0, 0.34))
+	part(t0, "ball", Vector3(0.18, 0.14, 0.34), Vector3(0, 0, 0.16), main)
+	model.tail.assign([t0])
+
+
+## Starstag (step 305, R4-09) — the Star guard: a tall, slender stag of pale blue-grey with a star-field
+## coat (white points along the flank) and branching antlers that end in star nodes (glowing balls).
+## About 2.1 m with its antlers.
+func _r_starstag() -> void:
+	model.gait = "walk"
+	limbs(model, Vector3(0.24, 0.8, 0.42), "legs", func(p: Node3D, s: float):
+		part(p, "ball", Vector3(0.24, 0.5, 0.34), Vector3(0.0, 0.0, 0.0), main)
+		part(p, "pill", Vector3(0.09, 0.8, 0.09), Vector3(0.02 * s, -0.5, -0.04), main, Vector3(-10, 0, 0))
+		part(p, "ball", Vector3(0.1, 0.08, 0.16), Vector3(0.02 * s, -0.92, -0.1), dark))
+	var h := hips_at(1.05)
+	part(h, "ball", Vector3(0.62, 0.6, 1.3), Vector3(0, 0.05, -0.05), main)
+	part(h, "ball", Vector3(0.44, 0.34, 0.9), Vector3(0, -0.12, -0.08), belly)
+	for v in [Vector3(0.28, 0.2, -0.3), Vector3(-0.26, 0.24, 0.1), Vector3(0.2, 0.3, 0.3), Vector3(-0.12, 0.3, -0.4), Vector3(0.3, 0.05, 0.4)]:
+		part(h, "ball", Vector3(0.07, 0.07, 0.07), v, glow)                                       # star points on the coat
+	var nk := pivot(h, Vector3(0, 0.3, -0.55), "Neck")
+	part(nk, "pill", Vector3(0.22, 0.7, 0.22), Vector3(0, 0.3, -0.12), main, Vector3(-30, 0, 0))
+	var hd := pivot(h, Vector3(0, 0.55, -0.82), "Head")
+	model.head = hd
+	part(hd, "ball", Vector3(0.3, 0.28, 0.46), Vector3(0, 0, 0), main)
+	part(hd, "ball", Vector3(0.16, 0.14, 0.2), Vector3(0, -0.04, -0.26), belly)
+	eyes(hd, 0.045, Vector3(0.12, 0.05, -0.12), Vector3(0.5, 0.0, -1.0), 0.3, dark)
+	for side in [1.0, -1.0]:                                                                      # antlers ending in star nodes
+		part(hd, "pill", Vector3(0.04, 0.6, 0.04), Vector3(0.12 * side, 0.4, 0.06), accent, Vector3(-10, 0, -20 * side))
+		part(hd, "pill", Vector3(0.03, 0.4, 0.03), Vector3(0.28 * side, 0.58, 0.02), accent, Vector3(-10, 0, -45 * side))
+		part(hd, "pill", Vector3(0.03, 0.34, 0.03), Vector3(0.05 * side, 0.7, 0.04), accent, Vector3(-10, 0, 15 * side))
+		part(hd, "ball", Vector3(0.1, 0.1, 0.1), Vector3(0.42 * side, 0.72, 0.0), glow)
+		part(hd, "ball", Vector3(0.09, 0.09, 0.09), Vector3(0.1 * side, 0.9, 0.04), glow)
+	limbs(h, Vector3(0.22, 0.0, -0.5), "arms", func(p: Node3D, s: float):
+		part(p, "pill", Vector3(0.1, 0.9, 0.1), Vector3(0, -0.45, -0.04), main)
+		part(p, "ball", Vector3(0.1, 0.08, 0.16), Vector3(0, -0.92, -0.08), dark)
+		hand(p, Vector3(0, -0.9, -0.06), s))
+	var t0 := pivot(h, Vector3(0, 0.2, 0.62))
+	part(t0, "ball", Vector3(0.12, 0.12, 0.24), Vector3(0, 0.0, 0.1), belly)
+	model.tail.assign([t0])
 
 
 ## Sentry (step 221, region 3's rooted security turret): a bolted base plate, a column, and a turret
