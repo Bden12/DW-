@@ -191,7 +191,9 @@ def ribbon(pts, widths, flat, thick=0.014):
         g = np.stack([np.min([s(q + o + fl * (o @ fl) * sq) for s in segs], axis=0) - d for o in np.eye(3) * e], axis=1) / e
         return d / np.maximum(np.linalg.norm(g, axis=1), 1.0)
     r = max(widths)
-    return Shape(fn, np.min(pts, axis=0) - r, np.max(pts, axis=0) + r)
+    out = Shape(fn, np.min(pts, axis=0) - r, np.max(pts, axis=0) + r)
+    out.costly = True
+    return out
 
 
 def torus(c, R, r, rot=(0, 0, 0)):
@@ -248,6 +250,14 @@ class Sculpt:
     def field(self, p):
         d = None
         for kind, s, _, k in self.ops:
+            if d is not None and kind != "paint" and getattr(s, "costly", False):   # too far to touch the surface: skip
+                gap = np.linalg.norm(np.maximum(np.maximum(s.lo - p, p - s.hi), 0.0), axis=1)
+                near = gap < (d + k if kind == "add" else k - d)
+                if not near.any():
+                    continue
+                e = np.full(len(p), 9.0)
+                e[near] = s(p[near])
+                s = lambda _p, e=e: e   # noqa: E731
             if kind == "add":
                 e = s(p)
                 if d is None:
@@ -665,6 +675,10 @@ class Creature:
         me.set_sharp_from_angle(angle=math.radians(50))
         return ob
 
+    def crystals(self, joint, what, shapes, segs=6):
+        """Faceted glowing crystals from `tip` shapes."""
+        self.objects.append(self._cones(joint, what, [("add", s, "glow", 0) for s in shapes], segs))
+
     def balls(self, joint, what, items, segs=16):
         """Low-poly spheres (eyes and the like): [(centre, radii, slot), ...] in joint space."""
         verts, faces, labels = [], [], []
@@ -768,20 +782,20 @@ class Creature:
         self._merge()
 
     def _merge(self):
-        """One mesh per joint (eyes stay apart: they cast no shadow), so spikes and claws cost no draw calls."""
+        """One mesh per joint (eyes stay apart: they cast no shadow; a crown too: it breaks off; held things so the hitbox audit measures the body), so spikes and claws cost no draw calls."""
         groups = {}
         for ob in self.objects:
             joint, what = ob.name.split("__", 1)
-            groups.setdefault((joint, what.startswith("eyes")), []).append(ob)
+            groups.setdefault((joint, next((w for w in ("eyes", "crown", "staff", "banner", "shield") if what.startswith(w)), "body")), []).append(ob)
         self.objects = []
-        for (joint, eyes), obs in groups.items():
+        for (joint, what), obs in groups.items():
             bpy.ops.object.select_all(action="DESELECT")
             for ob in obs:
                 ob.select_set(True)
             bpy.context.view_layer.objects.active = obs[0]
             if len(obs) > 1:
                 bpy.ops.object.join()
-            obs[0].name = f"{joint}__{'eyes' if eyes else 'body'}"
+            obs[0].name = f"{joint}__{what}"
             self.objects.append(obs[0])
 
     def write(self, glb_path, blend_path=None):

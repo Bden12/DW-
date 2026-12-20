@@ -192,6 +192,46 @@ const HIDES := {
 	&"hexlantern": {
 		"main": [null, CLOTH, 0.8, 1.0, 0.0], "dark": [Color("3c3050"), CLOTH, 0.8, 1.0, 0.0],
 		"metal": [Color("94826f"), Vector3.ONE * 5.0, 0.7, 0.65, 0.6], "claw": [Color("e0d4b8"), Vector3.ONE * 4.0, 0.3, 0.55, 0.0]},
+	# Step 320.
+	&"stormwing": {
+		"main": [null, FUR, 0.6, 0.9, 0.0], "belly": [Color("d9d2bd"), FUR, 0.6, 0.95, 0.0], "dark": [Color("343b4c"), FUR, 0.6, 0.85, 0.0],
+		"accent": [Color("6f6a60"), Vector3.ONE * 4.0, 0.5, 0.5, 0.1], "claw": [Color("d8ccb0"), Vector3.ONE * 4.0, 0.3, 0.45, 0.0]},
+	&"gullrake": {
+		"main": [null, FUR, 0.6, 0.95, 0.0], "belly": [Color("c2998a"), Vector3.ONE * 5.0, 0.6, 0.7, 0.0], "dark": [Color("3d3a3c"), FUR, 0.6, 0.9, 0.0],
+		"accent": [Color("c29a4a"), Vector3.ONE * 4.0, 0.5, 0.5, 0.0], "claw": [Color("4a443c"), Vector3.ONE * 4.0, 0.3, 0.45, 0.0]},
+	&"siltmaw": {
+		"main": [null, Vector3.ONE * 3.0, 0.7, 0.85, 0.0], "belly": [Color("c49a86"), Vector3(5.0, 2.0, 5.0), 0.5, 0.5, 0.0],
+		"dark": [Color("5c4836"), Vector3.ONE * 4.0, 1.0, 0.95, 0.0], "accent": [Color("80684a"), Vector3.ONE * 3.0, 0.8, 0.75, 0.0],
+		"claw": [Color("e6dabc"), Vector3.ONE * 4.0, 0.3, 0.45, 0.0]},
+	&"reedlash": {
+		"main": [null, CLOTH, 0.8, 0.9, 0.0], "belly": [Color("b5aa68"), CLOTH, 0.8, 0.9, 0.0], "dark": [Color("4e3e2a"), Vector3(6.0, 2.0, 6.0), 1.0, 0.95, 0.0],
+		"accent": [Color("8a6238"), Vector3.ONE * 7.0, 1.1, 1.0, 0.0], "claw": [Color("ddd0a8"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
+	&"brinecrab_sentinel": {
+		"main": [null, Vector3.ONE * 2.5, 0.8, 0.6, 0.0], "belly": [Color("d3b49c"), Vector3.ONE * 6.0, 0.9, 0.9, 0.0],
+		"dark": [Color("34434a"), Vector3.ONE * 3.0, 0.6, 0.55, 0.0], "accent": [Color("a3ac94"), Vector3.ONE * 3.0, 0.7, 0.6, 0.0],
+		"metal": [Color("75593c"), Vector3(7.0, 1.5, 7.0), 1.1, 0.95, 0.0], "claw": [Color("e2d6b8"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
+	&"tidepot": {
+		"main": [null, Vector3.ONE * 2.5, 0.6, 0.85, 0.0], "belly": [Color("d8c8ac"), Vector3.ONE * 6.0, 0.8, 0.85, 0.0],
+		"dark": [Color("33464c"), Vector3.ONE * 4.0, 0.6, 0.55, 0.0], "accent": [Color("5f8a74"), Vector3.ONE * 4.0, 0.7, 0.75, 0.0],
+		"claw": [Color("e2d6b8"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
+	&"warcaller": {
+		"main": [null, FUR, 1.0, 0.95, 0.0], "belly": [Color("c8ab82"), FUR, 0.7, 0.95, 0.0], "dark": [Color("3a3126"), FUR, 1.1, 0.95, 0.0],
+		"accent": [Color("6f5c42"), CLOTH, 0.9, 0.95, 0.0], "metal": [Color("8a8172"), Vector3.ONE * 5.0, 0.7, 0.6, 0.6],
+		"claw": [Color("ddd0ae"), Vector3.ONE * 4.0, 0.5, 0.6, 0.0]},
+	&"warden": {
+		"main": [null, Vector3.ONE * 4.0, 0.5, 0.5, 0.25], "dark": [Color("3a3630"), Vector3.ONE * 4.0, 0.5, 0.8, 0.0],
+		"accent": [Color("f0d890"), Vector3.ONE * 4.0, 0.4, 0.4, 0.55], "metal": [Color("8f8a80"), Vector3.ONE * 4.0, 0.7, 0.55, 0.6]},
+	&"mender": {
+		"main": [null, Vector3(4.0, 2.0, 4.0), 0.5, 0.75, 0.0], "belly": [Color("e0d4b0"), FUR, 0.8, 0.95, 0.0],
+		"dark": [Color("5a432c"), Vector3(6.0, 2.0, 6.0), 1.0, 0.95, 0.0], "accent": [Color("b8a648"), Vector3(4.0, 2.0, 4.0), 0.5, 0.75, 0.0],
+		"claw": [Color("d9c9a2"), Vector3(6.0, 2.0, 6.0), 0.6, 0.75, 0.0]},
+	&"sluiceguard": {
+		"main": [null, Vector3.ONE * 2.5, 0.6, 0.55, 0.5], "belly": [Color("cdbfa4"), Vector3.ONE * 6.0, 0.8, 0.85, 0.0],
+		"dark": [Color("4c4a38"), Vector3(6.0, 2.0, 6.0), 0.9, 0.9, 0.0], "accent": [Color("a5875a"), Vector3.ONE * 3.0, 0.6, 0.5, 0.6],
+		"metal": [Color("6d6a66"), Vector3.ONE * 4.0, 0.8, 0.6, 0.6]},
+	&"spire_leviathan": {
+		"main": [null, Vector3.ONE * 2.2, 0.8, 0.58, 0.0], "belly": [null, Vector3.ONE * 2.0, 0.5, 0.5, 0.0], "dark": [null, Vector3.ONE * 2.2, 0.8, 0.7, 0.0],
+		"accent": [Color("c4c8b0"), Vector3.ONE * 3.0, 0.6, 0.5, 0.0], "claw": [Color("e8dec4"), Vector3.ONE * 2.0, 0.3, 0.4, 0.0]},
 }
 const HIDE_HEADROOM := 0.52   # kit.py HIDE_HEADROOM (0.8) times the paint's and the mottle texture's average, divided out here
 

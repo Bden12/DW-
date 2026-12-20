@@ -19,6 +19,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from kit import Creature, Sculpt, _rot, ball, blob, cyl, fur, limb, rbox, tip, torus  # noqa: E402
 import monsters  # noqa: E402
+import monsters_guard
+import monsters_wild
 
 REPO = os.path.dirname(os.path.dirname(HERE))
 OUT = os.path.join(REPO, "art", "creatures")
@@ -2603,24 +2605,24 @@ BUILDERS = {
     # tools/blender/fox_to_cindrel.py (the salamander builder above is kept for reference).
     "pyrefang": pyrefang,
     "magmaul": magmaul,
-    # Step 319: redrawn in monsters.py. The builders above stay for what wraps them (Patient Nine).
+    # Steps 319-320: region 1 redrawn in monsters*.py. The builders above stay for what wraps them (Patient Nine, Sporewing...).
     "gristlehop": monsters.gristlehop,
     "mirebulb": monsters.mirebulb,
     "rustcarapace": monsters.rustcarapace,
-    "stormwing": stormwing,
+    "stormwing": monsters_wild.stormwing,
     "hexlantern": monsters.hexlantern,
-    "warden": warden,
-    "mender": mender,
-    "sluiceguard": sluiceguard,
+    "warden": monsters_guard.warden,
+    "mender": monsters_guard.mender,
+    "sluiceguard": monsters_guard.sluiceguard,
     "thornwarden": thornwarden,
-    "spire_leviathan": spire_leviathan,
+    "spire_leviathan": monsters_guard.spire_leviathan,
     "spire_leviathan_coil": leviathan_coil,
-    "warcaller": warcaller,
-    "siltmaw": siltmaw,
-    "reedlash": reedlash,
-    "brinecrab_sentinel": brinecrab_sentinel,
-    "gullrake": gullrake,
-    "tidepot": tidepot,
+    "warcaller": monsters_guard.warcaller,
+    "siltmaw": monsters_wild.siltmaw,
+    "reedlash": monsters_wild.reedlash,
+    "brinecrab_sentinel": monsters_wild.brinecrab_sentinel,
+    "gullrake": monsters_wild.gullrake,
+    "tidepot": monsters_wild.tidepot,
     "sporewing": sporewing,
     "hollowstump": hollowstump,
     "gloomtoad": gloomtoad,

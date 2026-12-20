@@ -683,18 +683,18 @@ const ENEMIES := {
 		"color": Color(0.24, 0.52, 0.44), "speed": 2.4, "radius": 0.5},
 	"Stormwing":    {"role": "ranged", "element": Enums.Element.THUNDER,
 		"stats": [55, 0, 24, 30, 30, 10, 80], "growth": [8, 0, 2.2, 1.5, 1.5, 0.5, 1.4],
-		"color": Color(0.85, 0.85, 0.75), "speed": 4.6, "radius": 0.4, "hit": 0.7},
+		"color": Color(0.53, 0.55, 0.6), "speed": 4.6, "radius": 0.4, "hit": 0.7},
 	"Hexlantern":   {"role": "support", "element": Enums.Element.DARK,
 		"stats": [65, 60, 14, 35, 55, 35, 50], "growth": [9, 4, 1.4, 1.8, 2.4, 2.2, 0.9],
 		"color": Color(0.38, 0.3, 0.48), "speed": 3.0, "radius": 0.45},
 	# The first commander (GDD 17 C): leads a squad, gives orders, plants banners, throws sigils.
 	"Warcaller":    {"role": "commander", "element": Enums.Element.GROUND,
 		"stats": [150, 40, 26, 55, 45, 30, 40], "growth": [18, 2, 2.4, 2.6, 2.0, 1.5, 0.7],
-		"color": Color(0.52, 0.44, 0.34), "speed": 3.3, "radius": 0.42, "height": 2.3, "reward": 2.0},
+		"color": Color(0.44, 0.38, 0.29), "speed": 3.3, "radius": 0.42, "height": 2.3, "reward": 2.0},
 	# Step 67 (GDD 17 C): the commander's underlings. Low HP and damage; each comes with a commander.
 	"Warden":       {"role": "support", "element": Enums.Element.NEUTRAL,
 		"stats": [45, 30, 10, 28, 30, 30, 55], "growth": [6, 3, 1.0, 1.5, 1.5, 1.5, 0.8],
-		"color": Color(0.85, 0.7, 0.3), "speed": 3.2, "radius": 0.32, "height": 1.7, "reward": 1.2},
+		"color": Color(0.94, 0.73, 0.36), "speed": 3.2, "radius": 0.32, "height": 1.7, "reward": 1.2},
 	"Mender":       {"role": "support", "element": Enums.Element.GROUND,
 		"stats": [50, 40, 8, 28, 40, 40, 45], "growth": [7, 3, 0.8, 1.5, 2.0, 2.0, 0.8],
 		"color": Color(0.45, 0.7, 0.4), "speed": 3.0, "radius": 0.5, "height": 1.6, "reward": 1.2},
@@ -721,7 +721,7 @@ const ENEMIES := {
 	# It drops what a chest would (the scene rolls it), on top of its own rewards.
 	"Tidepot":      {"role": "ranged", "element": Enums.Element.WATER,
 		"stats": [90, 20, 24, 50, 40, 12, 35], "growth": [12, 1, 2.3, 2.6, 1.8, 0.8, 0.6],
-		"color": Color(0.6, 0.39, 0.27), "speed": 2.6, "radius": 0.45, "hit": 0.48, "height": 1.4, "reward": 1.5},
+		"color": Color(0.58, 0.44, 0.31), "speed": 2.6, "radius": 0.45, "hit": 0.48, "height": 1.4, "reward": 1.5},
 	# Step 127 (PLAN-region2): new kinds, region 2's. The Gloomtoad is its brute (a swamp toad that
 	# leaps onto a marked shadow, leaves toxic pools and drags you in with its tongue); the
 	# Leechling its swarm (a small leech that hatches from egg clusters and latches on).
@@ -851,7 +851,7 @@ const BOSSES := {
 		"color": Color(0.36, 0.28, 0.18), "speed": 2.4, "radius": 1.0, "hit": 1.05, "height": 3.0, "reward": 10.0},
 	"Sluiceguard":     {"role": "melee", "element": Enums.Element.WATER, "boss": "mini_boss",
 		"stats": [1300, 0, 30, 85, 60, 20, 40], "growth": [110, 0, 2.8, 3.5, 2.5, 1.0, 0.8],
-		"color": Color(0.35, 0.5, 0.65), "speed": 2.8, "radius": 0.9, "hit": 0.95, "reward": 10.0},
+		"color": Color(0.33, 0.45, 0.5), "speed": 2.8, "radius": 0.9, "hit": 0.95, "reward": 10.0},
 	# Step 246 (R3-15): the Crucible's first mini-boss, a grafted Gristlehop out of a tank: soft and fast
 	# (an experiment: Burn x1.5); PatientNine drives its pipe run, pounce chain and graft surge.
 	"Patient Nine":    {"role": "melee", "element": Enums.Element.THUNDER, "boss": "mini_boss",
