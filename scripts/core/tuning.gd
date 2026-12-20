@@ -712,6 +712,10 @@ const GLOAMFEN_LEVEL_BONUS := [6, 6, 6, 6]
 ## mode, so Normal meets the Grounds at 38-43 and the Crucible at 38-52 (R3-19's balance pass may move it).
 ## One value per Enums.Mode.
 const AETHERWORKS_LEVEL_BONUS := [8, 8, 8, 8]
+## Region 4 (docs/PLAN-region4.md D5, R4-01): added to the Skyreach field's and all four dungeons' bands on every
+## mode: Normal meets the field at 54-58, the Dawn Sanctum 55-60, Moonwell and Starfall 58-63, the Citadel 62-68.
+## R4-27's balance pass sets the real numbers from the measured arrival level. One value per Enums.Mode.
+const SKYREACH_LEVEL_BONUS := [20, 20, 20, 20]
 ## Step 45 (C): regular enemies (not bosses or mini-bosses) hit ×0.65 on every mode: 30% more of
 ## them, each taking 2-4+ blows, had doubled the damage taken. Raised to ×0.70 with the skilled-
 ## player targets (GDD 09 Balance model), cut to ×0.63 after the weapon -15% pass, and raised 15%

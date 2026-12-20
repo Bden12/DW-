@@ -2279,6 +2279,9 @@ func _report() -> void:
 
 ## A --region run (a region after the first): only that region's checks, from its direct start.
 func _report_region() -> void:
+	if region_key == "skyreach":   # region 4's skeleton (R4-01): loads, arrives, band; the route grows with R4-13+
+		_report_skyreach()
+		return
 	if region_key == "aetherworks":   # region 3's skeleton (R3-01): loads, arrives, band; the route grows with R3-08+
 		_report_aetherworks()
 		return
@@ -3264,6 +3267,30 @@ func _report_aetherworks() -> void:
 				and arena.progress.quests_done.has(d.gate_stone),
 			"%s siege: four caches grew at the maws" % region_key: sg.caches.size() == 4,
 		})
+	var ok := true
+	for k in checks:
+		print(("PASS " if checks[k] else "FAIL ") + k)
+		ok = ok and checks[k]
+	print("region %s: Lv %d, frames %d" % [region_key, arena.progress.level, frames])
+	quit(0 if ok else 1)
+
+
+## `--region skyreach` while the field is the R4-01 placeholder: the framework works end to end (entry fixture,
+## arrival in the field, the band, the gate stone and door). R4-13 onward add the route's checks.
+func _report_skyreach() -> void:
+	var f: FieldArea = _field
+	var d := RegionDef.by_key(region_key)
+	var checks := {
+		"%s: started in the field from its entry fixture (%s, start '%s')" % [region_key, d.name, region_at]: region_spawn_ok,
+		"%s: the saved player arrived (Crucible cleared)" % region_key:
+			arena.progress.dungeon_records.has(AetherworksField.CRUCIBLE_ID),
+		"%s: the portal is open for this save (unlock_after met)" % region_key: d.is_open(arena.progress),
+		"%s: the field's band is 54-58 on Normal" % region_key:
+			d.field_band_for(Enums.Mode.NORMAL) == Vector2i(54, 58) and f.zone_min == d.field_band_for(f.mode).x,
+		"%s: the gate stone and door stand" % region_key: f.waystone != null and f.gate_door != null,
+		"%s: four dungeons are defined (sanctums sun/moon/star and the citadel)" % region_key:
+			d.dungeons.size() == 4 and d.dungeon("citadel") != null,
+	}
 	var ok := true
 	for k in checks:
 		print(("PASS " if checks[k] else "FAIL ") + k)

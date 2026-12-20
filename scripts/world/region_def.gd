@@ -45,6 +45,10 @@ var listed := true
 ## from the start), and the reason the portal shows while it is shut.
 var unlock_after: StringName = &""
 var unlock_text := ""
+## A region with several dungeons (region 4, R4-01): its sanctums and the citadel. Empty for regions 1-3, whose
+## one dungeon is `dungeon_script` above. For such a region the single-dungeon fields (`records_id`,
+## `dungeon_band`, `dungeon_name`) name the last one, the end of the region (the citadel).
+var dungeons: Array[DungeonDef] = []
 ## The bot's saved player for a direct start in this region (`tests/fixtures/<key>_entry.json`).
 func entry_fixture() -> String:
 	return "res://tests/fixtures/%s_entry.json" % key
@@ -58,6 +62,7 @@ static func all() -> Array[RegionDef]:
 		_all.append(saltmere())
 		_all.append(gloamfen())
 		_all.append(aetherworks())
+		_all.append(skyreach())
 	return _all
 
 
@@ -128,6 +133,20 @@ func _raised(band: Vector2i, m: Enums.Mode) -> Vector2i:
 	return band + Vector2i(b, b)
 
 
+## One of this region's several dungeons by `--at` key (`sun`, `moon`, `star`, `citadel`); null if none.
+func dungeon(k: String) -> DungeonDef:
+	for dd in dungeons:
+		if dd.key == k:
+			return dd
+	return null
+
+
+## A multi-dungeon region's dungeon band as a mode meets it (the region's `level_bonus` lifts every one).
+func dungeon_band_for_key(k: String, m: Enums.Mode) -> Vector2i:
+	var dd := dungeon(k)
+	return _raised(dd.band, m) if dd != null else dungeon_band_for(m)
+
+
 func event_recipe(kind: StringName) -> String:
 	return recipes.get("events", {})[kind]
 
@@ -190,3 +209,57 @@ static func aetherworks() -> RegionDef:
 	d.unlock_text = "Defeat the Hollow's boss to open the way."
 	d.listed = true
 	return d
+
+
+## Region 4: the Skyreach Isles, three Royal sanctums and the Orrery Citadel (docs/PLAN-region4.md, row R4-01,
+## step 299). Unlisted until its last step; the bot reaches it with `--region skyreach`. The field is a
+## placeholder until R4-13 and the dungeons' scripts are null until R4-15..21; `dungeons` holds the four and
+## the single-dungeon fields name the citadel, so TestArena's "dungeon not built yet" path covers it.
+static func skyreach() -> RegionDef:
+	var d := RegionDef.new()
+	d.id = SkyreachField.ID
+	d.key = SkyreachField.KEY
+	d.name = SkyreachField.NAME
+	d.desc = "Islands of the old sky, where the shards fall from. Three sanctums guard the Orrery Citadel."
+	d.gate_stone = SkyreachField.WAYSTONE_ID
+	d.gate_name = "the Dawn Sanctum's gate"
+	d.field_script = SkyreachField
+	d.dungeon_script = null
+	d.field_band = SkyreachField.FIELD_BAND
+	d.dungeon_band = SkyreachField.CITADEL_BAND
+	d.level_bonus = Tuning.SKYREACH_LEVEL_BONUS
+	d.dungeon_name = "The Orrery Citadel"
+	d.records_id = SkyreachField.CITADEL_ID
+	d.mode_key = SkyreachField.CITADEL_ID
+	d.siege_flag = &""   # no siege in region 4 (the sanctums are the gate; plan D7)
+	d.recipes = Encounter.recipe_set("aetherworks")   # stand-in until R4's own set (Encounter.SETS.skyreach)
+	d.look = {}
+	d.unlock_after = AetherworksField.CRUCIBLE_ID
+	d.unlock_text = "Clear the Crucible to open the way."
+	d.listed = false
+	d.dungeons = [
+		_dungeon("sun", "Dawn Sanctum", SkyreachField.DAWN_BAND, SkyreachField.DAWN_ID, SkyreachField.SEAL_DAWN,
+			[SkyreachField.TRIAL_FLAG], "The sanctum's door is sealed. The Starhook trial comes first."),
+		_dungeon("moon", "Moonwell Sanctum", SkyreachField.MOONWELL_BAND, SkyreachField.MOONWELL_ID,
+			SkyreachField.SEAL_MOONWELL, [SkyreachField.SEAL_DAWN], "Win the Sunlens in the Dawn Sanctum first."),
+		_dungeon("star", "Starfall Sanctum", SkyreachField.STARFALL_BAND, SkyreachField.STARFALL_ID,
+			SkyreachField.SEAL_STARFALL, [SkyreachField.SEAL_DAWN], "Win the Sunlens in the Dawn Sanctum first."),
+		_dungeon("citadel", "The Orrery Citadel", SkyreachField.CITADEL_BAND, SkyreachField.CITADEL_ID, &"",
+			[SkyreachField.SEAL_DAWN, SkyreachField.SEAL_MOONWELL, SkyreachField.SEAL_STARFALL],
+			"The door holds three Royal seals. Bring them all."),
+	]
+	return d
+
+
+static func _dungeon(k: String, nm: String, band: Vector2i, rid: StringName, seal: StringName, req: Array[StringName],
+		shut: String) -> DungeonDef:
+	var dd := DungeonDef.new()
+	dd.key = k
+	dd.name = nm
+	dd.band = band
+	dd.records_id = rid
+	dd.mode_key = rid
+	dd.seal_flag = seal
+	dd.requires = req
+	dd.shut_text = shut
+	return dd
