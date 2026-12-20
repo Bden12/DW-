@@ -25,7 +25,7 @@ const ELEMENT_PALETTE := {
 const IDS: Array[StringName] = [&"cindrel", &"pyrefang", &"magmaul", &"gristlehop", &"mirebulb",
 	&"rustcarapace", &"stormwing", &"hexlantern", &"sluiceguard", &"spire_leviathan", &"warcaller",
 	&"siltmaw", &"reedlash", &"brinecrab_sentinel", &"gullrake", &"tidepot", &"warden", &"mender",
-	&"sporewing", &"hollowstump", &"bogmarshal", &"gloomtoad", &"leechling", &"rootstalker", &"voltoad", &"splicerling", &"cablestalker", &"thornwarden", &"gloam_matriarch", &"sentry", &"bulwark", &"overseer", &"guard_drone", &"repair_drone", &"patient_nine", &"specimen_zero", &"custodian"]
+	&"sporewing", &"hollowstump", &"bogmarshal", &"gloomtoad", &"brood_frog", &"leechling", &"rootstalker", &"voltoad", &"splicerling", &"cablestalker", &"thornwarden", &"gloam_matriarch", &"sentry", &"bulwark", &"overseer", &"guard_drone", &"repair_drone", &"patient_nine", &"specimen_zero", &"custodian"]
 
 ## People (NPCs): the same rig and art pipeline, but not enemies (no slice-content entry).
 const NPC_IDS: Array[StringName] = [&"scout", &"traveler", &"keeper_disk", &"keeper_chip",
@@ -597,6 +597,13 @@ func _r_magmaul() -> void:
 	var t0 := pivot(h, Vector3(0, 0.1, 0.38))
 	part(t0, "tip", Vector3(0.32, 0.52, 0.32), Vector3(0, 0, 0.2), accent, Vector3(75, 0, 0))
 	model.tail.assign([t0])
+
+
+## Brood Frog (step 289) — the Matriarch's brood: a small Gloomtoad, shrunk to a froglet.
+## TODO: a Blender model of its own (build_creatures.py) with a bigger head and thin legs.
+func _r_brood_frog() -> void:
+	_r_gloomtoad()
+	model.scale = Vector3.ONE * 0.42
 
 
 ## Gristlehop — neutral hopping skirmisher; huge hind legs, long ears, bone spurs.

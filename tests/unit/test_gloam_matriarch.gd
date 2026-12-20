@@ -520,3 +520,81 @@ func test_a_full_gauge_waits_out_the_flood() -> void:
 	e.stun(1.0)
 	eq(e.stage, GloamMatriarch.Stage.FLOOD)
 	_flood_free(e, pc)
+
+
+## Step 289 (playtest 3 E2): the Brood call and the poison blob.
+func test_brood_frog_kind_and_slowing_bite() -> void:
+	check(SliceContent.ENEMIES.has("Brood Frog"), "a small kind")
+	check(EnemyProfiles.lookup("Brood Frog") != null, "has a profile")
+	check(ModelLibrary.has_recipe(ModelLibrary.id_for("Brood Frog")), "has a rig")
+	for a in ["bf_coil", "bf_bite"]:
+		check(EnemyMoves.KEYS.has(a), "%s is keyed" % a)
+	check(EnemyMoves.CONTACT.has("bf_bite"), "its bite has a contact frame")
+	eq(Tuning.MATRIARCH_BROOD.size(), Enums.Mode.size())
+	var pc := _player(Vector3(0, 0, 0))
+	var f := SliceContent.make_enemy("Brood Frog")
+	f.setup("Brood Frog", 30, Enums.Variant.NORMAL, 3)
+	_root().add_child(f)
+	f.global_position = Vector3(0, 0, 1.0)
+	f.target = pc
+	f.face(Vector3(0, 0, -1), 1.0, 1000.0)
+	var hp0 := pc.hp
+	f._melee()
+	check(pc.hp < hp0, "the bite hurts a little")
+	check(pc.hp > hp0 - pc.max_hp * 0.2, "a little")
+	check(pc.statuses.active.has(Enums.Status.CHILL), "and slows")
+	f.free()
+	pc.free()
+
+
+func test_brood_call_calls_frogs_and_caps_them() -> void:
+	var pc := _player(Vector3(0, 0, 8))
+	var e := _boss(Vector3.ZERO, pc)
+	e._brood_call()
+	eq(e.stage, GloamMatriarch.Stage.CALL)
+	eq(e.frog_calls, 1)
+	e._physics_process(GloamMatriarch.CALL_TELL + 0.1)
+	eq(e.frog_sets.size(), 1)
+	eq(e.frogs_alive(), Tuning.MATRIARCH_BROOD[e.mode])
+	eq(e.stage, GloamMatriarch.Stage.IDLE)
+	# A second call never passes the cap.
+	e._spawn_frogs()
+	check(e.frogs_alive() <= Tuning.MATRIARCH_FROG_MAX, "at most %d alive" % Tuning.MATRIARCH_FROG_MAX)
+	_free_arena(e)
+	_free([e, pc])
+
+
+func test_brood_call_not_while_sunk_and_cooldown() -> void:
+	var pc := _player(Vector3(0, 0, 8))
+	var e := _boss(Vector3.ZERO, pc)
+	e._call_t = 0.0
+	e._blob_t = 99.0
+	e._enter(GloamMatriarch.Stage.SUNK, 5.0)
+	e._sunk_len = 5.0
+	e._physics_process(0.05)
+	eq(e.frog_calls, 0)   # sunk: no call
+	e._enter(GloamMatriarch.Stage.IDLE, 0.0)
+	e._attack_timer = 0.0
+	e._physics_process(0.05)
+	eq(e.stage, GloamMatriarch.Stage.CALL)
+	near(e._call_t, Tuning.MATRIARCH_CALL_CD, 0.2)
+	_free_arena(e)
+	_free([e, pc])
+
+
+func test_poison_blob_shows_circle_then_pools() -> void:
+	var pc := _player(Vector3(0, 0, 8))
+	var e := _boss(Vector3.ZERO, pc)
+	e._call_t = 99.0
+	e._blob_t = 0.0
+	e._attack_timer = 0.0
+	e._physics_process(0.05)
+	eq(e.blobs, 1)
+	check(_telegraphs().size() >= 1, "a red circle for the flight time")
+	near(e._blob_t, Tuning.MATRIARCH_BLOB_CD, 0.2)
+	var pools := _root().get_children().filter(func(n): return n is FloorHazard).size()
+	_run(e, func(): return false, 60, 0.05)
+	var after := _root().get_children().filter(func(n): return n is FloorHazard).size()
+	check(after > pools, "it leaves a poison puddle")
+	_free_arena(e)
+	_free([e, pc])

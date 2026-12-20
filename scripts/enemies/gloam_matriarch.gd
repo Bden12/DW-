@@ -28,7 +28,7 @@ signal sac_burst
 ## A telegraphed blow landed and missed the player it was aimed at (the balance run, GDD 09).
 signal aimed_miss(player: Node, hit: Dictionary)
 
-enum Stage { IDLE, CROAK, LEAP, SUNK, RISE, AIM, LASH, LODGED, RAIN, TOPPLED, ROAR, ROOTS, FLOOD }
+enum Stage { IDLE, CROAK, LEAP, SUNK, RISE, AIM, LASH, LODGED, RAIN, TOPPLED, ROAR, ROOTS, FLOOD, CALL }
 
 const ARENA_HALF := 17.5        # room M: 7 x 7 cells of 5 m
 const WALL_MARGIN := 4.0        # she lands at least this far from a wall
@@ -78,7 +78,14 @@ const SPORE_CD := 11.0
 const SPORE_WARN := 1.6
 const SPORE_RADIUS := 2.6
 ## Each blow's damage on STR (tools/boss_hits.gd style; row 139 balances them).
-const BLOWS := {"flop": 2.7, "lash": 1.5, "rain": 1.3}
+const BLOWS := {"flop": 2.7, "lash": 1.5, "rain": 1.3, "blob": 1.2}
+const CALL_TELL := 1.4          # the held croak before the Brood call
+const CALL_FIRST := 7.0
+const BLOB_FIRST := 4.0
+const BLOB_TELL := 0.6          # the lob's wind-up (held), then the glob flies BLOB_FLIGHT s
+const BLOB_RADIUS := 2.0
+const BLOB_POOL_RADIUS := 2.0
+const CALL_RING := 8.0          # the frogs come out this far round her, at the water's edge side
 ## The move rotation by phase; "rain" is skipped once the sac is broken.
 const ROTATION := [[], ["leap", "tongue", "leap", "leap", "tongue"],
 	["flood", "leap", "rain", "tongue", "leap", "tongue", "rain"],
@@ -182,6 +189,12 @@ var _chain := false        # the double leap's first flop landed: croak again af
 var _brood_counted := 0    # brood steps crossed (clutches owed or dropped)
 var _brood_due := 0        # clutches owed, dropped at the next rise
 var _roots_fired := false
+var _call_t := CALL_FIRST
+var _blob_t := BLOB_FIRST
+var frog_calls := 0       # tests
+var blobs := 0
+var frogs: Array = []
+var frog_sets: Array = []
 var _flood_next := false   # the leap in hand ends in a flood
 var _flood_hazard: FloorHazard
 var _flood_t := 0.0
@@ -382,12 +395,19 @@ func _physics_process(delta: float) -> void:
 	_check_phase()
 	_tick_spores(delta)
 	_stage_t -= delta
+	_call_t -= delta
+	_blob_t -= delta
 	match stage:
 		Stage.IDLE:
 			_turn_to(target.global_position, delta, 1.6)
 			_attack_timer -= delta
 			if _attack_timer <= 0.0:
-				_next_move()
+				if _call_t <= 0.0 and frogs_alive() <= Tuning.MATRIARCH_FROG_MAX - Tuning.MATRIARCH_BROOD[mode]:
+					_brood_call()
+				elif _blob_t <= 0.0:
+					_lob_blob()
+				else:
+					_next_move()
 		Stage.CROAK:
 			if _stage_t <= 0.0:
 				_take_off()
@@ -425,6 +445,10 @@ func _physics_process(delta: float) -> void:
 		Stage.LODGED, Stage.ROAR, Stage.RAIN:
 			if _stage_t <= 0.0:
 				_idle(RAIN_BEAT if stage == Stage.RAIN else 1.0)
+		Stage.CALL:
+			if _stage_t <= 0.0:
+				_spawn_frogs()
+				_idle(1.0)
 		Stage.FLOOD:
 			_tick_flood(delta)
 		Stage.AIM:
@@ -1088,6 +1112,80 @@ func _free_brood() -> void:
 	brood.clear()
 
 
+# --- The Brood call and the poison blob (step 289) -----------------------------------------
+
+## Frogs out or still emerging (BossAdds counts both), over every call still in play.
+func frogs_alive() -> int:
+	frog_sets = frog_sets.filter(func(s): return is_instance_valid(s))
+	var n := 0
+	for s in frog_sets:
+		n += (s as BossAdds).alive()
+	return n
+
+
+func _free_frogs() -> void:
+	for e in frogs:
+		if is_instance_valid(e) and not e.is_dead():
+			e.remove_from_group("enemies")
+			e.queue_free()
+	frogs.clear()
+	for s in frog_sets:
+		if is_instance_valid(s):
+			s.queue_free()
+	frog_sets.clear()
+
+
+## A held croak (the swell), then the frogs climb out. Only from IDLE, so never while she is sunk.
+func _brood_call() -> void:
+	_call_t = Tuning.MATRIARCH_CALL_CD
+	frog_calls += 1
+	_enter(Stage.CALL, CALL_TELL)
+	animate("gm_swell", CALL_TELL)
+	if is_inside_tree():
+		Sfx.play("toad_croak", global_position + Vector3(0, 2.0, 0), 4.0, 0.5)
+		popup_text("Brood call!", Color(0.6, 0.85, 1.0))
+
+
+func _spawn_frogs() -> void:
+	if not is_inside_tree() or is_dead():
+		return
+	var n: int = Tuning.MATRIARCH_BROOD[mode]
+	n = mini(n, Tuning.MATRIARCH_FROG_MAX - frogs_alive())
+	if n <= 0:
+		return
+	var set := BossAdds.call_in(self, ["Brood Frog"], n, Enums.Variant.NORMAL, "burrow", CALL_RING)
+	frog_sets.append(set)
+	set.emitted.connect(func(e: Enemy):
+		e.dmg_mult *= dmg_mult
+		e.reward_mult = 0.0
+		frogs.append(e)
+		summoned.emit(e))
+
+
+## She lobs a glob at where you stand: a held wind-up, then the red circle shows for the flight time
+## and bursts into a poison puddle.
+func _lob_blob() -> void:
+	_blob_t = Tuning.MATRIARCH_BLOB_CD
+	blobs += 1
+	_enter(Stage.RAIN, BLOB_TELL + 0.4)
+	animate("gm_rain", BLOB_TELL + 0.4)
+	if not is_inside_tree():
+		return
+	Sfx.play("toxic_bubble", global_position + Vector3(0, 2.6, 0), 3.0, 0.7)
+	var at := _clamp_in_arena(target.global_position, 1.5)
+	var aim = _aim()
+	var t := AttackTelegraph.circle(get_parent(), at, BLOB_RADIUS, BLOB_TELL + Tuning.MATRIARCH_BLOB_FLIGHT)
+	t.landed.connect(func(c, r):
+		if not is_inside_tree() or is_dead():
+			return
+		Sfx.play("toxic_bubble", c, 0.0, 0.9)
+		ImpactFx.burst(get_parent(), c + Vector3(0, 0.2, 0), Vector3.UP, Color(0.5, 0.85, 0.2), 8)
+		_hit_players(func(q, m): return AttackTelegraph.point_in_circle(q, c, r, m), _physical(BLOWS.blob), aim)
+		var h := FloorHazard.toxic_pool(c, BLOB_POOL_RADIUS, Tuning.MATRIARCH_BLOB_POOL, mode)
+		get_parent().add_child(h)
+		_venom.append(h))
+
+
 # --- Shared helpers -------------------------------------------------------------------------
 
 ## pred(position, margin) says whether a point is inside the blow. aim: where the target stood when
@@ -1132,6 +1230,9 @@ func clear_arena() -> void:
 	arena_valves.clear()
 	clutches.clear()
 	_free_brood()
+	_free_frogs()
+	_call_t = CALL_FIRST
+	_blob_t = BLOB_FIRST
 
 
 func _exit_tree() -> void:
