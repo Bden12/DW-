@@ -118,3 +118,11 @@ B13b (step 166): the other hooks. `_apply_distortion` reshuffles plain waves, mi
 roaming Rampager; the scene's `apply_look` dims the light and adds the lantern (Lanternlight). A boss takes a twist
 through a `twist` var set in `Distortion.empower` (`SpireLeviathan`, `GloamMatriarch`): add the var,
 read it at the boss's first frame, and set `boss_twists: true` for the dungeon. Test: `tests/unit/test_distortion_b13b.gd`.
+
+## The Dawn Sanctum (step 322, region 4): the sanctum template
+Model for a small sanctum: `dawn_sanctum.gd` (map and checks `tools/dawn_map.py`, test `tests/unit/test_dawn_sanctum.gd`, bot `check.sh --region skyreach --at sun`).
+- One ambush only; the Sun set's hazards are taught alone in corridors (always awake), then combined in the ambush room (asleep until `sealed`).
+- Puzzles use `MirrorPost` (interact turns a notch) and `SunDial`: before the Sunlens, a `SunHazard.beam` eye is the light (`mirrors_override`, and the dungeon's `_physics_process` feeds the dial while the eye is live).
+- A chasm crossed by the Starhook: `f` cells + a `JumpCourse` pit (`safe_fixed` pad) + `StarAnchor`s (validate with `Starhook.validate`; the last anchor hangs over the far bank). Bot: chained `"hook"` waypoints; a route waypoint that sits near its own action target makes the bot oscillate, so give each walk-to spot its own waypoint.
+- The Royal's arena stays empty until its row; a `debug_grant_*` stand-in gives the tool and opens the portal. `TestArena.dungeon_key` picks the sanctum; the bot sets it with `--at sun`.
+- The bot must stop short of the return portal (entering it frees the dungeon before the checks run).
