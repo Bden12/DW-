@@ -176,15 +176,16 @@ func sealed_rooms() -> Array[Dictionary]:
 ## Horizontal runs of floor, one box each: [center, size (x, z)]. Rooms and corridors are
 ## kept apart (rooms=true: only room cells, false: only corridor cells). Cells holding one of
 ## `split` (e.g. secret passages) always get runs of their own.
-func floor_runs(rooms: bool, split: String = "") -> Array:
+func floor_runs(rooms: bool, split: String = "", skip: String = "") -> Array:
 	var out: Array = []
 	for r in height:
 		var c := 0
 		while c < width:
-			if is_floor(c, r) and is_room(c, r) == rooms:
+			if is_floor(c, r) and is_room(c, r) == rooms and not (skip != "" and skip.contains(at(c, r))):
 				var c0 := c
 				var own := split != "" and split.contains(at(c, r))
 				while c + 1 < width and is_floor(c + 1, r) and is_room(c + 1, r) == rooms \
+						and not (skip != "" and skip.contains(at(c + 1, r))) \
 						and (split == "" or split.contains(at(c + 1, r)) == own):
 					c += 1
 				var a := center(c0, r)

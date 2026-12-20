@@ -49,6 +49,8 @@ var entrance_z := 13.0
 ## Secret passage letter -> the room it hides; the passage letters (kept off the plain floor).
 var secrets := {}
 var secret_marks := ""
+## Map characters with no floor under them (region 4's cloud gaps, step 324): walls still flank them, a body falls.
+var void_marks := ""
 var secret_hint := "The stone here sounds hollow..."
 ## The look (DungeonDressing theme keys, see DrownedSpire.DRESSING).
 var theme := {}
@@ -857,7 +859,7 @@ func _build_geometry() -> void:
 		theme.get("wall_style", 0))
 	for f in layout.floor_runs(true):
 		LevelGeometry.floor_rect(self, f[0], f[1], LevelGeometry.FLOOR_COLOR, room_floor)
-	for f in layout.floor_runs(false, secret_marks + TileLayout.SEALED):
+	for f in layout.floor_runs(false, secret_marks + TileLayout.SEALED, void_marks):
 		LevelGeometry.floor_rect(self, f[0], f[1], LevelGeometry.FLOOR_COLOR, path_floor)
 		_map_rect(f[0], f[1], "path")
 	for w in layout.wall_runs(LevelGeometry.WALL_HEIGHT, LevelGeometry.WALL_THICK) \

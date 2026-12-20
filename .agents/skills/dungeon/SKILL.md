@@ -118,3 +118,11 @@ B13b (step 166): the other hooks. `_apply_distortion` reshuffles plain waves, mi
 roaming Rampager; the scene's `apply_look` dims the light and adds the lantern (Lanternlight). A boss takes a twist
 through a `twist` var set in `Distortion.empower` (`SpireLeviathan`, `GloamMatriarch`): add the var,
 read it at the boss's first frame, and set `boss_twists: true` for the dungeon. Test: `tests/unit/test_distortion_b13b.gd`.
+
+## Region 4 sanctums (step 324)
+A region with several dungeons builds one by `TestArena.dungeon_key` (`sun`/`moon`/`star`) through its `DungeonDef`
+(script, title, records id and band all come from it); wire a sanctum with one line in `RegionDef.skyreach()`:
+`d.dungeon("star").dungeon_script = StarfallSanctum`. Map characters with no floor (cloud gaps) go in `void_marks`.
+Model: `starfall_sanctum.gd` (map and checks in `tools/starfall_map.py`, test `test_starfall_sanctum.gd`); bot `check.sh --region skyreach --at star`
+(`_starfall_phase`; it grants both tools in code, the fixture is untouched). A hook waypoint carries `anchor` and `to`;
+a puzzle that counts hooks ignores a repeat of the node just hooked (`ConstellationBoard`).
