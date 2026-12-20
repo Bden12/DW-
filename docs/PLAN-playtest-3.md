@@ -55,7 +55,7 @@ Suggested order: start A (all five) + R1 + M1 + E1 together; then E2 and E3; the
 ## Note → prompt index
 | Note | Prompt | Status |
 |---|---|---|
-| "Collision in region 2 needs a bit of work" | B3 | open |
+| "Collision in region 2 needs a bit of work" | B3 | Step 279 (stilt-hut colliders widened; tools/collision_sweep.gd; owner to point at any other spot) |
 | "Thornwarden needs to summon 2 elites … +1 with every difficulty increase" | E1 | open |
 | "I don't think the drumroll relic is working" | B2 | open |
 | "combined status effects should really cause some bigger AOE effects" | R1 | open |
