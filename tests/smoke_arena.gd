@@ -395,7 +395,7 @@ func _process(delta: float) -> bool:
 	_game_time += delta
 	if _region_run() and int(_game_time) % 60 == 0 and int(_game_time) != _last_beat:
 		_last_beat = int(_game_time)
-		print("beat %d s (wall %.0f s): phase %s, waypoint %d/%d, %s" % [_last_beat, Time.get_ticks_msec() / 1000.0, phase, _wp, _route.size(), _chasing])
+		print("beat %d s (wall %.0f s): phase %s, waypoint %d/%d, field waypoint %d/%d, %s" % [_last_beat, Time.get_ticks_msec() / 1000.0, phase, _wp, _route.size(), _fwp, _field_route.size(), _chasing])
 	_last_delta = delta
 	var player: PlayerController = arena.player
 	if frames == 2:
@@ -868,6 +868,15 @@ func _field_phase(player: PlayerController) -> void:
 						if not ev.done:
 							player.global_position = ev.cache.global_position + Vector3(-1.2, 0.1, 0)
 							ev.cache.interact(player)
+		"run_plate":   # step 300 (R3-23): use a laser run's start plate
+			var lr: LaserRun = (f as AetherworksField).runs.runs[wp.i]
+			if lr.state == LaserRun.State.READY:
+				lr._plate.interact(player)
+		"run_end":   # the kill switch at the corridor's end: wait until it is hit
+			var lr2: LaserRun = (f as AetherworksField).runs.runs[wp.i]
+			if lr2.state == LaserRun.State.RUNNING:
+				lr2._console.interact(player)
+				return
 		"solve":   # step 227 (R3-09): what a player does to a relay's puzzle
 			(f as AetherworksField).puzzles.bot_solve(wp.i)
 		"relay":
@@ -1165,6 +1174,15 @@ func _progress_watch(player: PlayerController) -> bool:
 		return false
 	var target = _field_route[_fwp] if phase == "field" and _fwp < _field_route.size() else (_route[_wp] if phase == "dungeon" and _wp < _route.size() else "")
 	print("FAIL stalled in %s at waypoint %d (%s): %s; heading for %s; nav %s" % [phase, _fwp if phase == "field" else _wp, pos, _chasing, str(target).left(160), _nav])
+	for b in arena.find_children("*", "CollisionObject3D", true, false):   # what the bot is pressed against
+		if b is Node3D and b != player and _flat_dist(b.global_position, pos) < 4.5 and not (b is Enemy):
+			var sh := ""
+			for ch in b.get_children():
+				if ch is CollisionShape3D and ch.shape != null:
+					sh = str(ch.shape.get("size"))
+			print("  near: %s (%s) at %s size %s script %s, parent %s %s" % [b.name, b.get_class(), b.global_position, sh,
+				b.get_script().resource_path if b.get_script() else "-", b.get_parent().name,
+				b.get_parent().get_script().resource_path if b.get_parent().get_script() else "-"])
 	if phase == "field" and _fwp < _field_route.size() and _field_route[_fwp].get("action", "") == "jump":
 		var jc: JumpCourse = _field_route[_fwp].course
 		print("  jump: phase %s, link %d, course falls %d, safe pad %s, landed %d, fell %d, platform states %s" % [_jump_bot.phase,
@@ -1305,6 +1323,9 @@ func _walk_to(player: Node3D, p: Vector3) -> void:
 			target = _nav[0]
 	elif is_instance_valid(arena.field) and arena.field.contains(pos) and _on_course(pos):
 		target = p   # on a jump course's pad or ledge: walk straight, the nav would step off it
+	elif arena.field is AetherworksField and (arena.field as AetherworksField).runs != null \
+			and (arena.field as AetherworksField).runs.near_corridor(pos, 1.0) or (arena.field as AetherworksField).runs.near_corridor(p, 1.0):
+		target = p   # inside a laser run's walls (step 300): its own line, the nav goes round the corridor
 	elif is_instance_valid(arena.field) and arena.field.contains(pos):
 		var f: FieldArea = arena.field
 		var goal := p
@@ -3232,6 +3253,12 @@ func _report_aetherworks() -> void:
 			(f as AetherworksField).puzzles.relays_lit() == 3 and (f as AetherworksField).puzzles.console.is_powered,
 		"%s: both pocket puzzles solved, both gates open" % region_key:
 			(f as AetherworksField).puzzles.prism.is_solved and (f as AetherworksField).puzzles.breakers.is_solved,
+		# Step 300 (R3-23): the three laser runs on the route, each started at its plate and finished at its console (the
+		# wall may have caught the bot: it is thrown forward, never killed), the corridors dark once their relays lit.
+		"%s: the three laser runs finished (%s, %s catches, %s)" % [region_key, (f as AetherworksField).runs.finishes,
+			(f as AetherworksField).runs.catches, arena.progress.laser_run_best.keys()]:
+			(f as AetherworksField).runs.finishes.all(func(n): return n >= 1)
+			and (f as AetherworksField).runs.runs.all(func(r): return r.lit and r.state == LaserRun.State.READY),
 		"%s: the districts' security woke (%d Sentry posts)" % [region_key, 6]: (f as AetherworksField).puzzles.woken == [true, true, true],
 		"%s: a terminal's study landed (%s)" % [region_key, ", ".join(arena.progress.studied.keys())]: not arena.progress.studied.is_empty(),
 		"%s: a terminal's schematic landed (%s)" % [region_key, ", ".join(arena.progress.schematics.keys())]: not arena.progress.schematics.is_empty(),
