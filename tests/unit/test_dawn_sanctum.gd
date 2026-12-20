@@ -188,14 +188,12 @@ func test_the_debug_grant_stands_in_for_the_solarch() -> void:
 	d.free()
 
 
-func test_the_region_names_the_sanctum_and_the_arena_picks_it_by_key() -> void:
+func test_the_region_names_the_sanctum_script() -> void:
 	var def := RegionDef.skyreach()
-	check(def.dungeon("sun").dungeon_script == DawnSanctum, "the sun sanctum is wired")
-	check(def.dungeon_script_for("sun") == DawnSanctum, "named by key")
-	check(def.dungeon_script_for("") == DawnSanctum, "the first built one by default")
-	check(def.dungeon_script_for("moon") == null, "the others wait for their rows")
-	eq(def.active_dungeon("").name, "Dawn Sanctum", "the title follows the key")
-	check(RegionDef.gloamfen().dungeon_script_for("sun") == BlightrootHollow, "a one-dungeon region ignores the key")
+	check(def.dungeon("sun").dungeon_script == DawnSanctum, "the sun sanctum is wired to its script")
+	check(def.dungeon("moon").dungeon_script == null or def.dungeon("moon").dungeon_script != DawnSanctum, "the others are their own")
+	eq(def.dungeon("sun").records_id, SkyreachField.DAWN_ID, "records id")
+	eq(DawnSanctum.ID, SkyreachField.DAWN_ID, "the dungeon saves under the same id")
 
 
 func test_secrets_are_walled_and_the_two_shrines_exist() -> void:

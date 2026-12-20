@@ -40,9 +40,6 @@ var field: FieldArea
 var camp: FrontierCamp
 ## The region you're in (its id), or &"" in camp.
 var region: StringName = &""
-## Which of a multi-dungeon region's dungeons (RegionDef.dungeons) the next build makes: "sun", "moon", ... (step 322);
-## "" is the first one built. The field's gate door (R4-13) sets it; single-dungeon regions ignore it.
-var dungeon_key := ""
 ## The Gate Disk's return point (D1): the field and dungeon parked out of the tree while you're in
 ## camp, and the blue portal that leads back. progress.gate_return is the saved record of it.
 var _parked_field: FieldArea
@@ -289,10 +286,27 @@ func current_def() -> RegionDef:
 
 ## The enemy level band of the dungeon of the region you're in (camp: the first region's).
 func zone_band(m: int = -1) -> Vector2i:
-	var dd := current_def().active_dungeon(dungeon_key)
+	var dd := current_dungeon_def()
 	if dd != null:
 		return current_def().dungeon_band_for_key(dd.key, mode if m < 0 else m)
 	return current_def().dungeon_band_for(mode if m < 0 else m)
+
+
+## A region with several dungeons (region 4, step 324): which one is built next (`DungeonDef.key`: sun, moon, star,
+## citadel). Set it before `build_dungeon` / `travel_to_region`; "" means the region's one dungeon (regions 1-3).
+var dungeon_key := ""
+
+
+## The DungeonDef the key names in the current region (null for a one-dungeon region or no key).
+func current_dungeon_def() -> DungeonDef:
+	var def := current_def()
+	return def.dungeon(dungeon_key) if def != null and dungeon_key != "" else null
+
+
+## The script `build_dungeon` instances: the keyed sanctum's, else the region's own (null = not built yet).
+func current_dungeon_script() -> Script:
+	var dd := current_dungeon_def()
+	return dd.dungeon_script if dd != null else current_def().dungeon_script
 
 
 ## The level the field's chests and rewards pay at: its enemies' (locked at arrival from Hard up); on
@@ -379,6 +393,7 @@ func go_to_hub(p: PlayerController, keep_run := false) -> void:
 		progress.curio_sold.clear()
 		refresh_shops()
 	region = &""
+	dungeon_key = ""
 	zone = "camp"
 	if not camp.is_inside_tree():
 		add_child(camp)
@@ -752,7 +767,7 @@ func build_dungeon() -> void:
 		for e in get_tree().get_nodes_in_group("enemies"):
 			e.remove_from_group("enemies")
 	build_field()
-	if current_def().dungeon_script_for(dungeon_key) == null:   # a region whose dungeon is not built yet (field only)
+	if current_dungeon_script() == null:   # a region whose dungeon is not built yet (field only)
 		dungeon = null
 		hud.minimap.rects = field.map_rects
 		hud.minimap.start_trip(field.layout.bounds())
@@ -760,7 +775,7 @@ func build_dungeon() -> void:
 		_frame_map()
 		hud.boss = null
 		return
-	dungeon = current_def().dungeon_script_for(dungeon_key).new()
+	dungeon = current_dungeon_script().new()
 	dungeon.mode = mode
 	if distortion and distortion.dungeon_id == dungeon_records_id():
 		# An armed distortion (GDD 22): only the dungeon takes its mode; the field keeps story mode.
@@ -768,8 +783,9 @@ func build_dungeon() -> void:
 		dungeon.distortion = distortion
 		distortion = null
 	# The band as this run's mode meets it (RegionDef.level_bonus), before the rooms are built.
-	dungeon.zone_min = zone_band(dungeon.mode).x
-	dungeon.zone_max = zone_band(dungeon.mode).y
+	var built_band := current_def().dungeon_band_for_key(dungeon_key, dungeon.mode)
+	dungeon.zone_min = built_band.x
+	dungeon.zone_max = built_band.y
 	dungeon.entry_level = Difficulty.entry_level(progress.level, dungeon.mode)
 	dungeon.rng.seed = rng.randi()
 	add_child(dungeon)
@@ -929,7 +945,7 @@ func _on_attuned_stone(p: PlayerController) -> void:
 func ask_enter_dungeon(p: PlayerController) -> void:
 	if menu.is_open() or p.is_dead():
 		return
-	if current_def().dungeon_script_for(dungeon_key) == null:   # the region's dungeon is not built yet (PLAN-region2 rows 134-138)
+	if current_dungeon_script() == null:   # the region's dungeon is not built yet (PLAN-region2 rows 134-138)
 		hud.message("The way down is open, but the dungeon below is not dug yet.", 5.0)
 		return
 	var rec: Dictionary = progress.dungeon_records.get(dungeon_records_id(), {})
@@ -1054,18 +1070,18 @@ func _distorted_clear(d: Distortion) -> void:
 
 ## The current region's dungeon name and records id (the camp and region 1: the Drowned Spire).
 func dungeon_title() -> String:
-	var def := RegionDef.by_id(region) if region != &"" else null
-	var dd := def.active_dungeon(dungeon_key) if def else null
+	var dd := current_dungeon_def()
 	if dd != null:
 		return dd.name
+	var def := RegionDef.by_id(region) if region != &"" else null
 	return def.dungeon_name if def and def.dungeon_name != "" else DrownedSpire.NAME
 
 
 func dungeon_records_id() -> StringName:
-	var def := RegionDef.by_id(region) if region != &"" else null
-	var dd := def.active_dungeon(dungeon_key) if def else null
+	var dd := current_dungeon_def()
 	if dd != null:
 		return dd.records_id
+	var def := RegionDef.by_id(region) if region != &"" else null
 	return def.records_id if def else DrownedSpire.ID
 
 

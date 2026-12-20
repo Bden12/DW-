@@ -69,12 +69,12 @@ Before the first builder edit, settle the design on one page and get it approved
 5. Build one form, look at its sheet, then the rest; finish with the hitbox audit and one filmstrip for gaps at the joints.
 
 ## Painted hides (step 319, the current look for monsters)
-Templates: `tools/blender/monsters.py`, `monsters_wild.py` (feathers, shell, plants), `monsters_guard.py` (armour, cloth, the boss). New redraws go there; the old builder stays in `build_creatures.py` while an evolved form wraps it.
+Templates: `tools/blender/monsters.py`, `monsters_wild.py` (feathers, shell, plants), `monsters_guard.py` (armour, cloth, the boss), `monsters_gloam.py` (wound `roots`, `drip` moss, `shelf`/`shroom` fungus, `warts`, toad limbs). New redraws go there; the old builder stays in `build_creatures.py` while an evolved form wraps it.
 - End the builder with `c.paint_hide(TONES[id])`, add the id to `ModelLibrary.HIDES` (colour, streak scale, bump, roughness per slot). `c.detail` scales every part's budget.
 - `spikes=("dark",)` on `c.sculpt` turns that slot's tips into crisp cones (mane, shell spikes); small tips melt away on the grid. `ribbon(...)` for cloth, ears and leaves; `c.balls` for chains.
 - Concept first: `OUT=<dir> python tools/blender/concepts/designs.py <id> [small|big]` renders kit shapes without Blender (4 s small).
 - Production builders preview the same way: `OUT=<dir> python tools/blender/concepts/preview.py <id ...>` (about 10 s each). Fix shapes there, then build.
-- `paint_hide` merges each joint into one mesh. Parts named `eyes*`, `crown*`, `staff*`, `banner*`, `shield*` stay apart: what breaks off must be its own node, and held things would widen the hitbox audit's body.
+- `paint_hide` merges each joint into one mesh. Parts named `eyes*`, `crown*`, `sac*`, `staff*`, `banner*`, `shield*` stay apart: what breaks off must be its own node, and held things would widen the hitbox audit's body.
 - Thin work (grilles, wheels, water) vanishes on a big part's coarse grid: give it its own `c.sculpt` with a small `max_cell`. Big spiky designs need a low `detail` (1.0-1.5) to stay under 25k; caps in `test_step10.gd` are 30k, bosses 35k.
 - Judge in the game's light, not on the sheet: `KINDS="Gristlehop,Mirebulb" tools/sh/render.sh screenshot_field kinds out.png`.
 - On Windows `rebuild_models.sh` uses the portable Blender in `../blender` by itself.
