@@ -4,11 +4,11 @@ extends TestCase
 ## Crucible and the bot's entry fixture. The field is a placeholder until R4-13.
 
 
-func test_def_is_registered_and_unlisted() -> void:
+func test_def_is_registered_and_listed() -> void:
 	var d := RegionDef.by_key("skyreach")
 	check(d != null and RegionDef.by_id(SkyreachField.ID) == d, "registered")
 	eq(d.id, &"skyreach", "the saved region id")
-	check(not d.listed, "off the portal until the region's last step")
+	check(d.listed, "on the Realm Portal since step 332 (shut until the Crucible's clear)")
 	check(d.field_script == SkyreachField and d.dungeon_script == null, "placeholder field, no dungeon script yet")
 	check(d.siege_flag == &"", "no siege in region 4")
 	eq(d.unlock_after, AetherworksField.CRUCIBLE_ID, "opens after the Crucible")
@@ -85,3 +85,26 @@ func test_entry_fixture_and_field_placeholder() -> void:
 	var l := TileLayout.new(SkyreachField.MAP, SkyreachField.ORIGIN_COL, SkyreachField.TOP_Z + (SkyreachField.MAP.size() - 1) * TileLayout.CELL, "")
 	for ch in ["C", "w", "E"]:
 		eq(l.find(ch).size(), 1, "one %s on the map" % ch)
+
+
+func test_portal_door_goals_and_old_saves() -> void:
+	var d := RegionDef.by_key("skyreach")
+	var old := PlayerProgress.new()   # an old-format save: no seals, no records, nothing of region 4
+	check(not d.is_open(old), "shut until the Crucible is cleared")
+	check(d.unlock_text != "", "says why")
+	old.dungeon_records[AetherworksField.CRUCIBLE_ID] = {"best": 600.0, "best_mode": 0}
+	check(d.is_open(old), "open after the Crucible")
+	check(d.dungeon("sun").is_open(old) == false and d.dungeon("moon").is_open(old) == false, "sanctum doors shut on an old save")
+	var cit := d.dungeon("citadel")
+	check(not cit.is_open(old), "the citadel needs all three seals")
+	old.quests_done[SkyreachField.SEAL_DAWN] = true
+	old.quests_done[SkyreachField.SEAL_MOONWELL] = true
+	check(not cit.is_open(old), "two seals are not enough")
+	old.quests_done[SkyreachField.SEAL_STARFALL] = true
+	check(cit.is_open(old), "three seals open it")
+	for id in [&"skyreach_stone", &"skyreach_trial", &"seal_dawn", &"seal_moonwell", &"seal_starfall"]:
+		var g := Goals.find(id)
+		check(not g.is_empty() and g.hidden, "%s is a hidden goal" % id)
+	var fresh := PlayerProgress.new()
+	check(not Goals.is_visible(fresh, Goals.find(&"seal_dawn")), "hidden until met")
+	check(Goals.value(fresh, Goals.find(&"seal_dawn")) == 0, "an old save reads 0")

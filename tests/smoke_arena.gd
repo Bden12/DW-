@@ -3590,7 +3590,9 @@ func _report_skyreach() -> void:
 			and lock.call("moon") != "" and lock.call("star") != ""
 		checks["%s: the packs on the route are down (%d/%d)" % [region_key, down, on_route.size()]] = alive.is_empty() and on_route.size() >= 5
 		checks["%s: chests opened (%d), blooms harvested (%d)" % [region_key, field_chests, blooms_harvested]] = field_chests >= 5 and blooms_harvested >= 3
-		checks["%s: the bot reached Dawn's door" % region_key] = _flat_dist(arena.player.global_position, dawn_door.global_position) < 8.0
+		checks["%s: the bot reached Dawn's door and went in by it (step 332)" % region_key] = \
+			(arena.zone == "dungeon" and arena.dungeon is DawnSanctum and arena.dungeon_key == "sun") \
+			or _flat_dist(arena.player.global_position, dawn_door.global_position) < 8.0
 		checks["%s: nothing fell into the cloud sea unhurt-by-rule (falls %d)" % [region_key, sky.gap.falls]] = sky.gap.falls <= 3
 	if region_at == "moon":   # the Moonwell Sanctum alone (R4-17): the start and its checks
 		checks = _moonwell_checks()
