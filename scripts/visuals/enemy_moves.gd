@@ -1277,6 +1277,96 @@ const KEYS := {
 	"tm_flare": [
 		[0.4, {"sq": 0.35, "rise": 0.12, "lean": -0.1, "head": 0.1, "lunge": -0.05}, "io"],
 		[1.0, {"sq": 0.5, "rise": 0.18, "lean": -0.12, "head": 0.12, "roll": 0.12}, "io"]],
+
+	# --- Step 312 (PLAN-region4 R4-08): Ascended batch 3, each its parent's moves reshaped, never the same keys.
+	# Comet Toad (evolved Voltoad): a taller crouch and a harder, longer reach: it wants height for the drop (the held crouch is its
+	# comet tell), and its flop lands rigid with the arms thrown wide. Voidstalker (evolved Cablestalker): longer and lower, a twist
+	# through the rake as it turns from the moonlight; the drag haul is smoother. Prism Sentry (evolved Sentry): the lens swings on its
+	# post while it tracks, held steady for the lock, then the whole housing kicks back.
+
+	"cx_ready": [
+		[0.4, {"arm": -2.64, "off": -1.32, "lean": -0.297, "sq": 0.11, "rise": 0.084, "head": -0.22, "stance": 0.25}, "io"],
+		[1.0, {"arm": -2.86, "off": -1.43, "lean": -0.356, "sq": 0.132, "rise": 0.112, "head": -0.275, "stance": 0.28}, "io"]],
+
+	"cx_swipe": [
+		[0.25, {"arm": -0.66, "off": -0.66, "lean": 0.535, "sq": -0.132, "lunge": 0.44, "head": 0.22, "twist": 0.3, "stance": 0.35}, "out"],
+		[0.6, {"arm": -0.44, "off": -0.55, "lean": 0.416, "lunge": 0.385, "twist": 0.25}, "out"],
+		[1.0, {}, "io"]],
+
+	"cx_crouch": [
+		[0.4, {"sq": -0.425, "lean": 0.198, "rise": -0.189, "head": 0.303, "stance": 0.45, "arm": -0.5, "off": -0.5}, "io"],
+		[1.0, {"sq": -0.525, "lean": 0.238, "rise": -0.243, "head": 0.363, "stance": 0.5, "arm": -0.55, "off": -0.55}, "io"]],
+
+	"cx_leap": [
+		[0.15, {"sq": 0.242, "lean": -0.297, "air": 0.8, "head": -0.275, "arm": -1.76, "off": -1.76, "stance": 0.2}, "out"],
+		[0.6, {"sq": 0.132, "lean": 0.119, "air": 1.2, "head": 0.11, "arm": -1.1, "off": -1.1}, "io"],
+		[0.88, {"sq": -0.22, "lean": 0.653, "air": 0, "head": 0.33, "arm": -0.44, "off": -0.44, "stance": 0.4}, "in"],
+		[1.0, {"sq": -0.495, "lean": 0.832, "rise": -0.28, "stance": 0.5}, "out"]],
+
+	"cx_flop": [
+		[0.15, {"sq": -0.55, "lean": 0.825, "rise": -0.22, "head": 0.33, "stance": 0.55, "arm": -0.5, "off": -0.5}, "out"],
+		[0.7, {"sq": -0.506, "lean": 0.77, "rise": -0.2, "head": 0.385, "stance": 0.5, "arm": -0.25, "off": -0.25}, "io"],
+		[1.0, {"sq": -0.11, "lean": 0.22}, "io"]],
+
+	"cx_aim": [
+		[0.4, {"lean": -0.356, "rise": 0.14, "head": -0.605, "sq": 0.132, "arm": -0.33, "off": -0.33, "stance": 0.3}, "io"],
+		[1.0, {"lean": -0.404, "rise": 0.168, "head": -0.66, "sq": 0.154, "arm": -0.352, "off": -0.352, "stance": 0.32}, "io"]],
+
+	"cx_tongue": [
+		[0.2, {"lean": 0.594, "lunge": 0.44, "head": 0.605, "sq": -0.132, "stance": 0.4, "arm": -0.44, "off": -0.44}, "out"],
+		[0.8, {"lean": 0.653, "lunge": 0.495, "head": 0.66, "sq": -0.154, "stance": 0.42}, "io"],
+		[1.0, {}, "io"]],
+
+	"cx_slam": [
+		[0.35, {"arm": -3.08, "off": -3.08, "lean": -0.356, "sq": 0.154, "rise": 0.14, "head": -0.33, "stance": 0.25}, "io"],
+		[0.7, {"arm": 0.22, "off": 0.22, "lean": 0.713, "sq": -0.242, "rise": -0.084, "lunge": 0.44, "head": 0.33, "stance": 0.45}, "out"],
+		[1.0, {"arm": 0.11, "off": 0.11, "lean": 0.535, "lunge": 0.33}, "io"]],
+
+	"vd_ready": [
+		[0.4, {"arm": -2, "off": -1.4, "lean": -0.246, "head": -0.303, "sq": 0.072, "rise": 0.04, "twist": -0.5, "stance": 0.3}, "io"],
+		[1.0, {"arm": -2.2, "off": -1.55, "lean": -0.296, "head": -0.363, "sq": 0.09, "rise": 0.05, "twist": -0.6, "stance": 0.32}, "io"]],
+
+	"vd_rake": [
+		[0.25, {"arm": 0.5, "off": -1, "lean": 0.493, "lunge": 0.38, "head": 0.303, "sq": -0.09, "twist": 0.8, "stance": 0.4}, "out"],
+		[0.6, {"arm": 0.7, "off": -0.8, "lean": 0.431, "lunge": 0.354, "head": 0.242, "twist": 0.9, "stance": 0.38}, "out"],
+		[1.0, {"arm": -0.6, "off": -0.6, "lean": 0.062, "head": -0.061, "twist": 0.2}, "io"]],
+
+	"vd_drag": [
+		[0.2, {"arm": -2.3, "off": -2.3, "lean": -0.308, "head": -0.363, "sq": 0.126, "rise": 0.06, "stance": 0.3}, "in"],
+		[0.45, {"arm": 0.6, "off": 0.6, "lean": 0.678, "lunge": 0.569, "head": 0.424, "sq": -0.144, "stance": 0.5}, "out"],
+		[0.75, {"arm": 0.4, "off": 0.4, "lean": 0.616, "lunge": 0.506, "head": 0.363, "sq": -0.108, "stance": 0.48}, "out"],
+		[1.0, {}, "io"]],
+
+	"vd_burst": [
+		[0.25, {"sq": 0.252, "rise": 0.14, "lean": -0.37, "head": -0.544, "arm": -2.6, "off": -2.6, "stance": 0.3}, "out"],
+		[0.6, {"sq": -0.09, "lean": 0.185, "head": 0.242, "arm": -0.8, "off": -0.8, "stance": 0.4}, "io"],
+		[0.85, {"sq": 0.036, "lean": 0.062, "roll": 0.08}, "io"],
+		[1.0, {}, "io"]],
+
+	"vd_sink": [
+		[0.3, {"sq": 0.09, "rise": 0.04, "lean": -0.185, "head": -0.303, "arm": -1.2, "off": -1.2}, "io"],
+		[1.0, {"sq": -0.27, "lean": 0.616, "head": 0.605, "arm": 0.6, "off": 0.6, "stance": 0.4}, "in"]],
+
+	"pm_aim": [
+		[0.4, {"head": -0.18, "arm": -0.287, "off": -0.575, "lean": 0.044}, "io"],
+		[1.0, {"head": -0.24, "arm": -0.345, "off": -0.69, "lean": 0.055}, "io"]],
+
+	"pm_lock": [
+		[0.3, {"head": -0.3, "arm": -0.402, "sq": 0.04, "off": -0.805}, "io"],
+		[0.85, {"head": -0.336, "arm": -0.437, "sq": 0.06, "off": -0.862}, "io"],
+		[0.9, {"arm": 0.805, "lean": -0.176, "head": 0.24, "sq": -0.08, "lunge": -0.1}, "out"],
+		[1.0, {"arm": 0.575, "lean": -0.11, "head": 0.18}, "out"]],
+
+	"pm_recoil": [
+		[0.0, {"arm": 0.575, "lean": -0.11, "head": 0.18}, "io"],
+		[0.5, {"arm": 0.402, "head": 0.12, "off": 0.345}, "io"],
+		[1.0, {}, "io"]],
+
+	"pm_deploy": [
+		[0.4, {"sq": -0.35, "rise": -0.3, "head": 0.36}, "in"],
+		[0.75, {"sq": 0.15, "rise": 0.05, "head": -0.24}, "out"],
+		[1.0, {}, "io"]],
+
 }
 
 const CONTACT := {"bf_bite": 0.25, "gh_bite": 0.25, "gh_bite2": 0.22, "rc_stomp": 0.72, "gh_leap": 0.85, "rc_jab": 0.2, "mb_spit": 0.5, "mb_puff": 0.8,
@@ -1290,10 +1380,10 @@ const CONTACT := {"bf_bite": 0.25, "gh_bite": 0.25, "gh_bite2": 0.22, "rc_stomp"
 	"sp_spit": 0.45, "au_spit": 0.45, "cm_bite": 0.25, "cm_snap": 0.45, "sh_snip": 0.3, "sh_slam": 0.7, "sh_sweep": 0.55, "sk_rake": 0.15, "zm_sweep": 0.3, "zm_sweep2": 0.3, "zm_thrust": 0.35, "zm_throw": 0.55, "zm_slam": 0.3, "hs_snap": 0.3, "hs_spit": 0.12, "hs_burst": 0.12,
 	"gt_swipe": 0.25, "gt_slam": 0.7, "tw_smash": 0.3, "tw_rip": 0.25,
 	"rs_rake": 0.25, "rs_drag": 0.45, "vt_swipe": 0.25, "vt_slam": 0.7, "cs_rake": 0.22, "cs_drag": 0.4, "gm_flop": 0.15, "gm_lash": 0.25, "gm_stomp": 0.55,
-	"pn_swipe": 0.22, "pn_burst": 0.2, "sz_slam": 0.15,
+	"cx_swipe": 0.25, "cx_slam": 0.7, "vd_rake": 0.22, "vd_drag": 0.4, "pm_lock": 0.9, "pn_swipe": 0.22, "pn_burst": 0.2, "sz_slam": 0.15,
 	"dl_swipe": 0.25, "td_spit": 0.45, "ss_swing": 0.3, "ss_bolt": 0.5}
 
-const HOLDS := ["bf_coil", "cu_ready", "cu_plant", "cu_vent", "gh_coil", "rc_lower", "rc_curl", "sw_rear", "mb_root", "hx_tether", "sg_shield", "sg_brace", "wc_ready", "wc_order", "wc_horn", "ov_ready", "ov_order", "sm_gape", "bc_ready", "bc_crouch", "sn_aim", "bw_ready", "bw_brace", "gr_rear", "tp_ready", "tp_aim", "lev_call", "lev_rear", "rc_fuse", "mb_wilt", "sp_rear", "hs_ready", "hs_aim", "hs_dig", "bm_ready", "bm_order", "bm_horn", "bm_burrow", "gt_ready", "gt_crouch", "gt_aim", "lt_coil", "lt_cling", "rs_ready", "vt_ready", "vt_crouch", "vt_aim", "vt_croak", "sl_coil", "sl_cling", "au_rear", "au_draw", "cm_gape", "sh_ready", "sh_crouch", "sh_torn", "sk_rear", "zm_ready", "zm_order", "zm_horn", "zm_burrow", "tm_coil", "tm_cling", "tm_flare", "cs_ready", "tw_ready", "tw_root", "tw_stamp", "tw_heave", "tw_stuck", "gm_swell", "gm_aim", "gm_lodged", "gm_rain", "gm_sunk", "pn_ready", "pn_crouch", "pn_stuck", "pn_gulp", "sz_flare", "sz_sweep", "sz_vent", "sz_coil", "sz_pinned", "dl_ready", "dl_crouch", "td_pulse", "td_pull", "ss_ready", "ss_link"]
+const HOLDS := ["bf_coil", "cu_ready", "cu_plant", "cu_vent", "gh_coil", "rc_lower", "rc_curl", "sw_rear", "mb_root", "hx_tether", "sg_shield", "sg_brace", "wc_ready", "wc_order", "wc_horn", "ov_ready", "ov_order", "sm_gape", "bc_ready", "bc_crouch", "sn_aim", "bw_ready", "bw_brace", "gr_rear", "tp_ready", "tp_aim", "lev_call", "lev_rear", "rc_fuse", "mb_wilt", "sp_rear", "hs_ready", "hs_aim", "hs_dig", "bm_ready", "bm_order", "bm_horn", "bm_burrow", "gt_ready", "gt_crouch", "gt_aim", "lt_coil", "lt_cling", "rs_ready", "vt_ready", "vt_crouch", "vt_aim", "vt_croak", "sl_coil", "sl_cling", "au_rear", "au_draw", "cm_gape", "sh_ready", "sh_crouch", "sh_torn", "sk_rear", "zm_ready", "zm_order", "zm_horn", "zm_burrow", "tm_coil", "tm_cling", "tm_flare", "cs_ready", "cx_ready", "cx_crouch", "cx_aim", "vd_ready", "pm_aim", "tw_ready", "tw_root", "tw_stamp", "tw_heave", "tw_stuck", "gm_swell", "gm_aim", "gm_lodged", "gm_rain", "gm_sunk", "pn_ready", "pn_crouch", "pn_stuck", "pn_gulp", "sz_flare", "sz_sweep", "sz_vent", "sz_coil", "sz_pinned", "dl_ready", "dl_crouch", "td_pulse", "td_pull", "ss_ready", "ss_link"]
 
 ## On-death moves: the only ones a corpse plays after "die" (see DeathEffects).
 const DEATH := ["rc_fuse", "rc_burst", "mb_wilt", "mb_pop"]
@@ -1334,6 +1424,9 @@ const BASIC := {
 	"Zenith Marshal": {"windup": "zm_ready", "strike": "zm_sweep"},
 	"Starmote": {"windup": "tm_coil", "strike": "tm_hop"},
 	"Cablestalker": {"windup": "cs_ready", "strike": "cs_rake", "emerge": "cs_burst", "sink": "cs_sink"},
+	"Comet Toad": {"windup": "cx_ready", "strike": "cx_swipe"},
+	"Voidstalker": {"windup": "vd_ready", "strike": "vd_rake", "emerge": "vd_burst", "sink": "vd_sink"},
+	"Prism Sentry": {"emerge": "pm_deploy"},
 	"Thornwarden": {"windup": "tw_ready", "strike": "tw_smash", "block": "tw_block"},
 	"Patient Nine": {"windup": "pn_ready", "strike": "pn_swipe"},
 	"Dawn Lion": {"windup": "dl_ready", "strike": "dl_swipe"},

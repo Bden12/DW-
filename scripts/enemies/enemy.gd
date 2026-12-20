@@ -265,8 +265,16 @@ var _pools: Array = []            # its toxic pools still lying
 static var volt_croaks := 0
 static var mp_drained := 0.0
 static var cable_drags := 0
+static var comet_drops := 0        # step 312: Comet Toad comet drops started / landed
+static var comet_landings := 0
+static var edge_stops := 0         # step 312: Voidstalker drags that stopped at an edge's warn line
+static var prism_beams := 0        # step 312: Prism Sentry beams fired / turned back on it
+static var prism_backfires := 0
 var _croak_turn := 0              # Voltoad specials started: every croak_every-th is the charged croak
 var _cable := {}                   # a cable drag in progress: who, dir, left, speed
+var floor_probe := Callable()      # (x, z, y) -> bool, a stand-in for the floor ray (tests)
+var _comet := {}                   # a Comet Toad's drop in progress: phase, t, pos, home, ring, y
+var _in_air := false               # out of sight and out of reach (a comet drop)
 ## Step 126: the Bogmarshal. Burrow orders given and members surfaced (the bot run reports them).
 static var burrow_orders := 0
 static var burrow_surfaces := 0
@@ -1047,6 +1055,8 @@ func _physics_process(delta: float) -> void:
 		_blink_cd = maxf(_blink_cd, 0.2)
 	if not _cable.is_empty():
 		_cable_step(delta)
+	if not _comet.is_empty():
+		_comet_step(delta)
 	if not guard.is_empty() or profile.has("glare_range"):
 		RoyalGuards.tick(self, delta)
 	if EnemyProfiles.underling_duty(kind) == &"mend":
@@ -1698,7 +1708,7 @@ func _special_ready(to: Vector3) -> bool:
 		return _facing_angle(to) < float(profile.lash_angle) * 0.5
 	if profile.special == "slam":
 		return _facing_angle(to) < 30.0
-	if profile.special == "lock":
+	if profile.special == "lock" or profile.special == "prism":
 		return _facing_angle(to) < 60.0 and _clear_line(target)
 	if profile.special == "pound":   # the Bulwark: close for the pound, a run-up for the charge
 		var due_charge: bool = int(profile.get("charge_every", 0)) > 0 and (_pound_turn + 1) % int(profile.charge_every) == 0
@@ -1891,6 +1901,7 @@ func _start_special() -> void:
 				_surface(tell)
 		"lash": _lash(tell)
 		"lock": _lock(tell)
+		"prism": _prism(tell)
 		"pound":
 			_pound_turn += 1
 			if int(profile.get("charge_every", 0)) > 0 and _pound_turn % int(profile.charge_every) == 0:
@@ -2477,6 +2488,8 @@ func stun(seconds: float, say: String = "Stunned!") -> void:
 		global_position.y = target.global_position.y if is_instance_valid(target) else global_position.y
 		snap_visual()
 	_pull = {}        # a tongue cut short lets go
+	if not _comet.is_empty():
+		_comet_end()
 	RoyalGuards.cancel(self)   # a ring or a constellation cut short ends
 	_settle_model()   # a sink cut short: it stays up
 	_claw_up = false  # a slam cut short: the claw comes down, its front open while it reels
@@ -2559,7 +2572,7 @@ func _on_ward_landed(center: Vector3, radius: float) -> void:
 
 ## Under the ground nothing reaches it: no blow, shot or blast (they all measure from here).
 func hit_radius() -> float:
-	return -1000.0 if buried else super()
+	return -1000.0 if (buried or _in_air) else super()
 
 
 ## Siltmaw. Under the ground: a ripple that runs at you, then circles at `ring` while its special
@@ -2755,7 +2768,7 @@ func _show_ripple(on: bool) -> void:
 		_ripple.name = "Ripple"
 		add_child(_ripple)
 		if profile.get("pattern", "") == "stalk":
-			if String(profile.get("under_style", "")) == "conduit":
+			if String(profile.get("under_style", "")) in ["conduit", "moonlight"]:
 				_build_conduit()
 			else:
 				_build_ridge()
@@ -2820,14 +2833,15 @@ func _build_ridge() -> void:
 ## A Cablestalker's conduit run (step 222): not a ridge of roots but a sparking line along the floor: a
 ## flat dark cable lying on the plates with three bright arcs jumping along it, the first the brightest.
 func _build_conduit() -> void:
+	var moon: bool = String(profile.get("under_style", "")) == "moonlight"   # step 312: the Voidstalker's pale seam
 	var cable := StandardMaterial3D.new()
-	cable.albedo_color = Color(0.12, 0.14, 0.18)
+	cable.albedo_color = Color(0.2, 0.18, 0.3) if moon else Color(0.12, 0.14, 0.18)
 	cable.roughness = 0.5
 	cable.metallic = 0.6
 	var spark := StandardMaterial3D.new()
-	spark.albedo_color = Color(0.5, 0.95, 1.0)
+	spark.albedo_color = Color(0.85, 0.85, 1.0) if moon else Color(0.5, 0.95, 1.0)
 	spark.emission_enabled = true
-	spark.emission = Color(0.4, 0.9, 1.0)
+	spark.emission = Color(0.75, 0.75, 1.0) if moon else Color(0.4, 0.9, 1.0)
 	spark.emission_energy_multiplier = 3.0
 	spark.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	for i in 3:
@@ -3837,6 +3851,11 @@ func _start_guard_break() -> void:
 func _toad_special(tell: float) -> void:
 	var to := target.global_position - global_position
 	to.y = 0.0
+	if int(profile.get("comet_every", 0)) > 0:
+		_croak_turn += 1
+		if _croak_turn % int(profile.comet_every) == 0:
+			_comet_start(float(profile.tell) * _tell_mult())
+			return
 	if int(profile.get("croak_every", 0)) > 0:
 		_croak_turn += 1
 		if _croak_turn % int(profile.croak_every) == 0 and not _live_puddles().is_empty():
@@ -3898,6 +3917,8 @@ func _on_flop(center: Vector3, radius: float) -> void:
 func _make_pool(at: Vector3) -> void:
 	var p := get_parent()
 	if p == null or not is_inside_tree():
+		return
+	if int(profile.pool_max) <= 0:   # the Comet Toad leaves a crater instead (step 312)
 		return
 	_pools = _pools.filter(func(h): return is_instance_valid(h))
 	while _pools.size() >= int(profile.pool_max):
@@ -4531,7 +4552,7 @@ func _root_grab(tell: float) -> void:
 	_grab_free_at[target.get_instance_id()] = _now() + warn + FloorHazard.ROOTS_BIND + float(profile.grab_grace)
 	root_grabs += 1
 	var snare := FloorHazard.root_snare(spot, mode)
-	var cable: bool = String(profile.get("snare_style", "")) == "cable"
+	var cable: bool = String(profile.get("snare_style", "")) in ["cable", "moon"]
 	snare.hurt.connect(func(p, _a):
 		root_binds += 1
 		if cable and is_instance_valid(self) and not is_dead():
@@ -4567,6 +4588,15 @@ func _cable_start(p: Node3D) -> void:
 	var here := Vector2(p.global_position.x, p.global_position.z)
 	var goal := Vector2.INF
 	var best := 10.0
+	if profile.has("edge_scan"):   # the Voidstalker: toward the nearest edge, stopping edge_pad m short of it
+		var e := _edge_goal(p, here)
+		if not e.is_empty():
+			var secs_e: float = float(e.run) / maxf(float(profile.drag_speed), 0.1)
+			_cable = {"who": p, "dir": Vector3(e.dir.x, 0.0, e.dir.y), "left": secs_e, "speed": float(profile.drag_speed),
+				"goal": here + e.dir * float(e.run), "edge": true}
+			cable_drags += 1
+			Sfx.play("cable_snap", global_position, -3.0)
+			return
 	for h in get_tree().get_nodes_in_group("hazards"):
 		if h is LaserHazard:
 			var q: Vector2 = (h as LaserHazard).nearest_beam_point(here)
@@ -4607,6 +4637,9 @@ func _cable_step(delta: float) -> void:
 		if h is LaserHazard and (h as LaserHazard).danger_near(ahead, pad + 0.5):
 			stop = true
 			break
+	if not stop and profile.has("edge_scan") and not _floor_at(ahead.x + _cable.dir.x * pad, ahead.y + _cable.dir.z * pad, p.global_position.y):
+		stop = true   # the Edge rule: never a step toward a drop
+		edge_stops += 1
 	if stop:
 		_cable = {}
 		return
@@ -4619,7 +4652,7 @@ func _grab_up() -> void:
 		return
 	Sfx.play(_snd("stalk_burst"), global_position)
 	ImpactFx.burst(get_parent(), global_position + Vector3(0, 0.2, 0), Vector3.UP,
-		Color(0.45, 0.9, 1.0) if String(profile.get("under_style", "")) == "conduit" else SpawnStyle.EARTH.darkened(0.2), 9)
+		Color(0.45, 0.9, 1.0) if String(profile.get("under_style", "")) == "conduit" else Color(0.75, 0.75, 1.0) if String(profile.get("under_style", "")) == "moonlight" else SpawnStyle.EARTH.darkened(0.2), 9)
 	emerge("burrow", float(profile.grab_punish) * _recover_mult())
 
 
@@ -5008,6 +5041,306 @@ func start_flare() -> void:
 			pc.set_meta(&"flare_until", _now() + 0.4)
 			var dmg := FloorHazard.damage_for(pc, float(profile.flare_share) * FloorHazard.share_mult(mode), _special_elem(Enums.Element.NEUTRAL))
 			pc.receive({"damage": dmg, "crit": false, "blocked": false, "dot": false, "telegraphed": true, "hazard": true}))
+
+
+# --- Ascended batch 3 (step 312, PLAN-region4 R4-08) ---------------------------------------
+
+## How far a drag of `drag` m may run when an edge lies `edge` m ahead (-1: none): it stops `pad` m short of
+## the edge, never past it (the Edge rule). Pure, so a test can pin it.
+static func drag_run(edge: float, drag: float, pad: float) -> float:
+	if edge < 0.0:
+		return drag
+	return clampf(edge - pad, 0.0, drag)
+
+
+## Whether there is floor under (x, z): a ray down from just above `y` meets a StaticBody within 3.5 m.
+func _floor_at(x: float, z: float, y: float) -> bool:
+	if floor_probe.is_valid():   # tests and tools: a stand-in floor
+		return floor_probe.call(x, z, y)
+	var world := get_world_3d()
+	if world == null:
+		return true
+	var q := PhysicsRayQueryParameters3D.create(Vector3(x, y + 1.0, z), Vector3(x, y - 3.5, z))
+	q.collide_with_areas = false
+	var skip: Array[RID] = []
+	for i in 5:
+		q.exclude = skip
+		var hit := world.direct_space_state.intersect_ray(q)
+		if hit.is_empty():
+			return false
+		if hit.collider is StaticBody3D:
+			return true
+		skip.append(hit.rid)
+	return false
+
+
+## The nearest edge (a spot with no floor) within edge_scan m of `p` over 16 directions: {dir: Vector2, run: m the
+## drag may cover} or {} when none is near. The drag covers at most drag_dist m and stops edge_pad m short.
+func _edge_goal(p: Node3D, here: Vector2) -> Dictionary:
+	var scan := float(profile.edge_scan)
+	var best := INF
+	var best_dir := Vector2.ZERO
+	for i in 16:
+		var d := Vector2.RIGHT.rotated(TAU * i / 16.0)
+		var dist := -1.0
+		var step := 0.5
+		var t := step
+		while t <= scan:
+			if not _floor_at(here.x + d.x * t, here.y + d.y * t, p.global_position.y):
+				dist = t
+				break
+			t += step
+		if dist >= 0.0 and dist < best:
+			best = dist
+			best_dir = d
+	if best == INF:
+		return {}
+	var run := drag_run(best, float(profile.drag_dist), float(profile.get("edge_pad", 1.6)))
+	if run < 0.4:
+		return {"dir": best_dir, "run": 0.0}
+	return {"dir": best_dir, "run": run}
+
+
+## Comet Toad: the comet drop. It crouches (the held tell), springs out of sight, a faint ring follows you for
+## comet_follow s, then locks and a red circle fills for comet_lock s (never shortened) and it lands there.
+func _comet_start(tell: float) -> void:
+	comet_drops += 1
+	_blow_gen += 1
+	_string.clear()
+	_stop()
+	_state = State.SPECIAL
+	_timer = tell
+	animate("gt_crouch", tell)
+	Sfx.play(_snd("toad_croak"), global_position + Vector3(0, 0.8, 0), -2.0, size_pitch())
+	_queued = func(): _comet_up()
+
+
+func _comet_up() -> void:
+	if is_dead() or not is_inside_tree() or not is_instance_valid(target):
+		return
+	_in_air = true
+	_comet_hidden(true)
+	var r := float(profile.comet_radius) * scale.x
+	var ring := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = r
+	cm.bottom_radius = r
+	cm.height = 0.02
+	ring.mesh = cm
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(1.0, 0.45, 0.15, 0.18)
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	ring.material_override = mat
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	get_parent().add_child(ring)
+	var y := target.global_position.y
+	ring.global_position = Vector3(global_position.x, y + 0.05, global_position.z)
+	_comet = {"phase": 0, "t": 0.0, "pos": Vector3(global_position.x, y, global_position.z),
+		"home": global_position, "ring": ring, "y": y}
+	_state = State.SPECIAL
+	_timer = float(profile.comet_up) + float(profile.comet_follow) + float(profile.comet_lock) + 2.0   # a watchdog
+	Sfx.play(_snd("toad_croak"), global_position + Vector3(0, 1.0, 0), -1.0, 1.4)
+
+
+func _comet_step(delta: float) -> void:
+	if is_dead() or not is_instance_valid(target):
+		_comet_end()
+		return
+	_comet.t += delta
+	var ring: MeshInstance3D = _comet.ring
+	if _comet.phase == 0:
+		if _comet.t >= float(profile.comet_up):
+			var want: Vector3 = target.global_position
+			var pos: Vector3 = _comet.pos
+			var to := Vector3(want.x - pos.x, 0.0, want.z - pos.z)
+			var step := minf(to.length(), float(profile.comet_speed) * delta)
+			if to.length() > 0.01:
+				pos += to.normalized() * step
+			var off := Vector3(pos.x - _comet.home.x, 0.0, pos.z - _comet.home.z)
+			if off.length() > float(profile.comet_range):
+				pos = Vector3(_comet.home.x, pos.y, _comet.home.z) + off.normalized() * float(profile.comet_range)
+			pos.y = want.y
+			_comet.pos = pos
+			_comet.y = want.y
+		if _comet.t >= float(profile.comet_up) + float(profile.comet_follow):
+			_comet.phase = 1
+			var spot: Vector3 = _comet.pos
+			ring.visible = false
+			Sfx.play(_snd("toad_croak"), spot + Vector3(0, 0.5, 0), -3.0, 1.7)
+			var tele := AttackTelegraph.circle(get_parent(), spot, float(profile.comet_radius) * scale.x, float(profile.comet_lock))
+			tele.landed.connect(func(c: Vector3, radius: float): _comet_land(c, radius))
+	ring.global_position = Vector3(_comet.pos.x, _comet.pos.y + 0.05, _comet.pos.z)
+
+
+func _comet_hidden(on: bool) -> void:
+	if on:
+		_layer = collision_layer
+		collision_layer = 0
+		_hidden.clear()
+		for c in get_children():
+			if c is Node3D and not c is CollisionShape3D and (c as Node3D).visible:
+				(c as Node3D).visible = false
+				_hidden.append(c)
+		EnemyProfiles.drop_token(self, "melee")
+	else:
+		collision_layer = _layer
+		for c in _hidden:
+			if is_instance_valid(c):
+				c.visible = true
+		_hidden.clear()
+
+
+## It never came down (stunned, or the target went): back in sight where it was.
+func _comet_end() -> void:
+	if not _comet.is_empty():
+		var ring = _comet.get("ring")
+		if is_instance_valid(ring):
+			ring.queue_free()
+		_comet = {}
+	if _in_air:
+		_in_air = false
+		_comet_hidden(false)
+
+
+func _comet_land(center: Vector3, radius: float) -> void:
+	if _comet.is_empty() or is_dead() or not is_inside_tree():
+		return
+	comet_landings += 1
+	var y: float = _comet.y
+	_comet_end()
+	global_position = Vector3(center.x, y, center.z)
+	velocity = Vector3.ZERO
+	snap_visual()
+	get_tree().call_group("camera_rig", "add_trauma", 0.5)
+	Sfx.play(_snd("toad_flop"), center + Vector3(0, 0.3, 0))
+	ImpactFx.burst(get_parent(), center + Vector3(0, 0.2, 0), Vector3.UP, Color(1.0, 0.6, 0.25), 14)
+	for pc in _players_where(func(p): return AttackTelegraph.point_in_circle(p.global_position, center, radius, p.telegraph_margin())):
+		_deal(pc, DamageCalc.unblockable(stats.strength * dmg_mult * float(profile.comet_mult),
+			pc.stats.spirit, pc.stats.get_res(_special_elem(Enums.Element.FIRE))), false)
+	_make_crater(center)
+	_state = State.RECOVER
+	_timer = float(profile.comet_open) * _recover_mult()
+	animate("gt_flop", _timer)
+
+
+## The crater: a Starhook anchor above the landing for crater_time s (the first place to hang from in a fight),
+## and a scorched disc that dims with it.
+func _make_crater(at: Vector3) -> void:
+	var p := get_parent()
+	if p == null:
+		return
+	var life := float(profile.crater_time)
+	var anchor := StarAnchor.new()
+	p.add_child(anchor)
+	anchor.global_position = at + Vector3(0, Tuning.HOOK_HANG_DROP + 1.4, 0)
+	var disc := MeshInstance3D.new()
+	var dm := CylinderMesh.new()
+	dm.top_radius = 1.1
+	dm.bottom_radius = 1.1
+	dm.height = 0.03
+	disc.mesh = dm
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.16, 0.14, 0.16)
+	disc.material_override = mat
+	disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	p.add_child(disc)
+	disc.global_position = at + Vector3(0, 0.03, 0)
+	for n in [anchor, disc]:
+		get_tree().create_timer(life, false).timeout.connect(func():
+			if is_instance_valid(n):
+				n.queue_free())
+
+
+## Prism Sentry: the Sentry's lock as a beam of light. The sight line tracks you for the tell; then the red
+## lane fills for lock_time along the beam's whole path (it bounces off SunMirrors, SunLens.trace, up to
+## Tuning.LENS_BOUNCES times). As it fires the path is traced again: you are hit on the lane that was drawn;
+## if a mirror (turned meanwhile) now sends the beam through the Sentry itself it backfires on it. A Sunlens
+## Blind while the lane fills fizzles the shot.
+func _prism(tell: float) -> void:
+	var line := SentryLine.make(self, float(profile.lock_range), float(profile.track_turn))
+	_track_line = line
+	var lock_t := float(profile.lock_time)
+	animate("sn_aim", tell)
+	Sfx.play("sentry_ping", global_position + Vector3(0, 1.5, 0), -4.0, 1.3)
+	_timer = tell
+	var line_ref: WeakRef = weakref(line)
+	_queued = func():
+		var ln = line_ref.get_ref()
+		if ln == null or is_dead() or _state == State.DAZED:
+			return
+		var dir: Vector3 = ln.freeze()
+		var origin := global_position + Vector3(0, ln.muzzle_height(), 0)
+		var path := _prism_path(origin, dir)
+		var width := float(profile.lock_width)
+		_timer = lock_t
+		_state = State.SPECIAL
+		animate("sn_lock", lock_t / EnemyMoves.CONTACT["sn_lock"])
+		Sfx.play(_snd("sentry_lock"), origin)
+		var segs := _prism_segments(path)
+		var first := true
+		for sg in segs:
+			var t := AttackTelegraph.line(get_parent(), sg.a, sg.d, sg.len, width, lock_t)
+			if first:
+				first = false
+				t.landed.connect(func(_s: Vector3, _l: float): _prism_fire(line_ref, origin, dir, segs, width))
+		_queued = func():
+			_state = State.RECOVER
+			_timer = float(profile.lock_recover) * _recover_mult()
+			animate("sn_recoil", _timer)
+
+
+func _prism_path(origin: Vector3, dir: Vector3) -> PackedVector3Array:
+	var mirrors := get_tree().get_nodes_in_group(SunLens.MIRRORS)
+	var res := SunLens.trace(get_world_3d(), origin, dir, mirrors, [], [], float(profile.get("prism_range", 22.0)))
+	return res.points
+
+
+## The beam's legs on the ground: [{a: start, d: unit dir, len: m}].
+func _prism_segments(path: PackedVector3Array) -> Array:
+	var out: Array = []
+	for i in path.size() - 1:
+		var a := Vector3(path[i].x, global_position.y, path[i].z)
+		var b := Vector3(path[i + 1].x, global_position.y, path[i + 1].z)
+		var v := b - a
+		if v.length() > 0.2:
+			out.append({"a": a, "d": v.normalized(), "len": v.length()})
+	return out
+
+
+func _prism_fire(line_ref: WeakRef, origin: Vector3, dir: Vector3, segs: Array, width: float) -> void:
+	if not is_inside_tree() or is_dead() or _state == State.DAZED:
+		return
+	var sight = line_ref.get_ref()
+	if sight != null:
+		sight.flash()
+	_track_line = null
+	if statuses.has(Enums.Status.BLIND):   # the Sunlens: the lens is dazzled and the shot fizzles
+		popup_text("Blinded", Color(1.0, 0.95, 0.6))
+		return
+	prism_beams += 1
+	get_tree().call_group("camera_rig", "add_trauma", 0.25)
+	Sfx.play(_snd("sentry_shot"), origin)
+	for sg in segs:
+		for pc in _players_where(func(p): return AttackTelegraph.point_in_line(p.global_position, sg.a, sg.d, sg.len, width, p.telegraph_margin())):
+			_deal(pc, DamageCalc.physical(0.0, stats.strength * dmg_mult * float(profile.lock_mult), 0.0, 1.0,
+				pc.stats.defense, pc.stats.get_res(_special_elem(Enums.Element.NEUTRAL))), true)
+			if _state == State.DAZED:
+				return
+	for sg in segs:
+		ImpactFx.burst(get_parent(), sg.a + sg.d * sg.len + Vector3(0, 1.0, 0), Vector3.UP, Color(1.0, 0.95, 0.7), 5)
+	# The beam as it is now: through the Sentry itself after a bounce, it backfires.
+	var now := _prism_segments(_prism_path(origin, dir))
+	for i in range(1, now.size()):
+		var sg: Dictionary = now[i]
+		var t := SunLens.hit_circle(sg.a, sg.d, global_position, maxf(hit_radius(), 0.4))
+		if t >= 0.0 and t <= sg.len:
+			prism_backfires += 1
+			popup_text("Backfire!", Color(1.0, 0.95, 0.6))
+			receive({"damage": maxi(1, roundi(max_hp * float(profile.prism_backfire))), "crit": false, "blocked": false, "hazard": true})
+			if not is_dead():
+				stun(float(profile.prism_stun), "Backfire!")
+			return
 
 
 # --- Commanders and squads (GDD 17 C) -----------------------------------------------------
