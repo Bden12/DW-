@@ -167,9 +167,9 @@ static func enemy_clips(id: StringName) -> Array:
 				["pounce", [[0.0, "dl_crouch", 0.65], [0.65, "dl_leap", 0.35], [1.0, "dl_land", float(dp.pounce_recover)]], [[0.65, 22.0], [1.0, 0.0]]]]
 		&"tidemoth":
 			var tp: Dictionary = EnemyProfiles.DATA["Tidemoth"]
-			c = [["spit", [[0.0, "tm_spit", 0.8]], []],
-				["ring", [[0.0, "tm_pulse", float(tp.tell)], [float(tp.tell), "tm_pull", float(tp.pull_time)],
-					[float(tp.tell) + float(tp.pull_time), "tm_rest", float(tp.ring_recover)]], []]]
+			c = [["spit", [[0.0, "td_spit", 0.8]], []],
+				["ring", [[0.0, "td_pulse", float(tp.tell)], [float(tp.tell), "td_pull", float(tp.pull_time)],
+					[float(tp.tell) + float(tp.pull_time), "td_rest", float(tp.ring_recover)]], []]]
 		&"starstag":
 			var sp2: Dictionary = EnemyProfiles.DATA["Starstag"]
 			c = [["swing", [[0.0, "ss_ready", float(sp2.windup)], [float(sp2.windup), "ss_swing", 0.45]], []],
@@ -220,6 +220,20 @@ static func enemy_clips(id: StringName) -> Array:
 			c = [["hop", [[0.0, "sl_coil", 0.3], [0.3, "sl_hop", 0.25]], [[0.3, 20.0], [0.55, 0.0]]],
 				["cling", [[0.0, "sl_cling", 0.5], [0.5, "sl_drain", 0.4], [0.9, "sl_jolt", 0.3]], []],
 				["fling", [[0.0, "sl_fling", 0.5]], []]]
+		&"aurorawing":
+			c = [["spit", [[0.0, "au_spit", 0.5]], []],
+				["dive", [[0.0, "au_rear", 1.05], [1.05, "au_dive", 0.65]], [[1.05, 17.5], [1.7, 0.0]]],
+				["draw", [[0.0, "au_draw", 1.4]], []]]
+		&"zenith_marshal":
+			var zs: Array = EnemyProfiles.of("Zenith Marshal").string_time
+			c = [["string", [[0.0, "zm_ready", 0.55], [0.55, "zm_sweep", zs[0]], [0.55 + zs[0], "zm_sweep2", zs[1]],
+					[0.55 + zs[0] + zs[1], "zm_thrust", zs[2]]], []],
+				["banner", [[0.0, "zm_throw", 0.9]], []], ["order", [[0.0, "zm_order", 1.0]], []],
+				["slam", [[0.0, "zm_slam", 0.7]], []]]
+		&"starmote":
+			c = [["hop", [[0.0, "tm_coil", 0.3], [0.3, "tm_hop", 0.25]], [[0.3, 20.0], [0.55, 0.0]]],
+				["cling", [[0.0, "tm_cling", 0.5], [0.5, "tm_drain", 0.4], [0.9, "tm_jolt", 0.3]], []],
+				["flare", [[0.0, "tm_flare", 0.9]], []], ["fling", [[0.0, "tm_fling", 0.5]], []]]
 		&"cablestalker":
 			var ct: Array = EnemyProfiles.DATA["Cablestalker"].get("string_time", EnemyProfiles.DATA["Rootstalker"].string_time)
 			c = [["rake", [[0.0, "cs_ready", 0.6], [0.6, "cs_rake", ct[0]], [0.6 + ct[0], "cs_drag", ct[1]]], []],

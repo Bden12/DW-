@@ -223,6 +223,13 @@ static var clams := 0
 static var spore_bombs := 0
 static var root_bursts := 0
 var _base_element: Enums.Element = Enums.Element.NEUTRAL   # its data element, before an affinity
+var curtains_drawn := 0          # Aurorawing (step 304): curtains that stood
+var _aspect_turn := 0            # Zenith Marshal: banners planted (the aspect cycles by it)
+var aspect_hits := 0
+var aspect_links := 0
+var _flaring := false            # Starmote: a flare ring is filling on it
+var flares := 0
+var flare_blasts := 0
 var _rain_turn := 0               # specials started: every rain_every-th is the spore rain
 var _roots_turn := 0              # specials started: every roots_every-th is the root lane
 ## Step 127: the Gloomtoad (a leap, then a tongue-pull) and the Leechling (the latch).
@@ -895,6 +902,7 @@ func _on_barrier_broken() -> void:
 
 func _on_died() -> void:
 	_unlatch()
+	_starmote_chain()
 	RobotWreck.leave(self)   # step 219: a robot leaves a wreck (before the corpse is made)
 	EnemyProfiles.drop_token(self)
 	if squad and role == "commander":
@@ -1021,6 +1029,12 @@ func _physics_process(delta: float) -> void:
 	_puff_cd -= cd
 	_blink_cd -= cd
 	_relatch_cd -= delta
+	if statuses.has(Enums.Status.BLIND):   # step 303 (Sunlens): no new attack, special, bolt or blink while blind
+		_attack_cd = maxf(_attack_cd, 0.2)
+		_special_cd = maxf(_special_cd, 0.2)
+		_bolt_cd = maxf(_bolt_cd, 0.2)
+		_puff_cd = maxf(_puff_cd, 0.2)
+		_blink_cd = maxf(_blink_cd, 0.2)
 	if not _cable.is_empty():
 		_cable_step(delta)
 	if not guard.is_empty() or profile.has("glare_range"):
@@ -1723,6 +1737,8 @@ func _deal(target_c: Combatant, expected: float, can_block: bool, guardable: boo
 			Rampage.on_kill(self)
 	if affinity != Affinity.Kind.NONE and Affinity.landed(target_c, result, before):
 		target_c.apply_status(Affinity.data(affinity).status, result.damage * Affinity.ON_HIT_DOT)
+	if result.damage > 0.0 and not result.get("blocked", false):
+		_aspect_hit(target_c, result.damage)
 	if has_trait(EliteTraits.Trait.VAMPIRIC) and not is_dead():
 		hp = minf(hp + result.damage * EliteTraits.VAMPIRIC_SHARE, max_hp)
 
@@ -1835,7 +1851,9 @@ func _start_special() -> void:
 		"bulbs": _bulbs(tell)
 		"dive":
 			_rain_turn += 1
-			if int(profile.get("rain_every", 0)) > 0 and _rain_turn % int(profile.rain_every) == 0:
+			if int(profile.get("curtain_every", 0)) > 0 and _rain_turn % int(profile.curtain_every) == 0:
+				_aurora(float(profile.curtain_tell) * _tell_mult())
+			elif int(profile.get("rain_every", 0)) > 0 and _rain_turn % int(profile.rain_every) == 0:
 				_spore_rain(float(profile.rain_tell) * _tell_mult())
 			else:
 				_dive(tell)
@@ -4219,7 +4237,7 @@ func _latch_step(delta: float) -> void:
 		_drain_mp(host)
 	drained += cost
 	hp = minf(hp + cost * float(profile.drain_heal), max_hp)
-	Sfx.play("leech_drain", global_position, -8.0, size_pitch())
+	Sfx.play(_snd("leech_drain"), global_position, -8.0, size_pitch())
 	animate("lt_drain", 0.4)
 
 
@@ -4824,6 +4842,144 @@ func _focus(tell: float) -> void:
 		_timer = 0.5 * _recover_mult()
 
 
+# --- Step 304 (PLAN-region4 R4-07): Ascended batch 2 ---------------------------------------------
+
+## The Aurorawing's second special: it rears and draws light (the held tell) while curtain_count red lines
+## fill along your lane: one each side of where you stand, curtain_lane m out (Hard and up add an outer one on
+## a random side), each curtain_length m long. When a line has filled, a wall of light stands there for
+## curtain_time s (AuroraCurtain): it Chills and costs a share of HP on touch, and cuts the arena into lanes.
+## The lane you stand in is the safe one; the walls only close in if you run into them.
+func _aurora(tell: float) -> void:
+	var c := target.global_position
+	var along := c - global_position
+	along.y = 0.0
+	along = along.normalized() if along.length() > 0.01 else forward()
+	var side := along.rotated(Vector3.UP, PI * 0.5)
+	var len := float(profile.curtain_length) * scale.x
+	var lane := float(profile.curtain_lane)
+	var offs: Array = [lane, -lane]
+	if mode >= Enums.Mode.HARD:
+		offs.append(lane * 2.1 * (1.0 if rng.randf() < 0.5 else -1.0))
+	animate("au_draw", tell)
+	_timer = tell
+	_stop()
+	Sfx.play("aurora_chime", global_position + Vector3(0, 1.0, 0), -6.0, 0.7)
+	popup_text("Aurora!", Color(0.75, 1.0, 0.95))
+	var elem := _special_elem(Enums.Element.WATER)
+	for off in offs:
+		var from: Vector3 = c + side * float(off) - along * (len * 0.5)
+		var t := AttackTelegraph.line(get_parent(), from, along, len, float(profile.curtain_width), tell)
+		var parent := get_parent()
+		t.landed.connect(func(_center: Vector3, _r: float):
+			if not is_instance_valid(parent) or not parent.is_inside_tree():
+				return
+			curtains_drawn += 1
+			AuroraCurtain.place(parent, from, along, len, float(profile.curtain_width), float(profile.curtain_time),
+				float(profile.curtain_share), float(profile.curtain_gap), float(profile.chill_time), elem, mode))
+	_queued = func():
+		_state = State.RECOVER
+		_timer = 0.7 * _recover_mult()
+
+
+## The Zenith Marshal's banner takes the next Royal aspect (Sun, Moon, Star, then round again).
+const ASPECTS := ["sun", "moon", "star"]
+const ASPECT_COLORS := {"sun": Color(1.0, 0.8, 0.3), "moon": Color(0.7, 0.62, 0.95), "star": Color(0.95, 0.97, 1.0)}
+
+func _give_aspect(b: WarBanner) -> void:
+	var a: String = ASPECTS[_aspect_turn % ASPECTS.size()]
+	_aspect_turn += 1
+	b.set_meta(&"aspect", a)
+	b.set_meta(&"aspect_radius", float(profile.get("banner_radius", 6.0)))
+	b.tint_cloth(ASPECT_COLORS[a])
+	popup_text("%s aspect!" % a.capitalize(), ASPECT_COLORS[a])
+	Sfx.play(_snd("flask_smash"), b.global_position + Vector3(0, 1.4, 0), -2.0, 1.1)
+
+
+## The aspect this enemy strikes with: its squad's banner, standing, with it inside the banner's reach.
+func aspect() -> String:
+	if squad == null:
+		return ""
+	var b: Variant = squad.banner.get_ref()
+	if b == null or not is_instance_valid(b) or (b as WarBanner).is_broken or not (b as WarBanner).has_meta(&"aspect"):
+		return ""
+	var wb := b as WarBanner
+	if wb.global_position.distance_to(global_position) > float(wb.get_meta(&"aspect_radius")):
+		return ""
+	return String(wb.get_meta(&"aspect"))
+
+
+## A landed blow by an aspected squad member: Sun burns, Moon pulls the victim toward the striker (stopping
+## short of it, never a push off an edge), Star shocks, and two Star strikers within link_time s chain a second stack.
+func _aspect_hit(victim: Combatant, dealt: float) -> void:
+	if not victim is PlayerController or not is_inside_tree():
+		return
+	var a := aspect()
+	if a == "":
+		return
+	aspect_hits += 1
+	match a:
+		"sun":
+			victim.apply_status(Enums.Status.BURN, dealt * float(profile.get("aspect_burn", 0.35)))
+		"moon":
+			var to := global_position - victim.global_position
+			to.y = 0.0
+			var pull := minf(float(profile.get("aspect_pull", 2.4)), maxf(to.length() - 1.4, 0.0))
+			if pull > 0.1 and victim.has_method("shove"):
+				victim.shove(to.normalized() * pull * 3.0)
+		"star":
+			var now := _now()
+			var stacks := 1
+			if now - float(victim.get_meta(&"star_link_at", -10.0)) <= float(profile.get("link_time", 1.2)) \
+					and int(victim.get_meta(&"star_link_by", 0)) != get_instance_id():
+				stacks += int(profile.get("aspect_link", 1))
+				aspect_links += 1
+			victim.set_meta(&"star_link_at", now)
+			victim.set_meta(&"star_link_by", get_instance_id())
+			Enemy.shock_player(victim, stacks)
+
+
+## Starmote (step 304): when one dies, the other Starmotes within flare_range m flare (see `start_flare`).
+func _starmote_chain() -> void:
+	var rng_m := float(profile.get("flare_range", 0.0))
+	if rng_m <= 0.0 or not is_inside_tree():
+		return
+	for n in get_tree().get_nodes_in_group("enemies"):
+		var e := n as Enemy
+		if e == null or e == self or e.kind != kind or e.is_dead() or e._flaring:
+			continue
+		if e.global_position.distance_to(global_position) <= rng_m:
+			e.start_flare()
+
+
+## A flare: a red ring round the mote fills over flare_tell s (the warning, never shortened), then a small
+## blast on whoever is in it (flare_share of max HP, cut by resistance, unblockable). A mote that has died
+## by then does not blast. It can only flare once at a time, so a chain doesn't stack on one mote.
+func start_flare() -> void:
+	if _flaring or is_dead() or not is_inside_tree():
+		return
+	_flaring = true
+	flares += 1
+	var tell := float(profile.flare_tell)
+	var r := float(profile.flare_radius) * scale.x
+	popup_text("Flare!", Color(1.0, 0.85, 0.5))
+	animate("tm_flare", tell)
+	Sfx.play("star_flare", global_position + Vector3(0, 0.5, 0), -4.0, size_pitch())
+	var t := AttackTelegraph.circle(get_parent(), global_position, r, tell)
+	t.landed.connect(func(center: Vector3, radius: float):
+		_flaring = false
+		if is_dead() or not is_inside_tree():
+			return
+		flare_blasts += 1
+		Sfx.play("star_flare", center + Vector3(0, 0.5, 0), 0.0, 1.4 * size_pitch())
+		ImpactFx.burst(get_parent(), center + Vector3(0, 0.4, 0), Vector3.UP, Color(1.0, 0.93, 0.7), 8)
+		for pc in _players_where(func(p): return AttackTelegraph.point_in_circle(p.global_position, center, radius, p.telegraph_margin())):
+			if _now() < float(pc.get_meta(&"flare_until", -1.0)):
+				continue
+			pc.set_meta(&"flare_until", _now() + 0.4)
+			var dmg := FloorHazard.damage_for(pc, float(profile.flare_share) * FloorHazard.share_mult(mode), _special_elem(Enums.Element.NEUTRAL))
+			pc.receive({"damage": dmg, "crit": false, "blocked": false, "dot": false, "telegraphed": true, "hazard": true}))
+
+
 # --- Commanders and squads (GDD 17 C) -----------------------------------------------------
 
 ## A staff string's next blow: it plays, lands on its contact frame (unless a parry cut the
@@ -5090,6 +5246,8 @@ func _thrown_landed(at: Vector3, what: String) -> void:
 				var b := WarBanner.plant(f, variant >= Enums.Variant.ELITE)
 				if squad:
 					squad.banner = weakref(b)
+				if profile.get("banner_aspect", false):
+					_give_aspect(b)
 		"field":
 			Sfx.play(_snd("flask_smash"), at + Vector3(0, 0.3, 0), -4.0, 0.8)
 			_spore_field(at)

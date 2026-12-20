@@ -82,6 +82,14 @@ local space: the entry shutter at x = 0, the start plate `LASER_RUN_WALL_GAP` + 
 - **Adds:** `Tuning.LASER_RUN_ADDS[mode]` (one list per `Enums.Mode`): none on Normal, two Splicerlings on Hard, plus a low drone
   scan bar (`"sweep"`) from Very Hard; enemies come through the host's `spawner`.
 - **Repeat trips:** `lit` (the relay is on) leaves the corridor dark and safe; the plate then offers a re-run for a grade.
+- **The Grounds' three runs** (step 300, R3-23; `GroundsRuns`, `scripts/world/grounds_runs.gd`; map glyph `r` marks each start
+  cell): 34 m long, 4 m wide, built with their own walls on open ground, ending at the district's relay. **Gardens** (north from
+  (6,33)): two phased gates, a coolant vent, a low sweeper. **Test Range** (east from (31,9)): two phased gates, a tripwire between
+  them (it calls `boost()`: the wall runs 20% faster for 3 s, no alarm pip) and a low sweeper. **Reactor Yard** (south from (40,33)):
+  a belt with you, a gate, shock grating, a belt against you. Gate phases are set so a 6 m/s runner meets each in its dead window.
+  The pace rule is a unit test on every mode (`tests/unit/test_grounds_runs.gd`). A finished run pays through `event_reward`,
+  shows the grade banner (`hud.grade_banner`), saves its best time, and on a first Gold rolls a schematic or a chest-table find
+  (`TestArena._on_run_first_gold`). Lighting the district's relay turns its corridor dark and safe (the plate then offers a re-run).
 - **Pace rule** (`pace_issues()`, unit tested for every run; **sized on the real wait**, owner's pick, step 297): a runner at
   6 m/s **and** one at 5.1 m/s (85%: a heavy form, a Chill) stay ahead of the wall at each obstacle and at the console. At a
   gate they cross only in its dead window with 0.35 s to spare (`PACE_CROSS`), else wait for the next one (`gate_wait`, never
@@ -97,6 +105,21 @@ local space: the entry shutter at x = 0, the start plate `LASER_RUN_WALL_GAP` + 
 ![A laser run: the purge wall's bars and barred band behind you, the gate's warning line ahead](../screenshots/s295-laser-run.png)
 
 ![A spore trap's cloud, just after it burst](../screenshots/s12-poison.png)
+
+### The Moon set, built (step 306, plan row R4-11; [PLAN-region4.md](../PLAN-region4.md) "Hazard sets")
+`MoonHazard` (`scripts/world/moon_hazard.gd`, Water; `DungeonBase._moon` adds one with its map shape and `moon_hit`). Four hazards, one rulebook:
+warn first, players only, a share of max HP cut by **Water** resistance, never the killing blow above 15% HP, Hard shortens only the quiet part.
+| Hazard | Pattern | Effect | Map shape |
+|---|---|---|---|
+| **Gravity well** *(signature)* | 3.0 s quiet; a violet swirl and a **red inner ring** closing over a 2.0 s pull toward the centre (3 m/s, out-walkable: that pull is the warning); a 0.5 s push outward (9 m/s) | 8% max HP once per cycle, only in the 1.4 m core | `well`, a spiral |
+| **Moonlight bridge** | solid 4.0 s, then a red flicker (the span blinks) and a chime for 1.0 s (still solid), then gone 2.0 s; `phase_offset` staggers a row; a pale dashed outline marks where it returns | a fall puts you on the last safe ground, 8% max HP | `moonbridge`, rungs |
+| **Tide ring** | 2.5 s quiet; a red ring closes over 0.9 s; a 0.5 m wave rolls out at 4.5 m/s to 9 m; **jump it** | 10% max HP and Chill; a jolted or Bound player is skipped (cannot jump) | `tide`, waves |
+| **Low gravity** (zone) | a pale dashed outline with motes drifting up; `PlayerController.set_low_gravity(1.6)` while inside (jump speed / 1.6, gravity / 1.6 squared) | none: jumps hang about 1.6x as long at the same height (`MoveFeel.jump_arc(.., hang)`) | `lowgrav`, up chevrons |
+- **Tide sizing** reuses the low-beam rule: height `LaserHazard.LOW_H` 0.5 m, thickness `BEAM_W`, speed at least `MIN_CROSS_SPEED` 4 m/s; a held jump clears it with a window of 0.4 s or more (unit test), a tap-hop does not.
+- **Low-gravity course sizing:** the apex is unchanged, so the rise and gap caps stay, but a jump carries about 1.6x further: `JumpCourse.low_gravity` (set it to `MoonHazard.LOWGRAV_HANG`) makes `validate()` require landings `JUMP_LAND_DEPTH` x hang deep (3.2 m).
+- **Sounds:** `moon_well`, `moon_chime` (bridge warning, tide ring start), `moon_gone`, `moon_tide`. Gallery: `tools/sh/render.sh hazard_gallery out.png <idle|warn|live> moon`. Tests: `tests/unit/test_moon_hazards.gd`.
+
+![The Moon set in the gallery, warning: well with its red inner ring, the flickering bridge, the tide ring's reach, the low-gravity zone](../screenshots/s306-moon-hazards.png)
 
 ## How hazards look and sound (combat overhaul step E)
 **What's wrong now.** The shock panel is a dark slab with copper rails and three white bars spun every frame: it reads as a conveyor, not a live floor, and its warning (amber) and live (amber/blue) colours break the palette (blue means safe). The geyser's stone collar (1.1 m) is smaller than its reach (1.8 m), so the reach only shows during the warning. The mire is a flat box with five spheres. The spore plate is a green-lit slab under violet balls. No hazard makes a sound.

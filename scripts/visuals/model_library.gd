@@ -25,7 +25,7 @@ const ELEMENT_PALETTE := {
 const IDS: Array[StringName] = [&"cindrel", &"pyrefang", &"magmaul", &"gristlehop", &"mirebulb",
 	&"rustcarapace", &"stormwing", &"hexlantern", &"sluiceguard", &"spire_leviathan", &"warcaller",
 	&"siltmaw", &"reedlash", &"brinecrab_sentinel", &"gullrake", &"tidepot", &"warden", &"mender",
-	&"sporewing", &"hollowstump", &"bogmarshal", &"gloomtoad", &"brood_frog", &"leechling", &"rootstalker", &"voltoad", &"splicerling", &"cablestalker", &"thornwarden", &"gloam_matriarch", &"sentry", &"bulwark", &"overseer", &"guard_drone", &"repair_drone", &"patient_nine", &"specimen_zero", &"custodian", &"dawn_lion", &"tidemoth", &"starstag"]
+	&"sporewing", &"hollowstump", &"bogmarshal", &"gloomtoad", &"brood_frog", &"leechling", &"rootstalker", &"voltoad", &"splicerling", &"cablestalker", &"aurorawing", &"zenith_marshal", &"starmote", &"thornwarden", &"gloam_matriarch", &"sentry", &"bulwark", &"overseer", &"guard_drone", &"repair_drone", &"patient_nine", &"specimen_zero", &"custodian", &"dawn_lion", &"tidemoth", &"starstag"]
 
 ## People (NPCs, step 301): skinned bodies on a skeleton with their own animator (PersonModel), from
 ## tools/blender/build_people.py.
@@ -1458,6 +1458,31 @@ func _r_cablestalker() -> void:
 	part(model.hips, "ball", Vector3(0.1, 0.1, 0.06), Vector3(0, 0.3, -0.37), glow)
 	for i in 3:
 		part(model.hips, "tip", Vector3(0.05, 0.4, 0.05), Vector3((i - 1) * 0.18, 0.7, 0.34), glow, Vector3(60, 0, (i - 1) * 20))
+
+
+## Aurorawing (step 304, R4-07) — evolved Stormwing: the same rig, pale sky-blue, a halo ring behind the head
+## and a gold-white seam along each wing. The Blender model wraps the Stormwing's builder.
+func _r_aurorawing() -> void:
+	_r_stormwing()
+	part(model.head, "ball", Vector3(0.44, 0.04, 0.44), Vector3(0, 0.2, 0.1), glow)   # halo
+	for side in [1.0, -1.0]:
+		part(model.hips, "tip", Vector3(0.04, 0.5, 0.04), Vector3(0.28 * side, 0.1, 0.0), glow, Vector3(0, 0, 90))
+
+
+## Zenith Marshal (step 304, R4-07) — evolved Bogmarshal's rig (Warcaller's): upright, a halo of star points
+## and gold-white tabard seams.
+func _r_zenith_marshal() -> void:
+	_r_warcaller()
+	part(model.head, "ball", Vector3(0.6, 0.04, 0.6), Vector3(0, 0.32, 0.16), glow)       # halo
+	part(model.hips, "box", Vector3(0.04, 0.5, 0.04), Vector3(0, 0.6, -0.22), glow)       # seam
+
+
+## Starmote (step 304, R4-07) — evolved Splicerling's rig (Leechling's): star points round a glowing back seam.
+func _r_starmote() -> void:
+	_r_leechling()
+	part(model.hips, "cyl", Vector3(0.06, 0.34, 0.06), Vector3(0, 0.16, 0.02), glow, Vector3(90, 0, 0))
+	for v in [Vector3(0.1, 0.22, 0.05), Vector3(-0.1, 0.22, 0.05), Vector3(0.0, 0.24, -0.1)]:
+		part(model.hips, "tip", Vector3(0.04, 0.12, 0.04), v, accent)
 
 
 ## Bogmarshal (step 126) — evolved Warcaller: the same rig (legs, arms, head, staff), a hunched,

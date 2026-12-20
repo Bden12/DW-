@@ -184,7 +184,7 @@ static func gravity_ring(e: Enemy, tell: float) -> void:
 	var r := float(e.profile.ring_radius) * e.scale.x
 	e.face(e.to_dir_or_forward(e.target), 1.0, 1000.0)
 	AttackTelegraph.circle(e.get_parent(), c, r, tell)
-	e.animate("tm_pulse", tell)
+	e.animate("td_pulse", tell)
 	Sfx.play("moth_hum", c + Vector3(0, 1.0, 0), -2.0, e.size_pitch())
 	e._state = Enemy.State.SPECIAL
 	e._timer = tell
@@ -198,13 +198,13 @@ static func gravity_ring(e: Enemy, tell: float) -> void:
 		e.guard["ring"]["inner"] = inner
 		_flat(e.get_parent(), c + Vector3(0, 0.06, 0), Vector3(r * 2.0, 0.02, r * 2.0), 0.0, MOON,
 			float(e.profile.pull_time) + float(e.profile.push_time))
-		e.animate("tm_pull", float(e.profile.pull_time))
+		e.animate("td_pull", float(e.profile.pull_time))
 		e._state = Enemy.State.SPECIAL
 		e._timer = float(e.profile.pull_time) + float(e.profile.push_time)
 		e._queued = func():
 			e._state = Enemy.State.RECOVER
 			e._timer = float(e.profile.ring_recover) * e._recover_mult()
-			e.animate("tm_rest", e._timer)
+			e.animate("td_rest", e._timer)
 
 
 static func _ring_tick(e: Enemy, delta: float) -> void:

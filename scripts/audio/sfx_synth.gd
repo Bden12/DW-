@@ -96,6 +96,9 @@ const SOUNDS := {
 	# drain, a Cablestalker's conduit hum, its burst up out of the floor and the cable snapping tight.
 	"volt_croak": 1.0, "volt_flop": 0.9, "splice_drain": 0.3, "conduit_hum": 1.0, "conduit_burst": 0.7,
 	"cable_snap": 0.45,
+	# Step 304 (R4-07): Ascended batch 2. The Aurorawing's curtain chime, the Zenith Marshal's drum and banner chime,
+	# a Starmote's glassy drain and its flare.
+	"aurora_chime": 1.1, "zenith_drum": 0.8, "zenith_chime": 0.7, "star_drain": 0.3, "star_flare": 0.7,
 	# Step E (GDD 14 How hazards look and sound): each hazard state has its own sound.
 	"shock_hum": 1.8, "shock_crackle": 0.95, "shock_zap": 1.6, "shock_tick": 0.18,
 	# Step 279 (B5): a laser charging, a hum that climbs to a whine before the beam fires.
@@ -110,6 +113,8 @@ const SOUNDS := {
 	"rift_hum": 1.6, "rift_tick": 0.2, "rift_close": 1.8,
 	# Step 270 (GDD 09 Sinking sands): sand pouring, a muffled heartbeat while you sink, the drag under, a slab cracking, a mound rising.
 	"sand_pour": 1.6, "sand_heartbeat": 0.5, "sand_drag": 1.6, "slab_crack": 0.5, "sand_ripple": 1.0,
+	# Step 306 (R4-11, GDD 14 Moon set): the well's rising pull, the bridge's chime (and its fading), the tide's roll.
+	"moon_well": 2.0, "moon_chime": 1.0, "moon_gone": 0.8, "moon_tide": 1.4,
 	"geyser_rumble": 1.2, "geyser_burst": 1.3, "spore_hiss": 0.95, "spore_burst": 0.9,
 	"step_mire": 0.3,
 	# Step 305 (R4-09): the Royal guards. A lion's roar and pounce, its glare hum and burn; a moth's hum and
@@ -680,6 +685,25 @@ static func render(name: String, variant: int = 0) -> PackedFloat32Array:
 			for k in 12:
 				var at := rng.randf() * 0.85
 				_chirp(buf, at, j.call(180.0, 0.3), j.call(420.0, 0.25), 0.05, 0.25)
+		"moon_well":
+			# The well drawing you in: a deep tone sliding up, a violet shimmer, air sucked inwards.
+			_swell(buf, 0.0, j.call(1.9, 0.04), 0.55, j.call(70.0), j.call(150.0), 1.0, 0.7)
+			_swell(buf, 0.1, j.call(1.8, 0.04), 0.5, j.call(420.0), j.call(900.0), 1.0, 0.18)
+			_sweep_air(buf, rng, 0.0, j.call(1.9, 0.03), j.call(700.0), j.call(3200.0), 0.3)
+		"moon_chime":
+			# The bridge's warning: a clear two-note chime, the second a fifth up (a flicker you can hear).
+			_modal(buf, j.call(880.0, 0.03), [1.0, 2.76, 5.4], [0.5, 0.25, 0.1], [0.5, 0.2, 0.08])
+			_ring(buf, 0.18, j.call(1320.0, 0.03), 0.3, 0.35)
+			_transient(buf, rng, j.call(0.003), 5000.0, 0.2)
+		"moon_gone":
+			# Moonlight going out: a soft downward sweep and a faint airy sigh.
+			_chirp(buf, 0.0, j.call(1100.0), j.call(300.0), 0.4, 0.3)
+			_sweep_air(buf, rng, 0.0, j.call(0.7), j.call(2400.0), j.call(500.0), 0.25)
+		"moon_tide":
+			# A low wave rolling out: a swelling wash and a dull thud at its start.
+			_thump(buf, j.call(110.0), 50.0, j.call(0.18), 0.6)
+			_sweep_air(buf, rng, 0.0, j.call(1.3, 0.03), j.call(900.0), j.call(2800.0), 0.4)
+			_noise_band(buf, rng, 0.1, j.call(0.9), 200.0, 1400.0, 0.3)
 		"geyser_burst":
 			# The eruption: a deep whump, a roaring hiss that falls away, water pattering down.
 			_transient(buf, rng, 0.006, 1800.0, 0.8)
@@ -1290,6 +1314,38 @@ static func render(name: String, variant: int = 0) -> PackedFloat32Array:
 			for k in 4:
 				var at: float = 0.25 + 0.1 * k
 				_chirp(buf, at, rng.randf_range(1100.0, 1700.0), rng.randf_range(1800.0, 2600.0), 0.07, 0.22)
+		"aurora_chime":
+			# A curtain of light drawn across the sky: a shimmer rising over a glassy ring that beats slowly.
+			var af: float = j.call(660.0, 0.06)
+			_modal(buf, af, [1.0, 1.5, 2.01, 3.0], [0.9, 0.8, 0.6, 0.4], [0.35, 0.25, 0.18, 0.1])
+			_swell(buf, 0.0, j.call(0.8, 0.05), 0.5, af * 0.5, af * 0.75, 0.5, 0.3)
+			_sweep_air(buf, rng, 0.0, j.call(0.9, 0.05), j.call(2200.0), j.call(5200.0), 0.12)
+			_chirp(buf, 0.05, af * 1.5, af * 3.0, 0.5, 0.1)
+		"zenith_drum":
+			# The war drum, but bright: a hard skin slap and a low boom, a ring of brass over it, a star-bell tail.
+			_transient(buf, rng, j.call(0.004), 1800.0, 0.7)
+			_thump_at(buf, 0.0, j.call(95.0), j.call(52.0), j.call(0.2), 1.0)
+			_noise_band(buf, rng, 0.0, j.call(0.06), 200.0, 1400.0, 0.3)
+			_modal(buf, j.call(880.0, 0.05), [1.0, 1.51, 2.4], [0.5, 0.4, 0.3], [0.15, 0.1, 0.07])
+			_thump_at(buf, j.call(0.2, 0.1), j.call(110.0), j.call(60.0), 0.14, 0.55)
+		"zenith_chime":
+			# The banner takes its aspect: one struck bell and a quick shimmer of overtones.
+			var zf: float = j.call(740.0, 0.05)
+			_modal(buf, zf, [1.0, 2.0, 2.76, 5.4], [0.55, 0.4, 0.3, 0.15], [0.4, 0.25, 0.15, 0.08])
+			_transient(buf, rng, j.call(0.003), 4200.0, 0.4)
+			_chirp(buf, 0.0, zf * 1.2, zf * 2.4, 0.12, 0.12)
+		"star_drain":
+			# A glassy slurp: a short rising whistle over a bright static pop, thinner than the Splicerling's.
+			_chirp(buf, 0.0, j.call(520.0), j.call(1100.0), 0.14, 0.25)
+			_noise_band(buf, rng, 0.02, j.call(0.1), 2400.0, 6500.0, 0.22)
+			_ring(buf, 0.08, j.call(1760.0), 0.06, 0.18)
+		"star_flare":
+			# A mote flaring: a crack, a bright burst that falls away, a soft ring after.
+			_transient(buf, rng, j.call(0.004), 3600.0, 0.8)
+			_thump(buf, j.call(210.0), 80.0, j.call(0.1), 0.6)
+			_chirp(buf, 0.0, j.call(2400.0), j.call(500.0), 0.18, 0.3)
+			_noise_band(buf, rng, 0.0, j.call(0.3), 1500.0, 7000.0, 0.25)
+			_ring(buf, 0.04, j.call(1320.0), 0.25, 0.2)
 		"bog_drum":
 			# The order drum, waterlogged: a soft low boom through wet skin, a slap, a second
 			# duller beat, and a squelch of mud under it.

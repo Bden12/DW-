@@ -801,6 +801,18 @@ const ENEMIES := {
 	"Cablestalker": {"role": "melee", "element": Enums.Element.THUNDER,
 		"stats": [114, 0, 32, 58, 38, 12, 48], "growth": [15.6, 0, 3.0, 2.8, 1.9, 0.6, 0.8],
 		"color": Color(0.3, 0.34, 0.42), "speed": 5.5, "radius": 0.55, "height": 1.5, "reward": 1.3},
+	# Step 304 (PLAN-region4 R4-07): Ascended batch 2, region 4's. Each sits about +20% above its parent
+	# (Sporewing, Bogmarshal, Splicerling), with its own element and model under gold-white star seams.
+	# Aurorawing: draws aurora curtains. Zenith Marshal: plants an aspect banner. Starmote: flares when a mote dies.
+	"Aurorawing":   {"role": "ranged", "element": Enums.Element.WATER,
+		"stats": [79, 0, 34, 41, 41, 14, 86], "growth": [11.4, 0, 3.1, 2.2, 2.2, 0.7, 1.5],
+		"color": Color(0.62, 0.78, 0.86), "speed": 4.8, "radius": 0.4, "hit": 0.7, "reward": 1.45},
+	"Zenith Marshal": {"role": "commander", "element": Enums.Element.FIRE,
+		"stats": [216, 48, 37, 79, 65, 43, 44], "growth": [25.8, 2.4, 3.5, 3.7, 2.9, 2.2, 0.7],
+		"color": Color(0.8, 0.72, 0.5), "speed": 3.4, "radius": 0.40, "height": 2.4, "reward": 3.1},
+	"Starmote":     {"role": "melee", "element": Enums.Element.NEUTRAL,
+		"stats": [41, 0, 20, 20, 20, 6, 80], "growth": [5.8, 0, 2.0, 1.2, 1.2, 0.3, 1.2],
+		"color": Color(0.82, 0.8, 0.9), "speed": 4.3, "radius": 0.45, "height": 0.95, "reward": 0.5},
 	# The Leviathan's brood (GDD 18): a pup rises from an empty well at every 20% of its health.
 	"Spout Pup":    {"role": "ranged", "element": Enums.Element.WATER,
 		"stats": [70, 0, 26, 40, 30, 8, 30], "growth": [9, 0, 2.2, 2.0, 1.5, 0.5, 0.5],

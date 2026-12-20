@@ -206,6 +206,18 @@ const HOOK_ARC_RISE := 1.5
 const HOOK_CONE_DEG := 65.0
 const HOOK_CHAIN_MAX := 5
 const HOOK_STALL_DIST := 0.8
+## Sunlens (step 303, plan row R4-03; GDD 03 "Tools"): hold the Tool button to aim a beam of sunlight, LENS_RANGE m
+## in all (the length counts through mirror bounces, at most LENS_BOUNCES), stopped by walls. It lights a sun-dial
+## after LENS_DIAL_TIME s, burns thornglass in LENS_BURN_TIME s, reveals a hidden star anchor after LENS_REVEAL_TIME s.
+## On an enemy it gives Blind for LENS_BLIND s (a 6 s per-enemy cooldown, LENS_BLIND_CD) and no damage (D8). No MP.
+const LENS_RANGE := 18.0
+const LENS_BOUNCES := 4
+const LENS_HEIGHT := 0.9
+const LENS_DIAL_TIME := 0.6
+const LENS_BURN_TIME := 1.5
+const LENS_REVEAL_TIME := 0.5
+const LENS_BLIND := 1.5
+const LENS_BLIND_CD := 6.0
 ## Jump courses (step 124; GDD 09 Jump courses): route gaps at most JUMP_GAP_MAX m edge to edge
 ## (optional sections up to JUMP_GAP_OPTIONAL), rises at most JUMP_RISE_MAX, landings at least
 ## JUMP_LAND_DEPTH deep; a spore vent throws you VENT_LIFT m up. A fall costs FALL_HP_SHARE of max
@@ -353,6 +365,8 @@ const STATUSES := {
 	Enums.Status.SHOCK: {"duration": 5.0, "stacks": 3, "jolt": 0.5, "res": Enums.Element.THUNDER},
 	Enums.Status.WEAKEN: {"duration": 6.0, "dealt": 0.8, "res": Enums.Element.NEUTRAL},
 	Enums.Status.EXPOSED: {"duration": 5.0, "taken": 1.2, "res": Enums.Element.NEUTRAL},
+	# Step 303: the Sunlens' Blind. An enemy so afflicted starts no new attack, special, bolt or blink and moves at 0.6.
+	Enums.Status.BLIND: {"duration": 1.5, "move": 0.6, "res": Enums.Element.NEUTRAL},
 	Enums.Status.BIND: {"duration": 1.5, "root": true, "res": Enums.Element.GROUND},
 	Enums.Status.RALLIED: {"duration": 8.0, "attack_speed": 1.25, "move": 1.15, "buff": true, "res": Enums.Element.NEUTRAL},
 	Enums.Status.FORTIFIED: {"duration": 8.0, "taken": 0.75, "buff": true, "res": Enums.Element.NEUTRAL},
@@ -719,7 +733,7 @@ const MODE_ENEMY_HP := [1.0, 1.6, 2.2, 2.8]
 const ROLE_HP := {"swarm": 2.5, "skirmisher": 2.5, "emerger": 3.0, "ranged": 3.0, "caster": 3.6,
 	"mimic": 3.0, "support": 3.6, "commander": 2.0, "brute": 1.5, "underling": 1.0}
 ## Kinds whose own stats sit lower than their role's (a glass flyer): their HP multiplier instead.
-const KIND_HP := {"Gullrake": 5.5, "Stormwing": 4.5, "Sporewing": 4.5}
+const KIND_HP := {"Gullrake": 5.5, "Stormwing": 4.5, "Sporewing": 4.5, "Aurorawing": 4.5}
 const MODE_ENEMY_DMG := [1.0, 1.6, 2.2, 2.8]
 ## Step 276 (owner's call): levels an enemy stands above the player, one per Enums.Mode (Difficulty.enemy_level).
 ## Normal doesn't scale: its zones keep their bands.

@@ -103,6 +103,13 @@ Voltoad / Splicerling / Cablestalker evolve the region 2 trio (`family: "experim
 - Cable drag: `_cable_start/_cable_step` (not `_drag`: a subclass owns that name); goes toward the nearest laser line (<10 m) else the nearest ally and stops at `LaserHazard.danger_near` (warn line). `under_style "conduit"` swaps the ridge for a sparking line.
 - Region 3's set: `Encounter.SETS.aetherworks` (`aw_*`, `budget_mult` 1.25 via `Encounter.set_budget`); `Encounter.lasers_allowed` / `roots_allowed` keep Cablestalkers out of laser and Bind rooms on Normal. Not built yet: the junction-box surfacing prop and authored conduit paths (R3-08/13); the set has no robots until R3-05/06.
 
+## Region 4's Ascended batch 2 (step 304, R4-07)
+Aurorawing / Zenith Marshal / Starmote evolve Sporewing / Bogmarshal / Splicerling (`family: ""`: not an experiment, so no Burn weakness and no lab unlock; set it explicitly, since `base` inherits it). Pieces to copy:
+- A wall that waits for its warning: `Enemy._aurora` draws red `AttackTelegraph.line`s, and each line's `landed` stands an `AuroraCurtain` (`scripts/world/aurora_curtain.gd`: Chill + a share on touch, once per gap, `advance(delta, players)` for tests). Second special by `curtain_every`.
+- An aspect on a pack: `Enemy._give_aspect(banner)` sets `meta aspect` (cycles Sun/Moon/Star) and `WarBanner.tint_cloth`; `_deal` calls `_aspect_hit` for any member whose `aspect()` is its squad's standing banner within `aspect_radius`. Moon only pulls, never past the striker (edge rule).
+- A death that arms the rest: `_starmote_chain` (from `_on_died`) -> `start_flare` (red ring, then a blast on whoever is in it; a mote dead before the ring fills never blasts). Husk look: `EggCluster.place_husk`.
+- Brain names, not parent names, key `moves` and `sounds` (Zenith maps the Warcaller's `wc_*`, Aurorawing the Stormwing's `sw_*`, Starmote the Leechling's `lt_*`); a sound played with a bare `Sfx.play("name")` ignores `sounds`, so route it through `_snd`.
+
 ## Latch and egg clusters (step 127)
 A kind that clings (Leechling): `Latch` (`scripts/enemies/latch.gd`) holds seats, drain share and shake rules; the host needs `latch_drain`. Player attacks call `Latch.shake` (`swing`, `shoot`, charged). Hatching kinds come from `EggCluster` (`scripts/world/egg_cluster.gd`; GDD 08 New kinds 1).
 

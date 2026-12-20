@@ -12,6 +12,7 @@ Glyphs (FieldArea's own plus the lab's):
   p pack   q relay guard pack   a drop-in ambush   z trip zone   e event spot   $ chest   g aether bloom
   W a relay pocket's wall  D its barred door (opened by the prism relay or the breakers, R3-09)
   f a jump course's pool (open ground, not walkable)   y a shortcut shutter (opens from the far side)
+  r a laser run's start cell (R3-23)
   G power relay, K blast-door console, l lab terminal (R3-09, step 227); the Lockdown Siege (R3-10, step 230): M maw, 1-4 lanes, P ward plinth, S sap pod, X lane fence switch.
 """
 from collections import deque
@@ -78,7 +79,7 @@ put(36, 44, "$"); put(14, 49, "g"); put(34, 49, "$"); put(16, 44, "e")
 put(33, 47, "e")
 put(12, 36, "p")                # Gardens kill zone (coolant ponds round it)
 put(5, 36, "g"); put(4, 28, "$"); put(14, 27, "e"); put(11, 24, "z"); put(5, 21, "g")
-put(5, 24, "G"); put(7, 28, "q")      # relay 1 slot + its guard pack (clear of its pocket)
+put(5, 24, "G"); put(8, 28, "q")      # relay 1 slot + its guard pack (clear of its pocket and the Gardens run)
 put(13, 31, "$")
 put(14, 12, "p")                # Range crossfire
 put(26, 11, "e"); put(7, 10, "$"); put(38, 14, "g"); put(32, 15, "a"); put(21, 14, "e")
@@ -88,7 +89,7 @@ put(36, 10, "$")
 put(44, 22, "p")                # Yard guard (Bulwarks)
 put(44, 33, "e"); put(47, 32, "$"); put(37, 22, "g"); put(46, 20, "$"); put(37, 28, "z")
 put(45, 37, "G"); put(42, 40, "q")    # relay 3 slot (its guards stand clear of the relay's walled pocket)
-put(39, 34, "p")                # Yard tank row (swarm)
+put(37, 35, "p")                # Yard tank row (swarm); clear of the Yard run (step 300)
 # Relay pockets (R3-09): a ring of wall cells W round the relay, one door cell D (a barred gate: the Gardens' prism
 # relay opens the east door, the Yard's breaker panel the north door). The relay stands inside.
 for c0, r0, c1, r1, door in ((3, 22, 6, 25, (6, 23)), (44, 36, 47, 39, (46, 36))):
@@ -100,6 +101,9 @@ for c0, r0, c1, r1, door in ((3, 22, 6, 25, (6, 23)), (44, 36, 47, 39, (46, 36))
 # Lab terminals (R3-09): the Field Office's first one is above; the studies, schematics and hints (AetherworksField.TERMINALS).
 for tc, tr in ((31, 47), (8, 32), (8, 21), (7, 38), (22, 10), (16, 15), (34, 10), (28, 16), (43, 35), (45, 31), (38, 40)):
     put(tc, tr, "l")
+# Laser runs (R3-23, step 300): r marks each run's start cell (the shutter sits on its entry edge; the corridor is 34 m
+# long, 4 m wide, built by GroundsRuns). Gardens runs north from (6, 33), the Range east from (31, 9), the Yard south from (40, 33).
+put(6, 33, "r"); put(31, 9, "r"); put(40, 33, "r")
 put(30, 5, "p")                 # the doors' warband
 # The gate, the Crucible's stone, the siege slot.
 put(25, 1, "E"); put(25, 4, "w"); put(25, 33, "g"); put(22, 34, "$")
@@ -157,7 +161,7 @@ if __name__ == "__main__":
     shut = flood(c0)
     opened = flood(c0, extra_open=set(find("y")))
     print("cols", W, "rows", H, "| C at", c0)
-    for ch in "NhuwEpqaze$gfGKlyC":
+    for ch in "NhuwEpqaze$gfGKlyCr":
         cells = find(ch)
         print("  %s %d cells, %d on foot shut, %d open" % (ch, len(cells),
               sum(1 for x in cells if x in shut), sum(1 for x in cells if x in opened)))

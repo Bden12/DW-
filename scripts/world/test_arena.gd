@@ -611,11 +611,30 @@ func _wire_grounds(f: AetherworksField) -> void:
 		autosave())
 	gp.alarm.changed.connect(func(_p, _l): hud.set_alarm(gp.alarm.hud_text()))
 	gp.alarm.lockdown_ended.connect(func(_e): hud.set_alarm(""))
+	f.runs.load_progress(progress)   # step 300 (R3-23): laser run bests, first Golds
+	f.runs.run_done.connect(func(i, grade, _s):
+		hud.grade_banner(f.runs.runs[i].banner_text(), grade)
+		autosave())
+	f.runs.first_gold.connect(_on_run_first_gold)
 	gp.proving.best = progress.proving_best
 	gp.proving_done.connect(func(grade, secs):
 		if grade != ProvingRange.Grade.NONE and (progress.proving_best <= 0.0 or secs < progress.proving_best):
 			progress.proving_best = secs
 			autosave())
+
+
+## A laser run's first Gold: a schematic you lack (half the time), else a drop from the chest table.
+func _on_run_first_gold(_i: int, at: Vector3) -> void:
+	var lacking := Schematics.ids().filter(func(id): return not Schematics.known(progress, id))
+	if not lacking.is_empty() and rng.randf() < Tuning.LASER_RUN_FIRST_GOLD_SCHEMATIC:
+		var id: StringName = lacking[rng.randi() % lacking.size()]
+		Schematics.unlock(progress, id)
+		hud.message("Gold! Schematic found: %s. The Forge can make it now." % Schematics.display_name(id), 8.0)
+		return
+	for d in loot.roll_drops(rng, "chest", field_level(), mode):
+		drop_item(at, LootFactory.make(rng, d, mode))
+		break
+	hud.message("Gold! The run's first Gold pays a find.", 6.0)
 
 
 ## (Re)builds Saltmere Flats: packs, chests and blooms come back each trip out of camp.
@@ -1034,6 +1053,10 @@ func dungeon_records_id() -> StringName:
 
 
 func _timer_text() -> String:
+	if is_instance_valid(field) and field is AetherworksField and (field as AetherworksField).runs != null:
+		var run_line: String = (field as AetherworksField).runs.timer_text()
+		if run_line != "":
+			return run_line
 	var rec: Dictionary = progress.dungeon_records.get(dungeon_records_id(), {})
 	var best := DungeonRun.format_time(rec.get("best_time", INF))
 	var title := dungeon_title()

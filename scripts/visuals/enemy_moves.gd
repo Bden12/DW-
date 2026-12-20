@@ -713,17 +713,17 @@ const KEYS := {
 
 	# --- Tidemoth (step 305): a hovering moth. The pulse (wings wide and still, body drawn up) is held
 	# while the red ring fills; the pull draws the wings in slowly, the rest sinks it low.
-	"tm_spit": [
+	"td_spit": [
 		[0.3, {"lean": -0.3, "head": -0.25, "rise": 0.1}, "io"],
 		[0.45, {"lean": 0.3, "head": 0.3, "lunge": 0.15}, "out"],
 		[1.0, {}, "io"]],
-	"tm_pulse": [
+	"td_pulse": [
 		[0.4, {"lean": -0.2, "rise": 0.35, "head": -0.3, "sq": 0.12}, "io"],
 		[1.0, {"lean": -0.24, "rise": 0.4, "head": -0.34, "sq": 0.14}, "io"]],
-	"tm_pull": [
+	"td_pull": [
 		[0.3, {"lean": 0.1, "rise": 0.25, "head": 0.1, "sq": -0.1}, "io"],
 		[1.0, {"lean": 0.2, "rise": 0.1, "head": 0.2, "sq": -0.2}, "io"]],
-	"tm_rest": [
+	"td_rest": [
 		[0.3, {"rise": -0.3, "lean": 0.3, "sq": -0.15, "head": 0.3}, "io"],
 		[0.8, {"rise": -0.3, "lean": 0.3, "head": 0.3}, "io"],
 		[1.0, {}, "io"]],
@@ -1081,6 +1081,121 @@ const KEYS := {
 		[0.2, {"roll": 0.9, "rise": -0.35, "sq": 0.2, "head": -0.3, "arm": -1.0, "off": 0.6}, "out"],
 		[0.8, {"roll": 0.95, "rise": -0.38, "sq": 0.18, "head": -0.25, "arm": -0.3, "off": 1.0}, "io"],
 		[1.0, {}, "io"]],
+
+	# --- Step 304 (PLAN-region4 R4-07): Ascended batch 2, each its parent's moves retimed and reshaped, with its new move.
+	# Aurorawing (evolved Sporewing): lighter and quicker, a clean glide where the Sporewing lurched. The spit snaps (no
+	# sway); the dive is a straight lance with a small roll; to draw its curtains it climbs, spreads its wings and sweeps
+	# them in a slow arc (au_draw, held), then folds.
+
+	"au_spit": [
+		[0.3, {"lean": -0.25, "head": -0.4, "rise": 0.06, "twist": 0.15, "sq": 0.08}, "io"],
+		[0.45, {"lean": 0.25, "head": 0.38, "lunge": 0.15, "twist": -0.12, "sq": -0.06}, "out"],
+		[1.0, {}, "io"]],
+
+	"au_rear": [
+		[0.4, {"lean": -0.45, "rise": 0.286, "head": -0.25, "sq": 0.16, "roll": 0.032}, "io"],
+		[0.7, {"lean": -0.48, "rise": 0.308, "head": -0.28, "sq": 0.18, "roll": -0.032}, "io"],
+		[1.0, {"lean": -0.5, "rise": 0.33, "head": -0.3, "sq": 0.2, "roll": 0}, "io"]],
+
+	"au_feint": [
+		[0.2, {"lean": -0.45, "rise": 0.26, "head": -0.25, "sq": 0.16, "roll": 0.032}, "io"],
+		[0.42, {"lean": -0.1, "rise": 0.08, "head": -0.05, "sq": -0.06, "roll": -0.02}, "io"],
+		[0.62, {"lean": -0.48, "rise": 0.28, "head": -0.28, "sq": 0.18, "roll": 0.032}, "io"],
+		[1.0, {"lean": -0.52, "rise": 0.31, "head": -0.31, "sq": 0.2, "roll": -0.016}, "io"]],
+
+	"au_dive": [
+		[0.15, {"lean": 0.88, "sq": 0.18, "rise": -0.26, "head": 0.2, "roll": 0.063}, "out"],
+		[0.4, {"lean": 0.858, "sq": 0.16, "rise": -0.28, "head": 0.18, "roll": -0.063}, "io"],
+		[0.65, {"lean": 0.858, "sq": 0.16, "rise": -0.28, "head": 0.18, "roll": 0.063}, "io"],
+		[0.88, {"lean": 0.825, "sq": 0.15, "rise": -0.27, "head": 0.18, "roll": -0.042}, "io"],
+		[1.0, {}, "io"]],
+	"au_draw": [
+		[0.2, {"rise": 0.5, "lean": -0.25, "sq": 0.12, "head": -0.25, "roll": -0.35}, "io"],
+		[0.5, {"rise": 0.55, "lean": -0.2, "sq": 0.16, "head": -0.15, "roll": 0.4}, "io"],
+		[0.75, {"rise": 0.55, "lean": -0.2, "sq": 0.16, "head": -0.15, "roll": -0.4}, "io"],
+		[0.9, {"rise": 0.5, "lean": -0.15, "sq": 0.1, "head": -0.1, "roll": 0.0}, "io"],
+		[1.0, {}, "io"]],
+
+	# Zenith Marshal (evolved Bogmarshal): upright where the Bogmarshal sank into the mud, a ceremonial staff, lean and sink
+	# trimmed to 70-80%, the order and horn lifted higher (the banner is the move).
+
+	"zm_ready": [
+		[0.35, {"twist": -0.55, "arm": -0.9, "arm_yaw": -1.1, "lean": -0.108, "sq": -0.088, "stance": 0.315, "head": -0.1}, "io"],
+		[1.0, {"twist": -0.6, "arm": -0.95, "arm_yaw": -1.2, "lean": -0.126, "sq": -0.104, "stance": 0.333, "head": -0.12}, "io"]],
+
+	"zm_sweep": [
+		[0.3, {"twist": 0.75, "arm": -0.7, "arm_yaw": 1.1, "lean": 0.162, "lunge": 0.18, "sq": 0.12, "stance": 0.36}, "out"],
+		[0.6, {"twist": 0.9, "arm": -0.6, "arm_yaw": 1.4, "lean": 0.126, "lunge": 0.15, "stance": 0.315}, "out"],
+		[1.0, {"twist": 0.45, "arm": -0.7, "arm_yaw": 1.0, "lean": 0.054, "stance": 0.27}, "io"]],
+
+	"zm_sweep2": [
+		[0.3, {"twist": -0.75, "arm": -0.7, "arm_yaw": -1.1, "lean": 0.162, "lunge": 0.2, "sq": 0.12, "stance": 0.36}, "out"],
+		[0.6, {"twist": -0.9, "arm": -0.6, "arm_yaw": -1.3, "lean": 0.126, "lunge": 0.16, "stance": 0.315}, "out"],
+		[1.0, {"twist": -0.2, "arm": -0.7, "lean": -0.072, "lunge": -0.06, "sq": -0.072, "stance": 0.315}, "io"]],
+
+	"zm_thrust": [
+		[0.2, {"lean": -0.162, "lunge": -0.12, "arm": -0.6, "sq": -0.096, "twist": 0.2}, "in"],
+		[0.35, {"lean": 0.252, "lunge": 0.32, "arm": -1.45, "sq": 0.168, "twist": -0.1, "stance": 0.405}, "out"],
+		[0.6, {"lean": 0.216, "lunge": 0.3, "arm": -1.4, "sq": 0.088, "stance": 0.405}, "out"],
+		[1.0, {}, "io"]],
+
+	"zm_order": [
+		[0.35, {"arm": 0.55, "rise": 0.14, "head": -0.32, "lean": -0.144, "sq": 0.136, "off": 0.35, "stance": 0.27, "twist": 0.12}, "io"],
+		[1.0, {"arm": 0.6, "rise": 0.168, "head": -0.36, "lean": -0.162, "sq": 0.152, "off": 0.4, "stance": 0.288, "twist": 0.14}, "io"]],
+
+	"zm_throw": [
+		[0.4, {"off": 0.9, "off_yaw": 0.6, "twist": 0.5, "lean": -0.198, "sq": -0.072, "stance": 0.315}, "in"],
+		[0.55, {"off": -2.2, "off_yaw": -0.3, "twist": -0.45, "lean": 0.216, "lunge": 0.18, "sq": 0.12, "stance": 0.36}, "out"],
+		[0.75, {"off": -1.6, "twist": -0.5, "lean": 0.18, "lunge": 0.15, "stance": 0.315}, "out"],
+		[1.0, {}, "io"]],
+
+	"zm_horn": [
+		[0.35, {"off": -1.75, "off_yaw": -0.9, "head": -0.45, "lean": -0.27, "rise": 0.112, "sq": 0.136, "arm": 0.3}, "io"],
+		[1.0, {"off": -1.8, "off_yaw": -0.95, "head": -0.5, "lean": -0.306, "rise": 0.14, "sq": 0.16, "arm": 0.35}, "io"]],
+
+	"zm_burrow": [
+		[0.35, {"arm": 0.7, "rise": 0.196, "head": -0.3, "lean": -0.165, "sq": 0.08, "off": 0.45, "stance": 0.288, "twist": 0.1}, "io"],
+		[0.55, {"arm": 0.75, "rise": 0.224, "head": -0.34, "lean": -0.195, "sq": 0.096, "off": 0.5, "stance": 0.306, "twist": -0.1}, "io"],
+		[0.75, {"arm": 0.72, "rise": 0.224, "head": -0.34, "lean": -0.195, "sq": 0.096, "off": 0.5, "stance": 0.306, "twist": 0.1}, "io"],
+		[1.0, {"arm": 0.78, "rise": 0.252, "head": -0.36, "lean": -0.21, "sq": 0.112, "off": 0.52, "stance": 0.324, "twist": -0.08}, "io"]],
+
+	"zm_slam": [
+		[0.3, {"arm": -1.5, "rise": -0.06, "head": 0.3, "lean": 0.3, "lunge": 0.25, "sq": 0.2, "off": -0.6, "stance": 0.36}, "out"],
+		[0.6, {"arm": -1.45, "head": 0.2, "lean": 0.255, "lunge": 0.2, "sq": 0.16, "stance": 0.342}, "io"],
+		[1.0, {}, "io"]],
+
+	# Starmote (evolved Splicerling): a tight, bright mote. The coil is shallower and the hop higher; the flare (tm_flare, held)
+	# swells it round and rigid as the red ring fills.
+
+	"tm_coil": [
+		[0.4, {"sq": -0.24, "lean": -0.353, "rise": -0.06, "head": -0.224, "lunge": -0.168}, "io"],
+		[1.0, {"sq": -0.304, "lean": -0.423, "rise": -0.08, "head": -0.28, "lunge": -0.202}, "io"]],
+
+	"tm_hop": [
+		[0.2, {"sq": 0.2, "lean": 0.504, "air": 0.66, "lunge": 0.448, "head": 0.336}, "out"],
+		[0.7, {"sq": 0.08, "lean": 0.554, "air": 0.84, "lunge": 0.504, "head": 0.392}, "io"],
+		[1.0, {"sq": -0.24, "lean": 0.302, "air": 0}, "in"]],
+
+	"tm_cling": [
+		[0.3, {"sq": -0.144, "lean": 0.706, "lunge": 0.224, "head": 0.448, "rise": -0.02}, "io"],
+		[0.65, {"sq": -0.176, "lean": 0.725, "lunge": 0.246, "head": 0.504, "rise": -0.02}, "io"],
+		[1.0, {"sq": -0.144, "lean": 0.706, "lunge": 0.224, "head": 0.448}, "io"]],
+
+	"tm_drain": [
+		[0.3, {"sq": 0.224, "lean": 0.706, "lunge": 0.224, "head": 0.56}, "out"],
+		[1.0, {"sq": -0.144, "lean": 0.706, "lunge": 0.224, "head": 0.448}, "io"]],
+
+	"tm_jolt": [
+		[0.3, {"sq": 0.16, "lean": 0.403, "roll": 0.5, "head": 0.336, "twist": 0.4}, "out"],
+		[1.0, {"sq": -0.144, "lean": 0.706, "lunge": 0.224, "head": 0.448}, "io"]],
+
+	"tm_fling": [
+		[0.15, {"sq": 0.24, "lean": 0.403, "air": 0.9, "roll": 0.5, "head": 0.336}, "out"],
+		[0.8, {"sq": -0.08, "air": 0.2, "roll": 1.2, "tumble": TAU}, "linear"],
+		[1.0, {"sq": -0.24, "air": 0.0, "roll": 0.2}, "in"]],
+	"tm_flare": [
+		[0.4, {"sq": 0.35, "rise": 0.12, "lean": -0.1, "head": 0.1, "lunge": -0.05}, "io"],
+		[1.0, {"sq": 0.5, "rise": 0.18, "lean": -0.12, "head": 0.12, "roll": 0.12}, "io"]],
 }
 
 const CONTACT := {"bf_bite": 0.25, "gh_bite": 0.25, "gh_bite2": 0.22, "rc_stomp": 0.72, "gh_leap": 0.85, "rc_jab": 0.2, "mb_spit": 0.5, "mb_puff": 0.8,
@@ -1091,13 +1206,13 @@ const CONTACT := {"bf_bite": 0.25, "gh_bite": 0.25, "gh_bite2": 0.22, "rc_stomp"
 	"sm_bite": 0.25, "sm_snap": 0.45, "rl_lash": 0.7, "rl_throw": 0.55,
 	"bc_snip": 0.3, "bc_slam": 0.7, "bc_sweep": 0.55, "sn_lock": 0.9, "bw_bash": 0.3, "bw_pound": 0.7, "cu_bash": 0.3, "sg_swing": 0.9, "gr_rake": 0.15, "tp_snap": 0.3, "tp_jet": 0.12, "tp_burst": 0.12,
 	"rc_burst": 0.25, "mb_pop": 0.3,
-	"sp_spit": 0.45, "hs_snap": 0.3, "hs_spit": 0.12, "hs_burst": 0.12,
+	"sp_spit": 0.45, "au_spit": 0.45, "zm_sweep": 0.3, "zm_sweep2": 0.3, "zm_thrust": 0.35, "zm_throw": 0.55, "zm_slam": 0.3, "hs_snap": 0.3, "hs_spit": 0.12, "hs_burst": 0.12,
 	"gt_swipe": 0.25, "gt_slam": 0.7, "tw_smash": 0.3, "tw_rip": 0.25,
 	"rs_rake": 0.25, "rs_drag": 0.45, "vt_swipe": 0.25, "vt_slam": 0.7, "cs_rake": 0.22, "cs_drag": 0.4, "gm_flop": 0.15, "gm_lash": 0.25, "gm_stomp": 0.55,
 	"pn_swipe": 0.22, "pn_burst": 0.2, "sz_slam": 0.15,
-	"dl_swipe": 0.25, "tm_spit": 0.45, "ss_swing": 0.3, "ss_bolt": 0.5}
+	"dl_swipe": 0.25, "td_spit": 0.45, "ss_swing": 0.3, "ss_bolt": 0.5}
 
-const HOLDS := ["bf_coil", "cu_ready", "cu_plant", "cu_vent", "gh_coil", "rc_lower", "rc_curl", "sw_rear", "mb_root", "hx_tether", "sg_shield", "sg_brace", "wc_ready", "wc_order", "wc_horn", "ov_ready", "ov_order", "sm_gape", "bc_ready", "bc_crouch", "sn_aim", "bw_ready", "bw_brace", "gr_rear", "tp_ready", "tp_aim", "lev_call", "lev_rear", "rc_fuse", "mb_wilt", "sp_rear", "hs_ready", "hs_aim", "hs_dig", "bm_ready", "bm_order", "bm_horn", "bm_burrow", "gt_ready", "gt_crouch", "gt_aim", "lt_coil", "lt_cling", "rs_ready", "vt_ready", "vt_crouch", "vt_aim", "vt_croak", "sl_coil", "sl_cling", "cs_ready", "tw_ready", "tw_root", "tw_stamp", "tw_heave", "tw_stuck", "gm_swell", "gm_aim", "gm_lodged", "gm_rain", "gm_sunk", "pn_ready", "pn_crouch", "pn_stuck", "pn_gulp", "sz_flare", "sz_sweep", "sz_vent", "sz_coil", "sz_pinned", "dl_ready", "dl_crouch", "tm_pulse", "tm_pull", "ss_ready", "ss_link"]
+const HOLDS := ["bf_coil", "cu_ready", "cu_plant", "cu_vent", "gh_coil", "rc_lower", "rc_curl", "sw_rear", "mb_root", "hx_tether", "sg_shield", "sg_brace", "wc_ready", "wc_order", "wc_horn", "ov_ready", "ov_order", "sm_gape", "bc_ready", "bc_crouch", "sn_aim", "bw_ready", "bw_brace", "gr_rear", "tp_ready", "tp_aim", "lev_call", "lev_rear", "rc_fuse", "mb_wilt", "sp_rear", "hs_ready", "hs_aim", "hs_dig", "bm_ready", "bm_order", "bm_horn", "bm_burrow", "gt_ready", "gt_crouch", "gt_aim", "lt_coil", "lt_cling", "rs_ready", "vt_ready", "vt_crouch", "vt_aim", "vt_croak", "sl_coil", "sl_cling", "au_rear", "au_draw", "zm_ready", "zm_order", "zm_horn", "zm_burrow", "tm_coil", "tm_cling", "tm_flare", "cs_ready", "tw_ready", "tw_root", "tw_stamp", "tw_heave", "tw_stuck", "gm_swell", "gm_aim", "gm_lodged", "gm_rain", "gm_sunk", "pn_ready", "pn_crouch", "pn_stuck", "pn_gulp", "sz_flare", "sz_sweep", "sz_vent", "sz_coil", "sz_pinned", "dl_ready", "dl_crouch", "td_pulse", "td_pull", "ss_ready", "ss_link"]
 
 ## On-death moves: the only ones a corpse plays after "die" (see DeathEffects).
 const DEATH := ["rc_fuse", "rc_burst", "mb_wilt", "mb_pop"]
@@ -1132,11 +1247,14 @@ const BASIC := {
 	"Rootstalker": {"windup": "rs_ready", "strike": "rs_rake", "emerge": "rs_burst", "sink": "rs_sink"},
 	"Voltoad": {"windup": "vt_ready", "strike": "vt_swipe"},
 	"Splicerling": {"windup": "sl_coil", "strike": "sl_hop"},
+	"Aurorawing": {"shot": "au_spit"},
+	"Zenith Marshal": {"windup": "zm_ready", "strike": "zm_sweep"},
+	"Starmote": {"windup": "tm_coil", "strike": "tm_hop"},
 	"Cablestalker": {"windup": "cs_ready", "strike": "cs_rake", "emerge": "cs_burst", "sink": "cs_sink"},
 	"Thornwarden": {"windup": "tw_ready", "strike": "tw_smash", "block": "tw_block"},
 	"Patient Nine": {"windup": "pn_ready", "strike": "pn_swipe"},
 	"Dawn Lion": {"windup": "dl_ready", "strike": "dl_swipe"},
-	"Tidemoth": {"shot": "tm_spit"},
+	"Tidemoth": {"shot": "td_spit"},
 	"Starstag": {"windup": "ss_ready", "strike": "ss_swing", "shot": "ss_bolt"},
 }
 

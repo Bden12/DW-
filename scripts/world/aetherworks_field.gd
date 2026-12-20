@@ -68,7 +68,7 @@ const MAP := [
 	"##############M222222222....4......P............###",
 	"##############......SP......XM...S..............###",
 	"#############################################...###",
-	"####....................................#####...###",
+	"####...........................r........#####...###",
 	"####...$..............l...........l.$.G.#####...###",
 	"####......................e.............#####...###",
 	"####.....,,,,,p,,,,,,,,,,,,,,,,,,,,,,,,,,,###...###",
@@ -87,14 +87,14 @@ const MAP := [
 	"###WWWW..,......#,##################.....,......###",
 	"###......,......#,##################.....,.ffff.###",
 	"###......,....e.#,##################.....,.ffff.###",
-	"###.$..q.,......#,##################.z...,.ffff.###",
+	"###.$...q,......#,##################.z...,.ffff.###",
 	"###......,......#,##################.....,.ffff.###",
 	"###......,......#y##################.....,.ffff.###",
 	"###......,...$..#,##...........#####.....,...l..###",
 	"###.....l,......#,##...........#####.....,.....$###",
-	"###......,......#,##...........#####.....,..e...###",
-	"###......,......y,##...........#####...p.,......###",
-	"###......,......#,##...........#####.....,.l....###",
+	"###...r..,......#,##...........#####....r,..e...###",
+	"###......,......y,##...........#####.....,......###",
+	"###......,......#,##...........#####.p...,.l....###",
 	"###..g...,..p...#,#######,##########.....,..WWDW###",
 	"###......,......#,#######,##########.....,..WG.W###",
 	"###....l.,......#,#######,##########.....,..W..W###",
@@ -132,11 +132,11 @@ const PACK_AT := {
 	Vector2i(12, 36): "aw_kill_zone",     # the Gardens (coolant vents round it)
 	Vector2i(14, 12): "aw_crossfire",     # the Range
 	Vector2i(44, 22): "aw_guard",         # the Yard (Bulwarks)
-	Vector2i(39, 34): "aw_tank_row",      # the Yard's south: the swarm
+	Vector2i(37, 35): "aw_tank_row",      # the Yard's south: the swarm
 	Vector2i(30, 5): "aw_warband",        # the blast doors (an Overseer leads)
 }
 ## Each relay's guard pack (R3-09 binds them to the relays), by the guard cell.
-const GUARD_AT := {Vector2i(7, 28): "aw_conduit_ambush", Vector2i(37, 14): "aw_skirmish", Vector2i(42, 40): "aw_overflow"}
+const GUARD_AT := {Vector2i(8, 28): "aw_conduit_ambush", Vector2i(37, 14): "aw_skirmish", Vector2i(42, 40): "aw_overflow"}
 ## Coolant vents round the Gardens' kill zone (cells).
 const KILL_ZONE_VENTS := [Vector2i(11, 35), Vector2i(13, 37), Vector2i(10, 37)]
 ## Cargo containers on the Dock (cells; each a solid 5 x 2.6 x 5 m box).
@@ -172,6 +172,8 @@ var scout: Npc
 var shutters := {}
 var pack_cells := {}                    # cell -> Array[Enemy]
 var guard_packs := {}                   # guard cell -> Array[Enemy] (relay slots)
+var _run_cells := {}
+var runs: GroundsRuns                  # R3-23 (step 300): the three laser runs (grounds_runs.gd)
 var puzzles: GroundsPuzzles             # R3-09 (step 227): relays, alarm, terminals, Proving Range (grounds_puzzles.gd)
 
 
@@ -207,7 +209,22 @@ func is_blocked_char(ch: String) -> bool:
 	return "#~TvfyWD".contains(ch)
 
 
+## The cells a laser run's corridor fills (walled on both sides, entered only at its shutter), so the nav goes round them.
+func _run_cell_set() -> Dictionary:
+	if _run_cells.is_empty():
+		var starts := layout.find("r")
+		starts.sort_custom(func(a, b): return a.x < b.x)
+		for i in mini(starts.size(), GroundsRuns.HEADS.size()):
+			for k in int(GroundsRuns.LENGTH / TileLayout.CELL) + 1:
+				_run_cells[starts[i] + GroundsRuns.HEADS[i] * k] = true
+	return _run_cells
+
+
 func walkable(c: int, r: int) -> bool:
+	if _run_cell_set().has(Vector2i(c, r)):
+		return false
+	if CONTAINERS.has(Vector2i(c, r)):   # step 300: the Dock's shipping containers are solid boxes (the nav went through them)
+		return false
 	var ch := layout.at(c, r)
 	if ch == "y":
 		return shutters.has(Vector2i(c, r)) and shutters[Vector2i(c, r)].open
@@ -244,6 +261,7 @@ func _populate() -> void:
 	_signpost()
 	_build_siege()
 	puzzles = GroundsPuzzles.build(self)   # step 227 (R3-09): last, so it sees the packs, the gate and the keep-clear list
+	runs = GroundsRuns.build(self)         # step 300 (R3-23): needs the relays, so it follows the puzzles
 
 
 ## The lab's own events join the common ones (step 227): no meteors or travellers inside the fence.
@@ -550,7 +568,7 @@ func _build_dome() -> void:
 const VERDIGRIS := Color(0.3, 0.5, 0.42)
 const MOSS := Color(0.14, 0.22, 0.11)
 const AETHER_LIGHT := Color(0.62, 0.9, 0.84)
-const DRESS_KEEP_GLYPHS := ["p", "q", "e", "a", "z", "G", "K", "l", "h", "N", "u", "C", "E", "w", "$", "g", "f", "y", "D", "M", "P", "S", "X", "W", "1", "2", "3", "4"]
+const DRESS_KEEP_GLYPHS := ["p", "q", "e", "a", "z", "G", "K", "l", "h", "N", "u", "C", "E", "w", "$", "g", "f", "y", "D", "M", "P", "S", "X", "W", "1", "2", "3", "4", "r"]
 const DOMELET_MAX := 6
 var _dress_pts: Array[Vector3] = []
 
@@ -808,6 +826,28 @@ func _nearest(cells: Array, to: Vector2i) -> Vector2i:
 ## The bot's route: the Dock (Scout, stone, skirmish, bloom, chest, the crane course), the Gardens (kill zone,
 ## trip zone, blooms, chests), the Range (crossfire, events, the drop-in, the west shutter walked up to from
 ## the north), the Yard (guard, tank row, trip zone, the pond course), then the doors' warband and the gate stone (the bot stops there).
+## One laser run on the route (step 300, R3-23): up to the shutter, the plate, down the corridor, the console, back out.
+## The bot walks straight lines, and each corridor has side walls: `via` is a cell outside them to go round by, on the
+## way in and on the way out.
+const RUN_VIA := [
+	{"in": Vector2i(4, 34), "out": Vector2i(8, 34)},    # Gardens: the corridor runs north from (6, 33)
+	{"in": Vector2i(30, 10), "out": Vector2i(30, 11)},  # Range: east from (31, 9)
+	{"in": Vector2i(37, 32), "out": Vector2i(42, 32)},  # Yard: south from (40, 33)
+]
+
+
+func _run_steps(out: Array, i: int) -> void:
+	out.append({"at": layout.center_v(RUN_VIA[i]["in"]), "action": "walk"})
+	out.append({"at": runs.bot_entry(i), "action": "walk"})
+	var pts := runs.bot_points(i)
+	out.append({"at": pts[0], "action": "run_plate", "i": i})
+	for k in range(1, pts.size() - 1):
+		out.append({"at": pts[k], "action": "walk"})
+	out.append({"at": pts[pts.size() - 1], "action": "run_end", "i": i})
+	out.append({"at": runs.bot_entry(i), "action": "walk"})
+	out.append({"at": layout.center_v(RUN_VIA[i]["out"]), "action": "walk"})
+
+
 func route() -> Array:
 	var l := layout
 	var out: Array = []
@@ -840,6 +880,7 @@ func route() -> Array:
 	out.append({"at": l.center_v(_nearest(l.find("z"), Vector2i(11, 24))), "action": "trip"})
 	out.append({"at": l.center_v(_nearest(l.find("g"), Vector2i(5, 21))) + west, "action": "bloom"})
 	out.append({"at": l.center_v(_nearest(l.find("$"), Vector2i(4, 28))) + front, "action": "chests"})
+	_run_steps(out, 0)   # step 300: the Gardens' laser run, before its relay lights
 	# Relay 1 (step 227): its guards, the prism puzzle (two blows), the pocket's door, the relay, a terminal
 	out.append({"at": l.center_v(Vector2i(8, 27)), "action": "pack"})
 	out.append({"at": l.center_v(Vector2i(9, 23)), "action": "solve", "i": 0})
@@ -858,6 +899,7 @@ func route() -> Array:
 	out.append({"at": l.center_v(_nearest(l.find("a"), Vector2i(32, 15))), "action": "walk"})
 	out.append({"at": l.center_v(_nearest(l.find("g"), Vector2i(38, 14))) + west, "action": "bloom"})
 	out.append({"at": l.center_v(_nearest(l.find("$"), Vector2i(36, 10))) + front, "action": "chests"})
+	_run_steps(out, 1)   # the Test Range's laser run
 	# Relay 2 (step 227): its guards, then the relay; the alarm box and a terminal on the way
 	out.append({"at": l.center_v(Vector2i(37, 12)), "action": "pack"})
 	out.append({"at": l.center_v(Vector2i(38, 10)) + Vector3(-1.8, 0, 0), "action": "relay", "i": 1})
@@ -874,7 +916,8 @@ func route() -> Array:
 	out.append({"at": l.center_v(Vector2i(41, 32)), "action": "walk"})
 	ev_near.call(Vector2i(44, 33), 3.0)
 	out.append({"at": l.center_v(_nearest(l.find("z"), Vector2i(37, 28))), "action": "trip"})
-	out.append({"at": l.center_v(_nearest(l.find("p"), Vector2i(39, 34))), "action": "pack"})
+	out.append({"at": l.center_v(_nearest(l.find("p"), Vector2i(37, 35))), "action": "pack"})
+	_run_steps(out, 2)   # the Reactor Yard's laser run
 	# Relay 3 (step 227): its guards, the breakers (A up, B up, C down), the pocket's door, the relay
 	out.append({"at": l.center_v(Vector2i(42, 38)), "action": "pack"})
 	out.append({"at": l.center_v(Vector2i(43, 35)) + Vector3(0, 0, -1.6), "action": "terminal"})

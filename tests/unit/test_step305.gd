@@ -46,12 +46,12 @@ func test_data_profiles_and_moves() -> void:
 	eq(EnemyProfiles.of("Tidemoth").special, "gravity_ring")
 	eq(EnemyProfiles.of("Starstag").special, "constellation")
 	near(float(EnemyProfiles.of("Dawn Lion").glare_time), 1.5)
-	for a in ["dl_ready", "dl_swipe", "dl_crouch", "dl_leap", "dl_land", "tm_spit", "tm_pulse", "tm_pull", "tm_rest",
+	for a in ["dl_ready", "dl_swipe", "dl_crouch", "dl_leap", "dl_land", "td_spit", "td_pulse", "td_pull", "td_rest",
 			"ss_ready", "ss_swing", "ss_bolt", "ss_link", "ss_rest"]:
 		check(EnemyMoves.KEYS.has(a), "%s is keyed" % a)
-	for a in ["dl_ready", "dl_crouch", "tm_pulse", "tm_pull", "ss_ready", "ss_link"]:
+	for a in ["dl_ready", "dl_crouch", "td_pulse", "td_pull", "ss_ready", "ss_link"]:
 		check(a in EnemyMoves.HOLDS, "%s is a held tell" % a)
-	for a in ["dl_swipe", "tm_spit", "ss_swing", "ss_bolt"]:
+	for a in ["dl_swipe", "td_spit", "ss_swing", "ss_bolt"]:
 		check(EnemyMoves.CONTACT.has(a), "%s lands on its contact frame" % a)
 	for s in ["lion_roar", "lion_pounce", "glare_hum", "glare_burn", "moth_hum", "moth_pulse", "stag_call",
 			"star_node_charge", "constellation_zap", "star_node_break"]:
