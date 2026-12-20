@@ -115,6 +115,8 @@ const SOUNDS := {
 	"sand_pour": 1.6, "sand_heartbeat": 0.5, "sand_drag": 1.6, "slab_crack": 0.5, "sand_ripple": 1.0,
 	# Step 306 (R4-11, GDD 14 Moon set): the well's rising pull, the bridge's chime (and its fading), the tide's roll.
 	"moon_well": 2.0, "moon_chime": 1.0, "moon_gone": 0.8, "moon_tide": 1.4,
+	# Step 313 (R4-10, GDD 14 Sun set): the beam firing, a flare charging and erupting.
+	"sun_beam": 0.7, "sun_flare_warn": 1.0, "sun_flare": 1.0,
 	"geyser_rumble": 1.2, "geyser_burst": 1.3, "spore_hiss": 0.95, "spore_burst": 0.9,
 	"step_mire": 0.3,
 	# Step 305 (R4-09): the Royal guards. A lion's roar and pounce, its glare hum and burn; a moth's hum and
@@ -704,6 +706,20 @@ static func render(name: String, variant: int = 0) -> PackedFloat32Array:
 			_thump(buf, j.call(110.0), 50.0, j.call(0.18), 0.6)
 			_sweep_air(buf, rng, 0.0, j.call(1.3, 0.03), j.call(900.0), j.call(2800.0), 0.4)
 			_noise_band(buf, rng, 0.1, j.call(0.9), 200.0, 1400.0, 0.3)
+		"sun_beam":
+			# Light firing: a bright zap-hiss and a high ringing tone.
+			_transient(buf, rng, j.call(0.004), 6000.0, 0.6)
+			_chirp(buf, 0.0, j.call(2400.0), j.call(900.0), 0.3, 0.35)
+			_sweep_air(buf, rng, 0.0, j.call(0.5), j.call(6000.0), j.call(2500.0), 0.3)
+		"sun_flare_warn":
+			# A flare building: a tone sliding up and a rising crackle.
+			_swell(buf, 0.0, j.call(0.95, 0.04), 0.5, j.call(180.0), j.call(520.0), 1.0, 0.5)
+			_sweep_air(buf, rng, 0.0, j.call(0.95, 0.03), j.call(1200.0), j.call(5000.0), 0.3)
+		"sun_flare":
+			# The eruption: a hard whump and a roaring hiss that falls away.
+			_transient(buf, rng, 0.005, 2500.0, 0.8)
+			_thump(buf, j.call(80.0), 35.0, j.call(0.22), 0.9)
+			_sweep_air(buf, rng, 0.0, j.call(0.9), j.call(6500.0), j.call(1200.0), 0.5)
 		"geyser_burst":
 			# The eruption: a deep whump, a roaring hiss that falls away, water pattering down.
 			_transient(buf, rng, 0.006, 1800.0, 0.8)
