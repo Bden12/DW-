@@ -44,6 +44,7 @@ const ROLES := {
 	"Voltoad": "brute", "Splicerling": "swarm", "Cablestalker": "emerger",   # step 222: evolved experiments (region 3)
 	"Cloudmaw": "emerger", "Starshell Sentinel": "brute", "Skyrake": "swarm",   # step 311: Ascended batch 1 (region 4)
 	"Aurorawing": "ranged", "Zenith Marshal": "commander", "Starmote": "swarm",   # step 304: Ascended batch 2 (region 4)
+	"Comet Toad": "brute", "Voidstalker": "emerger", "Prism Sentry": "ranged",   # step 312: Ascended batch 3 (region 4)
 }
 ## Region 2's own kinds (steps 125-128): met in Gloamfen and Blightroot Hollow, not in Saltmere or
 ## the Spire. The region 1 bot (`--full`, `--spire`) does not expect to meet them; a new region 2 kind
@@ -52,7 +53,7 @@ const REGION2_KINDS := ["Gloomtoad", "Leechling", "Rootstalker", "Sporewing", "H
 ## Region 3's own kinds met so far (R3-07; R3-05/06 add the robots): the Aetherworks Grounds and the Crucible.
 const REGION3_KINDS := ["Voltoad", "Splicerling", "Cablestalker", "Overseer", "Guard Drone", "Repair Drone", "Sentry", "Bulwark"]
 ## Region 4's own kinds met so far (R4-07; R4-06/08/09 add the rest). Not in any region 1-3 recipe.
-const REGION4_KINDS := ["Cloudmaw", "Starshell Sentinel", "Skyrake", "Aurorawing", "Zenith Marshal", "Starmote"]
+const REGION4_KINDS := ["Cloudmaw", "Starshell Sentinel", "Skyrake", "Aurorawing", "Zenith Marshal", "Starmote", "Comet Toad", "Voidstalker", "Prism Sentry"]
 const COST := {
 	"swarm": 0.5, "skirmisher": 1.0, "emerger": 1.0, "ranged": 1.5, "caster": 1.5, "mimic": 1.5,
 	"brute": 2.0, "support": 2.0, "commander": 3.0, "underling": 1.5,
@@ -478,7 +479,7 @@ static func roots_allowed(waves_in: Array, mode: int) -> bool:
 		return true
 	for w in waves_in:
 		for e in w:
-			if e.kind == "Rootstalker" or e.kind == "Cablestalker":
+			if e.kind == "Rootstalker" or e.kind == "Cablestalker" or e.kind == "Voidstalker":
 				return false
 	return true
 

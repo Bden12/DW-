@@ -1,4 +1,4 @@
-"""Region 1's monsters, redrawn (step 317; design sheet docs/art/concepts/region1_monsters.md).
+"""Region 1's monsters, redrawn (step 319; design sheet docs/art/concepts/region1_monsters.md).
 
 Same contract as build_creatures.py (joints of rig.json, Godot coordinates in the joint's space), plus a
 painted hide: every builder ends with c.paint_hide, whose vertex colour multiplies the slot colours and

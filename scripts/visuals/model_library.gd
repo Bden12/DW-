@@ -25,7 +25,7 @@ const ELEMENT_PALETTE := {
 const IDS: Array[StringName] = [&"cindrel", &"pyrefang", &"magmaul", &"gristlehop", &"mirebulb",
 	&"rustcarapace", &"stormwing", &"hexlantern", &"sluiceguard", &"spire_leviathan", &"warcaller",
 	&"siltmaw", &"reedlash", &"brinecrab_sentinel", &"gullrake", &"tidepot", &"warden", &"mender",
-	&"sporewing", &"hollowstump", &"bogmarshal", &"gloomtoad", &"brood_frog", &"leechling", &"rootstalker", &"voltoad", &"splicerling", &"cablestalker", &"cloudmaw", &"starshell_sentinel", &"skyrake", &"aurorawing", &"zenith_marshal", &"starmote", &"thornwarden", &"gloam_matriarch", &"sentry", &"bulwark", &"overseer", &"guard_drone", &"repair_drone", &"patient_nine", &"specimen_zero", &"custodian", &"dawn_lion", &"tidemoth", &"starstag"]
+	&"sporewing", &"hollowstump", &"bogmarshal", &"gloomtoad", &"brood_frog", &"leechling", &"rootstalker", &"voltoad", &"splicerling", &"cablestalker", &"cloudmaw", &"starshell_sentinel", &"skyrake", &"aurorawing", &"zenith_marshal", &"starmote", &"thornwarden", &"gloam_matriarch", &"sentry", &"bulwark", &"overseer", &"guard_drone", &"repair_drone", &"patient_nine", &"specimen_zero", &"comet_toad", &"voidstalker", &"prism_sentry", &"custodian", &"dawn_lion", &"tidemoth", &"starstag"]
 
 ## People (NPCs, step 301): skinned bodies on a skeleton with their own animator (PersonModel), from
 ## tools/blender/build_people.py.
@@ -171,7 +171,7 @@ func _dress(scene: PackedScene) -> void:
 	art.free()
 
 
-## Step 317: creatures with a painted hide. Their glb carries baked shading as vertex colour (kit.py
+## Step 319: creatures with a painted hide. Their glb carries baked shading as vertex colour (kit.py
 ## paint_hide), and each slot gets a surface: [colour or null (keep the slot's own), tiles per metre (low y =
 ## streaks: fur, cloth), bump, roughness, metallic]. Still the tracked StandardMaterial3Ds, so variant
 ## tints, affinities and hit flashes work as before.
@@ -1548,6 +1548,34 @@ func _r_starmote() -> void:
 	part(model.hips, "cyl", Vector3(0.06, 0.34, 0.06), Vector3(0, 0.16, 0.02), glow, Vector3(90, 0, 0))
 	for v in [Vector3(0.1, 0.22, 0.05), Vector3(-0.1, 0.22, 0.05), Vector3(0.0, 0.24, -0.1)]:
 		part(model.hips, "tip", Vector3(0.04, 0.12, 0.04), v, accent)
+
+
+## Comet Toad (step 312, R4-08) — evolved Voltoad: the same rig, a cracked star-iron shell on the back in place of
+## the capacitor, a tail of gold-white ember streaks and a glowing seam.
+func _r_comet_toad() -> void:
+	_r_gloomtoad()
+	part(model.hips, "ball", Vector3(0.5, 0.3, 0.56), Vector3(0, 0.62, 0.14), dark)         # the shell
+	part(model.hips, "box", Vector3(0.05, 0.06, 0.5), Vector3(0, 0.78, 0.14), glow)         # its seam
+	for i in 3:
+		part(model.hips, "tip", Vector3(0.05, 0.4, 0.05), Vector3((i - 1) * 0.14, 0.5, 0.52), accent, Vector3(80, 0, (i - 1) * 14))   # streaks
+
+
+## Voidstalker (step 312, R4-08) — evolved Cablestalker: the same rig, moon-pale, a ring of cold light on the
+## chest and long trailing strands.
+func _r_voidstalker() -> void:
+	_r_rootstalker()
+	part(model.hips, "ball", Vector3(0.22, 0.04, 0.22), Vector3(0, 0.3, -0.35), glow, Vector3(90, 0, 0))   # the moon ring
+	for i in 3:
+		part(model.hips, "tip", Vector3(0.04, 0.5, 0.04), Vector3((i - 1) * 0.2, 0.7, 0.36), accent, Vector3(60, 0, (i - 1) * 24))
+
+
+## Prism Sentry (step 312, R4-08) — evolved Sentry: the same rig; a crystal lens ring round the muzzle and
+## faceted prism fins on the housing.
+func _r_prism_sentry() -> void:
+	_r_sentry()
+	part(model.head, "ball", Vector3(0.34, 0.34, 0.06), Vector3(0, 0.1, -0.42), glow)       # the lens
+	for side in [1.0, -1.0]:
+		part(model.head, "tip", Vector3(0.08, 0.5, 0.08), Vector3(0.3 * side, 0.4, 0.0), accent, Vector3(0, 0, -20 * side))
 
 
 ## Bogmarshal (step 126) — evolved Warcaller: the same rig (legs, arms, head, staff), a hunched,

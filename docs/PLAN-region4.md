@@ -286,11 +286,11 @@ are built as reusable units** (row R4-04), because the master calls them.
 | R4-05 | A | **Look sheet:** sky-isle terrain, cloud sea, aurora, star-glass trees, art README entries, palette above | `creature-model`, art README | – | `render.sh` Vulkan | medium | ✅ step 299 |
 | R4-06 | **B Cast** | Ascended batch 1: Cloudmaw, Starshell Sentinel, Skyrake | `enemy-kind`, `creature-model`, `creature-animation`, `sfx` | R4-02 (shell pull) | unit + `anim_sheet` + `hitbox_audit` 0 | medium | ✅ step 311 (Cloudmaw breach never shoves; Starshell shell reflects shots, the Starhook pull tears it off: Exposed 4 s; Skyrake crosses on Hard; `Ascended1`, `ShellPlate`, `Starhook.pick_pull`) |
 | R4-07 | B | Ascended batch 2: Aurorawing, Zenith Marshal, Starmote | same | – | same | medium | ✅ step 304 (aurora curtains, aspect banner, star flare; placed by R4-13 recipes: `Encounter.REGION4_KINDS`) |
-| R4-08 | B | Ascended batch 3: Comet Toad, Voidstalker, Prism Sentry | same | R4-03 (mirrors) | same | medium | ⬜ |
+| R4-08 | B | Ascended batch 3: Comet Toad, Voidstalker, Prism Sentry | same | R4-03 (mirrors) | same | medium | ✅ step 312 (comet drop + crater anchor, edge-stopped drag, mirror beam with Blind and backfire; `Encounter.REGION4_KINDS`) |
 | R4-09 | B | Royal guards: Dawn Lion, Tidemoth, Starstag | same | – | same | medium | ✅ step 305 (moves in `royal_guards.gd`; placement waits for the sanctums) |
 | R4-10 | **C Hazards** | Sun set: sunbeam + mirrors, glare zone, solar flare; gallery; minimap shapes | `dungeon` (step 3), GDD 14 | R4-03 | unit + `hazard_gallery` | medium | ✅ step 313 (`SunHazard`, `DungeonBase._sun`; placed by the Dawn Sanctum, R4-15) |
 | R4-11 | C | Moon set: gravity well, moonlight bridge, tide ring, low gravity (course sizing test) | same | – | same | medium | ✅ step 306 |
-| R4-12 | C | Star set: falling star (crater anchors), constellation lines; cloud gap and updraft | same | R4-02 | same | medium | ⬜ |
+| R4-12 | C | Star set: falling star (crater anchors), constellation lines; cloud gap and updraft | same | R4-02 | same | medium | ✅ step 314 |
 | R4-13 | **D Field** | Skyreach Isles: map, hub, the Starhook trial, spokes, packs, events, chests, NPC, waystones, side isles | `field-area` | R4-01, R4-02 | `--region skyreach` | big | ⬜ |
 | R4-14 | D | Portal entry (listed after the Crucible's clear; goals) | `region` (`portal-entry.md`) | R4-13 | `--smoke` | small | ⬜ |
 | R4-15 | **E Sanctums** | Dawn Sanctum (map, puzzles, hazards, secrets, ambush) | `dungeon` | R4-10, R4-13 | `--region skyreach --at sun` | big | ⬜ |

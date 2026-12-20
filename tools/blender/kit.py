@@ -584,7 +584,7 @@ class Creature:
         "claw" slot) are meshed apart on the fine grid so small points stay sharp. `spikes`: more
         slots whose tips become crisp low-poly cones (mane tufts, shell spikes) instead of clay."""
         self.sculpts.append((self.origin(joint), sc))
-        tris = int(tris * self.detail)   # step 317: finer grids for the redrawn monsters
+        tris = int(tris * self.detail)   # step 319: finer grids for the redrawn monsters
         cell /= math.sqrt(self.detail)
         max_cell = max_cell / math.sqrt(self.detail) if max_cell else None
         detail = Sculpt("claw")
@@ -710,7 +710,7 @@ class Creature:
         return self.balls(joint, "eyes", items, segs)
 
     def paint_hide(self, tones):
-        """Step 317: bakes shading into a vertex colour that multiplies the slot's own colour in game
+        """Step 319: bakes shading into a vertex colour that multiplies the slot's own colour in game
         (ModelLibrary.HIDES turns it on): contact shadow between all parts, worn edges, a little
         darkness towards the ground and the slot's mottling. tones = {slot: (dark tint rgb 0-1,
         (x, y, z) noise frequency)}; the colour runs from the tint to white. Call it after the last part."""

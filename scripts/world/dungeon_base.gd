@@ -26,6 +26,7 @@ signal trial_finished(won: bool)
 signal hazard_hit(hazard: FloorHazard, player: PlayerController, amount: float)
 signal laser_hit(laser: LaserHazard, player: PlayerController, amount: float)
 signal moon_hit(hazard: MoonHazard, player: PlayerController, amount: float)
+signal star_hit(hazard: StarHazard, player: PlayerController, amount: float)
 signal sun_hit(hazard: SunHazard, player: PlayerController, amount: float)
 ## Loot to roll at a spot (the scene rolls `table`): a smashed urn ("urn"), or a Tidepot that died
 ## in place of a chest ("chest").
@@ -114,6 +115,8 @@ var hazards: Array[FloorHazard] = []
 ## Region 3's lasers (LaserHazard), listed beside `hazards`.
 var lasers: Array[LaserHazard] = []
 var moons: Array[MoonHazard] = []
+## Region 4's Star set (StarHazard), listed beside `moons`.
+var stars: Array[StarHazard] = []
 var suns: Array[SunHazard] = []
 ## Minimap shapes: {"rect": Rect2 (x, z, width, depth), "kind": String, "seen": bool}
 var map_rects: Array = []
@@ -241,6 +244,16 @@ func _moon(h: MoonHazard) -> MoonHazard:
 	add_child(h)
 	h.hurt.connect(func(p, amount): moon_hit.emit(h, p, amount))
 	moons.append(h)
+	var f := h.footprint()
+	_map_rect(Vector3(f.get_center().x, 0, f.get_center().y), f.size, h.map_kind())
+	return h
+
+
+## A Star-set hazard (GDD 14, region 4) added as a child with its map footprint; `star_hit` reports its hits.
+func _star(h: StarHazard) -> StarHazard:
+	add_child(h)
+	h.hurt.connect(func(p, amount): star_hit.emit(h, p, amount))
+	stars.append(h)
 	var f := h.footprint()
 	_map_rect(Vector3(f.get_center().x, 0, f.get_center().y), f.size, h.map_kind())
 	return h

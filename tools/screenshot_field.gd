@@ -12,7 +12,7 @@ extends SceneTree
 ##   meteor / elite / traveler — the random events (all four are forced on for screenshots)
 ##   guard / parry — the shield up against a pack Gristlehop; the moment a parry lands
 ##   affinities — the four colour variants in a row on the meadow (GDD 17 B), a plain one on the left
-##   kinds  — monster models in a row on the meadow in the game's light (KINDS="Gristlehop,Mirebulb", step 317)
+##   kinds  — monster models in a row on the meadow in the game's light (KINDS="Gristlehop,Mirebulb", step 319)
 ##   aerial — the whole field from high above (camera pulled far back); gf_aerial for Gloamfen
 ##   top    — a straight-down map shot of the whole field (orthographic, no fog/mist, no HUD);
 ##            gf_top for Gloamfen. TOP_PITCH=60 tilts it; TOP_ZOOM=2 zooms in on the centre

@@ -58,9 +58,9 @@ func _ready() -> void:
 	add_child(body)
 	# The sign: a blade over the stall, turned to face the camera's way (world +z) whichever way
 	# the stall faces, so every name reads from the walkway.
-	sign = HoloSign.make(display_name, ICONS.get(vendor_id, "none"), color.lightened(0.15), 2.2)
-	sign.position = Vector3(0, 3.25, -1.15)
-	sign.rotation.y = -rotation.y
+	sign = HoloSign.make(display_name, ICONS.get(vendor_id, "none"), color.lightened(0.15), 3.4 if vendor_id == &"shardkeeper" else 2.8)
+	sign.position = Vector3(0, 3.9 if vendor_id == &"curio" else 3.25, -1.15)   # over the tent's finial
+	sign.rotation = Vector3(HoloSign.LEAN, -rotation.y, 0)
 	add_child(sign)
 	_add_keeper(w)
 	_add_moving()
@@ -161,6 +161,8 @@ func _process(delta: float) -> void:
 			near = true
 	if near and not _near:
 		greet()
+	if near != _near and sign:
+		sign.set_lit(near)
 	_near = near
 
 
