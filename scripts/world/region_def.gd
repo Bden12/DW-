@@ -212,7 +212,7 @@ static func aetherworks() -> RegionDef:
 
 
 ## Region 4: the Skyreach Isles, three Royal sanctums and the Orrery Citadel (docs/PLAN-region4.md, row R4-01,
-## step 299). Unlisted until its last step; the bot reaches it with `--region skyreach`. The field is a
+## step 302). Unlisted until its last step; the bot reaches it with `--region skyreach`. The field is a
 ## placeholder until R4-13 and the dungeons' scripts are null until R4-15..21; `dungeons` holds the four and
 ## the single-dungeon fields name the citadel, so TestArena's "dungeon not built yet" path covers it.
 static func skyreach() -> RegionDef:

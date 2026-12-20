@@ -1,5 +1,5 @@
 extends TestCase
-## Step 299 (plan row R4-01): region 4's framework: its RegionDef with three sanctums and the citadel
+## Step 302 (plan row R4-01): region 4's framework: its RegionDef with three sanctums and the citadel
 ## (DungeonDef), records ids, seals as quests_done flags, the level bonus per mode, the unlock after the
 ## Crucible and the bot's entry fixture. The field is a placeholder until R4-13.
 

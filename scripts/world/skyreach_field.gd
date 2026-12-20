@@ -1,6 +1,6 @@
 class_name SkyreachField
 extends FieldArea
-## Region 4's field, the Skyreach Isles (docs/PLAN-region4.md row R4-01, step 299): a PLACEHOLDER yard until
+## Region 4's field, the Skyreach Isles (docs/PLAN-region4.md row R4-01, step 302): a PLACEHOLDER yard until
 ## R4-13 builds the hub isle, the Starhook trial and the three sanctum isles. It carries the region's
 ## constants (ids, names, bands, the sanctums and the citadel's DungeonDefs live in RegionDef.skyreach).
 
