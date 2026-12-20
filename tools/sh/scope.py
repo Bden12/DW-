@@ -43,7 +43,7 @@ RULES = [
      ["region aetherworks at dungeon"], "the Crucible's mini-boss Patient Nine (starts at the Crucible)"),
     (r"custodian",
      ["region aetherworks at dungeon"], "the Crucible's mini-boss the Custodian (starts at the Crucible)"),
-    (r"aetherworks|crucible|robot_|sentry_line|prototype_module|overseer|drone|/lab_|lab_terminal",
+    (r"aetherworks|crucible|robot_|sentry_line|prototype_module|overseer|(?<!camp_)drone|/lab_|lab_terminal",
      ["region aetherworks"], "region 3 (Aetherworks, the Crucible, robots; the Crucible has no --at start yet)"),
     (r"skyreach|dungeon_def|sanctum|orrery",
      ["region skyreach"], "region 4 (Skyreach field, its sanctums and the citadel; placeholder field until R4-13)"),

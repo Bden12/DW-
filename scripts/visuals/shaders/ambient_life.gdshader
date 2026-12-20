@@ -14,6 +14,7 @@ render_mode cull_disabled, depth_prepass_alpha, shadows_disabled;
 uniform int kind = 0;
 uniform vec4 color : source_color = vec4(1.0);
 uniform float emit = 0.0;
+uniform float soft = 0.0;   // 1 = a round speck with a soft edge instead of the whole quad (the camp's motes)
 
 varying float fade;
 
@@ -85,6 +86,6 @@ void vertex() {
 void fragment() {
 	ALBEDO = color.rgb;
 	EMISSION = color.rgb * emit * fade;
-	ALPHA = color.a * fade;
+	ALPHA = color.a * fade * mix(1.0, smoothstep(0.5, 0.1, length(UV - 0.5)), soft);
 	ROUGHNESS = 0.8;
 }

@@ -8,6 +8,10 @@ extends Node3D
 ## with glowing aether conduits, pylons with light strips, and pieces from the camp's prop kit
 ## (PropKit, built in Blender by tools/blender/build_props.py): a stall of its own shape for each
 ## service with a holo sign and a keeper, crates and canisters, conduit runs, a lit skirting.
+## Step 309 made it a place: a deck laid out by district with the aether spring running under glass
+## (camp_deck.gdshader), real planting, banners and pennants, the frontier outside the walls
+## (CampDressing), service drones (CampDrones), people passing through (CampFolk), a map on the holo
+## table, and the first things the camp gains as you progress.
 ## The layout, 56 x 40 m: the Realm Portal on its dais in the middle of the central plaza, inside
 ## the deck's ring of light (you arrive in front of it), the holo table in the north square, the
 ## Market street to the west (Disk, Chip, Armory, Arms Dealer facing each other), the Services
@@ -35,6 +39,7 @@ const HOOKS := {
 	"growth_lights": Vector3(0, 0, 0),          # lights that come on round the plaza
 }
 const WALL_H := 2.5
+const DECK := "res://scripts/visuals/shaders/camp_deck.gdshader"
 ## Colours. The glow is aether blue (blue: safe and friendly); nothing glows red.
 const THEME := {
 	"deck": Color(0.5, 0.54, 0.58), "deck_dark": Color(0.43, 0.47, 0.52),
@@ -42,8 +47,34 @@ const THEME := {
 	"apron": Color(0.27, 0.3, 0.34), "apron_dark": Color(0.23, 0.26, 0.3),
 	"trim": Color(0.2, 0.22, 0.26), "glow": Color(0.3, 0.75, 1.0),
 	"cargo": [Color(0.36, 0.46, 0.56), Color(0.62, 0.6, 0.52), Color(0.32, 0.4, 0.38)],
-	"tower": Color(0.24, 0.27, 0.32),
+	"tower": Color(0.3, 0.33, 0.38),
 }
+## The relay towers outside the walls: [foot, size of the shaft].
+const TOWERS := [
+	[Vector3(-31, 0, -31), Vector3(5, 13, 5)], [Vector3(-13, 0, -35), Vector3(4.5, 19, 4.5)],
+	[Vector3(10, 0, -33), Vector3(5.5, 12, 5)], [Vector3(26, 0, -36), Vector3(5, 17, 5)],
+	[Vector3(-43, 0, -10), Vector3(4.5, 8, 5)], [Vector3(43, 0, -6), Vector3(4.5, 8, 4.5)],
+]
+## Who is passing through: [model, name, place, its companion's index, lines per camp stage]. Pairs
+## face each other; the first of a pair starts the talking.
+const FOLK := [
+	[&"scout_wren", "Wren", Vector3(-2.6, 0, -12.9), 1, [
+		["The table draws what our scouts have walked. The tall spike is the Drowned Spire.", "Out past the portal it is all meadow and salt water. Keep to the track until you know the packs."],
+		["You cleared the Spire? Look, the table redrew itself. That spike used to flicker.", "They hung a banner for it, right above us. Not bad for a newcomer."],
+		["Hard mode, and back in one piece. I have stopped giving you directions."]]],
+	[&"scout_imre", "Imre", Vector3(-1.5, 0, -11.9), 0, [
+		["A waystone remembers you once you have touched it. Find the one by the Spire's gate.", "Wren says the Spire hums. I say Wren needs sleep."],
+		["The Leviathan's likeness stands over there. The real one was bigger, I hope.", "It does hum. I heard it stop the day you came back."],
+		["New lights round the plaza. The Shardkeeper says the spring is running stronger."]]],
+	[&"traveler", "Maro", Vector3(-17.2, 0, 5.4), 3, [
+		["I trade a little, walk a lot. The stalls here are fairer than most.", "Sell what you do not carry. A full bag is a slow bag."],
+		["Word travels. They were talking about you two valleys over."],
+		["If you ever sell that gear, find me first."]]],
+	[&"scout", "Tamsin", Vector3(-18.6, 0, 6.2), 2, [
+		["Off duty. If something growls, ask Wren.", "Those drones have dropped one crate this month. It was mine."],
+		["Off duty, and celebrating. The Spire has been a thorn in us for years."],
+		["I used to guard this camp. Now I think you do."]]],
+]
 
 var vendors: Array[Vendor] = []
 var portal: RealmPortal
@@ -51,7 +82,6 @@ var portal: RealmPortal
 var engine := DistortionEngine.new()
 ## The four perimeter walls (collision), for tests.
 var walls: Array[StaticBody3D] = []
-var _deck: ShaderMaterial
 var _plate: ShaderMaterial
 var _trim: StandardMaterial3D
 var _glow: StandardMaterial3D
@@ -64,18 +94,22 @@ var _growth: Array = []   # [node, min_stage]
 var _plaque_label: Label3D
 
 signal grown(stage: int)
+## Someone in camp said something (the scene shows it).
+signal folk_spoke(text: String)
+
+var folk: Array[CampFolk] = []
+var _dress: CampDressing
 
 
 func _ready() -> void:
-	_deck = EnvMaterials.tech_panel(THEME.deck, THEME.deck_dark, THEME.glow, 2.0, 0.1, 2.2, 0.28)
 	_plate = EnvMaterials.tech_panel(THEME.wall, THEME.wall_dark, THEME.glow, 1.25, 0.0, 0.0, 0.4)
 	_trim = EnvMaterials.flat(THEME.trim, Color.BLACK, 0.0, 0.4, 0.2)
 	_glow = EnvMaterials.flat(THEME.glow, THEME.glow, 2.6)
 	var c := ORIGIN
-	LevelGeometry.floor_rect(self, c, SIZE, THEME.deck, _deck)
+	_dress = CampDressing.new(self)
+	LevelGeometry.floor_rect(self, c, SIZE, THEME.deck, EnvMaterials.shader_material(DECK, {"origin": Vector2(c.x, c.z)}))
 	_build_apron()
 	_build_walls()
-	_build_walkways()
 	_build_centre()
 	_build_greenery()
 	_build_cargo()
@@ -83,6 +117,15 @@ func _ready() -> void:
 	_build_street_signs()
 	_build_kit()
 	_build_hooks()
+	_build_streets()
+	_build_folk()
+	_build_growth()
+	_dress.motes(c)
+	_dress.flush()
+	var drones := CampDrones.new()
+	drones.name = "Drones"
+	drones.position = c
+	add_child(drones)
 	# Market: two rows facing each other across a street; Services the same on the east.
 	var stalls := [
 		[&"disk_shop", "Disk Shop", Color(0.4, 0.8, 0.4), c + Vector3(-23, 0, -6), PI / 2],
@@ -155,6 +198,8 @@ func apply_progress(p: PlayerProgress) -> void:
 	stage = stage_of(p)
 	if _plaque_label:
 		_plaque_label.text = plaque_text(p)
+	for f in folk:
+		f.set_stage(stage)
 	for g in _growth:
 		if is_instance_valid(g[0]):
 			(g[0] as Node3D).visible = stage >= int(g[1])
@@ -208,10 +253,11 @@ func _mesh(pos: Vector3, size: Vector3, mat: Material, shadow := true) -> MeshIn
 	return m
 
 
-## The station deck the camp sits on, so the ground carries on past the walls.
+## A concrete footing round the walls, and the frontier beyond it.
 func _build_apron() -> void:
-	var apron := EnvMaterials.tech_panel(THEME.apron, THEME.apron_dark, THEME.glow, 4.0, 0.06, 1.8, 0.35)
-	_mesh(ORIGIN + Vector3(0, -0.56, 0), Vector3(150, 1.0, 120), apron, false)
+	var apron := EnvMaterials.tech_panel(THEME.apron, THEME.apron_dark, THEME.glow, 3.0, 0.0, 0.0, 0.35)
+	_mesh(ORIGIN + Vector3(0, -0.54, 0), Vector3(SIZE.x + 9, 1.0, SIZE.y + 8), apron, false)
+	_dress.outskirts(ORIGIN)
 
 
 func _build_walls() -> void:
@@ -253,54 +299,56 @@ func _pylon(at: Vector3, inward: Vector3) -> void:
 	_mesh(face + Vector3(0, 1.75, 0), strip, _glow, false)
 
 
-## A ring of light set into the deck round the portal, and the holo table in the north square.
+## The holo table in the north square, and the shards turning slowly round the portal.
 func _build_centre() -> void:
 	var c := ORIGIN
-	var ring := MeshInstance3D.new()
-	var tm := TorusMesh.new()
-	tm.inner_radius = 5.4
-	tm.outer_radius = 5.6
-	tm.rings = 48
-	ring.mesh = tm
-	ring.scale = Vector3(1, 0.05, 1)
-	ring.position = c + Vector3(0, 0.005, 0)
-	ring.material_override = EnvMaterials.flat(THEME.glow, THEME.glow, 1.6)
-	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(ring)
+	var orbit := Node3D.new()
+	orbit.name = "Shards"
+	orbit.position = c
+	add_child(orbit)
+	var shard := CylinderMesh.new()   # a shard is two of these, base to base
+	shard.top_radius = 0.0
+	shard.bottom_radius = 0.16
+	shard.height = 0.62
+	shard.radial_segments = 5
+	shard.rings = 1
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = shard
+	mm.instance_count = 18
+	for i in 9:
+		var a := TAU * i / 9.0
+		var at := Vector3(cos(a) * 4.9, 2.4 + 1.1 * sin(a * 2.0) + 0.35 * (i % 2), sin(a) * 4.9)
+		var b := Basis(Vector3.UP, a) * Basis(Vector3.RIGHT, 0.3 * (1.0 if i % 2 == 0 else -1.0)) * Basis.from_scale(Vector3.ONE * (0.8 + 0.25 * (i % 3)))
+		mm.set_instance_transform(i * 2, Transform3D(b, at + b * Vector3(0, 0.31, 0)))
+		mm.set_instance_transform(i * 2 + 1, Transform3D(b * Basis(Vector3.RIGHT, PI), at - b * Vector3(0, 0.31, 0)))
+	var shards := MultiMeshInstance3D.new()
+	shards.multimesh = mm
+	shards.material_override = PropKit.material("crystal")
+	shards.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	orbit.add_child(shards)
+	orbit.create_tween().set_loops().tween_property(orbit, "rotation:y", TAU, 48.0).from(0.0)
 	# The table, in the north square on a raised pad: a short pedestal (solid) with a turning
 	# hologram of a crystal above it.
 	c = TABLE_AT
 	PropKit.place(self, &"deck_plate", Transform3D(Basis.from_scale(Vector3(1.6, 1.0, 1.6)), c))
 	var body := LevelGeometry.box(self, c + Vector3(0, 0.45, 0), Vector3(1.8, 0.9, 1.8), THEME.wall, _plate)
 	body.rotation.y = PI / 4
-	_mesh(c + Vector3(0, 0.93, 0), Vector3(1.6, 0.06, 1.6), _glow, false).rotation.y = PI / 4
+	_mesh(c + Vector3(0, 0.92, 0), Vector3(1.86, 0.05, 1.86), _glow, false).rotation.y = PI / 4
+	_mesh(c + Vector3(0, 0.95, 0), Vector3(1.78, 0.05, 1.78), _trim, false).rotation.y = PI / 4
+	# The map it projects: a round of the frontier in relief, turning.
 	var holo := MeshInstance3D.new()
-	var prism := CylinderMesh.new()
-	prism.top_radius = 0.0
-	prism.bottom_radius = 0.55
-	prism.height = 0.9
-	prism.radial_segments = 6
-	holo.mesh = prism
-	var hm := StandardMaterial3D.new()
-	hm.albedo_color = Color(THEME.glow.r, THEME.glow.g, THEME.glow.b, 0.45)
-	hm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	hm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	hm.emission_enabled = true
-	hm.emission = THEME.glow
-	hm.emission_energy_multiplier = 1.5
-	holo.material_override = hm
+	holo.name = "HoloMap"
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(3.4, 3.4)
+	pm.subdivide_width = 60
+	pm.subdivide_depth = 60
+	holo.mesh = pm
+	holo.material_override = EnvMaterials.shader_material("res://scripts/visuals/shaders/holo_relief.gdshader", {})
 	holo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	holo.position = c + Vector3(0, 1.95, 0)
+	holo.position = c + Vector3(0, 1.3, 0)
 	add_child(holo)
-	# Its lower half: the same point, upside down (a double-ended crystal).
-	var low := MeshInstance3D.new()
-	low.mesh = prism
-	low.material_override = hm
-	low.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	low.rotation.x = PI
-	low.position = Vector3(0, -0.9, 0)
-	holo.add_child(low)
-	holo.create_tween().set_loops().tween_property(holo, "rotation:y", TAU, 6.0).from(0.0)
+	holo.create_tween().set_loops().tween_property(holo, "rotation:y", TAU, 40.0).from(0.0)
 	var light := OmniLight3D.new()
 	light.light_color = THEME.glow
 	light.light_energy = 1.2
@@ -380,62 +428,39 @@ func _build_kit() -> void:
 		PropKit.place(self, &"conduit_box", Transform3D(Basis(Vector3.UP, yaw), c + at))
 		_solid(c + at + Vector3(0, 0.5, 0), Vector3(0.8, 1.0, 0.8), yaw)
 	var vents := []
-	for at in [Vector3(-4.6, 0, -6.6), Vector3(4.6, 0, -6.6), Vector3(-4.6, 0, 6.6), Vector3(4.6, 0, 6.6),
+	for at in [Vector3(-12.4, 0, -11.6), Vector3(12.4, 0, -11.6),   # clear of the spring
 			Vector3(-13.0, 0, 11.0), Vector3(13.0, 0, 11.0)]:
 		vents.append(Transform3D(Basis.IDENTITY, c + at))
 	PropKit.multi(self, &"deck_vent", vents, PropKit.GLOW, false)
 
 
-## The station beyond the north wall: tall dark towers with lit windows and beacons, seen over
-## the wall from the camp (the camera faces north, so they never hide the play area).
+## The relay towers beyond the walls: a footing, a shaft stepped in twice, fins, a mast with a beacon.
+## Seen over the north wall (the camera faces north, so they never hide the play area).
 func _build_towers() -> void:
-	var mat := EnvMaterials.tech_panel(THEME.tower, THEME.apron_dark, THEME.glow, 1.5, 0.22, 1.8, 0.4)
-	var towers := [
-		[Vector3(-30, 0, -30), Vector3(6, 16, 6)], [Vector3(-14, 0, -36), Vector3(5, 26, 5)],
-		[Vector3(-4, 0, -29), Vector3(4, 10, 4)], [Vector3(9, 0, -33), Vector3(7, 14, 6)],
-		[Vector3(24, 0, -38), Vector3(6, 22, 6)], [Vector3(38, 0, -26), Vector3(5, 9, 6)],
-		[Vector3(-42, 0, -22), Vector3(5, 8, 7)], [Vector3(44, 0, -8), Vector3(5, 7, 5)],
-		[Vector3(-44, 0, 4), Vector3(4, 6, 6)],
-	]
-	for t in towers:
+	var mat := EnvMaterials.tech_panel(THEME.tower, THEME.apron_dark, THEME.glow, 1.6, 0.05, 1.6, 0.4)
+	for t in TOWERS:
 		var size: Vector3 = t[1]
 		var at: Vector3 = ORIGIN + t[0]
-		_mesh(at + Vector3(0, size.y * 0.5, 0), size, mat)
-		_mesh(at + Vector3(0, size.y + 0.15, 0), Vector3(size.x + 0.3, 0.3, size.z + 0.3), _trim)
-		_mesh(at + Vector3(0, size.y + 0.9, 0), Vector3(0.2, 1.2, 0.2), _trim)
-		_mesh(at + Vector3(0, size.y + 1.55, 0), Vector3(0.3, 0.3, 0.3), _glow, false)
+		_mesh(at + Vector3(0, 0.5, 0), Vector3(size.x + 1.6, 1.4, size.z + 1.6), _plate)
+		var y := 1.0
+		for tier in [[1.0, 0.55], [0.78, 0.3], [0.5, 0.15]]:
+			var h: float = size.y * tier[1]
+			var w := Vector3(size.x * tier[0], h, size.z * tier[0])
+			_mesh(at + Vector3(0, y + h * 0.5, 0), w, mat)
+			_mesh(at + Vector3(0, y + h, 0), Vector3(w.x + 0.4, 0.25, w.z + 0.4), _trim)
+			_mesh(at + Vector3(0, y + h - 0.3, w.z * 0.5 + 0.02), Vector3(w.x * 0.7, 0.08, 0.04), _glow, false)
+			y += h
+		for sx in [-1.0, 1.0]:
+			_mesh(at + Vector3(sx * size.x * 0.52, size.y * 0.3, 0), Vector3(0.35, size.y * 0.5, size.z * 0.5), _trim)
+		_mesh(at + Vector3(0, y + 1.6, 0), Vector3(0.18, 3.2, 0.18), _trim)
+		_mesh(at + Vector3(0, y + 2.1, 0), Vector3(1.6, 0.08, 0.08), _trim)
+		_mesh(at + Vector3(0, y + 3.3, 0), Vector3(0.3, 0.3, 0.3), _glow, false)
 
 
-## Walkways: a lit spine from the portal to the Shardkeeper, a cross street through the plaza
-## and the two side streets, in a slightly darker, finer plating with conduits along the edges.
-func _build_walkways() -> void:
-	var path := EnvMaterials.tech_panel(THEME.deck_dark, THEME.deck_dark.darkened(0.08), THEME.glow, 1.0, 0.0, 0.0, 0.3)
-	var edge := EnvMaterials.flat(THEME.glow, THEME.glow, 1.4)
-	var c := ORIGIN
-	# [centre, size]: the spine, the cross street, the Market and Services streets.
-	var ways := [
-		[Vector3(0, 0, 0), Vector2(4, 36)], [Vector3(0, 0, 0), Vector2(46, 4)],
-		[Vector3(-18, 0, -0.5), Vector2(6, 24)], [Vector3(18, 0, -0.5), Vector2(6, 24)],
-	]
-	for w in ways:
-		var at: Vector3 = c + w[0]
-		var sz: Vector2 = w[1]
-		_mesh(at + Vector3(0, 0.006, 0), Vector3(sz.x, 0.01, sz.y), path, false)
-		# A thin conduit down each long edge.
-		if sz.y > sz.x:
-			for sx in [-1.0, 1.0]:
-				_mesh(at + Vector3(sx * (sz.x * 0.5 - 0.06), 0.014, 0), Vector3(0.06, 0.01, sz.y - 0.2), edge, false)
-		else:
-			for sz_ in [-1.0, 1.0]:
-				_mesh(at + Vector3(0, 0.014, sz_ * (sz.y * 0.5 - 0.06)), Vector3(sz.x - 0.2, 0.01, 0.06), edge, false)
-
-
-## Planters with trees and low shrubs, and lamp posts along the walkways.
+## Planted beds (trees, grass, drifts of flowers) and lamp posts along the walkways.
 func _build_greenery() -> void:
 	var c := ORIGIN
-	var leaves := [Color(0.24, 0.42, 0.26), Color(0.28, 0.48, 0.3), Color(0.22, 0.38, 0.3)]
-	var soil := EnvMaterials.flat(Color(0.2, 0.17, 0.13))
-	var bark := EnvMaterials.flat(Color(0.3, 0.25, 0.2))
+	var soil := EnvMaterials.flat(Color(0.17, 0.2, 0.1))
 	# [centre, size, trees]
 	var planters := [
 		[Vector3(-8, 0, -9), Vector2(5, 3), 2], [Vector3(8, 0, -9), Vector2(5, 3), 2],
@@ -444,50 +469,17 @@ func _build_greenery() -> void:
 		[Vector3(8, 0, -16.5), Vector2(6, 2), 2], [Vector3(-9, 0, 17.5), Vector2(7, 2), 2],
 		[Vector3(9, 0, 17.5), Vector2(7, 2), 2],
 	]
-	var r := RandomNumberGenerator.new()
-	r.seed = 5
 	for pl in planters:
 		var at: Vector3 = c + pl[0]
 		var sz: Vector2 = pl[1]
 		LevelGeometry.box(self, at + Vector3(0, 0.3, 0), Vector3(sz.x, 0.6, sz.y), THEME.wall, _plate)
 		_mesh(at + Vector3(0, 0.61, 0), Vector3(sz.x - 0.3, 0.02, sz.y - 0.3), soil, false)
-		_mesh(at + Vector3(0, 0.45, sz.y * 0.5 + 0.005), Vector3(sz.x - 0.4, 0.04, 0.02), _glow, false)
-		var n: int = pl[2]
-		for i in n:
-			var along := (i + 0.5) / n - 0.5
-			var tp := at + (Vector3(along * sz.x, 0, 0) if sz.x >= sz.y else Vector3(0, 0, along * sz.y))
-			var h := r.randf_range(2.2, 3.0)
-			var trunk := MeshInstance3D.new()
-			var cy := CylinderMesh.new()
-			cy.top_radius = 0.07
-			cy.bottom_radius = 0.12
-			cy.height = h
-			trunk.mesh = cy
-			trunk.material_override = bark
-			trunk.position = tp + Vector3(0, 0.6 + h * 0.5, 0)
-			add_child(trunk)
-			for k in 3:
-				var crown := MeshInstance3D.new()
-				var sp := SphereMesh.new()
-				var rad := r.randf_range(0.65, 0.95)
-				sp.radius = rad
-				sp.height = rad * 1.7
-				crown.mesh = sp
-				crown.material_override = EnvMaterials.flat(leaves[(i + k) % leaves.size()])
-				crown.position = tp + Vector3(r.randf_range(-0.45, 0.45), 0.6 + h + r.randf_range(-0.2, 0.35), r.randf_range(-0.35, 0.35))
-				add_child(crown)
-		# Low shrubs fill the rest of the bed (small: no shadow).
-		for k in int(sz.x * sz.y / 2.5):
-			var sh := MeshInstance3D.new()
-			var sp := SphereMesh.new()
-			var rad := r.randf_range(0.22, 0.36)
-			sp.radius = rad
-			sp.height = rad * 1.4
-			sh.mesh = sp
-			sh.material_override = EnvMaterials.flat(leaves[k % leaves.size()].lightened(0.08))
-			sh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			sh.position = at + Vector3(r.randf_range(-0.5, 0.5) * (sz.x - 0.6), 0.66, r.randf_range(-0.5, 0.5) * (sz.y - 0.6))
-			add_child(sh)
+		# A dark coping to sit on, and a lit line under it on all four sides.
+		for s in [-1.0, 1.0]:
+			_mesh(at + Vector3(0, 0.63, s * (sz.y * 0.5 - 0.09)), Vector3(sz.x + 0.12, 0.1, 0.3), _trim)
+			_mesh(at + Vector3(s * (sz.x * 0.5 - 0.09), 0.63, 0), Vector3(0.3, 0.1, sz.y - 0.3), _trim)
+		_mesh(at + Vector3(0, 0.5, 0), Vector3(sz.x + 0.03, 0.04, sz.y + 0.03), _glow, false)
+		_dress.bed(at + Vector3(0, 0.62, 0), sz, pl[2], 0.72 if sz.y > 2.5 else 0.62)
 	# Lamp posts beside the walkways.
 	for at in [Vector3(-3.2, 0, -11), Vector3(3.2, 0, -11), Vector3(-3.2, 0, 11), Vector3(3.2, 0, 11),
 			Vector3(-11, 0, -3.2), Vector3(11, 0, -3.2), Vector3(-11, 0, 3.2), Vector3(11, 0, 3.2),
@@ -495,14 +487,27 @@ func _build_greenery() -> void:
 		_lamp(c + at)
 
 
+## A slim post with a ring of light for a head: it reads as a lamp from above, where the camera is.
 func _lamp(at: Vector3) -> void:
-	LevelGeometry.box(self, at + Vector3(0, 1.6, 0), Vector3(0.18, 3.2, 0.18), THEME.trim, _trim)
-	_mesh(at + Vector3(0, 0.1, 0), Vector3(0.5, 0.2, 0.5), _trim)
-	_mesh(at + Vector3(0, 3.25, 0), Vector3(0.5, 0.1, 0.5), _trim)
-	_mesh(at + Vector3(0, 3.12, 0), Vector3(0.36, 0.14, 0.36), _glow, false)
+	LevelGeometry.box(self, at + Vector3(0, 1.6, 0), Vector3(0.14, 3.2, 0.14), THEME.trim, _trim)
+	_mesh(at + Vector3(0, 0.14, 0), Vector3(0.46, 0.28, 0.46), _trim)
+	for r in [[0.3, 0.4, _glow, 3.2], [0.4, 0.47, _trim, 3.22]]:
+		var ring := MeshInstance3D.new()
+		var tm := TorusMesh.new()
+		tm.inner_radius = r[0]
+		tm.outer_radius = r[1]
+		tm.rings = 20
+		tm.ring_segments = 6
+		ring.mesh = tm
+		ring.material_override = r[2]
+		ring.position = at + Vector3(0, r[3], 0)
+		if r[2] == _glow:
+			ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(ring)
+	_mesh(at + Vector3(0, 3.2, 0), Vector3(0.66, 0.06, 0.08), _trim)
 	var light := OmniLight3D.new()
 	light.light_color = THEME.glow.lightened(0.3)
-	light.light_energy = 0.7
+	light.light_energy = 0.9
 	light.omni_range = 5.0
 	light.position = at + Vector3(0, 2.9, 0)
 	add_child(light)
@@ -520,3 +525,95 @@ func _build_street_signs() -> void:
 		add_child(sign)
 		_mesh(at + Vector3(0, 4.45, 0), Vector3(2.5, 0.06, 0.1), _trim)
 
+
+## Over the streets: pennant lines between slim masts. On the walls: the camp's banners.
+func _build_streets() -> void:
+	var c := ORIGIN
+	for side in [-1.0, 1.0]:
+		var colors: Array = CampDressing.WARM if side < 0.0 else CampDressing.COOL
+		for z in [-9.6, -2.9, 8.6]:
+			var ends := []
+			for dx in [-3.5, 3.5]:
+				var foot := c + Vector3(side * 18.0 + dx, 0, z)
+				LevelGeometry.box(self, foot + Vector3(0, 2.3, 0), Vector3(0.1, 4.6, 0.1), THEME.trim, _trim)
+				_mesh(foot + Vector3(0, 0.1, 0), Vector3(0.36, 0.2, 0.36), _trim)
+				ends.append(foot + Vector3(0, 4.55, 0))
+			_dress.pennant_line(ends[0], ends[1], colors)
+	for x in [-20.0, -12.0, 12.0, 20.0]:
+		_dress.banner(c + Vector3(x, 2.62, -SIZE.y * 0.5 + 0.14), 0.0, Color(0.16, 0.3, 0.44))
+	for z in [-8.0, 0.0, 8.0]:
+		_dress.banner(c + Vector3(-SIZE.x * 0.5 + 0.14, 2.62, z), PI / 2, Color(0.16, 0.3, 0.44))
+		_dress.banner(c + Vector3(SIZE.x * 0.5 - 0.14, 2.62, z), -PI / 2, Color(0.16, 0.3, 0.44))
+
+
+func _build_folk() -> void:
+	for f in FOLK:
+		var n := CampFolk.new()
+		n.model_id = f[0]
+		n.display_name = f[1]
+		n.lines_at = f[4]
+		n.position = ORIGIN + f[2]
+		var to: Vector3 = FOLK[f[3]][2] - f[2]
+		n.rotation.y = atan2(-to.x, -to.z)
+		n.spoke.connect(func(who: Npc, text: String): folk_spoke.emit("%s: %s" % [who.display_name, text]))
+		add_child(n)
+		folk.append(n)
+	for i in FOLK.size():
+		folk[i].partner = folk[FOLK[i][3]]
+		folk[i].leads = i % 2 == 0
+
+
+## What the camp gains (GDD 21 C5). Stage 1, the Spire cleared: its banner on the north wall and the
+## Leviathan's likeness on the trophy plinth (which stands empty until then). Stage 2, cleared on Hard:
+## shards of light over the plaza's beds.
+func _build_growth() -> void:
+	var flag := CampDressing.banner_node(Vector2(2.6, 2.35), Color(0.1, 0.36, 0.38), 2)
+	flag.position = Vector3(0, 2.75, -0.45)
+	grow(flag, 1, "spire_banner")
+	var plinth: Node3D = hooks["trophy"]
+	LevelGeometry.box(plinth, Vector3(0, 0.3, 0), Vector3(1.5, 0.6, 1.5), THEME.wall, _plate)
+	for r in [[Vector3(0, 0.62, 0), Vector3(1.56, 0.05, 1.56), _glow], [Vector3(0, 0.66, 0), Vector3(1.48, 0.06, 1.48), _trim]]:
+		var m := MeshInstance3D.new()
+		var b := BoxMesh.new()
+		b.size = r[1]
+		m.mesh = b
+		m.material_override = r[2]
+		m.position = r[0]
+		plinth.add_child(m)
+	var likeness := ModelLibrary.build(&"spire_leviathan", Color(0.3, 0.6, 0.7), Enums.Element.WATER)
+	var holo := EnvMaterials.shader_material("res://scripts/visuals/shaders/holo_body.gdshader", {})
+	for m in likeness.find_children("*", "MeshInstance3D", true, false):
+		(m as MeshInstance3D).material_override = holo
+		(m as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	likeness.process_mode = Node.PROCESS_MODE_DISABLED   # a still likeness, not a creature
+	var turn := Node3D.new()
+	turn.name = "Trophy"
+	turn.position.y = 0.75
+	turn.scale = Vector3.ONE * 0.8
+	turn.add_child(likeness)
+	grow(turn, 1, "trophy")
+	turn.create_tween().set_loops().tween_property(turn, "rotation:y", TAU, 24.0).from(0.0)
+	var lights := Node3D.new()
+	lights.name = "GrowthLights"
+	for sx in [-1.0, 1.0]:
+		for sz in [-1.0, 1.0]:
+			var at := Vector3(sx * 5.9, 1.7, sz * 7.9)
+			for flip in [0.0, PI]:
+				var m := MeshInstance3D.new()
+				var cone := CylinderMesh.new()
+				cone.top_radius = 0.0
+				cone.bottom_radius = 0.2
+				cone.height = 0.55
+				cone.radial_segments = 6
+				m.mesh = cone
+				m.material_override = PropKit.material("crystal")
+				m.rotation.x = flip
+				m.position = at + Vector3(0, 0.275 if flip == 0.0 else -0.275, 0)
+				lights.add_child(m)
+			var l := OmniLight3D.new()
+			l.light_color = THEME.glow.lightened(0.3)
+			l.light_energy = 1.1
+			l.omni_range = 5.5
+			l.position = at
+			lights.add_child(l)
+	grow(lights, 2, "growth_lights")

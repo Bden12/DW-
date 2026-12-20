@@ -167,6 +167,17 @@ C1–C4 are done; C5 has its hooks. Renders: `tools/sh/render.sh screenshot_camp
 - Benchmark (camp, llvmpipe counts, `tools/sh/bench.sh camp`): draw calls 1,206 → 1,472 (+22%, budget
   2,000: the keepers' parts and the stalls' material surfaces), triangles 851k → 627k (−26%).
 
+### Built (step 309): a place, and C5's first pieces
+- **The look** (art README §6, "Camp, made a place"): a deck by district with the aether spring under glass,
+  real planting, pennants and banners, the frontier outside the walls, stepped relay towers, a deeper portal
+  sheet with shards turning round the ring, a relief map on the holo table.
+- **Life:** four service drones on fixed rounds over head height (scenery), and two pairs of people passing
+  through (Wren and Imre by the holo table, Maro and Tamsin in the Market) who chat with each other and talk to
+  you; what they say follows `FrontierCamp.stage_of` (`FOLK`). They stand clear of every stall's prompt.
+- **C5, first pieces:** at stage 1 the Spire's banner hangs on the north wall and the Leviathan's likeness turns
+  on the trophy plinth (empty until then); at stage 2 shards of light come on over the plaza's beds. Still open:
+  the new stall line after the siege.
+
 ---
 
 ## 3. Environment art (Saltmere Flats and the Drowned Spire)

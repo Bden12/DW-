@@ -306,3 +306,12 @@ row is the average of several runs, `main` and the new look side by side.
 
 The building faces lie flat on walls that already cast, so their own shadows only cost (about 570k triangles).
 `crucible`, one run: 1,170 draws, 1,723 objects, 444k triangles (864 / 255k before), within the dungeon budget.
+
+## Camp rebuilt (step 309, RTX 3080, 1600x900, 240 frames)
+| camp | draw calls | objects | triangles | GPU ms | p99 ms |
+|---|---|---|---|---|---|
+| before | 785 | 1,289 | 684k | 0.9 | 7.1 |
+| after | 930 | 1,448 | 499k | 1.3 | 6.4 |
+
+The blob trees (a sphere per lobe) became MultiMeshes, which paid for the new pieces. Counts here are from a real
+GPU, so compare them with each other, not with the llvmpipe tables above.

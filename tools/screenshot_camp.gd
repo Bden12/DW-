@@ -14,6 +14,8 @@ extends SceneTree
 ##   portal — the Realm Portal in the middle of the plaza, its region menu open
 ##   plaza  — where you arrive: the Realm Portal ahead (step 49)
 ##   hub    — the whole camp from high up, no menu (the look: art README 6, Camp)
+##   look:<x>:<z>[:<distance>[:<stage>]] — stand anywhere in camp (metres from its middle), no HUD; stage 1/2
+##            shows the camp after the Spire's clear / its Hard clear (step 309)
 ##   street — the Market street at the game camera's distance, no menu
 ##   bag    — the bag's first page: the character column, gear with rarity, the Stats card (GDD 16)
 ##   weapons — choosing a weapon: a Legendary greatblade focused, compared with the equipped one
@@ -66,6 +68,17 @@ func _process(_delta: float) -> bool:
 			var c := Compendium.context(p)
 			var sec: Dictionary = CompendiumText.SECTIONS.filter(func(s): return s.id == cp[1])[0]
 			m.push(sec.title, func(): return Compendium.section_entries(cp[1], c), sec.blurb, true)
+	elif frames == 3 and view.begins_with("look"):
+		var a := view.split(":")
+		player.global_position = FrontierCamp.ORIGIN + Vector3(float(a[1]), 0.1, float(a[2]))
+		if a.size() > 3:
+			arena.rig.distance = float(a[3])
+		if a.size() > 4 and int(a[4]) > 0:
+			p.record_clear(DrownedSpire.ID, 655.0, Enums.Mode.HARD if int(a[4]) > 1 else Enums.Mode.NORMAL)
+			arena.camp.apply_progress(p)
+		player.snap_visual()
+		arena.rig.global_position = player.global_position
+		arena.hud.visible = false
 	elif frames == 3:
 		if view.begins_with("stall_"):   # a stall's keeper close up (step 301): stall_forge, stall_curio...
 			for v in get_nodes_in_group("vendors"):
