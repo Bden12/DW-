@@ -102,15 +102,15 @@ const MAP := [
 ## Hook links: {from: where you stand, anchors: star anchors in order (cell units, integer = a cell centre),
 ## land: where you end up}. The same anchor shared by two links is one node.
 const HOOKS := {
-	"zip": {"from": Vector2(24, 44.4), "anchors": [Vector2(24, 46.6)], "land": Vector2(24, 48)},
-	"chain": {"from": Vector2(19.6, 50), "anchors": [Vector2(17.5, 50), Vector2(15.4, 50), Vector2(13.0, 50)], "land": Vector2(12, 50)},
-	"dawn": {"from": Vector2(40, 14.6), "anchors": [Vector2(40, 12.0), Vector2(40, 9.8)], "land": Vector2(40, 8)},
-	"moon": {"from": Vector2(60, 30.6), "anchors": [Vector2(60, 28.4), Vector2(60, 25.8)], "land": Vector2(60, 24)},
-	"star": {"from": Vector2(22, 24.6), "anchors": [Vector2(22, 22.2), Vector2(22, 19.6), Vector2(22, 17.0)], "land": Vector2(22, 15)},
-	"eddy": {"from": Vector2(63.4, 54), "anchors": [Vector2(65.6, 54), Vector2(67.8, 54), Vector2(69.6, 54)], "land": Vector2(71, 54)},
-	"eddyback": {"from": Vector2(68.6, 54), "anchors": [Vector2(67.8, 54), Vector2(65.6, 54), Vector2(63.2, 54)], "land": Vector2(62, 54)},
-	"roost": {"from": Vector2(12.2, 25.0), "anchors": [Vector2(14.4, 25.8), Vector2(16.6, 27.2), Vector2(18.6, 28.4)], "land": Vector2(20, 29)},
-	"roostback": {"from": Vector2(17.6, 28.0), "anchors": [Vector2(16.6, 27.2), Vector2(14.4, 25.8), Vector2(12.0, 25.0)], "land": Vector2(11, 25)},
+	"zip": {"from": Vector2(24, 44.4), "anchors": [Vector2(24, 46.6)], "land": Vector2(24, 47.2)},
+	"chain": {"from": Vector2(19.6, 50), "anchors": [Vector2(17.5, 50), Vector2(15.4, 50), Vector2(13.0, 50)], "land": Vector2(12.5, 50)},
+	"dawn": {"from": Vector2(40, 14.6), "anchors": [Vector2(40, 12.0), Vector2(40, 9.8)], "land": Vector2(40, 9.2)},
+	"moon": {"from": Vector2(60, 30.6), "anchors": [Vector2(60, 28.4), Vector2(60, 25.8)], "land": Vector2(60, 25.2)},
+	"star": {"from": Vector2(22, 24.6), "anchors": [Vector2(22, 22.2), Vector2(22, 19.6), Vector2(22, 17.0)], "land": Vector2(22, 16.5)},
+	"eddy": {"from": Vector2(63.4, 54), "anchors": [Vector2(65.6, 54), Vector2(67.8, 54), Vector2(69.6, 54)], "land": Vector2(70.2, 54)},
+	"eddyback": {"from": Vector2(68.6, 54), "anchors": [Vector2(67.8, 54), Vector2(65.6, 54), Vector2(63.2, 54)], "land": Vector2(62.6, 54)},
+	"roost": {"from": Vector2(12.2, 25.0), "anchors": [Vector2(14.4, 25.8), Vector2(16.6, 27.2), Vector2(18.6, 28.4)], "land": Vector2(19.2, 28.8)},
+	"roostback": {"from": Vector2(17.6, 28.0), "anchors": [Vector2(16.6, 27.2), Vector2(14.4, 25.8), Vector2(12.0, 25.0)], "land": Vector2(11.4, 25.0)},
 }
 const HIDDEN_ANCHORS := [Vector2(14.4, 25.8), Vector2(16.6, 27.2)]
 const UPDRAFTS := [Vector2(72, 56), Vector2(56, 52), Vector2(45, 32), Vector2(13, 38)]

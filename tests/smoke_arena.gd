@@ -1188,9 +1188,9 @@ func _progress_watch(player: PlayerController) -> bool:
 	# without one (forge, menus, shots), moving 2 m is.
 	var goal := Vector3.INF
 	if phase == "field" and _fwp < _field_route.size():
-		goal = _field_route[_fwp].at
+		goal = _field_route[_fwp].get("at", Vector3.INF)
 	elif phase == "dungeon" and _wp < _route.size():
-		goal = _route[_wp].at
+		goal = _route[_wp].get("at", Vector3.INF)
 	var moved := false
 	if goal != Vector3.INF:
 		var d := _flat_dist(pos, goal)

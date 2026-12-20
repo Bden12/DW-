@@ -118,15 +118,15 @@ for r in range(H):
 
 # Hook links: (name, [(start edge point)], [anchors], landing cell). Cell units, integer = cell centre.
 HOOKS = {
-    "zip":   {"from": (24, 44.4), "anchors": [(24, 46.6)], "land": (24, 48)},
-    "chain": {"from": (19.6, 50), "anchors": [(17.5, 50), (15.4, 50), (13.0, 50)], "land": (12, 50)},
-    "dawn":  {"from": (40, 14.6), "anchors": [(40, 12.0), (40, 9.8)], "land": (40, 8)},
-    "moon":  {"from": (60, 30.6), "anchors": [(60, 28.4), (60, 25.8)], "land": (60, 24)},
-    "star":  {"from": (22, 24.6), "anchors": [(22, 22.2), (22, 19.6), (22, 17.0)], "land": (22, 15)},
-    "eddy":  {"from": (63.4, 54), "anchors": [(65.6, 54), (67.8, 54), (69.6, 54)], "land": (71, 54)},
-    "eddyback": {"from": (68.6, 54), "anchors": [(67.8, 54), (65.6, 54), (63.2, 54)], "land": (62, 54)},
-    "roost": {"from": (12.2, 25.0), "anchors": [(14.4, 25.8), (16.6, 27.2), (18.6, 28.4)], "land": (20, 29)},
-    "roostback": {"from": (17.6, 28.0), "anchors": [(16.6, 27.2), (14.4, 25.8), (12.0, 25.0)], "land": (11, 25)},
+    "zip":   {"from": (24, 44.4), "anchors": [(24, 46.6)], "land": (24, 47.2)},
+    "chain": {"from": (19.6, 50), "anchors": [(17.5, 50), (15.4, 50), (13.0, 50)], "land": (12.5, 50)},
+    "dawn":  {"from": (40, 14.6), "anchors": [(40, 12.0), (40, 9.8)], "land": (40, 9.2)},
+    "moon":  {"from": (60, 30.6), "anchors": [(60, 28.4), (60, 25.8)], "land": (60, 25.2)},
+    "star":  {"from": (22, 24.6), "anchors": [(22, 22.2), (22, 19.6), (22, 17.0)], "land": (22, 16.5)},
+    "eddy":  {"from": (63.4, 54), "anchors": [(65.6, 54), (67.8, 54), (69.6, 54)], "land": (70.2, 54)},
+    "eddyback": {"from": (68.6, 54), "anchors": [(67.8, 54), (65.6, 54), (63.2, 54)], "land": (62.6, 54)},
+    "roost": {"from": (12.2, 25.0), "anchors": [(14.4, 25.8), (16.6, 27.2), (18.6, 28.4)], "land": (19.2, 28.8)},
+    "roostback": {"from": (17.6, 28.0), "anchors": [(16.6, 27.2), (14.4, 25.8), (12.0, 25.0)], "land": (11.4, 25.0)},
 }
 # note: roost runs from the Hidden Roost to the Starfall launch isle; the hidden anchors are lit by the Sunlens
 
