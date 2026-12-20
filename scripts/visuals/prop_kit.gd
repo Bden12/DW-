@@ -15,7 +15,7 @@ extends RefCounted
 
 const DIR := "res://art/props/"
 const IDS: Array[StringName] = [&"deck_plate", &"deck_kerb", &"deck_vent", &"crate_small",
-	&"crate_long", &"canister", &"conduit", &"conduit_box", &"holo_frame", &"stall_disk_shop",
+	&"crate_long", &"canister", &"conduit", &"conduit_box", &"holo_frame", &"holo_rail", &"stall_disk_shop",
 	&"stall_chip_shop", &"stall_armory", &"stall_arms_dealer", &"stall_forge", &"stall_evolution",
 	&"stall_modes", &"stall_shardkeeper", &"stall_curio", &"disk_holo", &"shrine_crystal", &"mode_halo",
 	&"vault_wheel", &"curio_orb", &"portal_ring", &"chest_body", &"chest_lid"]

@@ -122,6 +122,7 @@ func _build_centrepiece() -> void:
 	var sign := HoloSign.make(title, "map", UiStyle.AQUA, 3.4, false)
 	sign.height = 0.9
 	sign.position = Vector3(0, 5.25 * K, 0)
+	sign.rotation.x = HoloSign.LEAN
 	add_child(sign)
 
 
