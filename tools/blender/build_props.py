@@ -48,7 +48,7 @@ COLORS = {
 BUDGET = {
     "deck_plate": 200, "deck_kerb": 120, "deck_vent": 200,
     "crate_small": 500, "crate_long": 500, "canister": 500,
-    "conduit": 300, "conduit_box": 300, "holo_frame": 400,
+    "conduit": 300, "conduit_box": 300, "holo_frame": 500, "holo_rail": 300,
     "stall_disk_shop": 3500, "stall_chip_shop": 3500, "stall_armory": 3500,
     "stall_arms_dealer": 3500, "stall_forge": 3500, "stall_evolution": 3500,
     "stall_modes": 3500, "stall_shardkeeper": 4000, "stall_curio": 3500,
@@ -299,15 +299,34 @@ def conduit_box(p):
 
 
 def holo_frame(p):
-    """The frame a holo sign is projected in: a base, two slim posts, a cap and an emitter bar
-    (the sign itself is a quad the game adds between the posts). 2 m wide; scaled in x."""
-    p.box((0, 0.04, 0), (2.1, 0.08, 0.3), "trim", 0.02)
-    for x in (-1.0, 1.0):
-        p.box((x, 0.75, 0), (0.08, 1.5, 0.1), "alloy_dark", 0.015)
-    p.box((0, 1.53, 0), (2.1, 0.07, 0.14), "trim", 0.02)
-    p.box((0, 0.13, 0), (1.9, 0.04, 0.1), "glow", 0.0)
-    p.box((0, 1.48, 0), (1.9, 0.03, 0.08), "glow", 0.0)
+    """A shop sign (step 317): a dark glass board in a chamfered frame, brass at its corners, on a
+    hinge it leans back from, a light in the stall's colour under its lip. The name is projected in
+    front of the board by the game (HoloSign). 2 m wide; scaled in x. Origin = the hinge."""
+    p.cyl((-1.08, 0.04, 0), (1.08, 0.04, 0), 0.05, "brass", 8)
+    for x in (-0.72, 0.72):
+        p.box((x, 0.06, 0), (0.16, 0.2, 0.2), "trim", 0.0)
+    p.box((0, 0.8, -0.07), (2.0, 1.28, 0.05), "dark", 0.0)
+    p.box((0, 0.15, -0.02), (2.14, 0.1, 0.2), "trim", 0.025)
+    p.box((0, 1.48, -0.02), (2.14, 0.1, 0.2), "trim", 0.025)
+    for x in (-1.03, 1.03):
+        p.box((x, 0.81, -0.03), (0.09, 1.3, 0.15), "plate", 0.02)
+        for y in (0.17, 1.46):
+            p.box((x, y, -0.01), (0.2, 0.2, 0.24), "brass", 0.03)
+    p.box((0, 0.21, 0.05), (1.8, 0.03, 0.05), "accent", 0.0)
+    p.box((0, 1.42, 0.05), (1.8, 0.03, 0.05), "accent", 0.0)
+    # A crest on the top edge.
+    p.box((0, 1.56, -0.02), (0.5, 0.1, 0.14), "brass", 0.025)
+    p.box((0, 1.56, 0.06), (0.14, 0.14, 0.03), "lamp", 0.0, rot=(0, 0, 45))
 
+
+def holo_rail(p):
+    """The rail a hanging sign is projected from (street banners, the portal): one at its top edge, one
+    turned over at its bottom. 2 m wide; scaled in x. The panel starts at y 0 and goes down."""
+    p.box((0, 0.05, 0), (2.1, 0.08, 0.14), "trim", 0.02)
+    p.box((0, 0.005, 0.02), (1.9, 0.02, 0.06), "accent", 0.0)
+    for x in (-1.04, 1.04):
+        p.box((x, 0.03, 0), (0.12, 0.18, 0.2), "brass", 0.025)
+    p.box((0, 0.1, 0), (0.4, 0.06, 0.1), "brass", 0.015)
 
 
 # --- The starfall chest ------------------------------------------------------------------------
@@ -1025,7 +1044,7 @@ def portal_ring(p):
 
 BUILDERS = {f.__name__: f for f in (
     deck_plate, deck_kerb, deck_vent, crate_small, crate_long, canister, conduit, conduit_box,
-    holo_frame, stall_disk_shop, stall_chip_shop, stall_armory, stall_arms_dealer, stall_forge,
+    holo_frame, holo_rail, stall_disk_shop, stall_chip_shop, stall_armory, stall_arms_dealer, stall_forge,
     stall_evolution, stall_modes, stall_shardkeeper, stall_curio, disk_holo, shrine_crystal,
     mode_halo, vault_wheel, curio_orb, portal_ring, chest_body, chest_lid)}
 

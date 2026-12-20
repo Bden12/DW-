@@ -452,6 +452,40 @@ const DATA := {
 			"lt_cling": "tm_cling", "lt_drain": "tm_drain", "lt_jolt": "tm_jolt", "lt_fling": "tm_fling",
 			"tm_flare": "tm_flare"},
 		"sounds": {"leech_drain": "star_drain"}},
+	# Step 312 (PLAN-region4 R4-08): Ascended batch 3 (family "": no experiment or robot rules).
+	# Comet Toad: the Voltoad's swipe and tongue. Every comet_every-th special is the comet drop: it leaps out of
+	# sight (comet_up s, untargetable), a faint ring follows you for comet_follow s (at most comet_speed m/s, within
+	# comet_range m of its home), then locks and a red circle (comet_radius) fills for comet_lock s, never shortened.
+	# It lands there (comet_mult, unblockable) and leaves a crater: a Starhook anchor for crater_time s. It is open
+	# for comet_open s after landing.
+	"Comet Toad": {"base": "Voltoad", "family": "", "sight": 11.0, "special_cd": [4.0, 5.5], "tell": 1.0,
+		"pool_style": "", "pool_radius": 1.6, "pool_time": 6.0, "pool_max": 2, "tongue_shock": 0, "croak_every": 0,
+		"comet_every": 2, "comet_up": 0.5, "comet_follow": 1.6, "comet_lock": 0.8, "comet_speed": 7.0,
+		"comet_range": 14.0, "comet_radius": 2.3, "comet_mult": 1.7, "comet_open": 1.6, "crater_time": 12.0,
+		"moves": {"gt_ready": "cx_ready", "gt_swipe": "cx_swipe", "gt_crouch": "cx_crouch", "gt_leap": "cx_leap",
+			"gt_flop": "cx_flop", "gt_aim": "cx_aim", "gt_tongue": "cx_tongue", "gt_slam": "cx_slam",
+			"gt_croak": "cx_crouch"},
+		"sounds": {"toad_croak": "comet_whoosh", "toad_flop": "comet_impact"}},
+	# Voidstalker: the Cablestalker's run along the floor, as moonlight (under_style "moonlight": a pale seam of
+	# light), a snare (the same 0.8 s ring, Bind 1.5 s) and a drag toward the nearest EDGE within edge_scan m:
+	# the drag stops edge_pad m short of it, whatever the drag distance (the Edge rule: no move takes you off an
+	# isle). With no edge near it drags toward its pack, as the Cablestalker does.
+	"Voidstalker": {"base": "Cablestalker", "family": "", "under_style": "moonlight", "under_speed": 6.4,
+		"snare_style": "moon", "drag_dist": 4.2, "drag_speed": 9.0, "drag_stop_pad": 0.8,
+		"edge_scan": 9.0, "edge_pad": 1.6,
+		"moves": {"rs_ready": "vd_ready", "rs_rake": "vd_rake", "rs_drag": "vd_drag", "rs_burst": "vd_burst",
+			"rs_sink": "vd_sink"},
+		"sounds": {"burrow_rumble": "moon_hum", "stalk_burst": "moon_burst"}},
+	# Prism Sentry: the Sentry's post, sweep, alarm and sight line, but the lock is a beam of light that bounces
+	# off mirrors (SunMirror, up to prism_bounces times, prism_range m in all). The red lane is drawn along the
+	# whole traced path as it fills. The beam is traced again as it fires: a mirror turned meanwhile can send it
+	# back through the Sentry (prism_backfire share of its max HP, and it is stunned prism_stun s). A Sunlens
+	# Blind while the lane fills fizzles the shot. Plates are off (it is a lens, not armour).
+	"Prism Sentry": {"base": "Sentry", "family": "", "plates": 0, "special": "prism", "tell": 1.0,
+		"sight": 16.0, "lock_range": 16.0, "lock_time": 1.1, "lock_width": 1.0, "lock_mult": 2.1,
+		"prism_range": 22.0, "prism_backfire": 0.2, "prism_stun": 2.5, "lock_recover": 1.0,
+		"moves": {"sn_aim": "pm_aim", "sn_lock": "pm_lock", "sn_recoil": "pm_recoil", "sn_deploy": "pm_deploy"},
+		"sounds": {"sentry_lock": "prism_charge", "sentry_shot": "prism_beam"}},
 	# Step 311 (PLAN-region4 R4-06): Ascended batch 1 (family "": no experiment rules).
 	# Cloudmaw: the Siltmaw's burrow and bite. Its surfacing is a breach (Ascended1.breach): a red shadow of
 	# breach_radius fills under you for the tell; if you stand within breach_probe m of an isle edge the breach

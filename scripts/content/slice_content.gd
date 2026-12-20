@@ -674,19 +674,19 @@ const UTILITY_SPELLS: Array[StringName] = [&"guard_up", &"quickstep", &"root_sna
 const ENEMIES := {
 	"Gristlehop":   {"role": "melee", "element": Enums.Element.NEUTRAL,
 		"stats": [60, 0, 22, 40, 30, 10, 60], "growth": [9, 0, 2.2, 2.0, 1.5, 0.5, 1.0],
-		"color": Color(0.55, 0.7, 0.35), "speed": 4.2, "radius": 0.45},
+		"color": Color(0.55, 0.53, 0.33), "speed": 4.2, "radius": 0.45},
 	"Rustcarapace": {"role": "melee", "element": Enums.Element.GROUND,
 		"stats": [120, 0, 28, 70, 35, 10, 30], "growth": [16, 0, 2.6, 3.2, 1.8, 0.5, 0.6],
-		"color": Color(0.6, 0.4, 0.25), "speed": 2.6, "radius": 0.7, "hit": 0.8},
+		"color": Color(0.6, 0.4, 0.22), "speed": 2.6, "radius": 0.7, "hit": 0.8},
 	"Mirebulb":     {"role": "caster", "element": Enums.Element.WATER,
 		"stats": [70, 40, 18, 35, 50, 30, 45], "growth": [10, 3, 1.8, 1.8, 2.2, 2.0, 0.8],
-		"color": Color(0.2, 0.6, 0.55), "speed": 2.4, "radius": 0.5},
+		"color": Color(0.24, 0.52, 0.44), "speed": 2.4, "radius": 0.5},
 	"Stormwing":    {"role": "ranged", "element": Enums.Element.THUNDER,
 		"stats": [55, 0, 24, 30, 30, 10, 80], "growth": [8, 0, 2.2, 1.5, 1.5, 0.5, 1.4],
 		"color": Color(0.85, 0.85, 0.75), "speed": 4.6, "radius": 0.4, "hit": 0.7},
 	"Hexlantern":   {"role": "support", "element": Enums.Element.DARK,
 		"stats": [65, 60, 14, 35, 55, 35, 50], "growth": [9, 4, 1.4, 1.8, 2.4, 2.2, 0.9],
-		"color": Color(0.4, 0.25, 0.5), "speed": 3.0, "radius": 0.45},
+		"color": Color(0.38, 0.3, 0.48), "speed": 3.0, "radius": 0.45},
 	# The first commander (GDD 17 C): leads a squad, gives orders, plants banners, throws sigils.
 	"Warcaller":    {"role": "commander", "element": Enums.Element.GROUND,
 		"stats": [150, 40, 26, 55, 45, 30, 40], "growth": [18, 2, 2.4, 2.6, 2.0, 1.5, 0.7],
@@ -813,6 +813,18 @@ const ENEMIES := {
 	"Starmote":     {"role": "melee", "element": Enums.Element.NEUTRAL,
 		"stats": [41, 0, 20, 20, 20, 6, 80], "growth": [5.8, 0, 2.0, 1.2, 1.2, 0.3, 1.2],
 		"color": Color(0.82, 0.8, 0.9), "speed": 4.3, "radius": 0.45, "height": 0.95, "reward": 0.5},
+	# Step 312 (PLAN-region4 R4-08): Ascended batch 3, about +20% over Voltoad, Cablestalker and Sentry.
+	# Comet Toad: drops as a comet and leaves a crater anchor. Voidstalker: drags you toward an edge, never off it.
+	# Prism Sentry: a beam that bounces off mirrors.
+	"Comet Toad":   {"role": "melee", "element": Enums.Element.FIRE,
+		"stats": [252, 0, 45, 95, 58, 17, 30], "growth": [28.8, 0, 4.2, 5.2, 3.0, 0.8, 0.6],
+		"color": Color(0.5, 0.42, 0.62), "speed": 2.6, "radius": 0.85, "hit": 1.0, "height": 1.7, "reward": 2.3},
+	"Voidstalker":  {"role": "melee", "element": Enums.Element.DARK,
+		"stats": [137, 0, 38, 70, 46, 14, 52], "growth": [18.7, 0, 3.6, 3.4, 2.3, 0.7, 0.9],
+		"color": Color(0.36, 0.34, 0.52), "speed": 5.8, "radius": 0.55, "height": 1.5, "reward": 1.7},
+	"Prism Sentry": {"role": "ranged", "element": Enums.Element.NEUTRAL,
+		"stats": [132, 0, 41, 84, 43, 12, 30], "growth": [16.8, 0, 3.2, 3.1, 2.2, 0.7, 0.5],
+		"color": Color(0.72, 0.78, 0.86), "speed": 0.0, "radius": 0.58, "height": 1.9, "reward": 1.9},
 	# Step 311 (PLAN-region4 R4-06): Ascended batch 1, region 4's, about +20% above their parents (Siltmaw,
 	# Brinecrab Sentinel, Gullrake), each with its own element and model under gold-white star seams.
 	# Cloudmaw: breaches through an isle's edge. Starshell Sentinel: a shell that reflects shots. Skyrake: crossing dives.

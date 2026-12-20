@@ -18,6 +18,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from kit import Creature, Sculpt, _rot, ball, blob, cyl, fur, limb, rbox, tip, torus  # noqa: E402
+import monsters  # noqa: E402
 
 REPO = os.path.dirname(os.path.dirname(HERE))
 OUT = os.path.join(REPO, "art", "creatures")
@@ -899,6 +900,52 @@ def starmote(c: Creature):
         pt.add(tip((0.1 * math.sin(a), 0.16, 0.02 + 0.1 * math.cos(a)),
                    (0.19 * math.sin(a), 0.3, 0.02 + 0.19 * math.cos(a)), 0.02), k=0.005)
     c.sculpt("Hips", "points", pt, 0.004, 400)
+
+
+def comet_toad(c: Creature):
+    """Evolved Voltoad/Gloomtoad (step 312, R4-08): the same squat body under a cracked star-iron shell with a glowing
+    seam, ember streaks trailing off its back and a gold-white crown of star points."""
+    gloomtoad(c)
+    sh = Sculpt("dark")   # the shell on the back (hips at 0.62)
+    sh.add(blob((0, 0.5, 0.14), (0.3, 0.2, 0.34)), k=0.04)
+    sh.paint(rbox((0, 0.7, 0.14), (0.03, 0.03, 0.28), 0.0), "glow")
+    c.sculpt("Hips", "shell", sh, 0.007, 900)
+    st = Sculpt("accent")   # ember streaks
+    for i in range(3):
+        st.add(tip(((i - 1) * 0.14, 0.45, 0.4), ((i - 1) * 0.2, 0.5, 0.88), 0.03), k=0.01)
+    c.sculpt("Hips", "streaks", st, 0.005, 500)
+    cr = Sculpt("glow")   # a crown of star points on the skull
+    for k in range(4):
+        a = math.radians(k * 90 + 45)
+        cr.add(tip((0.1 * math.sin(a), 0.2, -0.05 + 0.1 * math.cos(a)),
+                   (0.18 * math.sin(a), 0.42, -0.05 + 0.18 * math.cos(a)), 0.02), k=0.005)
+    c.sculpt("Head", "crown", cr, 0.005, 400)
+
+
+def voidstalker(c: Creature):
+    """Evolved Cablestalker/Rootstalker (step 312, R4-08): the same hunched frame in moon-pale strands, a ring of cold
+    light where the socket plate was, and long strands trailing off the back."""
+    rootstalker(c)
+    r = Sculpt("glow")   # the moon ring on the chest (hips at 0.66)
+    r.add(torus((0, 0.3, -0.35), 0.1, 0.012, (90, 0, 0)), k=0.01)
+    c.sculpt("Hips", "moon", r, 0.005, 400)
+    t = Sculpt("accent")   # trailing strands
+    for i in range(3):
+        x = (i - 1) * 0.2
+        t.add(limb((x, 0.6, 0.3), (x * 1.5, 0.95, 0.6), 0.03, 0.01), k=0.015)
+    c.sculpt("Hips", "strands", t, 0.005, 500)
+
+
+def prism_sentry(c: Creature):
+    """Evolved Sentry (step 312, R4-08): the same bolted post, a crystal lens in the muzzle hood and faceted
+    prism fins either side of the housing."""
+    sentry(c)
+    l = Sculpt("glow")   # the lens (head joint at hips + 0.7)
+    l.add(ball((0, 0.1, -0.42), 0.12), k=0.02)
+    c.sculpt("Head", "lens", l, 0.006, 500)
+    f = Sculpt("accent")
+    f.add(tip((0.3, 0.2, 0.0), (0.4, 0.62, 0.0), 0.05), k=0.01, sym=True)
+    c.sculpt("Head", "fins", f, 0.005, 500)
 
 
 def cablestalker(c: Creature):
@@ -2556,11 +2603,12 @@ BUILDERS = {
     # tools/blender/fox_to_cindrel.py (the salamander builder above is kept for reference).
     "pyrefang": pyrefang,
     "magmaul": magmaul,
-    "gristlehop": gristlehop,
-    "mirebulb": mirebulb,
-    "rustcarapace": rustcarapace,
+    # Step 319: redrawn in monsters.py. The builders above stay for what wraps them (Patient Nine).
+    "gristlehop": monsters.gristlehop,
+    "mirebulb": monsters.mirebulb,
+    "rustcarapace": monsters.rustcarapace,
     "stormwing": stormwing,
-    "hexlantern": hexlantern,
+    "hexlantern": monsters.hexlantern,
     "warden": warden,
     "mender": mender,
     "sluiceguard": sluiceguard,
@@ -2592,6 +2640,9 @@ BUILDERS = {
     "aurorawing": aurorawing,
     "zenith_marshal": zenith_marshal,
     "starmote": starmote,
+    "comet_toad": comet_toad,
+    "voidstalker": voidstalker,
+    "prism_sentry": prism_sentry,
 }
 
 
@@ -2606,4 +2657,5 @@ def main(ids):
 
 
 if __name__ == "__main__":
-    main([a for a in sys.argv[1:] if not a.startswith("-")])
+    args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]   # inside blender.exe
+    main([a for a in args if not a.startswith("-")])

@@ -18,7 +18,7 @@ Read this instead of the code (lean-session skill). Template: the step 39 commit
 | Build + sheet | `tools/sh/rebuild_models.sh <dir> <id>` (prints triangles); per mesh: `$BPY tools/sh/glb_tris.py -v art/creatures/<id>.glb` |
 | Face close-up | `tools/sh/render.sh model_sheet <dir> <id> face` (head views only; judge eyes and ears here, the sheet is too small) |
 | Look cheaply | `python3 tools/sh/peek.py <dir>/<id>.png` (front + game camera, small); `--panels 4` for the game camera alone |
-| Budgets | regular enemy 7–15k, swarm kind about 5k, player up to 30k, mini-boss up to 20k, boss up to 35k; `test_step10` holds every glb at 4k–30k, bosses 35k |
+| Budgets | regular enemy 7–15k (up to 25k with a painted hide, step 319), swarm kind about 5k, player up to 30k, mini-boss up to 20k, boss up to 35k; `test_step10` holds every glb at 4k–30k, bosses 35k |
 | Hitbox | `tools/hitbox_audit.gd` (0 flagged); `radius` / `hit` in `SliceContent.ENEMIES` |
 | Commit | the `.glb`, the `.blend`, `rig.json`, and the sheet in `docs/art/sheets` (shrunk) |
 
@@ -67,6 +67,14 @@ Before the first builder edit, settle the design on one page and get it approved
 3. **Rough silhouettes**: front and game-camera (from above and behind) per form, drawn as simple SVG shapes (an artifact page or a file in the scratchpad), plus the feature table. Each form needs a different silhouette from above. There is no image model here; if the user has reference art, match proportions against it.
 4. **Show it, wait for a yes** (or a redirect), then build. Blockouts in the kit (one rebuild plus a sheet is about 25 s) are the real iteration tool; the sheet is only for agreeing the direction.
 5. Build one form, look at its sheet, then the rest; finish with the hitbox audit and one filmstrip for gaps at the joints.
+
+## Painted hides (step 319, the current look for monsters)
+Template: `tools/blender/monsters.py`. New redraws go there; the old builder stays in `build_creatures.py` while an evolved form wraps it.
+- End the builder with `c.paint_hide(TONES[id])`, add the id to `ModelLibrary.HIDES` (colour, streak scale, bump, roughness per slot). `c.detail` scales every part's budget.
+- `spikes=("dark",)` on `c.sculpt` turns that slot's tips into crisp cones (mane, shell spikes); small tips melt away on the grid. `ribbon(...)` for cloth, ears and leaves; `c.balls` for chains.
+- Concept first: `OUT=<dir> python tools/blender/concepts/designs.py <id> [small|big]` renders kit shapes without Blender (4 s small).
+- Judge in the game's light, not on the sheet: `KINDS="Gristlehop,Mirebulb" tools/sh/render.sh screenshot_field kinds out.png`.
+- On Windows `rebuild_models.sh` uses the portable Blender in `../blender` by itself.
 
 ## The loop
 1. If a recipe's rig changed (new joint, moved pivot), re-export it:
