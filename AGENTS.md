@@ -36,7 +36,7 @@ This file is read by every agent (Claude Code through `CLAUDE.md`, Codex, others
 - **Hitboxes** (GDD 03): hits land where the model is; `tools/hitbox_audit.gd` must print 0 flagged
   after any model or size change. Shots stop at walls; invisible walls over water/chasms carry
   `Projectile.SHOTS_PASS`.
-- **Models** are built in Blender from `tools/blender/build_creatures.py` (skill `creature-model`); held weapons from `build_weapons.py` (skill `weapon-family`).
+- **Models** are built in Blender from `tools/blender/build_creatures.py` (skill `creature-model`); people (keepers, scouts) are skinned, from `build_people.py`, and move by `PersonModel`/`PersonMoves` (same skill, "People"); held weapons from `build_weapons.py` (skill `weapon-family`).
 - **Sound** is synthesised, never recorded (skills `sfx`, `sfx-rework`): layered, 5 variants, played
   through `Sfx.play` from the animation moment it belongs to, never on a timer.
 - **Title screen** is the main scene (`scenes/title.tscn`, GDD 15); new options go in `GameSettings`
@@ -90,7 +90,7 @@ lesson, update its skill.
 - Fresh container: `tools/sh/setup.sh`, then `. tools/sh/env.sh`.
 - Unit tests: `tools/sh/check.sh`. The bot run a change needs: `python3 tools/sh/scope.py` (from the
   changed files; the hook uses the same table). `--smoke` camp/field/menus, `--spire` the Spire,
-  `--late` forge/evolution/save/Hard/hazards/traits, `--region <key>` (`gloamfen`, `aetherworks`;
+  `--late` forge/evolution/save/Hard/hazards/traits, `--region <key>` (`gloamfen`, `aetherworks`, `skyreach`;
   `--at siege|dungeon`) a later region; `--split` (those three side by side, ~5 min) when region 1
   changes span two of them; `--full` only for its FULL_ONLY_CHECKS (it never plays regions 2-3). Docs/text/tests/tools: unit tests alone. Ladder: skill `test-scope`.
 - Balance pass: skill `balance-pass` (`tools/balance_run.gd`, `tools/balance_report.py`; targets in

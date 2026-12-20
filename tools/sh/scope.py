@@ -13,7 +13,7 @@ Runs, narrowest first:
   --split               --smoke, --spire and --late side by side (~5 min): when a change needs two of them
   --full                region 1 in one playthrough (~14 min): only for FULL_ONLY_CHECKS in the bot
                         (all kinds met, first-clear Prime, Hard unlocked by it, fresh field); never asked for here
-  --region <key>        a later region's own route (gloamfen, aetherworks); never covered by --split/--full
+  --region <key>        a later region's own route (gloamfen, aetherworks, skyreach); never covered by --split/--full
   --region <key> --at <siege|dungeon>   only that part of the region (files only it plays)
 The hook (.claude/hooks/guard_bash.py) uses needed_runs() to question a run wider or narrower than this.
 Rules are first match per file; edit RULES when a new area or file family appears.
@@ -45,6 +45,8 @@ RULES = [
      ["region aetherworks at dungeon"], "the Crucible's mini-boss the Custodian (starts at the Crucible)"),
     (r"aetherworks|crucible|robot_|sentry_line|prototype_module|overseer|drone|/lab_|lab_terminal",
      ["region aetherworks"], "region 3 (Aetherworks, the Crucible, robots; the Crucible has no --at start yet)"),
+    (r"skyreach|dungeon_def|sanctum|orrery",
+     ["region skyreach"], "region 4 (Skyreach field, its sanctums and the citadel; placeholder field until R4-13)"),
     (r"blightroot|thornwarden|gloam_matriarch",
      ["region gloamfen at dungeon"], "region 2's dungeon, Blightroot Hollow and its bosses (starts at its door)"),
     (r"/rot_",

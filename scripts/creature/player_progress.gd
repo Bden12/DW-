@@ -63,6 +63,37 @@ var fav_weapons: Array = [null, null, null, null]
 var fav_seeded := false
 ## Step 155: the spell id chosen for each of the 2 spell slots ("" = the form's own default).
 var spell_picks: Array[StringName] = [&"", &""]
+## Step 299 (R4-02): the tools won so far (ToolItem ids) and the one the Tool action uses. Saves without
+## them own none; nothing happens on the Tool action until a tool is won.
+var tools_owned: Array[StringName] = []
+var tool_selected: StringName = &""
+
+
+func owns_tool(id: StringName) -> bool:
+	return id in tools_owned
+
+
+## Gives a tool (the first one won is selected at once).
+func grant_tool(id: StringName) -> void:
+	if ToolItem.find(id) == null or id in tools_owned:
+		return
+	tools_owned.append(id)
+	if tool_selected == &"":
+		tool_selected = id
+
+
+## Selects the next owned tool in the game's order; returns the id now selected ("" when none).
+func cycle_tool() -> StringName:
+	var order: Array[StringName] = []
+	for t in ToolItem.all():
+		if t.id in tools_owned:
+			order.append(t.id)
+	if order.is_empty():
+		tool_selected = &""
+	else:
+		var i := order.find(tool_selected)
+		tool_selected = order[(i + 1) % order.size()]
+	return tool_selected
 
 
 func record_clear(dungeon_id: StringName, seconds: float, mode: Enums.Mode) -> void:

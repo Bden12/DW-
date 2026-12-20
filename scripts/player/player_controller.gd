@@ -72,6 +72,8 @@ var disk_slot: int = 0
 var terrain_mult: float = 1.0
 var _terrain_t: float = 0.0
 var _shove := Vector3.ZERO
+var _lowg := 1.0                   # a low-gravity zone's hang multiplier (MoonHazard), held for _lowg_t
+var _lowg_t := 0.0
 ## Guard: whether the shield is up, the parry window left, time since the block press, and
 ## time since the last parry window opened.
 var guarding := false
@@ -108,6 +110,9 @@ var _airborne := false
 var _throw := Vector3.ZERO         # launch pad: flat velocity held until you land (see launch_arc)
 var _throw_t := 0.0
 var _throw_total := 0.0
+var _lens := SunLens.new()           # step 303 (R4-03): the Sunlens' beam and its per-enemy Blind cooldowns
+var _lens_on := false
+var _hook := Starhook.new()          # step 299 (R4-02): the Starhook's flight state
 var _launch := 0.0               # an upward launch waiting for the next jump update (vent lifts)
 var _marker: LandingMarker         # the airborne landing marker (step 124)
 var _mouse_aim := false
@@ -709,7 +714,9 @@ func _physics_process(delta: float) -> void:
 	_terrain_t -= delta
 	if _terrain_t <= 0.0:
 		terrain_mult = 1.0
-	_update_jump(delta)
+	var hooked := _update_tool(delta)
+	if not hooked:
+		_update_jump(delta)
 	if _aim_on and not _mouse_aim:
 		face(_aim_vector(), delta, 22.0)   # aiming with a stick: face the aim, strafe
 	elif _mouse_aim and _jolt_t <= 0.0:
@@ -720,7 +727,7 @@ func _physics_process(delta: float) -> void:
 		_face_walk(dir, delta)
 	move_and_slide()
 	# Walls and slopes take their share of the walk (so you do not push into a wall at full speed).
-	_walk_vel = Vector3(velocity.x - _shove.x, 0.0, velocity.z - _shove.z)
+	_walk_vel = Vector3.ZERO if hooked else Vector3(velocity.x - _shove.x, 0.0, velocity.z - _shove.z)
 	_update_landing()
 	_tick_ember_trail()
 
@@ -750,7 +757,7 @@ func _physics_process(delta: float) -> void:
 
 	var attack := PlayerInput.action(player_id, "attack")
 	var pressed_now := Input.is_action_just_pressed(attack)
-	if guarding:
+	if guarding or _lens_on:
 		_holding = false
 		_hold = 0.0
 		_attack_buf = 0.0
@@ -768,7 +775,7 @@ func _physics_process(delta: float) -> void:
 			attack_once()
 		else:
 			_attack_buf = maxf(_attack_buf - delta, 0.0)
-	if guarding or pressed_now:
+	if guarding or pressed_now or _lens_on:
 		pass
 	elif _holding and Input.is_action_pressed(attack):
 		_hold += delta
@@ -789,13 +796,15 @@ func _physics_process(delta: float) -> void:
 ## before landing still jumps, letting go early cuts the jump short, a little hang at the top and
 ## a heavier fall (Tuning "Player feel").
 func _update_jump(delta: float) -> void:
+	_lowg_t = maxf(_lowg_t - delta, 0.0)
 	if is_on_floor():
 		_coyote = Tuning.JUMP_COYOTE
 		_airborne = false
 		velocity.y = 0.0
 	else:
 		_coyote = maxf(_coyote - delta, 0.0)
-		velocity.y -= MoveFeel.gravity(GRAVITY, velocity.y, _airborne) * delta
+		var hang := _lowg if _lowg_t > 0.0 else 1.0
+		velocity.y -= MoveFeel.gravity(GRAVITY, velocity.y * hang, _airborne) / (hang * hang) * delta
 	if _launch > 0.0:
 		# Thrown up (a spore vent): applied here, after the floor zeroes the fall speed, and never
 		# cut short by letting go of jump.
@@ -812,7 +821,7 @@ func _update_jump(delta: float) -> void:
 	else:
 		_jump_buf = maxf(_jump_buf - delta, 0.0)
 	if _jump_buf > 0.0 and _coyote > 0.0 and not guarding and _jolt_t <= 0.0:
-		velocity.y = Tuning.JUMP_SPEED
+		velocity.y = Tuning.JUMP_SPEED / (_lowg if _lowg_t > 0.0 else 1.0)   # low gravity: same height, longer hang
 		_coyote = 0.0
 		_jump_buf = 0.0
 		_jump_cut_done = false
@@ -821,6 +830,91 @@ func _update_jump(delta: float) -> void:
 	elif _airborne and not _jump_cut_done and velocity.y > 0.0 and not Input.is_action_pressed(jump_action):
 		velocity.y *= Tuning.JUMP_CUT   # let go early: a short hop
 		_jump_cut_done = true
+
+
+## The Tool action (step 299, R4-02): uses the selected tool; tool_next cycles the owned ones. Returns true
+## while the Starhook owns this frame (flying or hanging: no walking, gravity or jump). The hook is not an
+## escape: it needs an anchor the region placed, and it never starts while guarding, jolted or Bound; a jolt
+## or Bind arriving mid-flight lets go. You are hit as usual all the way (no dodge, GDD 03).
+func _update_tool(delta: float) -> bool:
+	if PlayerInput.pressed(player_id, "tool_next") and not _hook.active():
+		var id := progress.cycle_tool()
+		var t := ToolItem.find(id)
+		if t:
+			notify.emit("Tool: %s" % t.display_name)
+	var blocked := guarding or _jolt_t > 0.0 or statuses.has(Enums.Status.BIND)
+	if _hook.active():
+		if _jolt_t > 0.0 or statuses.has(Enums.Status.BIND):
+			_end_hook()
+			return false
+		var use := PlayerInput.pressed(player_id, "tool") and not guarding
+		if use and _hook.phase == Starhook.Phase.HANG:
+			_try_hook()
+		var v := _hook.drive(global_position, delta)
+		if not _hook.active():
+			_end_hook()
+			return false
+		velocity = v
+		if _hook.anchor:
+			var to := _hook.anchor.global_position - global_position
+			if Vector2(to.x, to.z).length() > 0.3:
+				face(Vector3(to.x, 0, to.z).normalized(), delta, 14.0)
+		return true
+	if is_on_floor():
+		_hook.landed()
+	if not blocked and progress.tool_selected == ToolItem.STARHOOK and PlayerInput.pressed(player_id, "tool"):
+		_try_hook()
+		return _hook.active()
+	return false
+
+
+func _try_hook() -> void:
+	if not is_inside_tree() or not progress.owns_tool(ToolItem.STARHOOK):
+		return
+	var a := Starhook.pick(get_world_3d(), global_position, -global_transform.basis.z.slide(Vector3.UP).normalized(),
+		get_tree().get_nodes_in_group(StarAnchor.GROUP), _hook.anchor)
+	if a == null:
+		return
+	_hook.begin(a, global_position)
+	_jump_buf = 0.0
+	_throw_t = 0.0
+	Sfx.play("whoosh", global_position + Vector3(0, 0.8, 0), -6.0, 1.5, true)
+
+
+## The hook lets go (hang over, wall, jolt, Bind): a plain fall, never a double jump or a hard landing.
+func _end_hook() -> void:
+	_hook.cancel()
+	velocity = Vector3.ZERO
+	_airborne = true
+	_jump_cut_done = true
+	_coyote = 0.0
+	_fall_speed = 0.0
+
+
+## The anchor the Starhook is flying to or hanging from (null when idle), and whether it is hanging.
+func hook_anchor() -> StarAnchor:
+	return _hook.anchor
+
+
+func hook_hanging() -> bool:
+	return _hook.phase == Starhook.Phase.HANG
+
+
+## True while the Starhook flies or hangs you (tests, the bot).
+func is_hooked() -> bool:
+	return _hook.active()
+
+
+## A low-gravity zone (MoonHazard): for the next 0.25 s jumps hang `hang` times as long and peak at the same
+## height (jump speed / hang, gravity / hang squared). Zones call it every tick; leaving one lets it lapse.
+func set_low_gravity(hang: float) -> void:
+	_lowg = hang
+	_lowg_t = 0.25
+
+
+## The hang multiplier now in force (1.0 outside a zone; tests read it).
+func low_gravity() -> float:
+	return _lowg if _lowg_t > 0.0 else 1.0
 
 
 ## Thrown straight up at `vy` m/s (a spore-vent lift; step 124). Applied on the next jump update.
@@ -920,12 +1014,16 @@ func _aim_vector() -> Vector3:
 ## the landing point nearer or farther); with the mouse the cursor is the aim. The camera follows
 ## behind the aim (CameraRig). Releasing goes back to running, eased by the move share.
 func _update_aim(delta: float) -> void:
-	var want := weapon != null and weapon.ranged and PlayerInput.aim_held(player_id) and _jolt_t <= 0.0
+	_lens.tick(delta)
+	var gun := weapon != null and weapon.ranged and PlayerInput.aim_held(player_id) and _jolt_t <= 0.0
+	var lens := _lens_wanted()
+	var want := gun or lens
 	if want and not _aim_on:
 		aim_yaw = rotation.y
-		aim_dist = clampf(weapon.reach * 0.6, 3.0, weapon.reach)
+		aim_dist = clampf(weapon.reach * 0.6, 3.0, weapon.reach) if weapon != null else 8.0
 		_ensure_reticle()
 	_aim_on = want
+	_lens_on = lens and not gun
 	if not _aim_on:
 		return
 	var mouse_dir := _mouse_direction() if _mouse_aim else Vector3.ZERO
@@ -936,7 +1034,31 @@ func _update_aim(delta: float) -> void:
 		var st := PlayerInput.aim_stick(player_id) * GameSettings.aim_speed_mult()
 		aim_yaw -= st.x * Tuning.AIM_TURN_SPEED * delta
 		aim_dist -= st.y * Tuning.AIM_DIST_SPEED * delta
-	aim_dist = clampf(aim_dist, 3.0, weapon.reach)
+	aim_dist = clampf(aim_dist, 3.0, Tuning.LENS_RANGE if _lens_on else weapon.reach)
+	if _lens_on:
+		_lens.apply(lens_beam(), delta)
+
+
+## Whether the Sunlens is selected and its button is held, and nothing stops it: not while swinging or casting
+## (the same as aiming a gun), guarding, jolted, Bound or flying on the Starhook. It costs no MP.
+func _lens_wanted() -> bool:
+	if progress == null or progress.tool_selected != ToolItem.SUNLENS or not progress.owns_tool(ToolItem.SUNLENS):
+		return false
+	if guarding or _jolt_t > 0.0 or statuses.has(Enums.Status.BIND) or _hook.active() or _swing_cd > 0.0 or _cast_lock > 0.0:
+		return false
+	return Input.is_action_pressed(PlayerInput.action(player_id, "tool"))
+
+
+## True while the Sunlens beam is out (tests, the reticle).
+func is_lens_on() -> bool:
+	return _lens_on
+
+
+## The beam as it is now: SunLens.trace from the chest along the aim.
+func lens_beam() -> Dictionary:
+	var from := global_position + Vector3(0, Tuning.LENS_HEIGHT, 0)
+	return SunLens.trace(get_world_3d(), from, _aim_vector(), get_tree().get_nodes_in_group(SunLens.MIRRORS),
+		get_tree().get_nodes_in_group(SunLens.TARGETS), get_tree().get_nodes_in_group("enemies"))
 
 
 func _ensure_reticle() -> void:
@@ -965,6 +1087,10 @@ func _ground_aimed() -> bool:
 ## A straight gun: the first body or wall on the line within range. A lobbed or burst round: the
 ## landing point, with the blast radius, and the enemy (if any) in reach of it.
 func aim_target() -> Dictionary:
+	if _lens_on:
+		var b := lens_beam()
+		return {"point": b.end, "ground": Vector3(b.end.x, _ground_y(b.end), b.end.z), "from": b.points[0],
+			"enemy": null, "ring": false, "radius": 0.0, "beam": b.points, "lit": b.hits.size() > 0}
 	var aim := _aim_direction()
 	var from := global_position + Vector3(0, 0.9, 0)
 	var reach := minf(aim_dist, weapon.reach) if _ground_aimed() else weapon.reach

@@ -37,7 +37,7 @@ static func gravity(base: float, vy: float, jumping: bool) -> float:
 ## body comes back down to `land_y`. Returns {"reach": metres from takeoff to landing, "apex": the
 ## highest point, "time": seconds airborne, "ok": false if the arc never gets up to `land_y`}.
 static func jump_arc(run_speed: float, run_up: float = 1.5, land_y: float = 0.0,
-		vy0: float = Tuning.JUMP_SPEED, dt: float = 1.0 / 120.0) -> Dictionary:
+		vy0: float = Tuning.JUMP_SPEED, dt: float = 1.0 / 120.0, hang: float = 1.0) -> Dictionary:
 	var v := Vector3.ZERO
 	var want := Vector3(0, 0, -run_speed)
 	var ran := 0.0
@@ -46,13 +46,13 @@ static func jump_arc(run_speed: float, run_up: float = 1.5, land_y: float = 0.0,
 		ran += v.length() * dt
 	var air := want * Tuning.JUMP_AIR_MULT
 	var y := 0.0
-	var vy := vy0
+	var vy := vy0 / hang   # low gravity (MoonHazard): the same apex, `hang` times the air time
 	var reach := 0.0
 	var apex := 0.0
 	var t := 0.0
 	while t < 6.0:
 		v = step_velocity(v, air, dt)
-		vy -= gravity(PlayerController.GRAVITY, vy, true) * dt
+		vy -= gravity(PlayerController.GRAVITY, vy * hang, true) / (hang * hang) * dt
 		y += vy * dt
 		reach += v.length() * dt
 		t += dt

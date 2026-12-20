@@ -1,7 +1,7 @@
 class_name ScoutCage
 extends Interactable
 ## The caged scout's cage (step 68): stays shut while its guards stand; once they are down,
-## HITS_TO_BREAK melee blows smash it.
+## HITS_TO_BREAK melee blows smash it and the scout inside cheers.
 
 signal broken(cage: ScoutCage)
 
@@ -10,18 +10,22 @@ var hits := 0
 var is_broken := false
 ## Asks the event whether the guards are down (the cage opens to blows only then).
 var guard_down: Callable = Callable()
+var prisoner: CreatureModel
 var _bars: Node3D
 
 
 func _ready() -> void:
 	add_to_group("breakables")
 	talk_range = 2.8
+	prisoner = ModelLibrary.build(&"scout_wren", Color(0.4, 0.5, 0.4), Enums.Element.WATER)
+	prisoner.position.y = 0.3
+	add_child(prisoner)
 	_bars = Node3D.new()
 	add_child(_bars)
 	for x in [-0.7, 0.0, 0.7]:
-		LevelGeometry.box(_bars, Vector3(x, 0.8, 0.7), Vector3(0.1, 1.6, 0.1), Color(0.35, 0.33, 0.3))
-		LevelGeometry.box(_bars, Vector3(x, 0.8, -0.7), Vector3(0.1, 1.6, 0.1), Color(0.35, 0.33, 0.3))
-	LevelGeometry.box(_bars, Vector3(0, 1.6, 0), Vector3(1.6, 0.1, 1.6), Color(0.35, 0.33, 0.3))
+		LevelGeometry.box(_bars, Vector3(x, 1.2, 0.7), Vector3(0.1, 2.4, 0.1), Color(0.35, 0.33, 0.3))
+		LevelGeometry.box(_bars, Vector3(x, 1.2, -0.7), Vector3(0.1, 2.4, 0.1), Color(0.35, 0.33, 0.3))
+	LevelGeometry.box(_bars, Vector3(0, 2.4, 0), Vector3(1.6, 0.1, 1.6), Color(0.35, 0.33, 0.3))
 	LevelGeometry.box(_bars, Vector3(0, 0.15, 0), Vector3(1.6, 0.3, 1.6), Color(0.4, 0.3, 0.2))
 
 
@@ -55,5 +59,7 @@ func strike() -> bool:
 	enabled = false
 	remove_from_group("breakables")
 	_bars.visible = false
+	prisoner.position.y = 0.0
+	prisoner.trigger("cheer")
 	broken.emit(self)
 	return true

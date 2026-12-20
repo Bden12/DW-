@@ -42,6 +42,7 @@ const ROLES := {
 	"Rootstalker": "emerger",   # step 128: new kind 2 (region 2)
 	"Sporewing": "ranged", "Hollowstump": "mimic", "Bogmarshal": "commander",   # step 125: evolved kinds (region 2)
 	"Voltoad": "brute", "Splicerling": "swarm", "Cablestalker": "emerger",   # step 222: evolved experiments (region 3)
+	"Aurorawing": "ranged", "Zenith Marshal": "commander", "Starmote": "swarm",   # step 304: Ascended batch 2 (region 4)
 }
 ## Region 2's own kinds (steps 125-128): met in Gloamfen and Blightroot Hollow, not in Saltmere or
 ## the Spire. The region 1 bot (`--full`, `--spire`) does not expect to meet them; a new region 2 kind
@@ -49,6 +50,8 @@ const ROLES := {
 const REGION2_KINDS := ["Gloomtoad", "Leechling", "Rootstalker", "Sporewing", "Hollowstump", "Bogmarshal"]
 ## Region 3's own kinds met so far (R3-07; R3-05/06 add the robots): the Aetherworks Grounds and the Crucible.
 const REGION3_KINDS := ["Voltoad", "Splicerling", "Cablestalker", "Overseer", "Guard Drone", "Repair Drone", "Sentry", "Bulwark"]
+## Region 4's own kinds met so far (R4-07; R4-06/08/09 add the rest). Not in any region 1-3 recipe.
+const REGION4_KINDS := ["Aurorawing", "Zenith Marshal", "Starmote"]
 const COST := {
 	"swarm": 0.5, "skirmisher": 1.0, "emerger": 1.0, "ranged": 1.5, "caster": 1.5, "mimic": 1.5,
 	"brute": 2.0, "support": 2.0, "commander": 3.0, "underling": 1.5,

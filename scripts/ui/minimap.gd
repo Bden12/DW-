@@ -26,14 +26,16 @@ const KIND_COLORS := {"camp": Color(0.45, 0.55, 0.4), "path": Color(0.42, 0.44, 
 	"laser": Color(1.0, 0.4, 0.15), "tripwire": Color(1.0, 0.8, 0.25), "coolant": Color(0.7, 0.92, 1.0),
 	"conveyor": Color(0.7, 0.72, 0.78), "sand": Color(0.85, 0.74, 0.45),
 	"purge": Color(1.0, 0.3, 0.2),   # step 295: a laser run's corridor
+	# Step 306 (R4-11): the Moon set. Violet well, pale-blue bridge, aqua tide, soft-blue low-gravity zone.
+	"well": Color(0.62, 0.4, 0.95), "moonbridge": Color(0.72, 0.82, 1.0), "tide": Color(0.45, 0.85, 0.95), "lowgrav": Color(0.55, 0.7, 0.95),
 	# Field areas (step 15): open ground, the track, shore, water, bridges and groves.
 	"field": Color(0.36, 0.46, 0.3), "track": Color(0.55, 0.5, 0.36), "shore": Color(0.55, 0.53, 0.4),
 	"water": Color(0.16, 0.32, 0.48), "bridge": Color(0.6, 0.46, 0.3), "grove": Color(0.2, 0.32, 0.18),
 	"chasm": Color(0.08, 0.08, 0.1)}
-const HAZARD_KINDS := ["shock", "vent", "mire", "poison", "toxic", "roots", "laser", "tripwire", "coolant", "conveyor", "sand", "purge"]
+const HAZARD_KINDS := ["shock", "vent", "mire", "poison", "toxic", "roots", "laser", "tripwire", "coolant", "conveyor", "sand", "purge", "well", "moonbridge", "tide", "lowgrav"]
 ## Hazards that carry a mark on their tile besides their colour (GDD 16: colour is never the only
 ## signal): a ring for the toxic pool's bubbles, a cross for grasping roots.
-const HAZARD_MARKS := {"toxic": "ring", "roots": "cross", "laser": "dash", "tripwire": "dots", "coolant": "ring", "conveyor": "arrow", "sand": "dots", "purge": "bars"}
+const HAZARD_MARKS := {"toxic": "ring", "roots": "cross", "laser": "dash", "tripwire": "dots", "coolant": "ring", "conveyor": "arrow", "sand": "dots", "purge": "bars", "well": "spiral", "moonbridge": "rungs", "tide": "waves", "lowgrav": "chevrons"}
 const ICON_COLORS := {"chest": Color(1.0, 0.8, 0.3), "shrine": Color(0.4, 1.0, 1.0),
 	"door": Color(0.6, 0.65, 1.0), "shop": Color(0.6, 0.9, 0.5), "portal": Color(0.5, 1.0, 0.9),
 	"lever": Color(1.0, 0.55, 0.2), "waystone": Color(0.45, 0.7, 1.0), "npc": Color(0.95, 0.9, 0.7),
@@ -253,6 +255,25 @@ func _draw_hazard_mark(kind: String, whole: Rect2, col: Color) -> void:
 		for i in 4:
 			var x := (float(i) - 1.5) * r * 0.6
 			draw_line(c + Vector2(x, -r), c + Vector2(x, r), col, 0.7)
+	elif mark == "spiral":   # a gravity well: a curl drawn inwards
+		draw_arc(c, r, 0.0, TAU * 0.8, 14, col, 0.7)
+		draw_arc(c, r * 0.5, PI, PI + TAU * 0.8, 10, col, 0.7)
+	elif mark == "waves":   # a tide ring: two swells
+		for k in 2:
+			var y := (float(k) - 0.5) * r * 0.9
+			draw_polyline(PackedVector2Array([c + Vector2(-r, y), c + Vector2(-r * 0.4, y - r * 0.4),
+				c + Vector2(r * 0.4, y + r * 0.4), c + Vector2(r, y)]), col, 0.7)
+	elif mark == "rungs":   # a moonlight bridge: two rails and rungs
+		draw_line(c + Vector2(-r, -r * 0.5), c + Vector2(r, -r * 0.5), col, 0.7)
+		draw_line(c + Vector2(-r, r * 0.5), c + Vector2(r, r * 0.5), col, 0.7)
+		for k in 3:
+			var x := (float(k) - 1.0) * r * 0.7
+			draw_line(c + Vector2(x, -r * 0.5), c + Vector2(x, r * 0.5), col, 0.7)
+	elif mark == "chevrons":   # low gravity: things drift up
+		for k in 2:
+			var y := (float(k) - 0.5) * r * 1.1
+			draw_polyline(PackedVector2Array([c + Vector2(-r * 0.6, y + r * 0.3), c + Vector2(0, y - r * 0.3),
+				c + Vector2(r * 0.6, y + r * 0.3)]), col, 0.7)
 	elif mark == "arrow":
 		draw_line(c - Vector2(r, 0), c + Vector2(r, 0), col, 0.7)
 		draw_line(c + Vector2(r, 0), c + Vector2(r * 0.4, -r * 0.5), col, 0.7)

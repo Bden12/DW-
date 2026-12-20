@@ -101,3 +101,21 @@ Re-applying a status refreshes its duration and keeps the stronger damage. DoT t
 The matching resistance cuts the duration as well as the damage (Fire → Burn, Water → Chill/Numb,
 Thunder → Shock, Dark → Poison; × 0.35–1.5). DoT ticks ignore Weaken, Exposed and Fortified;
 every other hit is multiplied by the target's taken and the attacker's dealt modifiers.
+
+## Tools: the Starhook (step 299, plan row R4-02)
+One **Tool** action (key **H** / pad **L3**) uses the selected tool; **tool_next** (key **T** / pad **D-pad right**, moved off
+spell swap, which keeps LB) cycles the owned ones. Tools are `ToolItem`s kept in `PlayerProgress.tools_owned` / `tool_selected`
+(saves read both with a default: none). The Sunlens (step 303, R4-03) is the second entry on the same action.
+- **Starhook:** zips to a `StarAnchor` within `HOOK_RANGE` (14 m), inside a 65 deg cone, in line of sight. A smoothed arc
+  (0.35-0.6 s by distance, driven by velocity so walls stop it; never a teleport), then a hang of `HOOK_HANG` (0.6 s) in which
+  pressing Tool again chains to the next anchor; otherwise you fall (no double jump, no hard landing).
+- **Combat rule:** anchors exist only where a region places them. Never starts while guarding, jolted or Bound; a jolt or Bind
+  mid-flight lets go. No invulnerability at any point (no dodge, no dash, no stamina still holds).
+- **Sizing (unit test):** gaps at most 14 m, a hang of at least 0.6 s, no chain over 5 without a platform
+  (`Starhook.validate`), and no step of a flight reaches the visual snap distance. `tests/unit/test_starhook.gd`.
+- **Sunlens:** hold Tool to aim a beam (gun aim mode and reticle; the reticle draws the beam and a sun mark): `LENS_RANGE`
+  18 m counted through up to 4 `SunMirror` bounces, stopped by walls. Rests on `SunDial` (lit after 0.6 s, latches),
+  `Thornglass` (burns in 1.5 s), hidden `StarAnchor`s (revealed after 0.5 s). On enemies: Blind 1.5 s, no damage, 6 s
+  cooldown per enemy (D8). No MP; not while swinging, casting, guarding, jolted, Bound or hooked; attack is off while it is out.
+  `SunLens` (`scripts/player/sun_lens.gd`), kit in `scripts/world/puzzles/`, `tests/unit/test_sunlens.gd`.
+- Bot: a `hook` waypoint (`tools/hook_bot.gd`; smoke_arena and balance_run dispatch it). Not yet on a real route (R4-13).
