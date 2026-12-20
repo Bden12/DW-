@@ -2622,7 +2622,7 @@ var zero_stats := {"seen": false, "t": 0.0, "sweeps": 0, "vents": 0, "long_vents
 	"topples": 0, "phase": 0, "receiver_hits": 0, "prism_turns": 0, "low_hits": 0, "tall_hits": 0, "coolant": 0, "rails": 0,
 	"prisms": 0, "array": false, "fell": false,
 	"drone_calls": 0, "drones_killed": 0, "reseals": 0, "burns": 0, "reactor": false, "belts": 0, "core": false,
-	"stand_died": false, "stand_boss_hp": 1.0, "real_hp": 0.0}
+	"stand_died": false, "stand_boss_hp": 1.0, "real_hp": 0.0, "gate_t": 0.0, "gates": 0, "patterns": 0}
 var _prism_cd := 0.0
 
 
@@ -2666,6 +2666,8 @@ func _zero_phase(player: PlayerController) -> void:
 		for k in ["drone_calls", "drones_killed", "reseals", "burns"]:
 			zero_stats[k] = sz.get(k)
 		zero_stats.reactor = zero_stats.reactor or is_instance_valid(sz.reactor)
+		zero_stats.gates = sz.gates_done
+		zero_stats.patterns = maxi(zero_stats.patterns, sz.patterns.size())
 		zero_stats.belts = maxi(zero_stats.belts, sz.belts.size())
 		zero_stats.stand_boss_hp = sz.hp / sz.max_hp
 		if zero_stand and sz.is_inside_tree() and immortal:
@@ -2674,7 +2676,7 @@ func _zero_phase(player: PlayerController) -> void:
 			player.recompute_stats(true)
 			player.hp = player.max_hp
 		if zero_stand and sz.is_inside_tree():
-			_fight(player, sz)
+			_zero_fight(player, sz)
 			return
 	if d.zero_room and d.zero_room.is_cleared() and d.portal != null:
 		zero_stats.fell = true
@@ -2702,7 +2704,7 @@ func _zero_phase(player: PlayerController) -> void:
 	if sz != null and sz.is_inside_tree():
 		_chasing = "Specimen Zero at %s (%s)" % [sz.global_position, SpecimenZero.Stage.keys()[sz.stage]]
 		_chasing_at = sz.global_position
-		_fight(player, sz)
+		_zero_fight(player, sz)
 		return
 	if _wp >= _route.size():
 		return
@@ -2720,6 +2722,28 @@ func _zero_phase(player: PlayerController) -> void:
 			if not d.zero_room.is_cleared():
 				return
 	_wp += 1
+
+
+## E5: while its shell is up (Immune) break the elites it called, nearest first; otherwise the boss.
+func _zero_fight(player: PlayerController, sz: SpecimenZero) -> void:
+	if not sz.gated():
+		_fight(player, sz)
+		return
+	var el: Node3D = null
+	for e in sz.gate_adds.adds:
+		if not is_instance_valid(e) or e.is_dead() or e.buried:
+			continue
+		if el == null or _flat_dist(e.global_position, player.global_position) < _flat_dist(el.global_position, player.global_position):
+			el = e
+	zero_stats.gate_t += _last_delta
+	if int(zero_stats.gate_t * 10.0) % 150 == 0:
+		print("gate %d: %d alive (%d owed), nearest %s at %.1f m (hp %.0f/%.0f), boss %.0f%%" % [sz.gates_done, sz.gate_adds.alive(), sz.gate_adds._owed,
+			el.get("kind") if el != null else "none", _flat_dist(el.global_position, player.global_position) if el != null else -1.0,
+			el.hp if el != null else 0.0, el.max_hp if el != null else 0.0, sz.hp / sz.max_hp * 100.0])
+	if el != null:
+		_chasing = "elite (gate %d)" % sz.gates_done
+		_chasing_at = el.global_position
+		_fight(player, el)
 
 
 func _zero_checks() -> Dictionary:
@@ -2748,6 +2772,9 @@ func _zero_checks() -> Dictionary:
 		"aetherworks boss: repair drones flew in (%d calls, %d killed, %d reseals) or the array broke first (%s)" % [
 			zero_stats.drone_calls, zero_stats.drones_killed, zero_stats.reseals, zero_stats.array]:
 			zero_stats.drone_calls >= 1 or zero_stats.array,
+		"aetherworks boss: both elite gates came (%d, %d s of elites) and the laser patterns ran (%d)" % [
+			zero_stats.gates, zero_stats.gate_t, zero_stats.patterns]:
+			zero_stats.gates == 2 and zero_stats.patterns == 3,
 		"aetherworks boss: a Zero Core dropped and the goal counted":
 			zero_stats.core and Goals.is_done(arena.progress, Goals.find(&"zero")),
 	}

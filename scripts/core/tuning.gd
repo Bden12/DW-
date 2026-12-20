@@ -111,7 +111,7 @@ const MATRIARCH_BLOB_POOL := 4.0
 ## sweep by phase (the opening its own move makes: x OPEN_MULT, break gauge x SZ_OPEN_GAUGE, the array in reach from
 ## every side), the long vent a prism beam on the coolant receiver forces, a missed lunge's pin, the emitter array's
 ## share of max HP, and its tells (shorter than the Matriarch's 1.2 / 1.0 s, never under the 0.7 s laser warning).
-const SZ_HP_MULT := 1.0
+const SZ_HP_MULT := 2.5   # playtest 3 E5 (was 1.0): tankier, ~3-4 min on Normal; break gauge and array stay at the old HP's shares
 const SZ_VENT := [3.0, 3.0, 3.0, 2.5]
 const SZ_LONG_VENT := 5.0
 const SZ_PIN := 1.6
@@ -132,6 +132,23 @@ const SZ_FERAL_DASH := 0.8
 ## Step 260 (owner, overrides D12's "never more damage"): every Specimen Zero blow hits this much harder than the
 ## same share of strength would, so it out-hits the Matriarch by at least 20%, not only its arena.
 const SZ_DMG_MULT := 1.2
+## Playtest 3 E5 (GDD 18 "Specimen Zero" gates): higher defense, and two elite gates. At SZ_GATE1_AT of max HP it shields
+## (Immune) and heals SZ_HEAL_RATE of max HP/s up to SZ_HEAL_CAP while SZ_GATE1[mode] Elites live; at SZ_GATE2_AT it
+## shields again, STUNNED and not healing, while SZ_GATE2[mode] Elites live and the arena's laser patterns (cross, pair,
+## closing box) run faster with shorter gaps (SZ_PAT_STUN: speed x, quiet gap x; the rails' warning never shortens); when
+## they are dead it stays open SZ_STUN_OPEN s, then fights on with the patterns slower (SZ_PAT_AFTER).
+const SZ_DEF_MULT := 1.25
+const SZ_GATE1 := [3, 4, 5, 6]            # one per Enums.Mode
+const SZ_GATE2 := [6, 8, 10, 12]          # one per Enums.Mode
+const SZ_GATE1_AT := 0.75
+const SZ_GATE2_AT := 0.25
+const SZ_HEAL_RATE := 0.01
+const SZ_HEAL_CAP := 0.9
+const SZ_STUN_OPEN := 5.0
+const SZ_PAT_STUN := [1.3, 0.5]           # laser speed x, quiet gap x while it is stunned
+const SZ_PAT_AFTER := [1.0, 0.8]          # and after the elites fall
+const SZ_GATE_HP := 0.45                  # each gate Elite's hit points x this (nine to a dozen of them, never padding)
+const SZ_GATE_RING := [5.0, 8.0]          # the elites' ring round it (gate 1, gate 2)
 
 ## Gate Siege lanes (step 75 D3): the seconds between members of one lane's group coming out of a
 ## maw, and the +/- jitter on each gap, so a wave arrives as a column and not a bunch.

@@ -5,6 +5,7 @@ extends Node
 ##   var adds := BossAdds.call_in(boss, ["Gloomtoad", "Sporewing"], 3)
 ##   adds.all_dead.connect(...)   # once, when every one has come out and died
 ## - Kinds are cycled in order; the count is the boss's to choose (usually a Tuning array per Enums.Mode).
+## - `hp_mult` scales each add's hit points (a gate that calls a dozen can ask for lighter ones).
 ## - Each add is an Elite (or `variant`: ELITE / SUPER_ELITE, rolling EliteTraits) at the boss's level
 ##   and mode, standing in a ring round the boss, entering through SpawnStyle (`style`, default "burrow":
 ##   a tell, a punish window; never a teleport). SpawnStyle snaps to a free spot on the floor.
@@ -24,13 +25,15 @@ var adds: Array[Enemy] = []
 var _owed := 0
 var _done := false
 var _group: StringName = &""
+var _hp_mult := 1.0
 
 
 ## Calls `count` adds round `boss`. Returns the tracker (already in the tree beside the boss).
 static func call_in(p_boss: Enemy, kinds: Array, count: int, variant: int = Enums.Variant.ELITE,
-		style: String = "burrow", ring: float = RING) -> BossAdds:
+		style: String = "burrow", ring: float = RING, hp_mult: float = 1.0) -> BossAdds:
 	var t := BossAdds.new()
 	t.boss = p_boss
+	t._hp_mult = hp_mult
 	t._owed = maxi(count, 0)
 	for g in p_boss.get_groups():
 		if String(g).begins_with("room_"):
@@ -61,6 +64,9 @@ func _maker(kind: String, variant: int, seed_value: int) -> Callable:
 		_owed -= 1
 		var e := SliceContent.make_enemy(kind)
 		e.setup(kind, boss.level, variant, seed_value, boss.mode)
+		if _hp_mult != 1.0:
+			e.stats.hp *= _hp_mult   # a gate with many adds asks for fewer hit points each (E5)
+			e.set_stats(e.stats)
 		if _group != &"":
 			e.add_to_group(_group)
 		e.can_leash = false

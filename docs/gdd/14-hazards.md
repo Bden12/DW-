@@ -50,7 +50,7 @@ Most hazards are one of a few patterns with a theme painted on. New ones should 
 | **Laser gate** `LaserHazard.gate` | cycle: dead 1.6 s (×0.8 Hard), red dashed line + lit posts 0.7 s, live 1.0 s; tall | 12% max HP (Fire resistance) + Burn, once per live window |
 | **Sweeper** `sweeper(low, half)` | an arm turning at a tip speed of 4.5 m/s; half circles turn back; **low** = 0.5 m (jump), tall = walk round | same; a dashed line shows the arm 0.7 s ahead |
 | **Tripwire** `tripwire` | amber line, always visible, 0.5 m high | no damage; `tripped` (the alarm hook, R3-06); a jump clears it; `broken` = silent |
-| **Security sweeps** `security(kind, room)` | scan bar, twin, cross, ring, rotor, rotor+bar; idle until `set_active(true)` (doors slam); rails light 1.2 s, bar 5 m/s, ≥4 s between beams (3 s Hard) | 10% max HP + Burn; low beams |
+| **Security sweeps** `security(kind, room)` | scan bar, twin, cross, ring, rotor, rotor+bar, pair (two turning bars), box (four bars closing to a 3 m square; Specimen Zero's gates, with `rest_mult` / `speed_mult`, GDD 18); idle until `set_active(true)` (doors slam); rails light 1.2 s, bar 5 m/s, ≥4 s between beams (3 s Hard) | 10% max HP + Burn; low beams |
 | **Coolant vent** `FloorHazard.Kind.COOLANT` | the vent's cycle and circle | 8% max HP (Water), **Chill**, a short shove |
 | **Conveyor** `Kind.CONVEYOR` | zone, 3 m/s along `heading`, `reverse_conveyor()`; enemies are `knock`ed | none |
 | **Lab shock floor** `FloorHazard.lab = true` | the shock panel over cable, aether-blue arcs | as the shock panel |

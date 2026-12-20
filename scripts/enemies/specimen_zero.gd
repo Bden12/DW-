@@ -21,6 +21,11 @@ extends Enemy
 ## shorter gaps, Burn on every blow, the tells unchanged), and every hazard of the Crucible at once: the coolant vents
 ## stay, the reactor lasers cross the floor (paused while its own beam is up, so one beam reaches you at a time) and
 ## conveyor belts in the quarters drag toward the coolant channels. Its vent still opens after each sweep.
+## Elite gates (playtest 3 E5, Step 292; GDD 18): at 75% of max HP a blue shell (Immune) while Tuning.SZ_GATE1 Elites live,
+## and it heals 1% max HP/s up to 90% (green motes); at 25% the shell returns with it STUNNED (slumped, no attacks of its
+## own) and SZ_GATE2 Elites, no heal, while the arena's laser patterns (cross, rotating pair, closing box) run faster with
+## shorter quiet gaps, each still warned by the rails and the floor line. When the last Elite falls: Tuning.SZ_STUN_OPEN s
+## dazed and open (x OPEN_MULT), then the last phase with the patterns still running, slower.
 ## Repair drones (step 258): while the array is whole, Tuning.SZ_DRONE_COUNT drones fly in at each SZ_DRONE_STEP of max
 ## HP lost and tether to the harness (a red line) for SZ_DRONE_TETHER s; a tether that holds drains the break gauge by
 ## half. They are its puppets (their own brain is off: they never heal it), pay nothing, and leave with the array.
@@ -30,10 +35,13 @@ signal toppled_now
 signal array_broken
 signal receiver_hit
 signal drones_called
+## An elite gate began (1: 75%, heals; 2: 25%, stunned) / its elites all fell.
+signal gate_began(n: int)
+signal gate_ended(n: int)
 ## A telegraphed blow landed and missed the player it was aimed at (the balance run, GDD 09).
 signal aimed_miss(player: Node, hit: Dictionary)
 
-enum Stage { IDLE, FLARE, SWEEP, VENT, COIL, LUNGE, PINNED, TOPPLED, ROAR, LONG_VENT, RECOVER }
+enum Stage { IDLE, FLARE, SWEEP, VENT, COIL, LUNGE, PINNED, TOPPLED, ROAR, LONG_VENT, RECOVER, STUNNED, DAZED }
 
 const HALF := Vector2(17.5, 15.0)    # arena M: 7 x 6 cells of 5 m (x, z)
 const WALL_MARGIN := 3.5
@@ -138,6 +146,11 @@ var reactor: LaserHazard
 var belts: Array = []
 ## Live repair drones: {"e": Enemy, "from": Vector3, "t": seconds since called, "line": MeshInstance3D}.
 var drones: Array = []
+## E5: 0 → 1 → 2 gates begun (one-shot: healing back above a threshold never re-gates); the laser patterns of gate 2.
+var gates_done := 0
+var patterns: Array = []
+var _pat_cur := 0
+var _stun_anim := 0.0
 
 var _anchored := false
 var _stage_t := 0.0
@@ -170,16 +183,17 @@ func setup(p_kind: String, p_level: int, _p_variant: Enums.Variant, seed_value: 
 		p_mode: Enums.Mode = Enums.Mode.NORMAL, _p_affinity: int = 0) -> void:
 	super.setup(p_kind, p_level, Enums.Variant.NORMAL, seed_value, p_mode)
 	stats.hp *= Tuning.SZ_HP_MULT
+	stats.defense *= Tuning.SZ_DEF_MULT
 	set_stats(stats)
 	if model:
 		model.scale = Vector3.ONE * MODEL_SCALE
-	break_max = max_hp * BREAK_SHARE
-	array_max = max_hp * Tuning.SZ_ARRAY_SHARE
+	break_max = max_hp / Tuning.SZ_HP_MULT * BREAK_SHARE   # shares of the old HP: the tankier body doesn't stretch topples
+	array_max = max_hp / Tuning.SZ_HP_MULT * Tuning.SZ_ARRAY_SHARE
 	array_hp = array_max
 
 
 func is_open() -> bool:
-	return stage in [Stage.VENT, Stage.PINNED, Stage.TOPPLED, Stage.LONG_VENT]
+	return stage in [Stage.VENT, Stage.PINNED, Stage.TOPPLED, Stage.LONG_VENT, Stage.DAZED]
 
 
 func phase_name() -> String:
@@ -238,7 +252,8 @@ func receive(result: Dictionary, from: Node = null) -> void:
 		array_hp -= taken
 		if array_hp <= 0.0:
 			_break_array()
-	if stage != Stage.TOPPLED and stage != Stage.ROAR:
+	_check_gates()
+	if stage not in [Stage.TOPPLED, Stage.ROAR, Stage.STUNNED, Stage.DAZED]:
 		break_gauge += taken * (Tuning.SZ_OPEN_GAUGE if is_open() else 1.0)
 		if break_gauge >= break_max and stage not in [Stage.SWEEP, Stage.LUNGE]:
 			_topple()
@@ -246,7 +261,7 @@ func receive(result: Dictionary, from: Node = null) -> void:
 
 ## A parry or a stun weapon doesn't daze a boss; it only shakes the break gauge.
 func stun(_seconds: float, _say: String = "Stunned!") -> void:
-	if is_dead() or stage in [Stage.TOPPLED, Stage.SWEEP, Stage.LUNGE]:
+	if is_dead() or stage in [Stage.TOPPLED, Stage.SWEEP, Stage.LUNGE, Stage.STUNNED, Stage.DAZED]:
 		return
 	break_gauge += break_max * 0.15
 	if break_gauge >= break_max:
@@ -292,6 +307,8 @@ func _physics_process(delta: float) -> void:
 	_tick_flashes(delta)
 	if is_dead():
 		return
+	tick_gate(delta)
+	_tick_patterns()
 	if hold:
 		return
 	_retarget -= delta
@@ -317,7 +334,12 @@ func _physics_process(delta: float) -> void:
 				_begin_turn(true)
 		Stage.SWEEP:
 			_tick_sweep(delta)
-		Stage.VENT, Stage.LONG_VENT, Stage.PINNED, Stage.TOPPLED:
+		Stage.STUNNED:
+			_stun_anim -= delta
+			if _stun_anim <= 0.0:
+				_stun_anim = 4.5
+				animate("sz_topple", 5.0)
+		Stage.VENT, Stage.LONG_VENT, Stage.PINNED, Stage.TOPPLED, Stage.DAZED:
 			if _stage_t <= 0.0:
 				_enter(Stage.RECOVER, 0.5)
 				animate("sz_recover", 0.5)
@@ -369,6 +391,10 @@ func _check_phase() -> void:
 		return
 	if stage in [Stage.FLARE, Stage.SWEEP, Stage.COIL, Stage.LUNGE, Stage.LONG_VENT]:
 		return   # finish the move in hand, then roar
+	_advance_phase()
+
+
+func _advance_phase() -> void:
 	phase += 1
 	_move_index = 0
 	_roar()
@@ -755,7 +781,7 @@ func _meltdown() -> void:
 
 ## The reactor lasers rest while its own beam is up (FLARE, SWEEP): one beam reaches you at a time (GDD 14).
 func _gate_reactor() -> void:
-	if reactor == null or not is_instance_valid(reactor):
+	if reactor == null or not is_instance_valid(reactor) or not patterns.is_empty():
 		return
 	var on := stage not in [Stage.FLARE, Stage.SWEEP]
 	if reactor.active != on:
@@ -769,6 +795,99 @@ func _sz_deal(p: Combatant, expected: float, can_block: bool) -> void:
 	if feral and p.hp < before and not p.is_dead():
 		burns += 1
 		p.apply_status(Enums.Status.BURN, before - p.hp)
+
+
+# --- Elite gates (E5) ---------------------------------------------------------------------------
+
+## Walkers only (a burrower hides for most of its life, and a gate waits for every Elite): light on their feet, lighter in HP.
+const GATE_KINDS := ["Gristlehop", "Splicerling"]
+const PATTERN_KINDS := [LaserHazard.Kind.CROSS, LaserHazard.Kind.PAIR, LaserHazard.Kind.BOX]
+
+
+func _check_gates() -> void:
+	if is_dead() or not is_inside_tree() or gated():
+		return
+	if gates_done == 0 and hp <= max_hp * Tuning.SZ_GATE1_AT:
+		gates_done = 1
+		hp = maxf(hp, max_hp * Tuning.SZ_GATE1_AT * 0.999)
+		if begin_elite_gate(GATE_KINDS, int(Tuning.SZ_GATE1[mode]), Tuning.SZ_HEAL_RATE, Tuning.SZ_HEAL_CAP,
+				Tuning.SZ_GATE_RING[0], "burrow", Tuning.SZ_GATE_HP) != null:
+			_connect_gate_open()
+			gate_began.emit(1)
+	elif gates_done == 1 and hp <= max_hp * Tuning.SZ_GATE2_AT:
+		gates_done = 2
+		hp = maxf(hp, max_hp * Tuning.SZ_GATE2_AT * 0.999)
+		while phase < MAX_PHASE:
+			_advance_phase()   # a big blow across both lines: Meltdown's floor must stand before the patterns
+		_stun()
+		begin_elite_gate(GATE_KINDS, int(Tuning.SZ_GATE2[mode]), 0.0, 0.9, Tuning.SZ_GATE_RING[1], "burrow", Tuning.SZ_GATE_HP)
+		_connect_gate_open()
+		_start_patterns(Tuning.SZ_PAT_STUN)
+		gate_began.emit(2)
+
+
+func _connect_gate_open() -> void:
+	if not gate_open.is_connected(_zero_gate_opened):
+		gate_open.connect(_zero_gate_opened)
+
+
+func _stun() -> void:
+	_end_sweep()
+	_enter(Stage.STUNNED, 999.0)
+	_stun_anim = 4.5
+	animate("sz_topple", 5.0)
+	if is_inside_tree():
+		popup_text("Stunned! Destroy the elites!", Color(0.55, 0.8, 1.0))
+		get_tree().call_group("camera_rig", "add_trauma", 0.4)
+
+
+## The last Elite fell: gate 1 just ends (the heal stops); gate 2 leaves it dazed and open, the patterns slower.
+func _zero_gate_opened() -> void:
+	gate_ended.emit(gates_done)
+	if gates_done == 2:
+		for h in patterns:
+			_pace(h, Tuning.SZ_PAT_AFTER)
+		_enter(Stage.DAZED, Tuning.SZ_STUN_OPEN)
+		animate("sz_topple", Tuning.SZ_STUN_OPEN)
+		if is_inside_tree():
+			popup_text("Open!", Color(1.0, 0.9, 0.5))
+
+
+func _pace(h: LaserHazard, pace: Array) -> void:
+	h.speed_mult = pace[0]
+	h.rest_mult = pace[1]
+
+
+## Cross, rotating pair and closing box over the whole arena: one at a time, one pass each (every pass opens with the
+## rails' warning), quicker and with shorter quiet gaps than the earlier phases. The Meltdown scan rests for good.
+func _start_patterns(pace: Array) -> void:
+	if not patterns.is_empty() or get_parent() == null:
+		return
+	for k in PATTERN_KINDS:
+		var h := LaserHazard.security(k, center, HALF * 2.0, mode)
+		h.tag = &"sz_pattern"
+		_pace(h, pace)
+		_add_piece(h)
+		patterns.append(h)
+	_pat_cur = 0
+
+
+func _tick_patterns() -> void:
+	if patterns.is_empty():
+		return
+	if reactor != null and is_instance_valid(reactor) and reactor.active:
+		reactor.set_active(false)
+	var h: LaserHazard = patterns[_pat_cur]
+	if stage in [Stage.FLARE, Stage.SWEEP]:
+		if h.active:
+			h.set_active(false)   # one beam reaches you at a time: its own beam is up
+		return
+	if not h.active:
+		h.set_active(true)
+	elif h._t >= h.sweep_period():
+		h.set_active(false)
+		_pat_cur = (_pat_cur + 1) % patterns.size()
+		patterns[_pat_cur].set_active(true)
 
 
 # --- Repair drones (step 258) ----------------------------------------------------------------------
@@ -1063,10 +1182,17 @@ func _physical(mult: float) -> Callable:
 func clear_arena() -> void:
 	_end_sweep()
 	_free_drones()
-	for h in _puddles + coolant + rails + belts + [relay, reactor]:
+	if gate_adds != null and is_instance_valid(gate_adds):
+		for a in gate_adds.adds:
+			if is_instance_valid(a):
+				a.queue_free()
+		gate_adds.queue_free()
+	gate_adds = null
+	for h in _puddles + coolant + rails + belts + patterns + [relay, reactor]:
 		if is_instance_valid(h):
 			h.queue_free()
 	_puddles.clear()
+	patterns.clear()
 	coolant.clear()
 	rails.clear()
 	belts.clear()

@@ -67,8 +67,8 @@ func test_data_moves_and_rig() -> void:
 	e.setup("Specimen Zero", 40, Enums.Variant.NORMAL, 1)
 	check(e.model == null or not e.model.find_children("*array*", "", true, false).is_empty(), "the array is a named part")
 	check(e.model == null or not e.model.find_children("*core*", "", true, false).is_empty(), "the core is a named part")
-	near(e.array_max, e.max_hp * Tuning.SZ_ARRAY_SHARE, 0.5)
-	near(e.break_max, e.max_hp * SpecimenZero.BREAK_SHARE, 0.5)
+	near(e.array_max, e.max_hp / Tuning.SZ_HP_MULT * Tuning.SZ_ARRAY_SHARE, 0.5)
+	near(e.break_max, e.max_hp / Tuning.SZ_HP_MULT * SpecimenZero.BREAK_SHARE, 0.5)
 	e.free()
 
 

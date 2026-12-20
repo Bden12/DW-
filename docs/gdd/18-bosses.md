@@ -343,6 +343,22 @@ not padding: they come most when the vent is open, so the player chooses between
    **conveyor belts** in the four quarters drag toward the north-south coolant channel. The prisms still work, and
    its vent still opens after each sweep (2.5 s).
 
+### Elite gates, tankier body (step 292, playtest 3 E5)
+HP ×2.5 and defense ×1.6 (`Tuning.SZ_HP_MULT`, `SZ_DEF_MULT`); the break gauge and the emitter array keep the old HP's
+shares, so topples and the array break come as often as before. Two **one-shot** gates (healing back above a line never
+re-gates; they ride on the phases, they are not phases), both through `Enemy.begin_elite_gate` (blue shell, hits read
+"Immune", the boss bar says "Destroy the elites: n/N"):
+- **75% (`SZ_GATE1` = 3 / 4 / 5 / 6 Elites by mode):** it keeps fighting, but nothing hurts it and it **heals 1% of max HP a
+  second up to 90%** (green motes, the bar rising). The last Elite's death ends shell and heal together.
+- **25% (`SZ_GATE2` = 6 / 8 / 10 / 12):** if one blow crossed Meltdown's 30% too, Meltdown's floor comes first. It slumps
+  **stunned** (no attack of its own, no heal) in its shell while the Elites burrow in on a wider ring. The arena's lasers
+  take over: **cross, rotating pair and closing box** (`LaserHazard.CROSS / PAIR / BOX`, over the whole arena, one pattern
+  at a time, one pass each, then the next; the Meltdown scan rests). Each opens with the rails' warning and the floor line
+  (B5), but the quiet gap between passes is shorter (×0.5) and the beams quicker (×1.3), the boss's exception to GDD 14's
+  "SWEEP_REST between beams" (the warning itself never shortens; it still rests while its own beam is up). The box closes
+  to a 3 m square: run in or jump the low bars. When the last Elite dies it stays **dazed and open for 5 s** (×1.5, no
+  break gauge), then fights its last phase with the patterns still running, slower (×1.0, gap ×0.8).
+
 ### Numbers
 The Matriarch's stat row, unchanged (D12: a step up in what it asks, not in HP or damage; a unit test holds it);
 sweep 2.4×STR, slam 2.7× (her flop's), the lunge's lane 2.0×, arc 2.0×. D12 asks about a third of max HP a hit:
@@ -361,7 +377,7 @@ crossing rather than the only one (R3-17 can sink the quarters' edges if the fig
 | Kind | mini-boss | mini-boss | boss |
 | HP (base +per level) | 1,150 +100 | 1,350 +115 | 3,900 +250 |
 | Opening its move creates | stuck half out of a tank after a missed pipe run | open back after its Lockdown vent | break gauge, then the emitter array |
-| Phases | 2 (graft surge below half) | 2 (below half: Static rain and an elite gate, 3-6 Elites by mode) | 3 (1 / 0.65 / 0.3), Meltdown last |
+| Phases | 2 (graft surge below half) | 2 (below half: Static rain and an elite gate, 3-6 Elites by mode) | 3 (1 / 0.65 / 0.3), Meltdown last; elite gates at 75% (heals) and 25% (stunned), HP ×2.5 |
 | Bot fight | ~38 s | ~77 s | ~61 s (R3-19, player Lv 52; the Matriarch 70-90 s) |
 | Drop | Override Key | its unique | Zero Core, Epic or better first clear |
 

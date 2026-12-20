@@ -139,7 +139,7 @@ Playtest note: "Basically all of the bosses in the 3rd dungeon need a lot more g
 scripts/enemies/custodian.gd. Give it one new telegraphed attack per phase and, at 50%, an elite gate: it shields (invulnerable, blue shell, HUD "Destroy the elites: n/3") while BossAdds' 3 elites (+1 per mode) live; no heal. Propose the new attacks in two lines before building. Raise HP/defense only if the fight now runs under ~90 s on Normal. Check: unit tests, --region aetherworks --at dungeon. verify-and-ship.
 ```
 
-### E5 Specimen Zero: elite phases, invulnerability, laser storm (batch C, last)
+### E5 Specimen Zero: elite phases, invulnerability, laser storm (batch C, last) - Step 292 (merged)
 ```
 Use lean-session and session-sync. Claim the next free step. Skills: enemy-kind, difficulty-mode, balance-pass. Wait for E1 (BossAdds), B5 (laser_hazard.gd) and E4 (crucible.gd) to be on main. This is the biggest item: a design check with the advisor before building is worth it.
 Playtest note: "The final boss at 75% should summon like 3 elites and he goes invulnerable and slowly heals and stops healing once you kill all 3 elites. Then at 25% he goes invulnerable again and this time summons 6 elites and makes more lasers start coming in different patterns and faster but he's stunned. He doesn't heal back this time. He should be tankier with high defense and HP and do whatever you need to make this more interesting."

@@ -3455,13 +3455,21 @@ signal gate_open
 
 var gate_adds: BossAdds
 var _gate_total := 0
+## E5: a gate can also heal the boss (`heal_rate` of max HP per second up to `heal_cap` of it; green motes and the bar
+## rising) until the elites are gone. `tick_gate(delta)` is the boss's to call each physics frame.
+var gate_heal := 0.0
+var gate_heal_cap := 0.9
+var _gate_heal_fx := 0.0
 
 
-func begin_elite_gate(kinds: Array, count: int) -> BossAdds:
+func begin_elite_gate(kinds: Array, count: int, heal_rate := 0.0, heal_cap := 0.9, ring := BossAdds.RING,
+		style := "burrow", hp_mult := 1.0) -> BossAdds:
 	if gate_adds != null or count <= 0 or not is_inside_tree():
 		return gate_adds
 	_gate_total = count
-	gate_adds = BossAdds.call_in(self, kinds, count)
+	gate_heal = heal_rate
+	gate_heal_cap = heal_cap
+	gate_adds = BossAdds.call_in(self, kinds, count, Enums.Variant.ELITE, style, ring, hp_mult)
 	gate_adds.all_dead.connect(_end_elite_gate)
 	if shield <= 0.0:
 		_build_shield_mesh()
@@ -3477,8 +3485,25 @@ func gate_text() -> String:
 	return "Destroy the elites: %d/%d" % [gate_adds.alive(), _gate_total] if gated() else ""
 
 
+## The gate's heal: climbs towards the cap while the elites live (never above it, never past a standing higher HP).
+func tick_gate(delta: float) -> void:
+	if gate_heal <= 0.0 or not gated() or is_dead():
+		return
+	if hp < max_hp * gate_heal_cap:
+		hp = minf(hp + max_hp * gate_heal * delta, max_hp * gate_heal_cap)
+		_gate_heal_fx -= delta
+		if _gate_heal_fx <= 0.0 and is_inside_tree():
+			_gate_heal_fx = 0.45
+			var top := global_position + Vector3(0, 1.5, 0)
+			for i in 3:
+				var a := randf() * TAU
+				ImpactFx.burst(get_parent(), top + Vector3(cos(a) * 1.5, 0, sin(a) * 1.5), Vector3.UP,
+					Color(0.45, 1.0, 0.5), 5)
+
+
 func _end_elite_gate() -> void:
 	gate_adds = null
+	gate_heal = 0.0
 	if shield <= 0.0 and _shield_mesh:
 		_shield_mesh.queue_free()
 		_shield_mesh = null

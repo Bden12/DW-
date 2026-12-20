@@ -18,7 +18,9 @@ signal hurt(player: PlayerController, amount: float)
 signal tripped(player: PlayerController)
 signal toggled(on: bool)
 
-enum Kind { GATE, SWEEPER, TRIPWIRE, SCAN, TWIN, CROSS, RING, ROTOR, ROTOR_BAR }
+## PAIR (E5, Specimen Zero's last phases): two diameters at right angles turning together. BOX: four bars close in from
+## the walls to an inner square (BOX_INNER m from the middle) and stay on that pass only; run in or jump them.
+enum Kind { GATE, SWEEPER, TRIPWIRE, SCAN, TWIN, CROSS, RING, ROTOR, ROTOR_BAR, PAIR, BOX }
 
 const GATE_DEAD := 1.6
 const GATE_WARN := 0.7
@@ -40,6 +42,7 @@ const ROTOR_RATE := 1.1         # rad/s of a room rotor
 const HIT_AGAIN := 1.5          # a player is not hit twice by one pass
 const FLOOR_SAFE_HP := 0.15     # above this share of max HP, a laser never kills in one hit
 const ARM_DEFAULT := 6.0
+const BOX_INNER := 3.0          # a closing box stops this far from the middle
 
 var kind: Kind = Kind.GATE
 var mode: Enums.Mode = Enums.Mode.NORMAL
@@ -56,6 +59,8 @@ var low := false
 ## Sweeps and room patterns: the room's footprint (x, z). `speed_mult` grows a sweep (Hard's last wave).
 var size := Vector2(10, 10)
 var speed_mult := 1.0
+## E5: a boss's arena shortens the quiet gap between passes (the rails' warning never shortens: SWEEP_WARN).
+var rest_mult := 1.0
 var phase_offset := 0.0
 var active := true
 var tag: StringName = &""
@@ -162,7 +167,7 @@ func _process(delta: float) -> void:
 
 ## The quiet gap before a sweep's next rails light (so beams are at least SWEEP_REST apart).
 func sweep_rest() -> float:
-	return (SWEEP_REST_HARD if mode >= Enums.Mode.HARD else SWEEP_REST)
+	return (SWEEP_REST_HARD if mode >= Enums.Mode.HARD else SWEEP_REST) * rest_mult
 
 
 ## Seconds a sweep's beam spends travelling.
@@ -174,6 +179,8 @@ func travel_time() -> float:
 			return maxf(size.x, size.y) / (SWEEP_SPEED * speed_mult)
 		Kind.RING:
 			return ring_reach() / (SWEEP_SPEED * speed_mult)
+		Kind.BOX:
+			return maxf(minf(size.x, size.y) * 0.5 - BOX_INNER, 1.0) / (SWEEP_SPEED * speed_mult)
 		_:
 			return PI / (ROTOR_RATE * speed_mult)
 
@@ -285,8 +292,8 @@ func pose_at(t: float) -> Dictionary:
 	var n := int(floor(tt / period))
 	var u := clampf((c2 - SWEEP_WARN) / travel_time(), 0.0, 1.0)
 	var live := c2 >= SWEEP_WARN and c2 < SWEEP_WARN + travel_time()
-	if n % 2 == 1:
-		u = 1.0 - u
+	if n % 2 == 1 and kind != Kind.BOX:
+		u = 1.0 - u   # a box only ever closes
 	return {"beams": _sweep_beams(u), "live": live, "u": u, "pass": n}
 
 
@@ -324,12 +331,22 @@ func _sweep_beams(u: float) -> Array:
 		Kind.ROTOR_BAR:
 			out.append(_rotor_beam(u))
 			out.append({"a": Vector2(o.x - hx, z), "b": Vector2(o.x + hx, z)})
+		Kind.PAIR:
+			out.append(_rotor_beam(u))
+			out.append(_rotor_beam(u, PI * 0.5))
+		Kind.BOX:
+			var ex := hx - (hx - BOX_INNER) * u
+			var ez := hz - (hz - BOX_INNER) * u
+			out.append({"a": Vector2(o.x - ex, o.y - ez), "b": Vector2(o.x + ex, o.y - ez)})
+			out.append({"a": Vector2(o.x - ex, o.y + ez), "b": Vector2(o.x + ex, o.y + ez)})
+			out.append({"a": Vector2(o.x - ex, o.y - ez), "b": Vector2(o.x - ex, o.y + ez)})
+			out.append({"a": Vector2(o.x + ex, o.y - ez), "b": Vector2(o.x + ex, o.y + ez)})
 	return out
 
 
-func _rotor_beam(u: float) -> Dictionary:
+func _rotor_beam(u: float, extra := 0.0) -> Dictionary:
 	var o := _origin()
-	var ang := PI * u
+	var ang := PI * u + extra
 	var reach := ring_reach()
 	var d := Vector2.from_angle(ang)
 	return {"a": o - d * reach, "b": o + d * reach}
@@ -579,9 +596,9 @@ func _build_posts() -> void:
 			# Rails along the walls the beams ride on, and a hub for rings and rotors.
 			for s in [-1.0, 1.0]:
 				_post(Vector3(s * hx, 0, 0), Vector3(0.25, 0.3, size.y))
-				if kind in [Kind.CROSS, Kind.TWIN, Kind.SCAN, Kind.ROTOR_BAR]:
+				if kind in [Kind.CROSS, Kind.TWIN, Kind.SCAN, Kind.ROTOR_BAR, Kind.BOX]:
 					_post(Vector3(0, 0, s * hz), Vector3(size.x, 0.3, 0.25))
-			if kind in [Kind.RING, Kind.ROTOR, Kind.ROTOR_BAR]:
+			if kind in [Kind.RING, Kind.ROTOR, Kind.ROTOR_BAR, Kind.PAIR]:
 				_post(o, Vector3(0.7, 0.6, 0.7))
 
 
