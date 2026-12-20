@@ -103,9 +103,9 @@ for c, r, ch in [(36, 33, "e"), (45, 40, "e"), (40, 31, "e"), (36, 22, "e") if F
                  (24, 52, "e") if False else (22, 31, "e"), (57, 33, "e"), (57, 54, "e"), (44, 35, "e"),
                  (10, 40, "e")]:
     put(c, r, ch)
-for c, r in [(30, 36), (56, 56), (73, 54), (54, 31), (9, 24), (43, 6), (60, 24), (20, 13), (23, 52), (36, 54)]:
+for c, r in [(33, 36), (60, 55), (73, 54), (54, 30), (9, 24), (43, 6), (60, 24), (20, 13), (25, 51), (36, 54)]:
     put(c, r, "$")
-for c, r in [(34, 40), (43, 40), (46, 54), (62, 36), (42, 20), (14, 36), (75, 54), (10, 50), (52, 29)]:
+for c, r in [(34, 40), (43, 40), (46, 54), (62, 36), (42, 20), (14, 36), (75, 54), (10, 50), (52, 30)]:
     put(c, r, "g")
 put(40, 41, "z")
 put(41, 20, "a")
@@ -192,6 +192,14 @@ def check():
         for c in range(W):
             if g[r][c] in "pe$gazEFGNhwu" and (c, r) not in full:
                 problems.append("%s at (%d,%d) unreachable even with hooks" % (g[r][c], c, r))
+    # a marker needs ground under it and on every side (a chest on an isle's rim would hang over the cloud sea)
+    for r in range(H):
+        for c in range(W):
+            if g[r][c] in "pe$gazNhwuC":
+                for dc, dr in [(1, 0), (-1, 0), (0, 1), (0, -1)]:
+                    if g[r + dr][c + dc] in "v#":
+                        problems.append("%s at (%d,%d) is on an isle's rim" % (g[r][c], c, r))
+                        break
     # sanctum doors are hook-only
     for ch in "EFG":
         for r in range(H):

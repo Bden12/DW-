@@ -65,14 +65,14 @@ const MAP := [
 	"#vvvvvv.....vvvvvvv.......vvvvvvvvvvvvvv=vvvvvvvvvvvvvvvvvvv.vvvvvvvvvvvvvvvvvv#",
 	"#vvvvvvvv.vvvvvvvv.........vvvvvvvvvvvvv=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv#",
 	"#vvvvvvvvvvvvvvvvv.........vvvvvvvvvvvvv=vvvvvvvvvvvv.vvvvvvvvvvvvvvvvvvvvvvvvv#",
-	"#vvvvvvvvvvvvvvvv.....p.....vvvvvvvvvvvv.vvvvvvvvvv.g...vvvvvvvvvvvvvvvvvvvvvvv#",
-	"#vvvvvvvvvvvvvvvvv.........vvvvvvvvv....,....vvvvv.......vvvvvvvvvvvvvvvvvvvvvv#",
-	"#vvvvvvvvv.vvvvvvv....e....=======......e......====...$.vvvv.vvvvvvvvvvvvvvvvvv#",
+	"#vvvvvvvvvvvvvvvv.....p.....vvvvvvvvvvvv.vvvvvvvvvv.....vvvvvvvvvvvvvvvvvvvvvvv#",
+	"#vvvvvvvvvvvvvvvvv.........vvvvvvvvv....,....vvvvv..g.$..vvvvvvvvvvvvvvvvvvvvvv#",
+	"#vvvvvvvvv.vvvvvvv....e....=======......e......====.....vvvv.vvvvvvvvvvvvvvvvvv#",
 	"#vvvvvv.......vvvvv.......vvvvvvv.......,.......vvvvv.vvv.......vvvvvvvvvvvvvvv#",
 	"#vvvvv.........vvvvvvv.vvvvvvvvv....e...w........vvvvvvv.e.......vvvvvvvvvvvvvv#",
 	"#vvvv...........vvvvvvvvvvvvvvvv........,........vvvvvvv.........vvvvvvvvvvvvvv#",
 	"#vvvv...........vvvvvvvvvvvvvvvv........,...e....vvvvvvv.........vvvvvvvvvvvvvv#",
-	"#vvv......p...g..vvvvvvv.vvvvv$.........,.........=====.....p.g...vvvvvvvvvvvvv#",
+	"#vvv......p...g..vvvvvvv.vvvvvv..$......,.........=====.....p.g...vvvvvvvvvvvvv#",
 	"#vvvv...........vvvvvv.....vvvvv........,........vvvvvvv.........vvvvvvvvvvvvvv#",
 	"#vvvv...........=====.......vvvv....p...,........vvvvvvv.........vvvvvvvvvvvvvv#",
 	"#vvvvv.........vvvvvv.......vvvv........,........vvvvvvv.........vvvvvvvvvvvvvv#",
@@ -87,12 +87,12 @@ const MAP := [
 	"#vvvvvvv.....vvvvvvvvv.....vvvvvvvvvvvvv=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv#",
 	"#vvvvvv.......vvvvvvv.......vvvvvvvvvvvv=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv#",
 	"#vvvvv....g....vvvvv.........vvvvvvvvvvv,vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv#",
-	"#vvvvvv.......vvvvvvv.......vvvvvvvv....,....vvvvvvvvvvvvv.vvvvvvvvvvvvvv.vvvvv#",
-	"#vvvvvvv.....vvvvvvvvv.$...vvvvvvv......,......vvvvvvvv.......vvvvvvvvv.....vvv#",
+	"#vvvvvv.......vvvvvvv....$..vvvvvvvv....,....vvvvvvvvvvvvv.vvvvvvvvvvvvvv.vvvvv#",
+	"#vvvvvvv.....vvvvvvvvv.....vvvvvvv......,......vvvvvvvv.......vvvvvvvvv.....vvv#",
 	"#vvvvvvvvv.vvvvvvvvvvvvv.vvvvvvvvv......,......vvvvvvv.........vvvvvvv.......vv#",
 	"#vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv.h.$...,.....g.=====....ep.....vvvvv....$.g..v#",
-	"#vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv......,...N..vvvvvvv.........vvvvvvv.......vv#",
-	"#vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv......,......vvvvvvvv.$.....vvvvvvvvv.....vvv#",
+	"#vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv......,...N..vvvvvvv......$..vvvvvvv.......vv#",
+	"#vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv......,......vvvvvvvv.......vvvvvvvvv.....vvv#",
 	"#vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv....C....vvvvvvvvvvvvv.vvvvvvvvvvvvvv.vvvvv#",
 	"#vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv.vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv#",
 	"################################################################################",
@@ -677,7 +677,7 @@ func route() -> Array:
 	walk.call(Vector2i(52, 54))
 	out.append({"at": l.center_v(_nearest(l.find("p"), Vector2i(58, 54))), "action": "pack"})
 	ev_near.call(Vector2i(57, 54), 3.0)
-	out.append({"at": l.center_v(_nearest(l.find("$"), Vector2i(56, 56))) + front, "action": "chests"})
+	out.append({"at": l.center_v(_nearest(l.find("$"), Vector2i(60, 55))) + front, "action": "chests"})
 	walk.call(Vector2i(46, 54))
 	# The hub
 	walk.call(Vector2i(40, 46))
@@ -685,13 +685,13 @@ func route() -> Array:
 	out.append({"at": l.center_v(_nearest(l.find("p"), Vector2i(36, 38))), "action": "pack"})
 	ev_near.call(Vector2i(40, 33), 8.0)
 	out.append({"at": l.center_v(_nearest(l.find("g"), Vector2i(43, 40))) + west, "action": "bloom"})
-	out.append({"at": l.center_v(_nearest(l.find("$"), Vector2i(30, 36))) + front, "action": "chests"})
+	out.append({"at": l.center_v(_nearest(l.find("$"), Vector2i(33, 36))) + front, "action": "chests"})
 	out.append({"at": waystone.position + Vector3(0, 0, 2.2), "action": "waystone"})
 	# The Starhook trial: altar, zip, chain, the courtyard and the pull, the gate and home
 	walk.call(Vector2i(33, 40))
 	out.append({"at": altar.position + Vector3(0, 0, 1.8), "action": "altar"})
 	hook_chain.call("zip")
-	out.append({"at": l.center_v(_nearest(l.find("$"), Vector2i(23, 52))) + front, "action": "chests"})
+	out.append({"at": l.center_v(_nearest(l.find("$"), Vector2i(25, 51))) + front, "action": "chests"})
 	hook_chain.call("chain")
 	out.append({"at": l.center_v(_nearest(l.find("g"), Vector2i(10, 50))) + west, "action": "bloom"})
 	walk.call(Vector2i(10, 47))

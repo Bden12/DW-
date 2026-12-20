@@ -69,3 +69,11 @@ func test_recipes_use_region_four_kinds() -> void:
 		for w in Encounter.RECIPES[id].get("waves", []):
 			for e in w:
 				check(e.kind in Encounter.REGION4_KINDS, "%s: %s is a region 4 kind" % [id, e.kind])
+
+
+func test_markers_stand_on_ground_not_on_the_rim() -> void:
+	var l := _layout()
+	for ch in ["p", "e", "$", "g", "a", "z", "N", "h", "w", "u"]:
+		for c in l.find(ch):
+			for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				check(_land(l, c.x + d.x, c.y + d.y), "%s at %s has ground on every side (a chest on the rim hangs over the cloud sea)" % [ch, str(c)])
