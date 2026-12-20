@@ -3276,7 +3276,7 @@ func _report_aetherworks() -> void:
 		# Step 300 (R3-23): the three laser runs on the route, each started at its plate and finished at its console (the
 		# wall may have caught the bot: it is thrown forward, never killed), the corridors dark once their relays lit.
 		"%s: the three laser runs finished (%s, %s catches, %s)" % [region_key, (f as AetherworksField).runs.finishes,
-			(f as AetherworksField).runs.catches, arena.progress.laser_run_best.keys()]:
+			(f as AetherworksField).runs.catches, arena.progress.laser_run_best]:
 			(f as AetherworksField).runs.finishes.all(func(n): return n >= 1)
 			and (f as AetherworksField).runs.runs.all(func(r): return r.lit and r.state == LaserRun.State.READY),
 		"%s: the districts' security woke (%d Sentry posts)" % [region_key, 6]: (f as AetherworksField).puzzles.woken == [true, true, true],
