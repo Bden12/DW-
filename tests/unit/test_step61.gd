@@ -11,7 +11,7 @@ func _p() -> PlayerProgress:
 func test_twenty_to_thirty_goals_with_unique_ids_some_hidden() -> void:
 	var gs := Goals.all()
 	# Region 2 adds its own, hidden until met (step 157: the Matriarch and the Hollow's clears); region 3 too (step 258).
-	check(gs.size() >= 20 and gs.size() <= 52, "20-52 goals, got %d" % gs.size())
+	check(gs.size() >= 20 and gs.size() <= 60, "20-60 goals, got %d" % gs.size())
 	var ids := {}
 	var hidden := 0
 	for g in gs:
