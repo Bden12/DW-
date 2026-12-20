@@ -45,7 +45,7 @@ func test_every_trigger_fires_and_counts() -> void:
 		b.fire(t, {})
 	eq(seen.size(), BuildEvents.ALL.size(), "each trigger reaches listeners")
 	eq(b.count(BuildEvents.PARRY), 1, "counted")
-	eq(BuildEvents.ALL.size(), 16, "the 13 GDD 22 triggers plus stun (step 170), status and reaction (step 223)")
+	eq(BuildEvents.ALL.size(), 17, "the 13 GDD 22 triggers plus stun (step 170), status and reaction (step 223), reaction_burst (step 285)")
 
 
 func test_every_nth_rule() -> void:
@@ -243,11 +243,11 @@ func test_conduct_hits_and_numbs_chilled_only() -> void:
 	var pc := _player()
 	var e := _enemy()
 	var chilled := _enemy(FAR + Vector3(4, 0, 0))
-	var plain := _enemy(FAR + Vector3(2, 0, 4))
+	var plain := _enemy(FAR + Vector3(2, 0, 5))
 	chilled.apply_status(Enums.Status.CHILL)
 	_react(pc, e, Enums.Status.CHILL, Enums.Status.SHOCK)
 	check(chilled.hp < 100000.0 and chilled.statuses.has(Enums.Status.NUMB), "chilled neighbour hit and Numbed")
-	near(plain.hp, 100000.0, 0.01, "unchilled neighbour untouched")
+	near(plain.hp, 100000.0, 0.01, "unchilled neighbour untouched (outside the 4 m burst)")
 	check(e.statuses.has(Enums.Status.NUMB), "the target is Numbed")
 	_free([pc, e, chilled, plain])
 
