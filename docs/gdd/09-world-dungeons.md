@@ -533,6 +533,35 @@ pen's two coolant vents wake (tag `pn_vents`). Two phases, as fits a mini-boss. 
 The bot's fight takes about 38 s (one pipe run whose burst caught it, so no stuck window; one heal denied, its blows broke
 the tank; toppled twice); the bot checks it fought in the pen and ran the pipes. Balance is R3-19's.
 
+### The Dawn Sanctum (step 322, plan row R4-15)
+Region 4's first sanctum (`DawnSanctum`, `scripts/world/dawn_sanctum.gd`; map and checks `tools/dawn_map.py`; DungeonDef `sun`,
+records id `dawn_sanctum`; bot `check.sh --region skyreach --at sun`; unit test `tests/unit/test_dawn_sanctum.gd`). White stone,
+gold seams and the R4-05 star-glass props (`SkyKit`) under the approved golden-hour look. About 350 open cells, 15-20 minutes.
+- **Route:** the glare corridor (a sunlit stretch with one shade pergola, taught alone) -> hall A (a Dawn Lion on watch) ->
+  shrine 1 -> the sunbeam corridor (a sun-eye in the wall, one line across the way, taught alone) -> the Sun Hall B (the one
+  ambush: glare with two shades, a beam down its length and two flares, all asleep until the doors slam) -> west to the mirror
+  room C -> the sun gate g -> the south bank H -> the chasm (a 5 x 4 cell pit; the Starhook crosses it by three anchors) -> the
+  north bank N and shrine 2 -> the court M. The exit goes east from the court through the lens room L to the portal alcove P.
+- **Cast:** Skyrake, Aurorawing, Starshell Sentinel (wave 1, 7.0 points); Comet Toad, Prism Sentry, Starmote, Cloudmaw
+  (wave 2, 8.0), a Starmote reinforcement from the floor. The Dawn Lion patrol is R4-09's.
+- **Puzzle 1 (the sunbeam is the light):** before the Sunlens exists, the room's own sun-eye shoots south; two `MirrorPost`s
+  (interact turns one 45-degree notch) must send it east then north onto a `SunDial`. The dial needs 0.6 s of live beam
+  (`Tuning.LENS_DIAL_TIME`), so two cycles; solved it stays solved (`PuzzleSave`) and the sun gate opens. Presses needed: 2 and 3.
+- **The chasm:** the first hook chain: anchors at 7, 14 and 21 m (the last hangs over the north bank, so you drop onto floor);
+  `Starhook.validate` passes it; a fall returns you to the south bank at the pit's usual cost.
+- **Secrets:** Y by the start (an urn vault and a chest), X off the Sun Hall (a flare run: three staggered flares guard a chest).
+- **The Royal's court (empty):** a round 40 m sun-court inside the 9 x 9 cell room: four shade pillars on the diagonals
+  (`court_pillars`, `court_shades`) and four turnable mirrors on the axes facing the middle (`court_posts`). R4-16 adds the fight.
+- **The way out is a lens puzzle:** the Sunlens is won from the Solarch. The lens room is split by a wall; the east half holds a
+  big sun-dial and the gate to the portal. The only gaps are a glass pane (shots pass, you do not) and the gate. Stand at the
+  marked spot, aim up-right at the mirror (turn it twice) and the light bends back through the pane onto the dial: path 17 m of
+  the lens' 18. Until R4-16 exists `DawnSanctum.debug_grant_sunlens()` stands in for the Solarch's fall (emits `lens_granted`,
+  which `TestArena` turns into `progress.grant_tool(SUNLENS)`, and opens the portal); R4-16 calls the same function.
+- **Wiring:** `TestArena.dungeon_key` picks which of a multi-dungeon region's dungeons to build (`RegionDef.dungeon_script_for`,
+  `active_dungeon`); the field's door (R4-13) sets it. Titles, records id and level band follow the key.
+- **Not done here:** the Solarch itself and the Sun seal (R4-16), the field door and portal entry (R4-13/14), Region 4's own
+  dungeon event set (it borrows `aetherworks`), the map icons for mirrors and dials.
+
 ### Region 3 numbers (R3-20, after R3-19: no retune)
 *Written at R3-20 from `main` after R3-19 (step 265) closed with no retune: the numbers are the shipped ones, Normal only measured; Hard is not.*
 

@@ -133,6 +133,27 @@ func _raised(band: Vector2i, m: Enums.Mode) -> Vector2i:
 	return band + Vector2i(b, b)
 
 
+## The script of one of the region's dungeons (step 322): `key` names a sanctum; "" means the first with a script
+## (the door, R4-13, names its own). A region with one dungeon answers `dungeon_script` whatever the key.
+func dungeon_script_for(k: String) -> Script:
+	if dungeons.is_empty():
+		return dungeon_script
+	var dd := active_dungeon(k)
+	return dd.dungeon_script if dd != null else null
+
+
+## The DungeonDef a key names (or the first one with a script when the key is empty); null for a one-dungeon region.
+func active_dungeon(k: String) -> DungeonDef:
+	if dungeons.is_empty():
+		return null
+	if k != "":
+		return dungeon(k)
+	for d in dungeons:
+		if d.dungeon_script != null:
+			return d
+	return null
+
+
 ## One of this region's several dungeons by `--at` key (`sun`, `moon`, `star`, `citadel`); null if none.
 func dungeon(k: String) -> DungeonDef:
 	for dd in dungeons:
@@ -248,6 +269,7 @@ static func skyreach() -> RegionDef:
 			[SkyreachField.SEAL_DAWN, SkyreachField.SEAL_MOONWELL, SkyreachField.SEAL_STARFALL],
 			"The door holds three Royal seals. Bring them all."),
 	]
+	d.dungeon("sun").dungeon_script = DawnSanctum   # step 322 (R4-15); the others join as their rows land
 	return d
 
 

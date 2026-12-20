@@ -293,7 +293,7 @@ are built as reusable units** (row R4-04), because the master calls them.
 | R4-12 | C | Star set: falling star (crater anchors), constellation lines; cloud gap and updraft | same | R4-02 | same | medium | ✅ step 314 |
 | R4-13 | **D Field** | Skyreach Isles: map, hub, the Starhook trial, spokes, packs, events, chests, NPC, waystones, side isles | `field-area` | R4-01, R4-02 | `--region skyreach` | big | ⬜ |
 | R4-14 | D | Portal entry (listed after the Crucible's clear; goals) | `region` (`portal-entry.md`) | R4-13 | `--smoke` | small | ⬜ |
-| R4-15 | **E Sanctums** | Dawn Sanctum (map, puzzles, hazards, secrets, ambush) | `dungeon` | R4-10, R4-13 | `--region skyreach --at sun` | big | ⬜ |
+| R4-15 | **E Sanctums** | Dawn Sanctum (map, puzzles, hazards, secrets, ambush) | `dungeon` | R4-10, R4-13 | `--region skyreach --at sun` | big | ✅ step 322 (`DawnSanctum`; the court is empty, `debug_grant_sunlens` stands in for the Solarch; `TestArena.dungeon_key` picks the sanctum) |
 | R4-16 | E | **The Solarch** (+ Sunlens drop) | `enemy-kind`, `dungeon` | R4-04, R4-15 | boss runs | big (advisor once) | ⬜ |
 | R4-17 | E | Moonwell Sanctum | `dungeon` | R4-11, R4-16 | `--at moon` | big | ⬜ |
 | R4-18 | E | **The Lunarch** | `enemy-kind` | R4-17 | boss runs | big | ⬜ |
