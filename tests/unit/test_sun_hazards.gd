@@ -63,9 +63,12 @@ func test_turning_mirror_moves_the_beam_each_cycle() -> void:
 	b.mirrors_override = [m]
 	b.turning = [m]
 	b.advance(0.01)
-	var before := b.beam_path()[2]
+	var p0 := b.beam_path()
+	var before: Vector3 = p0[p0.size() - 1]
 	b.advance(b.period())
-	check(b.beam_path()[2].distance_to(before) > 1.0, "the mirror stepped a notch, so the beam went elsewhere")
+	# Compare the beam's end, not a fixed index: after the step the beam may miss the mirror (a shorter path).
+	var p1 := b.beam_path()
+	check(p1[p1.size() - 1].distance_to(before) > 1.0, "the mirror stepped a notch, so the beam went elsewhere")
 	b.free()
 	m.free()
 
