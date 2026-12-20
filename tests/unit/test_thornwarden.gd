@@ -14,8 +14,9 @@ func _player(at: Vector3) -> PlayerController:
 	return pc
 
 
-func _warden(at: Vector3, target: Combatant) -> Thornwarden:
+func _warden(at: Vector3, target: Combatant, called := true) -> Thornwarden:
 	var e := Thornwarden.new()
+	e.called = called   # the opening roar has its own test; the rest start with the elites already called
 	e.setup("Thornwarden", 20, Enums.Variant.NORMAL, 13)
 	_root().add_child(e)
 	e.global_position = at
@@ -115,14 +116,14 @@ func test_uproot_charges_by_travel_and_always_ends_stuck() -> void:
 	_free([e, pc])
 
 
-func test_the_hollow_room_holds_it_alone_and_drops_one_key() -> void:
+func test_the_hollow_room_holds_the_warden_and_drops_one_key() -> void:
 	for m in [Enums.Mode.NORMAL, Enums.Mode.HARD]:
 		var d := BlightrootHollow.new()
 		d.mode = m
 		d._build()
 		var waves: Array = d.thornwarden_room.waves
 		eq(waves.size(), 1, "one wave (%s)" % Enums.MODE_NAMES[m])
-		eq(waves[0].size(), 1, "the Thornwarden alone, no extras (%s)" % Enums.MODE_NAMES[m])
+		eq(waves[0].size(), 1, "the Thornwarden is the only placed entry; it calls its elites itself (%s)" % Enums.MODE_NAMES[m])
 		eq(waves[0][0].kind, "Thornwarden")
 		var keys := []
 		d.key_dropped.connect(func(_at, item, _n): keys.append(item))
@@ -130,3 +131,29 @@ func test_the_hollow_room_holds_it_alone_and_drops_one_key() -> void:
 		d.thornwarden_room.cleared.emit(d.thornwarden_room)
 		eq(keys, [BlightrootHollow.KEY_ID], "exactly one Rot Key")
 		d.free()
+
+
+func test_elites_scale_with_mode_and_match_enums() -> void:
+	eq(Tuning.THORNWARDEN_ELITES.size(), Enums.Mode.size(), "one per mode")
+	eq(Tuning.THORNWARDEN_ELITES, [2, 3, 4, 5])
+
+
+func test_it_roars_then_calls_elites_once() -> void:
+	var root := _root()
+	var pc := _player(Vector3(0, 0, 8))
+	var e := _warden(Vector3.ZERO, pc, false)
+	e.mode = Enums.Mode.HARD
+	_run(e, func(): return e.called, 10)
+	check(e.called, "it roars when the fight starts")
+	eq(e._state, Enemy.State.SPECIAL, "held in the roar's tell")
+	check(e.adds == null, "no elites yet: the roar is a tell first")
+	_run(e, func(): return e.adds != null, 60)
+	check(e.adds != null, "then the elites are called (BossAdds)")
+	eq(e.adds.alive(), Tuning.THORNWARDEN_ELITES[Enums.Mode.HARD], "Hard calls 3 (owed or out)")
+	var first: BossAdds = e.adds
+	_run(e, func(): return false, 40)
+	check(e.adds == first, "only once per fight")
+	for n in root.get_children():
+		if n is SpawnStyle or n is BossAdds:
+			n.free()
+	_free([e, pc])

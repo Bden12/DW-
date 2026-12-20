@@ -44,6 +44,8 @@ const SLUICEGUARD_OPEN := 4.0
 const THORNWARDEN_BARK_MULT := 0.5
 const THORNWARDEN_STUCK := 2.5
 const THORNWARDEN_OPEN_MULT := 1.5
+## Playtest 3 E1: elites it calls with its opening roar, one per Enums.Mode (+1 each step up).
+const THORNWARDEN_ELITES := [2, 3, 4, 5]
 ## Patient Nine (the Crucible's first mini-boss, step 246, R3-15; PatientNine): the red circle at the exit tank
 ## before its burst (never shortened), the opening a missed burst leaves (stuck half out of the tank), the
 ## damage and break-gauge multipliers while stuck, the graft surge's gulp and its heal (share of max HP).

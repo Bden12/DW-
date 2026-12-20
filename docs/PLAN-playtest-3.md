@@ -56,7 +56,7 @@ Suggested order: start A (all five) + R1 + M1 + E1 together; then E2 and E3; the
 | Note | Prompt | Status |
 |---|---|---|
 | "Collision in region 2 needs a bit of work" | B3 | open |
-| "Thornwarden needs to summon 2 elites … +1 with every difficulty increase" | E1 | open |
+| "Thornwarden needs to summon 2 elites … +1 with every difficulty increase" | E1 | Step 280 |
 | "I don't think the drumroll relic is working" / "not sure if any of the relic effects are working" | B2 (widened to every relic effect) | open |
 | "combined status effects should really cause some bigger AOE effects" | R1 | open |
 | "2nd dungeon's boss … frog summon … ads attack for a little damage and slow you … shoot a poison blob" | E2 | open |

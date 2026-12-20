@@ -10,6 +10,9 @@ extends Enemy
 ## Bark armour: a blow or shot from its front arc (profile guard_arc) does Tuning.THORNWARDEN_BARK_MULT
 ## of its damage (the claw-guard hook in PlayerController.weapon_strike), unless it is stuck. The ring
 ## comes before the thorn lines and the charge, so a bind has run out before the charge's line shows.
+## The call (playtest 3 E1, GDD 18 as amended): when the fight starts it roars (a held tell, ROAR_TELL s)
+## and Tuning.THORNWARDEN_ELITES[mode] region-2 elites burrow up round it (BossAdds). They are the
+## fight's pressure, not a gate: the room (so the Rot Key) is clear only when they are dead too.
 
 const MOVES := ["roots", "thorns", "uproot"]
 const THORN_TELL := 0.8
@@ -21,6 +24,8 @@ const RING_DISTANCE := 4.2
 const RING_RADIUS := 1.5
 const RING_TELL := 1.1
 const UPROOT_TELL := 1.1
+const ROAR_TELL := 1.2
+const ADD_KINDS := ["Gloomtoad", "Rootstalker", "Sporewing", "Bogmarshal"]   # region 2 regular kinds
 
 var _move_index := 1           # opens with thorns: thorns → uproot → roots, so a bind never feeds the charge
 var stuck_t := 0.0               # > 0 while it is stuck in the mud after a charge
@@ -28,6 +33,8 @@ var stuck_count := 0             # tests and the bot: charges that ended stuck
 var stuck_hits := 0              # tests and the bot: hits it took while stuck
 var bark_hits := 0               # hits its bark caught
 var _bark_say_t := 0.0
+var called := false              # the elites have been called (once per fight)
+var adds: BossAdds               # tests and the bot: the tracker of the called elites
 
 
 func is_stuck() -> bool:
@@ -62,8 +69,25 @@ func modify_incoming(damage: float, result: Dictionary) -> float:
 func _physics_process(delta: float) -> void:
 	super(delta)
 	_bark_say_t = maxf(_bark_say_t - delta, 0.0)
+	if not called and _state == State.MOVE and is_instance_valid(target) and is_inside_tree():
+		_call_elites()
 	if stuck_t > 0.0:
 		stuck_t = maxf(stuck_t - delta, 0.0)
+
+
+## The roar: a held tell (it stamps and bellows), then the elites burrow up round it.
+func _call_elites() -> void:
+	called = true
+	_state = State.SPECIAL
+	_timer = ROAR_TELL * windup_mult
+	_special_cd = maxf(_special_cd, ROAR_TELL + 1.5)
+	animate("tw_stamp", _timer)
+	popup_text("Roar!", Color(1.0, 0.55, 0.4))
+	Sfx.play("hit_blunt", global_position, 2.0, 0.5)
+	get_tree().call_group("camera_rig", "add_trauma", 0.4)
+	_queued = func():
+		_state = State.MOVE
+		adds = BossAdds.call_in(self, ADD_KINDS, Tuning.THORNWARDEN_ELITES[mode])
 
 
 func _special_range() -> float:

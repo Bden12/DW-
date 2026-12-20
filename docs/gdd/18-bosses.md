@@ -49,7 +49,10 @@ Knight, Black Myth: Wukong, Death's Gambit, Saros, Monster Hunter):
 - **Three phases**, each adding a mechanic and changing the arena, announced by a roar.
 - **The dungeon's hazards come back** in the arena, combined: the boss is the final exam of the
   dungeon's theme (GDD 14, "teach then combine").
-- **No padding adds.** A summon only if it gives the player something to do.
+- **No padding adds.** A boss may summon adds only when they gate something (a shield, a gate, a phase)
+  or carry a mechanic, or are the fight's deliberate pressure (the Thornwarden's elites, scaling +1 per
+  difficulty step). All go through the shared `BossAdds` helper (`scripts/enemies/boss_adds.gd`): elites
+  entering via `SpawnStyle`, tracked, `all_dead` signal. Never filler that only soaks time.
 - **Every hit is telegraphed** in red (a held tell pose plus a circle, cone or line); openings
   read in blue text ("Stranded!", "Toppled!").
 - **Hard** shortens the gaps, not the warnings.
