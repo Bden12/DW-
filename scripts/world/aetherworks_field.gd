@@ -250,7 +250,7 @@ func _populate() -> void:
 	var zs := layout.find("z")
 	for i in zs.size():
 		_trip(StringName("trip%d" % i), zs[i], Encounter.waves("aw_conduit_ambush", rng, mode, affinity_weights))
-	scout = _npc(layout.center_v(layout.find("N")[0]) + Vector3(0.5, 0, 0), "Scout Imre", Color(0.45, 0.55, 0.5), SCOUT_LINES, &"scout")
+	scout = _npc(layout.center_v(layout.find("N")[0]) + Vector3(0.5, 0, 0), "Scout Imre", Color(0.45, 0.55, 0.5), SCOUT_LINES, &"scout_imre")
 	_build_stones()
 	_build_shrine()
 	_build_courses()

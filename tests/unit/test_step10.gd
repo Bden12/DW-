@@ -25,7 +25,8 @@ func test_npc_people_are_modelled() -> void:
 	for id in ModelLibrary.NPC_IDS:
 		var m := ModelLibrary.build(id, Color(0.5, 0.5, 0.5), Enums.Element.WATER)
 		check(ModelLibrary.has_recipe(id) and ModelLibrary.art_path(id) != "", "%s has a recipe and a glb" % id)
-		check(m.hips != null and m.head != null and m.arms.size() == 2 and m.legs.size() == 2, "%s has the human rig" % id)
+		check(m is PersonModel and (m as PersonModel).skel.get_bone_count() > 30, "%s is a skinned person" % id)
+		m.free()
 	var n := Npc.new()
 	n.model_id = &"scout"
 	n.display_name = "T"

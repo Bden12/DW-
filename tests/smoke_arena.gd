@@ -202,6 +202,7 @@ var _jump_landed := {}   # course:link keys the bot has landed at least once
 var _field_id := 0
 var _field_route: Array = []
 var _fwp := 0
+var _hook_bot := HookBot.new()   # "hook" waypoints on star anchors (step 299)
 var _jump_bot := JumpBot.new()   # "jump" waypoints on jump courses (step 124)
 var scout_spoke := false
 var field_chests := 0
@@ -708,6 +709,10 @@ func _field_phase(player: PlayerController) -> void:
 	if wp.get("action", "") == "jump":
 		_fwp = _jump_step(player, _field_route, _fwp)
 		return
+	if wp.get("action", "") == "hook":
+		if _hook_bot.step(player, wp, _last_delta, _walk_to):
+			_fwp += 1
+		return
 	var engaged: bool = _siege_engaged and wp.get("action", "") == "waystone"
 	if _flat_dist(player.global_position, wp.at) > 0.8 and not engaged:
 		_walk_to(player, wp.at)
@@ -1071,6 +1076,10 @@ func _dungeon_phase(player: PlayerController) -> void:
 	_chasing_at = wp.at
 	if wp.get("action", "") == "jump":
 		_wp = _jump_step(player, _route, _wp)
+		return
+	if wp.get("action", "") == "hook":
+		if _hook_bot.step(player, wp, _last_delta, _walk_to):
+			_wp += 1
 		return
 	if _flat_dist(player.global_position, wp.at) > 0.8:
 		_walk_to(player, wp.at)
@@ -2300,6 +2309,9 @@ func _report() -> void:
 
 ## A --region run (a region after the first): only that region's checks, from its direct start.
 func _report_region() -> void:
+	if region_key == "skyreach":   # region 4's skeleton (R4-01): loads, arrives, band; the route grows with R4-13+
+		_report_skyreach()
+		return
 	if region_key == "aetherworks":   # region 3's skeleton (R3-01): loads, arrives, band; the route grows with R3-08+
 		_report_aetherworks()
 		return
@@ -2437,7 +2449,7 @@ const QUICK_CHECKS := ["shops sold armor, chip and disk", "armor + chip raised D
 func kinds_seen_ok() -> bool:
 	# Region 1's kinds only: region 2's are placed in Gloamfen (the `--region gloamfen` run).
 	for k in Encounter.ROLES.keys() + ["Sluiceguard", "Spire Leviathan"]:
-		if k in Encounter.REGION2_KINDS or k in Encounter.REGION3_KINDS:
+		if k in Encounter.REGION2_KINDS or k in Encounter.REGION3_KINDS or k in Encounter.REGION4_KINDS:
 			continue
 		if not arena.kinds_seen.has(k):
 			return false
@@ -2556,6 +2568,10 @@ func _crucible_phase(player: PlayerController) -> void:
 				return
 	if wp.get("action", "") == "jump":
 		_wp = _jump_step(player, _route, _wp)
+		return
+	if wp.get("action", "") == "hook":
+		if _hook_bot.step(player, wp, _last_delta, _walk_to):
+			_wp += 1
 		return
 	if wp.get("action", "") == "chute" and d.layout.room_rect("U").size != Vector2i.ZERO and not d.layout.room_rect("U").has_point(d.layout.cell_of(player.global_position)):
 		_wp += 1   # the chute carried the bot to the atrium
@@ -3039,6 +3055,10 @@ func _hollow_phase(player: PlayerController) -> void:
 	if wp.get("action", "") == "jump":
 		_wp = _jump_step(player, _route, _wp)
 		return
+	if wp.get("action", "") == "hook":
+		if _hook_bot.step(player, wp, _last_delta, _walk_to):
+			_wp += 1
+		return
 	if wp.get("action", "") == "stair" and d.below(player.global_position):
 		_wp += 1   # the stair carried the bot down to the landing
 		return
@@ -3291,6 +3311,30 @@ func _report_aetherworks() -> void:
 				and arena.progress.quests_done.has(d.gate_stone),
 			"%s siege: four caches grew at the maws" % region_key: sg.caches.size() == 4,
 		})
+	var ok := true
+	for k in checks:
+		print(("PASS " if checks[k] else "FAIL ") + k)
+		ok = ok and checks[k]
+	print("region %s: Lv %d, frames %d" % [region_key, arena.progress.level, frames])
+	quit(0 if ok else 1)
+
+
+## `--region skyreach` while the field is the R4-01 placeholder: the framework works end to end (entry fixture,
+## arrival in the field, the band, the gate stone and door). R4-13 onward add the route's checks.
+func _report_skyreach() -> void:
+	var f: FieldArea = _field
+	var d := RegionDef.by_key(region_key)
+	var checks := {
+		"%s: started in the field from its entry fixture (%s, start '%s')" % [region_key, d.name, region_at]: region_spawn_ok,
+		"%s: the saved player arrived (Crucible cleared)" % region_key:
+			arena.progress.dungeon_records.has(AetherworksField.CRUCIBLE_ID),
+		"%s: the portal is open for this save (unlock_after met)" % region_key: d.is_open(arena.progress),
+		"%s: the field's band is 54-58 on Normal" % region_key:
+			d.field_band_for(Enums.Mode.NORMAL) == Vector2i(54, 58) and f.zone_min == d.field_band_for(f.mode).x,
+		"%s: the gate stone and door stand" % region_key: f.waystone != null and f.gate_door != null,
+		"%s: four dungeons are defined (sanctums sun/moon/star and the citadel)" % region_key:
+			d.dungeons.size() == 4 and d.dungeon("citadel") != null,
+	}
 	var ok := true
 	for k in checks:
 		print(("PASS " if checks[k] else "FAIL ") + k)

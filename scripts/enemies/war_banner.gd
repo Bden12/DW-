@@ -45,6 +45,15 @@ func _ready() -> void:
 	Sfx.play("banner_plant", global_position + Vector3(0, 0.5, 0), -3.0)
 
 
+## Step 304: the Zenith Marshal's aspect colours the cloth (the aspect itself is `meta aspect`).
+func tint_cloth(c: Color) -> void:
+	if _cloth:
+		var m := _cloth.material_override.duplicate() as StandardMaterial3D
+		m.albedo_color = c
+		m.emission = c
+		_cloth.material_override = m
+
+
 func _process(_delta: float) -> void:
 	if _cloth and not is_broken:
 		_cloth.rotation.y = 0.12 * sin(Time.get_ticks_msec() * 0.003 + get_instance_id())

@@ -51,7 +51,7 @@ func test_every_role_is_region1_placed_or_listed_for_region2() -> void:
 		for en in w:
 			placed[en.kind] = true
 	for k in Encounter.ROLES:
-		check(placed.has(k) or k in Encounter.REGION2_KINDS or k in Encounter.REGION3_KINDS,
+		check(placed.has(k) or k in Encounter.REGION2_KINDS or k in Encounter.REGION3_KINDS or k in Encounter.REGION4_KINDS,
 			"%s is placed by region 1 or listed in Encounter.REGION2_KINDS or REGION3_KINDS" % k)
 
 

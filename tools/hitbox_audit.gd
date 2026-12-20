@@ -16,6 +16,7 @@ const TOLERANCE := 0.25
 const KNOWN := {
 	"Stormwing": {"capsule": "a flyer: a narrow capsule so it orbits round pillars; hits reach the wings"},
 	"Sporewing": {"capsule": "the evolved Stormwing: the same narrow flyer capsule; hits reach the wings"},
+	"Aurorawing": {"capsule": "the Ascended Stormwing: the same narrow flyer capsule; hits reach the wings"},
 	"player pyrefang": {"hit": "the bushy tufted tail's mesh boxes pull the volume core back to the tail; the body is as wide as before",
 		"capsule": "the bushy tufted tail's mesh boxes pull the volume core back to the tail; the body is as wide as before"},
 	"Spire Leviathan": {"hit": "the long snout reaches 1.6 m forward of the capsule (its body is a separate tube)"},

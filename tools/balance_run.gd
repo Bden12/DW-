@@ -379,6 +379,10 @@ func _hard_run(player: PlayerController) -> void:
 	if wp.get("action", "") == "jump":
 		_wp = _jump_step(player, _route, _wp)   # smoke_arena's, shared with the jump gallery's JumpBot
 		return
+	if wp.get("action", "") == "hook":
+		if _hook_bot.step(player, wp, _last_delta, _walk_to):
+			_wp += 1
+		return
 	if _flat_dist(player.global_position, wp.at) > 0.8:
 		_walk_to(player, wp.at)
 		return

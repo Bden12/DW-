@@ -13,11 +13,11 @@ class_name PlayerInput
 ## still be rebound. A first run with no saved file picks the profile that matches the connected pad.
 
 const ACTIONS := ["left", "right", "up", "down", "attack", "spell", "spell_swap", "disk", "interact",
-	"cam_left", "cam_right", "camera_recenter", "relic_next", "menu", "disk_next", "disk1", "disk2", "disk3", "disk4", "map", "block", "jump", "aim", "weapon_swap"]
+	"cam_left", "cam_right", "camera_recenter", "relic_next", "menu", "disk_next", "disk1", "disk2", "disk3", "disk4", "map", "block", "jump", "aim", "weapon_swap", "tool", "tool_next"]
 
 ## The rebinding pages' rows, in order: [action, name].
 const LABELS := [
-	["attack", "Attack"], ["block", "Block / parry"], ["jump", "Jump"], ["aim", "Aim (guns, hold)"], ["spell", "Cast spell"], ["spell_swap", "Swap spell"], ["weapon_swap", "Swap weapon (favourites)"],
+	["attack", "Attack"], ["block", "Block / parry"], ["jump", "Jump"], ["aim", "Aim (guns, hold)"], ["spell", "Cast spell"], ["spell_swap", "Swap spell"], ["weapon_swap", "Swap weapon (favourites)"], ["tool", "Use tool"], ["tool_next", "Next tool"],
 	["disk", "Use disk"], ["disk_next", "Next disk"], ["interact", "Talk / open / use"],
 	["relic_next", "Next relic"], ["map", "Map"], ["menu", "Bag"],
 	["cam_left", "Turn camera left"], ["cam_right", "Turn camera right"], ["camera_recenter", "Recenter camera (tap) / follow (hold)"],
@@ -104,7 +104,9 @@ static func pad_layout(name: String) -> Dictionary:
 		# Aim is L2 (hold, guns only); guard is Circle/B.
 		"aim": [a.call(JOY_AXIS_TRIGGER_LEFT, 1)],
 		"spell": [b.call(JOY_BUTTON_Y)],
-		"spell_swap": [b.call(JOY_BUTTON_LEFT_SHOULDER), b.call(JOY_BUTTON_DPAD_RIGHT)],
+		"spell_swap": [b.call(JOY_BUTTON_LEFT_SHOULDER)],
+		"tool": [b.call(JOY_BUTTON_LEFT_STICK)],
+		"tool_next": [b.call(JOY_BUTTON_DPAD_RIGHT)],
 		"disk": [a.call(JOY_AXIS_TRIGGER_RIGHT, 1)],
 		"disk_next": [b.call(JOY_BUTTON_DPAD_DOWN)],
 		"interact": [b.call(JOY_BUTTON_RIGHT_SHOULDER)],
@@ -139,7 +141,7 @@ static func defaults(pad_profile: String = "playstation") -> Dictionary:
 		"up": [k.call(KEY_W), k.call(KEY_UP)], "down": [k.call(KEY_S), k.call(KEY_DOWN)],
 		"attack": [k.call(KEY_J), mouse_spec(MOUSE_BUTTON_LEFT)],
 		"block": [k.call(KEY_SHIFT), mouse_spec(MOUSE_BUTTON_RIGHT)],
-		"jump": [k.call(KEY_SPACE)], "aim": [mouse_spec(MOUSE_BUTTON_RIGHT), k.call(KEY_CTRL)], "spell": [k.call(KEY_K)], "spell_swap": [k.call(KEY_U)], "weapon_swap": [k.call(KEY_Z)],
+		"jump": [k.call(KEY_SPACE)], "aim": [mouse_spec(MOUSE_BUTTON_RIGHT), k.call(KEY_CTRL)], "spell": [k.call(KEY_K)], "spell_swap": [k.call(KEY_U)], "weapon_swap": [k.call(KEY_Z)], "tool": [k.call(KEY_H)], "tool_next": [k.call(KEY_T)],
 		"disk": [k.call(KEY_L)], "disk_next": [], "interact": [k.call(KEY_F)],
 		"relic_next": [k.call(KEY_G)], "map": [k.call(KEY_M)],
 		"menu": [k.call(KEY_I)], "cam_left": [k.call(KEY_Q)], "cam_right": [k.call(KEY_E)], "camera_recenter": [k.call(KEY_TAB)],
@@ -289,6 +291,11 @@ static func load_from(file: String) -> void:
 				bindings[act][kind] = ok
 	for act in PAD_FIXED:
 		bindings[act]["pad"] = defaults(profile)[act]["pad"]
+	# Step 299: d-pad right moved from swapping spells (LB keeps it) to the next tool.
+	if not cfg.has_section_key("pad", "tool_next"):
+		bindings["spell_swap"]["pad"].erase(button_spec(JOY_BUTTON_DPAD_RIGHT))
+		if bindings["spell_swap"]["pad"].is_empty():
+			bindings["spell_swap"]["pad"] = defaults(profile)["spell_swap"]["pad"]
 	# Older files kept L2 on guard; L2 now aims, so guard keeps its other buttons.
 	if not cfg.has_section_key("pad", "aim"):
 		var l2 := axis_spec(JOY_AXIS_TRIGGER_LEFT, 1)

@@ -67,6 +67,15 @@ func _process(_delta: float) -> bool:
 			var sec: Dictionary = CompendiumText.SECTIONS.filter(func(s): return s.id == cp[1])[0]
 			m.push(sec.title, func(): return Compendium.section_entries(cp[1], c), sec.blurb, true)
 	elif frames == 3:
+		if view.begins_with("stall_"):   # a stall's keeper close up (step 301): stall_forge, stall_curio...
+			for v in get_nodes_in_group("vendors"):
+				if v.vendor_id == StringName(view.trim_prefix("stall_")):
+					var k: Vector3 = v.keeper.global_position
+					player.global_position = k + v.keeper.global_basis * Vector3(-0.7, 0.1, -2.0)
+					arena.rig.distance = 4.6
+					arena.rig.pitch_degrees = 32.0
+					arena.rig._current_distance = arena.rig.distance
+					arena.hud.visible = false
 		match view:
 			"camp":
 				player.global_position = FrontierCamp.ORIGIN + Vector3(-17.0, 0.1, -3.0)
