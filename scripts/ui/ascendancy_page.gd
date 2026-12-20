@@ -54,6 +54,7 @@ static func page(menu: MenuScreen, player: PlayerController, form: StringName) -
 		rows.append({"order": (0 if owned else (1 if buyable else 2)) * 100 + rows.size(),
 			"text": "%s%s" % [n.name, "  (capstone)" if n.kind == PassiveTree.KEY else ""], "icon": "new", "pips": 3 if n.kind == PassiveTree.KEY else 2,
 			"tag": tag, "tag_color": UiStyle.GOLD if (owned or buyable) else UiStyle.DIM, "desc": desc,
+			"buy": {} if owned or not (buyable or why == "no ascendancy points left") else {"cost": "1 point", "have": "%d points" % Ascendancy.points_left(p, form), "ok": buyable, "what": "Take"},
 			"disabled": not owned and not buyable,
 			"action": func():
 				if owned:
