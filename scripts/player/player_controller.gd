@@ -515,10 +515,12 @@ func relic_extra_strike(enemy: Combatant, ctx: Dictionary, v: float, delay: floa
 	var result: Dictionary = ctx.get("result", {})
 	if spell == null and (result.is_empty() or result.get("blocked", false)):
 		return
+	var enemy_ref: WeakRef = weakref(enemy)   # a lambda capturing a freed enemy logs "Lambda capture ... was freed"
 	get_tree().create_timer(delay, false).timeout.connect(func():
-		if not is_instance_valid(enemy) or enemy.is_dead() or is_dead():
+		var foe = enemy_ref.get_ref()
+		if foe == null or foe.is_dead() or is_dead():
 			return
-		extra_strike_now(enemy, spell, result, v))
+		extra_strike_now(foe, spell, result, v))
 
 
 ## The ring itself, after the delay: a spell hit casts again, a weapon hit repeats at `v` of its damage.

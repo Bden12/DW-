@@ -803,8 +803,12 @@ func _buff_particles(kind: Enums.Status, on: bool) -> void:
 		if _buff_fx.has(kind) and is_instance_valid(_buff_fx[kind]):
 			var fx: CPUParticles3D = _buff_fx[kind]
 			fx.emitting = false
+			var fx_ref: WeakRef = weakref(fx)
 			if is_inside_tree():
-				get_tree().create_timer(1.2, false).timeout.connect(func(): if is_instance_valid(fx): fx.queue_free())
+				get_tree().create_timer(1.2, false).timeout.connect(func():
+					var f = fx_ref.get_ref()
+					if f != null:
+						f.queue_free())
 			else:
 				fx.queue_free()
 		_buff_fx.erase(kind)
@@ -2606,11 +2610,13 @@ func _heave_burst(start: Vector3, dir: Vector3, length: float, width: float) -> 
 	heaves += 1
 	Sfx.play("burrow_burst", global_position, 2.0, 0.85)
 	var parent := get_parent()
+	var parent_ref: WeakRef = weakref(parent)
 	for i in 6:
 		var at: Vector3 = start + dir * (length * (i + 0.5) / 6.0)
 		get_tree().create_timer(0.05 * i).timeout.connect(func():
-			if is_instance_valid(parent):
-				ImpactFx.burst(parent, at + Vector3(0, 0.2, 0), Vector3.UP, SpawnStyle.EARTH.lightened(0.2), 6))
+			var pr = parent_ref.get_ref()
+			if pr != null:
+				ImpactFx.burst(pr, at + Vector3(0, 0.2, 0), Vector3.UP, SpawnStyle.EARTH.lightened(0.2), 6))
 	get_tree().call_group("camera_rig", "add_trauma", 0.35)
 	var side := Vector3(-dir.z, 0, dir.x)
 	for pc in _players_where(func(p): return AttackTelegraph.point_in_line(p.global_position, start, dir, length, width, p.telegraph_margin())):
@@ -4344,11 +4350,17 @@ func _burrow_order() -> bool:
 		var fill: float = entry[2]
 		var ground := Vector3(spot.x, centre.y, spot.z)
 		var t := AttackTelegraph.circle(parent, ground, float(profile.burrow_radius), fill)
-		t.landed.connect(func(at: Vector3, r: float): _burrow_bump(m, at, r))
+		var m_ref: WeakRef = weakref(m)
+		var parent_ref: WeakRef = weakref(parent)
+		t.landed.connect(func(at: Vector3, r: float):
+			var mm = m_ref.get_ref()
+			if mm != null:
+				_burrow_bump(mm, at, r))
 		for k in 3:   # mud ripples at the spot, from the first moment until it comes up
 			get_tree().create_timer(0.45 * k, false).timeout.connect(func():
-				if is_instance_valid(parent):
-					ImpactFx.burst(parent, ground + Vector3(0, 0.1, 0), Vector3.UP, SpawnStyle.EARTH.lightened(0.1), 4)
+				var pr = parent_ref.get_ref()
+				if pr != null:
+					ImpactFx.burst(pr, ground + Vector3(0, 0.1, 0), Vector3.UP, SpawnStyle.EARTH.lightened(0.1), 4)
 					Sfx.play("burrow_rumble", ground, -10.0, 1.2))
 		m._burrow_go(spot, fill, sink, float(profile.burrow_punish))
 	squad.gap = maxf(squad.gap, total + 1.5)

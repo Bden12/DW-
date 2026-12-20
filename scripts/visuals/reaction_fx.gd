@@ -142,9 +142,11 @@ static func _conduct(root: Node3D, mid: Vector3, body: Vector2, ends: Array, cor
 			b.visible = k == 0
 			FxKit.life(b, 0.05, 0.12 + k * 0.08, 0.18)
 			if k > 0:
+				var b_ref: WeakRef = weakref(b)
 				root.get_tree().create_timer(0.06 * k, false).timeout.connect(func():
-					if is_instance_valid(b):
-						b.visible = true)
+					var bb = b_ref.get_ref()
+					if bb != null:
+						bb.visible = true)
 	for e in ends:
 		var spark := FxKit.part(root, FxKit.puff(), FxKit.PUFF, core, edge, e)
 		spark.scale = Vector3.ONE * 1.1
@@ -215,17 +217,21 @@ static func _arc_bleed(root: Node3D, mid: Vector3, body: Vector2, ends: Array, c
 		var arc := FxKit.part(root, FxKit.ribbon(FxKit.arc_points(mid, e, 0.5 + dist * 0.08, side, 14), 0.4, 0.6),
 			FxKit.RIBBON, core, edge)
 		arc.visible = false
+		var arc_ref: WeakRef = weakref(arc)
 		root.get_tree().create_timer(0.06, false).timeout.connect(func():
-			if is_instance_valid(arc):
-				arc.visible = true
-				FxKit.life(arc, 0.1, 0.06, 0.25, 1.0, Vector3.ZERO, 0.0, true))
+			var arc_n = arc_ref.get_ref()
+			if arc_n != null:
+				arc_n.visible = true
+				FxKit.life(arc_n, 0.1, 0.06, 0.25, 1.0, Vector3.ZERO, 0.0, true))
 		var nick := FxKit.part(root, FxKit.ribbon(FxKit.arc_points(e + Vector3(-0.35, 0.25, 0), e + Vector3(0.45, -0.25, 0), 0.15), 0.34, 1.0),
 			FxKit.RIBBON, core, edge)
 		nick.visible = false
+		var nick_ref: WeakRef = weakref(nick)
 		root.get_tree().create_timer(0.16, false).timeout.connect(func():
-			if is_instance_valid(nick):
-				nick.visible = true
-				FxKit.life(nick, 0.05, 0.05, 0.2, 1.0, Vector3.ZERO, 0.0, true))
+			var nick_n = nick_ref.get_ref()
+			if nick_n != null:
+				nick_n.visible = true
+				FxKit.life(nick_n, 0.05, 0.05, 0.2, 1.0, Vector3.ZERO, 0.0, true))
 
 
 ## Step 219: Overload: a flash ring on the ground (the 3 m blast's edge, never colour alone) with a bolt

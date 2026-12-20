@@ -125,7 +125,9 @@ func _jet(ext: Vector3, amount: int, life: float, v_min: float, v_max: float, sp
 	p.emitting = true
 	if delay > 0.0:
 		p.emitting = false
+		var p_ref: WeakRef = weakref(p)
 		get_tree().create_timer(delay, false).timeout.connect(func():
-			if is_instance_valid(p):
-				p.emitting = true)
+			var pp = p_ref.get_ref()
+			if pp != null:
+				pp.emitting = true)
 	return p
