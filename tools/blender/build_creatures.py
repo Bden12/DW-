@@ -19,6 +19,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from kit import Creature, Sculpt, _rot, ball, blob, cyl, fur, limb, rbox, tip, torus  # noqa: E402
 import monsters  # noqa: E402
+import monsters_gloam
 import monsters_guard
 import monsters_wild
 
@@ -2605,7 +2606,7 @@ BUILDERS = {
     # tools/blender/fox_to_cindrel.py (the salamander builder above is kept for reference).
     "pyrefang": pyrefang,
     "magmaul": magmaul,
-    # Steps 319-320: region 1 redrawn in monsters*.py. The builders above stay for what wraps them (Patient Nine, Sporewing...).
+    # Steps 319-325: regions 1 and 2 redrawn in monsters*.py. The builders above stay for what wraps them (Patient Nine, Sporewing...).
     "gristlehop": monsters.gristlehop,
     "mirebulb": monsters.mirebulb,
     "rustcarapace": monsters.rustcarapace,
@@ -2614,7 +2615,7 @@ BUILDERS = {
     "warden": monsters_guard.warden,
     "mender": monsters_guard.mender,
     "sluiceguard": monsters_guard.sluiceguard,
-    "thornwarden": thornwarden,
+    "thornwarden": monsters_gloam.thornwarden,
     "spire_leviathan": monsters_guard.spire_leviathan,
     "spire_leviathan_coil": leviathan_coil,
     "warcaller": monsters_guard.warcaller,
@@ -2623,19 +2624,20 @@ BUILDERS = {
     "brinecrab_sentinel": monsters_wild.brinecrab_sentinel,
     "gullrake": monsters_wild.gullrake,
     "tidepot": monsters_wild.tidepot,
-    "sporewing": sporewing,
-    "hollowstump": hollowstump,
-    "gloomtoad": gloomtoad,
+    "sporewing": monsters_gloam.sporewing,
+    "hollowstump": monsters_gloam.hollowstump,
+    "gloomtoad": monsters_gloam.gloomtoad,
+    "brood_frog": monsters_gloam.brood_frog,
     "dawn_lion": dawn_lion,
     "tidemoth": tidemoth,
     "starstag": starstag,
     "sentry": sentry,
     "bulwark": bulwark,
     "custodian": custodian,
-    "gloam_matriarch": gloam_matriarch,
-    "leechling": leechling,
-    "rootstalker": rootstalker,
-    "bogmarshal": bogmarshal,
+    "gloam_matriarch": monsters_gloam.gloam_matriarch,
+    "leechling": monsters_gloam.leechling,
+    "rootstalker": monsters_gloam.rootstalker,
+    "bogmarshal": monsters_gloam.bogmarshal,
     "cloudmaw": cloudmaw,
     "starshell_sentinel": starshell_sentinel,
     "skyrake": skyrake,

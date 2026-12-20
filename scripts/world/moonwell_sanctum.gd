@@ -154,7 +154,6 @@ func _init() -> void:
 	theme = DRESSING
 	affinity = Tuning.AFFINITY_WEIGHTS.default
 	hard_extras = HARD_EXTRAS
-	event_set = "skyreach"
 	event_backtrack = [Vector2i(15, 40), Vector2i(15, 38)]
 	key_line = ""
 	boss_title = "The Lunarch"
@@ -438,7 +437,7 @@ func route() -> Array:
 		span_step("east", true, layout.center(27, 46), layout.center(24, 46)),
 		{"at": layout.center(15, 38)},
 		{"at": shrine.position + Vector3(-2.5, 0, 0), "action": "shrine"},
-		{"at": layout.center(18, 37), "action": "event"},
+		{"at": layout.center(16, 37), "action": "event"},   # the alcove's mouth: its event may raise a course on the spot
 		{"at": layout.center(15, 34)},
 		span_step("phase_a", false, layout.center(15, 34), layout.center(15, 31)),
 		{"at": secret_front("V"), "action": "secret", "mark": "V"},

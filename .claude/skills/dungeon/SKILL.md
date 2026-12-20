@@ -118,3 +118,10 @@ B13b (step 166): the other hooks. `_apply_distortion` reshuffles plain waves, mi
 roaming Rampager; the scene's `apply_look` dims the light and adds the lantern (Lanternlight). A boss takes a twist
 through a `twist` var set in `Distortion.empower` (`SpireLeviathan`, `GloamMatriarch`): add the var,
 read it at the boss's first frame, and set `boss_twists: true` for the dungeon. Test: `tests/unit/test_distortion_b13b.gd`.
+
+## The Moonwell Sanctum (step 323, region 4)
+A region with several dungeons builds one by key: `TestArena.dungeon_key` (`moon`) and `current_dungeon_script()` read `RegionDef.dungeons[].dungeon_script`
+(set it in `RegionDef.skyreach()`); the bot's start is `--region skyreach --at moon`. Bridges and chasms are map letters with no floor: list
+them in `gap_marks`, put a `MoonHazard` bridge over each run (`chasm = true` for a span that is never there) and give every ledge a star
+anchor within `Starhook.validate`'s sizing. Model: `moonwell_sanctum.gd` (map and reach check `tools/moonwell_map.py`; a "span" bot step waits for
+the solid window, `lens` and `hook` steps cross the chasm). A dungeon event may raise a jump course on its `e` spot: route the bot to the alcove's mouth, never its centre.

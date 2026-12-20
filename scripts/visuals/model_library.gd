@@ -232,6 +232,34 @@ const HIDES := {
 	&"spire_leviathan": {
 		"main": [null, Vector3.ONE * 2.2, 0.8, 0.58, 0.0], "belly": [null, Vector3.ONE * 2.0, 0.5, 0.5, 0.0], "dark": [null, Vector3.ONE * 2.2, 0.8, 0.7, 0.0],
 		"accent": [Color("c4c8b0"), Vector3.ONE * 3.0, 0.6, 0.5, 0.0], "claw": [Color("e8dec4"), Vector3.ONE * 2.0, 0.3, 0.4, 0.0]},
+	# Step 325: region 2 (tools/blender/monsters_gloam.py).
+	&"gloomtoad": {
+		"main": [null, Vector3.ONE * 3.0, 0.8, 0.55, 0.0], "belly": [Color("b0a878"), Vector3.ONE * 3.0, 0.5, 0.5, 0.0], "dark": [Color("3c4426"), Vector3.ONE * 6.0, 1.0, 0.95, 0.0],
+		"accent": [Color("8c8672"), Vector3.ONE * 3.0, 0.9, 0.85, 0.0], "claw": [Color("ddd0a8"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
+	&"brood_frog": {
+		"main": [null, Vector3.ONE * 3.0, 0.6, 0.45, 0.0], "belly": [Color("c4bc84"), Vector3.ONE * 3.0, 0.4, 0.45, 0.0], "dark": [Color("3c4426"), Vector3.ONE * 4.0, 0.6, 0.6, 0.0],
+		"accent": [Color("9a5a70"), Vector3.ONE * 4.0, 0.4, 0.4, 0.0], "claw": [Color("ddd0a8"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
+	&"leechling": {
+		"main": [null, Vector3.ONE * 4.0, 0.5, 0.35, 0.0], "belly": [Color("c08c88"), Vector3.ONE * 4.0, 0.4, 0.35, 0.0], "dark": [Color("3a2634"), Vector3.ONE * 4.0, 0.5, 0.4, 0.0],
+		"claw": [Color("ddd0a8"), Vector3.ONE * 4.0, 0.3, 0.45, 0.0]},
+	&"rootstalker": {
+		"main": [null, Vector3(6.0, 1.6, 6.0), 1.1, 0.95, 0.0], "belly": [Color("c9bd98"), Vector3.ONE * 4.0, 0.6, 0.7, 0.0], "dark": [Color("41301f"), Vector3(6.0, 1.6, 6.0), 1.1, 0.95, 0.0],
+		"accent": [Color("5f6a34"), Vector3.ONE * 7.0, 1.2, 1.0, 0.0], "claw": [Color("ddd0a8"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
+	&"sporewing": {
+		"main": [null, FUR, 0.6, 0.95, 0.0], "belly": [Color("d3c6ae"), FUR, 0.5, 0.9, 0.0], "dark": [Color("41384a"), FUR, 0.6, 0.9, 0.0],
+		"accent": [Color("8f5566"), Vector3.ONE * 4.0, 0.6, 0.6, 0.0], "claw": [Color("cfc2a0"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
+	&"hollowstump": {
+		"main": [null, Vector3(6.0, 1.6, 6.0), 1.2, 0.95, 0.0], "belly": [Color("d2bfa0"), Vector3.ONE * 3.0, 0.4, 0.45, 0.0], "dark": [Color("4c4a2c"), Vector3(6.0, 2.0, 6.0), 1.1, 1.0, 0.0],
+		"accent": [Color("a67c48"), Vector3.ONE * 5.0, 0.7, 0.75, 0.0], "claw": [Color("7a5636"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
+	&"bogmarshal": {
+		"main": [null, Vector3.ONE * 3.0, 0.7, 0.75, 0.0], "belly": [Color("8a7a58"), Vector3.ONE * 4.0, 1.0, 0.85, 0.0], "dark": [Color("4a5030"), CLOTH, 1.0, 1.0, 0.0],
+		"accent": [Color("98764c"), Vector3.ONE * 4.0, 0.7, 0.8, 0.0], "metal": [Color("8a6a52"), Vector3.ONE * 5.0, 0.9, 0.7, 0.45], "claw": [Color("ddd0a8"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
+	&"thornwarden": {
+		"main": [null, Vector3(4.0, 1.0, 4.0), 1.2, 0.95, 0.0], "belly": [Color("7d6444"), Vector3(5.0, 1.2, 5.0), 1.2, 0.95, 0.0], "dark": [Color("46341f"), Vector3(4.0, 1.0, 4.0), 1.1, 0.95, 0.0],
+		"accent": [Color("5f6a34"), Vector3.ONE * 5.0, 1.2, 1.0, 0.0], "claw": [Color("a39c88"), Vector3.ONE * 3.0, 0.9, 0.85, 0.0]},
+	&"gloam_matriarch": {
+		"main": [null, Vector3.ONE * 2.5, 0.8, 0.55, 0.0], "belly": [Color("b0a878"), Vector3.ONE * 2.5, 0.5, 0.5, 0.0], "dark": [Color("39401f"), Vector3.ONE * 5.0, 1.0, 0.9, 0.0],
+		"accent": [Color("6e5638"), Vector3(5.0, 1.6, 5.0), 1.0, 0.9, 0.0], "claw": [Color("ddd0a8"), Vector3.ONE * 4.0, 0.3, 0.5, 0.0]},
 }
 const HIDE_HEADROOM := 0.52   # kit.py HIDE_HEADROOM (0.8) times the paint's and the mottle texture's average, divided out here
 
@@ -675,7 +703,7 @@ func _r_magmaul() -> void:
 
 
 ## Brood Frog (step 289) — the Matriarch's brood: a small Gloomtoad, shrunk to a froglet.
-## TODO: a Blender model of its own (build_creatures.py) with a bigger head and thin legs.
+## Its mesh is its own (step 325, monsters_gloam.py): a big head, thin legs, tadpole gills.
 func _r_brood_frog() -> void:
 	_r_gloomtoad()
 	model.scale = Vector3.ONE * 0.42
