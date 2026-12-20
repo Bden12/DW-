@@ -2,6 +2,7 @@
 art/props/src/<id>.blend to open and edit by hand (GDD 21 §2 C1, art README §6 Camp).
 
     python build_props.py [id ...]          # with Blender's Python module (pip install bpy)
+    blender --background --python build_props.py -- [id ...]   # or with Blender itself
 
 Hard-surface pieces, modelled in Godot coordinates (x right, y up, +z toward the front, the
 side a stall serves from) with bevelled boxes, cylinders and swept rings, so they catch the low
@@ -12,6 +13,9 @@ from data:
     trim   dark caps, posts and bolts     glow        aether blue light (blue: friendly)
     accent the stall's own colour, lit    cloth       the awning, the stall's colour, dulled
     crystal clear aether crystal          dark        recesses, vents and screens
+    plate  clean painted metal            wood, canvas, brass, stone, leather: the stalls' warm goods
+    lamp   the stall's own colour, softly lit: for anything wider than a strip
+    water  a lit pool or trough
 Every prop has a triangle budget (BUDGET); the build fails if one goes over.
 """
 import math
@@ -27,13 +31,17 @@ REPO = os.path.dirname(os.path.dirname(HERE))
 OUT = os.path.join(REPO, "art", "props")
 SRC = os.path.join(OUT, "src")
 
-SLOTS = ["alloy", "alloy_dark", "trim", "glow", "accent", "cloth", "crystal", "dark", "meteor"]
+SLOTS = ["alloy", "alloy_dark", "trim", "glow", "accent", "cloth", "crystal", "dark", "meteor",
+         "plate", "wood", "canvas", "brass", "stone", "leather",
+         "lamp", "water"]
 # Preview colours only (the game replaces every material by its slot name).
 COLORS = {
     "alloy": (0.56, 0.6, 0.66, 1), "alloy_dark": (0.36, 0.4, 0.46, 1), "trim": (0.2, 0.22, 0.26, 1),
     "glow": (0.3, 0.75, 1.0, 1), "accent": (0.9, 0.6, 0.3, 1), "cloth": (0.5, 0.4, 0.3, 1),
     "crystal": (0.55, 0.85, 1.0, 1), "dark": (0.06, 0.07, 0.09, 1),
-    "meteor": (0.17, 0.14, 0.13, 1),
+    "meteor": (0.17, 0.14, 0.13, 1), "plate": (0.66, 0.68, 0.7, 1), "wood": (0.42, 0.28, 0.17, 1),
+    "canvas": (0.85, 0.82, 0.74, 1), "brass": (0.72, 0.56, 0.3, 1), "stone": (0.5, 0.52, 0.55, 1),
+    "leather": (0.35, 0.22, 0.15, 1), "lamp": (0.9, 0.6, 0.3, 1), "water": (0.15, 0.5, 0.8, 1),
 }
 # Triangle budgets (art README §6, docs/perf): stalls are landmarks, the portal the centrepiece;
 # small pieces are drawn many times through MultiMesh, so they stay tiny.
@@ -43,7 +51,8 @@ BUDGET = {
     "conduit": 300, "conduit_box": 300, "holo_frame": 400,
     "stall_disk_shop": 3500, "stall_chip_shop": 3500, "stall_armory": 3500,
     "stall_arms_dealer": 3500, "stall_forge": 3500, "stall_evolution": 3500,
-    "stall_modes": 3500, "stall_shardkeeper": 4000,
+    "stall_modes": 3500, "stall_shardkeeper": 4000, "stall_curio": 3500,
+    "disk_holo": 500, "shrine_crystal": 500, "mode_halo": 500, "vault_wheel": 500, "curio_orb": 500,
     "chest_body": 1000, "chest_lid": 800,
     "portal_ring": 7000,
 }
@@ -58,6 +67,7 @@ class Prop:
     def __init__(self, name):
         self.name = name
         self.bm = bmesh.new()
+        self.fixed = []   # canopy sheets: faces already looking the right way
 
     def _new_faces(self, before):
         return [f for f in self.bm.faces if f.index == -1 or f not in before]
@@ -150,7 +160,8 @@ class Prop:
         return self._finish(vs, slot)
 
     def build(self):
-        bmesh.ops.recalc_face_normals(self.bm, faces=self.bm.faces)
+        sheets = set(self.fixed)
+        bmesh.ops.recalc_face_normals(self.bm, faces=[f for f in self.bm.faces if f not in sheets])
         bmesh.ops.remove_doubles(self.bm, verts=self.bm.verts, dist=1e-5)
         bmesh.ops.transform(self.bm, matrix=TO_BLENDER, verts=self.bm.verts)
         me = bpy.data.meshes.new(self.name)
@@ -358,170 +369,613 @@ def chest_lid(p):
     p.cyl((0.2, 0.3, -0.46), (0.36, 0.52, -0.52), 0.065, "crystal", 5, r2=0.0)
 
 
-# --- Stall frames ----------------------------------------------------------------------------
-# Every stall: a deck plate to stand on, a counter facing +z with a light strip in the stall's
-# colour, back posts and an awning; then a silhouette of its own above and behind the counter,
-# so you know each one by shape across the camp.
+# --- Stalls ----------------------------------------------------------------------------------
+# Rebuilt in step 310. The game's camera looks down at 55 degrees, so what you see of a stall is its
+# counter top, its canopy and its deck: goods lie on the counter or on trays tipped toward you, the
+# canopies are striped and stop short of the counter's front, and each stall keeps a silhouette of its
+# own. Everything stays inside the game's collision block (x to w / 2 + 0.45, z -1.4 to 0.8) but for
+# light things at the corners. The keeper stands at (w / 2 + 0.75, 0.85): keep that corner clear.
 
-def _stall_base(p, w=2.6, awning=True, posts=True):
-    p.box((0, 0.06, -0.2), (w + 0.8, 0.12, 2.4), "alloy_dark", 0.03)
-    p.box((0, 0.121, -0.2), (w + 0.6, 0.004, 0.04), "glow", 0.0)
-    # The counter: alloy body, dark kick plate, a capped top, the stall's light strip.
-    p.box((0, 0.56, 0.35), (w, 0.88, 0.9), "alloy", 0.04)
-    p.box((0, 0.2, 0.81), (w - 0.1, 0.16, 0.04), "trim", 0.01)
-    p.box((0, 1.03, 0.35), (w + 0.14, 0.08, 1.02), "trim", 0.02)
-    p.box((0, 0.82, 0.81), (w - 0.3, 0.05, 0.02), "accent", 0.0)
-    if posts:
-        for x in (-w / 2 - 0.1, w / 2 + 0.1):
-            p.box((x, 1.5, -1.15), (0.16, 3.0, 0.16), "trim", 0.03)
-        p.box((0, 3.0, -1.15), (w + 0.5, 0.16, 0.22), "trim", 0.03)
-    if awning:
-        # A sloped canopy over the counter on two arms, its edge lit in the stall's colour.
-        for x in (-w / 2 - 0.1, w / 2 + 0.1):
-            p.box((x, 2.9, -0.6), (0.1, 0.1, 1.2), "trim", 0.02, rot=(-12, 0, 0))
-        p.box((0, 2.84, -0.4), (w + 0.5, 0.06, 1.45), "cloth", 0.02, rot=(-12, 0, 0))
-        p.box((0, 2.69, 0.31), (w + 0.5, 0.05, 0.05), "accent", 0.0, rot=(-12, 0, 0))
+TOP = 1.08   # the counter's top
+
+
+def _deck(p, w):
+    """A chamfered floor of two layers, studs at the corners and a lit line along the front."""
+    p.box((0, 0.04, -0.2), (w + 0.9, 0.08, 2.5), "trim", 0.03)
+    p.box((0, 0.09, -0.2), (w + 0.7, 0.08, 2.3), "alloy_dark", 0.03)
+    p.box((0, 0.133, 0.86), (w + 0.3, 0.006, 0.04), "accent", 0.0)
+    for x in (-w / 2 - 0.24, w / 2 + 0.24):
+        for z in (-1.24, 0.84):
+            p.cyl((x, 0.13, z), (x, 0.15, z), 0.05, "brass", 6)
+
+
+def _counter(p, w, top="wood", bays=3):
+    """A shopfront: a framed body with recessed bays, a kick plate, a foot rail, a thick top with a
+    metal edge and the stall's light under its lip."""
+    p.box((0, 0.56, 0.35), (w - 0.06, 0.84, 0.8), "dark", 0.0)
+    p.box((0, 0.22, 0.35), (w, 0.2, 0.92), "trim", 0.025)
+    p.box((0, 0.93, 0.35), (w, 0.1, 0.92), "plate", 0.02)
+    bw = w / bays
+    for i in range(bays + 1):
+        x = max(-w / 2 + 0.06, min(w / 2 - 0.06, -w / 2 + i * bw))
+        p.box((x, 0.57, 0.35), (0.12, 0.66, 0.92), "plate", 0.02)
+    for i in range(bays):
+        x = -w / 2 + (i + 0.5) * bw
+        p.box((x, 0.57, 0.77), (bw - 0.26, 0.44, 0.04), "cloth", 0.02)
+        p.box((x, 0.57, 0.795), (0.16, 0.16, 0.02), "brass", 0.0, rot=(0, 0, 45))
+    p.box((0, 0.865, 0.83), (w - 0.1, 0.035, 0.03), "accent", 0.0)
+    p.box((0, 1.0, 0.35), (w + 0.2, 0.06, 1.06), "trim", 0.015)
+    p.box((0, TOP - 0.03, 0.35), (w + 0.12, 0.06, 0.98), top, 0.015)
+    if top == "wood":
+        for z in (0.12, 0.36, 0.6):   # the boards' joints
+            p.box((0, TOP + 0.001, z), (w + 0.1, 0.004, 0.014), "dark", 0.0)
+    p.cyl((-w / 2 + 0.1, 0.3, 0.93), (w / 2 - 0.1, 0.3, 0.93), 0.025, "brass", 6)
+
+
+def _posts(p, w, h=3.0, front=2.5):
+    for x in (-w / 2 - 0.12, w / 2 + 0.12):
+        p.box((x, h / 2, -1.15), (0.14, h, 0.14), "trim", 0.025)
+        p.box((x, 0.28, -1.15), (0.24, 0.3, 0.24), "trim", 0.03)
+        p.box((x, h * 0.62, -1.15), (0.18, 0.08, 0.18), "brass", 0.015)
+        if front:
+            p.cyl((x, 0.12, 0.08), (x, front + 0.1, 0.08), 0.04, "trim", 8)
+            p.cyl((x, 0.12, 0.08), (x, 0.3, 0.08), 0.075, "trim", 8)
+    p.box((0, h - 0.04, -1.15), (w + 0.5, 0.14, 0.18), "trim", 0.025)
+
+
+def _awning(p, w, n=9, y0=3.0, y1=2.58, z0=-1.25, z1=0.22):
+    """A striped canopy in two slopes with a scalloped edge and a lit rail under it."""
+    full = w + 0.6
+    s = full / n
+    zm = z0 + (z1 - z0) * 0.55
+    ym = y0 - (y0 - y1) * 0.34
+    for i in range(n):
+        x = -full / 2 + (i + 0.5) * s
+        slot = "cloth" if i % 2 == 0 else "canvas"
+        for (za, ya, zb, yb) in ((z0, y0, zm, ym), (zm, ym, z1, y1)):
+            p.box((x, (ya + yb) / 2, (za + zb) / 2), (s + 0.002, 0.045, math.hypot(zb - za, yb - ya) + 0.02),
+                  slot, 0.0, rot=(math.degrees(math.atan2(ya - yb, zb - za)), 0, 0))
+        p.box((x, y1 - 0.1, z1 + 0.01), (s - 0.01, 0.2, 0.035), slot, 0.0)
+        p.cyl((x, y1 - 0.2, z1 - 0.008), (x, y1 - 0.2, z1 + 0.028), s / 2 - 0.005, slot, 8)
+    p.cyl((-full / 2, y1 - 0.02, z1 - 0.05), (full / 2, y1 - 0.02, z1 - 0.05), 0.025, "accent", 6)
+
+
+def _tray(p, c, w, d, tilt=28.0, slot="trim"):
+    """A display tray tipped toward the front. Returns at(u, v, h): a point u across, v up the slope
+    and h off its face; and the face's normal."""
+    t = math.radians(tilt)
+    n = Vector((0, math.cos(t), math.sin(t)))
+    up = Vector((0, math.sin(t), -math.cos(t)))
+    c = Vector(c) + Vector((0, math.sin(t) * d / 2 + 0.03, 0))
+    p.box(c, (w, 0.05, d), slot, 0.012, rot=(tilt, 0, 0))
+    p.box(c + n * 0.027, (w - 0.08, 0.004, d - 0.08), "dark", 0.0, rot=(tilt, 0, 0))
+    back = c + up * (d / 2 - 0.05)
+    for x in (-w / 2 + 0.06, w / 2 - 0.06):
+        p.box((back.x + x, (back.y + TOP) / 2, back.z), (0.04, back.y - TOP, 0.04), slot, 0.0)
+
+    def at(u, v, h=0.03):
+        return c + Vector((u, 0, 0)) + up * v + n * h
+    return at, n
+
+
+def _till(p, x, z=0.2, turn=0.0):
+    """A shop terminal: a foot and a leaning screen in the stall's colour."""
+    p.box((x, TOP + 0.02, z), (0.28, 0.04, 0.24), "trim", 0.01, rot=(0, turn, 0))
+    p.box((x, TOP + 0.17, z - 0.04), (0.34, 0.26, 0.04), "trim", 0.012, rot=(-24, turn, 0))
+    p.box((x, TOP + 0.178, z - 0.015), (0.28, 0.19, 0.008), "lamp", 0.0, rot=(-24, turn, 0))
+
+
+def _book(p, x, z, turn=12.0):
+    """A ledger lying open."""
+    t = math.radians(turn)
+    p.box((x, TOP + 0.02, z), (0.46, 0.03, 0.3), "leather", 0.006, rot=(0, turn, 0))
+    for s in (-1, 1):
+        p.box((x + s * 0.108 * math.cos(t), TOP + 0.045, z - s * 0.108 * math.sin(t)), (0.2, 0.025, 0.26),
+              "canvas", 0.006, rot=(0, turn, s * -5))
+
+
+def _lantern(p, x, y, z, r=0.09):
+    p.cyl((x, y + r * 1.5, z), (x, y + r * 4.5, z), 0.01, "trim", 4)
+    p.cyl((x, y + r, z), (x, y + r * 1.6, z), r * 0.9, "brass", 6, r2=r * 0.3)
+    p.cyl((x, y - r, z), (x, y + r, z), r * 0.75, "lamp", 6)
+    p.cyl((x, y - r * 1.3, z), (x, y - r, z), r * 0.9, "brass", 6)
+
+
+def _blade(p, a, b, w=0.09):
+    """A sword lying from pommel a to point b, flat side up."""
+    a, b = Vector(a), Vector(b)
+    length = (b - a).length
+    d = (b - a).normalized()
+    rot = (-math.degrees(math.asin(d.y)), math.degrees(math.atan2(d.x, d.z)), 0)
+    mid = a + d * (0.28 + (length - 0.34) / 2)
+    p.box(mid, (w, 0.022, length - 0.34), "plate", 0.008, rot=rot)
+    p.box(mid + Vector((0, 0.012, 0)), (w * 0.2, 0.008, (length - 0.34) * 0.8), "lamp", 0.0, rot=rot)
+    p.box(a + d * (length - 0.06), (w * 0.7, 0.02, w * 0.7), "plate", 0.0, rot=(rot[0], rot[1] + 45, 0))
+    p.box(a + d * 0.27, (w * 3.0, 0.045, 0.05), "brass", 0.01, rot=rot)
+    p.cyl(a + d * 0.04, a + d * 0.25, 0.022, "leather", 6)
+    p.cyl(a, a + d * 0.05, 0.035, "brass", 6)
+
+
+def _sheet(p, pts, slot):
+    """A thin two-sided canopy panel through pts: a face looking up and one looking down under it."""
+    for up in (True, False):
+        vs = [p.bm.verts.new(Vector(q) - Vector((0, 0.0 if up else 0.012, 0))) for q in pts]
+        f = p.bm.faces.new(vs)
+        f.normal_update()
+        if (f.normal.y > 0) != up:
+            f.normal_flip()
+        f.material_index = SLOTS.index(slot)
+        p.fixed.append(f)
 
 
 def stall_disk_shop(p):
-    """Disk Shop: two tall racks of stacked disks either side, a disk on a turntable."""
-    _stall_base(p)
-    for x in (-1.15, 1.15):
-        p.box((x, 1.1, -0.7), (0.6, 2.0, 0.5), "alloy_dark", 0.03)
-        for i in range(6):
-            p.cyl((x, 0.35 + i * 0.3, -0.45), (x, 0.35 + i * 0.3, -0.38), 0.22, "accent", 14)
-    p.cyl((0.6, 1.07, 0.35), (0.6, 1.12, 0.35), 0.22, "trim", 14)
-    p.cyl((0.6, 1.12, 0.35), (0.6, 1.15, 0.35), 0.18, "accent", 14)
-    # A big disk badge on the beam.
-    p.cyl((0, 3.15, -1.0), (0, 3.15, -0.9), 0.45, "trim", 18)
-    p.cyl((0, 3.15, -0.9), (0, 3.15, -0.86), 0.36, "accent", 18)
+    """Disk Shop: a tipped tray of disks on the counter, two tall racks behind, a player for the
+    turning disk (disk_holo, added by the game)."""
+    w = 2.6
+    _deck(p, w)
+    _counter(p, w)
+    _posts(p, w)
+    _awning(p, w)
+    at, n = _tray(p, (-0.5, TOP, 0.42), 1.36, 0.62)
+    for r in range(2):
+        for c in range(4):
+            a = at(-0.48 + c * 0.32, -0.14 + r * 0.28)
+            odd = (r + c) % 2
+            p.cyl(a, a + n * 0.03, 0.125, "plate" if odd else "lamp", 12)
+            p.cyl(a + n * 0.03, a + n * 0.036, 0.05, "lamp" if odd else "trim", 8)
+    p.cyl((0.78, TOP, 0.42), (0.78, TOP + 0.1, 0.42), 0.27, "trim", 16)
+    p.ring((0.78, TOP + 0.105, 0.42), 0.2, 0.04, 0.02, "lamp", 16, axis="y")
+    for x in (-0.85, 0.85):
+        p.box((x, 1.2, -0.85), (0.8, 2.15, 0.4), "wood", 0.025)
+        for i in range(4):
+            y = 0.62 + i * 0.46
+            p.box((x, y - 0.16, -0.62), (0.72, 0.04, 0.14), "trim", 0.0)
+            for k in range(3):
+                p.cyl((x - 0.22 + k * 0.22, y, -0.64), (x - 0.22 + k * 0.22, y, -0.6), 0.12,
+                      ("lamp", "plate", "canvas")[(i + k) % 3], 8)
 
 
 def stall_chip_shop(p):
-    """Chip Shop: a cabinet of lit chip slots behind the counter and a dish antenna on top."""
-    _stall_base(p, awning=False)
-    p.box((0, 1.35, -0.75), (2.2, 2.5, 0.5), "alloy_dark", 0.04)
-    for r in range(4):
-        for c in range(5):
-            p.box((-0.8 + c * 0.4, 0.75 + r * 0.42, -0.49), (0.26, 0.2, 0.04), "accent" if (r + c) % 3 else "glow", 0.0)
-    p.box((0, 2.66, -0.75), (2.35, 0.12, 0.6), "trim", 0.03)
-    # The dish: a mast and a shallow cone tipped back.
-    p.cyl((0.7, 2.7, -0.8), (0.7, 3.5, -0.8), 0.05, "trim", 8)
-    p.cyl((0.7, 3.5, -0.8), (0.7, 3.75, -0.55), 0.06, "alloy", 16, r2=0.55)
-    p.cyl((0.7, 3.68, -0.63), (0.7, 3.9, -0.4), 0.025, "glow", 6)
+    """Chip Shop: a cabinet of lit chips under a circuit-traced roof with a dish, a tray of chips and
+    a lens on an arm over the work mat."""
+    w = 2.6
+    _deck(p, w)
+    _counter(p, w, top="plate")
+    _posts(p, w, 2.75, 0)
+    p.box((0, 1.35, -0.85), (2.3, 2.5, 0.42), "trim", 0.03)
+    for r in range(5):
+        for c in range(6):
+            x, y = -0.85 + c * 0.34, 0.6 + r * 0.4
+            p.box((x, y, -0.63), (0.25, 0.25, 0.03), "plate" if (r * 5 + c * 3) % 7 == 0 else "dark", 0.0)
+            p.box((x, y, -0.61), (0.15, 0.15, 0.02), "lamp" if (r + c) % 3 else "glow", 0.0)
+    # The roof: a board with traces running to a chip in its middle.
+    t = math.radians(6)
+
+    def roof(x, v):
+        return Vector((x, 2.78 + 0.052 * math.cos(t) - v * math.sin(t), -0.62 + v * math.cos(t) + 0.052 * math.sin(t)))
+    p.box((0, 2.78, -0.62), (w + 0.7, 0.1, 1.5), "trim", 0.03, rot=(6, 0, 0))
+    p.box(roof(-0.35, 0.05), (0.62, 0.08, 0.62), "dark", 0.015, rot=(6, 0, 0))
+    p.box(roof(-0.35, 0.05), (0.34, 0.11, 0.34), "lamp", 0.0, rot=(6, 0, 0))
+    for i in range(4):
+        v = -0.5 + i * 0.34
+        for s in (-1, 1):
+            p.box(roof(-0.35 + s * 0.66, v), (0.68, 0.016, 0.03), "lamp", 0.0, rot=(6, 0, 0))
+            p.cyl(roof(-0.35 + s * 1.02, v), roof(-0.35 + s * 1.02, v) + Vector((0, 0.02, 0)), 0.045, "brass", 6)
+    p.cyl((1.25, 2.8, -0.9), (1.25, 3.35, -0.9), 0.05, "trim", 8)
+    p.cyl((1.25, 3.35, -0.9), (1.25, 3.55, -0.7), 0.06, "plate", 16, r2=0.48)
+    p.cyl((1.25, 3.45, -0.8), (1.25, 3.74, -0.51), 0.02, "brass", 6)
+    p.cyl((1.25, 3.72, -0.53), (1.25, 3.78, -0.47), 0.05, "glow", 6)
+    at, n = _tray(p, (-0.55, TOP, 0.42), 1.26, 0.6)
+    for r in range(3):
+        for c in range(6):
+            a = at(-0.5 + c * 0.2, -0.18 + r * 0.18)
+            p.box(a, (0.13, 0.03, 0.13), "plate" if (r + c) % 4 else "brass", 0.0, rot=(28, 0, 0))
+            p.box(a + n * 0.016, (0.07, 0.01, 0.07), "lamp", 0.0, rot=(28, 0, 0))
+    # The work mat with the lens over it.
+    p.box((0.72, TOP + 0.008, 0.45), (0.7, 0.016, 0.56), "leather", 0.0)
+    p.box((0.72, TOP + 0.03, 0.48), (0.22, 0.03, 0.22), "dark", 0.0)
+    p.box((0.72, TOP + 0.05, 0.48), (0.11, 0.012, 0.11), "lamp", 0.0)
+    p.cyl((1.1, TOP, 0.12), (1.1, TOP + 0.42, 0.12), 0.02, "brass", 6)
+    p.cyl((1.1, TOP + 0.42, 0.12), (0.84, TOP + 0.4, 0.36), 0.018, "brass", 6)
+    p.ring((0.76, TOP + 0.39, 0.44), 0.13, 0.03, 0.03, "brass", 14, axis="y")
+    p.cyl((0.76, TOP + 0.385, 0.44), (0.76, TOP + 0.395, 0.44), 0.115, "crystal", 14)
+
+
+def _armour(p, x, z):
+    """A dressed armour stand."""
+    p.cyl((x, 0.13, z), (x, 0.2, z), 0.28, "trim", 10)
+    p.cyl((x, 0.2, z), (x, 1.05, z), 0.04, "wood", 6)
+    p.cyl((x, 0.95, z), (x, 1.2, z), 0.2, "leather", 8, r2=0.24)
+    p.box((x, 1.38, z), (0.52, 0.46, 0.34), "plate", 0.08)
+    p.box((x, 1.4, z + 0.16), (0.2, 0.2, 0.06), "lamp", 0.02, rot=(0, 0, 45))
+    for s in (-1, 1):
+        p.cyl((x + s * 0.22, 1.58, z), (x + s * 0.46, 1.46, z), 0.2, "plate", 8, r2=0.12)
+        p.cyl((x + s * 0.2, 1.6, z), (x + s * 0.26, 1.57, z), 0.21, "brass", 8)
+    p.cyl((x, 1.66, z), (x, 1.88, z), 0.17, "plate", 10, r2=0.15)
+    p.cyl((x, 1.88, z), (x, 2.0, z), 0.15, "plate", 10, r2=0.05)
+    p.box((x, 1.79, z + 0.15), (0.2, 0.045, 0.04), "dark", 0.0)
+    p.box((x, 2.0, z - 0.03), (0.05, 0.16, 0.34), "cloth", 0.015)
 
 
 def stall_armory(p):
-    """Armory: two armour stands at the corners, a shield on the back board."""
-    _stall_base(p)
-    p.box((0, 1.8, -1.05), (2.5, 2.2, 0.1), "alloy_dark", 0.02)
-    p.cyl((0, 1.9, -0.98), (0, 1.9, -0.9), 0.55, "accent", 6)
-    p.cyl((0, 1.9, -0.9), (0, 1.9, -0.84), 0.38, "trim", 6)
-    p.box((0, 1.9, -0.82), (0.08, 0.6, 0.04), "glow", 0.0)
-    for x in (-1.65, 1.65):
-        p.cyl((x, 0.12, 0.15), (x, 0.2, 0.15), 0.3, "trim", 10)
-        p.cyl((x, 0.2, 0.15), (x, 1.0, 0.15), 0.04, "trim", 6)
-        p.box((x, 1.3, 0.15), (0.55, 0.6, 0.32), "accent", 0.08)          # breastplate
-        for s in (-1, 1):
-            p.box((x + s * 0.34, 1.55, 0.15), (0.22, 0.16, 0.36), "alloy", 0.06, rot=(0, 0, s * -20))
-        p.cyl((x, 1.62, 0.15), (x, 1.68, 0.15), 0.08, "trim", 6)
-        p.box((x, 1.85, 0.15), (0.3, 0.3, 0.32), "alloy", 0.08)            # helm
-        p.box((x, 1.84, 0.315), (0.2, 0.05, 0.02), "dark", 0.0)
+    """Armory: dressed armour at both corners, shields on the back board and on the counter,
+    gauntlets, a helm and rolls of leather."""
+    w = 2.6
+    _deck(p, w)
+    _counter(p, w)
+    _posts(p, w, front=0)
+    _awning(p, w, z1=0.02)
+    p.box((0, 1.75, -1.02), (2.5, 2.2, 0.1), "wood", 0.02)
+    for x, r, sl in ((-0.78, 0.36, "plate"), (0.0, 0.46, "cloth"), (0.78, 0.36, "plate")):
+        p.cyl((x, 1.75, -0.97), (x, 1.75, -0.9), r, "brass", 12)
+        p.cyl((x, 1.75, -0.9), (x, 1.75, -0.86), r * 0.86, sl, 12, r2=r * 0.7)
+        p.cyl((x, 1.75, -0.86), (x, 1.75, -0.8), r * 0.25, "lamp", 6, r2=r * 0.12)
+    _armour(p, -1.68, 0.12)
+    _armour(p, 1.68, -0.15)
+    p.box((-0.95, TOP + 0.04, 0.4), (0.36, 0.08, 0.36), "trim", 0.015)
+    p.cyl((-0.95, TOP + 0.08, 0.4), (-0.95, TOP + 0.26, 0.4), 0.17, "plate", 12, r2=0.15)
+    p.cyl((-0.95, TOP + 0.26, 0.4), (-0.95, TOP + 0.38, 0.4), 0.15, "plate", 12, r2=0.04)
+    p.box((-0.95, TOP + 0.36, 0.38), (0.04, 0.16, 0.36), "lamp", 0.01)
+    p.box((-0.95, TOP + 0.19, 0.56), (0.2, 0.04, 0.03), "dark", 0.0)
+    for x, r in ((-0.36, 14), (-0.08, -8)):
+        p.box((x, TOP + 0.06, 0.5), (0.15, 0.1, 0.2), "plate", 0.03, rot=(0, r, 0))
+        p.cyl((x, TOP + 0.06, 0.42), (x - 0.02, TOP + 0.07, 0.18), 0.07, "leather", 8, r2=0.1)
+    at, n = _tray(p, (0.45, TOP, 0.45), 0.56, 0.56, 32, "wood")
+    a = at(0, 0)
+    p.cyl(a, a + n * 0.05, 0.24, "brass", 12)
+    p.cyl(a + n * 0.05, a + n * 0.09, 0.2, "cloth", 12, r2=0.15)
+    p.cyl(a + n * 0.09, a + n * 0.13, 0.06, "lamp", 8, r2=0.03)
+    for i, (z, y) in enumerate(((0.28, 0.085), (0.46, 0.085), (0.37, 0.23))):
+        p.cyl((0.86, TOP + y, z), (1.28, TOP + y, z), 0.085, ("leather", "cloth", "canvas")[i], 10)
 
 
 def stall_arms_dealer(p):
-    """Arms Dealer: a weapon wall behind the counter (crossed blades, a hammer, a rifle) and a
-    barrel of spears."""
-    _stall_base(p)
-    p.box((0, 1.85, -1.05), (2.6, 2.3, 0.1), "alloy_dark", 0.02)
+    """Arms Dealer: blades laid out on a cloth, a weapon wall, a grindstone and a barrel of spears."""
+    w = 2.6
+    _deck(p, w)
+    _counter(p, w)
+    _posts(p, w, front=0)
+    _awning(p, w, z1=-0.1)
+    p.box((0, 1.75, -1.02), (2.6, 2.2, 0.1), "wood", 0.02)
     for s in (-1, 1):
-        p.box((s * 0.35, 1.95, -0.96), (0.09, 1.6, 0.04), "alloy", 0.015, rot=(0, 0, s * 35))
-        p.box((s * 0.35 + s * -0.45, 1.36, -0.95), (0.3, 0.07, 0.06), "trim", 0.015, rot=(0, 0, s * 35))
-    p.box((-1.0, 1.9, -0.96), (0.08, 1.3, 0.05), "trim", 0.015)            # hammer haft
-    p.box((-1.0, 2.5, -0.94), (0.4, 0.24, 0.16), "alloy", 0.03)
-    p.box((1.0, 1.95, -0.96), (0.12, 1.4, 0.08), "trim", 0.015)            # rifle
-    p.box((1.0, 2.2, -0.94), (0.2, 0.5, 0.1), "alloy", 0.02)
-    p.box((1.0, 2.3, -0.9), (0.05, 0.2, 0.02), "accent", 0.0)
-    # Spear barrel at the front corner.
-    p.cyl((1.75, 0.12, 0.45), (1.75, 0.82, 0.45), 0.26, "alloy_dark", 12)
-    p.cyl((1.75, 0.75, 0.45), (1.75, 0.82, 0.45), 0.28, "trim", 12)
+        p.box((s * 0.3, 1.9, -0.94), (0.1, 1.3, 0.03), "plate", 0.012, rot=(0, 0, s * 35))
+        p.box((s * -0.1, 1.36, -0.93), (0.34, 0.06, 0.05), "brass", 0.012, rot=(0, 0, s * 35))
+        p.cyl((s * -0.12, 1.34, -0.93), (s * -0.26, 1.14, -0.93), 0.025, "leather", 6)
+    p.box((-0.98, 1.75, -0.94), (0.07, 1.4, 0.05), "wood", 0.012)           # hammer
+    p.box((-0.98, 2.32, -0.92), (0.46, 0.26, 0.18), "plate", 0.035)
+    p.box((0.98, 1.6, -0.94), (0.09, 1.2, 0.07), "wood", 0.015)             # rifle
+    p.box((0.98, 1.95, -0.92), (0.16, 0.6, 0.12), "plate", 0.02)
+    p.box((0.98, 2.05, -0.85), (0.05, 0.3, 0.02), "lamp", 0.0)
+    p.box((-0.3, TOP + 0.006, 0.42), (1.75, 0.012, 0.8), "cloth", 0.0)
+    for x in (-1.16, 0.56):
+        p.box((x, TOP + 0.01, 0.42), (0.05, 0.014, 0.8), "canvas", 0.0)
+    for i, x in enumerate((-0.88, -0.5, -0.12)):
+        _blade(p, (x + 0.12, TOP + 0.04, 0.78), (x - 0.04, TOP + 0.05, 0.02 - 0.04 * i), 0.1 - 0.018 * i)
+    p.cyl((0.18, TOP + 0.04, 0.76), (0.4, TOP + 0.04, 0.08), 0.025, "wood", 6)   # an axe
+    p.box((0.4, TOP + 0.05, 0.2), (0.3, 0.04, 0.2), "plate", 0.015, rot=(0, 18, 0))
+    p.box((0.54, TOP + 0.05, 0.155), (0.05, 0.03, 0.27), "lamp", 0.0, rot=(0, 18, 0))
+    for z in (0.28, 0.56):   # the grindstone
+        p.box((0.98, TOP + 0.14, z), (0.3, 0.28, 0.05), "wood", 0.012)
+    p.cyl((0.98, TOP + 0.26, 0.34), (0.98, TOP + 0.26, 0.5), 0.23, "stone", 16)
+    p.cyl((0.98, TOP + 0.26, 0.2), (0.98, TOP + 0.26, 0.66), 0.03, "brass", 6)
+    # Spears, at the corner away from the dealer.
+    p.cyl((-1.72, 0.13, 0.35), (-1.72, 0.85, 0.35), 0.25, "wood", 12, r2=0.28)
+    for y in (0.28, 0.7):
+        p.cyl((-1.72, y, 0.35), (-1.72, y + 0.06, 0.35), 0.285, "brass", 12)
+    p.cyl((-1.72, 0.85, 0.35), (-1.72, 0.86, 0.35), 0.25, "dark", 12)
     for i, (dx, dz) in enumerate(((-0.1, -0.05), (0.08, 0.06), (0.02, -0.1), (-0.06, 0.1))):
-        top = 2.0 + 0.12 * i
-        p.cyl((1.75 + dx, 0.5, 0.45 + dz), (1.75 + dx * 2.2, top, 0.45 + dz * 2.2), 0.025, "trim", 6)
-        p.cyl((1.75 + dx * 2.2, top, 0.45 + dz * 2.2), (1.75 + dx * 2.35, top + 0.28, 0.45 + dz * 2.35),
-              0.05, "alloy", 6, r2=0.0)
+        b = Vector((-1.72 + dx * 2.2, 1.8 + 0.14 * i, 0.35 + dz * 2.2))
+        p.cyl((-1.72 + dx, 0.5, 0.35 + dz), b, 0.022, "wood", 6)
+        p.cyl(b, b + Vector((dx * 0.2, 0.32, dz * 0.2)), 0.06, "plate", 4, r2=0.0)
+        p.cyl(b - Vector((0, 0.05, 0)), b, 0.04, "lamp", 6)
 
 
 def stall_forge(p):
-    """Forge: a chimney stack with lit vents, a firebox glowing in the stall's colour, an anvil."""
-    _stall_base(p, awning=False)
-    p.box((-0.75, 0.75, -0.7), (1.3, 1.3, 1.0), "alloy_dark", 0.05)        # firebox
-    p.box((-0.75, 0.75, -0.19), (0.7, 0.45, 0.04), "accent", 0.0)
-    p.box((-0.75, 0.48, -0.18), (0.9, 0.08, 0.06), "trim", 0.01)
-    p.cyl((-0.75, 1.4, -0.75), (-0.75, 4.6, -0.75), 0.36, "alloy", 14)     # chimney
-    for y in (1.6, 2.8, 4.0):
-        p.cyl((-0.75, y, -0.75), (-0.75, y + 0.12, -0.75), 0.42, "trim", 14)
-    p.cyl((-0.75, 4.6, -0.75), (-0.75, 4.85, -0.75), 0.5, "trim", 14, r2=0.42)
-    p.cyl((-0.75, 3.3, -0.75 + 0.34), (-0.75, 3.3, -0.75 + 0.4), 0.12, "accent", 10)
-    # Anvil on a block at the front right.
-    p.box((1.55, 0.4, 0.55), (0.45, 0.6, 0.45), "trim", 0.04)
-    p.box((1.55, 0.8, 0.55), (0.75, 0.2, 0.32), "alloy", 0.04)
-    p.cyl((1.15, 0.85, 0.55), (0.95, 0.85, 0.55), 0.09, "alloy", 8, r2=0.0)
-    # Bellows / quench tank behind on the right.
-    p.box((0.75, 0.7, -0.8), (0.9, 1.2, 0.7), "alloy_dark", 0.05)
-    p.box((0.75, 1.32, -0.8), (0.8, 0.04, 0.6), "glow", 0.0)
+    """Forge: an open hearth of coals with a hood and chimney at its back, an anvil, a quench trough,
+    tools on a rail, ingots and a blade still hot on the counter."""
+    w = 2.6
+    _deck(p, w)
+    _counter(p, w, top="plate")
+    p.box((-0.55, 0.62, -0.72), (1.6, 1.0, 1.05), "stone", 0.05)
+    p.box((-0.55, 1.16, -0.72), (1.7, 0.1, 1.14), "trim", 0.025)
+    p.box((-0.55, 1.2, -0.62), (1.36, 0.06, 0.78), "lamp", 0.0)
+    for i in range(16):
+        a = i * 2.4
+        r = 0.1 + 0.035 * i
+        p.box((-0.55 + math.cos(a) * r, 1.24, -0.62 + math.sin(a) * r * 0.5), (0.15, 0.1, 0.13),
+              "dark" if i % 3 else "accent", 0.025, rot=(i * 31 % 40, i * 47, i * 17 % 30))
+    p.box((-0.55, 0.6, -0.19), (0.9, 0.4, 0.04), "accent", 0.0)
+    for k in range(5):
+        p.box((-0.9 + k * 0.175, 0.6, -0.17), (0.045, 0.46, 0.04), "trim", 0.0)
+    # The hood over the back of it, and the chimney.
+    p.cyl((-0.55, 1.95, -1.0), (-0.55, 2.6, -1.0), 0.72, "brass", 8, r2=0.36)
+    p.cyl((-0.55, 1.9, -1.0), (-0.55, 1.97, -1.0), 0.76, "trim", 8)
+    for s in (-1, 1):
+        p.box((-0.55 + s * 0.6, 1.55, -1.2), (0.1, 0.8, 0.1), "trim", 0.015)
+    p.cyl((-0.55, 2.55, -1.0), (-0.55, 4.5, -1.0), 0.3, "plate", 12)
+    for y in (2.6, 3.4, 4.2):
+        p.cyl((-0.55, y, -1.0), (-0.55, y + 0.1, -1.0), 0.35, "trim", 12)
+    p.cyl((-0.55, 4.5, -1.0), (-0.55, 4.7, -1.0), 0.42, "trim", 12, r2=0.34)
+    p.cyl((-0.55, 4.69, -1.0), (-0.55, 4.71, -1.0), 0.26, "dark", 12)
+    # The quench trough.
+    p.box((0.95, 0.5, -0.75), (0.9, 0.74, 0.8), "wood", 0.03)
+    for z in (-1.02, -0.48):
+        p.box((0.95, 0.5, z), (0.94, 0.78, 0.07), "trim", 0.01)
+    p.box((0.95, 0.895, -0.75), (0.76, 0.02, 0.44), "water", 0.0)
+    # A tool rail behind it.
+    p.box((0.95, 1.95, -1.22), (1.1, 0.07, 0.06), "brass", 0.012)
+    for s in (-1, 1):
+        p.box((0.95 + s * 0.52, 1.0, -1.22), (0.08, 1.9, 0.08), "trim", 0.012)
+    for i, x in enumerate((0.6, 0.85, 1.1, 1.3)):
+        p.cyl((x, 1.92, -1.16), (x, 1.4, -1.16), 0.02, "wood" if i % 2 else "trim", 6)
+        p.box((x, 1.38, -1.15), (0.2 if i % 2 else 0.08, 0.1, 0.1), "plate", 0.015)
+    # On the counter: ingots in a stack, a blade still hot, a hammer, the till.
+    for i, (x, y, z) in enumerate(((-1.0, 0.045, 0.3), (-0.76, 0.045, 0.3), (-0.88, 0.13, 0.3),
+                                   (-1.0, 0.045, 0.6), (-0.76, 0.045, 0.6))):
+        p.box((x, TOP + y, z), (0.2, 0.08, 0.26), "brass" if i % 2 else "plate", 0.02)
+    p.box((-0.15, TOP + 0.02, 0.42), (0.6, 0.04, 0.72), "leather", 0.01)
+    _blade(p, (-0.02, TOP + 0.06, 0.8), (-0.24, TOP + 0.06, 0.02), 0.11)
+    p.box((-0.19, TOP + 0.075, 0.2), (0.09, 0.02, 0.36), "accent", 0.0, rot=(0, 16, 0))
+    p.cyl((0.34, TOP + 0.06, 0.74), (0.5, TOP + 0.06, 0.28), 0.028, "wood", 6)
+    p.box((0.52, TOP + 0.07, 0.24), (0.32, 0.14, 0.14), "trim", 0.025, rot=(0, 19, 0))
+    _till(p, 1.0, 0.36)
+    # The anvil on its stump, at the corner away from the smith.
+    p.cyl((-1.72, 0.13, 0.35), (-1.72, 0.55, 0.35), 0.27, "wood", 10, r2=0.24)
+    p.cyl((-1.72, 0.48, 0.35), (-1.72, 0.54, 0.35), 0.265, "trim", 10)
+    p.box((-1.72, 0.6, 0.35), (0.28, 0.1, 0.4), "trim", 0.02)
+    p.box((-1.72, 0.69, 0.35), (0.18, 0.1, 0.26), "trim", 0.02)
+    p.box((-1.72, 0.8, 0.33), (0.26, 0.14, 0.54), "plate", 0.02)
+    p.cyl((-1.72, 0.82, 0.59), (-1.72, 0.85, 0.86), 0.09, "plate", 8, r2=0.01)
 
 
 def stall_evolution(p):
-    """Evolution Shrine: no roof; two curved crystal pylons arch over a floating crystal on a
-    pedestal (the silhouette that reads as 'shrine')."""
-    _stall_base(p, awning=False, posts=False)
-    p.ring((0, 0.6, -0.75), 1.75, 0.22, 0.3, "alloy", 24, a0=0, a1=72)
-    p.ring((0, 0.6, -0.75), 1.75, 0.22, 0.3, "alloy", 24, a0=108, a1=180)
-    p.ring((0, 0.6, -0.75), 1.63, 0.03, 0.32, "accent", 24, a0=2, a1=70)
-    p.ring((0, 0.6, -0.75), 1.63, 0.03, 0.32, "accent", 24, a0=110, a1=178)
-    for x in (-1.75, 1.75):
-        p.box((x, 0.36, -0.75), (0.5, 0.5, 0.5), "trim", 0.05)
-    p.cyl((0, 0.12, -0.75), (0, 1.1, -0.75), 0.28, "alloy_dark", 8, r2=0.2)
-    p.cyl((0, 1.1, -0.75), (0, 1.2, -0.75), 0.34, "trim", 8)
-    p.cyl((0, 1.55, -0.75), (0, 2.05, -0.75), 0.24, "crystal", 6, r2=0.0)
-    p.cyl((0, 1.55, -0.75), (0, 1.35, -0.75), 0.24, "crystal", 6, r2=0.0)
+    """Evolution Shrine: two curved pylons arch over the crystal (shrine_crystal, added by the game) in
+    a lit basin; offering bowls on a pale altar, crystal growing up round the feet."""
+    w = 2.6
+    _deck(p, w)
+    # The altar: a pale block with a waist, not a shop counter.
+    p.box((0, 0.24, 0.35), (w, 0.24, 0.94), "stone", 0.04)
+    p.box((0, 0.6, 0.35), (w - 0.36, 0.52, 0.72), "trim", 0.04)
+    p.box((0, 0.97, 0.35), (w + 0.1, 0.2, 1.0), "stone", 0.05)
+    p.box((0, TOP - 0.005, 0.35), (w - 0.2, 0.02, 0.76), "trim", 0.0)
+    for k in range(5):
+        p.box((-0.88 + k * 0.44, 0.6, 0.72), (0.2, 0.2, 0.02), "lamp", 0.0, rot=(0, 0, 45))
+    p.box((0, TOP + 0.01, 0.35), (0.5, 0.02, 1.02), "cloth", 0.0)
+    p.box((0, 0.86, 0.857), (0.5, 0.42, 0.015), "cloth", 0.0)
+    p.box((0, 0.84, 0.868), (0.17, 0.17, 0.01), "lamp", 0.0, rot=(0, 0, 45))
+    for x in (-0.82, 0.82):
+        p.cyl((x, TOP, 0.38), (x, TOP + 0.06, 0.38), 0.08, "brass", 8, r2=0.05)
+        p.cyl((x, TOP + 0.06, 0.38), (x, TOP + 0.18, 0.38), 0.07, "brass", 12, r2=0.2)
+        p.cyl((x, TOP + 0.15, 0.38), (x, TOP + 0.185, 0.38), 0.17, "lamp", 12)
+    for x, h in ((-0.45, 0.26), (0.42, 0.2), (1.12, 0.3), (-1.12, 0.22)):   # candles of crystal
+        p.cyl((x, TOP, 0.16), (x, TOP + 0.04, 0.16), 0.06, "brass", 6)
+        p.cyl((x, TOP + 0.04, 0.16), (x, TOP + h, 0.16), 0.035, "crystal", 5, r2=0.01)
+    # The basin.
+    p.cyl((0, 0.12, -0.75), (0, 0.5, -0.75), 0.62, "stone", 12, r2=0.5)
+    p.cyl((0, 0.5, -0.75), (0, 0.66, -0.75), 0.5, "stone", 12, r2=0.66)
+    p.ring((0, 0.68, -0.75), 0.6, 0.1, 0.08, "brass", 16, axis="y")
+    p.cyl((0, 0.62, -0.75), (0, 0.67, -0.75), 0.55, "water", 16)
+    # The arch: each side three plates with lit joints, tapering to a claw.
+    for a0, a1 in ((0, 24), (26, 48), (50, 72)):
+        wd = 0.3 - a0 * 0.0026
+        p.ring((0, 0.6, -0.75), 1.75, wd, 0.34, "stone", 36, a0=a0, a1=a1, bevel=0.025)
+        p.ring((0, 0.6, -0.75), 1.75, wd, 0.34, "stone", 36, a0=180 - a1, a1=180 - a0, bevel=0.025)
+    for a0, a1 in ((0, 74), (106, 180)):
+        p.ring((0, 0.6, -0.75), 1.75, 0.1, 0.26, "lamp", 30, a0=a0, a1=a1)
+        p.ring((0, 0.6, -0.75), 1.9, 0.05, 0.12, "brass", 24, a0=a0, a1=a1)
     for s in (-1, 1):
-        p.cyl((s * 0.55, 1.25, -0.75), (s * 0.62, 1.75, -0.75), 0.08, "crystal", 5, r2=0.0)
+        p.box((s * 1.72, 0.36, -0.75), (0.54, 0.46, 0.6), "stone", 0.05)
+        for dx, dz, h, r, lean in ((0.12, 0.42, 0.7, 0.12, 0.1), (-0.14, 0.5, 0.42, 0.09, -0.1), (0.2, -0.36, 0.5, 0.1, 0.12)):
+            x = s * (1.6 + dx)
+            p.cyl((x, 0.1, -0.75 + dz), (x + s * lean, 0.1 + h, -0.75 + dz * 1.15), r, "crystal", 5, r2=0.0)
 
 
 def stall_modes(p):
-    """Mode Stone: a tall monolith with a lit glyph, held in an alloy cradle, no awning."""
-    _stall_base(p, awning=False, posts=False)
-    p.box((0, 0.3, -0.75), (1.6, 0.36, 0.9), "trim", 0.05)
-    p.box((0, 2.0, -0.75), (1.0, 3.2, 0.42), "alloy_dark", 0.08, rot=(0, 0, 3))
+    """Mode Stone: the monolith in its cradle, runes on every face (mode_halo turns round it, added by
+    the game); on the counter a row of smaller stones, each taller than the last: the modes."""
+    w = 2.6
+    _deck(p, w)
+    _counter(p, w, top="stone")
+    p.cyl((0, 0.12, -0.72), (0, 0.3, -0.72), 0.85, "stone", 8, r2=0.78)
+    p.cyl((0, 0.3, -0.72), (0, 0.46, -0.72), 0.66, "trim", 8, r2=0.6)
+    p.ring((0, 0.31, -0.72), 0.72, 0.05, 0.02, "lamp", 24, axis="y")
+    # A four-sided shaft cut to a point, its faces square to the stall.
+    for y0, y1, r0, r1, slot in ((0.46, 3.0, 0.72, 0.58, "meteor"), (3.0, 3.5, 0.58, 0.0, "meteor"),
+                                 (0.95, 1.03, 0.73, 0.73, "brass"), (2.75, 2.83, 0.63, 0.63, "brass")):
+        _shaft(p, (0, 0, -0.72), y0, y1, r0, r1, slot)
+    for k in range(4):
+        t = math.radians(90 * k)
+        for i, (y, sz) in enumerate(((1.32, 0.2), (1.66, 0.12), (2.02, 0.26), (2.42, 0.14))):
+            r = (0.72 - 0.14 * (y - 0.46) / 2.54) / 2
+            p.box((math.sin(t) * r, y, -0.72 + math.cos(t) * r), (sz, sz, 0.025), "lamp", 0.0,
+                  rot=(0, 90 * k, 45 if i % 2 == 0 else 0))
     for s in (-1, 1):
-        p.box((s * 0.62, 1.05, -0.75), (0.16, 1.3, 0.6), "alloy", 0.03)
-        p.box((s * 0.62, 1.72, -0.75), (0.24, 0.08, 0.66), "trim", 0.02)
-    p.box((0, 2.3, -0.53), (0.12, 1.4, 0.02), "accent", 0.0)
-    p.box((0, 2.3, -0.53), (0.6, 0.1, 0.02), "accent", 0.0)
-    p.cyl((0, 2.3, -0.54), (0, 2.3, -0.52), 0.22, "accent", 12, caps=True)
-    p.box((0, 3.66, -0.75), (0.7, 0.1, 0.3), "glow", 0.0)
+        p.box((s * 0.98, 0.75, -0.72), (0.16, 1.26, 0.34), "plate", 0.03, rot=(0, 0, s * 12))
+        p.box((s * 0.7, 1.34, -0.72), (0.42, 0.1, 0.4), "brass", 0.02, rot=(0, 0, s * 12))
+    for i in range(5):
+        x = -0.96 + i * 0.4
+        h = 0.2 + i * 0.1
+        p.box((x, TOP + 0.03, 0.44), (0.28, 0.06, 0.28), "trim", 0.012)
+        _shaft(p, (x, 0, 0.44), TOP + 0.06, TOP + h, 0.17, 0.13, "meteor")
+        _shaft(p, (x, 0, 0.44), TOP + h, TOP + h + 0.1, 0.13, 0.0, "lamp")
+    _book(p, 1.02, 0.42, -10)
+
+
+def _shaft(p, c, y0, y1, w0, w1, slot):
+    """A square shaft standing at c from y0 to y1, w0 wide at the foot and w1 at the top (0: a point)."""
+    c = Vector(c)
+    lo = [p.bm.verts.new(c + Vector((sx * w0 / 2, y0, sz * w0 / 2))) for sx, sz in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    p.bm.faces.new(lo)
+    if w1 <= 0.0:
+        tip = p.bm.verts.new(c + Vector((0, y1, 0)))
+        for i in range(4):
+            p.bm.faces.new((lo[i], lo[(i + 1) % 4], tip))
+        return p._finish(lo + [tip], slot)
+    hi = [p.bm.verts.new(c + Vector((sx * w1 / 2, y1, sz * w1 / 2))) for sx, sz in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    p.bm.faces.new(hi)
+    for i in range(4):
+        p.bm.faces.new((lo[i], lo[(i + 1) % 4], hi[(i + 1) % 4], hi[i]))
+    return p._finish(lo + hi, slot)
 
 
 def stall_shardkeeper(p):
-    """Shardkeeper: a long banker's counter, a round vault door behind it and a case of
-    shards on the counter."""
-    _stall_base(p, w=3.4, awning=False)
-    p.box((0, 1.9, -1.0), (3.6, 2.4, 0.3), "alloy_dark", 0.04)
-    p.cyl((0, 1.75, -0.86), (0, 1.75, -0.72), 0.95, "alloy", 20)
-    p.ring((0, 1.75, -0.7), 0.82, 0.1, 0.06, "glow", 20)
-    for a in range(0, 360, 60):
+    """Shardkeeper: a banker's counter with a brass grille, deposit boxes round a great vault door
+    (vault_wheel turns on it, added by the game), a case of shards and a pair of scales."""
+    w = 3.4
+    _deck(p, w)
+    _counter(p, w, top="stone", bays=4)
+    p.box((0, 1.7, -1.05), (w + 0.3, 3.1, 0.34), "stone", 0.04)
+    p.box((0, 3.26, -0.98), (w + 0.6, 0.16, 0.6), "trim", 0.03)
+    p.box((0, 3.36, -0.98), (w + 0.36, 0.1, 0.46), "brass", 0.02)
+    p.box((0, 3.1, -0.7), (w + 0.1, 0.05, 0.04), "lamp", 0.0)
+    for s in (-1, 1):
+        x = s * (w / 2 + 0.08)
+        p.cyl((x, 0.3, -0.78), (x, 3.1, -0.78), 0.14, "plate", 10)
+        for y in (0.23, 3.06):
+            p.box((x, y, -0.78), (0.4, 0.2, 0.4), "trim", 0.03)
+        for r in range(6):   # deposit boxes
+            for c in range(2):
+                bx, by = s * (1.2 + c * 0.28), 0.72 + r * 0.4
+                p.box((bx, by, -0.86), (0.25, 0.35, 0.06), "brass" if (r + c + (s > 0)) % 4 == 0 else "plate", 0.015)
+                p.box((bx, by, -0.82), (0.06, 0.06, 0.02), "lamp" if (r * 2 + c) % 5 == 0 else "trim", 0.0)
+    p.cyl((0, 1.75, -0.9), (0, 1.75, -0.8), 1.02, "trim", 28)
+    p.ring((0, 1.75, -0.78), 0.94, 0.12, 0.1, "brass", 28)
+    p.cyl((0, 1.75, -0.8), (0, 1.75, -0.7), 0.84, "plate", 24)
+    p.ring((0, 1.75, -0.7), 0.74, 0.05, 0.03, "glow", 28)
+    for a in range(0, 360, 45):
+        t = math.radians(a + 22.5)
+        at = Vector((math.cos(t) * 0.94, 1.75 + math.sin(t) * 0.94, -0.74))
+        p.cyl(at, at + Vector((0, 0, 0.04)), 0.04, "trim", 6)
+    # The grille at the counter's middle: an arch of bars with an opening you are served through.
+    for i in range(7):
+        x = -0.42 + i * 0.14
+        h = 0.52 + 0.16 * math.cos((x / 0.42) * math.pi / 2)
+        p.cyl((x, TOP + (0.22 if 1 < i < 5 else 0.0), 0.12), (x, TOP + h, 0.12), 0.014, "brass", 5)
+    p.box((0, TOP + 0.5, 0.12), (0.92, 0.035, 0.035), "brass", 0.0)
+    p.box((0, TOP + 0.22, 0.12), (0.46, 0.03, 0.03), "brass", 0.0)
+    p.box((0, TOP + 0.008, 0.5), (0.56, 0.016, 0.4), "leather", 0.0)
+    # The shard case: shards bedded in cloth.
+    p.box((1.05, TOP + 0.06, 0.4), (0.96, 0.12, 0.62), "brass", 0.02)
+    p.box((1.05, TOP + 0.122, 0.4), (0.84, 0.01, 0.5), "cloth", 0.0)
+    for i in range(8):
+        x, z = 0.75 + (i % 4) * 0.2, 0.28 + (i // 4) * 0.24
+        h = 0.16 + 0.09 * ((i * 5) % 4) / 3.0
+        p.cyl((x, TOP + 0.12, z), (x + 0.02, TOP + 0.14 + h, z - 0.02), 0.055, "crystal", 6, r2=0.0)
+    # The scales.
+    p.cyl((-0.98, TOP, 0.36), (-0.98, TOP + 0.05, 0.36), 0.13, "brass", 10)
+    p.cyl((-0.98, TOP + 0.05, 0.36), (-0.98, TOP + 0.5, 0.36), 0.02, "brass", 6)
+    p.box((-0.98, TOP + 0.48, 0.36), (0.62, 0.03, 0.03), "brass", 0.0, rot=(0, 0, 6))
+    for s, dy in ((-1, -0.03), (1, 0.03)):
+        x = -0.98 + s * 0.3
+        p.cyl((x, TOP + 0.2 + dy, 0.36), (x, TOP + 0.47 + dy, 0.36), 0.008, "brass", 4)
+        p.cyl((x, TOP + 0.15 + dy, 0.36), (x, TOP + 0.2 + dy, 0.36), 0.07, "brass", 10, r2=0.14)
+    p.cyl((-1.28, TOP + 0.16, 0.36), (-1.28, TOP + 0.36, 0.36), 0.05, "crystal", 5, r2=0.0)
+
+
+def stall_curio(p):
+    """Curio Trader: a round tent of striped panels on a mast, lanterns at its rim, crowded shelves, and
+    a counter heaped with finds: jars, an astrolabe (curio_orb turns in it), books, a small chest."""
+    w = 2.6
+    _deck(p, w)
+    _counter(p, w)
+    c = Vector((0, 0, -0.72))
+    n, r0, y0, y1, sq = 12, 1.62, 2.45, 3.5, 0.62   # sq: flattened front to back, to stay over the stall
+
+    def rim(i, k, y):
+        a = 2 * math.pi * i / n
+        return c + Vector((math.cos(a) * r0 * k, y, math.sin(a) * r0 * k * sq))
+    for i in range(n):
+        slot = "cloth" if i % 2 == 0 else "canvas"
+        e0, e1 = rim(i, 1.0, y0), rim(i + 1, 1.0, y0)
+        m0, m1 = rim(i, 0.42, y0 + 0.42), rim(i + 1, 0.42, y0 + 0.42)
+        _sheet(p, [e0, e1, m1, m0], slot)
+        _sheet(p, [m0, m1, c + Vector((0, y1, 0))], slot)
+        # Its scallop, leaning out a little.
+        out = 1.05
+        _sheet(p, [e0, rim(i, out, y0 - 0.16), rim(i + 0.5, out, y0 - 0.28), rim(i + 1, out, y0 - 0.16), e1], slot)
+    p.cyl(c + Vector((0, 0.12, 0)), c + Vector((0, y1 + 0.3, 0)), 0.05, "wood", 8)
+    p.cyl(c + Vector((0, y1 + 0.3, 0)), c + Vector((0, y1 + 0.5, 0)), 0.09, "lamp", 6, r2=0.0)
+    p.cyl(c + Vector((0, y1 + 0.3, 0)), c + Vector((0, y1 + 0.2, 0)), 0.09, "lamp", 6, r2=0.0)
+    for s in (-1, 1):
+        p.cyl((s * 1.4, 0.12, -1.2), (s * 1.3, 2.5, -1.05), 0.04, "wood", 6)
+        p.cyl((s * 1.42, 0.12, -0.2), (s * 1.3, 2.5, -0.38), 0.04, "wood", 6)
+        _lantern(p, s * 1.28, 1.9, -0.12, 0.1)
+        _lantern(p, s * 0.5, 1.9, 0.16, 0.085)
+    # Shelves at the back, crowded.
+    for y in (0.7, 1.2, 1.7):
+        p.box((0, y, -1.2), (2.5, 0.05, 0.32), "wood", 0.01)
+        for i in range(7):
+            x = -1.08 + i * 0.36
+            k = (i * 3 + int(y * 10)) % 5
+            h = 0.16 + 0.05 * k
+            if k % 2:
+                p.box((x, y + h / 2 + 0.02, -1.18), (0.18, h, 0.2), ("leather", "brass", "cloth")[k % 3], 0.015)
+            else:
+                p.cyl((x, y + 0.02, -1.18), (x, y + h, -1.18), 0.085, ("crystal", "plate", "stone")[k % 3], 7, r2=0.05)
+    # The counter: a fringed runner and the finds.
+    p.box((0, TOP + 0.006, 0.36), (0.9, 0.012, 1.0), "cloth", 0.0)
+    for s in (-1, 1):
+        p.box((s * 0.41, TOP + 0.01, 0.36), (0.05, 0.014, 1.0), "brass", 0.0)
+    p.cyl((0, TOP, 0.4), (0, TOP + 0.08, 0.4), 0.17, "wood", 10, r2=0.1)
+    p.ring((0, TOP + 0.36, 0.4), 0.27, 0.03, 0.04, "brass", 20)
+    for i, (x, z, r, h) in enumerate(((-1.12, 0.2, 0.1, 0.28), (-0.9, 0.38, 0.08, 0.2), (-1.14, 0.56, 0.09, 0.22))):
+        p.cyl((x, TOP, z), (x, TOP + h, z), r, ("crystal", "lamp", "plate")[i], 8)
+        p.cyl((x, TOP + h, z), (x, TOP + h + 0.04, z), r * 0.8, "brass", 8)
+    for i in range(4):
+        p.box((-0.64, TOP + 0.03 + i * 0.055, 0.26), (0.26, 0.05, 0.34), ("leather", "cloth", "brass", "leather")[i],
+              0.008, rot=(0, (12, -9, 20, 4)[i], 0))
+    p.box((0.86, TOP + 0.1, 0.3), (0.5, 0.2, 0.34), "wood", 0.02)
+    p.cyl((0.61, TOP + 0.2, 0.3), (1.11, TOP + 0.2, 0.3), 0.165, "wood", 10)
+    for x in (0.66, 0.86, 1.06):
+        p.cyl((x - 0.02, TOP + 0.2, 0.3), (x + 0.02, TOP + 0.2, 0.3), 0.175, "brass", 10)
+    p.box((0.86, TOP + 0.17, 0.48), (0.1, 0.12, 0.03), "lamp", 0.0)
+    for i in range(7):   # spilled coins
+        x, z = 0.78 + math.cos(i * 2.4) * 0.05 * i, 0.68 + math.sin(i * 2.4) * 0.02 * i
+        p.cyl((x, TOP, z), (x, TOP + 0.02 + 0.01 * (i % 3), z), 0.045, "brass", 8)
+
+
+# --- Moving pieces (the game turns them: Vendor.MOVING). Origin = the point they turn about. ----
+
+def disk_holo(p):
+    p.cyl((0, -0.015, 0), (0, 0.015, 0), 0.26, "lamp", 20)
+    p.ring((0, 0.0, 0), 0.26, 0.04, 0.05, "brass", 20, axis="y")
+    for a in (0, 120, 240):
+        p.ring((0, 0.018, 0), 0.17, 0.05, 0.01, "dark", 24, a0=a, a1=a + 70, axis="y")
+    p.cyl((0, -0.03, 0), (0, 0.03, 0), 0.05, "trim", 8)
+
+
+def shrine_crystal(p):
+    p.cyl((0, 0, 0), (0, 0.78, 0), 0.3, "crystal", 6, r2=0.0)
+    p.cyl((0, 0, 0), (0, -0.42, 0), 0.3, "crystal", 6, r2=0.0)
+    p.ring((0, 0, 0), 0.46, 0.035, 0.05, "brass", 24, axis="y")
+    for i in range(4):
+        t = math.radians(90 * i + 45)
+        a = Vector((math.cos(t) * 0.62, 0.05, math.sin(t) * 0.62))
+        p.cyl(a, a + Vector((0, 0.2, 0)), 0.06, "crystal", 5, r2=0.0)
+        p.cyl(a, a - Vector((0, 0.12, 0)), 0.06, "crystal", 5, r2=0.0)
+
+
+def mode_halo(p):
+    for i in range(6):
+        p.ring((0, 0, 0), 0.82, 0.09, 0.05, "brass", 36, a0=i * 60 + 5, a1=i * 60 + 55, axis="y")
+        t = math.radians(i * 60)
+        p.box((math.cos(t) * 0.82, 0, math.sin(t) * 0.82), (0.1, 0.1, 0.1), "lamp", 0.0, rot=(45, -i * 60, 45))
+
+
+def vault_wheel(p):
+    p.cyl((0, 0, -0.04), (0, 0, 0.1), 0.13, "brass", 12)
+    p.cyl((0, 0, 0.1), (0, 0, 0.13), 0.07, "glow", 8)
+    p.ring((0, 0, 0.05), 0.44, 0.06, 0.06, "brass", 24)
+    for a in range(0, 180, 60):
         t = math.radians(a)
-        p.box((math.cos(t) * 0.45, 1.75 + math.sin(t) * 0.45, -0.68), (0.5, 0.07, 0.05), "trim", 0.01,
-              rot=(0, 0, a))
-    p.cyl((0, 1.75, -0.71), (0, 1.75, -0.6), 0.14, "trim", 10)
-    p.box((0, 3.18, -1.0), (3.8, 0.16, 0.4), "trim", 0.03)
-    # The shard case on the counter: alloy frame, crystals inside.
-    p.box((0.9, 1.11, 0.35), (0.9, 0.08, 0.5), "trim", 0.02)
-    for i, h in enumerate((0.35, 0.5, 0.3)):
-        x = 0.62 + i * 0.28
-        p.cyl((x, 1.15, 0.35), (x, 1.15 + h, 0.35), 0.08, "crystal", 6, r2=0.0)
+        d = Vector((math.cos(t), math.sin(t), 0)) * 0.54
+        p.cyl(-d + Vector((0, 0, 0.05)), d + Vector((0, 0, 0.05)), 0.028, "trim", 6)
+
+
+def curio_orb(p):
+    p.cyl((0, -0.13, 0), (0, 0.0, 0), 0.07, "lamp", 8, r2=0.15)
+    p.cyl((0, 0.0, 0), (0, 0.13, 0), 0.15, "lamp", 8, r2=0.07)
+    p.ring((0, 0, 0), 0.21, 0.02, 0.03, "brass", 18, axis="y")
 
 
 # --- The Realm Portal ------------------------------------------------------------------------
@@ -572,7 +1026,8 @@ def portal_ring(p):
 BUILDERS = {f.__name__: f for f in (
     deck_plate, deck_kerb, deck_vent, crate_small, crate_long, canister, conduit, conduit_box,
     holo_frame, stall_disk_shop, stall_chip_shop, stall_armory, stall_arms_dealer, stall_forge,
-    stall_evolution, stall_modes, stall_shardkeeper, portal_ring, chest_body, chest_lid)}
+    stall_evolution, stall_modes, stall_shardkeeper, stall_curio, disk_holo, shrine_crystal,
+    mode_halo, vault_wheel, curio_orb, portal_ring, chest_body, chest_lid)}
 
 
 def tri_count(ob):
@@ -612,4 +1067,4 @@ def main(ids):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1:])
+    main(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:])
