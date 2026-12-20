@@ -63,7 +63,7 @@ A **laser run** (`LaserRun`, `scripts/world/laser_run.gd`) is a 30-40 m corridor
 local space: the entry shutter at x = 0, the start plate `LASER_RUN_WALL_GAP` + 1 m in, the kill-switch console at the far end.
 - **Start:** use the plate (a blue ring, a prompt with the grade times): a klaxon (`run_klaxon`), the shutter slams, the run's
   own lasers and conveyors wake (all tagged `laser_run_<id>`, so their phases restart with the run: phased gates are exact).
-- **Purge wall:** vertical red bars (a shape, not the beams' dashes) at `Tuning.LASER_RUN_WALL_SPEED` (3.5 m/s; you run 6),
+- **Purge wall:** vertical red bars (a shape, not the beams' dashes) at `Tuning.LASER_RUN_WALL_SPEED` (4 m/s; you run 6),
   waking `LASER_RUN_WALL_GAP` (8 m) behind the plate. Its tell is on from the first moment: a barred floor band 2 m ahead of it
   that beats faster as it nears you, and a hum (`purge_hum`, one per beat, pitched up with closeness). It pauses while you are
   jolted or Bound (the security sweeps' grace). `boost()` speeds it up 20% for 3 s (the Test Range's tripwires, R3-23).
@@ -73,7 +73,7 @@ local space: the entry shutter at x = 0, the start plate `LASER_RUN_WALL_GAP` + 
   obstacle's `no_land` span; never back. The wall then holds still and cannot hit for `LASER_RUN_HIT_AGAIN` (1.5 s). You can
   always finish, hurt and slower. The wall checks players only: lasers never hurt enemies (D3).
 - **Kill switch:** every run laser and conveyor powers down (`power_down`, the strip lights go dark), the shutter opens, the run
-  grades the time. Grades: a run's own `grades`, or `Tuning.LASER_RUN_GRADE_MULT` (1.8 / 1.35 / 1.1) × its **pace time** (the
+  grades the time. Grades: a run's own `grades`, or `Tuning.LASER_RUN_GRADE_MULT` (2.0 / 1.55 / 1.25) × its **pace time** (the
   clean line of the pace rule below). Pay by grade
   (`LASER_RUN_SHARDS`, `LASER_RUN_GOLD`) once per trip (`take_pay`); `LaserRun.record` saves the best time per run
   (`PlayerProgress.laser_run_best`) and the first Gold (`laser_run_gold`; the host rolls a schematic `LASER_RUN_FIRST_GOLD_SCHEMATIC`
@@ -96,7 +96,12 @@ local space: the entry shutter at x = 0, the start plate `LASER_RUN_WALL_GAP` + 
   more than a cycle). A run's lasers restart with `start()`, so that wait is exact: **phase the gates** (`add_gate(x, offset)`)
   into a green wave for a runner who keeps moving, and gates can sit back to back. Conveyors are crossed at run speed ± 3 m/s;
   every `add_obstacle` costs its `cost`. A badly phased pair (each closing as you arrive, ~2 s waits) fails the rule (test).
-  Grades default to `LASER_RUN_GRADE_MULT` (1.8 / 1.35 / 1.1) × the 6 m/s line's time.
+  Grades default to `LASER_RUN_GRADE_MULT` (2.0 / 1.55 / 1.25) × the 6 m/s line's time.
+- **Tuned (step 315, plan row R3-24):** the three runs have pace times 4.27 / 3.97 / 4.66 s (Gardens / Test Range / Reactor Yard) and the wall,
+  now 4 m/s, reaches the console at 7.95 s, so a clean runner keeps 13-16 m of lead and Gold (5.5 / 5.0 / 6.0 s) asks for the clean line plus
+  about a second of reaction and jumps. Silver (6.5 / 6.0 / 7.0 s) allows a missed gate window. Bronze (8.5 / 8.0 / 9.5 s) is a finish after
+  one catch. The bot walks at about 10 m/s a frame step, so its times are no guide; the times come from the pace model (`tools/laser_run_pace.gd`).
+  Hard and up keep the same times: the Splicerlings in the corridor (`LASER_RUN_ADDS`) are unmeasured, so a Hard hand run is the open check.
 - **Building one:** `add_gate(x, offset)`, `add_low_sweeper(x)`, `add_conveyor(x0, x1, with_you)`, `add_obstacle(x, kind,
   cost, no_land)` for anything else (a grate course, a pool). Map: `map_kind()` "purge" (upright bars), `footprint()`.
   Gallery: `tools/sh/render.sh laser_run_gallery out.png <run|caught|done|wide>` (`LaserRun.gallery()`: two phased gates, a

@@ -1255,7 +1255,7 @@ const DISTORT_WEAKEN_RESIDUE := 0.92
 ## The purge wall: its speed (m/s; run speed is PlayerController.BASE_MOVE_SPEED, 6), how far behind the start
 ## plate it wakes (m), the share of max HP one catch costs (Fire resistance cuts it, plus Burn), and how long it
 ## holds still and cannot hit again after a catch (s). A catch throws you LASER_RUN_THROW m ahead of the wall.
-const LASER_RUN_WALL_SPEED := 3.5
+const LASER_RUN_WALL_SPEED := 4.0
 const LASER_RUN_WALL_GAP := 8.0
 const LASER_RUN_WALL_SHARE := 0.10
 const LASER_RUN_HIT_AGAIN := 1.5
@@ -1265,7 +1265,7 @@ const LASER_RUN_BOOST := 1.2
 const LASER_RUN_BOOST_TIME := 3.0
 ## Grade times by default, as multiples of the run's pace time (LaserRun.pace_time: a clean line at run speed that
 ## waits only for the gates' real timing; step 297), slowest first: Bronze, Silver, Gold. A run may set its own times.
-const LASER_RUN_GRADE_MULT := [1.8, 1.35, 1.1]
+const LASER_RUN_GRADE_MULT := [2.0, 1.55, 1.25]
 ## Pay by grade (none, Bronze, Silver, Gold), once per trip: shards and gold. The first Gold on a run also rolls a
 ## schematic (LASER_RUN_FIRST_GOLD_SCHEMATIC of the time) or else a relic.
 const LASER_RUN_SHARDS := [0, 20, 40, 70]
