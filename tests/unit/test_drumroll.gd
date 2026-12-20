@@ -1,5 +1,5 @@
 extends TestCase
-## Playtest 3 B2: Drumroll (a Blunt relic) is Axes only; hammers are Crush. The echo blow works and carries its own cue.
+## Playtest 3 B2: Drumroll works with Blunt (axes) and Crush (hammers), not other types. The echo blow carries its own cue.
 
 const FAR := Vector3(900, 0, 900)
 
@@ -30,7 +30,7 @@ func _free(nodes: Array) -> void:
 			n.free()
 
 
-func test_axe_gets_the_echo_hammer_does_not() -> void:
+func test_axe_and_hammer_get_the_echo() -> void:
 	var a := _setup("Honed Axe")
 	check(a[0]._relic_is(RelicDef.Effect.ECHO_FINISHER), "an axe (Blunt) runs Drumroll")
 	var hp0: float = a[1].hp
@@ -38,8 +38,15 @@ func test_axe_gets_the_echo_hammer_does_not() -> void:
 	check(a[1].hp < hp0, "and it does damage")
 	_free(a)
 	var h := _setup("Warhammer")
-	check(not h[0]._relic_is(RelicDef.Effect.ECHO_FINISHER), "a hammer is Crush: Drumroll is inactive")
+	check(h[0]._relic_is(RelicDef.Effect.ECHO_FINISHER), "a hammer (Crush) runs Drumroll too")
+	var hp1: float = h[1].hp
+	check(h[0]._echo_blow(0.4 * 1.6) and h[1].hp < hp1, "the echo blow lands with a hammer")
+	check(h[0].set_relic(h[0].relic), "a hammer can equip it")
 	_free(h)
+	var s := _setup("Longblade")
+	check(not s[0]._relic_is(RelicDef.Effect.ECHO_FINISHER), "a sword (Slash) gets nothing")
+	check(not s[0].set_relic(s[0].relic), "and cannot equip it")
+	_free(s)
 
 
 func test_tooltip_names_the_families() -> void:
@@ -48,4 +55,8 @@ func test_tooltip_names_the_families() -> void:
 		if x.id == &"drumroll":
 			r = x
 	check(r.families_text().contains("Honed Axe"), "the tooltip lists the axes")
-	check(not r.families_text().contains("Warhammer"), "and not the hammers")
+	check(r.families_text().contains("Warhammer"), "and the hammers")
+	check(not r.families_text().contains("Longblade"), "but not the swords")
+	eq(r.types_text(), "Blunt + Crush")
+	eq(RelicDef.usable([r], Enums.WeaponType.CRUSH).size(), 1, "the Crush relic page offers it")
+	eq(RelicDef.usable([r], Enums.WeaponType.SLASH).size(), 0, "the Slash page does not")

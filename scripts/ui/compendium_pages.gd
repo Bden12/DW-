@@ -276,7 +276,7 @@ static func _weapon_build(c: Dictionary, f: String, w: WeaponDef) -> String:
 		for tier in Tuning.PRIME_EFFECT_LEVELS.size():
 			pr.append(["+%d" % Tuning.PRIME_EFFECT_LEVELS[tier], PrimeEffects.text(w.type, tier, 0), PrimeEffects.text(w.type, tier, 1)])
 		b += B.table(["Prime level", "Choice A", "Choice B"], pr)
-	var rel: Array = SliceContent.relics().filter(func(r): return r.slot != 2 and r.weapon_type == w.type)
+	var rel: Array = SliceContent.relics().filter(func(r): return r.slot != 2 and r.works_with(w.type))
 	if not rel.is_empty():
 		b += B.table(["Slot 1 relic", "Effect"], rel.map(func(r): return [r.display_name, r.description]))
 	if w.status != Enums.Status.NONE:
@@ -347,7 +347,7 @@ static func gear_entries(c: Dictionary) -> Array:
 	var rrows := []
 	for r in SliceContent.relics():
 		var is_worn: bool = (p.equipment.relic != null and p.equipment.relic.id == r.id) or (p.equipment.relic2 != null and p.equipment.relic2.id == r.id)
-		rrows.append([r.display_name + (" ◄ worn" if is_worn else ""), "Any weapon (slot 2)" if r.slot == 2 else Enums.WEAPON_TYPE_NAMES[r.weapon_type] + " (slot 1)", r.description])
+		rrows.append([r.display_name + (" ◄ worn" if is_worn else ""), "Any weapon (slot 2)" if r.slot == 2 else r.types_text() + " (slot 1)", r.description])
 	rb += B.table(["Relic", "Works with", "Effect"], rrows)
 	var cr: RelicDef = p.equipment.relic
 	rb += B.example(["Slot 1: %s." % (cr.display_name if cr else "no relic"),
