@@ -53,6 +53,9 @@ var schematics: Dictionary = {}
 var studied: Dictionary = {}
 ## Step 227 (R3-09): your best Proving Range time in seconds (0 = never beaten).
 var proving_best := 0.0
+## Step 295 (R3-22): laser runs. Best time per run id (seconds), and the run ids already paid their first Gold.
+var laser_run_best := {}
+var laser_run_gold: Array = []
 var met_hazards: Dictionary = {}
 ## Four favourite weapon slots (C2; WeaponFavourites): GearItems or null. `fav_seeded` is false only
 ## for a save made before they existed, which starts with the weapon in hand in slot 1.

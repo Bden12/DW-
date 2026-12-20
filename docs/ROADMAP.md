@@ -7,6 +7,11 @@ Gloam Matriarch call adds (`BossAdds`), Patient Nine, the Custodian and Specimen
 gates (GDD 18 now allows adds that gate something), reaction bursts, all relic effects tested, Drumroll on axes and
 hammers, tree node prices shown, siege spawns without Sentries, laser telegraphs that fill solid, crash and collision fixes.
 
+**Next, 20 Dec 2026 (step 298): region 4 is planned**, the last region before endgame: the Skyreach Isles (celestial sky isles),
+two Zelda-style tools (Starhook, Sunlens), three Royal sanctums (Sun, Moon, Star) each with a Royal Celestial boss, and the
+Orrery Citadel's Zenith Sovereign, which borrows the Royals' moves on rotation. Its clear becomes the mode gate (Hard after a
+Normal clear). 29 plan rows in seven stages: [PLAN-region4.md](PLAN-region4.md).
+
 **Next, 18 Dec 2026 (step 213): region 3 is planned**: a rogue research lab (the Aetherworks Grounds and the Crucible),
 lasers and jump courses combined, robots and lab-evolved region 2 creatures, bigger packs, builds that matter. 22 plan rows in
 six stages: [PLAN-region3.md](PLAN-region3.md).

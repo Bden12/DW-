@@ -146,6 +146,10 @@ What the research said, and what we did with it:
 - **Sinking sands** (step 270, GDD 09): `sand_pour` a long hiss of falling sand over a low hum; `sand_heartbeat` two muffled
   thumps, played faster as the sink meter fills; `sand_drag` the slide under, a gulp of grit and a thud; `slab_crack` stone
   splitting as a cracked slab starts to shake; `sand_ripple` something stirring under the sand before a mound rises.
+- **Laser runs** (step 295, GDD 14 "Laser runs"): `run_klaxon` a two-tone blare stepping low-high-low with a hard edge on
+  each step, played as the plate starts the run; `purge_hum` one heavy mains throb with a hot sizzle, played on each beat of
+  the purge wall's floor band (faster and pitched up as it nears you, never on a timer of its own); `power_down` the kill
+  switch: a relay clunk, every beam's hum sliding down to nothing, a last crackle.
 - **Crackle and hiss** in procedural fire and steam are sporadic stochastic impulses over filtered noise.
   `spore_hiss` is gas forced through a rubbery cap: a stuttering hiss gliding 0.9 -> 5 kHz, wet spits,
   and a creak of slowing low ticks. `spore_burst` is a puffball "pmf" (one to three caps), a dusty puff,

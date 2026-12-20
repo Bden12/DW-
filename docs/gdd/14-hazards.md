@@ -58,6 +58,44 @@ Rules in code: a beam hits where the beam's 0.15 m plus the body's 0.8 m overlap
 
 ![The lab set warning: laser gate, tripwire, scan bar rails, coolant vent, conveyor](../screenshots/s216-lab-warn.png)
 
+### Laser runs (step 295, plan row R3-22; [PLAN-region3.md](../PLAN-region3.md) "Laser runs")
+A **laser run** (`LaserRun`, `scripts/world/laser_run.gd`) is a 30-40 m corridor that ends at a district's relay. Built in
+local space: the entry shutter at x = 0, the start plate `LASER_RUN_WALL_GAP` + 1 m in, the kill-switch console at the far end.
+- **Start:** use the plate (a blue ring, a prompt with the grade times): a klaxon (`run_klaxon`), the shutter slams, the run's
+  own lasers and conveyors wake (all tagged `laser_run_<id>`, so their phases restart with the run: phased gates are exact).
+- **Purge wall:** vertical red bars (a shape, not the beams' dashes) at `Tuning.LASER_RUN_WALL_SPEED` (3.5 m/s; you run 6),
+  waking `LASER_RUN_WALL_GAP` (8 m) behind the plate. Its tell is on from the first moment: a barred floor band 2 m ahead of it
+  that beats faster as it nears you, and a hum (`purge_hum`, one per beat, pitched up with closeness). It pauses while you are
+  jolted or Bound (the security sweeps' grace). `boost()` speeds it up 20% for 3 s (the Test Range's tripwires, R3-23).
+- **Caught:** one hit of `LASER_RUN_WALL_SHARE` of max HP (Fire resistance and the Insulated perk cut it), **never the killing
+  blow** (it leaves at least 1 HP; no Burn below 15% HP), plus Burn. Then a throw (`launch_arc`) at least `LASER_RUN_THROW` (6 m)
+  past the wall, onto the first spot no run laser covers now or within 1.4 s (`LaserHazard.danger_near`) and outside every
+  obstacle's `no_land` span; never back. The wall then holds still and cannot hit for `LASER_RUN_HIT_AGAIN` (1.5 s). You can
+  always finish, hurt and slower. The wall checks players only: lasers never hurt enemies (D3).
+- **Kill switch:** every run laser and conveyor powers down (`power_down`, the strip lights go dark), the shutter opens, the run
+  grades the time. Grades: a run's own `grades`, or `Tuning.LASER_RUN_GRADE_MULT` (1.8 / 1.3 / 1.0) × its **pace time** (the
+  clean line of the pace rule below). Pay by grade
+  (`LASER_RUN_SHARDS`, `LASER_RUN_GOLD`) once per trip (`take_pay`); `LaserRun.record` saves the best time per run
+  (`PlayerProgress.laser_run_best`) and the first Gold (`laser_run_gold`; the host rolls a schematic `LASER_RUN_FIRST_GOLD_SCHEMATIC`
+  of the time, else a relic). HUD: `hud.grade_banner(text, marks)`, the grade word and 1-3 lit marks (not colour alone);
+  `timer_text()` feeds the HUD timer.
+- **Adds:** `Tuning.LASER_RUN_ADDS[mode]` (one list per `Enums.Mode`): none on Normal, two Splicerlings on Hard, plus a low drone
+  scan bar (`"sweep"`) from Very Hard; enemies come through the host's `spawner`.
+- **Repeat trips:** `lit` (the relay is on) leaves the corridor dark and safe; the plate then offers a re-run for a grade.
+- **Pace rule** (`pace_issues()`, unit tested for every run; **sized on the real wait**, owner's pick, step 297): a runner at
+  6 m/s **and** one at 5.1 m/s (85%: a heavy form, a Chill) stay ahead of the wall at each obstacle and at the console. At a
+  gate they cross only in its dead window with 0.35 s to spare (`PACE_CROSS`), else wait for the next one (`gate_wait`, never
+  more than a cycle). A run's lasers restart with `start()`, so that wait is exact: **phase the gates** (`add_gate(x, offset)`)
+  into a green wave for a runner who keeps moving, and gates can sit back to back. Conveyors are crossed at run speed ± 3 m/s;
+  every `add_obstacle` costs its `cost`. A badly phased pair (each closing as you arrive, ~2 s waits) fails the rule (test).
+  Grades default to `LASER_RUN_GRADE_MULT` (1.8 / 1.35 / 1.1) × the 6 m/s line's time.
+- **Building one:** `add_gate(x, offset)`, `add_low_sweeper(x)`, `add_conveyor(x0, x1, with_you)`, `add_obstacle(x, kind,
+  cost, no_land)` for anything else (a grate course, a pool). Map: `map_kind()` "purge" (upright bars), `footprint()`.
+  Gallery: `tools/sh/render.sh laser_run_gallery out.png <run|caught|done|wide>` (`LaserRun.gallery()`: two phased gates, a
+  conveyor against you, a low sweeper). Tests: `tests/unit/test_laser_run.gd`.
+
+![A laser run: the purge wall's bars and barred band behind you, the gate's warning line ahead](../screenshots/s295-laser-run.png)
+
 ![A spore trap's cloud, just after it burst](../screenshots/s12-poison.png)
 
 ## How hazards look and sound (combat overhaul step E)
