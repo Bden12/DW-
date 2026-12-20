@@ -2,8 +2,8 @@
 
 ![Now and concept](region1_monsters.png)
 
-Concept renders come from `tools/blender/concepts/` (the modelling kit's own shapes, traced without Blender). **Built (step 319):** Gristlehop, Rustcarapace,
-Mirebulb and Hexlantern. The other eleven are still to do. Rigs, sizes, hitboxes, attacks and stats stay as they are. Fixed while building the four:
+Concept renders come from `tools/blender/concepts/` (the modelling kit's own shapes, traced without Blender). **All fifteen are built** (the first
+four in step 319, the rest in step 320). Rigs, sizes, hitboxes, attacks and stats stay as they are. Fixed while building the four:
 the Rustcarapace shifted from red to orange-brown (red means danger), the Hexlantern's brow must not hide its eyes
 from above and its ribbons joined up, the Gristlehop's rib holes became raised ribs.
 

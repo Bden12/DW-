@@ -121,17 +121,14 @@ that can repeat (`Enemy.grab_free`: not while Bound, a grace after), or two of t
 `EnemyProfiles.is_commander`. Unit tests move no bodies: check a travel's end (`_travel` dir × speed × left), not
 the position.
 
-<<<<<<< HEAD
 ## Region 4's Ascended batch 3 (step 312, R4-08)
 Comet Toad / Voidstalker / Prism Sentry evolve Voltoad / Cablestalker / Sentry (`family: ""`; Prism Sentry also `plates: 0`). Pieces to copy:
 - Out of reach mid-move: `_in_air` (like `buried`, but no ripple; `hit_radius()` < 0, children hidden by `_comet_hidden`). `Enemy._comet_*`: crouch tell, a faint ring follows at `comet_speed` within `comet_range`, then locks into a red `AttackTelegraph.circle` (`comet_lock`) whose `landed` lands it; `stun()` calls `_comet_end`. The crater is a timed `StarAnchor`.
 - A drag that respects edges: `_edge_goal` probes 16 directions with `_floor_at` (a ray down; tests set `floor_probe`), `drag_run(edge, drag, pad)` stops `edge_pad` m short, and `_cable_step` re-probes ahead. Voidstalker also counts in `Encounter.roots_allowed` (Bind rule).
 - A beam that bounces: `_prism` traces with `SunLens.trace` (mirrors group `SunLens.MIRRORS`), draws one red line per leg, damages on the drawn legs, then traces again at fire time: a leg back through the Sentry is a backfire (damage + stun). A Blind status at fire time fizzles the shot.
 
-=======
 ## Ascended batch 1 (step 311, R4-06): breach, shell, cross
 Helper `scripts/enemies/ascended1.gd` (`Ascended1`), called from `Enemy._surface`, `claw_guards(from, shot)`, the `"rake"` special and `_physics_process`.
 - **Cloudmaw** (`breach: true`): `_surface` becomes `Ascended1.breach`: a red shadow fills under you; within `breach_probe` m of an isle edge (ground rays via `RoyalGuards.has_ground` / `Enemy.ground_probe`) it is pulled toward the rim and `breach_edge_radius` big. Damage only: `heave_every` 0, `no_shove`. No move may push or drag a player off an isle (PLAN-region4).
 - **Shell** (`shell_off`): `claw_guards(from, shot)` catches SHOT/BLAST from every side; the player's `weapon_strike` calls `Ascended1.reflect` (a small unblockable hit back, `reflect_gap`). The Starhook pull (`Starhook.pick_pull`, `PlayerController._try_pull`, Tuning `HOOK_PULL_*`) calls `Ascended1.tear_shell`: Exposed + claw guard down for `shell_off` s, a `ShellPlate` (group `hook_light`) flies to you. The pull moves the thing, never you; same gating as the zip.
 - **Cross** (`cross`): a `rake` also calls `Ascended1.cross_partner`: on Hard+ a mate whose bearing from you differs by `cross_angle` dives down its own red line at once.
->>>>>>> origin/main
