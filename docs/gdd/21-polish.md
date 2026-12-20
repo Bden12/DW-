@@ -184,6 +184,10 @@ C1–C4 are done; C5 has its hooks. Renders: `tools/sh/render.sh screenshot_camp
 - **Life:** the disk spins on its player, the shrine's crystal and the Mode Stone's halo turn and bob, the vault
   wheel and the curio orb turn, and the forge burns. Positions, prompts and collision are unchanged.
 
+### Built (step 317): the holo signs
+- Framed glass boards and railed banners that lean to the camera, with real depth behind the name (art README §6,
+  "Camp holo signs"). Long names used to be cut off ("Shard" for Shardkeeper); every name now fits whole.
+
 ---
 
 ## 3. Environment art (Saltmere Flats and the Drowned Spire)
