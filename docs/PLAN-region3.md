@@ -362,6 +362,34 @@ R3-08 drew the Grounds (`tools/aetherworks_map.py`, step 226: 51 x 54 cells, gly
 `=` conveyor (arrow letters for direction in the script), `T` tripwire, `G` generator / relay, `K` key door, `Y` secret
 wall, `e` event spot, `P` patrol; check every letter against `FloorHazard.MARKERS` and the Spire's letters before use.
 
+## Laser runs (owner, 20 Dec 2026; rows R3-22 to R3-24)
+The owner's pick for making the region's lasers more fun: a **laser run** in each district, **on the route**.
+- **What it is:** a 30-40 m corridor that leads to the district's relay. Step on the start plate (a glowing ring and a
+  prompt): a klaxon, the entry shutter slams, and a **purge wall** wakes behind you. It is a tall red laser curtain
+  that advances down the corridor. Its tell shows from the first moment: a pulsing floor band about 2 m ahead of it,
+  a rising hum, and a shape besides colour (bars, not dashes). Ahead are lessons the region already taught, back to
+  back: phased gates, low sweepers (jump), a conveyor stretch, failing grates. There is always a line through. A
+  **kill-switch console** at the end powers every beam down (one loud power-down sound and lights out), opens the
+  shutter and pays.
+- **Caught:** the wall burns (a share of max HP plus Burn; Fire resistance cuts it, as with every laser) and **shoves
+  you forward** past it, never back and never into another live beam. You can always finish, hurt and slower.
+  It hits once per catch, then waits 1.5 s before it can hit again.
+- **Pace (default; R3-24 tunes it):** the wall moves at 3.5 m/s (run speed is 6), starts 8 m behind, and pauses
+  while the player is Bound or jolted (the same grace as security sweeps). Sizing rule (unit test): a player who
+  waits at most one full gate cycle at each gate stays ahead of the wall.
+- **District twists:** Specimen Gardens: coolant puddles (Chill cuts jump reach, so gaps keep to 3.5 m or less).
+  Test Range: tripwires inside the run speed the wall up by 20% for 3 s, and raise no alarm pip. Reactor Yard:
+  conveyors (one with you, one against you) and shock grating.
+- **Enemies:** none on Normal. On Hard and above, the run holds a few Splicerlings (Hard) or a Splicerling pair and a
+  low drone sweep (Very Hard+), as `Tuning.LASER_RUN_ADDS[mode]`, an array as long as `Enums.Mode`.
+- **Grades and pay:** Bronze, Silver and Gold times per run (as in the Proving Range), best time saved
+  (`PlayerProgress`, read with a default). The grade pays once per trip. Gold the first time pays a schematic or a
+  relic roll (numbers in `Tuning`).
+- **Repeat trips:** the run fires every trip until that district's relay is lit. After that its shortcut opens,
+  and the corridor sits dark and safe. A terminal at its start offers a re-run for a grade.
+- **Rules kept:** lasers still never hurt enemies (D3); the map shows the run with its own shape; the bot runs it
+  (a `laser_run` waypoint list), so `--region aetherworks` covers it.
+
 ## Status board (stages and batches)
 Rows are plan rows, **not** step numbers. Stages run in order; rows inside a batch can run in parallel sessions
 (they touch different folders).
@@ -389,6 +417,9 @@ Rows are plan rows, **not** step numbers. Stages run in order; rows inside a bat
 | R3-18 | **F Finish** | **Loot and build pieces:** chips, relics, Insulated perk, **schematics at the Forge** (saved set, Forge page, ~8 pieces), shop stock, loot tables for the band | `item-economy`, `ui-feature` | R3-04 | unit | medium | ✅ step 223 |
 | R3-19 | F | **Balance pass (required):** Normal + Hard; two preset builds (a coherent one, a random-gear one); arrival level; packs, jumps on every form, lasers under Chill | `balance-pass` | all | table + 3 runs | medium | ✅ step 265 (closed by the owner: Normal measured, one run per build, no retune; Hard, Chill jumps/lasers and repeats not done, numbers in `docs/handoff/r3-19-balance.md`) |
 | R3-20 | F | **Docs, perf, trailer shot:** GDD 08/09/14/17/18/19 tables, Compendium, `bench.sh` `aetherworks` + `crucible` | `verify-and-ship`, `docs-sync`, `benchmark` | all | unit + bench counts | light | ✅ step 268 (merged after R3-19 closed with no retune, so the tables carry the numbers as they are; the R3-19 measurements are in GDD 09 "Region 3 numbers"; bench `aetherworks` 1,742 calls / 1.20M tris, `crucible` 864 / 255k; trailer shot `lab` recorded, not yet in the cut) |
+| R3-22 | **G Laser runs** | **Laser run kit:** `LaserRun` (start plate, shutter, purge wall with tell, burn and forward shove, kill-switch console, grades and best time, Hard+ adds from `Tuning.LASER_RUN_ADDS`), minimap shape, pace unit test, a gallery corridor, sounds (klaxon, wall hum, power-down) | `dungeon` (hazards), `jump-course`, `sfx`, `ui-feature` (grade banner) | – | unit + gallery render | big | ☐ |
+| R3-23 | G | **Three runs on the route:** Gardens (coolant), Test Range (tripwires speed the wall), Reactor Yard (conveyors, shock grating), each ending at its relay; map edits in `tools/aetherworks_map.py`; repeat-trip rule; bot waypoints | `field-area`, `jump-course` | R3-22 | `--region aetherworks` + `field_audit` | big | ☐ |
+| R3-24 | G | **Tune and document:** wall pace and grade times from bot and hand runs (Normal + Hard), rewards in `Tuning`, GDD 09/14 lines, menu-fit for the grade banner | `balance-pass`, `docs-sync` | R3-23 | unit + `--region aetherworks` | medium | ☐ |
 ### Batches (start every row in a batch at once, each in its own fresh session)
 A batch starts only when every row of the batch before it is **merged to `main`** (each row's dependencies are then met).
 Rows in one batch touch different folders; where two share a file, the note says who merges first.
@@ -407,6 +438,8 @@ Rows in one batch touch different folders; where two share a file, the note says
 | 10 | R3-17 Specimen Zero 2 | 1 | |
 | 11 | R3-19 balance pass | 1 | measures the finished region |
 | 12 | R3-20 docs, perf, trailer shot | 1 | after R3-19 so the GDD tables carry the balanced numbers |
+| 13 | R3-22 laser run kit | 1 | new system; the field script is untouched |
+| 14 | R3-23 three runs · then R3-24 tune and document | 1 each | R3-23 edits the Grounds map and field script; R3-24 follows it |
 
 **22 rows in 12 batches.** The single-row batches (2, 5, 10, 11, 12) are where the dependency chain is tight; nothing else is
 free then. Starting sessions together: each runs `tools/sh/branches.sh --check <n>` before pushing its claim, so two
