@@ -20,6 +20,22 @@ const DAIS_RADIUS := 7.0          # the central dais
 const RING_RADII := [12.0, 17.0, 22.0]   # Sun (gold), Moon (silver), Star (white): the middle of each ring's band
 const RING_WIDTH := 3.0
 const ISLE_EDGE := 26.0           # phase 3: floating isles stand between this radius and ARENA_RADIUS; the cloud sea lies beyond
+## Phase 3, the orrery breaks (step 342, R4-23; GDD 09 "The Orrery Citadel", GDD 18): everything but these isles falls to the
+## cloud sea. Each isle is [centre offset (x, z) from arena_center(), radius]: the dais (the Sovereign's), the Sun, Moon and
+## Star isles on the Moon band (south, west, east; 6 m from the dais: too far to jump), and the door ledge, which stands in
+## the ISLE_EDGE..ARENA_RADIUS band and runs on to the door. SPANS are the moonlight bridges (axis-aligned, centre offset and
+## size; a MoonHazard BRIDGE cycle each), HOOKS the star anchors on the rims (offset, one at each end of every span), and the
+## shield's SunMirror stands on the Sun isle: a beam from LENS_SPOT aimed LENS_AIM bounces off it onto the crown.
+const ISLES := [[Vector2(0, 0), 7.5], [Vector2(0, 18), 4.5], [Vector2(-18, 0), 4.5], [Vector2(18, 0), 4.5], [Vector2(0, 29.5), 4.5]]
+const ISLE_NAMES := ["dais", "sun", "moon", "star", "door"]
+const SPANS := [[Vector2(0, 10.5), Vector2(3, 7)], [Vector2(-10.5, 0), Vector2(7, 3)], [Vector2(10.5, 0), Vector2(7, 3)],
+	[Vector2(0, 23.75), Vector2(3, 3.5)]]
+const HOOKS := [Vector2(1.8, 6.2), Vector2(-1.8, 14.6), Vector2(-6.2, 1.8), Vector2(-14.6, -1.8), Vector2(6.2, -1.8),
+	Vector2(14.6, 1.8), Vector2(-1.8, 21.6), Vector2(1.8, 26.2)]
+const SUN_MIRROR := Vector2(0, 15.5)
+const SUN_MIRROR_NORMAL := Vector3(0.7071, 0, -0.7071)   # out toward the dais for light coming from the east
+const LENS_SPOT := Vector2(3, 15.5)
+const LENS_AIM := Vector3(-1, 0, 0)
 const ORREY_STONE := &"orrery_stone"   # the waystone's attunement (a key in progress.quests_done)
 ## Glyphs as in tools/citadel_map.py.
 const MAP := [
