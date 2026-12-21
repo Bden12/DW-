@@ -16,7 +16,8 @@ merging several branches, run what scope.py names for the merged files. `--full`
 ## The ladder (scope.py's table)
 | What changed | Run (while iterating and before merging) | Time |
 |---|---|---|
-| Docs, text, skills, tools, unit tests | `tools/sh/check.sh` (unit tests) | ~3 min |
+| Docs, `*.md`, skills only | `tools/sh/check.sh` (skips the unit tests by itself: none reads those files) | seconds |
+| Tools, unit tests | `tools/sh/check.sh` (unit tests, side by side) | ~1 min |
 | Camp, menus, HUD, field, shops, loot, items, the player, title | `check.sh --smoke` (camp + field, stops at the Spire gate; + title bot) | ~4 min |
 | Spire rooms, waves, secrets, Sluiceguard, boss uniques, the dungeon framework | `check.sh --spire` (the Spire alone, from the entry fixture) | ~5 min |
 | Forge, evolution, saves, Hard / difficulty, elite traits, statuses, KO | `check.sh --late` (only the phases after the Spire, from the entry fixture) | ~3 min |
@@ -45,46 +46,20 @@ check goes in the list of the mode that computes it (`QUICK_CHECKS`, `SPIRE_CHEC
 or `FULL_ONLY_CHECKS` if it needs two areas in one run): `scope.py --test` (run by `check.sh`) fails
 on a check in no list, which would otherwise only ever be reported by `--full`.
 
+## What check.sh does by itself (step 363)
+- **Runs the unit tests as side-by-side shares** (4 on 4 cores: 73 s, was 250 s); fewer next to a bot, which
+  needs its own core. A share that dies or a test file that never ran is a FAIL. It exits 1 on any failure.
+- **Skips what already passed** on exactly these game files (docs, `*.md` and skills don't count), and the unit
+  tests when the game files equal main's. "skipped" is a pass: don't force it. `RERUN=1` repeats a run (flakes only).
+- **Imports first** when a `class_name` or asset is new, so no `import.sh` before it.
+- **One test file while iterating:** `check.sh --only <part of the name>[,<another>]` (seconds). The whole suite
+  runs once, at the end, after merging `main`.
+- **To see output again, read the log** (`.logs/unit.log`, `.logs/smoke.log`); never rerun for it.
+
 `check.sh` starts the unit tests, the bot and the title bot together (separate save files), so a
 run takes as long as its slowest part, not the sum. A red unit test no longer stops the bot: read
 the unit line first and discard the bot result if it is red for a reason you are about to fix.
 Never start `--full` while iterating, and never as a default "to be safe": run what scope.py names.
-
-## Flaky bot checks (step 316)
-- **A fixture's gear needs `"perk": ""` and `"wperk": ""`**: `SaveService._perk_from` / `_weapon_perk_from` roll a random perk
-  (`rng.randomize()`) for any non-bought gear saved without the key, so every `--late` / `--spire` / `--region` run wore a
-  different armor and weapon perk. A Bark Plate's *Rooted* halves shoves (the geyser threw 1.06 m, not 2.35: "geyser throws you
-  clear"), and a weapon perk changed the damage race in the hidden Elite room ("hidden room cleared", "both hidden chests
-  opened"). It showed in about 1 run in 6; after the fix 11 runs in a row were green. Refreshing a fixture: keep the keys.
-- The guard phase retries if a slow frame lands the press too late (the bite was only blocked); the parry check no longer
-  waits out its timeout after one miss. The `--smoke` field stall did not reproduce in 6 loaded runs: if it comes back, keep
-  `.logs/smoke.log` (the FAIL line prints the waypoint, `near:` colliders and nav) before rerunning.
-- To hunt a flake: loop `check.sh --late` saving `.logs/smoke.log` per run (it is overwritten), with 4 busy loops running to
-  imitate other sessions; print the deciding values on every run, pass or not.
-- **Aetherworks field stalls (step 328), two bot bugs, about 1 run in 2 (after the fix 3 in a row green):** (1) the bot skipped field enemies by
-  `Crucible.below()`, which reads the dungeon's grid even in the field: a Hexlantern across that grid line was "not a
-  target", so the bot swung between the pack waypoint and the enemy forever (stall at the pack, the bot 0.8 m off the
-  waypoint). Dungeon-only checks now test `arena.zone == "dungeon"`. (2) The bot walked straight between a laser run's
-  corridor and the field, through its walls (stalls beside the Yard run and at the route's end). `_run_aim` now
-  enters and leaves only by the mouth, and `_walled_off` stops it targeting an enemy across a run's wall.
-- **Skyreach field route (step 345), four causes, runs went from about 1 pass in 4 to 5 green in a row:**
-  (1) *Enemies fell for ever.* No isle has a wall, so an enemy shoved or walking off sank out of reach and the bot chased it off the rim
-  again and again (30-46 falls against a limit of 3). Game fix: `StarHazard._gap_enemies` gives a sunk enemy back at its `_home`
-  (`Enemy.sky_return`); the bot also skips one already sinking (`SkyreachField.sinking`).
-  (2) *Fights took the frame from a landing.* After the Dawn chain the bot fought the far isle's pack before `HookBot` judged its
-  landing, then found itself 23 m from `to` and retried for ever; `HookBot.landing()` now keeps the hook step first.
-  (3) *The first hook after the latch pull was lost.* `_pull_latch` can leave the Tool button held, so the hook's press was no new
-  press; `HookBot` lets go a frame before it presses.
-  (4) *A press released before a physics tick is never seen* (the bot runs per render frame): `HookBot` holds it until a tick ran.
-  A chain that still breaks is started again from its first hook (`_hook_rewind`), as a player would. Diagnostics stay in:
-  `FALL #n` lines (waypoint, where from, what it chased), `hook miss #n` (pick, pull, `Starhook.last_end`), `hook chain press`
-  (seconds of hang left, about 0.58 of 0.6) and `hook landed .. m off`. `--at wpN` now grants the Starhook when the skipped part held the altar.
-  The tool press has a design catch: a pull target in the cone takes the press (1.5 s cooldown) before the zip, so a miss with
-  `last end: pulled ...` is the game working, and the retry (after the cooldown) hooks.
-- The stall dump prints `bot walk:` (which `_walk_to` branch ran, where it aimed, the last fight gap), what the bot's
-  body touches, and each pack enemy still up with its state. A bot pinned at the waypoint's arrival radius means two
-  branches are taking turns. `--at wpN` (any `--region`) drops the bot on field waypoint N-1 to replay from there; later
-  steps may fail because the skipped ones did not happen.
 
 ## --split: region 1 side by side
 `check.sh --split` starts the unit tests, the title bot, `--smoke`, `--spire` and `--late` together
@@ -109,8 +84,9 @@ resets `Engine.time_scale` to 1.0 after each hit. Larger steps may let the bot s
 or telegraphs it meets at 1x and the damage-per-room numbers differ a lot, so use it as a pre-check
 while iterating, never for balance, and run the check that decides a merge at normal speed.
 
-## Debugging the bot, balance runs (in `more.md`)
-Read `more.md` when a bot run fails in a way its log doesn't explain, or before a balance run (skill `balance-pass`).
+## Flaky checks, debugging the bot, balance runs (in `more.md`)
+Read `more.md` when a bot run fails in a way its log doesn't explain (known flakes and their causes, stall
+dumps), when hunting a flake, or before a balance run (skill `balance-pass`).
 
 ## --spire: the dungeon on its own
 - `tests/smoke_arena.gd -- --spire` loads the player as a full run walked into the Spire (level,
@@ -166,6 +142,3 @@ confirm how rooms feel with a balance pass. It needs the Spire entry save for th
   Static game state (e.g. `PlayerInput`'s last pad) outlives a file: reset it in the runner's
   `_reset_shared_state()`. A test passes alone but fails in the suite? `TEST_ORDER=reverse` or
   `TEST_ORDER=shuffle:<n>` reproduces an order problem.
-- **One unit-test file while iterating (step 247):** `FORCE_CHECK=1 TEST_ONLY=<part of the file name> $GODOT --headless
-  --path . --script res://tests/run_tests.gd` runs just those files (the hook asks for `FORCE_CHECK=1`); finish with
-  `check.sh`. A new `class_name` needs `tools/sh/import.sh` first, or every test that loads it fails to parse.

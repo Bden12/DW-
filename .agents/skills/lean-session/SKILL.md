@@ -43,6 +43,8 @@ early costs the most. Spend on deciding and making, not on finding things out ag
   the bot's counters (raw output is thousands of noise lines). Logs: `.logs/unit.log`, `.logs/smoke.log` in this worktree.
 - Run what the change needs, once (AGENTS.md Checks; `python3 tools/sh/scope.py` names it): unit tests
   while iterating on logic; the bot run scope.py names at the end only, never `--full` "to be safe". Start it in the background, do the docs meanwhile, and wait for its own notice.
+- While iterating run only the related tests: `check.sh --only <part of the test file's name>`; the whole suite
+  once, after merging `main`. Never rerun a check to see its output: read the log.
 - Tests after each tiny edit are wasted: batch edits, then test.
 - Before trusting a tool's numbers, sanity-check one (step 39: the benchmark's scenarios all gave the
   same counts because it no longer loaded the field).

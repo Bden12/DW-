@@ -59,7 +59,7 @@ This file is read by every agent (Claude Code through `CLAUDE.md`, Codex, others
   short prompt naming the skill; write the `handoff` note when stopping mid-task. Stay only for
   follow-ups that need this conversation's context, or if the user says to.
 - Look at few, small images. **Run tests only when they can tell you something** (skill
-  `test-scope`): nothing changed → none; docs/text → unit tests; gameplay → one bot run, the one the
+  `test-scope`): nothing changed, docs or skills → none (`check.sh` skips them itself); while iterating → `check.sh --only <test file>`; gameplay → one bot run, the one the
   change needs. Run it once and wait for it to finish (one watcher).
 - **Merge each verified step to `main`** (standing permission): unit tests green and the needed bot
   run passing, fast-forward or merge `main`, push, check the push (skill `verify-and-ship`). A step
@@ -89,11 +89,11 @@ lesson, update its skill.
 
 ## Checks
 - Fresh container: `tools/sh/setup.sh`, then `. tools/sh/env.sh`.
-- Unit tests: `tools/sh/check.sh`. The bot run a change needs: `python3 tools/sh/scope.py` (from the
+- Unit tests: `tools/sh/check.sh` (~1 min; imports when needed, skips what already passed on these files; read `.logs/` to see output again, never rerun). The bot run a change needs: `python3 tools/sh/scope.py` (from the
   changed files; the hook uses the same table). `--smoke` camp/field/menus, `--spire` the Spire,
   `--late` forge/evolution/save/Hard/hazards/traits, `--region <key>` (`gloamfen`, `aetherworks`, `skyreach`;
   `--at siege|dungeon`; skyreach `--at sun|moon|star|citadel|orrery`) a later region; `--split` (those three side by side, ~5 min) when region 1
-  changes span two of them; `--full` only for its FULL_ONLY_CHECKS (it never plays regions 2-3). Docs/text/tests/tools: unit tests alone. Ladder: skill `test-scope`.
+  changes span two of them; `--full` only for its FULL_ONLY_CHECKS (it never plays regions 2-3). Tests/tools: unit tests alone. Ladder: skill `test-scope`.
 - Balance pass: skill `balance-pass` (`tools/balance_run.gd`, `tools/balance_report.py`; targets in
   GDD 09 Balance pass).
 - Screenshots: `tools/sh/render.sh screenshot_field vista out.png` (about a minute; one or two at

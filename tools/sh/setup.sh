@@ -38,4 +38,5 @@ fi
 
 echo "== first import (builds .godot/)"
 timeout 300 "$GODOT" --headless --editor --quit-after 1500 --path . >/dev/null 2>&1 || true
+python3 tools/sh/check_state.py imported 2>/dev/null || true
 echo "ready: . tools/sh/env.sh"

@@ -73,7 +73,7 @@ Part of the `enemy-kind` skill; `SKILL.md` says when to read this.
   falter goes in `GroupTactics.morale`.
 - A new field kind that should react: a pair in `GroupTactics.REACTIONS` and a branch in `react`;
   a reaction's damage must wait for a red circle (`REACT_WARN`).
-- A new class_name in a fresh container: run `tools/sh/import.sh` before `check.sh`, or every
+- A new class_name in a fresh container: `check.sh` imports it by itself (step 363); running Godot directly, run `tools/sh/import.sh` first, or every
   script fails to parse.
 - **A boss method can shadow an `Enemy` one** (step 44: `_dive` and `_surface` already exist in
   `enemy.gd` with other signatures: a parse error that breaks every script). Check names first:
