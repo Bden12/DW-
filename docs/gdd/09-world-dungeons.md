@@ -618,7 +618,9 @@ once fell into the cloud sea 167 times and the `--at dungeon` Crucible run stall
 | The same on the bare Lv 54 fixture (HP 922, DEF 280) | 2.4-5.5% | 6.6-15.4% |
 
 Regular enemies' damage climbs from enemy level 44 to x2.8 at 54 and above, on every mode and in every region (`Tuning.regular_dmg`);
-below 44 nothing moved. `tools/mob_hits.gd` prints the table. The Royals' rules: GDD 18 "The Royals' pressure".
+below 44 nothing moved. `tools/mob_hits.gd` prints the table. Bot runs (one each, bot Lv 54, at x2.2, before the
+owner's raise to x2.8): Solarch 286 s, Lunarch 392 s, Astrarch 174 s, all checks passed. **Still open:** the skilled player of the model in the
+fixture's thin gear takes ~970% of max HP in a Royal's fight (4-10 would-be KOs; step 343: 75-296%, 0-2), so an under-geared arrival meets a wall. The Royals' rules: GDD 18 "The Royals' pressure".
 
 ### The Skyreach Isles (step 321, plan row R4-13; the portal entry step 332, R4-14)
 Region 4's field (`SkyreachField`, map from `tools/skyreach_map.py`, bot `check.sh --region skyreach`). Isles in a cloud sea: the arrival isle (portal home, landing stone), the hub (waystone, the orrery always overhead), the **Starhook trial** to the west (altar, zip, chain, pull, a guard pack; its flag opens the sanctum doors), and three spokes, each a launch isle on foot plus a Starhook chain to a sanctum isle and its `DungeonDoor`. Dawn opens first; the Moon and Star bridges lie under veils of shadow that only the Sunlens fades. Four side isles hold secrets (two need the Sunlens). One cloud-gap hazard covers the sea: a fall returns you to your last ground for 8% max HP (plan D10). The portal lists the region after the Crucible's clear, and the citadel's door holds all three Royal seals. Field level band 54-58 on Normal (`SKYREACH_LEVEL_BONUS`; GDD 09 "Region 4 balance pass" below).
