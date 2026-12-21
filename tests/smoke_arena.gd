@@ -40,7 +40,7 @@ extends SceneTree
 const MAX_GAME_SECONDS := 1500.0
 ## A --region run's own cap (game seconds) by start point: the route is short, so a run that is still
 ## going well past it is stuck. Raise a point's cap when its route grows.
-const REGION_CAPS := {"field": 1800.0, "siege": 900.0, "dungeon": 1500.0, "boss": 900.0, "sun": 1500.0, "moon": 1500.0, "star": 1500.0}
+const REGION_CAPS := {"field": 1800.0, "siege": 900.0, "dungeon": 1500.0, "boss": 900.0, "sun": 1500.0, "moon": 1500.0, "star": 1500.0, "citadel": 2400.0}
 ## No progress for this long (game seconds) fails the run (see _progress_watch).
 const STALL_LIMIT := 60.0
 var _time_scale := 0.0
@@ -69,7 +69,7 @@ var region_key := _flag_value("--region")
 ## each add theirs (REGION_STARTS). An unknown point fails the run loudly.
 var _fwp_base := 0   # --at wpN: the route was cut to start at this waypoint
 var region_at := _flag_value("--at") if _flag_value("--at") != "" else "field"
-const REGION_STARTS := ["field", "siege", "dungeon", "boss", "stand", "sun", "moon", "star"]
+const REGION_STARTS := ["field", "siege", "dungeon", "boss", "stand", "sun", "moon", "star", "citadel"]
 ## --at stand (step 258, R3-17): the boss start with a mortal bot that only stands and hits (no prisms, no dodging):
 ## Specimen Zero must win that one (D12: standing still to trade blows loses).
 var zero_stand := region_at == "stand"
@@ -517,6 +517,10 @@ func _camp_phase(player: PlayerController) -> void:
 		_hook_region()
 		if region_at == "moon" and region_spawn_ok:   # step 323 (R4-17): the Moonwell Sanctum from the entry fixture
 			_start_at_moonwell(player)
+			next_phase("dungeon")
+			return
+		if region_at == "citadel" and region_spawn_ok:   # step 333 (R4-21): the Orrery Citadel from the entry fixture
+			_start_at_citadel(player)
 			next_phase("dungeon")
 			return
 		if region_at == "star" and region_spawn_ok:   # step 324 (R4-19): the Starfall Sanctum from the entry fixture
@@ -978,6 +982,9 @@ func _dungeon_phase(player: PlayerController) -> void:
 	if is_instance_valid(_first_dungeon):
 		if _first_dungeon is BlightrootHollow:
 			_hollow_phase(player)
+			return
+		if _first_dungeon is OrreryCitadel and arena.zone == "dungeon":   # step 333 (R4-21)
+			_citadel_phase(player)
 			return
 		if _first_dungeon is StarfallSanctum and arena.zone == "dungeon":   # step 324 (R4-19)
 			_starfall_phase(player)
@@ -3704,6 +3711,8 @@ func _report_skyreach() -> void:
 		checks = _moonwell_checks()
 	if region_at == "star":   # the Starfall Sanctum alone (R4-19): the start and its checks
 		checks = _starfall_checks()
+	if region_at == "citadel":   # the Orrery Citadel alone (R4-21)
+		checks = _citadel_checks()
 	var ok := true
 	for k in checks:
 		print(("PASS " if checks[k] else "FAIL ") + k)
@@ -4076,3 +4085,204 @@ func _start_at_star(player: PlayerController) -> void:
 	_hook_region()
 	arena.enter_dungeon(player)
 	region_spawn_ok = arena.zone == "dungeon" and arena.dungeon is StarfallSanctum
+
+
+# --- The Orrery Citadel (step 333, plan row R4-21; --region skyreach --at citadel) ------------------------------
+
+var ct := {"kinds": {}, "shrines": {}, "sun_hits": 0, "moon_hits": 0, "star_hits": 0, "lens_burn": 0.0, "lens_veil": 0.0,
+	"veil_shown": false, "arena": false, "crossing": false, "crossed": false, "hooked": false, "falls": 0}
+
+
+## The whole route: the glare corridor, the urn vault, the Sun hall, shrine 1, the mirror puzzle, the sun gate, the thornglass
+## (Sunlens), the chasm (three hooks), shrine 2, the Moon hall and its secret room, the span, the veil chasm (the lens shows
+## its middle anchor; three hooks), the Star wing, its vault, the board (five hooks), the crown hall, shrine 3, the door and
+## the empty arena.
+func _citadel_phase(player: PlayerController) -> void:
+	var d := _first_dungeon as OrreryCitadel
+	if not ct.hooked:
+		ct.hooked = true
+		d.sun_hit.connect(func(_h, _p, _a): ct.sun_hits += 1)
+		d.moon_hit.connect(func(_h, _p, _a): ct.moon_hits += 1)
+		d.star_hit.connect(func(_h, _p, _a): ct.star_hits += 1)
+		d.chasm.fell.connect(func(_p): ct.falls += 1)
+	for e in arena.get_tree().get_nodes_in_group("enemies"):
+		if not e.is_dead() and e.is_inside_tree() and d.layout.bounds().has_point(Vector2(e.global_position.x, e.global_position.z)):
+			ct.kinds[e.kind] = true
+	if _wp >= _route.size() - 1 and d.in_boss_arena(player.global_position) and d.rooms.all(func(r): return r.is_cleared()):
+		ct.arena = true
+		next_phase("done")
+		return
+	_cycle_weapons(player)
+	_stall_check(player)
+	var wp0: Dictionary = _route[mini(_wp, _route.size() - 1)]
+	var nearest := _nearest_enemy(player, 22.0)
+	if nearest and wp0.get("action", "") != "hook":
+		_chasing = "enemy %s at %s" % [nearest.kind, nearest.global_position]
+		_chasing_at = nearest.global_position
+		_fight(player, nearest)
+		return
+	for r in d.rooms + d.triggers:
+		if r.logic.state == AmbushRoomState.State.SEALED and r.alive() > 0 and (r.seals == false or r.contains(player.global_position)):
+			for e in arena.get_tree().get_nodes_in_group(r.group_name()):
+				if not e.is_dead() and e is Enemy and e.buried:
+					var gap := _flat_dist(e.global_position, player.global_position)
+					_chasing_at = e.global_position
+					if gap > 3.0 or gap < 1.5:
+						_walk_to(player, e.global_position + Vector3(2.2, 0, 0))
+					return
+				if not e.is_dead():
+					_chasing = "room %s: %s at %s" % [r.room_id, e.kind, e.global_position]
+					_chasing_at = e.global_position
+					_fight(player, e)
+					return
+	var item := _nearest_item(player, 16.0)
+	if item and wp0.get("action", "") != "hook":
+		var id := item.get_instance_id()
+		_item_chase[id] = _item_chase.get(id, 0.0) + _last_delta
+		if _item_chase[id] < 6.0:
+			_chasing_at = item.global_position
+			_walk_to(player, item.global_position)
+			return
+	if _wp >= _route.size():
+		return   # the last room's fight (if any) is still on: the check at the top ends the phase
+	var wp: Dictionary = _route[_wp]
+	_chasing = "waypoint %d %s" % [_wp, wp.get("action", "")]
+	_chasing_at = wp.get("at", player.global_position)
+	var act: String = wp.get("action", "")
+	if act == "hook":
+		arena.progress.tool_selected = ToolItem.STARHOOK
+		if _hook_bot.step(player, wp, _last_delta, _walk_to):
+			_wp += 1
+		return
+	if act == "span":   # wait for the span's solid window, then walk over
+		if ct.crossing:
+			if _flat_dist(player.global_position, wp.to) < 1.5:
+				ct.crossing = false
+				ct.crossed = true
+				_wp += 1
+				return
+			_walk_to(player, wp.to)
+			return
+		if _flat_dist(player.global_position, wp.at) > 0.8:
+			_walk_to(player, wp.at)
+			return
+		if d.span.look() == &"idle" and d.span.seconds_until_live() > _flat_dist(wp.at, wp.to) / 5.0 + 0.8:
+			ct.crossing = true
+		return
+	if _flat_dist(player.global_position, wp.get("at", player.global_position)) > 0.8:
+		_walk_to(player, wp.at)
+		return
+	match act:
+		"chests":
+			for c in d.chests:
+				if not c.opened and _flat_dist(c.global_position, wp.at) < 12.0:
+					player.global_position = c.global_position + Vector3(1.4, 0.1, 0)
+					c.interact(player)
+					return
+		"urns":
+			for u in d.urns:
+				if not u.is_broken and _flat_dist(u.global_position, wp.at) < 9.5:
+					u.strike()
+					return
+		"secret":
+			var w: BreakableWall = d.secret_walls[wp.mark]
+			if not w.is_broken:
+				w.strike()
+				return
+		"shrine":
+			[d.shrine, d.shrine2, d.shrine3][wp.shrine].interact(player)
+			ct.shrines[wp.shrine] = true
+		"mirror":
+			var post: MirrorPost = d.posts[wp.post]
+			if post.presses < wp.presses:
+				if phase_frame % 20 == 0:
+					post.interact(player)
+				return
+		"dial":
+			if not d.dial.is_lit:
+				return
+		"gate":
+			if not d.gate_g.is_open:
+				return
+		"board_gate":
+			if not d.board_gate.is_open:
+				return
+		"door":
+			if not d.orrery_door.is_open:
+				return
+		"lens":
+			var action_name := PlayerInput.action(player.player_id, "tool")
+			if wp.has("anchor"):   # the veil chasm: hold the beam on the hidden middle anchor until it shows
+				var a: StarAnchor = wp.anchor
+				if not a.active:
+					arena.progress.tool_selected = ToolItem.SUNLENS
+					var to_a := a.global_position - player.global_position
+					player.rotation.y = atan2(-to_a.x, -to_a.z)
+					Input.action_press(action_name)
+					ct.lens_veil += _last_delta
+					if ct.lens_veil > 8.0 and int(ct.lens_veil) % 9 == 0:
+						Input.action_release(action_name)
+					return
+				Input.action_release(action_name)
+				arena.progress.tool_selected = ToolItem.STARHOOK
+				ct.veil_shown = true
+			else:   # the thornglass: face it and hold the beam until it burns
+				if not d.thorn.is_burned:
+					var to := d.thorn.global_position - player.global_position
+					player.rotation.y = atan2(-to.x, -to.z)
+					arena.progress.tool_selected = ToolItem.SUNLENS
+					Input.action_press(action_name)
+					ct.lens_burn += _last_delta
+					return
+				Input.action_release(action_name)
+				arena.progress.tool_selected = ToolItem.STARHOOK
+	_wp += 1
+
+
+func _citadel_checks() -> Dictionary:
+	var d := _first_dungeon as OrreryCitadel
+	var band: Vector2i = arena.zone_band(Enums.Mode.NORMAL)
+	var k := "%s citadel: " % region_key
+	print("citadel: kinds %s, hits sun/moon/star %d/%d/%d, hooks %d, falls %d, secrets %d" % [ct.kinds.keys(), ct.sun_hits, ct.moon_hits,
+		ct.star_hits, _hook_bot.hooks, ct.falls, secrets_found])
+	return {
+		k + "started inside the citadel from the entry fixture": region_spawn_ok,
+		k + "the title, records id and band are the citadel's (%s, %s, %s)" % [arena.dungeon_title(), arena.dungeon_records_id(), band]:
+			arena.dungeon_title() == "The Orrery Citadel" and arena.dungeon_records_id() == SkyreachField.CITADEL_ID
+			and band == RegionDef.by_key(region_key).dungeon_band_for_key("citadel", Enums.Mode.NORMAL),
+		k + "the three secret walls fell (%d)" % secrets_found: secrets_found == 3,
+		k + "the secret chests opened": d.chest_n.opened and d.chest_v.opened and d.chests_m.all(func(c): return c.opened),
+		k + "all three shrines rested at": ct.shrines.size() == 3,
+		k + "the mirror puzzle lit its dial and opened the sun gate": d.dial.is_lit and d.gate_g.is_open,
+		k + "the Sunlens burned the thornglass (%.1f s)" % ct.lens_burn: d.thorn.is_burned,
+		k + "the Sunlens showed the veil chasm's middle anchor": ct.veil_shown and d.veil_anchors[1].active,
+		k + "the Starhook crossed both chasms (%d hooks)" % _hook_bot.hooks: _hook_bot.hooks >= 6 + 5,
+		k + "the fading span was walked in its window": ct.crossed,
+		k + "the constellation board was solved in order and its gate opened": d.board.is_solved and d.board_gate.is_open and d.board.wrong == 0,
+		k + "all three hazard sets were met (%d/%d/%d)" % [ct.sun_hits, ct.moon_hits, ct.star_hits]:
+			ct.sun_hits >= 1 and ct.moon_hits >= 1 and ct.star_hits >= 1,
+		k + "every ambush room cleared, the crown hall included": d.rooms.all(func(r): return r.is_cleared()),
+		k + "the ambushes cast region 4's kinds (%d)" % ct.kinds.size(): ct.kinds.size() >= 8,
+		k + "the event spot is built": d.events != null and d.events.events.size() == 1,
+		k + "the orrery door opened and the bot stands in the empty arena": ct.arena and d.orrery_door.is_open,
+		k + "the waystone stands at the door and attunes": d.waystone != null and _stone_check(d),
+	}
+
+
+func _stone_check(d: OrreryCitadel) -> bool:
+	d.waystone.interact(arena.player)
+	return arena.progress.quests_done.has(OrreryCitadel.ORREY_STONE)
+
+
+## The Orrery Citadel from the entry fixture: both tools and the three Royal seals are granted here (the fixture is untouched).
+func _start_at_citadel(player: PlayerController) -> void:
+	player.progress.grant_tool(ToolItem.STARHOOK)
+	player.progress.grant_tool(ToolItem.SUNLENS)
+	arena.progress.quests_done[SkyreachField.TRIAL_FLAG] = true
+	for seal in [SkyreachField.SEAL_DAWN, SkyreachField.SEAL_MOONWELL, SkyreachField.SEAL_STARFALL]:
+		arena.progress.quests_done[seal] = true
+	arena.dungeon_key = "citadel"
+	arena.build_dungeon()
+	_hook_region()
+	arena.enter_dungeon(player)
+	region_spawn_ok = arena.zone == "dungeon" and arena.dungeon is OrreryCitadel
