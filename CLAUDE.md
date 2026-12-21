@@ -1,7 +1,7 @@
 @AGENTS.md
 
 ## Claude Code only
-- Default model is Sonnet 5.5; Opus is the `advisor`. **Call it only for big or tough decisions**
+- Default model is Sonnet 5.6; Opus 5.6 is the `advisor`. **Call it only for big or tough decisions**
   (a new system, a hard-to-undo design choice, a bug that survived two real attempts, a risky change
   to saves, balance or the boss/dungeon rules), once per decision, with the question already narrowed
   to the choice. Never for edits, renders, test runs, docs, small fixes or commits.
