@@ -53,7 +53,8 @@ var radius := ARENA_RADIUS
 var phase := 1
 var stage: Stage = Stage.IDLE
 var ring_angle: Array[float] = [0.0, 2.1, 4.2]
-var chosen := -1          # the ring borrowed from this cycle
+var chosen := -1          # the ring borrowed from this cycle (in a Conjunction, the lead: the one nearest the meridian)
+var joined := -1          # R4-23: the Conjunction's second ring (-1 outside phase 2)
 var locked_ring := -1     # the ring tethered to the core while it is open
 var break_gauge := 0.0
 var break_max := 1.0
@@ -69,6 +70,9 @@ var open_hits := 0
 var gem_hits := 0
 var stars_pulled := 0
 var borrows: Array[int] = [0, 0, 0]
+var conjunctions := 0
+var enrage_t := 0.0       # seconds of phase 3 that count toward the soft enrage (not a topple, not behind the shield)
+var conj_pairs := {}      # pair key ("sun_moon"...) -> casts
 var hold := false
 var moves := BossMoveSet.new()
 
@@ -82,6 +86,11 @@ var _toggle: Array[int] = [0, 0, 0]
 var _align_t := 0.0
 var _align_from := 0.0
 var _align_delta := 0.0
+var _align_from2 := 0.0
+var _align_delta2 := 0.0
+var _cast: Array = []     # this cycle's borrowed moves (two in a Conjunction)
+var _pending: BossMove    # a Conjunction's second move, waiting out its stagger
+var _pending_t := 0.0
 var _ret_from := Vector3.ZERO
 var _ret_t := 0.0
 var _pieces: Array = []
@@ -112,6 +121,11 @@ func set_arena(c: Vector3, r: float) -> void:
 	_arena_set = true
 
 
+## A combined cast is running (phase 2: two rings' moves at once).
+func in_conjunction() -> bool:
+	return stage == Stage.BORROW and joined >= 0
+
+
 func is_open() -> bool:
 	return stage == Stage.LOCK or stage == Stage.TOPPLED
 
@@ -121,7 +135,21 @@ func phase_name() -> String:
 
 
 func gap() -> float:
-	return Tuning.ZS_GAP[phase] * SpireLeviathan.gap_mult(mode) * (0.6 if live_rings().is_empty() else 1.0)
+	return Tuning.ZS_GAP[phase] * SpireLeviathan.gap_mult(mode) * (0.6 if live_rings().is_empty() else 1.0) / orrery_speed()
+
+
+## The ALIGN glow is the borrowed move's first warning: like a tell, never shortened (not even by the enrage).
+func align_time() -> float:
+	return Tuning.ZS_ALIGN
+
+
+## The soft enrage (plan D9): x1 until phase 3, then +ZS_ENRAGE_STEP every ZS_ENRAGE_EVERY s up to the mode's cap. It speeds the
+## rings, the gap between moves and a move's attack and recovery (the kit never shortens a tell by `speed`); never the lock.
+func orrery_speed() -> float:
+	if phase < MAX_PHASE:
+		return 1.0
+	var steps := floorf(enrage_t / Tuning.ZS_ENRAGE_EVERY)
+	return minf(1.0 + Tuning.ZS_ENRAGE_STEP * steps, Tuning.ZS_ENRAGE_CAP[clampi(mode, 0, Tuning.ZS_ENRAGE_CAP.size() - 1)])
 
 
 func drop_point() -> Vector3:
@@ -154,17 +182,15 @@ func align_delta(i: int) -> float:
 	return wrapf(MERIDIAN - ring_angle[i], -PI, PI)
 
 
-## The rings that align this cycle: the live ring whose emblem is nearest the meridian (ties go to the lower ring). One in
-## phase 1. R4-23: the Conjunction returns the two nearest.
-func _aligned_rings(_ph: int) -> Array:
-	var best := -1
-	var best_d := 99.0
-	for i in live_rings():
-		var d := absf(align_delta(i))
-		if d < best_d - 0.0001:
-			best_d = d
-			best = i
-	return [] if best < 0 else [best]
+## The rings that align this cycle, nearest the meridian first (ties go to the lower ring): one in phases 1 and 3, the two
+## nearest in phase 2 (the Conjunction; the first is the lead, the ring that locks). No dice.
+func _aligned_rings(ph: int) -> Array:
+	var order := live_rings()
+	order.sort_custom(func(a, b):
+		var da := absf(align_delta(a))
+		var db := absf(align_delta(b))
+		return da < db - 0.0001 or (absf(da - db) <= 0.0001 and a < b))
+	return order.slice(0, 2 if ph == 2 else 1)
 
 
 func _clamp_in_arena(p: Vector3, margin: float) -> Vector3:
@@ -194,7 +220,8 @@ func move_deal(p: Combatant, mult: float, element: Enums.Element, can_block: boo
 		return
 	var before := p.hp
 	var res: float = p.stats.get_res(element)
-	_deal(p, DamageCalc.unblockable(stats.strength * dmg_mult * mult * Tuning.ZS_DMG_MULT, p.stats.spirit, res), can_block)
+	var conj := Tuning.ZS_CONJ_MULT if in_conjunction() else 1.0   # two borrowed blows landing together never one-shot
+	_deal(p, DamageCalc.unblockable(stats.strength * dmg_mult * mult * Tuning.ZS_DMG_MULT * conj, p.stats.spirit, res), can_block)
 	if p.hp < before and not p.is_dead() and ELEMENT_STATUS.has(element):
 		p.apply_status(ELEMENT_STATUS[element], before - p.hp)
 
@@ -301,6 +328,8 @@ func _break_gem(ring: int) -> void:
 			(n as Node3D).visible = false
 	if ring == chosen and stage in [Stage.ALIGN]:
 		chosen = -1
+	if ring == joined and stage in [Stage.ALIGN]:
+		joined = -1
 	if is_inside_tree():
 		var at := _crown_point()
 		for k in 5:
@@ -362,8 +391,11 @@ func _topple() -> void:
 	break_max *= Tuning.ZS_BREAK_GROWTH
 	moves.cancel_all()
 	_cur = null
+	_cast.clear()
+	_pending = null
 	locked_ring = -1
 	chosen = -1
+	joined = -1
 	_enter(Stage.TOPPLED, Tuning.ZS_TOPPLE)
 	animate("zv_topple", Tuning.ZS_TOPPLE)
 	if is_inside_tree():
@@ -392,6 +424,8 @@ func _physics_process(delta: float) -> void:
 	if not is_instance_valid(target):
 		return
 	moves.tick(delta)
+	if phase >= MAX_PHASE and stage not in [Stage.TOPPLED, Stage.ROAR]:
+		enrage_t += delta
 	_tick_rings(delta)
 	_tick_visuals()
 	if stage not in [Stage.TOPPLED, Stage.ROAR, Stage.RECOVER] and break_gauge >= break_max and not moves.committed():
@@ -416,7 +450,11 @@ func _physics_process(delta: float) -> void:
 				_turn_to(global_position + Vector3(cos((_cur as CoronaBeam).angle), 0, sin((_cur as CoronaBeam).angle)) * 4.0, delta, 6.0)
 			elif _cur != null and _cur.beat == BossMove.Beat.TELL:
 				_turn_to(target.global_position, delta, 3.0)
-			if _cur == null or _cur.is_done():
+			if _pending != null:
+				_pending_t -= delta
+				if _pending_t <= 0.0:
+					_start_pending()
+			if _pending == null and _cast.all(func(m: BossMove): return m.is_done()):
 				_enter_lock()
 		Stage.LOCK:
 			if _stage_t <= 0.0:
@@ -461,7 +499,9 @@ func _tick_rings(delta: float) -> void:
 			continue   # a dark ring stands still
 		if i == chosen and stage in [Stage.ALIGN, Stage.BORROW, Stage.LOCK]:
 			continue   # held on the meridian
-		ring_angle[i] = fposmod(ring_angle[i] + Tuning.ZS_RING_SPEED[i] * delta, TAU)
+		if i == joined and stage in [Stage.ALIGN, Stage.BORROW]:
+			continue   # the Conjunction's second ring, held beside it until the cast ends
+		ring_angle[i] = fposmod(ring_angle[i] + Tuning.ZS_RING_SPEED[i] * orrery_speed() * delta, TAU)
 
 
 func _next_cycle() -> void:
@@ -487,7 +527,7 @@ func _start_own(kind: String) -> void:
 			pulls += 1
 	_cur = m
 	_enter(Stage.OWN, 0.0)
-	if not moves.start(m, self, target, 1.0, true):
+	if not moves.start(m, self, target, orrery_speed(), true):
 		_idle(1.0)
 
 
@@ -499,26 +539,41 @@ func _begin_align() -> void:
 		_enter_lock()
 		return
 	chosen = list[0]
+	joined = list[1] if list.size() > 1 else -1
 	_align_t = 0.0
 	_align_from = ring_angle[chosen]
 	_align_delta = align_delta(chosen)
+	if joined >= 0:
+		_align_from2 = ring_angle[joined]
+		_align_delta2 = align_delta(joined)
 	_cur = null
-	_enter(Stage.ALIGN, Tuning.ZS_ALIGN)
-	animate("zv_cast", Tuning.ZS_ALIGN)
+	_enter(Stage.ALIGN, align_time())
+	animate("zv_cast", align_time())
 	_chime(chosen)
 	ring_aligned.emit(chosen)
+	if joined >= 0:
+		_chime(joined)
+		ring_aligned.emit(joined)
 
 
 func _tick_align(delta: float) -> void:
 	if chosen < 0 or gem_dark[chosen]:
 		_begin_align()   # the chosen ring went dark mid-cycle: choose again
 		return
+	if joined >= 0 and gem_dark[joined]:
+		joined = -1
 	_align_t += delta
-	var k := clampf(_align_t / Tuning.ZS_ALIGN, 0.0, 1.0)
-	ring_angle[chosen] = fposmod(_align_from + _align_delta * (k * k * (3.0 - 2.0 * k)), TAU)
+	var k := clampf(_align_t / align_time(), 0.0, 1.0)
+	var e := k * k * (3.0 - 2.0 * k)
+	ring_angle[chosen] = fposmod(_align_from + _align_delta * e, TAU)
+	if joined >= 0:
+		ring_angle[joined] = fposmod(_align_from2 + _align_delta2 * e, TAU)
 	_turn_to(target.global_position, delta, 3.0)
 	if k >= 1.0:
-		_borrow(chosen)
+		if joined >= 0:
+			_conjoin(chosen, joined)
+		else:
+			_borrow(chosen)
 
 
 func _chime(ring: int) -> void:
@@ -531,30 +586,86 @@ func _borrow(ring: int) -> void:
 	var kind: String = BORROWED[ring][_toggle[ring] % 2]
 	_toggle[ring] += 1
 	borrows[ring] += 1
-	var m: BossMove
+	var m := _make_move(kind)
+	_cur = m
+	_cast = [m]
+	_pending = null
+	_enter(Stage.BORROW, 0.0)
+	if not moves.start(m, self, target, orrery_speed(), false):
+		_enter_lock()
+
+
+## A borrowed kit move by name (its Royal's own numbers; the Sovereign runs it with no opening of its own).
+func _make_move(kind: String) -> BossMove:
 	match kind:
 		"corona":
 			var c := CoronaBeam.new()
-			c.mirrors = []
-			m = c
+			c.mirrors = []   # the plain beam: the Sovereign's own sunlight never bounces off the shield's mirrors
+			return c
 		"pounce":
-			m = SunfallPounce.new()
+			return SunfallPounce.new()
 		"well":
-			m = GravityWell.new()
+			return GravityWell.new()
 		"tide":
-			m = TideRing.new()
+			return TideRing.new()
 		"starfall":
 			var s := StarfallMove.new()
 			s.on_star_pulled = _on_star_pulled
-			m = s
+			return s
+		"comet":
+			return CometCharge.new()
 		_:
 			var l := ConstellationLines.new()
 			l.node_points = _star_points
-			m = l
-	_cur = m
+			return l
+
+
+## The Conjunction's table (R4-23; plan "Conjunction"), one combination per pair of rings, whichever leads: the first move
+## starts at once, the second after its stagger (s). At most one moves the body (BossMoveSet refuses a second).
+##   Sun + Moon:  a Gravity Well under you, then a Corona Beam aimed once the pull is live (the drag leads into the sweep)
+##   Moon + Star: Starfall over a Tide Ring (the stars land as the wave runs: jump the wave, leave the rings)
+##   Sun + Star:  Constellation Lines, then a Comet Charge through them once the first group is warned
+const CONJUNCTIONS := {
+	"sun_moon": ["well", "corona", Tuning.RK_WELL_TELL],
+	"moon_star": ["tide", "starfall", 0.0],
+	"sun_star": ["lines", "comet", Tuning.RK_LINES_WARN],
+}
+
+
+static func pair_key(a: int, b: int) -> String:
+	return "%s_%s" % [RING_NAMES[mini(a, b)].to_lower(), RING_NAMES[maxi(a, b)].to_lower()]
+
+
+## Phase 2: both rings' Royals at once. The lead ring (`lead`, nearest the meridian) is the one that locks after.
+func _conjoin(lead: int, join: int) -> void:
+	var key := pair_key(lead, join)
+	var row: Array = CONJUNCTIONS[key]
+	conjunctions += 1
+	conj_pairs[key] = int(conj_pairs.get(key, 0)) + 1
+	borrows[lead] += 1
+	borrows[join] += 1
+	var first := _make_move(row[0])
+	_pending = _make_move(row[1])
+	_pending_t = float(row[2])
+	_cur = first
+	_cast = [first, _pending]
 	_enter(Stage.BORROW, 0.0)
-	if not moves.start(m, self, target, 1.0, false):
-		_enter_lock()
+	if not moves.start(first, self, target, orrery_speed(), false):
+		_cast.erase(first)
+	if _pending_t <= 0.0:
+		_start_pending()
+
+
+func _start_pending() -> void:
+	var m := _pending
+	_pending = null
+	if m == null:
+		return
+	if not is_instance_valid(target) or not moves.start(m, self, target, orrery_speed(), false):
+		_cast.erase(m)
+		return
+	if _cur == null or not _cur.moves_body or _cur.is_done():
+		_cur = m   # the body follows the newer move unless the first is still carrying it (Stage.BORROW turns to it)
 
 
 ## Six points round the Star ring, turning with it (Constellation Lines' nodes).
@@ -569,7 +680,10 @@ func _star_points() -> Array[Vector3]:
 ## The borrowed move is over: the ring locks to it and the core is open.
 func _enter_lock() -> void:
 	locked_ring = chosen
+	joined = -1   # only the lead ring locks: its gem is the one open (the tether's colour says which)
 	_cur = null
+	_cast.clear()
+	_pending = null
 	_enter(Stage.LOCK, Tuning.ZS_LOCK)
 	animate("zv_lock", Tuning.ZS_LOCK)
 	locked.emit(locked_ring)
@@ -708,7 +822,7 @@ func _tick_visuals() -> void:
 	for i in 3:
 		(_ring_pivots[i] as Node3D).rotation.y = -ring_angle[i]
 		var mat: StandardMaterial3D = _ring_mats[i]
-		var lit := (i == chosen and stage in [Stage.ALIGN, Stage.BORROW, Stage.LOCK])
+		var lit := (i == chosen and stage in [Stage.ALIGN, Stage.BORROW, Stage.LOCK]) or (i == joined and stage in [Stage.ALIGN, Stage.BORROW])
 		if gem_dark[i]:
 			mat.emission_energy_multiplier = 0.0
 			mat.albedo_color = Color(0.18, 0.18, 0.2)
